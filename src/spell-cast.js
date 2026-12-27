@@ -7,34 +7,34 @@
 // the instance); game.ts keeps a one-line delegating method of the same name for each. This module never imports game.ts and
 // holds no state: the runtime stays on the Game under the same names (`orbit`, `crippleVortex`, `imbueUntil`, `essenceUntil`,
 // `aegisUntil`, `boxingUntil`, `_essencePaying`, `_essencePower`, ...).
-import { relicSpellScale, relicSpellDuration } from "./relic-armor.js?v=r1455-dec1b256e7f2"; // relic armour (2026-12-24): the Spellshaper's Vestments, spells only
-import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1455-dec1b256e7f2"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1455-dec1b256e7f2";
-import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1455-dec1b256e7f2";
-import { FORESTROKE, forestrokeCost, forestrokeBypass } from "./brawler-spells.js?v=r1455-dec1b256e7f2"; // Forestroke (2026-12-26)
-import { AWAKENED_ARTS, awakenedFor, artLack, fireWeaponArt } from "./weapon-arts.js?v=r1455-dec1b256e7f2";
-import { awakenedPrimed, awakenedSwing } from "./awakened-arts.js?v=r1455-dec1b256e7f2";
-import { RAMPART_STAFF, rampartState, fireKeynote } from "./rampart-staff.js?v=r1455-dec1b256e7f2";
-import { TREPHINING_BLADE, bladeState, fireHeartstring } from "./trephining-blade.js?v=r1455-dec1b256e7f2";
-import { BENDERS_GOURD, gourdState, throwFist } from "./benders-gourd.js?v=r1455-dec1b256e7f2";
-import { ARCHITECTS_COMPASS, compassState, isCompassItem, compassFireReady, compassFire, compassGrindable, compassGrind } from "./architects-compass.js?v=r1455-dec1b256e7f2";
-import { isBendersGourd, isTrephiningBlade, isRampartStaff } from "./items.js?v=r1455-dec1b256e7f2";
-import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1455-dec1b256e7f2";
-import { ASCETIC, isAscetic } from "./ascetic-headdress.js?v=r1455-dec1b256e7f2"; // Imbue Weapon with the Headdress: its message (2026-12-24)
-import { CRIPPLE } from "./cripple.js?v=r1455-dec1b256e7f2";
-import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1455-dec1b256e7f2";
-import { FIRE_BURST } from "./tool-forms.js?v=r1455-dec1b256e7f2";
-import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1455-dec1b256e7f2";
-import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1455-dec1b256e7f2";
-import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1455-dec1b256e7f2";
-import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1455-dec1b256e7f2";
-import { awakenedSpellCast } from "./awakened-arts.js?v=r1455-dec1b256e7f2";
-import { echoEvent } from "./echoes.js?v=r1455-dec1b256e7f2";
-import { echoPlan } from "./glyphs.js?v=r1455-dec1b256e7f2";
-import { exploring } from "./journey-start.js?v=r1455-dec1b256e7f2";
-import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1455-dec1b256e7f2";
-import { pairingMods } from "./spell-slots.js?v=r1455-dec1b256e7f2";
-import { staggerClass } from "./monster-pack.js?v=r1455-dec1b256e7f2";
+import { relicSpellScale, relicSpellDuration } from "./relic-armor.js?v=r1464-0a0a33f00427"; // relic armour (2026-12-24): the Spellshaper's Vestments, spells only
+import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1464-0a0a33f00427"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1464-0a0a33f00427";
+import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1464-0a0a33f00427";
+import { FORESTROKE, forestrokeCost, forestrokeBypass } from "./brawler-spells.js?v=r1464-0a0a33f00427"; // Forestroke (2026-12-26)
+import { AWAKENED_ARTS, awakenedFor, artLack, fireWeaponArt } from "./weapon-arts.js?v=r1464-0a0a33f00427";
+import { awakenedPrimed, awakenedSwing } from "./awakened-arts.js?v=r1464-0a0a33f00427";
+import { RAMPART_STAFF, rampartState, fireKeynote } from "./rampart-staff.js?v=r1464-0a0a33f00427";
+import { TREPHINING_BLADE, bladeState, fireHeartstring } from "./trephining-blade.js?v=r1464-0a0a33f00427";
+import { BENDERS_GOURD, gourdState, throwFist } from "./benders-gourd.js?v=r1464-0a0a33f00427";
+import { ARCHITECTS_COMPASS, compassState, isCompassItem, compassFireReady, compassFire, compassGrindable, compassGrind } from "./architects-compass.js?v=r1464-0a0a33f00427";
+import { isBendersGourd, isTrephiningBlade, isRampartStaff } from "./items.js?v=r1464-0a0a33f00427";
+import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1464-0a0a33f00427";
+import { ASCETIC, isAscetic } from "./ascetic-headdress.js?v=r1464-0a0a33f00427"; // Imbue Weapon with the Headdress: its message (2026-12-24)
+import { CRIPPLE } from "./cripple.js?v=r1464-0a0a33f00427";
+import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1464-0a0a33f00427";
+import { FIRE_BURST } from "./tool-forms.js?v=r1464-0a0a33f00427";
+import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1464-0a0a33f00427";
+import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1464-0a0a33f00427";
+import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1464-0a0a33f00427";
+import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1464-0a0a33f00427";
+import { awakenedSpellCast } from "./awakened-arts.js?v=r1464-0a0a33f00427";
+import { echoEvent } from "./echoes.js?v=r1464-0a0a33f00427";
+import { echoPlan } from "./glyphs.js?v=r1464-0a0a33f00427";
+import { exploring } from "./journey-start.js?v=r1464-0a0a33f00427";
+import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1464-0a0a33f00427";
+import { pairingMods } from "./spell-slots.js?v=r1464-0a0a33f00427";
+import { staggerClass } from "./monster-pack.js?v=r1464-0a0a33f00427";
 
 // The cast gesture each spell and Aperture skill plays (action-motion.ts stampCastVisual; game.ts re-exports it).
 export const CAST_GESTURES=Object.freeze({

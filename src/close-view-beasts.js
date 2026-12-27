@@ -1,41 +1,45 @@
 // The Close View beast roster (release 891): which world beasts have a skinned Close View body (close-view-beast-rig.ts),
 // and when one may use it. A beast outside the roster, in a form its body does not cover, or beyond the slot's
 // BEAST_SLOT.maxBeasts (BEAST_SLOT.minion.maxMinions for a small minion) keeps its standard-view billboard exactly as before.
-import { BEAST_SLOT } from "./close-view-beast-rig.js?v=r1455-dec1b256e7f2";
-import { createGiantTrack, sampleGiant, giantMesh, GIANT_RIG } from "./close-view-beast-giant.js?v=r1455-dec1b256e7f2";
-import { createStagTrack, sampleStag, stagMesh, STAG_RIG } from "./close-view-beast-stag.js?v=r1455-dec1b256e7f2";
-import { createTurtleTrack, sampleTurtle, turtleMesh, TURTLE_RIG } from "./close-view-beast-turtle.js?v=r1455-dec1b256e7f2";
-import { createQbTrack, sampleQb, qbMesh, QB_RIG } from "./close-view-beast-questing.js?v=r1455-dec1b256e7f2";
-import { createKnightTrack, sampleKnight, knightMesh, KNIGHT_RIG } from "./close-view-beast-knight.js?v=r1455-dec1b256e7f2";
-import { createDragonTrack, sampleDragon, tyrantMesh, doomMesh, DRAGON_RIG } from "./close-view-beast-dragon.js?v=r1455-dec1b256e7f2";
-import { createMothTrack, sampleMoth, mothMesh, MOTH_RIG } from "./close-view-beast-moth.js?v=r1455-dec1b256e7f2";
-import { createWormTrack, sampleWorm, wormMesh, WORM_RIG } from "./close-view-beast-worm.js?v=r1455-dec1b256e7f2";
-import { createTentacleTrack, sampleTentacle, tentacleMesh, TENTACLE_RIG } from "./close-view-beast-tentacle.js?v=r1455-dec1b256e7f2";
-import { createCrystalTrack, sampleCrystal, crystalMesh, CRYSTAL_RIG } from "./close-view-beast-crystal.js?v=r1455-dec1b256e7f2";
-import { createBlobTrack, sampleBlob, blobMesh, BLOB_RIG } from "./close-view-beast-blob.js?v=r1455-dec1b256e7f2";
-import { createWalkerTrack, sampleWalker, walkerMesh, WALKER_RIG } from "./close-view-beast-walker.js?v=r1455-dec1b256e7f2";
-import { createAstralTrack, sampleAstral, astralMesh, astralRidden, ASTRAL_CV_RIG } from "./close-view-beast-astral.js?v=r1455-dec1b256e7f2";
-import { createStalkerTrack, sampleStalker, stalkerMesh, STALKER_RIG } from "./close-view-beast-stalker.js?v=r1455-dec1b256e7f2";
-import { createGloomvastTrack, sampleGloomvast, gloomvastMesh, GLOOMVAST_RIG } from "./close-view-beast-gloomvast.js?v=r1455-dec1b256e7f2";
-import { createListenerTrack, sampleListener, listenerMesh, LISTENER_RIG } from "./close-view-beast-listener.js?v=r1455-dec1b256e7f2";
-import { createStegoTrack, sampleStego, stegoMesh, STEGO_RIG } from "./close-view-beast-stego.js?v=r1455-dec1b256e7f2";
-import { createSpinoTrack, sampleSpino, spinoMesh, SPINO_RIG } from "./close-view-beast-spino.js?v=r1455-dec1b256e7f2";
-import { createApatoTrack, sampleApato, apatoMesh, APATO_RIG, createApatoCloneTrack, sampleApatoClone, apatoCloneMesh, CLONE_RIG } from "./close-view-beast-apato.js?v=r1455-dec1b256e7f2"; // the Earth Apatosaurus (Tim, 2026-11-18)
-import { createPachyTrack, samplePachy, pachyMesh, PACHY_RIG } from "./close-view-beast-pachy.js?v=r1455-dec1b256e7f2"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { createAnkyloTrack, sampleAnkylo, ankyloMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.js?v=r1455-dec1b256e7f2"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
-import { createQueenTrack, sampleQueen, queenMesh, QUEEN_RIG, createThrallTrack, sampleThrall, thrallMesh, thrallBodyEligible, THRALL_RIG } from "./close-view-beast-queen.js?v=r1455-dec1b256e7f2"; // the Machine Queen and her machine thralls (Tim, 2026-12-04)
-import { createCobraTrack, sampleCobra, cobraMesh, COBRA_RIG } from "./close-view-beast-cobra.js?v=r1455-dec1b256e7f2"; // the King Cobra (Tim, 2026-12-05)
-import { createSunTrack, sampleSun, sunMesh, createLionessTrack, sampleLioness, lionessMesh, SUN_RIG } from "./close-view-beast-sun.js?v=r1455-dec1b256e7f2"; // the Sun Titan (Tim, 2026-12-06)
-import { createCrabTrack, sampleCrab, crabMesh, CRAB_RIG, createGuyTrack, guyMesh } from "./close-view-beast-crab.js?v=r1455-dec1b256e7f2"; // the Land Crab and its Mushroom Guys (Tim, 2026-12-10)
-import { createCrocTrack, sampleCroc, crocMesh, crocLook, CROC_RIG } from "./close-view-beast-croc.js?v=r1455-dec1b256e7f2"; // the Loamwake and the Augerjaw (Tim, 2026-12-11)
-import { createBruiserTrack, sampleBruiser, bruiserMesh, BRUISER_RIG } from "./close-view-beast-bruiser.js?v=r1455-dec1b256e7f2";
-import { createLemurTrack, sampleLemur, lemurMesh, lemurLook, lemurExtraLook, LEMUR_RIG } from "./close-view-beast-lemur.js?v=r1455-dec1b256e7f2"; // the lemurs (2026-12-16) // the Foundry Bailiffs and their sentry (Tim, 2026-12-12)
-import { createMimicTrack, sampleMimic, mimicMesh, MIMIC_RIG, installMimicRoster } from "./close-view-beast-mimic.js?v=r1455-dec1b256e7f2";
-import { createOctopusTrack, sampleOctopus, octopusMesh, OCTO_CV } from "./close-view-beast-octopus.js?v=r1455-dec1b256e7f2"; // the Aeromantle (Tim, 2026-12-18) // the Mimic Eye (Tim, 2026-12-06)
-import { createDuelistTrack, sampleDuelist, duelistMesh, DUELIST_RIG } from "./close-view-beast-duelist.js?v=r1455-dec1b256e7f2";
-import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.js?v=r1455-dec1b256e7f2";
-import { createWhaleTrack, sampleWhale, whaleMesh, WHALE_CV } from "./close-view-beast-sky-whale.js?v=r1455-dec1b256e7f2"; // Thunderbelly (Tim, 2026-12-18)
-import { createHostTrack, sampleHost, hostMesh, HOST_CV_KINDS } from "./close-view-beast-host.js?v=r1455-dec1b256e7f2"; // the Skylands' host (2026-12-26)
+import { BEAST_SLOT } from "./close-view-beast-rig.js?v=r1464-0a0a33f00427";
+import { createGiantTrack, sampleGiant, giantMesh, GIANT_RIG } from "./close-view-beast-giant.js?v=r1464-0a0a33f00427";
+import { createStagTrack, sampleStag, stagMesh, STAG_RIG } from "./close-view-beast-stag.js?v=r1464-0a0a33f00427";
+import { createTurtleTrack, sampleTurtle, turtleMesh, TURTLE_RIG } from "./close-view-beast-turtle.js?v=r1464-0a0a33f00427";
+import { createQbTrack, sampleQb, qbMesh, QB_RIG } from "./close-view-beast-questing.js?v=r1464-0a0a33f00427";
+import { createKnightTrack, sampleKnight, knightMesh, KNIGHT_RIG } from "./close-view-beast-knight.js?v=r1464-0a0a33f00427";
+import { createDragonTrack, sampleDragon, tyrantMesh, doomMesh, DRAGON_RIG } from "./close-view-beast-dragon.js?v=r1464-0a0a33f00427";
+import { createMothTrack, sampleMoth, mothMesh, MOTH_RIG } from "./close-view-beast-moth.js?v=r1464-0a0a33f00427";
+import { createWormTrack, sampleWorm, wormMesh, WORM_RIG } from "./close-view-beast-worm.js?v=r1464-0a0a33f00427";
+import { createTentacleTrack, sampleTentacle, tentacleMesh, TENTACLE_RIG } from "./close-view-beast-tentacle.js?v=r1464-0a0a33f00427";
+import { createCrystalTrack, sampleCrystal, crystalMesh, CRYSTAL_RIG } from "./close-view-beast-crystal.js?v=r1464-0a0a33f00427";
+import { createBlobTrack, sampleBlob, blobMesh, BLOB_RIG } from "./close-view-beast-blob.js?v=r1464-0a0a33f00427";
+import { createWalkerTrack, sampleWalker, walkerMesh, WALKER_RIG } from "./close-view-beast-walker.js?v=r1464-0a0a33f00427";
+import { createAstralTrack, sampleAstral, astralMesh, astralRidden, ASTRAL_CV_RIG } from "./close-view-beast-astral.js?v=r1464-0a0a33f00427";
+import { createStalkerTrack, sampleStalker, stalkerMesh, STALKER_RIG } from "./close-view-beast-stalker.js?v=r1464-0a0a33f00427";
+import { createGloomvastTrack, sampleGloomvast, gloomvastMesh, GLOOMVAST_RIG } from "./close-view-beast-gloomvast.js?v=r1464-0a0a33f00427";
+import { createListenerTrack, sampleListener, listenerMesh, LISTENER_RIG } from "./close-view-beast-listener.js?v=r1464-0a0a33f00427";
+import { createStegoTrack, sampleStego, stegoMesh, STEGO_RIG } from "./close-view-beast-stego.js?v=r1464-0a0a33f00427";
+import { createSpinoTrack, sampleSpino, spinoMesh, SPINO_RIG } from "./close-view-beast-spino.js?v=r1464-0a0a33f00427";
+import { createApatoTrack, sampleApato, apatoMesh, APATO_RIG, createApatoCloneTrack, sampleApatoClone, apatoCloneMesh, CLONE_RIG } from "./close-view-beast-apato.js?v=r1464-0a0a33f00427"; // the Earth Apatosaurus (Tim, 2026-11-18)
+import { createPachyTrack, samplePachy, pachyMesh, PACHY_RIG } from "./close-view-beast-pachy.js?v=r1464-0a0a33f00427"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { createAnkyloTrack, sampleAnkylo, ankyloMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.js?v=r1464-0a0a33f00427"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
+import { createQueenTrack, sampleQueen, queenMesh, QUEEN_RIG, createThrallTrack, sampleThrall, thrallMesh, thrallBodyEligible, THRALL_RIG } from "./close-view-beast-queen.js?v=r1464-0a0a33f00427"; // the Machine Queen and her machine thralls (Tim, 2026-12-04)
+import { createCobraTrack, sampleCobra, cobraMesh, COBRA_RIG } from "./close-view-beast-cobra.js?v=r1464-0a0a33f00427"; // the King Cobra (Tim, 2026-12-05)
+import { createSunTrack, sampleSun, sunMesh, createLionessTrack, sampleLioness, lionessMesh, SUN_RIG } from "./close-view-beast-sun.js?v=r1464-0a0a33f00427"; // the Sun Titan (Tim, 2026-12-06)
+import { createCrabTrack, sampleCrab, crabMesh, CRAB_RIG, createGuyTrack, guyMesh } from "./close-view-beast-crab.js?v=r1464-0a0a33f00427"; // the Land Crab and its Mushroom Guys (Tim, 2026-12-10)
+import { createCrocTrack, sampleCroc, crocMesh, crocLook, CROC_RIG } from "./close-view-beast-croc.js?v=r1464-0a0a33f00427"; // the Loamwake and the Augerjaw (Tim, 2026-12-11)
+import { createHoopTrack, sampleHoop, hoopMesh, HOOP_RIG } from "./close-view-beast-hoop.js?v=r1464-0a0a33f00427"; // the Hoopwarden (Tim, 2026-12-26)
+import { createHitchTrack, sampleHitch, hitchMesh, HITCH_CV } from "./close-view-beast-hitch.js?v=r1464-0a0a33f00427"; // the Hitchcrown (Tim, 2026-12-27)
+import { createBruiserTrack, sampleBruiser, bruiserMesh, BRUISER_RIG } from "./close-view-beast-bruiser.js?v=r1464-0a0a33f00427";
+import { createLemurTrack, sampleLemur, lemurMesh, lemurLook, lemurExtraLook, LEMUR_RIG } from "./close-view-beast-lemur.js?v=r1464-0a0a33f00427"; // the lemurs (2026-12-16) // the Foundry Bailiffs and their sentry (Tim, 2026-12-12)
+import { createMimicTrack, sampleMimic, mimicMesh, MIMIC_RIG, installMimicRoster } from "./close-view-beast-mimic.js?v=r1464-0a0a33f00427";
+import { createOctopusTrack, sampleOctopus, octopusMesh, OCTO_CV } from "./close-view-beast-octopus.js?v=r1464-0a0a33f00427"; // the Aeromantle (Tim, 2026-12-18) // the Mimic Eye (Tim, 2026-12-06)
+import { createDuelistTrack, sampleDuelist, duelistMesh, DUELIST_RIG } from "./close-view-beast-duelist.js?v=r1464-0a0a33f00427";
+import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.js?v=r1464-0a0a33f00427";
+import { createWhaleTrack, sampleWhale, whaleMesh, WHALE_CV } from "./close-view-beast-sky-whale.js?v=r1464-0a0a33f00427"; // Thunderbelly (Tim, 2026-12-18)
+import { createHostTrack, sampleHost, hostMesh, HOST_CV_KINDS } from "./close-view-beast-host.js?v=r1464-0a0a33f00427"; // the Skylands' host (2026-12-26)
+import { createUnfolderTrack, sampleUnfolder, unfolderMesh, UNFOLDER_CV } from "./close-view-beast-unfolder.js?v=r1464-0a0a33f00427"; // the Unfolder (Tim, 2026-12-26)
+import { createBelfryTrack, sampleBelfry, belfryMesh } from "./close-view-beast-belfry.js?v=r1464-0a0a33f00427"; // the Wandering Belfry (2026-12-27)
 
 // A beast in your section is always in sight (Tim, 2026-11-14: "when you're in Close View, the world bosses should always be
 // visible whenever they're in the same section as you... You should know where they are"). The Close View had kept every
@@ -136,6 +140,12 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   // planted where it plants them; the Loamwake's log and rock disguises their own meshes (close-view-beast-croc.ts)
   mireCroc: Object.freeze({ mesh: (tier, foe) => crocMesh(tier, crocLook(foe)), createTrack: () => createCrocTrack("mireCroc"), sample: sampleCroc, get scale() { return CROC_RIG.closeViewScale; } }),
   ironCroc: Object.freeze({ mesh: (tier) => crocMesh(tier, "iron"), createTrack: () => createCrocTrack("ironCroc"), sample: sampleCroc, get scale() { return CROC_RIG.closeViewScale; } }),
+  // the Hoopwarden: its rim in two halves, eight spokes, four blades and the hub's eye on one skeleton, its thrown spokes two bones of its
+  // own (close-view-beast-hoop.ts); a half-wheel shows its own half. The beast slot.
+  hoopwarden: Object.freeze({ mesh: hoopMesh, createTrack: createHoopTrack, sample: sampleHoop, get scale() { return HOOP_RIG.closeViewScale; } }),
+  // the Hitchcrown: a small body of seven bones (its crown, eye, reins, legs and the halo it raises on a host), socketed to its host's head
+  // (close-view.ts hands its seat). The beast slot, as the Hoopwarden's
+  hitchcrown: Object.freeze({ mesh: hitchMesh, createTrack: createHitchTrack, sample: sampleHitch, get scale() { return HITCH_CV.closeViewScale; } }),
   // the Foundry Bailiffs: three humanoid bodies on one skeleton, their bones laid on the standard view's own joints (bruiser-rig.ts), their
   // own three slots (`trio`); their sentry a small body in the minion allowance (close-view-beast-bruiser.ts)
   // the lemurs: a small primate on one skeleton, every bone laid on the standard view's own joints (lemur-rig.ts); borrowed limbs in their
@@ -162,6 +172,10 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   // Thunderbelly: the whale on one skeleton of root bones laid on the shared pose (sky-whale-rig.ts); what it throws (rockets, bombs,
   // the Great Bomb, the mushroom clouds) stands up as bones of its own body. A world beast: the beast slot, in sight anywhere in its section.
   skyWhale: Object.freeze({ mesh: (tier) => whaleMesh(tier), createTrack: createWhaleTrack, sample: sampleWhale, get scale() { return WHALE_CV.closeViewScale; } }),
+  // the Unfolder: six face bones, its core and its inner cube on one skeleton of roots laid on the shared pose (unfolder-rig.ts). A world beast.
+  unfolder: Object.freeze({ mesh: (tier) => unfolderMesh(tier), createTrack: createUnfolderTrack, sample: sampleUnfolder, get scale() { return UNFOLDER_CV.closeViewScale; } }),
+  // the Wandering Belfry: 21 root bones laid from its shared pose (belfry-rig.ts); its presentation scale is in its sample. A world beast.
+  belfry: Object.freeze({ mesh: (tier) => belfryMesh(tier), createTrack: createBelfryTrack, sample: sampleBelfry }),
   gauntDuelist: duelistBody(sampleDuelist),
   gauntCutthroat: duelistBody(sampleDuelist),
   gauntLongarm: duelistBody(sampleDuelist),

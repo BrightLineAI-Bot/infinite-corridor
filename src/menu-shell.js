@@ -4,10 +4,10 @@
 // (placeEventBanner), and what several panels share: the ⓘ fold (infoFold), the spider's name and the material words. The hub's wiring (the tiles, the listeners, showModal), toHub, menuSubView and backPressed stay in main.ts,
 // which owns the pause state they change. The pure data is atlas-view.ts MENU_HUB. The other menu-*.ts modules import this one;
 // it imports none of them.
-import { MENU_HUB, questGroups, questTracked, hubLines, menuNew, markMenuSeen } from "./atlas-view.js?v=r1455-dec1b256e7f2";
-import { getActiveSlot } from "./persistence.js?v=r1455-dec1b256e7f2";
-import { pointsFree } from "./constellation.js?v=r1455-dec1b256e7f2";
-// main.js?v=r1455-dec1b256e7f2's own names, and the other menus', bound once by main.ts (bindMenuShell, just before the hub is wired), before any panel can open. They are
+import { MENU_HUB, questGroups, questTracked, hubLines, menuNew, markMenuSeen } from "./atlas-view.js?v=r1464-0a0a33f00427";
+import { getActiveSlot } from "./persistence.js?v=r1464-0a0a33f00427";
+import { pointsFree } from "./constellation.js?v=r1464-0a0a33f00427";
+// main.js?v=r1464-0a0a33f00427's own names, and the other menus', bound once by main.ts (bindMenuShell, just before the hub is wired), before any panel can open. They are
 // constants and functions; the few values that change after load are read through `live` (main.ts).
 let uiButton, panel, settings, $, save, pausePanel, questTrackedOther, sectionDialogs, menuScroll, toHub, live, noteError,
   openArcanum, questBoard, openWorld, openJournal, openOptions, openPackSection, questNews, persistSoon;
@@ -131,5 +131,5 @@ export function jumpChips(dialog,parts){
   return row;
 }
 export const SPIDER_NAME="The brass spider"; // menus phase 2
-export const MATERIAL_WORDS={cinderIron:"cinder iron",lumenDust:"lumen dust",weaponSphere:"weapon sphere",armorSphere:"armor sphere"}; // menus phase 2: material keys as words
+export const MATERIAL_WORDS={cinderIron:"cinder iron",lumenDust:"lumen dust",weaponSphere:"weapon sphere",armorSphere:"armor sphere",netFragment:"net fragment"/* the Unfolder's first kill (unfolder.ts UNFOLDER_SPOILS) */,belfryStone:"belfry stone"/* the Wandering Belfry's first kill, one a broken leg (belfry.ts BELFRY_SPOILS) */}; // menus phase 2: material keys as words
 export function infoFold(title,lines){const d=document.createElement("details"),sum=document.createElement("summary");d.className="info-fold";sum.textContent=`ⓘ ${title}`;d.append(sum);for(const line of lines){const q=document.createElement("p");q.textContent=line;d.append(q)}return d}

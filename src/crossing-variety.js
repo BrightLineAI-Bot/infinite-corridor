@@ -13,13 +13,17 @@
 // Augerjaw"): a crossing first generated from version 2 on may also hold one notable fight (`kin`): the Foundry Bailiffs (all
 // three, their squad and sentry) or the Augerjaw, rolled once on this stream and pinned `kin` on its history. A version 1 crossing
 // never rolls it; its plan, masonry and roster are version 2's too (the same rolls on the same stream).
+// Version 3 (Tim, 2026-12-27: the Hitchcrown, the third boss of his catalogue): a crossing first generated from version 3 on may also
+// hold the Hitchcrown with its hosts (`kin` "hitchcrown"), from ring HITCH.ring. Its slice of the same roll comes after the Bailiffs' and
+// the Augerjaw's, so their draws are version 2's exactly; a version 2 crossing never rolls it (nor does a version 1).
 // Everything here is pure and keyed by seed and id; balance and colours are data.
-import { hashSeed } from "./random.js?v=r1455-dec1b256e7f2";
+import { hashSeed } from "./random.js?v=r1464-0a0a33f00427";
+import { HITCH, HITCH_KIN, hitchKinGroup, hitchPlaceKinds } from "./hitchcrown.js?v=r1464-0a0a33f00427";
 
 const f = (o) => { for (const v of Object.values(o)) if (v && typeof v === "object" && !Object.isFrozen(v)) f(v); return Object.freeze(o); };
 
 export const CROSSING_VARIETY = f({
-  version: 2, stream: "crossing-variety:v1", // (the stream keeps its name: version 2 rolls the plan, masonry and roster as 1 did)
+  version: 3, stream: "crossing-variety:v1", // (the stream keeps its name: version 2 rolls the plan, masonry and roster as 1 did)
   // Rosters: `base` is what a crossing without the monster pack draws, `pack` what the pack adds (arenas.ts populateDungeonEncounters).
   // hollow, cistern and kiln are today's three (arenas.ts ECOLOGIES + monster-pack.ts PACK_ECOLOGY_ADDITIONS), word for word.
   rosters: {
@@ -105,6 +109,9 @@ export const CROSSING_VARIETY = f({
     kinds: {
       bailiffs: { name: "The Foundry Bailiffs", tier: 3, perThousand: 70, vitals: { hp: 150, damage: 14 } },
       augerjaw: { name: "The Augerjaw", tier: 2, perThousand: 65, vitals: { hp: 420, damage: 17 } },
+      // version 3: the Hitchcrown (hitchcrown.ts) and its hosts, from ring `ring` (the door's section's ring), at any Aperture tier; its own
+      // health about two guardians' (its hosts are the crossing's own creatures, scaled as they are)
+      hitchcrown: { name: "The Hitchcrown", tier: 0, from: 3, ring: HITCH.ring, perThousand: 60, vitals: { hp: 600, damage: 15 } },
     },
     // Where it stands: floor the entry reaches on foot (no lethal ground, never a doorway, bridge, gate or water), at least
     // `fromEntry` tiles from the way in, `fromGuardian` from the guardian, `clearOf` from every object (the exit, the chest, stairs,
@@ -129,10 +136,11 @@ export function crossingRoster(seed, id, { tier = 0, theme = null, region = null
 export function rosterEcology(key, packed) { const r = CROSSING_VARIETY.rosters[key]; return r ? (packed ? [...r.base, ...r.pack] : r.base) : null; }
 // The notable fight a crossing of version `variety` found at Aperture tier `tier` holds ("bailiffs" | "augerjaw"), or 0. One roll
 // on the variety stream (`kin`), so the plan, masonry and roster draws are untouched.
-export function crossingKin(seed, id, tier = 0, variety = CROSSING_VARIETY.version) {
+// `ring`: the ring of the crossing's door (version 3's Hitchcrown is held below HITCH.ring; unknown counts as 0).
+export function crossingKin(seed, id, tier = 0, variety = CROSSING_VARIETY.version, ring = 0) {
   const K = CROSSING_VARIETY.kin; if (!(Number(variety) >= K.from)) return 0;
   let a = u01(seed, id, "kin") * 1000;
-  for (const [k, r] of Object.entries(K.kinds)) { if (a < r.perThousand) return (Number(tier) || 0) >= r.tier ? k : 0; a -= r.perThousand; } // (each kind its own slice of the roll, held below its tier)
+  for (const [k, r] of Object.entries(K.kinds)) { if (r.from && !(Number(variety) >= r.from)) break; if (a < r.perThousand) return (Number(tier) || 0) >= r.tier && !((Number(ring) || 0) < (r.ring || 0)) ? k : 0; a -= r.perThousand; } // (each kind its own slice of the roll, held below its tier and ring; a later version's slices come after)
   return 0;
 }
 const KIN_NEAR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -150,6 +158,13 @@ export function crossingKinSpawns(kin, map, seed, id, walk, ground = null) {
   const key = `${seed}:${CROSSING_VARIETY.stream}:kin:${kin}:${id}`, order = [];
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (floor(x, y)) order.push([hashSeed(`${key}:${x}:${y}`), x, y]);
   order.sort((a, b) => a[0] - b[0] || a[2] - b[2] || a[1] - b[1]);
+  if (kin === "hitchcrown") { // the crown at a centre, its hosts round it, all on one level, of the crossing's own roster's kinds
+    const ring = (cx, cy, c) => (x, y) => { const t = floor(x, y); return !!t && (Number(t.elev) || 0) === (Number(c.elev) || 0) && roomy(x, y) && clear(x, y); };
+    for (const [, cx, cy] of order) { const c = floor(cx, cy); if (!roomy(cx, cy) || !clear(cx, cy)) continue;
+      const key0 = `${seed}:hitchcrown:${map.building ? 'keep' : 'crossing'}:v${K.kinds.hitchcrown.from}:${id}`, group = hitchKinGroup(key0, cx, cy, map.encounterRoster ? (rosterEcology(map.encounterRoster, false) || []).map(([k]) => k) : hitchPlaceKinds(map.enemySpawns), ring(cx, cy, c), key0);
+      if (group.length >= 1 + HITCH_KIN.hosts) return group.map((q) => ({ ...q, boss: false, dungeonKin: kin })); }
+    return [];
+  }
   if (kin === "bailiffs") {
     const turn = (hashSeed(`${key}:turn`) % 628) / 100, corners = [0, 1, 2].map((i) => [Math.cos(turn + i * 2.0944) * P.spread, Math.sin(turn + i * 2.0944) * P.spread]);
     for (const [, cx, cy] of order) {

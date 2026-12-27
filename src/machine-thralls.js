@@ -14,8 +14,8 @@
 //
 // Every number is in THRALL. Every choice is hashed from stable ids: no Math.random. Bounded: a cap on live thralls, at most
 // `convert.at` changing at once, one class move per thrall at a time (its state allocated once on the creature).
-import { hashSeed } from "./random.js?v=r1455-dec1b256e7f2";
-import { QUEEN_KIND } from "./machine-queen.js?v=r1455-dec1b256e7f2";
+import { hashSeed } from "./random.js?v=r1464-0a0a33f00427";
+import { QUEEN_KIND } from "./machine-queen.js?v=r1464-0a0a33f00427";
 
 const TAU = Math.PI * 2;
 export const THRALL = {

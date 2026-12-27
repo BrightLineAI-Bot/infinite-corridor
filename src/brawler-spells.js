@@ -1,8 +1,8 @@
-import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1455-dec1b256e7f2';
-import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1455-dec1b256e7f2';
-import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1455-dec1b256e7f2';
-import { sampleCycloneMotion } from './action-motion.js?v=r1455-dec1b256e7f2'; // the Cyclone Heel's motion, shared with Close View
-import { perfectLo, perfectHi } from './glyphs.js?v=r1455-dec1b256e7f2'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from './vehicle-gates.js?v=r1464-0a0a33f00427';
+import { PRIMARY_PROFILES, primaryProfile } from './items.js?v=r1464-0a0a33f00427';
+import { sweepIndicator, drawSweepSwing } from './great-sweep.js?v=r1464-0a0a33f00427';
+import { sampleCycloneMotion } from './action-motion.js?v=r1464-0a0a33f00427'; // the Cyclone Heel's motion, shared with Close View
+import { perfectLo, perfectHi } from './glyphs.js?v=r1464-0a0a33f00427'; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
 const SWEEP_DRAW = {}; // reused each frame
 
 // Brawler spells (release 483; Tim, 2026-10-27: "we can even have like spell sword spells... like a giant hammer that comes
@@ -342,13 +342,16 @@ export function normalizeArtRush(raw) {
 // quality tier and in safe mode; with reduced motion on none of it is drawn (Close View keeps the release-922 reduced-motion
 // fade). A newer 952 charge record (shadowDashAfter) wins over an older trail and the reverse.
 export const SHADOW_TRAIL = Object.freeze({ minJump: .6, maxJump: 12, carryMs: 220 });
+export const PLAIN_DASH = Object.freeze({ alpha: .4 });
+// PLAIN_DASH.alpha (DODGE_GUARD, combat.ts): an unguarded dodge (a plain dash, its i-frames still recharging) leaves its afterimages at
+// this share, in both views, so a dimmer trail reads as "that one could be hit". The renderer's older single ghost dims alike.
 const lerpTravel = (t, linear) => linear ? clamp01(t) : shadowDashTravel(t);
 export function markShadowTrail(game, fromX, fromY, now, kind = "carry") {
   const T = SHADOW_TRAIL, p = game?.player; if (!p || !Number.isFinite(fromX) || !Number.isFinite(fromY) || !Number.isFinite(now)) return false;
   const dodge = kind === "dodge";
   if (!dodge) { const d = Math.hypot(p.x - fromX, p.y - fromY); if (!(d >= T.minJump) || d > T.maxJump) return false; }
   const r = game.shadowTrail || (game.shadowTrail = { live: false, map: null, at: 0, endAt: 0, fromX: 0, fromY: 0, toX: 0, toY: 0, durationMs: 1, moving: false, linear: false, pose: false });
-  r.live = true; r.map = game.map; r.at = now; r.fromX = fromX; r.fromY = fromY; r.toX = p.x; r.toY = p.y; r.moving = dodge; r.linear = dodge; r.pose = !dodge && kind !== "rush"; // "rush": the Iron Fists' plain cross rush (Tim 2026-11-14), ghosts without the Shadow Boxing lean and tint
+  r.live = true; r.map = game.map; r.at = now; r.fromX = fromX; r.fromY = fromY; r.toX = p.x; r.toY = p.y; r.moving = dodge; r.linear = dodge; r.pose = !dodge && kind !== "rush"; r.plain = dodge && p.dodgeUnguarded === true; /* DODGE_GUARD: PLAIN_DASH.alpha */ // "rush": the Iron Fists' plain cross rush (Tim 2026-11-14), ghosts without the Shadow Boxing lean and tint
   r.endAt = now; r.durationMs = dodge ? Math.max(1, (Number(p.dodgeUntil) || now) - now) : T.carryMs;
   return true;
 }
@@ -397,10 +400,10 @@ export function shadowDashGhosts(game, out) {
   const D = SHADOW_DASH, q = liveDash(game), a = game?.shadowDashAfter, p = game?.player; let n = 0;
   if (!p || !out) return 0;
   let t, fx, fy, tx, ty, fade, denom, linear = false, r;
-  const look = DASH_LOOKS[dashKind(game)].alpha;
+  let look = DASH_LOOKS[dashKind(game)].alpha;
   if (q) { t = q.elapsedMs / q.durationMs; fx = q.fromX; fy = q.fromY; tx = p.x; ty = p.y; fade = 1; denom = shadowDashTravel(Math.min(1, t)); }
   else if ((r = trailNow(game))) {
-    const now = game.lastUpdateNow || 0; linear = r.linear; fx = r.fromX; fy = r.fromY;
+    const now = game.lastUpdateNow || 0; linear = r.linear; if (r.plain === true && p.dodgeUnguarded === true) look *= PLAIN_DASH.alpha; /* DODGE_GUARD: a plain dash's trail is dimmer */ fx = r.fromX; fy = r.fromY;
     if (r.moving) { t = Math.max(0, now - r.at) / r.durationMs; tx = p.x; ty = p.y; fade = 1; denom = lerpTravel(Math.min(1, t), linear); }
     else { const after = Math.max(0, now - r.endAt); if (after >= D.fadeMs) return 0; t = 1 + after / r.durationMs; tx = r.toX; ty = r.toY; fade = 1 - after / D.fadeMs; denom = 1; }
   }

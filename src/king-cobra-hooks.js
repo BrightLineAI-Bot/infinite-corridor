@@ -1,9 +1,9 @@
 // The King Cobra's hooks into the game (Tim, 2026-12-05): game.ts calls only these, each one line. Everything else lives in king-cobra.ts
 // (its moves, pools, body, venom, hypnosis and the Echo's numbers). This module never imports game.ts: the game hands itself in.
-import { MONSTER_PACK } from "./monster-pack.js?v=r1455-dec1b256e7f2";
-import { hasEcho } from "./echoes.js?v=r1455-dec1b256e7f2";
-import { SWEEP_FREEZE } from "./great-sweep.js?v=r1455-dec1b256e7f2";
-import { COBRA, COBRA_KIND, COBRA_ECHO, doseCobraVenom, tickCobraVenom, clearCobraVenom, ensureCobraState, startHypno, tickHypno, hypnoStep, clearCobraPools, cobraBodyAt, cobraEchoRoll, echoHusks, echoHuskAt } from "./king-cobra.js?v=r1455-dec1b256e7f2";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1464-0a0a33f00427";
+import { hasEcho } from "./echoes.js?v=r1464-0a0a33f00427";
+import { SWEEP_FREEZE } from "./great-sweep.js?v=r1464-0a0a33f00427";
+import { COBRA, COBRA_KIND, COBRA_ECHO, doseCobraVenom, tickCobraVenom, clearCobraVenom, ensureCobraState, startHypno, tickHypno, hypnoStep, clearCobraPools, cobraBodyAt, cobraEchoRoll, echoHusks, echoHuskAt } from "./king-cobra.js?v=r1464-0a0a33f00427";
 
 let UNIQUE = null; // the pack's unique kinds (never changed), gathered once: never eaten
 const uniqueKinds = () => (UNIQUE ||= new Set(Object.values(MONSTER_PACK).filter((d) => d.unique).map((d) => d.id)));
@@ -19,7 +19,7 @@ export function cobraWorld(game, now, sanctuary) {
     // a Venom Bite landed: the dose (never through a parried blow, never in a settlement). True when the venom newly began.
     cobraVenom() { const p = game.player; if (game.parryWard?.() || !(p.hp > 0) || inSanctuary(p, k.sanctuary)) return false; const fresh = doseCobraVenom(game.save); return fresh; },
     // the gaze met: no dodge, no ward, no settlement, never while held. True when it took hold.
-    cobraHypno(e, seconds) { const p = game.player, t = k.now; if (!(p.hp > 0) || t < (p.dodgeUntil || 0) || game.parryWard?.() || inSanctuary(p, k.sanctuary) || t < (p.heldUntil || 0)) return false; game.cobraHypno = startHypno(game.cobraHypno, e.id, seconds); return true; },
+    cobraHypno(e, seconds) { const p = game.player, t = k.now; if (!(p.hp > 0) || (game.dodgeGuarded ? game.dodgeGuarded(t) : t < (p.dodgeUntil || 0)) /* DODGE_GUARD (combat.ts): a plain dash meets the gaze */ || game.parryWard?.() || inSanctuary(p, k.sanctuary) || t < (p.heldUntil || 0)) return false; game.cobraHypno = startHypno(game.cobraHypno, e.id, seconds); return true; },
     cobraSwallowed() { ensureCobraState(game.save).swallowed++; },
     cobraAte() { ensureCobraState(game.save).eaten++; }, // a creature it swallowed pays nothing (its fall carries noRewards); only counted
     cobraHypnotised() { return !!(game.cobraHypno && game.cobraHypno.left > 0); },

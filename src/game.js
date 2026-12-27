@@ -1,14 +1,14 @@
-import { playerDroneVisualAnchor, projectileLaunchMetadata, actorPresentation, PLAYER_DRONE_VISUAL } from './actor-presentation.js?v=r1455-dec1b256e7f2';
-import { playerFormPresentation } from './close-view-player-presentation.js?v=r1455-dec1b256e7f2'; // Close View occlusion: the drawn height of the robot, the suit or the Ember Form
-import { canopyGateDestination } from './trees.js?v=r1455-dec1b256e7f2';
-import { ACTOR_CONTACT, DODGE_SHOVE, actorContactContext, ordinaryContactEnemy, ordinaryContactPlayer } from "./actor-contact.js?v=r1455-dec1b256e7f2";
-import { PRIMARY_SWINGS, swingSpec, swingStep, swingTimes, sampleSwing, damageAngle, damageReach, swingBlades, circleTouchesSector, circleTouchesArc, circleTouchesSegment, clampTempo, normalizePendingSwing } from "./melee-swing.js?v=r1455-dec1b256e7f2";
-import { simpleToolAppearanceKind, heldToolKind, stowHeldTool, ACTION_MOTION, CLOSE_VIEW_MELEE_TIMING, TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS, toolUseStartupMs, normalizePendingMeleeContact, normalizePendingToolUse, sampleToolActionMotion, attackVisualDeadline, attackVisualRemaining, normalizeActionVisualMotion, normalizeAttackVisual, normalizeCastVisual, normalizeDodgeVisual, normalizePrimaryCombo, acceptCleaverChoreography, advancePrimaryCombo, recentHeroPresentation, stampAttackVisual, cancelCastVisual } from "./action-motion.js?v=r1455-dec1b256e7f2";
-import { DEEP_PLACEMENT, isDeepV2Id } from "./deep-dungeons.js?v=r1455-dec1b256e7f2";
-import { beginAstralWorldRetreat, tickAstralWorldRetreat, astralRetreatSpawn, astralRetreatSceneMatches } from "./astral-world-retreat.js?v=r1455-dec1b256e7f2";
-import { astralCompanionFor, reconcileAstralCompanions } from "./astral-encounters.js?v=r1455-dec1b256e7f2";
-import { mountAstralWalker, syncAstralMount, dismountAstralWalker, recordAstralRiderDamage, beginAstralBoarding, tickAstralBoarding, tickAstralRiderChoice, tickAstralFighterChoice } from "./astral-worm-mount.js?v=r1455-dec1b256e7f2";
-import { rangedWeapon, primaryProfile, SPELLS, affixValue, itemScore, itemTier, ITEM_TIERS, upgradeEquipment, APERTURE_SKILLS, skillRank, apertureBand, APERTURE_BANDS, normalizeItemUpgrade } from "./items.js?v=r1455-dec1b256e7f2";
+import { playerDroneVisualAnchor, projectileLaunchMetadata, actorPresentation, PLAYER_DRONE_VISUAL } from './actor-presentation.js?v=r1464-0a0a33f00427';
+import { playerFormPresentation } from './close-view-player-presentation.js?v=r1464-0a0a33f00427'; // Close View occlusion: the drawn height of the robot, the suit or the Ember Form
+import { canopyGateDestination } from './trees.js?v=r1464-0a0a33f00427';
+import { ACTOR_CONTACT, DODGE_SHOVE, actorContactContext, ordinaryContactEnemy, ordinaryContactPlayer } from "./actor-contact.js?v=r1464-0a0a33f00427";
+import { PRIMARY_SWINGS, swingSpec, swingStep, swingTimes, sampleSwing, damageAngle, damageReach, swingBlades, circleTouchesSector, circleTouchesArc, circleTouchesSegment, clampTempo, normalizePendingSwing } from "./melee-swing.js?v=r1464-0a0a33f00427";
+import { simpleToolAppearanceKind, heldToolKind, stowHeldTool, ACTION_MOTION, CLOSE_VIEW_MELEE_TIMING, TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS, toolUseStartupMs, normalizePendingMeleeContact, normalizePendingToolUse, sampleToolActionMotion, attackVisualDeadline, attackVisualRemaining, normalizeActionVisualMotion, normalizeAttackVisual, normalizeCastVisual, normalizeDodgeVisual, normalizePrimaryCombo, acceptCleaverChoreography, advancePrimaryCombo, recentHeroPresentation, stampAttackVisual, cancelCastVisual } from "./action-motion.js?v=r1464-0a0a33f00427";
+import { DEEP_PLACEMENT, isDeepV2Id } from "./deep-dungeons.js?v=r1464-0a0a33f00427";
+import { beginAstralWorldRetreat, tickAstralWorldRetreat, astralRetreatSpawn, astralRetreatSceneMatches } from "./astral-world-retreat.js?v=r1464-0a0a33f00427";
+import { astralCompanionFor, reconcileAstralCompanions } from "./astral-encounters.js?v=r1464-0a0a33f00427";
+import { mountAstralWalker, syncAstralMount, dismountAstralWalker, recordAstralRiderDamage, beginAstralBoarding, tickAstralBoarding, tickAstralRiderChoice, tickAstralFighterChoice } from "./astral-worm-mount.js?v=r1464-0a0a33f00427";
+import { rangedWeapon, primaryProfile, SPELLS, affixValue, itemScore, itemTier, ITEM_TIERS, upgradeEquipment, APERTURE_SKILLS, skillRank, apertureBand, APERTURE_BANDS, normalizeItemUpgrade } from "./items.js?v=r1464-0a0a33f00427";
 import {
   generateRegion,
   regionSettled,
@@ -36,7 +36,7 @@ import {
   heartlandShackSection,
   hideDormantBossCue,
   DORMANT_BOSS,
-} from "./world.js?v=r1455-dec1b256e7f2";
+} from "./world.js?v=r1464-0a0a33f00427";
 
 function applyFallenTreeCrossings(map) {
   for (const o of map?.objects || []) {
@@ -47,23 +47,23 @@ function applyFallenTreeCrossings(map) {
     }
   }
 }
-import { ensureSlots, slotted, pairingMods, slotReadiness, frameForm, slotTool, CASTABLES, SLOTS, SLOT_ACTIONS } from "./spell-slots.js?v=r1455-dec1b256e7f2";
-import { pressOculusButton, tickOculus } from "./oculus.js?v=r1455-dec1b256e7f2"; // release 874: the Oculus; 2026-11-15: its own button
-import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.js?v=r1455-dec1b256e7f2";
-import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier, beastThreatReference, statPointTotal } from "./stages.js?v=r1455-dec1b256e7f2";
-export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil } from "./stages.js?v=r1455-dec1b256e7f2"; // defence pack: the curve lives beside the beast references (stages.ts)
-import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion, SUPPLY_RECIPES, supplyCraftable, suppliesReady, craftSupply, ELIXIR_DROPS, rollElixirKill, grantElixir } from "./potions.js?v=r1455-dec1b256e7f2";
-import { relicDropClass } from "./relic-drops.js?v=r1455-dec1b256e7f2"; // the Elixir as loot (potions.ts ELIXIR_DROPS) grades a kill as the relic drops do
-import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STONE_PLACE_VISUAL_MS, CONSUME_VISUAL_MS, cancelCachePickupVisual, cancelConsumeVisual, normalizePersistentCachePickupVisual, normalizeConsumeVisual, normalizeHurtVisual, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from "./consume-visual.js?v=r1455-dec1b256e7f2";
-import { DUNGEON_LADDER, ladderTier, ladderRoll, crossingLadder, ladderGuardian, entranceKind } from "./dungeon-ladder.js?v=r1455-dec1b256e7f2";
-import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, frameState, frameCycleAfter, MECH_NOTES, mechCode, mechChangeNote, MECH_NOTE_WORDS } from "./vehicle-gates.js?v=r1455-dec1b256e7f2";
-import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.js?v=r1455-dec1b256e7f2";
-import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.js?v=r1455-dec1b256e7f2";
-import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.js?v=r1455-dec1b256e7f2";
-import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, leaveSkiffAtDoor, reboardAtDoor, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, steer, ensureBoatState, takeSpare } from "./boats.js?v=r1455-dec1b256e7f2";
-import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.js?v=r1455-dec1b256e7f2";
-import { canSwim, swimsThrough, isSwimmableKind, tidemantleTrial, grantTidemantle, swimUpkeep, dungeonWaterToll, TIDEMANTLE, mireSpeed, rotTick, healthCeiling, clearRot, MIRE, ensureRot, rotCap } from "./water-traversal.js?v=r1455-dec1b256e7f2";
-import { createCombatant, dodge, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE, setWayfarerBoost } from "./combat.js?v=r1455-dec1b256e7f2";
+import { ensureSlots, slotted, pairingMods, slotReadiness, frameForm, slotTool, CASTABLES, SLOTS, SLOT_ACTIONS } from "./spell-slots.js?v=r1464-0a0a33f00427";
+import { pressOculusButton, tickOculus } from "./oculus.js?v=r1464-0a0a33f00427"; // release 874: the Oculus; 2026-11-15: its own button
+import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.js?v=r1464-0a0a33f00427";
+import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier, beastThreatReference, statPointTotal } from "./stages.js?v=r1464-0a0a33f00427";
+export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil } from "./stages.js?v=r1464-0a0a33f00427"; // defence pack: the curve lives beside the beast references (stages.ts)
+import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion, SUPPLY_RECIPES, supplyCraftable, suppliesReady, craftSupply, ELIXIR_DROPS, rollElixirKill, grantElixir } from "./potions.js?v=r1464-0a0a33f00427";
+import { relicDropClass } from "./relic-drops.js?v=r1464-0a0a33f00427"; // the Elixir as loot (potions.ts ELIXIR_DROPS) grades a kill as the relic drops do
+import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STONE_PLACE_VISUAL_MS, CONSUME_VISUAL_MS, cancelCachePickupVisual, cancelConsumeVisual, normalizePersistentCachePickupVisual, normalizeConsumeVisual, normalizeHurtVisual, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from "./consume-visual.js?v=r1464-0a0a33f00427";
+import { DUNGEON_LADDER, ladderTier, ladderRoll, crossingLadder, ladderGuardian, entranceKind } from "./dungeon-ladder.js?v=r1464-0a0a33f00427";
+import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, frameState, frameCycleAfter, MECH_NOTES, mechCode, mechChangeNote, MECH_NOTE_WORDS } from "./vehicle-gates.js?v=r1464-0a0a33f00427";
+import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.js?v=r1464-0a0a33f00427";
+import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.js?v=r1464-0a0a33f00427";
+import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.js?v=r1464-0a0a33f00427";
+import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, leaveSkiffAtDoor, reboardAtDoor, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, steer, ensureBoatState, takeSpare } from "./boats.js?v=r1464-0a0a33f00427";
+import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.js?v=r1464-0a0a33f00427";
+import { canSwim, swimsThrough, isSwimmableKind, tidemantleTrial, grantTidemantle, swimUpkeep, dungeonWaterToll, TIDEMANTLE, mireSpeed, rotTick, healthCeiling, clearRot, MIRE, ensureRot, rotCap } from "./water-traversal.js?v=r1464-0a0a33f00427";
+import { createCombatant, dodge, dodgeGuarded, extendDodgeGuard, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE, setWayfarerBoost } from "./combat.js?v=r1464-0a0a33f00427";
 import {
   applyInteraction,
   validActions,
@@ -74,268 +74,274 @@ import {
   APERTURE_TIER_DUE,
   progressLead,
   actionDone,
-} from "./interactions.js?v=r1455-dec1b256e7f2";
-import { SEED_HUNT_PICK } from "./atlas-view.js?v=r1455-dec1b256e7f2"; // the compass pick of a seed hunt (2026-11-19)
-import { ensurePerceptionInPlace, deadFoeRecord, compactArea, wholeArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.js?v=r1455-dec1b256e7f2";
-import { FIELD_PASSIVES, fieldOn, spikesOn, spikesSlotted } from "./lattice-fields.js?v=r1455-dec1b256e7f2";
-import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.js?v=r1455-dec1b256e7f2"; // the Quandrix Staff (2026-11-13)
-import { BENDERS_GOURD, gourdState, gourdPress, tickGourd, clearGourd, gourdProc, gourdPerfectOpen, gourdWardOpen, gourdPerfectParry, gourdSlipSpeed, slipMove, slipThrough, savedGourdSlip, restoreGourdSlip, gourdStormShare, gourdStormHit, layGourdFind, gourdScent, openGourdShrine, forgeBendersGourd, isBendersGourd } from "./benders-gourd.js?v=r1455-dec1b256e7f2"; // the Bender's Gourd (2026-12-08)
-import { isMoonbeam, MOONBEAM_GIFT, CINDER_GIFT, giftCinderIron } from "./items.js?v=r1455-dec1b256e7f2";
-import { layMoonbeamFind, moonbeamScent, openMoonbeamShrine, forgeMoonbeam, giftMoonPhase } from "./moonbeam-find.js?v=r1455-dec1b256e7f2";
-import { GREATBOW, greatbowState, greatbowPress, tickGreatbow, clearGreatbow, greatbowMoveScale, greatbowSpread, savedGreatbow, restoreGreatbow } from "./greatbow.js?v=r1455-dec1b256e7f2"; // the Greatbow (2026-12-09)
-import { layGreatbowFind, greatbowScent, openGreatbowShrine, forgeGreatbow } from "./greatbow-find.js?v=r1455-dec1b256e7f2";
-import { isGreatbow } from "./items.js?v=r1455-dec1b256e7f2";
-import { TREPHINING_BLADE, bladeState, tickBlade, clearBlade, bladeContact, bladeSlashHits, bladeHit, bladeDamageScale, bladeTempo, bladeLeechOn, bladeLeech, bladeAbsorb, bladeStruck, bladeCounter, bladeLandHit, bladeFoeFell, bladeHoldTick as bladeLadderTick, bladeRelease as bladeLadderRelease, injectorShot, injectorBurst, savedBlade, restoreBlade, bloodReady, frenzyScale } from "./trephining-blade.js?v=r1455-dec1b256e7f2"; // the Trephining Blade and the Injector (2026-12-17)
-import { layBladeFind, bladeScent, openBladeShrine, forgeBlade, forgeInjector } from "./trephining-blade-find.js?v=r1455-dec1b256e7f2";
-import { layInjectorFind, injectorScent, openInjectorCart, leadAfterBlade, leadAfterInjector } from "./injector-find.js?v=r1455-dec1b256e7f2"; // the Injector's own find (2026-12-18)
-import { isTrephiningBlade, isInjector, isRampartStaff } from "./items.js?v=r1455-dec1b256e7f2";
-import { RAMPART_STAFF, rampartState, tickRampart, clearRampart, rampartKit, shieldStrength, faultPressure, rampartTakenScale, rampartDamageScale, rampartContact, rampartAbsorb, rampartRiposte, rampartHoldTick as rampartLadderTick, rampartRelease as rampartLadderRelease, savedRampart, restoreRampart } from "./rampart-staff.js?v=r1455-dec1b256e7f2"; // the Rampart Staff (2026-12-18)
-import { layRampartFind, rampartScent, openRampartWall, forgeRampart } from "./rampart-staff-find.js?v=r1455-dec1b256e7f2";
-import { clampState, tickClamp, clearClamp, clearClampField, clampPress, clampLandHit, clampWeaponNote, clampSpellNote, clampBuff, clampWorn, savedClamp, restoreClamp, SKULL_CLAMP } from "./skull-clamp.js?v=r1455-dec1b256e7f2"; // the Skull Clamp (2026-12-19)
-import { layClampFind, clampScent, openClampChair, forgeClamp, leadAfterStaff, leadAfterClamp } from "./skull-clamp-find.js?v=r1455-dec1b256e7f2";
-import { ARCHITECTS_COMPASS, compassState, compassPress, tickCompass, clearCompass, compassStepBlocked, compassFooting, isCompassItem } from "./architects-compass.js?v=r1455-dec1b256e7f2"; // the Architect's Compass (2026-12-12)
-import { layCompassFind, compassScent, openCompassCairn, forgeCompass } from "./architects-compass-find.js?v=r1455-dec1b256e7f2";
-import { relicArmorBonus, relicArmorGuard, relicArmorLines, relicArmorOf, relicArmorPoise, relicArmorHealTick, relicSpellScale, relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1455-dec1b256e7f2"; // relic armour (2026-12-24)
-import { layRelicArmorFinds, relicArmorScent, openRelicArmorStand } from "./relic-armor-find.js?v=r1455-dec1b256e7f2";
-import { relicDropOnKill, RELIC_TRADE_MAKERS } from "./relic-drops-run.js?v=r1455-dec1b256e7f2"; // relic drops (Unreleased): strong foes drop found relics
-import { RELIC_TRADE, relicTrader, isCanopyTrader, relicStock, buyRelic, canopyGoods, buyCanopyGood } from "./relic-trade.js?v=r1455-dec1b256e7f2"; // relic trade (2026-12-24): relic brokers and the Bowerkin trader
-import { relicAreaLoaded, tickRelicHunter, huntRelic, relicKill, relicCleared, openRegionCacheHere } from "./relic-hunter-run.js?v=r1455-dec1b256e7f2"; // relic leads and the Relic Hunter (2026-12-09)
-import { deedArea, deedEvent, deedKill } from "./hidden-deeds-run.js?v=r1455-dec1b256e7f2"; // Hidden Deeds (2026-12-12): ordinary play opens the quests
-import { MOONBEAM, moonbeamState, moonbeamPress, moonbeamCancelTap, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.js?v=r1455-dec1b256e7f2";
-import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot, kiBurstAt, kiStrike, kiHittable } from "./weapon-arts.js?v=r1455-dec1b256e7f2"; // weapon arts (2026-11-13)
-import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.js?v=r1455-dec1b256e7f2";
-import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.js?v=r1455-dec1b256e7f2";
-import { nightHawkOn, nightHawkCut, hawkFirstStrike, nightHawkHurt, nightHawkHoldTick, nightHawkRelease, tickNightHawk, savedNightHawk, restoreNightHawk } from "./night-hawk.js?v=r1455-dec1b256e7f2"; // Night Hawk (2026-12-12): the Fourfold Daggers' blackbirds, the Wind Vortex, the volley and the tornado flock
-import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster } from "./mage-master.js?v=r1455-dec1b256e7f2"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
-import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, ORRERY_STARS, savedStars, restoreStars, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.js?v=r1455-dec1b256e7f2"; // and the Aether Orrery (a magic tool)
-import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.js?v=r1455-dec1b256e7f2";
-import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.js?v=r1455-dec1b256e7f2";
-import { stalkerCaught, stalkerTrapAttempt, STALKER, ensureStalker, stalkerUnlocked, stalkerTrack, stalkerWarning, stalkerNewSection, stalkerEngaged, stalkerLost, stalkerWaitAtDoor, stalkerDoorHere, stalkerPlayerFell, stalkerSlain, stalkerVitals, stalkerLair, stalkerEscaped, ambushSpots, updateStalker } from "./stalker.js?v=r1455-dec1b256e7f2"; // release 678: the Stalker
-import { applyBossKit, tickBossKit } from "./boss-kit.js?v=r1455-dec1b256e7f2";
-import { wonderRumour, wonderAt, STARFIELD_ROLL, starfieldChance, starfieldRolls, starPlaceAt, starPlaceOfId, setWonderTreeProbe } from "./wonders.js?v=r1455-dec1b256e7f2";
-import { firstJourneyLine, settledLine, noteWonderLead, recordRumour } from "./leads.js?v=r1455-dec1b256e7f2"; // progression Phase 4: first-journey lines, rumours and the lead floor
-import { DUNGEON_TRAPS, TRAP_DAMAGE_SHARE, TRAP_REGION, trapShareScale, trapHit, addNewTraps, tickNewTraps } from "./dungeon-traps.js?v=r1455-dec1b256e7f2";
-import { sectionAtlasColor } from "./atlas-colors.js?v=r1455-dec1b256e7f2";
-import { SEED_REALMS, realmSeedKinds, realmOfSeed, seedRealmId, isSeedRealmId, generateSeedRealm, seedRealmFallback, realmDestination, dropSeedRealms, realmCacheFind, realmViscera } from "./seed-realms.js?v=r1455-dec1b256e7f2"; // seed realms
-import { roofDeckAt, roofDeckById, roofDeckIndex, roofDecksOfTile, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.js?v=r1455-dec1b256e7f2"; // roof decks (Tim, 2026-11-12)
-import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, consumeSeed, seedFindRoll, seedFindFlag, seedHopTarget, validOpalPassage, ensureSeeds } from "./skylands.js?v=r1455-dec1b256e7f2";
-import { SKY_ANGELS, angelTune, angelPinned, stampSkyAngels, perchLead } from "./sky-angels.js?v=r1455-dec1b256e7f2"; // the Skylands' angels (Tim, 2026-12-26)
-import { skyAngelPerch, SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, SKY_GRAND, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.js?v=r1455-dec1b256e7f2";
-import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.js?v=r1455-dec1b256e7f2"; // per-actor hit-stop (Tim, 2026-11-19)
-import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, normalizeToolSwing, SWEEP_FREEZE, sweepFrozen } from "./great-sweep.js?v=r1455-dec1b256e7f2"; // the Great Sweep's 360° swing; its awakened freeze
-import { weaponKey, generateItem, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.js?v=r1455-dec1b256e7f2";
-import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey, moonPhaseAscentOpen } from "./items.js?v=r1455-dec1b256e7f2"; import { socketCount, socketsShown } from "./glyphs.js?v=r1455-dec1b256e7f2"; // 2026-11-18: gearReadout
-import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE, AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, autoSalvageRowVerdict } from "./smithy.js?v=r1455-dec1b256e7f2";
-import { SLING, ensureSling } from "./sling.js?v=r1455-dec1b256e7f2"; // auto-salvage: a kept drop the full pack would salvage goes to the sling when it has room // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
-import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.js?v=r1455-dec1b256e7f2"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
-import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.js?v=r1455-dec1b256e7f2";
-import { ELECTROSHOCK } from "./beast-passives.js?v=r1455-dec1b256e7f2"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
-import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard, MOVE_CEILING } from "./aperture-board.js?v=r1455-dec1b256e7f2"; // the Aperture board (2026-12-20)
-import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageBurst, aerialStepBlocked } from "./constellation.js?v=r1455-dec1b256e7f2"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
-import { skillMeleeBonus, skillReachBonus, RIFT_AIM_PLAY, riftReachOf, RIFT_AIM, RIFT_AIM_SURFACE, tickRiftCharges, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, tickAerialCharges } from "./constellation.js?v=r1455-dec1b256e7f2";
-import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.js?v=r1455-dec1b256e7f2";
-import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.js?v=r1455-dec1b256e7f2";
-import { meterFillScale /* Brimming (METER_GLYPH): game.meterFill() */, chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.js?v=r1455-dec1b256e7f2";
-import { hashSeed, rng, byHash } from "./random.js?v=r1455-dec1b256e7f2";
-import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.js?v=r1455-dec1b256e7f2"; // release 748: penning catches, the stable and riding
-import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId, shareMountHeal as mountHealShare } from "./beast-mounts.js?v=r1455-dec1b256e7f2";
-import { ensureBuild, activeBuildKind, setBuildKind, placeBuild, buildSpot, tickBuilds, buildBetween, strikeBuild, buildOn, tapTarget, tallBuildAt, enclosureAt, enclosuresStanding, playerEnclosure, enclosureShields, breakBuild, ENCLOSURE } from "./building.js?v=r1455-dec1b256e7f2";
-import { WATCHER, WATCHER_REFOLD, watcherFoldFlag, watcherFoldCount, refoldSuffix, dropRefoldCrossings, placeWatcherOverworld, placeWatcherDungeon, dungeonFoldTarget, watcherTomb } from "./watcher.js?v=r1455-dec1b256e7f2";
-import { WATCHER_AFTER, watcherGroundVersion, dreadGroundVersion, watchedGround, openWatcherShrines, watcherShrineSeen, watchedGlimpseOffered } from "./watcher-after.js?v=r1455-dec1b256e7f2"; // the Watcher's arc, step 8: ground first seen after an ending
-import { WAYMARK_GUIDES, guideHost, guideLairBeast, guideHostable } from "./waymark-guides.js?v=r1455-dec1b256e7f2";
-import { refugeLands, plantRefugeLands, regrowSection, noteDiscovery, talkLine } from "./refuge-lands.js?v=r1455-dec1b256e7f2";
-import { HORDE, HORDE_RARITY, rollHorde, ensureHorde, hordeKill, hordeSpawnPoints } from "./revenant-horde.js?v=r1455-dec1b256e7f2";
-import{ELITE_KINDS,eliteVariant,ensureEliteState,eliteStateInPlace,recordPortalPrey,completeElite,gravityPull,addEliteHazard,tickEliteHazards,tickEliteStatus,cleansePoison,applyPoison,applyStrongPoison}from'./elites.js?v=r1455-dec1b256e7f2';
-import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshViewportBoard,generatedHuntSpawn,foundryCandidate,foundryEncounter,validateFoundryCandidate,activeViewportHunt,completeViewportHunt,recordViewportArrival,domainEncounterPlan,completeDomainBoss,manifestationMechanics,ensureHuntInstance,beginHuntInstance,abandonHuntInstance,completeHuntInstance,cleanupHuntInstance,recordPeoplePlace,resolveHuntDestination}from'./foundry.js?v=r1455-dec1b256e7f2';
-import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.js?v=r1455-dec1b256e7f2';
-import{RESEARCH,noteCodexSeen,noteCodexKill,noteCodexMove}from'./bestiary-lore.js?v=r1455-dec1b256e7f2';/* the Bestiary's research: creatures met, kills and moves seen (save.codex, additive) */
-import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,generateSkyIslesGrand,populateDungeonEncounters,DUNGEON_ACTIVE_CAP,footFlood}from'./arenas.js?v=r1455-dec1b256e7f2';
-import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,revealDungeonSight,dungeonSightOf,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.js?v=r1455-dec1b256e7f2';
-import{ensureSceneState,queueScene}from'./scenes.js?v=r1455-dec1b256e7f2';
-import { holdLens } from "./crown-finale-run.js?v=r1455-dec1b256e7f2"; // the Queen's Lens held up (a fourth way through the Lid)
-import { WATCHER_LID, lidCryptWanted, noteLidCrypt, lidKeyFresh, lidKeySpot, lidKeyObject, searchLidRemains, isLidTunnelId, lidTunnelId, generateLidTunnel, readLidBearing, isWatchKeepId, watchKeepShaftId, watchKeepPlan, watchKeepCandidate, noteWatchKeep, dressWatchKeep, dressWatchKeepInterior, readWatchFires, fireKeeperSpeech, lensLid, lidRumours, lidOpen, lidShrineLabel } from "./watcher-lid.js?v=r1455-dec1b256e7f2"; // step 4 (2026-12-15): the Lid threshold
-import { WATCHER_EYE, isEyeCorner, eyeCastle, eyeOpen, eyePassed, pinEyeSite, eyeWayMessage, eyeRumours, EYE_CASTLE_OPTS, dressEyeQuarter, dressEyeFloor, isSewerId, generateEyeSewer, parseSewerId, sewerMouth, eyeKeyFresh, noteDeserter, eyeDeserterSpot, eyeDeserterObject, searchEyeDeserter, eyeSeal, eyeHamletCandidate, noteEyeHamlet, dressEyeHamlet, eyeHamletSpeech, readEyeShutter } from "./watcher-eye.js?v=r1455-dec1b256e7f2"; // step 5 (2026-12-15): the Eye threshold
-import { WATCHER_SLASH, slashSealed, slashSite, slashFoldWay, slashArrival, slashRumours, pinSlashSite } from "./watcher-slash.js?v=r1455-dec1b256e7f2"; import { WATCHER_TOOLS, toolsSiteAt, pinToolsSite, layToolsMere, mereFits, toolsWayMessage, toolsAnnexWay, toolsOpen, toolsPassed, thinWaterAt } from "./watcher-tools.js?v=r1455-dec1b256e7f2"; // step 6 (2026-12-15): the Slash and the Tools
-import { watcherBeat, uncutKey, watcherMural, watcherKeyStatus, watcherPieces, watcherBoonAdd } from "./watcher-arc.js?v=r1455-dec1b256e7f2"; import { watcherGateSpeech, chooseWatcherSites, beginWatcher, watcherSiteAt, watcherLidSeen, WATCHER_GATE, castleQuarters } from "./watcher-gate.js?v=r1455-dec1b256e7f2"; // step 3 (2026-12-15): the gate, the target and the Lidwarden sites // the Watcher's arc, step 1 (2026-12-13): its beats' scenes and Journal lines; step 2 (2026-12-14): the Uncut Key
-import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.js?v=r1455-dec1b256e7f2";
-import { varyDungeonLayout } from "./dungeon-variation.js?v=r1455-dec1b256e7f2";
-import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from "./crossing-variety.js?v=r1455-dec1b256e7f2"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings; version 2 (2026-12-25): the Foundry Bailiffs and the Augerjaw in crossings
-import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.js?v=r1455-dec1b256e7f2";
-import { relayNodeDecision, placeRelayNode, ensureRelayNetwork, wendingFloorRelay, annexRelayHeld } from "./relay-network.js?v=r1455-dec1b256e7f2";
-import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration, RITE_KIN, riteKinFoe, riteKinPick, riteKinHold, riteKinRate, riteKinTrim } from "./ascendancy.js?v=r1455-dec1b256e7f2";
-import { GROVE_ASCENT, GROVE_DEFAULT, groveAscentRoll, generateGroveAscent, groveDescent, groveDefaultRoute, grovePassesFor } from "./grove-ascent.js?v=r1455-dec1b256e7f2"; // the Grove Ascent (a crossing that is a grove of great trees)
-import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildShare, dinoWildName, wildsHerders } from "./dino-wilds.js?v=r1455-dec1b256e7f2"; // the Bonewild (a crossing that is an open country of dinosaurs)
-import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.js?v=r1455-dec1b256e7f2";
-import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1455-dec1b256e7f2"; // 2026-11-30 (Tim): a crater opens only once the robot is yours
-import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.js?v=r1455-dec1b256e7f2";
-import { TALL_TOWERS, towerHere, placeTower, isTowerId, parseTowerId, generateTowerInterior, tierOf as towerTierOf, lookOut, towerCachePay, ensureSeedHunts, seedHuntCandidates, seedHuntKind, seedHuntWeights, seedHuntWhere, seedHuntPick, seedHuntAt, huntHeading, huntText } from "./tall-towers.js?v=r1455-dec1b256e7f2"; // tall towers (the Upwells)
-import { BUILDINGS, INTERIOR_TERRAIN, buildingHere, buildingHereV2, placeBuilding, placeBuildingV2, isBuildingId, generateBuildingFloor, buildingArrival, buildingScale, parseBuildingId, ROOF_EXIT, roofExitSpot, roofLanding, TOWER_SEAL, towerUnsealed, towerSealText } from "./great-buildings.js?v=r1455-dec1b256e7f2";
-import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewAimLive, closeViewAimPoint, closeViewAimLook, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed, MOVE_CAMERA } from "./close-view.js?v=r1455-dec1b256e7f2"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
-import { outdoorLevelHeight } from "./close-view-outdoor.js?v=r1455-dec1b256e7f2"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
-import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.js?v=r1455-dec1b256e7f2";
-import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.js?v=r1455-dec1b256e7f2";
-import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, generateLabyrinthChamber, parseLabyrinthId, HOLE_DROPS, safeDropAt, LAB_BURROW, ROOM_MAZES, openRoomGate, roomGateSide, labFogOn, labFogOf, labFogLook, labFogTile, labFogStore, labDoorInSight, labWalkOn, labWalkOf, labWalkLoad, labWalkMark, labWalkStore, labWalkOpen, labWalkRefusal, labWalkReachedLine } from "./labyrinths.js?v=r1455-dec1b256e7f2";
-import { TURTLE_SHELL, placeTurtleShell, applyTurtleShell, liftTurtleShell, addShell, shellsAt, takeFaded, shellId, shellLabyrinthBase, shellVaultReward, ensureTurtleShells } from "./turtle-shell.js?v=r1455-dec1b256e7f2"; // the Mountain Turtle's shell and its labyrinth
-import { CASTLES, castleCorner, castleAt, castleFits, placeCastleQuarter, isCastleId, generateCastleFloor, quarterSection, castleVersionOf, parseCastleId, castleTopology, castleLayout } from "./castles.js?v=r1455-dec1b256e7f2";
-import { PENTAGON_ARENA, pentagonArenaId, isPentagonArenaId, parsePentagonArenaId, pentagonArenaPick, pentagonArenaRow, pentagonArenaRoster, pentagonArenaVitals, generatePentagonArena, pentagonArenaVersion } from "./pentagon-arena.js?v=r1455-dec1b256e7f2"; // the Pentagon's finale arena, the Stillworks
-import { TESSERACTS, grantTesseract, ensureTesseracts, rerollTesseractLine, tesseractLine } from "./tesseracts.js?v=r1455-dec1b256e7f2"; import { refineTesseract, refinePrice, refineView, visceraNow, REFINE_WORDS, atBest as refineAtBest } from "./tesseract-refine.js?v=r1455-dec1b256e7f2"; // 2026-11-30: Tesseract refinement
-import { SPINO_ROOMS, SPINO_INTERLOPER, spinoRoomSpawn, interloperRoll, interloperCame, noteInterloper, interloperPrey, interloperSpot, SPINO_SCREEN } from "./spino-rex.js?v=r1455-dec1b256e7f2"; // the Spinosaurus: big rooms and the interloper
-import { DINO_DUEL, tickDinoDuels, duelText, dinoFleeEdge } from "./dino-duel.js?v=r1455-dec1b256e7f2"; // the dino duel (Tim, 2026-11-14): its verdict, the eaten loser and the escape
-import { applyBleed, clearBleed, tickBleed, BLEED } from "./bleed.js?v=r1455-dec1b256e7f2"; // the Spinosaurus's bleed (the Wayfarer's status)
-import { STEGO_ROOMS, stegoRoomSpawn } from "./wild-stego.js?v=r1455-dec1b256e7f2"; // the Wild Stegosaurus in the big rooms
-import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apatoLatchedClones, apatoMashNeed, apatoBreakFree, APATO_CLONE } from "./earth-apato.js?v=r1455-dec1b256e7f2"; // the Earth Apatosaurus (Tim, 2026-11-18)
-import { queenSectionTick, queenDamageLayers, queenReward, queenRestore, queenFoeFrame, queenSlain, installQueenHooks } from "./machine-queen-hooks.js?v=r1455-dec1b256e7f2";
-import { crownWorld, hookwingInput, crownLetGo, crownSlain } from "./crown-hooks.js?v=r1455-dec1b256e7f2";
-import { breakerDeflects, glanceShot } from "./crown-breaker.js?v=r1455-dec1b256e7f2";
-import { calcinePlace, calcineAct, calcineFoeDown, calcineQueenFell, calcineTick, calcineCrossing, installCalcineKit, calcineBlow } from "./calcine-run.js?v=r1455-dec1b256e7f2";
-import { HUNTS, huntArrive, huntSettle, huntPost, huntCancel, huntPin, huntLeave, activeHunt, installHuntKit } from "./hunts.js?v=r1455-dec1b256e7f2"; // the hunt board (hunts.ts): a creature called from the Bestiary, laid over its section, paid without anything lasting // the Calcine's outer quests (calcine.ts): the Tithe Road, the sluice, the Saggars
-import { saggarsStep, applySaggars } from "./calcine.js?v=r1455-dec1b256e7f2";
-import { slipPitsStep, applySlipPits, SLIP_PITS } from "./calcine-slip.js?v=r1455-dec1b256e7f2";
-import { patternStoreStep, applyPatternStore } from "./calcine-store.js?v=r1455-dec1b256e7f2"; import { signalPylonsStep, applySignalPylons } from "./calcine-pylons.js?v=r1455-dec1b256e7f2"; import { secondsVaultStep, applySecondsVault } from "./calcine-seconds.js?v=r1455-dec1b256e7f2"; import { tollhouseStep, applyTollhouse } from "./calcine-tollhouse.js?v=r1455-dec1b256e7f2"; import { sinterStep, applySinter } from "./sinter.js?v=r1455-dec1b256e7f2"; import { mitreStep, applyMitre, isMitreFoe } from "./mitre.js?v=r1455-dec1b256e7f2"; /* the White Mitre (phase 4a): its floors over the capital's centre */ /* Sinter, the capital (phase 3a): a district's ground */ /* the Calcine's Quests 5 and 6: the vault's and the gatehouse's ground */ // the Calcine's Quest 4, the Signal Pylons: the yard's ground // the Calcine's Quest 3, the Pattern Store: the store's ground // the Calcine's Quest 2, the Slip Pits: the quarry's ground
-import { mimicWorld, mimicLandHit, mimicGrabInput, mimicEchoTool, mimicSlain } from "./mimic-eye-hooks.js?v=r1455-dec1b256e7f2"; // the Mimic Eye (Tim, 2026-12-06): thin hooks only
-import { cobraWorld, cobraHypnoInput, cobraGrabInput, cobraPlayerFell, cobraVenomTick, cobraEchoGuard, cobraEchoTick, cobraSlain } from "./king-cobra-hooks.js?v=r1455-dec1b256e7f2"; // the King Cobra (Tim, 2026-12-05): thin hooks only // the Machine Queen and her machine thralls (Tim, 2026-12-04): thin hooks only
-import { sunWorld, sunVoidTick, sunPlayerFell, sunSlain, sunEchoTick } from "./sun-titan-hooks.js?v=r1455-dec1b256e7f2"; // the Sun Titan (Tim, 2026-12-06): thin hooks only
-import { CALM_WANDER, ANKYLO_STATUE, ensureAnkyloState, statueAt, statueId, statueSpot, applyAnkyloStatue, liftAnkyloStatue, raiseAnkyloStatue, takeGoneStatue, statueCalmAt, markStatueCalm, calmedFoe, ankyloPulse, tickAnkyloDaze } from "./ankylo-calm.js?v=r1455-dec1b256e7f2"; // the Ancient Ankylosaurus: its stone statue, its section's calm, its Echo (Tim, 2026-12-02)
-import { LAND_CRABS, tuneLandCrab, landCrabSpawns, crabSlainBefore, crabLandAt } from "./land-crab.js?v=r1455-dec1b256e7f2"; // the Land Crab and Captain Mushroom (Tim, 2026-12-10)
-import { crabWorld, crabGrabInput, crabSlain } from "./land-crab-hooks.js?v=r1455-dec1b256e7f2"; // the Land Crab: thin hooks only
-import { tuneCroc, tuneCrossingCroc, crocSlainBefore, crocGround } from "./croc-burrow.js?v=r1455-dec1b256e7f2"; // the crocodiles' shared burrow (Tim, 2026-12-11)
-import { MIRE_CROCS, mireCrocSpawns } from "./mire-croc.js?v=r1455-dec1b256e7f2"; // the Loamwake
-import { IRON_CROCS, ironCrocSpawns } from "./iron-croc.js?v=r1455-dec1b256e7f2"; // the Augerjaw
-import { MIRE_GROUND, grantBeastPassive, electroDodge, mireWalkDive, mireUnder, mireSurfaceSpot, surfaceMire, augerLeap, augerOwned, groundJump, tickBeastPassives, beastPassivesLeave, savedBeastPassives, restoreBeastPassives } from "./beast-passive-run.js?v=r1455-dec1b256e7f2"; // the lesser beasts' passives: Electroshock, Mire Walk, Auger Leap (Tim, 2026-12-12)
-import { crocWorld, crocMayStep, crocGrabInput, crocLandHit, crocSlain } from "./croc-hooks.js?v=r1455-dec1b256e7f2"; // the crocodiles: thin hooks only
-import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser, tuneCrossingBruiser } from "./bruisers.js?v=r1455-dec1b256e7f2"; // the Foundry Bailiffs (Tim, 2026-12-12)
-import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.js?v=r1455-dec1b256e7f2"; // their hooks: thin, one line each
-import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.js?v=r1455-dec1b256e7f2"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
-import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhaleLandHit, skyWhaleTick, skySeaTune, skySeaTick } from "./sky-whale-hooks.js?v=r1455-dec1b256e7f2"; // its hooks: thin, one line each
-import { octoWorld, octoGrabInput, octoSlain, octoTune } from "./octopus-hooks.js?v=r1455-dec1b256e7f2"; // the Aeromantle, a great octopus (Tim, 2026-12-18): its hooks, one line each
-import { LEMUR_SPAWN, lemurSpawns, lemurSlainBefore, lemurFromSpawn } from "./lemurs.js?v=r1455-dec1b256e7f2"; // the lemurs (Tim, 2026-12-16)
-import { lemurWorld, lemurLandHit, lemurSlain } from "./lemur-hooks.js?v=r1455-dec1b256e7f2"; // their hooks: thin, one line each
-import { troupeHurt, boardOf as lemurBoardOf } from "./lemur-moves.js?v=r1455-dec1b256e7f2"; // RITE_KIN: a rite's lemurs come in rowdy (provoked, as a blow would)
-import { limbsAny } from "./lemur-echo.js?v=r1455-dec1b256e7f2"; // Borrowed Limbs: a plucked arm cuts a foe's shots too
-import { ironMachineGround } from "./iron-croc.js?v=r1455-dec1b256e7f2"; // machine ground (the Augerjaw's rule): the Foundry Bailiffs are far commoner there
-import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.js?v=r1455-dec1b256e7f2"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.js?v=r1455-dec1b256e7f2"; // its root venom (the Wayfarer's status)
-import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.js?v=r1455-dec1b256e7f2";
-import { extinctionOn, extinctionCapMul, extinctionTickRate, extinctionHoldTick, extinctionRelease, tickExtinction, savedExtinction, restoreExtinction, clearExtinctionWraiths } from "./extinction.js?v=r1455-dec1b256e7f2"; // Extinction (2026-12-12): the Driver's Whip's passive: the doubled Cripple cap, its charge ladder (the Wraith Lunge, Wraith Mode, Breach and its wraiths) // Cripple damage (the Cripple kit): stacking damage over time on foes
-import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast, kiChargePress, tickKiCharge } from "./ki-blast.js?v=r1455-dec1b256e7f2"; // the Ki Blast item (2026-11-29)
-import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.js?v=r1455-dec1b256e7f2"; // the Sky Crash (2026-11-30): a Might + Focus primary
-import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds, asceticOwnHit, asceticImbueHit, asceticPop, smiteMode, asceticChargeBegin, asceticMoveScale, headdressGlyphs } from "./ascetic-headdress.js?v=r1455-dec1b256e7f2"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
-import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.js?v=r1455-dec1b256e7f2"; // the Storm Winder (2026-11-30): a Might + Focus tool
-import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.js?v=r1455-dec1b256e7f2"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
-import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.js?v=r1455-dec1b256e7f2"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
-import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.js?v=r1455-dec1b256e7f2"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
-import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.js?v=r1455-dec1b256e7f2"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
-import { NIMBUS_FALL_KINDS, noteNimbusFall, nimbusArrive, openNimbusRest } from "./nimbus-find.js?v=r1455-dec1b256e7f2"; // the Nimbus's cloud-rest and its lead (2026-12-19)
-import { NIMBUS, nimbusSpeed, nimbusAfterFind, nimbusRiding, nimbusStepUp, nimbusStepNot, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.js?v=r1455-dec1b256e7f2"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
-import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderTicks, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.js?v=r1455-dec1b256e7f2"; // the Strider Rig (2026-11-30): an item you ride
-import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.js?v=r1455-dec1b256e7f2"; // the Infector Mite (an item)
-import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.js?v=r1455-dec1b256e7f2"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
-import { PLAGUE_MINES, PLAGUE_SPIKES, isPlagueMines, minesPress, tickPlagueMines, clearPlagueMines, savedPlagueMines, restorePlagueMines, layMinesFind, minesScent, openMinesCairn, forgePlagueMines, minesLabel, PLAGUE_GAS } from "./plague-mines.js?v=r1455-dec1b256e7f2"; // Plague Mines (the Cripple kit, step 4)
-import { CRIPPLE_VORTEX, normalizeVortex, savedVortex } from "./cripple-spells.js?v=r1455-dec1b256e7f2"; // the Cripple kit's two spells
-import { STEGO_BAIT, ensureStegoBait, recordStegoTail, stegoTailObject, takeStegoTail, placeStegoBait, stegoBaitIn, tickStegoBait, biteStegoBait, stegoBaitLures } from "./stego-bait.js?v=r1455-dec1b256e7f2"; // the Stego Bait: the severed tail, the item and its lure
-import { PENTAGON, pentagonCentre, pentagonAt, placePentagonSection, isPentagonId, generatePentagonChamber, pentagonPlan, pentagonSeamOpen, PENTAGON_LORE, addPentagonInscription, readPentagonInscription, parsePentagonId, pentagonLinkEnds, pentagonLinkKey, isPentagonFinaleId, parsePentagonFinaleId, generatePentagonFinale, pentagonFinaleSpot, pentagonFinaleWall, pentagonFrontDoor, pentagonRoofAt, pentagonRoofSpots, PENTAGON_COMPLETE, payPentagonCompletion, pentagonsDue, pentagonCompleted, pentagonFellEarly, PENTAGON_FINDING, pentagonCatchment, pentagonCandidate, pentagonSigilRoll, pentagonSigilText, ensurePentagonFinding, pentagonHuntsOpen, pentagonHuntProbes, pentagonHeading, pentagonFarWords } from "./pentagon.js?v=r1455-dec1b256e7f2";
-import { PENTAGON_HALLS, readPentagonMural, pentagonMuralsState } from "./pentagon-halls.js?v=r1455-dec1b256e7f2"; // release 795: the grand halls' murals
-import { ADVENTURE_PENTAGON, ADVENTURE_LINKS } from "./adventures.js?v=r1455-dec1b256e7f2"; // Pentagon version 11: the adventure (its Waystones, vistas and shortcut gates)
+} from "./interactions.js?v=r1464-0a0a33f00427";
+import { SEED_HUNT_PICK } from "./atlas-view.js?v=r1464-0a0a33f00427"; // the compass pick of a seed hunt (2026-11-19)
+import { ensurePerceptionInPlace, deadFoeRecord, compactArea, wholeArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.js?v=r1464-0a0a33f00427";
+import { FIELD_PASSIVES, fieldOn, spikesOn, spikesSlotted } from "./lattice-fields.js?v=r1464-0a0a33f00427";
+import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.js?v=r1464-0a0a33f00427"; // the Quandrix Staff (2026-11-13)
+import { BENDERS_GOURD, gourdState, gourdPress, tickGourd, clearGourd, gourdProc, gourdPerfectOpen, gourdWardOpen, gourdPerfectParry, gourdSlipSpeed, slipMove, slipThrough, savedGourdSlip, restoreGourdSlip, gourdStormShare, gourdStormHit, layGourdFind, gourdScent, openGourdShrine, forgeBendersGourd, isBendersGourd } from "./benders-gourd.js?v=r1464-0a0a33f00427"; // the Bender's Gourd (2026-12-08)
+import { isMoonbeam, MOONBEAM_GIFT, CINDER_GIFT, giftCinderIron } from "./items.js?v=r1464-0a0a33f00427";
+import { layMoonbeamFind, moonbeamScent, openMoonbeamShrine, forgeMoonbeam, giftMoonPhase } from "./moonbeam-find.js?v=r1464-0a0a33f00427";
+import { GREATBOW, greatbowState, greatbowPress, tickGreatbow, clearGreatbow, greatbowMoveScale, greatbowSpread, savedGreatbow, restoreGreatbow } from "./greatbow.js?v=r1464-0a0a33f00427"; // the Greatbow (2026-12-09)
+import { layGreatbowFind, greatbowScent, openGreatbowShrine, forgeGreatbow } from "./greatbow-find.js?v=r1464-0a0a33f00427";
+import { isGreatbow } from "./items.js?v=r1464-0a0a33f00427";
+import { TREPHINING_BLADE, bladeState, tickBlade, clearBlade, bladeContact, bladeSlashHits, bladeHit, bladeDamageScale, bladeTempo, bladeLeechOn, bladeLeech, bladeAbsorb, bladeStruck, bladeCounter, bladeLandHit, bladeFoeFell, bladeHoldTick as bladeLadderTick, bladeRelease as bladeLadderRelease, injectorShot, injectorBurst, savedBlade, restoreBlade, bloodReady, frenzyScale } from "./trephining-blade.js?v=r1464-0a0a33f00427"; // the Trephining Blade and the Injector (2026-12-17)
+import { layBladeFind, bladeScent, openBladeShrine, forgeBlade, forgeInjector } from "./trephining-blade-find.js?v=r1464-0a0a33f00427";
+import { layInjectorFind, injectorScent, openInjectorCart, leadAfterBlade, leadAfterInjector } from "./injector-find.js?v=r1464-0a0a33f00427"; // the Injector's own find (2026-12-18)
+import { isTrephiningBlade, isInjector, isRampartStaff } from "./items.js?v=r1464-0a0a33f00427";
+import { RAMPART_STAFF, rampartState, tickRampart, clearRampart, rampartKit, shieldStrength, faultPressure, rampartTakenScale, rampartDamageScale, rampartContact, rampartAbsorb, rampartRiposte, rampartHoldTick as rampartLadderTick, rampartRelease as rampartLadderRelease, savedRampart, restoreRampart } from "./rampart-staff.js?v=r1464-0a0a33f00427"; // the Rampart Staff (2026-12-18)
+import { layRampartFind, rampartScent, openRampartWall, forgeRampart } from "./rampart-staff-find.js?v=r1464-0a0a33f00427";
+import { clampState, tickClamp, clearClamp, clearClampField, clampPress, clampLandHit, clampWeaponNote, clampSpellNote, clampBuff, clampWorn, savedClamp, restoreClamp, SKULL_CLAMP } from "./skull-clamp.js?v=r1464-0a0a33f00427"; // the Skull Clamp (2026-12-19)
+import { layClampFind, clampScent, openClampChair, forgeClamp, leadAfterStaff, leadAfterClamp } from "./skull-clamp-find.js?v=r1464-0a0a33f00427";
+import { ARCHITECTS_COMPASS, compassState, compassPress, tickCompass, clearCompass, compassStepBlocked, compassFooting, isCompassItem } from "./architects-compass.js?v=r1464-0a0a33f00427"; // the Architect's Compass (2026-12-12)
+import { layCompassFind, compassScent, openCompassCairn, forgeCompass } from "./architects-compass-find.js?v=r1464-0a0a33f00427";
+import { relicArmorBonus, relicArmorGuard, relicArmorLines, relicArmorOf, relicArmorPoise, relicArmorHealTick, relicSpellScale, relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1464-0a0a33f00427"; // relic armour (2026-12-24)
+import { layRelicArmorFinds, relicArmorScent, openRelicArmorStand } from "./relic-armor-find.js?v=r1464-0a0a33f00427";
+import { relicDropOnKill, RELIC_TRADE_MAKERS } from "./relic-drops-run.js?v=r1464-0a0a33f00427"; // relic drops (Unreleased): strong foes drop found relics
+import { RELIC_TRADE, relicTrader, isCanopyTrader, relicStock, buyRelic, canopyGoods, buyCanopyGood } from "./relic-trade.js?v=r1464-0a0a33f00427"; // relic trade (2026-12-24): relic brokers and the Bowerkin trader
+import { relicAreaLoaded, tickRelicHunter, huntRelic, relicKill, relicCleared, openRegionCacheHere } from "./relic-hunter-run.js?v=r1464-0a0a33f00427"; // relic leads and the Relic Hunter (2026-12-09)
+import { deedArea, deedEvent, deedKill } from "./hidden-deeds-run.js?v=r1464-0a0a33f00427"; // Hidden Deeds (2026-12-12): ordinary play opens the quests
+import { MOONBEAM, moonbeamState, moonbeamPress, moonbeamCancelTap, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.js?v=r1464-0a0a33f00427";
+import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot, kiBurstAt, kiStrike, kiHittable } from "./weapon-arts.js?v=r1464-0a0a33f00427"; // weapon arts (2026-11-13)
+import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.js?v=r1464-0a0a33f00427";
+import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.js?v=r1464-0a0a33f00427";
+import { nightHawkOn, nightHawkCut, hawkFirstStrike, nightHawkHurt, nightHawkHoldTick, nightHawkRelease, tickNightHawk, savedNightHawk, restoreNightHawk } from "./night-hawk.js?v=r1464-0a0a33f00427"; // Night Hawk (2026-12-12): the Fourfold Daggers' blackbirds, the Wind Vortex, the volley and the tornado flock
+import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster } from "./mage-master.js?v=r1464-0a0a33f00427"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
+import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, ORRERY_STARS, savedStars, restoreStars, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.js?v=r1464-0a0a33f00427"; // and the Aether Orrery (a magic tool)
+import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.js?v=r1464-0a0a33f00427";
+import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.js?v=r1464-0a0a33f00427";
+import { stalkerCaught, stalkerTrapAttempt, STALKER, ensureStalker, stalkerUnlocked, stalkerTrack, stalkerWarning, stalkerNewSection, stalkerEngaged, stalkerLost, stalkerWaitAtDoor, stalkerDoorHere, stalkerPlayerFell, stalkerSlain, stalkerVitals, stalkerLair, stalkerEscaped, ambushSpots, updateStalker } from "./stalker.js?v=r1464-0a0a33f00427"; // release 678: the Stalker
+import { applyBossKit, tickBossKit } from "./boss-kit.js?v=r1464-0a0a33f00427";
+import { wonderRumour, wonderAt, STARFIELD_ROLL, starfieldChance, starfieldRolls, starPlaceAt, starPlaceOfId, setWonderTreeProbe } from "./wonders.js?v=r1464-0a0a33f00427";
+import { firstJourneyLine, settledLine, noteWonderLead, recordRumour } from "./leads.js?v=r1464-0a0a33f00427"; // progression Phase 4: first-journey lines, rumours and the lead floor
+import { DUNGEON_TRAPS, TRAP_DAMAGE_SHARE, TRAP_REGION, trapShareScale, trapHit, addNewTraps, tickNewTraps } from "./dungeon-traps.js?v=r1464-0a0a33f00427";
+import { sectionAtlasColor } from "./atlas-colors.js?v=r1464-0a0a33f00427";
+import { SEED_REALMS, realmSeedKinds, realmOfSeed, seedRealmId, isSeedRealmId, generateSeedRealm, seedRealmFallback, realmDestination, dropSeedRealms, realmCacheFind, realmViscera } from "./seed-realms.js?v=r1464-0a0a33f00427"; // seed realms
+import { roofDeckAt, roofDeckById, roofDeckIndex, roofDecksOfTile, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.js?v=r1464-0a0a33f00427"; // roof decks (Tim, 2026-11-12)
+import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, consumeSeed, seedFindRoll, seedFindFlag, seedHopTarget, validOpalPassage, ensureSeeds } from "./skylands.js?v=r1464-0a0a33f00427";
+import { SKY_ANGELS, angelTune, angelPinned, stampSkyAngels, perchLead } from "./sky-angels.js?v=r1464-0a0a33f00427"; // the Skylands' angels (Tim, 2026-12-26)
+import { skyAngelPerch, SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, SKY_GRAND, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.js?v=r1464-0a0a33f00427";
+import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.js?v=r1464-0a0a33f00427"; // per-actor hit-stop (Tim, 2026-11-19)
+import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, normalizeToolSwing, SWEEP_FREEZE, sweepFrozen } from "./great-sweep.js?v=r1464-0a0a33f00427"; // the Great Sweep's 360° swing; its awakened freeze
+import { weaponKey, generateItem, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.js?v=r1464-0a0a33f00427";
+import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey, moonPhaseAscentOpen } from "./items.js?v=r1464-0a0a33f00427"; import { socketCount, socketsShown } from "./glyphs.js?v=r1464-0a0a33f00427"; // 2026-11-18: gearReadout
+import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE, AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, autoSalvageRowVerdict } from "./smithy.js?v=r1464-0a0a33f00427";
+import { SLING, ensureSling } from "./sling.js?v=r1464-0a0a33f00427"; // auto-salvage: a kept drop the full pack would salvage goes to the sling when it has room // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
+import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.js?v=r1464-0a0a33f00427"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
+import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, BRAMBLE_WAKE, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.js?v=r1464-0a0a33f00427";
+import { ELECTROSHOCK } from "./beast-passives.js?v=r1464-0a0a33f00427"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
+import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard, MOVE_CEILING } from "./aperture-board.js?v=r1464-0a0a33f00427"; // the Aperture board (2026-12-20)
+import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageBurst, aerialStepBlocked } from "./constellation.js?v=r1464-0a0a33f00427"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
+import { skillMeleeBonus, skillReachBonus, RIFT_AIM_PLAY, riftReachOf, RIFT_AIM, RIFT_AIM_SURFACE, tickRiftCharges, extraReduction, strikeAmplifier, onConstellationDodge, onConstellationMelee, onConstellationKill, onSkillEnded, tickConstellation, SANCTUARY, sanctuaryOn, altOn, tickAerialCharges } from "./constellation.js?v=r1464-0a0a33f00427";
+import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.js?v=r1464-0a0a33f00427";
+import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.js?v=r1464-0a0a33f00427";
+import { meterFillScale /* Brimming (METER_GLYPH): game.meterFill() */, chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.js?v=r1464-0a0a33f00427";
+import { hashSeed, rng, byHash } from "./random.js?v=r1464-0a0a33f00427";
+import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.js?v=r1464-0a0a33f00427"; // release 748: penning catches, the stable and riding
+import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId, shareMountHeal as mountHealShare } from "./beast-mounts.js?v=r1464-0a0a33f00427";
+import { ensureBuild, activeBuildKind, setBuildKind, placeBuild, buildSpot, tickBuilds, buildBetween, strikeBuild, buildOn, tapTarget, tallBuildAt, enclosureAt, enclosuresStanding, playerEnclosure, enclosureShields, breakBuild, ENCLOSURE } from "./building.js?v=r1464-0a0a33f00427";
+import { WATCHER, WATCHER_REFOLD, watcherFoldFlag, watcherFoldCount, refoldSuffix, dropRefoldCrossings, placeWatcherOverworld, placeWatcherDungeon, dungeonFoldTarget, watcherTomb } from "./watcher.js?v=r1464-0a0a33f00427";
+import { WATCHER_AFTER, watcherGroundVersion, dreadGroundVersion, watchedGround, openWatcherShrines, watcherShrineSeen, watchedGlimpseOffered } from "./watcher-after.js?v=r1464-0a0a33f00427"; // the Watcher's arc, step 8: ground first seen after an ending
+import { WAYMARK_GUIDES, guideHost, guideLairBeast, guideHostable } from "./waymark-guides.js?v=r1464-0a0a33f00427";
+import { refugeLands, plantRefugeLands, regrowSection, noteDiscovery, talkLine } from "./refuge-lands.js?v=r1464-0a0a33f00427";
+import { HORDE, HORDE_RARITY, rollHorde, ensureHorde, hordeKill, hordeSpawnPoints } from "./revenant-horde.js?v=r1464-0a0a33f00427";
+import{ELITE_KINDS,eliteVariant,ensureEliteState,eliteStateInPlace,recordPortalPrey,completeElite,gravityPull,addEliteHazard,tickEliteHazards,tickEliteStatus,cleansePoison,applyPoison,applyStrongPoison}from'./elites.js?v=r1464-0a0a33f00427';
+import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshViewportBoard,generatedHuntSpawn,foundryCandidate,foundryEncounter,validateFoundryCandidate,activeViewportHunt,completeViewportHunt,recordViewportArrival,domainEncounterPlan,completeDomainBoss,manifestationMechanics,ensureHuntInstance,beginHuntInstance,abandonHuntInstance,completeHuntInstance,cleanupHuntInstance,recordPeoplePlace,resolveHuntDestination}from'./foundry.js?v=r1464-0a0a33f00427';
+import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.js?v=r1464-0a0a33f00427';
+import{RESEARCH,noteCodexSeen,noteCodexKill,noteCodexMove}from'./bestiary-lore.js?v=r1464-0a0a33f00427';/* the Bestiary's research: creatures met, kills and moves seen (save.codex, additive) */
+import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,generateSkyIslesGrand,populateDungeonEncounters,DUNGEON_ACTIVE_CAP,footFlood}from'./arenas.js?v=r1464-0a0a33f00427';
+import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,revealDungeonSight,dungeonSightOf,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.js?v=r1464-0a0a33f00427';
+import{ensureSceneState,queueScene}from'./scenes.js?v=r1464-0a0a33f00427';
+import { holdLens } from "./crown-finale-run.js?v=r1464-0a0a33f00427"; // the Queen's Lens held up (a fourth way through the Lid)
+import { WATCHER_LID, lidCryptWanted, noteLidCrypt, lidKeyFresh, lidKeySpot, lidKeyObject, searchLidRemains, isLidTunnelId, lidTunnelId, generateLidTunnel, readLidBearing, isWatchKeepId, watchKeepShaftId, watchKeepPlan, watchKeepCandidate, noteWatchKeep, dressWatchKeep, dressWatchKeepInterior, readWatchFires, fireKeeperSpeech, lensLid, lidRumours, lidOpen, lidShrineLabel } from "./watcher-lid.js?v=r1464-0a0a33f00427"; // step 4 (2026-12-15): the Lid threshold
+import { WATCHER_EYE, isEyeCorner, eyeCastle, eyeOpen, eyePassed, pinEyeSite, eyeWayMessage, eyeRumours, EYE_CASTLE_OPTS, dressEyeQuarter, dressEyeFloor, isSewerId, generateEyeSewer, parseSewerId, sewerMouth, eyeKeyFresh, noteDeserter, eyeDeserterSpot, eyeDeserterObject, searchEyeDeserter, eyeSeal, eyeHamletCandidate, noteEyeHamlet, dressEyeHamlet, eyeHamletSpeech, readEyeShutter } from "./watcher-eye.js?v=r1464-0a0a33f00427"; // step 5 (2026-12-15): the Eye threshold
+import { WATCHER_SLASH, slashSealed, slashSite, slashFoldWay, slashArrival, slashRumours, pinSlashSite } from "./watcher-slash.js?v=r1464-0a0a33f00427"; import { WATCHER_TOOLS, toolsSiteAt, pinToolsSite, layToolsMere, mereFits, toolsWayMessage, toolsAnnexWay, toolsOpen, toolsPassed, thinWaterAt } from "./watcher-tools.js?v=r1464-0a0a33f00427"; // step 6 (2026-12-15): the Slash and the Tools
+import { watcherBeat, uncutKey, watcherMural, watcherKeyStatus, watcherPieces, watcherBoonAdd } from "./watcher-arc.js?v=r1464-0a0a33f00427"; import { watcherGateSpeech, chooseWatcherSites, beginWatcher, watcherSiteAt, watcherLidSeen, WATCHER_GATE, castleQuarters } from "./watcher-gate.js?v=r1464-0a0a33f00427"; // step 3 (2026-12-15): the gate, the target and the Lidwarden sites // the Watcher's arc, step 1 (2026-12-13): its beats' scenes and Journal lines; step 2 (2026-12-14): the Uncut Key
+import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.js?v=r1464-0a0a33f00427";
+import { varyDungeonLayout } from "./dungeon-variation.js?v=r1464-0a0a33f00427";
+import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from "./crossing-variety.js?v=r1464-0a0a33f00427"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings; version 2 (2026-12-25): the Foundry Bailiffs and the Augerjaw in crossings
+import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.js?v=r1464-0a0a33f00427";
+import { relayNodeDecision, placeRelayNode, ensureRelayNetwork, wendingFloorRelay, annexRelayHeld } from "./relay-network.js?v=r1464-0a0a33f00427";
+import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration, RITE_KIN, riteKinFoe, riteKinPick, riteKinHold, riteKinRate, riteKinTrim } from "./ascendancy.js?v=r1464-0a0a33f00427";
+import { GROVE_ASCENT, GROVE_DEFAULT, groveAscentRoll, generateGroveAscent, groveDescent, groveDefaultRoute, grovePassesFor } from "./grove-ascent.js?v=r1464-0a0a33f00427"; // the Grove Ascent (a crossing that is a grove of great trees)
+import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildShare, dinoWildName, wildsHerders } from "./dino-wilds.js?v=r1464-0a0a33f00427"; // the Bonewild (a crossing that is an open country of dinosaurs)
+import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.js?v=r1464-0a0a33f00427";
+import { CRATER_GATE, robotHeld } from "./crater-gate.js?v=r1464-0a0a33f00427"; // 2026-11-30 (Tim): a crater opens only once the robot is yours
+import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.js?v=r1464-0a0a33f00427";
+import { TALL_TOWERS, towerHere, placeTower, isTowerId, parseTowerId, generateTowerInterior, tierOf as towerTierOf, lookOut, towerCachePay, ensureSeedHunts, seedHuntCandidates, seedHuntKind, seedHuntWeights, seedHuntWhere, seedHuntPick, seedHuntAt, huntHeading, huntText } from "./tall-towers.js?v=r1464-0a0a33f00427"; // tall towers (the Upwells)
+import { BUILDINGS, INTERIOR_TERRAIN, buildingHere, buildingHereV2, placeBuilding, placeBuildingV2, isBuildingId, generateBuildingFloor, buildingArrival, buildingScale, parseBuildingId, ROOF_EXIT, roofExitSpot, roofLanding, TOWER_SEAL, towerUnsealed, towerSealText } from "./great-buildings.js?v=r1464-0a0a33f00427";
+import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewStickYaw, closeViewAimLive, closeViewAimPoint, closeViewAimLook, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed, MOVE_CAMERA } from "./close-view.js?v=r1464-0a0a33f00427"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
+import { outdoorLevelHeight } from "./close-view-outdoor.js?v=r1464-0a0a33f00427"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
+import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.js?v=r1464-0a0a33f00427";
+import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.js?v=r1464-0a0a33f00427";
+import { LABYRINTHS, LAB_FOG, labyrinthHere, placeLabyrinth, isLabyrinthId, generateLabyrinthChamber, parseLabyrinthId, HOLE_DROPS, safeDropAt, LAB_BURROW, ROOM_MAZES, openRoomGate, roomGateSide, labFogOn, labFogOf, labFogLook, labFogTile, labFogStore, labDoorInSight, labWalkOn, labWalkOf, labWalkLoad, labWalkMark, labWalkStore, labWalkOpen, labWalkRefusal, labWalkReachedLine } from "./labyrinths.js?v=r1464-0a0a33f00427";
+import { TURTLE_SHELL, placeTurtleShell, applyTurtleShell, liftTurtleShell, addShell, shellsAt, takeFaded, shellId, shellLabyrinthBase, shellVaultReward, ensureTurtleShells } from "./turtle-shell.js?v=r1464-0a0a33f00427"; // the Mountain Turtle's shell and its labyrinth
+import { CASTLES, castleCorner, castleAt, castleFits, placeCastleQuarter, isCastleId, generateCastleFloor, quarterSection, castleVersionOf, parseCastleId, castleTopology, castleLayout } from "./castles.js?v=r1464-0a0a33f00427";
+import { PENTAGON_ARENA, pentagonArenaId, isPentagonArenaId, parsePentagonArenaId, pentagonArenaPick, pentagonArenaRow, pentagonArenaRoster, pentagonArenaVitals, generatePentagonArena, pentagonArenaVersion } from "./pentagon-arena.js?v=r1464-0a0a33f00427"; // the Pentagon's finale arena, the Stillworks
+import { TESSERACTS, grantTesseract, ensureTesseracts, rerollTesseractLine, tesseractLine } from "./tesseracts.js?v=r1464-0a0a33f00427"; import { refineTesseract, refinePrice, refineView, visceraNow, REFINE_WORDS, atBest as refineAtBest } from "./tesseract-refine.js?v=r1464-0a0a33f00427"; // 2026-11-30: Tesseract refinement
+import { SPINO_ROOMS, SPINO_INTERLOPER, spinoRoomSpawn, interloperRoll, interloperCame, noteInterloper, interloperPrey, interloperSpot, SPINO_SCREEN } from "./spino-rex.js?v=r1464-0a0a33f00427"; // the Spinosaurus: big rooms and the interloper
+import { DINO_DUEL, tickDinoDuels, duelText, dinoFleeEdge } from "./dino-duel.js?v=r1464-0a0a33f00427"; // the dino duel (Tim, 2026-11-14): its verdict, the eaten loser and the escape
+import { applyBleed, clearBleed, tickBleed, BLEED } from "./bleed.js?v=r1464-0a0a33f00427"; // the Spinosaurus's bleed (the Wayfarer's status)
+import { STEGO_ROOMS, stegoRoomSpawn } from "./wild-stego.js?v=r1464-0a0a33f00427"; // the Wild Stegosaurus in the big rooms
+import { APATO, APATO_ROOMS, apatoRoomsPin, apatoRoomSpawn, tuneApatoClone, apatoLatchedClones, apatoMashNeed, apatoBreakFree, APATO_CLONE } from "./earth-apato.js?v=r1464-0a0a33f00427"; // the Earth Apatosaurus (Tim, 2026-11-18)
+import { queenSectionTick, queenDamageLayers, queenReward, queenRestore, queenFoeFrame, queenSlain, installQueenHooks } from "./machine-queen-hooks.js?v=r1464-0a0a33f00427";
+import { crownWorld, hookwingInput, crownLetGo, crownSlain } from "./crown-hooks.js?v=r1464-0a0a33f00427";
+import { breakerDeflects, glanceShot } from "./crown-breaker.js?v=r1464-0a0a33f00427";
+import { calcinePlace, calcineAct, calcineFoeDown, calcineQueenFell, calcineTick, calcineCrossing, installCalcineKit, calcineBlow } from "./calcine-run.js?v=r1464-0a0a33f00427";
+import { HUNTS, huntArrive, huntSettle, huntPost, huntCancel, huntPin, huntLeave, activeHunt, installHuntKit } from "./hunts.js?v=r1464-0a0a33f00427"; // the hunt board (hunts.ts): a creature called from the Bestiary, laid over its section, paid without anything lasting // the Calcine's outer quests (calcine.ts): the Tithe Road, the sluice, the Saggars
+import { saggarsStep, applySaggars } from "./calcine.js?v=r1464-0a0a33f00427";
+import { slipPitsStep, applySlipPits, SLIP_PITS } from "./calcine-slip.js?v=r1464-0a0a33f00427";
+import { patternStoreStep, applyPatternStore } from "./calcine-store.js?v=r1464-0a0a33f00427"; import { signalPylonsStep, applySignalPylons } from "./calcine-pylons.js?v=r1464-0a0a33f00427"; import { secondsVaultStep, applySecondsVault } from "./calcine-seconds.js?v=r1464-0a0a33f00427"; import { tollhouseStep, applyTollhouse } from "./calcine-tollhouse.js?v=r1464-0a0a33f00427"; import { sinterStep, applySinter } from "./sinter.js?v=r1464-0a0a33f00427"; import { mitreStep, applyMitre, isMitreFoe } from "./mitre.js?v=r1464-0a0a33f00427"; /* the White Mitre (phase 4a): its floors over the capital's centre */ /* Sinter, the capital (phase 3a): a district's ground */ /* the Calcine's Quests 5 and 6: the vault's and the gatehouse's ground */ // the Calcine's Quest 4, the Signal Pylons: the yard's ground // the Calcine's Quest 3, the Pattern Store: the store's ground // the Calcine's Quest 2, the Slip Pits: the quarry's ground
+import { mimicWorld, mimicLandHit, mimicGrabInput, mimicEchoTool, mimicSlain } from "./mimic-eye-hooks.js?v=r1464-0a0a33f00427"; // the Mimic Eye (Tim, 2026-12-06): thin hooks only
+import { cobraWorld, cobraHypnoInput, cobraGrabInput, cobraPlayerFell, cobraVenomTick, cobraEchoGuard, cobraEchoTick, cobraSlain } from "./king-cobra-hooks.js?v=r1464-0a0a33f00427"; // the King Cobra (Tim, 2026-12-05): thin hooks only // the Machine Queen and her machine thralls (Tim, 2026-12-04): thin hooks only
+import { sunWorld, sunVoidTick, sunPlayerFell, sunSlain, sunEchoTick } from "./sun-titan-hooks.js?v=r1464-0a0a33f00427"; // the Sun Titan (Tim, 2026-12-06): thin hooks only
+import { CALM_WANDER, ANKYLO_STATUE, ensureAnkyloState, statueAt, statueId, statueSpot, applyAnkyloStatue, liftAnkyloStatue, raiseAnkyloStatue, takeGoneStatue, statueCalmAt, markStatueCalm, calmedFoe, ankyloPulse, tickAnkyloDaze } from "./ankylo-calm.js?v=r1464-0a0a33f00427"; // the Ancient Ankylosaurus: its stone statue, its section's calm, its Echo (Tim, 2026-12-02)
+import { LAND_CRABS, tuneLandCrab, landCrabSpawns, crabSlainBefore, crabLandAt } from "./land-crab.js?v=r1464-0a0a33f00427"; // the Land Crab and Captain Mushroom (Tim, 2026-12-10)
+import { crabWorld, crabGrabInput, crabSlain } from "./land-crab-hooks.js?v=r1464-0a0a33f00427"; // the Land Crab: thin hooks only
+import { tuneCroc, tuneCrossingCroc, crocSlainBefore, crocGround } from "./croc-burrow.js?v=r1464-0a0a33f00427"; // the crocodiles' shared burrow (Tim, 2026-12-11)
+import { MIRE_CROCS, mireCrocSpawns } from "./mire-croc.js?v=r1464-0a0a33f00427"; // the Loamwake
+import { IRON_CROCS, ironCrocSpawns } from "./iron-croc.js?v=r1464-0a0a33f00427"; // the Augerjaw
+import { MIRE_GROUND, grantBeastPassive, electroDodge, mireWalkDive, mireUnder, mireSurfaceSpot, surfaceMire, augerLeap, augerOwned, groundJump, tickBeastPassives, beastPassivesLeave, savedBeastPassives, restoreBeastPassives } from "./beast-passive-run.js?v=r1464-0a0a33f00427"; // the lesser beasts' passives: Electroshock, Mire Walk, Auger Leap (Tim, 2026-12-12)
+import { crocWorld, crocMayStep, crocGrabInput, crocLandHit, crocSlain } from "./croc-hooks.js?v=r1464-0a0a33f00427"; // the crocodiles: thin hooks only
+import { HOOP, HOOP_SPAWN, hoopSpawns, hoopSlainBefore, tuneHoop, hoopWorld, hoopFell, hoopSlain, hoopLandHit, hoopRestore } from "./hoopwarden.js?v=r1464-0a0a33f00427"; // the Hoopwarden (Tim, 2026-12-26)
+import { HITCH, HITCH_SPAWN, hitchSpawns, hitchGroupSlain, tuneHitch, hitchWorld, hitchSlain, hitchLandHit, hitchRestore, hitchHolds, hitchKeepRoll, usurperKill, usurperOn } from "./hitchcrown.js?v=r1464-0a0a33f00427"; // the Hitchcrown (Tim, 2026-12-27)
+import { USURPER } from "./beast-passives.js?v=r1464-0a0a33f00427"; // the Hitchcrown's Usurper
+import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser, tuneCrossingBruiser } from "./bruisers.js?v=r1464-0a0a33f00427"; // the Foundry Bailiffs (Tim, 2026-12-12)
+import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.js?v=r1464-0a0a33f00427"; // their hooks: thin, one line each
+import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.js?v=r1464-0a0a33f00427"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
+import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhaleLandHit, skyWhaleTick, skySeaTune, skySeaTick } from "./sky-whale-hooks.js?v=r1464-0a0a33f00427"; // its hooks: thin, one line each
+import { unfolderBounce, unfolderTick, unfolderRiftStep, unfolderSlain } from "./unfolder-hooks.js?v=r1464-0a0a33f00427"; // the Unfolder (Tim, 2026-12-26): its hooks, thin, one line each
+import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.js?v=r1464-0a0a33f00427"; // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
+import { octoWorld, octoGrabInput, octoSlain, octoTune } from "./octopus-hooks.js?v=r1464-0a0a33f00427"; // the Aeromantle, a great octopus (Tim, 2026-12-18): its hooks, one line each
+import { LEMUR_SPAWN, lemurSpawns, lemurSlainBefore, lemurFromSpawn } from "./lemurs.js?v=r1464-0a0a33f00427"; // the lemurs (Tim, 2026-12-16)
+import { lemurWorld, lemurLandHit, lemurSlain } from "./lemur-hooks.js?v=r1464-0a0a33f00427"; // their hooks: thin, one line each
+import { troupeHurt, boardOf as lemurBoardOf } from "./lemur-moves.js?v=r1464-0a0a33f00427"; // RITE_KIN: a rite's lemurs come in rowdy (provoked, as a blow would)
+import { limbsAny } from "./lemur-echo.js?v=r1464-0a0a33f00427"; // Borrowed Limbs: a plucked arm cuts a foe's shots too
+import { ironMachineGround } from "./iron-croc.js?v=r1464-0a0a33f00427"; // machine ground (the Augerjaw's rule): the Foundry Bailiffs are far commoner there
+import { PACHY, PACHY_ROOMS, PACHY_AMBUSH, PACHY_PROFILE, pachyRoomSpawn, pachyAmbushSpawn, pachySlain, notePachySlain, pachyTuned } from "./pachy.js?v=r1464-0a0a33f00427"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { POISON, dosePoison, tickPoison, clearPoison } from "./apato-poison.js?v=r1464-0a0a33f00427"; // its root venom (the Wayfarer's status)
+import { applyCripple, crippleStacks, tickCripple, clearCripple, crippleStrength } from "./cripple.js?v=r1464-0a0a33f00427";
+import { extinctionOn, extinctionCapMul, extinctionTickRate, extinctionHoldTick, extinctionRelease, tickExtinction, savedExtinction, restoreExtinction, clearExtinctionWraiths } from "./extinction.js?v=r1464-0a0a33f00427"; // Extinction (2026-12-12): the Driver's Whip's passive: the doubled Cripple cap, its charge ladder (the Wraith Lunge, Wraith Mode, Breach and its wraiths) // Cripple damage (the Cripple kit): stacking damage over time on foes
+import { KI_BLAST_ITEM, fireKiBlast, grantKiBlast, kiChargePress, tickKiCharge } from "./ki-blast.js?v=r1464-0a0a33f00427"; // the Ki Blast item (2026-11-29)
+import { SKY_HAMMER, isSkyHammer, startSlam, tickSkyHammer, clearSkyHammer, noteHammerHit, sensesStacks, sensesBonus, slamCadenceMs, savedSkyHammer, restoreSkyHammer, laySkyHammerFinds, skyHammerScent, openFallenStar, novaProc } from "./sky-hammer.js?v=r1464-0a0a33f00427"; // the Sky Crash (2026-11-30): a Might + Focus primary
+import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds, asceticOwnHit, asceticImbueHit, asceticPop, smiteMode, asceticChargeBegin, asceticMoveScale, headdressGlyphs } from "./ascetic-headdress.js?v=r1464-0a0a33f00427"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
+import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.js?v=r1464-0a0a33f00427"; // the Storm Winder (2026-11-30): a Might + Focus tool
+import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.js?v=r1464-0a0a33f00427"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
+import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.js?v=r1464-0a0a33f00427"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
+import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.js?v=r1464-0a0a33f00427"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
+import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.js?v=r1464-0a0a33f00427"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
+import { NIMBUS_FALL_KINDS, noteNimbusFall, nimbusArrive, openNimbusRest } from "./nimbus-find.js?v=r1464-0a0a33f00427"; // the Nimbus's cloud-rest and its lead (2026-12-19)
+import { NIMBUS, nimbusSpeed, nimbusAfterFind, nimbusRiding, nimbusStepUp, nimbusStepNot, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.js?v=r1464-0a0a33f00427"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
+import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderTicks, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.js?v=r1464-0a0a33f00427"; // the Strider Rig (2026-11-30): an item you ride
+import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.js?v=r1464-0a0a33f00427"; // the Infector Mite (an item)
+import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.js?v=r1464-0a0a33f00427"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
+import { PLAGUE_MINES, PLAGUE_SPIKES, isPlagueMines, minesPress, tickPlagueMines, clearPlagueMines, savedPlagueMines, restorePlagueMines, layMinesFind, minesScent, openMinesCairn, forgePlagueMines, minesLabel, PLAGUE_GAS } from "./plague-mines.js?v=r1464-0a0a33f00427"; // Plague Mines (the Cripple kit, step 4)
+import { CRIPPLE_VORTEX, normalizeVortex, savedVortex } from "./cripple-spells.js?v=r1464-0a0a33f00427"; // the Cripple kit's two spells
+import { STEGO_BAIT, ensureStegoBait, recordStegoTail, stegoTailObject, takeStegoTail, placeStegoBait, stegoBaitIn, tickStegoBait, biteStegoBait, stegoBaitLures } from "./stego-bait.js?v=r1464-0a0a33f00427"; // the Stego Bait: the severed tail, the item and its lure
+import { PENTAGON, pentagonCentre, pentagonAt, placePentagonSection, isPentagonId, generatePentagonChamber, pentagonPlan, pentagonSeamOpen, PENTAGON_LORE, addPentagonInscription, readPentagonInscription, parsePentagonId, pentagonLinkEnds, pentagonLinkKey, isPentagonFinaleId, parsePentagonFinaleId, generatePentagonFinale, pentagonFinaleSpot, pentagonFinaleWall, pentagonFrontDoor, pentagonRoofAt, pentagonRoofSpots, PENTAGON_COMPLETE, payPentagonCompletion, pentagonsDue, pentagonCompleted, pentagonFellEarly, PENTAGON_FINDING, pentagonCatchment, pentagonCandidate, pentagonSigilRoll, pentagonSigilText, ensurePentagonFinding, pentagonHuntsOpen, pentagonHuntProbes, pentagonHeading, pentagonFarWords } from "./pentagon.js?v=r1464-0a0a33f00427";
+import { PENTAGON_HALLS, readPentagonMural, pentagonMuralsState } from "./pentagon-halls.js?v=r1464-0a0a33f00427"; // release 795: the grand halls' murals
+import { ADVENTURE_PENTAGON, ADVENTURE_LINKS } from "./adventures.js?v=r1464-0a0a33f00427"; // Pentagon version 11: the adventure (its Waystones, vistas and shortcut gates)
 useRoof({ roofAt: pentagonRoofAt, roofSpots: pentagonRoofSpots }); // release 752: the roof dwellers live on the v7 Pentagon roof
-import { THE_DEEP, DEEP_FLOOR_GEN, deepFloorGen, ensureTheDeep, deepIdFor, isDeepId, deepShaft, shaftHere, startFloors, floorPlan, floorScale, floorAffixShare, guardianAffixes, lootBonus, floorSpecial, deepSpecialRow, lairScale, DEEP_SPECIALS } from "./the-deep.js?v=r1455-dec1b256e7f2";
-import { DEEP_ANNEX, annexRecord, annexFloorId, annexThird, annexScale, annexExit, WENDING, wendingRoll, wendingPlan, wendingCoffinId, annexEligible as annexOverworldId, annexBaseOf, annexFloorOf } from "./deep-annex.js?v=r1455-dec1b256e7f2";
-import { trackSeason, noteSeasonDiscovery } from "./seasons.js?v=r1455-dec1b256e7f2";
-import { mendCanopyLayer, TREES_V27 } from "./trees.js?v=r1455-dec1b256e7f2";
-import { CANOPY_LIFE, CANOPY_EDGE, canopyGraph, canopyNodeAt, canopyFootOk, canopyNodeX, canopyNodeY, canopyRoute, canopyNodeNear, canopySight } from "./canopy-life.js?v=r1455-dec1b256e7f2"; // life up in the canopy (TREES_V28)
-import { growRiteTree, riteTreeFits, COHERENCE, bridgeLanes, cohereSection, joinToLand, joinsCore, coherenceCore, creatureSpot, creatureRegions, settleSpawns, slideCarry, tickRockslides } from "./landscape.js?v=r1455-dec1b256e7f2";
-import { GREAT_MUSHROOMS } from "./great-mushrooms.js?v=r1455-dec1b256e7f2";
-import { sideWalled, interiorTerrain, interiorSurfaceLevel, interiorSurfaceHeight, LIFT_PER_LEVEL, applyLandscape, applyDream, DREAM_VERSION, sectionRegion, regionName, REGIONS, farSleepSection, biomeFor, openSeaSection, canStep, LANDSCAPE_VERSION, DEEP_WATER, LETHAL_KINDS, elevationAt, fallDamage, tileUnder, nearestReturnable, canReturnTo, safeVoidScarTransition, liftAt, tileLiftScale, CANOPY_LIFT, mendCanopy, HOT_SPRINGS, springMend, reachableFromPlaza, reachableFrom, crownBarred } from "./landscape.js?v=r1455-dec1b256e7f2";
-import { markArrival, createSquad, squadFrame, squadRequest, behaviourProfile, behaviourState, behaviourGate, behaviourReact, ringVector, shapeBlow, startFeint, afterBlow, BEHAVIOUR } from "./enemy-behaviour.js?v=r1455-dec1b256e7f2"; // ordinary creature behaviour (Tim, 2026-11-14)
-import { tacticsMove, tacticsWindup, tacticsHurtWindow } from "./squad-tactics.js?v=r1455-dec1b256e7f2"; // squad tactics (Tim, 2026-11-15)
-import { cancelPackAttack, TRICERATOPS_HERDS, triceratopsHerdSpawns, SPINO, spinoTuned, DRAGON, FRENZY, STAG, stagMireAt, BOSS_PACE, bossPaced, staggerGovernor, staggerClass, windupHeld, GATE_REVENANT, gateRevenantVitals, GIANT, TURTLE, tuneGatePredator, updateGatePredator, resetGateAttack, nanoScatters, glyphsReachSwarm, CRYSTAL, reflectShotStep, MONSTER_PACK, PACK_KINDS, ATTACK_MODULES, MONSTER_PACK_VERSION, guardianKindFor, GUARDIAN_POOL, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime, packCombatantFields, STEGO, isClubTree, populateOverworldPack, isDungeonRoamer, isDungeonHunter, gloomDarkEnd, isPackKind } from "./monster-pack.js?v=r1455-dec1b256e7f2";
-import { HAMLET_VERSION, applyHamlet, hamletSection, legacyMouthHamlet, oldTownAt, fixedPlaceSection } from "./settlements.js?v=r1455-dec1b256e7f2";
-import { useJourneyFrame, saveStart, saveFrame, exploring } from "./journey-start.js?v=r1455-dec1b256e7f2";
-import { adoptExploration, ROW_BY_ID, progressionState } from "./progression.js?v=r1455-dec1b256e7f2"; // progression Phase 3: an Exploration journey from before its table keeps what it had
-import { questTalk, questMeal, questEvent, questHome, questCalled } from "./quest-places.js?v=r1455-dec1b256e7f2"; // progression Phase 7: quests (b) and thread rewards (d); Phase 8: far, sea, sky, under and strange
-import { rosterGuardianKind, GUARDIAN_ROSTER } from "./monster-pack.js?v=r1455-dec1b256e7f2"; // progression Phase 8: the guardian roster
-import { STRONG_FIELD, strongFieldTune, neverInPacks } from "./monster-pack.js?v=r1455-dec1b256e7f2"; // strong field monsters (Tim, 2026-12-21): the lesser world beasts tougher; named one-ofs never copied into packs
-import { countFeat, reliquaryEnd, layReliquaries, openReliquary, pityTick, grantWorld } from "./world-finds.js?v=r1455-dec1b256e7f2"; // progression Phase 6: milestones, the Reliquary and pity
-import { setWorldLeadProbe } from "./world-leads.js?v=r1455-dec1b256e7f2"; // candidate-only physical verification
-import { ashenMeridianSection } from "./foundry.js?v=r1455-dec1b256e7f2";
-import { addStrange, touchStrange, BIZARRO, bizarroHere, abyssalFindHere, bizarroSpawns } from "./strange.js?v=r1455-dec1b256e7f2"; // and the bizarro pockets
-import { creditFind } from "./digging.js?v=r1455-dec1b256e7f2"; // seed realms: a cache's find
-import { DIG, DIG_GATES, isInteriorArea, markWalked, planDig, validateDigPlan, ensureShovel, ensureIronShovel, dig, applyTunnels, overworldDigKey, OVERWORLD_DIG, saveTier, wallGlints, wallTreasure, addDigSpot, digSpot, addStone } from "./digging.js?v=r1455-dec1b256e7f2";
-import { linkedExit, mouthsIn, placeMouth } from "./linked-dungeons.js?v=r1455-dec1b256e7f2";
-import { TYRANT_HUNT, tyrantVisit, tickTyrantHunt, tyrantRisePoint, countTyrantRise } from "./tyrant-hunt.js?v=r1455-dec1b256e7f2";
-import { TRAVEL_VERSION, applyTrails, addTravelers, addReciter, addDungeonReciter, addElder, addDungeonElder, addWanderer, tickTravelers, wandererArrive, wandererKill } from "./travelers.js?v=r1455-dec1b256e7f2";
-import { dragonRecord, dragonCast, castTiles, applyDragonLava } from "./crimson-dragon.js?v=r1455-dec1b256e7f2";
-import { FAR_REALMS, FAR_CIVS, FAR_FOLK, FAR_DOMAINS, isFolk, farRealmAt, giantify, farPocketAt, populatePocket, populateInk, openFarQuest, farDomainAt, farDomainCentre, farQuestInfo } from "./far-realms.js?v=r1455-dec1b256e7f2";
-import { MACHINE_HOMEWORLD, capitalSealed, unsealedSides, oldGroundNear, inHomeworld, homeworldThrallRoll, HOMEWORLD_LETHAL } from "./machine-homeworld.js?v=r1455-dec1b256e7f2"; // version 35: the Machine Homeworld
-import { thrallEligible, thrallClassOf, startThrall } from "./machine-thralls.js?v=r1455-dec1b256e7f2";
-import { buildDomain, domainWait, domainArrival } from "./far-domains.js?v=r1455-dec1b256e7f2";
-import { ROOF_DWELLERS, roofSpawns, roofTick, tuneDweller, useRoof } from "./roof-dwellers.js?v=r1455-dec1b256e7f2"; // the Pentagon roofs' dwellers
-import { HAUNT, hauntPlan, hauntSpawns, hauntKnot, splitDelay, curseDef, rollCurses, layCurse, curseBlocking, expireCurses, cursesOut, cursesIn, GLOOM_FINALE, gloomFinaleSpawn, gloomVitals, gloomOrbSpots, gloomDarkLevel } from "./haunts.js?v=r1455-dec1b256e7f2";
-import { MIRE_HEART_VITALS, setBeastHealth, setBeastDamage, beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorldBeasts as ensureBeastsFor, WORLD_BEAST_IDS, beastProfileVitals, liveBeastReference, BEAST_PLAY, WORLD_BEASTS, BEAST_HOMES, BEAST_FOREST, CHRYSALIS, mothChrysalisFor, encounterMet, RETREAT, PURSUIT, retreatsUnderWay, replanRetreat, noteSectionVisit, BLOB_SPLIT, canPursue, pursued, pursuitSpawn, worldBeastFor, passingBeastFor, passingSeen, worldBeastHoldNote, BEAST_ENGAGEMENT, tuneWorldBeast, worldBeastSlain, worldBeastCaught, worldBeastEaten, worldBeastPlayerFell, worldBeastPatience, beastEngaged, keepBeastWounds, carryBeastWounds, takeCarriedWounds, keptThroughDungeonDeath, beginRetreat, beginDungeonRetreat, worldBeastForDungeon, retreatTarget, retreatPath, retreatCrossed, retreatEnded, worldBeastsLost, walkerReachableTiles, walkerRetreatDoors, applyVoidScars, consumeVoidTerrain, isMarineTile, marineTileOpen } from "./world-beasts.js?v=r1455-dec1b256e7f2";
-import { questingBeastFor, questingBeastHoldNote, questingBeastWindow, questingBeastLeaves, questingBeastLost, tuneQuestingBeast, questingBeastSlain, questingBeastPlayerFell, ensureQuestingBeast } from "./questing-beast.js?v=r1455-dec1b256e7f2";
-import { ensureLattice, grantCoordinates, latticeOpen, latticeCountLine } from "./transit-lattice.js?v=r1455-dec1b256e7f2";
-import { ensureHometowns, grantTowns, townAt, homeKey, homeCenter, homeName, homeCandidate, setHome, homePlaceName } from "./hometowns.js?v=r1455-dec1b256e7f2";
-import { HATCHLING, hatchlingBonus, feedHatchling, tickBuffs, clearBuffs, grantBuff, nextBuffKind, pickMove, moveTime, formUnlocked, hatchTough, hatchFocus } from "./hatchling.js?v=r1455-dec1b256e7f2"; // the Triceratops hatchling
+import { THE_DEEP, DEEP_FLOOR_GEN, deepFloorGen, ensureTheDeep, deepIdFor, isDeepId, deepShaft, shaftHere, startFloors, floorPlan, floorScale, floorAffixShare, guardianAffixes, lootBonus, floorSpecial, deepSpecialRow, lairScale, DEEP_SPECIALS } from "./the-deep.js?v=r1464-0a0a33f00427";
+import { DEEP_ANNEX, annexRecord, annexFloorId, annexThird, annexScale, annexExit, WENDING, wendingRoll, wendingPlan, wendingCoffinId, annexEligible as annexOverworldId, annexBaseOf, annexFloorOf } from "./deep-annex.js?v=r1464-0a0a33f00427";
+import { trackSeason, noteSeasonDiscovery } from "./seasons.js?v=r1464-0a0a33f00427";
+import { mendCanopyLayer, TREES_V27 } from "./trees.js?v=r1464-0a0a33f00427";
+import { CANOPY_LIFE, CANOPY_EDGE, canopyGraph, canopyNodeAt, canopyFootOk, canopyNodeX, canopyNodeY, canopyRoute, canopyNodeNear, canopySight } from "./canopy-life.js?v=r1464-0a0a33f00427"; // life up in the canopy (TREES_V28)
+import { growRiteTree, riteTreeFits, COHERENCE, bridgeLanes, cohereSection, joinToLand, joinsCore, coherenceCore, creatureSpot, creatureRegions, settleSpawns, slideCarry, tickRockslides } from "./landscape.js?v=r1464-0a0a33f00427";
+import { GREAT_MUSHROOMS } from "./great-mushrooms.js?v=r1464-0a0a33f00427";
+import { sideWalled, interiorTerrain, interiorSurfaceLevel, interiorSurfaceHeight, LIFT_PER_LEVEL, applyLandscape, applyDream, DREAM_VERSION, sectionRegion, regionName, REGIONS, farSleepSection, biomeFor, openSeaSection, canStep, LANDSCAPE_VERSION, DEEP_WATER, LETHAL_KINDS, elevationAt, fallDamage, tileUnder, nearestReturnable, canReturnTo, safeVoidScarTransition, liftAt, tileLiftScale, CANOPY_LIFT, mendCanopy, HOT_SPRINGS, springMend, reachableFromPlaza, reachableFrom, crownBarred } from "./landscape.js?v=r1464-0a0a33f00427";
+import { markArrival, createSquad, squadFrame, squadRequest, behaviourProfile, behaviourState, behaviourGate, behaviourReact, ringVector, shapeBlow, startFeint, afterBlow, BEHAVIOUR } from "./enemy-behaviour.js?v=r1464-0a0a33f00427"; // ordinary creature behaviour (Tim, 2026-11-14)
+import { tacticsMove, tacticsWindup, tacticsHurtWindow } from "./squad-tactics.js?v=r1464-0a0a33f00427"; // squad tactics (Tim, 2026-11-15)
+import { cancelPackAttack, TRICERATOPS_HERDS, triceratopsHerdSpawns, SPINO, spinoTuned, DRAGON, FRENZY, STAG, stagMireAt, BOSS_PACE, bossPaced, staggerGovernor, staggerClass, windupHeld, GATE_REVENANT, gateRevenantVitals, GIANT, TURTLE, tuneGatePredator, updateGatePredator, resetGateAttack, nanoScatters, glyphsReachSwarm, CRYSTAL, reflectShotStep, MONSTER_PACK, PACK_KINDS, ATTACK_MODULES, MONSTER_PACK_VERSION, guardianKindFor, GUARDIAN_POOL, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime, packCombatantFields, STEGO, isClubTree, populateOverworldPack, isDungeonRoamer, isDungeonHunter, gloomDarkEnd, isPackKind } from "./monster-pack.js?v=r1464-0a0a33f00427";
+import { HAMLET_VERSION, applyHamlet, hamletSection, legacyMouthHamlet, oldTownAt, fixedPlaceSection } from "./settlements.js?v=r1464-0a0a33f00427";
+import { useJourneyFrame, saveStart, saveFrame, exploring } from "./journey-start.js?v=r1464-0a0a33f00427";
+import { adoptExploration, ROW_BY_ID, progressionState } from "./progression.js?v=r1464-0a0a33f00427"; // progression Phase 3: an Exploration journey from before its table keeps what it had
+import { questTalk, questMeal, questEvent, questHome, questCalled } from "./quest-places.js?v=r1464-0a0a33f00427"; // progression Phase 7: quests (b) and thread rewards (d); Phase 8: far, sea, sky, under and strange
+import { rosterGuardianKind, GUARDIAN_ROSTER } from "./monster-pack.js?v=r1464-0a0a33f00427"; // progression Phase 8: the guardian roster
+import { STRONG_FIELD, strongFieldTune, neverInPacks } from "./monster-pack.js?v=r1464-0a0a33f00427"; // strong field monsters (Tim, 2026-12-21): the lesser world beasts tougher; named one-ofs never copied into packs
+import { countFeat, reliquaryEnd, layReliquaries, openReliquary, pityTick, grantWorld } from "./world-finds.js?v=r1464-0a0a33f00427"; // progression Phase 6: milestones, the Reliquary and pity
+import { setWorldLeadProbe } from "./world-leads.js?v=r1464-0a0a33f00427"; // candidate-only physical verification
+import { ashenMeridianSection } from "./foundry.js?v=r1464-0a0a33f00427";
+import { addStrange, touchStrange, BIZARRO, bizarroHere, abyssalFindHere, bizarroSpawns } from "./strange.js?v=r1464-0a0a33f00427"; // and the bizarro pockets
+import { creditFind } from "./digging.js?v=r1464-0a0a33f00427"; // seed realms: a cache's find
+import { DIG, DIG_GATES, isInteriorArea, markWalked, planDig, validateDigPlan, ensureShovel, ensureIronShovel, dig, applyTunnels, overworldDigKey, OVERWORLD_DIG, saveTier, wallGlints, wallTreasure, addDigSpot, digSpot, addStone } from "./digging.js?v=r1464-0a0a33f00427";
+import { linkedExit, mouthsIn, placeMouth } from "./linked-dungeons.js?v=r1464-0a0a33f00427";
+import { TYRANT_HUNT, tyrantVisit, tickTyrantHunt, tyrantRisePoint, countTyrantRise } from "./tyrant-hunt.js?v=r1464-0a0a33f00427";
+import { TRAVEL_VERSION, applyTrails, addTravelers, addReciter, addDungeonReciter, addElder, addDungeonElder, addWanderer, tickTravelers, wandererArrive, wandererKill } from "./travelers.js?v=r1464-0a0a33f00427";
+import { dragonRecord, dragonCast, castTiles, applyDragonLava } from "./crimson-dragon.js?v=r1464-0a0a33f00427";
+import { FAR_REALMS, FAR_CIVS, FAR_FOLK, FAR_DOMAINS, isFolk, farRealmAt, giantify, farPocketAt, populatePocket, populateInk, openFarQuest, farDomainAt, farDomainCentre, farQuestInfo } from "./far-realms.js?v=r1464-0a0a33f00427";
+import { MACHINE_HOMEWORLD, capitalSealed, unsealedSides, oldGroundNear, inHomeworld, homeworldThrallRoll, HOMEWORLD_LETHAL } from "./machine-homeworld.js?v=r1464-0a0a33f00427"; // version 35: the Machine Homeworld
+import { thrallEligible, thrallClassOf, startThrall } from "./machine-thralls.js?v=r1464-0a0a33f00427";
+import { buildDomain, domainWait, domainArrival } from "./far-domains.js?v=r1464-0a0a33f00427";
+import { ROOF_DWELLERS, roofSpawns, roofTick, tuneDweller, useRoof } from "./roof-dwellers.js?v=r1464-0a0a33f00427"; // the Pentagon roofs' dwellers
+import { HAUNT, hauntPlan, hauntSpawns, hauntKnot, splitDelay, curseDef, rollCurses, layCurse, curseBlocking, expireCurses, cursesOut, cursesIn, GLOOM_FINALE, gloomFinaleSpawn, gloomVitals, gloomOrbSpots, gloomDarkLevel } from "./haunts.js?v=r1464-0a0a33f00427";
+import { beastRotationMet, beastRotationSection } from "./world-beasts.js?v=r1464-0a0a33f00427"; // the rotation (POOL version 2)
+import { MIRE_HEART_VITALS, setBeastHealth, setBeastDamage, beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorldBeasts as ensureBeastsFor, WORLD_BEAST_IDS, beastProfileVitals, liveBeastReference, BEAST_PLAY, WORLD_BEASTS, BEAST_HOMES, BEAST_FOREST, CHRYSALIS, mothChrysalisFor, encounterMet, RETREAT, PURSUIT, retreatsUnderWay, replanRetreat, noteSectionVisit, BLOB_SPLIT, canPursue, pursued, pursuitSpawn, worldBeastFor, passingBeastFor, passingSeen, worldBeastHoldNote, BEAST_ENGAGEMENT, tuneWorldBeast, worldBeastSlain, worldBeastCaught, worldBeastEaten, worldBeastPlayerFell, worldBeastPatience, beastEngaged, keepBeastWounds, carryBeastWounds, takeCarriedWounds, keptThroughDungeonDeath, beginRetreat, beginDungeonRetreat, worldBeastForDungeon, retreatTarget, retreatPath, retreatCrossed, retreatEnded, worldBeastsLost, walkerReachableTiles, walkerRetreatDoors, applyVoidScars, consumeVoidTerrain, isMarineTile, marineTileOpen } from "./world-beasts.js?v=r1464-0a0a33f00427";
+import { questingBeastFor, questingBeastHoldNote, questingBeastWindow, questingBeastLeaves, questingBeastLost, tuneQuestingBeast, questingBeastSlain, questingBeastPlayerFell, ensureQuestingBeast } from "./questing-beast.js?v=r1464-0a0a33f00427";
+import { ensureLattice, grantCoordinates, latticeOpen, latticeCountLine } from "./transit-lattice.js?v=r1464-0a0a33f00427";
+import { ensureHometowns, grantTowns, townAt, homeKey, homeCenter, homeName, homeCandidate, setHome, homePlaceName } from "./hometowns.js?v=r1464-0a0a33f00427";
+import { HATCHLING, hatchlingBonus, feedHatchling, tickBuffs, clearBuffs, grantBuff, nextBuffKind, pickMove, moveTime, formUnlocked, hatchTough, hatchFocus } from "./hatchling.js?v=r1464-0a0a33f00427"; // the Triceratops hatchling
 const HATCH_SPOTS = Object.freeze([[-1, 0], [-1, .6], [-1, -.6], [0, 1], [0, -1], [1, 0], [-1.6, 0], [0, 1.6]]); // where the hatchling comes out beside the Wayfarer (tiles; mirrored to her facing)
-import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.js?v=r1455-dec1b256e7f2";
-import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./listener-mirror.js?v=r1455-dec1b256e7f2";
-import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.js?v=r1455-dec1b256e7f2";
-import { swapPreset, stashForOtherPreset } from "./build-presets.js?v=r1455-dec1b256e7f2";
-import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.js?v=r1455-dec1b256e7f2";
-import { forestrokeBypass } from "./brawler-spells.js?v=r1455-dec1b256e7f2"; // Forestroke's cooldown-bypass states (2026-12-26)
-import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.js?v=r1455-dec1b256e7f2"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource } from "./brawler-spells.js?v=r1455-dec1b256e7f2"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
-import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.js?v=r1455-dec1b256e7f2"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
-import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.js?v=r1455-dec1b256e7f2"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
-import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.js?v=r1455-dec1b256e7f2"; // the Verge Cleaver's Severed (2026-11-29)
-import { passiveHit, passiveCast, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.js?v=r1455-dec1b256e7f2"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
-import { crownBoonAdd } from "./crown-finale.js?v=r1455-dec1b256e7f2"; // the Queen's boon, in characterStats
-import { WATCHER_FIGHT, isWatcherArenaId, generateWatcherArena, watcherEyeAt, watcherArenaFor, watcherWakeDue, tuneWatcher, tickWatcher, tickWatcherReflection, watcherDarkness, watcherSeen, watcherFelled, watcherWoke, parseWatcherArenaId, watcherBreathHold, watcherTouchObject } from "./watcher-fight.js?v=r1455-dec1b256e7f2"; // the Watcher's arc, step 7: the eye and the fight
-import { WATCHER_HIDDEN, watcherOddLines, secondSuitOffered, foldSecondSuit, laySecondShoreSuit } from "./watcher-hidden.js?v=r1455-dec1b256e7f2"; // the Watcher's arc, step 9: the hidden conditions and their odd lines
-import { WATCHER_MANTLE, grantMantle, takeUpMantle, tickMantle, mantleOn, mantleFoldTo, spendMantleFold } from "./watcher-mantle.js?v=r1455-dec1b256e7f2"; // the Watcher's arc, step 10: the Watcher's Mantle
-import { WATCHER_REOPEN, watcherReopenDue, settleReopen, reopenKeepSite, noteReopenKeep, reopenShrineAt, reopenShrineSeen } from "./watcher-reopen.js?v=r1455-dec1b256e7f2"; // the Watcher's arc, step 10: the eye reopening farther out
-import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE, LISTENER_THREAT, setListenerReference } from "./far-array.js?v=r1455-dec1b256e7f2";
-import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.js?v=r1455-dec1b256e7f2";
-import { unharmablePerson, keepPersonWhole } from "./townsfolk.js?v=r1455-dec1b256e7f2"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { addIlse, meetIlse } from "./ilse.js?v=r1455-dec1b256e7f2";
-import { addBell, ringBell, BELL_GLIMPSES } from "./bells.js?v=r1455-dec1b256e7f2";
-import { addTornPage, readTornPage, PAGES_FINAL } from "./torn-pages.js?v=r1455-dec1b256e7f2"; // release 595
-import { addCrossingCache, addSectionCache, openWardrobeCache } from "./cosmetics.js?v=r1455-dec1b256e7f2"; import { crystalMaskDefeat, CRYSTAL_MASK_DROP } from "./suit-looks.js?v=r1455-dec1b256e7f2"; // the crystal mask's drop (2026-12-24) // the Wardrobe caches (cosmetics plan step 2)
-import { addThreadRelic, resettleThreadRelic, threadPieceSpot, THREAD_FLOOR, readThreadRelic, storyVersionFor, settleArcanaRewards, settleArcanaUnlocks, settleThreadGifts, THREAD_TRAILS } from "./threads.js?v=r1455-dec1b256e7f2"; // release 627; the story budget (2026-11-05); arcana rewards (2026-11-11); thread gifts (2026-11-21)
-import { trailFollowId, trailPlace, settleCrossingThread, setTrailFloorProbe } from "./thread-trails.js?v=r1455-dec1b256e7f2";
-import { BURNS, burnSource, moltenTile, MOLTEN } from "./world-routes.js?v=r1455-dec1b256e7f2"; // every offered goal can be completed: what the fire milestones count // 2026-11-21: a thread the compass can follow once begun
-import { addMargin, readMargin } from "./margins.js?v=r1455-dec1b256e7f2";
-import { DUELISTS, duelistPlan, duelistSpawns } from "./duelists.js?v=r1455-dec1b256e7f2"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
-import { addSurveyorLink, takeSurveyorLink, SURVEYOR, SURVEYOR_SIXTH, addSurveyorStatue, visitSurveyorStatue, surveyorStatueSection, addCairnKeeper, speakCairnKeeper, resettleSurveyorLink } from "./surveyor.js?v=r1455-dec1b256e7f2"; // release 505; 551: part two
-import { SECOND_WAYFARER, SECOND_ENDING, SECOND_SUIT, SECOND_SIGHTINGS, addSecondFootprints, readSecondFootprints, addSecondTrace, readSecondTrace, secondDone, secondShrineDue } from "./second-wayfarer.js?v=r1455-dec1b256e7f2"; // the Second Wayfarer (narrative bible, section 4)
-import { READINGS, readingKnown, bookProgress, regionVersionFor, ARCANA_PASSIVES, arcanaHas, arcanaHint, lightRadius, WAYFARER_DREAD, dreadLive, hushedSpeech, dreadGlimpseOffered } from "./lore.js?v=r1455-dec1b256e7f2";
-import { requiredBossId, registerDungeonBosses, recordDungeonBossDefeat, claimDungeonPayoff, installCompletionExit } from "./dungeon-completion.js?v=r1455-dec1b256e7f2";
-import { AIM_MARK, AIM_STEADY, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS } from "./tool-kit.js?v=r1455-dec1b256e7f2"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
+import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.js?v=r1464-0a0a33f00427";
+import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./listener-mirror.js?v=r1464-0a0a33f00427";
+import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.js?v=r1464-0a0a33f00427";
+import { swapPreset, stashForOtherPreset } from "./build-presets.js?v=r1464-0a0a33f00427";
+import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.js?v=r1464-0a0a33f00427";
+import { forestrokeBypass } from "./brawler-spells.js?v=r1464-0a0a33f00427"; // Forestroke's cooldown-bypass states (2026-12-26)
+import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.js?v=r1464-0a0a33f00427"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource } from "./brawler-spells.js?v=r1464-0a0a33f00427"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.js?v=r1464-0a0a33f00427"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
+import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.js?v=r1464-0a0a33f00427"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
+import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.js?v=r1464-0a0a33f00427"; // the Verge Cleaver's Severed (2026-11-29)
+import { passiveHit, passiveCast, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.js?v=r1464-0a0a33f00427"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
+import { crownBoonAdd } from "./crown-finale.js?v=r1464-0a0a33f00427"; // the Queen's boon, in characterStats
+import { WATCHER_FIGHT, isWatcherArenaId, generateWatcherArena, watcherEyeAt, watcherArenaFor, watcherWakeDue, tuneWatcher, tickWatcher, tickWatcherReflection, watcherDarkness, watcherSeen, watcherFelled, watcherWoke, parseWatcherArenaId, watcherBreathHold, watcherTouchObject } from "./watcher-fight.js?v=r1464-0a0a33f00427"; // the Watcher's arc, step 7: the eye and the fight
+import { WATCHER_HIDDEN, watcherOddLines, secondSuitOffered, foldSecondSuit, laySecondShoreSuit } from "./watcher-hidden.js?v=r1464-0a0a33f00427"; // the Watcher's arc, step 9: the hidden conditions and their odd lines
+import { WATCHER_MANTLE, grantMantle, takeUpMantle, tickMantle, mantleOn, mantleFoldTo, spendMantleFold } from "./watcher-mantle.js?v=r1464-0a0a33f00427"; // the Watcher's arc, step 10: the Watcher's Mantle
+import { WATCHER_REOPEN, watcherReopenDue, settleReopen, reopenKeepSite, noteReopenKeep, reopenShrineAt, reopenShrineSeen } from "./watcher-reopen.js?v=r1464-0a0a33f00427"; // the Watcher's arc, step 10: the eye reopening farther out
+import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE, LISTENER_THREAT, setListenerReference } from "./far-array.js?v=r1464-0a0a33f00427";
+import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.js?v=r1464-0a0a33f00427";
+import { unharmablePerson, keepPersonWhole } from "./townsfolk.js?v=r1464-0a0a33f00427"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { addIlse, meetIlse } from "./ilse.js?v=r1464-0a0a33f00427";
+import { addBell, ringBell, BELL_GLIMPSES } from "./bells.js?v=r1464-0a0a33f00427";
+import { addTornPage, readTornPage, PAGES_FINAL } from "./torn-pages.js?v=r1464-0a0a33f00427"; // release 595
+import { addCrossingCache, addSectionCache, openWardrobeCache } from "./cosmetics.js?v=r1464-0a0a33f00427"; import { crystalMaskDefeat, CRYSTAL_MASK_DROP } from "./suit-looks.js?v=r1464-0a0a33f00427"; // the crystal mask's drop (2026-12-24) // the Wardrobe caches (cosmetics plan step 2)
+import { addThreadRelic, resettleThreadRelic, threadPieceSpot, THREAD_FLOOR, readThreadRelic, storyVersionFor, settleArcanaRewards, settleArcanaUnlocks, settleThreadGifts, THREAD_TRAILS } from "./threads.js?v=r1464-0a0a33f00427"; // release 627; the story budget (2026-11-05); arcana rewards (2026-11-11); thread gifts (2026-11-21)
+import { trailFollowId, trailPlace, settleCrossingThread, setTrailFloorProbe } from "./thread-trails.js?v=r1464-0a0a33f00427";
+import { BURNS, burnSource, moltenTile, MOLTEN } from "./world-routes.js?v=r1464-0a0a33f00427"; // every offered goal can be completed: what the fire milestones count // 2026-11-21: a thread the compass can follow once begun
+import { addMargin, readMargin } from "./margins.js?v=r1464-0a0a33f00427";
+import { DUELISTS, duelistPlan, duelistSpawns } from "./duelists.js?v=r1464-0a0a33f00427"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
+import { addSurveyorLink, takeSurveyorLink, SURVEYOR, SURVEYOR_SIXTH, addSurveyorStatue, visitSurveyorStatue, surveyorStatueSection, addCairnKeeper, speakCairnKeeper, resettleSurveyorLink } from "./surveyor.js?v=r1464-0a0a33f00427"; // release 505; 551: part two
+import { SECOND_WAYFARER, SECOND_ENDING, SECOND_SUIT, SECOND_SIGHTINGS, addSecondFootprints, readSecondFootprints, addSecondTrace, readSecondTrace, secondDone, secondShrineDue } from "./second-wayfarer.js?v=r1464-0a0a33f00427"; // the Second Wayfarer (narrative bible, section 4)
+import { READINGS, readingKnown, bookProgress, regionVersionFor, ARCANA_PASSIVES, arcanaHas, arcanaHint, lightRadius, WAYFARER_DREAD, dreadLive, hushedSpeech, dreadGlimpseOffered } from "./lore.js?v=r1464-0a0a33f00427";
+import { requiredBossId, registerDungeonBosses, recordDungeonBossDefeat, claimDungeonPayoff, installCompletionExit } from "./dungeon-completion.js?v=r1464-0a0a33f00427";
+import { AIM_MARK, AIM_STEADY, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS } from "./tool-kit.js?v=r1464-0a0a33f00427"; // shared leaf helpers of the tool modules (moved from here; re-exported below)
 export { AIM_MARK, AIM_STEADY, AUTO_AIM, autoAimable, mapWidth, mapHeight, projectileDirection, TOOL_PRESS };
-import { CAST_GESTURES, castSpell, recordCastVisual, castSpellEffect, castFireBurst, payCast, spellMul, castCrippleVortex, vortexCut, tickCrippleVortex, castKneecapper, castOrbitVolley, launchOrbit, tickOrbit, castBrawler, castForestroke, forestrokeCostNow, spellBuffLeft, spellCooldownFor, essencePrice, essenceLocked, essenceCostFor, followUpPress, essenceCast } from "./spell-cast.js?v=r1455-dec1b256e7f2"; // the spell cast pipeline (spells split, part 1; game.ts keeps a delegating method of each name)
-import { PARRY_STRIKE, PARRY_PACK, shadowBoxStep, imbueBonus, brawlerAim, brawlerEffect, parryBlow, aegisGrab, parryWard, packBoltSpent, shotOwner, reflectTarget, reflectDamage, turnShot, aegisReflect, reflectBlow, perfectParry } from "./spell-aegis.js?v=r1455-dec1b256e7f2"; // Power Aegis and the brawler spells' runtime (spells split, part 2; a delegating method of each name below)
-import { shadowCloneActive, ownSpellFx, spellRunning, inOwnField, spellbladeOn, castShadowClone, tickCloneCharge, placeShadowClone, cloneAimArmed, cloneAimPoint, steerCloneCharge, cloneAimFrom, cloneSwing, cloneLashFoe, cloneCrackBlow, cloneEchoesNow, cloneEchoShot } from "./spell-clone.js?v=r1455-dec1b256e7f2"; // the Shadow Clone and the spell-state queries (spells split, part 3; a delegating method of each name below)
-import { padAimPress, padAimConfirm, tickPadAim } from "./spell-skills.js?v=r1455-dec1b256e7f2"; // traversal round 4: the controller's hold-to-aim
-import { PAD_RUMBLE, PAD_RUMBLE_BIT } from "./input.js?v=r1455-dec1b256e7f2"; // traversal round 4: the moments a controller rumbles at (main.ts plays them)
-import { AERIAL, RIFT_FLASH, AIM_LATCH, aimLatched, cancelAimModes, openCloneLook, tickCloneLook, cloneLookPreview, aerialCast, armRiftAim, placeRiftAim, riftAimPreview, tickRiftAim, riftAimAhead, pressSlot, aimRiftStep, castSlot, castCost, castKey, pressUtility, riftFlashLeft, activateApertureSkill, activateApertureSkillEffect, skillCooldown } from "./spell-skills.js?v=r1455-dec1b256e7f2"; // slot buttons, Aperture skills and Rift Step's aim (spells split, part 3; a delegating method of each name below)
+import { CAST_GESTURES, castSpell, recordCastVisual, castSpellEffect, castFireBurst, payCast, spellMul, castCrippleVortex, vortexCut, tickCrippleVortex, castKneecapper, castOrbitVolley, launchOrbit, tickOrbit, castBrawler, castForestroke, forestrokeCostNow, spellBuffLeft, spellCooldownFor, essencePrice, essenceLocked, essenceCostFor, followUpPress, essenceCast } from "./spell-cast.js?v=r1464-0a0a33f00427"; // the spell cast pipeline (spells split, part 1; game.ts keeps a delegating method of each name)
+import { PARRY_STRIKE, PARRY_PACK, shadowBoxStep, imbueBonus, brawlerAim, brawlerEffect, parryBlow, aegisGrab, parryWard, packBoltSpent, shotOwner, reflectTarget, reflectDamage, turnShot, aegisReflect, reflectBlow, perfectParry } from "./spell-aegis.js?v=r1464-0a0a33f00427"; // Power Aegis and the brawler spells' runtime (spells split, part 2; a delegating method of each name below)
+import { shadowCloneActive, ownSpellFx, spellRunning, inOwnField, spellbladeOn, castShadowClone, tickCloneCharge, placeShadowClone, cloneAimArmed, cloneAimPoint, steerCloneCharge, cloneAimFrom, cloneSwing, cloneLashFoe, cloneCrackBlow, cloneEchoesNow, cloneEchoShot } from "./spell-clone.js?v=r1464-0a0a33f00427"; // the Shadow Clone and the spell-state queries (spells split, part 3; a delegating method of each name below)
+import { padAimPress, padAimConfirm, tickPadAim } from "./spell-skills.js?v=r1464-0a0a33f00427"; // traversal round 4: the controller's hold-to-aim
+import { PAD_RUMBLE, PAD_RUMBLE_BIT } from "./input.js?v=r1464-0a0a33f00427"; // traversal round 4: the moments a controller rumbles at (main.ts plays them)
+import { AERIAL, RIFT_FLASH, AIM_LATCH, aimLatched, cancelAimModes, openCloneLook, tickCloneLook, cloneLookPreview, aerialCast, armRiftAim, placeRiftAim, riftAimPreview, tickRiftAim, riftAimAhead, pressSlot, aimRiftStep, castSlot, castCost, castKey, pressUtility, riftFlashLeft, activateApertureSkill, activateApertureSkillEffect, skillCooldown } from "./spell-skills.js?v=r1464-0a0a33f00427"; // slot buttons, Aperture skills and Rift Step's aim (spells split, part 3; a delegating method of each name below)
 export { AERIAL, RIFT_FLASH };
 export { CAST_GESTURES };
-import { carbineState, carbinePose, carbineAim, carbinePress, carbineFire, cloneCarbineEligible, cloneCarbineFire, cloneCarbineAim, cloneCarbineGlow, carbineTrace, assaultFoe, assaultHit, assaultVolley, tickCarbine } from "./tool-carbine.js?v=r1455-dec1b256e7f2"; // the Carbine (tool-forms.ts CARBINE): charge, beam, clone beam, Continuous Assault
-import { nunchakuPress, tickNunchaku, clearNunchaku, nunchakuCancel, nunchakuFistLanded, layNunchakuFind, nunchakuScent, openNunchakuRack, forgeNunchaku } from "./tool-nunchaku.js?v=r1455-dec1b256e7f2"; // the Nunchaku (2026-12-07): its press, links with the Iron Fists, crescents, the Torrent and its find
-import { clapClear, tickHammerClaps, raiseGolem, golemFoe, tickGolem, resolveHammerfallStartup, reconcileHammerfallStartup, clearHammerfallStartup, startupGuardWait, toolUseBlocksPrimary, savedHammerfallStartup, restoreHammerfallStartup, brawlerTool } from "./tool-hammerfall.js?v=r1455-dec1b256e7f2"; // Hammerfall: the press (brawlerTool, shared with the Great Sweep), its Close View startup, the awakened clap and Corridor Golem
-import { startToolSwing, tickToolSwing, sweepAwakened, sweepFreezeClass, sweepFreezeHit, cancelFrozenAttack, tickSweepFreezes, toolSwingBusy, toolSwingHits, resolveToolSwing, mirageThrow, tickMirage } from "./tool-sweep.js?v=r1455-dec1b256e7f2"; // the Great Sweep's swing and freeze, Mirage of Blades
-import { fireSimpleShot, sunburst, clusterShell, cancelPendingToolUse, releasePendingToolUse, savedPendingToolUse, restorePendingToolUse } from "./tool-shots.js?v=r1455-dec1b256e7f2"; // the shot tools (Spark Coil, Needle Caster, Blunderbuss, Lumen Spindle, Rift Bombard) and Close View's delayed tool use
-import { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL, safeCheckpoint, travelToCheckpoint, routeOut, returnToCheckpoint, noteWayglass, travelToWaystone, travelOutOfPentagon, unstick, returnHome, sigilBlocked, sigilWayOut, useCrossingSigil, toggleDungeonDoorWaypoint, noteInternalDoorCrossings } from "./atlas.js?v=r1455-dec1b256e7f2"; // the Atlas's travel and waypoints (moved from here, 2026-12-05; imported last, after every module it uses)
+import { carbineState, carbinePose, carbineAim, carbinePress, carbineFire, cloneCarbineEligible, cloneCarbineFire, cloneCarbineAim, cloneCarbineGlow, carbineTrace, assaultFoe, assaultHit, assaultVolley, tickCarbine } from "./tool-carbine.js?v=r1464-0a0a33f00427"; // the Carbine (tool-forms.ts CARBINE): charge, beam, clone beam, Continuous Assault
+import { nunchakuPress, tickNunchaku, clearNunchaku, nunchakuCancel, nunchakuFistLanded, layNunchakuFind, nunchakuScent, openNunchakuRack, forgeNunchaku } from "./tool-nunchaku.js?v=r1464-0a0a33f00427"; // the Nunchaku (2026-12-07): its press, links with the Iron Fists, crescents, the Torrent and its find
+import { clapClear, tickHammerClaps, raiseGolem, golemFoe, tickGolem, resolveHammerfallStartup, reconcileHammerfallStartup, clearHammerfallStartup, startupGuardWait, toolUseBlocksPrimary, savedHammerfallStartup, restoreHammerfallStartup, brawlerTool } from "./tool-hammerfall.js?v=r1464-0a0a33f00427"; // Hammerfall: the press (brawlerTool, shared with the Great Sweep), its Close View startup, the awakened clap and Corridor Golem
+import { startToolSwing, tickToolSwing, sweepAwakened, sweepFreezeClass, sweepFreezeHit, cancelFrozenAttack, tickSweepFreezes, toolSwingBusy, toolSwingHits, resolveToolSwing, mirageThrow, tickMirage } from "./tool-sweep.js?v=r1464-0a0a33f00427"; // the Great Sweep's swing and freeze, Mirage of Blades
+import { fireSimpleShot, sunburst, clusterShell, cancelPendingToolUse, releasePendingToolUse, savedPendingToolUse, restorePendingToolUse } from "./tool-shots.js?v=r1464-0a0a33f00427"; // the shot tools (Spark Coil, Needle Caster, Blunderbuss, Lumen Spindle, Rift Bombard) and Close View's delayed tool use
+import { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL, safeCheckpoint, travelToCheckpoint, routeOut, returnToCheckpoint, noteWayglass, travelToWaystone, travelOutOfPentagon, unstick, returnHome, sigilBlocked, sigilWayOut, useCrossingSigil, toggleDungeonDoorWaypoint, noteInternalDoorCrossings } from "./atlas.js?v=r1464-0a0a33f00427"; // the Atlas's travel and waypoints (moved from here, 2026-12-05; imported last, after every module it uses)
 export { dungeonDoorId, currentDungeonDoors, currentDungeonDoorIds, dungeonDoorAreaState, setDungeonDoorWaypoint, recordDungeonDoorTraversal, WAYSTONE_WARP, waystoneOutTarget, restedWaystones, DISPLACEMENT_STRAND, CROSSING_SIGIL };
-import { rumourInstead, hatchMamaTalk, placeHatchRescue, hatchGuardsLeft, hatchGuardDown, freeHatchling, settleQuests, questGiverAt, questPlaceCleared, questDone, questSection, questWhere, questKill, questTokenAct, questSpeakTo, questSpot, questArea } from "./quest-run.js?v=r1455-dec1b256e7f2"; // the quest run (questing split, part 1)
-import { annexRelicFor, homePass, RELIC_LEADS, deepRelicFor, installRehome } from "./relic-hunter.js?v=r1455-dec1b256e7f2"; import { skinHuntOpened, installRegionHooks } from "./region-leads.js?v=r1455-dec1b256e7f2"; // phase 2: a re-homed relic kept as a treasure annex's prize
-import { DUNGEON_FLOORS, floorRoll, floorEligible, dungeonFloorsArrive, dungeonFloorKill, dungeonFloorsTick, openDungeonFloorCoffer } from "./dungeon-floors.js?v=r1455-dec1b256e7f2"; // reactive dungeon floors (2026-12-24): kindling floors and rune wells
-import { TREASURE_ANNEX, TURNING, EYE_WALL, turningRoll, eyeRoll, annexEligible, annexRoll, annexMisses, planTreasureAnnex, planTreasureAnnexFresh, treasureAnnexArrive, treasureAnnexTick, treasureAnnexAct, treasureAnnexStrikes, treasureAnnexEyeAct } from "./treasure-annex.js?v=r1455-dec1b256e7f2"; // treasure annexes (docs/treasure-annex-design.md)
+import { rumourInstead, hatchMamaTalk, placeHatchRescue, hatchGuardsLeft, hatchGuardDown, freeHatchling, settleQuests, questGiverAt, questPlaceCleared, questDone, questSection, questWhere, questKill, questTokenAct, questSpeakTo, questSpot, questArea } from "./quest-run.js?v=r1464-0a0a33f00427"; // the quest run (questing split, part 1)
+import { annexRelicFor, homePass, RELIC_LEADS, deepRelicFor, installRehome } from "./relic-hunter.js?v=r1464-0a0a33f00427"; import { skinHuntOpened, installRegionHooks } from "./region-leads.js?v=r1464-0a0a33f00427"; // phase 2: a re-homed relic kept as a treasure annex's prize
+import { DUNGEON_FLOORS, floorRoll, floorEligible, dungeonFloorsArrive, dungeonFloorKill, dungeonFloorsTick, openDungeonFloorCoffer } from "./dungeon-floors.js?v=r1464-0a0a33f00427"; // reactive dungeon floors (2026-12-24): kindling floors and rune wells
+import { TREASURE_ANNEX, TURNING, EYE_WALL, turningRoll, eyeRoll, annexEligible, annexRoll, annexMisses, planTreasureAnnex, planTreasureAnnexFresh, treasureAnnexArrive, treasureAnnexTick, treasureAnnexAct, treasureAnnexStrikes, treasureAnnexEyeAct } from "./treasure-annex.js?v=r1464-0a0a33f00427"; // treasure annexes (docs/treasure-annex-design.md)
 const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Release 736 (full-game review F5/F6, C12/C13): every wall-clock timer (an absolute time on the update clock, in ms) the
 // Wayfarer or the Game keeps, in one place. setPaused shifts all of them by the paused time, so nothing runs out while
 // paused; the RESUME lists are also saved as time remaining (playerRuntime.clocks) and restored on reload (exact resume).
 // Message throttles (…MessageAt, …HintAt) are left out on purpose: they only space out messages.
-export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
+export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "dodgeGuardReadyAt" /* DODGE_GUARD (combat.ts) */, "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
 export const GAME_CLOCKS = ["gourdWardUntil", "gourdPerfectUntil", "gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdParryFlashAt", "gourdStormUntil" /* the Bender's Gourd (benders-gourd.ts): its ward, parry window, cooldowns, Riptide, Slipstream, the parry's flash and Storm Hands (GOURD_STORM) */, "jumpUntil", "jumpStart", "jumpBufferAt" /* MOVE_FEEL.jump.bufferMs */, "presetFlashAt" /* MOVE_FEEL.presetHold, drawn only */, "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */, "hookImmuneUntil" /* the grab-free time after a Hookwing lets go (crown-hooks.ts) */];
 // Timers inside runtime objects: { owner: [fields] } on the Game, and on the player.
 export const GAME_NESTED_CLOCKS = { jumpRel: ["start"], moveCarry: ["at"], chainLast: ["at"] /* CHAIN */, presetHold: ["at"] /* MOVE_FEEL: the let-go's jump, the dodge's carry, Dodge's hold */, lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistRhythm: ["at"] /* Perfect Rhythm: the HUD cue of its last stack (its clock is update time) */, fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt", "waveAt"] /* waveAt: RITE_PACE, the last wave */, treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
@@ -343,7 +349,7 @@ export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"]
 // Timers inside lists of runtime objects on the player: { list: [fields] } (release 737: the haunt curses).
 export const PLAYER_LIST_CLOCKS = { curses: ["until", "at"] };
 // Saved as ms remaining and restored on reload (the other player timers above are saved by their own playerRuntime fields).
-export const RESUME_PLAYER_CLOCKS = ["echoHuskReadyAt", "echoMimicReadyAt", "cobraFrozenUntil", "echoNovaReadyAt", "novaFlameUntil", "castUntil", "slowUntil", "confusedUntil", "heldUntil", "stunnedUntil", "dazedUntil" /* the daze's stars resume with its stun */, "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt", "echoAnkyloAt"];
+export const RESUME_PLAYER_CLOCKS = ["dodgeGuardReadyAt" /* DODGE_GUARD (combat.ts): the recharge */, "echoHuskReadyAt", "echoMimicReadyAt", "cobraFrozenUntil", "echoNovaReadyAt", "novaFlameUntil", "castUntil", "slowUntil", "confusedUntil", "heldUntil", "stunnedUntil", "dazedUntil" /* the daze's stars resume with its stun */, "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt", "echoAnkyloAt"];
 export const RESUME_GAME_CLOCKS = ["gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdStormUntil" /* the Bender's Gourd: the ward's recharge, the vortex's cooldown, Riptide, Slipstream and Storm Hands (benders-gourd.ts) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil", "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "_inkShieldAt", "plungeRecoverUntil"];
 // Lists of runtime records on the Game whose clocks a pause shifts (the Hammerfall's twin golems, tool-hammerfall.ts).
 export const GAME_LIST_CLOCKS = { golems: ["start", "nextAt", "sinkAt", "punchAt"] };
@@ -836,6 +842,8 @@ export function seedHuntCrossingSpot(map, seed, id) {
   return { x: i % W, y: (i - i % W) / W, steps: dist[i] };
 }
 // The region type of the section a crossing's door stands in (landscape.ts sectionRegion), or null before regions (landscape 5).
+// The ring of a crossing's door (world.ts regionalThreat's ring), from its id; 0 when the id names no section.
+function crossingRing(id) { const at = String(id).match(/:g\d+:(-?\d+):(-?\d+):/); return at ? Math.floor(Math.hypot(Number(at[1]), Number(at[2]))) : 0; }
 function crossingRegion(save, id) { const at = String(id).match(/:g\d+:(-?\d+):(-?\d+):/); if (!at) return null; const rx = Number(at[1]), ry = Number(at[2]), lv = save.atlas?.[`${rx},${ry}`]?.landscapeVersion ?? LANDSCAPE_VERSION; if (!(lv >= 5)) return null; try { return sectionRegion(save.seed, rx, ry, lv)?.type || null; } catch { return null; } }
 // The Wending Deep (deep-annex.ts WENDING): its plan, read from the base crossing's pinned history (floor 1's recipe and stars).
 const WENDING_KIND = "wending";
@@ -1069,10 +1077,17 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // guardian in place), on floor the entry reaches on foot; the encounter pass then counts them among the crossing's creatures. A
   // robot or beast felled is never laid again (its stable id in save.bruisers / save.crocs).
   const kinRoll = ordinary && history.crossingVariety >= CROSSING_VARIETY.kin.from && history.kin === undefined;
-  if (kinRoll) history.kin = map && !options.levelId && !map.multiLevel && !map.arena && !history.dream && !history.lidCrypt ? crossingKin(save.seed, id, history.ladder?.tier ?? ladderTier(save), history.crossingVariety) : 0;
-  if (history.kin && map && !options.levelId && !map.multiLevel) { const walk = footFlood(map, map.entry || { x: 0, y: 0 }), slain = (q) => q.bruiser ? bruiserSlainBefore(save, q.id) : crocSlainBefore(save, q.id), laid = crossingKinSpawns(history.kin, map, save.seed, id, walk, crocGround);
+  if (kinRoll) history.kin = map && !options.levelId && !map.multiLevel && !map.arena && !history.dream && !history.lidCrypt ? crossingKin(save.seed, id, history.ladder?.tier ?? ladderTier(save), history.crossingVariety, crossingRing(id)) : 0; // (version 3: the Hitchcrown reads the door's ring)
+  if (history.kin && map && !options.levelId && !map.multiLevel) { const walk = footFlood(map, map.entry || { x: 0, y: 0 }), slain = (q) => q.dungeonKin === "hitchcrown" ? hitchGroupSlain(save, q) : q.bruiser ? bruiserSlainBefore(save, q.id) : crocSlainBefore(save, q.id), laid = crossingKinSpawns(history.kin, map, save.seed, id, walk, crocGround);
     if (kinRoll && !laid.length) history.kin = 0; // no room for it in this crossing (a small one): none, for good
     for (const q of laid) if (!slain(q) && !(map.enemySpawns ||= []).some((e) => e.id === q.id)) map.enemySpawns.push(q); }
+  // The Hitchcrown in keeps (hitchcrown.ts HITCH_KIN.keepPerThousand; Tim, 2026-12-27): a keep's floor first generated from now on rolls once,
+  // from ring HITCH.ring, pinned `hitchKeep` (1 or 0); a floor generated before has no pin and never gains one. Laid last, as a crossing's
+  // kin, with its hosts of the floor's own kinds; never again once its crown has fallen.
+  if (isBuildingId(id) && map?.building?.style === "keep" && !options.levelId && !map.multiLevel) {
+    if (fresh && history.hitchKeep === undefined) { const P = parseBuildingId(id); history.hitchKeep = P && hitchKeepRoll(save.seed, id, Math.floor(Math.hypot(P.rx, P.ry))) ? 1 : 0; }
+    if (history.hitchKeep === 1 && map.entry) { const laid = crossingKinSpawns("hitchcrown", map, save.seed, id, footFlood(map, map.entry), crocGround);
+      if (!laid.length && fresh) history.hitchKeep = 0; for (const q of laid) if (!hitchGroupSlain(save, q) && !(map.enemySpawns ||= []).some((e) => e.id === q.id)) map.enemySpawns.push({ ...q, buildingGuard: true }); } }
   return map;
 }
 // The thread compass's floor probe (thread-trails.ts setTrailFloorProbe; threads.ts THREAD_FLOOR): whether crossing `cid`, entered
@@ -1089,8 +1104,8 @@ export function threadFloorProbe(save, cid) {
 }
 setTrailFloorProbe(threadFloorProbe);
 // (2026-12-23, RELIC_LEADS.deep) Whether crossing `id` (never entered) is a Starfield Deep Annex that can keep a relic below its
-// floors: { floor, annex (that floor's side level, the Unseen Crossing's), boss? } or null. The Deep Annex roll is world.js?v=r1455-dec1b256e7f2's and
-// deep-annex.js?v=r1455-dec1b256e7f2's own hashes (as markDeepAnnexes reads it); the floor (RELIC_LEADS.deep.floors, in a seeded order; the boss's own
+// floors: { floor, annex (that floor's side level, the Unseen Crossing's), boss? } or null. The Deep Annex roll is world.js?v=r1464-0a0a33f00427's and
+// deep-annex.js?v=r1464-0a0a33f00427's own hashes (as markDeepAnnexes reads it); the floor (RELIC_LEADS.deep.floors, in a seeded order; the boss's own
 // `floor`) is the first whose side level, generated now on scratch history exactly as a first entry would (PROBE_SAVES: nothing of
 // the journey is pinned), is an annex-eligible crossing whose annex plan is walkable from its way in (annexWalkable). Memoised by
 // crossing and Aperture tier (the side level's size follows the tier it is first entered at), at most `memo` answers.
@@ -1306,7 +1321,7 @@ export const DODGE_BURST = Object.freeze({
   stack: .25, radiusPer: .1, maxRadius: 4.5, thunderPool: 12,
   reach: Object.freeze({ ref: 1.7, share: .5 }),
   emberBurn: Object.freeze({ seconds: 2, share: .15 }),
-  echoInc: .1, boosters: Object.freeze(["thunderhorn", "briarStag", "stalker"]), echoPops: Object.freeze(["tremorWorm", "voidWalker"]),
+  echoInc: .1, boosters: Object.freeze(["thunderhorn", "stalker"]), echoPops: Object.freeze(["tremorWorm", "voidWalker", "briarStag"]), // 2026-12-27: Bramble Wake (briarStag) a pop source, no longer a booster
 });
 // Tim 2026-11-25 (stuck aim: "I had locked onto [the Stalker] and the shots weren't firing at him"): a shot's aim is resolved
 // lock first. A lock whose foe has just hidden or turned untargetable (the Stalker's lurk, veil, mirage, mist and tide) still
@@ -2673,7 +2688,7 @@ export function coherenceSpots(map) {
   return (map.objects || []).filter((o) => (o.kind === "dungeon" && o.buildingDoor && (o.labyrinthDoor || ((o.dungeonType === "greatBuilding" || o.dungeonType === "compound") && !o.roofHatch && !o.breachDoor && o.enterAt !== "court" && o.enterAt !== "roof"))) || (o.kind === "ruinMarker" && o.landscapeSummit) || (o.kind === "shack" && o.entrances?.length)).map((o) => o.kind === "shack" ? o.entrances[0] : { x: o.x, y: o.y });
 }
 // Spawns settleSpawns leaves where they stand: sea creatures, guards and residents of buildings, bosses and story creatures.
-export const coherenceKeeps = (e) => !!(e.landCrab /* the Land Crab chose its dry ground (land-crab.ts landCrabSpawns) */ || e.croc /* a crocodile chose its soft ground (croc-burrow.ts crocSpawns) */ || e.bruiser /* the Foundry Bailiffs chose their open ground (bruisers.ts bruiserSpawns) */ || e.lemurTroupe /* a lemur troupe chose its tree (lemurs.ts lemurSpawns) */ || e.ambient || e.passiveBehavior || e.courtyardGuard || e.buildingGuard || e.buildingGuardian || e.shelterAmbush || e.districtResident || e.boss || e.elite || e.worldBeast || e.questingBeast || e.domainId || e.gatePredator || e.encounterSpawn || e.kind === "npc" || e.kind === "mireLeech" || isSeaKind(e.kind));
+export const coherenceKeeps = (e) => !!(e.landCrab /* the Land Crab chose its dry ground (land-crab.ts landCrabSpawns) */ || e.croc /* a crocodile chose its soft ground (croc-burrow.ts crocSpawns) */ || e.hoopwarden /* the Hoopwarden chose its open ground (hoopwarden.ts hoopSpawns) */ || e.hitchcrown || e.hitchHostOf /* the Hitchcrown and its hosts chose their ground together (hitchcrown.ts hitchSpawns) */ || e.bruiser /* the Foundry Bailiffs chose their open ground (bruisers.ts bruiserSpawns) */ || e.lemurTroupe /* a lemur troupe chose its tree (lemurs.ts lemurSpawns) */ || e.ambient || e.passiveBehavior || e.courtyardGuard || e.buildingGuard || e.buildingGuardian || e.shelterAmbush || e.districtResident || e.boss || e.elite || e.worldBeast || e.questingBeast || e.domainId || e.gatePredator || e.encounterSpawn || e.kind === "npc" || e.kind === "mireLeech" || isSeaKind(e.kind));
 // WG-10: where a castle or a Pentagon was built over a great tree or a stand of great mushrooms, the tree or the stand goes
 // whole (its flag, its cache and what stood on it), so no half tree, no capless cache and no journal note for caps that are gone.
 export function dropOverwritten(map) {
@@ -2969,6 +2984,12 @@ export function updateProjectiles(
           p.ricochet -= 1; p.returning = true; if (p.legRange > 0) p.legDist = 0; // the ricochet is the shot's turn: it does not turn again later (a Spindle's new leg starts here)
           if (onRicochet) onRicochet(p, bx || both ? -Math.sign(odx) : 0, by || both ? -Math.sign(ody) : 0);
           continue;
+        }
+        // Rebound (beast-passives.ts REBOUND, the Hoopwarden's passive): a thrown tool shot with a rebound left turns off a wall inside the map,
+        // once, and flies on (a boomerang's own turn comes first, a grenade bursts, the section's edge is a seam)
+        if (p.rebound > 0 && !p.hostile && p.path !== "boomerang" && nx >= 0 && ny >= 0 && nx < width && ny < map.tiles.length / width) {
+          const bx = !projectileTileOpen(map, width, nx, p.y), by = !projectileTileOpen(map, width, p.x, ny), both = !bx && !by;
+          if (bx || both) p.dx = -p.dx; if (by || both) p.dy = -p.dy; p.rebound -= 1; continue;
         }
         if (p.path === "boomerang" && !p.returning) {
           p.returning = true;
@@ -4138,6 +4159,7 @@ export class Game {
       dodgeReadyAt: now + s.playerRuntime.dodgeCooldown,
       invulnerableUntil: now + s.playerRuntime.invulnerability,
       dodgeUntil: now + s.playerRuntime.dodgeMotion,
+      ...(s.playerRuntime.dodgeUnguarded === true ? { dodgeUnguarded: true } : {}), // DODGE_GUARD (combat.ts)
       ...(s.playerRuntime.nimbusDodge === true ? { nimbusDodge: true, dodgeMs: NIMBUS.dodge.ms } : {}), // the Nimbus (nimbus.ts): a resumed dodge keeps its pace and length
       dodgeX: s.playerRuntime.dodgeX || 0,
       dodgeY: s.playerRuntime.dodgeY || 0,
@@ -4976,7 +4998,7 @@ export class Game {
         ...(prior ? (prior.skyVersion ? { skyVersion: prior.skyVersion } : {}) : { skyVersion: SKYLANDS.version }), // release 571: Sky Stairs only in sections first seen from now on
         ...(prior ? (prior.skyPlace ? { skyPlace: prior.skyPlace } : {}) : { skyPlace: SKY_PLACE.version }), // release 672: where Sky Stairs stand, pinned per section
         ...(prior ? (prior.starPlace ? { starPlace: prior.starPlace } : {}) : this.save.explored?.[key] ? {} : { starPlace: CHASM.place }), // the Starfield placement (wonders.ts STARFIELD_ROLL): new ground only
-        ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { triceratopsHerdVersion: TRICERATOPS_HERDS.version, pachyAmbushVersion: PACHY_AMBUSH.version, landCrabVersion: LAND_CRABS.version, mireCrocVersion: MIRE_CROCS.version, ironCrocVersion: IRON_CROCS.version, lemurVersion: LEMUR_SPAWN.version } : {}), // the lemurs (lemurs.ts LEMUR_SPAWN): new ground only // the Pachycephalosaurus's rock ambush (pachy.ts): new ground only
+        ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { triceratopsHerdVersion: TRICERATOPS_HERDS.version, pachyAmbushVersion: PACHY_AMBUSH.version, landCrabVersion: LAND_CRABS.version, mireCrocVersion: MIRE_CROCS.version, ironCrocVersion: IRON_CROCS.version, lemurVersion: LEMUR_SPAWN.version, hoopVersion: HOOP_SPAWN.version /* the Hoopwarden (hoopwarden.ts HOOP_SPAWN): new ground only */, hitchVersion: HITCH_SPAWN.version /* the Hitchcrown (hitchcrown.ts HITCH_SPAWN): new ground only */ } : {}), // the lemurs (lemurs.ts LEMUR_SPAWN): new ground only // the Pachycephalosaurus's rock ambush (pachy.ts): new ground only
         ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] && stalkerUnlocked(this.save, apertureTier(this.save.perception?.aperture || 0)) ? { bruiserVersion: BRUISER_SPAWN.version } : {}), // the Foundry Bailiffs (bruisers.ts): new ground only, once the Wayfarer has the Stalker's tier
         ...(prior ? {} : { skySummitVersion: SKY_SUMMIT.version }), // old tree doors retain their original routes
         ...(prior ? {} : { wayfarerDreadVersion: dreadGroundVersion(this.save) }), // the Wayfarer's dread (lore.ts WAYFARER_DREAD): new ground only; raised (WAYFARER_DREAD.watched) on ground first seen after the Watcher's ending
@@ -5017,6 +5039,8 @@ export class Game {
     if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.bruiserVersion; if (v) for (const q of bruiserSpawns(this.map, this.save.seed, this.rx, this.ry, v, ironMachineGround(this.map, this.save.seed, this.rx, this.ry))) if (!bruiserSlainBefore(this.save, q.id) && !this.map.enemySpawns.some((e) => e.id === q.id)) this.map.enemySpawns.push(q); } // the Foundry Bailiffs: all three (those not yet felled), on new land, never beside a lesser beast (bruisers.ts bruiserSpawns)
     if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.lemurVersion; if (v) for (const q of lemurSpawns(this.map, this.save.seed, this.rx, this.ry, v)) if (!lemurSlainBefore(this.save, q.id) && !this.map.enemySpawns.some((e) => e.id === q.id)) this.map.enemySpawns.push(q); } // the lemurs: a troupe (those not yet felled) round a tree on new wooded, wet or snowy land (lemurs.ts lemurSpawns)
     if (area === "overworld") this.map.enemySpawns.push(...triceratopsHerdSpawns(this.map, this.save.seed, this.rx, this.ry, this.save.atlas?.[`${this.rx},${this.ry}`]?.triceratopsHerdVersion));
+    if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.hoopVersion; if (v) for (const q of hoopSpawns(this.map, this.save.seed, this.rx, this.ry, v, ironMachineGround(this.map, this.save.seed, this.rx, this.ry))) if (!hoopSlainBefore(this.save, q.id) && !this.map.enemySpawns.some((e) => e.id === q.id)) this.map.enemySpawns.push(q); } // the Hoopwarden: last of the lesser beasts, on new sand, canyon or Calcine ground, never beside another (hoopwarden.ts hoopSpawns)
+    if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.hitchVersion; if (v) for (const q of hitchSpawns(this.map, this.save.seed, this.rx, this.ry, v, (k) => !neverInPacks(k))) if (!hitchGroupSlain(this.save, q) && !this.map.enemySpawns.some((e) => e.id === q.id)) this.map.enemySpawns.push(q); } // the Hitchcrown and its hosts: after the Hoopwarden, on new ground near the Blight Mire, never beside another lesser beast (hitchcrown.ts hitchSpawns)
     if(area==="overworld")populateOverworldPack(this.map,this.save.seed,this.rx,this.ry,{safe:settlementSanctuary(this.map,this.rx,this.ry,this.save),fits:this._coherence?creatureSpot(this.map,creatureRegions(this.map)):null});/* WG-08: new ground's extras stand where they can move */
     if(area==="overworld"&&this.farPocket)populatePocket(this.map,this.save.seed,this.rx,this.ry,this.farPocket); // release 715: a stag grove or a blob pocket
     if(area==="overworld"&&this.farRealm?.type==="ink")populateInk(this.map,this.save.seed,this.rx,this.ry); // release 719: the Ink Wastes
@@ -5143,6 +5167,8 @@ export class Game {
       if (!this.map.beastHotel && fracturedMode(this.save) && fractureSealed(this.save, this.fractureAreaKey(area))) for (const saved of s.enemies || []) if (fracturedSurvivor(saved) && this.enemies.length < RESUME_KEEP.cap && !this.enemies.some((e) => e.id === saved.id)) { const restored = { ...saved, ai: { ...saved.ai } }; ensureAI(restored); resetPackRuntime(restored); this.enemies.push(restored); } // exact resume (QA soak, 2026-12-11): a sealed area lays no packs, so the Fractured packs left standing when its Warden fell come back from the save as they were, not lost on reload
       queenRestore(this, s.enemies); // the Machine Queen's reinforcement thralls come back as they were (bounded)
       this.settleCanopyActors(); // CANOPY_LIFE: a canopy creature saved mid-leap lands where it was going; one whose deck is gone goes home
+      hoopRestore(this, s.enemies, (r) => { ensureAI(r); resetPackRuntime(r); });
+      hitchRestore(this); // the Hitchcrown: a host whose crown is not riding it gets its own speed and blow back (hitchcrown.ts) // the Hoopwarden's second half, made at run time, comes back as it was while its wheel's spawn is here (hoopwarden.ts)
       bruiserRestore(this, s.enemies, (r) => ensureAI(r)); // the Foundry Bailiffs' sentry, made at run time, comes back as it was while its trio stands (bruiser-hooks.ts)
       if(this.map?.watcherArena)for(const saved of s.enemies||[])if(saved.watcherReflection&&!saved.dead&&!isTombstone(saved)&&this.enemies.filter(q=>q.watcherReflection&&!q.dead).length<WATCHER_FIGHT.caps.reflections&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai},...(saved.spread?{spread:{...saved.spread}}:{})};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // the Watcher's arc, step 7: its reflections, made at run time, come back as they were (bounded)
       if(this.map?.watcherArena&&this.enemies.some(e=>e.watcherBoss&&!e.dead&&e.watcherFight?.breath)&&!this.map.objects.some(o=>o.kind==="watcherTouch"))this.map.objects.push(watcherTouchObject()); // the Watcher's arc, step 9: on its last breath, the Touch is laid again at the pupil
@@ -5296,7 +5322,7 @@ export class Game {
           );
     }
     { const key = `${this.rx},${this.ry}`, first = area === "overworld" && (!this.save.explored[key] || this.save.worldSteward?.lastSection == null); // the steward counts a section's systems on its first visit only (QA soak, 2026-12-11: a reload or launch counted them again); the explored record is the visit record
-      if (area === "overworld") this.save.explored[key] = true; recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
+      if (area === "overworld") { if (!this.save.explored[key]) beastRotationSection(this.save); /* the rotation (world-beasts.ts POOL.rotation) counts new sections */ this.save.explored[key] = true; } recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
     this.placeCaches(); // world caches (world.ts WORLD_CACHES): last, over the place as loaded; new ground and new crossings only
     this.placeHatchRescue(); // the hatchling's rescue site (hatchling.ts): the pen and its guards, over the place as loaded
     calcinePlace(this); // the Calcine's outer quests (calcine-run.ts): the chain's beginning on arrival, the Tithe-Wagon, the sluice, the Saggars
@@ -5364,7 +5390,7 @@ export class Game {
       if (e.blobletOf) e.aggro = true; // their homing runs in the pack brain's active branch
       e.seepAge = (e.seepAge || 0) + dt; const g = 1 + Math.min(M.seepGrowMax, e.seepAge / M.seepGrow), base = e.seepBase || (e.seepBase = { hp: e.maxHp, scale: e.scale || 1 });
       const maxHp = Math.round(base.hp * g); if (maxHp > e.maxHp) { e.hp += maxHp - e.maxHp; e.maxHp = maxHp; } e.scale = base.scale * (.8 + .4 * g);
-      if (Math.hypot(e.x - p.x, e.y - p.y) < .45 + .25 * g && now > (e.seepBiteAt || 0) && now > (p.invulnerableUntil || 0) && now >= (p.dodgeUntil || 0)) { e.seepBiteAt = now + M.contactEvery * 1000; p.hp -= Math.round(M.contact * g); p.invulnerableUntil = now + 350; applyPoison(es, M.poison[0], M.poison[1]); }
+      if (Math.hypot(e.x - p.x, e.y - p.y) < .45 + .25 * g && now > (e.seepBiteAt || 0) && now > (p.invulnerableUntil || 0) && !dodgeGuarded(p, now)) { e.seepBiteAt = now + M.contactEvery * 1000; p.hp -= Math.round(M.contact * g); p.invulnerableUntil = now + 350; applyPoison(es, M.poison[0], M.poison[1]); }
     }
     for (const t of this.map.objects) if (t.kind === "trap" && t.gas) { if (t.hits?.player && !t.gassed) { t.gassed = true; applyPoison(es, M.poison[0], M.poison[1]); } if (t.phase === "armed") t.gassed = false; } // the jets poison too
     if (st.found || !heart || !this.map.seepPools?.length || seeps.length >= M.seepMax) { this.mireTimer = 0; return; }
@@ -5529,6 +5555,7 @@ export class Game {
         dodgeCooldown: remaining(this.player.dodgeReadyAt, clock),
         invulnerability: remaining(this.player.invulnerableUntil, clock),
         dodgeMotion: remaining(this.player.dodgeUntil, clock),
+        ...(this.player.dodgeUnguarded === true && clock < (this.player.dodgeUntil || 0) ? { dodgeUnguarded: true } : {}), // DODGE_GUARD: a plain dash mid-flight stays plain
         ...(this.player.nimbusDodge === true && clock < (this.player.dodgeUntil || 0) ? { nimbusDodge: true } : {}), // the Nimbus (nimbus.ts): a dodge on the cloud, mid-flight
         dodgeX: this.player.dodgeX,
         dodgeY: this.player.dodgeY,
@@ -5857,13 +5884,13 @@ export class Game {
   // thunder, worm, rift, electro, boosters, emberPop, afterPop, thunderPop, wormPop, riftPop (one pop's damage, before the foe's
   // own scaling; 0 when the source is off), emberRadius, afterRadius, thunderRadius, wormRadius, riftRadius, thunderTargets, stagger }.
   dodgePopScale(now = this.lastUpdateNow || 0) {
-    const s = this.save, B = DODGE_BURST, out = (this._dodgePops ||= { damage: 1, radius: 1, increase: 0, popSources: 0, sources: 0, ember: false, afterimage: false, thunder: false, worm: false, rift: false, electro: false, boosters: 0, emberPop: 0, afterPop: 0, thunderPop: 0, wormPop: 0, riftPop: 0, emberRadius: 0, afterRadius: 0, thunderRadius: 0, wormRadius: 0, riftRadius: 0, thunderTargets: 0, stagger: 0 });
+    const s = this.save, B = DODGE_BURST, out = (this._dodgePops ||= { damage: 1, radius: 1, increase: 0, popSources: 0, sources: 0, ember: false, afterimage: false, thunder: false, worm: false, rift: false, electro: false, boosters: 0, emberPop: 0, afterPop: 0, thunderPop: 0, wormPop: 0, riftPop: 0, bramble: false, bramblePop: 0, brambleRadius: 0, emberRadius: 0, afterRadius: 0, thunderRadius: 0, wormRadius: 0, riftRadius: 0, thunderTargets: 0, stagger: 0 });
     const stats = characterStats(s), magic = Number(stats.magicBonus) || 0, lvl = Number(s.level) || 1, ag = armorGlyphBonus(s), kb = boardBurst(s, (this._dodgeBurstBoard ||= {})), K = APERTURE_BOARD.keystones.thunder;
     const ai = afterimageBurst(s);
     out.ember = this.area === "dungeon" && runHas(s, this.areaId(), "emberWake"); out.afterimage = !!ai; out.thunder = kb.base > 0;
-    out.worm = hasEcho(s, B.echoPops[0]); out.rift = hasEcho(s, B.echoPops[1]); out.electro = hasEcho(s, "landCrab");
+    out.worm = hasEcho(s, B.echoPops[0]); out.rift = hasEcho(s, B.echoPops[1]); out.bramble = hasEcho(s, B.echoPops[2]); out.electro = hasEcho(s, "landCrab");
     let boosters = 0; for (const id of B.boosters) if (hasEcho(s, id)) boosters++;
-    const pops = (out.ember ? 1 : 0) + (out.afterimage ? 1 : 0) + (out.thunder ? 1 : 0) + (out.worm ? 1 : 0) + (out.rift ? 1 : 0);
+    const pops = (out.ember ? 1 : 0) + (out.afterimage ? 1 : 0) + (out.thunder ? 1 : 0) + (out.worm ? 1 : 0) + (out.rift ? 1 : 0) + (out.bramble ? 1 : 0);
     const inc = Math.max(0, Number(ag.burstDamage) || 0) + kb.damage + B.stack * Math.max(0, pops - 1) + (out.electro ? ELECTROSHOCK.burst : 0) + B.echoInc * boosters;
     const sources = pops + boosters + (out.electro ? 1 : 0) + (keystoneOn(s, "afterimage") ? 1 : 0) + (boardStat(s, "burstDamage") > 0 ? 1 : 0);
     const prof = primaryProfile(s.equipment?.primary), reach = (Number(prof?.range) || B.reach.ref) * (Number(hostLoadout(s, "melee").mods?.range) || 1) * (1 + Math.max(0, Number(stats.attackReach) || 0));
@@ -5878,6 +5905,7 @@ export class Game {
     const echo = echoDamage(s) * out.damage;
     out.wormPop = out.worm ? amt(echo * UPHEAVAL.damage) : 0; out.wormRadius = out.worm ? rad(UPHEAVAL.radius * out.radius) : 0;
     out.riftPop = out.rift ? amt(echo * VOID_ECHO.damage) : 0; out.riftRadius = out.rift ? rad(VOID_ECHO.radius * out.radius) : 0;
+    out.bramblePop = out.bramble ? amt(echo * BRAMBLE_WAKE.share) : 0; out.brambleRadius = out.bramble ? rad(BRAMBLE_WAKE.radius * out.radius) : 0; // Bramble Wake (2026-12-27): an Echo pop, as the Upheavals: the Echo base × the shared bonus
     return out;
   }
   // A dodge was accepted: Ember Wake's and Afterimage's pops where it began, at once, each its own; Thunder Step's laid under foes
@@ -6465,7 +6493,7 @@ export class Game {
     const wall = this.clingWallAhead(nx, ny, air); if (wall < 0) return false;
     const anchor = Number.isFinite(this.wallKick?.anchor) ? this.wallKick.anchor : Math.floor(Math.min(air, ground) + 1e-6);
     const cap = this.rigClimbCap(anchor, lifted); if (air > cap + 1e-6) return false;
-    this.wallCling = { z: air, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y, climb: true, slide: false, vs: 0 }; this._clingMap = this.map; this.wallKick = null;
+    this.wallCling = { z: air, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y, climb: true, slide: false, vs: 0, at: now }; this._clingMap = this.map; this.wallKick = null;
     if (lifted) { this.skyAir = air; this.skyAirScale = tileLiftScale(tileUnder(this.map, w, p.x, p.y)) || 1; }
     this.deckHop = false; this.skyHopGap = false; this.keelLine = null;
     this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold);
@@ -6478,27 +6506,33 @@ export class Game {
   // Letting go, pushing off a side wall, the seconds spent, a dodge or a blow that moved the rider, the rig put off or the wall
   // gone: the rig SLIDES down the wall instead of falling (`slide`: easing up to `wallClimb.slide` levels a second, the stick
   // still moving it along), and sets the rider down on the ground at its foot with no fall at all. Never a drop from a climb.
+  // The stick as the screen shows it (2026-12-27, Tim's Close View report): the standard view's screen up is the world's -y; Close
+  // View hands the update a stick already turned by its camera (close-view.ts closeViewSteer), so screen up is where the camera
+  // looks. `side`: the wall runs up and down the screen (its normal across it). `tan`: the stick along the wall in the world.
   rigClimbSteer(c, x, y, dt, now, out) {
-    const C = WALL_CLING, W = STRIDER_RIG.wallClimb, p = this.player, m = Math.hypot(x, y), side = c.nx !== 0;
+    const C = WALL_CLING, W = STRIDER_RIG.wallClimb, p = this.player, m = Math.hypot(x, y);
+    const yaw = this.stickYaw ? Number(this.stickYaw()) : closeViewStickYaw(), cv = Number.isFinite(yaw), fx = cv ? Math.cos(yaw) : 0, fy = cv ? Math.sin(yaw) : -1; // stickYaw: a test's camera
+    const side = Math.abs(c.nx * -fy + c.ny * fx) > Math.abs(c.nx * fx + c.ny * fy) + 1e-9, sx = x * -fy + y * fx, sy = -(x * fx + y * fy);
+    const tx = c.ny !== 0 ? 1 : 0, ty = c.nx !== 0 ? 1 : 0, tan = x * tx + y * ty;
     out.x = 0; out.y = 0;
     if (this._clingMap !== this.map || !(p.hp > 0)) { this.wallCling = null; return out; }
     const moved = !(Math.abs(p.x - c.x) < 1e-6 && Math.abs(p.y - c.y) < 1e-6);
     if (!c.slide) {
       this.rigClimbT = Math.min(W.seconds, (this.rigClimbT || 0) + dt);
-      const off = side && Math.abs(x) >= Math.abs(y) && x * c.nx < -C.push; // pushed off a side wall
+      const off = side && Math.abs(sx) >= Math.abs(sy) && x * c.nx + y * c.ny < -C.push; // pushed off a side wall
       if (m <= C.dead || off || moved || !this.rigClimbReady(now) || this.clingWallAhead(c.nx, c.ny, c.base) < 0) { c.slide = true; c.vs = 0; }
     }
     const ground = this.elevationHere(p.x, p.y);
     if (c.slide) { // down the wall, quick and eased, along it with the stick; on the ground at its foot, no fall
       c.vs = Math.min(W.slide, (Number(c.vs) || 0) + W.slideEase * dt);
       c.z = c.lifted ? c.z - c.vs * dt : ground;
-      if (side) { if (Math.abs(y) > C.dead) out.y = y * W.along; } else if (Math.abs(x) > C.dead) out.x = x * W.along;
+      if (Math.abs(tan) > C.dead) { out.x = tx * tan * W.along; out.y = ty * tan * W.along; }
       if (!(c.z > ground + 1e-6)) { this.wallCling = null; this.skyAir = null; this.jumpFrom = ground; this.jumpUntil = Math.min(this.jumpUntil || 0, now); this.liftDrop = false; return out; } // landed at the wall's foot
       this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold); if (c.lifted) { this.skyAir = c.z; this.jumpFrom = c.z; }
       return out;
     }
     c.wall = this.clingWallAhead(c.nx, c.ny, c.base);
-    const up = m > C.dead ? -y / Math.max(m, 1) : 0, along = side ? 0 : (m > C.dead ? x : 0);
+    const up = m > C.dead ? (x * fx + y * fy) / Math.max(m, 1) : 0, along = side ? 0 : (m > C.dead ? tan : 0);
     if (up > W.into / 2 && c.lifted) {
       c.z = Math.min(this.rigClimbCap(c.anchor, true), c.z + W.speed * up * dt);
       const t = this.map.tiles[c.wall]; // the top: ground (not a solid block) no higher than it has climbed, stepped onto as from a jump's height
@@ -6507,7 +6541,7 @@ export class Game {
       c.z = Math.max(ground, c.z + W.speed * up * dt);
       if (!(c.z > ground + 1e-6)) { this.wallCling = null; this.skyAir = null; this.jumpFrom = ground; this.jumpUntil = Math.min(this.jumpUntil || 0, now); return out; }
     }
-    if (Math.abs(along) > C.dead) out.x = along * W.along; // along a wall ahead or behind (through the ordinary mover)
+    if (Math.abs(along) > C.dead) { out.x = tx * along * W.along; out.y = ty * along * W.along; } // along a wall ahead or behind (through the ordinary mover)
     this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold); if (c.lifted) { this.skyAir = c.z; this.jumpFrom = c.z; }
     return out;
   }
@@ -6776,7 +6810,7 @@ export class Game {
     const v = this.atlasPose(now, d, "atlas-hoist", ATLAS_VIEW.pose.holdMs, 60); if (v) v.atlasHunger = true; // over her head as it swells (atlasPoseTick), then the blast (the arms flung wide)
     this.message = "Titan's Hunger!"; return true;
   }
-  atlasArtReady() { noteArtPress(this); } // Titan's Hunger: weapon-arts.js?v=r1455-dec1b256e7f2's state, so a hold is seen (its presses are never counted)
+  atlasArtReady() { noteArtPress(this); } // Titan's Hunger: weapon-arts.js?v=r1464-0a0a33f00427's state, so a hold is seen (its presses are never counted)
   atlasShake(now = this.lastUpdateNow || 0) { if (this.presentation?.reduceMotion || this.presentation?.safeMode) return; const was = this.spinoShake && now < this.spinoShake.until ? this.spinoShake.power : 0; this.spinoShake = { at: now, until: now + ATLAS_VIEW.shake.ms, power: Math.max(ATLAS_VIEW.shake.power, was) }; }
   // A blow of the stone's: "roll" (the stone itself) and "nuke" (Titan's Hunger's blast) are artBlow, melee (the nuke a charged
   // release; a roll never is); "ring" the rings' ice: physical, the full hit route but not melee (glyphs, on-hit Echoes), the
@@ -7061,6 +7095,7 @@ export class Game {
     p.attackReadyAt =
       p.dodgeReadyAt =
       p.dodgeUntil =
+      p.dodgeGuardReadyAt = /* DODGE_GUARD: death clears the recharge */
       p.castUntil =
       p.attackUntil =
       p.meleeUntil =
@@ -7750,7 +7785,7 @@ export class Game {
     Object.assign(this, { skyAir: null, skyLevel: 0, discAir: null, roofDeck: null, deckHop: false, projectiles: [], effects: [], traversal: null }); this.message = message; this.sync(); return true;
   }
   // A section description for choosing a retreat's home (world-beasts.ts beginRetreat): generated only when a home needs it.
-  retreatProbe() { const seed = this.save.seed, gen = this.save.worldGeneration; return (x, y) => { let g = null; const region = () => (g ||= generateRegion(seed, x, y, gen)); return { get biome() { return biomeFor(seed, x, y); }, get dominant() { return region().dominant; }, get canyon() { return region().environment?.kind === "canyon"; }, get dungeon() { return (region().objects || []).some((o) => o.kind === "dungeon"); }, get forest() { return sectionRegion(seed, x, y, BEAST_FOREST.regions).type === "forest"; }, get firelands() { return BEAST_FOREST.fire.includes(sectionRegion(seed, x, y, BEAST_FOREST.regions).type); } }; }; } // release 241; 609: shared with replanRetreat; 705: the deep woods
+  retreatProbe() { const seed = this.save.seed, gen = this.save.worldGeneration; return (x, y) => { let g = null; const region = () => (g ||= generateRegion(seed, x, y, gen)); return { get biome() { return biomeFor(seed, x, y); }, get dominant() { return region().dominant; }, get canyon() { return region().environment?.kind === "canyon"; }, get dungeon() { return (region().objects || []).some((o) => o.kind === "dungeon"); }, get forest() { return sectionRegion(seed, x, y, BEAST_FOREST.regions).type === "forest"; }, get firelands() { return BEAST_FOREST.fire.includes(sectionRegion(seed, x, y, BEAST_FOREST.regions).type); }, get lumen() { return sectionRegion(seed, x, y, BEAST_FOREST.regions).type === "alien"; } }; }; } /* the Unfolder's home: the Lumen Wilds */ // release 241; 609: shared with replanRetreat; 705: the deep woods
   // `fold`: a Watcher's tomb used again (WATCHER_REFOLD): use n >= 1 skips the spent-trigger check and mixes `:fold<n>` into the
   // destination's hash and the crossing id; 0 (every Folded Seam, a tomb's first use) is exactly as before.
   startDisplacement(o,hidden=false,fold=0){
@@ -8653,7 +8688,7 @@ export class Game {
     for (const e of this.enemies) if (!e.dead && e.maxHp > 0 && (e.worldBeast || e.questingBeast)) { const q = e.worldBeast ? this.save.worldBeasts?.[e.worldBeast]?.active : this.save.questingBeast?.active; if (q) q.hpShare = Math.max(.01, Math.min(1, e.hp / e.maxHp)); }
     const beastNote = this.area === "overworld" ? questingBeastPlayerFell(this.save, this.rx, this.ry, this.enemies.some((e) => e.questingBeast && !e.dead)) : null;
     if (beastNote) journalOnce(this.save, `questing-beast-try:${this.save.questingBeast.cycle}:${this.save.questingBeast.active?.tries ?? "gone"}`, beastNote, "The Questing Beast");
-    if (this.dragonHere() && this.dragonClock().casts >= DRAGON.colonize.casts) { const q = this.save.worldBeasts.crimsonTyrant, ty = this.enemies.find((e) => e.worldBeast === "crimsonTyrant" && !e.dead); carryBeastWounds(this.save, "crimsonTyrant", ty ? ty.hp / (ty.maxHp || 1) : q.active?.hpShare); /* kept wounds (2026-11-30): the claim ends the hunt, but its next one, inside this window, starts this hurt */ q.active = null; q.escaped++; q.cycle++; q.cooldown = WORLD_BEASTS.crimsonTyrant.cooldownEscaped; journalOnce(this.save, `crimson-claimed:${this.rx},${this.ry}`, WORLD_BEASTS.crimsonTyrant.claimed, "World beasts"); this.message = WORLD_BEASTS.crimsonTyrant.claimed; } // release 709: fall on its claimed ground and it is done with you (2026-11-18, Tim: this claim still ends the hunt inside its engagement window)
+    if (this.dragonHere() && this.dragonClock().casts >= DRAGON.colonize.casts) { const q = this.save.worldBeasts.crimsonTyrant, ty = this.enemies.find((e) => e.worldBeast === "crimsonTyrant" && !e.dead); carryBeastWounds(this.save, "crimsonTyrant", ty ? ty.hp / (ty.maxHp || 1) : q.active?.hpShare); /* kept wounds (2026-11-30): the claim ends the hunt, but its next one, inside this window, starts this hurt */ q.active = null; q.escaped++; q.cycle++; q.cooldown = WORLD_BEASTS.crimsonTyrant.cooldownEscaped; beastRotationMet(this.save, "crimsonTyrant"); /* the rotation (world-beasts.ts POOL.rotation): its hunt ended */ journalOnce(this.save, `crimson-claimed:${this.rx},${this.ry}`, WORLD_BEASTS.crimsonTyrant.claimed, "World beasts"); this.message = WORLD_BEASTS.crimsonTyrant.claimed; } // release 709: fall on its claimed ground and it is done with you (2026-11-18, Tim: this claim still ends the hunt inside its engagement window)
     const worldNote = this.area === "overworld" || this.area === "dungeon" ? worldBeastPlayerFell(this.save, this.rx, this.ry, this.enemies.filter((e) => e.worldBeast && !e.dead).map((e) => e.worldBeast), this.area === "dungeon" ? this.areaId() : null) : null; // release 235
     if (worldNote) journalOnce(this.save, `world-beast-try:${this.rx},${this.ry}:${JSON.stringify(this.save.worldBeasts)}`.slice(0, 160), worldNote, "World beasts");
     // Gate predators have no rematches: a player death ends their hunt, without rewards.
@@ -8696,6 +8731,7 @@ export class Game {
     p.attackReadyAt =
       p.dodgeReadyAt =
       p.dodgeUntil =
+      p.dodgeGuardReadyAt = /* DODGE_GUARD: death clears the recharge */
       p.castUntil =
       p.attackUntil =
       p.meleeUntil =
@@ -9441,7 +9477,7 @@ export class Game {
     const p = this.player;
     if (this.statueCalm || calmedFoe(source)) return false; // ankylo-calm.ts: no creature fights the Wayfarer by the Ancient Ankylosaurus's statue; a confused one does not either
     if (source?.illusion || !(amount > 0)) return false;
-    if (now <= (p.invulnerableUntil || 0) && !options.piercing) { if (this.blade && now < (p.dodgeUntil || 0)) bladeCounter(this); return false; } // trephining-blade.ts: a dodge through a blow is a counter // release 709: the Sunfall pierces a dodge
+    if (now <= (p.invulnerableUntil || 0) && !options.piercing) { if (this.blade && dodgeGuarded(p, now)) bladeCounter(this); return false; } // trephining-blade.ts: a dodge through a blow is a counter // release 709: the Sunfall pierces a dodge
     if (options.jumpable && now < (this.jumpUntil || 0)) return false;
     if (source?.canopyActor && source.farBelow) return false; // CANOPY_LIFE: a canopy creature far over or under her reaches her by nothing (a dart, a dive, a blow)
     if (source && isBodyBlow(options.source) && !this.bodyReach(source)) return false; // Tim (2026-11-04): a body blow does not carry five levels up or down (ELEVATION_REACH)
@@ -9739,6 +9775,8 @@ export class Game {
       player: p, map, width, height, area: this.area, dt, now, enemies: this.enemies, sanctuary,
       ...crabWorld(game, now, map, width), // the Land Crab's dry land and spore pips (land-crab-hooks.ts)
       ...crocWorld(game, map, width), // the crocodiles' swimmable ground (croc-hooks.ts)
+      ...hoopWorld(game, (kind, x, y) => { const c = createCombatant(kind, x, y, false, []); ensureAI(c); return c; }), // the Hoopwarden: its second half's birth, the Aegis's parry (hoopwarden.ts)
+      ...hitchWorld(game, (e, n) => { const from = game.enemies.length, made = game.spawnKitAdds(e, n, game.lastUpdateNow || 0); for (let i = from; i < game.enemies.length; i++) if (game.enemies[i].kitAddOf === e.id) game.scaleToRegion(game.enemies[i]); return made; } /* the region's scaling, as every foe made in its ground */, (k) => !neverInPacks(k), (x, y) => footprintOpen(game.map, mapWidth(game.map, game.area), x, y) && !footprintHazard(game.map, mapWidth(game.map, game.area), x, y)), // the Hitchcrown: its decree's adds through the kit, which kinds may be hosts, open ground (hitchcrown.ts)
       ...lemurWorld(game, map, width, now, (x, y) => footprintOpen(map, width, x, y), (x, y) => !!footprintHazard(map, width, x, y)), // the lemurs: trees, shores, snow, her perch on a great tree or a skyway (lemur-hooks.ts)
       ...bruiserWorld(game, (x, y) => footprintOpen(map, width, x, y), (x, y) => !!footprintHazard(map, width, x, y), () => beastThreatReference(statPointTotal(game.save)).toughness), // the Foundry Bailiffs: ground she may be swatted onto (bruiser-hooks.ts)
       ...skyWhaleWorld(game, () => beastThreatReference(statPointTotal(game.save)).toughness, (e) => Number.isFinite(e?.threatRing) ? beastTorment(e.threatRing) : 1), // Thunderbelly: every blow's cap, the section's width, the hatch's release (sky-whale-hooks.ts)
@@ -9752,7 +9790,7 @@ export class Game {
       playerVelocity: dt > 0 ? { x: (p.x - last.x) / dt, y: (p.y - (p.riderShift || 0) - last.y) / dt } : { x: 0, y: 0 }, /* release 748: not the rider lift */
       playerShots: this.projectiles, playerSwinging: now < (p.meleeUntil || 0), playerBlasts: this.effects.filter((fx) => !fx.hostile && fx.damage > 0), // release 187: the Questing Beast reads these to dodge (release 245: the Nanobot Knight reads spells too)
       playerFacing: ({ left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 }, down: { x: 0, y: 1 } })[p.facing] || { x: 0, y: 1 },
-      pull(source, step, radius, brink = false) { const ddx = source.x - p.x, ddy = source.y - p.y, dd = Math.hypot(ddx, ddy); if (!dd || dd > radius || now < (p.dodgeUntil || 0)) return false; displacePlayer(ddx / dd * Math.min(step, Math.max(0, dd - 1)), ddy / dd * Math.min(step, Math.max(0, dd - 1)), brink); return true; }, // brink: the Levigator's Slip Drag (calcine-slip.ts SLIP_PITS.levigator.drag)
+      pull(source, step, radius, brink = false) { const ddx = source.x - p.x, ddy = source.y - p.y, dd = Math.hypot(ddx, ddy); if (!dd || dd > radius || dodgeGuarded(p, now)) return false; displacePlayer(ddx / dd * Math.min(step, Math.max(0, dd - 1)), ddy / dd * Math.min(step, Math.max(0, dd - 1)), brink); return true; }, // brink: the Levigator's Slip Drag (calcine-slip.ts SLIP_PITS.levigator.drag)
       open: (x, y) => footprintOpen(map, width, x, y),
       bossPace: true, // release 421: bosses wind up longer and pause longer between attacks (monster-pack BOSS_PACE)
       tileOpen: (x, y) => tileOpen(map, width, x, y),
@@ -9811,10 +9849,10 @@ export class Game {
       roamWork: (n) => { game.performanceStats.pathfindingWork += n; },
       detour(e, speed) { if (game.astralRiderHeld(e)) return; const step = boundedChaseStep(e, this.player, map, width); if (step) { const px = step[0] - e.x, py = step[1] - e.y, m = Math.hypot(px, py) || 1; this.move(e, px / m * speed, py / m * speed); } },
       hurt: (source, amount, options) => !(sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) && game.packHurt(source, amount, options, now),
-      grab(source) { if (now < (p.dodgeUntil || 0) || now <= (p.invulnerableUntil || 0)) return false; p.heldUntil = now + CRYSTAL.grabHold * 1000 + 100; p.heldBy = source.id; game.message = "It has you. Struggle: dodge, again and again!"; return true; }, // release 249
+      grab(source) { if (dodgeGuarded(p, now) || now <= (p.invulnerableUntil || 0)) return false; p.heldUntil = now + CRYSTAL.grabHold * 1000 + 100; p.heldBy = source.id; game.message = "It has you. Struggle: dodge, again and again!"; return true; }, // release 249
       held(source) { return now < (p.heldUntil || 0) && p.heldBy === source.id; },
       release(source) { if (p.heldBy === source.id) { p.heldUntil = 0; p.heldFirm = false; } },
-      push(source, step, radius) { const ddx = p.x - source.x, ddy = p.y - source.y, dd = Math.hypot(ddx, ddy) || 1; if (dd > radius || now < (p.dodgeUntil || 0)) return false; displacePlayer(ddx / dd * step, ddy / dd * step); return true; }, // release 235: the Blob's jet
+      push(source, step, radius) { const ddx = p.x - source.x, ddy = p.y - source.y, dd = Math.hypot(ddx, ddy) || 1; if (dd > radius || dodgeGuarded(p, now)) return false; displacePlayer(ddx / dd * step, ddy / dd * step); return true; }, // release 235: the Blob's jet
       dragonDue: () => !map.pentArena && game.dragonDue(), /* the Stillworks is never claimed */ dragonLava: () => game.dragonLavaNow(), dragonLavaPreview: () => { const r = game.dragonClock(); return castTiles(map, game.save.seed, game.rx, game.ry, r.casts + 1); }, playerMaxHp: () => game.save.maxHp || p.maxHp || 100, // release 709
       frenzy: (n) => game.parryWard() ? undefined : game.frenzyHit(now, n), // release 710 (Power Aegis: not on a parried roar): the Doom Chaser's roar
       // The Wild Stegosaurus (monster-pack.ts STEGO): a one-off blow at another creature (its kills pay nothing); its climb over rock and
@@ -9853,7 +9891,7 @@ export class Game {
       moveSeen(e, id) { if (e && !e.illusion && !e.foundryId && Math.hypot(e.x - p.x, e.y - p.y) <= RESEARCH.seen.reach) noteCodexMove(game.save, e.kind, id); }, // the Bestiary: a move started near the Wayfarer is seen
       dinoSfx(cue) { const q = game.dinoCues ||= []; if (q.length >= DINO_CUES_KEPT) q.shift(); q.push(cue); },
       shake(power, seconds) { const was = game.spinoShake && now < game.spinoShake.until ? game.spinoShake.power : 0; game.spinoShake = { at: now, until: now + seconds * 1000, power: Math.max(power, was) }; },
-      spinoHold(source, seconds) { if (now < (p.dodgeUntil || 0) || p.hp <= 0 || sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return false; p.heldUntil = now + seconds * 1000; p.heldBy = source.id; p.heldFirm = true; game.cancelPendingMeleeContact?.("held"); return true; },
+      spinoHold(source, seconds) { if (dodgeGuarded(p, now) || p.hp <= 0 || sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return false; p.heldUntil = now + seconds * 1000; p.heldBy = source.id; p.heldFirm = true; game.cancelPendingMeleeContact?.("held"); return true; },
       carry(x, y) { if (footprintOpen(map, width, x, y)) { p.x = x; p.y = y; } },
       // The Earth Apatosaurus (earth-apato.ts): its root venom (apato-poison.ts), its tree clones (grown from its saplings by its beam;
       // its minions: no reward, gone with it) and a clone's coil on the Wayfarer (struggled out of by mashing attack: game.ts apatoLatchInput).
@@ -9862,18 +9900,18 @@ export class Game {
         if (game.enemies.length >= 32) return null;
         const c = createCombatant("apatoClone", x, y, false, []); tuneApatoClone(c, owner, n); c.threatRing = owner.threatRing; ensureAI(c); game.enemies.push(c); return c;
       },
-      apatoLatch(clone) { if (now < (p.dodgeUntil || 0) || p.hp <= 0 || sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return false; if (!game.apatoPin) { game.apatoPin = { x: p.x, y: p.y }; game.apatoMash = 0; } game.cancelPendingMeleeContact?.("held"); return true; },
+      apatoLatch(clone) { if (dodgeGuarded(p, now) || p.hp <= 0 || sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return false; if (!game.apatoPin) { game.apatoPin = { x: p.x, y: p.y }; game.apatoMash = 0; } game.cancelPendingMeleeContact?.("held"); return true; },
       throwPlayer(source, dir, dist) { displacePlayer(dir.x * dist, dir.y * dist); },
       spinoFossil(e) { const q = e.worldBeast && game.save.worldBeasts?.[e.worldBeast]?.active; if (q) q.fossil = true; },
       // The Stillworks' cover (pentagon-arena.ts PENTAGON_ARENA.cover, arena version 2): a pillar or standing lattice between the beast
       // and the Wayfarer turns the Sunfall. Only in an arena that has the pillars; everywhere else the Sunfall is as it was.
       sunfallShaded: map.stillworks?.cover ? (e) => { const shade = !hasLineOfSight({ x: e.x + .5, y: e.y + .5 }, { x: p.x + .5, y: p.y + .7 }, map, width, true); if (shade) game.message = PENTAGON_ARENA.messages.shaded; return shade; } : null,
-      confuse(seconds) { if (game.parryWard()) return; if (!(seconds > 0) || p.hp <= 0 || now < (p.dodgeUntil || 0)) return; if (!(now < (p.confusedUntil || 0))) game.message = HAUNT.text.confused; p.confusedUntil = Math.max(p.confusedUntil || 0, now + seconds * 1000); }, // release 731: the haunts turn you about
+      confuse(seconds) { if (game.parryWard()) return; if (!(seconds > 0) || p.hp <= 0 || dodgeGuarded(p, now)) return; if (!(now < (p.confusedUntil || 0))) game.message = HAUNT.text.confused; p.confusedUntil = Math.max(p.confusedUntil || 0, now + seconds * 1000); }, // release 731: the haunts turn you about
       curse: (source, n) => game.parryWard() ? undefined : game.layHauntCurses(source, n, now), // release 737: a landed puff or howl lays haunt curses
       say: (text) => { if (text) game.message = text; }, // the Gloomvast's Dark and reveal (haunts.ts GLOOM_FINALE.text)
       gloomSpots: (c, n, key) => game.gloomSpots(c, n, key), spawnGloomOrb: (owner, x, y, tag, brain) => game.spawnGloomOrb(owner, x, y, tag, brain),
-      ignite(seconds, dps) { if (now < (p.dodgeUntil || 0) || game.parryWard()) return; const f = game.playerFire, on = f && f.left > 0; if (on && f.dps > dps) return; game.playerFire = { left: on && f.dps === dps ? Math.max(f.left, seconds) : seconds, dps, tick: f?.tick ?? 1 }; }, // balance pack (C11): the stronger burn keeps its own time // release 708: set alight (the Briar Stag's burning trees)
-      poison(seconds, dps) { if (game.parryWard()) return; if (sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return; if (now < (p.dodgeUntil || 0)) return; applyPoison(eliteStateInPlace(game.save).status, seconds, dps); },
+      ignite(seconds, dps) { if (dodgeGuarded(p, now) || game.parryWard()) return; const f = game.playerFire, on = f && f.left > 0; if (on && f.dps > dps) return; game.playerFire = { left: on && f.dps === dps ? Math.max(f.left, seconds) : seconds, dps, tick: f?.tick ?? 1 }; }, // balance pack (C11): the stronger burn keeps its own time // release 708: set alight (the Briar Stag's burning trees)
+      poison(seconds, dps) { if (game.parryWard()) return; if (sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return; if (dodgeGuarded(p, now)) return; applyPoison(eliteStateInPlace(game.save).status, seconds, dps); },
       effects: () => game.packEffects || [],
       elevation: (x, y) => elevationAt(map, width, x, y), // release 235: high ground stays above the Blob
       // Release 257: the Lightning Giant's shock knocks the Wayfarer flat; dodge frames already blocked the hit itself.
@@ -10443,7 +10481,7 @@ export class Game {
   hatchGuardsLeft() { return hatchGuardsLeft(this); }
   hatchGuardDown(e) { return hatchGuardDown(this, e); }
   freeHatchling(o) { return freeHatchling(this, o); }
-  // game.js?v=r1455-dec1b256e7f2's own helpers, for the rescue quest in quest-run.ts (whether the mother is in the straw, the rescue site's ground test, the pen's
+  // game.js?v=r1464-0a0a33f00427's own helpers, for the rescue quest in quest-run.ts (whether the mother is in the straw, the rescue site's ground test, the pen's
   // footing and its spot list).
   hatchMamaOpen() { return hatchMamaHere(this.save); }
   crossingHuntGround(rx, ry) { return seedHuntGround(walkerCrossingMap(this.save, rx, ry)); }
@@ -10638,7 +10676,7 @@ export class Game {
       // Release 696: the Enclosure trap.
       penBreak: (id) => { const b = (game.builds || []).find((q) => q.id === id); if (b) breakBuild(game, b); },
       penOut: (e) => game.stalkerBreaksOut(e), // release 699: it tears free and leaves, still on the Wayfarer's trail
-      fogged: (e, time) => { // release 692: the sea's fog (Tim: "just use the fog from the sea fog"), banks round the Wayfarer, drawn by renderer.js?v=r1455-dec1b256e7f2's sea-fog code
+      fogged: (e, time) => { // release 692: the sea's fog (Tim: "just use the fog from the sea fog"), banks round the Wayfarer, drawn by renderer.js?v=r1464-0a0a33f00427's sea-fog code
         game.stalkFog = { until: now + time * 1000, level: game.stalkFog?.level || 0, fog: [0, 1, 2, 3, 4].map((i) => ({ x: p.x + Math.cos(i * 1.257) * (i ? 4.5 : 0), y: p.y + Math.sin(i * 1.257) * (i ? 3.5 : 0), radius: i ? 5 : 6, swirl: i * 1.1 })) };
         game.message = "A fog rolls in, and the Stalker is gone into it."; },
       // The mist's rot: a share of maximum health gone until the Wayfarer rests (a dodge passes through; rot past it all kills).
@@ -10811,7 +10849,7 @@ export class Game {
       if (e.seedRealmHeart) c.seedRealmHeart = true; // seed realms: its fall completes the realm
       if (e.realmThreat) { c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * (Number(e.realmThreat.hp) || 1))); c.damage = Math.max(1, Math.round(c.damage * (Number(e.realmThreat.damage) || 1))); } // SEED_REALMS.threat
       if (e.skirmishId) Object.assign(c, skirmishFields(e));
-      if (e.dungeonKin && (CROSSING_VARIETY.kin.kinds[e.dungeonKin] || DINO_WILDS.extras.kin[e.dungeonKin]?.vitals)) { const v = (CROSSING_VARIETY.kin.kinds[e.dungeonKin] || DINO_WILDS.extras.kin[e.dungeonKin]).vitals; /* (the Bonewild's Loamwake: dino-wilds.ts DINO_WILDS.extras.kin) */ if (e.bruiser) { tuneCrossingBruiser(c, v); c.bruTrio = e.bruTrio; } else if (e.croc) tuneCrossingCroc(c, v); } // crossing variety version 2: the Foundry Bailiffs or the Augerjaw as dungeon creatures, base vitals only; the crossing's own scaling below takes them as any creature there
+      if (e.dungeonKin && (CROSSING_VARIETY.kin.kinds[e.dungeonKin] || DINO_WILDS.extras.kin[e.dungeonKin]?.vitals)) { const v = (CROSSING_VARIETY.kin.kinds[e.dungeonKin] || DINO_WILDS.extras.kin[e.dungeonKin]).vitals; /* (the Bonewild's Loamwake: dino-wilds.ts DINO_WILDS.extras.kin) */ if (e.bruiser) { tuneCrossingBruiser(c, v); c.bruTrio = e.bruTrio; } else if (e.croc) tuneCrossingCroc(c, v); else if (e.hitchcrown) { tuneHitch(c, v); c.dungeonKin = true; } } // crossing variety version 2: the Foundry Bailiffs or the Augerjaw as dungeon creatures, base vitals only; the crossing's own scaling below takes them as any creature there
       if (e.questingBeast) tuneQuestingBeast(c, this.save, characterStats(this.save));
       if (e.worldBeast) tuneWorldBeast(c, this.save, e.worldBeast, characterStats(this.save)); if (c.kind === "greatOctopus") octoTune(this, c, stalkerBaseVitals(this.save, characterStats(this.save))); skySeaTune(this, c); /* Thunderbelly's hunt: its pairing with the Aeromantle (sky-whale-hooks.ts) */ /* the Aeromantle: a world beast of the pool at the Foundry Bailiffs' power (great-octopus.ts OCTO_POWER) */ if (e.deepLair) Object.assign(c, { deepLair: e.deepLair, deepScaled: true }); // a lair of the Deep (the-deep.ts DEEP_SPECIALS): tuned below (tuneDeepLair), never by the floor
       if (e.mothChrysalis) { c.mothChrysalis = true; c.maxHp = c.hp = Math.max(40, Math.round(liveBeastReference(this.save, characterStats(this.save)).perHit * CHRYSALIS.hits)); c.damage = 0; c.aggro = true; } // release 708
@@ -10898,6 +10936,9 @@ export class Game {
       if (e.apatoRoom) tuneApatoRoom(c, this.save, characterStats(this.save)); // the Earth Apatosaurus in a big room (earth-apato.ts)
       if (e.landCrab) strongFieldTune(tuneLandCrab(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare)); // the Land Crab: a Margin Warden's power (land-crab.ts CRAB_PROFILE), a strong field monster's over it (monster-pack.ts STRONG_FIELD)
       if (e.croc && !e.dungeonKin) strongFieldTune(tuneCroc(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare)); // a crocodile: a Margin Warden's power, as the Land Crab (croc-burrow.ts tuneCroc), and STRONG_FIELD's over it
+      if (e.hitchcrown && !e.dungeonKin) tuneHitch(c, HITCH.vitals, regionalThreat(this.rx, this.ry).ring); // the Hitchcrown: its base vitals (hitchcrown.ts HITCH.vitals, HITCH.early); the region's ordinary threat takes it (scaleFresh, regionalScale)
+      if (e.hitchHostOf) c.hitchHostOf = e.hitchHostOf; // one of the Hitchcrown's hosts: an ordinary creature, laid with it
+      if (e.hoopwarden) tuneHoop(c, HOOP.vitals, regionalThreat(this.rx, this.ry).ring); // the Hoopwarden: its base vitals (hoopwarden.ts HOOP.vitals, HOOP.early); the region's ordinary threat takes it as every creature here (scaleFresh, regionalScale)
       if (e.lemurTroupe) lemurFromSpawn(c, e); // a lemur of a troupe: its look, size, home and hiding tree (lemurs.ts); scaled to its region with every ordinary foe (scaleFresh)
       if (e.bruiser && !e.dungeonKin) { tuneBruiser(c, stalkerBaseVitals(this.save, characterStats(this.save))); c.bruTrio = e.bruTrio; } // a Foundry Bailiff: a share of the Stalker's power (bruisers.ts BRUISER_POWER)
       if (e.dinoWild) { if (e.pachyRoom || e.pachyAmbush) tunePachy(c, this.save, characterStats(this.save), { pachyRoom: true }); tuneDinoWild(c, e, this.save, characterStats(this.save)); } else // the Bonewild's dinosaurs (dino-wilds.ts): last, over the room beast's own tuning
@@ -11068,7 +11109,7 @@ export class Game {
   // the haunt and how many times it has landed. FRAIL holds back a share of maximum health the way the Stalker's mist does
   // (save.rot) and gives it back when it wears off, is replaced, or the Wayfarer dies.
   layHauntCurses(source, n, now = this.lastUpdateNow || 0) {
-    const p = this.player; if (!(n > 0) || p.hp <= 0 || now < (p.dodgeUntil || 0)) return [];
+    const p = this.player; if (!(n > 0) || p.hp <= 0 || dodgeGuarded(p, now)) return [];
     const list = (p.curses ||= []), hit = source ? (source.hauntHits = (source.hauntHits || 0) + 1) : 0, laid = [];
     for (const id of rollCurses(`${source?.id || "haunt"}:${hit}`, n)) {
       const r = layCurse(list, id, now); if (!r) continue; laid.push(r.curse);
@@ -11352,7 +11393,7 @@ export class Game {
     const id = this.map?.farDomain; if (!id) return null;
     if (id !== "questingBeast") { // release 724: a world beast comes home: its hunt (if any) moves here, its tries kept
       const B = WORLD_BEASTS[id]; if (!B || !beastOpenFor(this.save, id) || !beastRoamsAt(id, this.rx, this.ry)) return null; /* BEAST_HOMELANDS: never inside a homeland line (the domains all lie beyond it) */ ensureBeastsFor(this.save, false); const q = this.save.worldBeasts[id];
-      q.active = { rx: this.rx, ry: this.ry, tries: q.active?.tries || 0, ...(q.active?.hpShare ? { hpShare: q.active.hpShare } : {}), ...(q.active?.wounds ? { wounds: q.active.wounds } : {}) }; /* kept wounds (2026-11-30): its hunt's wounds come home with it (hpShare is kept every frame now) */ q.cooldown = 0; const at = domainArrival(this.map, this.player);
+      q.active = { rx: this.rx, ry: this.ry, tries: q.active?.tries || 0, ...(q.active?.hpShare ? { hpShare: q.active.hpShare } : {}), ...(q.active?.wounds ? { wounds: q.active.wounds } : {}), ...(Number.isFinite(q.active?.engagedAt) ? { engagedAt: q.active.engagedAt } : {}) }; /* unstuck (2026-12-26): its window comes home with it (world-beasts.ts foughtUnengaged) */ /* kept wounds (2026-11-30): its hunt's wounds come home with it (hpShare is kept every frame now) */ q.cooldown = 0; const at = domainArrival(this.map, this.player);
       const e = this.createEnemyFromSpawn({ id: `world-beast:${id}:${q.cycle}`, kind: B.kind, x: at.x, y: at.y, boss: true, worldBeast: id, traits: [] }, "overworld"); e.aggro = true;
       this.enemies.push(e); this.message = FAR_DOMAINS[id].comes; return e;
     }
@@ -11748,6 +11789,9 @@ export class Game {
     try { const d = (this._hitData ||= { enemy: null, damage: 0 }); d.enemy = e; d.damage = actual; echoEvent(this, "hit", now, d); d.enemy = null; if (sanctuaryOn(this.save)) this.grantHitHeal(actual * SANCTUARY.leech, now, e); /* Sanctuary's leech */ if (this.greatbow && !(src && typeof src === "object" && src.greatbow === true)) greatbowSpread(this, e); /* the Greatbow's Predator's Eye: any hit of hers beside a marked foe (the bow's own arrows spread in greatbow.ts) */ passiveHit(this, e, actual, now, src); /* hit-cast-passives.ts: Tempo, Shatterpoint, Arcane Edge, Pocket Time, Rapid Reload (`src`: "melee", or the shot or effect) */
       if (isMeleeSource(src)) { onConstellationMelee(this, e, now); /* Ember Skin: every melee hit (Tim, 2026-11-19) */ if (src.brawler === true) this.tesseractHitHeal("melee", now, e); /* a Tesseract's melee heal: punches and melee tools too (swings and arts call it themselves) */ }
       if (e.kind === "mimicEye") mimicLandHit(this, e, src); /* the Mimic Eye learns the kind of blow that landed (mimic-eye-hooks.ts) */
+      if (e.hoopwarden) hoopLandHit(this, e, actual); /* the Hoopwarden: flat or stalled, its window's extra (hoopwarden.ts) */
+      if (e.hitchcrown) hitchLandHit(this, e, actual); /* the Hitchcrown: in the air, unhorsed or on a staggered host, its window's extra; a blow in the air knocks it down (hitchcrown.ts) */
+      if (usurperOn(this, now) && !e.dead && e.hp > 0) { const x = Math.round(actual * USURPER.damage); if (x > 0) { e.hp = Math.max(0, e.hp - x); if (e.hp <= 0) { e.dead = true; this.defeatEnemy(e); } } } /* Usurper (the Hitchcrown's Echo): its window's share more on every blow */
       if (e.croc) crocLandHit(this, e, actual, src); /* a crocodile: an eye hit surfaces it, a charged one flips or downs it, its window's extra (croc-hooks.ts) */
       if (isMeleeSource(src)) bruiserMeleeHit(this, e, actual, now); /* Closed Circuit, the Foundry Bailiffs' Echo: melee hits only (bruiser-echo.ts) */
       lemurLandHit(this, e, actual, now, isMeleeSource(src)); /* the lemurs: the troupe roused, a catch fumbled, a limbless donor's extra; Borrowed Limbs on melee hits (lemur-hooks.ts) */
@@ -11761,7 +11805,7 @@ export class Game {
   // Encumbered (hit-cast-passives.ts ENCUMBERED): damage a pull dealt fills the foe's meter (its class sets the threshold).
   pullBuild(e, amount, now = this.lastUpdateNow || 0) { return pullBuild(this, e, amount, now, staggerClass(e)); }
   // Glyph Mine × Rift Step (hit-cast-passives.ts RIFT_MINE): a step taken from `from` to `to`, `charges` left (constellation.ts riftCommit).
-  riftStepMine(from, to, charges, now = this.lastUpdateNow || 0) { return riftStepMine(this, from, to, charges, now); }
+  riftStepMine(from, to, charges, now = this.lastUpdateNow || 0) { unfolderRiftStep(this, from, to, now); /* Fold, the Unfolder's Echo: a stone face where the step began */ return riftStepMine(this, from, to, charges, now); }
   frenzyBlow(e) { const f = this.frenzy; if (f?.active && e?.kind === "doomChaser" && !e.dead) f.cure = (f.cure || 0) + 1; }
   frenzyTick(dt) {
     const f = this.frenzy; if (!f) return; const d = this.enemies.find((q) => q.kind === "doomChaser" && !q.dead), p = this.player;
@@ -11796,6 +11840,8 @@ export class Game {
     if (e.deepLair && this.area === "dungeon") { const h = this.save.consequences?.dungeons?.[this.save.session.activeDungeonId]; if (h?.relicBoss && !h.relicBoss.open) h.relicBoss.open = true; } // (2026-12-23, RELIC_LEADS.deep.boss) the relic's lair beast fallen: its starburst opens for good
     if (!e.respawned && !e.risen) { const up = noteCodexKill(this.save, e); if (up) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${up.rank}`, detail: up.name, kind: "discovery" }); } // the Bestiary's research (bestiary-lore.ts): counted once, a rank risen said
     crownSlain(this, e); // a Hookwing lets go as it falls (crown-hooks.ts)
+    if (hasEcho(this.save, "hitchcrown") && !e.illusion && !e.ambient) usurperKill(this, e, this.lastUpdateNow || 0, USURPER); // Usurper (the Hitchcrown's Echo): a foe felled while staggered gives its window
+    hoopFell(this, e); // the Hoopwarden: a half whose partner stands pays nothing and hands its reward on (hoopwarden.ts)
     if (e.beastHotelOpponent) {
       const m = mountById(this.save, e.beastHotelOpponent);
       if (m?.recovery?.opponentId === e.id) { m.recovery.encounterComplete = true; this.message = "The hostile occupant is defeated. Visit your companion's bed to retrieve it."; }
@@ -11928,7 +11974,7 @@ export class Game {
     this.save.currency += marks;
     const oldHp = this.save.maxHp,
       oldStamina = this.save.maxStamina,
-      xpGain = Math.round((e.seaKind ? SEA_CREATURES[e.seaKind].xp : e.boss ? 35 : 10) * Math.max(1, Number(e.xpMultiplier) || 1) * rankXp(e) * (e.strongField ? STRONG_FIELD.xp : 1)), // 2026-12-21: a strong field monster is worth more (monster-pack.ts STRONG_FIELD)
+      xpGain = Math.round((e.seaKind ? SEA_CREATURES[e.seaKind].xp : e.boss ? 35 : 10) * Math.max(1, Number(e.xpMultiplier) || 1) * rankXp(e) * (e.strongField ? STRONG_FIELD.xp : 1) * (e.hoopwarden ? HOOP.rewards.xp : 1) * (e.hitchcrown && !e.noRewards ? HITCH.rewards.xp : 1)), // 2026-12-21: a strong field monster is worth more (monster-pack.ts STRONG_FIELD)
       levels = awardExperience(this.save, xpGain); this.hatchlingFeed(xpGain); if (String(e.id).startsWith("hatchling-guard:")) this.hatchGuardDown(e); // the hatchling grows from fights he is out for // 651: champions and rares give more // release 399: harder (farther, deeper) foes give more
     if (levels) {
       this.player.hp = Math.min(
@@ -11945,6 +11991,8 @@ export class Game {
     const ranks = rankAndFileKill(e); // RANK_AND_FILE_LOOT (2026-11-25): the rank and file drop less
     if ((!e.fracReinforcement || hashSeed(`${this.save.seed}:frac-drop:${this.save.dropCounter}:${e.id}`) % 100 < FRACTURED.trashDrop * 100) && (!ranks || rankAndFileGear(this.save.seed, this.areaId(), e.id, this.save.dropCounter))) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); // release 651: a reinforcement seldom drops
     if (e.fracRank) for (let i = 0; i < (e.fracRank === "rare" ? 2 : 1); i++) this.obtainDrop(e.kind); // champions and rares drop more
+    if (e.hoopwarden && !e.noRewards) for (let i = 0; i < HOOP.rewards.drops; i++) this.obtainDrop(e.kind); // the Hoopwarden: a mid-boss's spoils (HOOP.rewards)
+    if (e.hitchcrown && !e.noRewards) for (let i = 0; i < HITCH.rewards.drops; i++) this.obtainDrop(e.kind); // the Hitchcrown: a mid-boss's spoils (HITCH.rewards)
     if (e.strongField && !e.noRewards) for (let i = 0; i < STRONG_FIELD.drops; i++) this.obtainDrop(e.kind); // 2026-12-21: and so does a strong field monster (STRONG_FIELD.drops)
     { const step = threatStep(this.save); if (step && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:${THREAT_SIGIL.stream}:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < THREAT_SIGIL.loot * step * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // the Threat Sigil: +10% gear drops a step, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
@@ -11959,8 +12007,12 @@ export class Game {
     if (e.kind === "pachy" && pachyTuned(e)) notePachySlain(this.save, e.id); // the Pachycephalosaurus: never laid again (pachy.ts save.pachy)
     const kinHold = e.riteKin ? riteKinHold(this.save) : null, kinPaid = kinHold ? e.noRewards : undefined; if (kinHold) e.noRewards = true; // RITE_KIN: a rite's kin is never noted as felled and teaches no Echo (put back after echoDrop)
     if (e.croc) crocSlain(this, e); // a crocodile: its hold and hazards go; never laid again (croc-burrow.ts save.crocs)
+    hoopSlain(this, e); // the Hoopwarden: its spokes and marks go; never laid again (hoopwarden.ts save.hoops)
+    hitchSlain(this, e); // the Hitchcrown: its host let go, its darts and marks gone; never laid again (hitchcrown.ts save.hitchcrowns)
     { const taught = bruiserSlain(this, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; if (!taught.old) journalOnce(this.save, `echo:${taught.id}`, taught.text, taught.name); } } // the Foundry Bailiffs: a robot noted; the last of a trio pays its Echo, Closed Circuit, once (bruiser-hooks.ts)
-    { const salvage = skyWhaleSlain(this, e); if (salvage) this.glyphNotice = `${salvage.title}: ${salvage.detail}.`; } // Thunderbelly: its bay's salvage, once a kill (sky-whale-hooks.ts); its Echo, Payload Bay, is echoDrop's (a world beast's first kill)
+    { const salvage = skyWhaleSlain(this, e); if (salvage) this.glyphNotice = `${salvage.title}: ${salvage.detail}.`; }
+    { const spoil = belfrySlain(this, e, firstSpoils); if (spoil) (this.questNotices ||= []).push({ title: spoil.title, detail: spoil.detail, kind: "discovery" }); } // the Wandering Belfry: a Belfry Stone a broken leg, on its first kill only (belfry-hooks.ts); its Echo, Vesper, is echoDrop's
+    { const spoil = unfolderSlain(this, e, firstSpoils); if (spoil) (this.questNotices ||= []).push({ title: spoil.title, detail: spoil.detail, kind: "discovery" }); } // the Unfolder: a Net Fragment on its first kill only (unfolder-hooks.ts); its Echo, Fold, is echoDrop's // Thunderbelly: its bay's salvage, once a kill (sky-whale-hooks.ts); its Echo, Payload Bay, is echoDrop's (a world beast's first kill)
     { const taught = lemurSlain(this, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; if (!taught.old) journalOnce(this.save, `echo:${taught.id}`, taught.text, taught.name); } } // the lemurs: a lemur noted; the last of a troupe pays its Echo, Borrowed Limbs, once (lemur-hooks.ts)
     { const taught = grantBeastPassive(this.save, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; journalOnce(this.save, `beast-passive:${taught.id}`, taught.text, taught.name); } } // the lesser beasts' passives (beast-passive-run.ts): the first kill teaches its passive (its Echo)
     if (e.kind === "landCrab") crabSlain(this, e); // the Land Crab: its hold, hazards and Mushroom Guys go, Captain Mushroom flies off; never laid again (land-crab.ts save.landCrab)
@@ -12190,6 +12242,7 @@ export class Game {
   // records and charges before and after), never when the weapon refused it. Echo copies, a Shadow Boxing arrival (paid when the
   // charge began) and presses outside the window pass straight through.
   primaryAttack(now = 0, _direction = null, echo = null) {
+    if (!echo && !this.greatbowEquipped() && !this.moonbeamEquipped()) unfolderBounce(this, now); // the Unfolder shut: a melee blow rings off it and staggers her (unfolder-hooks.ts)
     if (echo || this._shadowArrive || !this.pactOn(now)) return this.primaryAttackCore(now, _direction, echo);
     if (!this.pactAfford(now)) return [];
     if (this.fistsEquipped()) return this.primaryAttackCore(now, _direction, echo); // the Iron Fists pay as a punch or its charge begins (fistPress), so a press held over by the gate is paid once, when it is thrown
@@ -12413,7 +12466,7 @@ export class Game {
     const boxing = H.boxing, base = H.base, scattered = this.scatterCheck(e, true, glyphsReachSwarm(glyphs), now), dealt = scattered ? 0 : glyphDamage(glyphs, e, base, { echo: isEcho }, now); // release 245: plain steel scatters the Nanobot Knight
     if (!scattered && H.imbue == null) H.imbue = H.committed ? Number(H.committed.imbue) || 0 : this.imbueBonus(H.at); // Imbue Weapon as it stood at the press
     const imbued = scattered ? 0 : Math.round(H.imbue * H.echoShare * cutShare), hpBefore = Math.max(0,e.hp); // Imbue Weapon: the magic share of the hit
-    e.hp -= wayfarerDamage((dealt + imbued) * (isEcho ? echoTakenScale(e, now) : e.whaleTaken > 1 ? e.whaleTaken : 1)); /* Thunderbelly low: exposed (an Echo copy takes it through echoTakenScale) */ // Tim 2026-11-11 (WAYFARER_DAMAGE); Shadow Boxing's heal and the glyphs keep `dealt`; Plague Mines' gas: an Echo copy is no new hit (landHit), so it takes the gas here
+    e.hp -= wayfarerDamage((dealt + imbued) * (isEcho ? echoTakenScale(e, now) : (e.whaleTaken > 1 ? e.whaleTaken : 1) * (e.foldTaken != null && Number.isFinite(e.foldTaken) ? e.foldTaken : 1))); /* the Unfolder: shut nothing, open its core exposed (unfolder.ts UNFOLDER.taken) */ /* Thunderbelly low: exposed (an Echo copy takes it through echoTakenScale) */ // Tim 2026-11-11 (WAYFARER_DAMAGE); Shadow Boxing's heal and the glyphs keep `dealt`; Plague Mines' gas: an Echo copy is no new hit (landHit), so it takes the gas here
     if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     if (!isEcho) this.frenzyBlow(e); // balance pack (C10): a swing is a blow
     if (boxing && dealt > 0 && this.player.hp > 0) this.player.hp = Math.min(this.save.maxHp, this.player.hp + dealt * boxing.heal); // release 485: Shadow Boxing heals
@@ -13110,7 +13163,7 @@ export class Game {
   assaultHit(shot, e) { return assaultHit(this, shot, e); }
   assaultVolley(x, y, foe, damage) { return assaultVolley(this, x, y, foe, damage); }
   tickCarbine(dt, now, held) { return tickCarbine(this, dt, now, held); }
-  // For the tool modules (they never import game.ts): exactly the old calls on game.js?v=r1455-dec1b256e7f2's own helpers.
+  // For the tool modules (they never import game.ts): exactly the old calls on game.js?v=r1464-0a0a33f00427's own helpers.
   armorBonus() { return armorGlyphBonus(this.save); }
   // Payload Bay (sky-whale.ts PAYLOAD_BAY): her equipped spell's own hit, as spell-cast.ts makes it (its Focus scaling, glyph and armour
   // spell bonuses): what each mini-rocket takes a share of.
@@ -13465,6 +13518,9 @@ export class Game {
   parryBlow(foe, now = this.lastUpdateNow || 0, carried = 0, shot = null, attack = null, how = 0) { return parryBlow(this, foe, now, carried, shot, attack, how); }
   aegisGrab(foe, attack, now) { return aegisGrab(this, foe, attack, now); }
   parryWard() { return parryWard(this); }
+  // DODGE_GUARD (combat.ts): for the hook modules, which cannot import combat.ts (a module cycle)
+  dodgeGuarded(now = this.lastUpdateNow || 0) { return dodgeGuarded(this.player, now); }
+  extendDodgeGuard(until, force = false) { return extendDodgeGuard(this.player, until, force); }
   packBoltSpent() { return packBoltSpent(this); }
   shotOwner(q) { return shotOwner(this, q); }
   reflectTarget(foe, x, y) { return reflectTarget(this, foe, x, y); }
@@ -15409,6 +15465,7 @@ export class Game {
     crocGrabInput(this, input, now); // the crocodiles' grabs: mash attack or dodge to break free (croc-hooks.ts)
     octoGrabInput(this, input, now); // the Aeromantle's Embrace: mash to break free, no prompt (octopus-hooks.ts)
     bruiserGrabInput(this, input, now); // the Foundry Bailiffs' Seize: mash to break free; swatted along the relay, presses do nothing (bruiser-hooks.ts)
+    belfryGrabInput(this, input, now); // the Wandering Belfry's Bell Chamber: mash attack or dodge to break out (belfry-hooks.ts)
     crabGrabInput(this, input, now); // the Land Crab's grabs: mash attack or dodge to slip free (land-crab-hooks.ts)
     cobraGrabInput(this, input, now); // the King Cobra's Swallow and Coil: mash attack or dodge to shorten the hold (king-cobra-hooks.ts)
     mimicGrabInput(this, input, now); // the Mimic Eye's Snatch and Pummel: likewise (mimic-eye-hooks.ts)
@@ -15488,7 +15545,7 @@ export class Game {
     this.gloomTick(now); // the Gloomvast: a fallen one's Dark ends, spent decoys go
     this.phaseShieldStep(); // a linked-invulnerable creature the Wayfarer walked into turns solid again: ease them apart
     if (this.affixHazards?.length || this.enemies.some((e) => !e.dead && (e.affixes || e.auraBy || e.wardBy))) { const p = this.player, es = eliteStateInPlace(this.save).status; // release 657: affixes, auras, shamans
-      tickAffixes(this, dt, now, (n, kind) => { if (p.hp <= 0 || this.statueCalm || now < (p.invulnerableUntil || 0) || now < (p.dodgeUntil || 0)) return; p.hp -= Math.max(1, Math.ceil(n * damageTakenScale(this.save))); p.invulnerableUntil = now + 350; if (kind === BURNS.affix) this.burnNote(now); }, (d, dps) => { if (now >= (p.dodgeUntil || 0)) applyPoison(es, d, dps); }); }
+      tickAffixes(this, dt, now, (n, kind) => { if (p.hp <= 0 || this.statueCalm || now < (p.invulnerableUntil || 0) || dodgeGuarded(p, now)) return; p.hp -= Math.max(1, Math.ceil(n * damageTakenScale(this.save))); p.invulnerableUntil = now + 350; if (kind === BURNS.affix) this.burnNote(now); }, (d, dps) => { if (!dodgeGuarded(p, now)) applyPoison(es, d, dps); }); }
     if (this.playerFire) { const f = this.playerFire, p = this.player; f.left -= dt; f.tick -= dt; if (f.tick <= 0 && f.left > -dt && p.hp > 0) { f.tick += 1; p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil(f.dps * damageTakenScale(this.save)))); } if (f.left <= 0 || this.swimming) { this.playerFire = null; if (p.hp > 0) this.burnNote(now); } } // release 708: burning (water puts it out); the burn counts once it has passed (burnTick)
     this.burnTick(now); // world-routes.ts BURNS: a burn lived through
     if (this.enemies.some((e) => e.kitRole && !e.dead) || this.enemies.some((e) => e.kitAddOf && !e.dead)) tickBossKit(this, dt, now, (e, n) => this.spawnKitAdds(e, n, now)); // release 668
@@ -15529,7 +15586,7 @@ export class Game {
       if (r.ok) { const logicalNow=now-(this.presentationPausedMs||0),prior=recentHeroPresentation(p,logicalNow,p.x,p.y),canonicalYaw=(yaw)=>Math.atan2(Math.sin(yaw),Math.cos(yaw));p.dodgeVisual = prior ? { facingYaw: canonicalYaw(prior.yaw), gaitPhase: prior.gaitPhase, moving: prior.speed > .01, speed: prior.speed, poseMs: prior.now } : { facingYaw: canonicalYaw(facingYaw), gaitPhase: (Number(p.walkPhase) || 0) * Math.PI, moving: Math.hypot(Number(x) || 0, Number(y) || 0) > .15, speed: Math.hypot(Number(x) || 0, Number(y) || 0) > .15 ? 2.4 : 0, poseMs: Math.max(0,logicalNow) }; }
       if (!r.ok && mired) { if (now >= (p.invulnerableUntil || 0)) { p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil((this.save.maxHp || p.maxHp || 100) * STAG.mire.exhaustedShare))); p.invulnerableUntil = now + 200; } this.message = "The mire drags at you, and you have nothing left to pull free with."; } // release 708 (Tim: "if you dodge while you have zero stamina in the mire, then you take damage")
       else if (!r.ok) this.message = "Not enough stamina to dodge.";
-      else { this.cancelConsumeVisual('dodge'); echoEvent(this, "dodge", now); electroDodge(this); /* Electroshock (beast-passive-run.ts): the dash's discharge trail */ onConstellationDodge(this); this.fireDodgePops(now); /* the dodge pops (DODGE_BURST): Ember Wake, Afterimage and Thunder Step, each its own, all grown by every source */ onBoardDodge(this, now); /* aperture-board.ts Lingering Self */ if (fieldOn(this.save, "drift-field")) { const q = this.player, cx = q.x + .5, cy = q.y + .45, f = this.ownSpellFx(true).filter((e) => Math.hypot(e.x - cx, e.y - cy) <= FIELD_PASSIVES["drift-field"].reach).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]; if (f) this.driftField = { id: f.id, at: q.dodgeUntil || now }; } /* release 515: Drift Field */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "shadowStep") && !this.shadowCloneActive(now)) { const o = cloneOffset({ x: Number(x) || p.lastMoveVector?.x || 0, y: Number(y) || p.lastMoveVector?.y || 1 }, this.save.lastAim, SHADOW_STEP.behind); this.shadowClone = { ox: o.x, oy: o.y, until: now + SHADOW_STEP.seconds * 1000, marginalia: true }; } /* release 461: Shadow Step */ /* release 459 Ember Wake: now a source of fireDodgeBurst above */ if (this.area === "overworld" && aboard(this.save) && submersible(this.save)) { this.subDiveUntil = now + BOAT.sub.dive * 1000; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, this.subDiveUntil); } } // release 311: aboard a submersible a dodge is a dive
+      else { this.cancelConsumeVisual('dodge'); echoEvent(this, "dodge", now); belfryDodge(this, now); /* Vesper, the Wandering Belfry's Echo: every 4th dodge rings (belfry-hooks.ts) */ electroDodge(this); /* Electroshock (beast-passive-run.ts): the dash's discharge trail */ onConstellationDodge(this); this.fireDodgePops(now); /* the dodge pops (DODGE_BURST): Ember Wake, Afterimage and Thunder Step, each its own, all grown by every source */ onBoardDodge(this, now); /* aperture-board.ts Lingering Self */ if (fieldOn(this.save, "drift-field")) { const q = this.player, cx = q.x + .5, cy = q.y + .45, f = this.ownSpellFx(true).filter((e) => Math.hypot(e.x - cx, e.y - cy) <= FIELD_PASSIVES["drift-field"].reach).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]; if (f) this.driftField = { id: f.id, at: q.dodgeUntil || now }; } /* release 515: Drift Field */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "shadowStep") && !this.shadowCloneActive(now)) { const o = cloneOffset({ x: Number(x) || p.lastMoveVector?.x || 0, y: Number(y) || p.lastMoveVector?.y || 1 }, this.save.lastAim, SHADOW_STEP.behind); this.shadowClone = { ox: o.x, oy: o.y, until: now + SHADOW_STEP.seconds * 1000, marginalia: true }; } /* release 461: Shadow Step */ /* release 459 Ember Wake: now a source of fireDodgeBurst above */ if (this.area === "overworld" && aboard(this.save) && submersible(this.save) && extendDodgeGuard(p, now + BOAT.sub.dive * 1000)) this.subDiveUntil = now + BOAT.sub.dive * 1000; /* DODGE_GUARD: an unguarded dash on the submersible stays on the surface (no dive) */ } // release 311: aboard a submersible a dodge is a dive
     }
     this.tickPresetHold(input, now, dodgePressed && !mountPress); // MOVE_FEEL.presetHold: Dodge held swaps the preset (the press dodged already)
     if (this.plunge || now < (this.plungeRecoverUntil || 0) || this.cycloneHeel || mireUnder(this)) { input.consume("jump"); this.jumpBufferAt = null; } // Mire Walk: no jump from under the ground // the Cyclone Heel too // jump attacks: no jump (nor glider) while plunging or recovering
@@ -15541,7 +15598,7 @@ export class Game {
       const width0 = mapWidth(this.map, this.area), below = elevationAt(this.map, width0, this.player.x, this.player.y), fall = this.fallApplies() ? this.fall : null, high = Math.max(this.skyAir ?? 0, this.jumpFrom ?? 0, fall ? fall.z : 0);
       const coyote = this.coyoteJump(fall, now); // Close View's coyote time (close-view.ts closeViewFeel): a ledge just walked off is still jumped from
       // Stegosaur's Grip: Jump on a wall kicks off it (before the glider, which would otherwise open from a high hold).
-      if (this.wallCling?.climb) { const c = this.wallCling; if (!c.slide) { c.slide = true; c.vs = 0; } } // the Strider Rig's climb: Jump lets go, sliding down safely (STRIDER_RIG.wallClimb), never a leap from the height
+      if (this.wallCling?.climb) { const c = this.wallCling; if (!c.slide && !(now - (Number.isFinite(c.at) ? c.at : -Infinity) < STRIDER_RIG.wallClimb.jumpGrace)) { c.slide = true; c.vs = 0; } } // the Strider Rig's climb: Jump lets go, sliding down safely (STRIDER_RIG.wallClimb), never a leap from the height; a double jump's second press, just after the grab (`jumpGrace`), keeps it
       else if (this.wallCling) { if (!this.cursed("jump", now)) this.wallJump(now); }
       else if (this.glide && this.glideArea()) { const g = this.glide; g.open = !g.open; g.tree = true; if (!g.open) { g.fallFrom = g.z; g.vz = -GLIDE.sink; } this.message = g.open ? GLIDE.open : GLIDE.shut; }
       // FALL: falling, Jump catches you with the drone's booster (when it is up; its fuel and rules as from a jump). A catch ends the
@@ -15644,7 +15701,7 @@ export class Game {
         else if (!dodging && t >= 0 && t < K.decayMs && (now < (this.jumpUntil || 0) || (this.fall && this.fallApplies()) || c.ground === true /* CHAIN: a Rift Step's kept carry eases out on the ground it lands on */) && !this.glide && !this.droneLift && !this.wallCling && !this.plunge && !this.mantle && !this.mountRide() && !aboard(this.save)) { const k = (1 - t / K.decayMs) * K.extra; x += c.x * k; y += c.y * k; } } }
     const swimming = this.swimsHere(footprintHazard(this.map, mapWidth(this.map, this.area), p.x, p.y)), underfoot = this.map.landscape ? tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)?.kind : null;
     const sailing = this.area === "overworld" && aboard(this.save);
-    let speed = (this.moonbeamBodyLocked() ? 0 : 1) * greatbowMoveScale(this) /* the Greatbow drawn: a slowed aim walk */ * asceticMoveScale(this) /* a charged Smite Pop (ascetic-headdress.ts) */ * (dodging ? 4.8 * striderDodgeScale(p) /* the Strider Rig's burst dodge */ * nimbusDodgeScale(p, now) /* the Nimbus's quicker dodge (nimbus.ts) */ : 2.4 * (striderRiding(this.save) && !aboard(this.save) ? STRIDER_RIG.speed : 1)) * (1 + slipMove(nimbusSpeed(this, characterStats(this.save).moveSpeed) /* the Nimbus: only while she rides the cloud (never mounted) */, gourdSlipSpeed(this, now))) /* the Bender's Gourd's Slipstream: added, never multiplied, under its ceiling */ * (!dodging && now < (p.slowUntil || 0) ? (p.slowFactor || .5) : 1) * (this.map.underwater ? DIVE.speed : 1) * (sailing ? BOAT.speed : swimming ? (this.mechUp() ? MECH_WATER.speed : TIDEMANTLE.speed) : dodging ? (p.dodgeMired ? STAG.mire.dodgeSpeed : 1) : mireSpeed(underfoot)) * (!dodging && !sailing && !swimming && this.mountRide() ? MOUNT_BEASTS[this.mountRide().beast].speed : 1), // release 748: riding (dodges unchanged)
+    let speed = (this.moonbeamBodyLocked() ? 0 : 1) * (usurperOn(this, now) ? 1 + USURPER.speed : 1) /* Usurper (the Hitchcrown's Echo): its window's speed */ * greatbowMoveScale(this) /* the Greatbow drawn: a slowed aim walk */ * asceticMoveScale(this) /* a charged Smite Pop (ascetic-headdress.ts) */ * (dodging ? 4.8 * striderDodgeScale(p) /* the Strider Rig's burst dodge */ * nimbusDodgeScale(p, now) /* the Nimbus's quicker dodge (nimbus.ts) */ : 2.4 * (striderRiding(this.save) && !aboard(this.save) ? STRIDER_RIG.speed : 1)) * (1 + slipMove(nimbusSpeed(this, characterStats(this.save).moveSpeed) /* the Nimbus: only while she rides the cloud (never mounted) */, gourdSlipSpeed(this, now))) /* the Bender's Gourd's Slipstream: added, never multiplied, under its ceiling */ * (!dodging && now < (p.slowUntil || 0) ? (p.slowFactor || .5) : 1) * (this.map.underwater ? DIVE.speed : 1) * (sailing ? BOAT.speed : swimming ? (this.mechUp() ? MECH_WATER.speed : TIDEMANTLE.speed) : dodging ? (p.dodgeMired ? STAG.mire.dodgeSpeed : 1) : mireSpeed(underfoot)) * (!dodging && !sailing && !swimming && this.mountRide() ? MOUNT_BEASTS[this.mountRide().beast].speed : 1), // release 748: riding (dodges unchanged)
       dx = x * speed * dt,
       dy = y * speed * dt;
     // Sailing has momentum: velocity eases toward the stick; a dodge is an oar burst.
@@ -15990,6 +16047,8 @@ export class Game {
     if (this.mites) tickMites(this, dt, now); // the Infector Mite (infector-mite.ts): the mites hunt, bite and fade
     tickEchoes(this, dt, now, { x, y });
     skyWhaleTick(this, dt, now); // Payload Bay's rockets (sky-whale-echo.ts)
+    belfryTick(this, dt, now); // the Wandering Belfry: her jump reaches its yoke; its breaks kept on its hunt; its toll heard next door (belfry-hooks.ts)
+    unfolderTick(this, dt, now); // the Unfolder's cage holds her inside its standing walls; Fold's faces stamp (unfolder-hooks.ts)
     skySeaTick(this, now, this._skySeaRef || (this._skySeaRef = () => stalkerBaseVitals(this.save, characterStats(this.save)))); // Thunderbelly and the Aeromantle together: the hatch, the call, the rivals (sky-whale-hooks.ts)
     sunEchoTick(this, dt, now, { x, y }); // the Nova Lion: now and then, moving, a flamethrower pours at the nearest foe
     tickConstellation(this, dt, now);
@@ -16084,6 +16143,7 @@ export class Game {
     for (const e of this.enemies) {
       if(!activeEnemySet.has(e)){this.performanceStats.dormantEnemies++;continue}
       if(e.hitStop>0&&foeHeld(e,dt*1000)){this.performanceStats.activeEnemies++;if(!sweepFrozen(e)){const ms=dt*1000,a=e.kitClock,b=e.affixClock;if(a)for(const k in a)if(Number.isFinite(a[k]))a[k]+=ms;if(b)for(const k in b)if(Number.isFinite(b[k]))b[k]+=ms;}continue} // hitstop-actors.ts: a struck foe pauses (its AI, movement, attacks and clocks); every other creature runs on
+      if(e.hitchHeld&&!e.dead&&hitchHolds(e,this.enemies)){this.performanceStats.activeEnemies++;continue} // the Hitchcrown drives its host's Crowned Lunge (hitchcrown.ts)
       if(!e.dead&&sweepFrozen(e)){this.performanceStats.activeEnemies++;e.hitFlash=Math.max(0,(e.hitFlash||0)-dt);continue} // great-sweep.ts SWEEP_FREEZE: frozen in place, it neither moves nor attacks (blows still land)
       if(calmedFoe(e)&&!e.dead&&(e.stalker||e.stalkerKin||e.stalkerDecoy||e.seaKind||e.farArrayBoss||e.morphWorm||e.mirrorClone)){this.performanceStats.activeEnemies++;if(!fellIntoHazard)this.calmWander(e,dt,width);continue} // ankylo-calm.ts: the beasts with their own brains wander while calm, never attacking (blows still land on them)
       if(e.watcherBoss&&!e.dead){this.performanceStats.activeEnemies++;tickWatcher(e,this.watcherWorld(dt,now));continue} // the Watcher's arc, step 7: it holds the pupil and moves itself (watcher-fight.ts)
@@ -16179,7 +16239,7 @@ export class Game {
         if (!this.storm && was) this.map.weather = this._calmWeather || undefined;
         if (this.storm && !was) this.message = "A storm front rolls over the sea. Wind drives the skiff and the waves come faster.";
       }
-      tickSeaHazards(this.seaHazards, dt, { player: p, storm: this.storm, aboard: onBoard, swimming: !!this.swimming, dodging: now < (p.dodgeUntil || 0) || now < (this.subDiveUntil || 0) || (onBoard && now < (this.jumpUntil || 0)), tiles: this.map.tiles,
+      tickSeaHazards(this.seaHazards, dt, { player: p, storm: this.storm, aboard: onBoard, swimming: !!this.swimming, dodging: dodgeGuarded(p, now) || now < (this.subDiveUntil || 0) || (onBoard && now < (this.jumpUntil || 0)), tiles: this.map.tiles,
         move: (mx, my) => { const nx = p.x + mx, ny = p.y + my, ok = aboard(this.save) ? footprintSailable(this.map, width, nx, ny) && !bergAt(this.seaHazards, nx, ny) /* SEA_WEAPONS: a shove keeps the hull out of icebergs, as sail does (one into a berg's margin had sail haul the skiff to its dock) */ : footprintOpen(this.map, width, nx, ny, true); if (ok) { p.x = nx; p.y = ny; } return ok; },
         hurt: (n) => { p.hp = Math.max(0, p.hp - n); },
         hull: (n, why) => { if (hullStrike(this.save, n)) { p.sailVx = p.sailVy = 0; this.message = "The skiff breaks apart! Swim for it; the Shipwright will raise it at the dock."; } else this.message = { whirlpool: "The maelstrom's eye batters the hull.", wave: "The rogue wave swamps the skiff.", iceberg: "Ice grinds along the hull.", reef: "Coral scrapes the hull. Find deeper water." }[why]; },

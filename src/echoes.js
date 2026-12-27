@@ -7,20 +7,22 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { relicStatusDuration } from "./relic-armor.js?v=r1455-dec1b256e7f2"; // the Timemaster's Garb: the Echoes' marks on foes run longer
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1455-dec1b256e7f2"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1455-dec1b256e7f2"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1455-dec1b256e7f2"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1455-dec1b256e7f2"; // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1455-dec1b256e7f2"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1455-dec1b256e7f2";
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1455-dec1b256e7f2";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1455-dec1b256e7f2"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
-import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1455-dec1b256e7f2"; // the lesser beasts' passives (Tim, 2026-12-12)
-import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1455-dec1b256e7f2"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
-import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1455-dec1b256e7f2"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
-import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1455-dec1b256e7f2"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
-import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1455-dec1b256e7f2"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
+import { relicStatusDuration } from "./relic-armor.js?v=r1464-0a0a33f00427"; // the Timemaster's Garb: the Echoes' marks on foes run longer
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1464-0a0a33f00427"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1464-0a0a33f00427"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1464-0a0a33f00427"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1464-0a0a33f00427"; // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1464-0a0a33f00427"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1464-0a0a33f00427";
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1464-0a0a33f00427";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1464-0a0a33f00427"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1464-0a0a33f00427"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1464-0a0a33f00427"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
+import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1464-0a0a33f00427"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1464-0a0a33f00427"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.js?v=r1464-0a0a33f00427"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
+import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.js?v=r1464-0a0a33f00427"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
+import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1464-0a0a33f00427"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3; // the notches every Wayfarer starts with; notchesFor(save) adds NOTCH_UNLOCKS on top
@@ -64,7 +66,7 @@ export function grantSlainEchoes(save) {
   for (const [minion, parent] of Object.entries(MINION_ECHOES)) slain.push([minion, save.worldBeasts?.[parent]?.slain]); // a minion's Echo, once its beast is slain
   // The lesser beasts' passives (beast-passives.ts): a Land Crab, Loamwake or Augerjaw slain before they were taught (save.landCrab.slain,
   // save.crocs.slain: each id carries its spawn table's key).
-  for (const [id, key] of Object.entries(BEAST_SLAIN_KEYS)) { const list = id === "landCrab" ? save.landCrab?.slain : save.crocs?.slain; slain.push([id, Array.isArray(list) && list.some((q) => typeof q === "string" && q.includes(key)) ? 1 : 0]); }
+  for (const [id, key] of Object.entries(BEAST_SLAIN_KEYS)) { const list = id === "landCrab" ? save.landCrab?.slain : id === "hoopwarden" ? save.hoops?.slain /* the Hoopwarden (hoopwarden.ts) */ : id === "hitchcrown" ? save.hitchcrowns?.slain /* the Hitchcrown (hitchcrown.ts) */ : save.crocs?.slain; slain.push([id, Array.isArray(list) && list.some((q) => typeof q === "string" && q.includes(key)) ? 1 : 0]); }
   slain.push([LIMBS_ECHO_ID, Array.isArray(save.lemurs?.paid) ? save.lemurs.paid.length : 0]); // the lemurs: a troupe paid (save.lemurs.paid) whose Echo was never set down
   slain.push([CIRCUIT_ECHO_ID, Array.isArray(save.bruisers?.paid) ? save.bruisers.paid.length : 0]); // the Foundry Bailiffs: a trio paid (save.bruisers.paid) whose Echo was never set down
   const granted = slain.filter(([id, n]) => ECHOES[id] && Number(n) > 0 && !save.echoes.owned[id]).map(([id]) => id);
@@ -158,12 +160,12 @@ export const ECHOES = {
   mountainTurtle: { name: "Turtle's Ward", cost: 3, trigger: "hurt", module: "turtleShield", text: "Being hurt grows ice over you: no blow lands for a second (once every 8 s)." },
   nanobotKnight: { name: "Nanite Seekers", cost: 3, trigger: "kill", module: "knightOrbs", text: "Kills loose nanite seekers into up to two foes within 5 tiles." },
   lightningGiant: { name: "Giant's Arc", cost: 3, trigger: "kill", module: "giantArcs", text: "Kills arc lightning into up to three foes within 5 tiles." },
-  briarStag: { name: "Bramble Wake", cost: 2, trigger: "dodge", module: "stagCharge", text: "Each dodge leaves brambles where you stood that slow foes by 50% for 3 s, and roots strike the nearest foe within 3 tiles." }, // release 705
+  briarStag: { name: "Bramble Wake", cost: 2, trigger: "dodge", module: "stagCharge", text: "Each dodge bursts roots under the nearest foe within 3 tiles (a dodge pop, grown by every dodge-pop bonus) and leaves a bramble thicket where you stood (3 at most) that slows foes by 50%; when a thicket withers its roots snare the nearest foe within 2.6 tiles for 1.2 s." }, // release 705; 2026-12-27 a dodge pop
   ashenMoth: { name: "Moth's Ember", cost: 2, trigger: "kill", module: "mothSwarm", text: "Kills loose a burning moth that sets the nearest foe within 5 tiles alight." }, // release 706
   crimsonTyrant: { name: "Tyrant's Heart", cost: 3, trigger: "kill", module: "dragonFlameWave", text: "Kills burst into flame, burning foes within 2.5 tiles." }, // release 709
   doomChaser: { name: "Chaser's Dark", cost: 3, trigger: "kill", module: "doomOrbs", text: "Kills loose a hunting dark that bursts on the nearest foe within 6 tiles." }, // release 710
   psychicCrystal: { name: "Mind Ward", cost: 2, trigger: "hurt", module: "psyPush", text: "Being hurt throws foes within 3 tiles back from you." },
-  voidWalker: { name: "Rift Upheaval", cost: 2, trigger: "dodge", module: "voidSpikes", text: "Dodging marks the nearest foe within 5 tiles with a void spike; it erupts after half a second (once every 4 s)." },
+  voidWalker: { name: "Rift Upheaval", cost: 2, trigger: "dodge", module: "voidSpikes", text: "Dodging marks the nearest foe within 5 tiles with a void spike; it erupts after half a second (once every 2 s) and the rift stays open 2 s, striking again as it pulses (up to 4 open at once)." },
   earthGolem: { name: "Golem's Landfall", cost: 2, trigger: "land", module: "golemPunch", text: "Landing a jump staggers foes within 2.5 tiles for 0.6 s." }, // Canyon craters
   crystalCrab: { name: "Geode Shell", cost: 1, trigger: "hurt", module: "clawSweep", text: "Being hurt cracks your shell into shards that strike foes within 1.5 tiles." },
   // Release 699 (Tim, 2026-11-02: "an echo for the stalker for killing him... a mist form... when you're dashed, you turn into
@@ -220,6 +222,12 @@ ECHOES[LIMBS_ECHO_ID] = { ...LIMBS_ECHO };
 // id, so it is certain on its first fall (echoDrop: a world beast) and caught up on load for a whale slain before (grantSlainEchoes reads
 // save.worldBeasts). Spells load the weapon; weapon and tool hits hurry the spells.
 ECHOES[PAYLOAD_ECHO_ID] = { ...PAYLOAD_ECHO };
+// The Unfolder (Tim, 2026-12-26; unfolder.ts FOLD, unfolder-hooks.ts unfolderRiftStep): each Rift Step leaves a stone face that stamps
+// down. Its id is the Unfolder's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
+ECHOES[FOLD_ECHO_ID] = { ...FOLD_ECHO };
+// The Wandering Belfry (2026-12-27; belfry.ts VESPER, belfry-hooks.ts belfryDodge): every 4th dodge rings a bell at her feet. Its id is the
+// Belfry's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
+ECHOES[VESPER_ECHO_ID] = { ...VESPER_ECHO };
 // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): a passive Echo with no trigger of its own: while set, items.ts
 // scalingRanks reads it (eightMindsRanks). Its id is the world beast's (and the pack kind's), so it is taken as every world beast's is:
 // certain on the first fall (`certain`, echoDrop; a hatch-born one too), or on load for an octopus slain before (grantSlainEchoes).
@@ -330,7 +338,13 @@ export function echoDrop(save, enemy, guardian, n, certain = false) {
 }
 
 // Proposed Void Walker Echo tuning: a small signature spike, not the terrain-erasing Supernova.
-export const VOID_ECHO = { cooldown: 4000, delay: 500, radius: 1, range: 5, damage: 1.1 };
+// Tim, 2026-12-27 ("cut the cooldown in half... boost the damage... it shouldn't be crazy"): every 2 s, not 4; three times the
+// eruption (1.1 → 3.3 of the Echo base), still grown by the shared dodge-pop bonus as before. Then "it needs to be large enough
+// that it can do some group damage": the rift opens 2.4 tiles wide, not 1 (× the pop radius scale, never past DODGE_BURST.maxRadius).
+// Then ("bring the damage down a little... let it linger on the ground for 2 seconds... up to 4 of them on the ground"): the
+// eruption is `damage` (2.2), and the rift it opens stays `linger` ms, pulsing `pulses` times (the last as it closes) for `pulse`
+// each; at most `maxRifts` open at once (a fifth closes the oldest). All of it × the shared dodge-pop bonus.
+export const VOID_ECHO = { cooldown: 2000, delay: 500, radius: 2.4, range: 5, damage: 2.2, linger: 2000, pulses: 4, pulse: .25, maxRifts: 4 };
 
 // ---------------------------------------------------------------- effects
 export const echoDamage = (save) => 6 + Math.round(1.5 * (save.level || 1)); // exported for the Nova Lion (sun-titan-hooks.ts)
@@ -356,6 +370,17 @@ export function mistRot(e, world) {
 // 2026-12-23 (dodge pops, game.ts DODGE_BURST): each puddle's damage and radius take the shared dodge-pop bonus (game.dodgePopScale,
 // read when it is laid), and at most `max` wait at once (a dodge past that lays none: the newest refused).
 export const UPHEAVAL = { damage: 1.3, delay: 600, radius: 1.4, range: 5, max: 24 };
+// Bramble Wake (release 705; Tim 2026-12-27: "make it a dodge pop", then "put it back to where it was... but it should scale with
+// the other dodge pop stuff"): its roots are a dodge pop now, bursting `radius` tiles round the nearest foe within `range`, for
+// `share` of the Echo base times the shared dodge-pop bonus (game.ts dodgePopScale `bramblePop`), as the Upheavals' pops.
+// The brambles' slow where the dodge began is as before.
+// Then (Tim, 2026-12-27: "instead of leaving so many things... it leaves like 3... the roots should reach out and attack... it
+// could be just green bramble... a little bit tighter"): at most `maxPatches` bramble thickets lie at once (a new one withers the
+// oldest), each a green thicket, not a web, slowing foes inside; then ("when it leaves, it shoots a root"... "the second dodge pop is
+// too much damage, but I want the roots to mean something"): as a thicket withers (its `slowMs` spent, or withered early by a newer
+// one) its roots shoot out and SNARE the nearest foe within `lashReach`, no damage: held to `snare` of its speed for `snareMs`.
+// The one pop on the dodge is as before.
+export const BRAMBLE_WAKE = Object.freeze({ share: .6, radius: .9, range: 3, slow: .5, slowRadius: 1.4, slowMs: 3000, maxPatches: 3, lashReach: 2.6, snare: .1, snareMs: 1200 });
 
 // ---------------------------------------------------------------- on-hit Echoes (Tim, 2026-11-18)
 // The Game calls echoEvent(game, "hit", now, { enemy, damage }) when the Wayfarer's own blow lands on a foe (game.ts landHit): a
@@ -547,7 +572,7 @@ export function echoEvent(game, event, now, data = {}) {
     if (eq.includes("thunderhorn")) p.echoCharge = { until: p.dodgeUntil || now + 300, hit: {} };
     if (eq.includes("riftLynx")) p.echoPounceUntil = now + 1200;
     if (eq.includes("pachy")) golemArm(p, now); // Dome Rush: arms the Earth Golem
-    if (eq.includes("briarStag")) { (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 1.6, until: now + 3000, slow: .5 }); const foe = nearest(game, me.x, me.y, 3)[0]; if (foe) { world.arc(p, foe, "#9cff6a"); world.damage(foe, Math.round(dmg * .6)); } } // release 705
+    if (eq.includes("briarStag")) { layBramble(game, me, now, dmg); const foe = nearest(game, me.x, me.y, BRAMBLE_WAKE.range)[0]; if (foe) { world.arc(p, foe, "#9cff6a"); const P = game.dodgePopScale?.(now), c = centre(foe); if (P?.bramblePop && game.dodgeBurst) { const pop = (game._bramblePop ||= { amount: 0, radius: 0, ember: false, stagger: 0 }); pop.amount = P.bramblePop; pop.radius = P.brambleRadius; game.dodgeBurst(c.x, c.y, 0, 0, now, pop); } else world.damage(foe, Math.round(dmg * BRAMBLE_WAKE.share)); } } // release 705; 2026-12-27 a dodge pop under the nearest foe (game.ts DODGE_BURST)
     if (eq.includes("pallidCrawler")) p.stamina = Math.min(save.maxStamina, p.stamina + 5);
     if (eq.includes("veilSpinner")) (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 1.4, until: now + 3000, slow: .5 });
     if (eq.includes("tremorWorm")) { // release 237 (restored: one puddle a dodge, each bursting on its own)
@@ -562,12 +587,12 @@ export function echoEvent(game, event, now, data = {}) {
         // One pending Walker patch even if another caller repeats a dodge event in the same frame.
         game.echoPatches = game.echoPatches.filter((q) => !q.voidEcho);
         const P = game.dodgePopScale?.(now), k = Number(P?.damage) || 1, r = Math.min(Number(P?.maxRadius) || Infinity, VOID_ECHO.radius * (Number(P?.radius) || 1)); // the shared dodge-pop bonus (game.ts DODGE_BURST)
-        game.echoPatches.push({ kind: "mortar", voidEcho: true, x: c.x, y: c.y, radius: r, until: now + VOID_ECHO.delay, detonate: Math.round(dmg * VOID_ECHO.damage * k) });
+        game.echoPatches.push({ kind: "mortar", voidEcho: true, x: c.x, y: c.y, radius: r, until: now + VOID_ECHO.delay, detonate: Math.round(dmg * VOID_ECHO.damage * k), pulse: Math.max(1, Math.round(dmg * VOID_ECHO.pulse * k)) });
         p.echoVoidReadyAt = now + VOID_ECHO.cooldown;
       }
     }
     if (eq.includes("stalker")) p.echoMist = { until: (p.dodgeUntil || now + 300) + STALKER_MIST.linger, hit: {} }; // release 699
-    if (eq.includes("strataEel")) p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, (p.dodgeUntil || now) + 250);
+    if (eq.includes("strataEel")) { if (game.extendDodgeGuard) game.extendDodgeGuard((p.dodgeUntil || now) + 250); else p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, (p.dodgeUntil || now) + 250); } // DODGE_GUARD: Eel's Phase lengthens a guarded dodge only
   } else if (event === "land") {
     if (eq.includes("sunderjaw")) world.blast(me.x, me.y, 1.8, dmg);
     if (eq.includes("earthGolem")) for (const e of nearest(game, me.x, me.y, 2.5)) e.hitStun = Math.max(e.hitStun || 0, .6);
@@ -627,12 +652,38 @@ export function tickEchoes(game, dt, now, moving) {
   }
   const keep = [];
   for (const patch of game.echoPatches || []) {
-    if (patch.kind === "mortar") { if (now >= patch.until) { world.blast(patch.x, patch.y, patch.radius, patch.detonate); continue; } keep.push(patch); continue; }
+    if (patch.kind === "mortar") { if (now >= patch.until) { world.blast(patch.x, patch.y, patch.radius, patch.detonate); if (patch.voidEcho && patch.pulse > 0) keep.push(openRift(keep, patch, now)); continue; } keep.push(patch); continue; }
+    if (patch.kind === "bramble") { // Bramble Wake's thicket: slows foes inside while it stands; withering, it bursts a root
+      if (now >= patch.until) { brambleRoot(game, world, patch, now); continue; }
+      for (const e of nearest(game, patch.x, patch.y, patch.radius)) e.glyphSlow = { until: Math.max(e.glyphSlow?.until || 0, now + 200), factor: Math.min(e.glyphSlow?.factor || 1, patch.slow) };
+      keep.push(patch); continue; }
+    if (patch.kind === "rift") { // Rift Upheaval's open rift: pulse k falls (left - 1) × step before it closes; only `until` is timed, so a pause shifts it whole
+      const step = VOID_ECHO.linger / VOID_ECHO.pulses; while (patch.left > 0 && now >= patch.until - (patch.left - 1) * step) { patch.left--; world.blast(patch.x, patch.y, patch.radius, patch.pulse); }
+      if (patch.left > 0) keep.push(patch); continue; }
     if (now >= patch.until) continue;
     for (const e of nearest(game, patch.x, patch.y, patch.radius)) e.glyphSlow = { until: Math.max(e.glyphSlow?.until || 0, now + 200), factor: Math.min(e.glyphSlow?.factor || 1, patch.slow) };
     keep.push(patch);
   }
   game.echoPatches = keep;
+}
+// Bramble Wake: a thicket where the dodge began; at most BRAMBLE_WAKE.maxPatches stand (the oldest withers). Its lash is
+// `lashShare` of the dodge pop (the shared dodge-pop bonus with it), or of the old flat root without a scale.
+function layBramble(game, at, now, dmg) {
+  const B = BRAMBLE_WAKE, list = (game.echoPatches ||= []);
+  for (let n = list.filter((q) => q.kind === "bramble").length; n >= B.maxPatches; n--) { const old = list.splice(list.findIndex((q) => q.kind === "bramble"), 1)[0]; brambleRoot(game, null, old, now); }
+  list.push({ kind: "bramble", x: at.x, y: at.y, radius: B.slowRadius, until: now + B.slowMs, slow: B.slow, seed: (at.x * 7.3 + at.y * 3.1) % 6.283 });
+}
+// A thicket withering: its roots shoot out and snare the nearest foe within BRAMBLE_WAKE.lashReach, no damage (drawn as a reaching
+// root, renderer.ts). The snare is the glyph slow every foe already honours (bosses that shrug slows shrug it too).
+function brambleRoot(game, world, patch, now) {
+  const B = BRAMBLE_WAKE, foe = nearest(game, patch.x, patch.y, B.lashReach)[0]; if (!foe) return;
+  const c = centre(foe); foe.glyphSlow = { until: Math.max(foe.glyphSlow?.until || 0, now + B.snareMs), factor: Math.min(foe.glyphSlow?.factor || 1, B.snare) }; foe.brambleSnaredUntil = now + B.snareMs;
+  (game.glyphVisuals ||= []).push({ kind: "brambleRoot", x: patch.x, y: patch.y, tx: c.x, ty: c.y, life: .3, max: .3 });
+}
+// Rift Upheaval: the eruption leaves its rift open (VOID_ECHO.linger), at most VOID_ECHO.maxRifts at once (the oldest closes).
+function openRift(keep, m, now) {
+  for (let open = keep.filter((q) => q.kind === "rift").length; open >= VOID_ECHO.maxRifts; open--) keep.splice(keep.findIndex((q) => q.kind === "rift"), 1);
+  return { kind: "rift", x: m.x, y: m.y, radius: m.radius, until: now + VOID_ECHO.linger, left: VOID_ECHO.pulses, pulse: m.pulse };
 }
 // Lynx Pounce: consumed by the next melee strike.
 // ---------------------------------------------------------------- Dome Rush (PACHY_ECHO): the Earth Golem

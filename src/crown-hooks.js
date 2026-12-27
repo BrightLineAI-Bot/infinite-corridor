@@ -1,6 +1,6 @@
 // The Crown's creatures' hooks into the game (crown-breaker.ts, crown-hookwing.ts, crown-spawner.ts): game.ts calls only these, each one
 // line. This module never imports game.ts: the game's own floor tests are handed in.
-import { HOOKWING, HOOKWING_KIND } from "./crown-hookwing.js?v=r1455-dec1b256e7f2";
+import { HOOKWING, HOOKWING_KIND } from "./crown-hookwing.js?v=r1464-0a0a33f00427";
 
 const holderOf = (game, id) => { if (id == null) return null; for (const e of game.enemies || []) if (e.id === id && e.kind === HOOKWING_KIND) return e; return null; };
 
@@ -23,7 +23,7 @@ export function crownWorld(game, now, sanctuary, map, width, floor, level = null
     hookReady() { const p = game.player; return !(k.now < (Number(game.hookImmuneUntil) || 0)) && !(k.now < (p.heldUntil || 0)); },
     hookHold(e, seconds) {
       const p = game.player, t = k.now, S = k.sanctuary;
-      if (!(p.hp > 0) || t < (p.dodgeUntil || 0) || t < (p.heldUntil || 0) || t < (Number(game.hookImmuneUntil) || 0) || (S && Math.hypot(p.x - S.x, p.y - S.y) < S.radius)) return false;
+      if (!(p.hp > 0) || (game.dodgeGuarded ? game.dodgeGuarded(t) : t < (p.dodgeUntil || 0)) /* DODGE_GUARD (combat.ts): a plain dash is caught */ || t < (p.heldUntil || 0) || t < (Number(game.hookImmuneUntil) || 0) || (S && Math.hypot(p.x - S.x, p.y - S.y) < S.radius)) return false;
       p.heldUntil = t + seconds * 1000 + 100; p.heldBy = e.id; p.heldFirm = false; game.hookHold = e.id; k.level = k.lvl(p.x, p.y);
       game.cancelPendingMeleeContact?.("held"); game.clearAttackBuffer?.(); return true;
     },

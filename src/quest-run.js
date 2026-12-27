@@ -1,29 +1,29 @@
 // The quest run (questing split, part 1; Tim, 2026-12-05: "when we do the narrative turn, break out all the questing into its own
-// module off game.js?v=r1455-dec1b256e7f2"). Moved verbatim from game.ts, behaviour-identical: each function takes the Game first and reaches every Game
+// module off game.js?v=r1464-0a0a33f00427"). Moved verbatim from game.ts, behaviour-identical: each function takes the Game first and reaches every Game
 // method and field through `game.`; game.ts keeps a one-line method of the same name and parameters for each. No state is kept
 // here: the runtime stays on the Game (questNotices, message, leadNotice, _hatchTold) and the save (quests, mounts.hatchling,
 // the compass choice). The data and rules are quests.ts and quest-places.ts (the progression quests), leads.ts (rumours) and
 // hatchling.ts (the rescue). What a new quest hooks into: questDone (completion and reward), questKill / questTokenAct /
 // questSpeakTo / questPlaceCleared (its steps' deeds), questArea (an area's arrival: tokens laid again, empty places giving way)
 // and settleQuests (opening, gifts, the giver's place the compass reads).
-import { RUMOUR_SPEAKERS, rumourTurn } from "./leads.js?v=r1455-dec1b256e7f2";
-import { ensureMounts, ridingMount } from "./beast-mounts.js?v=r1455-dec1b256e7f2";
-import { HATCHLING, chooseRescueSite, guardId, guardKind } from "./hatchling.js?v=r1455-dec1b256e7f2";
-import { homeKey } from "./hometowns.js?v=r1455-dec1b256e7f2";
-import { journalOnce } from "./interactions.js?v=r1455-dec1b256e7f2";
-import { setCompassChoice } from "./types.js?v=r1455-dec1b256e7f2";
-import { mapWidth } from "./tool-kit.js?v=r1455-dec1b256e7f2";
-import { hashSeed } from "./random.js?v=r1455-dec1b256e7f2";
-import { APERTURE_BANDS, apertureBand, activeSkill } from "./items.js?v=r1455-dec1b256e7f2"; // activeSkill: Double Major's either slot
-import { QUESTS, QUEST_RUN_IDS, questDue, questOpen, questState } from "./quests.js?v=r1455-dec1b256e7f2";
-import { ROW_BY_ID, stateV0 } from "./progression.js?v=r1455-dec1b256e7f2";
-import { QUEST_WORDS, openQuest, questArrive, questClear, questEvent, questGift, questLay, questSpeak, questToken } from "./quest-places.js?v=r1455-dec1b256e7f2";
-import { grantWorld } from "./world-finds.js?v=r1455-dec1b256e7f2";
-import { RELIC_HUNTER, wakeRelicHunter } from "./relic-hunter.js?v=r1455-dec1b256e7f2"; // Region Leads: Sela's errand wakes the spider
-import { isCanyonId } from "./canyon.js?v=r1455-dec1b256e7f2";
-import { farCivAt } from "./far-realms.js?v=r1455-dec1b256e7f2";
-import { isSkyland } from "./skylands.js?v=r1455-dec1b256e7f2";
-import { settleDeeds, deedCarry } from "./hidden-deeds-run.js?v=r1455-dec1b256e7f2"; // Hidden Deeds: a done deed opens its quest first (its own, lower gate); deed leads: the spider carries a giver's step
+import { RUMOUR_SPEAKERS, rumourTurn } from "./leads.js?v=r1464-0a0a33f00427";
+import { ensureMounts, ridingMount } from "./beast-mounts.js?v=r1464-0a0a33f00427";
+import { HATCHLING, chooseRescueSite, guardId, guardKind } from "./hatchling.js?v=r1464-0a0a33f00427";
+import { homeKey } from "./hometowns.js?v=r1464-0a0a33f00427";
+import { journalOnce } from "./interactions.js?v=r1464-0a0a33f00427";
+import { setCompassChoice } from "./types.js?v=r1464-0a0a33f00427";
+import { mapWidth } from "./tool-kit.js?v=r1464-0a0a33f00427";
+import { hashSeed } from "./random.js?v=r1464-0a0a33f00427";
+import { APERTURE_BANDS, apertureBand, activeSkill } from "./items.js?v=r1464-0a0a33f00427"; // activeSkill: Double Major's either slot
+import { QUESTS, QUEST_RUN_IDS, questDue, questOpen, questState } from "./quests.js?v=r1464-0a0a33f00427";
+import { ROW_BY_ID, stateV0 } from "./progression.js?v=r1464-0a0a33f00427";
+import { QUEST_WORDS, openQuest, questArrive, questClear, questEvent, questGift, questLay, questSpeak, questToken } from "./quest-places.js?v=r1464-0a0a33f00427";
+import { grantWorld } from "./world-finds.js?v=r1464-0a0a33f00427";
+import { RELIC_HUNTER, wakeRelicHunter } from "./relic-hunter.js?v=r1464-0a0a33f00427"; // Region Leads: Sela's errand wakes the spider
+import { isCanyonId } from "./canyon.js?v=r1464-0a0a33f00427";
+import { farCivAt } from "./far-realms.js?v=r1464-0a0a33f00427";
+import { isSkyland } from "./skylands.js?v=r1464-0a0a33f00427";
+import { settleDeeds, deedCarry } from "./hidden-deeds-run.js?v=r1464-0a0a33f00427"; // Hidden Deeds: a done deed opens its quest first (its own, lower gate); deed leads: the spider carries a giver's step
 
 // ---------------------------------------------------------------- leads (leads.ts)
 // Progression Phase 4 (docs/progression-design.md 2.5 G2, 2.6): while fewer than LEADS.floor leads stand, one of the people who

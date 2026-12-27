@@ -15,10 +15,10 @@
 // - The save: `save.codex.kills` (kills per kind) and `save.codex.moves` (move ids seen per kind), additive at schema 14, written
 //   only when there is something to keep, normalised and backfilled by story.ts ensureCodexResearch. Nothing here runs per frame:
 //   Game marks creatures seen on a half-second cadence (noteCodexSeen), a kill once (noteCodexKill), a move as it starts.
-import { MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, AEROMANTLE_KIND } from "./monster-pack.js?v=r1455-dec1b256e7f2";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1455-dec1b256e7f2";
-import { FAR_REALMS } from "./far-realms.js?v=r1455-dec1b256e7f2";
-import { bestiaryFamily, bestiaryKills } from "./atlas-view.js?v=r1455-dec1b256e7f2";
+import { MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, AEROMANTLE_KIND } from "./monster-pack.js?v=r1464-0a0a33f00427";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1464-0a0a33f00427";
+import { FAR_REALMS } from "./far-realms.js?v=r1464-0a0a33f00427";
+import { bestiaryFamily, bestiaryKills } from "./atlas-view.js?v=r1464-0a0a33f00427";
 
 export const RESEARCH = Object.freeze({
   // kills for ranks 1..4 (rank 0: seen). `great`: the Calamities, the elites, a unique creature, a sea boss.
@@ -215,11 +215,15 @@ export const BESTIARY_LORE = Object.freeze({
   mushroomGuy: L("One of Captain Mushroom's crew, sprung from a burst of earth. It does not stay long.", null, null, true),
   mireCroc: L("The Loamwake: a crocodile for which the ground is water. It swims through loam and moss and comes up only where the ground turns to stone or ice.", "It lies as still as a log. The logs in its country are counted every morning.", null, true),
   ironCroc: L("The Augerjaw: a crocodile of plate and piston with a drill for a snout. When its core light pulses as it lies still, it is not dead.", "It is found most often near machine country, as if it had been built to keep up with the Loamwake.", null, true),
+  hoopwarden: L("The Hoopwarden: wheels within wheels of bronze and bone, every rim set with small eyes that turn as the rings turn, round one burning eye at its hub that never does. It rolls, ricochets and spins on its edge like a dropped coin; corner it and it stalls.", "Tracks of a wheel without a cart run across the dunes and the canyon floors, and stop at the walls.", null, true),
+  hitchcrown: L("The Hitchcrown: six tines of old bone round a wet red eye, trailing red ribbons like reins. It rides the creatures of a room, and what it rides runs faster, hits harder and will not flinch. Strike it in its leap and it falls.", "Survivors of the low mires tell of a beast that came at them wearing a crown, and of the crown jumping to the next beast when the first one fell.", null, true),
   lemur: L("You never know what a troupe will do: join a fight, start one, or run. They have no sense of what belongs to whom.", "Sometimes, up in the great trees, they just sit with you.", null, true),
   bruiserScreen: L("One of the Foundry Bailiffs, three heavy robots who come for a Wayfarer together. Its screen shows bands of colour, a signal waiting for a programme.", "Nobody knows what writ the Bailiffs serve, only that they have one.", null, true),
   bruiserSkull: L("One of the Foundry Bailiffs, its faceplate a grinning chrome skull. It is the one that laughs, if a machine can.", null, null, true),
   bruiserCone: L("One of the Foundry Bailiffs, the one with no face to read.", null, null, true),
   bruiserTurret: L("A squat sentry the Foundry Bailiffs set down to pin you while they close in.", null, null, true),
+  belfry: L("Shepherds say it was the tower of a church whose village walked away, and that it went looking for them. It still rings the hours, wrong.", "Strike its legs and the stone gives course by course; a tower on three legs kneels, and then it swings its bell.", null, true),
+  unfolder: L("Surveyors say the ground where it has been is the only true square in the world. They say it fondly, and from a long way off.", "Shut, it is only stone. Open, it is mostly light, and the light is where it bleeds.", null, true),
   skyWhale: L("Sailors swear a whale once swallowed a balloon and liked the view so much it never came down. Thunderbelly does not say.", "When its gasbag tears it groans like a ship's timbers, and every gull for miles goes quiet.", null, true),
   [AEROMANTLE_KIND]: L("The Aeromantle: an eight-armed thing as big as a house that will not keep to the sea. It crawls up the beach, it swims, and when it likes it fills its mantle and floats off like a fairground balloon.", "Sailors swear its pale parts were never made: they grew, the way a pearl grows round grit. Nobody can say what the grit was.", "It thinks with every arm. Fell it and a little of that comes away with you.", true),
   // ---- the Calcine (narrative bible section 10)

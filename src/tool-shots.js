@@ -6,15 +6,16 @@
 // `game._shotAimPoint`): no state here. game.ts keeps a method of the same name for each (`fireSecondary` keeps the dispatch to
 // the other tools and ends in fireSimpleShot), the hooks its rules call and the names tests and the Proving Ground use.
 // The Rift Bombard's blast (the detonation callback of updateProjectiles) and the projectile pipeline stay in game.ts.
-import { ACTION_MOTION, TOOL_ACTION_TIMING, attackVisualDeadline, normalizeAttackVisual, normalizePendingToolUse, sampleToolActionMotion, simpleToolAppearanceKind, stampAttackVisual, toolUseStartupMs } from "./action-motion.js?v=r1455-dec1b256e7f2";
-import { ARC_WAVE, CLUSTER, SUNBURST, TOOL_RANGE, arcWaveEcho, arcWaveLife, retireArcWaves, roundDamage, sharedShotCount, usesRounds } from "./tool-forms.js?v=r1455-dec1b256e7f2";
-import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1455-dec1b256e7f2";
-import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1455-dec1b256e7f2";
-import { echoEvent } from "./echoes.js?v=r1455-dec1b256e7f2";
-import { echoPlan } from "./glyphs.js?v=r1455-dec1b256e7f2";
-import { hashSeed } from "./random.js?v=r1455-dec1b256e7f2";
-import { primaryCarryKind, rangedWeapon } from "./items.js?v=r1455-dec1b256e7f2";
-import { TOOL_PRESS, awakenedFan, awakenedFanShare, echoShotTimers } from "./tool-kit.js?v=r1455-dec1b256e7f2";
+import { ACTION_MOTION, TOOL_ACTION_TIMING, attackVisualDeadline, normalizeAttackVisual, normalizePendingToolUse, sampleToolActionMotion, simpleToolAppearanceKind, stampAttackVisual, toolUseStartupMs } from "./action-motion.js?v=r1464-0a0a33f00427";
+import { ARC_WAVE, CLUSTER, SUNBURST, TOOL_RANGE, arcWaveEcho, arcWaveLife, retireArcWaves, roundDamage, sharedShotCount, usesRounds } from "./tool-forms.js?v=r1464-0a0a33f00427";
+import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1464-0a0a33f00427";
+import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1464-0a0a33f00427";
+import { echoEvent, hasEcho } from "./echoes.js?v=r1464-0a0a33f00427";
+import { REBOUND } from "./beast-passives.js?v=r1464-0a0a33f00427"; // the Hoopwarden's Rebound (Tim, 2026-12-26)
+import { echoPlan } from "./glyphs.js?v=r1464-0a0a33f00427";
+import { hashSeed } from "./random.js?v=r1464-0a0a33f00427";
+import { primaryCarryKind, rangedWeapon } from "./items.js?v=r1464-0a0a33f00427";
+import { TOOL_PRESS, awakenedFan, awakenedFanShare, echoShotTimers } from "./tool-kit.js?v=r1464-0a0a33f00427";
 
 // Close View's delayed tool use (playerRuntime.pendingToolUse, v1): what a prepared shot or effect carries over a startup and a save.
 const PREPARED_SHOT_FIELDS=['dx','dy','speed','life','damage','damageType','path','turnAfter','legRange','returning','blastRadius','glyphHost','pierce','ricochet','sunburst','scale','grow','arcWave','visualFlight'];
@@ -35,9 +36,9 @@ export function releasePendingToolUse(game,now){
   if(q.payload.family==='shot'&&sharedShotCount(game.projectiles)>=cap){const v=game.player?.attackVisual;if(v?.toolUse?.v===1&&v.toolUse.id===q.id){v.toolUse={...v.toolUse,phase:'cancelled'};delete v.toolUse.releaseOffsetMs;v.presentationCancelled=true;}return{released:false,cancelled:true};}
   let base=null;
   if(q.payload.family==='shot'){
-    const members=Array.isArray(q.payload.members)?q.payload.members:[q.payload.shot];
+    const members=Array.isArray(q.payload.members)?q.payload.members:[q.payload.shot];const rebound=hasEcho(game.save,'hoopwarden')?REBOUND.bounces:0;/* Rebound set: each shot turns off a wall (game.ts updateProjectiles) */
     const originX=game.player.x+.5+q.aim.x*.35,originY=game.player.y+.45+q.aim.y*.35;
-    for(let i=0;i<members.length;i++){const src=executablePreparedShot(members[i]),p={...src,id:i?`${q.id}-child-${i}`:`${q.id}-base`,x:originX,y:originY,hits:{},age:0,toolUseNewborn:true};game.projectiles.push(p);if(!i)base=p;}
+    for(let i=0;i<members.length;i++){const src=executablePreparedShot(members[i]),p={...src,id:i?`${q.id}-child-${i}`:`${q.id}-base`,x:originX,y:originY,hits:{},age:0,toolUseNewborn:true,...(rebound?{rebound}:{})};game.projectiles.push(p);if(!i)base=p;}
     for(const e of q.payload.echoCopies||[])(game.glyphTimers||=[]).push({at:now+e.delayMs,kind:'shot',shot:{...executablePreparedShot(q.payload.shot),id:`${q.id}-echo-${e.index||1}`,hits:{},damage:Math.max(1,Math.round(q.payload.shot.damage*e.share)),echo:true,...arcWaveEcho(q.payload.shot,q.payload.spread)/* tool-forms.ts ARC_WAVE_ECHO */}});
     if(q.payload.cloneEligible&&game.shadowCloneActive(now)&&!game.shadowClone.charging&&!game.shadowClone.boxing){const at=clonePosition(game.player,game.shadowClone),d=game.cloneAimFrom(at)||q.aim;game.projectiles.push({...executablePreparedShot(q.payload.shot),id:`${q.id}-shadow`,x:at.x+.5+d.x*.35,y:at.y+.45+d.y*.35,dx:d.x,dy:d.y,hits:{},age:0,damage:Math.max(1,Math.round(q.payload.shot.damage*SHADOW_CLONE.share)),glyphHost:null,shadow:true,toolUseNewborn:true});game.cloneEchoShot?.(game.projectiles[game.projectiles.length-1],now);/* Echo in the Shadow Clone (late-spells.ts cloneEchoes) */}
     retireArcWaves(game.projectiles,game.area); // tool-forms.ts ARC_WAVE.maxLive: the oldest crescents make room

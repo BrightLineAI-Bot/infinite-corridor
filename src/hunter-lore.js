@@ -6,9 +6,9 @@
 //
 // LORE_BIBLE_HASH is hashSeed(docs/narrative-bible.md) when LORE_PACK was last checked against it. tests/hunter-talk.test.ts fails when
 // the bible changes: read what changed, update LORE_PACK if it should, bump LORE_PACK_VERSION and set the new hash.
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1455-dec1b256e7f2";
-import { THREADS } from "./threads.js?v=r1455-dec1b256e7f2";
-import { REGION_GROUNDS, REGION_NAMES } from "./landscape.js?v=r1455-dec1b256e7f2";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1464-0a0a33f00427";
+import { THREADS } from "./threads.js?v=r1464-0a0a33f00427";
+import { REGION_GROUNDS, REGION_NAMES } from "./landscape.js?v=r1464-0a0a33f00427";
 
 export const LORE_PACK_VERSION = 2; // 2: the Bonewild's herds (narrative bible section 11)
 export const LORE_BIBLE_HASH = 1365002587;

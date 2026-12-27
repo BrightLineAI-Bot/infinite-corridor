@@ -11,12 +11,16 @@
 // per kind, and what is set: `passives` (a constellation node id for its primary form, `id:alt` for its secondary) and
 // `echoes` (Echo ids). What a passive or Echo set here does is read by constellation.ts (nodeOn/altOn) and echoes.ts
 // (activeEchoes); setting one is done there, so this module stays free of both. Balance as data.
-import { APERTURE_BANDS, apertureBand } from "./items.js?v=r1455-dec1b256e7f2";
-import { piecesNeeded, piecesToUnlock } from "./far-array.js?v=r1455-dec1b256e7f2";
+import { APERTURE_BANDS, apertureBand, refinementOpen, REFINEMENT } from "./items.js?v=r1464-0a0a33f00427";
+import { piecesNeeded, piecesToUnlock } from "./far-array.js?v=r1464-0a0a33f00427";
 
 // payPer: "gate" pays each Gate once, when it is unlocked (Tim, 2026-11-05: "the coordinates should come once per gate"), its
 // pieces + 1 for the Listener (363's "components + 1"); "kill" is releases 363-759's payment for every Listener kill.
-export const TRANSIT_LATTICE = { openTier: 13, openListeners: 1, base: { passive: 2, echo: 1 }, extra: { passive: 3, echo: 3 }, costs: [4, 4, 5, 5, 6, 6], payPer: "gate" };
+// Tim, 2026-12-27: "Let's do up 9 slots... you're just gonna want to get more. It can cost more": 9 passive slots (2 + 7 bought),
+// the four new ones at 7, 8, 9 and 10 coordinates. `costs` runs in buying order, whichever kind is bought. "After you reach one
+// thousand squares out, then you can unlock four more slots, similar to... upgrading weapons": bought passive slots past `nearPassive`
+// open only once refinement is open (items.ts refinementOpen: a town entered REFINEMENT.distance sections from Ember Refuge).
+export const TRANSIT_LATTICE = { openTier: 13, openListeners: 1, base: { passive: 2, echo: 1 }, extra: { passive: 7, echo: 3 }, nearPassive: 3, costs: [4, 4, 5, 5, 6, 6, 7, 8, 9, 10], payPer: "gate" };
 export const LATTICE_LORE = "The Transit Lattice bends the air between eventualities. Each Transit Coordinate is the place of another Lattice somewhere in the Corridor, in a history where a different passive was learned; drawn in, it merges with yours, though it was always the same Lattice. So passives from other possibilities can hold in you at once.";
 export const KINDS = ["passive", "echo"];
 
@@ -88,11 +92,15 @@ export const nextSlotCost = (save) => TRANSIT_LATTICE.costs[(save?.lattice?.extr
 export const latticePassives = (save) => (latticeOpen(save) ? (save.lattice?.passives || []) : []);
 export const latticeEchoes = (save) => (latticeOpen(save) ? (save.lattice?.echoes || []) : []);
 
+// The far passive slots (2026-12-27): the next bought passive slot waits for refinement (a town 1000 sections out).
+export const farSlotLocked = (save, kind) => kind === "passive" && (save?.lattice?.extra?.passive || 0) >= TRANSIT_LATTICE.nearPassive && !refinementOpen(save);
+export const farSlotWhy = () => `The next passive slots open once you have entered a town ${REFINEMENT.distance} sections or more from Ember Refuge.`;
 export function unlockSlot(save, kind) {
   const l = ensureLattice(save), cost = nextSlotCost(save);
   if (!KINDS.includes(kind)) return { ok: false, message: "Unknown slot." };
   if (!latticeOpen(save)) return { ok: false, message: latticeWhy(save) };
   if (l.extra[kind] >= TRANSIT_LATTICE.extra[kind]) return { ok: false, message: `The Lattice holds no more ${kind === "echo" ? "Echo" : "passive"} slots.` };
+  if (farSlotLocked(save, kind)) return { ok: false, message: farSlotWhy() };
   if (cost === null || l.coordinates < cost) return { ok: false, message: `A new slot takes ${cost} Transit Coordinates (you have ${l.coordinates}).` };
   l.coordinates -= cost; l.extra[kind]++;
   return { ok: true, message: `${cost} coordinates drawn in: the Lattice opens another ${kind === "echo" ? "Echo" : "passive"} slot (${latticeSlots(save, kind)}).` };

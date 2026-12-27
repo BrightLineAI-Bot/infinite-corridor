@@ -8,17 +8,17 @@
 // and re-exports AERIAL and RIFT_FLASH. This module never imports game.ts and holds no state: `riftAim`, `riftPress`,
 // `riftAimMark`, `riftFlashAt`, `_riftArm`, `_riftTarget`, `_riftAhead`, `castAction`, `aerialCasts`, `fall` and `glide` stay
 // on the Game. game.ts locals reach it as Game methods: armorBonus (armorGlyphBonus), tesseractHarm.
-import { relicSpellDuration } from "./relic-armor.js?v=r1455-dec1b256e7f2"; // relic armour (2026-12-24)
-import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1455-dec1b256e7f2"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION } from "./action-motion.js?v=r1455-dec1b256e7f2";
-import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, RIFT_AIM_SURFACE, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1455-dec1b256e7f2";
-import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1455-dec1b256e7f2";
-import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1455-dec1b256e7f2";
-import { closeViewAimYaw } from "./close-view.js?v=r1455-dec1b256e7f2";
-import { SHADOW_CLONE, CLONE_SURFACE } from "./late-spells.js?v=r1455-dec1b256e7f2";
-import { edgeArm } from "./hit-cast-passives.js?v=r1455-dec1b256e7f2";
-import { skillGlyphMods } from "./glyphs.js?v=r1455-dec1b256e7f2";
-import { tileLiftScale } from "./landscape.js?v=r1455-dec1b256e7f2";
+import { relicSpellDuration } from "./relic-armor.js?v=r1464-0a0a33f00427"; // relic armour (2026-12-24)
+import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1464-0a0a33f00427"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION } from "./action-motion.js?v=r1464-0a0a33f00427";
+import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, RIFT_AIM_SURFACE, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1464-0a0a33f00427";
+import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1464-0a0a33f00427";
+import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1464-0a0a33f00427";
+import { closeViewAimYaw } from "./close-view.js?v=r1464-0a0a33f00427";
+import { SHADOW_CLONE, CLONE_SURFACE } from "./late-spells.js?v=r1464-0a0a33f00427";
+import { edgeArm } from "./hit-cast-passives.js?v=r1464-0a0a33f00427";
+import { skillGlyphMods } from "./glyphs.js?v=r1464-0a0a33f00427";
+import { tileLiftScale } from "./landscape.js?v=r1464-0a0a33f00427";
 
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 // Aerial Step (moved from game.ts, where the fall code reads it): its two messages.
