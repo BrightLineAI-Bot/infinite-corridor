@@ -253,6 +253,10 @@ test('the drawing: a light hue to the aura\'s reach (deeper with heat, nothing b
   const farHalf = halos(look(1, 2500)), nearHalf = halos(look(1, 2500, 1, false, 'full', 'effects'));
   assert.equal(farHalf.length + nearHalf.length, O.max, 'every orb once'); assert.ok(farHalf.length > 0 && nearHalf.length > 0);
   assert.ok(Math.max(...farHalf.map((q) => q.orb.r)) < Math.min(...nearHalf.map((q) => q.orb.r)) + 1e-9, 'the near side swells, the far side shrinks');
+  // Tim, 2026-12-27: the orbs ride the aura ring (its radius, at ground level, no lift), and the near ones crossing her are see-through
+  assert.equal(O.lift, 0, 'on the ring, not lifted to her head'); assert.ok(O.alpha <= .5, 'a little more transparent');
+  assert.ok(Math.max(...nearHalf.map((q) => q.a)) < Math.min(...farHalf.map((q) => q.a)), 'the near ones, over her, are see-through');
+  for (const q of all(2500)) assert.ok(q.orb.x <= Math.min(AU.radius, ASCETIC_LOOK.aura.ring) + O.size / 2 * O.near * O.halo + 1e-9, `on the ring: ${q.orb.x} tiles`);
   const at = (o: any[]) => o.map((q) => q.orb.at + ':' + q.orb.r).join('|');
   assert.equal(at(all(2500, 1, true)), at(all(2500, 3.3, true)), 'reduced motion: the orbs hold still, no swelling'); assert.notEqual(at(all(2500, 1)), at(all(2500, 3.3)), 'otherwise they orbit');
   assert.equal(hue(look(1, 2500, 1, true)).pts, hue(look(1, 2500, 3.3, true)).pts, 'reduced motion: still'); assert.notEqual(hue(look(1, 2500, 1)).pts, hue(look(1, 2500, 3.3)).pts, 'otherwise its edge drifts');

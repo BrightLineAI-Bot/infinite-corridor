@@ -664,7 +664,10 @@ export const ASCETIC_LOOK = Object.freeze({
   // larger and smaller"): `max` slots lit by the stored heat on a tight ring `radius` tiles out, `size` tiles across (x `far`..`near`
   // with the orbit), `alpha` (semi-translucent), `halo` x the disc, `speed` turns a second, `bob` tiles, Standard View's `lift` tiles.
   // Never larger with more heat.
-  orbs: Object.freeze({ max: 6, radius: .75, size: .4, alpha: .65, halo: 1.3, far: .7, near: 1.15, speed: .06, bob: .04, lift: .9 }),
+  // Tim, 2026-12-27: the orbs ride the aura's ring itself (its radius, min(aura reach, aura.ring), and its squash, at ground level:
+  // `lift` 0), turning round her with her; the far ones pass behind her, the near ones over her at `front` x their alpha (see-through),
+  // and all a little more transparent (`alpha` .65 -> .5).
+  orbs: Object.freeze({ max: 6, alpha: .5, front: .55, size: .4, halo: 1.3, far: .7, near: 1.15, speed: .06, bob: .04, lift: 0 }),
   // Viscera Spikes (Standard View; Close View's solid spikes: ascetic-spikes-cv.ts): the ground splits (`crack` s), a spike of
   // crimson flesh tipped with bone thrusts up through the foe (or arcs over into the foe it curves to) by `thrust` of its life,
   // holds, and sinks from `sink`; `side` smaller spikes round its root; `height` tiles; `drops` thrown at the strike.
@@ -757,7 +760,7 @@ function drawAura(ctx, K, p, toScreen, s, t, still, low, flat) {
 }
 // The heat's orbs (ASCETIC_LOOK.orbs; Tim, 2026-12-26, of the r1445 look at low heat: "that size, before the bubbles got too large
 // and too diffuse... they rotate around, so some of them get larger and smaller"): `max` fixed slots on a tight ring `radius` tiles
-// round her, a slot lit for each share of a full store (heat / auraStore x slots), fading in; never larger or softer with more heat.
+// round her (since 2026-12-27 on the aura ring itself), a slot lit for each share of a full store (heat / auraStore x slots), fading in; never larger or softer with more heat.
 // Each is a semi-translucent red (every third gold) disc `size` tiles across with a dark halo `halo` x as wide and a pale heart.
 // They orbit at `speed` turns a second; each swells toward the near side and shrinks at the far side (`far`..`near` x its size, a
 // touch brighter near). Standard View squashes the ring like the gauge ring and lifts it `lift` tiles, so the far ones ride above
@@ -765,12 +768,12 @@ function drawAura(ctx, K, p, toScreen, s, t, still, low, flat) {
 // actors), 0 all (Close View's floor). Reduced motion: no orbit, no bob. The low tier lights half the slots, no hearts. No allocation.
 function drawOrbs(ctx, K, p, toScreen, s, t, still, low, flat, half) {
   const O = ASCETIC_LOOK.orbs, L = ASCETIC.look, k = clamp01(K.aura.heat / auraStore(asceticRate(K))), slots = low ? Math.ceil(O.max / 2) : O.max, lit = k * slots; if (!(lit > 0)) return;
-  PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT), sq = flat ? 1 : ASCETIC_LOOK.gauge.sqStd;
+  PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT), sq = flat ? 1 : .5, ringR = Math.min(K.aura.r, ASCETIC_LOOK.aura.ring); // the aura ring's own centre, radius and squash (drawAura)
   for (let i = 0; i < slots && i < lit; i++) { const a = i / slots * Math.PI * 2 + (still ? 0 : t * O.speed * Math.PI * 2), d = Math.sin(a); // d: -1 far, 1 near
     if ((half < 0 && d >= 0) || (half > 0 && d < 0)) continue;
     const on = clamp01(lit - i), near = (d + 1) / 2, sc = O.far + (O.near - O.far) * near, bob = still ? 0 : Math.sin(t * 1.7 + i * 1.3) * O.bob * s;
-    const px = x + Math.cos(a) * O.radius * s, py = y + d * O.radius * s * sq - (flat ? 0 : O.lift * s) - bob, r = O.size / 2 * s * sc, glow = .85 + .15 * near;
-    ctx.globalAlpha = O.alpha * .45 * on; ctx.fillStyle = L.deep; ctx.beginPath(); ctx.arc(px, py, r * O.halo, 0, 7); ctx.fill(); // its dark halo
+    const px = x + Math.cos(a) * ringR * s, py = y + d * ringR * s * sq - (flat ? 0 : O.lift * s) - bob, r = O.size / 2 * s * sc, glow = (.85 + .15 * near) * (!flat && d >= 0 ? O.front : 1); // in front of her: see-through
+    ctx.globalAlpha = O.alpha * .45 * on * (!flat && d >= 0 ? O.front : 1); ctx.fillStyle = L.deep; ctx.beginPath(); ctx.arc(px, py, r * O.halo, 0, 7); ctx.fill(); // its dark halo
     ctx.globalAlpha = O.alpha * on * glow; ctx.fillStyle = i % 3 ? L.blood : L.gold; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); // the orb
     if (!low) { ctx.globalAlpha = O.alpha * .85 * on * glow; ctx.fillStyle = L.goldCore; ctx.beginPath(); ctx.arc(px, py + r * .12, r * .42, 0, 7); ctx.fill(); } } // its pale heart
 }
