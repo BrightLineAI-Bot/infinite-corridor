@@ -59,7 +59,9 @@ test('the roll: about 1 in 20 fresh crossings from ring 6 out, every biome, pure
 
 // Computed on main 8ac63edd95 (release 1439; first on b03616cb9c, 1434) by the same loop: 155 crossings (40 generated before; 115 fresh that do not roll a Bonewild),
 // laid and peopled as at load, with their histories (but the new pin).
-const MAIN_DIGEST = 'e5e556e3de63d1c841835e78a6ff689ffcdd58ac08ce37d20ddc905cdb968baf'; // recaptured on main 8a881246b8 (release 1445) with the fresh fixtures' Wending Deep pin (wending 0): the same on this branch
+// Recaptured on claude/hitchcrown (crossing variety version 3, 2026-12-27): checked crossing by crossing against main 67fee5388, all 155 the
+// same but the two fresh ones that draw the Hitchcrown (their encounter pass keeps off it); the fresh histories pin version 3.
+const MAIN_DIGEST = '154297d0eab22c0acd2074dd2ac4edc319d65d7b60814e6ca332f8296ad1d8f9'; // was 'e5e556e3de63d1c841835e78a6ff689ffcdd58ac08ce37d20ddc905cdb968baf' (main 8a881246b8, release 1445, with the fresh fixtures' Wending Deep pin)
 test('the version gate: crossings generated before, and fresh ones that do not roll, regenerate byte for byte (history but the new pin)', () => {
   const hash = createHash('sha256'); let n = 0, rolled = 0;
   for (let i = 0; i < 160; i++) { const seed = `DWG${i % 6}`, rx = (i * 37) % 121 - 60, ry = (i * 53) % 113 - 56, id = `dungeon:${seed}:g1:${rx}:${ry}:dungeon-g1-${rx}-${ry}-${2000 + i}`, old = i % 4 === 0;
