@@ -166,7 +166,7 @@ export function nimbusMove(save, base) {
 // Her movement bonus with the Nimbus's part, only while she rides the cloud (game.ts movement).
 export const nimbusSpeed = (game, base) => (Number(base) || 0) + (nimbusRiding(game) ? nimbusMove(game.save, base) : 0);
 // Is she riding the cloud now (on her own feet, nothing else carrying her)? Mounts override it (Tim, 2026-12-19): a mount, the
-// Strider Rig, a boat, the robot or drone; so do the glider, the drone's lift, a dive and Mire Walk. Over water she rides as she
+// Strider Rig, a boat, the robot (not the power armor: Tim, 2026-12-27) or drone; so do the glider, the drone's lift, a dive and Mire Walk. Over water she rides as she
 // walks: swimming is her own (the cloud changes nothing about it).
 export const nimbusRiding = (game) => nimbusAside(game) === "";
 // Why she is not riding it now: "" riding; "off" not held (or no game); "down" fallen; else what carries her in its place, a key
@@ -177,7 +177,7 @@ export function nimbusAside(game) {
   if (game.area === "overworld" && aboard(s)) return "boat";
   if (striderRiding(s)) return "rig";
   if (game.mountRide?.()) return "mount";
-  if (game.mechUp?.()) return s.mech?.empowered === true ? "suit" : "robot";
+  if (game.mechUp?.() && s.mech?.empowered !== true) return "robot"; // the power armor (the empowered robot, worn) carries the Nimbus (Tim, 2026-12-27: "let the Nimbus work in the power armor")
   if (game.droneUp?.() || game.droneLift) return "drone";
   if (game.glide) return "glide";
   if (game.map?.underwater) return "dive";

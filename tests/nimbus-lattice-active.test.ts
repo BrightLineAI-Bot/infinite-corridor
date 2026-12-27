@@ -50,14 +50,14 @@ test('in a Lattice slot (worn false, handed, Headdress primary) the Nimbus is ac
   assert.ok(g.player.x >= 14, `rode up the 2-level rise (x ${g.player.x.toFixed(2)})`); assert.equal(level(g), 2);
 });
 
-test('in the robot (here the power armor) the held Nimbus gives way and says why; folded away she rides it; unfolding says so', () => {
+test('the power armor carries the Nimbus (2026-12-27); the plain robot gives way and says why; folded away she rides it; unfolding says so', () => {
   const s = latticeSave({ robot: true }); const { g, step } = plainGame(s);
-  assert.ok(g.mechUp(), 'the robot is up'); assert.ok(nimbusHeld(g.save));
+  assert.ok(g.mechUp(), 'the power armor is up'); assert.ok(nimbusHeld(g.save));
   for (let i = 0; i < 5; i++) step();
-  assert.equal(nimbusRiding(g), false, 'the robot overrides it (Tim, 2026-12-19)'); assert.equal(g.player.stepUp, 0);
-  assert.equal(nimbusAside(g), 'suit'); assert.equal(nimbusWhyNot(g), NIMBUS_WORDS.aside.suit);
+  assert.equal(nimbusRiding(g), true, 'in the power armor she rides it (Tim, 2026-12-27)'); assert.equal(g.player.stepUp, NIMBUS.stepUp); assert.equal(nimbusAside(g), ''); assert.equal(nimbusWhyNot(g), '');
+  assert.equal(drawNimbusStd(rec(), g, 40, 2000, 0, 0), true, 'drawn under the suit');
+  s.mech.empowered = false; step(); assert.equal(nimbusRiding(g), false, 'the plain robot overrides it (Tim, 2026-12-19)'); assert.equal(g.player.stepUp, 0); assert.equal(nimbusAside(g), 'robot'); assert.equal(nimbusWhyNot(g), NIMBUS_WORDS.aside.robot);
   assert.equal(drawNimbusStd(rec(), g, 40, 2000, 0, 0), false);
-  s.mech.empowered = false; assert.equal(nimbusAside(g), 'robot'); assert.equal(nimbusWhyNot(g), NIMBUS_WORDS.aside.robot);
   s.mech.active = false; step(); assert.equal(nimbusRiding(g), true, 'folded away: she rides'); assert.equal(g.player.stepUp, NIMBUS.stepUp); assert.equal(nimbusWhyNot(g), '');
   assert.ok(g.toggleMech(), 'the robot unfolds'); assert.ok(g.message.includes(NIMBUS_WORDS.unfolds), g.message); assert.equal(nimbusRiding(g), false);
   // without the Nimbus the robot's own line is unchanged
