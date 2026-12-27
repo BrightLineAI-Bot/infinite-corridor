@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1476 (this merge, #PRNUM); production serves `r1469-be3c16a6d5ac`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1476 (this merge, #1160); production serves `r1469-be3c16a6d5ac`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1476 | Claude | claude/wayglass-far / #PRNUM | Far Wayglasses chosen on the zoomed-out Atlas | Merged (#PRNUM); preview follows. |
+| 1476 | Claude | claude/wayglass-far / #1160 | Far Wayglasses chosen on the zoomed-out Atlas | Merged (#1160); preview follows. |
 | 1475 | Claude | claude/unfolder-visual / #1153 | The Unfolder reconfigures: eleven nets, forms, seams that breathe, flourishes; Close View emissive fix | Merged (#1153); preview follows. |
 | 1474 | Claude | claude/dodge-mastery / #1152 | Movement Mastery and God Hand: dodge pops feed each build's own mechanic (new module movement-mastery) | Merged (#1152); preview follows. |
 | 1473 | Claude | claude/boss-roam / #1151 | The Unfolder and Belfry roam explored ground (pool v3); the Hitchcrown spawns in any biome (hitchVersion 2) | Merged (#1151); preview follows. |
