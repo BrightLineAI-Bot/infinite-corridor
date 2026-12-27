@@ -30,7 +30,7 @@ import { COSMETICS, ownsSkin } from "./cosmetics.ts"; // Region Leads (2026-12-1
 import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.ts";
 import { rng, hashSeed } from "./random.ts";
 import { mapWidth } from "./tool-kit.ts";
-import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, takeGiftSay, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, deepHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_UNREACH, markUnreachable, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT } from "./relic-hunter.ts";
+import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, takeGiftSay, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, deepHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_UNREACH, markUnreachable, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT, leadHidden, unfoundOnly, repeatField, repeatLock } from "./relic-hunter.ts"; // (2026-12-27) LEAD_VIEW: the leads view
 import { nimbusRumour } from "./nimbus-find.ts"; // a re-homed Nimbus's lead follows it (rehomeLive, followLeads)
 import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf, fallDamage } from "./landscape.ts";
 import { canSwim } from "./water-traversal.ts";
@@ -108,7 +108,7 @@ export function relicAreaLoaded(game, area) {
   if (lead && reach && lead.cause === "tier" && Math.max(Math.abs(lead.rx - game.rx), Math.abs(lead.ry - game.ry)) > reach && rehomeFind(save, lead.field, lead.t, game.rx, game.ry)?.moved) lead = ask(); // a tier find far behind, never laid: it comes to new ground round her
   if (!lead) return tryRegionLead(game);
   const { detail, ...kept } = lead; recordRumour(save, kept, "relic-hunter"); relicLeadTold(save, lead, save.playSeconds); focusLead(game, lead);
-  sayOnArrival(game, S, RELIC_LEADS.banner, detail); game.message ||= lead.text; return lead;
+  if (!leadHidden(save, lead)) { sayOnArrival(game, S, RELIC_LEADS.banner, detail); game.message ||= lead.text; } return lead; // LEAD_VIEW "unfound": a found kind's lead stands, unsaid
 }
 // Phase 2: a relic kept for a crossing of this section whose door is not on the loaded map (or whose crossing was entered before
 // its annex was planned) passes on round the same place (region-leads.ts rehomePass); its lead and focus follow (followLeads).
@@ -192,8 +192,8 @@ function leadLock(save, r) {
 }
 export function liveFocus(game) {
   const save = game.save, live = liveRumours(save);
-  for (const r of live) if (r.kind === "relic" && r.cause === "pick") { const L = leadLock(save, r); if (L) return { ...L, by: "pick" }; }
-  for (const r of live) if (r.kind === "relic") { const L = leadLock(save, r); if (L) return { ...L, by: "lead" }; }
+  for (const r of live) if (r.kind === "relic" && r.cause === "pick" && !leadHidden(save, r)) { const L = leadLock(save, r); if (L) return { ...L, by: "pick" }; }
+  for (const r of live) if (r.kind === "relic" && !leadHidden(save, r)) { const L = leadLock(save, r); if (L) return { ...L, by: "lead" }; } // LEAD_VIEW: a hidden lead names no focus
   return null;
 }
 const pickOn = (save) => save?.relicHunt?.spider?.focus?.by === "pick";
@@ -213,7 +213,7 @@ function refreshLead(game) {
   const { rumour } = recordRumour(save, next, r.by || "relic-hunter", r.at); save.relicHunt.leads.at = n;
   const fo = sp.focus; if (fo && (fo.field === r.field && (fo.t ?? -1) === (Number.isInteger(r.t) ? r.t : -1))) setFocus(save, { ...c, by: "lead" }); // the focus follows only if it was on the old trail
   if (pinned) setCompassChoice(save, { pin: pinFor(save, rumour) });
-  game.message ||= next.text; const S = relicRuntime(game); S.turnSaid = c.id; return rumour;
+  if (!leadHidden(save, rumour)) game.message ||= next.text; const S = relicRuntime(game); S.turnSaid = c.id; return rumour;
 }
 const pinFor = (save, r) => { const zone = rumourZone(save, r); return { rx: r.rx, ry: r.ry, name: r.name || RELIC_LEADS.name, ...(zone ? { zone } : {}) }; };
 const spiderLevel = (game) => Number(game.save?.relicHunt?.spider?.level) || 1;
@@ -261,7 +261,7 @@ export function tryRegionLead(game) {
   if (one) {
     R.gauge = 0; R.tryAt = -1; if (welcome) { R.welcome = "done"; one.cause = "welcome"; }
     const { detail, ...kept } = one, { rumour } = recordRumour(save, kept, "relic-hunter"); relicLeadTold(save, one, save.playSeconds); focusLead(game, one);
-    const S = relicRuntime(game); sayOnArrival(game, S, REGION_WORDS.banner, detail); game.message ||= one.text;
+    const S = relicRuntime(game); if (!leadHidden(save, rumour)) { sayOnArrival(game, S, REGION_WORDS.banner, detail); game.message ||= one.text; }
     const pin = pinFor(save, rumour), g = save.guidance; if (mapOn(save) && !(g?.pin || g?.follow || g?.pick)) setCompassChoice(save, { pin }); // (2026-12-23) not at a level that marks nothing
     return one;
   }
@@ -293,7 +293,7 @@ function rehomeLive(game) {
     const m = rehomeFind(save, field, t, game.rx, game.ry); if (!m?.moved) continue;
     const fo = save.relicHunt.spider.focus; if (fo?.field === field && (fo.t ?? -1) === t && fo.by !== "pick") setFocus(save, { ...fo, rx: q.rx, ry: q.ry, by: fo.by === "series" ? "series" : "lead" });
     save.relicHunt.leads.at = n; const way = wayWords(q.rx - game.rx, q.ry - game.ry), d = Math.max(Math.abs(q.rx - game.rx), Math.abs(q.ry - game.ry));
-    game.message ||= guideText(save, RELIC_WORDS.rehomed(siteName(field) || "the relic", way, d), `find:${field}:${t}`, q.rx, q.ry, game.rx, game.ry); return q;
+    if (!(unfoundOnly(save) && r.kind === "relic" && repeatField(save, field))) game.message ||= guideText(save, RELIC_WORDS.rehomed(siteName(field) || "the relic", way, d), `find:${field}:${t}`, q.rx, q.ry, game.rx, game.ry); return q;
   }
   return null;
 }
@@ -317,7 +317,7 @@ const siteWords = (q, site) => (annexHome(q) ? `${site} ${RELIC_WORDS.within}` :
 export function relicPickList(game, max = 40) {
   const save = game?.save, sp = save?.relicHunt?.spider; if (!sp?.owned) return null;
   const R = regionRecord(save), RH = save.relicHunt.rehome || {}, charges = Number(RH.charges) || 0, gauge = Math.round(((R?.gauge || 0) / TRIANGULATION.full) * 100);
-  const tier = apertureTier(save.perception?.aperture || 0), reach = RELIC_LEADS.rehome.reach, here = game.questSection?.() || { rx: game.rx, ry: game.ry }, rows = [], fo = sp.lock || sp.focus;
+  const tier = apertureTier(save.perception?.aperture || 0), reach = RELIC_LEADS.rehome.reach, here = game.questSection?.() || { rx: game.rx, ry: game.ry }, rows = [], fo = sp.lock || sp.focus, hide = unfoundOnly(save); let hidden = 0;
   eachSite(save, (field, t, site, rx, ry, x, y, name, cls) => {
     if (field === RELIC_HUNTER.significant.skins) return; // a skin's cache is the spider's to sense, not a hunt to choose
     const d = Math.max(Math.abs(rx - here.rx), Math.abs(ry - here.ry)); // (2026-12-24) a tiered relic keeps one waiting copy (sky-hammer.ts TIER_KEEP): that copy is listed at any tier and distance
@@ -329,6 +329,7 @@ export function relicPickList(game, max = 40) {
     // (2026-12-24, Tim: "once you have unlocked or found it, then they can start taking off the smoke and mirrors") a relic kind she
     // has found is named ("Atlas Stone — a titan's plinth, Infinite tier 18"); one never found keeps its site's words alone, marked new
     const got = huntFieldFound(save, field), rel = got ? huntFieldRelic(field) : null, isNew = got === false;
+    if (hide && got === true) { hidden++; return; } // (2026-12-27) LEAD_VIEW "unfound": an upgrade copy of a relic found is not listed (it still waits)
     const named = field === REGION_CACHE.field ? REGION_CACHE.site : rel ? `${rel.name} — ${name}` : name, label = t >= 0 && field !== REGION_CACHE.field && field !== SKINS.field && field !== PENT.field ? `${named}, Infinite tier ${t}` : named;
     rows.push({ id, field, t, site, rx, ry, name: label, cls, d, group: got === false ? 0 : got === null ? 1 : 2, ...(isNew ? { isNew: true } : {}), way: where === RELIC_GUIDE.close || where === "in this section" ? "" : where.split(", ")[0], where, hunting: fo?.id === id, ...(step ? { step } : {}), ...(far ? { far: true, warn: RELIC_WORDS.farRow(d) } : {}) });
   });
@@ -337,7 +338,7 @@ export function relicPickList(game, max = 40) {
   rows.sort((a, b) => a.group - b.group || b.t - a.t || a.d - b.d || (a.id < b.id ? -1 : 1));
   // a skin to hunt while any is unowned (RELIC_LEADS.skins): the next hunted cache, made when it is chosen
   if (!rows.some((r) => r.field === SKINS.field) && skinsLeft(save)) rows.push({ id: SKIN_NEXT, field: SKINS.field, t: -1, site: "", rx: here.rx, ry: here.ry, name: SKINS.site, cls: "unique", d: -1, way: "", hunting: false, next: true });
-  return { ready: charges > 0 || (R?.gauge || 0) >= TRIANGULATION.full, charges, gauge, rows: rows.slice(0, max) };
+  return { ready: charges > 0 || (R?.gauge || 0) >= TRIANGULATION.full, charges, gauge, rows: rows.slice(0, max), hidden };
 }
 // THE RELIC CATALOGUE (Journal → Quests → Relic hunts; Tim, 2026-12-24: "it shouldn't tell you what it is or what you're looking for
 // before you found it"): the relic weapons and tools she has found, each by name with its one line (relic-trade.ts RELIC_TRADE.relics),
@@ -345,9 +346,10 @@ export function relicPickList(game, max = 40) {
 // never named. Read only.
 export function relicCatalogue(game) {
   const save = game?.save; if (!save) return null;
-  const here = game.questSection?.() || { rx: game.rx, ry: game.ry }, found = [];
+  const here = game.questSection?.() || { rx: game.rx, ry: game.ry }, found = [], hide = unfoundOnly(save);
   for (const r of RELIC_TRADE.relics) {
     if (!relicFlagSet(save, r.id)) continue;
+    if (hide) { found.push({ id: r.id, name: r.name, blurb: r.blurb, wait: null, waitHidden: true }); continue; } // LEAD_VIEW "unfound": its upgrade copy is not told
     let wait = null; eachSite(save, (field, t, site, rx, ry, x, y, name) => { if (field !== r.hunt || site) return; if (!wait || t > wait.t) wait = { t, name, rx, ry, where: guideWords(save, `find:${field}:${t}`, rx, ry, here.rx, here.ry) }; });
     found.push({ id: r.id, name: r.name, blurb: r.blurb, wait });
   }
@@ -385,14 +387,22 @@ export function pickRelicHunt(game, id) {
   if (moved) followLeads(game); // a pair's lead to the find just re-homed follows it now
   return { ok: true, message: (game.message = row.far ? `${lead.text} ${RELIC_WORDS.farPick(row.d)}` : lead.text), lead: rumour, ...(row.far ? { far: true } : {}) };
 }
+// (2026-12-27, relic-hunter.ts LEAD_VIEW) Whether a compass pin is on a relic lead the view hides now: the compass then points as if
+// nothing were pinned (main.ts navigationTargets), and the pin itself is kept, so "All" brings the needle back. Read only.
+export function relicPinHidden(save, pin) {
+  if (!pin || pin.name !== RELIC_LEADS.name || !unfoundOnly(save)) return false;
+  for (const r of liveRumours(save)) if (r.kind === "relic" && r.rx === pin.rx && r.ry === pin.ry) return leadHidden(save, r);
+  return false;
+}
 // (2026-12-23) What the spider follows now, for the "Now hunting" card and the chat: { on, id, name, step, where, why, whyKey,
 // compass, compassOn } (RELIC_HUNT words). `where`: its way at the spider's level from her section (relic-hunter.ts guideWords), or
 // "in this dungeon" inside the crossing that keeps it. Read only; built when the page or the chat asks.
 export function relicHuntNow(game) {
   const save = game?.save, sp = save?.relicHunt?.spider; if (!sp?.owned) return null;
-  const H = RELIC_HUNT, L = sp.lock || sp.focus, g = save.guidance || {}, live = liveRumours(save).find((r) => r.kind === "relic" && L && leadFocusId(r) === L.id) || null;
-  const compassOn = !!live && compassOnHunt(save, live), others = liveRumours(save).filter((r) => (r.kind === "relic" || r.kind === "nimbus") && r !== live && typeof r.text === "string").map((r) => `${RELIC_HUNT.other}: ${r.text}`); // a lead that is not the hunt: words only
-  const compass = compassOn ? H.compass(H.compassRelic) : g.follow ? H.compass(g.follow.name || H.compassQuest) : g.pin ? H.compass(g.pin.name === RELIC_LEADS.name ? RELIC_LEADS.name.toLowerCase() : g.pin.name || "a place on the Atlas") : g.pick ? H.compass(H.compassPick) : H.compassNone;
+  const H = RELIC_HUNT, L0 = sp.lock || sp.focus, L = unfoundOnly(save) && repeatLock(save, L0) ? null : L0, g = save.guidance || {}, live = liveRumours(save).find((r) => r.kind === "relic" && L && leadFocusId(r) === L.id) || null;
+  const compassOn = !!live && compassOnHunt(save, live), others = liveRumours(save).filter((r) => (r.kind === "relic" || r.kind === "nimbus") && r !== live && typeof r.text === "string" && !leadHidden(save, r)).map((r) => `${RELIC_HUNT.other}: ${r.text}`); // a lead that is not the hunt: words only
+  const pinOff = !g.follow && relicPinHidden(save, g.pin); // LEAD_VIEW: the compass passes a hidden lead's pin over
+  const compass = compassOn ? H.compass(H.compassRelic) : g.follow ? H.compass(g.follow.name || H.compassQuest) : pinOff ? H.compassNone : g.pin ? H.compass(g.pin.name === RELIC_LEADS.name ? RELIC_LEADS.name.toLowerCase() : g.pin.name || "a place on the Atlas") : g.pick ? H.compass(H.compassPick) : H.compassNone;
   if (!L) return { on: false, text: H.none, compass, compassOn: false, others };
   const whyKey = sp.lock ? "lock" : L.by === "pick" ? "pick" : L.by === "series" ? "series" : L.by === "lead" ? "lead" : "auto", here = game.questSection?.() || { rx: game.rx, ry: game.ry };
   const q = L.src === "find" ? findRecord(save, L.field, Number.isInteger(L.t) ? L.t : -1) : null, home = q ? annexHome(q) : null, key = game.areaStateId?.() || "";
