@@ -379,6 +379,15 @@ const ECHO_HINTS = {
   belfry: "Vesper: every fourth dodge rings a bell at your feet, striking and staggering the foes round you.",
   // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): its first fall.
   greatOctopus: "Eight Minds: weapons, tools and skills also read your highest stat at 60%, when that is more.",
+  // The Boss Echoes (2026-12-27; echoes.ts BOSS_ECHO): each its boss's first kill.
+  lastForeman: "Cave-In: where your dodge ends, a shockwave staggers the foes round you; it grows with Might.",
+  linesman: "Shear Line: your dodge strings a wire that snaps in quick cuts, Crippling; it grows with Finesse.",
+  gloomvast: "Gloam Nova: your dodge leaves a nova that bursts a moment later and slows; it grows with Focus.",
+  tollwarden: "Kiln Toll: with stamina to spare, a dodge pays more of it for a great burst where it ends.",
+  helmSovereign: "Holding Course: while a spell or summon of yours runs, your dodge echoes it in a burst.",
+  titheWagon: "The Tithe: melee hits lay tithes on foes; your next dodge collects them all.",
+  mouldKeeper: "Second Casting: a charged release that lands is struck again by a clay copy of the blow.",
+  ligature: "Bound Ward: casting binds a brief ward that takes the edge off blows, then bursts.",
 };
 for (const [id, hint] of Object.entries(ECHO_HINTS)) {
   const parent = MINION_ECHOES[id] ? creatureOf(MINION_ECHOES[id]) : null, who = creatureOf(id), the = /^the /i.test(who) ? who.replace(/^The /, "the ") : `${/^[AEIOU]/.test(who) ? "an" : "a"} ${who}`;
