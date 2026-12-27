@@ -147,7 +147,7 @@ test('3. version 1 claims are exactly as before; version 2 is deterministic and 
     } return { n, digest: hashSeed(out.join('|')) }; };
   assert.deepEqual(run(1), { n: 10306, digest: 519457028 }, 'the claims of POOL version 1, recorded before version 2');
   assert.deepEqual(run(2), run(1), 'a fresh journey (every beast unmet, every boost equal) claims as version 1: the same rolls, the same pick');
-  const s = save('ROTATE'); assert.equal(poolVersion(s), 2); const r = ensureBeastRotation(s); r.sections = 10000;
+  const s = save('ROTATE'); assert.equal(poolVersion(s), POOL.version /* 3 since the roam (2026-12-27): it keeps the rotation */); const r = ensureBeastRotation(s); r.sections = 10000;
   const tally = (v) => { const ids = []; for (let i = 0; i < 4000; i++) ids.push(poolClaim(s, 60 + (i % 300), -300 + Math.floor(i / 300), () => true, undefined, v)); return ids; };
   for (const id of WORLD_BEAST_IDS) r.lastMet[id] = 10000; delete r.lastMet.mountainTurtle; // every beast just met but the Turtle
   const c = {}; let claims = 0; for (let i = 0; i < 60000; i++) { const id = poolClaim(s, 60 + (i % 300), -300 + Math.floor(i / 300), () => true); if (id) { claims++; c[id] = (c[id] || 0) + 1; } }

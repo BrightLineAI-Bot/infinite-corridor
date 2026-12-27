@@ -1,7 +1,7 @@
 // The Hitchcrown (Tim, 2026-12-27: the third boss of his new catalogue): a parasite crown-creature, a crab-sized crown of bone and wet red
 // ribbons that rides ordinary monsters and leaps from host to host, giving each one its own savage upgrade. Crossings and keeps from ring
 // HITCH.ring (a new crossing variety version, crossing-variety.ts CROSSING_VARIETY.kin, version 3; keeps by their own pin) and new ground
-// near the Blight Mire (an Atlas pin, hitchVersion). It always comes with hosts of its own (HITCH_SPAWN.hosts), and a room's other creatures serve too.
+// (an Atlas pin, hitchVersion): near the Blight Mire at version 1, in any biome since version 2 (the Mire still its home, HITCH_SPAWN). It always comes with hosts of its own (HITCH_SPAWN.hosts), and a room's other creatures serve too.
 //
 // Its moves (each marked on the ground a beat before it lands; the marks are its own pool, drawn by hitch-render.ts):
 //   hitchLunge  Crowned Lunge (riding): the host lunges along a marked lane at its own (crowned) speed.
@@ -94,7 +94,11 @@ const RIDE_MOVES = Object.freeze(["hitchLunge", "hitchLash"]), FOOT_MOVES = Obje
 // lemur troupe or the Hoopwarden, so no section another would claim changes hands. Its spot: firm, safe, level ground (`room` tiles joined,
 // its 5 × 5 open), `fromEdge` in and `clearOf` from every object and creature; its `hosts` stand round it `spread` tiles off, of the kinds
 // the section already holds (else `fallback`).
-export const HITCH_SPAWN = f({ version: 1, key: "hitchcrown", perThousand: 320, biomes: ["blight", "swamp"], fromEdge: 5, clearOf: 2.5, room: 60, pad: 2,
+// Version 2, the roam (Tim, 2026-12-27: "I want to be able to find them in the open world"): new ground of ANY biome from ring HITCH.ring,
+// at `roam.perThousand` of those sections, and still at `perThousand` in its home biomes (`biomes`, the boost). Ground first seen at
+// version 1 keeps version 1's rule and roll (its Atlas pin: game.ts hitchVersion). `keepVersion`: the keep floors' roll namespace
+// (hitchKeepRoll), version 1's in every version, so keeps (and crossings, crossing-variety.ts) are as they were.
+export const HITCH_SPAWN = f({ version: 2, key: "hitchcrown", perThousand: 320, biomes: ["blight", "swamp"], roam: f({ from: 2, perThousand: 20 }), keepVersion: 1, fromEdge: 5, clearOf: 2.5, room: 60, pad: 2,
   hosts: 2, spread: 2.2, fallback: ["riftLynx", "thunderhorn", "veilSpinner"], avoid: /toxic|murk|bog|mire|water|lava|abyss|ocean|sea|pit/i });
 // In a crossing or a keep (crossing-variety.ts crossingKinSpawns, hitchKeepSpawns): `hosts` round it, of the place's own roster.
 export const HITCH_KIN = f({ hosts: 3, spread: 2.2, fallback: ["rootBrute", "coilStalker", "ashling"], keepPerThousand: 80 });
@@ -156,7 +160,7 @@ export const hitchDmg = (e, id) => Math.max(1, Math.ceil((Number(e.damage) || 1)
 // A creature it may ride: an ordinary one, an elite, or (by decree) a guardian; never another beast with a body of its own, a boss of
 // the world, a person, anything flying, hidden or harmless, nor one another crown rides. `w.hostKind(kind)` (the game's: never a
 // one-of kind) has the last word.
-const NOT_HOST = Object.freeze(["worldBeast", "questingBeast", "landCrab", "croc", "hoopwarden", "bruiser", "lemurTroupe", "seaKind", "illusion", "mirrorClone", "ambient", "passiveBehavior", "stalker", "stalkerKin",
+const NOT_HOST = Object.freeze(["worldBeast", "questingBeast", "landCrab", "croc", "hoopwarden", "hingePair", "bruiser", "lemurTroupe", "seaKind", "illusion", "mirrorClone", "ambient", "passiveBehavior", "stalker", "stalkerKin",
   "stalkerDecoy", "gatePredator", "farArrayBoss", "farArraySummon", "fracWarden", "astralMount", "astralCompanionOf", "astralOwner", "mount", "untargetable", "hidden", "canopyActor", "skirmishId", "watcherBoss",
   "watcherReflection", "morphWorm", "pentFinaleBeast", "thrall", "dinoWild", "retreating", "passingBeast", "playing", "blobRemnant", "friendly", "flying", "aloft", "mothChrysalis", "seedRealmHeart", "gloomFinale", "beastHotelOpponent"]);
 const BIG_KINDS = Object.freeze(["unfolder", "belfry", "skyWhale", "greatOctopus", "mushroomGuy", "npc", "psychicCrystal", "astralWorm", "astralMirage", "voidWalker", "triceratops"]);
@@ -413,11 +417,11 @@ const RING = (rx, ry) => Math.floor(Math.hypot(Number(rx) || 0, Number(ry) || 0)
 // Pentagon, underwater or the sky, nor beside another lesser beast, the Foundry Bailiffs, a lemur troupe or the Hoopwarden.
 export function hitchSpawns(map, seed, rx, ry, V = 0, hostKind = null) {
   const T = HITCH_SPAWN;
-  if (V !== T.version || !map || RING(rx, ry) < HITCH.ring) return [];
+  if (!(V >= 1 && V <= T.version && Number.isInteger(V)) || !map || RING(rx, ry) < HITCH.ring) return []; // every version a section may be pinned at
   if (map.settlement || map.hamlet || map.farDomain || map.canopy || map.greatBuilding || map.building || map.keep || map.pentagon || map.underwater || map.skyland || map.seedRealm) return [];
-  if (!T.biomes.includes(map.landscape?.biome)) return [];
+  const home = T.biomes.includes(map.landscape?.biome); if (!home && V < T.roam.from) return []; // version 1: its home biomes only
   if ((map.enemySpawns || []).some((q) => LESSER_BEASTS.includes(q.kind) || q.bruiser || q.lemurTroupe || q.hoopwarden || q.kind === "hoopwarden" || q.kind === HITCH_KIND)) return [];
-  const key = `${seed}:${T.key}:v${T.version}:${rx}:${ry}`; if (hashSeed(key) % 1000 >= T.perThousand) return [];
+  const key = `${seed}:${T.key}:v${V}:${rx}:${ry}`; if (hashSeed(key) % 1000 >= (home ? T.perThousand : T.roam.perThousand)) return [];
   const width = 32, tiles = map.tiles || [], busy = [...(map.objects || []), ...(map.enemySpawns || [])];
   const ok = (x, y) => { if (x < 0 || y < 0 || x >= width || y >= width) return false; const t = tiles[y * width + x]; if (!t || t.structure || t.buildingId || t.canopy || t.environment || t.hazard || t.stair || t.door || t.water || T.avoid.test(String(t.kind || ""))) return false; const g = crocGround(t); return g === "soft" || g === "rock"; };
   const region = new Int16Array(width * width).fill(-1), sizes = [], stack = [];
@@ -446,7 +450,7 @@ function hostKinds(spawns, hostKind, fallback) {
 // A place's own ordinary kinds (a keep's floor), for its hosts.
 export const hitchPlaceKinds = (spawns) => hostKinds(spawns, null, []);
 // The keep floor roll (game.ts generatePinnedDungeon, a keep's floor first generated from now on): whether it holds the Hitchcrown.
-export function hitchKeepRoll(seed, id, ring) { return (Number(ring) || 0) >= HITCH.ring && hashSeed(`${seed}:hitchcrown:keep:v${HITCH_SPAWN.version}:${id}`) % 1000 < HITCH_KIN.keepPerThousand; }
+export function hitchKeepRoll(seed, id, ring) { return (Number(ring) || 0) >= HITCH.ring && hashSeed(`${seed}:hitchcrown:keep:v${HITCH_SPAWN.keepVersion}:${id}`) % 1000 < HITCH_KIN.keepPerThousand; }
 export function hitchKinGroup(id, cx, cy, kinds, fits, _key = id) {
   const K = HITCH_KIN, list = kinds?.length ? kinds : K.fallback, turn = frac(`${id}:turn`) * TAU, out = [{ id, kind: HITCH_KIND, x: cx, y: cy, hitchcrown: true, boss: false }];
   for (let i = 0; i < K.hosts; i++) { const a = turn + i * TAU / K.hosts, x = Math.round(cx + Math.cos(a) * K.spread), y = Math.round(cy + Math.sin(a) * K.spread);

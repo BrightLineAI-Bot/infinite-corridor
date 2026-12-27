@@ -167,6 +167,15 @@ export function nightHawkCut(game, now, hits, base, dx, dy, birds = 1, channelOk
   let last = null; for (let i = 0; i < birds; i++) last = sendDive(game, K, hits, base, dx, dy) || last;
   return last;
 }
+// Movement Mastery (movement-mastery.ts, Tim 2026-12-27: "the crow, Night Hawk, passive for the Fourfold Daggers"): a dodge pop struck
+// `e`: `birds` blackbirds dive on it as a cut's would, each `N.dive.share` of `base` (the weapon's normal hit), from the same bird pool
+// under the same `dive.cap`. Only while Night Hawk is on. Returns the birds sent.
+const POP_HIT = [null]; // one foe, reused (no allocation a pop)
+export function hawkPopDive(game, e, base, birds = 1) {
+  if (!game?.save || !nightHawkOn(game.save) || !hittable(e)) return 0; const K = nightHawkState(game), p = game.player; POP_HIT[0] = e; let n = 0;
+  const dx = fx(e) - (p.x + .5), dy = fy(e) - (p.y + .45); for (let i = 0; i < birds; i++) if (sendDive(game, K, POP_HIT, base, dx, dy)) n++;
+  POP_HIT[0] = null; return n;
+}
 function sendDive(game, K, hits, base, dx, dy) {
   const p = game.player, cx = p.x + .5, cy = p.y + .45, dl = Math.hypot(dx, dy) || 1, ax = (Number(dx) || 1) / dl, ay = (Number(dy) || 0) / dl;
   let live = 0; for (const b of K.birds) if (b.on && b.kind === DIVE) live++;
