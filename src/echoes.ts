@@ -20,6 +20,7 @@ import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-pa
 import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.ts"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
 import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.ts"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
 import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.ts"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.ts"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
 import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.ts"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
@@ -220,6 +221,9 @@ ECHOES[LIMBS_ECHO_ID] = { ...LIMBS_ECHO };
 // id, so it is certain on its first fall (echoDrop: a world beast) and caught up on load for a whale slain before (grantSlainEchoes reads
 // save.worldBeasts). Spells load the weapon; weapon and tool hits hurry the spells.
 ECHOES[PAYLOAD_ECHO_ID] = { ...PAYLOAD_ECHO };
+// The Unfolder (Tim, 2026-12-26; unfolder.ts FOLD, unfolder-hooks.ts unfolderRiftStep): each Rift Step leaves a stone face that stamps
+// down. Its id is the Unfolder's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
+ECHOES[FOLD_ECHO_ID] = { ...FOLD_ECHO };
 // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): a passive Echo with no trigger of its own: while set, items.ts
 // scalingRanks reads it (eightMindsRanks). Its id is the world beast's (and the pack kind's), so it is taken as every world beast's is:
 // certain on the first fall (`certain`, echoDrop; a hatch-born one too), or on load for an octopus slain before (grantSlainEchoes).

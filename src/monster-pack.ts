@@ -29,6 +29,8 @@ import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, b
 import { trioVector } from "./bruiser-squad.ts"; // their squad brain
 import { SKY_WHALE_ATTACKS, SKY_WHALE_MOVES, SKY_WHALE_KIND } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
 import { whaleFrame, installWhaleKit, resetWhaleRuntime, whalePoseDefaults } from "./sky-whale-moves.ts"; // its runtime: its own frame, never the shared brain
+import { UNFOLDER_ATTACKS, UNFOLDER_MOVES, UNFOLDER_KIND } from "./unfolder.ts"; // the Unfolder (Tim, 2026-12-26)
+import { unfolderFrame, installUnfolderKit, resetUnfolderRuntime, unfolderPoseDefaults } from "./unfolder-moves.ts"; // its runtime: its own frame, never the shared brain
 import { OCTO_ATTACKS, OCTO_MOVES, OCTO_NAME } from "./great-octopus.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
 export { OCTO_KIND as AEROMANTLE_KIND } from "./great-octopus.ts"; // its kind, for modules that name it by this word (bestiary-lore.ts)
 import { OCTO_START, OCTO_RUN, installOctopusKit, octoFrame, octoTick, octoCan, octoVector, resetOctoRuntime, octoPoseDefaults, octoEndAttack } from "./octopus-moves.ts"; // its runtime
@@ -391,6 +393,7 @@ export const ATTACK_MODULES = {
   ...IRON_ATTACKS, // the Augerjaw (iron-croc.ts; every other number is in IRON)
   ...BRUISER_ATTACKS, // the Foundry Bailiffs and their sentry (bruisers.ts; every other number is in BRUISER)
   ...SKY_WHALE_ATTACKS, // Thunderbelly (sky-whale.ts; its own frame runs them: sky-whale-moves.ts)
+  ...UNFOLDER_ATTACKS, // the Unfolder (unfolder.ts; its own frame runs them: unfolder-moves.ts)
   ...OCTO_ATTACKS, // the Aeromantle (great-octopus.ts; every other number is in OCTO)
   ...LEMUR_ATTACKS, // the lemurs (lemurs.ts; every other number is in LEMUR)
   ...SUN_ATTACKS, // the Sun Titan (sun-titan.ts; every other number is in SUN)
@@ -1339,6 +1342,15 @@ export const MONSTER_PACK = {
     palette: ["#cfa86c", "#40566b", "#dcd4c0", "#64e3d2"], render: "skyWhale", tags: ["beast", "flier", "machine"],
     lore: "A whale that swims through the sky, long as a ship, its back a great ribbed gasbag of stitched, sun-bleached gores that all meet at its nose. Below them it is still whale: slate hide, a cream belly scored with long grooves, and heavy-lidded amber eyes that watch you warily. Its tail is an airship's: a great fan, then a cross of fins. Clean pewter fittings sit along it: a gondola keel faired into its belly with clamshell bay doors, ducted fans at the tips of its short stabilisers, a brass steam valve on its crown and a pair of repeating guns on its flanks that rake the ground in strafing runs. It is a bomber. Salvos of rockets climb out of its bay, homing rockets turn after you, bombs fall in a stick along its path, and once in a while it lowers a great bomb that raises a towering cloud. High up it is beyond your blade; strike it when it swoops low, or tear its gasbag panels until it sags.",
   },
+  // The Unfolder (Tim, 2026-12-26; unfolder.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.unfolder), never an ordinary
+  // creature (prototypeOnly, unique); its Echo, Fold, is its world-beast id's (echoes.ts ECHOES.unfolder), not the pack's.
+  unfolder: {
+    id: "unfolder", prototypeOnly: true, noEcho: true, name: "The Unfolder", epithet: "The Stone That Opens", unique: true,
+    stats: [400, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "fly", brain: "artillery",
+    attacks: [...UNFOLDER_MOVES], bossAttacks: [],
+    palette: ["#d8d1c1", "#b8955a", "#f0c75e", "#fff6d6"], render: "unfolder", tags: ["beast", "flier", "construct"],
+    lore: "A cube of pale stone, taller than a house, turning slowly in the air with gold running in its seams. Shut, nothing marks it: blows ring off its faces. Then it opens: its six faces swing out on their hinges and lie flat as a net, a cross or a line or a ring of walls, and stamp down on whatever stands beneath. Inside it, where the faces meet, a light hangs in the shape of two pyramids joined at their bases, and that is where it can be hurt. Hurt badly, it opens a second cube from inside the first, turning the other way.",
+  },
   pachy: {
     id: "pachy", name: "The Pachydomus", epithet: "The Dome That Waits", unique: true,
     stats: [360, 18, 0], form: { scale: 1.8 }, sizeClass: "huge", movement: "walk", brain: "restless",
@@ -1503,6 +1515,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === "mireCroc" || kind === "ironCroc" ? crocPoseDefaults() : {}),
     ...(isBruiserKin({ kind }) ? bruPoseDefaults() : {}),
     ...(kind === SKY_WHALE_KIND ? whalePoseDefaults() : {}),
+    ...(kind === UNFOLDER_KIND ? unfolderPoseDefaults() : {}),
     ...(kind === "greatOctopus" ? octoPoseDefaults() : {}),
     ...(kind === "lemur" ? lemurPoseDefaults() : {}),
     ...(kind === "sunTitan" ? sunPoseDefaults() : {}),
@@ -1564,6 +1577,7 @@ export function resetPackRuntime(enemy) {
   if (isLemur(enemy)) resetLemurRuntime(enemy); // the lemurs: no move resumes, every limb home, a climb ended at its foot
   if (enemy.kind === "greatOctopus") resetOctoRuntime(enemy); // the Aeromantle: no move or hold resumes; aloft it stays aloft; an ink cloud burns on
   if (isBruiserKin(enemy)) resetBruiserRuntime(enemy); // the Foundry Bailiffs: no move, hold or relay resumes; rounds, grenades and the sentry carry on
+  if (enemy.kind === UNFOLDER_KIND) resetUnfolderRuntime(enemy); // the Unfolder: no move resumes; it closes and drifts; its marks, lines and walls go
   if (enemy.kind === SKY_WHALE_KIND) resetWhaleRuntime(enemy); // Thunderbelly: no move resumes; it cruises (a sag climbs out); rockets, bombs and clouds carry on
   if (enemy.kind === "kingCobra") resetCobraRuntime(enemy); // the King Cobra: no move or hazard resumes; whatever it held is let go
   if (enemy.kind === "sunTitan") resetSunRuntime(enemy); // the Sun Titan: no move, hazard, darkness or hop resumes; its void-touched clock is kept
@@ -5710,7 +5724,7 @@ export function updatePackMonster(e, w) {
   if (e.pack && w.dt > 0) { if (w.bossPace && bossPaced(e)) e.pack.paced = true; else delete e.pack.paced; if (e.pack.paced && worldBossPaced(e)) e.pack.worldPaced = true; else delete e.pack.worldPaced; } // release 421 (a paused frame changes nothing)
   if (e.kind === "astralWorm" || e.kind === "astralMirage") { if (w.dt > 0) updateAstralActor(e, w); return; }
   if (e.kind === "voidWalker" && !(w.dt > 0)) return;
-  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (isBruiserKin(e)) bruiserFrame(e, e.pack || {}, w); if (e.kind === SKY_WHALE_KIND) whaleFrame(e, e.pack || {}, w); if (e.kind === "greatOctopus") octoFrame(e, e.pack || {}, w); if (isLemur(e)) lemurFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
+  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (isBruiserKin(e)) bruiserFrame(e, e.pack || {}, w); if (e.kind === SKY_WHALE_KIND) whaleFrame(e, e.pack || {}, w); if (e.kind === UNFOLDER_KIND) unfolderFrame(e, e.pack || {}, w); if (e.kind === "greatOctopus") octoFrame(e, e.pack || {}, w); if (isLemur(e)) lemurFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
   if (e.spinoHeldBy && spinoHolds(e, w)) return; // in the Spinosaurus's jaws: it does nothing until let go
   if (e.stegoHeldBy && stegoHolds(e, w)) { if (e.pack?.attack) endAttack(e, e.pack); return; } // the dino duel: the Spinosaurus in the stego's jaws, shaken
   if ((e.apatoHeldBy || e.apatoDazed > 0 || e.apatoVenom > 0) && w.dt > 0 && apatoAfflicted(e, e.pack, w)) return; // the dino duel: coiled in the Earth Apatosaurus's neck, or dazed by its venom (earth-apato.ts)
@@ -5720,6 +5734,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "landCrab" && crabFrame(e, s, w)) return; // the Land Crab: its feet, hazards, Captain Mushroom and the grab's guard (land-crab.ts)
   if (isCroc(e) && crocFrame(e, s, w)) return; // the crocodiles: the burrow's clocks, a strike, hazards, wake and the grab's guard (croc-burrow.ts)
   if (isLemur(e) && lemurFrame(e, s, w)) return; // the lemurs: their pools, limbs in the air and borrowed limbs' clocks (lemur-moves.ts)
+  if (e.kind === UNFOLDER_KIND && unfolderFrame(e, s, w)) return; // the Unfolder: its drift, shell, moves and pools, all its own (unfolder-moves.ts); a retreat goes on to fleeStep
   if (e.kind === SKY_WHALE_KIND && whaleFrame(e, s, w)) return; // Thunderbelly: its flight, panels, moves and pools, all its own (sky-whale-moves.ts); a retreat goes on to fleeStep
   if (e.kind === "greatOctopus" && octoFrame(e, s, w)) return; // the Aeromantle: its medium, altitude, pools, the hold's guard, the hatch entry (octopus-moves.ts)
   if (isBruiserKin(e) && bruiserFrame(e, s, w)) return; // the Foundry Bailiffs: the squad board, the hold's guard, rounds, grenades, the sentry's clock, the relay (bruiser-moves.ts)
@@ -6675,6 +6690,7 @@ installCrabKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLengt
 installCrocKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the crocodiles' burrow (croc-burrow.ts) likewise
 installLemurKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the lemurs (lemur-moves.ts)
 installWhaleKit({ damageOf, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // Thunderbelly (sky-whale-moves.ts)
+installUnfolderKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Unfolder (unfolder-moves.ts): the world-boss pacing stretches its wind-ups
 installBruiserKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Foundry Bailiffs (bruiser-moves.ts) likewise
 installOctopusKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Aeromantle (octopus-moves.ts) likewise
 installSunKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, attackReady, availableAttacks, bossPoise: (e, s, w) => bossPoiseOf(e) ? bossPoise(e, s, w) : false }); // the Sun Titan's module (sun-titan.ts) likewise, with its own pick // the King Cobra's module (king-cobra.ts) likewise

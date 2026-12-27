@@ -206,6 +206,7 @@ import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser, tuneCros
 import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.ts"; // their hooks: thin, one line each
 import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
 import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhaleLandHit, skyWhaleTick, skySeaTune, skySeaTick } from "./sky-whale-hooks.ts"; // its hooks: thin, one line each
+import { unfolderBounce, unfolderTick, unfolderRiftStep, unfolderSlain } from "./unfolder-hooks.ts"; // the Unfolder (Tim, 2026-12-26): its hooks, thin, one line each
 import { octoWorld, octoGrabInput, octoSlain, octoTune } from "./octopus-hooks.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18): its hooks, one line each
 import { LEMUR_SPAWN, lemurSpawns, lemurSlainBefore, lemurFromSpawn } from "./lemurs.ts"; // the lemurs (Tim, 2026-12-16)
 import { lemurWorld, lemurLandHit, lemurSlain } from "./lemur-hooks.ts"; // their hooks: thin, one line each
@@ -7748,7 +7749,7 @@ export class Game {
     Object.assign(this, { skyAir: null, skyLevel: 0, discAir: null, roofDeck: null, deckHop: false, projectiles: [], effects: [], traversal: null }); this.message = message; this.sync(); return true;
   }
   // A section description for choosing a retreat's home (world-beasts.ts beginRetreat): generated only when a home needs it.
-  retreatProbe() { const seed = this.save.seed, gen = this.save.worldGeneration; return (x, y) => { let g = null; const region = () => (g ||= generateRegion(seed, x, y, gen)); return { get biome() { return biomeFor(seed, x, y); }, get dominant() { return region().dominant; }, get canyon() { return region().environment?.kind === "canyon"; }, get dungeon() { return (region().objects || []).some((o) => o.kind === "dungeon"); }, get forest() { return sectionRegion(seed, x, y, BEAST_FOREST.regions).type === "forest"; }, get firelands() { return BEAST_FOREST.fire.includes(sectionRegion(seed, x, y, BEAST_FOREST.regions).type); } }; }; } // release 241; 609: shared with replanRetreat; 705: the deep woods
+  retreatProbe() { const seed = this.save.seed, gen = this.save.worldGeneration; return (x, y) => { let g = null; const region = () => (g ||= generateRegion(seed, x, y, gen)); return { get biome() { return biomeFor(seed, x, y); }, get dominant() { return region().dominant; }, get canyon() { return region().environment?.kind === "canyon"; }, get dungeon() { return (region().objects || []).some((o) => o.kind === "dungeon"); }, get forest() { return sectionRegion(seed, x, y, BEAST_FOREST.regions).type === "forest"; }, get firelands() { return BEAST_FOREST.fire.includes(sectionRegion(seed, x, y, BEAST_FOREST.regions).type); }, get lumen() { return sectionRegion(seed, x, y, BEAST_FOREST.regions).type === "alien"; } }; }; } /* the Unfolder's home: the Lumen Wilds */ // release 241; 609: shared with replanRetreat; 705: the deep woods
   // `fold`: a Watcher's tomb used again (WATCHER_REFOLD): use n >= 1 skips the spent-trigger check and mixes `:fold<n>` into the
   // destination's hash and the crossing id; 0 (every Folded Seam, a tomb's first use) is exactly as before.
   startDisplacement(o,hidden=false,fold=0){
@@ -11759,7 +11760,7 @@ export class Game {
   // Encumbered (hit-cast-passives.ts ENCUMBERED): damage a pull dealt fills the foe's meter (its class sets the threshold).
   pullBuild(e, amount, now = this.lastUpdateNow || 0) { return pullBuild(this, e, amount, now, staggerClass(e)); }
   // Glyph Mine × Rift Step (hit-cast-passives.ts RIFT_MINE): a step taken from `from` to `to`, `charges` left (constellation.ts riftCommit).
-  riftStepMine(from, to, charges, now = this.lastUpdateNow || 0) { return riftStepMine(this, from, to, charges, now); }
+  riftStepMine(from, to, charges, now = this.lastUpdateNow || 0) { unfolderRiftStep(this, from, to, now); /* Fold, the Unfolder's Echo: a stone face where the step began */ return riftStepMine(this, from, to, charges, now); }
   frenzyBlow(e) { const f = this.frenzy; if (f?.active && e?.kind === "doomChaser" && !e.dead) f.cure = (f.cure || 0) + 1; }
   frenzyTick(dt) {
     const f = this.frenzy; if (!f) return; const d = this.enemies.find((q) => q.kind === "doomChaser" && !q.dead), p = this.player;
@@ -11958,7 +11959,8 @@ export class Game {
     const kinHold = e.riteKin ? riteKinHold(this.save) : null, kinPaid = kinHold ? e.noRewards : undefined; if (kinHold) e.noRewards = true; // RITE_KIN: a rite's kin is never noted as felled and teaches no Echo (put back after echoDrop)
     if (e.croc) crocSlain(this, e); // a crocodile: its hold and hazards go; never laid again (croc-burrow.ts save.crocs)
     { const taught = bruiserSlain(this, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; if (!taught.old) journalOnce(this.save, `echo:${taught.id}`, taught.text, taught.name); } } // the Foundry Bailiffs: a robot noted; the last of a trio pays its Echo, Closed Circuit, once (bruiser-hooks.ts)
-    { const salvage = skyWhaleSlain(this, e); if (salvage) this.glyphNotice = `${salvage.title}: ${salvage.detail}.`; } // Thunderbelly: its bay's salvage, once a kill (sky-whale-hooks.ts); its Echo, Payload Bay, is echoDrop's (a world beast's first kill)
+    { const salvage = skyWhaleSlain(this, e); if (salvage) this.glyphNotice = `${salvage.title}: ${salvage.detail}.`; }
+    { const spoil = unfolderSlain(this, e, firstSpoils); if (spoil) (this.questNotices ||= []).push({ title: spoil.title, detail: spoil.detail, kind: "discovery" }); } // the Unfolder: a Net Fragment on its first kill only (unfolder-hooks.ts); its Echo, Fold, is echoDrop's // Thunderbelly: its bay's salvage, once a kill (sky-whale-hooks.ts); its Echo, Payload Bay, is echoDrop's (a world beast's first kill)
     { const taught = lemurSlain(this, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; if (!taught.old) journalOnce(this.save, `echo:${taught.id}`, taught.text, taught.name); } } // the lemurs: a lemur noted; the last of a troupe pays its Echo, Borrowed Limbs, once (lemur-hooks.ts)
     { const taught = grantBeastPassive(this.save, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; journalOnce(this.save, `beast-passive:${taught.id}`, taught.text, taught.name); } } // the lesser beasts' passives (beast-passive-run.ts): the first kill teaches its passive (its Echo)
     if (e.kind === "landCrab") crabSlain(this, e); // the Land Crab: its hold, hazards and Mushroom Guys go, Captain Mushroom flies off; never laid again (land-crab.ts save.landCrab)
@@ -12188,6 +12190,7 @@ export class Game {
   // records and charges before and after), never when the weapon refused it. Echo copies, a Shadow Boxing arrival (paid when the
   // charge began) and presses outside the window pass straight through.
   primaryAttack(now = 0, _direction = null, echo = null) {
+    if (!echo && !this.greatbowEquipped() && !this.moonbeamEquipped()) unfolderBounce(this, now); // the Unfolder shut: a melee blow rings off it and staggers her (unfolder-hooks.ts)
     if (echo || this._shadowArrive || !this.pactOn(now)) return this.primaryAttackCore(now, _direction, echo);
     if (!this.pactAfford(now)) return [];
     if (this.fistsEquipped()) return this.primaryAttackCore(now, _direction, echo); // the Iron Fists pay as a punch or its charge begins (fistPress), so a press held over by the gate is paid once, when it is thrown
@@ -12411,7 +12414,7 @@ export class Game {
     const boxing = H.boxing, base = H.base, scattered = this.scatterCheck(e, true, glyphsReachSwarm(glyphs), now), dealt = scattered ? 0 : glyphDamage(glyphs, e, base, { echo: isEcho }, now); // release 245: plain steel scatters the Nanobot Knight
     if (!scattered && H.imbue == null) H.imbue = H.committed ? Number(H.committed.imbue) || 0 : this.imbueBonus(H.at); // Imbue Weapon as it stood at the press
     const imbued = scattered ? 0 : Math.round(H.imbue * H.echoShare * cutShare), hpBefore = Math.max(0,e.hp); // Imbue Weapon: the magic share of the hit
-    e.hp -= wayfarerDamage((dealt + imbued) * (isEcho ? echoTakenScale(e, now) : e.whaleTaken > 1 ? e.whaleTaken : 1)); /* Thunderbelly low: exposed (an Echo copy takes it through echoTakenScale) */ // Tim 2026-11-11 (WAYFARER_DAMAGE); Shadow Boxing's heal and the glyphs keep `dealt`; Plague Mines' gas: an Echo copy is no new hit (landHit), so it takes the gas here
+    e.hp -= wayfarerDamage((dealt + imbued) * (isEcho ? echoTakenScale(e, now) : (e.whaleTaken > 1 ? e.whaleTaken : 1) * (e.foldTaken != null && Number.isFinite(e.foldTaken) ? e.foldTaken : 1))); /* the Unfolder: shut nothing, open its core exposed (unfolder.ts UNFOLDER.taken) */ /* Thunderbelly low: exposed (an Echo copy takes it through echoTakenScale) */ // Tim 2026-11-11 (WAYFARER_DAMAGE); Shadow Boxing's heal and the glyphs keep `dealt`; Plague Mines' gas: an Echo copy is no new hit (landHit), so it takes the gas here
     if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     if (!isEcho) this.frenzyBlow(e); // balance pack (C10): a swing is a blow
     if (boxing && dealt > 0 && this.player.hp > 0) this.player.hp = Math.min(this.save.maxHp, this.player.hp + dealt * boxing.heal); // release 485: Shadow Boxing heals
@@ -15988,6 +15991,7 @@ export class Game {
     if (this.mites) tickMites(this, dt, now); // the Infector Mite (infector-mite.ts): the mites hunt, bite and fade
     tickEchoes(this, dt, now, { x, y });
     skyWhaleTick(this, dt, now); // Payload Bay's rockets (sky-whale-echo.ts)
+    unfolderTick(this, dt, now); // the Unfolder's cage holds her inside its standing walls; Fold's faces stamp (unfolder-hooks.ts)
     skySeaTick(this, now, this._skySeaRef || (this._skySeaRef = () => stalkerBaseVitals(this.save, characterStats(this.save)))); // Thunderbelly and the Aeromantle together: the hatch, the call, the rivals (sky-whale-hooks.ts)
     sunEchoTick(this, dt, now, { x, y }); // the Nova Lion: now and then, moving, a flamethrower pours at the nearest foe
     tickConstellation(this, dt, now);
