@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — a fifth Lattice Echo slot
+
+Tim, 2026-12-27: "I need one more passive or Echo slot, so I can put the Stalker's Mist in comfortably".
+
+**CODE:** `transit-lattice.ts TRANSIT_LATTICE.extra.echo` 3 → 4 and `costs` gains an eleventh entry, 11 (buying order, either kind). The Arcanum's Lattice page offers it as it offers the others.
+
+**BOUNDARY:** no save change (`ensureLattice` reads slots as base + extra). Passive slots, their refinement gate and every cost already paid are unchanged. Test edits: `transit-lattice-363` buys the fifth Echo slot; `lattice-coordinate-count`'s `slotsLeft` 7 → 8.
+
 ## Release 1482 — the Wandering Belfry reworked; the Square of Fallen Bells
 
 Tim (2026-12-27): six visual passes to make it mysterious and engaging; shorter staggers in the Monster Hunter way, broken legs shown as rickety stilts that no longer stamp; independent leg hitboxes with only one leg breakable at a time (most of his damage is area of effect); its own arena; the hunt board.
