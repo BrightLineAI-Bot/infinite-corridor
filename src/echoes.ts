@@ -331,8 +331,9 @@ export function echoDrop(save, enemy, guardian, n, certain = false) {
 
 // Proposed Void Walker Echo tuning: a small signature spike, not the terrain-erasing Supernova.
 // Tim, 2026-12-27 ("cut the cooldown in half... boost the damage... it shouldn't be crazy"): every 2 s, not 4; three times the
-// eruption (1.1 → 3.3 of the Echo base), still grown by the shared dodge-pop bonus as before.
-export const VOID_ECHO = { cooldown: 2000, delay: 500, radius: 1, range: 5, damage: 3.3 };
+// eruption (1.1 → 3.3 of the Echo base), still grown by the shared dodge-pop bonus as before. Then "it needs to be large enough
+// that it can do some group damage": the rift opens 2.4 tiles wide, not 1 (× the pop radius scale, never past DODGE_BURST.maxRadius).
+export const VOID_ECHO = { cooldown: 2000, delay: 500, radius: 2.4, range: 5, damage: 3.3 };
 
 // ---------------------------------------------------------------- effects
 export const echoDamage = (save) => 6 + Math.round(1.5 * (save.level || 1)); // exported for the Nova Lion (sun-titan-hooks.ts)
