@@ -3,11 +3,16 @@
 // square nave with two tiers of open windows and a door-mouth at its front; a belfry cage on top with one great bronze bell on a yoke;
 // a spire. An original design: no borrowed names, art or levels.
 //
-// The twist: part breaks (part-break.ts, its first user). Each leg has its own health pool (`share` of its health, BELFRY_PARTS); a
-// broken leg makes it limp toward that side, stops the Nave Stamp on that side and opens a stagger window. The bell's yoke is a small
-// high target (struck from its fallen masonry or in a jump, or by a share of every ranged blow); broken, Tolling is silenced for the
-// rest of the fight. At half health, or with two legs broken, it kneels: the Kneeling Tower, a three-legged crawl; the bell tears
-// loose and it swings it on its chain (Bell Flail), and Masonry Fall comes twice as often.
+// The twist: part breaks (part-break.ts, its first user), Monster Hunter style (Tim, 2026-12-27: "shorter staggers... it carries on
+// functioning more or less normally"). Each leg has its own health pool (`share` of its health, BELFRY_PARTS), but only ONE leg is
+// exposed at a time (its cracks glow: the leg under strain; BELFRY.expose): only that leg takes part damage, so area blows cannot
+// break all four at once. After it breaks, or after `expose.every` s, the strain moves to another leg. A break makes it flinch
+// briefly (BELFRY.breaks.stagger); most of that leg's stones fall away and it walks on a rickety timber-and-iron frame, a stilt,
+// which cannot Nave Stamp and takes `breaks.taken` of the blows struck at it. The bell's yoke is a small high target (struck from
+// its fallen masonry or in a jump, or by a share of every ranged blow); broken, Tolling is silenced for the rest of the fight. At
+// half health it kneels: the Kneeling Tower, a three-legged crawl; the bell tears loose and it swings it on its chain (Bell Flail),
+// and Masonry Fall comes twice as often. Broken legs never make it kneel (Tim: "by the end you are basically fighting something on
+// stilts, which can still walk and attack").
 //
 // Where: the world-beast pool, ring `minDepth` out, Aperture tier BELFRY_APERTURE; picked as often as any other free beast, `castle`
 // times as often within `castleNear` sections of an Overland Castle, and ONLY on ground never entered before (world-beasts.ts
@@ -54,12 +59,16 @@ export const BELFRY = Object.freeze({
   gait: Object.freeze({ period: 2.2, stride: 1, lift: .55, sway: .07 }),
   first: 1.2, // s before its first move once roused
   gap: 1.15, // s it walks between one move and the next
-  // the parts: a leg's or the yoke's break stagger (s it stands stunned, no move), the limp (speed per broken leg, the veer toward the
-  // broken side in radians), and `high` (tiles of a fallen stone's top she must stand within to strike the yoke from it)
-  breaks: Object.freeze({ stagger: 2.2, limp: .78, veer: .3, high: .6 }),
-  // the Kneeling Tower (at `at` of its health, or `legs` legs broken): its kneel's drop (tiles; `more` for each leg broken past `legs`), its crawl's speed, Masonry Fall's
+  // the parts: a leg's break flinch (s it stands shaken, no move: Monster Hunter short), the limp on its stilts (speed per broken leg,
+  // the veer toward the broken side in radians: slight, it walks on), `high` (tiles of a fallen stone's top she must stand within to
+  // strike the yoke from it), `taken` (a blow struck at a broken leg's stilt hurts this much: the extra comes off its health)
+  breaks: Object.freeze({ stagger: .9, limp: .94, veer: .12, high: .6, taken: 1.25 }),
+  // the exposed leg (only it takes part damage): the strain moves to another unbroken leg (hashed) after `every` s, or `after` s past a
+  // break (once the flinch is over); `pulse` the glow's beat (Hz, presentation)
+  expose: Object.freeze({ every: 15, after: .9, pulse: 1.6 }),
+  // the Kneeling Tower (at `at` of its health; never from broken legs): its kneel's drop (tiles), its crawl's speed, Masonry Fall's
   // cooldown share (twice as often), the transition's stagger (s)
-  kneel: Object.freeze({ at: .5, legs: 2, drop: 1.1, more: .55, speed: .7, masonry: .5, stagger: 1.6 }),
+  kneel: Object.freeze({ at: .5, drop: 1.1, speed: .7, masonry: .5, stagger: 1 }),
   // Tolling: `rings` rings `every` s apart rolling out to `radius` over `life` s each; a ring strikes within `band` of its edge, never
   // ground higher than the bell's (`above` of a level: adventure-creatures.ts ADV.toll's rule) nor her on a fallen stone
   toll: Object.freeze({ rings: 3, every: .45, radius: 6, life: .9, band: .5, above: .25 }),
@@ -81,7 +90,8 @@ export const BELFRY = Object.freeze({
   flail: Object.freeze({ radius: 4.5, duck: 2.85, pad: .35 }),
   text: Object.freeze({
     kneel: "The Wandering Belfry buckles to its knees, and its great bell tears loose on its chain. The Kneeling Tower!",
-    leg: "A leg of the Belfry crumbles away beneath it! It limps, and staggers.",
+    leg: "A leg of the Belfry crumbles away beneath it! It lurches, and walks on, on a frame of old timber.",
+    expose: "Cracks glow on another of its legs: that one bears the strain now.",
     yoke: "The bell's yoke cracks and the bell hangs crooked and dumb: it will toll no more.",
     caught: "The door-mouth swallows you: the Bell Chamber! Strike or dodge to break free.",
     freed: "You tumble out of the Bell Chamber.",
@@ -91,7 +101,7 @@ export const BELFRY = Object.freeze({
 
 // ---------------------------------------------------------------- its parts (part-break.ts's table)
 // Four legs, each about 12% of its health (front-left, front-right, back-left, back-right: `at` is [forward, right] from its centre),
-// struck from beside them; the yoke, a small high target, struck only from above or by `ranged` of every blow from out of reach.
+// struck from beside them, and only the exposed one at a time (BELFRY.expose; part-break.ts partStruck's `open` mask); the yoke, a small high target, struck only from above or by `ranged` of every blow from out of reach.
 export const BELFRY_PARTS = Object.freeze({
   id: "belfry", version: 1, meleeReach: 1.8, partReach: .85,
   parts: Object.freeze([
@@ -111,7 +121,7 @@ export const BELFRY_LEG_MASK = 15;
 export const BELFRY_ATTACKS = Object.freeze({
   belToll: { id: "belToll", name: "Tolling", range: [0, 6], cooldown: 6.5, windup: .9, active: 1.4, recover: .8, damage: 1, tags: ["ground", "height"], text: "Its bell swings back and strikes: three rings roll out along the ground, one after another. Jump each one, or stand higher than the bell (on its fallen stones)." },
   belMasonry: { id: "belMasonry", name: "Masonry Fall", range: [3, 9], cooldown: 8, windup: .8, active: 1.4, recover: .7, damage: .6, tags: ["ground", "ranged"], text: "It shakes, and dressed stones drop on the marked spots: one on you, the rest where you are going. They stay a while as cover." },
-  belStamp: { id: "belStamp", name: "Nave Stamp", range: [0, 3.5], cooldown: 5, windup: 1, active: .25, recover: .8, damage: 1.55, big: true, tags: ["ground", "melee"], text: "A leg lifts over you; its shadow grows on the ground, and it drops. Roll out of the shadow. A broken leg cannot stamp." },
+  belStamp: { id: "belStamp", name: "Nave Stamp", range: [0, 3.5], cooldown: 5, windup: 1, active: .25, recover: .8, damage: 1.55, big: true, tags: ["ground", "melee"], text: "A leg lifts over you; its shadow grows on the ground, and it drops. Roll out of the shadow. A broken leg, left on its stilt, cannot stamp." },
   belChoir: { id: "belChoir", name: "Choir Windows", range: [2, 8], cooldown: 6, windup: .75, active: 1, recover: .7, damage: .45, tags: ["ranged"], text: "Its window tiers flare and five pale bolts fly down the marked lanes. Walls and its fallen stones stop them." },
   belInhale: { id: "belInhale", name: "Door-Mouth Inhale", range: [1.5, 6], cooldown: 11, windup: .85, active: 1.4, recover: .8, damage: .35, tags: ["control", "grab"], text: "Its front door opens and draws you in. Caught, you are rung inside the Bell Chamber: mash attack or dodge to break out." },
   belFlail: { id: "belFlail", name: "Bell Flail", range: [0, 5.2], cooldown: 7, windup: 1.1, active: 1, recover: .9, damage: 1.5, big: true, phase: 2, tags: ["ground", "sweep"], text: "Kneeling, it swings its loose bell once round on its chain. Roll through it, or duck under it by standing right beside the tower." },

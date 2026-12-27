@@ -53,6 +53,14 @@ export const DOMAIN_LOOKS = {
     features: { shape: "briar", count: [7, 9], ring: [8.4, 10.2], size: [.8, 1.4], outer: 7, outerRing: [12.5, 15.5], tower: [1.8, 2.8], hues: [["#2a1c10", "#5a3a20", "#e86a8a"], ["#24180c", "#4a3018", "#f0a0c0"]] },
     hazard: { kind: "thicket", look: "thicket", ring: [11, 12.4], river: .05, riverScale: 5, pools: .62, poolScale: 3 },
     atlas: ["#2e4a26", "#4a6a34", "#4a6a3a", "#5a3a20"] },
+  // 2026-12-27 (the boss catalogue's W1, Tim: "its own arena"): the Wandering Belfry's, a sunken square of fallen bells. `square`: its
+  // floor and its hazard ring are squares (the plan's distance is the larger of the two offsets), a paved square sunk among old
+  // crypts; its landmarks are great bells fallen on their sides and ruined belfry piers with a bell still hung crooked in them.
+  belfry: { prefix: "bellyard", weather: "fog", floor: 6.5, square: true,
+    ground: ["#4a4a45", "#33332f", "#6a6a61", "#9fd6c233"], floorTone: ["#56544d", "#3d3b35", "#b9c9c1"], scatter: ["#6f8a7e", "#c8c0a8"],
+    features: { shape: "bell", count: [7, 9], ring: [8.4, 10.2], size: [.6, 1.1], outer: 6, outerRing: [12.5, 15.5], tower: [2.2, 3.4], hues: [["#1d3731", "#4f8676", "#a7dcc7"], ["#2a2218", "#7a5a32", "#d8b070"]] },
+    hazard: { kind: "abyss", look: "sunken", ring: [10.6, 12], river: .05, riverScale: 5, pools: .62, poolScale: 3 },
+    atlas: ["#4a4a45", "#56544d", "#6a6a61", "#4f8676"] },
 };
 export const DOMAIN_LOOK_IDS = Object.keys(DOMAIN_LOOKS);
 const kinds = (L) => ({ ground: `${L.prefix}Ground`, floor: `${L.prefix}Floor`, scatter: `${L.prefix}Scatter`, feature: `${L.prefix}Feature`, thicket: `${L.prefix}Thicket` });
@@ -65,4 +73,4 @@ export const DOMAIN_MELTS = { lava: ["#ff6a18", "rgba(255,230,120,.75)", "rgba(2
   toxic: ["#5aa82a", "rgba(200,255,120,.6)", "rgba(150,230,60,.35)", "#2a3a12"], slag: ["#ff8a2a", "rgba(255,240,180,.7)", "rgba(255,150,60,.4)", "#2a2a2e"],
   sea: ["#1d5a86", "rgba(140,210,255,.45)", "rgba(120,200,255,.25)", "#e8f4fa"], void: ["#05050a", "rgba(140,130,255,.35)", "rgba(110,100,255,.3)", "#2a2c3c"],
   pit: ["#2a1c0c", "rgba(90,60,30,.5)", "rgba(40,25,10,.35)", "#8a6232"], embers: ["#ff5a1a", "rgba(255,200,90,.7)", "rgba(255,120,40,.38)", "#2a2220"],
-  thicket: ["#1a2a12", "rgba(90,130,50,.5)", "rgba(0,0,0,.2)", "#0e1a0a"] };
+  thicket: ["#1a2a12", "rgba(90,130,50,.5)", "rgba(0,0,0,.2)", "#0e1a0a"], sunken: ["#07090c", "rgba(150,200,210,.28)", "rgba(120,170,190,.24)", "#3a3a35"] };

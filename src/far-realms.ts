@@ -162,6 +162,10 @@ export const FAR_DOMAINS = {
     arrive: "A glade walled with briars older than any forest, their thorns as long as swords and hung with pale flowers. This is the Briar Stag's heart.",
     quest: "The Briar Stag falls, and far out the briars stir where it first took root. Your compass knows the way to the Thornheart Glade.",
     found: "You have reached the Thornheart Glade.", comes: "The briars part with a crack of wood. The Briar Stag has come back to its glade.", waiting: "The glade is still. Wait here among the briars, and the Briar Stag may come back." },
+  belfry: { beast: "belfry", min: 1163, span: 250, version: 1, name: "the Square of Fallen Bells", wait: [45, 110], // 2026-12-27: the Wandering Belfry's (the boss catalogue's W1)
+    arrive: "A paved square, sunk below the land among broken crypts, and fallen across it great bells green with age, lying where their towers dropped them. Fog lies in the low places. This is where the Wandering Belfry rang first.",
+    quest: "The Wandering Belfry falls, and its last cracked note goes on ringing, far out, toward a square where every tower once had a bell. Your compass knows the way to the Square of Fallen Bells.",
+    found: "You have reached the Square of Fallen Bells.", comes: "Every fallen bell hums at once. Over the edge of the square, on four legs of stone, the Wandering Belfry has come home.", waiting: "The bells lie silent. Wait here in the square, and the Wandering Belfry may come back to it." },
 };
 // Where a domain lies: a seeded bearing and distance; for a quest, the first section along that bearing not yet explored.
 const domainCache = new Map();
