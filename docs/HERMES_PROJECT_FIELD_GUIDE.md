@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — Nine Lattice passives
+
+Tim, 2026-12-27: "Let's do up 9 slots yeah, because you're just gonna want to get more. It can cost more, that's fine"; then "after you reach one thousand squares out, then you can unlock four more slots, similar to... upgrading weapons".
+
+**CODE:** `transit-lattice.ts` `TRANSIT_LATTICE.extra.passive` 3 → 7 and `costs` gains 7, 8, 9, 10 (buying order, either kind). `nearPassive: 3` bought passive slots open as before; past it `farSlotLocked` holds the next one until `items.ts refinementOpen` (a town entered `REFINEMENT.distance` sections from Ember Refuge), and `unlockSlot` refuses with `farSlotWhy`. The Arcanum's Lattice page shows that reason in place of the button.
+
+**BOUNDARY:** no save change: `save.lattice.extra` and `passives` were already read against `base + extra` (`ensureLattice`), so a journey's bought slots and set passives are kept. Echo slots, coordinate pay and slot costs already paid are unchanged.
+
 ## Release 1455 — Skylands v3: the grand islands and their host
 
 Tim (2026-12-26): "The Skylands need a total visual overhaul... plain and barren... more majestic... as regal as the divine challenge... add gold, cream and ivory motifs... the sky islands are too small, no winding paths"; "cherub-type and seraphim-type angels... six eyes, six wings, the heads of different beasts... majestic and terrifying"; then more beings, 30% harder blows, the skyways too, and better Close View bodies; then (the same day) that the host must not be direct takes on real religious figures: strange, original, loosely inspired many-armed, many-eyed, many-winged things, variations rather than one-to-one takes. The five were redrawn and renamed (ids kept): the Vane Lantern (`sixfoldHerald`), the Mask Totem (`fourfacedWarden`), the Crooked Orrery (`vigilWheel`), the Threadwright (`lotusVotary`) and the Carillon Strider (`cloudbearer`). He kept the golden-dawn mood, gentle ramps (no balustrades), and a run's next rerun taking the new look.

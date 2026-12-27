@@ -24,12 +24,18 @@ test('it opens at Infinite III once a Listener has fallen', () => {
   s.perception.aperture = III - 1; assert.equal(latticeOpen(s), false); assert.equal(unlockSlot(s, 'echo').ok, false);
 });
 
-test('slots: 2 passive and 1 Echo at first; coordinates buy 3 more of each, at rising cost', () => {
+test('slots: 2 passive and 1 Echo at first; coordinates buy 7 more passive and 3 more Echo, at rising cost', () => {
   const s = ready(); s.lattice.coordinates = 100;
   assert.equal(latticeSlots(s, 'passive'), 2); assert.equal(latticeSlots(s, 'echo'), 1);
   let spent = 0; for (let i = 0; i < 3; i++) { const c = nextSlotCost(s); assert.ok(unlockSlot(s, 'passive').ok); spent += c; assert.ok(unlockSlot(s, 'echo').ok); spent += TRANSIT_LATTICE.costs[2 * i + 1]; }
   assert.equal(latticeSlots(s, 'passive'), 5); assert.equal(latticeSlots(s, 'echo'), 4); assert.equal(s.lattice.coordinates, 100 - spent);
-  assert.equal(unlockSlot(s, 'passive').ok, false); assert.equal(unlockSlot(s, 'echo').ok, false);
+  assert.equal(unlockSlot(s, 'echo').ok, false);
+  // 2026-12-27: four more passive slots, up to 9, at 7, 8, 9 and 10, once refinement is open (a town 1000 sections out)
+  const before = s.lattice.coordinates; const shut = unlockSlot(s, 'passive'); assert.equal(shut.ok, false); assert.match(shut.message, /1000 sections/); assert.equal(s.lattice.coordinates, before);
+  s.refinement = { unlocked: true };
+  for (const c of [7, 8, 9, 10]) { assert.equal(nextSlotCost(s), c); assert.ok(unlockSlot(s, 'passive').ok); spent += c; }
+  assert.equal(latticeSlots(s, 'passive'), 9); assert.equal(s.lattice.coordinates, 100 - spent);
+  assert.equal(unlockSlot(s, 'passive').ok, false); assert.equal(nextSlotCost(s), null);
   const poor = ready(); poor.lattice.coordinates = 3; assert.equal(unlockSlot(poor, 'passive').ok, false); assert.equal(poor.lattice.coordinates, 3);
 });
 
