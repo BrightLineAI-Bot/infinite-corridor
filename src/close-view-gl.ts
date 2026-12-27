@@ -1,5 +1,5 @@
 import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.ts";
-import { OUTDOOR, GREAT_TREE_DRESS } from "./close-view-outdoor.ts"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
+import { OUTDOOR, GREAT_TREE_DRESS, SKY_FACE } from "./close-view-outdoor.ts"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
 import { buildVisualRevision } from "./building.ts";
 import { TURNING } from "./treasure-annex-state.ts"; // turning crossings: the gilt seams in the walls (TURNING.seams)
 const gilf = (v) => Number(v).toFixed(4); // (the wall shader is written before glf below)
@@ -905,6 +905,12 @@ in vec3 v_pos; in vec3 v_nrm; in vec3 v_col; in float v_kind; in float v_depth; 
 void main() {
   vec3 dir = v_pos - vec3(u_cam, u_hc);
   if (v_kind < 0.5) { outColor = vec4(finish(outdoorGround(v_pos.xy, dir, v_depth, overlayAt(v_pos.xy), v_pos.z)), 1.0); return; }
+  if (v_kind > 6.5) { /* Skylands v3 (close-view-outdoor.ts SKY_FACE): an island's cliff of pale stone, a gold course under every level's lip, its foot lost in the cloud below */
+    vec3 N7 = normalize(v_nrm); vec2 q7 = vec2(dot(v_pos.xy, vec2(-N7.y, N7.x)), v_pos.z); float n7 = fbm(q7 * vec2(1.3, 2.2));
+    float lip = smoothstep(${glf(SKY_FACE.band[0])}, ${glf(SKY_FACE.band[1])}, fract(v_pos.z / ${glf(OUTDOOR.terrain.level)} - 0.001)), foot = 1.0 - smoothstep(0.0, ${glf(SKY_FACE.foot)}, v_pos.z);
+    vec3 c7 = v_col * (${glf(SKY_FACE.light[0])} + ${glf(SKY_FACE.light[1])} * n7); c7 = mix(c7, vec3(${SKY_FACE.gold.map(glf).join(", ")}), lip * ${glf(SKY_FACE.goldMix)}); c7 = mix(c7, vec3(${SKY_FACE.cloud.map(glf).join(", ")}), foot * ${glf(SKY_FACE.cloudMix)});
+    vec3 Nb7 = u_finish.z > 0.5 ? bump(N7, v_pos, n7 * 0.03) : N7; vec3 dif7, spe7; lightsAt(v_pos, Nb7, 0.0, dif7, spe7);
+    outColor = vec4(finish(atmos(c7 * (dif7 * ${glf(SKY_FACE.lit)} + u_amb * ${glf(SKY_FACE.ambient)}), v_pos, v_depth, dif7)), 1.0); return; }
   if (v_kind > 5.5) { /* a towering structure's face (OUTDOOR.towering.face): coursed masonry, string courses, streaks, a darker foot */
     vec3 N6 = normalize(v_nrm); vec2 q6 = vec2(dot(v_pos.xy, vec2(-N6.y, N6.x)), v_pos.z); vec2 id6; float mortar6;
     float h6 = ashlar(q6, ${glf(OUTDOOR.towering.face.course)}, ${glf(OUTDOOR.towering.face.block)}, 0.05, 0.4, id6, mortar6);

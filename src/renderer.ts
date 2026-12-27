@@ -89,14 +89,14 @@ import { jumpLift, JUMP, STARFIELD_PLATFORMS, platformPos, PRIMARY_ECHO_VISUAL, 
 import { lowHealthEdgeState, lowHealthEdgeFrames, drawLowHealthEdge } from "./combat-visuals.ts"; // the low-health edge: the death static, red, at the edges
 import { SEASONS, treeSeason } from "./seasons.ts";
 import { setTreeSeason, setTreeLook, bizarroWash, CANOPY_RIM } from "./landscape-render.ts";
-import { drawLandscapeTile, setLandscapeClock, drawTraversalCues, drawHazardBrinks, levelName, setLandscapeStaticPass, landscapeTileAnimated, animateLandscapeTiles, landscapeTileLift, landscapeTileReach, watcherSigil, drawCanopyBehindTrunk, drawCanopyAboveCrown, drawKarstBehind } from "./landscape-render.ts";
+import { drawLandscapeTile, drawSkyDecor, setSkyLook, setLandscapeClock, drawTraversalCues, drawHazardBrinks, levelName, setLandscapeStaticPass, landscapeTileAnimated, animateLandscapeTiles, landscapeTileLift, landscapeTileReach, watcherSigil, drawCanopyBehindTrunk, drawCanopyAboveCrown, drawKarstBehind } from "./landscape-render.ts";
 import { elevationAt, LETHAL_KINDS } from "./landscape.ts";
 import { interiorTerrain, interiorSurfaceLevel, liftAt, tileUnder, LIFT_PER_LEVEL, CANOPY_LIFT, tileLiftScale } from "./landscape.ts";
 import { TREES } from "./trees.ts";
 import { AFFIXES, dronePos, affixNames, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
 import { actorPresentation, playerDroneVisualAnchor } from "./actor-presentation.ts";
 import { KIT_MOVES } from "./boss-kit.ts";
-import { SKY_DISCS, SEEDS } from "./skylands.ts"; // release 587; travel seeds
+import { SKY_DISCS, SEEDS, skyLookOf } from "./skylands.ts"; // release 587; travel seeds
 import { drawWatcherEffects, drawMantleSight } from "./watcher-fight-render.ts"; // the Watcher's arc, step 7; step 10: the Mantle's sight
 import { drawsBizarro, drawBizarroCreature, coreLimbPose, coreLimbAngle, drawBehaviourCues, behaviourCueOffset, behaviourJolt, drawPackMonster, drawPackTelegraphs, drawPackEffects, crystalFlightLift, drawMorphEffects, drawTurtleShell, drawGloomDark, drawGloomVeiled, drawDazed, drawNativePackEffects, drawNativePackFloor, hasNativePackEffects } from "./monster-render.ts";
 import { drawSpinoBiteOverlay } from "./spino-render.ts";
@@ -3661,6 +3661,7 @@ export function render(ctx, g, w, h, now) {
   const spinoShakeAt = shakeOffset(g.spinoShake, now, shakeQuiet(g.presentation)); // the screen shake (spino-rex.ts): none with Screen shake off, reduced motion or safe mode
   ctx.translate(Math.round(w / 2 - p.x * s + spinoShakeAt.x), Math.round(h / 2 - (p.y - viewLift) * s + spinoShakeAt.y));
   cloudSky = !!g.map?.skyCloud; // release 589
+  setSkyLook(skyLookOf(g.map)); // Skylands v3: the run's look (skylands.ts SKY_GRAND.looks)
   if (g.area === "dungeon" && g.map?.stillworks && !stillworksCapture) drawStillworksBeyond(ctx, g, s, w, h); // the formations go on past the map's edge
   const tg = timed ? performance.now() : 0;
   const groundCached = !bareFloor && !worldCapture && (g.area === "overworld" || g.area === "dungeon") && drawGroundCache(ctx, g, s, mw, mh, activeBuildingId, { l, t, r, b }, scarSurface);
@@ -3866,7 +3867,8 @@ export function render(ctx, g, w, h, now) {
         y: o.disc ? o.y + SKY_DISCS.radius + .002 : o.kind === "crownRest" ? o.y - .001 /* under a reliquary on its tile (2026-12-24) */ : o.y, x: o.x, lift: o.disc ? discLift(o.elev || 0) : 0, ...(o.deckLevel != null ? canopyFeatureDraw(o, groundLift) : {}), // release 587: a skyway door stands on its disc; TREES_V27: a canopy feature on its deck, drawn after its row of the layer
         alpha: o.kind === "tree" && g.area === "overworld" && g.map?.canopy?.top && behindGreatTrunk(g.map.canopy, o) ? GIANT_TREE.ghost : undefined, // great-tree review: a wood's tree standing where the trunk is drawn shows faint, behind it (version 18 ground grows none there)
         fn: () => {
-          if (o.canopyFeature) drawCanopyFeature(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // TREES_V27
+          if (o.skyDecor) drawSkyDecor(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Skylands v3 (landscape-render.ts)
+          else if (o.canopyFeature) drawCanopyFeature(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // TREES_V27
           else if (o.canopyFolk) drawBowerkin(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // TREES_V28: the Bowerkin on their deck
           else if (o.kind === "visceraBloom") drawVisceraReliquary(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the bloom of Divine Viscera as its reliquary (crown-relics-render.ts, 2026-12-24)
           else if (o.kind === "beastHotelBed") drawBeastHotelBed(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode));
