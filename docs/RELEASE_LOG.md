@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1468 (this merge, #PRNUM); production serves `r1464-0a0a33f00427`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1468 (this merge, #1147); production serves `r1464-0a0a33f00427`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1468 | Claude | claude/mage-formation / #PRNUM | Far mages close up in formation | Merged (#PRNUM); preview follows. |
+| 1468 | Claude | claude/mage-formation / #1147 | Far mages close up in formation | Merged (#1147); preview follows. |
 | 1467 | Claude | claude/boss-echoes / #1145 | Eight Boss Echoes: dodge bursts for Might, Finesse and Focus, stamina-paid burst, running-spell echo, melee tithes, charged-release copy, cast ward | Merged (#1145); preview follows. |
 | 1466 | Claude | claude/nimbus-lattice / #1144 | Nimbus in the power armor, Deep quick tap, relic salvage, drifting mages | Merged (#1144); preview follows. |
 | 1465 | Claude | claude/forestroke-mages / #1143 | Forestroke summons Mage Master's mages; Transpose stacks to 6 s | Merged (#1143); preview follows. |
