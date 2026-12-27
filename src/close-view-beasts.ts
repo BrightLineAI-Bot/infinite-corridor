@@ -30,6 +30,7 @@ import { createCrabTrack, sampleCrab, crabMesh, CRAB_RIG, createGuyTrack, guyMes
 import { createCrocTrack, sampleCroc, crocMesh, crocLook, CROC_RIG } from "./close-view-beast-croc.ts"; // the Loamwake and the Augerjaw (Tim, 2026-12-11)
 import { createHoopTrack, sampleHoop, hoopMesh, HOOP_RIG } from "./close-view-beast-hoop.ts"; // the Hoopwarden (Tim, 2026-12-26)
 import { createHitchTrack, sampleHitch, hitchMesh, HITCH_CV } from "./close-view-beast-hitch.ts"; // the Hitchcrown (Tim, 2026-12-27)
+import { createHingeTrack, sampleHinge, hingeMesh, HINGE_CV } from "./close-view-beast-hinge.ts"; // the Hinge Pair (Tim, 2026-12-27)
 import { createBruiserTrack, sampleBruiser, bruiserMesh, BRUISER_RIG } from "./close-view-beast-bruiser.ts";
 import { createLemurTrack, sampleLemur, lemurMesh, lemurLook, lemurExtraLook, LEMUR_RIG } from "./close-view-beast-lemur.ts"; // the lemurs (2026-12-16) // the Foundry Bailiffs and their sentry (Tim, 2026-12-12)
 import { createMimicTrack, sampleMimic, mimicMesh, MIMIC_RIG, installMimicRoster } from "./close-view-beast-mimic.ts";
@@ -66,6 +67,8 @@ export const TRICERATOPS_SLOT = Object.freeze({ maxBodies: 4, fullBodies: 2 });
 // The Foundry Bailiffs (2026-12-12): the three robots of a trio take their own slots (`trio`), so they never take a world beast's and a
 // world beast never takes theirs; each body is within the beast budget (BEAST_SLOT.triangles) and the three together under two beasts'.
 export const BRUISER_SLOT = Object.freeze({ maxBodies: 3 });
+// The Hinge Pair's two masks (close-view-beast-hinge.ts): their own two slots (`pair`), so they never take a world beast's.
+export const PAIR_SLOT = Object.freeze({ maxBodies: 2 });
 // The lemurs (2026-12-16): a troupe of three to five takes its own slots (`troupe`), so it never takes a world beast's, and a world
 // beast never takes theirs; each body within LEMUR_CV.triangles (close-view-beast-lemur.ts), the whole troupe at full under the Bailiffs' three.
 export const LEMUR_SLOT = Object.freeze({ maxBodies: 5 });
@@ -145,6 +148,8 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   hoopwarden: Object.freeze({ mesh: hoopMesh, createTrack: createHoopTrack, sample: sampleHoop, get scale() { return HOOP_RIG.closeViewScale; } }),
   // the Hitchcrown: a small body of seven bones (its crown, eye, reins, legs and the halo it raises on a host), socketed to its host's head
   // (close-view.ts hands its seat). The beast slot, as the Hoopwarden's
+  // the Hinge Pair: each mask three bones (the mask and its two covers) on the root; the pair's own slots (PAIR_SLOT)
+  hingePair: Object.freeze({ mesh: hingeMesh, createTrack: createHingeTrack, sample: sampleHinge, pair: true, get scale() { return HINGE_CV.closeViewScale; } }),
   hitchcrown: Object.freeze({ mesh: hitchMesh, createTrack: createHitchTrack, sample: sampleHitch, get scale() { return HITCH_CV.closeViewScale; } }),
   // the Foundry Bailiffs: three humanoid bodies on one skeleton, their bones laid on the standard view's own joints (bruiser-rig.ts), their
   // own three slots (`trio`); their sentry a small body in the minion allowance (close-view-beast-bruiser.ts)
