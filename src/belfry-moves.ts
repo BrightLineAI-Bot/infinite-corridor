@@ -9,12 +9,13 @@
 // its parts (e.parts) are kept, and the Kneeling Tower is read from its health and its broken legs, so it is the same after a load.
 //
 // The pose contract the art reads (belfry-rig.ts; never timing): e.belYaw (its heading), e.belGait (the gait's cycles), e.belWalk (0..1),
-// e.belKneel (0..1) and e.belKneelLeg, e.belBroken (part-break.ts's mask: legs 0..3, the yoke 4), e.belStampLeg / e.belStampK (0..1 its
+// e.belKneel (0..1) and e.belKneelLeg, e.belBroken (part-break.ts's mask: legs 0..3, the yoke 4), e.belExposed (the leg under strain,
+// -1 none) and e.belExposeK (0..1 its glow coming up), e.belStampLeg / e.belStampK (0..1 its
 // lift) / e.belStampReach (0..1) / e.belStampX / e.belStampY, e.belSwing (the bell's pendulum angle), e.belLoose (0..1 the bell torn
 // loose) with e.belFlailA / e.belFlailR, e.belDoor (0..1), e.belGlow (0..1 the windows), e.belShake (0..1), e.belMove, e.belHolding.
 import { hashSeed } from "./random.ts";
 import { BELFRY, BELFRY_ATTACKS, BELFRY_CAPS, BELFRY_WEIGHTS, BELFRY_MOVES, BELFRY_PARTS, BELFRY_YOKE, isBelfry } from "./belfry.ts";
-import { partsOf, partStruck, partDamage, partBroken, brokenCount, partAt } from "./part-break.ts";
+import { partsOf, partStruck, brokenPartStruck, partDamage, partBroken, partAt } from "./part-break.ts";
 
 const TAU = Math.PI * 2, U = BELFRY, A_ = (id) => BELFRY_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -47,9 +48,9 @@ function clearMarks(e) { const Fx = e.belFx; if (Fx) for (const q of Fx.marks) q
 export function clearBelfryPools(e) { const Fx = e.belFx; if (!Fx) return; for (const k of ["rings", "stones", "bolts", "marks", "bursts"]) for (const q of Fx[k]) q.on = false; }
 
 // ---------------------------------------------------------------- the pose contract's rest; the run record; a reload
-export const belfryPoseDefaults = () => ({ belYaw: Math.PI / 2, belGait: 0, belWalk: 0, belKneel: 0, belKneelLeg: 0, belBroken: 0, belStampLeg: -1, belStampK: 0, belStampReach: 0, belStampX: 0, belStampY: 0,
+export const belfryPoseDefaults = () => ({ belYaw: Math.PI / 2, belGait: 0, belWalk: 0, belKneel: 0, belKneelLeg: 0, belBroken: 0, belExposed: -1, belExposeK: 0, belStampLeg: -1, belStampK: 0, belStampReach: 0, belStampX: 0, belStampY: 0,
   belSwing: 0, belLoose: 0, belFlailA: 0, belFlailR: 2.6, belDoor: 0, belGlow: 0, belShake: 0, belMove: null, belHolding: false, belGrabLeft: 0, belMash: 0, belHerAir: false });
-const freshRun = () => ({ v: 1, move: null, phase: null, mt: 0, total: 0, seq: 0, cd: {}, gap: U.first, last: null, fight: 0, stagger: 0, kneel: false, hpLast: NaN, broke: 0,
+const freshRun = () => ({ v: 1, move: null, phase: null, mt: 0, total: 0, seq: 0, cd: {}, gap: U.first, last: null, fight: 0, stagger: 0, kneel: false, hpLast: NaN, broke: 0, exp: -2, expT: 0, expN: 0,
   d: { tx: 0, ty: 0, a: 0, dir: 1, prev: 0, k: 0, n: 0, hit: false, ring: -1, leg: -1, caught: false, tolls: 0, next: 0, swung: false } });
 export function belfryRunOf(e) { if (!e.belRun || e.belRun.v !== 1 || !e.belRun.d) e.belRun = freshRun(); return e.belRun; }
 // A reload (monster-pack.ts resetPackRuntime): no move resumes (a hold is let go: game.ts's own hold ends with the load); its rings,
@@ -64,6 +65,19 @@ export function resetBelfryRuntime(e) {
 export function belfryDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
 const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
 function hurt(e, w, id, opts = null) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, belfryDmg(e, id), opts || { source: id }); }
+
+// ---------------------------------------------------------------- the leg under strain (only it takes part damage)
+// The next exposed leg: an unbroken leg other than the one exposed now, hashed from its id and how many times the strain has moved (so
+// a load, or the same fight again, picks the same); the one exposed now if it is the last unbroken; -1 when every leg is broken.
+const LEGS = new Int8Array(4);
+export function exposeNext(e, r) {
+  const mask = Number(e.parts?.mask) || 0, cur = Number.isInteger(r.exp) ? r.exp : -1; let n = 0;
+  for (let i = 0; i < 4; i++) if (!(mask & (1 << i)) && i !== cur) LEGS[n++] = i;
+  r.exp = n ? LEGS[hashSeed(`${e.id}:bel:expose:${Number(r.expN) || 0}`) % n] : cur >= 0 && !(mask & (1 << cur)) ? cur : -1;
+  r.expN = (Number(r.expN) || 0) + 1; r.expT = U.expose.every; return r.exp;
+}
+// The parts that can take a blow now: the exposed leg and the yoke (part-break.ts partStruck's `open`).
+export const belfryOpenParts = (r) => (Number.isInteger(r?.exp) && r.exp >= 0 ? 1 << r.exp : 0) | (1 << BELFRY_YOKE);
 
 // ---------------------------------------------------------------- where it stands; walking
 const size = (w) => Number(w.width) || U.walk.size;
@@ -99,13 +113,18 @@ export function belfryFrame(e, s, w) {
   if (e.dead) { if (r.move) endMove(e, r, w); letGo(e, w); clearMarks(e); e.belKneel = ease(e.belKneel, 1, dt * 1.5); e.belWalk = 0; e.belGlow = Math.max(0, (Number(e.belGlow) || 0) - dt); e.belLoose = ease(e.belLoose, 1, dt); e.belFlailR = ease(e.belFlailR, 2.2, dt); return true; }
   e.hitFlash = Math.max(0, (Number(e.hitFlash) || 0) - dt); e.recoil = 0; e.hitStun = 0; // stone does not flinch: only a break staggers it
   // the parts: the health it lost since the last frame went to the part she struck (part-break.ts)
-  const hp = Number(e.hp) || 0; if (!Number.isFinite(r.hpLast)) r.hpLast = hp;
-  if (hp < r.hpLast && r.hpLast > 0) { const p = w.player; PT.x = p.x; PT.y = p.y; const struck = partStruck(BELFRY_PARTS, e, e.x, e.y, Number(e.belYaw) || 0, PT, herHigh(e, p), Number(e.bodyRadius) || U.radius);
+  if (!Number.isInteger(r.exp) || r.exp < -1 || (r.exp >= 0 && partBroken(e, r.exp) && !(r.expT > 0))) exposeNext(e, r); // the first, or one broken while it was away
+  let hp = Number(e.hp) || 0; if (!Number.isFinite(r.hpLast)) r.hpLast = hp;
+  if (hp < r.hpLast && r.hpLast > 0) { const p = w.player, yaw = Number(e.belYaw) || 0, high = herHigh(e, p), br = Number(e.bodyRadius) || U.radius; PT.x = p.x; PT.y = p.y; const struck = partStruck(BELFRY_PARTS, e, e.x, e.y, yaw, PT, high, br, belfryOpenParts(r));
+    if (struck === -1 && hp > 1 && brokenPartStruck(BELFRY_PARTS, e, e.x, e.y, yaw, PT, high, br) >= 0) { hp = Math.max(1, Math.round(hp - (r.hpLast - hp) * (U.breaks.taken - 1))); e.hp = hp; } // a blow at a stilt: it takes more
     const broke = partDamage(BELFRY_PARTS, e, r.hpLast - hp, struck); if (broke) onBreak(e, r, w, Fx, broke); }
   r.hpLast = hp; e.belBroken = Number(e.parts?.mask) || 0;
-  // the Kneeling Tower: from half health or two broken legs (read from both, so a load or a pursuit is in the same phase)
+  // the strain moves on: after `every` s, or `after` s past a break
+  if (!e.dead && e.aggro) { r.expT = (Number(r.expT) || 0) - dt; if (r.expT <= 0) { const after = r.exp >= 0 && partBroken(e, r.exp); if (exposeNext(e, r) >= 0 && after) w.say?.(U.text.expose); } }
+  { const x = Number.isInteger(r.exp) && r.exp >= 0 && !partBroken(e, r.exp) ? r.exp : -1; if (x !== e.belExposed) { e.belExposed = x; e.belExposeK = 0; } e.belExposeK = ease(e.belExposeK, x >= 0 ? 1 : 0, dt * 3); }
+  // the Kneeling Tower: from half health (read from its health, so a load or a pursuit is in the same phase); broken legs never kneel it
   const share = e.maxHp > 0 ? clamp(hp / e.maxHp, 0, 1) : 1;
-  if (!r.kneel && (share <= U.kneel.at || brokenCount(e, BELFRY_PARTS, "leg") >= U.kneel.legs)) { r.kneel = true; let kl = 0; for (let i = 0; i < 4; i++) if (partBroken(e, i)) { kl = i; break; } e.belKneelLeg = kl;
+  if (!r.kneel && share <= U.kneel.at) { r.kneel = true; let kl = 0; for (let i = 0; i < 4; i++) if (!partBroken(e, i)) { kl = i; break; } e.belKneelLeg = kl;
     if (r.fight > 0) { if (r.move) endMove(e, r, w); r.stagger = Math.max(r.stagger, U.kneel.stagger); burst(Fx, 3, e.x, e.y, U.radius * 1.6, .9); w.shake?.(.16, .6); w.say?.(U.text.kneel); } }
   e.belKneel = ease(e.belKneel, r.kneel ? 1 : 0, dt * 1.2); e.belLoose = ease(e.belLoose, r.kneel ? 1 : 0, dt * 1.5);
   if (e.fleeTo || e.retreating) { if (r.move) endMove(e, r, w); letGo(e, w); r.stagger = 0; e.belDoor = ease(e.belDoor, 0, dt * 3); e.belGlow = ease(e.belGlow, .3, dt); e.belWalk = ease(e.belWalk, 1, dt * 3); e.belGait = ((Number(e.belGait) || 0) + dt * .6) % 4096; idleBell(e, r, dt, Fx.clock); return !e.fleeTo; }
@@ -130,11 +149,11 @@ function idleBell(e, r, dt, clock) {
   if (r.move !== "belFlail") { e.belFlailR = ease(e.belFlailR, 2.6, dt * 2); e.belFlailA = (Number(e.belYaw) || 0) + Math.PI * .5 + Math.sin(clock * .9) * .35; }
 }
 function wake(e, w) { if (!e.aggro && w.player.hp > 0 && hyp(w.player.x - e.x, w.player.y - e.y) <= U.walk.sight) e.aggro = true; return !!e.aggro; }
-// A part broke (`broke` its bits): a leg staggers it (a free window) and limps it; the yoke silences its bell.
+// A part broke (`broke` its bits): a leg makes it flinch (a short window), sets it on a stilt and moves the strain on; the yoke silences its bell.
 function onBreak(e, r, w, Fx, broke) {
   for (let i = 0; i < BELFRY_PARTS.parts.length; i++) { if (!(broke & (1 << i))) continue; partAt(BELFRY_PARTS, i, e.x, e.y, Number(e.belYaw) || 0, PT); burst(Fx, 2, PT.x, PT.y, 1.4, .8);
     if (i === BELFRY_YOKE) { w.say?.(U.text.yoke); if (r.move === "belToll") endMove(e, r, w); }
-    else { w.say?.(U.text.leg); if (r.move) endMove(e, r, w); r.stagger = Math.max(r.stagger, U.breaks.stagger); w.shake?.(.14, .45); } }
+    else { w.say?.(U.text.leg); if (r.move) endMove(e, r, w); r.stagger = Math.max(r.stagger, U.breaks.stagger); r.expT = Math.min(Number(r.expT) || 0, U.expose.after); w.shake?.(.14, .45); } }
 }
 
 // ---------------------------------------------------------------- choosing a move

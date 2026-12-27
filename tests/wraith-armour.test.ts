@@ -301,8 +301,8 @@ test('Standard View draws the hooded robe for both bodies (no braid), the hands 
 
 test('the Wardrobe: the Armour row lists both armour skins; wearing the Wraith armour shows it at once', () => {
   const s = journey(); s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', power: 1 };
-  assert.deepEqual(wardrobeArmourRows(s).map((r) => [r.type, r.worn, r.skins.map((k) => k.name)]), [['armour', '', ['?', '?']], ['head', '', ['?']]]); // and the Head row (the crystal mask, 2026-12-24)
-  grantSkin(s, WRAITH); assert.deepEqual(wardrobeArmourRows(s)[0].skins.map((k) => [k.id, k.name, k.owned]), [[CRYSTAL, '?', false], [WRAITH, 'Wraith armour', true]]);
+  assert.deepEqual(wardrobeArmourRows(s).map((r) => [r.type, r.worn, r.skins.filter((k: any) => !k.craft).map((k) => k.name)]), [['armour', '', ['?', '?']], ['head', '', ['?']]]); // (the crafted skins and head pieces, 2026-12-27, carry a Make button) // and the Head row (the crystal mask, 2026-12-24)
+  grantSkin(s, WRAITH); assert.deepEqual(wardrobeArmourRows(s)[0].skins.filter((k: any) => !k.craft).map((k) => [k.id, k.name, k.owned]), [[CRYSTAL, '?', false], [WRAITH, 'Wraith armour', true]]);
   const st = createWardrobePose(male); assert.ok(poseWardrobe(st, s, { nowMs: 500, reducedMotion: true })); assert.equal(st.frame.kitSet, 'standard');
   assert.equal(wardrobeWear(s, 'armour', WRAITH).ok, true); assert.equal(wardrobeArmourRows(s)[0].worn, WRAITH);
   assert.ok(poseWardrobe(st, s, { nowMs: 500, reducedMotion: true })); assert.equal(st.frame.kitSet, 'wraith'); assert.match(st.heldKey, /wraithsteel:armour/); assert.ok(st.gearFloats <= st.gearVertices.length);

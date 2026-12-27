@@ -376,3 +376,13 @@ test('the spider and the Lattice text know the tuning: cadence, the stacking pyl
   assert.match(F.charge.medium, /hurl one great orb yourself/); assert.match(F.charge.fullWithNoMageOut, /empty Mage meter it fills 2 pips/); assert.match(F.withEcho, /Echo copies/);
   const text = TOOL_FORMS['mage-master'].text; assert.match(text, /hurl one yourself/); assert.match(text, /gathers 2 pips/); assert.match(text, /Echo glyphs/);
 });
+
+// Tim, 2026-12-27: "the mages will drop and then they'll just sit there... they should still be shooting even if I don't have the
+// Salvage Blade, for their duration". A mage already out keeps casting with the blade or the passive set aside.
+test('a summoned mage keeps casting for its whole life with the Salvage Blade put away and the passive cleared', () => {
+  const { s, g, clock } = arena({ pips: 1 }); arm(g, clock); hold(g, clock, LATE);
+  const K = g.mageMaster; assert.ok(K.mages.some((m: any) => m.on), 'a mage is out');
+  s.equipment.primary = null; s.lattice.passives = []; assert.equal(mageOn(s), false, 'the blade and the passive are gone');
+  const before = K.stats.orbs; idle(g, clock, 3);
+  assert.ok(K.stats.orbs > before, `it still casts (${before} -> ${K.stats.orbs})`);
+});
