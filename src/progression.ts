@@ -375,6 +375,8 @@ const ECHO_HINTS = {
   skyWhale: "Payload Bay: a spell loads homing rockets onto your next three hits; your hits trim spell cooldowns.",
   // The Unfolder (Tim, 2026-12-26; unfolder.ts FOLD): its first fall, as every world beast's.
   unfolder: "Fold: each Rift Step leaves a stone face where you stood that stamps down half a second later.",
+  // The Wandering Belfry (2026-12-27; belfry.ts VESPER): its first fall.
+  belfry: "Vesper: every fourth dodge rings a bell at your feet, striking and staggering the foes round you.",
   // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): its first fall.
   greatOctopus: "Eight Minds: weapons, tools and skills also read your highest stat at 60%, when that is more.",
 };

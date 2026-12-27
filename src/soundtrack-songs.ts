@@ -1298,6 +1298,29 @@ BOSS_SONGS.foldedSquare = {
   dark: { shade: .4, sub: .8, lurch: "X...X...X...X...", drop: 2, shadow: [1] },
   mix: { bed: .85, groove: .9, motion: .6, lead: .9 }, echo: .3, reverb: .6,
 };
+// The Wandering Belfry (2026-12-27; the catalogue's W1): a bell-tower walking on four stone legs, ringing for a congregation that never
+// comes. G Dorian at a walking 58: a bell tolls the hours on the arpeggio (one strike, three rests), the choir holds a hymn that never
+// resolves, and the horn and cello trade a plodding four-step figure, a stone foot set down on each note. Overt: the timpani lurch on
+// every beat like its tread, and the score drops out a beat before each cadence, the way a bell's ring hangs before the next stroke.
+BOSS_SONGS.emptyCongregation = {
+  id: "emptyCongregation", name: "The Empty Congregation", mood: "a hymn for no one, a tower walking and tolling",
+  bpm: 58, swing: 0, root: 55, mode: "dorian", leadOct: 0, pedal: true, boss: true, intensityFloor: .45,
+  pad: "choir", arp: "bell", leads: ["horn", "cello", "choir", "strings"], arpOct: 1,
+  chords: ["1", "4", "7", "4", "3", "1", "5:sus4", "1"],
+  bass: { calm: [[0, "R", 8], [8, "5", 8]], combat: [[0, "R", 4], [4, "R", 4], [8, "5", 4], [12, "R", 2], [14, "8", 2]] },
+  drums: { calm: { timp: "X...............", frame: "........x......." }, combat: { timp: "X...X...X...X...", frame: "....x.......x...", tom: "..............oo" }, drive: { timp: "X...X...X...X.X.", tom: "..o...o...o...o.", frame: "x.x.x.x.x.x.x.x." } },
+  arps: { calm: "0...............", busy: "0.......2......." },
+  motifs: {
+    a: [[0, 0, 4], [4, 1, 4], [8, 2, 4], [12, 1, 4], [16, 0, 12]],
+    a2: [[0, 3, 4], [4, 2, 4], [8, 1, 4], [12, 2, 4], [16, 0, 12]],
+    b: [[0, 4, 8], [8, 2, 4], [12, 3, 4], [16, 2, 8], [24, 4, 8]],
+    c: [[0, 4, 4], [4, 3, 4], [8, 1, 4], [12, 0, 4], [16, 0, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dark: { shade: .35, sub: .75, lurch: "X...X...X...X...", drop: 2, shadow: [1] },
+  mix: { bed: .9, groove: .85, motion: .5, lead: .9 }, echo: .4, reverb: .75,
+};
 // The Aeromantle (Tim, 2026-12-18: the same brief; "slithering, eerie and grand"): C# Phrygian. Low strings churn a 3+3+2 figure, a cello
 // crawls the melody up and down by half and whole steps, the choir and a trembling string pad open out grandly over it, and a dulcimer
 // turns like water. Understated: a shadow a half-step over each chord, two drone voices beating, held notes that sag, an "oh" choir.
@@ -1707,6 +1730,8 @@ export const LINER_NOTES = [
     story: "A brass-bellied airship the size of a hall, marching across the sky as if it owned it. Low horns step out a proud, dotted call, a harpsichord ticks underneath like the engine room, and choir and strings swell together while the timpani tramp. Under the pomp something rumbles like engines in cloud, and every so often the music drops out for a beat before it lands, the way a stick of bombs does. When the great bomb falls, everything swells and holds its breath." },
   { id: "foldedSquare", beast: "The Unfolder", title: "The Folded Square", moment: "The Unfolder's faces swinging open over you", feel: "awe", menace: "overt",
     story: "Measured and square, four bars of four and never a step out of line. A bell and a harpsichord lay out the grid, the horn states a plain four-note figure and the cello answers it back to front, as a face folds back on its hinge, and the strings and choir open out wide when it does. Under it something heavy is set down on every beat, and before each cadence the music hangs for a moment, the way the net hangs before it slams." },
+  { id: "emptyCongregation", beast: "The Wandering Belfry", title: "The Empty Congregation", moment: "A bell ringing where there is no tower, and then the tower coming over the rise", feel: "awe", menace: "overt",
+    story: "A hymn with nobody singing it. A bell strikes the hour and lets it ring out, the choir holds chords that keep reaching for home and never arrive, and a horn and a cello trade a slow four-step figure, each note a stone foot set down. The drums tread with it, heavy on every beat, and before each phrase closes the music stops for a breath, the way a bell hangs between one stroke and the next." },
   { id: "farAboveTheTide", beast: "The Aeromantle", title: "Ink and Ether", moment: "The great octopus crawling up out of the unknown", feel: "awe", menace: "understated",
     story: "Something vast and many-armed, and nobody's map has it. Low strings churn in an uneven three-three-two, a cello crawls the tune up and down by half steps, and a choir and a trembling string pad open out grandly above it. A note always hides a half step above each chord, two low voices beat slowly against each other, and the long notes sag, as if the music cannot quite keep its shape." },
   { id: "farAboveTheTideSea", beast: "The Aeromantle", title: "Ink and Ether (Undertow)", moment: "The Aeromantle swimming, a shape under the water", feel: "awe", menace: "understated",
