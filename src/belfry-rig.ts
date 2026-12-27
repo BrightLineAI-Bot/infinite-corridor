@@ -19,17 +19,21 @@ import { BELFRY, BELFRY_PARTS, BELFRY_YOKE } from "./belfry.ts";
 const TAU = Math.PI * 2;
 const clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
 export const BEL_SLOTS = 22, BEL_STRIDE = 11;
-// materials: 0 weathered stone, 1 dark stone (the knees and ledges), 2 slate roof, 3 dark timber (the yoke), 4 stone with buttress fins,
+// materials: 0 weathered stone, 1 dark stone (the legs' stones and the ledge), 2 slate roof, 3 dark timber (the yoke), 4 stone with buttress fins (unused since v3),
 // 5 a broken leg's stilt (timber and iron), 6 its iron shoe
 export const BEL_MAT = Object.freeze({ stone: 0, dark: 1, roof: 2, timber: 3, buttress: 4, frame: 5, iron: 6 });
 // The blocks' sizes and heights (tiles): presentation, but the hit tests' parts sit where these do (BELFRY_PARTS.at).
 export const BELFRY_FORM = Object.freeze({
-  hip: Object.freeze({ at: 1.5, half: .46, z: 2.8, taper: .2 }), knee: Object.freeze({ out: .3, half: .38, taper: .12 }), foot: Object.freeze({ at: 1.95, half: .5, hu: .42 }),
+  // a leg is one broken column held together by the cold light that lives in the tower (2026-12-27, v3: "blocks that move with magic,
+  // but more cohesive"): its capital (the hip), its shaft (the knee, the tallest stone) and its base (the foot), one stone and one
+  // proportion, the same `gap` of light between each, the knee's stone spanning whatever is left between hip and foot.
+  hip: Object.freeze({ at: 1.5, half: .4, hu: .34, z: 2.8, taper: -.08 }), knee: Object.freeze({ out: .18, half: .32, max: .55, min: .2, taper: .08 }), foot: Object.freeze({ at: 1.95, half: .44, hu: .32, taper: .16 }),
+  gap: .3, /* tiles of light between a leg's stones */ hover: Object.freeze({ amp: .035, rate: .45 }), /* each stone drifts on its binding (tiles, cycles a second; none with reduced motion) */
   nave: Object.freeze({ half: 1.75, hu: 1.3, base: 3.1 }), ledge: Object.freeze({ half: 1.86, hu: .1 }), post: Object.freeze({ at: 1.38, half: .2, hu: .92 }),
   roof: Object.freeze({ half: 1.66, hu: .24, taper: .3 }), spire: Object.freeze({ half: .95, hu: 2.4, taper: .95, crook: .7 }), yoke: Object.freeze({ half: .68, thick: .13, drop: .35 }),
   bell: Object.freeze({ length: 1.25, lip: .78, chain: .4 }), phase: Object.freeze([0, .5, .75, .25]), swing: .25,
   // a broken leg's stilt: its half width (tiles), and its iron shoe's half size and height
-  stilt: Object.freeze({ half: .3, shoe: .2, shoeHu: .08 }),
+  stilt: Object.freeze({ half: .3, shoe: .15, shoeHu: .06 }),
   // the heavy sway: tiles of roll per tile of height at full walk (once a gait cycle), and the idle drift's
   roll: Object.freeze({ walk: .028, idle: .008, rate: .55 }),
 });
@@ -68,22 +72,25 @@ export function belfryPose(e, t, P, scale = 1) {
   // legs: hip under the nave's corner, foot out at the footprint's corner, the knee between (pushed out); a broken leg keeps only its hip
   for (let i = 0; i < 4; i++) {
     const L = legOf[i], sf = L.at[0] > 0 ? 1 : -1, sr = L.side, gone = (broken & (1 << i)) !== 0, folded = kneel > .01 && i === kl && !gone, g = footGait(gait + FO.phase[i], walk);
-    const hz = base - .3 - FO.hip.half * .6, hipF = sf * FO.hip.at, hipR = sr * FO.hip.at;
+    const hz = base - FO.gap - FO.hip.hu, hipF = sf * FO.hip.at, hipR = sr * FO.hip.at;
     let ff = sf * FO.foot.at + g.f, fr = sr * FO.foot.at, fz = FO.foot.hu + g.z;
     if (folded) { ff = sf * (FO.hip.at + .35 * kneel); fr = sr * (FO.hip.at + .35 * kneel); fz = FO.foot.hu * (1 - .3 * kneel); }
     if (i === stampLeg && !gone) { // a stamp: the foot reaches out over her and lifts, then drops
       const tx = Number(e.belStampX), ty = Number(e.belStampY);
       if (Number.isFinite(tx) && Number.isFinite(ty)) { const wx = (tx - P.x) / scale, wy = (ty - P.y) / scale, lf = P.c * wx + P.s * wy, lr = -P.s * wx + P.c * wy; ff += (lf - ff) * reach; fr += (lr - fr) * reach; }
       fz += stampK * BELFRY.stamp.lift; }
-    const kz = Math.max(FO.knee.half, (hz + fz) * .5 + (folded ? -.6 * kneel : 0)), kfo = (hipF + ff) * .5 + sf * FO.knee.out, kro = (hipR + fr) * .5 + sr * FO.knee.out;
-    const stump = hz + FO.hip.half * .3; put(P, i * 3, hipF, hipR, gone ? stump : hz, FO.hip.half, FO.hip.half, gone ? FO.hip.half * .6 : FO.hip.half, BEL_MAT.buttress, FO.hip.taper);
+    // the shaft fills the span between capital and base less a gap of light at each end; each stone drifts a little on its binding
+    const hov = t * FO.hover.rate * TAU, hzh = hz + FO.hover.amp * Math.sin(hov + i * 1.9), kTop = hzh - FO.hip.hu - FO.gap, kBot = fz + FO.foot.hu + FO.gap;
+    const ku = Math.max(FO.knee.min, Math.min(FO.knee.max, (kTop - kBot) * .5)), kz = Math.max(ku, (kTop + kBot) * .5) + FO.hover.amp * .6 * Math.sin(hov * 1.3 + i * 2.7);
+    const kfo = (hipF + ff) * .5 + sf * FO.knee.out, kro = (hipR + fr) * .5 + sr * FO.knee.out;
+    const stump = hz + FO.hip.hu * .3; put(P, i * 3, hipF, hipR, gone ? stump : hzh, FO.hip.half, FO.hip.half, gone ? FO.hip.hu * .6 : FO.hip.hu, BEL_MAT.dark, gone ? .25 : FO.hip.taper);
     if (gone) { // the stilt: a frame from under the stump down to its shoe (its centre between them, its half height half the span)
-      const top = stump - FO.hip.half * .6, sz = FO.stilt.shoeHu * 2 + fz - FO.foot.hu, mid = (top + sz) * .5, hu = Math.max(.2, (top - sz) * .5);
+      const top = stump - FO.hip.hu * .6, sz = FO.stilt.shoeHu * 2 + fz - FO.foot.hu, mid = (top + sz) * .5, hu = Math.max(.2, (top - sz) * .5);
       put(P, i * 3 + 1, (hipF + ff) * .5, (hipR + fr) * .5, mid, FO.stilt.half, FO.stilt.half, hu, BEL_MAT.frame);
       put(P, i * 3 + 2, ff, fr, fz - FO.foot.hu + FO.stilt.shoeHu, FO.stilt.shoe, FO.stilt.shoe, FO.stilt.shoeHu, BEL_MAT.iron);
     } else {
-      put(P, i * 3 + 1, kfo, kro, kz, FO.knee.half, FO.knee.half, FO.knee.half * 1.3, BEL_MAT.dark, FO.knee.taper);
-      put(P, i * 3 + 2, ff, fr, fz, FO.foot.half, FO.foot.half, FO.foot.hu, BEL_MAT.stone);
+      put(P, i * 3 + 1, kfo, kro, kz, FO.knee.half, FO.knee.half, ku, BEL_MAT.dark, FO.knee.taper);
+      put(P, i * 3 + 2, ff, fr, fz, FO.foot.half, FO.foot.half, FO.foot.hu, BEL_MAT.dark, FO.foot.taper);
     }
   }
   const top = base + FO.nave.hu * 2;
