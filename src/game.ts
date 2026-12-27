@@ -106,7 +106,7 @@ import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAn
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts";
 import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts";
 import { nightHawkOn, nightHawkCut, hawkFirstStrike, nightHawkHurt, nightHawkHoldTick, nightHawkRelease, tickNightHawk, savedNightHawk, restoreNightHawk } from "./night-hawk.ts"; // Night Hawk (2026-12-12): the Fourfold Daggers' blackbirds, the Wind Vortex, the volley and the tornado flock
-import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster } from "./mage-master.ts"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
+import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster, mageDrift } from "./mage-master.ts"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
 import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, ORRERY_STARS, savedStars, restoreStars, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
 import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
@@ -231,7 +231,7 @@ import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, 
 import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
 import { NIMBUS_FALL_KINDS, noteNimbusFall, nimbusArrive, openNimbusRest } from "./nimbus-find.ts"; // the Nimbus's cloud-rest and its lead (2026-12-19)
-import { NIMBUS, nimbusSpeed, nimbusAfterFind, nimbusRiding, nimbusStepUp, nimbusStepNot, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
+import { NIMBUS, NIMBUS_WORDS, nimbusHeld, nimbusSpeed, nimbusAfterFind, nimbusRiding, nimbusStepUp, nimbusStepNot, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderTicks, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
 import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
@@ -1724,7 +1724,8 @@ function storeInPack(save, item, keep = false, share = 1) {
 // - "marked": the piece's keep mark (item.keep, one tap in the Pack), also kept from bulk salvage and the full pack's rule;
 // - "preset": a pack piece a preset's build names by its tag (equipped, preset-held and sling pieces are never in the pack at all);
 // - "special": a smith's work or a one-off (AUTO_SALVAGE.special: refined, awakened, masterwork, an added socket, reforged), the
-//   Aether Orrery (a gift), or brawler gear of a kind you hold nowhere else (as the full pack's rule keeps it);
+//   Aether Orrery (a gift), or brawler gear of a kind you hold nowhere else (as the full pack's rule keeps it); a relic drop that
+//   arrived refined and was not raised since (AUTO_SALVAGE.dropRank, refinedAtDrop) is not a smith's work and is judged as any drop;
 // - "relic": with `relics`, a relic weapon or tool (relic-trade.ts RELIC_TRADE.relics, the Moon Phase under any name) or relic armour;
 // - "upgrade": with `upgrades`, a piece that beats something you wear (equipped, or held by a preset) of its slot and of the same
 //   name or the same property, by the spare rule's own order (SPARE_GEAR.order: power, then +N rank, then tier); a lower or equal
@@ -1757,6 +1758,23 @@ export function autoSalvageContext(save, drop = null) {
   if (drop) for (const q of save.inventory || []) if (isBrawlerGear(q)) brawler.add(q.name); // a drop: a kind already in the pack is not fresh
   return { worn, tags: presetGearTags(save), brawler, settings: ensureAutoSalvage(save) };
 }
+// A relic drop that arrived refined (past its cap) and has not been raised since: its `refined` holds no Divine Viscera.
+export const refinedAtDrop = (q) => { const at = Number(q?.[AUTO_SALVAGE.dropRank]); return Number.isFinite(at) && at >= 0 && Math.max(0, Number(q.upgradeRank) || 0) <= at; };
+// Marks a drop that arrives refined with the rank it arrived at (AUTO_SALVAGE.dropRank; additive). Returns the item.
+export function noteDropRank(item) { if (item && typeof item === "object" && item.refined === true && item[AUTO_SALVAGE.dropRank] === undefined) item[AUTO_SALVAGE.dropRank] = Math.max(0, Math.floor(Number(item.upgradeRank) || 0)); return item; }
+// The relic a piece is (RELIC_TRADE.relics entry, by name; the Moon Phase under any name), or null (relic armour: null too).
+const relicEntryOf = (q) => (isMoonbeam(q) ? RELIC_TRADE.relics.find((r) => r.id === "moonbeam") : RELIC_TRADE.relics.find((r) => r.name === q?.name)) || null;
+// The banner's tail for a relic piece auto-salvage took on arrival (AUTO_SALVAGE.relicNotice): whether its forge recipe is open.
+export function autoRelicTail(save, q) {
+  const N = AUTO_SALVAGE.relicNotice, r = relicArmorOf(q) ? null : relicEntryOf(q);
+  if (!r || !N.forge.includes(r.id)) return N.none;
+  return save?.[r.field]?.[r.flag] === true ? N.open : N.shut;
+}
+// The banner for a relic drop auto-salvaged on arrival: { title, detail, kind }, or null when it is not a relic piece.
+export function autoRelicNotice(save, q) {
+  if (!isRelicPiece(q)) return null; const N = AUTO_SALVAGE.relicNotice;
+  return { title: N.title, detail: `${q.name} +${Math.max(0, Number(q.upgradeRank) || 0)} · ${itemTier(q)} · ${autoRelicTail(save, q)}`, kind: N.kind };
+}
 export function autoSalvageUpgrade(q, worn) {
   for (const e of worn) if (e.slot === q.slot && (e.name === q.name || (e.property != null && e.property === q.property)) && spareCompare(q, e) > 0) return true;
   return false;
@@ -1765,7 +1783,7 @@ export function autoSalvageWhy(save, q, ctx = autoSalvageContext(save)) {
   if (!q || typeof q !== "object" || typeof q.name !== "string" || !AUTO_GEAR.has(q.slot)) return "gear";
   if (keepMarked(q)) return "marked";
   if (typeof q.tag === "string" && ctx.tags.has(q.tag)) return "preset";
-  for (const k of AUTO_SALVAGE.special) if (q[k] !== undefined && q[k] !== null && q[k] !== false && q[k] !== 0) return "special";
+  for (const k of AUTO_SALVAGE.special) if (q[k] !== undefined && q[k] !== null && q[k] !== false && q[k] !== 0 && !(k === "refined" && refinedAtDrop(q))) return "special";
   if (AUTO_SPECIAL_PROPS.has(q.property) || (isBrawlerGear(q) && !ctx.brawler.has(q.name))) return "special";
   const S = ctx.settings;
   if (S.relics && isRelicPiece(q)) return "relic";
@@ -8266,7 +8284,7 @@ export class Game {
     if (m.active) { if (m.empowered) setEmpowered(this.save, false); m.active = false; if(!drone)this.cancelConsumeVisual('form-change'); this.message = drone ? "The drone docks into its frame." : "The robot folds away."; this.sync(); return true; }
     if (!drone && this.roofRefused()) { this.message = "Climb down from the roof first: there is no room for the robot up here."; return false; } // roof decks: the robot never uses them
     if (!drone && m.cooldown > 0) { this.message = `The robot's plating is still knitting: ${Math.ceil(m.cooldown)}s.`; return false; }
-    m.active = true; if(!drone)this.cancelConsumeVisual('form-change'); this.droneAt = null; this.message = drone ? "The drone lifts off beside you. It fires on what comes near; hold Jump in the air and it carries you." : "The robot unfolds around you. Hold Jump in the air to boost."; this.sync(); return true;
+    m.active = true; if(!drone)this.cancelConsumeVisual('form-change'); this.droneAt = null; this.message = drone ? "The drone lifts off beside you. It fires on what comes near; hold Jump in the air and it carries you." : `The robot unfolds around you. Hold Jump in the air to boost.${nimbusHeld(this.save) && m.empowered !== true ? ` ${NIMBUS_WORDS.unfolds}` : ""}`; this.sync(); return true; // the Nimbus (nimbus.ts nimbusAside): said, so a held Nimbus never just seems gone
   }
   // Release 621 (Tim: "you should be able to switch to the power armor version while you're on the water"): at sea the robot
   // button toggles Empowered mode (the power armor) and back; the robot is never stowed at sea (that would drop you in).
@@ -11996,7 +12014,7 @@ export class Game {
     if (e.strongField && !e.noRewards) for (let i = 0; i < STRONG_FIELD.drops; i++) this.obtainDrop(e.kind); // 2026-12-21: and so does a strong field monster (STRONG_FIELD.drops)
     { const step = threatStep(this.save); if (step && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:${THREAT_SIGIL.stream}:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < THREAT_SIGIL.loot * step * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // the Threat Sigil: +10% gear drops a step, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
-    relicDropOnKill(this, e, (item) => { const r = storeInventoryItem(this.save, item, false); if (r?.auto?.length) this.noteAuto(r.auto); if (r?.slung) this.noteStored({ slung: true }, item); return r; }); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
+    relicDropOnKill(this, e, (item) => { const r = storeInventoryItem(this.save, noteDropRank(item), false); if (r?.auto?.length) this.noteAuto(r.auto); if (r?.slung) this.noteStored({ slung: true }, item); return r; }); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
     { const cls = relicDropClass(e), ring = Number.isFinite(Number(e.threatRing)) ? Number(e.threatRing) : Math.floor(Math.hypot(Number(this.rx) || 0, Number(this.ry) || 0));
       if (cls && rollElixirKill(this.save.seed, `${this.areaId()}:${e.id}:${this.save.dropCounter}`, cls, ring)) { grantElixir(this.save); (this.questNotices ||= []).push({ title: ELIXIR_DROPS.banner, detail: `An Elixir falls from ${e.packName || e.name || "the fallen"}: it heals you fully. It is in your Pack.`, kind: "discovery" }); } } // the Elixir as rare loot (potions.ts ELIXIR_DROPS): its own seeded roll; the drop counter and every older roll unchanged
     if (!e.summonedBy && !e.noRewards) { const g = glyphDrop(this.save, `${this.areaId()}:${e.id}`, this.save.dropCounter, e.boss || isCrossingGuardian(e)); if (g) this.glyphNotice = `${GLYPHS[g].name} glyph recovered.`; }
@@ -12902,6 +12920,7 @@ export class Game {
   artFrameBlocked(afloat = false, below = false) { const mech = this.mechUp(); return !!(this.droneUp() || this.droneLift || this.mechBoosting || this.mountRide() || (!afloat && aboard(this.save)) || this.glide || (this.swimming && !mech) || (!below && this.map?.underwater) || this.save.activeWeaponSlot === "secondary"); }
   artBlocked(now = this.lastUpdateNow || 0, afloat = false, below = false, air = true) { return !(this.player.hp > 0) || this.cursed("attack", now) || this.penned(now) || this.artFrameBlocked(afloat, below) || (air && !!this.fall && !this.aerialHeld()) || !!this.fallen || !!this.plunge || now < (this.plungeRecoverUntil || 0); }
   artOpen(x, y) { return this.quandrixOpen(x, y); }
+  mageFooting(x, y) { if (!Number.isFinite(x) || !Number.isFinite(y) || !this.map) return false; const w = mapWidth(this.map, this.area); return footprintOpen(this.map, w, x - .5, y - .45) && !footprintHazard(this.map, w, x - .5, y - .45); } // mage-master.ts Drift Field: a black mage (centre x, y) may stand here: no wall, unwalkable or lethal ground
   artAim(direction = null) { return this.quandrixAim(direction || this.player.meleeAim || this.save.lastAim); } // a manual aim, the lock, the stick, else auto aim
   // An Iron Fists step at its contact counts toward Triceratops Chop (echoes.ts): the foe nearest the blow that it reaches, and the
   // punch's power before the Wayfarer's damage scale.
@@ -14554,7 +14573,7 @@ export class Game {
   // the shaft's id alone named every floor, so one Fracture Warden sealed them all.
   fractureAreaKey(area = this.area) { const key = fractureKey(area, this.areaStateId()); return area === "dungeon" && this.map?.deepFloor && this.map.deepGen >= 2 ? `${key}:f${this.map.deepFloor}` : key; }
   enterDeep(o, chosen) {
-    const id = deepIdFor(this.save.seed, this.rx, this.ry), rec = deepShaft(this.save, id), want = Number(String(chosen || "").split(":")[1]) || 1, floor = startFloors(rec).includes(want) ? want : 1;
+    const id = deepIdFor(this.save.seed, this.rx, this.ry), rec = deepShaft(this.save, id), starts = startFloors(rec), deepest = starts[starts.length - 1], want = Number(String(chosen || "").split(":")[1]) || deepest, floor = starts.includes(want) ? want : deepest; // Tim, 2026-12-27: a quick tap (no floor chosen) takes the deepest checkpoint; the panel still offers floor 1 and each checkpoint
     rec.floor = floor; this.resetDeepFloor(id);
     this.save.session.dungeonReturn = { rx: this.rx, ry: this.ry, x: o.x, y: o.y + 1 }; this.save.session.activeDungeonId = id; this.save.session.activeDungeonLevelId = null;
     pinDungeonLayout(this.save, id); const h = dungeonHistory(this.save, id); h.visits++; h.visitOpen = true; h.gatePredatorSpawnThreshold = 0; h.deepGen = DEEP_FLOOR_GEN.version; /* the-deep.ts: this floor's generation */
@@ -15182,6 +15201,10 @@ export class Game {
     if (!this.glyphNotice || (prev && this.glyphNotice === was)) this.glyphNotice = t.text; // the line it replaces is read before the tally's text changes
     return t.text;
   }
+  // A relic piece auto-salvage took on arrival (AUTO_SALVAGE.relicNotice): its own brass banner, saying whether it can be forged.
+  noteAutoRelic(item) { const n = autoRelicNotice(this.save, item); if (n) (this.questNotices ||= []).push(n); return n; }
+  // The relic drop banner's tail for a drop auto-salvaged on arrival (relic-drops-run.ts relicDropOnKill).
+  autoRelicTail(item) { return autoRelicTail(this.save, item); }
   // The pickup's own lines: spares and auto-salvage merged, a kept piece put in the sling said once.
   noteStored(r, item) {
     if (r?.spare?.length) this.noteSpare(r.spare); // SPARE_GEAR: one quiet line, merged while nothing else is said
@@ -15197,6 +15220,7 @@ export class Game {
     const item = generateItem(`${this.save.seed}:${src}:${n}`, this.save.level + deep, ordinaryMonster || orrery || found ? { ...(ordinaryMonster ? { ordinaryMonster: true } : {}), ...(orrery ? { orreryLoot: orrery } : {}), ...(found ? { found } : {}) } : null);
     const r = storeInventoryItem(this.save, item, false, rankAndFile ? RANK_AND_FILE_LOOT.salvageShare : 1);
     this.noteStored(r, item); // SPARE_GEAR and AUTO_SALVAGE: one quiet line each, merged while nothing else is said
+    if (r.salvaged === item && r.auto?.length) this.noteAutoRelic(item); // a found relic (FOUND_LOOT) auto-salvaged on arrival: its own banner
     if (r.stored && (item.property === "brawler" || item.property === "orrery")) this.glyphNotice ||= `${item.name} found: it is in your Pack.`; // release 513: say so
     const iron = rankAndFile ? RANK_AND_FILE_LOOT.dropIron : DROP_IRON; if (iron > 0) this.save.materials.cinderIron = (Number(this.save.materials.cinderIron) || 0) + iron;
   }
@@ -15586,7 +15610,7 @@ export class Game {
       if (r.ok) { const logicalNow=now-(this.presentationPausedMs||0),prior=recentHeroPresentation(p,logicalNow,p.x,p.y),canonicalYaw=(yaw)=>Math.atan2(Math.sin(yaw),Math.cos(yaw));p.dodgeVisual = prior ? { facingYaw: canonicalYaw(prior.yaw), gaitPhase: prior.gaitPhase, moving: prior.speed > .01, speed: prior.speed, poseMs: prior.now } : { facingYaw: canonicalYaw(facingYaw), gaitPhase: (Number(p.walkPhase) || 0) * Math.PI, moving: Math.hypot(Number(x) || 0, Number(y) || 0) > .15, speed: Math.hypot(Number(x) || 0, Number(y) || 0) > .15 ? 2.4 : 0, poseMs: Math.max(0,logicalNow) }; }
       if (!r.ok && mired) { if (now >= (p.invulnerableUntil || 0)) { p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil((this.save.maxHp || p.maxHp || 100) * STAG.mire.exhaustedShare))); p.invulnerableUntil = now + 200; } this.message = "The mire drags at you, and you have nothing left to pull free with."; } // release 708 (Tim: "if you dodge while you have zero stamina in the mire, then you take damage")
       else if (!r.ok) this.message = "Not enough stamina to dodge.";
-      else { this.cancelConsumeVisual('dodge'); echoEvent(this, "dodge", now); belfryDodge(this, now); /* Vesper, the Wandering Belfry's Echo: every 4th dodge rings (belfry-hooks.ts) */ electroDodge(this); /* Electroshock (beast-passive-run.ts): the dash's discharge trail */ onConstellationDodge(this); this.fireDodgePops(now); /* the dodge pops (DODGE_BURST): Ember Wake, Afterimage and Thunder Step, each its own, all grown by every source */ onBoardDodge(this, now); /* aperture-board.ts Lingering Self */ if (fieldOn(this.save, "drift-field")) { const q = this.player, cx = q.x + .5, cy = q.y + .45, f = this.ownSpellFx(true).filter((e) => Math.hypot(e.x - cx, e.y - cy) <= FIELD_PASSIVES["drift-field"].reach).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]; if (f) this.driftField = { id: f.id, at: q.dodgeUntil || now }; } /* release 515: Drift Field */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "shadowStep") && !this.shadowCloneActive(now)) { const o = cloneOffset({ x: Number(x) || p.lastMoveVector?.x || 0, y: Number(y) || p.lastMoveVector?.y || 1 }, this.save.lastAim, SHADOW_STEP.behind); this.shadowClone = { ox: o.x, oy: o.y, until: now + SHADOW_STEP.seconds * 1000, marginalia: true }; } /* release 461: Shadow Step */ /* release 459 Ember Wake: now a source of fireDodgeBurst above */ if (this.area === "overworld" && aboard(this.save) && submersible(this.save) && extendDodgeGuard(p, now + BOAT.sub.dive * 1000)) this.subDiveUntil = now + BOAT.sub.dive * 1000; /* DODGE_GUARD: an unguarded dash on the submersible stays on the surface (no dive) */ } // release 311: aboard a submersible a dodge is a dive
+      else { this.cancelConsumeVisual('dodge'); echoEvent(this, "dodge", now); belfryDodge(this, now); /* Vesper, the Wandering Belfry's Echo: every 4th dodge rings (belfry-hooks.ts) */ electroDodge(this); /* Electroshock (beast-passive-run.ts): the dash's discharge trail */ onConstellationDodge(this); this.fireDodgePops(now); /* the dodge pops (DODGE_BURST): Ember Wake, Afterimage and Thunder Step, each its own, all grown by every source */ onBoardDodge(this, now); /* aperture-board.ts Lingering Self */ if (fieldOn(this.save, "drift-field")) { const q = this.player, cx = q.x + .5, cy = q.y + .45, f = this.ownSpellFx(true).filter((e) => Math.hypot(e.x - cx, e.y - cy) <= FIELD_PASSIVES["drift-field"].reach).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]; if (f) this.driftField = { id: f.id, at: q.dodgeUntil || now }; if (this.mageMaster) mageDrift(this, now, q.dodgeUntil || now); } /* release 515: Drift Field (mage-master.ts mageDrift: the dodge brings the black mages along in formation) */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "shadowStep") && !this.shadowCloneActive(now)) { const o = cloneOffset({ x: Number(x) || p.lastMoveVector?.x || 0, y: Number(y) || p.lastMoveVector?.y || 1 }, this.save.lastAim, SHADOW_STEP.behind); this.shadowClone = { ox: o.x, oy: o.y, until: now + SHADOW_STEP.seconds * 1000, marginalia: true }; } /* release 461: Shadow Step */ /* release 459 Ember Wake: now a source of fireDodgeBurst above */ if (this.area === "overworld" && aboard(this.save) && submersible(this.save) && extendDodgeGuard(p, now + BOAT.sub.dive * 1000)) this.subDiveUntil = now + BOAT.sub.dive * 1000; /* DODGE_GUARD: an unguarded dash on the submersible stays on the surface (no dive) */ } // release 311: aboard a submersible a dodge is a dive
     }
     this.tickPresetHold(input, now, dodgePressed && !mountPress); // MOVE_FEEL.presetHold: Dodge held swaps the preset (the press dodged already)
     if (this.plunge || now < (this.plungeRecoverUntil || 0) || this.cycloneHeel || mireUnder(this)) { input.consume("jump"); this.jumpBufferAt = null; } // Mire Walk: no jump from under the ground // the Cyclone Heel too // jump attacks: no jump (nor glider) while plunging or recovering
