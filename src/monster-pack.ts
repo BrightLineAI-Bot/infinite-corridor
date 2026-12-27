@@ -1168,7 +1168,7 @@ export const MONSTER_PACK = {
     stats: [320, 18, 0], form: { scale: 1.6 }, sizeClass: "huge", movement: "walk", brain: "duelist",
     attacks: HOOP_MOVES, bossAttacks: [],
     palette: ["#b98a3e", "#6e4a22", "#ffcf5a", "#e9dcc0"], render: HOOP_KIND, tags: ["construct", "wheel", "desert"],
-    lore: "A great spoked wheel of bronze and bone, taller than a door, with one eye at its hub. It rolls the open sand and ricochets off the canyon walls, spins on its edge like a dropped coin with blades out along its rim, tips over flat to crush, and flings its own spokes, which come back to it. Broken in half, it keeps fighting as two. Drive it into a corner and it stalls; knocked flat, its eye lies open.",
+    lore: "A wheel of bronze and bone as tall as a man, wheels turning within wheels and every rim set with small watching eyes round one burning eye at its hub that never turns. It rolls the open sand and ricochets off the canyon walls, spins on its edge like a dropped coin with blades out along its rim, tips over flat to crush, and flings its own spokes, which come back to it. Broken in half, it keeps fighting as two. Drive it into a corner and it stalls; knocked flat, its eye lies open.",
   },
   // The Foundry Bailiffs (Tim, 2026-12-12): three robot bruisers on new land only, always together (bruisers.ts BRUISER_SPAWN), never ordinary
   // creatures nor of the world beasts' pool (prototypeOnly, unique). Their squad brain is "trio" (bruiser-squad.ts); their sentry a minion.

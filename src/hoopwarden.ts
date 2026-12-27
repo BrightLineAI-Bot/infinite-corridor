@@ -1,5 +1,5 @@
 // The Hoopwarden (Tim, 2026-12-26: "the bosses look good, let's go ahead and do them"; design catalogue M3): a mid-boss of the open
-// sand, the canyons and the Calcine's glass. A great spoked wheel of bronze and bone, three tiles across, with one eye at its hub and
+// sand, the canyons and the Calcine's glass. A wheel of bronze and bone a little over two tiles across, wheels within wheels set with small eyes round a fiery eye at its hub, and
 // blades along its rim that slide out. It rolls, ricochets and spins on its edge like a dropped coin. Halved, it breaks into two
 // half-wheels that roll at her from both sides.
 //
@@ -43,10 +43,10 @@ export const HOOP = Object.freeze({
   profile: Object.freeze({ name: "The Hoopwarden", speed: 1, attackGap: .55, staggerResistance: .9 }),
   // Near the Refuge its health is `early.hp` × more, fading to × 1 by ring `early.until` (the ordinary threat grows faster than a build
   // there), so an early Wayfarer still has a fight of it.
-  vitals: Object.freeze({ hp: 260, damage: 45 }), early: Object.freeze({ hp: 2.6, until: 150 }),
+  vitals: Object.freeze({ hp: 260, damage: 57 }), early: Object.freeze({ hp: 2.6, until: 150 }), // damage 45 → 57 (Tim, 2026-12-27: "he could hit pretty hard")
   // its body: `radius` the drawn wheel (tiles, half its three across), `hit` the body radius blows and contact use, `probe` how far
   // ahead a wall stops it; a half-wheel's own
-  body: Object.freeze({ radius: 1.5, hit: 1.05, probe: .95, halfRadius: 1.35, halfHit: .8, halfProbe: .8 }),
+  body: Object.freeze({ radius: 1.05, hit: .8, probe: .75, halfRadius: .95, halfHit: .65, halfProbe: .65 }), // 2026-12-27: compact, 2.1 tiles across (was 3)
   sight: 8.5, // it notices her within this many tiles (or when struck)
   // between moves it rolls round her: `speed` tiles a second, turning `turn` radians a second, keeping `near`..`far` tiles off; a half
   // takes `side` tiles to one side of her (the pincer)
@@ -56,10 +56,10 @@ export const HOOP = Object.freeze({
   // marked to `max` tiles (and the rebound `bounce` tiles past it); `step` tiles a substep.
   roll: Object.freeze({ speed: 8.5, width: .9, hit: .35, rebounds: 1, cornerReach: 2.6, stall: 1.5, stallMult: 1.5, max: 10, bounce: 4, step: .25 }),
   // Coin Spin: a ring `radius` round it, `ticks` cuts `every` s apart from the move's start (its active phase)
-  spin: Object.freeze({ radius: 2.3, ticks: 4, every: .375, rate: 22 }),
+  spin: Object.freeze({ radius: 1.9, ticks: 4, every: .375, rate: 22 }),
   // Wobble Fall: it falls toward her; its shadow (`reach` tiles ahead, `r` round) is where it lands; `drop` s to fall; flat `flat` s
   // (the move's active), blows × `windowMult`; it rights itself over `rise` s (its recover). It moves `reach` tiles as it falls.
-  wobble: Object.freeze({ reach: 1.3, r: 1.6, drop: .18, flat: 2, windowMult: 2, rise: .5 }),
+  wobble: Object.freeze({ reach: 1, r: 1.3, drop: .18, flat: 2, windowMult: 2, rise: .5 }),
   // Spoke Shot: `count` spokes, the first straight at her, the next `spread` × 2 radians to a side (hashed), out `out` s at `speed` tiles a second, then home to the wheel in `back` s; each
   // hits once going and once coming back within `r` tiles
   spokes: Object.freeze({ count: 2, spread: .34, speed: 9, out: .75, back: .75, r: .5 }),
@@ -68,7 +68,25 @@ export const HOOP = Object.freeze({
   // Split Rim: below `at` of its health, once; the two halves pause `pause` s, the second `stagger` s more before its first move
   split: Object.freeze({ at: .5, pause: .7, stagger: .6, apart: 1.1 }),
   // a half-wheel: its moves, a little quicker between them
-  half: Object.freeze({ moves: Object.freeze(["hoopRoll", "hoopWobble"]), speed: 1.15, gap: .45 }),
+  // Fire Wheel (Tim, 2026-12-27: "a horizontal spin attack... fiery balls shoot out from it in a spiral pattern around it"): it tips onto
+  // its side over `tip` of its windup and spins flat like a top, the floor round it glowing (`flare` tiles out); then every `every` s each
+  // of its `arms` throws a fireball out from its rim (`rim` × its radius), the arms turning `turn` radians a second (a two-armed spiral,
+  // its way hashed). A fireball flies `speed` tiles a second for `life` s, hits once within `r` tiles and dies on a wall. Fixed pool
+  // (HOOP_CAPS.fire: the oldest gives way); its damage the move's per fireball.
+  fire: Object.freeze({ tip: .6, flare: .6, every: .18, arms: 2, turn: 2, rim: .9, speed: 4.5, life: 1.4, r: .45, spinRate: 16 }),
+  // Eye Lance (Tim, 2026-12-27: "it can obviously shoot a laser from the central eye"): its eye locks on and an aiming line traces toward
+  // her, tracking `track` radians a second, until `lock` s before it fires (then it holds); the beam burns along the locked line `len`
+  // tiles (walls stop it, `step` tiles a probe), `width` either side, once a cast, and scorches the ground `scorch` s. The half that keeps
+  // the eye sweeps it `sweep` radians across its active phase instead of holding it.
+  lance: Object.freeze({ track: 2.2, lock: .25, len: 9.5, width: .35, step: .25, scorch: 1.2, sweep: .7 }),
+  // Searing Roll (Tim, 2026-12-27: "it rolls forward and maintains its laser beam... across the screen... the direction the eye is
+  // facing"): it rolls sideways to her (its side hashed) `speed` tiles a second, up to `dist` tiles, and its eye holds one bearing in
+  // the world, toward where she stood turned `skewMin`..`skew` radians (hashed) back from where it rolls, so the beam stays parallel to itself and sweeps across her.
+  // The beam runs `len` tiles (past any section's edge: walls do not stop it, as Tim asked), `width` either side; standing in it hurts
+  // once each `gap` s, at most `cap` times a cast. No rebound and no corner stall: at a wall it stops rolling and keeps burning.
+  sear: Object.freeze({ speed: 5.5, dist: 9, skewMin: .15, skew: .45, len: 40, width: .35, gap: .35, cap: 3 }),
+  // a half-wheel: its moves, a little quicker between them; the first half keeps the central eye (`eyeMoves`), the second a dark socket
+  half: Object.freeze({ moves: Object.freeze(["hoopRoll", "hoopWobble"]), eyeMoves: Object.freeze(["hoopLance"]), speed: 1.15, gap: .45 }),
   // what it pays on its fall (game.ts defeatEnemy): × a creature's experience and this many more drops, once (save.hoops)
   rewards: Object.freeze({ xp: 6, drops: 2 }),
   text: Object.freeze({
@@ -79,12 +97,15 @@ export const HOOP = Object.freeze({
   }),
 });
 export const HOOP_ATTACKS = {
-  hoopRoll: { id: "hoopRoll", name: "Roll", range: [3, 10], cooldown: 5.5, windup: .6, active: 1.4, recover: .6, damage: 1.15, tags: ["melee", "charge"], text: "It leans and rolls the marked lane, rebounding once off a wall. Step out of the lane. Drive it into a corner and it stalls." },
+  hoopRoll: { id: "hoopRoll", name: "Roll", range: [3, 10], cooldown: 5.5, windup: .6, active: 1.4, recover: .6, damage: 1.3, tags: ["melee", "charge"], text: "It leans and rolls the marked lane, rebounding once off a wall. Step out of the lane. Drive it into a corner and it stalls." },
   hoopSpin: { id: "hoopSpin", name: "Coin Spin", range: [0, 3], cooldown: 6, windup: .8, active: 1.5, recover: .6, damage: .4, tags: ["melee"], text: "It spins on its edge like a dropped coin, blades out, cutting the marked ring round it. Get out of the ring." },
   hoopWobble: { id: "hoopWobble", name: "Wobble Fall", range: [0, 3.4], cooldown: 9, windup: 1, active: 2, recover: .5, damage: 1.4, tags: ["melee", "slam"], text: "It wobbles and tips over where its shadow falls. Get out from under it; then it lies flat, its hub open to blows." },
   hoopSpokes: { id: "hoopSpokes", name: "Spoke Shot", range: [2, 8], cooldown: 7, windup: .7, active: 1.5, recover: .5, damage: .5, tags: ["ranged"], text: "It flings two spokes along the marked lanes, and they come back to it. Dodge them going and coming." },
+  hoopFire: { id: "hoopFire", name: "Fire Wheel", range: [0, 7], cooldown: 12, windup: .9, active: 2.4, recover: .6, damage: .4, tags: ["ranged", "fire"], text: "It tips onto its side, its eye flaring, and spins flat like a top, throwing fireballs out from its rim in a turning spiral. Weave through the gaps in the stream." },
+  hoopSear: { id: "hoopSear", name: "Searing Roll", range: [2, 9], cooldown: 14, windup: .9, active: 1.8, recover: .6, damage: .35, tags: ["ranged", "beam", "fire", "charge"], text: "Its eye swivels and fixes, a line running out across the ground; then it rolls along the marked lane with the beam held on that bearing, sweeping across you. Dodge through it or cross it fast." },
+  hoopLance: { id: "hoopLance", name: "Eye Lance", range: [2.5, 9.5], cooldown: 10, windup: .9, active: .7, recover: .6, damage: 1, tags: ["ranged", "beam", "fire"], text: "Its burning eye narrows and a line traces toward you; just before it fires the line holds still. Step off the line." },
 };
-export const HOOP_MOVES = ["hoopRoll", "hoopSpin", "hoopWobble", "hoopSpokes"];
+export const HOOP_MOVES = ["hoopRoll", "hoopSpin", "hoopWobble", "hoopSpokes", "hoopFire", "hoopLance", "hoopSear"];
 
 // Where it turns up (hoopSpawns): new ground of the Dune Sea and the Oasis Ergs, the canyon country (the Pillar Lands and the Painted
 // Hills) and the Calcine (`biomes`), at `perThousand` of those sections, `machinePerThousand` on machine ground (the Augerjaw's rule,
@@ -96,11 +117,11 @@ export const HOOP_SPAWN = Object.freeze({ version: 1, key: "hoopwarden", perThou
   biomes: Object.freeze(["desert", "oasis", "pillars", "strata", "homeworld"]), fromEdge: 5, clearOf: 2.5, room: 120, pad: 2 });
 
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
-export const HOOP_CAPS = Object.freeze({ spokes: 2, marks: 6, bursts: 6 });
-export const HOOP_FX_VERSION = 1;
+export const HOOP_CAPS = Object.freeze({ spokes: 2, marks: 6, bursts: 6, fire: 16 });
+export const HOOP_FX_VERSION = 2; // 2: the Fire Wheel's fireballs and the one beam (Eye Lance, Searing Roll)
 function pool(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
 export function hoopPools(e) {
-  if (e.hoopFx && e.hoopFx.v === HOOP_FX_VERSION && Array.isArray(e.hoopFx.spokes) && e.hoopFx.spokes.length === HOOP_CAPS.spokes) return e.hoopFx;
+  if (e.hoopFx && e.hoopFx.v === HOOP_FX_VERSION && Array.isArray(e.hoopFx.spokes) && e.hoopFx.spokes.length === HOOP_CAPS.spokes && Array.isArray(e.hoopFx.fire) && e.hoopFx.beam) return e.hoopFx;
   e.hoopFx = {
     v: HOOP_FX_VERSION, clock: 0, fight: 0,
     // a thrown spoke: out along (ax, ay), then home; `hitOut`/`hitBack` whether it struck her each way
@@ -110,6 +131,11 @@ export function hoopPools(e) {
     marks: pool(HOOP_CAPS.marks, () => ({ on: false, kind: "", x: 0, y: 0, ax: 1, ay: 0, len: 0, w: 0, r: 0, warn: 0, total: 0, t: 0, life: 0, seq: 0 })),
     // drawn only: 0 dust, 1 sparks, 2 the crack of the split
     bursts: pool(HOOP_CAPS.bursts, () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, t: 0, life: 0 })),
+    // a Fire Wheel fireball: from (x, y) at (vx, vy) tiles a second, `t` its age
+    fire: pool(HOOP_CAPS.fire, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 0, dmg: 0 })),
+    // its one beam (the Eye Lance, the Searing Roll): from the eye (x, y) at angle `a`, `len` tiles; `aim` (the line tracing) or `firing`;
+    // `hits` landed this cast, `next` when it may hurt again (s), `src` the move
+    beam: { on: false, aim: false, firing: false, x: 0, y: 0, a: 0, len: 0, hits: 0, next: 0, seq: 0, src: "" },
   };
   return e.hoopFx;
 }
@@ -117,6 +143,7 @@ export function hoopLive(e, k) { let n = 0; for (const q of e.hoopFx?.[k] || [])
 const oldest = (list) => { let q = list[0]; for (const c of list) { if (!c.on) return c; if (c.t > q.t) q = c; } return q; };
 function mark(e, kind, x, y, o) { const q = oldest(hoopPools(e).marks); Object.assign(q, { on: true, kind, x, y, ax: o.ax ?? 1, ay: o.ay ?? 0, len: o.len || 0, w: o.w || 0, r: o.r || 0, warn: o.warn || 0, total: o.warn || 0, t: 0, life: o.life ?? (o.warn || 0) + .25, seq: o.seq || 0 }); return q; }
 function burst(e, kind, x, y, r, life) { const q = oldest(hoopPools(e).bursts); q.on = true; q.kind = kind; q.x = x; q.y = y; q.r = r; q.t = 0; q.life = life; return q; }
+const beamOff = (e) => { const B = hoopPools(e).beam; B.on = B.aim = B.firing = false; };
 function clearMarks(e, kind = null) { for (const q of hoopPools(e).marks) if (q.on && (!kind || q.kind === kind)) q.on = false; }
 
 // ---------------------------------------------------------------- the pose contract's defaults; a reload's reset
@@ -130,7 +157,7 @@ export function resetHoopRuntime(e) {
   if (!isHoop(e)) return e;
   const keep = { hoopHalf: e.hoopHalf === 1 || e.hoopHalf === 2 ? e.hoopHalf : 0, hoopRoll: Number.isFinite(e.hoopRoll) ? e.hoopRoll % 1e6 : 0 };
   Object.assign(e, hoopPoseDefaults(), keep); e.hoopTipAt = null; e.untargetable = false;
-  if (e.hoopFx) { for (const k of Object.keys(HOOP_CAPS)) for (const q of e.hoopFx[k] || []) q.on = false; e.hoopFx.fight = 0; }
+  if (e.hoopFx) { for (const k of Object.keys(HOOP_CAPS)) for (const q of e.hoopFx[k] || []) q.on = false; e.hoopFx.fight = 0; const B = e.hoopFx.beam; if (B) B.on = B.aim = B.firing = false; }
   return e;
 }
 
@@ -147,12 +174,17 @@ export function tuneHoop(c, v = HOOP.vitals, ring = HOOP.early.until) {
 export const hoopDmg = (e, id, share = 1) => Math.max(1, Math.ceil((Number(e.damage) || 1) * (HOOP_ATTACKS[id]?.damage ?? 1) * share * (Number(e.strikeScale) || 1)));
 const radiusOf = (e) => e.hoopHalf ? HOOP.body.halfHit : HOOP.body.hit;
 const probeOf = (e) => e.hoopHalf ? HOOP.body.halfProbe : HOOP.body.probe;
-const movesOf = (e) => { const own = e.hoopHalf ? HOOP.half.moves : HOOP_MOVES, list = Array.isArray(e.packAttacks) ? e.packAttacks.filter((id) => own.includes(id)) : null; return list && list.length ? list : own; }; // its list (e.packAttacks), never a move it does not have
+const HOOP_HALF_EYE = Object.freeze([...HOOP.half.moves, ...HOOP.half.eyeMoves]);
+const halfMoves = (e) => [...(e.hoopHalf === 1 ? HOOP_HALF_EYE : HOOP.half.moves)];
+const movesOf = (e) => { const own = e.hoopHalf ? (e.hoopHalf === 1 ? HOOP_HALF_EYE : HOOP.half.moves) : HOOP_MOVES, list = Array.isArray(e.packAttacks) ? e.packAttacks.filter((id) => own.includes(id)) : null; return list && list.length ? list : own; }; // its list (e.packAttacks), never a move it does not have
 
 // ---------------------------------------------------------------- the lane it would roll (pure; the world's `open`)
+// Open ground for the wheel: the world's own test, and inside its section (`w.width` / `w.height`: it never rolls over a seam into the next
+// one); `pad` tiles in from the edge (a fireball may fly to the edge itself: -1).
+function openAt(w, x, y, pad = .5) { if (w.width > 0 && (x < pad || y < pad || x > w.width - 1 - pad || y > (w.height || w.width) - 1 - pad)) return false; return !w.open || w.open(x, y); }
 // How far it can roll from (x, y) along (ux, uy) before a wall stops it (within `max`), and which axis stops it there.
 function rayFrom(w, x, y, ux, uy, max, probe, step) {
-  const open = w.open || (() => true); let d = 0;
+  const open = (x, y) => openAt(w, x, y); let d = 0;
   while (d < max) { const n = d + step; if (!open(x + ux * (n + probe), y + uy * (n + probe))) break; d = n; }
   const hx = x + ux * d, hy = y + uy * d, wall = d < max;
   const bx = wall && Math.abs(ux) > .05 && !open(hx + Math.sign(ux) * (probe + step), hy), by = wall && Math.abs(uy) > .05 && !open(hx, hy + Math.sign(uy) * (probe + step));
@@ -171,7 +203,7 @@ function begin(e, s, w, id) {
   START[id](e, s, w); w.moveSeen?.(e, id);
 }
 function toPhase(s, phase, t) { s.phase = phase; s.t = t; }
-function endMove(e, s, gap) { s.attack = null; s.phase = null; s.state = "move"; s.data = null; s.tele = null; s.t = 0; s.gap = gap; e.hoopBlades = 0; e.hoopWobble = 0; if (e.hoopState === "spin") e.hoopState = "roll"; clearMarks(e, "lane"); clearMarks(e, "ring"); clearMarks(e, "shadow"); }
+function endMove(e, s, gap) { s.attack = null; s.phase = null; s.state = "move"; s.data = null; s.tele = null; s.t = 0; s.gap = gap; e.hoopBlades = 0; e.hoopWobble = 0; if (e.hoopState === "spin" || e.hoopState === "fire") { e.hoopState = "roll"; e.hoopTip = 0; } beamOff(e); clearMarks(e, "flare"); clearMarks(e, "lane"); clearMarks(e, "ring"); clearMarks(e, "shadow"); }
 const START = {
   hoopRoll(e, s, w) {
     const R = HOOP.roll, d = s.data, a = d.aim; face(e, a.x, a.y);
@@ -182,6 +214,15 @@ const START = {
   },
   hoopSpin(e, s, w) { const S = HOOP.spin; mark(e, "ring", e.x, e.y, { r: S.radius, warn: A("hoopSpin").windup, life: A("hoopSpin").windup + A("hoopSpin").active, seq: s.seq }); s.data.n = 0; e.hoopState = "spin"; },
   hoopWobble(e, s, w) { const W = HOOP.wobble, a = s.data.aim, x = e.x + a.x * W.reach, y = e.y + a.y * W.reach; face(e, a.x, a.y); s.data.at = { x, y }; e.hoopTipAt = { x: a.x, y: a.y }; mark(e, "shadow", x, y, { r: W.r, ax: a.x, ay: a.y, warn: A("hoopWobble").windup, life: A("hoopWobble").windup + W.drop + .2, seq: s.seq }); s.data.fell = false; },
+  hoopFire(e, s, w) { const R = radiusOf(e); e.hoopState = "fire"; s.data.k = 0; s.data.next = 0; s.data.base = frac(`${e.id}:hoop-fire:${s.seq}`) * TAU; s.data.dir = hashSeed(`${e.id}:hoop-fire-dir:${s.seq}`) % 2 ? 1 : -1;
+    mark(e, "flare", e.x, e.y, { r: R + HOOP.fire.flare, warn: A("hoopFire").windup, life: A("hoopFire").windup + A("hoopFire").active, seq: s.seq }); },
+  hoopLance(e, s, w) { const L = HOOP.lance, B = hoopPools(e).beam, a = s.data.aim; s.data.ang = Math.atan2(a.y, a.x); Object.assign(B, { on: true, aim: true, firing: false, x: e.x, y: e.y, a: s.data.ang, hits: 0, next: 0, seq: s.seq, src: "hoopLance" }); B.len = rayFrom(w, e.x, e.y, a.x, a.y, L.len, 0, L.step).d; s.data.sweep = e.hoopHalf ? (hashSeed(`${e.id}:hoop-lance:${s.seq}`) % 2 ? 1 : -1) : 0; },
+  hoopSear(e, s, w) {
+    const S = HOOP.sear, B = hoopPools(e).beam, a = s.data.aim, side = hashSeed(`${e.id}:hoop-sear:${s.seq}`) % 2 ? 1 : -1, skew = -side * (S.skewMin + frac(`${e.id}:hoop-sear-skew:${s.seq}`) * (S.skew - S.skewMin)); // turned back from where it rolls, so the roll carries the beam across her
+    const ux = -a.y * side, uy = a.x * side; s.data.ux = ux; s.data.uy = uy; face(e, ux, uy); const lane = rayFrom(w, e.x, e.y, ux, uy, S.dist, probeOf(e), HOOP.roll.step); s.data.left = lane.d;
+    s.data.ang = Math.atan2(a.y, a.x) + skew; Object.assign(B, { on: true, aim: true, firing: false, x: e.x, y: e.y, a: s.data.ang, len: S.len, hits: 0, next: 0, seq: s.seq, src: "hoopSear" });
+    mark(e, "lane", e.x, e.y, { ax: ux, ay: uy, len: lane.d + radiusOf(e), w: HOOP.roll.width, warn: A("hoopSear").windup, life: A("hoopSear").windup + A("hoopSear").active, seq: s.seq });
+  },
   hoopSpokes(e, s, w) {
     const P = HOOP.spokes, a = s.data.aim, base = Math.atan2(a.y, a.x); s.data.aims = [];
     const side = hashSeed(`${e.id}:hoop-spokes:${s.seq}`) % 2 ? 1 : -1; for (let i = 0; i < P.count; i++) { const ang = base + Math.ceil(i / 2) * (i % 2 ? side : -side) * P.spread * 2, ux = Math.cos(ang), uy = Math.sin(ang); s.data.aims.push({ x: ux, y: uy });
@@ -190,6 +231,44 @@ const START = {
   },
 };
 const RUN = {
+  hoopFire(e, s, w) {
+    const P = HOOP.fire, d = s.data, M = A("hoopFire"), F = hoopPools(e);
+    if (s.phase === "windup") { const k = Math.min(1, (1 - s.t / M.windup) / P.tip); e.hoopTip = k; e.hoopSpin = (Number(e.hoopSpin) || 0) + w.dt * P.spinRate * k; if (s.t <= 0) { e.hoopTip = 1; toPhase(s, "active", M.active); } return; }
+    if (s.phase === "recover") { e.hoopTip = Math.max(0, s.t / M.recover); e.hoopSpin = (Number(e.hoopSpin) || 0) + w.dt * P.spinRate * e.hoopTip; if (s.t <= 0) { e.hoopState = "roll"; e.hoopTip = 0; endMove(e, s, gapOf(e)); } return; }
+    e.hoopTip = 1; e.hoopSpin = (Number(e.hoopSpin) || 0) + w.dt * P.spinRate; d.k += w.dt;
+    const R = radiusOf(e) * P.rim, dmg = hoopDmg(e, "hoopFire");
+    while (d.next <= d.k && d.next < M.active) { const base = d.base + d.dir * P.turn * d.next;
+      for (let j = 0; j < P.arms; j++) { const a = base + j * TAU / P.arms, c = Math.cos(a), sn = Math.sin(a), q = oldest(F.fire); Object.assign(q, { on: true, x: e.x + c * R, y: e.y + sn * R, vx: c * P.speed, vy: sn * P.speed, t: 0, life: P.life, dmg }); }
+      d.next += P.every; }
+    if (s.t <= 0) { clearMarks(e, "flare"); toPhase(s, "recover", M.recover); }
+  },
+  hoopLance(e, s, w) {
+    const L = HOOP.lance, d = s.data, p = w.player, M = A("hoopLance"), B = hoopPools(e).beam;
+    B.x = e.x; B.y = e.y;
+    if (s.phase === "windup") {
+      if (s.t > L.lock) { const want = Math.atan2(p.y - e.y, p.x - e.x), diff = ((want - d.ang) % TAU + TAU * 1.5) % TAU - Math.PI; d.ang += Math.max(-L.track * w.dt, Math.min(L.track * w.dt, diff)); }
+      B.a = d.ang; B.len = rayFrom(w, e.x, e.y, Math.cos(d.ang), Math.sin(d.ang), L.len, 0, L.step).d;
+      if (s.t <= 0) { B.aim = false; B.firing = true; mark(e, "scorch", e.x, e.y, { ax: Math.cos(d.ang), ay: Math.sin(d.ang), len: B.len, w: L.width, warn: 0, life: M.active + L.scorch, seq: s.seq }); w.shake?.(.08, .15); toPhase(s, "active", M.active); }
+      return; }
+    if (s.phase === "active") {
+      if (d.sweep) { d.ang += d.sweep * L.sweep / M.active * w.dt; B.a = d.ang; B.len = rayFrom(w, e.x, e.y, Math.cos(d.ang), Math.sin(d.ang), L.len, 0, L.step).d; }
+      if (!B.hits && beamOn(B, p, L.width)) { B.hits = 1; if (hurt(e, w, hoopDmg(e, "hoopLance"), "hoopLance", { jumpable: false, beam: true })) burst(e, 1, p.x, p.y, .5, .3); }
+      if (s.t <= 0) { beamOff(e); toPhase(s, "recover", M.recover); }
+      return; }
+    if (s.t <= 0) endMove(e, s, gapOf(e));
+  },
+  hoopSear(e, s, w) {
+    const S = HOOP.sear, d = s.data, p = w.player, M = A("hoopSear"), B = hoopPools(e).beam;
+    B.x = e.x; B.y = e.y;
+    if (s.phase === "windup") { if (s.t <= 0) { B.aim = false; B.firing = true; toPhase(s, "active", M.active); } return; }
+    if (s.phase === "recover") { if (s.t <= 0) endMove(e, s, gapOf(e)); return; }
+    // it rolls its lane (no rebound, no stall: at a wall it stops and burns on), the beam held on its bearing
+    let left = Math.min(d.left, S.speed * w.dt); const open = (x, y) => openAt(w, x, y);
+    while (left > 1e-6) { const step = Math.min(HOOP.roll.step, left); left -= step; if (!open(e.x + d.ux * (probeOf(e) + step), e.y + d.uy * (probeOf(e) + step)) || !w.move(e, d.ux * step, d.uy * step)) { d.left = 0; break; } d.left -= step; e.hoopRoll = (Number(e.hoopRoll) || 0) + step; }
+    B.x = e.x; B.y = e.y; B.next = Math.max(0, B.next - w.dt);
+    if (B.hits < S.cap && !(B.next > 0) && beamOn(B, p, S.width)) { B.next = S.gap; if (hurt(e, w, hoopDmg(e, "hoopSear"), "hoopSear", { jumpable: false, beam: true })) { B.hits++; burst(e, 1, p.x, p.y, .4, .25); } }
+    if (s.t <= 0) { beamOff(e); clearMarks(e, "lane"); toPhase(s, "recover", M.recover); }
+  },
   hoopRoll(e, s, w) {
     const R = HOOP.roll, d = s.data, p = w.player, M = A("hoopRoll");
     if (s.phase === "windup") { e.hoopWobble = Math.min(1, 1 - s.t / M.windup) * .5; if (s.t <= 0) { e.hoopWobble = 0; toPhase(s, "active", M.active); } return; }
@@ -198,7 +277,7 @@ const RUN = {
     let left = R.speed * w.dt;
     while (left > 1e-6 && !d.stop) {
       const step = Math.min(R.step, left); left -= step;
-      const open = w.open || (() => true), ahead = open(e.x + d.ux * (probeOf(e) + step), e.y + d.uy * (probeOf(e) + step));
+      const open = (x, y) => openAt(w, x, y), ahead = open(e.x + d.ux * (probeOf(e) + step), e.y + d.uy * (probeOf(e) + step));
       if (ahead && w.move(e, d.ux * step, d.uy * step)) { d.run += step; e.hoopRoll = (Number(e.hoopRoll) || 0) + step; }
       else { wallHit(e, s, w, d); if (e.hoopState === "stall") return; }
       if (!s.hitOnce && p.hp > 0 && hyp(p.x - e.x, p.y - e.y) <= radiusOf(e) + R.hit) { s.hitOnce = true; if (hurt(e, w, hoopDmg(e, "hoopRoll"), "hoopRoll", { jumpable: false })) { burst(e, 1, p.x, p.y, .6, .3); w.shake?.(.1, .15); if (w.hoopParried?.()) { knockFlat(e, s, w, HOOP.parry.flat); w.say?.(HOOP.text.parried); return; } } }
@@ -237,11 +316,11 @@ const RUN = {
 };
 const gapOf = (e) => (Number(e.attackGap) || HOOP.profile.attackGap) * (e.hoopHalf ? HOOP.half.gap / HOOP.profile.attackGap : 1);
 // a short slide (the fall onto its shadow): in steps, stopping at a wall
-function slide(e, w, dx, dy) { const m = hyp(dx, dy), n = Math.max(1, Math.ceil(m / .25)); for (let i = 0; i < n; i++) if (!w.move(e, dx / n, dy / n)) break; }
+function slide(e, w, dx, dy) { const m = hyp(dx, dy), n = Math.max(1, Math.ceil(m / .25)); for (let i = 0; i < n; i++) if (!openAt(w, e.x + dx / n, e.y + dy / n) || !w.move(e, dx / n, dy / n)) break; }
 // it meets a wall mid-Roll: a corner stalls it; with a rebound left it turns off the wall; with none it stops (a second wall near the
 // first, on the other axis, is a corner too)
 function wallHit(e, s, w, d) {
-  const R = HOOP.roll, open = w.open || (() => true), pr = probeOf(e) + R.step;
+  const R = HOOP.roll, open = (x, y) => openAt(w, x, y), pr = probeOf(e) + R.step;
   let bx = Math.abs(d.ux) > .05 && !open(e.x + Math.sign(d.ux) * pr, e.y), by = Math.abs(d.uy) > .05 && !open(e.x, e.y + Math.sign(d.uy) * pr);
   if (!bx && !by) { if (Math.abs(d.ux) >= Math.abs(d.uy)) bx = true; else by = true; }
   const corner = (bx && by) || (d.wall && hyp(e.x - d.wall.x, e.y - d.wall.y) <= R.cornerReach && ((d.wall.bx && by && !bx) || (d.wall.by && bx && !by)));
@@ -265,11 +344,20 @@ function tickSpokes(e, w, F) {
   }
   e.hoopSpokesOut = out;
 }
+// whether she stands in the beam (along it from the eye, within `width` of its line)
+function beamOn(B, p, width) { if (!(p.hp > 0)) return false; const ux = Math.cos(B.a), uy = Math.sin(B.a), along = (p.x - B.x) * ux + (p.y - B.y) * uy, side = Math.abs((p.x - B.x) * -uy + (p.y - B.y) * ux); return along >= -.2 && along <= B.len + .2 && side <= width + .15; }
+// the Fire Wheel's fireballs: they fly out, hit her once, and die on a wall or with their life
+function tickFire(e, w, F) {
+  const P = HOOP.fire, p = w.player, dt = w.dt;
+  for (const q of F.fire) { if (!q.on) continue; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt;
+    if (q.t >= q.life || !openAt(w, q.x, q.y, -1)) { q.on = false; continue; }
+    if (p.hp > 0 && hyp(p.x - q.x, p.y - q.y) <= P.r) { q.on = false; if (hurt(e, w, q.dmg, "hoopFire", { jumpable: false })) burst(e, 1, q.x, q.y, .35, .25); } }
+}
 function tickPools(e, w, F) {
   const dt = w.dt;
   for (const q of F.marks) if (q.on) { q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t >= q.life) q.on = false; }
   for (const q of F.bursts) if (q.on) { q.t += dt; if (q.t >= q.life) q.on = false; }
-  tickSpokes(e, w, F);
+  tickSpokes(e, w, F); tickFire(e, w, F);
 }
 
 // ---------------------------------------------------------------- Split Rim
@@ -279,12 +367,12 @@ function tickPools(e, w, F) {
 function splitRim(e, s, w) {
   const S = HOOP.split, rem = Math.max(2, Math.round(Number(e.hp) || 2)), h = hoopHeading(e), px = -h.y, py = h.x;
   const at = { x: e.x - px * S.apart, y: e.y - py * S.apart }, two = w.spawnHoopHalf?.(e, at.x, at.y) || null;
-  e.hoopSplit = true; e.hoopOf ||= e.id; e.hoopHalf = 1; e.bodyRadius = HOOP.body.halfHit; e.packAttacks = [...HOOP.half.moves];
+  e.hoopSplit = true; e.hoopOf ||= e.id; e.hoopHalf = 1; e.bodyRadius = HOOP.body.halfHit; e.packAttacks = halfMoves(e);
   const mine = two ? Math.ceil(rem / 2) : rem; e.hp = e.maxHp = mine;
   if (two) { Object.assign(two, hoopPoseDefaults(), { hoopwarden: true, hoopHalf: 2, hoopOf: e.hoopOf, hoopSplit: true, hp: rem - mine, maxHp: rem - mine, damage: e.damage, baseDamage: e.baseDamage ?? e.damage, threatRing: e.threatRing, xpMultiplier: e.xpMultiplier,
     staggerResistance: e.staggerResistance, attackGap: e.attackGap, speedMultiplier: e.speedMultiplier, packName: e.packName, bodyRadius: HOOP.body.halfHit, packAttacks: [...HOOP.half.moves], noRewards: true, aggro: true, boss: false });
     two.hoopHeading = { x: -h.x, y: -h.y }; two.facingX = -(e.facingX || 1); const t2 = two.pack || (two.pack = {}); t2.gap = S.pause + S.stagger; t2.cd = {}; t2.seq = 0; }
-  clearMarks(e); for (const q of hoopPools(e).spokes) q.on = false; e.hoopSpokesOut = 0;
+  clearMarks(e); for (const q of hoopPools(e).spokes) q.on = false; e.hoopSpokesOut = 0; beamOff(e);
   s.attack = null; s.phase = null; s.state = "move"; s.data = null; s.t = 0; s.gap = S.pause; e.hoopState = "split"; e.hoopT = S.pause; e.hoopTip = 0; e.hoopBlades = 0; e.hoopWobble = 0;
   burst(e, 2, e.x, e.y, 1.6, .7); w.shake?.(.16, .3); w.say?.(HOOP.text.split);
   return two;
@@ -297,7 +385,7 @@ export function hoopFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const F = hoopPools(e), p = w.player; F.clock += dt; if (!e.hoopState) Object.assign(e, hoopPoseDefaults());
   tickPools(e, w, F);
-  if (e.dead) { if (s.attack) endMove(e, s, 0); for (const q of F.spokes) q.on = false; clearMarks(e); e.hoopSpokesOut = 0; return true; }
+  if (e.dead) { if (s.attack) endMove(e, s, 0); for (const q of F.spokes) q.on = false; for (const q of F.fire) q.on = false; beamOff(e); clearMarks(e); e.hoopSpokesOut = 0; return true; }
   e.hitFlash = Math.max(0, (Number(e.hitFlash) || 0) - dt); e.recoil = 0; e.hitStun = 0; // a wheel is never staggered: its own windows are its stagger
   s.cd = s.cd || {}; for (const id in s.cd) if (s.cd[id] > 0) s.cd[id] = Math.max(0, s.cd[id] - dt);
   s.gap = Math.max(0, (Number(s.gap) || 0) - dt);
@@ -313,7 +401,7 @@ export function hoopFrame(e, s, w) {
     if (e.hoopT <= 0) { if (e.hoopState === "flat") { e.hoopState = "rise"; e.hoopT = HOOP.wobble.rise; } else { e.hoopState = "roll"; e.hoopTip = 0; e.hoopTipAt = null; s.gap = Math.max(s.gap, .35); } }
     return true; }
   if (s.attack) { s.t -= dt; F.fight += dt; RUN[s.attack]?.(e, s, w); return true; }
-  if (!e.aggro) { const a = ((hashSeed(e.id) % 628) / 100 + F.clock * .25) % TAU; const vx = Math.cos(a) * HOOP.roam.idle * dt, vy = Math.sin(a * .7) * HOOP.roam.idle * dt; if (w.move(e, vx, vy)) { e.hoopRoll += hyp(vx, vy); face(e, vx, vy); } return true; }
+  if (!e.aggro) { const a = ((hashSeed(e.id) % 628) / 100 + F.clock * .25) % TAU; const vx = Math.cos(a) * HOOP.roam.idle * dt, vy = Math.sin(a * .7) * HOOP.roam.idle * dt; if (openAt(w, e.x + vx, e.y + vy) && w.move(e, vx, vy)) { e.hoopRoll += hyp(vx, vy); face(e, vx, vy); } return true; }
   F.fight += dt;
   // between moves: round her at its distance (a half takes its side of her: the pincer)
   const R = HOOP.roam, speed = R.speed * (Number(e.speedMultiplier) || 1) * (e.hoopHalf ? HOOP.half.speed : 1) * dt;
@@ -323,7 +411,7 @@ export function hoopFrame(e, s, w) {
   else if (d < R.near) { tx = e.x - dx; ty = e.y - dy; }
   else if (d <= R.far) { const side = hashSeed(`${e.id}:hoop-orbit`) % 2 ? 1 : -1; tx = e.x - dy / (d || 1) * side * 2; ty = e.y + dx / (d || 1) * side * 2; }
   const mx = tx - e.x, my = ty - e.y, mm = hyp(mx, my);
-  if (mm > .2) { turnToward(e, mx, my, R.turn, dt); const h = hoopHeading(e); if (w.move(e, h.x * speed, h.y * speed)) e.hoopRoll = (Number(e.hoopRoll) || 0) + speed; else face(e, -h.y, h.x); }
+  if (mm > .2) { turnToward(e, mx, my, R.turn, dt); const h = hoopHeading(e); if (openAt(w, e.x + h.x * speed, e.y + h.y * speed) && w.move(e, h.x * speed, h.y * speed)) e.hoopRoll = (Number(e.hoopRoll) || 0) + speed; else face(e, -h.y, h.x); }
   if (s.gap > 0 || p.hp <= 0) return true;
   const ready = movesOf(e).filter((id) => !(s.cd[id] > 0) && d >= A(id).range[0] && d <= A(id).range[1] && (id !== "hoopSpokes" || !hoopLive(e, "spokes")));
   if (!ready.length) return true;
@@ -399,7 +487,7 @@ export function hoopFell(game, e) {
 // ground never lays it again.
 export function hoopSlain(game, e) {
   if (!isHoop(e)) return false;
-  const F = e.hoopFx; if (F) for (const k of Object.keys(HOOP_CAPS)) for (const q of F[k] || []) q.on = false; e.hoopSpokesOut = 0;
+  const F = e.hoopFx; if (F) { for (const k of Object.keys(HOOP_CAPS)) for (const q of F[k] || []) q.on = false; if (F.beam) F.beam.on = F.beam.aim = F.beam.firing = false; } e.hoopSpokesOut = 0;
   const id = typeof e.hoopOf === "string" ? e.hoopOf : typeof e.id === "string" ? e.id : null;
   return id ? noteHoopSlain(game.save, id) : false;
 }
