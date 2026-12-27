@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1458 (this merge, #1137); production serves `r1454-901da6b8ce25` (published 2026-12-26). The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1459 (this merge, #1135); production serves `r1455-dec1b256e7f2`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1459 | Claude | claude/hoopwarden / #1135 | The Hoopwarden: an eyed wheel mid-boss with fire spiral, eye laser and rolling beam (new modules hoopwarden, hoop-render, close-view-beast-hoop) | Merged (#1135); preview follows. |
 | 1458 | Claude | claude/rig-wallclimb / #1137 | Strider Rig climbs walls in Close View | Merged (#1137); preview follows. |
 | 1457 | Claude | claude/lattice-nine / #1136 | Nine Lattice passives, Echo dodge pops, dodge guard | Merged (#1136); preview follows. |
 | 1456 | Claude | claude/beast-unstick / #1134 | World beasts: unstick held hunts (death starts the window; unmet claims wander) and the rotation boost (POOL v2) | Merged (#1134); preview follows. |

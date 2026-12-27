@@ -10,7 +10,8 @@ import { ACTION_MOTION, TOOL_ACTION_TIMING, attackVisualDeadline, normalizeAttac
 import { ARC_WAVE, CLUSTER, SUNBURST, TOOL_RANGE, arcWaveEcho, arcWaveLife, retireArcWaves, roundDamage, sharedShotCount, usesRounds } from "./tool-forms.ts";
 import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { SHADOW_CLONE, clonePosition } from "./late-spells.ts";
-import { echoEvent } from "./echoes.ts";
+import { echoEvent, hasEcho } from "./echoes.ts";
+import { REBOUND } from "./beast-passives.ts"; // the Hoopwarden's Rebound (Tim, 2026-12-26)
 import { echoPlan } from "./glyphs.ts";
 import { hashSeed } from "./random.ts";
 import { primaryCarryKind, rangedWeapon } from "./items.ts";
@@ -35,9 +36,9 @@ export function releasePendingToolUse(game,now){
   if(q.payload.family==='shot'&&sharedShotCount(game.projectiles)>=cap){const v=game.player?.attackVisual;if(v?.toolUse?.v===1&&v.toolUse.id===q.id){v.toolUse={...v.toolUse,phase:'cancelled'};delete v.toolUse.releaseOffsetMs;v.presentationCancelled=true;}return{released:false,cancelled:true};}
   let base=null;
   if(q.payload.family==='shot'){
-    const members=Array.isArray(q.payload.members)?q.payload.members:[q.payload.shot];
+    const members=Array.isArray(q.payload.members)?q.payload.members:[q.payload.shot];const rebound=hasEcho(game.save,'hoopwarden')?REBOUND.bounces:0;/* Rebound set: each shot turns off a wall (game.ts updateProjectiles) */
     const originX=game.player.x+.5+q.aim.x*.35,originY=game.player.y+.45+q.aim.y*.35;
-    for(let i=0;i<members.length;i++){const src=executablePreparedShot(members[i]),p={...src,id:i?`${q.id}-child-${i}`:`${q.id}-base`,x:originX,y:originY,hits:{},age:0,toolUseNewborn:true};game.projectiles.push(p);if(!i)base=p;}
+    for(let i=0;i<members.length;i++){const src=executablePreparedShot(members[i]),p={...src,id:i?`${q.id}-child-${i}`:`${q.id}-base`,x:originX,y:originY,hits:{},age:0,toolUseNewborn:true,...(rebound?{rebound}:{})};game.projectiles.push(p);if(!i)base=p;}
     for(const e of q.payload.echoCopies||[])(game.glyphTimers||=[]).push({at:now+e.delayMs,kind:'shot',shot:{...executablePreparedShot(q.payload.shot),id:`${q.id}-echo-${e.index||1}`,hits:{},damage:Math.max(1,Math.round(q.payload.shot.damage*e.share)),echo:true,...arcWaveEcho(q.payload.shot,q.payload.spread)/* tool-forms.ts ARC_WAVE_ECHO */}});
     if(q.payload.cloneEligible&&game.shadowCloneActive(now)&&!game.shadowClone.charging&&!game.shadowClone.boxing){const at=clonePosition(game.player,game.shadowClone),d=game.cloneAimFrom(at)||q.aim;game.projectiles.push({...executablePreparedShot(q.payload.shot),id:`${q.id}-shadow`,x:at.x+.5+d.x*.35,y:at.y+.45+d.y*.35,dx:d.x,dy:d.y,hits:{},age:0,damage:Math.max(1,Math.round(q.payload.shot.damage*SHADOW_CLONE.share)),glyphHost:null,shadow:true,toolUseNewborn:true});game.cloneEchoShot?.(game.projectiles[game.projectiles.length-1],now);/* Echo in the Shadow Clone (late-spells.ts cloneEchoes) */}
     retireArcWaves(game.projectiles,game.area); // tool-forms.ts ARC_WAVE.maxLive: the oldest crescents make room

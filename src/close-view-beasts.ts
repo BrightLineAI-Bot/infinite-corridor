@@ -28,6 +28,7 @@ import { createCobraTrack, sampleCobra, cobraMesh, COBRA_RIG } from "./close-vie
 import { createSunTrack, sampleSun, sunMesh, createLionessTrack, sampleLioness, lionessMesh, SUN_RIG } from "./close-view-beast-sun.ts"; // the Sun Titan (Tim, 2026-12-06)
 import { createCrabTrack, sampleCrab, crabMesh, CRAB_RIG, createGuyTrack, guyMesh } from "./close-view-beast-crab.ts"; // the Land Crab and its Mushroom Guys (Tim, 2026-12-10)
 import { createCrocTrack, sampleCroc, crocMesh, crocLook, CROC_RIG } from "./close-view-beast-croc.ts"; // the Loamwake and the Augerjaw (Tim, 2026-12-11)
+import { createHoopTrack, sampleHoop, hoopMesh, HOOP_RIG } from "./close-view-beast-hoop.ts"; // the Hoopwarden (Tim, 2026-12-26)
 import { createBruiserTrack, sampleBruiser, bruiserMesh, BRUISER_RIG } from "./close-view-beast-bruiser.ts";
 import { createLemurTrack, sampleLemur, lemurMesh, lemurLook, lemurExtraLook, LEMUR_RIG } from "./close-view-beast-lemur.ts"; // the lemurs (2026-12-16) // the Foundry Bailiffs and their sentry (Tim, 2026-12-12)
 import { createMimicTrack, sampleMimic, mimicMesh, MIMIC_RIG, installMimicRoster } from "./close-view-beast-mimic.ts";
@@ -136,6 +137,9 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   // planted where it plants them; the Loamwake's log and rock disguises their own meshes (close-view-beast-croc.ts)
   mireCroc: Object.freeze({ mesh: (tier, foe) => crocMesh(tier, crocLook(foe)), createTrack: () => createCrocTrack("mireCroc"), sample: sampleCroc, get scale() { return CROC_RIG.closeViewScale; } }),
   ironCroc: Object.freeze({ mesh: (tier) => crocMesh(tier, "iron"), createTrack: () => createCrocTrack("ironCroc"), sample: sampleCroc, get scale() { return CROC_RIG.closeViewScale; } }),
+  // the Hoopwarden: its rim in two halves, eight spokes, four blades and the hub's eye on one skeleton, its thrown spokes two bones of its
+  // own (close-view-beast-hoop.ts); a half-wheel shows its own half. The beast slot.
+  hoopwarden: Object.freeze({ mesh: hoopMesh, createTrack: createHoopTrack, sample: sampleHoop, get scale() { return HOOP_RIG.closeViewScale; } }),
   // the Foundry Bailiffs: three humanoid bodies on one skeleton, their bones laid on the standard view's own joints (bruiser-rig.ts), their
   // own three slots (`trio`); their sentry a small body in the minion allowance (close-view-beast-bruiser.ts)
   // the lemurs: a small primate on one skeleton, every bone laid on the standard view's own joints (lemur-rig.ts); borrowed limbs in their
