@@ -138,7 +138,7 @@ import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND,
 import { meterFillScale /* Brimming (METER_GLYPH): game.meterFill() */, chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
 import { hashSeed, rng, byHash } from "./random.ts";
 import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.ts"; // release 748: penning catches, the stable and riding
-import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId, shareMountHeal as mountHealShare } from "./beast-mounts.ts";
+import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId, shareMountHeal as mountHealShare, BEASTMASTER, forgetBeastmaster, beastmasterReturning } from "./beast-mounts.ts";
 import { ensureBuild, activeBuildKind, setBuildKind, placeBuild, buildSpot, tickBuilds, buildBetween, strikeBuild, buildOn, tapTarget, tallBuildAt, enclosureAt, enclosuresStanding, playerEnclosure, enclosureShields, breakBuild, ENCLOSURE } from "./building.ts";
 import { WATCHER, WATCHER_REFOLD, watcherFoldFlag, watcherFoldCount, refoldSuffix, dropRefoldCrossings, placeWatcherOverworld, placeWatcherDungeon, dungeonFoldTarget, watcherTomb } from "./watcher.ts";
 import { WATCHER_AFTER, watcherGroundVersion, dreadGroundVersion, watchedGround, openWatcherShrines, watcherShrineSeen, watchedGlimpseOffered } from "./watcher-after.ts"; // the Watcher's arc, step 8: ground first seen after an ending
@@ -10387,7 +10387,7 @@ export class Game {
     if (!this.mountCallable()) return null;
     const h = this.save.mounts?.hatchling, big = h?.owned && h.form === "big" && !ridingMount(this.save) ? this.save.mounts.stable.find(m => m.beast === "triceratops" && m.variant === "normal") : null;
     if (big) return this.summonMount(big.id);
-    if (ridingMount(this.save)) return this.dismount();
+    if (ridingMount(this.save)) { forgetBeastmaster(this.save); return this.dismount(); } // her own choice: Beastmaster's Triceratops waits in the stable
     if (this.area !== "overworld" && !isBeastHotelId(this.save.session.activeDungeonId)) { const q = ensureMounts(this.save).stable, t = q.find((m) => indoorMount(m) && !m.recovery && m.variant === "normal") || q.find((m) => indoorMount(m) && !m.recovery); if (t) return this.summonMount(t.id); } // indoors only she comes
     return this.summonMount();
   }
@@ -10418,10 +10418,12 @@ export class Game {
   // Each frame: the ride runs down; a death, an indoor step, water, a skiff, the robot, the drone or the glider gets you down
   // first, and a heavy blow (MOUNT_RIDE.knockoff of maximum health in one frame) throws you off.
   tickMount(dt) {
-    const m = ridingMount(this.save); if (!m) { this._mountHp = null; return; }
-    const p = this.player, who = mountName(m).replace(/^The /, "the ");
+    const m = ridingMount(this.save); if (!m) { this._mountHp = null; this.beastmasterReturn(dt); return; }
+    const p = this.player, who = mountName(m).replace(/^The /, "the "), bm = persistentMount(m) && this.beastmasterOn();
+    if (bm) { const r = (this.save.mounts.beastmaster ||= { with: null, wait: 0 }); r.with = m.id; r.wait = 0; } else if (this.save.mounts.beastmaster?.with) forgetBeastmaster(this.save); // Beastmaster: the one she rides comes back for her
     if (persistentMount(m) && this._mountHp != null && this._mountHp > p.hp) {
-      const result = damagePersistentMount(this.save, this._mountHp - p.hp, { home: homeKey(this.save), location: this.beastRecoveryLocation() });
+      const result = damagePersistentMount(this.save, this._mountHp - p.hp, { home: homeKey(this.save), location: this.beastRecoveryLocation(), beastmaster: bm });
+      if (result?.rallied) this.beastmasterRally(m, result.puncture);
       if (result?.defeated) { this._mountHp = null; this.message = result.admitted ? `${mountName(m)} needs the Beast Hotel at ${homeName(this.save)}.` : `${mountName(m)} falls (${m.defeats}/${TRICERATOPS_RIDE.defeats}) and returns to your stable.`; return; }
     }
     if (!(p.hp > 0)) { this.dismount(`You fall from ${who}. It waits in your stable.`); return; }
@@ -10439,10 +10441,28 @@ export class Game {
       if (!this.mountRoomy()) { this.dismount(TRICERATOPS_INDOOR.climbDown); return; } }
     const spent = noteRideSection(this.save, `${this.rx},${this.ry}`); if (spent) { this._mountHp = null; this.message = spent; }
   }
+  // Beastmaster (beast-mounts.ts BEASTMASTER, a general Lattice passive): set, the ridden Triceratops never falls (damagePersistentMount)
+  // and, set down by anything but her own choice, comes back for her once the way has been clear BEASTMASTER.returnSeconds s.
+  beastmasterOn() { return fieldOn(this.save, BEASTMASTER.id); }
+  beastmasterRally(m, puncture = false) {
+    const p = this.player, B = BEASTMASTER.burst;
+    (this.glyphVisuals ||= []).push({ kind: "burst", x: p.x + .5, y: p.y + .45, radius: B.radius, life: B.life, max: B.life, rgb: B.rgb });
+    this.message = puncture ? `${mountName(m)} takes the horn in its side, staggers, and shakes it off (Beastmaster).` : `${mountName(m)} staggers to its knees and heaves itself back up (Beastmaster).`;
+  }
+  beastmasterReturn(dt) {
+    const r = this.save.mounts?.beastmaster; if (!r?.with) return;
+    const m = this.beastmasterOn() ? beastmasterReturning(this.save) : null; if (!m) { forgetBeastmaster(this.save); return; }
+    const p = this.player, now = this.lastUpdateNow || 0;
+    if (!(p.hp > 0) || this.fallen || p.jumping || now < (this.jumpUntil || 0) || this.save.mounts.hatchling?.out || this.mountBlock(m)) { r.wait = 0; return; }
+    r.wait = Math.min(BEASTMASTER.returnSeconds, r.wait + Math.max(0, Number(dt) || 0)); if (r.wait < BEASTMASTER.returnSeconds) return;
+    r.wait = 0; const res = this.summonMount(m.id);
+    if (res.ok) this.message = `${mountName(m)} comes back for you, and you climb onto its back (Beastmaster).`; else forgetBeastmaster(this.save);
+  }
   beastRecoveryLocation() { return this.area === "overworld" ? `world:${this.rx},${this.ry}` : this.areaStateId(); }
   triceratopsPuncture(source) {
     if (source?.kind !== "triceratops" || source.triceratopsDisposition !== "bad" && source.triceratopsBetrayed !== true) return false;
-    const result = damagePersistentMount(this.save, 1, { puncture: true, home: homeKey(this.save), location: this.beastRecoveryLocation() });
+    const result = damagePersistentMount(this.save, 1, { puncture: true, home: homeKey(this.save), location: this.beastRecoveryLocation(), beastmaster: this.beastmasterOn() });
+    if (result?.rallied) { this.beastmasterRally(result.mount, true); return false; } // Beastmaster: it shakes off the punctured lung
     if (!result?.admitted) return false;
     this.riderDown(); this._mountHp = null; this.message = `${mountName(result.mount)} has a punctured lung and goes to the Beast Hotel at ${homeName(this.save)}.`; return true;
   }
@@ -10526,7 +10546,7 @@ export class Game {
   toggleHatchling() {
     const h = this.save.mounts.hatchling, F = HATCHLING.forms[h.form], who = `your ${F.name.toLowerCase()} Triceratops`;
     if (h.out) { h.out = null; this.hatchVisuals = []; return { ok: true, message: (this.message = `${who[0].toUpperCase()}${who.slice(1)} goes off to rest. Hold Act to call him again.`) }; }
-    if (ridingMount(this.save)) this.dismount();
+    if (ridingMount(this.save)) { forgetBeastmaster(this.save); this.dismount(); } // her choice: Beastmaster's Triceratops does not come back over him
     this.sendHatchlingOut(); return { ok: true, message: (this.message = `${who[0].toUpperCase()}${who.slice(1)} trots to your side.`) };
   }
   chooseHatchlingForm(form) {
