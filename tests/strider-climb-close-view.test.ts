@@ -59,9 +59,9 @@ test('Close View: a double jump into the face the camera looks at, then pushing 
   // the rest of the stick, as the screen shows it: back down the screen climbs down; screen right (world +y here) runs along it
   const z1 = g.skyAir; d.hold(300, -1, 0); assert.ok(g.wallCling?.climb && !g.wallCling.slide && g.skyAir < z1, 'pulled back: climbs down');
   const y0 = g.player.y; d.hold(400, 0, 1); assert.ok(g.wallCling?.climb && !g.wallCling.slide && g.player.y > y0 + .15, `screen right runs along the face (${y0} -> ${g.player.y})`);
-  // its limits are the climb's own: at most maxRise levels (the face is 8), then the safe slide when the seconds are spent
+  // its limits are the climb's own: as far as its seconds carry it (the face is 8), then the safe slide when the seconds are spent
   let hi = 0; for (let i = 0; i < 400 && g.wallCling && !g.wallCling.slide; i++) { d.step(1, 0); hi = Math.max(hi, g.skyAir || 0); }
-  assert.ok(Math.abs(hi - CL.maxRise) < 1e-6, `up to ${CL.maxRise} levels (${hi})`);
+  assert.ok(hi > 5 && hi <= Math.min(8, CL.speed * CL.seconds) + 1e-6, `past the old 5 levels (${hi})`);
   const hp = g.player.hp; d.hold(3000); assert.ok(!g.wallCling && !g.fall && g.player.hp === hp, 'down unhurt');
 });
 

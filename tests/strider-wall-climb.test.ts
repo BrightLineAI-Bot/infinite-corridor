@@ -1,7 +1,7 @@
 // The Strider Rig climbs walls with Stegosaur's Grip (Tim, 2026-11-30; final rules 2026-12-02; strider-rig.ts STRIDER_RIG.wallClimb,
 // game.ts rigClimb*). Riding with the Grip set, a JUMP into a wall the cling could take grabs it (walking into one never does). The
 // stick is read as the screen shows it: up climbs, down climbs down, left and right move along a wall ahead. 5 seconds of
-// climbing until the rig stands on ground again, at most 5 levels, topping out onto a ledge it reaches. When it stops climbing it
+// climbing until the rig stands on ground again, as far as its seconds carry it (2026-12-27; once at most 5 levels), topping out onto a ledge it reaches. When it stops climbing it
 // slides down the wall to the ground at its foot, quick and eased, never a fall. The cling's exclusions hold (the Great Castle,
 // sealed towers, a Pentagon but its outer faces and never its roof). The robot and the power suit climb it too. Without the rig
 // nothing changes: the ordinary cling is tests/wall-cling.test.ts, run unchanged.
@@ -62,11 +62,11 @@ test('the controls are the screen\'s: up climbs, down climbs down, left and righ
   assert.equal(top.g.rigClimbT, 0, 'the clock back on ground');
 });
 
-test('5 seconds and 5 levels at most; letting go or running out slides it down safely to the wall\'s foot, quick and eased, no fall damage', () => {
-  assert.equal(CL.seconds, 5); assert.equal(CL.maxRise, 5); assert.ok(CL.slide >= 3 && CL.slide <= 4);
+test('5 seconds of climbing, held by time not levels (2026-12-27); letting go or running out slides it down safely to the wall\'s foot, quick and eased, no fall damage', () => {
+  assert.equal(CL.seconds, 5); assert.ok(CL.maxRise >= 64, 'a far ceiling only'); assert.ok(CL.slide >= 3 && CL.slide <= 4);
   const { g, d } = plain(cliff(12)); grab(g, d); const t0 = d.now(), hp0 = g.player.hp; let hi = 0, slideAt = -1;
   while (d.now() - t0 < 5400 && slideAt < 0) { d.step(0, -1); hi = Math.max(hi, g.skyAir || 0); if (g.wallCling?.slide) slideAt = d.now(); }
-  assert.ok(Math.abs(hi - CL.maxRise) < 1e-6, `up to ${CL.maxRise} levels (${hi})`); assert.ok(Math.abs((slideAt - t0) / 1000 - CL.seconds) < .1, `the slide starts when the 5 s are spent (${(slideAt - t0) / 1000})`);
+  assert.ok(hi > 5 && hi <= CL.speed * CL.seconds + 1e-6, `past the old 5 levels, as far as 5 s carry it (${hi})`); assert.ok(Math.abs((slideAt - t0) / 1000 - CL.seconds) < .1, `the slide starts when the 5 s are spent (${(slideAt - t0) / 1000})`);
   // the slide: eased in, never faster than `slide` levels a second; down to the ground at the wall's foot, unhurt
   const zs: number[] = [hi]; for (let i = 0; i < 200 && g.wallCling; i++) { d.step(0, -1); if (g.wallCling) zs.push(g.skyAir ?? 0); }
   const v = zs.map((z, i) => i ? (zs[i - 1] - z) / (DT / 1000) : 0).slice(1); assert.ok(v[0] < CL.slide * .5 && Math.max(...v) <= CL.slide + 1e-6, `eased, at most ${CL.slide}/s (${v[0].toFixed(2)} .. ${Math.max(...v).toFixed(2)})`);
