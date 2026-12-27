@@ -1194,11 +1194,11 @@ export const MONSTER_PACK = {
   // annex crossings and Deep Annex guardians from ring 8 (hinge-pair.ts HINGE_PLACES), never an ordinary creature nor of the world beasts'
   // pool (prototypeOnly, unique). Its frame is all its own (hinge-pair.ts hingeFrame).
   [HINGE_KIND]: {
-    id: HINGE_KIND, prototypeOnly: true, noEcho: true, name: "The Hinge Pair", epithet: "The Book That Shuts", unique: true,
+    id: HINGE_KIND, prototypeOnly: true, noEcho: true, name: "The Hinge Pair", epithet: "Two Faces, One Head", unique: true,
     stats: [300, 14, 0], form: { scale: 1.25 }, sizeClass: "large", movement: "walk", brain: "duelist",
     attacks: HINGE_MOVES, bossAttacks: [],
-    palette: ["#f4efe4", "#2c3e66", "#ffe9a8", "#7a1f2b"], render: HINGE_KIND, tags: ["construct", "ceramic", "mask", "book"],
-    lore: "Two masks of white glazed clay, one smiling and one weeping, each held in a frame of old bound boards that opens and shuts like the covers of a book, a beam of light strung between them. They share one life. Strike one and it only rings; strike both within a breath of each other and the glaze cracks on both. Torn apart at last, the one that is left plays both parts.",
+    palette: ["#f4efe4", "#2c3e66", "#ffe9a8", "#7a1f2b"], render: HINGE_KIND, tags: ["construct", "ceramic", "mask", "head"],
+    lore: "Two masks of white porcelain, each the half of one head, a lacquered hollow behind each face and brass hinges on the rim, a beam of light strung between them. At rest their faces are blank and calm; then a face comes over one, smiling, wicked, screaming, demonic, and the other answers it, the same or the opposite. Each face is a warning: a scream, a breath of crawling things, molten spit, lightning, frost, a weight that drags. Closed rim to rim they are one head with a face on each side. They share one life. Strike one and it only rings; strike both within a breath of each other and the glaze cracks on both. Torn apart at last, the one that is left plays both parts.",
   },
   // The Foundry Bailiffs (Tim, 2026-12-12): three robot bruisers on new land only, always together (bruisers.ts BRUISER_SPAWN), never ordinary
   // creatures nor of the world beasts' pool (prototypeOnly, unique). Their squad brain is "trio" (bruiser-squad.ts); their sentry a minion.

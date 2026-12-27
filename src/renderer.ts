@@ -1,3 +1,4 @@
+import { IMMERSION, drawImmersionShrine } from "./immersion.ts";
 import { groveTreeLook, groveLookOf, drawGroveLookStd } from "./grove-ascent.ts"; // the Grove Ascent's look passes
 import { drawRelicArmorStand } from "./relic-armor-find.ts"; // relic armour (2026-12-24)
 import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.ts';
@@ -61,6 +62,7 @@ import { bruiserHeldLift } from "./bruiser-hooks.ts";
 import { drawSkyWhale, drawSkyWhaleGround, drawPayloadRockets } from "./sky-whale-render.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18), and its Echo's rockets
 import { drawUnfolder, drawUnfolderGround, drawFoldFaces } from "./unfolder-render.ts"; // the Unfolder (Tim, 2026-12-26), and its Echo's faces
 import { drawBelfry, drawBelfryGround } from "./belfry-render.ts"; // the Wandering Belfry (2026-12-27)
+import { drawBelfryHulk } from "./belfry-grove-render.ts"; // its hulk, with the Hollow Grove inside
 import { drawOctopus, drawOctopusGround } from "./octopus-render.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
 import { octoHeldLift } from "./octopus-hooks.ts";
 import { drawLemur, drawLemurGround, drawLimbsOrbit } from "./lemur-render.ts"; // the lemurs and their Echo (Tim, 2026-12-16)
@@ -3078,6 +3080,7 @@ export function wayKind(o, map) {
   return null;
 }
 export function wayLabel(o, map) { // the way's name (its interaction name carries it; nothing is written in the world)
+  if (o.groveWay) return o.groveWay === "shrine" ? "✦ TREASURE ANNEX" : o.groveWay === "back" ? (o.floor >= 1 ? `◂ BACK · TIER ${o.floor}` : "◂ BACK") : `${o.up ? "▲ WAY UP" : "▼ WAY DOWN"} · TIER ${o.floor}`; // the Hollow Grove (belfry-grove.ts)
   if (o.kind === "annexStair") return `▼ WAY DOWN · FLOOR ${o.floor}`;
   if (o.kind === "deepStair") return `▼ WAY DOWN · FLOOR ${(map.deepFloor || 1) + 1}`;
   if (o.kind === "deepTransition") return `▼ WAY DOWN`;
@@ -3900,6 +3903,7 @@ export function render(ctx, g, w, h, now) {
           else if (o.kind === "buildingStair") drawBuildingStair(ctx, o, s, now); // great buildings
           else if (o.kind === "labKey") drawLabKey(ctx, o, s, now); // a labyrinth's key
           else if (o.kind === "ankyloStatue") { const L = groundLift(o.x, o.y) * s; ctx.save(); ctx.translate(0, -L); drawAnkyloStatue(ctx, o, s, now, ANKYLO_STATUE.sprite.scale); ctx.restore(); } // the Ancient Ankylosaurus's stone statue (Close View draws its stone body: close-view-beast-ankylo.ts)
+          else if (o.kind === "belfryHulk") { const L = groundLift(o.x, o.y) * s; ctx.save(); ctx.translate(0, -L); drawBelfryHulk(ctx, o, s, now, g.presentation); ctx.restore(); } // the fallen Wandering Belfry (belfry-grove-render.ts)
           else if (o.kind === "turtleShell") { const L = groundLift(o.x, o.y) * s; ctx.save(); ctx.translate(0, -L); drawTurtleShell(ctx, o.x, o.y, s, TURTLE_SHELL.sprite); ctx.restore(); } // the Mountain Turtle's shell (its gateway is its tomb door)
           else if (o.kind === "pentRubble") drawPentRubble(ctx, o, s); // the Pentagon's rubble
           else if (o.kind === "pentRelic") drawPentRelic(ctx, o, s, now); // and its relics
@@ -3953,6 +3957,7 @@ export function render(ctx, g, w, h, now) {
             ctx.textAlign = "start";
           } else if (o.kind === "tallTower" || o.towerDoor || o.kind === "shack" || o.kind === "architecturalBuilding" || o.kind === "greatBuilding" || o.buildingDoor) { /* roofs render after actors so exterior views conceal contents; a great building draws its own doors */ }
           else if (o.kind === "architecturalDistrict") { /* district title is carried by its buildings */ }
+          else if (o.kind === IMMERSION.shrine.kind) { drawImmersionShrine(ctx, o.x * s + s / 2, o.y * s + s * .82, s, Number(String(o.state).slice(1)) || 0, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), now); ctx.fillStyle = "#e7c9d4"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText("IMMERSION", (o.x + .5) * s, (o.y + .02) * s); ctx.textAlign = "start"; } // immersion.ts: the Shrine of Immersion, named as the Viewport is
           else if (o.kind === "viewport") {
             actor(ctx, o.x, o.y, s, "viewport");
             ctx.strokeStyle = "#8de4df";

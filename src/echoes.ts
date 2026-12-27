@@ -653,13 +653,19 @@ export function echoEvent(game, event, now, data = {}) {
   if (!eq.length) return;
   if (event === "spell") bossCast(game, now); // Bound Ward (BOSS_ECHO.bind)
   if (event === "dodge") {
+    // God Hand (movement-mastery.ts, 2026-12-27): a melee blow fires the dodge's pops as if she had dodged (`phantom`): only
+    // the dodge pops and the pop Echoes below; never what changes the dodge itself (a charge, a pounce, the golem's arming, stamina
+    // back, a web, a longer guard, the mist).
+    const phantom = data.phantom === true;
     for (const id of BOSS_POP_IDS) if (eq.includes(id)) { bossDodge(game, now, game.dodgePopScale?.(now)); break; } // the Boss Echoes' dodge pops and the Tithe's collection (BOSS_ECHO)
+    if (!phantom) {
     if (eq.includes("thunderhorn")) p.echoCharge = { until: p.dodgeUntil || now + 300, hit: {} };
     if (eq.includes("riftLynx")) p.echoPounceUntil = now + 1200;
     if (eq.includes("pachy")) golemArm(p, now); // Dome Rush: arms the Earth Golem
+    }
     if (eq.includes("briarStag")) { layBramble(game, me, now, dmg); const foe = nearest(game, me.x, me.y, BRAMBLE_WAKE.range)[0]; if (foe) { world.arc(p, foe, "#9cff6a"); const P = game.dodgePopScale?.(now), c = centre(foe); if (P?.bramblePop && game.dodgeBurst) { const pop = (game._bramblePop ||= { amount: 0, radius: 0, ember: false, stagger: 0 }); pop.amount = P.bramblePop; pop.radius = P.brambleRadius; game.dodgeBurst(c.x, c.y, 0, 0, now, pop); } else world.damage(foe, Math.round(dmg * BRAMBLE_WAKE.share)); } } // release 705; 2026-12-27 a dodge pop under the nearest foe (game.ts DODGE_BURST)
-    if (eq.includes("pallidCrawler")) p.stamina = Math.min(save.maxStamina, p.stamina + 5);
-    if (eq.includes("veilSpinner")) (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 1.4, until: now + 3000, slow: .5 });
+    if (!phantom && eq.includes("pallidCrawler")) p.stamina = Math.min(save.maxStamina, p.stamina + 5);
+    if (!phantom && eq.includes("veilSpinner")) (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 1.4, until: now + 3000, slow: .5 });
     if (eq.includes("tremorWorm")) { // release 237 (restored: one puddle a dodge, each bursting on its own)
       const U = UPHEAVAL, marked = (e) => (game.echoPatches || []).some((q) => q.upheaval && now < q.until && q.foe === e.id), foes = nearest(game, me.x, me.y, U.range), foe = foes.find((e) => !marked(e)) || foes[0];
       let waiting = 0; for (const q of game.echoPatches || []) if (q.upheaval && now < q.until) waiting++;
@@ -676,6 +682,7 @@ export function echoEvent(game, event, now, data = {}) {
         p.echoVoidReadyAt = now + VOID_ECHO.cooldown;
       }
     }
+    if (phantom) return;
     if (eq.includes("stalker")) p.echoMist = { until: (p.dodgeUntil || now + 300) + STALKER_MIST.linger, hit: {} }; // release 699
     if (eq.includes("strataEel")) { if (game.extendDodgeGuard) game.extendDodgeGuard((p.dodgeUntil || now) + 250); else p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, (p.dodgeUntil || now) + 250); } // DODGE_GUARD: Eel's Phase lengthens a guarded dodge only
   } else if (event === "land") {
@@ -738,19 +745,32 @@ export function tickEchoes(game, dt, now, moving) {
   }
   const keep = [];
   for (const patch of game.echoPatches || []) {
-    if (patch.kind === "mortar") { if (now >= patch.until) { world.blast(patch.x, patch.y, patch.radius, patch.detonate); if (patch.voidEcho && patch.pulse > 0) keep.push(openRift(keep, patch, now)); continue; } keep.push(patch); continue; }
+    if (patch.kind === "mortar") { if (now >= patch.until) { if (patch.upheaval || patch.voidEcho) popBlast(game, world, patch.x, patch.y, patch.radius, patch.detonate, now); else world.blast(patch.x, patch.y, patch.radius, patch.detonate); // the Upheavals' pops feed Movement Mastery
+ if (patch.voidEcho && patch.pulse > 0) keep.push(openRift(keep, patch, now)); continue; } keep.push(patch); continue; }
     if (patch.kind === "bramble") { // Bramble Wake's thicket: slows foes inside while it stands; withering, it bursts a root
       if (now >= patch.until) { brambleRoot(game, world, patch, now); continue; }
       for (const e of nearest(game, patch.x, patch.y, patch.radius)) e.glyphSlow = { until: Math.max(e.glyphSlow?.until || 0, now + 200), factor: Math.min(e.glyphSlow?.factor || 1, patch.slow) };
       keep.push(patch); continue; }
     if (patch.kind === "rift") { // Rift Upheaval's open rift: pulse k falls (left - 1) × step before it closes; only `until` is timed, so a pause shifts it whole
-      const step = VOID_ECHO.linger / VOID_ECHO.pulses; while (patch.left > 0 && now >= patch.until - (patch.left - 1) * step) { patch.left--; world.blast(patch.x, patch.y, patch.radius, patch.pulse); }
+      const step = VOID_ECHO.linger / VOID_ECHO.pulses; while (patch.left > 0 && now >= patch.until - (patch.left - 1) * step) { patch.left--; popBlast(game, world, patch.x, patch.y, patch.radius, patch.pulse, now); }
       if (patch.left > 0) keep.push(patch); continue; }
     if (now >= patch.until) continue;
     for (const e of nearest(game, patch.x, patch.y, patch.radius)) e.glyphSlow = { until: Math.max(e.glyphSlow?.until || 0, now + 200), factor: Math.min(e.glyphSlow?.factor || 1, patch.slow) };
     keep.push(patch);
   }
   game.echoPatches = keep;
+}
+// A dodge pop's blast (the Upheavals' puddles, Rift Upheaval's eruption and pulses): world.blast, with each foe it strikes fed to
+// Movement Mastery (game.ts masteryHit: movement-mastery.ts masteryPopHit). The same foes and damage as world.blast.
+// The blast itself always goes through world.blast, exactly as before Movement Mastery; the feed only reads which foes it reached.
+// The foes in reach are noted before the blast (so one it kills still feeds, e.g. Smite's hand-on), in a reused scratch list.
+const POP_REACHED = [];
+function popBlast(game, world, x, y, radius, amount, now) {
+  const feed = typeof game.masteryHit === "function"; POP_REACHED.length = 0;
+  if (feed) for (const e of game.enemies || []) if (!e.dead && !e.untargetable && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= radius + .2) POP_REACHED.push(e);
+  world.blast(x, y, radius, amount);
+  for (let i = 0; i < POP_REACHED.length; i++) game.masteryHit(POP_REACHED[i], amount, x, y, now, world);
+  POP_REACHED.length = 0;
 }
 // Bramble Wake: a thicket where the dodge began; at most BRAMBLE_WAKE.maxPatches stand (the oldest withers). Its lash is
 // `lashShare` of the dodge pop (the shared dodge-pop bonus with it), or of the old flat root without a scale.
@@ -887,7 +907,7 @@ function titheCollect(game, now, each) {
     if (e.dead || e.untargetable || unharmablePerson(e) || !(e.hp > 0) || Math.hypot(e.x + .5 - x, e.y + .45 - y) > T.range) continue;
     e[TITHE_MARK].n = 0; taken++; world ||= game.glyphWorld(now);
     (game.glyphVisuals ||= []).push({ kind: "arc", x: e.x + .5, y: e.y + .45, tx: x, ty: y, color: T.color, life: .3, max: .3 });
-    world.damage(e, Math.max(1, Math.round(each * k)));
+    const amount = Math.max(1, Math.round(each * k)); world.damage(e, amount); game.masteryHit?.(e, amount, x, y, now, world); // a dodge pop: Movement Mastery's feed
   }
   return taken;
 }
@@ -922,10 +942,10 @@ export function tickBossEchoes(game, now) {
   if (p.echoBindUntil > 0 && now >= p.echoBindUntil) { // Bound Ward ends: its burst
     p.echoBindUntil = 0;
     const P = game.dodgePopScale?.(now), amount = Number(P?.bindPop) || 0;
-    if (amount > 0 && p.hp > 0 && game.dodgeBurst) { const pop = (game._bossPop ||= { amount: 0, radius: 0, ember: false, stagger: 0, rgb: "" }); pop.amount = amount; pop.radius = BOSS_ECHO.bind.radius; pop.stagger = 0; pop.rgb = BOSS_ECHO.bind.rgb; game.dodgeBurst(p.x + .5, p.y + .45, 0, 0, now, pop); }
+    if (amount > 0 && p.hp > 0 && game.dodgeBurst) { const pop = (game._bossPop ||= { amount: 0, radius: 0, ember: false, stagger: 0, rgb: "", noMastery: false }); pop.amount = amount; pop.radius = BOSS_ECHO.bind.radius; pop.stagger = 0; pop.rgb = BOSS_ECHO.bind.rgb; pop.noMastery = true; /* a cast's burst, not a dodge pop */ game.dodgeBurst(p.x + .5, p.y + .45, 0, 0, now, pop); }
   }
   const pool = game.bossEchoFx; if (!Array.isArray(pool)) return;
-  const map = game.map || null, pop = (game._bossPop ||= { amount: 0, radius: 0, ember: false, stagger: 0, rgb: "" });
+  const map = game.map || null, pop = (game._bossPop ||= { amount: 0, radius: 0, ember: false, stagger: 0, rgb: "", noMastery: false });
   for (const q of pool) {
     if (!q.on) continue;
     if (q.map !== map || !(p.hp > 0)) { q.on = false; q.foe = null; continue; } // left the area, or fallen: gone
@@ -934,7 +954,7 @@ export function tickBossEchoes(game, now) {
     if (q.kind === "clay") { const e = q.foe; q.on = false; q.foe = null; clayStrike(game, now, e, q.amount, q.rgb); continue; }
     q.on = false;
     const atFeet = q.kind !== "gloam", x = atFeet ? p.x + .5 : q.x, y = atFeet ? p.y + .45 : q.y;
-    pop.amount = q.amount; pop.radius = q.radius; pop.ember = false; pop.stagger = q.stagger; pop.rgb = q.rgb;
+    pop.amount = q.amount; pop.radius = q.radius; pop.ember = false; pop.stagger = q.stagger; pop.rgb = q.rgb; pop.noMastery = q.kind === "clay"; // Second Casting's copy is no dodge pop
     if (game.dodgeBurst) game.dodgeBurst(x, y, 0, 0, now, pop);
     if (q.kind === "gloam") { const G = BOSS_ECHO.gloam; for (const e of game.enemies || []) if (!e.dead && !e.untargetable && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= q.radius + .2) e.glyphSlow = { until: Math.max(e.glyphSlow?.until || 0, now + G.slowMs), factor: Math.min(e.glyphSlow?.factor || 1, G.slow) }; }
   }
@@ -953,7 +973,7 @@ function shearCut(game, now, q) {
   for (let i = 0; i < n; i++) {
     const e = list[i]; if (e.dead || e.untargetable || unharmablePerson(e) || !(e.hp > 0)) continue;
     if (segGap(e.x + .5, e.y + .45, q.x, q.y, q.x2, q.y2) > q.radius + Math.max(0, (Number(e.bodyRadius) || .38) - .38)) continue;
-    world.damage(e, q.amount);
+    world.damage(e, q.amount); game.masteryHit?.(e, q.amount, p.x + .5, p.y + .45, now, world); // a dodge pop: Movement Mastery's feed
     if (first && !e.dead && game.crippleFoe && crippleStacks(e) < S.crippleMax) game.crippleFoe(e, S.cripple, power);
   }
   q.n--; if (q.n > 0) q.at += S.cutMs; else { q.on = false; q.foe = null; }
