@@ -103,8 +103,9 @@ export function immersionActionLabel(action, save, have) {
 }
 // What the shrine says: where you stand, the next offering, and what a level means.
 export function immersionShrineText(save, have) {
-  const u = immersionUnlocked(save), cur = immersionLevel(save), next = u < immersionMax() ? `The next depth, Immersion ${roman(u + 1)}, takes ${IMMERSION.costs[u]} Divine Viscera.` : "Every depth is open.";
-  return `${IMMERSION.shrine.lore} Each depth meets you as the Corridor ${IMMERSION.step} sections farther out: foes stronger as they are there, and experience, Elixirs and relics as there, with ${Math.round(IMMERSION.loot.drops * 100)}% more gear a depth, rolled ${IMMERSION.loot.levels} level higher. Now: ${immersionLabel(cur)}${cur ? ` (${IMMERSION.levels[cur].line})` : ""}. Opened: ${u ? `to ${roman(u)}` : "none yet"}. You hold ${have} Divine Viscera. ${next}`;
+  const u = immersionUnlocked(save), cur = immersionLevel(save), L = IMMERSION.loot;
+  const next = u < immersionMax() ? ` Immersion ${roman(u + 1)} takes ${IMMERSION.costs[u]}.` : " Every depth is open.";
+  return `A basin of dark stone, its water never still. Offer Divine Viscera and the edges between your existence and the Corridor grow more fluid. Each depth meets you as the Corridor ${IMMERSION.step} sections farther out: its foes, its experience, its Elixirs and relics, and a depth adds ${Math.round(L.drops * 100)}% more gear, every piece rolled ${L.levels} level${L.levels === 1 ? "" : "s"} higher. Now: ${cur ? `${immersionLabel(cur)}. ${IMMERSION.levels[cur].line}` : "at the surface."} ${u ? `Open to ${roman(u)}; set any of them freely.` : "No depth is open yet."} You hold ${have} Divine Viscera.${next}`;
 }
 // An action at the shrine. `viscera`: { have(), spend(n) } over save.skylands.viscera (game.ts). Returns { ok, message, changed }.
 export function immersionAct(save, action, viscera) {

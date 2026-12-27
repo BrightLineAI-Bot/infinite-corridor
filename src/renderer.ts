@@ -2597,7 +2597,6 @@ function actor(
       const g=ctx.createRadialGradient(k,base-s*.5,0,k,base-s*.5,s*.7);g.addColorStop(0,"rgba(255,120,110,.55)");g.addColorStop(1,"rgba(255,120,110,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(k,base-s*.5,s*.7,0,7);ctx.fill();
       for(let i=0;i<6;i++){const a=i/6*6.283+t*.4;ctx.fillStyle=i%2?"#c23a4a":"#e2667a";ctx.beginPath();ctx.ellipse(k+Math.cos(a)*s*.18,base-s*.5+Math.sin(a)*s*.12,s*.16*beat,s*.08*beat,a,0,7);ctx.fill()}
       ctx.fillStyle="#ffe6a8";ctx.beginPath();ctx.arc(k,base-s*.5,s*.1*beat,0,7);ctx.fill();
-    } else if (kind === IMMERSION.shrine.kind) { drawImmersionShrine(ctx, k, base, s, Number(String(state).slice(1)) || 0, false); // immersion.ts: the Shrine of Immersion, its water deeper and redder with the depth set
     } else if (kind === "listeningStone") { // release 373: a dark standing stone with the Listener's violet, ringed like an ear
       ctx.fillStyle="#00000055";ctx.beginPath();ctx.ellipse(k,base,s*.36,s*.1,0,0,7);ctx.fill();
       ctx.fillStyle="#1c1726";ctx.beginPath();ctx.moveTo(k-s*.26,base);ctx.lineTo(k-s*.18,base-s*1.15);ctx.lineTo(k,base-s*1.32);ctx.lineTo(k+s*.18,base-s*1.15);ctx.lineTo(k+s*.26,base);ctx.closePath();ctx.fill();ctx.strokeStyle="#3b3550";ctx.lineWidth=Math.max(1,s*.04);ctx.stroke();
@@ -3952,6 +3951,7 @@ export function render(ctx, g, w, h, now) {
             ctx.textAlign = "start";
           } else if (o.kind === "tallTower" || o.towerDoor || o.kind === "shack" || o.kind === "architecturalBuilding" || o.kind === "greatBuilding" || o.buildingDoor) { /* roofs render after actors so exterior views conceal contents; a great building draws its own doors */ }
           else if (o.kind === "architecturalDistrict") { /* district title is carried by its buildings */ }
+          else if (o.kind === IMMERSION.shrine.kind) { drawImmersionShrine(ctx, o.x * s + s / 2, o.y * s + s * .82, s, Number(String(o.state).slice(1)) || 0, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); ctx.fillStyle = "#e7c9d4"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText("IMMERSION", (o.x + .5) * s, (o.y + .02) * s); ctx.textAlign = "start"; } // immersion.ts: the Shrine of Immersion, named as the Viewport is
           else if (o.kind === "viewport") {
             actor(ctx, o.x, o.y, s, "viewport");
             ctx.strokeStyle = "#8de4df";
