@@ -26,7 +26,7 @@
 //    meter (save.mageMeter.sublime, additive) for the next mage summoned.
 //    Gathered Breath (game.chargeQuicken(`breath.span`) = k ≤ 1) brings both thresholds to k × and holds the full band open
 //    min(`breath.longCap`, 1 / k) × as long, so the maximum hold is longer.
-// 3. THE BLACK MAGES. Up to `mages.cap`; a new one takes the oldest's place. Each stands where it was summoned for `mages.life`
+// 3. THE BLACK MAGES. Up to `mages.cap`; a new one takes the oldest's place. Each stands where it was summoned (a Drift Field dodge brings it along: `drift`) for `mages.life`
 //    s (never extended), rising for `mages.rise` s, and every `mages.cadence` s casts a magic orb at the Wayfarer's lock if in
 //    its `range`, else the nearest foe. Each is a small Transpose pylon: standing within `pylon.radius` of N mages gives
 //    +N × `pylon.spellDamage` Spell Damage (at most `pylon.cap`) and +`pylon.damageTaken` damage taken; N follows her each frame,
@@ -43,7 +43,7 @@
 // Bounded: fixed pools made once (`mages.cap` mages, `orb.pool` orbs, `big.pool` great orbs, `wave.pool` rings each with a
 // `wave.hits` hit list, `echo.pool` pending Echo copies, `view.flashes` flashes); nothing is allocated per frame. Runtime game.mageMaster; the mages and the buff
 // are saved for exact resume (savedMageMaster, in the area they stand), orbs, rings, pending Echo copies and flashes in flight are not (a reload ends
-// them). A pause stops it all (update time). A new area clears it. Reduced motion and safe mode hold the mages still; the low
+// them; so does a Drift Field dodge's formation, MAGE_MASTER.drift). A pause stops it all (update time). A new area clears it. Reduced motion and safe mode hold the mages still; the low
 // quality tier drops the motes and trails.
 import { unharmablePerson } from "./townsfolk.ts";
 import { weaponKey } from "./items.ts";
@@ -91,6 +91,13 @@ export const MAGE_MASTER = f({
   //   needed). Any other value reads as "pips".
   noMageFull: "pips",
   noMage: f({ pips: 2, mages: 2, cost: 1, spread: .8 }),
+  // Drift Field (Tim, 2026-12-27: "as you dodge... they'll still shoot, just repositioned around you"). With the Transit Lattice's
+  // Drift Field passive, a dodge brings every mage along in formation: each keeps the offset from her it had as the dodge began
+  // (at most `radius` tiles, the Drift Field's own reach, so a formation never spreads further than the field drags), moved each
+  // frame of the dodge and once more as she lands. Walking leaves them where they stand. A spot that is a wall, unwalkable or
+  // lethal ground (game.mageFooting, else artOpen) holds the mage at its last good spot. Only its place changes: casting, its
+  // cooldown, target, lifetime, the seal and the pylon are as ever.
+  drift: f({ radius: 6 }),
   view: f({ flashes: 8, flashLife: .45, lives: f({ summon: .8, vanish: .75, land: .5, fizzle: .6 }), bandFlash: .35, growFlash: .6, ring: WEAPON_ARTS.view.ring, outline: "#05030a", tether: "#e6c8ff",
     robe: "#2b2346", robeLit: "#3f3468", trim: "#d9b45a", hood: "#1b1530", hoodRim: "#6a58a0", face: "#06040b", eyes: "#ffd35a",
     staff: "#5a3e2b", crystal: "#c9a6ff", crystalCore: "#fff4ff",
@@ -163,7 +170,7 @@ const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38);
 const extra = (e) => Math.max(0, enemyBodyRadius(e) - .38);
 const hittable = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Number(e.hp) > 0;
 const fx = (e) => e.x + .5, fy = (e) => e.y + .45;
-function makeMage(i) { return { i, on: false, x: 0, y: 0, left: 0, age: 0, cool: 0, cast: 0, dx: 1, dy: 0, glow: 0, emp: false, sublime: false, seq: 0, spec: null }; }
+function makeMage(i) { return { i, on: false, x: 0, y: 0, left: 0, age: 0, cool: 0, cast: 0, dx: 1, dy: 0, glow: 0, emp: false, sublime: false, seq: 0, spec: null, drift: false, ox: 0, oy: 0 }; }
 function makeOrb() { return { on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, emp: false, mx: 0, my: 0, foe: null, age: 0, echo: false, spec: null }; }
 function makeBig() { return { on: false, x0: 0, y0: 0, x1: 0, y1: 0, x: 0, y: 0, lift: 0, t: 0, dur: 1, power: 0, emp: false, mx: 0, my: 0, echo: false, spec: null }; }
 function makeWave() { return { on: false, x: 0, y: 0, age: 0, power: 0, emp: false, mx: 0, my: 0, echo: false, n: 0, hit: Array.from({ length: M.wave.hits }, () => null) }; }
@@ -179,7 +186,7 @@ export function mageState(game) {
     waves: Array.from({ length: M.wave.pool }, makeWave),
     echoes: Array.from({ length: M.echo.pool }, makeEcho),
     flashes: Array.from({ length: M.view.flashes }, () => ({ life: 0, max: 1, kind: "", x: 0, y: 0, r: 0 })),
-    buff: 0, buffAmt: 0, pylon: 0, pylonN: 0, touch: M.touch.tick, charging: false, chargeK: 0, band: "", seq: 0, pipFlash: 0, empowered: 0, bandFlash: 0, growFlash: 0,
+    driftUntil: 0, buff: 0, buffAmt: 0, pylon: 0, pylonN: 0, touch: M.touch.tick, charging: false, chargeK: 0, band: "", seq: 0, pipFlash: 0, empowered: 0, bandFlash: 0, growFlash: 0,
     stats: { orbs: 0, orbHits: 0, bigs: 0, waveHits: 0, touches: 0, summons: 0, fizzles: 0, gathers: 0, echoes: 0, echoDrops: 0, perfects: 0, sublimes: 0 }, // running counts (tests; never saved)
   });
 }
@@ -188,7 +195,7 @@ export function clearMageMaster(game) {
   for (const m of K.mages) m.on = false; for (const o of K.orbs) { o.on = false; o.foe = null; } for (const b of K.bigs) b.on = false;
   for (const w of K.waves) { w.on = false; w.n = 0; for (let i = 0; i < w.hit.length; i++) w.hit[i] = null; } for (const q of K.flashes) q.life = 0;
   for (const c of K.echoes) { c.on = false; c.foe = null; }
-  K.charging = false; K.chargeK = 0; K.pylon = 0; K.pylonN = 0; K.empowered = 0;
+  K.charging = false; K.chargeK = 0; K.pylon = 0; K.pylonN = 0; K.empowered = 0; K.driftUntil = 0; for (const m of K.mages) m.drift = false;
 }
 function flash(K, kind, x, y, r) { let q = K.flashes[0]; for (const z of K.flashes) { if (!(z.life > 0)) { q = z; break; } if (z.life < q.life) q = z; } const life = M.view.lives[kind] || M.view.flashLife; q.life = life; q.max = life; q.kind = kind; q.x = x; q.y = y; q.r = r; }
 export function liveMages(game) {
@@ -260,7 +267,7 @@ const anyMage = (K) => { for (const m of K.mages) if (m.on) return true; return 
 function placeMage(K, x, y, d, sublime = false) {
   let m = null, oldest = null; for (const q of K.mages) { if (!q.on) { m = q; break; } if (!oldest || q.age > oldest.age) oldest = q; }
   const replaced = !m; if (!m) m = oldest;
-  m.on = true; m.x = x; m.y = y; m.left = M.mages.life; m.age = 0; m.cool = M.mages.first; m.cast = 0; m.dx = Number(d.x) || 1; m.dy = Number(d.y) || 0; m.glow = 0; m.emp = false; m.sublime = !!sublime; m.seq = ++K.seq;
+  m.on = true; m.x = x; m.y = y; m.left = M.mages.life; m.age = 0; m.cool = M.mages.first; m.cast = 0; m.dx = Number(d.x) || 1; m.dy = Number(d.y) || 0; m.glow = 0; m.emp = false; m.sublime = !!sublime; m.seq = ++K.seq; m.drift = false;
   K.stats.summons++; if (m.sublime) K.stats.sublimes++; return replaced;
 }
 // Sublime: a perfect release, else the banked sublime (spent here; a perfect summon leaves the bank for the next).
@@ -368,6 +375,22 @@ function tickWave(game, K, w, dt, now) {
   }
   if (w.age >= M.wave.time + M.wave.tail) { w.on = false; w.n = 0; for (let i = 0; i < w.hit.length; i++) w.hit[i] = null; }
 }
+// Drift Field (MAGE_MASTER.drift): a dodge begins (game.ts, with fieldOn(save, "drift-field")); `until` when she lands (the
+// dodge's dodgeUntil, in `now`'s units). Each live mage takes its offset from her now, clamped to `drift.radius`. No allocation.
+export function mageDrift(game, now, until) {
+  const K = game?.mageMaster; if (!K) return 0; const p = game.player; if (!p) return 0;
+  const px = p.x + .5, py = p.y + .45, R = M.drift.radius; let n = 0;
+  for (const m of K.mages) { if (!m.on) { m.drift = false; continue; } let ox = m.x - px, oy = m.y - py; const d = Math.hypot(ox, oy);
+    if (!Number.isFinite(d)) { m.drift = false; continue; } if (d > R) { ox *= R / d; oy *= R / d; } m.ox = ox; m.oy = oy; m.drift = true; n++; }
+  K.driftUntil = n ? Math.max(Number(now) || 0, Number(until) || 0) : 0; return n;
+}
+// Through the dodge and once as she lands: each drifting mage to her place plus its offset, if it can stand there.
+function driftStep(game, K, now) {
+  const p = game.player, px = p.x + .5, py = p.y + .45, ok = typeof game.mageFooting === "function" ? game.mageFooting : typeof game.artOpen === "function" ? game.artOpen : null, last = !(now < K.driftUntil);
+  for (const m of K.mages) { if (!m.on || !m.drift) continue; const x = px + m.ox, y = py + m.oy;
+    if (Number.isFinite(x) && Number.isFinite(y) && (!ok || ok.call(game, x, y))) { m.x = x; m.y = y; } if (last) m.drift = false; } // a wall or lethal ground there: it holds its last good spot
+  if (last) K.driftUntil = 0;
+}
 export function tickMageMaster(game, dt, now) {
   const K = game.mageMaster; if (!K) return;
   if (!(dt >= 0) || !Number.isFinite(dt)) dt = 0;
@@ -383,6 +406,7 @@ export function tickMageMaster(game, dt, now) {
   const k = breathK(game), holding = on && !!H?.on, band = holding ? mageBand(H.held, k) : "";
   if (band && band !== K.band && K.band) K.bandFlash = 1; // a band crossed: the ring flashes (presentation)
   K.band = band; K.charging = band === "medium"; K.chargeK = K.charging ? mediumFrac(H.held, k) : 0;
+  if (K.driftUntil > 0) driftStep(game, K, now); // Drift Field: her dodge brings them along (before the seal and pylon read their places)
   // the mages
   const sealOn = !!S?.on; let emp = 0, nearN = 0;
   for (const m of K.mages) {
@@ -439,7 +463,7 @@ export function restoreMageMaster(game, rec) {
   for (let i = 0, j = 0; i < list.length && j < K.mages.length; i++) {
     const q = list[i]; if (!q || typeof q !== "object") continue; const x = Number(q.x), y = Number(q.y); if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     const m = K.mages[j++]; m.on = true; m.x = x; m.y = y; m.left = num(q.left, 0, M.mages.life); m.age = num(q.age, 0, M.mages.life); m.cool = num(q.cool, 0, M.mages.cadence);
-    m.dx = num(q.dx, -1, 1, 1); m.dy = num(q.dy, -1, 1, 0); m.seq = num(q.seq, 0, 1e9) | 0; m.cast = 0; m.glow = 0; m.emp = false; m.sublime = q.sublime === true; if (!(m.left > 0)) m.on = false;
+    m.dx = num(q.dx, -1, 1, 1); m.dy = num(q.dy, -1, 1, 0); m.seq = num(q.seq, 0, 1e9) | 0; m.cast = 0; m.glow = 0; m.emp = false; m.drift = false; m.sublime = q.sublime === true; if (!(m.left > 0)) m.on = false;
   }
   return true;
 }
