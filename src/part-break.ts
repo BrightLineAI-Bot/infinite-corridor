@@ -36,13 +36,23 @@ export function partAt(table, i, x, y, yaw, out) { const P = table.parts[i], c =
 // Which part a blow went to. `from` is where the striker stood, `high` whether she struck from above (a ledge, a jump), `bodyRadius` the
 // body's reach for blows. Within melee reach: a high part when she is high (the nearest), else the nearest ground part within its radius
 // plus the table's meleeReach; none (the body) otherwise. Out of reach: -2 (a ranged blow, shared by `ranged` below). Broken parts
-// take nothing. Pure.
+// take nothing. `open` (a bit mask, all parts when absent) names the parts that can take a blow now: a boss that exposes one part at
+// a time (the Belfry's leg under strain) passes only that one and its always-open parts. Pure.
 const AT = { x: 0, y: 0 };
-export function partStruck(table, e, x, y, yaw, from, high, bodyRadius) {
+export function partStruck(table, e, x, y, yaw, from, high, bodyRadius, open = -1) {
   const dx = from.x - x, dy = from.y - y, d = Math.sqrt(dx * dx + dy * dy); if (d > bodyRadius + table.meleeReach) return -2;
   let best = -1, bd = Infinity;
-  for (let i = 0; i < table.parts.length; i++) { const P = table.parts[i]; if (partBroken(e, i) || (P.reach === "high") !== !!high) continue;
+  for (let i = 0; i < table.parts.length; i++) { const P = table.parts[i]; if (partBroken(e, i) || !(open & (1 << i)) || (P.reach === "high") !== !!high) continue;
     partAt(table, i, x, y, yaw, AT); const m = Math.hypot(from.x - AT.x, from.y - AT.y); if (P.reach !== "high" && m > P.radius + (table.partReach ?? table.meleeReach)) continue; if (m < bd) { bd = m; best = i; } }
+  return best;
+}
+// Which BROKEN ground part a blow struck from `from` went to (the nearest within its radius plus partReach), or -1: a boss whose
+// broken parts are weaker (the Belfry's stilts take more) reads it. Pure.
+export function brokenPartStruck(table, e, x, y, yaw, from, high, bodyRadius) {
+  const dx = from.x - x, dy = from.y - y; if (high || Math.sqrt(dx * dx + dy * dy) > bodyRadius + table.meleeReach) return -1;
+  let best = -1, bd = Infinity;
+  for (let i = 0; i < table.parts.length; i++) { const P = table.parts[i]; if (!partBroken(e, i) || P.reach === "high") continue;
+    partAt(table, i, x, y, yaw, AT); const m = Math.hypot(from.x - AT.x, from.y - AT.y); if (m > P.radius + (table.partReach ?? table.meleeReach)) continue; if (m < bd) { bd = m; best = i; } }
   return best;
 }
 // Damage `amount` (health points) dealt to the body, struck as partStruck says. Fills the part's pool (a ranged blow: every part's

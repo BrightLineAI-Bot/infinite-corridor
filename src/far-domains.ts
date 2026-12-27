@@ -84,7 +84,7 @@ function buildArena(map, key, id) {
   for (let i = 0; i < F.outer; i++) { const a = u(`oa${i}`) * Math.PI * 2, r = F.outerRing[0] + u(`or${i}`) * (F.outerRing[1] - F.outerRing[0]); marks.push({ x: 16 + Math.cos(a) * r, y: 16 + Math.sin(a) * r, s: F.size[0] + u(`os${i}`) * (F.size[1] - F.size[0]) * .6 }); }
   const thicket = Z.kind === "thicket", hazard = (t) => thicket ? set(t, K.thicket, true) : set(t, Z.kind, false, Z.kind === "lava" ? { volcanic: true } : {});
   for (const t of map.tiles) {
-    const d = Math.hypot(t.x - 16, t.y - 16), wobble = (valueNoise(`${key}:w`, t.x / 4, t.y / 4) - .5) * 2, onRoad = road(t.x, t.y);
+    const d = L.square ? Math.max(Math.abs(t.x - 16), Math.abs(t.y - 16)) : Math.hypot(t.x - 16, t.y - 16), wobble = (valueNoise(`${key}:w`, t.x / 4, t.y / 4) - .5) * 2, onRoad = road(t.x, t.y); // a `square` look's plan is square (2026-12-27: the Belfry's)
     let near = 99, ci = -1; marks.forEach((c, i) => { const q = Math.hypot(t.x - c.x, t.y - c.y) - c.s; if (q < near) { near = q; ci = i; } });
     const ring = Z.ring && d >= Z.ring[0] + wobble && d <= Z.ring[1] + wobble, sea = Z.sea && d > Z.sea + wobble * 1.2;
     const river = Z.river > 0 && d > 10 && Math.abs(valueNoise(`${key}:river`, t.x / Z.riverScale, t.y / Z.riverScale) - .5) < Z.river, pool = d > 10.5 && valueNoise(`${key}:pool`, t.x / Z.poolScale, t.y / Z.poolScale) > Z.pools;
