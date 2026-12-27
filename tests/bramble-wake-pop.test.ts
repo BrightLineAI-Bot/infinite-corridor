@@ -60,16 +60,17 @@ test('a dodge bursts it under the nearest foe within range, and still lays the s
   const far = arena({ echoes: ['briarStag'] }, [[20, 10]]).g, hp = far.enemies[0].hp; echoEvent(far, 'dodge', 1000); assert.equal(far.enemies[0].hp, hp, 'out of range: no pop');
 });
 
-test('tighter (2026-12-27): at most three thickets, each a bramble (not a web), whose roots lash the nearest foe as it withers', () => {
+test('tighter (2026-12-27): at most three thickets, each a bramble (not a web); each withering bursts one root at the nearest foe', () => {
   const { g } = arena({ echoes: ['briarStag'] }, [[12, 10]]), foe = g.enemies[0];
-  for (let i = 0; i < 6; i++) echoEvent(g, 'dodge', 1000 + i * 50);
-  const thickets = g.echoPatches.filter((q: any) => q.kind === 'bramble');
-  assert.equal(thickets.length, BRAMBLE_WAKE.maxPatches, 'the oldest withered'); assert.ok(!g.echoPatches.some((q: any) => q.kind === 'web'), 'no web');
-  const lash = thickets[0].lash; assert.ok(lash > 0);
   const real = g.glyphWorld.bind(g), dealt: number[] = []; g.glyphWorld = (now: number) => { const w = real(now); return { ...w, arc: w.arc, damage: (e: any, n: number) => { dealt.push(n); w.damage(e, n); } }; };
-  const before = foe.hp; for (let t = 1300; t <= 1300 + BRAMBLE_WAKE.slowMs + 100; t += 50) tickEchoes(g, .05, t, { x: 0, y: 0 });
-  assert.equal(dealt.length, BRAMBLE_WAKE.maxPatches * BRAMBLE_WAKE.lashes, `every thicket lashed ${BRAMBLE_WAKE.lashes} times`); assert.ok(dealt.every((n) => n === lash)); assert.ok(foe.hp < before);
-  assert.equal(g.echoPatches.filter((q: any) => q.kind === 'bramble').length, 0, 'all withered');
+  for (let i = 0; i < 3; i++) echoEvent(g, 'dodge', 1000 + i * 50);
+  const pops = dealt.length; assert.equal(g.echoPatches.filter((q: any) => q.kind === 'bramble').length, 3); assert.ok(!g.echoPatches.some((q: any) => q.kind === 'web'), 'no web');
+  const lash = g.echoPatches.find((q: any) => q.kind === 'bramble').lash; assert.ok(lash > 0);
+  echoEvent(g, 'dodge', 1200); assert.equal(g.echoPatches.filter((q: any) => q.kind === 'bramble').length, BRAMBLE_WAKE.maxPatches, 'a fourth withers the oldest');
+  assert.ok(dealt.includes(lash), 'the withered one burst its root'); assert.ok(g.glyphVisuals.some((v: any) => v.kind === 'brambleRoot'));
+  dealt.length = 0; for (let t = 1300; t <= 1300 + BRAMBLE_WAKE.slowMs + 100; t += 50) tickEchoes(g, .05, t, { x: 0, y: 0 });
+  assert.equal(dealt.filter((n) => n === lash).length, BRAMBLE_WAKE.maxPatches, 'each thicket bursts once as it withers'); assert.equal(g.echoPatches.filter((q: any) => q.kind === 'bramble').length, 0);
   const far = arena({ echoes: ['briarStag'] }, [[20, 10]]).g, hp = far.enemies[0].hp; echoEvent(far, 'dodge', 1000);
-  for (let t = 1000; t <= 1000 + BRAMBLE_WAKE.slowMs + 100; t += 50) tickEchoes(far, .05, t, { x: 0, y: 0 }); assert.equal(far.enemies[0].hp, hp, 'out of reach: no lash');
+  for (let t = 1000; t <= 1000 + BRAMBLE_WAKE.slowMs + 100; t += 50) tickEchoes(far, .05, t, { x: 0, y: 0 }); assert.equal(far.enemies[0].hp, hp, 'out of reach: no root');
+  void pops;
 });
