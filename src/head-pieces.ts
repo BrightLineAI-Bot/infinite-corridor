@@ -37,11 +37,13 @@ export const HEAD_PIECES = f({
     // `lumps` (a ring's row, so no two match), and its lopsided crown; facets bulging out are flesh, those pushed in the violet folds
     rings: f([f([1.93, .136, .172, .17, -.012]), f([2.075, .18, .205, .248, -.02]), f([2.24, .2, .222, .322, -.045]), f([2.385, .155, .16, .29, -.09])]),
     lumps: f([f([0, .05, -.03, .07, .02, .06, -.03, .04]), f([.02, -.1, .15, -.05, .12, -.07, .14, .02]), f([0, .3, -.08, .24, -.04, .29, -.1, .02]), f([.05, .52, -.1, .42, -.06, .55, -.14, .1])]),
+    rise: f([f([0, 0, 0, 0, 0, 0, 0, 0]), f([0, .01, -.015, .02, 0, .02, -.015, .01]), f([0, .035, -.025, .045, -.015, .04, -.035, .025]), f([.03, -.025, .055, -.035, .045, -.02, .065, 0])]), // the rings waved, so no band runs level
+    turn: f([.39, 0, 0, .39]), // rings 0 and 3 turned half a corner: the facets between them zigzag, as a growth's would, not a cut stone's
     apex: f([.06, 2.53, -.19]),
     face: f([7, 0, 1]), // the corners whose band faces (rings 1-2) make the blank face
     fissure: f({ top: 2.215, bottom: 2.0, w: .016, out: .012 }), // one lit split down the face, from brow to jaw, where eyes and a mouth would be
     // the bulbs: [x, y, z, half size, colour 0 pale, 1 pink, 2 violet], budding from the crown and the back
-    bulbs: f([f([.06, 2.47, -.08, .064, 0]), f([-.12, 2.42, -.14, .056, 1]), f([.19, 2.38, -.21, .05, 2]), f([-.05, 2.33, -.37, .058, 0])]),
+    bulbs: f([f([.06, 2.5, -.08, .07, 0]), f([-.13, 2.44, -.14, .064, 1]), f([.2, 2.4, -.22, .058, 2]), f([-.06, 2.34, -.39, .064, 0])]),
     pulse: f({ hz: .45, depth: .35 }) }), // the bulbs' soft pulse: cycles a second, how far the light dips (reduced motion: steady)
 });
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -50,8 +52,8 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 function tri(list, a, b, c, core) { const n = cross(sub(b, a), sub(c, a)), m = [(a[0] + b[0] + c[0]) / 3 - core[0], (a[1] + b[1] + c[1]) / 3 - core[1], (a[2] + b[2] + c[2]) / 3 - core[2]]; if (dot(n, m) < 0) list.push(a, c, b); else list.push(a, b, c); }
 const part = (color, glow, vertices) => ({ node: 3, color, glow, vertices });
 // A skull ring: `sides` corners round [y, rx, front, back, cz] (corner 0 at the front, +x her left), each pushed out by push[i].
-export function skullRing([y, rx, front, back, cz], sides, push = null, rise = null) {
-  return Array.from({ length: sides }, (_, i) => { const a = i * Math.PI * 2 / sides, s = Math.sin(a), c = Math.cos(a), u = 1 + (push ? push[i % push.length] : 0);
+export function skullRing([y, rx, front, back, cz], sides, push = null, rise = null, turn = 0) { // `turn`: the corners turned this far round (radians)
+  return Array.from({ length: sides }, (_, i) => { const a = i * Math.PI * 2 / sides + turn, s = Math.sin(a), c = Math.cos(a), u = 1 + (push ? push[i % push.length] : 0);
     return [s * rx * u, y + (rise ? rise[i % rise.length] : 0), cz + c * (c >= 0 ? front : back) * u]; });
 }
 // a small four-faced bulb at p (half size r)
@@ -81,7 +83,7 @@ const antler = (() => { const K = HEAD_PIECES.antlerCrest, C = K.colors, G = K.g
   return freezeParts([part(C.hide, 1, hide), part(C.hideDark, 1, hideDark), part(C.bone, G.bone, bone), part(C.boneShade, 1, shade), part(C.socket, G.socket, socket), part(C.antler, 1.05, horn), part(C.antlerDark, 1.05, hornDark), part(C.moss, G.moss, moss)]); })();
 // ---- the Bloomhead: one lumped growth for a head, a blank lit-split face, bulbs
 const bloom = (() => { const K = HEAD_PIECES.bloomhead, C = K.colors, G = K.glow, core = [0, 2.19, -.06];
-  const R = K.rings.map((r, k) => skullRing(r, 8, K.lumps[k])), crown = [], flesh = [], fold = [], face = [], fis = [], bulbs = [[], [], []];
+  const R = K.rings.map((r, k) => skullRing(r, 8, K.lumps[k], K.rise[k], K.turn[k])), crown = [], flesh = [], fold = [], face = [], fis = [], bulbs = [[], [], []];
   for (let r = 0; r < 3; r++) for (let i = 0; i < 8; i++) { const j = (i + 1) % 8, bulge = K.lumps[r][i] + K.lumps[r][j] + K.lumps[r + 1][i] + K.lumps[r + 1][j], isFace = r >= 1 && r <= 1 && K.face.includes(i) && K.face.includes(j);
     const avg = (K.lumps[r].reduce((a, b) => a + b, 0) + K.lumps[r + 1].reduce((a, b) => a + b, 0)) / 4, L1 = isFace ? face : bulge >= avg ? flesh : fold, L2 = isFace ? face : bulge >= avg - .04 ? flesh : fold; tri(L1, R[r][i], R[r][j], R[r + 1][j], core); tri(L2, R[r][i], R[r + 1][j], R[r + 1][i], core); }
   for (let i = 0; i < 8; i++) tri((K.lumps[3][i] + K.lumps[3][(i + 1) % 8]) > .3 ? crown : (K.lumps[3][i] + K.lumps[3][(i + 1) % 8]) > 0 ? flesh : fold, R[3][i], R[3][(i + 1) % 8], K.apex, core); // the crown, lit where it swells
@@ -124,5 +126,5 @@ export function drawHeadPiecePx(ctx, cx, cy, rx, ry, facing, kind) {
     for (const [x, y, w, c] of [[-.7, -1.95, .3, S.pink], [.2, -2.25, .36, S.bulb], [.72, -1.92, .26, S.violet], [1.02, -1.45, .24, S.bulb], [-1.2, -1.05, .24, S.pink]]) R(c, x, y, w, w); // the lit bulbs budding from it
     if (back) { R(S.fold, -.1, -1.3, .2, 2.1); return; } // no face behind: a fold down the back
     if (d) { R(S.face, .3, -.75, .85, 1.45); R(S.fissure, .92, -.55, .12, 1.0); R(S.fold, -1.04, -1.42, .45, 2.45); return; } // the blank face swells out past her head's rect, side on
-    R(S.face, -.66, -.8, 1.32, 1.55); R(S.flesh, -.66, .55, 1.32, .2); R(S.fissure, -.07, -.62, .14, 1.12); return; } // the blank face, no eyes, one lit split down it
+    R(S.face, -.48, -.92, .96, .3); R(S.face, -.68, -.66, 1.36, 1.0); R(S.face, -.5, .34, 1.0, .3); R(S.flesh, -.68, -.66, .14, .14); R(S.flesh, .54, -.66, .14, .14); R(S.fissure, -.07, -.62, .14, 1.12); return; } // the blank face, no eyes, one lit split down it
 }
