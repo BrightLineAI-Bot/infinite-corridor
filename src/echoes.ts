@@ -160,7 +160,7 @@ export const ECHOES = {
   mountainTurtle: { name: "Turtle's Ward", cost: 3, trigger: "hurt", module: "turtleShield", text: "Being hurt grows ice over you: no blow lands for a second (once every 8 s)." },
   nanobotKnight: { name: "Nanite Seekers", cost: 3, trigger: "kill", module: "knightOrbs", text: "Kills loose nanite seekers into up to two foes within 5 tiles." },
   lightningGiant: { name: "Giant's Arc", cost: 3, trigger: "kill", module: "giantArcs", text: "Kills arc lightning into up to three foes within 5 tiles." },
-  briarStag: { name: "Bramble Wake", cost: 2, trigger: "dodge", module: "stagCharge", text: "Each dodge bursts roots under the nearest foe within 3 tiles (a dodge pop, grown by every dodge-pop bonus) and leaves a bramble thicket where you stood (3 at most) that slows foes by 50%; when a thicket withers it bursts, shooting a root at the nearest foe within 2.6 tiles." }, // release 705; 2026-12-27 a dodge pop
+  briarStag: { name: "Bramble Wake", cost: 2, trigger: "dodge", module: "stagCharge", text: "Each dodge bursts roots under the nearest foe within 3 tiles (a dodge pop, grown by every dodge-pop bonus) and leaves a bramble thicket where you stood (3 at most) that slows foes by 50%; when a thicket withers its roots snare the nearest foe within 2.6 tiles for 1.2 s." }, // release 705; 2026-12-27 a dodge pop
   ashenMoth: { name: "Moth's Ember", cost: 2, trigger: "kill", module: "mothSwarm", text: "Kills loose a burning moth that sets the nearest foe within 5 tiles alight." }, // release 706
   crimsonTyrant: { name: "Tyrant's Heart", cost: 3, trigger: "kill", module: "dragonFlameWave", text: "Kills burst into flame, burning foes within 2.5 tiles." }, // release 709
   doomChaser: { name: "Chaser's Dark", cost: 3, trigger: "kill", module: "doomOrbs", text: "Kills loose a hunting dark that bursts on the nearest foe within 6 tiles." }, // release 710
@@ -376,10 +376,11 @@ export const UPHEAVAL = { damage: 1.3, delay: 600, radius: 1.4, range: 5, max: 2
 // The brambles' slow where the dodge began is as before.
 // Then (Tim, 2026-12-27: "instead of leaving so many things... it leaves like 3... the roots should reach out and attack... it
 // could be just green bramble... a little bit tighter"): at most `maxPatches` bramble thickets lie at once (a new one withers the
-// oldest), each a green thicket, not a web, slowing foes inside; then ("when it leaves, it shoots a root"): as a thicket withers (its
-// `slowMs` spent, or withered early by a newer one) it bursts, shooting one root at the nearest foe within `lashReach` for
-// `lashShare` of the pop. The pop on the dodge is as before.
-export const BRAMBLE_WAKE = Object.freeze({ share: .6, radius: .9, range: 3, slow: .5, slowRadius: 1.4, slowMs: 3000, maxPatches: 3, lashReach: 2.6, lashShare: 1.5 });
+// oldest), each a green thicket, not a web, slowing foes inside; then ("when it leaves, it shoots a root"... "the second dodge pop is
+// too much damage, but I want the roots to mean something"): as a thicket withers (its `slowMs` spent, or withered early by a newer
+// one) its roots shoot out and SNARE the nearest foe within `lashReach`, no damage: held to `snare` of its speed for `snareMs`.
+// The one pop on the dodge is as before.
+export const BRAMBLE_WAKE = Object.freeze({ share: .6, radius: .9, range: 3, slow: .5, slowRadius: 1.4, slowMs: 3000, maxPatches: 3, lashReach: 2.6, snare: .1, snareMs: 1200 });
 
 // ---------------------------------------------------------------- on-hit Echoes (Tim, 2026-11-18)
 // The Game calls echoEvent(game, "hit", now, { enemy, damage }) when the Wayfarer's own blow lands on a foe (game.ts landHit): a
@@ -668,14 +669,15 @@ export function tickEchoes(game, dt, now, moving) {
 // Bramble Wake: a thicket where the dodge began; at most BRAMBLE_WAKE.maxPatches stand (the oldest withers). Its lash is
 // `lashShare` of the dodge pop (the shared dodge-pop bonus with it), or of the old flat root without a scale.
 function layBramble(game, at, now, dmg) {
-  const B = BRAMBLE_WAKE, list = (game.echoPatches ||= []), P = game.dodgePopScale?.(now), base = Number(P?.bramblePop) || Math.round(dmg * B.share);
-  for (let n = list.filter((q) => q.kind === "bramble").length; n >= B.maxPatches; n--) { const old = list.splice(list.findIndex((q) => q.kind === "bramble"), 1)[0]; brambleRoot(game, game.glyphWorld?.(now), old, now); }
-  list.push({ kind: "bramble", x: at.x, y: at.y, radius: B.slowRadius, until: now + B.slowMs, slow: B.slow, lash: Math.max(1, Math.round(base * B.lashShare)), seed: (at.x * 7.3 + at.y * 3.1) % 6.283 });
+  const B = BRAMBLE_WAKE, list = (game.echoPatches ||= []);
+  for (let n = list.filter((q) => q.kind === "bramble").length; n >= B.maxPatches; n--) { const old = list.splice(list.findIndex((q) => q.kind === "bramble"), 1)[0]; brambleRoot(game, null, old, now); }
+  list.push({ kind: "bramble", x: at.x, y: at.y, radius: B.slowRadius, until: now + B.slowMs, slow: B.slow, seed: (at.x * 7.3 + at.y * 3.1) % 6.283 });
 }
-// A thicket withering bursts: one root at the nearest foe within BRAMBLE_WAKE.lashReach (drawn as a reaching root, renderer.ts).
+// A thicket withering: its roots shoot out and snare the nearest foe within BRAMBLE_WAKE.lashReach, no damage (drawn as a reaching
+// root, renderer.ts). The snare is the glyph slow every foe already honours (bosses that shrug slows shrug it too).
 function brambleRoot(game, world, patch, now) {
-  const foe = world && nearest(game, patch.x, patch.y, BRAMBLE_WAKE.lashReach)[0]; if (!foe) return;
-  const c = centre(foe); world.arc({ x: patch.x - .5, y: patch.y - .45 }, foe, "#7fd65a"); world.damage(foe, patch.lash);
+  const B = BRAMBLE_WAKE, foe = nearest(game, patch.x, patch.y, B.lashReach)[0]; if (!foe) return;
+  const c = centre(foe); foe.glyphSlow = { until: Math.max(foe.glyphSlow?.until || 0, now + B.snareMs), factor: Math.min(foe.glyphSlow?.factor || 1, B.snare) }; foe.brambleSnaredUntil = now + B.snareMs;
   (game.glyphVisuals ||= []).push({ kind: "brambleRoot", x: patch.x, y: patch.y, tx: c.x, ty: c.y, life: .3, max: .3 });
 }
 // Rift Upheaval: the eruption leaves its rift open (VOID_ECHO.linger), at most VOID_ECHO.maxRifts at once (the oldest closes).
