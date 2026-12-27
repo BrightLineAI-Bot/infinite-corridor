@@ -498,8 +498,8 @@ const suitHelmClassic=[];kitTarget=suitHelmClassic;
 // The skull helmet: eight-sided rings [y, rx, front, back, cz] (corners at the half-angles, so a flat face sits in front for the
 // visor) from the jaw up, tapering in at the jaw and the crown, the back drawn in over his hair's knot (the head as drawn, measured:
 // x ±.153, the face at +.155, the knot at -.277); the smoked visor across the four front facets; the side module, its stub antenna.
-export const SUIT_SKULL_HELMET=Object.freeze({rings:Object.freeze([[2.03,.15,.232,.2,-.045],[2.145,.183,.245,.262,-.05],[2.275,.178,.222,.272,-.06],[2.365,.128,.12,.205,-.07]].map(r=>Object.freeze(r))),apex:Object.freeze([0,2.405,-.075]),
-  visor:Object.freeze({y0:2.152,y1:2.212,out:1.035,angles:Object.freeze([-67.5,-22.5,0,22.5,67.5])}),module:Object.freeze({y:2.2,z:-.065,half:Object.freeze([.022,.04,.038])}),antenna:.15});
+export const SUIT_SKULL_HELMET=Object.freeze({rings:Object.freeze([[1.99,.148,.205,.17,-.035],[2.13,.174,.225,.252,-.045],[2.27,.172,.235,.262,-.055],[2.35,.125,.17,.19,-.07]].map(r=>Object.freeze(r))),apex:Object.freeze([0,2.388,-.07]),
+  visor:Object.freeze({y0:2.15,y1:2.205,out:1.035,angles:Object.freeze([-67.5,-22.5,0,22.5,67.5])}),module:Object.freeze({y:2.19,z:-.06,half:Object.freeze([.018,.034,.032])}),antenna:.13});
 const suitHelmSkull=[];kitTarget=suitHelmSkull;
 {
   const K=SUIT_SKULL_HELMET,HC=[0,2.19,-.055],ring=([y,rx,f,b,cz],a)=>{const s=Math.sin(a),c=Math.cos(a);return[s*rx,y,cz+c*(c>=0?f:b)];},R=K.rings.map(r=>Array.from({length:8},(_,i)=>ring(r,(i+.5)*Math.PI/4))),shell=[];
