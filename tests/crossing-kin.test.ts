@@ -57,7 +57,7 @@ test('the version gate: every crossing generated before (layout pools, variety 0
   assert.equal(game.digest('hex'), OLD.game, 'and entered, every creature as it was');
   // version 1's draws are version 2's: a fresh crossing's plan, masonry and roster are the same rolls
   const s = saveAt('KINV', 13), id = crossingId('KINV', 5), m: any = generatePinnedDungeon(s, id), h = s.consequences.dungeons[id];
-  assert.equal(h.crossingVariety, CROSSING_VARIETY.version); assert.equal(CROSSING_VARIETY.version, K.from);
+  assert.equal(h.crossingVariety, CROSSING_VARIETY.version); assert.ok(CROSSING_VARIETY.version >= K.from); // (version 3, 2026-12-27: the Hitchcrown's slice; tests/hitchcrown.test.ts)
   assert.equal(m.crossingPlan, crossingPlan('KINV', id)); assert.ok(h.kin !== undefined, 'a fresh crossing pins its draw (0 for none)');
   if (m.masonry) assert.equal(m.masonry.palette, crossingMasonry('KINV', id)); assert.ok(CROSSING_VARIETY.rosters[h.roster], 'its roster pinned as before');
 });
@@ -80,6 +80,7 @@ test('laid where they stand and move: reachable on foot, open floor, clear of th
     if (!(h.crossingVariety >= K.from)) { assert.equal(h.kin, undefined); continue; }
     const kin = m.enemySpawns.filter((q: any) => q.dungeonKin); if (crossingKin(seed, id, h.ladder.tier) && !h.kin) none++; if (h.kin) rolled++;
     if (!h.kin) { assert.equal(kin.length, 0); continue; }
+    if (h.kin === 'hitchcrown') continue; // version 3's Hitchcrown and its hosts (tests/hitchcrown.test.ts)
     const walk = footFlood(m, m.entry), guard = m.enemySpawns.find((q: any) => q.boss);
     assert.equal(kin.length, h.kin === 'bailiffs' ? 3 : 1, `${id}: ${h.kin}`);
     for (const q of kin) { const t = m.tiles[q.y * m.width + q.x];

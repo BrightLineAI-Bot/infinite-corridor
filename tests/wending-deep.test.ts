@@ -58,7 +58,9 @@ test('the plan: varied, not rigid (Starfield share, annex wants, coffin rate and
 // Computed on claude/dungeon-relays b917b5aee0 (main 8a881246b8, release 1445, with RELAY_ANNEX) by the same loop (scratch probe; the skip is the roll's own hash): 120 crossing histories
 // from before (generated, or held by a crossing variety pin), 90 fresh ones whose roll misses, and the three floors of 6 Starfield Deep
 // Annexes, laid and peopled, with their histories.
-const MAIN = '1054b4c5c4ddf472fdddc6e8203a224e64ca1d2ccc2740e7238ca4f6a474c827';
+// Recaptured on claude/hitchcrown (crossing variety version 3, 2026-12-27): checked crossing by crossing against main 67fee5388, all 210 lay
+// out and people the same but the three fresh ones that draw the Hitchcrown (their encounter pass keeps off it); the histories pin version 3.
+const MAIN = '952eea8cff69d49a290489eee644654523bef0e6d0ed41ed67494f3ccbc23f57'; // was '1054b4c5c4ddf472fdddc6e8203a224e64ca1d2ccc2740e7238ca4f6a474c827' (release 1445..1460)
 const missed = (seed: string, id: string) => hashSeed(`${seed}:wending-deep:v1:roll:${id}`) % 1000 >= 40; // WENDING.rate, its stream
 test('the version gate: crossings from before, fresh ones that miss and Deep Annexes regenerate byte for byte (main)', () => {
   const hash = createHash('sha256'); let old = 0, fresh = 0, deep = 0;

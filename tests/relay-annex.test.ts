@@ -50,7 +50,10 @@ function freshDigest() {
     h.update(laid(m)); h.update(JSON.stringify(without(without(s.consequences.dungeons[id], 'relayAnnex'), 'wending'))); }
   return h.digest('hex');
 }
-const MAIN = { old: 'b5f2a300bf0de0a95b15b1d97abe26257679bf5d9e6bb9c23d3584fe8ab319b2', fresh: 'e0f18c18ad6b33686c141fd269577d0818c9a9800c76630d6f1086695566b89e' }; // recaptured at b917b5aee0 (this change's head) with the fixtures' Wending Deep pin (wending 0): the same on claude/journey-dungeon
+// Recaptured on claude/hitchcrown (crossing variety version 3, 2026-12-27): checked floor by floor against main 67fee5388, all 440 the same but
+// the six (five Unseen Crossing annexes entered fresh, one fresh crossing) that draw the Hitchcrown; histories first generated now pin version 3.
+// Before: { old: 'b5f2a300bf0de0a95b15b1d97abe26257679bf5d9e6bb9c23d3584fe8ab319b2', fresh: 'e0f18c18ad6b33686c141fd269577d0818c9a9800c76630d6f1086695566b89e' }.
+const MAIN = { old: '70243abcf603bd972269282011718088a507d8a0c2a4fb3eb57433615b676ce1', fresh: '38962c906b57b5dc9e1c2637b05b60ce75c933fd51ec29b9ed35d0100fea8894' }; // recaptured at b917b5aee0 (this change's head) with the fixtures' Wending Deep pin (wending 0): the same on claude/journey-dungeon
 
 test('the version gate: every crossing decided before keeps its relays, their spots and its annex (none), byte for byte; fresh ground is laid as before', { timeout: 300000 }, () => {
   assert.equal(oldDigest(), MAIN.old, 'old floors and annexes as they were');

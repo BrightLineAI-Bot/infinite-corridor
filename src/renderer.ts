@@ -52,6 +52,8 @@ import { drawKingCobra, drawCobraGround, drawEchoHusks, drawHypnoCue, drawHuskFr
 import { drawLandCrab, drawCrabGround, crabHeldLift } from "./land-crab-render.ts"; // the Land Crab and Captain Mushroom (Tim, 2026-12-10)
 import { drawCroc, drawCrocGround, crocHeldLift } from "./croc-render.ts"; // the crocodiles: the Loamwake and the Augerjaw (Tim, 2026-12-11)
 import { drawHoop, drawHoopGround } from "./hoop-render.ts"; // the Hoopwarden (Tim, 2026-12-26)
+import { drawHitch, drawHitchGround } from "./hitch-render.ts";
+import { hitchSeatOf } from "./hitchcrown.ts"; // the Hitchcrown (Tim, 2026-12-27)
 import { drawBruiser, drawBruiserGround } from "./bruiser-render.ts"; // the Foundry Bailiffs and their sentry (Tim, 2026-12-12)
 import { bruiserHeldLift } from "./bruiser-hooks.ts";
 import { drawSkyWhale, drawSkyWhaleGround, drawPayloadRockets } from "./sky-whale-render.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18), and its Echo's rockets
@@ -2200,7 +2202,7 @@ function drawRiteTree(ctx, o, s, now) {
 // Menus phase 5 (the Bestiary's portraits): one creature drawn still, as the field draws it, at tile (x, y) with `s` pixels a tile.
 // Drawing only, into the canvas it is given; false when the kind has no drawing of its own here (the other Monster Pack kinds
 // are monster-render.ts drawPackFigure). The kinds with renderers of their own are drawn by them, as the field loop does.
-const FIGURE_DRAWS = { greatOctopus: drawOctopus, sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, hoopwarden: drawHoop, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, skyWhale: drawSkyWhale, unfolder: drawUnfolder, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
+const FIGURE_DRAWS = { greatOctopus: drawOctopus, sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, hoopwarden: drawHoop, hitchcrown: drawHitch, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, skyWhale: drawSkyWhale, unfolder: drawUnfolder, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
 export function drawCreatureFigure(ctx, kind, x, y, s, now = 0) {
   const own = FIGURE_DRAWS[kind];
   if (own) { own(ctx, { kind, packKind: kind, x, y, scale: MONSTER_PACK[kind]?.form?.scale || 1, ai: { facing: "down" }, facingX: 1, hp: 1, maxHp: 1 }, s, now, 0, 0, { reduceMotion: true }); return true; }
@@ -3755,6 +3757,7 @@ export function render(ctx, g, w, h, now) {
   for (const e of g.enemies) if (e.kind === "kingCobra" && e.cobraFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawCobraGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the King Cobra (king-cobra-render.ts): venom, husks, fang marks, bursts
   for (const e of g.enemies) if ((e.kind === "sunTitan" || e.kind === "mimicEye") && e.sunFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawSunGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Sun Titan (sun-titan-render.ts): fang marks, crescents, eruptions, flames
   for (const e of g.enemies) if (e.kind === "hoopwarden" && e.hoopFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawHoopGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), low: (g.presentation?.effectiveQuality || g.presentation?.quality) === "low" }); // the Hoopwarden (hoop-render.ts): its lanes, ring, shadow, spokes in flight
+  for (const e of g.enemies) if (e.kind === "hitchcrown" && e.hitchFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 10)) drawHitchGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), low: (g.presentation?.effectiveQuality || g.presentation?.quality) === "low" }); // the Hitchcrown (hitch-render.ts): its lanes, cone, landing ring, darts and bursts
   for (const e of g.enemies) if ((e.kind === "mireCroc" || e.kind === "ironCroc") && e.crocFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawCrocGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the crocodiles (croc-render.ts): marks, mud, the funnel, buried jaws, cracks, the wake, the laser
   for (const e of g.enemies) if (e.bruFx && (e.bruiser || e.bruiserTurret) && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawBruiserGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Foundry Bailiffs (bruiser-render.ts): marks, catch spots, rounds, grenades, bursts
   for (const e of g.enemies) if (e.kind === "skyWhale" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 24)) drawSkyWhaleGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // Thunderbelly (sky-whale-render.ts): its shadow, marks, impacts, blasts and scorch
@@ -4060,7 +4063,7 @@ export function render(ctx, g, w, h, now) {
       { const cvLevel = closeViewCapturing() ? closeViewCreatureSight(g, e) : -1, seenNow = cvLevel >= 0 ? cvLevel === 2 : creatureInSight(g, e), sightFade = cvLevel >= 0 ? closeViewSightFade(g, e, seenNow) : seenNow ? 1 : 0; // the polish pass (close-view.ts): Close View's sight parity with the room drawn, and its fade in and out
       if (!seenNow && !(sightFade > 0)) { if (!e.hidden && !e.ambient && (cvLevel >= 0 ? cvLevel : creatureSightLevel(g, e)) === 1) draws.push({ x: e.x, y: e.y, sightHidden: true, fn: () => drawSightSilhouette(ctx, e, s) }); } // 2026-11-18 (labyrinths.ts sight lines): out of the Wayfarer's sight, a faint neutral silhouette only (no markers, no colour) when far, nothing at all when near (Tim's review: an ambush; SIGHT_LINES.indoor.hideNear); Close View takes it as a plain card
       else draws.push({
-        y: e.y + (astralMountPresentation(e) ? .001 : 0), x: e.x, ...(e.canopyActor ? canopyActorDraw(e, groundLift) : null), // CANOPY_LIFE: on its deck, sorted with the layer
+        y: e.y + (astralMountPresentation(e) ? .001 : 0) + (e.hitchcrown && e.hitchState !== "skitter" ? .002 : 0) /* the Hitchcrown: over its host */, x: e.x, ...(e.canopyActor ? canopyActorDraw(e, groundLift) : null), // CANOPY_LIFE: on its deck, sorted with the layer
         enemy: e, sightFade, // < 1: coming into or leaving Close View's sight (the polish pass)
         alpha: phaseShielded(e) ? PHASE_SHIELD.alpha : undefined, // a linked-invulnerable creature the Wayfarer can walk through is ghosted (Close View reads it too)
         nativeWindup: nativeWindupDuration(e),
@@ -4100,6 +4103,7 @@ export function render(ctx, g, w, h, now) {
           if (e.kind === "sunTitan" || e.kind === "sunLioness") { drawSunTitan(ctx, e, s, now, ox, oy, g.presentation); return; } // the Sun Titan and its lionesses (sun-titan-render.ts)
           if (e.kind === "mireCroc" || e.kind === "ironCroc") { drawCroc(ctx, e, s, now, ox, oy, g.presentation); return; } // the crocodiles (croc-render.ts)
           if (e.kind === "hoopwarden") { drawHoop(ctx, e, s, now, ox, oy, g.presentation); return; } // the Hoopwarden (hoop-render.ts)
+          if (e.kind === "hitchcrown") { drawHitch(ctx, e, s, now, ox, oy, g.presentation); return; } // the Hitchcrown, on its host's head (hitch-render.ts)
           if (e.kind === "lemur") { drawLemur(ctx, e, s, now, ox, oy, g.presentation); return; } // the lemurs (lemur-render.ts)
           if (e.kind === "unfolder") { drawUnfolder(ctx, e, s, now, ox, oy, g.presentation); return; } // the Unfolder, its faces back to front (unfolder-render.ts)
           if (e.kind === "skyWhale") { drawSkyWhale(ctx, e, s, now, ox, oy, g.presentation); return; } // Thunderbelly, high over its shadow (sky-whale-render.ts)
@@ -4761,7 +4765,7 @@ export function drawChopSpikes(ctx,g,s,now,floorOnly){
 function foeBarShown(g, e, l, t, r, b) { return shownInDungeon(g,e) && !e.ambient && !e.hidden && !e.aloft && !e.gloomVeil && visibleInCamera(e,l,t,r,b,e.kind === "psychicCrystal" || e.kind === "lightningGiant" ? 5 : 2) && creatureInSight(g, e); }
 // The overhead marks' feet (FOE_MARKS.std): just over the health bar, or over a named foe's label (drawn at its scale x .55 up).
 function foeMarkY(e, s, crystalLift) { const M = FOE_MARKS.std, bar = foeBarY(e, crystalLift) * s - M.lift; return foeLabelled(e) ? Math.min(bar, (e.y - (Number(e.scale) || 1) * .55 - M.label) * s - M.lift) : bar; }
-function foeBarY(e, crystalLift) { return e.kind === "stalker" ? e.y - .1 - Math.max(0, (Number(e.scale) || 1) - 1) * .75 - (Number(e.stalkLift) || 0) : e.packKind ? e.y - 0.1 - Math.max(0, (Number(e.scale) || 1) - 1) * 0.75 - (e.flying ? 0.35 : 0) - (e.kind === "psychicCrystal" ? crystalLift(e) : 0) : e.y - 0.1; }
+function foeBarY(e, crystalLift) { return e.kind === "hitchcrown" ? e.y - .02 - (Number(e.hitchSeat) || 0) - (Number(e.hitchAir) || 0) /* the Hitchcrown: over its crown, wherever it sits (hitch-render.ts) */ : e.hitchRidden ? e.y - .13 - hitchSeatOf(e) /* its host: just over the crown's bar */ : e.kind === "stalker" ? e.y - .1 - Math.max(0, (Number(e.scale) || 1) - 1) * .75 - (Number(e.stalkLift) || 0) : e.packKind ? e.y - 0.1 - Math.max(0, (Number(e.scale) || 1) - 1) * 0.75 - (e.flying ? 0.35 : 0) - (e.kind === "psychicCrystal" ? crystalLift(e) : 0) : e.y - 0.1; }
 function drawGlyphStatus(ctx,g,s,now,visible,bareFloor=false){
   const t=now/1000;
   for(const e of g.enemies){if(e.dead||!visible(e))continue;const cx=(e.x+.5)*s,cy=(e.y+.45)*s;

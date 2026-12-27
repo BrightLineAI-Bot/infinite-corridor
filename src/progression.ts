@@ -366,6 +366,7 @@ const ECHO_HINTS = {
   mireCroc: "Mire Walk: the Aegis sends you under the ground instead, untouchable, under ordinary walls.",
   ironCroc: "Auger Leap: with Aerial Step slotted, jump again in the air for one of its charges.",
   hoopwarden: "Rebound: your thrown tools ricochet once off walls.",
+  hitchcrown: "Usurper: felling a staggered foe gives 3 s of more damage and speed.",
   // The Foundry Bailiffs (Tim, 2026-12-12; bruisers.ts CLOSED_CIRCUIT): one Echo for felling all three of a trio.
   foundryBailiffs: "Closed Circuit: melee hits wire foes; every fourth closes a current through them all.",
   // The lemurs (2026-12-16; lemurs.ts BORROWED_LIMBS): one Echo for felling the last of a troupe.

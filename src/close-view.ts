@@ -4711,10 +4711,17 @@ export function resolveCloseViewPlayerFacing(trackYaw, desiredYaw, { elapsed = 0
 // each admitted beast's billboard is suppressed (its floor effects and telegraphs stay where they are drawn now). A slain
 // beast's track plays its death to the end from where it fell. Render-only: nothing here touches the game.
 const BEAST_SIGHT_FRAME = { far: Infinity }; // this frame's fog far edge, for a kept beast's distant mesh (CLOSE_VIEW_BEAST_SIGHT.lod)
-const BEAST_FADE = 2.4, BEAST_TARGET = { x: 0, y: 0 }, BEAST_ENV = { x: 0, y: 0, z: 0, scale: 1, now: 0, reduce: false, tier: 'full', target: BEAST_TARGET, dead: false, map: null }; // map: the ground under it (the Mimic Eye's skin may match it)
+const BEAST_FADE = 2.4, BEAST_TARGET = { x: 0, y: 0 }, BEAST_ENV = { x: 0, y: 0, z: 0, scale: 1, now: 0, reduce: false, tier: 'full', target: BEAST_TARGET, dead: false, map: null, seat: NaN }; // seat: the Hitchcrown's, over its host's head (hitchSeatFor) // map: the ground under it (the Mimic Eye's skin may match it)
 const DINO_ROCK_DRAW = Object.freeze({ from: 4.5, still: 1.6, size: .6, alpha: .92 }); // the dino duel's falling rock: from `from` tiles up, a disc `size` of its ring (drawn with the spell lights and shots)
 // Close View worm pass 2: small minions (the Tremor Worm's field tentacles: `minion` in the roster) count against their own allowance
 // (BEAST_SLOT.minion.maxMinions), so they never crowd a beast out of its slot; the frame's total stays bounded by both.
+// The Hitchcrown's seat over the ground under it (close-view-beast-hitch.ts sampleHitch): riding a host with a Close View body, that body's
+// head bone (its last pose); riding a card, NaN (the crown takes the standard view's seat); otherwise NaN. Nothing allocated.
+function hitchSeatFor(g, foe, groundZ) {
+  if (foe.hitchState !== 'ride' || !foe.hitchHost) return NaN; let host = null; for (const q of g.enemies) if (q.id === foe.hitchHost) { host = q; break; }
+  const tr = host ? MODEL_STATE.beasts.tracks.get(host) : null, P = tr?.pose, i = P?.skeleton?.index?.head;
+  return i === undefined || !P ? NaN : Math.max(.3, P.wp[i * 3 + 2] - groundZ + .12);
+}
 function admitBeasts(g, draws, n, Q, now, reduce) {
   const B = MODEL_STATE.beasts, tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', maxB = g.area === 'dungeon' && g.map?.dinoWilds ? DINO_WILDS.closeView.beasts[tier] ?? BEAST_SLOT.maxBeasts : BEAST_SLOT.maxBeasts, /* the Bonewild: a few more skinned dinosaurs (dino-wilds.ts DINO_WILDS.closeView) */ maxM = BEAST_SLOT.minion.tierMinions?.[tier] ?? BEAST_SLOT.minion.maxMinions;
   // (Tim 2026-11-12: on the lowest setting the field tentacles keep their billboards: tierMinions.low is 0)
@@ -4737,7 +4744,7 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
     let track = B.tracks.get(foe); if (!track) { track = spec.createTrack(); B.tracks.set(foe, track); }
     // the standard view's own scale (u = tile x scale), times the beast's Close View presentation factor
     BEAST_ENV.x = boardWX[it]; BEAST_ENV.y = boardWY[it]; BEAST_ENV.z = surfaceZ(g.map, foe.x + .5, foe.y + .75); BEAST_ENV.scale = Math.max(.6, Number(foe.scale) || 1) * (spec.scale || 1);
-    BEAST_ENV.now = now; BEAST_ENV.reduce = reduce; BEAST_ENV.tier = use; BEAST_ENV.dead = false; BEAST_ENV.map = g.map;
+    BEAST_ENV.now = now; BEAST_ENV.reduce = reduce; BEAST_ENV.tier = use; BEAST_ENV.dead = false; BEAST_ENV.map = g.map; BEAST_ENV.seat = foe.kind === 'hitchcrown' ? hitchSeatFor(g, foe, BEAST_ENV.z) : NaN;
     const frame = spec.sample(track, foe, BEAST_ENV); if (!frame) continue;
     // A beast stands solid through most of the distance fade ordinary creatures take (pass 3, 2026-11-11: a boss the height of
     // a house that thins at mid range loses its scale); it still fades out at the fog's edge. A beast of your section does not:
