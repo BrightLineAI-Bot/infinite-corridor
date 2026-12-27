@@ -23,13 +23,13 @@ export const HEAD_PIECES = f({
     glow: f({ socket: 1.3, moss: 1.3, bone: 1.06 }),
     // the hood: six-sided rings [y, rx, front, back, cz] from the nape up (corner 0 at the front); the two front faces of the lower
     // two bands left open for the skull; its top closed by a fan from the front corner (the crown rides a little higher behind)
-    hood: f({ rings: f([f([1.95, .182, .14, .215, -.035]), f([2.22, .2, .2, .31, -.045]), f([2.37, .158, .245, .255, -.065])]), crownRise: f([0, .005, .03, .045, .03, .005]) }),
+    hood: f({ rings: f([f([1.95, .172, .14, .205, -.035]), f([2.22, .195, .2, .3, -.045]), f([2.37, .158, .245, .255, -.065])]), crownRise: f([0, .01, .045, .06, .045, .01]) }),
     // the skull, one side (x >= 0, mirrored; x 0 on the centre line). The hood's opening corners close round it.
     skull: f({ fore: f([0, 2.245, .2]), brow: f([.108, 2.235, .168]), eyeIn: f([.05, 2.17, .2]), eyeOut: f([.148, 2.15, .118]), eyeLow: f([.088, 2.098, .178]),
       muzzle: f([.058, 2.035, .262]), tip: f([0, 1.975, .345]), tipSide: f([.036, 1.968, .322]), cheek: f([.132, 2.03, .1]) }),
     // each antler (mirrored): the beam's base and bend [x, y, z] and radii (the base sunk in the hood's crown), its tip curving up and
     // back; the brow tine (a broad blade seen from both sides) from `at` of the way up the beam, its tip [x, y, z], its width
-    beam: f({ base: f([.085, 2.35, -.03]), mid: f([.225, 2.52, -.085]), r: f([.03, .022]), main: f([.25, 2.71, -.2]), at: .5, brow: f([.245, 2.58, .09]), browW: .03 }) }),
+    beam: f({ base: f([.08, 2.35, -.03]), mid: f([.215, 2.5, -.07]), r: f([.03, .021]), main: f([.31, 2.66, -.17]), at: .9, brow: f([.185, 2.7, .0]), browW: .028 }) }), // the beam out and back; the tine (a broad blade, both faces) up from near the bend, so the antler forks in a Y seen from the front
   bloomhead: f({
     colors: f({ crown: 0x5fe3dc, flesh: 0x2fb9c2, fold: 0x3c3a8a, face: 0x7fd3d2, fissure: 0xff7ccf, bulb: 0xd2fcff, bulbPink: 0xff8fd6, bulbViolet: 0xb592ff }),
     glow: f({ crown: 1.22, flesh: 1.08, fold: 1.0, face: 1.05, fissure: 1.7, bulb: 1.8 }),
@@ -78,8 +78,8 @@ const antler = (() => { const K = HEAD_PIECES.antlerCrest, C = K.colors, G = K.g
   for (const s of [1, -1]) { const p = (q) => [q[0] * s, q[1], q[2]], b0 = p(B.base), b1 = p(B.mid), A = ringOf(b0, sub(b1, b0), B.r[0]), M = ringOf(b1, sub(p(B.main), b1), B.r[1]), c = [(b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, (b0[2] + b1[2]) / 2];
     for (let k = 0; k < 3; k++) { const j = (k + 1) % 3, L = s > 0 ? horn : hornDark; tri(L, A[k], A[j], M[j], c); tri(L, A[k], M[j], M[k], c); } // the beam
     const T2 = p(B.main); for (let k = 0; k < 3; k++) tri(k === 1 ? moss : s > 0 ? horn : hornDark, M[k], M[(k + 1) % 3], T2, b1); // the main tine, moss on its inner face
-    const q = [b0[0] + (b1[0] - b0[0]) * B.at, b0[1] + (b1[1] - b0[1]) * B.at, b0[2] + (b1[2] - b0[2]) * B.at], t1 = p(B.brow), a = [q[0] - B.browW * .3 * s, q[1] - B.browW, q[2] - B.browW * .3], b = [q[0] + B.browW * .3 * s, q[1] + B.browW, q[2] + B.browW * .3];
-    moss.push(a, b, t1, a, t1, b); } // the brow tine: one blade, both faces
+    const q = [b0[0] + (b1[0] - b0[0]) * B.at, b0[1] + (b1[1] - b0[1]) * B.at, b0[2] + (b1[2] - b0[2]) * B.at], t1 = p(B.brow), a = [q[0] - B.browW * s, q[1] - B.browW * .3, q[2] + B.browW * .3], b = [q[0] + B.browW * s, q[1] + B.browW * .3, q[2] - B.browW * .3];
+    (s > 0 ? horn : hornDark).push(a, b, t1, a, t1, b); } // the tine: one blade, both faces
   return freezeParts([part(C.hide, 1, hide), part(C.hideDark, 1, hideDark), part(C.bone, G.bone, bone), part(C.boneShade, 1, shade), part(C.socket, G.socket, socket), part(C.antler, 1.05, horn), part(C.antlerDark, 1.05, hornDark), part(C.moss, G.moss, moss)]); })();
 // ---- the Bloomhead: one lumped growth for a head, a blank lit-split face, bulbs
 const bloom = (() => { const K = HEAD_PIECES.bloomhead, C = K.colors, G = K.glow, core = [0, 2.19, -.06];
