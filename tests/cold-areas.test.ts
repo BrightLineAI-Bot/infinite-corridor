@@ -128,9 +128,45 @@ test('a cooled section keeps its opened cache and one-time kill; its ordinary fo
     const back = r.enemies.find((e) => e.id === f.id), fresh = first.enemies.find((e) => e.id === f.id);
     assert.ok(back && fresh); assert.equal(back.dead, false); assert.ok(back.threatRing != null, 'scaled to its region');
     assert.equal(pick(back), pick(fresh), 'as a first visit lays it');
+    assert.equal(back[C.flag], true, 'marked: experience only'); assert.equal(fresh[C.flag], undefined, 'a first visit is not');
   }
-  // Left again, it is stored whole again.
+  // Killed, a foe laid again pays its experience, and no marks, item, draught or glyph; a first visit's still pays in full.
+  const drops = (game) => { let n = 0; const was = game.obtainDrop.bind(game); game.obtainDrop = (...a) => { n++; return was(...a); }; return () => n; };
+  const kill = (game, id) => { const e = game.enemies.find((q) => q.id === id); e.hp = 0; e.dead = true; const before = { xp: game.save.xp, level: game.save.level, marks: game.save.currency, items: game.save.inventory.length, draughts: game.save.consumables.restorativeDraught, glyphs: JSON.stringify(game.save.glyphs) }; game.defeatEnemy(e); return before; };
+  const coldDrops = drops(r), firstDrops = drops(first);
+  for (const f of [plain, hurt]) {
+    const rb = r.enemies.find((q) => q.id === f.id), fb = first.enemies.find((q) => q.id === f.id);
+    assert.equal(Math.round(r.killXp(rb) * C.reward.xp), first.killXp(fb), 'the same experience as a first visit');
+    const b0 = kill(r, f.id), f0 = kill(first, f.id);
+    assert.ok(r.save.xp > b0.xp || r.save.level > b0.level, 'experience is paid');
+    assert.equal(r.save.currency, b0.marks, 'no marks'); assert.equal(r.save.inventory.length, b0.items, 'no item');
+    assert.equal(r.save.consumables.restorativeDraught, b0.draughts, 'no draught'); assert.equal(JSON.stringify(r.save.glyphs), b0.glyphs, 'no glyph');
+    assert.ok(first.save.currency > f0.marks, 'a first visit pays marks');
+  }
+  assert.equal(coldDrops(), 0, 'no drop is rolled'); assert.ok(firstDrops() > 0, 'a first visit rolls its drops');
+  // The mark survives the section's own snapshot and a reload while it stays whole; left again, it is stored whole.
+  const standing = r.enemies.find((e) => e.id === foes.find((q) => q !== plain && q !== hurt && q !== oneTime)?.id) || r.enemies.find((e) => e[C.flag] && !e.dead);
+  assert.ok(standing && standing[C.flag] && !standing.dead, 'a foe laid again still standing');
   r.transitionSection(1, 0); assert.equal(r.save.session.areas[key][C.key], undefined);
+  assert.equal(r.save.session.areas[key].enemies.find((e) => e.id === standing.id)[C.flag], true, 'stored with its mark');
+  const again = new Game(migrateSave(JSON.parse(JSON.stringify(r.exportSnapshot(900)))), 1200);
+  again.transitionSection(-1, 0); assert.equal(again.areaStateId(), key);
+  assert.equal(again.enemies.find((e) => e.id === standing.id)[C.flag], true, 'and after a reload');
+  assert.ok(again.enemies.filter((e) => e.id === plain.id || e.id === hurt.id).every((e) => e.dead), 'the ones felled stay felled while the section is whole');
+});
+
+test('a Fractured section that refills lays its foes again with full rewards, cold or not', () => {
+  const s = freshSave(); s.fractured = 'fractured';
+  const g = new Game(s, 0);
+  g.transitionSection(1, 0); g.transitionSection(1, 0); g.transitionSection(0, 1); const key = g.areaStateId(); // (2, 1): past the Refuge lands
+  assert.ok(g.fracturedHere('overworld'), 'Fractured applies here');
+  g.transitionSection(1, 0);
+  fill(g.save, 300, 10); g.save.playSeconds = 100000;
+  const m = migrateSave(JSON.parse(JSON.stringify(g.exportSnapshot(500))));
+  assert.equal(m.session.areas[key][C.key], C.version);
+  const r = new Game(m, 900); r.transitionSection(-1, 0); assert.equal(r.areaStateId(), key); assert.ok(r.fracturedHere('overworld'));
+  const laid = r.enemies.filter((e) => ordinaryFoe(e) || e.fractured);
+  assert.ok(laid.length > 0); assert.ok(laid.every((e) => !e[C.flag]), 'a refill pays in full, as before');
 });
 
 test('an area change keeps the bound: the sections entered and left stay whole', () => {

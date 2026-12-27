@@ -233,10 +233,11 @@ function compactAreas(areas,held){if(!areas||typeof areas!=='object')return;for(
 // marker (COLD_AREAS.key) is ignored by older builds. Bounded work: an area change counts the whole sections and cools
 // only once more than keepRecent + slack are whole.
 const DEAD_FOE_FIELDS=[...DEAD_FOE.keep,...DEAD_FOE.drop];
-export const COLD_AREAS=Object.freeze({version:1,key:'cold',keepRecent:256,slack:32,
+export const COLD_AREAS=Object.freeze({version:1,key:'cold',keepRecent:175,slack:25,
+ flag:'noLoot',reward:Object.freeze({xp:1,marks:0}),/* a foe a cold section lays again (Tim, 2026-12-27: "the XP is fine, cause you have to kill 'em again... not getting extra rewards"): its experience times xp, marks, and no drop, draught, glyph, Sigil, relic, Elixir or lasting record (Game.coldReward) */
  section:/^overworld:-?\d+:-?\d+:g\d+$/,/* an overworld section's own record (not a White Mitre floor, a dungeon, a Skyland...) */
  blockedKinds:Object.freeze(['npc','militia']),
- foeFields:Object.freeze([...new Set([...DEAD_FOE_FIELDS,...('damage baseDamage xpMultiplier threatRing sigilHp ai packKind pack packAttacks fractured fracRank flinch starCd auraBy auraBase wardBy warded strikeScale meleePatterns kitRole kitMoves kitCalls kitClock seaKind sea name xpValue alert untargetable affixes affixClock hidden regroup evasive baseScale attackAim illusion enragedOn comboStep comboOf mistBase spikesSpent heavy meleePhase strikeGeometry staggerImmune poiseBreak glyphBurn glyphSlow feint dodge guard burrows windupStagger leapHeight summonedBy noRewards bornAt').split(' ')])].filter((f)=>!DEAD_FOE_IDENTITY.includes(f)||f==='noRewards'||f==='summonedBy'))});
+ foeFields:Object.freeze([...new Set([...DEAD_FOE_FIELDS,...('damage baseDamage xpMultiplier threatRing sigilHp ai packKind pack packAttacks fractured fracRank flinch starCd auraBy auraBase wardBy warded strikeScale meleePatterns kitRole kitMoves kitCalls kitClock seaKind sea name xpValue alert untargetable affixes affixClock hidden regroup evasive baseScale attackAim illusion enragedOn comboStep comboOf mistBase spikesSpent heavy meleePhase strikeGeometry staggerImmune poiseBreak glyphBurn glyphSlow feint dodge guard burrows windupStagger leapHeight summonedBy noRewards bornAt noLoot').split(' ')])].filter((f)=>!DEAD_FOE_IDENTITY.includes(f)||f==='noRewards'||f==='summonedBy'))});
 const COLD_FIELDS=new Set(COLD_AREAS.foeFields);
 const coldEmpty=(v)=>v===undefined||v===null||v===false||v===0||v===''||Array.isArray(v)&&v.length===0||!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===0;
 // ordinaryFoe(e): whether a foe record (slim or whole) may be dropped from a cold section.

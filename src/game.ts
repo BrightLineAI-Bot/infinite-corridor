@@ -5159,7 +5159,8 @@ export class Game {
       const cold = s[COLD_AREAS.key] === COLD_AREAS.version; // cold areas (types.ts COLD_AREAS): its ordinary foes were not kept
       this.enemies = this.enemies.map((e) => {
         const restored = by.get(e.id);
-        if (!restored) return e.fractured || e.duelist || cold && ordinaryFoe(e) ? this.scaleToRegion(e) : e; // balance pack (tim.md 1): a Fractured pack new to known ground (and a band of the Gaunt, never unscaled); a cold section's ordinary foe, laid again, takes its region as on a first visit
+        if (!restored && cold && !refill && ordinaryFoe(e)) return Object.assign(this.scaleToRegion(e), { [COLD_AREAS.flag]: true }); // cold areas: a cold section's ordinary foe, laid again, takes its region as on a first visit and pays its experience only (coldReward; a Fractured refill pays in full, as before)
+        if (!restored) return e.fractured || e.duelist || cold && ordinaryFoe(e) ? this.scaleToRegion(e) : e; // balance pack (tim.md 1): a Fractured pack new to known ground (and a band of the Gaunt, never unscaled); a cold section's foe laid again by a Fractured refill takes its region too
         if (refill && restored.dead && fracturedOrdinary(restored)) return this.scaleToRegion(e); // and a refill
         if (risen && restored.dead && e.buildingGuard && !e.boss && !e.pentBoss && !e.buildingGuardian && !e.packGuardian && fracturedOrdinary(e)) return { ...e, risen: true }; // its ordinary creatures stand again (as generated; `risen`: the Bestiary's research counts a creature once, not again after a rest)
         const torment = !isTombstone(restored) && !!(e.beastTuningVersion && (e.worldBeast || e.dinoWild || e.questingBeast || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.pentFinaleBeast || e.deepLair || e.mireHeart)), gateKin = !isTombstone(restored) && !!(e.marginWarden || e.fracWarden);
@@ -11862,7 +11863,7 @@ export class Game {
     if (this.blade && !e.rewarded && !e.illusion) bladeFoeFell(this, e); // trephining-blade.ts: a foe felled in an Injector puddle feeds Overflow
     if (e.rewarded) return;
     if (e.deepLair && this.area === "dungeon") { const h = this.save.consequences?.dungeons?.[this.save.session.activeDungeonId]; if (h?.relicBoss && !h.relicBoss.open) h.relicBoss.open = true; } // (2026-12-23, RELIC_LEADS.deep.boss) the relic's lair beast fallen: its starburst opens for good
-    if (!e.respawned && !e.risen) { const up = noteCodexKill(this.save, e); if (up) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${up.rank}`, detail: up.name, kind: "discovery" }); } // the Bestiary's research (bestiary-lore.ts): counted once, a rank risen said
+    if (!e.respawned && !e.risen && !e[COLD_AREAS.flag]) { const up = noteCodexKill(this.save, e); if (up) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${up.rank}`, detail: up.name, kind: "discovery" }); } // the Bestiary's research (bestiary-lore.ts): counted once, a rank risen said
     crownSlain(this, e); // a Hookwing lets go as it falls (crown-hooks.ts)
     if (hasEcho(this.save, "hitchcrown") && !e.illusion && !e.ambient) usurperKill(this, e, this.lastUpdateNow || 0, USURPER); // Usurper (the Hitchcrown's Echo): a foe felled while staggered gives its window
     hoopFell(this, e); // the Hoopwarden: a half whose partner stands pays nothing and hands its reward on (hoopwarden.ts)
@@ -11881,6 +11882,7 @@ export class Game {
     if (e.thrallReinforce) return queenReward(this, e); // the Machine Queen's reinforcements: a small fixed reward, never scaled by tier (machine-thralls.ts THRALL.reward)
     if(e.noRewards){if(isMitreFoe(e))calcineFoeDown(this,e);/* the White Mitre: a Concord figure or a cable anchor pays nothing but still counts (mitre-run.ts) */e.rewarded=true;return}
     if (e.respawned) return this.respawnReward(e); // building respawns: experience, marks and now and then an item; nothing lasting
+    if (e[COLD_AREAS.flag]) return this.coldReward(e); // cold areas (types.ts COLD_AREAS): a foe a cold section laid again pays its experience only
     if (e.huntOf) return this.huntReward(e); // the hunt board (hunts.ts): research, marks, experience and items; nothing lasting
     calcineFoeDown(this, e); // the Calcine's Tithe-Wagon (calcine-run.ts): its fall opens the cages
     this.questKill(e); // progression Phase 8: a quest's step may count this foe (quest-places.ts questEvent)
@@ -11998,7 +12000,7 @@ export class Game {
     this.save.currency += marks;
     const oldHp = this.save.maxHp,
       oldStamina = this.save.maxStamina,
-      xpGain = Math.round((e.seaKind ? SEA_CREATURES[e.seaKind].xp : e.boss ? 35 : 10) * Math.max(1, Number(e.xpMultiplier) || 1) * rankXp(e) * (e.strongField ? STRONG_FIELD.xp : 1) * (e.hoopwarden ? HOOP.rewards.xp : 1) * (e.hitchcrown && !e.noRewards ? HITCH.rewards.xp : 1)), // 2026-12-21: a strong field monster is worth more (monster-pack.ts STRONG_FIELD)
+      xpGain = this.killXp(e), // 2026-12-21: a strong field monster is worth more (monster-pack.ts STRONG_FIELD)
       levels = awardExperience(this.save, xpGain); this.hatchlingFeed(xpGain); if (String(e.id).startsWith("hatchling-guard:")) this.hatchGuardDown(e); // the hatchling grows from fights he is out for // 651: champions and rares give more // release 399: harder (farther, deeper) foes give more
     if (levels) {
       this.player.hp = Math.min(
@@ -14851,6 +14853,21 @@ export class Game {
   // A respawned creature's spoils: RESPAWN.reward's share of the experience, its marks and an item at respawnDropRate (a
   // Pentagon's: every kill, as a freshly laid creature's; elsewhere now and then), plus the
   // build's own on-kill effects. No lasting flag, glyph, Echo, Sigil, key, relic, Tesseract, Aperture or quest progress.
+  // A foe's experience on a kill (defeatEnemy; coldReward).
+  killXp(e) { return Math.round((e.seaKind ? SEA_CREATURES[e.seaKind].xp : e.boss ? 35 : 10) * Math.max(1, Number(e.xpMultiplier) || 1) * rankXp(e) * (e.strongField ? STRONG_FIELD.xp : 1) * (e.hoopwarden ? HOOP.rewards.xp : 1) * (e.hitchcrown && !e.noRewards ? HITCH.rewards.xp : 1)); }
+  // Cold areas (types.ts COLD_AREAS.reward): a foe a cold section laid again (`noLoot`) pays its experience (COLD_AREAS.reward.xp of
+  // it) and COLD_AREAS.reward.marks, and the build's own on-kill effects; no item, draught, glyph, Sigil, relic, Elixir, research,
+  // quest or lasting record (it was paid when first felled; the kill ledger keeps its draught and Aperture paid).
+  coldReward(e) {
+    const R = COLD_AREAS.reward; e.rewarded = true; this.save.currency += R.marks;
+    const oldHp = this.save.maxHp, oldStamina = this.save.maxStamina, xpGain = Math.max(1, Math.round(this.killXp(e) * R.xp)), levels = awardExperience(this.save, xpGain); this.hatchlingFeed(xpGain);
+    if (levels) { this.player.hp = Math.min(this.save.maxHp, this.player.hp + this.save.maxHp - oldHp); this.player.stamina = Math.min(this.save.maxStamina, this.player.stamina + this.save.maxStamina - oldStamina); this.player.maxStamina = this.save.maxStamina; this.message = `Level ${this.save.level} reached — health and stamina increased. ${this.save.statPoints} stat point${this.save.statPoints === 1 ? "" : "s"} to spend in Menu → Arcanum.`; }
+    else this.message = "The fallen creature leaves nothing behind.";
+    this.defeatNotice = enemyDefeatNotice(e, this.area);
+    echoEvent(this, "kill", this.lastUpdateNow || 0, { enemy: e });
+    onConstellationKill(this);
+    onBoardKill(this, e, this.lastUpdateNow || 0); // aperture-board.ts: Ember Tithe, Overflowing Blow
+  }
   respawnReward(e) {
     const R = RESPAWN.reward; e.rewarded = true; this.save.currency += R.marks;
     const oldHp = this.save.maxHp, oldStamina = this.save.maxStamina, xpGain = Math.max(1, Math.round(10 * Math.max(1, Number(e.xpMultiplier) || 1) * R.xp)), levels = awardExperience(this.save, xpGain); this.hatchlingFeed(xpGain);
