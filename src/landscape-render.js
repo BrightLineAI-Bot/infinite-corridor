@@ -1,12 +1,12 @@
 // Landscape Pack drawing: high-detail procedural textures for overland geography, cached per (kind, variant, tile
 // size) in offscreen canvases, plus per-frame animation (surf, glow) and pseudo-3D elevation: a raised tile's top is
 // drawn shifted up by its level and a shaded cliff face fills the drop below it.
-import { SEASONS } from "./seasons.js?v=r1480-e10ec81f5025";
-import { LIFT_PER_LEVEL, safeVoidScarTransition, PALETTE_REGIONS, tileLiftScale, RANGES, rockAlong, rockslideFallTime } from "./landscape.js?v=r1480-e10ec81f5025";
-import { TREES, canopyBehindTrunk, canopyAboveCrown, canopyRepaint } from "./trees.js?v=r1480-e10ec81f5025";
-import { DOMAIN_LOOKS, domainKinds, DOMAIN_MELTS } from "./domain-looks.js?v=r1480-e10ec81f5025";
-import { BIZARRO } from "./strange.js?v=r1480-e10ec81f5025"; // the bizarro pockets
-import { HOMEWORLD_PAINT, HOMEWORLD_FACE, homeworldFace, homeworldReach, drawHomeworldForm, drawHomeworldSkyline, drawHomeworldPlant } from "./machine-homeworld-render.js?v=r1480-e10ec81f5025"; // version 35: the Machine Homeworld
+import { SEASONS } from "./seasons.js?v=r1485-bec67714fe03";
+import { LIFT_PER_LEVEL, safeVoidScarTransition, PALETTE_REGIONS, tileLiftScale, RANGES, rockAlong, rockslideFallTime } from "./landscape.js?v=r1485-bec67714fe03";
+import { TREES, canopyBehindTrunk, canopyAboveCrown, canopyRepaint } from "./trees.js?v=r1485-bec67714fe03";
+import { DOMAIN_LOOKS, domainKinds, DOMAIN_MELTS } from "./domain-looks.js?v=r1485-bec67714fe03";
+import { BIZARRO } from "./strange.js?v=r1485-bec67714fe03"; // the bizarro pockets
+import { HOMEWORLD_PAINT, HOMEWORLD_FACE, homeworldFace, homeworldReach, drawHomeworldForm, drawHomeworldSkyline, drawHomeworldPlant } from "./machine-homeworld-render.js?v=r1485-bec67714fe03"; // version 35: the Machine Homeworld
 
 const TAU = Math.PI * 2;
 const cache = new Map();
@@ -713,6 +713,17 @@ function drawArenaFeature(ctx, t, x, y, s) {
     ctx.fillStyle = grad(ctx, bx - w, 0, bx + w, 0, [[0, H[0]], [.5, H[1]], [1, H[0]]]); ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.lineTo(bx - w * .7, by - h); ctx.lineTo(bx + w * .7, by - h); ctx.lineTo(bx + w, by); ctx.closePath(); ctx.fill();
     ctx.fillStyle = H[2]; ctx.fillRect(bx - 1.5, by - h * .92, 3, h * .75); ctx.globalAlpha = .35; ctx.fillRect(bx - w * .5, by - h * .92, w, h * .75); ctx.globalAlpha = 1; // its glowing core
     ctx.fillStyle = "#00000066"; for (let k = 1; k < 5; k++) ctx.fillRect(bx - w, by - h * k / 5, w * 2, 1.5); ctx.fillStyle = H[2]; ctx.beginPath(); ctx.arc(bx, by - h - s * .06, s * .07, 0, TAU); ctx.fill();
+  } else if (F.shape === "bell") { // 2026-12-27, the Square of Fallen Bells: great bells fallen on their sides, half sunk, and ruined belfry piers with a bell hung crooked
+    const bell = (bx, by, len, ang) => { const lip = len * .62; ctx.save(); ctx.translate(bx, by); ctx.rotate(ang);
+      ctx.fillStyle = grad(ctx, -lip, 0, lip, 0, [[0, H[0]], [.4, H[1]], [1, H[0]]]); ctx.beginPath(); ctx.moveTo(-lip * .3, -len * .5); ctx.quadraticCurveTo(-lip * .45, len * .05, -lip, len * .5); ctx.lineTo(lip, len * .5); ctx.quadraticCurveTo(lip * .45, len * .05, lip * .3, -len * .5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#06080a"; ctx.beginPath(); ctx.ellipse(0, len * .5, lip, lip * .3, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = H[2] + "aa"; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.ellipse(0, len * .5, lip, lip * .3, 0, Math.PI, TAU); ctx.stroke(); // its dark mouth
+      ctx.strokeStyle = H[2] + "77"; ctx.beginPath(); ctx.moveTo(-lip * .7, len * .3); ctx.lineTo(lip * .7, len * .3); ctx.stroke(); ctx.strokeStyle = "#0a0c0ccc"; ctx.beginPath(); ctx.moveTo(lip * .1, -len * .4); ctx.lineTo(lip * .25, -len * .1); ctx.lineTo(lip * .1, len * .2); ctx.stroke(); ctx.restore(); }; // its sound bow; a crack
+    if (tall) { const bx = px + s * .5, by = gy + s * .9, h = tall, w = s * .3; // a ruined belfry pier
+      ctx.fillStyle = grad(ctx, bx - w, 0, bx + w, 0, [[0, "#3a3a35"], [.45, "#6a6a61"], [1, "#2e2e2a"]]); ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.lineTo(bx - w, by - h); ctx.lineTo(bx - w * .3, by - h - s * .12); ctx.lineTo(bx + w * .2, by - h + s * .05); ctx.lineTo(bx + w, by - h - s * .08); ctx.lineTo(bx + w, by); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#00000044"; for (let k = 1; k < 5; k++) ctx.fillRect(bx - w, by - h * k / 5, w * 2, 1.5); ctx.fillStyle = "#4a6a3a99"; ctx.fillRect(bx - w, by - h * .35, w * .7, h * .3); // its courses; moss
+      ctx.strokeStyle = "#2a2a26"; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.moveTo(bx - w * .2, by - h * .82); ctx.lineTo(bx + w * .9, by - h * .82); ctx.stroke(); // its beam
+      bell(bx + w * .35, by - h * .62, s * .7, .35 + r() * .2); }
+    else { const n = r() < .55 ? 1 : 2; for (let i = 0; i < n; i++) { const bx = px + s * (.3 + r() * .4), by = gy + s * (.55 + r() * .3); bell(bx, by, s * (.8 + r() * .4) * (n > 1 ? .72 : 1), (r() < .5 ? -1 : 1) * (1.1 + r() * .5)); } }
   } else if (F.shape === "briar") {
     const h = tall || s * (.8 + r() * .5); ctx.lineCap = "round";
     for (let i = 0; i < (tall ? 6 : 4); i++) { const bx = px + s * (.1 + r() * .8), by = gy + s * .9, c1 = bx + (r() - .5) * s * 1.4, top = by - h * (.5 + r() * .5); ctx.strokeStyle = i % 2 ? H[0] : H[1]; ctx.lineWidth = s * (.08 + r() * .06); ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(c1, (by + top) / 2, bx + (r() - .5) * s * .8, top); ctx.stroke();

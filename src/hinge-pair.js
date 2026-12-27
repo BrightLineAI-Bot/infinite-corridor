@@ -55,7 +55,7 @@
 // face changed), e.hingeExprAmt / e.hingeExprAmtWas (its strength), e.hingeGlow (0 .. 1), e.hingeJoin (0 .. 1), e.hingeSpin (radians),
 // e.hingeTorn, e.hingeAlone, e.hingeTing / e.hingeBoth (s since the last lone or paired hit), e.hingeCrack (0 .. 1), e.hingeArmed (s left
 // on its window), e.hingeFx (pools); hingeFaceParams blends a face for both views.
-import { hashSeed } from "./random.js?v=r1480-e10ec81f5025";
+import { hashSeed } from "./random.js?v=r1485-bec67714fe03";
 
 const TAU = Math.PI * 2;
 export const HINGE_KIND = "hingePair";
@@ -76,9 +76,11 @@ export const HINGE = f({
   // its base vitals by place (one life, both masks hold it): the place's own scaling then takes them as it takes every creature there
   // (game.ts createEnemyFromSpawn: a crossing's dungeon threat and boost, a Pentagon chamber's floor, a Deep Annex floor's scale and its
   // guardian's share; regionalScale's ordinary threat)
-  vitals: { hall: { hp: 590, damage: 37 }, annex: { hp: 530, damage: 36 }, guard: { hp: 390, damage: 30 }, field: { hp: 800, damage: 60 } },
+  // (Tim, 2026-12-27: "they go down too quickly... at least the level of the Foundry Bailiffs"): every place's hp × 49 and damage × 1.1
+  // (hall 590/37, annex 530/36, guard 390/30, field 800/60 before), early 3.5 until 300 → 1.3 until 400 (tests/hinge-pair.test.ts duels)
+  vitals: { hall: { hp: 28900, damage: 41 }, annex: { hp: 25970, damage: 40 }, guard: { hp: 19110, damage: 33 }, field: { hp: 39200, damage: 66 } },
   // near the Refuge its life is `early.hp` times as much, the boost fading to nothing by ring `early.until` (the regional ramp is gentle there)
-  early: { hp: 3.5, until: 300 },
+  early: { hp: 1.3, until: 400 },
   // a mask: `hit` the radius blows use, `alt` its hover over the floor (tiles; the art's too), `bob` its hover's sway
   body: { hit: .62, alt: .95, bob: .06 },
   sight: 9,

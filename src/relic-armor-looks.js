@@ -13,7 +13,8 @@
 // Original designs throughout: Tim's references were for mood only.
 // Pure data and strings: no DOM, no GL, no allocation after load (relicBodyLook returns frozen objects made once).
 
-import { relicArmorShown } from "./relic-armor.js?v=r1480-e10ec81f5025";
+import { relicArmorShown } from "./relic-armor.js?v=r1485-bec67714fe03";
+import { drawBossSkinStd } from "./boss-skin-looks.js?v=r1485-bec67714fe03"; // the boss armour skins ride the relic armour's Standard View branch (2026-12-27)
 export const RELIC_ARMOR_IDS = Object.freeze(['spiderSilkCloak', 'adamantPlate', 'berserkerEmblem', 'apothecaryCoat', 'pressureSuit', 'tacticalBodyArmor', 'spellshaperVestments', 'marathonGambeson', 'trickShotMantle', 'timemastersGarb', 'soldiersUniform']);
 export const RELIC_ARMOR_SHADE_FROM = 7; // u_body 7..17, in RELIC_ARMOR_IDS order (0-6 are the existing body looks)
 const F = (o) => Object.freeze(o), A = (...v) => Object.freeze(v);
@@ -402,7 +403,8 @@ vec3 relicBody(vec3 c){
 // Her skin tone (cosmetics.ts SKIN_TONES) on a look that shows bare skin: RELIC_BARE_SKIN names its skin colours (`keys`) and its skin
 // marks (`marks`, by index); relicToneStd gives the look with those in the tone (the tone, a shade at .8, a crease at .88), one frozen
 // look a tone. Natural (no tone) or a look with no bare skin: the look itself.
-export const RELIC_BARE_SKIN = F({ berserkerEmblem: F({ keys: A('torso', 'skinShade'), shade: F({ torso: 1, skinShade: .8 }), marks: A(0), mark: .88 }) });
+export const RELIC_BARE_SKIN = F({ berserkerEmblem: F({ keys: A('torso', 'skinShade'), shade: F({ torso: 1, skinShade: .8 }), marks: A(0), mark: .88 }),
+  hoopward: F({ keys: A('skin', 'skinLit', 'skinSoft', 'skinShade'), shade: F({ skin: 1, skinLit: 1.08, skinSoft: .91, skinShade: .8 }), marks: A(), mark: .88 }) }); // hoopward: the Hoopward harness's bare toned body (boss-skin-looks.ts)
 const RELIC_TONED = new WeakMap();
 const toneHex = (hex, k) => `#${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('')}`;
 export function relicToneStd(R, tone) {
@@ -418,6 +420,7 @@ export function relicToneStd(R, tone) {
 // front only, 2 the back only), 'head' (over the head: a hood, a headband) or 'feet' (the boots; `F` the feet [lx, rx, y, w, h]).
 // Rects only, no allocation.
 export function drawRelicArmorStd(rect, R, T, H, facing, layer, F = null, Hd = null) {
+  if (R.boss) return drawBossSkinStd(rect, R, T, H, facing, layer, F, Hd); // a boss armour skin (boss-skin-looks.ts)
   const back = facing === 'up', x = T[0], y = T[1], w = T[2], h = T[3], id = R.id, hx = H ? H[0] : x, hw = H ? H[2] : w;
   if (layer === 'body') {
     if (id === 'spiderSilkCloak' && back) { rect(R.cape, x - .02, y, w + .04, h + .07); rect(R.capeShade, x + w * .3, y + .06, w * .06, h); rect(R.capeShade, x + w * .64, y + .06, w * .06, h); rect(R.web, x + w * .36, y + h * .18, w * .28, .012); rect(R.web, x + w * .36, y + h * .38, w * .28, .012); rect(R.web, x + w * .36, y + h * .18, .012, h * .2); rect(R.web, x + w * .64 - .012, y + h * .18, .012, h * .2); return; } // from behind: the cloak, its web's knot

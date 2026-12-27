@@ -45,11 +45,11 @@
 // are saved for exact resume (savedMageMaster, in the area they stand), orbs, rings, pending Echo copies and flashes in flight are not (a reload ends
 // them; so does a Drift Field dodge's formation, MAGE_MASTER.drift). A pause stops it all (update time). A new area clears it. Reduced motion and safe mode hold the mages still; the low
 // quality tier drops the motes and trails.
-import { unharmablePerson } from "./townsfolk.js?v=r1480-e10ec81f5025";
-import { weaponKey } from "./items.js?v=r1480-e10ec81f5025";
-import { latticePassives } from "./transit-lattice.js?v=r1480-e10ec81f5025";
-import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.js?v=r1480-e10ec81f5025";
-import { ladderPerfect, windowOf, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1480-e10ec81f5025"; // the shared charge ring and perfect window (2026-12-16)
+import { unharmablePerson } from "./townsfolk.js?v=r1485-bec67714fe03";
+import { weaponKey } from "./items.js?v=r1485-bec67714fe03";
+import { latticePassives } from "./transit-lattice.js?v=r1485-bec67714fe03";
+import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.js?v=r1485-bec67714fe03";
+import { ladderPerfect, windowOf, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1485-bec67714fe03"; // the shared charge ring and perfect window (2026-12-16)
 
 const f = Object.freeze;
 export const MAGE_MASTER = f({
@@ -430,7 +430,7 @@ export function tickMageMaster(game, dt, now) {
     m.glow += ((K.charging ? 1 : 0) - m.glow) * Math.min(1, dt * 8);
     if (m.cast > 0) m.cast = Math.max(0, m.cast - dt);
     if (Math.hypot(px - m.x, py - m.y) <= M.pylon.radius) nearN++;
-    if (m.age < M.mages.rise || K.charging || !on) continue; // rising, charging with her, or the passive set aside: no casting
+    if (m.age < M.mages.rise || K.charging) continue; // rising, or charging with her: no casting. A mage already out keeps casting for its whole life even with the Salvage Blade or the passive set aside (Tim, 2026-12-27)
     if ((m.cool -= dt) > 0) continue;
     const e = target(game, m.x, m.y, M.mages.range);
     if (e) { castOrb(game, K, m, e); m.cool = M.mages.cadence; } else m.cool = .25; // nothing in reach: look again soon

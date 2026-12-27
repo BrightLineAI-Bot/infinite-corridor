@@ -3,9 +3,9 @@
 // dive generator 1 for dive histories made before (pinned in `history.diveGenerator`). A grotto is a longer cave
 // with currents that push back along the climb, air pockets within one breath, grotto beasts on the sea-creature
 // runtime and an Elder Wyrm coiled in the final chamber, guarding the sunken cache. Data and pure generation.
-import { hashSeed, rng } from "./random.js?v=r1480-e10ec81f5025";
-import { annotateDungeon } from "./dungeon-framework.js?v=r1480-e10ec81f5025";
-import { DIVE } from "./diving.js?v=r1480-e10ec81f5025";
+import { hashSeed, rng } from "./random.js?v=r1485-bec67714fe03";
+import { annotateDungeon } from "./dungeon-framework.js?v=r1485-bec67714fe03";
+import { DIVE } from "./diving.js?v=r1485-bec67714fe03";
 
 export const DIVE_GENERATOR = 2;
 export const GROTTO_THEMES = {

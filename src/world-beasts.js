@@ -1,17 +1,17 @@
-import { mealLure } from "./meals.js?v=r1480-e10ec81f5025";
-import { ensureDragonLava } from "./crimson-dragon.js?v=r1480-e10ec81f5025";
-import { ensureFarQuests, farDistance, FAR_REALMS } from "./far-realms.js?v=r1480-e10ec81f5025";
-import { ASTRAL_PROFILE } from "./astral-worm.js?v=r1480-e10ec81f5025";
-import { PACHY_PROFILE, PACHY_KIND } from "./pachy.js?v=r1480-e10ec81f5025";
-import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.js?v=r1480-e10ec81f5025";
-import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.js?v=r1480-e10ec81f5025";
-import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.js?v=r1480-e10ec81f5025";
-import { SUN_PROFILE, SUN_KIND } from "./sun-titan.js?v=r1480-e10ec81f5025";
-import { MIMIC_PROFILE, MIMIC_KIND } from "./mimic-eye.js?v=r1480-e10ec81f5025";
-import { SKY_WHALE_PROFILE, SKY_WHALE_APERTURE } from "./sky-whale.js?v=r1480-e10ec81f5025"; // Thunderbelly (Tim, 2026-12-18)
-import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.js?v=r1480-e10ec81f5025"; // the Aeromantle (Tim, 2026-12-18)
-import { UNFOLDER_PROFILE, UNFOLDER_APERTURE, UNFOLDER_POOL } from "./unfolder.js?v=r1480-e10ec81f5025"; // the Unfolder (Tim, 2026-12-26)
-import { BELFRY_PROFILE, BELFRY_APERTURE, BELFRY_POOL } from "./belfry.js?v=r1480-e10ec81f5025"; // the Wandering Belfry (2026-12-27; the catalogue's W1)
+import { mealLure } from "./meals.js?v=r1485-bec67714fe03";
+import { ensureDragonLava } from "./crimson-dragon.js?v=r1485-bec67714fe03";
+import { ensureFarQuests, farDistance, FAR_REALMS } from "./far-realms.js?v=r1485-bec67714fe03";
+import { ASTRAL_PROFILE } from "./astral-worm.js?v=r1485-bec67714fe03";
+import { PACHY_PROFILE, PACHY_KIND } from "./pachy.js?v=r1485-bec67714fe03";
+import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.js?v=r1485-bec67714fe03";
+import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.js?v=r1485-bec67714fe03";
+import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.js?v=r1485-bec67714fe03";
+import { SUN_PROFILE, SUN_KIND } from "./sun-titan.js?v=r1485-bec67714fe03";
+import { MIMIC_PROFILE, MIMIC_KIND } from "./mimic-eye.js?v=r1485-bec67714fe03";
+import { SKY_WHALE_PROFILE, SKY_WHALE_APERTURE } from "./sky-whale.js?v=r1485-bec67714fe03"; // Thunderbelly (Tim, 2026-12-18)
+import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.js?v=r1485-bec67714fe03"; // the Aeromantle (Tim, 2026-12-18)
+import { UNFOLDER_PROFILE, UNFOLDER_APERTURE, UNFOLDER_POOL } from "./unfolder.js?v=r1485-bec67714fe03"; // the Unfolder (Tim, 2026-12-26)
+import { BELFRY_PROFILE, BELFRY_APERTURE, BELFRY_POOL } from "./belfry.js?v=r1485-bec67714fe03"; // the Wandering Belfry (2026-12-27; the catalogue's W1)
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -19,10 +19,10 @@ import { BELFRY_PROFILE, BELFRY_APERTURE, BELFRY_POOL } from "./belfry.js?v=r148
 // cooldown counted in sections entered a new hunt can begin somewhere else. (2026-11-18, Tim: the 15-minute engagement window,
 // BEAST_ENGAGEMENT below, is now the only limit: deaths no longer end a hunt, and the per-beast `tries` are gone.) Its health and blows are tuned to the
 // Wayfarer's power. The creature itself (body, attacks, brain) is a Monster Pack entry; this module holds only the hunt.
-import { hashSeed, byHash } from "./random.js?v=r1480-e10ec81f5025";
-import { LETHAL_KINDS, canStep, sectionRegion, castleSection } from "./landscape.js?v=r1480-e10ec81f5025";
-import { sectionExits, apertureTier } from "./world.js?v=r1480-e10ec81f5025";
-import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1480-e10ec81f5025";
+import { hashSeed, byHash } from "./random.js?v=r1485-bec67714fe03";
+import { LETHAL_KINDS, canStep, sectionRegion, castleSection } from "./landscape.js?v=r1485-bec67714fe03";
+import { sectionExits, apertureTier } from "./world.js?v=r1485-bec67714fe03";
+import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1485-bec67714fe03";
 
 // One row per beast. `kind` is its MONSTER_PACK id. Balance lives here.
 export const WORLD_BEASTS = {
@@ -1013,7 +1013,7 @@ export function passingSeen(save) { if (PASSING.once) ensureBeastGap(save).passe
 
 // Provisional follow-on balance: level is a strength floor, never a spawn gate.
 export const BEAST_BASELINE = { level: 8, starterHit: 16, starterHp: 102, starterGuard: .025, damageFloor: 60, questingDominance: 1.15 };
-export { BEAST_GUARD_HOLD } from "./stages.js?v=r1480-e10ec81f5025"; // balance pack: the held guard follows the live reduction above the old cap (stages.ts)
+export { BEAST_GUARD_HOLD } from "./stages.js?v=r1485-bec67714fe03"; // balance pack: the held guard follows the live reduction above the old cap (stages.ts)
 export function beastTuningReference(save, stats = {}) { return stageOneBeastReference(save, liveBeastReference(save, stats)); }
 // The Wayfarer as they stand, before any Stage 1 hold (release 331: also what a Listener kill catches the beasts up to).
 export function liveBeastReference(save, stats = {}) {

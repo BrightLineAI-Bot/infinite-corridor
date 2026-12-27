@@ -42,21 +42,21 @@
 // State: Movement Mastery's per-foe gap lives in a WeakMap (never on the foe, never saved: a resume lets one feed through early);
 // its two clocks (masteryGaugeAt, masteryBurstAt) and God Hand's are player clocks (game.ts PLAYER_CLOCKS / RESUME_PLAYER_CLOCKS: paused with the game, saved as
 // time remaining). The affinity is worked out once a frame into a fixed record. Nothing is allocated a frame.
-import { latticePassives } from "./transit-lattice.js?v=r1480-e10ec81f5025";
-import { asceticWorn, smiteFeed, smiteHandOn, gaugeFeed } from "./ascetic-headdress.js?v=r1480-e10ec81f5025";
-import { cloudWorn, soakFoe, stormPuddle, CLOUDFRONT } from "./cloudfront.js?v=r1480-e10ec81f5025";
-import { crippleStrength, crippleStacks } from "./cripple.js?v=r1480-e10ec81f5025";
-import { artAnchored } from "./weapon-arts.js?v=r1480-e10ec81f5025";
-import { staggerClass } from "./monster-pack.js?v=r1480-e10ec81f5025";
-import { relicStatusDuration } from "./relic-armor.js?v=r1480-e10ec81f5025";
-import { greatbowPopFeed } from "./greatbow.js?v=r1480-e10ec81f5025"; // Hunt: the Hunter's Mark and the Rain's bleed
-import { bladePopBleed } from "./trephining-blade.js?v=r1480-e10ec81f5025"; // Blood: Searing Bleed
-import { lavaRing } from "./pyromancer.js?v=r1480-e10ec81f5025"; // Lava: the Verge Cleaver's burning ground
-import { moonBlades } from "./moonbeam.js?v=r1480-e10ec81f5025"; // Moon: Moon Phase's light daggers
-import { fireRigPulse } from "./sentinel-rig.js?v=r1480-e10ec81f5025"; // Cannon: the Sentinel Rig's cannon
-import { hawkPopDive } from "./night-hawk.js?v=r1480-e10ec81f5025"; // Night Hawk's blackbirds
-import { clampLandHit } from "./skull-clamp.js?v=r1480-e10ec81f5025"; // Refrain: the Skull Clamp's Litany
-import { rampartPopBallast } from "./rampart-staff.js?v=r1480-e10ec81f5025"; // Ballast: the Rampart Staff
+import { latticePassives } from "./transit-lattice.js?v=r1485-bec67714fe03";
+import { asceticWorn, smiteFeed, smiteHandOn, gaugeFeed } from "./ascetic-headdress.js?v=r1485-bec67714fe03";
+import { cloudWorn, soakFoe, stormPuddle, CLOUDFRONT } from "./cloudfront.js?v=r1485-bec67714fe03";
+import { crippleStrength, crippleStacks } from "./cripple.js?v=r1485-bec67714fe03";
+import { artAnchored } from "./weapon-arts.js?v=r1485-bec67714fe03";
+import { staggerClass } from "./monster-pack.js?v=r1485-bec67714fe03";
+import { relicStatusDuration } from "./relic-armor.js?v=r1485-bec67714fe03";
+import { greatbowPopFeed } from "./greatbow.js?v=r1485-bec67714fe03"; // Hunt: the Hunter's Mark and the Rain's bleed
+import { bladePopBleed } from "./trephining-blade.js?v=r1485-bec67714fe03"; // Blood: Searing Bleed
+import { lavaRing } from "./pyromancer.js?v=r1485-bec67714fe03"; // Lava: the Verge Cleaver's burning ground
+import { moonBlades } from "./moonbeam.js?v=r1485-bec67714fe03"; // Moon: Moon Phase's light daggers
+import { fireRigPulse } from "./sentinel-rig.js?v=r1485-bec67714fe03"; // Cannon: the Sentinel Rig's cannon
+import { hawkPopDive } from "./night-hawk.js?v=r1485-bec67714fe03"; // Night Hawk's blackbirds
+import { clampLandHit } from "./skull-clamp.js?v=r1485-bec67714fe03"; // Refrain: the Skull Clamp's Litany
+import { rampartPopBallast } from "./rampart-staff.js?v=r1485-bec67714fe03"; // Ballast: the Rampart Staff
 const CLAMP_POP = Object.freeze({ masteryPop: true }); // the Clamp's source for a pop's delivery (no melee, no shot: never God Hand, never the bow's mark bonus)
 
 export const MOVEMENT_MASTERY = Object.freeze({

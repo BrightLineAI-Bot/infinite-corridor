@@ -29,8 +29,8 @@
 // e.hitchAir (tiles over its seat in a leap), e.hitchSeat (its seat's height over the ground, tiles: the host's head), e.hitchHostScale,
 // e.hitchFace { x, y }, e.hitchCrouch (0 .. 1, a windup's coil), e.hitchLash (0 .. 1, the ribbons' whip), e.hitchLone, e.hitchDecree,
 // e.hitchFx (its pools).
-import { hashSeed } from "./random.js?v=r1480-e10ec81f5025";
-import { crocGround, LESSER_BEASTS } from "./croc-burrow.js?v=r1480-e10ec81f5025";
+import { hashSeed } from "./random.js?v=r1485-bec67714fe03";
+import { crocGround, LESSER_BEASTS } from "./croc-burrow.js?v=r1485-bec67714fe03";
 
 const TAU = Math.PI * 2;
 export const HITCH_KIND = "hitchcrown";
@@ -46,7 +46,9 @@ export const HITCH = f({
   profile: { name: "The Hitchcrown", attackGap: 1.1, staggerResistance: .85 },
   // its power on the overworld (tuneHitch): base vitals the region's ordinary threat then takes (game.ts regionalScale), as the
   // Hoopwarden's; in a crossing or a keep, CROSSING_VARIETY.kin.kinds.hitchcrown.vitals, which the crossing's scaling takes.
-  vitals: { hp: 880, damage: 52 }, early: { hp: 3.4, until: 300 },
+  // (Tim, 2026-12-27: "they go down too quickly... at least the level of the Foundry Bailiffs"): hp 880 → 44000, damage 52 → 135, early
+  // 3.4 → 1.8 until 300 → 400, so an average full build needs about the Bailiffs' fight (tests/hitchcrown.test.ts duels, a full build's share)
+  vitals: { hp: 44000, damage: 135 }, early: { hp: 1.8, until: 400 },
   // its body: `hit` the radius blows use; `seat` its seat over a host's feet, per unit of the host's scale (tiles; the art's too); `ground`
   // its own height over the floor alone
   body: { hit: .38, seat: .74, ground: .22 },

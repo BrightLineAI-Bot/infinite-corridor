@@ -7,7 +7,7 @@
 // borders wavered by noise. Each cell rolls one number u in [0, 1) on its own hash; each version of this table gives a realm to a
 // further band of u (`bands`), always carved out of what was still `ordinary`, so a cell keeps its realm in every later version.
 // Only sections first seen with a version hold a realm (the atlas pins `farVersion`); ground seen before keeps none. Pure.
-import { hashSeed, byHash } from "./random.js?v=r1480-e10ec81f5025";
+import { hashSeed, byHash } from "./random.js?v=r1485-bec67714fe03";
 
 export const FAR_REALMS = {
   version: 6, start: 1000, cell: 40, warp: 9, // 5 (719): the Ink Wastes; 6 (720): the folk realms; // 2 (release 715): the pockets (FAR_POCKETS); 3 (716): the civilisations (FAR_CIVS); 4 (717): the Storm Halls' people
@@ -162,6 +162,10 @@ export const FAR_DOMAINS = {
     arrive: "A glade walled with briars older than any forest, their thorns as long as swords and hung with pale flowers. This is the Briar Stag's heart.",
     quest: "The Briar Stag falls, and far out the briars stir where it first took root. Your compass knows the way to the Thornheart Glade.",
     found: "You have reached the Thornheart Glade.", comes: "The briars part with a crack of wood. The Briar Stag has come back to its glade.", waiting: "The glade is still. Wait here among the briars, and the Briar Stag may come back." },
+  belfry: { beast: "belfry", min: 1163, span: 250, version: 1, name: "the Square of Fallen Bells", wait: [45, 110], // 2026-12-27: the Wandering Belfry's (the boss catalogue's W1)
+    arrive: "A paved square, sunk below the land among broken crypts, and fallen across it great bells green with age, lying where their towers dropped them. Fog lies in the low places. This is where the Wandering Belfry rang first.",
+    quest: "The Wandering Belfry falls, and its last cracked note goes on ringing, far out, toward a square where every tower once had a bell. Your compass knows the way to the Square of Fallen Bells.",
+    found: "You have reached the Square of Fallen Bells.", comes: "Every fallen bell hums at once. Over the edge of the square, on four legs of stone, the Wandering Belfry has come home.", waiting: "The bells lie silent. Wait here in the square, and the Wandering Belfry may come back to it." },
 };
 // Where a domain lies: a seeded bearing and distance; for a quest, the first section along that bearing not yet explored.
 const domainCache = new Map();

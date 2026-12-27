@@ -11,8 +11,8 @@
 // per kind, and what is set: `passives` (a constellation node id for its primary form, `id:alt` for its secondary) and
 // `echoes` (Echo ids). What a passive or Echo set here does is read by constellation.ts (nodeOn/altOn) and echoes.ts
 // (activeEchoes); setting one is done there, so this module stays free of both. Balance as data.
-import { APERTURE_BANDS, apertureBand, refinementOpen, REFINEMENT } from "./items.js?v=r1480-e10ec81f5025";
-import { piecesNeeded, piecesToUnlock } from "./far-array.js?v=r1480-e10ec81f5025";
+import { APERTURE_BANDS, apertureBand, refinementOpen, REFINEMENT } from "./items.js?v=r1485-bec67714fe03";
+import { piecesNeeded, piecesToUnlock } from "./far-array.js?v=r1485-bec67714fe03";
 
 // payPer: "gate" pays each Gate once, when it is unlocked (Tim, 2026-11-05: "the coordinates should come once per gate"), its
 // pieces + 1 for the Listener (363's "components + 1"); "kill" is releases 363-759's payment for every Listener kill.
@@ -20,7 +20,9 @@ import { piecesNeeded, piecesToUnlock } from "./far-array.js?v=r1480-e10ec81f502
 // the four new ones at 7, 8, 9 and 10 coordinates. `costs` runs in buying order, whichever kind is bought. "After you reach one
 // thousand squares out, then you can unlock four more slots, similar to... upgrading weapons": bought passive slots past `nearPassive`
 // open only once refinement is open (items.ts refinementOpen: a town entered REFINEMENT.distance sections from Ember Refuge).
-export const TRANSIT_LATTICE = { openTier: 13, openListeners: 1, base: { passive: 2, echo: 1 }, extra: { passive: 7, echo: 3 }, nearPassive: 3, costs: [4, 4, 5, 5, 6, 6, 7, 8, 9, 10], payPer: "gate" };
+// Tim, 2026-12-27 ("I need one more passive or Echo slot, so I can put the Stalker's Mist in comfortably"): a fifth Echo slot (1 + 4
+// bought), the eleventh purchase, at 11 coordinates.
+export const TRANSIT_LATTICE = { openTier: 13, openListeners: 1, base: { passive: 2, echo: 1 }, extra: { passive: 7, echo: 4 }, nearPassive: 3, costs: [4, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11], payPer: "gate" };
 export const LATTICE_LORE = "The Transit Lattice bends the air between eventualities. Each Transit Coordinate is the place of another Lattice somewhere in the Corridor, in a history where a different passive was learned; drawn in, it merges with yours, though it was always the same Lattice. So passives from other possibilities can hold in you at once.";
 export const KINDS = ["passive", "echo"];
 

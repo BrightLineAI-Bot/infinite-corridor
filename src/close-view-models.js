@@ -1,28 +1,28 @@
-import { GREATBOW_HERO_GEAR, GREATBOW_DRAWN_GEAR, GREATBOW_SHRINE_MODEL } from './greatbow-view.js?v=r1480-e10ec81f5025';
-import { COMPASS_HERO_GEAR, COMPASS_CAIRN_MODEL } from './architects-compass-view.js?v=r1480-e10ec81f5025';
-import { BLADE_SHRINE_MODEL, INJECTOR_CART_MODEL, INJECTOR_CART_OPEN_MODEL } from './trephining-blade-view.js?v=r1480-e10ec81f5025';
-import { RAMPART_WALL_MODEL } from './rampart-staff-cv.js?v=r1480-e10ec81f5025'; // the Rampart Staff's find (2026-12-18)
-import { BLADE_HERO_GEAR, INJECTOR_HERO_GEAR } from './trephining-blade-cv.js?v=r1480-e10ec81f5025'; // the Close View blade and crossbow // the Trephining Blade and the Injector (2026-12-17) // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
-import { MOONBEAM_HERO_GEAR, MOONPHASE_HERO_GEAR, MOONBEAM_SHRINE_MODEL, MOONBEAM_NATIVE_SHOULDER_POSE, nativeMoonbeamGear, sampleMoonbeamPose } from './moonbeam-view.js?v=r1480-e10ec81f5025';
+import { GREATBOW_HERO_GEAR, GREATBOW_DRAWN_GEAR, GREATBOW_SHRINE_MODEL } from './greatbow-view.js?v=r1485-bec67714fe03';
+import { COMPASS_HERO_GEAR, COMPASS_CAIRN_MODEL } from './architects-compass-view.js?v=r1485-bec67714fe03';
+import { BLADE_SHRINE_MODEL, INJECTOR_CART_MODEL, INJECTOR_CART_OPEN_MODEL } from './trephining-blade-view.js?v=r1485-bec67714fe03';
+import { RAMPART_WALL_MODEL } from './rampart-staff-cv.js?v=r1485-bec67714fe03'; // the Rampart Staff's find (2026-12-18)
+import { BLADE_HERO_GEAR, INJECTOR_HERO_GEAR } from './trephining-blade-cv.js?v=r1485-bec67714fe03'; // the Close View blade and crossbow // the Trephining Blade and the Injector (2026-12-17) // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
+import { MOONBEAM_HERO_GEAR, MOONPHASE_HERO_GEAR, MOONBEAM_SHRINE_MODEL, MOONBEAM_NATIVE_SHOULDER_POSE, nativeMoonbeamGear, sampleMoonbeamPose } from './moonbeam-view.js?v=r1485-bec67714fe03';
 // Raw recipes are RGB meshes; compiled vertices add explicit scalar alpha for the GPU model stream.
-import { MESH_FLOATS, prism, box, bevel, flare, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part, block, hypot2, hypot3 } from './close-view-mesh.js?v=r1480-e10ec81f5025';
-import { CLOSE_VIEW_ARCOLOGY_MODELS } from './close-view-arcology-models.js?v=r1480-e10ec81f5025';
-import { CLOSE_VIEW_FOUNDRY_MODELS, CLOSE_VIEW_FOUNDRY_VARIANTS, foundryPaletteColor, foundryPaletteIndex } from './close-view-foundry-models.js?v=r1480-e10ec81f5025';
-import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-view-pentagon-models.js?v=r1480-e10ec81f5025';
-import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.js?v=r1480-e10ec81f5025'; // adventure creatures
-import { CLOSE_VIEW_CANOPY_MODELS } from './close-view-canopy-models.js?v=r1480-e10ec81f5025'; // the canopy creatures (canopy-life.ts)
-import { CLOSE_VIEW_ANGEL_MODELS } from './close-view-angel-models.js?v=r1480-e10ec81f5025'; // the Skylands' angels (sky-angels.ts)
-import { CLOSE_VIEW_CROWN_RELIC_MODELS } from './close-view-crown-relics.js?v=r1480-e10ec81f5025'; // a great tree's crown relics: its doors and the reliquary of Divine Viscera
-import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT, CLOSE_VIEW_LIKENESS_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1480-e10ec81f5025';
-import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.js?v=r1480-e10ec81f5025';
-import { STRIDER_RIG } from './strider-rig.js?v=r1480-e10ec81f5025';
-import { SIGIL_CELLS } from './watcher.js?v=r1480-e10ec81f5025'; // the Watcher's sigil, for the treasure annexes' coffin doors // the Strider Rig's burst gather (STRIDER_RIG.view.boost)
-import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.js?v=r1480-e10ec81f5025';
-import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.js?v=r1480-e10ec81f5025';
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1480-e10ec81f5025';
-import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel, HERO_STORM_SHIELD } from './close-view-sweep-gear.js?v=r1480-e10ec81f5025'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
-import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.js?v=r1480-e10ec81f5025'; import { skinnedGearParts } from './close-view-skins.js?v=r1480-e10ec81f5025'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
-export { MESH_FLOATS } from './close-view-mesh.js?v=r1480-e10ec81f5025';
+import { MESH_FLOATS, prism, box, bevel, flare, taper, ellipsoid, ringLoft, verticalLoft, curvedTube, membrane, part, block, hypot2, hypot3 } from './close-view-mesh.js?v=r1485-bec67714fe03';
+import { CLOSE_VIEW_ARCOLOGY_MODELS } from './close-view-arcology-models.js?v=r1485-bec67714fe03';
+import { CLOSE_VIEW_FOUNDRY_MODELS, CLOSE_VIEW_FOUNDRY_VARIANTS, foundryPaletteColor, foundryPaletteIndex } from './close-view-foundry-models.js?v=r1485-bec67714fe03';
+import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-view-pentagon-models.js?v=r1485-bec67714fe03';
+import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.js?v=r1485-bec67714fe03'; // adventure creatures
+import { CLOSE_VIEW_CANOPY_MODELS } from './close-view-canopy-models.js?v=r1485-bec67714fe03'; // the canopy creatures (canopy-life.ts)
+import { CLOSE_VIEW_ANGEL_MODELS } from './close-view-angel-models.js?v=r1485-bec67714fe03'; // the Skylands' angels (sky-angels.ts)
+import { CLOSE_VIEW_CROWN_RELIC_MODELS } from './close-view-crown-relics.js?v=r1485-bec67714fe03'; // a great tree's crown relics: its doors and the reliquary of Divine Viscera
+import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT, CLOSE_VIEW_LIKENESS_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1485-bec67714fe03';
+import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.js?v=r1485-bec67714fe03';
+import { STRIDER_RIG } from './strider-rig.js?v=r1485-bec67714fe03';
+import { SIGIL_CELLS } from './watcher.js?v=r1485-bec67714fe03'; // the Watcher's sigil, for the treasure annexes' coffin doors // the Strider Rig's burst gather (STRIDER_RIG.view.boost)
+import { PLAYER_FORM_HANDS, CLOSE_VIEW_RIFLE_GRIP, closeViewHandRoles, closeViewHeldScale, cleaverCutMotion, CLEAVER_FOUR_SWEEP, sampleMeleeActionPose, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight } from './close-view-player-presentation.js?v=r1485-bec67714fe03';
+import { ACTION_MOTION, sampleToolActionMotion, primaryVisualStage } from './action-motion.js?v=r1485-bec67714fe03';
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1485-bec67714fe03';
+import { HERO_GREAT_SWEEP, HERO_GREAT_SWEEP_CRYSTAL, MIRAGE_BLADE_MODELS, writeMirageBladeModel, HERO_STORM_SHIELD } from './close-view-sweep-gear.js?v=r1485-bec67714fe03'; // the Great Sweep's broken greatsword and the Mirage of Blades' three blades (2026-11-14)
+import { CREATURE_MOTION, creatureMotion, motionCarry } from './creature-motion.js?v=r1485-bec67714fe03'; import { skinnedGearParts } from './close-view-skins.js?v=r1485-bec67714fe03'; // weapon and tool skins, baked once each (cosmetics.ts) // the shared creature motion layers (2026-11-15)
+export { MESH_FLOATS } from './close-view-mesh.js?v=r1485-bec67714fe03';
 export const MODEL_FLOATS = 10;
 const DRINK_POSE={weight:0,sip:0,arm:0,head:0};
 const cloth = 0x64786b, leather = 0x303934, bronze = 0xbf9a64, visor = 0xc7e6c6;
@@ -1172,9 +1172,10 @@ export function writeCloseViewHeroEquipment(out,offset,gear,frame) {
 // equipment inside one ordinary 256-triangle actor slot of the shared model buffer.
 // On the suit, armor (124) + gear (<=96) + helmet and pack (97) fit one slot plus HERO_SLOT_EXTRA_TRIANGLES.
 export const HERO_KIT_MAX_TRIANGLES = 136;
-import { RELIC_KITS } from './relic-armor-kits.js?v=r1480-e10ec81f5025'; // the relic armour's kits (2026-12-24)
-import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F, CLOSE_VIEW_SUIT_PACK_KIT, CLOSE_VIEW_HEAD_KITS, HEAD_OVERLAY_TRIANGLES, CLOSE_VIEW_ROBOT_HEADS } from './close-view-player-forms.js?v=r1480-e10ec81f5025'; // suit-looks.ts (2026-12-24)
-import { CLOSE_VIEW_CLAMP_HEAD, CLAMP_HEAD_TRIANGLES, CLAMP_HEAD_RGB, CLAMP_CHAIR_MODEL, CLAMP_CHAIR_OPEN_MODEL } from './skull-clamp-model.js?v=r1480-e10ec81f5025'; // the Skull Clamp's head (2026-12-19)
+import { RELIC_KITS } from './relic-armor-kits.js?v=r1485-bec67714fe03'; // the relic armour's kits (2026-12-24)
+import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F, CLOSE_VIEW_SUIT_PACK_KIT, CLOSE_VIEW_HEAD_KITS, HEAD_OVERLAY_TRIANGLES, CLOSE_VIEW_ROBOT_HEADS } from './close-view-player-forms.js?v=r1485-bec67714fe03'; // suit-looks.ts (2026-12-24)
+import { BOSS_HELMET_HEAD_KITS } from './boss-helmet-kits.js?v=r1485-bec67714fe03'; // the boss helmets (2026-12-27)
+import { CLOSE_VIEW_CLAMP_HEAD, CLAMP_HEAD_TRIANGLES, CLAMP_HEAD_RGB, CLAMP_CHAIR_MODEL, CLAMP_CHAIR_OPEN_MODEL } from './skull-clamp-model.js?v=r1485-bec67714fe03'; // the Skull Clamp's head (2026-12-19)
 const kitRgb=list=>{const rgb=new Float32Array(list.length*3);list.forEach((p,i)=>{const g=p.glow||1;rgb[i*3]=(p.color>>16)/255*g;rgb[i*3+1]=((p.color>>8)&255)/255*g;rgb[i*3+2]=(p.color&255)/255*g;});return rgb;};
 const KIT_PACK_MASK=new Map();
 // the relic armour's kits (relic-armor-kits.ts): their colours and glows per part are the kit's own (a reused part, the Wraith coat's or the pack's, is drawn in the look's colour), a shade per vertex
@@ -1213,12 +1214,13 @@ export function writeCloseViewHeroKit(out,offset,gear,frame) {
 // the kit in its own reservation (close-view.ts HEAD_OVERLAY_TRIANGLES), all of it or none. Parts lit past 1 (the Clamp's glass and
 // eyes, the crystal's eyes) glow in the dark; `glow` (0..1, the Clamp's eyes and glass flaring as a move fires) lifts them more.
 // Returns the new offset. (The old name is kept: every caller writes whichever head is worn.)
-const HEAD_RGB=Object.freeze(Object.fromEntries(Object.entries(CLOSE_VIEW_HEAD_KITS).map(([k,list])=>[k,k==='clamp'?CLAMP_HEAD_RGB:kitRgb(list)])));
-const HEAD_VERTICES=Object.freeze(Object.fromEntries(Object.entries(CLOSE_VIEW_HEAD_KITS).map(([k,list])=>[k,list.reduce((n,p)=>n+p.vertices.length,0)])));
+const HEAD_LISTS=Object.freeze({...CLOSE_VIEW_HEAD_KITS,...BOSS_HELMET_HEAD_KITS}); // and the boss helmets' frames (boss-helmet-kits.ts, 2026-12-27)
+const HEAD_RGB=Object.freeze(Object.fromEntries(Object.entries(HEAD_LISTS).map(([k,list])=>[k,k==='clamp'?CLAMP_HEAD_RGB:kitRgb(list)])));
+const HEAD_VERTICES=Object.freeze(Object.fromEntries(Object.entries(HEAD_LISTS).map(([k,list])=>[k,list.reduce((n,p)=>n+p.vertices.length,0)])));
 export function writeCloseViewClampHead(out,offset,gear,frame,glow=0) {
-  const kind=frame?.headKit,list=typeof kind==='string'&&Object.hasOwn(CLOSE_VIEW_HEAD_KITS,kind)?CLOSE_VIEW_HEAD_KITS[kind]:null,n=list?HEAD_VERTICES[kind]:0;
+  const kind=frame?.headKit,list=typeof kind==='string'&&Object.hasOwn(HEAD_LISTS,kind)?HEAD_LISTS[kind]:null,n=list?HEAD_VERTICES[kind]:0;
   if(!list||frame.headVertexCount!==n||!(n<=HEAD_OVERLAY_TRIANGLES*3)||!Number.isSafeInteger(offset)||offset<0||offset+n*MODEL_FLOATS>out.length)return offset;
-  const RGB=HEAD_RGB[kind],src=frame.headPositionsNormals,alpha=Number.isFinite(gear?.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear?.hitFlash)||0)),k=kind==='clamp'?1+Math.max(0,Math.min(1,Number(glow)||0))*.7:1;let v=0;
+  const RGB=HEAD_RGB[kind],src=frame.headPositionsNormals,alpha=Number.isFinite(gear?.alpha)?Math.max(0,Math.min(1,gear.alpha)):1,hit=Math.max(0,Math.min(1,Number(gear?.hitFlash)||0)),k=kind==='clamp'?1+Math.max(0,Math.min(1,Number(glow)||0))*.7:kind==='bloomhead'?.8+Math.max(0,Math.min(1,Number(glow)||0))*.45:1; /* the Bloomhead's bulbs pulse (head-pieces.ts headPiecePulse) */let v=0;
   for(let p=0;p<list.length;p++){const part=list[p],m=part.vertices.length,lift=(part.glow||1)>1.25?k:1,r=RGB[p*3]*lift*(1-hit*.6)+.96*hit*.6,g=RGB[p*3+1]*lift*(1-hit*.6)+.34*hit*.6,b=RGB[p*3+2]*lift*(1-hit*.6)+.23*hit*.6;
     for(let i=0;i<m;i++,v++){const s=v*6;out[offset++]=src[s];out[offset++]=src[s+1];out[offset++]=src[s+2];out[offset++]=src[s+3];out[offset++]=src[s+4];out[offset++]=src[s+5];out[offset++]=r;out[offset++]=g;out[offset++]=b;out[offset++]=alpha;}}
   return offset;

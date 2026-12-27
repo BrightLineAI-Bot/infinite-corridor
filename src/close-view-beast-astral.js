@@ -20,8 +20,8 @@
 // Nothing here changes timing, damage, reach or targeting.
 import {
   defineSkeleton, createPose, resetPose, setEuler, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, kick, wobble,
-} from "./close-view-beast-rig.js?v=r1480-e10ec81f5025";
-import { ASTRAL, ASTRAL_GEOMETRY, ASTRAL_INK_FORMS } from "./astral-worm.js?v=r1480-e10ec81f5025";
+} from "./close-view-beast-rig.js?v=r1485-bec67714fe03";
+import { ASTRAL, ASTRAL_GEOMETRY, ASTRAL_INK_FORMS } from "./astral-worm.js?v=r1485-bec67714fe03";
 
 const SEGS = 9, U2 = ASTRAL_GEOMETRY.drawScale; // the standard view draws in units of .65 tiles (scale q.u x .65)
 export const ASTRAL_CV_RIG = Object.freeze({

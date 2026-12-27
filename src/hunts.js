@@ -20,23 +20,24 @@
 //   world-beast cooldown or story flag, the building respawns' rule (fractured.ts RESPAWN).
 // - The save: save.hunts, additive at schema 14, absent until the first hunt is posted, normalised by ensureHunts (types.ts freshSave
 //   and migrateSave); unknown fields kept. Nothing here runs per frame.
-import { hashSeed, byHash } from "./random.js?v=r1480-e10ec81f5025";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1480-e10ec81f5025";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1480-e10ec81f5025";
-import { WORLD_BEASTS, tuneWorldBeast } from "./world-beasts.js?v=r1480-e10ec81f5025";
-import { RESEARCH, codexKind, researchName, researchGreat, researchKills, researchRank, bestiaryDeep } from "./bestiary-lore.js?v=r1480-e10ec81f5025";
-import { bestiaryFamily } from "./atlas-view.js?v=r1480-e10ec81f5025";
-import { townAt } from "./hometowns.js?v=r1480-e10ec81f5025";
-import { hamletSection } from "./settlements.js?v=r1480-e10ec81f5025";
-import { openSeaSection, LETHAL_KINDS } from "./landscape.js?v=r1480-e10ec81f5025";
+import { hashSeed, byHash } from "./random.js?v=r1485-bec67714fe03";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1485-bec67714fe03";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1485-bec67714fe03";
+import { WORLD_BEASTS, tuneWorldBeast } from "./world-beasts.js?v=r1485-bec67714fe03";
+import { RESEARCH, codexKind, researchName, researchGreat, researchKills, researchRank, bestiaryDeep } from "./bestiary-lore.js?v=r1485-bec67714fe03";
+import { bestiaryFamily } from "./atlas-view.js?v=r1485-bec67714fe03";
+import { townAt } from "./hometowns.js?v=r1485-bec67714fe03";
+import { hamletSection } from "./settlements.js?v=r1485-bec67714fe03";
+import { openSeaSection, LETHAL_KINDS } from "./landscape.js?v=r1485-bec67714fe03";
 
 export const HUNTS = Object.freeze({
   version: 1, // the place and spawn streams ("hunt:v1"); a hunt keeps the version it was posted under
   reach: RESEARCH.deep.reach, // straight-line sections from the Refuge, as the Bestiary's deepest lore
   rank: Object.freeze({ ordinary: 1, major: 3 }), // the research rank a creature needs before it can be called
   // the major threats that can be called: world beasts that fight as echoes away from their own hunt (skylands.ts SKY_MODES.echoes,
-  // less the Morphing Blob, which splits) and two more that keep no hunt of their own in their body
-  major: Object.freeze(["tremorWorm", "mountainTurtle", "nanobotKnight", "lightningGiant", "psychicCrystal", "briarStag", "ashenMoth"]),
+  // less the Morphing Blob, which splits) and two more that keep no hunt of their own in their body; and the Wandering Belfry (2026-12-27:
+  // the boss catalogue's W1 hook, its breaks living on the creature, so its echo needs no hunt record)
+  major: Object.freeze(["tremorWorm", "mountainTurtle", "nanobotKnight", "lightningGiant", "psychicCrystal", "briarStag", "ashenMoth", "belfry"]),
   families: Object.freeze(["corridor", "beast", "spirit", "construct", "flesh", "other"]), // the Bestiary families an ordinary hunt calls from
   // ordinary kinds never called: the quiet ones, a Revenant of the gates, a herd beast with its own mind, and creatures made only by
   // another (a clone, a merge, a haunt's wisp)

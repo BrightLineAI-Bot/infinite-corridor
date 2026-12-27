@@ -10,7 +10,7 @@
 //   flickering up through her (value noise in world space, rising); an additive rim glow at her outline; the blade white-hot.
 // - She climbs out of the fire (the floor cuts her: below it is not drawn, its line glows), and at the end she burns away into
 //   embers (a smooth noise dissolve with a glowing edge).
-// - Round her, added in light (close-view.js?v=r1480-e10ec81f5025's decal batch, depth-tested): a soft halo, flame tongues licking off her head and
+// - Round her, added in light (close-view.js?v=r1485-bec67714fe03's decal batch, depth-tested): a soft halo, flame tongues licking off her head and
 //   shoulders, a pair of flame wings at her back (the decal kind 13, close-view-gl.ts) and rising embers; at the slam a white-hot
 //   flash and a burst of embers.
 //
@@ -21,10 +21,10 @@
 // upload a frame. Reduced motion and safe mode: the heat and the flames hold still, no embers drift (the leap is gameplay and
 // still drawn). Low tier: fewer re-poses, no halo, tongues or drifting embers (the wings and the slam's flash stay). Without the
 // hero model or its GPU program, close-view.ts draws the clone as before (the lit hammer-stomp model, close-view-models.ts).
-import { createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.js?v=r1480-e10ec81f5025';
-import { HERO_STATIC_FLOATS } from './close-view-hero-gl.js?v=r1480-e10ec81f5025';
-import { bodyLook, heroGearSkin } from './cosmetics.js?v=r1480-e10ec81f5025';
-import { writeCloseViewHeroEquipment, writeCloseViewHeroKit, MODEL_FLOATS, HERO_EQUIPMENT_MAX_TRIANGLES, HERO_KIT_MAX_TRIANGLES } from './close-view-models.js?v=r1480-e10ec81f5025';
+import { createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.js?v=r1485-bec67714fe03';
+import { HERO_STATIC_FLOATS } from './close-view-hero-gl.js?v=r1485-bec67714fe03';
+import { bodyLook, heroGearSkin } from './cosmetics.js?v=r1485-bec67714fe03';
+import { writeCloseViewHeroEquipment, writeCloseViewHeroKit, MODEL_FLOATS, HERO_EQUIPMENT_MAX_TRIANGLES, HERO_KIT_MAX_TRIANGLES } from './close-view-models.js?v=r1485-bec67714fe03';
 
 const f = Object.freeze;
 export const FIRE_CLONE_HERO = f({
@@ -59,7 +59,7 @@ function makeSlot(asset, i) {
     // the hero's whole input record, every field it reads, made once
     input: { nowMs: 0, reducedMotion: false, x: 0, y: 0, groundZ: 0, liftZ: 0, yaw: 0, height: H.height, speed: 0, gaitPhase: 0, action: null,
       heldProfile: 'verge-cleaver', handProfile: 'verge-cleaver', primaryCarryStage: undefined, cleaverFrame: null, artCharge: 0, heldTool: null,
-      wayfarerKit: true, powerSuit: false, bodyKit: '', bodyShade: 0, seat: 0, swim: null, charge: 0, rushGrip: 0, landing: NaN, turn: 0, accel: 0,
+      wayfarerKit: true, powerSuit: false, bodyKit: '', bodyShade: 0, bodyType: '', seat: 0, swim: null, charge: 0, rushGrip: 0, landing: NaN, turn: 0, accel: 0,
       hurtFront: NaN, hurtSide: NaN, carbineHold: false, carbineRecoil: 0, shieldThrow: null, cloudDance: null, greatbowDraw: 0, greatbowSnap: 0, greatbowRaise: 0, compassMove: '', compassU: 0, compassCharge: 0,
       alpha: 1, tint: new Float32Array([1, 1, 1]), hitFlash: 0, fireClone: { crouch: 0, tuck: 0, raise: 0, slam: 0 } },
     gear: { profile: 'verge-cleaver', skin: '', offhandSkin: '', leftSocket: frame.leftSocket, rightSocket: frame.rightSocket, primaryStage: undefined, vialSocket: null, drinkVial: false, vialWeight: 0, alpha: 1, tint: null, hitFlash: 0, packOff: true }, // no pack: a flame clone carries only her blade
@@ -129,7 +129,7 @@ export function admitFireClone(pool, asset, spec, a, support, now, save) {
 
 // ---------------------------------------------------------------- round her: the halo, tongues, wings, embers and the flash
 // `D`: { card(X, Y, z0, z1, halfWidth, kind, alpha, param, light), vertex(X, Y, Z, lx, ly, kind, alpha, param, light), room(n),
-// rx, ry } in absolute world heights (close-view.js?v=r1480-e10ec81f5025's decal batch; kinds: 3 flame, 6 ember, 9 halo, 11 tinted glow, 13 wing).
+// rx, ry } in absolute world heights (close-view.js?v=r1485-bec67714fe03's decal batch; kinds: 3 flame, 6 ember, 9 halo, 11 tinted glow, 13 wing).
 // one corner of a wing's quad, turned `a` (cos ca, sin sa) in the camera's plane
 function wing(D, mx, my, mz, hw, hh, ca, sa, lx, ly, a, side, fl) { const u = lx * hw * ca - ly * hh * sa, w = lx * hw * sa + ly * hh * ca; D.vertex(mx + D.rx * u, my + D.ry * u, mz + w, lx, ly, 13, a, side, fl, true); }
 // a fixed table of hashes (each ember's place and pace): read, never computed a frame
@@ -212,7 +212,7 @@ export function disposeFireCloneGL(gl, s, destroyProgram = false) {
   if (destroyProgram && s.program?.p) gl.deleteProgram(s.program.p);
   s.body = s.extra = s.vaoBody = s.vaoExtra = s.indices = s.static = null; s.asset = null; s.ready = false;
 }
-// Buffers for `pool.asset`, the hero's index buffer shared (hero: close-view-hero-gl.js?v=r1480-e10ec81f5025's state, prepared for the same asset).
+// Buffers for `pool.asset`, the hero's index buffer shared (hero: close-view-hero-gl.js?v=r1485-bec67714fe03's state, prepared for the same asset).
 function prepare(gl, s, hero, asset) {
   if (!s || s.failed || !hero?.ready || hero.asset !== asset || !hero.indices || !hero.static || !hero.texture) return false;
   if (s.ready && s.asset === asset && s.indices === hero.indices && s.static === hero.static) return true;
