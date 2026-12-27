@@ -131,5 +131,5 @@ export function jumpChips(dialog,parts){
   return row;
 }
 export const SPIDER_NAME="The brass spider"; // menus phase 2
-export const MATERIAL_WORDS={cinderIron:"cinder iron",lumenDust:"lumen dust",weaponSphere:"weapon sphere",armorSphere:"armor sphere"}; // menus phase 2: material keys as words
+export const MATERIAL_WORDS={cinderIron:"cinder iron",lumenDust:"lumen dust",weaponSphere:"weapon sphere",armorSphere:"armor sphere",netFragment:"net fragment"/* the Unfolder's first kill (unfolder.ts UNFOLDER_SPOILS) */}; // menus phase 2: material keys as words
 export function infoFold(title,lines){const d=document.createElement("details"),sum=document.createElement("summary");d.className="info-fold";sum.textContent=`ⓘ ${title}`;d.append(sum);for(const line of lines){const q=document.createElement("p");q.textContent=line;d.append(q)}return d}

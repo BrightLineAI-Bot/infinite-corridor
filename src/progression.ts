@@ -372,6 +372,8 @@ const ECHO_HINTS = {
   lemur: "Borrowed Limbs: melee hits pluck an arm or a leg off a foe; three plucked, the next hit flings them.",
   // Thunderbelly (Tim, 2026-12-18; sky-whale.ts PAYLOAD_BAY): its first fall, as every world beast's.
   skyWhale: "Payload Bay: a spell loads homing rockets onto your next three hits; your hits trim spell cooldowns.",
+  // The Unfolder (Tim, 2026-12-26; unfolder.ts FOLD): its first fall, as every world beast's.
+  unfolder: "Fold: each Rift Step leaves a stone face where you stood that stamps down half a second later.",
   // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): its first fall.
   greatOctopus: "Eight Minds: weapons, tools and skills also read your highest stat at 60%, when that is more.",
 };

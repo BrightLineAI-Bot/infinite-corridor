@@ -221,6 +221,7 @@ export const BESTIARY_LORE = Object.freeze({
   bruiserSkull: L("One of the Foundry Bailiffs, its faceplate a grinning chrome skull. It is the one that laughs, if a machine can.", null, null, true),
   bruiserCone: L("One of the Foundry Bailiffs, the one with no face to read.", null, null, true),
   bruiserTurret: L("A squat sentry the Foundry Bailiffs set down to pin you while they close in.", null, null, true),
+  unfolder: L("Surveyors say the ground where it has been is the only true square in the world. They say it fondly, and from a long way off.", "Shut, it is only stone. Open, it is mostly light, and the light is where it bleeds.", null, true),
   skyWhale: L("Sailors swear a whale once swallowed a balloon and liked the view so much it never came down. Thunderbelly does not say.", "When its gasbag tears it groans like a ship's timbers, and every gull for miles goes quiet.", null, true),
   [AEROMANTLE_KIND]: L("The Aeromantle: an eight-armed thing as big as a house that will not keep to the sea. It crawls up the beach, it swims, and when it likes it fills its mantle and floats off like a fairground balloon.", "Sailors swear its pale parts were never made: they grew, the way a pearl grows round grit. Nobody can say what the grit was.", "It thinks with every arm. Fell it and a little of that comes away with you.", true),
   // ---- the Calcine (narrative bible section 10)

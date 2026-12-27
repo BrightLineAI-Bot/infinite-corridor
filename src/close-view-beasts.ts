@@ -37,6 +37,7 @@ import { createDuelistTrack, sampleDuelist, duelistMesh, DUELIST_RIG } from "./c
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
 import { createWhaleTrack, sampleWhale, whaleMesh, WHALE_CV } from "./close-view-beast-sky-whale.ts"; // Thunderbelly (Tim, 2026-12-18)
 import { createHostTrack, sampleHost, hostMesh, HOST_CV_KINDS } from "./close-view-beast-host.ts"; // the Skylands' host (2026-12-26)
+import { createUnfolderTrack, sampleUnfolder, unfolderMesh, UNFOLDER_CV } from "./close-view-beast-unfolder.ts"; // the Unfolder (Tim, 2026-12-26)
 
 // A beast in your section is always in sight (Tim, 2026-11-14: "when you're in Close View, the world bosses should always be
 // visible whenever they're in the same section as you... You should know where they are"). The Close View had kept every
@@ -166,6 +167,8 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   // Thunderbelly: the whale on one skeleton of root bones laid on the shared pose (sky-whale-rig.ts); what it throws (rockets, bombs,
   // the Great Bomb, the mushroom clouds) stands up as bones of its own body. A world beast: the beast slot, in sight anywhere in its section.
   skyWhale: Object.freeze({ mesh: (tier) => whaleMesh(tier), createTrack: createWhaleTrack, sample: sampleWhale, get scale() { return WHALE_CV.closeViewScale; } }),
+  // the Unfolder: six face bones, its core and its inner cube on one skeleton of roots laid on the shared pose (unfolder-rig.ts). A world beast.
+  unfolder: Object.freeze({ mesh: (tier) => unfolderMesh(tier), createTrack: createUnfolderTrack, sample: sampleUnfolder, get scale() { return UNFOLDER_CV.closeViewScale; } }),
   gauntDuelist: duelistBody(sampleDuelist),
   gauntCutthroat: duelistBody(sampleDuelist),
   gauntLongarm: duelistBody(sampleDuelist),
