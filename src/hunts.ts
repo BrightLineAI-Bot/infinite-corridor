@@ -35,8 +35,9 @@ export const HUNTS = Object.freeze({
   reach: RESEARCH.deep.reach, // straight-line sections from the Refuge, as the Bestiary's deepest lore
   rank: Object.freeze({ ordinary: 1, major: 3 }), // the research rank a creature needs before it can be called
   // the major threats that can be called: world beasts that fight as echoes away from their own hunt (skylands.ts SKY_MODES.echoes,
-  // less the Morphing Blob, which splits) and two more that keep no hunt of their own in their body
-  major: Object.freeze(["tremorWorm", "mountainTurtle", "nanobotKnight", "lightningGiant", "psychicCrystal", "briarStag", "ashenMoth"]),
+  // less the Morphing Blob, which splits) and two more that keep no hunt of their own in their body; and the Wandering Belfry (2026-12-27:
+  // the boss catalogue's W1 hook, its breaks living on the creature, so its echo needs no hunt record)
+  major: Object.freeze(["tremorWorm", "mountainTurtle", "nanobotKnight", "lightningGiant", "psychicCrystal", "briarStag", "ashenMoth", "belfry"]),
   families: Object.freeze(["corridor", "beast", "spirit", "construct", "flesh", "other"]), // the Bestiary families an ordinary hunt calls from
   // ordinary kinds never called: the quiet ones, a Revenant of the gates, a herd beast with its own mind, and creatures made only by
   // another (a clone, a merge, a haunt's wisp)

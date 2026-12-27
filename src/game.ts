@@ -217,7 +217,9 @@ import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserR
 import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
 import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhaleLandHit, skyWhaleTick, skySeaTune, skySeaTick } from "./sky-whale-hooks.ts"; // its hooks: thin, one line each
 import { unfolderBounce, unfolderTick, unfolderRiftStep, unfolderSlain } from "./unfolder-hooks.ts"; // the Unfolder (Tim, 2026-12-26): its hooks, thin, one line each
-import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.ts"; // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
+import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.ts";
+import { BELFRY_GROVE, isBelfryGroveId, parseBelfryGroveId, generateBelfryGroveFloor, generateBelfryGroveAnnex, generateBelfryShrine } from "./belfry-grove.ts"; // the Hollow Grove inside the fallen Belfry (2026-12-27)
+import { restBelfryHulk, layBelfryHulks, groveShrineState, belfryGroveWays, belfryGroveCleared, belfryGroveAct, belfryGroveScale } from "./belfry-grove-hooks.ts"; // its hooks, one line each // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
 import { octoWorld, octoGrabInput, octoSlain, octoTune } from "./octopus-hooks.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18): its hooks, one line each
 import { LEMUR_SPAWN, lemurSpawns, lemurSlainBefore, lemurFromSpawn } from "./lemurs.ts"; // the lemurs (Tim, 2026-12-16)
 import { lemurWorld, lemurLandHit, lemurSlain } from "./lemur-hooks.ts"; // their hooks: thin, one line each
@@ -895,6 +897,7 @@ export function generatePinnedDungeon(save, id, options = {}) {
     return { id, seed: save.seed, name: "Beast Hotel", recipe: "beast-hotel", beastHotel: true, arena: true, width, height, tiles, entry, objects: [{ id: "beast-hotel-exit", kind: "exit", name: "Return to hometown", ...entry, state: "open", actions: ["exit"] }], enemySpawns: [] };
   }
   if (isTowerId(id)) { const m = towerInterior(save, id); if (m) return m; } // tall towers: their own interior, nothing laid over it
+  if (isBelfryGroveId(id)) { const h = dungeonHistory(save, id); if (h.belfryGrove === undefined) h.belfryGrove = BELFRY_GROVE.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; for (const k of ["treasureAnnex", "turningAnnex", "lidKey", "horde"]) if (h[k] === undefined) h[k] = 0; const m = parseBelfryGroveId(id).annex ? generateBelfryGroveAnnex(save.seed, id, h.belfryGrove) : parseBelfryGroveId(id).shrine ? groveShrineState(save, generateBelfryShrine(save.seed, id, h.belfryGrove), id) : generateBelfryGroveFloor(save.seed, id, h.belfryGrove); if (m) return m; } // the Hollow Grove (belfry-grove.ts): its tiers and shrine laid from the id alone, at the generation pinned on first entry
   if (isLidTunnelId(id)) { const h = dungeonHistory(save, id); if (h.lidTunnel === undefined) h.lidTunnel = WATCHER_LID.tunnel.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateLidTunnel(save.seed, id); if (m) return m; } // the Watcher's arc, step 4: the passage under the lid site's shrine, laid from its id alone
   if (isWatcherArenaId(id)) { const h = dungeonHistory(save, id); if (h.watcherArena === undefined) h.watcherArena = WATCHER_FIGHT.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateWatcherArena(save.seed, id); if (m) return m; } // the Watcher's arc, step 7: the eye's arena, laid from its id alone
   if (isSewerId(id)) { const h = dungeonHistory(save, id); if (h.eyeSewer === undefined) h.eyeSewer = WATCHER_EYE.sewer.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateEyeSewer(save.seed, id); if (m) return m; } // the Watcher's arc, step 5: the drain under the gate's wing, laid from its id alone
@@ -4461,7 +4464,7 @@ export class Game {
     this._apertureInstalled = true;
     ensurePerceptionInPlace(this.save);
     const decorate = () => {
-      if (this.area !== "dungeon" || !this.map || !this.enemies || this.map.building || this.map.beastHotel || this.map.lidTunnel || this.map.eyeSewer || this.map.watcherArena) return; // bespoke rooms hold only what they lay
+      if (this.area !== "dungeon" || !this.map || !this.enemies || this.map.building || this.map.beastHotel || this.map.lidTunnel || this.map.eyeSewer || this.map.watcherArena || this.map.belfryGrove?.shrine) return; // bespoke rooms hold only what they lay
       const annex = String(this.save.session.activeDungeonId).endsWith(
           ":aperture-annex",
         ),
@@ -4511,7 +4514,7 @@ export class Game {
         stateId=area==="dungeon"&&levelId?`${id}:level:${levelId}`:id,
         had = !!this.save.session.areas[stateId];
       load(area, capture);
-      if (area === "dungeon" && !this.map?.building && !this.map?.seedRealm && !this.map?.beastHotel && !this.map?.lidTunnel && !this.map?.eyeSewer && !this.map?.watcherArena) { // bespoke rooms hold their own objects
+      if (area === "dungeon" && !this.map?.building && !this.map?.seedRealm && !this.map?.beastHotel && !this.map?.lidTunnel && !this.map?.eyeSewer && !this.map?.watcherArena && !this.map?.belfryGrove?.shrine) { // bespoke rooms hold their own objects
         const annex = String(this.save.session.activeDungeonId).endsWith(
             ":aperture-annex",
           ),
@@ -4690,7 +4693,7 @@ export class Game {
       this._apertureInstalled &&
       this.area === "dungeon" &&
       this.map &&
-      !this.map.building && !this.map.seedRealm && !this.map.beastHotel && !this.map.lidTunnel && !this.map.eyeSewer && !this.map.watcherArena && // bespoke rooms hold their own objects (the Watcher's arc, step 4: the passage under the shrine too; step 7: the eye's arena)
+      !this.map.building && !this.map.seedRealm && !this.map.beastHotel && !this.map.lidTunnel && !this.map.eyeSewer && !this.map.watcherArena && !this.map.belfryGrove?.shrine && // bespoke rooms hold their own objects (the Watcher's arc, step 4: the passage under the shrine too; step 7: the eye's arena)
       !this.map.objects.some((o) => o.kind === "apertureMemory")
     ) {
       const annex = String(this.save.session.activeDungeonId).endsWith(
@@ -5134,7 +5137,7 @@ export class Game {
     if(area==="dungeon"&&this.map?.watcherArena)for(const e of this.enemies)if(e.watcherBoss){tuneWatcher(e,this.save,characterStats(this.save),this.map.watcherArena.n);this.applyThreatSigil(e)} // the Watcher's arc, step 7: tuned to the Wayfarer last, the Threat Sigil's health over it (a save in place keeps its own, below)
     // Surface sea creatures (water world W3): deterministic per section, only in landscape version 2+ water.
     if(area==="overworld"||this.map.underwater)for(const q of area==="overworld"?seaSpawns(this.map,this.save.seed,this.rx,this.ry):(this.map.seaSpawns||[])){const c=createCombatant("ashling",q.x,q.y,false,[]);Object.assign(c,{id:q.id,kind:q.kind,variantId:`${q.kind}:common`,meleePatterns:[],tentacles:0},seaCombatantFields(q.kind));this.enemies.push(c)}
-    const intrusions = this.map.beastHotel || this.map.deepDungeon || this.map.recipe === "deep-v1" || this.map.seedRealm || this.map.watcherArena ? [] : apertureEncounterSpawns(
+    const intrusions = this.map.beastHotel || this.map.deepDungeon || this.map.recipe === "deep-v1" || this.map.seedRealm || this.map.watcherArena || this.map.belfryGrove?.shrine /* the Heartwood Shrine holds only its altar */ ? [] : apertureEncounterSpawns(
       this.save.seed,
       this.areaId(),
       this.save.perception?.aperture || 0,
@@ -5253,6 +5256,7 @@ export class Game {
     applyVoidScars(this.save, this.map, this.areaStateId());
     if (area === "overworld") { applyDragonLava(this.save, this.map, this.rx, this.ry); this.dragonCatchUp(); } // release 709: the Crimson Tyrant's lava stays lava
     if (area === "overworld") this.layTurtleShells(); // a slain Mountain Turtle's shell, laid over the section from its record (turtle-shell.ts)
+    if (area === "overworld") layBelfryHulks(this); // a slain Wandering Belfry's hulk, laid over its section from its record (belfry-grove-hooks.ts)
     if (area === "overworld") this.layAnkyloStatue(); // the Ancient Ankylosaurus's stone statue, laid over its section from its record (ankylo-calm.ts)
     if (area === "dungeon") {
       // Wall glints were generated before the persistent overlay. A consumed wall must not regain a
@@ -7888,6 +7892,7 @@ export class Game {
     if (o.kind === IMMERSION.shrine.kind) return this.immersionAt(o, action); // immersion.ts: the Shrine of Immersion // make home at the Wayglass
     if (o.kind === "checkpoint" && !action && this.wayglassHome(o)) return this.homeChoice(o); // a lit town Wayglass: Act opens the choice
     if (o.kind === "reliquary") return this.openReliquaryHere(o); // progression Phase 6
+    if (o.belfryGrove) { const r = belfryGroveAct(this, o, pinDungeonLayout); if (r) return r; } // the Hollow Grove: its ways, the shrine door and the heartwood altar
     if (o.kind === "annexLamp" || o.kind === "annexAltar") { const r = treasureAnnexAct(this, o, action, (item) => this.storeFoundGear(item)); if (r) { if (r.notice) this.worldNotices([r.notice]); this.sync(); return r; } } // treasure annexes
     if (o.kind === "beastHotelBed") return this.beastHotelVisit(o.mountId);
     if (o.kind === "hatchMama") return this.hatchMamaTalk(o); // the Triceratops hatchling's rescue (hatchling.ts)
@@ -11033,6 +11038,7 @@ export class Game {
       if (e.bruiser && !e.dungeonKin) { tuneBruiser(c, stalkerBaseVitals(this.save, characterStats(this.save))); c.bruTrio = e.bruTrio; } // a Foundry Bailiff: a share of the Stalker's power (bruisers.ts BRUISER_POWER)
       if (e.dinoWild) { if (e.pachyRoom || e.pachyAmbush) tunePachy(c, this.save, characterStats(this.save), { pachyRoom: true }); tuneDinoWild(c, e, this.save, characterStats(this.save)); } else // the Bonewild's dinosaurs (dino-wilds.ts): last, over the room beast's own tuning
       if (e.pachyRoom || e.pachyAmbush) tunePachy(c, this.save, characterStats(this.save), { ...(e.pachyRoom ? { pachyRoom: true } : { pachyAmbush: true }), ...(e.pachyDisguised ? { pachyDisguised: true, aggro: false } : {}) }); // the Pachycephalosaurus (pachy.ts)
+      if (area === "dungeon" && this.map?.belfryGrove) belfryGroveScale(c, e, this.map); // the Hollow Grove: harder by tier
       if (e.deepLair) this.tuneDeepLair(c, e.deepLair); // a lair of the Deep: the beast as its kin, by floor (the-deep.ts DEEP_SPECIALS.lair)
       if (e.pentFinaleBeast) tunePentagonArenaBeast(c, e.pentFinaleBeast, this.save, characterStats(this.save), beastRegionalThreat(immersionThreat(this.save, this.rx, this.ry))); // the Stillworks' finale beast (pentagon-arena.ts)
       if (e.gloomFinale) this.tuneGloomFinale(c, e.gloomFinale); // the Gloomvast: last, so nothing above changes its tuning
@@ -11139,7 +11145,7 @@ export class Game {
     for (const map of maps) for (const e of map.enemySpawns || []) if (e.objectiveId && progress?.completedObjectiveIds?.includes(e.objectiveId) && !clear.defeated.includes(requiredBossId(e))) clear.defeated.push(requiredBossId(e));
     clear.completed = clear.required.length > 0 && clear.required.every(id=>clear.defeated.includes(id));
     this.enemies = this.enemies.filter(e => !clear.required.includes(e.id) || !clear.defeated.includes(e.id));
-    installCompletionExit(this.map,history); this.placeAnnexStair(history); this.placeDeepStair(history); // release 675; 677
+    installCompletionExit(this.map,history); this.placeAnnexStair(history); this.placeDeepStair(history); belfryGroveWays(this, history); // release 675; 677; the Hollow Grove's way on
     return clear;
   }
   // Balance pack (tim.md findings 1 and 2): a foe made after its ground loaded (a Fractured wave, a Warden's call, a refill, a
@@ -11985,7 +11991,7 @@ export class Game {
     if (!e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.ambient) relicKill(this, e); // Region Leads: a kill fills the Relic Hunter's gauge (never its experience)
     if (!e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.ambient) deedKill(this, e); // Hidden Deeds: a fight won (hidden-deeds-run.ts)
     if (!e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.ambient) this.featKill(e); // Phase 6: milestone kills (on the beat; in the Magma Rivers)
-    if (e.worldBeast && WORLD_BEASTS[e.worldBeast]) { const B = WORLD_BEASTS[e.worldBeast], won = worldBeastSlain(this.save, e.worldBeast); journalOnce(this.save, `world-beast-slain:${e.worldBeast}:${this.save.worldBeasts[e.worldBeast].slain}`, `You slew ${B.name} at ${this.rx},${this.ry}.`, B.name); this.defeatNotice = { title: "ARCHFIEND SLAIN", detail: `${B.name} · +${won.marks} marks`, kind: "danger" }; this.message = won.message; if (e.worldBeast === TURTLE_SHELL.beast) this.restTurtleShell(e, this._shellCycle); if (e.worldBeast === ANKYLO_STATUE.beast) this.raiseAnkyloStatue(e); if (e.kind === "machineQueen") queenSlain(this, e); if (e.kind === "kingCobra") cobraSlain(this, e); if (e.kind === "sunTitan") sunSlain(this, e); if (e.kind === "mimicEye") mimicSlain(this, e); }
+    if (e.worldBeast && WORLD_BEASTS[e.worldBeast]) { const B = WORLD_BEASTS[e.worldBeast], won = worldBeastSlain(this.save, e.worldBeast); journalOnce(this.save, `world-beast-slain:${e.worldBeast}:${this.save.worldBeasts[e.worldBeast].slain}`, `You slew ${B.name} at ${this.rx},${this.ry}.`, B.name); this.defeatNotice = { title: "ARCHFIEND SLAIN", detail: `${B.name} · +${won.marks} marks`, kind: "danger" }; this.message = won.message; if (e.worldBeast === TURTLE_SHELL.beast) this.restTurtleShell(e, this._shellCycle); if (e.worldBeast === BELFRY_GROVE.beast) restBelfryHulk(this, e); /* the Hollow Grove inside its hulk (belfry-grove-hooks.ts) */ if (e.worldBeast === ANKYLO_STATUE.beast) this.raiseAnkyloStatue(e); if (e.kind === "machineQueen") queenSlain(this, e); if (e.kind === "kingCobra") cobraSlain(this, e); if (e.kind === "sunTitan") sunSlain(this, e); if (e.kind === "mimicEye") mimicSlain(this, e); }
     if (e.worldBeast === CRYSTAL_MASK_DROP.beast && WORLD_BEASTS[e.worldBeast]) { const cm = crystalMaskDefeat(this.save); if (cm?.granted) { this.glyphNotice ||= cm.message; /* said after the kill's own lines */ (this.questNotices ||= []).push({ title: "CRYSTAL MASK", detail: "a look for the head · Pack → Wardrobe", kind: "discovery" }); } } // suit-looks.ts: each Psychic Crystal defeat may give the crystal mask, sure by the pity count; once owned, never again
     if (e.kind === "greatOctopus") { const sp = octoSlain(this, e); if (sp) this.message = `${this.message || ""} It leaves a weapon sphere and an armour sphere.`.trim(); } // the Aeromantle: its spoils, once a hunt (octopus-hooks.ts) // release 235
     if (e.worldBeast && WORLD_BEASTS[e.worldBeast]) this.worldFeat("worldBeasts", 0); // Phase 6: Harvest's milestone, read from save.worldBeasts
@@ -12066,6 +12072,7 @@ export class Game {
         installCompletionExit(this.map,history,e); if (this.placeAnnexStair(history)) this.annexStairNote = true; // release 675
         this.message = 'EXPEDITION CLEARED — reward secured. Interact with the Cleared Expedition Return to leave safely.';
         if (this.annexStairNote) { this.annexStairNote = false; const st = this.map.objects.find((o) => o.kind === 'annexStair'); if (st) { this.message = `${DEEP_ANNEX.messages.stair} ${st.floor} of ${DEEP_ANNEX.floors}. Or take the Cleared Return to leave; the annex waits.`; this.defeatNotice = { title: 'THE ANNEX STAIR OPENS', detail: `down to floor ${st.floor} of ${DEEP_ANNEX.floors} · or leave by the Cleared Return`, kind: 'discovery' }; } } // release 675
+        if (this.map.belfryGrove) belfryGroveCleared(this, e); // the Hollow Grove (belfry-grove-hooks.ts): the way into the next tier, or the keeper's shrine
         this.defeatNotice.detail += ' · completion reward · entrance return opened';
       }
     }
@@ -14770,7 +14777,7 @@ export class Game {
   // +hp/+damage is not applied (createEnemyFromSpawn marks it deepScaled).
   tuneDeepLair(c, id) {
     const row = deepSpecialRow(id), v = row && WORLD_BEASTS[row.beast] && pentagonArenaVitals({ beast: row.beast, hp: 1, damage: 1 }, this.save, characterStats(this.save), beastRegionalThreat(immersionThreat(this.save, this.rx, this.ry))); if (!v) return c;
-    const k = lairScale(this.map?.deepFloor || this.map?.annexFloor?.floor || 1), merged = row.heart ? Math.max(0, Number(this.mireHere()?.state.merged) || 0) : 0, heart = row.heart ? MIRE_CRYPT.heartHp * (1 + merged * MIRE_CRYPT.mergeHp) : 1, hp = Math.max(1, Math.round(v.hp * k.hp * heart));
+    const k = lairScale(this.map?.deepFloor || this.map?.annexFloor?.floor || this.map?.belfryGrove?.lairFloor || 1), merged = row.heart ? Math.max(0, Number(this.mireHere()?.state.merged) || 0) : 0, heart = row.heart ? MIRE_CRYPT.heartHp * (1 + merged * MIRE_CRYPT.mergeHp) : 1, hp = Math.max(1, Math.round(v.hp * k.hp * heart));
     Object.assign(c, { deepLair: id, deepScaled: true, boss: true, beastTuningVersion: BEAST_THREAT.version, hp, maxHp: hp, damage: Math.max(1, Math.round(v.damage * k.damage)), staggerResistance: v.staggerResistance, speedMultiplier: v.speed, attackGap: v.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: row.name });
     if (c.baseDamage) c.baseDamage = c.damage; delete c.worldBeast; return c;
   }

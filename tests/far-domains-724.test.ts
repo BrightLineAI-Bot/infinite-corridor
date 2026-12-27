@@ -19,7 +19,7 @@ const load = (save, rx, ry) => { const g = new Game(save, 0); g.rx = rx; g.ry = 
 const IDS = ['voidWalker', 'crimsonTyrant', 'doomChaser', 'morphingBlob', 'tremorWorm', 'mountainTurtle', 'ashenMoth', 'nanobotKnight', 'briarStag'];
 
 test('nine more domains, each a world beast\'s, far out at their own places, with their own tiles', () => {
-  assert.deepEqual([...DOMAIN_LOOK_IDS].sort(), [...IDS].sort());
+  assert.deepEqual([...DOMAIN_LOOK_IDS].sort(), [...IDS, 'belfry'].sort()); // 2026-12-27: and the Wandering Belfry's (tests/belfry-rework.test.ts)
   const at = new Set();
   for (const id of IDS) {
     const D = FAR_DOMAINS[id], c = farDomainCentre(seed, id), d = Math.hypot(c.rx, c.ry); assert.ok(WORLD_BEASTS[id] && D.beast === id, id);
