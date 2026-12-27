@@ -145,7 +145,7 @@ test('old runs (no :v2) keep the single arena, byte for byte; new climbs are v2,
 
 test('islands in play: a fight per island, the cloud hops you on, the chest opens once on the last island, echoes drop loot', () => {
   const { g, s } = atStair(() => {}, 'rush'); assert.ok(climbAt(g, s).ok); const id = g.areaId(), n = g.map.skyIsles.length;
-  assert.equal(skyIslesOf(id), SKY_ISLES.version); assert.match(g.map.name, new RegExp(`${n} islands`)); // 2026-12-26: v3 assert.equal(g.playerIsle(), 0, 'you arrive on the first island');
+  assert.equal(skyIslesOf(id), SKY_ISLES.version); assert.match(g.map.name, new RegExp(`${n} islands`)); assert.equal(g.playerIsle(), 0, 'you arrive on the first island'); // 2026-12-26: v3
   const chest = g.map.objects.find((o) => o.skyChest); assert.equal(chest.state, 'sealed'); g.player.x = chest.x; g.player.y = chest.y; assert.equal(g.interact('open', chest.id).ok, false, 'sealed until cleared');
   g.player.x = g.map.entry.x; g.player.y = g.map.entry.y - 1;
   const items = s.inventory.length, counter = s.dropCounter, { rounds } = clearRun(g, s);
