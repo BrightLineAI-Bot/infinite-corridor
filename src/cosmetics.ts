@@ -21,6 +21,7 @@ import { weaponKey, toolKey, primaryCarryKind } from './items.ts';
 import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.ts'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
 import { relicBodyLook } from './relic-armor-looks.ts'; // the relic armour's looks (2026-12-24)
 import { BOSS_SKIN_IDS, BOSS_SKIN_LOOKS, BOSS_SKIN_SHADE_FROM, BOSS_SKIN_STD, bossKitName } from './boss-skin-looks.ts'; // the boss armour skins' looks (2026-12-27)
+import { BOSS_HELMET_IDS, BOSS_HELMETS } from './boss-helmet-looks.ts'; // the boss helmets (2026-12-27)
 
 // The fifteen weapon and tool types (items.ts weaponKey / toolKey), in the Wardrobe's order. `item`: a stand-in the game's own
 // lookups recognise (the Wardrobe's try-on uses it to show a skin on a type that is not equipped).
@@ -184,9 +185,15 @@ export const COSMETIC_CRAFTED = Object.freeze(BOSS_SKIN_IDS.map((id, i) => Objec
   from: Object.freeze({ foldknight: 'unfolder', seraph: 'belfry', hoopward: 'hoopwarden' })[id],
   close: Object.freeze({ kit: bossKitName(id), shade: BOSS_SKIN_SHADE_FROM + i, helm: true, frame: id === 'foldknight' }), std: Object.freeze({ armour: BOSS_SKIN_STD[id].full }), stdBare: BOSS_SKIN_STD[id].bare })));
 export const craftedSkin = (id) => COSMETIC_CRAFTED.some((c) => c.id === id);
-const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED].map((c) => [c.id, c])));
+// The boss helmets (boss-helmet-looks.ts, 2026-12-27): head pieces made at the Wardrobe from a beast's material (boss-helmets.ts
+// BOSS_HELMET_RECIPES), never found in a cache; `gate` (cosmetic-gate.ts) when only a far town opens the making. `close.head` the head
+// kit both views draw in the crystal mask's place (boss-helmet-kits.ts, boss-helmet-view.ts), `std.head` its Standard View colours.
+export const COSMETIC_HELMETS = Object.freeze(BOSS_HELMET_IDS.map((id) => { const H = BOSS_HELMETS[id]; return Object.freeze({ id: H.skin, name: H.name, set: id, type: 'head', rarity: 'crafted', from: H.from,
+  ...(H.gate ? { gate: H.gate } : {}), close: Object.freeze({ head: H.kit }), std: Object.freeze({ head: H.std }) }); }));
+export const helmetSkin = (id) => COSMETIC_HELMETS.some((c) => c.id === id);
+const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HELMETS].map((c) => [c.id, c])));
 export const cosmetic = (id) => (typeof id === 'string' && Object.hasOwn(SKIN_BY_ID, id) ? SKIN_BY_ID[id] : null);
-export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED].filter((c) => c.type === type);
+export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HELMETS].filter((c) => c.type === type);
 export const giftSkin = (id) => COSMETIC_GIFTS.some((c) => c.id === id);
 
 // The caches. `key`: the versioned hash namespace (a new placement rule takes a new version, never a change to this one);
@@ -297,6 +304,7 @@ export function grantAllCosmetics(save, set = '') {
   for (const s of COSMETICS) grantSkin(save, s.id);
   for (const s of COSMETIC_GIFTS) grantSkin(save, s.id); // the story's skins too (the lab's Wardrobe shows them)
   for (const s of COSMETIC_CRAFTED) grantSkin(save, s.id); // and the crafted ones
+  for (const s of COSMETIC_HELMETS) grantSkin(save, s.id); // and the boss helmets
   if (set) for (const s of COSMETICS) if (s.set === set && s.type !== 'head') wearSkin(save, s.type, s.id); // the crystal mask is owned, not worn: a set's look leaves the head alone
   return save;
 }

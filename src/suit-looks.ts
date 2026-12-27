@@ -18,6 +18,7 @@
 import { hashSeed } from './random.ts';
 import { bodyLook, wornSkin, ownsSkin, grantSkin, ensureCosmetics, skinToneVec } from './cosmetics.ts';
 import { isSkullClamp } from './items.ts';
+import { bossHelmetBySkin, BOSS_HELMETS } from './boss-helmet-looks.ts'; import { helmetFrameKit } from './boss-helmet-kits.ts'; // the boss helmets (2026-12-27)
 
 export const CRYSTAL_MASK_SKIN = 'crystal-mask:head';
 // The Psychic Crystal's drop (Tim 2026-12-24: "about fourteen defeats"): `chance` a defeat (7%: half of journeys have it by the
@@ -36,22 +37,27 @@ const ASCETIC_KITS = new Set(['ascetic', 'asceticF']);
 // Clamp) takes the helm's place, so its bare-headed kit (`<kit>Bare`) and Standard View look (`stdBare`) are drawn. One that is a frame
 // (`frame`: the Foldknight, Tim: "a different version of the power suit") is drawn in the power suit's place: the suit's armour and
 // helmet left off (`suit` false; `ownSuit`: the renderer draws her sprite in that look), the crystal mask in the helm's place.
-const LOOK = { frame: '', suit: false, bodyKit: '', bodyShade: 0, bare: false, head: '', robotHead: '', ascetic: false, mask: false, clamp: false, std: null, ownSuit: false };
+// A boss helmet worn (boss-helmet-looks.ts, 2026-12-27) is a head piece as the crystal mask is on foot: its kit in `head` (and its
+// Standard View colours in `headStd`), over the Skull Clamp and in the Headdress's gold mask's or a crafted skin's helm's place. In
+// a frame the frame's own head wins over it (the robot's, the suit's helmet), as over the Clamp.
+const LOOK = { frame: '', suit: false, bodyKit: '', bodyShade: 0, bare: false, head: '', headStd: null, robotHead: '', ascetic: false, mask: false, clamp: false, std: null, ownSuit: false };
 export function frameHeadLook(save, frame = '') {
   const B = bodyLook(save), asc = ASCETIC_KITS.has(B.kit), mask = wornSkin(save, 'head') === CRYSTAL_MASK_SKIN, clamp = isSkullClamp(save?.equipment?.secondary), L = LOOK;
-  L.frame = frame === 'robot' || frame === 'suit' ? frame : ''; L.ownSuit = false; L.ascetic = asc; L.mask = mask; L.clamp = clamp; L.bodyShade = B.shade;
+  L.frame = frame === 'robot' || frame === 'suit' ? frame : ''; L.ownSuit = false; L.headStd = null; L.ascetic = asc; L.mask = mask; L.clamp = clamp; L.bodyShade = B.shade;
   if (L.frame === 'robot') { L.suit = false; L.head = mask ? HEAD_KIT.crystal : HEAD_KIT.none; /* her head through the glass (Standard View); Close View shows it in the viewport (robotHead) */ L.robotHead = mask ? 'crystal' : asc ? 'ascetic' : ''; L.bare = asc && mask; L.bodyKit = asc ? (mask ? `${B.kit}Bare` : B.kit) : ''; L.std = asc ? B.std : null; return L; }
   L.robotHead = '';
   if (L.frame === 'suit' && !asc && B.frame) { L.suit = false; L.ownSuit = true; L.head = mask ? HEAD_KIT.crystal : HEAD_KIT.none; L.bare = false; L.bodyKit = mask ? `${B.kit}Bare` : B.kit; L.std = mask && B.stdBare ? B.stdBare : B.std; return L; }
   if (L.frame === 'suit') { L.suit = !asc; L.head = mask ? HEAD_KIT.crystal : asc ? HEAD_KIT.helmet : HEAD_KIT.none; L.bare = asc; L.bodyKit = asc ? `${B.kit}Bare` : B.kit; L.std = asc ? B.std : null; return L; }
-  L.suit = false; L.head = mask ? HEAD_KIT.crystal : clamp ? HEAD_KIT.clamp : HEAD_KIT.none; L.bare = asc && !!L.head; L.bodyKit = L.bare || (B.helm && L.head) ? `${B.kit}Bare` : B.kit; L.std = B.helm && L.head && B.stdBare ? B.stdBare : B.std; return L;
+  const helm = mask ? '' : bossHelmetBySkin(wornSkin(save, 'head'));
+  L.suit = false; L.head = mask ? HEAD_KIT.crystal : helm ? BOSS_HELMETS[helm].kit : clamp ? HEAD_KIT.clamp : HEAD_KIT.none; L.headStd = helm ? BOSS_HELMETS[helm].std : null; L.bare = asc && !!L.head; L.bodyKit = L.bare || (B.helm && L.head) ? `${B.kit}Bare` : B.kit; L.std = B.helm && L.head && B.stdBare ? B.stdBare : B.std; return L;
 }
 // The Close View hero's inputs from that look (close-view.ts and wardrobe.ts set the same): `bareShade` close-view-hero.ts
 // HERO_GAUNT.bare (passed in, so this module stays free of the view's).
-export function setHeroHeadInput(input, save, frame, bareShade) {
+// `dodge`: she is dodging this frame (a boss helmet's dodge frame, boss-helmet-kits.ts helmetFrameKit; its loop runs on input.nowMs).
+export function setHeroHeadInput(input, save, frame, bareShade, dodge = false) {
   const L = frameHeadLook(save, frame);
   input.skinTone = skinToneVec(save); // her chosen skin tone (cosmetics.ts SKIN_TONES), one frozen array a tone
-  input.powerSuit = L.frame === 'suit' && L.suit; input.bodyKit = L.bodyKit; input.bodyShade = L.bare ? bareShade : L.bodyShade; input.headKit = L.head;
+  input.powerSuit = L.frame === 'suit' && L.suit; input.bodyKit = L.bodyKit; input.bodyShade = L.bare ? bareShade : L.bodyShade; input.headKit = helmetFrameKit(L.head, input.nowMs, input.reducedMotion === true, dodge, Number(input.speed) || 0);
   return L;
 }
 // The robot's model key with its viewport look (close-view-models.ts: `playerRobot:~<head>`, `playerRobot:<profile>~<head>`).

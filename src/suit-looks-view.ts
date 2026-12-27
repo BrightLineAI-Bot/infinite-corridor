@@ -2,6 +2,7 @@
 // over the Wayfarer's sprite head (renderer.ts actor, after the body; her head's rect, the Skull Clamp's), and the crystal over the
 // suit's own helmet (renderer.ts drawPowerSuit's dome: at (0, -.875u), u = .9 of a tile, about .1u round). Paths and fills only:
 // no gradients but the helmet's one, no allocation beyond the path calls, nothing that moves (Reduced Motion is unchanged).
+import { drawBossHelmetPx, isBossHelmetStd } from './boss-helmet-view.ts'; // the boss helmets (2026-12-27)
 export const SUIT_LOOKS_STD = Object.freeze({
   crystal: Object.freeze({ grow: 1.14, chin: .12, back: .78 /* the back of the head brought in, seen side on (Tim, 2026-12-24: "more svelte") */, fine: 22 /* a head under this many px tall: no shards or eye cuts */ }),
   helmet: Object.freeze({ grow: 1.16, lift: .05, plate: '#5d636b', plateMid: '#363a41', plateDark: '#1a1c20', edge: '#0a0b0d', visorTop: '#3c5560', visorMid: '#0c1216', visorLow: '#1b2a30', glint: '#9cc6d455', module: '#3b4047' }),
@@ -43,9 +44,12 @@ export function drawSuitHelmetPx(ctx, cx, cy, hw, hh, facing) {
   ctx.restore();
 }
 // Over her sprite's head rect H ([x, y, w, h] body units; `at` maps them to px, `unit` px a body unit), as the Skull Clamp's head is.
-export function drawHeadLookStd(ctx, at, unit, H, facing, kind, look) {
+// A boss helmet (boss-helmet-view.ts) takes the frame's clock `t` (s), `still` (Reduced Motion), `dodge` and `moving`: what lies behind
+// her head first (only what shows past it), then the helmet over it.
+export function drawHeadLookStd(ctx, at, unit, H, facing, kind, look, t = 0, still = true, dodge = false, moving = false) {
   const [x, y] = at(H[0], H[1]), w = H[2] * unit, h = H[3] * unit;
-  if (kind === 'crystalMask' && look) { const C = SUIT_LOOKS_STD.crystal; drawCrystalHeadPx(ctx, x + w / 2, y + h / 2, w / 2 * C.grow, h / 2 * C.grow, facing, look); }
+  if (isBossHelmetStd(kind)) { drawBossHelmetPx(ctx, x + w / 2, y + h / 2, w / 2, h / 2, facing, kind, look, t, still, dodge, moving, 'behind'); drawBossHelmetPx(ctx, x + w / 2, y + h / 2, w / 2, h / 2, facing, kind, look, t, still, dodge, moving, 'front'); }
+  else if (kind === 'crystalMask' && look) { const C = SUIT_LOOKS_STD.crystal; drawCrystalHeadPx(ctx, x + w / 2, y + h / 2, w / 2 * C.grow, h / 2 * C.grow, facing, look); }
   else if (kind === 'helmet') { const M = SUIT_LOOKS_STD.helmet; drawSuitHelmetPx(ctx, x + w / 2, y + h / 2 - h * M.lift, w / 2 * M.grow, h / 2 * M.grow, facing); }
 }
 // The crystal over the power suit's own helmet (drawPowerSuit's arguments: tile x, y, tile size s, facing, now ms, walk frame).
