@@ -25,7 +25,7 @@ import { HORDE_RUMOUR, RELIQUARY, worldWithheld } from "./world-routes.ts"; // P
 import { nearestHorde, hordeLeadLive, pityLead, pityLive, nearestCrater, craterLeadLive, cratersEntered } from "./world-leads.ts"; // Phase 6: the strong lead (G3); 2026-11-30: the nearest crater
 import { CRATER_GATE, robotHeld } from "./crater-gate.ts";
 import { QUEST_IDS, questOpen, boughtRumour, paidRumourView, storyWithheld } from "./quests.ts"; // Phase 7: quests count as leads; Phase 8: a bought rumour
-import { relicLeadLive, RELIC_LEADS, guideZone, guideFor, leadFocusId } from "./relic-hunter.ts"; import { pairLeadLive } from "./injector-find.ts"; import { nimbusLeadLive } from "./nimbus-find.ts"; import { mindLeadLive } from "./skull-clamp-find.ts"; /* 2026-12-19: the Rampart Staff and the Skull Clamp point to each other */ /* 2026-12-19: the Nimbus's cloud-rest */ // 2026-12-18: the Trephining Blade and the Injector point to each other // 2026-12-09: relic leads (the mercy rule for gear finds)
+import { relicLeadLive, RELIC_LEADS, guideZone, guideFor, leadFocusId, leadHidden } from "./relic-hunter.ts"; import { pairLeadLive } from "./injector-find.ts"; import { nimbusLeadLive } from "./nimbus-find.ts"; import { mindLeadLive } from "./skull-clamp-find.ts"; /* 2026-12-19: the Rampart Staff and the Skull Clamp point to each other */ /* 2026-12-19: the Nimbus's cloud-rest */ // 2026-12-18: the Trephining Blade and the Injector point to each other // 2026-12-09: relic leads (the mercy rule for gear finds)
 import { threadFound } from "./threads.ts"; import { TRAIL_IDS, trailBegun } from "./thread-trails.ts"; // 2026-11-21: the Washing at Sallowby (a rumour, then a quest the compass can follow)
 
 export const LEADS = Object.freeze({
@@ -334,8 +334,9 @@ export function rumourZone(save, r) {
   return null;
 }
 // The Journal's rumour rows: live rumours, newest first, each with its compass point when it has one (and its hint zone).
+// (2026-12-27) relic-hunter.ts LEAD_VIEW: with "Unfound only" a relic lead for a kind already found is not listed (it still stands).
 export function rumourLeads(save) {
-  return liveRumours(save).slice().reverse().map((r) => { const zone = rumourZone(save, r), hidden = relicMarked(save, r) && !guideFor(save).map; /* (2026-12-23) a level that marks nothing: no place to pin */ return { id: r.id, title: r.name || RUMOURS[r.kind]?.title || "A rumour", detail: r.text, ...(Number.isInteger(r.rx) && !hidden ? { at: { rx: r.rx, ry: r.ry } } : {}), ...(zone ? { zone } : {}) }; });
+  return liveRumours(save).filter((r) => !leadHidden(save, r)).reverse().map((r) => { const zone = rumourZone(save, r), hidden = relicMarked(save, r) && !guideFor(save).map; /* (2026-12-23) a level that marks nothing: no place to pin */ return { id: r.id, title: r.name || RUMOURS[r.kind]?.title || "A rumour", detail: r.text, ...(Number.isInteger(r.rx) && !hidden ? { at: { rx: r.rx, ry: r.ry } } : {}), ...(zone ? { zone } : {}) }; });
 }
 
 // ---------------------------------------------------------------- the Journal dot (4.3)

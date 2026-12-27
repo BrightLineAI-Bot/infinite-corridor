@@ -1,3 +1,4 @@
+import { IMMERSION, drawImmersionShrine } from "./immersion.ts";
 import { groveTreeLook, groveLookOf, drawGroveLookStd } from "./grove-ascent.ts"; // the Grove Ascent's look passes
 import { drawRelicArmorStand } from "./relic-armor-find.ts"; // relic armour (2026-12-24)
 import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.ts';
@@ -3953,6 +3954,7 @@ export function render(ctx, g, w, h, now) {
             ctx.textAlign = "start";
           } else if (o.kind === "tallTower" || o.towerDoor || o.kind === "shack" || o.kind === "architecturalBuilding" || o.kind === "greatBuilding" || o.buildingDoor) { /* roofs render after actors so exterior views conceal contents; a great building draws its own doors */ }
           else if (o.kind === "architecturalDistrict") { /* district title is carried by its buildings */ }
+          else if (o.kind === IMMERSION.shrine.kind) { drawImmersionShrine(ctx, o.x * s + s / 2, o.y * s + s * .82, s, Number(String(o.state).slice(1)) || 0, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), now); ctx.fillStyle = "#e7c9d4"; ctx.font = "9px monospace"; ctx.textAlign = "center"; ctx.fillText("IMMERSION", (o.x + .5) * s, (o.y + .02) * s); ctx.textAlign = "start"; } // immersion.ts: the Shrine of Immersion, named as the Viewport is
           else if (o.kind === "viewport") {
             actor(ctx, o.x, o.y, s, "viewport");
             ctx.strokeStyle = "#8de4df";

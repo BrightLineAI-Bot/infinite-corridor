@@ -15,7 +15,7 @@ import { WORLD_BEASTS } from "./world-beasts.ts";
 import { QUESTS } from "./quests.ts";
 import { THREADS } from "./threads.ts";
 import { REFUGE_NPCS, WAYSTATION_NPCS } from "./types.ts";
-import { RELIC_HUNTER, hunterLevel, relicLeadLive } from "./relic-hunter.ts";
+import { RELIC_HUNTER, hunterLevel, relicLeadLive, leadHidden } from "./relic-hunter.ts";
 import { HUNTER_MOMENTS, isLandmark } from "./hunter-moments.ts";
 import { moodOf, moodInfo, bondOf } from "./hunter-talk.ts";
 
@@ -75,7 +75,7 @@ function headingLines(save) {
 }
 function liveLead(save) {
   const list = Array.isArray(save.leads?.rumours) ? save.leads.rumours : [];
-  for (const r of list) if (r?.kind === "relic" && relicLeadLive(save, r)) return r;
+  for (const r of list) if (r?.kind === "relic" && relicLeadLive(save, r) && !leadHidden(save, r)) return r; // (2026-12-27) LEAD_VIEW: a hidden lead is not spoken of
   return null;
 }
 

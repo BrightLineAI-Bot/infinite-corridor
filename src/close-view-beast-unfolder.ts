@@ -2,8 +2,9 @@
 // bones and one core bone (and, for the Hypercube, one inner-cube bone), every bone a root laid each frame from the shared pose
 // (unfolder-rig.ts), so the views agree. A face is a bevelled slab of pale stone with a carved inner square on its outer side (full tier) and
 // warm ochre stone on its inner side crossed by gold veins, its four seams gold bars (emissive: they blaze shut and dim as it opens); the core a white-gold
-// octahedron (emissive), shown only once it has opened; the inner cube a smaller stone block with gold seams. Meshes are built once per
-// tier and cached; a frame writes only the bones. No allocation per frame.
+// octahedron (emissive), shown only once it has opened; the inner cube a smaller stone block with gold seams; its heart, a block of
+// light inside the shut cube (emissive), seen only through the seams as its faces breathe apart (the rig: unfolder-rig.ts). Meshes are
+// built once per tier and cached; a frame writes only the bones. No allocation per frame.
 import { UNFOLDER } from "./unfolder.ts";
 import { createUnfolderPose, unfolderPose } from "./unfolder-rig.ts";
 import { UNFOLDER_ART } from "./unfolder-render.ts";
@@ -13,11 +14,11 @@ const hex = (s) => parseInt(s.slice(1), 16), A = UNFOLDER_ART, H = UNFOLDER.face
 const COL = Object.freeze({ stone: hex("#bdb29a"), /* a shade warmer and darker than the Standard View's, so the scene's light does not wash it out */ stoneDark: hex("#5e5546"), inner: hex("#9c7638"), innerDark: hex(A.innerDark), gold: hex(A.gold), goldHot: hex(A.goldHot), core: hex(A.core) });
 // Its budget (the beast slot's, BEAST_SLOT.triangles, and the catalogue's "about 900" at full), its emissive channels (1 the seams, 2 the
 // core, 3 the inner veins) and its fall.
-export const UNFOLDER_CV = Object.freeze({ triangles: Object.freeze({ full: 1800, balanced: 700, low: 400 }), emit: Object.freeze({ seam: 1, core: 2, vein: 3 }), closeViewScale: .75, /* presentation only: at full size the cube (and a net over her) would fill the chase camera's frame; its marks on the floor keep the true size */ deathMs: 3600, thick: .16, hover: .9,
+export const UNFOLDER_CV = Object.freeze({ triangles: Object.freeze({ full: 1800, balanced: 700, low: 400 }), emit: Object.freeze({ seam: 1, core: 2, vein: 3, heart: 4 }), heart: .8, /* its heart's radius (of a face's half: inside the slabs however it turns) */ leak: 1.1, /* its brightness at full leak */ seamGlow: Object.freeze([.5, .55]), seamW: .045, /* a seam bar's half width (tiles): a crisp line of gold */ /* the seams' glow: always, and more while shut (1 is their own gold; above runs white) */ closeViewScale: .75, /* presentation only: at full size the cube (and a net over her) would fill the chase camera's frame; its marks on the floor keep the true size */ deathMs: 3600, thick: .16, hover: .9,
   // see-through while it hangs over her (Close View's camera is close behind her, so a net held overhead or the cage round her would hide
   // her and the danger marks under it): the body's alpha while a stamp hovers, while the cage stands, while the Theorem's ring is up
   fade: Object.freeze({ stamp: .32, crown: .5, theorem: .55, over: .45, near: 2.6 }) });
-const BONES = ["face0", "face1", "face2", "face3", "face4", "face5", "core", "inner"];
+const BONES = ["face0", "face1", "face2", "face3", "face4", "face5", "core", "inner", "heart"];
 export const UNFOLDER_SKELETON = defineSkeleton(BONES.map((name) => ({ name, parent: null, at: [0, 0, 0] })));
 export const UNFOLDER_BONES = UNFOLDER_SKELETON.count;
 const BI = UNFOLDER_SKELETON.index;
@@ -25,15 +26,15 @@ const BI = UNFOLDER_SKELETON.index;
 // ---------------------------------------------------------------- the mesh (built once per tier)
 // A face in its bone's frame: f and r its in-plane axes, u its outer normal (the slab's +u side is the stone's outside).
 function faceMesh(mb, bone, tier) {
-  const full = tier === "full", low = tier === "low", t = UNFOLDER_CV.thick, h = H * .985, sw = .1, E = UNFOLDER_CV.emit;
-  mb.bone(bone).color(COL.stone).box({ at: [0, 0, 0], size: [h * .9, h * .9, t], bevel: full ? .25 : 0 }); // a little short of the edge: the gold seam runs in the gap (on the cube the neighbouring slabs would bury it)
-  // the gold seams: a bar along each edge, proud of both sides (they read from inside and out)
-  const g = h * .95; for (const [x, y, lx, ly] of [[g, 0, sw, g], [-g, 0, sw, g], [0, g, g, sw], [0, -g, g, sw]]) mb.color(COL.gold, E.seam).box({ at: [x, y, 0], size: [lx, ly, t * 1.7], bevel: 0 });
+  const full = tier === "full", low = tier === "low", t = UNFOLDER_CV.thick, h = H * .985, sw = UNFOLDER_CV.seamW, E = UNFOLDER_CV.emit;
+  mb.bone(bone).color(COL.stone).box({ at: [0, 0, 0], size: [h * .93, h * .93, t], bevel: full ? .25 : 0 }); // a little short of the edge: the gold seam runs in the gap (on the cube the neighbouring slabs would bury it)
+  // the gold seams: a thin inlaid line along each edge of its outer side (the slab's own edge stays stone: never a fin of light seen edge-on)
+  const g = h * .965; for (const [x, y, lx, ly] of [[g, 0, sw, g], [-g, 0, sw, g], [0, g, g, sw], [0, -g, g, sw]]) mb.color(COL.gold, E.seam).box({ at: [x, y, t + .012], size: [lx, ly, .014], bevel: 0 });
   if (!low) mb.color(COL.inner).box({ at: [0, 0, -t * 1.01], size: [h * .93, h * .93, .015], bevel: 0 }); // its warm inside (seen when it lies open)
   if (full) { // the outside's carved relief (as the Standard View's texture): a raised frame, a diamond inside it and a smaller one
     const c = h * .72, w = .055, r = .028, D = Math.SQRT1_2; mb.color(COL.stoneDark);
     for (const [x, y, lx, ly] of [[c, 0, w, c], [-c, 0, w, c], [0, c, c, w], [0, -c, c, w]]) mb.box({ at: [x, y, t + r], size: [lx, ly, r], bevel: 0 });
-    for (const k of [.5, .24]) { const m = h * k; for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) mb.box({ at: [sx * m / 2, sy * m / 2, t + r], F: [D, -sx * sy * D, 0], U: [0, 0, 1], size: [m * D, w * .8, r], bevel: 0 }); } }
+    for (const k of [.62, .3]) { const m = h * k; for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) mb.box({ at: [sx * m / 2, sy * m / 2, t + r], F: [D, -sx * sy * D, 0], U: [0, 0, 1], size: [m * D, w * .8, r], bevel: 0 }); } }
   if (!low) mb.color(COL.goldHot, E.vein).box({ at: [0, 0, -t * 1.06], size: [h * .9, .04, .02], bevel: 0 }).box({ at: [0, 0, -t * 1.06], size: [.04, h * .9, .02], bevel: 0 }); // the inside's cross of veins
 }
 function buildMesh(tier) {
@@ -45,6 +46,7 @@ function buildMesh(tier) {
   // the inner cube (unit half size; its bone scales it): stone with gold seams on its twelve edges
   mb.bone("inner").color(COL.stone).box({ at: [0, 0, 0], size: [.96, .96, .96], bevel: low ? 0 : .2 });
   if (!low) for (const s1 of [-1, 1]) for (const s2 of [-1, 1]) mb.color(COL.gold, E.seam).box({ at: [s1 * .93, s2 * .93, 0], size: [.06, .06, .9], bevel: 0 }); // its four upright seams, on its edges
+  mb.bone("heart").color(COL.goldHot, E.heart).ellipsoid({ at: [0, 0, 0], radius: [1, 1, 1], rings: 2, seg: 4, minSeg: 4 }); // the light inside the shut cube (an octahedron of unit radius: inside the cube however it turns; its bone scales it)
   return mb.done();
 }
 const MESHES = new Map();
@@ -75,9 +77,15 @@ export function sampleUnfolder(tr, e, env) {
   { const C = W.core, c = Math.cos(C.spin), s = Math.sin(C.spin); lay(P, BI.core, c, s, 0, -s, c, 0, 0, 0, 1, env.x + (C.x - bx) * S, env.y + (C.y - by) * S, gz + (C.z - drop) * S, Math.max(1e-3, C.s * S)); }
   { const I = W.inner, f = I.f, n = 2 * 12; // the inner cube's frame from its top face (normal +z turned) and that face's axes
     lay(P, BI.inner, f[n + 6], f[n + 7], f[n + 8], f[n + 9], f[n + 10], f[n + 11], f[n + 3], f[n + 4], f[n + 5], env.x + (I.x - bx) * S, env.y + (I.y - by) * S, gz + (I.z - drop) * S, Math.max(1e-3, I.s * H * S)); }
+  { const k = clamp01(1 - W.open * 2.5), c = Math.cos(t * .4), s = Math.sin(t * .4); // the heart: inside the shut cube (its centre: the faces' mean), gone as it opens
+    let x = 0, y = 0, z = 0; for (let i = 0; i < 6; i++) { x += W.f[i * 12]; y += W.f[i * 12 + 1]; z += W.f[i * 12 + 2]; }
+    lay(P, BI.heart, c, s, 0, -s, c, 0, 0, 0, 1, env.x + (x / 6 - bx) * S, env.y + (y / 6 - by) * S, gz + (z / 6 - drop) * S, Math.max(1e-3, k * H * UNFOLDER_CV.heart * S)); }
   writeSkin(P);
   const Fr = tr.frame, tier = env.tier || "full", pulse = reduce ? 1 : .85 + .15 * Math.sin(t * 5);
-  Fr.emitK[0] = dead ? 0 : (.45 + .95 * W.seam * (reduce ? .85 : .75 + .25 * Math.sin(t * 2.6))) * (1 + (now - (Number(e.unfClang) || -1e9) < 260 ? .6 : 0)); // shut, the seams glow and pulse softly; open, they dim and the core blazes Fr.emitK[1] = dead ? 0 : W.coreK * pulse; Fr.emitK[2] = dead ? 0 : .35 + .65 * W.open; Fr.emitK[3] = 0; Fr.emitA.fill(1);
+  // shut, the seams glow and pulse softly; open, they dim and the core blazes; the heart shows through the seams as they breathe apart
+  // (these four were once swallowed by the line comment above them, so the seams, core and veins drew no light: their alpha was 0)
+  Fr.emitK[0] = dead ? 0 : (UNFOLDER_CV.seamGlow[0] + UNFOLDER_CV.seamGlow[1] * W.seam * (reduce ? .85 : .75 + .25 * Math.sin(t * 2.6))) * (1 + (now - (Number(e.unfClang) || -1e9) < 260 ? .6 : 0));
+  Fr.emitK[1] = dead ? 0 : W.coreK * pulse * 1.6; Fr.emitK[2] = dead ? 0 : .35 + .65 * W.open; Fr.emitK[3] = dead ? 0 : Math.min(2, .4 + W.leak) * UNFOLDER_CV.leak; Fr.emitA.fill(1);
   Fr.kind = "unfolder"; Fr.tier = tier; Fr.mesh = unfolderMesh(tier); Fr.skin = P.skin; Fr.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - clamp01((death - .75) / .25) : 1) * overHer(e, env.target); Fr.hit = clamp01(Number(e.hitFlash) || 0) * .6;
   Fr.x = env.x; Fr.y = env.y; Fr.z = gz; Fr.yaw = Number(e.unfYaw) || 0; Fr.scale = S; Fr.shadow = 0; Fr.air = Math.max(0, Number(e.unfAlt) || 0); Fr.phase = e.unfMove || e.unfShape || "cube"; Fr.contact = 0; Fr.cloud = false;
   return Fr;

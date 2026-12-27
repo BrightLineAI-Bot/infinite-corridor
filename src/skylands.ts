@@ -356,7 +356,7 @@ export const visceraOf = (save) => n0(save?.skylands?.viscera);
 export const VISCERA_GUIDE = {
   title: "Divine Viscera",
   sources: ["clearing any Skyland fight: more the higher its Ascension, and half again for a Divine Challenge (the Skylands are the place to farm them)", "the fallen wreck at the bottom of a canyon crater", "the bloom on the crown of a Rite of Ascendancy's tree", "the heart of a seed realm, when it falls", "the heart of a Mountain Turtle's shell vault"],
-  sinks: ["the Ascension Dais at a Sky Stair's foot, to choose what the climb holds", "the dais by a cleared Skyland's way out, to run it again harder, or to shape your next Divine Challenge", "refining gear past its cap, beyond 1,000 sections out", "forge forms, at Sela's forge and every smith", "Tesseract refinement"],
+  sinks: ["the Ascension Dais at a Sky Stair's foot, to choose what the climb holds", "the dais by a cleared Skyland's way out, to run it again harder, or to shape your next Divine Challenge", "refining gear past its cap, beyond 1,000 sections out", "forge forms, at Sela's forge and every smith", "Tesseract refinement", "the Shrine of Immersion, in the Ember Refuge and every Listener town, to meet the Corridor at greater depths"],
 };
 export const visceraGuide = (save) => `You hold ${visceraOf(save)}. Earned from ${VISCERA_GUIDE.sources.join("; ")}. Spent at ${VISCERA_GUIDE.sinks.join("; ")}.`;
 export const pactOf = (save) => normalPact(save?.skylands?.pact) || {};
