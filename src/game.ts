@@ -17,6 +17,7 @@ import {
   dungeonId,
   SECTION_SIZE,
   regionalThreat,
+  regionalThreatAtRing,
   perceptionOverlay,
   apertureTier,
   APERTURE_THRESHOLDS,
@@ -50,6 +51,7 @@ function applyFallenTreeCrossings(map) {
 import { ensureSlots, slotted, pairingMods, slotReadiness, frameForm, slotTool, CASTABLES, SLOTS, SLOT_ACTIONS } from "./spell-slots.ts";
 import { pressOculusButton, tickOculus } from "./oculus.ts"; // release 874: the Oculus; 2026-11-15: its own button
 import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.ts";
+import { immersionThreat, ordinaryRing, immersionLootLevels, immersionExtraDrop, immersionShrineObject, immersionAct, ensureImmersion, IMMERSION } from "./immersion.ts";
 import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier, beastThreatReference, statPointTotal } from "./stages.ts";
 export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil } from "./stages.ts"; // defence pack: the curve lives beside the beast references (stages.ts)
 import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion, SUPPLY_RECIPES, supplyCraftable, suppliesReady, craftSupply, ELIXIR_DROPS, rollElixirKill, grantElixir } from "./potions.ts";
@@ -1911,7 +1913,7 @@ export function wayfarerTuned(e) { return !!(e.worldBeast || e.dinoWild /* the B
 // The one regional scaling of a fresh foe (scaleFresh, and foes made later in the same ground). A beast keeps its share of health.
 export function regionalScale(e, q) {
   if (e.pentFinaleBeast || e.deepLair) { e.threatRing = q.ring; e.xpMultiplier = q.xpMultiplier; return e; } // a lair of the Deep too (tuneDeepLair); the Stillworks' beast took its regional ramp when it was made (tunePentagonArenaBeast)
-  const beast = !!(e.worldBeast || e.dinoWild /* the Bonewild's dinosaurs: the beasts' ramp */ || e.octopus /* the Aeromantle: the beasts' ramp */ || e.landCrab /* the Land Crab: the beasts' ramp, no Torment (a Margin Warden's power) */ || (e.croc && !e.dungeonKin) /* the crocodiles likewise */ || (e.bruiser && !e.dungeonKin) /* the Foundry Bailiffs: the Stalker's ramp and Torment (in a crossing, dungeon creatures: dungeonKin, ordinary threat) */ || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.questingBeast || e.gloomFinale || e.mireHeart /* the Mire Heart: half the Morphing Blob, so the Blob's ramp and Torment (MIRE_HEART_VITALS) */), m = beast ? beastRegionalThreat(q) : q, /* the Gloomvast takes regional threat as the beasts do (BEAST_REGION_RAMP) */ o = wayfarerTuned(e) ? { hp: 1, damage: 1 } : ordinaryThreat(q.ring);
+  const beast = !!(e.worldBeast || e.dinoWild /* the Bonewild's dinosaurs: the beasts' ramp */ || e.octopus /* the Aeromantle: the beasts' ramp */ || e.landCrab /* the Land Crab: the beasts' ramp, no Torment (a Margin Warden's power) */ || (e.croc && !e.dungeonKin) /* the crocodiles likewise */ || (e.bruiser && !e.dungeonKin) /* the Foundry Bailiffs: the Stalker's ramp and Torment (in a crossing, dungeon creatures: dungeonKin, ordinary threat) */ || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.questingBeast || e.gloomFinale || e.mireHeart /* the Mire Heart: half the Morphing Blob, so the Blob's ramp and Torment (MIRE_HEART_VITALS) */), m = beast ? beastRegionalThreat(q) : q, /* the Gloomvast takes regional threat as the beasts do (BEAST_REGION_RAMP) */ o = wayfarerTuned(e) ? { hp: 1, damage: 1 } : ordinaryThreat(ordinaryRing(q)); /* immersion.ts ordinaryRing: q.ring itself unless Immersion lifts a near foe past the far realms */
   const share = beast && e.maxHp > 0 ? Math.max(0, Math.min(1, (Number(e.hp) || 0) / e.maxHp)) : 1;
   e.threatRing = q.ring;
   const torment = beast && !e.gloomFinale && !e.landCrab && !e.croc; // Beast Torment: a beast's blows take the ring's tier (stages.ts beastTorment); beast endurance: its health its own tier (beastHealthTier)
@@ -1919,6 +1921,7 @@ export function regionalScale(e, q) {
   e.hp = share < 1 ? Math.max(1, Math.round(e.maxHp * share)) : e.maxHp; // C5: the Questing Beast keeps its wounds
   e.damage = Math.max(1, Math.round(e.damage * (torment ? beastTorment(q.ring) : m.damageMultiplier) * o.damage));
   e.xpMultiplier = q.xpMultiplier;
+  if (Number.isFinite(q.baseRing)) e.immersionRing = q.ring; else delete e.immersionRing; // immersion.ts: the ring an Immersion scaled it at (game.ts retuneImmersion)
   return e;
 }
 
@@ -4214,6 +4217,7 @@ export class Game {
     const savedCleaverCue = this.player.attackVisual?.cleaverChoreography;
     this._resumeDeck = s.playerRuntime.roofDeck; // roof decks: a save on a roof's edge is not stranded (loadArea; restoreRoofDeck below)
     this._resumeNow = now; this.loadArea(this.area, false); this._resumeDeck = null; this._resumeNow = null;
+    if (this.area === "overworld") this.raiseImmersionShrine(); // immersion.ts: the first ground's shrine, after the whole first load (installAperture can come mid-load, by areaId), so nothing placed after it moves
     if (gifts.length) this.tellGifts(gifts); // the Infinite III gifts (BRAWLER_GEAR, the Aether Orrery): after loadArea, whose find scents would cover them
     if (save.mounts?.freeTriceratopsDismount) this.settleFreeDismount(); // the withdrawn free Triceratops (beast-mounts.ts): set down on safe ground
     if (savedCleaverCue && this.player.attackVisual) this.player.attackVisual.cleaverChoreography = savedCleaverCue;
@@ -4479,7 +4483,7 @@ export class Game {
           annex ? Math.max(2, tier) : tier,
         );
       const scaleFresh = () => {
-        const q = regionalThreat(this.rx, this.ry);
+        const q = immersionThreat(this.save, this.rx, this.ry);
         for (const e of this.enemies) {
           if (e.foundryValidated) continue;
           if (e.farArrayBoss || e.watcherBoss || e.watcherReflection || e.worldBeast === "voidWalker" && e.retreating) continue; /* the Watcher's arc, step 7: it and its reflections are tuned to the Wayfarer, never the region */ // A crossing retreat carries its existing health; never rebirth/retune it on a fresh section.
@@ -4492,6 +4496,7 @@ export class Game {
         this.area === "dungeon"
           ? this.save.session.activeDungeonId || ""
           : `overworld:${this.rx}:${this.ry}:g${this.save.worldGeneration}`;
+      if (this.save.session.areas[currentId] && !this.map?.skyland) this.retuneImmersion(); // immersion.ts: restored foes take a changed Immersion
       if (!this.save.session.areas[currentId] && !this.map?.skyland) scaleFresh(); // release 688: no regional threat in the sky (the Skylands scale from the Wayfarer)
     };
     decorate();
@@ -4527,7 +4532,7 @@ export class Game {
         this.relicRift();
       }
       if (!had && !this.map?.skyland && !this.map?.beastHotel) { // the hospital's saved occupant travels with its patient
-        const q = regionalThreat(this.rx, this.ry);
+        const q = immersionThreat(this.save, this.rx, this.ry);
         for (const e of this.enemies) {
           if (e.foundryValidated) continue;
           if (e.farArrayBoss || e.watcherBoss || e.watcherReflection || e.worldBeast === "voidWalker" && e.retreating) continue; /* the Watcher's arc, step 7: it and its reflections are tuned to the Wayfarer, never the region */ // A crossing retreat carries its existing health; never rebirth/retune it on a fresh section.
@@ -4535,7 +4540,7 @@ export class Game {
           if (e.hatchScaled || e.calcineScaled) continue; // the hatchling's guards took theirs as they were placed (placeHatchRescue); the Calcine's quest foes too (calcine-run.ts)
           regionalScale(e, q); // balance pack: beasts ramp in from ring 100; ordinary foes take ORDINARY_THREAT
         }
-      }
+      } else if (had && !this.map?.skyland && !this.map?.beastHotel) this.retuneImmersion(); // immersion.ts: restored foes take a changed Immersion
       const tier = Math.min(3, apertureTier(this.save.perception.aperture)); // the visual tint only knows three tiers
       for (const e of this.enemies)
         e.visualTier = Math.max(
@@ -4547,6 +4552,7 @@ export class Game {
       this.applyBeastWounds();
       this.applyThreatSigil(); // the Threat Sigil's health on every foe here (stamped, so once)
       this.stegoBaitArrive(); // the Stego Bait: tails lying here, and a bait laid elsewhere ends
+      if (area === "overworld") this.raiseImmersionShrine(); // immersion.ts: the Shrine of Immersion in the Refuge and every Listener town, placed last of all at load (nothing placed after it moves), never generated
     };
     const transition = this.transitionSection.bind(this);
     this.transitionSection = (dx, dy) => {
@@ -4732,7 +4738,7 @@ export class Game {
   }
   // Traps by distance (dungeon-traps.ts TRAP_REGION): the ring the Wayfarer's section lies in (in a dungeon, its entrance section's, as
   // scaleFresh takes for its creatures), and the Threat Sigil's damage factor, as it multiplies a creature's blow.
-  trapRing() { return regionalThreat(this.rx, this.ry).ring; }
+  trapRing() { return immersionThreat(this.save, this.rx, this.ry).ring; }
   trapSigil() { return 1 + THREAT_SIGIL.damage * threatStep(this.save); }
   snapshotArea(leaving = true) {
     if (!this.map) return;
@@ -7878,7 +7884,8 @@ export class Game {
       };
     this.talkVisual = { id: o.id, at: this.lastUpdateNow || 0 }; // presentation only: Close View townsfolk gesture as they are spoken to (close-view-folk.ts)
     if (o.kind === "checkpoint" && (action === "threatUp" || action === "threatDown")) return this.setThreatSigil(action === "threatUp" ? 1 : -1); // the Threat Sigil, at any Wayglass
-    if (o.kind === "checkpoint" && action === "makeHome") return this.makeHomeAtWayglass(o.id); // make home at the Wayglass
+    if (o.kind === "checkpoint" && action === "makeHome") return this.makeHomeAtWayglass(o.id);
+    if (o.kind === IMMERSION.shrine.kind) return this.immersionAt(o, action); // immersion.ts: the Shrine of Immersion // make home at the Wayglass
     if (o.kind === "checkpoint" && !action && this.wayglassHome(o)) return this.homeChoice(o); // a lit town Wayglass: Act opens the choice
     if (o.kind === "reliquary") return this.openReliquaryHere(o); // progression Phase 6
     if (o.kind === "annexLamp" || o.kind === "annexAltar") { const r = treasureAnnexAct(this, o, action, (item) => this.storeFoundGear(item)); if (r) { if (r.notice) this.worldNotices([r.notice]); this.sync(); return r; } } // treasure annexes
@@ -10038,6 +10045,20 @@ export class Game {
     { const fed = questMeal(this.save, o.id); if (fed.length) this.message = r.message = `${r.message} ${fed.join(" ")}`; } // progression Phase 7: a quest's meal (it holds while the meal lasts)
     this.refreshDerivedStats(); if (this.save.maxHp > before) this.player.hp = Math.min(this.save.maxHp, this.player.hp + this.save.maxHp - before); this.sync(); return r;
   }
+  // The Shrine of Immersion (immersion.ts): beside the Wayglass of the Ember Refuge and of every Listener town, placed as the
+  // town's amenities are (townSpot), never by a generator.
+  raiseImmersionShrine() {
+    if (this.map?.skyland || !(this.rx === 0 && this.ry === 0 || townAt(this.save, this.rx, this.ry))) return;
+    const id = `${IMMERSION.shrine.id}-${this.rx}-${this.ry}`, had = this.map.objects.find((o) => o.id === id); if (had) { had.state = immersionShrineObject(this.rx, this.ry, had, this.save).state; return; }
+    const glass = this.map.objects.find((o) => o.kind === "checkpoint") || this.map.objects.find((o) => o.kind === "arrayMouth" || o.kind === "silentMouth") || { x: 16, y: 16 };
+    const at = this.townSpot(glass); if (at) this.map.objects.push(immersionShrineObject(this.rx, this.ry, at, this.save));
+  }
+  // An action at the Shrine of Immersion: open the next depth for Divine Viscera, or set one already open.
+  immersionAt(o, action) {
+    const sky = ensureSkylands(this.save), r = immersionAct(this.save, action, { have: () => Math.max(0, Math.floor(Number(sky.viscera) || 0)), spend: (n) => { sky.viscera = Math.max(0, Math.floor(Number(sky.viscera) || 0) - n); } });
+    if (!r) { this.interactionRequested = o.id; return { ok: true, message: (this.message = `${o.name} — choose a depth.`) }; }
+    o.state = immersionShrineObject(this.rx, this.ry, o, this.save).state; this.message = r.message; this.sync(); return r;
+  }
   raiseTownAmenities() {
     const t = townAt(this.save, this.rx, this.ry); if (!t) return;
     const glass = this.map.objects.find((o) => o.kind === "checkpoint") || this.map.objects.find((o) => o.kind === "arrayMouth" || o.kind === "silentMouth") || { x: 16, y: 16 };
@@ -10759,7 +10780,7 @@ export class Game {
       spot = open.sort((q, r) => elev(r) - elev(q))[0] || null; }
     if (!spot) return null;
     const stats = characterStats(this.save), rev = tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, stats);
-    const beast = beastProfileVitals({ hitsToKill: 0, hpPerLevel: 0, damageShare: STALKER.vitals.damageShare }, this.save, stats), q = regionalThreat(this.rx, this.ry), v = stalkerVitals(gateRevenantVitals(this.save, stats, true).hp * BEAST_THREAT.endurance /* beast endurance: as the world beasts' health, from the full-build strike */, beast.damage, { hpMultiplier: beastHealthTier(q.ring), damageMultiplier: beastTorment(q.ring) }); // balance pack: regional threat ramps in from BEAST_REGION_RAMP.from; Beast Torment: its blows take the ring's tier
+    const beast = beastProfileVitals({ hitsToKill: 0, hpPerLevel: 0, damageShare: STALKER.vitals.damageShare }, this.save, stats), q = immersionThreat(this.save, this.rx, this.ry), v = stalkerVitals(gateRevenantVitals(this.save, stats, true).hp * BEAST_THREAT.endurance /* beast endurance: as the world beasts' health, from the full-build strike */, beast.damage, { hpMultiplier: beastHealthTier(q.ring), damageMultiplier: beastTorment(q.ring) }); // balance pack: regional threat ramps in from BEAST_REGION_RAMP.from; Beast Torment: its blows take the ring's tier
     const key = `${this.save.seed}:stalker:${st.seq}:${st.kills}`, c = createCombatant("ashenHound", spot.x, spot.y, false, []);
     Object.assign(c, { id: `stalker-${st.seq}-${st.kills}`, kind: "stalker", stalker: true, boss: true, aggro: true, eliteName: "The Stalker", defeatTitle: "THE STALKER FALLS", maxHp: v.hp, hp: Math.min(v.hp, Number(st.active?.hp) || v.hp) /* balance pack: a stalk under way keeps its wounds; 2026-11-14: never above today's vitals (a stalk saved before the Stalker's health was halved, or under a stronger weapon, came back with the old health) */, damage: v.damage, baseDamage: v.damage,
       range: 0, meleePatterns: [], scale: STALKER.size, baseScale: STALKER.size, bodyRadius: .5, threatRing: q.ring, xpMultiplier: q.xpMultiplier * 2, staggerImmune: true,
@@ -10992,7 +11013,7 @@ export class Game {
       if (e.dinoWild) { if (e.pachyRoom || e.pachyAmbush) tunePachy(c, this.save, characterStats(this.save), { pachyRoom: true }); tuneDinoWild(c, e, this.save, characterStats(this.save)); } else // the Bonewild's dinosaurs (dino-wilds.ts): last, over the room beast's own tuning
       if (e.pachyRoom || e.pachyAmbush) tunePachy(c, this.save, characterStats(this.save), { ...(e.pachyRoom ? { pachyRoom: true } : { pachyAmbush: true }), ...(e.pachyDisguised ? { pachyDisguised: true, aggro: false } : {}) }); // the Pachycephalosaurus (pachy.ts)
       if (e.deepLair) this.tuneDeepLair(c, e.deepLair); // a lair of the Deep: the beast as its kin, by floor (the-deep.ts DEEP_SPECIALS.lair)
-      if (e.pentFinaleBeast) tunePentagonArenaBeast(c, e.pentFinaleBeast, this.save, characterStats(this.save), beastRegionalThreat(regionalThreat(this.rx, this.ry))); // the Stillworks' finale beast (pentagon-arena.ts)
+      if (e.pentFinaleBeast) tunePentagonArenaBeast(c, e.pentFinaleBeast, this.save, characterStats(this.save), beastRegionalThreat(immersionThreat(this.save, this.rx, this.ry))); // the Stillworks' finale beast (pentagon-arena.ts)
       if (e.gloomFinale) this.tuneGloomFinale(c, e.gloomFinale); // the Gloomvast: last, so nothing above changes its tuning
       else if (e.kind === GLOOM_FINALE.kind) this.gloomInit(c); // a Gloomvast an arena tuned itself (the Stillworks' roster): its vitals kept, its kit and Dark made ready
       ensureAI(c);
@@ -11110,12 +11131,25 @@ export class Game {
     Object.assign(merged, { maxHp: fresh.maxHp, hp: fresh.maxHp, damage: fresh.damage }); if (fresh.baseDamage != null) merged.baseDamage = fresh.baseDamage;
     if (fresh.beastTuningVersion != null) merged.beastTuningVersion = fresh.beastTuningVersion; if (fresh.gateTuningVersion != null) merged.gateTuningVersion = fresh.gateTuningVersion;
     for (const k of ["strongField", "strongVitals"]) if (fresh[k] != null) merged[k] = fresh[k]; // 2026-12-21: the stamps a strong field monster is retuned by (so a second load leaves it be)
-    if (fresh.threatRing == null) { delete merged.threatRing; regionalScale(merged, regionalThreat(this.rx, this.ry)); }
+    if (fresh.threatRing == null) { delete merged.threatRing; regionalScale(merged, immersionThreat(this.save, this.rx, this.ry)); }
     merged.hp = merged.dead ? 0 : Math.max(1, Math.round(merged.maxHp * share));
     delete merged.sigilHp; this.applyThreatSigil(merged);
     return merged;
   }
-  scaleToRegion(e) { if (!e || e.threatRing != null || this.map?.skyland) return e; return this.applyThreatSigil(regionalScale(e, regionalThreat(this.rx, this.ry))); }
+  // Immersion (immersion.ts): a restored foe scaled under another level (`immersionRing`, or none: Immersion 0) is rescaled once by
+  // the ratio of regionalScale's factors at the two rings, its wounds kept as a share. Foes regionalScale never stamped (saved
+  // before Immersion while it was off, or tuned their own way) are left as they are when Immersion is 0 or unstamped.
+  retuneImmersion() {
+    const now = immersionThreat(this.save, this.rx, this.ry), base = regionalThreat(this.rx, this.ry);
+    for (const e of this.enemies || []) {
+      const was = Number.isFinite(e.immersionRing) ? e.immersionRing : null; if (was == null || was === now.ring || e.dead || !(e.maxHp > 0)) continue;
+      const old = was === base.ring ? base : { ...regionalThreatAtRing(was), baseRing: base.ring }, probe = (q) => regionalScale({ ...e, maxHp: 1e6, hp: 1e6, damage: 1e6 }, q), a = probe(old), b = probe(now);
+      const share = Math.max(0, Math.min(1, (Number(e.hp) || 0) / e.maxHp));
+      e.maxHp = Math.max(1, Math.round(e.maxHp * b.maxHp / a.maxHp)); e.hp = Math.max(1, Math.round(e.maxHp * share)); e.damage = Math.max(1, Math.round(e.damage * b.damage / a.damage));
+      e.threatRing = now.ring; e.xpMultiplier = now.xpMultiplier; if (Number.isFinite(now.baseRing)) e.immersionRing = now.ring; else delete e.immersionRing;
+    }
+  }
+  scaleToRegion(e) { if (!e || e.threatRing != null || this.map?.skyland) return e; return this.applyThreatSigil(regionalScale(e, immersionThreat(this.save, this.rx, this.ry))); }
   // The Threat Sigil's health (stages.ts THREAT_SIGIL): every foe here carries threatHealth(step) of its own health, stamped
   // `sigilHp` with the step it was given, so a load, a later foe or a change at a Wayglass rescales by the ratio once (its wounds
   // kept as a share). Allies, townsfolk and harmless creatures are left as they are. With no `e`, every foe present.
@@ -12047,6 +12081,7 @@ export class Game {
     if (e.hingePair && !e.noRewards) for (let i = 0; i < HINGE.rewards.drops; i++) this.obtainDrop(e.kind); // the Hinge Pair: each mask's share of a mid-boss's spoils (HINGE.rewards)
     if (e.strongField && !e.noRewards) for (let i = 0; i < STRONG_FIELD.drops; i++) this.obtainDrop(e.kind); // 2026-12-21: and so does a strong field monster (STRONG_FIELD.drops)
     { const step = threatStep(this.save); if (step && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:${THREAT_SIGIL.stream}:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < THREAT_SIGIL.loot * step * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // the Threat Sigil: +10% gear drops a step, on its own seeded roll
+    if (!e.summonedBy && !e.noRewards && !this.map?.skyland && immersionExtraDrop(this.save, this.areaId(), e.id, this.save.dropCounter)) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); // immersion.ts IMMERSION.loot.drops: more gear at depth, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
     relicDropOnKill(this, e, (item) => { const r = storeInventoryItem(this.save, noteDropRank(item), false); if (r?.auto?.length) this.noteAuto(r.auto); if (r?.slung) this.noteStored({ slung: true }, item); return r; }); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
     { const cls = relicDropClass(e), ring = Number.isFinite(Number(e.threatRing)) ? Number(e.threatRing) : Math.floor(Math.hypot(Number(this.rx) || 0, Number(this.ry) || 0));
@@ -14449,7 +14484,7 @@ export class Game {
     const her = v3 ? { rate: riteKinRate(this.riteGear(), R), effHp: max / Math.max(.05, 1 - reductionGuard(characterStats(this.save).damageReduction)) } : null; // RITE_KIN.cap: her own rate and effective health, the safety cap for a build under the reference
     if (v3) { const pick = riteKinPick(this.save.seed, R.key, R.n, L.groups, L.kin, f), def = pick && RITE_KIN.kin.kinds[pick]; if (def && def.bodies * def.slots <= left && L.alive + def.bodies <= P.cap) { const n = this.riteKinSpawn(R, pick, f, ref, w, her); left -= n * def.slots; came += n; } }
     const h = hashSeed(`${this.save.seed}:rite-wave:${R.key}:${R.n}`), size0 = Math.round(P.sizeUp * f), packs = Math.min(P.packsMax, Math.max(1, Math.ceil(left / (P.pack[1] + size0))));
-    const stats = characterStats(this.save), guard = reductionGuard(stats.damageReduction), rate = this.riteRateNow(R), tier = beastHealthTier(regionalThreat(this.rx, this.ry).ring);
+    const stats = characterStats(this.save), guard = reductionGuard(stats.damageReduction), rate = this.riteRateNow(R), tier = beastHealthTier(immersionThreat(this.save, this.rx, this.ry).ring);
     for (let k = 0; k < packs && left > 0; k++) {
       const hk = hashSeed(`${this.save.seed}:rite-wave:${R.key}:${R.n}:p${k}`), base = (h >>> 4) % 628 / 100 + k * 6.283 / packs; let at = null;
       for (let i = 0; i < 24 && !at; i++) { const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, r = P.distance[0] + ((hk >>> 12) + i * 7) % (P.distance[1] - P.distance[0] + 1), x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r); if (x > 1 && y > 1 && x < w - 2 && y < w - 2 && this.fracturedOpen(x, y, w)) at = { x, y }; }
@@ -14712,7 +14747,7 @@ export class Game {
   // its Crypt share, swollen by each seepling that reached it. Its own moves and body; no hunt, affix or boss kit, and the floor's own
   // +hp/+damage is not applied (createEnemyFromSpawn marks it deepScaled).
   tuneDeepLair(c, id) {
-    const row = deepSpecialRow(id), v = row && WORLD_BEASTS[row.beast] && pentagonArenaVitals({ beast: row.beast, hp: 1, damage: 1 }, this.save, characterStats(this.save), beastRegionalThreat(regionalThreat(this.rx, this.ry))); if (!v) return c;
+    const row = deepSpecialRow(id), v = row && WORLD_BEASTS[row.beast] && pentagonArenaVitals({ beast: row.beast, hp: 1, damage: 1 }, this.save, characterStats(this.save), beastRegionalThreat(immersionThreat(this.save, this.rx, this.ry))); if (!v) return c;
     const k = lairScale(this.map?.deepFloor || this.map?.annexFloor?.floor || 1), merged = row.heart ? Math.max(0, Number(this.mireHere()?.state.merged) || 0) : 0, heart = row.heart ? MIRE_CRYPT.heartHp * (1 + merged * MIRE_CRYPT.mergeHp) : 1, hp = Math.max(1, Math.round(v.hp * k.hp * heart));
     Object.assign(c, { deepLair: id, deepScaled: true, boss: true, beastTuningVersion: BEAST_THREAT.version, hp, maxHp: hp, damage: Math.max(1, Math.round(v.damage * k.damage)), staggerResistance: v.staggerResistance, speedMultiplier: v.speed, attackGap: v.attackGap, attackCooldownScale: 1, telegraphScale: 1, evasive: true, packName: row.name });
     if (c.baseDamage) c.baseDamage = c.damage; delete c.worldBeast; return c;
@@ -15334,7 +15369,7 @@ export class Game {
   // `rankAndFile` (RANK_AND_FILE_LOOT): the drop of a rank-and-file kill, which pays its own cinder iron and salvage share.
   obtainDrop(src, ordinaryMonster = false, rankAndFile = false, bonus = 0) { // `bonus`: levels above the Wayfarer's (the Skylands' Ascension, SKY_ISLES)
     const n = this.save.dropCounter++;
-    const deep = (this.area === "dungeon" && this.map?.deepFloor ? lootBonus(this.map.deepFloor, deepShaft(this.save, this.areaId()).best) : 0) + (Number(bonus) || 0); // release 677: deeper loot, only near your deepest floor
+    const deep = (this.area === "dungeon" && this.map?.deepFloor ? lootBonus(this.map.deepFloor, deepShaft(this.save, this.areaId()).best) : 0) + (Number(bonus) || 0) + (this.map?.skyland ? 0 : immersionLootLevels(this.save)); // immersion.ts IMMERSION.loot.levels: gear rolled higher at depth (none in the Skylands, which scale from the Wayfarer) // release 677: deeper loot, only near your deepest floor
     const orrery = APERTURE_BANDS.indexOf(apertureBand(this.save.perception?.aperture || 0)) >= ORRERY_LOOT.band ? ORRERY_LOOT.version : 0; // items.ts ORRERY_LOOT: the Aether Orrery drops once its band is reached (band 0 since 2026-11-25: from the start)
     const found = foundLoot(this.save); // items.ts FOUND_LOOT: the Sky Crash, Storm Winder, Sentinel Rig and Zipcaster drop once found
     const item = generateItem(`${this.save.seed}:${src}:${n}`, this.save.level + deep, ordinaryMonster || orrery || found ? { ...(ordinaryMonster ? { ordinaryMonster: true } : {}), ...(orrery ? { orreryLoot: orrery } : {}), ...(found ? { found } : {}) } : null);
