@@ -160,7 +160,7 @@ test('the ways out: a sigil spends the attempt and leaves; with no sigil, finish
     const plant1 = plant(g, EXITS[0][1], 0); assert.equal(g.interact('enter', plant1.id).ok, false);
     // the timer runs on whatever is refused: finishing is always reachable
     for (let t = T0; t < g.rite.until; t += 20000) { for (const e of g.enemies) if (e.riteFoe) { e.dead = true; e.hp = 0; } g.riteTick(.05, t); assert.deepEqual(where(g), ['overworld', x, y]); }
-    g.riteTick(.05, g.rite.until + 1); assert.equal(g.rite, null); assert.equal(s0.ascendancy[`${x},${y}`].done, true, 'finished');
+    g.riteTick(.05, g.rite.until + 1); if (g.rite?.fed) { const ash = g.map.objects.find((q) => q.kind === 'riteAshes'); g.player.x = ash.x; g.player.y = ash.y; assert.ok(g.interact('touch', ash.id).ok, 'a fed rite (RITE_ASCENT, v4) ends when its tree is raised'); } assert.equal(g.rite, null); assert.equal(s0.ascendancy[`${x},${y}`].done, true, 'finished');
     assert.notEqual(g.interact('enter', plant1.id).riteSealed, true, 'the doors open again'); }
   { const s1 = fresh(); s1.consumables.crossingSigil = 0; const { g, x, y } = burning(s1); g.player.invulnerableUntil = 0; g.player.hp = 0; g.update(.05, idle, T0 + 6000);
     assert.equal(g.rite, null, 'a death breaks it'); assert.equal(s1.ascendancy[`${x},${y}`].tries, 1);

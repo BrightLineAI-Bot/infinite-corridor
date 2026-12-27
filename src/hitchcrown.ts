@@ -156,7 +156,7 @@ export const hitchDmg = (e, id) => Math.max(1, Math.ceil((Number(e.damage) || 1)
 // A creature it may ride: an ordinary one, an elite, or (by decree) a guardian; never another beast with a body of its own, a boss of
 // the world, a person, anything flying, hidden or harmless, nor one another crown rides. `w.hostKind(kind)` (the game's: never a
 // one-of kind) has the last word.
-const NOT_HOST = Object.freeze(["worldBeast", "questingBeast", "landCrab", "croc", "hoopwarden", "bruiser", "lemurTroupe", "seaKind", "illusion", "mirrorClone", "ambient", "passiveBehavior", "stalker", "stalkerKin",
+const NOT_HOST = Object.freeze(["worldBeast", "questingBeast", "landCrab", "croc", "hoopwarden", "hingePair", "bruiser", "lemurTroupe", "seaKind", "illusion", "mirrorClone", "ambient", "passiveBehavior", "stalker", "stalkerKin",
   "stalkerDecoy", "gatePredator", "farArrayBoss", "farArraySummon", "fracWarden", "astralMount", "astralCompanionOf", "astralOwner", "mount", "untargetable", "hidden", "canopyActor", "skirmishId", "watcherBoss",
   "watcherReflection", "morphWorm", "pentFinaleBeast", "thrall", "dinoWild", "retreating", "passingBeast", "playing", "blobRemnant", "friendly", "flying", "aloft", "mothChrysalis", "seedRealmHeart", "gloomFinale", "beastHotelOpponent"]);
 const BIG_KINDS = Object.freeze(["unfolder", "belfry", "skyWhale", "greatOctopus", "mushroomGuy", "npc", "psychicCrystal", "astralWorm", "astralMirage", "voidWalker", "triceratops"]);

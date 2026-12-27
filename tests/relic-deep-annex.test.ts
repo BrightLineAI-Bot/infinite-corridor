@@ -43,7 +43,7 @@ function deepRecord(seed, boss = null) {
   return null;
 }
 const H = (save, id) => save.consequences.dungeons[id];
-const fell = (g) => { const e = g.enemies.find((e) => e.dungeonRole === "gateWarden" && !e.dead); assert.ok(e, "the floor's guardian stands"); e.hp = 0; e.dead = true; g.defeatEnemy(e); return e; };
+const fell = (g) => { const L = g.enemies.filter((e) => e.dungeonRole === "gateWarden" && !e.dead); assert.ok(L.length, "the floor's guardian stands"); for (const e of L) { if (e.hingePair) e.hingeTorn = true; /* the Hinge Pair as the floor's guardian (hinge-pair.ts): both masks, each its own life once torn */ e.hp = 0; e.dead = true; g.defeatEnemy(e); } return L[0]; };
 const at = (g, o) => { g.player.x = o.x; g.player.y = o.y; };
 // In at the door, floor by floor down to the relic's floor (felling each guardian), the guardian there, through the starburst.
 function down(g, save, q, { boss = null, stop = 0 } = {}) {
