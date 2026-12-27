@@ -1182,7 +1182,7 @@ export const MONSTER_PACK = {
     id: HITCH_KIND, prototypeOnly: true, noEcho: true, name: "The Hitchcrown", epithet: "The Crown That Rides", unique: true,
     stats: [170, 18, 0], form: { scale: .7 }, sizeClass: "small", movement: "walk", brain: "duelist",
     attacks: HITCH_MOVES, bossAttacks: [],
-    palette: ["#e8dcc2", "#8e1a22", "#ff3b3b", "#4a0c12"], render: HITCH_KIND, tags: ["parasite", "bone", "crown"],
+    palette: ["#e8dcc2", "#8e1a22", "#ff3b3b", "#4a0c12"], render: HITCH_KIND, tags: ["flesh", "parasite", "bone", "crown"],
     lore: "A crown no bigger than a crab, six tines of old bone round a wet red eye, and long red ribbons hanging from it like reins. It rides whatever it lands on, and whatever it rides runs faster, hits harder and will not flinch. It leaps from head to head in an arc you can see coming; struck in the air, it falls. Kill its mounts and it scuttles for the next. Left with none, it skitters on its own and spits its tines.",
   },
   // The Foundry Bailiffs (Tim, 2026-12-12): three robot bruisers on new land only, always together (bruisers.ts BRUISER_SPAWN), never ordinary

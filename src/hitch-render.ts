@@ -20,7 +20,7 @@ export const HITCH_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillSt
 // The art's sizes in tiles: the crown's width, its band's height, the tines (front and back), the eye, the thorns, the reins and legs; the
 // host's glow (× its scale) and its pulse; the crown's lift over its seat (tiles); the sprite cache's bound.
 export const HITCH_FORM = Object.freeze({ width: 1.05, band: .15, bandRy: .17, tine: .5, tineBack: .36, tineBase: .1, eye: .125, thorns: 8, thorn: .2, reins: 2, rein: .085, reinSway: .06,
-  legs: 6, leg: .24, glow: 1.15, glowAlpha: .6, glowPulse: .15, sit: .06, sprites: 24, dart: .28, scaleMin: .9, scaleMax: 1.4 });
+  legs: 6, leg: .24, glow: 1.15, glowAlpha: .6, glowPulse: .15, sit: .06, sprites: 24, dart: .42, scaleMin: .9, scaleMax: 1.4 });
 const sprites = new Map();
 export const hitchSpriteCount = () => sprites.size;
 const canMake = () => typeof document !== "undefined" && typeof document.createElement === "function";
@@ -58,7 +58,10 @@ function paintCrown(g, c, m, u, low) {
   g.beginPath(); g.ellipse(c, m - bh, rx, ry, 0, 0, Math.PI); g.lineTo(c - rx, m); g.ellipse(c, m, rx, ry, 0, Math.PI, 0, true); g.closePath();
   g.fillStyle = grad(g, c, m - bh - ry, c, m + ry, [[0, A.bone], [.55, A.boneMid], [1, A.boneShade]], A.boneMid); g.fill(); g.lineWidth = line; g.strokeStyle = A.outline; g.stroke();
   g.beginPath(); g.ellipse(c, m - bh, rx, ry, 0, .15, Math.PI - .15); g.strokeStyle = "rgba(255,250,235,.55)"; g.lineWidth = Math.max(1, u * .015); g.stroke();
-  if (!low) for (let i = 0; i < 5; i++) { const a = .3 + i * (Math.PI - .6) / 4, x = c + Math.cos(a) * rx, y = m - bh * .5 + Math.sin(a) * ry; g.beginPath(); g.ellipse(x, y, u * .025, bh * .32, 0, 0, TAU); g.fillStyle = A.boneDark; g.fill(); }
+  if (!low) { // a gold filigree line along the band, and gold studs between the tines, each with its glint
+    g.beginPath(); g.ellipse(c, m - bh * .5, rx * 1.0, ry, 0, .2, Math.PI - .2); g.strokeStyle = A.gold; g.lineWidth = Math.max(1, u * .012); g.stroke();
+    for (let i = 0; i < 5; i++) { const a = .3 + i * (Math.PI - .6) / 4, x = c + Math.cos(a) * rx, y = m - bh * .5 + Math.sin(a) * ry; g.beginPath(); g.ellipse(x, y, u * .028, bh * .3, 0, 0, TAU); g.fillStyle = A.gold; g.fill(); g.lineWidth = Math.max(.6, u * .008); g.strokeStyle = A.outline; g.stroke();
+      g.beginPath(); g.arc(x - u * .008, y - bh * .1, Math.max(.6, u * .008), 0, TAU); g.fillStyle = "rgba(255,248,210,.9)"; g.fill(); } }
   // the front tines
   for (const i of [2, 0, 1]) { const a = ang(i), bx = c + Math.cos(a) * rx * .95, by = m - bh + Math.sin(a) * ry * .95; tine(g, bx, by, F.tine * u * (i === 1 ? 1.12 : 1), F.tineBase * u, Math.cos(a) * .8, low, false); }
   // the eye at its heart: a socket of bone with a gold rim, a wet red iris, a dark slit, a bright catchlight
@@ -155,8 +158,8 @@ export function drawHitchGround(ctx, e, s, now, o = {}) {
   ctx.globalAlpha = 1;
   for (const q of Fx.darts) { if (!q.on) continue; const x = P(q.x), y = Q(q.y) - s * .3, sp = Math.hypot(q.vx, q.vy) || 1, L = s * HITCH_FORM.dart * .5, ux = q.vx / sp, uy = q.vy / sp;
     ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(x, Q(q.y), s * .12, s * .05, 0, 0, TAU); ctx.fill();
-    ctx.lineCap = "round"; ctx.strokeStyle = A.boneShade; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.moveTo(x - ux * L, y - uy * L); ctx.lineTo(x + ux * L, y + uy * L); ctx.stroke();
-    ctx.strokeStyle = A.dart; ctx.lineWidth = Math.max(1.2, s * .045); ctx.stroke(); ctx.fillStyle = A.tip; ctx.beginPath(); ctx.arc(x + ux * L, y + uy * L, Math.max(1.2, s * .03), 0, TAU); ctx.fill();
+    ctx.lineCap = "round"; ctx.strokeStyle = A.boneShade; ctx.lineWidth = Math.max(2.5, s * .1); ctx.beginPath(); ctx.moveTo(x - ux * L, y - uy * L); ctx.lineTo(x + ux * L, y + uy * L); ctx.stroke();
+    ctx.strokeStyle = A.dart; ctx.lineWidth = Math.max(1.5, s * .065); ctx.stroke(); ctx.fillStyle = A.tip; ctx.beginPath(); ctx.arc(x + ux * L, y + uy * L, Math.max(1.5, s * .045), 0, TAU); ctx.fill();
     if (!low && !quiet) { ctx.strokeStyle = A.sheen + ".35)"; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(x - ux * L * 2.2, y - uy * L * 2.2); ctx.lineTo(x - ux * L, y - uy * L); ctx.stroke(); } }
   for (const b of Fx.bursts) { if (!b.on) continue; const k = Math.min(1, b.t / Math.max(.01, b.life)), x = P(b.x), y = Q(b.y);
     ctx.globalAlpha = 1 - k; ctx.strokeStyle = b.kind === 1 ? A.spray + ".9)" : b.kind === 2 ? A.blaze : A.dust + ".8)"; ctx.lineWidth = Math.max(1, s * .05);

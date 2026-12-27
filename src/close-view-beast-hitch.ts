@@ -9,8 +9,8 @@ import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone
 import { HITCH, hitchFace } from "./hitchcrown.ts";
 
 export const HITCH_CV = Object.freeze({
-  closeViewScale: 1, // the crown is drawn at its own size in tiles (about one across)
-  R: .34, band: .11, tube: .05, tine: .36, tineBack: .28, tineBase: .045, eye: .075, rein: .7, reinW: .07, thorn: .16, halo: .44, legLen: .2,
+  closeViewScale: 1.3, // the crown a little over its own size (about a tile and a quarter across), so it reads over a host's head from the camera's distance
+  R: .34, band: .11, tube: .05, tine: .36, tineBack: .28, tineBase: .045, eye: .11, rein: .7, reinW: .07, thorn: .16, halo: .44, legLen: .2,
   // a card host's head over its feet: the standard view's seat (HITCH.body.seat × its scale) × `cardSeat` (its card stands a little taller)
   cardSeat: 1.15, sit: .04,
   tiers: Object.freeze({
@@ -24,7 +24,7 @@ const R = HITCH_CV, TAU = Math.PI * 2;
 export const HITCH_SKELETON = defineSkeleton([
   { name: 'root', parent: null, at: [0, 0, 0] },
   { name: 'crown', parent: 'root', at: [0, 0, 0] },
-  { name: 'eye', parent: 'crown', at: [R.R * .92, 0, R.band * .5] },
+  { name: 'eye', parent: 'crown', at: [R.R + .03, 0, R.band * .6] },
   { name: 'reinL', parent: 'crown', at: [-R.R * .2, R.R * .95, R.band * .4] }, { name: 'reinR', parent: 'crown', at: [-R.R * .2, -R.R * .95, R.band * .4] },
   { name: 'legs', parent: 'root', at: [0, 0, 0] },
   { name: 'halo', parent: 'root', at: [0, 0, 0] },
@@ -56,10 +56,11 @@ function buildHitchMesh(tier) {
   B.color(C.eye, E_EYE).ellipsoid({ at: [.012, 0, 0], radius: [.03, R.eye, R.eye * .9], rings: 5, seg: 12, minSeg: 10 });
   B.color(C.slit).box({ at: [.04, 0, 0], size: [.006, R.eye * .16, R.eye * .7], bevel: 0 });
   // the reins: a strip each, its first row on the crown and the rest on its rein bone (they sway and whip), a sheen strip down the middle
-  for (const [bone, side] of [['reinL', 1], ['reinR', -1]]) { const n = T.rein, grid = [], rows = [];
-    for (let r = 0; r <= n; r++) { const k = r / n, z = -k * R.rein, wv = R.reinW * (1 - k * .35); grid.push([[0, -wv / 2 * side, z], [0, wv / 2 * side, z]]); rows.push(['crown', bone, Math.min(1, k * 1.6)]); }
+  // (a sheet is authored in model bind space: each rein starts at its bone's bind place on the band's side and hangs from it)
+  for (const [bone, side] of [['reinL', 1], ['reinR', -1]]) { const n = T.rein, grid = [], rows = [], bw = HITCH_SKELETON.bindWorld, i = BI[bone], ox = bw[i * 3], oy = bw[i * 3 + 1], oz = bw[i * 3 + 2];
+    for (let r = 0; r <= n; r++) { const k = r / n, z = oz - k * R.rein, wv = R.reinW * (1 - k * .35); grid.push([[ox - wv / 2, oy, z], [ox + wv / 2, oy, z]]); rows.push(['crown', bone, Math.min(1, k * 1.6)]); }
     B.color(C.ribbon).sheet({ grid, rowBones: rows, tone: (r) => r % 2 ? C.ribbon : C.ribbonDark });
-    if (tier !== 'low') { const sg = [], sr = []; for (let r = 0; r <= n; r++) { const k = r / n, z = -k * R.rein; sg.push([[.006, -R.reinW * .1 * side, z], [.006, R.reinW * .1 * side, z]]); sr.push(['crown', bone, Math.min(1, k * 1.6)]); } B.color(C.sheen).sheet({ grid: sg, rowBones: sr }); } }
+    if (tier !== 'low') { const sg = [], sr = []; for (let r = 0; r <= n; r++) { const k = r / n, z = oz - k * R.rein; sg.push([[ox - R.reinW * .1, oy + side * .006, z], [ox + R.reinW * .1, oy + side * .006, z]]); sr.push(['crown', bone, Math.min(1, k * 1.6)]); } B.color(C.sheen).sheet({ grid: sg, rowBones: sr }); } }
   // six small legs (alone)
   if (T.legs) { B.bone('legs'); for (let i = 0; i < 6; i++) { const side = i < 3 ? 1 : -1, j = i % 3, a = (j - 1) * .6, ox = Math.cos(a) * R.R * .55, oy = side * R.R * .55;
     B.color(C.leg).box({ at: [ox, oy + side * R.legLen * .45, -.02], F: [1, 0, 0], U: [0, 0, 1], size: [.018, R.legLen * .5, .018], bevel: .2 });
@@ -94,7 +95,7 @@ export function sampleHitch(tr, e, env) {
   const dead = !!env.dead; if (dead && tr.deathAt == null) tr.deathAt = now; if (!dead) { tr.deathAt = null; tr.x = env.x; tr.y = env.y; tr.z = (Number(env.z) || 0) + hitchSeatZ(e, env); }
   const death = tr.deathAt == null ? 0 : (now - tr.deathAt) / R.deathMs; if (death >= 1) return null;
   const t = now / 1000 * (reduce ? R.quiet : 1), h = hitchFace(e), ride = e.hitchState === 'ride', alone = !ride && e.hitchState !== 'leap';
-  let want = Math.atan2(h.y, h.x); if (env.target && !dead && !ride) { const tx = env.target.x - e.x, ty = env.target.y - e.y; if (Math.hypot(tx, ty) > .2) want = Math.atan2(ty, tx); }
+  let want = Math.atan2(h.y, h.x); if (env.target && !dead) { const tx = env.target.x - e.x, ty = env.target.y - e.y; if (Math.hypot(tx, ty) > .2) want = Math.atan2(ty, tx); }
   if (!Number.isFinite(tr.yaw)) tr.yaw = want; tr.yaw = ease(tr.yaw, want, dt > 0 ? Math.min(1, dt * R.turnRate) : 1);
   if (!dead && Number.isFinite(tr.hp) && e.hp < tr.hp) tr.hitAt = now; tr.hp = e.hp; const hT = (now - tr.hitAt) / 1000, hit = hT < .3 ? kick(hT, 18, 10) : 0;
   const crouch = clamp01(Number(e.hitchCrouch) || 0), lash = Math.max(-1, Math.min(1, Number(e.hitchLash) || 0)), hs = Math.max(.6, Number(e.hitchHostScale) || 1), k = ride ? Math.max(.9, Math.min(1.4, Math.pow(hs, .35))) : 1;
