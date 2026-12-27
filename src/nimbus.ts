@@ -118,6 +118,19 @@ export const NIMBUS_WORDS = f({
   lattice: "The Nimbus lives in the Transit Lattice now: set or clear it there.",
   handed: "The Transit Lattice draws the Nimbus in: it holds one of its passive slots now.",
   full: "The Transit Lattice draws the Nimbus in, but every passive slot is set: clear one in the Lattice to ride it again.",
+  // Held, but something else carries her (nimbusAside): it waits until she is on her own feet again.
+  aside: f({
+    suit: "The power armor carries you, not the Nimbus: fold it away (the Robot button) to ride.",
+    robot: "The robot carries you, not the Nimbus: fold it away (the Robot button) to ride.",
+    drone: "The drone carries you, not the Nimbus: dock it to ride.",
+    mount: "Your mount carries you, not the Nimbus: dismount to ride.",
+    rig: "The Strider Rig carries you, not the Nimbus: step off it to ride.",
+    boat: "Aboard, the Nimbus waits: go ashore to ride.",
+    glide: "Gliding, the Nimbus waits: land to ride.",
+    dive: "Diving, the Nimbus waits: surface to ride.",
+    mire: "Under the ground, the Nimbus waits: come up to ride.",
+  }),
+  unfolds: "The Nimbus drifts aside while it carries you.",
 });
 // Its own slot (before the Lattice opens): equip (ride) or unequip. Free.
 export function nimbusWear(save, on) {
@@ -153,14 +166,26 @@ export function nimbusMove(save, base) {
 // Her movement bonus with the Nimbus's part, only while she rides the cloud (game.ts movement).
 export const nimbusSpeed = (game, base) => (Number(base) || 0) + (nimbusRiding(game) ? nimbusMove(game.save, base) : 0);
 // Is she riding the cloud now (on her own feet, nothing else carrying her)? Mounts override it (Tim, 2026-12-19): a mount, the
-// Strider Rig, a boat, the robot or drone; so do the glider, the drone's lift, a dive and Mire Walk. Over water she rides as she
+// Strider Rig, a boat, the robot (not the power armor: Tim, 2026-12-27) or drone; so do the glider, the drone's lift, a dive and Mire Walk. Over water she rides as she
 // walks: swimming is her own (the cloud changes nothing about it).
-export function nimbusRiding(game) {
-  const s = game?.save, p = game?.player; if (!s || !p || !nimbusHeld(s) || !(Number(p.hp) > 0)) return false;
-  if ((game.area === "overworld" && aboard(s)) || striderRiding(s) || game.mountRide?.() || game.mechUp?.() || game.droneUp?.()) return false;
-  if (game.glide || game.droneLift || game.map?.underwater || game.beastPass?.dive) return false;
-  return true;
+export const nimbusRiding = (game) => nimbusAside(game) === "";
+// Why she is not riding it now: "" riding; "off" not held (or no game); "down" fallen; else what carries her in its place, a key
+// of NIMBUS_WORDS.aside (said on the Arcanum's and the Lattice's Nimbus cards, so a held Nimbus never just seems not to work: Tim,
+// 2026-12-27, in the power armor, "it's not activated... I can't see it"). A constant string: no allocation.
+export function nimbusAside(game) {
+  const s = game?.save, p = game?.player; if (!s || !p || !nimbusHeld(s)) return "off"; if (!(Number(p.hp) > 0)) return "down";
+  if (game.area === "overworld" && aboard(s)) return "boat";
+  if (striderRiding(s)) return "rig";
+  if (game.mountRide?.()) return "mount";
+  if (game.mechUp?.() && s.mech?.empowered !== true) return "robot"; // the power armor (the empowered robot, worn) carries the Nimbus (Tim, 2026-12-27: "let the Nimbus work in the power armor")
+  if (game.droneUp?.() || game.droneLift) return "drone";
+  if (game.glide) return "glide";
+  if (game.map?.underwater) return "dive";
+  if (game.beastPass?.dive) return "mire";
+  return "";
 }
+// The line for a held Nimbus she is not riding now, or "" (riding, not held, or fallen).
+export const nimbusWhyNot = (game) => NIMBUS_WORDS.aside[nimbusAside(game)] || "";
 // The height levels she rides up without a jump now (game.ts sets player.stepUp from it each frame, the rig's own value while she
 // rides the rig): NIMBUS.stepUp while she rides the cloud, else 0. Swimming it still lifts her out onto a bank (Tim, 2026-12-26: "it
 // can help you get out of water"); `nimbusStepNot` then says what it never lifts her onto: the water kinds (NIMBUS_WET), so swimming

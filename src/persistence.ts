@@ -1,4 +1,4 @@
-import { freshSave, migrateSave, unsupportedVersion, compactedAreas } from "./types.ts";
+import { freshSave, migrateSave, unsupportedVersion, compactedAreas, cooledSaves } from "./types.ts";
 import { ensureProductionTriceratops } from "./beast-mounts.ts";
 import { startJourney } from "./progression.ts";
 import { setWayfarerBody } from "./journey-start.ts";
@@ -631,6 +631,9 @@ export async function loadSave(){activeSlot=getActiveSlot();try{await migrateLeg
   // Release 555: a journey read from the database already has its areas stored there, so the first autosave need not write
   // them all again: each loaded area is its own stored copy until the game replaces it.
   if(chosen===fromDb.save&&assembled.has(stored)){primeStoredAreas(slotKey(activeSlot),chosen);primeJournal(slotKey(activeSlot),stored,chosen)}
+  // Cold areas (types.ts COLD_AREAS): a journey whose load cooled sections keeps the stored journey, as it was, as a recovery
+  // copy before anything is written over it (once per load that cools; a failure to keep it is logged and the load goes on).
+  if(chosen===fromDb.save&&cooledSaves.has(chosen))try{await snapshotRecovery(activeSlot,stored,true)}catch(error){console.warn("Keeping a recovery copy failed",error)}
   return ensureProductionTriceratops(chosen)}
 function primeStoredAreas(key,save){const areas=save?.session?.areas;if(!areas||typeof areas!=="object")return;const known=new Map();for(const[k,area]of Object.entries(areas)){if(!area||typeof area!=="object"||compactedAreas.has(area))continue;/* perf pack: an area migrateSave compacted is written again */areaCopies.set(area,area);known.set(k,area)}storedAreas.set(key,known)}
 export function createSlotWriteCoordinator(writer){let chain=Promise.resolve(),queued=new Map();return{enqueue(slot,snapshot){queued.set(slot,snapshot);chain=chain.catch(()=>{}).then(async()=>{const batch=[...queued];queued=new Map();for(const[key,value]of batch)await writer(key,value)});return chain},flush(){return chain}}}

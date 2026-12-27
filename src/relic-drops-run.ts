@@ -1,6 +1,7 @@
 // Relic drops on the Game (relic-drops.ts holds the table and the rules). game.ts defeatEnemy calls relicDropOnKill once per
 // rewarded kill, after the kill's other loot; nothing here runs per frame.
 import { RELIC_DROPS, relicDropClass, rollRelicDrop, relicDropDetail } from './relic-drops.ts';
+import { AUTO_SALVAGE } from './smithy.ts'; // auto-salvage's relic banner (2026-12-27)
 import { lootBonus, deepShaft } from './the-deep.ts'; // (2026-12-24) RELIC_POWER: a drop's ordinary power, as obtainDrop's
 import { bladeItem, injectorItem } from './trephining-blade-find.ts';
 import { rampartItem } from './rampart-staff-find.ts';
@@ -51,7 +52,8 @@ export function relicDropOnKill(game, e, store) {
   if (!drop) return null;
   const r = typeof store === 'function' ? store(drop.item) : null, stored = r?.stored !== false;
   if (r?.spare?.length && typeof game.noteSpare === 'function') game.noteSpare(r.spare);
-  const detail = `${relicDropDetail(drop.item, stored)}${drop.strong ? ' · stronger than the one you have equipped' : ''}`; // RELIC_POWER's rare strong roll
-  (game.questNotices ||= []).push({ title: RELIC_DROPS.banner, detail, kind: 'discovery relic' }); // 'relic': its own brass banner (styles.css #eventBanner.relic; presentation polish 2026-12-12)
+  const auto = !stored && r?.salvaged === drop.item && r?.auto?.length > 0 && typeof game.autoRelicTail === 'function' ? game.autoRelicTail(drop.item) : null; // auto-salvage took it (smithy.ts AUTO_SALVAGE.relicNotice): said so, with its forge
+  const detail = `${relicDropDetail(drop.item, stored, auto)}${drop.strong ? ' · stronger than the one you have equipped' : ''}`; // RELIC_POWER's rare strong roll
+  (game.questNotices ||= []).push({ title: auto ? AUTO_SALVAGE.relicNotice.title : RELIC_DROPS.banner, detail, kind: 'discovery relic' }); // 'relic': its own brass banner (styles.css #eventBanner.relic; presentation polish 2026-12-12)
   return { ...drop, stored, detail };
 }

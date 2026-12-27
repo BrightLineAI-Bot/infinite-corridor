@@ -6,6 +6,10 @@
 // burning iris (emissive channel 1) with a dark slit and fiery veins round it (channel 2). The spokes it throws fly as two javelin bones
 // (`jav0`, `jav1`). Its fireballs and beams are cards (drawHoopCloseFx). It reads only the pose contract (hoopwarden.ts): nothing here
 // changes timing, damage, reach or targeting. Reduced motion: the rings turn slowly and nothing shimmers.
+// Wheels Within Wheels and Hoop Lash (2026-12-27): a third, small ring (`ringCore`, full tier) hugs the eye. Its three ring bones leave the
+// rig when the game's rings do (e.hoopFx.rings): shuddering apart in a windup, a rolled ring stood on its edge rolling, a disc laid flat
+// and spinning at `discLift`, a lashed ring spinning like a saw at the end of its tether; drawHoopCloseFx adds a fiery glow to each disc,
+// the tether as a row of cards from the eye, and a card for each ring a coarser tier has no bone for.
 import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, kick } from "./close-view-beast-rig.ts";
 import { HOOP, hoopHeading } from "./hoopwarden.ts";
 
@@ -13,14 +17,15 @@ export const HOOP_RIG = Object.freeze({
   closeViewScale: 1, // the wheel is already its own size in tiles (HOOP.body.radius, about two tiles across)
   R: HOOP.body.radius, halfR: HOOP.body.halfRadius, tube: .085, spoke: .035, central: .27, bladeOut: .22,
   inner: .68, tilt: .5, tiltAngle: .8, innerRate: 1.2, tiltRate: -1.8, fireRings: 3, quiet: .12,
+  core: .42, coreRate: 2.6, coreTilt: -.5, part: .45, discLift: .6, discSpin: 11, lashSpin: 9, tetherCards: 7, ringCards: 14,
   // per tier: the rings' segments round and round their tube, the eyes on each ring, both faces of the rim or one, the eye's veins
   tiers: Object.freeze({
-    full: Object.freeze({ rim: [28, 6], inner: [22, 5], tilt: [18, 4], rimEyes: 10, faces: 2, innerEyes: 6, tiltEyes: 4, veins: 9 }),
-    balanced: Object.freeze({ rim: [12, 4], inner: [10, 3], tilt: null, rimEyes: 4, faces: 1, innerEyes: 0, tiltEyes: 0, veins: 3 }),
-    low: Object.freeze({ rim: [12, 3], inner: null, tilt: null, rimEyes: 4, faces: 1, innerEyes: 0, tiltEyes: 0, veins: 0 }),
+    full: Object.freeze({ rim: [28, 6], inner: [22, 5], tilt: [18, 4], core: [14, 3], rimEyes: 10, faces: 2, innerEyes: 6, tiltEyes: 4, coreEyes: 2, veins: 9 }),
+    balanced: Object.freeze({ rim: [12, 4], inner: [10, 3], tilt: null, core: null, rimEyes: 4, faces: 1, innerEyes: 0, tiltEyes: 0, coreEyes: 0, veins: 3 }),
+    low: Object.freeze({ rim: [12, 3], inner: null, tilt: null, core: null, rimEyes: 4, faces: 1, innerEyes: 0, tiltEyes: 0, coreEyes: 0, veins: 0 }),
   }),
   turnRate: 6, deathMs: 1400, hitMs: 300,
-  cards: Object.freeze({ ball: 0xffa030, ballHot: 0xfff2c0, beam: 0xff6a20, beamHot: 0xfff6dc, aim: 0xff82d2, maxBeamCards: 24 }),
+  cards: Object.freeze({ ball: 0xffa030, ballHot: 0xfff2c0, beam: 0xff6a20, beamHot: 0xfff6dc, aim: 0xff82d2, maxBeamCards: 24, ring: 0xb98a3e, disc: 0xff7a1e }),
 });
 const R = HOOP_RIG, TAU = Math.PI * 2;
 export const HOOP_SKELETON = defineSkeleton([
@@ -29,11 +34,12 @@ export const HOOP_SKELETON = defineSkeleton([
   { name: 'rimA', parent: 'wheel', at: [0, 0, 0] }, { name: 'rimB', parent: 'wheel', at: [0, 0, 0] },
   ...Array.from({ length: 4 }, (_, i) => ({ name: 'spoke' + i, parent: 'wheel', at: [0, 0, 0] })),
   ...Array.from({ length: 4 }, (_, i) => ({ name: 'blade' + i, parent: 'wheel', at: [0, 0, 0] })),
-  { name: 'ringIn', parent: 'root', at: [0, 0, R.R] }, { name: 'ringTilt', parent: 'root', at: [0, 0, R.R] },
+  { name: 'ringIn', parent: 'root', at: [0, 0, R.R] }, { name: 'ringTilt', parent: 'root', at: [0, 0, R.R] }, { name: 'ringCore', parent: 'root', at: [0, 0, R.R] },
   { name: 'eye', parent: 'root', at: [0, 0, R.R] },
   { name: 'jav0', parent: 'root', at: [0, 0, .45] }, { name: 'jav1', parent: 'root', at: [0, 0, .45] },
 ]);
 const BI = HOOP_SKELETON.index, E_EYE = 1, E_VEIN = 2;
+const RING_BONES = Object.freeze(['ringIn', 'ringTilt', 'ringCore']), RING_RATE = Object.freeze([R.innerRate, R.tiltRate, R.coreRate]), RING_TILT = Object.freeze([0, R.tiltAngle, R.coreTilt]), RING_FRAC = Object.freeze([R.inner, R.tilt, R.core]);
 const C = Object.freeze({ rim: 0xb98a3e, rimDark: 0x7a5226, bone: 0xe9dcc0, boneDark: 0xa8987a, blade: 0xd8dde2, white: 0xf4ecd8, iris: 0xc98a2a, pupil: 0x140c06, socket: 0x1c0f08, fire: 0xff6a12, vein: 0xff3a12, slit: 0x0c0402 });
 const spokeAngle = (i) => (i / 4) * TAU + Math.PI / 4;
 const bladeAngle = (i) => (i / 4) * TAU + .4;
@@ -66,7 +72,7 @@ function buildHoopMesh(tier) {
     B.bone('blade' + i).color(C.blade).slab({ at: [c * (R.R - .04), 0, s * (R.R - .04)], F: [-s, 0, c], U: [c, 0, s], thick: .03, points: [[-.13, 0], [.09, 0], [-.02, R.bladeOut]] }); }
   const inner = (bone, rr, spec, eyes) => { if (!spec) return; torus(B, rr, R.tube * .7, spec[0], spec[1], C.rim, () => bone); B.bone(bone);
     for (let i = 0; i < eyes; i++) { const a = (i + .25) / eyes * TAU, c = Math.cos(a), s = Math.sin(a); eyeDisc(B, [c * (rr + R.tube * .7), 0, s * (rr + R.tube * .7)], [c, 0, s], [0, 1, 0], R.tube * .8); } };
-  inner('ringIn', R.R * R.inner, T.inner, T.innerEyes); inner('ringTilt', R.R * R.tilt, T.tilt, T.tiltEyes);
+  inner('ringIn', R.R * R.inner, T.inner, T.innerEyes); inner('ringTilt', R.R * R.tilt, T.tilt, T.tiltEyes); inner('ringCore', R.R * R.core, T.core, T.coreEyes);
   // the central eye (its bone looks along +f): a dark socket, the burning iris, the slit, the veins
   B.bone('eye').color(C.socket).lathe({ at: [-.03, 0, 0], F: [1, 0, 0], U: [0, 0, 1], rings: [[-.05, 0], [-.05, R.central * 1.15], [.0, R.central * 1.15]], seg: tier === 'low' ? 8 : 12, smooth: false });
   B.color(C.fire, E_EYE).ellipsoid({ at: [0, 0, 0], radius: [.045, R.central, R.central * .92], rings: 6, seg: 16, minSeg: 16 }); // round at every tier (a coarse one reads as a sign)
@@ -110,10 +116,18 @@ export function sampleHoop(tr, e, env) {
   for (let i = 0; i < 4; i++) show('spoke' + i, keep(i) && !(i % 2 === 0 && i / 2 < out));
   const blades = clamp01(Number(e.hoopBlades) || 0);
   for (let i = 0; i < 4; i++) { const a = bladeAngle(i), o = (blades - 1) * R.bladeOut; setOffset(P, BI['blade' + i], Math.cos(a) * o, 0, Math.sin(a) * o); P.scl[BI['blade' + i]] = blades > .02 && (half !== 1 || Math.sin(a) > 0) && (half !== 2 || Math.sin(a) < 0) ? 1 : .001; resolveBone(P, BI['blade' + i]); }
-  // the inner rings: each turns on its own axis round the hub (faster in the Fire Wheel); a half-wheel has none
-  const rate = fire ? R.fireRings : 1;
-  for (const [name, r0, tilt] of [['ringIn', R.innerRate, 0], ['ringTilt', R.tiltRate, R.tiltAngle]]) {
-    setOffset(P, BI[name], 0, hubR, hubZ); setEuler(P, BI[name], t * r0 * rate, flat * Math.PI / 2 * (fire ? 1 : 0), tilt); P.scl[BI[name]] = half || dead ? .001 : 1; resolveBone(P, BI[name]); }
+  // the inner rings: each turns on its own axis round the hub (faster in the Fire Wheel); the eyed half keeps the core ring, the other
+  // half none. A ring the game has away from the body (e.hoopFx.rings) is posed where it is: rolled, flown flat, or lashed.
+  const rate = fire ? R.fireRings : 1, cyw = Math.cos(yaw), syw = Math.sin(yaw), rings = e.hoopFx?.rings;
+  for (let j = 0; j < 3; j++) { const name = RING_BONES[j], bi = BI[name], q = rings?.[j], keepIt = !dead && (half === 0 || (half === 1 && j === 2));
+    setOffset(P, bi, 0, hubR, hubZ + (half === 1 ? .1 : 0)); setEuler(P, bi, t * RING_RATE[j] * rate, flat * Math.PI / 2 * (fire ? 1 : 0), RING_TILT[j]); P.scl[bi] = keepIt ? 1 : .001;
+    if (keepIt && q?.on) {
+      if (q.state === 'seat') { if (q.u > 0) { const sh = reduce ? 0 : Math.sin(now / 23 + j * 2) * .03 * q.u, fx = q.ax * R.part * q.u / S, fy = q.ay * R.part * q.u / S; setOffset(P, bi, fx * cyw + fy * syw + sh, -fx * syw + fy * cyw + hubR, hubZ + sh); } }
+      else { const wx = (q.x - e.x) / S, wy = (q.y - e.y) / S, fx = wx * cyw + wy * syw, fy = -wx * syw + wy * cyw, rr = R.R * RING_FRAC[j];
+        if (q.kind === 'lane') { setOffset(P, bi, fx, fy, rr - R.R); setEuler(P, bi, Math.atan2(q.ay, q.ax) - yaw, -q.roll / Math.max(.1, rr * S), 0); }
+        else if (q.kind === 'lash') { setOffset(P, bi, fx, fy, hubZ + (half === 1 ? .1 : 0)); setEuler(P, bi, q.ang + Math.PI / 2 - yaw, reduce ? 0 : now / 1000 * R.lashSpin * (q.spin || 1), 0); }
+        else { setOffset(P, bi, fx, fy, R.discLift - R.R); setEuler(P, bi, reduce ? j : now / 1000 * R.discSpin * (q.spin || 1), 0, Math.PI / 2); } } }
+    resolveBone(P, bi); }
   // the central eye: stable, never turning with the rings; it looks at her (or along its heading)
   let ew = Math.atan2(h.y, h.x); if (env.target && !dead) { const tx = env.target.x - e.x, ty = env.target.y - e.y; if (Math.hypot(tx, ty) > .2) ew = Math.atan2(ty, tx); }
   const B = e.hoopFx?.beam; if (B?.on) ew = B.a; // a beam: the eye looks down it
@@ -125,7 +139,7 @@ export function sampleHoop(tr, e, env) {
     if (!q?.on || dead) { P.scl[BI[name]] = .001; resolveBone(P, BI[name]); continue; }
     const wx = (q.x - e.x) / S, wy = (q.y - e.y) / S; setOffset(P, BI[name], wx * cy + wy * sy, -wx * sy + wy * cy, 0); setEuler(P, BI[name], Math.atan2(q.ay, q.ax) - yaw, reduce ? 0 : now / 1000 * 18, 0); P.scl[BI[name]] = 1; resolveBone(P, BI[name]); }
   writeSkin(P);
-  const F = tr.frame, life = dead ? 1 - span(death, .5, 1) : 1, att = e.pack?.attack, burn = e.hoopState === 'flat' ? 1.6 : att === 'hoopLance' || att === 'hoopSear' || fire ? 1.45 : 1.1;
+  const F = tr.frame, life = dead ? 1 - span(death, .5, 1) : 1, att = e.pack?.attack, burn = e.hoopState === 'flat' ? 1.6 : e.hoopState === 'bare' ? 1.75 : att === 'hoopLance' || att === 'hoopSear' || fire ? 1.45 : 1.1;
   F.emitK[0] = life * burn * (1 + (reduce ? 0 : .12 * Math.sin(now / 300))); F.emitK[1] = life * burn * .9; F.emitK[2] = 0; F.emitK[3] = 0;
   F.emitA[0] = 1; F.emitA[1] = 1; F.emitA[2] = 1; F.emitA[3] = 0;
   F.tier = env.tier || 'full'; F.mesh = hoopMesh(F.tier); F.skin = P.skin; F.alpha = life;
@@ -142,6 +156,17 @@ export function drawHoopCloseFx(enemies, card, reduce = false, now = 0) {
   for (const e of enemies || []) {
     if (e.kind !== 'hoopwarden' || e.dead || !e.hoopFx) continue; const F = e.hoopFx;
     for (const q of F.fire || []) { if (!q.on) continue; card(q.x + .5, q.y + .62, .25, .65, .2, 11, 1, Cd.ball, 0); card(q.x + .5, q.y + .62, .35, .55, .1, 11, 1, Cd.ballHot, 0); }
+    // its rings away from the body: a disc's fiery glow (and a card for the ring itself, which a coarser tier has no bone for); a lashed
+    // ring's tether as a row of cards from the eye
+    for (const q of F.rings || []) { if (!q.on || q.state === 'seat') continue; const x = q.x + .5, y = q.y + .62, rr = R.R * RING_FRAC[q.which], n = R.ringCards, flick = reduce ? 1 : 1 + .15 * Math.sin(now / 45 + q.which), dot = rr * TAU / n * .75;
+      if (q.kind === 'lane') { // rolled on its edge, in the plane of its lane, its rim turning
+        const turn = q.roll / Math.max(.1, rr); for (let i = 0; i < n; i++) { const a = turn + i / n * TAU, c = Math.cos(a) * rr, z = rr + Math.sin(a) * rr; card(x + q.ax * c, y + q.ay * c, z - dot, z + dot, dot, 11, 1, i % 3 ? Cd.ring : Cd.ballHot, 0); } continue; }
+      const lash = q.kind === 'lash', z = lash ? HOOP.body.radius * (e.hoopHalf ? .85 : 1) : R.discLift, spin = reduce ? 0 : now / 1000 * (lash ? R.lashSpin : R.discSpin) * (q.spin || 1);
+      if (lash) { const tx = Math.cos(q.ang + Math.PI / 2), ty = Math.sin(q.ang + Math.PI / 2); // upright, edge along its swing, spinning like a saw
+        for (let i = 0; i < n; i++) { const a = spin + i / n * TAU, c = Math.cos(a) * rr, zz = z + Math.sin(a) * rr; card(x + tx * c, y + ty * c, zz - dot * flick, zz + dot * flick, dot, 11, .95, i % 2 ? Cd.disc : Cd.ballHot, 0); }
+        const hx = e.x + .5, hy = e.y + .62; for (let i = 1; i < R.tetherCards; i++) { const k = i / R.tetherCards; card(hx + (x - hx) * k, hy + (y - hy) * k, z - .05, z + .05, .09, 11, .95, Cd.beam, 0); } continue; }
+      for (let i = 0; i < n; i++) { const a = spin + i / n * TAU; card(x + Math.cos(a) * rr, y + Math.sin(a) * rr, z - dot * .6 * flick, z + dot * .6 * flick, dot, 11, .95, i % 2 ? Cd.disc : Cd.ballHot, 0); } // a disc: flat, a ring of fire
+      card(x, y, z - .05, z + .05, rr * .9, 11, .35, Cd.disc, 0); }
     const B = F.beam; if (!B?.on) continue;
     const len = Math.min(B.len, 34), n = Math.min(Cd.maxBeamCards, Math.max(4, Math.ceil(len / .7))), z = HOOP.body.radius * (e.hoopHalf ? .85 : 1), c = Math.cos(B.a), s = Math.sin(B.a), flick = reduce ? 1 : 1 + .1 * Math.sin(now / 40);
     for (let i = 1; i <= n; i++) { const d = len * i / n, x = B.x + .5 + c * d, y = B.y + .62 + s * d;
