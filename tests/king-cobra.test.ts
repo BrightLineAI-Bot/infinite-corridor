@@ -38,7 +38,7 @@ test('the row: listed after the Queen, chance 0 (the pacing sum unchanged), minD
 });
 
 test('the pool: the total is the rows\' own (busy beasts at busyShare); one hashed pick among the free eligible beasts, equal weights but the dinosaurs\' ring rule', () => {
-  assert.deepEqual([POOL.version, POOL.busyShare, POOL.busyFrom, POOL.weight.dinoInner], [2, .5, 8, DINO_ROAMING.inner]); // version 2 (2026-12-26): the rotation (tests/beast-unstick.test.ts); a fresh save has met no beast, so every weight here is the same
+  assert.deepEqual([POOL.version, POOL.busyShare, POOL.busyFrom, POOL.weight.dinoInner], [3, .5, 8, DINO_ROAMING.inner]); // version 2 (2026-12-26): the rotation (tests/beast-unstick.test.ts); version 3 (2026-12-27): the roam (tests/boss-roam.test.ts); a fresh save has met no beast, so every weight here is the same
   const s = freshSave(); s.seed = 'POOL-C'; ensureWorldBeasts(s); s.perception = { aperture: 1e6 }; const all = () => true, none = () => false;
   for (const at of [[9, 5], [FAR_REALMS.start + 9, 5]]) {
     const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, ...at)); assert.ok(ids.includes('kingCobra') && ids.includes('machineQueen'));
@@ -52,8 +52,8 @@ test('the pool: the total is the rows\' own (busy beasts at busyShare); one hash
   const picks = {}; let claims = 0;
   for (let i = 0; i < 40000; i++) { const at = [FAR_REALMS.start + 7 + (i % 400), 3 + Math.floor(i / 400)], id = poolClaim(s, ...at, all); assert.equal(poolClaim(s, ...at, all), id);
     if (id) { claims++; picks[id] = (picks[id] || 0) + 1; } }
-  const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, FAR_REALMS.start + 9, 5) && !POOL_FRESH_IDS.includes(id) /* the Unfolder (2026-12-26): only on ground entered for the first time */), mean = claims / ids.length;
-  for (const id of ids) assert.ok(picks[id] > mean * .75 && picks[id] < mean * 1.25, `${id}: ${picks[id]} (mean ${mean.toFixed(0)})`);
+  const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, FAR_REALMS.start + 9, 5) /* since POOL version 3 (2026-12-27) the Unfolder and the Belfry too, at their home boost's mild lean */), mean = claims / ids.length;
+  for (const id of ids) assert.ok(picks[id] > mean * .75 && picks[id] < mean * 1.25 * (POOL_FRESH_IDS.includes(id) ? POOL.roam.home[id] : 1), `${id}: ${picks[id]} (mean ${mean.toFixed(0)})`);
   for (let i = 0; i < 3000; i++) { const id = poolClaim(s, 20 + i, 7, (k) => k !== 'kingCobra'); assert.notEqual(id, 'kingCobra', 'never a busy beast'); }
   assert.ok(poolRoll(s, 20, 7) !== poolRoll({ ...s, seed: 'OTHER' }, 20, 7));
 });
