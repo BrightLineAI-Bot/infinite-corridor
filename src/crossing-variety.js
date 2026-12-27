@@ -14,7 +14,7 @@
 // three, their squad and sentry) or the Augerjaw, rolled once on this stream and pinned `kin` on its history. A version 1 crossing
 // never rolls it; its plan, masonry and roster are version 2's too (the same rolls on the same stream).
 // Everything here is pure and keyed by seed and id; balance and colours are data.
-import { hashSeed } from "./random.js?v=r1454-901da6b8ce25";
+import { hashSeed } from "./random.js?v=r1455-dec1b256e7f2";
 
 const f = (o) => { for (const v of Object.values(o)) if (v && typeof v === "object" && !Object.isFrozen(v)) f(v); return Object.freeze(o); };
 

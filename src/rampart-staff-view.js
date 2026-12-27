@@ -12,8 +12,8 @@
 // a warm amber glow along the staff and a ring of amber marks at her feet; the Ironwood Guard (the staff held across her, a bright
 // edge while the Riposte window is open), the Riposte's flash, Groundswell's sweeping ring, Stonewake's ring and its fissure, the
 // slam's crack and the Keynote's ring. Reduced motion holds every turn, shimmer and pulse still; the low tier drops the second layers.
-import { RAMPART_STAFF as R, rampartBand, rampartBands, ironwoodOn, riposteOpen } from './rampart-staff.js?v=r1454-901da6b8ce25';
-import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf } from './charge-ring.js?v=r1454-901da6b8ce25';
+import { RAMPART_STAFF as R, rampartBand, rampartBands, ironwoodOn, riposteOpen } from './rampart-staff.js?v=r1455-dec1b256e7f2';
+import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf } from './charge-ring.js?v=r1455-dec1b256e7f2';
 
 const f = Object.freeze, L = R.look;
 const TAU = Math.PI * 2;

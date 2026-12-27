@@ -45,11 +45,11 @@
 // are saved for exact resume (savedMageMaster, in the area they stand), orbs, rings, pending Echo copies and flashes in flight are not (a reload ends
 // them). A pause stops it all (update time). A new area clears it. Reduced motion and safe mode hold the mages still; the low
 // quality tier drops the motes and trails.
-import { unharmablePerson } from "./townsfolk.js?v=r1454-901da6b8ce25";
-import { weaponKey } from "./items.js?v=r1454-901da6b8ce25";
-import { latticePassives } from "./transit-lattice.js?v=r1454-901da6b8ce25";
-import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.js?v=r1454-901da6b8ce25";
-import { ladderPerfect, windowOf, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1454-901da6b8ce25"; // the shared charge ring and perfect window (2026-12-16)
+import { unharmablePerson } from "./townsfolk.js?v=r1455-dec1b256e7f2";
+import { weaponKey } from "./items.js?v=r1455-dec1b256e7f2";
+import { latticePassives } from "./transit-lattice.js?v=r1455-dec1b256e7f2";
+import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.js?v=r1455-dec1b256e7f2";
+import { ladderPerfect, windowOf, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1455-dec1b256e7f2"; // the shared charge ring and perfect window (2026-12-16)
 
 const f = Object.freeze;
 export const MAGE_MASTER = f({
