@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1463 — Bramble Wake's thickets
+
+Tim, 2026-12-27: "instead of leaving so many things... it leaves like 3, and... the roots should reach out and attack... I don't really like how it spider webs. It could be just green bramble... a little bit tighter... right now we're just leaving a bunch of visual noise on the floor that isn't doing damage".
+
+**CODE:** `echoes.ts BRAMBLE_WAKE` gains `maxPatches` 3, `lashReach` 2.6, `snare` .1, `snareMs` 1200 (`slowRadius` 1.6 → 1.4). `layBramble` lays a `kind: "bramble"` echo patch (not `web`) where the dodge began; past `maxPatches` the oldest withers early. Then ("when it leaves, it shoots a root"; "the second dodge pop is too much damage, but I want the roots to mean something"): `brambleRoot` runs as each thicket withers (its `slowMs` spent in `tickEchoes`, or withered early by `layBramble`) and snares the nearest foe within `lashReach` with no damage: `glyphSlow` at `snare` for `snareMs` (marked `brambleSnaredUntil`), plus a `brambleRoot` glyph visual. It slows foes inside while it stands. `renderer.ts` draws the thicket as green thorned stems with buds (`drawEchoPatches`) and the root as a curved green root (`brambleRoot` glyph visual).
+
+**BOUNDARY:** only `until` is timed, so a pause shifts a thicket whole; echo patches are runtime only (no save change). The dodge pop under the nearest foe is unchanged. Veil Spinner's and the Morphing Blob's webs are unchanged.
+
 ## Release 1462 — the Wandering Belfry and the part-break framework
 
 Tim (2026-12-26) asked for new non-traditional world bosses and mid-bosses with significant movesets; the Wandering Belfry is the catalogue's W1, built on his "Okay, keep going with the bosses". It lands the shared part-break code.
