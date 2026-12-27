@@ -318,6 +318,14 @@ export function searingBleed(game, e, amount) {
   if (!b) { for (const q of K.bleeds) if (!q.on) { b = q; break; } if (!b) { b = K.bleeds[0]; for (const q of K.bleeds) if (q.left < b.left) b = q; } b.on = true; b.foe = e; b.tick = 0; b.amount = 0; }
   b.left = B.kindled.bleed.seconds * relicStatusDuration(game.save); b.amount = Math.max(b.amount, amount); return b; // the Timemaster's Garb: the full time x its stretch, never compounding
 }
+// Movement Mastery (movement-mastery.ts, Tim 2026-12-27: "a blood bleed that spreads with the Trephining Blade"): a dodge pop struck
+// `e` for `amount`: Searing Bleed at `share` of it, and a foe already bleeding spreads its bleed to the nearest foe within `spread`
+// tiles that is not (once a pop). Returns the foes bled (0-2).
+export function bladePopBleed(game, e, amount, share, spread) {
+  if (!e || e.dead || !(amount > 0)) return 0; const was = bleedingFoe(game, e); if (!searingBleed(game, e, amount * share)) return 0; if (!was) return 1;
+  let to = null, best = spread; for (const q of game.enemies || []) { if (q === e || !hittable(q) || bleedingFoe(game, q)) continue; const d = Math.hypot(fx(q) - fx(e), fy(q) - fy(e)); if (d <= best) { best = d; to = q; } }
+  if (!to) return 1; searingBleed(game, to, amount * share); return 2;
+}
 export const bleedingFoe = (game, e) => { const K = game?.blade; if (!K || !e) return false; for (const q of K.bleeds) if (q.on && q.foe === e) return true; return false; };
 // Bleed on a foe standing in a puddle deals more (× 1 + bleedTaken). Game may read it for other bleeds.
 export const puddleBleedScale = (game, e) => (inPuddle(game, e) ? 1 + S.bleedTaken : 1);

@@ -163,6 +163,20 @@ export function pyroSwing(game, now, g, reach, arcDeg) {
   return s;
 }
 
+// Movement Mastery (movement-mastery.ts, Tim 2026-12-27: "lava bursts... with the Verge Cleaver"): a dodge pop leaves a ring of
+// burning ground round (x, y), a full-circle swathe `r` tiles out, from the same pool as a swing's (the oldest gives way), at a
+// normal hit's power. It burns, sets burning and feeds the eruption exactly as a swing's swathe does. Returns the swathe, or null.
+export function lavaRing(game, now, x, y, r) {
+  if (!pyroWeapon(game.save) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const K = pyroState(game); let s = K.swathes[0];
+  for (const q of K.swathes) { if (!q.on) { s = q; break; } if (q.age > s.age) s = q; }
+  s.on = true; s.gut = 0; s.x = x; s.y = y; s.ang = 0; s.half = Math.PI; s.r = Math.max(.3, Number(r) || .9); s.w = S.width; s.left = S.life * relicStatusDuration(game.save); s.age = 0;
+  s.power = Math.max(0, Number(game.artPower?.(now)) || 0); s.lit = 0;
+  for (let i = 0; i < S.points; i++) if (typeof game.artOpen !== "function" || game.artOpen(pointX(s, i), pointY(s, i))) s.lit |= 1 << i;
+  if (!s.lit) { s.on = false; return null; }
+  return s;
+}
+
 // ---------------------------------------------------------------- 2. the slam erupts
 // A jump-attack slam landed at (cx, cy) (game.ts plungeLand). Returns { erupted, swathes, clones } or null.
 export function pyroSlam(game, now, cx, cy) {
