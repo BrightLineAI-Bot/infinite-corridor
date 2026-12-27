@@ -382,10 +382,15 @@ export function poolTotal(save, ids, free, rx, ry) {
 // Which beast (if any) claims section (rx, ry) from the pool. `free(id)`: not holding, retreating or cooling. `ground(id)`: it has
 // ground here (placementRegions), asked only when the roll is low enough to need it. Pure but for `ground`'s own work.
 export function poolClaim(save, rx, ry, free, ground = () => true, v = poolVersion(save)) {
-  const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(save, id, rx, ry)), r = poolRoll(save, rx, ry), weight = (id) => poolPickWeight(save, id, rx, ry, v);
+  const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(save, id, rx, ry)), r = poolRoll(save, rx, ry);
   if (!ids.length || r >= poolTotal(save, ids, free, rx, ry)) return null; // most sections stop here, with no ground work done
   const here = ids.filter(ground); if (!here.length || r >= poolTotal(save, here, free, rx, ry)) return null;
-  const open = here.filter(free), base = open.filter((id) => !POOL_LATE.includes(id)); let sum = 0; for (const id of base) sum += weight(id);
+  const open = here.filter(free), base = open.filter((id) => !POOL_LATE.includes(id));
+  // the dinosaurs take no boost of their own (Tim, 2026-12-27: "the boost should leave the dinosaurs out"): each is weighted at the others'
+  // mean boost in this pick, so their share of meetings is exactly version 1's, never raised by being rarely met and never lowered
+  let others = 0, count = 0; for (const id of open) if (!isDinoRoamer(id)) { others += rotationBoost(save, id, v); count++; } const dinoBoost = count ? others / count : 1;
+  const weight = (id) => isDinoRoamer(id) && v >= POOL.rotation.from ? poolWeight(id, rx, ry) * dinoBoost : poolPickWeight(save, id, rx, ry, v);
+  let sum = 0; for (const id of base) sum += weight(id);
   let pick = null; if (sum > 0) { let k = poolPickRoll(save, rx, ry) * sum; for (const id of base) { k -= weight(id); if (k < 0) { pick = id; break; } } pick ||= base[base.length - 1]; }
   // a late member takes the section from the pick, at its own hashed roll, its weight's share of the whole (so it is picked as often as any
   // other free beast, and every section it does not take goes to the very beast it went to before it joined)

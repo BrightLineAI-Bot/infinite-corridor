@@ -14,7 +14,7 @@ import { hashSeed } from '../src/random.ts';
 import { APERTURE_THRESHOLDS } from '../src/world.ts';
 import {
   WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_ENGAGEMENT, BEAST_WANDER, POOL, ensureWorldBeasts, worldBeastFor, worldBeastsLost, worldBeastPlayerFell,
-  worldBeastForDungeon, worldBeastSlain, foughtUnengaged, poolClaim, rotationBoost, ensureBeastRotation, beastRotationMet, beastRotationSection, poolVersion,
+  worldBeastForDungeon, worldBeastSlain, foughtUnengaged, poolClaim, rotationBoost, ensureBeastRotation, beastRotationMet, beastRotationSection, poolVersion, isDinoRoamer,
 } from '../src/world-beasts.ts';
 import { QB_WANDER, QUESTING_BEAST, ensureQuestingBeast, questingBeastFor, questingBeastLost, questingBeastPlayerFell } from '../src/questing-beast.ts';
 import { FAR_DOMAINS, farDomainCentre } from '../src/far-realms.ts';
@@ -155,4 +155,15 @@ test('3. version 1 claims are exactly as before; version 2 is deterministic and 
   assert.ok(share('mountainTurtle') > 2.3 * plain && share('mountainTurtle') < 3.7 * plain, `the long-unmet Turtle picked about three times as often (${share('mountainTurtle')} against ${plain})`);
   const v1 = tally(1), v2 = tally(2); assert.deepEqual(tally(2), v2, 'deterministic');
   assert.deepEqual(v1.map((id) => !!id), v2.map((id) => !!id), 'the same sections are claimed'); assert.notDeepEqual(v1, v2, 'only which beast differs');
+});
+
+test('3. the dinosaurs take no boost of their own (Tim, 2026-12-27): rarely met, they are still met as often as in version 1', () => {
+  const s = save('DINO-SHARE'); const r = ensureBeastRotation(s); r.sections = 10000;
+  for (const id of WORLD_BEAST_IDS) if (!isDinoRoamer(id)) r.lastMet[id] = 10000; // every other beast just met; every dinosaur never met
+  const count = (v) => { let dino = 0, all = 0; for (let y = -900; y < 900; y += 3) for (let x = -900; x < 900; x += 3) { const id = poolClaim(s, x, y, () => true, undefined, v); if (id) { all++; if (isDinoRoamer(id)) dino++; } } return { dino, all }; };
+  const a = count(1), b = count(2);
+  assert.equal(a.all, b.all, 'the same sections are claimed');
+  assert.ok(a.dino >= 30, `enough dinosaur picks to compare (${a.dino})`);
+  assert.ok(b.dino > a.dino * .75 && b.dino < a.dino * 1.33, `dinosaurs about as often as version 1 (${b.dino} against ${a.dino}), not three times`);
+  for (const id of WORLD_BEAST_IDS) if (isDinoRoamer(id)) assert.equal(rotationBoost(s, id), POOL.rotation.unmetBoost, 'their own boost is unchanged; the pick ignores it');
 });
