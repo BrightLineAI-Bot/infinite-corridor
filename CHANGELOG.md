@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1472: the Hoopwarden throws its rings (Tim, 2026-12-27: "split into a bunch of different rings... fly out at you and then return... swing at you with the hoops"). Wheels Within Wheels flies its three inner rings out as a rolling hoop and two blazing discs on marked looping or orbiting paths, then brings them home; its bare eye takes extra damage while they are out. Hoop Lash swings rings on fiery tethers through a marked arc (step inside its reach or out of the arc). It hits a little harder. The Hitchcrown gets a fidelity pass: a bigger five-pointed crown, rippling wet ribbons, more bone detail and a clearer eye, sitting down into its host's head in Close View.
+
 - Release 1470: the Hinge Pair, a new mid-boss (Tim, 2026-12-26/27: new bosses that roam where he travels). Two ceramic masks, smiling and weeping, on hinged book-cover frames joined by a beam of light. They share one life that only takes a hit when both are struck within a second ("ting" for a lone hit, "Both!" for a pair). Moves: Bridge Beam, Scissor (jump it), Weeping Rain, Smiling Charge and Close the Book; at half life the Torn Hinge splits them and the survivor takes both masks' moves and speeds up. Found on new overworld ground in any biome from ring 8, in new Pentagon grand halls and treasure-annex crossings, and as a Deep Annex guardian. Teaches the beast passive Pairing (a hit on a different foe within a second deals +20%).
 
 - Release 1469: Kiln Toll's stamina toll grows with the stamina pool (Tim, 2026-12-27): a dodge now pays 10 stamina plus 8% of maximum stamina for its burst, so large-pool builds still pay a real cost.
