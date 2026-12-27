@@ -14340,9 +14340,9 @@ export class Game {
     if (this.rite) return { ok: false, message: (this.message = "The rite is already burning.") };
     if (rec.done || triesLeft(rec) <= 0) return { ok: false, message: (this.message = ASCENDANCY.messages.withered) };
     const now = this.lastUpdateNow || 0; rec.tries++; o.state = "burning";
-    this.rite = { key, at: { x: o.x, y: o.y }, started: now, until: now + RITE_PACE.duration * 1000, nextAt: now + RITE_PACE.grace * 1000, n: 0, ...this.ritePaceFresh() }; // RITE_PACE: a rite begun now runs paced (v)
+    this.rite = { key, at: { x: o.x, y: o.y }, started: now, until: now, nextAt: now + RITE_PACE.grace * 1000, n: 0, ...this.ritePaceFresh() }; this.rite.until = now + riteDuration(this.rite) * 1000; // RITE_PACE: a rite begun now runs paced (v); its length its version's (RITE_ASCENT, v4: three minutes)
     const ascent = this.rite.v >= RITE_ASCENT.version; // RITE_ASCENT: fed by what she fells, not by the clock
-    this.defeatNotice = { title: "THE RITE OF ASCENDANCY", detail: ascent ? `feed its fire to ${riteStrengthText(RITE_ASCENT.target)} · attempt ${rec.tries} of ${ASCENDANCY.tries}` : `survive ${Math.round(RITE_PACE.duration / 60)} minutes · attempt ${rec.tries} of ${ASCENDANCY.tries}`, kind: "danger" };
+    this.defeatNotice = { title: "THE RITE OF ASCENDANCY", detail: ascent ? `feed its fire to ${riteStrengthText(RITE_ASCENT.target)} · attempt ${rec.tries} of ${ASCENDANCY.tries}` : `survive ${Math.round(riteDuration(this.rite) / 60)} minutes · attempt ${rec.tries} of ${ASCENDANCY.tries}`, kind: "danger" };
     this.message = ascent ? RITE_ASCENT.messages.begin : ASCENDANCY.messages.begin; this.sync(); return { ok: true, message: this.message };
   }
   // One frame of the rite: waves come in from just off the screen, closer together as it goes on; at the end, the tree.
@@ -14397,7 +14397,7 @@ export class Game {
     const v4 = R.v >= RITE_ASCENT.version; // RITE_ASCENT: fed by what she fells (a rite begun before keeps its clock)
     if (now >= R.until) return v4 ? this.riteAscentLate(now) : this.riteDone();
     const f0 = (now - R.started) / (riteDuration(R) * 1000); if (v4) { R.world ||= this.riteWorldRef(); this.riteAscend(dt, now); }
-    const f = v4 ? riteAscentShare(f0, R.s, R.fed) : f0, dais = this.map.objects.find((o) => o.kind === "saplingDais"); if (dais) dais.burn = Math.min(1, f); // RITE_PACE.duration: every phase is a share of it (RITE_ASCENT: or of the ascent, if further)
+    const f = v4 ? riteAscentShare(f0, R.s, R.fed) : f0, dais = this.map.objects.find((o) => o.kind === "saplingDais"); if (dais) dais.burn = Math.min(1, f); // riteDuration(R): every phase is a share of it (RITE_ASCENT: or of the ascent, if further)
     const p = this.player, max = Number(this.save.maxHp) || 60, t = Math.max(0, Math.min(.25, Number(dt) || 0));
     const v3 = R.v >= RITE_KIN.version, kinTag = v3 ? (R.kinTag ||= `rite:${R.key}:`) : null; // RITE_KIN: the kin and the ramp from her stat points (a rite begun before keeps RITE_PACE's)
     if (v3) for (const e of this.enemies) { if (e.bruiserTurret && !e.riteFoe && typeof e.bruTrio === "string" && e.bruTrio.startsWith(kinTag)) { e.riteFoe = true; riteSeen(e, R.stamp | 0); } // a rite trio's sentry is the rite's
@@ -14437,7 +14437,7 @@ export class Game {
     }
     if (came) { R.waveAt = now; R.waveN = came; R.refill = false; }
     const s = Math.ceil((R.until - now) / 1000), clock = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    this.message = !v4 ? `The rite's creatures come. ${clock} left.` : R.fed ? `The rite's creatures come. ${riteStrengthText(R.s)} · the fire is fed: touch the ashes to end it${R.fedAt <= RITE_PACE.duration - RITE_ASCENT.beast.lead ? `, or hold ${clock} for a world beast` : ""}.` : `The rite's creatures come. ${riteStrengthText(R.s)} of ${riteStrengthText(RITE_ASCENT.target)} · ${clock} left.`; // RITE_ASCENT: its strength shown
+    this.message = !v4 ? `The rite's creatures come. ${clock} left.` : R.fed ? `The rite's creatures come. ${riteStrengthText(R.s)} · the fire is fed: touch the ashes to end it${R.fedAt <= riteDuration(R) - RITE_ASCENT.beast.lead ? `, or hold ${clock} for a world beast` : ""}.` : `The rite's creatures come. ${riteStrengthText(R.s)} of ${riteStrengthText(RITE_ASCENT.target)} · ${clock} left.`; // RITE_ASCENT: its strength shown
   }
   // RITE_KIN.kin: a group of `id` (its trio, its band or one) just off the screen, `f` into the rite, its strength from `ref`. Tuned with
   // their own kit (the crossings' tunes: bruisers.ts tuneCrossingBruiser, croc-burrow.ts tuneCrossingCroc; land-crab.ts tuneLandCrab's
@@ -14496,9 +14496,9 @@ export class Game {
     this.defeatNotice = { title: "THE FIRE IS FED", detail: "raise the tree to end the rite, or keep fighting", kind: "discovery" };
     this.message = RITE_ASCENT.messages.fed; this.sync();
   }
-  // The four minutes are up. Not fed (the floor's last moment) or fed too late for a beast: the rite simply ends, as v3's. Fed in time: one world beast comes; when it falls the rite is over.
+  // The rite's time is up (riteDuration: v4's three minutes). Not fed (the floor's last moment) or fed too late for a beast: the rite simply ends, as v3's. Fed in time: one world beast comes; when it falls the rite is over.
   riteAscentLate(now) {
-    const R = this.rite; if (!R.fed || (!R.beast && !(R.fedAt <= RITE_PACE.duration - RITE_ASCENT.beast.lead))) return R.fed ? this.riteClose("gone") : this.riteDone();
+    const R = this.rite; if (!R.fed || (!R.beast && !(R.fedAt <= riteDuration(R) - RITE_ASCENT.beast.lead))) return R.fed ? this.riteClose("gone") : this.riteDone();
     if (!R.beast) return this.riteBeastCome(now);
     const e = this.enemies.find((q) => q.id === R.beast.eid);
     return !e || e.dead ? this.riteClose(e ? "slain" : "gone") : null; // (hp spent but not yet felled: its fall pays first)

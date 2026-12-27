@@ -40,7 +40,7 @@ function play(g: any, { dps, from = 0, secs, t0 = T0, aoe = 1, each = null }: an
 const ring = (r: any) => regionalThreat(r.x, r.y).ring;
 
 test('the table and its pure rules: kills drive the ascent, never under the floor; fed at the target, then unbounded; the pace reads the further share', () => {
-  assert.equal(A.version, 4); assert.equal(A.start, 1); assert.equal(A.target, 1.5); assert.equal(A.floorSecs, RITE_PACE.duration); assert.equal(RITE_PACE.duration, 240);
+  assert.equal(A.version, 4); assert.equal(A.start, 1); assert.equal(A.target, 1.5); assert.equal(A.duration, 180); assert.equal(A.floorSecs, A.duration); assert.equal(RITE_PACE.duration, 240, 'v3 and v2 keep their four minutes');
   assert.equal(riteAscentFloor(0), A.start); assert.equal(riteAscentFloor(A.floorSecs), A.target); assert.equal(riteAscentFloor(A.floorSecs / 2), (A.start + A.target) / 2);
   // no kills: the floor; kills: perKill each (of weight), past the floor
   assert.equal(riteAscentStep(1, 0, 24, .1, false), riteAscentFloor(24));
@@ -112,9 +112,10 @@ test('fed at x1.5: the rite is done (ashes, the record), the waves go on until s
   r.g.riteTick(DT, T0 + 140000); assert.ok(!r.g.enemies.some((e: any) => e.riteFoe && !e.dead), 'and no more come');
 });
 
-test('fight on: the strength climbs past x1.5 to the four minutes, when one world beast comes at it; it pays as a world beast, once, and ends the rite', () => {
+test('fight on: the strength climbs past x1.5 to the three minutes, when one world beast comes at it; it pays as a world beast, once, and ends the rite', () => {
   const r = begin(at()), ref = beastThreatReference(60);
-  play(r.g, { dps: ref.strike * 2, aoe: 3, secs: RITE_PACE.duration - .2 }); assert.ok(r.g.rite?.fed); const s240 = r.g.rite.s; assert.ok(s240 > 2, `x${s240.toFixed(2)} at four minutes`);
+  assert.equal(r.g.rite.until - r.g.rite.started, A.duration * 1000, 'three minutes');
+  play(r.g, { dps: ref.strike * 2, aoe: 3, secs: A.duration - .2 }); assert.ok(r.g.rite?.fed); const s240 = r.g.rite.s; assert.ok(s240 > 2, `x${s240.toFixed(2)} at three minutes`);
   assert.equal(r.g.rite.beast, null); const n = r.g.rite.n;
   r.g.riteTick(DT, r.g.rite.until + 1); const B = r.g.rite.beast; assert.ok(B && WORLD_BEASTS[B.id] && !A.beast.not.includes(B.id), `a world beast (${B?.id})`);
   const beast = r.g.enemies.find((e: any) => e.id === B.eid); assert.ok(beast && beast.worldBeast === B.id && beast.riteFoe && beast.boss);
@@ -128,23 +129,23 @@ test('fight on: the strength climbs past x1.5 to the four minutes, when one worl
 });
 
 test('the beast is a world beast here at the rite\'s strength: its tuned vitals x riteBeastScale; a rite fed only at the end (the floor) brings none', () => {
-  const r = begin(at()), ref = beastThreatReference(60); play(r.g, { dps: ref.strike * 2, aoe: 3, secs: RITE_PACE.duration - .2 });
+  const r = begin(at()), ref = beastThreatReference(60); play(r.g, { dps: ref.strike * 2, aoe: 3, secs: A.duration - .2 });
   const s = r.g.rite.s; r.g.riteTick(DT, r.g.rite.until + 1); const B = r.g.rite.beast, beast = r.g.enemies.find((e: any) => e.id === B.eid);
   const twin = r.g.createEnemyFromSpawn({ id: 'twin', kind: WORLD_BEASTS[B.id].kind, x: beast.x, y: beast.y, boss: true, traits: [] }, 'overworld');
   tuneWorldBeast(twin, r.s, B.id, characterStats(r.s)); r.g.scaleToRegion(twin); const k = riteBeastScale(s);
   assert.equal(beast.maxHp, Math.max(1, Math.round(twin.maxHp * k.hp))); assert.equal(beast.damage, Math.max(1, Math.round(twin.damage * k.damage)));
-  // idle: fed by the floor only at the very end, so no beast: the rite simply ends at four minutes, as v3's
-  const idle = begin(at()); play(idle.g, { dps: 0, secs: RITE_PACE.duration - .2 }); assert.ok(idle.g.rite && !idle.g.rite.fed);
+  // idle: fed by the floor only at the very end, so no beast: the rite simply ends at three minutes, as v3's at four
+  const idle = begin(at()); play(idle.g, { dps: 0, secs: A.duration - .2 }); assert.ok(idle.g.rite && !idle.g.rite.fed);
   idle.g.riteTick(DT, idle.g.rite.until + 1); assert.equal(idle.g.rite, null); assert.ok(idle.s.ascendancy[riteKey(idle.x, idle.y)].done && !idle.g.enemies.some((e: any) => e.riteBeast));
 });
 
 test('version 3 and older rites are unchanged: a rite pinned to v3 never feeds early and ends at four minutes; one resumed at v3 keeps v3', () => {
-  const r = begin(at(NEAR, 60, RITE_KIN.version)), ref = beastThreatReference(60); assert.equal(r.g.rite.v, 3); assert.equal(r.g.rite.fed, false);
+  const r = begin(at(NEAR, 60, RITE_KIN.version)), ref = beastThreatReference(60); assert.equal(r.g.rite.v, 3); assert.equal(r.g.rite.fed, false); assert.equal(r.g.rite.until - r.g.rite.started, RITE_PACE.duration * 1000, 'v3 keeps four minutes');
   play(r.g, { dps: ref.strike * 2, aoe: 3, secs: 120 }); assert.ok(r.g.rite && !r.g.rite.fed && r.g.rite.s === A.start && !r.s.ascendancy[riteKey(r.x, r.y)].done, 'no ascent in v3');
   const foes = live(r.g).filter((e: any) => !e.riteKin); assert.ok(foes.length && foes.every((e: any) => e.riteW === undefined && e.riteFloor === undefined && e.threatRing === undefined), 'v3 creatures as v3 made them');
   const saved = roundTrip(r.g, T0 + 120000); assert.equal(saved.session.playerRuntime.rite.s, undefined, 'no v4 state written for v3');
   const h: any = new Game(structuredClone(saved), 5e6); assert.equal(h.rite.v, 3);
-  play(r.g, { dps: ref.strike * 2, aoe: 3, from: 120, secs: RITE_PACE.duration + 1 }); assert.equal(r.g.rite, null); assert.ok(r.s.ascendancy[riteKey(r.x, r.y)].done, 'done at four minutes');
+  play(r.g, { dps: ref.strike * 2, aoe: 3, from: 120, secs: RITE_PACE.duration + 1 }); assert.equal(r.g.rite, null); assert.ok(r.s.ascendancy[riteKey(r.x, r.y)].done, 'done at four minutes (v3 keeps RITE_PACE.duration)');
 });
 
 test('pause and exact resume: the ascent, fed or not, the beast and its wounds all come back as they were', () => {
@@ -157,7 +158,7 @@ test('pause and exact resume: the ascent, fed or not, the beast and its wounds a
   const b: any = new Game(structuredClone(roundTrip(r.g, T0 + 150000)), 8e6); assert.ok(b.rite && b.rite.fed && b.rite.fedAt === fedAt && b.rite.s === s2, 'fed, its strength');
   assert.ok(b.map.objects.some((o: any) => o.kind === 'riteAshes'), 'its ashes');
   // in the beast's fight, after the four minutes (no time left on the clock)
-  play(r.g, { dps: ref.strike * 2, aoe: 3, from: 150, secs: RITE_PACE.duration - .2 }); r.g.riteTick(DT, r.g.rite.until + 1); const B = r.g.rite.beast; const beast = r.g.enemies.find((e: any) => e.id === B.eid);
+  play(r.g, { dps: ref.strike * 2, aoe: 3, from: 150, secs: A.duration - .2 }); r.g.riteTick(DT, r.g.rite.until + 1); const B = r.g.rite.beast; const beast = r.g.enemies.find((e: any) => e.id === B.eid);
   beast.hp = Math.round(beast.maxHp * .6);
   const c: any = new Game(structuredClone(roundTrip(r.g, r.g.rite.until + 500)), 9e6); assert.ok(c.rite && c.rite.fed, 'resumed after the four minutes');
   assert.deepEqual(c.rite.beast, B, 'its beast');
@@ -177,7 +178,7 @@ test('a death or a sigil once fed loses nothing: the rite is done, the attempt k
 test('the caps hold: never more than RITE_PACE.cap alive, the kin within their bodies, one beast at the end, however fast she is', () => {
   for (const [dps, aoe] of [[1e8, 6], [beastThreatReference(60).strike * 2, 3], [0, 1]]) {
     const r = begin(at()); let beasts = 0;
-    const F = play(r.g, { dps, aoe, secs: RITE_PACE.duration + 5, each: (g: any) => { beasts = Math.max(beasts, g.enemies.filter((e: any) => e.riteBeast && !e.dead).length); } });
+    const F = play(r.g, { dps, aoe, secs: A.duration + 5, each: (g: any) => { beasts = Math.max(beasts, g.enemies.filter((e: any) => e.riteBeast && !e.dead).length); } });
     assert.ok(F.maxAlive <= RITE_PACE.cap, `${dps}: ${F.maxAlive} alive`); assert.ok(F.maxKin <= RITE_KIN.kin.bodies, `${dps}: ${F.maxKin} kin`); assert.ok(beasts <= 1, `${dps}: ${beasts} beasts`);
     assert.ok(r.g.enemies.filter((e: any) => !e.dead).length <= 40, `${dps}: ${r.g.enemies.filter((e: any) => !e.dead).length} standing in all`);
   }

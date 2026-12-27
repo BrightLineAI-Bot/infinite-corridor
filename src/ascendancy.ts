@@ -176,8 +176,8 @@ export const RITE_PACE = {
   ease: { low: .35, hurt: .45, window: 6, size: .7, scale: .85 },
   messages: { dais: "A strange tree, wrong at the edges, motes of violet light rising from it. Touch it to begin the Rite of Ascendancy: survive four minutes here, and something will rise." },
 };
-// How long a rite burns: a paced one (`v`) RITE_PACE.duration, one begun before ASCENDANCY.duration (s).
-export const riteDuration = (R) => (R && Number(R.v) >= RITE_PACE.version ? RITE_PACE.duration : ASCENDANCY.duration);
+// How long a rite burns: an ascent (v4) RITE_ASCENT.duration, a paced one (`v`) RITE_PACE.duration, one begun before ASCENDANCY.duration (s).
+export const riteDuration = (R) => (R && Number(R.v) >= RITE_ASCENT.version ? RITE_ASCENT.duration : R && Number(R.v) >= RITE_PACE.version ? RITE_PACE.duration : ASCENDANCY.duration); // v4: RITE_ASCENT.duration (three minutes)
 const lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
 // The build's damage rate (RITE_PACE.rate): `perHit` her weapon's blow, `tool` her tool's, `spell` a reference spell's at her Focus,
 // `pointsHit` the average build's blow at her stat points (all optional numbers).
@@ -345,7 +345,7 @@ export function riteKinHold(save) {
 //   at full pace while she chooses. Touch the ashes and the tree rises: the fire sinks, the rite's creatures go. Fell or leave (the sigil)
 //   and the rite is over, its reward kept. Fight on and `s` keeps rising (`past`: `perKill` a weight felled and `perSec`), unbounded; the
 //   safety caps grow with it (x s / target, a blow at most `blowCeil` of her effective health).
-// - At `duration` s (RITE_PACE's four minutes), fed before it, the waves stop and one world beast comes (`beast`): picked by the rite's seed
+// - At `duration` s (three minutes, Tim 2026-12-27; v3 burned RITE_PACE's four), fed before it, the waves stop and one world beast comes (`beast`): picked by the rite's seed
 //   from those that may roam here and hold no hunt (never `not`: the dinosaurs, the multi-part, sky, sea and fresh-ground beasts, the Astral
 //   Worm and the Void Walker, and the Crimson Tyrant, whose lava would remake the rite's ground), tuned as a world beast here (world-beasts.ts
 //   tuneWorldBeast, its regional ramp), then x `1 + (s / target - 1) x hp` health and `... x damage` blows. It pays as any world beast; when it
@@ -354,14 +354,14 @@ export function riteKinHold(save) {
 export const RITE_ASCENT = Object.freeze({
   version: 4,
   start: 1, target: 1.5,
-  perKill: .012, floorSecs: 240,
-  past: Object.freeze({ perKill: .012, perSec: .5 / 240 }),
+  perKill: .012, floorSecs: 180, duration: 180, // Tim, 2026-12-27: "let's reduce the ascendancy to 3 minutes... so it's pretty quick" (was four, as v3)
+  past: Object.freeze({ perKill: .012, perSec: .5 / 180 }),
   world: 1, worldKinds: ASCENDANCY.fallback,
   blowCeil: .8,
-  beast: Object.freeze({ hp: .5, damage: .5, lead: 20, // lead: fed at least this many s before the four minutes, or no beast comes (no time to choose)
+  beast: Object.freeze({ hp: .5, damage: .5, lead: 20, // lead: fed at least this many s before the three minutes, or no beast comes (no time to choose)
     not: Object.freeze(["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "astralWorm", "voidWalker", "crimsonTyrant"]) }),
   messages: Object.freeze({
-    dais: "A strange tree, wrong at the edges, motes of violet light rising from it. Touch it to begin the Rite of Ascendancy: feed its fire with the creatures you fell, as fast as you can within four minutes, and something will rise.",
+    dais: "A strange tree, wrong at the edges, motes of violet light rising from it. Touch it to begin the Rite of Ascendancy: feed its fire with the creatures you fell, as fast as you can within three minutes, and something will rise.",
     begin: "The Rite of Ascendancy begins. The strange tree catches fire, and fire rises round the edges of the land: feed it with every creature you fell until it burns at ×1.50.",
     fed: "The fire is fed: raise the tree to end the rite, or keep fighting.",
     beast: (name, s) => `${name} answers the rite's fire, at ${s}. Fell it, or touch the ashes to end the rite.`,
