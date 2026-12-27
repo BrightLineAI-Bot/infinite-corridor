@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Unreleased — Rite of Ascendancy v4 (the ascent)
+
+Tim, 2026-12-27: "start with whatever... the world level... increase to the 1.5 as rapidly as possible... if you get to the 1.5 marker the ascendancy will be over and you can start the tree... if you don't raise the tree the monsters just keep coming... until the 4-minute mark, and then a world beast will spawn".
+
+**CODE:** `ascendancy.ts RITE_ASCENT` (version 4): `start` 1, `target` 1.5, `perKill` .012 a weight felled (1 ordinary, the rank factor for a champion or rare, the slots for a kin body), `floorSecs` 240 (a straight climb, so never slower than v3), `past` {perKill .012, perSec .5/240} unbounded after ×1.5, `world` over `worldKinds`, `blowCeil` .8, `beast` {hp .5, damage .5, lead 20, not}. Each creature is s × max(its world self through `scaleToRegion`, v3's `RITE_KIN` parity under its cap, the cap × max(1, s/target)) (`riteAscentFoe`). `game.ts ritePacedTick`'s v4 branch: `riteAscend` counts the drop in living weight each frame; `riteFed` at ×1.5 sets the rite done, places the ashes and banners "THE FIRE IS FED"; touching the ashes closes the rite (`riteClose('raised')`). Fed at least `beast.lead` s before 240 s, `riteAscentLate` stops the waves and `riteBeastCome` brings one world beast (`riteBeastPick` seeded by seed, section and attempt; `tuneWorldBeast` + `scaleToRegion` × `riteBeastScale`), which pays as any world beast and ends the rite. Runtime `playerRuntime.rite` adds `s, fed, fedAt, kw, world, beast` (resume accepts a fed v4 rite with 0 s left).
+
+**BOUNDARY:** only rites begun from this version run v4; v3, v2 and unversioned rites are byte-identical (24 hashed configurations). The rite's reward pays once at ×1.5, unchanged. Caps unchanged (RITE_PACE.cap 30, kin bodies 7, one beast after the waves stop). No save fields outside the runtime rite. Test edits: `rite-kin` pins its rites to v3; `rite-lockdown`'s finishing path touches the ashes for a fed rite.
+
 ## Release 1469 — Kiln Toll's cost grows with the stamina pool
 
 Tim (2026-12-27), answering the 1467 question: Kiln Toll's cost should grow with stamina, or the Echo is broken on large stamina pools (its burst already grows with maximum stamina).
