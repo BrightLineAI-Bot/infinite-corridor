@@ -15,12 +15,19 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1462 (this merge, #1140); production serves `r1455-dec1b256e7f2`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1469 (this merge, #1146); production serves `r1464-0a0a33f00427`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1469 | Claude | claude/kiln-cost / #1146 | Kiln Toll's stamina toll grows with maximum stamina | Merged (#1146); preview follows. |
+| 1468 | Claude | claude/mage-formation / #1147 | Far mages close up in formation | Merged (#1147); preview follows. |
+| 1467 | Claude | claude/boss-echoes / #1145 | Eight Boss Echoes: dodge bursts for Might, Finesse and Focus, stamina-paid burst, running-spell echo, melee tithes, charged-release copy, cast ward | Merged (#1145); preview follows. |
+| 1466 | Claude | claude/nimbus-lattice / #1144 | Nimbus in the power armor, Deep quick tap, relic salvage, drifting mages | Merged (#1144); preview follows. |
+| 1465 | Claude | claude/forestroke-mages / #1143 | Forestroke summons Mage Master's mages; Transpose stacks to 6 s | Merged (#1143); preview follows. |
+| 1464 | Claude | claude/bubble-ring / #1141 | Headdress heat orbs ride the aura ring (ground level, near ones see-through) | Merged (#1141); preview follows. |
+| 1463 | Claude | claude/bramble-tight / #1142 | Bramble Wake thickets | Merged (#1142); preview follows. |
 | 1462 | Claude | claude/belfry / #1140 | The Wandering Belfry: a walking bell-tower world boss and the part-break framework (7 new modules) | Merged (#1140); preview follows. |
 | 1461 | Claude | claude/hitchcrown / #1139 | The Hitchcrown: a parasite-crown mid-boss that rides the room's creatures (new modules hitchcrown, hitch-render, close-view-beast-hitch) | Merged (#1139); preview follows. |
 | 1460 | Claude | claude/unfolder / #1138 | The Unfolder: a world boss (fresh-ground pool member; 6 new modules) | Merged (#1138); preview follows. |

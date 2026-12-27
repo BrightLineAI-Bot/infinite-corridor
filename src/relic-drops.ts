@@ -130,7 +130,7 @@ export function rollRelicDrop(save, kill, makers) {
   return { item, field, cls, points, strong };
 }
 // The banner's line: "Moon Phase +14 · relic · +5 attack, + 12% reach".
-export function relicDropDetail(item, stored = true) {
-  const aff = describeAffixes(item), tail = stored ? 'in your Pack' : 'a spare: salvaged';
+export function relicDropDetail(item, stored = true, tail = null) { // `tail`: the caller's own ending (auto-salvage's, game.ts autoRelicTail)
+  const aff = describeAffixes(item); tail = typeof tail === 'string' && tail ? tail : stored ? 'in your Pack' : 'a spare: salvaged';
   return `${item.name} +${Math.max(0, Number(item.upgradeRank) || 0)} · ${item.tier}${aff.length ? ` · ${aff.join(', ')}` : ''} · ${tail}`;
 }

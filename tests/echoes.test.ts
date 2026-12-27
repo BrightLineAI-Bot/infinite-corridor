@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ECHOES, ECHO_IDS, NOTCHES, ECHO_DROPS, notchesUsed, toggleEcho, echoDrop, echoKindOf, ensureEchoState, echoEvent } from '../src/echoes.ts';
+import { ECHOES, ECHO_IDS, NOTCHES, ECHO_DROPS, notchesUsed, toggleEcho, echoDrop, echoKindOf, ensureEchoState, echoEvent, BOSS_ECHO_ROWS } from '../src/echoes.ts'; // BOSS_ECHO_ROWS: the Boss Echoes (2026-12-27), bosses outside the pack pool
 import { PACK_KINDS, MONSTER_PACK } from '../src/monster-pack.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
@@ -24,7 +24,7 @@ const once = (key, x = 1, y = 0) => { let done = false; return { state: { x, y }
 test('every Echo-eligible pack creature has exactly one Echo; explicit no-Echo creatures grant none; notches cap what can be set at once', () => {
   // Release 699: the Stalker's Echo (Tim's task) is the one Echo of a creature outside the pack; it names its creature itself.
   // 2026-12-12: the lesser beasts' passives (beast-passives.ts) are their beasts' Echoes, and those beasts are not pack creatures.
-  assert.deepEqual([...ECHO_IDS].filter(id=>id!=='stalker'&&id!=='triceratops'&&!['landCrab','mireCroc','ironCroc','hoopwarden','hitchcrown','foundryBailiffs','skyWhale','greatOctopus','unfolder','belfry','hingePair'].includes(id)).sort(), PACK_KINDS.filter(id=>!MONSTER_PACK[id].noEcho).sort()); assert.equal(ECHOES.stalker.creature, 'The Stalker');
+  assert.deepEqual([...ECHO_IDS].filter(id=>id!=='stalker'&&id!=='triceratops'&&!['landCrab','mireCroc','ironCroc','hoopwarden','hitchcrown','foundryBailiffs','skyWhale','greatOctopus','unfolder','belfry','hingePair'].includes(id)&&!BOSS_ECHO_ROWS[id]).sort(), PACK_KINDS.filter(id=>!MONSTER_PACK[id].noEcho).sort()); assert.equal(ECHOES.stalker.creature, 'The Stalker');
   // 2026-11-12: the Wild Stegosaurus has its Echo now, Stegosaur's Grip (tests/wall-cling.test.ts).
   assert.deepEqual(PACK_KINDS.filter(id=>MONSTER_PACK[id].noEcho), ['astralWorm']);
   assert.equal(ECHOES.astralWorm, undefined);

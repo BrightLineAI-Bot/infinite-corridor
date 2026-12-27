@@ -14,6 +14,7 @@ import { SUN_ECHO } from "./sun-titan.ts"; // the Sun Titan's Echo, the Nova Lio
 import { MIMIC_ECHO } from "./mimic-eye.ts"; // the Mimic Eye's Echo (Tim, 2026-12-06)
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { rng } from "./random.ts";
+import { crippleStrength, crippleStacks } from "./cripple.ts"; // Shear Line's Cripple, at the Finesse bonus (BOSS_ECHO.shear)
 import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.ts";
 import { ENCUMBERED } from "./hit-cast-passives.ts"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
 import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.ts"; // the lesser beasts' passives (Tim, 2026-12-12)
@@ -134,6 +135,86 @@ export const PACHY_ECHO = { window: 3000, hits: 3, perAttackMs: 200, seconds: 3,
 // of its own damage every `every` s while the confusion lasts. A world beast or a boss is confused for only `bossShare` of the time and
 // never turns on the others (the Echo-system norm: big foes resist what holds ordinary ones). Its rules: ankylo-calm.ts.
 export const ANKYLO_ECHO = { period: 9, seconds: 3.5, radius: 5, maxFoes: 8, infight: 35, reach: 1.4, every: .8, share: .35, bossShare: .35 };
+// ---------------------------------------------------------------- Boss Echoes (2026-12-27)
+// Tim (2026-12-27): "We need more dodge-burst damage echoes... that scale with magic, with might, or with finesse... more dodge bursts that
+// do something else, more melee on-hit that does something else, and maybe something for casting spells or while your spells are running."
+// Eight Echoes taught by bosses that taught none: each is its boss's own (the id is the boss's pack kind), so echoDrop makes it certain
+// on the first kill (`certain`, and a boss is a guardian at ECHO_DROPS.guardian 100%) and `creature` names it on the Echoes screen. None
+// is a world beast's (every world beast already teaches one; the Astral Worm stays bounty-only).
+// - Cave-In (the Last Foreman, the Hollow Husk's heart)     a dodge ends in a shockwave where you land: MIGHT, staggering.
+// - Shear Line (the Linesman, the Signal Pylons)           a dodge strings a wire along its path that snaps in quick cuts: FINESSE, Cripple.
+// - Gloam Nova (the Gloomvast, a Pentagon's haunt finale)  a dodge leaves a nova where it began that bursts a beat later: FOCUS, a slow.
+// - Kiln Toll (the Tollwarden, the Kiln Pass)              a dodge pays extra stamina for a great burst where you land: the weapon's hit
+//                                                         and the size of the stamina pool (Finesse); the stamina-for-damage direction.
+// - Holding Course (the Helm Sovereign, the Drifting Ship) while one of your spells or summons runs, a dodge echoes it: FOCUS.
+// - The Tithe (the Tithe-Wagon, the Tithe Road)            melee hits lay a tithe on a foe; your next dodge collects every tithe near you.
+// - Second Casting (the Mould-Keeper, the Pattern Store)   a charged release that lands is struck again by a clay copy of the blow.
+// - Bound Ward (the Ligature, the White Mitre)             casting binds a brief ward (less damage taken) that bursts when it ends: FOCUS.
+// The five dodge bursts and the Tithe's collection are dodge pops (game.ts DODGE_BURST): each set one is a pop source that adds to the
+// shared stacking bonus, and each of their pops is grown by it (damage, and the radius to DODGE_BURST.maxRadius). Their stat power is read by game.ts dodgePopScale (bossPopFill):
+// `might` the Might channel's melee bonus (game.ts scaledBonus) times Might Mastery; `finesse` the Finesse (stamina) channel's melee
+// bonus; Focus ones a spell of `power` (game.ts spellPower, with the spell-damage multipliers, as Ember Wake's); the weapon's hit is
+// game.artPower. Every timer is a player clock (paused and saved as time remaining, game.ts PLAYER_CLOCKS / RESUME_PLAYER_CLOCKS);
+// pops still waiting (a fixed pool, BOSS_ECHO.pool) are runtime only, their times shifted by a pause, dropped by a reload as every
+// effect is. The Tithe's marks live on the foe (non-enumerable, never saved), as the other on-hit Echo marks. Nothing is allocated a
+// frame; nothing an Echo deals is a hit, so nothing feeds another Echo or a passive.
+// Numbers: `gapMs` the least time between two of one Echo's pops (dodges can be free at the dodge-cost floor); `share` of its power.
+export const BOSS_ECHO = Object.freeze({
+  pool: 16, // pops waiting at once (all eight share it): a full pool refuses the newest
+  // Cave-In: at the dodge's end, a shockwave round her of `share` × (`base` + the Might blow) on every foe within `radius`, staggering
+  // them `stagger` s (dodgeBurst: never a boss).
+  caveIn: Object.freeze({ id: "lastForeman", base: 8, share: .95, radius: 1.7, stagger: .45, gapMs: 900, rgb: "214,168,96" }),
+  // Shear Line: the dodge's path (start to end, at least `minLen` tiles: a short dash reaches on along its line) is strung; from the
+  // dodge's end it snaps `cuts` times, `cutMs` apart, each cut `share` × (`base` + the Finesse blow) on every foe within `width` of the
+  // line, and `cripple` Cripple stacks (cripple.ts, at the Finesse bonus) on the first cut, to a foe carrying fewer than `crippleMax`
+  // (the wire tops a foe up to that, never past it: Cripple's own builds stack it higher).
+  shear: Object.freeze({ id: "linesman", base: 6, share: .32, cuts: 3, cutMs: 90, width: .6, minLen: 1.6, cripple: 1, crippleMax: 2, gapMs: 600, color: "#e6f2ff" }),
+  // Gloam Nova: `delayMs` after the dodge, a nova where it began: `share` of a spell of `power` on every foe within `radius`, slowed to
+  // `slow` of their pace for `slowMs`.
+  gloam: Object.freeze({ id: "gloomvast", power: 9, share: .5, delayMs: 320, radius: 1.6, slow: .6, slowMs: 1500, gapMs: 800, rgb: "150,170,255" }),
+  // Kiln Toll: a dodge that leaves at least its toll + `keep` stamina spends the toll more (`toll` + `tollPerMax` × maximum stamina: it
+  // grows with the pool, Tim 2026-12-27, so a large pool still pays a real cost, kilnTollCost); at its end a burst of (`share` × the
+  // weapon's hit + `perStamina` × maximum stamina) on every foe within `radius`. Less stamina than that: an ordinary dodge.
+  toll: Object.freeze({ id: "tollwarden", toll: 10, tollPerMax: .08, keep: 5, share: .5, perStamina: .15, radius: 2, gapMs: 500, rgb: "255,140,60" }),
+  // Holding Course: while a spell or summon of hers runs (game.ts spellRunning: the Aegis, Shadow Boxing, Orbit Volley, the Shadow
+  // Clone, an aura, any of her spell's fields), a dodge echoes it at its end: `share` of a spell of `power` within `radius`.
+  course: Object.freeze({ id: "helmSovereign", power: 10, share: 1.4, radius: 1.8, gapMs: 600, rgb: "255,90,120" }),
+  // The Tithe: each melee hit lays a tithe on that foe (once an attack: `gapMs`), at most `max`; a foe left `lapseMs` without one loses
+  // them. A dodge collects every tithe within `range` tiles (the nearest `maxFoes` foes): each foe takes `share` × the weapon's hit for
+  // every tithe on it, and its tithes are spent.
+  tithe: Object.freeze({ id: "titheWagon", max: 5, lapseMs: 4000, gapMs: 60, share: .25, range: 5, maxFoes: 8, color: "#ff5a6a" }),
+  // Second Casting: a charged release (hit-cast-passives.ts chargedRelease: a charged punch, a weapon art, the staff's slam, a charged
+  // beam, the horn...) that lands on a foe is struck again `delayMs` later by a clay copy for `share` of that blow, on that foe only;
+  // once a release a foe (the last `ring` releases remembered).
+  casting: Object.freeze({ id: "mouldKeeper", delayMs: 350, share: .5, ring: 8, rgb: "232,220,200" }),
+  // Bound Ward: a cast binds a ward for `seconds` s (no sooner than `cooldown` ms after the last): `guard` less damage taken while it
+  // holds; when it ends it bursts for `share` of a spell of `power` on every foe within `radius`.
+  bind: Object.freeze({ id: "ligature", seconds: 1.5, guard: .35, cooldown: 5000, power: 8, share: .9, radius: 2, rgb: "180,230,255" }),
+});
+// The spells their Focus pops are worth (game.ts spellPower reads `damage`; frozen, so a pop allocates nothing).
+export const BOSS_ECHO_SPELLS = Object.freeze({ gloam: Object.freeze({ damage: BOSS_ECHO.gloam.power }), course: Object.freeze({ damage: BOSS_ECHO.course.power }), bind: Object.freeze({ damage: BOSS_ECHO.bind.power }) });
+// The dodge pop sources among them, by Echo id (game.ts dodgePopScale counts each set one).
+export const kilnTollCost = (maxStamina) => BOSS_ECHO.toll.toll + BOSS_ECHO.toll.tollPerMax * Math.max(0, Number(maxStamina) || 0);
+export const BOSS_POP_IDS = Object.freeze([BOSS_ECHO.caveIn.id, BOSS_ECHO.shear.id, BOSS_ECHO.gloam.id, BOSS_ECHO.toll.id, BOSS_ECHO.course.id, BOSS_ECHO.tithe.id]);
+const pctOf = (v) => Math.round(v * 100);
+export const BOSS_ECHO_ROWS = Object.freeze({
+  [BOSS_ECHO.caveIn.id]: Object.freeze({ name: "Cave-In", cost: 2, trigger: "dodge", module: "caveIn", creature: "The Last Foreman", certain: true,
+    text: `Your dodge comes down like a shaft giving way: where it ends, a shockwave strikes the foes round you and staggers them. It grows with Might (once every ${BOSS_ECHO.caveIn.gapMs / 1000} s; a dodge pop).` }),
+  [BOSS_ECHO.shear.id]: Object.freeze({ name: "Shear Line", cost: 2, trigger: "dodge", module: "shearLine", creature: "The Linesman", certain: true,
+    text: `Your dodge strings a wire along its path; as it ends the wire snaps ${BOSS_ECHO.shear.cuts} times, cutting every foe along it and Crippling them. It grows with Finesse (once every ${BOSS_ECHO.shear.gapMs / 1000} s; a dodge pop).` }),
+  [BOSS_ECHO.gloam.id]: Object.freeze({ name: "Gloam Nova", cost: 2, trigger: "dodge", module: "gloamNova", creature: "The Gloomvast", certain: true,
+    text: `Your dodge leaves a gloam where it began that bursts a moment later, striking the foes in it and slowing them by ${pctOf(1 - BOSS_ECHO.gloam.slow)}%. It grows with Focus and spell damage (once every ${BOSS_ECHO.gloam.gapMs / 1000} s; a dodge pop).` }),
+  [BOSS_ECHO.toll.id]: Object.freeze({ name: "Kiln Toll", cost: 2, trigger: "dodge", module: "kilnToll", creature: "The Tollwarden", certain: true,
+    text: `With stamina to spare, your dodge pays a toll of ${BOSS_ECHO.toll.toll} more stamina plus ${pctOf(BOSS_ECHO.toll.tollPerMax)}% of your maximum: where it ends, a kiln-hot burst of ${pctOf(BOSS_ECHO.toll.share)}% of your weapon's hit, and more the larger your stamina (a dodge pop).` }),
+  [BOSS_ECHO.course.id]: Object.freeze({ name: "Holding Course", cost: 2, trigger: "dodge", module: "holdingCourse", creature: "The Helm Sovereign", certain: true,
+    text: `While one of your spells or summons is running, your dodge echoes it: where the dodge ends, a burst of its power strikes the foes round you. It grows with Focus and spell damage (once every ${BOSS_ECHO.course.gapMs / 1000} s; a dodge pop).` }),
+  [BOSS_ECHO.tithe.id]: Object.freeze({ name: "The Tithe", cost: 2, trigger: "hit", module: "tithe", creature: "The Tithe-Wagon", certain: true,
+    text: `Your melee hits lay a tithe on a foe (up to ${BOSS_ECHO.tithe.max}; they lapse after ${BOSS_ECHO.tithe.lapseMs / 1000} s without one). Your next dodge collects: every foe within ${BOSS_ECHO.tithe.range} tiles takes ${pctOf(BOSS_ECHO.tithe.share)}% of your weapon's hit for each tithe on it.` }),
+  [BOSS_ECHO.casting.id]: Object.freeze({ name: "Second Casting", cost: 2, trigger: "hit", module: "secondCasting", creature: "The Mould-Keeper", certain: true,
+    text: `A charged release that lands (a charged punch, a weapon art, a staff slam, a charged shot) is struck again ${BOSS_ECHO.casting.delayMs / 1000} s later by a clay copy of the blow, for ${pctOf(BOSS_ECHO.casting.share)}% of it.` }),
+  [BOSS_ECHO.bind.id]: Object.freeze({ name: "Bound Ward", cost: 1, trigger: "spell", module: "boundWard", creature: "The Ligature", certain: true,
+    text: `Casting binds a ward round you for ${BOSS_ECHO.bind.seconds} s: ${pctOf(BOSS_ECHO.bind.guard)}% less damage taken. When it ends it bursts, striking the foes round you; it grows with Focus (once every ${BOSS_ECHO.bind.cooldown / 1000} s).` }),
+});
 export const ECHOES = {
   thunderhorn: { name: "Thunderhorn's Charge", cost: 2, trigger: "dodge", module: "ramCharge", text: "Your dodge becomes a charge: foes you pass through are trampled and staggered." },
   riftLynx: { name: "Lynx Pounce", cost: 2, trigger: "dodge", module: "blinkStrike", text: "Your first strike within 1.2 s of a dodge deals +60%." },
@@ -160,7 +241,7 @@ export const ECHOES = {
   mountainTurtle: { name: "Turtle's Ward", cost: 3, trigger: "hurt", module: "turtleShield", text: "Being hurt grows ice over you: no blow lands for a second (once every 8 s)." },
   nanobotKnight: { name: "Nanite Seekers", cost: 3, trigger: "kill", module: "knightOrbs", text: "Kills loose nanite seekers into up to two foes within 5 tiles." },
   lightningGiant: { name: "Giant's Arc", cost: 3, trigger: "kill", module: "giantArcs", text: "Kills arc lightning into up to three foes within 5 tiles." },
-  briarStag: { name: "Bramble Wake", cost: 2, trigger: "dodge", module: "stagCharge", text: "Each dodge leaves brambles where you stood that slow foes by 50% for 3 s, and roots burst under the nearest foe within 3 tiles: a dodge pop, grown by every dodge-pop bonus." }, // release 705; 2026-12-27 a dodge pop
+  briarStag: { name: "Bramble Wake", cost: 2, trigger: "dodge", module: "stagCharge", text: "Each dodge bursts roots under the nearest foe within 3 tiles (a dodge pop, grown by every dodge-pop bonus) and leaves a bramble thicket where you stood (3 at most) that slows foes by 50%; when a thicket withers its roots snare the nearest foe within 2.6 tiles for 1.2 s." }, // release 705; 2026-12-27 a dodge pop
   ashenMoth: { name: "Moth's Ember", cost: 2, trigger: "kill", module: "mothSwarm", text: "Kills loose a burning moth that sets the nearest foe within 5 tiles alight." }, // release 706
   crimsonTyrant: { name: "Tyrant's Heart", cost: 3, trigger: "kill", module: "dragonFlameWave", text: "Kills burst into flame, burning foes within 2.5 tiles." }, // release 709
   doomChaser: { name: "Chaser's Dark", cost: 3, trigger: "kill", module: "doomOrbs", text: "Kills loose a hunting dark that bursts on the nearest foe within 6 tiles." }, // release 710
@@ -279,6 +360,8 @@ export const WALL_CLING = {
 // and `certain`, read by echoDrop). Good and Silly Goose ones, ridden mounts and catches never do. Its rules: TRICERATOPS_CHOP.
 ECHOES.triceratops = { name: "Triceratops Chop", cost: 2, trigger: "swing", module: "ramCharge", creature: "Triceratops", from: { triceratopsDisposition: "bad" }, certain: true,
   taken: "Defeat a hostile Triceratops to take it.", text: "Every third melee attack (a swing or a punch), two pale horn spikes form in the air beside your target and chop down onto it, one from each side, each for half of that blow's damage." };
+// The Boss Echoes (BOSS_ECHO above): each its boss's own.
+for (const [id, row] of Object.entries(BOSS_ECHO_ROWS)) ECHOES[id] = { ...row };
 export const ECHO_IDS = Object.keys(ECHOES).filter((id) => !ECHOES[id].pending);
 // The afterimage of a plunge slam (game.ts plungeLand), or null for anything that is not a Wayfarer's slam: an afterimage
 // never lays another. `id` is the new effect's id; `aim` the facing it slams toward (the Close View afterimage's yaw).
@@ -374,7 +457,13 @@ export const UPHEAVAL = { damage: 1.3, delay: 600, radius: 1.4, range: 5, max: 2
 // the other dodge pop stuff"): its roots are a dodge pop now, bursting `radius` tiles round the nearest foe within `range`, for
 // `share` of the Echo base times the shared dodge-pop bonus (game.ts dodgePopScale `bramblePop`), as the Upheavals' pops.
 // The brambles' slow where the dodge began is as before.
-export const BRAMBLE_WAKE = Object.freeze({ share: .6, radius: .9, range: 3, slow: .5, slowRadius: 1.6, slowMs: 3000 });
+// Then (Tim, 2026-12-27: "instead of leaving so many things... it leaves like 3... the roots should reach out and attack... it
+// could be just green bramble... a little bit tighter"): at most `maxPatches` bramble thickets lie at once (a new one withers the
+// oldest), each a green thicket, not a web, slowing foes inside; then ("when it leaves, it shoots a root"... "the second dodge pop is
+// too much damage, but I want the roots to mean something"): as a thicket withers (its `slowMs` spent, or withered early by a newer
+// one) its roots shoot out and SNARE the nearest foe within `lashReach`, no damage: held to `snare` of its speed for `snareMs`.
+// The one pop on the dodge is as before.
+export const BRAMBLE_WAKE = Object.freeze({ share: .6, radius: .9, range: 3, slow: .5, slowRadius: 1.4, slowMs: 3000, maxPatches: 3, lashReach: 2.6, snare: .1, snareMs: 1200 });
 
 // ---------------------------------------------------------------- on-hit Echoes (Tim, 2026-11-18)
 // The Game calls echoEvent(game, "hit", now, { enemy, damage }) when the Wayfarer's own blow lands on a foe (game.ts landHit): a
@@ -558,15 +647,17 @@ export function chopHornVerts(P, rx, ry, yo = 0, out = new Float32Array(48)) {
 }
 
 export function echoEvent(game, event, now, data = {}) {
-  if (event === "hit") { domeRushHit(game, now, data.enemy, data.damage); if (data.damage > 0 && hasEcho(game.save, "machineQueen")) queenEtch(data.enemy, now, relicStatusDuration(game.save)); return void echoHit(game, now, data.enemy, data.damage); } // the Queen's Etching
+  if (event === "hit") { domeRushHit(game, now, data.enemy, data.damage); if (data.damage > 0 && hasEcho(game.save, "machineQueen")) queenEtch(data.enemy, now, relicStatusDuration(game.save)); bossHit(game, now, data.enemy, data.damage, data.melee === true, Number(data.rr) || 0); return void echoHit(game, now, data.enemy, data.damage); } // the Queen's Etching; the Tithe and Second Casting (BOSS_ECHO: `melee` and `rr` from game.ts landHit)
   if (event === "spell") game.passiveCast?.(now, data.at); // hit-cast-passives.ts: Arcane Edge, Glyph Mine, Casting Wind, Echoing Cast (with or without Echoes set); `at`: where a placed spell lands (Glyph Mine's sigil goes there)
   const save = game.save, p = game.player, eq = activeEchoes(save), world = game.glyphWorld(now), dmg = echoDamage(save), me = centre(p);
   if (!eq.length) return;
+  if (event === "spell") bossCast(game, now); // Bound Ward (BOSS_ECHO.bind)
   if (event === "dodge") {
+    for (const id of BOSS_POP_IDS) if (eq.includes(id)) { bossDodge(game, now, game.dodgePopScale?.(now)); break; } // the Boss Echoes' dodge pops and the Tithe's collection (BOSS_ECHO)
     if (eq.includes("thunderhorn")) p.echoCharge = { until: p.dodgeUntil || now + 300, hit: {} };
     if (eq.includes("riftLynx")) p.echoPounceUntil = now + 1200;
     if (eq.includes("pachy")) golemArm(p, now); // Dome Rush: arms the Earth Golem
-    if (eq.includes("briarStag")) { (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: BRAMBLE_WAKE.slowRadius, until: now + BRAMBLE_WAKE.slowMs, slow: BRAMBLE_WAKE.slow }); const foe = nearest(game, me.x, me.y, BRAMBLE_WAKE.range)[0]; if (foe) { world.arc(p, foe, "#9cff6a"); const P = game.dodgePopScale?.(now), c = centre(foe); if (P?.bramblePop && game.dodgeBurst) { const pop = (game._bramblePop ||= { amount: 0, radius: 0, ember: false, stagger: 0 }); pop.amount = P.bramblePop; pop.radius = P.brambleRadius; game.dodgeBurst(c.x, c.y, 0, 0, now, pop); } else world.damage(foe, Math.round(dmg * BRAMBLE_WAKE.share)); } } // release 705; 2026-12-27 a dodge pop under the nearest foe (game.ts DODGE_BURST)
+    if (eq.includes("briarStag")) { layBramble(game, me, now, dmg); const foe = nearest(game, me.x, me.y, BRAMBLE_WAKE.range)[0]; if (foe) { world.arc(p, foe, "#9cff6a"); const P = game.dodgePopScale?.(now), c = centre(foe); if (P?.bramblePop && game.dodgeBurst) { const pop = (game._bramblePop ||= { amount: 0, radius: 0, ember: false, stagger: 0 }); pop.amount = P.bramblePop; pop.radius = P.brambleRadius; game.dodgeBurst(c.x, c.y, 0, 0, now, pop); } else world.damage(foe, Math.round(dmg * BRAMBLE_WAKE.share)); } } // release 705; 2026-12-27 a dodge pop under the nearest foe (game.ts DODGE_BURST)
     if (eq.includes("pallidCrawler")) p.stamina = Math.min(save.maxStamina, p.stamina + 5);
     if (eq.includes("veilSpinner")) (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 1.4, until: now + 3000, slow: .5 });
     if (eq.includes("tremorWorm")) { // release 237 (restored: one puddle a dodge, each bursting on its own)
@@ -631,6 +722,7 @@ export function tickEchoes(game, dt, now, moving) {
   const hurt = game._echoLastHp !== undefined && p.hp < game._echoLastHp && p.hp > 0, airborne = now < (game.jumpUntil || 0), landed = game._echoAirborne && !airborne;
   game._echoLastHp = p.hp; game._echoAirborne = airborne;
   if (game.chopSpikes) tickChop(game, now); // Triceratops Chop: spikes already sent strike even if the Echo is set aside
+  if (game.bossEchoFx || p.echoBindUntil > 0) tickBossEchoes(game, now); // the Boss Echoes' pops already laid, and Bound Ward's end (BOSS_ECHO)
   if (!eq.length && !(game.echoPatches || []).length) return;
   if (hurt) echoEvent(game, "hurt", now);
   if (landed) echoEvent(game, "land", now);
@@ -647,6 +739,10 @@ export function tickEchoes(game, dt, now, moving) {
   const keep = [];
   for (const patch of game.echoPatches || []) {
     if (patch.kind === "mortar") { if (now >= patch.until) { world.blast(patch.x, patch.y, patch.radius, patch.detonate); if (patch.voidEcho && patch.pulse > 0) keep.push(openRift(keep, patch, now)); continue; } keep.push(patch); continue; }
+    if (patch.kind === "bramble") { // Bramble Wake's thicket: slows foes inside while it stands; withering, it bursts a root
+      if (now >= patch.until) { brambleRoot(game, world, patch, now); continue; }
+      for (const e of nearest(game, patch.x, patch.y, patch.radius)) e.glyphSlow = { until: Math.max(e.glyphSlow?.until || 0, now + 200), factor: Math.min(e.glyphSlow?.factor || 1, patch.slow) };
+      keep.push(patch); continue; }
     if (patch.kind === "rift") { // Rift Upheaval's open rift: pulse k falls (left - 1) × step before it closes; only `until` is timed, so a pause shifts it whole
       const step = VOID_ECHO.linger / VOID_ECHO.pulses; while (patch.left > 0 && now >= patch.until - (patch.left - 1) * step) { patch.left--; world.blast(patch.x, patch.y, patch.radius, patch.pulse); }
       if (patch.left > 0) keep.push(patch); continue; }
@@ -655,6 +751,20 @@ export function tickEchoes(game, dt, now, moving) {
     keep.push(patch);
   }
   game.echoPatches = keep;
+}
+// Bramble Wake: a thicket where the dodge began; at most BRAMBLE_WAKE.maxPatches stand (the oldest withers). Its lash is
+// `lashShare` of the dodge pop (the shared dodge-pop bonus with it), or of the old flat root without a scale.
+function layBramble(game, at, now, dmg) {
+  const B = BRAMBLE_WAKE, list = (game.echoPatches ||= []);
+  for (let n = list.filter((q) => q.kind === "bramble").length; n >= B.maxPatches; n--) { const old = list.splice(list.findIndex((q) => q.kind === "bramble"), 1)[0]; brambleRoot(game, null, old, now); }
+  list.push({ kind: "bramble", x: at.x, y: at.y, radius: B.slowRadius, until: now + B.slowMs, slow: B.slow, seed: (at.x * 7.3 + at.y * 3.1) % 6.283 });
+}
+// A thicket withering: its roots shoot out and snare the nearest foe within BRAMBLE_WAKE.lashReach, no damage (drawn as a reaching
+// root, renderer.ts). The snare is the glyph slow every foe already honours (bosses that shrug slows shrug it too).
+function brambleRoot(game, world, patch, now) {
+  const B = BRAMBLE_WAKE, foe = nearest(game, patch.x, patch.y, B.lashReach)[0]; if (!foe) return;
+  const c = centre(foe); foe.glyphSlow = { until: Math.max(foe.glyphSlow?.until || 0, now + B.snareMs), factor: Math.min(foe.glyphSlow?.factor || 1, B.snare) }; foe.brambleSnaredUntil = now + B.snareMs;
+  (game.glyphVisuals ||= []).push({ kind: "brambleRoot", x: patch.x, y: patch.y, tx: c.x, ty: c.y, life: .3, max: .3 });
 }
 // Rift Upheaval: the eruption leaves its rift open (VOID_ECHO.linger), at most VOID_ECHO.maxRifts at once (the oldest closes).
 function openRift(keep, m, now) {
@@ -724,4 +834,152 @@ export function tickEarthResolve(game, now) {
   if (q.map !== (game.map || null)) { game.earthResolve = null; return 1; } // left the area: it stays behind, and is gone
   if (now >= q.until) { game.earthResolve = null; game.player.echoResolveReadyAt = now + APATO_ECHO.cooldown; return 1; }
   return insideResolve(game) ? 1 - APATO_ECHO.guard : 1;
+}
+
+// ---------------------------------------------------------------- Boss Echoes: the runtime (BOSS_ECHO above)
+// The pops waiting (game.bossEchoFx): BOSS_ECHO.pool records made once, then reused; game.ts GAME_LIST_CLOCKS shifts their `at` by a
+// pause. `kind`: "cave", "toll", "course" (a pop round her where the dodge ends), "gloam" (a pop where it began), "shear" (the wire's
+// cuts), "clay" (Second Casting's copy, on `foe`). A pop laid in one area never goes off in another.
+function bossPool(game) {
+  let pool = game.bossEchoFx;
+  if (!Array.isArray(pool) || pool.length !== BOSS_ECHO.pool) {
+    pool = game.bossEchoFx = [];
+    for (let i = 0; i < BOSS_ECHO.pool; i++) pool.push({ on: false, kind: "", at: 0, x: 0, y: 0, x2: 0, y2: 0, ended: false, amount: 0, radius: 0, stagger: 0, n: 0, foe: null, map: null, rgb: "", first: false });
+  }
+  return pool;
+}
+// A free record, or null (the pool full: the newest is refused, as Thunder Step's pops are).
+function bossLay(game, kind, at, x, y, amount, radius, rgb = "", stagger = 0) {
+  if (!(amount > 0)) return null;
+  let q = null; for (const r of bossPool(game)) if (!r.on) { q = r; break; }
+  if (!q) return null;
+  q.on = true; q.kind = kind; q.at = at; q.x = x; q.y = y; q.x2 = x; q.y2 = y; q.ended = false; q.amount = amount; q.radius = radius; q.stagger = stagger; q.n = 1; q.foe = null; q.map = game.map || null; q.rgb = rgb; q.first = true;
+  return q;
+}
+export const bossEchoFxOf = (game) => Array.isArray(game?.bossEchoFx) ? game.bossEchoFx : [];
+const ready = (p, key, now) => now >= (Number(p[key]) || 0);
+// A dodge was accepted (echoEvent "dodge"): each set boss dodge Echo lays its pop, the Tithe collects. `P`: game.dodgePopScale(now)
+// (its cave/shear/gloam/toll/course/tithe parts, the shared bonus already in).
+function bossDodge(game, now, P) {
+  if (!P || !(P.bossSources > 0)) return;
+  const B = BOSS_ECHO, p = game.player, x = p.x + .5, y = p.y + .45, end = Math.max(now, Number(p.dodgeUntil) || now);
+  if (P.cavePop && ready(p, "echoCaveReadyAt", now) && bossLay(game, "cave", end, x, y, P.cavePop, P.caveRadius, B.caveIn.rgb, B.caveIn.stagger)) p.echoCaveReadyAt = now + B.caveIn.gapMs;
+  if (P.shearCut && ready(p, "echoShearReadyAt", now)) { const q = bossLay(game, "shear", end, x, y, P.shearCut, P.shearWidth); if (q) { q.n = B.shear.cuts; p.echoShearReadyAt = now + B.shear.gapMs; } }
+  if (P.gloamPop && ready(p, "echoGloamReadyAt", now) && bossLay(game, "gloam", now + B.gloam.delayMs, x, y, P.gloamPop, P.gloamRadius, B.gloam.rgb)) p.echoGloamReadyAt = now + B.gloam.gapMs;
+  if (P.tollPop && ready(p, "echoTollReadyAt", now)) { const toll = kilnTollCost(game.save?.maxStamina); if ((Number(p.stamina) || 0) >= toll + B.toll.keep && bossLay(game, "toll", end, x, y, P.tollPop, P.tollRadius, B.toll.rgb)) { p.stamina -= toll; p.echoTollReadyAt = now + B.toll.gapMs; } }
+  if (P.coursePop && ready(p, "echoCourseReadyAt", now) && game.spellRunning?.(now) && bossLay(game, "course", end, x, y, P.coursePop, P.courseRadius, B.course.rgb)) p.echoCourseReadyAt = now + B.course.gapMs;
+  if (P.titheMark) titheCollect(game, now, P.titheMark);
+}
+// ---- the Tithe: the marks on foes
+const TITHE_MARK = Symbol("titheMark");
+export const titheOf = (e, now) => { const m = e?.[TITHE_MARK]; return m && m.n > 0 && now - m.at <= BOSS_ECHO.tithe.lapseMs ? m.n : 0; };
+function titheLay(e, now) {
+  const T = BOSS_ECHO.tithe; let m = e[TITHE_MARK];
+  if (!m) { m = { n: 0, at: -Infinity }; Object.defineProperty(e, TITHE_MARK, { value: m, writable: true, configurable: true, enumerable: false }); }
+  if (now - m.at < T.gapMs) return m.n; // the same attack
+  if (now - m.at > T.lapseMs) m.n = 0;
+  m.n = Math.min(T.max, m.n + 1); m.at = now; return m.n;
+}
+function titheCollect(game, now, each) {
+  const T = BOSS_ECHO.tithe, p = game.player, x = p.x + .5, y = p.y + .45, list = game.enemies || [], n = list.length; let world = null, taken = 0;
+  for (let i = 0; i < n && taken < T.maxFoes; i++) {
+    const e = list[i], k = titheOf(e, now); if (!k) continue;
+    if (e.dead || e.untargetable || unharmablePerson(e) || !(e.hp > 0) || Math.hypot(e.x + .5 - x, e.y + .45 - y) > T.range) continue;
+    e[TITHE_MARK].n = 0; taken++; world ||= game.glyphWorld(now);
+    (game.glyphVisuals ||= []).push({ kind: "arc", x: e.x + .5, y: e.y + .45, tx: x, ty: y, color: T.color, life: .3, max: .3 });
+    world.damage(e, Math.max(1, Math.round(each * k)));
+  }
+  return taken;
+}
+// ---- Second Casting: the releases already copied onto each foe (a short ring)
+function castingSeen(game, rr, e) {
+  const C = BOSS_ECHO.casting, R = (game._castingRing ||= { rr: new Array(C.ring).fill(0), foe: new Array(C.ring).fill(null), k: 0 });
+  for (let i = 0; i < C.ring; i++) if (R.rr[i] === rr && R.foe[i] === e) return true;
+  R.rr[R.k] = rr; R.foe[R.k] = e; R.k = (R.k + 1) % C.ring; return false;
+}
+// A blow of hers landed (echoEvent "hit"): `melee` (game.ts isMeleeSource) lays a tithe; `rr` (its charged release, 0 for none) is copied.
+function bossHit(game, now, e, damage, melee, rr) {
+  if (!e || !(damage > 0)) return;
+  const B = BOSS_ECHO, save = game.save;
+  if (melee && hasEcho(save, B.tithe.id)) titheLay(e, now);
+  if (rr > 0 && hasEcho(save, B.casting.id) && !castingSeen(game, rr, e)) { const q = bossLay(game, "clay", now + B.casting.delayMs, e.x + .5, e.y + .45, Math.max(1, Math.round(damage * B.casting.share)), .6, B.casting.rgb); if (q) q.foe = e; }
+}
+// A spell was cast (echoEvent "spell"): Bound Ward binds, when its rest is over.
+function bossCast(game, now) {
+  const B = BOSS_ECHO.bind, p = game.player;
+  if (!hasEcho(game.save, B.id) || !(p.hp > 0) || !ready(p, "echoBindReadyAt", now)) return false;
+  p.echoBindUntil = now + B.seconds * 1000; p.echoBindReadyAt = now + B.cooldown;
+  (game.glyphVisuals ||= []).push({ kind: "burst", x: p.x + .5, y: p.y + .45, radius: .7, life: .3, max: .3, rgb: B.rgb });
+  return true;
+}
+// Bound Ward's damage-taken scale (game.ts multiplies it into the guard with Earth Resolve's and the Earth Golem's).
+export const bindGuard = (p, now) => p && now < (Number(p.echoBindUntil) || 0) ? 1 - BOSS_ECHO.bind.guard : 1;
+// The shortest distance from (px, py) to the segment (ax, ay)-(bx, by).
+function segGap(px, py, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, l = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l)); return Math.hypot(px - (ax + vx * t), py - (ay + vy * t)); }
+// Every frame (tickEchoes): the pops whose time has come, and Bound Ward's end.
+export function tickBossEchoes(game, now) {
+  const p = game.player; if (!p) return;
+  if (p.echoBindUntil > 0 && now >= p.echoBindUntil) { // Bound Ward ends: its burst
+    p.echoBindUntil = 0;
+    const P = game.dodgePopScale?.(now), amount = Number(P?.bindPop) || 0;
+    if (amount > 0 && p.hp > 0 && game.dodgeBurst) { const pop = (game._bossPop ||= { amount: 0, radius: 0, ember: false, stagger: 0, rgb: "" }); pop.amount = amount; pop.radius = BOSS_ECHO.bind.radius; pop.stagger = 0; pop.rgb = BOSS_ECHO.bind.rgb; game.dodgeBurst(p.x + .5, p.y + .45, 0, 0, now, pop); }
+  }
+  const pool = game.bossEchoFx; if (!Array.isArray(pool)) return;
+  const map = game.map || null, pop = (game._bossPop ||= { amount: 0, radius: 0, ember: false, stagger: 0, rgb: "" });
+  for (const q of pool) {
+    if (!q.on) continue;
+    if (q.map !== map || !(p.hp > 0)) { q.on = false; q.foe = null; continue; } // left the area, or fallen: gone
+    if (now < q.at) continue;
+    if (q.kind === "shear") { shearCut(game, now, q); continue; }
+    if (q.kind === "clay") { const e = q.foe; q.on = false; q.foe = null; clayStrike(game, now, e, q.amount, q.rgb); continue; }
+    q.on = false;
+    const atFeet = q.kind !== "gloam", x = atFeet ? p.x + .5 : q.x, y = atFeet ? p.y + .45 : q.y;
+    pop.amount = q.amount; pop.radius = q.radius; pop.ember = false; pop.stagger = q.stagger; pop.rgb = q.rgb;
+    if (game.dodgeBurst) game.dodgeBurst(x, y, 0, 0, now, pop);
+    if (q.kind === "gloam") { const G = BOSS_ECHO.gloam; for (const e of game.enemies || []) if (!e.dead && !e.untargetable && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= q.radius + .2) e.glyphSlow = { until: Math.max(e.glyphSlow?.until || 0, now + G.slowMs), factor: Math.min(e.glyphSlow?.factor || 1, G.slow) }; }
+  }
+}
+// Shear Line: at the dodge's end the wire is fixed (from where it began to where she is, reached on to `minLen`), then each cut.
+function shearCut(game, now, q) {
+  const S = BOSS_ECHO.shear, p = game.player;
+  if (!q.ended) {
+    q.ended = true; let bx = p.x + .5, by = p.y + .45, dx = bx - q.x, dy = by - q.y, d = Math.hypot(dx, dy);
+    if (d < S.minLen) { const ax = d > .05 ? dx / d : Number(p.dodgeX) || Number(game.save?.lastAim?.x) || 1, ay = d > .05 ? dy / d : Number(p.dodgeY) || Number(game.save?.lastAim?.y) || 0, m = Math.hypot(ax, ay) || 1; bx = q.x + ax / m * S.minLen; by = q.y + ay / m * S.minLen; }
+    q.x2 = bx; q.y2 = by;
+  }
+  const world = game.glyphWorld(now), first = q.first; q.first = false;
+  (game.glyphVisuals ||= []).push({ kind: "arc", x: q.x, y: q.y, tx: q.x2, ty: q.y2, color: S.color, life: .2, max: .2 });
+  const list = game.enemies || [], n = list.length, power = first && S.cripple > 0 ? crippleStrength(Number(game.miteBonus?.()) || 0) : 0; // per stack, as every Cripple source lays it
+  for (let i = 0; i < n; i++) {
+    const e = list[i]; if (e.dead || e.untargetable || unharmablePerson(e) || !(e.hp > 0)) continue;
+    if (segGap(e.x + .5, e.y + .45, q.x, q.y, q.x2, q.y2) > q.radius + Math.max(0, (Number(e.bodyRadius) || .38) - .38)) continue;
+    world.damage(e, q.amount);
+    if (first && !e.dead && game.crippleFoe && crippleStacks(e) < S.crippleMax) game.crippleFoe(e, S.cripple, power);
+  }
+  q.n--; if (q.n > 0) q.at += S.cutMs; else { q.on = false; q.foe = null; }
+}
+// Second Casting's copy: straight to health on that foe (as the ember burst: never game.landHit or glyphWorld, so no hit and no proc;
+// `amount` is the health the release took, so it already carries every multiple of hers), times the foe's damage-taken multiple.
+function clayStrike(game, now, e, amount, rgb) {
+  if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(e.hp > 0)) return 0;
+  const before = e.hp; e.hp -= Math.max(1, Math.round(amount * (game.vulnScale?.(e, now) ?? 1))); e.hitFlash = .18;
+  (game.glyphVisuals ||= []).push({ kind: "burst", x: e.x + .5, y: e.y + .45, radius: .6, life: .3, max: .3, rgb });
+  const took = Math.max(0, before - Math.max(0, e.hp)); game.astralPlayerHit?.(e, took);
+  if (e.hp <= 0 && !e.dead) { e.dead = true; game.defeatEnemy?.(e); }
+  return took;
+}
+// game.ts dodgePopScale: how many of them are set (each a pop source), and their pops. `pow`: { might, finesse, weapon, maxStamina }
+// (the Might blow with Might Mastery, the Finesse blow, the weapon's hit, maximum stamina), `spell` the spell-damage multiple (without
+// the shared bonus), `amt`/`rad` the record's rounding and the radius cap. Writes `out` (no allocation).
+export function bossPopSources(save) { let n = 0; for (const id of BOSS_POP_IDS) if (hasEcho(save, id)) n++; return n; }
+export function bossPopFill(out, game, save, pow, spell, amt, rad) {
+  const B = BOSS_ECHO, k = out.damage, on = (q) => hasEcho(save, q.id), sp = (q) => (Number(game.spellPower?.(BOSS_ECHO_SPELLS[q])) || 0) * spell;
+  out.cavePop = on(B.caveIn) ? amt((B.caveIn.base + pow.might) * B.caveIn.share * k) : 0; out.caveRadius = out.cavePop ? rad(B.caveIn.radius * out.radius) : 0;
+  out.shearCut = on(B.shear) ? amt((B.shear.base + pow.finesse) * B.shear.share * k) : 0; out.shearWidth = out.shearCut ? rad(B.shear.width * out.radius) : 0;
+  out.gloamPop = on(B.gloam) ? amt(sp("gloam") * B.gloam.share * k) : 0; out.gloamRadius = out.gloamPop ? rad(B.gloam.radius * out.radius) : 0;
+  out.tollPop = on(B.toll) ? amt((pow.weapon * B.toll.share + pow.maxStamina * B.toll.perStamina) * k) : 0; out.tollRadius = out.tollPop ? rad(B.toll.radius * out.radius) : 0;
+  out.coursePop = on(B.course) ? amt(sp("course") * B.course.share * k) : 0; out.courseRadius = out.coursePop ? rad(B.course.radius * out.radius) : 0;
+  out.titheMark = on(B.tithe) ? amt(pow.weapon * B.tithe.share * k) : 0;
+  out.bindPop = on(B.bind) ? amt(sp("bind") * B.bind.share) : 0; // not a dodge pop: no shared bonus
+  return out;
 }

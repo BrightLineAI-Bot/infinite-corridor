@@ -139,7 +139,7 @@ spell("shadow-clone", "Shadow Clone", ["blade", "beastcaller"], T13, W("d", "R4"
 spell("gravity-well", "Gravity Well", ["caster"], T13, W("d", "R2", "H", "The Well-Digger's Rope: the stone that never stops sinking, in your hand"), "Gravity Well: a vortex that drags foes to its eye.", CAST, "Opened at Infinite III.");
 spell("essence-walk", "Essence Walk", ["caster"], T13, W("b", "R2", "D", "Tier 13. Eat any meal at Hollis Dray's; while it lasts, clear a Starfield crossing"), "Essence Walk: for 8 s a recovering spell casts anyway, for stamina, and 25% harder.", BUFF, "Opened at Infinite III.");
 spell("heavenly-pact", "Heavenly Pact", ["brawler", "blade"], T13, W("a", "R2", "D", "Infinite III (tier 13), as Essence Walk opens"), "Heavenly Pact: for 8 s each swing costs stamina and strikes harder; heavy weapons pay more, hit far harder.", BUFF, "Opened at Infinite III.", { does: "A pact worn for 8 s: each weapon swing pays 5%, 8% or 13% of your maximum stamina (light, medium, heavy weapons) and strikes for 1.3 to 1.5 more ordinary hits per point paid; with too little stamina you cannot swing. The Nunchaku pays and strikes too (5%, 1.5 slashes a point, 3.5 with the Iron Fists)." });
-spell("forestroke", "Forestroke", ["blade", "brawler", "spellblade"], T13, W("a", "R2", "D", "Infinite III (tier 13), as Essence Walk opens"), "Forestroke: stamina releases your weapon's art and awakened move at once, no swings first.", CAST, "Opened at Infinite III.", { does: "Releases at once your weapon's art or charge ladder (Transpose's seal, Mage Master's small band...), your awakened move and your weapon's own count, for 2.5% of your maximum stamina for each swing they still needed. Not cast when nothing can go. Under Essence Walk or Heavenly Pact it casts while recovering, for double." });
+spell("forestroke", "Forestroke", ["blade", "brawler", "spellblade"], T13, W("a", "R2", "D", "Infinite III (tier 13), as Essence Walk opens"), "Forestroke: stamina releases your weapon's art and awakened move at once, no swings first.", CAST, "Opened at Infinite III.", { does: "Releases at once your weapon's art or charge ladder (Transpose's seal, Mage Master's small band and a mage for a pip...), your awakened move and your weapon's own count, for 2.5% of your maximum stamina for each swing they still needed. Not cast when nothing can go. Under Essence Walk or Heavenly Pact it casts while recovering, for double." });
 spell("cripple-vortex", "Cripple Vortex", ["warden", "blade"], T13, W("a", "R4", "D", "Infinite III (tier 13), with the Cripple kit"), "Cripple Vortex: an aura of rot round you; crippled foes inside hit softer and feed you.", BUFF, "Opened at Infinite III.", { does: "An aura that follows you for 12 s: foes inside deal up to 5% less damage by their Cripple stacks, catch a stack every 2 s, and their Cripple damage heals you a little." });
 spell("kneecapper", "Kneecapper", ["blade", "gunner"], T13, W("a", "R4", "D", "Infinite III (tier 13), with the Cripple kit"), "Kneecapper: a lobbed ball that bursts and lays six Cripple stacks at once.", CAST, "Opened at Infinite III.", { does: "A ball of crippling energy lobbed in a short arc; it bursts where it lands and lays an intense Cripple on everything near." });
 
@@ -380,6 +380,15 @@ const ECHO_HINTS = {
   belfry: "Vesper: every fourth dodge rings a bell at your feet, striking and staggering the foes round you.",
   // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): its first fall.
   greatOctopus: "Eight Minds: weapons, tools and skills also read your highest stat at 60%, when that is more.",
+  // The Boss Echoes (2026-12-27; echoes.ts BOSS_ECHO): each its boss's first kill.
+  lastForeman: "Cave-In: where your dodge ends, a shockwave staggers the foes round you; it grows with Might.",
+  linesman: "Shear Line: your dodge strings a wire that snaps in quick cuts, Crippling; it grows with Finesse.",
+  gloomvast: "Gloam Nova: your dodge leaves a nova that bursts a moment later and slows; it grows with Focus.",
+  tollwarden: "Kiln Toll: with stamina to spare, a dodge pays more of it for a great burst where it ends.",
+  helmSovereign: "Holding Course: while a spell or summon of yours runs, your dodge echoes it in a burst.",
+  titheWagon: "The Tithe: melee hits lay tithes on foes; your next dodge collects them all.",
+  mouldKeeper: "Second Casting: a charged release that lands is struck again by a clay copy of the blow.",
+  ligature: "Bound Ward: casting binds a brief ward that takes the edge off blows, then bursts.",
 };
 for (const [id, hint] of Object.entries(ECHO_HINTS)) {
   const parent = MINION_ECHOES[id] ? creatureOf(MINION_ECHOES[id]) : null, who = creatureOf(id), the = /^the /i.test(who) ? who.replace(/^The /, "the ") : `${/^[AEIOU]/.test(who) ? "an" : "a"} ${who}`;

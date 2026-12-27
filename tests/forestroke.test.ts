@@ -14,7 +14,7 @@ import { SPELLS } from '../src/items.ts';
 import { FORESTROKE as F, forestrokeCost, forestrokeBypass, ESSENCE_WALK } from '../src/brawler-spells.ts';
 import { WEAPON_ARTS, AWAKENED_ARTS, weaponArtArmed, liveArtShots } from '../src/weapon-arts.ts';
 import { runeOn, liveAwakened } from '../src/awakened-arts.ts';
-import { magePips } from '../src/mage-master.ts';
+import { magePips, MAGE_MASTER } from '../src/mage-master.ts';
 import { forestrokeMoves } from '../src/spell-cast.ts';
 import { ensureLattice } from '../src/transit-lattice.ts';
 import { CASTABLES } from '../src/spell-slots.ts';
@@ -68,7 +68,7 @@ test('the art fires on the cast, at the armed tap-and-let-go, and its presses st
   { const { g, clock } = arena(); assert.equal(cast(g, clock), true, g.message); assert.equal(g.weaponArts.seal.on, true, 'Transpose lays its seal at once');
     assert.ok(Math.abs(g.weaponArts.seal.left - WEAPON_ARTS.arts.transpose.base) < 1e-9, 'the early window\'s seal'); assert.equal(g.weaponArts.armed, false); assert.equal(g.weaponArts.presses, 0);
     assert.equal(g.player.stamina, MAX - forestrokeCost(MAX, 3)); assert.ok(g.weaponArts.flashes.some((f: any) => f.kind === 'primed' && f.life > 0)); }
-  { const { g, clock } = arena({ passives: ['field:mage-master'] }); assert.equal(cast(g, clock), true, g.message); assert.ok(g.mageMaster?.buff > 0, 'Mage Master\'s small band: the Mage buff'); settle(g, clock, 5); assert.ok(lost(g) > 0, 'and its burst'); assert.equal(magePips(g.save), 0, 'the meter untouched'); assert.equal(g.weaponArts.presses, 0); }
+  { const { g, clock } = arena({ passives: ['field:mage-master'] }); assert.equal(cast(g, clock), true, g.message); assert.ok(g.mageMaster?.buff > 0, 'Mage Master\'s small band: the Mage buff'); settle(g, clock, 5); assert.ok(lost(g) > 0, 'and its burst'); assert.equal(magePips(g.save), MAGE_MASTER.noMage.pips, 'then the full band\'s summoning: no mage out, an empty meter gathers its pips (2026-12-27)'); assert.equal(g.weaponArts.presses, 0); }
   { const { g, clock } = arena({ passives: ['field:mage-master', 'field:transpose'] }); assert.equal(cast(g, clock), true); assert.equal(g.weaponArts.seal.on, true, 'with Transpose, its seal'); assert.ok(g.mageMaster.buff > 0); }
   { const { g, clock } = arena({ weapon: 'verge-cleaver', passives: ['field:lava-slash'] }); assert.equal(cast(g, clock), true, g.message); settle(g, clock); assert.ok(lost(g) > 0, 'Lava Slash lands'); }
   { const { g, clock } = arena({ weapon: 'fourfold-daggers', passives: ['field:blade-stream'] }); assert.equal(cast(g, clock), true); assert.ok(g.weaponArts.streams.some((q: any) => q.on), 'Blade Stream'); }
