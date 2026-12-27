@@ -71,10 +71,13 @@ export const WEAPON_ARTS = Object.freeze({
     // A seal on the ground round the Wayfarer: `base` s (`perfectBase` from a perfect release); each melee hit landed while it
     // lasts adds `perHit` s, the time left never above `cap`. Standing in it: +`spellDamage` spell damage, +`damageTaken` damage
     // taken; both linger `linger` s after stepping out. One at a time.
+    // `stack` (Tim, 2026-12-27: "you can stack it up to 6 seconds"): a Transpose laid while its seal still stands (a recast, a
+    // Forestroke, Mage Master's small band) is set where she stands with its own time ADDED to the time left, the sum never above
+    // `stack` s; a recast never shortens a seal (melee hits may have carried it past `stack`, up to `cap`). Still one seal.
     // `burn` (Tim, 2026-12-12: "enemies in it should be hurt"; modest, the buff stays its job): every `tick` s while the seal
     // stands, each foe inside takes magic damage, `share` of the seal's power (the release's power, as any art's) times
     // 1 + `focusPer` a Focus rank past the first (at most +`focusMax`), through game.artBlow. At most `maxTicks` a frame.
-    transpose: Object.freeze({ weapon: "salvage-blade", name: "Transpose", radius: 2.2, base: 4, perfectBase: 6, perHit: .6, cap: 10, linger: 3, spellDamage: .25, damageTaken: .05, poseMs: 460,
+    transpose: Object.freeze({ weapon: "salvage-blade", name: "Transpose", radius: 2.2, base: 4, perfectBase: 6, perHit: .6, cap: 10, stack: 6, linger: 3, spellDamage: .25, damageTaken: .05, poseMs: 460,
       burn: Object.freeze({ tick: .5, share: .06, focusPer: .03, focusMax: 1.5, maxTicks: 4 }) }),
     // Breach the Multiverse (Tim, 2026-11-29): every crippled foe near the Wayfarer explodes by its Cripple stacks, which are spent.
     // Its numbers are drivers-whip.ts BREACH; nothing crippled in reach keeps the charge.
@@ -456,13 +459,15 @@ export function startBladeStream(game, now, power, grow = 0) {
   game.awakenedRelease?.("blade-stream", now, false); // awakened-arts.ts: awakened Fourfold Daggers also throw a ring of blades
   return slot;
 }
-// Transpose's seal set round the Wayfarer by a release in window `w` (a new seal replaces the old). Mage Master's small band
+// Transpose's seal set round the Wayfarer by a release in window `w` (a new seal replaces the old, its time stacked: transpose.stack). Mage Master's small band
 // sets it through here too (mage-master.ts).
 // `power`: the seal's power for its burn (transpose.burn): the release's; unset (Mage Master's early seal), an early release's.
 export function placeSeal(game, now, w, power = NaN) {
   const K = weaponArtsState(game), A = WEAPON_ARTS.arts.transpose, c = centre(game), S = K.seal;
   if (!K.where && typeof game.orreryWhere === "function") K.where = game.orreryWhere(); // a seal set before the first frame belongs to where she stands (as fireKiShot's pool)
-  S.on = true; S.x = c.x; S.y = c.y; S.left = Math.min(A.cap, sealBase(w) * relicStatusDuration(game.save)) /* the Timemaster's Garb: a ground field, once as it is laid (never past its cap) */; S.age = 0;
+  const fresh = Math.min(A.cap, sealBase(w) * relicStatusDuration(game.save)) /* the Timemaster's Garb: a ground field, once as it is laid (never past its cap) */, was = S.on ? Math.max(0, Number(S.left) || 0) : 0;
+  S.left = was > 0 ? Math.max(was, fresh, Math.min(A.stack, was + fresh)) : fresh; // `stack`: a seal laid over a standing one adds its time, up to `stack` s (never shorter than either)
+  S.on = true; S.x = c.x; S.y = c.y; S.age = 0;
   S.power = Number.isFinite(power) ? Math.max(0, power) : Math.max(0, Number(game.artPower?.(now)) || 0) * WEAPON_ARTS.charge.early[0]; S.tick = A.burn.tick; // its burn: the first tick a full `tick` after it is laid
   flash(K, "seal", c.x, c.y, sealRadius(game)); game.artVisual(now, game.artAim(null), "transpose", A.poseMs);
 }
