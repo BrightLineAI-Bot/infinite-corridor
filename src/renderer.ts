@@ -4790,7 +4790,7 @@ function drawGlyphStatus(ctx,g,s,now,visible,bareFloor=false){
         else {const half=(Number(q.arc)||100)*Math.PI/360,step=memory?Math.max(1,Math.min(3,Number(q.primaryStep)||1)):0,offset=step===1?-.28:step===2?.28:0,start=angle-half+offset,end=angle+half+offset,r=Math.max(.2,Number(q.range)||1.7)*s;ctx.lineWidth=Math.max(2,s*PRIMARY_ECHO_VISUAL.sweepWidth*(memory?.65:1));ctx.beginPath();for(let i=0;i<=PRIMARY_ECHO_VISUAL.sweepSegments;i++){const t=i/PRIMARY_ECHO_VISUAL.sweepSegments,b=start+(end-start)*t,x=q.x*s+Math.cos(b)*r,y=q.y*s+Math.sin(b)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}ctx.restore();};
       const m=v.memory,q=v.actual,different=m&&(Math.hypot(m.x-q.x,m.y-q.y)>.08||Math.hypot(m.dx-q.dx,m.dy-q.dy)>.08||m.shape!==q.shape||Math.abs(m.range-q.range)>.08||m.weaponKind==='verge-cleaver'&&m.primaryStep!==3);draw(q,PRIMARY_ECHO_VISUAL.actualAlpha);if(different&&!g.presentation?.reduceMotion&&!g.presentation?.safeMode)draw(m,PRIMARY_ECHO_VISUAL.memoryAlpha,true);
     }
-    else if(v.kind==="burst"){ctx.strokeStyle=`rgba(255,210,92,${a})`;ctx.lineWidth=Math.max(2,s*.08);ctx.beginPath();ctx.arc(v.x*s,v.y*s,v.radius*s*(1.1-a*.6),0,7);ctx.stroke();ctx.fillStyle=`rgba(255,180,70,${a*.25})`;ctx.fill()}}
+    else if(v.kind==="burst"){ctx.strokeStyle=`rgba(${v.rgb||"255,210,92"},${a})`;ctx.lineWidth=Math.max(2,s*.08);ctx.beginPath();ctx.arc(v.x*s,v.y*s,v.radius*s*(1.1-a*.6),0,7);ctx.stroke();ctx.fillStyle=`rgba(${v.rgb||"255,180,70"},${a*.25})`;ctx.fill()}} /* `rgb`: a Boss Echo pop's own colour (echoes.ts BOSS_ECHO) */
 }
 
 // Echo ground patches (release 99): webs, living flesh and incoming mortar marks.
