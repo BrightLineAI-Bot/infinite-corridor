@@ -30,11 +30,12 @@ export const BEAST_PASSIVES = Object.freeze({
   mireCroc: Object.freeze({ key: "mire-walk", name: "Mire Walk", creature: "The Loamwake", cost: 2, trigger: "spell" }),
   ironCroc: Object.freeze({ key: "auger-leap", name: "Auger Leap", creature: "The Augerjaw", cost: 1, trigger: "jump" }),
   hoopwarden: Object.freeze({ key: "rebound", name: "Rebound", creature: "The Hoopwarden", cost: 1, trigger: "shot" }), // (Tim, 2026-12-26; design catalogue M3)
+  hitchcrown: Object.freeze({ key: "usurper", name: "Usurper", creature: "The Hitchcrown", cost: 2, trigger: "kill" }), // (Tim, 2026-12-27; his catalogue's third boss)
 });
 export const BEAST_PASSIVE_KINDS = Object.freeze(Object.keys(BEAST_PASSIVES));
 // The slain-record id of each beast (land-crab.ts LAND_CRABS / mire-croc.ts MIRE_CROCS / iron-croc.ts IRON_CROCS `key`): a journey
 // that slew one before this release is given its passive once on load (echoes.ts grantSlainEchoes reads save.landCrab and save.crocs).
-export const BEAST_SLAIN_KEYS = Object.freeze({ landCrab: ":land-crab:", mireCroc: ":mire-croc:", ironCroc: ":iron-croc:", hoopwarden: ":hoopwarden:" });
+export const BEAST_SLAIN_KEYS = Object.freeze({ landCrab: ":land-crab:", mireCroc: ":mire-croc:", ironCroc: ":iron-croc:", hoopwarden: ":hoopwarden:", hitchcrown: ":hitchcrown:" });
 
 // ELECTROSHOCK. A dodge lays up to `perDash` patches, one each `spacing` tiles along the dash (the first where it began); a dodge
 // less than `dashGap` s after the last that laid a trail lays none (a burst of dashes cannot carpet the floor). At most `max`
@@ -79,10 +80,16 @@ export const AUGER_LEAP = Object.freeze({ sparks: 5, still: 1, life: .28, reach:
 // grenade's burst and a Sunburst Ricochet come first; the section's edge is a seam, never a wall.
 export const REBOUND = Object.freeze({ bounces: 1 });
 
+// USURPER (the Hitchcrown). While it is set, felling a foe while it is staggered (hitchcrown.ts hitchStaggered: a poise break, a stun past a
+// flinch, a boss's broken poise) gives `seconds` s in which every blow she lands deals `damage` more (game.ts landHit) and she moves `speed`
+// faster (game.ts's walk), as a crown takes a new host. A fresh kill restarts it; it never stacks. Runtime only (game.usurperUntil).
+export const USURPER = Object.freeze({ seconds: 3, damage: .15, speed: .15 });
+
 // What each passive says (the Echoes screen, the progression table's "What it does", the spider). Built from the numbers above.
 export const BEAST_PASSIVE_TEXT = Object.freeze({
   landCrab: `Every dodge or dash leaves up to ${ELECTROSHOCK.perDash} crackling discharge patches along its path for ${ELECTROSHOCK.life} s (${ELECTROSHOCK.max} at most). Each pulses lightning into the foes standing in it every ${ELECTROSHOCK.pulse} s, growing with Focus. A Soaked foe takes the Soaked bonus and is Shocked and Electrified, as by the Cloudfront's lightning.`,
   mireCroc: `Casting the Aegis sends you under the ground instead (its cooldown as usual): untouchable and unseen for ${MIRE_WALK.seconds} s (standing still holds the clock, up to ${MIRE_WALK.still} s more), only a wake showing. Move up to ${MIRE_WALK.tiles} tiles, under ordinary walls but never past a gate, seal, barrier, deep water, lava or the void, and surface on the nearest ground you could have walked to. No attacks or casts below; press the Aegis again to surface early. Leave it out of your notches to parry with the Aegis.`,
   ironCroc: `With Aerial Step slotted on your bar, Jump again in the air for a second jump: it spends one Aerial Step charge (Aerial Step need not be cast). One a jump; with no charge left there is none until they refill.`,
+  hitchcrown: `Fell a staggered foe and take its crown: for ${USURPER.seconds} s your blows deal ${Math.round(USURPER.damage * 100)}% more and you move ${Math.round(USURPER.speed * 100)}% faster. A fresh kill renews it.`,
   hoopwarden: `Your thrown tools ricochet off walls: a shot that meets a wall turns off it ${REBOUND.bounces === 1 ? "once" : `${REBOUND.bounces} times`} and flies on, as the Hoopwarden turns off a canyon wall.`,
 });
