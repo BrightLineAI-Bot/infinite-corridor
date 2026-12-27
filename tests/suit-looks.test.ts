@@ -137,8 +137,8 @@ test('the crystal mask: her head on foot, the helmet\'s place in the suit (with 
   for (const kind of ['robot', 'suit'] as const) { const r = std(inFrame(kind, (q) => { withMask(q); })); assert.ok(r.fills.includes(CRYSTAL.pale), `${kind}: the crystal`); }
   const none = std(inFrame('suit')); assert.ok(!none.fills.includes(CRYSTAL.pale), 'not without it');
   // the Wardrobe: a Head row, its one piece locked until found
-  const w = journey(); assert.deepEqual(wardrobeArmourRows(w).find((r: any) => r.type === 'head')!.skins.map((k: any) => k.name), ['?'], 'a mystery until found');
-  grantSkin(w, CRYSTAL_MASK_SKIN); assert.deepEqual(wardrobeArmourRows(w).find((r: any) => r.type === 'head')!.skins.map((k: any) => k.name), ['Crystal mask']);
+  const w = journey(); assert.equal(wardrobeArmourRows(w).find((r: any) => r.type === 'head')!.skins.find((k: any) => k.id === CRYSTAL_MASK_SKIN).name, '?', 'a mystery until found'); // (the boss helmets beside it are listed by name to be made, 2026-12-27: boss-helmets.test.ts)
+  grantSkin(w, CRYSTAL_MASK_SKIN); assert.equal(wardrobeArmourRows(w).find((r: any) => r.type === 'head')!.skins[0].name, 'Crystal mask');
   const st = createWardrobePose(male); assert.ok(poseWardrobe(st, withMask(journey()), { nowMs: 500, reducedMotion: true })); assert.equal(st.frame.headKit, 'crystalMask'); assert.match(st.heldKey, /crystalMask$/);
   assert.ok(poseWardrobe(st, withMask(journey()), { nowMs: 500, reducedMotion: true, form: { kind: 'playerRobot', scale: 1.12 } })); assert.match(st.native, /~crystal$/);
 });
