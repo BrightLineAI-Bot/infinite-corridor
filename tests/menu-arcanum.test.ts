@@ -52,7 +52,7 @@ test("the Wayfarer moved from the Pack: its readouts, the five attributes with I
   // the level-up note and the hub's tile point at the Arcanum now
   const game = read("../src/game.ts");
   assert.ok(!game.includes("available in Pack."), "no pointer to the Pack");
-  assert.equal(game.split("stat point${this.save.statPoints === 1 ? \"\" : \"s\"} to spend in Menu → Arcanum.").length - 1, 3); // the hunt board's reward (huntReward) is the third
+  assert.equal(game.split("stat point${this.save.statPoints === 1 ? \"\" : \"s\"} to spend in Menu → Arcanum.").length - 1, 4); // the hunt board's reward (huntReward) is the third; a cold area's re-laid foe (coldReward, COLD_AREAS) the fourth
   assert.match(main, /f\.free=pointsFree\(save\)\+Math\.max\(0,Number\(save\.statPoints\)\|\|0\)/);
 });
 

@@ -76,7 +76,7 @@ import {
   actionDone,
 } from "./interactions.ts";
 import { SEED_HUNT_PICK } from "./atlas-view.ts"; // the compass pick of a seed hunt (2026-11-19)
-import { ensurePerceptionInPlace, deadFoeRecord, compactArea, wholeArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill } from "./types.ts";
+import { ensurePerceptionInPlace, deadFoeRecord, compactArea, wholeArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill, boundAreas, ordinaryFoe, COLD_AREAS } from "./types.ts";
 import { FIELD_PASSIVES, fieldOn, spikesOn, spikesSlotted } from "./lattice-fields.ts";
 import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { BENDERS_GOURD, gourdState, gourdPress, tickGourd, clearGourd, gourdProc, gourdPerfectOpen, gourdWardOpen, gourdPerfectParry, gourdSlipSpeed, slipMove, slipThrough, savedGourdSlip, restoreGourdSlip, gourdStormShare, gourdStormHit, layGourdFind, gourdScent, openGourdShrine, forgeBendersGourd, isBendersGourd } from "./benders-gourd.ts"; // the Bender's Gourd (2026-12-08)
@@ -106,7 +106,7 @@ import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAn
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts";
 import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts";
 import { nightHawkOn, nightHawkCut, hawkFirstStrike, nightHawkHurt, nightHawkHoldTick, nightHawkRelease, tickNightHawk, savedNightHawk, restoreNightHawk } from "./night-hawk.ts"; // Night Hawk (2026-12-12): the Fourfold Daggers' blackbirds, the Wind Vortex, the volley and the tornado flock
-import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster } from "./mage-master.ts"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
+import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster, mageDrift } from "./mage-master.ts"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
 import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, ORRERY_STARS, savedStars, restoreStars, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
 import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
@@ -127,7 +127,7 @@ import { weaponKey, generateItem, explorationGateOpen, primaryCarryKind, ORRERY_
 import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey, moonPhaseAscentOpen } from "./items.ts"; import { socketCount, socketsShown } from "./glyphs.ts"; // 2026-11-18: gearReadout
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE, AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, autoSalvageRowVerdict } from "./smithy.ts";
 import { SLING, ensureSling } from "./sling.ts"; // auto-salvage: a kept drop the full pack would salvage goes to the sling when it has room // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
-import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
+import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO, bossPopSources, bossPopFill, bindGuard, BOSS_ECHO } from "./echoes.ts"; // and the Boss Echoes (BOSS_ECHO): their dodge pops and Bound Ward's guard // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, BRAMBLE_WAKE, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
 import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
 import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard, MOVE_CEILING } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
@@ -162,7 +162,8 @@ import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from "./crossing-variety.ts"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings; version 2 (2026-12-25): the Foundry Bailiffs and the Augerjaw in crossings
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork, wendingFloorRelay, annexRelayHeld } from "./relay-network.ts";
-import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration, RITE_KIN, riteKinFoe, riteKinPick, riteKinHold, riteKinRate, riteKinTrim } from "./ascendancy.ts";
+import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration, RITE_KIN, riteKinFoe, riteKinPick, riteKinHold, riteKinRate, riteKinTrim, RITE_ASCENT, riteStrengthText, riteAscentStep, riteAscentShare, riteAscentFoe, riteBeastScale, riteBeastPick } from "./ascendancy.ts";
+import { BEAST_APERTURE } from "./world-beasts.ts"; // RITE_ASCENT.beast: the lowest Aperture tier's beasts when none is open yet
 import { GROVE_ASCENT, GROVE_DEFAULT, groveAscentRoll, generateGroveAscent, groveDescent, groveDefaultRoute, grovePassesFor } from "./grove-ascent.ts"; // the Grove Ascent (a crossing that is a grove of great trees)
 import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildShare, dinoWildName, wildsHerders } from "./dino-wilds.ts"; // the Bonewild (a crossing that is an open country of dinosaurs)
 import { CANYON, canyonIdFor, isCanyonId, canyonHere, isClod, ensureCanyonHistory, generateCanyon, drillClod, settleClods, clodSecret } from "./canyon.ts";
@@ -206,6 +207,8 @@ import { crocWorld, crocMayStep, crocGrabInput, crocLandHit, crocSlain } from ".
 import { HOOP, HOOP_SPAWN, hoopSpawns, hoopSlainBefore, tuneHoop, hoopWorld, hoopFell, hoopSlain, hoopLandHit, hoopRestore } from "./hoopwarden.ts"; // the Hoopwarden (Tim, 2026-12-26)
 import { HITCH, HITCH_SPAWN, hitchSpawns, hitchGroupSlain, tuneHitch, hitchWorld, hitchSlain, hitchLandHit, hitchRestore, hitchHolds, hitchKeepRoll, usurperKill, usurperOn } from "./hitchcrown.ts"; // the Hitchcrown (Tim, 2026-12-27)
 import { USURPER } from "./beast-passives.ts"; // the Hitchcrown's Usurper
+import { HINGE, HINGE_SPAWN, hingeFieldInto, hingeRoll, hingeLayInto, tuneHinge, hingeLone, hingeSpare, hingeSlain, hingeShownHp, pairingExtra } from "./hinge-pair.ts"; // the Hinge Pair (Tim, 2026-12-27; his catalogue's M5)
+import { PAIRING } from "./beast-passives.ts"; // the Hinge Pair's Pairing
 import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser, tuneCrossingBruiser } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.ts"; // their hooks: thin, one line each
 import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
@@ -233,7 +236,7 @@ import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, 
 import { CLOUDFRONT, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
 import { NIMBUS_FALL_KINDS, noteNimbusFall, nimbusArrive, openNimbusRest } from "./nimbus-find.ts"; // the Nimbus's cloud-rest and its lead (2026-12-19)
-import { NIMBUS, nimbusSpeed, nimbusAfterFind, nimbusRiding, nimbusStepUp, nimbusStepNot, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
+import { NIMBUS, NIMBUS_WORDS, nimbusHeld, nimbusSpeed, nimbusAfterFind, nimbusRiding, nimbusStepUp, nimbusStepNot, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderTicks, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
 import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
@@ -343,7 +346,7 @@ const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Wayfarer or the Game keeps, in one place. setPaused shifts all of them by the paused time, so nothing runs out while
 // paused; the RESUME lists are also saved as time remaining (playerRuntime.clocks) and restored on reload (exact resume).
 // Message throttles (…MessageAt, …HintAt) are left out on purpose: they only space out messages.
-export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "dodgeGuardReadyAt" /* DODGE_GUARD (combat.ts) */, "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
+export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "dodgeGuardReadyAt" /* DODGE_GUARD (combat.ts) */, "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "echoCaveReadyAt", "echoShearReadyAt", "echoGloamReadyAt", "echoTollReadyAt", "echoCourseReadyAt", "echoBindUntil", "echoBindReadyAt" /* the Boss Echoes (echoes.ts BOSS_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
 export const GAME_CLOCKS = ["gourdWardUntil", "gourdPerfectUntil", "gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdParryFlashAt", "gourdStormUntil" /* the Bender's Gourd (benders-gourd.ts): its ward, parry window, cooldowns, Riptide, Slipstream, the parry's flash and Storm Hands (GOURD_STORM) */, "jumpUntil", "jumpStart", "jumpBufferAt" /* MOVE_FEEL.jump.bufferMs */, "presetFlashAt" /* MOVE_FEEL.presetHold, drawn only */, "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */, "hookImmuneUntil" /* the grab-free time after a Hookwing lets go (crown-hooks.ts) */];
 // Timers inside runtime objects: { owner: [fields] } on the Game, and on the player.
 export const GAME_NESTED_CLOCKS = { jumpRel: ["start"], moveCarry: ["at"], chainLast: ["at"] /* CHAIN */, presetHold: ["at"] /* MOVE_FEEL: the let-go's jump, the dodge's carry, Dodge's hold */, lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistRhythm: ["at"] /* Perfect Rhythm: the HUD cue of its last stack (its clock is update time) */, fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt", "waveAt"] /* waveAt: RITE_PACE, the last wave */, treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
@@ -351,10 +354,10 @@ export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"]
 // Timers inside lists of runtime objects on the player: { list: [fields] } (release 737: the haunt curses).
 export const PLAYER_LIST_CLOCKS = { curses: ["until", "at"] };
 // Saved as ms remaining and restored on reload (the other player timers above are saved by their own playerRuntime fields).
-export const RESUME_PLAYER_CLOCKS = ["dodgeGuardReadyAt" /* DODGE_GUARD (combat.ts): the recharge */, "echoHuskReadyAt", "echoMimicReadyAt", "cobraFrozenUntil", "echoNovaReadyAt", "novaFlameUntil", "castUntil", "slowUntil", "confusedUntil", "heldUntil", "stunnedUntil", "dazedUntil" /* the daze's stars resume with its stun */, "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt", "echoAnkyloAt"];
+export const RESUME_PLAYER_CLOCKS = ["dodgeGuardReadyAt" /* DODGE_GUARD (combat.ts): the recharge */, "echoHuskReadyAt", "echoMimicReadyAt", "cobraFrozenUntil", "echoNovaReadyAt", "novaFlameUntil", "castUntil", "slowUntil", "confusedUntil", "heldUntil", "stunnedUntil", "dazedUntil" /* the daze's stars resume with its stun */, "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt", "echoAnkyloAt", "echoCaveReadyAt", "echoShearReadyAt", "echoGloamReadyAt", "echoTollReadyAt", "echoCourseReadyAt", "echoBindUntil", "echoBindReadyAt" /* the Boss Echoes (echoes.ts BOSS_ECHO) */];
 export const RESUME_GAME_CLOCKS = ["gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdStormUntil" /* the Bender's Gourd: the ward's recharge, the vortex's cooldown, Riptide, Slipstream and Storm Hands (benders-gourd.ts) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil", "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "_inkShieldAt", "plungeRecoverUntil"];
 // Lists of runtime records on the Game whose clocks a pause shifts (the Hammerfall's twin golems, tool-hammerfall.ts).
-export const GAME_LIST_CLOCKS = { golems: ["start", "nextAt", "sinkAt", "punchAt"] };
+export const GAME_LIST_CLOCKS = { golems: ["start", "nextAt", "sinkAt", "punchAt"], bossEchoFx: ["at"] /* the Boss Echoes' waiting pops (echoes.ts BOSS_ECHO.pool) */ };
 export function shiftClocks(game, d) {
   if (!(d > 0)) return;
   const p = game.player || {};
@@ -1042,6 +1045,7 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // is given an annex on its first generation, whatever the rolls, and the annex's dais keeps that relic (its record takes the
   // dais as its tile: laid; the altar gives nothing else). No room for one: the crossing rolls as it would have, and the relic
   // passes on to its next place. Pinned `annexRelic` { v, field }.
+  const annexUnset = history.treasureAnnex === undefined; // (the Hinge Pair, below: only a treasure annex decided on this first generation)
   const held = ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined ? annexRelicFor(save, id) : null;
   if (held) {
     // (2026-12-22, relics in dungeons) a plan whose threshold she cannot walk to from the crossing's entry without crossing deadly
@@ -1090,6 +1094,12 @@ export function generatePinnedDungeon(save, id, options = {}) {
     if (fresh && history.hitchKeep === undefined) { const P = parseBuildingId(id); history.hitchKeep = P && hitchKeepRoll(save.seed, id, Math.floor(Math.hypot(P.rx, P.ry))) ? 1 : 0; }
     if (history.hitchKeep === 1 && map.entry) { const laid = crossingKinSpawns("hitchcrown", map, save.seed, id, footFlood(map, map.entry), crocGround);
       if (!laid.length && fresh) history.hitchKeep = 0; for (const q of laid) if (!hitchGroupSlain(save, q) && !(map.enemySpawns ||= []).some((e) => e.id === q.id)) map.enemySpawns.push({ ...q, buildingGuard: true }); } }
+  // The Hinge Pair (hinge-pair.ts HINGE_PLACES; Tim, 2026-12-27): a Pentagon grand hall, a crossing holding a treasure annex rolled just now, or a
+  // Deep Annex floor below the first (its guardian), first generated from this version on and from ring HINGE.ring, rolls once, pinned
+  // `hinge` (the version, or 0) with `hingePlace`; a place generated before has no pin and never gains one. Nothing is laid here: the pair
+  // is laid at load, after every other creature (hinge-pair.ts hingeLayInto), so no other spawn moves.
+  if (fresh && history.hinge === undefined && map && !options.levelId && !map.multiLevel && !map.arena) { const P = isPentagonId(id) ? parsePentagonId(id) : null, kind = P && map.hall ? "hall" : ordinary && annexUnset && history.treasureAnnex >= 1 && !history.deepAnnex ? "annex" : history.deepAnnex?.floor > 1 && !history.relicBoss && !history.wendingBoss ? "guard" : null;
+    if (kind) { const ring = P ? Math.floor(Math.hypot(P.cx, P.cy)) : crossingRing(id), hit = hingeRoll(save.seed, id, kind, ring, history.deepAnnex?.floor || 0); if (ring >= HINGE.ring) { history.hinge = hit ? HINGE.version : 0; if (hit) history.hingePlace = kind; } } }
   return map;
 }
 // The thread compass's floor probe (thread-trails.ts setTrailFloorProbe; threads.ts THREAD_FLOOR): whether crossing `cid`, entered
@@ -1726,7 +1736,8 @@ function storeInPack(save, item, keep = false, share = 1) {
 // - "marked": the piece's keep mark (item.keep, one tap in the Pack), also kept from bulk salvage and the full pack's rule;
 // - "preset": a pack piece a preset's build names by its tag (equipped, preset-held and sling pieces are never in the pack at all);
 // - "special": a smith's work or a one-off (AUTO_SALVAGE.special: refined, awakened, masterwork, an added socket, reforged), the
-//   Aether Orrery (a gift), or brawler gear of a kind you hold nowhere else (as the full pack's rule keeps it);
+//   Aether Orrery (a gift), or brawler gear of a kind you hold nowhere else (as the full pack's rule keeps it); a relic drop that
+//   arrived refined and was not raised since (AUTO_SALVAGE.dropRank, refinedAtDrop) is not a smith's work and is judged as any drop;
 // - "relic": with `relics`, a relic weapon or tool (relic-trade.ts RELIC_TRADE.relics, the Moon Phase under any name) or relic armour;
 // - "upgrade": with `upgrades`, a piece that beats something you wear (equipped, or held by a preset) of its slot and of the same
 //   name or the same property, by the spare rule's own order (SPARE_GEAR.order: power, then +N rank, then tier); a lower or equal
@@ -1759,6 +1770,23 @@ export function autoSalvageContext(save, drop = null) {
   if (drop) for (const q of save.inventory || []) if (isBrawlerGear(q)) brawler.add(q.name); // a drop: a kind already in the pack is not fresh
   return { worn, tags: presetGearTags(save), brawler, settings: ensureAutoSalvage(save) };
 }
+// A relic drop that arrived refined (past its cap) and has not been raised since: its `refined` holds no Divine Viscera.
+export const refinedAtDrop = (q) => { const at = Number(q?.[AUTO_SALVAGE.dropRank]); return Number.isFinite(at) && at >= 0 && Math.max(0, Number(q.upgradeRank) || 0) <= at; };
+// Marks a drop that arrives refined with the rank it arrived at (AUTO_SALVAGE.dropRank; additive). Returns the item.
+export function noteDropRank(item) { if (item && typeof item === "object" && item.refined === true && item[AUTO_SALVAGE.dropRank] === undefined) item[AUTO_SALVAGE.dropRank] = Math.max(0, Math.floor(Number(item.upgradeRank) || 0)); return item; }
+// The relic a piece is (RELIC_TRADE.relics entry, by name; the Moon Phase under any name), or null (relic armour: null too).
+const relicEntryOf = (q) => (isMoonbeam(q) ? RELIC_TRADE.relics.find((r) => r.id === "moonbeam") : RELIC_TRADE.relics.find((r) => r.name === q?.name)) || null;
+// The banner's tail for a relic piece auto-salvage took on arrival (AUTO_SALVAGE.relicNotice): whether its forge recipe is open.
+export function autoRelicTail(save, q) {
+  const N = AUTO_SALVAGE.relicNotice, r = relicArmorOf(q) ? null : relicEntryOf(q);
+  if (!r || !N.forge.includes(r.id)) return N.none;
+  return save?.[r.field]?.[r.flag] === true ? N.open : N.shut;
+}
+// The banner for a relic drop auto-salvaged on arrival: { title, detail, kind }, or null when it is not a relic piece.
+export function autoRelicNotice(save, q) {
+  if (!isRelicPiece(q)) return null; const N = AUTO_SALVAGE.relicNotice;
+  return { title: N.title, detail: `${q.name} +${Math.max(0, Number(q.upgradeRank) || 0)} · ${itemTier(q)} · ${autoRelicTail(save, q)}`, kind: N.kind };
+}
 export function autoSalvageUpgrade(q, worn) {
   for (const e of worn) if (e.slot === q.slot && (e.name === q.name || (e.property != null && e.property === q.property)) && spareCompare(q, e) > 0) return true;
   return false;
@@ -1767,7 +1795,7 @@ export function autoSalvageWhy(save, q, ctx = autoSalvageContext(save)) {
   if (!q || typeof q !== "object" || typeof q.name !== "string" || !AUTO_GEAR.has(q.slot)) return "gear";
   if (keepMarked(q)) return "marked";
   if (typeof q.tag === "string" && ctx.tags.has(q.tag)) return "preset";
-  for (const k of AUTO_SALVAGE.special) if (q[k] !== undefined && q[k] !== null && q[k] !== false && q[k] !== 0) return "special";
+  for (const k of AUTO_SALVAGE.special) if (q[k] !== undefined && q[k] !== null && q[k] !== false && q[k] !== 0 && !(k === "refined" && refinedAtDrop(q))) return "special";
   if (AUTO_SPECIAL_PROPS.has(q.property) || (isBrawlerGear(q) && !ctx.brawler.has(q.name))) return "special";
   const S = ctx.settings;
   if (S.relics && isRelicPiece(q)) return "relic";
@@ -5000,7 +5028,7 @@ export class Game {
         ...(prior ? (prior.skyVersion ? { skyVersion: prior.skyVersion } : {}) : { skyVersion: SKYLANDS.version }), // release 571: Sky Stairs only in sections first seen from now on
         ...(prior ? (prior.skyPlace ? { skyPlace: prior.skyPlace } : {}) : { skyPlace: SKY_PLACE.version }), // release 672: where Sky Stairs stand, pinned per section
         ...(prior ? (prior.starPlace ? { starPlace: prior.starPlace } : {}) : this.save.explored?.[key] ? {} : { starPlace: CHASM.place }), // the Starfield placement (wonders.ts STARFIELD_ROLL): new ground only
-        ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { triceratopsHerdVersion: TRICERATOPS_HERDS.version, pachyAmbushVersion: PACHY_AMBUSH.version, landCrabVersion: LAND_CRABS.version, mireCrocVersion: MIRE_CROCS.version, ironCrocVersion: IRON_CROCS.version, lemurVersion: LEMUR_SPAWN.version, hoopVersion: HOOP_SPAWN.version /* the Hoopwarden (hoopwarden.ts HOOP_SPAWN): new ground only */, hitchVersion: HITCH_SPAWN.version /* the Hitchcrown (hitchcrown.ts HITCH_SPAWN): new ground only */ } : {}), // the lemurs (lemurs.ts LEMUR_SPAWN): new ground only // the Pachycephalosaurus's rock ambush (pachy.ts): new ground only
+        ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { triceratopsHerdVersion: TRICERATOPS_HERDS.version, pachyAmbushVersion: PACHY_AMBUSH.version, landCrabVersion: LAND_CRABS.version, mireCrocVersion: MIRE_CROCS.version, ironCrocVersion: IRON_CROCS.version, lemurVersion: LEMUR_SPAWN.version, hoopVersion: HOOP_SPAWN.version /* the Hoopwarden (hoopwarden.ts HOOP_SPAWN): new ground only */, hitchVersion: HITCH_SPAWN.version /* the Hitchcrown (hitchcrown.ts HITCH_SPAWN): new ground only */, hingeVersion: HINGE_SPAWN.version /* the Hinge Pair (hinge-pair.ts HINGE_SPAWN): new ground only */ } : {}), // the lemurs (lemurs.ts LEMUR_SPAWN): new ground only // the Pachycephalosaurus's rock ambush (pachy.ts): new ground only
         ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] && stalkerUnlocked(this.save, apertureTier(this.save.perception?.aperture || 0)) ? { bruiserVersion: BRUISER_SPAWN.version } : {}), // the Foundry Bailiffs (bruisers.ts): new ground only, once the Wayfarer has the Stalker's tier
         ...(prior ? {} : { skySummitVersion: SKY_SUMMIT.version }), // old tree doors retain their original routes
         ...(prior ? {} : { wayfarerDreadVersion: dreadGroundVersion(this.save) }), // the Wayfarer's dread (lore.ts WAYFARER_DREAD): new ground only; raised (WAYFARER_DREAD.watched) on ground first seen after the Watcher's ending
@@ -5080,6 +5108,7 @@ export class Game {
     if (area === "dungeon") resettleThreadRelic(this.map, this.save, this.areaId()); // 2026-12-04: a thread's piece too (floor version 1: threads.ts THREAD_FLOOR)
     if (area === "dungeon") resettleSurveyorLink(this.map, this.save, this.areaId()); // 2026-11-19: a chain-link the floor as laid (a cistern's pool, the terrain-hazard pass) has cut off moves to where it can be reached
     if (area === "dungeon" && this.map.dinoWilds) this.map.enemySpawns = this.map.enemySpawns.filter((q) => !(q.bruiser && bruiserSlainBefore(this.save, q.id)) && !(q.lemurTroupe && lemurSlainBefore(this.save, q.id)) && !(q.croc && crocSlainBefore(this.save, q.id)) && !(q.pachyRoom && pachySlain(this.save, q.id))); // the Bonewild: a lesser beast or a Pachydomus felled is never laid again, as anywhere else (each pays once)
+    if (area === "dungeon") hingeLayInto(this.map, this.save, this.areaId(), this.save.consequences?.dungeons?.[this.areaId()]); else if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) hingeFieldInto(this.map, this.save, this.rx, this.ry, this.save.atlas?.[`${this.rx},${this.ry}`]?.hingeVersion); // the Hinge Pair (hinge-pair.ts): last, over the place as laid, so no other spawn moves
     this.enemies = this.map.enemySpawns.map(e => this.createEnemyFromSpawn(e,area));
     this.roofDwell = null; // roof-dwellers.ts: made below, once the section's objects are all laid
     if (area === "overworld" && this.map?.canopy?.top && !this.map.objects.some((o) => o.kind === "crownRest")) { // release 669: a rest point on every great tree's crown
@@ -5133,16 +5162,18 @@ export class Game {
       !this.save.worldFlags.worldBossDead
     )
       this.enemies.push(createCombatant("riftColossus", 28, 27, true));
-    { const into = this.areaStateId(), left = this._heldStateId, held = left && left !== into ? this.save.session.areas[left] : null, bare = held && compactArea(held, true); if (bare && bare !== held) this.save.session.areas[left] = bare; this._heldStateId = into; } // perf pack: shots frozen in flight in the area just left are dropped (replaced, not edited, for the save)
+    { const into = this.areaStateId(), left = this._heldStateId, held = left && left !== into ? this.save.session.areas[left] : null, bare = held && compactArea(held, true); if (bare && bare !== held) this.save.session.areas[left] = bare; this._heldStateId = into; boundAreas(this.save, (k) => k === into || k === left); } // perf pack: shots frozen in flight in the area just left are dropped (replaced, not edited, for the save); cold areas (types.ts COLD_AREAS): past the most recent sections left, ordinary foes are no longer stored
     let s = this.save.session.areas[this.areaStateId()];
     { const whole = s && wholeArea(s); if (whole && whole !== s) this.save.session.areas[this.areaStateId()] = s = whole; } // slimmer foes: the area entered is whole again before it is restored (replaced, not edited)
     if (s) {
       const by = new Map((s.enemies || []).map((e) => [e.id, e]));
       const refill = !!this.fracturedHere(area) && Number.isFinite(Number(s.leftAt)) && (Number(this.save.playSeconds) || 0) - Number(s.leftAt) >= FRACTURED.repopulate; // release 651: away long enough, it fills up again
       const B = area === "dungeon" ? this.map.building : null, risen = !!B?.adventure && !B.trial && (Number(this.save.consequences?.dungeons?.[`${B.base}:f1`]?.advRespawn) || 0) > (Number(s.advRespawn) || 0); // Pentagon v11: a Waystone rest since this chamber was left
+      const cold = s[COLD_AREAS.key] === COLD_AREAS.version; // cold areas (types.ts COLD_AREAS): its ordinary foes were not kept
       this.enemies = this.enemies.map((e) => {
         const restored = by.get(e.id);
-        if (!restored) return e.fractured || e.duelist ? this.scaleToRegion(e) : e; // balance pack (tim.md 1): a Fractured pack new to known ground (and a band of the Gaunt, never unscaled)
+        if (!restored && cold && !refill && ordinaryFoe(e)) return Object.assign(this.scaleToRegion(e), { [COLD_AREAS.flag]: true }); // cold areas: a cold section's ordinary foe, laid again, takes its region as on a first visit and pays its experience only (coldReward; a Fractured refill pays in full, as before)
+        if (!restored) return e.fractured || e.duelist || cold && ordinaryFoe(e) ? this.scaleToRegion(e) : e; // balance pack (tim.md 1): a Fractured pack new to known ground (and a band of the Gaunt, never unscaled); a cold section's foe laid again by a Fractured refill takes its region too
         if (refill && restored.dead && fracturedOrdinary(restored)) return this.scaleToRegion(e); // and a refill
         if (risen && restored.dead && e.buildingGuard && !e.boss && !e.pentBoss && !e.buildingGuardian && !e.packGuardian && fracturedOrdinary(e)) return { ...e, risen: true }; // its ordinary creatures stand again (as generated; `risen`: the Bestiary's research counts a creature once, not again after a rest)
         const torment = !isTombstone(restored) && !!(e.beastTuningVersion && (e.worldBeast || e.dinoWild || e.questingBeast || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.pentFinaleBeast || e.deepLair || e.mireHeart)), gateKin = !isTombstone(restored) && !!(e.marginWarden || e.fracWarden);
@@ -5587,7 +5618,7 @@ export class Game {
       frenzy: copy(this.frenzy),
       golemHits: clocks.echoGolemArmUntil ? Math.max(0, Math.min(9, Math.floor(Number(p.echoGolemHits) || 0))) : 0, // Dome Rush: the blows counted toward the golem (additive, schema 14)
       rite: R ? { key: R.key, at: { ...R.at }, elapsed: Math.max(0, clock - R.started), left: remaining(R.until, clock), next: remaining(R.nextAt, clock), n: R.n,
-        ...(R.v ? { v: R.v, rate: R.rate, rateW: R.rateW, fought: R.fought, hits: R.hits, tempo: R.tempo, since: R.waveAt == null ? null : Math.max(0, clock - R.waveAt), waveN: R.waveN, hurt: R.hurt, refill: R.refill === true, eased: R.eased === true } : {}) } : null, // RITE_PACE (additive): a paced rite's reading of her
+        ...(R.v ? { v: R.v, rate: R.rate, rateW: R.rateW, fought: R.fought, hits: R.hits, tempo: R.tempo, since: R.waveAt == null ? null : Math.max(0, clock - R.waveAt), waveN: R.waveN, hurt: R.hurt, refill: R.refill === true, eased: R.eased === true, ...(R.v >= RITE_ASCENT.version ? { s: R.s, fed: R.fed === true, fedAt: R.fedAt ?? null, kw: R.kw, world: R.world ? { ...R.world } : null, beast: R.beast ? { ...R.beast } : null } : {}) } : {}) } : null, // RITE_PACE (additive): a paced rite's reading of her; RITE_ASCENT (v4, additive): its strength, fed, the weight standing, its world reference and its beast
       sailVx: Number(p.sailVx) || 0,
       sailVy: Number(p.sailVy) || 0,
       poisonSoak: Number(this.poisonSoak) || 0,
@@ -5797,7 +5828,7 @@ export class Game {
     if (p.stunnedUntil) p.stunnedAt = now - (Number.isFinite(Number(r.stunnedFor)) ? Math.max(0, Number(r.stunnedFor)) : 0);
     const f = r.fire; if (f && typeof f === "object" && [f.left, f.dps, f.tick].every((v) => Number.isFinite(Number(v))) && Number(f.left) > 0) this.playerFire = { ...f, left: Number(f.left), dps: Math.max(0, Number(f.dps)), tick: Number(f.tick) };
     if (r.frenzy && typeof r.frenzy === "object") this.frenzy = { ...r.frenzy };
-    const q = r.rite; if (q && typeof q === "object" && typeof q.key === "string" && /^-?\d+,-?\d+$/.test(q.key) && [q.elapsed, q.left, q.next].every((v) => Number.isFinite(Number(v))) && Number(q.left) > 0 && q.at && [q.at.x, q.at.y].every(Number.isFinite))
+    const q = r.rite; if (q && typeof q === "object" && typeof q.key === "string" && /^-?\d+,-?\d+$/.test(q.key) && [q.elapsed, q.left, q.next].every((v) => Number.isFinite(Number(v))) && (Number(q.left) > 0 || q.fed === true && Number(q.v) >= RITE_ASCENT.version /* RITE_ASCENT: fed, it outlives its four minutes while its beast stands */) && q.at && [q.at.x, q.at.y].every(Number.isFinite))
       this.rite = { key: q.key, at: { x: q.at.x, y: q.at.y }, started: now - Math.max(0, Number(q.elapsed)), until: now + Number(q.left), nextAt: now + Math.max(0, Number(q.next)), n: Math.max(0, Math.floor(Number(q.n) || 0)), ...this.ritePaceResume(q, now) };
     for (const k of ["sailVx", "sailVy"]) if (Number.isFinite(Number(r[k]))) p[k] = Number(r[k]);
     { const n = Math.floor(Number(r.chopSwings)); if (n > 0 && n < TRICERATOPS_CHOP.every) p.chopSwings = n; } // Triceratops Chop's count (echoes.ts); anything else starts at 0
@@ -5867,7 +5898,7 @@ export class Game {
     const ag = armorGlyphBonus(this.save), amount = pop ? pop.amount : Math.max(1, Math.round((base + (Number(characterStats(this.save).magicBonus) || 0)) * (1 + pairingMods(this.save).spellDamage) * (1 + (ag.spellDamage || 0)))), r = pop ? pop.radius : radius * (1 + (ag.burstRadius || 0)), w = this.glyphWorld(now);
     if (!(amount > 0) || !(r > 0)) return 0;
     const B = DODGE_BURST, burn = pop?.ember ? Math.max(1, Math.round(amount * B.emberBurn.share)) : 0, stagger = pop ? pop.stagger || 0 : 0, quiet = !!(this.presentation?.reduceMotion || this.presentation?.safeMode);
-    (this.glyphVisuals ||= []).push({ kind: "burst", x, y, radius: r, life: quiet ? .2 : .35, max: quiet ? .2 : .35 });
+    (this.glyphVisuals ||= []).push({ kind: "burst", x, y, radius: r, life: quiet ? .2 : .35, max: quiet ? .2 : .35, rgb: pop?.rgb || "" }); // `rgb`: a Boss Echo pop's own colour (echoes.ts BOSS_ECHO)
     let first = null, near = Infinity;
     for (const e of this.enemies) {
       if (e.dead || e.untargetable) continue;
@@ -5892,7 +5923,8 @@ export class Game {
     out.ember = this.area === "dungeon" && runHas(s, this.areaId(), "emberWake"); out.afterimage = !!ai; out.thunder = kb.base > 0;
     out.worm = hasEcho(s, B.echoPops[0]); out.rift = hasEcho(s, B.echoPops[1]); out.bramble = hasEcho(s, B.echoPops[2]); out.electro = hasEcho(s, "landCrab");
     let boosters = 0; for (const id of B.boosters) if (hasEcho(s, id)) boosters++;
-    const pops = (out.ember ? 1 : 0) + (out.afterimage ? 1 : 0) + (out.thunder ? 1 : 0) + (out.worm ? 1 : 0) + (out.rift ? 1 : 0) + (out.bramble ? 1 : 0);
+    const boss = bossPopSources(s); out.bossSources = boss; // the Boss Echoes' dodge pops (echoes.ts BOSS_ECHO): each set one a pop source
+    const pops = (out.ember ? 1 : 0) + (out.afterimage ? 1 : 0) + (out.thunder ? 1 : 0) + (out.worm ? 1 : 0) + (out.rift ? 1 : 0) + (out.bramble ? 1 : 0) + boss;
     const inc = Math.max(0, Number(ag.burstDamage) || 0) + kb.damage + B.stack * Math.max(0, pops - 1) + (out.electro ? ELECTROSHOCK.burst : 0) + B.echoInc * boosters;
     const sources = pops + boosters + (out.electro ? 1 : 0) + (keystoneOn(s, "afterimage") ? 1 : 0) + (boardStat(s, "burstDamage") > 0 ? 1 : 0);
     const prof = primaryProfile(s.equipment?.primary), reach = (Number(prof?.range) || B.reach.ref) * (Number(hostLoadout(s, "melee").mods?.range) || 1) * (1 + Math.max(0, Number(stats.attackReach) || 0));
@@ -5908,6 +5940,10 @@ export class Game {
     out.wormPop = out.worm ? amt(echo * UPHEAVAL.damage) : 0; out.wormRadius = out.worm ? rad(UPHEAVAL.radius * out.radius) : 0;
     out.riftPop = out.rift ? amt(echo * VOID_ECHO.damage) : 0; out.riftRadius = out.rift ? rad(VOID_ECHO.radius * out.radius) : 0;
     out.bramblePop = out.bramble ? amt(echo * BRAMBLE_WAKE.share) : 0; out.brambleRadius = out.bramble ? rad(BRAMBLE_WAKE.radius * out.radius) : 0; // Bramble Wake (2026-12-27): an Echo pop, as the Upheavals: the Echo base × the shared bonus
+    if (boss || hasEcho(s, BOSS_ECHO.bind.id)) { const pow = (this._bossPow ||= { might: 0, finesse: 0, weapon: 0, maxStamina: 0 }); // the Boss Echoes' powers (echoes.ts BOSS_ECHO, bossPopFill); Bound Ward's burst too
+      pow.might = (Number(scaledBonus(s, "might", "melee", stats)) || 0) * mightMastery(s); pow.finesse = Number(scaledBonus(s, "stamina", "melee", stats)) || 0; pow.weapon = Number(this.artPower(now)) || 0; pow.maxStamina = Number(s.maxStamina) || 0;
+      bossPopFill(out, this, s, pow, (1 + pairingMods(s).spellDamage) * (1 + (ag.spellDamage || 0)), amt, rad); }
+    else { out.cavePop = out.shearCut = out.gloamPop = out.tollPop = out.coursePop = out.titheMark = out.bindPop = 0; }
     return out;
   }
   // A dodge was accepted: Ember Wake's and Afterimage's pops where it began, at once, each its own; Thunder Step's laid under foes
@@ -8268,7 +8304,7 @@ export class Game {
     if (m.active) { if (m.empowered) setEmpowered(this.save, false); m.active = false; if(!drone)this.cancelConsumeVisual('form-change'); this.message = drone ? "The drone docks into its frame." : "The robot folds away."; this.sync(); return true; }
     if (!drone && this.roofRefused()) { this.message = "Climb down from the roof first: there is no room for the robot up here."; return false; } // roof decks: the robot never uses them
     if (!drone && m.cooldown > 0) { this.message = `The robot's plating is still knitting: ${Math.ceil(m.cooldown)}s.`; return false; }
-    m.active = true; if(!drone)this.cancelConsumeVisual('form-change'); this.droneAt = null; this.message = drone ? "The drone lifts off beside you. It fires on what comes near; hold Jump in the air and it carries you." : "The robot unfolds around you. Hold Jump in the air to boost."; this.sync(); return true;
+    m.active = true; if(!drone)this.cancelConsumeVisual('form-change'); this.droneAt = null; this.message = drone ? "The drone lifts off beside you. It fires on what comes near; hold Jump in the air and it carries you." : `The robot unfolds around you. Hold Jump in the air to boost.${nimbusHeld(this.save) && m.empowered !== true ? ` ${NIMBUS_WORDS.unfolds}` : ""}`; this.sync(); return true; // the Nimbus (nimbus.ts nimbusAside): said, so a held Nimbus never just seems gone
   }
   // Release 621 (Tim: "you should be able to switch to the power armor version while you're on the water"): at sea the robot
   // button toggles Empowered mode (the power armor) and back; the robot is never stowed at sea (that would drop you in).
@@ -10852,6 +10888,7 @@ export class Game {
       if (e.realmThreat) { c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * (Number(e.realmThreat.hp) || 1))); c.damage = Math.max(1, Math.round(c.damage * (Number(e.realmThreat.damage) || 1))); } // SEED_REALMS.threat
       if (e.skirmishId) Object.assign(c, skirmishFields(e));
       if (e.dungeonKin && (CROSSING_VARIETY.kin.kinds[e.dungeonKin] || DINO_WILDS.extras.kin[e.dungeonKin]?.vitals)) { const v = (CROSSING_VARIETY.kin.kinds[e.dungeonKin] || DINO_WILDS.extras.kin[e.dungeonKin]).vitals; /* (the Bonewild's Loamwake: dino-wilds.ts DINO_WILDS.extras.kin) */ if (e.bruiser) { tuneCrossingBruiser(c, v); c.bruTrio = e.bruTrio; } else if (e.croc) tuneCrossingCroc(c, v); else if (e.hitchcrown) { tuneHitch(c, v); c.dungeonKin = true; } } // crossing variety version 2: the Foundry Bailiffs or the Augerjaw as dungeon creatures, base vitals only; the crossing's own scaling below takes them as any creature there
+      if (e.hingePair) { tuneHinge(c, e.hingePlace, e.hingeSide, regionalThreat(this.rx, this.ry).ring); Object.assign(c, { hingePartner: e.hingePartner || null, hingeOf: e.hingeOf || null, hingePlace: e.hingePlace || "hall", affixes: [] }); if (e.hingeLone) hingeLone(c); } // the Hinge Pair: base vitals by place (hinge-pair.ts HINGE.vitals); the place's own scaling below takes them; no affixes or boss kit (its moves are its own)
       if (e.questingBeast) tuneQuestingBeast(c, this.save, characterStats(this.save));
       if (e.worldBeast) tuneWorldBeast(c, this.save, e.worldBeast, characterStats(this.save)); if (c.kind === "greatOctopus") octoTune(this, c, stalkerBaseVitals(this.save, characterStats(this.save))); skySeaTune(this, c); /* Thunderbelly's hunt: its pairing with the Aeromantle (sky-whale-hooks.ts) */ /* the Aeromantle: a world beast of the pool at the Foundry Bailiffs' power (great-octopus.ts OCTO_POWER) */ if (e.deepLair) Object.assign(c, { deepLair: e.deepLair, deepScaled: true }); // a lair of the Deep (the-deep.ts DEEP_SPECIALS): tuned below (tuneDeepLair), never by the floor
       if (e.mothChrysalis) { c.mothChrysalis = true; c.maxHp = c.hp = Math.max(40, Math.round(liveBeastReference(this.save, characterStats(this.save)).perHit * CHRYSALIS.hits)); c.damage = 0; c.aggro = true; } // release 708
@@ -10925,7 +10962,7 @@ export class Game {
         c.affixes = rollAffixes(`${this.save.seed}:fracture-warden:${c.id}`, W.affixes);
       }
       if (GUARDIAN_ROLES.includes(c.dungeonRole) && !c.affixes && !c.deepLair && !c.farArrayBoss && !String(this.save.session?.activeDungeonId || '').startsWith('far-array:')) c.affixes = rollAffixes(`${this.save.seed}:guardian:${c.id}`, 1); // release 657: every crossing guardian carries an affix
-      if (!e.fracWardenAdd && !e.fracReinforcement && !e.kitAddOf && !e.deepLair && !e.dinoWild /* a Bonewild dinosaur fights with its own moves */) applyBossKit(c, this.save.seed, (k) => !!MONSTER_PACK[k]); // release 668: guardians and elites fight like boss moments
+      if (!e.fracWardenAdd && !e.fracReinforcement && !e.kitAddOf && !e.deepLair && !e.dinoWild /* a Bonewild dinosaur fights with its own moves */ && !e.hingePair /* the Hinge Pair: its own moves */) applyBossKit(c, this.save.seed, (k) => !!MONSTER_PACK[k]); // release 668: guardians and elites fight like boss moments
       if (area === "dungeon" && this.map?.deepFloor && !c.deepScaled) { const f = this.map.deepFloor, k = floorScale(f); c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * k.hp)); c.damage = Math.max(1, Math.round(c.damage * k.damage)); if (c.baseDamage) c.baseDamage = c.damage; c.deepScaled = true; // release 677: harder each floor
         if (GUARDIAN_ROLES.includes(c.dungeonRole)) c.affixes = rollAffixes(`${this.save.seed}:deep:${f}:${c.id}`, guardianAffixes(f)); else if (!c.affixes && !c.ambient && (hashSeed(`${this.save.seed}:deep-affix:${f}:${c.id}`) % 1000) / 1000 < floorAffixShare(f)) c.affixes = rollAffixes(`${this.save.seed}:deep:${f}:${c.id}`, 1); }
       if (area === "dungeon" && this.map?.annexFloor?.floor > 1 && !c.annexScaled) { const k = annexScale(this.map.annexFloor.floor); c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * k.hp)); c.damage = Math.max(1, Math.round(c.damage * k.damage)); if (c.baseDamage) c.baseDamage = c.damage; c.annexScaled = true; } // release 675: each annex floor is harder
@@ -10962,7 +10999,7 @@ export class Game {
   // health itself, so every source counts; heals and new arrivals do not. Not saved; at most DAMAGE_NUMBERS.cap at once.
   trackDamageNumbers(now) {
     const D = DAMAGE_NUMBERS, list = (this.damageFloaters ||= []), add = (x, y, n, kind) => { if (n < 1) return; this._dnSeq = ((this._dnSeq || 0) + 1) % 5; list.push({ x, y: y - this._dnSeq * .12, text: String(Math.round(n)), kind, born: now, jitter: [0, .32, -.32, .16, -.16][this._dnSeq] }); };
-    for (const e of this.enemies) { const hp = Math.max(0, Number(e.hp) || 0); if (e._dnHp !== undefined && hp < e._dnHp && !e.illusion) { const cr = Math.min(e._dnHp - hp, Number(e._crippleDealt) || 0); if (cr >= 1) add(e.x + .5, e.y - .1, cr, "cripple"); add(e.x + .5, e.y - .1, e._dnHp - hp - cr, "dealt"); } e._dnHp = hp; } // Cripple damage (cripple.ts) rises in its own colour
+    for (const e of this.enemies) { const hp = Math.max(0, Number(hingeShownHp(e)) || 0); /* the Hinge Pair: its shared life (a lone hit is taken back) */ if (e._dnHp !== undefined && hp < e._dnHp && !e.illusion) { const cr = Math.min(e._dnHp - hp, Number(e._crippleDealt) || 0); if (cr >= 1) add(e.x + .5, e.y - .1, cr, "cripple"); add(e.x + .5, e.y - .1, e._dnHp - hp - cr, "dealt"); } e._dnHp = hp; } // Cripple damage (cripple.ts) rises in its own colour
     const p = this.player, hp = Math.max(0, Number(p.hp) || 0); if (this._dnPlayer !== undefined && hp < this._dnPlayer && this._dnArea === this.areaId()) add(p.x + .5, p.y - .2, this._dnPlayer - hp, "taken"); this._dnPlayer = hp; this._dnArea = this.areaId();
     while (list.length && (now - list[0].born > D.life || list.length > D.cap)) list.shift();
   }
@@ -11788,12 +11825,13 @@ export class Game {
     if (src && typeof src === "object") { if (src.rr > 0) this.featRelease(src.rr); if (src.onBeat === true) e._beatAt = now; } // Phase 6: charged releases landed; a blow on the beat (Ki Blast's milestone)
     // Power Aegis: a reflect is the Wayfarer's own hit (Tim, 2026-11-19); whatever its on-hit effects do never parries (`_reflecting`), so nothing ping-pongs
     const rf = !this._reflecting && !!src && typeof src === "object" && src.aegisReflected === true; if (rf) this._reflecting = true;
-    try { const d = (this._hitData ||= { enemy: null, damage: 0 }); d.enemy = e; d.damage = actual; echoEvent(this, "hit", now, d); d.enemy = null; if (sanctuaryOn(this.save)) this.grantHitHeal(actual * SANCTUARY.leech, now, e); /* Sanctuary's leech */ if (this.greatbow && !(src && typeof src === "object" && src.greatbow === true)) greatbowSpread(this, e); /* the Greatbow's Predator's Eye: any hit of hers beside a marked foe (the bow's own arrows spread in greatbow.ts) */ passiveHit(this, e, actual, now, src); /* hit-cast-passives.ts: Tempo, Shatterpoint, Arcane Edge, Pocket Time, Rapid Reload (`src`: "melee", or the shot or effect) */
+    try { const d = (this._hitData ||= { enemy: null, damage: 0, melee: false, rr: 0 }); d.enemy = e; d.damage = actual; d.melee = isMeleeSource(src); d.rr = src && typeof src === "object" ? Number(src.rr) || 0 : 0; echoEvent(this, "hit", now, d); d.enemy = null; /* `melee` and `rr`: the Tithe and Second Casting (echoes.ts BOSS_ECHO) */ if (sanctuaryOn(this.save)) this.grantHitHeal(actual * SANCTUARY.leech, now, e); /* Sanctuary's leech */ if (this.greatbow && !(src && typeof src === "object" && src.greatbow === true)) greatbowSpread(this, e); /* the Greatbow's Predator's Eye: any hit of hers beside a marked foe (the bow's own arrows spread in greatbow.ts) */ passiveHit(this, e, actual, now, src); /* hit-cast-passives.ts: Tempo, Shatterpoint, Arcane Edge, Pocket Time, Rapid Reload (`src`: "melee", or the shot or effect) */
       if (isMeleeSource(src)) { onConstellationMelee(this, e, now); /* Ember Skin: every melee hit (Tim, 2026-11-19) */ if (src.brawler === true) this.tesseractHitHeal("melee", now, e); /* a Tesseract's melee heal: punches and melee tools too (swings and arts call it themselves) */ }
       if (e.kind === "mimicEye") mimicLandHit(this, e, src); /* the Mimic Eye learns the kind of blow that landed (mimic-eye-hooks.ts) */
       if (e.hoopwarden) hoopLandHit(this, e, actual); /* the Hoopwarden: flat or stalled, its window's extra (hoopwarden.ts) */
       if (e.hitchcrown) hitchLandHit(this, e, actual); /* the Hitchcrown: in the air, unhorsed or on a staggered host, its window's extra; a blow in the air knocks it down (hitchcrown.ts) */
       if (usurperOn(this, now) && !e.dead && e.hp > 0) { const x = Math.round(actual * USURPER.damage); if (x > 0) { e.hp = Math.max(0, e.hp - x); if (e.hp <= 0) { e.dead = true; this.defeatEnemy(e); } } } /* Usurper (the Hitchcrown's Echo): its window's share more on every blow */
+      if (hasEcho(this.save, "hingePair") && !e.dead && e.hp > 0) { const x = pairingExtra(this, e, actual, now, PAIRING); if (x > 0) { e.hp = Math.max(0, e.hp - x); if (e.hp <= 0) { e.dead = true; this.defeatEnemy(e); } } } /* Pairing (the Hinge Pair's Echo): a second foe struck within its window takes its share more */
       if (e.croc) crocLandHit(this, e, actual, src); /* a crocodile: an eye hit surfaces it, a charged one flips or downs it, its window's extra (croc-hooks.ts) */
       if (isMeleeSource(src)) bruiserMeleeHit(this, e, actual, now); /* Closed Circuit, the Foundry Bailiffs' Echo: melee hits only (bruiser-echo.ts) */
       lemurLandHit(this, e, actual, now, isMeleeSource(src)); /* the lemurs: the troupe roused, a catch fumbled, a limbless donor's extra; Borrowed Limbs on melee hits (lemur-hooks.ts) */
@@ -11834,13 +11872,14 @@ export class Game {
   }
   defeatEnemy(e) {
     if (unharmablePerson(e)) { keepPersonWhole(e); return; } // Tim (2026-11-20): a person is never felled by the Wayfarer's side (the skirmish's own kills never come here)
+    if (hingeSpare(this, e)) return; // the Hinge Pair: while the hinge holds, its life is shared and a blow goes through the paired rule (hinge-pair.ts)
     if (e.watcherBoss && this.watcherBreath(e)) return; // the Watcher's arc, step 9: its last breath asks for Touch (watcher-fight.ts watcherBreathHold)
     this.syncAstralClone(e);
     if (e.dinoHerder != null && !e.herdLoosed && this.area === "dungeon" && this.map?.dinoWilds) { e.herdLoosed = true; let n = 0; for (const q of this.enemies) if (q !== e && !q.dead && q.dinoWild && q.dinoArea === e.dinoHerder) { q.aggro = true; q.dinoHerded = false; n++; } if (n) this.message = DINO_WILDS.text.herdLoose; } // a Bonewild herder falls: its herd loses its squad (dinoHerded) and breaks loose, each alone (dino-wilds.ts DINO_WILDS.herders)
     if (this.blade && !e.rewarded && !e.illusion) bladeFoeFell(this, e); // trephining-blade.ts: a foe felled in an Injector puddle feeds Overflow
     if (e.rewarded) return;
     if (e.deepLair && this.area === "dungeon") { const h = this.save.consequences?.dungeons?.[this.save.session.activeDungeonId]; if (h?.relicBoss && !h.relicBoss.open) h.relicBoss.open = true; } // (2026-12-23, RELIC_LEADS.deep.boss) the relic's lair beast fallen: its starburst opens for good
-    if (!e.respawned && !e.risen) { const up = noteCodexKill(this.save, e); if (up) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${up.rank}`, detail: up.name, kind: "discovery" }); } // the Bestiary's research (bestiary-lore.ts): counted once, a rank risen said
+    if (!e.respawned && !e.risen && !e[COLD_AREAS.flag]) { const up = noteCodexKill(this.save, e); if (up) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${up.rank}`, detail: up.name, kind: "discovery" }); } // the Bestiary's research (bestiary-lore.ts): counted once, a rank risen said
     crownSlain(this, e); // a Hookwing lets go as it falls (crown-hooks.ts)
     if (hasEcho(this.save, "hitchcrown") && !e.illusion && !e.ambient) usurperKill(this, e, this.lastUpdateNow || 0, USURPER); // Usurper (the Hitchcrown's Echo): a foe felled while staggered gives its window
     hoopFell(this, e); // the Hoopwarden: a half whose partner stands pays nothing and hands its reward on (hoopwarden.ts)
@@ -11859,6 +11898,7 @@ export class Game {
     if (e.thrallReinforce) return queenReward(this, e); // the Machine Queen's reinforcements: a small fixed reward, never scaled by tier (machine-thralls.ts THRALL.reward)
     if(e.noRewards){if(isMitreFoe(e))calcineFoeDown(this,e);/* the White Mitre: a Concord figure or a cable anchor pays nothing but still counts (mitre-run.ts) */e.rewarded=true;return}
     if (e.respawned) return this.respawnReward(e); // building respawns: experience, marks and now and then an item; nothing lasting
+    if (e[COLD_AREAS.flag]) return this.coldReward(e); // cold areas (types.ts COLD_AREAS): a foe a cold section laid again pays its experience only
     if (e.huntOf) return this.huntReward(e); // the hunt board (hunts.ts): research, marks, experience and items; nothing lasting
     calcineFoeDown(this, e); // the Calcine's Tithe-Wagon (calcine-run.ts): its fall opens the cages
     this.questKill(e); // progression Phase 8: a quest's step may count this foe (quest-places.ts questEvent)
@@ -11976,7 +12016,7 @@ export class Game {
     this.save.currency += marks;
     const oldHp = this.save.maxHp,
       oldStamina = this.save.maxStamina,
-      xpGain = Math.round((e.seaKind ? SEA_CREATURES[e.seaKind].xp : e.boss ? 35 : 10) * Math.max(1, Number(e.xpMultiplier) || 1) * rankXp(e) * (e.strongField ? STRONG_FIELD.xp : 1) * (e.hoopwarden ? HOOP.rewards.xp : 1) * (e.hitchcrown && !e.noRewards ? HITCH.rewards.xp : 1)), // 2026-12-21: a strong field monster is worth more (monster-pack.ts STRONG_FIELD)
+      xpGain = this.killXp(e), // 2026-12-21: a strong field monster is worth more (monster-pack.ts STRONG_FIELD)
       levels = awardExperience(this.save, xpGain); this.hatchlingFeed(xpGain); if (String(e.id).startsWith("hatchling-guard:")) this.hatchGuardDown(e); // the hatchling grows from fights he is out for // 651: champions and rares give more // release 399: harder (farther, deeper) foes give more
     if (levels) {
       this.player.hp = Math.min(
@@ -11995,10 +12035,11 @@ export class Game {
     if (e.fracRank) for (let i = 0; i < (e.fracRank === "rare" ? 2 : 1); i++) this.obtainDrop(e.kind); // champions and rares drop more
     if (e.hoopwarden && !e.noRewards) for (let i = 0; i < HOOP.rewards.drops; i++) this.obtainDrop(e.kind); // the Hoopwarden: a mid-boss's spoils (HOOP.rewards)
     if (e.hitchcrown && !e.noRewards) for (let i = 0; i < HITCH.rewards.drops; i++) this.obtainDrop(e.kind); // the Hitchcrown: a mid-boss's spoils (HITCH.rewards)
+    if (e.hingePair && !e.noRewards) for (let i = 0; i < HINGE.rewards.drops; i++) this.obtainDrop(e.kind); // the Hinge Pair: each mask's share of a mid-boss's spoils (HINGE.rewards)
     if (e.strongField && !e.noRewards) for (let i = 0; i < STRONG_FIELD.drops; i++) this.obtainDrop(e.kind); // 2026-12-21: and so does a strong field monster (STRONG_FIELD.drops)
     { const step = threatStep(this.save); if (step && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:${THREAT_SIGIL.stream}:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < THREAT_SIGIL.loot * step * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // the Threat Sigil: +10% gear drops a step, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
-    relicDropOnKill(this, e, (item) => { const r = storeInventoryItem(this.save, item, false); if (r?.auto?.length) this.noteAuto(r.auto); if (r?.slung) this.noteStored({ slung: true }, item); return r; }); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
+    relicDropOnKill(this, e, (item) => { const r = storeInventoryItem(this.save, noteDropRank(item), false); if (r?.auto?.length) this.noteAuto(r.auto); if (r?.slung) this.noteStored({ slung: true }, item); return r; }); // relic drops (relic-drops.ts RELIC_DROPS): its own seeded stream; the drop counter and every older roll unchanged
     { const cls = relicDropClass(e), ring = Number.isFinite(Number(e.threatRing)) ? Number(e.threatRing) : Math.floor(Math.hypot(Number(this.rx) || 0, Number(this.ry) || 0));
       if (cls && rollElixirKill(this.save.seed, `${this.areaId()}:${e.id}:${this.save.dropCounter}`, cls, ring)) { grantElixir(this.save); (this.questNotices ||= []).push({ title: ELIXIR_DROPS.banner, detail: `An Elixir falls from ${e.packName || e.name || "the fallen"}: it heals you fully. It is in your Pack.`, kind: "discovery" }); } } // the Elixir as rare loot (potions.ts ELIXIR_DROPS): its own seeded roll; the drop counter and every older roll unchanged
     if (!e.summonedBy && !e.noRewards) { const g = glyphDrop(this.save, `${this.areaId()}:${e.id}`, this.save.dropCounter, e.boss || isCrossingGuardian(e)); if (g) this.glyphNotice = `${GLYPHS[g].name} glyph recovered.`; }
@@ -12010,6 +12051,7 @@ export class Game {
     const kinHold = e.riteKin ? riteKinHold(this.save) : null, kinPaid = kinHold ? e.noRewards : undefined; if (kinHold) e.noRewards = true; // RITE_KIN: a rite's kin is never noted as felled and teaches no Echo (put back after echoDrop)
     if (e.croc) crocSlain(this, e); // a crocodile: its hold and hazards go; never laid again (croc-burrow.ts save.crocs)
     hoopSlain(this, e); // the Hoopwarden: its spokes and marks go; never laid again (hoopwarden.ts save.hoops)
+    hingeSlain(this, e); // the Hinge Pair: a mask's pools gone; never laid again (hinge-pair.ts save.hingePairs)
     hitchSlain(this, e); // the Hitchcrown: its host let go, its darts and marks gone; never laid again (hitchcrown.ts save.hitchcrowns)
     { const taught = bruiserSlain(this, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; if (!taught.old) journalOnce(this.save, `echo:${taught.id}`, taught.text, taught.name); } } // the Foundry Bailiffs: a robot noted; the last of a trio pays its Echo, Closed Circuit, once (bruiser-hooks.ts)
     { const salvage = skyWhaleSlain(this, e); if (salvage) this.glyphNotice = `${salvage.title}: ${salvage.detail}.`; }
@@ -12905,6 +12947,7 @@ export class Game {
   artFrameBlocked(afloat = false, below = false) { const mech = this.mechUp(); return !!(this.droneUp() || this.droneLift || this.mechBoosting || this.mountRide() || (!afloat && aboard(this.save)) || this.glide || (this.swimming && !mech) || (!below && this.map?.underwater) || this.save.activeWeaponSlot === "secondary"); }
   artBlocked(now = this.lastUpdateNow || 0, afloat = false, below = false, air = true) { return !(this.player.hp > 0) || this.cursed("attack", now) || this.penned(now) || this.artFrameBlocked(afloat, below) || (air && !!this.fall && !this.aerialHeld()) || !!this.fallen || !!this.plunge || now < (this.plungeRecoverUntil || 0); }
   artOpen(x, y) { return this.quandrixOpen(x, y); }
+  mageFooting(x, y) { if (!Number.isFinite(x) || !Number.isFinite(y) || !this.map) return false; const w = mapWidth(this.map, this.area); return footprintOpen(this.map, w, x - .5, y - .45) && !footprintHazard(this.map, w, x - .5, y - .45); } // mage-master.ts Drift Field: a black mage (centre x, y) may stand here: no wall, unwalkable or lethal ground
   artAim(direction = null) { return this.quandrixAim(direction || this.player.meleeAim || this.save.lastAim); } // a manual aim, the lock, the stick, else auto aim
   // An Iron Fists step at its contact counts toward Triceratops Chop (echoes.ts): the foe nearest the blow that it reaches, and the
   // punch's power before the Wayfarer's damage scale.
@@ -14311,16 +14354,17 @@ export class Game {
     if (!rec && !riteTreeFits(this.map, this.save.seed, this.rx, this.ry)) return null; // only where its tree would have room
     const o = triesLeft(rec) <= 0 ? { id, kind: "ruinMarker", name: "Dead Strange Tree", lore: ASCENDANCY.messages.withered, ...at, state: "quiet", actions: ["inspect"] }
       : { id, kind: "saplingDais", name: ASCENDANCY.name, ...at, scale: 1.5, state: this.rite?.key === riteKey(this.rx, this.ry) ? "burning" : "open", actions: ["begin"], landmark: true, lore: ASCENDANCY.messages.dais }; // the section's generated object, byte for byte as explored ground had it (RITE_PACE's four minutes are said in the message below)
-    this.map.objects.push(o); if (o.kind === "saplingDais" && !this.message) this.message = this.rite?.key === riteKey(this.rx, this.ry) && !(this.rite.v >= RITE_PACE.version) ? ASCENDANCY.messages.dais : RITE_PACE.messages.dais; // RITE_PACE: a new rite burns four minutes (an old one still burning: five); runtime only, never on the map return o;
+    this.map.objects.push(o); if (o.kind === "saplingDais" && !this.message) { const here = this.rite?.key === riteKey(this.rx, this.ry); this.message = here && !(this.rite.v >= RITE_PACE.version) ? ASCENDANCY.messages.dais : here && !(this.rite.v >= RITE_ASCENT.version) ? RITE_PACE.messages.dais : RITE_ASCENT.messages.dais; } // RITE_ASCENT: a new rite is fed by what she fells // RITE_PACE: a new rite burns four minutes (an old one still burning: five); runtime only, never on the map return o;
   }
   beginRite(o) {
     const key = riteKey(this.rx, this.ry), rec = riteRecord(this.save, this.rx, this.ry);
     if (this.rite) return { ok: false, message: (this.message = "The rite is already burning.") };
     if (rec.done || triesLeft(rec) <= 0) return { ok: false, message: (this.message = ASCENDANCY.messages.withered) };
     const now = this.lastUpdateNow || 0; rec.tries++; o.state = "burning";
-    this.rite = { key, at: { x: o.x, y: o.y }, started: now, until: now + RITE_PACE.duration * 1000, nextAt: now + RITE_PACE.grace * 1000, n: 0, ...this.ritePaceFresh() }; // RITE_PACE: a rite begun now runs paced (v)
-    this.defeatNotice = { title: "THE RITE OF ASCENDANCY", detail: `survive ${Math.round(RITE_PACE.duration / 60)} minutes · attempt ${rec.tries} of ${ASCENDANCY.tries}`, kind: "danger" };
-    this.message = ASCENDANCY.messages.begin; this.sync(); return { ok: true, message: this.message };
+    this.rite = { key, at: { x: o.x, y: o.y }, started: now, until: now, nextAt: now + RITE_PACE.grace * 1000, n: 0, ...this.ritePaceFresh() }; this.rite.until = now + riteDuration(this.rite) * 1000; // RITE_PACE: a rite begun now runs paced (v); its length its version's (RITE_ASCENT, v4: three minutes)
+    const ascent = this.rite.v >= RITE_ASCENT.version; // RITE_ASCENT: fed by what she fells, not by the clock
+    this.defeatNotice = { title: "THE RITE OF ASCENDANCY", detail: ascent ? `feed its fire to ${riteStrengthText(RITE_ASCENT.target)} · attempt ${rec.tries} of ${ASCENDANCY.tries}` : `survive ${Math.round(riteDuration(this.rite) / 60)} minutes · attempt ${rec.tries} of ${ASCENDANCY.tries}`, kind: "danger" };
+    this.message = ascent ? RITE_ASCENT.messages.begin : ASCENDANCY.messages.begin; this.sync(); return { ok: true, message: this.message };
   }
   // One frame of the rite: waves come in from just off the screen, closer together as it goes on; at the end, the tree.
   riteTick(dt, now) {
@@ -14350,13 +14394,16 @@ export class Game {
   }
   // RITE_PACE (Tim, 2026-12-25: "it should look at my level and my weapon damage, my stat point allocation... increase the number of
   // enemies... based on how quickly I'm killing them"): the paced rite's own state, all of it runtime (resumeRuntime keeps it).
-  ritePaceFresh() { return { v: RITE_KIN.version, /* RITE_KIN: a rite begun now takes its kin and its ramp (one resumed keeps its own v) */ rate: 0, rateW: 0, fought: 0, hits: 1, tempo: 1, waveAt: null, waveN: 0, hurt: 0, refill: false, eased: false, stamp: 0, lastHp: null }; }
+  ritePaceFresh() { return { v: RITE_ASCENT.version, /* RITE_ASCENT: a rite begun now takes its ascent, on RITE_KIN's kin (one resumed keeps its own v) */ rate: 0, rateW: 0, fought: 0, hits: 1, tempo: 1, waveAt: null, waveN: 0, hurt: 0, refill: false, eased: false, stamp: 0, lastHp: null, s: RITE_ASCENT.start, fed: false, fedAt: null, kw: 0, world: null, beast: null }; }
   // A paced rite as resumeRuntime kept it (none: a rite saved before RITE_PACE, which keeps the old waves).
   ritePaceResume(q, now) {
     if (!(Number(q?.v) >= RITE_PACE.version)) return {};
     const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; }, T = RITE_PACE.tempo;
     return { ...this.ritePaceFresh(), v: Math.floor(Number(q.v)), rate: num(q.rate, 0, 1e12), rateW: num(q.rateW, 0, 1), fought: num(q.fought, 0, 1e6), hits: num(q.hits, 1, RITE_PACE.cap, 1), tempo: num(q.tempo, T.min, T.max, 1),
-      waveAt: q.since == null || !Number.isFinite(Number(q.since)) ? null : now - Math.max(0, Number(q.since)), waveN: Math.floor(num(q.waveN, 0, RITE_PACE.cap)), hurt: num(q.hurt, 0, 1e9), refill: q.refill === true, eased: q.eased === true };
+      waveAt: q.since == null || !Number.isFinite(Number(q.since)) ? null : now - Math.max(0, Number(q.since)), waveN: Math.floor(num(q.waveN, 0, RITE_PACE.cap)), hurt: num(q.hurt, 0, 1e9), refill: q.refill === true, eased: q.eased === true,
+      ...(Number(q.v) >= RITE_ASCENT.version ? { s: num(q.s, RITE_ASCENT.start, 1e6, RITE_ASCENT.start), fed: q.fed === true, fedAt: q.fedAt == null || !Number.isFinite(Number(q.fedAt)) ? null : num(q.fedAt, 0, 1e6), kw: num(q.kw, 0, 1e6), // RITE_ASCENT
+        world: q.world && typeof q.world === "object" && Number(q.world.hp) > 0 && Number(q.world.damage) > 0 ? { hp: num(q.world.hp, 0, 1e12), damage: num(q.world.damage, 0, 1e12) } : null,
+        beast: q.beast && typeof q.beast === "object" && typeof q.beast.id === "string" && WORLD_BEASTS[q.beast.id] && typeof q.beast.eid === "string" ? { id: q.beast.id, eid: q.beast.eid, s: num(q.beast.s, 0, 1e6, RITE_ASCENT.target) } : null } : {}) };
   }
   // Her build's damage rate as the rite reads it before she has fought (RITE_PACE.rate): weapon at her level, tool, Focus, stat points.
   riteGear() {
@@ -14368,8 +14415,10 @@ export class Game {
   // wave coming `refill.after` s after she has cut them down to `refill.below` (else every `ritePaceGap` s while fewer live).
   ritePacedTick(dt, now) {
     const R = this.rite, A = ASCENDANCY, P = RITE_PACE; if (this.area !== "overworld" || riteKey(this.rx, this.ry) !== R.key) return this.riteFailed();
-    if (now >= R.until) return this.riteDone();
-    const f = (now - R.started) / (riteDuration(R) * 1000), dais = this.map.objects.find((o) => o.kind === "saplingDais"); if (dais) dais.burn = Math.min(1, f); // RITE_PACE.duration: every phase is a share of it
+    const v4 = R.v >= RITE_ASCENT.version; // RITE_ASCENT: fed by what she fells (a rite begun before keeps its clock)
+    if (now >= R.until) return v4 ? this.riteAscentLate(now) : this.riteDone();
+    const f0 = (now - R.started) / (riteDuration(R) * 1000); if (v4) { R.world ||= this.riteWorldRef(); this.riteAscend(dt, now); }
+    const f = v4 ? riteAscentShare(f0, R.s, R.fed) : f0, dais = this.map.objects.find((o) => o.kind === "saplingDais"); if (dais) dais.burn = Math.min(1, f); // riteDuration(R): every phase is a share of it (RITE_ASCENT: or of the ascent, if further)
     const p = this.player, max = Number(this.save.maxHp) || 60, t = Math.max(0, Math.min(.25, Number(dt) || 0));
     const v3 = R.v >= RITE_KIN.version, kinTag = v3 ? (R.kinTag ||= `rite:${R.key}:`) : null; // RITE_KIN: the kin and the ramp from her stat points (a rite begun before keeps RITE_PACE's)
     if (v3) for (const e of this.enemies) { if (e.bruiserTurret && !e.riteFoe && typeof e.bruTrio === "string" && e.bruTrio.startsWith(kinTag)) { e.riteFoe = true; riteSeen(e, R.stamp | 0); } // a rite trio's sentry is the rite's
@@ -14400,19 +14449,22 @@ export class Game {
       const W = A.waves, roll = ((hk >>> 9) % 1000) / 1000, rank = roll < W.rare ? "rare" : roll < W.champion ? "champion" : null, size = Math.min(left, Math.max(Math.ceil(left / (packs - k)), P.pack[0] + hk % (P.pack[1] - P.pack[0] + 1) + size0));
       for (const q of packSpawns(`${this.save.seed}:rite-wave:${R.key}:${R.n}:p${k}`, kinds.length ? kinds : A.fallback, at.x, at.y, size, rank, (x, y) => this.fracturedOpen(x, y, w), `rite-${R.n}-${k}`, { riteFoe: true }).slice(0, left)) {
         const c = this.createEnemyFromSpawn(q, "overworld"); c.aggro = true; c.riteFoe = true;
+        if (v4) { const rank = c.fracRank || q.fracRank || null; this.scaleToRegion(c); const a = riteAscentFoe(R.s, ref, { hp: c.maxHp, damage: c.damage }, rank, R.eased, null, her); // RITE_ASCENT: s x the higher of its world self here and her parity
+          c.maxHp = c.hp = a.hp; c.damage = c.baseDamage = a.blow; c.riteFloor = a.floor; c.riteCapK = (RITE_KIN.rankHits[rank] || 1) * (R.eased ? P.ease.scale : 1); c.riteW = RITE_KIN.rankHits[rank] || 1; R.kw += c.riteW; riteSeen(c, R.stamp); this.enemies.push(c); left--; came++; continue; }
         if (v3) { const kin = riteKinFoe(f, ref, c.fracRank || q.fracRank || null, R.eased, null, her); c.maxHp = c.hp = Math.max(c.maxHp || 1, kin.hp); c.damage = c.baseDamage = Math.max(c.damage || 1, kin.blow); c.riteCapK = (RITE_KIN.rankHits[c.fracRank || q.fracRank] || 1) * (R.eased ? P.ease.scale : 1); riteSeen(c, R.stamp); this.enemies.push(c); left--; came++; continue; } // RITE_KIN.parity x ramp
         const spec = ritePaceFoe(f, rate, c.fracRank || q.fracRank || null, tier, R.eased); // RITE_PACE.hp and .share
         if (spec) { c.maxHp = c.hp = Math.max(c.maxHp || 1, spec.hp); c.damage = Math.max(Math.round((c.damage || 1) * (1 + P.nativeUp * spec.k) * (R.eased ? P.ease.scale : 1)), Math.round(max * spec.share / (1 - guard))); c.baseDamage = c.damage; }
         riteSeen(c, R.stamp); this.enemies.push(c); left--; came++; }
     }
     if (came) { R.waveAt = now; R.waveN = came; R.refill = false; }
-    const s = Math.ceil((R.until - now) / 1000); this.message = `The rite's creatures come. ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} left.`;
+    const s = Math.ceil((R.until - now) / 1000), clock = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    this.message = !v4 ? `The rite's creatures come. ${clock} left.` : R.fed ? `The rite's creatures come. ${riteStrengthText(R.s)} · the fire is fed: touch the ashes to end it${R.fedAt <= riteDuration(R) - RITE_ASCENT.beast.lead ? `, or hold ${clock} for a world beast` : ""}.` : `The rite's creatures come. ${riteStrengthText(R.s)} of ${riteStrengthText(RITE_ASCENT.target)} · ${clock} left.`; // RITE_ASCENT: its strength shown
   }
   // RITE_KIN.kin: a group of `id` (its trio, its band or one) just off the screen, `f` into the rite, its strength from `ref`. Tuned with
   // their own kit (the crossings' tunes: bruisers.ts tuneCrossingBruiser, croc-burrow.ts tuneCrossingCroc; land-crab.ts tuneLandCrab's
   // fields; a lone rowdy lemur, lemurs.ts lemurFromSpawn), then the rite's vitals. How many came.
   riteKinSpawn(R, id, f, ref, w, her = null) {
-    const K = RITE_KIN.kin, D = K.kinds[id], p = this.player, P = RITE_PACE, h = hashSeed(`${this.save.seed}:rite-kin-at:${R.key}:${R.n}`), base = (h % 628) / 100, spec = riteKinFoe(f, ref, null, R.eased, D, her);
+    const K = RITE_KIN.kin, D = K.kinds[id], p = this.player, P = RITE_PACE, h = hashSeed(`${this.save.seed}:rite-kin-at:${R.key}:${R.n}`), base = (h % 628) / 100, v4 = R.v >= RITE_ASCENT.version, spec = v4 ? riteAscentFoe(R.s, ref, R.world, null, R.eased, D, her) : riteKinFoe(f, ref, null, R.eased, D, her); // RITE_ASCENT: the kin on the country's average creature here
     let at = null; const spots = [];
     for (let i = 0; i < 24 && !at; i++) { const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, r = P.distance[0] + ((h >>> 12) + i * 7) % (P.distance[1] - P.distance[0] + 1), x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r);
       if (x <= 2 || y <= 2 || x >= w - 3 || y >= w - 3 || !this.fracturedOpen(x, y, w)) continue; spots.length = 0; spots.push({ x, y });
@@ -14425,12 +14477,14 @@ export class Game {
       if (D.tune === "bruiser") { tuneCrossingBruiser(c, v); c.bruTrio = trio; } else if (D.tune === "croc") tuneCrossingCroc(c, v); else if (D.tune === "crab") tuneLandCrab(c, { maxHp: 1, damage: 1 }, 1);
       else if (D.tune === "lemur") lemurFromSpawn(c, { lemurLook: (h >>> (4 + i)) % 3, lemurSize: .9 + ((h >>> (7 + i)) % 30) / 100, lemurHome: { x: R.at.x, y: R.at.y } }); // its home the rite's tree, so it comes in to where she fights
       Object.assign(c, { hp: spec.hp, maxHp: spec.hp, damage: spec.blow, baseDamage: spec.blow, aggro: true, riteFoe: true, riteKin: id, riteSlots: D.slots, riteKinShare: 1 / D.bodies, riteCapK: D.hp * (R.eased ? P.ease.scale : 1) });
+      if (v4) { c.riteFloor = spec.floor; c.riteW = D.slots; R.kw += D.slots; } // RITE_ASCENT: its world floor, and its weight felled
       ensureAI(c); riteSeen(c, R.stamp); this.enemies.push(c);
     });
     return spots.length;
   }
-  riteEnd() { const R = this.rite; this.rite = null; this.enemies = this.enemies.filter((e) => !e.riteFoe || e.dead); for (const o of this.map?.objects || []) if (o.kind === "saplingDais") { o.state = "open"; delete o.burn; } return R; }
+  riteEnd() { const R = this.rite, b = R?.beast?.eid; this.rite = null; this.enemies = this.enemies.filter((e) => !(e.riteFoe || (b && e.summonedBy === b) /* RITE_ASCENT: its beast's own summons */) || e.dead); for (const o of this.map?.objects || []) if (o.kind === "saplingDais") { o.state = "open"; delete o.burn; } return R; }
   riteFailed() {
+    if (this.rite?.fed) return this.riteClose(this.player && !(this.player.hp > 0) ? "fell" : "left"); // RITE_ASCENT: fed, its end loses nothing (the tree is earned)
     const R = this.riteEnd(); if (!R) return null; const [rx, ry] = R.key.split(",").map(Number), left = triesLeft(riteRecord(this.save, rx, ry));
     this.defeatNotice = { title: "THE RITE IS BROKEN", detail: left > 0 ? `${left} attempt${left === 1 ? "" : "s"} left at this tree` : "the strange tree dies", kind: "danger" };
     this.message = ASCENDANCY.messages.failed(left); journalOnce(this.save, `rite-failed:${R.key}:${3 - left}`, ASCENDANCY.messages.failed(left), "The Rite of Ascendancy"); return R;
@@ -14441,6 +14495,64 @@ export class Game {
     this.defeatNotice = { title: "ASCENDANCY", detail: "the strange tree has burned to ashes · touch them", kind: "discovery" };
     journalOnce(this.save, `rite-done:${R.key}`, `You survived the Rite of Ascendancy at ${R.key}. The strange tree burned to ashes.`, "The Rite of Ascendancy");
     this.message = ASCENDANCY.messages.done; this.sync(); return R;
+  }
+  // RITE_ASCENT (v4). The country's average creature here, as the open world fields it (its regional threat and the Threat Sigil): the kin's world self.
+  riteWorldRef() {
+    const K = RITE_ASCENT.worldKinds; let hp = 0, damage = 0;
+    for (const kind of K) { const c = this.scaleToRegion(this.createEnemyFromSpawn({ id: "rite-world-ref", kind, x: 1, y: 1, traits: [] }, "overworld")); hp += Number(c.maxHp) || 1; damage += Number(c.damage) || 1; }
+    return { hp: hp / K.length, damage: damage / K.length };
+  }
+  // A frame of the ascent: the weight felled since the last (what stood then and stands no more), the strength it brings, fed at the target.
+  riteAscend(dt, now) {
+    const R = this.rite; let stand = 0; for (const e of this.enemies) if (e.riteFoe && !e.dead && e.hp > 0) stand += Number(e.riteW) || 0;
+    const felled = Math.max(0, (Number(R.kw) || 0) - stand), was = R.fed === true; R.kw = stand;
+    R.s = riteAscentStep(R.s, felled, (now - R.started) / 1000, Math.max(0, Math.min(.25, Number(dt) || 0)), was);
+    if (!was && R.s >= RITE_ASCENT.target) this.riteFed(now);
+  }
+  // The fire is fed: the rite is done (the strange tree burns to ashes, the record done, as a v3 rite's end), and she chooses: raise the tree or fight on.
+  riteFed(now) {
+    const R = this.rite, rec = riteRecord(this.save, this.rx, this.ry); R.fed = true; R.fedAt = Math.round(now - R.started) / 1000; rec.done = true;
+    this.map.objects = this.map.objects.filter((o) => o.kind !== "saplingDais"); this.placeSapling(); // the ashes, where the strange tree stood
+    journalOnce(this.save, `rite-done:${R.key}`, `You fed the fire of the Rite of Ascendancy at ${R.key}. The strange tree burned to ashes.`, "The Rite of Ascendancy");
+    this.defeatNotice = { title: "THE FIRE IS FED", detail: "raise the tree to end the rite, or keep fighting", kind: "discovery" };
+    this.message = RITE_ASCENT.messages.fed; this.sync();
+  }
+  // The rite's time is up (riteDuration: v4's three minutes). Not fed (the floor's last moment) or fed too late for a beast: the rite simply ends, as v3's. Fed in time: one world beast comes; when it falls the rite is over.
+  riteAscentLate(now) {
+    const R = this.rite; if (!R.fed || (!R.beast && !(R.fedAt <= riteDuration(R) - RITE_ASCENT.beast.lead))) return R.fed ? this.riteClose("gone") : this.riteDone();
+    if (!R.beast) return this.riteBeastCome(now);
+    const e = this.enemies.find((q) => q.id === R.beast.eid);
+    return !e || e.dead ? this.riteClose(e ? "slain" : "gone") : null; // (hp spent but not yet felled: its fall pays first)
+  }
+  // Which world beast answers (RITE_ASCENT.beast): one that may roam here, holds no hunt, is open to her Aperture and past its depth, not cooling; else
+  // one cooling; else (none open yet) those of the lowest Aperture tier. Picked by the rite's seed and attempt.
+  riteBeastChoice(R) {
+    const s = this.save, [rx, ry] = R.key.split(",").map(Number), q = (id) => s.worldBeasts?.[id], not = RITE_ASCENT.beast.not;
+    const roam = WORLD_BEAST_IDS.filter((id) => !not.includes(id) && beastRoamsAt(id, rx, ry) && !q(id)?.active);
+    const open = roam.filter((id) => beastOpenFor(s, id) && Math.abs(rx) + Math.abs(ry) >= WORLD_BEASTS[id].minDepth);
+    let low = Infinity; for (const id of roam) low = Math.min(low, BEAST_APERTURE[id] ?? 0);
+    return riteBeastPick(s.seed, R.key, riteRecord(s, rx, ry).tries, [open.filter((id) => !(Number(q(id)?.cooldown) > 0)), open, roam.filter((id) => (BEAST_APERTURE[id] ?? 0) === low)]);
+  }
+  // The world beast comes, just off the screen: tuned as a world beast here (its regional ramp), then to the rite's strength (riteBeastScale).
+  riteBeastCome(now) {
+    const R = this.rite, id = this.riteBeastChoice(R); if (!id) return this.riteClose("gone");
+    const B = WORLD_BEASTS[id], p = this.player, w = mapWidth(this.map, "overworld"), P = RITE_PACE, h = hashSeed(`${this.save.seed}:rite-beast-at:${R.key}`), base = (h % 628) / 100; let at = null;
+    for (let i = 0; i < 24 && !at; i++) { const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, r = P.distance[0] + ((h >>> 12) + i * 7) % (P.distance[1] - P.distance[0] + 1), x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r); if (x > 2 && y > 2 && x < w - 3 && y < w - 3 && this.fracturedOpen(x, y, w)) at = { x, y }; }
+    at ||= { x: R.at.x, y: R.at.y }; // else the rite's own ground
+    const c = this.createEnemyFromSpawn({ id: `rite-beast:${R.key}:${riteRecord(this.save, this.rx, this.ry).tries}`, kind: B.kind, x: at.x, y: at.y, boss: true, traits: [] }, "overworld");
+    tuneWorldBeast(c, this.save, id, characterStats(this.save)); this.scaleToRegion(c);
+    const k = riteBeastScale(R.s); c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * k.hp)); c.damage = Math.max(1, Math.round(c.damage * k.damage)); if (c.baseDamage != null) c.baseDamage = c.damage;
+    Object.assign(c, { aggro: true, riteFoe: true, riteBeast: id, riteW: 0 }); ensureAI(c); riteSeen(c, R.stamp | 0); this.enemies.push(c);
+    R.beast = { id, eid: c.id, s: R.s };
+    const st = riteStrengthText(R.s); this.defeatNotice = { title: "A WORLD BEAST COMES", detail: `${B.name} · ${st}`, kind: "danger" }; this.message = RITE_ASCENT.messages.beast(B.name, st); this.sync();
+    return c;
+  }
+  // A fed rite ends (`why`: raised, fell, left, slain, gone): the fire sinks and its creatures go; the record and its reward are kept.
+  riteClose(why) {
+    const R = this.riteEnd(); if (!R) return null; const line = RITE_ASCENT.messages[why] || RITE_ASCENT.messages.gone;
+    if (why === "slain") this.message = `${this.message ? `${this.message} ` : ""}${line}`; // after the beast's own fall
+    else { this.message = line; if (why !== "raised") this.defeatNotice = { title: "THE RITE IS DONE", detail: "its ashes wait · touch them and the tree rises", kind: "discovery" }; }
+    return R;
   }
   // The tree the rite raised (the same each time), its door to the sky kept only by a share of rites, and the bloom on its crown.
   // ASCENDANCY.wake: the roots by the trunk's foot of a rite's tree risen before its canopy layer (none once woken, or on a new tree).
@@ -14494,6 +14606,7 @@ export class Game {
   // ground over ASCENDANCY.rise s (its platforms climbing level by level, rubble falling) before it can be climbed.
   riseFromAshes(o) {
     const rec = riteRecord(this.save, this.rx, this.ry); if (!rec.done || rec.risen) return { ok: false, message: (this.message = ASCENDANCY.messages.ashes) };
+    if (this.rite?.fed && this.rite.key === riteKey(this.rx, this.ry)) this.riteClose("raised"); // RITE_ASCENT: raising the tree ends a fed rite: the fire sinks, its creatures (and its beast) go
     rec.risen = true; rec.tree = ASCENDANCY.treeVersion; this.map.objects = this.map.objects.filter((q) => q !== o); // ASCENDANCY.treeVersion: a tree risen from now on is the broad tree where one fits
     const tree = this.raiseRiteTree({ x: o.x, y: o.y }), now = this.lastUpdateNow || 0, w = mapWidth(this.map, "overworld"), p = this.player;
     if (tree) { this.riteTreeLevels();
@@ -14557,7 +14670,7 @@ export class Game {
   // the shaft's id alone named every floor, so one Fracture Warden sealed them all.
   fractureAreaKey(area = this.area) { const key = fractureKey(area, this.areaStateId()); return area === "dungeon" && this.map?.deepFloor && this.map.deepGen >= 2 ? `${key}:f${this.map.deepFloor}` : key; }
   enterDeep(o, chosen) {
-    const id = deepIdFor(this.save.seed, this.rx, this.ry), rec = deepShaft(this.save, id), want = Number(String(chosen || "").split(":")[1]) || 1, floor = startFloors(rec).includes(want) ? want : 1;
+    const id = deepIdFor(this.save.seed, this.rx, this.ry), rec = deepShaft(this.save, id), starts = startFloors(rec), deepest = starts[starts.length - 1], want = Number(String(chosen || "").split(":")[1]) || deepest, floor = starts.includes(want) ? want : deepest; // Tim, 2026-12-27: a quick tap (no floor chosen) takes the deepest checkpoint; the panel still offers floor 1 and each checkpoint
     rec.floor = floor; this.resetDeepFloor(id);
     this.save.session.dungeonReturn = { rx: this.rx, ry: this.ry, x: o.x, y: o.y + 1 }; this.save.session.activeDungeonId = id; this.save.session.activeDungeonLevelId = null;
     pinDungeonLayout(this.save, id); const h = dungeonHistory(this.save, id); h.visits++; h.visitOpen = true; h.gatePredatorSpawnThreshold = 0; h.deepGen = DEEP_FLOOR_GEN.version; /* the-deep.ts: this floor's generation */
@@ -14829,6 +14942,21 @@ export class Game {
   // A respawned creature's spoils: RESPAWN.reward's share of the experience, its marks and an item at respawnDropRate (a
   // Pentagon's: every kill, as a freshly laid creature's; elsewhere now and then), plus the
   // build's own on-kill effects. No lasting flag, glyph, Echo, Sigil, key, relic, Tesseract, Aperture or quest progress.
+  // A foe's experience on a kill (defeatEnemy; coldReward).
+  killXp(e) { return Math.round((e.seaKind ? SEA_CREATURES[e.seaKind].xp : e.boss ? 35 : 10) * Math.max(1, Number(e.xpMultiplier) || 1) * rankXp(e) * (e.strongField ? STRONG_FIELD.xp : 1) * (e.hoopwarden ? HOOP.rewards.xp : 1) * (e.hitchcrown && !e.noRewards ? HITCH.rewards.xp : 1) * (e.hingePair && !e.noRewards ? HINGE.rewards.xp : 1)); }
+  // Cold areas (types.ts COLD_AREAS.reward): a foe a cold section laid again (`noLoot`) pays its experience (COLD_AREAS.reward.xp of
+  // it) and COLD_AREAS.reward.marks, and the build's own on-kill effects; no item, draught, glyph, Sigil, relic, Elixir, research,
+  // quest or lasting record (it was paid when first felled; the kill ledger keeps its draught and Aperture paid).
+  coldReward(e) {
+    const R = COLD_AREAS.reward; e.rewarded = true; this.save.currency += R.marks;
+    const oldHp = this.save.maxHp, oldStamina = this.save.maxStamina, xpGain = Math.max(1, Math.round(this.killXp(e) * R.xp)), levels = awardExperience(this.save, xpGain); this.hatchlingFeed(xpGain);
+    if (levels) { this.player.hp = Math.min(this.save.maxHp, this.player.hp + this.save.maxHp - oldHp); this.player.stamina = Math.min(this.save.maxStamina, this.player.stamina + this.save.maxStamina - oldStamina); this.player.maxStamina = this.save.maxStamina; this.message = `Level ${this.save.level} reached — health and stamina increased. ${this.save.statPoints} stat point${this.save.statPoints === 1 ? "" : "s"} to spend in Menu → Arcanum.`; }
+    else this.message = "The fallen creature leaves nothing behind.";
+    this.defeatNotice = enemyDefeatNotice(e, this.area);
+    echoEvent(this, "kill", this.lastUpdateNow || 0, { enemy: e });
+    onConstellationKill(this);
+    onBoardKill(this, e, this.lastUpdateNow || 0); // aperture-board.ts: Ember Tithe, Overflowing Blow
+  }
   respawnReward(e) {
     const R = RESPAWN.reward; e.rewarded = true; this.save.currency += R.marks;
     const oldHp = this.save.maxHp, oldStamina = this.save.maxStamina, xpGain = Math.max(1, Math.round(10 * Math.max(1, Number(e.xpMultiplier) || 1) * R.xp)), levels = awardExperience(this.save, xpGain); this.hatchlingFeed(xpGain);
@@ -15185,6 +15313,10 @@ export class Game {
     if (!this.glyphNotice || (prev && this.glyphNotice === was)) this.glyphNotice = t.text; // the line it replaces is read before the tally's text changes
     return t.text;
   }
+  // A relic piece auto-salvage took on arrival (AUTO_SALVAGE.relicNotice): its own brass banner, saying whether it can be forged.
+  noteAutoRelic(item) { const n = autoRelicNotice(this.save, item); if (n) (this.questNotices ||= []).push(n); return n; }
+  // The relic drop banner's tail for a drop auto-salvaged on arrival (relic-drops-run.ts relicDropOnKill).
+  autoRelicTail(item) { return autoRelicTail(this.save, item); }
   // The pickup's own lines: spares and auto-salvage merged, a kept piece put in the sling said once.
   noteStored(r, item) {
     if (r?.spare?.length) this.noteSpare(r.spare); // SPARE_GEAR: one quiet line, merged while nothing else is said
@@ -15200,6 +15332,7 @@ export class Game {
     const item = generateItem(`${this.save.seed}:${src}:${n}`, this.save.level + deep, ordinaryMonster || orrery || found ? { ...(ordinaryMonster ? { ordinaryMonster: true } : {}), ...(orrery ? { orreryLoot: orrery } : {}), ...(found ? { found } : {}) } : null);
     const r = storeInventoryItem(this.save, item, false, rankAndFile ? RANK_AND_FILE_LOOT.salvageShare : 1);
     this.noteStored(r, item); // SPARE_GEAR and AUTO_SALVAGE: one quiet line each, merged while nothing else is said
+    if (r.salvaged === item && r.auto?.length) this.noteAutoRelic(item); // a found relic (FOUND_LOOT) auto-salvaged on arrival: its own banner
     if (r.stored && (item.property === "brawler" || item.property === "orrery")) this.glyphNotice ||= `${item.name} found: it is in your Pack.`; // release 513: say so
     const iron = rankAndFile ? RANK_AND_FILE_LOOT.dropIron : DROP_IRON; if (iron > 0) this.save.materials.cinderIron = (Number(this.save.materials.cinderIron) || 0) + iron;
   }
@@ -15589,7 +15722,7 @@ export class Game {
       if (r.ok) { const logicalNow=now-(this.presentationPausedMs||0),prior=recentHeroPresentation(p,logicalNow,p.x,p.y),canonicalYaw=(yaw)=>Math.atan2(Math.sin(yaw),Math.cos(yaw));p.dodgeVisual = prior ? { facingYaw: canonicalYaw(prior.yaw), gaitPhase: prior.gaitPhase, moving: prior.speed > .01, speed: prior.speed, poseMs: prior.now } : { facingYaw: canonicalYaw(facingYaw), gaitPhase: (Number(p.walkPhase) || 0) * Math.PI, moving: Math.hypot(Number(x) || 0, Number(y) || 0) > .15, speed: Math.hypot(Number(x) || 0, Number(y) || 0) > .15 ? 2.4 : 0, poseMs: Math.max(0,logicalNow) }; }
       if (!r.ok && mired) { if (now >= (p.invulnerableUntil || 0)) { p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil((this.save.maxHp || p.maxHp || 100) * STAG.mire.exhaustedShare))); p.invulnerableUntil = now + 200; } this.message = "The mire drags at you, and you have nothing left to pull free with."; } // release 708 (Tim: "if you dodge while you have zero stamina in the mire, then you take damage")
       else if (!r.ok) this.message = "Not enough stamina to dodge.";
-      else { this.cancelConsumeVisual('dodge'); echoEvent(this, "dodge", now); belfryDodge(this, now); /* Vesper, the Wandering Belfry's Echo: every 4th dodge rings (belfry-hooks.ts) */ electroDodge(this); /* Electroshock (beast-passive-run.ts): the dash's discharge trail */ onConstellationDodge(this); this.fireDodgePops(now); /* the dodge pops (DODGE_BURST): Ember Wake, Afterimage and Thunder Step, each its own, all grown by every source */ onBoardDodge(this, now); /* aperture-board.ts Lingering Self */ if (fieldOn(this.save, "drift-field")) { const q = this.player, cx = q.x + .5, cy = q.y + .45, f = this.ownSpellFx(true).filter((e) => Math.hypot(e.x - cx, e.y - cy) <= FIELD_PASSIVES["drift-field"].reach).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]; if (f) this.driftField = { id: f.id, at: q.dodgeUntil || now }; } /* release 515: Drift Field */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "shadowStep") && !this.shadowCloneActive(now)) { const o = cloneOffset({ x: Number(x) || p.lastMoveVector?.x || 0, y: Number(y) || p.lastMoveVector?.y || 1 }, this.save.lastAim, SHADOW_STEP.behind); this.shadowClone = { ox: o.x, oy: o.y, until: now + SHADOW_STEP.seconds * 1000, marginalia: true }; } /* release 461: Shadow Step */ /* release 459 Ember Wake: now a source of fireDodgeBurst above */ if (this.area === "overworld" && aboard(this.save) && submersible(this.save) && extendDodgeGuard(p, now + BOAT.sub.dive * 1000)) this.subDiveUntil = now + BOAT.sub.dive * 1000; /* DODGE_GUARD: an unguarded dash on the submersible stays on the surface (no dive) */ } // release 311: aboard a submersible a dodge is a dive
+      else { this.cancelConsumeVisual('dodge'); echoEvent(this, "dodge", now); belfryDodge(this, now); /* Vesper, the Wandering Belfry's Echo: every 4th dodge rings (belfry-hooks.ts) */ electroDodge(this); /* Electroshock (beast-passive-run.ts): the dash's discharge trail */ onConstellationDodge(this); this.fireDodgePops(now); /* the dodge pops (DODGE_BURST): Ember Wake, Afterimage and Thunder Step, each its own, all grown by every source */ onBoardDodge(this, now); /* aperture-board.ts Lingering Self */ if (fieldOn(this.save, "drift-field")) { const q = this.player, cx = q.x + .5, cy = q.y + .45, f = this.ownSpellFx(true).filter((e) => Math.hypot(e.x - cx, e.y - cy) <= FIELD_PASSIVES["drift-field"].reach).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]; if (f) this.driftField = { id: f.id, at: q.dodgeUntil || now }; if (this.mageMaster) mageDrift(this, now, q.dodgeUntil || now); } /* release 515: Drift Field (mage-master.ts mageDrift: the dodge brings the black mages along in formation) */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "shadowStep") && !this.shadowCloneActive(now)) { const o = cloneOffset({ x: Number(x) || p.lastMoveVector?.x || 0, y: Number(y) || p.lastMoveVector?.y || 1 }, this.save.lastAim, SHADOW_STEP.behind); this.shadowClone = { ox: o.x, oy: o.y, until: now + SHADOW_STEP.seconds * 1000, marginalia: true }; } /* release 461: Shadow Step */ /* release 459 Ember Wake: now a source of fireDodgeBurst above */ if (this.area === "overworld" && aboard(this.save) && submersible(this.save) && extendDodgeGuard(p, now + BOAT.sub.dive * 1000)) this.subDiveUntil = now + BOAT.sub.dive * 1000; /* DODGE_GUARD: an unguarded dash on the submersible stays on the surface (no dive) */ } // release 311: aboard a submersible a dodge is a dive
     }
     this.tickPresetHold(input, now, dodgePressed && !mountPress); // MOVE_FEEL.presetHold: Dodge held swaps the preset (the press dodged already)
     if (this.plunge || now < (this.plungeRecoverUntil || 0) || this.cycloneHeel || mireUnder(this)) { input.consume("jump"); this.jumpBufferAt = null; } // Mire Walk: no jump from under the ground // the Cyclone Heel too // jump attacks: no jump (nor glider) while plunging or recovering
@@ -16067,7 +16200,7 @@ export class Game {
     sunVoidTick(this, dt); // the Sun Titan's void (sun-titan.ts SUN.void: Cripple stacks on save.sunTitan), and it can kill
     { const v = tickPoison(this.save, dt, Number(this.save.maxHp) || p.maxHp || 100); if (v.damage > 0 && p.hp > 0) p.hp -= v.damage; if (v.gone && p.hp > 0) this.message = POISON.text.gone; } // the Earth Apatosaurus's root venom (apato-poison.ts)
     if (this.apatoPin) this.apatoLatchSlip();
-    RESOLVE_GUARD.set(this.save, tickEarthResolve(this, now) * golemGuard(this.player, now)); /* and Dome Rush's Earth Golem (echoes.ts PACHY_ECHO) */ // Earth Resolve: its time, its cooldown, and the guard while she stands in it // a Rift Step or the Shadow Clone's step out of the clones' coils
+    RESOLVE_GUARD.set(this.save, tickEarthResolve(this, now) * golemGuard(this.player, now) * bindGuard(this.player, now)); /* and Bound Ward (echoes.ts BOSS_ECHO.bind) */ /* and Dome Rush's Earth Golem (echoes.ts PACHY_ECHO) */ // Earth Resolve: its time, its cooldown, and the guard while she stands in it // a Rift Step or the Shadow Clone's step out of the clones' coils
     if (this.spinoBiteMark > 0) this.spinoBiteMark = Math.max(0, this.spinoBiteMark - dt * 1000 / SPINO_SCREEN.bite.ms); // the bite mark over the screen fades
     this.spinoInterloperTick(dt, now); // the Spinosaurus comes in on a stego or stag fight (spino-rex.ts)
     this.dinoDuelTick(dt); // the dino duel (dino-duel.ts): the verdict, the eaten loser, the escape

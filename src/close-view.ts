@@ -53,7 +53,7 @@ import { dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framewo
 import { holeDrops, labFogState, HOLE_DROPS, sightLineTo, sightExempt, creatureInSight, creatureSightLevel, sightField, sightFieldAt, SIGHT_LINES } from "./labyrinths.ts"; // sight lines (2026-11-18): lock-on and threat framing see what the Wayfarer sees
 import { muralPattern, PENTAGON_MURALS } from "./pentagon-halls.ts";
 import { SIGIL_CELLS } from "./watcher.ts";
-import { CLOSE_VIEW_BEASTS, closeViewBeastSpec, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TRICERATOPS_SLOT, BRUISER_SLOT, LEMUR_SLOT, SKY_HOST_SLOT, CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.ts";
+import { CLOSE_VIEW_BEASTS, closeViewBeastSpec, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TRICERATOPS_SLOT, BRUISER_SLOT, PAIR_SLOT, LEMUR_SLOT, SKY_HOST_SLOT, CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.ts";
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
 import { MOUNT_DRAW } from "./beast-mounts-render.ts";
 import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.ts"; // the Triceratops hatchling's skinned body
@@ -61,6 +61,7 @@ import { RELIC_SPIDER_TRIANGLES, relicSpiderCloseFrame, writeRelicSpiderModel, r
 import { drawQueenCloseFx } from "./close-view-beast-queen.ts"; // the Machine Queen: her streaks, acid, shards, and her thralls' change, as cards
 import { drawCrabCloseFx } from "./close-view-beast-crab.ts"; // the Land Crab: its jet, spout, spore clouds and eruptions as cards
 import { drawHoopCloseFx } from "./close-view-beast-hoop.ts"; // the Hoopwarden: its fireballs and beams as cards
+import { drawHingeCloseFx } from "./close-view-beast-hinge.ts"; // the Hinge Pair: its beam and tears as cards
 import { drawCrocCloseFx } from "./close-view-beast-croc.ts"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
 import { drawSunCloseFx } from "./close-view-beast-sun.ts"; // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
 import { novaFlameNow } from "./sun-titan-hooks.ts";
@@ -4727,15 +4728,15 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
   // (Tim 2026-11-12: on the lowest setting the field tentacles keep their billboards: tierMinions.low is 0)
   B.count = 0; if (B.map !== g.map) { B.map = g.map; B.tracks.clear(); }
   BEAST_TARGET.x = g.player.x; BEAST_TARGET.y = g.player.y;
-  let big = 0, small = 0, dc = 0, tc = 0, rc = 0, lc = 0, hc = 0; const maxH = SKY_HOST_SLOT.maxBodies[tier] ?? 3; // (hc: the Skylands' host, SKY_HOST_SLOT) // (lc: a lemur troupe, LEMUR_SLOT) // world beasts, their minions, the Gaunt (close-view-beasts.ts DUELIST_SLOT), a Triceratops herd (TRICERATOPS_SLOT) and the Foundry Bailiffs (BRUISER_SLOT) each have their own slots
-  const full = (spec) => spec.host ? hc >= maxH : spec.herd ? tc >= TRICERATOPS_SLOT.maxBodies || tier === 'low' : spec.trio ? rc >= BRUISER_SLOT.maxBodies : spec.troupe ? lc >= LEMUR_SLOT.maxBodies : spec.duelist ? dc >= DUELIST_SLOT.maxDuelists : spec.minion ? small >= maxM : big >= maxB, count = (spec) => { if (spec.host) hc++; else if (spec.herd) tc++; else if (spec.trio) rc++; else if (spec.troupe) lc++; else if (spec.duelist) dc++; else if (spec.minion) small++; else big++; };
+  let big = 0, small = 0, dc = 0, tc = 0, rc = 0, lc = 0, hc = 0, pc = 0; const maxH = SKY_HOST_SLOT.maxBodies[tier] ?? 3; // (hc: the Skylands' host, SKY_HOST_SLOT) // (lc: a lemur troupe, LEMUR_SLOT) // world beasts, their minions, the Gaunt (close-view-beasts.ts DUELIST_SLOT), a Triceratops herd (TRICERATOPS_SLOT) and the Foundry Bailiffs (BRUISER_SLOT) each have their own slots
+  const full = (spec) => spec.host ? hc >= maxH : spec.herd ? tc >= TRICERATOPS_SLOT.maxBodies || tier === 'low' : spec.trio ? rc >= BRUISER_SLOT.maxBodies : spec.pair ? pc >= PAIR_SLOT.maxBodies : spec.troupe ? lc >= LEMUR_SLOT.maxBodies : spec.duelist ? dc >= DUELIST_SLOT.maxDuelists : spec.minion ? small >= maxM : big >= maxB, count = (spec) => { if (spec.host) hc++; else if (spec.herd) tc++; else if (spec.trio) rc++; else if (spec.pair) pc++; else if (spec.troupe) lc++; else if (spec.duelist) dc++; else if (spec.minion) small++; else big++; };
   const S = CLOSE_VIEW_BEAST_SIGHT, lodAt = BEAST_SIGHT_FRAME.far + S.lod;
   // 2026-11-14 (CLOSE_VIEW_BEAST_SIGHT): two passes, nearest first in each: the beasts of your section, then every other body,
   // so a nearer creature of a roster kind (a pen's stag, the Stalker's copies) never takes a section beast's slot.
   admitRiddenTriceratops(g, Q, now, reduce, tier);
   admitHatchling(g, now, reduce, tier);
   admitAnkyloStatue(g, now, tier);
-  for (let pass = 0; pass < 2; pass++) for (let oi = n - 1; oi >= 0 && (big < maxB || small < maxM || dc < DUELIST_SLOT.maxDuelists || tc < TRICERATOPS_SLOT.maxBodies || rc < BRUISER_SLOT.maxBodies || lc < LEMUR_SLOT.maxBodies || hc < maxH); oi--) {
+  for (let pass = 0; pass < 2; pass++) for (let oi = n - 1; oi >= 0 && (big < maxB || small < maxM || dc < DUELIST_SLOT.maxDuelists || tc < TRICERATOPS_SLOT.maxBodies || rc < BRUISER_SLOT.maxBodies || pc < PAIR_SLOT.maxBodies || lc < LEMUR_SLOT.maxBodies || hc < maxH); oi--) {
     const it = order[oi], foe = itemKind[it] === 1 ? boardFoe[it] : null;
     if (!foe || closeViewSectionBeast(foe) !== (pass === 0) || MODEL_STATE.admitted.has(it) || !closeViewBeastEligible(foe, g) || draws[itemRef[it]]?.enemy !== foe) continue;
     const spec = closeViewBeastSpec(foe); if (full(spec)) continue; // a machine thrall: its own body (close-view-beasts.ts closeViewBeastSpec)
@@ -5961,7 +5962,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   drawPachyDazeClose(g.player, card, reduce, now); // the Pachycephalosaurus's daze: stars circling over the Wayfarer's head (close-view-beast-pachy.ts)
   drawPachyGolemClose(g.player, card, reduce, now); // Dome Rush's Earth Golem: rocky plates and an amber glow round the Wayfarer (close-view-beast-pachy.ts)
   drawQueenCloseFx(g.enemies, card, reduce, now); // the Machine Queen (close-view-beast-queen.ts)
-  drawCrabCloseFx(g.enemies, card, reduce, now); drawCrocCloseFx(g.enemies, card, reduce, now); drawHoopCloseFx(g.enemies, card, reduce, now); // the Land Crab (close-view-beast-crab.ts)
+  drawCrabCloseFx(g.enemies, card, reduce, now); drawCrocCloseFx(g.enemies, card, reduce, now); drawHoopCloseFx(g.enemies, card, reduce, now); drawHingeCloseFx(g.enemies, card, reduce, now); // the Land Crab (close-view-beast-crab.ts)
   drawSunCloseFx(g.enemies, card, reduce, now, novaFlameNow(g, now)); // the Sun Titan (close-view-beast-sun.ts)
   drawAnkyloCloseFx(g.enemies, card, reduce, now); // the Ancient Ankylosaurus: its stones in the air, its shards, and its Echo's eyes over the confused (close-view-beast-ankylo.ts)
   drawApatoCloseFx(g.enemies, card, reduce, now, g.earthResolve || null); // the Earth Apatosaurus: its spires, hands, rocks, leaves, seeds, roots and beam stand up from the floor (close-view-beast-apato.ts)

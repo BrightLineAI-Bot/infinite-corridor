@@ -9,7 +9,7 @@ import { createCombatant, wayfarerDamage } from '../src/combat.ts';
 import { APERTURE_BOARD, buyKeystone, buyRanks, boardBonus, boardBurst, toggleKeystone, onBoardDodge, tickApertureBoard, nodeRank } from '../src/aperture-board.ts';
 import { learnRank, learnMod, chooseCap, toggleAlt, afterimageBurst, ALT_PASSIVES } from '../src/constellation.ts';
 import { EMBER_WAKE } from '../src/marginalia.ts';
-import { UPHEAVAL, VOID_ECHO, BRAMBLE_WAKE, echoDamage, echoEvent } from '../src/echoes.ts';
+import { UPHEAVAL, VOID_ECHO, BRAMBLE_WAKE, echoDamage, echoEvent, tickEchoes } from '../src/echoes.ts';
 import { ELECTROSHOCK } from '../src/beast-passives.ts';
 import { dodgeCost } from '../src/game.ts';
 
@@ -56,6 +56,19 @@ test('a dodge bursts it under the nearest foe within range, and still lays the s
   const { g } = arena({ echoes: ['briarStag'] }, [[12, 10]]), foe = g.enemies[0], before = foe.hp;
   echoEvent(g, 'dodge', 1000);
   assert.ok(foe.hp < before, 'the pop struck');
-  assert.ok((g.echoPatches || []).some((q: any) => q.kind === 'web' && q.slow === BRAMBLE_WAKE.slow));
+  assert.ok((g.echoPatches || []).some((q: any) => q.kind === 'bramble' && q.slow === BRAMBLE_WAKE.slow));
   const far = arena({ echoes: ['briarStag'] }, [[20, 10]]).g, hp = far.enemies[0].hp; echoEvent(far, 'dodge', 1000); assert.equal(far.enemies[0].hp, hp, 'out of range: no pop');
+});
+
+test('tighter (2026-12-27): at most three thickets, each a bramble (not a web); each withering snares the nearest foe, no damage', () => {
+  const { g } = arena({ echoes: ['briarStag'] }, [[12, 10]]), foe = g.enemies[0];
+  const real = g.glyphWorld.bind(g), dealt: number[] = []; g.glyphWorld = (now: number) => { const w = real(now); return { ...w, arc: w.arc, damage: (e: any, n: number) => { dealt.push(n); w.damage(e, n); } }; };
+  for (let i = 0; i < 3; i++) echoEvent(g, 'dodge', 1000 + i * 50);
+  assert.equal(g.echoPatches.filter((q: any) => q.kind === 'bramble').length, 3); assert.ok(!g.echoPatches.some((q: any) => q.kind === 'web'), 'no web');
+  foe.glyphSlow = null; echoEvent(g, 'dodge', 1200); assert.equal(g.echoPatches.filter((q: any) => q.kind === 'bramble').length, BRAMBLE_WAKE.maxPatches, 'a fourth withers the oldest');
+  assert.equal(foe.glyphSlow?.factor, BRAMBLE_WAKE.snare, 'the withered one snared'); assert.equal(foe.brambleSnaredUntil, 1200 + BRAMBLE_WAKE.snareMs); assert.ok(g.glyphVisuals.some((v: any) => v.kind === 'brambleRoot'));
+  const hp = foe.hp; dealt.length = 0; for (let t = 1300; t <= 1300 + BRAMBLE_WAKE.slowMs + 100; t += 50) tickEchoes(g, .05, t, { x: 0, y: 0 });
+  assert.equal(dealt.length, 0, 'the withering roots deal no damage (the one dodge pop does)'); assert.equal(foe.hp, hp); assert.equal(g.echoPatches.filter((q: any) => q.kind === 'bramble').length, 0);
+  const far = arena({ echoes: ['briarStag'] }, [[20, 10]]).g; echoEvent(far, 'dodge', 1000); far.enemies[0].glyphSlow = null;
+  for (let t = 1000; t <= 1000 + BRAMBLE_WAKE.slowMs + 100; t += 50) tickEchoes(far, .05, t, { x: 0, y: 0 }); assert.ok(!far.enemies[0].brambleSnaredUntil, 'out of reach: no snare');
 });
