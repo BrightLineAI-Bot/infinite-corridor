@@ -7,7 +7,7 @@
 // Every number is in BOSS_KIT; the builders below only lay them out. Each kit has a bare-headed variant (`Bare`: the helm group left
 // out) for a head piece worn over it (suit-looks.ts frameHeadLook).
 import { BOSS_SKIN_IDS, bossKitName } from './boss-skin-looks.ts';
-import { CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_MASK_PARTS } from './close-view-player-forms.ts'; // the Headdress's mask, on the harness under it
+import { CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_MASK_PARTS } from './close-view-player-forms.ts'; import { skullRing } from './head-pieces.ts'; // a ring round the skull (2026-12-27) // the Headdress's mask, on the harness under it
 const BOSS_KIT_ASCETIC_BAND = 4; // the mask group's band round the brow (close-view-player-forms.ts asceticKit order: shell, eyes, mouth, mark, band, rays), left out
 
 export const BOSS_KIT_MAX_TRIANGLES = 132; // the standard kit's (relic-armor-kits.ts RELIC_KIT_MAX_TRIANGLES; a test keeps them equal)
@@ -21,9 +21,12 @@ export const BOSS_KIT = F({
   foldknight: F({
     colors: F({ helm: 0xcfc7b5, helmDark: 0x9c9485, visor: 0xffd98a, crest: 0xe9bb52, pauldron: 0xd4ccba, rim: 0xe0b04c, pod: 0xbdb5a5, podSide: 0x8d867a, tube: 0x241a10, spine: 0x3a3d44, cop: 0x3f434b }),
     visorGlow: 1.45, rimGlow: 1.3, crestGlow: 1.25,
-    // the helm: a six-sided faceted shell, a corner to the front (its prow); rings [y, rx, rz, cz] from the jaw up, the apex
-    helm: F({ rings: A(A(2.0, .2, .25, -.04), A(2.2, .245, .31, -.05), A(2.37, .205, .27, -.06)), apex: A(0, 2.47, -.07), prow: 1.12,
-      visor: F({ y: 2.205, h: .032, k: 1.025 }), crest: A(A(0, 2.385, .16), A(0, 2.535, -.07), A(0, 2.39, -.27)), crestW: .01 }),
+    // the helm (Tim, 2026-12-27: "too big... closer to the shape of a human skull... a suit-of-armour helmet, shapely and form-fitting"):
+    // an eight-sided faceted bascinet close round the skull (it clears the head as drawn, measured: x ±.153, the face at +.155, his
+    // hair's knot at -.277), rings [y, rx, front, back, cz] from the jaw up, corner 0 at the front pushed out by `prow` (a ridge down
+    // the face), its pointed crown; the lit visor slit across the four front facets at eye height; a low crest fin front to back
+    helm: F({ rings: A(A(1.975, .138, .182, .175, -.04), A(2.13, .172, .212, .245, -.05), A(2.29, .163, .21, .24, -.06)), apex: A(0, 2.425, -.07), prow: A(1.0, 1.08, 1.1), round: A(.06, .08, .08), // corner 0 (the prow) and the diagonals pushed out, so the facets clear her face and hair
+      visor: F({ y: 2.172, h: .026, out: 1.03, cols: A(6, 7, 0, 1, 2) }), crest: A(A(0, 2.37, .09), A(0, 2.45, -.09), A(0, 2.37, -.22)), crestW: .008 }),
     // the pauldrons: rows [y, cx, cz, rx, rz], angles from the front toward its side
     pauldron: F({ rows: A(A(1.99, .31, -.02, .1, .13), A(1.79, .41, -.02, .15, .17)), angles: A(-58, 40, 136), stand: .03, thick: .03 }),
     // the launcher pods on the back: centre [x (mirrored), y, z], half sizes, the outward lean (degrees), the tubes (columns x rows) on top
@@ -109,14 +112,13 @@ function cop(s, color, Q) { const kx = s * .19, P = [[kx - Q.r, Q.y, Q.z - .02],
 const kits = {};
 // 1 the Foldknight frame: a faceted helm (its prow, one lit visor slit, a crest fin), broad angular pauldrons with gold rims, two
 // launcher pods of missile tubes on the back on a graphite spine, knee cops
-{ const K = BOSS_KIT.foldknight, C = K.colors, H = K.helm, list = [], HC = [0, 2.19, -.055];
-  const ring = ([y, rx, rz, cz]) => Array.from({ length: 6 }, (_, i) => { const a = i * Math.PI / 3; return [Math.sin(a) * rx, y, cz + Math.cos(a) * rz * (i === 0 ? H.prow : 1)]; }); // corner 0 to the front
-  const R = H.rings.map(ring), helm = [], helmTop = [];
-  for (let r = 0; r + 1 < R.length; r++) for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; quad(helm, R[r][i], R[r][j], R[r + 1][j], R[r + 1][i]); }
-  for (let i = 0; i < 6; i++) helmTop.push(R.at(-1)[i], R.at(-1)[(i + 1) % 6], H.apex);
-  list.push(part(N.head, C.helm, HC, helm, 1, 'helm'), part(N.head, C.helmDark, HC, helmTop, 1, 'helm'));
-  { const V = H.visor, lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], at = (i, y) => { const r = (y - H.rings[0][0]) / (H.rings[1][0] - H.rings[0][0]), p = lerp(R[0][i], R[1][i], r); return [p[0] * V.k, y, HC[2] + (p[2] - HC[2]) * V.k]; }, v = [];
-    for (const [a, b] of [[5, 0], [0, 1]]) quad(v, at(a, V.y - V.h), at(b, V.y - V.h), at(b, V.y + V.h), at(a, V.y + V.h)); // across the two front facets, meeting at the prow
+{ const K = BOSS_KIT.foldknight, C = K.colors, H = K.helm, list = [], HC = [0, 2.17, -.05];
+  const R = H.rings.map((r, k) => skullRing(r, 8, [H.prow[k] - 1, H.round[k], 0, H.round[k], 0, H.round[k], 0, H.round[k]])), helm = [], helmDark = [], helmTop = []; // corner 0 (the prow) pushed out
+  for (let r = 0; r + 1 < R.length; r++) for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; quad((i + r) & 1 ? helm : helmDark, R[r][i], R[r][j], R[r + 1][j], R[r + 1][i]); } // the facets, in two tones round the skull
+  for (let i = 0; i < 8; i++) helmTop.push(R.at(-1)[i], R.at(-1)[(i + 1) % 8], H.apex);
+  list.push(part(N.head, C.helm, HC, helm, 1, 'helm'), part(N.head, C.helmDark, HC, helmDark, 1, 'helm'), part(N.head, C.helmDark, HC, helmTop, 1, 'helm'));
+  { const V = H.visor, t = (V.y - H.rings[0][0]) / (H.rings[1][0] - H.rings[0][0]), at = (i, dy) => { const a = R[0][i], b = R[1][i], tt = t + dy / (H.rings[1][0] - H.rings[0][0]); return [(a[0] + (b[0] - a[0]) * tt) * V.out, V.y + dy, HC[2] + ((a[2] + (b[2] - a[2]) * tt) - HC[2]) * V.out]; }, v = [];
+    for (let k = 0; k + 1 < V.cols.length; k++) { const a = V.cols[k], b = V.cols[k + 1]; quad(v, at(a, -V.h), at(b, -V.h), at(b, V.h), at(a, V.h)); } // a slit across the front facets, proud of them
     list.push(part(N.head, C.visor, HC, v, K.visorGlow, 'helm')); }
   list.push(...card(N.head, C.crest, H.crest, H.crestW, K.crestGlow, 'helm')); // the crest fin, front to back over the crown
   for (const s of [1, -1]) list.push(...shell(N.upperArm[side(s)], s, K.pauldron.rows, K.pauldron.angles, K.pauldron.stand, K.pauldron.thick, C.pauldron, C.rim, K.rimGlow));

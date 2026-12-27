@@ -258,7 +258,7 @@ export function drawBossSkinStd(rect, R, T, H, facing, layer, F = null, Hd = nul
     return;
   }
   if (layer === 'head' && Hd && (R.helm || R.asceticHead)) { const ax = Hd[0], ay = Hd[1], aw = Hd[2], ah = Hd[3];
-    if (id === 'foldknight') { rect(R.stoneShade, ax - aw * .06, ay - ah * .06, aw * 1.12, ah * 1.06); rect(R.stone, ax - aw * .02, ay - ah * .06, aw * 1.04, ah * .62); rect(R.gold, ax + aw * .45, ay - ah * .22, aw * .1, ah * .3); // the helm, its crest fin
+    if (id === 'foldknight') { rect(R.frame, ax - aw * .02, ay + ah * .7, aw * 1.04, ah * .32); rect(R.stoneShade, ax - aw * .02, ay - ah * .04, aw * 1.04, ah * .9); rect(R.stoneShade, ax + aw * .12, ay + ah * .82, aw * .76, ah * .2); rect(R.stone, ax + aw * .03, ay - ah * .1, aw * .94, ah * .56); rect(R.stone, ax + aw * .2, ay - ah * .2, aw * .6, ah * .12); rect(R.gold, ax + aw * .46, ay - ah * .32, aw * .08, ah * .24); // the helm close round the skull (2026-12-27): a pointed crown, the jaw drawn in; its crest fin
       if (!back) { rect(R.visor, ax + aw * .08, ay + ah * .38, aw * .84, ah * .16); rect(R.visorGlow, ax + aw * (side ? (facing === 'left' ? .08 : .5) : .16), ay + ah * .42, aw * (side ? .42 : .68), ah * .08); rect(R.frame, ax + aw * .4, ay + ah * .6, aw * .2, ah * .3); } // the visor's lit slit, the chin
       return; }
     if (id === 'seraph') { rect(R.gold, ax - aw * .02, ay + ah * .14, aw * 1.04, ah * .1); if (!back) rect(R.white, ax + aw * .44, ay + ah * .08, aw * .12, ah * .14); // the circlet, its gem-white boss
