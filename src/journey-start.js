@@ -17,7 +17,7 @@
 // statue line and the Viewport's first hunt) turns the section's coordinates into the journey's frame first, then asks the
 // same question it always asked, so the stories keep their places relative to each other and every distance is unchanged.
 // A journey at start version 0 has the identity frame: every answer is exactly what it was. The Refuge stays at 0,0.
-import { hashSeed } from "./random.js?v=r1469-be3c16a6d5ac";
+import { hashSeed } from "./random.js?v=r1472-71816127ee76";
 
 export const START_FRAME = Object.freeze({
   version: 1, // the start version that turns the frame

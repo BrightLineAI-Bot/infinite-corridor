@@ -1,8 +1,8 @@
-import { freshSave, migrateSave, unsupportedVersion, compactedAreas } from "./types.js?v=r1469-be3c16a6d5ac";
-import { ensureProductionTriceratops } from "./beast-mounts.js?v=r1469-be3c16a6d5ac";
-import { startJourney } from "./progression.js?v=r1469-be3c16a6d5ac";
-import { setWayfarerBody } from "./journey-start.js?v=r1469-be3c16a6d5ac";
-import { DEFAULT_PAD_BINDINGS, normalizePadBindings, PAD_STICK_SETTINGS, PAD_RUMBLE } from "./input.js?v=r1469-be3c16a6d5ac"; // the controller's buttons and sticks (Options -> Controls), a device setting
+import { freshSave, migrateSave, unsupportedVersion, compactedAreas, cooledSaves } from "./types.js?v=r1472-71816127ee76";
+import { ensureProductionTriceratops } from "./beast-mounts.js?v=r1472-71816127ee76";
+import { startJourney } from "./progression.js?v=r1472-71816127ee76";
+import { setWayfarerBody } from "./journey-start.js?v=r1472-71816127ee76";
+import { DEFAULT_PAD_BINDINGS, normalizePadBindings, PAD_STICK_SETTINGS, PAD_RUMBLE } from "./input.js?v=r1472-71816127ee76"; // the controller's buttons and sticks (Options -> Controls), a device setting
 
 const DB = "infinite-corridor", STORE = "saves", SLOT_COUNT = 3;
 const LEGACY_MIRROR = "infinite-corridor:active-v2", ACTIVE_SLOT = "infinite-corridor:active-slot-v1", SETTINGS = "infinite-corridor:settings-v1";
@@ -19,7 +19,7 @@ export function withMotionDefault(raw,env=globalThis){const r=raw&&typeof raw===
 export function loadSettings(env=globalThis){let raw={};try{raw=JSON.parse(localStorage.getItem(SETTINGS)||"{}")}catch{}return normalizeSettings(withMotionDefault(raw,env))}
 export function saveSettings(settings){const clean=normalizeSettings(settings);try{localStorage.setItem(SETTINGS,JSON.stringify(clean))}catch{}return clean}
 export function effectiveQuality(settings,env={}){if(settings?.safeMode||settings?.quality==="low")return"low";if(settings?.quality&&settings.quality!=="auto")return settings.quality;const width=Number(env.width)||1280,height=Number(env.height)||800,memory=Number(env.deviceMemory)||4,cores=Number(env.hardwareConcurrency)||4;return Math.min(width,height)<500||memory<=3||cores<=3?"low":"balanced"}
-export { serializeSave, deserializeSave } from "./save-codec.js?v=r1469-be3c16a6d5ac";
+export { serializeSave, deserializeSave } from "./save-codec.js?v=r1472-71816127ee76";
 export function validateJourney(raw){try{if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new Error("Save is not an object");const save=migrateSave(structuredClone(raw));if(!save.seed||!save.position||!Number.isFinite(Number(save.level)))throw new Error("Required journey fields are missing");return{health:"healthy",save,error:null}}catch(error){return{health:"damaged",save:null,error:String(error?.message||error)}}}
 export function journeyMetadata(raw,slot=1){if(!raw)return{slot,health:"empty",empty:true,name:`Journey ${slot}`,bytes:0};const checked=validateJourney(raw),source=checked.save||raw;let bytes=0;try{bytes=new Blob([JSON.stringify(raw)]).size}catch{}return{slot,health:checked.health,empty:false,error:checked.error,name:String(source.name||`Journey ${slot}`),seed:String(source.seed||"unknown"),level:Number(source.level)||1,location:source.position?.area==="dungeon"?"Dungeon":`${source.position?.rx||0}, ${source.position?.ry||0}`,updatedAt:Number(source.updatedAt)||0,explored:Object.keys(source.explored||{}).length,playSeconds:Math.max(0,Number(source.playSeconds)||0),bytes,storedBytes:bytes}}
 // The Wayfarer tab's "Your journey" figures (release 387; Tim approved the suggestion "a short 'your journey so far' page in the
@@ -631,6 +631,9 @@ export async function loadSave(){activeSlot=getActiveSlot();try{await migrateLeg
   // Release 555: a journey read from the database already has its areas stored there, so the first autosave need not write
   // them all again: each loaded area is its own stored copy until the game replaces it.
   if(chosen===fromDb.save&&assembled.has(stored)){primeStoredAreas(slotKey(activeSlot),chosen);primeJournal(slotKey(activeSlot),stored,chosen)}
+  // Cold areas (types.ts COLD_AREAS): a journey whose load cooled sections keeps the stored journey, as it was, as a recovery
+  // copy before anything is written over it (once per load that cools; a failure to keep it is logged and the load goes on).
+  if(chosen===fromDb.save&&cooledSaves.has(chosen))try{await snapshotRecovery(activeSlot,stored,true)}catch(error){console.warn("Keeping a recovery copy failed",error)}
   return ensureProductionTriceratops(chosen)}
 function primeStoredAreas(key,save){const areas=save?.session?.areas;if(!areas||typeof areas!=="object")return;const known=new Map();for(const[k,area]of Object.entries(areas)){if(!area||typeof area!=="object"||compactedAreas.has(area))continue;/* perf pack: an area migrateSave compacted is written again */areaCopies.set(area,area);known.set(k,area)}storedAreas.set(key,known)}
 export function createSlotWriteCoordinator(writer){let chain=Promise.resolve(),queued=new Map();return{enqueue(slot,snapshot){queued.set(slot,snapshot);chain=chain.catch(()=>{}).then(async()=>{const batch=[...queued];queued=new Map();for(const[key,value]of batch)await writer(key,value)});return chain},flush(){return chain}}}

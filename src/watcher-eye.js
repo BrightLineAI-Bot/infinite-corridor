@@ -24,10 +24,10 @@
 // Save (additive, schema 14; ensureWatcher keeps unknown fields): watcher.ways.eye, watcher.sites.eye.v (+ `from` when moved),
 // watcher.sites.hamlet { rx, ry }, watcher.deserter (the crossing id), watcher.deserterKey (true once taken). Atlas lidSite "eye" /
 // "hamlet" with lidVersion. Pure rules: no DOM, nothing per frame. game.ts places and acts through these.
-import { hashSeed, byHash } from "./random.js?v=r1469-be3c16a6d5ac";
-import { ensureWatcher, watcherBeat, WATCHER_ARC } from "./watcher-arc.js?v=r1469-be3c16a6d5ac";
-import { castleLayout, castleSeal, quarterSection, CASTLES } from "./castles.js?v=r1469-be3c16a6d5ac";
-import { castleQuarters } from "./watcher-gate.js?v=r1469-be3c16a6d5ac";
+import { hashSeed, byHash } from "./random.js?v=r1472-71816127ee76";
+import { ensureWatcher, watcherBeat, WATCHER_ARC } from "./watcher-arc.js?v=r1472-71816127ee76";
+import { castleLayout, castleSeal, quarterSection, CASTLES } from "./castles.js?v=r1472-71816127ee76";
+import { castleQuarters } from "./watcher-gate.js?v=r1472-71816127ee76";
 
 const f = Object.freeze;
 export const WATCHER_EYE = f({

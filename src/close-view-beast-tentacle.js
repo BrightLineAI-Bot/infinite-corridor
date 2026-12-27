@@ -14,8 +14,8 @@
 // changes timing, damage, reach or targeting. Kept small for the minion allowance (BEAST_SLOT.minion).
 import {
   BEAST_SLOT, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, meshBuilder, clamp01, smooth, kick, wobble,
-} from "./close-view-beast-rig.js?v=r1469-be3c16a6d5ac";
-import { buildTendril, lerpHex, TENTACLE_LOOK } from "./close-view-beast-worm.js?v=r1469-be3c16a6d5ac";
+} from "./close-view-beast-rig.js?v=r1472-71816127ee76";
+import { buildTendril, lerpHex, TENTACLE_LOOK } from "./close-view-beast-worm.js?v=r1472-71816127ee76";
 
 const SEG = 7;
 export const TENTACLE_RIG = Object.freeze({

@@ -2,13 +2,13 @@
 // Everything else is lemurs.ts (data, save, spawner, power, the Echo's numbers), lemur-moves.ts (the runtime and the troupe),
 // lemur-echo.ts (Borrowed Limbs), lemur-rig.ts, lemur-render.ts and close-view-beast-lemur.ts (the art). This module never imports
 // game.ts: the game's own footing tests are handed in.
-import { LEMUR, LEMUR_SPAWN, LIMBS_ECHO_ID, LIMBS_ECHO, isLemur, noteLemurSlain, troupeFallen, troupePaid, noteTroupePaid, troupeOf, standingTree } from "./lemurs.js?v=r1469-be3c16a6d5ac";
-import { troupeHurt, lemurFumble, lemurReformHit, lemurVolleyHit } from "./lemur-moves.js?v=r1469-be3c16a6d5ac";
-import { limbsHit, limbsClock } from "./lemur-echo.js?v=r1469-be3c16a6d5ac";
-import { relicStatusDuration } from "./relic-armor.js?v=r1469-be3c16a6d5ac"; // the Timemaster's Garb: the plucked arm stays off longer
-import { hasEcho } from "./echoes.js?v=r1469-be3c16a6d5ac";
-import { tileUnder, elevationAt, DEEP_WATER } from "./landscape.js?v=r1469-be3c16a6d5ac";
-import { crocGround } from "./croc-burrow.js?v=r1469-be3c16a6d5ac";
+import { LEMUR, LEMUR_SPAWN, LIMBS_ECHO_ID, LIMBS_ECHO, isLemur, noteLemurSlain, troupeFallen, troupePaid, noteTroupePaid, troupeOf, standingTree } from "./lemurs.js?v=r1472-71816127ee76";
+import { troupeHurt, lemurFumble, lemurReformHit, lemurVolleyHit } from "./lemur-moves.js?v=r1472-71816127ee76";
+import { limbsHit, limbsClock } from "./lemur-echo.js?v=r1472-71816127ee76";
+import { relicStatusDuration } from "./relic-armor.js?v=r1472-71816127ee76"; // the Timemaster's Garb: the plucked arm stays off longer
+import { hasEcho } from "./echoes.js?v=r1472-71816127ee76";
+import { tileUnder, elevationAt, DEEP_WATER } from "./landscape.js?v=r1472-71816127ee76";
+import { crocGround } from "./croc-burrow.js?v=r1472-71816127ee76";
 
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
 const WET = /water|river|shallow|pool|lake|tarn|cenote|pond|stream/i;

@@ -2,8 +2,8 @@
 // for a few seconds through someone's, or something's, eyes. This module holds the catalogue and the rules (where a
 // Glimpse may surface, how rarely it repeats, which fragment it gives); the drawing lives in glimpse-render.ts.
 // Pure data and rules: no DOM.
-import { readingAt, bookPieces, ensureLore, creditPiece } from "./lore.js?v=r1469-be3c16a6d5ac";
-import { saveFrame } from "./journey-start.js?v=r1469-be3c16a6d5ac";
+import { readingAt, bookPieces, ensureLore, creditPiece } from "./lore.js?v=r1472-71816127ee76";
+import { saveFrame } from "./journey-start.js?v=r1472-71816127ee76";
 
 // `human` places a Glimpse on the drift from human residue (1) to the wholly unhuman (0). Near Ember Refuge the
 // Corridor offers mostly human Glimpses, far out mostly unhuman ones, but every region keeps some of the other end.

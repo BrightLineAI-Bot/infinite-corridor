@@ -5,14 +5,17 @@
 // channel 2) it raises round a host's head. It is socketed to its host's head: close-view.ts hands its seat (the host's head bone where the
 // host has a body of its own, else the top of the host's card); alone it stands on its legs. It reads only the pose contract
 // (hitchcrown.ts): nothing here changes timing, damage, reach or targeting. Reduced motion: the reins hang still and nothing pulses.
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick, span } from "./close-view-beast-rig.js?v=r1469-be3c16a6d5ac";
-import { HITCH, hitchFace } from "./hitchcrown.js?v=r1469-be3c16a6d5ac";
+// Fidelity pass (2026-12-27): it sits down into its host's head (`sit` below the seat, tipped `tiltRide` forward over the brow, the halo
+// `haloDrop` under it), a bigger eye burning brighter, longer reins that ripple (two waves, each side its own phase) and a gold filigree
+// ring round the band at the full tier, within the same triangle budgets.
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick, span } from "./close-view-beast-rig.js?v=r1472-71816127ee76";
+import { HITCH, hitchFace } from "./hitchcrown.js?v=r1472-71816127ee76";
 
 export const HITCH_CV = Object.freeze({
-  closeViewScale: 1.3, // the crown a little over its own size (about a tile and a quarter across), so it reads over a host's head from the camera's distance
-  R: .34, band: .11, tube: .05, tine: .36, tineBack: .28, tineBase: .045, eye: .11, rein: .7, reinW: .07, thorn: .16, halo: .44, legLen: .2,
+  closeViewScale: 1.2, // 1.3 → 1.2 (2026-12-27: seated down into the head, a little smaller reads as worn rather than perched); the crown a little over its own size (about a tile and a quarter across), so it reads over a host's head from the camera's distance
+  R: .34, band: .11, tube: .05, tine: .36, tineBack: .28, tineBase: .045, eye: .135, rein: .85, reinW: .1, thorn: .16, halo: .44, legLen: .2,
   // a card host's head over its feet: the standard view's seat (HITCH.body.seat × its scale) × `cardSeat` (its card stands a little taller)
-  cardSeat: 1.15, sit: .04,
+  cardSeat: 1.15, sit: -.09, tiltRide: .16, haloDrop: .03, reinSway: .14, reinFlutter: .07, flutterRate: 5.3, eyeHot: 1.5,
   tiers: Object.freeze({
     full: Object.freeze({ band: [20, 5], tine: 7, rein: 6, thorns: 8, legs: true }),
     balanced: Object.freeze({ band: [12, 3], tine: 5, rein: 4, thorns: 6, legs: true }),
@@ -45,9 +48,9 @@ function ring(B, rr, rt, z, seg, tube, a, b, sz = 1) {
 function buildHitchMesh(tier) {
   const T = R.tiers[tier] || R.tiers.full, detail = tier === 'full' ? 1 : tier === 'low' ? .4 : .7, B = meshBuilder(HITCH_SKELETON, detail);
   // the crown: its band (a fat ring of bone, two rows stacked so it reads thick), the dark hollow, six tines leaning out
-  B.bone('crown'); ring(B, R.R, R.tube * 1.25, R.band * .35, T.band[0], T.band[1], C.bone, C.boneMid, 1.4); if (tier === 'full') ring(B, R.R * .97, R.tube, R.band * .95, T.band[0], T.band[1], C.boneMid, C.bone);
+  B.bone('crown'); ring(B, R.R, R.tube * 1.25, R.band * .35, T.band[0], T.band[1], C.bone, C.boneMid, 1.4); if (tier === 'full') { ring(B, R.R * .97, R.tube, R.band * .95, T.band[0], T.band[1], C.boneMid, C.bone); ring(B, R.R + R.tube * 1.2, R.tube * .3, R.band * .4, 12, 2, C.gold, C.gold); } // a gold filigree ring round its face
   B.color(C.flesh).lathe({ at: [0, 0, R.band * .5], F: [0, 0, 1], U: [1, 0, 0], rings: [[-.02, 0], [-.02, R.R * .88], [.04, R.R * .9], [.04, 0]], seg: tier === 'low' ? 8 : 12 });
-  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, c = Math.cos(a), s = Math.sin(a), h = (c > .3 ? R.tine * 1.1 : c > -.3 ? R.tine : R.tineBack), base = [c * R.R, s * R.R, R.band * .8], dir = [c * .35, s * .35, 1], l = Math.hypot(...dir), F = dir.map((v) => v / l);
+  for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * TAU, c = Math.cos(a), s = Math.sin(a), h = (c > .3 ? R.tine * 1.1 : c > -.3 ? R.tine : R.tineBack), /* half a step round: the two front tines flank the eye, never cross it */ base = [c * R.R, s * R.R, R.band * .8], dir = [c * .35, s * .35, 1], l = Math.hypot(...dir), F = dir.map((v) => v / l);
     B.color(i % 2 ? C.bone : C.boneMid).lathe({ at: base, F, U: [-s, c, 0], rings: [[0, R.tineBase], [h * .45, R.tineBase * .72], [h * .8, R.tineBase * .38], [h, 0]], seg: T.tine, minSeg: 4 });
     if (tier !== 'low') B.color(C.tip).lathe({ at: [base[0] + F[0] * h * .78, base[1] + F[1] * h * .78, base[2] + F[2] * h * .78], F, U: [-s, c, 0], rings: [[0, R.tineBase * .4], [h * .22, 0]], seg: Math.max(4, T.tine - 2), minSeg: 4 }); }
   // the eye in its socket: bone socket, gold rim, the red iris (emissive), a dark slit
@@ -58,9 +61,9 @@ function buildHitchMesh(tier) {
   // the reins: a strip each, its first row on the crown and the rest on its rein bone (they sway and whip), a sheen strip down the middle
   // (a sheet is authored in model bind space: each rein starts at its bone's bind place on the band's side and hangs from it)
   for (const [bone, side] of [['reinL', 1], ['reinR', -1]]) { const n = T.rein, grid = [], rows = [], bw = HITCH_SKELETON.bindWorld, i = BI[bone], ox = bw[i * 3], oy = bw[i * 3 + 1], oz = bw[i * 3 + 2];
-    for (let r = 0; r <= n; r++) { const k = r / n, z = oz - k * R.rein, wv = R.reinW * (1 - k * .35); grid.push([[ox - wv / 2, oy, z], [ox + wv / 2, oy, z]]); rows.push(['crown', bone, Math.min(1, k * 1.6)]); }
+    for (let r = 0; r <= n; r++) { const k = r / n, z = oz - k * R.rein, wv = R.reinW * (1 - k * .35); grid.push([[ox, oy - wv / 2, z], [ox, oy + wv / 2, z]]); /* its face toward where the crown looks (2026-12-27: no longer edge-on to her) */ rows.push(['crown', bone, Math.min(1, k * 1.6)]); }
     B.color(C.ribbon).sheet({ grid, rowBones: rows, tone: (r) => r % 2 ? C.ribbon : C.ribbonDark });
-    if (tier !== 'low') { const sg = [], sr = []; for (let r = 0; r <= n; r++) { const k = r / n, z = oz - k * R.rein; sg.push([[ox - R.reinW * .1, oy + side * .006, z], [ox + R.reinW * .1, oy + side * .006, z]]); sr.push(['crown', bone, Math.min(1, k * 1.6)]); } B.color(C.sheen).sheet({ grid: sg, rowBones: sr }); } }
+    if (tier !== 'low') { const sg = [], sr = []; for (let r = 0; r <= n; r++) { const k = r / n, z = oz - k * R.rein; sg.push([[ox + .006, oy - R.reinW * .1, z], [ox + .006, oy + R.reinW * .1, z]]); sr.push(['crown', bone, Math.min(1, k * 1.6)]); } B.color(C.sheen).sheet({ grid: sg, rowBones: sr }); } }
   // six small legs (alone)
   if (T.legs) { B.bone('legs'); for (let i = 0; i < 6; i++) { const side = i < 3 ? 1 : -1, j = i % 3, a = (j - 1) * .6, ox = Math.cos(a) * R.R * .55, oy = side * R.R * .55;
     B.color(C.leg).box({ at: [ox, oy + side * R.legLen * .45, -.02], F: [1, 0, 0], U: [0, 0, 1], size: [.018, R.legLen * .5, .018], bevel: .2 });
@@ -101,17 +104,17 @@ export function sampleHitch(tr, e, env) {
   const crouch = clamp01(Number(e.hitchCrouch) || 0), lash = Math.max(-1, Math.min(1, Number(e.hitchLash) || 0)), hs = Math.max(.6, Number(e.hitchHostScale) || 1), k = ride ? Math.max(.9, Math.min(1.4, Math.pow(hs, .35))) : 1;
   resetPose(P); setEuler(P, BI.root, tr.yaw, 0, 0); P.scl[BI.root] = S * k; resolveBone(P, BI.root, tr.x, tr.y, dead ? tr.z - span(death, 0, 1) * tr.z : tr.z);
   // the crown: a coil in a windup, a tumble in its death, a wobble when struck
-  setOffset(P, BI.crown, 0, 0, -crouch * .05); setEuler(P, BI.crown, 0, -crouch * .25 + hit * .2 + (dead ? death * 1.4 : 0), reduce ? 0 : Math.sin(t * 2.1) * .04); P.scl[BI.crown] = 1; resolveBone(P, BI.crown);
+  setOffset(P, BI.crown, 0, 0, -crouch * .05); setEuler(P, BI.crown, 0, (ride ? R.tiltRide : 0) - crouch * .25 + hit * .2 + (dead ? death * 1.4 : 0), reduce ? 0 : Math.sin(t * 2.1) * .04); P.scl[BI.crown] = 1; resolveBone(P, BI.crown);
   resolveBone(P, BI.eye);
   // the reins: hanging to the flanks (riding), trailing (alone, in the air) or cracking out ahead (the Lash: pitched up to forward)
-  const sway = reduce ? 0 : Math.sin(t * 2.4) * .12, out = lash > 0 ? lash : 0, rear = lash < 0 ? -lash : 0;
-  for (const [name, side] of [['reinL', 1], ['reinR', -1]]) { const pitch = out > 0 ? -Math.PI / 2 * (.6 + .4 * out) : rear > 0 ? .9 * rear : ride ? -.1 : .9, roll = ride ? side * .35 : side * .1;
-    setEuler(P, BI[name], side * sway * .5, pitch + sway, roll); P.scl[BI[name]] = 1; resolveBone(P, BI[name]); }
+  const out = lash > 0 ? lash : 0, rear = lash < 0 ? -lash : 0;
+  for (const [name, side] of [['reinL', 1], ['reinR', -1]]) { const sway = reduce ? 0 : Math.sin(t * 2.4 + (side > 0 ? 0 : 1.3)) * R.reinSway + Math.sin(t * R.flutterRate + side) * R.reinFlutter, pitch = out > 0 ? -Math.PI / 2 * (.6 + .4 * out) : rear > 0 ? .9 * rear : ride ? -.1 - (ride ? R.tiltRide : 0) : .9, roll = ride ? side * .35 : side * .1;
+    setEuler(P, BI[name], side * sway * .6, pitch + sway, roll + side * sway * .4); P.scl[BI[name]] = 1; resolveBone(P, BI[name]); }
   // its legs alone (a scuttle's bob), the halo riding
   setOffset(P, BI.legs, 0, 0, alone && !reduce ? Math.abs(Math.sin(t * 12)) * .015 : 0); P.scl[BI.legs] = alone && !dead ? 1 : .001; resolveBone(P, BI.legs);
-  setOffset(P, BI.halo, 0, 0, -R.sit); setEuler(P, BI.halo, reduce ? 0 : t * .4, 0, 0); P.scl[BI.halo] = ride && !dead ? Math.max(.8, Math.min(1.5, hs * .8)) / k : .001; resolveBone(P, BI.halo);
+  setOffset(P, BI.halo, 0, 0, -R.sit - R.haloDrop); setEuler(P, BI.halo, reduce ? 0 : t * .4, 0, 0); P.scl[BI.halo] = ride && !dead ? Math.max(.8, Math.min(1.5, hs * .8)) / k : .001; resolveBone(P, BI.halo);
   writeSkin(P);
-  const F = tr.frame, life = dead ? 1 - span(death, .4, 1) : 1, hot = e.hitchDecree || e.hitchLone ? 1.5 : 1.15;
+  const F = tr.frame, life = dead ? 1 - span(death, .4, 1) : 1, hot = e.hitchDecree || e.hitchLone ? R.eyeHot * 1.25 : R.eyeHot;
   F.emitK[0] = life * hot * (1 + (reduce ? 0 : .15 * Math.sin(now / 240))); F.emitK[1] = life * (ride ? 1.2 + (reduce ? 0 : .3 * Math.sin(now / 260)) : 0); F.emitK[2] = 0; F.emitK[3] = 0;
   F.emitA[0] = 1; F.emitA[1] = ride ? .7 : 0; F.emitA[2] = 0; F.emitA[3] = 0;
   F.tier = env.tier || 'full'; F.mesh = hitchMesh(F.tier); F.skin = P.skin; F.alpha = life;

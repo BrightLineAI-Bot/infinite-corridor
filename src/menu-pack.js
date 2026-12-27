@@ -1,40 +1,40 @@
 // The Pack (moved out of main.ts, code only): its tabs (PACK_TABS: Gear, Wardrobe, Supplies and the rest), the salvage pick
 // (gearPick, which main.ts clears on Resume and Back through packState) and the Wardrobe's live preview. Equip, the preset swap,
 // the forge and the shop stay in main.ts, shared with the panels that talk, shop and forge.
-import { RELIC_ARMOR, GOLDEN_NEEDLE, needleOwned, relicArmorGuard, relicArmorLines, relicArmorLooks, relicArmorOf, relicArmorShown, setRelicArmorLook } from "./relic-armor.js?v=r1469-be3c16a6d5ac"; // relic armour (2026-12-24)
-import { BOAT, forgeSubmersible } from "./boats.js?v=r1469-be3c16a6d5ac";
-import { subGate, MECH_POWER, droneGate, setMechMode } from "./vehicle-gates.js?v=r1469-be3c16a6d5ac";
-import { mountWardrobe } from "./wardrobe.js?v=r1469-be3c16a6d5ac";
-import { closeViewPlayerForm } from "./close-view-player-presentation.js?v=r1469-be3c16a6d5ac";
-import { ensureSling, SLING, fromSling, toSling } from "./sling.js?v=r1469-be3c16a6d5ac";
-import { SMITHY, salvageYieldText, salvagePaidText } from "./smithy.js?v=r1469-be3c16a6d5ac";
-import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady, potionBrewOpen, potionBrewable, potionCostText, potionHealText, unlockHint, SUPPLY_RECIPES, supplyRecipeOpen, supplyCraftable, supplyCostText, craftSupply } from "./potions.js?v=r1469-be3c16a6d5ac";
-import { ensureBuild, activeBuildKind, BUILD, BUILD_KINDS, setBuildKind, setContinuousBuild, PEN_COST, costText } from "./building.js?v=r1469-be3c16a6d5ac";
-import { ensureMounts, persistentMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText } from "./beast-mounts.js?v=r1469-be3c16a6d5ac";
-import { closeViewLookSet } from "./close-view.js?v=r1469-be3c16a6d5ac";
-import { gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem, keepMarked, toggleKeepMark, autoSalvageOn, autoSalvagePlan, autoSalvageNow, autoSalvageText } from "./game.js?v=r1469-be3c16a6d5ac";
-import { AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, setAutoSalvage, autoSalvageRowVerdict } from "./smithy.js?v=r1469-be3c16a6d5ac"; // auto-salvage (2026-12-26)
-import { ALL_SEED_KINDS, seedCount, SEEDS, VISCERA_GUIDE, visceraGuide } from "./skylands.js?v=r1469-be3c16a6d5ac";
-import { hunterProgress } from "./relic-hunter.js?v=r1469-be3c16a6d5ac";
-import { momentsRow } from "./hunter-watch.js?v=r1469-be3c16a6d5ac";
-import { HATCHLING, growthProgress, formUnlocked } from "./hatchling.js?v=r1469-be3c16a6d5ac";
-import { STEGO } from "./monster-pack.js?v=r1469-be3c16a6d5ac";
-import { STEGO_BAIT } from "./stego-bait.js?v=r1469-be3c16a6d5ac";
-import { SCALING_LABELS, scalingOf, describeAffixes, itemTier, visceraHeld, explorationGateOpen, APERTURE_BANDS, ITEM_TIERS, itemScore, compareItemStats } from "./items.js?v=r1469-be3c16a6d5ac";
-import { isAscetic, asceticBonus, ASCETIC } from "./ascetic-headdress.js?v=r1469-be3c16a6d5ac";
-import { MITE, miteRecipeOpen, MITE_RECIPE, mitesCarried, craftInfectorMite } from "./infector-mite.js?v=r1469-be3c16a6d5ac";
-import { STRIDER_RIG, striderRiding, striderRecipeOpen, STRIDER_RECIPE, rigsKept } from "./strider-rig.js?v=r1469-be3c16a6d5ac";
-import { KI_BLAST_ITEM, kiBlastsCarried, kiBlastOpen } from "./ki-blast.js?v=r1469-be3c16a6d5ac";
-import { CRIPPLE } from "./cripple.js?v=r1469-be3c16a6d5ac";
-import { EXPLORATION } from "./journey-start.js?v=r1469-be3c16a6d5ac";
-import { DIG } from "./digging.js?v=r1469-be3c16a6d5ac";
-import { mantleHeld, mantleOn, mantleResting, WATCHER_MANTLE } from "./watcher-mantle.js?v=r1469-be3c16a6d5ac";
-import { WATCHER_ARC } from "./watcher-arc.js?v=r1469-be3c16a6d5ac";
-import { BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.js?v=r1469-be3c16a6d5ac";
-import { lensHeld, CROWN } from "./crown-finale.js?v=r1469-be3c16a6d5ac";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS, menuAt, newMark, seenNow, listSearch } from "./menu-shell.js?v=r1469-be3c16a6d5ac";
-import { menuNew, gearSeenKey } from "./atlas-view.js?v=r1469-be3c16a6d5ac";
-// main.js?v=r1469-be3c16a6d5ac's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
+import { RELIC_ARMOR, GOLDEN_NEEDLE, needleOwned, relicArmorGuard, relicArmorLines, relicArmorLooks, relicArmorOf, relicArmorShown, setRelicArmorLook } from "./relic-armor.js?v=r1472-71816127ee76"; // relic armour (2026-12-24)
+import { BOAT, forgeSubmersible } from "./boats.js?v=r1472-71816127ee76";
+import { subGate, MECH_POWER, droneGate, setMechMode } from "./vehicle-gates.js?v=r1472-71816127ee76";
+import { mountWardrobe } from "./wardrobe.js?v=r1472-71816127ee76";
+import { closeViewPlayerForm } from "./close-view-player-presentation.js?v=r1472-71816127ee76";
+import { ensureSling, SLING, fromSling, toSling } from "./sling.js?v=r1472-71816127ee76";
+import { SMITHY, salvageYieldText, salvagePaidText } from "./smithy.js?v=r1472-71816127ee76";
+import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady, potionBrewOpen, potionBrewable, potionCostText, potionHealText, unlockHint, SUPPLY_RECIPES, supplyRecipeOpen, supplyCraftable, supplyCostText, craftSupply } from "./potions.js?v=r1472-71816127ee76";
+import { ensureBuild, activeBuildKind, BUILD, BUILD_KINDS, setBuildKind, setContinuousBuild, PEN_COST, costText } from "./building.js?v=r1472-71816127ee76";
+import { ensureMounts, persistentMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText } from "./beast-mounts.js?v=r1472-71816127ee76";
+import { closeViewLookSet } from "./close-view.js?v=r1472-71816127ee76";
+import { gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem, keepMarked, toggleKeepMark, autoSalvageOn, autoSalvagePlan, autoSalvageNow, autoSalvageText } from "./game.js?v=r1472-71816127ee76";
+import { AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, setAutoSalvage, autoSalvageRowVerdict } from "./smithy.js?v=r1472-71816127ee76"; // auto-salvage (2026-12-26)
+import { ALL_SEED_KINDS, seedCount, SEEDS, VISCERA_GUIDE, visceraGuide } from "./skylands.js?v=r1472-71816127ee76";
+import { hunterProgress } from "./relic-hunter.js?v=r1472-71816127ee76";
+import { momentsRow } from "./hunter-watch.js?v=r1472-71816127ee76";
+import { HATCHLING, growthProgress, formUnlocked } from "./hatchling.js?v=r1472-71816127ee76";
+import { STEGO } from "./monster-pack.js?v=r1472-71816127ee76";
+import { STEGO_BAIT } from "./stego-bait.js?v=r1472-71816127ee76";
+import { SCALING_LABELS, scalingOf, describeAffixes, itemTier, visceraHeld, explorationGateOpen, APERTURE_BANDS, ITEM_TIERS, itemScore, compareItemStats } from "./items.js?v=r1472-71816127ee76";
+import { isAscetic, asceticBonus, ASCETIC } from "./ascetic-headdress.js?v=r1472-71816127ee76";
+import { MITE, miteRecipeOpen, MITE_RECIPE, mitesCarried, craftInfectorMite } from "./infector-mite.js?v=r1472-71816127ee76";
+import { STRIDER_RIG, striderRiding, striderRecipeOpen, STRIDER_RECIPE, rigsKept } from "./strider-rig.js?v=r1472-71816127ee76";
+import { KI_BLAST_ITEM, kiBlastsCarried, kiBlastOpen } from "./ki-blast.js?v=r1472-71816127ee76";
+import { CRIPPLE } from "./cripple.js?v=r1472-71816127ee76";
+import { EXPLORATION } from "./journey-start.js?v=r1472-71816127ee76";
+import { DIG } from "./digging.js?v=r1472-71816127ee76";
+import { mantleHeld, mantleOn, mantleResting, WATCHER_MANTLE } from "./watcher-mantle.js?v=r1472-71816127ee76";
+import { WATCHER_ARC } from "./watcher-arc.js?v=r1472-71816127ee76";
+import { BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.js?v=r1472-71816127ee76";
+import { lensHeld, CROWN } from "./crown-finale.js?v=r1472-71816127ee76";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS, menuAt, newMark, seenNow, listSearch } from "./menu-shell.js?v=r1472-71816127ee76";
+import { menuNew, gearSeenKey } from "./atlas-view.js?v=r1472-71816127ee76";
+// main.js?v=r1472-71816127ee76's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, ctl, fixedWidth, gearIcon, equipCarried, equipSlung, swapPresetNow, compareChips, ITEM_ICONS, body, panel, game,
   pausePanel, save, settings, inventoryView, persist, persistSoon, pauseForOverlay, noteError, openSigilAtlas, gearStatList,

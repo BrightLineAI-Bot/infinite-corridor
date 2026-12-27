@@ -13,7 +13,7 @@
 //
 // Pure data and rules. game.ts runs the companion (tickHatchling), main.ts the Pack row and the Atlas, renderer and Close View draw him.
 // State: save.mounts.hatchling (additive at schema 14; normalised by ensureHatchling, which beast-mounts.ts ensureMounts calls).
-import { hashSeed } from "./random.js?v=r1469-be3c16a6d5ac";
+import { hashSeed } from "./random.js?v=r1472-71816127ee76";
 
 const f = Object.freeze;
 export const HATCHLING = f({

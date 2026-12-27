@@ -39,9 +39,9 @@
 // and save.consumables.striderRig (rigs kept). Exact resume: riding and the dodge count are durable; the salvo clock, the burst's
 // cooldown and a burst dodge under way are playerRuntime.striderRig; shots in flight are runtime only (dropped on reload, as the
 // Ki Blast's shot is).
-import { homePass, registerFindObject } from "./relic-hunter.js?v=r1469-be3c16a6d5ac"; // re-homing's pass-on (2026-12-21)
-import { activeSkill } from "./items.js?v=r1469-be3c16a6d5ac"; // Double Major (2026-12-12): either active-skill slot
-import { hashSeed } from "./random.js?v=r1469-be3c16a6d5ac";
+import { homePass, registerFindObject } from "./relic-hunter.js?v=r1472-71816127ee76"; // re-homing's pass-on (2026-12-21)
+import { activeSkill } from "./items.js?v=r1472-71816127ee76"; // Double Major (2026-12-12): either active-skill slot
+import { hashSeed } from "./random.js?v=r1472-71816127ee76";
 
 export const STRIDER_RIG = Object.freeze({
   v: 1, item: "striderRig", name: "Strider Rig",

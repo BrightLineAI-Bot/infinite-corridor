@@ -7,23 +7,23 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { relicStatusDuration } from "./relic-armor.js?v=r1469-be3c16a6d5ac"; // the Timemaster's Garb: the Echoes' marks on foes run longer
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1469-be3c16a6d5ac"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1469-be3c16a6d5ac"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1469-be3c16a6d5ac"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1469-be3c16a6d5ac"; // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1469-be3c16a6d5ac"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1469-be3c16a6d5ac";
-import { crippleStrength, crippleStacks } from "./cripple.js?v=r1469-be3c16a6d5ac"; // Shear Line's Cripple, at the Finesse bonus (BOSS_ECHO.shear)
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1469-be3c16a6d5ac";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1469-be3c16a6d5ac"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
-import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1469-be3c16a6d5ac"; // the lesser beasts' passives (Tim, 2026-12-12)
-import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1469-be3c16a6d5ac"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
-import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1469-be3c16a6d5ac"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
-import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1469-be3c16a6d5ac"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
-import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.js?v=r1469-be3c16a6d5ac"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
-import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.js?v=r1469-be3c16a6d5ac"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
-import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1469-be3c16a6d5ac"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
+import { relicStatusDuration } from "./relic-armor.js?v=r1472-71816127ee76"; // the Timemaster's Garb: the Echoes' marks on foes run longer
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1472-71816127ee76"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1472-71816127ee76"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1472-71816127ee76"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1472-71816127ee76"; // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1472-71816127ee76"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1472-71816127ee76";
+import { crippleStrength, crippleStacks } from "./cripple.js?v=r1472-71816127ee76"; // Shear Line's Cripple, at the Finesse bonus (BOSS_ECHO.shear)
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1472-71816127ee76";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1472-71816127ee76"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1472-71816127ee76"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1472-71816127ee76"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
+import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1472-71816127ee76"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1472-71816127ee76"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.js?v=r1472-71816127ee76"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
+import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.js?v=r1472-71816127ee76"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
+import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1472-71816127ee76"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3; // the notches every Wayfarer starts with; notchesFor(save) adds NOTCH_UNLOCKS on top
@@ -67,7 +67,7 @@ export function grantSlainEchoes(save) {
   for (const [minion, parent] of Object.entries(MINION_ECHOES)) slain.push([minion, save.worldBeasts?.[parent]?.slain]); // a minion's Echo, once its beast is slain
   // The lesser beasts' passives (beast-passives.ts): a Land Crab, Loamwake or Augerjaw slain before they were taught (save.landCrab.slain,
   // save.crocs.slain: each id carries its spawn table's key).
-  for (const [id, key] of Object.entries(BEAST_SLAIN_KEYS)) { const list = id === "landCrab" ? save.landCrab?.slain : id === "hoopwarden" ? save.hoops?.slain /* the Hoopwarden (hoopwarden.ts) */ : id === "hitchcrown" ? save.hitchcrowns?.slain /* the Hitchcrown (hitchcrown.ts) */ : save.crocs?.slain; slain.push([id, Array.isArray(list) && list.some((q) => typeof q === "string" && q.includes(key)) ? 1 : 0]); }
+  for (const [id, key] of Object.entries(BEAST_SLAIN_KEYS)) { const list = id === "landCrab" ? save.landCrab?.slain : id === "hoopwarden" ? save.hoops?.slain /* the Hoopwarden (hoopwarden.ts) */ : id === "hitchcrown" ? save.hitchcrowns?.slain /* the Hitchcrown (hitchcrown.ts) */ : id === "hingePair" ? save.hingePairs?.slain /* the Hinge Pair (hinge-pair.ts) */ : save.crocs?.slain; slain.push([id, Array.isArray(list) && list.some((q) => typeof q === "string" && q.includes(key)) ? 1 : 0]); }
   slain.push([LIMBS_ECHO_ID, Array.isArray(save.lemurs?.paid) ? save.lemurs.paid.length : 0]); // the lemurs: a troupe paid (save.lemurs.paid) whose Echo was never set down
   slain.push([CIRCUIT_ECHO_ID, Array.isArray(save.bruisers?.paid) ? save.bruisers.paid.length : 0]); // the Foundry Bailiffs: a trio paid (save.bruisers.paid) whose Echo was never set down
   const granted = slain.filter(([id, n]) => ECHOES[id] && Number(n) > 0 && !save.echoes.owned[id]).map(([id]) => id);

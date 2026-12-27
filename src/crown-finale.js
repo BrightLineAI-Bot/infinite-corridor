@@ -12,7 +12,7 @@
 // After her fall: the throne empty, the Lens dark, and behind it a kiln-hand's stool, a firing book and Amos. Nothing is stated: he does
 // not know the Wayfarer; the book is written in; Dorcas leaves the Saggars and goes up to sit with him. Sinter lets go of its watch, and
 // the Saggars' folk light a Wayglass in the Glaze Market, which can be made home (hometowns.ts havens).
-import { hashSeed } from "./random.js?v=r1469-be3c16a6d5ac";
+import { hashSeed } from "./random.js?v=r1472-71816127ee76";
 
 export const CROWN = {
   v: 1,

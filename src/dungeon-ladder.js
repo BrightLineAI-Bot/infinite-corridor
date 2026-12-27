@@ -13,8 +13,8 @@
 // Decisions are fixed per dungeon: ordinary crossings record the tier they were first generated at (history.ladder), and
 // deep and arena entrances record theirs when first entered (release 323: they never seal; below their tier they open as tastes, 325: whole, with weaker creatures). Histories pinned before this release have no
 // `ladder` and keep today's rules.
-import { hashSeed } from "./random.js?v=r1469-be3c16a6d5ac";
-import { apertureTier } from "./world.js?v=r1469-be3c16a6d5ac";
+import { hashSeed } from "./random.js?v=r1472-71816127ee76";
+import { apertureTier } from "./world.js?v=r1472-71816127ee76";
 
 export const DUNGEON_LADDER = {
   version: 1,

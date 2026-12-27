@@ -37,8 +37,8 @@
 //
 // Captions are drawn in the pixel font (capitals, 7 pixels tall) and wrap to the frame. Every scene, story and
 // Glimpse here is listed in the Scene Theatre, so a new one can be watched in the game as soon as it is added.
-import { TOMB, wayfarerSprite, strangerSprite, SIGIL } from "./pixel-figures.js?v=r1469-be3c16a6d5ac";
-import { timePalette, composeScene } from "./pixel-compose.js?v=r1469-be3c16a6d5ac";
+import { TOMB, wayfarerSprite, strangerSprite, SIGIL } from "./pixel-figures.js?v=r1472-71816127ee76";
+import { timePalette, composeScene } from "./pixel-compose.js?v=r1472-71816127ee76";
 
 // One palette for the night scenes: sky, aurora, slate, moss, pale shrine stone, water, lantern amber.
 export const NIGHT_PALETTE = {

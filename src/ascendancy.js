@@ -17,7 +17,7 @@
 //   (landscape.ts growRiteTree; its platforms climb out of the earth over `rise` s, rubble falling), the same each time you come
 //   back, with a Divine Viscera bloom on its crown (`viscera`, once) and its door to the sky (`skyway`): a skyway to another tree.
 // Save: additive at schema 14 (`save.ascendancy`: { ["rx,ry"]: { tries, done, risen, bloom, tree? } }).
-import { hashSeed } from "./random.js?v=r1469-be3c16a6d5ac";
+import { hashSeed } from "./random.js?v=r1472-71816127ee76";
 
 export const ASCENDANCY = {
   version: 1,
@@ -176,8 +176,8 @@ export const RITE_PACE = {
   ease: { low: .35, hurt: .45, window: 6, size: .7, scale: .85 },
   messages: { dais: "A strange tree, wrong at the edges, motes of violet light rising from it. Touch it to begin the Rite of Ascendancy: survive four minutes here, and something will rise." },
 };
-// How long a rite burns: a paced one (`v`) RITE_PACE.duration, one begun before ASCENDANCY.duration (s).
-export const riteDuration = (R) => (R && Number(R.v) >= RITE_PACE.version ? RITE_PACE.duration : ASCENDANCY.duration);
+// How long a rite burns: an ascent (v4) RITE_ASCENT.duration, a paced one (`v`) RITE_PACE.duration, one begun before ASCENDANCY.duration (s).
+export const riteDuration = (R) => (R && Number(R.v) >= RITE_ASCENT.version ? RITE_ASCENT.duration : R && Number(R.v) >= RITE_PACE.version ? RITE_PACE.duration : ASCENDANCY.duration); // v4: RITE_ASCENT.duration (three minutes)
 const lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
 // The build's damage rate (RITE_PACE.rate): `perHit` her weapon's blow, `tool` her tool's, `spell` a reference spell's at her Focus,
 // `pointsHit` the average build's blow at her stat points (all optional numbers).
@@ -297,9 +297,9 @@ export function riteKinRate(gear, R) {
   return Math.max(g * T.floor, m);
 }
 // A standing creature trimmed to the health cap once her rate is read (`rate`; `e.riteCapK` its rank's and kind's factor, set when it
-// came). Its wounds are kept as a share. True when it was trimmed.
+// came). Its wounds are kept as a share; never below `e.riteFloor` (RITE_ASCENT: its world self, set when it came). True when it was trimmed.
 export function riteKinTrim(e, rate) {
-  const cap = Math.max(1, Math.round(Number(rate) * RITE_KIN.cap.hpSecs * (Number(e?.riteCapK) || 1))); if (!e || !(rate > 0) || !(e.maxHp > cap)) return false;
+  const cap = Math.max(1, Math.round(Number(rate) * RITE_KIN.cap.hpSecs * (Number(e?.riteCapK) || 1)), Math.round(Number(e?.riteFloor) || 0)); if (!e || !(rate > 0) || !(e.maxHp > cap)) return false;
   const share = Math.max(0, Math.min(1, (Number(e.hp) || 0) / e.maxHp)); e.maxHp = cap; e.hp = Math.max(1, Math.round(cap * share)); return true;
 }
 // The schedule's row for wave `n`, `f` (0–1) into the rite (RITE_KIN.kin.schedule; null before `from`).
@@ -327,4 +327,80 @@ export function riteKinHold(save) {
     KIN_RECORDS.forEach(([r, k], i) => { const [was, v] = had[i]; if (!was) { delete save[r]; return; } if (save[r] && typeof save[r] === "object") { if (v === undefined) delete save[r][k]; else save[r][k] = v; } });
     if (echoes && save.echoes?.owned) { for (const id of Object.keys(save.echoes.owned)) if (!Object.hasOwn(echoes, id)) delete save.echoes.owned[id]; Object.assign(save.echoes.owned, echoes); }
   };
+}
+
+// The Rite's ascent (Tim, 2026-12-27: "sometimes it just takes too long to finish the Rite of Ascendancy... I could probably be killing
+// more, stronger monsters"; the creatures "start with whatever you are, and the world level... it'll do that as rapidly as possible, it
+// doesn't have to wait for the 4 minutes... after you get to the 1.5 marker the ascendancy will be over and you can start the tree, and the
+// monsters will stop coming... if you don't raise the tree the monsters just keep coming... raising in difficulty until the 4 minute mark,
+// and then a world beast will spawn"). A rite begun from this version on (`this.rite.v` 4) keeps RITE_PACE's pace and RITE_KIN's kin and
+// caps, but its strength and its end are these; a rite already burning in a journey saved before keeps its own (v 3, 2 or none).
+// - Strength `s` (shown as ×1.32): every creature is `s` times the higher of its world self and its parity. The world self is what the open
+//   world fields here (its kind's own vitals through the section's regional threat and the Threat Sigil: game.ts scaleToRegion; the kin take
+//   `worldKinds`' average there), x `world`; the parity is RITE_KIN.parity at her stat points, held by RITE_KIN.cap as v3's (so a build under
+//   the reference meets the same safety). Rank and kin factors and the easing apply on top, as in v3. It starts at `start`.
+// - The ramp is driven by kills: each creature felled adds `perKill` x its weight (1, a champion or a rare its RITE_KIN.rankHits, a kin body
+//   its slots). It never lags `floorSecs`' straight climb from `start` to `target` (so a slow build is fed by the time v3 ended, never later).
+// - At `target` the fire is fed: the rite is done (the strange tree burns to ashes, its rite's record done, as v3's end), and the waves go on
+//   at full pace while she chooses. Touch the ashes and the tree rises: the fire sinks, the rite's creatures go. Fell or leave (the sigil)
+//   and the rite is over, its reward kept. Fight on and `s` keeps rising (`past`: `perKill` a weight felled and `perSec`), unbounded; the
+//   safety caps grow with it (x s / target, a blow at most `blowCeil` of her effective health).
+// - At `duration` s (three minutes, Tim 2026-12-27; v3 burned RITE_PACE's four), fed before it, the waves stop and one world beast comes (`beast`): picked by the rite's seed
+//   from those that may roam here and hold no hunt (never `not`: the dinosaurs, the multi-part, sky, sea and fresh-ground beasts, the Astral
+//   Worm and the Void Walker, and the Crimson Tyrant, whose lava would remake the rite's ground), tuned as a world beast here (world-beasts.ts
+//   tuneWorldBeast, its regional ramp), then x `1 + (s / target - 1) x hp` health and `... x damage` blows. It pays as any world beast; when it
+//   falls the rite is over. Fed only in its last `beast.lead` s (the floor's end), no beast: the rite simply ends, as v3's.
+// - The pace (targets, gaps, the kin's schedule) reads the larger of the time's share and the ascent's share (`s` from start to target).
+export const RITE_ASCENT = Object.freeze({
+  version: 4,
+  start: 1, target: 1.5,
+  perKill: .012, floorSecs: 180, duration: 180, // Tim, 2026-12-27: "let's reduce the ascendancy to 3 minutes... so it's pretty quick" (was four, as v3)
+  past: Object.freeze({ perKill: .012, perSec: .5 / 180 }),
+  world: 1, worldKinds: ASCENDANCY.fallback,
+  blowCeil: .8,
+  beast: Object.freeze({ hp: .5, damage: .5, lead: 20, // lead: fed at least this many s before the three minutes, or no beast comes (no time to choose)
+    not: Object.freeze(["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "astralWorm", "voidWalker", "crimsonTyrant"]) }),
+  messages: Object.freeze({
+    dais: "A strange tree, wrong at the edges, motes of violet light rising from it. Touch it to begin the Rite of Ascendancy: feed its fire with the creatures you fell, as fast as you can within three minutes, and something will rise.",
+    begin: "The Rite of Ascendancy begins. The strange tree catches fire, and fire rises round the edges of the land: feed it with every creature you fell until it burns at ×1.50.",
+    fed: "The fire is fed: raise the tree to end the rite, or keep fighting.",
+    beast: (name, s) => `${name} answers the rite's fire, at ${s}. Fell it, or touch the ashes to end the rite.`,
+    raised: "The fire sinks into the ashes and the rite's creatures withdraw.",
+    fell: "You fell, but the fire was already fed: the rite is done. Its ashes wait for you.",
+    left: "The fire was already fed: the rite is done. Its ashes wait for you.",
+    slain: "The beast falls. The rite's fire sinks into the ashes: touch them.",
+    gone: "The rite's fire sinks into the ashes: touch them.",
+  }),
+});
+// The strength as the rite shows it ("×1.32").
+export const riteStrengthText = (s) => `×${(Math.max(0, Number(s) || 0)).toFixed(2)}`;
+// The floor of the ascent `t` s into the rite: a straight climb from `start` to `target` over `floorSecs`.
+export function riteAscentFloor(t) { const A = RITE_ASCENT; return A.start + (A.target - A.start) * Math.max(0, Math.min(1, (Number(t) || 0) / A.floorSecs)); }
+// The strength after a frame: `s` before, `felled` the weight felled this frame, `t` s into the rite, `dt` the frame, `fed` whether it is fed.
+export function riteAscentStep(s, felled, t, dt, fed) {
+  const A = RITE_ASCENT, w = Math.max(0, Number(felled) || 0), now = Math.max(A.start, Number(s) || A.start);
+  if (fed) return now + w * A.past.perKill + Math.max(0, Number(dt) || 0) * A.past.perSec;
+  return Math.min(A.target, Math.max(now + w * A.perKill, riteAscentFloor(t)));
+}
+// The pace's share (RITE_PACE's targets and gaps, RITE_KIN's schedule): the larger of the time's and the ascent's.
+export function riteAscentShare(f, s, fed) { const A = RITE_ASCENT; return fed ? 1 : Math.max(0, Math.min(1, Math.max(Number(f) || 0, ((Number(s) || A.start) - A.start) / (A.target - A.start)))); }
+// A creature at strength `s` (v4): `ref` the average build at her stat points, `world` { hp, damage } its world self here, `rank`, `eased`,
+// `mult` a kin kind's factors, `her` { rate, effHp } (RITE_KIN.cap; absent, no cap). Its health and its blow, and whether the world set them.
+export function riteAscentFoe(s, ref, world, rank = null, eased = false, mult = null, her = null) {
+  const A = RITE_ASCENT, P = RITE_KIN.parity, C = RITE_KIN.cap, m = Math.max(0, Number(s) || A.start), k = Math.max(1, m / A.target), e = eased ? RITE_PACE.ease.scale : 1, r = RITE_KIN.rankHits[rank] || 1;
+  const strike = Math.max(1, Number(ref?.strike) || 1), tough = Math.max(1, Number(ref?.toughness) || 1);
+  let hp = strike * P.hpSecs * m, blow = tough * P.blow * m, capped = false;
+  const rate = Number(her?.rate), eff = Number(her?.effHp);
+  if (rate > 0 && hp > rate * C.hpSecs * k) { hp = rate * C.hpSecs * k; capped = true; }
+  if (eff > 0 && blow > eff * Math.min(A.blowCeil, C.blowShare * k)) { blow = eff * Math.min(A.blowCeil, C.blowShare * k); capped = true; }
+  const wHp = Math.max(0, Number(world?.hp) || 0) * A.world * m, wBlow = Math.max(0, Number(world?.damage) || 0) * A.world * m;
+  return { s: m, capped, world: wHp > hp, floor: Math.round(wHp * r * e * (Number(mult?.hp) || 1)),
+    hp: Math.max(1, Math.round(Math.max(hp, wHp) * r * e * (Number(mult?.hp) || 1))), blow: Math.max(1, Math.round(Math.max(blow, wBlow) * e * (Number(mult?.damage) || 1))) };
+}
+// The world beast's factors at strength `s`.
+export function riteBeastScale(s) { const B = RITE_ASCENT.beast, k = Math.max(0, (Math.max(0, Number(s) || 0) / RITE_ASCENT.target) - 1); return { hp: 1 + k * B.hp, damage: 1 + k * B.damage }; }
+// The beast the rite at `key` calls on attempt `n`: from the first of `tiers` (lists of beast ids, best first) with any in it. Pure.
+export function riteBeastPick(seed, key, n, tiers) {
+  for (const ids of tiers || []) { const list = (ids || []).filter((id) => !RITE_ASCENT.beast.not.includes(id)); if (list.length) return list[hashSeed(`${seed}:rite-beast:v${RITE_ASCENT.version}:${key}:${n}`) % list.length]; }
+  return null;
 }

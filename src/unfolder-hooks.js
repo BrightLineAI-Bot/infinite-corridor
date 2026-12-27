@@ -8,9 +8,9 @@
 //                                          first spoils, saved). The bounty, Sigil and its Echo, Fold, are the pool's own.
 //   unfolderEngaged(game)                  for the soundtrack director and tests: whether one is fighting her now, and how.
 // Runtime only: game._fold (Fold's faces, a fixed list made once a game; a new area drops them). Nothing allocated per frame.
-import { UNFOLDER, UNFOLDER_SPOILS, FOLD, FOLD_ECHO_ID, isUnfolder } from "./unfolder.js?v=r1469-be3c16a6d5ac";
-import { unfolderClosed } from "./unfolder-moves.js?v=r1469-be3c16a6d5ac";
-import { hasEcho } from "./echoes.js?v=r1469-be3c16a6d5ac";
+import { UNFOLDER, UNFOLDER_SPOILS, FOLD, FOLD_ECHO_ID, isUnfolder } from "./unfolder.js?v=r1472-71816127ee76";
+import { unfolderClosed } from "./unfolder-moves.js?v=r1472-71816127ee76";
+import { hasEcho } from "./echoes.js?v=r1472-71816127ee76";
 
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
 const liveUnfolder = (game) => { for (const e of game?.enemies || []) if (isUnfolder(e) && !e.dead && e.hp > 0) return e; return null; };
