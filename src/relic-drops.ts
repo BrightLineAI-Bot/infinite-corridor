@@ -143,13 +143,15 @@ export function relicDropDetail(item, stored = true, tail = null) { // `tail`: t
 // - Who: relicDropClass's grading (so the same exclusions: summons, illusions, reinforcements, ambient life, foes that pay nothing,
 //   building respawns); ordinary foes and the rank and file drop none. An elite now and then, a rift or Gate foe a little more, a
 //   boss (mid-bosses, guardians) one in two, a world beast (world bosses, the Stalker, the Questing Beast, the Listener) always.
-// - Ranks: from the foe alone (its threat points, as the named copy's), rank = least + floor((points × share + bonus) × a roll
-//   between `low` and 1), now and then (`exceptional`) lifted by `factor`, at most `cap`. An elite stays within a relic's late cap
-//   (+9, never refined); a boss reaches +14 and a world beast +REFINEMENT.max. A rank past the late cap marks the piece `refined`
+// - Ranks: from the foe alone (its threat points, as the named copy's), rank = least + floor((points × share + bonus + `far` a point
+//   past `farFrom`) × a roll between `low` and 1), now and then (`exceptional`) lifted by `factor`, at most `cap`. `far` makes the
+//   ranks climb faster past ring 200, where the gear she wears is refined. A rank past the late cap (+9) marks the piece `refined`
 //   (as the named copy and items.ts upgradedItem do); game.ts notes the rank it arrived at (noteDropRank), so auto-salvage judges it
-//   as a drop. Ring 60 / 200 / 300+ (before the exceptional lift): elite +3..4 / +5..9 / +7..9; boss +4..6 / +7..12 / +9..14;
-//   world beast +5..8 / +8..15 / +11..20. Measured (tests/relic-tier-drops.test.ts): at level 35, ring 200, against worn +6 relic
-//   gear at her level, about three elite pieces in five and every world beast's piece are upgrades by power.
+//   as a drop. Caps: elite +12, rift and boss +14, world beast +REFINEMENT.max.
+// - Tuned (Tim, 2026-12-27: world beasts "about 75%, maybe even 90%... everybody else should have a lower chance of an upgrade; it
+//   shouldn't be so guaranteed") against worn relic gear at her level, +4 at level 15 / ring 60, +6 at 35 / 200, refined +12 at 70 /
+//   1000, an "upgrade" being more power in the slot: world beast about 85%, boss about 48%, rift or Gate about 32%, elite about 22%
+//   of the pieces each drops, at every stage (tests/relic-tier-drops.test.ts measures it).
 // - Tier: always relic; its affixes rolled at relic tier (`affixes` of the slot's pool, the reforge's values: rollAffixValue).
 // - Rolls: one seeded stream per kill (`stream`, keyed as the named copy's: the journey's seed, the area, the foe and the drop
 //   counter at the kill); the item from its own seed under it. Nothing moves the drop counter or any older roll, and no save
@@ -159,12 +161,14 @@ export const RELIC_TIER_DROPS = f({
   stream: 'relic-tier-drop:v1',
   chance: f({ ordinary: 0, elite: .15, rift: .2, boss: .5, worldBeast: 1 }),
   rank: f({
-    least: f({ elite: 2, rift: 2, boss: 2, worldBeast: 2 }),
-    share: f({ elite: .3, rift: .35, boss: .4, worldBeast: .5 }),
-    bonus: f({ elite: 1, rift: 1, boss: 2, worldBeast: 3 }),
-    low: .5,
+    least: f({ elite: 2, rift: 2, boss: 2, worldBeast: 3 }),
+    share: f({ elite: .175, rift: .2, boss: .2, worldBeast: .25 }),
+    bonus: f({ elite: 2, rift: 2, boss: 3, worldBeast: 3 }),
+    farFrom: 20, // threat points (ring 200)
+    far: f({ elite: .9, rift: .5, boss: .6, worldBeast: .95 }),
+    low: f({ elite: .4, rift: .5, boss: .4, worldBeast: .4 }),
     exceptional: f({ chance: f({ elite: .03, rift: .04, boss: .06, worldBeast: .12 }), factor: 1.35 }),
-    cap: f({ elite: 9, rift: 10, boss: 14, worldBeast: REFINEMENT.max }),
+    cap: f({ elite: 12, rift: 14, boss: 14, worldBeast: REFINEMENT.max }),
   }),
   tier: 'relic',
   affixes: 2,
@@ -174,7 +178,8 @@ export const relicTierChance = (cls) => RELIC_TIER_DROPS.chance[cls] || 0;
 // The rank a relic-tier drop of class `cls` carries at `points` (relicThreatPoints); `r` the kill's stream (two reads).
 export function relicTierRank(cls, points, r) {
   const R = RELIC_TIER_DROPS.rank, p = Math.max(0, Number(points) || 0);
-  let rank = (R.least[cls] || 0) + Math.floor((p * (R.share[cls] || 0) + (R.bonus[cls] || 0)) * (R.low + (1 - R.low) * r()));
+  const low = R.low[cls] || 0, x = p * (R.share[cls] || 0) + (R.bonus[cls] || 0) + Math.max(0, p - R.farFrom) * (R.far[cls] || 0);
+  let rank = (R.least[cls] || 0) + Math.floor(x * (low + (1 - low) * r()));
   if (r() < (R.exceptional.chance[cls] || 0)) rank = Math.floor(rank * R.exceptional.factor);
   return Math.max(0, Math.min(rank, R.cap[cls] || 0, REFINEMENT.max));
 }

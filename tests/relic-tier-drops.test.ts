@@ -47,8 +47,9 @@ test('every piece is ordinary gear at relic tier with relic affixes, ranks in ra
     assert.deepEqual(normalizeItemUpgrade(it), it, 'already normal: a reload keeps its ranks');
   }
   assert.ok(anyTableName);
-  // elites stay within the late cap; world beasts far out are refined
-  assert.ok(rolls(s, 'elite', 5000, 3000, 'e-far').every((d) => !d.item.refined && d.item.upgradeRank <= LATE_CAP));
+  // elites stay within the late cap until ring 200 and never pass their own; world beasts far out are refined
+  assert.ok(rolls(s, 'elite', 200, 3000, 'e-mid').every((d) => !d.item.refined && d.item.upgradeRank <= LATE_CAP));
+  assert.ok(rolls(s, 'elite', 5000, 3000, 'e-far').every((d) => d.item.upgradeRank <= R.cap.elite));
   const far = rolls(s, 'worldBeast', 300, 3000, 'wb-far');
   assert.ok(far.filter((d) => d.item.refined).length / far.length > .8); assert.ok(far.some((d) => d.item.upgradeRank === REFINEMENT.max));
 });
@@ -58,8 +59,20 @@ test('ranks rise with threat and with the foe\'s class', () => {
   assert.ok(mean('worldBeast', 20) < mean('worldBeast', 100) && mean('worldBeast', 100) < mean('worldBeast', 250));
   assert.ok(mean('elite', 200) < mean('boss', 200) && mean('boss', 200) < mean('worldBeast', 200));
   let k = 0; const r = () => [0, .99][k++ % 2]; // the low roll, never exceptional
-  assert.equal(relicTierRank('worldBeast', 0, r), RELIC_TIER_DROPS.rank.least.worldBeast + Math.floor(RELIC_TIER_DROPS.rank.bonus.worldBeast * RELIC_TIER_DROPS.rank.low));
+  assert.equal(relicTierRank('worldBeast', 0, r), RELIC_TIER_DROPS.rank.least.worldBeast + Math.floor(RELIC_TIER_DROPS.rank.bonus.worldBeast * RELIC_TIER_DROPS.rank.low.worldBeast));
   assert.equal(relicThreatPoints(1e6), RELIC_DROPS.threat.most);
+});
+
+// Tim (2026-12-27): world beasts about 75-90% upgrades, everybody else lower, nothing guaranteed. The worn model: relic gear at an
+// ordinary drop's power for her level, at +4 (level 15, ring 60), +6 (35, 200) and refined +12 (70, 1000); an upgrade is more power.
+test('how often a piece is an upgrade: world beast ~85%, boss ~48%, rift ~32%, elite ~22%, in that order at every stage', () => {
+  const bands: any = { worldBeast: [.78, .92], boss: [.40, .57], rift: [.25, .39], elite: [.15, .29] };
+  for (const st of [{ level: 15, ring: 60, rank: 4 }, { level: 35, ring: 200, rank: 6 }, { level: 70, ring: 1000, rank: 12 }]) {
+    const s = save(`UP-${st.level}`, st.level), worn = st.level + 1 + st.rank, rate: any = {};
+    for (const cls of Object.keys(bands)) { const d = rolls(s, cls, st.ring, cls === 'worldBeast' ? 3000 : 12000, `${cls}`); rate[cls] = d.filter((q) => q.item.power > worn).length / d.length; }
+    for (const cls of Object.keys(bands)) assert.ok(rate[cls] >= bands[cls][0] && rate[cls] <= bands[cls][1], `L${st.level} ${cls}: ${rate[cls].toFixed(3)}`);
+    assert.ok(rate.elite < rate.rift && rate.rift < rate.boss && rate.boss < rate.worldBeast, `L${st.level}: ${JSON.stringify(rate)}`);
+  }
 });
 
 test('deterministic: the same journey and kill roll the same; another journey differs', () => {
