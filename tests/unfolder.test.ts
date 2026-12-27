@@ -237,7 +237,7 @@ test('Standard View: draws every shape and move, the marks and the Theorem\'s li
   for (let i = 0; i < 6; i++) { const o = i * 12; assert.ok(Math.abs(P.f[o + 2]) < 1e-9, 'flat'); assert.ok(inCross(P.f[o] - .5, P.f[o + 1] - .5, 10, 10, .7, -.5), `face ${i} on the cross`); }
 });
 test('Close View: 6 face bones and a core (and the inner cube): at most 40 bones, its relief at full within 1800 triangles, 700 balanced, 400 low; the frame is reused', () => {
-  assert.equal(UNFOLDER_BONES, 8); assert.ok(UNFOLDER_BONES <= BEAST_SLOT.maxBones);
+  assert.equal(UNFOLDER_BONES, 9, 'and its heart (2026-12-27)'); assert.ok(UNFOLDER_BONES <= BEAST_SLOT.maxBones);
   for (const tier of ['full', 'balanced', 'low']) { const m = unfolderMesh(tier); assert.ok(m.triangles <= BEAST_SLOT.triangles[tier] && m.triangles <= UNFOLDER_CV.triangles[tier], `${tier}: ${m.triangles}`); }
   assert.ok(unfolderMesh('full').triangles >= 1200 && unfolderMesh('full').triangles <= 1800 && unfolderMesh('balanced').triangles <= 700 && unfolderMesh('low').triangles <= 400, 'its carved relief at full; the budget per tier');
   assert.ok(CLOSE_VIEW_BEASTS[UNFOLDER_KIND]); assert.ok(closeViewSectionBeast({ worldBeast: UNFOLDER_ID, hp: 1 }), 'in sight anywhere in its section');
