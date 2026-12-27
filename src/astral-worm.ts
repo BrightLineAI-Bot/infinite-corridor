@@ -224,7 +224,7 @@ export function updateAstralActor(e,w) {
   const realDeath=()=>w.playerDeathFinal?w.playerDeathFinal():w.player.hp<=0;
   const hurtAlly=(amount,source)=>{if(!ally||ally.dead||!(amount>0))return 0;const before=ally.hp;w.hurtAlly?w.hurtAlly(e,ally,amount,source):(ally.hp=Math.max(0,ally.hp-amount),ally.hp<=0&&(ally.dead=true));return Math.max(0,before-Math.max(0,ally.hp));};
   const hurtPlayer=(amount,source)=>{
-    if(w.now<(w.player.dodgeUntil||0))return 0;const before=Math.max(0,w.player.hp);
+    if(w.now<(w.player.dodgeUntil||0)&&w.player.dodgeUnguarded!==true)return 0;/* DODGE_GUARD (combat.ts dodgeGuarded; not imported here, a module cycle): a plain dash is hit */const before=Math.max(0,w.player.hp);
     w.hurt(e,amount,{beam:s.move==='flight',source:source.kind});const actual=Math.max(0,before-Math.max(0,w.player.hp));
     if(source.kind==='astralDrain'&&w.deferAstralHeal){w.deferAstralHeal(e,Math.min(amount,actual));return 0;}
     return actual;

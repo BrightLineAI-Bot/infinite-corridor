@@ -63,7 +63,7 @@ test('no beast slain yet: the keepers stand in', () => {
 test('a cloud hold: winged things, then its gate drops you far off', () => {
   const { g, s, rx, ry } = climb('cloud'); assert.match(g.map.name, /Cloud Hold/); assert.equal(g.map.weather, 'sunbreak');
   const { id, seen } = clearAll(g, s); assert.equal(s.consequences.dungeons[id].resolved, true);
-  assert.ok(seen.slice(0, 3).flat().every((e) => [...SKY_MODES.winged, ...ANGEL_KINDS].includes(e.kind))); // the winged things, the angels among them assert.ok(skylandHops(id)); assert.match(g.message, /gate of cloud/);
+  assert.ok(seen.slice(0, 3).flat().every((e) => [...SKY_MODES.winged, ...ANGEL_KINDS].includes(e.kind))); assert.ok(skylandHops(id)); assert.match(g.message, /gate of cloud/); // the winged things, the host among them
   const exit = g.map.objects.find((o) => o.kind === 'exit'); g.player.x = exit.x; g.player.y = exit.y; assert.ok(g.interact('exit', exit.id).ok);
   assert.equal(g.area, 'overworld'); const d = Math.hypot(g.rx - rx, g.ry - ry); assert.ok(d >= SKY_MODES.hop[0] - 1, `${d} sections away`);
   assert.equal(Object.keys(s.consequences.dungeons).filter((k) => k.startsWith('skyland:')).length, 0, 'nothing left behind');
