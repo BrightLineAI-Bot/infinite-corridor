@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Unreleased: Forestroke now summons Mage Master's black mages (Tim, 2026-12-27: "Forestroke is not casting the mages in Mage Master"). With Mage Master and the Salvage Blade it still lays Transpose's seal (or the burst) and the Mage buff, then summons as a full charge does: a mage for a Mage meter pip, at most three, the oldest giving way, and with no mage out and an empty meter it gathers two pips. A mage summoned in the seal is empowered. Transpose's seals now stack: laying one while a seal still stands adds its time, up to 6 s; a recast never shortens a seal, and melee hits still carry it to 10 s.
+
 - Release 1464: the Ascetic Headdress's heat orbs now ride the red-and-gold aura ring round the Wayfarer (Tim, 2026-12-27), at its radius and at ground level instead of at head height, turning round her as she moves: the far ones pass behind her, the near ones cross in front of her see-through, and all are a little more transparent.
 
 - Release 1463: Bramble Wake is tighter (Tim, 2026-12-27: "instead of leaving so many things... it leaves like 3... the roots should reach out and attack... green bramble"). Each dodge still bursts roots under the nearest foe; the patch it leaves is now a green bramble thicket, not a web, and at most 3 stand at once (a new one withers the oldest). A thicket slows foes inside by 50%, and when it withers (after 3 s, or early when a fourth is laid) its roots shoot out and snare the nearest foe within 2.6 tiles for 1.2 s, held to a crawl, with no extra damage ("the second dodge pop is too much damage, but I want the roots to mean something").
