@@ -128,7 +128,7 @@ test('determinism and resume: the same play gives the same rite; saved and reloa
 
 test('a paced rite burns four minutes (RITE_PACE.duration), its phases scaled to it; one begun before keeps five', () => {
   assert.equal(RITE_PACE.duration, 240); assert.equal(ASCENDANCY.duration, 300);
-  const { s, g, o } = at(); g.lastUpdateNow = T0; g.message = ''; g.map.objects = g.map.objects.filter((k) => k !== o); g.placeSapling(); assert.match(g.message, /four minutes/, 'a new rite: four minutes'); g.map.objects = g.map.objects.filter((k) => k.kind !== 'saplingDais'); g.map.objects.push(o); assert.equal(o.lore, ASCENDANCY.messages.dais, 'the dais object is as generated (explored ground byte for byte)'); assert.ok(g.interact('begin', o.id).ok);
+  const { s, g, o } = at(); g.lastUpdateNow = T0; g.message = ''; g.map.objects = g.map.objects.filter((k) => k !== o); g.placeSapling(); assert.match(g.message, /three minutes/, 'a new rite (RITE_ASCENT, v4): three minutes'); g.map.objects = g.map.objects.filter((k) => k.kind !== 'saplingDais'); g.map.objects.push(o); assert.equal(o.lore, ASCENDANCY.messages.dais, 'the dais object is as generated (explored ground byte for byte)'); assert.ok(g.interact('begin', o.id).ok);
   assert.equal(g.rite.until - g.rite.started, RITE_PACE.duration * 1000); assert.match(g.defeatNotice.detail, /survive 4 minutes/);
   g.riteTick(.05, T0 + RITE_PACE.duration * 500); assert.ok(o.burn > .45 && o.burn < .55, `half burnt at two minutes (${o.burn})`);
   const late = ritePaceFoe(1, 500); g.rite.nextAt = 0; for (const e of g.enemies) if (e.riteFoe) { e.dead = true; e.hp = 0; }

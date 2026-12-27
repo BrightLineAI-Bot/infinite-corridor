@@ -22,6 +22,7 @@ Main is at r1472 (this merge, #1150); production serves `r1469-be3c16a6d5ac`. Th
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
 | 1472 | Claude | claude/hoop-rings / #1150 | Hoopwarden Wheels Within Wheels and Hoop Lash; Hitchcrown fidelity pass | Merged (#1150); preview follows. |
+| 1471 | Claude | claude/save-slim / #1149 | Save trim (cold areas) and Rite of Ascendancy v4 | Merged (#1149); preview follows. |
 | 1470 | Claude | claude/hinge-pair / #1148 | The Hinge Pair: a two-mask mid-boss sharing one life (new modules hinge-pair, hinge-render, close-view-beast-hinge) | Merged (#1148); preview follows. |
 | 1469 | Claude | claude/kiln-cost / #1146 | Kiln Toll's stamina toll grows with maximum stamina | Merged (#1146); preview follows. |
 | 1468 | Claude | claude/mage-formation / #1147 | Far mages close up in formation | Merged (#1147); preview follows. |
