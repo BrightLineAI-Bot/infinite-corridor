@@ -5878,7 +5878,7 @@ export class Game {
     const echo = echoDamage(s) * out.damage;
     out.wormPop = out.worm ? amt(echo * UPHEAVAL.damage) : 0; out.wormRadius = out.worm ? rad(UPHEAVAL.radius * out.radius) : 0;
     out.riftPop = out.rift ? amt(echo * VOID_ECHO.damage) : 0; out.riftRadius = out.rift ? rad(VOID_ECHO.radius * out.radius) : 0;
-    out.bramblePop = out.bramble ? amt((echoDamage(s) * BRAMBLE_WAKE.share + magic) * spell) : 0; out.brambleRadius = out.bramble ? rad(BRAMBLE_WAKE.radius * armourR * out.radius) : 0; // Bramble Wake (2026-12-27): a 481-style pop
+    out.bramblePop = out.bramble ? amt(echo * BRAMBLE_WAKE.share) : 0; out.brambleRadius = out.bramble ? rad(BRAMBLE_WAKE.radius * out.radius) : 0; // Bramble Wake (2026-12-27): an Echo pop, as the Upheavals: the Echo base × the shared bonus
     return out;
   }
   // A dodge was accepted: Ember Wake's and Afterimage's pops where it began, at once, each its own; Thunder Step's laid under foes

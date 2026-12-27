@@ -158,7 +158,7 @@ export const ECHOES = {
   mountainTurtle: { name: "Turtle's Ward", cost: 3, trigger: "hurt", module: "turtleShield", text: "Being hurt grows ice over you: no blow lands for a second (once every 8 s)." },
   nanobotKnight: { name: "Nanite Seekers", cost: 3, trigger: "kill", module: "knightOrbs", text: "Kills loose nanite seekers into up to two foes within 5 tiles." },
   lightningGiant: { name: "Giant's Arc", cost: 3, trigger: "kill", module: "giantArcs", text: "Kills arc lightning into up to three foes within 5 tiles." },
-  briarStag: { name: "Bramble Wake", cost: 2, trigger: "dodge", module: "stagCharge", text: "Each dodge leaves brambles where you stood that slow foes by 50% for 3 s, and roots burst under the nearest foe within 3 tiles: a dodge pop, grown by your spell damage and every dodge-pop bonus." }, // release 705; 2026-12-27 a dodge pop
+  briarStag: { name: "Bramble Wake", cost: 2, trigger: "dodge", module: "stagCharge", text: "Each dodge leaves brambles where you stood that slow foes by 50% for 3 s, and roots burst under the nearest foe within 3 tiles: a dodge pop, grown by every dodge-pop bonus." }, // release 705; 2026-12-27 a dodge pop
   ashenMoth: { name: "Moth's Ember", cost: 2, trigger: "kill", module: "mothSwarm", text: "Kills loose a burning moth that sets the nearest foe within 5 tiles alight." }, // release 706
   crimsonTyrant: { name: "Tyrant's Heart", cost: 3, trigger: "kill", module: "dragonFlameWave", text: "Kills burst into flame, burning foes within 2.5 tiles." }, // release 709
   doomChaser: { name: "Chaser's Dark", cost: 3, trigger: "kill", module: "doomOrbs", text: "Kills loose a hunting dark that bursts on the nearest foe within 6 tiles." }, // release 710
@@ -356,9 +356,9 @@ export function mistRot(e, world) {
 // 2026-12-23 (dodge pops, game.ts DODGE_BURST): each puddle's damage and radius take the shared dodge-pop bonus (game.dodgePopScale,
 // read when it is laid), and at most `max` wait at once (a dodge past that lays none: the newest refused).
 export const UPHEAVAL = { damage: 1.3, delay: 600, radius: 1.4, range: 5, max: 24 };
-// Bramble Wake (release 705; Tim 2026-12-27: "make it a dodge pop and scale with damage"): its roots are a dodge pop now, bursting
-// `radius` tiles round the nearest foe within `range`, for `share` of the Echo base plus the magic bonus, times the spell-damage
-// multipliers and the shared dodge-pop bonus (game.ts dodgePopScale `bramblePop`), as Ember Wake, Afterimage and Thunder Step's.
+// Bramble Wake (release 705; Tim 2026-12-27: "make it a dodge pop", then "put it back to where it was... but it should scale with
+// the other dodge pop stuff"): its roots are a dodge pop now, bursting `radius` tiles round the nearest foe within `range`, for
+// `share` of the Echo base times the shared dodge-pop bonus (game.ts dodgePopScale `bramblePop`), as the Upheavals' pops.
 // The brambles' slow where the dodge began is as before.
 export const BRAMBLE_WAKE = Object.freeze({ share: .6, radius: .9, range: 3, slow: .5, slowRadius: 1.6, slowMs: 3000 });
 

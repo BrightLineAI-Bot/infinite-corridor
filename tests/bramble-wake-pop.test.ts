@@ -1,4 +1,4 @@
-// Bramble Wake as a dodge pop (Tim, 2026-12-27: "make it a dodge pop and scale with damage"): echoes.ts BRAMBLE_WAKE, game.ts
+// Bramble Wake as a dodge pop (Tim, 2026-12-27: "make it a dodge pop", then "put it back... but it should scale with the other dodge pop stuff"): echoes.ts BRAMBLE_WAKE, game.ts
 // DODGE_BURST.echoPops / dodgePopScale `bramblePop`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -43,9 +43,9 @@ test('Bramble Wake is a dodge pop source, no longer a booster', () => {
   assert.equal(on.popSources, off.popSources + 1);
 });
 
-test('its pop grows with the magic bonus, spell damage and every dodge-pop bonus', () => {
+test('its pop is the old root grown by every dodge-pop bonus', () => {
   const { s } = arena({ echoes: ['briarStag'] }), base = pops({ echoes: ['briarStag'] });
-  assert.ok(base.bramblePop > Math.round(echoDamage(s) * BRAMBLE_WAKE.share), 'more than the old flat root (the magic bonus and spell multipliers)');
+  assert.equal(base.bramblePop, Math.max(1, Math.round(echoDamage(s) * BRAMBLE_WAKE.share * base.damage)), 'the Echo base share times the shared bonus');
   const boosted = pops({ echoes: ['briarStag'], keys: ['afterimage'] });
   assert.ok(boosted.bramblePop > base.bramblePop, 'Lingering Self grows it');
   const stacked = pops({ echoes: ['briarStag', 'tremorWorm'] });
