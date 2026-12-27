@@ -11,6 +11,7 @@ import { CLOSE_VIEW_FOUNDRY_MODELS, CLOSE_VIEW_FOUNDRY_VARIANTS, foundryPaletteC
 import { CLOSE_VIEW_PENTAGON_MODELS, STILLWORKS_WALKER_MODEL } from './close-view-pentagon-models.ts';
 import { CLOSE_VIEW_ADVENTURE_MODELS, ADVENTURE_JOINT_KINDS, adventureJointPose } from './close-view-adventure-models.ts'; // adventure creatures
 import { CLOSE_VIEW_CANOPY_MODELS } from './close-view-canopy-models.ts'; // the canopy creatures (canopy-life.ts)
+import { CLOSE_VIEW_ANGEL_MODELS } from './close-view-angel-models.ts'; // the Skylands' angels (sky-angels.ts)
 import { CLOSE_VIEW_CROWN_RELIC_MODELS } from './close-view-crown-relics.ts'; // a great tree's crown relics: its doors and the reliquary of Divine Viscera
 import { CLOSE_VIEW_PLAYER_FORM_MODELS, CLOSE_VIEW_SKIFF_MODEL, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT, CLOSE_VIEW_LIKENESS_KIT_TRIANGLES } from './close-view-player-forms.ts';
 import { CLOSE_VIEW_COMPANION_MODELS, CLOSE_VIEW_EFFECT_MODELS } from './close-view-companion-models.ts';
@@ -870,7 +871,7 @@ function moonShoulderSleeve(p){
 const playerMoonbeam=playerUnarmed,playerMoonphase=playerUnarmed.map(moonShoulderSleeve),playerMoonbeamGear=nativeMoonbeamGear(),playerMoonphaseGear=nativeMoonbeamGear(true);
 const NATIVE_MOON_POSE={};
 const models = { moonbeamShrine:MOONBEAM_SHRINE_MODEL, greatbowShrine:GREATBOW_SHRINE_MODEL, bladeShrine:BLADE_SHRINE_MODEL,clampChair:CLAMP_CHAIR_MODEL,clampChairOpen:CLAMP_CHAIR_OPEN_MODEL/* the Skull Clamp's trepanner's chair (skull-clamp-model.ts) */,rampartWall:RAMPART_WALL_MODEL/* the Rampart Staff's fallen watch-wall (rampart-staff-cv.ts) */, injectorCart:INJECTOR_CART_MODEL, injectorCartOpen:INJECTOR_CART_OPEN_MODEL, compassCairn:COMPASS_CAIRN_MODEL, playerMoonbeam, playerMoonphase, playerMoonbeamGear, playerMoonphaseGear, ...companions, ...CLOSE_VIEW_EFFECT_MODELS, ...QUANDRIX_HAND_MODELS /* the Quandrix Staff's hands */, nativeOrb, mirageBlade, ...MIRAGE_BLADE_MODELS, corridorDrone, playerShadow:playerWraith, crippleWraith /* the Driver's Whip's Cripple clone */, player, wayfarer: player, playerTool, playerUnarmed, playerShovel, playerHammer, playerHammerStomp, playerSweep, playerMirage, playerOrrery, playerCinderPike, playerVergeCleaver,
-  ...CLOSE_VIEW_PLAYER_FORM_MODELS, ...playerFormModels, playerSkiff: CLOSE_VIEW_SKIFF_MODEL /* CLOSE_VIEW_WATER.boat */, ashling, rootBrute, pallidCrawler, hollowMarshal, ashenHound, coilStalker, ...CLOSE_VIEW_ARCOLOGY_MODELS, ...CLOSE_VIEW_PENTAGON_MODELS, ...CLOSE_VIEW_ADVENTURE_MODELS, ...CLOSE_VIEW_CANOPY_MODELS, voidWalker: STILLWORKS_WALKER_MODEL, ...CLOSE_VIEW_FOUNDRY_MODELS, ...CLOSE_VIEW_FOUNDRY_VARIANTS, ...CLOSE_VIEW_PROP_MODELS, ...CLOSE_VIEW_CROWN_RELIC_MODELS };
+  ...CLOSE_VIEW_PLAYER_FORM_MODELS, ...playerFormModels, playerSkiff: CLOSE_VIEW_SKIFF_MODEL /* CLOSE_VIEW_WATER.boat */, ashling, rootBrute, pallidCrawler, hollowMarshal, ashenHound, coilStalker, ...CLOSE_VIEW_ARCOLOGY_MODELS, ...CLOSE_VIEW_PENTAGON_MODELS, ...CLOSE_VIEW_ADVENTURE_MODELS, ...CLOSE_VIEW_CANOPY_MODELS, ...CLOSE_VIEW_ANGEL_MODELS, voidWalker: STILLWORKS_WALKER_MODEL, ...CLOSE_VIEW_FOUNDRY_MODELS, ...CLOSE_VIEW_FOUNDRY_VARIANTS, ...CLOSE_VIEW_PROP_MODELS, ...CLOSE_VIEW_CROWN_RELIC_MODELS };
 const modelVertices = Object.fromEntries(Object.entries(models).map(([kind, parts]) => [
   kind, parts.reduce((size, item) => size + item.mesh.length / MESH_FLOATS, 0),
 ]));
@@ -1442,6 +1443,7 @@ export const CREATURE_POSE = Object.freeze({
     'foundry-geometric': 'construct', 'foundry-biomechanical': 'construct', 'foundry-biomechanical-3': 'construct', 'foundry-biomechanical-6': 'construct',
     rootBrute: 'plant', vinehookLeaper: 'plant', thornspitterBloom: 'plant',
     boughProwler: 'quadruped', nestGlider: 'floating', podSpitter: 'plant', // the canopy creatures (close-view-canopy-models.ts)
+    sixfoldHerald: 'floating', fourfacedWarden: 'floating', vigilWheel: 'floating', lotusVotary: 'floating', cloudbearer: 'quadruped', // the Skylands' host (close-view-angel-models.ts)
   }),
 });
 const POSE_PHASED = new Set(CREATURE_POSE.phased);

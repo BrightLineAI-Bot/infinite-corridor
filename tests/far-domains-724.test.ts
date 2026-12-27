@@ -55,7 +55,7 @@ test('its beast comes home: at once on the finding visit, after a wait later, le
     g = load(s, c.rx, c.ry); assert.equal(g.enemies.filter((e) => e.worldBeast === id).length, 1, `${id}: still there on return`);
     s.worldBeasts[id].active = { rx: 50, ry: 60, tries: 2 }; g = load(s, c.rx, c.ry); assert.ok(!g.enemies.some((e) => e.worldBeast === id), `${id}: away`);
     assert.equal(g.message, FAR_DOMAINS[id].waiting); for (let t = 0; t < 120; t += 1 / 15) g.domainTick(1 / 15);
-    assert.equal(g.enemies.filter((e) => e.worldBeast === id).length, 1, `${id}: back`); assert.deepEqual(s.worldBeasts[id].active, { rx: c.rx, ry: c.ry, tries: 2 });
+    assert.equal(g.enemies.filter((e) => e.worldBeast === id).length, 1, `${id}: back`); assert.deepEqual(s.worldBeasts[id].active, { rx: c.rx, ry: c.ry, tries: 2, engagedAt: s.worldBeasts[id].active.engagedAt }); assert.ok(Number.isFinite(s.worldBeasts[id].active.engagedAt), `${id}: unstuck (2026-12-26): its window kept`);
   }
   const s = freshSave(); s.seed = seed; s.perception = { aperture: 0 }; const c = farDomainCentre(seed, 'doomChaser'), g = load(s, c.rx, c.ry);
   for (let i = 0; i < 300; i++) g.domainTick(1 / 30); assert.ok(!g.enemies.some((e) => e.worldBeast), 'a beast the Aperture has not opened does not come');

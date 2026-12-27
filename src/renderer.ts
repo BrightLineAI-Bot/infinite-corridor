@@ -90,14 +90,14 @@ import { jumpLift, JUMP, STARFIELD_PLATFORMS, platformPos, PRIMARY_ECHO_VISUAL, 
 import { lowHealthEdgeState, lowHealthEdgeFrames, drawLowHealthEdge } from "./combat-visuals.ts"; // the low-health edge: the death static, red, at the edges
 import { SEASONS, treeSeason } from "./seasons.ts";
 import { setTreeSeason, setTreeLook, bizarroWash, CANOPY_RIM } from "./landscape-render.ts";
-import { drawLandscapeTile, setLandscapeClock, drawTraversalCues, drawHazardBrinks, levelName, setLandscapeStaticPass, landscapeTileAnimated, animateLandscapeTiles, landscapeTileLift, landscapeTileReach, watcherSigil, drawCanopyBehindTrunk, drawCanopyAboveCrown, drawKarstBehind } from "./landscape-render.ts";
+import { drawLandscapeTile, drawSkyDecor, setSkyLook, setLandscapeClock, drawTraversalCues, drawHazardBrinks, levelName, setLandscapeStaticPass, landscapeTileAnimated, animateLandscapeTiles, landscapeTileLift, landscapeTileReach, watcherSigil, drawCanopyBehindTrunk, drawCanopyAboveCrown, drawKarstBehind } from "./landscape-render.ts";
 import { elevationAt, LETHAL_KINDS } from "./landscape.ts";
 import { interiorTerrain, interiorSurfaceLevel, liftAt, tileUnder, LIFT_PER_LEVEL, CANOPY_LIFT, tileLiftScale } from "./landscape.ts";
 import { TREES } from "./trees.ts";
 import { AFFIXES, dronePos, affixNames, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
 import { actorPresentation, playerDroneVisualAnchor } from "./actor-presentation.ts";
 import { KIT_MOVES } from "./boss-kit.ts";
-import { SKY_DISCS, SEEDS } from "./skylands.ts"; // release 587; travel seeds
+import { SKY_DISCS, SEEDS, skyLookOf } from "./skylands.ts"; // release 587; travel seeds
 import { drawWatcherEffects, drawMantleSight } from "./watcher-fight-render.ts"; // the Watcher's arc, step 7; step 10: the Mantle's sight
 import { drawsBizarro, drawBizarroCreature, coreLimbPose, coreLimbAngle, drawBehaviourCues, behaviourCueOffset, behaviourJolt, drawPackMonster, drawPackTelegraphs, drawPackEffects, crystalFlightLift, drawMorphEffects, drawTurtleShell, drawGloomDark, drawGloomVeiled, drawDazed, drawNativePackEffects, drawNativePackFloor, hasNativePackEffects } from "./monster-render.ts";
 import { drawSpinoBiteOverlay } from "./spino-render.ts";
@@ -275,7 +275,7 @@ export const STD_ASCETIC = Object.freeze({ hair: Object.freeze([-0.18, -0.76, 0.
 // her band (Standard View): rolled edges, folds wound across it
 function asceticBandStd(rect, A, R) { const W = A.wrap; rect(R.ragDark, W[0], W[1], W[2], W[3]); rect(R.rag, W[0], W[1] + .01, W[2], W[3] - .02); for (let i = 0; i < A.folds.length; i++) rect(R.ragDark, W[0] + .02, A.folds[i], W[2] - .04, .008); rect(R.ragLit, W[0] + .02, W[1] + .012, W[2] * .5, .01); }
 const STD_SIDES = Object.freeze([-1, 1]);
-export function drawAsceticStd(ctx, rect, at, R, female, facing, small = false, sway = 0, bare = false) { // bare: the Skull Clamp worn with it (skull-clamp-view.ts): a bare, gaunt head, no mask, band or rays; the clamp is drawn over it // small: a tile under STD_ASCETIC.fine px draws the face as two closed eyes and the mark (a nose and mouth there are a pixel of noise)
+export function drawAsceticStd(ctx, rect, at, R, female, facing, small = false, sway = 0, bare = false, covered = false) { // covered (with bare): the suit's helmet over it (suit-looks-view.ts drawHeadLookStd), whose dome hides the whole head: no head drawn, so her square white hair no longer shows at the dome's corners or pales its edge (Tim, 2026-12-26: "weird white space around the helmet") // bare: the Skull Clamp worn with it (skull-clamp-view.ts): a bare, gaunt head, no mask, band or rays; the clamp is drawn over it // small: a tile under STD_ASCETIC.fine px draws the face as two closed eyes and the mark (a nose and mouth there are a pixel of noise)
   const A = STD_ASCETIC, F = A.foot, S = A.shin, L = A.loin, hips = female ? A.femaleHips : 0, back = facing === "up";
   for (const x of [S[0], S[1]]) { rect(R.skinDark, x, S[2], S[3], S[4]); rect(R.skin, x + .012, S[2] + .02, S[3] - .024, S[4] - .06); // thin shins, ash up them, wrapped at the ankle
     rect(R.ash, x + .006, A.ash[0], S[3] - .012, A.ash[1]); rect(R.rag, x - .004, A.cuffA[0], S[3] + .008, A.cuffA[1]); rect(R.ragDark, x - .004, A.cuffA[0] + A.cuffA[1] * .45, S[3] + .008, .01); }
@@ -299,7 +299,7 @@ export function drawAsceticStd(ctx, rect, at, R, female, facing, small = false, 
   { const T = low || FL, w = T[2] / L.tatters.length; for (let i = 0; i < L.tatters.length; i++) rect(cloth, T[0] + sw * 1.6 + i * w + w * .1, T[1] + T[3], w * .8, L.tatters[i]); } // the torn hem
   if (!back) { rect(R.ragDark, -.008 + sw, FL[1] + .012, .016, FL[3] + low[3] - .02); rect(R.ragLit, FL[0] + sw + .012, FL[1] + .006, FL[2] * .4, .01); } // the crease down its middle, the light on its top
   if (!back) { rect(R.ragDark, L.knot[0] + hips, L.knot[1], L.knot[2], L.knot[3]); rect(R.rag, L.knot[0] + hips + .008, L.knot[1] + .008, L.knot[2] - .016, L.knot[3] - .016); rect(R.rag, L.tail[0] + hips + sw, L.tail[1], L.tail[2], L.tail[3]); } // the knot and its tail
-  if (bare) { rect(R.hair, ...A.hair); rect(R.hair, ...A.head); rect(back ? R.hair : R.skin, ...A.face); /* her white hair kept (Tim, 2026-12-24), the gaunt face inside it */ if (!back) { rect(R.skinLit, A.face[0] + .03, A.face[1] + .03, A.face[2] - .06, .02); rect(R.skinDark, A.eyes[0] - .01, A.eyes[2] - .012, A.eyes[3] + .02, A.eyes[4] + .024); rect(R.skinDark, A.eyes[1] - .01, A.eyes[2] - .012, A.eyes[3] + .02, A.eyes[4] + .024); if (!small) rect(R.skinDark, ...A.mouth); } return; } // sunken sockets; the clamp's eyes burn in them
+  if (bare && covered) return; if (bare) { rect(R.hair, ...A.hair); rect(R.hair, ...A.head); rect(back ? R.hair : R.skin, ...A.face); /* her white hair kept (Tim, 2026-12-24), the gaunt face inside it */ if (!back) { rect(R.skinLit, A.face[0] + .03, A.face[1] + .03, A.face[2] - .06, .02); rect(R.skinDark, A.eyes[0] - .01, A.eyes[2] - .012, A.eyes[3] + .02, A.eyes[4] + .024); rect(R.skinDark, A.eyes[1] - .01, A.eyes[2] - .012, A.eyes[3] + .02, A.eyes[4] + .024); if (!small) rect(R.skinDark, ...A.mouth); } return; } // sunken sockets; the clamp's eyes burn in them
   // the crown's rays, fanned behind the head, then the band
   const [hx, hy] = at(0, A.band[1] + .01); ctx.fillStyle = R.goldDark; ctx.beginPath();
   for (const [a, len] of A.fan) { const [tx, ty] = at(Math.sin(a) * (len + .14), A.band[1] - Math.cos(a) * len), [lx, ly] = at(Math.sin(a) * .13 - A.rayBase / 2 * Math.cos(a), A.band[1] + .01), [rx, ry] = at(Math.sin(a) * .13 + A.rayBase / 2 * Math.cos(a), A.band[1] + .01); ctx.moveTo(lx, ly); ctx.lineTo(tx, ty); ctx.lineTo(rx, ry); ctx.closePath(); }
@@ -2388,7 +2388,7 @@ function actor(
       rect(SU.mark, cx - vw * .07, vy - vh * .3, vw * .14, vh * .55); // the red stripe on the brow, down to the slit
       rect(SU.eye, vx + vw * .02, vy + vh * .2, vw * .96, vh * .2); // one dark slit across the eyes (the cheek bars are left to Close View: at this size they read as eyes)
       rect(SU.side, vx + vw * .12, vy + vh * 1.02, vw * .12, vh * .16); rect(SU.side, vx + vw * .76, vy + vh * 1.02, vw * .12, vh * .16); }; // the filter vents
-    if (STD_ARMOUR?.ascetic) { drawAsceticStd(ctx, rect, (a, b) => [k + a * s * sc, base + b * s * sc - bob], skinToneStd(STD_ARMOUR.ascetic, STD_TONE), STD_BODY === "female", facing, s * sc < STD_ASCETIC.fine, bob, STD_CLAMP > 0 || !!STD_HEAD); // bare under the Clamp, the crystal mask or the suit's helmet
+    if (STD_ARMOUR?.ascetic) { drawAsceticStd(ctx, rect, (a, b) => [k + a * s * sc, base + b * s * sc - bob], skinToneStd(STD_ARMOUR.ascetic, STD_TONE), STD_BODY === "female", facing, s * sc < STD_ASCETIC.fine, bob, STD_CLAMP > 0 || !!STD_HEAD, STD_HEAD === "helmet"); // bare under the Clamp, the crystal mask or the suit's helmet (under the helmet no head at all: the dome covers it)
       if (STD_BODY === "female") { const B = STD_FEMALE.braid, side = stdBraidSide(facing), bx = side * B.x - B.width / 2; /* her white braid, as her plain sprite draws it (Tim, 2026-12-24: "keep her hair white") */
         if (facing === "up") { for (const [x, y, w, h] of B.back) rect(B.hair, side > 0 ? x : -x - w, y, w, h); }
         else { rect(B.hair, bx, B.top - B.plait * .5, B.width, B.plait * .5); B.plaits.forEach((y, i) => rect(i & 1 ? B.shade : B.hair, bx + (i & 1 ? B.width * .15 : 0), B.top + y, B.width * (i & 1 ? .7 : 1), B.plait)); rect(B.tie, bx + B.width * .1, B.top + B.tieAt, B.width * .8, B.tieH); rect(B.hair, bx + B.width * .2, B.top + B.tieAt + B.tieH, B.width * .6, B.tuft); } } } // the Ascetic's Headdress: the gaunt body and the gold mask (ascetic-headdress.ts ASCETIC_BODY)
@@ -3662,6 +3662,7 @@ export function render(ctx, g, w, h, now) {
   const spinoShakeAt = shakeOffset(g.spinoShake, now, shakeQuiet(g.presentation)); // the screen shake (spino-rex.ts): none with Screen shake off, reduced motion or safe mode
   ctx.translate(Math.round(w / 2 - p.x * s + spinoShakeAt.x), Math.round(h / 2 - (p.y - viewLift) * s + spinoShakeAt.y));
   cloudSky = !!g.map?.skyCloud; // release 589
+  setSkyLook(skyLookOf(g.map)); // Skylands v3: the run's look (skylands.ts SKY_GRAND.looks)
   if (g.area === "dungeon" && g.map?.stillworks && !stillworksCapture) drawStillworksBeyond(ctx, g, s, w, h); // the formations go on past the map's edge
   const tg = timed ? performance.now() : 0;
   const groundCached = !bareFloor && !worldCapture && (g.area === "overworld" || g.area === "dungeon") && drawGroundCache(ctx, g, s, mw, mh, activeBuildingId, { l, t, r, b }, scarSurface);
@@ -3868,7 +3869,8 @@ export function render(ctx, g, w, h, now) {
         y: o.disc ? o.y + SKY_DISCS.radius + .002 : o.kind === "crownRest" ? o.y - .001 /* under a reliquary on its tile (2026-12-24) */ : o.y, x: o.x, lift: o.disc ? discLift(o.elev || 0) : 0, ...(o.deckLevel != null ? canopyFeatureDraw(o, groundLift) : {}), // release 587: a skyway door stands on its disc; TREES_V27: a canopy feature on its deck, drawn after its row of the layer
         alpha: o.kind === "tree" && g.area === "overworld" && g.map?.canopy?.top && behindGreatTrunk(g.map.canopy, o) ? GIANT_TREE.ghost : undefined, // great-tree review: a wood's tree standing where the trunk is drawn shows faint, behind it (version 18 ground grows none there)
         fn: () => {
-          if (o.canopyFeature) drawCanopyFeature(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // TREES_V27
+          if (o.skyDecor) drawSkyDecor(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Skylands v3 (landscape-render.ts)
+          else if (o.canopyFeature) drawCanopyFeature(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // TREES_V27
           else if (o.canopyFolk) drawBowerkin(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // TREES_V28: the Bowerkin on their deck
           else if (o.kind === "visceraBloom") drawVisceraReliquary(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the bloom of Divine Viscera as its reliquary (crown-relics-render.ts, 2026-12-24)
           else if (o.kind === "beastHotelBed") drawBeastHotelBed(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode));

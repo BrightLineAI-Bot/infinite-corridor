@@ -6,7 +6,7 @@
 // `engagedAt` on its hunt, the same rules), then it is gone as it always went, fading where it stands.
 import { hashSeed, byHash } from "./random.ts";
 import { BEAST_THREAT } from "./stages.ts";
-import { WORLD_BEASTS, BEAST_BASELINE, BEAST_BALANCE, beastProfileVitals, ENCOUNTER, encounterReady, encounterChance, encounterMet, isMarineTile, beastUnlocked, BEAST_ENGAGEMENT, beastEngaged } from "./world-beasts.ts";
+import { WORLD_BEASTS, BEAST_BASELINE, BEAST_BALANCE, beastProfileVitals, ENCOUNTER, encounterReady, encounterChance, encounterMet, isMarineTile, beastUnlocked, BEAST_ENGAGEMENT, beastEngaged, foughtUnengaged } from "./world-beasts.ts";
 import { LETHAL_KINDS } from "./landscape.ts";
 
 // Release 187 (Tim, 2026-10-18): far tougher and far more dangerous. About twice the health; each blow takes about
@@ -18,6 +18,7 @@ export function ensureQuestingBeast(s) {
   const a = q.active && typeof q.active === "object" && Number.isInteger(q.active.rx) && Number.isInteger(q.active.ry) ? { ...q.active, rx: q.active.rx, ry: q.active.ry, tries: Math.max(0, Number(q.active.tries) || 0), ...(Number(q.active.hpShare) > 0 && Number(q.active.hpShare) <= 1 ? { hpShare: Number(q.active.hpShare) } : {}) } : null; // hpShare: release 423, its kept wounds
   if (q.active && !(Number(q.active.hpShare) > 0 && Number(q.active.hpShare) <= 1) && a) delete a.hpShare;
   if (a && q.active.engagedAt != null && Number.isFinite(Number(q.active.engagedAt))) a.engagedAt = Number(q.active.engagedAt); else if (a) delete a.engagedAt; // 2026-11-18: its engagement window's start
+  if (a && foughtUnengaged(a)) a.engagedAt = Math.max(0, Number(s.playSeconds) || 0); // unstuck (2026-12-26, world-beasts.ts foughtUnengaged): a hunt fought before its window began starts it now
   s.questingBeast = { ...q, v: 1, cycle: Math.max(0, Number(q.cycle) || 0), cooldown: Math.max(0, Number(q.cooldown) || 0), active: a, slain: Math.max(0, Number(q.slain) || 0), escaped: Math.max(0, Number(q.escaped) || 0), ...(q.spoils === true ? { spoils: true } : {}) }; // spoils: release 263
   if (s.questingBeast.spoils !== true) delete s.questingBeast.spoils;
   return s;
@@ -27,8 +28,19 @@ export function ensureQuestingBeast(s) {
 // its chance is scaled by `wateryChance`.
 export const QB_SEA = { none: .9, watery: .3, wateryChance: .25 };
 // Called once per overworld section load. Returns a spawn for the beast in this section, or null.
+// Its wander (unstuck, 2026-12-26; world-beasts.ts BEAST_WANDER, release 567, for the others): a hunt never fought (no tries, wounds or
+// window begun) lets its section go once the Wayfarer has entered `after` sections elsewhere, and a new hunt can begin (a new cycle,
+// so a new roll; no cooldown, as nothing was fought). Before, an unmet Questing Beast held the section it claimed for good.
+export const QB_WANDER = { after: 16 };
+function questingBeastWanders(save, rx, ry) {
+  const q = save.questingBeast, a = q.active; if (!a || beastEngaged(a) || a.tries || foughtUnengaged(a)) return;
+  if (a.rx === rx && a.ry === ry) { delete a.away; return; }
+  a.away = (Number(a.away) || 0) + 1;
+  if (a.away >= QB_WANDER.after) { q.active = null; q.cycle = (q.cycle || 0) + 1; }
+}
 export function questingBeastFor(save, map, rx, ry) {
   ensureQuestingBeast(save); const q = save.questingBeast;
+  if (map) questingBeastWanders(save, rx, ry); // counted on every section entered, towns too (as the world beasts' wander)
   if (!map || map.settlement || map.tiles?.length !== 1024 || Math.abs(rx) + Math.abs(ry) < QUESTING_BEAST.minDepth) return null;
   if (map.farDomain && !(q.active && q.active.rx === rx && q.active.ry === ry)) return null; // release 723: in its domain it comes by waiting (Game.domainTick), not by the roll
   if (!q.active) {
@@ -99,6 +111,6 @@ export function questingBeastSlain(save) {
 export function questingBeastPlayerFell(save, rx, ry, beastAlive) {
   ensureQuestingBeast(save); const q = save.questingBeast;
   if (!beastAlive || !q.active || q.active.rx !== rx || q.active.ry !== ry) return null;
-  q.active.tries++;
+  q.active.tries++; if (!beastEngaged(q.active)) q.active.engagedAt = Number(save.playSeconds) || 0; // unstuck (2026-12-26): a counted death begins the window
   return `The Questing Beast still holds ${rx},${ry}. ${questingBeastHoldNote(save)}`;
 }

@@ -36,6 +36,7 @@ import { createOctopusTrack, sampleOctopus, octopusMesh, OCTO_CV } from "./close
 import { createDuelistTrack, sampleDuelist, duelistMesh, DUELIST_RIG } from "./close-view-beast-duelist.ts";
 import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.ts";
 import { createWhaleTrack, sampleWhale, whaleMesh, WHALE_CV } from "./close-view-beast-sky-whale.ts"; // Thunderbelly (Tim, 2026-12-18)
+import { createHostTrack, sampleHost, hostMesh, HOST_CV_KINDS } from "./close-view-beast-host.ts"; // the Skylands' host (2026-12-26)
 
 // A beast in your section is always in sight (Tim, 2026-11-14: "when you're in Close View, the world bosses should always be
 // visible whenever they're in the same section as you... You should know where they are"). The Close View had kept every
@@ -65,9 +66,14 @@ export const BRUISER_SLOT = Object.freeze({ maxBodies: 3 });
 // The lemurs (2026-12-16): a troupe of three to five takes its own slots (`troupe`), so it never takes a world beast's, and a world
 // beast never takes theirs; each body within LEMUR_CV.triangles (close-view-beast-lemur.ts), the whole troupe at full under the Bailiffs' three.
 export const LEMUR_SLOT = Object.freeze({ maxBodies: 5 });
+// The Skylands' host (2026-12-26; close-view-beast-host.ts): angels, votaries and a run's lead take their own slots (`host`), so a round
+// of them never takes a world beast's, nor a world beast theirs; each body within HOST_CV.triangles, the most of them by tier. Any past
+// the slots keep their native bodies (close-view-angel-models.ts).
+export const SKY_HOST_SLOT = Object.freeze({ maxBodies: Object.freeze({ full: 6, balanced: 5, low: 3 }) });
 const duelistBody = (sample) => Object.freeze({ mesh: duelistMesh, createTrack: createDuelistTrack, sample, duelist: true, get scale() { return DUELIST_RIG.closeViewScale; } });
 
 export const CLOSE_VIEW_BEASTS = Object.freeze({
+  ...Object.fromEntries(HOST_CV_KINDS.map((kind) => [kind, Object.freeze({ mesh: (tier) => hostMesh(kind, tier), createTrack: () => createHostTrack(kind), sample: sampleHost, host: true, scale: 1 })])), // the Skylands' host
   // scale: the Close View size relative to the standard view's (a presentation table, never gameplay)
   // (read lazily: monster-pack.ts reaches close-view.ts, which loads this roster, before the beast modules finish loading)
   lightningGiant: Object.freeze({ mesh: giantMesh, createTrack: createGiantTrack, sample: sampleGiant, get scale() { return GIANT_RIG.closeViewScale; } }),

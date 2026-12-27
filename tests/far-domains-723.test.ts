@@ -56,7 +56,7 @@ test('the Questing Beast comes home: at once on the visit that finds the caldera
   const W = FAR_DOMAINS.questingBeast.wait; assert.ok(g.domainVisit.wait >= W[0] && g.domainVisit.wait <= W[1]);
   for (let t = 0; t < W[0] - 1; t += 1 / 30) g.domainTick(1 / 30); assert.ok(!g.enemies.some((e) => e.questingBeast), 'not yet');
   for (let t = 0; t < W[1]; t += 1 / 30) g.domainTick(1 / 30); qb = g.enemies.filter((e) => e.questingBeast); assert.equal(qb.length, 1, 'it comes, once');
-  assert.deepEqual(s.questingBeast.active, { rx: c.rx, ry: c.ry, tries: 1 }, 'it left its other hunt for its own ground, its tries kept');
+  assert.deepEqual(s.questingBeast.active, { rx: c.rx, ry: c.ry, tries: 1, engagedAt: s.questingBeast.active.engagedAt }, 'it left its other hunt for its own ground, its tries kept'); assert.ok(Number.isFinite(s.questingBeast.active.engagedAt), 'unstuck (2026-12-26): a fought hunt has its window begun');
   assert.equal(s.questingBeast.cooldown, 0);
   assert.equal(domainWait(seed, 'questingBeast', c.rx, c.ry, 5), domainWait(seed, 'questingBeast', c.rx, c.ry, 5));
   // no roll for it in its domain unless it is here
