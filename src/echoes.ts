@@ -163,7 +163,7 @@ export const ECHOES = {
   crimsonTyrant: { name: "Tyrant's Heart", cost: 3, trigger: "kill", module: "dragonFlameWave", text: "Kills burst into flame, burning foes within 2.5 tiles." }, // release 709
   doomChaser: { name: "Chaser's Dark", cost: 3, trigger: "kill", module: "doomOrbs", text: "Kills loose a hunting dark that bursts on the nearest foe within 6 tiles." }, // release 710
   psychicCrystal: { name: "Mind Ward", cost: 2, trigger: "hurt", module: "psyPush", text: "Being hurt throws foes within 3 tiles back from you." },
-  voidWalker: { name: "Rift Upheaval", cost: 2, trigger: "dodge", module: "voidSpikes", text: "Dodging marks the nearest foe within 5 tiles with a void spike; it erupts after half a second (once every 4 s)." },
+  voidWalker: { name: "Rift Upheaval", cost: 2, trigger: "dodge", module: "voidSpikes", text: "Dodging marks the nearest foe within 5 tiles with a void spike; it erupts after half a second (once every 2 s)." },
   earthGolem: { name: "Golem's Landfall", cost: 2, trigger: "land", module: "golemPunch", text: "Landing a jump staggers foes within 2.5 tiles for 0.6 s." }, // Canyon craters
   crystalCrab: { name: "Geode Shell", cost: 1, trigger: "hurt", module: "clawSweep", text: "Being hurt cracks your shell into shards that strike foes within 1.5 tiles." },
   // Release 699 (Tim, 2026-11-02: "an echo for the stalker for killing him... a mist form... when you're dashed, you turn into
@@ -330,7 +330,9 @@ export function echoDrop(save, enemy, guardian, n, certain = false) {
 }
 
 // Proposed Void Walker Echo tuning: a small signature spike, not the terrain-erasing Supernova.
-export const VOID_ECHO = { cooldown: 4000, delay: 500, radius: 1, range: 5, damage: 1.1 };
+// Tim, 2026-12-27 ("cut the cooldown in half... boost the damage... it shouldn't be crazy"): every 2 s, not 4; three times the
+// eruption (1.1 → 3.3 of the Echo base), still grown by the shared dodge-pop bonus as before.
+export const VOID_ECHO = { cooldown: 2000, delay: 500, radius: 1, range: 5, damage: 3.3 };
 
 // ---------------------------------------------------------------- effects
 export const echoDamage = (save) => 6 + Math.round(1.5 * (save.level || 1)); // exported for the Nova Lion (sun-titan-hooks.ts)

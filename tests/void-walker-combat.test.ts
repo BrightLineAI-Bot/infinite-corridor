@@ -244,6 +244,6 @@ test('proposed Rift Upheaval Echo has bounded real behavior and preserves old Ec
   for (let i = 0; i < 20; i++) echoEvent(game, 'dodge', 1100); assert.equal(game.echoPatches.length, 1);
   tickEchoes(game, 0, 2000, { x: 0, y: 0 }); assert.equal(calls.length, 0);
   tickEchoes(game, .1, 1000 + VOID_ECHO.delay, { x: 0, y: 0 }); assert.equal(calls.length, 1); assert.equal(game.echoPatches.length, 0);
-  echoEvent(game, 'dodge', 3000); assert.equal(game.echoPatches.length, 0);
+  echoEvent(game, 'dodge', 1000 + VOID_ECHO.cooldown - 1); assert.equal(game.echoPatches.length, 0);
   echoEvent(game, 'dodge', 1000 + VOID_ECHO.cooldown); assert.equal(game.echoPatches.length, 1);
 });

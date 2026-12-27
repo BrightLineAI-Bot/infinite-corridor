@@ -140,7 +140,7 @@ test('Rift Upheaval retains its remaining warning and cooldown across real Game 
  assert.equal(game.echoPatches[0].until,11500);assert.equal(game.player.echoVoidReadyAt,1000+VOID_ECHO.cooldown+10000);
  tickEchoes(game,1/60,11100,{x:0,y:0});assert.equal(blasts.length,0);echoEvent(game,'dodge',11200);assert.equal(game.echoPatches.length,1);assert.equal(game.echoPatches[0].until,11500);
  tickEchoes(game,1/60,11499,{x:0,y:0});assert.equal(blasts.length,0);tickEchoes(game,1/60,11500,{x:0,y:0});assert.equal(blasts.length,1);
- echoEvent(game,'dodge',14999);assert.equal(game.echoPatches.length,0);echoEvent(game,'dodge',15000);assert.equal(game.echoPatches.length,1);
+ echoEvent(game,'dodge',1000+VOID_ECHO.cooldown+10000-1);assert.equal(game.echoPatches.length,0);echoEvent(game,'dodge',1000+VOID_ECHO.cooldown+10000);assert.equal(game.echoPatches.length,1);
 });
 
 
