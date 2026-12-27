@@ -170,7 +170,7 @@ import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): 
 import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.ts";
 import { TALL_TOWERS, towerHere, placeTower, isTowerId, parseTowerId, generateTowerInterior, tierOf as towerTierOf, lookOut, towerCachePay, ensureSeedHunts, seedHuntCandidates, seedHuntKind, seedHuntWeights, seedHuntWhere, seedHuntPick, seedHuntAt, huntHeading, huntText } from "./tall-towers.ts"; // tall towers (the Upwells)
 import { BUILDINGS, INTERIOR_TERRAIN, buildingHere, buildingHereV2, placeBuilding, placeBuildingV2, isBuildingId, generateBuildingFloor, buildingArrival, buildingScale, parseBuildingId, ROOF_EXIT, roofExitSpot, roofLanding, TOWER_SEAL, towerUnsealed, towerSealText } from "./great-buildings.ts";
-import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewAimLive, closeViewAimPoint, closeViewAimLook, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed, MOVE_CAMERA } from "./close-view.ts"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
+import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewStickYaw, closeViewAimLive, closeViewAimPoint, closeViewAimLook, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed, MOVE_CAMERA } from "./close-view.ts"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
 import { outdoorLevelHeight } from "./close-view-outdoor.ts"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
 import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.ts";
 import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.ts";
@@ -6469,7 +6469,7 @@ export class Game {
     const wall = this.clingWallAhead(nx, ny, air); if (wall < 0) return false;
     const anchor = Number.isFinite(this.wallKick?.anchor) ? this.wallKick.anchor : Math.floor(Math.min(air, ground) + 1e-6);
     const cap = this.rigClimbCap(anchor, lifted); if (air > cap + 1e-6) return false;
-    this.wallCling = { z: air, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y, climb: true, slide: false, vs: 0 }; this._clingMap = this.map; this.wallKick = null;
+    this.wallCling = { z: air, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y, climb: true, slide: false, vs: 0, at: now }; this._clingMap = this.map; this.wallKick = null;
     if (lifted) { this.skyAir = air; this.skyAirScale = tileLiftScale(tileUnder(this.map, w, p.x, p.y)) || 1; }
     this.deckHop = false; this.skyHopGap = false; this.keelLine = null;
     this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold);
@@ -6482,27 +6482,33 @@ export class Game {
   // Letting go, pushing off a side wall, the seconds spent, a dodge or a blow that moved the rider, the rig put off or the wall
   // gone: the rig SLIDES down the wall instead of falling (`slide`: easing up to `wallClimb.slide` levels a second, the stick
   // still moving it along), and sets the rider down on the ground at its foot with no fall at all. Never a drop from a climb.
+  // The stick as the screen shows it (2026-12-27, Tim's Close View report): the standard view's screen up is the world's -y; Close
+  // View hands the update a stick already turned by its camera (close-view.ts closeViewSteer), so screen up is where the camera
+  // looks. `side`: the wall runs up and down the screen (its normal across it). `tan`: the stick along the wall in the world.
   rigClimbSteer(c, x, y, dt, now, out) {
-    const C = WALL_CLING, W = STRIDER_RIG.wallClimb, p = this.player, m = Math.hypot(x, y), side = c.nx !== 0;
+    const C = WALL_CLING, W = STRIDER_RIG.wallClimb, p = this.player, m = Math.hypot(x, y);
+    const yaw = this.stickYaw ? Number(this.stickYaw()) : closeViewStickYaw(), cv = Number.isFinite(yaw), fx = cv ? Math.cos(yaw) : 0, fy = cv ? Math.sin(yaw) : -1; // stickYaw: a test's camera
+    const side = Math.abs(c.nx * -fy + c.ny * fx) > Math.abs(c.nx * fx + c.ny * fy) + 1e-9, sx = x * -fy + y * fx, sy = -(x * fx + y * fy);
+    const tx = c.ny !== 0 ? 1 : 0, ty = c.nx !== 0 ? 1 : 0, tan = x * tx + y * ty;
     out.x = 0; out.y = 0;
     if (this._clingMap !== this.map || !(p.hp > 0)) { this.wallCling = null; return out; }
     const moved = !(Math.abs(p.x - c.x) < 1e-6 && Math.abs(p.y - c.y) < 1e-6);
     if (!c.slide) {
       this.rigClimbT = Math.min(W.seconds, (this.rigClimbT || 0) + dt);
-      const off = side && Math.abs(x) >= Math.abs(y) && x * c.nx < -C.push; // pushed off a side wall
+      const off = side && Math.abs(sx) >= Math.abs(sy) && x * c.nx + y * c.ny < -C.push; // pushed off a side wall
       if (m <= C.dead || off || moved || !this.rigClimbReady(now) || this.clingWallAhead(c.nx, c.ny, c.base) < 0) { c.slide = true; c.vs = 0; }
     }
     const ground = this.elevationHere(p.x, p.y);
     if (c.slide) { // down the wall, quick and eased, along it with the stick; on the ground at its foot, no fall
       c.vs = Math.min(W.slide, (Number(c.vs) || 0) + W.slideEase * dt);
       c.z = c.lifted ? c.z - c.vs * dt : ground;
-      if (side) { if (Math.abs(y) > C.dead) out.y = y * W.along; } else if (Math.abs(x) > C.dead) out.x = x * W.along;
+      if (Math.abs(tan) > C.dead) { out.x = tx * tan * W.along; out.y = ty * tan * W.along; }
       if (!(c.z > ground + 1e-6)) { this.wallCling = null; this.skyAir = null; this.jumpFrom = ground; this.jumpUntil = Math.min(this.jumpUntil || 0, now); this.liftDrop = false; return out; } // landed at the wall's foot
       this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold); if (c.lifted) { this.skyAir = c.z; this.jumpFrom = c.z; }
       return out;
     }
     c.wall = this.clingWallAhead(c.nx, c.ny, c.base);
-    const up = m > C.dead ? -y / Math.max(m, 1) : 0, along = side ? 0 : (m > C.dead ? x : 0);
+    const up = m > C.dead ? (x * fx + y * fy) / Math.max(m, 1) : 0, along = side ? 0 : (m > C.dead ? tan : 0);
     if (up > W.into / 2 && c.lifted) {
       c.z = Math.min(this.rigClimbCap(c.anchor, true), c.z + W.speed * up * dt);
       const t = this.map.tiles[c.wall]; // the top: ground (not a solid block) no higher than it has climbed, stepped onto as from a jump's height
@@ -6511,7 +6517,7 @@ export class Game {
       c.z = Math.max(ground, c.z + W.speed * up * dt);
       if (!(c.z > ground + 1e-6)) { this.wallCling = null; this.skyAir = null; this.jumpFrom = ground; this.jumpUntil = Math.min(this.jumpUntil || 0, now); return out; }
     }
-    if (Math.abs(along) > C.dead) out.x = along * W.along; // along a wall ahead or behind (through the ordinary mover)
+    if (Math.abs(along) > C.dead) { out.x = tx * along * W.along; out.y = ty * along * W.along; } // along a wall ahead or behind (through the ordinary mover)
     this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold); if (c.lifted) { this.skyAir = c.z; this.jumpFrom = c.z; }
     return out;
   }
@@ -15550,7 +15556,7 @@ export class Game {
       const width0 = mapWidth(this.map, this.area), below = elevationAt(this.map, width0, this.player.x, this.player.y), fall = this.fallApplies() ? this.fall : null, high = Math.max(this.skyAir ?? 0, this.jumpFrom ?? 0, fall ? fall.z : 0);
       const coyote = this.coyoteJump(fall, now); // Close View's coyote time (close-view.ts closeViewFeel): a ledge just walked off is still jumped from
       // Stegosaur's Grip: Jump on a wall kicks off it (before the glider, which would otherwise open from a high hold).
-      if (this.wallCling?.climb) { const c = this.wallCling; if (!c.slide) { c.slide = true; c.vs = 0; } } // the Strider Rig's climb: Jump lets go, sliding down safely (STRIDER_RIG.wallClimb), never a leap from the height
+      if (this.wallCling?.climb) { const c = this.wallCling; if (!c.slide && !(now - (Number.isFinite(c.at) ? c.at : -Infinity) < STRIDER_RIG.wallClimb.jumpGrace)) { c.slide = true; c.vs = 0; } } // the Strider Rig's climb: Jump lets go, sliding down safely (STRIDER_RIG.wallClimb), never a leap from the height; a double jump's second press, just after the grab (`jumpGrace`), keeps it
       else if (this.wallCling) { if (!this.cursed("jump", now)) this.wallJump(now); }
       else if (this.glide && this.glideArea()) { const g = this.glide; g.open = !g.open; g.tree = true; if (!g.open) { g.fallFrom = g.z; g.vz = -GLIDE.sink; } this.message = g.open ? GLIDE.open : GLIDE.shut; }
       // FALL: falling, Jump catches you with the drone's booster (when it is up; its fuel and rules as from a jump). A catch ends the

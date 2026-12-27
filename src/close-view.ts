@@ -1969,6 +1969,10 @@ export function closeViewSteer(g, state, now = NaN) {
   if (pull) { wx += fx * pull * mag; wy += fy * pull * mag; const k = mag / hypot2(wx, wy); wx *= k; wy *= k; } // same speed, bent toward (or away from) the foe
   CAM.sx = sx; CAM.sy = sy; CAM.stickYaw = idle ? NaN : Math.atan2(wy, wx); state.x = wx; state.y = wy; CAM.steered = true; return true;
 }
+// The yaw this frame's stick was turned by (screen up is (cos, sin) of it in the world), or NaN when the stick was not turned (the
+// standard view, or the view not steering): read inside Game.update between closeViewSteer and closeViewUnsteer (the Strider Rig's
+// climb reads its stick as the screen shows it, game.ts rigClimbSteer).
+export function closeViewStickYaw() { return CAM.steered && Number.isFinite(CAM.inputYaw) ? CAM.inputYaw : NaN; }
 export function closeViewUnsteer(state) { if (CAM.steered && state) { state.x = CAM.sx; state.y = CAM.sy; } CAM.steered = false; if (FEEL.g) FEEL.g = null; }
 export function closeViewCamera() { return { leadPitch: CAM.leadP, bigMove: CAM.bigMove, orbit: orbitOn(), orbitRadius: CAM.orbitR, zoomScale: ORBIT_FRAME.scale, indoorOrbit: ORBIT_FRAME.indoor, elevation: CAM.orbitElev, yaw: CAM.yaw, inputYaw: CAM.inputYaw, distance: CAM.shown, anchorZ: CAM.zA, x: CAM.cx, y: CAM.cy, height: CAM.hc, shoulder: CAM.shoulder, rigOffset: CAM.rigOffset, pitch: Math.atan2(CAM.sinP, CAM.cosP), pitchUser: CAM.pitchUser, lockId: CAM.lockId, centeredRear: CAM.centeredRear, targetRecentre: CAM.targetRecentre, bodyYaw: CAM.bodyYaw, bodyDesiredYaw: CAM.bodyDesiredYaw, bodyTransient: CAM.bodyTransient, valid: CAM.valid, drawn: CAM.drawn }; }
 export const closeViewWallAt = (map, x, y) => wallAt(map, x, y); // for tests: is (x, y) inside a wall (or off the floor)?
