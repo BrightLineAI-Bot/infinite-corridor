@@ -126,8 +126,9 @@ export const immersionShrineObject = (rx, ry, at, save) => ({ id: `${IMMERSION.s
 
 // The shrine's look (Standard View; renderer.ts): a low basin of dark stone, water turning in it, deeper and redder the
 // deeper the Immersion. Presentation only; no allocation beyond the canvas gradients every object draw makes.
-export function drawImmersionShrine(ctx, k, base, s, level, still) {
-  const t = still ? 0 : performance.now() / 1000, d = Math.min(1, level / immersionMax()), pulse = .5 + .5 * Math.sin(t * (1.2 + d * 2));
+export function drawImmersionShrine(ctx, k, base, s, level, still, nowMs = 0) {
+  const t = still ? 0 : (Number(nowMs) || 0) / 1000, // the frame's own clock (render's now): the same frame draws the same
+    d = Math.min(1, level / immersionMax()), pulse = .5 + .5 * Math.sin(t * (1.2 + d * 2));
   ctx.fillStyle = "#00000055"; ctx.beginPath(); ctx.ellipse(k, base, s * .55, s * .17, 0, 0, 7); ctx.fill();
   ctx.fillStyle = "#3a3542"; ctx.beginPath(); ctx.ellipse(k, base - s * .08, s * .52, s * .17, 0, 0, 7); ctx.fill();
   ctx.fillStyle = "#4c4656"; ctx.fillRect(k - s * .44, base - s * .34, s * .88, s * .26);
