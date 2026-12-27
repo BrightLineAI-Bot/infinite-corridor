@@ -49,7 +49,7 @@ export const BOSS_SKIN_LOOKS = F({
   // along the arm), the wrists (`wrist`) and the knees (`knee`), the hands wrapped in green leather with a bronze knuckle ring, green
   // wraps on the shins; her band top (`top`) in green and bronze; the skirt, torque, medallion, shoulder hoop and circlet are the kit's
   hoopward: F({ name: 'Hoopward harness',
-    close: F({ skin: F({ dark: A(.2, .11, .07), lit: A(.86, .63, .48), warm: A(.08, .02, 0), sheen: .26 }),
+    close: F({ skin: F({ dark: A(.16, .08, .045), lit: A(.64, .42, .28), warm: A(.08, .02, 0), sheen: .26 }),
       define: F({ pec: .26, abs: .22, oblique: .18, serratus: .14, delt: .16, back: .16, quad: .12 }),
       bronze: F({ lo: A(.2, .11, .04), hi: A(.86, .6, .27) }), spec: .6, green: F({ lo: A(.03, .08, .04), hi: A(.18, .38, .2) }), leather: A(.2, .12, .06),
       bicep: A(.52, .6), wrist: A(.98, 1.08), knee: A(.56, .645), shin: A(.38, .52), cloth: A(1.0, 1.17),
@@ -161,20 +161,21 @@ vec3 bsHoop(vec3 c,float l,float turn,vec3 B,float ax,float hand,float near){
     vec3 glove=${glv(ho.leather)}*mix(.6,1.15,turn); glove=mix(glove,green*.9,step(.5,fract(ax*22.0+fa*.6))*.35*near); glove=mix(glove,bronze,step(.86,fract(ax*16.0))*.8); // wrapped leather, a bronze ring at the knuckles
     return mix(col,glove,hand); }
   if(B.y>${glf(ho.cloth[1])}){ col=skin;
-    if(fem<.5){ // his chest: the pectorals' lower edge and their light, the linea alba, three rows of the abdomen, the obliques' V, the serratus
-      float py=1.66+.05*smoothstep(0.0,.17,ax), pd=B.y-py;
-      k*=1.0-${glf(ho.define.pec)}*front*(1.0-smoothstep(0.0,.026,abs(pd)+(pd>0.0?.012:0.0)))*(1.0-smoothstep(.16,.19,ax))*smoothstep(.012,.035,ax);
-      k*=1.0+.08*front*smoothstep(-.04,0.0,pd)*(1.0-smoothstep(.02,.11,pd))*(1.0-smoothstep(.1,.18,ax));
-      float ab=rlBand(B.y,1.32,1.62)*step(ax,.1);
-      k*=1.0-${glf(ho.define.abs)}*front*aw*ab*max(rlLine(B.x,.009),max(rlLine(B.y-1.42,.008)*.8,max(rlLine(B.y-1.5,.008)*.8,rlLine(B.y-1.565,.008)*.7)));
-      k*=1.0+.06*front*ab*(1.0-smoothstep(.0,.05,abs(fract((B.y-1.32)/.08)-.5)*.08))*smoothstep(.01,.03,ax); // each block's light
-      k*=1.0-${glf(ho.define.serratus)}*front*aw*rlBand(B.y,1.5,1.64)*rlBand(ax,.15,.2)*step(.6,fract(B.y/.04));
-    } else { // hers: the abdomen's softer lines below her band top, the obliques
-      k*=1.0-${glf(ho.define.abs * .7)}*front*aw*rlBand(B.y,1.34,1.56)*step(ax,.09)*max(rlLine(B.x,.005),rlLine(B.y-1.45,.004));
-    }
-    k*=1.0-${glf(ho.define.oblique)}*front*aw*rlLine(ax-.1-(B.y-1.12)*.35,.008)*rlBand(B.y,1.3,1.46); // the obliques' V toward the belt (above it, so it shows)
-    k*=1.0-.12*front*smoothstep(.014,.006,length(vec2(B.x,B.y-1.36))); // the navel
-    k*=1.0-${glf(ho.define.back)}*back*rlLine(B.x,.012)*rlBand(B.y,1.3,1.9); k*=1.0-.1*back*smoothstep(.07,.0,abs(length(vec2(ax-.1,(B.y-1.76)*.8))-.06))*step(.04,ax); k*=1.0+.08*back*smoothstep(.05,.0,length(vec2(ax-.1,B.y-1.8)))-.1*back*rlLine(ax-.17-(1.7-B.y)*.3,.03)*rlBand(B.y,1.35,1.7); // the spine's groove, the shoulder blades' soft edges and light, the lats
+    float sv=1.0; // soft valleys between the muscles (gaussian, never a drawn line), soft light on their masses
+    if(fem<.5){ // his chest: the pectorals' mass and the shadow under them, the linea alba, three rows of the abdomen, the serratus
+      float py=1.65+.055*smoothstep(0.0,.17,ax), pd=B.y-py;
+      sv*=1.0-${glf(ho.define.pec)}*front*exp(-pow((pd+.008)/.02,2.0))*smoothstep(.01,.04,ax)*(1.0-smoothstep(.15,.2,ax));
+      sv*=1.0+.1*front*exp(-pow((pd-.06)/.05,2.0))*(1.0-smoothstep(.06,.17,ax))*smoothstep(.005,.04,ax);
+      float ab=rlBand(B.y,1.3,1.62)*(1.0-smoothstep(.07,.11,ax));
+      float rows=exp(-pow((fract((B.y-1.34)/.075)-.5)*.075/.009,2.0)), mid=exp(-pow(B.x/.008,2.0));
+      sv*=1.0-${glf(ho.define.abs)}*front*ab*max(mid,rows*.75*step(1.38,B.y));
+      sv*=1.0+.07*front*ab*(1.0-rows)*(1.0-mid)*smoothstep(.0,.05,ax);
+      sv*=1.0-${glf(ho.define.serratus)}*front*rlBand(B.y,1.5,1.64)*exp(-pow((ax-.175)/.02,2.0))*(.5+.5*sin(B.y*150.0));
+    } else { sv*=1.0-${glf(ho.define.abs * .6)}*front*rlBand(B.y,1.34,1.56)*exp(-pow(B.x/.009,2.0)); sv*=1.0+.05*front*rlBand(B.y,1.36,1.54)*smoothstep(.0,.06,ax)*(1.0-smoothstep(.06,.1,ax)); }
+    sv*=1.0-${glf(ho.define.oblique)}*front*exp(-pow((ax-.1-(B.y-1.12)*.35)/.014,2.0))*rlBand(B.y,1.24,1.46); // the obliques' V toward the belt
+    sv*=1.0-.14*front*smoothstep(.016,.006,length(vec2(B.x,(B.y-1.36)*.8))); // the navel
+    sv*=1.0-${glf(ho.define.back)}*back*exp(-pow(B.x/.014,2.0))*rlBand(B.y,1.25,1.9); sv*=1.0+.07*back*exp(-pow(length(vec2(ax-.1,B.y-1.8))/.045,2.0)); sv*=1.0-.1*back*exp(-pow((ax-.17-(1.7-B.y)*.3)/.022,2.0))*rlBand(B.y,1.35,1.7); // the spine's groove, the shoulder blades, the lats
+    k*=mix(1.0,sv,mix(.6,1.0,aw));
     col*=k;
     if(fem>.5){ float T0=${glf(ho.top.y0)}, T1=${glf(ho.top.y1)}, on=rlBand(B.y,T0,T1), st=rlBand(B.y,T1-.01,2.0)*rlLine(ax-${glf(ho.top.strap[0])},${glf(ho.top.strap[1])});
       if(on>0.0||st>0.0){ vec3 t=green*(1.0-.25*near*step(.5,fract(rlTrunkArc(B)/.03))); float rim=max(rlBand(B.y,T0,T0+.018),rlBand(B.y,T1-.016,T1)); t=mix(t,bronze,max(rim,st)); col=mix(col,t,max(on,st)); } }
@@ -191,7 +192,7 @@ const vec3 BS_BELT[3]=vec3[3](${Bt('foldknight')},${Bt('seraph')},${Bt('hoopward
 int bsIndex(){ return clamp(int(u_body+.5)-${BOSS_SKIN_SHADE_FROM},0,2); }
 vec3 bossBody(vec3 c){
   if(v_class==4){ vec3 e=BS_LENS[bsIndex()]*clamp(rlLum(c)/.7,0.0,1.0); g_emit+=e*.3; return e; }
-  if(v_layer==1||v_class==0) return c; // the mask and the hair: the Wayfarer's own (a helm or circlet is the kit's)
+  if(v_layer==1||v_class==0){ if(u_body>${BOSS_SKIN_SHADE_FROM + 1}.5&&(max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)))/max(max(c.r,max(c.g,c.b)),.02)>.22){ float t=.35+.65*clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0); return toneSkinAt(mix(${glv(BOSS_SKIN_LOOKS.hoopward.close.skin.dark)},${glv(BOSS_SKIN_LOOKS.hoopward.close.skin.lit)},smoothstep(.05,.95,t)),${glf(.2126*BOSS_SKIN_LOOKS.hoopward.close.skin.lit[0]+.7152*BOSS_SKIN_LOOKS.hoopward.close.skin.lit[1]+.0722*BOSS_SKIN_LOOKS.hoopward.close.skin.lit[2])}); } return c; } // the mask and the hair: the Wayfarer's own (a helm or circlet is the kit's); on the harness's bare body her hood's leather is skin (the neck bare)
   vec3 B=v_bind;
   if(B.y<-5.0){ float red=smoothstep(.18,.38,(c.r-max(c.g,c.b))/max(c.r,.01))*(1.0-smoothstep(.18,.45,abs(c.g-c.b)/max(max(c.g,c.b),.015))); return mix(c,BS_BELT[bsIndex()]*clamp(.35+1.9*rlLum(c),.4,1.5),red); } // the belt in the look's colour
   float l=rlLum(c), turn=clamp(dot(normalize(v_nrm),normalize(u_eye-v_pos)),0.0,1.0), ax=abs(B.x), hand=smoothstep(.35,.75,v_hand), near=rlNear();
