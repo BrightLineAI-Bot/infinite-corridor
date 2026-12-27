@@ -118,7 +118,7 @@ export const BOSS_THEMES = {
   skyWhale: "ballastAndThunder", /* Thunderbelly (Tim, 2026-12-18): The Bombardier's March */
   greatOctopus: "farAboveTheTide", /* the Aeromantle (Tim, 2026-12-18): Ink and Ether; coloured by its medium (SKY_SEA_MUSIC) */
   "greatOctopus:sea": "farAboveTheTideSea", "greatOctopus:sky": "farAboveTheTideAloft",
-  unfolder: "secondSun", /* the Unfolder (Tim, 2026-12-26): a placeholder theme (the Sun Titan's) until its own is written */
+  unfolder: "foldedSquare", /* the Unfolder (Tim, 2026-12-26): The Folded Square */
   skySeaDuet: "brassAndBrine", /* both at once (SKY_SEA_MUSIC.duetKey): Brass and Brine */
   ankylo: "stoneRemembers", /* the Ancient Ankylosaurus (Tim, 2026-12-02): the roaming world beast, by its id */
   pachy: "skullDrum", /* the Pachydomus (Tim, 2026-11-27): the roaming world beast (2026-11-28) by its id, one of a big room or an ambush by its kind (DIRECTOR.themedBeasts) */

@@ -1275,6 +1275,29 @@ BOSS_SONGS.ballastAndThunder = {
   dark: { shade: .3, sub: .8, rumble: .5, heart: .6, drop: 2 },
   mix: { bed: .9, groove: .95, motion: .55, lead: .95 }, echo: .35, reverb: .65,
 };
+// The Unfolder (Tim, 2026-12-26): a cube of pale stone that opens on its hinges and stamps its nets flat. E Aeolian, square and
+// measured, every phrase four bars of four: a bell and a harpsichord lay out the grid, the horn states a plain four-note figure and the
+// cello answers it reflected, as a face folds back on its hinge; strings open out wide when it does. Overt: a heavy lurch on
+// the quarters like stone set down, and the score drops out for a beat before each cadence lands, the way the net hangs before it slams.
+BOSS_SONGS.foldedSquare = {
+  id: "foldedSquare", name: "The Folded Square", mood: "measured and geometric, a great stone box opening on its hinges",
+  bpm: 64, swing: 0, root: 52, mode: "aeolian", leadOct: 0, pedal: true, boss: true, intensityFloor: .45,
+  pad: "strings", arp: "bell", leads: ["horn", "cello", "strings", "choir"], arpOct: 1,
+  chords: ["1", "6", "3", "7", "1", "4", "6", "5:sus4"],
+  bass: { calm: [[0, "R", 8], [8, "R", 8]], combat: [[0, "R", 4], [4, "5", 4], [8, "R", 4], [12, "8", 2], [14, "5", 2]] },
+  drums: { calm: { timp: "X...............", frame: "........x......." }, combat: { timp: "X.......X.......", frame: "x...x...x...x...", tom: "............o.o." }, drive: { timp: "X...X...X...X...", tom: "..o...o...o..oo.", frame: "x...x...x...x..." } },
+  arps: { calm: "0...1...2...1...", busy: "0...1...2...3..." },
+  motifs: {
+    a: [[0, 0, 4], [4, 2, 4], [8, 4, 4], [12, 2, 4], [16, 0, 8], [24, -1, 8]],
+    a2: [[0, 4, 4], [4, 3, 4], [8, 2, 4], [12, 3, 4], [16, 6, 8], [24, 3, 8]],
+    b: [[0, 4, 4], [4, 5, 4], [8, 2, 4], [12, 1, 4], [16, 3, 4], [20, 4, 4], [24, 5, 8]],
+    c: [[0, 7, 4], [4, 5, 4], [8, 5, 4], [12, 2, 4], [16, 1, 8], [24, 0, 8]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [1, 1, 0, 1],
+  dark: { shade: .4, sub: .8, lurch: "X...X...X...X...", drop: 2, shadow: [1] },
+  mix: { bed: .85, groove: .9, motion: .6, lead: .9 }, echo: .3, reverb: .6,
+};
 // The Aeromantle (Tim, 2026-12-18: the same brief; "slithering, eerie and grand"): C# Phrygian. Low strings churn a 3+3+2 figure, a cello
 // crawls the melody up and down by half and whole steps, the choir and a trembling string pad open out grandly over it, and a dulcimer
 // turns like water. Understated: a shadow a half-step over each chord, two drone voices beating, held notes that sag, an "oh" choir.
@@ -1682,6 +1705,8 @@ export const LINER_NOTES = [
     story: "Quick and sidelong. A harpsichord pattern that never sits still, and a celesta and a flute that answer each phrase a beat late, as if copying it. Under them a choir hums darker than it should, held notes slip a little out of true, and now and then a beat of the drum is simply missing, the way something is missing from a patch of ground you have looked at too long." },
   { id: "ballastAndThunder", beast: "Thunderbelly", title: "The Bombardier's March", moment: "Thunderbelly's shadow sliding over the ground, its bay doors opening", feel: "awe", menace: "overt",
     story: "A brass-bellied airship the size of a hall, marching across the sky as if it owned it. Low horns step out a proud, dotted call, a harpsichord ticks underneath like the engine room, and choir and strings swell together while the timpani tramp. Under the pomp something rumbles like engines in cloud, and every so often the music drops out for a beat before it lands, the way a stick of bombs does. When the great bomb falls, everything swells and holds its breath." },
+  { id: "foldedSquare", beast: "The Unfolder", title: "The Folded Square", moment: "The Unfolder's faces swinging open over you", feel: "awe", menace: "overt",
+    story: "Measured and square, four bars of four and never a step out of line. A bell and a harpsichord lay out the grid, the horn states a plain four-note figure and the cello answers it back to front, as a face folds back on its hinge, and the strings and choir open out wide when it does. Under it something heavy is set down on every beat, and before each cadence the music hangs for a moment, the way the net hangs before it slams." },
   { id: "farAboveTheTide", beast: "The Aeromantle", title: "Ink and Ether", moment: "The great octopus crawling up out of the unknown", feel: "awe", menace: "understated",
     story: "Something vast and many-armed, and nobody's map has it. Low strings churn in an uneven three-three-two, a cello crawls the tune up and down by half steps, and a choir and a trembling string pad open out grandly above it. A note always hides a half step above each chord, two low voices beat slowly against each other, and the long notes sag, as if the music cannot quite keep its shape." },
   { id: "farAboveTheTideSea", beast: "The Aeromantle", title: "Ink and Ether (Undertow)", moment: "The Aeromantle swimming, a shape under the water", feel: "awe", menace: "understated",

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, POOL, DINO_ROAMING, ensureWorldBeasts, worldBeastFor, passingBeastFor, beastClaimChance, noteSectionVisit, worldBeastSlain, poolEligible, poolWeight, poolTotal, poolClaim, poolRoll, encounterChance } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, POOL, DINO_ROAMING, ensureWorldBeasts, worldBeastFor, passingBeastFor, beastClaimChance, noteSectionVisit, worldBeastSlain, poolEligible, poolWeight, poolTotal, poolClaim, poolRoll, encounterChance, POOL_FRESH_IDS } from '../src/world-beasts.ts';
 import { FAR_REALMS } from '../src/far-realms.ts';
 import { COBRA, COBRA_KIND, COBRA_PROFILE, COBRA_ATTACKS, COBRA_MOVES, COBRA_PICKED, COBRA_VENOM, COBRA_ECHO, cobraLive, cobraPools, cobraBodyPoint, cobraPreyEligible, cobraFindPrey, ensureCobraState, doseCobraVenom, tickCobraVenom, venomDoseTotal, venomTicksLeft, startHypno, tickHypno, hypnoStep, cobraEchoRoll, cobraFlurryBites, grabTick } from '../src/king-cobra.ts';
 import { cobraWorld, cobraHypnoInput, cobraEchoGuard, cobraEchoTick, cobraHidesPlayer, cobraGrabInput } from '../src/king-cobra-hooks.ts';
@@ -52,7 +52,7 @@ test('the pool: the total is the rows\' own (busy beasts at busyShare); one hash
   const picks = {}; let claims = 0;
   for (let i = 0; i < 40000; i++) { const at = [FAR_REALMS.start + 7 + (i % 400), 3 + Math.floor(i / 400)], id = poolClaim(s, ...at, all); assert.equal(poolClaim(s, ...at, all), id);
     if (id) { claims++; picks[id] = (picks[id] || 0) + 1; } }
-  const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, FAR_REALMS.start + 9, 5)), mean = claims / ids.length;
+  const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, FAR_REALMS.start + 9, 5) && !POOL_FRESH_IDS.includes(id) /* the Unfolder (2026-12-26): only on ground entered for the first time */), mean = claims / ids.length;
   for (const id of ids) assert.ok(picks[id] > mean * .75 && picks[id] < mean * 1.25, `${id}: ${picks[id]} (mean ${mean.toFixed(0)})`);
   for (let i = 0; i < 3000; i++) { const id = poolClaim(s, 20 + i, 7, (k) => k !== 'kingCobra'); assert.notEqual(id, 'kingCobra', 'never a busy beast'); }
   assert.ok(poolRoll(s, 20, 7) !== poolRoll({ ...s, seed: 'OTHER' }, 20, 7));

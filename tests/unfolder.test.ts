@@ -25,6 +25,7 @@ import { regionalThreat } from '../src/world.ts';
 import { beastThreatReference, statPointTotal } from '../src/stages.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
 import { BOSS_THEMES } from '../src/soundtrack-director.ts';
+import { SONGS, LINER_NOTES, validateSong } from '../src/soundtrack-songs.ts';
 
 const F = UNFOLDER.face, H = F / 2;
 const noRandom = (fn) => { const r = Math.random; Math.random = () => { throw new Error('Math.random in the Unfolder'); }; try { return fn(); } finally { Math.random = r; } };
@@ -54,7 +55,7 @@ test('the catalogue: last world-beast row at chance 0, ring 10+, Aperture 8, hom
   assert.equal(UNFOLDER_ATTACKS.unfCrown.windup, .9); assert.equal(UNFOLDER_ATTACKS.unfTheorem.windup, 1.2); assert.equal(UNFOLDER.crown.close, 1.6); assert.equal(UNFOLDER.crown.break, .04); assert.equal(UNFOLDER.roll.tumbles, 4);
   assert.deepEqual([UNFOLDER_ATTACKS.unfStamp.damage, UNFOLDER_ATTACKS.unfStrip.damage, UNFOLDER_ATTACKS.unfRoll.damage, UNFOLDER_ATTACKS.unfCrown.damage, UNFOLDER_ATTACKS.unfTheorem.damage], [1.6, 1, .8, 1.45, .35]);
   assert.equal(UNFOLDER.taken.open, 2.5); assert.equal(UNFOLDER.taken.closed, 0); assert.equal(UNFOLDER.hyper.at, .5); assert.equal(UNFOLDER.face, 3.5); assert.equal(UNFOLDER.hover, 2);
-  assert.equal(UNFOLDER_CAPS.lines, 18); assert.equal(UNFOLDER_CAPS.walls, 4); assert.equal(BOSS_THEMES.unfolder, 'secondSun', 'a placeholder theme');
+  assert.equal(UNFOLDER_CAPS.lines, 18); assert.equal(UNFOLDER_CAPS.walls, 4); assert.equal(BOSS_THEMES.unfolder, 'foldedSquare', 'its own theme'); assert.deepEqual(validateSong(SONGS.foldedSquare), []); assert.equal(LINER_NOTES.find((n) => n.id === 'foldedSquare')?.beast, 'The Unfolder');
   assert.equal(UNFOLDER_DANGER.fill, DANGER.fill); assert.equal(UNFOLDER_DANGER.edge, DANGER.edge);
   const words = JSON.stringify([UNFOLDER_PROFILE, UNFOLDER_ATTACKS, P.lore, FOLD_ECHO]); assert.ok(!/random/i.test(words));
 });
