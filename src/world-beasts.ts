@@ -296,11 +296,11 @@ export const WORLD_BEASTS = {
     gone: "The great octopus has had its fill of you. Its mantle swells and it rises, arms trailing, and drifts away over the water.",
   },
   // The Unfolder (Tim, 2026-12-26; unfolder.ts). Its row `chance` is 0: it adds nothing to the per-section total. It joins the pool as a
-  // fresh-ground member (POOL_FRESH below): only a section entered for the first time can be its, so every section a journey has already
-  // entered rolls as it did. Its vitals are a world boss's; it floats home over everything to the Lumen Wilds; never seen passing.
+  // fresh-ground member (POOL_FRESH below); since POOL version 3 (2026-12-27) an ordinary roaming member, met on explored ground too
+  // (before it, only a section entered for the first time could be its). Its vitals are a world boss's; it floats home over everything to the Lumen Wilds; never seen passing.
   unfolder: UNFOLDER_PROFILE,
-  // The Wandering Belfry (2026-12-27; belfry.ts): as the Unfolder, chance 0 and a fresh-ground member of the pool (POOL_FRESH below), so
-  // every section a journey has entered rolls as it did. Listed last. It walks home to the old keeps (an Overland Castle); never passing.
+  // The Wandering Belfry (2026-12-27; belfry.ts): as the Unfolder, chance 0 and a fresh-ground member of the pool (POOL_FRESH below), and
+  // since POOL version 3 an ordinary roaming member as the Unfolder is. Listed last. It walks home to the old keeps (an Overland Castle); never passing.
   belfry: BELFRY_PROFILE,
 };
 export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
@@ -340,15 +340,25 @@ export const isDinoRoamer = (id) => DINO_ROAMING.kinds.includes(id);
 // rotation moves only which beast it is. The rolls are version 1's (poolRoll below), and a save pinned to version 1 (beastRotation.v
 // below 2; none since this release: freshSave and migrateSave pin 2) has no boost, so it claims exactly as before; claims already made are stored and
 // never rolled again, and nothing generated for a section changes.
-export const POOL = { version: 2, rolls: 1 /* the rolls' hash namespace, version 1's in every version */, busyShare: .5, busyFrom: 8, resolution: 1e6, weight: { dinoInner: DINO_ROAMING.inner },
-  rotation: { from: 2, perSections: 400, maxBoost: 3, unmetBoost: 3 } };
+// Version 3, the roam (Tim, 2026-12-27: "all these bosses should be like the other bosses that just roam the world... you should see
+// these world beasts in tiles you've walked before"): the fresh-ground members (POOL_FRESH below, the Unfolder and the Wandering
+// Belfry) become ordinary roaming members, eligible on every section, explored or not, from their rings. They still join by replacement
+// (their own hashed roll, poolFreshRoll, the share of the whole pick their weight is), so every section they do not take goes to the very
+// beast version 2 gave it (exactly so where the dinosaurs' mean boost is as it was, as on a journey that has met no beast); their weight is `roam.weight` (the other world beasts' 1), times `roam.home` on their home ground (a mild
+// boost, never a lock: the Lumen Wilds for the Unfolder, keep country for the Belfry), times their rotation boost; and they count in the
+// dinosaurs' mean boost as any other non-dinosaur does. `upgrade`: a save at this version or above (none below 2 in play: version 1 is
+// pinned only by tests) moves up to this version as it is normalised (ensureBeastRotation), so a journey already on its way roams
+// with them from its next roll; claims already made, retreats, hunts and the met and slain records are stored and never rolled again.
+export const POOL = { version: 3, rolls: 1 /* the rolls' hash namespace, version 1's in every version */, busyShare: .5, busyFrom: 8, resolution: 1e6, weight: { dinoInner: DINO_ROAMING.inner },
+  rotation: { from: 2, perSections: 400, maxBoost: 3, unmetBoost: 3 }, upgrade: { from: 2 },
+  roam: { from: 3, weight: 1, home: { unfolder: 1.5, belfry: 1.5 } } };
 // save.beastRotation: { v, sections, lastMet: { [beast id]: sections at its last hunt's end } } (additive at schema 14; unknown fields kept).
 // An older save starts its count at its explored sections, and a beast it has already fought (slain or escaped) counts as met then;
 // one never fought starts at `unmetBoost`.
 export function ensureBeastRotation(save) {
   const whole = (v) => Math.max(0, Math.floor(Number(v) || 0)), had = save.beastRotation;
   if (had && typeof had === "object" && !Array.isArray(had)) { // normalised in place (called on every section load: no new record)
-    had.v = Math.max(1, whole(had.v)); had.sections = whole(had.sections);
+    had.v = Math.max(1, whole(had.v)); if (had.v >= POOL.upgrade.from && had.v < POOL.version) had.v = POOL.version; had.sections = whole(had.sections); // POOL version 3: a journey on version 2 roams with the Unfolder and the Belfry
     if (!had.lastMet || typeof had.lastMet !== "object" || Array.isArray(had.lastMet)) had.lastMet = {};
     for (const k of Object.keys(had.lastMet)) { const v = Number(had.lastMet[k]); if (Number.isFinite(v)) had.lastMet[k] = Math.min(had.sections, whole(v)); else delete had.lastMet[k]; }
     return had;
@@ -394,24 +404,25 @@ export function poolClaim(save, rx, ry, free, ground = () => true, v = poolVersi
   const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(save, id, rx, ry)), r = poolRoll(save, rx, ry);
   if (!ids.length || r >= poolTotal(save, ids, free, rx, ry)) return null; // most sections stop here, with no ground work done
   const here = ids.filter(ground); if (!here.length || r >= poolTotal(save, here, free, rx, ry)) return null;
+  const roam = v >= POOL.roam.from; // POOL version 3: the fresh-ground members roam every section, and count in the dinosaurs' mean
   const open = here.filter(free), base = open.filter((id) => !POOL_LATE.includes(id) && !POOL_FRESH_IDS.includes(id));
   // the dinosaurs take no boost of their own (Tim, 2026-12-27: "the boost should leave the dinosaurs out"): each is weighted at the others'
   // mean boost in this pick, so their share of meetings is exactly version 1's, never raised by being rarely met and never lowered
-  let others = 0, count = 0; for (const id of open) if (!isDinoRoamer(id) && !POOL_FRESH_IDS.includes(id)) { others += rotationBoost(save, id, v); count++; } const dinoBoost = count ? others / count : 1;
+  let others = 0, count = 0; for (const id of open) if (!isDinoRoamer(id) && (roam || !POOL_FRESH_IDS.includes(id))) { others += rotationBoost(save, id, v); count++; } const dinoBoost = count ? others / count : 1;
   const weight = (id) => isDinoRoamer(id) && v >= POOL.rotation.from ? poolWeight(id, rx, ry) * dinoBoost : poolPickWeight(save, id, rx, ry, v);
   let sum = 0; for (const id of base) sum += weight(id);
   let pick = null; if (sum > 0) { let k = poolPickRoll(save, rx, ry) * sum; for (const id of base) { k -= weight(id); if (k < 0) { pick = id; break; } } pick ||= base[base.length - 1]; }
   // a late member takes the section from the pick, at its own hashed roll, its weight's share of the whole (so it is picked as often as any
   // other free beast, and every section it does not take goes to the very beast it went to before it joined)
   for (const id of POOL_LATE) { if (!open.includes(id)) continue; const w = weight(id); sum += w; if (poolLateRoll(save, id, rx, ry) * sum < w) pick = id; }
-  if (fresh) for (const id of POOL_FRESH_IDS) { if (!open.includes(id)) continue; const w = poolFreshWeight(save, id, rx, ry) * rotationBoost(save, id, v); /* boosted as any beast is (POOL version 2), so its share holds */ sum += w; if (poolFreshRoll(save, id, rx, ry) * sum < w) pick = id; } // POOL_FRESH: ground never entered only
+  if (fresh || roam) for (const id of POOL_FRESH_IDS) { if (!open.includes(id)) continue; const w = (roam ? poolRoamWeight(save, id, rx, ry) : poolFreshWeight(save, id, rx, ry)) * rotationBoost(save, id, v); /* boosted as any beast is (POOL version 2), so its share holds */ sum += w; if (poolFreshRoll(save, id, rx, ry) * sum < w) pick = id; } // POOL_FRESH: ground never entered only before version 3; every section from it
   return pick;
 }
 // Late members of the pool (2026-12-18): beasts that join the pick by replacement, so no section any older beast would claim changes hands
 // unless the late one takes it. Thunderbelly (sky-whale.ts) and the Aeromantle (great-octopus.ts), in that order. Their roll is their own (hashed: no Math.random).
 export const POOL_LATE = Object.freeze(["skyWhale", "greatOctopus"]);
-// Fresh-ground members (2026-12-26): beasts that join the pick by replacement, as the late ones do, but ONLY on a section entered for the
-// first time (worldBeastFor: save.explored has no record of it), so a section any journey has entered is claimed exactly as it was. Their
+// Fresh-ground members (2026-12-26): beasts that join the pick by replacement, as the late ones do, but (before POOL version 3, which
+// makes them ordinary roaming members: POOL.roam) ONLY on a section entered for the first time (worldBeastFor: save.explored has no record of it), so a section any journey has entered is claimed exactly as it was. Their
 // roll is their own, keyed by their row's version (unfolder.ts UNFOLDER_POOL.version, never POOL.version: a pool change elsewhere leaves
 // it alone); their weight is their row's (UNFOLDER_POOL.weight, `lumen` in their favoured region). The Unfolder (unfolder.ts).
 // The Wandering Belfry (belfry.ts BELFRY_POOL) joins second, its own roll (its row's version); its favoured ground is keep country (within
@@ -419,9 +430,15 @@ export const POOL_LATE = Object.freeze(["skyWhale", "greatOctopus"]);
 export const POOL_FRESH = Object.freeze({ unfolder: UNFOLDER_POOL, belfry: BELFRY_POOL });
 export const POOL_FRESH_IDS = Object.freeze(Object.keys(POOL_FRESH));
 export function poolFreshRoll(save, id, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-fresh:v${POOL_FRESH[id].version}:${id}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
-export function poolFreshWeight(save, id, rx, ry) { const P = POOL_FRESH[id], x = Number(rx) || 0, y = Number(ry) || 0;
-  if (P.castleNear) { for (let dx = -P.castleNear; dx <= P.castleNear; dx++) for (let dy = -P.castleNear; dy <= P.castleNear; dy++) if (castleSection(save.seed, x + dx, y + dy)) return P.castle; return P.weight; } // keep country (the Belfry)
-  return P.region && sectionRegion(save.seed, x, y, P.regionVersion).type === P.region ? P.lumen : P.weight; }
+// Whether section (rx, ry) is fresh-ground member `id`'s home ground: keep country (within `castleNear` sections of an Overland Castle) for
+// the Belfry, its row's `region` for the Unfolder. Pure.
+export function poolFreshHome(save, id, rx, ry) { const P = POOL_FRESH[id], x = Number(rx) || 0, y = Number(ry) || 0;
+  if (P.castleNear) { for (let dx = -P.castleNear; dx <= P.castleNear; dx++) for (let dy = -P.castleNear; dy <= P.castleNear; dy++) if (castleSection(save.seed, x + dx, y + dy)) return true; return false; } // keep country (the Belfry)
+  return !!P.region && sectionRegion(save.seed, x, y, P.regionVersion).type === P.region; }
+// Its weight before version 3 (its row's `castle` or `lumen` at home, else its row's `weight`). Pure.
+export function poolFreshWeight(save, id, rx, ry) { const P = POOL_FRESH[id]; return poolFreshHome(save, id, rx, ry) ? (P.castleNear ? P.castle : P.lumen) : P.weight; }
+// Version 3's weight of a former fresh-ground member: `roam.weight`, times `roam.home` on its home ground (poolFreshHome). Pure.
+export function poolRoamWeight(save, id, rx, ry) { const R = POOL.roam; return R.weight * (poolFreshHome(save, id, rx, ry) ? R.home[id] ?? 1 : 1); }
 export function poolLateRoll(save, id, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-late:v${POOL.rolls}:${id}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
 // The chance beast `id` claims section (rx, ry) when free (before encounterChance).
 export function beastClaimChance(id, rx, ry) {

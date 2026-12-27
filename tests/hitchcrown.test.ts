@@ -68,7 +68,7 @@ test('the overworld spawner: version-pinned, deterministic, near the Blight Mire
   assert.deepEqual(map, before, 'the map is left alone');
   assert.ok(Math.abs(n / total - HITCH_SPAWN.perThousand / 1000) < .015, `in its biomes ${(n / total).toFixed(3)}`);
   const hit = (() => { for (let i = 0; ; i++) if (hitchSpawns(map, 'S', 20 + i, 7, 1).length) return 20 + i; })();
-  for (const v of [undefined, 0, 2]) assert.deepEqual(hitchSpawns(map, 'S', hit, 7, v), [], `version ${v}: none`);
+  for (const v of [undefined, 0, HITCH_SPAWN.version + 1, 1.5]) assert.deepEqual(hitchSpawns(map, 'S', hit, 7, v), [], `version ${v}: none`); /* 2 (the roam, 2026-12-27) is a version too: tests/boss-roam.test.ts */
   for (const b of HITCH_SPAWN.biomes) assert.ok(hitchSpawns(flat(b), 'S', hit, 7, 1).length, b);
   for (const b of ['desert', 'forest', 'mountains', null]) assert.deepEqual(hitchSpawns(flat(b), 'S', hit, 7, 1), [], `not in ${b}`);
   for (const key of ['settlement', 'hamlet', 'farDomain', 'canopy', 'greatBuilding', 'keep', 'pentagon', 'underwater', 'skyland']) assert.deepEqual(hitchSpawns({ ...map, [key]: true }, 'S', hit, 7, 1), [], key);
@@ -80,8 +80,8 @@ test('the overworld spawner: version-pinned, deterministic, near the Blight Mire
   assert.equal(hitchSpawns({ ...map, enemySpawns: [] }, 'S', hit, 7, 1)[1].kind, HITCH_SPAWN.fallback[hashSeed(`S:hitchcrown:v1:${hit}:7:host:0`) % HITCH_SPAWN.fallback.length], 'a bare section: its fallback hosts');
 });
 const SEED = 'HITCH-MIRE';
-function findSection(seed = SEED) { for (let i = 0; i < 3000; i++) { const rx = 6 + (i % 50), ry = -25 + Math.floor(i / 50); if (hashSeed(`${seed}:hitchcrown:v1:${rx}:${ry}`) % 1000 >= HITCH_SPAWN.perThousand) continue;
-  const s: any = freshSave(); s.seed = seed; s.maxHp = 1e7; const g: any = new Game(s, 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); if (g.enemies.some((q: any) => q.kind === HITCH_KIND)) return [rx, ry]; } return null; }
+function findSection(seed = SEED) { for (let i = 0; i < 3000; i++) { const rx = 6 + (i % 50), ry = -25 + Math.floor(i / 50); if (hashSeed(`${seed}:hitchcrown:v${HITCH_SPAWN.version}:${rx}:${ry}`) % 1000 >= HITCH_SPAWN.perThousand) continue; /* the version new ground pins (2 since the roam, 2026-12-27: tests/boss-roam.test.ts) */
+  const s: any = freshSave(); s.seed = seed; s.maxHp = 1e7; const g: any = new Game(s, 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); if (g.enemies.some((q: any) => q.kind === HITCH_KIND) && HITCH_SPAWN.biomes.includes(g.map.landscape?.biome) /* its home (version 2 lays it anywhere) */) return [rx, ry]; } return null; }
 const AT = findSection()!;
 function hitchGame(set: (s: any) => void = () => {}) { const s: any = freshSave(); s.seed = SEED; s.maxHp = 1e7; set(s); const g: any = new Game(s, 0); g.rx = AT[0]; g.ry = AT[1]; g.loadArea('overworld', false); return { g, s, e: g.enemies.find((q: any) => q.kind === HITCH_KIND) }; }
 test('in the game: new ground pins hitchVersion and lays it with its hosts, tuned as an ordinary creature of its ring; ground seen before never gains one', () => {
