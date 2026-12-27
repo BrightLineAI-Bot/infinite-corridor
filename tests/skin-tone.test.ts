@@ -99,7 +99,7 @@ test('relic armour that shows bare skin (the Berserker\'s Emblem) takes the tone
   const { bodyLook } = await import('../src/cosmetics.ts');
   const wearing = (body: string) => { const s: any = journey('RELIC'); setWayfarerBody(s, body); s.equipment.armor = { ...s.equipment.armor, relicArmor: 'berserkerEmblem' }; return s; };
   const S = RELIC_ARMOR_LOOKS.berserkerEmblem.std, blue = SKIN_TONES.find((t) => t.id === 'blue')!;
-  assert.deepEqual(Object.keys(RELIC_BARE_SKIN), ['berserkerEmblem'], 'the one look with bare skin');
+  assert.deepEqual(Object.keys(RELIC_BARE_SKIN), ['berserkerEmblem', 'hoopward'], 'the looks with bare skin (and the Hoopward harness\'s toned body, 2026-12-27: boss-skin-looks.ts)');
   // Standard View: his bare torso in the tone, the chain, medallion, gem, trousers and boots as they were
   for (const body of ['male', 'female']) {
     const R = relicBodyLook(wearing(body)).std.relic; assert.equal(relicToneStd(R, null), R, 'Natural: the look itself');
