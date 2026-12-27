@@ -16,7 +16,7 @@ import { octopusMesh, OCTO_SKELETON, createOctopusTrack, sampleOctopus, octopusT
 import { CLOSE_VIEW_BEASTS, closeViewBeastAllowance, closeViewBeastEligible } from '../src/close-view-beasts.ts';
 import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
 import { MONSTER_PACK, ATTACK_MODULES, PACK_KINDS, BOSS_POISE, DANGER, staggerClass, worldBossPaced } from '../src/monster-pack.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PASSING, POOL, POOL_LATE, ensureWorldBeasts, worldBeastFor, poolEligible, poolClaim, beastClaimChance, noteSectionVisit, worldBeastSlain } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PASSING, POOL, POOL_LATE, ensureWorldBeasts, worldBeastFor, poolEligible, poolClaim, beastClaimChance, noteSectionVisit, worldBeastSlain, POOL_FRESH_IDS } from '../src/world-beasts.ts';
 import { ECHOES, grantSlainEchoes, echoDrop } from '../src/echoes.ts';
 import { scalingRanks, eightMindsRanks } from '../src/items.ts';
 import { BOSS_THEMES } from '../src/soundtrack-director.ts';
@@ -183,7 +183,7 @@ test('the pool: coastal and sea ground is its own, inland only on its rare hashe
 test('a late member: wherever the octopus does not take a section, the very beast that claimed it before it joined still claims it', () => {
   assert.deepEqual(POOL_LATE, ['skyWhale', 'greatOctopus']); const s: any = freshSave(); s.seed = 'O-LATE'; ensureWorldBeasts(s); s.perception = { aperture: 1e6 }; let took = 0, same = 0;
   for (let i = 0; i < 6000; i++) { const rx = 20 + (i % 300), ry = 2 + Math.floor(i / 300), withIt = poolClaim(s, rx, ry, () => true), without = poolClaim(s, rx, ry, (id) => id !== 'greatOctopus');
-    if (withIt === 'greatOctopus') took++; else { assert.equal(withIt, without, `${rx},${ry}`); same++; } }
+    if (withIt === 'greatOctopus') took++; else if (!POOL_FRESH_IDS.includes(withIt) && !POOL_FRESH_IDS.includes(without)) { assert.equal(withIt, without, `${rx},${ry}`); same++; } } // the Unfolder and the Belfry join after it (POOL version 3, 2026-12-27: every section), so their own replacement rolls see its weight
   assert.ok(took > 0 && same > took * 5, `${took} taken, ${same} unchanged`);
 });
 function claimGame(seed = 'OCTO-G') {
