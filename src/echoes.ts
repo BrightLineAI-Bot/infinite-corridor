@@ -163,7 +163,7 @@ export const ECHOES = {
   crimsonTyrant: { name: "Tyrant's Heart", cost: 3, trigger: "kill", module: "dragonFlameWave", text: "Kills burst into flame, burning foes within 2.5 tiles." }, // release 709
   doomChaser: { name: "Chaser's Dark", cost: 3, trigger: "kill", module: "doomOrbs", text: "Kills loose a hunting dark that bursts on the nearest foe within 6 tiles." }, // release 710
   psychicCrystal: { name: "Mind Ward", cost: 2, trigger: "hurt", module: "psyPush", text: "Being hurt throws foes within 3 tiles back from you." },
-  voidWalker: { name: "Rift Upheaval", cost: 2, trigger: "dodge", module: "voidSpikes", text: "Dodging marks the nearest foe within 5 tiles with a void spike; it erupts after half a second (once every 2 s)." },
+  voidWalker: { name: "Rift Upheaval", cost: 2, trigger: "dodge", module: "voidSpikes", text: "Dodging marks the nearest foe within 5 tiles with a void spike; it erupts after half a second (once every 2 s) and the rift stays open 2 s, striking again as it pulses (up to 4 open at once)." },
   earthGolem: { name: "Golem's Landfall", cost: 2, trigger: "land", module: "golemPunch", text: "Landing a jump staggers foes within 2.5 tiles for 0.6 s." }, // Canyon craters
   crystalCrab: { name: "Geode Shell", cost: 1, trigger: "hurt", module: "clawSweep", text: "Being hurt cracks your shell into shards that strike foes within 1.5 tiles." },
   // Release 699 (Tim, 2026-11-02: "an echo for the stalker for killing him... a mist form... when you're dashed, you turn into
@@ -333,7 +333,10 @@ export function echoDrop(save, enemy, guardian, n, certain = false) {
 // Tim, 2026-12-27 ("cut the cooldown in half... boost the damage... it shouldn't be crazy"): every 2 s, not 4; three times the
 // eruption (1.1 → 3.3 of the Echo base), still grown by the shared dodge-pop bonus as before. Then "it needs to be large enough
 // that it can do some group damage": the rift opens 2.4 tiles wide, not 1 (× the pop radius scale, never past DODGE_BURST.maxRadius).
-export const VOID_ECHO = { cooldown: 2000, delay: 500, radius: 2.4, range: 5, damage: 3.3 };
+// Then ("bring the damage down a little... let it linger on the ground for 2 seconds... up to 4 of them on the ground"): the
+// eruption is `damage` (2.2), and the rift it opens stays `linger` ms, pulsing `pulses` times (the last as it closes) for `pulse`
+// each; at most `maxRifts` open at once (a fifth closes the oldest). All of it × the shared dodge-pop bonus.
+export const VOID_ECHO = { cooldown: 2000, delay: 500, radius: 2.4, range: 5, damage: 2.2, linger: 2000, pulses: 4, pulse: .25, maxRifts: 4 };
 
 // ---------------------------------------------------------------- effects
 export const echoDamage = (save) => 6 + Math.round(1.5 * (save.level || 1)); // exported for the Nova Lion (sun-titan-hooks.ts)
@@ -570,12 +573,12 @@ export function echoEvent(game, event, now, data = {}) {
         // One pending Walker patch even if another caller repeats a dodge event in the same frame.
         game.echoPatches = game.echoPatches.filter((q) => !q.voidEcho);
         const P = game.dodgePopScale?.(now), k = Number(P?.damage) || 1, r = Math.min(Number(P?.maxRadius) || Infinity, VOID_ECHO.radius * (Number(P?.radius) || 1)); // the shared dodge-pop bonus (game.ts DODGE_BURST)
-        game.echoPatches.push({ kind: "mortar", voidEcho: true, x: c.x, y: c.y, radius: r, until: now + VOID_ECHO.delay, detonate: Math.round(dmg * VOID_ECHO.damage * k) });
+        game.echoPatches.push({ kind: "mortar", voidEcho: true, x: c.x, y: c.y, radius: r, until: now + VOID_ECHO.delay, detonate: Math.round(dmg * VOID_ECHO.damage * k), pulse: Math.max(1, Math.round(dmg * VOID_ECHO.pulse * k)) });
         p.echoVoidReadyAt = now + VOID_ECHO.cooldown;
       }
     }
     if (eq.includes("stalker")) p.echoMist = { until: (p.dodgeUntil || now + 300) + STALKER_MIST.linger, hit: {} }; // release 699
-    if (eq.includes("strataEel")) p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, (p.dodgeUntil || now) + 250);
+    if (eq.includes("strataEel")) { if (game.extendDodgeGuard) game.extendDodgeGuard((p.dodgeUntil || now) + 250); else p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, (p.dodgeUntil || now) + 250); } // DODGE_GUARD: Eel's Phase lengthens a guarded dodge only
   } else if (event === "land") {
     if (eq.includes("sunderjaw")) world.blast(me.x, me.y, 1.8, dmg);
     if (eq.includes("earthGolem")) for (const e of nearest(game, me.x, me.y, 2.5)) e.hitStun = Math.max(e.hitStun || 0, .6);
@@ -635,12 +638,20 @@ export function tickEchoes(game, dt, now, moving) {
   }
   const keep = [];
   for (const patch of game.echoPatches || []) {
-    if (patch.kind === "mortar") { if (now >= patch.until) { world.blast(patch.x, patch.y, patch.radius, patch.detonate); continue; } keep.push(patch); continue; }
+    if (patch.kind === "mortar") { if (now >= patch.until) { world.blast(patch.x, patch.y, patch.radius, patch.detonate); if (patch.voidEcho && patch.pulse > 0) keep.push(openRift(keep, patch, now)); continue; } keep.push(patch); continue; }
+    if (patch.kind === "rift") { // Rift Upheaval's open rift: pulse k falls (left - 1) × step before it closes; only `until` is timed, so a pause shifts it whole
+      const step = VOID_ECHO.linger / VOID_ECHO.pulses; while (patch.left > 0 && now >= patch.until - (patch.left - 1) * step) { patch.left--; world.blast(patch.x, patch.y, patch.radius, patch.pulse); }
+      if (patch.left > 0) keep.push(patch); continue; }
     if (now >= patch.until) continue;
     for (const e of nearest(game, patch.x, patch.y, patch.radius)) e.glyphSlow = { until: Math.max(e.glyphSlow?.until || 0, now + 200), factor: Math.min(e.glyphSlow?.factor || 1, patch.slow) };
     keep.push(patch);
   }
   game.echoPatches = keep;
+}
+// Rift Upheaval: the eruption leaves its rift open (VOID_ECHO.linger), at most VOID_ECHO.maxRifts at once (the oldest closes).
+function openRift(keep, m, now) {
+  for (let open = keep.filter((q) => q.kind === "rift").length; open >= VOID_ECHO.maxRifts; open--) keep.splice(keep.findIndex((q) => q.kind === "rift"), 1);
+  return { kind: "rift", x: m.x, y: m.y, radius: m.radius, until: now + VOID_ECHO.linger, left: VOID_ECHO.pulses, pulse: m.pulse };
 }
 // Lynx Pounce: consumed by the next melee strike.
 // ---------------------------------------------------------------- Dome Rush (PACHY_ECHO): the Earth Golem

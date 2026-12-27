@@ -135,12 +135,12 @@ test('scarred dungeon revisits preserve one Aperture object per stable ID, origi
 test('Rift Upheaval retains its remaining warning and cooldown across real Game pause/resume',()=>{
  const save=saveOf();save.echoes={owned:{voidWalker:true},equipped:['voidWalker']};const game=new Game(save,0),blasts=[];
  game.enemies=[{id:'echo-target',x:game.player.x+1,y:game.player.y,hp:100}];game.glyphWorld=()=>({blast:(...args)=>blasts.push(args)});
- echoEvent(game,'dodge',1000);assert.equal(game.echoPatches.length,1);assert.equal(game.echoPatches[0].until,1500);
+ echoEvent(game,'dodge',1000);assert.equal(game.echoPatches.filter(q=>q.kind==='mortar').length,1);assert.equal(game.echoPatches.find(q=>q.kind==='mortar').until,1500);
  game.setPaused(true,1100);game.setPaused(true,2000);game.setPaused(false,11100);game.setPaused(false,11110);
- assert.equal(game.echoPatches[0].until,11500);assert.equal(game.player.echoVoidReadyAt,1000+VOID_ECHO.cooldown+10000);
- tickEchoes(game,1/60,11100,{x:0,y:0});assert.equal(blasts.length,0);echoEvent(game,'dodge',11200);assert.equal(game.echoPatches.length,1);assert.equal(game.echoPatches[0].until,11500);
+ assert.equal(game.echoPatches.find(q=>q.kind==='mortar').until,11500);assert.equal(game.player.echoVoidReadyAt,1000+VOID_ECHO.cooldown+10000);
+ tickEchoes(game,1/60,11100,{x:0,y:0});assert.equal(blasts.length,0);echoEvent(game,'dodge',11200);assert.equal(game.echoPatches.filter(q=>q.kind==='mortar').length,1);assert.equal(game.echoPatches.find(q=>q.kind==='mortar').until,11500);
  tickEchoes(game,1/60,11499,{x:0,y:0});assert.equal(blasts.length,0);tickEchoes(game,1/60,11500,{x:0,y:0});assert.equal(blasts.length,1);
- echoEvent(game,'dodge',1000+VOID_ECHO.cooldown+10000-1);assert.equal(game.echoPatches.length,0);echoEvent(game,'dodge',1000+VOID_ECHO.cooldown+10000);assert.equal(game.echoPatches.length,1);
+ echoEvent(game,'dodge',1000+VOID_ECHO.cooldown+10000-1);assert.equal(game.echoPatches.filter(q=>q.kind==='mortar').length,0);echoEvent(game,'dodge',1000+VOID_ECHO.cooldown+10000);assert.equal(game.echoPatches.filter(q=>q.kind==='mortar').length,1);
 });
 
 

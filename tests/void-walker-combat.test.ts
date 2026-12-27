@@ -240,10 +240,18 @@ test('proposed Rift Upheaval Echo has bounded real behavior and preserves old Ec
   const save = freshSave('void-echo'); save.echoes = { owned: { voidWalker: true, psychicCrystal: true }, equipped: ['voidWalker'] }; ensureEchoState(save);
   assert.equal(save.echoes.owned.psychicCrystal, true);
   const calls = [], game = { save, player: { x: 5, y: 5, hp: 100 }, enemies: [{ id: 'foe', x: 7, y: 5 }], glyphWorld: () => ({ blast: (...args) => calls.push(args) }) };
-  echoEvent(game, 'dodge', 1000); assert.equal(game.echoPatches.length, 1); assert.equal(game.echoPatches[0].voidEcho, true);
-  for (let i = 0; i < 20; i++) echoEvent(game, 'dodge', 1100); assert.equal(game.echoPatches.length, 1);
+  echoEvent(game, 'dodge', 1000); assert.equal(game.echoPatches.filter((q) => q.kind === 'mortar').length, 1); assert.equal(game.echoPatches[0].voidEcho, true);
+  for (let i = 0; i < 20; i++) echoEvent(game, 'dodge', 1100); assert.equal(game.echoPatches.filter((q) => q.kind === 'mortar').length, 1);
   tickEchoes(game, 0, 2000, { x: 0, y: 0 }); assert.equal(calls.length, 0);
-  tickEchoes(game, .1, 1000 + VOID_ECHO.delay, { x: 0, y: 0 }); assert.equal(calls.length, 1); assert.equal(game.echoPatches.length, 0);
-  echoEvent(game, 'dodge', 1000 + VOID_ECHO.cooldown - 1); assert.equal(game.echoPatches.length, 0);
-  echoEvent(game, 'dodge', 1000 + VOID_ECHO.cooldown); assert.equal(game.echoPatches.length, 1);
+  tickEchoes(game, .1, 1000 + VOID_ECHO.delay, { x: 0, y: 0 }); assert.equal(calls.length, 1); assert.equal(game.echoPatches.filter((q) => q.kind === 'mortar').length, 0); assert.equal(game.echoPatches.filter((q) => q.kind === 'rift').length, 1, 'the rift stays open');
+  echoEvent(game, 'dodge', 1000 + VOID_ECHO.cooldown - 1); assert.equal(game.echoPatches.filter((q) => q.kind === 'mortar').length, 0);
+  echoEvent(game, 'dodge', 1000 + VOID_ECHO.cooldown); assert.equal(game.echoPatches.filter((q) => q.kind === 'mortar').length, 1);
+  // 2026-12-27: the open rift pulses VOID_ECHO.pulses times over VOID_ECHO.linger, then closes; at most VOID_ECHO.maxRifts open
+  const g2 = { save, player: { x: 5, y: 5, hp: 100 }, enemies: [{ id: 'foe', x: 7, y: 5 }], echoPatches: [] as any[], glyphWorld: () => ({ blast: (...args) => hits.push(args) }) }, hits: any[] = [];
+  g2.echoPatches.push({ kind: 'mortar', voidEcho: true, x: 7, y: 5, radius: VOID_ECHO.radius, until: 0, detonate: 50, pulse: 10 });
+  for (let t = 0; t <= VOID_ECHO.linger + 100; t += 50) tickEchoes(g2, .05, t, { x: 0, y: 0 });
+  assert.equal(hits.length, 1 + VOID_ECHO.pulses); assert.equal(hits.filter((h) => h[3] === 10).length, VOID_ECHO.pulses); assert.equal(g2.echoPatches.length, 0, 'closed');
+  for (let i = 0; i < 6; i++) g2.echoPatches.push({ kind: 'mortar', voidEcho: true, x: 7, y: 5, radius: 1, until: 10000 + i, detonate: 1, pulse: 1 });
+  tickEchoes(g2, .05, 10010, { x: 0, y: 0 }); assert.equal(g2.echoPatches.filter((q: any) => q.kind === 'rift').length, VOID_ECHO.maxRifts);
 });
+

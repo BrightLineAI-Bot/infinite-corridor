@@ -294,7 +294,7 @@ export function striderDodge(game, now) {
   p.burstDodge = false; if (!R?.riding) return false;
   const D = STRIDER_RIG.dodge; R.dodges = (Math.floor(num(R.dodges, 0, D.burstEvery - 1)) + 1) % D.burstEvery;
   if (R.dodges !== 0) return false;
-  p.burstDodge = true; p.invulnerableUntil = Math.max(Number(p.invulnerableUntil) || 0, now + D.burstIframes);
+  p.burstDodge = true; if (game.extendDodgeGuard) game.extendDodgeGuard(now + D.burstIframes, true); else p.invulnerableUntil = Math.max(Number(p.invulnerableUntil) || 0, now + D.burstIframes); // DODGE_GUARD: the burst (one dodge in five) is always guarded, and the recharge counts from its end
   const K = pool(game), F = K.flame; F.on = true; F.life = D.flame; F.dx = Number(p.dodgeX) || 0; F.dy = Number(p.dodgeY) || 1; K.puffAt = 0;
   return true;
 }

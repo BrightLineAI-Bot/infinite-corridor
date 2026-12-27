@@ -20,7 +20,7 @@ import { relicSpiderDraw, drawRegionCache } from "./relic-hunter-render.ts"; // 
 import { FOURFOLD_DAGGERS, isQuandrixStaff, isBendersGourd } from "./items.ts"; // the Fourfold Daggers' X of cuts; the Quandrix Staff in hand
 import { vulnerableUntil, glyphMinesOf, GLYPH_MINE, riftMinesOf, riftVoidOf, RIFT_MINE, encumberedLeft, pullMeterOf, FOE_MARKS, FOE_MARK_ROW, foeMarksOf, foeMarksShown, drawFoeMarks, foeMarksSeenReset, foeMarksSeenAdd, foeLabelled } from "./hit-cast-passives.ts"; // Tempo marks, Glyph Mine sigils, rift mines and their void, Encumbered (2026-11-19)
 import { ACTION_MOTION } from "./action-motion.ts"; // the Cinder Pike's standard-view thrust clock
-import { shadowTrailLive, cleaverRushLean, drawCleaverRushBlade } from "./brawler-spells.ts";
+import { shadowTrailLive, cleaverRushLean, drawCleaverRushBlade, PLAIN_DASH } from "./brawler-spells.ts";
 import { aerialCastLead, AERIAL_CAST_POSE } from "./close-view-hero.ts"; // Aerial Step's cast, drawn in the standard view // a dodge's after-images replace the single dodge ghost
 import { swingIndicator, drawSwingSweep, PRIMARY_SWINGS } from "./melee-swing.ts"; // the weighted Cleaver swing (2026-11-14)
 const SWING_DRAW = {};
@@ -3816,7 +3816,7 @@ export function render(ctx, g, w, h, now) {
       gr.addColorStop(0, "rgba(218,230,244,.5)"); gr.addColorStop(.6, "rgba(160,182,210,.22)"); gr.addColorStop(1, "rgba(120,146,180,0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx + ox, cy + oy, r, 0, 7); ctx.fill(); }
   }
   if (dodging && !shadowTrailLive(g)) { // the older single ghost: a landing roll, or reduced motion (a dodge's trail is brawler-spells.ts SHADOW_TRAIL)
-    ctx.globalAlpha = 0.28;
+    ctx.globalAlpha = 0.28 * (p.dodgeUnguarded === true && now < (p.dodgeUntil || 0) ? PLAIN_DASH.alpha : 1); // DODGE_GUARD: a plain dash's ghost is dimmer
     actor(
       ctx,
       p.x - (p.dodgeX || 0) * 0.32,
@@ -4798,7 +4798,8 @@ function drawEchoPatches(ctx,g,s,now){
   if(g.earthResolve)drawEarthResolveSigil(ctx,g.earthResolve,s,now,insideResolve(g),!!(g.presentation?.reduceMotion||g.presentation?.safeMode)); // Earth Resolve, the Earth Apatosaurus's Echo (apato-render.ts)
   for(const m of glyphMinesOf(g)){const k=Math.max(0,Math.min(1,(m.until-now)/GLYPH_MINE.lifeMs)),x=m.x*s,y=m.y*s,r=GLYPH_MINE.trigger*s;ctx.strokeStyle=`rgba(190,150,255,${.35+.5*k})`;ctx.lineWidth=Math.max(1.5,s*.05);ctx.beginPath();ctx.ellipse(x,y,r,r*.6,0,0,7);ctx.moveTo(x-r*.5,y);ctx.lineTo(x,y-r*.35);ctx.lineTo(x+r*.5,y);ctx.lineTo(x,y+r*.35);ctx.closePath();ctx.stroke()} // Glyph Mine sigils (hit-cast-passives.ts)
   for(const q of g.echoPatches||[]){const left=Math.max(0,(q.until-now)/1000),x=q.x*s,y=q.y*s,r=q.radius*s;
-    if(q.kind==="web"){ctx.strokeStyle=`rgba(230,235,240,${Math.min(.7,left)})`;ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4;ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r*.6)}ctx.stroke();for(const f of[.4,.75,1]){ctx.beginPath();ctx.ellipse(x,y,r*f,r*f*.6,0,0,7);ctx.stroke()}}
+    if(q.kind==="rift"){/* Rift Upheaval's open rift (echoes.ts openRift), fading as it closes */const k=Math.min(1,left/2),w=Math.sin(now/90+q.x)*.5+.5;ctx.fillStyle=`rgba(70,20,120,${.22+.18*k})`;ctx.beginPath();ctx.ellipse(x,y,r,r*.6,0,0,7);ctx.fill();ctx.strokeStyle=`rgba(206,150,255,${.3+.45*k})`;ctx.lineWidth=Math.max(1.5,s*.05);ctx.stroke();ctx.strokeStyle=`rgba(240,215,255,${(.4+.4*w)*k})`;ctx.lineWidth=Math.max(2,s*.07);ctx.beginPath();ctx.moveTo(x-r*.6,y-r*.05);ctx.lineTo(x-r*.2,y+r*.1);ctx.lineTo(x+r*.08,y-r*.12);ctx.lineTo(x+r*.6,y+r*.05);ctx.stroke()}
+    else if(q.kind==="web"){ctx.strokeStyle=`rgba(230,235,240,${Math.min(.7,left)})`;ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4;ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r*.6)}ctx.stroke();for(const f of[.4,.75,1]){ctx.beginPath();ctx.ellipse(x,y,r*f,r*f*.6,0,0,7);ctx.stroke()}}
     else if(q.kind==="flesh"){ctx.fillStyle=`rgba(150,40,60,${Math.min(.45,left*.2)})`;ctx.beginPath();ctx.ellipse(x,y,r,r*.6,0,0,7);ctx.fill();ctx.fillStyle=`rgba(220,120,130,${Math.min(.5,left*.2)})`;for(let k=0;k<5;k++){ctx.beginPath();ctx.arc(x+Math.cos(k*1.3+now/700)*r*.6,y+Math.sin(k*1.7)*r*.35,s*.06,0,7);ctx.fill()}}
     else if(q.kind==="mortar"){const t=1-Math.min(1,left/.65);ctx.strokeStyle=q.voidEcho?`rgba(206,150,255,${.4+t*.5})`:`rgba(255,200,90,${.4+t*.5})`;ctx.lineWidth=Math.max(2,s*.06);ctx.beginPath();ctx.ellipse(x,y,r,r*.6,0,0,7);ctx.stroke();ctx.fillStyle=q.voidEcho?`rgba(151,82,224,${t*.3})`:`rgba(255,170,60,${t*.3})`;ctx.fill();if(q.voidEcho){/* Rift Upheaval (2026-12-27): the rift splits open, spikes rising from its rim inward as it nears */ctx.strokeStyle=`rgba(232,200,255,${.35+t*.6})`;ctx.lineWidth=Math.max(1.5,s*.045);ctx.beginPath();for(let k=0;k<9;k++){const a=k*.698+.3,rr=r*(.92-.55*t),px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr*.6;ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(a+1.6)*r*.12,py-r*(.12+.38*t))}ctx.moveTo(x-r*.55,y-r*.05);ctx.lineTo(x-r*.15,y+r*.08);ctx.lineTo(x+r*.1,y-r*.1);ctx.lineTo(x+r*.55,y+r*.04);ctx.stroke()}}}
 }
