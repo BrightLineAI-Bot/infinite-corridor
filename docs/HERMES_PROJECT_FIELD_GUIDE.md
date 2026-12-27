@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — the Strider Rig's wall climb reads Close View's stick; a double jump keeps the grab
+## Release 1458 — the Strider Rig's wall climb reads Close View's stick; a double jump keeps the grab
 
 Tim (2026-12-27): "I have Stegosaur's Grip and the Strider enabled, so I should be able to walk up this wall by double jumping and pressing towards the wall." His save rode the rig with the Grip set through a Transit Lattice Echo slot (`hasEcho` counts it), beside a city tower's face, in overworld Close View with the camera looking at the face. The first jump grabbed the wall; the second press of his double jump let go (Jump stops the climb); and in Close View the stick reaches `Game.update` already turned by the camera (`close-view.ts closeViewSteer`), so "toward the wall" arrived as a world push into a side wall, which the climb reads as "hold", never "climb".
 
