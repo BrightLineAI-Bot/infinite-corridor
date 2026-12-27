@@ -234,6 +234,17 @@ function volley(g, a, count, now, kind) {
     shot(g, b, kind, kind === 'sword' ? M.counter.swordShare : M.rephrase.daggerShare, now, { ...pos, wait: kind === 'sword' ? .2 + i * .07 : i * .045, speed: kind === 'sword' ? 0 : 11, phase: `${kind}-${i}`, seek: kind !== 'sword', origin: kind });
   }
 }
+// Movement Mastery (movement-mastery.ts, Tim 2026-12-27: Moon Phase builds' dodge bursts "throw out moon blades"): `count` light
+// crescents from (x, y), fanned evenly round it and seeking foes as Guiding Moonlight's daggers do, each `share` of the weapon's
+// power. Ordinary pooled shots of kind 'dagger' (the shot pool: none when it is full; no Echo copies, no resources). Returns how many flew.
+export function moonBlades(g, x, y, count, share, now = 0) {
+  if (!(count > 0) || !(share > 0) || !Number.isFinite(x) || !Number.isFinite(y)) return 0;
+  const a = action(g, now, g.save?.lastAim || { x: 1, y: 0 }, 'mastery', 'rapier'); a.origin = 'dagger'; a.rephrase = false; a.committed = true; let n = 0;
+  const a0 = Math.atan2(a.dy, a.dx), m = Math.min(8, Math.floor(count));
+  for (let i = 0; i < m; i++) { const ang = a0 + i * Math.PI * 2 / m, b = { ...a, x, y, dx: Math.cos(ang), dy: Math.sin(ang), credit: [], origin: 'dagger', rr: 0 };
+    if (shot(g, b, 'dagger', share, now, { x, y, wait: i * .045, speed: 11, phase: `moon-${i}`, seek: true, origin: 'dagger' })) n++; }
+  return n;
+}
 function extras(g, a, now, moveName, share, length, width, shape = 'line', arc = 0) {
   if (a.origin !== 'direct') return;
   const plan = g.moonbeamEchoPlan?.(), copies = Array.isArray(plan) ? plan : plan?.copies;
