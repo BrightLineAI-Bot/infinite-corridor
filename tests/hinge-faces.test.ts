@@ -184,3 +184,11 @@ test('both views: every face draws, alone, glowing and joined, at every tier; Cl
   assert.ok(cards <= 2 * per + 2 * HINGE_CV.cards.maxBeam, `${cards}`); assert.ok(drawHingeGround(ctxStub(), a, 40, 1000, {}));
   assert.ok(inCone(3, 0, 0, 0, 1, 0, 4, .4) && !inCone(0, 3, 0, 0, 1, 0, 4, .4) && !inCone(5, 0, 0, 0, 1, 0, 4, .4, 0) && !inCone(.5, 0, 0, 0, 1, 0, 4, .4, .75));
 });
+
+// Review note (other session, 2026-12-27): an untorn mask whose partner is missing from the enemy list must not bank every hit forever.
+test('a mask whose partner is missing takes its hits and can fall (no endless banking)', async () => {
+  const { hingeReconcile, hingeSpare } = await import('../src/hinge-pair.ts');
+  const e: any = { id: 'x:smile', kind: 'hingePair', hingePair: true, hingePartner: 'x:weep', maxHp: 1000, hp: 1000, hingeHp: 1000 };
+  e.hp = 900; hingeReconcile(e, null, 0, null); assert.equal(e.hp, 900); assert.equal(e.hingeHp, 900, 'the hit landed');
+  e.hp = 0; const game: any = { enemies: [e], lastUpdateNow: 0 }; assert.equal(hingeSpare(game, e), false, 'no partner: it may die');
+});

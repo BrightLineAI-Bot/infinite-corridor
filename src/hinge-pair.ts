@@ -304,6 +304,7 @@ export function hingeStrike(e, q, drop, now, w = null) {
 export function hingeReconcile(e, q, now, w = null) {
   if (e.hingeTorn) { e.hingeHp = e.hp; return 0; }
   if (!Number.isFinite(e.hingeHp)) { if (q && !q.hingeTorn && Number.isFinite(q.hingeHp)) { e.maxHp = q.maxHp; e.hp = q.hingeHp; } e.hingeHp = e.hp; return 0; } // first sight: one life (the partner's, if it has looked already)
+  if (!q) { e.hingeHp = e.hp; return 0; } // its partner is gone (felled, unloaded or never laid): no pair to wait for, so its hits land as they fall
   const drop = e.hingeHp - (Number(e.hp) || 0); if (!(drop > 1e-6)) { if (e.hp > e.hingeHp) e.hingeHp = e.hp; return 0; }
   e.hp = e.hingeHp; return hingeStrike(e, q, drop, now, w);
 }
@@ -775,7 +776,8 @@ export function pairingExtra(game, e, actual, now, P) {
 // the paired rule; the mask stands on (returns true: not felled).
 export function hingeSpare(game, e) {
   if (!isHinge(e) || e.hingeTorn || !Number.isFinite(e.hingeHp) || !(e.hingeHp > 0)) return false;
-  e.dead = false; const q = hingePartnerOf(e, game.enemies);
+  const q = hingePartnerOf(e, game.enemies); if (!q) return false; // no living partner: nothing to share the life with, so it may fall
+  e.dead = false;
   hingeReconcile(e, q, Number(game.lastUpdateNow) || 0, { say: (t) => { game.message = t; } });
   if (!(e.hp > 0)) e.hp = e.hingeHp = Math.max(1, Number(e.hingeHp) || 1);
   return true;
