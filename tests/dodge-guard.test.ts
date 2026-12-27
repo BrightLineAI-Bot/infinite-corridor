@@ -27,19 +27,19 @@ function run(g: any, t: number, until: number) { while (t < until) { t += MS; g.
 const shotAt = (g: any) => ({ id: 'shot-' + Math.random(), hostile: true, x: g.player.x + .5, y: g.player.y + .52, dx: -1, dy: 0, speed: 1, life: 2, damage: 7 });
 
 test('DODGE_GUARD: the numbers live in a frozen table, and the rule is the one in combat.ts', () => {
-  assert.ok(Object.isFrozen(DODGE_GUARD)); assert.equal(DODGE_GUARD.ms, 420); assert.equal(DODGE_GUARD.recharge, .28);
+  assert.ok(Object.isFrozen(DODGE_GUARD)); assert.equal(DODGE_GUARD.ms, 420); assert.equal(DODGE_GUARD.recharge, .33);
   const p: any = { stamina: 100, lastMoveVector: { x: 1, y: 0 } };
-  const a = dodge(p, 1000, 1, 0); assert.deepEqual([a.ok, a.guarded], [true, true]); assert.equal(p.invulnerableUntil, 1420); assert.equal(p.dodgeGuardReadyAt, 1700); assert.equal(dodgeGuarded(p, 1100), true);
-  const b = dodge(p, 1500, 1, 0); assert.deepEqual([b.ok, b.guarded], [true, false], 'within the recharge: a plain dash'); assert.equal(p.dodgeUntil, 1760, 'the same dash'); assert.equal(p.invulnerableUntil, 1420, 'no new i-frames'); assert.equal(dodgeGuarded(p, 1600), false); assert.equal(p.dodgeGuardReadyAt, 1700, 'a plain dash does not push the recharge back');
+  const a = dodge(p, 1000, 1, 0); assert.deepEqual([a.ok, a.guarded], [true, true]); assert.equal(p.invulnerableUntil, 1420); assert.equal(p.dodgeGuardReadyAt, 1750); assert.equal(dodgeGuarded(p, 1100), true);
+  const b = dodge(p, 1500, 1, 0); assert.deepEqual([b.ok, b.guarded], [true, false], 'within the recharge: a plain dash'); assert.equal(p.dodgeUntil, 1760, 'the same dash'); assert.equal(p.invulnerableUntil, 1420, 'no new i-frames'); assert.equal(dodgeGuarded(p, 1600), false); assert.equal(p.dodgeGuardReadyAt, 1750, 'a plain dash does not push the recharge back');
   assert.equal(p.stamina, 70, 'both cost the same stamina');
-  const c = dodge(p, 1700, 1, 0); assert.equal(c.guarded, true, 'recharged: guarded again'); assert.equal(p.dodgeUnguarded, false);
-  assert.equal(extendDodgeGuard(p, 2500), true); assert.equal(p.invulnerableUntil, 2500); assert.equal(p.dodgeGuardReadyAt, 2780, 'an extension moves the recharge with it');
+  const c = dodge(p, 1750, 1, 0); assert.equal(c.guarded, true, 'recharged: guarded again'); assert.equal(p.dodgeUnguarded, false);
+  assert.equal(extendDodgeGuard(p, 2500), true); assert.equal(p.invulnerableUntil, 2500); assert.equal(p.dodgeGuardReadyAt, 2830, 'an extension moves the recharge with it');
   dodge(p, 2600, 1, 0); assert.equal(extendDodgeGuard(p, 3000), false, 'a plain dash is never extended'); assert.equal(p.invulnerableUntil, 2500);
   assert.equal(extendDodgeGuard(p, 3000, true), true, 'forced (the Strider burst) it is guarded'); assert.equal(dodgeGuarded(p, 2700), true);
   assert.equal(dodgeGuarded({ dodgeUntil: 5000 }, 4000), true, 'a player record from before the guard counts as guarded');
 });
 
-test('mashing: before, every dodge was covered; now at most 420 ms in 700 ms (60%), and a dodge every 0.7 s or slower is always guarded', () => {
+test('mashing: before, every dodge was covered; now at most 420 ms in 750 ms (56%), and a dodge every 0.75 s or slower is always guarded', () => {
   const cover = (every: number) => { const p: any = { stamina: 1e9, lastMoveVector: { x: 1, y: 0 } }; let guarded = 0, n = 0;
     for (let t = 0; t < 20000; t += every) { const r = dodge(p, t, 1, 0); n++; if (r.guarded) guarded++; }
     return { guarded: guarded / n };
@@ -48,7 +48,7 @@ test('mashing: before, every dodge was covered; now at most 420 ms in 700 ms (60
     for (let t = 0; t < 20000; t += 10) { if (t >= next) { dodge(p, t, 1, 0); next += every; } steps++; if (t < (p.invulnerableUntil || 0)) on++; }
     return on / steps; };
   for (const every of [100, 200, 300]) { const share = timeCovered(every); assert.ok(share <= DODGE_GUARD.ms / (DODGE_GUARD.ms + DODGE_GUARD.recharge * 1000) + .02, `${every} ms mash: ${share}`); assert.ok(share > .3, `still some cover (${share})`); }
-  for (const every of [700, 920, 1670]) assert.equal(cover(every).guarded, 1, `${every} ms: every dodge guarded`);
+  for (const every of [750, 920, 1670]) assert.equal(cover(every).guarded, 1, `${every} ms: every dodge guarded`);
   assert.ok(cover(100).guarded < .15 && cover(300).guarded < .55, 'mashed, most dodges are plain dashes');
 });
 

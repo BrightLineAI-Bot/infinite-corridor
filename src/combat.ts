@@ -25,11 +25,11 @@ export function dodge(player,now,x=0,y=0,cost=15,ms=260){/* ms: the dodge's leng
 // on invulnerability"). Dodging stays free to spam (no cooldown, same speed, distance, stamina, pops, Echoes and hooks); only its
 // invulnerability recharges. A dodge is guarded (i-frames for `ms`, and everything that refuses a dodging Wayfarer refuses her)
 // only when `recharge` s have passed since the last guarded dodge's guard ended (p.dodgeGuardReadyAt, a player clock: a pause
-// shifts it, a reload keeps it); sooner, it is a plain dash (p.dodgeUnguarded) and can be hit. 420 ms of guard then 0.28 s of
-// recharge (Tim: "protected about sixty percent of the time instead of forty"): a dodge every 0.7 s or slower is always guarded, so
-// a stamina-paced dodger (15 stamina a dodge, 9 a second back: one every 1.67 s) never notices; mashing a free or near-free dodge
-// keeps at most 420 ms of cover in 700 ms (60%).
-export const DODGE_GUARD=Object.freeze({ms:420,recharge:.28});
+// shifts it, a reload keeps it); sooner, it is a plain dash (p.dodgeUnguarded) and can be hit. 420 ms of guard then 0.33 s of
+// recharge (Tim: "protected about sixty percent of the time", then "let's do .33"): a dodge every 0.75 s or slower is always
+// guarded, so a stamina-paced dodger (15 stamina a dodge, 9 a second back: one every 1.67 s) never notices; mashing a free or
+// near-free dodge keeps at most 420 ms of cover in 750 ms (56%).
+export const DODGE_GUARD=Object.freeze({ms:420,recharge:.33});
 // Whether the Wayfarer is dodging with the dodge's protection: every defensive "dodging" check goes through this (game.ts and the
 // hooks). Movement, pops, animation and the busy checks still read p.dodgeUntil itself: an unguarded dash is still a dash.
 export const dodgeGuarded=(player,now)=>now<(Number(player?.dodgeUntil)||0)&&player.dodgeUnguarded!==true;
