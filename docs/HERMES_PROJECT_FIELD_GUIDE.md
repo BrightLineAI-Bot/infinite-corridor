@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1481 — Mage Master: mages keep casting
+
+Tim (2026-12-27): summoned mages sat idle instead of firing for their 20 s.
+
+**CODE:** `mage-master.ts tickMageMaster`'s cast gate no longer reads `mageOn` (Salvage Blade + passive held): a mage that is out casts every `mages.cadence` s for its fixed life, skipping only while it rises and while she charges with it. Test: tests/mage-master.test.ts "a summoned mage keeps casting for its whole life with the Salvage Blade put away and the passive cleared".
+
+**BOUNDARY:** Summoning, the charge bands, the pylon and seal buffs, Drift Field and saves are unchanged; only casting after the blade or passive is set aside. No new state.
+
 ## Release 1480 — the Hinge Pair's faces
 
 Tim (2026-12-27): drop the fixed smiling and weeping masks for neutral ones that take on faces (wicked, demonic, smiling, angry, sad, apathetic), mirroring, copying or opposing each other; two sides of one head when joined; moves tied to faces: a scream of sound waves, a demonic breath of creepy-crawlers, lobbed blobs that burst or leave lava, elemental moves (water soaks and lightning punishes it; fire burns, ice puts it out, fire burns again), gravity that slows.
