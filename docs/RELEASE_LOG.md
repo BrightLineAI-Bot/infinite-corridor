@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1474 (this merge, #1152); production serves `r1469-be3c16a6d5ac`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1480 (this merge, #PR); production serves `r1469-be3c16a6d5ac`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1480 | Claude | claude/beastmaster / #PR | Beastmaster: a Lattice passive that keeps the ridden Triceratops from falling and brings it back | Merged (#PR); preview follows. |
 | 1474 | Claude | claude/dodge-mastery / #1152 | Movement Mastery and God Hand: dodge pops feed each build's own mechanic (new module movement-mastery) | Merged (#1152); preview follows. |
 | 1473 | Claude | claude/boss-roam / #1151 | The Unfolder and Belfry roam explored ground (pool v3); the Hitchcrown spawns in any biome (hitchVersion 2) | Merged (#1151); preview follows. |
 | 1472 | Claude | claude/hoop-rings / #1150 | Hoopwarden Wheels Within Wheels and Hoop Lash; Hitchcrown fidelity pass | Merged (#1150); preview follows. |
