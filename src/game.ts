@@ -206,6 +206,8 @@ import { crocWorld, crocMayStep, crocGrabInput, crocLandHit, crocSlain } from ".
 import { HOOP, HOOP_SPAWN, hoopSpawns, hoopSlainBefore, tuneHoop, hoopWorld, hoopFell, hoopSlain, hoopLandHit, hoopRestore } from "./hoopwarden.ts"; // the Hoopwarden (Tim, 2026-12-26)
 import { HITCH, HITCH_SPAWN, hitchSpawns, hitchGroupSlain, tuneHitch, hitchWorld, hitchSlain, hitchLandHit, hitchRestore, hitchHolds, hitchKeepRoll, usurperKill, usurperOn } from "./hitchcrown.ts"; // the Hitchcrown (Tim, 2026-12-27)
 import { USURPER } from "./beast-passives.ts"; // the Hitchcrown's Usurper
+import { HINGE, HINGE_SPAWN, hingeFieldInto, hingeRoll, hingeLayInto, tuneHinge, hingeLone, hingeSpare, hingeSlain, hingeShownHp, pairingExtra } from "./hinge-pair.ts"; // the Hinge Pair (Tim, 2026-12-27; his catalogue's M5)
+import { PAIRING } from "./beast-passives.ts"; // the Hinge Pair's Pairing
 import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser, tuneCrossingBruiser } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.ts"; // their hooks: thin, one line each
 import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
@@ -1040,6 +1042,7 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // is given an annex on its first generation, whatever the rolls, and the annex's dais keeps that relic (its record takes the
   // dais as its tile: laid; the altar gives nothing else). No room for one: the crossing rolls as it would have, and the relic
   // passes on to its next place. Pinned `annexRelic` { v, field }.
+  const annexUnset = history.treasureAnnex === undefined; // (the Hinge Pair, below: only a treasure annex decided on this first generation)
   const held = ordinary && history.treasureAnnex === undefined && history.turningAnnex === undefined ? annexRelicFor(save, id) : null;
   if (held) {
     // (2026-12-22, relics in dungeons) a plan whose threshold she cannot walk to from the crossing's entry without crossing deadly
@@ -1088,6 +1091,12 @@ export function generatePinnedDungeon(save, id, options = {}) {
     if (fresh && history.hitchKeep === undefined) { const P = parseBuildingId(id); history.hitchKeep = P && hitchKeepRoll(save.seed, id, Math.floor(Math.hypot(P.rx, P.ry))) ? 1 : 0; }
     if (history.hitchKeep === 1 && map.entry) { const laid = crossingKinSpawns("hitchcrown", map, save.seed, id, footFlood(map, map.entry), crocGround);
       if (!laid.length && fresh) history.hitchKeep = 0; for (const q of laid) if (!hitchGroupSlain(save, q) && !(map.enemySpawns ||= []).some((e) => e.id === q.id)) map.enemySpawns.push({ ...q, buildingGuard: true }); } }
+  // The Hinge Pair (hinge-pair.ts HINGE_PLACES; Tim, 2026-12-27): a Pentagon grand hall, a crossing holding a treasure annex rolled just now, or a
+  // Deep Annex floor below the first (its guardian), first generated from this version on and from ring HINGE.ring, rolls once, pinned
+  // `hinge` (the version, or 0) with `hingePlace`; a place generated before has no pin and never gains one. Nothing is laid here: the pair
+  // is laid at load, after every other creature (hinge-pair.ts hingeLayInto), so no other spawn moves.
+  if (fresh && history.hinge === undefined && map && !options.levelId && !map.multiLevel && !map.arena) { const P = isPentagonId(id) ? parsePentagonId(id) : null, kind = P && map.hall ? "hall" : ordinary && annexUnset && history.treasureAnnex >= 1 && !history.deepAnnex ? "annex" : history.deepAnnex?.floor > 1 && !history.relicBoss && !history.wendingBoss ? "guard" : null;
+    if (kind) { const ring = P ? Math.floor(Math.hypot(P.cx, P.cy)) : crossingRing(id), hit = hingeRoll(save.seed, id, kind, ring, history.deepAnnex?.floor || 0); if (ring >= HINGE.ring) { history.hinge = hit ? HINGE.version : 0; if (hit) history.hingePlace = kind; } } }
   return map;
 }
 // The thread compass's floor probe (thread-trails.ts setTrailFloorProbe; threads.ts THREAD_FLOOR): whether crossing `cid`, entered
@@ -4998,7 +5007,7 @@ export class Game {
         ...(prior ? (prior.skyVersion ? { skyVersion: prior.skyVersion } : {}) : { skyVersion: SKYLANDS.version }), // release 571: Sky Stairs only in sections first seen from now on
         ...(prior ? (prior.skyPlace ? { skyPlace: prior.skyPlace } : {}) : { skyPlace: SKY_PLACE.version }), // release 672: where Sky Stairs stand, pinned per section
         ...(prior ? (prior.starPlace ? { starPlace: prior.starPlace } : {}) : this.save.explored?.[key] ? {} : { starPlace: CHASM.place }), // the Starfield placement (wonders.ts STARFIELD_ROLL): new ground only
-        ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { triceratopsHerdVersion: TRICERATOPS_HERDS.version, pachyAmbushVersion: PACHY_AMBUSH.version, landCrabVersion: LAND_CRABS.version, mireCrocVersion: MIRE_CROCS.version, ironCrocVersion: IRON_CROCS.version, lemurVersion: LEMUR_SPAWN.version, hoopVersion: HOOP_SPAWN.version /* the Hoopwarden (hoopwarden.ts HOOP_SPAWN): new ground only */, hitchVersion: HITCH_SPAWN.version /* the Hitchcrown (hitchcrown.ts HITCH_SPAWN): new ground only */ } : {}), // the lemurs (lemurs.ts LEMUR_SPAWN): new ground only // the Pachycephalosaurus's rock ambush (pachy.ts): new ground only
+        ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { triceratopsHerdVersion: TRICERATOPS_HERDS.version, pachyAmbushVersion: PACHY_AMBUSH.version, landCrabVersion: LAND_CRABS.version, mireCrocVersion: MIRE_CROCS.version, ironCrocVersion: IRON_CROCS.version, lemurVersion: LEMUR_SPAWN.version, hoopVersion: HOOP_SPAWN.version /* the Hoopwarden (hoopwarden.ts HOOP_SPAWN): new ground only */, hitchVersion: HITCH_SPAWN.version /* the Hitchcrown (hitchcrown.ts HITCH_SPAWN): new ground only */, hingeVersion: HINGE_SPAWN.version /* the Hinge Pair (hinge-pair.ts HINGE_SPAWN): new ground only */ } : {}), // the lemurs (lemurs.ts LEMUR_SPAWN): new ground only // the Pachycephalosaurus's rock ambush (pachy.ts): new ground only
         ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] && stalkerUnlocked(this.save, apertureTier(this.save.perception?.aperture || 0)) ? { bruiserVersion: BRUISER_SPAWN.version } : {}), // the Foundry Bailiffs (bruisers.ts): new ground only, once the Wayfarer has the Stalker's tier
         ...(prior ? {} : { skySummitVersion: SKY_SUMMIT.version }), // old tree doors retain their original routes
         ...(prior ? {} : { wayfarerDreadVersion: dreadGroundVersion(this.save) }), // the Wayfarer's dread (lore.ts WAYFARER_DREAD): new ground only; raised (WAYFARER_DREAD.watched) on ground first seen after the Watcher's ending
@@ -5078,6 +5087,7 @@ export class Game {
     if (area === "dungeon") resettleThreadRelic(this.map, this.save, this.areaId()); // 2026-12-04: a thread's piece too (floor version 1: threads.ts THREAD_FLOOR)
     if (area === "dungeon") resettleSurveyorLink(this.map, this.save, this.areaId()); // 2026-11-19: a chain-link the floor as laid (a cistern's pool, the terrain-hazard pass) has cut off moves to where it can be reached
     if (area === "dungeon" && this.map.dinoWilds) this.map.enemySpawns = this.map.enemySpawns.filter((q) => !(q.bruiser && bruiserSlainBefore(this.save, q.id)) && !(q.lemurTroupe && lemurSlainBefore(this.save, q.id)) && !(q.croc && crocSlainBefore(this.save, q.id)) && !(q.pachyRoom && pachySlain(this.save, q.id))); // the Bonewild: a lesser beast or a Pachydomus felled is never laid again, as anywhere else (each pays once)
+    if (area === "dungeon") hingeLayInto(this.map, this.save, this.areaId(), this.save.consequences?.dungeons?.[this.areaId()]); else if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) hingeFieldInto(this.map, this.save, this.rx, this.ry, this.save.atlas?.[`${this.rx},${this.ry}`]?.hingeVersion); // the Hinge Pair (hinge-pair.ts): last, over the place as laid, so no other spawn moves
     this.enemies = this.map.enemySpawns.map(e => this.createEnemyFromSpawn(e,area));
     this.roofDwell = null; // roof-dwellers.ts: made below, once the section's objects are all laid
     if (area === "overworld" && this.map?.canopy?.top && !this.map.objects.some((o) => o.kind === "crownRest")) { // release 669: a rest point on every great tree's crown
@@ -10850,6 +10860,7 @@ export class Game {
       if (e.realmThreat) { c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * (Number(e.realmThreat.hp) || 1))); c.damage = Math.max(1, Math.round(c.damage * (Number(e.realmThreat.damage) || 1))); } // SEED_REALMS.threat
       if (e.skirmishId) Object.assign(c, skirmishFields(e));
       if (e.dungeonKin && (CROSSING_VARIETY.kin.kinds[e.dungeonKin] || DINO_WILDS.extras.kin[e.dungeonKin]?.vitals)) { const v = (CROSSING_VARIETY.kin.kinds[e.dungeonKin] || DINO_WILDS.extras.kin[e.dungeonKin]).vitals; /* (the Bonewild's Loamwake: dino-wilds.ts DINO_WILDS.extras.kin) */ if (e.bruiser) { tuneCrossingBruiser(c, v); c.bruTrio = e.bruTrio; } else if (e.croc) tuneCrossingCroc(c, v); else if (e.hitchcrown) { tuneHitch(c, v); c.dungeonKin = true; } } // crossing variety version 2: the Foundry Bailiffs or the Augerjaw as dungeon creatures, base vitals only; the crossing's own scaling below takes them as any creature there
+      if (e.hingePair) { tuneHinge(c, e.hingePlace, e.hingeSide, regionalThreat(this.rx, this.ry).ring); Object.assign(c, { hingePartner: e.hingePartner || null, hingeOf: e.hingeOf || null, hingePlace: e.hingePlace || "hall", affixes: [] }); if (e.hingeLone) hingeLone(c); } // the Hinge Pair: base vitals by place (hinge-pair.ts HINGE.vitals); the place's own scaling below takes them; no affixes or boss kit (its moves are its own)
       if (e.questingBeast) tuneQuestingBeast(c, this.save, characterStats(this.save));
       if (e.worldBeast) tuneWorldBeast(c, this.save, e.worldBeast, characterStats(this.save)); if (c.kind === "greatOctopus") octoTune(this, c, stalkerBaseVitals(this.save, characterStats(this.save))); skySeaTune(this, c); /* Thunderbelly's hunt: its pairing with the Aeromantle (sky-whale-hooks.ts) */ /* the Aeromantle: a world beast of the pool at the Foundry Bailiffs' power (great-octopus.ts OCTO_POWER) */ if (e.deepLair) Object.assign(c, { deepLair: e.deepLair, deepScaled: true }); // a lair of the Deep (the-deep.ts DEEP_SPECIALS): tuned below (tuneDeepLair), never by the floor
       if (e.mothChrysalis) { c.mothChrysalis = true; c.maxHp = c.hp = Math.max(40, Math.round(liveBeastReference(this.save, characterStats(this.save)).perHit * CHRYSALIS.hits)); c.damage = 0; c.aggro = true; } // release 708
@@ -10923,7 +10934,7 @@ export class Game {
         c.affixes = rollAffixes(`${this.save.seed}:fracture-warden:${c.id}`, W.affixes);
       }
       if (GUARDIAN_ROLES.includes(c.dungeonRole) && !c.affixes && !c.deepLair && !c.farArrayBoss && !String(this.save.session?.activeDungeonId || '').startsWith('far-array:')) c.affixes = rollAffixes(`${this.save.seed}:guardian:${c.id}`, 1); // release 657: every crossing guardian carries an affix
-      if (!e.fracWardenAdd && !e.fracReinforcement && !e.kitAddOf && !e.deepLair && !e.dinoWild /* a Bonewild dinosaur fights with its own moves */) applyBossKit(c, this.save.seed, (k) => !!MONSTER_PACK[k]); // release 668: guardians and elites fight like boss moments
+      if (!e.fracWardenAdd && !e.fracReinforcement && !e.kitAddOf && !e.deepLair && !e.dinoWild /* a Bonewild dinosaur fights with its own moves */ && !e.hingePair /* the Hinge Pair: its own moves */) applyBossKit(c, this.save.seed, (k) => !!MONSTER_PACK[k]); // release 668: guardians and elites fight like boss moments
       if (area === "dungeon" && this.map?.deepFloor && !c.deepScaled) { const f = this.map.deepFloor, k = floorScale(f); c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * k.hp)); c.damage = Math.max(1, Math.round(c.damage * k.damage)); if (c.baseDamage) c.baseDamage = c.damage; c.deepScaled = true; // release 677: harder each floor
         if (GUARDIAN_ROLES.includes(c.dungeonRole)) c.affixes = rollAffixes(`${this.save.seed}:deep:${f}:${c.id}`, guardianAffixes(f)); else if (!c.affixes && !c.ambient && (hashSeed(`${this.save.seed}:deep-affix:${f}:${c.id}`) % 1000) / 1000 < floorAffixShare(f)) c.affixes = rollAffixes(`${this.save.seed}:deep:${f}:${c.id}`, 1); }
       if (area === "dungeon" && this.map?.annexFloor?.floor > 1 && !c.annexScaled) { const k = annexScale(this.map.annexFloor.floor); c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * k.hp)); c.damage = Math.max(1, Math.round(c.damage * k.damage)); if (c.baseDamage) c.baseDamage = c.damage; c.annexScaled = true; } // release 675: each annex floor is harder
@@ -10960,7 +10971,7 @@ export class Game {
   // health itself, so every source counts; heals and new arrivals do not. Not saved; at most DAMAGE_NUMBERS.cap at once.
   trackDamageNumbers(now) {
     const D = DAMAGE_NUMBERS, list = (this.damageFloaters ||= []), add = (x, y, n, kind) => { if (n < 1) return; this._dnSeq = ((this._dnSeq || 0) + 1) % 5; list.push({ x, y: y - this._dnSeq * .12, text: String(Math.round(n)), kind, born: now, jitter: [0, .32, -.32, .16, -.16][this._dnSeq] }); };
-    for (const e of this.enemies) { const hp = Math.max(0, Number(e.hp) || 0); if (e._dnHp !== undefined && hp < e._dnHp && !e.illusion) { const cr = Math.min(e._dnHp - hp, Number(e._crippleDealt) || 0); if (cr >= 1) add(e.x + .5, e.y - .1, cr, "cripple"); add(e.x + .5, e.y - .1, e._dnHp - hp - cr, "dealt"); } e._dnHp = hp; } // Cripple damage (cripple.ts) rises in its own colour
+    for (const e of this.enemies) { const hp = Math.max(0, Number(hingeShownHp(e)) || 0); /* the Hinge Pair: its shared life (a lone hit is taken back) */ if (e._dnHp !== undefined && hp < e._dnHp && !e.illusion) { const cr = Math.min(e._dnHp - hp, Number(e._crippleDealt) || 0); if (cr >= 1) add(e.x + .5, e.y - .1, cr, "cripple"); add(e.x + .5, e.y - .1, e._dnHp - hp - cr, "dealt"); } e._dnHp = hp; } // Cripple damage (cripple.ts) rises in its own colour
     const p = this.player, hp = Math.max(0, Number(p.hp) || 0); if (this._dnPlayer !== undefined && hp < this._dnPlayer && this._dnArea === this.areaId()) add(p.x + .5, p.y - .2, this._dnPlayer - hp, "taken"); this._dnPlayer = hp; this._dnArea = this.areaId();
     while (list.length && (now - list[0].born > D.life || list.length > D.cap)) list.shift();
   }
@@ -11792,6 +11803,7 @@ export class Game {
       if (e.hoopwarden) hoopLandHit(this, e, actual); /* the Hoopwarden: flat or stalled, its window's extra (hoopwarden.ts) */
       if (e.hitchcrown) hitchLandHit(this, e, actual); /* the Hitchcrown: in the air, unhorsed or on a staggered host, its window's extra; a blow in the air knocks it down (hitchcrown.ts) */
       if (usurperOn(this, now) && !e.dead && e.hp > 0) { const x = Math.round(actual * USURPER.damage); if (x > 0) { e.hp = Math.max(0, e.hp - x); if (e.hp <= 0) { e.dead = true; this.defeatEnemy(e); } } } /* Usurper (the Hitchcrown's Echo): its window's share more on every blow */
+      if (hasEcho(this.save, "hingePair") && !e.dead && e.hp > 0) { const x = pairingExtra(this, e, actual, now, PAIRING); if (x > 0) { e.hp = Math.max(0, e.hp - x); if (e.hp <= 0) { e.dead = true; this.defeatEnemy(e); } } } /* Pairing (the Hinge Pair's Echo): a second foe struck within its window takes its share more */
       if (e.croc) crocLandHit(this, e, actual, src); /* a crocodile: an eye hit surfaces it, a charged one flips or downs it, its window's extra (croc-hooks.ts) */
       if (isMeleeSource(src)) bruiserMeleeHit(this, e, actual, now); /* Closed Circuit, the Foundry Bailiffs' Echo: melee hits only (bruiser-echo.ts) */
       lemurLandHit(this, e, actual, now, isMeleeSource(src)); /* the lemurs: the troupe roused, a catch fumbled, a limbless donor's extra; Borrowed Limbs on melee hits (lemur-hooks.ts) */
@@ -11832,6 +11844,7 @@ export class Game {
   }
   defeatEnemy(e) {
     if (unharmablePerson(e)) { keepPersonWhole(e); return; } // Tim (2026-11-20): a person is never felled by the Wayfarer's side (the skirmish's own kills never come here)
+    if (hingeSpare(this, e)) return; // the Hinge Pair: while the hinge holds, its life is shared and a blow goes through the paired rule (hinge-pair.ts)
     if (e.watcherBoss && this.watcherBreath(e)) return; // the Watcher's arc, step 9: its last breath asks for Touch (watcher-fight.ts watcherBreathHold)
     this.syncAstralClone(e);
     if (e.dinoHerder != null && !e.herdLoosed && this.area === "dungeon" && this.map?.dinoWilds) { e.herdLoosed = true; let n = 0; for (const q of this.enemies) if (q !== e && !q.dead && q.dinoWild && q.dinoArea === e.dinoHerder) { q.aggro = true; q.dinoHerded = false; n++; } if (n) this.message = DINO_WILDS.text.herdLoose; } // a Bonewild herder falls: its herd loses its squad (dinoHerded) and breaks loose, each alone (dino-wilds.ts DINO_WILDS.herders)
@@ -11974,7 +11987,7 @@ export class Game {
     this.save.currency += marks;
     const oldHp = this.save.maxHp,
       oldStamina = this.save.maxStamina,
-      xpGain = Math.round((e.seaKind ? SEA_CREATURES[e.seaKind].xp : e.boss ? 35 : 10) * Math.max(1, Number(e.xpMultiplier) || 1) * rankXp(e) * (e.strongField ? STRONG_FIELD.xp : 1) * (e.hoopwarden ? HOOP.rewards.xp : 1) * (e.hitchcrown && !e.noRewards ? HITCH.rewards.xp : 1)), // 2026-12-21: a strong field monster is worth more (monster-pack.ts STRONG_FIELD)
+      xpGain = Math.round((e.seaKind ? SEA_CREATURES[e.seaKind].xp : e.boss ? 35 : 10) * Math.max(1, Number(e.xpMultiplier) || 1) * rankXp(e) * (e.strongField ? STRONG_FIELD.xp : 1) * (e.hoopwarden ? HOOP.rewards.xp : 1) * (e.hitchcrown && !e.noRewards ? HITCH.rewards.xp : 1) * (e.hingePair && !e.noRewards ? HINGE.rewards.xp : 1)), // 2026-12-21: a strong field monster is worth more (monster-pack.ts STRONG_FIELD)
       levels = awardExperience(this.save, xpGain); this.hatchlingFeed(xpGain); if (String(e.id).startsWith("hatchling-guard:")) this.hatchGuardDown(e); // the hatchling grows from fights he is out for // 651: champions and rares give more // release 399: harder (farther, deeper) foes give more
     if (levels) {
       this.player.hp = Math.min(
@@ -11993,6 +12006,7 @@ export class Game {
     if (e.fracRank) for (let i = 0; i < (e.fracRank === "rare" ? 2 : 1); i++) this.obtainDrop(e.kind); // champions and rares drop more
     if (e.hoopwarden && !e.noRewards) for (let i = 0; i < HOOP.rewards.drops; i++) this.obtainDrop(e.kind); // the Hoopwarden: a mid-boss's spoils (HOOP.rewards)
     if (e.hitchcrown && !e.noRewards) for (let i = 0; i < HITCH.rewards.drops; i++) this.obtainDrop(e.kind); // the Hitchcrown: a mid-boss's spoils (HITCH.rewards)
+    if (e.hingePair && !e.noRewards) for (let i = 0; i < HINGE.rewards.drops; i++) this.obtainDrop(e.kind); // the Hinge Pair: each mask's share of a mid-boss's spoils (HINGE.rewards)
     if (e.strongField && !e.noRewards) for (let i = 0; i < STRONG_FIELD.drops; i++) this.obtainDrop(e.kind); // 2026-12-21: and so does a strong field monster (STRONG_FIELD.drops)
     { const step = threatStep(this.save); if (step && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:${THREAT_SIGIL.stream}:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < THREAT_SIGIL.loot * step * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // the Threat Sigil: +10% gear drops a step, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
@@ -12008,6 +12022,7 @@ export class Game {
     const kinHold = e.riteKin ? riteKinHold(this.save) : null, kinPaid = kinHold ? e.noRewards : undefined; if (kinHold) e.noRewards = true; // RITE_KIN: a rite's kin is never noted as felled and teaches no Echo (put back after echoDrop)
     if (e.croc) crocSlain(this, e); // a crocodile: its hold and hazards go; never laid again (croc-burrow.ts save.crocs)
     hoopSlain(this, e); // the Hoopwarden: its spokes and marks go; never laid again (hoopwarden.ts save.hoops)
+    hingeSlain(this, e); // the Hinge Pair: a mask's pools gone; never laid again (hinge-pair.ts save.hingePairs)
     hitchSlain(this, e); // the Hitchcrown: its host let go, its darts and marks gone; never laid again (hitchcrown.ts save.hitchcrowns)
     { const taught = bruiserSlain(this, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; if (!taught.old) journalOnce(this.save, `echo:${taught.id}`, taught.text, taught.name); } } // the Foundry Bailiffs: a robot noted; the last of a trio pays its Echo, Closed Circuit, once (bruiser-hooks.ts)
     { const salvage = skyWhaleSlain(this, e); if (salvage) this.glyphNotice = `${salvage.title}: ${salvage.detail}.`; }
