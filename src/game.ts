@@ -63,7 +63,7 @@ import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.ts";
 import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, leaveSkiffAtDoor, reboardAtDoor, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, steer, ensureBoatState, takeSpare } from "./boats.ts";
 import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.ts";
 import { canSwim, swimsThrough, isSwimmableKind, tidemantleTrial, grantTidemantle, swimUpkeep, dungeonWaterToll, TIDEMANTLE, mireSpeed, rotTick, healthCeiling, clearRot, MIRE, ensureRot, rotCap } from "./water-traversal.ts";
-import { createCombatant, dodge, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE, setWayfarerBoost } from "./combat.ts";
+import { createCombatant, dodge, dodgeGuarded, extendDodgeGuard, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE, setWayfarerBoost } from "./combat.ts";
 import {
   applyInteraction,
   validActions,
@@ -119,7 +119,8 @@ import { sectionAtlasColor } from "./atlas-colors.ts";
 import { SEED_REALMS, realmSeedKinds, realmOfSeed, seedRealmId, isSeedRealmId, generateSeedRealm, seedRealmFallback, realmDestination, dropSeedRealms, realmCacheFind, realmViscera } from "./seed-realms.ts"; // seed realms
 import { roofDeckAt, roofDeckById, roofDeckIndex, roofDecksOfTile, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.ts"; // roof decks (Tim, 2026-11-12)
 import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, consumeSeed, seedFindRoll, seedFindFlag, seedHopTarget, validOpalPassage, ensureSeeds } from "./skylands.ts";
-import { SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.ts";
+import { SKY_ANGELS, angelTune, angelPinned, stampSkyAngels, perchLead } from "./sky-angels.ts"; // the Skylands' angels (Tim, 2026-12-26)
+import { skyAngelPerch, SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, SKY_GRAND, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.ts";
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, normalizeToolSwing, SWEEP_FREEZE, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
 import { weaponKey, generateItem, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.ts";
@@ -127,7 +128,7 @@ import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey, moonPha
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE, AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, autoSalvageRowVerdict } from "./smithy.ts";
 import { SLING, ensureSling } from "./sling.ts"; // auto-salvage: a kept drop the full pack would salvage goes to the sling when it has room // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
-import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
+import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, BRAMBLE_WAKE, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
 import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
 import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard, MOVE_CEILING } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
 import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageBurst, aerialStepBlocked } from "./constellation.ts"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
@@ -148,7 +149,7 @@ import{ELITE_KINDS,eliteVariant,ensureEliteState,eliteStateInPlace,recordPortalP
 import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshViewportBoard,generatedHuntSpawn,foundryCandidate,foundryEncounter,validateFoundryCandidate,activeViewportHunt,completeViewportHunt,recordViewportArrival,domainEncounterPlan,completeDomainBoss,manifestationMechanics,ensureHuntInstance,beginHuntInstance,abandonHuntInstance,completeHuntInstance,cleanupHuntInstance,recordPeoplePlace,resolveHuntDestination}from'./foundry.ts';
 import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.ts';
 import{RESEARCH,noteCodexSeen,noteCodexKill,noteCodexMove}from'./bestiary-lore.ts';/* the Bestiary's research: creatures met, kills and moves seen (save.codex, additive) */
-import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,populateDungeonEncounters,DUNGEON_ACTIVE_CAP,footFlood}from'./arenas.ts';
+import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,generateSkyIslesGrand,populateDungeonEncounters,DUNGEON_ACTIVE_CAP,footFlood}from'./arenas.ts';
 import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,revealDungeonSight,dungeonSightOf,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.ts';
 import{ensureSceneState,queueScene}from'./scenes.ts';
 import { holdLens } from "./crown-finale-run.ts"; // the Queen's Lens held up (a fourth way through the Lid)
@@ -169,7 +170,7 @@ import { CRATER_GATE, robotHeld } from "./crater-gate.ts"; // 2026-11-30 (Tim): 
 import { KEEPS, keepHere, buildKeep, ARCOLOGY, arcologyHere, buildArcology, exitsOpen } from "./keeps.ts";
 import { TALL_TOWERS, towerHere, placeTower, isTowerId, parseTowerId, generateTowerInterior, tierOf as towerTierOf, lookOut, towerCachePay, ensureSeedHunts, seedHuntCandidates, seedHuntKind, seedHuntWeights, seedHuntWhere, seedHuntPick, seedHuntAt, huntHeading, huntText } from "./tall-towers.ts"; // tall towers (the Upwells)
 import { BUILDINGS, INTERIOR_TERRAIN, buildingHere, buildingHereV2, placeBuilding, placeBuildingV2, isBuildingId, generateBuildingFloor, buildingArrival, buildingScale, parseBuildingId, ROOF_EXIT, roofExitSpot, roofLanding, TOWER_SEAL, towerUnsealed, towerSealText } from "./great-buildings.ts";
-import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewAimLive, closeViewAimPoint, closeViewAimLook, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed, MOVE_CAMERA } from "./close-view.ts"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
+import { closeViewOccludedOnEntry, closeViewShowing, closeViewAimYaw, closeViewStickYaw, closeViewAimLive, closeViewAimPoint, closeViewAimLook, closeViewApplies, overworldCloseViewApplies, closeViewOn, closeViewPlaceAllowed, MOVE_CAMERA } from "./close-view.ts"; // Close View places (2026-11-11): "The view is occluded." on entering a refused place
 import { outdoorLevelHeight } from "./close-view-outdoor.ts"; // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): a level's drawn height outdoors
 import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding } from "./close-view-room-routing.ts";
 import { COMPOUNDS, compoundHere, placeCompound, isCompoundId, generateCompoundFloor, parseCompoundId, compoundVersionOf } from "./compounds.ts";
@@ -202,6 +203,7 @@ import { MIRE_CROCS, mireCrocSpawns } from "./mire-croc.ts"; // the Loamwake
 import { IRON_CROCS, ironCrocSpawns } from "./iron-croc.ts"; // the Augerjaw
 import { MIRE_GROUND, grantBeastPassive, electroDodge, mireWalkDive, mireUnder, mireSurfaceSpot, surfaceMire, augerLeap, augerOwned, groundJump, tickBeastPassives, beastPassivesLeave, savedBeastPassives, restoreBeastPassives } from "./beast-passive-run.ts"; // the lesser beasts' passives: Electroshock, Mire Walk, Auger Leap (Tim, 2026-12-12)
 import { crocWorld, crocMayStep, crocGrabInput, crocLandHit, crocSlain } from "./croc-hooks.ts"; // the crocodiles: thin hooks only
+import { HOOP, HOOP_SPAWN, hoopSpawns, hoopSlainBefore, tuneHoop, hoopWorld, hoopFell, hoopSlain, hoopLandHit, hoopRestore } from "./hoopwarden.ts"; // the Hoopwarden (Tim, 2026-12-26)
 import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser, tuneCrossingBruiser } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.ts"; // their hooks: thin, one line each
 import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
@@ -270,6 +272,7 @@ import { thrallEligible, thrallClassOf, startThrall } from "./machine-thralls.ts
 import { buildDomain, domainWait, domainArrival } from "./far-domains.ts";
 import { ROOF_DWELLERS, roofSpawns, roofTick, tuneDweller, useRoof } from "./roof-dwellers.ts"; // the Pentagon roofs' dwellers
 import { HAUNT, hauntPlan, hauntSpawns, hauntKnot, splitDelay, curseDef, rollCurses, layCurse, curseBlocking, expireCurses, cursesOut, cursesIn, GLOOM_FINALE, gloomFinaleSpawn, gloomVitals, gloomOrbSpots, gloomDarkLevel } from "./haunts.ts";
+import { beastRotationMet, beastRotationSection } from "./world-beasts.ts"; // the rotation (POOL version 2)
 import { MIRE_HEART_VITALS, setBeastHealth, setBeastDamage, beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorldBeasts as ensureBeastsFor, WORLD_BEAST_IDS, beastProfileVitals, liveBeastReference, BEAST_PLAY, WORLD_BEASTS, BEAST_HOMES, BEAST_FOREST, CHRYSALIS, mothChrysalisFor, encounterMet, RETREAT, PURSUIT, retreatsUnderWay, replanRetreat, noteSectionVisit, BLOB_SPLIT, canPursue, pursued, pursuitSpawn, worldBeastFor, passingBeastFor, passingSeen, worldBeastHoldNote, BEAST_ENGAGEMENT, tuneWorldBeast, worldBeastSlain, worldBeastCaught, worldBeastEaten, worldBeastPlayerFell, worldBeastPatience, beastEngaged, keepBeastWounds, carryBeastWounds, takeCarriedWounds, keptThroughDungeonDeath, beginRetreat, beginDungeonRetreat, worldBeastForDungeon, retreatTarget, retreatPath, retreatCrossed, retreatEnded, worldBeastsLost, walkerReachableTiles, walkerRetreatDoors, applyVoidScars, consumeVoidTerrain, isMarineTile, marineTileOpen } from "./world-beasts.ts";
 import { questingBeastFor, questingBeastHoldNote, questingBeastWindow, questingBeastLeaves, questingBeastLost, tuneQuestingBeast, questingBeastSlain, questingBeastPlayerFell, ensureQuestingBeast } from "./questing-beast.ts";
 import { ensureLattice, grantCoordinates, latticeOpen, latticeCountLine } from "./transit-lattice.ts";
@@ -335,7 +338,7 @@ const remaining = (v, n) => Math.max(0, Number(v || 0) - n);
 // Wayfarer or the Game keeps, in one place. setPaused shifts all of them by the paused time, so nothing runs out while
 // paused; the RESUME lists are also saved as time remaining (playerRuntime.clocks) and restored on reload (exact resume).
 // Message throttles (…MessageAt, …HintAt) are left out on purpose: they only space out messages.
-export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
+export const PLAYER_CLOCKS = ["landRollUntil" /* FALL.rollPose, drawn only */, "echoHuskReadyAt" /* the King Cobra's Echo */, "echoMimicReadyAt" /* the Mimic Eye's Echo */, "echoNovaReadyAt" /* the Sun Titan's Echo, the Nova Lion */, "novaFlameUntil" /* its pour */, "cobraFrozenUntil" /* its husk's freeze, drawn only */, "castUntil", "attackReadyAt", "attackUntil", "actionVisualUntil", "primaryVisualUntil", "fistVisualUntil", "meleeUntil", "dodgeReadyAt", "invulnerableUntil", "dodgeUntil", "dodgeGuardReadyAt" /* DODGE_GUARD (combat.ts) */, "heldUntil", "stunnedUntil", "stunnedAt", "shockAt", "slowUntil", "confusedUntil", "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt" /* Dome Rush (echoes.ts PACHY_ECHO) */, "echoAnkyloAt" /* Eye of the Ankylosaurus: its next pulse (echoes.ts ANKYLO_ECHO) */, "dazeAt", "dazedUntil" /* the Pachycephalosaurus's daze (pachy.ts PACHY.daze) */];
 export const GAME_CLOCKS = ["gourdWardUntil", "gourdPerfectUntil", "gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdParryFlashAt", "gourdStormUntil" /* the Bender's Gourd (benders-gourd.ts): its ward, parry window, cooldowns, Riptide, Slipstream, the parry's flash and Storm Hands (GOURD_STORM) */, "jumpUntil", "jumpStart", "jumpBufferAt" /* MOVE_FEEL.jump.bufferMs */, "presetFlashAt" /* MOVE_FEEL.presetHold, drawn only */, "kiBlastReadyAt" /* the Ki Blast item's cooldown (ki-blast.ts) */, "severSharpUntil" /* Lava Slash's sharpened blade (SEVERED) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil" /* the Aether Orrery overload */, "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "parryFlashAt", "reflectFlashAt" /* Power Aegis: the perfect window, the empowerment, the flashes (drawn only) */, "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "unstickReadyAt", "_inkShieldAt", "lastCrownAt", "plungeRecoverUntil" /* jump attacks */, "hookImmuneUntil" /* the grab-free time after a Hookwing lets go (crown-hooks.ts) */];
 // Timers inside runtime objects: { owner: [fields] } on the Game, and on the player.
 export const GAME_NESTED_CLOCKS = { jumpRel: ["start"], moveCarry: ["at"], chainLast: ["at"] /* CHAIN */, presetHold: ["at"] /* MOVE_FEEL: the let-go's jump, the dodge's carry, Dodge's hold */, lockSeen: ["at"] /* AIM_RESOLVE: a pause keeps a hidden lock's last seen spot */, triceratopsDash: ["until"], triceratopsJump: ["start", "until", "drillUntil", "nextAt"] /* mounted contacts follow the same paused dodge/leap */, orbit: ["start"], fistCharge: ["start"], fistCombo: ["until"], fistBeat: ["at", "opens", "closes"] /* the rhythm window and its ball */, fistFlash: ["at"], fistRhythm: ["at"] /* Perfect Rhythm: the HUD cue of its last stack (its clock is update time) */, fistQueued: ["until"], fistReleaseIntent: ["expiresAt"], shadowClone: ["until"], pendingToolUse:["acceptedAt","releaseAt"], aimMark: ["until"], rite: ["started", "until", "nextAt", "waveAt"] /* waveAt: RITE_PACE, the last wave */, treeRise: ["start", "end", "nextRubble"], fracState: ["nextAt"], stalkFog: ["until"], ledgeHint: ["until"], fallen: ["until"], edgeHold: ["at"] /* perf pack P6 EDGE_HOLD: a wall-clock stamp */, plunge: ["start", "until"] /* jump attacks */ };
@@ -343,7 +346,7 @@ export const PLAYER_NESTED_CLOCKS = { echoCharge: ["until"], echoMist: ["until"]
 // Timers inside lists of runtime objects on the player: { list: [fields] } (release 737: the haunt curses).
 export const PLAYER_LIST_CLOCKS = { curses: ["until", "at"] };
 // Saved as ms remaining and restored on reload (the other player timers above are saved by their own playerRuntime fields).
-export const RESUME_PLAYER_CLOCKS = ["echoHuskReadyAt", "echoMimicReadyAt", "cobraFrozenUntil", "echoNovaReadyAt", "novaFlameUntil", "castUntil", "slowUntil", "confusedUntil", "heldUntil", "stunnedUntil", "dazedUntil" /* the daze's stars resume with its stun */, "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt", "echoAnkyloAt"];
+export const RESUME_PLAYER_CLOCKS = ["dodgeGuardReadyAt" /* DODGE_GUARD (combat.ts): the recharge */, "echoHuskReadyAt", "echoMimicReadyAt", "cobraFrozenUntil", "echoNovaReadyAt", "novaFlameUntil", "castUntil", "slowUntil", "confusedUntil", "heldUntil", "stunnedUntil", "dazedUntil" /* the daze's stars resume with its stun */, "echoVoidReadyAt", "echoPounceUntil", "echoWardReadyAt", "echoResolveReadyAt", "echoMirrorReadyAt", "echoGolemArmUntil", "echoGolemUntil", "echoGolemReadyAt", "echoAnkyloAt"];
 export const RESUME_GAME_CLOCKS = ["gourdWardReadyAt", "gourdVortexReadyAt", "gourdRiptideUntil", "gourdSlipUntil", "gourdStormUntil" /* the Bender's Gourd: the ward's recharge, the vortex's cooldown, Riptide, Slipstream and Storm Hands (benders-gourd.ts) */, "toolReadyAt", "golemReadyAt", "orreryLockUntil", "aegisUntil", "aegisLockUntil", "aegisPerfectUntil", "powerAegisUntil", "boxingUntil", "imbueUntil", "essenceUntil", "pactUntil" /* Heavenly Pact (brawler-spells.ts HEAVENLY_PACT) */, "fistRecoverUntil", "inkUntil", "subDiveUntil", "_inkShieldAt", "plungeRecoverUntil"];
 // Lists of runtime records on the Game whose clocks a pause shifts (the Hammerfall's twin golems, tool-hammerfall.ts).
 export const GAME_LIST_CLOCKS = { golems: ["start", "nextAt", "sinkAt", "punchAt"] };
@@ -368,7 +371,7 @@ export const EQUIPMENT_CAPACITY = 60;
 // (its opening is history.skyChest, paid once) and places no round.
 export function skyRoundSpawns(map, id, wave, boss) {
   const I = map.skyIsles, k = isleOfRound(wave, map.skyPlan.length, I.length), q = I[Math.min(k, I.length - 1)];
-  return skylandWave(id, wave, q.open, { x: q.x, y: q.y }, boss, map.skyPlan);
+  return perchLead(map, Math.min(k, I.length - 1), skylandWave(id, wave, q.open, { x: q.x, y: q.y }, boss, map.skyPlan, map.objects), skyAngelPerch); // map.objects: an angel run's foes stand off them (sky-angels.ts angelOpen); its lead on a perch of the island (skylands.ts skyAngelPerch)
 }
 function dressSkyIsles(map, id, save, boss) {
   const h = save ? dungeonHistory(save, id) : {}, tier = skylandTierOf(id), n = map.skyIsles.length;
@@ -385,7 +388,7 @@ function dressSkyland(map, id, save = null) {
   const pact = save ? dungeonHistory(save, id).skyPact || null : null; // release 682: the Divine Viscera offered for this challenge
   map.skyPlan = skylandPlan(id, save, boss, pact); if (pact) map.skyPact = { ...pact }; if (mode) Object.assign(map, { skyMode: mode, skyCloud: true, weather: "sunbreak" });
   if (map.skyIsles) return dressSkyIsles(map, id, save, boss); // 2026-11-30: on islands
-  map.enemySpawns = skylandWave(id, 0, map.skyOpen, map.objective || { x: width / 2, y: 11 }, boss, map.skyPlan);
+  map.enemySpawns = skylandWave(id, 0, map.skyOpen, map.objective || { x: width / 2, y: 11 }, boss, map.skyPlan, map.objects);
 }
 // Release 593 (Tim, 2026-10-30: "the whole dungeon should just be made pretty much a chasm with just bridges... walkways and
 // some larger platforms... if you step off, you die... maybe there's some walls"): a share (`CHASM.chance`) of ordinary
@@ -953,7 +956,7 @@ export function generatePinnedDungeon(save, id, options = {}) {
   // Dive generator pinned per history: 1 = the release-107 Sunken Reach, 2 = themed grottoes (release 108).
   if (isArenaRun(id)) map = generateListenerArena(save.seed, id); // release 375: the Listening Hall
   else if (id.startsWith('dive:')) map = (history.diveGenerator ?? 1) >= 2 ? generateGrotto(save.seed, id) : generateDiveSite(save.seed, id);
-  else if (/^(arena:|hunt-arena:|hunt-instance:|skyland:)/.test(id)) { map = isSkyland(id) && skyIslesOf(id) >= 2 ? generateSkyIslands(save.seed, id, { islands: skyIsleCount(id, save), cleared: !!history.resolved, layout: SKY_ISLES.layout }) /* 2026-11-30: a run named :v2 is on islands */ : generateBespokeArena(save.seed,id,{kind:id.startsWith('arena:')?'persistent':'temporary',cleared:!!history.resolved}); if (isSkyland(id)) dressSkyland(map, id, save); } // release 571: a Skyland is a temporary arena run in waves
+  else if (/^(arena:|hunt-arena:|hunt-instance:|skyland:)/.test(id)) { map = isSkyland(id) && skyIslesOf(id) >= SKY_GRAND.version ? generateSkyIslesGrand(save.seed, id, { islands: skyIsleCount(id, save), cleared: !!history.resolved }) /* 2026-12-26: a run named :v3 on the grand islands */ : isSkyland(id) && skyIslesOf(id) >= 2 ? generateSkyIslands(save.seed, id, { islands: skyIsleCount(id, save), cleared: !!history.resolved, layout: SKY_ISLES.layout }) /* 2026-11-30: a run named :v2 is on islands */ : generateBespokeArena(save.seed,id,{kind:id.startsWith('arena:')?'persistent':'temporary',cleared:!!history.resolved}); if (isSkyland(id)) dressSkyland(map, id, save); } // release 571: a Skyland is a temporary arena run in waves
   else if (isPentagonFinaleId(id)) { if (history.finaleFloor === undefined) history.finaleFloor = fresh ? PENTAGON.finale.floor : 1; map = generatePentagonFinale(save.seed, id, history.finaleFloor); history.gatePredatorSpawnThreshold = 0; } // the walkway's generator pinned (1: stars you cannot step onto; 2: a drop) // the Pentagon's finale: a walk among the stars (PENTAGON.finale)
   else if (isPentagonArenaId(id)) { map = pentagonArenaIn(save, id); history.gatePredatorSpawnThreshold = 0; } // the Pentagon's finale arena, before the walk (pentagon-arena.ts)
   else if (isPentagonId(id)) {
@@ -1306,7 +1309,7 @@ export const DODGE_BURST = Object.freeze({
   stack: .25, radiusPer: .1, maxRadius: 4.5, thunderPool: 12,
   reach: Object.freeze({ ref: 1.7, share: .5 }),
   emberBurn: Object.freeze({ seconds: 2, share: .15 }),
-  echoInc: .1, boosters: Object.freeze(["thunderhorn", "briarStag", "stalker"]), echoPops: Object.freeze(["tremorWorm", "voidWalker"]),
+  echoInc: .1, boosters: Object.freeze(["thunderhorn", "stalker"]), echoPops: Object.freeze(["tremorWorm", "voidWalker", "briarStag"]), // 2026-12-27: Bramble Wake (briarStag) a pop source, no longer a booster
 });
 // Tim 2026-11-25 (stuck aim: "I had locked onto [the Stalker] and the shots weren't firing at him"): a shot's aim is resolved
 // lock first. A lock whose foe has just hidden or turned untargetable (the Stalker's lurk, veil, mirage, mist and tide) still
@@ -2673,7 +2676,7 @@ export function coherenceSpots(map) {
   return (map.objects || []).filter((o) => (o.kind === "dungeon" && o.buildingDoor && (o.labyrinthDoor || ((o.dungeonType === "greatBuilding" || o.dungeonType === "compound") && !o.roofHatch && !o.breachDoor && o.enterAt !== "court" && o.enterAt !== "roof"))) || (o.kind === "ruinMarker" && o.landscapeSummit) || (o.kind === "shack" && o.entrances?.length)).map((o) => o.kind === "shack" ? o.entrances[0] : { x: o.x, y: o.y });
 }
 // Spawns settleSpawns leaves where they stand: sea creatures, guards and residents of buildings, bosses and story creatures.
-export const coherenceKeeps = (e) => !!(e.landCrab /* the Land Crab chose its dry ground (land-crab.ts landCrabSpawns) */ || e.croc /* a crocodile chose its soft ground (croc-burrow.ts crocSpawns) */ || e.bruiser /* the Foundry Bailiffs chose their open ground (bruisers.ts bruiserSpawns) */ || e.lemurTroupe /* a lemur troupe chose its tree (lemurs.ts lemurSpawns) */ || e.ambient || e.passiveBehavior || e.courtyardGuard || e.buildingGuard || e.buildingGuardian || e.shelterAmbush || e.districtResident || e.boss || e.elite || e.worldBeast || e.questingBeast || e.domainId || e.gatePredator || e.encounterSpawn || e.kind === "npc" || e.kind === "mireLeech" || isSeaKind(e.kind));
+export const coherenceKeeps = (e) => !!(e.landCrab /* the Land Crab chose its dry ground (land-crab.ts landCrabSpawns) */ || e.croc /* a crocodile chose its soft ground (croc-burrow.ts crocSpawns) */ || e.hoopwarden /* the Hoopwarden chose its open ground (hoopwarden.ts hoopSpawns) */ || e.bruiser /* the Foundry Bailiffs chose their open ground (bruisers.ts bruiserSpawns) */ || e.lemurTroupe /* a lemur troupe chose its tree (lemurs.ts lemurSpawns) */ || e.ambient || e.passiveBehavior || e.courtyardGuard || e.buildingGuard || e.buildingGuardian || e.shelterAmbush || e.districtResident || e.boss || e.elite || e.worldBeast || e.questingBeast || e.domainId || e.gatePredator || e.encounterSpawn || e.kind === "npc" || e.kind === "mireLeech" || isSeaKind(e.kind));
 // WG-10: where a castle or a Pentagon was built over a great tree or a stand of great mushrooms, the tree or the stand goes
 // whole (its flag, its cache and what stood on it), so no half tree, no capless cache and no journal note for caps that are gone.
 export function dropOverwritten(map) {
@@ -2969,6 +2972,12 @@ export function updateProjectiles(
           p.ricochet -= 1; p.returning = true; if (p.legRange > 0) p.legDist = 0; // the ricochet is the shot's turn: it does not turn again later (a Spindle's new leg starts here)
           if (onRicochet) onRicochet(p, bx || both ? -Math.sign(odx) : 0, by || both ? -Math.sign(ody) : 0);
           continue;
+        }
+        // Rebound (beast-passives.ts REBOUND, the Hoopwarden's passive): a thrown tool shot with a rebound left turns off a wall inside the map,
+        // once, and flies on (a boomerang's own turn comes first, a grenade bursts, the section's edge is a seam)
+        if (p.rebound > 0 && !p.hostile && p.path !== "boomerang" && nx >= 0 && ny >= 0 && nx < width && ny < map.tiles.length / width) {
+          const bx = !projectileTileOpen(map, width, nx, p.y), by = !projectileTileOpen(map, width, p.x, ny), both = !bx && !by;
+          if (bx || both) p.dx = -p.dx; if (by || both) p.dy = -p.dy; p.rebound -= 1; continue;
         }
         if (p.path === "boomerang" && !p.returning) {
           p.returning = true;
@@ -4138,6 +4147,7 @@ export class Game {
       dodgeReadyAt: now + s.playerRuntime.dodgeCooldown,
       invulnerableUntil: now + s.playerRuntime.invulnerability,
       dodgeUntil: now + s.playerRuntime.dodgeMotion,
+      ...(s.playerRuntime.dodgeUnguarded === true ? { dodgeUnguarded: true } : {}), // DODGE_GUARD (combat.ts)
       ...(s.playerRuntime.nimbusDodge === true ? { nimbusDodge: true, dodgeMs: NIMBUS.dodge.ms } : {}), // the Nimbus (nimbus.ts): a resumed dodge keeps its pace and length
       dodgeX: s.playerRuntime.dodgeX || 0,
       dodgeY: s.playerRuntime.dodgeY || 0,
@@ -4976,7 +4986,7 @@ export class Game {
         ...(prior ? (prior.skyVersion ? { skyVersion: prior.skyVersion } : {}) : { skyVersion: SKYLANDS.version }), // release 571: Sky Stairs only in sections first seen from now on
         ...(prior ? (prior.skyPlace ? { skyPlace: prior.skyPlace } : {}) : { skyPlace: SKY_PLACE.version }), // release 672: where Sky Stairs stand, pinned per section
         ...(prior ? (prior.starPlace ? { starPlace: prior.starPlace } : {}) : this.save.explored?.[key] ? {} : { starPlace: CHASM.place }), // the Starfield placement (wonders.ts STARFIELD_ROLL): new ground only
-        ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { triceratopsHerdVersion: TRICERATOPS_HERDS.version, pachyAmbushVersion: PACHY_AMBUSH.version, landCrabVersion: LAND_CRABS.version, mireCrocVersion: MIRE_CROCS.version, ironCrocVersion: IRON_CROCS.version, lemurVersion: LEMUR_SPAWN.version } : {}), // the lemurs (lemurs.ts LEMUR_SPAWN): new ground only // the Pachycephalosaurus's rock ambush (pachy.ts): new ground only
+        ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { triceratopsHerdVersion: TRICERATOPS_HERDS.version, pachyAmbushVersion: PACHY_AMBUSH.version, landCrabVersion: LAND_CRABS.version, mireCrocVersion: MIRE_CROCS.version, ironCrocVersion: IRON_CROCS.version, lemurVersion: LEMUR_SPAWN.version, hoopVersion: HOOP_SPAWN.version /* the Hoopwarden (hoopwarden.ts HOOP_SPAWN): new ground only */ } : {}), // the lemurs (lemurs.ts LEMUR_SPAWN): new ground only // the Pachycephalosaurus's rock ambush (pachy.ts): new ground only
         ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] && stalkerUnlocked(this.save, apertureTier(this.save.perception?.aperture || 0)) ? { bruiserVersion: BRUISER_SPAWN.version } : {}), // the Foundry Bailiffs (bruisers.ts): new ground only, once the Wayfarer has the Stalker's tier
         ...(prior ? {} : { skySummitVersion: SKY_SUMMIT.version }), // old tree doors retain their original routes
         ...(prior ? {} : { wayfarerDreadVersion: dreadGroundVersion(this.save) }), // the Wayfarer's dread (lore.ts WAYFARER_DREAD): new ground only; raised (WAYFARER_DREAD.watched) on ground first seen after the Watcher's ending
@@ -5017,6 +5027,7 @@ export class Game {
     if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.bruiserVersion; if (v) for (const q of bruiserSpawns(this.map, this.save.seed, this.rx, this.ry, v, ironMachineGround(this.map, this.save.seed, this.rx, this.ry))) if (!bruiserSlainBefore(this.save, q.id) && !this.map.enemySpawns.some((e) => e.id === q.id)) this.map.enemySpawns.push(q); } // the Foundry Bailiffs: all three (those not yet felled), on new land, never beside a lesser beast (bruisers.ts bruiserSpawns)
     if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.lemurVersion; if (v) for (const q of lemurSpawns(this.map, this.save.seed, this.rx, this.ry, v)) if (!lemurSlainBefore(this.save, q.id) && !this.map.enemySpawns.some((e) => e.id === q.id)) this.map.enemySpawns.push(q); } // the lemurs: a troupe (those not yet felled) round a tree on new wooded, wet or snowy land (lemurs.ts lemurSpawns)
     if (area === "overworld") this.map.enemySpawns.push(...triceratopsHerdSpawns(this.map, this.save.seed, this.rx, this.ry, this.save.atlas?.[`${this.rx},${this.ry}`]?.triceratopsHerdVersion));
+    if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.hoopVersion; if (v) for (const q of hoopSpawns(this.map, this.save.seed, this.rx, this.ry, v, ironMachineGround(this.map, this.save.seed, this.rx, this.ry))) if (!hoopSlainBefore(this.save, q.id) && !this.map.enemySpawns.some((e) => e.id === q.id)) this.map.enemySpawns.push(q); } // the Hoopwarden: last of the lesser beasts, on new sand, canyon or Calcine ground, never beside another (hoopwarden.ts hoopSpawns)
     if(area==="overworld")populateOverworldPack(this.map,this.save.seed,this.rx,this.ry,{safe:settlementSanctuary(this.map,this.rx,this.ry,this.save),fits:this._coherence?creatureSpot(this.map,creatureRegions(this.map)):null});/* WG-08: new ground's extras stand where they can move */
     if(area==="overworld"&&this.farPocket)populatePocket(this.map,this.save.seed,this.rx,this.ry,this.farPocket); // release 715: a stag grove or a blob pocket
     if(area==="overworld"&&this.farRealm?.type==="ink")populateInk(this.map,this.save.seed,this.rx,this.ry); // release 719: the Ink Wastes
@@ -5143,6 +5154,7 @@ export class Game {
       if (!this.map.beastHotel && fracturedMode(this.save) && fractureSealed(this.save, this.fractureAreaKey(area))) for (const saved of s.enemies || []) if (fracturedSurvivor(saved) && this.enemies.length < RESUME_KEEP.cap && !this.enemies.some((e) => e.id === saved.id)) { const restored = { ...saved, ai: { ...saved.ai } }; ensureAI(restored); resetPackRuntime(restored); this.enemies.push(restored); } // exact resume (QA soak, 2026-12-11): a sealed area lays no packs, so the Fractured packs left standing when its Warden fell come back from the save as they were, not lost on reload
       queenRestore(this, s.enemies); // the Machine Queen's reinforcement thralls come back as they were (bounded)
       this.settleCanopyActors(); // CANOPY_LIFE: a canopy creature saved mid-leap lands where it was going; one whose deck is gone goes home
+      hoopRestore(this, s.enemies, (r) => { ensureAI(r); resetPackRuntime(r); }); // the Hoopwarden's second half, made at run time, comes back as it was while its wheel's spawn is here (hoopwarden.ts)
       bruiserRestore(this, s.enemies, (r) => ensureAI(r)); // the Foundry Bailiffs' sentry, made at run time, comes back as it was while its trio stands (bruiser-hooks.ts)
       if(this.map?.watcherArena)for(const saved of s.enemies||[])if(saved.watcherReflection&&!saved.dead&&!isTombstone(saved)&&this.enemies.filter(q=>q.watcherReflection&&!q.dead).length<WATCHER_FIGHT.caps.reflections&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai},...(saved.spread?{spread:{...saved.spread}}:{})};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // the Watcher's arc, step 7: its reflections, made at run time, come back as they were (bounded)
       if(this.map?.watcherArena&&this.enemies.some(e=>e.watcherBoss&&!e.dead&&e.watcherFight?.breath)&&!this.map.objects.some(o=>o.kind==="watcherTouch"))this.map.objects.push(watcherTouchObject()); // the Watcher's arc, step 9: on its last breath, the Touch is laid again at the pupil
@@ -5296,7 +5308,7 @@ export class Game {
           );
     }
     { const key = `${this.rx},${this.ry}`, first = area === "overworld" && (!this.save.explored[key] || this.save.worldSteward?.lastSection == null); // the steward counts a section's systems on its first visit only (QA soak, 2026-12-11: a reload or launch counted them again); the explored record is the visit record
-      if (area === "overworld") this.save.explored[key] = true; recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
+      if (area === "overworld") { if (!this.save.explored[key]) beastRotationSection(this.save); /* the rotation (world-beasts.ts POOL.rotation) counts new sections */ this.save.explored[key] = true; } recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
     this.placeCaches(); // world caches (world.ts WORLD_CACHES): last, over the place as loaded; new ground and new crossings only
     this.placeHatchRescue(); // the hatchling's rescue site (hatchling.ts): the pen and its guards, over the place as loaded
     calcinePlace(this); // the Calcine's outer quests (calcine-run.ts): the chain's beginning on arrival, the Tithe-Wagon, the sluice, the Saggars
@@ -5364,7 +5376,7 @@ export class Game {
       if (e.blobletOf) e.aggro = true; // their homing runs in the pack brain's active branch
       e.seepAge = (e.seepAge || 0) + dt; const g = 1 + Math.min(M.seepGrowMax, e.seepAge / M.seepGrow), base = e.seepBase || (e.seepBase = { hp: e.maxHp, scale: e.scale || 1 });
       const maxHp = Math.round(base.hp * g); if (maxHp > e.maxHp) { e.hp += maxHp - e.maxHp; e.maxHp = maxHp; } e.scale = base.scale * (.8 + .4 * g);
-      if (Math.hypot(e.x - p.x, e.y - p.y) < .45 + .25 * g && now > (e.seepBiteAt || 0) && now > (p.invulnerableUntil || 0) && now >= (p.dodgeUntil || 0)) { e.seepBiteAt = now + M.contactEvery * 1000; p.hp -= Math.round(M.contact * g); p.invulnerableUntil = now + 350; applyPoison(es, M.poison[0], M.poison[1]); }
+      if (Math.hypot(e.x - p.x, e.y - p.y) < .45 + .25 * g && now > (e.seepBiteAt || 0) && now > (p.invulnerableUntil || 0) && !dodgeGuarded(p, now)) { e.seepBiteAt = now + M.contactEvery * 1000; p.hp -= Math.round(M.contact * g); p.invulnerableUntil = now + 350; applyPoison(es, M.poison[0], M.poison[1]); }
     }
     for (const t of this.map.objects) if (t.kind === "trap" && t.gas) { if (t.hits?.player && !t.gassed) { t.gassed = true; applyPoison(es, M.poison[0], M.poison[1]); } if (t.phase === "armed") t.gassed = false; } // the jets poison too
     if (st.found || !heart || !this.map.seepPools?.length || seeps.length >= M.seepMax) { this.mireTimer = 0; return; }
@@ -5529,6 +5541,7 @@ export class Game {
         dodgeCooldown: remaining(this.player.dodgeReadyAt, clock),
         invulnerability: remaining(this.player.invulnerableUntil, clock),
         dodgeMotion: remaining(this.player.dodgeUntil, clock),
+        ...(this.player.dodgeUnguarded === true && clock < (this.player.dodgeUntil || 0) ? { dodgeUnguarded: true } : {}), // DODGE_GUARD: a plain dash mid-flight stays plain
         ...(this.player.nimbusDodge === true && clock < (this.player.dodgeUntil || 0) ? { nimbusDodge: true } : {}), // the Nimbus (nimbus.ts): a dodge on the cloud, mid-flight
         dodgeX: this.player.dodgeX,
         dodgeY: this.player.dodgeY,
@@ -5857,13 +5870,13 @@ export class Game {
   // thunder, worm, rift, electro, boosters, emberPop, afterPop, thunderPop, wormPop, riftPop (one pop's damage, before the foe's
   // own scaling; 0 when the source is off), emberRadius, afterRadius, thunderRadius, wormRadius, riftRadius, thunderTargets, stagger }.
   dodgePopScale(now = this.lastUpdateNow || 0) {
-    const s = this.save, B = DODGE_BURST, out = (this._dodgePops ||= { damage: 1, radius: 1, increase: 0, popSources: 0, sources: 0, ember: false, afterimage: false, thunder: false, worm: false, rift: false, electro: false, boosters: 0, emberPop: 0, afterPop: 0, thunderPop: 0, wormPop: 0, riftPop: 0, emberRadius: 0, afterRadius: 0, thunderRadius: 0, wormRadius: 0, riftRadius: 0, thunderTargets: 0, stagger: 0 });
+    const s = this.save, B = DODGE_BURST, out = (this._dodgePops ||= { damage: 1, radius: 1, increase: 0, popSources: 0, sources: 0, ember: false, afterimage: false, thunder: false, worm: false, rift: false, electro: false, boosters: 0, emberPop: 0, afterPop: 0, thunderPop: 0, wormPop: 0, riftPop: 0, bramble: false, bramblePop: 0, brambleRadius: 0, emberRadius: 0, afterRadius: 0, thunderRadius: 0, wormRadius: 0, riftRadius: 0, thunderTargets: 0, stagger: 0 });
     const stats = characterStats(s), magic = Number(stats.magicBonus) || 0, lvl = Number(s.level) || 1, ag = armorGlyphBonus(s), kb = boardBurst(s, (this._dodgeBurstBoard ||= {})), K = APERTURE_BOARD.keystones.thunder;
     const ai = afterimageBurst(s);
     out.ember = this.area === "dungeon" && runHas(s, this.areaId(), "emberWake"); out.afterimage = !!ai; out.thunder = kb.base > 0;
-    out.worm = hasEcho(s, B.echoPops[0]); out.rift = hasEcho(s, B.echoPops[1]); out.electro = hasEcho(s, "landCrab");
+    out.worm = hasEcho(s, B.echoPops[0]); out.rift = hasEcho(s, B.echoPops[1]); out.bramble = hasEcho(s, B.echoPops[2]); out.electro = hasEcho(s, "landCrab");
     let boosters = 0; for (const id of B.boosters) if (hasEcho(s, id)) boosters++;
-    const pops = (out.ember ? 1 : 0) + (out.afterimage ? 1 : 0) + (out.thunder ? 1 : 0) + (out.worm ? 1 : 0) + (out.rift ? 1 : 0);
+    const pops = (out.ember ? 1 : 0) + (out.afterimage ? 1 : 0) + (out.thunder ? 1 : 0) + (out.worm ? 1 : 0) + (out.rift ? 1 : 0) + (out.bramble ? 1 : 0);
     const inc = Math.max(0, Number(ag.burstDamage) || 0) + kb.damage + B.stack * Math.max(0, pops - 1) + (out.electro ? ELECTROSHOCK.burst : 0) + B.echoInc * boosters;
     const sources = pops + boosters + (out.electro ? 1 : 0) + (keystoneOn(s, "afterimage") ? 1 : 0) + (boardStat(s, "burstDamage") > 0 ? 1 : 0);
     const prof = primaryProfile(s.equipment?.primary), reach = (Number(prof?.range) || B.reach.ref) * (Number(hostLoadout(s, "melee").mods?.range) || 1) * (1 + Math.max(0, Number(stats.attackReach) || 0));
@@ -5878,6 +5891,7 @@ export class Game {
     const echo = echoDamage(s) * out.damage;
     out.wormPop = out.worm ? amt(echo * UPHEAVAL.damage) : 0; out.wormRadius = out.worm ? rad(UPHEAVAL.radius * out.radius) : 0;
     out.riftPop = out.rift ? amt(echo * VOID_ECHO.damage) : 0; out.riftRadius = out.rift ? rad(VOID_ECHO.radius * out.radius) : 0;
+    out.bramblePop = out.bramble ? amt(echo * BRAMBLE_WAKE.share) : 0; out.brambleRadius = out.bramble ? rad(BRAMBLE_WAKE.radius * out.radius) : 0; // Bramble Wake (2026-12-27): an Echo pop, as the Upheavals: the Echo base × the shared bonus
     return out;
   }
   // A dodge was accepted: Ember Wake's and Afterimage's pops where it began, at once, each its own; Thunder Step's laid under foes
@@ -6465,7 +6479,7 @@ export class Game {
     const wall = this.clingWallAhead(nx, ny, air); if (wall < 0) return false;
     const anchor = Number.isFinite(this.wallKick?.anchor) ? this.wallKick.anchor : Math.floor(Math.min(air, ground) + 1e-6);
     const cap = this.rigClimbCap(anchor, lifted); if (air > cap + 1e-6) return false;
-    this.wallCling = { z: air, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y, climb: true, slide: false, vs: 0 }; this._clingMap = this.map; this.wallKick = null;
+    this.wallCling = { z: air, nx, ny, anchor, base: air, wall, lifted, x: p.x, y: p.y, climb: true, slide: false, vs: 0, at: now }; this._clingMap = this.map; this.wallKick = null;
     if (lifted) { this.skyAir = air; this.skyAirScale = tileLiftScale(tileUnder(this.map, w, p.x, p.y)) || 1; }
     this.deckHop = false; this.skyHopGap = false; this.keelLine = null;
     this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold);
@@ -6478,27 +6492,33 @@ export class Game {
   // Letting go, pushing off a side wall, the seconds spent, a dodge or a blow that moved the rider, the rig put off or the wall
   // gone: the rig SLIDES down the wall instead of falling (`slide`: easing up to `wallClimb.slide` levels a second, the stick
   // still moving it along), and sets the rider down on the ground at its foot with no fall at all. Never a drop from a climb.
+  // The stick as the screen shows it (2026-12-27, Tim's Close View report): the standard view's screen up is the world's -y; Close
+  // View hands the update a stick already turned by its camera (close-view.ts closeViewSteer), so screen up is where the camera
+  // looks. `side`: the wall runs up and down the screen (its normal across it). `tan`: the stick along the wall in the world.
   rigClimbSteer(c, x, y, dt, now, out) {
-    const C = WALL_CLING, W = STRIDER_RIG.wallClimb, p = this.player, m = Math.hypot(x, y), side = c.nx !== 0;
+    const C = WALL_CLING, W = STRIDER_RIG.wallClimb, p = this.player, m = Math.hypot(x, y);
+    const yaw = this.stickYaw ? Number(this.stickYaw()) : closeViewStickYaw(), cv = Number.isFinite(yaw), fx = cv ? Math.cos(yaw) : 0, fy = cv ? Math.sin(yaw) : -1; // stickYaw: a test's camera
+    const side = Math.abs(c.nx * -fy + c.ny * fx) > Math.abs(c.nx * fx + c.ny * fy) + 1e-9, sx = x * -fy + y * fx, sy = -(x * fx + y * fy);
+    const tx = c.ny !== 0 ? 1 : 0, ty = c.nx !== 0 ? 1 : 0, tan = x * tx + y * ty;
     out.x = 0; out.y = 0;
     if (this._clingMap !== this.map || !(p.hp > 0)) { this.wallCling = null; return out; }
     const moved = !(Math.abs(p.x - c.x) < 1e-6 && Math.abs(p.y - c.y) < 1e-6);
     if (!c.slide) {
       this.rigClimbT = Math.min(W.seconds, (this.rigClimbT || 0) + dt);
-      const off = side && Math.abs(x) >= Math.abs(y) && x * c.nx < -C.push; // pushed off a side wall
+      const off = side && Math.abs(sx) >= Math.abs(sy) && x * c.nx + y * c.ny < -C.push; // pushed off a side wall
       if (m <= C.dead || off || moved || !this.rigClimbReady(now) || this.clingWallAhead(c.nx, c.ny, c.base) < 0) { c.slide = true; c.vs = 0; }
     }
     const ground = this.elevationHere(p.x, p.y);
     if (c.slide) { // down the wall, quick and eased, along it with the stick; on the ground at its foot, no fall
       c.vs = Math.min(W.slide, (Number(c.vs) || 0) + W.slideEase * dt);
       c.z = c.lifted ? c.z - c.vs * dt : ground;
-      if (side) { if (Math.abs(y) > C.dead) out.y = y * W.along; } else if (Math.abs(x) > C.dead) out.x = x * W.along;
+      if (Math.abs(tan) > C.dead) { out.x = tx * tan * W.along; out.y = ty * tan * W.along; }
       if (!(c.z > ground + 1e-6)) { this.wallCling = null; this.skyAir = null; this.jumpFrom = ground; this.jumpUntil = Math.min(this.jumpUntil || 0, now); this.liftDrop = false; return out; } // landed at the wall's foot
       this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold); if (c.lifted) { this.skyAir = c.z; this.jumpFrom = c.z; }
       return out;
     }
     c.wall = this.clingWallAhead(c.nx, c.ny, c.base);
-    const up = m > C.dead ? -y / Math.max(m, 1) : 0, along = side ? 0 : (m > C.dead ? x : 0);
+    const up = m > C.dead ? (x * fx + y * fy) / Math.max(m, 1) : 0, along = side ? 0 : (m > C.dead ? tan : 0);
     if (up > W.into / 2 && c.lifted) {
       c.z = Math.min(this.rigClimbCap(c.anchor, true), c.z + W.speed * up * dt);
       const t = this.map.tiles[c.wall]; // the top: ground (not a solid block) no higher than it has climbed, stepped onto as from a jump's height
@@ -6507,7 +6527,7 @@ export class Game {
       c.z = Math.max(ground, c.z + W.speed * up * dt);
       if (!(c.z > ground + 1e-6)) { this.wallCling = null; this.skyAir = null; this.jumpFrom = ground; this.jumpUntil = Math.min(this.jumpUntil || 0, now); return out; }
     }
-    if (Math.abs(along) > C.dead) out.x = along * W.along; // along a wall ahead or behind (through the ordinary mover)
+    if (Math.abs(along) > C.dead) { out.x = tx * along * W.along; out.y = ty * along * W.along; } // along a wall ahead or behind (through the ordinary mover)
     this.jumpUntil = Math.max(this.jumpUntil || 0, now + C.hold); if (c.lifted) { this.skyAir = c.z; this.jumpFrom = c.z; }
     return out;
   }
@@ -7061,6 +7081,7 @@ export class Game {
     p.attackReadyAt =
       p.dodgeReadyAt =
       p.dodgeUntil =
+      p.dodgeGuardReadyAt = /* DODGE_GUARD: death clears the recharge */
       p.castUntil =
       p.attackUntil =
       p.meleeUntil =
@@ -7421,7 +7442,7 @@ export class Game {
     Object.assign(this.player, { x: from.x, y: from.y, sailVx: 0, sailVy: 0 }); this.message = message; this.sync();
   }
   // Release 571 (skylands.ts): a Skyland foe is made stronger by the run's Ascension, once.
-  scaleSkyFoe(e) { if (e.skyScaled || e.ambient || e.passiveBehavior) return; const k = skylandScale(this.map.skyTier || 0), f = skyAnnexFloor(this.areaId()), v = visceraScale(this.map.skyPact || {}), a = f ? { hp: SKY_ANNEX.scale.hp[f - 1] * v.hp, damage: SKY_ANNEX.scale.damage[f - 1] * v.damage } : v; /* release 678: each annex floor harder; 682: the pact's might */ const base = skyVitals(e.skyRole, this.save, characterStats(this.save)); if (base) { const n = (e.skyEchoes || 1) - 1, S = SKY_MODES.echoShare, echo = e.skyRole === "echo"; e.maxHp = Math.max(1, Math.round(base.hp * (echo ? S.hp[n] : 1))); e.damage = Math.max(1, Math.round(base.damage * (echo ? S.damage[n] : 1))); } /* release 688: from the Wayfarer's level, by role */ e.maxHp = Math.max(1, Math.round(e.maxHp * k.hp * a.hp)); e.hp = e.maxHp; e.damage = Math.max(1, Math.round(e.damage * k.damage * a.damage)); e.skyScaled = true; }
+  scaleSkyFoe(e) { if (e.skyScaled || e.ambient || e.passiveBehavior) return; const k = skylandScale(this.map.skyTier || 0), f = skyAnnexFloor(this.areaId()), v = visceraScale(this.map.skyPact || {}), a = f ? { hp: SKY_ANNEX.scale.hp[f - 1] * v.hp, damage: SKY_ANNEX.scale.damage[f - 1] * v.damage } : v; /* release 678: each annex floor harder; 682: the pact's might */ const base = skyVitals(e.skyRole, this.save, characterStats(this.save)); if (base) { const n = (e.skyEchoes || 1) - 1, S = SKY_MODES.echoShare, echo = e.skyRole === "echo"; e.maxHp = Math.max(1, Math.round(base.hp * (echo ? S.hp[n] : 1))); e.damage = Math.max(1, Math.round(base.damage * (echo ? S.damage[n] : 1))); angelTune(e); } /* release 688: from the Wayfarer's level, by role; the Skylands' angels by their own share of it (sky-angels.ts SKY_ANGELS.vitals) */ e.maxHp = Math.max(1, Math.round(e.maxHp * k.hp * a.hp)); e.hp = e.maxHp; e.damage = Math.max(1, Math.round(e.damage * k.damage * a.damage)); e.skyScaled = true; }
   // Each frame in a Skyland: when every foe is down, the next wave comes after a breath; after the boss, the run is cleared.
   tickSkyland(dt) {
     const id = this.areaId(), h = dungeonHistory(this.save, id); if (h.resolved) return;
@@ -7435,11 +7456,12 @@ export class Game {
     }
     h.skyWave = (h.skyWave || 0) + 1; this.skyGap = SKYLANDS.waveGap;
     if (h.skyWave < plan.length) {
-      const spawns = this.map.skyIsles ? skyRoundSpawns(this.map, id, h.skyWave, this.map.skyBoss) : skylandWave(id, h.skyWave, this.map.skyOpen || [], this.map.objective || { x: 18, y: 11 }, this.map.skyBoss, this.map.skyPlan);
+      const spawns = this.map.skyIsles ? skyRoundSpawns(this.map, id, h.skyWave, this.map.skyBoss) : skylandWave(id, h.skyWave, this.map.skyOpen || [], this.map.objective || { x: 18, y: 11 }, this.map.skyBoss, this.map.skyPlan, this.map.objects);
       for (const sp of spawns) { const c = this.createEnemyFromSpawn(sp, "dungeon"); this.scaleSkyFoe(c); c.aggro = true; this.enemies.push(c); }
       const echoes = [...new Set(spawns.filter((q) => q.skyEcho).map((q) => WORLD_BEASTS[q.skyEcho].name))];
       this.message = echoes.length ? `The sky gathers itself into ${echoes.join(" and ")}${spawns.length > echoes.length ? ", and keepers beside" : ""}.` : plan[h.skyWave].boss ? (h.skyWave === plan.length - 1 ? "The sky darkens over the last island. Its keeper comes." : "Keepers step down out of the light.") : "More of them drop out of the open sky.";
       if (this.map.skyIsles) this.message = `Island ${isleOfRound(h.skyWave, plan.length, this.map.skyIsles.length) + 1} of ${this.map.skyIsles.length}: ${this.message}`;
+      { const lead = spawns.find((q) => q.skyAngelLead); if (lead) this.message = `${this.message} ${lead.kind === "cloudbearer" ? SKY_ANGELS.text.cloudbearer : SKY_ANGELS.text.lead}`; } // the Skylands' host: the Orrery or the Strider leads this round
       return;
     }
     h.resolved = true; h.visitOpen = false; const tier = this.map.skyTier || 0;
@@ -7574,7 +7596,7 @@ export class Game {
     const id = this.areaId(), h = dungeonHistory(this.save, id); if (!h.skyHold) return { ok: false, message: this.message };
     this.holdSkyChallenge(); h.skyHold = false; h.skyPact = takePact(this.save); const pact = h.skyPact; // the held first round goes, the pact's comes
     this.map.skyPlan = skylandPlan(id, this.save, this.map.skyBoss, pact); if (Object.keys(pact).length) this.map.skyPact = { ...pact }; else delete this.map.skyPact;
-    for (const sp of this.map.skyIsles ? skyRoundSpawns(this.map, id, 0, this.map.skyBoss) : skylandWave(id, 0, this.map.skyOpen || [], this.map.objective || { x: 18, y: 11 }, this.map.skyBoss, this.map.skyPlan)) { const c = this.createEnemyFromSpawn(sp, "dungeon"); this.scaleSkyFoe(c); c.aggro = true; this.enemies.push(c); }
+    for (const sp of this.map.skyIsles ? skyRoundSpawns(this.map, id, 0, this.map.skyBoss) : skylandWave(id, 0, this.map.skyOpen || [], this.map.objective || { x: 18, y: 11 }, this.map.skyBoss, this.map.skyPlan, this.map.objects)) { const c = this.createEnemyFromSpawn(sp, "dungeon"); this.scaleSkyFoe(c); c.aggro = true; this.enemies.push(c); }
     const d = this.map.objects.find((o) => o.kind === "visceraAltar" && o.start); if (d) { d.start = false; d.actions = d.actions.filter((a) => a !== "begin"); d.lore = `Offerings here now shape your next Divine Challenge.`; }
     this.message = `The Divine Challenge begins: ${pactWords(pact)}.`; this.skyGap = SKYLANDS.waveGap; this.sync();
     return { ok: true, message: this.message };
@@ -7653,7 +7675,7 @@ export class Game {
   climbAnnex(id) {
     this.snapshotArea(); const was = this.areaId(); delete (this.save.session.areas || {})[was];
     this.save.session.activeDungeonId = id; this.save.session.activeDungeonLevelId = null;
-    const h = dungeonHistory(this.save, id); h.gatePredatorSpawnThreshold = 0; h.skyWave = 0; h.visits++; h.visitOpen = true; if (isDivineRun(id)) { if (visceraOf(this.save) > 0) h.skyHold = true; else h.skyPact = takePact(this.save); } // release 682; 686
+    const h = dungeonHistory(this.save, id); h.gatePredatorSpawnThreshold = 0; h.skyWave = 0; h.visits++; h.visitOpen = true; if (angelPinned(was, this.save)) stampSkyAngels(h); /* the Skylands' angels: only a chain begun pinned stays pinned */ if (isDivineRun(id)) { if (visceraOf(this.save) > 0) h.skyHold = true; else h.skyPact = takePact(this.save); } // release 682; 686
     this.loadArea("dungeon"); this.player.x = this.map.entry?.x ?? 18; this.player.y = (this.map.entry?.y ?? 27) - 1; relocateIfStranded(this.player, this.map, mapWidth(this.map, "dungeon")); this.settleArrival();
     const f = skyAnnexFloor(id); this.message = f === 3 ? `${SKY_ANNEX.name}, the last island: a Divine Challenge. Echoes of the beasts you have felled wait here.` : `${SKY_ANNEX.name}, skyway ${f} of 3. More wings in the clouds, and fiercer.`;
     (this.questNotices ||= []).push({ title: SKY_ANNEX.name.toUpperCase(), detail: f === 3 ? "3 of 3 · the Divine Challenge" : `skyway ${f} of 3`, kind: "quest" }); this.sync(); return { ok: true, message: this.message };
@@ -8076,7 +8098,7 @@ export class Game {
       const chosen=r.canopy||o.skyAnnex?null:takeDeclared(this.save);/* Tim, 2026-11-30: a Deep Annex stair climbs its own skyways; a paid choice waits for the next ordinary stair *//* 2026-11-30: what the stair dais was paid for (SKY_DAIS), taken up by this climb */const b=beginSkyland(this.save,{rx:this.rx,ry:this.ry},r.tier,chosen||r.mode);/* 631: the canopy's door is always a cloud hold */if(!b.ok){this.message=b.message;return{ok:false,message:b.message}}if(chosen)b.message=`As you chose at the dais: ${b.message}`;else if(o.skyAnnex&&declaredMode(this.save))b.message=`${b.message} The choice you paid for at the dais waits for an ordinary Sky Stair.`;
       if(b.gate){this.skyHop(b.id,b.message);return{ok:true,message:this.message}}/* release 589: a sky gate */
       this.save.session.dungeonReturn={rx:this.rx,ry:this.ry,x:this.player.x,y:this.player.y};this.save.session.activeDungeonId=b.id;this.save.session.activeDungeonLevelId=null;
-      const h=dungeonHistory(this.save,b.id);h.gatePredatorSpawnThreshold=0;h.skyWave=0;h.visits++;h.visitOpen=true;if(isDivineRun(b.id)){if(visceraOf(this.save)>0)h.skyHold=true;else h.skyPact=takePact(this.save)}/* release 682: the pact goes with the Divine Challenge; 686: holding viscera, it waits on the Ascension Dais */
+      const h=dungeonHistory(this.save,b.id);h.gatePredatorSpawnThreshold=0;h.skyWave=0;h.visits++;h.visitOpen=true;if(b.annex)stampSkyAngels(h);/* the Skylands' angels: a Deep Annex chain begun from now takes them (sky-angels.ts SKY_ANGELS.annex) */if(isDivineRun(b.id)){if(visceraOf(this.save)>0)h.skyHold=true;else h.skyPact=takePact(this.save)}/* release 682: the pact goes with the Divine Challenge; 686: holding viscera, it waits on the Ascension Dais */
       if (summitRoute) h.skySummitRoute = summitRoute;
       this.loadArea('dungeon');this.player.x=this.map.entry?.x??18;this.player.y=(this.map.entry?.y??27)-1;relocateIfStranded(this.player,this.map,mapWidth(this.map,'dungeon'));this.settleArrival();this.message=b.message;this.sync();return{ok:true,message:b.message};
     } else if(r.transition==="displacement"){
@@ -8652,7 +8674,7 @@ export class Game {
     for (const e of this.enemies) if (!e.dead && e.maxHp > 0 && (e.worldBeast || e.questingBeast)) { const q = e.worldBeast ? this.save.worldBeasts?.[e.worldBeast]?.active : this.save.questingBeast?.active; if (q) q.hpShare = Math.max(.01, Math.min(1, e.hp / e.maxHp)); }
     const beastNote = this.area === "overworld" ? questingBeastPlayerFell(this.save, this.rx, this.ry, this.enemies.some((e) => e.questingBeast && !e.dead)) : null;
     if (beastNote) journalOnce(this.save, `questing-beast-try:${this.save.questingBeast.cycle}:${this.save.questingBeast.active?.tries ?? "gone"}`, beastNote, "The Questing Beast");
-    if (this.dragonHere() && this.dragonClock().casts >= DRAGON.colonize.casts) { const q = this.save.worldBeasts.crimsonTyrant, ty = this.enemies.find((e) => e.worldBeast === "crimsonTyrant" && !e.dead); carryBeastWounds(this.save, "crimsonTyrant", ty ? ty.hp / (ty.maxHp || 1) : q.active?.hpShare); /* kept wounds (2026-11-30): the claim ends the hunt, but its next one, inside this window, starts this hurt */ q.active = null; q.escaped++; q.cycle++; q.cooldown = WORLD_BEASTS.crimsonTyrant.cooldownEscaped; journalOnce(this.save, `crimson-claimed:${this.rx},${this.ry}`, WORLD_BEASTS.crimsonTyrant.claimed, "World beasts"); this.message = WORLD_BEASTS.crimsonTyrant.claimed; } // release 709: fall on its claimed ground and it is done with you (2026-11-18, Tim: this claim still ends the hunt inside its engagement window)
+    if (this.dragonHere() && this.dragonClock().casts >= DRAGON.colonize.casts) { const q = this.save.worldBeasts.crimsonTyrant, ty = this.enemies.find((e) => e.worldBeast === "crimsonTyrant" && !e.dead); carryBeastWounds(this.save, "crimsonTyrant", ty ? ty.hp / (ty.maxHp || 1) : q.active?.hpShare); /* kept wounds (2026-11-30): the claim ends the hunt, but its next one, inside this window, starts this hurt */ q.active = null; q.escaped++; q.cycle++; q.cooldown = WORLD_BEASTS.crimsonTyrant.cooldownEscaped; beastRotationMet(this.save, "crimsonTyrant"); /* the rotation (world-beasts.ts POOL.rotation): its hunt ended */ journalOnce(this.save, `crimson-claimed:${this.rx},${this.ry}`, WORLD_BEASTS.crimsonTyrant.claimed, "World beasts"); this.message = WORLD_BEASTS.crimsonTyrant.claimed; } // release 709: fall on its claimed ground and it is done with you (2026-11-18, Tim: this claim still ends the hunt inside its engagement window)
     const worldNote = this.area === "overworld" || this.area === "dungeon" ? worldBeastPlayerFell(this.save, this.rx, this.ry, this.enemies.filter((e) => e.worldBeast && !e.dead).map((e) => e.worldBeast), this.area === "dungeon" ? this.areaId() : null) : null; // release 235
     if (worldNote) journalOnce(this.save, `world-beast-try:${this.rx},${this.ry}:${JSON.stringify(this.save.worldBeasts)}`.slice(0, 160), worldNote, "World beasts");
     // Gate predators have no rematches: a player death ends their hunt, without rewards.
@@ -8695,6 +8717,7 @@ export class Game {
     p.attackReadyAt =
       p.dodgeReadyAt =
       p.dodgeUntil =
+      p.dodgeGuardReadyAt = /* DODGE_GUARD: death clears the recharge */
       p.castUntil =
       p.attackUntil =
       p.meleeUntil =
@@ -9440,7 +9463,7 @@ export class Game {
     const p = this.player;
     if (this.statueCalm || calmedFoe(source)) return false; // ankylo-calm.ts: no creature fights the Wayfarer by the Ancient Ankylosaurus's statue; a confused one does not either
     if (source?.illusion || !(amount > 0)) return false;
-    if (now <= (p.invulnerableUntil || 0) && !options.piercing) { if (this.blade && now < (p.dodgeUntil || 0)) bladeCounter(this); return false; } // trephining-blade.ts: a dodge through a blow is a counter // release 709: the Sunfall pierces a dodge
+    if (now <= (p.invulnerableUntil || 0) && !options.piercing) { if (this.blade && dodgeGuarded(p, now)) bladeCounter(this); return false; } // trephining-blade.ts: a dodge through a blow is a counter // release 709: the Sunfall pierces a dodge
     if (options.jumpable && now < (this.jumpUntil || 0)) return false;
     if (source?.canopyActor && source.farBelow) return false; // CANOPY_LIFE: a canopy creature far over or under her reaches her by nothing (a dart, a dive, a blow)
     if (source && isBodyBlow(options.source) && !this.bodyReach(source)) return false; // Tim (2026-11-04): a body blow does not carry five levels up or down (ELEVATION_REACH)
@@ -9738,6 +9761,7 @@ export class Game {
       player: p, map, width, height, area: this.area, dt, now, enemies: this.enemies, sanctuary,
       ...crabWorld(game, now, map, width), // the Land Crab's dry land and spore pips (land-crab-hooks.ts)
       ...crocWorld(game, map, width), // the crocodiles' swimmable ground (croc-hooks.ts)
+      ...hoopWorld(game, (kind, x, y) => { const c = createCombatant(kind, x, y, false, []); ensureAI(c); return c; }), // the Hoopwarden: its second half's birth, the Aegis's parry (hoopwarden.ts)
       ...lemurWorld(game, map, width, now, (x, y) => footprintOpen(map, width, x, y), (x, y) => !!footprintHazard(map, width, x, y)), // the lemurs: trees, shores, snow, her perch on a great tree or a skyway (lemur-hooks.ts)
       ...bruiserWorld(game, (x, y) => footprintOpen(map, width, x, y), (x, y) => !!footprintHazard(map, width, x, y), () => beastThreatReference(statPointTotal(game.save)).toughness), // the Foundry Bailiffs: ground she may be swatted onto (bruiser-hooks.ts)
       ...skyWhaleWorld(game, () => beastThreatReference(statPointTotal(game.save)).toughness, (e) => Number.isFinite(e?.threatRing) ? beastTorment(e.threatRing) : 1), // Thunderbelly: every blow's cap, the section's width, the hatch's release (sky-whale-hooks.ts)
@@ -9751,7 +9775,7 @@ export class Game {
       playerVelocity: dt > 0 ? { x: (p.x - last.x) / dt, y: (p.y - (p.riderShift || 0) - last.y) / dt } : { x: 0, y: 0 }, /* release 748: not the rider lift */
       playerShots: this.projectiles, playerSwinging: now < (p.meleeUntil || 0), playerBlasts: this.effects.filter((fx) => !fx.hostile && fx.damage > 0), // release 187: the Questing Beast reads these to dodge (release 245: the Nanobot Knight reads spells too)
       playerFacing: ({ left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 }, down: { x: 0, y: 1 } })[p.facing] || { x: 0, y: 1 },
-      pull(source, step, radius, brink = false) { const ddx = source.x - p.x, ddy = source.y - p.y, dd = Math.hypot(ddx, ddy); if (!dd || dd > radius || now < (p.dodgeUntil || 0)) return false; displacePlayer(ddx / dd * Math.min(step, Math.max(0, dd - 1)), ddy / dd * Math.min(step, Math.max(0, dd - 1)), brink); return true; }, // brink: the Levigator's Slip Drag (calcine-slip.ts SLIP_PITS.levigator.drag)
+      pull(source, step, radius, brink = false) { const ddx = source.x - p.x, ddy = source.y - p.y, dd = Math.hypot(ddx, ddy); if (!dd || dd > radius || dodgeGuarded(p, now)) return false; displacePlayer(ddx / dd * Math.min(step, Math.max(0, dd - 1)), ddy / dd * Math.min(step, Math.max(0, dd - 1)), brink); return true; }, // brink: the Levigator's Slip Drag (calcine-slip.ts SLIP_PITS.levigator.drag)
       open: (x, y) => footprintOpen(map, width, x, y),
       bossPace: true, // release 421: bosses wind up longer and pause longer between attacks (monster-pack BOSS_PACE)
       tileOpen: (x, y) => tileOpen(map, width, x, y),
@@ -9810,10 +9834,10 @@ export class Game {
       roamWork: (n) => { game.performanceStats.pathfindingWork += n; },
       detour(e, speed) { if (game.astralRiderHeld(e)) return; const step = boundedChaseStep(e, this.player, map, width); if (step) { const px = step[0] - e.x, py = step[1] - e.y, m = Math.hypot(px, py) || 1; this.move(e, px / m * speed, py / m * speed); } },
       hurt: (source, amount, options) => !(sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) && game.packHurt(source, amount, options, now),
-      grab(source) { if (now < (p.dodgeUntil || 0) || now <= (p.invulnerableUntil || 0)) return false; p.heldUntil = now + CRYSTAL.grabHold * 1000 + 100; p.heldBy = source.id; game.message = "It has you. Struggle: dodge, again and again!"; return true; }, // release 249
+      grab(source) { if (dodgeGuarded(p, now) || now <= (p.invulnerableUntil || 0)) return false; p.heldUntil = now + CRYSTAL.grabHold * 1000 + 100; p.heldBy = source.id; game.message = "It has you. Struggle: dodge, again and again!"; return true; }, // release 249
       held(source) { return now < (p.heldUntil || 0) && p.heldBy === source.id; },
       release(source) { if (p.heldBy === source.id) { p.heldUntil = 0; p.heldFirm = false; } },
-      push(source, step, radius) { const ddx = p.x - source.x, ddy = p.y - source.y, dd = Math.hypot(ddx, ddy) || 1; if (dd > radius || now < (p.dodgeUntil || 0)) return false; displacePlayer(ddx / dd * step, ddy / dd * step); return true; }, // release 235: the Blob's jet
+      push(source, step, radius) { const ddx = p.x - source.x, ddy = p.y - source.y, dd = Math.hypot(ddx, ddy) || 1; if (dd > radius || dodgeGuarded(p, now)) return false; displacePlayer(ddx / dd * step, ddy / dd * step); return true; }, // release 235: the Blob's jet
       dragonDue: () => !map.pentArena && game.dragonDue(), /* the Stillworks is never claimed */ dragonLava: () => game.dragonLavaNow(), dragonLavaPreview: () => { const r = game.dragonClock(); return castTiles(map, game.save.seed, game.rx, game.ry, r.casts + 1); }, playerMaxHp: () => game.save.maxHp || p.maxHp || 100, // release 709
       frenzy: (n) => game.parryWard() ? undefined : game.frenzyHit(now, n), // release 710 (Power Aegis: not on a parried roar): the Doom Chaser's roar
       // The Wild Stegosaurus (monster-pack.ts STEGO): a one-off blow at another creature (its kills pay nothing); its climb over rock and
@@ -9852,7 +9876,7 @@ export class Game {
       moveSeen(e, id) { if (e && !e.illusion && !e.foundryId && Math.hypot(e.x - p.x, e.y - p.y) <= RESEARCH.seen.reach) noteCodexMove(game.save, e.kind, id); }, // the Bestiary: a move started near the Wayfarer is seen
       dinoSfx(cue) { const q = game.dinoCues ||= []; if (q.length >= DINO_CUES_KEPT) q.shift(); q.push(cue); },
       shake(power, seconds) { const was = game.spinoShake && now < game.spinoShake.until ? game.spinoShake.power : 0; game.spinoShake = { at: now, until: now + seconds * 1000, power: Math.max(power, was) }; },
-      spinoHold(source, seconds) { if (now < (p.dodgeUntil || 0) || p.hp <= 0 || sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return false; p.heldUntil = now + seconds * 1000; p.heldBy = source.id; p.heldFirm = true; game.cancelPendingMeleeContact?.("held"); return true; },
+      spinoHold(source, seconds) { if (dodgeGuarded(p, now) || p.hp <= 0 || sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return false; p.heldUntil = now + seconds * 1000; p.heldBy = source.id; p.heldFirm = true; game.cancelPendingMeleeContact?.("held"); return true; },
       carry(x, y) { if (footprintOpen(map, width, x, y)) { p.x = x; p.y = y; } },
       // The Earth Apatosaurus (earth-apato.ts): its root venom (apato-poison.ts), its tree clones (grown from its saplings by its beam;
       // its minions: no reward, gone with it) and a clone's coil on the Wayfarer (struggled out of by mashing attack: game.ts apatoLatchInput).
@@ -9861,18 +9885,18 @@ export class Game {
         if (game.enemies.length >= 32) return null;
         const c = createCombatant("apatoClone", x, y, false, []); tuneApatoClone(c, owner, n); c.threatRing = owner.threatRing; ensureAI(c); game.enemies.push(c); return c;
       },
-      apatoLatch(clone) { if (now < (p.dodgeUntil || 0) || p.hp <= 0 || sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return false; if (!game.apatoPin) { game.apatoPin = { x: p.x, y: p.y }; game.apatoMash = 0; } game.cancelPendingMeleeContact?.("held"); return true; },
+      apatoLatch(clone) { if (dodgeGuarded(p, now) || p.hp <= 0 || sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return false; if (!game.apatoPin) { game.apatoPin = { x: p.x, y: p.y }; game.apatoMash = 0; } game.cancelPendingMeleeContact?.("held"); return true; },
       throwPlayer(source, dir, dist) { displacePlayer(dir.x * dist, dir.y * dist); },
       spinoFossil(e) { const q = e.worldBeast && game.save.worldBeasts?.[e.worldBeast]?.active; if (q) q.fossil = true; },
       // The Stillworks' cover (pentagon-arena.ts PENTAGON_ARENA.cover, arena version 2): a pillar or standing lattice between the beast
       // and the Wayfarer turns the Sunfall. Only in an arena that has the pillars; everywhere else the Sunfall is as it was.
       sunfallShaded: map.stillworks?.cover ? (e) => { const shade = !hasLineOfSight({ x: e.x + .5, y: e.y + .5 }, { x: p.x + .5, y: p.y + .7 }, map, width, true); if (shade) game.message = PENTAGON_ARENA.messages.shaded; return shade; } : null,
-      confuse(seconds) { if (game.parryWard()) return; if (!(seconds > 0) || p.hp <= 0 || now < (p.dodgeUntil || 0)) return; if (!(now < (p.confusedUntil || 0))) game.message = HAUNT.text.confused; p.confusedUntil = Math.max(p.confusedUntil || 0, now + seconds * 1000); }, // release 731: the haunts turn you about
+      confuse(seconds) { if (game.parryWard()) return; if (!(seconds > 0) || p.hp <= 0 || dodgeGuarded(p, now)) return; if (!(now < (p.confusedUntil || 0))) game.message = HAUNT.text.confused; p.confusedUntil = Math.max(p.confusedUntil || 0, now + seconds * 1000); }, // release 731: the haunts turn you about
       curse: (source, n) => game.parryWard() ? undefined : game.layHauntCurses(source, n, now), // release 737: a landed puff or howl lays haunt curses
       say: (text) => { if (text) game.message = text; }, // the Gloomvast's Dark and reveal (haunts.ts GLOOM_FINALE.text)
       gloomSpots: (c, n, key) => game.gloomSpots(c, n, key), spawnGloomOrb: (owner, x, y, tag, brain) => game.spawnGloomOrb(owner, x, y, tag, brain),
-      ignite(seconds, dps) { if (now < (p.dodgeUntil || 0) || game.parryWard()) return; const f = game.playerFire, on = f && f.left > 0; if (on && f.dps > dps) return; game.playerFire = { left: on && f.dps === dps ? Math.max(f.left, seconds) : seconds, dps, tick: f?.tick ?? 1 }; }, // balance pack (C11): the stronger burn keeps its own time // release 708: set alight (the Briar Stag's burning trees)
-      poison(seconds, dps) { if (game.parryWard()) return; if (sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return; if (now < (p.dodgeUntil || 0)) return; applyPoison(eliteStateInPlace(game.save).status, seconds, dps); },
+      ignite(seconds, dps) { if (dodgeGuarded(p, now) || game.parryWard()) return; const f = game.playerFire, on = f && f.left > 0; if (on && f.dps > dps) return; game.playerFire = { left: on && f.dps === dps ? Math.max(f.left, seconds) : seconds, dps, tick: f?.tick ?? 1 }; }, // balance pack (C11): the stronger burn keeps its own time // release 708: set alight (the Briar Stag's burning trees)
+      poison(seconds, dps) { if (game.parryWard()) return; if (sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return; if (dodgeGuarded(p, now)) return; applyPoison(eliteStateInPlace(game.save).status, seconds, dps); },
       effects: () => game.packEffects || [],
       elevation: (x, y) => elevationAt(map, width, x, y), // release 235: high ground stays above the Blob
       // Release 257: the Lightning Giant's shock knocks the Wayfarer flat; dodge frames already blocked the hit itself.
@@ -10815,7 +10839,7 @@ export class Game {
       if (e.worldBeast) tuneWorldBeast(c, this.save, e.worldBeast, characterStats(this.save)); if (c.kind === "greatOctopus") octoTune(this, c, stalkerBaseVitals(this.save, characterStats(this.save))); skySeaTune(this, c); /* Thunderbelly's hunt: its pairing with the Aeromantle (sky-whale-hooks.ts) */ /* the Aeromantle: a world beast of the pool at the Foundry Bailiffs' power (great-octopus.ts OCTO_POWER) */ if (e.deepLair) Object.assign(c, { deepLair: e.deepLair, deepScaled: true }); // a lair of the Deep (the-deep.ts DEEP_SPECIALS): tuned below (tuneDeepLair), never by the floor
       if (e.mothChrysalis) { c.mothChrysalis = true; c.maxHp = c.hp = Math.max(40, Math.round(liveBeastReference(this.save, characterStats(this.save)).perHit * CHRYSALIS.hits)); c.damage = 0; c.aggro = true; } // release 708
       if (e.skyEcho && WORLD_BEASTS[e.skyEcho]) { tuneWorldBeast(c, this.save, e.skyEcho, characterStats(this.save)); delete c.worldBeast; const n = Math.max(1, Math.min(3, e.skyEchoes || 1)) - 1, S = SKY_MODES.echoShare; c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * S.hp[n])); c.damage = Math.max(1, Math.round(c.damage * S.damage[n])); c.skyEcho = e.skyEcho; } // release 589: an echo, not the beast
-      if (e.dungeonRole === "skyland") Object.assign(c, { skyRole: skyRoleOf(e), skyEchoes: Math.max(1, Math.min(3, e.skyEchoes || 1)), ...(e.skyLoot ? { skyLoot: Math.max(0, Math.min(3, Number(e.skyLoot) || 0)) } : {}) }); // release 688: set from the Wayfarer's level in scaleSkyFoe
+      if (e.dungeonRole === "skyland") Object.assign(c, { skyRole: skyRoleOf(e), skyEchoes: Math.max(1, Math.min(3, e.skyEchoes || 1)), ...(e.skyLoot ? { skyLoot: Math.max(0, Math.min(3, Number(e.skyLoot) || 0)) } : {}), ...(e.skyAngelLead ? { skyAngelLead: true } : {}) /* the Skylands' host: a run's lead (sky-angels.ts) */ }); // release 688: set from the Wayfarer's level in scaleSkyFoe
       if (e.worldBeast || e.questingBeast) { const share = Number(e.worldBeast ? takeCarriedWounds(this.save, e.worldBeast) : this.save.questingBeast?.active?.hpShare); if (share > 0 && share < 1) c.hp = Math.max(1, Math.round(c.maxHp * share)); } // release 423: it keeps the wounds you gave it (2026-11-30: and a claim's, carried for the rest of its window)
       if(e.astralCompanionOf){if(e.astralRole==='ally'){tuneWorldBeast(c,this.save,'voidWalker',characterStats(this.save));delete c.worldBeast;}Object.assign(c,{astralCompanionOf:e.astralCompanionOf,astralRole:e.astralRole,astralAllyOf:e.astralAllyOf,noRewards:!!e.noRewards,astralMountWanted:!!e.astralMountWanted});} // release 235
       if (e.retreating) Object.assign(c, { retreating: true, aggro: true, untargetable: true }); // release 239: fleeing through
@@ -10897,6 +10921,7 @@ export class Game {
       if (e.apatoRoom) tuneApatoRoom(c, this.save, characterStats(this.save)); // the Earth Apatosaurus in a big room (earth-apato.ts)
       if (e.landCrab) strongFieldTune(tuneLandCrab(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare)); // the Land Crab: a Margin Warden's power (land-crab.ts CRAB_PROFILE), a strong field monster's over it (monster-pack.ts STRONG_FIELD)
       if (e.croc && !e.dungeonKin) strongFieldTune(tuneCroc(c, tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, characterStats(this.save)), MARGIN_RULES.warden.revenantShare)); // a crocodile: a Margin Warden's power, as the Land Crab (croc-burrow.ts tuneCroc), and STRONG_FIELD's over it
+      if (e.hoopwarden) tuneHoop(c, HOOP.vitals, regionalThreat(this.rx, this.ry).ring); // the Hoopwarden: its base vitals (hoopwarden.ts HOOP.vitals, HOOP.early); the region's ordinary threat takes it as every creature here (scaleFresh, regionalScale)
       if (e.lemurTroupe) lemurFromSpawn(c, e); // a lemur of a troupe: its look, size, home and hiding tree (lemurs.ts); scaled to its region with every ordinary foe (scaleFresh)
       if (e.bruiser && !e.dungeonKin) { tuneBruiser(c, stalkerBaseVitals(this.save, characterStats(this.save))); c.bruTrio = e.bruTrio; } // a Foundry Bailiff: a share of the Stalker's power (bruisers.ts BRUISER_POWER)
       if (e.dinoWild) { if (e.pachyRoom || e.pachyAmbush) tunePachy(c, this.save, characterStats(this.save), { pachyRoom: true }); tuneDinoWild(c, e, this.save, characterStats(this.save)); } else // the Bonewild's dinosaurs (dino-wilds.ts): last, over the room beast's own tuning
@@ -11067,7 +11092,7 @@ export class Game {
   // the haunt and how many times it has landed. FRAIL holds back a share of maximum health the way the Stalker's mist does
   // (save.rot) and gives it back when it wears off, is replaced, or the Wayfarer dies.
   layHauntCurses(source, n, now = this.lastUpdateNow || 0) {
-    const p = this.player; if (!(n > 0) || p.hp <= 0 || now < (p.dodgeUntil || 0)) return [];
+    const p = this.player; if (!(n > 0) || p.hp <= 0 || dodgeGuarded(p, now)) return [];
     const list = (p.curses ||= []), hit = source ? (source.hauntHits = (source.hauntHits || 0) + 1) : 0, laid = [];
     for (const id of rollCurses(`${source?.id || "haunt"}:${hit}`, n)) {
       const r = layCurse(list, id, now); if (!r) continue; laid.push(r.curse);
@@ -11351,7 +11376,7 @@ export class Game {
     const id = this.map?.farDomain; if (!id) return null;
     if (id !== "questingBeast") { // release 724: a world beast comes home: its hunt (if any) moves here, its tries kept
       const B = WORLD_BEASTS[id]; if (!B || !beastOpenFor(this.save, id) || !beastRoamsAt(id, this.rx, this.ry)) return null; /* BEAST_HOMELANDS: never inside a homeland line (the domains all lie beyond it) */ ensureBeastsFor(this.save, false); const q = this.save.worldBeasts[id];
-      q.active = { rx: this.rx, ry: this.ry, tries: q.active?.tries || 0, ...(q.active?.hpShare ? { hpShare: q.active.hpShare } : {}), ...(q.active?.wounds ? { wounds: q.active.wounds } : {}) }; /* kept wounds (2026-11-30): its hunt's wounds come home with it (hpShare is kept every frame now) */ q.cooldown = 0; const at = domainArrival(this.map, this.player);
+      q.active = { rx: this.rx, ry: this.ry, tries: q.active?.tries || 0, ...(q.active?.hpShare ? { hpShare: q.active.hpShare } : {}), ...(q.active?.wounds ? { wounds: q.active.wounds } : {}), ...(Number.isFinite(q.active?.engagedAt) ? { engagedAt: q.active.engagedAt } : {}) }; /* unstuck (2026-12-26): its window comes home with it (world-beasts.ts foughtUnengaged) */ /* kept wounds (2026-11-30): its hunt's wounds come home with it (hpShare is kept every frame now) */ q.cooldown = 0; const at = domainArrival(this.map, this.player);
       const e = this.createEnemyFromSpawn({ id: `world-beast:${id}:${q.cycle}`, kind: B.kind, x: at.x, y: at.y, boss: true, worldBeast: id, traits: [] }, "overworld"); e.aggro = true;
       this.enemies.push(e); this.message = FAR_DOMAINS[id].comes; return e;
     }
@@ -11747,6 +11772,7 @@ export class Game {
     try { const d = (this._hitData ||= { enemy: null, damage: 0 }); d.enemy = e; d.damage = actual; echoEvent(this, "hit", now, d); d.enemy = null; if (sanctuaryOn(this.save)) this.grantHitHeal(actual * SANCTUARY.leech, now, e); /* Sanctuary's leech */ if (this.greatbow && !(src && typeof src === "object" && src.greatbow === true)) greatbowSpread(this, e); /* the Greatbow's Predator's Eye: any hit of hers beside a marked foe (the bow's own arrows spread in greatbow.ts) */ passiveHit(this, e, actual, now, src); /* hit-cast-passives.ts: Tempo, Shatterpoint, Arcane Edge, Pocket Time, Rapid Reload (`src`: "melee", or the shot or effect) */
       if (isMeleeSource(src)) { onConstellationMelee(this, e, now); /* Ember Skin: every melee hit (Tim, 2026-11-19) */ if (src.brawler === true) this.tesseractHitHeal("melee", now, e); /* a Tesseract's melee heal: punches and melee tools too (swings and arts call it themselves) */ }
       if (e.kind === "mimicEye") mimicLandHit(this, e, src); /* the Mimic Eye learns the kind of blow that landed (mimic-eye-hooks.ts) */
+      if (e.hoopwarden) hoopLandHit(this, e, actual); /* the Hoopwarden: flat or stalled, its window's extra (hoopwarden.ts) */
       if (e.croc) crocLandHit(this, e, actual, src); /* a crocodile: an eye hit surfaces it, a charged one flips or downs it, its window's extra (croc-hooks.ts) */
       if (isMeleeSource(src)) bruiserMeleeHit(this, e, actual, now); /* Closed Circuit, the Foundry Bailiffs' Echo: melee hits only (bruiser-echo.ts) */
       lemurLandHit(this, e, actual, now, isMeleeSource(src)); /* the lemurs: the troupe roused, a catch fumbled, a limbless donor's extra; Borrowed Limbs on melee hits (lemur-hooks.ts) */
@@ -11795,6 +11821,7 @@ export class Game {
     if (e.deepLair && this.area === "dungeon") { const h = this.save.consequences?.dungeons?.[this.save.session.activeDungeonId]; if (h?.relicBoss && !h.relicBoss.open) h.relicBoss.open = true; } // (2026-12-23, RELIC_LEADS.deep.boss) the relic's lair beast fallen: its starburst opens for good
     if (!e.respawned && !e.risen) { const up = noteCodexKill(this.save, e); if (up) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${up.rank}`, detail: up.name, kind: "discovery" }); } // the Bestiary's research (bestiary-lore.ts): counted once, a rank risen said
     crownSlain(this, e); // a Hookwing lets go as it falls (crown-hooks.ts)
+    hoopFell(this, e); // the Hoopwarden: a half whose partner stands pays nothing and hands its reward on (hoopwarden.ts)
     if (e.beastHotelOpponent) {
       const m = mountById(this.save, e.beastHotelOpponent);
       if (m?.recovery?.opponentId === e.id) { m.recovery.encounterComplete = true; this.message = "The hostile occupant is defeated. Visit your companion's bed to retrieve it."; }
@@ -11927,7 +11954,7 @@ export class Game {
     this.save.currency += marks;
     const oldHp = this.save.maxHp,
       oldStamina = this.save.maxStamina,
-      xpGain = Math.round((e.seaKind ? SEA_CREATURES[e.seaKind].xp : e.boss ? 35 : 10) * Math.max(1, Number(e.xpMultiplier) || 1) * rankXp(e) * (e.strongField ? STRONG_FIELD.xp : 1)), // 2026-12-21: a strong field monster is worth more (monster-pack.ts STRONG_FIELD)
+      xpGain = Math.round((e.seaKind ? SEA_CREATURES[e.seaKind].xp : e.boss ? 35 : 10) * Math.max(1, Number(e.xpMultiplier) || 1) * rankXp(e) * (e.strongField ? STRONG_FIELD.xp : 1) * (e.hoopwarden ? HOOP.rewards.xp : 1)), // 2026-12-21: a strong field monster is worth more (monster-pack.ts STRONG_FIELD)
       levels = awardExperience(this.save, xpGain); this.hatchlingFeed(xpGain); if (String(e.id).startsWith("hatchling-guard:")) this.hatchGuardDown(e); // the hatchling grows from fights he is out for // 651: champions and rares give more // release 399: harder (farther, deeper) foes give more
     if (levels) {
       this.player.hp = Math.min(
@@ -11944,6 +11971,7 @@ export class Game {
     const ranks = rankAndFileKill(e); // RANK_AND_FILE_LOOT (2026-11-25): the rank and file drop less
     if ((!e.fracReinforcement || hashSeed(`${this.save.seed}:frac-drop:${this.save.dropCounter}:${e.id}`) % 100 < FRACTURED.trashDrop * 100) && (!ranks || rankAndFileGear(this.save.seed, this.areaId(), e.id, this.save.dropCounter))) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); // release 651: a reinforcement seldom drops
     if (e.fracRank) for (let i = 0; i < (e.fracRank === "rare" ? 2 : 1); i++) this.obtainDrop(e.kind); // champions and rares drop more
+    if (e.hoopwarden && !e.noRewards) for (let i = 0; i < HOOP.rewards.drops; i++) this.obtainDrop(e.kind); // the Hoopwarden: a mid-boss's spoils (HOOP.rewards)
     if (e.strongField && !e.noRewards) for (let i = 0; i < STRONG_FIELD.drops; i++) this.obtainDrop(e.kind); // 2026-12-21: and so does a strong field monster (STRONG_FIELD.drops)
     { const step = threatStep(this.save); if (step && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:${THREAT_SIGIL.stream}:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < THREAT_SIGIL.loot * step * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // the Threat Sigil: +10% gear drops a step, on its own seeded roll
     { const luck = boardStat(this.save, "loot"); if (luck > 0 && !e.summonedBy && !e.noRewards && hashSeed(`${this.save.seed}:aperture-board:loot:v1:${this.areaId()}:${e.id}:${this.save.dropCounter}`) % 1000 < luck * 1000) this.obtainDrop(e.kind, ordinaryMonsterGearDrop(e), ranks); } // aperture-board.ts Lucky Find: its own seeded roll (none rolled without a rank)
@@ -11958,6 +11986,7 @@ export class Game {
     if (e.kind === "pachy" && pachyTuned(e)) notePachySlain(this.save, e.id); // the Pachycephalosaurus: never laid again (pachy.ts save.pachy)
     const kinHold = e.riteKin ? riteKinHold(this.save) : null, kinPaid = kinHold ? e.noRewards : undefined; if (kinHold) e.noRewards = true; // RITE_KIN: a rite's kin is never noted as felled and teaches no Echo (put back after echoDrop)
     if (e.croc) crocSlain(this, e); // a crocodile: its hold and hazards go; never laid again (croc-burrow.ts save.crocs)
+    hoopSlain(this, e); // the Hoopwarden: its spokes and marks go; never laid again (hoopwarden.ts save.hoops)
     { const taught = bruiserSlain(this, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; if (!taught.old) journalOnce(this.save, `echo:${taught.id}`, taught.text, taught.name); } } // the Foundry Bailiffs: a robot noted; the last of a trio pays its Echo, Closed Circuit, once (bruiser-hooks.ts)
     { const salvage = skyWhaleSlain(this, e); if (salvage) this.glyphNotice = `${salvage.title}: ${salvage.detail}.`; }
     { const spoil = unfolderSlain(this, e, firstSpoils); if (spoil) (this.questNotices ||= []).push({ title: spoil.title, detail: spoil.detail, kind: "discovery" }); } // the Unfolder: a Net Fragment on its first kill only (unfolder-hooks.ts); its Echo, Fold, is echoDrop's // Thunderbelly: its bay's salvage, once a kill (sky-whale-hooks.ts); its Echo, Payload Bay, is echoDrop's (a world beast's first kill)
@@ -13466,6 +13495,9 @@ export class Game {
   parryBlow(foe, now = this.lastUpdateNow || 0, carried = 0, shot = null, attack = null, how = 0) { return parryBlow(this, foe, now, carried, shot, attack, how); }
   aegisGrab(foe, attack, now) { return aegisGrab(this, foe, attack, now); }
   parryWard() { return parryWard(this); }
+  // DODGE_GUARD (combat.ts): for the hook modules, which cannot import combat.ts (a module cycle)
+  dodgeGuarded(now = this.lastUpdateNow || 0) { return dodgeGuarded(this.player, now); }
+  extendDodgeGuard(until, force = false) { return extendDodgeGuard(this.player, until, force); }
   packBoltSpent() { return packBoltSpent(this); }
   shotOwner(q) { return shotOwner(this, q); }
   reflectTarget(foe, x, y) { return reflectTarget(this, foe, x, y); }
@@ -15489,7 +15521,7 @@ export class Game {
     this.gloomTick(now); // the Gloomvast: a fallen one's Dark ends, spent decoys go
     this.phaseShieldStep(); // a linked-invulnerable creature the Wayfarer walked into turns solid again: ease them apart
     if (this.affixHazards?.length || this.enemies.some((e) => !e.dead && (e.affixes || e.auraBy || e.wardBy))) { const p = this.player, es = eliteStateInPlace(this.save).status; // release 657: affixes, auras, shamans
-      tickAffixes(this, dt, now, (n, kind) => { if (p.hp <= 0 || this.statueCalm || now < (p.invulnerableUntil || 0) || now < (p.dodgeUntil || 0)) return; p.hp -= Math.max(1, Math.ceil(n * damageTakenScale(this.save))); p.invulnerableUntil = now + 350; if (kind === BURNS.affix) this.burnNote(now); }, (d, dps) => { if (now >= (p.dodgeUntil || 0)) applyPoison(es, d, dps); }); }
+      tickAffixes(this, dt, now, (n, kind) => { if (p.hp <= 0 || this.statueCalm || now < (p.invulnerableUntil || 0) || dodgeGuarded(p, now)) return; p.hp -= Math.max(1, Math.ceil(n * damageTakenScale(this.save))); p.invulnerableUntil = now + 350; if (kind === BURNS.affix) this.burnNote(now); }, (d, dps) => { if (!dodgeGuarded(p, now)) applyPoison(es, d, dps); }); }
     if (this.playerFire) { const f = this.playerFire, p = this.player; f.left -= dt; f.tick -= dt; if (f.tick <= 0 && f.left > -dt && p.hp > 0) { f.tick += 1; p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil(f.dps * damageTakenScale(this.save)))); } if (f.left <= 0 || this.swimming) { this.playerFire = null; if (p.hp > 0) this.burnNote(now); } } // release 708: burning (water puts it out); the burn counts once it has passed (burnTick)
     this.burnTick(now); // world-routes.ts BURNS: a burn lived through
     if (this.enemies.some((e) => e.kitRole && !e.dead) || this.enemies.some((e) => e.kitAddOf && !e.dead)) tickBossKit(this, dt, now, (e, n) => this.spawnKitAdds(e, n, now)); // release 668
@@ -15530,7 +15562,7 @@ export class Game {
       if (r.ok) { const logicalNow=now-(this.presentationPausedMs||0),prior=recentHeroPresentation(p,logicalNow,p.x,p.y),canonicalYaw=(yaw)=>Math.atan2(Math.sin(yaw),Math.cos(yaw));p.dodgeVisual = prior ? { facingYaw: canonicalYaw(prior.yaw), gaitPhase: prior.gaitPhase, moving: prior.speed > .01, speed: prior.speed, poseMs: prior.now } : { facingYaw: canonicalYaw(facingYaw), gaitPhase: (Number(p.walkPhase) || 0) * Math.PI, moving: Math.hypot(Number(x) || 0, Number(y) || 0) > .15, speed: Math.hypot(Number(x) || 0, Number(y) || 0) > .15 ? 2.4 : 0, poseMs: Math.max(0,logicalNow) }; }
       if (!r.ok && mired) { if (now >= (p.invulnerableUntil || 0)) { p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil((this.save.maxHp || p.maxHp || 100) * STAG.mire.exhaustedShare))); p.invulnerableUntil = now + 200; } this.message = "The mire drags at you, and you have nothing left to pull free with."; } // release 708 (Tim: "if you dodge while you have zero stamina in the mire, then you take damage")
       else if (!r.ok) this.message = "Not enough stamina to dodge.";
-      else { this.cancelConsumeVisual('dodge'); echoEvent(this, "dodge", now); electroDodge(this); /* Electroshock (beast-passive-run.ts): the dash's discharge trail */ onConstellationDodge(this); this.fireDodgePops(now); /* the dodge pops (DODGE_BURST): Ember Wake, Afterimage and Thunder Step, each its own, all grown by every source */ onBoardDodge(this, now); /* aperture-board.ts Lingering Self */ if (fieldOn(this.save, "drift-field")) { const q = this.player, cx = q.x + .5, cy = q.y + .45, f = this.ownSpellFx(true).filter((e) => Math.hypot(e.x - cx, e.y - cy) <= FIELD_PASSIVES["drift-field"].reach).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]; if (f) this.driftField = { id: f.id, at: q.dodgeUntil || now }; } /* release 515: Drift Field */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "shadowStep") && !this.shadowCloneActive(now)) { const o = cloneOffset({ x: Number(x) || p.lastMoveVector?.x || 0, y: Number(y) || p.lastMoveVector?.y || 1 }, this.save.lastAim, SHADOW_STEP.behind); this.shadowClone = { ox: o.x, oy: o.y, until: now + SHADOW_STEP.seconds * 1000, marginalia: true }; } /* release 461: Shadow Step */ /* release 459 Ember Wake: now a source of fireDodgeBurst above */ if (this.area === "overworld" && aboard(this.save) && submersible(this.save)) { this.subDiveUntil = now + BOAT.sub.dive * 1000; p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, this.subDiveUntil); } } // release 311: aboard a submersible a dodge is a dive
+      else { this.cancelConsumeVisual('dodge'); echoEvent(this, "dodge", now); electroDodge(this); /* Electroshock (beast-passive-run.ts): the dash's discharge trail */ onConstellationDodge(this); this.fireDodgePops(now); /* the dodge pops (DODGE_BURST): Ember Wake, Afterimage and Thunder Step, each its own, all grown by every source */ onBoardDodge(this, now); /* aperture-board.ts Lingering Self */ if (fieldOn(this.save, "drift-field")) { const q = this.player, cx = q.x + .5, cy = q.y + .45, f = this.ownSpellFx(true).filter((e) => Math.hypot(e.x - cx, e.y - cy) <= FIELD_PASSIVES["drift-field"].reach).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]; if (f) this.driftField = { id: f.id, at: q.dodgeUntil || now }; } /* release 515: Drift Field */ if (this.area === "dungeon" && runHas(this.save, this.areaId(), "shadowStep") && !this.shadowCloneActive(now)) { const o = cloneOffset({ x: Number(x) || p.lastMoveVector?.x || 0, y: Number(y) || p.lastMoveVector?.y || 1 }, this.save.lastAim, SHADOW_STEP.behind); this.shadowClone = { ox: o.x, oy: o.y, until: now + SHADOW_STEP.seconds * 1000, marginalia: true }; } /* release 461: Shadow Step */ /* release 459 Ember Wake: now a source of fireDodgeBurst above */ if (this.area === "overworld" && aboard(this.save) && submersible(this.save) && extendDodgeGuard(p, now + BOAT.sub.dive * 1000)) this.subDiveUntil = now + BOAT.sub.dive * 1000; /* DODGE_GUARD: an unguarded dash on the submersible stays on the surface (no dive) */ } // release 311: aboard a submersible a dodge is a dive
     }
     this.tickPresetHold(input, now, dodgePressed && !mountPress); // MOVE_FEEL.presetHold: Dodge held swaps the preset (the press dodged already)
     if (this.plunge || now < (this.plungeRecoverUntil || 0) || this.cycloneHeel || mireUnder(this)) { input.consume("jump"); this.jumpBufferAt = null; } // Mire Walk: no jump from under the ground // the Cyclone Heel too // jump attacks: no jump (nor glider) while plunging or recovering
@@ -15542,7 +15574,7 @@ export class Game {
       const width0 = mapWidth(this.map, this.area), below = elevationAt(this.map, width0, this.player.x, this.player.y), fall = this.fallApplies() ? this.fall : null, high = Math.max(this.skyAir ?? 0, this.jumpFrom ?? 0, fall ? fall.z : 0);
       const coyote = this.coyoteJump(fall, now); // Close View's coyote time (close-view.ts closeViewFeel): a ledge just walked off is still jumped from
       // Stegosaur's Grip: Jump on a wall kicks off it (before the glider, which would otherwise open from a high hold).
-      if (this.wallCling?.climb) { const c = this.wallCling; if (!c.slide) { c.slide = true; c.vs = 0; } } // the Strider Rig's climb: Jump lets go, sliding down safely (STRIDER_RIG.wallClimb), never a leap from the height
+      if (this.wallCling?.climb) { const c = this.wallCling; if (!c.slide && !(now - (Number.isFinite(c.at) ? c.at : -Infinity) < STRIDER_RIG.wallClimb.jumpGrace)) { c.slide = true; c.vs = 0; } } // the Strider Rig's climb: Jump lets go, sliding down safely (STRIDER_RIG.wallClimb), never a leap from the height; a double jump's second press, just after the grab (`jumpGrace`), keeps it
       else if (this.wallCling) { if (!this.cursed("jump", now)) this.wallJump(now); }
       else if (this.glide && this.glideArea()) { const g = this.glide; g.open = !g.open; g.tree = true; if (!g.open) { g.fallFrom = g.z; g.vz = -GLIDE.sink; } this.message = g.open ? GLIDE.open : GLIDE.shut; }
       // FALL: falling, Jump catches you with the drone's booster (when it is up; its fuel and rules as from a jump). A catch ends the
@@ -16181,7 +16213,7 @@ export class Game {
         if (!this.storm && was) this.map.weather = this._calmWeather || undefined;
         if (this.storm && !was) this.message = "A storm front rolls over the sea. Wind drives the skiff and the waves come faster.";
       }
-      tickSeaHazards(this.seaHazards, dt, { player: p, storm: this.storm, aboard: onBoard, swimming: !!this.swimming, dodging: now < (p.dodgeUntil || 0) || now < (this.subDiveUntil || 0) || (onBoard && now < (this.jumpUntil || 0)), tiles: this.map.tiles,
+      tickSeaHazards(this.seaHazards, dt, { player: p, storm: this.storm, aboard: onBoard, swimming: !!this.swimming, dodging: dodgeGuarded(p, now) || now < (this.subDiveUntil || 0) || (onBoard && now < (this.jumpUntil || 0)), tiles: this.map.tiles,
         move: (mx, my) => { const nx = p.x + mx, ny = p.y + my, ok = aboard(this.save) ? footprintSailable(this.map, width, nx, ny) && !bergAt(this.seaHazards, nx, ny) /* SEA_WEAPONS: a shove keeps the hull out of icebergs, as sail does (one into a berg's margin had sail haul the skiff to its dock) */ : footprintOpen(this.map, width, nx, ny, true); if (ok) { p.x = nx; p.y = ny; } return ok; },
         hurt: (n) => { p.hp = Math.max(0, p.hp - n); },
         hull: (n, why) => { if (hullStrike(this.save, n)) { p.sailVx = p.sailVy = 0; this.message = "The skiff breaks apart! Swim for it; the Shipwright will raise it at the dock."; } else this.message = { whirlpool: "The maelstrom's eye batters the hull.", wave: "The rogue wave swamps the skiff.", iceberg: "Ice grinds along the hull.", reef: "Coral scrapes the hull. Find deeper water." }[why]; },

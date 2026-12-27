@@ -138,14 +138,14 @@ test('old runs (no :v2) keep the single arena, byte for byte; new climbs are v2,
   }
   assert.equal(ids, 126); assert.equal(digest.digest('hex'), '0711f84ab1e25ca65d740aad712c4a7f7fc154e05a429b0e6f12aadd3428d8a9', 'old runs regenerate byte for byte');
   assert.equal(skylandPlan('skyland:S:3,1:mrush:t9:r4', { worldBeasts: beasts }).length, SKY_MODES.rushRounds.length, 'an old run gains no Ascension rounds');
-  const s = freshSave(); s.seed = 'S'; const b = beginSkyland(s, { rx: 4, ry: 2 }, 0, 'rush'); assert.match(b.id, /:mrush:v2:t0:r1$/);
+  const s = freshSave(); s.seed = 'S'; const b = beginSkyland(s, { rx: 4, ry: 2 }, 0, 'rush'); assert.match(b.id, /:mrush:v3:t0:r1$/); // 2026-12-26: new climbs are named :v3 (the grand islands, SKY_GRAND)
   const a = beginSkyland(s, { rx: 4, ry: 2 }, 0, 'annexa'); assert.match(a.id, /:mannexa:t0:r2$/);
   const gate = beginSkyland(s, { rx: 4, ry: 2 }, 0, 'gate'); assert.ok(gate.gate);
 });
 
 test('islands in play: a fight per island, the cloud hops you on, the chest opens once on the last island, echoes drop loot', () => {
   const { g, s } = atStair(() => {}, 'rush'); assert.ok(climbAt(g, s).ok); const id = g.areaId(), n = g.map.skyIsles.length;
-  assert.equal(skyIslesOf(id), 2); assert.match(g.map.name, new RegExp(`${n} islands`)); assert.equal(g.playerIsle(), 0, 'you arrive on the first island');
+  assert.equal(skyIslesOf(id), SKY_ISLES.version); assert.match(g.map.name, new RegExp(`${n} islands`)); assert.equal(g.playerIsle(), 0, 'you arrive on the first island'); // 2026-12-26: v3
   const chest = g.map.objects.find((o) => o.skyChest); assert.equal(chest.state, 'sealed'); g.player.x = chest.x; g.player.y = chest.y; assert.equal(g.interact('open', chest.id).ok, false, 'sealed until cleared');
   g.player.x = g.map.entry.x; g.player.y = g.map.entry.y - 1;
   const items = s.inventory.length, counter = s.dropCounter, { rounds } = clearRun(g, s);
@@ -161,7 +161,7 @@ test('islands in play: a fight per island, the cloud hops you on, the chest open
 
 test('a paid rerun is harder, with more islands and better rewards, and is charged once', () => {
   assert.equal(rerunCost(1), RERUN.cost[0]); assert.ok(RERUN.cost.every((c, i) => i === 0 || c >= RERUN.cost[i - 1]), 'never cheaper higher up'); assert.equal(RERUN.cost.length, SKYLANDS.maxTier);
-  assert.equal(rerunId('skyland:S:3,-1:mrush:v2:t0:r1', 5), 'skyland:S:3,-1:mrush:v2:t1:r5'); assert.equal(rerunId('skyland:S:3,-1:mcloud:t2:r1', 5), 'skyland:S:3,-1:mcloud:v2:t3:r5');
+  assert.equal(rerunId('skyland:S:3,-1:mrush:v2:t0:r1', 5), 'skyland:S:3,-1:mrush:v3:t1:r5'); assert.equal(rerunId('skyland:S:3,-1:mcloud:t2:r1', 5), 'skyland:S:3,-1:mcloud:v3:t3:r5'); // 2026-12-26: a rerun is a new run, named :v3
   const { g, s } = atStair(() => {}, 'rush'); climbAt(g, s); const id0 = g.areaId(), hp0 = g.enemies.filter((e) => !e.dead)[0].maxHp; let { t } = clearRun(g, s);
   const dais = g.map.objects.find((o) => o.exitDais); assert.ok(dais, 'a dais by the way out'); assert.deepEqual(validActions(dais, s).slice(0, 2), ['rerun:0', 'rerun:1'], 'and it offers the reruns first');
   const down = g.map.objects.find((o) => o.skyFinal); assert.ok(Math.hypot(dais.x - down.x, dais.y - down.y) < 4, 'beside the last island\'s way down');
@@ -268,7 +268,7 @@ test('every clear pays viscera that grows with the Ascension; once; net-positive
 
 test('+0: the same Ascension again for its own tier\'s price (the first tier\'s at Ascension 0), paid once, paying that Ascension; the only option at Ascension 20', () => {
   assert.equal(rerunJumpCost(0, 0), rerunCost(1)); assert.equal(rerunJumpCost(7, 0), rerunCost(7)); assert.equal(rerunJumpCost(20, 0), rerunCost(20));
-  assert.equal(rerunId('skyland:S:3,-1:mcloud:v2:t7:r1', 9, 0), 'skyland:S:3,-1:mcloud:v2:t7:r9');
+  assert.equal(rerunId('skyland:S:3,-1:mcloud:v2:t7:r1', 9, 0), 'skyland:S:3,-1:mcloud:v3:t7:r9'); // 2026-12-26: named :v3
   const top = freshSave(), id20 = `skyland:S:1,1:mrush:v2:t${SKYLANDS.maxTier}:r1`; top.skylands.viscera = 99; assert.deepEqual(rerunJumps(top, id20), [0], 'the only option at Ascension 20');
   assert.ok(rerunOffer(top, id20, true, 0).ok); assert.match(rerunLabel(top, id20, 0), new RegExp(`same Ascension · Ascension 20 · costs ${rerunCost(20)}, a clear pays ${visceraPayout('rush', 20)}`));
   top.skylands.viscera = rerunCost(20) - 1; assert.deepEqual(rerunJumps(top, id20), [], 'not without its price');

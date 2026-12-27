@@ -164,11 +164,11 @@ function oldPoolClaim(save, rx, ry, free, ground = () => true) {
   return pick;
 }
 test('the pool: every section a journey has entered rolls exactly as before; on ground never entered it takes about its share, and every other section goes to the beast it went to before', () => {
-  assert.deepEqual(POOL_FRESH_IDS, ['unfolder']); assert.equal(POOL_FRESH.unfolder, UNFOLDER_POOL); assert.equal(POOL.version, 1, 'the pool\'s own version is untouched');
+  assert.deepEqual(POOL_FRESH_IDS, ['unfolder']); assert.equal(POOL_FRESH.unfolder, UNFOLDER_POOL); assert.equal(POOL.version, 2, 'the pool\'s own version is untouched by the Unfolder (2 is the rotation, release 1456)');
   const s: any = freshSave(); s.seed = 'UNF-POOL'; ensureWorldBeasts(s); s.perception.aperture = 39652; const free = () => true;
   let explored = 0, claims = 0, mine = 0, changed = 0;
   for (let rx = 10; rx < 90; rx++) for (let ry = 0; ry < 50; ry++) {
-    const before = oldPoolClaim(s, rx, ry, free), was = poolClaim(s, rx, ry, free, () => true, false), fresh = poolClaim(s, rx, ry, free, () => true, true);
+    const before = oldPoolClaim(s, rx, ry, free), was = poolClaim(s, rx, ry, free, () => true, undefined, false), fresh = poolClaim(s, rx, ry, free, () => true, undefined, true);
     assert.equal(was, before, `explored ${rx},${ry}`); explored++;
     if (before) claims++; if (fresh === UNFOLDER_ID) { mine++; assert.ok(before, 'it only takes a section some beast would claim'); } else if (fresh !== before) changed++;
   }

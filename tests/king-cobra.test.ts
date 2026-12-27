@@ -38,7 +38,7 @@ test('the row: listed after the Queen, chance 0 (the pacing sum unchanged), minD
 });
 
 test('the pool: the total is the rows\' own (busy beasts at busyShare); one hashed pick among the free eligible beasts, equal weights but the dinosaurs\' ring rule', () => {
-  assert.deepEqual([POOL.version, POOL.busyShare, POOL.busyFrom, POOL.weight.dinoInner], [1, .5, 8, DINO_ROAMING.inner]);
+  assert.deepEqual([POOL.version, POOL.busyShare, POOL.busyFrom, POOL.weight.dinoInner], [2, .5, 8, DINO_ROAMING.inner]); // version 2 (2026-12-26): the rotation (tests/beast-unstick.test.ts); a fresh save has met no beast, so every weight here is the same
   const s = freshSave(); s.seed = 'POOL-C'; ensureWorldBeasts(s); s.perception = { aperture: 1e6 }; const all = () => true, none = () => false;
   for (const at of [[9, 5], [FAR_REALMS.start + 9, 5]]) {
     const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, ...at)); assert.ok(ids.includes('kingCobra') && ids.includes('machineQueen'));

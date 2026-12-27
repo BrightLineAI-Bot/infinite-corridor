@@ -329,7 +329,41 @@ export const isDinoRoamer = (id) => DINO_ROAMING.kinds.includes(id);
 // lairs, statues and everything else saved are untouched. A new beast joins by its row alone: the pool is WORLD_BEAST_IDS.
 // `busyFrom`: the Aperture tier from which busy beasts count at `busyShare` (the Machine Queen's tier, where the vacancy began: below it
 // nothing took a busy beast's sections back, so a busy beast counts nothing there and every tier's total stays as it was).
-export const POOL = { version: 1, busyShare: .5, busyFrom: 8, resolution: 1e6, weight: { dinoInner: DINO_ROAMING.inner } };
+// Version 2, the rotation (Tim, 2026-12-26: "bosses that you haven't fought in a while get a higher, boosted chance"): the PICK's weight of
+// each free eligible beast is its weight above times its `rotation` boost, 1 + min(maxBoost − 1, sections / perSections), `sections`
+// the new sections the Wayfarer has entered since its last hunt ended (a kill, an escape, a catch or a devouring: beastRotationMet),
+// and `unmetBoost` for a beast whose hunt has never ended. The TOTAL is unchanged (which sections some beast claims), so the
+// rotation moves only which beast it is. The rolls are version 1's (poolRoll below), and a save pinned to version 1 (beastRotation.v
+// below 2; none since this release: freshSave and migrateSave pin 2) has no boost, so it claims exactly as before; claims already made are stored and
+// never rolled again, and nothing generated for a section changes.
+export const POOL = { version: 2, rolls: 1 /* the rolls' hash namespace, version 1's in every version */, busyShare: .5, busyFrom: 8, resolution: 1e6, weight: { dinoInner: DINO_ROAMING.inner },
+  rotation: { from: 2, perSections: 400, maxBoost: 3, unmetBoost: 3 } };
+// save.beastRotation: { v, sections, lastMet: { [beast id]: sections at its last hunt's end } } (additive at schema 14; unknown fields kept).
+// An older save starts its count at its explored sections, and a beast it has already fought (slain or escaped) counts as met then;
+// one never fought starts at `unmetBoost`.
+export function ensureBeastRotation(save) {
+  const whole = (v) => Math.max(0, Math.floor(Number(v) || 0)), had = save.beastRotation;
+  if (had && typeof had === "object" && !Array.isArray(had)) { // normalised in place (called on every section load: no new record)
+    had.v = Math.max(1, whole(had.v)); had.sections = whole(had.sections);
+    if (!had.lastMet || typeof had.lastMet !== "object" || Array.isArray(had.lastMet)) had.lastMet = {};
+    for (const k of Object.keys(had.lastMet)) { const v = Number(had.lastMet[k]); if (Number.isFinite(v)) had.lastMet[k] = Math.min(had.sections, whole(v)); else delete had.lastMet[k]; }
+    return had;
+  }
+  const sections = Object.keys(save.explored && typeof save.explored === "object" ? save.explored : {}).length, lastMet = {};
+  for (const id of WORLD_BEAST_IDS) { const q = save.worldBeasts?.[id]; if (whole(q?.slain) + whole(q?.escaped) > 0) lastMet[id] = sections; }
+  return (save.beastRotation = { v: POOL.version, sections, lastMet });
+}
+export const poolVersion = (save) => Math.max(1, Math.floor(Number(save?.beastRotation?.v) || 1));
+// A new section entered (game.ts, the first visit of an overworld section).
+export function beastRotationSection(save) { const r = ensureBeastRotation(save); r.sections += 1; return r.sections; }
+// A hunt ended: the beast was met.
+export function beastRotationMet(save, id) { const r = ensureBeastRotation(save); r.lastMet[id] = r.sections; return r; }
+// Its rotation boost (1 below the rotation's version). Pure.
+export function rotationBoost(save, id, version = poolVersion(save)) {
+  const T = POOL.rotation; if (version < T.from) return 1;
+  const r = save?.beastRotation, at = r?.lastMet?.[id]; if (!Number.isFinite(at)) return T.unmetBoost;
+  return 1 + Math.min(T.maxBoost - 1, Math.max(0, (Number(r.sections) || 0) - at) / T.perSections);
+}
 // Whether beast `id` may be met at section (rx, ry) at all (its gates, not whether it is free). Pure.
 export function poolEligible(save, id, rx, ry) {
   const B = WORLD_BEASTS[id]; return !!B && Math.abs(rx) + Math.abs(ry) >= B.minDepth && beastUnlocked(save, id) && beastRoamsAt(id, rx, ry);
@@ -338,8 +372,12 @@ export function poolEligible(save, id, rx, ry) {
 export function poolWeight(id, rx, ry) { return isDinoRoamer(id) && farDistance(Number(rx) || 0, Number(ry) || 0) < FAR_REALMS.start ? POOL.weight.dinoInner : 1; }
 // The pool's cycle: every hunt that ends (a kill, an escape, a wander) moves it, so a section rolls afresh after one.
 export function poolCycle(save) { let n = 0; for (const id of WORLD_BEAST_IDS) n += Math.max(0, Math.floor(Number(save.worldBeasts?.[id]?.cycle) || 0)); return n; }
-export function poolRoll(save, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool:v${POOL.version}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
-export function poolPickRoll(save, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-pick:v${POOL.version}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
+// The rolls keep version 1's hashes (POOL.rolls) in every version: the rotation changes only the pick's weights (rotationBoost), never whether a
+// section is claimed, and where every boost is equal (a fresh journey) the very beast version 1 would pick.
+export function poolRoll(save, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool:v${POOL.rolls}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
+export function poolPickRoll(save, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-pick:v${POOL.rolls}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
+// A free beast's pick weight: its weight there times its rotation boost (version 2).
+export const poolPickWeight = (save, id, rx, ry, v = poolVersion(save)) => poolWeight(id, rx, ry) * rotationBoost(save, id, v);
 // The total chance from `ids` (eligible beasts), `free(id)` true for the free ones. Pure.
 export function poolTotal(save, ids, free, rx, ry) {
   const busy = apertureTier(save?.perception?.aperture || 0) >= POOL.busyFrom ? POOL.busyShare : 0;
@@ -348,16 +386,21 @@ export function poolTotal(save, ids, free, rx, ry) {
 }
 // Which beast (if any) claims section (rx, ry) from the pool. `free(id)`: not holding, retreating or cooling. `ground(id)`: it has
 // ground here (placementRegions), asked only when the roll is low enough to need it. Pure but for `ground`'s own work.
-export function poolClaim(save, rx, ry, free, ground = () => true, fresh = false) {
+export function poolClaim(save, rx, ry, free, ground = () => true, v = poolVersion(save), fresh = false) {
   const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(save, id, rx, ry)), r = poolRoll(save, rx, ry);
   if (!ids.length || r >= poolTotal(save, ids, free, rx, ry)) return null; // most sections stop here, with no ground work done
   const here = ids.filter(ground); if (!here.length || r >= poolTotal(save, here, free, rx, ry)) return null;
-  const open = here.filter(free), base = open.filter((id) => !POOL_LATE.includes(id) && !POOL_FRESH_IDS.includes(id)); let sum = 0; for (const id of base) sum += poolWeight(id, rx, ry);
-  let pick = null; if (sum > 0) { let k = poolPickRoll(save, rx, ry) * sum; for (const id of base) { k -= poolWeight(id, rx, ry); if (k < 0) { pick = id; break; } } pick ||= base[base.length - 1]; }
+  const open = here.filter(free), base = open.filter((id) => !POOL_LATE.includes(id) && !POOL_FRESH_IDS.includes(id));
+  // the dinosaurs take no boost of their own (Tim, 2026-12-27: "the boost should leave the dinosaurs out"): each is weighted at the others'
+  // mean boost in this pick, so their share of meetings is exactly version 1's, never raised by being rarely met and never lowered
+  let others = 0, count = 0; for (const id of open) if (!isDinoRoamer(id) && !POOL_FRESH_IDS.includes(id)) { others += rotationBoost(save, id, v); count++; } const dinoBoost = count ? others / count : 1;
+  const weight = (id) => isDinoRoamer(id) && v >= POOL.rotation.from ? poolWeight(id, rx, ry) * dinoBoost : poolPickWeight(save, id, rx, ry, v);
+  let sum = 0; for (const id of base) sum += weight(id);
+  let pick = null; if (sum > 0) { let k = poolPickRoll(save, rx, ry) * sum; for (const id of base) { k -= weight(id); if (k < 0) { pick = id; break; } } pick ||= base[base.length - 1]; }
   // a late member takes the section from the pick, at its own hashed roll, its weight's share of the whole (so it is picked as often as any
   // other free beast, and every section it does not take goes to the very beast it went to before it joined)
-  for (const id of POOL_LATE) { if (!open.includes(id)) continue; const w = poolWeight(id, rx, ry); sum += w; if (poolLateRoll(save, id, rx, ry) * sum < w) pick = id; }
-  if (fresh) for (const id of POOL_FRESH_IDS) { if (!open.includes(id)) continue; const w = poolFreshWeight(save, id, rx, ry); sum += w; if (poolFreshRoll(save, id, rx, ry) * sum < w) pick = id; } // POOL_FRESH: ground never entered only
+  for (const id of POOL_LATE) { if (!open.includes(id)) continue; const w = weight(id); sum += w; if (poolLateRoll(save, id, rx, ry) * sum < w) pick = id; }
+  if (fresh) for (const id of POOL_FRESH_IDS) { if (!open.includes(id)) continue; const w = poolFreshWeight(save, id, rx, ry) * rotationBoost(save, id, v); /* boosted as any beast is (POOL version 2), so its share holds */ sum += w; if (poolFreshRoll(save, id, rx, ry) * sum < w) pick = id; } // POOL_FRESH: ground never entered only
   return pick;
 }
 // Late members of the pool (2026-12-18): beasts that join the pick by replacement, so no section any older beast would claim changes hands
@@ -371,7 +414,7 @@ export const POOL_FRESH = Object.freeze({ unfolder: UNFOLDER_POOL });
 export const POOL_FRESH_IDS = Object.freeze(Object.keys(POOL_FRESH));
 export function poolFreshRoll(save, id, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-fresh:v${POOL_FRESH[id].version}:${id}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
 export function poolFreshWeight(save, id, rx, ry) { const P = POOL_FRESH[id]; return P.region && sectionRegion(save.seed, Number(rx) || 0, Number(ry) || 0, P.regionVersion).type === P.region ? P.lumen : P.weight; }
-export function poolLateRoll(save, id, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-late:v${POOL.version}:${id}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
+export function poolLateRoll(save, id, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-late:v${POOL.rolls}:${id}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
 // The chance beast `id` claims section (rx, ry) when free (before encounterChance).
 export function beastClaimChance(id, rx, ry) {
   const B = WORLD_BEASTS[id]; if (!B) return 0; if (!isDinoRoamer(id)) return B.chance;
@@ -554,6 +597,20 @@ export function worldBeastHoldNote(save, id) {
   return Number.isFinite(L) ? `It will hold this ground about ${m} more minute${m === 1 ? "" : "s"}.` : `Once you engage it, it will hold this ground for ${m} minutes.`;
 }
 export const beastEngaged = (q) => Number.isFinite(q?.engagedAt);
+// Unstuck hunts (Tim, 2026-12-26: "make sure all the bosses are in the rotation"). A death counted on a hunt (`tries`) or wounds kept
+// on it (`wounds`, `hpShare` below 1) without its window begun left the hunt held for good: the window runs only from `engagedAt`, the
+// unmet-hunt wander (BEAST_WANDER) skips a fought hunt, and an unseen hunt ends (worldBeastsLost, questingBeastLost) only once engaged.
+// A Wayfarer's save had five such hunts (the Lightning Giant, the Morphing Blob, the Ashen Moth, the Psychic Crystal in a crossing, the
+// Questing Beast) hundreds of sections behind them. Now a counted death begins the window (worldBeastPlayerFell, questing-beast.ts
+// questingBeastPlayerFell), and a hunt found fought but not engaged (an older save, a domain arrival that dropped it) begins it when
+// the save is normalised (ensureWorldBeasts, ensureQuestingBeast): `engagedAt` is play time then, so it goes as an engaged hunt does,
+// home unseen (an escape: nothing paid, its cooldownEscaped) once the window runs out, or in sight if its ground is loaded. A retreat,
+// and an Astral pairing (the Worm's own rules, astral-encounters.ts), keep theirs. Pure.
+export function foughtUnengaged(a) {
+  if (!a || typeof a !== "object" || beastEngaged(a) || a.retreat || a.astralRetreat || a.astralJoined || a.astralPairOf) return false;
+  const share = (v) => Number(v) > 0 && Number(v) < 1;
+  return Number(a.tries) > 0 || share(a.wounds) || share(a.hpShare);
+}
 // Kept wounds (Tim, 2026-11-30, after release 1120: "Coming back after fighting it for ~5 minutes and its health has reset is
 // brutal"). A beast's wounds live on its hunt as the share of health it has left: `wounds` (release 353) and `hpShare` (release 423,
 // the one a beast made again reads: game.ts createEnemyFromSpawn). Until now only a death wrote `hpShare`, so a beast made again
@@ -693,7 +750,7 @@ export function retreatCrossed(save, id, side, entry = null, actor = null) {
 }
 // It is home, or got away because the Wayfarer did not follow: the hunt ends as an escape (no try is lost).
 export function retreatEnded(save, id) {
-  const B = WORLD_BEASTS[id], q = save.worldBeasts[id]; q.escaped++; q.cycle++; q.active = null; q.cooldown = B.cooldownEscaped;
+  const B = WORLD_BEASTS[id], q = save.worldBeasts[id]; q.escaped++; q.cycle++; q.active = null; q.cooldown = B.cooldownEscaped; beastRotationMet(save, id);
   return B.homeLine;
 }
 // Called on every area load: older beasts escape when unfollowed. An unfinished Walker retreat stays
@@ -801,11 +858,12 @@ export function ensureWorldBeasts(save, normalizeScarHistory = true) {
     if (a && q.active.engagedAt != null && Number.isFinite(Number(q.active.engagedAt))) a.engagedAt = Number(q.active.engagedAt); else if (a) delete a.engagedAt; // 2026-11-18: when its engagement window began (BEAST_ENGAGEMENT), in save.playSeconds
     if (a && !(Number(a.wounds) > 0 && Number(a.wounds) < 1)) delete a.wounds; else if (a) a.wounds = Number(a.wounds); // release 353: the share of health a hurt beast has left
     if (a) { const chase = Math.max(0, Math.floor(Number(q.active.chase) || 0)); if (chase) a.chase = chase; else delete a.chase; } // release 259: sections it has followed this encounter
+    if (a && foughtUnengaged(a)) a.engagedAt = Math.max(0, Number(save.playSeconds) || 0); // unstuck (2026-12-26): a hunt fought before its window began starts it now
     all[id] = { ...q, cycle: Math.max(0, Math.floor(Number(q.cycle) || 0)), cooldown: Math.max(0, Math.floor(Number(q.cooldown) || 0)), active: a, slain: Math.max(0, Math.floor(Number(q.slain) || 0)), escaped: Math.max(0, Math.floor(Number(q.escaped) || 0)), ...(q.spoils === true ? { spoils: true } : {}) }; // spoils (release 263): its first-kill Sigil and Echo were given
     if (all[id].spoils !== true) delete all[id].spoils; // release 736 (review S7): the entry keeps fields from a newer release
     { const c = q.woundsCarry, f = Number(c?.share), u = Number(c?.until); if (c !== undefined) { if (f > 0 && f < 1 && Number.isFinite(u)) all[id].woundsCarry = { share: f, until: u }; else delete all[id].woundsCarry; } } // kept wounds (2026-11-30): a claim's carried wounds
   }
-  save.worldBeasts = all; ensureBeastGap(save);
+  save.worldBeasts = all; ensureBeastGap(save); ensureBeastRotation(save); // the rotation (POOL version 2)
   // Only save creation/migration normalizes all permanent history; gameplay stays independent of other areas.
   ensureVoidScars(save, normalizeScarHistory ? undefined : null);
   ensureDragonLava(save); // release 709: the Crimson Tyrant's lava
@@ -849,12 +907,15 @@ export const beastUnlocked = (save, id) => apertureTier(save?.perception?.apertu
 // the Wayfarer, so one that claimed a section the Wayfarer only passed through waited there for good, and never met them
 // again. A beast never fought (no tries, wounds, chase or retreat) now lets its section go once the Wayfarer has entered
 // `after` sections elsewhere, and can claim another (a new cycle, so a new roll).
+// Unstuck (2026-12-26): an unmet claim inside a dungeon (the Psychic Crystal's, release 249) counts the overworld sections entered the
+// same way, and lets its dungeon go after `after` of them; loading that dungeon starts the count again. The Questing Beast has its
+// own row (questing-beast.ts QB_WANDER).
 export const BEAST_WANDER = { after: 16 };
 function wanderUnmet(save, rx, ry) {
   for (const id of WORLD_BEAST_IDS) {
     const q = save.worldBeasts[id], a = q?.active;
-    if (!a || a.dungeon || a.retreat || a.cornered || a.tries || beastEngaged(a) /* 2026-11-18: an engaged hunt was fought */ || a.wounds || a.chase || !Number.isInteger(a.rx) || astralReservedCompanion(save, id)) continue;
-    if (a.rx === rx && a.ry === ry) { delete a.away; continue; }
+    if (!a || a.retreat || a.cornered || a.tries || beastEngaged(a) /* 2026-11-18: an engaged hunt was fought */ || a.wounds || a.chase || (!a.dungeon && !Number.isInteger(a.rx)) || astralReservedCompanion(save, id)) continue;
+    if (a.dungeon ? typeof a.dungeon !== "string" || a.astralPairOf || a.astralRetreat : a.rx === rx && a.ry === ry) { if (!a.dungeon) delete a.away; continue; } // unstuck (2026-12-26): an unmet claim in a dungeon counts the sections entered too (its own dungeon, loaded, clears the count: worldBeastForDungeon)
     a.away = (Number(a.away) || 0) + 1;
     if (a.away >= BEAST_WANDER.after) { q.active = null; q.cycle = (q.cycle || 0) + 1; }
   }
@@ -877,7 +938,7 @@ export function worldBeastFor(save, map, rx, ry) {
   }
   if (!here && !held && encounterReady(save)) { // release 261: the buffer between meetings (273: and the Aperture, a pool gate)
     const regions = new Map(), ground = (id) => { const k = groundKey(id); if (!regions.has(k)) regions.set(k, (id !== "greatOctopus" || octoGroundHere(map, save.seed, save.worldBeasts[id].cycle || 0, rx, ry)) && hasGround(map, id)); return regions.get(k); }; // the Aeromantle: coastal or sea ground, inland only on its rare roll (great-octopus.ts OCTO_GROUND)
-    const id = poolClaim(save, rx, ry, (k) => freeNow.has(k), ground, !save.explored?.[`${rx},${ry}`]); // POOL_FRESH: a first entry (game.ts records it after this)
+    const id = poolClaim(save, rx, ry, (k) => freeNow.has(k), ground, undefined, !save.explored?.[`${rx},${ry}`]); // POOL_FRESH: a first entry (game.ts records it after this)
     if (id) { save.worldBeasts[id].active = { rx, ry, tries: 0 }; here = id; encounterMet(save); claimed = true; }
   }
   if (!here) return null;
@@ -977,21 +1038,21 @@ export function tuneWorldBeast(c, save, id, stats = {}) {
 export function worldBeastSlain(save, id) {
   ensureWorldBeasts(save, false); const B = WORLD_BEASTS[id], q = save.worldBeasts[id], marks = B.rewardMarks + B.rewardPerLevel * (Number(save.level) || 1);
   save.currency = (Number(save.currency) || 0) + marks;
-  q.slain++; q.cycle++; q.active = null; q.cooldown = B.cooldownSlain;
+  q.slain++; q.cycle++; q.active = null; q.cooldown = B.cooldownSlain; beastRotationMet(save, id);
   return { marks, message: `${B.slain} +${marks} marks.` };
 }
 // Release 748 (Tim, 2026-11-04): caught in a pen. Its hunt ends as a fall does (a new cycle, the slain cooldown), but nothing is
 // paid and nothing is recorded as a kill: "the only reward is being able to ride it" (beast-mounts.ts keeps the count).
 export function worldBeastCaught(save, id) {
   ensureWorldBeasts(save, false); const B = WORLD_BEASTS[id], q = save.worldBeasts[id]; if (!B || !q) return null;
-  q.cycle++; q.active = null; q.cooldown = B.cooldownSlain;
+  q.cycle++; q.active = null; q.cooldown = B.cooldownSlain; beastRotationMet(save, id);
   return { cooldown: q.cooldown };
 }
 // The dino duel (dino-duel.ts, Tim 2026-11-14): devoured by the other beast. Its hunt ends as a fall does (a new cycle, the slain
 // cooldown), so it is not out there any more, but nothing is paid and it is no kill of the Wayfarer's: `eaten` counts it (additive).
 export function worldBeastEaten(save, id) {
   ensureWorldBeasts(save, false); const B = WORLD_BEASTS[id], q = save.worldBeasts[id]; if (!B || !q?.active) return null;
-  q.cycle++; q.active = null; q.cooldown = B.cooldownSlain; q.eaten = (Math.max(0, Math.floor(Number(q.eaten) || 0))) + 1;
+  q.cycle++; q.active = null; q.cooldown = B.cooldownSlain; beastRotationMet(save, id); q.eaten = (Math.max(0, Math.floor(Number(q.eaten) || 0))) + 1;
   return { cooldown: q.cooldown, eaten: q.eaten };
 }
 // The Wayfarer fell in a beast's section while it lived. Returns a message, or null. Since 2026-11-18 (BEAST_ENGAGEMENT) a death
@@ -1002,7 +1063,7 @@ export function worldBeastPlayerFell(save, rx, ry, aliveIds, dungeonId = null) {
   for (const id of WORLD_BEAST_IDS) {
     const B = WORLD_BEASTS[id], q = save.worldBeasts[id];
     if (!aliveIds.includes(id) || !q.active || q.active.retreat || (q.active.dungeon ? q.active.dungeon !== dungeonId : q.active.rx !== rx || q.active.ry !== ry)) continue; // a retreating beast is not counted
-    q.active.tries++;
+    q.active.tries++; if (!beastEngaged(q.active)) q.active.engagedAt = Number(save.playSeconds) || 0; // unstuck (2026-12-26): a counted death begins the window
     notes.push(`${B.name} still holds ${q.active.dungeon ? "that place" : `${rx},${ry}`}. ${worldBeastHoldNote(save, id)}`);
   }
   return notes.length ? notes.join(" ") : null;
@@ -1014,6 +1075,7 @@ export function worldBeastForDungeon(save, map, dungeonId) {
   if (!map?.tiles || !dungeonId) return null;
   const ids = WORLD_BEAST_IDS.filter((k) => WORLD_BEASTS[k].dungeonChance != null), water = map.tiles.filter((t) => t.kind === "dungeonWater");
   let here = ids.find((k) => !astralReservedCompanion(save,k) && save.worldBeasts[k].active?.dungeon === dungeonId);
+  if (here) delete save.worldBeasts[here].active.away; // unstuck (2026-12-26): back in its dungeon, the wander count (wanderUnmet) starts again
   const coords = /^dungeon:.*:g\d+:(-?\d+):(-?\d+):[^:]+$/.exec(dungeonId), depth = coords ? Math.abs(Number(coords[1])) + Math.abs(Number(coords[2])) : -1; // ordinary dungeons only (not the story dungeon, arenas, hunts or runs)
   if (!here && depth >= 0) for (const k of ids) {
     const q = save.worldBeasts[k], B = WORLD_BEASTS[k];

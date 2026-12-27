@@ -24,6 +24,7 @@ import { CRAB_ATTACKS, CRAB_START, CRAB_RUN, CRAB_MOVES, installCrabKit, crabFra
 import { isCroc, installCrocKit, crocFrame, crocTick, crocCan, crocHeading, resetCrocRuntime, crocPoseDefaults, crocEndAttack } from "./croc-burrow.ts"; // the crocodiles' shared burrow (Tim, 2026-12-11)
 import { MIRE_ATTACKS, MIRE_START, MIRE_RUN, MIRE_MOVES } from "./mire-croc.ts"; // the Loamwake
 import { IRON_ATTACKS, IRON_START, IRON_RUN, IRON_MOVES } from "./iron-croc.ts"; // the Augerjaw
+import { HOOP_KIND, HOOP_ATTACKS, HOOP_MOVES, isHoop, hoopFrame, hoopPoseDefaults, resetHoopRuntime } from "./hoopwarden.ts"; // the Hoopwarden (Tim, 2026-12-26)
 import { BRUISER_ATTACKS, BRUISER_MOVES, TURRET_MOVES, isBruiser, isBruiserKin } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, bruCan, bruHeading, resetBruiserRuntime, bruPoseDefaults, bruEndAttack } from "./bruiser-moves.ts"; // their runtime
 import { trioVector } from "./bruiser-squad.ts"; // their squad brain
@@ -54,6 +55,7 @@ import { BREAKER_ATTACKS, BREAKER_START, BREAKER_RUN, installBreakerKit, breaker
 import { HOOKWING_ATTACKS, HOOKWING_START, HOOKWING_RUN, installHookwingKit, hookwingFrame, hookwingCan, hookwingPoseDefaults, resetHookwingRuntime } from "./crown-hookwing.ts"; // the Crown's Hookwings (flying grabbers)
 import { crownSpawnerKind, crownSpawnerFrame, resetSpawnerRuntime } from "./crown-spawner.ts"; // the Crown's wall gates and distributors
 import { GENERAL_ATTACKS, GENERAL_KINDS, installGeneralKit, generalFrame, resetGeneralRuntime } from "./mitre-generals.ts"; // the White Mitre's generals (Machine Homeworld phase 4a)
+import { ANGEL_ATTACKS, ANGEL_START, ANGEL_RUN, ANGEL_EFFECT_KINDS, installAngelKit, angelFrame, resetAngelRuntime, tickAngelEffect } from "./sky-angels.ts"; // the Skylands' angels (Tim, 2026-12-26)
 
 export const MONSTER_PACK_VERSION = 1;
 // A separate content pin: generic pack selectors still exclude this species.
@@ -391,11 +393,13 @@ export const ATTACK_MODULES = {
   ...CRAB_ATTACKS, // the Land Crab and Captain Mushroom (land-crab.ts; every other number is in CRAB)
   ...MIRE_ATTACKS, // the Loamwake (mire-croc.ts; every other number is in MIRE)
   ...IRON_ATTACKS, // the Augerjaw (iron-croc.ts; every other number is in IRON)
+  ...HOOP_ATTACKS, // the Hoopwarden (hoopwarden.ts; its frame runs them itself, every other number is in HOOP)
   ...BRUISER_ATTACKS, // the Foundry Bailiffs and their sentry (bruisers.ts; every other number is in BRUISER)
   ...SKY_WHALE_ATTACKS, // Thunderbelly (sky-whale.ts; its own frame runs them: sky-whale-moves.ts)
   ...UNFOLDER_ATTACKS, // the Unfolder (unfolder.ts; its own frame runs them: unfolder-moves.ts)
   ...OCTO_ATTACKS, // the Aeromantle (great-octopus.ts; every other number is in OCTO)
   ...LEMUR_ATTACKS, // the lemurs (lemurs.ts; every other number is in LEMUR)
+  ...ANGEL_ATTACKS, // the Skylands' angels (sky-angels.ts; every other number is in SKY_ANGELS)
   ...SUN_ATTACKS, // the Sun Titan (sun-titan.ts; every other number is in SUN)
   ...MIMIC_ATTACKS, // the Mimic Eye (mimic-eye.ts; every other number is in MIMIC)
   ...BREAKER_ATTACKS, // the Crown's Breakers (crown-breaker.ts; every other number is in BREAKER)
@@ -877,6 +881,38 @@ export const MONSTER_PACK = {
     attacks: ["thornDarts", "bite"], bossAttacks: [],
     palette: ["#4f6a2e", "#18220e", "#f0c040", "#fdf3cf"], render: "podSpitter", tags: ["plant", "canopy"],
     lore: "A swollen seed-head on a knot of creeping roots, rooted where a limb ends in a view. It turns its husks toward whatever climbs out onto the bough, and it spits." },
+  // The Skylands' host (sky-angels.ts; Tim, 2026-12-26: "majestic and terrifying at the same time", then: only loosely inspired, strange
+  // many-armed, many-eyed, many-winged things, never a take on a real religious figure). Original designs. `angelKin`: they come
+  // only in Skyland runs pinned to SKY_ANGELS.version (never an ordinary roster: prototypeOnly), set from the Wayfarer by their sky role
+  // (skylands.ts skyVitals) times SKY_ANGELS.vitals. Drawn once a pose and frame into cached pictures (sky-angel-render.ts), eyes live.
+  // The "angel" tag is an internal mark (bestiary-lore.ts bestiaryNature never shows it).
+  sixfoldHerald: { id: "sixfoldHerald", prototypeOnly: true, angelKin: true, noEcho: true, name: "Vane Lantern", epithet: "Twelve Blades Folded Round One Light",
+    stats: [70, 11, 6], form: { scale: 1.25 }, sizeClass: "large", movement: "fly", brain: "orbit",
+    attacks: ["heraldLance", "wingSweep", "kindlingRing"], bossAttacks: ["lanceHalo"],
+    palette: ["#f4ead2", "#5a4320", "#ffd36a", "#fffaf0"], render: "sixfoldHerald", tags: ["angel", "spirit", "light", "flying"],
+    lore: "A lantern with nothing to hang from: a cage of long blades like folded feathers, closed round one bright lens. The blades breathe open and shut, and every one of them carries a smaller lens of its own." },
+  fourfacedWarden: { id: "fourfacedWarden", prototypeOnly: true, angelKin: true, noEcho: true, name: "Mask Totem", epithet: "Four Masks, and None of Them Its Own",
+    stats: [86, 12, 5], form: { scale: 1.3 }, sizeClass: "large", movement: "hover", brain: "kite",
+    attacks: ["wardenGaze", "eyeBeam", "wheelCharge"], bossAttacks: ["kindlingRing"],
+    palette: ["#e9dcb8", "#4a3418", "#e8b44a", "#fff4d6"], render: "fourfacedWarden", tags: ["angel", "spirit", "stone", "light", "flying"],
+    lore: "A pillar of pale stone that turns slowly on nothing, a mask set in each of its four sides: a moon disc, a keyhole, a spiral shell, a bell with a cracked mouth. Two stone hands, each as big as a door, circle it without touching it." },
+  vigilWheel: { id: "vigilWheel", prototypeOnly: true, angelKin: true, noEcho: true, name: "Crooked Orrery", epithet: "Hoops That Never Agree",
+    stats: [150, 14, 6], form: { scale: 1.55 }, sizeClass: "huge", movement: "hover", brain: "artillery",
+    attacks: ["rimBeams", "cleansingFire", "vigilGaze"], bossAttacks: ["lanceHalo", "eyeBeam"],
+    palette: ["#f6ecd4", "#5c4218", "#ffcf5a", "#ffffff"], render: "vigilWheel", tags: ["angel", "spirit", "light", "construct"],
+    lore: "A square, a triangle and a long oval of gold, each turning at its own pace round a white core, studded with lenses. Thin jointed arms unfold from their rims, measuring. It does not hunt. It takes measure, and what it has measured does not leave." },
+  // The rest of the sky's host (sky-angels.ts VOTARY_KINDS; Tim, 2026-12-26). Original beings, strange rather than sacred: a faceless
+  // weaver of many jointed arms, and a walking tower of bells. Never a figure of any faith.
+  lotusVotary: { id: "lotusVotary", prototypeOnly: true, angelKin: true, noEcho: true, name: "Threadwright", epithet: "Eight Arms at One Loom",
+    stats: [76, 11, 6], form: { scale: 1.2 }, sizeClass: "large", movement: "hover", brain: "orbit",
+    attacks: ["votaryArms"], bossAttacks: [],
+    palette: ["#f2e2c0", "#5a3a1a", "#e9b24a", "#fff6e2"], render: "lotusVotary", tags: ["spirit", "light", "flying"],
+    lore: "A spindle wound in gold thread, hanging upright over the stone with no face at all, and round it a fan of eight long jointed arms pulling glowing threads taut between them. Each arm holds a tool: shears, a thread-shot, an ember knot, a snaring loop. They take their turn." },
+  cloudbearer: { id: "cloudbearer", prototypeOnly: true, angelKin: true, noEcho: true, name: "Carillon Strider", epithet: "Six Stilts, and Every Bell Tolling",
+    stats: [240, 16, 0], form: { scale: 1.9 }, sizeClass: "huge", movement: "walk", brain: "juggernaut",
+    attacks: ["trunkSweep", "tuskCharge", "islandStomp"], bossAttacks: ["trunkVolley"],
+    palette: ["#efe4cc", "#4e3a22", "#d9a63a", "#fff8e8"], render: "cloudbearer", tags: ["construct", "light", "titan"],
+    lore: "A tower of ivory bells, the great one at the bottom and smaller ones stacked on it, striding on six stilt legs as tall as a house. Heavy clappers dangle from its rims on jointed arms. When it walks on an island, the island leans, and rings." },
   mothChrysalis: { // release 708: the Ashen Moth's chrysalis on a great tree (world-beasts.ts CHRYSALIS); it does nothing but hang
     id: "mothChrysalis", prototypeOnly: true, name: "Ash Chrysalis", epithet: "Something Waiting", unique: true, noEcho: true, // not a creature of the roster: only the great trees hang it
     stats: [120, 0, 0], form: { scale: 1.5 }, sizeClass: "medium", movement: "lurch", brain: "duelist",
@@ -1127,6 +1163,15 @@ export const MONSTER_PACK = {
     attacks: IRON_MOVES, bossAttacks: [],
     palette: ["#7d848c", "#3b4048", "#ff5a3c", "#c8a24a"], render: "ironCroc", tags: ["machine", "construct", "burrower"],
     lore: "A crocodile built of plate and piston, its snout a drill, its eyes red lenses. It drills through earth and rock alike behind a wake of sparks, charges with its drill, sweeps the ground with its eyes' beam and fires rockets from its shoulders; its tail folds under it into a thruster and it hovers to strafe. Knock it out of the air with a heavy blow. When its core light pulses as it lies still, it is not dead.",
+  },
+  // The Hoopwarden (Tim, 2026-12-26; design catalogue M3): a mid-boss on new sand, canyon and Calcine ground only (hoopwarden.ts HOOP_SPAWN),
+  // never an ordinary creature nor of the world beasts' pool (prototypeOnly, unique). Its frame is all its own (hoopwarden.ts hoopFrame).
+  [HOOP_KIND]: {
+    id: HOOP_KIND, prototypeOnly: true, noEcho: true, name: "The Hoopwarden", epithet: "The Wheel Without a Cart", unique: true,
+    stats: [320, 18, 0], form: { scale: 1.6 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    attacks: HOOP_MOVES, bossAttacks: [],
+    palette: ["#b98a3e", "#6e4a22", "#ffcf5a", "#e9dcc0"], render: HOOP_KIND, tags: ["construct", "wheel", "desert"],
+    lore: "A wheel of bronze and bone as tall as a man, wheels turning within wheels and every rim set with small watching eyes round one burning eye at its hub that never turns. It rolls the open sand and ricochets off the canyon walls, spins on its edge like a dropped coin with blades out along its rim, tips over flat to crush, and flings its own spokes, which come back to it. Broken in half, it keeps fighting as two. Drive it into a corner and it stalls; knocked flat, its eye lies open.",
   },
   // The Foundry Bailiffs (Tim, 2026-12-12): three robot bruisers on new land only, always together (bruisers.ts BRUISER_SPAWN), never ordinary
   // creatures nor of the world beasts' pool (prototypeOnly, unique). Their squad brain is "trio" (bruiser-squad.ts); their sentry a minion.
@@ -1513,6 +1558,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === "kingCobra" ? cobraPoseDefaults() : {}),
     ...(kind === "landCrab" ? crabPoseDefaults() : {}),
     ...(kind === "mireCroc" || kind === "ironCroc" ? crocPoseDefaults() : {}),
+    ...(kind === HOOP_KIND ? hoopPoseDefaults() : {}),
     ...(isBruiserKin({ kind }) ? bruPoseDefaults() : {}),
     ...(kind === SKY_WHALE_KIND ? whalePoseDefaults() : {}),
     ...(kind === UNFOLDER_KIND ? unfolderPoseDefaults() : {}),
@@ -1565,6 +1611,7 @@ export function resetPackRuntime(enemy) {
   if (MONSTER_PACK[enemy.kind]?.duelistKin) { enemy.hopLift = 0; enemy.aloft = false; enemy.duelPose = null; } // the Gaunt: a hop or a cut never resumes mid-air
   if (MONSTER_PACK[enemy.kind]?.adventureKin) { enemy.hopLift = 0; enemy.advCling = null; enemy.advPerched = false; enemy.advPose = null; } // a leap, a cling or a kite's height never resumes mid-air (its loop and home do; a Lurker by a wall clings again: advInit)
   if (enemy.kind === "psychicCrystal") enemy.crystalFall = 0; // release 259: a poise break does not survive a reload
+  if (MONSTER_PACK[enemy.kind]?.angelKin) resetAngelRuntime(enemy); // the Skylands' angels: no move resumes mid-way; their eyes start afresh
   if (enemy.kind === "gloomvast") { enemy.gloomReel = 0; enemy.gloomFade = 0; enemy.poiseBreak = 0; if (!(enemy.gloomDark?.left > 0)) { enemy.gloomDark = null; enemy.gloomVeil = false; enemy.brain = MONSTER_PACK.gloomvast.brain; enemy.packAttacks = [...MONSTER_PACK.gloomvast.attacks, ...(enemy.hybridAttack ? [enemy.hybridAttack] : [])]; } else enemy.gloomDark.laid = false; } // the Gloomvast's Dark carries over a reload (Game.gloomResume lays its decoys again); nothing else of it does
   // Snapshots retain attack lists. Move the sky attack for existing journeys too, without retuning their beasts.
   if (enemy.kind === "nanobotKnight") enemy.packAttacks = (enemy.packAttacks || MONSTER_PACK.nanobotKnight.attacks).filter((id) => id !== "knightOrbital");
@@ -1574,6 +1621,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.spinoHeldBy) delete enemy.spinoHeldBy; // a creature in the Spinosaurus's jaws is let go by a reload
   if (enemy.kind === "landCrab") resetCrabRuntime(enemy); // the Land Crab: no move, hazard or sortie resumes; whatever it held is let go
   if (isCroc(enemy)) resetCrocRuntime(enemy); // the crocodiles: up, no move or hazard resumes; whatever it held is let go
+  if (isHoop(enemy)) resetHoopRuntime(enemy); // the Hoopwarden: upright and rolling, no move, spoke or mark resumes; a half stays a half
   if (isLemur(enemy)) resetLemurRuntime(enemy); // the lemurs: no move resumes, every limb home, a climb ended at its foot
   if (enemy.kind === "greatOctopus") resetOctoRuntime(enemy); // the Aeromantle: no move or hold resumes; aloft it stays aloft; an ink cloud burns on
   if (isBruiserKin(enemy)) resetBruiserRuntime(enemy); // the Foundry Bailiffs: no move, hold or relay resumes; rounds, grenades and the sentry carry on
@@ -1620,7 +1668,7 @@ function bodyRadius(e) { return Math.max(.28, Number(e?.bodyRadius) || .38); }
 // with, drawn in DANGER pink beneath it (monster-render). `pad` is what each effect's hit test adds to its radius.
 export const HIT_FOOTPRINT = { pad: { spinoRock: .3, spinoBone: .3, spinoBoneBurst: .1, spinoFlesh: 0, spinoFurrow: 0, dragonScorch: 0, darkPool: .1, doomErupt: .1, doomScale: .1, doomTar: 0, doomOrb: .3, dragonMeteor: .1, colonize: 0, gale: 0, silk: .15, mire: 0, emberDust: .1, briar: .1, thorn: .2, twister: .2, missile: .35, nanoOrb: .3, comet: .3, gloomfall: .1, gloomMote: .3, flameTrail: .1, frostTrail: .1, lava: .15, orbital: .1, ooze: 0, gas: 0, swordfall: 0, condemn: 0, censerPot: .3, glassShard: .3, thornDart: .3, tendrilFall: .3, icicle: .3, slagPool: .1, lampFire: .1 /* adventure creatures */, stegoDust: .1, stegoSpike: .2, stegoRocket: .1, stegoBlade: .3 }, fallbackPad: .2 };
 export function effectFootprint(f) {
-  if (!f || !(Number(f.damage) > 0) || !(f.life > 0) || f.length || f.to || f.state === "circle" || f.state === "splash" || f.kind === "tollRing") return 0; // a toll ring is a ring, drawn as one
+  if (!f || !(Number(f.damage) > 0) || !(f.life > 0) || f.length || f.to || f.state === "circle" || f.state === "splash" || f.kind === "tollRing" || f.kind === "angelRing") return 0; // a toll ring is a ring, drawn as one (as the angels' rings are)
   const pad = HIT_FOOTPRINT.pad[f.kind] ?? HIT_FOOTPRINT.fallbackPad; return Math.max(.2, (Number(f.radius) || .3) + pad);
 }
 // Attacks that hurt with the body itself, and what their hit test adds to the body's radius.
@@ -2399,6 +2447,7 @@ const START = {
   ...BRUISER_START, // the Foundry Bailiffs (bruiser-moves.ts)
   ...OCTO_START, // the Aeromantle (octopus-moves.ts)
   ...LEMUR_START, // the lemurs (lemur-moves.ts)
+  ...ANGEL_START, // the Skylands' angels (sky-angels.ts)
   ...SUN_START, // the Sun Titan (sun-titan.ts)
   ...MIMIC_START, // the Mimic Eye (mimic-eye.ts)
   ...APATO_START, // the Earth Apatosaurus (earth-apato.ts)
@@ -2777,6 +2826,7 @@ const RUN = {
   ...BRUISER_RUN, // the Foundry Bailiffs
   ...OCTO_RUN, // the Aeromantle
   ...LEMUR_RUN, // the lemurs
+  ...ANGEL_RUN, // the Skylands' angels
   ...SUN_RUN, // the Sun Titan (sun-titan.ts)
   ...MIMIC_RUN, // the Mimic Eye (mimic-eye.ts)
   ...APATO_RUN, // the Earth Apatosaurus (earth-apato.ts)
@@ -5724,7 +5774,7 @@ export function updatePackMonster(e, w) {
   if (e.pack && w.dt > 0) { if (w.bossPace && bossPaced(e)) e.pack.paced = true; else delete e.pack.paced; if (e.pack.paced && worldBossPaced(e)) e.pack.worldPaced = true; else delete e.pack.worldPaced; } // release 421 (a paused frame changes nothing)
   if (e.kind === "astralWorm" || e.kind === "astralMirage") { if (w.dt > 0) updateAstralActor(e, w); return; }
   if (e.kind === "voidWalker" && !(w.dt > 0)) return;
-  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (isBruiserKin(e)) bruiserFrame(e, e.pack || {}, w); if (e.kind === SKY_WHALE_KIND) whaleFrame(e, e.pack || {}, w); if (e.kind === UNFOLDER_KIND) unfolderFrame(e, e.pack || {}, w); if (e.kind === "greatOctopus") octoFrame(e, e.pack || {}, w); if (isLemur(e)) lemurFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
+  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (isHoop(e)) hoopFrame(e, e.pack || {}, w); if (isBruiserKin(e)) bruiserFrame(e, e.pack || {}, w); if (e.kind === SKY_WHALE_KIND) whaleFrame(e, e.pack || {}, w); if (e.kind === UNFOLDER_KIND) unfolderFrame(e, e.pack || {}, w); if (e.kind === "greatOctopus") octoFrame(e, e.pack || {}, w); if (isLemur(e)) lemurFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
   if (e.spinoHeldBy && spinoHolds(e, w)) return; // in the Spinosaurus's jaws: it does nothing until let go
   if (e.stegoHeldBy && stegoHolds(e, w)) { if (e.pack?.attack) endAttack(e, e.pack); return; } // the dino duel: the Spinosaurus in the stego's jaws, shaken
   if ((e.apatoHeldBy || e.apatoDazed > 0 || e.apatoVenom > 0) && w.dt > 0 && apatoAfflicted(e, e.pack, w)) return; // the dino duel: coiled in the Earth Apatosaurus's neck, or dazed by its venom (earth-apato.ts)
@@ -5733,6 +5783,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "mimicEye" && mimicFrame(e, s, w)) return; // the Mimic Eye: its pools, stance, skin, form clock and copies (mimic-eye.ts)
   if (e.kind === "landCrab" && crabFrame(e, s, w)) return; // the Land Crab: its feet, hazards, Captain Mushroom and the grab's guard (land-crab.ts)
   if (isCroc(e) && crocFrame(e, s, w)) return; // the crocodiles: the burrow's clocks, a strike, hazards, wake and the grab's guard (croc-burrow.ts)
+  if (isHoop(e) && hoopFrame(e, s, w)) return; // the Hoopwarden: every move, mark, spoke and window its own (hoopwarden.ts)
   if (isLemur(e) && lemurFrame(e, s, w)) return; // the lemurs: their pools, limbs in the air and borrowed limbs' clocks (lemur-moves.ts)
   if (e.kind === UNFOLDER_KIND && unfolderFrame(e, s, w)) return; // the Unfolder: its drift, shell, moves and pools, all its own (unfolder-moves.ts); a retreat goes on to fleeStep
   if (e.kind === SKY_WHALE_KIND && whaleFrame(e, s, w)) return; // Thunderbelly: its flight, panels, moves and pools, all its own (sky-whale-moves.ts); a retreat goes on to fleeStep
@@ -5747,6 +5798,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "hookwing" && hookwingFrame(e, s, w)) return; // a Hookwing: the hold's guard (crown-hookwing.ts)
   if (e.kind === "breaker" && breakerFrame(e, s, w)) return; // a Breaker: its shield's clock, its rage, its turn (crown-breaker.ts)
   if (e.kind === "ankylo" && ankyloFrame(e, s, w)) return; // the Ancient Ankylosaurus: its rocks, wave, boulder and lava (ankylo.ts)
+  if (def.angelKin && dt > 0) angelFrame(e, s, w); // the Skylands' angels: where their eyes look (sky-angels.ts)
   if (e.kind === "earthApato") apatoFx(e, w); // its seeds, roots, hands, rocks, spires, leaves and waves (bounded pools on itself)
   if (e.kind === "apatoClone" && dt > 0 && apatoCloneTick(e, s, w)) return; // a tree clone: its life, its maker, its coil
   if (e.kind === "wildStego" && e.spinoBleed > 0) { const n = tickCreatureBleed(e, dt); if (n > 0) spinoWound(w, null, e, n); if (e.dead) return; } // the Spinosaurus's bleed runs its minute (BLEED)
@@ -6059,7 +6111,7 @@ export const STAGGER_GOVERNOR = { limit: { revenant: .6, boss: .9, elite: 1.3, o
 export const WINDUP_STAGGER = { max: .35 };
 // Call while hit-stunned during a windup; `held` is the attack's own record. True while the windup may still be held.
 export function windupHeld(e, held, dt) { held.windupStagger = (held.windupStagger || 0) + dt; if (held.windupStagger < WINDUP_STAGGER.max) return true; e.hitStun = 0; return false; }
-export function staggerClass(e) { return e?.gatePredator ? "revenant" : e?.boss || e?.marginWarden /* release 459 */ || e?.fracWarden /* release 666 */ || e?.worldBeast || e?.stegoRoom || e?.apatoRoom || e?.spinoRoom || e?.spinoInterloper || e?.pachyRoom || e?.pachyAmbush || e?.landCrab /* the Land Crab (2026-12-10) */ || e?.croc /* the crocodiles (2026-12-11) */ || e?.bruiser /* the Foundry Bailiffs (2026-12-12) */ || e?.questingBeast || e?.farArrayBoss || ["gateWarden", "objectiveGuardian", "wingMiniboss", "finalBoss"].includes(e?.dungeonRole) ? "boss" : e?.eliteId || e?.elite ? "elite" : null; }
+export function staggerClass(e) { return e?.gatePredator ? "revenant" : e?.boss || e?.marginWarden /* release 459 */ || e?.fracWarden /* release 666 */ || e?.worldBeast || e?.stegoRoom || e?.apatoRoom || e?.spinoRoom || e?.spinoInterloper || e?.pachyRoom || e?.pachyAmbush || e?.landCrab /* the Land Crab (2026-12-10) */ || e?.croc /* the crocodiles (2026-12-11) */ || e?.hoopwarden /* the Hoopwarden (2026-12-26) */ || e?.bruiser /* the Foundry Bailiffs (2026-12-12) */ || e?.questingBeast || e?.farArrayBoss || ["gateWarden", "objectiveGuardian", "wingMiniboss", "finalBoss"].includes(e?.dungeonRole) ? "boss" : e?.eliteId || e?.elite ? "elite" : null; }
 // Call after the frame's hit-stun countdown. Returns true while the foe is guarded (it shrugs stuns off).
 export function staggerGovernor(e, dt) {
   const k = staggerClass(e) || "ordinary"; // release 561: ordinary creatures cannot be stun-locked either
@@ -6545,6 +6597,7 @@ export function tickPackEffects(effects, world) {
       if (f.kind === "spinoFlesh") { const k = Math.max(0, 1 - f.age / (f.total || 1)); f.x += (f.vx || 0) * k * w.dt; f.y += (f.vy || 0) * k * w.dt; }
     }
     else if (f.kind === "shock") { const total = f.total ??= f.life ?? .8, r = f.radius * (1 - Math.max(0, f.life ?? total) / total); f.ring = r; if (!f.hit && f.damage > 0 && Math.abs(distance(p, f) - r) < .5) { f.hit = true; if (w.hurt(w.enemies.find((q) => q.id === f.owner) || null, f.damage, { jumpable: true, source: "shockwave" }) && f.lightning) w.shockHit?.(); } }
+    else if (ANGEL_EFFECT_KINDS.has(f.kind)) tickAngelEffect(f, w, p); // the Skylands' angels' lances and rings (sky-angels.ts)
     else if (!f.detonated) { f.detonated = true; f.life ??= .4; if (f.damage > 0 && distance(p, f) <= f.radius + .3) w.hurt(w.enemies.find((q) => q.id === f.owner) || null, f.damage, { jumpable: !!f.jumpable, source: f.kind }); }
     f.life = (f.life ?? .4) - w.dt;
   }
@@ -6689,6 +6742,7 @@ installCobraKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLeng
 installCrabKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the Land Crab's module (land-crab.ts) likewise
 installCrocKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the crocodiles' burrow (croc-burrow.ts) likewise
 installLemurKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength }); // the lemurs (lemur-moves.ts)
+installAngelKit({ bodyRadius, damageOf, rayLength }); // the Skylands' angels (sky-angels.ts)
 installWhaleKit({ damageOf, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // Thunderbelly (sky-whale-moves.ts)
 installUnfolderKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Unfolder (unfolder-moves.ts): the world-boss pacing stretches its wind-ups
 installBruiserKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Foundry Bailiffs (bruiser-moves.ts) likewise

@@ -79,6 +79,12 @@ export const ACTOR_PRESENTATION = Object.freeze({
   boughProwler: profile(0, .8, .55, 'pack'),
   nestGlider: profile(.3, .65, .55, 'pack'),
   podSpitter: profile(0, 1.05, .86, 'pack'),
+  // The Skylands' angels (sky-angels.ts): authored bodies (close-view-angel-models.ts), held up off the ground; shots from their fire.
+  sixfoldHerald: profile(.35, 1.75, 1.1, 'pack'),
+  fourfacedWarden: profile(.3, 1.5, 1.3, 'pack'),
+  vigilWheel: profile(.4, 1.7, 1.0, 'pack'),
+  lotusVotary: profile(.3, 1.4, 1.1, 'pack'),
+  cloudbearer: profile(0, 1.8, 1.5, 'pack'),
 });
 export function actorProfile(actor) {
   const p = ACTOR_PRESENTATION[actor?.kind];
@@ -101,6 +107,9 @@ export const PACK_ACTION_FAMILIES = Object.freeze({
   // Adventure creatures' own modules (adventure-creatures.ts).
   ledgeDrop: 'leap', ledgeClimb: 'leap', vineVault: 'leap', vineRetreat: 'leap', censerLob: 'ranged', thornDarts: 'ranged', sinkFunnel: 'inhale', glassStrafe: 'dive',
   lampFlare: 'ranged', bellToll: 'slam', tendrilRain: 'ranged', membranePulse: 'howl', phaseStep: 'teleport', icicleLine: 'ranged', glideRake: 'charge', pendulumSwing: 'sweep', slagPour: 'ranged', heavySweep: 'sweep', poleThrust: 'stab', prismBeam: 'beam',
+  // The Skylands' angels (sky-angels.ts).
+  heraldLance: 'ranged', wingSweep: 'sweep', kindlingRing: 'slam', wardenGaze: 'curse', eyeBeam: 'beam', wheelCharge: 'charge', rimBeams: 'beam', cleansingFire: 'slam', vigilGaze: 'curse', lanceHalo: 'ranged',
+  votaryArms: 'ranged', trunkSweep: 'sweep', tuskCharge: 'charge', islandStomp: 'slam', trunkVolley: 'ranged',
 });
 const PACK_PHASES = new Set(['windup', 'strike', 'active', 'recover', 'track', 'lock', 'travel', 'erupt', 'stunned']);
 export function packActionPresentation(actor, modules, windupScale = 1.2, now = 0) {

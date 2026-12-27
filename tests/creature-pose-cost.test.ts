@@ -2,6 +2,7 @@
 // to MODEL_LIMIT of them, in packs). Tim asked for the Wayfarer's trim (release 1082: hoisted reads, a small vertex function,
 // uniform shapes) to be applied to the monsters, unchanged in look. These guard the drawn bytes and the hot loop's shape.
 import { CLOSE_VIEW_CANOPY_KINDS } from '../src/close-view-canopy-models.ts';
+import { CLOSE_VIEW_ANGEL_KINDS } from '../src/close-view-angel-models.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,7 +35,7 @@ function actors(kind, n) {
   }
   return list;
 }
-const KINDS = [...Object.keys(CREATURE_POSE.kinds).filter((k) => modelSupported(k) && !CLOSE_VIEW_CANOPY_KINDS.includes(k) /* great trees, round 6: the canopy creatures came after the pin (great-tree-polish.test.ts covers them) */), 'voidWalker'];
+const KINDS = [...Object.keys(CREATURE_POSE.kinds).filter((k) => modelSupported(k) && !CLOSE_VIEW_CANOPY_KINDS.includes(k) /* great trees, round 6: the canopy creatures came after the pin (great-tree-polish.test.ts covers them) */ && !CLOSE_VIEW_ANGEL_KINDS.includes(k) /* the Skylands' angels came after it too (sky-angels.test.ts covers them) */), 'voidWalker'];
 
 test('every ordinary creature draws the same bytes as before the trim (positions, normals, colours and alpha, Float32)', () => {
   const out = new Float32Array(MODEL_MAX_VERTICES * MODEL_FLOATS), all = createHash('sha256');

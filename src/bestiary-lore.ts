@@ -179,6 +179,12 @@ export const BESTIARY_LORE = Object.freeze({
   boughProwler: L("It crosses the canopy in jumps from bough to bough, and it does not fall.", "The Bowerkin say it has never once touched the ground, and that its mother did not either.", null, false),
   nestGlider: L("It keeps the great nests and drops from tier to tier of the crown without a beat of its wings.", "The Bowerkin leave its eggs alone. In return, they say, it leaves theirs.", null, false),
   podSpitter: L("A seed-head rooted where a limb ends in a view. It turns toward whatever climbs out onto the bough.", "Its husks are full of seed that never grows. Nothing it spits takes root, up here or below.", null, false),
+  // ---- the Skylands' host (sky-angels.ts; Tim, 2026-12-26: "majestic and terrifying at the same time"; strange, original beings)
+  sixfoldHerald: L("A cage of folded blades round one bright lens, hanging from nothing. When the blades open you see the light; when they close, the light sees you.", "Those who come down the Sky Stairs say it chimes as it comes, blade on blade, one note over and over, and not one of them can hum it afterwards.", "Count its blades as it opens and you never get the same number twice. It is not one lantern. It is several, folded into the same place.", true),
+  fourfacedWarden: L("It never stops turning. Wherever you stand, one of its four masks is already looking at you.", "The moon, the keyhole and the shell have eyes. The bell has only its crack, and climbers do not agree on what comes out of it.", "Its hands touch nothing and still leave prints in the cloud, straight to wherever it was sent. It is still on the first errand it was given.", true),
+  vigilWheel: L("A square, a triangle and an oval of gold, turning at their own speeds, every rim studded with lenses. It does not hunt. It takes measure.", "Its hoops never line up. Climbers who have watched one long enough say that when they do, something somewhere is finished.", "Its arms are not reaching for you. They are measuring the distance between you and the edge of the island.", true),
+  lotusVotary: L("Eight jointed arms round a spindle with no face, each holding a tool: shears, a thread-shot, an ember knot, a snaring loop. They take their turn.", "Climbers who have watched one say its arms are not keeping a rhythm. They are keeping a count, and none of them has been there when it ended.", "The threads it pulls run off the edge of the island and down into the cloud. Nobody has followed one to its end, and it has never stopped pulling.", true),
+  cloudbearer: L("A tower of ivory bells on six stilt legs, clappers swinging under it. When it walks on an island, the island leans.", "The smallest bell, at the very top, has never been heard to ring. It carries it from island to island all the same, carefully, as if it might yet.", "The islands were not always in the sky. Some of the old ones say they were rung up into it, one toll at a time, and that it has not finished.", true),
   // ---- adventure ground
   hollowMiner: L("It does not know the mine is worked out. It only knows you are in the way.", "It still answers to the shift bell, though nobody rings it.", null, true),
   veinWraith: L("It tore itself out of the rock when the miners came, and has not gone back.", null, null, true),
@@ -209,6 +215,7 @@ export const BESTIARY_LORE = Object.freeze({
   mushroomGuy: L("One of Captain Mushroom's crew, sprung from a burst of earth. It does not stay long.", null, null, true),
   mireCroc: L("The Loamwake: a crocodile for which the ground is water. It swims through loam and moss and comes up only where the ground turns to stone or ice.", "It lies as still as a log. The logs in its country are counted every morning.", null, true),
   ironCroc: L("The Augerjaw: a crocodile of plate and piston with a drill for a snout. When its core light pulses as it lies still, it is not dead.", "It is found most often near machine country, as if it had been built to keep up with the Loamwake.", null, true),
+  hoopwarden: L("The Hoopwarden: wheels within wheels of bronze and bone, every rim set with small eyes that turn as the rings turn, round one burning eye at its hub that never does. It rolls, ricochets and spins on its edge like a dropped coin; corner it and it stalls.", "Tracks of a wheel without a cart run across the dunes and the canyon floors, and stop at the walls.", null, true),
   lemur: L("You never know what a troupe will do: join a fight, start one, or run. They have no sense of what belongs to whom.", "Sometimes, up in the great trees, they just sit with you.", null, true),
   bruiserScreen: L("One of the Foundry Bailiffs, three heavy robots who come for a Wayfarer together. Its screen shows bands of colour, a signal waiting for a programme.", "Nobody knows what writ the Bailiffs serve, only that they have one.", null, true),
   bruiserSkull: L("One of the Foundry Bailiffs, its faceplate a grinning chrome skull. It is the one that laughs, if a machine can.", null, null, true),
@@ -304,7 +311,7 @@ export function bestiaryMoves(save, kind, rank) {
 // Its nature, at the last rank: what it is made of and how it moves and thinks (the pack's own words for it).
 export function bestiaryNature(kind) {
   const d = MONSTER_PACK[kind]; if (!d) return null;
-  const tags = (d.tags || []).filter((t) => !["elder", "minion", "brood", "roof"].includes(t));
+  const tags = (d.tags || []).filter((t) => !["elder", "minion", "brood", "roof", "angel"].includes(t)); // ("angel": the Skylands' host's internal mark)
   return [tags.length ? `Nature: ${tags.join(", ")}.` : "", MOVEMENT_MODES[d.movement]?.name ? `Movement: ${MOVEMENT_MODES[d.movement].name.toLowerCase()}.` : "", BRAINS[d.brain]?.name ? `Temperament: ${BRAINS[d.brain].name.toLowerCase()}.` : "", d.sizeClass ? `Size: ${d.sizeClass}.` : ""].filter(Boolean).join(" ");
 }
 
