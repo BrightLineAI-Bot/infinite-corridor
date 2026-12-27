@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1484 (this merge, #PR); production serves `r1480-e10ec81f5025`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1484 (this merge, #1162); production serves `r1480-e10ec81f5025`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1484 | Claude | claude/midboss-strength / #PR | Mid-bosses (Hinge Pair, Hitchcrown, Hoopwarden) at the Foundry Bailiffs' strength | Merged (#PR); preview follows. |
+| 1484 | Claude | claude/midboss-strength / #1162 | Mid-bosses (Hinge Pair, Hitchcrown, Hoopwarden) at the Foundry Bailiffs' strength | Merged (#1162); preview follows. |
 | 1483 | Claude | claude/boss-helmets / #1157 | Boss cosmetics: three crafted skins, the toned body type, eight head pieces, head-over-gear toggle, the far1000 gate (10 new modules) | Merged (#1157); preview follows. |
 | 1482 | Claude | claude/belfry-rework / #1154 | The Wandering Belfry reworked: gothic look, one exposed leg, stilt legs, short flinches, the Square of Fallen Bells, hunt board | Merged (#1154); preview follows. |
 | 1481 | Claude | claude/mage-cast / #1161 | Mage Master: summoned mages keep casting their full life | Merged (#1161); preview follows. |
