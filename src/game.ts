@@ -128,7 +128,7 @@ import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey, moonPha
 import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE, AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, autoSalvageRowVerdict } from "./smithy.ts";
 import { SLING, ensureSling } from "./sling.ts"; // auto-salvage: a kept drop the full pack would salvage goes to the sling when it has room // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO } from "./echoes.ts"; // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
-import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
+import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, BRAMBLE_WAKE, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
 import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
 import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard, MOVE_CEILING } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
 import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageBurst, aerialStepBlocked } from "./constellation.ts"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
@@ -1306,7 +1306,7 @@ export const DODGE_BURST = Object.freeze({
   stack: .25, radiusPer: .1, maxRadius: 4.5, thunderPool: 12,
   reach: Object.freeze({ ref: 1.7, share: .5 }),
   emberBurn: Object.freeze({ seconds: 2, share: .15 }),
-  echoInc: .1, boosters: Object.freeze(["thunderhorn", "briarStag", "stalker"]), echoPops: Object.freeze(["tremorWorm", "voidWalker"]),
+  echoInc: .1, boosters: Object.freeze(["thunderhorn", "stalker"]), echoPops: Object.freeze(["tremorWorm", "voidWalker", "briarStag"]), // 2026-12-27: Bramble Wake (briarStag) a pop source, no longer a booster
 });
 // Tim 2026-11-25 (stuck aim: "I had locked onto [the Stalker] and the shots weren't firing at him"): a shot's aim is resolved
 // lock first. A lock whose foe has just hidden or turned untargetable (the Stalker's lurk, veil, mirage, mist and tide) still
@@ -5857,13 +5857,13 @@ export class Game {
   // thunder, worm, rift, electro, boosters, emberPop, afterPop, thunderPop, wormPop, riftPop (one pop's damage, before the foe's
   // own scaling; 0 when the source is off), emberRadius, afterRadius, thunderRadius, wormRadius, riftRadius, thunderTargets, stagger }.
   dodgePopScale(now = this.lastUpdateNow || 0) {
-    const s = this.save, B = DODGE_BURST, out = (this._dodgePops ||= { damage: 1, radius: 1, increase: 0, popSources: 0, sources: 0, ember: false, afterimage: false, thunder: false, worm: false, rift: false, electro: false, boosters: 0, emberPop: 0, afterPop: 0, thunderPop: 0, wormPop: 0, riftPop: 0, emberRadius: 0, afterRadius: 0, thunderRadius: 0, wormRadius: 0, riftRadius: 0, thunderTargets: 0, stagger: 0 });
+    const s = this.save, B = DODGE_BURST, out = (this._dodgePops ||= { damage: 1, radius: 1, increase: 0, popSources: 0, sources: 0, ember: false, afterimage: false, thunder: false, worm: false, rift: false, electro: false, boosters: 0, emberPop: 0, afterPop: 0, thunderPop: 0, wormPop: 0, riftPop: 0, bramble: false, bramblePop: 0, brambleRadius: 0, emberRadius: 0, afterRadius: 0, thunderRadius: 0, wormRadius: 0, riftRadius: 0, thunderTargets: 0, stagger: 0 });
     const stats = characterStats(s), magic = Number(stats.magicBonus) || 0, lvl = Number(s.level) || 1, ag = armorGlyphBonus(s), kb = boardBurst(s, (this._dodgeBurstBoard ||= {})), K = APERTURE_BOARD.keystones.thunder;
     const ai = afterimageBurst(s);
     out.ember = this.area === "dungeon" && runHas(s, this.areaId(), "emberWake"); out.afterimage = !!ai; out.thunder = kb.base > 0;
-    out.worm = hasEcho(s, B.echoPops[0]); out.rift = hasEcho(s, B.echoPops[1]); out.electro = hasEcho(s, "landCrab");
+    out.worm = hasEcho(s, B.echoPops[0]); out.rift = hasEcho(s, B.echoPops[1]); out.bramble = hasEcho(s, B.echoPops[2]); out.electro = hasEcho(s, "landCrab");
     let boosters = 0; for (const id of B.boosters) if (hasEcho(s, id)) boosters++;
-    const pops = (out.ember ? 1 : 0) + (out.afterimage ? 1 : 0) + (out.thunder ? 1 : 0) + (out.worm ? 1 : 0) + (out.rift ? 1 : 0);
+    const pops = (out.ember ? 1 : 0) + (out.afterimage ? 1 : 0) + (out.thunder ? 1 : 0) + (out.worm ? 1 : 0) + (out.rift ? 1 : 0) + (out.bramble ? 1 : 0);
     const inc = Math.max(0, Number(ag.burstDamage) || 0) + kb.damage + B.stack * Math.max(0, pops - 1) + (out.electro ? ELECTROSHOCK.burst : 0) + B.echoInc * boosters;
     const sources = pops + boosters + (out.electro ? 1 : 0) + (keystoneOn(s, "afterimage") ? 1 : 0) + (boardStat(s, "burstDamage") > 0 ? 1 : 0);
     const prof = primaryProfile(s.equipment?.primary), reach = (Number(prof?.range) || B.reach.ref) * (Number(hostLoadout(s, "melee").mods?.range) || 1) * (1 + Math.max(0, Number(stats.attackReach) || 0));
@@ -5878,6 +5878,7 @@ export class Game {
     const echo = echoDamage(s) * out.damage;
     out.wormPop = out.worm ? amt(echo * UPHEAVAL.damage) : 0; out.wormRadius = out.worm ? rad(UPHEAVAL.radius * out.radius) : 0;
     out.riftPop = out.rift ? amt(echo * VOID_ECHO.damage) : 0; out.riftRadius = out.rift ? rad(VOID_ECHO.radius * out.radius) : 0;
+    out.bramblePop = out.bramble ? amt((echoDamage(s) * BRAMBLE_WAKE.share + magic) * spell) : 0; out.brambleRadius = out.bramble ? rad(BRAMBLE_WAKE.radius * armourR * out.radius) : 0; // Bramble Wake (2026-12-27): a 481-style pop
     return out;
   }
   // A dodge was accepted: Ember Wake's and Afterimage's pops where it began, at once, each its own; Thunder Step's laid under foes

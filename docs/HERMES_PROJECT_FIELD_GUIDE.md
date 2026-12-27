@@ -6,13 +6,15 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Nine Lattice passives
+## Unreleased — Nine Lattice passives; Bramble Wake a dodge pop
 
 Tim, 2026-12-27: "Let's do up 9 slots yeah, because you're just gonna want to get more. It can cost more, that's fine"; then "after you reach one thousand squares out, then you can unlock four more slots, similar to... upgrading weapons".
 
 **CODE:** `transit-lattice.ts` `TRANSIT_LATTICE.extra.passive` 3 → 7 and `costs` gains 7, 8, 9, 10 (buying order, either kind). `nearPassive: 3` bought passive slots open as before; past it `farSlotLocked` holds the next one until `items.ts refinementOpen` (a town entered `REFINEMENT.distance` sections from Ember Refuge), and `unlockSlot` refuses with `farSlotWhy`. The Arcanum's Lattice page shows that reason in place of the button.
 
-**BOUNDARY:** no save change: `save.lattice.extra` and `passives` were already read against `base + extra` (`ensureLattice`), so a journey's bought slots and set passives are kept. Echo slots, coordinate pay and slot costs already paid are unchanged.
+**CODE (Bramble Wake):** Tim, 2026-12-27: "make it a dodge pop and scale with damage". `echoes.ts BRAMBLE_WAKE` holds its numbers; `game.ts DODGE_BURST.echoPops` gains `briarStag` (gone from `boosters`), and `dodgePopScale` gives `bramblePop` = (`echoDamage` × `share` + magic bonus) × the spell-damage multipliers × the shared bonus, and `brambleRadius`, as the 481 pops. On a dodge `echoEvent` bursts it with `dodgeBurst` round the nearest foe within `range`; without a scale (a bare game) the old flat root strikes.
+
+**BOUNDARY:** no save change: `save.lattice.extra` and `passives` were already read against `base + extra` (`ensureLattice`), so a journey's bought slots and set passives are kept. Echo slots, coordinate pay and slot costs already paid are unchanged. Bramble Wake's slow, its range and its one target are as before; one more pop source raises the shared stack for the others.
 
 ## Release 1455 — Skylands v3: the grand islands and their host
 
