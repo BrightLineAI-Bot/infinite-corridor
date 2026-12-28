@@ -5,8 +5,9 @@
 // `wallwright: <structure id>` so it is lifted again only by its own structure (and never stacked by the Wayfarer's builds, building.ts). The
 // Standard View draws it as it draws her blocks (renderer.ts buildTile); the Close View's interiors rebuild through building.ts's revision
 // (touchBuildVisuals). Never saved on the map: a reload lays it again from the Wallwright's own record (wallRestore).
-import { WALL, WALL_KIND, WORKS_KIND, WALL_SPAWN, isWall, isWallWork, tuneWall, wallBuildOk, wallFieldSpawns, wallPlaceSpawns, wallRoll, liftWork, workHpFor, cellsOn,
-  noteWallSlain, wallSlainBefore, wallWindowExtra, workGone, workOwner, workOf, wallPools } from "./wallwright.ts";
+import { WALL, WALL_KIND, WORKS_KIND, MITE_KIND, WALL_SPAWN, WALL_PLACES, isWall, isWallWork, isWallMite, tuneWall, wallBuildOk, wallFieldSpawns, wallPlaceSpawns, wallRoll, liftWork, workHpFor, cellsOn,
+  noteWallSlain, wallSlainBefore, wallWindowExtra, workGone, workOwner, workOf, wallPools, wallWhole, miteGone } from "./wallwright.ts";
+import { keepHere } from "./keeps.ts";
 import { castleSection, LETHAL_KINDS } from "./landscape.ts";
 import { touchBuildVisuals, setMasonEyeTest } from "./building.ts";
 import { hasEcho } from "./echoes.ts";
@@ -45,7 +46,7 @@ export function wallWorld(game, make = null, cap = 32) {
       if (LETHAL_KINDS.has(t.kind) || NOT_BUILT.includes(t.kind)) return false;
       for (const o of map.objects || []) if (Number.isFinite(o?.x) && Math.abs(o.x - x) < .9 && Math.abs(o.y - y) < .9) return false;
       const p = game.player; if (p.x + .86 > x && p.x + .14 < x + 1 && p.y + .98 > y && p.y + .4 < y + 1) return false;
-      for (const e of game.enemies || []) { if (e.dead || isWallWork(e)) continue; if (e === owner || isWall(e)) { if (Math.hypot(e.x - x, e.y - y) < WALL.body.hit + .3) return false; continue; } if (Math.floor(e.x + .5) === x && Math.floor(e.y + .75) === y) return false; }
+      for (const e of game.enemies || []) { if (e.dead || isWallWork(e) || (isWallMite(e) && e.wallMiteRole === "swarm")) continue; if (e === owner || isWall(e)) { if (Math.hypot(e.x - x, e.y - y) < WALL.body.hit + .3) return false; continue; } if (Math.floor(e.x + .5) === x && Math.floor(e.y + .75) === y) return false; }
       return true;
     },
     // the path check (wallwright.ts wallBuildOk) over the map as it stands
@@ -74,6 +75,17 @@ export function wallWorld(game, make = null, cap = 32) {
         packName: Wk.kind === "pillbox" ? "The Wallwright's pillbox" : Wk.kind === "ramp" ? "The Wallwright's ramp" : "The Wallwright's course" });
       list.push(c); return c;
     },
+    // one of its workers (the rework): a creature of its own kind, its role's share of a worker's health, then the region's
+    // scaling as everything born in this ground (game.ts scaleToRegion); null when the field is full
+    spawnWallMite(owner, role, x, y, id) {
+      const list = game.enemies || []; if (list.length >= cap) return null; const T = WALL.mites[role]; if (!T) return null;
+      const c = game._wallMake?.(MITE_KIND, x, y); if (!c) return null;
+      const hp = Math.max(1, Math.round((Number(c.maxHp) || 1) * T.hp)), dmg = Math.max(1, Math.round(Number(c.damage) || 1)); // (its role's share of the blow is taken as it strikes: wallMiteFrame)
+      Object.assign(c, { id, wallMiteOf: owner.id, wallMiteRole: role, wallMiteLife: WALL.mites.life, wallMiteCd: .6, wallMiteWind: 0, wallMiteStep: 0, hp, maxHp: hp, damage: dmg, baseDamage: dmg,
+        summonedBy: owner.id, noRewards: true, xpMultiplier: 0, aggro: true, packAttacks: [], boss: false, affixes: [], traits: [], bodyRadius: role === "swarm" ? .45 : .4, flying: role === "swarm",
+        packName: role === "gunner" ? "Soldier Ant" : role === "swarm" ? "Mason Swarm" : "Worker Beetle" });
+      game.scaleToRegion?.(c); list.push(c); return c;
+    },
   });
   return k;
 }
@@ -83,7 +95,7 @@ export function wallWorld(game, make = null, cap = 32) {
 // generated before has no pin and never gains one. Nothing is laid here (wallLayArea lays it at load, after every other creature).
 export function wallPin(seed, id, history, fresh, kind, ring, room) {
   if (!fresh || !history || history.wallwright !== undefined || !room || !kind || !((Number(ring) || 0) >= WALL.ring)) return;
-  const hit = wallRoll(seed, id, kind, ring); history.wallwright = hit ? WALL.version : 0; if (hit) history.wallPlace = kind;
+  const hit = wallRoll(seed, id, kind, ring, WALL_PLACES.version); history.wallwright = hit ? WALL_PLACES.version : 0; if (hit) history.wallPlace = kind;
 }
 // Lays its spawn into the area's spawns (game.ts loadArea, one line, last before the creatures are made): a dungeon floor's pinned place, or
 // a section's Atlas pin (`wallVersion`, new ground only), at home in keep country. Never one already slain (save.wallwrights).
@@ -93,12 +105,17 @@ export function wallLayArea(game, area) {
   const slain = (id) => wallSlainBefore(save, id); let laid = [];
   if (area === "dungeon") { const id = game.areaId(), h = save.consequences?.dungeons?.[id]; if (h?.wallwright >= 1 && h.wallPlace) laid = wallPlaceSpawns(map, save.seed, id, h.wallPlace, slain); }
   else if (area === "overworld" && !map.settlement && !map.hamlet && !map.farDomain) {
-    const V = save.atlas?.[`${game.rx},${game.ry}`]?.wallVersion; if (V) laid = wallFieldSpawns(map, save.seed, game.rx, game.ry, V, wallHome(save.seed, game.rx, game.ry), slain); }
+    const V = save.atlas?.[`${game.rx},${game.ry}`]?.wallVersion; if (V) laid = wallFieldSpawns(map, save.seed, game.rx, game.ry, V, wallHome(save.seed, game.rx, game.ry, V), slain); }
   for (const q of laid) list.push(q);
   return laid;
 }
-// keep country: within WALL_SPAWN.castleNear sections of an Overland Castle (as the Belfry's home, world-beasts.ts poolFreshHome)
-export function wallHome(seed, rx, ry) { const n = WALL_SPAWN.castleNear, x = Number(rx) || 0, y = Number(ry) || 0; for (let dx = -n; dx <= n; dx++) for (let dy = -n; dy <= n; dy++) if (castleSection(seed, x + dx, y + dy)) return true; return false; }
+// its home: version 1, keep country (within WALL_SPAWN.castleNear sections of an Overland Castle, as the Belfry's home, world-beasts.ts
+// poolFreshHome); version 2 (the rework), within WALL_SPAWN.roam.castleNear of a castle or WALL_SPAWN.roam.keepNear of a great keep (keeps.ts)
+export function wallHome(seed, rx, ry, V = 1) {
+  const R = WALL_SPAWN.roam, n = V === 1 ? WALL_SPAWN.castleNear : R.castleNear, k = V === 1 ? -1 : R.keepNear, x = Number(rx) || 0, y = Number(ry) || 0;
+  for (let dx = -n; dx <= n; dx++) for (let dy = -n; dy <= n; dy++) { if (castleSection(seed, x + dx, y + dy)) return true; if (Math.abs(dx) <= k && Math.abs(dy) <= k && keepHere(seed, x + dx, y + dy)) return true; }
+  return false;
+}
 // The Atlas pin a section first seen from now on takes (game.ts loadArea's atlas record, one line).
 export const wallAtlasPin = () => ({ wallVersion: WALL_SPAWN.version });
 
@@ -125,8 +142,8 @@ export function wallPay(game, e) {
 // its ground never lays it again.
 export function wallSlain(game, e) {
   if (!isWall(e)) return false;
-  const F = e.wallFx, w = wallWorld(game); if (F) { for (const W of F.works) liftWork(e, w, W); for (const k of ["bolts", "marks", "patches", "stones"]) for (const q of F[k] || []) q.on = false; }
-  for (const q of game.enemies || []) if (isWallWork(q) && q.wallOf === e.id && !q.dead) workGone(q);
+  const F = e.wallFx, w = wallWorld(game); if (F) { for (const W of F.works) liftWork(e, w, W); for (const k of ["bolts", "marks", "patches", "stones", "blasts"]) for (const q of F[k] || []) q.on = false; }
+  for (const q of game.enemies || []) { if (isWallWork(q) && q.wallOf === e.id && !q.dead) workGone(q); if (isWallMite(q) && q.wallMiteOf === e.id && !q.dead) miteGone(q, e); }
   return typeof e.id === "string" ? noteWallSlain(game.save, e.id) : false;
 }
 // Exact resume (game.ts loadArea, after the snapshot's creatures are back): a Wallwright saved standing lays its structures again where they
@@ -137,7 +154,7 @@ export function wallRestore(game, make = null) {
     if (!isWall(e) || e.dead || !e.wallFx) continue; const F = wallPools(e);
     for (const Wk of F.works) { if (!Wk.on) continue;
       for (const c of Wk.cells) if (c.on && !w.wallCellOk(c.x, c.y, e)) c.on = false;
-      if (!cellsOn(Wk) || (Wk.kind === "pillbox" && cellsOn(Wk) < Wk.n)) { for (const c of Wk.cells) c.on = false; Wk.on = false; continue; }
+      if (!cellsOn(Wk) || (wallWhole(Wk) && cellsOn(Wk) < Wk.n)) { for (const c of Wk.cells) c.on = false; Wk.on = false; continue; }
       if ((game.enemies || []).some((q) => q.id === Wk.id && !q.dead)) continue;
       w.wallLay(e, Wk); const hp = Math.max(1, Math.min(workHpFor(e, Wk), Math.round(Number(Wk.hp) || workHpFor(e, Wk))));
       Wk.hp = hp; const c = w.spawnWallWork(e, Wk); if (!c) { liftWork(e, w, Wk); continue; } c.hp = hp; }
