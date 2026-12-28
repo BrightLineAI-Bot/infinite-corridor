@@ -40,8 +40,8 @@ import { BELFRY_ATTACKS, BELFRY_MOVES, BELFRY_KIND } from "./belfry.ts"; // the 
 import { belfryFrame, installBelfryKit, resetBelfryRuntime, belfryPoseDefaults } from "./belfry-moves.ts"; // its runtime: its own frame, never the shared brain
 import { GNOMON_ATTACKS, GNOMON_MOVES, GNOMON_KIND } from "./gnomon.ts"; // the Gnomon (2026-12-28; the catalogue's W7)
 import { gnomonFrame, installGnomonKit, resetGnomonRuntime, gnomonPoseDefaults } from "./gnomon-moves.ts"; // its runtime: its own frame, never the shared brain
-import { KEEL_ATTACKS, KEEL_MOVES, KEEL_KIND } from "./lodestar-keel.ts"; // the Lodestar Keel (2026-12-28; the catalogue's W6)
-import { keelFrame, installKeelKit, resetKeelRuntime, keelPoseDefaults } from "./lodestar-keel-moves.ts"; // its runtime: its own frame, never the shared brain
+import { KEEL_ATTACKS, KEEL_MOVES, KEEL_KIND, KEEL_FLYER_KIND, KEEL_FLYER_PACK, KEEL_FLYER_MOVES } from "./lodestar-keel.ts"; // the Lodestar Keel (2026-12-28; the catalogue's W6)
+import { keelFrame, keelFlyerFrame, installKeelKit, resetKeelRuntime, keelPoseDefaults } from "./lodestar-keel-moves.ts"; // its runtime: its own frame, never the shared brain
 import { ERRATA_ATTACKS, ERRATA_MOVES, ERRATA_KIND } from "./errata.ts"; // the Errata (2026-12-28; the catalogue's W3)
 import { errataFrame, installErrataKit, resetErrataRuntime, errataPoseDefaults } from "./errata-moves.ts"; // its runtime: its own frame, never the shared brain
 import { STORMWHEEL_ATTACKS, STORMWHEEL_MOVES, STORMWHEEL_KIND } from "./stormwheel.ts"; // the Stormwheel (2026-12-28; the catalogue's W2)
@@ -1480,12 +1480,14 @@ export const MONSTER_PACK = {
   // The Lodestar Keel (2026-12-28; lodestar-keel.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.lodestarKeel), never an
   // ordinary creature (prototypeOnly, unique); its Echo, Lodestone, is its world-beast id's (echoes.ts ECHOES.lodestarKeel), not the pack's.
   lodestarKeel: {
-    id: "lodestarKeel", prototypeOnly: true, noEcho: true, name: "The Lodestar Keel", epithet: "The Mountain That Hangs", unique: true,
+    id: "lodestarKeel", prototypeOnly: true, noEcho: true, name: "The Lodestar Keel", epithet: "The Citadel That Walks", unique: true,
     stats: [420, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "fly", brain: "artillery",
     attacks: [...KEEL_MOVES], bossAttacks: [],
-    palette: ["#6d6458", "#4f7a3a", "#3a2c22", "#9fd4ff"], render: "lodestarKeel", tags: ["beast", "flier", "construct"],
-    lore: "A mountain hanging upside down in the sky, three levels over the ground, its point toward the earth. Its turf and a few stunted trees are on its underside's far side, the top, where its base should be; under it its roots hang loose like a beard; at the very tip, where a peak should be, one eye of lode-iron watches. Four fins of rock round its waist turn it into the wind. Where it hangs, the ground leans toward it, and anything iron feels it first.",
+    palette: ["#4b4f57", "#e9eef2", "#c8873a", "#58e6ff"], render: "lodestarKeel", tags: ["beast", "construct", "machine"],
+    lore: "An island turned upside down, its rock tapering to a point beneath it, carried three levels over the ground on six thin legs of jointed metal that grip a bronze girdle round its waist. On its flat top stands a city of pale towers and glass domes, lit cyan: there the avatars live, who never come down. Inside the rock, behind rows of small amber windows, the people who keep its air and water running work in the heat and the noise of the pumps; their pipes and vents breathe out of the strata, and their root cables trail beneath. One eye of lode-iron watches from the very point. Doors in its girdle let out flyers on jetpacks; bays round its rim fire rockets and lances of light; and on its deck a gaudy fairground launcher fires rockets painted BIG MONEY, BIG PRIZES. Where it walks, the ground leans toward it, and anything iron feels it first.",
   },
+  // Its jetpack flyers (lodestar-keel.ts KEEL_FLYER_PACK): made only by its Hangar Doors and prize rockets; short-lived, no rewards.
+  keelFlyer: { ...KEEL_FLYER_PACK, form: { ...KEEL_FLYER_PACK.form }, attacks: [...KEEL_FLYER_MOVES] },
   // The Errata (2026-12-28; errata.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.errata), never an ordinary creature
   // (prototypeOnly, unique); its Echo, Erratum, is its world-beast id's (echoes.ts ECHOES.errata), not the pack's.
   errata: {
@@ -1768,7 +1770,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === STORMWHEEL_KIND) resetStormwheelRuntime(enemy); // the Stormwheel: no move or strike resumes; its marks, strikes and hail go; her Soak dries; its broken hailstones and The Eye Closes are kept
   if (enemy.kind === GNOMON_KIND) resetGnomonRuntime(enemy); // the Gnomon: no move or bite resumes; Umbra spent; its broken stones and Two Suns are kept
   if (enemy.kind === ERRATA_KIND) resetErrataRuntime(enemy); // the Errata: no move resumes; its marks and ink go, the Mark fades; its Rewrites and Marginalia stay
-  if (enemy.kind === KEEL_KIND) resetKeelRuntime(enemy); // the Lodestar Keel: no move resumes; it hangs and drifts; its boulders, thorns and marks go; the slope rights itself
+  if (enemy.kind === KEEL_KIND || enemy.kind === KEEL_FLYER_KIND) resetKeelRuntime(enemy); // the Lodestar Keel: no move resumes; it hangs and drifts; its boulders, thorns and marks go; the slope rights itself
   if (enemy.kind === SIDELONG_KIND) resetSidelongRuntime(enemy); // the Sidelong: no move, hold, shriek or flight resumes; the caught clock is spent; Both Edges from its health
   if (enemy.kind === BELFRY_KIND) resetBelfryRuntime(enemy); // the Wandering Belfry: no move or hold resumes; its rings, bolts and stones go; its broken parts are kept
   if (enemy.kind === SKY_WHALE_KIND) resetWhaleRuntime(enemy); // Thunderbelly: no move resumes; it cruises (a sag climbs out); rockets, bombs and clouds carry on
@@ -5941,6 +5943,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === STORMWHEEL_KIND && stormwheelFrame(e, s, w)) return; // the Stormwheel: its eye, heart, storm, moves and pools, all its own (stormwheel-moves.ts); a retreat goes on to fleeStep
   if (e.kind === GNOMON_KIND && gnomonFrame(e, s, w)) return; // the Gnomon: its suns, shadow, Umbra, moves and pools, all its own (gnomon-moves.ts); a retreat goes on to fleeStep
   if (e.kind === ERRATA_KIND && errataFrame(e, s, w)) return; // the Errata: its swarm, page, moves and pools, all its own (errata-moves.ts); a retreat scatters it (fleeStep fades it)
+  if (e.kind === KEEL_FLYER_KIND && keelFlyerFrame(e, w)) return; // a Keel Flyer: its flight and shots, the Keel's (lodestar-keel-moves.ts)
   if (e.kind === KEEL_KIND && keelFrame(e, s, w)) return; // the Lodestar Keel: its drift, slope, moves and pools, all its own (lodestar-keel-moves.ts); a retreat goes on to fleeStep
   if (e.kind === SIDELONG_KIND && sidelongFrame(e, s, w)) return; // the Sidelong: its seen test, glide, caught clock, moves and pools, all its own (sidelong-moves.ts); a retreat goes on to fleeStep
   if (e.kind === BELFRY_KIND && belfryFrame(e, s, w)) return; // the Wandering Belfry: its walk, parts, moves and pools, all its own (belfry-moves.ts); a retreat goes on to fleeStep

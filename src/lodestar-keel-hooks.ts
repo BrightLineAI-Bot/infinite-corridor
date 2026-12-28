@@ -5,10 +5,11 @@
 //                                        "Your compass is pulled"); Lodestone's flash fades.
 //   keelLandHit(game, e, actual, now)    a hit that landed (game.ts landHit): Lodestone, its Echo, pulls the foes round every 5th.
 //   keelEngaged(game)                    for the soundtrack director and tests: whether one is fighting her now, and how.
+//   keelHealthRule(stalkerHp)            its world-beast row's health rule (game.ts setBeastHealth): KEEL_POWER.hpShare of the Stalker's.
 // Its spoils are the pool's (bounty, Sigil, its Echo) and its material, Lode Iron (boss-skins.ts bossMaterialDrop, one line already in
 // game.ts defeatEnemy). Runtime only: game._lodestone (Lodestone's count and its fixed flash pool), game._keelGear (the gear factor and
 // what it was read from), game._keelHeard (the section its pull was last felt from). Nothing allocated per frame.
-import { KEEL, KEEL_ID, KEEL_GEAR, LODESTONE, LODESTONE_ECHO_ID, isKeel } from "./lodestar-keel.ts";
+import { KEEL, KEEL_ID, KEEL_GEAR, KEEL_POWER, LODESTONE, LODESTONE_ECHO_ID, isKeel } from "./lodestar-keel.ts";
 import { hasEcho } from "./echoes.ts";
 import { weaponKey } from "./items.ts";
 import { mireUnder } from "./beast-passive-run.ts";
@@ -63,8 +64,12 @@ export function keelLandHit(game, e, actual, now) {
 export const lodestoneFlash = (game) => game?._lodestone?.flash || null;
 
 // ---------------------------------------------------------------- for the soundtrack director and tests
-const ENGAGED = { engaged: false, keel: null, move: null, grounded: false, capsized: false, hp: 1 };
+const ENGAGED = { engaged: false, keel: null, move: null, grounded: false, capsized: false, inside: false, hp: 1 };
 export function keelEngaged(game) {
   const e = liveKeel(game); ENGAGED.keel = e; ENGAGED.engaged = !!(e && e.aggro && !e.retreating && !e.fleeTo); ENGAGED.move = e?.keelMove || null; ENGAGED.grounded = !!e?.keelGrounded;
-  ENGAGED.capsized = !!e?.keelRun?.capsized; ENGAGED.hp = e && e.maxHp > 0 ? Math.max(0, e.hp / e.maxHp) : 1; return ENGAGED;
+  ENGAGED.capsized = !!e?.keelRun?.capsized; ENGAGED.inside = !!e?.keelRun?.inside; ENGAGED.hp = e && e.maxHp > 0 ? Math.max(0, e.hp / e.maxHp) : 1; return ENGAGED;
 }
+
+// ---------------------------------------------------------------- its health (the rework: a full beast, above the Stalker)
+// Its world-beast row names this rule (KEEL_PROFILE.health); game.ts registers it with the Stalker's base health (stalkerBaseHp).
+export function keelHealthRule(stalkerHp) { return (save, stats) => Math.max(1, (Number(stalkerHp(save, stats)) || 0) * KEEL_POWER.hpShare); }

@@ -45,7 +45,7 @@ import { createUnfolderTrack, sampleUnfolder, unfolderMesh, UNFOLDER_CV } from "
 import { createStormwheelTrack, sampleStormwheel, stormwheelMesh } from "./close-view-beast-stormwheel.ts"; // the Stormwheel (2026-12-28)
 import { createGnomonTrack, sampleGnomon, gnomonMesh } from "./close-view-beast-gnomon.ts"; // the Gnomon (2026-12-28)
 import { createBelfryTrack, sampleBelfry, belfryMesh } from "./close-view-beast-belfry.ts"; // the Wandering Belfry (2026-12-27)
-import { createKeelTrack, sampleKeel, keelMesh } from "./close-view-beast-keel.ts"; // the Lodestar Keel (2026-12-28)
+import { createKeelTrack, sampleKeel, keelMesh, createKeelFlyerTrack, sampleKeelFlyer, keelFlyerMesh, FLYER_CV } from "./close-view-beast-keel.ts"; // the Lodestar Keel (2026-12-28) and its flyers
 import { createErrataTrack, sampleErrata, errataMesh } from "./close-view-beast-errata.ts"; // the Errata (2026-12-28)
 
 // A beast in your section is always in sight (Tim, 2026-11-14: "when you're in Close View, the world bosses should always be
@@ -198,6 +198,7 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   gnomon: Object.freeze({ mesh: (tier) => gnomonMesh(tier), createTrack: createGnomonTrack, sample: sampleGnomon }),
   // the Lodestar Keel: its hull, four fins, six root chains of three and its eye, root bones laid from its pose contract (lodestar-keel-moves.ts). A world beast.
   lodestarKeel: Object.freeze({ mesh: (tier) => keelMesh(tier), createTrack: createKeelTrack, sample: sampleKeel }),
+  keelFlyer: Object.freeze({ mesh: (tier) => keelFlyerMesh(tier), createTrack: createKeelFlyerTrack, sample: sampleKeelFlyer, minion: true, get scale() { return FLYER_CV.closeViewScale; } }), // its jetpack flyers: small bodies in the minion allowance
   // the Errata: its True Page and 39 sheaves of pages, each riding one card of its swarm (page-swarm.ts, errata-moves.ts). A world beast.
   errata: Object.freeze({ mesh: (tier) => errataMesh(tier), createTrack: createErrataTrack, sample: sampleErrata }),
   gauntDuelist: duelistBody(sampleDuelist),
