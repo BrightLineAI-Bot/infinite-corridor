@@ -63,7 +63,7 @@ const MATERIAL_OF = Object.freeze(Object.fromEntries(Object.entries(BOSS_MATERIA
 const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', wallwright: 'THE WALLWRIGHT IS LEVELLED', kitefather: 'THE KITEFATHER IS GROUNDED', gnomon: 'THE GNOMON\'S SUN GOES OUT', lodestarKeel: 'THE LODESTAR KEEL COMES TO REST', errata: 'THE ERRATA IS STRUCK OUT', stormwheel: 'THE HAILHEART SHATTERS', sidelong: 'THE SIDELONG IS CAUGHT AT LAST' });
 
 // The recipes: the boss's own material (`boss`) and the common ones beside it, by save.materials key.
-export const GLASS_RECIPE = Object.freeze({ gnomonGlass: 3, lumenDust: 4 });
+export const GLASS_RECIPE = Object.freeze({ gnomonGlass: 5, lumenDust: 4 }); // five kills a skin, as the armour skins
 export const BOSS_SKIN_RECIPES = Object.freeze({
   'foldknight:armour': Object.freeze({ netFragment: 5, cinderIron: 12, lumenDust: 6 }),
   'seraph:armour': Object.freeze({ belfryStone: 5, cinderIron: 8, lumenDust: 10 }),
@@ -72,7 +72,7 @@ export const BOSS_SKIN_RECIPES = Object.freeze({
   // cosmetics.ts `gate`); there is no Lumen Wilds material either, so the Bloomhead is the Unfolder's Net Fragments and lumen dust
   'antler-crest:head': Object.freeze({ wood: 24, stone: 8, lumenDust: 6 }),
   'bloomhead:head': Object.freeze({ netFragment: 3, lumenDust: 12 }),
-  // the Gnomon Glass weapon skins (2026-12-28; cosmetics.ts COSMETIC_GLASS): one for each weapon, three Gnomon Glass and some lumen dust each
+  // the Gnomon Glass weapon skins (2026-12-28; cosmetics.ts COSMETIC_GLASS): one for each weapon, five Gnomon Glass and some lumen dust each
   ...Object.fromEntries(COSMETIC_GLASS.map((c) => [c.id, GLASS_RECIPE])),
 });
 const COMMON_WORDS = Object.freeze({ cinderIron: 'cinder iron', lumenDust: 'lumen dust', wood: 'wood', stone: 'stone' });

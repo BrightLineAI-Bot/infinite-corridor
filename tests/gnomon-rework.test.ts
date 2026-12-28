@@ -155,13 +155,13 @@ test('both views draw every tier, the hand, every hour and the clockwork; the Cl
 });
 
 // ------------------------------------------------------------------------------------------------ Gnomon Glass: a weapon skin
-test('Gnomon Glass makes a weapon skin for each weapon (palette only, as Crystalline): crafted at the Wardrobe from 3 Glass and 4 lumen dust, never in a cache', () => {
+test('Gnomon Glass makes a weapon skin for each weapon (palette only, as Crystalline): crafted at the Wardrobe from 5 Glass and 4 lumen dust, never in a cache', () => {
   const prim = COSMETIC_TYPES.filter((t) => t.slot === 'primary'); assert.equal(COSMETIC_GLASS.length, prim.length);
   for (const c of COSMETIC_GLASS) { assert.equal(cosmetic(c.id), c); assert.ok(craftedSkin(c.id)); assert.equal(c.close.palette, 'gnomonGlass'); assert.equal(c.close.shape, null); assert.ok(skinsForType(c.type).includes(c)); assert.deepEqual(BOSS_SKIN_RECIPES[c.id], GLASS_RECIPE); }
   const P = CLOSE_VIEW_SKIN_PALETTES.gnomonGlass; assert.ok(P && CLOSE_VIEW_SKIN_EMISSIVE.includes(P.light), 'its light an existing emissive colour');
   assert.ok(!BOSS_MATERIALS.gnomonGlass.pending, 'no longer waiting for a recipe');
   const s: any = freshSave(); const before = cosmeticsFound(s).total; const id = 'gnomon-glass:salvage-blade';
-  assert.equal(canCraftSkin(s, id), false); s.materials = { ...(s.materials || {}), gnomonGlass: 3, lumenDust: 4 }; assert.equal(canCraftSkin(s, id), true);
+  assert.equal(canCraftSkin(s, id), false); s.materials = { ...(s.materials || {}), gnomonGlass: 5, lumenDust: 4 }; assert.equal(canCraftSkin(s, id), true);
   const row = wardrobeSkinRows(s).find((r) => r.type === 'salvage-blade'), k = row.skins.find((q) => q.id === id); assert.ok(k.craft && k.can, 'a Make button on the weapon\'s row');
   const res = craftBossSkin(s, id); assert.ok(res.ok, res.message); assert.ok(ownsSkin(s, id)); assert.equal(wornSkin(s, 'salvage-blade'), id); assert.equal(s.materials.gnomonGlass, 0); assert.equal(s.materials.lumenDust, 0);
   assert.equal(cosmeticsFound(s).total, before, 'not a cache skin');

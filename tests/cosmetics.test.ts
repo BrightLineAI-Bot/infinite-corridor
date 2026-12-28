@@ -169,9 +169,9 @@ test('Standard View: a new Salvage Blade is the plain bar the other weapons shar
 test('the Wardrobe: rows a type with Default, found skins and locked ones; wearing shows at once; a try-on never touches the save', () => {
   const s = journey(); s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', power: 1 };
   let rows = wardrobeSkinRows(s); assert.equal(rows.length, 15);
-  const blade = rows.find((r) => r.type === 'salvage-blade')!; assert.equal(blade.equipped, true); assert.deepEqual(blade.skins.map((k) => [k.name, k.owned]), [['?', false], ['?', false], ['?', false]], 'locked: how many, not their look');
+  const blade = rows.find((r) => r.type === 'salvage-blade')!; assert.equal(blade.equipped, true); assert.deepEqual(blade.skins.map((k) => [k.name, k.owned]), [['?', false], ['?', false], ['?', false], ['Gnomon Glass Salvage Blade', false]], 'locked: how many, not their look (a crafted skin, the Gnomon Glass, is named with its Make button: 2026-12-28)');
   grantSkin(s, 'crystalline:salvage-blade'); rows = wardrobeSkinRows(s);
-  assert.deepEqual(rows.find((r) => r.type === 'salvage-blade')!.skins.map((k) => k.name), ['Crystalline Salvage Blade', '?', '?']);
+  assert.deepEqual(rows.find((r) => r.type === 'salvage-blade')!.skins.map((k) => k.name), ['Crystalline Salvage Blade', '?', '?', 'Gnomon Glass Salvage Blade']);
   assert.equal(wardrobeWear(s, 'salvage-blade', 'jitte:salvage-blade').ok, false, 'a locked skin cannot be worn');
   const meta = JSON.parse(read('../assets/wayfarer/rogue-v2.json')), file = fs.readFileSync(new URL('../assets/wayfarer/rogue-v2.bin', import.meta.url));
   const asset = decodeCloseViewHero(meta, file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)), st = createWardrobePose(asset);
