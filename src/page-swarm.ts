@@ -46,6 +46,12 @@ export function shedCards(sw, from, to, spread, seed = 0) {
   for (let i = from; i < to; i++) { if (sw.held[i]) continue; const o = i * 3, a = ((i * 2654435761 + seed) >>> 0) % 6283 / 1000, d = spread * (.35 + ((i * 40503 + seed) >>> 0) % 1000 / 1540);
     sw.tgt[o] = sw.pos[o] + Math.cos(a) * d; sw.tgt[o + 1] = sw.pos[o + 1] + Math.sin(a) * d; sw.tgt[o + 2] = .03; sw.held[i] = 1; }
 }
+// One card's target (a card thrown, pinned or pasted somewhere of its own).
+export function aimCard(sw, i, x, y, z) { if (i < 0 || i >= sw.n) return; const o = i * 3; sw.tgt[o] = x; sw.tgt[o + 1] = y; sw.tgt[o + 2] = z; sw.held[i] = 0; }
+// Cards [from, to) (or the listed ones) close on their targets at once, without the spring's lag: a fast shape (a whirl, a swing, a throw)
+// whose cards must keep up. `k` (0..1) of the way this frame; their velocity is spent (the spring then holds them).
+export function followCards(sw, from, to, k) { for (let i = from; i < to; i++) { if (sw.held[i]) continue; const o = i * 3; for (let c = 0; c < 3; c++) { sw.pos[o + c] += (sw.tgt[o + c] - sw.pos[o + c]) * k; sw.vel[o + c] = 0; } } }
+export function followCard(sw, i, k) { if (i >= 0 && i < sw.n) followCards(sw, i, i + 1, k); }
 export function releaseCards(sw, from, to) { for (let i = from; i < to; i++) sw.held[i] = 0; }
 export function heldCount(sw, from, to) { let n = 0; for (let i = from; i < to; i++) if (sw.held[i]) n++; return n; }
 // A blow's push: every card within `radius` of (x, y) is thrown outward at `power` tiles a second (a scatter).

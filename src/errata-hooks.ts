@@ -8,11 +8,14 @@
 //                                             off; on the True Page mid-Rewrite it spoils the heal.
 //   errataRewrite(game, now, hazard)          a blow that would fell her (game.ts, before Second Wind): Erratum, its Echo, rewrites it.
 //   errataEngaged(game)                       for the soundtrack director and tests: whether one is fighting her now, and how.
+//   errataPasteBlocks(game, action, now)      Paste (game.ts cursed, one line): while a page is pasted on her she cannot strike (a swing, a
+//                                             shot, a spell, an art: every "attack", "shoot" and "spells" gate); walking, dodging and items
+//                                             are free. A brief reminder, at most every ERRATA.paste.nag s.
 // Its spoils are the pool's (bounty, Sigil, its Echo), its material, a Gilt Leaf (boss-skins.ts bossMaterialDrop, one line already in
 // game.ts defeatEnemy), and its journal page (ERRATA_PAGE, once). Runtime only: game._erratum (Erratum's flash), game._errataReach (the
 // reach and what it was read from), game._errataHeard (the section its pages were last felt from). Nothing allocated per frame.
 import { ERRATA, ERRATA_ID, ERRATA_PAGE, ERRATUM, ERRATUM_ECHO_ID, isErrata } from "./errata.ts";
-import { errataStruck } from "./errata-moves.ts";
+import { errataStruck, errataPasted } from "./errata-moves.ts";
 import { hasEcho } from "./echoes.ts";
 import { primaryProfile } from "./items.ts";
 import { journalOnce } from "./interactions.ts";
@@ -68,4 +71,12 @@ const ENGAGED = { engaged: false, errata: null, move: null, marked: false, split
 export function errataEngaged(game) {
   const e = liveErrata(game); ENGAGED.errata = e; ENGAGED.engaged = !!(e && e.aggro && !e.retreating && !e.fleeTo); ENGAGED.move = e?.errMove || null; ENGAGED.marked = !!e?.errMarked;
   ENGAGED.split = !!e?.errSplit; ENGAGED.hp = e && e.maxHp > 0 ? Math.max(0, e.hp / e.maxHp) : 1; return ENGAGED;
+}
+
+// ---------------------------------------------------------------- Paste: no striking while a page is pasted on her
+export const ERRATA_PASTE_GATES = Object.freeze(["attack", "shoot", "spells"]);
+export function errataPasteBlocks(game, action, now = 0) {
+  if (!ERRATA_PASTE_GATES.includes(action)) return false; const e = liveErrata(game); if (!errataPasted(e)) return false;
+  const N = (game._errataNag ||= { at: -Infinity }); if (!(now - N.at < ERRATA.paste.nag * 1000) || now < N.at) { N.at = now; game.message = ERRATA.text.stuck; }
+  return true;
 }

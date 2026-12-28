@@ -67,7 +67,7 @@ import { drawStormwheel, drawStormwheelGround, drawEyewall, drawStormWeather } f
 import { drawGnomon, drawGnomonGround, drawHourStone } from "./gnomon-render.ts"; // the Gnomon (2026-12-28), and its Echo's stone
 import { drawBelfry, drawBelfryGround } from "./belfry-render.ts"; // the Wandering Belfry (2026-12-27)
 import { drawKeel, drawKeelGround, drawLodestone, drawKeelInside } from "./lodestar-keel-render.ts"; // the Lodestar Keel (2026-12-28), and its Echo's pulls
-import { drawErrata, drawErrataGround, drawErratum } from "./errata-render.ts"; // the Errata (2026-12-28), and its Echo's strike-through
+import { drawErrata, drawErrataGround, drawErratum, drawErrataPaste } from "./errata-render.ts"; // the Errata (2026-12-28), and its Echo's strike-through
 import { drawBelfryHulk } from "./belfry-grove-render.ts"; // its hulk, with the Hollow Grove inside
 import { drawOctopus, drawOctopusGround } from "./octopus-render.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
 import { octoHeldLift } from "./octopus-hooks.ts";
@@ -4430,6 +4430,7 @@ export function render(ctx, g, w, h, now) {
     if (raise || (d.alpha ?? 1) < 1) { ctx.save(); if (raise) ctx.translate(0, -raise * s); if ((d.alpha ?? 1) < 1) ctx.globalAlpha = d.alpha; d.fn(); ctx.restore(); } else d.fn(); // release 615: a beneath-the-level rider is a dim shape
   }
   if (!worldCapture) drawThrallOverlays(ctx, g.enemies, s, now, (e) => visibleInCamera(e, l, t, r, b, 3), !!(g.presentation?.reduceMotion || g.presentation?.safeMode), closeViewCapturing()); // the thralls' change and their class moves' marks
+  if (!worldCapture && !closeViewCapturing()) drawErrataPaste(ctx, g, s, now, groundLift); // the Errata's Paste: the page pasted on her, over the actors (errata-render.ts; Close View: close-view-beast-errata.ts)
   if (!worldCapture && !closeViewCapturing()) for (const e of g.enemies) if (e.ankyloDaze > 0 && !e.dead && visibleInCamera(e, l, t, r, b, 3)) { const L = groundLift(e.x, e.y) * s; ctx.save(); ctx.translate(0, -L); drawAnkyloConfused(ctx, e, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); ctx.restore(); } // Eye of the Ankylosaurus: the confused foes' tell (Close View: close-view-beast-ankylo.ts)
   if (!worldCapture && !closeViewCapturing() && (g.riftAimArmed?.() || g.riftAimMark || g.cloneAimArmed?.())) drawRiftAimStd(ctx, g, s, groundLift); // RIFT_AIM (2026-11-13): the aim in the standard view too
   for (const o of g.map.objects) if (o.sigil && !o.unsealed && visibleInCamera(o, l, t, r, b) && seenInDungeon(g, o)) drawSigilMark(ctx, o, s, now); // the Pentagon's sigil doors, still sealed

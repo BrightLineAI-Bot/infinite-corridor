@@ -219,7 +219,7 @@ import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserR
 import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
 import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhaleLandHit, skyWhaleTick, skySeaTune, skySeaTick } from "./sky-whale-hooks.ts"; // its hooks: thin, one line each
 import { keelTick, keelLandHit, keelHealthRule } from "./lodestar-keel-hooks.ts"; // the Lodestar Keel (2026-12-28): its hooks, thin, one line each
-import { errataTick, errataLandHit, errataRewrite } from "./errata-hooks.ts"; // the Errata (2026-12-28): its hooks, thin, one line each
+import { errataTick, errataLandHit, errataRewrite, errataPasteBlocks } from "./errata-hooks.ts"; // the Errata (2026-12-28): its hooks, thin, one line each
 import { unfolderBounce, unfolderTick, unfolderRiftStep, unfolderSlain } from "./unfolder-hooks.ts"; // the Unfolder (Tim, 2026-12-26): its hooks, thin, one line each
 import { helmetMaterialDrop } from "./boss-helmets.ts"; // the boss helmets' materials on every kill (2026-12-27)
 import { bossMaterialDrop } from "./boss-skins.ts"; // boss materials on every kill, for the crafted armour skins (2026-12-27)
@@ -11346,6 +11346,7 @@ export class Game {
   clearCurses() { for (const c of this.player.curses || []) this.curseRelease(c); this.player.curses = []; }
   // True (with a brief message) when a haunt curse forbids `action` now: "shoot", "attack", "jump", "dodge", "tools", "spells", "items".
   cursed(action, now = this.lastUpdateNow || 0) {
+    if (errataPasteBlocks(this, action, now)) return true; // the Errata's Paste: a page pasted on her, no swing, shot or spell until it peels (errata-hooks.ts)
     const c = curseBlocking(this.player.curses, action, now); if (!c) return false;
     const n = this._curseNag; if (!n || n.id !== c.id || now - n.at >= HAUNT.curse.nag * 1000 || now < n.at) { this._curseNag = { id: c.id, at: now }; this.message = curseDef(c.id).text; }
     this.curseFlash = { id: c.id, at: now }; return true;
