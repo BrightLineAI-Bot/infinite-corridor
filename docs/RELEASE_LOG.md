@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1485 (this merge, #1163); production serves `r1480-e10ec81f5025`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1486 (this merge, #PR); production serves `r1485-bec67714fe03`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1486 | Claude | claude/death-empties-gauges / #PR | Death empties combat meters and gauges | Merged (#PR); preview follows. |
 | 1485 | Claude | claude/relic-tier-drops / #1163 | Relic-tier drops from strong foes; a fifth Lattice Echo slot | Merged (#1163); preview follows. |
 | 1484 | Claude | claude/midboss-strength / #1162 | Mid-bosses (Hinge Pair, Hitchcrown, Hoopwarden) at the Foundry Bailiffs' strength | Merged (#1162); preview follows. |
 | 1483 | Claude | claude/boss-helmets / #1157 | Boss cosmetics: three crafted skins, the toned body type, eight head pieces, head-over-gear toggle, the far1000 gate (10 new modules) | Merged (#1157); preview follows. |
