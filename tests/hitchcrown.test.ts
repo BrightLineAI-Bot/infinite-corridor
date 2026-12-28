@@ -119,11 +119,11 @@ test('crossing variety version 3: a version 2 crossing regenerates byte for byte
   const maps = createHash('sha256');
   for (let i = 0; i < 300; i++) { const seed = `HV2${i % 7}`, id = crossingId(seed, i), s = saveAt(seed, [1, 3, 6, 13, 21][i % 5]); v2(s, id);
     const m: any = generatePinnedDungeon(s, id); populateDungeonEncounters(m, { monsterPack: true }); assert.notEqual(s.consequences.dungeons[id].kin, 'hitchcrown');
-    maps.update(JSON.stringify([m.tiles, m.objects, m.enemySpawns, m.name, m.width])); { const { hinge, hingePlace, ...h } = s.consequences.dungeons[id]; void hinge; void hingePlace; maps.update(JSON.stringify(h)); } } // (the Hinge Pair's pin, hinge-pair.ts, added after: these histories carry no generator pin, so the generator takes them as first generated)
+    maps.update(JSON.stringify([m.tiles, m.objects, m.enemySpawns, m.name, m.width])); { const { hinge, hingePlace, wallwright, wallPlace, ...h } = s.consequences.dungeons[id]; void hinge; void hingePlace; void wallwright; void wallPlace; maps.update(JSON.stringify(h)); } /* (2026-12-28: and the Wallwright's pin, wallwright-hooks.ts) */ } // (the Hinge Pair's pin, hinge-pair.ts, added after: these histories carry no generator pin, so the generator takes them as first generated)
   assert.equal(maps.digest('hex'), V2.maps, 'every version 2 crossing as on main');
   const game = createHash('sha256');
   for (let i = 0; i < 40; i++) { const seed = `HV2G${i % 5}`, id = crossingId(seed, i), s = saveAt(seed, 13); v2(s, id); s.session.activeDungeonId = id; const p = id.split(':'); s.session.dungeonReturn = { rx: +p[3], ry: +p[4], x: 16, y: 16 };
-    const g: any = new Game(s, 0); g.rx = +p[3]; g.ry = +p[4]; g.loadArea('dungeon'); game.update(JSON.stringify(g.enemies.filter((e: any) => !e.hingePair).map((e: any) => [e.id, e.kind, e.x, e.y, e.maxHp, e.damage, e.speedMultiplier]))); } // (the Hinge Pair laid at load, as above)
+    const g: any = new Game(s, 0); g.rx = +p[3]; g.ry = +p[4]; g.loadArea('dungeon'); game.update(JSON.stringify(g.enemies.filter((e: any) => !e.hingePair && !e.wallwright && e.kind !== 'wallworks').map((e: any) => [e.id, e.kind, e.x, e.y, e.maxHp, e.damage, e.speedMultiplier]))); } // (the Hinge Pair laid at load, as above)
   assert.equal(game.digest('hex'), V2.game, 'and entered, every creature as on main');
   // the draw: the Bailiffs' and the Augerjaw's slices are version 2's exactly; the Hitchcrown's comes after, held inside ring 6
   let same = 0, crowns = 0, inside = 0; for (let i = 0; i < 20000; i++) { const seed = `HD${i % 9}`, id = crossingId(seed, i), a = crossingKin(seed, id, 13, 2, 50), b = crossingKin(seed, id, 13, 3, 50), c = crossingKin(seed, id, 13, 3, 5);

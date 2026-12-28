@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1492: the Wallwright (Tim, 2026-12-28: "finish the bosses and make all those echoes and all their stuff available once they're defeated"). A new mid-boss of keep country, keep floors, Pentagon grand halls and crossings from ring 5: a mason-beetle that builds walls, pillboxes and ramps as it fights, never sealing you in, and pulls them down into a boulder at half health. Its first kill teaches Mason's Eye (stone blocks stack three high and builds last 5 s longer), and every kill leaves a Mortar Keystone.
+
 - Release 1491: the Kitefather (Tim, 2026-12-28: "finish the bosses and make all those echoes and all their stuff available once they're defeated"). A new mid-boss of the coast, isles and peaks from ring 6: a stone anchor flying four razor kites that strafe, sweep their lines, bind and reel you, while its lamp flashes to dazzle. Cut its tethers with swings or shots: cut kites turn feral, and with all four cut it crashes down open to double damage. Its first kill teaches the Echo Tether (your tool shots leave a cutting line for 3 s) and every kill leaves Kite Silk.
 
 - Release 1490: Wayglass repair (Tim, 2026-12-28: "a lot of my Wayglasses... I'm not able to travel to them... activate all the Wayglasses that are on the map"): every Wayglass the Atlas shows on explored ground is lit once on load (nothing paid), and the zoomed-out Atlas draws every Wayglass at any zoom, lit as a cyan dot and unlit as a hollow ring; tapping an unlit one says so.

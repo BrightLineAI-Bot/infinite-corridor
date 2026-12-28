@@ -4075,7 +4075,7 @@ export const interiorTerrain = (map) => map?.interiorTerrain?.version === 1;
 // Only transient player-built stone acquires support on old flat interiors. Never
 // reinterpret an old generated tile's elev as a new heightfield.
 export const legacyInteriorBuildLevel = (map, tile) => map?.building && !interiorTerrain(map) && tile?.build === "stone"
-  ? Math.max(1, Math.min(2, Number(tile.buildLevel) || 1)) : 0;
+  ? Math.max(1, Math.min(3, Number(tile.buildLevel) || 1)) : 0; // 3: Mason's Eye (the Wallwright's Echo) stacks a third block (building.ts stoneStack)
 const RAMP_DIR = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 export function interiorTileLevel(tile, x, y) {
   const e = Number.isFinite(tile?.elev) ? tile.elev : 0;
