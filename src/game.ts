@@ -1298,10 +1298,12 @@ export const DEATH_LOOM = { reach: 2.2, approach: 2.6 };
 // buffs), the Relic Hunter's triangulation gauge (exploration, not combat) or anything on a foe. Gauges a death already empties
 // elsewhere (Perfect Rhythm, the Nunchaku's links, the Skull Clamp, the Rampart Staff, the Trephining Blade, Heightened Senses,
 // Mystical Armor, Wraith Mode, the Orrery's charge and Swell, the Architect's Compass, the Greatbow) are left to their own clears.
+// Exempt (Tim, 2026-12-28: "Moonbeam and Moon Phase should be exempt from the drain; everything else can have it"): the Moon
+// Phase's gauge, its great-form uses, Rephrase's dagger count (save.moonbeam) and its tap count (game.moonbeam.tapHits) survive a
+// death, as before release 1486 (clearMoonbeam still drops its live actions and pays a held empowered charge's abandon cost).
 const zeroIn = (o, keys) => { if (o && typeof o === "object") for (const k of keys) if (k in o) o[k] = 0; };
 export const DEATH_EMPTIES = Object.freeze([
   Object.freeze({ key: "mageMeter", what: "the Mage meter's pips, its part-pip and a banked sublime (save.mageMeter)", empty: (g) => { const m = g.save?.mageMeter; if (!m || typeof m !== "object") return; m.pips = 0; m.hits = 0; delete m.part; delete m.sublime; } }),
-  Object.freeze({ key: "moonbeam", what: "the Moon Phase's gauge, the Moonbeam's great-form uses and Rephrase's dagger count (save.moonbeam)", empty: (g) => { zeroIn(g.save?.moonbeam, ["gauge", "uses", "daggers"]); zeroIn(g.moonbeam, ["tapHits"]); } }),
   Object.freeze({ key: "ascetic", what: "the Ascetic's Headdress's Viscera gauge and the awakened Viscera Aura's banked heat", empty: (g) => { zeroIn(g.ascetic, ["gauge"]); zeroIn(g.ascetic?.aura, ["heat"]); } }),
   Object.freeze({ key: "atlasHunger", what: "the Atlas Stone's Titan's Hunger", empty: (g) => zeroIn(g.atlas, ["hunger", "gain"]) }),
   Object.freeze({ key: "weaponArt", what: "a weapon art's armed charge and its presses toward arming", empty: (g) => { const K = g.weaponArts; if (K && typeof K === "object") { K.armed = false; K.presses = 0; } } }),

@@ -1,6 +1,7 @@
 // DEATH_EMPTIES (game.ts; Tim, 2026-12-28: "When you die, your meter and gauges empty, so you have to refill them"): a death empties
 // every combat build-up meter and gauge; health, stamina and potions follow their existing rules; items and progression are untouched;
 // a reload after the death keeps them empty, and a save taken mid-death resolves (and empties) exactly once.
+// Moonbeam and Moon Phase are exempt (Tim, 2026-12-28): their gauge, uses and daggers survive a death.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, DEATH_EMPTIES, emptyDeathGauges } from '../src/game.ts';
@@ -41,7 +42,9 @@ function assertEmpty(g: any, s: any, where: string) {
   assert.equal(s.mageMeter.pips, 0, `${where}: Mage pips`); assert.equal(s.mageMeter.hits, 0, `${where}: Mage hits`);
   assert.ok(!('part' in s.mageMeter) && !('sublime' in s.mageMeter), `${where}: Mage part and sublime`);
   assert.equal(s.mageMeter.future, 'kept', `${where}: unknown fields kept`);
-  assert.deepEqual([s.moonbeam.gauge, s.moonbeam.uses, s.moonbeam.daggers], [0, 0, 0], `${where}: Moon Phase`); assert.equal(s.moonbeam.unlocked, true);
+  // Moonbeam and Moon Phase are exempt (Tim, 2026-12-28): the gauge, the great-form uses, the daggers and the tap count are kept
+  assert.deepEqual([s.moonbeam.gauge, s.moonbeam.uses, s.moonbeam.daggers], [80, 6, 2], `${where}: Moon Phase kept`); assert.equal(s.moonbeam.unlocked, true);
+  assert.equal(moonbeamState(g).tapHits, 2, `${where}: Moonbeam tap count kept`);
   assert.equal(Number(g.ascetic?.gauge) || 0, 0, `${where}: Viscera gauge`); assert.equal(Number(g.ascetic?.aura?.heat) || 0, 0, `${where}: aura heat`);
   assert.equal(Number(g.atlas?.hunger) || 0, 0, `${where}: Titan's Hunger`);
   assert.equal(!!g.weaponArts?.armed, false, `${where}: art armed`); assert.equal(Number(g.weaponArts?.presses) || 0, 0, `${where}: art presses`);
@@ -54,7 +57,8 @@ function assertEmpty(g: any, s: any, where: string) {
 }
 
 test('the table is data: one frozen row a gauge, each with its key, its words and its reset', () => {
-  assert.ok(Object.isFrozen(DEATH_EMPTIES) && DEATH_EMPTIES.length >= 14);
+  assert.ok(Object.isFrozen(DEATH_EMPTIES) && DEATH_EMPTIES.length >= 13); // was >= 14: the Moonbeam row left (Tim, 2026-12-28: exempt)
+  assert.ok(!DEATH_EMPTIES.some((r) => r.key === 'moonbeam'), 'Moonbeam and Moon Phase are exempt from the drain');
   const keys = DEATH_EMPTIES.map((r) => r.key); assert.equal(new Set(keys).size, keys.length);
   for (const r of DEATH_EMPTIES) { assert.ok(Object.isFrozen(r)); assert.equal(typeof r.what, 'string'); assert.equal(typeof r.empty, 'function'); }
   // safe on a game with none of these states made yet, and idempotent
