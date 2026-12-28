@@ -344,6 +344,7 @@ function drawWorks(ctx, e, s, now, reduce) {
 // at it, a charge block's fuse, a lit stage's sparks (the blocks themselves are drawn on the ground pass, drawWorks)
 function drawWork(ctx, e, s, now, ox, oy, presentation, enemies) {
   if (e.dead) return true; const owner = workOwner(e, enemies), W = workOf(owner, e); if (!W) return true;
+  if (TOP.capture && WHOLE_TOP[W.kind]) return true; // Close View: its crown stands on the box's top (wallWorkDraws)
   const A = WALL_ART, reduce = !!(presentation?.reduceMotion || presentation?.safeMode), px = (x) => (x + ox + .5) * s, py = (y, level) => (y + oy + .5) * s - level * s * .16;
   ctx.save();
   let cx = 0, cy = 0, n = 0; for (const c of W.cells) if (c.on) { cx += c.x; cy += c.y; n++; } cx /= n || 1; cy /= n || 1; const x = px(cx), y = py(cy, WALL.block.level);
@@ -377,6 +378,64 @@ function drawWork(ctx, e, s, now, ox, oy, presentation, enemies) {
       else { const on = q.t >= q.arm && (reduce || Math.sin(now / 160) > 0); ctx.fillStyle = on ? "#ff4a3a" : "#5a1a14"; ctx.beginPath(); ctx.arc(bx, by, s * .06, 0, TAU); ctx.fill(); } } }
   else if (W.kind === "stage" && W.arm === 1 && !reduce) { for (const c of W.cells) { if (!c.on) continue; for (let i = 0; i < 2; i++) { const t = (now / 90 + i * .5 + c.x * .3) % 1; ctx.fillStyle = A.spark + (1 - t) + ")"; ctx.fillRect(px(c.x) + s * (-.4 + .8 * ((i * .37 + c.y * .21 + t) % 1)), py(c.y, c.level) - s * .1 - t * s * .3, s * .05, s * .05); } } }
   ctx.restore(); return true;
+}
+// ---------------------------------------------------------------- Close View: the boxes' crowns
+// In Close View a box is the scene's own stone (close-view-outdoor.ts), so a mortar box and a barracks box read as plain blocks, and
+// their stand-in's card stood on the ground in front with the art clipped off it. Here each whole box (pillbox, mortar box, barracks)
+// has its own card standing on its top (renderer.ts pushes wallWorkDraws with the other draws while Close View captures): a mortar
+// box's fat iron tube on its ring, a barracks box's timber cabin under a slate roof with its door and window lit, a pillbox's sentry
+// helm. While capturing, the stand-in's own card draws nothing for them. Sizes in tiles; `draws` bounds the pool (no allocation).
+export const WALL_TOP = Object.freeze({ draws: 8,
+  tube: Object.freeze({ ring: Object.freeze([.36, .13]), w: .3, len: .78, tilt: .28, band: Object.freeze([.45, .92]), spark: .1, smoke: .3 }),
+  cabin: Object.freeze({ w: .62, h: .5, planks: 7, rail: .45, roof: .36, eave: .1, door: Object.freeze([.14, .34]), doorAt: -.2, window: Object.freeze([.2, .14]), windowAt: .3, chimney: Object.freeze([.42, .07, .3]), board: .06 }),
+  helm: Object.freeze({ r: .5, h: .3, eye: .09 }) });
+const WHOLE_TOP = Object.freeze({ pillbox: 1, mortarbox: 1, hive: 1 });
+const TOP = { capture: false, ctx: null, s: 1, now: 0, reduce: false, list: [], pool: Array.from({ length: WALL_TOP.draws }, () => ({ x: 0, y: 0, nativeSupportX: 0, nativeSupportY: 0, W: null, fn: null })) };
+export function wallWorkDraws(ctx, g, s, now, capture = false) {
+  const out = TOP.list; out.length = 0; TOP.capture = !!capture; if (!capture) return out;
+  TOP.ctx = ctx; TOP.s = s; TOP.now = now; TOP.reduce = !!(g?.presentation?.reduceMotion || g?.presentation?.safeMode); let n = 0;
+  for (const e of g?.enemies || []) { if (e.kind !== WALL_KIND || e.dead || !e.wallFx) continue;
+    for (const W of e.wallFx.works) { if (!W.on || !WHOLE_TOP[W.kind] || n >= TOP.pool.length) continue; let cx = 0, cy = 0, k = 0; for (const c of W.cells) if (c.on) { cx += c.x; cy += c.y; k++; } if (!k) continue; cx /= k; cy /= k;
+      const d = TOP.pool[n++]; d.x = cx; d.y = cy - .32; d.nativeSupportX = cx + .5; d.nativeSupportY = cy + .5; d.W = W; d.fn ||= () => drawTop(d); out.push(d); } }
+  return out;
+}
+// one box's crown, its foot at the card's foot (raw world pixels: (x + .5, y + .82) tiles)
+function drawTop(d) {
+  const ctx = TOP.ctx, s = TOP.s, now = TOP.now, reduce = TOP.reduce, W = d.W, A = WALL_ART, T = WALL_TOP, x = (d.x + .5) * s, y = (d.y + .82) * s, line = Math.max(1, s * .035);
+  if (!ctx || !W?.on) return; ctx.save(); ctx.lineJoin = "round";
+  if (W.kind === "mortarbox") { const M = T.tube, side = W.sx >= 0 ? 1 : -1, l = M.len * s, hw = M.w * s / 2, ready = W.next < .6;
+    ctx.fillStyle = A.iron; ctx.beginPath(); ctx.ellipse(x, y, M.ring[0] * s, M.ring[1] * s, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = A.outline; ctx.lineWidth = line; ctx.stroke();
+    ctx.save(); ctx.translate(x, y - M.ring[1] * s * .3); ctx.rotate(side * M.tilt);
+    ctx.fillStyle = A.barrel; ctx.fillRect(-hw, -l, hw * 2, l); ctx.strokeRect(-hw, -l, hw * 2, l);
+    ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.fillRect(-hw * .75, -l, hw * .4, l); ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(hw * .45, -l, hw * .55, l);
+    ctx.fillStyle = A.iron; for (const b of M.band) ctx.fillRect(-hw * 1.15, -l * b, hw * 2.3, Math.max(2, s * .06));
+    ctx.fillStyle = A.slit; ctx.beginPath(); ctx.ellipse(0, -l, hw * .9, hw * .38, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = A.iron; ctx.lineWidth = line; ctx.stroke();
+    if (ready) { const k = reduce ? 1 : .6 + .4 * Math.sin(now / 50); ctx.fillStyle = A.spark + (.95 * k) + ")"; ctx.beginPath(); ctx.arc(0, -l - s * .05, s * M.spark * (.8 + .4 * k), 0, TAU); ctx.fill(); }
+    ctx.restore();
+    if (W.next > WALL.mortarBox.every - .8 && !reduce) { const t = 1 - (W.next - (WALL.mortarBox.every - .8)) / .8; ctx.fillStyle = A.smoke + (.6 * (1 - t)) + ")"; ctx.beginPath(); ctx.arc(x + side * l * .4, y - l - s * M.smoke * t, s * (.14 + .24 * t), 0, TAU); ctx.fill(); } }
+  else if (W.kind === "hive") { const C = T.cabin, hw = C.w * s, h = C.h * s, top = y - h, glow = reduce ? .7 : .55 + .25 * Math.sin(now / 200);
+    // the cabin's timber face: upright planks, a rail, its shadowed foot
+    ctx.fillStyle = A.plank; ctx.fillRect(x - hw, top, hw * 2, h); ctx.fillStyle = A.plankDark; for (let k = 1; k < C.planks; k++) ctx.fillRect(x - hw + hw * 2 * k / C.planks - line * .3, top, Math.max(1, line * .6), h);
+    ctx.fillRect(x - hw, top + h * C.rail, hw * 2, Math.max(1, s * .04)); ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(x - hw, top, hw * .35, h); ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fillRect(x - hw, y - s * .05, hw * 2, s * .05);
+    ctx.strokeStyle = A.timberDark; ctx.lineWidth = line; ctx.strokeRect(x - hw, top, hw * 2, h);
+    // the chimney behind the roof, its smoke; the slate roof (a gable, its ridge lit)
+    const [chx, chw, chh] = C.chimney, rh = C.roof * s, ev = C.eave * s; ctx.fillStyle = A.stoneDark; ctx.fillRect(x + chx * s, top - rh - chh * s * .3, chw * s * 2, chh * s); ctx.strokeStyle = A.outline; ctx.strokeRect(x + chx * s, top - rh - chh * s * .3, chw * s * 2, chh * s);
+    if (!reduce) for (let i = 0; i < 2; i++) { const t = (now / 1400 + i * .5) % 1; ctx.fillStyle = A.smoke + (.45 * (1 - t)) + ")"; ctx.beginPath(); ctx.arc(x + (chx + chw) * s + t * s * .2, top - rh - chh * s * .3 - t * s * .45, s * (.07 + .1 * t), 0, TAU); ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(x - hw - ev, top + ev * .3); ctx.lineTo(x, top - rh); ctx.lineTo(x + hw + ev, top + ev * .3); ctx.closePath(); ctx.fillStyle = A.slate; ctx.fill(); ctx.strokeStyle = A.outline; ctx.stroke();
+    ctx.strokeStyle = A.slateLight; ctx.lineWidth = Math.max(1, s * .025); for (let k = 1; k <= 2; k++) { const f = k / 3; ctx.beginPath(); ctx.moveTo(x - (hw + ev) * (1 - f), top + ev * .3 - (rh + ev * .3) * f); ctx.lineTo(x + (hw + ev) * (1 - f), top + ev * .3 - (rh + ev * .3) * f); ctx.stroke(); }
+    // its door, arched and lit within (a worker in it as the next comes out), a striped board over it; a lit window
+    const [dw, dh] = C.door, fx = x + C.doorAt * s, dhw = dw * s, bot = y - s * .02, dtop = bot - dh * s;
+    ctx.fillStyle = A.slit; ctx.beginPath(); ctx.moveTo(fx - dhw, bot); ctx.lineTo(fx - dhw, dtop + dhw); ctx.arc(fx, dtop + dhw, dhw, Math.PI, TAU); ctx.lineTo(fx + dhw, bot); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = `rgba(255,190,90,${glow * .75})`; ctx.fillRect(fx - dhw * .7, dtop + dhw * .9, dhw * 1.4, bot - dtop - dhw); ctx.strokeStyle = A.timberDark; ctx.lineWidth = line; ctx.stroke();
+    if (W.next < .9 && W.made < WALL.hive.total) worker(ctx, fx, bot, s * .8, 0, false);
+    ctx.fillStyle = A.hat; ctx.fillRect(fx - dhw * 1.5, dtop - C.board * s * 1.4, dhw * 3, C.board * s); ctx.fillStyle = A.bandDark; for (let k = 0; k < 4; k++) ctx.fillRect(fx - dhw * 1.4 + k * dhw * .8, dtop - C.board * s * 1.4, dhw * .35, C.board * s);
+    const [ww, wh] = C.window, wx = x + C.windowAt * s; ctx.fillStyle = `rgba(255,200,110,${glow})`; ctx.fillRect(wx - ww * s / 2, top + h * .18, ww * s, wh * s); ctx.strokeStyle = A.timberDark; ctx.lineWidth = line; ctx.strokeRect(wx - ww * s / 2, top + h * .18, ww * s, wh * s);
+    ctx.beginPath(); ctx.moveTo(wx, top + h * .18); ctx.lineTo(wx, top + h * .18 + wh * s); ctx.stroke(); }
+  else if (W.kind === "pillbox") { const H = T.helm, r = H.r * s, lit = W.next < .35 && (reduce || Math.sin(now / 40) > 0);
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * .9, 0, Math.PI, TAU); ctx.lineTo(x + r, y); ctx.closePath(); ctx.fillStyle = A.iron; ctx.fill(); ctx.strokeStyle = A.outline; ctx.lineWidth = line; ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.ellipse(x - r * .3, y - r * .5, r * .35, r * .18, -.4, 0, TAU); ctx.fill();
+    ctx.fillStyle = A.slit; ctx.fillRect(x - r * .7, y - r * .45, r * 1.4, Math.max(2, s * .07)); ctx.fillStyle = lit ? A.boltHead : A.lamp; ctx.beginPath(); ctx.arc(x, y - r * .45 + s * .035, s * H.eye, 0, TAU); ctx.fill(); }
+  ctx.restore();
 }
 // ---------------------------------------------------------------- its ground
 export function drawWallGround(ctx, e, s, now, opts = {}) {

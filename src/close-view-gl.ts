@@ -908,6 +908,7 @@ in vec3 v_pos; in vec3 v_nrm; in vec3 v_col; in float v_kind; in float v_depth; 
 void main() {
   vec3 dir = v_pos - vec3(u_cam, u_hc);
   if (v_kind < 0.5) { outColor = vec4(finish(outdoorGround(v_pos.xy, dir, v_depth, overlayAt(v_pos.xy), v_pos.z)), 1.0); return; }
+  if (v_kind > 7.5) { /* a barracks box's timber face (OUTDOOR.timber): upright planks, dark seams, a rail */ vec3 N8 = normalize(v_nrm); float u8 = dot(v_pos.xy, vec2(-N8.y, N8.x)) * ${glf(OUTDOOR.timber.planks)}, p8 = fract(u8), seam8 = 1.0 - smoothstep(0.0, ${glf(OUTDOOR.timber.seam)}, min(p8, 1.0 - p8)), rail8 = aline(fract(v_pos.z * ${glf(OUTDOOR.timber.rail)}) - 0.5, ${glf(OUTDOOR.timber.railW)}); vec3 c8 = v_col * (1.0 - ${glf(OUTDOOR.timber.tone)} * hash12(vec2(floor(u8), 7.0))) * (0.85 + 0.2 * vnoise(vec2(u8 * 9.0, v_pos.z * 2.0))); c8 = mix(c8, v_col * ${glf(OUTDOOR.timber.dark)}, max(seam8, rail8) * 0.85); vec3 dif8, spe8; lightsAt(v_pos, N8, 0.0, dif8, spe8); outColor = vec4(finish(atmos(c8 * dif8, v_pos, v_depth, dif8)), 1.0); return; }
   if (v_kind > 6.5) { /* Skylands v3 (close-view-outdoor.ts SKY_FACE): an island's cliff of pale stone, a gold course under every level's lip, its foot lost in the cloud below */
     vec3 N7 = normalize(v_nrm); vec2 q7 = vec2(dot(v_pos.xy, vec2(-N7.y, N7.x)), v_pos.z); float n7 = fbm(q7 * vec2(1.3, 2.2));
     float lip = smoothstep(${glf(SKY_FACE.band[0])}, ${glf(SKY_FACE.band[1])}, fract(v_pos.z / ${glf(OUTDOOR.terrain.level)} - 0.001)), foot = 1.0 - smoothstep(0.0, ${glf(SKY_FACE.foot)}, v_pos.z);
