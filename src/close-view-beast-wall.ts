@@ -61,7 +61,7 @@ function buildWallMesh(tier) {
   B.bone("hod").color(C.timber).box({ at: [0, 0, 0], size: [.62, .44, .03], bevel: 0 });
   if (tier !== "low") for (const sf of SIDES) for (const sr of SIDES) B.color(C.timberDark).box({ at: [sf * .55, sr * .38, -.08], size: [.03, .03, .08], bevel: 0 });
   B.color(C.timber).box({ at: [-.05, 0, .2], size: [.24, .3, .17], bevel: .1 });
-  for (const sr of SIDES) B.color(C.roof).slab({ at: [-.05, 0, .37], F: [1, 0, 0], U: [0, sr * .55, .83], thick: .025, points: [[-.3, 0], [.3, 0], [.3, .38], [-.3, .38]] });
+  for (const sr of SIDES) B.color(C.roof).slab({ at: [-.05, sr * .36, .35], F: [1, 0, 0], U: [0, -sr * .7, .72], thick: .025, points: [[-.3, 0], [.3, 0], [.3, .5], [-.3, .5]] }); // its pitched roof: eaves to ridge
   B.color(C.window, E_WINDOW).box({ at: [.2, -.12, .22], size: [.006, .07, .05], bevel: 0 });
   B.color(C.window, E_WINDOW).box({ at: [-.05, -.31, .22], size: [.07, .006, .05], bevel: 0 });
   B.color(C.stoneDark).box({ at: [-.18, .14, .5], size: [.04, .04, .1], bevel: 0 });

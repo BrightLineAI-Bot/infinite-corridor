@@ -25,9 +25,10 @@ const TAU = Math.PI * 2;
 export const WALL_ART = Object.freeze({ shell: "#4a3d31", shellLight: "#6d5b48", shellDark: "#271f18", seam: "#1c1611", mortar: "#d8d0bd", mortarWet: "#9a917f", outline: "#140f0b",
   head: "#3a2f25", mandible: "#1e1812", leg: "#2e251c", legFar: "#1f1913", lamp: "#ffd36a", lampCore: "#fff4c8", lampRim: "#a8641c", trowel: "#b9bec4", trowelEdge: "#e8ecef",
   trowelDark: "#5d6268", haft: "#6b4a2c", timber: "#8a6238", timberLight: "#a97c4a", timberDark: "#4a321c", iron: "#3c3f44", roof: "#3d4450", roofLight: "#5b6472",
-  window: "#ffc861", windowDark: "#2a2118", smoke: "rgba(190,184,172,", wing: "rgba(232,186,96,.42)", wingVein: "rgba(120,74,30,.7)",
+  window: "#ffc861", windowDark: "#2a2118", smoke: "rgba(190,184,172,", wing: "rgba(240,196,110,.72)", wingEdge: "rgba(255,236,190,.9)", wingVein: "rgba(110,64,24,.85)", wingBlur: "rgba(255,226,160,.22)",
   // one dressed limestone for every stone it lays and carries (the walls and its pallet read as one work)
-  stone: "#a8a294", stoneLight: "#c9c3b4", stoneDark: "#7c7669", stoneSide: "#6a6458", cap: "#bdb7a8", capLight: "#d6d0c1", joint: "#d8d0bd", stoneEdge: "#3a342c",
+  stone: "#8a8376", stoneLight: "#a39b8c", stoneDark: "#6c665b", stoneSide: "#5a554b", cap: "#958e80", capLight: "#a8a092", capDark: "#7e776b", joint: "#c4baa5", capJoint: "#4f493f", stoneEdge: "#262119",
+  plank: "#7a5532", plankDark: "#553820", slate: "#4a515c", slateLight: "#646d7a",
   band: "#a8281c", bandDark: "#1d1714", fuse: "#ffb347", powder: "#3b3026", rubble: "#8f897c",
   shadow: "rgba(0,0,0,.28)", dust: "rgba(200,186,160,", spark: "rgba(255,214,120,", blast: "rgba(255,150,60,", slit: "#0e0c0a", bolt: "#e8dcc0", boltHead: "#ffe08a",
   // its workers
@@ -40,9 +41,9 @@ export const WALL_FORM = Object.freeze({ shellX: -.1, shellY: -.62, shellRx: 1.0
   legRoots: Object.freeze([.6, 0, -.6]), legReach: .62, legFarY: -.36, legKnee: .3, stride: .22, step: 2.6, lift: .1,
   shoulderX: .78, shoulderY: -.38, armLen: .62, raise: .75, bladeLen: .42, bladeW: .2,
   // the quarters (its own box: `qx`,`qy` its top-left over the shell, `qw` by `qh`; the parts inside it in fractions of the box)
-  qx: -1.05, qy: -2.05, qw: 1.75, qh: 1.25,
-  pallet: Object.freeze({ x: .5, y: .62, w: .3, rows: Object.freeze([3, 2, 2]) }), stoneW: .17, stoneH: .1,
-  wingLen: 1.35, wingW: .42, caseLift: .7,
+  qx: -1.15, qy: -2.3, qw: 1.95, qh: 1.45,
+  pallet: Object.freeze({ x: .5, y: .62, w: .3, rows: Object.freeze([3, 2, 2]) }), stoneW: .21, stoneH: .12,
+  wingLen: 1.75, wingW: .55, caseLift: .35,
   boulderR: .5, boulderX: 1.55, boulderY: -.55, levelLift: .17, bob: .03, sprites: 28, masonry: 48, dazeChips: 3, carryY: -1.55 });
 const sprites = new Map(), masons = new Map();
 export const wallSpriteCount = () => sprites.size + masons.size;
@@ -63,8 +64,8 @@ function paintShell(g, cx, cy, u, cracked) {
   g.beginPath(); g.ellipse(cx - rx * .08, cy - ry * .28, rx * .78, ry * .5, 0, Math.PI * 1.05, Math.PI * 1.95); g.strokeStyle = A.shellLight; g.lineWidth = Math.max(1, u * .07); g.stroke(); // the dome's light
   g.beginPath(); g.moveTo(cx - rx * .95, cy + ry * .05); g.quadraticCurveTo(cx, cy - ry * .2, cx + rx * .9, cy + ry * .02); g.strokeStyle = A.seam; g.lineWidth = line * 1.2; g.stroke(); // the seam of its wing cases
   for (const k of [-.45, .1, .55]) { g.beginPath(); g.ellipse(cx + rx * k, cy + ry * .2, rx * .2, ry * .55, 0, Math.PI * 1.15, Math.PI * 1.85); g.strokeStyle = A.shellDark; g.lineWidth = line; g.stroke(); } // plates
-  const dabs = [[-.6, -.2, .08], [-.2, .3, .06], [.3, -.32, .07], [.6, .25, .05], [.05, .05, .045], [-.78, .18, .05]];
-  for (const [x, y, r] of dabs) { g.beginPath(); g.ellipse(cx + rx * x, cy + ry * y, u * r, u * r * .6, .3, 0, TAU); g.fillStyle = A.mortar; g.fill(); }
+  const dabs = [[-.6, -.2, .05], [-.2, .35, .04], [.3, -.3, .045], [.62, .25, .035]];
+  for (const [x, y, r] of dabs) { g.beginPath(); g.ellipse(cx + rx * x, cy + ry * y, u * r * 1.4, u * r * .5, .2, 0, TAU); g.fillStyle = A.mortarWet; g.fill(); } // smears of old mortar
   if (cracked) { g.strokeStyle = A.outline; g.lineWidth = line; g.beginPath(); g.moveTo(cx - rx * .3, cy - ry * .8); g.lineTo(cx - rx * .18, cy - ry * .3); g.lineTo(cx - rx * .3, cy + ry * .1); g.moveTo(cx + rx * .35, cy - ry * .7); g.lineTo(cx + rx * .45, cy - ry * .2); g.stroke(); }
 }
 // the head: blunt and plated, short mandibles, the lamp's socket (the lamp itself is drawn over it, lit)
@@ -135,12 +136,14 @@ function leg(ctx, u, rx, ry, i, side, step, still, far, tuck = 0) {
   if (!far) { ctx.fillStyle = WALL_ART.outline; ctx.beginPath(); ctx.ellipse(fx * u, (fy - up) * u, u * .07, u * .035, 0, 0, Math.PI * 2); ctx.fill(); } // a blunt foot
 }
 // a wing: a long amber membrane from its shoulder, veined, beating (`beat` 0..1)
-function wing(ctx, u, k, beat, far) {
-  const F = WALL_FORM, A = WALL_ART, len = F.wingLen * u * k, ang = -2.5 - beat * .5 + (far ? .25 : 0), w = F.wingW * u * k;
-  const rx = -.05 * u, ry = (F.shellY - .2) * u, tx = rx + Math.cos(ang) * len, ty = ry + Math.sin(ang) * len, nx = -Math.sin(ang) * w, ny = Math.cos(ang) * w;
-  ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + (tx - rx) * .5 + nx, ry + (ty - ry) * .5 + ny, tx, ty); ctx.quadraticCurveTo(rx + (tx - rx) * .55 - nx * .3, ry + (ty - ry) * .55 - ny * .3, rx, ry);
-  ctx.fillStyle = A.wing; ctx.fill(); ctx.strokeStyle = A.wingVein; ctx.lineWidth = Math.max(1, u * .02); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + (tx - rx) * .85 + nx * .3, ry + (ty - ry) * .85 + ny * .3); ctx.stroke();
+function wing(ctx, u, k, beat, far, blur = false) {
+  const F = WALL_FORM, A = WALL_ART, len = F.wingLen * u * k, ang = -2.35 - beat * .7 + (far ? .3 : 0), w = F.wingW * u * k;
+  const rx = .1 * u, ry = (F.shellY - .3) * u, tx = rx + Math.cos(ang) * len, ty = ry + Math.sin(ang) * len, nx = -Math.sin(ang) * w, ny = Math.cos(ang) * w;
+  if (blur) { ctx.fillStyle = A.wingBlur; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.arc(rx, ry, len, ang - .7, ang + .5); ctx.closePath(); ctx.fill(); } // the beat's blur
+  ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + (tx - rx) * .45 + nx, ry + (ty - ry) * .45 + ny, tx, ty); ctx.quadraticCurveTo(rx + (tx - rx) * .6 - nx * .25, ry + (ty - ry) * .6 - ny * .25, rx, ry);
+  ctx.fillStyle = far ? A.wingBlur : A.wing; ctx.fill(); ctx.strokeStyle = A.wingEdge; ctx.lineWidth = Math.max(1, u * .03); ctx.stroke();
+  ctx.strokeStyle = A.wingVein; ctx.lineWidth = Math.max(1, u * .022); ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + (tx - rx) * .9 + nx * .25, ry + (ty - ry) * .9 + ny * .25);
+  ctx.moveTo(rx + (tx - rx) * .3, ry + (ty - ry) * .3); ctx.lineTo(rx + (tx - rx) * .6 + nx * .6, ry + (ty - ry) * .6 + ny * .6); ctx.stroke();
 }
 // The pose drawn (pure, for the tests and both views): its lift in tiles, the trowel's raise, its pallet's stones shown, whether it is dazed
 export function wallStance(e, now = 0, reduce = false) {
@@ -177,6 +180,9 @@ export function drawWall(ctx, e, s, now, ox = 0, oy = 0, presentation = null, en
   if (!e.dead) { for (let i = 0; i < 3; i++) { const t = reduce ? i / 3 : ((now / 1400 + i / 3) % 1), x = QX + QW * (.59 + t * .06), y = QY + QH * (.12 - t * .5), r = u * (.05 + t * .07);
       ctx.fillStyle = A.smoke + (q.cracked ? .5 : .35) * (1 - t) + ")"; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); } }
   if (!e.dead) worker(ctx, QX + QW * .12, QY + QH * (q.cracked ? .5 : .33), u * .55, reduce ? 0 : Math.sin(now / 300) * .5, q.cracked);
+  if (!e.dead && !q.cracked && q.shown > 0) { const t = reduce ? .3 : (now / 2600) % 1, k = t < .5 ? t * 2 : 2 - t * 2, wx = QX + QW * (.68 + k * .18), wy = QY + QH * .8; // a hand carrying a stone along the deck to the jib
+    worker(ctx, wx, wy, u * .5, reduce ? 0 : Math.sin(now / 120) * .15, false); ctx.fillStyle = A.stoneLight; ctx.fillRect(wx - u * .07, wy - u * .2, u * .14, u * .07); }
+  if (!e.dead && !q.cracked) { const lx2 = QX + QW * .2, ly2 = QY + QH * .2, fl = reduce ? 1 : .85 + .15 * Math.sin(now / 130); ctx.fillStyle = A.spark + (.35 * fl) + ")"; ctx.beginPath(); ctx.arc(lx2, ly2, u * .13, 0, TAU); ctx.fill(); ctx.fillStyle = A.window; ctx.fillRect(lx2 - u * .03, ly2 - u * .04, u * .06, u * .08); } // a lantern on the scaffold
   if (!e.dead && !q.cracked) worker(ctx, QX + QW * .33, QY + QH * .8, u * .45, reduce ? 0 : Math.sin(now / 410 + 2) * .3, false);
   const P = F.pallet, stw = F.stoneW * u, sth = F.stoneH * u, sk = sprite(`stone:${Math.round(stw)}:${Math.round(sth)}`, Math.max(3, Math.round(stw)), Math.max(3, Math.round(sth)), (g) => paintStone(g, Math.max(3, Math.round(stw)), Math.max(3, Math.round(sth))));
   let left = q.shown, row = 0; for (const n of P.rows) { const y = QY + QH * .8 - (row + 1) * sth; for (let j = 0; j < n && left > 0; j++, left--) { const x = QX + QW * (P.x + .5 * P.w) - (n * stw) / 2 + j * stw + (row % 2) * stw * .2;
@@ -185,7 +191,7 @@ export function drawWall(ctx, e, s, now, ox = 0, oy = 0, presentation = null, en
     ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .015); ctx.beginPath(); ctx.moveTo(QX + QW * (q.cracked ? .97 : 1), QY + QH * (q.cracked ? .3 : .06)); ctx.lineTo(hx, hy); ctx.stroke();
     if (q.shown > 0 && !q.carry && sk) ctx.drawImage(sk, hx - stw * .5, hy, stw, sth * 1.2); }
   ctx.restore();
-  if (q.wings > .05) wing(ctx, u, q.wings, beat, false); // the near wing, over its body
+  if (q.wings > .05) wing(ctx, u, q.wings, beat, false, q.flying && !reduce); // the near wing, over its body
   const hr = Math.ceil(F.headR * uk * 3.2), head = sprite(`head:${uk}`, hr, hr, (g) => paintHead(g, hr * .4, hr * .5, uk));
   if (head) ctx.drawImage(head, F.headX * u - hr * .4 * k, F.headY * u - hr * .5 * k, hr * k, hr * k); else paintHead(ctx, F.headX * u, F.headY * u, u);
   // the lamp: its glow (one cached sprite) and its flame
@@ -281,7 +287,10 @@ function paintMasonry(g, S, level, mask, style, variant) {
     for (let i = 0; i < 5; i++) { const px = S * (.15 + .7 * hash(i, variant, 3)), py = capTop + (foot - capTop) * (.15 + .7 * hash(variant, i, 5)), r = S * (.08 + .06 * hash(i, i, 7)); g.fillStyle = tone(i + variant); g.beginPath(); g.moveTo(px - r, py); g.lineTo(px, py - r * .8); g.lineTo(px + r, py - r * .1); g.lineTo(px + r * .4, py + r * .7); g.closePath(); g.fill(); g.stroke(); }
     return; }
   // the face (unless the wall runs on to the south): courses in a running bond, every joint where its neighbours' would be
-  if (!So) { const fh = foot - faceTop, n = Math.max(1, Math.round(fh / (M.courseH * S))), ch = fh / n;
+  if (!So && style === "hive") { const fh = foot - faceTop; g.fillStyle = A.plank; g.fillRect(x0, faceTop, x1 - x0, fh); g.fillStyle = A.plankDark; // a timber face: upright planks, a rail, nail heads
+    for (let k = 1; k < 6; k++) { const px = x0 + (x1 - x0) * k / 6; if (!(Wd && k === 0)) g.fillRect(px - line * .3, faceTop, Math.max(1, line * .6), fh); }
+    g.fillRect(x0, faceTop + fh * .45, x1 - x0, Math.max(1, S * .04)); g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(x0, faceTop, x1 - x0, Math.max(1, S * .04)); g.fillRect(x0, foot - Math.max(1, S * .025), x1 - x0, Math.max(1, S * .025)); }
+  else if (!So) { const fh = foot - faceTop, n = Math.max(1, Math.round(fh / (M.courseH * S))), ch = fh / n;
     g.fillStyle = A.stoneSide; g.fillRect(x0, faceTop, x1 - x0, fh);
     for (let c = 0; c < n; c++) { const y = faceTop + c * ch, off = (c % 2) * M.bond * .5;
       for (let j = -1; j <= 2; j++) { const a = Math.max(x0, (off + j * M.bond) * S), b = Math.min(x1, (off + (j + 1) * M.bond) * S); if (b - a < 1) continue; const h = hash(c, j + 3, variant);
@@ -292,15 +301,24 @@ function paintMasonry(g, S, level, mask, style, variant) {
       for (let j = -1; j <= 2; j++) { const jx = (off + j * M.bond) * S; if (jx > x0 + 1 && jx < x1 - 1) { g.fillStyle = style === "stage" ? A.powder : A.joint; g.globalAlpha = style === "stage" ? .9 : .6; g.fillRect(jx - line * .3, y, Math.max(1, line * .6), ch); g.globalAlpha = 1; } } }
     g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x0, faceTop, x1 - x0, Math.max(1, S * .03)); // the shadow under the coping
     g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(x0, foot - Math.max(1, S * .025), x1 - x0, Math.max(1, S * .025)); // its foot on the ground
+    if (style === "mortar") { g.fillStyle = A.iron; g.fillRect(x0, faceTop + (foot - faceTop) * .4, x1 - x0, Math.max(2, S * .07)); g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(x0, faceTop + (foot - faceTop) * .4, x1 - x0, 1); }
     if (style === "demo") { const by = faceTop + (foot - faceTop) * .35, bh = (foot - faceTop) * .3; // the charge's band: red and black chevrons under iron straps
       g.save(); g.beginPath(); g.rect(x0, by, x1 - x0, bh); g.clip(); g.fillStyle = A.band; g.fillRect(x0, by, x1 - x0, bh); g.fillStyle = A.bandDark; for (let k = -2; k < 8; k++) { const sx = x0 + k * S * .2; g.beginPath(); g.moveTo(sx, by + bh); g.lineTo(sx + S * .1, by); g.lineTo(sx + S * .2, by); g.lineTo(sx + S * .1, by + bh); g.closePath(); g.fill(); } g.restore();
       g.fillStyle = A.iron; g.fillRect(x0 + S * .14, faceTop, S * .05, foot - faceTop); g.fillRect(x1 - S * .19, faceTop, S * .05, foot - faceTop); } }
-  // the cap: coping slabs, lit, its joints across the run
-  const capBot = So ? S : faceTop; g.fillStyle = A.cap; g.fillRect(x0, capTop, x1 - x0, capBot - capTop);
-  for (let j = 0; j < 2; j++) { const a = Math.max(x0, j * .5 * S), b = Math.min(x1, (j + 1) * .5 * S), h = hash(j, variant, 11); g.fillStyle = h < .5 ? A.cap : A.capLight; g.fillRect(a + line * .5, capTop + line * .5, b - a - line, capBot - capTop - line);
-    g.fillStyle = style === "stage" ? A.powder : A.joint; g.globalAlpha = style === "stage" ? .9 : .7; g.fillRect(j * .5 * S - line * .3, capTop, Math.max(1, line * .6), capBot - capTop); g.globalAlpha = 1; }
+  // the cap: coping slabs in two rows, their joints staggered (and carried on into the next block), dark recessed joints, lit edges
+  const capBot = So ? S : faceTop, slate = style === "hive";
+  g.fillStyle = slate ? A.slate : A.cap; g.fillRect(x0, capTop, x1 - x0, capBot - capTop);
+  const rows = Math.max(1, Math.round((capBot - capTop) / (S * .25))), rh = (capBot - capTop) / rows;
+  for (let r = 0; r < rows; r++) { const y = capTop + r * rh, off = (r + (N ? 1 : 0)) % 2 ? .25 : 0;
+    for (let j = -1; j <= 2; j++) { const a = Math.max(x0, (off + j * .5) * S), b = Math.min(x1, (off + (j + 1) * .5) * S); if (b - a < 1) continue; const h = hash(r, j + 3, variant + 7);
+      g.fillStyle = slate ? (h < .5 ? A.slate : A.slateLight) : h < .3 ? A.capDark : h < .75 ? A.cap : A.capLight; g.fillRect(a + line * .5, y + line * .5, b - a - line, rh - line);
+      g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(a + line * .5, y + line * .5, b - a - line, Math.max(1, rh * .15));
+      g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(b - line * .5 - Math.max(1, S * .03), y + line * .5, Math.max(1, S * .03), rh - line); }
+    g.fillStyle = style === "stage" ? A.powder : A.capJoint; g.fillRect(x0, y, x1 - x0, Math.max(1, line * .5));
+    for (let j = -1; j <= 2; j++) { const jx = (off + j * .5) * S; if (jx > x0 + 1 && jx < x1 - 1) g.fillRect(jx - line * .3, y, Math.max(1, line * .6), rh); } }
   if (style === "demo") { g.fillStyle = A.iron; g.fillRect(x0 + S * .14, capTop, S * .05, capBot - capTop); g.fillRect(x1 - S * .19, capTop, S * .05, capBot - capTop); g.fillStyle = A.bandDark; g.beginPath(); g.arc(S * .5, (capTop + capBot) / 2, S * .07, 0, TAU); g.fill(); } // straps, the fuse's socket
-  if (!So) { g.fillStyle = A.capLight; g.fillRect(x0, capBot - Math.max(1, S * .025), x1 - x0, Math.max(1, S * .025)); } // the coping's lit lip
+  if (!So) { g.fillStyle = slate ? A.slateLight : A.capLight; g.fillRect(x0, capBot - Math.max(1, S * .03), x1 - x0, Math.max(1, S * .03)); } // the coping's lit lip
+  if (!N) { g.fillStyle = "rgba(255,255,255,.14)"; g.fillRect(x0, capTop, x1 - x0, Math.max(1, S * .025)); } // its far edge catching the light
   g.strokeStyle = A.stoneEdge; g.lineWidth = line; g.beginPath(); // its outline on every side not joined to its own
   if (!N) { g.moveTo(x0, capTop); g.lineTo(x1, capTop); }
   if (!E) { g.moveTo(x1, capTop); g.lineTo(x1, foot); }
@@ -308,7 +326,7 @@ function paintMasonry(g, S, level, mask, style, variant) {
   if (!So) { g.moveTo(x0, foot); g.lineTo(x1, foot); }
   g.stroke();
 }
-const STYLE = Object.freeze({ rubble: "rubble", demo: "demo", stage: "stage" });
+const STYLE = Object.freeze({ rubble: "rubble", demo: "demo", stage: "stage", hive: "hive", mortarbox: "mortar" });
 function masonryOf(S, level, mask, style, variant) { const key = `${S}:${level}:${mask}:${style}:${variant}`; return cached(masons, WALL_FORM.masonry, key, S, S, (g) => paintMasonry(g, S, level, mask, style, variant)); }
 // its structures' blocks, on the ground pass: each cell as one block of its wall; a Cave-In's walls leaning in as it warns; an old wall cracked
 function drawWorks(ctx, e, s, now, reduce) {
@@ -336,19 +354,22 @@ function drawWork(ctx, e, s, now, ox, oy, presentation, enemies) {
     const rx = x + W.sx * s * .95, ry = y + W.sy * s * .7 - s * .1; ctx.save(); ctx.translate(rx, ry); ctx.rotate(sl); ctx.fillStyle = A.slit; ctx.fillRect(-s * .08, -s * .2, s * .16, s * .4);
     if (W.next < .35) { const k = reduce ? 1 : .6 + .4 * Math.sin(now / 40); ctx.fillStyle = A.boltHead; ctx.globalAlpha *= k; ctx.fillRect(-s * .03, -s * .05, s * .14, s * .1); }
     ctx.restore(); }
-  else if (W.kind === "mortarbox") { // a squat iron tube on a swivel, turned toward her, smoking after a shot
-    const a = Math.atan2(W.sy, W.sx), l = s * .5, ty = y - s * .12, ready = W.next < .6;
-    ctx.fillStyle = A.iron; ctx.beginPath(); ctx.ellipse(x, ty + s * .08, s * .26, s * .12, 0, 0, TAU); ctx.fill();
-    ctx.save(); ctx.translate(x, ty); ctx.rotate(Math.max(-2.6, Math.min(-.5, a - Math.PI / 2 * Math.sign(W.sx || 1) * .3 - 1.2))); ctx.fillStyle = A.barrel; ctx.fillRect(-s * .1, -l, s * .2, l); ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, s * .035); ctx.strokeRect(-s * .1, -l, s * .2, l);
-    ctx.fillStyle = A.slit; ctx.beginPath(); ctx.ellipse(0, -l, s * .1, s * .05, 0, 0, TAU); ctx.fill();
-    if (ready) { const k = reduce ? 1 : .6 + .4 * Math.sin(now / 50); ctx.fillStyle = A.spark + (.8 * k) + ")"; ctx.beginPath(); ctx.arc(0, -l, s * .06, 0, TAU); ctx.fill(); } ctx.restore();
-    if (W.next > WALL.mortarBox.every - .8 && !reduce) { const t = 1 - (W.next - (WALL.mortarBox.every - .8)) / .8; ctx.fillStyle = A.smoke + (.5 * (1 - t)) + ")"; ctx.beginPath(); ctx.arc(x, ty - l - s * .2 * t, s * (.1 + .2 * t), 0, TAU); ctx.fill(); } }
-  else if (W.kind === "hive") { // its door in the face, lit within; a worker's head at it when one is about to come out
-    const dx = x - s * .2, dy = y + s * .14; ctx.fillStyle = A.slit; ctx.beginPath(); ctx.moveTo(dx - s * .18, dy + s * .3); ctx.lineTo(dx - s * .18, dy); ctx.arc(dx, dy, s * .18, Math.PI, TAU); ctx.lineTo(dx + s * .18, dy + s * .3); ctx.closePath(); ctx.fill();
-    const glow = reduce ? .7 : .55 + .25 * Math.sin(now / 200); ctx.fillStyle = `rgba(255,190,90,${glow * .55})`; ctx.fillRect(dx - s * .12, dy + s * .02, s * .24, s * .26);
-    ctx.strokeStyle = A.timberDark; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.moveTo(dx - s * .2, dy + s * .3); ctx.lineTo(dx - s * .2, dy - s * .02); ctx.arc(dx, dy, s * .2, Math.PI, TAU); ctx.lineTo(dx + s * .2, dy + s * .3); ctx.stroke();
-    if (W.next < .8 && W.made < WALL.hive.total) worker(ctx, dx, dy + s * .26, s * .9, 0, false);
-    ctx.fillStyle = A.hat; ctx.fillRect(x + s * .25, y - s * .3, s * .3, s * .05); ctx.fillStyle = A.bandDark; for (let k = 0; k < 3; k++) ctx.fillRect(x + s * (.27 + k * .1), y - s * .3, s * .04, s * .05); } // a striped sign over it
+  else if (W.kind === "mortarbox") { // a fat iron tube on a ring, cocked up toward her side, a spark at its mouth before it fires, smoke after
+    const side = W.sx >= 0 ? 1 : -1, base = (cy + oy + .36) * s - (WALL.block.level - 1) * s * .16, l = s * .55, ready = W.next < .6;
+    ctx.fillStyle = A.iron; ctx.beginPath(); ctx.ellipse(x, base, s * .3, s * .13, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, s * .035); ctx.stroke();
+    ctx.save(); ctx.translate(x, base); ctx.rotate(side * .55); ctx.fillStyle = A.barrel; ctx.fillRect(-s * .13, -l, s * .26, l); ctx.strokeRect(-s * .13, -l, s * .26, l);
+    ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fillRect(-s * .1, -l, s * .05, l); ctx.fillStyle = A.iron; ctx.fillRect(-s * .15, -l * .55, s * .3, s * .06); ctx.fillRect(-s * .15, -l, s * .3, s * .06);
+    ctx.fillStyle = A.slit; ctx.beginPath(); ctx.ellipse(0, -l, s * .12, s * .05, 0, 0, TAU); ctx.fill();
+    if (ready) { const k = reduce ? 1 : .6 + .4 * Math.sin(now / 50); ctx.fillStyle = A.spark + (.9 * k) + ")"; ctx.beginPath(); ctx.arc(0, -l - s * .04, s * .08, 0, TAU); ctx.fill(); } ctx.restore();
+    if (W.next > WALL.mortarBox.every - .8 && !reduce) { const t = 1 - (W.next - (WALL.mortarBox.every - .8)) / .8; ctx.fillStyle = A.smoke + (.55 * (1 - t)) + ")"; ctx.beginPath(); ctx.arc(x + side * l * .6, base - l - s * .25 * t, s * (.12 + .22 * t), 0, TAU); ctx.fill(); } }
+  else if (W.kind === "hive") { // its door in its timber face, lit within; a worker in the doorway as the next comes out; a striped board over it
+    const fx = (cx + ox) * s + s * .5 - s * .45, top = (cy + oy + .62) * s, bot = (cy + oy + .97) * s, hw = s * .17, glow = reduce ? .7 : .55 + .25 * Math.sin(now / 200);
+    ctx.fillStyle = A.slit; ctx.beginPath(); ctx.moveTo(fx - hw, bot); ctx.lineTo(fx - hw, top + hw); ctx.arc(fx, top + hw, hw, Math.PI, TAU); ctx.lineTo(fx + hw, bot); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = `rgba(255,190,90,${glow * .6})`; ctx.fillRect(fx - hw * .7, top + hw * .9, hw * 1.4, bot - top - hw);
+    ctx.strokeStyle = A.timberDark; ctx.lineWidth = Math.max(1, s * .045); ctx.stroke();
+    if (W.next < .9 && W.made < WALL.hive.total) worker(ctx, fx, bot - s * .02, s * .95, 0, false);
+    const wx = fx + s * .75; ctx.fillStyle = `rgba(255,200,110,${glow * .8})`; ctx.fillRect(wx - s * .12, top + s * .05, s * .24, s * .14); ctx.strokeStyle = A.timberDark; ctx.lineWidth = Math.max(1, s * .03); ctx.strokeRect(wx - s * .12, top + s * .05, s * .24, s * .14); // a lit window
+    const by = top - s * .07; ctx.fillStyle = A.hat; ctx.fillRect(fx - s * .3, by, s * .6, s * .07); ctx.fillStyle = A.bandDark; for (let k = 0; k < 4; k++) ctx.fillRect(fx - s * .28 + k * s * .15, by, s * .06, s * .07); }
   else if (W.kind === "demo") { // a fuse on each charge block: a spark creeping down a timed one; a blinking eye on an armed proximity one
     for (const q of owner.wallFx?.blasts || []) { if (!q.on || q.work !== W.id) continue; const c = W.cells[q.ci]; if (!c?.on) continue; const bx = px(c.x), by = py(c.y, c.level) - s * .02;
       if (q.kind === "timed" || q.lit) { const k = q.total > 0 ? Math.max(0, q.warn) / q.total : 1, fl = reduce ? 1 : .6 + .4 * Math.sin(now / 30 + c.x); ctx.strokeStyle = A.bandDark; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + s * .15, by - s * .2 * k, bx + s * .05, by - s * .35 * k); ctx.stroke();

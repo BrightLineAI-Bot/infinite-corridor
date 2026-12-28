@@ -188,6 +188,7 @@ export const WALL_MOVES = ["wallTrowel", "wallMortar", "wallCourse", "wallPillbo
 export const WALL_PHASES = f({ one: f(["wallTrowel", "wallMortar", "wallCourse", "wallPillbox", "wallRamp", "wallHurl", "wallMortarBox", "wallHive", "wallDemo", "wallStage", "wallCaveIn", "wallRush", "wallFlight", "wallSticky"]),
   two: f(["wallTrowel", "wallMortar", "wallBoulder", "wallHurl", "wallFlight", "wallSticky"]) });
 const PHASE_ONE = WALL_PHASES.one, PHASE_TWO = WALL_PHASES.two;
+const RELEASE_1492 = f(["wallTrowel", "wallMortar", "wallCourse", "wallPillbox", "wallRamp"]); // its first list of phase one (Load-Bearing's is inside its new one)
 const BUILDS = f(["wallCourse", "wallPillbox", "wallRamp", "wallMortarBox", "wallHive", "wallDemo", "wallStage", "wallCaveIn"]);
 // stones a move needs from its hod (a course as many as it lays, at least its least; a hurl one, none in Load-Bearing)
 export const WALL_COST = f({ wallCourse: WALL.course.min, wallPillbox: 4, wallRamp: 3, wallHurl: 1, wallMortarBox: 2, wallHive: 3, wallDemo: 2, wallStage: 4, wallCaveIn: 8 });
@@ -304,7 +305,8 @@ export function resetWallRuntime(e) {
   if (e.wallFx && !(Array.isArray(e.wallFx.works) && e.wallFx.works.every((q) => Array.isArray(q?.cells)))) e.wallFx = null; // an unknown record: no structures
   if (e.wallFx) { wallPools(e); for (const k of ["bolts", "marks", "patches", "stones", "bursts", "blasts"]) for (const q of e.wallFx[k] || []) q.on = false;
     for (const W of e.wallFx.works) if (W.on && SPENT.includes(W.kind)) { W.on = false; W.hp = 0; for (const c of W.cells) c.on = false; } } // its traps and charges are spent
-  e.packAttacks = [...(e.wallPhase === 2 ? PHASE_TWO : PHASE_ONE)]; // (a journey of release 1492 learns the rework's moves here)
+  { const own = e.wallPhase === 2 ? PHASE_TWO : PHASE_ONE, list = Array.isArray(e.packAttacks) ? e.packAttacks.filter((id) => own.includes(id)) : [];
+    e.packAttacks = !list.length || RELEASE_1492.every((id) => list.includes(id)) && !list.some((id) => !RELEASE_1492.includes(id)) ? [...own] : list; } // (a journey of release 1492 learns the rework's moves here)
   return e;
 }
 
