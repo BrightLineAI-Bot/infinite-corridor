@@ -396,7 +396,7 @@ export function outdoorHash(a, b, c = 0) { let h = (Math.imul(a | 0, 374761393) 
 const isWater = (t) => !!t && (OUTDOOR.waterKinds.test(String(t.kind || "")) || (t.kind === "void" && t.landscape === "skylands")); // Skylands v3: the sea of cloud far below holds the sky as water does
 const WALL_EXEMPT = /water|ocean|shallow|lava|river|canyon|abyss|chasm|void|pit|sky|star|cloud/i;
 // the same blocking test Close View's camera uses (close-view.ts isWall): the camera never stands inside an outcrop
-export const outdoorOutcrop = (t) => !!t && t.blocked === true && !t.chasm && !t.doorway && !WALL_EXEMPT.test(String(t.kind || ""));
+export const outdoorOutcrop = (t) => !!t && t.blocked === true && !t.chasm && !t.doorway && !t.belfryHulk && !t.turtleShell && !WALL_EXEMPT.test(String(t.kind || "")); // a fallen Belfry's hulk or Turtle's shell stands on its footprint as its own body (close-view.ts admitHulks), not a mound of rubble
 export const outdoorTreeObject = (o) => !!o && o.kind === "tree" && o.state === "standing" && !o.strange && !!OUTDOOR.trees[o.vegetationForm];
 export function outdoorSurface(kind) { for (const [id, re] of OUTDOOR.surfaces) if (re.test(String(kind || ""))) return OUTDOOR.surfaceIds[id]; return OUTDOOR.surfaceIds.earth; }
 
@@ -1248,6 +1248,7 @@ export function outdoorPropObject(o) {
   if (o.kind === "cache" && o.state === "hidden") return false;
   if (o.deckLevel != null) return false; // a canopy feature (trees.ts TREES_V27) stands on its deck as a card
   if (o.kind === "buildingStair" && o.dir === "down") return false; // a stair down is drawn flat in the floor
+  if (o.groveGate || o.shellGate) return false; // the door of a fallen Belfry's hulk or Turtle's shell is part of its body (close-view.ts admitHulks)
   return Number.isFinite(Number(o.x)) && Number.isFinite(Number(o.y));
 }
 // What the props depend on: each one's kind, place and state (a cache opened, a rock broken). A number; nothing allocated.
