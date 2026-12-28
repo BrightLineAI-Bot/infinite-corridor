@@ -1,6 +1,6 @@
 import { IMMERSION, drawImmersionShrine } from "./immersion.ts";
 import { groveTreeLook, groveLookOf, drawGroveLookStd } from "./grove-ascent.ts"; // the Grove Ascent's look passes
-import { drawRelicArmorStand } from "./relic-armor-find.ts"; // relic armour (2026-12-24)
+import { drawRelicArmorStand } from "./relic-armor-find.ts"; import { drawForgeTable, bossForgeOpen } from "./boss-forge.ts"; // relic armour (2026-12-24)
 import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.ts';
 import { drawBeastPassives, mireUnder, mireEmerge, mireSinking } from "./beast-passive-run.ts"; import { MIRE_WALK_VIEW } from "./beast-passives.ts"; // the lesser beasts' passives (Tim, 2026-12-12)
 import { drawDungeonFloor } from "./dungeon-floors-render.ts"; // reactive dungeon floors: kindling veins, rune wells
@@ -4033,6 +4033,7 @@ export function render(ctx, g, w, h, now) {
           } else if (o.kind === "toolsStone") { drawToolsStone(ctx, o, s, now); // and the stone on its islet
           } else if (o.kind === "tornPage") { drawTornPage(ctx, o, s, now); // release 595
           } else if (o.kind === "wardrobeCache") { drawWardrobeCache(ctx, o, s, now); // the Wardrobe caches (cosmetics.ts)
+          } else if (o.kind === "bossForgeTable") { drawForgeTable(ctx, o, s, now, bossForgeOpen(g.save), !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Boss Forge's table at the Refuge (boss-forge.ts)
           } else if (o.kind === "annexLamp") { drawAnnexLamp(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // treasure annexes
           } else if (o.kind === "annexAltar") { drawAnnexAltar(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode));
           } else if (o.kind === "regionCache") { drawRegionCache(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Region Leads: a lead's cache (relic-hunter-render.ts)

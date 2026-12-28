@@ -27,7 +27,7 @@ import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeClose
 import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.ts'; import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.ts'; import { HERO_GAUNT } from './close-view-hero.ts'; // the Skull Clamp worn (2026-12-19)
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts';
 import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.ts';
-import { SKIN_TONES, skinTone, setSkinTone, craftedSkin, helmetSkin, headOverGear, setHeadOverGear, cosmetic } from './cosmetics.ts';
+import { SKIN_TONES, skinTone, setSkinTone, craftedSkin, forgedSkin, helmetSkin, headOverGear, setHeadOverGear, cosmetic } from './cosmetics.ts';
 import { canCraftSkin, craftBossSkin, recipeText, recipeMissing, skinGateOpen, skinGateLabel } from './boss-skins.ts'; // the crafted armour skins (2026-12-27)
 import { canCraftHelmet, craftHelmet, helmetRecipeText, helmetRecipeMissing } from './boss-helmets.ts'; // the boss helmets (2026-12-27)
 import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.ts';
@@ -265,7 +265,7 @@ function drawPreviewSprite(ctx, save, w, h, tool) {
 // found (its name) or locked (a "?": how many exist, not their look). Pure: the rows the Wardrobe draws.
 export function wardrobeSkinRows(save) {
   return COSMETIC_TYPES.map((t) => ({ type: t.id, name: t.name, slot: t.slot, equipped: equippedType(save, t.slot) === t.id, worn: wornSkin(save, t.id),
-    skins: skinsForType(t.id).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : craftedSkin(c.id) ? { id: c.id, name: c.name, owned: false, craft: true, can: canCraftSkin(save, c.id), needs: recipeText(c.id), missing: recipeMissing(save, c.id) } : { id: c.id, name: '?', owned: false }) })); // a crafted weapon skin (the Gnomon Glass, 2026-12-28) not made yet: a Make button, as the Armour row's
+    skins: skinsForType(t.id).filter((c) => !forgedSkin(c.id) || ownsSkin(save, c.id) /* a Sunglass skin (the Boss Forge) only once made */).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : craftedSkin(c.id) ? { id: c.id, name: c.name, owned: false, craft: true, can: canCraftSkin(save, c.id), needs: recipeText(c.id), missing: recipeMissing(save, c.id) } : { id: c.id, name: '?', owned: false }) })); // a crafted weapon skin (the Gnomon Glass, 2026-12-28) not made yet: a Make button, as the Armour row's
 }
 // The Armour row (cosmetics step 4): the body skins (cosmetics.ts COSMETIC_BODY_TYPES), Default and each found or locked, as above.
 // Always "equipped": a body skin is worn over whatever armour is on, so there is nothing to try on.
