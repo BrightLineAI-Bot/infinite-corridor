@@ -459,7 +459,46 @@ const quandrixSlam = (() => {
   out.push(qTube([[.02, -.09, .03, .021], [.08, -.16, .025, .017], [.13, -.2, .02, .012]], K));
   return Object.freeze(out);
 })();
-export const QUANDRIX_HAND_MODELS = Object.freeze({ quandrixHand, quandrixFist, quandrixSlam });
+// The great hands (Movement Mastery's Pull; quandrix-staff.ts giantPresentation; the visual passes, 2026-12-28): larger arcane
+// hands of light, every part lit from within (they are light, never dithered). `quandrixGreatHand` upright, palm forward (+X),
+// fingers splayed up, glowing fingertips, a rune band at the wrist and a wisp of light trailing below it; `quandrixGreatFist`
+// clenched and flying in (+X), its wisp streaming back. Colours: crystal (the body), core (the bones of light), tip (white-violet):
+// quandrix-staff.ts GREAT_HAND_MAPS brightens them with the hand's store and flickers them gold-white before its collapse.
+export const QUANDRIX_GREAT_TIP = 0xefe4ff;
+const litPart = (p) => Object.assign(p, { lit: true });
+const quandrixGreatHand = (() => {
+  const G = QUANDRIX_COLOURS.crystal, K = QUANDRIX_COLOURS.core, W = QUANDRIX_GREAT_TIP;
+  const out = [part(ellipsoid(6, 2), 0, 0, .2, .04, .12, .13, G, 0, 0, .2)];
+  for (let i = 0; i < 4; i++) { const y = -.084 + i * .056, sp = (i - 1.5) * .045, len = i === 1 || i === 2 ? .23 : .19, top = .29 + len;
+    out.push(qTube([[0, y * .9, .28, .026], [.01, y + sp * .45, .28 + len * .5, .022], [.022, y + sp, top, .014]], G));
+    out.push(part(ellipsoid(4, 1), .022, y + sp, top + .004, .02, .02, .022, W, 0, .022, top)); }
+  out.push(qTube([[0, -.1, .16, .028], [.03, -.18, .22, .022], [.05, -.24, .3, .015]], G)); // the thumb
+  out.push(part(ellipsoid(4, 1), .05, -.245, .305, .02, .02, .022, W, 0, .05, .3));
+  out.push(qTube([[0, 0, .3, .012], [.03, 0, .16, .018], [0, 0, .05, .012]], K)); // a bone of light up the palm
+  const ring = []; for (let i = 0; i <= 6; i++) { const q = i * Math.PI / 3; ring.push([Math.cos(q) * .07, Math.sin(q) * .1, .07, .012]); }
+  out.push(part(curvedTube(ring, 3), 0, 0, 0, 1, 1, 1, K, 0, 0, 0)); // the rune band at the wrist
+  out.push(qTube([[0, 0, .09, .06], [-.02, 0, -.02, .04], [-.06, 0, -.12, .015], [-.1, 0, -.2, 0]], G)); // its wisp below
+  return Object.freeze(out.map(litPart));
+})();
+const quandrixGreatFist = (() => {
+  const G = QUANDRIX_COLOURS.crystal, K = QUANDRIX_COLOURS.core, W = QUANDRIX_GREAT_TIP;
+  const out = [part(ellipsoid(8, 3), 0, 0, .19, .11, .125, .1, G, 0, 0, .19)]; // the clenched hand
+  for (let i = 0; i < 4; i++) { const y = -.084 + i * .056; out.push(qTube([[.1, y, .27, .03], [.135, y, .22, .03], [.12, y, .13, .026]], G)); // the folded fingers
+    out.push(part(ellipsoid(4, 1), .14, y, .25, .03, .026, .03, W, 0, .14, .25)); } // knuckles of light
+  out.push(qTube([[.02, -.13, .13, .032], [.09, -.11, .14, .025], [.14, -.04, .15, .018]], G)); // the thumb across
+  out.push(qTube([[-.1, 0, .19, .045], [-.3, 0, .2, .022], [-.5, 0, .21, .008], [-.6, 0, .21, 0]], K)); // its wisp streaming back
+  return Object.freeze(out.map(litPart));
+})();
+const quandrixGreatSlam = (() => { // the slam: a great palm of light flat on the ground, fingers splayed wide along +X
+  const G = QUANDRIX_COLOURS.crystal, K = QUANDRIX_COLOURS.core, W = QUANDRIX_GREAT_TIP, out = [part(ellipsoid(8, 2), 0, 0, .03, .14, .13, .03, G, 0, 0, .03)];
+  for (let i = 0; i < 4; i++) { const f = (i - 1.5) * .3, len = i === 1 || i === 2 ? .26 : .21, bx = .1, by = (i - 1.5) * .055;
+    out.push(qTube([[bx, by, .03, .028], [bx + Math.cos(f) * len * .55, by + Math.sin(f) * len * .55, .028, .022], [bx + Math.cos(f) * len, by + Math.sin(f) * len, .025, .014]], G));
+    out.push(part(ellipsoid(4, 1), bx + Math.cos(f) * len, by + Math.sin(f) * len, .03, .024, .024, .02, W, 0, bx + Math.cos(f) * len, .03)); }
+  out.push(qTube([[-.02, -.11, .03, .03], [.04, -.2, .028, .022], [.1, -.27, .025, .015]], G)); // the thumb
+  out.push(qTube([[-.12, 0, .04, .02], [.06, 0, .05, .018], [.12, 0, .04, .01]], K)); // a bone of light
+  return Object.freeze(out.map(litPart));
+})();
+export const QUANDRIX_HAND_MODELS = Object.freeze({ quandrixHand, quandrixFist, quandrixSlam, quandrixGreatHand, quandrixGreatFist, quandrixGreatSlam });
 // Closed forged blade: the sharp outer ring retains the original broken outline;
 // inset front/back faces provide readable thickness without changing length or reach.
 const brokenGreatswordOutline = [[-1,-1],[1,-1],[.88,.50],[.30,1],[-.72,.72]];

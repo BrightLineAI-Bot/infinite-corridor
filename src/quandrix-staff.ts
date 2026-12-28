@@ -111,14 +111,19 @@ export const QUANDRIX = Object.freeze({
     life: 11, warn: 2, fade: .6, tick: Object.freeze({ every: .5, share: .06, stun: .05 }),
     slam: Object.freeze({ speed: 9, arrive: .15, pass: .6, passMax: 8, maxTime: 1.2, radius: 1.7, splash: .7, combo: .1, stun: .4 }),
     field: Object.freeze({ radius: 2.4, pull: 1.1, hug: .55, maxPull: 4 }),
-    view: Object.freeze({ scale: 1.4, grow: .16, glow: .4 }) }),
+    // `view` (the visual passes, 2026-12-28): `scale`/`grow` its drawn size (x the hand's) a level; `glow` its light; `motes` the
+    // most motes orbiting it (its level's worth, `moteSpin` rad/s); `tellHz` its collapse flicker; `streak` its summon trail (x
+    // its radius); `slamFx`/`collapseFx` the slam's and the collapse's burst (s); `rays` the slam's splayed-finger flash rays.
+    view: Object.freeze({ scale: 1.4, grow: .16, glow: .4, motes: 6, moteSpin: 1.7, tellHz: 7, streak: 2.8, slamFx: .8, collapseFx: .6, rays: 5,
+      cv: 1.3 /* Close View: the model this much larger again */, slamModel: 3.2, collapseModel: 1.8 /* the slam's and the collapse's lifted hands' scale */ }) }),
   flash: Object.freeze({ max: 4, life: .4 }),
   extra: Object.freeze({ maxLive: 3, queue: 3, alpha: .55 }), // echo and clone hands: their own cap; Echo copies waiting to be cast
   // `staff`: the Standard View staff's drawn length unit (tiles), .95 before the Close View staff was cut to the hero's height
   // (2026-11-14: 1.79 to 1.68 recipe, the same 6% here).
   view: Object.freeze({ lift: .62, slamLift: .04, scale: 1, shadow: .3, ring: .62, drawn: 1.35, staff: .89 }),
   colors: Object.freeze({ glow: "#b896cf", core: "#efe4ff", deep: "#5b3f86", rune: "#c58cff", perfect: "#fff2a8", line: "#d9c4ff",
-    staff: "#4a3a5c", wrap: "#5a4330", metal: "#c6a46f", emissive: 0xb896cf, emissiveCore: 0xc58cff, breath: "#9fd9e6" /* Gathered Breath's beads on the ring */ }),
+    staff: "#4a3a5c", wrap: "#5a4330", metal: "#c6a46f", emissive: 0xb896cf, emissiveCore: 0xc58cff, emissiveTip: 0xefe4ff /* close-view-models.ts QUANDRIX_GREAT_TIP */,
+    greatLit: 0xeadcff, greatLitCore: 0xf7efff, tell: 0xfff0c4, tellCore: 0xffffff, tellTip: 0xfff2a8 /* the great hands' Close View brightening and collapse flicker (GREAT_HAND_MAPS) */, breath: "#9fd9e6" /* Gathered Breath's beads on the ring */, warn: "#ffb85c" /* a great hand about to collapse */ }),
   messages: Object.freeze({ recall: "The hands converge.", perfect: "A perfect release!", overcharge: "The hand overcharges and bursts.", grabbed: "The hand clenches.", released: "The hand you let go bursts.", giants: "The great hands converge." }),
 });
 
@@ -150,7 +155,7 @@ export function quandrixState(game) {
     hands: Array.from({ length: QUANDRIX.hand.maxLive }, newHand),
     press: { on: false, held: 0, action: "", dx: 1, dy: 0, tap: false, owed: 0, thrown: false, holding: false, prev: null, prevSeq: 0 }, // `tap`: let go before the hold began; `owed`: an earlier press's hand still to cast when this press came (at most one); `thrown`: this press's own hand is out; `prev`/`prevSeq`: the hand out before it (the one a hold takes)
     hold: { on: false, released: false, mode: "", hand: null, held: 0, tick: 0, power: 0, action: "", grab: Array.from({ length: GRAB_CAP }, () => ""), n: 0, yanks: false },
-    flashes: Array.from({ length: QUANDRIX.flash.max }, () => ({ life: 0, x: 0, y: 0, r: 0, kind: "" })),
+    flashes: Array.from({ length: QUANDRIX.flash.max }, newFlash),
     extras: Array.from({ length: QUANDRIX.extra.maxLive }, newHand), // echo and clone hands (never a hold's)
     queue: Array.from({ length: QUANDRIX.extra.queue }, () => ({ on: false, left: 0, dx: 1, dy: 0, power: 0 })), // Echo hands to come
     giants: Array.from({ length: QUANDRIX.giant.max }, newGiant), // the great hands (Movement Mastery's Pull)
@@ -158,6 +163,10 @@ export function quandrixState(game) {
     giantAt: -Infinity, // when the last great hand was made (frame time, ms; runtime only)
   });
 }
+// A burst flash; `view`/`cap`: the great hands' slam and collapse lifted as a model in Close View (made once, refreshed in place).
+const newFlash = () => { const f = { life: 0, max: 1, x: 0, y: 0, r: 0, a: 0, kind: "", t: 0, still: false, cap: null,
+    view: { kind: "quandrixGreatSlam", x: 0, y: 0, supportX: 0, supportY: 0, lift: 0, yaw: 0, scale: 1, pose: "idle", pace: 0, phase: 0, amount: 0, alpha: 1, paletteMap: null } };
+  f.cap = { source: f, solid: true, x: 0, y: 0, lift: 0, height: 1, draw: () => {}, sample: () => burstPresentation(f) }; return f; };
 // A great hand: `origin` the foe it rose on (it creeps toward it with no target), `level` 1..levels, `store` its stored damage,
 // `base` the largest pop that fed it (its cap is `storeCap` x that), `fed` s since it was last fed, `age` s since it rose,
 // `mode` "creep", "fly" (summoned) or "dock" (arrived, waiting for the others), `passed` the foes its flight has struck.
@@ -165,8 +174,8 @@ export function quandrixState(game) {
 const newGiant = () => {
   const h = { on: false, seq: 0, mode: "creep", x: 0, y: 0, dx: 1, dy: 0, origin: null, level: 0, store: 0, base: 0, power: 0, fed: 0, age: 0, tick: 0, fedAt: -Infinity,
     passed: Array.from({ length: QUANDRIX.giant.slam.passMax }, () => null), np: 0,
-    view: { kind: "quandrixHand", x: 0, y: 0, supportX: 0, supportY: 0, lift: 0, yaw: 0, scale: 1, pose: "idle", pace: 0, phase: 0, amount: 0, alpha: 1 }, cap: null, t: 0, still: false };
-  h.cap = { source: h, x: 0, y: 0, lift: 0, height: 1, draw: (c, unit) => drawGiant(c, h.x * unit, h.y * unit, unit, h, QUANDRIX.colors, h.t, h.still), sample: () => giantPresentation(h) };
+    view: { kind: "quandrixGreatHand", x: 0, y: 0, supportX: 0, supportY: 0, lift: 0, yaw: 0, scale: 1, pose: "idle", pace: 0, phase: 0, amount: 0, alpha: 1, paletteMap: null }, cap: null, t: 0, still: false };
+  h.cap = { source: h, solid: true /* never fog- or light-dithered: it is light (close-view.ts boardB) */, x: 0, y: 0, lift: 0, height: 1, draw: (c, unit) => drawGiant(c, h.x * unit, h.y * unit, unit, h, QUANDRIX.colors, h.t, h.still), sample: () => giantPresentation(h) };
   return h;
 };
 const clearHits = (h) => { for (const k in h.hits) delete h.hits[k]; };
@@ -189,9 +198,9 @@ export function latestHand(game) {
   let best = null; for (const h of game.quandrix?.hands || []) if (h.on && h.mode === "drift" && (!best || h.seq > best.seq)) best = h;
   return best;
 }
-function flash(K, x, y, r, kind) {
+function flash(K, x, y, r, kind, life = QUANDRIX.flash.life, a = 0) {
   let slot = K.flashes[0]; for (const f of K.flashes) { if (f.life <= 0) { slot = f; break; } if (f.life < slot.life) slot = f; }
-  slot.life = QUANDRIX.flash.life; slot.x = x; slot.y = y; slot.r = r; slot.kind = kind;
+  slot.life = life; slot.max = life; slot.x = x; slot.y = y; slot.r = r; slot.kind = kind; slot.a = a;
 }
 const passiveOn = (game) => typeof game.quandrixMageHand === "function" ? !!game.quandrixMageHand() : false;
 const awakenedOn = (game) => !!game.save?.equipment?.primary?.awakened;
@@ -366,7 +375,8 @@ export function giantPop(game, e, amount, now) {
   if (now >= K.giantAt && now - K.giantAt < G.spawnGapMs) return n; // one new hand a dodge
   let slot = null; for (const h of K.giants) if (!h.on) { slot = h; break; }
   if (!slot) return n; // `max` out: the pop only feeds them
-  slot.on = true; slot.mode = "creep"; slot.seq = ++K.seq; slot.x = e.x + .5; slot.y = e.y + .45; slot.dx = 1; slot.dy = 0; slot.origin = e.id;
+  const p = game.player, ex = e.x + .5, ey = e.y + .45, vx = p.x + .5 - ex, vy = p.y + .45 - ey, vm = Math.hypot(vx, vy), off = vm > 1e-6 ? Math.min(vm, G.rest + enemyBodyRadius(e) * .5) / vm : 0; // it rises on the foe's near side (where its creep rests), so it is seen, not buried in a large body
+  slot.on = true; slot.mode = "creep"; slot.seq = ++K.seq; slot.x = ex + vx * off; slot.y = ey + vy * off; slot.dx = vm > 1e-6 ? -vx / vm : 1; slot.dy = vm > 1e-6 ? -vy / vm : 0; slot.origin = e.id;
   slot.base = amount; slot.store = amount * G.spawn; slot.level = giantLevel(slot); slot.power = Number(game.quandrixPower()) || 0; slot.fed = 0; slot.age = 0; slot.tick = 0; slot.fedAt = now; slot.np = 0;
   K.giantAt = now; return n + 1;
 }
@@ -376,7 +386,7 @@ function fadeGiant(game, h, now) {
   const G = QUANDRIX.giant, amount = h.store * G.fade, r = giantRadius(h); h.on = false;
   let main = null, near = Infinity; for (const e of game.enemies) { if (!hittable(e) || !touching(e, h.x, h.y, r)) continue; const d = Math.hypot(e.x + .5 - h.x, e.y + .45 - h.y); if (d < near) { near = d; main = e; } }
   if (amount > 0 && Number.isFinite(amount)) for (const e of game.enemies) if (hittable(e) && touching(e, h.x, h.y, r)) giantBlow(game, e, e === main ? amount : amount * G.slam.splash, now, G.tick.stun, h.x, h.y);
-  flash(game.quandrix, h.x, h.y, r + .3, "collapse");
+  flash(game.quandrix, h.x, h.y, r + .3, "collapse", G.view.collapseFx, Math.atan2(h.dy, h.dx));
 }
 // The summon (a hold begins): every creeping hand flies to the target. No target in reach: they keep creeping. Returns how many.
 function summonGiants(game) {
@@ -407,7 +417,7 @@ function slamGiants(game, now) {
   const amount = total * (1 + G.slam.combo * (n - 1)), x = S.tx, y = S.ty; let main = S.target !== null ? findFoe(game, S.target) : null; S.target = null;
   if (!hittable(main)) { main = null; let near = Infinity; for (const e of game.enemies) { if (!hittable(e)) continue; const d = Math.hypot(e.x + .5 - x, e.y + .45 - y); if (d <= G.slam.radius + enemyBodyRadius(e) && d < near) { near = d; main = e; } } }
   if (amount > 0 && Number.isFinite(amount)) for (const e of game.enemies) if (hittable(e) && (e === main || Math.hypot(e.x + .5 - x, e.y + .45 - y) <= G.slam.radius + Math.max(0, enemyBodyRadius(e) - .38))) giantBlow(game, e, e === main ? amount : amount * G.slam.splash, now, G.slam.stun, x, y);
-  flash(K, x, y, G.slam.radius, "giant"); return amount;
+  flash(K, x, y, G.slam.radius, "giant", G.view.slamFx, Math.atan2(y - game.player.y - .45, x - game.player.x - .5)); return amount;
 }
 // The pull field (Mage's Hand held): unanchored foes within `field.radius` drawn toward the hand, at most `field.maxPull` a hand.
 function giantField(game, h, dt) {
@@ -655,26 +665,109 @@ export function drawSlamRing(ctx, x, y, R, held, C, still, t, breath = 0, wd = 1
   if (n && C.breath) { ctx.globalAlpha = .95; ctx.fillStyle = C.breath; const r = Math.max(2, R * .08), o = R * 1.2; for (let i = 0; i < n; i++) { const a = top - .3 * (i + .5); ctx.beginPath(); ctx.arc(x + Math.cos(a) * o, y + Math.sin(a) * o, r, 0, 7); ctx.fill(); } }
   ctx.globalAlpha = 1;
 }
-// A great hand in Close View (close-view.ts captureActor): the staff's own hand model (`quandrixHand` creeping, `quandrixFist`
-// flying in), scaled up with its level (giantScale; the actor scale is clamped to 4) and lifted higher. Its one record, refreshed.
+// The great hands' Close View colours (close-view-models.ts paletteMap): map i lights the body i / levels of the way to
+// `greatLit` (its store filling); GREAT_HAND_TELL flickers it gold-white before its collapse. Made once.
+const mixHex = (a, b, k) => { let o = 0; for (const sh of [16, 8, 0]) o |= Math.round(((a >> sh) & 255) + ((((b >> sh) & 255) - ((a >> sh) & 255)) * k)) << sh; return o; };
+export const GREAT_HAND_MAPS = Object.freeze(Array.from({ length: QUANDRIX.giant.levels + 1 }, (_, i) => { const C = QUANDRIX.colors, k = i / QUANDRIX.giant.levels;
+  return Object.freeze({ [C.emissive]: mixHex(C.emissive, C.greatLit, k), [C.emissiveCore]: mixHex(C.emissiveCore, C.greatLitCore, k), [C.emissiveTip]: C.emissiveTip }); }));
+export const GREAT_HAND_TELL = Object.freeze({ [QUANDRIX.colors.emissive]: QUANDRIX.colors.tell, [QUANDRIX.colors.emissiveCore]: QUANDRIX.colors.tellCore, [QUANDRIX.colors.emissiveTip]: QUANDRIX.colors.tellTip });
+// A great hand in Close View (close-view.ts captureActor): its own lit model (`quandrixGreatHand` creeping, `quandrixGreatFist`
+// flying in), scaled up with its level (giantScale; the actor scale is clamped to 4), lifted over its wisp, brightened as its
+// store fills and flickering gold-white in its last `warn` s (steady under reduced motion). Its one record, refreshed.
+// The slam's and the collapse's lifted hand (Close View): the slam a great palm of light slammed flat on the target, swelling
+// as it fades; the collapse the hand shrinking into its burst, flickering gold-white. Null when the flash is not one of theirs.
+export function burstPresentation(f) {
+  if (!(f?.life > 0) || (f.kind !== "giant" && f.kind !== "collapse") || !Number.isFinite(f.x + f.y)) return null;
+  const V = QUANDRIX.giant.view, k = f.life / f.max, q = f.view, slam = f.kind === "giant";
+  q.kind = slam ? "quandrixGreatSlam" : "quandrixGreatHand"; q.x = q.supportX = f.x; q.y = q.supportY = f.y; q.yaw = f.a;
+  const drop = f.still ? 0 : Math.max(0, k - .8) * 5; // the slam: falling from on high in its first fifth, then flat on the ground
+  q.scale = slam ? V.slamModel * (f.still ? 1 : 1.12 - .12 * k) : V.collapseModel * (f.still ? .7 : .25 + .75 * k * k); q.lift = slam ? .04 + 1.4 * drop * drop : .3 + .4 * k;
+  q.paletteMap = slam ? GREAT_HAND_MAPS[QUANDRIX.giant.levels] : GREAT_HAND_TELL; q.alpha = 1; return q;
+}
 export function giantPresentation(h) {
   if (!h?.on || !Number.isFinite(h.x) || !Number.isFinite(h.y)) return null;
-  const V = QUANDRIX.view, k = giantScale(h), q = h.view;
-  q.kind = h.mode === "creep" ? "quandrixHand" : "quandrixFist"; q.x = q.supportX = h.x; q.y = q.supportY = h.y; q.lift = V.lift * (.6 + .25 * k);
-  q.yaw = Math.atan2(h.dy, h.dx); q.scale = k; q.alpha = 1; return q; // solid: a translucent model is dithered
+  const k = giantScale(h), q = h.view, tell = giantTell(h);
+  q.kind = h.mode === "creep" ? "quandrixGreatHand" : "quandrixGreatFist"; q.x = q.supportX = h.x; q.y = q.supportY = h.y; const kc = Math.min(4, k * QUANDRIX.giant.view.cv * (h.mode === "creep" ? 1 : .8)); // flying in clenched, a little smaller q.lift = .25 + .3 * kc;
+  q.yaw = Math.atan2(h.dy, h.dx); q.scale = kc; q.alpha = 1; // solid: a translucent model is dithered
+  q.paletteMap = tell > 0 && (h.still || Math.sin((h.t || 0) * Math.PI * (QUANDRIX.giant.view.tellHz + 6 * tell)) > 0) ? GREAT_HAND_TELL : GREAT_HAND_MAPS[Math.round(giantFill(h) * QUANDRIX.giant.levels)];
+  return q;
 }
-// A great hand in the standard view: a soft glow (two discs, pulsing unless `still`), the open palm (a fist while it flies in)
-// drawn `giantScale` times the hand's size, and a ring of `level` beads, its growth. A summoned hand trails a streak behind it.
-function drawGiant(ctx, x, y, u, h, C, t, still) {
-  const G = QUANDRIX.giant, k = giantScale(h), a = Math.atan2(h.dy, h.dx), R = u * k * .42, pulse = still ? 1 : 1 + .08 * Math.sin(t * 4 + h.seq);
-  ctx.save();
-  ctx.globalAlpha = G.view.glow * .35; ctx.fillStyle = C.glow; ctx.beginPath(); ctx.arc(x, y, R * 1.05 * pulse, 0, 7); ctx.fill();
-  ctx.globalAlpha = G.view.glow * .8; ctx.strokeStyle = C.rune; ctx.lineWidth = Math.max(1.5, u * .05); ctx.beginPath(); ctx.arc(x, y, R * 1.05 * pulse, 0, 7); ctx.stroke(); // its rim: the glow's edge, its growth
-  if (h.mode !== "creep") { ctx.globalAlpha = .6; ctx.strokeStyle = C.core; ctx.lineCap = "round"; ctx.lineWidth = Math.max(2, R * .35); ctx.beginPath(); ctx.moveTo(x - h.dx * R * 2.2, y - h.dy * R * 2.2); ctx.lineTo(x, y); ctx.stroke(); }
-  ctx.globalAlpha = 1;
-  if (h.mode === "creep") palm(ctx, x, y, a, u * k, C, .95); else fist(ctx, x, y, a, u * k, C);
-  ctx.globalAlpha = .95; ctx.fillStyle = C.perfect; const br = Math.max(1.5, u * .05), o = R * 1.1;
-  for (let i = 0; i < h.level; i++) { const q = -Math.PI / 2 + i * Math.PI * 2 / G.levels; ctx.beginPath(); ctx.arc(x + Math.cos(q) * o, y + Math.sin(q) * o, br, 0, 7); ctx.fill(); }
+// The great hands' look (the visual passes, 2026-12-28; Tim: large, glowing, translucent arcane hands, violet as the staff).
+// `giantFill`: how full its store is (0..1, of its cap); `giantTell`: how near its collapse (0 until its last `warn` s, then to 1).
+export const giantFill = (h) => h?.base > 0 ? Math.max(0, Math.min(1, h.store / (h.base * QUANDRIX.giant.storeCap))) : 0;
+export const giantTell = (h) => { const G = QUANDRIX.giant; return h?.on && h.mode === "creep" ? Math.max(0, Math.min(1, 1 - (G.life - h.age) / G.warn)) : 0; };
+// An open hand's silhouette as one closed outline (palm, four fingers and the thumb, no inner lines), the heading +x in the
+// frame already set up: `R` px its palm's radius, `spread` the fingers' splay, `curl` 0 open to 1 clenched (short fingers).
+function greatFinger(ctx, cx, cy, f, L, w0, w1) {
+  const dx = Math.cos(f), dy = Math.sin(f), nx = -dy, ny = dx;
+  ctx.lineTo(cx - nx * w0, cy - ny * w0); ctx.lineTo(cx + dx * L - nx * w1, cy + dy * L - ny * w1);
+  ctx.arc(cx + dx * L, cy + dy * L, w1, f - Math.PI / 2, f + Math.PI / 2, false); ctx.lineTo(cx + nx * w0, cy + ny * w0);
+}
+function greatHandPath(ctx, R, spread, curl) {
+  const c = 1 - curl * .62; ctx.beginPath(); ctx.moveTo(-R * .62, -R * .36); // the wrist, the side away from the thumb
+  ctx.quadraticCurveTo(-R * .2, -R * .66, R * .12, -R * .5);
+  for (let k = 0; k < 4; k++) { const f = (k - 1.5) * (.2 + spread * .2), L = R * (k === 1 || k === 2 ? .98 : k === 0 ? .78 : .84) * c;
+    greatFinger(ctx, R * .22, (k - 1.5) * R * .3, f, L, R * .135, R * .085); }
+  ctx.lineTo(R * .1, R * .5); greatFinger(ctx, -R * .1, R * .44, 1.05 + spread * .35, R * .52 * (1 - curl * .4), R * .16, R * .095); // the thumb
+  ctx.lineTo(-R * .62, R * .36); ctx.quadraticCurveTo(-R * .78, 0, -R * .62, -R * .36); ctx.closePath();
+}
+// A great hand drawn at (x, y) px heading `a`: its glow (in the lighter blend: light, not paint), the translucent body, its rim
+// and knuckle light. `alpha` its strength, `spread` the splay, `curl` 0 open to 1 a fist (the summoned hand flies in clenched).
+function greatHand(ctx, x, y, a, R, C, alpha, spread, curl, glow, warn = false) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  greatHandPath(ctx, R, spread, curl);
+  ctx.globalCompositeOperation = "lighter"; ctx.lineJoin = "round";
+  ctx.globalAlpha = alpha * (.18 + .22 * glow); ctx.strokeStyle = C.glow; ctx.lineWidth = R * .34; ctx.stroke(); // the glow round it
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = alpha * .5; ctx.fillStyle = C.glow; ctx.fill(); // the body: translucent
+  ctx.globalAlpha = alpha * .7; ctx.strokeStyle = C.deep; ctx.lineWidth = Math.max(1, R * .05); ctx.stroke(); // its edge, so it reads on a pale floor
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = alpha * (.55 + .45 * glow); ctx.strokeStyle = warn ? C.warn : C.core; ctx.lineWidth = Math.max(1, R * (warn ? .06 : .035)); ctx.stroke(); // its lit rim (amber as it is about to collapse)
+  ctx.globalAlpha = alpha * (.25 + .5 * glow); ctx.fillStyle = C.core; ctx.beginPath(); ctx.ellipse(-R * .1, 0, R * .26, R * .24, 0, 0, Math.PI * 2); ctx.fill(); // the light in its palm
+  ctx.restore();
+}
+// A great hand in the standard view (and its floor in Close View: `floor`, the model lifted above it). Its glow grows with its
+// store; a ring round it fills as it does (its charge meter) and its level's motes orbit it; in its last `warn` s it flickers
+// and the ring turns to its running-out clock (the collapse tell). A summoned hand flies in clenched with a tapering streak.
+function drawGiant(ctx, x, y, u, h, C, t, still, floor = false) {
+  const G = QUANDRIX.giant, V = G.view, k = giantScale(h), a = Math.atan2(h.dy, h.dx), R = u * k * .42, fill = giantFill(h), tell = giantTell(h);
+  const flick = tell > 0 ? (still ? .7 : .55 + .45 * Math.abs(Math.sin(t * Math.PI * (V.tellHz + 6 * tell)))) : 1, pulse = still ? 1 : 1 + .05 * Math.sin(t * 4 + h.seq);
+  ctx.save(); ctx.lineCap = "round";
+  ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = C.glow; // the halo: three soft discs, brighter as it fills
+  for (let i = 0; i < 3; i++) { ctx.globalAlpha = (.06 + .09 * fill) * flick; ctx.beginPath(); ctx.ellipse(x, y, R * (1.55 - i * .28) * pulse, R * (floor ? .7 : 1.55 - i * .28) * (floor ? 1.55 - i * .28 : 1) * pulse, 0, 0, Math.PI * 2); ctx.fill(); }
+  const ry = floor ? .5 : 1, mr = R * 1.32; // the ring and motes (flattened on Close View's floor)
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = .45; ctx.strokeStyle = C.deep; ctx.lineWidth = Math.max(2, u * .07); ctx.beginPath(); ctx.ellipse(x, y, mr, mr * ry, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalCompositeOperation = "lighter";
+  if (tell > 0) { ctx.globalAlpha = .9 * flick; ctx.strokeStyle = C.warn; ctx.lineWidth = Math.max(2, u * .06); ctx.beginPath(); ctx.ellipse(x, y, mr, mr * ry, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - tell)); ctx.stroke(); }
+  else { ctx.globalAlpha = .9; ctx.strokeStyle = C.core; ctx.lineWidth = Math.max(2, u * .055); ctx.beginPath(); ctx.ellipse(x, y, mr, mr * ry, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.04, fill)); ctx.stroke(); }
+  const n = Math.min(V.motes, h.level), spin = still ? 0 : t * V.moteSpin + h.seq; ctx.fillStyle = tell > 0 ? C.warn : C.core;
+  for (let i = 0; i < n; i++) { const q = spin + i * Math.PI * 2 / V.motes, mx = x + Math.cos(q) * mr, my = y + Math.sin(q) * mr * ry; ctx.globalAlpha = .35 * flick; ctx.beginPath(); ctx.arc(mx, my, u * .11, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = flick; ctx.beginPath(); ctx.arc(mx, my, u * .045, 0, Math.PI * 2); ctx.fill(); }
+  if (h.mode !== "creep" && !floor) { const L = R * V.streak, bx = x - h.dx * L, by = y - h.dy * L, nx = -h.dy * R * .55, ny = h.dx * R * .55; // the summon's streak
+    ctx.globalAlpha = .4; ctx.fillStyle = C.glow; ctx.beginPath(); ctx.moveTo(x + nx, y + ny); ctx.lineTo(bx, by); ctx.lineTo(x - nx, y - ny); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = .8; ctx.strokeStyle = C.core; ctx.lineWidth = Math.max(2, R * .18); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - h.dx * L * .7, y - h.dy * L * .7); ctx.stroke();
+    ctx.fillStyle = C.core; for (let i = 0; i < 4; i++) { const f = ((i + .5) / 4 + (still ? 0 : t * 2.3)) % 1, j = (i % 2 ? 1 : -1) * .45 * (1 - f); ctx.globalAlpha = .9 * (1 - f); ctx.beginPath(); ctx.arc(x - h.dx * L * f + nx * j, y - h.dy * L * f + ny * j, u * .06, 0, Math.PI * 2); ctx.fill(); } } // motes shed along it
+  ctx.restore();
+  if (!floor) greatHand(ctx, x, y - (h.mode === "creep" ? R * .15 : 0), a, R, C, flick, h.mode === "creep" ? .2 + .2 * fill : 0, h.mode === "creep" ? 0 : .85, fill, tell > 0 && (still || flick > .8));
+}
+// The slam's burst (kind "giant"): a white flash, two shock rings running out and a splayed hand of light, its fingers' rays
+// thrown wide; the collapse's ("collapse"): the hand drawn in on itself, then its light bursting out as violet shards and motes
+// under an amber ring. `k` 1 at the start to 0. `lifted`: Close View shows the hand as a model; the floor keeps the rings.
+function drawGiantBurst(ctx, f, x, y, s, C, k, still, lifted = false) {
+  const V = QUANDRIX.giant.view, R = f.r * s, e = still ? .5 : 1 - k, slam = f.kind === "giant";
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+  if (slam) {
+    ctx.globalAlpha = .5 * k * k; ctx.fillStyle = C.core; ctx.beginPath(); ctx.arc(x, y, R * (.5 + .4 * e), 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 2; i++) { const r = R * (.35 + 1.05 * Math.min(1, e * (1.3 - i * .35))); ctx.globalAlpha = k * (i ? .55 : .9); ctx.strokeStyle = i ? C.glow : C.core; ctx.lineWidth = Math.max(2, s * (.16 - i * .06) * k); ctx.beginPath(); ctx.ellipse(x, y, r, r * .62, 0, 0, Math.PI * 2); ctx.stroke(); }
+    for (let i = 0; i < V.rays; i++) { const q = f.a + (i - (V.rays - 1) / 2) * .42 + (i === V.rays - 1 ? .5 : 0), r0 = R * .3, r1 = R * (.75 + .7 * e); ctx.globalAlpha = .85 * k; ctx.strokeStyle = C.core; ctx.lineWidth = Math.max(2, s * .12 * k); ctx.beginPath(); ctx.moveTo(x + Math.cos(q) * r0, y + Math.sin(q) * r0 * .62); ctx.lineTo(x + Math.cos(q) * r1, y + Math.sin(q) * r1 * .62); ctx.stroke(); }
+    ctx.restore(); if (!lifted) greatHand(ctx, x, y, f.a, R * .55 * (1 + .3 * e), C, k, .9, 0, 1); return;
+  }
+  const pull = Math.min(1, e * 2.5), out = Math.max(0, e * 1.6 - .4); // first drawn in, then bursting out
+  if (!lifted && pull < 1) { ctx.restore(); greatHand(ctx, x, y, f.a, R * .55 * (1 - pull * .85), C, 1 - pull * .5, .1, pull, 1); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; }
+  ctx.globalAlpha = .55 * k; ctx.fillStyle = C.glow; ctx.beginPath(); ctx.arc(x, y, R * (.15 + .45 * out), 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = .9 * k; ctx.strokeStyle = C.warn; ctx.lineWidth = Math.max(2, s * .09 * k); ctx.beginPath(); ctx.ellipse(x, y, R * (.2 + .9 * out), R * (.2 + .9 * out) * .65, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = C.core;
+  for (let i = 0; i < 9; i++) { const q = f.a + i * Math.PI * 2 / 9 + .3, r = R * (.15 + 1.1 * out), w = s * .07 * k, px = x + Math.cos(q) * r, py = y + Math.sin(q) * r * .65, dx = Math.cos(q), dy = Math.sin(q) * .65; // a shard of the hand's light, flying out
+    ctx.globalAlpha = .9 * k; ctx.beginPath(); ctx.moveTo(px + dx * w * 2.5, py + dy * w * 2.5); ctx.lineTo(px - dy * w, py + dx * w); ctx.lineTo(px - dx * w * 2, py - dy * w * 2); ctx.lineTo(px + dy * w, py - dx * w); ctx.closePath(); ctx.fill(); }
   ctx.restore();
 }
 // The standard view (and Close View's floor through `capture`): hands, the fist and its drag lines, the slam and suction, the
@@ -683,13 +776,15 @@ export function drawQuandrix(ctx, game, toScreen, s, t, capture = null) {
   const K = game.quandrix; if (!K) return;
   const C = QUANDRIX.colors, V = QUANDRIX.view, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode), H = K.hold;
   ctx.save(); try {
-    for (const f of K.flashes) { if (!(f.life > 0)) continue; const [x, y] = toScreen(f), k = f.life / QUANDRIX.flash.life, R = f.r * s * (still ? 1 : 1.15 - .35 * k);
+    for (const f of K.flashes) { if (!(f.life > 0)) continue; const [x, y] = toScreen(f), k = f.life / (f.max || QUANDRIX.flash.life), R = f.r * s * (still ? 1 : 1.15 - .35 * k);
+      if (f.kind === "giant" || f.kind === "collapse") { f.t = t; f.still = still; const c = f.cap; c.x = f.x; c.y = f.y; c.lift = .3; c.height = 1.2; // the great hands' slam and collapse
+        const lifted = !!capture?.captureActor?.(c); drawGiantBurst(ctx, f, x, y, s, C, k, still, lifted); continue; }
       ctx.globalAlpha = .35 * k; ctx.fillStyle = f.kind === "perfect" ? C.perfect : C.glow; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
       ctx.globalAlpha = k; ctx.strokeStyle = f.kind === "perfect" ? C.perfect : C.core; ctx.lineWidth = Math.max(2, s * .08 * k); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); }
     ctx.globalAlpha = 1;
     if (K.giants) for (const h of K.giants) { if (!h.on) continue; h.t = t; h.still = still; // the great hands (Movement Mastery's Pull)
       const q = giantPresentation(h), c = h.cap; c.x = h.x; c.y = h.y; c.lift = q.lift; c.height = q.lift + .5 * q.scale;
-      if (capture?.captureActor?.(c)) { const [x, y] = toScreen(h), R = s * giantScale(h) * .42; ctx.globalAlpha = .5; ctx.fillStyle = C.glow + "44"; ctx.beginPath(); ctx.ellipse(x, y, R, R * .45, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; continue; } // Close View: its model; its glow on the floor
+      if (capture?.captureActor?.(c)) { const [x, y] = toScreen(h); drawGiant(ctx, x, y, s, h, C, t, still, true); continue; } // Close View: its model above; its glow, ring and motes on the floor
       const [x, y] = toScreen(h); drawGiant(ctx, x, y, s, h, C, t, still); }
     for (const h of K.extras) { if (!h.on) continue; const [x, y] = toScreen(h), a = Math.atan2(h.dy, h.dx), q = quandrixHandPresentation(h); // echo and clone hands: fainter
       if (capture?.captureActor?.({ source: h, x: h.x, y: h.y, lift: q.lift, height: q.lift + .5, draw: (c, unit) => palm(c, h.x * unit, h.y * unit, a, unit, C, q.alpha), sample: () => quandrixHandPresentation(h) })) continue;

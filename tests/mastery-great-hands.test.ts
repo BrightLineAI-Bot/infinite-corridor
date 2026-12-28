@@ -6,7 +6,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVEMENT_MASTERY, masteryPopHit, MASTERY_TEXT } from '../src/movement-mastery.ts';
-import { QUANDRIX, liveGiants, liveHands, giantPop, giantPresentation, giantScale, drawQuandrix, pressHold } from '../src/quandrix-staff.ts';
+import { QUANDRIX, liveGiants, liveHands, giantPop, giantPresentation, giantScale, drawQuandrix, pressHold, giantFill, giantTell, burstPresentation, GREAT_HAND_MAPS, GREAT_HAND_TELL } from '../src/quandrix-staff.ts';
+import { QUANDRIX_HAND_MODELS } from '../src/close-view-models.ts';
+import { MESH_FLOATS } from '../src/close-view-mesh.ts';
 import { ENCUMBERED, encumberedStacks, encumberedLeft, vulnScale, foeDealtScale, pullMeterOf, encumberThreshold, encumberTierOf, passiveMarkOf } from '../src/hit-cast-passives.ts';
 import { ensureLattice } from '../src/transit-lattice.ts';
 import { freshSave } from '../src/types.ts';
@@ -47,7 +49,8 @@ test('a pop raises a great hand; a later dodge raises another whatever foe it st
   g.update(.05, idle, 1000); const [a] = g.enemies;
   assert.equal(masteryPopHit(g, a, 40, 10.5, 10.45, 1000), 'pull'); assert.equal(liveGiants(g), 1);
   const h = giants(g)[0]; assert.equal(h.origin, a.id); assert.equal(h.level, 1); assert.ok(Math.abs(h.store - 40 * G.spawn) < 1e-9); assert.equal(h.base, 40);
-  assert.ok(Math.hypot(h.x - (a.x + .5), h.y - (a.y + .45)) < 1e-9, 'on its foe');
+  const d = Math.hypot(h.x - (a.x + .5), h.y - (a.y + .45)); assert.ok(Math.abs(d - (G.rest + Math.max(.28, Number(a.bodyRadius) || .38) * .5)) < 1e-9, `on its foe's near side, where its creep rests (${d})`);
+  assert.ok(Math.hypot(h.x - 10.5, h.y - 10.45) < Math.hypot(a.x + .5 - 10.5, a.y + .45 - 10.45), 'toward the Wayfarer');
   masteryPopHit(g, a, 40, 10.5, 10.45, 1100); assert.equal(liveGiants(g), 1, 'one new hand a dodge (the spawn gap)'); assert.ok(Math.abs(h.store - 40 * G.spawn) < 1e-9, 'the feed gap holds');
   giantPop(g, a, 40, 1000 + G.spawnGapMs + 10); assert.equal(liveGiants(g), 2, 'the same foe raises a second hand on the next dodge');
   assert.ok(Math.abs(h.store - 40 * (G.spawn + G.feed)) < 1e-9, 'and feeds the first');
@@ -192,15 +195,27 @@ test('runtime only: a save carries no hands and loads clean; nothing moves while
   g.quandrix.where = 'elsewhere'; g.update(.05, idle, 1100); assert.equal(liveGiants(g), 0, 'leaving the place drops them');
 });
 
-test('presentation: a larger glowing hand in both views, one reused record, reduced motion still', () => {
+test('presentation: a larger glowing hand in both views, its glow and size with its store, the collapse tell, one reused record, reduced motion still', () => {
   const { g } = arena(); g.update(.05, idle, 1000); giantPop(g, g.enemies[0], 40, 1000); const h = giants(g)[0];
-  const q = giantPresentation(h); assert.equal(q.kind, 'quandrixHand'); assert.ok(q.scale >= G.view.scale && q.scale <= 4); assert.equal(giantPresentation(h), q, 'the same record');
-  h.level = G.levels; assert.ok(giantPresentation(h).scale > G.view.scale); assert.ok(giantPresentation(h).scale <= 4, 'within the actor scale clamp');
-  const calls = { arc: 0 }; const ctx: any = new Proxy({}, { get: (o, k) => k === 'arc' ? () => { calls.arc++; } : typeof k === 'string' && /^[a-z]/.test(k) && !['globalAlpha', 'fillStyle', 'strokeStyle', 'lineWidth', 'lineCap'].includes(k) ? () => {} : o[k], set: (o, k, v) => { o[k] = v; return true; } });
-  g.presentation = { reduceMotion: true }; drawQuandrix(ctx, g, (p) => [p.x * 32, p.y * 32], 32, 1); const n1 = calls.arc; calls.arc = 0; drawQuandrix(ctx, g, (p) => [p.x * 32, p.y * 32], 32, 2);
-  assert.equal(calls.arc, n1, 'reduced motion: the same drawing'); assert.ok(n1 >= 2 + G.levels, 'glow, palm and growth beads');
+  const q = giantPresentation(h); assert.equal(q.kind, 'quandrixGreatHand'); assert.ok(q.scale >= G.view.scale && q.scale <= 4); assert.equal(giantPresentation(h), q, 'the same record');
+  assert.equal(h.cap.solid, true, 'Close View never dithers it'); assert.equal(q.alpha, 1);
+  assert.ok(QUANDRIX_HAND_MODELS.quandrixGreatHand && QUANDRIX_HAND_MODELS.quandrixGreatFist && QUANDRIX_HAND_MODELS.quandrixGreatSlam, 'its own models');
+  for (const k of ['quandrixGreatHand', 'quandrixGreatFist', 'quandrixGreatSlam']) { const tri = QUANDRIX_HAND_MODELS[k].reduce((n, p) => n + p.mesh.length / MESH_FLOATS / 3, 0); assert.ok(tri > 0 && tri <= 232, `${k}: ${tri} triangles`); assert.ok(QUANDRIX_HAND_MODELS[k].every((p) => p.lit === true), `${k} lit from within`); }
+  const dim = giantPresentation(h).paletteMap; h.store = h.base * G.storeCap; h.level = G.levels; const bright = giantPresentation(h).paletteMap;
+  assert.equal(giantFill(h), 1); assert.notEqual(dim, bright, 'brighter as its store fills'); assert.equal(bright, GREAT_HAND_MAPS[G.levels]);
+  assert.ok(giantPresentation(h).scale > G.view.scale * G.view.cv * .99); assert.ok(giantPresentation(h).scale <= 4, 'within the actor scale clamp');
+  assert.equal(giantTell(h), 0); h.age = G.life - G.warn / 2; assert.ok(Math.abs(giantTell(h) - .5) < 1e-9, 'the collapse tell in its last `warn` s');
+  h.still = true; assert.equal(giantPresentation(h).paletteMap, GREAT_HAND_TELL, 'reduced motion: the tell held, not flickered');
+  const calls = { arc: 0, ellipse: 0 }; const ctx: any = new Proxy({}, { get: (o, k) => k === 'arc' || k === 'ellipse' ? () => { calls[k]++; } : typeof k === 'string' && /^[a-z]/.test(k) && !['globalAlpha', 'fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'globalCompositeOperation'].includes(k) ? () => {} : o[k], set: (o, k, v) => { o[k] = v; return true; } });
+  g.presentation = { reduceMotion: true }; drawQuandrix(ctx, g, (p) => [p.x * 32, p.y * 32], 32, 1); const n1 = calls.arc + calls.ellipse; calls.arc = calls.ellipse = 0; drawQuandrix(ctx, g, (p) => [p.x * 32, p.y * 32], 32, 2);
+  assert.equal(calls.arc + calls.ellipse, n1, 'reduced motion: the same drawing'); assert.ok(calls.arc >= 2 * h.level, 'its level\'s motes');
   let captured = null; drawQuandrix(ctx, g, (p) => [p.x * 32, p.y * 32], 32, 1, { captureActor: (c) => { captured = c; return true; } });
-  assert.equal(captured.source, h); assert.equal(captured.sample(), q);
+  assert.equal(captured.source, h); assert.equal(captured.sample(), h.view);
+  // the slam and the collapse: a burst on the floor, lifted as a model in Close View, from the fixed flash pool
+  h.age = G.life + 1; g.update(.05, idle, 1050); const f = g.quandrix.flashes.find((x) => x.life > 0 && x.kind === 'collapse'); assert.ok(f, 'the collapse burst');
+  const b = burstPresentation(f); assert.equal(b.kind, 'quandrixGreatHand'); assert.equal(b.paletteMap, GREAT_HAND_TELL); assert.equal(burstPresentation(f), b, 'its one record');
+  const kinds = []; drawQuandrix(ctx, g, (p) => [p.x * 32, p.y * 32], 32, 1, { captureActor: (c) => { kinds.push(c.sample()?.kind); return true; } }); assert.ok(kinds.includes('quandrixGreatHand'));
+  f.kind = 'giant'; assert.equal(burstPresentation(f).kind, 'quandrixGreatSlam'); f.kind = 'clap'; assert.equal(burstPresentation(f), null, 'only the great hands\' bursts');
 });
 
 test('a 60 s soak: dodging every 0.8 s, holding every 3 s, cooldowns wiped: bounded pools, no NaN', () => {

@@ -63,21 +63,31 @@ export const HERALD = Object.freeze({
   // fanned `flare` rad out to each side, lifted `lift` tiles; they ease in at `rise` a second while she flies, swing round after
   // her heading at `follow` a second, and settle (shorten and fade) at `settle` a second once she lands. Not wings, no feathers.
   // Reduced motion: a still, faint flare (`stillAlpha`), no sway.
-  ribbons: Object.freeze({ count: 4, length: 1.05, upper: 1.35, flare: .42, lift: .28, rise: 7, settle: 2.6, follow: 10, width: .11, alpha: .6, stillAlpha: .25, shoulder: .55, sway: .12 }),
+  ribbons: Object.freeze({ count: 4, length: 1.4, upper: 1.35, flare: .32, lift: .28, rise: 7, settle: 2.6, follow: 10, width: .15, alpha: .7, stillAlpha: .25, shoulder: .55, sway: .12,
+    // the visual passes (2026-12-28): each ribbon drawn as `samples` points along its curve, a travelling flutter (`wave` rad a
+    // tile along it, `waveHz` a second, growing toward the tip) in three layers: a wide soft glow (`glowWidth` x its width),
+    // the strip and a bright core
+    samples: 10, wave: 5.5, waveHz: 1.6, glowWidth: 2.6, bow: .3, frameHz: 5 /* Close View: its two flutter frames */ }),
+  // the dash's streak of light (`width` tiles at her end, `sparks` motes along it) and the planted spears' rings (`every` s apart)
+  streak: Object.freeze({ width: .34, sparks: 5 }), rings: Object.freeze({ every: .55, count: 2 }),
 });
 
 // ---------------------------------------------------------------- pools (game.herald, runtime only)
 const H = HERALD;
-const spearCard = (c, q, v, unit) => { const L = H.look, x = v.x * unit, y = (v.y - v.lift) * unit; c.save(); c.lineCap = "round"; c.globalAlpha = .45 * v.pres.alpha; c.strokeStyle = L.glow; c.lineWidth = unit * .16; c.beginPath(); c.moveTo(x, y + unit * .3); c.lineTo(x, y - unit * .4); c.stroke(); c.globalAlpha = v.pres.alpha; c.strokeStyle = L.core; c.lineWidth = unit * .06; c.beginPath(); c.moveTo(x, y + unit * .3); c.lineTo(x, y - unit * .4); c.stroke(); c.restore(); };
+const spearCard = (c, q, v, unit) => { const L = H.look, x = v.x * unit, y = (v.y - v.lift) * unit, a = v.pres.alpha; c.save(); c.lineCap = "round"; // Close View's card when no model slot is free: an upright spear of light (a glow, a thin shaft, a leaf head)
+  c.globalAlpha = .35 * a; c.strokeStyle = L.glow; c.lineWidth = unit * .12; c.beginPath(); c.moveTo(x, y + unit * .3); c.lineTo(x, y - unit * .3); c.stroke();
+  c.globalAlpha = a; c.strokeStyle = L.spear; c.lineWidth = unit * .035; c.beginPath(); c.moveTo(x, y + unit * .3); c.lineTo(x, y - unit * .22); c.stroke();
+  c.fillStyle = L.core; c.beginPath(); c.moveTo(x, y - unit * .48); c.lineTo(x + unit * .05, y - unit * .27); c.lineTo(x, y - unit * .2); c.lineTo(x - unit * .05, y - unit * .27); c.closePath(); c.fill(); c.restore(); };
 const newSpear = () => liftedRecord({ on: false, x: 0, y: 0, dx: 1, dy: 0, ride: 0, wait: 0, side: 0, foe: null, power: 0, left: 0, speed: 0, turn: 0, radius: .4, stun: 0, plant: false, age: 0, dash: false, spread: false }, spearCard);
 const newPlanted = () => liftedRecord({ on: false, x: 0, y: 0, left: 0, tick: 0, power: 0, age: 0, pulse: 0, fed: 0 }, spearCard);
 const newFeather = () => liftedRecord({ on: false, big: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, speed: 0, power: 0, split: 0, age: 0, spin: 0 }, null);
 const newFlash = () => ({ life: 0, max: 1, x: 0, y: 0, r: 0, kind: "" });
+const solid = (rec) => { rec.view.solid = true; return rec; }; // Close View: light is never dithered by the fog or the dark (close-view.ts boardB)
 export function heraldState(game) {
   const P = H.pools;
-  return (game.herald ||= { where: "", spears: Array.from({ length: P.spears }, newSpear), planted: Array.from({ length: P.planted }, newPlanted),
-    feathers: Array.from({ length: P.feathers }, newFeather), flashes: Array.from({ length: P.flashes }, newFlash),
-    ribbon: liftedRecord({ k: 0, hx: 1, hy: 0, age: 0 }, null), // her ribbons of light: their flare and the heading they stream back from
+  return (game.herald ||= { where: "", spears: Array.from({ length: P.spears }, () => solid(newSpear())), planted: Array.from({ length: P.planted }, () => solid(newPlanted())),
+    feathers: Array.from({ length: P.feathers }, () => solid(newFeather())), flashes: Array.from({ length: P.flashes }, newFlash),
+    ribbon: solid(liftedRecord({ k: 0, hx: 1, hy: 0, age: 0 }, null)), // her ribbons of light: their flare and the heading they stream back from
     foes: Array.from({ length: 8 }, () => null), rows: { left: 0, n: 0, power: 0, plant: false, dx: 1, dy: 0 }, trail: { x: 0, y: 0, life: 0 } });
 }
 export function clearHerald(game) {
@@ -256,7 +266,7 @@ function tickFeather(game, K, f, t, now) {
   f.x = x1; f.y = y1; f.left -= step; if (!(f.left > 0)) burstFeather(game, K, f, now, null);
 }
 function burstFeather(game, K, f, now, struck) {
-  f.on = false; flash(K, f.big ? "burst" : "spark", f.x, f.y, f.big ? .6 : .3, f.big ? .25 : .15); if (!f.big) return;
+  f.on = false; flash(K, f.big ? "burst" : "spark", f.x, f.y, f.big ? .6 : .3, f.big ? .4 : .15); if (!f.big) return;
   const B = H.feathers, a0 = Math.atan2(f.dy, f.dx), x = f.x + f.dx * (struck ? .3 : 0), y = f.y + f.dy * (struck ? .3 : 0), power = f.split;
   for (let i = 0; i < B.split; i++) { const a = a0 + (i - (B.split - 1) / 2) * (B.fan / Math.max(1, B.split - 1)) * 2, s = oldestFeather(K, false);
     s.on = true; s.big = false; s.x = x + Math.cos(a) * .25; s.y = y + Math.sin(a) * .25; s.dx = Math.cos(a); s.dy = Math.sin(a); s.left = B.splitRange; s.speed = B.splitSpeed; s.power = power; s.split = 0; s.age = 0; s.spin = i * 1.3; }
@@ -290,25 +300,49 @@ function featherShape(ctx, x, y, a, len, w, L, alpha, glow) { // a feather of li
   ctx.globalAlpha = .95 * alpha; ctx.fillStyle = L.feather; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(x + nx * w, y + ny * w, bx, by); ctx.quadraticCurveTo(x - nx * w * .8, y - ny * w * .8, tx, ty); ctx.closePath(); ctx.fill();
   ctx.globalAlpha = alpha; ctx.strokeStyle = L.quill; ctx.lineWidth = Math.max(1, w * .18); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx - ux * len * .12, by - uy * len * .12); ctx.stroke();
 }
-// The ribbons, drawn about her centre at (ox, oy) px, `s` px a tile, `lift` px up to her shoulders: each a tapering strip of light
-// from a shoulder, curving back from her heading and out to its side, a soft glow under a bright core, in the lighter blend (an
-// additive glow). No allocation.
-function drawRibbons(ctx, K, ox, oy, s, lift, t, still) {
+// The ribbons, drawn about her centre at (ox, oy) px, `s` px a tile, `lift` px up to her shoulders. Each is a long, thin,
+// tapering strip of light from a shoulder: a quadratic curve streaming back from her heading and out to its side, sampled at
+// `samples` points and fluttered by a wave running down it (stronger toward the tip), in the lighter blend: a wide soft glow,
+// the strip and its white core (brightest at the shoulder). Reduced motion: no flutter, faint. No allocation.
+function ribbonPoint(o, i, n, x0, y0, cx2, cy2, tx, ty, wx, wy, amp, ph) { // point i of n along the curve, fluttered across (wx, wy)
+  const u = i / n, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u, f = Math.sin(ph - u * H.ribbons.wave) * amp * u;
+  o.x = a * x0 + b * cx2 + c * tx + wx * f; o.y = a * y0 + b * cy2 + c * ty + wy * f; return o;
+}
+const RP = { x: 0, y: 0 };
+function ribbonStrip(ctx, n, x0, y0, cx2, cy2, tx, ty, wx, wy, amp, ph, w) { // the tapering strip: up one edge, back down the other
+  ctx.beginPath();
+  for (let i = 0; i <= n; i++) { ribbonPoint(RP, i, n, x0, y0, cx2, cy2, tx, ty, wx, wy, amp, ph); const k = w * (1 - i / n * .92); i ? ctx.lineTo(RP.x + wx * k, RP.y + wy * k) : ctx.moveTo(RP.x + wx * k, RP.y + wy * k); }
+  for (let i = n; i >= 0; i--) { ribbonPoint(RP, i, n, x0, y0, cx2, cy2, tx, ty, wx, wy, amp, ph); const k = w * (1 - i / n * .92); ctx.lineTo(RP.x - wx * k, RP.y - wy * k); }
+  ctx.closePath(); ctx.fill();
+}
+function drawRibbons(ctx, K, ox, oy, s, lift, t, still, mul = 1) {
   const Rb = K.ribbon, RB = H.ribbons, L = H.look; if (!(Rb.k > 0)) return 0;
-  const k = Rb.k, ease = 1 - (1 - k) * (1 - k), hx = Rb.hx, hy = Rb.hy, bx = -hx, by = -hy;
+  const k = Rb.k, ease = 1 - (1 - k) * (1 - k), hx = Rb.hx, hy = Rb.hy, bx = -hx, by = -hy, n = RB.samples;
   ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.lineJoin = "round";
   for (let i = 0; i < RB.count; i++) {
     const side = i % 2 ? -1 : 1, tier = i >> 1, nx = -hy * side, ny = hx * side, len = RB.length * (tier ? RB.upper : 1) * (.35 + .65 * ease), th = RB.flare * (1 + tier * .6) * ease;
     const sw = still ? 0 : Math.sin(Rb.age * 9 + i * 1.9) * RB.sway;
     const x0 = ox + nx * s * .14, y0 = oy - lift + ny * s * .08 - tier * s * .06; // the shoulder
     const ca = Math.cos(th), sa = Math.sin(th), tx = ox + (bx * ca + nx * sa) * len * s, ty = oy - lift + (by * ca + ny * sa) * len * s * .7 - (RB.lift * (1 + tier) * ease) * s; // the tip, streaming back and out (the floor's depth squashed)
-    const cx2 = (x0 + tx) / 2 + (nx * (.12 + sw) - bx * sw * .5) * len * s, cy2 = (y0 + ty) / 2 + (ny * (.12 + sw) - by * sw * .5) * len * s * .7 - s * .05; // a soft curve, swaying
-    const w = s * RB.width * (1 - tier * .25), px = -(ty - y0), py = tx - x0, pm = Math.hypot(px, py) || 1, ux = px / pm * w, uy = py / pm * w;
-    const a = (still ? RB.stillAlpha : RB.alpha) * k;
-    ctx.globalAlpha = a * .5; ctx.fillStyle = L.glow; ctx.beginPath(); ctx.moveTo(x0 + ux, y0 + uy); ctx.quadraticCurveTo(cx2 + ux * .8, cy2 + uy * .8, tx, ty); ctx.quadraticCurveTo(cx2 - ux * .8, cy2 - uy * .8, x0 - ux, y0 - uy); ctx.closePath(); ctx.fill(); // the strip
-    ctx.globalAlpha = a; ctx.strokeStyle = L.core; ctx.lineWidth = Math.max(1, w * .35); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx2, cy2, tx, ty); ctx.stroke(); // its bright core
+    const cx2 = (x0 + tx) / 2 + (nx * (RB.bow + sw) - bx * sw * .5) * len * s, cy2 = (y0 + ty) / 2 + (ny * (RB.bow + sw) - by * sw * .5) * len * s * .7 - s * .12; // a graceful bow, swaying
+    const dx = tx - x0, dy = ty - y0, dm = Math.hypot(dx, dy) || 1, wx = -dy / dm, wy = dx / dm, w = s * RB.width * (1 - tier * .25) * .5;
+    const amp = still ? 0 : s * .09 * len, ph = Rb.age * Math.PI * 2 * RB.waveHz + i * 1.3, a = (still ? RB.stillAlpha : RB.alpha) * k * mul;
+    ctx.fillStyle = L.glow; ctx.globalAlpha = a * .22; ribbonStrip(ctx, n, x0, y0, cx2, cy2, tx, ty, wx, wy, amp, ph, w * RB.glowWidth); // the soft glow
+    ctx.fillStyle = L.ring; ctx.globalAlpha = a * .7; ribbonStrip(ctx, n, x0, y0, cx2, cy2, tx, ty, wx, wy, amp, ph, w); // the strip
+    ctx.fillStyle = L.core; ctx.globalAlpha = a; ribbonStrip(ctx, n, x0, y0, cx2, cy2, tx, ty, wx, wy, amp, ph, w * .38); // its core
+    ctx.globalAlpha = a * .8; ctx.beginPath(); ctx.arc(x0, y0, w * 1.1, 0, Math.PI * 2); ctx.fill(); // where it springs from her shoulder
   }
   ctx.restore(); return RB.count;
+}
+// A spear of light at (x, y) px heading (dx, dy), `len` px: a glowing trail tapering behind it, its shaft and a bright leaf head.
+function spearShape(ctx, x, y, dx, dy, len, s, L, glow) {
+  const nx = -dy, ny = dx, hx = x + dx * s * .24, hy = y + dy * s * .24, bx = x - dx * len, by = y - dy * len;
+  if (glow) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .3; ctx.fillStyle = L.glow; const tw = s * .11, ex = bx - dx * len * .9, ey = by - dy * len * .9;
+    ctx.beginPath(); ctx.moveTo(x + nx * tw, y + ny * tw); ctx.lineTo(ex, ey); ctx.lineTo(x - nx * tw, y - ny * tw); ctx.closePath(); ctx.fill(); // its trail
+    ctx.globalAlpha = .35; ctx.beginPath(); ctx.ellipse(x, y, s * .22, s * .14, Math.atan2(dy, dx), 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = "source-over"; }
+  ctx.globalAlpha = .95; ctx.strokeStyle = L.spear; ctx.lineWidth = Math.max(2, s * .065); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(x, y); ctx.stroke(); // the shaft
+  ctx.fillStyle = L.core; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(x + nx * s * .085 - dx * s * .02, y + ny * s * .085 - dy * s * .02); ctx.lineTo(x - dx * s * .1, y - dy * s * .1); ctx.lineTo(x - nx * s * .085 - dx * s * .02, y - ny * s * .085 - dy * s * .02); ctx.closePath(); ctx.fill(); // the head
+  ctx.globalAlpha = .9; ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(1, s * .02); ctx.stroke();
 }
 export function drawHerald(ctx, game, toScreen, s, t, floor = null) {
   const K = game.herald, q = game.heraldFlight, p = game.player; if (!K && !q) return 0;
@@ -316,30 +350,38 @@ export function drawHerald(ctx, game, toScreen, s, t, floor = null) {
   ctx.save(); try {
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     // her flight: a soft glow about her and a streak of light behind (no wings, no halo)
-    if (q && p) { PT.x = q.fx + .5; PT.y = q.fy + .45; const [ax, ay] = toScreen(PT); PT.x = p.x + .5; PT.y = p.y + .45; const [bx, by] = toScreen(PT), u = q.ms > 0 ? q.t / q.ms : 1;
-      ctx.globalAlpha = .35 * (1 - u * .5); ctx.strokeStyle = L.trail; ctx.lineWidth = Math.max(3, s * .3); ctx.beginPath(); ctx.moveTo(ax, ay - s * .3 * up); ctx.lineTo(bx, by - s * .3 * up); ctx.stroke();
-      ctx.globalAlpha = .8; ctx.strokeStyle = L.core; ctx.lineWidth = Math.max(1, s * .06); ctx.stroke();
-      if (!low) { ctx.globalAlpha = .28; ctx.fillStyle = L.glow; ctx.beginPath(); ctx.ellipse(bx, by - s * .35 * up, s * .55, s * (floor ? .3 : .6), 0, 0, 7); ctx.fill(); }
-      ctx.globalAlpha = .4; ctx.fillStyle = L.core; ctx.beginPath(); ctx.ellipse(bx, by + s * .25, s * .3, s * .1, 0, 0, 7); ctx.fill(); drawn++; } // her light on the ground under her
+    const tr = K?.trail, fade = q ? 1 : tr && tr.life > 0 ? tr.life / .35 : 0; // the dash's streak, fading a moment after she lands
+    if (fade > 0 && p) { PT.x = q ? q.fx + .5 : tr.x; PT.y = q ? q.fy + .45 : tr.y; const [ax0, ay0] = toScreen(PT); PT.x = p.x + .5; PT.y = p.y + .45; const [bx, by] = toScreen(PT), u = q && q.ms > 0 ? q.t / q.ms : 1, ay = ay0 - s * .3 * up, by2 = by - s * .3 * up;
+      const dx = bx - ax0, dy = by2 - ay, dm = Math.hypot(dx, dy) || 1, nx = -dy / dm, ny = dx / dm, W = s * H.streak.width, ax = ax0 + dx * (q ? 0 : 1 - fade); // a tapering wedge of light, thick at her
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = .3 * fade; ctx.fillStyle = L.glow; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx + nx * W, by2 + ny * W); ctx.lineTo(bx - nx * W, by2 - ny * W); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = .6 * fade; ctx.fillStyle = L.trail; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx + nx * W * .4, by2 + ny * W * .4); ctx.lineTo(bx - nx * W * .4, by2 - ny * W * .4); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = .9 * fade; ctx.strokeStyle = L.core; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by2); ctx.stroke();
+      if (!low) { ctx.fillStyle = L.core; for (let i = 0; i < H.streak.sparks; i++) { const f = ((i + .5) / H.streak.sparks + (still ? 0 : t * .9)) % 1, j = (i % 2 ? 1 : -1) * W * .6 * (1 - f); ctx.globalAlpha = .8 * fade * (1 - f * .6); ctx.beginPath(); ctx.arc(ax + dx * f + nx * j, ay + dy * f + ny * j, s * .035, 0, Math.PI * 2); ctx.fill(); }
+        ctx.globalAlpha = .28 * fade; ctx.fillStyle = L.glow; ctx.beginPath(); ctx.ellipse(bx, by - s * .35 * up, s * .55, s * (floor ? .3 : .6), 0, 0, 7); ctx.fill(); }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = .4 * fade * (1 - u * .3); ctx.fillStyle = L.core; ctx.beginPath(); ctx.ellipse(bx, by + s * .25, s * .3, s * .1, 0, 0, 7); ctx.fill(); drawn++; } // her light on the ground under her
     if (K && K.ribbon.k > 0 && p) { // her ribbons of light: Close View lifts the lit model onto her shoulders; the standard view draws them over her
-      const Rb = K.ribbon, e = 1 - (1 - Rb.k) * (1 - Rb.k), lifted = !!floor && liftedView(floor, Rb, "heraldRibbons", p.x + .5, p.y + .82, H.view.shoulders, Math.atan2(Rb.hy, Rb.hx), .35 + .65 * e, (still ? H.ribbons.stillAlpha / H.ribbons.alpha : 1) * Rb.k, t); // Close View: the lit ribbons model on her shoulders, grown with the flare
-      if (!lifted) { PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT); drawn += drawRibbons(ctx, K, x, y, s, s * H.ribbons.shoulder * up, t, still); } else drawn += H.ribbons.count; }
+      const Rb = K.ribbon, e = 1 - (1 - Rb.k) * (1 - Rb.k), lifted = !!floor && liftedView(floor, Rb, !still && Math.floor(Rb.age * H.ribbons.frameHz) % 2 ? "heraldRibbonsB" : "heraldRibbons", p.x + .5, p.y + .82, H.view.shoulders, Math.atan2(Rb.hy, Rb.hx) + (still ? 0 : .06 * Math.sin(Rb.age * 7)), (.35 + .65 * e) * (still ? .8 : 1), 1, t); // lit and solid (a faded model dithers): it grows in and shrinks away // Close View: the lit ribbons model on her shoulders, grown with the flare
+      PT.x = p.x + .5; PT.y = p.y + .45; const [x, y] = toScreen(PT);
+      if (!lifted) drawn += drawRibbons(ctx, K, x, y, s, s * H.ribbons.shoulder * up, t, still);
+      else { drawRibbons(ctx, K, x, y, s * 1.3, 0, t, still, .45); drawn += H.ribbons.count; } } // Close View: the model on her shoulders, and their light cast on the ground under them
     if (K) {
       for (const f of K.flashes) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = f.life / f.max, R = f.r * s * (still ? 1 : 1.25 - .4 * k);
-        ctx.globalAlpha = .55 * k; ctx.strokeStyle = f.kind === "pop" ? L.ring : L.spear; ctx.lineWidth = Math.max(1.5, s * .06 * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke(); drawn++; }
+        ctx.globalAlpha = .55 * k; ctx.strokeStyle = f.kind === "pop" ? L.ring : L.spear; ctx.lineWidth = Math.max(1.5, s * .06 * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke(); drawn++;
+        if (f.kind === "burst") { const e = still ? .5 : 1 - k, yy = y - s * .45 * up; ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .45 * k; ctx.fillStyle = L.glow; ctx.beginPath(); ctx.arc(x, yy, s * (.2 + .25 * e), 0, 7); ctx.fill(); // a great feather bursting: light and a scatter of down
+          for (let i = 0; i < 6; i++) { const a = i * 1.047 + f.x * 3, r = s * (.15 + .55 * e); featherShape(ctx, x + Math.cos(a) * r, yy + Math.sin(a) * r * .7, a, s * .16, s * .04, L, k, false); } ctx.globalCompositeOperation = "source-over"; } }
       for (const pl of K.planted) { if (!pl.on) continue; PT.x = pl.x; PT.y = pl.y; const [x, y] = toScreen(PT), fade = Math.min(1, pl.left / .4, pl.age / .12), P = H.plant;
+        for (let i = 0; i < H.rings.count; i++) { const ph = still ? .6 : (pl.age / H.rings.every + i / H.rings.count) % 1, R = P.radius * s * (.2 + .8 * ph); // its rings, running out over the ground
+          ctx.globalAlpha = (still ? .3 : .45 * (1 - ph)) * fade; ctx.strokeStyle = L.ring; ctx.lineWidth = Math.max(1, s * .035); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke(); if (still) break; }
         if (pl.pulse > 0 || pl.fed > 0) { const k = Math.max(pl.pulse / .3, pl.fed / .45), R = P.radius * s * (still ? 1 : 1.1 - .5 * k); ctx.globalAlpha = (pl.fed > 0 ? .75 : .45) * k * fade; ctx.strokeStyle = pl.fed > 0 ? L.core : L.ring; ctx.lineWidth = Math.max(2, s * (pl.fed > 0 ? .1 : .06)); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke(); }
         ctx.globalAlpha = .35 * fade; ctx.fillStyle = L.glow; ctx.beginPath(); ctx.ellipse(x, y, s * .22, s * .1, 0, 0, 7); ctx.fill(); // its well of light
         if (floor && liftedView(floor, pl, "heraldSpearRise", pl.x, pl.y, V.plantLift + .35, 0, 1, fade, t)) { drawn++; continue; }
-        const h = s * .8 * up + s * .25; ctx.globalAlpha = .4 * fade; ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(3, s * .15); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s * .08, y - h); ctx.stroke();
-        ctx.globalAlpha = fade; ctx.strokeStyle = L.spear; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s * .08, y - h); ctx.stroke();
-        ctx.fillStyle = L.core; ctx.beginPath(); ctx.arc(x + s * .08, y - h, s * .06, 0, 7); ctx.fill(); drawn++; }
+        const h = s * .8 * up + s * .25; ctx.globalAlpha = .4 * fade; ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(3, s * .15); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s * .04, y - h); ctx.stroke();
+        ctx.globalAlpha = fade; spearShape(ctx, x + s * .04, y - h, .05, -1, h * .8, s, L, false); drawn++; }
       for (const sp of K.spears) { if (!sp.on) continue; PT.x = sp.x; PT.y = sp.y; const [x, y] = toScreen(PT), a = Math.atan2(sp.dy, sp.dx);
         if (floor && liftedView(floor, sp, "heraldSpear", sp.x, sp.y, V.spearLift, a, .85, 1, t)) { ctx.globalAlpha = .2; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, s * .18, s * .05, a, 0, 7); ctx.fill(); drawn++; continue; }
-        const len = s * .7, lift = s * .4 * up, bx = x - sp.dx * len, by = y - sp.dy * len;
-        if (!low) { ctx.globalAlpha = .3; ctx.strokeStyle = L.glow; ctx.lineWidth = Math.max(4, s * .2); ctx.beginPath(); ctx.moveTo(bx - sp.dx * len * .5, by - sp.dy * len * .5 - lift); ctx.lineTo(x, y - lift); ctx.stroke(); }
-        ctx.globalAlpha = .95; ctx.strokeStyle = L.spear; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.moveTo(bx, by - lift); ctx.lineTo(x, y - lift); ctx.stroke();
-        ctx.fillStyle = L.core; ctx.beginPath(); ctx.moveTo(x + sp.dx * s * .2, y + sp.dy * s * .2 - lift); ctx.lineTo(x - sp.dy * s * .08, y + sp.dx * s * .08 - lift); ctx.lineTo(x + sp.dy * s * .08, y - sp.dx * s * .08 - lift); ctx.closePath(); ctx.fill();
+        const lift = s * .4 * up; spearShape(ctx, x, y - lift, sp.dx, sp.dy, s * .62, s, L, !low);
         if (up) { ctx.globalAlpha = .22; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, s * .14, s * .05, 0, 0, 7); ctx.fill(); } drawn++; }
       for (const f of K.feathers) { if (!f.on) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), sway = still ? 0 : Math.sin(f.spin + f.age * 9) * .15;
         if (floor && liftedView(floor, f, "heraldFeather", f.x, f.y, V.featherLift, Math.atan2(f.dy, f.dx) + sway, f.big ? 1.4 : .6, 1, t)) { ctx.globalAlpha = .18; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, s * (f.big ? .25 : .12), s * .05, 0, 0, 7); ctx.fill(); drawn++; continue; }

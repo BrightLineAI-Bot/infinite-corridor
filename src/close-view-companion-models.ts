@@ -330,14 +330,18 @@ export const ATLAS_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(ATL
 // The Herald (herald.ts; Tim, 2026-12-28): her spears of light white and gold (no blue), a great feather of light, and her ribbons of
 // light: four thin lit strips from her shoulders (the origin: lifted to them by herald.ts) streaming back along -X and out to both sides, the upper pair longer
 // and higher (not wings: no vanes, no feathers). Model +X heading (the way she flies), +Z up, tiles; lit; each within 256 triangles.
-export const HERALD_COLOURS=Object.freeze({shaft:0xffe08a,head:0xffffff,trail:0xfff1b8,feather:0xfffbe8,quill:0xe9c25a,ribbon:0xfff4cf,ribbonCore:0xffffff});
+export const HERALD_COLOURS=Object.freeze({shaft:0xffe08a,head:0xffffff,trail:0xfff1b8,feather:0xfffbe8,quill:0xe9c25a,ribbon:0xfff4cf,ribbonCore:0xffffff,ribbonGold:0xffe08a});
 const HC=HERALD_COLOURS;
 const heraldSpear=litAll([tube([[-.5,0,0,.012],[-.4,0,0,.03],[.16,0,0,.032]],HC.shaft,0,0,0,4),tube([[.14,0,0,.03],[.2,0,0,.058],[.5,0,0,0]],HC.head,0,0,0,4),tube([[-1,0,0,0],[-.7,0,0,.022],[-.48,0,0,.03],[-.42,0,0,0]],HC.trail,0,0,0,4)]);
-const heraldSpearRise=litAll([tube([[0,0,-.5,.012],[0,0,-.4,.03],[0,0,.16,.032]],HC.shaft,0,0,0,4),tube([[0,0,.14,.03],[0,0,.2,.058],[0,0,.5,0]],HC.head,0,0,0,4)]);
+const heraldSpearRise=litAll([tube([[0,0,-.5,.01],[0,0,-.3,.02],[0,0,.12,.022]],HC.shaft,0,0,0,4),tube([[0,0,.1,.02],[0,0,.16,.05],[0,0,.24,.042],[0,0,.48,0]],HC.head,0,0,0,4), // a planted spear of light: a thin shaft, a long leaf head
+  tube([[0,-.09,.1,.012],[0,0,.13,.016],[0,.09,.1,.012]],HC.shaft,0,0,0,3),tube(Array.from({length:7},(_,i)=>[Math.cos(i*Math.PI/3)*.16,Math.sin(i*Math.PI/3)*.16,-.32,.014]),HC.trail,0,0,0,3)]); // its guard and a ring of light where it stands
 const heraldFeather=litAll([part(ellipsoid(6,1),0,0,0,.34,.1,.012,HC.feather),tube([[-.42,0,.01,.012],[.3,0,.012,.004]],HC.quill,0,0,0,3)]);
-const ribbonStrip=(side,upper)=>{const L=upper?1.45:1.1,out=upper?.95:.62,rise=upper?.55:.25,pts=[];for(let i=0;i<=5;i++){const u=i/5;pts.push([-L*u,side*(.12+out*u*u),(upper?.08:0)+rise*u+.12*Math.sin(u*Math.PI)*(upper?1:.6),(upper?.03:.026)*(1-u*.85)]);}return tube(pts,upper?HC.ribbon:HC.ribbonCore,0,0,0,3);};
-const heraldRibbons=litAll([ribbonStrip(1,false),ribbonStrip(-1,false),ribbonStrip(1,true),ribbonStrip(-1,true)]);
-export const HERALD_MODELS=Object.freeze({heraldSpear,heraldSpearRise,heraldFeather,heraldRibbons});
+// The visual passes (2026-12-28): each ribbon seven segments long, tapering to a thread, bowed up and out, a travelling flutter
+// along it (`phase`); two frames (heraldRibbons, heraldRibbonsB) half a wave apart, which herald.ts alternates as she flies.
+const ribbonStrip=(side,upper,phase)=>{const L=upper?1.6:1.25,out=upper?.8:.55,rise=upper?.7:.35,pts=[];for(let i=0;i<=7;i++){const u=i/7;pts.push([-L*u,side*(.12+out*u*u)+.06*Math.sin(phase+u*5)*u,(upper?.08:0)+rise*u+.2*Math.sin(u*Math.PI)*(upper?1:.6)+.06*Math.cos(phase+u*5)*u,(upper?.042:.036)*(1-u*.9)]);}return [tube(pts.slice(0,4),HC.ribbonCore,0,0,0,3),tube(pts.slice(3),upper?HC.ribbon:HC.ribbonGold,0,0,0,3)];}; // white at the shoulder, gold-white out to the thread
+const ribbonsAt=(phase)=>litAll([...ribbonStrip(1,false,phase),...ribbonStrip(-1,false,phase+1.1),...ribbonStrip(1,true,phase+.5),...ribbonStrip(-1,true,phase+1.7)]);
+const heraldRibbons=ribbonsAt(0),heraldRibbonsB=ribbonsAt(Math.PI);
+export const HERALD_MODELS=Object.freeze({heraldSpear,heraldSpearRise,heraldFeather,heraldRibbons,heraldRibbonsB});
 export const HERALD_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(HERALD_MODELS).map(([k,parts])=>[k,parts.reduce((a,p)=>a+p.mesh.length/27,0)])));
 export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,plagueTurret,striderRig,striderMech,striderDome,striderJet,
   sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS,...ATLAS_MODELS,...CLOUD_MODELS,...GOURD_MODELS,...NIMBUS_MODELS,...HERALD_MODELS});
