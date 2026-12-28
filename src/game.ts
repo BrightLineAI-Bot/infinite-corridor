@@ -5298,6 +5298,7 @@ export class Game {
       this.enemies = this.enemies.filter((e) => !defeated.has(e.id) && !(e.objectiveId && progress.completedObjectiveIds.includes(e.objectiveId)));
     }
     if (area === "dungeon" && this.map.seedRealm) this.dressSeedRealm(); // seed realms: paid, lit and opened, from the realm's history
+    if (area === "overworld") this.litWayglassState(); // the Wayglass repair (types.ts WAYGLASS_REPAIR): the section's lit record lights its Wayglass
     if (area === "overworld") this.placeBeastHotel();
     if (this.map.beastHotel) this.refreshBeastHotel();
     // Persistent scars overlay pinned generation in either world, after saved objects
@@ -7615,6 +7616,13 @@ export class Game {
     this.message = `The islands fall quiet.${won.viscera ? ` +${won.viscera} ${VISCERA.name} (you hold ${visceraOf(this.save)}).` : ""}${chest ? " The chest on the last island is open." : ""}${again} ${h.skyHop ? "The way down has become a gate of cloud: it drops you far from where you climbed." : "Take the way back down at the stair's foot."}`;
     { const sk = this.grantSeedFind("skyland", id); if (sk) this.message += ` A ${SEEDS[sk].name} drifts down with the last of them.`; } // travel seeds (SEED_FINDS.skyland)
     journalOnce(this.save, `skyland-best:${this.save.skylands.best}`, `You cleared a Skyland at Ascension ${tier}. Pay ${VISCERA.name} at the dais by the way out to run it again, harder and richer.`, "The Skylands"); this.sync();
+  }
+  // The Wayglass repair (types.ts WAYGLASS_REPAIR, 2026-12-28): save.checkpoints is what Wayglass travel, the Atlas and respawn
+  // read; the object's own state ("used" once lit) is only kept with the section. A section lit by the repair, or whose stored
+  // state was lost, has its Wayglass at the record's spot shown lit as it loads, so the two never disagree after a reload.
+  litWayglassState() {
+    const c = this.save.checkpoints?.[`${this.rx},${this.ry}`]; if (!c || c.crown || !this.map?.objects) return;
+    for (const o of this.map.objects) if (o.kind === "checkpoint" && o.state === "quiet" && Math.abs(o.x - c.x) < .5 && Math.abs(o.y - c.y) < .5) o.state = "used";
   }
   // The nearest Wayglass or relay within WAYGLASS_ZONE.reach that can be used, or null.
   // `usable` false (the no-boat zone, release 569): any Wayglass or relay counts, activated or not.
