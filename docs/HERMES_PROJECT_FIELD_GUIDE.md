@@ -6,6 +6,14 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1486 — death empties the gauges
+
+Tim (2026-12-28): when you die your meters and gauges empty, so you refill them.
+
+**CODE:** `game.ts` `DEATH_EMPTIES` is a frozen table of `{ key, what, empty(game) }` rows: the Mage meter (`save.mageMeter`), Moon Phase and Moonbeam (`save.moonbeam` gauge, uses, daggers; runtime `tapHits`), the Ascetic gauge and aura heat, Titan's Hunger, weapon-art arming, Arcane Edge, Rapid Reload, Closed Circuit, Payload Bay, Borrowed Limbs, Slipstream, the Wind Vortex store, Triceratops Chop and Dome Rush. `emptyDeathGauges(game)` runs every row once per death, from `resolveDeath` and `recoverFromDeath` straight after `clearCarriedStates()`. Rows only zero values. Test: tests/death-empties-gauges.test.ts (5); moonbeam-integration's same-room death test now expects the uses empty.
+
+**BOUNDARY:** Never touches health, stamina, potions, consumables, items, rounds, materials, XP, level, Aperture, unlocks, one-time rewards, cooldowns or timed buffs, nor the Relic Hunter's triangulation gauge (exploration) or anything recorded on foes. Save shape unchanged at schema 14 (unknown fields kept). A save taken during the death beat reloads into the same death, which resolves and empties once. To add a gauge, add a row.
+
 ## Release 1485 — relic-tier gear from strong foes; a fifth Lattice Echo slot
 
 Tim, 2026-12-27: "elites and world bosses... should also drop relic-tier gear of the regular weapons, armour and tools... with a chance to come higher, plus-upgraded or refined, like the actual relic weapons... They can drop both."
