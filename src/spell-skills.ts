@@ -261,8 +261,8 @@ function confirmCloneLatch(game, slot, now) {
 }
 
 // AIM_TAP (Tim, 2026-12-28, climbing a great tree on his phone: "I can't tap on something and aim. It always tries to make me move this
-// white reticle into position, and it's not very reliable"): a tap on the world while an aim is open (Close View's aim mode, or the
-// standard view's armed tap) aims where the finger is. `at` is the surface under the tap ({ x, y } the feet's point, its drawn `z`
+// white reticle into position, and it's not very reliable"): a tap on the world while Close View's aim mode is open (AIM_LATCH:
+// riftAim.latched or cloneLook) aims where the finger is. `at` is the surface under the tap ({ x, y } the feet's point, its drawn `z`
 // and `level`, close-view.ts closeViewTapPick; or the standard view's standardAimPick), or a point in the air (`air` levels).
 // - A spot the spell can take exactly (within its reach, on the surface tapped) is taken at once: the step goes there, or the
 //   shadow is set there (costs and cooldowns as the button's confirm).
