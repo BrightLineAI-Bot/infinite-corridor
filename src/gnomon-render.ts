@@ -19,11 +19,12 @@ const TAU = Math.PI * 2, U = GNOMON, F = GNOMON_FORM, HS = HOUR_STRIKES;
 // An original palette: basalt and soot for the blade, gold for its seam and the arm, sun-gold and white for the captive sun, sandstone
 // and bronze for the dial, porcelain for the hand, a violet dusk for the shadow and Umbra, and a furnace red for its rage.
 export const GNOMON_ART = Object.freeze({
-  lit: "#6c6576", mid: "#433d4b", dark: "#17151c", edge: "#08070b", seam: "#f0c25a", notch: "#ffd476", gold: "#d9a640", goldLit: "#ffe39a", goldDark: "#7a5418",
+  lit: "#8a7d79", mid: "#5f5355", dark: "#3a2f33", edge: "#1a1316", litEdge: "#c9b9a6", // warm basalt, its values near the sand's so it sits in the desert
+ seam: "#f0c25a", notch: "#ffd476", gold: "#d9a640", goldLit: "#ffe39a", goldDark: "#7a5418",
   sun: "#ffe9a8", sunHot: "#ffffff", corona: "#e07a1c", rim: "#9a3d0c", sun2: "#ffe7b0", stall: "#9aa0b4",
   stone: "#bba27c", stoneDark: "#7d6849", stoneTop: "#dcc8a0", band: "#3b2f24", cap: "#9a6a2a", capLit: "#e0a850", crack: "#2a2018", dead: "#4a3e32",
   dial: "#a89070", dialLit: "#cbb48c", dialDark: "#6f5c44", pave: "rgba(176,150,108,.28)", kerb: "#a08a68", kerbDark: "rgba(60,44,28,.55)", kerbLit: "rgba(240,224,190,.5)", groove: "rgba(70,50,30,.22)", inlayDark: "rgba(50,34,18,.45)", dialRim: "#8a5a22", dialRimLit: "#d89a42", inlay: "rgba(255,206,110,.55)", inlayDead: "rgba(60,40,30,.5)",
-  plinth: "#8f7b5c", plinthTop: "#b8a27c",
+  plinth: "#8f7b5c", plinthTop: "#b8a27c", plinthSide: "#5e4c38", plinthDeep: "#45372a",
   shadow: "rgba(22,12,40,.52)", shadowEdge: "rgba(120,80,190,.6)", night: "rgba(8,4,22,.68)", hole: "rgba(255,236,170,.55)", holeEdge: "rgba(255,246,210,.9)",
   bolt: "#e8ecf4", boltEdge: "#5a6070", fuse: "#c8902e", fuseLit: "#ffd06a", umbra: "#8a62d8", umbraOff: "rgba(40,30,60,.55)", hourStone: "#f2c46a",
   hand: "#efe6d8", handLit: "#fffaf0", handDark: "#b8aa96", handBand: "#d9a640", handLine: "#8a7a66",
@@ -91,16 +92,19 @@ function drawBlade(ctx, P, s, t, quiet) {
   const a = scr(P.x, P.y, P.footZ), ax = a.x, ay = a.y, m = scr(P.midX, P.midY, P.midZ), mx = m.x, my = m.y, b = scr(P.topX, P.topY, P.topZ), bx = b.x, by = b.y;
   let dx = bx - ax, dy = by - ay; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L; const nx = -dy, ny = dx; // the screen's across
   const w0 = F.foot * s * .5, w1 = F.mid * s * .5, w2 = F.tip * s * .5, lw = Math.max(1, s * .03), pulse = quiet ? .8 : .55 + .45 * Math.abs(Math.sin(t * Math.PI * U.rage.pulse / 2));
-  // its gold collar on the plinth (a ring, round as every circle on the ground is in this view): its back half, under the blade
-  ctx.fillStyle = A.goldDark; ctx.beginPath(); ctx.arc(ax, ay, w0 * 1.14, 0, TAU); ctx.fill(); ctx.fillStyle = A.gold; ctx.beginPath(); ctx.arc(ax, ay - s * .03, w0 * 1.08, 0, TAU); ctx.fill(); ctx.fillStyle = A.goldLit; ctx.beginPath(); ctx.arc(ax - w0 * .15, ay - w0 * .2, w0 * .45, 0, TAU); ctx.fill();
-  // a soft dark halo so it reads against any ground
-  ctx.strokeStyle = rp(SHADE, .25); ctx.lineWidth = w0 * .6; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(mx, my); ctx.lineTo(bx, by); ctx.stroke();
+  // its gold collar, a short band the blade is seated in (GNOMON_SEAT.collar): the blade's faces run down behind the band's front, so its
+  // foot is hidden, never cut off; first the band's top and its shade inside, under the blade
+  const C = GNOMON_SEAT.collar, R = w0 * C.r, hc = s * C.h, cyT = ay - hc, cyM = ay - hc * C.tuck, th = Math.acos(Math.min(1, w0 / R)), dep = cyM + R - ay;
+  ctx.fillStyle = A.gold; ctx.beginPath(); ctx.arc(ax, cyT, R, 0, TAU); ctx.fill(); ctx.fillStyle = A.goldDark; ctx.beginPath(); ctx.arc(ax, cyT, R * C.hole, 0, TAU); ctx.fill(); ctx.fillStyle = rp(SHADE, C.holeK); ctx.fill();
+  // a soft dark halo so it reads against any ground (faint: it should sit in the scene, not float over it)
+  ctx.strokeStyle = rp(SHADE, C.halo); ctx.lineWidth = w0 * .45; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(mx, my); ctx.lineTo(bx, by); ctx.stroke();
+  const fx0 = ax - w0, fy0 = cyM + R * Math.sin(th), fx1 = ax + w0, fy1 = fy0; // the foot's corners and its bottom: an arc down the middle of the band, behind its front
   // the shade face (right of the spine) then the lit face (left: the light is from the north-west), then the lit bevel
-  ctx.fillStyle = A.dark; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + nx * w0, ay + ny * w0); ctx.lineTo(mx + nx * w1, my + ny * w1); ctx.lineTo(bx + nx * w2, by + ny * w2); ctx.lineTo(bx, by - lw); ctx.lineTo(mx, my); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = A.lit; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax - nx * w0, ay - ny * w0); ctx.lineTo(mx - nx * w1, my - ny * w1); ctx.lineTo(bx - nx * w2, by - ny * w2); ctx.lineTo(bx, by - lw); ctx.lineTo(mx, my); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = A.mid; ctx.beginPath(); ctx.moveTo(ax - nx * w0 * .35, ay - ny * w0 * .35); ctx.lineTo(mx - nx * w1 * .35, my - ny * w1 * .35); ctx.lineTo(bx, by); ctx.lineTo(mx, my); ctx.lineTo(ax, ay); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = A.edge; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(ax - nx * w0, ay - ny * w0); ctx.lineTo(mx - nx * w1, my - ny * w1); ctx.lineTo(bx - nx * w2, by - ny * w2); ctx.lineTo(bx, by - lw); ctx.lineTo(bx + nx * w2, by + ny * w2); ctx.lineTo(mx + nx * w1, my + ny * w1); ctx.lineTo(ax + nx * w0, ay + ny * w0); ctx.stroke();
-  ctx.strokeStyle = rp(WHITE, .35); ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.moveTo(ax - nx * w0 * .96, ay - ny * w0 * .96); ctx.lineTo(mx - nx * w1 * .96, my - ny * w1 * .96); ctx.lineTo(bx - nx * w2, by - ny * w2); ctx.stroke(); // the lit edge
+  ctx.fillStyle = A.dark; ctx.beginPath(); ctx.moveTo(ax, ay + dep); ctx.arc(ax, cyM, R, Math.PI / 2, th, true); ctx.lineTo(mx + nx * w1, my + ny * w1); ctx.lineTo(bx + nx * w2, by + ny * w2); ctx.lineTo(bx, by - lw); ctx.lineTo(mx, my); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = A.lit; ctx.beginPath(); ctx.moveTo(ax, ay + dep); ctx.arc(ax, cyM, R, Math.PI / 2, Math.PI - th); ctx.lineTo(mx - nx * w1, my - ny * w1); ctx.lineTo(bx - nx * w2, by - ny * w2); ctx.lineTo(bx, by - lw); ctx.lineTo(mx, my); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = A.mid; ctx.beginPath(); ctx.moveTo(ax - w0 * .35, ay + dep - s * .05); ctx.lineTo(mx - nx * w1 * .35, my - ny * w1 * .35); ctx.lineTo(bx, by); ctx.lineTo(mx, my); ctx.lineTo(ax, ay + dep); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = A.edge; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(fx0, fy0); ctx.lineTo(mx - nx * w1, my - ny * w1); ctx.lineTo(bx - nx * w2, by - ny * w2); ctx.lineTo(bx, by - lw); ctx.lineTo(bx + nx * w2, by + ny * w2); ctx.lineTo(mx + nx * w1, my + ny * w1); ctx.lineTo(fx1, fy1); ctx.stroke();
+  ctx.strokeStyle = A.litEdge; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.moveTo(fx0 + nx * w0 * .04, fy0 + ny * w0 * .04); ctx.lineTo(mx - nx * w1 * .96, my - ny * w1 * .96); ctx.lineTo(bx - nx * w2, by - ny * w2); ctx.stroke(); // the lit edge
   // the gold seam down its spine (red-hot in its rage), and the hour notches across the lit face
   ctx.strokeStyle = A.seam; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(mx, my); ctx.lineTo(bx, by); ctx.stroke();
   if (P.rage > .02) { ctx.strokeStyle = rp(RED, P.rage * pulse); ctx.lineWidth = Math.max(1.5, s * .07); ctx.stroke(); }
@@ -110,8 +114,16 @@ function drawBlade(ctx, P, s, t, quiet) {
   const nc = Math.min(GNOMON_VIEW.cracks, P.tier + (P.tier >= 4 ? 1 : 0));
   for (let c = 0; c < nc; c++) { const C = CRACKS[c]; ctx.beginPath(); for (let j = 0; j < 3; j++) { const f = C[j * 2], o = C[j * 2 + 1], w = w0 + (w2 - w0) * f, px = ax + (bx - ax) * f + nx * w * o, py = ay + (by - ay) * f + ny * w * o; if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
     ctx.strokeStyle = A.edge; ctx.lineWidth = Math.max(1.2, s * .05); ctx.stroke(); ctx.strokeStyle = P.rage > .02 ? rp(RED, .35 + .65 * P.rage * pulse) : rp(NOTCH, .3); ctx.lineWidth = Math.max(1, s * .022); ctx.stroke(); }
-  // the front of its gold collar, wrapping the blade's foot (the back is under it)
-  ctx.strokeStyle = A.goldDark; ctx.lineWidth = Math.max(2, s * .16); ctx.beginPath(); ctx.arc(ax, ay, w0 * 1.06, .1, Math.PI - .1); ctx.stroke(); ctx.strokeStyle = A.gold; ctx.lineWidth = Math.max(1.5, s * .09); ctx.beginPath(); ctx.arc(ax, ay - s * .02, w0 * 1.06, .15, Math.PI - .15); ctx.stroke();
+  // its foot in shade where it enters the collar (bands of shadow up from the band, fading)
+  ctx.lineCap = "butt"; for (let i = 0; i < C.aoBands; i++) { const f0 = C.ao * i / C.aoBands, f1 = C.ao * (i + 1) / C.aoBands, wd = 2 * (w0 + (w1 - w0) * (f0 + f1) / 2 / F.shaft) * .98;
+    ctx.strokeStyle = rp(SHADE, C.aoK * (1 - i / C.aoBands)); ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(ax + (mx - ax) * f0, (i ? ay : cyM) + (my - ay) * f0); ctx.lineTo(ax + (mx - ax) * f1, ay + (my - ay) * f1); ctx.stroke(); }
+  // the collar's front: the band between its top's front arc and its foot's, shaded left to right, a dark seam where the blade enters,
+  // a lit lip along its upper left and a dark line where it sits on the drum
+  ctx.fillStyle = A.gold; ctx.beginPath(); ctx.arc(ax, ay, R, 0, Math.PI); ctx.lineTo(ax - R, cyT); ctx.arc(ax, cyT, R, Math.PI, 0, true); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = A.goldDark; ctx.beginPath(); ctx.arc(ax, ay, R, 0, Math.PI * .45); ctx.lineTo(ax + R * Math.cos(Math.PI * .45), cyT + R * Math.sin(Math.PI * .45)); ctx.arc(ax, cyT, R, Math.PI * .45, 0, true); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = rp(SHADE, .55); ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.arc(ax, cyT, R, .12, Math.PI - .12); ctx.stroke();
+  ctx.strokeStyle = A.goldLit; ctx.lineWidth = Math.max(1, s * .045); ctx.beginPath(); ctx.arc(ax, cyT + s * .03, R, Math.PI * .55, Math.PI * .92); ctx.stroke();
+  ctx.strokeStyle = A.brassDark; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.arc(ax, ay, R, .05, Math.PI - .05); ctx.stroke();
 }
 // ---------------------------------------------------------------- the master's hand
 // A vast porcelain hand, palm down, coming out of the sky (only its lower part when high: the rest is off the top of the screen), its
@@ -208,6 +220,25 @@ export function drawGnomon(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   return true;
 }
 
+// The plinth, the stone drum the blade stands in (the Standard View): a soft contact shadow on the dial round its foot (down and right,
+// away from the north-west light), its side lit on the left and shaded to the right, its top in the dial's stone with the light's
+// lift toward the north-west, a bronze lip lit along its upper-left arc only, its hour marks, and the socket's shade round the collar
+// so the blade and drum read as one carved piece. Its numbers: GNOMON_SEAT.
+export const GNOMON_SEAT = Object.freeze({ collar: Object.freeze({ r: 1.12, h: .5, tuck: .5, hole: .93, holeK: .3, halo: .12, ao: .16, aoBands: 4, aoK: .34 }), ao: Object.freeze([[1.16, .1, .1], [1.07, .16, .06], [1.01, .22, .03]]), side: Object.freeze([.5, .62, .78]), socket: 1.5, socketK: .2, rim: .07, lip: .045 });
+const SIDE_G = { key: "", ctx: null, g: null }; // one cached gradient for the drum's side (rebuilt when the dial moves or the canvas changes)
+function drawPlinth(ctx, cx, cy, pr, dz, s, P, pulse) {
+  const G = GNOMON_SEAT, top = cy - dz;
+  for (const [r, k, o] of G.ao) { ctx.fillStyle = rp(SHADE, k); ctx.beginPath(); ctx.arc(cx + pr * o * .6, cy + pr * o, pr * r, 0, TAU); ctx.fill(); } // its contact shadow
+  const key = `${cx}|${pr}`; if ((SIDE_G.key !== key || SIDE_G.ctx !== ctx) && typeof ctx.createLinearGradient === "function") { const g = ctx.createLinearGradient(cx - pr, 0, cx + pr, 0); SIDE_G.key = key; SIDE_G.ctx = ctx; SIDE_G.g = null; if (g && typeof g.addColorStop === "function") { g.addColorStop(0, A.dial); g.addColorStop(G.side[0], A.dialDark); g.addColorStop(G.side[1], A.plinthSide); g.addColorStop(G.side[2], A.plinthDeep); g.addColorStop(1, A.plinthDeep); SIDE_G.g = g; } }
+  ctx.fillStyle = SIDE_G.g || A.dialDark; ctx.beginPath(); ctx.arc(cx, cy, pr, 0, Math.PI); ctx.lineTo(cx - pr, top); ctx.lineTo(cx + pr, top); ctx.closePath(); ctx.fill(); // its side
+  ctx.strokeStyle = rp(SHADE, .35); ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.arc(cx, cy, pr, .05, Math.PI - .05); ctx.stroke(); // where it meets the dial
+  ctx.fillStyle = A.dial; ctx.beginPath(); ctx.arc(cx, top, pr, 0, TAU); ctx.fill(); ctx.fillStyle = A.dialLit; ctx.beginPath(); ctx.arc(cx - pr * .1, top - pr * .1, pr * .8, 0, TAU); ctx.fill(); // its top
+  ctx.strokeStyle = P.rage > .02 ? rp(RED, .4 + .6 * P.rage * pulse) : A.dialRim; ctx.lineWidth = Math.max(1.5, s * G.rim); ctx.beginPath(); ctx.arc(cx, top, pr, 0, TAU); ctx.stroke(); // its bronze lip
+  ctx.strokeStyle = A.dialRimLit; ctx.lineWidth = Math.max(1, s * G.lip); ctx.beginPath(); ctx.arc(cx, top - s * .02, pr - s * .03, Math.PI * .95, Math.PI * 1.75); ctx.stroke(); // lit along the upper left
+  ctx.strokeStyle = A.dialRim; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * TAU / 12; ctx.moveTo(cx + Math.cos(a) * pr * .66, top + Math.sin(a) * pr * .66); ctx.lineTo(cx + Math.cos(a) * pr * .84, top + Math.sin(a) * pr * .84); } ctx.stroke(); // its twelve hour marks
+  const w0 = F.foot * s * .5; ctx.fillStyle = rp(SHADE, G.socketK); ctx.beginPath(); ctx.arc(cx + w0 * .12, top + w0 * .1, w0 * G.socket, 0, TAU); ctx.fill(); // the socket's shade round the collar
+  if (P.dark > .02) { ctx.fillStyle = rp(DUSK, Math.min(.6, P.dark * .55)); ctx.beginPath(); ctx.arc(cx, top, pr, 0, TAU); ctx.fill(); } // Midnight's dark falls on it too
+}
 // ---------------------------------------------------------------- the ground
 // `opts`: quiet (reduced motion), capture (Close View's floor: footprints only), player (her place, for the Umbra pips), size (the section's width).
 export function drawGnomonGround(ctx, e, s, now, opts = {}) {
@@ -228,10 +259,6 @@ export function drawGnomonGround(ctx, e, s, now, opts = {}) {
     ctx.strokeStyle = q.broken ? A.inlayDead : q.hour ? rp(HOUR_RAMP[i], .9) : A.inlay; ctx.lineWidth = Math.max(1.2, s * .055); ctx.stroke(); }
   ctx.strokeStyle = A.groove; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.arc(cx, cy, U.sun.orbit * s, 0, TAU); ctx.stroke(); // the sun's groove
   if (mask) ctx.restore();
-  ctx.fillStyle = A.dialDark; ctx.beginPath(); ctx.arc(cx, cy, pr, 0, TAU); ctx.fill(); ctx.fillRect(cx - pr, cy - dz, pr * 2, dz); // the drum's side
-  ctx.fillStyle = A.dial; ctx.beginPath(); ctx.arc(cx, cy - dz, pr, 0, TAU); ctx.fill(); ctx.fillStyle = A.dialLit; ctx.beginPath(); ctx.arc(cx - pr * .08, cy - dz - pr * .08, pr * .82, 0, TAU); ctx.fill(); // its top
-  ctx.strokeStyle = P.rage > .02 ? rp(RED, .4 + .6 * P.rage * pulse) : A.dialRimLit; ctx.lineWidth = Math.max(2, s * .14); ctx.beginPath(); ctx.arc(cx, cy - dz, pr, 0, TAU); ctx.stroke();
-  ctx.strokeStyle = A.dialRim; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * TAU / 12; ctx.moveTo(cx + Math.cos(a) * pr * .6, cy - dz + Math.sin(a) * pr * .6); ctx.lineTo(cx + Math.cos(a) * pr * .8, cy - dz + Math.sin(a) * pr * .8); } ctx.stroke(); // its twelve hour marks
   const run = e.gnoRun, mv = run?.move, ph = run?.phase;
   // Midnight's dark (and its keyhole of light)
   if (P.dark > .02) { const k = P.dark * (opts.capture ? 1.3 : 1); ctx.fillStyle = A.night; ctx.globalAlpha *= k; ctx.beginPath(); ctx.arc(cx, cy, U.midnight.radius * s, 0, TAU); ctx.fill(); ctx.globalAlpha /= k; } // Close View's floor shades what it captures: a little more there
@@ -241,6 +268,7 @@ export function drawGnomonGround(ctx, e, s, now, opts = {}) {
     ctx.globalAlpha *= k; ctx.fillStyle = A.shadow; ctx.beginPath(); ctx.moveTo(x0 - dy * Sh.half0 * s, y0 + dx * Sh.half0 * s); ctx.lineTo(x1 - dy * Sh.half1 * s, y1 + dx * Sh.half1 * s); ctx.lineTo(x1 + dx * Sh.half1 * s * .9, y1 + dy * Sh.half1 * s * .9); ctx.lineTo(x1 + dy * Sh.half1 * s, y1 - dx * Sh.half1 * s); ctx.lineTo(x0 + dy * Sh.half0 * s, y0 - dx * Sh.half0 * s); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = A.shadowEdge; ctx.lineWidth = lw; ctx.stroke(); ctx.globalAlpha /= k; }
   if (mv === "gnoNoon" && ph === "windup") { ctx.fillStyle = A.shadow; ctx.beginPath(); ctx.arc(cx, cy, U.noon.radius * s * (.4 + .6 * P.noon), 0, TAU); ctx.fill(); }
+  drawPlinth(ctx, cx, cy, pr, dz, s, P, pulse); // the drum, after the shadows: they fall from its foot and pass under it
   if (Fx && Array.isArray(Fx.zones)) {
     // the fire and the lava (under everything that moves)
     for (const z of Fx.zones) { if (!z.on) continue; const x = gx(z.x), y = gy(z.y), r = z.r * s, k = z.total > 0 ? 1 - z.warn / z.total : 1;
