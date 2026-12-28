@@ -125,7 +125,6 @@ export const SIDELONG = Object.freeze({
     two: "The Sidelong splits its image: one at each edge of your sight. Only one is real. Both Edges!",
     fake: "The false image bursts like breath on glass.",
     dark: "The light goes out round you. Lights Out!",
-    held: "Its long hands close on you. Struggle: attack or dodge, again and again!",
     freed: "You tear free of its hands.",
     overreach: "Its hands close on nothing and it pitches out after them. Its body lies open!",
     stoop: "It steps out of the edge of your sight and drives its head down. It is stuck fast: strike it!",
@@ -139,7 +138,7 @@ export const SIDELONG = Object.freeze({
 // The rework's two moves stay under the Grasp: Heron Stoop is heavy (and leaves it open), Flanking Hands chip from three sides.
 export const SIDELONG_ATTACKS = Object.freeze({
   sdlReach: { id: "sdlReach", name: "Long Reach", range: [0, 9], cooldown: 2.2, windup: .75, active: .2, recover: .5, damage: 1, tags: ["melee", "reach"], text: "One arm comes in from beyond your sight along a marked lane, an arrow at the edge of your view showing where from. Step off the lane; the arm lies there a moment, and can be struck." },
-  sdlGrasp: { id: "sdlGrasp", name: "Two-Handed Grasp", range: [0, 9], cooldown: 7, windup: .9, active: .25, recover: .8, damage: 1.5, big: true, tags: ["melee", "grab"], text: "Two arms close on you from both sides. Dodge forward or back, not sideways. Caught, mash attack or dodge to tear free." },
+  sdlGrasp: { id: "sdlGrasp", name: "Two-Handed Grasp", range: [0, 9], cooldown: 7, windup: .9, active: .25, recover: .8, damage: 1.5, big: true, tags: ["melee", "grab"], text: "Two arms close on you from both sides. Dodge forward or back, not sideways." },
   sdlFlank: { id: "sdlFlank", name: "Flanking Hands", range: [0, 9], cooldown: 8, windup: 1, active: .4, recover: .6, damage: .8, tags: ["melee", "reach"], text: "Three arms reach in at once, from your left, your right and behind you, each along a marked lane through where you stand. Nothing comes from in front: dodge the way you are looking." },
   sdlStoop: { id: "sdlStoop", name: "Heron Stoop", range: [0, 9], cooldown: 10, windup: 1.1, active: .3, recover: .2, damage: 1.3, tags: ["melee", "lunge"], text: "It steps out of the edge of your sight, rears up and drives its long head down on a marked circle. Then it is stuck there a moment, its body open to your blows from any side." },
   sdlDark: { id: "sdlDark", name: "Lights Out", range: [0, 12], cooldown: 18, windup: 1, active: .3, recover: .5, damage: 0, tags: ["control"], text: "It snuffs the light round you: your view closes in for six seconds, it is harder to catch, and every Long Reach comes twice." },

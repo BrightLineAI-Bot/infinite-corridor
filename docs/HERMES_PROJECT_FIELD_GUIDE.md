@@ -7,6 +7,17 @@
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
 
+
+## Release 1503 — Stormwheel hailstones become glass; the Sidelong's struggle prompt removed
+
+**CODE (hailstones):** `close-view-beast-stormwheel.ts STORMWHEEL_CV.hailGem` (cut and cutLow as z/radius of the stone's size, rows and rowsLow, seg full 6 / balanced 6 / low 5, tip .34, phase .4, edges {z [0, .7], w .11, lift 1.04}, glint .36). Each hailstone's lit edges (girdle rim; table rim on full and balanced; channel 1, `heartLight`) and, on full and balanced, an eight-faced white glint (`glint`) are opaque; its glass facets are laid past the core mark with the Hailheart's (`gemFacets`, now taking rows, a turn `xf` and a phase; `gemStrip` takes the cut's radius and `xf`; `cutRadius`, `hailTurn`), so the beast renderer's glass pass (`close-view-beast-gl.ts`) draws them blended at the frame's `glass`, far faces first. Standard View: `stormwheel-render.ts STORMWHEEL_VIEW.hail` {body .18, glass .55, table .3, edge .6, rim .9}: `drawHail` paints a faint body, half-clear facets, a clearest table, white cut lines and a pale rim, and keeps its glint.
+
+**BOUNDARY (hailstones):** Presentation only: no move, pose, save or generation change. Triangles stay within `STORMWHEEL_CV.triangles` (full 4844 / 4900, balanced 2764 / 2950, low 1158 / 1180, unchanged on low). The stones share the heart's frame `glass`, so they thin with it near the lens and vanish with it at death.
+
+**CODE (Sidelong):** `SIDELONG.text.held` ("Struggle: attack or dodge, again and again!") and its `w.say` in `sidelong-moves.ts` are gone, and the Two-Handed Grasp's move text no longer says to mash (Tim: there is no notification for struggling; everyone knows to mash). The hold, its mash and its release are unchanged. The Wallwright, Lodestar Keel, Errata, Gnomon and Stormwheel had no such prompt.
+
+**BOUNDARY (Sidelong):** Text only; `tests/sidelong.test.ts` checks that no struggle or mash prompt is said while held.
+
 ## Release 1502 — great hands rework and the Herald's charged dash
 
 **CODE (great hands):** `quandrix-staff.ts QUANDRIX.giant`: max 3, spawnGapMs 600, feedGapMs 450, levels 6, spawn .4, feed .3, swell .05, storeCap 5, life 11, warn 2, fade .6, tick.share .06, slam {pass .6, radius 1.7, splash .7, combo .1}, plus `view`. `giantPop` feeds every creeping hand and raises one per dodge; `giantLevel`/`swellGiant` derive the level from the store; `tickGiants` collapses at `life` through `fadeGiant`; `pressHold` gives the plain staff a summon-only `"giants"` hold. Close View: `quandrixGreatHand`/`quandrixGreatFist`/`quandrixGreatSlam` (`close-view-models.ts`), captures `solid: true`.
