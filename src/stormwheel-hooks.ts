@@ -3,16 +3,18 @@
 //   stormwheelSwing(game, now)               a melee swing (game.ts primaryAttack, beside gnomonSwing): within reach of a hailstone it
 //                                            cracks it (two break it: the heart reels).
 //   stormwheelTick(game, dt, now)            each frame: the Hailheart kept Soaked (the Cloudfront's lightning takes its Soaked bonus on it),
-//                                            its thunder heard from the sections beside its own (the hunt hook), and Eyewall's ring counted down.
+//                                            the storm front (stormFrontTick: its wandering weather round the claim, the hail's sting,
+//                                            its thunder heard up to three sections off), and Eyewall's ring counted down.
 //   stormwheelDodge(game, now)               a dodge accepted (game.ts, beside belfryDodge): Eyewall, its Echo, raises its calm ring.
 //   stormwheelWard(game, source, opts, now)  the share of a blow that reaches her (game.ts packHurt, and the ordinary creatures' shots):
 //                                            1, or 1 - EYEWALL.cut for a ranged blow, shot or beam while Eyewall's ring stands.
 //   stormwheelEngaged(game)                  for the soundtrack director and tests: whether one is fighting her now, and how.
 // Its fall needs no hook of its own: the bounty, Sigil and its Echo are the pool's, its Hailheart Shard boss-skins.ts bossMaterialDrop's.
 // Runtime only: game._eyewall (the Echo's ring: seconds left, counted by play time; a new area drops it), game._stormHeard (the section
-// its thunder was last heard from). Nothing allocated per frame.
-import { STORMWHEEL, STORMWHEEL_ID, EYEWALL, EYEWALL_ECHO_ID, isStormwheel } from "./stormwheel.ts";
-import { stormwheelStoneStruck, hailAt, hailBroken } from "./stormwheel-moves.ts";
+// its thunder was last heard from), game._storm (the storm front here: stormFrontState). Nothing allocated per frame.
+import { STORMWHEEL, STORMWHEEL_ID, EYEWALL, EYEWALL_ECHO_ID, STORM_FRONT, isStormwheel } from "./stormwheel.ts";
+import { stormwheelStoneStruck, hailAt, hailBroken, stormFrontCentre, stormFrontMemo, eyeRadius } from "./stormwheel-moves.ts";
+import { hashSeed } from "./random.ts";
 import { ATTACK_MODULES } from "./monster-pack.ts";
 import { soakFoe } from "./cloudfront.ts";
 import { hasEcho } from "./echoes.ts";
@@ -30,12 +32,53 @@ export function stormwheelSwing(game, now) {
 }
 
 // ---------------------------------------------------------------- each frame
-// Its thunder is heard from the sections beside its own, once a section entered (the hunt hook: where the storm is).
-export const STORMWHEEL_HEARD = Object.freeze({ text: "Thunder rolls close by, and the wind smells of rain. A storm is turning in the next section.", reach: 1 });
-function tickHunt(game) {
-  const a = game.save?.worldBeasts?.[STORMWHEEL_ID]?.active; if (game.area !== "overworld" || !a || liveStormwheel(game)) return;
+// Its thunder is heard within STORM_FRONT.heard sections of its claim, once a section entered (the hunt hook: which way the storm is).
+// STORMWHEEL_HEARD: the line next door, the reach it was first heard at (kept for callers; the storm front's lines are STORM_FRONT.text.heard).
+export const STORMWHEEL_HEARD = Object.freeze({ text: STORM_FRONT.text.heard[1], reach: 1 });
+const DIR8 = (dx, dy) => STORM_FRONT.dirs[((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8]; // screen axes: +y is south
+export const stormHeardLine = (d, dx, dy) => (STORM_FRONT.text.heard[d] || "").replace("{dir}", DIR8(dx, dy));
+function tickHunt(game, a) {
+  if (game.area !== "overworld" || !a || liveStormwheel(game)) return;
   const H = (game._stormHeard ||= { rx: NaN, ry: NaN }); if (H.rx === game.rx && H.ry === game.ry) return; H.rx = game.rx; H.ry = game.ry;
-  if (!a.retreat && !a.dungeon && Math.max(Math.abs(a.rx - game.rx), Math.abs(a.ry - game.ry)) === STORMWHEEL_HEARD.reach) game.message = STORMWHEEL_HEARD.text;
+  const d = Math.max(Math.abs(a.rx - game.rx), Math.abs(a.ry - game.ry)); if (d >= 1 && d <= STORM_FRONT.heard) game.message = stormHeardLine(d, a.rx - game.rx, a.ry - game.ry);
+}
+
+// ---------------------------------------------------------------- the storm front (stormwheel.ts STORM_FRONT)
+// Its claim stays put; its weather wanders round it (stormFrontCentre). game._storm, made once, holds what the art reads:
+//   on (the storm is over this section), band (0 the claim, 1 next door, 2 two off; -1 none), k (0..1 its weight here: rain, wind,
+//   hail, dark), calm (she stands in the eye: no sting), shelter (a town), heard (its thunder carries here), cx / cy (the centre in
+//   sections), ax / ay (the claim), wind (the gust's heading, radians: the storm turns anticlockwise round its centre), flash (0..1 a
+//   lightning flash fading), fx / fy (where the flash is seen from: a unit vector toward the storm), pings (hail striking round her),
+//   stung (s since the last sting). Damage: STORM_FRONT.bands[band].sting of her maximum health each `every` s, never below `floor`.
+const front = (game) => game._storm ||= { on: false, band: -1, k: 0, calm: false, shelter: false, heard: false, cx: 0, cy: 0, ax: 0, ay: 0, wind: 0, flash: 0, fx: 0, fy: -1, next: 1, flashes: 0,
+  sting: 0, stings: 0, stung: 99, told: false, area: null, rx: NaN, ry: NaN, pings: Array.from({ length: STORM_FRONT.pings }, () => ({ t: 9, x: 0, y: 0 })) };
+export const stormFrontState = (game) => game?._storm || null;
+const CENTRE = { x: 0, y: 0 }, MEMO = stormFrontMemo();
+export function stormFrontActive(save) { const q = save?.worldBeasts?.[STORMWHEEL_ID], a = q?.active; return a && !a.retreat && !a.dungeon && Number.isInteger(a.rx) && Number.isInteger(a.ry) ? a : null; }
+export function stormFrontTick(game, dt, now) {
+  const save = game.save, a = stormFrontActive(save), F = STORM_FRONT, S = front(game); tickHunt(game, a);
+  if (S.area !== (game.area ?? null) || S.rx !== game.rx || S.ry !== game.ry) { S.area = game.area ?? null; S.rx = game.rx; S.ry = game.ry; S.told = false; S.sting = F.bands[0].every; for (const q of S.pings) q.t = 9; }
+  S.stung += dt; S.flash = Math.max(0, S.flash - dt * 2.4); for (const q of S.pings) q.t += dt;
+  if (!a || game.area !== "overworld") { S.on = false; S.band = -1; S.k = 0; S.heard = false; return S; }
+  stormFrontCentre(save.seed, Number(save.worldBeasts[STORMWHEEL_ID].cycle) || 0, a.rx, a.ry, save.playSeconds, CENTRE, F, MEMO);
+  S.cx = CENTRE.x; S.cy = CENTRE.y; S.ax = a.rx; S.ay = a.ry;
+  const d = Math.max(Math.abs(game.rx - a.rx), Math.abs(game.ry - a.ry)), cover = Math.max(Math.abs(game.rx - Math.round(S.cx)), Math.abs(game.ry - Math.round(S.cy))) <= F.cover;
+  S.band = d < F.bands.length && (cover || d <= 1) ? d : -1; S.on = S.band >= 0; S.heard = d >= 1 && d <= F.heard;
+  const e = liveStormwheel(game), p = game.player, B = S.on ? F.bands[S.band] : null;
+  S.calm = !!(e && p && !e.retreating && !e.fleeTo && Math.hypot(p.x - e.x, p.y - e.y) <= eyeRadius(e)); S.shelter = !!(game.map?.settlement || game.map?.hamlet);
+  S.k = S.on ? Math.min(1, B.rain) : 0;
+  // the wind turns round the centre (anticlockwise on the map): her heading off the centre, a quarter turn on
+  { const ox = game.rx + .5 - (S.cx + .5), oy = game.ry + .5 - (S.cy + .5); S.wind = (Math.abs(ox) + Math.abs(oy) > .05 ? Math.atan2(oy, ox) : 0) - Math.PI / 2; }
+  // lightning: flashes in the storm, and on the horizon toward it while its thunder carries
+  if (S.on || S.heard) { S.next -= dt; if (S.next <= 0) { S.flashes++; S.next = (S.on ? F.flash.near : F.flash.far) * (.6 + .8 * ((hashSeed(`${save.seed}:storm-flash:${S.flashes}`) % 1000) / 1000)); S.flash = 1;
+    const dx = a.rx - game.rx, dy = a.ry - game.ry, m = Math.hypot(dx, dy); S.fx = m > 0 ? dx / m : 0; S.fy = m > 0 ? dy / m : -1; } }
+  // the hail's sting: never in the eye, never in a town, never below the band's floor (weather alone never kills)
+  if (!S.on || S.calm || S.shelter || !p || !(p.hp > 0) || (e && (e.retreating || e.fleeTo))) return S;
+  S.sting -= dt; if (S.sting > 0) return S; S.sting += B.every;
+  const max = Math.max(1, Number(save.maxHp) || Number(p.maxHp) || 60), floor = Math.ceil(max * B.floor), cut = Math.max(1, Math.round(max * B.sting));
+  if (p.hp > floor) { p.hp = Math.max(floor, p.hp - cut); S.stings++; S.stung = 0; if (!S.told) { S.told = true; game.message = F.text.sting; } }
+  { const q = S.pings[S.stings % S.pings.length], h = hashSeed(`${save.seed}:storm-ping:${S.stings}`); q.t = 0; q.x = ((h % 100) / 100 - .5) * 1.2; q.y = (((h >>> 8) % 100) / 100 - .5) * .8; }
+  return S;
 }
 // ---------------------------------------------------------------- Eyewall, its Echo
 export function eyewallState(game) {
@@ -62,7 +105,7 @@ export function stormwheelWard(game, source, opts, now) {
 export function stormwheelTick(game, dt, now) {
   if (!(dt > 0) || !game?.save) return;
   const e = liveStormwheel(game); if (e && Number.isFinite(now)) soakFoe(e, now, 1); // the Hailheart is always Soaked
-  tickHunt(game);
+  stormFrontTick(game, dt, now);
   const S = game._eyewall; if (S && S.left > 0) { eyewallState(game); S.left = Math.max(0, S.left - dt); }
 }
 

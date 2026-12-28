@@ -2,6 +2,7 @@ import { createSoundtrack } from "./soundtrack.ts";
 import { MusicDirector, sampleMusic, DUEL, NOW_PLAYING, nowPlayingCue, nowPlayingSeconds } from "./soundtrack-director.ts";
 import { createBackgroundMusic } from "./background-music.ts"; // 2026-11-19: Music in background
 import { createBattleSfx } from "./battle-sfx.ts"; // the dino duel's sounds of battle (Tim, 2026-11-14)
+import { drawStormAtlas } from "./stormwheel-render.ts"; // the Stormwheel's storm cloud on the Atlas (2026-12-28 rework)
 import { swingIndicator, drawSwingSweep } from "./melee-swing.ts"; // the weighted swing's sweep, on the Close View floor (2026-11-14)
 import { BLEED } from "./bleed.ts"; // the bleed status line
 import { FRAME_CYCLE, frameState } from "./vehicle-gates.ts"; // Tim, 2026-12-23: the Robot slot's round (robot, power suit, drone, unequipped)
@@ -2088,6 +2089,7 @@ function drawMap() {
   drawAtlasPentagons(w,h,cell);
   if(relayOverlay)drawRelayOverlay(w,h,cell,cols,rows);
   drawLinkedDungeons(w,h,cell);
+  drawStormAtlas(mctx,save,w,h,cell,mapView,performance.now()); // the Stormwheel's storm cloud over its claim and round it (stormwheel-render.ts)
   {const id=readingAt(mapView.x,mapView.y);if(atlasLayers.regions&&readingKnown(save,id)){mctx.font="bold 13px system-ui, sans-serif";mctx.textAlign="left";mctx.lineWidth=3;mctx.strokeStyle="#091018";mctx.strokeText(READINGS[id].name,10,22);mctx.fillStyle="#f0d58a";mctx.fillText(READINGS[id].name,10,22);mctx.font="11px monospace"}} // release 205: where you are looking
   drawAtlasPins(w,h,cell);
   mctx.fillStyle = "#dce7e2"; mctx.font = "11px monospace";

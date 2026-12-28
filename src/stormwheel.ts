@@ -11,6 +11,12 @@
 // The Eye Closes: the eye shrinks and drifts faster, the heart sinks to the ground where every blow lands full, and the funnels come in
 // pairs.
 //
+// The 2026-12-28 rework (Tim's wave-2 feedback): the storm is a system (STORM_FRONT below: its weather wanders round the claim, stings
+// her gently in the sections round it, more as she nears, never in the eye or a town, never below a floor; its thunder is heard three
+// sections off; its cloud stands on the Atlas), and it is a lightning-heavy fighter: Thunderhead, Hailcage, Kindling Strike, Debris
+// Gale and, once The Eye Closes, Firewhirl join its moves; its fires burn. The Hailheart is grand in both views (stormwheel-render.ts,
+// close-view-beast-stormwheel.ts). Its biggest blows (the Funnel Drop, a Soaked Ground Strike) are as they were.
+//
 // Where: the world-beast pool from POOL version 4 (world-beasts.ts POOL_JOIN: a journey's sections on an earlier version claim exactly
 // as before), ring `minDepth` out, Aperture tier STORMWHEEL_APERTURE: everywhere, and most on and near its home ground (the Snowpeak
 // Range, the Shattered Coast and the open plains: STORMWHEEL_POOL). It flies home over everything to the mountains.
@@ -79,6 +85,27 @@ export const STORMWHEEL = Object.freeze({
   // Funnel Drop: a marked circle (`radius`) tracked on her for `track` of the wind-up; it strikes and throws her `throw` tiles out from
   // its centre; with The Eye Closes a second one lands `pairDelay` s later where she is when the first lands
   funnel: Object.freeze({ radius: 2, track: .6, throw: 1.4, pairDelay: .65 }),
+  // Thunderhead (2026-12-28 rework, Tim: "lightning clouds that come down, chase her and harass her with bolts"): `count` small storm
+  // clouds (`closed` once The Eye Closes) peel off the ring at hashed points and sink to `z` over `sink` s; each drifts after her at
+  // `speed` tiles a second (slower than she runs) for `life` s, and every `every` s (each its own offset) marks the ground under itself
+  // (`radius`) and a bolt strikes it `arm` s later. Then it climbs back into the ring over `rise` s.
+  cloud: Object.freeze({ count: 2, closed: 3, speed: 2.2, life: 8, every: 1.7, arm: .8, radius: .85, z: 2.4, sink: .8, rise: .8 }),
+  // Hailcage (Tim: "localised hail that freezes her in place briefly"): a marked circle (`radius`) tracked on her for `track` of the
+  // wind-up, then a column of hail: a hit freezes her `freeze` s (never again within `guard` s), and leaves ice
+  cage: Object.freeze({ radius: 1.25, track: .55, freeze: .6, guard: 6, ice: Object.freeze({ radius: 1.3, life: 3, slow: .7 }) }),
+  // Kindling Strike (Tim: "lightning that starts fires on the ground"): `bolts` bolts marked in a line that walks onto her, `spacing`
+  // tiles apart, the line tracked on her for `track` of the wind-up; they strike `step` s apart, far end first, each within `radius`;
+  // each leaves a fire (`fire`: radius, life s) that sets her alight (`burn` s of the Burn chip, swBurn) while she stands in it
+  kindle: Object.freeze({ bolts: 4, spacing: 1.25, track: .5, step: .28, radius: .85, fire: Object.freeze({ radius: .8, life: 5.5, burn: 1.5 }) }),
+  // Debris Gale (Tim: "flying debris"): the wind hurls debris down `lanes` marked lanes (`closed` once The Eye Closes), `gap` tiles
+  // apart across her, one through her, from `length` / 2 tiles off on a hashed heading; each piece flies at `speed` tiles a second,
+  // `stagger` s after the last, and strikes within `width` of its lane's line, knocking her `knock` tiles along it
+  debris: Object.freeze({ lanes: 3, closed: 4, gap: 1.7, length: 18, speed: 11, stagger: .14, width: .6, knock: .8 }),
+  // Firewhirl (Tim: "wind feeding a fire tornado"; once The Eye Closes): a whirlwind rises on the fire nearest her (or `spawn` tiles off
+  // her on a hashed heading when none burns), and stalks her at `speed` tiles a second for `life` s; it drinks every fire it crosses and
+  // grows (`grow` tiles of radius each, to `max`), lays a fire behind it every `trail` s, and its touch (within its radius + .2) burns
+  // and throws her `throw` tiles, at most once every `rehit` s
+  whirl: Object.freeze({ radius: .85, max: 1.45, grow: .2, spawn: 3.5, speed: 1.35, life: 7, trail: 1.4, rehit: 1, throw: 1.1 }),
   first: 1.4, // s before its first move once roused
   gap: 1.35, // s it waits between one move and the next
   // The Eye Closes (at `at` of its health): the eye shrinks to `radius`, drifts `speed` times faster, the heart sinks to the ground over
@@ -90,6 +117,12 @@ export const STORMWHEEL = Object.freeze({
     stone: "A hailstone shatters, and the Hailheart reels!",
     shear: "The grass flattens in a long arrow: the eye is about to lurch!",
     funnel: "A funnel of cloud reaches down for you!",
+    cloud: "Thunderheads break from the ring and sink toward you, crackling.",
+    cage: "The air above you goes white with hail!",
+    frozen: "The hail packs round your legs: you are frozen in place!",
+    kindle: "Lightning walks across the grass toward you, and the grass catches.",
+    debris: "The wind picks up everything loose on the ground and hurls it!",
+    whirl: "The wind finds the fire, and a whirl of flame stands up out of it!",
   }),
 });
 
@@ -103,14 +136,55 @@ export const STORMWHEEL_ATTACKS = Object.freeze({
   swHail: { id: "swHail", name: "Hail Volley", range: [0, 7], cooldown: 5.5, windup: .7, active: .8, recover: .6, damage: .5, tags: ["ranged", "ice"], text: "The Hailheart flings its hailstones at marked spots round you; where they land the ground ices over for a moment. Each broken hailstone is one fewer." },
   swShear: { id: "swShear", name: "Wind Shear", range: [0, 99], cooldown: 9, windup: 1, active: 1.2, recover: .6, damage: 0, tags: ["control", "wind"], text: "The grass flattens in an arrow and the whole eye lurches that way, dragging you with it. Walk with the wind to stay in the calm." },
   swFunnel: { id: "swFunnel", name: "Funnel Drop", range: [0, 9], cooldown: 6.5, windup: 1.1, active: .3, recover: .7, damage: 1.6, big: true, tags: ["ground"], text: "A funnel of cloud reaches down onto a marked circle and strikes, throwing you aside. Get out of the circle." },
+  // the 2026-12-28 rework (Tim's wave-2 feedback): a lightning-heavy storm. Each chips or hits mid-weight; the knife-edge stays the
+  // Funnel Drop's and the Soaked Ground Strike's.
+  swCloud: { id: "swCloud", name: "Thunderhead", range: [0, 99], cooldown: 12, windup: .9, active: .4, recover: .5, damage: .45, tags: ["lightning", "storm"], text: "Small thunderheads break from the ring, sink low and drift after you, each striking the ground under itself every few seconds. Keep moving: they are slower than you." },
+  swCage: { id: "swCage", name: "Hailcage", range: [0, 9], cooldown: 7, windup: 1, active: .3, recover: .6, damage: .4, tags: ["ice", "control"], text: "A white circle of hail gathers over you and falls in one column. Caught in it, you are frozen in place for a moment." },
+  swKindle: { id: "swKindle", name: "Kindling Strike", range: [0, 10], cooldown: 6, windup: .8, active: 1.3, recover: .5, damage: .65, tags: ["lightning", "fire"], text: "A line of bolts walks across the ground onto you, and the grass burns where each one lands. Step off the line; don't stand in the fire." },
+  swDebris: { id: "swDebris", name: "Debris Gale", range: [0, 10], cooldown: 7.5, windup: 1, active: 1.6, recover: .5, damage: .5, tags: ["ranged", "wind"], text: "The wind lifts stones and broken branches and hurls them down marked lanes. Stand between the lanes." },
+  swWhirl: { id: "swWhirl", name: "Firewhirl", range: [0, 12], cooldown: 10, windup: 1.1, active: .3, recover: .6, damage: .75, closed: true, tags: ["fire", "wind"], text: "Once the eye closes, the wind feeds a fire into a whirl of flame that stalks you, drinking every fire it crosses and growing. Outpace it." },
+  // its fires' chip (the storm's, as the Ground Strike: never a chosen move): the Burn's damage a second while she is alight
+  swBurn: { id: "swBurn", name: "Storm Fire", range: [0, 99], cooldown: 0, windup: .9, active: .1, recover: 0, damage: .06, passive: true, tags: ["fire"], text: "Grass set alight by its lightning burns you while you stand in it." },
 });
 export const STORMWHEEL_MOVES = Object.freeze(Object.keys(STORMWHEEL_ATTACKS));
 export const STORMWHEEL_CHOSEN = Object.freeze(STORMWHEEL_MOVES.filter((id) => !STORMWHEEL_ATTACKS[id].passive)); // the moves it picks (the strike is the storm's)
 // How often each is chosen among those ready (a weighted, hashed pick: no Math.random).
-export const STORMWHEEL_WEIGHTS = Object.freeze({ swHail: 4, swShear: 2, swFunnel: 4 });
-// Bounded pools on it (made once, e.swFx): ground marks (crackle marks, hail targets, the funnel circles, the shear's arrow), strikes
-// (bolts and funnels landing: at most 4 lightning marks live, STORMWHEEL.strike.cap), hail in flight (6), bursts.
-export const STORMWHEEL_CAPS = Object.freeze({ marks: 12, hail: 6, bursts: 10, strikes: 4, actors: 1, rain: 96, puffs: 24 });
+export const STORMWHEEL_WEIGHTS = Object.freeze({ swHail: 3, swShear: 2, swFunnel: 4, swCloud: 3, swCage: 3, swKindle: 4, swDebris: 3, swWhirl: 3 });
+// Bounded pools on it (made once, e.swFx): ground marks (crackle marks, hail targets, the funnel circles, the shear's arrow, the cage,
+// the kindling line, the debris lanes, the whirl's rising), strikes (bolts and funnels landing: at most 4 Ground Strikes live,
+// STORMWHEEL.strike.cap; the thunderheads' and the kindling's bolts besides), hail in flight (6), bursts, thunderheads (3), fires (8),
+// debris in flight (4) and firewhirls (2).
+export const STORMWHEEL_CAPS = Object.freeze({ marks: 18, hail: 6, bursts: 14, strikes: 10, actors: 1, rain: 96, puffs: 24, clouds: 3, fires: 8, debris: 4, whirls: 2 });
+
+// ---------------------------------------------------------------- the storm as a system (2026-12-28 rework; stormwheel-hooks.ts runs it)
+// Tim: "The Atlas shows a storm cloud over the claimed section and a few around it. The storm wanders, and the player hears it a few
+// sections off. In nearby sections there is real storm weather: rain, wind and hail. It deals slight damage over time, rising as she
+// nears the boss. Inside the calm eye there is no such damage, unless the boss attacks."
+// The claim never moves (world-beasts.ts save.worldBeasts.stormwheel.active { rx, ry }: the beast is met there, as every world beast
+// is, so a stored claim stays valid and the pool's rolls are untouched). What wanders is its weather: the storm's centre walks a hashed
+// path within `wander` sections of the claim (each axis), one step every `step` s of play (save.playSeconds, so a reload finds it where
+// it was), gliding between steps; the sections within `cover` of the centre (Chebyshev, rounded) are under the storm. Its weather's
+// band is the section's distance from the claim (0 the claim itself, outside the eye; 1 next door; 2 two off): each `every` s she is
+// stung by hail for `sting` of her maximum health, never below `floor` of it (weather alone never kills, and never takes much far off);
+// a town shelters her (`shelter`: settlements). Its thunder is heard within `heard` sections of the claim (a line on entering, and
+// flashes on the horizon toward it). Version-pinned by `version`; drawing only reads it.
+export const STORM_FRONT = Object.freeze({
+  version: 1, step: 40, wander: 1, cover: 2, heard: 3,
+  bands: Object.freeze([
+    Object.freeze({ sting: .012, floor: .2, every: 1.5, rain: 1, hail: 1, wind: 1, dark: .24 }), // the claim itself, outside the eye
+    Object.freeze({ sting: .006, floor: .4, every: 1.6, rain: .8, hail: .6, wind: .8, dark: .18 }), // next door
+    Object.freeze({ sting: .003, floor: .6, every: 1.8, rain: .55, hail: .3, wind: .6, dark: .12 }), // two off
+  ]),
+  pings: 6, // hail strikes drawn round her (a pool)
+  flash: Object.freeze({ near: 2.6, far: 5.5 }), // s between lightning flashes heard / seen: in the storm, and from off it
+  text: Object.freeze({
+    heard: Object.freeze(["", "Thunder rolls close by and the wind smells of rain: the Stormwheel is turning in the next section, to the {dir}.",
+      "Rain on the wind, and thunder: a great storm is turning two sections to the {dir}.", "Far off to the {dir}, thunder grumbles. A storm is out there."]),
+    sting: "Hail stings you: the storm is close. Get under its calm eye, or out of its reach.",
+    shelter: "Rain drums on the roofs. The town keeps the hail off you.",
+  }),
+  dirs: Object.freeze(["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"]),
+});
 
 // ---------------------------------------------------------------- its Echo: Eyewall (2 notches)
 // Given by its first fall (echoes.ts echoDrop: certain from a world beast's first kill), or on load for a Stormwheel slain before
