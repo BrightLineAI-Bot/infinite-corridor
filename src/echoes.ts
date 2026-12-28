@@ -23,6 +23,11 @@ import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.ts"; // the lemurs' Echo, Bo
 import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.ts"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
 import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.ts"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
 import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.ts"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
+import { EYEWALL_ECHO_ID, EYEWALL_ECHO } from "./stormwheel.ts"; // the Stormwheel's Echo, Eyewall (2026-12-28)
+import { HOUR_STONE_ECHO_ID, HOUR_STONE_ECHO } from "./gnomon.ts"; // the Gnomon's Echo, Hour Stone (2026-12-28)
+import { LODESTONE_ECHO_ID, LODESTONE_ECHO } from "./lodestar-keel.ts"; // the Lodestar Keel's Echo, Lodestone (2026-12-28)
+import { ERRATUM_ECHO_ID, ERRATUM_ECHO } from "./errata.ts"; // the Errata's Echo, Erratum (2026-12-28)
+import { CORNER_EYE_ECHO_ID, CORNER_EYE_ECHO } from "./sidelong.ts"; // the Sidelong's Echo, Corner of the Eye (2026-12-28)
 import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.ts"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
@@ -309,6 +314,25 @@ ECHOES[FOLD_ECHO_ID] = { ...FOLD_ECHO };
 // The Wandering Belfry (2026-12-27; belfry.ts VESPER, belfry-hooks.ts belfryDodge): every 4th dodge rings a bell at her feet. Its id is the
 // Belfry's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
 ECHOES[VESPER_ECHO_ID] = { ...VESPER_ECHO };
+// The Gnomon (2026-12-28; gnomon.ts HOUR_STONE, gnomon-hooks.ts gnomonTick and gnomonBoost): a 12 s clock; her damage climbs 2% a
+// second to 24%, then falls to nothing and climbs again. A passive with no trigger of its own. Its id is the Gnomon's world-beast id, so it is certain on its
+// first fall (echoDrop) and caught up on load (grantSlainEchoes).
+ECHOES[HOUR_STONE_ECHO_ID] = { ...HOUR_STONE_ECHO };
+// The Lodestar Keel (2026-12-28; lodestar-keel.ts LODESTONE, lodestar-keel-hooks.ts keelLandHit): every 5th hit that lands pulls the foes
+// round the one struck toward it. Its id is the Keel's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load
+// (grantSlainEchoes).
+ECHOES[LODESTONE_ECHO_ID] = { ...LODESTONE_ECHO };
+// The Errata (2026-12-28; errata.ts ERRATUM, errata-hooks.ts errataRewrite): once every 20 s a blow that would fell her is rewritten into
+// 1 health and a push. Its id is the Errata's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load.
+ECHOES[ERRATUM_ECHO_ID] = { ...ERRATUM_ECHO };
+// The Stormwheel (2026-12-28; stormwheel.ts EYEWALL, stormwheel-hooks.ts stormwheelDodge and stormwheelWard): after a dodge, a calm ring
+// for 2 s halves the ranged blows that reach her. Its id is the Stormwheel's world-beast id, so it is certain on its first fall (echoDrop)
+// and caught up on load (grantSlainEchoes).
+ECHOES[EYEWALL_ECHO_ID] = { ...EYEWALL_ECHO };
+// The Sidelong (2026-12-28; sidelong.ts CORNER_EYE, sidelong-hooks.ts cornerEyeTick, sidelong-render.ts drawSidelongView): foes behind
+// her are marked at the view's edge, and her first blow on an unaware foe deals 25% more. A passive with no trigger of its own. Its id is
+// the Sidelong's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
+ECHOES[CORNER_EYE_ECHO_ID] = { ...CORNER_EYE_ECHO };
 // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): a passive Echo with no trigger of its own: while set, items.ts
 // scalingRanks reads it (eightMindsRanks). Its id is the world beast's (and the pack kind's), so it is taken as every world beast's is:
 // certain on the first fall (`certain`, echoDrop; a hatch-born one too), or on load for an octopus slain before (grantSlainEchoes).

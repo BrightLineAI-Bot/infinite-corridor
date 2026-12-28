@@ -59,7 +59,7 @@ export function wallWorld(game, make = null, cap = 32) {
     wallLay(owner, Wk) {
       const map = game.map, W = widthOf(map);
       for (const c of Wk.cells) { if (!c.on) continue; const i = c.y * W + c.x, t = map.tiles[i]; if (!t) { c.on = false; continue; }
-        map.tiles[i] = { ...t, build: "stone", perch: true, buildLevel: c.level, landscapeElev: t.elev || 0, elev: (t.elev || 0) + c.level, buildOrig: t, wallwright: Wk.id }; }
+        map.tiles[i] = { ...t, build: "stone", perch: true, buildLevel: c.level, landscapeElev: t.elev || 0, elev: (t.elev || 0) + c.level, buildOrig: t, wallwright: Wk.id, wallKind: Wk.kind }; } // wallKind: how Close View dresses it (close-view-outdoor.ts drawnKind: a barracks box's timber)
       touchBuildVisuals(map);
     },
     wallLift(owner, Wk, c) {

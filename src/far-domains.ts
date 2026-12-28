@@ -127,3 +127,25 @@ export function domainArrival(map, player) {
   open.sort((p, q) => Math.hypot(p.x - want.x, p.y - want.y) - Math.hypot(q.x - want.x, q.y - want.y));
   return open[0] || { x: 16, y: 16 };
 }
+
+// ---------------------------------------------------------------- the Hourward's ground (2026-12-28, far-realms.ts FAR_CIVS.dial)
+// Its sections (far-realm version 7 on: new ground only) are dressed in the Long Dial's own kinds (domain-looks.ts gnomon): patches of
+// blighted ground (its scatter), and a few landmarks standing alone on open ground: clocks melted over stones (`melt`) and broken
+// obelisk stumps (a `tower`). Only plain open level ground away from the gates and every structure is touched, and a landmark only where
+// its eight neighbours are open too, so no way through is ever shut. Hashed per section: no Math.random. The numbers: DIAL_LAND.
+export const DIAL_LAND = Object.freeze({ version: 1, blight: .6, blightScale: 4.5, marks: [2, 4], spacing: 5, edge: 4, melt: .6, stump: [1.6, 2.8] });
+const PLAIN = (t) => t && !t.blocked && !t.structure && !t.buildingId && !t.environment && !t.slope && !(t.elev > 0) && !t.water && !t.pit && !t.hazard && !t.exit && !t.door && !t.stair && t.landscape !== "arena" && !HAZARDS.has(t.kind);
+export function dressDialLand(map, seed, rx, ry) {
+  if (!map?.tiles || map.dialLand || map.farDomain || map.settlement || map.hamlet) return 0; map.dialLand = DIAL_LAND.version;
+  const D = DIAL_LAND, key = `${seed}:dial-land:v${D.version}:${rx}:${ry}`, h = (k) => hashSeed(`${key}:${k}`), u = (k) => (h(k) % 100003) / 100003, K = domainKinds("gnomon"), ex = map.exits || {}, at = (x, y) => map.tiles[idx(x, y)];
+  const nearGate = (x, y) => [["n", ex.north, 0], ["s", ex.south, 31], ["w", 0, ex.west], ["e", 31, ex.east]].some(([, gx, gy]) => Number.isFinite(gx) && Number.isFinite(gy) && Math.abs(x - gx) + Math.abs(y - gy) <= 5);
+  const set = (t, kind, blocked, extra = {}) => { const { x, y } = t; for (const k of Object.keys(t)) delete t[k]; Object.assign(t, { x, y, kind, blocked, elev: 0, landscape: "arena", look: "gnomon", detail: h(`d${x},${y}`) % 97, ...extra }); };
+  let n = 0;
+  const want = D.marks[0] + h("n") % (D.marks[1] - D.marks[0] + 1), spots = [];
+  for (let k = 0; k < 40 && spots.length < want; k++) { const x = D.edge + h(`x${k}`) % (32 - 2 * D.edge), y = D.edge + h(`y${k}`) % (32 - 2 * D.edge); if (nearGate(x, y) || spots.some((q) => Math.hypot(q.x - x, q.y - y) < D.spacing)) continue;
+    let ok = true; for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1 && ok; dx++) ok = PLAIN(at(x + dx, y + dy)); if (!ok || (map.objects || []).some((o) => Math.abs(o.x - x) < 2 && Math.abs(o.y - y) < 2) || (map.enemySpawns || []).some((o) => Math.round(o.x) === x && Math.round(o.y) === y)) continue;
+    spots.push({ x, y, melt: u(`m${k}`) < D.melt, k }); }
+  for (const q of spots) { const t = at(q.x, q.y); set(t, K.feature, true, { hue: q.melt ? 0 : 1, cluster: q.k, melt: q.melt, ...(q.melt ? {} : { tower: +(D.stump[0] + u(`tw${q.k}`) * (D.stump[1] - D.stump[0])).toFixed(2) }) }); n++; }
+  for (const t of map.tiles) { if (!PLAIN(t) || nearGate(t.x, t.y)) continue; if (valueNoise(`${key}:blight`, t.x / D.blightScale, t.y / D.blightScale) > D.blight) { set(t, K.scatter, false, { blight: true }); n++; } }
+  return n;
+}

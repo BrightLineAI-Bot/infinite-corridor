@@ -36,7 +36,7 @@ export const BOSS_FORGE = f({
   v: 1,
   unlockRing: 500, // more than this many sections (rings) out from the Ember Refuge (Tim, 2026-12-28)
   maxMade: 1e6,
-  bossNames: f({ unfolder: 'Unfolder', belfry: 'Wandering Belfry', hoopwarden: 'Hoopwarden', wallwright: 'Wallwright', kitefather: 'Kitefather', hitchcrown: 'Hitchcrown', voidWalker: 'Void Walker', ashenMoth: 'Ashen Moth' }),
+  bossNames: f({ unfolder: 'Unfolder', belfry: 'Wandering Belfry', hoopwarden: 'Hoopwarden', wallwright: 'Wallwright', kitefather: 'Kitefather', hitchcrown: 'Hitchcrown', voidWalker: 'Void Walker', ashenMoth: 'Ashen Moth', gnomon: 'Gnomon', lodestarKeel: 'Lodestar Keel', errata: 'Errata', stormwheel: 'Stormwheel', sidelong: 'Sidelong' }),
   commons: f({ cinderIron: 'cinder iron', lumenDust: 'lumen dust', wood: 'wood', stone: 'stone' }),
   // materials named by recipes before they are in the game (`later` recipes only): never shown
   laterMaterials: f({ gnomonGlass: 'gnomon glass', lodeIron: 'lode iron', sidelongSinew: 'sidelong sinew', hailheartShard: 'hailheart shard', giltLeaf: 'gilt leaf' }),

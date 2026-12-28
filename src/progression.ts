@@ -392,6 +392,16 @@ const ECHO_HINTS = {
   unfolder: "Fold: each Rift Step leaves a stone face where you stood that stamps down half a second later.",
   // The Wandering Belfry (2026-12-27; belfry.ts VESPER): its first fall.
   belfry: "Vesper: every fourth dodge rings a bell at your feet, striking and staggering the foes round you.",
+  // The Gnomon (2026-12-28; gnomon.ts HOUR_STONE): its first fall.
+  // The Stormwheel (2026-12-28; stormwheel.ts EYEWALL): its first fall.
+  stormwheel: "Eyewall: after a dodge, a calm ring round you halves the damage of shots and ranged blows for two seconds.",
+  gnomon: "Hour Stone: a 12 s clock under you; your damage climbs 2% a second to 24%, then starts again.",
+  // The Errata (2026-12-28; errata.ts ERRATUM): its first fall.
+  errata: "Erratum: every twenty seconds a blow that would fell you is struck out; you stand at 1 health, pushed clear.",
+  // The Lodestar Keel (2026-12-28; lodestar-keel.ts LODESTONE): its first fall.
+  lodestarKeel: "Lodestone: every fifth hit you land pulls the foes round the one you struck a tile toward it.",
+  // The Sidelong (2026-12-28; sidelong.ts CORNER_EYE): its first fall.
+  sidelong: "Corner of the Eye: foes behind you are marked at the edge; a first blow on an unaware foe deals 25% more.",
   // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): its first fall.
   greatOctopus: "Eight Minds: weapons, tools and skills also read your highest stat at 60%, when that is more.",
   // The Boss Echoes (2026-12-27; echoes.ts BOSS_ECHO): each its boss's first kill.
