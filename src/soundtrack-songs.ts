@@ -1321,6 +1321,29 @@ BOSS_SONGS.emptyCongregation = {
   dark: { shade: .35, sub: .75, lurch: "X...X...X...X...", drop: 2, shadow: [1] },
   mix: { bed: .9, groove: .85, motion: .5, lead: .9 }, echo: .4, reverb: .75,
 };
+// The Gnomon (2026-12-28; the catalogue's W7): a sundial whose shadow is the hand of the clock. A Phrygian at a patient 66: a harpsichord
+// ticks the seconds on the arpeggio, a dulcimer and the horn climb a five-step figure (the five counts before the shadow bites), and the
+// choir holds a bright chord that the cello keeps dragging down a half step, the light giving way to the dark. Overt: the timpani strike
+// once each bar like the hour, and the score drops out a beat before each cadence, the way the shadow closes before it bites.
+BOSS_SONGS.longShadow = {
+  id: "longShadow", name: "The Hand That Counts", mood: "a sundial counting, the shadow sweeping and the light giving way",
+  bpm: 66, swing: 0, root: 57, mode: "phrygian", leadOct: 0, pedal: true, boss: true, intensityFloor: .45,
+  pad: "choir", arp: "harpsichord", leads: ["horn", "dulcimer", "cello", "strings"], arpOct: 1,
+  chords: ["1", "2", "1", "7", "6", "2", "7", "1"],
+  bass: { calm: [[0, "R", 8], [8, "R", 8]], combat: [[0, "R", 4], [4, "5", 4], [8, "R", 4], [12, "8", 4]] },
+  drums: { calm: { timp: "X...............", frame: "........x......." }, combat: { timp: "X.......X.......", frame: "..x...x...x...x.", tom: "............oooo" }, drive: { timp: "X...X...X...X...", tom: "..o...o...o.o.o.", frame: "x.x.x.x.x.x.x.x." } },
+  arps: { calm: "0...1...2...1...", busy: "0.1.2.1.0.1.2.1." },
+  motifs: {
+    a: [[0, 0, 2], [2, 1, 2], [4, 2, 2], [6, 3, 2], [8, 4, 8], [16, 1, 16]],
+    a2: [[0, 4, 2], [2, 3, 2], [4, 2, 2], [6, 1, 2], [8, 0, 8], [16, 1, 16]],
+    b: [[0, 2, 8], [8, 0, 4], [12, 1, 4], [16, 1, 8], [24, 5, 8]],
+    c: [[0, 6, 4], [4, 4, 4], [8, 3, 4], [12, 1, 4], [16, 0, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dark: { shade: .4, sub: .8, lurch: "X.......X.......", drop: 2, shadow: [1] },
+  mix: { bed: .85, groove: .85, motion: .65, lead: .9 }, echo: .35, reverb: .7,
+};
 // The Aeromantle (Tim, 2026-12-18: the same brief; "slithering, eerie and grand"): C# Phrygian. Low strings churn a 3+3+2 figure, a cello
 // crawls the melody up and down by half and whole steps, the choir and a trembling string pad open out grandly over it, and a dulcimer
 // turns like water. Understated: a shadow a half-step over each chord, two drone voices beating, held notes that sag, an "oh" choir.
@@ -1732,6 +1755,8 @@ export const LINER_NOTES = [
     story: "Measured and square, four bars of four and never a step out of line. A bell and a harpsichord lay out the grid, the horn states a plain four-note figure and the cello answers it back to front, as a face folds back on its hinge, and the strings and choir open out wide when it does. Under it something heavy is set down on every beat, and before each cadence the music hangs for a moment, the way the net hangs before it slams." },
   { id: "emptyCongregation", beast: "The Wandering Belfry", title: "The Empty Congregation", moment: "A bell ringing where there is no tower, and then the tower coming over the rise", feel: "awe", menace: "overt",
     story: "A hymn with nobody singing it. A bell strikes the hour and lets it ring out, the choir holds chords that keep reaching for home and never arrive, and a horn and a cello trade a slow four-step figure, each note a stone foot set down. The drums tread with it, heavy on every beat, and before each phrase closes the music stops for a breath, the way a bell hangs between one stroke and the next." },
+  { id: "longShadow", beast: "The Gnomon", title: "The Hand That Counts", moment: "A shadow on the ground that turns the wrong way against the sun", feel: "awe", menace: "overt",
+    story: "A clock you are standing inside. A harpsichord ticks the seconds, and a horn and a dulcimer climb five steps and stop, five counts and then the bite. The choir holds a bright chord and a cello keeps pulling it down a half step, the light giving way to the dark and coming back. The drums strike once a bar, like an hour, and before each phrase ends everything falls silent for a beat, the way the shadow closes before it bites." },
   { id: "farAboveTheTide", beast: "The Aeromantle", title: "Ink and Ether", moment: "The great octopus crawling up out of the unknown", feel: "awe", menace: "understated",
     story: "Something vast and many-armed, and nobody's map has it. Low strings churn in an uneven three-three-two, a cello crawls the tune up and down by half steps, and a choir and a trembling string pad open out grandly above it. A note always hides a half step above each chord, two low voices beat slowly against each other, and the long notes sag, as if the music cannot quite keep its shape." },
   { id: "farAboveTheTideSea", beast: "The Aeromantle", title: "Ink and Ether (Undertow)", moment: "The Aeromantle swimming, a shape under the water", feel: "awe", menace: "understated",

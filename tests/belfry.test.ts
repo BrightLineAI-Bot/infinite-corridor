@@ -39,7 +39,7 @@ function fire(id, o: any = {}) {
 
 // ------------------------------------------------------------------------------------------------ the catalogue and the pool row
 test('the catalogue: last world-beast row at chance 0, ring 6+, Aperture 6, home the old keeps, never passing or called by a lair; a unique pack entry', () => {
-  assert.equal(WORLD_BEAST_IDS.at(-1), BELFRY_ID, 'listed last'); const B = WORLD_BEASTS.belfry; assert.equal(B, BELFRY_PROFILE);
+  assert.equal(WORLD_BEAST_IDS.at(-2), BELFRY_ID, 'listed last but the Gnomon (2026-12-28), which joined after it'); const B = WORLD_BEASTS.belfry; assert.equal(B, BELFRY_PROFILE);
   assert.equal(B.chance, 0); assert.equal(B.minDepth, 6); assert.equal(B.home, 'keeps'); assert.equal(B.kind, BELFRY_KIND);
   assert.equal(BEAST_APERTURE.belfry, BELFRY_APERTURE); assert.equal(BELFRY_APERTURE, 6);
   assert.ok(PASSING.not.includes('belfry') && PLACEMENT.bigBeasts.includes('belfry') && WAYMARK_GUIDES.lairSkip.includes('belfry'));
@@ -164,7 +164,7 @@ test('exact resume: a reload resumes no move or hold; its rings, bolts and stone
 // its one fresh member, the Unfolder).
 function oldPoolClaim(save, rx, ry, free, ground = () => true, v = poolVersion(save), fresh = false) {
   const FRESH = ['unfolder'];
-  const ids = WORLD_BEAST_IDS.filter((id) => id !== BELFRY_ID && poolEligible(save, id, rx, ry)), r = poolRoll(save, rx, ry);
+  const ids = WORLD_BEAST_IDS.filter((id) => id !== BELFRY_ID && id !== 'gnomon' /* joined after (2026-12-28), at POOL version 4 */ && poolEligible(save, id, rx, ry)), r = poolRoll(save, rx, ry);
   if (!ids.length || r >= poolTotal(save, ids, free, rx, ry)) return null;
   const here = ids.filter(ground); if (!here.length || r >= poolTotal(save, here, free, rx, ry)) return null;
   const open = here.filter(free), base = open.filter((id) => !POOL_LATE.includes(id) && !FRESH.includes(id));
@@ -177,7 +177,7 @@ function oldPoolClaim(save, rx, ry, free, ground = () => true, v = poolVersion(s
   return pick;
 }
 test('the pool at version 2 (pinned; version 3 roams: tests/boss-roam.test.ts): every section a journey has entered rolls exactly as before; on fresh ground it takes about its share (more in keep country), and every other section goes to the beast it went to before; the rates of the others hold', () => {
-  assert.deepEqual(POOL_FRESH_IDS, ['unfolder', 'belfry']); assert.equal(POOL_FRESH.belfry, BELFRY_POOL); assert.equal(POOL.version, 3, 'the roam (2026-12-27; tests/boss-roam.test.ts): this test pins version 2, the fresh-ground rule');
+  assert.deepEqual(POOL_FRESH_IDS, ['unfolder', 'belfry']); assert.equal(POOL_FRESH.belfry, BELFRY_POOL); assert.equal(POOL.version, 4, 'the Gnomon (2026-12-28; tests/gnomon.test.ts) after the roam (2026-12-27; tests/boss-roam.test.ts): this test pins version 2, the fresh-ground rule');
   const s: any = freshSave(); s.seed = 'BEL-POOL'; ensureWorldBeasts(s); s.perception.aperture = 39652; const free = () => true;
   let claims = 0, mine = 0, changed = 0, castle = 0, castleMine = 0; const before = {}, after = {};
   for (let rx = 6; rx < 86; rx++) for (let ry = -25; ry < 25; ry++) {
