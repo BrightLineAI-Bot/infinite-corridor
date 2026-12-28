@@ -119,7 +119,7 @@ test('the Lantern glows outdoors under a night sky, not by day', () => {
   assert.equal(lanternNightReach(lit, false), 1, 'by day nothing changes'); assert.equal(lanternNightReach(shut, true), 1);
   assert.ok(LANTERN.night.glow > 0 && LANTERN.night.glow <= LANTERN.glow * 1.2, 'a soft glow');
   const rd = readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8'), cv = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8');
-  assert.match(rd, /else if \(!closeViewCapturing\(\) && outdoorNight\(g\) && lanternIsLit\(g\.save\)\) drawLanternGlow\(ctx, \(p\.x \+ \.5\) \* s, \(p\.y \+ \.55 - viewLift\) \* s, s, LANTERN\.night\.glow\)/);
+  assert.match(rd, /else if \(!closeViewCapturing\(\) && outdoorNight\(g\) && lanternIsLit\(g\.save\)\) drawLanternGlow\(ctx, \(p\.x \+ \.5\) \* s, \(p\.y \+ \.55 - viewLift\) \* s, s \* lanternScale\(g\.save\), LANTERN\.night\.glow\)/); // (2026-12-28: the Spinner's Lantern helmet scales the glow, boss-helmet-looks.ts HELMET_SIGHT)
   assert.match(cv, /lanternReach\(g\.save, g\.area\) \* lanternNightReach\(g\.save, outdoorNight\(g\)\)/);
 });
 
