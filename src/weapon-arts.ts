@@ -391,8 +391,8 @@ export function fireWeaponArt(game, now, held = 0) {
 // way, the window it has reached. One reused record (no allocation). heraldSpendCharge: the charge is spent as a release spends
 // it (the presses start over, Rapid Reload reads it), with no throw, no pose and no javelin: the volley rides with the flight.
 // Forestroke's full ring (Tim, 2026-12-28: "Forestroke will give you all four of them"): a window of its own, `window`, whose rows
-// are herald.ts HERALD.volley.rows[window] (the perfect count) at the perfect share; it does not plant (HERALD.plant.full leaves it
-// out: planting stays the timed perfect hold's). A hold that reaches the perfect window or overcharges is judged as it is.
+// are herald.ts HERALD.volley.rows[window] (the perfect count) at the perfect share; it plants HERALD.plant.primed of
+// them (planting the most stays the timed perfect hold's). A hold that reaches the perfect window or overcharges is judged as it is.
 export const HERALD_FULL = Object.freeze({ window: "primed", message: "Forestroke: the Herald's volley is armed, full.", release: "Forestroke's full volley!" });
 const W_RANK = { early: 0, late: 1, primed: 2, perfect: 3, overcharge: 3 };
 const HW = { w: "early", share: 0 };

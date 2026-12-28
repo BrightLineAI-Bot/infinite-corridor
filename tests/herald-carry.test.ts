@@ -3,7 +3,7 @@
 // Gatling salvo ("bang bang bang bang, then 4 more after") and Forestroke arming the ring full.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HERALD, heraldSpearsLive, heraldPlantedLive, savedHeraldFlight, restoreHeraldFlight, savedHeraldSalvo, restoreHeraldSalvo, drawHerald } from '../src/herald.ts';
+import { HERALD, heraldPlantCount, heraldSpearsLive, heraldPlantedLive, savedHeraldFlight, restoreHeraldFlight, savedHeraldSalvo, restoreHeraldSalvo, drawHerald } from '../src/herald.ts';
 import { MOVEMENT_MASTERY } from '../src/movement-mastery.ts';
 import { WEAPON_ARTS, HERALD_ART, HERALD_FULL, fireWeaponArt, artLack } from '../src/weapon-arts.ts';
 import { ensureLattice } from '../src/transit-lattice.ts';
@@ -44,7 +44,7 @@ test('a dash while armed carries the volley: the rows ride with her and fly at f
     const ahead = g.herald.spears.filter((q) => q.on && q.carry === 1).every((q) => q.x > p.x + .5); assert.ok(ahead, `${label}: the first row ahead of her`);
     while (g.heraldFlight) frame(g, clock); idle(g, clock, salvoFrames(n));
     assert.equal(g.herald.shots, 2 * n, `${label}: both rows fired`); assert.equal(carried(g), 0); assert.equal(g.herald.carry.on, false);
-    assert.equal(heraldPlantedLive(g) > 0, w === 'perfect', `${label}: plants only at the perfect window`);
+    assert.equal(heraldPlantedLive(g), heraldPlantCount(w, 2 * n), `${label}: plants its share`); assert.equal(g.herald.plants, heraldPlantCount(w, 2 * n));
   }
 });
 
@@ -91,20 +91,20 @@ test('a release without a dash is unchanged: the standing volley, no thrust, no 
     assert.ok(!g2.weaponArts.windup.on && !g2.weaponArts.shots.some((s) => s.on && s.kind === 'javelin'), 'a carried volley throws no javelin'); }
 });
 
-test('Forestroke arms the ring full: four a row (no planting) standing, or carried with a dash; Cinder Javelin adds its spear', () => {
+test('Forestroke arms the ring full: four a row (planting two) standing, or carried with a dash; Cinder Javelin adds its spear', () => {
   for (const jav of [false, true]) {
     const { g, clock } = arena({ passives: jav ? [M.key, JAV] : [M.key], foes: [[15, 10]] }); idle(g, clock, 2); const n = V.rows[HERALD_FULL.window] + (jav ? HERALD.javelin.rowExtra : 0);
-    assert.equal(V.rows[HERALD_FULL.window], V.rows.perfect); assert.ok(!HERALD.plant.full.includes(HERALD_FULL.window), 'Forestroke\'s full ring does not plant');
+    assert.equal(V.rows[HERALD_FULL.window], V.rows.perfect); assert.ok(!HERALD.plant.full.includes(HERALD_FULL.window)); assert.equal(heraldPlantCount(HERALD_FULL.window, 2 * n), HERALD.plant.primed, 'Forestroke\'s full ring plants two');
     assert.equal(fireWeaponArt(g, clock.t, 0), true); assert.equal(g.weaponArts.armed, true); assert.equal(g.weaponArts.full, true); assert.equal(g.herald?.shots || 0, 0, 'armed, not fired');
     assert.equal(artLack(g, clock.t), null, 'full already: nothing more for Forestroke');
     idle(g, clock, 30); hold(g, clock, .3); frame(g, clock); idle(g, clock, salvoFrames(n));
-    assert.equal(g.herald.shots, 2 * n, 'let go early, standing: the full count'); assert.equal(heraldPlantedLive(g), 0); assert.equal(g.weaponArts.full, false);
-    idle(g, clock, 60); g.herald.shots = 0; assert.equal(fireWeaponArt(g, clock.t, 0), true); frame(g, clock, { dodge: true, x: 1, y: 0 });
-    assert.equal(g.heraldFlight?.carry?.n, n, 'carried with a dash, full'); assert.equal(g.heraldFlight.carry.plant, false); assert.equal(g.weaponArts.full, false);
-    while (g.heraldFlight) frame(g, clock); idle(g, clock, salvoFrames(n)); assert.equal(g.herald.shots, 2 * n);
+    assert.equal(g.herald.shots, 2 * n, 'let go early, standing: the full count'); assert.equal(g.herald.plants, HERALD.plant.primed, 'two planted'); assert.equal(g.weaponArts.full, false);
+    idle(g, clock, 60); g.herald.shots = 0; g.herald.plants = 0; assert.equal(fireWeaponArt(g, clock.t, 0), true); frame(g, clock, { dodge: true, x: 1, y: 0 });
+    assert.equal(g.heraldFlight?.carry?.n, n, 'carried with a dash, full'); assert.equal(g.heraldFlight.carry.plant, HERALD.plant.primed); assert.equal(g.weaponArts.full, false);
+    while (g.heraldFlight) frame(g, clock); idle(g, clock, salvoFrames(n)); assert.equal(g.herald.shots, 2 * n); assert.equal(g.herald.plants, HERALD.plant.primed, 'carried: two planted');
   }
   { const { g, clock } = arena({ foes: [[15, 10]] }); idle(g, clock, 2); fireWeaponArt(g, clock.t, 0); idle(g, clock, 30); hold(g, clock, 1.15); frame(g, clock); idle(g, clock, salvoFrames(4));
-    assert.ok(heraldPlantedLive(g) > 0, 'a perfect hold of a full ring still plants'); }
+    assert.equal(heraldPlantedLive(g), HERALD.plant.max, 'a perfect hold of a full ring plants the most'); }
 });
 
 test('pause and resume mid-carry: the carry is saved with the flight and its spears raised again; a salvo mid-way resumes on its beat', () => {
@@ -112,7 +112,7 @@ test('pause and resume mid-carry: the carry is saved with the flight and its spe
   assert.ok(g.heraldFlight?.carry); const ride = g.herald.spears.filter((q) => q.on && q.carry).map((q) => [q.x, q.y]);
   g.setPaused(true, clock.t); for (let i = 0; i < 20; i++) g.update(DT, input(), clock.t + i * 20);
   assert.deepEqual(g.herald.spears.filter((q) => q.on && q.carry).map((q) => [q.x, q.y]), ride, 'paused: held still');
-  const saved = savedHeraldFlight(g); assert.deepEqual(saved.carry, { n: V.rows.perfect, power: g.heraldFlight.carry.power, plant: true });
+  const saved = savedHeraldFlight(g); assert.deepEqual(saved.carry, { n: V.rows.perfect, power: g.heraldFlight.carry.power, plant: HERALD.plant.max });
   const save: any = deserializeSave(serializeSave(g.exportSnapshot(clock.t + 10))); assert.deepEqual(save.session.playerRuntime.heraldFlight, saved, 'saved in playerRuntime.heraldFlight');
   const back: any = new Game(save, clock.t + 1000); back.map = g.map; back.area = g.area; back.enemies = g.enemies.map((e) => ({ ...e })); back.setPaused?.(false, clock.t + 1000);
   assert.equal(restoreHeraldFlight(back, save.session.playerRuntime.heraldFlight), true); back.player.x = save.session.x; back.player.y = save.session.y;
@@ -163,4 +163,37 @@ test('the landing thrust\'s bonus (HERALD.thrust) is that one swing\'s only: nev
   assert.equal(g._heraldThrustMul, 0, 'the multiple is let go at once');
   idle(g, clock, 40); press(g, clock); assert.equal(g.pendingMeleeContact?.payload?.thrust, undefined, 'the next press has none'); const after = swing();
   assert.ok(after / plain < 1.3, `the next swing is plain, its combo step's own (${(after / plain).toFixed(2)})`);
+});
+
+test('planted spears scale with the charge: a share of five, at least two, five at perfect, Forestroke two; the pool of five, the oldest giving way', () => {
+  const P = HERALD.plant; assert.ok(Object.isFrozen(P.fraction) && P.min === 2 && P.max === 5 && HERALD.pools.planted === P.max);
+  assert.equal(heraldPlantCount('early', 4), 2); assert.equal(heraldPlantCount('late', 6), 4); assert.equal(heraldPlantCount('perfect', 8), 5); assert.equal(heraldPlantCount('overcharge', 10), 5);
+  assert.equal(heraldPlantCount('primed', 8), 2); assert.equal(heraldPlantCount('primed', 10), 2); assert.equal(heraldPlantCount('early', 1), 1, 'never more than it has'); assert.equal(heraldPlantCount('late', 0), 0);
+  assert.ok(heraldPlantCount('early', 10) >= P.min, 'at least two'); assert.ok([heraldPlantCount('early', 8), heraldPlantCount('late', 8), heraldPlantCount('perfect', 8)].every((v, i, a) => !i || v >= a[i - 1]), 'more charge, more planted');
+  for (const [secs, w] of [[.3, 'early'], [1.6, 'late'], [1.15, 'perfect']] as const) { // standing, each window
+    const { g, clock } = arena({ foes: [[14, 10]] }); arm(g, clock); hold(g, clock, secs); frame(g, clock); idle(g, clock, salvoFrames(4));
+    assert.equal(g.herald.plants, heraldPlantCount(w, 2 * V.rows[w]), `standing ${w}`); assert.equal(heraldPlantedLive(g), heraldPlantCount(w, 2 * V.rows[w])); }
+  // the javelin's perfect volley plants five; the next volley's two push the two oldest out, never past the pool
+  const { g, clock } = arena({ passives: [M.key, JAV], foes: [[13, 10]] }); arm(g, clock); hold(g, clock, 1.15); frame(g, clock); idle(g, clock, salvoFrames(5));
+  assert.equal(heraldPlantedLive(g), 5, 'a perfect volley with the Spear Throw: five'); assert.equal(g.herald.plants, 5, 'the first five of the salvo, no more');
+  const plants = g.herald.plants; g.weaponArts.armed = true; g.weaponArts.presses = WEAPON_ARTS.arm.presses; idle(g, clock, 2); hold(g, clock, .3); frame(g, clock); idle(g, clock, salvoFrames(3));
+  assert.equal(g.herald.plants - plants, heraldPlantCount('early', 6), 'two more planted'); assert.equal(heraldPlantedLive(g), 5, 'still five: the oldest gave way'); assert.equal(g.herald.planted.length, HERALD.pools.planted);
+  const ages = g.herald.planted.filter((q) => q.on).map((q) => q.age).sort((a, b) => a - b); assert.ok(ages[1] < ages[2] - .3, `the two newest replaced two of the first volley (${ages.map((a) => a.toFixed(2))})`);
+  // pause and resume: a salvo saved mid-way keeps its plant count
+  const { g: g3, clock: c3 } = arena({ foes: [[14, 10]] }); arm(g3, c3); hold(g3, c3, 1.6); frame(g3, c3); idle(g3, c3, 3); const sv = savedHeraldSalvo(g3); assert.equal(sv.plant, heraldPlantCount('late', 6));
+  const b3: any = new Game(deserializeSave(serializeSave(g3.exportSnapshot(c3.t))), c3.t + 1000); b3.map = g3.map; b3.area = g3.area; b3.enemies = g3.enemies.map((e) => ({ ...e })); b3.setPaused?.(false, c3.t + 1000);
+  assert.equal(restoreHeraldSalvo(b3, sv), true); const c4 = { t: c3.t + 1000 }; idle(b3, c4, salvoFrames(3)); const fired = (sv.row - 1) * sv.n + sv.i; assert.ok(fired > 0 && fired < sv.plant); assert.equal(b3.herald.plants, sv.plant - fired, 'the plants it still owed, after the resume');
+});
+
+test('a planted spear a new one displaces bursts: an area art blow of `burst.share` of its spear within `burst.radius`, a light burst; one a displaced spear', () => {
+  const B = HERALD.plant.burst; assert.ok(Object.isFrozen(B) && B.share > 0 && B.radius > HERALD.plant.radius - 1e-9);
+  const { g, clock } = arena({ foes: [[13, 10], [13, 11.2], [18, 18]] }); arm(g, clock); hold(g, clock, 1.15); frame(g, clock); idle(g, clock, salvoFrames(4));
+  assert.equal(heraldPlantedLive(g), HERALD.plant.max); assert.equal(g.herald.bursts, 0, 'nothing displaced yet');
+  const blows: any[] = [], art = g.artBlow.bind(g); g.artBlow = (e, amt, ...r) => { blows.push([e.id, amt, r[1]]); return art(e, amt, ...r); };
+  const power = g.herald.planted.find((q) => q.on).power;
+  g.weaponArts.armed = true; g.weaponArts.presses = WEAPON_ARTS.arm.presses; idle(g, clock, 2); hold(g, clock, .3); frame(g, clock); idle(g, clock, salvoFrames(3));
+  const n = heraldPlantCount('early', 4); assert.equal(g.herald.bursts, n, 'one burst a displaced spear (two)'); assert.equal(heraldPlantedLive(g), HERALD.plant.max);
+  const burstBlows = blows.filter((b) => Math.abs(b[1] - power * B.share) < 1e-6 && b[2] === B.stun); assert.ok(burstBlows.length >= n, `burst blows (${burstBlows.length})`);
+  assert.ok(burstBlows.every((b) => b[0] !== 'foe-2'), 'never past its radius');
+  assert.ok(n <= HERALD.plant.max, 'at most five a volley');
 });

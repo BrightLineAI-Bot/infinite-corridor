@@ -101,13 +101,13 @@ test('the charge arms a row and fires a double volley; an early release arms few
 });
 
 test('a full charge plants spears that pulse; a dodge whose pops land makes them pulse again, harder', () => {
-  const { g, p, clock } = arena({ foes: [[13, 10]], echoes: [BOSS_ECHO.caveIn.id] }); arm(g, clock); charge(g, clock, 1.15); idle(g, clock, 25);
-  assert.equal(heraldPlantedLive(g), HERALD.volley.rows.perfect, 'the first row planted'); assert.ok(g.herald.planted.filter((q) => q.on).every((q) => Math.hypot(q.x - 13.5, q.y - 10.45) < .6));
+  const { g, p, clock } = arena({ foes: [[13, 10]], echoes: [BOSS_ECHO.caveIn.id] }); arm(g, clock); charge(g, clock, 1.15); idle(g, clock, 45);
+  assert.equal(heraldPlantedLive(g), HERALD.plant.max, 'a perfect volley plants the most: five (2026-12-28)'); assert.ok(g.herald.planted.filter((q) => q.on).every((q) => Math.hypot(q.x - 13.5, q.y - 10.45) < .6));
   let a = dealt(g); idle(g, clock, Math.round(1 / DT)); assert.ok(dealt(g) > a, 'they pulse');
   p.masteryBurstAt = 0; p.x = 10; p.y = 10; a = dealt(g); dodge(g, clock, 1, 0); idle(g, clock, 18);
   assert.ok(g.herald.planted.some((q) => q.on && q.fed > 0) || dealt(g) - a > 0, 'fed'); assert.ok(p.masteryBurstAt > 0, 'the feed spent the burst clock');
   idle(g, clock, Math.round(HERALD.plant.life / DT) + 5); assert.equal(heraldPlantedLive(g), 0, 'they fade');
-  { const { g: g2, clock: c2 } = arena({ foes: [[13, 10]] }); arm(g2, c2); charge(g2, c2, .3); idle(g2, c2, 25); assert.equal(heraldPlantedLive(g2), 0, 'an early release never plants'); }
+  { const { g: g2, clock: c2 } = arena({ foes: [[13, 10]] }); arm(g2, c2); charge(g2, c2, .3); idle(g2, c2, 45); assert.equal(heraldPlantedLive(g2), HERALD.plant.min, 'an early release plants the fewest (2026-12-28: at least two)'); }
 });
 
 test('feathers: a dodge whose pops land looses great feathers that burst into small ones', () => {
