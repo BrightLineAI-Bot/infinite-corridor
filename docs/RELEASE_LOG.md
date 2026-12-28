@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1503 (this merge, #PR); production serves `r1501-545f70bf2e64`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1503 (this merge, #1182); production serves `r1501-545f70bf2e64`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1503 | Claude | claude/hail-glass / #PR | Stormwheel hailstones become glass; the Sidelong's struggle prompt removed | Merged (#PR); preview follows. |
+| 1503 | Claude | claude/hail-glass / #1182 | Stormwheel hailstones become glass; the Sidelong's struggle prompt removed | Merged (#1182); preview follows. |
 | 1502 | Claude | claude/mastery-polish / #1181 | Great hands rework; the Herald's charged dash and planted spears | Merged (#1181); preview follows. |
 | 1501 | Claude | claude/lava-trap-colour / #1180 | Lava traps: restore their disc colours | Merged (#1180); preview follows. |
 | 1500 | Claude | claude/guide-late-domains / #1179 | Waymark guides: the Long Dial never moves a guide host | Merged (#1179); preview follows. |
