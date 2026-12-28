@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1496 (this merge, #1174); production serves `r1485-bec67714fe03`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1497 (this merge, #1175); production serves `r1485-bec67714fe03`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1497 | Claude | claude/wallwright2 / #1175 | The Wallwright reworked: work site, demolition, traps, workers, roaming | Merged (#1175); preview follows. |
 | 1496 | Claude | claude/kite-spider / #1174 | The Kitefather reworked: spider-lighthouse, silk, bite, Spinner's Lantern | Merged (#1174); preview follows. |
 | 1495 | Claude | claude/wards-earned / #1173 | The wards earned from world beasts; Benison as a Divine Blessing | In flight. |
 | 1494 | Claude | claude/boss-forge / #1172 | The Boss Forge, phase 1: trophies, Snare and Peal rounds, past ring 500 | Merged (#1172); preview follows. |
