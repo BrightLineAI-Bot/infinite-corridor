@@ -13,11 +13,17 @@ import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, write
 
 const hex = (s) => parseInt(s.slice(1), 16), FO = SIDELONG_FORM;
 // a shade lighter than the Standard View's (the scene's fog and light grey a dark body to nothing)
-const COL = Object.freeze({ bark: hex("#8d887a"), barkDark: hex("#534f46"), barkLit: hex("#bab3a0"), lichen: hex("#9fb07a"), joint: hex("#cdc6b0"), head: hex("#6b665b"), crown: hex("#d6d0bd"), plate: hex("#ebe6d4"), claw: hex("#f2efe2"), fake: hex("#9a8fcc") }); // sidelong-render.ts SIDELONG_ART, lifted
+const COL = Object.freeze({ bark: hex("#8d887a"), barkDark: hex("#534f46"), barkLit: hex("#bab3a0"), lichen: hex("#9fb07a"), joint: hex("#cdc6b0"), head: hex("#6b665b"), crown: hex("#d6d0bd"), plate: hex("#ffe2a0"), claw: hex("#f2efe2"), fake: hex("#9a8fcc") }); // sidelong-render.ts SIDELONG_ART, lifted
 // Its budget (the beast slot's), emissive channels, the death's length, the arm segment's bind length, the unseen and near-camera fades
-// (the camera rides `cam` tiles behind her along her look: within `near` tiles of it the body is not drawn).
+// (the camera rides `cam` tiles behind her along her look: within `near` tiles of it the body is not drawn); its plates' light at most
+// `plateMax` (above 1 it runs white), lying open pulsing up by `openGlow` (was 1.3: it sat white-hot, its pulse lost under the cap).
 export const SIDELONG_CV = Object.freeze({ triangles: Object.freeze({ full: 5000, balanced: 3000, low: 1200 }), emit: Object.freeze({ plate: 1, fake: 2 }), deathMs: 3600,
-  armSeg: 1, unseen: .55, cam: 2.5, camZ: 3.2, near: 2, lens: 1.5, fakeGlow: .55, closeViewScale: 1 });
+  armSeg: 1, unseen: .55, cam: 2.5, camZ: 3.2, near: 2, lens: 1.5, fakeGlow: .55, closeViewScale: 1, plateMax: 1.05, openGlow: .75,
+  // its arms and hands (the AAA pass): a segment's root radius (`r0`, thinning `thin` a segment), its profile ([along, radius] of its
+  // length and r0: swelling near the root, pinched before the knuckle); the palm's half sizes; each finger's [spread (radians), length
+  // (tiles)], its three bones' shares (the balanced tier a coarser profile, `profileB`), its radius, its curl down at each knuckle and fan outward; the claw's length
+  hand: Object.freeze({ r0: .066, thin: .1, profile: Object.freeze([[0, .72], [.1, 1], [.3, .86], [.62, .48], [.86, .56], [1, .62]]), profileB: Object.freeze([[0, .72], [.14, 1], [.6, .48], [1, .62]]), palm: Object.freeze([.1, .075, .03]),
+    fingers: Object.freeze([Object.freeze([-.5, .42]), Object.freeze([-.16, .5]), Object.freeze([.18, .48]), Object.freeze([.95, .26])]), bones: Object.freeze([.45, .33, .22]), fingerR: .018, curl: .28, fan: .12, claw: .07 }) });
 const BODY = ["shin", "thigh", "spine", "back", "neck", "head"], ARMS = 6, FAKE = ["fLeg", "fBody", "fNeck", "fHead"];
 const NAMES = [...BODY]; for (let i = 0; i < ARMS; i++) for (let j = 0; j < SIDELONG_SEGS; j++) NAMES.push(`arm${i}_${j}`); NAMES.push(...FAKE);
 export const SIDELONG_SKELETON = defineSkeleton(NAMES.map((name) => ({ name, parent: null, at: [0, 0, 0] })));
@@ -39,7 +45,7 @@ function buildMesh(tier) {
   if (!low) for (let i = 0; i < 3; i++) mb.color(COL.barkDark).box({ at: [.2 + i * .3, (i % 2 ? .1 : -.1), .22], size: [.08, .06, .03], bevel: 0 });
   mb.bone("back").color(COL.bark).lathe({ at: [0, 0, 0], seg: full ? 12 : 8, minSeg: 6, rs: .9, rings: [[-.08, .25], [.3, .28], [.62, .23], [L[3] + .05, .15]] });
   mb.color(COL.barkLit).ellipsoid({ at: [.3, 0, .12], radius: [.35, .2, .16], rings: 3, seg: 8, minSeg: 5 }); // its lit hump
-  for (let i = 0; i < 4; i++) mb.color(COL.plate, E.plate).box({ at: [.08 + i * .22, 0, .27 - i * .02], size: [.1, .09 - i * .01, .05], taper: .4, bevel: full ? .3 : 0 });
+  for (let i = 0; i < 4; i++) mb.color(COL.plate, E.plate).box({ at: [.08 + i * .22, 0, .27 - i * .02], U: [-.35, 0, 1], size: [.11, .085 - i * .01, .06], taper: .7, skew: .05, bevel: full ? .3 : 0 }); // shingled scutes, leaning back down the ridge (the AAA pass: upright blocks read as boxes)
   if (!low) for (let i = 0; i < 5; i++) for (let sd = -1; sd <= 1; sd += 2) mb.color(COL.barkDark).box({ at: [-.05 + i * .2, sd * .17, .2], U: [0, sd * .7, 1], size: [.035, .03, .12 - i * .012], taper: .85, bevel: 0 }); // bark spurs either side of its ridge
   if (!low) for (let i = 0; i < (full ? 6 : 4); i++) { const f = .05 + i * .15, r = (i % 2 ? .12 : -.12), h = .35 + .15 * ((i * 5) % 3); mb.color(COL.lichen).box({ at: [f, r, -.2 - h / 2], size: [.025, .02, h / 2], taper: .6, bevel: 0 }); }
   // the neck and the long smooth eyeless head: a pale crown, a seam where a mouth would be
@@ -48,14 +54,25 @@ function buildMesh(tier) {
   mb.color(COL.crown).ellipsoid({ at: [L[5] * .35, 0, .08], radius: [L[5] * .5, .14, .12], rings: 4, seg: 8, minSeg: 5 }); // its smooth pale skull, no eyes
   mb.color(COL.crown).lathe({ at: [L[5] * 1.1, 0, -.02], seg: 6, minSeg: 4, rings: [[0, .06], [.35, 0]] }); // a long bill of a jaw
   mb.color(COL.barkDark).box({ at: [L[5] * .6, 0, -.11], size: [L[5] * .32, .016, .012], bevel: 0 });
-  // the arms: five segments each, a knuckle at each end, a long hand of three fingers and pale claws on the last
-  for (let i = 0; i < ARMS; i++) for (let j = 0; j < SIDELONG_SEGS; j++) { const s = SIDELONG_CV.armSeg, r0 = .07 * (1 - .1 * j), b = mb.bone(`arm${i}_${j}`);
-    b.color(j % 2 ? COL.bark : COL.barkDark).lathe({ at: [0, 0, 0], seg: full ? 7 : 5, minSeg: 4, caps: !low, rings: low ? [[0, r0], [s, r0 * .85]] : [[0, r0], [s * .2, r0 * .8], [s * .8, r0 * .75], [s, r0 * .9]] });
-    if (low) { if (j === SIDELONG_SEGS - 1) for (let f = -1; f <= 1; f++) { const a = f * .38; b.color(COL.claw).box({ at: [s + Math.cos(a) * .3, Math.sin(a) * .3, 0], F: [Math.cos(a), Math.sin(a), 0], size: [.3, .02, .018], bevel: 0 }); } continue; }
-    if (j < SIDELONG_SEGS - 1) b.color(COL.joint).ellipsoid({ at: [s, 0, 0], radius: [r0 * 1.1, r0 * 1.1, r0 * 1.1], rings: 2, seg: 6, minSeg: 4 });
-    else { b.color(COL.barkDark).ellipsoid({ at: [s * 1.04, 0, 0], radius: [.09, .07, .045], rings: 3, seg: 6, minSeg: 4 });
-      for (let f = -1; f <= 1; f++) { const a = f * .38, cf = Math.cos(a), sf = Math.sin(a); b.color(COL.barkDark).box({ at: [s * 1.04 + cf * .24, sf * .24, 0], F: [cf, sf, 0], size: [.22, .02, .018], taper: .3, bevel: 0 });
-        b.color(COL.claw).box({ at: [s * 1.04 + cf * .5, sf * .5, -.01], F: [cf, sf, -.4], size: [.06, .014, .012], taper: .7, bevel: 0 }); } } }
+  // the arms (the AAA pass, Tim 2026-12-28: "they look like tubes and pipes... weird, stretching, slender man-hands... extra joints"):
+  // each segment a sinewy limb, swelling near its root and pinched thin before the next knuckle, a pale tendon down its back, a knobbed
+  // knuckle cap at its far joint; the last carries a long hand: a narrow palm and four slender fingers of three bones each, curling,
+  // pale knuckle caps at their roots, claws at their tips (SIDELONG_CV.hand). The low tier keeps a plain taper and three fingers.
+  const H = SIDELONG_CV.hand;
+  for (let i = 0; i < ARMS; i++) for (let j = 0; j < SIDELONG_SEGS; j++) { const s = SIDELONG_CV.armSeg, r0 = H.r0 * (1 - H.thin * j), b = mb.bone(`arm${i}_${j}`), last = j === SIDELONG_SEGS - 1;
+    if (low) { b.color(j % 2 ? COL.bark : COL.barkDark).lathe({ at: [0, 0, 0], seg: 5, minSeg: 4, caps: false, rings: [[0, r0 * .8], [s * .25, r0], [s, r0 * .55]] });
+      if (last) for (let f = -1; f <= 1; f++) { const a = f * .38; b.color(COL.barkDark).box({ at: [s + Math.cos(a) * .3, Math.sin(a) * .3, -.03], F: [Math.cos(a), Math.sin(a), -.2], size: [.3, .02, .018], taper: .75, bevel: 0 }); } continue; } // thin dark fingers, tapering (pale prongs read as a rake)
+    b.color(j % 2 ? COL.bark : COL.barkDark).lathe({ at: [0, 0, 0], seg: 6, minSeg: 4, caps: false, smooth: true, rings: (full ? H.profile : H.profileB).map(([f, k]) => [s * f, r0 * k]) });
+    b.color(COL.barkLit).lathe({ at: [s * .12, 0, r0 * .62], seg: 4, minSeg: 4, caps: false, rings: [[0, r0 * .2], [s * .4, r0 * .26], [s * .74, r0 * .12]] }); // a tendon down its back
+    if (!last) { b.color(COL.joint).ellipsoid({ at: [s * .98, 0, r0 * .3], radius: [r0 * .9, r0 * .75, r0 * .7], rings: 2, seg: 5, minSeg: 4 }); continue; } // a knobbed knuckle
+    // the hand: a narrow palm past the wrist, four long fingers (three bones each, curling down), pale caps on their root knuckles
+    b.color(COL.barkDark).ellipsoid({ at: [s + H.palm[0], 0, 0], radius: [H.palm[0], H.palm[1], H.palm[2]], rings: 3, seg: 6, minSeg: 4 });
+    for (let k = 0; k < H.fingers.length; k++) { const [spread, len] = H.fingers[k]; let px = s + H.palm[0] * 1.7, py = Math.sin(spread) * H.palm[1] * 1.2, pz = 0, a = spread, pitch = 0;
+      const BN = H.bones; for (let q = 0; q < BN.length; q++) { const L = BN[q] * len, dx = Math.cos(a) * Math.cos(pitch), dy = Math.sin(a) * Math.cos(pitch), dz = -Math.sin(pitch), rr = H.fingerR * (1 - .25 * q);
+        b.color(q % 2 ? COL.bark : COL.barkDark).lathe({ at: [px, py, pz], F: [dx, dy, dz], U: [0, 0, 1], seg: 4, minSeg: 4, caps: false, rings: [[0, rr], [L, rr * .8]] });
+        if (q === 0 && full) b.color(COL.joint).ellipsoid({ at: [px, py, pz + rr * .4], radius: [rr * 1.5, rr * 1.4, rr * 1.2], rings: 2, seg: 4, minSeg: 4 });
+        px += dx * L; py += dy * L; pz += dz * L; pitch += H.curl; a += spread * H.fan; }
+      b.color(COL.claw).box({ at: [px, py, pz], F: [Math.cos(a) * Math.cos(pitch), Math.sin(a) * Math.cos(pitch), -Math.sin(pitch)], size: [H.claw, H.fingerR * .6, H.fingerR * .5], taper: .8, bevel: 0 }); } }
   // the false image: the same shape in four bones, a dusk glow (channel 2: its own fade)
   mb.bone("fLeg").color(COL.fake, E.fake).lathe({ at: [0, 0, 0], seg: 6, minSeg: 4, rings: [[0, .05], [FAKE_L[0], .1]] });
   mb.bone("fBody").color(COL.fake, E.fake).lathe({ at: [0, 0, 0], seg: full ? 10 : 7, minSeg: 5, rs: .85, rings: [[-.08, .12], [.5, .25], [1.1, .27], [FAKE_L[1], .14]] });
@@ -109,8 +126,8 @@ export function sampleSidelong(tr, e, env) {
   // how much of it is there: a flight fades it; unseen it is thin; near the camera (behind her, where it keeps) thinner still
   const fade = Number.isFinite(e.sdlFade) ? clamp01(e.sdlFade) : 1, whole = dead || !!e.sdlSeen || (Number(e.sdlExposed) || 0) > .3 || (Number(e.sdlStoop) || 0) > .05 || !Number.isFinite(e.sdlFade);
   const Fr = tr.frame, tier = env.tier || "full", pulse = reduce ? 1 : .75 + .25 * Math.sin(t * 8), ex = clamp01(Number(e.sdlExposed) || 0), seen = !!e.sdlSeen;
-  const glow = Math.max(seen ? .5 + .5 * clamp01(Number(e.sdlCaught) || 0) : 0, ex * pulse * 1.3);
-  Fr.emitK[0] = dead ? 0 : .45 + glow; Fr.emitK[1] = SIDELONG_CV.fakeGlow * (reduce ? 1 : .85 + .15 * Math.sin(t * 7)); Fr.emitK[2] = Fr.emitK[3] = 0;
+  const glow = Math.max(seen ? .5 + .5 * clamp01(Number(e.sdlCaught) || 0) : 0, ex * pulse * SIDELONG_CV.openGlow);
+  Fr.emitK[0] = dead ? 0 : Math.min(SIDELONG_CV.plateMax, .45 + glow); // (the AAA pass: capped, so the plates glow warm bone, never white-hot boxes) Fr.emitK[1] = SIDELONG_CV.fakeGlow * (reduce ? 1 : .85 + .15 * Math.sin(t * 7)); Fr.emitK[2] = Fr.emitK[3] = 0;
   let reaching = false; for (const R of S.arms) if (R.on && R.mode > 0 && !R.img) reaching = true; // a reaching arm is solid: that is the blow coming
   const real = fade * (whole || reaching || near ? 1 : SIDELONG_CV.unseen) * (dead ? 1 - clamp01((death - .7) / .3) : 1);
   const fakeA = F.on ? clamp01(Number(e.sdlFake) || 0) * (e.sdlFakeSeen ? .9 : SIDELONG_VIEW.unseenAlpha) : 0;

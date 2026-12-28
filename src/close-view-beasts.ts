@@ -195,13 +195,13 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   belfry: Object.freeze({ mesh: (tier) => belfryMesh(tier), createTrack: createBelfryTrack, sample: sampleBelfry }),
   // the Gnomon: its shaft and blade, two suns, its plinth and twelve hour stones, root bones laid from its shared pose (gnomon-rig.ts). A world beast.
   // the Stormwheel: its heart, six hailstones, twelve cloud puffs and two funnels, root bones laid from its shared pose (stormwheel-rig.ts). A world beast.
-  stormwheel: Object.freeze({ mesh: (tier) => stormwheelMesh(tier), createTrack: createStormwheelTrack, sample: sampleStormwheel }),
+  stormwheel: Object.freeze({ mesh: (tier) => stormwheelMesh(tier), createTrack: createStormwheelTrack, sample: sampleStormwheel, offscreen: true }), // offscreen: its ring, funnels and whirls stand all round her, so it is drawn though its heart's card is out of view
   gnomon: Object.freeze({ mesh: (tier) => gnomonMesh(tier), createTrack: createGnomonTrack, sample: sampleGnomon }),
   // the Lodestar Keel: its hull, four fins, six root chains of three and its eye, root bones laid from its pose contract (lodestar-keel-moves.ts). A world beast.
   lodestarKeel: Object.freeze({ mesh: (tier) => keelMesh(tier), createTrack: createKeelTrack, sample: sampleKeel }),
   keelFlyer: Object.freeze({ mesh: (tier) => keelFlyerMesh(tier), createTrack: createKeelFlyerTrack, sample: sampleKeelFlyer, minion: true, get scale() { return FLYER_CV.closeViewScale; } }), // its jetpack flyers: small bodies in the minion allowance
   // the Errata: its True Page and 39 sheaves of pages, each riding one card of its swarm (page-swarm.ts, errata-moves.ts). A world beast.
-  errata: Object.freeze({ mesh: (tier) => errataMesh(tier), createTrack: createErrataTrack, sample: sampleErrata }),
+  errata: Object.freeze({ mesh: (tier) => errataMesh(tier), createTrack: createErrataTrack, sample: sampleErrata, offscreen: true }), // offscreen: its swarm's walls, whirl and hands stand round her, so it is drawn though its page's card is out of view
   // the Sidelong: six body bones, six arms of five and its false image's four, laid along the pose both views share (sidelong-rig.ts). A world beast.
   // `offscreen`: its body keeps behind the camera, so it is admitted even when its card is culled (close-view.ts admitBeasts)
   sidelong: Object.freeze({ mesh: (tier) => sidelongMesh(tier), createTrack: createSidelongTrack, sample: sampleSidelong, offscreen: true }),

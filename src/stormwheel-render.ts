@@ -296,22 +296,30 @@ export function drawEyewall(ctx, S, player, s, now, quiet = false) {
 // `g._storm` (stormwheel-hooks.ts stormFrontTick). `s` the tile's size (Close View: a nominal one), `quality` the weather budget's tier
 // ("low" draws a lighter storm). Rain driven on the storm's wind, gusts, hail, the sky darkened; in the eye only a drizzle at its edge;
 // lightning: the whole sky flashes in the storm, the horizon toward it while its thunder carries; hail striking round her as it stings.
-export const STORM_WEATHER = Object.freeze({ rain: Object.freeze({ full: 110, balanced: 70, low: 34 }), gusts: 7, hail: Object.freeze({ full: 26, balanced: 16, low: 8 }), leaves: 6, calm: .12, shelter: .55 });
+// (the AAA pass, 2026-12-28) sheets: broad veils of rain sweeping across with the wind (`n` on full and balanced, `alpha`, `width` of the
+// screen, `speed` screens a second); gust: while a real gust pushes her (game._storm.gust) the wind's strokes run `lit` bright, `more` of
+// them, `wide` pixels, and the rain leans `lean` harder
+export const STORM_WEATHER = Object.freeze({ rain: Object.freeze({ full: 110, balanced: 70, low: 34 }), gusts: 7, hail: Object.freeze({ full: 26, balanced: 16, low: 8 }), leaves: 6, calm: .12, shelter: .55,
+  sheets: Object.freeze({ n: 3, alpha: .12, width: .28, speed: .22 }), gust: Object.freeze({ lit: .55, more: 6, wide: 3.4, lean: 1.6 }) });
 export function drawStormWeather(ctx, g, w, h, s, now, quality = "full", quiet = false) {
   const S = g?._storm; if (!S || (!S.on && !(S.heard && S.flash > 0))) return false; const t = quiet ? 0 : now / 1000, W = STORM_WEATHER, B = S.on ? STORM_FRONT.bands[S.band] : null;
   ctx.save();
   if (!S.on) { // the horizon toward it: a flash low on that side of the screen
     const k = S.flash * .5, x = w / 2 + S.fx * w * .55, y = h / 2 + S.fy * h * .55; ctx.fillStyle = rp(GLOW, .18 * k); ctx.beginPath(); ctx.ellipse(x, y, w * .7, h * .45, 0, 0, TAU); ctx.fill(); ctx.fillStyle = rp(WHITE, .22 * k); ctx.beginPath(); ctx.ellipse(x, y, w * .4, h * .25, 0, 0, TAU); ctx.fill(); ctx.restore(); return true; }
-  const k = (S.calm ? W.calm : 1) * (S.shelter ? W.shelter : 1), wx = Math.cos(S.wind), wy = Math.sin(S.wind), slant = wx * .55, tier = quality === "low" ? "low" : quality === "balanced" ? "balanced" : "full";
+  const k = (S.calm ? W.calm : 1) * (S.shelter ? W.shelter : 1), gu = S.gust && !S.calm && !S.shelter ? 1 : 0, wx = Math.cos(S.wind), wy = Math.sin(S.wind), slant = wx * .55 * (1 + (W.gust.lean - 1) * gu), tier = quality === "low" ? "low" : quality === "balanced" ? "balanced" : "full";
   ctx.fillStyle = rp(DARK, B.dark * (S.calm ? .4 : 1)); ctx.fillRect(0, 0, w, h);
+  // sheets of rain: broad veils leaning with the wind, sweeping across
+  if (tier !== "low" && !S.calm) { const V = W.sheets, sw = w * V.width; ctx.fillStyle = rp(GREY, V.alpha * k * B.rain); // grey veils (white ones read as shafts of light)
+    for (let i = 0; i < V.n; i++) { const ph = ((t * V.speed * (1 + .3 * i) + i * .37) % 1), x0 = (wx >= 0 ? ph : 1 - ph) * (w + sw * 2 + h * Math.abs(slant)) - sw - (wx >= 0 ? h * Math.abs(slant) : 0);
+      ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + sw, 0); ctx.lineTo(x0 + sw + slant * h, h); ctx.lineTo(x0 + slant * h, h); ctx.closePath(); ctx.fill(); } }
   // rain, driven
   const nr = Math.round(W.rain[tier] * B.rain * k), len = 22 + 10 * B.wind; ctx.strokeStyle = A.rain; ctx.lineWidth = 1.5; ctx.globalAlpha *= .7; ctx.beginPath();
   for (let i = 0; i < nr; i++) { const j = i % RN, fx = RAIN[j * 3], fy = RAIN[j * 3 + 1], ph = RAIN[j * 3 + 2], f = (fy + t * (1.6 + ph)) % 1, x = (((fx * (w + 120) + slant * f * h) % (w + 120)) + w + 120) % (w + 120) - 60, y = f * (h + 60) - 30;
     ctx.moveTo(x, y); ctx.lineTo(x + slant * len, y + len); }
   ctx.stroke(); ctx.globalAlpha /= .7;
   // gusts: long pale strokes running with the wind
-  if (!S.calm) { ctx.strokeStyle = rp(WHITE, .2 * B.wind); ctx.lineWidth = 2.2; ctx.beginPath();
-    for (let i = 0; i < W.gusts; i++) { const ph = (t * (.35 + .07 * i) + i * .29) % 1, cx = w * (RAIN[i * 3] * 1.4 - .2) + wx * (ph - .5) * w * 1.4, cy = h * (RAIN[i * 3 + 1] * 1.2 - .1) + wy * (ph - .5) * h * 1.4, L = w * .22;
+  if (!S.calm) { ctx.strokeStyle = rp(WHITE, (.2 + (W.gust.lit - .2) * gu) * B.wind); ctx.lineWidth = gu ? W.gust.wide : 2.2; ctx.beginPath();
+    for (let i = 0; i < W.gusts + W.gust.more * gu; i++) { const ph = (t * (.35 + .07 * i) + i * .29) % 1, cx = w * (RAIN[i * 3] * 1.4 - .2) + wx * (ph - .5) * w * 1.4, cy = h * (RAIN[i * 3 + 1] * 1.2 - .1) + wy * (ph - .5) * h * 1.4, L = w * .22;
       ctx.moveTo(cx - wx * L, cy - wy * L); ctx.quadraticCurveTo(cx - wy * 14, cy + wx * 14, cx + wx * L, cy + wy * L); } ctx.stroke();
     // leaves and twigs whirled past
     ctx.fillStyle = A.leaf; for (let i = 0; i < W.leaves * B.wind; i++) { const ph = (t * (.5 + .1 * i) + i * .41) % 1, x = ((RAIN[i * 3 + 2] * w + wx * ph * w * 1.6) % w + w) % w, y = ((RAIN[i * 3 + 1] * h + wy * ph * h * 1.6 + Math.sin(t * 4 + i) * 12) % h + h) % h; ctx.beginPath(); ctx.ellipse(x, y, 3.2, 1.4, t * 6 + i, 0, TAU); ctx.fill(); } }
@@ -333,7 +341,8 @@ export function drawStormWeather(ctx, g, w, h, s, now, quality = "full", quiet =
 // round the claim: stormFrontCentre), a turning spiral with a pale eye over the claimed section, a few smaller clouds round it, a bolt
 // now and then; a small label once the Atlas is zoomed in. `view`: the Atlas's { x, y, panX, panY, zoom } (main.ts mapView); `cell`
 // a section's size in pixels. Drawing only.
-export const STORM_ATLAS = Object.freeze({ clip: 4, alpha: .86, radius: 1.25, lobes: 9, satellites: 4, satR: .5, satAt: Object.freeze([1.55, 2.2]), eye: .16, label: "The Stormwheel" });
+// (the AAA pass) rim: the lobes' lit rims, bands: the spiral bands' white, halo: the eye's cold halo (of its radius)
+export const STORM_ATLAS = Object.freeze({ clip: 4, alpha: .86, radius: 1.25, lobes: 9, satellites: 4, satR: .5, satAt: Object.freeze([1.55, 2.2]), eye: .16, label: "The Stormwheel", rim: .35, bands: .3, halo: 1.9 });
 const ATLAS_C = { x: 0, y: 0 }, ATLAS_MEMO = stormFrontMemo();
 export function drawStormAtlas(ctx, save, w, h, cell, view, now) {
   const q = save?.worldBeasts?.[STORMWHEEL_ID], a = q?.active; if (!a || a.retreat || a.dungeon || !Number.isInteger(a.rx) || !Number.isInteger(a.ry)) return false;
@@ -356,14 +365,15 @@ export function drawStormAtlas(ctx, save, w, h, cell, view, now) {
   ctx.fillStyle = rp(DARK, .3); ctx.beginPath(); ctx.ellipse(cx, cy + R * .15, R * 1.15, R * .95, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = A.cloud; ctx.beginPath(); ctx.arc(cx, cy, R * .82, 0, TAU); ctx.fill();
   for (let i = 0; i < V.lobes; i++) { const ang = -t * .25 + i * TAU / V.lobes, x = cx + Math.cos(ang) * R * .8, y = cy + Math.sin(ang) * R * .8, r = R * (.3 + .06 * (i % 3));
-    ctx.fillStyle = i % 2 ? A.cloudMid : A.cloud; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.fillStyle = A.cloudTop; ctx.beginPath(); ctx.arc(x - r * .25, y - r * .3, r * .45, 0, TAU); ctx.fill(); }
-  ctx.strokeStyle = rp(GREY, .7); ctx.lineWidth = Math.max(1.5, cell * .03); ctx.beginPath();
+    ctx.fillStyle = i % 2 ? A.cloudMid : A.cloud; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.fillStyle = A.cloudTop; ctx.beginPath(); ctx.arc(x - r * .25, y - r * .3, r * .45, 0, TAU); ctx.fill();
+    ctx.strokeStyle = rp(WHITE, V.rim); ctx.lineWidth = Math.max(1, cell * .02); ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 1.05, Math.PI * 1.85); ctx.stroke(); } // a lit rim, so it reads as cloud on the Atlas's dark
+  ctx.strokeStyle = rp(WHITE, V.bands); ctx.lineWidth = Math.max(1.5, cell * .035); ctx.beginPath();
   for (let i = 0; i < 3; i++) { const a0 = -t * .25 + i * TAU / 3; ctx.moveTo(cx + Math.cos(a0) * R * .78, cy + Math.sin(a0) * R * .78); for (let k = 1; k <= 8; k++) { const f = k / 8, ang = a0 + f * 2.2, rr = R * (.78 - .62 * f); ctx.lineTo(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr); } } ctx.stroke();
   // the eye, over the claimed section: the calm (and the beast in it)
-  const E = at(a.rx, a.ry, FLY), er = cell * V.eye; ctx.fillStyle = rp(ICE, .9); ctx.beginPath(); ctx.arc(E.x, E.y, er, 0, TAU); ctx.fill(); ctx.strokeStyle = A.heartCore; ctx.lineWidth = Math.max(1, cell * .02); ctx.stroke();
+  const E = at(a.rx, a.ry, FLY), er = cell * V.eye; ctx.fillStyle = rp(ICE, .22); ctx.beginPath(); ctx.arc(E.x, E.y, er * V.halo, 0, TAU); ctx.fill(); ctx.fillStyle = rp(ICE, .9); ctx.beginPath(); ctx.arc(E.x, E.y, er, 0, TAU); ctx.fill(); ctx.strokeStyle = A.heartCore; ctx.lineWidth = Math.max(1, cell * .02); ctx.stroke();
   ctx.fillStyle = A.heartDark; ctx.beginPath(); ctx.moveTo(E.x, E.y - er * .75); ctx.lineTo(E.x + er * .45, E.y); ctx.lineTo(E.x, E.y + er * .75); ctx.lineTo(E.x - er * .45, E.y); ctx.closePath(); ctx.fill();
   // a bolt now and then
-  const fl = (t * .7) % 1; if (fl < .18) { const bx = cx + Math.cos(Math.floor(t * .7) * 2.4) * R * .55, by = cy + Math.sin(Math.floor(t * .7) * 2.4) * R * .4; ctx.strokeStyle = A.bolt; ctx.lineWidth = Math.max(1.5, cell * .03); ctx.beginPath(); ctx.moveTo(bx, by - R * .3); ctx.lineTo(bx - R * .1, by); ctx.lineTo(bx + R * .06, by + R * .02); ctx.lineTo(bx - R * .05, by + R * .35); ctx.stroke(); }
+  const fl = (t * .7) % 1; if (fl < .18) { const bx = cx + Math.cos(Math.floor(t * .7) * 2.4) * R * .55, by = cy + Math.sin(Math.floor(t * .7) * 2.4) * R * .4; for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? A.bolt : A.boltGlow; ctx.lineWidth = Math.max(1.5, cell * (pass ? .03 : .09)); ctx.beginPath(); ctx.moveTo(bx, by - R * .3); ctx.lineTo(bx - R * .1, by); ctx.lineTo(bx + R * .06, by + R * .02); ctx.lineTo(bx - R * .05, by + R * .35); ctx.stroke(); } }
   if (cell >= 60) { ctx.font = `bold ${Math.max(9, Math.round(cell * .12))}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.lineWidth = 3; ctx.strokeStyle = "#091018"; ctx.strokeText(V.label, cx, cy + R + cell * .12); ctx.fillStyle = A.heartLight; ctx.fillText(V.label, cx, cy + R + cell * .12); ctx.textAlign = "left"; }
   ctx.restore(); return true;
 }

@@ -4768,7 +4768,7 @@ export function resolveCloseViewPlayerFacing(trackYaw, desiredYaw, { elapsed = 0
 // each admitted beast's billboard is suppressed (its floor effects and telegraphs stay where they are drawn now). A slain
 // beast's track plays its death to the end from where it fell. Render-only: nothing here touches the game.
 const BEAST_SIGHT_FRAME = { far: Infinity }; // this frame's fog far edge, for a kept beast's distant mesh (CLOSE_VIEW_BEAST_SIGHT.lod)
-const BEAST_FADE = 2.4, BEAST_TARGET = { x: 0, y: 0 }, BEAST_ENV = { x: 0, y: 0, z: 0, scale: 1, now: 0, reduce: false, tier: 'full', target: BEAST_TARGET, dead: false, map: null, seat: NaN }; // seat: the Hitchcrown's, over its host's head (hitchSeatFor) // map: the ground under it (the Mimic Eye's skin may match it)
+const BEAST_FADE = 2.4, BEAST_TARGET = { x: 0, y: 0, cx: NaN, cy: NaN, cz: NaN }, /* cx, cy, cz: the camera's place (a body may thin what stands between it and her) */ BEAST_ENV = { x: 0, y: 0, z: 0, scale: 1, now: 0, reduce: false, tier: 'full', target: BEAST_TARGET, dead: false, map: null, seat: NaN }; // seat: the Hitchcrown's, over its host's head (hitchSeatFor) // map: the ground under it (the Mimic Eye's skin may match it)
 const DINO_ROCK_DRAW = Object.freeze({ from: 4.5, still: 1.6, size: .6, alpha: .92 }); // the dino duel's falling rock: from `from` tiles up, a disc `size` of its ring (drawn with the spell lights and shots)
 // Close View worm pass 2: small minions (the Tremor Worm's field tentacles: `minion` in the roster) count against their own allowance
 // (BEAST_SLOT.minion.maxMinions), so they never crowd a beast out of its slot; the frame's total stays bounded by both.
@@ -4783,7 +4783,7 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
   const B = MODEL_STATE.beasts, tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', maxB = g.area === 'dungeon' && g.map?.dinoWilds ? DINO_WILDS.closeView.beasts[tier] ?? BEAST_SLOT.maxBeasts : BEAST_SLOT.maxBeasts, /* the Bonewild: a few more skinned dinosaurs (dino-wilds.ts DINO_WILDS.closeView) */ maxM = BEAST_SLOT.minion.tierMinions?.[tier] ?? BEAST_SLOT.minion.maxMinions;
   // (Tim 2026-11-12: on the lowest setting the field tentacles keep their billboards: tierMinions.low is 0)
   B.count = 0; if (B.map !== g.map) { B.map = g.map; B.tracks.clear(); }
-  BEAST_TARGET.x = g.player.x; BEAST_TARGET.y = g.player.y;
+  BEAST_TARGET.x = g.player.x; BEAST_TARGET.y = g.player.y; BEAST_TARGET.cx = CAM.cx; BEAST_TARGET.cy = CAM.cy; BEAST_TARGET.cz = CAM.hc;
   let big = 0, small = 0, dc = 0, tc = 0, rc = 0, lc = 0, hc = 0, pc = 0; const maxH = SKY_HOST_SLOT.maxBodies[tier] ?? 3; // (hc: the Skylands' host, SKY_HOST_SLOT) // (lc: a lemur troupe, LEMUR_SLOT) // world beasts, their minions, the Gaunt (close-view-beasts.ts DUELIST_SLOT), a Triceratops herd (TRICERATOPS_SLOT) and the Foundry Bailiffs (BRUISER_SLOT) each have their own slots
   const full = (spec) => spec.host ? hc >= maxH : spec.herd ? tc >= TRICERATOPS_SLOT.maxBodies || tier === 'low' : spec.trio ? rc >= BRUISER_SLOT.maxBodies : spec.pair ? pc >= PAIR_SLOT.maxBodies : spec.troupe ? lc >= LEMUR_SLOT.maxBodies : spec.duelist ? dc >= DUELIST_SLOT.maxDuelists : spec.minion ? small >= maxM : big >= maxB, count = (spec) => { if (spec.host) hc++; else if (spec.herd) tc++; else if (spec.trio) rc++; else if (spec.pair) pc++; else if (spec.troupe) lc++; else if (spec.duelist) dc++; else if (spec.minion) small++; else big++; };
   const S = CLOSE_VIEW_BEAST_SIGHT, lodAt = BEAST_SIGHT_FRAME.far + S.lod;
