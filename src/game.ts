@@ -6052,9 +6052,9 @@ export class Game {
   heraldPop(x, y, now = this.lastUpdateNow || 0) { return heraldPop(this, x, y, now); }
   // Where a flight may be flown at all: on her feet on the ground (no jump, fall, glide, drone, wall, roof deck, boat, mount, robot,
   // Nimbus, water), outside the great buildings, the great trees and groves, the sky discs, the deep and the Pentagon's map.
-  heraldFlightAllowed(now = this.lastUpdateNow || 0) {
+  heraldFlightAllowed(now = this.lastUpdateNow || 0, riding = false) { // `riding`: the dodge's own Nimbus answer (onNimbus)
     const m = this.map; if (!m || m.building || m.canopy || m.groveAscent || m.skyDiscs || m.underwater || m.pentagon || m.landscape?.pentagon) return false;
-    if (now < (this.jumpUntil || 0) || this.fall || this.glide || this.droneLift || this.wallCling || this.mantle || this.plunge || this.standingDeck() || aboard(this.save) || this.mountRide?.() || this.mechUp() || this.swimming || nimbusRiding(this)) return false;
+    if (now < (this.jumpUntil || 0) || this.fall || this.glide || this.droneLift || this.wallCling || this.mantle || this.plunge || this.standingDeck() || aboard(this.save) || this.mountRide?.() || this.mechUp() || this.swimming || riding) return false;
     return true;
   }
   // The flight's end from (px, py) (positions) along (dx, dy) for `len` tiles (herald.ts HERALD.flight): walked in `step` samples,
@@ -15988,7 +15988,7 @@ export class Game {
       }
       if (r.ok) { const f = this.fall && this.fallApplies() && !this.aerialHeld() ? this.fall : null; if (f && f.rollT == null) f.rollT = Number(f.t) || 0; }
       if (r.ok) this.chainInto("dodge", now); // CHAIN: always allowed (no cooldown, no gap); the dodge sets its own speed
-      if (r.ok) heraldDash(this, now); // herald.ts: with the Cinder Pike and Movement Mastery the dodge is a flying dash (or null: the plain dodge)
+      if (r.ok) heraldDash(this, now, onNimbus); // herald.ts: with the Cinder Pike and Movement Mastery the dodge is a flying dash (or null: the plain dodge)
       if (r.ok) (this.dodgeShoved ||= []).length = 0; // DODGE_SHOVE: a new dodge may shove minor foes afresh (runtime only) // FALL.roll: the fall's first dodge is its landing-roll try, timed on the fall's own clock (saved with it)
       if (r.ok) { const logicalNow=now-(this.presentationPausedMs||0),prior=recentHeroPresentation(p,logicalNow,p.x,p.y),canonicalYaw=(yaw)=>Math.atan2(Math.sin(yaw),Math.cos(yaw));p.dodgeVisual = prior ? { facingYaw: canonicalYaw(prior.yaw), gaitPhase: prior.gaitPhase, moving: prior.speed > .01, speed: prior.speed, poseMs: prior.now } : { facingYaw: canonicalYaw(facingYaw), gaitPhase: (Number(p.walkPhase) || 0) * Math.PI, moving: Math.hypot(Number(x) || 0, Number(y) || 0) > .15, speed: Math.hypot(Number(x) || 0, Number(y) || 0) > .15 ? 2.4 : 0, poseMs: Math.max(0,logicalNow) }; }
       if (!r.ok && mired) { if (now >= (p.invulnerableUntil || 0)) { p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil((this.save.maxHp || p.maxHp || 100) * STAG.mire.exhaustedShare))); p.invulnerableUntil = now + 200; } this.message = "The mire drags at you, and you have nothing left to pull free with."; } // release 708 (Tim: "if you dodge while you have zero stamina in the mire, then you take damage")
