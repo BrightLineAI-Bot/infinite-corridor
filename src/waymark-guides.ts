@@ -47,7 +47,8 @@ export const GUIDE_SIGNALS = Object.fromEntries(GUIDE_KINDS.map((k) => [WAYMARK_
 
 // world.ts SETTLEMENTS (the two old towns), where this journey's frame puts them (settlements.ts oldTownAt; not world.ts, so
 // world.ts may import this module).
-const domainNear = (seed, rx, ry) => Object.keys(FAR_DOMAINS).some((id) => { const c = farDomainCentre(seed, id); return Math.abs(c.rx - rx) + Math.abs(c.ry - ry) <= WAYMARK_GUIDES.domainClear; });
+// A domain added after the guides were pinned (`late`, e.g. the Gnomon's Long Dial) never moves a guide host (release review, 2026-12-28).
+const domainNear = (seed, rx, ry) => Object.keys(FAR_DOMAINS).some((id) => { if (FAR_DOMAINS[id].late) return false; const c = farDomainCentre(seed, id); return Math.abs(c.rx - rx) + Math.abs(c.ry - ry) <= WAYMARK_GUIDES.domainClear; });
 // May (rx, ry) host a destination of `kind`? Cheap tests only (the kinds' bands never meet, so no section hosts two).
 export function guideHostable(seed, kind, rx, ry) {
   const K = WAYMARK_GUIDES.kinds[kind];

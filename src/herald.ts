@@ -137,8 +137,8 @@ const lockOf = (game) => { const t = typeof game.reachLock === "function" ? game
 
 // ---------------------------------------------------------------- flight
 // A dodge was accepted (game.ts): the flying dash and its spears. Returns the flight (or null: the plain dodge).
-export function heraldDash(game, now) {
-  if (!heraldOn(game) || typeof game.heraldPath !== "function" || !game.heraldFlightAllowed?.()) return null;
+export function heraldDash(game, now, riding = false) {
+  if (!heraldOn(game) || typeof game.heraldPath !== "function" || !game.heraldFlightAllowed?.(now, riding)) return null;
   const p = game.player, F = H.flight, ms = Math.max(60, (Number(p.dodgeUntil) || now) - now), x0 = p.x + .5, y0 = p.y + .45;
   let dx = Number(p.dodgeX) || 0, dy = Number(p.dodgeY) || 0; { const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m; }
   // her lock if it lies ahead of the dodge, else the nearest foe ahead

@@ -7,7 +7,19 @@
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
 
-## Unreleased — Movement Mastery: the great hands (Quandrix Staff) and the Herald (Cinder Pike)
+## Release 1501 — lava trap colours restored
+
+**CODE:** `main.ts drawNewTrap`'s lava disc uses `rgba(58,30,20,.533)` resting and `rgba(90,42,20,.6)` armed: the exact colours of the old `#3a1e1488` / `#5a2a1499`, which release bumps 1489, 1490 and 1500 had rewritten (the armed alpha fell to 0).
+
+**BOUNDARY:** presentation only. Colour literals that look like a release number must not be written as hex with the number in them.
+
+## Release 1500 — late far domains never move guide hosts
+
+**CODE:** `waymark-guides.ts domainNear` skips `FAR_DOMAINS[id].late` (today only `gnomon`, the Long Dial), as `machine-homeworld.ts` already does, so `guideHostable` (pinned at `guideVersion` 1) is unchanged from before the Long Dial existed. Test: `guide-late-domains.test.ts`.
+
+**BOUNDARY:** generation-preserving: on the live build no domain is `late`, so every journey's guide hosts are exactly as live. A guide may now sit within the Long Dial's clear radius; the dial's own land and dressing are unchanged.
+
+## Release 1499 — Movement Mastery: the great hands (Quandrix Staff) and the Herald (Cinder Pike)
 
 **CODE (the great hands):** `quandrix-staff.ts QUANDRIX.giant` (max 3, spawnGapMs 600, feedGapMs 450, levels 6, spawn 1, feed .6, speed .55, life 7, fade .6, yield 4; tick {every .5, share .1}; slam {speed 9, pass .25, passMax 8, radius 1.3, splash .25, combo .1, stun .4}; field {radius 2.4, pull 1.1, hug .55, maxPull 4}). Runtime pool `game.quandrix.giants` plus `summon`; `giantPop` (fed by `movement-mastery.ts` Pull → `Game.masteryHand`), `tickGiants`, `summonGiants` from `beginHold` (any hold), `slamGiants`, `fadeGiant`, `giantField` (with Mage's Hand); blows go through `quandrixBlow` then `pullBuild`. `drawGiant` / `giantPresentation`. `hit-cast-passives.ts ENCUMBERED.maxStacks` 2 (per-foe `enc2`, `encumberedStacks`); `pullBuild` caps stacks by `Game.encumberStacks` (2 with Pull and Mage's Hand, else 1); taken and dealt scale with stacks.
 
