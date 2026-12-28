@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { arena, run } from './pachy-harness.ts';
+import { wallLate } from '../src/wallwright.ts';
 import { WALL, WALL_KIND, WORKS_KIND, MITE_KIND, WALL_ATTACKS, WALL_MOVES, WALL_PHASES, WALL_SPAWN, WALL_PLACES, WALL_CAPS, WALL_COST, WALL_FX_VERSION, wallPools, wallLive, wallBlocks, wallWorks,
   tuneWall, wallFieldSpawns, wallRoll, resetWallRuntime, wallMites } from '../src/wallwright.ts';
 import { wallWorld, wallHome, wallPin, wallSlain } from '../src/wallwright-hooks.ts';
@@ -209,4 +210,10 @@ test('in the game: a worker is born scaled to the region; the Close View body st
     for (const q of w.enemies) if (q !== e) assert.equal(drawWall(c, q, 48, t * 1000, 0, 0, { reduceMotion: true }, w.enemies), true);
     const tr = e._tr ||= createWallTrack(); assert.ok(sampleWall(tr, e, { now: t * 1000, x: e.x, y: e.y, z: 0, tier: 'balanced', reduce: false })); drawWallCloseFx([e], () => { cards++; }, false, t * 1000); });
   assert.ok(calls.n > 1000 && cards > 0); assert.ok(WALL_FORM.sprites <= 32 && WALL_FORM.masonry <= 64);
+});
+
+test('far out its health rises (ring-scaled, data table): × 1 to ring WALL.late.from, × WALL.late.hp from WALL.late.to; its blows unchanged', () => {
+  assert.ok(Object.isFrozen(WALL.late)); assert.equal(wallLate(0), 1); assert.equal(wallLate(WALL.late.from), 1); assert.equal(wallLate(WALL.late.to), WALL.late.hp); assert.equal(wallLate(5000), WALL.late.hp);
+  const a: any = tuneWall(createCombatant(WALL_KIND, 0, 0, false, []), WALL.vitals, 400), b: any = tuneWall(createCombatant(WALL_KIND, 0, 0, false, []), WALL.vitals, 1000);
+  assert.equal(a.maxHp, WALL.vitals.hp); assert.equal(b.maxHp, Math.round(WALL.vitals.hp * WALL.late.hp)); assert.equal(a.damage, b.damage);
 });

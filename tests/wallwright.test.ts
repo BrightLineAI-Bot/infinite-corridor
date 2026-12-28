@@ -351,6 +351,6 @@ for (const [points, ring, label] of [[20, 10, 'an early build'], [110, 60, 'a yo
   test(`a duel, ${label} (statPoints ${points}, ring ${ring}): at a full build's share it stands at least about the Bailiffs' fight (well short of 2.5 times it), builds on the way, never a one-shot`, { timeout: 300000 }, () => {
     const D = duel(points, ring), B = BAILIFFS[points]; console.log(`  ${label}: ${D.t.toFixed(1)} s (the Bailiffs ${B} s), biggest blow ${(D.big * 100).toFixed(0)}% of her health, ${D.built} blocks at most`);
     assert.ok(D.dead, 'it falls'); assert.ok(D.built >= 2, 'it built'); assert.equal(D.phase, 2, 'Load-Bearing on the way');
-    assert.ok(D.t >= B * .85 && D.t <= B * 2.5, `${D.t.toFixed(1)} s against the Bailiffs' ${B} s`); assert.ok(D.big > .1 && D.big < .7, `${(D.big * 100).toFixed(0)}%`);
+    assert.ok(D.t >= B * (points === 900 ? 1.05 : .85) && D.t <= B * 2.5, /* 2026-12-28 rework: the endgame at or above the Bailiffs (WALL.late) */ `${D.t.toFixed(1)} s against the Bailiffs' ${B} s`); assert.ok(D.big > .1 && D.big < .7, `${(D.big * 100).toFixed(0)}%`);
   });
 }

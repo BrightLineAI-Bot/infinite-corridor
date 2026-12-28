@@ -73,6 +73,9 @@ export const WALL = f({
   // share). Near the Refuge its health is `early.hp` × more, fading to × 1 by ring `early.until`.
   profile: f({ name: "The Wallwright", speed: 1, attackGap: .6, staggerResistance: .9 }),
   vitals: f({ hp: 31000, damage: 92 }), early: f({ hp: 1.8, until: 400 }),
+  // far out (the rework, Tim's rule: at or above the Bailiffs at every stage) its health rises from × 1 at ring `from` to × `hp` at ring `to`
+  // and beyond; its blows are untouched
+  late: f({ from: 450, to: 1000, hp: 1.25 }),
   // its body: `radius` the drawn carapace (tiles; about two by three), `hit` the body radius blows and contact use, `probe` how far ahead a
   // wall stops it
   body: f({ radius: 1.25, hit: .9, probe: .8 }),
@@ -312,8 +315,9 @@ export function resetWallRuntime(e) {
 
 // ---------------------------------------------------------------- its power
 export const wallEarly = (ring) => 1 + (WALL.early.hp - 1) * Math.max(0, 1 - Math.max(0, Number(ring) || 0) / WALL.early.until);
+export const wallLate = (ring) => { const L = WALL.late, r = Math.max(0, Number(ring) || 0); return 1 + (L.hp - 1) * Math.max(0, Math.min(1, (r - L.from) / (L.to - L.from))); };
 export function tuneWall(c, v = WALL.vitals, ring = WALL.early.until) {
-  const P = WALL.profile, hp = Math.max(1, Math.round((Number(v?.hp) || 1) * wallEarly(ring))), damage = Math.max(1, Math.round(Number(v?.damage) || 1));
+  const P = WALL.profile, hp = Math.max(1, Math.round((Number(v?.hp) || 1) * wallEarly(ring) * wallLate(ring))), damage = Math.max(1, Math.round(Number(v?.damage) || 1));
   Object.assign(c, { wallwright: true, boss: false, hp, maxHp: hp, damage, baseDamage: damage, staggerResistance: P.staggerResistance, attackGap: P.attackGap, attackCooldownScale: 1, telegraphScale: 1,
     speedMultiplier: (Number(c.speedMultiplier) || 1) * P.speed, packName: P.name, aggro: false, bodyRadius: WALL.body.hit, packAttacks: [...PHASE_ONE] });
   if (!c.wallState) Object.assign(c, wallPoseDefaults());
