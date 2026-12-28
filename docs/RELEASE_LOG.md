@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1501 (this merge, #PRNUM); production serves `r1485-bec67714fe03`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1501 (this merge, #1180); production serves `r1485-bec67714fe03`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1501 | Claude | claude/lava-trap-colour / #PRNUM | Lava traps: restore their disc colours | Merged (#PRNUM); preview follows. |
+| 1501 | Claude | claude/lava-trap-colour / #1180 | Lava traps: restore their disc colours | Merged (#1180); preview follows. |
 | 1500 | Claude | claude/guide-late-domains / #1179 | Waymark guides: the Long Dial never moves a guide host | Merged (#1179); preview follows. |
 | 1499 | Claude | claude/mastery-hands / #1178 | Movement Mastery: great Mage Hands and the Herald | Merged (#1178); preview follows. |
 | 1498 | Claude | claude/world-bosses / #1176 | Five world bosses: Gnomon, Lodestar Keel, Stormwheel, Errata, Sidelong (POOL v4, reworks) | Merged (#1176); preview follows. |
