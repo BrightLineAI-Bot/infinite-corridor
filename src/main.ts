@@ -21,7 +21,7 @@ import { drawRangedEffects as drawCombatEffects, VIEWPORT_CLOSED, VIEWPORT_QUIET
 import { screenToWorld, drawWaymarkIcon, rendererDiagnostics } from "./renderer.ts";
 import { standardAimTap } from "./renderer.ts"; // the aimed Rift Step and Shadow Clone tap, read on the surfaces as drawn (AIM_SURFACE)
 import { shownInDungeon } from "./renderer.ts"; // the controller's standard-view target cycle skips foes a labyrinth's fog hides (input.ts PAD_STANDARD)
-import { closeViewAimPick } from "./close-view.ts"; // roof decks: the aimed Rift Step's tap (RIFT_AIM_PLAY: the sky and wall faces too)
+import { closeViewAimPick, closeViewTapPick, closeViewSurfacePick } from "./close-view.ts"; // roof decks: the aimed Rift Step's tap (RIFT_AIM_PLAY: the sky and wall faces too)
 import { PLACE_LABEL_BOX, CLOSE_VIEW, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PROPS, closeViewOn, closeViewSwitchStats, closeViewRenderDiagnostics, closeViewDrawsProps, closeViewPlaceAllowed, closeViewSteer, closeViewUnsteer, closeViewFeel, closeViewPadLook, closeViewShowing, closeViewCompassRotation, closeViewBodyFacingYaw, compassFacingStep, closeViewScreenToWorld, mountCloseViewControls, closeViewLookActive, closeViewLookLabel, closeViewLookToggle, closeViewLookSet, closeViewLookActions, closeViewLookGuard, closeViewLookZoomBy, closeViewHomeZoomTake, createLookHold, closeViewPrewarmDue, prewarmCloseView, prewarmCloseViewGL, MOVE_CAMERA } from "./close-view.ts"; // Close View (2026-11-06): interiors from behind the Wayfarer
 import { renderTimings } from "./renderer.ts";
 import { createProbe, createDodgeWatch, PROBE } from "./diagnostic-probe.ts";
@@ -388,9 +388,10 @@ setTimeout(() => {
         e.detail.clientX - r.left,
         e.detail.clientY - r.top,
       );
+    if (game.aimTapWanted?.()) { const at = closeViewTapPick(game, r.width, r.height, e.detail.clientX - r.left, e.detail.clientY - r.top, game.aimTapReach?.()) || standardAimTap(game, q); if (game.aimTap(at || q)) { persistSoon(); return; } } // AIM_TAP (2026-12-28): with an aim mode open, the tap aims where the finger is (the surface drawn under it); a spot it can take is taken at once, else the nearest it can is marked
     if (game.riftAimArmed?.()) { const at = closeViewAimPick(game, r.width, r.height, e.detail.clientX - r.left, e.detail.clientY - r.top, game.riftReach?.()) || standardAimTap(game, q); game.riftAimTap(at || q); persistSoon(); return; } // AIM_SURFACE: the standard view takes the deck, bough or ground drawn under the tap // RIFT_AIM: the tap after arming Rift Step picks its point (the ground or a roof under the finger; RIFT_AIM_PLAY: the sky or a wall face is a point in the air, and a point past the reach is met at the reach)
     const hit = save.aimMode !== "build" && save.aimMode !== "act" && game.enemyAt(q.x, q.y); // release 309: tap a creature to lock on
-    const cq = !hit && game.cloneAimArmed?.() ? standardAimTap(game, q) : null; if (!hit && (cq ? game.placeShadowClone?.(cq.x, cq.y, undefined, cq.level) : game.placeShadowClone?.(q.x, q.y))) { persistSoon(); return; } // AIM_SURFACE: on the surface drawn under the tap // release 365: the tap after a Shadow Clone sets it; 387: a tap on a creature locks it instead
+    const cq = !hit && game.cloneAimArmed?.() ? closeViewSurfacePick(game, r.width, r.height, e.detail.clientX - r.left, e.detail.clientY - r.top) || standardAimTap(game, q) : null; if (!hit && (cq ? game.placeShadowClone?.(cq.x, cq.y, undefined, cq.level) : game.placeShadowClone?.(q.x, q.y))) { persistSoon(); return; } // AIM_SURFACE: on the surface drawn under the tap // release 365: the tap after a Shadow Clone sets it; 387: a tap on a creature locks it instead
     if (hit) { game.lockTarget(hit.id); return; }
     game.aimAt(q.x, q.y);
     const direction = {

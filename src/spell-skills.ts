@@ -55,11 +55,12 @@ export function riftAimPreview(game, now = game.lastUpdateNow || 0, force = fals
   const A = game.riftAim; if (!A) return null;
   if (!force && A.preview && A.due > 0) return A.preview;
   A.due = RIFT_AIM_PLAY.previewEvery;
-  const P = A.preview || (A.preview = { x: 0, y: 0, ok: false, air: null, cv: false, level: null, deck: null, lift: 0, missed: false, ax: 0, ay: 0, alift: 0 });
+  const P = A.preview || (A.preview = { x: 0, y: 0, ok: false, air: null, cv: false, level: null, deck: null, lift: 0, missed: false, ax: 0, ay: 0, alift: 0, pin: false });
   // CLOSE_VIEW_AIM (Tim, 2026-12-22): in Close View the crosshair's ray is the aim, up and down included (a look at the sky or a
   // wall is a point in the air, a look at a roof or a ledge is that roof or ledge)
-  const L = !A.drag ? game.aimCameraPoint?.(game.riftReach(), RIFT_AIM.levelTiles) : null; // RIFT_AIM.levelTiles: the reach along the aim, up into the sky
-  if (L) { const la = Number.isFinite(L.air) ? L.air : null; P.cv = true; return aimPreviewOf(game, P, L, riftAimResolve(game, L, now, la)); }
+  const L = A.pin || (!A.drag ? game.aimCameraPoint?.(game.riftReach(), RIFT_AIM.levelTiles) : null); // RIFT_AIM.levelTiles: the reach along the aim, up into the sky; AIM_TAP: a tapped point holds the aim
+  if (L) { const la = Number.isFinite(L.air) ? L.air : null; P.cv = true; P.pin = !!A.pin; return aimPreviewOf(game, P, L, riftAimResolve(game, L, now, la)); }
+  P.pin = false;
   const p = game.player, d = A.drag || game.riftAimAhead(), m = Math.hypot(d.x, d.y) || 1, share = A.drag ? Math.min(1, m) : 1, reach = game.riftReach() * share;
   P.cv = false; return aimPreviewOf(game, P, standardAimTarget(game, p.x + .5 + d.x / m * reach, p.y + .75 + d.y / m * reach), now);
 }
@@ -233,10 +234,10 @@ function confirmRiftLatch(game, now) {
 export function cloneLookPreview(game, now = game.lastUpdateNow || 0, force = false) {
   const L = game.cloneLook; if (!L) return null; const P = L.preview;
   if (!force && L.due > 0) return P; L.due = RIFT_AIM_PLAY.previewEvery;
-  const at = game.aimCameraPoint?.(SHADOW_CLONE.distance), p = game.player;
+  const at = L.pin || game.aimCameraPoint?.(SHADOW_CLONE.distance), p = game.player; P.pin = !!L.pin; // AIM_TAP: a tapped point holds the aim
   if (!at) { P.ok = false; L.shown = false; return P; }
   P.x = at.x; P.y = at.y; L.shown = true; const ox = at.x - (p.x + .5), oy = at.y - (p.y + .75); P.ox = ox; P.oy = oy; P.level = Number.isFinite(at.air) ? null : Number.isFinite(at.level) ? at.level : null;
-  P.ok = cloneSpotOk(game, ox, oy, P.level, now);
+  P.ok = cloneSpotOk(game, ox, oy, P.level, now); P.ax = L.pin ? L.pin.ax ?? at.x : at.x; P.ay = L.pin ? L.pin.ay ?? at.y : at.y; P.missed = !!L.pin?.missed;
   return P;
 }
 // AIM_SURFACE: can the shadow stand `ox, oy` from her feet, on the surface at `level` when the aim names one (constellation.ts
@@ -247,7 +248,7 @@ function cloneSpotOk(game, ox, oy, level, now) {
   const T = RIFT_AIM_SURFACE.tol, from = Number(game.playerLevel?.(true)) || 0; if (level > from + CLONE_SURFACE.rise + T) return false; // late-spells.ts CLONE_SURFACE: no higher than her own rise
   const f = game.blinkFooting(p.x + ox, p.y + oy, level, T); return !!f && f.level >= level - T - 1e-6;
 }
-export function openCloneLook(game, slot, now = game.lastUpdateNow || 0) { game.cloneLook = { slot, due: 0, preview: { x: 0, y: 0, ox: 0, oy: 0, ok: false, level: null } }; game.message = AIM_LATCH.clone; cloneLookPreview(game, now, true); }
+export function openCloneLook(game, slot, now = game.lastUpdateNow || 0) { game.cloneLook = { slot, due: 0, pin: null, preview: { x: 0, y: 0, ox: 0, oy: 0, ok: false, level: null, pin: false, ax: 0, ay: 0, missed: false } }; game.message = AIM_LATCH.clone; cloneLookPreview(game, now, true); }
 export function tickCloneLook(game, dt, now) { const L = game.cloneLook; if (!L) return; if (!game.aimCameraLive?.()) { cancelAimModes(game, "view"); return; } L.due -= dt; if (L.due <= 0) cloneLookPreview(game, now, true); }
 // The latched clone confirmed: cast through the slot (its cooldown and cost), standing at the crosshair's point; red stays.
 function confirmCloneLatch(game, slot, now) {
@@ -257,4 +258,66 @@ function confirmCloneLatch(game, slot, now) {
   if (!P?.ok) { game.message = AIM_LATCH.cloneNowhere; return false; }
   game._cloneTarget = P; let ok = false; try { ok = game.castSlot(slot, now); } finally { game._cloneTarget = null; }
   if (ok) game.cloneLook = null; return ok; // a cooldown still running: its message, and the mode stays
+}
+
+// AIM_TAP (Tim, 2026-12-28, climbing a great tree on his phone: "I can't tap on something and aim. It always tries to make me move this
+// white reticle into position, and it's not very reliable"): a tap on the world while an aim is open (Close View's aim mode, or the
+// standard view's armed tap) aims where the finger is. `at` is the surface under the tap ({ x, y } the feet's point, its drawn `z`
+// and `level`, close-view.ts closeViewTapPick; or the standard view's standardAimPick), or a point in the air (`air` levels).
+// - A spot the spell can take exactly (within its reach, on the surface tapped) is taken at once: the step goes there, or the
+//   shadow is set there (costs and cooldowns as the button's confirm).
+// - Otherwise (past the reach, a wall, no footing, too high) nothing is spent: the aim is pinned to the nearest point along the line
+//   from her feet that it can take (`back` tiles at a time; Rift Step's own walk-back, RIFT_AIM_PLAY), its reticle shown there with a
+//   small red mark on the spot tapped and a message saying why; a tap on the pinned reticle (within `confirm` tiles) or the button
+//   confirms it. With no such point the reticle is red at the tap and the message says why. A new tap re-aims.
+// In Close View the pinned point holds the aim (the crosshair yields to it) until another tap, the confirm or a close; the camera
+// looks round freely meanwhile. The standard view's armed taps (RIFT_AIM, CLONE_AIM) keep their rule (the tap takes the point,
+// met at the reach). Runtime only (riftAim.pin, cloneLook.pin).
+export const AIM_TAP = Object.freeze({ confirm: .7, back: .25,
+  riftFar: "Rift Step reaches {reach} tiles: marked the farthest point that way. Tap it or press Rift Step to go.",
+  riftBlocked: "Rift Step cannot stand there: marked the nearest spot it can. Tap it or press Rift Step to go.",
+  riftNone: "Rift Step cannot reach there, nor anywhere on the way.",
+  cloneFar: "Your shadow goes {reach} tiles at most: marked the farthest spot that way. Tap it or press Shadow Clone to send it.",
+  cloneBlocked: "Your shadow cannot stand there: marked the nearest spot it can. Tap it or press Shadow Clone to send it.",
+  cloneNone: "Your shadow cannot stand there, nor anywhere on the way." });
+// Is an aim open that a world tap should go to (main.ts and the Proving Ground's worldtap)?
+export function aimTapWanted(game) { return !!(game.riftAim?.latched || game.cloneLook); }
+// The reach a tap's pick needs (the air point's distance), for the open aim.
+export function aimTapReach(game) { return game.cloneLook ? SHADOW_CLONE.distance : game.riftReach(); }
+const nearPin = (P, at) => !!P && P.ok && Math.hypot(at.x - P.x, at.y - P.y) <= AIM_TAP.confirm;
+// The tap. True when it took it (always, while an aim is open).
+export function aimTap(game, at, now = game.lastUpdateNow || 0) {
+  if (!at || !Number.isFinite(at.x) || !Number.isFinite(at.y)) return false;
+  if (game.cloneLook) return cloneAimTap(game, at, now);
+  const A = game.riftAim; if (!A?.latched) return false;
+  if (A.pin && nearPin(A.preview, at)) { riftConfirm(game, now); return true; } // the pinned reticle tapped: the confirm (confirmRiftLatch)
+  if (!riftStepReady(game)) return true; // its message says when it is back; the aim stays
+  const air = Number.isFinite(at.air) ? at.air : null, level = air == null && Number.isFinite(at.level) ? at.level : null;
+  const c = riftAimResolve(game, { x: at.x, y: at.y, level }, now, air);
+  if (c.ok && !c.missed && Math.hypot(c.point.x - at.x, c.point.y - at.y) < .05) { A.pin = { x: at.x, y: at.y, z: Number.isFinite(at.z) ? at.z : null, air, level }; A.due = 0; game.riftAimPreview(now, true); riftConfirm(game, now); return true; } // exactly there: go (the button's own confirm, its costs)
+  A.pin = { x: at.x, y: at.y, z: Number.isFinite(at.z) ? at.z : null, air, level }; A.due = 0; const P = game.riftAimPreview(now, true); // pinned: the reticle at the nearest point it can take
+  const far = Math.hypot(at.x - (game.player.x + .5), at.y - (game.player.y + .75)) > game.riftReach() + 1e-6;
+  game.message = !P?.ok ? AIM_TAP.riftNone : (far ? AIM_TAP.riftFar : AIM_TAP.riftBlocked).replace("{reach}", String(game.riftReach()));
+  if (!P?.ok) game.riftAimMark = { x: at.x, y: at.y, z: Number.isFinite(at.z) ? at.z : null, ok: false, life: RIFT_AIM.mark, max: RIFT_AIM.mark };
+  return true;
+}
+// The aim's confirm through the slot holding Rift Step (A, B, C, D: its own cast, costs and passives), else the skill itself.
+function riftConfirm(game, now) { for (const q of ["a", "b", "c", "d"]) { if (slotTool(game.save, q)) continue; const c = slotted(game.save, q); if (c?.kind === "skill" && c.id === "rift-step") return game.castSlot(q, now); } return game.castCost(game.activateApertureSkill("rift-step")); }
+// Shadow Clone's tap: exactly there when she can stand there, else the nearest spot along the line (pinned).
+function cloneAimTap(game, at, now) {
+  const L = game.cloneLook, p = game.player, fx = p.x + .5, fy = p.y + .75;
+  if (L.pin && nearPin(L.preview, at)) return confirmCloneLatch(game, L.slot, now) || true;
+  const level = Number.isFinite(at.air) ? null : Number.isFinite(at.level) ? at.level : null, ox = at.x - fx, oy = at.y - fy, dist = Math.hypot(ox, oy);
+  if (cloneSpotOk(game, ox, oy, level, now)) { L.pin = null; const P = L.preview; P.x = at.x; P.y = at.y; P.ox = ox; P.oy = oy; P.level = level; P.ok = true; P.pin = false; P.missed = false; L.shown = true; L.due = RIFT_AIM_PLAY.previewEvery;
+    game._cloneTarget = P; let ok = false; try { ok = game.castSlot(L.slot, now); } finally { game._cloneTarget = null; } if (ok) game.cloneLook = null; return true; } // a cooldown still running: its message, and the mode stays
+  // the nearest spot she can stand on along the line (from the reach, or the tap, back toward her feet)
+  const D = SHADOW_CLONE.distance, from = Number(game.playerLevel?.(true)) || 0; let best = null;
+  for (let d = Math.min(dist, D); d >= AIM_TAP.back * .5; d -= AIM_TAP.back) { const k = dist > 0 ? d / dist : 0, x = fx + ox * k, y = fy + oy * k;
+    const f = game.blinkFooting ? game.blinkFooting(x - .5, y - .75, level ?? from, CLONE_SURFACE.rise) : null, lv = f ? f.level : null;
+    if (cloneSpotOk(game, x - fx, y - fy, lv, now)) { best = { x, y, level: lv }; break; } }
+  const far = dist > D + 1e-6;
+  L.pin = best ? { x: best.x, y: best.y, z: null, air: null, level: best.level, ax: at.x, ay: at.y, missed: true } : { x: at.x, y: at.y, z: null, air: null, level, ax: at.x, ay: at.y, missed: false };
+  L.due = 0; cloneLookPreview(game, now, true);
+  game.message = !best ? AIM_TAP.cloneNone : (far ? AIM_TAP.cloneFar : AIM_TAP.cloneBlocked).replace("{reach}", String(D));
+  return true;
 }
