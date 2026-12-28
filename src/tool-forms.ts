@@ -746,7 +746,7 @@ export function orreryPress(game, now, dir, action = null) {
   const round = now >= (game.toolReadyAt || 0) && room(game) > 0 && count(game, "orb") < O.caps.orbs ? (typeof game.takeRound === "function" ? game.takeRound(echoes) : "ordinary") : null;
   if (round) {
     game.toolReadyAt = now + O.tap.cooldown * 1000 * game.toolCooldownScale();
-    shot(game, "orb", c.x + d.x * .35, c.y + d.y * .35, d, O.tap.speed, toolRange("aether-orrery") / O.tap.speed, power * O.tap.share * roundDamage(round), { grow: O.tap.grow, shedAcc: 0, shedTurn: Math.atan2(d.y, d.x), ...(round === "empowered" ? { empowered: true } : {}) });
+    shot(game, "orb", c.x + d.x * .35, c.y + d.y * .35, d, O.tap.speed, toolRange("aether-orrery") / O.tap.speed, power * O.tap.share * roundDamage(round), { grow: O.tap.grow, shedAcc: 0, shedTurn: Math.atan2(d.y, d.x), ...(round === "empowered" ? { empowered: true } : ROUND_KINDS[round] ? tagRound({}, round) : {}) });
     p.attackUntil = now + 160; stampAttackVisual(p, "orrery-tap", 160, d); fired = true; swellUp(game, S); // Wandering Stars: a tap orb swells the orbs
     const tier = orbTier(game.glyphLoadout("tool").count("echo"));
     if (tier && S.halo && S.halo.where === game.orreryWhere()) { // the circling orbs fire, one laser each
@@ -812,7 +812,7 @@ function release(game, c, now) {
   const O = ORRERY, S = state(game), o = centre(game), perfect = orreryPerfect(game, c.held), power = game.orreryPower(), d = c.dir;
   if (room(game) > 0 && count(game, "big") < O.caps.bigs) { const round = typeof game.takeRound === "function" ? game.takeRound(game.glyphLoadout("tool").count("echo")) : "ordinary"; // ROUNDS: the great orb takes a round
     if (!round) { S.charge = null; return; }
-    shot(game, "big", o.x + d.x * .4, o.y + d.y * .4, d, O.big.speed, toolRange("aether-orrery") / O.big.speed, power * chargeShare(c.held) * perfectMul(perfect) * roundDamage(round), { knife: true, grow: O.big.grow, ...(round === "empowered" ? { empowered: true } : {}), rr: typeof game.chargedRelease === "function" ? game.chargedRelease() : 0 /* hit-cast-passives.ts Rapid Reload: the great orb is a charged release */ }); }
+    shot(game, "big", o.x + d.x * .4, o.y + d.y * .4, d, O.big.speed, toolRange("aether-orrery") / O.big.speed, power * chargeShare(c.held) * perfectMul(perfect) * roundDamage(round), { knife: true, grow: O.big.grow, ...(round === "empowered" ? { empowered: true } : ROUND_KINDS[round] ? tagRound({}, round) : {}), rr: typeof game.chargedRelease === "function" ? game.chargedRelease() : 0 /* hit-cast-passives.ts Rapid Reload: the great orb is a charged release */ }); }
   const h = S.halo;
   if (h && h.where === game.orreryWhere()) { h.idle = O.halo.idle; const volley = id(game, "volley"), ahead = nearest(game, o.x, o.y, O.cube.out, 6).filter((e) => (e.x + .5 - o.x) * d.x + (e.y + .45 - o.y) * d.y > 0); // forward: each laser at a foe ahead (a different one where it can), else a fan
     for (let i = 0; i < h.n && room(game) > 0 && count(game, "cube") < O.caps.lasers; i++) { const f = ahead.length ? ahead[i % ahead.length] : null, a = (i - (h.n - 1) / 2) * .18, cs = Math.cos(a), sn = Math.sin(a), ld = f ? unit(f.x + .5 - h.pts[i].x, f.y + .45 - h.pts[i].y, d.x, d.y) : { x: d.x * cs - d.y * sn, y: d.x * sn + d.y * cs };
@@ -903,12 +903,47 @@ export const ROUNDS = {
   finds: { version: 1, dungeon: { chance: .12, n: [6, 12] }, crown: { chance: .35, n: [12, 24] } },
   messages: { empty: "Out of rounds: no empowered rounds and not enough cinder iron to make one", hud: "EMPTY" },
 };
+// Special rounds (the Boss Forge, boss-forge.ts FORGE_RECIPES; 2026-12-28): made by Sela from boss materials, `makes` a batch, kept in
+// save.rounds.special { kind: n }; the kind loaded (save.rounds.load) is spent before any other round (then empowered, the belt, cinder
+// iron). A shot fired on one is tagged `round` (and `roundSeq`, shared by its pellets and copies: one round), and game.ts landHit
+// lays its effect through boss-forge.ts applyRoundStatus. `damage` is the shot's multiplier (the guardrail: at most 1.15, under an
+// empowered round's). `glyph` marks the HUD count.
+//   snare  every hit slows (`slow.factor` for `slow.ms`); the `root.hits`-th hit within `root.windowMs` roots (`root.factor` for
+//          `root.ms`), then not again on that foe for `root.cooldownMs`. Bosses are only slowed.
+//   peal   every hit staggers `stagger.s` more (to `stagger.cap` s of hit stun); a boss is never staggered: it is knocked back
+//          `knock.boss` tiles along the shot, at most once each `knock.cooldownMs`.
+export const ROUND_KINDS = Object.freeze({
+  snare: Object.freeze({ id: "snare", name: "Snare Rounds", glyph: "≈", damage: 1,
+    snare: Object.freeze({ slow: Object.freeze({ factor: .7, ms: 1500 }), root: Object.freeze({ hits: 3, windowMs: 3000, ms: 500, factor: .02, cooldownMs: 4000 }) }) }),
+  peal: Object.freeze({ id: "peal", name: "Peal Rounds", glyph: "◎", damage: 1,
+    peal: Object.freeze({ stagger: Object.freeze({ s: .12, cap: .4 }), knock: Object.freeze({ boss: .3, cooldownMs: 600 }) }) }),
+});
+export const ROUND_KIND_IDS = Object.freeze(Object.keys(ROUND_KINDS));
+let roundSeq = 0; // one number a round fired (its pellets, Echo copies and clone copy share it); never saved
+// Tags a shot fired on special round `kind` (no-op for any other round).
+export function tagRound(shot, kind) { if (shot && ROUND_KINDS[kind]) { shot.round = kind; shot.roundSeq = roundSeq = (roundSeq + 1) % 1e9; } return shot; }
+// Special rounds of `kind` held.
+export const specialRounds = (save, kind) => { const sp = save?.rounds?.special; return sp && typeof sp === "object" ? whole(sp[kind]) : 0; };
+// The loaded kind while any of it is held, else null.
+export const loadedRound = (save) => { const k = save?.rounds?.load; return typeof k === "string" && ROUND_KINDS[k] && specialRounds(save, k) > 0 ? k : null; };
+// Load special kind `kind` (null: standard rounds). Returns { ok, message }.
+export function setLoadedRound(save, kind) {
+  const r = ensureRounds(save); if (!r) return { ok: false, message: "No rounds." };
+  if (kind == null) { r.load = null; return { ok: true, message: "Standard rounds loaded." }; }
+  if (!ROUND_KINDS[kind]) return { ok: false, message: "No such round." };
+  r.load = kind; return { ok: true, message: `${ROUND_KINDS[kind].name} loaded (${specialRounds(save, kind)} held): fired before any other round.` };
+}
 const ROUND_TOOLS = new Set(ROUNDS.tools);
 const whole = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(0, Math.min(ROUNDS.max, n)) : 0; };
 export function ensureRounds(save) {
   if (!save || typeof save !== "object") return null;
   const raw = save.rounds && typeof save.rounds === "object" && !Array.isArray(save.rounds) ? save.rounds : null;
   save.rounds = raw ? { ...raw, v: ROUNDS.v, empowered: whole(raw.empowered), loaded: whole(raw.loaded) } : { v: ROUNDS.v, empowered: 0, loaded: ROUNDS.belt }; // unknown fields kept
+  // the Boss Forge's special rounds (written only once one is made or loaded): every kind's count whole (a kind not known here
+  // kept, as an unknown field), `load` a kind name or null
+  const r = save.rounds;
+  if ("special" in r) { const sp = r.special && typeof r.special === "object" && !Array.isArray(r.special) ? r.special : {}, out = {}; for (const k in sp) if (k.length <= 32) { const n = whole(sp[k]); if (n > 0) out[k] = n; } r.special = out; }
+  if ("load" in r) r.load = typeof r.load === "string" && r.load.length > 0 && r.load.length <= 32 ? r.load : null;
   return save.rounds;
 }
 // Whether a tool's profile (items.ts rangedWeapon) fires rounds.
@@ -920,16 +955,18 @@ const ironHeld = (save) => whole(save?.materials?.cinderIron);
 export function toolEchoes(save) { const g = save?.equipment?.secondary?.glyphs; let n = 0; if (Array.isArray(g)) for (let i = 0; i < g.length; i++) if (g[i] === "echo") n++; return n; }
 // Ordinary rounds ready to fire: the belt plus what the cinder iron held would make.
 export const ordinaryRounds = (save, echoes) => whole(save?.rounds?.loaded) + Math.floor(ironHeld(save) / roundIronCost(echoes));
-export const canFireRound = (save, echoes) => whole(save?.rounds?.empowered) >= ROUNDS.empowered.perShot || ordinaryRounds(save, echoes) > 0;
-// Spend the round for one shot: "empowered", "ordinary", or null (nothing changed) when there is none. No allocation.
+export const canFireRound = (save, echoes) => !!loadedRound(save) || whole(save?.rounds?.empowered) >= ROUNDS.empowered.perShot || ordinaryRounds(save, echoes) > 0;
+// Spend the round for one shot: the loaded special kind ("snare", "peal": ROUND_KINDS) while any is held, then "empowered",
+// "ordinary", or null (nothing changed) when there is none. No allocation.
 export function spendRound(save, echoes) {
   const r = save.rounds && typeof save.rounds === "object" ? save.rounds : ensureRounds(save);
+  { const k = r.load, sp = r.special; if (typeof k === "string" && ROUND_KINDS[k] && sp && typeof sp === "object" && whole(sp[k]) > 0) { sp[k] = whole(sp[k]) - 1; return k; } }
   if (whole(r.empowered) >= ROUNDS.empowered.perShot) { r.empowered = whole(r.empowered) - ROUNDS.empowered.perShot; return "empowered"; }
   if (whole(r.loaded) > 0) { r.loaded = whole(r.loaded) - 1; return "ordinary"; }
   const cost = roundIronCost(echoes), iron = ironHeld(save); if (iron < cost) return null;
   save.materials.cinderIron = iron - cost; return "ordinary";
 }
-export const roundDamage = (kind) => kind === "empowered" ? ROUNDS.empowered.damage : 1;
+export const roundDamage = (kind) => kind === "empowered" ? ROUNDS.empowered.damage : Math.min(1.15, ROUND_KINDS[kind]?.damage ?? 1);
 // The hook for any source of empowered rounds (finds here; the world caches' loot tables later). Returns the count now held.
 export function grantEmpoweredRounds(save, n) { const r = save.rounds && typeof save.rounds === "object" ? save.rounds : ensureRounds(save); r.empowered = whole(whole(r.empowered) + whole(n)); return r.empowered; }
 // How many empowered rounds the find `source` at `key` holds (0: none). Pure: the same journey seed and place answer the same.
@@ -943,7 +980,8 @@ const shortCount = (n) => n >= 10000 ? `${Math.floor(n / 1000)}k` : n >= 1000 ? 
 // The tool button's compact count: "✦12·340" (empowered · ordinary), "340" with no empowered, "EMPTY" with none; null for a
 // tool that takes no rounds.
 export function roundsLabel(save, weapon) {
-  if (!usesRounds(weapon)) return null; const e = whole(save?.rounds?.empowered), o = ordinaryRounds(save, toolEchoes(save));
+  if (!usesRounds(weapon)) return null; const e = whole(save?.rounds?.empowered), o = ordinaryRounds(save, toolEchoes(save)), L = loadedRound(save);
+  if (L) return `${ROUND_KINDS[L].glyph}${shortCount(specialRounds(save, L))}`; // the Boss Forge: the loaded kind's own count while it lasts ("≈25"; teal, main.ts special-round)
   return e > 0 ? `✦${shortCount(e)}·${shortCount(o)}` : o > 0 ? shortCount(o) : ROUNDS.messages.hud;
 }
 

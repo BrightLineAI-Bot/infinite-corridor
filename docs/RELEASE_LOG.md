@@ -22,6 +22,7 @@ Main is at r1495 (this merge, #PR); production serves `r1485-bec67714fe03`. The 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
 | 1495 | Claude | claude/wards-earned / #PR | The wards earned from world beasts; Benison as a Divine Blessing | In flight. |
+| 1494 | Claude | claude/boss-forge / #1172 | The Boss Forge, phase 1: trophies, Snare and Peal rounds, past ring 500 | Merged (#1172); preview follows. |
 | 1493 | Claude | claude/defence-wards / #1171 | Wards: Benison glyph, Cloudward and Unbowed passives | Merged (#1171); preview follows. |
 | 1492 | Claude | claude/wallwright / #1170 | The Wallwright mid-boss, Mason's Eye and the Mortar Keystone | Merged (#1170); preview follows. |
 | 1491 | Claude | claude/kitefather / #1169 | The Kitefather mid-boss, its Tether Echo and Kite Silk | Merged (#1169); preview follows. |
