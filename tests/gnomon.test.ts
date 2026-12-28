@@ -32,7 +32,7 @@ import { serializeSave, deserializeSave } from '../src/persistence.ts';
 
 const noRandom = (fn) => { const r = Math.random; Math.random = () => { throw new Error('Math.random in the Gnomon'); }; try { return fn(); } finally { Math.random = r; } };
 function world(o: any = {}) { const w: any = arena({ size: 32, player: o.player || { x: 15, y: 18 }, dodge: o.dodge }); w.width = 32; return w; }
-function gnoIn(w, o: any = {}) { const e: any = beast(w, GNOMON_KIND, { id: o.id || 'G', x: o.x ?? 15, y: o.y ?? 13, hp: o.hp ?? 1e6, damage: o.damage ?? 100 }); if (o.moves) e.packAttacks = o.moves; if (o.sun != null) e.gnoSunA = o.sun; return e; }
+function gnoIn(w, o: any = {}) { const e: any = beast(w, GNOMON_KIND, { id: o.id || 'G', x: o.x ?? 15, y: o.y ?? 13, hp: o.hp ?? 1e6, damage: o.damage ?? 100 }); if (o.moves) e.packAttacks = o.moves; if (o.sun != null) e.gnoSunA = o.sun; e.gnoAnchor = o.walk !== true; /* pinned: these tests measure from a still foot (its walk: tests/gnomon-rework.test.ts) */ return e; }
 const by = (w, id) => w.hurts.filter((h) => h.source === id);
 
 // ------------------------------------------------------------------------------------------------ the catalogue
@@ -43,8 +43,8 @@ test('the catalogue: last world-beast row at chance 0, ring 8+, Aperture 8, home
   const P = MONSTER_PACK.gnomon; assert.ok(P && P.unique && P.prototypeOnly && P.noEcho); assert.deepEqual(P.attacks, [...GNOMON_MOVES]);
   for (const id of GNOMON_MOVES) { assert.equal(ATTACK_MODULES[id], GNOMON_ATTACKS[id]); assert.ok(GNOMON_ATTACKS[id].text.length > 20, id); }
   assert.ok(!GNOMON_CHOSEN.includes('gnoBite'), 'the clock fires the Bite');
-  const big = GNOMON_MOVES.filter((id) => GNOMON_ATTACKS[id].big); assert.deepEqual(big.sort(), ['gnoBite', 'gnoStrike']); for (const id of big) assert.ok(GNOMON_ATTACKS[id].damage >= 1.5 && GNOMON_ATTACKS[id].damage <= 1.7);
-  assert.ok(GNOMON_ATTACKS.gnoStones.damage < .6, 'the bolts chip'); assert.equal(GNOMON_CAPS.bolts, 6); assert.equal(GNOMON_CAPS.stones, 12);
+  const big = GNOMON_MOVES.filter((id) => GNOMON_ATTACKS[id].big); assert.deepEqual(big.sort(), ['gnoBite', 'gnoHand', 'gnoStrike']); /* Full Boss II (2026-12-28): the master's hand */ for (const id of big) assert.ok(GNOMON_ATTACKS[id].damage >= 1.5 && GNOMON_ATTACKS[id].damage <= 1.7);
+  for (const id of GNOMON_MOVES) if (GNOMON_ATTACKS[id].hour) assert.ok(GNOMON_ATTACKS[id].damage < .65, `${id}: an hour chips`); assert.equal(GNOMON_CAPS.bolts, 10); assert.equal(GNOMON_CAPS.stones, 12);
 });
 
 // ------------------------------------------------------------------------------------------------ the pool: version 4, old rolls unchanged
@@ -114,20 +114,18 @@ test('Sundial Strike: only when she stands by its shadow\'s line; the obelisk ti
   run(w2, 3, () => { if (!dodged && e2.gnoRun.move === 'gnoStrike' && e2.gnoRun.mt < .15) { w2.player.x = 18; dodged = true; } }); assert.equal(by(w2, 'gnoStrike').length, 0, 'stepped off the line');
   const w3 = world({ player: { x: 21, y: 13 } }), e3 = gnoIn(w3, { moves: ['gnoStrike'] }); run(w3, 2, () => { e3.gnoSunA = -Math.PI / 2; }); assert.equal(e3.gnoRun.seq, 0, 'off its line it never strikes');
 });
-test('Hour Stones: three of its unbroken stones nearest her loose bolts (0.45 each); walls stop them; a broken stone fires no more; never more than 6 bolts', () => {
-  const w = world({ player: { x: 15, y: 22 } }), e = gnoIn(w, { moves: ['gnoStones'] }); let peak = 0;
-  run(w, 3.2, () => { peak = Math.max(peak, e.gnoFx.bolts.filter((b) => b.on).length); e.gnoSunA = 0; });
-  assert.equal(by(w, 'gnoStones').length, 3); assert.ok(peak <= 3 && peak > 0);
-  const w2 = world({ player: { x: 15, y: 22 } }); w2.projectileOpen = (x, y) => y < 18; const e2 = gnoIn(w2, { moves: ['gnoStones'] }); run(w2, 3.2, () => { e2.gnoSunA = 0; }); assert.equal(by(w2, 'gnoStones').length, 0, 'a wall stops them');
-  const w3 = world({ player: { x: 15, y: 22 } }), e3 = gnoIn(w3, { moves: ['gnoStones'] }); e3.gnoBroken = 4095 & ~(1 << 6); run(w3, 3.2, () => { e3.gnoSunA = 0; }); assert.equal(by(w3, 'gnoStones').length, 1, 'one stone left, one bolt');
+test('Hour Stones (Full Boss II): the stone its shadow points at strikes with its own hour; a broken stone strikes no more; every stone broken: no volley', () => {
+  const w = world({ player: { x: 15, y: 22 } }), e = gnoIn(w, { moves: ['gnoStones'] }); let fired = -1;
+  run(w, 3.2, () => { e.gnoSunA = -Math.PI / 2 + Math.PI / 3 - Math.PI; if (fired < 0 && e.gnoFlare) fired = Math.log2(e.gnoFlare); }); // its shadow points at two o'clock
+  assert.equal(fired, 2, 'the hour now: two o\'clock'); assert.ok(e.gnoRun.hours >= 1);
   const w4 = world(), e4 = gnoIn(w4, { moves: ['gnoStones'] }); e4.gnoBroken = 4095; run(w4, 3); assert.equal(e4.gnoRun.seq, 0, 'every stone broken: no volley');
 });
-test('its sun: blows on it (melee in reach, or a share of any blow from range) fill its stagger pool; full, it flinches and the clock stalls 2 s; its stones crack under two swings and break', () => {
+test('its sun: blows on it (melee in reach, or a share of any blow from range) fill its stagger pool; full, it flinches and the clock stalls 2 s; its stones crack under three swings and break', () => {
   const w = world({ player: { x: 15, y: 25 } }), e = gnoIn(w, { moves: ['gnoStones'], hp: 10000 }); run(w, .2); const a0 = e.gnoSunA;
   assert.equal(gnomonSunStruck(e, 100), false); assert.equal(gnomonSunStruck(e, 300), true, 'the pool (3.5%) is full'); assert.equal(e.gnoStall, GNOMON.sun.stall);
   run(w, 1, () => { e.gnoRun.cd.gnoStones = 99; }); assert.ok(Math.abs(e.gnoSunA - a0) < .05, 'stalled: the sun stands'); run(w, 1.5, () => { e.gnoRun.cd.gnoStones = 99; }); assert.ok(e.gnoSunA - a0 > .05, 'and circles again');
   const r = gnomonRunOf(e); r.pool = 0; e.gnoStall = 0; e.hp -= 800; run(w, .1); assert.ok(r.pool >= 399 || e.gnoStall > 0, 'from range: half of the blow on the sun');
-  assert.equal(gnomonStoneStruck(e, 3), false); assert.ok(!stoneBroken(e, 3)); assert.equal(gnomonStoneStruck(e, 3), true); assert.ok(stoneBroken(e, 3)); assert.equal(gnomonStoneStruck(e, 3), false, 'once');
+  assert.equal(gnomonStoneStruck(e, 3), false); assert.equal(gnomonStoneStruck(e, 3), false); assert.ok(!stoneBroken(e, 3)); assert.equal(gnomonStoneStruck(e, 3), true); /* three swings (Full Boss II) */ assert.ok(stoneBroken(e, 3)); assert.equal(gnomonStoneStruck(e, 3), false, 'once');
   // the swing hook: in reach of the sun and of a stone
   const P = { x: 0, y: 0 }; stoneAt(e, 6, P, 32); const g: any = { enemies: [e], player: { x: P.x, y: P.y, hp: 10 }, artPower: () => 50, message: '' }; e.gnoRun.two = false;
   assert.equal(gnomonSwing(g, 0) >= 1, true); assert.equal(e.gnoCracks[6], 1); sunAt(e, 0, P); g.player.x = P.x; g.player.y = P.y; const before = gnomonRunOf(e).pool; gnomonSwing(g, 0); assert.ok(gnomonRunOf(e).pool > before || e.gnoStall > 0, 'the sun struck');
@@ -145,13 +143,13 @@ test('deterministic (no Math.random), bounded pools that never grow, one actor, 
       for (const k of Object.keys(peaks)) peaks[k] = Math.max(peaks[k], e.gnoFx[k].filter((q) => q.on).length); });
     return { log, peaks, n: w.enemies.length, sizes: Object.keys(peaks).map((k) => e.gnoFx[k].length), hurts: w.hurts.length }; });
   const a = one(), b = one(); assert.deepEqual(a.log, b.log, 'the same fight'); assert.equal(a.hurts, b.hurts); assert.ok(new Set(a.log.map((x) => x.replace(/\d+$/, ''))).size >= 4, a.log.join());
-  assert.deepEqual(a.sizes, [GNOMON_CAPS.marks, GNOMON_CAPS.bolts, GNOMON_CAPS.bursts], 'pools made once at their caps'); assert.ok(a.peaks.bolts <= 6); assert.equal(a.n, 1, 'one actor');
+  assert.deepEqual(a.sizes, [GNOMON_CAPS.marks, GNOMON_CAPS.bolts, GNOMON_CAPS.bursts], 'pools made once at their caps'); assert.ok(a.peaks.bolts <= GNOMON_CAPS.bolts); assert.equal(a.n, 1, 'one actor');
 });
 test('exact resume: a reload resumes no move or bite; its marks, bolts and bursts go; Umbra is spent; its suns keep their places, its broken stones and Two Suns are kept', () => {
   const w = world({ player: { x: 15, y: 22 } }), e = gnoIn(w, { moves: ['gnoStones'], hp: 1000 }); run(w, 2.6, () => { e.gnoSunA = 0; }); e.hp = 450; e.gnoBroken = 5; e.gnoUmbra = 3; run(w, .2);
-  assert.ok(e.gnoRun.move || e.gnoFx.bolts.some((b) => b.on));
+  assert.ok(e.gnoRun.move || ['bolts', 'zones', 'beams', 'bots'].some((k) => e.gnoFx[k].some((b) => b.on)));
   const back = JSON.parse(JSON.stringify(e)); resetGnomonRuntime(back); assert.equal(back.gnoRun.move, null); assert.equal(back.gnoRun.bite.on, false); assert.equal(back.gnoUmbra, 0);
-  for (const k of ['marks', 'bolts', 'bursts']) assert.equal(back.gnoFx[k].filter((q) => q.on).length, 0, k);
+  for (const k of ['marks', 'bolts', 'zones', 'beams', 'bots', 'bursts']) assert.equal(back.gnoFx[k].filter((q) => q.on).length, 0, k);
   assert.equal(back.gnoBroken, 5); assert.equal(back.gnoSunA, e.gnoSunA); const w2 = world(); w2.enemies.push(back); run(w2, .1); assert.ok(back.gnoRun.two, 'still Two Suns');
 });
 
@@ -183,16 +181,17 @@ test('its first fall teaches Hour Stone (certain, two notches) and pays the boun
   assert.equal(BOSS_MATERIALS.gnomonGlass.boss, 'gnomon');
   const c: any = freshSave(); c.worldBeasts = { gnomon: { slain: 1 } }; assert.ok(grantSlainEchoes(c).includes(HOUR_STONE_ECHO_ID), 'caught up on load');
 });
-test('Hour Stone: every 12 s a stone rises under her and glows 3 s; near it all her damage is 15% more (the frame\'s all-damage share), away from it or without the Echo nothing', () => {
-  const p = { x: 5, y: 5, hp: 10 }, game: any = { save: { echoes: { owned: { [HOUR_STONE_ECHO_ID]: true }, equipped: [HOUR_STONE_ECHO_ID] }, worldBeasts: {} }, player: p, map: {}, enemies: [] };
-  for (let i = 0; i < 11.9 * 30; i++) gnomonTick(game, 1 / 30, i); assert.ok(!hourStoneState(game).on); assert.equal(gnomonBoost(game), 1);
-  for (let i = 0; i < 6; i++) gnomonTick(game, 1 / 30, 0); assert.ok(game._hourStone.on); assert.equal(gnomonBoost(game), 1 + HOUR_STONE.bonus);
-  p.x += 3; assert.equal(gnomonBoost(game), 1, 'too far'); p.x -= 3; for (let i = 0; i < 3 * 30; i++) gnomonTick(game, 1 / 30, 0); assert.ok(!game._hourStone.on, 'gone after 3 s'); assert.equal(gnomonBoost(game), 1);
+test('Hour Stone (reworked 2026-12-28): a 12 s clock; her damage climbs 2% a second to 24%, then falls to nothing and climbs again; a new area starts it again; without the Echo nothing', () => {
+  const p = { x: 5, y: 5, hp: 10 }, game: any = { save: { echoes: { owned: { [HOUR_STONE_ECHO_ID]: true }, equipped: [HOUR_STONE_ECHO_ID] }, worldBeasts: {} }, player: p, map: {}, enemies: [], area: 'overworld', rx: 1, ry: 1 };
+  for (let i = 0; i < 150; i++) gnomonTick(game, 1 / 30, i); assert.ok(Math.abs(gnomonBoost(game) - 1.1) < .005, `5 s: +10% (${gnomonBoost(game)})`);
+  for (let i = 0; i < 6.9 * 30; i++) gnomonTick(game, 1 / 30, i); assert.ok(gnomonBoost(game) > 1.235 && gnomonBoost(game) <= 1.24, `near 12 s: +24% (${gnomonBoost(game)})`);
+  for (let i = 0; i < 6; i++) gnomonTick(game, 1 / 30, i); assert.ok(gnomonBoost(game) < 1.01, 'past 12 s it falls to nothing'); assert.equal(game._hourStone.turns, 1);
+  for (let i = 0; i < 90; i++) gnomonTick(game, 1 / 30, i); assert.ok(gnomonBoost(game) > 1.05, 'and climbs again'); game.rx = 2; gnomonTick(game, 1 / 30, 0); assert.ok(gnomonBoost(game) < 1.01, 'a new area: the clock starts again');
   const off: any = { save: { echoes: { owned: {}, equipped: [] } }, player: p, map: {} }; for (let i = 0; i < 13 * 30; i++) gnomonTick(off, 1 / 30, 0); assert.equal(gnomonBoost(off), 1);
-  assert.equal(HOUR_STONE_ECHO.cost, 2); assert.equal(HOUR_STONE.every, 12); assert.equal(HOUR_STONE.bonus, .15);
+  assert.equal(HOUR_STONE_ECHO.cost, 2); assert.deepEqual([HOUR_STONE.cycle, HOUR_STONE.perSecond, HOUR_STONE.max], [12, .02, .24]);
   // in the Game: the share rides every blow of the frame (combat.ts wayfarerDamage)
   const s: any = freshSave(); s.seed = 'GNO-HS'; s.echoes.owned.gnomon = true; s.echoes.equipped = ['gnomon']; const g: any = new Game(s, 0); g.rx = 3; g.ry = 3; g.loadArea('overworld', false);
-  const S = hourStoneState(g); S.on = true; S.x = g.player.x; S.y = g.player.y; S.t = 0; assert.equal(gnomonBoost(g), 1.15);
+  const S = hourStoneState(g); S.on = true; S.clock = 6; assert.ok(Math.abs(gnomonBoost(g) - 1.12) < 1e-9);
 });
 test('the save: additive at schema 14 (its hunt is save.worldBeasts.gnomon, its broken stones on it; Gnomon Glass a material; unknown fields kept)', () => {
   const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.gnomon).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 4 /* POOL version 4, the world bosses (2026-12-28) */);
@@ -214,8 +213,8 @@ test('Standard View: draws every move and both phases, reduced motion, the Besti
   assert.ok(P.topZ < .5 && Math.abs(P.topX - P.x) < .1 && P.topY - P.y > 9, 'lying south along its line');
   gnomonPose({ ...gnomonPoseDefaults(), x: 10, y: 10, gnoLeanA: 0 }, 0, P); assert.ok(P.topZ > 9 && P.topX > P.x, 'standing, leaning a little east');
 });
-test('Close View: 17 bones (shaft, blade, two suns, plinth, twelve stones), within 40; within the beast slot\'s triangles at every tier; the frame is reused', () => {
-  assert.equal(GNOMON_BONES, 17); assert.ok(GNOMON_BONES <= BEAST_SLOT.maxBones);
+test('Close View: 25 bones (shaft, blade, two arms, two suns, plinth, the hand, twelve stones, four walkers, the guardian), within 40; within the beast slot\'s triangles at every tier; the frame is reused', () => {
+  assert.equal(GNOMON_BONES, 25); assert.ok(GNOMON_BONES <= BEAST_SLOT.maxBones);
   for (const tier of ['full', 'balanced', 'low']) { const m = gnomonMesh(tier); assert.ok(m.triangles <= BEAST_SLOT.triangles[tier] && m.triangles <= GNOMON_CV.triangles[tier], `${tier}: ${m.triangles}`); }
   assert.ok(CLOSE_VIEW_BEASTS[GNOMON_KIND]); assert.ok(closeViewSectionBeast({ worldBeast: GNOMON_ID, hp: 1 }), 'in sight anywhere in its section');
   const w = world(), e = gnoIn(w, { moves: ['gnoStrike'] }); run(w, 2);
@@ -230,12 +229,15 @@ test('Close View: 17 bones (shaft, blade, two suns, plinth, twelve stones), with
 // Stalker stand against the average build in tests/hitchcrown.test.ts's duel (Tim, 2026-12-27: "at least the level of the Foundry
 // Bailiffs, about the Stalker").
 const BAILIFFS = { 20: 27, 110: 26, 460: 38, 900: 47 }, STALKER = { 20: 78, 110: 78, 460: 158, 900: 194 };
+// Full Boss II (2026-12-28: "a spectacle boss above the Stalker"): the Stalker measured in THIS duel (the same builds, stand and swing,
+// healed each frame; g.spawnStalker, its health the weapon's share as here): average 78 / 84 / 92 / 107 s, strong 77 / 78 / 80 / 81 s.
+const STALKER_HERE = { 20: 78, 110: 84, 460: 92, 900: 107 };
 const STAGE = { 20: [10, 12, 10, 400], 110: [25, 30, 30, 3255], 460: [60, 69, 69, 39652], 900: [100, 109, 100, 39652] };
 const STRONG = [.7, .3], AVERAGE = [.5, .25];
 function wayfarer(points, [d, v]) { const [level, power, arm, aperture] = STAGE[points], s: any = freshSave(); s.seed = `GNO-DUEL-${points}`; s.level = level; s.perception.aperture = aperture;
   const D = Math.round(points * d), V = Math.round(points * v), R = points - D - V; s.stats = { Might: 1, Finesse: 1, Focus: 1 + D, Vigor: 1 + V, Resolve: 1 + R };
   s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', property: 'steady', power, basePower: power, upgradeRank: 0, affixes: [] }; s.equipment.armor = { ...s.equipment.armor, power: arm }; s.maxHp = s.hp = characterStats(s).maxHp; return s; }
-function duel(points, ring, build, max = 240) {
+function duel(points, ring, build, max = 300) {
   const s = wayfarer(points, build), g: any = new Game(s, 0); g.paused = false; s.session.paused = false;
   for (let dy = 0; dy < 40; dy++) { g.rx = ring; g.ry = dy; g.loadArea('overworld', false); if (!g.map.settlement && !g.map.hamlet && !g.map.farDomain) break; }
   for (const t of g.map.tiles) { t.blocked = false; t.environment = false; t.structure = null; t.elev = 0; t.kind = 'yardGrass'; t.pit = false; t.water = false; t.hazard = false; }
@@ -251,12 +253,12 @@ function duel(points, ring, build, max = 240) {
   return { t, dead: c.dead || c.hp <= 0, blow, two: !!c.gnoRun?.two, paid: !!s.echoes.owned[GNOMON_ID] };
 }
 for (const [points, ring, stage] of [[20, 12, 'early'], [110, 60, 'mid'], [460, 150, 'late'], [900, 190, 'endgame']] as any) {
-  test(`power, ${stage} (statPoints ${points}, ring ${ring}): a strong build fells it in 20 to 60 s; the average needs at least the Bailiffs' fight and no more than the Stalker's; two or three of its big hits fell a build; none one-shots`, { timeout: 300000 }, () => {
+  test(`power, ${stage} (statPoints ${points}, ring ${ring}): above the Stalker (Full Boss II): the average needs at least the Stalker's fight in this duel, a strong build at most 100 s; two or three of its big hits fell a build; none one-shots`, { timeout: 300000 }, () => {
     const S = duel(points, ring, STRONG), A = duel(points, ring, AVERAGE);
     const fmt = (R) => Object.entries(R.blow).map(([k, v]: any) => `${k} ${(v * 100).toFixed(0)}%`).join(', ');
     console.log(`  gnomon ${stage} ${points}/${ring}: strong ${S.t.toFixed(1)} s (${fmt(S)}), average ${A.t.toFixed(1)} s (${fmt(A)}); the Bailiffs ${BAILIFFS[points]} s, the Stalker ${STALKER[points]} s`);
     assert.ok(S.dead && A.dead && S.paid && S.two, 'it falls (through Two Suns) and pays');
-    assert.ok(S.t >= 20 && S.t <= 60, `strong: ${S.t.toFixed(1)} s`); assert.ok(A.t >= BAILIFFS[points] * .85 && A.t <= STALKER[points], `average: ${A.t.toFixed(1)} s`);
+    assert.ok(S.t >= 20 && S.t <= 100, `strong: ${S.t.toFixed(1)} s`); assert.ok(A.t >= STALKER_HERE[points] && A.t <= STALKER_HERE[points] * 1.6, `average: ${A.t.toFixed(1)} s against the Stalker's ${STALKER_HERE[points]} s`);
     const heavy = Math.max(A.blow.gnoBite || 0, A.blow.gnoStrike || 0, S.blow.gnoBite || 0, S.blow.gnoStrike || 0); assert.ok(heavy >= .33 && heavy < 1, `its heaviest blow ${(heavy * 100).toFixed(0)}% (two or three fell a build)`);
     for (const R of [S, A]) for (const [k, v] of Object.entries(R.blow) as any) assert.ok(v < 1, `${k} never one-shots (${(v * 100).toFixed(0)}%)`);
     if (A.blow.gnoStones) assert.ok(A.blow.gnoStones < .3, 'a bolt chips');

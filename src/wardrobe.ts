@@ -265,7 +265,7 @@ function drawPreviewSprite(ctx, save, w, h, tool) {
 // found (its name) or locked (a "?": how many exist, not their look). Pure: the rows the Wardrobe draws.
 export function wardrobeSkinRows(save) {
   return COSMETIC_TYPES.map((t) => ({ type: t.id, name: t.name, slot: t.slot, equipped: equippedType(save, t.slot) === t.id, worn: wornSkin(save, t.id),
-    skins: skinsForType(t.id).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : { id: c.id, name: '?', owned: false }) }));
+    skins: skinsForType(t.id).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : craftedSkin(c.id) ? { id: c.id, name: c.name, owned: false, craft: true, can: canCraftSkin(save, c.id), needs: recipeText(c.id), missing: recipeMissing(save, c.id) } : { id: c.id, name: '?', owned: false }) })); // a crafted weapon skin (the Gnomon Glass, 2026-12-28) not made yet: a Make button, as the Armour row's
 }
 // The Armour row (cosmetics step 4): the body skins (cosmetics.ts COSMETIC_BODY_TYPES), Default and each found or locked, as above.
 // Always "equipped": a body skin is worn over whatever armour is on, so there is nothing to try on.

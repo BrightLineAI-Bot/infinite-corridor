@@ -166,6 +166,10 @@ export const FAR_DOMAINS = {
     arrive: "A paved square, sunk below the land among broken crypts, and fallen across it great bells green with age, lying where their towers dropped them. Fog lies in the low places. This is where the Wandering Belfry rang first.",
     quest: "The Wandering Belfry falls, and its last cracked note goes on ringing, far out, toward a square where every tower once had a bell. Your compass knows the way to the Square of Fallen Bells.",
     found: "You have reached the Square of Fallen Bells.", comes: "Every fallen bell hums at once. Over the edge of the square, on four legs of stone, the Wandering Belfry has come home.", waiting: "The bells lie silent. Wait here in the square, and the Wandering Belfry may come back to it." },
+  gnomon: { beast: "gnomon", min: 1120, span: 250, version: 1, name: "the Long Dial", wait: [45, 110], // 2026-12-28: the Gnomon's (the boss catalogue's W7, reworked: "its own rare special arena")
+    arrive: "A plain of pale stone as round as a clock, ringed with standing hour stones and the broken stumps of obelisks, and sunk round its edge like the shadow of a dial too large to see. The light here is always noon. This is where the Gnomon first counted.",
+    quest: "The Gnomon falls, but its shadow goes on turning, far out, toward a dial of stone where it is always noon. Your compass knows the way to the Long Dial.",
+    found: "You have reached the Long Dial.", comes: "Every hour stone flares at once and a shadow sweeps the plain. Over the rim of the dial, its sun circling its blade, the Gnomon has come home.", waiting: "The hour stones are dark. Wait here on the dial, and the Gnomon may come back to it." },
 };
 // Where a domain lies: a seeded bearing and distance; for a quest, the first section along that bearing not yet explored.
 const domainCache = new Map();

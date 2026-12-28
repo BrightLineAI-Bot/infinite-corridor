@@ -724,6 +724,14 @@ function drawArenaFeature(ctx, t, x, y, s) {
       ctx.strokeStyle = "#2a2a26"; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.moveTo(bx - w * .2, by - h * .82); ctx.lineTo(bx + w * .9, by - h * .82); ctx.stroke(); // its beam
       bell(bx + w * .35, by - h * .62, s * .7, .35 + r() * .2); }
     else { const n = r() < .55 ? 1 : 2; for (let i = 0; i < n; i++) { const bx = px + s * (.3 + r() * .4), by = gy + s * (.55 + r() * .3); bell(bx, by, s * (.8 + r() * .4) * (n > 1 ? .72 : 1), (r() < .5 ? -1 : 1) * (1.1 + r() * .5)); } }
+  } else if (F.shape === "hour") { // 2026-12-28, the Long Dial (the Gnomon's domain): standing hour stones with bronze caps and a lit glyph, and fallen obelisk stumps
+    if (tall) { const bx = px + s * .5, by = gy + s * .9, h = tall, w = s * .3; // a broken obelisk stump, its gold seam
+      ctx.fillStyle = grad(ctx, bx - w, 0, bx + w, 0, [[0, "#17151c"], [.4, "#5e5866"], [1, "#17151c"]]); ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.lineTo(bx - w * .8, by - h); ctx.lineTo(bx - w * .1, by - h - s * .25); ctx.lineTo(bx + w * .3, by - h + s * .08); ctx.lineTo(bx + w * .8, by - h * .9); ctx.lineTo(bx + w, by); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#f0c25a"; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - w * .05, by - h); ctx.stroke(); ctx.fillStyle = "#ffd47688"; for (let k = 1; k < 5; k++) ctx.fillRect(bx - w * .7, by - h * k / 5, w * .5, 1.5); }
+    else { const bx = px + s * (.35 + r() * .3), by = gy + s * .88, h = s * (.75 + r() * .3), w = s * .2; // an hour stone
+      ctx.fillStyle = H[0]; ctx.fillRect(bx - w, by - h, w * 2, h); ctx.fillStyle = H[1]; ctx.fillRect(bx - w, by - h, w * 1.05, h);
+      ctx.fillStyle = "#9a6a2a"; ctx.beginPath(); ctx.moveTo(bx - w * 1.15, by - h); ctx.lineTo(bx, by - h - w * .9); ctx.lineTo(bx + w * 1.15, by - h); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#3b2f24"; ctx.fillRect(bx - w * .7, by - h * .78, w * 1.4, h * .42); ctx.fillStyle = H[2]; ctx.fillRect(bx - w * .15, by - h * .72, w * .3, h * .3); }
   } else if (F.shape === "briar") {
     const h = tall || s * (.8 + r() * .5); ctx.lineCap = "round";
     for (let i = 0; i < (tall ? 6 : 4); i++) { const bx = px + s * (.1 + r() * .8), by = gy + s * .9, c1 = bx + (r() - .5) * s * 1.4, top = by - h * (.5 + r() * .5); ctx.strokeStyle = i % 2 ? H[0] : H[1]; ctx.lineWidth = s * (.08 + r() * .06); ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(c1, (by + top) / 2, bx + (r() - .5) * s * .8, top); ctx.stroke();
