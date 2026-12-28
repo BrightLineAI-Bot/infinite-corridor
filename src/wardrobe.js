@@ -21,20 +21,20 @@
 // Step 4 (the Crystalline armour, cosmetics.ts COSMETIC_BODY_TYPES): an Armour row for the body skins (Default and each found or
 // locked), worn over any armour; the preview poses it as close-view.ts does (cosmetics.ts bodyLook: the hero's kit and shader look).
 // Step 5 (the Wraith armour): a second entry in the same row; wearing one armour skin replaces the other.
-import { getCloseViewHeroAsset, loadCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.js?v=r1485-bec67714fe03';
-import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1485-bec67714fe03';
-import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel, writeCloseViewClampHead } from './close-view-models.js?v=r1485-bec67714fe03';
-import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.js?v=r1485-bec67714fe03'; import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.js?v=r1485-bec67714fe03'; import { HERO_GAUNT } from './close-view-hero.js?v=r1485-bec67714fe03'; // the Skull Clamp worn (2026-12-19)
-import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1485-bec67714fe03';
-import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.js?v=r1485-bec67714fe03';
-import { SKIN_TONES, skinTone, setSkinTone, craftedSkin, helmetSkin, headOverGear, setHeadOverGear } from './cosmetics.js?v=r1485-bec67714fe03';
-import { canCraftSkin, craftBossSkin, recipeText, recipeMissing, skinGateOpen, skinGateLabel } from './boss-skins.js?v=r1485-bec67714fe03'; // the crafted armour skins (2026-12-27)
-import { canCraftHelmet, craftHelmet, helmetRecipeText, helmetRecipeMissing } from './boss-helmets.js?v=r1485-bec67714fe03'; // the boss helmets (2026-12-27)
-import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.js?v=r1485-bec67714fe03';
-import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.js?v=r1485-bec67714fe03';
-import { primaryCarryKind, rangedWeapon, itemTier, toolKey, isSkullClamp } from './items.js?v=r1485-bec67714fe03';
-import { wayfarerBody } from './journey-start.js?v=r1485-bec67714fe03';
-import { drawWayfarerSprite } from './renderer.js?v=r1485-bec67714fe03';
+import { getCloseViewHeroAsset, loadCloseViewHero, closeViewHeroBodyAsset, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from './close-view-hero.js?v=r1501-545f70bf2e64';
+import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1501-545f70bf2e64';
+import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeCloseViewHeroEquipment, writeCloseViewHeroKit, writeCloseViewModel, writeCloseViewClampHead } from './close-view-models.js?v=r1501-545f70bf2e64';
+import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.js?v=r1501-545f70bf2e64'; import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.js?v=r1501-545f70bf2e64'; import { HERO_GAUNT } from './close-view-hero.js?v=r1501-545f70bf2e64'; // the Skull Clamp worn (2026-12-19)
+import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1501-545f70bf2e64';
+import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.js?v=r1501-545f70bf2e64';
+import { SKIN_TONES, skinTone, setSkinTone, craftedSkin, helmetSkin, headOverGear, setHeadOverGear, cosmetic } from './cosmetics.js?v=r1501-545f70bf2e64';
+import { canCraftSkin, craftBossSkin, recipeText, recipeMissing, skinGateOpen, skinGateLabel } from './boss-skins.js?v=r1501-545f70bf2e64'; // the crafted armour skins (2026-12-27)
+import { canCraftHelmet, craftHelmet, helmetRecipeText, helmetRecipeMissing } from './boss-helmets.js?v=r1501-545f70bf2e64'; // the boss helmets (2026-12-27)
+import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.js?v=r1501-545f70bf2e64';
+import { importedEmitterAppearance, cleaverCarryFrame } from './action-motion.js?v=r1501-545f70bf2e64';
+import { primaryCarryKind, rangedWeapon, itemTier, toolKey, isSkullClamp } from './items.js?v=r1501-545f70bf2e64';
+import { wayfarerBody } from './journey-start.js?v=r1501-545f70bf2e64';
+import { drawWayfarerSprite } from './renderer.js?v=r1501-545f70bf2e64';
 
 export const WARDROBE = Object.freeze({
   // the camera: `distance` tiles in front of the Wayfarer, its eye at `eye` tiles, looking at `target` tiles up (a slight
@@ -155,7 +155,7 @@ export function wardrobeBounds(st, out = {}) {
   if (!(z1 > z0)) { const B = WARDROBE.camera.bounds; out.r = B.r; out.z0 = B.z0; out.z1 = B.z1; return out; }
   out.r = r * WARDROBE.camera.pad; out.z0 = Math.min(0, z0); out.z1 = z1; return out; // pad: the Orrery's spheres keep their own heading as she turns
 }
-// The camera's projection for close-view-gl.js?v=r1485-bec67714fe03's `project()` convention (forward, right = (-fy, fx), pitch down positive).
+// The camera's projection for close-view-gl.js?v=r1501-545f70bf2e64's `project()` convention (forward, right = (-fy, fx), pitch down positive).
 // `bounds` (wardrobeBounds): the camera looks at the middle of the extent from the same slight downward angle, and the lens is
 // the longest (at most C.lens) that keeps every point of the extent's cylinder, at any angle of the turn, inside the margin.
 export function wardrobeCamera(w, h, out = {}, bounds = WARDROBE.camera.bounds) {
@@ -265,7 +265,7 @@ function drawPreviewSprite(ctx, save, w, h, tool) {
 // found (its name) or locked (a "?": how many exist, not their look). Pure: the rows the Wardrobe draws.
 export function wardrobeSkinRows(save) {
   return COSMETIC_TYPES.map((t) => ({ type: t.id, name: t.name, slot: t.slot, equipped: equippedType(save, t.slot) === t.id, worn: wornSkin(save, t.id),
-    skins: skinsForType(t.id).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : { id: c.id, name: '?', owned: false }) }));
+    skins: skinsForType(t.id).map((c) => ownsSkin(save, c.id) ? { id: c.id, name: c.name, owned: true } : craftedSkin(c.id) ? { id: c.id, name: c.name, owned: false, craft: true, can: canCraftSkin(save, c.id), needs: recipeText(c.id), missing: recipeMissing(save, c.id) } : { id: c.id, name: '?', owned: false }) })); // a crafted weapon skin (the Gnomon Glass, 2026-12-28) not made yet: a Make button, as the Armour row's
 }
 // The Armour row (cosmetics step 4): the body skins (cosmetics.ts COSMETIC_BODY_TYPES), Default and each found or locked, as above.
 // Always "equipped": a body skin is worn over whatever armour is on, so there is nothing to try on.
@@ -367,8 +367,8 @@ export function mountWardrobe(host, ctx) {
           b.className = 'wardrobe-skin'; b.setAttribute('aria-pressed', String(r.worn === id)); return b; };
         list.append(choice('', 'Default'));
         for (const k of r.skins) {
-          if (k.owned) { list.append(choice(k.id, k.name)); continue; }
-          if (k.craft) { const b = btn(`Make: ${k.name}`, () => { const res = k.helmet ? craftHelmet(save, k.id) : craftBossSkin(save, k.id); ctx.note?.(res.message); if (res.ok) { ctx.persist?.(); renderSkins(); dirty = true; } }); b.className = 'wardrobe-skin wardrobe-craft'; b.append(el('small', 'wardrobe-hint', ` · ${k.can ? k.needs : k.gated ? k.missing[0] : `needs ${k.missing.join(', ')}`}`)); b.disabled = !k.can; b.title = k.can ? `Uses ${k.needs}` : `Needs ${k.needs} (${k.missing.join(', ')})`; b.setAttribute('aria-label', `Make the ${k.name}: ${b.title}`); list.append(b); continue; }
+          if (k.owned) { const c = choice(k.id, k.name), fx = cosmetic(k.id)?.effect; if (fx) c.title = fx; list.append(c); continue; } // a helmet with an effect says so (boss-helmet-looks.ts HELMET_SIGHT)
+          if (k.craft) { const b = btn(`Make: ${k.name}`, () => { const res = k.helmet ? craftHelmet(save, k.id) : craftBossSkin(save, k.id); ctx.note?.(res.message); if (res.ok) { ctx.persist?.(); renderSkins(); dirty = true; } }); b.className = 'wardrobe-skin wardrobe-craft'; b.append(el('small', 'wardrobe-hint', ` · ${k.can ? k.needs : k.gated ? k.missing[0] : `needs ${k.missing.join(', ')}`}`)); b.disabled = !k.can; b.title = (k.can ? `Uses ${k.needs}` : `Needs ${k.needs} (${k.missing.join(', ')})`) + (cosmetic(k.id)?.effect ? `. ${cosmetic(k.id).effect}` : ''); b.setAttribute('aria-label', `Make the ${k.name}: ${b.title}`); list.append(b); continue; }
           const b = btn('?', () => {}); b.className = 'wardrobe-skin locked'; b.disabled = true; b.setAttribute('aria-label', 'A skin not found yet'); b.title = 'Not found yet: Wardrobe caches lie in the dungeons and the wild.'; list.append(b);
         }
         if (r.type === 'head') { const b = btn(`Over gear's head: ${r.overGear ? 'On' : 'Off'}`, () => { const res = setHeadOverGear(save, !r.overGear); ctx.note?.(res.message); ctx.persist?.(); renderSkins(); dirty = true; });

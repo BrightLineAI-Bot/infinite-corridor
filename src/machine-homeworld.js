@@ -16,8 +16,8 @@
 //
 // Pure data and geometry (imports only random.ts and far-realms.ts), so landscape.ts, atlas-colors.ts, landscape-render.ts,
 // close-view-outdoor.ts and game.ts can all read it. Balance, colours and counts live in the tables below.
-import { hashSeed } from "./random.js?v=r1485-bec67714fe03";
-import { FAR_REALMS, FAR_CIVS, FAR_DOMAINS, farCivCentre, farDomainCentre } from "./far-realms.js?v=r1485-bec67714fe03";
+import { hashSeed } from "./random.js?v=r1501-545f70bf2e64";
+import { FAR_REALMS, FAR_CIVS, FAR_DOMAINS, farCivCentre, farDomainCentre } from "./far-realms.js?v=r1501-545f70bf2e64";
 
 export const MACHINE_HOMEWORLD = {
   version: 35, // the landscape version that first lays it
@@ -102,8 +102,8 @@ export function homeworldCentre(seed) {
   for (let k = 0; k < P.tries; k++) {
     const a = frac(seed, `bearing:${k}`) * Math.PI * 2, d = P.min + frac(seed, `distance:${k}`) * P.span, rx = Math.round(Math.cos(a) * d), ry = Math.round(Math.sin(a) * d);
     let clear = Infinity;
-    for (const id of Object.keys(FAR_CIVS)) { const q = farCivCentre(seed, id); clear = Math.min(clear, Math.hypot(rx - q.rx, ry - q.ry) - q.radius - P.radius); }
-    for (const id of Object.keys(FAR_DOMAINS)) { const q = farDomainCentre(seed, id); clear = Math.min(clear, Math.hypot(rx - q.rx, ry - q.ry) - P.radius); }
+    for (const id of Object.keys(FAR_CIVS)) { if (FAR_CIVS[id].late) continue; /* 2026-12-28: a civilisation or domain added after this placement was pinned never moves it */ const q = farCivCentre(seed, id); clear = Math.min(clear, Math.hypot(rx - q.rx, ry - q.ry) - q.radius - P.radius); }
+    for (const id of Object.keys(FAR_DOMAINS)) { if (FAR_DOMAINS[id].late) continue; const q = farDomainCentre(seed, id); clear = Math.min(clear, Math.hypot(rx - q.rx, ry - q.ry) - P.radius); }
     if (!best || clear > best.clear) best = { rx, ry, clear, tries: k + 1 };
     if (clear >= P.avoid) break;
   }

@@ -7,35 +7,36 @@
 // the instance); game.ts keeps a one-line delegating method of the same name for each. This module never imports game.ts and
 // holds no state: the runtime stays on the Game under the same names (`orbit`, `crippleVortex`, `imbueUntil`, `essenceUntil`,
 // `aegisUntil`, `boxingUntil`, `_essencePaying`, `_essencePower`, ...).
-import { relicSpellScale, relicSpellDuration } from "./relic-armor.js?v=r1485-bec67714fe03"; // relic armour (2026-12-24): the Spellshaper's Vestments, spells only
-import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1485-bec67714fe03"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1485-bec67714fe03";
-import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1485-bec67714fe03";
-import { FORESTROKE, forestrokeCost, forestrokeBypass } from "./brawler-spells.js?v=r1485-bec67714fe03"; // Forestroke (2026-12-26)
-import { AWAKENED_ARTS, awakenedFor, artLack, fireWeaponArt } from "./weapon-arts.js?v=r1485-bec67714fe03";
-import { mageForestroke } from "./mage-master.js?v=r1485-bec67714fe03"; // Forestroke summons Mage Master's mages too (2026-12-27)
-import { awakenedPrimed, awakenedSwing } from "./awakened-arts.js?v=r1485-bec67714fe03";
-import { RAMPART_STAFF, rampartState, fireKeynote } from "./rampart-staff.js?v=r1485-bec67714fe03";
-import { TREPHINING_BLADE, bladeState, fireHeartstring } from "./trephining-blade.js?v=r1485-bec67714fe03";
-import { BENDERS_GOURD, gourdState, throwFist } from "./benders-gourd.js?v=r1485-bec67714fe03";
-import { ARCHITECTS_COMPASS, compassState, isCompassItem, compassFireReady, compassFire, compassGrindable, compassGrind } from "./architects-compass.js?v=r1485-bec67714fe03";
-import { isBendersGourd, isTrephiningBlade, isRampartStaff } from "./items.js?v=r1485-bec67714fe03";
-import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1485-bec67714fe03";
-import { ASCETIC, isAscetic } from "./ascetic-headdress.js?v=r1485-bec67714fe03"; // Imbue Weapon with the Headdress: its message (2026-12-24)
-import { CRIPPLE } from "./cripple.js?v=r1485-bec67714fe03";
-import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1485-bec67714fe03";
-import { FIRE_BURST } from "./tool-forms.js?v=r1485-bec67714fe03";
-import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1485-bec67714fe03";
-import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1485-bec67714fe03";
-import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1485-bec67714fe03";
-import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1485-bec67714fe03";
-import { awakenedSpellCast } from "./awakened-arts.js?v=r1485-bec67714fe03";
-import { echoEvent } from "./echoes.js?v=r1485-bec67714fe03";
-import { echoPlan } from "./glyphs.js?v=r1485-bec67714fe03";
-import { exploring } from "./journey-start.js?v=r1485-bec67714fe03";
-import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1485-bec67714fe03";
-import { pairingMods } from "./spell-slots.js?v=r1485-bec67714fe03";
-import { staggerClass } from "./monster-pack.js?v=r1485-bec67714fe03";
+import { relicSpellScale, relicSpellDuration } from "./relic-armor.js?v=r1501-545f70bf2e64"; // relic armour (2026-12-24): the Spellshaper's Vestments, spells only
+import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.js?v=r1501-545f70bf2e64"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION, stampCastVisual } from "./action-motion.js?v=r1501-545f70bf2e64";
+import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.js?v=r1501-545f70bf2e64";
+import { FORESTROKE, forestrokeCost, forestrokeBypass } from "./brawler-spells.js?v=r1501-545f70bf2e64"; // Forestroke (2026-12-26)
+import { MOONBEAM, moonbeamForestrokeReady, moonbeamForestroke } from "./moonbeam.js?v=r1501-545f70bf2e64"; // Forestroke fills the Moon Phase gauge (2026-12-28)
+import { AWAKENED_ARTS, awakenedFor, artLack, fireWeaponArt } from "./weapon-arts.js?v=r1501-545f70bf2e64";
+import { mageForestroke } from "./mage-master.js?v=r1501-545f70bf2e64"; // Forestroke summons Mage Master's mages too (2026-12-27)
+import { awakenedPrimed, awakenedSwing } from "./awakened-arts.js?v=r1501-545f70bf2e64";
+import { RAMPART_STAFF, rampartState, fireKeynote } from "./rampart-staff.js?v=r1501-545f70bf2e64";
+import { TREPHINING_BLADE, bladeState, fireHeartstring } from "./trephining-blade.js?v=r1501-545f70bf2e64";
+import { BENDERS_GOURD, gourdState, throwFist } from "./benders-gourd.js?v=r1501-545f70bf2e64";
+import { ARCHITECTS_COMPASS, compassState, isCompassItem, compassFireReady, compassFire, compassGrindable, compassGrind } from "./architects-compass.js?v=r1501-545f70bf2e64";
+import { isBendersGourd, isTrephiningBlade, isRampartStaff } from "./items.js?v=r1501-545f70bf2e64";
+import { BRAWLER, BRAWLER_ECHO, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, IMBUE, essenceCastScale, essenceExempt, essenceLockout, essenceSpellCost } from "./brawler-spells.js?v=r1501-545f70bf2e64";
+import { ASCETIC, isAscetic } from "./ascetic-headdress.js?v=r1501-545f70bf2e64"; // Imbue Weapon with the Headdress: its message (2026-12-24)
+import { CRIPPLE } from "./cripple.js?v=r1501-545f70bf2e64";
+import { CRIPPLE_VORTEX, KNEECAPPER, inVortex, kneecapFlight, vortexBlow, vortexEvery, vortexFoeCut, vortexHeal } from "./cripple-spells.js?v=r1501-545f70bf2e64";
+import { FIRE_BURST } from "./tool-forms.js?v=r1501-545f70bf2e64";
+import { ORBIT, orbitCharge, orbitLaunch, orbitPerfect } from "./orbit-volley.js?v=r1501-545f70bf2e64";
+import { POWER_AEGIS, RAPID_RELOAD, chargedRelease, echoingRecast, powerAegisOn, recastBurst, settleCastWind } from "./hit-cast-passives.js?v=r1501-545f70bf2e64";
+import { SHADOW_CLONE, cloneOffset } from "./late-spells.js?v=r1501-545f70bf2e64";
+import { SPELLS, skillRank, spellOpen } from "./items.js?v=r1501-545f70bf2e64";
+import { awakenedSpellCast } from "./awakened-arts.js?v=r1501-545f70bf2e64";
+import { echoEvent } from "./echoes.js?v=r1501-545f70bf2e64";
+import { echoPlan } from "./glyphs.js?v=r1501-545f70bf2e64";
+import { exploring } from "./journey-start.js?v=r1501-545f70bf2e64";
+import { enemyBodyRadius, wayfarerDamage } from "./combat.js?v=r1501-545f70bf2e64";
+import { pairingMods } from "./spell-slots.js?v=r1501-545f70bf2e64";
+import { staggerClass } from "./monster-pack.js?v=r1501-545f70bf2e64";
 
 // The cast gesture each spell and Aperture skill plays (action-motion.ts stampCastVisual; game.ts re-exports it).
 export const CAST_GESTURES=Object.freeze({
@@ -361,6 +362,11 @@ export function forestrokeMoves(game, fire = false, now = game.lastUpdateNow || 
     if (compassFireReady(game, now)) go(k.armed ? 0 : Math.max(0, C.arm.presses - (Number(k.presses) || 0)), () => { if (!compassFire(game, now)) return false; awakenedPrimed(game); return true; }); // the full band, which only arming opens
     if (awake && compassGrindable(game) > 0) go(toNext(k.taps, C.awakened.every), () => compassGrind(game) > 0);
   }
+  // 4. the Moon Phase's gauge (moonbeam.ts MOONBEAM.forestroke; Tim, 2026-12-28): in its rapier form, short of full, one move of
+  //    its `swings` swings that adds its share of the gauge. The great form has no gauge to fill: skipped, as a move that cannot go.
+  //    Full on an awakened Moon Phase, its line says the full charge now takes the great form (the transform needs the awakening).
+  if (moonbeamForestrokeReady(game)) go(MOONBEAM.forestroke.swings, () => { if (!(moonbeamForestroke(game) > 0)) return false;
+    const v = Math.floor(Number(save.moonbeam?.gauge) || 0); R.note ||= v >= MOONBEAM.gauge.max && awake ? MOONBEAM.messages.forestrokeFull : MOONBEAM.messages.forestroke.replace("{n}", String(v)); return true; });
   return R;
 }
 // The stamina a Forestroke would cost now (0: nothing to fire).

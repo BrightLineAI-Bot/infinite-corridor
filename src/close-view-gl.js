@@ -1,11 +1,11 @@
-import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.js?v=r1485-bec67714fe03";
-import { OUTDOOR, GREAT_TREE_DRESS, SKY_FACE } from "./close-view-outdoor.js?v=r1485-bec67714fe03"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
-import { buildVisualRevision } from "./building.js?v=r1485-bec67714fe03";
-import { TURNING } from "./treasure-annex-state.js?v=r1485-bec67714fe03"; // turning crossings: the gilt seams in the walls (TURNING.seams)
+import { MODEL_FLOATS, SKY_HAMMER_CRACKS, SKY_HAMMER_COLOURS, SKY_HAMMER_VEIN_UNIFORM } from "./close-view-models.js?v=r1501-545f70bf2e64";
+import { OUTDOOR, GREAT_TREE_DRESS, SKY_FACE } from "./close-view-outdoor.js?v=r1501-545f70bf2e64"; // the towering structures' faces, air and cloud deck (OUTDOOR.towering)
+import { buildVisualRevision } from "./building.js?v=r1501-545f70bf2e64";
+import { TURNING } from "./treasure-annex-state.js?v=r1501-545f70bf2e64"; // turning crossings: the gilt seams in the walls (TURNING.seams)
 const gilf = (v) => Number(v).toFixed(4); // (the wall shader is written before glf below)
-import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1485-bec67714fe03';
-import { createFireCloneGL, drawFireClonesGL, disposeFireCloneGL } from './fire-clone-hero.js?v=r1485-bec67714fe03'; // Fire Lord's flame clones on the hero model (2026-12-12)
-import { createBeastGL, prepareBeastMesh, drawBeastsGL, disposeBeastGL } from './close-view-beast-gl.js?v=r1485-bec67714fe03'; // release 891: world beasts' skinned bodies
+import { createHeroGL, prepareHeroGL, uploadHeroFrame, drawHeroGL, disposeHeroGL } from './close-view-hero-gl.js?v=r1501-545f70bf2e64';
+import { createFireCloneGL, drawFireClonesGL, disposeFireCloneGL } from './fire-clone-hero.js?v=r1501-545f70bf2e64'; // Fire Lord's flame clones on the hero model (2026-12-12)
+import { createBeastGL, prepareBeastMesh, drawBeastsGL, disposeBeastGL } from './close-view-beast-gl.js?v=r1501-545f70bf2e64'; // release 891: world beasts' skinned bodies
 // Close View's GPU scene (version 4, release 793; version 5, release 794).
 //
 // Version 4 (Tim, 2026-11-06: "the floor moves and shifts a lot... it's re-rendered every time you walk... it looks like it's
@@ -91,9 +91,12 @@ void lightsAt(vec3 P, vec3 N, float shin, out vec3 dif, out vec3 spe) {
 }
 // towering structures (close-view-outdoor.ts OUTDOOR.towering): the air far below the eye on a towering top (u_tower: most,
 // from, full, -), and far above it at a towering structure's foot (u_towerR), fading toward u_towerC; zero indoors
-uniform vec4 u_tower; uniform vec4 u_towerR; uniform vec3 u_towerC;
+// CANOPY_BANDS (close-view-outdoor.ts canopyBands): a great tree's levels seen apart: the w of either is the most it fades (0: 0.9, as before),
+// and u_keep (x, y, z, radius; radius 0: none) a place it never fades (the way on, the warden), seen through the air as a beacon
+uniform vec4 u_tower; uniform vec4 u_towerR; uniform vec3 u_towerC; uniform vec4 u_keep;
 vec3 towerAir(vec3 col, vec3 P) { float d = u_eye.z - P.z;
-  float k = u_tower.x * smoothstep(u_tower.y, u_tower.z, d) + u_towerR.x * smoothstep(u_towerR.y, u_towerR.z, -d); return mix(col, u_towerC, clamp(k, 0.0, 0.9)); }
+  float k = u_tower.x * smoothstep(u_tower.y, u_tower.z, d) + u_towerR.x * smoothstep(u_towerR.y, u_towerR.z, -d), cap = max(u_tower.w, u_towerR.w);
+  if (u_keep.w > 0.0) k *= smoothstep(u_keep.w * 0.6, u_keep.w, length(P - u_keep.xyz)); return mix(col, u_towerC, clamp(k, 0.0, cap > 0.0 ? cap : 0.9)); }
 // the air between the eye and P: a low haze that the lights glow in, then the fog
 vec3 atmos(vec3 col, vec3 P, float depth, vec3 lit) {
   float f = clamp((depth - u_fogP.x) / (u_fogP.y - u_fogP.x), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
@@ -905,6 +908,7 @@ in vec3 v_pos; in vec3 v_nrm; in vec3 v_col; in float v_kind; in float v_depth; 
 void main() {
   vec3 dir = v_pos - vec3(u_cam, u_hc);
   if (v_kind < 0.5) { outColor = vec4(finish(outdoorGround(v_pos.xy, dir, v_depth, overlayAt(v_pos.xy), v_pos.z)), 1.0); return; }
+  if (v_kind > 7.5) { /* a barracks box's timber face (OUTDOOR.timber): upright planks, dark seams, a rail */ vec3 N8 = normalize(v_nrm); float u8 = dot(v_pos.xy, vec2(-N8.y, N8.x)) * ${glf(OUTDOOR.timber.planks)}, p8 = fract(u8), seam8 = 1.0 - smoothstep(0.0, ${glf(OUTDOOR.timber.seam)}, min(p8, 1.0 - p8)), rail8 = aline(fract(v_pos.z * ${glf(OUTDOOR.timber.rail)}) - 0.5, ${glf(OUTDOOR.timber.railW)}); vec3 c8 = v_col * (1.0 - ${glf(OUTDOOR.timber.tone)} * hash12(vec2(floor(u8), 7.0))) * (0.85 + 0.2 * vnoise(vec2(u8 * 9.0, v_pos.z * 2.0))); c8 = mix(c8, v_col * ${glf(OUTDOOR.timber.dark)}, max(seam8, rail8) * 0.85); vec3 dif8, spe8; lightsAt(v_pos, N8, 0.0, dif8, spe8); outColor = vec4(finish(atmos(c8 * dif8, v_pos, v_depth, dif8)), 1.0); return; }
   if (v_kind > 6.5) { /* Skylands v3 (close-view-outdoor.ts SKY_FACE): an island's cliff of pale stone, a gold course under every level's lip, its foot lost in the cloud below */
     vec3 N7 = normalize(v_nrm); vec2 q7 = vec2(dot(v_pos.xy, vec2(-N7.y, N7.x)), v_pos.z); float n7 = fbm(q7 * vec2(1.3, 2.2));
     float lip = smoothstep(${glf(SKY_FACE.band[0])}, ${glf(SKY_FACE.band[1])}, fract(v_pos.z / ${glf(OUTDOOR.terrain.level)} - 0.001)), foot = 1.0 - smoothstep(0.0, ${glf(SKY_FACE.foot)}, v_pos.z);
@@ -1315,7 +1319,7 @@ export const GLF = { devW: 1, devH: 1, w: 1, h: 1, cx: 0, cy: 0, fx: 1, fy: 0, r
   silRuns: new Int32Array(2 * 16), nSil: -1, silFoes: 0, // silFoes: how many of those are creatures (the props wait only for a creature's silhouette)
   // towering structures (close-view-outdoor.ts outdoorTowerAir): the air below and above the eye and its colour; the cloud deck
   // (height, radius, alpha, drift), its noise (cover, softness, scale, edge) and its lit and shaded colours. Zero: none.
-  tower: new Float32Array(4), towerR: new Float32Array(4), towerC: new Float32Array(3), deck: new Float32Array(4), deckP: new Float32Array(4), deckC: new Float32Array(3), deckS: new Float32Array(3),
+  tower: new Float32Array(4), towerR: new Float32Array(4), towerC: new Float32Array(3), keep: new Float32Array(4) /* CANOPY_BANDS: the place never faded */, deck: new Float32Array(4), deckP: new Float32Array(4), deckC: new Float32Array(3), deckS: new Float32Array(3),
   sway: new Float32Array(4), canopyFx: new Float32Array(4) }; // great trees, round 6 (close-view-outdoor.ts greatTreeAir): the leaves' sway, the dapple and the shade under a deck
 export function drawSceneGL(ground, U, models = null, hero = null, beasts = null, fire = null) {
   const gl = S.gl; if (!closeViewGLFrameReady()) return false; const F = GLF; let calls = 0;
@@ -1343,7 +1347,7 @@ export function drawSceneGL(ground, U, models = null, hero = null, beasts = null
   const light = (P) => { const u = P.U; gl.uniform2f(u.u_player, F.px, F.py); gl.uniform3f(u.u_eye, F.cx, F.cy, F.hc); gl.uniform1f(u.u_time, F.time); gl.uniform2f(u.u_dev, F.devW, F.devH);
     gl.uniform3fv(u.u_amb, F.amb); gl.uniform3fv(u.u_torch, F.torch); gl.uniform4fv(u.u_torchP, F.torchP); gl.uniform4fv(u.u_lp, F.lp); gl.uniform4fv(u.u_lc, F.lc); gl.uniform1i(u.u_nl, F.nl);
     gl.uniform4fv(u.u_fogP, F.fogP); gl.uniform3fv(u.u_fog, F.fog); gl.uniform3fv(u.u_haze, F.haze); gl.uniform4fv(u.u_grade, F.grade); gl.uniform4fv(u.u_finish, F.finish);
-    if (u.u_water) gl.uniform4fv(u.u_water, F.water); gl.uniform4fv(u.u_sun, F.sun); gl.uniform3fv(u.u_sunC, F.sunC); gl.uniform4fv(u.u_tower, F.tower); gl.uniform4fv(u.u_towerR, F.towerR); gl.uniform3fv(u.u_towerC, F.towerC);
+    if (u.u_water) gl.uniform4fv(u.u_water, F.water); gl.uniform4fv(u.u_sun, F.sun); gl.uniform3fv(u.u_sunC, F.sunC); gl.uniform4fv(u.u_tower, F.tower); gl.uniform4fv(u.u_towerR, F.towerR); if (u.u_keep) gl.uniform4fv(u.u_keep, F.keep); gl.uniform3fv(u.u_towerC, F.towerC);
     if (u.u_sway) gl.uniform4fv(u.u_sway, F.sway); if (u.u_canopyFx) gl.uniform4fv(u.u_canopyFx, F.canopyFx); }; // great trees, round 6
   const cutU = (P) => { if (P.U.u_cut) gl.uniform4fv(P.U.u_cut, F.cut); if (P.U.u_cutB) gl.uniform4fv(P.U.u_cutB, F.cutB); if (P.U.u_cutC) gl.uniform4fv(P.U.u_cutC, F.cutC); if (P.U.u_cutNear) gl.uniform1f(P.U.u_cutNear, F.cutNear); if (P.U.u_cutZ) gl.uniform4fv(P.U.u_cutZ, F.cutZ); }; // the orbit's cutout
   gl.clearColor(F.fog[0], F.fog[1], F.fog[2], 1); gl.clearDepth(1); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

@@ -47,8 +47,8 @@
 //   is allocated per frame. Everything runs on frame time (dt), so pause and background stop it exactly. A reload drops the
 //   drifting hands; the held or let-go hand is saved (playerRuntime.quandrixHold, `release.record`, savedQuandrixHold) and
 //   resumes as let go (the button is up after a reload), on its charge clock, with the foes it holds, and bursts on time.
-import { unharmablePerson } from "./townsfolk.js?v=r1485-bec67714fe03"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1485-bec67714fe03"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { unharmablePerson } from "./townsfolk.js?v=r1501-545f70bf2e64"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1501-545f70bf2e64"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
 const windowOf = (game) => (typeof game?.chargeWindow === "function" ? game.chargeWindow() : 1);
 // combat.ts enemyBodyRadius, restated so this module stays a leaf (lattice-fields.ts reads its numbers).
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38);
@@ -92,6 +92,21 @@ export const QUANDRIX = Object.freeze({
   recall: Object.freeze({ speed: 16, arrive: .15, radius: 1.1, share: .9, stun: .2, max: 8, maxTime: .8, reach: 8 }),
   // Foes that hold their ground (the Gravity Well's boss rule, widened to every heavy kind): never grabbed or pulled.
   anchored: Object.freeze(["boss", "worldBeast", "worldBoss", "farArrayBoss", "eliteId", "elite", "questingBeast", "stalker", "seaKind", "pentBoss", "domainBoss", "unique", "fracWarden", "kitRole"]),
+  // The great hands (Tim, 2026-12-28; Movement Mastery's Pull with the staff in hand: movement-mastery.ts, game.ts masteryHand;
+  // see "The great hands" below). `max` out at once; one new hand a dodge at most (`spawnGapMs`). Each stores `spawn` of the
+  // first pop's damage, and every later pop on its origin foe (at most once every `feedGapMs`) adds `feed` of that pop and a
+  // level, to `levels`. It creeps at `speed` tiles/s toward the target and rests on its body; foes it touches take `tick.share`
+  // of the staff's power every `tick.every` s. Unfed for `life` s it claps where it is for `fade` of its store. A full pool gives
+  // way only to a hand whose origin has fallen or that has gone unfed `yield` s. The summon (a hold beginning) flies each to the
+  // target at `slam.speed`, striking each foe it passes once for `slam.pass` of its store; they gather and slam as one: the
+  // target takes the sum of the stores x (1 + `slam.combo` for each hand past the first), foes within `slam.radius` `slam.splash`
+  // of that. With Mage's Hand each hand is a pull field (`field`: foes within `radius`, at most `maxPull`, drawn at `pull`
+  // tiles/s to `hug`; never anchored foes). Every blow builds Encumbered. `view`: the drawn size (x the hand's) and its growth.
+  giant: Object.freeze({ max: 3, spawnGapMs: 600, feedGapMs: 450, levels: 6, spawn: 1, feed: .6, speed: .55, rest: .15, radius: .5, grow: .07,
+    life: 7, fade: .6, yield: 4, tick: Object.freeze({ every: .5, share: .1, stun: .05 }),
+    slam: Object.freeze({ speed: 9, arrive: .15, pass: .25, passMax: 8, maxTime: 1.2, radius: 1.3, splash: .25, combo: .1, stun: .4 }),
+    field: Object.freeze({ radius: 2.4, pull: 1.1, hug: .55, maxPull: 4 }),
+    view: Object.freeze({ scale: 1.4, grow: .16, glow: .4 }) }),
   flash: Object.freeze({ max: 4, life: .4 }),
   extra: Object.freeze({ maxLive: 3, queue: 3, alpha: .55 }), // echo and clone hands: their own cap; Echo copies waiting to be cast
   // `staff`: the Standard View staff's drawn length unit (tiles), .95 before the Close View staff was cut to the hero's height
@@ -99,7 +114,7 @@ export const QUANDRIX = Object.freeze({
   view: Object.freeze({ lift: .62, slamLift: .04, scale: 1, shadow: .3, ring: .62, drawn: 1.35, staff: .89 }),
   colors: Object.freeze({ glow: "#b896cf", core: "#efe4ff", deep: "#5b3f86", rune: "#c58cff", perfect: "#fff2a8", line: "#d9c4ff",
     staff: "#4a3a5c", wrap: "#5a4330", metal: "#c6a46f", emissive: 0xb896cf, emissiveCore: 0xc58cff, breath: "#9fd9e6" /* Gathered Breath's beads on the ring */ }),
-  messages: Object.freeze({ recall: "The hands converge.", perfect: "A perfect release!", overcharge: "The hand overcharges and bursts.", grabbed: "The hand clenches.", released: "The hand you let go bursts." }),
+  messages: Object.freeze({ recall: "The hands converge.", perfect: "A perfect release!", overcharge: "The hand overcharges and bursts.", grabbed: "The hand clenches.", released: "The hand you let go bursts.", giants: "The great hands converge." }),
 });
 
 // ---------------------------------------------------------------- pure rules
@@ -133,8 +148,21 @@ export function quandrixState(game) {
     flashes: Array.from({ length: QUANDRIX.flash.max }, () => ({ life: 0, x: 0, y: 0, r: 0, kind: "" })),
     extras: Array.from({ length: QUANDRIX.extra.maxLive }, newHand), // echo and clone hands (never a hold's)
     queue: Array.from({ length: QUANDRIX.extra.queue }, () => ({ on: false, left: 0, dx: 1, dy: 0, power: 0 })), // Echo hands to come
+    giants: Array.from({ length: QUANDRIX.giant.max }, newGiant), // the great hands (Movement Mastery's Pull)
+    summon: { on: false, n: 0, target: null, tx: 0, ty: 0, age: 0 }, // the great hands' one slam, while they fly in
+    giantAt: -Infinity, // when the last great hand was made (frame time, ms; runtime only)
   });
 }
+// A great hand: `origin` the foe whose pops feed it, `level` 1..levels, `store` its stored damage, `fed` s since it was last fed,
+// `mode` "creep", "fly" (summoned) or "dock" (arrived, waiting for the others), `passed` the foes its flight has struck.
+// `view` and `cap`: its Close View presentation and capture records, made once and refreshed as it is drawn (no allocation a frame).
+const newGiant = () => {
+  const h = { on: false, seq: 0, mode: "creep", x: 0, y: 0, dx: 1, dy: 0, origin: null, level: 0, store: 0, power: 0, fed: 0, age: 0, tick: 0, fedAt: -Infinity,
+    passed: Array.from({ length: QUANDRIX.giant.slam.passMax }, () => null), np: 0,
+    view: { kind: "quandrixHand", x: 0, y: 0, supportX: 0, supportY: 0, lift: 0, yaw: 0, scale: 1, pose: "idle", pace: 0, phase: 0, amount: 0, alpha: 1 }, cap: null, t: 0, still: false };
+  h.cap = { source: h, x: 0, y: 0, lift: 0, height: 1, draw: (c, unit) => drawGiant(c, h.x * unit, h.y * unit, unit, h, QUANDRIX.colors, h.t, h.still), sample: () => giantPresentation(h) };
+  return h;
+};
 const clearHits = (h) => { for (const k in h.hits) delete h.hits[k]; };
 function dropPress(P) { P.on = false; P.tap = false; P.owed = 0; P.thrown = false; P.holding = false; P.prev = null; P.prevSeq = 0; P.held = 0; }
 function endHold(K) { const H = K.hold; H.on = false; H.released = false; H.mode = ""; H.hand = null; H.held = 0; H.tick = 0; H.n = 0; H.yanks = false; for (let i = 0; i < H.grab.length; i++) H.grab[i] = ""; }
@@ -144,6 +172,7 @@ export function clearQuandrix(game) {
   for (const h of K.hands) { h.on = false; clearHits(h); }
   for (const h of K.extras) { h.on = false; clearHits(h); }
   for (const q of K.queue) q.on = false;
+  if (K.giants) { for (const h of K.giants) h.on = false; K.summon.on = false; K.summon.n = 0; K.summon.target = null; }
   dropPress(K.press); endHold(K);
   for (const f of K.flashes) f.life = 0;
 }
@@ -251,6 +280,7 @@ function beginHold(game, now) {
   H.on = true; H.mode = mode; H.hand = hand; H.held = 0; H.tick = QUANDRIX.slam.tick; H.power = Number(game.quandrixPower()) || 0; H.action = P.action;
   hand.mode = mode === "fist" ? "fist" : "slam"; clearHits(hand);
   if (mode !== "fist") recallHands(game, hand); // awakened (the slam or the suction cup): every other hand out converges and claps
+  summonGiants(game); // the great hands (Movement Mastery's Pull), any hold: they fly in and slam as one
   return true;
 }
 // The recall (QUANDRIX.recall): every hand out but the held one turns for the target, at most `max`. Runtime only.
@@ -284,6 +314,118 @@ function clap(game, h, now) {
   h.on = false; h.mode = "drift"; h.target = null; clearHits(h);
   if (amount > 0 && Number.isFinite(amount)) for (const e of game.enemies) if (hittable(e) && Math.hypot(e.x + .5 - x, e.y + .45 - y) <= R.radius + Math.max(0, enemyBodyRadius(e) - .38)) game.quandrixBlow(e, amount, now, R.stun, x, y);
   flash(game.quandrix, x, y, R.radius, "clap");
+}
+
+// ---------------------------------------------------------------- the great hands (QUANDRIX.giant; Tim, 2026-12-28)
+// Movement Mastery's Pull with the staff in hand (movement-mastery.ts masteryPopHit -> game.ts masteryHand -> giantPop): a dodge
+// pop that strikes a foe makes a great hand on it, or feeds the one already made on it (it grows a level and stores more of the
+// pop's damage). The hands creep toward the target (the lock, else the foe auto aim picks: game.ts quandrixTarget) and strike the
+// foes they touch; a hold of the staff (beginHold, any of its holds) summons them: they fly in, striking the foes they pass, and
+// slam the target as one. With Mage's Hand each is also a pull field. Every blow is a pull's (Encumbered). Fixed pool
+// (`giant.max`), frame time; runtime only: a reload drops them, as it drops the drifting hands.
+const giantRadius = (h) => QUANDRIX.giant.radius + QUANDRIX.giant.grow * Math.max(0, h.level - 1);
+export const giantScale = (h) => QUANDRIX.giant.view.scale + QUANDRIX.giant.view.grow * Math.max(0, h.level - 1);
+export const liveGiants = (game) => { let n = 0; for (const h of game?.quandrix?.giants || []) if (h.on) n++; return n; };
+function giantBlow(game, e, amount, now, stun, x, y) { const n = game.quandrixBlow(e, amount, now, stun, x, y); if (n > 0) game.pullBuild?.(e, n, now); return n; }
+const hasPassed = (h, id) => { for (let i = 0; i < h.np; i++) if (h.passed[i] === id) return true; return false; };
+// A dodge pop struck `e` for `amount` (Movement Mastery's Pull, the staff in hand). Feeds its hand, else makes one. Returns the
+// hand's level (0: nothing made or fed).
+export function giantPop(game, e, amount, now) {
+  if (!game || !hittable(e) || !(amount > 0) || !Number.isFinite(amount) || !Number.isFinite(now) || !game.quandrixEquipped?.() || !(game.player?.hp > 0)) return 0;
+  const G = QUANDRIX.giant, K = quandrixState(game), where = game.orreryWhere();
+  if (K.where !== where) { clearQuandrix(game); K.where = where; }
+  for (const h of K.giants) if (h.on && h.mode === "creep" && h.origin === e.id) { // its hand: grow and store
+    if (now >= h.fedAt && now - h.fedAt < G.feedGapMs) return 0;
+    h.fedAt = now; h.fed = 0; if (h.level < G.levels) { h.level++; h.store += amount * G.feed; }
+    return h.level;
+  }
+  if (now >= K.giantAt && now - K.giantAt < G.spawnGapMs) return 0; // one new hand a dodge
+  let slot = null;
+  for (const h of K.giants) if (!h.on) { slot = h; break; }
+  if (!slot) for (const h of K.giants) { // full: only a hand whose origin has fallen or that has gone unfed gives way
+    if (h.mode !== "creep") continue; const o = findFoe(game, h.origin);
+    if ((!o || !hittable(o) || h.fed >= G.yield) && (!slot || h.seq < slot.seq)) slot = h;
+  }
+  if (!slot) return 0;
+  if (slot.on) fadeGiant(game, slot, now);
+  slot.on = true; slot.mode = "creep"; slot.seq = ++K.seq; slot.x = e.x + .5; slot.y = e.y + .45; slot.dx = 1; slot.dy = 0; slot.origin = e.id;
+  slot.level = 1; slot.store = amount * G.spawn; slot.power = Number(game.quandrixPower()) || 0; slot.fed = 0; slot.age = 0; slot.tick = 0; slot.fedAt = now; slot.np = 0;
+  K.giantAt = now; return 1;
+}
+// A hand unfed too long (or giving way): it claps where it is for `fade` of its store: the nearest foe it touches takes it, the
+// others it touches `slam.splash` of it.
+function fadeGiant(game, h, now) {
+  const G = QUANDRIX.giant, amount = h.store * G.fade, r = giantRadius(h); h.on = false;
+  let main = null, near = Infinity; for (const e of game.enemies) { if (!hittable(e) || !touching(e, h.x, h.y, r)) continue; const d = Math.hypot(e.x + .5 - h.x, e.y + .45 - h.y); if (d < near) { near = d; main = e; } }
+  if (amount > 0 && Number.isFinite(amount)) for (const e of game.enemies) if (hittable(e) && touching(e, h.x, h.y, r)) giantBlow(game, e, e === main ? amount : amount * G.slam.splash, now, G.tick.stun, h.x, h.y);
+  flash(game.quandrix, h.x, h.y, r + .3, "giant");
+}
+// The summon (a hold begins): every creeping hand flies to the target. No target in reach: they keep creeping. Returns how many.
+function summonGiants(game) {
+  const K = game.quandrix, S = K?.summon; if (!K?.giants || S.on) return 0;
+  let n = 0; for (const h of K.giants) if (h.on && h.mode === "creep") n++;
+  if (!n) return 0;
+  const t = typeof game.quandrixTarget === "function" ? game.quandrixTarget() : null; if (!hittable(t)) return 0;
+  S.on = true; S.n = n; S.target = t.id; S.tx = t.x + .5; S.ty = t.y + .45; S.age = 0;
+  for (const h of K.giants) if (h.on && h.mode === "creep") { h.mode = "fly"; h.np = 0; for (let i = 0; i < h.passed.length; i++) h.passed[i] = null; }
+  game.message = QUANDRIX.messages.giants; return n;
+}
+// One summoned hand's flight to the target, in sub-steps: each foe it passes (not the target) takes `slam.pass` of its store, once.
+function flyGiant(game, h, dt, now, reach) {
+  const G = QUANDRIX.giant, S = game.quandrix.summon, dx = S.tx - h.x, dy = S.ty - h.y, d = Math.hypot(dx, dy);
+  if (d > 1e-6) { h.dx = dx / d; h.dy = dy / d; }
+  const dist = Math.min(G.slam.speed * dt, Math.max(0, d - reach)), steps = Math.max(1, Math.ceil(dist / QUANDRIX.hand.step)), step = dist / steps, r = giantRadius(h);
+  for (let i = 0; i < steps; i++) {
+    h.x += h.dx * step; h.y += h.dy * step;
+    for (const e of game.enemies) { if (h.np >= h.passed.length) break; if (e.id === S.target || !hittable(e) || hasPassed(h, e.id) || !touching(e, h.x, h.y, r)) continue; h.passed[h.np++] = e.id; giantBlow(game, e, h.store * G.slam.pass, now, G.tick.stun, h.x, h.y); }
+  }
+  if (d - dist <= reach + 1e-9) h.mode = "dock";
+}
+// The one slam: the summoned hands' stores together, x (1 + combo for each hand past the first), on the target (gone: the foe
+// nearest where it was, within `radius`); every other foe within `radius` takes `splash` of it.
+function slamGiants(game, now) {
+  const G = QUANDRIX.giant, K = game.quandrix, S = K.summon; let total = 0, n = 0;
+  for (const h of K.giants) if (h.on && (h.mode === "fly" || h.mode === "dock")) { total += h.store; n++; h.on = false; h.np = 0; }
+  S.on = false; S.n = 0; if (!n) { S.target = null; return 0; }
+  const amount = total * (1 + G.slam.combo * (n - 1)), x = S.tx, y = S.ty; let main = S.target !== null ? findFoe(game, S.target) : null; S.target = null;
+  if (!hittable(main)) { main = null; let near = Infinity; for (const e of game.enemies) { if (!hittable(e)) continue; const d = Math.hypot(e.x + .5 - x, e.y + .45 - y); if (d <= G.slam.radius + enemyBodyRadius(e) && d < near) { near = d; main = e; } } }
+  if (amount > 0 && Number.isFinite(amount)) for (const e of game.enemies) if (hittable(e) && (e === main || Math.hypot(e.x + .5 - x, e.y + .45 - y) <= G.slam.radius + Math.max(0, enemyBodyRadius(e) - .38))) giantBlow(game, e, e === main ? amount : amount * G.slam.splash, now, G.slam.stun, x, y);
+  flash(K, x, y, G.slam.radius, "giant"); return amount;
+}
+// The pull field (Mage's Hand held): unanchored foes within `field.radius` drawn toward the hand, at most `field.maxPull` a hand.
+function giantField(game, h, dt) {
+  const F = QUANDRIX.giant.field; let n = 0;
+  for (const e of game.enemies) {
+    if (n >= F.maxPull) break; if (!hittable(e) || staffAnchored(e)) continue;
+    const dx = h.x - (e.x + .5), dy = h.y - (e.y + .45), d = Math.hypot(dx, dy); if (d > F.radius || d <= F.hug) continue;
+    const step = Math.min(F.pull * dt, d - F.hug); game.quandrixDrag(e, dx / d * step, dy / d * step); n++;
+  }
+}
+// Every frame (tickQuandrix): creep, strike, pull, fly and slam.
+function tickGiants(game, dt, now) {
+  const G = QUANDRIX.giant, K = game.quandrix, S = K.summon; let any = false;
+  for (const h of K.giants) if (h.on) { any = true; break; }
+  if (!any) { S.on = false; S.target = null; return; }
+  let tgt = null;
+  if (S.on) { S.age += dt; if (S.target !== null) { const e = findFoe(game, S.target); if (hittable(e)) { S.tx = e.x + .5; S.ty = e.y + .45; } else S.target = null; } }
+  else { const t = typeof game.quandrixTarget === "function" ? game.quandrixTarget() : null; tgt = hittable(t) ? t : null; } // once a frame
+  const field = passiveOn(game), mainFoe = S.target !== null ? findFoe(game, S.target) : null, reach = G.slam.arrive + (mainFoe ? enemyBodyRadius(mainFoe) : 0);
+  let flying = 0, docked = 0;
+  for (const h of K.giants) {
+    if (!h.on) continue; h.age += dt;
+    if (h.mode === "creep") {
+      h.fed += dt; if (h.fed >= G.life) { fadeGiant(game, h, now); continue; }
+      const o = tgt || findFoe(game, h.origin), e = hittable(o) ? o : null;
+      if (e) { const dx = e.x + .5 - h.x, dy = e.y + .45 - h.y, d = Math.hypot(dx, dy), stop = G.rest + enemyBodyRadius(e) * .5;
+        if (d > stop) { h.dx = dx / d; h.dy = dy / d; const step = Math.min(G.speed * dt, d - stop), nx = h.x + h.dx * step, ny = h.y + h.dy * step; if (game.quandrixOpen(nx, ny)) { h.x = nx; h.y = ny; } } }
+      h.tick += dt; let k = 0, r = giantRadius(h);
+      while (h.tick >= G.tick.every && k++ < 4) { h.tick -= G.tick.every; for (const f of game.enemies) if (hittable(f) && touching(f, h.x, h.y, r)) giantBlow(game, f, h.power * G.tick.share, now, G.tick.stun, h.x, h.y); }
+      if (h.tick >= G.tick.every) h.tick = 0; // a very long frame: the rest are dropped, never banked
+      if (field) giantField(game, h, dt);
+    } else if (h.mode === "fly") flyGiant(game, h, dt, now, reach);
+    if (h.on && h.mode === "fly") flying++; else if (h.on && h.mode === "dock") docked++;
+  }
+  if (S.on && (flying === 0 || S.age >= G.slam.maxTime)) slamGiants(game, now);
 }
 
 // ---------------------------------------------------------------- the frame
@@ -402,6 +544,7 @@ export function tickQuandrix(game, dt, now, held) {
   for (const q of K.queue) { if (!q.on) continue; q.left -= dt; if (q.left <= 0) { q.on = false; const c = centre(game); castExtra(game, c.x, c.y, q.dx, q.dy, q.power, "echo"); } } // as the swing's Echo: from where the Wayfarer is now
   for (const h of K.hands) if (h.on) { if (h.mode === "drift") driftHand(game, h, dt, now); else if (h.mode === "recall") flyRecall(game, h, dt, now); }
   for (const h of K.extras) if (h.on) { if (h.mode === "recall") flyRecall(game, h, dt, now); else driftHand(game, h, dt, now); }
+  if (K.giants) tickGiants(game, dt, now); // the great hands (Movement Mastery's Pull)
 }
 
 // ---------------------------------------------------------------- exact resume (playerRuntime.quandrixHold)
@@ -494,6 +637,28 @@ export function drawSlamRing(ctx, x, y, R, held, C, still, t, breath = 0, wd = 1
   if (n && C.breath) { ctx.globalAlpha = .95; ctx.fillStyle = C.breath; const r = Math.max(2, R * .08), o = R * 1.2; for (let i = 0; i < n; i++) { const a = top - .3 * (i + .5); ctx.beginPath(); ctx.arc(x + Math.cos(a) * o, y + Math.sin(a) * o, r, 0, 7); ctx.fill(); } }
   ctx.globalAlpha = 1;
 }
+// A great hand in Close View (close-view.ts captureActor): the staff's own hand model (`quandrixHand` creeping, `quandrixFist`
+// flying in), scaled up with its level (giantScale; the actor scale is clamped to 4) and lifted higher. Its one record, refreshed.
+export function giantPresentation(h) {
+  if (!h?.on || !Number.isFinite(h.x) || !Number.isFinite(h.y)) return null;
+  const V = QUANDRIX.view, k = giantScale(h), q = h.view;
+  q.kind = h.mode === "creep" ? "quandrixHand" : "quandrixFist"; q.x = q.supportX = h.x; q.y = q.supportY = h.y; q.lift = V.lift * (.6 + .25 * k);
+  q.yaw = Math.atan2(h.dy, h.dx); q.scale = k; q.alpha = 1; return q; // solid: a translucent model is dithered
+}
+// A great hand in the standard view: a soft glow (two discs, pulsing unless `still`), the open palm (a fist while it flies in)
+// drawn `giantScale` times the hand's size, and a ring of `level` beads, its growth. A summoned hand trails a streak behind it.
+function drawGiant(ctx, x, y, u, h, C, t, still) {
+  const G = QUANDRIX.giant, k = giantScale(h), a = Math.atan2(h.dy, h.dx), R = u * k * .42, pulse = still ? 1 : 1 + .08 * Math.sin(t * 4 + h.seq);
+  ctx.save();
+  ctx.globalAlpha = G.view.glow * .35; ctx.fillStyle = C.glow; ctx.beginPath(); ctx.arc(x, y, R * 1.05 * pulse, 0, 7); ctx.fill();
+  ctx.globalAlpha = G.view.glow * .8; ctx.strokeStyle = C.rune; ctx.lineWidth = Math.max(1.5, u * .05); ctx.beginPath(); ctx.arc(x, y, R * 1.05 * pulse, 0, 7); ctx.stroke(); // its rim: the glow's edge, its growth
+  if (h.mode !== "creep") { ctx.globalAlpha = .6; ctx.strokeStyle = C.core; ctx.lineCap = "round"; ctx.lineWidth = Math.max(2, R * .35); ctx.beginPath(); ctx.moveTo(x - h.dx * R * 2.2, y - h.dy * R * 2.2); ctx.lineTo(x, y); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  if (h.mode === "creep") palm(ctx, x, y, a, u * k, C, .95); else fist(ctx, x, y, a, u * k, C);
+  ctx.globalAlpha = .95; ctx.fillStyle = C.perfect; const br = Math.max(1.5, u * .05), o = R * 1.1;
+  for (let i = 0; i < h.level; i++) { const q = -Math.PI / 2 + i * Math.PI * 2 / G.levels; ctx.beginPath(); ctx.arc(x + Math.cos(q) * o, y + Math.sin(q) * o, br, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
 // The standard view (and Close View's floor through `capture`): hands, the fist and its drag lines, the slam and suction, the
 // ring and the bursts. One pass over the fixed pools; no allocation. Reduced motion and safe mode stop the turning and pulsing.
 export function drawQuandrix(ctx, game, toScreen, s, t, capture = null) {
@@ -504,6 +669,10 @@ export function drawQuandrix(ctx, game, toScreen, s, t, capture = null) {
       ctx.globalAlpha = .35 * k; ctx.fillStyle = f.kind === "perfect" ? C.perfect : C.glow; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
       ctx.globalAlpha = k; ctx.strokeStyle = f.kind === "perfect" ? C.perfect : C.core; ctx.lineWidth = Math.max(2, s * .08 * k); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); }
     ctx.globalAlpha = 1;
+    if (K.giants) for (const h of K.giants) { if (!h.on) continue; h.t = t; h.still = still; // the great hands (Movement Mastery's Pull)
+      const q = giantPresentation(h), c = h.cap; c.x = h.x; c.y = h.y; c.lift = q.lift; c.height = q.lift + .5 * q.scale;
+      if (capture?.captureActor?.(c)) { const [x, y] = toScreen(h), R = s * giantScale(h) * .42; ctx.globalAlpha = .5; ctx.fillStyle = C.glow + "44"; ctx.beginPath(); ctx.ellipse(x, y, R, R * .45, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; continue; } // Close View: its model; its glow on the floor
+      const [x, y] = toScreen(h); drawGiant(ctx, x, y, s, h, C, t, still); }
     for (const h of K.extras) { if (!h.on) continue; const [x, y] = toScreen(h), a = Math.atan2(h.dy, h.dx), q = quandrixHandPresentation(h); // echo and clone hands: fainter
       if (capture?.captureActor?.({ source: h, x: h.x, y: h.y, lift: q.lift, height: q.lift + .5, draw: (c, unit) => palm(c, h.x * unit, h.y * unit, a, unit, C, q.alpha), sample: () => quandrixHandPresentation(h) })) continue;
       palm(ctx, x, y, a, s, C, q.alpha); }

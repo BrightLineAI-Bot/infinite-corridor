@@ -4,9 +4,10 @@
 // fragments (about 20, differing by Reading) listed in the Reciter's Tome; a Reading whose fragments are all found is
 // mastered. Lines a player has heard are remembered (one bitset per voice), so nobody repeats a line until
 // that voice is exhausted. Pure data and rules: no DOM, no randomness beyond the seeded `pick` passed in.
-import { RECITATIONS } from "./recitations.js?v=r1485-bec67714fe03";
-import { hashSeed } from "./random.js?v=r1485-bec67714fe03";
-import { IDENTITY_FRAME, START_FRAME, activeFrame, frameFor, toFrame, turnBearing } from "./journey-start.js?v=r1485-bec67714fe03";
+import { RECITATIONS } from "./recitations.js?v=r1501-545f70bf2e64";
+import { hashSeed } from "./random.js?v=r1501-545f70bf2e64";
+import { HELMET_SIGHT, spinnerLanternWorn } from "./boss-helmet-looks.js?v=r1501-545f70bf2e64"; // (data only)
+import { IDENTITY_FRAME, START_FRAME, activeFrame, frameFor, toFrame, turnBearing } from "./journey-start.js?v=r1501-545f70bf2e64";
 
 export const LORE_VERSION = 1;
 // Distance bands, in sections from the origin (|rx| + |ry|).
@@ -269,7 +270,7 @@ const arcanaState = (save) => (save?.arcana && typeof save.arcana === "object" ?
 // Whether the unlock has been earned on this journey.
 export const arcanaHas = (save, id) => arcanaState(save)?.unlocked?.[id] === true;
 // Any light radius, with Lamplighter's Light once earned (labyrinths' sight; the lantern may read it too).
-export function lightRadius(save, base) { const L = ARCANA_PASSIVES.lamplight; return arcanaHas(save, "passive:lamplight") ? base * L.mult + L.add : base; }
+export function lightRadius(save, base) { const L = ARCANA_PASSIVES.lamplight, r = arcanaHas(save, "passive:lamplight") ? base * L.mult + L.add : base; return r + (spinnerLanternWorn(save) ? HELMET_SIGHT.spinnerLantern.fog : 0); } // the Spinner's Lantern helmet: a longer light (boss-helmet-looks.ts HELMET_SIGHT)
 // Normalises save.arcana (additive at schema 14; absent stays absent; unknown fields and unknown unlock ids are kept).
 export function ensureArcanaState(save) {
   if (save.arcana === undefined) return save;

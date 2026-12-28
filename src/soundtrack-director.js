@@ -12,12 +12,12 @@
 // - A lemur troupe with the Wayfarer brings in one of its own grooves (TROUPE, pickTroupeSong), after a boss and the duel in priority.
 // - The dino duel (DUEL): while the Spinosaurus and the Wild Stegosaurus fight near the Wayfarer, the score is hushed (`hush`)
 //   and battle-sfx.ts carries the fight; no boss theme starts until it is over.
-import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.js?v=r1485-bec67714fe03";
-import { apertureTier } from "./world.js?v=r1485-bec67714fe03";
-import { townAt } from "./hometowns.js?v=r1485-bec67714fe03";
-import { seededRandom } from "./soundtrack.js?v=r1485-bec67714fe03";
-import { skyWhaleEngaged } from "./sky-whale-hooks.js?v=r1485-bec67714fe03";
-import { octoEngagement } from "./octopus-hooks.js?v=r1485-bec67714fe03";
+import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.js?v=r1501-545f70bf2e64";
+import { apertureTier } from "./world.js?v=r1501-545f70bf2e64";
+import { townAt } from "./hometowns.js?v=r1501-545f70bf2e64";
+import { seededRandom } from "./soundtrack.js?v=r1501-545f70bf2e64";
+import { skyWhaleEngaged } from "./sky-whale-hooks.js?v=r1501-545f70bf2e64";
+import { octoEngagement } from "./octopus-hooks.js?v=r1501-545f70bf2e64";
 
 export const DIRECTOR = {
   engagedRange: 14, nearRange: 8, bossRange: 22,
@@ -120,6 +120,11 @@ export const BOSS_THEMES = {
   "greatOctopus:sea": "farAboveTheTideSea", "greatOctopus:sky": "farAboveTheTideAloft",
   unfolder: "foldedSquare", /* the Unfolder (Tim, 2026-12-26): The Folded Square */
   belfry: "emptyCongregation", /* the Wandering Belfry (2026-12-27): The Empty Congregation */
+  stormwheel: "eyeOfTheWheel", /* the Stormwheel (2026-12-28): The Calm That Hunts */
+  gnomon: "longShadow", /* the Gnomon (2026-12-28): The Hand That Counts */
+  lodestarKeel: "leaningGround", /* the Lodestar Keel (2026-12-28): The Leaning Ground */
+  errata: "unreadPages", /* the Errata (2026-12-28): Corrections */
+  sidelong: "edgeOfSight", /* the Sidelong (2026-12-28): The Edge of Your Sight */
   skySeaDuet: "brassAndBrine", /* both at once (SKY_SEA_MUSIC.duetKey): Brass and Brine */
   ankylo: "stoneRemembers", /* the Ancient Ankylosaurus (Tim, 2026-12-02): the roaming world beast, by its id */
   pachy: "skullDrum", /* the Pachydomus (Tim, 2026-11-27): the roaming world beast (2026-11-28) by its id, one of a big room or an ambush by its kind (DIRECTOR.themedBeasts) */

@@ -1,4 +1,4 @@
-import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.js?v=r1485-bec67714fe03";
+import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.js?v=r1501-545f70bf2e64";
 // Dungeon Monster Pack v1: ten composable creatures built from shared attribute tables.
 //
 // A pack monster is a composition of five reusable parts, each defined once below:
@@ -8,58 +8,70 @@ import { HAUNT, GLOOM_FINALE, darkDue, darkDuration } from "./haunts.js?v=r1485-
 // grafts one borrowed attack onto some individuals, so the same ten monsters keep producing
 // new combinations. Nothing here touches the save, the DOM, or randomness: every choice is a
 // pure function of stable ids, so the simulation stays deterministic.
-import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1485-bec67714fe03";
-import { hashSeed, byHash } from "./random.js?v=r1485-bec67714fe03";
-import { updateAstralActor } from "./astral-worm.js?v=r1485-bec67714fe03";
-import { WORLD_BOSS_PACE } from "./boss-kit.js?v=r1485-bec67714fe03"; // world-boss pacing (Tim, 2026-11-18)
-import { ADV, levelAt, heightReach, dropBonus, findPerch, findRetreat, kiteLoop, lampLoop } from "./adventure-creatures.js?v=r1485-bec67714fe03"; // adventure creatures (Tim, 2026-11-11)
-import { onStegoTailSevered } from "./stego-bait.js?v=r1485-bec67714fe03";
-import { DINO_DUEL, duelBlow as dinoDuelBlow, noteRivalHurt, duelOf, duelWinner, duelPair, DUEL_KINDS } from "./dino-duel.js?v=r1485-bec67714fe03";
-import { APATO, APATO_ATTACKS, APATO_START, APATO_RUN, installApatoKit, apatoFx, apatoTick, apatoCan, apatoAfflicted, apatoCloneTick, apatoIdle, apatoLetGo, resetApatoRuntime, apatoRivalNear } from "./earth-apato.js?v=r1485-bec67714fe03"; // the Earth Apatosaurus (Tim, 2026-11-18) // the dino duel's blows, floors and verdict (Tim, 2026-11-14)
-import { TRIKE_ATTACKS, TRIKE_START, TRIKE_RUN, installTrikeKit, trikeDuelTick, trikeRivalNear, trikeDuels } from "./trike-duel.js?v=r1485-bec67714fe03"; // the wild Triceratops in the dino duels (Tim, 2026-11-27)
-import { ANKYLO_ATTACKS, ANKYLO_START, ANKYLO_RUN, installAnkyloKit, ankyloFrame, ankyloTick, ankyloCan, ankyloRivalNear, ankyloHeading, resetAnkyloRuntime, ankyloPoseDefaults } from "./ankylo.js?v=r1485-bec67714fe03"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
-import { QUEEN_ATTACKS, QUEEN_START, QUEEN_RUN, installQueenKit, queenFrame, queenTick, queenCan, queenHeading, resetQueenRuntime, queenPoseDefaults } from "./machine-queen.js?v=r1485-bec67714fe03"; // the Machine Queen (Tim, 2026-12-04)
-import { COBRA_ATTACKS, COBRA_START, COBRA_RUN, COBRA_MOVES, installCobraKit, cobraFrame, cobraTick, cobraCan, cobraHeading, resetCobraRuntime, cobraPoseDefaults } from "./king-cobra.js?v=r1485-bec67714fe03"; // the King Cobra (Tim, 2026-12-05)
-import { CRAB_ATTACKS, CRAB_START, CRAB_RUN, CRAB_MOVES, installCrabKit, crabFrame, crabTick, crabCan, crabHeading, resetCrabRuntime, crabPoseDefaults, crabEndAttack, mushroomGuyTick } from "./land-crab.js?v=r1485-bec67714fe03"; // the Land Crab (Tim, 2026-12-10)
-import { isCroc, installCrocKit, crocFrame, crocTick, crocCan, crocHeading, resetCrocRuntime, crocPoseDefaults, crocEndAttack } from "./croc-burrow.js?v=r1485-bec67714fe03"; // the crocodiles' shared burrow (Tim, 2026-12-11)
-import { MIRE_ATTACKS, MIRE_START, MIRE_RUN, MIRE_MOVES } from "./mire-croc.js?v=r1485-bec67714fe03"; // the Loamwake
-import { IRON_ATTACKS, IRON_START, IRON_RUN, IRON_MOVES } from "./iron-croc.js?v=r1485-bec67714fe03"; // the Augerjaw
-import { HOOP_KIND, HOOP_ATTACKS, HOOP_MOVES, isHoop, hoopFrame, hoopPoseDefaults, resetHoopRuntime } from "./hoopwarden.js?v=r1485-bec67714fe03"; // the Hoopwarden (Tim, 2026-12-26)
-import { HITCH_KIND, HITCH_ATTACKS, HITCH_MOVES, isHitch, hitchFrame, hitchPoseDefaults, resetHitchRuntime, hitchHolds } from "./hitchcrown.js?v=r1485-bec67714fe03"; // the Hitchcrown (Tim, 2026-12-27)
-import { HINGE_KIND, HINGE_ATTACKS, HINGE_MOVES, isHinge, hingeFrame, hingePoseDefaults, resetHingeRuntime } from "./hinge-pair.js?v=r1485-bec67714fe03"; // the Hinge Pair (Tim, 2026-12-27)
-import { BRUISER_ATTACKS, BRUISER_MOVES, TURRET_MOVES, isBruiser, isBruiserKin } from "./bruisers.js?v=r1485-bec67714fe03"; // the Foundry Bailiffs (Tim, 2026-12-12)
-import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, bruCan, bruHeading, resetBruiserRuntime, bruPoseDefaults, bruEndAttack } from "./bruiser-moves.js?v=r1485-bec67714fe03"; // their runtime
-import { trioVector } from "./bruiser-squad.js?v=r1485-bec67714fe03"; // their squad brain
-import { SKY_WHALE_ATTACKS, SKY_WHALE_MOVES, SKY_WHALE_KIND } from "./sky-whale.js?v=r1485-bec67714fe03"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
-import { whaleFrame, installWhaleKit, resetWhaleRuntime, whalePoseDefaults } from "./sky-whale-moves.js?v=r1485-bec67714fe03"; // its runtime: its own frame, never the shared brain
-import { UNFOLDER_ATTACKS, UNFOLDER_MOVES, UNFOLDER_KIND } from "./unfolder.js?v=r1485-bec67714fe03"; // the Unfolder (Tim, 2026-12-26)
-import { unfolderFrame, installUnfolderKit, resetUnfolderRuntime, unfolderPoseDefaults } from "./unfolder-moves.js?v=r1485-bec67714fe03"; // its runtime: its own frame, never the shared brain
-import { BELFRY_ATTACKS, BELFRY_MOVES, BELFRY_KIND } from "./belfry.js?v=r1485-bec67714fe03"; // the Wandering Belfry (2026-12-27; the catalogue's W1)
-import { belfryFrame, installBelfryKit, resetBelfryRuntime, belfryPoseDefaults } from "./belfry-moves.js?v=r1485-bec67714fe03"; // its runtime: its own frame, never the shared brain
-import { OCTO_ATTACKS, OCTO_MOVES, OCTO_NAME } from "./great-octopus.js?v=r1485-bec67714fe03"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
-export { OCTO_KIND as AEROMANTLE_KIND } from "./great-octopus.js?v=r1485-bec67714fe03"; // its kind, for modules that name it by this word (bestiary-lore.ts)
-import { OCTO_START, OCTO_RUN, installOctopusKit, octoFrame, octoTick, octoCan, octoVector, resetOctoRuntime, octoPoseDefaults, octoEndAttack } from "./octopus-moves.js?v=r1485-bec67714fe03"; // its runtime
-import { LEMUR_ATTACKS, LEMUR_MOVES, LEMUR_POWER, isLemur } from "./lemurs.js?v=r1485-bec67714fe03"; // the lemurs (Tim, 2026-12-16)
-import { LEMUR_START, LEMUR_RUN, installLemurKit, lemurFrame, lemurTick, lemurCan, lemurVector, lemurHeading, lemurEndAttack, resetLemurRuntime, lemurPoseDefaults } from "./lemur-moves.js?v=r1485-bec67714fe03"; // their runtime
-import { SUN_ATTACKS, SUN_START, SUN_RUN, SUN_MOVES, installSunKit, sunFrame, sunTick, sunCan, sunHeading, resetSunRuntime, sunPoseDefaults } from "./sun-titan.js?v=r1485-bec67714fe03"; // the Sun Titan (Tim, 2026-12-06)
-import { MIMIC_ATTACKS, MIMIC_START, MIMIC_RUN, MIMIC_PICKED, installMimicKit, mimicFrame, mimicTick, mimicCan, mimicHeading, mimicEndAttack, resetMimicRuntime, mimicPoseDefaults } from "./mimic-eye.js?v=r1485-bec67714fe03"; // the Mimic Eye (Tim, 2026-12-06)
-import { calmedFoe } from "./ankylo-calm.js?v=r1485-bec67714fe03"; // its statue's calm and its Echo's confusion: a foe that will not fight the Wayfarer
-import { PACHY, PACHY_ATTACKS, PACHY_START, PACHY_RUN, installPachyKit, pachyFrame, pachyTick, pachyCan, pachyHeading, resetPachyRuntime, pachyPoseDefaults, pachyTuned, rivalNear as pachyRivalNear } from "./pachy.js?v=r1485-bec67714fe03"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { BLEED, tickCreatureBleed } from "./bleed.js?v=r1485-bec67714fe03"; // the Spinosaurus's bleed (its numbers and the Wayfarer's record) // the Wild Stegosaurus: its cut tail becomes the Stego Bait (the bait module owns what happens)
-import { DUELISTS, duelistStats, duelSeparation, findHop, hopArc, duelStepTooClose } from "./duelists.js?v=r1485-bec67714fe03"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
-import { behaviourProfile, behaviourState, behaviourGate, behaviourReact, resetBehaviour, ringVector, pressVector, squadRequest, shapeBlow, startFeint, afterBlow } from "./enemy-behaviour.js?v=r1485-bec67714fe03"; // ordinary creature behaviour (Tim, 2026-11-14)
-import { tacticsMove, tacticsWindup } from "./squad-tactics.js?v=r1485-bec67714fe03"; // squad tactics (Tim, 2026-11-15)
-import { SLIP_PITS } from "./calcine-slip.js?v=r1485-bec67714fe03"; // the Levigator's Slip Drag numbers (the Calcine's Quest 2)
-import { PATTERN_STORE } from "./calcine-store.js?v=r1485-bec67714fe03"; // the Mould-Keeper's copies (the Calcine's Quest 3)
-import { sinterSees } from "./sinter-watch.js?v=r1485-bec67714fe03"; import { SINTER } from "./sinter.js?v=r1485-bec67714fe03"; const SINTER_LOOK = SINTER.alarm.check; // Sinter's watch (phase 3a)
-import { THE_SECONDS } from "./calcine-seconds.js?v=r1485-bec67714fe03"; // the Finisher's glaze (the Calcine's Quest 5)
-import { TOLLHOUSE } from "./calcine-tollhouse.js?v=r1485-bec67714fe03"; // the Tollwarden's portcullises (the Calcine's Quest 6)
-import { SINTER_HEART, heavierPan } from "./sinter-heart.js?v=r1485-bec67714fe03"; // the Assayer's scale-pans (Sinter, phase 3b)
-import { BREAKER_ATTACKS, BREAKER_START, BREAKER_RUN, installBreakerKit, breakerFrame, breakerCan, breakerPoseDefaults, resetBreakerRuntime } from "./crown-breaker.js?v=r1485-bec67714fe03"; // the Crown's Breakers (machine champions)
-import { HOOKWING_ATTACKS, HOOKWING_START, HOOKWING_RUN, installHookwingKit, hookwingFrame, hookwingCan, hookwingPoseDefaults, resetHookwingRuntime } from "./crown-hookwing.js?v=r1485-bec67714fe03"; // the Crown's Hookwings (flying grabbers)
-import { crownSpawnerKind, crownSpawnerFrame, resetSpawnerRuntime } from "./crown-spawner.js?v=r1485-bec67714fe03"; // the Crown's wall gates and distributors
-import { GENERAL_ATTACKS, GENERAL_KINDS, installGeneralKit, generalFrame, resetGeneralRuntime } from "./mitre-generals.js?v=r1485-bec67714fe03"; // the White Mitre's generals (Machine Homeworld phase 4a)
-import { ANGEL_ATTACKS, ANGEL_START, ANGEL_RUN, ANGEL_EFFECT_KINDS, installAngelKit, angelFrame, resetAngelRuntime, tickAngelEffect } from "./sky-angels.js?v=r1485-bec67714fe03"; // the Skylands' angels (Tim, 2026-12-26)
+import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1501-545f70bf2e64";
+import { hashSeed, byHash } from "./random.js?v=r1501-545f70bf2e64";
+import { updateAstralActor } from "./astral-worm.js?v=r1501-545f70bf2e64";
+import { WORLD_BOSS_PACE } from "./boss-kit.js?v=r1501-545f70bf2e64"; // world-boss pacing (Tim, 2026-11-18)
+import { ADV, levelAt, heightReach, dropBonus, findPerch, findRetreat, kiteLoop, lampLoop } from "./adventure-creatures.js?v=r1501-545f70bf2e64"; // adventure creatures (Tim, 2026-11-11)
+import { onStegoTailSevered } from "./stego-bait.js?v=r1501-545f70bf2e64";
+import { DINO_DUEL, duelBlow as dinoDuelBlow, noteRivalHurt, duelOf, duelWinner, duelPair, DUEL_KINDS } from "./dino-duel.js?v=r1501-545f70bf2e64";
+import { APATO, APATO_ATTACKS, APATO_START, APATO_RUN, installApatoKit, apatoFx, apatoTick, apatoCan, apatoAfflicted, apatoCloneTick, apatoIdle, apatoLetGo, resetApatoRuntime, apatoRivalNear } from "./earth-apato.js?v=r1501-545f70bf2e64"; // the Earth Apatosaurus (Tim, 2026-11-18) // the dino duel's blows, floors and verdict (Tim, 2026-11-14)
+import { TRIKE_ATTACKS, TRIKE_START, TRIKE_RUN, installTrikeKit, trikeDuelTick, trikeRivalNear, trikeDuels } from "./trike-duel.js?v=r1501-545f70bf2e64"; // the wild Triceratops in the dino duels (Tim, 2026-11-27)
+import { ANKYLO_ATTACKS, ANKYLO_START, ANKYLO_RUN, installAnkyloKit, ankyloFrame, ankyloTick, ankyloCan, ankyloRivalNear, ankyloHeading, resetAnkyloRuntime, ankyloPoseDefaults } from "./ankylo.js?v=r1501-545f70bf2e64"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
+import { QUEEN_ATTACKS, QUEEN_START, QUEEN_RUN, installQueenKit, queenFrame, queenTick, queenCan, queenHeading, resetQueenRuntime, queenPoseDefaults } from "./machine-queen.js?v=r1501-545f70bf2e64"; // the Machine Queen (Tim, 2026-12-04)
+import { COBRA_ATTACKS, COBRA_START, COBRA_RUN, COBRA_MOVES, installCobraKit, cobraFrame, cobraTick, cobraCan, cobraHeading, resetCobraRuntime, cobraPoseDefaults } from "./king-cobra.js?v=r1501-545f70bf2e64"; // the King Cobra (Tim, 2026-12-05)
+import { CRAB_ATTACKS, CRAB_START, CRAB_RUN, CRAB_MOVES, installCrabKit, crabFrame, crabTick, crabCan, crabHeading, resetCrabRuntime, crabPoseDefaults, crabEndAttack, mushroomGuyTick } from "./land-crab.js?v=r1501-545f70bf2e64"; // the Land Crab (Tim, 2026-12-10)
+import { isCroc, installCrocKit, crocFrame, crocTick, crocCan, crocHeading, resetCrocRuntime, crocPoseDefaults, crocEndAttack } from "./croc-burrow.js?v=r1501-545f70bf2e64"; // the crocodiles' shared burrow (Tim, 2026-12-11)
+import { MIRE_ATTACKS, MIRE_START, MIRE_RUN, MIRE_MOVES } from "./mire-croc.js?v=r1501-545f70bf2e64"; // the Loamwake
+import { IRON_ATTACKS, IRON_START, IRON_RUN, IRON_MOVES } from "./iron-croc.js?v=r1501-545f70bf2e64"; // the Augerjaw
+import { HOOP_KIND, HOOP_ATTACKS, HOOP_MOVES, isHoop, hoopFrame, hoopPoseDefaults, resetHoopRuntime } from "./hoopwarden.js?v=r1501-545f70bf2e64"; // the Hoopwarden (Tim, 2026-12-26)
+import { HITCH_KIND, HITCH_ATTACKS, HITCH_MOVES, isHitch, hitchFrame, hitchPoseDefaults, resetHitchRuntime, hitchHolds } from "./hitchcrown.js?v=r1501-545f70bf2e64"; // the Hitchcrown (Tim, 2026-12-27)
+import { HINGE_KIND, HINGE_ATTACKS, HINGE_MOVES, isHinge, hingeFrame, hingePoseDefaults, resetHingeRuntime } from "./hinge-pair.js?v=r1501-545f70bf2e64"; // the Hinge Pair (Tim, 2026-12-27)
+import { WALL_KIND, WORKS_KIND, MITE_KIND, WALL_ATTACKS, WALL_MOVES, isWall, isWallWork, isWallMite, wallFrame, wallPoseDefaults, resetWallRuntime } from "./wallwright.js?v=r1501-545f70bf2e64"; // the Wallwright (Tim, 2026-12-28)
+import { KITE_KIND, KITE_ATTACKS, KITE_MOVES, isKite, kiteFrame, resetKiteRuntime } from "./kitefather.js?v=r1501-545f70bf2e64"; // the Kitefather (Tim, 2026-12-28)
+import { BRUISER_ATTACKS, BRUISER_MOVES, TURRET_MOVES, isBruiser, isBruiserKin } from "./bruisers.js?v=r1501-545f70bf2e64"; // the Foundry Bailiffs (Tim, 2026-12-12)
+import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, bruCan, bruHeading, resetBruiserRuntime, bruPoseDefaults, bruEndAttack } from "./bruiser-moves.js?v=r1501-545f70bf2e64"; // their runtime
+import { trioVector } from "./bruiser-squad.js?v=r1501-545f70bf2e64"; // their squad brain
+import { SKY_WHALE_ATTACKS, SKY_WHALE_MOVES, SKY_WHALE_KIND } from "./sky-whale.js?v=r1501-545f70bf2e64"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
+import { whaleFrame, installWhaleKit, resetWhaleRuntime, whalePoseDefaults } from "./sky-whale-moves.js?v=r1501-545f70bf2e64"; // its runtime: its own frame, never the shared brain
+import { UNFOLDER_ATTACKS, UNFOLDER_MOVES, UNFOLDER_KIND } from "./unfolder.js?v=r1501-545f70bf2e64"; // the Unfolder (Tim, 2026-12-26)
+import { unfolderFrame, installUnfolderKit, resetUnfolderRuntime, unfolderPoseDefaults } from "./unfolder-moves.js?v=r1501-545f70bf2e64"; // its runtime: its own frame, never the shared brain
+import { BELFRY_ATTACKS, BELFRY_MOVES, BELFRY_KIND } from "./belfry.js?v=r1501-545f70bf2e64"; // the Wandering Belfry (2026-12-27; the catalogue's W1)
+import { belfryFrame, installBelfryKit, resetBelfryRuntime, belfryPoseDefaults } from "./belfry-moves.js?v=r1501-545f70bf2e64"; // its runtime: its own frame, never the shared brain
+import { GNOMON_ATTACKS, GNOMON_MOVES, GNOMON_KIND } from "./gnomon.js?v=r1501-545f70bf2e64"; // the Gnomon (2026-12-28; the catalogue's W7)
+import { gnomonFrame, installGnomonKit, resetGnomonRuntime, gnomonPoseDefaults } from "./gnomon-moves.js?v=r1501-545f70bf2e64"; // its runtime: its own frame, never the shared brain
+import { KEEL_ATTACKS, KEEL_MOVES, KEEL_KIND, KEEL_FLYER_KIND, KEEL_FLYER_PACK, KEEL_FLYER_MOVES } from "./lodestar-keel.js?v=r1501-545f70bf2e64"; // the Lodestar Keel (2026-12-28; the catalogue's W6)
+import { keelFrame, keelFlyerFrame, installKeelKit, resetKeelRuntime, keelPoseDefaults } from "./lodestar-keel-moves.js?v=r1501-545f70bf2e64"; // its runtime: its own frame, never the shared brain
+import { ERRATA_ATTACKS, ERRATA_MOVES, ERRATA_KIND } from "./errata.js?v=r1501-545f70bf2e64"; // the Errata (2026-12-28; the catalogue's W3)
+import { errataFrame, installErrataKit, resetErrataRuntime, errataPoseDefaults } from "./errata-moves.js?v=r1501-545f70bf2e64"; // its runtime: its own frame, never the shared brain
+import { STORMWHEEL_ATTACKS, STORMWHEEL_MOVES, STORMWHEEL_KIND } from "./stormwheel.js?v=r1501-545f70bf2e64"; // the Stormwheel (2026-12-28; the catalogue's W2)
+import { stormwheelFrame, installStormwheelKit, resetStormwheelRuntime, stormwheelPoseDefaults } from "./stormwheel-moves.js?v=r1501-545f70bf2e64"; // its runtime: its own frame, never the shared brain
+import { SIDELONG_ATTACKS, SIDELONG_MOVES, SIDELONG_KIND } from "./sidelong.js?v=r1501-545f70bf2e64"; // the Sidelong (2026-12-28; the catalogue's W5)
+import { sidelongFrame, installSidelongKit, resetSidelongRuntime, sidelongPoseDefaults } from "./sidelong-moves.js?v=r1501-545f70bf2e64"; // its runtime: its own frame, never the shared brain
+import { OCTO_ATTACKS, OCTO_MOVES, OCTO_NAME } from "./great-octopus.js?v=r1501-545f70bf2e64"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
+export { OCTO_KIND as AEROMANTLE_KIND } from "./great-octopus.js?v=r1501-545f70bf2e64"; // its kind, for modules that name it by this word (bestiary-lore.ts)
+import { OCTO_START, OCTO_RUN, installOctopusKit, octoFrame, octoTick, octoCan, octoVector, resetOctoRuntime, octoPoseDefaults, octoEndAttack } from "./octopus-moves.js?v=r1501-545f70bf2e64"; // its runtime
+import { LEMUR_ATTACKS, LEMUR_MOVES, LEMUR_POWER, isLemur } from "./lemurs.js?v=r1501-545f70bf2e64"; // the lemurs (Tim, 2026-12-16)
+import { LEMUR_START, LEMUR_RUN, installLemurKit, lemurFrame, lemurTick, lemurCan, lemurVector, lemurHeading, lemurEndAttack, resetLemurRuntime, lemurPoseDefaults } from "./lemur-moves.js?v=r1501-545f70bf2e64"; // their runtime
+import { SUN_ATTACKS, SUN_START, SUN_RUN, SUN_MOVES, installSunKit, sunFrame, sunTick, sunCan, sunHeading, resetSunRuntime, sunPoseDefaults } from "./sun-titan.js?v=r1501-545f70bf2e64"; // the Sun Titan (Tim, 2026-12-06)
+import { MIMIC_ATTACKS, MIMIC_START, MIMIC_RUN, MIMIC_PICKED, installMimicKit, mimicFrame, mimicTick, mimicCan, mimicHeading, mimicEndAttack, resetMimicRuntime, mimicPoseDefaults } from "./mimic-eye.js?v=r1501-545f70bf2e64"; // the Mimic Eye (Tim, 2026-12-06)
+import { calmedFoe } from "./ankylo-calm.js?v=r1501-545f70bf2e64"; // its statue's calm and its Echo's confusion: a foe that will not fight the Wayfarer
+import { PACHY, PACHY_ATTACKS, PACHY_START, PACHY_RUN, installPachyKit, pachyFrame, pachyTick, pachyCan, pachyHeading, resetPachyRuntime, pachyPoseDefaults, pachyTuned, rivalNear as pachyRivalNear } from "./pachy.js?v=r1501-545f70bf2e64"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { BLEED, tickCreatureBleed } from "./bleed.js?v=r1501-545f70bf2e64"; // the Spinosaurus's bleed (its numbers and the Wayfarer's record) // the Wild Stegosaurus: its cut tail becomes the Stego Bait (the bait module owns what happens)
+import { DUELISTS, duelistStats, duelSeparation, findHop, hopArc, duelStepTooClose } from "./duelists.js?v=r1501-545f70bf2e64"; // the Gaunt, hooded duelists (Tim, 2026-11-12)
+import { behaviourProfile, behaviourState, behaviourGate, behaviourReact, resetBehaviour, ringVector, pressVector, squadRequest, shapeBlow, startFeint, afterBlow } from "./enemy-behaviour.js?v=r1501-545f70bf2e64"; // ordinary creature behaviour (Tim, 2026-11-14)
+import { tacticsMove, tacticsWindup } from "./squad-tactics.js?v=r1501-545f70bf2e64"; // squad tactics (Tim, 2026-11-15)
+import { SLIP_PITS } from "./calcine-slip.js?v=r1501-545f70bf2e64"; // the Levigator's Slip Drag numbers (the Calcine's Quest 2)
+import { PATTERN_STORE } from "./calcine-store.js?v=r1501-545f70bf2e64"; // the Mould-Keeper's copies (the Calcine's Quest 3)
+import { sinterSees } from "./sinter-watch.js?v=r1501-545f70bf2e64"; import { SINTER } from "./sinter.js?v=r1501-545f70bf2e64"; const SINTER_LOOK = SINTER.alarm.check; // Sinter's watch (phase 3a)
+import { THE_SECONDS } from "./calcine-seconds.js?v=r1501-545f70bf2e64"; // the Finisher's glaze (the Calcine's Quest 5)
+import { TOLLHOUSE } from "./calcine-tollhouse.js?v=r1501-545f70bf2e64"; // the Tollwarden's portcullises (the Calcine's Quest 6)
+import { SINTER_HEART, heavierPan } from "./sinter-heart.js?v=r1501-545f70bf2e64"; // the Assayer's scale-pans (Sinter, phase 3b)
+import { BREAKER_ATTACKS, BREAKER_START, BREAKER_RUN, installBreakerKit, breakerFrame, breakerCan, breakerPoseDefaults, resetBreakerRuntime } from "./crown-breaker.js?v=r1501-545f70bf2e64"; // the Crown's Breakers (machine champions)
+import { HOOKWING_ATTACKS, HOOKWING_START, HOOKWING_RUN, installHookwingKit, hookwingFrame, hookwingCan, hookwingPoseDefaults, resetHookwingRuntime } from "./crown-hookwing.js?v=r1501-545f70bf2e64"; // the Crown's Hookwings (flying grabbers)
+import { crownSpawnerKind, crownSpawnerFrame, resetSpawnerRuntime } from "./crown-spawner.js?v=r1501-545f70bf2e64"; // the Crown's wall gates and distributors
+import { GENERAL_ATTACKS, GENERAL_KINDS, installGeneralKit, generalFrame, resetGeneralRuntime } from "./mitre-generals.js?v=r1501-545f70bf2e64"; // the White Mitre's generals (Machine Homeworld phase 4a)
+import { ANGEL_ATTACKS, ANGEL_START, ANGEL_RUN, ANGEL_EFFECT_KINDS, installAngelKit, angelFrame, resetAngelRuntime, tickAngelEffect } from "./sky-angels.js?v=r1501-545f70bf2e64"; // the Skylands' angels (Tim, 2026-12-26)
 
 export const MONSTER_PACK_VERSION = 1;
 // A separate content pin: generic pack selectors still exclude this species.
@@ -398,12 +410,19 @@ export const ATTACK_MODULES = {
   ...MIRE_ATTACKS, // the Loamwake (mire-croc.ts; every other number is in MIRE)
   ...IRON_ATTACKS, // the Augerjaw (iron-croc.ts; every other number is in IRON)
   ...HOOP_ATTACKS, // the Hoopwarden (hoopwarden.ts; its frame runs them itself, every other number is in HOOP)
+  ...WALL_ATTACKS, // the Wallwright (wallwright.ts; its frame runs them itself, every other number is in WALL)
   ...HINGE_ATTACKS, // the Hinge Pair (hinge-pair.ts; its frame runs them itself, every other number is in HINGE)
+  ...KITE_ATTACKS, // the Kitefather (kitefather.ts; its frame runs them itself, every other number is in KITE)
   ...HITCH_ATTACKS, // the Hitchcrown (hitchcrown.ts; its frame runs them itself, every other number is in HITCH)
   ...BRUISER_ATTACKS, // the Foundry Bailiffs and their sentry (bruisers.ts; every other number is in BRUISER)
   ...SKY_WHALE_ATTACKS, // Thunderbelly (sky-whale.ts; its own frame runs them: sky-whale-moves.ts)
   ...UNFOLDER_ATTACKS, // the Unfolder (unfolder.ts; its own frame runs them: unfolder-moves.ts)
   ...BELFRY_ATTACKS, // the Wandering Belfry (belfry.ts; its own frame runs them: belfry-moves.ts)
+  ...GNOMON_ATTACKS, // the Gnomon (gnomon.ts; its own frame runs them: gnomon-moves.ts)
+  ...KEEL_ATTACKS, // the Lodestar Keel (lodestar-keel.ts; its own frame runs them: lodestar-keel-moves.ts)
+  ...ERRATA_ATTACKS, // the Errata (errata.ts; its own frame runs them: errata-moves.ts)
+  ...STORMWHEEL_ATTACKS, // the Stormwheel (stormwheel.ts; its own frame runs them: stormwheel-moves.ts)
+  ...SIDELONG_ATTACKS, // the Sidelong (sidelong.ts; its own frame runs them: sidelong-moves.ts)
   ...OCTO_ATTACKS, // the Aeromantle (great-octopus.ts; every other number is in OCTO)
   ...LEMUR_ATTACKS, // the lemurs (lemurs.ts; every other number is in LEMUR)
   ...ANGEL_ATTACKS, // the Skylands' angels (sky-angels.ts; every other number is in SKY_ANGELS)
@@ -815,6 +834,23 @@ export const MONSTER_PACK = {
     attacks: ["giantShock", "giantSlam"], bossAttacks: [],
     palette: ["#7a6a58", "#221c16", "#ffe08a", "#fff8e0"], render: "lightningGiant", tags: ["construct", "lightning"],
     lore: "A broad-shouldered robot that hauls stone and charge through the Storm Halls. It does not like to be interrupted: it slams the ground and the shock runs out through it." },
+  // 2026-12-28 (Tim: "a whole world area themed for him, that worships him... a series of clock-type things or creatures that worship
+  // him, in his colour scheme"): the Gnomon's worshippers, the kin of the Hourward (far-realms.ts FAR_CIVS.dial). Original beings.
+  hourAcolyte: { id: "hourAcolyte", prototypeOnly: true, farKin: true, noEcho: true, name: "Hour Acolyte", epithet: "Who Veils Its Face From Noon",
+    stats: [70, 11, 0], form: { scale: 1.05 }, sizeClass: "medium", movement: "walk", brain: "flank",
+    attacks: ["longStab", "clawSweep"], bossAttacks: [],
+    palette: ["#3a3540", "#2a2230", "#d9b46a", "#ffe39a"], render: "weepingSaint", tags: ["spirit", "cult"],
+    lore: "A tall veiled worshipper of the Gnomon, gold above and dusk below, its long hands over its face so that it never sees the hour it serves. It counts under its breath, and on the count it strikes." },
+  sandglassCrawler: { id: "sandglassCrawler", prototypeOnly: true, farKin: true, noEcho: true, name: "Sandglass Crawler", epithet: "Its Back Runs Out",
+    stats: [85, 11, 0], form: { scale: 1.2 }, sizeClass: "medium", movement: "skitter", brain: "flank",
+    attacks: ["clawSweep", "leapSlam"], bossAttacks: [],
+    palette: ["#c89a52", "#2a1c10", "#ffd27a", "#fff3cf"], render: "crystalCrab", tags: ["beast", "cult"],
+    lore: "A crab of the Hourward that carries a glass of sand on its back. The sand only runs one way, and the crawler grows slower as it empties; the acolytes say that is the whole of the lesson." },
+  escapementVotary: { id: "escapementVotary", prototypeOnly: true, farKin: true, noEcho: true, name: "Escapement Votary", epithet: "Wound Once, Never Again",
+    stats: [120, 12, 0], form: { scale: 1.1 }, sizeClass: "large", movement: "walk", brain: "juggernaut",
+    attacks: ["giantSwing", "giantSlam"], bossAttacks: [],
+    palette: ["#9a6a2a", "#2a1c10", "#ffd27a", "#fff3cf"], render: "lightningGiant", tags: ["construct", "cult"],
+    lore: "A brass votary of the Hourward, wound by hand long ago and walking down ever since. Each swing is a little slower than the last; it will stop one day, and it does not mind." },
   // Release 719 (Tim: "a section with the landscape as all like inky, black... melting... ingly black creatures... the astral
   // worm... his homeland... many creatures that look like the different versions of the astral worm... multiple legs and the mouth
   // and the blob... the griffin... the dragonfly... these creatures won't transform... smaller versions of him... normal size"):
@@ -870,7 +906,7 @@ export const MONSTER_PACK = {
     lore: "Fitted blocks the size of a cart, stacked into a body that walks very slowly. In its chest, a round lamp. Whatever the lamp looks at long enough is not there afterwards." },
   // Life up in a great tree's canopy (canopy-life.ts; Tim, 2026-12-23: "trees, tree people, or some creatures up there"). Original
   // designs. `canopyKin`: they live only on a great tree's canopy decks (from tree version 28), stand and path on its cells and never
-  // step off (game.ts moves them along canopy-life.js?v=r1485-bec67714fe03's graph: a prowler leaps limb to limb, a glider swoops tier to tier); they are
+  // step off (game.ts moves them along canopy-life.js?v=r1501-545f70bf2e64's graph: a prowler leaps limb to limb, a glider swoops tier to tier); they are
   // out of her world when she is far below or above them (VERTICAL_SEPARATION), as she is out of theirs. Drawn once into cached
   // pictures (monster-render.ts cachedCanopy).
   boughProwler: { id: "boughProwler", prototypeOnly: true, canopyKin: true, noEcho: true, name: "Bough Prowler", epithet: "It Runs the High Limbs",
@@ -1200,6 +1236,38 @@ export const MONSTER_PACK = {
     palette: ["#f4efe4", "#2c3e66", "#ffe9a8", "#7a1f2b"], render: HINGE_KIND, tags: ["construct", "ceramic", "mask", "head"],
     lore: "Two masks of white porcelain, each the half of one head, a lacquered hollow behind each face and brass hinges on the rim, a beam of light strung between them. At rest their faces are blank and calm; then a face comes over one, smiling, wicked, screaming, demonic, and the other answers it, the same or the opposite. Each face is a warning: a scream, a breath of crawling things, molten spit, lightning, frost, a weight that drags. Closed rim to rim they are one head with a face on each side. They share one life. Strike one and it only rings; strike both within a breath of each other and the glaze cracks on both. Torn apart at last, the one that is left plays both parts.",
   },
+  // The Wallwright (Tim, 2026-12-28; his catalogue's M2): a mid-boss of new keep country ground, keep floors, Pentagon grand halls and
+  // crossings from ring 5 (wallwright.ts WALL_SPAWN, WALL_PLACES), never an ordinary creature nor of the world beasts' pool (prototypeOnly,
+  // unique). Its frame is all its own (wallwright.ts wallFrame); its stonework's stand-ins are WORKS_KIND, made only by it.
+  [WALL_KIND]: {
+    id: WALL_KIND, prototypeOnly: true, noEcho: true, name: "The Wallwright", epithet: "The Mason of the Fight", unique: true,
+    stats: [320, 16, 0], form: { scale: 1.5 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    attacks: WALL_MOVES, bossAttacks: [],
+    palette: ["#5b4a3a", "#2c241c", "#ffcf6a", "#a89a86"], render: WALL_KIND, tags: ["beast", "insect", "mason"],
+    lore: "A hunched beetle the size of a cart, six stubby legs under a shell scarred with mortar, a broad trowel for a forelimb and a lamp burning where an eye should be. On its back it carries a hod of dressed stone, and it builds as it fights: a course of wall across your way, a pillbox with a bolt in its slit, a ramp to drop on you from. When the hod runs dry it starts pulling its own walls down to throw them at you.",
+  },
+  [MITE_KIND]: { // its workers (the rework, 2026-12-28): out of its barracks box, gone in a minute (wallwright.ts wallMiteFrame)
+    id: MITE_KIND, prototypeOnly: true, noEcho: true, name: "The Wallwright's Worker", epithet: "Out of the Quarters", unique: true,
+    stats: [30, 9, 0], form: { scale: .6 }, sizeClass: "small", movement: "skitter", brain: "duelist", attacks: [], bossAttacks: [],
+    palette: ["#5b4a3a", "#2c241c", "#ffcf6a", "#8a2f22"], render: MITE_KIND, tags: ["beast", "insect", "mason"],
+    lore: "Worker beetles with chisels, soldier ants with little muskets, and swarms that buzz like a saw. They live in the quarters on the Wallwright's back and come out to fight for it. Each one crumbles to mortar dust after about a minute.",
+  },
+  [WORKS_KIND]: {
+    id: WORKS_KIND, prototypeOnly: true, noEcho: true, name: "The Wallwright's Stonework", epithet: "Fresh Mortar", unique: true,
+    stats: [60, 8, 0], form: { scale: 1 }, sizeClass: "medium", movement: "walk", brain: "duelist",
+    attacks: [], bossAttacks: [],
+    palette: ["#a9aeb5", "#4e5258", "#ffcf6a", "#7b7f86"], render: WORKS_KIND, tags: ["construct", "stone"],
+    lore: "Dressed stone, mortar still wet between the courses. Whatever the Wallwright lays, it means to keep you on one side of.",
+  },
+  // The Kitefather (Tim, 2026-12-28; his catalogue's M4): a mid-boss on new coast, isle and peak ground from ring 6 (kitefather.ts KITE_SPAWN),
+  // never an ordinary creature nor of the world beasts' pool (prototypeOnly, unique). Its frame and its four kites are all its own (kiteFrame).
+  [KITE_KIND]: {
+    id: KITE_KIND, prototypeOnly: true, noEcho: true, name: "The Kitefather", epithet: "The Lighthouse That Walks on Eight Legs", unique: true,
+    stats: [320, 18, 0], form: { scale: 1.6 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    attacks: KITE_MOVES, bossAttacks: [],
+    palette: ["#8a8a84", "#4a4c4e", "#ffe7a0", "#e8eef2"], render: KITE_KIND, tags: ["construct", "stone", "coast", "flier"],
+    lore: "A spider carrying a lighthouse on its back: a banded stone tower on eight thin jointed legs, a lamp burning in its crown, flying four razor-edged silk kites on glowing lines. Its kites strafe, sweep their lines across the ground, circle to bind and reel you in; its lamp flashes to dazzle and spits silk that slows and sticks. Come too close and the visor under the tower opens on its face, and it bites. The lines can be cut: a cut kite turns wild for a while, and with all four cut it crashes down, its legs thrashing at its sides, open to every blow from the front or the back.",
+  },
   // The Foundry Bailiffs (Tim, 2026-12-12): three robot bruisers on new land only, always together (bruisers.ts BRUISER_SPAWN), never ordinary
   // creatures nor of the world beasts' pool (prototypeOnly, unique). Their squad brain is "trio" (bruiser-squad.ts); their sentry a minion.
   bruiserScreen: {
@@ -1432,6 +1500,53 @@ export const MONSTER_PACK = {
     palette: ["#cdbfa3", "#8d7f69", "#b0773a", "#ffd47a"], render: "belfry", tags: ["beast", "construct"],
     lore: "A cathedral bell-tower that walks. It stands on four legs of stacked dressed stone, buttressed like a church wall; on them rides a square nave with two tiers of arched windows lit from within, a door at its front like a mouth, and a belfry cage above with one great bronze bell hung from a timber yoke, and a slate spire over all. It walks the land ringing for a congregation that never comes. Its bell rolls rings of sound along the ground, its shaking sheds dressed stones, its windows loose pale bolts, and its door draws the unwary in to be rung. Each leg can be broken; break two, or wound it badly, and it kneels and swings its bell on a chain.",
   },
+  // The Lodestar Keel (2026-12-28; lodestar-keel.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.lodestarKeel), never an
+  // ordinary creature (prototypeOnly, unique); its Echo, Lodestone, is its world-beast id's (echoes.ts ECHOES.lodestarKeel), not the pack's.
+  lodestarKeel: {
+    id: "lodestarKeel", prototypeOnly: true, noEcho: true, name: "The Lodestar Keel", epithet: "The Citadel That Walks", unique: true,
+    stats: [420, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "fly", brain: "artillery",
+    attacks: [...KEEL_MOVES], bossAttacks: [],
+    palette: ["#4b4f57", "#e9eef2", "#c8873a", "#58e6ff"], render: "lodestarKeel", tags: ["beast", "construct", "machine"],
+    lore: "An island turned upside down, its rock tapering to a point beneath it, carried three levels over the ground on six thin legs of jointed metal that grip a bronze girdle round its waist. On its flat top stands a city of pale towers and glass domes, lit cyan: there the avatars live, who never come down. Inside the rock, behind rows of small amber windows, the people who keep its air and water running work in the heat and the noise of the pumps; their pipes and vents breathe out of the strata, and their root cables trail beneath. One eye of lode-iron watches from the very point. Doors in its girdle let out flyers on jetpacks; bays round its rim fire rockets and lances of light; and on its deck a gaudy fairground launcher fires rockets painted BIG MONEY, BIG PRIZES. Where it walks, the ground leans toward it, and anything iron feels it first.",
+  },
+  // Its jetpack flyers (lodestar-keel.ts KEEL_FLYER_PACK): made only by its Hangar Doors and prize rockets; short-lived, no rewards.
+  keelFlyer: { ...KEEL_FLYER_PACK, form: { ...KEEL_FLYER_PACK.form }, attacks: [...KEEL_FLYER_MOVES] },
+  // The Errata (2026-12-28; errata.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.errata), never an ordinary creature
+  // (prototypeOnly, unique); its Echo, Erratum, is its world-beast id's (echoes.ts ECHOES.errata), not the pack's.
+  errata: {
+    id: "errata", prototypeOnly: true, noEcho: true, name: "The Errata", epithet: "The Unread Storm", unique: true,
+    stats: [400, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "fly", brain: "artillery",
+    attacks: [...ERRATA_MOVES], bossAttacks: [],
+    palette: ["#efe6cf", "#ad9f80", "#141626", "#f4c95a"], render: "errata", tags: ["beast", "flier", "construct"],
+    lore: "A storm of torn pages from books nobody finished, blowing against the wind. It folds itself into what it needs: a hand to slap, blades to cut, a wall to close, a great face to read you by. Somewhere inside the storm one page is gilt at the edge, and that one is the creature; the rest are only what it has read. At half its pages tear away and scribble on the ground in ink.",
+  },
+  // The Stormwheel (2026-12-28; stormwheel.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.stormwheel), never an ordinary
+  // creature (prototypeOnly, unique); its Echo, Eyewall, is its world-beast id's (echoes.ts ECHOES.stormwheel), not the pack's.
+  stormwheel: {
+    id: "stormwheel", prototypeOnly: true, noEcho: true, name: "The Stormwheel", epithet: "The Calm That Hunts", unique: true,
+    stats: [400, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "fly", brain: "artillery",
+    attacks: [...STORMWHEEL_MOVES], bossAttacks: [],
+    palette: ["#2c3340", "#5d6a7c", "#9fd8ff", "#eaf7ff"], render: "stormwheel", tags: ["beast", "flier", "elemental"],
+    lore: "A storm that has learned to want something. A ring of black cloud fourteen paces across turns slowly over the land, rain sheeting from it, and in its middle is a calm circle of clear sky that drifts at a walk. In the calm hangs its heart: a faceted core of blue ice the size of a cart wheel, six hailstones circling it like moons. Outside the calm the rain soaks you and the lightning comes looking for you; inside it the heart flings its hail, drops funnels of cloud and heaves the whole eye aside in a gust. Hurt badly, the ring draws in tight and the heart sinks to the ground.",
+  },
+  // The Gnomon (2026-12-28; gnomon.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.gnomon), never an ordinary creature
+  // (prototypeOnly, unique); its Echo, Hour Stone, is its world-beast id's (echoes.ts ECHOES.gnomon), not the pack's.
+  gnomon: {
+    id: "gnomon", prototypeOnly: true, noEcho: true, name: "The Gnomon", epithet: "The Hand That Counts", unique: true,
+    stats: [420, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "walk", brain: "artillery",
+    attacks: [...GNOMON_MOVES], bossAttacks: [],
+    palette: ["#1d1b22", "#3a3540", "#ffcf6a", "#fff3cf"], render: "gnomon", tags: ["beast", "construct"],
+    lore: "A sundial the size of a tower: a black blade of stone leaning out of a ring of dial-marks, twelve squat hour stones standing round it, and circling it, low and fierce, a small sun it holds captive. Its shadow is the weapon. It sweeps the ground like the hand of a clock, and whoever lingers in it is counted: five, and the dark bites. It slams its blade down along its own shadow, calls the sun overhead to burn its foot clear, and hides it behind the blade to bring a midnight with one keyhole of light. Struck, its sun flinches and the clock stops; hurt badly, a second sun tears free and turns the other way.",
+  },
+  // The Sidelong (2026-12-28; sidelong.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.sidelong), never an ordinary creature
+  // (prototypeOnly, unique); its Echo, Corner of the Eye, is its world-beast id's (echoes.ts ECHOES.sidelong), not the pack's.
+  sidelong: {
+    id: "sidelong", prototypeOnly: true, noEcho: true, name: "The Sidelong", epithet: "The Edge of Your Sight", unique: true,
+    stats: [420, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "walk", brain: "weeping",
+    attacks: [...SIDELONG_MOVES], bossAttacks: [],
+    palette: ["#625e52", "#1e1c18", "#83945c", "#eef3ff"], render: "sidelong", tags: ["beast", "spirit"],
+    lore: "A thing of the fens that lives at the edge of your sight. It is thin and very tall, grey as wet bark, folded over like a heron asleep, with no eyes in its long smooth head and six arms longer than anything should have, three to a side along its back. It keeps just behind whoever it follows, and walks when they walk, one beat late. Look at it and it will not move; hold it in your sight and it shrieks and is gone, and is behind you again. Its arms come in from where you are not looking, from behind and from both sides at once. Hurt it, they say, by turning in time, or by letting it reach too far: when its hands close on nothing, or it stoops to strike and sticks fast, its whole long body lies open.",
+  },
   pachy: {
     id: "pachy", name: "The Pachydomus", epithet: "The Dome That Waits", unique: true,
     stats: [360, 18, 0], form: { scale: 1.8 }, sizeClass: "huge", movement: "walk", brain: "restless",
@@ -1597,10 +1712,16 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === HOOP_KIND ? hoopPoseDefaults() : {}),
     ...(kind === HITCH_KIND ? hitchPoseDefaults() : {}),
     ...(kind === HINGE_KIND ? hingePoseDefaults() : {}),
+    ...(kind === WALL_KIND ? wallPoseDefaults() : {}),
     ...(isBruiserKin({ kind }) ? bruPoseDefaults() : {}),
     ...(kind === SKY_WHALE_KIND ? whalePoseDefaults() : {}),
     ...(kind === UNFOLDER_KIND ? unfolderPoseDefaults() : {}),
     ...(kind === BELFRY_KIND ? belfryPoseDefaults() : {}),
+    ...(kind === GNOMON_KIND ? gnomonPoseDefaults() : {}),
+    ...(kind === KEEL_KIND ? keelPoseDefaults() : {}),
+    ...(kind === ERRATA_KIND ? errataPoseDefaults() : {}),
+    ...(kind === STORMWHEEL_KIND ? stormwheelPoseDefaults() : {}),
+    ...(kind === SIDELONG_KIND ? sidelongPoseDefaults() : {}),
     ...(kind === "greatOctopus" ? octoPoseDefaults() : {}),
     ...(kind === "lemur" ? lemurPoseDefaults() : {}),
     ...(kind === "sunTitan" ? sunPoseDefaults() : {}),
@@ -1661,12 +1782,19 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === "landCrab") resetCrabRuntime(enemy); // the Land Crab: no move, hazard or sortie resumes; whatever it held is let go
   if (isCroc(enemy)) resetCrocRuntime(enemy); // the crocodiles: up, no move or hazard resumes; whatever it held is let go
   if (isHoop(enemy)) resetHoopRuntime(enemy); // the Hoopwarden: upright and rolling, no move, spoke or mark resumes; a half stays a half
+  if (isWall(enemy)) resetWallRuntime(enemy); // the Wallwright: no move resumes; its phase, hod and structures stay (wallwright-hooks.ts wallRestore lays them again)
   if (isHinge(enemy)) resetHingeRuntime(enemy); // the Hinge Pair: no move resumes, no lone hit stays held; torn and alone stay
+  if (isKite(enemy)) resetKiteRuntime(enemy); // the Kitefather: no move or mark resumes; each kite stays flying, feral or blown away, and the grounding stays
   if (isHitch(enemy)) resetHitchRuntime(enemy); // the Hitchcrown: no move resumes; it rides on if it rode, else it is on its feet
   if (isLemur(enemy)) resetLemurRuntime(enemy); // the lemurs: no move resumes, every limb home, a climb ended at its foot
   if (enemy.kind === "greatOctopus") resetOctoRuntime(enemy); // the Aeromantle: no move or hold resumes; aloft it stays aloft; an ink cloud burns on
   if (isBruiserKin(enemy)) resetBruiserRuntime(enemy); // the Foundry Bailiffs: no move, hold or relay resumes; rounds, grenades and the sentry carry on
   if (enemy.kind === UNFOLDER_KIND) resetUnfolderRuntime(enemy); // the Unfolder: no move resumes; it closes and drifts; its marks, lines and walls go
+  if (enemy.kind === STORMWHEEL_KIND) resetStormwheelRuntime(enemy); // the Stormwheel: no move or strike resumes; its marks, strikes and hail go; her Soak dries; its broken hailstones and The Eye Closes are kept
+  if (enemy.kind === GNOMON_KIND) resetGnomonRuntime(enemy); // the Gnomon: no move or bite resumes; Umbra spent; its broken stones and Two Suns are kept
+  if (enemy.kind === ERRATA_KIND) resetErrataRuntime(enemy); // the Errata: no move resumes; its marks and ink go, the Mark fades; its Rewrites and Marginalia stay
+  if (enemy.kind === KEEL_KIND || enemy.kind === KEEL_FLYER_KIND) resetKeelRuntime(enemy); // the Lodestar Keel: no move resumes; it hangs and drifts; its boulders, thorns and marks go; the slope rights itself
+  if (enemy.kind === SIDELONG_KIND) resetSidelongRuntime(enemy); // the Sidelong: no move, hold, shriek or flight resumes; the caught clock is spent; Both Edges from its health
   if (enemy.kind === BELFRY_KIND) resetBelfryRuntime(enemy); // the Wandering Belfry: no move or hold resumes; its rings, bolts and stones go; its broken parts are kept
   if (enemy.kind === SKY_WHALE_KIND) resetWhaleRuntime(enemy); // Thunderbelly: no move resumes; it cruises (a sag climbs out); rockets, bombs and clouds carry on
   if (enemy.kind === "kingCobra") resetCobraRuntime(enemy); // the King Cobra: no move or hazard resumes; whatever it held is let go
@@ -5816,6 +5944,8 @@ export function updatePackMonster(e, w) {
   if (e.pack && w.dt > 0) { if (w.bossPace && bossPaced(e)) e.pack.paced = true; else delete e.pack.paced; if (e.pack.paced && worldBossPaced(e)) e.pack.worldPaced = true; else delete e.pack.worldPaced; } // release 421 (a paused frame changes nothing)
   if (e.kind === "astralWorm" || e.kind === "astralMirage") { if (w.dt > 0) updateAstralActor(e, w); return; }
   if (e.kind === "voidWalker" && !(w.dt > 0)) return;
+  if (e.dead && e.kind === ERRATA_KIND) { errataFrame(e, e.pack || {}, w); return; } // the Errata's pages fall as it dies (errata-moves.ts)
+  if (e.dead && e.kind === KEEL_KIND) { keelFrame(e, e.pack || {}, w); return; } // the Lodestar Keel settles onto its roots as it dies (lodestar-keel-moves.ts)
   if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (isHoop(e)) hoopFrame(e, e.pack || {}, w); if (isBruiserKin(e)) bruiserFrame(e, e.pack || {}, w); if (e.kind === SKY_WHALE_KIND) whaleFrame(e, e.pack || {}, w); if (e.kind === UNFOLDER_KIND) unfolderFrame(e, e.pack || {}, w); if (e.kind === BELFRY_KIND) belfryFrame(e, e.pack || {}, w); if (e.kind === "greatOctopus") octoFrame(e, e.pack || {}, w); if (isLemur(e)) lemurFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
   if (e.spinoHeldBy && spinoHolds(e, w)) return; // in the Spinosaurus's jaws: it does nothing until let go
   if (e.stegoHeldBy && stegoHolds(e, w)) { if (e.pack?.attack) endAttack(e, e.pack); return; } // the dino duel: the Spinosaurus in the stego's jaws, shaken
@@ -5826,11 +5956,19 @@ export function updatePackMonster(e, w) {
   if (e.kind === "landCrab" && crabFrame(e, s, w)) return; // the Land Crab: its feet, hazards, Captain Mushroom and the grab's guard (land-crab.ts)
   if (isCroc(e) && crocFrame(e, s, w)) return; // the crocodiles: the burrow's clocks, a strike, hazards, wake and the grab's guard (croc-burrow.ts)
   if (isHoop(e) && hoopFrame(e, s, w)) return; // the Hoopwarden: every move, mark, spoke and window its own (hoopwarden.ts)
+  if ((isWall(e) || isWallWork(e) || isWallMite(e)) && wallFrame(e, s, w)) return; // the Wallwright and its stonework's stand-ins: all their own (wallwright.ts)
   if (isHinge(e) && hingeFrame(e, s, w)) return; // the Hinge Pair: its pairing, beam, moves and pools, all its own (hinge-pair.ts)
+  if (isKite(e) && kiteFrame(e, s, w)) return; // the Kitefather: its kites, tethers, moves and pools, all its own (kitefather.ts)
   if (isHitch(e) && hitchFrame(e, s, w)) return; // the Hitchcrown: its seat, leaps, moves, darts and windows, all its own (hitchcrown.ts)
   if (e.hitchHeld && hitchHolds(e, w.enemies)) return; // a host in the Hitchcrown's Crowned Lunge: the crown drives it (hitchcrown.ts)
   if (isLemur(e) && lemurFrame(e, s, w)) return; // the lemurs: their pools, limbs in the air and borrowed limbs' clocks (lemur-moves.ts)
   if (e.kind === UNFOLDER_KIND && unfolderFrame(e, s, w)) return; // the Unfolder: its drift, shell, moves and pools, all its own (unfolder-moves.ts); a retreat goes on to fleeStep
+  if (e.kind === STORMWHEEL_KIND && stormwheelFrame(e, s, w)) return; // the Stormwheel: its eye, heart, storm, moves and pools, all its own (stormwheel-moves.ts); a retreat goes on to fleeStep
+  if (e.kind === GNOMON_KIND && gnomonFrame(e, s, w)) return; // the Gnomon: its suns, shadow, Umbra, moves and pools, all its own (gnomon-moves.ts); a retreat goes on to fleeStep
+  if (e.kind === ERRATA_KIND && errataFrame(e, s, w)) return; // the Errata: its swarm, page, moves and pools, all its own (errata-moves.ts); a retreat scatters it (fleeStep fades it)
+  if (e.kind === KEEL_FLYER_KIND && keelFlyerFrame(e, w)) return; // a Keel Flyer: its flight and shots, the Keel's (lodestar-keel-moves.ts)
+  if (e.kind === KEEL_KIND && keelFrame(e, s, w)) return; // the Lodestar Keel: its drift, slope, moves and pools, all its own (lodestar-keel-moves.ts); a retreat goes on to fleeStep
+  if (e.kind === SIDELONG_KIND && sidelongFrame(e, s, w)) return; // the Sidelong: its seen test, glide, caught clock, moves and pools, all its own (sidelong-moves.ts); a retreat goes on to fleeStep
   if (e.kind === BELFRY_KIND && belfryFrame(e, s, w)) return; // the Wandering Belfry: its walk, parts, moves and pools, all its own (belfry-moves.ts); a retreat goes on to fleeStep
   if (e.kind === SKY_WHALE_KIND && whaleFrame(e, s, w)) return; // Thunderbelly: its flight, panels, moves and pools, all its own (sky-whale-moves.ts); a retreat goes on to fleeStep
   if (e.kind === "greatOctopus" && octoFrame(e, s, w)) return; // the Aeromantle: its medium, altitude, pools, the hold's guard, the hatch entry (octopus-moves.ts)
@@ -6791,7 +6929,12 @@ installLemurKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLeng
 installAngelKit({ bodyRadius, damageOf, rayLength }); // the Skylands' angels (sky-angels.ts)
 installWhaleKit({ damageOf, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // Thunderbelly (sky-whale-moves.ts)
 installUnfolderKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Unfolder (unfolder-moves.ts): the world-boss pacing stretches its wind-ups
+installStormwheelKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Stormwheel (stormwheel-moves.ts) likewise
+installGnomonKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Gnomon (gnomon-moves.ts) likewise
 installBelfryKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Wandering Belfry (belfry-moves.ts) likewise
+installErrataKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Errata (errata-moves.ts) likewise
+installKeelKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Lodestar Keel (lodestar-keel-moves.ts) likewise
+installSidelongKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Sidelong (sidelong-moves.ts) likewise
 installBruiserKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Foundry Bailiffs (bruiser-moves.ts) likewise
 installOctopusKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Aeromantle (octopus-moves.ts) likewise
 installSunKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, attackReady, availableAttacks, bossPoise: (e, s, w) => bossPoiseOf(e) ? bossPoise(e, s, w) : false }); // the Sun Titan's module (sun-titan.ts) likewise, with its own pick // the King Cobra's module (king-cobra.ts) likewise

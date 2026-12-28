@@ -1,6 +1,7 @@
 // The boss helmets' rules (boss-helmet-looks.ts holds the data): the materials three beasts now leave, and the making of a helmet at
 // the Wardrobe (Pack -> Wardrobe, the Head row), once each; made, a helmet is owned and worn at once, and worn or taken off like the
-// crystal mask. Presentation only: no stat, rule or generator reads a helmet.
+// crystal mask. Presentation only: no stat, rule or generator reads a helmet, except the Spinner's Lantern's light and reveal
+// (boss-helmet-looks.ts HELMET_SIGHT).
 //
 // THE MATERIALS (save.materials; additive at schema 14): the Hitchcrown, the Void Walker and the Ashen Moth each leave theirs on every
 // kill (helmetMaterialDrop, one line in game.ts defeatEnemy, beside boss-skins.ts bossMaterialDrop): never from a summon, a creature
@@ -8,9 +9,9 @@
 // THE GATE (cosmetic-gate.ts): a helmet with `gate` (the Void Mask and the Mothwing Veil, of the older monsters) can be made only once
 // that gate is open; its material still drops before then, so it waits in the Pack.
 // Pure rules over the save and the creature's own fields: no DOM, no GL, no randomness.
-import { BOSS_HELMET_IDS, BOSS_HELMETS, HELMET_MATERIALS, BOSS_HELMET_RECIPES, HELMET_MATERIAL_WORDS } from './boss-helmet-looks.js?v=r1485-bec67714fe03';
-import { cosmetic, ownsSkin, grantSkin, wearSkin, helmetSkin } from './cosmetics.js?v=r1485-bec67714fe03';
-import { cosmeticGateOpen, COSMETIC_GATES } from './cosmetic-gate.js?v=r1485-bec67714fe03';
+import { BOSS_HELMET_IDS, BOSS_HELMETS, HELMET_MATERIALS, BOSS_HELMET_RECIPES, HELMET_MATERIAL_WORDS } from './boss-helmet-looks.js?v=r1501-545f70bf2e64';
+import { cosmetic, ownsSkin, grantSkin, wearSkin, helmetSkin } from './cosmetics.js?v=r1501-545f70bf2e64';
+import { cosmeticGateOpen, COSMETIC_GATES } from './cosmetic-gate.js?v=r1501-545f70bf2e64';
 
 const have = (save, k) => Math.max(0, Math.floor(Number(save?.materials?.[k]) || 0));
 const wordOf = (k) => HELMET_MATERIAL_WORDS[k] || k;
@@ -53,6 +54,6 @@ export function craftHelmet(save, id) {
   const missing = helmetRecipeMissing(save, id); if (missing.length) return { ok: false, message: `The ${s.name} needs ${missing.join(', ')}.` };
   const m = (save.materials ||= {}); for (const [k, n] of Object.entries(R)) m[k] = have(save, k) - n;
   grantSkin(save, id); wearSkin(save, 'head', id);
-  return { ok: true, message: `The ${s.name} is made and worn. Wear or change it from Pack → Wardrobe, Head.` };
+  return { ok: true, message: `The ${s.name} is made and worn.${s.effect ? ` ${s.effect}` : ''} Wear or change it from Pack → Wardrobe, Head.` };
 }
 export const BOSS_HELMET_SKINS = Object.freeze(BOSS_HELMET_IDS.map((id) => BOSS_HELMETS[id].skin));

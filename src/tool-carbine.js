@@ -3,16 +3,16 @@
 // unchanged: every function takes the Game first and calls the Game's own methods through `game.` (tests and the Proving Ground
 // replace some of them on the instance). The runtime stays on the Game (`game.carbine`, `game._cloneGlow`): no state here.
 // game.ts keeps a method of the same name for each function (the hooks its rules call, and the names tests and renderers use).
-import { CARBINE, CLONE_CARBINE, CONTINUOUS_ASSAULT, ROUNDS, toolRange, sharedShotCount, canFireRound, roundIronCost, spendRound, roundDamage, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, assaultCharged, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.js?v=r1485-bec67714fe03";
-import { rangedWeapon } from "./items.js?v=r1485-bec67714fe03";
-import { ACTION_MOTION, stampAttackVisual, attackVisualDeadline, normalizeAttackVisual } from "./action-motion.js?v=r1485-bec67714fe03";
-import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1485-bec67714fe03";
-import { chargedRelease } from "./hit-cast-passives.js?v=r1485-bec67714fe03"; // Rapid Reload
-import { echoEvent } from "./echoes.js?v=r1485-bec67714fe03";
-import { echoPlan } from "./glyphs.js?v=r1485-bec67714fe03";
-import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1485-bec67714fe03";
-import { unharmablePerson } from "./townsfolk.js?v=r1485-bec67714fe03"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { autoAimable, projectileDirection, awakenedFan, echoShotTimers, nextEffectId } from "./tool-kit.js?v=r1485-bec67714fe03";
+import { CARBINE, CLONE_CARBINE, CONTINUOUS_ASSAULT, ROUNDS, toolRange, sharedShotCount, canFireRound, roundIronCost, spendRound, roundDamage, tagRound, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, assaultCharged, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.js?v=r1501-545f70bf2e64";
+import { rangedWeapon } from "./items.js?v=r1501-545f70bf2e64";
+import { ACTION_MOTION, stampAttackVisual, attackVisualDeadline, normalizeAttackVisual } from "./action-motion.js?v=r1501-545f70bf2e64";
+import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1501-545f70bf2e64";
+import { chargedRelease } from "./hit-cast-passives.js?v=r1501-545f70bf2e64"; // Rapid Reload
+import { echoEvent } from "./echoes.js?v=r1501-545f70bf2e64";
+import { echoPlan } from "./glyphs.js?v=r1501-545f70bf2e64";
+import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1501-545f70bf2e64";
+import { unharmablePerson } from "./townsfolk.js?v=r1501-545f70bf2e64"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { autoAimable, projectileDirection, awakenedFan, echoShotTimers, nextEffectId } from "./tool-kit.js?v=r1501-545f70bf2e64";
 
 // Runtime only, never saved: { charge: { held, action, dir } | null, traces: fixed slots of the afterglow (a trace also holds
 // a charged beam's pending Continuous Assault volley), lances: Continuous Assault's fixed pool of strike effects }.
@@ -55,7 +55,7 @@ export function carbineFire(game, now, d, held, cloneHeld = held) {
   const derived = game.derivedStats(), reach = 1 + derived.attackReach, k = carbineFill(held), ag = game.armorBonus();
   const base = carbineBase(game.toolBonus(C.channel, derived), ag.spellDamage, game.magicBuffRemaining > 0), ox = game.player.x + .5 + d.x * .35, oy = game.player.y + .45 + d.y * .35;
   const shot = { id: `shot-${game.save.dropCounter}-${now}-carbine`, x: ox, y: oy, bx: ox, by: oy, dx: d.x, dy: d.y, speed: C.speed, life: toolRange("carbine") / C.speed /* 2026-11-14 (tool-forms.ts TOOL_RANGE): unlimited, to a wall, a foe or the map's edge (was C.range × reach) */, damage: Math.max(1, Math.round(Math.round(base) * glyphs.mods.damage * carbineShare(held) * boost)), damageType: weapon.damageType, path: "straight", age: 0, hits: {}, blastRadius: 0, glyphHost: "tool", pierce: carbinePierce(held) /* every foe in its line (CARBINE.pierce) */, carbine: true, charge: k, carbineCharged: carbineCharged(held) /* RANGED_OCCLUSION.pierce: a charged beam passes raised ground */ };
-  if (round === "empowered") { shot.damage = Math.max(1, Math.round(shot.damage * roundDamage(round))); shot.empowered = true; }
+  if (round === "empowered") { shot.damage = Math.max(1, Math.round(shot.damage * roundDamage(round))); shot.empowered = true; } else tagRound(shot, round); // the Boss Forge's special rounds
   if (fieldOn(game.save, "charged-air") && game.spellRunning(now)) { const A = FIELD_PASSIVES["charged-air"]; shot.damage = Math.max(1, Math.round(shot.damage * (1 + A.damage))); shot.scale = A.scale; shot.grow = A.grow; } // release 515: Charged Air
   if (carbineCharged(held)) shot.rr = chargedRelease(game); // Rapid Reload: a charged beam (its fan and clone copies are the same release)
   game.projectiles.push(shot); const trace = game.carbineTrace(shot, k);

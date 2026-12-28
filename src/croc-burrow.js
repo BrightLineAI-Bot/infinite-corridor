@@ -27,7 +27,7 @@
 // e.crocAir (tiles up: a breach's leap, a hover), e.crocFold (0 .. 1: the Augerjaw's tail folded under it), e.crocHeading { x, y },
 // e.crocWalk (tiles walked: the gait), e.crocDisguise ("" | "log" | "rock" | "decoy"), e.crocRoll (radians: the death roll),
 // e.crocFx (the pools; its clock drives the blinks and pulses).
-import { hashSeed } from "./random.js?v=r1485-bec67714fe03";
+import { hashSeed } from "./random.js?v=r1501-545f70bf2e64";
 
 const TAU = Math.PI * 2;
 export const MIRE_KIND = "mireCroc";

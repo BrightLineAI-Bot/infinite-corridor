@@ -4,8 +4,9 @@
 // always-on bonus while both are in place, discovered the first time the pair is slotted. Spells now keep their own
 // cooldowns (`magicSkills.cooldowns["spell:<id>"]`), so two spells can share the buttons.
 // Data and pure rules; game.ts casts, main.ts draws the buttons and the Arcanum.
-import { SPELLS, APERTURE_SKILLS, skillRank, spellOpen, activeSkill } from "./items.js?v=r1485-bec67714fe03"; // activeSkill: Double Major's either slot
-import { aerialChargesNow } from "./constellation.js?v=r1485-bec67714fe03";
+import { SPELLS, APERTURE_SKILLS, skillRank, spellOpen, activeSkill } from "./items.js?v=r1501-545f70bf2e64"; // activeSkill: Double Major's either slot
+import { aerialChargesNow } from "./constellation.js?v=r1501-545f70bf2e64";
+import { spinnerLanternWorn, HELMET_SIGHT } from "./boss-helmet-looks.js?v=r1501-545f70bf2e64"; // (data only) the Spinner's Lantern helmet carries the Lantern's light
 
 export const ATTRIBUTES = {
   // icon (release 157): the element's mark beside every spell and discipline in the Arcanum.
@@ -139,11 +140,15 @@ export const litDarkness = (dark, d, lit = true) => (lit ? dark * (1 - lanternLi
 export const LANTERN_STOPS = Object.freeze(Array.from({ length: LANTERN.maskStops + 1 }, (_, i) => Object.freeze([i / LANTERN.maskStops, lanternLift(LANTERN.radius * i / LANTERN.maskStops) / LANTERN.strength])));
 export const lanternLit = (save) => save?.lantern?.lit === true;
 // Whether the lantern is lighting `area` now (lit, and the area is one of its dark places).
-export const lanternShines = (save, area) => lanternLit(save) && LANTERN.places.includes(area);
+// The light carried (the lit Lantern, or the Spinner's Lantern helmet worn: boss-helmet-looks.ts HELMET_SIGHT). The HUD's ON / OFF reads lanternLit.
+export const lanternGlows = (save) => lanternLit(save) || spinnerLanternWorn(save);
+// How far the light carried reaches against the Lantern's own: the Spinner's Lantern's HELMET_SIGHT.light, else 1 (Standard View's radius, Close View's torch).
+export const lanternScale = (save) => (spinnerLanternWorn(save) ? HELMET_SIGHT.spinnerLantern.light : 1);
+export const lanternShines = (save, area) => lanternGlows(save) && LANTERN.places.includes(area);
 // Close View: the torch's reach times this (1 unless the lantern shines here).
-export const lanternReach = (save, area) => (lanternShines(save, area) ? LANTERN.closeReach : 1);
+export const lanternReach = (save, area) => (lanternShines(save, area) ? LANTERN.closeReach * lanternScale(save) : 1);
 // Outdoors: the carried light's reach times this (1 unless the lantern is lit and it is night).
-export const lanternNightReach = (save, night) => (night && lanternLit(save) ? LANTERN.night.reach : 1);
+export const lanternNightReach = (save, night) => (night && lanternGlows(save) ? LANTERN.night.reach * lanternScale(save) : 1);
 export function ensureLantern(save) {
   if (!save || typeof save !== "object") return null;
   const raw = save.lantern && typeof save.lantern === "object" && !Array.isArray(save.lantern) ? save.lantern : {};

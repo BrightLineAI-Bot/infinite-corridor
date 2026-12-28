@@ -5,10 +5,10 @@
 // octahedron (emissive), shown only once it has opened; the inner cube a smaller stone block with gold seams; its heart, a block of
 // light inside the shut cube (emissive), seen only through the seams as its faces breathe apart (the rig: unfolder-rig.ts). Meshes are
 // built once per tier and cached; a frame writes only the bones. No allocation per frame.
-import { UNFOLDER } from "./unfolder.js?v=r1485-bec67714fe03";
-import { createUnfolderPose, unfolderPose } from "./unfolder-rig.js?v=r1485-bec67714fe03";
-import { UNFOLDER_ART } from "./unfolder-render.js?v=r1485-bec67714fe03";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1485-bec67714fe03";
+import { UNFOLDER } from "./unfolder.js?v=r1501-545f70bf2e64";
+import { createUnfolderPose, unfolderPose } from "./unfolder-rig.js?v=r1501-545f70bf2e64";
+import { UNFOLDER_ART } from "./unfolder-render.js?v=r1501-545f70bf2e64";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1501-545f70bf2e64";
 
 const hex = (s) => parseInt(s.slice(1), 16), A = UNFOLDER_ART, H = UNFOLDER.face / 2;
 const COL = Object.freeze({ stone: hex("#bdb29a"), /* a shade warmer and darker than the Standard View's, so the scene's light does not wash it out */ stoneDark: hex("#5e5546"), inner: hex("#9c7638"), innerDark: hex(A.innerDark), gold: hex(A.gold), goldHot: hex(A.goldHot), core: hex(A.core) });

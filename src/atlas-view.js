@@ -2,21 +2,21 @@
 // a worldview … zoom to region … see more of the map at large"). Pure helpers for main.ts: the zoom range, framing a
 // set of sections, and the places a player can jump to (the explored world, each region they have heard, and the
 // towns, districts and Wayglasses inside it), plus the shared optional route-panel renderer.
-import { calcineTarget, calcineFollowQuest } from "./calcine.js?v=r1485-bec67714fe03"; // the Calcine's outer quests
-import { secondWayfarerTarget } from "./second-wayfarer.js?v=r1485-bec67714fe03";
-import { watcherQuestTarget } from "./watcher-gate.js?v=r1485-bec67714fe03"; // the Watcher's arc, step 3: Kept, Out There
-import { trailOfFollow, trailTarget } from "./thread-trails.js?v=r1485-bec67714fe03"; // 2026-11-21: a followed thread (the Washing at Sallowby)
-import { nearestCrossing } from "./leads.js?v=r1485-bec67714fe03"; // Progression Phase 4: the Cairn Keeper's errand on an Exploration journey
-import { exploring } from "./journey-start.js?v=r1485-bec67714fe03";
-import { questOfFollow } from "./quests.js?v=r1485-bec67714fe03"; import { questTarget } from "./quest-places.js?v=r1485-bec67714fe03"; // progression Phase 7: a followed quest
-import { READINGS, READING_ORDER, readingAt, readingKnown } from "./lore.js?v=r1485-bec67714fe03";
-import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1485-bec67714fe03";
-import { PENTAGON, parsePentagonId, pentagonPlan, pentagonLinkKey, pentagonCentre, pentagonCompleted } from "./pentagon.js?v=r1485-bec67714fe03";
-import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1485-bec67714fe03";
-import { labFogOf, labFogState } from "./labyrinths.js?v=r1485-bec67714fe03";
-import { TALL_TOWERS } from "./tall-towers.js?v=r1485-bec67714fe03";
-import { sectionSignals } from "./world.js?v=r1485-bec67714fe03"; import { wonderAt } from "./wonders.js?v=r1485-bec67714fe03"; import { APERTURE_BANDS, apertureBand, compareSplit } from "./items.js?v=r1485-bec67714fe03"; import { hashSeed } from "./random.js?v=r1485-bec67714fe03"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
-import { worldBeastsHeld } from "./world-beasts.js?v=r1485-bec67714fe03"; import { guideHost } from "./waymark-guides.js?v=r1485-bec67714fe03";
+import { calcineTarget, calcineFollowQuest } from "./calcine.js?v=r1501-545f70bf2e64"; // the Calcine's outer quests
+import { secondWayfarerTarget } from "./second-wayfarer.js?v=r1501-545f70bf2e64";
+import { watcherQuestTarget } from "./watcher-gate.js?v=r1501-545f70bf2e64"; // the Watcher's arc, step 3: Kept, Out There
+import { trailOfFollow, trailTarget } from "./thread-trails.js?v=r1501-545f70bf2e64"; // 2026-11-21: a followed thread (the Washing at Sallowby)
+import { nearestCrossing } from "./leads.js?v=r1501-545f70bf2e64"; // Progression Phase 4: the Cairn Keeper's errand on an Exploration journey
+import { exploring } from "./journey-start.js?v=r1501-545f70bf2e64";
+import { questOfFollow } from "./quests.js?v=r1501-545f70bf2e64"; import { questTarget } from "./quest-places.js?v=r1501-545f70bf2e64"; // progression Phase 7: a followed quest
+import { READINGS, READING_ORDER, readingAt, readingKnown } from "./lore.js?v=r1501-545f70bf2e64";
+import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1501-545f70bf2e64";
+import { PENTAGON, parsePentagonId, pentagonPlan, pentagonLinkKey, pentagonCentre, pentagonCompleted } from "./pentagon.js?v=r1501-545f70bf2e64";
+import { dungeonPointDiscovered } from "./dungeon-framework.js?v=r1501-545f70bf2e64";
+import { labFogOf, labFogState } from "./labyrinths.js?v=r1501-545f70bf2e64";
+import { TALL_TOWERS } from "./tall-towers.js?v=r1501-545f70bf2e64";
+import { sectionSignals } from "./world.js?v=r1501-545f70bf2e64"; import { wonderAt } from "./wonders.js?v=r1501-545f70bf2e64"; import { APERTURE_BANDS, apertureBand, compareSplit } from "./items.js?v=r1501-545f70bf2e64"; import { hashSeed } from "./random.js?v=r1501-545f70bf2e64"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
+import { worldBeastsHeld } from "./world-beasts.js?v=r1501-545f70bf2e64"; import { guideHost } from "./waymark-guides.js?v=r1501-545f70bf2e64";
 
 const DUNGEON_ROUTE_TAGS = { exit: "OUT", deepReturn: "RETURN", buildingStair: "STAIR", deepTransition: "PASSAGE", deepStair: "DEEP STAIR", annexStair: "DOWN", warpDais: "DAIS", deepPortal: "PORTAL", deepShortcut: "SHORTCUT", emberDoor: "EMBER DOOR", labGate: "DOOR" };
 export const DUNGEON_DOOR_WAYPOINTS = { max: 3 };
@@ -1233,7 +1233,7 @@ export const MAP_KEY = Object.freeze([
   K("places", "pentagonOpen", "Pentagon, not yet completed", "An amber five-sided outline over the ground a Pentagon you have found covers. Under Pentagons.", { draw: "pentagon", state: "open" }, ["pentagon:open"], true),
   K("places", "pentagonDone", "Pentagon, completed", "The same shape filled jade: its Tesseract is earned.", { draw: "pentagon", state: "done" }, ["pentagon:done"], true),
   // The world view
-  K("world", "worldWayglass", "Wayglass, zoomed out", "A cyan dot.", { draw: "dot", kind: "wayglass" }, ["dot:wayglass"]),
+  K("world", "worldWayglass", "Wayglass, zoomed out", "A cyan dot; a hollow cyan ring is a Wayglass not lit yet.", { draw: "dot", kind: "wayglass" }, ["dot:wayglass"]),
   K("world", "worldTown", "Town, zoomed out", "A gold dot.", { draw: "dot", kind: "town" }, ["dot:town"]),
   K("world", "worldDistrict", "District, zoomed out", "A tan dot.", { draw: "dot", kind: "district" }, ["dot:district"]),
   K("world", "worldCrossing", "Crossing or arena, zoomed out", "An amber triangle: a section holding a dungeon entrance or an arena.", { draw: "worldCrossing" }, ["worldCrossing"]),

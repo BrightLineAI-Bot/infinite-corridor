@@ -11,19 +11,19 @@
 // 2026-11-19), never a burn's tick, a proc (glyphWorld) or an Echo's copy; one attack counts once per foe (`gapMs`, as echoes.ts ON_HIT_ECHOES.perFoeGapMs). Extra damage these passives add
 // goes straight to health and is never a hit itself, so nothing chains. Per-foe marks are runtime only (a non-enumerable symbol on
 // the foe, never saved); the Game's own state is one object (`game._hcp`), so a hit allocates nothing.
-import { relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1485-bec67714fe03"; // relic armour (2026-12-24)
-import { lemurArmScale } from "./lemur-echo.js?v=r1485-bec67714fe03"; // Borrowed Limbs (the lemurs' Echo): a plucked arm deals less
-import { greatbowMarkBonus } from "./greatbow.js?v=r1485-bec67714fe03"; // the Greatbow's Hunter's Mark: every ranged blow on a marked foe (2026-12-09)
-import { takeShock } from "./cloudfront.js?v=r1485-bec67714fe03"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
-import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1485-bec67714fe03";
-import { queenEtchScale } from "./machine-queen.js?v=r1485-bec67714fe03"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
-import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1485-bec67714fe03"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
-import { unharmablePerson } from "./townsfolk.js?v=r1485-bec67714fe03"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { latticePassives } from "./transit-lattice.js?v=r1485-bec67714fe03";
-import { liveSkill } from "./items.js?v=r1485-bec67714fe03"; // Double Major (2026-12-12): either active-skill slot
-import { ARCANA_PASSIVES, arcanaHas } from "./lore.js?v=r1485-bec67714fe03"; // Found You (2026-12-09): an Arcana passive the Hiders of Pinfold Lane open
-import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1485-bec67714fe03"; // the overhead marks (FOE_MARKS): Cripple's stack pip
-import { freezeRow } from "./great-sweep.js?v=r1485-bec67714fe03"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
+import { relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1501-545f70bf2e64"; // relic armour (2026-12-24)
+import { lemurArmScale } from "./lemur-echo.js?v=r1501-545f70bf2e64"; // Borrowed Limbs (the lemurs' Echo): a plucked arm deals less
+import { greatbowMarkBonus } from "./greatbow.js?v=r1501-545f70bf2e64"; // the Greatbow's Hunter's Mark: every ranged blow on a marked foe (2026-12-09)
+import { takeShock } from "./cloudfront.js?v=r1501-545f70bf2e64"; // the Cloudfront's Shock: a bonus on the next hit taken (2026-12-04)
+import { PLAGUE_GAS, plagued, gasTakenScale, plagueLeft } from "./plague-mines.js?v=r1501-545f70bf2e64";
+import { queenEtchScale } from "./machine-queen.js?v=r1501-545f70bf2e64"; // the Machine Queen's Echo: the Queen's Etching (Tim, 2026-12-04)
+import { asceticTakenScale, asceticDealtScale } from "./ascetic-headdress.js?v=r1501-545f70bf2e64"; // the Ascetic's Headdress: its +5% on every other blow and Tainted Ground's damage-taken and damage-dealt marks (2026-11-30) // the gas's damage-taken mark (Tim's Cripple kit, step 4)
+import { unharmablePerson } from "./townsfolk.js?v=r1501-545f70bf2e64"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { latticePassives } from "./transit-lattice.js?v=r1501-545f70bf2e64";
+import { liveSkill } from "./items.js?v=r1501-545f70bf2e64"; // Double Major (2026-12-12): either active-skill slot
+import { ARCANA_PASSIVES, arcanaHas } from "./lore.js?v=r1501-545f70bf2e64"; // Found You (2026-12-09): an Arcana passive the Hiders of Pinfold Lane open
+import { CRIPPLE, crippleStacks } from "./cripple.js?v=r1501-545f70bf2e64"; // the overhead marks (FOE_MARKS): Cripple's stack pip
+import { freezeRow } from "./great-sweep.js?v=r1501-545f70bf2e64"; // Encumbered's calm-down: the freeze's own `calm` (SWEEP_FREEZE)
 
 // Tempo: every `hits`th hit on one foe within `windowMs` opens a window of `vulnMs` in which it takes `vuln` more from every source
 // of the Wayfarer's damage (hits, procs and Echoes through glyphWorld, burns, the Echo bursts). One window a foe at a time; hits
@@ -84,7 +84,12 @@ export const RIFT_MINE = { max: 3, join: 1, graceMs: 1500, voidMs: 6000, tickMs:
 // does (Tim, 2026-11-19): every `calm` s (great-sweep.ts SWEEP_FREEZE.classes[class].calm, by the same stagger class: ordinary
 // 6 s, elite 10 s, boss 15 s; others read the ordinary row, as the freeze does) without being Encumbered drops it one tier; a proc
 // starts the count again. The meter building does not.
-export const ENCUMBERED = { durationMs: 10000, takenMul: 1.05, dealtMul: .95, gain: 1, dry: .5, decayDelayMs: 3000, decayPerSec: .15,
+// Two stacks (Tim, 2026-12-28; `maxStacks`): with Movement Mastery's Pull and the Mage's Hand passive (game.ts encumberStacks) the
+// meter goes on filling while a foe is Encumbered once; at the threshold of its tier then (one higher: the first proc raised it)
+// a second stack of `durationMs` is laid, on its own clock (`enc2`). Each stack adds `takenMul` - 1 to what it takes and takes
+// 1 - `dealtMul` off its blows (two: +10% taken, -10% dealt). Each proc raises the tier; the calm-down waits until no stack is
+// left. Without that build one stack, as before.
+export const ENCUMBERED = { durationMs: 10000, takenMul: 1.05, dealtMul: .95, maxStacks: 2, gain: 1, dry: .5, decayDelayMs: 3000, decayPerSec: .15,
   threshold: { share: .3, min: 12, factor: { ordinary: 1, elite: .7, revenant: .5, boss: .5 } }, tiers: [1, 1.5, 2.25] };
 // Severed (Tim, 2026-11-29): the Verge Cleaver's own build-up status, built as Encumbered is. Every Verge Cleaver blow (its swings,
 // its arts and awakened moves) that lands fills a meter on the foe by `gainShare` of the damage it dealt (so the Might-scaled
@@ -104,7 +109,7 @@ export const SEVERED = { gainShare: 1, echoShare: .5, emberMul: 1.25, sharpen: {
 export const CASTING_WIND = { share: .15, essenceShare: .5 };
 // Echoing Cast: every `every`th spell cast repeats `delayMs` later at `share` power: its pulses and shots again, free and with no
 // cooldown. The repeat is an Echo copy (no on-hit, never counted). A cast with nothing to strike (a buff) repeats nothing.
-import { riptideBonus } from "./benders-gourd.js?v=r1485-bec67714fe03"; // the Bender's Gourd's Riptide (2026-12-08)
+import { riptideBonus } from "./benders-gourd.js?v=r1501-545f70bf2e64"; // the Bender's Gourd's Riptide (2026-12-08)
 export const ECHOING_CAST = { every: 4, share: .5, delayMs: 400 };
 // Rapid Reload: every `shots`th charged release that hits gives back `share` of maximum stamina. One counter for every charged
 // release (the Carbine's charged beam, the Aether Orrery's great orb, a charged or perfect Iron Fists punch, a weapon art, the
@@ -200,22 +205,26 @@ export const powerAegisLeft = (game, now) => { const u = Number(game?.powerAegis
 const MARK = Symbol("hitCastMark");
 function mark(e) {
   let r = e[MARK];
-  if (!r) { r = { found: false, n: 0, start: -Infinity, last: -Infinity, vuln: -Infinity, weak: -Infinity, pull: 0, idle: 0, enc: 0, th: 0, tier: 0, calm: 0, cls: null, told: false, sev: 0, sevTh: 0, sevIdle: 0, sevTier: 0, sevCalm: 0, sevBusy: 0, sevCls: null }; Object.defineProperty(e, MARK, { value: r, writable: true, configurable: true, enumerable: false }); }
+  if (!r) { r = { found: false, n: 0, start: -Infinity, last: -Infinity, vuln: -Infinity, weak: -Infinity, pull: 0, idle: 0, enc: 0, enc2: 0, th: 0, tier: 0, calm: 0, cls: null, told: false, sev: 0, sevTh: 0, sevIdle: 0, sevTier: 0, sevCalm: 0, sevBusy: 0, sevCls: null }; Object.defineProperty(e, MARK, { value: r, writable: true, configurable: true, enumerable: false }); }
   return r;
 }
 export const passiveMarkOf = (e) => e?.[MARK] || null;
+// Encumbered's stacks on a mark (0, 1 or 2: ENCUMBERED.maxStacks), the multiple it takes and the multiple its blows deal.
+const encN = (r) => (r.enc > 0 ? 1 : 0) + (r.enc2 > 0 ? 1 : 0);
+const encTaken = (r) => 1 + (ENCUMBERED.takenMul - 1) * encN(r);
+export const encumberedStacks = (e) => { const r = e?.[MARK]; return r ? encN(r) : 0; };
 export const vulnerableUntil = (e) => Math.max(0, Number(e?.[MARK]?.vuln) || 0);
 // The damage multiple a foe takes now (Tempo's window), and the multiple a foe's blows deal (Arcane Edge's Dusk weaken).
-export const vulnScale = (e, now) => { const r = e?.[MARK], g = gasTakenScale(e, now) * asceticTakenScale(e, now) * queenEtchScale(e, now) * (e?.whaleTaken > 1 ? e.whaleTaken : 1) * (e?.foldTaken != null && Number.isFinite(e.foldTaken) ? e.foldTaken : 1); /* the Unfolder: shut nothing, open its core exposed (unfolder.ts UNFOLDER.taken) */ /* Thunderbelly low or sagging: its belly and torn gasbag exposed (sky-whale.ts SKY_WHALE_POWER.exposed) */ /* the Ascetic's Headdress (ascetic-headdress.ts) */ return !r ? g : (r.vuln > now ? 1 + TEMPO.vuln : 1) * (r.enc > 0 ? ENCUMBERED.takenMul : 1) * g; }; // Tempo's window; Encumbered; Plague Mines' gas (plague-mines.ts PLAGUE_GAS.taken)
+export const vulnScale = (e, now) => { const r = e?.[MARK], g = gasTakenScale(e, now) * asceticTakenScale(e, now) * queenEtchScale(e, now) * (e?.whaleTaken > 1 ? e.whaleTaken : 1) * (e?.foldTaken != null && Number.isFinite(e.foldTaken) ? e.foldTaken : 1); /* the Unfolder: shut nothing, open its core exposed (unfolder.ts UNFOLDER.taken) */ /* Thunderbelly low or sagging: its belly and torn gasbag exposed (sky-whale.ts SKY_WHALE_POWER.exposed) */ /* the Ascetic's Headdress (ascetic-headdress.ts) */ return !r ? g : (r.vuln > now ? 1 + TEMPO.vuln : 1) * encTaken(r) * g; }; // Tempo's window; Encumbered; Plague Mines' gas (plague-mines.ts PLAGUE_GAS.taken)
 // A blow that is no new hit (an Echo copy, a shard, an afterimage, an Orrery pulse) takes every damage-taken multiple a hit takes:
 // Tempo's window, Encumbered and Plague Mines' gas (Tim, 2026-11-29: Echo casts keep the Encumbered damage, and Tempo's mark raises
 // "all your damage"). It counts toward nothing (not Tempo's hits): only a real hit builds a mark.
 export const echoTakenScale = vulnScale;
 export const weakenScale = (e, now) => { const r = e?.[MARK]; return r && r.weak > now ? 1 - ARCANE_EDGE.dusk.share : 1; };
 // Encumbered: s left (0 when not), the meter's fill 0..1, and the multiple a foe's blows deal now.
-export const encumberedLeft = (e) => { const r = e?.[MARK]; return r && r.enc > 0 ? r.enc : 0; };
+export const encumberedLeft = (e) => { const r = e?.[MARK]; return r ? Math.max(r.enc > 0 ? r.enc : 0, r.enc2 > 0 ? r.enc2 : 0) : 0; };
 export const pullMeterOf = (e) => { const r = e?.[MARK]; return r && r.pull > 0 && r.th > 0 ? Math.min(1, r.pull / r.th) : 0; };
-export const foeDealtScale = (e) => { const r = e?.[MARK]; return (r && r.enc > 0 ? ENCUMBERED.dealtMul : 1) * asceticDealtScale(e) * lemurArmScale(e); }; // Encumbered; Tainted Ground (ascetic-headdress.ts)
+export const foeDealtScale = (e) => { const r = e?.[MARK]; return (r ? 1 - (1 - ENCUMBERED.dealtMul) * encN(r) : 1) * asceticDealtScale(e) * lemurArmScale(e); }; // Encumbered; Tainted Ground (ascetic-headdress.ts)
 export const encumberedAny = (game) => !!game?._hcp?.encLive;
 // Tim (2026-11-29): a boss or world beast whose poise is broken (monster-pack.ts bossPoise and the Gloomvast's reel set `poiseBreak`
 // 1..0 while it is down; the Gate Revenant's own break runs `gateBroken`) counts as staggered too.
@@ -256,14 +265,14 @@ export function isMeleeSource(src) {
 // the Great Sweep; `rr`: the charged release it belongs to), or null.
 export function passiveHit(game, e, actual, now, src = null) {
   if (!e || !(actual > 0) || !Number.isFinite(now)) return;
-  const m = mask(game, now), r0 = e[MARK], vuln = !!r0 && r0.vuln > now, enc = !!r0 && r0.enc > 0, gas = plagued(e, now), asc = asceticTakenScale(e, now) - 1;
+  const m = mask(game, now), r0 = e[MARK], vuln = !!r0 && r0.vuln > now, enc = r0 ? encN(r0) : 0, gas = plagued(e, now), asc = asceticTakenScale(e, now) - 1;
   const shk = src && typeof src === "object" && src.cloudfront === true ? 0 : takeShock(e, now); // the Cloudfront's Shock (cloudfront.ts): the next hit not a cloud's takes it
   const ripOn = (Number(game.gourdRiptideUntil) || 0) > now; // the Bender's Gourd's Riptide (benders-gourd.ts riptideBonus)
   const hunt = greatbowMarkBonus(game, e, src); // the Greatbow's Hunter's Mark: a ranged blow (a shot, a tool's) not the bow's own (those carry it already)
   if (!m && !vuln && !enc && !gas && !(asc > 0) && !(shk > 0) && !ripOn && !(hunt > 0)) return;
   const reflected = !!src && typeof src === "object" && src.aegisReflected === true; // Power Aegis: a blow sent back (game.ts reflectBlow, turnShot)
   const S = state(game), melee = isMeleeSource(src); // a reflect is never melee (game.ts REFLECT_HIT)
-  let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? ENCUMBERED.takenMul - 1 : 0) + (gas ? PLAGUE_GAS.taken : 0) + (asc > 0 ? asc : 0) + shk + hunt; // the Ascetic's Headdress: its passive and Tainted Ground // Tempo's window; Encumbered; Plague Mines' gas
+  let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? (ENCUMBERED.takenMul - 1) * enc : 0) + (gas ? PLAGUE_GAS.taken : 0) + (asc > 0 ? asc : 0) + shk + hunt; // the Ascetic's Headdress: its passive and Tainted Ground // Tempo's window; Encumbered; Plague Mines' gas
   if (m & B_SHATTER && staggered(e)) bonus += SHATTERPOINT.bonus;
   if (m & B_FOUND && !reflected) { const r = mark(e); if (!r.found) { r.found = true; bonus += ARCANA_PASSIVES["found-you"].bonus; } } // Found You: the first hit you land on each foe
   if (m & B_EDGE && melee) bonus += edgeHit(game, S, e, now, actual);
@@ -454,12 +463,13 @@ export const encumberTierOf = (e) => e?.[MARK]?.tier || 0;
 // Damage a pull dealt to `e` (or a pull's worth, for one with no damage): fills its meter; true when it becomes Encumbered.
 export function pullBuild(game, e, amount, now, cls = null) {
   if (!e || e.dead || unharmablePerson(e) || !(amount > 0) || !Number.isFinite(amount)) return false;
-  const r = mark(e); if (r.enc > 0) return false; // no build-up while Encumbered
-  const E = ENCUMBERED, th = encumberThreshold(e, cls, r.tier);
+  const E = ENCUMBERED, r = mark(e), cap = Math.max(1, Math.min(E.maxStacks, Math.floor(Number(game.encumberStacks?.(now)) || 1)));
+  if (encN(r) >= cap) return false; // no build-up while Encumbered (its stacks full)
+  const th = encumberThreshold(e, cls, r.tier);
   const S = state(game); r.th = th; r.cls = cls; r.pull += amount * E.gain; r.idle = 0; S.encLive = S.encSeen = true;
   if (r.pull < th) return false;
   procFlash(game, e, "encumbered"); // PROC_FLASH: the blue splash, once, as it becomes Encumbered
-  r.pull = 0; r.enc = E.durationMs / 1000 * relicStatusDuration(game.save) /* relic-armor.ts: the Timemaster's Garb */; r.tier = Math.min(E.tiers.length - 1, r.tier + 1); r.calm = 0; // the next proc needs more (the tier stops at the last entry)
+  const dur = E.durationMs / 1000 * relicStatusDuration(game.save) /* relic-armor.ts: the Timemaster's Garb */; r.pull = 0; if (r.enc > 0) r.enc2 = dur; else r.enc = dur; r.tier = Math.min(E.tiers.length - 1, r.tier + 1); r.calm = 0; // the next proc needs more (the tier stops at the last entry)
   if (!r.told && (cls === "boss" || cls === "revenant")) { r.told = true; game.message = `${e.name || "Your foe"} is Encumbered: for ${E.durationMs / 1000} s it takes ${pct(E.takenMul - 1)} more and deals ${pct(1 - E.dealtMul)} less.`; }
   return true;
 }
@@ -467,7 +477,9 @@ function tickEncumbered(game, S, dt) {
   const E = ENCUMBERED, list = game.enemies || [], wait = E.decayDelayMs / 1000; let live = false;
   for (let i = 0; i < list.length; i++) {
     const r = list[i]?.[MARK]; if (!r) continue;
+    if (r.enc2 > 0) { r.enc2 = Math.max(0, r.enc2 - dt); live = true; } // the second stack's own clock
     if (r.enc > 0) { r.enc = Math.max(0, r.enc - dt); live = true; }
+    else if (r.enc2 > 0) { /* one stack left: no calm-down yet */ }
     else if (r.tier > 0 && (r.calm += dt) >= freezeRow(r.cls).calm) { r.tier--; r.calm = 0; } // the calm-down, one tier at a time (as the freeze's)
     if (r.pull > 0) { r.idle += dt; if (r.idle >= wait) r.pull = Math.max(0, r.pull - r.th * E.decayPerSec * dt); live = true; }
   }
@@ -562,7 +574,7 @@ export function foeMarksOf(e, now, row = FOE_MARK_ROW, cripple = true) {
   const r = e[MARK];
   if (r && r.vuln > now) rowAdd(row, 0, (r.vuln - now) / TEMPO.vulnMs);
   const gas = plagueLeft(e, now); if (gas > 0) rowAdd(row, 1, gas / PLAGUE_GAS.linger);
-  if (r && r.enc > 0) rowAdd(row, 2, r.enc / (ENCUMBERED.durationMs / 1000));
+  if (r && (r.enc > 0 || r.enc2 > 0)) rowAdd(row, 2, Math.max(r.enc, r.enc2) / (ENCUMBERED.durationMs / 1000));
   if (r && r.weak > now) rowAdd(row, 3, (r.weak - now) / ARCANE_EDGE.dusk.ms);
   if (cripple && row.n < FOE_MARKS.cap) { const n = crippleStacks(e); if (n > 0) { rowAdd(row, 4, (Number(e.cripple.left) || 0) / CRIPPLE.duration); row.count = n; } }
   return row.n;

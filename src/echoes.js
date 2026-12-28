@@ -7,23 +7,28 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { relicStatusDuration } from "./relic-armor.js?v=r1485-bec67714fe03"; // the Timemaster's Garb: the Echoes' marks on foes run longer
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1485-bec67714fe03"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1485-bec67714fe03"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1485-bec67714fe03"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1485-bec67714fe03"; // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1485-bec67714fe03"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1485-bec67714fe03";
-import { crippleStrength, crippleStacks } from "./cripple.js?v=r1485-bec67714fe03"; // Shear Line's Cripple, at the Finesse bonus (BOSS_ECHO.shear)
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1485-bec67714fe03";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1485-bec67714fe03"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
-import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1485-bec67714fe03"; // the lesser beasts' passives (Tim, 2026-12-12)
-import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1485-bec67714fe03"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
-import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1485-bec67714fe03"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
-import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1485-bec67714fe03"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
-import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.js?v=r1485-bec67714fe03"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
-import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.js?v=r1485-bec67714fe03"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
-import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1485-bec67714fe03"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
+import { relicStatusDuration } from "./relic-armor.js?v=r1501-545f70bf2e64"; // the Timemaster's Garb: the Echoes' marks on foes run longer
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1501-545f70bf2e64"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1501-545f70bf2e64"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1501-545f70bf2e64"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1501-545f70bf2e64"; // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1501-545f70bf2e64"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1501-545f70bf2e64";
+import { crippleStrength, crippleStacks } from "./cripple.js?v=r1501-545f70bf2e64"; // Shear Line's Cripple, at the Finesse bonus (BOSS_ECHO.shear)
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1501-545f70bf2e64";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1501-545f70bf2e64"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1501-545f70bf2e64"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1501-545f70bf2e64"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
+import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1501-545f70bf2e64"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1501-545f70bf2e64"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.js?v=r1501-545f70bf2e64"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
+import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.js?v=r1501-545f70bf2e64"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
+import { EYEWALL_ECHO_ID, EYEWALL_ECHO } from "./stormwheel.js?v=r1501-545f70bf2e64"; // the Stormwheel's Echo, Eyewall (2026-12-28)
+import { HOUR_STONE_ECHO_ID, HOUR_STONE_ECHO } from "./gnomon.js?v=r1501-545f70bf2e64"; // the Gnomon's Echo, Hour Stone (2026-12-28)
+import { LODESTONE_ECHO_ID, LODESTONE_ECHO } from "./lodestar-keel.js?v=r1501-545f70bf2e64"; // the Lodestar Keel's Echo, Lodestone (2026-12-28)
+import { ERRATUM_ECHO_ID, ERRATUM_ECHO } from "./errata.js?v=r1501-545f70bf2e64"; // the Errata's Echo, Erratum (2026-12-28)
+import { CORNER_EYE_ECHO_ID, CORNER_EYE_ECHO } from "./sidelong.js?v=r1501-545f70bf2e64"; // the Sidelong's Echo, Corner of the Eye (2026-12-28)
+import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1501-545f70bf2e64"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3; // the notches every Wayfarer starts with; notchesFor(save) adds NOTCH_UNLOCKS on top
@@ -67,7 +72,7 @@ export function grantSlainEchoes(save) {
   for (const [minion, parent] of Object.entries(MINION_ECHOES)) slain.push([minion, save.worldBeasts?.[parent]?.slain]); // a minion's Echo, once its beast is slain
   // The lesser beasts' passives (beast-passives.ts): a Land Crab, Loamwake or Augerjaw slain before they were taught (save.landCrab.slain,
   // save.crocs.slain: each id carries its spawn table's key).
-  for (const [id, key] of Object.entries(BEAST_SLAIN_KEYS)) { const list = id === "landCrab" ? save.landCrab?.slain : id === "hoopwarden" ? save.hoops?.slain /* the Hoopwarden (hoopwarden.ts) */ : id === "hitchcrown" ? save.hitchcrowns?.slain /* the Hitchcrown (hitchcrown.ts) */ : id === "hingePair" ? save.hingePairs?.slain /* the Hinge Pair (hinge-pair.ts) */ : save.crocs?.slain; slain.push([id, Array.isArray(list) && list.some((q) => typeof q === "string" && q.includes(key)) ? 1 : 0]); }
+  for (const [id, key] of Object.entries(BEAST_SLAIN_KEYS)) { const list = id === "landCrab" ? save.landCrab?.slain : id === "hoopwarden" ? save.hoops?.slain /* the Hoopwarden (hoopwarden.ts) */ : id === "hitchcrown" ? save.hitchcrowns?.slain /* the Hitchcrown (hitchcrown.ts) */ : id === "hingePair" ? save.hingePairs?.slain /* the Hinge Pair (hinge-pair.ts) */ : id === "wallwright" ? save.wallwrights?.slain /* the Wallwright (wallwright.ts) */ : id === "kitefather" ? save.kitefathers?.slain /* the Kitefather (kitefather.ts) */ : save.crocs?.slain; slain.push([id, Array.isArray(list) && list.some((q) => typeof q === "string" && q.includes(key)) ? 1 : 0]); }
   slain.push([LIMBS_ECHO_ID, Array.isArray(save.lemurs?.paid) ? save.lemurs.paid.length : 0]); // the lemurs: a troupe paid (save.lemurs.paid) whose Echo was never set down
   slain.push([CIRCUIT_ECHO_ID, Array.isArray(save.bruisers?.paid) ? save.bruisers.paid.length : 0]); // the Foundry Bailiffs: a trio paid (save.bruisers.paid) whose Echo was never set down
   const granted = slain.filter(([id, n]) => ECHOES[id] && Number(n) > 0 && !save.echoes.owned[id]).map(([id]) => id);
@@ -309,6 +314,25 @@ ECHOES[FOLD_ECHO_ID] = { ...FOLD_ECHO };
 // The Wandering Belfry (2026-12-27; belfry.ts VESPER, belfry-hooks.ts belfryDodge): every 4th dodge rings a bell at her feet. Its id is the
 // Belfry's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
 ECHOES[VESPER_ECHO_ID] = { ...VESPER_ECHO };
+// The Gnomon (2026-12-28; gnomon.ts HOUR_STONE, gnomon-hooks.ts gnomonTick and gnomonBoost): a 12 s clock; her damage climbs 2% a
+// second to 24%, then falls to nothing and climbs again. A passive with no trigger of its own. Its id is the Gnomon's world-beast id, so it is certain on its
+// first fall (echoDrop) and caught up on load (grantSlainEchoes).
+ECHOES[HOUR_STONE_ECHO_ID] = { ...HOUR_STONE_ECHO };
+// The Lodestar Keel (2026-12-28; lodestar-keel.ts LODESTONE, lodestar-keel-hooks.ts keelLandHit): every 5th hit that lands pulls the foes
+// round the one struck toward it. Its id is the Keel's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load
+// (grantSlainEchoes).
+ECHOES[LODESTONE_ECHO_ID] = { ...LODESTONE_ECHO };
+// The Errata (2026-12-28; errata.ts ERRATUM, errata-hooks.ts errataRewrite): once every 20 s a blow that would fell her is rewritten into
+// 1 health and a push. Its id is the Errata's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load.
+ECHOES[ERRATUM_ECHO_ID] = { ...ERRATUM_ECHO };
+// The Stormwheel (2026-12-28; stormwheel.ts EYEWALL, stormwheel-hooks.ts stormwheelDodge and stormwheelWard): after a dodge, a calm ring
+// for 2 s halves the ranged blows that reach her. Its id is the Stormwheel's world-beast id, so it is certain on its first fall (echoDrop)
+// and caught up on load (grantSlainEchoes).
+ECHOES[EYEWALL_ECHO_ID] = { ...EYEWALL_ECHO };
+// The Sidelong (2026-12-28; sidelong.ts CORNER_EYE, sidelong-hooks.ts cornerEyeTick, sidelong-render.ts drawSidelongView): foes behind
+// her are marked at the view's edge, and her first blow on an unaware foe deals 25% more. A passive with no trigger of its own. Its id is
+// the Sidelong's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
+ECHOES[CORNER_EYE_ECHO_ID] = { ...CORNER_EYE_ECHO };
 // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): a passive Echo with no trigger of its own: while set, items.ts
 // scalingRanks reads it (eightMindsRanks). Its id is the world beast's (and the pack kind's), so it is taken as every world beast's is:
 // certain on the first fall (`certain`, echoDrop; a hatch-born one too), or on load for an octopus slain before (grantSlainEchoes).
@@ -325,6 +349,14 @@ for (const [id, P] of Object.entries(BEAST_PASSIVES)) ECHOES[id] = { name: P.nam
 // The kick pops the Wayfarer a little off the wall (`kick.firm` ms) so the stick, held into the wall, brings them back to it.
 // The Pentagon's outer walls (Tim, 2026-11-13: cling to its outside walls, up to a balcony; never its roof): `pentagon`.
 export const WALL_CLING = {
+  // Any vertical face (Tim, 2026-12-28: "Stegosaur's Grip and the Strider Rig... not letting me climb the tree"; then "Stegosaur's Grip
+  // should basically work on any vertical surface"): ramps (`slope`) were never a face, and every tile of a great tree is one, so
+  // nothing of a tree (nor a ramp rising like a wall) could be held. With `rampFaces` a ramp two levels or more over her is a face like
+  // any ground (game.ts clingSurface), in every area and either way through a grove. The deliberate bans stay (clingBarred: a Great
+  // Castle, a sealed tower, a Pentagon but its outer faces; no hold inside a house; the Pentagon's cap).
+  rampFaces: true,
+  // `withDrone`: the drone up beside her does not stop a hold (game.ts wallClingReady); a drone lift in flight never takes one.
+  withDrone: true,
   // The stick (or a kick) pushed at least this much on its main axis takes hold.
   push: .5,
   // And the main axis at least this share of the push: a run along a wall never grabs it.

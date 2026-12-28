@@ -15,10 +15,10 @@
 // - The save: `save.codex.kills` (kills per kind) and `save.codex.moves` (move ids seen per kind), additive at schema 14, written
 //   only when there is something to keep, normalised and backfilled by story.ts ensureCodexResearch. Nothing here runs per frame:
 //   Game marks creatures seen on a half-second cadence (noteCodexSeen), a kill once (noteCodexKill), a move as it starts.
-import { MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, AEROMANTLE_KIND } from "./monster-pack.js?v=r1485-bec67714fe03";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1485-bec67714fe03";
-import { FAR_REALMS } from "./far-realms.js?v=r1485-bec67714fe03";
-import { bestiaryFamily, bestiaryKills } from "./atlas-view.js?v=r1485-bec67714fe03";
+import { MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, AEROMANTLE_KIND } from "./monster-pack.js?v=r1501-545f70bf2e64";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1501-545f70bf2e64";
+import { FAR_REALMS } from "./far-realms.js?v=r1501-545f70bf2e64";
+import { bestiaryFamily, bestiaryKills } from "./atlas-view.js?v=r1501-545f70bf2e64";
 
 export const RESEARCH = Object.freeze({
   // kills for ranks 1..4 (rank 0: seen). `great`: the Calamities, the elites, a unique creature, a sea boss.
@@ -165,6 +165,9 @@ export const BESTIARY_LORE = Object.freeze({
   stormling: L("A young one of the Storm Halls. It swings its club as it has been shown.", null, null, true),
   coilWarden: L("It keeps the streets of the Storm Halls, as its makers kept them before it.", null, null, true),
   sparkHauler: L("A worker of the Storm Halls. It does not like to be interrupted.", null, null, true),
+  hourAcolyte: L("It worships the Gnomon in the Hourward, and never looks at the hour.", null, null, true),
+  sandglassCrawler: L("Its sand runs one way only. In the Hourward that is a prayer.", null, null, true),
+  escapementVotary: L("Wound once, long ago, by a hand the Hourward still sings about. It is running down.", null, null, true),
   inkPool: L("In the Ink Wastes the Astral Worm's shapes have settled and stayed. This one keeps its resting pool.", null, null, true),
   inkGriffin: L("The Astral Worm's griffin shape, small and settled into it for good, as if the Worm had stopped needing it.", null, null, true),
   inkWing: L("The Astral Worm's flying shape, kept small and left behind in the Wastes.", null, null, true),
@@ -218,12 +221,22 @@ export const BESTIARY_LORE = Object.freeze({
   hoopwarden: L("The Hoopwarden: wheels within wheels of bronze and bone, every rim set with small eyes that turn as the rings turn, round one burning eye at its hub that never does. It rolls, ricochets and spins on its edge like a dropped coin; corner it and it stalls.", "Tracks of a wheel without a cart run across the dunes and the canyon floors, and stop at the walls.", null, true),
   hitchcrown: L("The Hitchcrown: six tines of old bone round a wet red eye, trailing red ribbons like reins. It rides the creatures of a room, and what it rides runs faster, hits harder and will not flinch. Strike it in its leap and it falls.", "Survivors of the low mires tell of a beast that came at them wearing a crown, and of the crown jumping to the next beast when the first one fell.", null, true),
   hingePair: L("The Hinge Pair: two porcelain masks, each the half of one head, calm and blank until a face comes over them: a smile, a sneer, a scream, something demonic. A beam of light is strung between them, and when they close rim to rim they are one head with a face on each side. They share one life: strike one alone and it only rings; strike both within a breath and the glaze cracks on both.", "The readers of the halls say a story needs two faces to be told, and that the masks will not stop telling theirs until both are broken.", null, true),
+  wallwright: L("The Wallwright: a mason-beetle the size of a cart, a hod of dressed stone on its back and a lamp for an eye. Keep masons say it was a journeyman who would not stop building, and that the walls it lays will not hold anyone in for good: it always leaves a way.", "Strong arms and a heavy blade go through its courses; kiting from a distance only gives it time to box you in. When its hod runs dry it tears its own walls down for a boulder, and the boulder bursts on stone.", null, true),
+  wallmite: L("The Wallwright's workers: worker beetles that bite, soldier ants with muskets, swarms that fly over stone. Its barracks box lets them out a few at a time, and each crumbles after about a minute. Break the box and no more come.", null, null, true),
+  wallworks: L("The Wallwright's stonework: dressed blocks, mortar still wet between the courses. Each block breaks with a good blow; a pillbox only when it is broken whole.", null, null, true),
+  kitefather: L("The Kitefather: a spider with a lighthouse on its back, flying four razor kites on glowing lines from its lamp. It cuts, binds and reels you with their lines and spits silk to stick you fast; its face shows only when it bites. Cut all four lines and it comes down hard, legs thrashing at its sides.", "Coast folk say it moored the first ship that ever reached the cliffs, and has been waiting for the wind to bring another.", null, true),
   lemur: L("You never know what a troupe will do: join a fight, start one, or run. They have no sense of what belongs to whom.", "Sometimes, up in the great trees, they just sit with you.", null, true),
   bruiserScreen: L("One of the Foundry Bailiffs, three heavy robots who come for a Wayfarer together. Its screen shows bands of colour, a signal waiting for a programme.", "Nobody knows what writ the Bailiffs serve, only that they have one.", null, true),
   bruiserSkull: L("One of the Foundry Bailiffs, its faceplate a grinning chrome skull. It is the one that laughs, if a machine can.", null, null, true),
   bruiserCone: L("One of the Foundry Bailiffs, the one with no face to read.", null, null, true),
   bruiserTurret: L("A squat sentry the Foundry Bailiffs set down to pin you while they close in.", null, null, true),
   belfry: L("Shepherds say it was the tower of a church whose village walked away, and that it went looking for them. It still rings the hours, wrong.", "Strike its legs and the stone gives course by course; a tower on three legs kneels, and then it swings its bell.", null, true),
+  stormwheel: L("Shepherds on the high pastures say a storm with a calm in its middle is following someone. They do not say who, and they bring the flocks in early.", "Stay in the calm: outside it the rain soaks you and the lightning finds you. From under the heart your blows only graze it; strike from the edge of the calm, or break its hailstones.", null, true),
+  gnomon: L("Caravan masters say it keeps the hour of a day that ended long ago, and that it is still waiting for the evening. They cross its shadow at a run.", "Its blade is stone, but the shadow is the hand of the clock: stand in the light and strike, strike the sun to stop the clock, and break its hour stones, three at a time, to throw it off-centre. Something above sets it upright again.", null, true),
+  errata: L("Scribes in the keeps say every book left unfinished drops a page, and the pages go looking for a reader. One of them was gilt, and it found the others first.", "Strike the paper and it only scatters; the gilt page is the one that bleeds.", null, true),
+  lodestarKeel: L("Island fishers say it was a mountain that grew tired of standing, turned over, and had a city built on its roots. The ones who built it live on top; the ones who keep it breathing live inside. Their compasses have pointed at it ever since.", "Standing, it is all rock, pipe and leg; brought down, its iron eye is soft as any eye. Caught under it, dodge: there are people inside, and they have blades.", null, true),
+  keelFlyer: L("A flyer from the walking citadel, on a roaring jetpack. Its fuel does not last long.", null, null, true),
+  sidelong: L("Fen-cutters will not work facing the water; they say whatever stands behind you in the reeds is only there while you are not looking.", "Turn and catch it at the edge of your sight: held there it cannot hurt you, and your blows land three times over. Hold it too long and it shrieks and is behind you again. Slip its Grasp, or wait out its Stoop, and its body lies open to you from any side.", null, true),
   unfolder: L("Surveyors say the ground where it has been is the only true square in the world. They say it fondly, and from a long way off.", "Shut, it is only stone. Open, it is mostly light, and the light is where it bleeds.", null, true),
   skyWhale: L("Sailors swear a whale once swallowed a balloon and liked the view so much it never came down. Thunderbelly does not say.", "When its gasbag tears it groans like a ship's timbers, and every gull for miles goes quiet.", null, true),
   [AEROMANTLE_KIND]: L("The Aeromantle: an eight-armed thing as big as a house that will not keep to the sea. It crawls up the beach, it swims, and when it likes it fills its mantle and floats off like a fairground balloon.", "Sailors swear its pale parts were never made: they grew, the way a pearl grows round grit. Nobody can say what the grit was.", "It thinks with every arm. Fell it and a little of that comes away with you.", true),

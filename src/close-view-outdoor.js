@@ -18,14 +18,14 @@
 //
 // Every number is in OUTDOOR. Nothing here runs per frame except outdoorSignature (a pass over the section's tiles and
 // objects, about a thousand reads) and the palette lookup (cached per map).
-import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1485-bec67714fe03"; // version 35: the Machine Homeworld
-import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1485-bec67714fe03";
-import { skyLookOf, skyLookTile } from "./skylands.js?v=r1485-bec67714fe03"; // Skylands v3 (SKY_GRAND): the run's look
-import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1485-bec67714fe03";
-import { hashSeed } from "./random.js?v=r1485-bec67714fe03";
-import { TREES } from "./trees.js?v=r1485-bec67714fe03";
-import { GROVE_PASSES, groveLookOf, groveLookSky, groveTreeLook, isGroveLamp } from "./grove-ascent.js?v=r1485-bec67714fe03"; // the Grove Ascent's look passes (GROVE_PASSES.look): its sky, bark and leaves, canopy density, air and glow
-import { LANDFORM_DECKS } from "./landform-decks.js?v=r1485-bec67714fe03"; // landscape 46: the land decks (landDeckSolids)
+import { homeworldSolidVerts, homeworldSolids } from "./machine-homeworld-render.js?v=r1501-545f70bf2e64"; // version 35: the Machine Homeworld
+import { ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1501-545f70bf2e64";
+import { skyLookOf, skyLookTile } from "./skylands.js?v=r1501-545f70bf2e64"; // Skylands v3 (SKY_GRAND): the run's look
+import { LIFT_PER_LEVEL, tileLiftScale } from "./landscape.js?v=r1501-545f70bf2e64";
+import { hashSeed } from "./random.js?v=r1501-545f70bf2e64";
+import { TREES } from "./trees.js?v=r1501-545f70bf2e64";
+import { GROVE_PASSES, groveLookOf, groveLookSky, groveTreeLook, isGroveLamp } from "./grove-ascent.js?v=r1501-545f70bf2e64"; // the Grove Ascent's look passes (GROVE_PASSES.look): its sky, bark and leaves, canopy density, air and glow
+import { LANDFORM_DECKS } from "./landform-decks.js?v=r1501-545f70bf2e64"; // landscape 46: the land decks (landDeckSolids)
 const LANDFORM_DECKS_VIEW = { get slab() { return LANDFORM_DECKS.view.slab; }, get rail() { return LANDFORM_DECKS.view.rail; }, get post() { return LANDFORM_DECKS.view.post; }, get maxVerts() { return LANDFORM_DECKS.view.maxVerts; } }; // read at call time // a great tree's bark and leaves (its `look`), for its crown in Close View (GREAT_TREE_DRESS)
 
 const f = Object.freeze;
@@ -371,6 +371,9 @@ export const OUTDOOR = f({
   //   `radius` tiles round the eye, fading out over its outer `edge` share. cover/soft: the noise threshold and its softness;
   //   scale: the noise's size (per tile); drift: tiles a second (none with reduced motion, so it holds still); alpha: its
   //   most. Balanced and full tiers only (`tiers`); the low tier keeps the haze alone.
+  // a barracks box's timber face (the Wallwright, terrain kind 8; wallwright-hooks.ts marks its tiles wallKind "hive"): upright planks `planks`
+  // a tile wide, their seams `seam` of a plank, a rail every `rail` of height (`railW` thick), each plank's tone varied by `tone`
+  timber: f({ planks: 5, seam: .09, rail: 1.6, railW: .05, tone: .25, dark: .35 }),
   towering: f({
     version: 1,
     scale: f({ pentagon: 4.2, castle: 2.8, tower: 3.2, keep: 1.3 }),
@@ -387,6 +390,8 @@ export const OUTDOOR = f({
 
 const rgb01 = (c) => [c[0] / 255, c[1] / 255, c[2] / 255];
 // a tile's colour in the scene: its atlas colour, or a Grove Ascent look pass's own for its kind (GROVE_PASSES.look `tiles`: the Ashwood's ash wood)
+// the Wallwright's laid stone (wallwright-hooks.ts: a tile marked `wallwright`) is drawn as dressed stone, whatever ground it stands on
+const drawnKind = (t) => t?.wallwright ? (t.wallKind === "hive" ? "dock" : "battlement") : t?.kind; // a barracks box in timber
 const tileHex = (map, kind) => (map?.groveAscent && groveLookOf(map)?.tiles?.[kind]) || (map?.skyGrand && skyLookTile(skyLookOf(map), kind)) || ATLAS_TILE_COLORS[kind] || ATLAS_TILE_COLORS.blocked; // Skylands v3: the run's look
 const hex01 = (h) => { const n = parseInt(String(h || "#4a4a46").slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 const DEG = Math.PI / 180;
@@ -396,7 +401,7 @@ export function outdoorHash(a, b, c = 0) { let h = (Math.imul(a | 0, 374761393) 
 const isWater = (t) => !!t && (OUTDOOR.waterKinds.test(String(t.kind || "")) || (t.kind === "void" && t.landscape === "skylands")); // Skylands v3: the sea of cloud far below holds the sky as water does
 const WALL_EXEMPT = /water|ocean|shallow|lava|river|canyon|abyss|chasm|void|pit|sky|star|cloud/i;
 // the same blocking test Close View's camera uses (close-view.ts isWall): the camera never stands inside an outcrop
-export const outdoorOutcrop = (t) => !!t && t.blocked === true && !t.chasm && !t.doorway && !WALL_EXEMPT.test(String(t.kind || ""));
+export const outdoorOutcrop = (t) => !!t && t.blocked === true && !t.chasm && !t.doorway && !t.belfryHulk && !t.turtleShell && !WALL_EXEMPT.test(String(t.kind || "")); // a fallen Belfry's hulk or Turtle's shell stands on its footprint as its own body (close-view.ts admitHulks), not a mound of rubble
 export const outdoorTreeObject = (o) => !!o && o.kind === "tree" && o.state === "standing" && !o.strange && !!OUTDOOR.trees[o.vegetationForm];
 export function outdoorSurface(kind) { for (const [id, re] of OUTDOOR.surfaces) if (re.test(String(kind || ""))) return OUTDOOR.surfaceIds[id]; return OUTDOOR.surfaceIds.earth; }
 
@@ -464,10 +469,10 @@ export function outdoorLightning(now, strength) {
 export function outdoorTerrainData(map, out = null) {
   const w = Math.max(1, Number(map?.width) || 32), tiles = map?.tiles || [], h = Math.max(1, Number(map?.height) || Math.floor(tiles.length / w));
   const data = out && out.length >= w * h * 4 ? out : new Uint8Array(w * h * 4);
-  for (let i = 0; i < w * h; i++) { const t = tiles[i], o = i * 4; const c = hex01(tileHex(map, t?.kind));
+  for (let i = 0; i < w * h; i++) { const t = tiles[i], o = i * 4; const c = hex01(tileHex(map, drawnKind(t)));
     data[o] = Math.round(c[0] * 255); data[o + 1] = Math.round(c[1] * 255); data[o + 2] = Math.round(c[2] * 255);
     const lv = Math.max(0, Math.min(OUTDOOR.relief.levels, Math.round(Number(t?.elev) || 0)));
-    data[o + 3] = (isWater(t) ? 1 : 0) | (outdoorOutcrop(t) ? 2 : 0) | (lv << 2) | (outdoorSurface(t?.kind) << 5); }
+    data[o + 3] = (isWater(t) ? 1 : 0) | (outdoorOutcrop(t) ? 2 : 0) | (lv << 2) | (outdoorSurface(drawnKind(t)) << 5); }
   return { data, w, h };
 }
 
@@ -1080,6 +1085,54 @@ export function greatTreeAir(F, map, now, reduce = false, quality = "balanced") 
   if (F.tower[0] > 0) for (let k = 0; k < 3; k++) F.towerC[k] += ((GL ? GL.deep[k] : P.deep[k]) - F.towerC[k]) * (GL ? GL.deepMix : P.deepMix);
   return true;
 }
+// CANOPY_BANDS (Tim, 2026-12-28: "the top of the canopy shouldn't be visible when you're on the ground, and most of the winding branches
+// too, until you start climbing... at the top you shouldn't see the bottom, just clouds beneath you. Two separate levels"). Presentation
+// only, every great tree and grove already found (nothing generated changes; collision is the game's): once a frame, after
+// outdoorTowerAir, the air of a great tree's section is set by the band her height is in, through the towering air's own uniforms
+// (close-view-gl.ts towerAir, which every solid, the ground and the creatures take):
+// - ground (a Grove Ascent only; the open world keeps its look on the ground): what stands more than `above` over the eye fades out
+//   into the air, so the climb's first stretch stands clear and the canopy far overhead is not drawn;
+// - climbing: a band round her height: the branches and decks within it, what is far over her and far under her faded;
+// - top (on the canopy layer, from `topFrom` levels under its lowest deck): everything more than `below` under the eye is lost in the
+//   air and a cloud deck lies `clouds.under` under the lowest deck.
+// Each band's numbers are blended by her height (smoothstep over `ground.to` and `top.from`) and eased in time (`tau`), so nothing pops.
+// A grove's goal (its warden's crown, or the root hollow of a descent) is kept (`keep.r` round it never fades): it reads as a beacon
+// through the air. Distances are Close View units over or under the eye. Nothing allocated: the frame's arrays are written in place.
+export const CANOPY_BANDS = f({ version: 1, tau: .45, cap: .97,
+  ground: f({ to: f([1.2, 4]), above: f([6, 14]), k: 1 }),
+  climb: f({ above: f([9, 18]), below: f([12, 26]), k: 1, belowK: .85 }),
+  top: f({ from: f([3, .5]), below: f([2.5, 9]), k: 1, clouds: f({ under: 3.5, radius: 46, alpha: .92, cover: .26 }) }),
+  keep: f({ r: 3.2, lift: 1 }) });
+const BANDS = { map: null, lo: NaN, w: new Float32Array(3), t: NaN };
+const bandSmooth = (a, b, x) => { const s = Math.max(0, Math.min(1, (x - a) / ((b - a) || 1e-6))); return s * s * (3 - 2 * s); };
+export function canopyBands(F, map, level, now, reduce = false, quality = "balanced") {
+  F.keep.fill(0); const c = map?.canopy, decks = Array.isArray(map?.canopyDecks) ? map.canopyDecks : null;
+  if (!c || !(Number(c.top) > 0) || !decks?.length || !Number.isFinite(level)) { BANDS.map = null; return 0; }
+  const B = CANOPY_BANDS, K = OUTDOOR.terrain.canopyLevel, grove = !!map.groveAscent;
+  if (BANDS.map !== map) { let lo = Infinity; for (const d of decks) if ((Number(d?.tier) || 0) === 0 && Number(d?.level) < lo) lo = Number(d.level); BANDS.lo = Number.isFinite(lo) ? lo : Number(c.top); }
+  const top = bandSmooth(BANDS.lo - B.top.from[0], BANDS.lo - B.top.from[1], level), up = bandSmooth(B.ground.to[0], B.ground.to[1], level), ground = grove ? (1 - up) * (1 - top) : 0, climb = Math.max(0, (grove ? 1 : up) - top - ground); // the open world on its floor: neither (its own look)
+  const dt = Number.isFinite(BANDS.t) ? Math.max(0, Math.min(.25, (now - BANDS.t) / 1000)) : 0, e = BANDS.map !== map || reduce ? 1 : 1 - Math.exp(-dt / B.tau), W = BANDS.w;
+  if (BANDS.map !== map) { W[0] = ground; W[1] = climb; W[2] = top; } else { W[0] += (ground - W[0]) * e; W[1] += (climb - W[1]) * e; W[2] += (top - W[2]) * e; }
+  BANDS.map = map; BANDS.t = now; const g0 = W[0], c0 = W[1], t0 = W[2], tw = OUTDOOR.towering;
+  if (!(F.towerC[0] + F.towerC[1] + F.towerC[2] > 0)) for (let k = 0; k < 3; k++) F.towerC[k] = F.fog[k]; // no towering air set: the fog's own colour
+  // above the eye: the ground band's near cut and the climb's wider one (the top has nothing over it to hide)
+  const aw = g0 + c0; if (aw > 1e-3) { F.towerR[0] = (g0 * B.ground.k + c0 * B.climb.k); F.towerR[1] = (g0 * B.ground.above[0] + c0 * B.climb.above[0]) / aw; F.towerR[2] = (g0 * B.ground.above[1] + c0 * B.climb.above[1]) / aw; F.towerR[3] = B.cap; }
+  else F.towerR.fill(0);
+  // below the eye: the climb's wide band, the top's close one
+  const bw = c0 + t0; if (bw > 1e-3) { const k = c0 * B.climb.belowK + t0 * B.top.k; if (k > F.tower[0]) { F.tower[0] = k; F.tower[1] = (c0 * B.climb.below[0] + t0 * B.top.below[0]) / bw; F.tower[2] = (c0 * B.climb.below[1] + t0 * B.top.below[1]) / bw; } F.tower[3] = B.cap; }
+  // the cloud deck under the canopy, on the top band (the towering deck's numbers, denser and nearer)
+  const CL = B.top.clouds, TC = tw.clouds; if (t0 > 1e-3 && (TC.tiers[quality] ?? TC.tiers.balanced) > 0) { F.deck[0] = BANDS.lo * K - CL.under; F.deck[1] = CL.radius; F.deck[2] = CL.alpha * t0; F.deck[3] = reduce ? 0 : now / 1000 * TC.drift * TC.scale; F.deckP[0] = CL.cover; F.deckP[1] = TC.soft; F.deckP[2] = TC.scale; F.deckP[3] = TC.edge; }
+  // the goal kept: a grove's warden crown (an ascent) or root hollow (a descent)
+  const goal = grove ? map.groveAscent.goal : null; if (goal && Number.isFinite(Number(goal.x))) { F.keep[0] = Number(goal.x) + .5; F.keep[1] = Number(goal.y) + .5; F.keep[2] = (Number(goal.level) || 0) * K + B.keep.lift; F.keep[3] = B.keep.r; }
+  return t0 > g0 && t0 > c0 ? 3 : g0 > c0 ? 1 : 2;
+}
+// close-view-gl.ts towerAir's fade at a point P (x, y, z) seen from an eye at height eyeZ, from the frame's arrays: 0 drawn as it is,
+// up to the cap (0.9 unless a band sets it) lost in the air. Its twin, for tests and probes. Pure.
+export function canopyBandFade(F, eyeZ, x, y, z) {
+  const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / ((b - a) || 1e-6))); return t * t * (3 - 2 * t); }, d = eyeZ - z;
+  let k = F.tower[0] * ss(F.tower[1], F.tower[2], d) + F.towerR[0] * ss(F.towerR[1], F.towerR[2], -d); const cap = Math.max(F.tower[3], F.towerR[3]);
+  if (F.keep[3] > 0) k *= ss(F.keep[3] * .6, F.keep[3], Math.hypot(x - F.keep[0], y - F.keep[1], z - F.keep[2])); return Math.max(0, Math.min(cap > 0 ? cap : .9, k));
+}
 // How tall one level of the tile at index i is drawn (a towering structure's, else outdoorLevelHeight). Pure.
 export function outdoorTileLevel(R, map, i) { const k = R?.tower?.level?.[i]; return k > 0 ? k : outdoorLevelHeight(map?.tiles?.[i]); }
 export const outdoorPit = (t) => !!t && (t.chasm === true || OUTDOOR.pitKinds.test(String(t.kind || "")));
@@ -1156,7 +1209,7 @@ export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
   const SIDES = [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 1, 1, 0, 1], [-1, 0, 0, 1, 0, 0]]; // neighbour, then the edge's ends (counter-clockwise from above)
   const open = map.skyGrand ? skySeaSkirt(tiles, w, h, SKY_PROPS.seaReach) : null; // Skylands v3: the cloud sea only near the islands; beyond it the sky shows through
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i]; if (outdoorOutcrop(t) || (open && !open[i])) continue; // an outcrop's own solid covers it
-    const col = hex01(tileHex(map, t?.kind)), pit = top[i] < -OUTDOOR.terrain.pitDepth + 1e-6;
+    const col = hex01(tileHex(map, drawnKind(t))), pit = top[i] < -OUTDOOR.terrain.pitDepth + 1e-6;
     const a = [x, y, zc(i, x, y)], b = [x + 1, y, zc(i, x + 1, y)], c = [x + 1, y + 1, zc(i, x + 1, y + 1)], d = [x, y + 1, zc(i, x, y + 1)];
     if (outdoorLimbSwept(t)) { const g = [.32, .3, .24].map((v, k) => v * Tr.shade + (col[k] * .1)); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y + 1, 0], 0, 0, 1, g, 5); continue; } // a great tree's limb: only its shade here (the swept branch is in the solids: no slab, no strut to the trunk)
     tri(a, b, c, col, pit ? 3 : 0); tri(a, c, d, col, pit ? 3 : 0);
@@ -1166,7 +1219,7 @@ export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
       const za = zc(i, x + ax, y + ay), zb = zc(i, x + bx, y + by); let qa, qb; // the neighbour's height along the same edge
       if (!inside) { qa = qb = 0; } else if (outdoorOutcrop(tiles[j])) continue; else if (float[j]) { qa = qb = 0; } /* a branch beside: the face goes down to the ground behind it */ else { qa = zc(j, x + ax, y + ay); qb = zc(j, x + bx, y + by); }
       if (fl) { qa = Math.max(qa, za - Tr.deck); qb = Math.max(qb, zb - Tr.deck); } // a branch's edge is only its deck's thickness
-      if (za <= qa + .005 && zb <= qb + .005) continue; const lowA = Math.min(qa, za), lowB = Math.min(qb, zb), k = Math.min(qa, qb) < -.5 ? 2 : map.skyGrand ? 7 : (towerFace && TT[i] > 0 && Math.max(za, zb) - Math.min(qa, qb) >= towerFace) ? 6 : 1, cc = inside && Math.min(qa, qb) < -.5 ? col : col; // 6: a towering structure's masonry face (OUTDOOR.towering.face)
+      if (za <= qa + .005 && zb <= qb + .005) continue; const lowA = Math.min(qa, za), lowB = Math.min(qb, zb), k = Math.min(qa, qb) < -.5 ? 2 : map.skyGrand ? 7 : t?.wallKind === "hive" && t?.wallwright ? 8 : (towerFace && TT[i] > 0 && Math.max(za, zb) - Math.min(qa, qb) >= towerFace) || t?.wallwright ? 6 : 1, cc = inside && Math.min(qa, qb) < -.5 ? col : col; // 6: a towering structure's masonry face (OUTDOOR.towering.face)
       const P0 = [x + ax, y + ay, lowA], P1 = [x + bx, y + by, lowB], P2 = [x + bx, y + by, zb], P3 = [x + ax, y + ay, za];
       put(P0, dx, dy, 0, cc, k); put(P1, dx, dy, 0, cc, k); put(P2, dx, dy, 0, cc, k); put(P0, dx, dy, 0, cc, k); put(P2, dx, dy, 0, cc, k); put(P3, dx, dy, 0, cc, k); } }
   // a branch: its deck's underside, the shaded ground below it, and the limb that holds it, from the nearest trunk
@@ -1200,6 +1253,7 @@ export function outdoorPropObject(o) {
   if (o.kind === "cache" && o.state === "hidden") return false;
   if (o.deckLevel != null) return false; // a canopy feature (trees.ts TREES_V27) stands on its deck as a card
   if (o.kind === "buildingStair" && o.dir === "down") return false; // a stair down is drawn flat in the floor
+  if (o.groveGate || o.shellGate) return false; // the door of a fallen Belfry's hulk or Turtle's shell is part of its body (close-view.ts admitHulks)
   return Number.isFinite(Number(o.x)) && Number.isFinite(Number(o.y));
 }
 // What the props depend on: each one's kind, place and state (a cache opened, a rock broken). A number; nothing allocated.

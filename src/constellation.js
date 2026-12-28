@@ -8,25 +8,26 @@
 //
 // Awakenings: a primary or tool at its upgrade cap whose sockets light a Resonance can be awakened at Sela's forge
 // for lumen dust. An awakened weapon keeps its Resonance name and gains a new attack shape.
-import { unharmablePerson } from "./townsfolk.js?v=r1485-bec67714fe03"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { GREATBOW } from "./greatbow.js?v=r1485-bec67714fe03";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1485-bec67714fe03"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1485-bec67714fe03"; // the Bender's Gourd's awakening (2026-12-08)
-import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1485-bec67714fe03";
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1485-bec67714fe03"; // the awakened Hammerfall's clap (2026-11-14)
-import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1485-bec67714fe03";
-import { pairingMods } from "./spell-slots.js?v=r1485-bec67714fe03";
-import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1485-bec67714fe03";
-import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1485-bec67714fe03";
-import { ensureApertureBoard, boardSpent } from "./aperture-board.js?v=r1485-bec67714fe03"; // the Aperture board (2026-12-20): it spends the same points
-import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1485-bec67714fe03";
-import { BEASTMASTER, beastmasterOffered } from "./beast-mounts.js?v=r1485-bec67714fe03"; // Beastmaster: a Lattice pick once a persistent Triceratops is in the stable (2026-12-27)
-import { ASCETIC, spikesOffered } from "./ascetic-headdress.js?v=r1485-bec67714fe03"; // Viscera Spikes: a Lattice pick once a Headdress is found (2026-12-24) // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
-import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1485-bec67714fe03"; // awakened arts: each primary's own move (2026-11-13)
-import { TESSERACTS } from "./tesseracts.js?v=r1485-bec67714fe03";
-import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1485-bec67714fe03"; // the on-cast nodes (Tim, 2026-11-19)
-import { EXPLORATION, exploring } from "./journey-start.js?v=r1485-bec67714fe03"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
-import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1485-bec67714fe03"; // progression Phase 6: milestones and reliquaries
+import { unharmablePerson } from "./townsfolk.js?v=r1501-545f70bf2e64"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { GREATBOW } from "./greatbow.js?v=r1501-545f70bf2e64";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1501-545f70bf2e64"; // the Architect's Compass's awakening (2026-12-12) // the Greatbow's awakening (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1501-545f70bf2e64"; // the Bender's Gourd's awakening (2026-12-08)
+import { APERTURE_SKILLS, skillRank, activeSkill, liveSkill, UPGRADE_CAPS, itemTier, normalizeItemUpgrade, APERTURE_BANDS, apertureBand, isQuandrixStaff, weaponKey, rangedWeapon, explorationGateOpen } from "./items.js?v=r1501-545f70bf2e64";
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1501-545f70bf2e64"; // the awakened Hammerfall's clap (2026-11-14)
+import { resonancesOf, RESONANCES, normalizeSockets, AWAKENED_SOCKETS, skillGlyphMods, skillInfusion, SKILL_INFUSE_AFTER_STEP, armorGlyphBonus } from "./glyphs.js?v=r1501-545f70bf2e64";
+import { pairingMods } from "./spell-slots.js?v=r1501-545f70bf2e64";
+import { latticePassives, toggleLatticeSlot } from "./transit-lattice.js?v=r1501-545f70bf2e64";
+import { fieldForm, FIELD_KEYS, TOOL_FORM_KEYS, DOUBLE_MAJOR, GENERAL_FIELD_KEYS } from "./lattice-fields.js?v=r1501-545f70bf2e64";
+import { ensureApertureBoard, boardSpent } from "./aperture-board.js?v=r1501-545f70bf2e64"; // the Aperture board (2026-12-20): it spends the same points
+import { NIMBUS, nimbusOffered } from "./nimbus.js?v=r1501-545f70bf2e64";
+import { WARD_WHY, wardOwned } from "./wards.js?v=r1501-545f70bf2e64"; // the ward passives' routes (2026-12-28)
+import { BEASTMASTER, beastmasterOffered } from "./beast-mounts.js?v=r1501-545f70bf2e64"; // Beastmaster: a Lattice pick once a persistent Triceratops is in the stable (2026-12-27)
+import { ASCETIC, spikesOffered } from "./ascetic-headdress.js?v=r1501-545f70bf2e64"; // Viscera Spikes: a Lattice pick once a Headdress is found (2026-12-24) // the Nimbus: a Lattice pick unlocked by its find (2026-12-19)
+import { AWAKENED_ARTS, AWAKENED_IDS } from "./weapon-arts.js?v=r1501-545f70bf2e64"; // awakened arts: each primary's own move (2026-11-13)
+import { TESSERACTS } from "./tesseracts.js?v=r1501-545f70bf2e64";
+import { PASSIVE_TEXT } from "./hit-cast-passives.js?v=r1501-545f70bf2e64"; // the on-cast nodes (Tim, 2026-11-19)
+import { EXPLORATION, exploring } from "./journey-start.js?v=r1501-545f70bf2e64"; // progression Phase 3: Exploration's Aerial Step and Long Quickening
+import { formFound, formWithheld, worldWithheld } from "./world-routes.js?v=r1501-545f70bf2e64"; // progression Phase 6: milestones and reliquaries
 // Release 335: Rift Step recovers faster with the same reductions as every other skill (the pairing and armor Chain).
 const riftCooldown = (save, rank, gm) => (APERTURE_SKILLS["rift-step"].cooldown - rank) * gm.cooldown * (altOn(save, "fold") ? ALT_PASSIVES.fold.cooldown : 1) * (1 - pairingMods(save).cooldown) * (1 - armorGlyphBonus(save).spellCooldown);
 
@@ -161,6 +162,7 @@ export function toggleLatticePassive(save, key) {
   const f = passiveForm(key); if (!f) return { ok: false, message: "That is not a passive." };
   if (worldWithheld(save, key) && !(save.lattice?.passives || []).includes(key)) return { ok: false, message: WORLD_WAIT }; // Phase 6: not found yet (one set before stays clearable)
   if (key === NIMBUS.key && !nimbusOffered(save)) return { ok: false, message: WORLD_WAIT };
+  if (WARD_WHY[key] && !wardOwned(save, key) && !(save.lattice?.passives || []).includes(key)) return { ok: false, message: WARD_WHY[key] }; // wards.ts: the Cloudward and Unbowed are earned (2026-12-28)
   if (key === BEASTMASTER.key && !beastmasterOffered(save)) return { ok: false, message: "Earn a Triceratops of your own first: Beastmaster is its passive." };
   if (key === ASCETIC.spikes.key && !spikesOffered(save)) return { ok: false, message: `Find the ${ASCETIC.name} first: Viscera Spikes is its passive.` }; // the Nimbus (nimbus.ts, 2026-12-19): offered only once found in the world
   if (f.field) return toggleLatticeSlot(save, "passive", key, f.name); // release 515: nothing to learn first

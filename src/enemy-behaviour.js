@@ -16,9 +16,9 @@
 // and test world behaves exactly as before. Nothing here is saved: the runtime record `e.bhv` is not enumerable (a resumed
 // creature re-derives it; saves stay schema 14 and unchanged apart from the art's small numeric flags), all choices are hashed from stable ids (no Math.random), and the work
 // per frame is O(active creatures) plus a bounded kin check (BEHAVIOUR.spacing.scan).
-import { hashSeed } from "./random.js?v=r1485-bec67714fe03";
-import { cowerRoll, WAYFARER_DREAD } from "./lore.js?v=r1485-bec67714fe03"; // the Wayfarer's dread (Tim, 2026-11-15): a few lesser creatures cower
-import { createTactics, tacticsFrame, tacticsAllow, tacticsRing } from "./squad-tactics.js?v=r1485-bec67714fe03"; // squad tactics (Tim, 2026-11-15): roles, places, the surround, punish windows
+import { hashSeed } from "./random.js?v=r1501-545f70bf2e64";
+import { cowerRoll, WAYFARER_DREAD } from "./lore.js?v=r1501-545f70bf2e64"; // the Wayfarer's dread (Tim, 2026-11-15): a few lesser creatures cower
+import { createTactics, tacticsFrame, tacticsAllow, tacticsRing } from "./squad-tactics.js?v=r1501-545f70bf2e64"; // squad tactics (Tim, 2026-11-15): roles, places, the surround, punish windows
 
 export const BEHAVIOUR_VERSION = 1;
 
@@ -83,7 +83,7 @@ export const BEHAVIOUR = {
     mirrorShade: "humanoid", hollowMiner: "humanoid", weepingSaint: ["humanoid", { spacing: false, guard: null, dodge: null, feint: 0, backstep: 0 }],
     hollowMarshal: ["humanoid", { moves: ["longReach", "lunge", "slam"] }],
     thunderhorn: "brute", amalgam: "brute", earthGolem: "brute", sunderjaw: ["brute", { spacing: false }], strataEel: ["brute", { spacing: false }], gnawingMaw: ["brute", { spacing: false }],
-    hullWarden: "brute", ridgeDemon: "brute", stormling: "brute", coilWarden: "brute", sparkHauler: "brute", inkStrider: "brute", inkPool: "brute", groveStag: "brute",
+    hullWarden: "brute", ridgeDemon: "brute", stormling: "brute", coilWarden: "brute", sparkHauler: "brute", escapementVotary: "brute", hourAcolyte: "brute", sandglassCrawler: "beast", inkStrider: "brute", inkPool: "brute", groveStag: "brute",
     mossBlob: "brute", emberBlob: "brute", frostBlob: "brute", duskBlob: "brute", saltBlob: "brute",
     rootBrute: ["brute", { moves: ["slam", "longReach"] }], riftColossus: ["brute", { moves: ["slam", "longReach"] }],
     lumenWraith: "caster", cinderSeraph: "caster", hangedChoir: "caster", siegeBeetle: "caster", veinWraith: "caster", deckSentry: "caster", riveter: "caster",

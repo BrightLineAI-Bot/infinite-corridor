@@ -2,7 +2,7 @@
 // damage and presentation hooks. All time below is elapsed simulation seconds; pause never advances it.
 // save.moonbeam is the durable resource record (normalised in items/types). Runtime owns finite pools,
 // accepted power/form snapshots, per-phase hit ledgers and the paid-use ledger; secondary attacks never generate resources.
-import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1485-bec67714fe03'; // the shared perfect window (a leaf; 2026-12-16)
+import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1501-545f70bf2e64'; // the shared perfect window (a leaf; 2026-12-16)
 export const MOONBEAM = Object.freeze({
   key: 'primary-moonbeam', name: 'Moon Phase', damageType: 'magic', passive: 'rephrase', version: 1,
   gauge: Object.freeze({ max: 100, tap: 5, light: 9, medium: 13, full: 18 }), uses: 10,
@@ -29,6 +29,17 @@ export const MOONBEAM = Object.freeze({
   // A foe's body past the standard one widens every Moon Phase contact test by the difference, as game.ts
   // primaryAttackHits pads an ordinary swing's reach (combat.ts enemyBodyRadius, restated: this module is a leaf).
   body: Object.freeze({ standard: .38, floor: .28, maxPad: 5 }),
+  // Forestroke (Tim, 2026-12-28: "maybe one Forestroke fills your Moon Phase gauge partly, so two Forestrokes fill it up, and then
+  // you can transform"; brawler-spells.ts FORESTROKE, spell-cast.ts forestrokeMoves): with the Moon Phase in hand in its rapier
+  // form, a Forestroke adds `gauge` points (x Brimming's game.meterFill, as every gauge gain), capped at gauge.max; it counts as one
+  // move that still needed `swings` swings, so it costs and cools down as Forestroke's other moves do. Not in the great form (it
+  // has no gauge to fill), nor with the gauge already full. It never transforms: the full charge does that, as ever.
+  forestroke: Object.freeze({ gauge: 50, swings: 3 }),
+  // A full gauge held (Tim, 2026-12-28: "a mild buff on the rapier damage if you're at full gauge but don't transform... transforming
+  // into moonbeam is a choice"): while an awakened Moon Phase's gauge stands full and it is still the rapier, its rapier blows strike
+  // `damage` harder. Spent (the transform empties the gauge) or not awakened: nothing.
+  fullGauge: Object.freeze({ damage: .05 }),
+  messages: Object.freeze({ forestroke: 'The Moon Phase gauge stands at {n}.', forestrokeFull: 'The Moon Phase gauge is full: hold a full charge to take its great form.' }),
 });
 // The Moon Phase's words on the HUD (Tim, 2026-12-23: "Moon Phase [words] are also kind of crowding the HUD"). Its meter sits under
 // the HUD bar (main.ts #weaponMeter); its one callout, the perfect release, goes to the message line, the game's standard place,
@@ -159,7 +170,8 @@ function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage 
   const direct = kind === 'direct' || kind === 'tick', prior = row?.value || 0;
   const context = { origin: kind, direct, proc: kind === 'direct' && prior === 0, phase, actionId: a.id, rr: kind === 'direct' ? a.rr : 0,
     echo: kind === 'echo' || kind === 'rephrase', clone: kind === 'clone', x: a.x, y: a.y };
-  const actual = Math.max(0, finite(g.moonbeamBlow?.(e, a.power * share * (repeatDamage ? 1 : amount), now, context)));
+  const held = a.form === 'rapier' && awake(g) && finite(durable(g).gauge) >= M.gauge.max ? 1 + M.fullGauge.damage : 1; // the full gauge held (MOONBEAM.fullGauge)
+  const actual = Math.max(0, finite(g.moonbeamBlow?.(e, a.power * share * held * (repeatDamage ? 1 : amount), now, context)));
   if (!(actual > 0)) return 0;
   if (direct) spend(g, a);
   noteCredit(a, key, amount);
@@ -578,6 +590,16 @@ export function tickMoonbeam(g, dt, now = 0, input = null) {
     for (const q of k.shots) if (q.on) tickShot(g, q, step, now);
     for (const q of k.flashes) if (q.on) { q.life -= step; if (q.life <= 0) q.on = false; }
   }
+}
+// Forestroke's Moon Phase move (MOONBEAM.forestroke): whether it can go now (the Moon Phase in hand, in its rapier form, the gauge
+// short of full), and its firing (adds its share, x Brimming, capped; returns the points added, 0 when it cannot go).
+export function moonbeamForestrokeReady(g) {
+  if (!g?.save || !active(g) || !awake(g)) return false; const s = durable(g); // an unawakened Moon Phase cannot transform: nothing to fill for (Tim, 2026-12-28)
+  return !(Math.floor(clamp(s.uses, 0, M.uses)) > 0) && clamp(s.gauge, 0, M.gauge.max) < M.gauge.max;
+}
+export function moonbeamForestroke(g) {
+  if (!moonbeamForestrokeReady(g)) return 0; const s = durable(g), was = clamp(s.gauge, 0, M.gauge.max);
+  s.gauge = Math.min(M.gauge.max, was + M.forestroke.gauge * meterFill(g)); return s.gauge - was;
 }
 export function moonbeamHud(g) {
   const raw = durable(g), s = raw.v === 1 ? raw : { gauge: 0, uses: 0, daggers: 0 }, h = g.moonbeam?.hold, b = g.moonbeam?.buffer;
