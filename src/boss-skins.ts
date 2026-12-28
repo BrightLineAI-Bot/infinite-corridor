@@ -15,6 +15,7 @@ import { isUnfolder } from './unfolder.ts';
 import { isBelfry } from './belfry.ts';
 import { isHoop } from './hoopwarden.ts';
 import { isGnomon } from './gnomon.ts';
+import { isStormwheel } from './stormwheel.ts';
 import { cosmetic, ownsSkin, grantSkin, wearSkin } from './cosmetics.ts';
 import { cosmeticGateOpen, cosmeticGateLabel } from './cosmetic-gate.ts';
 
@@ -30,10 +31,14 @@ export const BOSS_MATERIALS = Object.freeze({
   // `pending`: no skin is made from it yet (a later cosmetics pass adds its recipe to BOSS_SKIN_RECIPES); it waits in the Pack until then
   gnomonGlass: Object.freeze({ boss: 'gnomon', name: 'Gnomon Glass', word: 'gnomon glass', every: 1, first: 1, pending: true,
     text: 'A Gnomon Glass: a lens of fused sand from under its sun, still warm, a sliver of shadow caught inside that turns when you turn it.' }),
+  // the Stormwheel (2026-12-28; the catalogue's W2: "a Hailheart Shard relic drop on the first kill"): one on the first kill and one on
+  // every kill after; `pending`: no skin is made from it yet (a later cosmetics pass adds its recipe); it waits in the Pack until then
+  hailheartShard: Object.freeze({ boss: 'stormwheel', name: 'Hailheart Shard', word: 'hailheart shard', every: 1, first: 1, pending: true,
+    text: 'A Hailheart Shard: a facet of blue ice from the storm\'s heart. It never melts, and it is always wet to the touch.' }),
 });
-const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['gnomon', isGnomon]]);
+const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['gnomon', isGnomon], ['stormwheel', isStormwheel]]);
 const MATERIAL_OF = Object.freeze(Object.fromEntries(Object.entries(BOSS_MATERIALS).map(([k, m]) => [m.boss, k])));
-const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', gnomon: 'THE GNOMON\'S SUN GOES OUT' });
+const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', gnomon: 'THE GNOMON\'S SUN GOES OUT', stormwheel: 'THE HAILHEART SHATTERS' });
 
 // The recipes: the boss's own material (`boss`) and the common ones beside it, by save.materials key.
 export const BOSS_SKIN_RECIPES = Object.freeze({

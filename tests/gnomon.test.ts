@@ -36,7 +36,7 @@ const by = (w, id) => w.hurts.filter((h) => h.source === id);
 
 // ------------------------------------------------------------------------------------------------ the catalogue
 test('the catalogue: last world-beast row at chance 0, ring 8+, Aperture 8, home the Dune Sea, never passing or called by a lair; a unique pack entry; the hunt board can call it', () => {
-  assert.equal(WORLD_BEAST_IDS.at(-1), GNOMON_ID); assert.equal(WORLD_BEASTS.gnomon, GNOMON_PROFILE); assert.equal(GNOMON_PROFILE.chance, 0); assert.equal(GNOMON_PROFILE.minDepth, 8);
+  assert.equal(WORLD_BEAST_IDS.at(-2), GNOMON_ID); assert.equal(WORLD_BEAST_IDS.at(-1), 'stormwheel' /* joined after it (2026-12-28) */); assert.equal(WORLD_BEASTS.gnomon, GNOMON_PROFILE); assert.equal(GNOMON_PROFILE.chance, 0); assert.equal(GNOMON_PROFILE.minDepth, 8);
   assert.equal(BEAST_APERTURE.gnomon, GNOMON_APERTURE); assert.equal(GNOMON_APERTURE, 8); assert.ok(BEAST_HOMES[GNOMON_PROFILE.home]); assert.equal(GNOMON_PROFILE.home, 'dunes');
   assert.ok(PASSING.not.includes(GNOMON_ID)); assert.ok(WAYMARK_GUIDES.lairSkip.includes(GNOMON_ID)); assert.ok(PLACEMENT.bigBeasts.includes(GNOMON_ID)); assert.ok(HUNTS.major.includes(GNOMON_ID));
   const P = MONSTER_PACK.gnomon; assert.ok(P && P.unique && P.prototypeOnly && P.noEcho); assert.deepEqual(P.attacks, [...GNOMON_MOVES]);
@@ -57,7 +57,7 @@ test('the pool at version 3 (pinned) claims exactly as main did before the Gnomo
   assert.deepEqual({ n, digest: hashSeed(out.join('|')) }, { n: 1792, digest: 989589291 });
 });
 test('version 4: the same sections are claimed; the Gnomon only on the Dune Sea and the ash lands, about its share there; every other claim keeps the beast version 3 gave it', () => {
-  assert.equal(POOL.version, 4); assert.deepEqual(POOL.join, { from: 4 }); assert.deepEqual(POOL_JOIN_IDS, [GNOMON_ID]); assert.equal(POOL_JOIN.gnomon, GNOMON_POOL);
+  assert.equal(POOL.version, 6 /* the Stormwheel joined at 6 (2026-12-28; tests/stormwheel.test.ts) */); assert.deepEqual(POOL.join, { from: 4 }); assert.deepEqual(POOL_JOIN_IDS, [GNOMON_ID, 'stormwheel']); assert.equal(POOL_JOIN.gnomon, GNOMON_POOL);
   const s = opened('GNO-SHARE'); let claims = 0, mine = 0, moved = 0, home = 0, homeClaims = 0, off = 0;
   for (let i = 0; i < 40000; i++) { const x = 10 + (i % 400), y = -50 + Math.floor(i / 400);
     const a = poolClaim(s, x, y, () => true, undefined, 4), was = poolClaim(s, x, y, () => true, undefined, 3); assert.equal(!!a, !!was, 'the total is untouched');
@@ -76,7 +76,7 @@ test('a journey on version 3 moves to version 4 on load; its claims, retreats, c
   const s: any = opened('GNO-MIG'); s.beastRotation = { v: 3, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' };
   s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 2, engagedAt: 850 }, cycle: 3, slain: 1 }; s.worldBeasts.belfry = { ...s.worldBeasts.belfry, cooldown: 7, slain: 2, cycle: 2 };
   const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
-  assert.equal(m.beastRotation.v, 4); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
+  assert.equal(m.beastRotation.v, 6 /* the current version (the Stormwheel, 2026-12-28) */); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
   for (const id of ['voidWalker', 'belfry']) for (const k of ['active', 'cycle', 'slain', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
   assert.ok(m.worldBeasts.gnomon && m.worldBeasts.gnomon.active === null, 'an older save gains its record');
 });
@@ -201,7 +201,7 @@ test('Hour Stone: every 12 s a stone rises under her and glows 3 s; near it all 
   const S = hourStoneState(g); S.on = true; S.x = g.player.x; S.y = g.player.y; S.t = 0; assert.equal(gnomonBoost(g), 1.15);
 });
 test('the save: additive at schema 14 (its hunt is save.worldBeasts.gnomon, its broken stones on it; Gnomon Glass a material; unknown fields kept)', () => {
-  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.gnomon).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 4);
+  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.gnomon).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 6 /* the Stormwheel (2026-12-28) */);
   const m: any = migrateSave({ ...freshSave(), materials: { ...freshSave().materials, gnomonGlass: 2 }, worldBeasts: { gnomon: { cycle: 1, slain: 1, keepMe: 'x', active: { rx: 30, ry: 4, tries: 0, stones: 9 } } } });
   assert.equal(m.version, 14); assert.equal(m.worldBeasts.gnomon.keepMe, 'x'); assert.equal(m.worldBeasts.gnomon.active.stones, 9); assert.equal(m.materials.gnomonGlass, 2);
   const back: any = deserializeSave(serializeSave(m)); assert.equal(back.worldBeasts.gnomon.slain, 1); assert.equal(back.worldBeasts.gnomon.active.stones, 9); assert.equal(back.materials.gnomonGlass, 2);
