@@ -34,6 +34,7 @@ import { BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.ts
 import { lensHeld, CROWN } from "./crown-finale.ts";
 import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS, menuAt, newMark, seenNow, listSearch } from "./menu-shell.ts";
 import { menuNew, gearSeenKey } from "./atlas-view.ts";
+import { bossForgeTab, bossForgeRemembered, openBossForge } from "./menu-boss-forge.ts"; // the Boss Forge (2026-12-28)
 // main.ts's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, ctl, fixedWidth, gearIcon, equipCarried, equipSlung, swapPresetNow, compareChips, ITEM_ICONS, body, panel, game,
@@ -98,11 +99,12 @@ export function closeWardrobe(){wardrobe?.dispose();wardrobe=null}
 export function packTabBar(current){closeWardrobe();const bar=document.createElement('nav');bar.className='codex-tabs pack-tabs section-tabs';bar.setAttribute('aria-label','Pack');
  const newGear=current!=='gear'&&menuNew(save,'gear').length>0; // menus phase 7: a piece carried and not yet looked at
  for(const[id,label]of PACK_TABS){const b=uiButton(label,()=>id==='forge'?openForge():openPack(id));if(id===current)b.setAttribute('aria-current','page');else if(id==='gear')newMark(b,newGear);bar.append(b)}
+ bossForgeTab(bar,current); // the Boss Forge (menu-boss-forge.ts): greyed out until past ring 500
  tabRowHints(bar); // menu phase 1: scrolls sideways when the labels do not fit (large text)
  markSection(panel,'pack',current);rememberMenuTab('pack',current); // menus phase 4: the Pack section, its tab kept on this device
  return bar}
 // Menus phase 4: the Pack from the hub or the HUD, on its last tab (the Forge too).
-export function openPackSection(){return menuTabs.pack==='forge'?openForge():openPack(packTab)}
+export function openPackSection(){if(bossForgeRemembered())return openBossForge();return menuTabs.pack==='forge'?openForge():openPack(packTab)}
 export function openPack(tab) {
   closeViewLookSet(game, false, true); // a menu ends Look mode
   if (typeof tab === "string" && PACK_TABS.some(([id]) => id === tab && id !== "forge")) packTab = tab; // a click event is not a tab

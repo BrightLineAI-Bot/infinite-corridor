@@ -109,7 +109,8 @@ import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from 
 import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts";
 import { nightHawkOn, nightHawkCut, hawkFirstStrike, nightHawkHurt, nightHawkHoldTick, nightHawkRelease, tickNightHawk, savedNightHawk, restoreNightHawk } from "./night-hawk.ts"; // Night Hawk (2026-12-12): the Fourfold Daggers' blackbirds, the Wind Vortex, the volley and the tornado flock
 import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster, mageDrift } from "./mage-master.ts"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
-import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, ORRERY_STARS, savedStars, restoreStars, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
+import { trophyStats, applyRoundStatus, bossForgeReached } from "./boss-forge.ts"; // the Boss Forge (2026-12-28)
+import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, ORRERY_STARS, savedStars, restoreStars, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio, ROUND_KINDS, specialRounds } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
 import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
 import { stalkerCaught, stalkerTrapAttempt, STALKER, ensureStalker, stalkerUnlocked, stalkerTrack, stalkerWarning, stalkerNewSection, stalkerEngaged, stalkerLost, stalkerWaitAtDoor, stalkerDoorHere, stalkerPlayerFell, stalkerSlain, stalkerVitals, stalkerLair, stalkerEscaped, ambushSpots, updateStalker } from "./stalker.ts"; // release 678: the Stalker
@@ -2004,7 +2005,7 @@ const MEAL_STAT_FIELDS = ["attackDamage", "spellDamage", "hp", "staminaRegen", "
 export const dodgeCost = (save) => Math.max(DODGE_COST.min, Math.round(DODGE_COST.base * (1 - armorGlyphBonus(save).dodgeCost) * 10) / 10);
 export function characterStats(save) {
   const level = Math.max(1, Number(save.level) || 1),
-    stats = save.stats || {},
+    stats = trophyStats(save) /* the Boss Forge's worn trophy (boss-forge.ts): one reused object; save.stats is never written */,
     vigor = Math.max(1, Number(stats.Vigor) || 1),
     finesse = Math.max(1, Number(stats.Finesse) || 1),
     might = Math.max(1, Number(stats.Might) || 1),
@@ -2060,7 +2061,7 @@ export function characterStats(save) {
 // magic bonus for a magic one) keeps everything but its own stat term, which becomes the scaling stat's ranks times the
 // channel's strength (SCALING_STRENGTH: 2 a rank on the melee channel, 1 on the magic one). So Finesse adds 2 a rank to a
 // stamina weapon's blow exactly as Might adds to a Might weapon's, and a weapon on its native stat reads the old bonus.
-export const statRank = (save, stat) => Math.max(1, Number(save?.stats?.[stat]) || 1);
+export const statRank = (save, stat) => Math.max(1, Number(trophyStats(save)?.[stat]) || 1); // with the worn trophy (boss-forge.ts trophyStats)
 export function scaledBonus(save, scaling, channel = "melee", derived = characterStats(save)) {
   const magic = channel === "magic", base = magic ? derived.magicBonus : derived.meleeBonus, k = SCALING_STRENGTH[magic ? "magic" : "melee"];
   const ranks = scalingRanks(scaling, statRank, save); if (ranks == null) return base; // items.ts SCALING_BLENDS: a two-stat blend reads the weighted ranks
@@ -5423,7 +5424,7 @@ export class Game {
           );
     }
     { const key = `${this.rx},${this.ry}`, first = area === "overworld" && (!this.save.explored[key] || this.save.worldSteward?.lastSection == null); // the steward counts a section's systems on its first visit only (QA soak, 2026-12-11: a reload or launch counted them again); the explored record is the visit record
-      if (area === "overworld") { if (!this.save.explored[key]) beastRotationSection(this.save); /* the rotation (world-beasts.ts POOL.rotation) counts new sections */ this.save.explored[key] = true; } recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
+      if (area === "overworld") { if (!this.save.explored[key]) beastRotationSection(this.save); /* the rotation (world-beasts.ts POOL.rotation) counts new sections */ this.save.explored[key] = true; { const u = bossForgeReached(this.save, this.rx, this.ry); if (u) (this.questNotices ||= []).push(u); } /* the Boss Forge opens past ring 500 (boss-forge.ts) */ } recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
     this.placeCaches(); // world caches (world.ts WORLD_CACHES): last, over the place as loaded; new ground and new crossings only
     this.placeHatchRescue(); // the hatchling's rescue site (hatchling.ts): the pen and its guards, over the place as loaded
     calcinePlace(this); // the Calcine's outer quests (calcine-run.ts): the chain's beginning on arrival, the Tithe-Wagon, the sluice, the Saggars
@@ -8985,6 +8986,7 @@ export class Game {
     const kind = spendRound(this.save, echoes);
     if (!kind) this.message = `${ROUNDS.messages.empty} (${roundIronCost(echoes)} a round).`;
     else if (kind === "empowered" && !(this.save.rounds.empowered > 0)) this.message = "The last empowered round is spent: ordinary rounds from cinder iron now.";
+    else if (ROUND_KINDS[kind] && !(specialRounds(this.save, kind) > 0)) this.message = `The last of your ${ROUND_KINDS[kind].name} is spent: standard rounds now.`; // the Boss Forge (tool-forms.ts ROUND_KINDS)
     return kind;
   }
   // The TOOL line's rounds: empowered and ordinary rounds ready, and the cinder iron one ordinary round takes ("" for a tool without rounds).
@@ -12002,7 +12004,7 @@ export class Game {
     if (this.blade) bladeLandHit(this, e, now); // trephining-blade.ts: a hit on a foe in an Injector puddle builds Frenzy
     calcineBlow(this); // the Likeness breaks on the Wayfarer's first blow that lands (calcine-run.ts; Sinter, phase 3b)
     if (this.imbueUntil > now && !this._imbuing) { this._imbuing = true; try { asceticImbueHit(this, e, now, src); } finally { this._imbuing = false; } } // ascetic-headdress.ts ASCETIC.imbue: with the Headdress, Imbue Weapon's share on every hit it does not already reach
-    if (src && typeof src === "object") { if (src.rr > 0) this.featRelease(src.rr); if (src.onBeat === true) e._beatAt = now; } // Phase 6: charged releases landed; a blow on the beat (Ki Blast's milestone)
+    if (src && typeof src === "object") { if (src.rr > 0) this.featRelease(src.rr); if (src.onBeat === true) e._beatAt = now; if (src.round) applyRoundStatus(e, src, now, staggerClass(e), (this._roundNudge ||= (q, dx, dy) => this.glyphWorld(this.lastUpdateNow || 0).nudge(q, dx, dy))); } // the Boss Forge's special rounds (boss-forge.ts applyRoundStatus) // Phase 6: charged releases landed; a blow on the beat (Ki Blast's milestone)
     // Power Aegis: a reflect is the Wayfarer's own hit (Tim, 2026-11-19); whatever its on-hit effects do never parries (`_reflecting`), so nothing ping-pongs
     const rf = !this._reflecting && !!src && typeof src === "object" && src.aegisReflected === true; if (rf) this._reflecting = true;
     try { const d = (this._hitData ||= { enemy: null, damage: 0, melee: false, rr: 0 }); d.enemy = e; d.damage = actual; d.melee = isMeleeSource(src); d.rr = src && typeof src === "object" ? Number(src.rr) || 0 : 0; echoEvent(this, "hit", now, d); d.enemy = null; /* `melee` and `rr`: the Tithe and Second Casting (echoes.ts BOSS_ECHO) */ if (d.melee) godHandHit(this, e, now, src); /* God Hand: a melee blow fires the dodge pops (movement-mastery.ts) */ if (sanctuaryOn(this.save)) this.grantHitHeal(actual * SANCTUARY.leech, now, e); /* Sanctuary's leech */ if (this.greatbow && !(src && typeof src === "object" && src.greatbow === true)) greatbowSpread(this, e); /* the Greatbow's Predator's Eye: any hit of hers beside a marked foe (the bow's own arrows spread in greatbow.ts) */ passiveHit(this, e, actual, now, src); /* hit-cast-passives.ts: Tempo, Shatterpoint, Arcane Edge, Pocket Time, Rapid Reload (`src`: "melee", or the shot or effect) */

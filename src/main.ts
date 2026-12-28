@@ -358,6 +358,7 @@ import { bindMenuJournal, leadViewRow, questBoard, questNews, journalMode, world
 import { bindMenuOptions, optionsState, optionMessage, downloadText, journeyOperation, settingRow, selectSetting, rangeSetting,
   toggleSetting, provingGroundRows, padBindingSection, threatSigilRow, renderOptions, openOptions } from "./menu-options.ts";
 import { bindMenuPack, packState, gearPick, closeWardrobe, packTabBar, openPackSection, openPack } from "./menu-pack.ts";
+import { bindMenuBossForge, openBossForge } from "./menu-boss-forge.ts"; import { loadedRound } from "./tool-forms.ts"; // the Boss Forge (2026-12-28): its Pack tab and Sela's action
 import { bindMenuArcanum, el, openArcanum, openSkills, openPaths, openEchoes } from "./menu-arcanum.ts";
 import { bindMenuHunts, openHuntBoard } from "./menu-hunts.ts"; // the hunt board (hunts.ts), read at Viewport
 import { huntBoardOpen } from "./hunts.ts";
@@ -2494,7 +2495,8 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
     hudSet(button,"class:cooling",cooling);
     hudSet(button,"class:unavailable",state.available === false);
     hudSet(button,"data-cooldown",label);
-    if (action === "tool") hudSet(button,"class:empowered",state.empowered === true && !!state.rounds); /* gold count while empowered rounds are held */
+    if (action === "tool") hudSet(button,"class:empowered",state.empowered === true && !!state.rounds && !loadedRound(save)); /* gold count while empowered rounds are held */
+    if (action === "tool") hudSet(button,"class:special-round",!!state.rounds && !!loadedRound(save)); /* the Boss Forge: a loaded special round's count, in teal */
     hudSet(button,"class:air",action === "jump" && !!state.pips && !mountJump); // AIR: the pips' own look (styles.css)
     hudSet(button,"aria-label",action === "jump" && mountJump ? `Jump: Triceratops ${mountJump.jump} ${label}` : action === "jump" && state.pips ? `Jump: ${state.air} of ${state.airMax} air moves left` : action === "potion" ? `Potion: ${POTIONS[state.tier]?.short || "Potion"} ×${state.count}` : `${action} ${label}`);
   }
@@ -3105,6 +3107,7 @@ addEventListener("freeze", () => {
 bindMenuPack({ uiButton, ctl, fixedWidth, gearIcon, equipCarried, equipSlung, swapPresetNow, compareChips, ITEM_ICONS, body,
   panel, game, pausePanel, save, settings, inventoryView, persist, persistSoon, pauseForOverlay, noteError, openSigilAtlas,
   gearStatList, openForge, el, openArcanum, openJournal });
+bindMenuBossForge({ uiButton, body, panel, game, pausePanel, save, persist, pauseForOverlay, resume });
 bindMenuJournal({ uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
   playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
@@ -3266,6 +3269,7 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
         dig: "Dig",
         trade: "Trade",
         retrain: `Retrain stats (${STAT_RESPEC.marks} marks)`, // release 347
+        bossforge: "Boss Forge", // boss-forge.ts: Sela's, past ring 500
         reshape: `Change Wayfarer to ${wayfarerBody(save)==="female"?"male":"female"} (${BODY_SWAP.marks} marks)`, // Tim 2026-11-28
         enter: "Enter",
         transit: "Transit", // the Pentagon's finale: its dais
@@ -3316,6 +3320,7 @@ function performInteraction(id, action) {
     return;
   }
   if(action==='upgrade'&&result?.ok){openForge();return}
+  if(action==='bossforge'&&result?.ok){openBossForge();return} // the Boss Forge (boss-forge.ts): Sela's action past ring 500
   if(result?.smithy){game.smithyRequested=null;openSmithy(result.message);return} // release 395
   if(result?.kitchen){game.kitchenRequested=null;kitchenPick=[];openKitchen(id,result.message);return} // release 447
   if(action==='attune'&&result?.ok){openSkills(!!result.shrine);return}
