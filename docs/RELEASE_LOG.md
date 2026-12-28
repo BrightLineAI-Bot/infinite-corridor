@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1487 (this merge, #1165); production serves `r1485-bec67714fe03`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1488 (this merge, #1166); production serves `r1485-bec67714fe03`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1488 | Claude | claude/moon-forestroke / #1166 | Moon Phase exempt from the death drain; Forestroke fills its gauge | Merged (#1166); preview follows. |
 | 1487 | Claude | claude/gloomgorge-resume / #1165 | A merged Gloomgorge survives reload and exact resume | Merged (#1165); preview follows. |
 | 1486 | Claude | claude/death-empties-gauges / #1164 | Death empties combat meters and gauges | Merged (#1164); preview follows. |
 | 1485 | Claude | claude/relic-tier-drops / #1163 | Relic-tier drops from strong foes; a fifth Lattice Echo slot | Merged (#1163); preview follows. |

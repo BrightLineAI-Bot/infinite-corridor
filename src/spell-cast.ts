@@ -12,6 +12,7 @@ import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.ts"; // 
 import { ACTION_MOTION, stampCastVisual } from "./action-motion.ts";
 import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.ts";
 import { FORESTROKE, forestrokeCost, forestrokeBypass } from "./brawler-spells.ts"; // Forestroke (2026-12-26)
+import { MOONBEAM, moonbeamForestrokeReady, moonbeamForestroke } from "./moonbeam.ts"; // Forestroke fills the Moon Phase gauge (2026-12-28)
 import { AWAKENED_ARTS, awakenedFor, artLack, fireWeaponArt } from "./weapon-arts.ts";
 import { mageForestroke } from "./mage-master.ts"; // Forestroke summons Mage Master's mages too (2026-12-27)
 import { awakenedPrimed, awakenedSwing } from "./awakened-arts.ts";
@@ -361,6 +362,11 @@ export function forestrokeMoves(game, fire = false, now = game.lastUpdateNow || 
     if (compassFireReady(game, now)) go(k.armed ? 0 : Math.max(0, C.arm.presses - (Number(k.presses) || 0)), () => { if (!compassFire(game, now)) return false; awakenedPrimed(game); return true; }); // the full band, which only arming opens
     if (awake && compassGrindable(game) > 0) go(toNext(k.taps, C.awakened.every), () => compassGrind(game) > 0);
   }
+  // 4. the Moon Phase's gauge (moonbeam.ts MOONBEAM.forestroke; Tim, 2026-12-28): in its rapier form, short of full, one move of
+  //    its `swings` swings that adds its share of the gauge. The great form has no gauge to fill: skipped, as a move that cannot go.
+  //    Full on an awakened Moon Phase, its line says the full charge now takes the great form (the transform needs the awakening).
+  if (moonbeamForestrokeReady(game)) go(MOONBEAM.forestroke.swings, () => { if (!(moonbeamForestroke(game) > 0)) return false;
+    const v = Math.floor(Number(save.moonbeam?.gauge) || 0); R.note ||= v >= MOONBEAM.gauge.max && awake ? MOONBEAM.messages.forestrokeFull : MOONBEAM.messages.forestroke.replace("{n}", String(v)); return true; });
   return R;
 }
 // The stamina a Forestroke would cost now (0: nothing to fire).

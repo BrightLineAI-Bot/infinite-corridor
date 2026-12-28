@@ -62,7 +62,7 @@ import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWE
 import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.ts";
 import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.ts";
 import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.ts";
-import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, leaveSkiffAtDoor, reboardAtDoor, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, steer, ensureBoatState, takeSpare } from "./boats.ts";
+import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, leaveSkiffAtDoor, reboardAtDoor, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, ROBOT_WADE, steer, ensureBoatState, takeSpare } from "./boats.ts";
 import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.ts";
 import { canSwim, swimsThrough, isSwimmableKind, tidemantleTrial, grantTidemantle, swimUpkeep, dungeonWaterToll, TIDEMANTLE, mireSpeed, rotTick, healthCeiling, clearRot, MIRE, ensureRot, rotCap } from "./water-traversal.ts";
 import { createCombatant, dodge, dodgeGuarded, extendDodgeGuard, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE, setWayfarerBoost } from "./combat.ts";
@@ -1298,10 +1298,12 @@ export const DEATH_LOOM = { reach: 2.2, approach: 2.6 };
 // buffs), the Relic Hunter's triangulation gauge (exploration, not combat) or anything on a foe. Gauges a death already empties
 // elsewhere (Perfect Rhythm, the Nunchaku's links, the Skull Clamp, the Rampart Staff, the Trephining Blade, Heightened Senses,
 // Mystical Armor, Wraith Mode, the Orrery's charge and Swell, the Architect's Compass, the Greatbow) are left to their own clears.
+// Exempt (Tim, 2026-12-28: "Moonbeam and Moon Phase should be exempt from the drain; everything else can have it"): the Moon
+// Phase's gauge, its great-form uses, Rephrase's dagger count (save.moonbeam) and its tap count (game.moonbeam.tapHits) survive a
+// death, as before release 1486 (clearMoonbeam still drops its live actions and pays a held empowered charge's abandon cost).
 const zeroIn = (o, keys) => { if (o && typeof o === "object") for (const k of keys) if (k in o) o[k] = 0; };
 export const DEATH_EMPTIES = Object.freeze([
   Object.freeze({ key: "mageMeter", what: "the Mage meter's pips, its part-pip and a banked sublime (save.mageMeter)", empty: (g) => { const m = g.save?.mageMeter; if (!m || typeof m !== "object") return; m.pips = 0; m.hits = 0; delete m.part; delete m.sublime; } }),
-  Object.freeze({ key: "moonbeam", what: "the Moon Phase's gauge, the Moonbeam's great-form uses and Rephrase's dagger count (save.moonbeam)", empty: (g) => { zeroIn(g.save?.moonbeam, ["gauge", "uses", "daggers"]); zeroIn(g.moonbeam, ["tapHits"]); } }),
   Object.freeze({ key: "ascetic", what: "the Ascetic's Headdress's Viscera gauge and the awakened Viscera Aura's banked heat", empty: (g) => { zeroIn(g.ascetic, ["gauge"]); zeroIn(g.ascetic?.aura, ["heat"]); } }),
   Object.freeze({ key: "atlasHunger", what: "the Atlas Stone's Titan's Hunger", empty: (g) => zeroIn(g.atlas, ["hunger", "gain"]) }),
   Object.freeze({ key: "weaponArt", what: "a weapon art's armed charge and its presses toward arming", empty: (g) => { const K = g.weaponArts; if (K && typeof K === "object") { K.armed = false; K.presses = 0; } } }),
@@ -2349,6 +2351,14 @@ export function footprintSailable(map,width,x,y){
   const left=x+.24,right=x+.76,top=y+.5,bottom=y+.88,height=map.tiles.length/width;
   for(let ty=Math.floor(top);ty<=Math.floor(bottom-1e-6);ty++)for(let tx=Math.floor(left);tx<=Math.floor(right-1e-6);tx++){const t=map.tiles[ty*width+tx];if(tx<0||ty<0||tx>=width||ty>=height||!sailable(t?.kind)||t.structure||t.buildingId)return false}
   return true;
+}
+// Water seams (boats.ts ROBOT_WADE): the footprint lies wholly on water the robot wades (water-traversal.ts swimKinds) or a skiff
+// sails, outside any building, every tile at `level` (the level she floats on, when given: a rise or a drop between waters is no
+// seam), and at least one tile under it is wade-only water (a river, toxic water): where the robot's voyage stops being a skiff.
+export function footprintWadeable(map,width,x,y,level=null){
+  const left=x+.24,right=x+.76,top=y+.5,bottom=y+.88,height=map.tiles.length/width;let wadeOnly=false;
+  for(let ty=Math.floor(top);ty<=Math.floor(bottom-1e-6);ty++)for(let tx=Math.floor(left);tx<=Math.floor(right-1e-6);tx++){const t=map.tiles[ty*width+tx];if(tx<0||ty<0||tx>=width||ty>=height||!t||t.structure||t.buildingId)return false;const sails=sailable(t.kind),wades=isSwimmableKind(t.kind);if(!sails&&!wades||level!=null&&(t.elev||0)!==level)return false;if(!sails)wadeOnly=true}
+  return wadeOnly;
 }
 export function footprintTouchesCanyon(map, width, x, y) {
   return [[.24,.5],[.76,.5],[.24,.88],[.76,.88]].some(([ox,oy]) => {
@@ -15688,8 +15698,21 @@ export class Game {
         else if (robot) this.message = "The robot unseals and stands up on the shore."; // release 621: no skiff left behind
         else if (now > (this.sailMessageAt || 0)) { this.sailMessageAt = now + 6000; this.message = "Ashore. The skiff waits at its mooring."; }
         return;
-      } else { if (ax) p.sailVx = 0; if (ay) p.sailVy = 0; }
+      } else if (this.robotWadesOff(p, ax, ay, width)) return; // water seams (boats.ts ROBOT_WADE): onto a river from the robot's voyage
+      else { if (ax) p.sailVx = 0; if (ay) p.sailVy = 0; }
     }
+  }
+  // Water seams (boats.ts ROBOT_WADE): the robot's voyage (mechSub) pushed onto water it wades but a skiff cannot sail
+  // (footprintWadeable), every tile of it at the level the robot floats on (a real rise or drop still holds), unseals there and wades: the skiff stays at its mooring (disembark),
+  // and the walking step carries the robot on from the next frame. Returns true when it waded off.
+  robotWadesOff(p, ax, ay, width) {
+    const b = ensureBoatState(this.save), qx = p.x + ax, qy = p.y + ay, here = tileUnder(this.map, width, p.x, p.y);
+    if (!ROBOT_WADE.on || b.mechSub !== true || this.save.mech?.active !== true || this.save.mech.mode === "drone" || !here || !footprintWadeable(this.map, width, qx, qy, here.elev || 0) || bergAt(this.seaHazards, qx, qy)) return false;
+    disembark(this.save, { rx: this.rx, ry: this.ry, x: here.x, y: here.y }); this.placeMooredSkiff();
+    p.x = qx; p.y = qy; p.sailVx = p.sailVy = 0;
+    const kind = footprintHazard(this.map, width, p.x, p.y); if (kind && isSwimmableKind(kind)) this.swimKind = kind;
+    this.swimming = true; this.message = ROBOT_WADE.say;
+    return true;
   }
 
   // Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM): its all-damage share rides every blow of this frame (combat.ts
