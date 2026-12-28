@@ -266,7 +266,9 @@ test('Close View: the walking citadel: a hull, its eye, two doors, six legs of t
 // Bailiffs stand against the average build in the Bailiffs' own duel at each stage (tests/hitchcrown.test.ts, measured 2026-12-27);
 // STALKER: how long the Stalker stands against the average build in this very duel at each stage and ring (g.spawnStalker, its health the
 // same weapon share; measured 2026-12-28 with this harness: 78.0, 77.6, 86.3 and 94.5 s).
-const BAILIFFS: any = { 20: 27, 110: 26, 460: 38, 900: 47 }, STALKER: any = { 20: 78, 110: 78, 460: 86, 900: 95 };
+// TURTLE: how long the Mountain Turtle (its world-beast row, tuned and scaled as here) stands against the average build in this same duel
+// (measured 2026-12-28: 74.6, 137.0, 104.5 and 195.5 s). Tim, 2026-12-28: the Keel is "a full on boss... close to the turtle in strength".
+const BAILIFFS: any = { 20: 27, 110: 26, 460: 38, 900: 47 }, STALKER: any = { 20: 78, 110: 78, 460: 86, 900: 95 }, TURTLE: any = { 20: 75, 110: 137, 460: 105, 900: 196 };
 const STAGE = { 20: [10, 12, 10, 400], 110: [25, 30, 30, 3255], 460: [60, 69, 69, 39652], 900: [100, 109, 100, 39652] };
 const STRONG = [.7, .3], AVERAGE = [.5, .25];
 function wayfarer(points, [d, v]) { const [level, power, arm, aperture] = STAGE[points], s: any = freshSave(); s.seed = `KEEL-DUEL-${points}`; s.level = level; s.perception.aperture = aperture;
@@ -288,11 +290,11 @@ function duel(points, ring, build, max = 300) {
   return { t, dead: c.dead || c.hp <= 0, dps: taken / t / maxHp, big: big / maxHp, blow, paid: !!s.echoes.owned[KEEL_ID] };
 }
 for (const [points, ring, stage] of [[20, 12, 'early'], [110, 60, 'mid'], [460, 150, 'late'], [900, 190, 'endgame']] as any) {
-  test(`power, ${stage} (statPoints ${points}, ring ${ring}): a full beast: the average build's fight runs longer than the Stalker's (at most half as long again), the strong build's shorter; two or three of its big hits fell a build, never one`, { timeout: 300000 }, () => {
+  test(`power, ${stage} (statPoints ${points}, ring ${ring}): a full boss: the average build's fight runs longer than the Stalker's and close to the Mountain Turtle's, the strong build's shorter; two or three of its big hits fell a build, never one`, { timeout: 300000 }, () => {
     const S = duel(points, ring, STRONG), A = duel(points, ring, AVERAGE), B = BAILIFFS[points];
-    console.log(`  lodestarKeel ${stage} ${points}/${ring}: strong ${S.t.toFixed(1)} s, average ${A.t.toFixed(1)} s (the Stalker ${STALKER[points]} s, the Bailiffs ${B} s); taken ${(A.dps * 100).toFixed(1)}%/s; ${Object.entries(A.blow).map(([k, v]: any) => `${k} ${(v * 100).toFixed(0)}%`).join(', ')}`);
+    console.log(`  lodestarKeel ${stage} ${points}/${ring}: strong ${S.t.toFixed(1)} s, average ${A.t.toFixed(1)} s (the Stalker ${STALKER[points]} s, the Turtle ${TURTLE[points]} s, the Bailiffs ${B} s); taken ${(A.dps * 100).toFixed(1)}%/s; ${Object.entries(A.blow).map(([k, v]: any) => `${k} ${(v * 100).toFixed(0)}%`).join(', ')}`);
     assert.ok(S.dead && A.dead && S.paid, 'it falls and pays');
-    assert.ok(S.t >= 20 && S.t < A.t, `strong: ${S.t.toFixed(1)} s`); assert.ok(A.t > STALKER[points] && A.t <= STALKER[points] * 1.5, `average ${A.t.toFixed(1)} s against the Stalker's ${STALKER[points]} s`);
+    assert.ok(S.t >= 20 && S.t < A.t, `strong: ${S.t.toFixed(1)} s`); assert.ok(A.t > STALKER[points] && A.t >= TURTLE[points] * .65 && A.t <= TURTLE[points] * 1.6, `average ${A.t.toFixed(1)} s against the Stalker's ${STALKER[points]} s and the Turtle's ${TURTLE[points]} s`);
     const heavy = Math.max(A.blow.keelDrop || 0, A.blow.keelShed || 0); assert.ok(heavy >= .33 && heavy < 1, `its heaviest blow ${(heavy * 100).toFixed(0)}% of the average build (two or three fell it)`);
     for (const id of Object.keys(A.blow).filter((k) => /^keel/.test(k))) assert.ok(A.blow[id] <= heavy + 1e-9, `${id} no bigger than its heaviest`);
     if (A.blow.keelSlash) assert.ok(A.blow.keelSlash < .15, 'the Undercroft\'s blades chip');

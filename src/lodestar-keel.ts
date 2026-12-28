@@ -13,7 +13,8 @@
 // Its eye pulls metal (Lodestone Pull at range, Lodestone Clamp up close: iron weapons and the Robot suit twice as hard, wood or bare
 // hands half). Standing, it is hard to hurt (`taken.aloft`: blows reach only its underworks and legs); its Keel Drop is the melee window:
 // it drops its whole weight point-first, and for `drop.ground` s its eye is in reach and takes `taken.grounded` of every blow. Caught
-// under the Drop, she is inside it (the Undercroft: a red-lit chamber where its keepers' blades cut at her until she dodges out). At
+// under the Drop, she takes its full blow and is inside it (the Undercroft: a red-lit chamber where its keepers' blades cut at her, extra
+// damage on top, until she dodges out). At
 // `capsize.at` of its health it rolls over in its girdle (Capsize): the slope pulses back and forth every `capsize.pulse` s, the root
 // mass, now on top, rains seeds that sprout into thorns, its Bounding Slam takes one more hop and its doors let out one more flyer.
 //
@@ -51,9 +52,10 @@ export const KEEL_PROFILE = Object.freeze({
   gone: "The Lodestar Keel has weighed you enough. Its legs straighten, the ground beneath you rights itself, and it strides away over the trees.",
 });
 export const KEEL_APERTURE = 8; // its Aperture tier (world-beasts.ts BEAST_APERTURE): the catalogue's tier 8
-// Its power (the rework: "a FULL beast, above the Stalker"): its health a share of the Stalker's base health (game.ts registers the rule),
-// so it stands longer than the Stalker at every stage. Its blows are the world-beast calibration, as before (its biggest stay knife-edge).
-export const KEEL_POWER = Object.freeze({ hpShare: 2.85 });
+// Its power (the rework: "a FULL beast, above the Stalker"; then Tim, 2026-12-28: "full on bosses... close to the turtle in strength"):
+// its health a share of the Stalker's base health (game.ts registers the rule), so it stands longer than the Stalker at every stage and
+// about as long as the Mountain Turtle (tests/lodestar-keel.test.ts duels all three). Its blows are the world-beast calibration, as before (its biggest stay knife-edge).
+export const KEEL_POWER = Object.freeze({ hpShare: 3.7 });
 
 // ---------------------------------------------------------------- its home ground (world-beasts.ts POOL_JOIN, POOL version 4: it roams wherever a world beast can be met, and is met most on and near this ground (its `home` and `elsewhere` weights are there))
 // `version` names its pool roll's stream. Its ground: a section whose biome is one of `biomes` (landscape.ts biomeFor: the Scattered Isles), whose
@@ -98,10 +100,11 @@ export const KEEL = Object.freeze({
   // stays grounded `ground` s (the melee window), then rises over `rise` s. Its own clock: the first `firstAt` s into the fight, then
   // every `every[0]` to `every[1]` s (hashed) after the last one ended.
   drop: Object.freeze({ track: .6, radius: 2.6, ground: 4, rise: .8, firstAt: 9, every: Object.freeze([18, 22]), pad: .15 }),
-  // The Undercroft: caught under the Drop she is inside it. The landing takes `landShare` of the Drop's blow; then she is held there
+  // The Undercroft: caught under the Drop she is inside it. The landing takes `landShare` of the Drop's blow (all of it: Tim, 2026-12-28,
+  // "full hit, and then the blades do extra damage if you stay in"); then she is held there
   // (drawn as a red-lit chamber over the view) and its keepers' blades cut at her, the first `first` s in and every `tick` s after
   // (keelSlash), until she dodges out (thrown `out` tiles past its rim) or `max` s pass or it rises.
-  inside: Object.freeze({ landShare: .6, first: .35, tick: .42, max: 2.6, out: .9, fade: .25 }),
+  inside: Object.freeze({ landShare: 1, first: .35, tick: .42, max: 2.6, out: .9, fade: .25 }),
   // Bounding Slam (the Briar Stag's repeated leap, its own way): `hops` jump-slams one after another (`capsized` once Capsize has come),
   // each a crouch (`first` s before the first, `crouch` s between), `air` s aloft `height` tiles up, landing where she is (tracked for
   // `track` of the flight, at most `reach` tiles a hop); landing it strikes `radius` round its tip, and sends out a ring (spikes and an

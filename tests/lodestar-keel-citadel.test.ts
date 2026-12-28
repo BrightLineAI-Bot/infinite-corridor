@@ -104,10 +104,10 @@ test('Lodestone Clamp: up close its eye flares (the ring marked round it), hauls
   const sum = (W) => W.pulls.reduce((s, p) => s + p.step, 0); run(metal, 2.4, () => { a.keelGear = 2; a.x = 16; a.y = 14; }); run(plain, 2.4, () => { b.keelGear = 1; b.x = 16; b.y = 14; }); assert.ok(sum(metal) > sum(plain) * 1.5, 'metal hauled harder');
   const out = world({ player: { x: 16, y: 17.5 } }), c = keelIn(out, { moves: ['keelClamp'] }); run(out, 3, () => { if (c.keelRun.move === 'keelClamp' && c.keelRun.phase === 'active' && c.keelRun.mt < .1) { out.player.x = c.x + KEEL.clamp.burst + 1; out.player.y = c.y; } }); assert.equal(by(out, 'keelClamp').length, 0, 'out of the ring');
 }));
-test('the Undercroft: caught under the Keel Drop she is inside it (a lighter landing), its keepers\' blades cut every tick; a dodge breaks her out past its rim; it lets her go by itself; a roll under the shadow is never caught', () => noRandom(() => {
+test('the Undercroft: caught under the Keel Drop she takes the Drop\'s full blow and is inside it, its keepers\' blades cut every tick; a dodge breaks her out past its rim; it lets her go by itself; a roll under the shadow is never caught', () => noRandom(() => {
   const w = world(), e = keelIn(w, { moves: ['keelDrop'] }); let insideFor = 0, outAt = -1;
   run(w, 15, () => { if (!keelInside(e)) { w.player.x = 16; w.player.y = 18; } if (keelInside(e)) insideFor += w.dt; if (insideFor > 0 && !keelInside(e) && outAt < 0) outAt = w.now; });
-  const land = by(w, 'keelDrop'); assert.equal(land.length, 1); assert.equal(land[0].amount, Math.ceil(Math.ceil(100 * 1.7) * KEEL.inside.landShare), 'the landing, lighter');
+  const land = by(w, 'keelDrop'); assert.equal(land.length, 1); assert.equal(land[0].amount, Math.ceil(Math.ceil(100 * 1.7) * KEEL.inside.landShare), 'the landing: the Drop\'s full blow');
   const cuts = by(w, 'keelSlash'); assert.ok(cuts.length >= 5 && cuts.every((h) => h.amount === Math.ceil(100 * .22) && !h.jumpable), `${cuts.length} cuts`);
   assert.ok(insideFor >= KEEL.inside.max - .1 && insideFor <= KEEL.inside.max + .1, `inside ${insideFor.toFixed(2)} s`); assert.ok(w.throws.length >= 1 && w.throws[0] > 0, 'thrown out past its rim'); assert.ok(w.said.includes(KEEL.text.inside));
   assert.ok(e.keelInside >= 0 && e.keelSlashN >= cuts.length);
