@@ -6,6 +6,12 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
+## Release 1487 — the Gloomgorge's exact resume
+
+**CODE:** The Gloomgorge is made at run time by `Game.hauntTick` when `HAUNT.merge.count` wisps gather (id `<first wisp id>:gorge:<now>`), so no spawn lays it again. `loadArea`'s restore step calls `Game.hauntRestore(s.enemies)` beside the Gloomvast's restore: it brings back the first living saved `gloomgorge` as it was (record with `ai` copied, `ensureAI`, `resetPackRuntime`) when no foe with that id and no other living Gloomgorge is present and the list is under `RESUME_KEEP.cap`, then marks `hauntGorged`. Swallowed wisps are saved dead (`merged`, `noRewards`) and restore dead through the ordinary id match. Test: tests/gloomgorge-resume.test.ts (3).
+
+**BOUNDARY:** At most one Gloomgorge restored per area, only a living one; a dead Gorge is not laid again. No save schema, generation or balance change. Split children (`hauntChild` wisps) are still not restored on reload.
+
 ## Release 1486 — death empties the gauges
 
 Tim (2026-12-28): when you die your meters and gauges empty, so you refill them.
