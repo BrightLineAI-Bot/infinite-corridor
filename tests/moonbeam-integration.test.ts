@@ -89,7 +89,7 @@ test('real multilevel floor transitions discard old-floor Moonbeam effects', () 
   assert.equal(s.moonbeam.uses, 1);
 });
 
-test('same-room death clears live Moonbeam actions without restoring spent uses', () => {
+test('same-room death clears live Moonbeam actions without restoring spent uses; the uses left empty (DEATH_EMPTIES)', () => {
   const { g, s, clock } = room(); s.moonbeam.uses = 2;
   g.primaryAttack(clock.t, { x: 1, y: 0 }); run(g, clock, 250);
   assert.ok(g.moonbeam.shots.some((q) => q.on));
@@ -97,7 +97,7 @@ test('same-room death clears live Moonbeam actions without restoring spent uses'
   g.resolveDeath(clock.t, { state: { x: 0, y: 0 }, consume: () => false, held: () => false });
   assert.ok(!g.moonbeam.shots.some((q) => q.on));
   assert.equal(g.moonbeam.hold, null); assert.equal(g.moonbeam.action, null);
-  assert.equal(s.moonbeam.uses, 1);
+  assert.equal(s.moonbeam.uses, 0); // was 1 (spent uses never restored); Tim, 2026-12-28: a death now empties the rest too
 });
 
 test('the actual projectile damage path counters an otherwise lethal hit', () => {

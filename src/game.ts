@@ -1290,6 +1290,33 @@ export const DEATH_PAUSE = { seconds: 4, millSpeed: 1.1, millRadius: 3 }; // rel
 // beast present, the beat of the fall lasts until black (Game.deathBeastBeat) and the beasts close in over the corpse,
 // stopping `reach` tiles from it, at `approach` tiles a second, then pace there as in release 329.
 export const DEATH_LOOM = { reach: 2.2, approach: 2.6 };
+// DEATH_EMPTIES (Tim, 2026-12-28: "When you die, your meter and gauges empty, so you have to refill them"): every combat build-up
+// meter, gauge or banked charge the Wayfarer fills by playing, and how a death empties it. Applied once a death, by
+// emptyDeathGauges, in both death paths (resolveDeath, recoverFromDeath) after the carried states clear. Each reset only zeroes, so
+// it can never double-apply or refill; a save taken mid-death (health 0, before the recovery) reloads to the same death and empties
+// there. Health, stamina, potions, consumables, items, rounds, XP, Aperture and unlocks are never here, nor timers (cooldowns, timed
+// buffs), the Relic Hunter's triangulation gauge (exploration, not combat) or anything on a foe. Gauges a death already empties
+// elsewhere (Perfect Rhythm, the Nunchaku's links, the Skull Clamp, the Rampart Staff, the Trephining Blade, Heightened Senses,
+// Mystical Armor, Wraith Mode, the Orrery's charge and Swell, the Architect's Compass, the Greatbow) are left to their own clears.
+const zeroIn = (o, keys) => { if (o && typeof o === "object") for (const k of keys) if (k in o) o[k] = 0; };
+export const DEATH_EMPTIES = Object.freeze([
+  Object.freeze({ key: "mageMeter", what: "the Mage meter's pips, its part-pip and a banked sublime (save.mageMeter)", empty: (g) => { const m = g.save?.mageMeter; if (!m || typeof m !== "object") return; m.pips = 0; m.hits = 0; delete m.part; delete m.sublime; } }),
+  Object.freeze({ key: "moonbeam", what: "the Moon Phase's gauge, the Moonbeam's great-form uses and Rephrase's dagger count (save.moonbeam)", empty: (g) => { zeroIn(g.save?.moonbeam, ["gauge", "uses", "daggers"]); zeroIn(g.moonbeam, ["tapHits"]); } }),
+  Object.freeze({ key: "ascetic", what: "the Ascetic's Headdress's Viscera gauge and the awakened Viscera Aura's banked heat", empty: (g) => { zeroIn(g.ascetic, ["gauge"]); zeroIn(g.ascetic?.aura, ["heat"]); } }),
+  Object.freeze({ key: "atlasHunger", what: "the Atlas Stone's Titan's Hunger", empty: (g) => zeroIn(g.atlas, ["hunger", "gain"]) }),
+  Object.freeze({ key: "weaponArt", what: "a weapon art's armed charge and its presses toward arming", empty: (g) => { const K = g.weaponArts; if (K && typeof K === "object") { K.armed = false; K.presses = 0; } } }),
+  Object.freeze({ key: "arcaneEdge", what: "Arcane Edge's waiting charges", empty: (g) => { const E = g._hcp?.edge; if (E) { E.n = 0; E.riding = false; } } }),
+  Object.freeze({ key: "rapidReload", what: "Rapid Reload's pips toward the refund", empty: (g) => { const R = g._hcp?.rr; if (R) { R.n = 0; R.paid.fill(0); } } }),
+  Object.freeze({ key: "closedCircuit", what: "Closed Circuit's charge and contacts (the Foundry Bailiffs' Echo)", empty: (g) => { const S = g._circuit; if (S) { S.charge = 0; for (const n of S.nodes) { n.foe = null; n.at = -Infinity; } } } }),
+  Object.freeze({ key: "payloadBay", what: "Payload Bay's loads (Thunderbelly's Echo)", empty: (g) => zeroIn(g._payloadBay, ["loads", "count"]) }),
+  Object.freeze({ key: "borrowedLimbs", what: "Borrowed Limbs' orbiting limbs (the lemurs' Echo)", empty: (g) => { for (const q of g._borrowedLimbs?.orbit || []) q.on = false; } }),
+  Object.freeze({ key: "slipstream", what: "the Bender's Gourd's Slipstream stacks", empty: (g) => { const L = g.gourd?.slip; if (L) { L.n = 0; L.max = false; } } }),
+  Object.freeze({ key: "windVortexStore", what: "the Wind Vortex's stored damage (Night Hawk; the shield's time is a timer and stays)", empty: (g) => zeroIn(g.nightHawk?.shield, ["store"]) }),
+  Object.freeze({ key: "triceratopsChop", what: "Triceratops Chop's swing count", empty: (g) => zeroIn(g.player, ["chopSwings"]) }),
+  Object.freeze({ key: "domeRush", what: "Dome Rush's blows counted toward the golem", empty: (g) => zeroIn(g.player, ["echoGolemHits", "echoGolemHitAt"]) }),
+]);
+// A death empties every DEATH_EMPTIES gauge. Returns how many rows ran.
+export function emptyDeathGauges(game) { let n = 0; for (const row of DEATH_EMPTIES) { row.empty(game); n++; } return n; }
 const deathBeast = (e) => !e.dead && !!(e.worldBeast || e.questingBeast || e.stalker);
 export const DIVE_ONWARD = { radius: 8, tries: 6 }; // release 311: how far the deep current looks for the next buoy
 export const TOWN_AMENITY = { clear: 3, spacing: 2 }; // release 441: how far town services stand from the Wayglass and from each other
@@ -7149,6 +7176,7 @@ export class Game {
     this.save.session.displacementJourney = null;
     if (before < 2) this.save.consumables.restorativeDraught = 2;
     clearRot(this.save); this.clearCarriedStates(); // release 737: this death clears what was carried too (the haunt curses, the turning-about)
+    emptyDeathGauges(this); // DEATH_EMPTIES: as resolveDeath
     p.hp = this.save.maxHp; // release 345 (Tim: "When you die, you don't lose anything"): carried wood is kept
     p.stamina = this.save.maxStamina;
     p.attackReadyAt =
@@ -8824,6 +8852,7 @@ export class Game {
     clearPlagueMines(this); // and the Plague Mines and their gas
     this.crippleVortex = null; // and the Cripple Vortex
     this.eliteHazards=[];this.packEffects=[];Object.assign(eliteStateInPlace(this.save).status,{poison:0,poisonTick:0,stun:0,stunGuard:2});clearBleed(this.save);clearPoison(this.save);cobraPlayerFell(this);/* the King Cobra's venom and gaze */sunPlayerFell(this);/* the Sun Titan's void */this.apatoPin=null;this.earthResolve=null;/* the Earth Apatosaurus's venom and coils end with the fall too */this.playerFire=null;this.frenzy=null;/* release 709: burning ends here too; 710: and the frenzy */ this.hatchlingFall(); /* the hatchling's buffs end; he goes to rest */ this.clearCarriedStates(); // release 736 (review F4): a grip, slow, confusion or stun, a glide or a swim never outlive a death
+    emptyDeathGauges(this); // DEATH_EMPTIES (Tim, 2026-12-28): every combat meter and gauge empties; she refills them by playing
     input.reset?.();
     if (hole) { p.x = hole.x; p.y = hole.y; relocateIfStranded(p, this.map, mapWidth(this.map, "dungeon")); p.invulnerableUntil = now + 2000; this.fallen = null; for (const e of this.enemies) if (!e.dead) e.aggro = false; this.snapshotArea(); this.message = `${HOLE_DROPS.messages.woke}${before < 2 ? " Restorative draughts replenished to 2." : ""}`; this.sync(); return; } // the same floor; nothing lost (release 345)
     if (walk) { const e = this.map.entry || { x: 1, y: 7 }; p.x = e.x; p.y = e.y; p.invulnerableUntil = now + 2000; this.fallen = null; this.snapshotArea(); this.message = `${PENTAGON.finale.messages.fell}${before < 2 ? " Restorative draughts replenished to 2." : ""}`; return; } // the same floor, at the walkway's start, beside the doorway back
