@@ -1,7 +1,8 @@
 // The boss helmets (Tim, 2026-12-27: "We can add all the cosmetics that you mentioned... six visual passes on all of them"): six head
 // pieces for the Wardrobe's Head row, each made from a beast's material, as the boss armour skins are (boss-skins.ts). Data only, no
 // imports, so cosmetics.ts, the rules (boss-helmets.ts), the Close View kits (boss-helmet-kits.ts) and the Standard View
-// (boss-helmet-view.ts) can all read it without a cycle. Presentation only: no stat, rule or generator reads a helmet.
+// (boss-helmet-view.ts) can all read it without a cycle. Presentation only: no stat, rule or generator reads a helmet, except the
+// Spinner's Lantern's light and reveal (HELMET_SIGHT, below).
 //
 // Each helmet reshapes the head rather than standing on it (Tim's taste, from the Ascetic's Headdress, the crystal mask and the
 // Skull Clamp): it is worn in the crystal mask's place (suit-looks.ts frameHeadLook), over any armour skin or the Headdress's body.
@@ -42,6 +43,7 @@ export const BOSS_HELMETS = f({
     std: f({ cap: '#6a625a', capDark: '#3a3430', wing: '#8a847c', wingDark: '#55504a', vein: '#ff8a2a', eye: '#ff6a1a', ash: '#b8b0a4', edge: '#14110e' }) }),
   spinnerLantern: f({ skin: 'spinner-lantern:head', name: "Spinner's Lantern", kit: 'helm:spinnerLantern', from: 'kitefather',
     blurb: 'A little lighthouse lantern over your crown, its lamp breathing; eight thin jointed legs curl down round your head from its gallery.',
+    effect: "Its one effect beyond looks: its lamp lights your way in the dark as the Lantern does, and shows foes hidden near you (behind walls, in the dark) as silhouettes.",
     std: f({ glass: '#ffe7a0', glassHot: '#fffbe8', iron: '#26282c', cap: '#a8382e', capLit: '#d0564a', band: '#e8dec6', leg: '#3a3532', knee: '#9a8e82', eye: '#ff3a2a', edge: '#141416', glow: '#fff2c0' }) }),
 });
 // The materials these helmets add (save.materials, the crafting store; additive at schema 14: types.ts keeps any count there): each
@@ -80,5 +82,12 @@ export const BOSS_HELMET_MOTION = f({
   spinnerLantern: f({ period: 2400, frames: 16 }), // the lamp breathing, the legs flexing a little in turn
   moving: .35, // tiles a second: faster than this, the trail frames
 });
+// The one helmet with an effect beyond looks (Tim, 2026-12-28: "the spider lantern helmet should be pretty bright... so that the enemies
+// that are generally occluded, they will be visible"): worn, the Spinner's Lantern lights her way as the lit Lantern does (spell-slots.ts
+// LANTERN: dungeons, and outdoors at night), lengthens a labyrinth's light by `fog` tiles (lore.ts lightRadius), and a creature out of
+// her sight within `reveal` tiles, which would be hidden (labyrinths.ts creatureSightLevel's ambush rule, close-view.ts
+// closeViewCreatureSight), is drawn as the out-of-sight silhouette instead. Read with one property lookup; nothing allocated.
+export const HELMET_SIGHT = f({ spinnerLantern: f({ skin: 'spinner-lantern:head', fog: 2, reveal: 8 }) });
+export const spinnerLanternWorn = (save) => save?.wayfarer?.cosmetics?.worn?.head === HELMET_SIGHT.spinnerLantern.skin;
 export const bossHelmetBySkin = (skin) => BOSS_HELMET_IDS.find((id) => BOSS_HELMETS[id].skin === skin) || '';
 export const bossHelmetByKit = (kit) => BOSS_HELMET_IDS.find((id) => BOSS_HELMETS[id].kit === kit) || '';

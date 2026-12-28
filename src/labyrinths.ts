@@ -15,6 +15,7 @@
 // with the labyrinth's guardian, its treasure and a door that lets you out at the front. Dead ends sometimes hold a cache.
 // Everything is a hash of the seed and the section (`atlas.labVersion`, sections first seen from this release).
 import { hashSeed, rng, byHash } from "./random.ts";
+import { HELMET_SIGHT, spinnerLanternWorn } from "./boss-helmet-looks.ts"; // (data only) the Spinner's Lantern helmet's reveal
 import { BUILDINGS, layFloor, layFloorV3, layFloorV4, addInteriorTerrain, farthest, guardianBeside } from "./great-buildings.ts";
 
 export const LABYRINTHS = {
@@ -974,8 +975,11 @@ export function creatureInSight(g, e) {
 // creatureInSight (the distance is one hypot).
 export function creatureSightLevel(g, e) {
   if (creatureInSight(g, e)) return 2; const p = g?.player; if (!p || !e) return 1;
-  const r = sightRule(g), near = Math.min(r.hideNear, r.range); return near > 0 && Math.hypot(Number(e.x) - p.x, Number(e.y) - p.y) <= near ? 0 : 1;
+  const r = sightRule(g), near = Math.min(r.hideNear, r.range), d = Math.hypot(Number(e.x) - p.x, Number(e.y) - p.y); return near > 0 && d <= near && !helmetReveals(g, d) ? 0 : 1;
 }
+// The Spinner's Lantern helmet (boss-helmet-looks.ts HELMET_SIGHT): worn, a creature out of sight within `reveal` tiles is the
+// silhouette (level 1) instead of hidden. One property lookup and a compare.
+export const helmetReveals = (g, d) => d <= HELMET_SIGHT.spinnerLantern.reveal && spinnerLanternWorn(g?.save);
 // The polish pass (Tim, 2026-11-19: "creature visibility must match room visibility and lighting"): the ambush radius never reaches
 // past sight's own reach (hideNear 8 over range 7 had a creature in plain view at 7 to 8 tiles drawn as nothing at all, while the
 // room it stood in was drawn). Past the reach it is the silhouette, as the dark there is. Close View's orbit indoors goes further

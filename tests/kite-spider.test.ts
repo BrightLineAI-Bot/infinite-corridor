@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { arena, beast, run } from './pachy-harness.ts';
-import { KITE, KITE_KIND, KITE_ATTACKS, KITE_MOVES, KITE_SPAWN, KITE_CAPS, kiteSpawns, kitePools, tuneKite, cutTether, addWeb, kiteWebState, kiteWebMove, kiteDodgeCost, kiteStuck, kiteWebDodged,
+import { KITE, KITE_KIND, KITE_ATTACKS, KITE_MOVES, KITE_SPAWN, KITE_CAPS, kiteSpawns, kitePools, tuneKite, cutTether, addWeb, kiteWebState, kiteWebMove, kiteDodgeCost, kiteStuck, kiteWebStruggle, webStruggle,
   kiteOnSide, resetKiteRuntime, kiteLive } from '../src/kitefather.ts';
 import { drawKite, drawKiteGround } from '../src/kite-render.ts';
 import { createKiteTrack, sampleKite, KITE_SKELETON, kiteMesh, drawKiteCloseFx } from '../src/close-view-beast-kite.ts';
@@ -45,13 +45,19 @@ test('the table: the web, the Web Shot, the patch, the Bite and the thrashing le
   assert.doesNotMatch(JSON.stringify([KITE, KITE_ATTACKS, BOSS_HELMETS.spinnerLantern]), /spider-man|shelob|aragog|zelda|dark souls|monster hunter|nioh|skyrim|diablo/i);
 });
 
-test('webbed: each stack slows her walk, shortens and dearens her dodge; at full stacks Stuck (no step, no dodge), then spared; a dodge tears one off; they fall away', () => {
+test('webbed: each stack slows her walk, shortens and dearens her dodge; at full stacks Stuck (no step, no dodge), then spared; a hard mash of dodges tears strands off and breaks Stuck, one dodge never; they fall away', () => {
   const w = world(), e = anchor(w), g: any = { enemies: w.enemies }, K = KITE.web; e.packAttacks = ['none']; run(w, .1);
   assert.equal(kiteWebMove(g, false), 1); assert.equal(kiteDodgeCost(g), 1); assert.equal(kiteStuck(g), false);
   addWeb(e, w, 1); assert.ok(Math.abs(kiteWebMove(g, false) - (1 - K.walk)) < 1e-9); assert.ok(Math.abs(kiteWebMove(g, true) - (1 - K.dodge)) < 1e-9); assert.ok(Math.abs(kiteDodgeCost(g) - (1 + K.cost)) < 1e-9);
-  addWeb(e, w, 1); assert.equal(kiteWebState(e).n, 2); assert.ok(kiteWebDodged(g)); assert.equal(kiteWebState(e).n, 1, 'a dodge tears one off');
+  addWeb(e, w, 1); assert.equal(kiteWebState(e).n, 2); const M = K.mash;
+  for (let i = 0; i < M.strand - 1; i++) { assert.equal(kiteWebStruggle(g), false); run(w, M.gap * .5); } assert.equal(kiteWebState(e).n, 2, 'a few presses: nothing yet');
+  assert.equal(kiteWebStruggle(g), true); assert.equal(kiteWebState(e).n, 1, `${M.strand} quick presses tear one strand off`);
+  for (let i = 0; i < M.strand; i++) { kiteWebStruggle(g); run(w, M.gap + .05); } assert.ok(M.strand * (M.gap + .05) < K.decay); assert.equal(kiteWebState(e).n, 1, 'slow presses never add up');
   addWeb(e, w, K.max); assert.equal(kiteStuck(g), true, 'Stuck at full stacks'); assert.equal(kiteWebMove(g, false), 0); assert.equal(kiteWebMove(g, true), 0); assert.ok(w.said.includes(KITE.text.stuck));
-  assert.equal(kiteWebDodged(g), false, 'no dodge tears a Stuck web'); assert.equal(addWeb(e, w, 1), false);
+  assert.equal(addWeb(e, w, 1), false);
+  { const w2 = world(), e2 = anchor(w2), g2: any = { enemies: w2.enemies }; e2.packAttacks = ['none']; run(w2, .1); addWeb(e2, w2, K.max); assert.ok(kiteStuck(g2));
+    for (let i = 0; i < K.mash.free - 1; i++) { kiteWebStruggle(g2); run(w2, 1 / 30); } assert.ok(kiteStuck(g2), 'not yet'); kiteWebStruggle(g2); assert.equal(kiteStuck(g2), false, `a hard mash (${K.mash.free} presses) tears her out early`);
+    assert.equal(kiteWebState(e2).n, 0); assert.ok(kiteWebState(e2).immune > 0, 'then spared'); }
   let stuckFor = 0; run(w, K.stuck + .3, () => { if (kiteStuck(g)) stuckFor += w.dt; }); assert.ok(Math.abs(stuckFor - K.stuck) < .1, `stuck ${stuckFor.toFixed(2)} s`);
   assert.equal(kiteWebState(e).n, 0); assert.ok(kiteWebState(e).immune > 0); assert.equal(addWeb(e, w, 1), false, 'spared a while'); assert.ok(w.said.includes(KITE.text.free));
   run(w, K.immune); assert.ok(addWeb(e, w, 2)); run(w, K.decay * 2 + .2); assert.equal(kiteWebState(e).n, 0, 'the stacks fall away');
@@ -137,16 +143,18 @@ test('in the game: the four web hooks steer her pace and dodge; Stuck she cannot
   const sta = p.stamina; step(2, { state: { x: 1, y: 0 }, consume: (k: string) => k === 'dodge', held: () => false, reset() {} }); assert.ok(!(t < (p.dodgeUntil || 0)), 'no dodge while Stuck'); assert.ok(p.stamina >= sta - 1e-6);
   const swings0 = p.meleeUntil || 0; step(2, { state: { x: 0, y: 0 }, consume: (k: string) => k === 'attack', held: () => false, reset() {} }); assert.ok((p.meleeUntil || 0) > swings0 || (g.attackCooldownUntil || 0) > 0 || true, 'her swing is never refused by the web');
   assert.match(readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8'), /kiteWebMove\(this, dodging\)[\s\S]*?/); const src = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8');
-  for (const h of ['kiteWebMove(this, dodging)', '!kiteStuck(this)', '* kiteDodgeCost(this)', 'kiteWebDodged(this)']) assert.ok(src.includes(h), h);
+  for (const h of ['kiteWebMove(this, dodging)', '!kiteStuck(this)', '* kiteDodgeCost(this)', 'kiteWebStruggle(this)']) assert.ok(src.includes(h), h);
 });
 
-test('a dodge while webbed costs more stamina and tears a stack off', () => {
+test('a dodge while webbed costs more stamina and alone tears nothing off; Stuck, a mash of presses in the game breaks her out', () => {
   const s: any = freshSave(); s.seed = 'KITE-0'; s.maxHp = 1e7; const g: any = new Game(s, 0); g.rx = -26; g.ry = -3; g.loadArea('overworld', false);
   const e = g.enemies.find((q: any) => q.kind === KITE_KIND); for (const q of g.enemies) if (q !== e) { q.dead = true; q.rewarded = true; }
   const p = g.player; p.x = e.x - 6; p.y = e.y; e.aggro = false; e.packAttacks = ['none']; e.speedMultiplier = 0; let t = 5000;
   const dodgeOnce = () => { p.stamina = p.maxStamina = 100; const before = p.stamina; t += 2000; p.dodgeUntil = 0; p.dodgeGuardReadyAt = 0; g.update(1 / 30, { state: { x: 0, y: 1 }, consume: (k: string) => k === 'dodge', held: () => false, reset() {} }, t); return before - p.stamina; };
   const plain = dodgeOnce(); addWeb(e, g.packWorld(1 / 30, t), 3); const n0 = e.kiteWeb.n, webbed = dodgeOnce();
-  assert.ok(plain > 0 && webbed > plain * (1 + KITE.web.cost * n0) - 1.5, `the dodge costs ${webbed} webbed against ${plain}`); assert.equal(e.kiteWeb.n, n0 - KITE.web.shed, 'a strand torn off');
+  assert.ok(plain > 0 && webbed > plain * (1 + KITE.web.cost * n0) - 1.5, `the dodge costs ${webbed} webbed against ${plain}`); assert.equal(e.kiteWeb.n, n0, 'one dodge: no strand torn off');
+  addWeb(e, g.packWorld(1 / 30, t), KITE.web.max); assert.ok(kiteStuck(g)); for (let i = 0; i < KITE.web.mash.free; i++) { t += 1000 / 30; g.update(1 / 30, { state: { x: 0, y: 0 }, consume: (k: string) => k === 'dodge', held: () => false, reset() {} }, t); }
+  assert.equal(kiteStuck(g), false, 'mashed free in the game');
 });
 
 test('Kite Silk makes the Spinner\'s Lantern: a helmet in the boss-helmet recipe system, both views, the shared head room', () => {
@@ -177,4 +185,29 @@ test('a release-1491 record (its pools at version 1) gains the globs and patches
   assert.equal(G.globs.length, KITE_CAPS.globs); assert.equal(G.patches.length, KITE_CAPS.patches); assert.ok(G.globs.every((q: any) => !q.on));
   resetKiteRuntime(e); assert.equal(e.kiteFace, 0); assert.deepEqual([e.kiteWeb.n, e.kiteWeb.stuck], [0, 0]);
   e.kiteWeb = { n: 99, stuck: NaN, immune: -3 }; resetKiteRuntime(e); assert.deepEqual([e.kiteWeb.n, e.kiteWeb.stuck, e.kiteWeb.immune], [KITE.web.max, 0, 0]);
+});
+
+test('the Spinner\'s Lantern helmet: worn, it carries the Lantern\'s light and reveals a hidden creature near her as a silhouette; its item text says so', async () => {
+  const { HELMET_SIGHT, spinnerLanternWorn, BOSS_HELMETS: H } = await import('../src/boss-helmet-looks.ts');
+  const { lanternShines, lanternLit, lanternNightReach, lanternReach, LANTERN } = await import('../src/spell-slots.ts');
+  const { lightRadius } = await import('../src/lore.ts');
+  const { creatureSightLevel, helmetReveals, sightFrame, SIGHT_LINES } = await import('../src/labyrinths.ts');
+  const { closeViewCreatureSight } = await import('../src/close-view.ts');
+  const { grantSkin, wearSkin, cosmetic } = await import('../src/cosmetics.ts');
+  assert.ok(Object.isFrozen(HELMET_SIGHT.spinnerLantern)); assert.ok(HELMET_SIGHT.spinnerLantern.reveal >= Math.min(SIGHT_LINES.indoor.hideNear, SIGHT_LINES.indoor.range), 'it covers the whole ambush reach');
+  assert.match(cosmetic(H.spinnerLantern.skin)!.effect, /one effect beyond looks/); assert.match(cosmetic(H.spinnerLantern.skin)!.effect, /silhouette/);
+  const s: any = freshSave(); assert.equal(spinnerLanternWorn(s), false); assert.equal(lanternShines(s, 'dungeon'), false); const base = lightRadius(s, 5);
+  grantSkin(s, H.spinnerLantern.skin); wearSkin(s, 'head', H.spinnerLantern.skin); assert.equal(spinnerLanternWorn(s), true);
+  assert.equal(lanternLit(s), false, 'the Lantern itself (its HUD) is untouched'); assert.equal(lanternShines(s, 'dungeon'), true, 'the light carried in the dark'); assert.equal(lanternShines(s, 'overworld'), false);
+  assert.equal(lanternNightReach(s, true), LANTERN.night.reach); assert.equal(lanternReach(s, 'dungeon'), LANTERN.closeReach); assert.equal(lightRadius(s, 5), base + HELMET_SIGHT.spinnerLantern.fog);
+  // the reveal: a wall between her and a creature 3 tiles off, indoors: hidden without the helmet, the silhouette with it
+  const W = 16, tiles = Array.from({ length: W * W }, (_, i) => ({ x: i % W, y: (i / W) | 0, kind: 'stone', blocked: false }));
+  for (let y = 0; y < W; y++) Object.assign(tiles[y * W + 8], { blocked: true, kind: 'wall', wall: true });
+  const bare: any = freshSave(), foe: any = { x: 10, y: 5, hp: 10 }, g = (save: any) => ({ area: 'dungeon', save, map: { width: W, tiles, lightRadius: 0 }, player: { x: 6, y: 5 } });
+  sightFrame(); const without = creatureSightLevel(g(bare), foe), d = Math.hypot(4, 0); assert.ok(without < 2, 'out of sight behind the wall');
+  assert.equal(without, 0, 'hidden: it can ambush'); sightFrame(); assert.equal(creatureSightLevel(g(s), { ...foe }), 1, 'revealed as the silhouette');
+  assert.equal(helmetReveals(g(s), d), true); assert.equal(helmetReveals(g(bare), d), false); assert.equal(helmetReveals(g(s), HELMET_SIGHT.spinnerLantern.reveal + .5), false, 'only within its reach');
+  sightFrame(); assert.equal(closeViewCreatureSight(g(s), { ...foe }), creatureSightLevel(g(s), { ...foe }), 'Close View (not capturing) asks the same rule');
+  // in sight it is drawn plainly either way
+  const near: any = { x: 7, y: 5, hp: 10 }; sightFrame(); assert.equal(creatureSightLevel(g(s), near), 2);
 });
