@@ -23,6 +23,7 @@ import { isStormwheel } from './stormwheel.ts';
 import { isSidelong } from './sidelong.ts';
 import { cosmetic, ownsSkin, grantSkin, wearSkin, COSMETIC_GLASS, cosmeticType } from './cosmetics.ts';
 import { cosmeticGateOpen, cosmeticGateLabel } from './cosmetic-gate.ts';
+import { BOSS_HELMET_RECIPES } from './boss-helmet-looks.ts'; // (data only) a material that makes a helmet names it in its notice
 
 // per material: the boss, its words, what a later kill leaves (`every`), what the first kill leaves on top of its own hook's (`first`)
 export const BOSS_MATERIALS = Object.freeze({
@@ -36,9 +37,9 @@ export const BOSS_MATERIALS = Object.freeze({
   // the boss cosmetics separately); it waits in the Pack, and a recipe naming `mortarKeystone` is all a future cosmetic needs.
   mortarKeystone: Object.freeze({ boss: 'wallwright', name: 'Mortar Keystone', word: 'mortar keystone', every: 1, first: 1, awaits: 'recipe',
     text: 'A Mortar Keystone: the wedge from the Wallwright\'s last arch, its mortar still wet in the joints.' }),
-  // the Kitefather (2026-12-28): its Kite Silk on every kill, the first too. No cosmetic uses it yet (`pending`: Tim's call what it makes);
-  // it waits in save.materials for one
-  kiteSilk: Object.freeze({ boss: 'kitefather', name: 'Kite Silk', word: 'kite silk', every: 1, first: 1, pending: true,
+  // the Kitefather (2026-12-28): its Kite Silk on every kill, the first too; it makes the Spinner's Lantern helmet (boss-helmet-looks.ts
+  // BOSS_HELMET_RECIPES, the rework of 2026-12-28)
+  kiteSilk: Object.freeze({ boss: 'kitefather', name: 'Kite Silk', word: 'kite silk', every: 1, first: 1,
     text: 'Kite Silk: a strip of a cut kite, edged like a razor, a thread of its tether\'s glow still in it.' }),
   // the Gnomon (2026-12-28; the catalogue's W7: "a Gnomon Glass drop on the first kill"): one on the first kill and one on every kill after
   // It makes the Gnomon Glass weapon skins (2026-12-28: cosmetics.ts COSMETIC_GLASS, BOSS_SKIN_RECIPES below)
@@ -90,7 +91,8 @@ export function bossMaterialDrop(save, e, first = false) {
   e.bossMatPaid = true; const m = (save.materials ||= {}); m[k] = have(save, k) + n;
   return { material: k, count: n, title: TITLES[boss], detail: `${n === 1 ? M.text : `${n} ${M.word}s.`} You have ${m[k]} (${craftHint(k)})` };
 }
-const craftHint = (k) => { const id = Object.keys(BOSS_SKIN_RECIPES).find((r) => BOSS_SKIN_RECIPES[r][k]); const s = id ? cosmetic(id) : null; return s ? `${BOSS_SKIN_RECIPES[id][k]} make the ${s.name}: Pack → Wardrobe, ${cosmeticType(s.type)?.slot === 'primary' ? 'Weapons' : 'Armour'}` : 'a crafting material'; };
+const craftHint = (k) => { const id = Object.keys(BOSS_SKIN_RECIPES).find((r) => BOSS_SKIN_RECIPES[r][k]); const s = id ? cosmetic(id) : null; if (s) return `${BOSS_SKIN_RECIPES[id][k]} make the ${s.name}: Pack → Wardrobe, ${cosmeticType(s.type)?.slot === 'primary' ? 'Weapons' : 'Armour'}`;
+  const hid = Object.keys(BOSS_HELMET_RECIPES).find((r) => BOSS_HELMET_RECIPES[r][k]), h = hid ? cosmetic(hid) : null; return h ? `${BOSS_HELMET_RECIPES[hid][k]} make the ${h.name}: Pack → Wardrobe, Head` : 'a crafting material'; };
 
 // What a recipe needs, as words ("5 net fragment, 12 cinder iron, 6 lumen dust"), and what is still missing.
 export const recipeText = (id) => Object.entries(BOSS_SKIN_RECIPES[id] || {}).map(([k, n]) => `${n} ${wordOf(k)}`).join(', ');
