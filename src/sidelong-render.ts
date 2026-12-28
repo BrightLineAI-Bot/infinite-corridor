@@ -201,6 +201,8 @@ function vignette(ctx, w, h, k) {
 // `yaw`: Close View's camera yaw, NaN in the Standard View. `g`: the game (its player, enemies, save and presentation).
 export function drawSidelongView(ctx, g, w, h, now, yaw = NaN) {
   const p = g?.player; if (!p || !Array.isArray(g.enemies)) return false; const quiet = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), t = quiet ? 0 : now / 1000;
+  const eye = hasEcho(g.save, CORNER_EYE_ECHO_ID); let here = eye; if (!here) for (const e of g.enemies) if (isSidelong(e) && !e.dead) { here = true; break; }
+  if (!here) return false; // no Sidelong and no Corner of the Eye: the ordinary view is untouched (not even a save and restore)
   let drew = false; ctx.save();
   for (const e of g.enemies) { if (!isSidelong(e) || e.dead) continue;
     if (e.sdlDark > .02) { vignette(ctx, w, h, clamp01(e.sdlDark)); drew = true; }
@@ -211,7 +213,7 @@ export function drawSidelongView(ctx, g, w, h, now, yaw = NaN) {
       else if (q.kind === "ring") { const d = screenDir(e.x - p.x, e.y - p.y, yaw); edgeArrow(ctx, w, h, d.x, d.y, len, D.arrow, a, k); drew = true; }
       else if (q.kind === "band") { const ux = Math.cos(q.a), uy = Math.sin(q.a); for (let sd = -1; sd <= 1; sd += 2) { const d = screenDir(-uy * sd, ux * sd, yaw); edgeArrow(ctx, w, h, d.x, d.y, len, D.arrow, a, k); } drew = true; } } }
   // Corner of the Eye: foes behind her, marked at the edge
-  if (hasEcho(g.save, CORNER_EYE_ECHO_ID)) { const L = g.save?.lastAim, lx = Number(L?.x) || 0, ly = Number(L?.y) || 1, lm = Math.hypot(lx, ly) || 1; let n = 0;
+  if (eye) { const L = g.save?.lastAim, lx = Number(L?.x) || 0, ly = Number(L?.y) || 1, lm = Math.hypot(lx, ly) || 1; let n = 0;
     for (const e of g.enemies) { if (n >= CORNER_EYE.markers) break; if (e.dead || e.ambient || e.passiveBehavior || e.friendly || e.hidden || e.astralAllyOf || !(e.hp > 0)) continue;
       const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d > CORNER_EYE.reach || d < .5 || (dx * lx + dy * ly) / (d * lm) > CORNER_EYE.behind) continue;
       const u = screenDir(dx, dy, yaw), P = edgePoint(w, h, u.x, u.y, V.inset * .5 + V.marker), r = V.marker * (1 - .4 * d / CORNER_EYE.reach);
