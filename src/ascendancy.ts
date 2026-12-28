@@ -359,7 +359,7 @@ export const RITE_ASCENT = Object.freeze({
   world: 1, worldKinds: ASCENDANCY.fallback,
   blowCeil: .8,
   beast: Object.freeze({ hp: .5, damage: .5, lead: 20, // lead: fed at least this many s before the three minutes, or no beast comes (no time to choose)
-    not: Object.freeze(["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "lodestarKeel", "astralWorm", "voidWalker", "crimsonTyrant"]) }),
+    not: Object.freeze(["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon", "lodestarKeel", "astralWorm", "voidWalker", "crimsonTyrant"]) }),
   messages: Object.freeze({
     dais: "A strange tree, wrong at the edges, motes of violet light rising from it. Touch it to begin the Rite of Ascendancy: feed its fire with the creatures you fell, as fast as you can within three minutes, and something will rise.",
     begin: "The Rite of Ascendancy begins. The strange tree catches fire, and fire rises round the edges of the land: feed it with every creature you fell until it burns at ×1.50.",

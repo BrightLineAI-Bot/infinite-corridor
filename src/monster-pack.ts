@@ -36,6 +36,8 @@ import { UNFOLDER_ATTACKS, UNFOLDER_MOVES, UNFOLDER_KIND } from "./unfolder.ts";
 import { unfolderFrame, installUnfolderKit, resetUnfolderRuntime, unfolderPoseDefaults } from "./unfolder-moves.ts"; // its runtime: its own frame, never the shared brain
 import { BELFRY_ATTACKS, BELFRY_MOVES, BELFRY_KIND } from "./belfry.ts"; // the Wandering Belfry (2026-12-27; the catalogue's W1)
 import { belfryFrame, installBelfryKit, resetBelfryRuntime, belfryPoseDefaults } from "./belfry-moves.ts"; // its runtime: its own frame, never the shared brain
+import { GNOMON_ATTACKS, GNOMON_MOVES, GNOMON_KIND } from "./gnomon.ts"; // the Gnomon (2026-12-28; the catalogue's W7)
+import { gnomonFrame, installGnomonKit, resetGnomonRuntime, gnomonPoseDefaults } from "./gnomon-moves.ts"; // its runtime: its own frame, never the shared brain
 import { KEEL_ATTACKS, KEEL_MOVES, KEEL_KIND } from "./lodestar-keel.ts"; // the Lodestar Keel (2026-12-28; the catalogue's W6)
 import { keelFrame, installKeelKit, resetKeelRuntime, keelPoseDefaults } from "./lodestar-keel-moves.ts"; // its runtime: its own frame, never the shared brain
 import { OCTO_ATTACKS, OCTO_MOVES, OCTO_NAME } from "./great-octopus.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
@@ -406,6 +408,7 @@ export const ATTACK_MODULES = {
   ...SKY_WHALE_ATTACKS, // Thunderbelly (sky-whale.ts; its own frame runs them: sky-whale-moves.ts)
   ...UNFOLDER_ATTACKS, // the Unfolder (unfolder.ts; its own frame runs them: unfolder-moves.ts)
   ...BELFRY_ATTACKS, // the Wandering Belfry (belfry.ts; its own frame runs them: belfry-moves.ts)
+  ...GNOMON_ATTACKS, // the Gnomon (gnomon.ts; its own frame runs them: gnomon-moves.ts)
   ...KEEL_ATTACKS, // the Lodestar Keel (lodestar-keel.ts; its own frame runs them: lodestar-keel-moves.ts)
   ...OCTO_ATTACKS, // the Aeromantle (great-octopus.ts; every other number is in OCTO)
   ...LEMUR_ATTACKS, // the lemurs (lemurs.ts; every other number is in LEMUR)
@@ -1443,6 +1446,15 @@ export const MONSTER_PACK = {
     palette: ["#6d6458", "#4f7a3a", "#3a2c22", "#9fd4ff"], render: "lodestarKeel", tags: ["beast", "flier", "construct"],
     lore: "A mountain hanging upside down in the sky, three levels over the ground, its point toward the earth. Its turf and a few stunted trees are on its underside's far side, the top, where its base should be; under it its roots hang loose like a beard; at the very tip, where a peak should be, one eye of lode-iron watches. Four fins of rock round its waist turn it into the wind. Where it hangs, the ground leans toward it, and anything iron feels it first.",
   },
+  // The Gnomon (2026-12-28; gnomon.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.gnomon), never an ordinary creature
+  // (prototypeOnly, unique); its Echo, Hour Stone, is its world-beast id's (echoes.ts ECHOES.gnomon), not the pack's.
+  gnomon: {
+    id: "gnomon", prototypeOnly: true, noEcho: true, name: "The Gnomon", epithet: "The Hand That Counts", unique: true,
+    stats: [420, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "walk", brain: "artillery",
+    attacks: [...GNOMON_MOVES], bossAttacks: [],
+    palette: ["#1d1b22", "#3a3540", "#ffcf6a", "#fff3cf"], render: "gnomon", tags: ["beast", "construct"],
+    lore: "A sundial the size of a tower: a black blade of stone leaning out of a ring of dial-marks, twelve squat hour stones standing round it, and circling it, low and fierce, a small sun it holds captive. Its shadow is the weapon. It sweeps the ground like the hand of a clock, and whoever lingers in it is counted: five, and the dark bites. It slams its blade down along its own shadow, calls the sun overhead to burn its foot clear, and hides it behind the blade to bring a midnight with one keyhole of light. Struck, its sun flinches and the clock stops; hurt badly, a second sun tears free and turns the other way.",
+  },
 
   pachy: {
     id: "pachy", name: "The Pachydomus", epithet: "The Dome That Waits", unique: true,
@@ -1613,6 +1625,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === SKY_WHALE_KIND ? whalePoseDefaults() : {}),
     ...(kind === UNFOLDER_KIND ? unfolderPoseDefaults() : {}),
     ...(kind === BELFRY_KIND ? belfryPoseDefaults() : {}),
+    ...(kind === GNOMON_KIND ? gnomonPoseDefaults() : {}),
     ...(kind === KEEL_KIND ? keelPoseDefaults() : {}),
     ...(kind === "greatOctopus" ? octoPoseDefaults() : {}),
     ...(kind === "lemur" ? lemurPoseDefaults() : {}),
@@ -1680,6 +1693,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === "greatOctopus") resetOctoRuntime(enemy); // the Aeromantle: no move or hold resumes; aloft it stays aloft; an ink cloud burns on
   if (isBruiserKin(enemy)) resetBruiserRuntime(enemy); // the Foundry Bailiffs: no move, hold or relay resumes; rounds, grenades and the sentry carry on
   if (enemy.kind === UNFOLDER_KIND) resetUnfolderRuntime(enemy); // the Unfolder: no move resumes; it closes and drifts; its marks, lines and walls go
+  if (enemy.kind === GNOMON_KIND) resetGnomonRuntime(enemy); // the Gnomon: no move or bite resumes; Umbra spent; its broken stones and Two Suns are kept
   if (enemy.kind === KEEL_KIND) resetKeelRuntime(enemy); // the Lodestar Keel: no move resumes; it hangs and drifts; its boulders, thorns and marks go; the slope rights itself
   if (enemy.kind === BELFRY_KIND) resetBelfryRuntime(enemy); // the Wandering Belfry: no move or hold resumes; its rings, bolts and stones go; its broken parts are kept
   if (enemy.kind === SKY_WHALE_KIND) resetWhaleRuntime(enemy); // Thunderbelly: no move resumes; it cruises (a sag climbs out); rockets, bombs and clouds carry on
@@ -5846,6 +5860,7 @@ export function updatePackMonster(e, w) {
   if (e.hitchHeld && hitchHolds(e, w.enemies)) return; // a host in the Hitchcrown's Crowned Lunge: the crown drives it (hitchcrown.ts)
   if (isLemur(e) && lemurFrame(e, s, w)) return; // the lemurs: their pools, limbs in the air and borrowed limbs' clocks (lemur-moves.ts)
   if (e.kind === UNFOLDER_KIND && unfolderFrame(e, s, w)) return; // the Unfolder: its drift, shell, moves and pools, all its own (unfolder-moves.ts); a retreat goes on to fleeStep
+  if (e.kind === GNOMON_KIND && gnomonFrame(e, s, w)) return; // the Gnomon: its suns, shadow, Umbra, moves and pools, all its own (gnomon-moves.ts); a retreat goes on to fleeStep
   if (e.kind === KEEL_KIND && keelFrame(e, s, w)) return; // the Lodestar Keel: its drift, slope, moves and pools, all its own (lodestar-keel-moves.ts); a retreat goes on to fleeStep
   if (e.kind === BELFRY_KIND && belfryFrame(e, s, w)) return; // the Wandering Belfry: its walk, parts, moves and pools, all its own (belfry-moves.ts); a retreat goes on to fleeStep
   if (e.kind === SKY_WHALE_KIND && whaleFrame(e, s, w)) return; // Thunderbelly: its flight, panels, moves and pools, all its own (sky-whale-moves.ts); a retreat goes on to fleeStep
@@ -6807,6 +6822,7 @@ installLemurKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLeng
 installAngelKit({ bodyRadius, damageOf, rayLength }); // the Skylands' angels (sky-angels.ts)
 installWhaleKit({ damageOf, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // Thunderbelly (sky-whale-moves.ts)
 installUnfolderKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Unfolder (unfolder-moves.ts): the world-boss pacing stretches its wind-ups
+installGnomonKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Gnomon (gnomon-moves.ts) likewise
 installBelfryKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Wandering Belfry (belfry-moves.ts) likewise
 installKeelKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Lodestar Keel (lodestar-keel-moves.ts) likewise
 installBruiserKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Foundry Bailiffs (bruiser-moves.ts) likewise

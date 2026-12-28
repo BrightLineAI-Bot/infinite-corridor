@@ -14,6 +14,7 @@
 import { isUnfolder } from './unfolder.ts';
 import { isBelfry } from './belfry.ts';
 import { isHoop } from './hoopwarden.ts';
+import { isGnomon } from './gnomon.ts';
 import { isKeel, KEEL_MATERIAL } from './lodestar-keel.ts';
 import { cosmetic, ownsSkin, grantSkin, wearSkin } from './cosmetics.ts';
 import { cosmeticGateOpen, cosmeticGateLabel } from './cosmetic-gate.ts';
@@ -26,13 +27,17 @@ export const BOSS_MATERIALS = Object.freeze({
     text: 'A Belfry Stone: dressed stone from its broken frame, still ringing faintly when struck.' }),
   hoopShard: Object.freeze({ boss: 'hoopwarden', name: 'Hoop Shard', word: 'hoop shard', every: 1, first: 1,
     text: 'A Hoop Shard: a curved length of the wheel\'s bronze rim, an eye-socket in it still warm.' }),
+  // the Gnomon (2026-12-28; the catalogue's W7: "a Gnomon Glass drop on the first kill"): one on the first kill and one on every kill after
+  // `pending`: no skin is made from it yet (a later cosmetics pass adds its recipe to BOSS_SKIN_RECIPES); it waits in the Pack until then
+  gnomonGlass: Object.freeze({ boss: 'gnomon', name: 'Gnomon Glass', word: 'gnomon glass', every: 1, first: 1, pending: true,
+    text: 'A Gnomon Glass: a lens of fused sand from under its sun, still warm, a sliver of shadow caught inside that turns when you turn it.' }),
   // the Lodestar Keel (2026-12-28; the catalogue's W6): one on the first kill and one on every kill after (lodestar-keel.ts KEEL_MATERIAL)
   // `pending`: no skin is made from it yet (a later cosmetics pass adds its recipe to BOSS_SKIN_RECIPES); it waits in the Pack until then
   lodeIron: Object.freeze({ boss: 'lodestarKeel', name: KEEL_MATERIAL.name, word: KEEL_MATERIAL.word, every: KEEL_MATERIAL.every, first: KEEL_MATERIAL.first, pending: KEEL_MATERIAL.pending, text: KEEL_MATERIAL.text }),
 });
-const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['lodestarKeel', isKeel]]);
+const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['gnomon', isGnomon], ['lodestarKeel', isKeel]]);
 const MATERIAL_OF = Object.freeze(Object.fromEntries(Object.entries(BOSS_MATERIALS).map(([k, m]) => [m.boss, k])));
-const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', lodestarKeel: 'THE LODESTAR KEEL COMES TO REST' });
+const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', gnomon: 'THE GNOMON\'S SUN GOES OUT', lodestarKeel: 'THE LODESTAR KEEL COMES TO REST' });
 
 // The recipes: the boss's own material (`boss`) and the common ones beside it, by save.materials key.
 export const BOSS_SKIN_RECIPES = Object.freeze({

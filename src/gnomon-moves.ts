@@ -1,0 +1,235 @@
+// The Gnomon's runtime (gnomon.ts holds every number). It runs its own frame (gnomonFrame, called by monster-pack.ts updatePackMonster
+// before the shared brain, which it never uses): its sun (or two) circling, the shadow they throw, Umbra on the Wayfarer and the Eclipse
+// Bite, its moves, Two Suns at half health, its hour stones and its pools. Every blow is marked first: the bite's closing ring, Noon's
+// disc, the strike's line (its own shadow), the stones' flare; Midnight's keyhole of light is marked as the dark comes.
+//
+// It stands where it was met (the dial is its ground); only a retreat moves it (monster-pack.ts fleeStep). Bounded for the phone: its
+// pools are made once on the creature (e.gnoFx, GNOMON_CAPS: 6 marks, 6 bolts, 10 bursts); the twelve stones are a fixed list of crack
+// counts (e.gnoCracks) and a mask (e.gnoBroken); a move's working record (e.gnoRun.d) is made once and reused; nothing is allocated per
+// frame. Every choice is hashed from its id and its move count: no Math.random. A reload resumes no move and no bite
+// (resetGnomonRuntime): Umbra is spent, its suns keep their places, its broken stones stay broken, and Two Suns is read from its health.
+//
+// The pose contract the art reads (gnomon-rig.ts; never timing): e.gnoSunA / e.gnoSun2A (the suns' angles round the foot), e.gnoTwo
+// (0..1 the second sun), e.gnoLeanA (the blade's lean azimuth), e.gnoTip (0..1 tipped flat) with e.gnoTipA (toward), e.gnoNoon (0..1 the
+// sun overhead), e.gnoHide (0..1 the sun behind the blade), e.gnoDark (0..1 Midnight's dark), e.gnoFlare (a bit a stone flaring),
+// e.gnoBroken (a bit a broken stone), e.gnoUmbra (her stacks), e.gnoStall (s the clock stands), e.gnoLight (she stands in the light),
+// e.gnoMove.
+import { hashSeed } from "./random.ts";
+import { GNOMON, UMBRA, GNOMON_ATTACKS, GNOMON_CAPS, GNOMON_WEIGHTS, GNOMON_CHOSEN, isGnomon } from "./gnomon.ts";
+
+const TAU = Math.PI * 2, U = GNOMON, A_ = (id) => GNOMON_ATTACKS[id];
+const hyp = (x, y) => Math.sqrt(x * x + y * y);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const frac = (key) => (hashSeed(key) % 1000) / 1000;
+const ease = (v, to, k) => (Number(v) || 0) + (to - (Number(v) || 0)) * Math.min(1, k);
+let K = null; // monster-pack.ts hands over its helpers once (damageOf, windupScale)
+export function installGnomonKit(kit) { K = kit; }
+
+// ---------------------------------------------------------------- the pools (one allocation, on first sight)
+export const GNO_FX_VERSION = 1;
+function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
+const freshMark = () => ({ on: false, kind: "", x: 0, y: 0, a: 0, r: 0, warn: 0, total: 0, t: 0 });
+const freshBolt = () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, t: 0 });
+const freshBurst = () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, a: 0, t: 0, total: 0 });
+export function gnomonPools(e) {
+  if (e.gnoFx && e.gnoFx.v === GNO_FX_VERSION && Array.isArray(e.gnoFx.bolts)) return e.gnoFx;
+  const C = GNOMON_CAPS; e.gnoFx = { v: GNO_FX_VERSION, clock: 0, marks: poolOf(C.marks, freshMark), bolts: poolOf(C.bolts, freshBolt), bursts: poolOf(C.bursts, freshBurst) };
+  return e.gnoFx;
+}
+const takeIndex = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return i; return -1; };
+export function gnomonLive(e, kind) { const L = e?.gnoFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on) n++; return n; }
+function burst(Fx, kind, x, y, r, total, a = 0) { const i = takeIndex(Fx.bursts); if (i < 0) return; const q = Fx.bursts[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.r = r; q.a = a; q.t = 0; q.total = total; }
+function mark(Fx, kind, x, y, o) { const i = takeIndex(Fx.marks); if (i < 0) return -1; const q = Fx.marks[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.a = o.a ?? 0; q.r = o.r ?? 0; q.warn = o.warn ?? 0; q.total = o.total ?? q.warn; q.t = 0; return i; }
+function clearMove(e) { const Fx = e.gnoFx; if (Fx) for (const q of Fx.marks) if (q.kind !== "bite") q.on = false; }
+export function clearGnomonPools(e) { const Fx = e.gnoFx; if (!Fx) return; for (const k of ["marks", "bolts", "bursts"]) for (const q of Fx[k]) q.on = false; }
+
+// ---------------------------------------------------------------- the pose contract's rest; the run record; a reload
+export const gnomonPoseDefaults = () => ({ gnoSunA: -Math.PI / 2, gnoSun2A: Math.PI / 2, gnoTwo: 0, gnoLeanA: NaN, gnoTip: 0, gnoTipA: 0, gnoNoon: 0, gnoHide: 0, gnoDark: 0, gnoFlare: 0, gnoBroken: 0, gnoCracks: null,
+  gnoUmbra: 0, gnoStall: 0, gnoLight: true, gnoMove: null, gnoShake: 0, gnoOver: 0 });
+const freshRun = () => ({ v: 1, move: null, phase: null, mt: 0, total: 0, seq: 0, cd: {}, gap: U.first, last: null, fight: 0, two: false, hpLast: NaN, pool: 0, bites: 0,
+  bite: { on: false, x: 0, y: 0, t: 0, mark: -1 }, d: { tx: 0, ty: 0, a: 0, k: 0, n: 0, hit: false, ring: -1, cx: 0, cy: 0, ka: 0, kr: 0, fired: 0, list: [-1, -1, -1] } });
+export function gnomonRunOf(e) { if (!e.gnoRun || e.gnoRun.v !== 1 || !e.gnoRun.d || !e.gnoRun.bite) e.gnoRun = freshRun(); return e.gnoRun; }
+// A reload (monster-pack.ts resetPackRuntime): no move or bite resumes; its marks, bolts and bursts go; Umbra is spent and the clock
+// runs; its suns keep their angles, its broken stones stay broken, and Two Suns is read from its health.
+export function resetGnomonRuntime(e) {
+  const r = gnomonRunOf(e); if (r.move) endMove(e, r); r.bite.on = false; r.bite.mark = -1; r.gap = Math.max(r.gap, U.first); r.hpLast = Number(e.hp) || 0; r.pool = 0; clearGnomonPools(e);
+  Object.assign(e, { gnoTip: 0, gnoNoon: 0, gnoHide: 0, gnoDark: 0, gnoFlare: 0, gnoUmbra: 0, gnoStall: 0, gnoMove: null, gnoShake: 0 });
+  if (!Number.isFinite(e.gnoSunA)) e.gnoSunA = -Math.PI / 2; if (!Number.isFinite(e.gnoSun2A)) e.gnoSun2A = e.gnoSunA + Math.PI; return e;
+}
+
+// ---------------------------------------------------------------- damage and pacing
+export function gnomonDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
+const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
+function hurt(e, w, id, opts = null) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, gnomonDmg(e, id), opts || { source: id }); }
+
+// ---------------------------------------------------------------- the geometry: the shadow, the suns, the stones
+// The shadow of a sun at angle `a` round the foot: the quad from the foot away from it. Point (x, y) (as e.x / e.y) inside it?
+export function inShadow(e, a, x, y) {
+  const S = U.shadow, dx = Math.cos(a + Math.PI), dy = Math.sin(a + Math.PI), rx = x - e.x, ry = y - e.y, along = rx * dx + ry * dy; if (along < 0 || along > S.length) return false;
+  return Math.abs(-rx * dy + ry * dx) <= S.half0 + (S.half1 - S.half0) * along / S.length;
+}
+// Sun `which` (0, 1)'s point on the ground (as e.x / e.y), into `out`: on its orbit, drawn in to the foot at Noon and behind the blade at Midnight.
+export function sunAt(e, which, out) {
+  const a = which ? Number(e.gnoSun2A) || 0 : Number(e.gnoSunA) || 0, r = U.sun.orbit * (1 - Math.max(Number(e.gnoNoon) || 0, (Number(e.gnoHide) || 0) * .9));
+  out.x = e.x + Math.cos(a) * r; out.y = e.y + Math.sin(a) * r; return out;
+}
+// Hour stone `i`'s place (as e.x / e.y): the ring round the foot, the first at twelve o'clock (north), kept inside the section.
+export function stoneAt(e, i, out, size = U.dial.size) {
+  const a = -Math.PI / 2 + i * TAU / U.dial.stones, lo = U.dial.inset, hi = size - 1 - U.dial.inset;
+  out.x = clamp(e.x + Math.cos(a) * U.dial.ring, lo, hi); out.y = clamp(e.y + Math.sin(a) * U.dial.ring, lo, hi); return out;
+}
+export const stoneBroken = (e, i) => !!((Number(e?.gnoBroken) || 0) & (1 << i));
+function cracksOf(e) { if (!Array.isArray(e.gnoCracks) || e.gnoCracks.length !== U.dial.stones) e.gnoCracks = new Array(U.dial.stones).fill(0); return e.gnoCracks; }
+// How many of its shadows cover (x, y) now (0, 1 or 2), Noon's disc and Midnight's dark as they stand.
+const PT = { x: 0, y: 0 }, P2 = { x: 0, y: 0 };
+export function shadowsOver(e, x, y) {
+  const r = e.gnoRun, m = r?.move, ph = r?.phase;
+  if (m === "gnoMidnight" && ph === "active") { const d = r.d; if (hyp(x - d.cx - Math.cos(d.ka) * d.kr, y - d.cy - Math.sin(d.ka) * d.kr) <= U.midnight.hole) return 0; return hyp(x - e.x, y - e.y) <= U.midnight.radius ? 3 : 0; } // 3: the dark
+  if (m === "gnoNoon" && ph === "windup") return hyp(x - e.x, y - e.y) <= U.noon.radius ? 1 : 0;
+  let n = inShadow(e, Number(e.gnoSunA) || 0, x, y) ? 1 : 0; if (r?.two && inShadow(e, Number(e.gnoSun2A) || 0, x, y)) n++; return n;
+}
+export const midnightHole = (e) => { const d = e?.gnoRun?.d; if (!d || e.gnoRun.move !== "gnoMidnight") return null; P2.x = d.cx + Math.cos(d.ka) * d.kr; P2.y = d.cy + Math.sin(d.ka) * d.kr; return P2; };
+
+// ---------------------------------------------------------------- blows on its sun and stones (gnomon-hooks.ts gnomonSwing; and from range)
+// `amount` of a blow on the sun fills its stagger pool; full, the sun flinches and the clock stalls. Returns true when it stalled.
+export function gnomonSunStruck(e, amount, say = null) {
+  const r = gnomonRunOf(e), cap = Math.max(1, U.sun.pool * (Number(e.maxHp) || 1)); if (!(amount > 0) || e.dead || (Number(e.gnoStall) || 0) > 0) return false;
+  r.pool += amount; if (r.pool < cap) return false; r.pool = 0; e.gnoStall = U.sun.stall; const Fx = gnomonPools(e); sunAt(e, 0, PT); burst(Fx, 2, PT.x, PT.y, 1.3, .6); if (say) say(U.text.stall); return true;
+}
+// A swing near hour stone `i` cracks it; `cracks` break it (it fires no more). Returns true when it broke.
+export function gnomonStoneStruck(e, i, say = null) {
+  if (stoneBroken(e, i) || e.dead) return false; const c = cracksOf(e); c[i] = (Number(c[i]) || 0) + 1; const Fx = gnomonPools(e), size = Number(e.gnoSize) || U.dial.size; stoneAt(e, i, PT, size);
+  if (c[i] < U.dial.cracks) { burst(Fx, 4, PT.x, PT.y, .5, .25); return false; }
+  e.gnoBroken = (Number(e.gnoBroken) || 0) | (1 << i); burst(Fx, 3, PT.x, PT.y, 1, .6); if (say) say(U.text.stone); return true;
+}
+
+// ---------------------------------------------------------------- every frame
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.ts's fleeStep carries it home).
+export function gnomonFrame(e, s, w) {
+  const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
+  const Fx = gnomonPools(e), r = gnomonRunOf(e); Fx.clock += dt; e.gnoSize = Number(w.width) || U.dial.size;
+  if (!Number.isFinite(e.gnoSunA)) Object.assign(e, gnomonPoseDefaults());
+  if (!Number.isFinite(e.gnoLeanA)) e.gnoLeanA = (hashSeed(`${e.id}:gno:lean`) % 360) * Math.PI / 180;
+  if (!(Number(e.bodyRadius) >= U.radius)) e.bodyRadius = U.radius; cracksOf(e);
+  tickPools(e, Fx, w, dt);
+  if (e.dead) { if (r.move) endMove(e, r); r.bite.on = false; clearGnomonPools(e); e.gnoTip = ease(e.gnoTip, 1, dt * 1.2); e.gnoTipA = Number(e.gnoSunA) + Math.PI; e.gnoNoon = 0; e.gnoHide = ease(e.gnoHide, 1, dt); e.gnoDark = 0; e.foldTaken = 1; return true; }
+  e.hitFlash = Math.max(0, (Number(e.hitFlash) || 0) - dt); e.recoil = 0; e.hitStun = 0; // stone does not flinch: only its sun does
+  const p = w.player, share = e.maxHp > 0 ? clamp((Number(e.hp) || 0) / e.maxHp, 0, 1) : 1;
+  // blows from range: a share goes to its sun (a ranged build strikes the sun as it passes)
+  let hp = Number(e.hp) || 0; if (!Number.isFinite(r.hpLast)) r.hpLast = hp;
+  if (hp < r.hpLast && r.hpLast > 0 && hyp(p.x - e.x, p.y - e.y) > U.sun.rangedFrom) gnomonSunStruck(e, (r.hpLast - hp) * U.sun.ranged, w.say);
+  r.hpLast = hp;
+  // Two Suns: from half health (read from its health, so a load or a pursuit is in the same phase)
+  if (!r.two && share <= U.two.at) { r.two = true; e.gnoSun2A = (Number(e.gnoSunA) || 0) + Math.PI;
+    if (r.fight > 0) { if (r.move) endMove(e, r); r.gap = Math.max(r.gap, U.two.stagger); sunAt(e, 1, PT); burst(Fx, 2, PT.x, PT.y, 2, .9); w.shake?.(.12, .5); w.say?.(U.text.two); } }
+  e.gnoTwo = ease(e.gnoTwo, r.two ? 1 : 0, dt * 1.5);
+  if (e.fleeTo || e.retreating) { if (r.move) endMove(e, r); r.bite.on = false; clearGnomonPools(e); e.gnoUmbra = 0; e.gnoDark = ease(e.gnoDark, 0, dt * 3); e.gnoTip = ease(e.gnoTip, 0, dt * 2); e.gnoNoon = ease(e.gnoNoon, 0, dt * 2); e.gnoHide = ease(e.gnoHide, .6, dt); e.foldTaken = 1; return !e.fleeTo; }
+  const roused = wake(e, w);
+  // the clock: its suns circle (a stalled clock stands)
+  const stalled = (Number(e.gnoStall) || 0) > 0; if (stalled) e.gnoStall = Math.max(0, e.gnoStall - dt);
+  if (!stalled && r.move !== "gnoStrike") { e.gnoSunA = ((Number(e.gnoSunA) || 0) + U.sun.rate * dt) % TAU; if (r.two) e.gnoSun2A = ((Number(e.gnoSun2A) || 0) + U.two.rate2 * dt) % TAU; }
+  if (roused) { r.fight += dt; for (const id in r.cd) if (r.cd[id] > 0) r.cd[id] = Math.max(0, r.cd[id] - dt); }
+  // Umbra: built in its shadow, lost in the light; at its top the shadow bites
+  const n = shadowsOver(e, p.x, p.y); e.gnoLight = n === 0;
+  e.foldTaken = n === 0 ? U.taken.light : U.taken.shadow; // her blows from the light land twice (hit-cast-passives.ts vulnScale and game.ts's melee path read it)
+  if (roused && p.hp > 0 && !stalled && !r.bite.on) { const rate = n === 3 ? UMBRA.midnight : n === 2 ? UMBRA.overlap : n === 1 ? UMBRA.shade : -UMBRA.clear;
+    e.gnoUmbra = clamp((Number(e.gnoUmbra) || 0) + rate * dt, 0, UMBRA.max);
+    if (e.gnoUmbra >= UMBRA.max) { e.gnoUmbra = 0; r.bite.on = true; r.bite.x = p.x; r.bite.y = p.y; r.bite.t = A_("gnoBite").windup; r.bites++; r.bite.mark = mark(Fx, "bite", p.x, p.y, { r: UMBRA.radius, warn: r.bite.t }); w.say?.(U.text.bite); } }
+  if (r.bite.on) { r.bite.t -= dt; if (r.bite.t <= 0) { r.bite.on = false; const q = r.bite.mark >= 0 ? Fx.marks[r.bite.mark] : null; if (q && q.kind === "bite") q.on = false; r.bite.mark = -1; burst(Fx, 1, r.bite.x, r.bite.y, UMBRA.radius * 1.3, .45);
+    if (p.hp > 0 && hyp(p.x - r.bite.x, p.y - r.bite.y) <= UMBRA.radius) hurt(e, w, "gnoBite"); } }
+  // its moves
+  if (r.move) runMove(e, r, s, w, p, dt);
+  else { e.gnoTip = ease(e.gnoTip, 0, dt * 2.5); e.gnoNoon = ease(e.gnoNoon, 0, dt * 3); e.gnoHide = ease(e.gnoHide, 0, dt * 3); e.gnoDark = ease(e.gnoDark, 0, dt * 3); e.gnoFlare = 0;
+    if (roused) { r.gap = Math.max(0, r.gap - dt); if (r.gap <= 0) pickMove(e, r, s, w, p); } }
+  { const bx = p.x - e.x, by = p.y - e.y; e.gnoOver = ease(e.gnoOver, by < .6 && by > -6.5 && Math.abs(bx) < 3 ? 1 : 0, dt * 4); } // presentation: she is behind the blade (both views draw it see-through)
+  e.gnoShake = ease(e.gnoShake, 0, dt * 4); if (p.x !== e.x) e.facingX = p.x >= e.x ? 1 : -1;
+  e.gnoMove = r.move; return true;
+}
+function wake(e, w) { if (!e.aggro && w.player.hp > 0 && hyp(w.player.x - e.x, w.player.y - e.y) <= U.sight) e.aggro = true; return !!e.aggro; }
+
+// ---------------------------------------------------------------- choosing a move
+// The shadow line she stands near (for the Sundial Strike): the sun's angle whose shadow she is within `near` of, or NaN.
+export function strikeLine(e, x, y) {
+  const S = U.strike; for (let k = 0; k < (e.gnoRun?.two ? 2 : 1); k++) { const a = (k ? Number(e.gnoSun2A) : Number(e.gnoSunA)) || 0, dx = Math.cos(a + Math.PI), dy = Math.sin(a + Math.PI), rx = x - e.x, ry = y - e.y, along = rx * dx + ry * dy;
+    if (along >= -.5 && along <= S.length && Math.abs(-rx * dy + ry * dx) <= S.near) return a + Math.PI; }
+  return NaN;
+}
+const unbroken = (e) => { let n = 0; for (let i = 0; i < U.dial.stones; i++) if (!stoneBroken(e, i)) n++; return n; };
+export function moveAllowed(e, r, id, T) {
+  if (id === "gnoStrike") return Number.isFinite(strikeLine(e, T.x, T.y));
+  if (id === "gnoStones") return unbroken(e) > 0;
+  return true;
+}
+const READY = new Array(GNOMON_CHOSEN.length);
+function pickMove(e, r, s, w, T) {
+  let n = 0, sum = 0; const d = hyp(T.x - e.x, T.y - e.y);
+  for (const id of GNOMON_CHOSEN) { if ((r.cd[id] || 0) > 0) continue; const a = A_(id); if (d < a.range[0] || d > a.range[1]) continue; if (e.packAttacks && !e.packAttacks.includes(id)) continue; if (!moveAllowed(e, r, id, T)) continue; READY[n++] = id; }
+  if (!n) { r.gap = .3; return false; }
+  for (let i = 0; i < n; i++) if (READY[i] !== r.last || n === 1) sum += GNOMON_WEIGHTS[READY[i]] || 1;
+  let k = frac(`${e.id}:gno:pick:${r.seq}`) * sum, id = READY[0];
+  for (let i = 0; i < n; i++) { if (READY[i] === r.last && n > 1) continue; k -= GNOMON_WEIGHTS[READY[i]] || 1; if (k < 0) { id = READY[i]; break; } }
+  startMove(e, r, s, w, T, id); return true;
+}
+function startMove(e, r, s, w, T, id) {
+  r.move = id; r.phase = "windup"; r.mt = r.total = windup(e, s, id); r.seq++; r.last = id;
+  const d = r.d; d.k = 0; d.n = 0; d.hit = false; d.ring = -1; d.fired = 0; d.tx = T.x; d.ty = T.y; d.list[0] = d.list[1] = d.list[2] = -1;
+  START[id](e, r, w, T, d);
+}
+function toPhase(r, phase, t) { r.phase = phase; r.mt = t; r.total = t; }
+function endMove(e, r) { const id = r.move; clearMove(e); r.move = null; r.phase = null; e.gnoFlare = 0; if (id) { r.cd[id] = A_(id).cooldown; r.gap = U.gap; } }
+function runMove(e, r, s, w, T, dt) { r.mt -= dt; RUN[r.move](e, r, w, T, r.d, dt); if (r.move && r.phase === "recover" && r.mt <= 0) endMove(e, r); }
+
+// ---------------------------------------------------------------- the moves
+const START = {
+  gnoNoon(e, r, w, T, d) { d.ring = mark(gnomonPools(e), "disc", e.x, e.y, { r: U.noon.radius, warn: r.total }); w.say?.(U.text.noon); },
+  gnoMidnight(e, r, w, T, d) { const M = U.midnight; d.cx = T.x; d.cy = T.y; d.ka = frac(`${e.id}:gno:hole:${r.seq}`) * TAU; d.kr = M.from + (M.to - M.from) * frac(`${e.id}:gno:holeR:${r.seq}`);
+    d.ring = mark(gnomonPools(e), "hole", d.cx + Math.cos(d.ka) * d.kr, d.cy + Math.sin(d.ka) * d.kr, { r: M.hole, warn: r.total, total: r.total }); w.say?.(U.text.midnight); },
+  gnoStrike(e, r, w, T, d) { d.a = strikeLine(e, T.x, T.y); if (!Number.isFinite(d.a)) d.a = (Number(e.gnoSunA) || 0) + Math.PI; e.gnoTipA = d.a; d.ring = mark(gnomonPools(e), "line", e.x, e.y, { a: d.a, r: U.strike.length, warn: r.total }); },
+  gnoStones(e, r, w, T, d) { // the unbroken stones nearest her, at most `fire`
+    const size = Number(e.gnoSize) || U.dial.size; let flare = 0;
+    for (let k = 0; k < U.stones.fire; k++) { let best = -1, bd = Infinity; for (let i = 0; i < U.dial.stones; i++) { if (stoneBroken(e, i) || flare & (1 << i)) continue; stoneAt(e, i, PT, size); const m = hyp(PT.x - T.x, PT.y - T.y) + frac(`${e.id}:gno:st:${r.seq}:${i}`) * .5; if (m < bd) { bd = m; best = i; } }
+      if (best < 0) break; d.list[k] = best; flare |= 1 << best; }
+    e.gnoFlare = flare; },
+};
+const RUN = {
+  gnoNoon(e, r, w, T, d, dt) { const a = A_("gnoNoon"), Fx = gnomonPools(e);
+    if (r.phase === "windup") { e.gnoNoon = ease(e.gnoNoon, 1, dt * 5);
+      if (r.mt <= 0) { const q = d.ring >= 0 ? Fx.marks[d.ring] : null; if (q) q.on = false; burst(Fx, 0, e.x, e.y, U.noon.radius, .5); w.shake?.(.1, .3); if (T.hp > 0 && hyp(T.x - e.x, T.y - e.y) <= U.noon.radius) hurt(e, w, "gnoNoon"); toPhase(r, "active", a.active); } return; }
+    if (r.phase === "active") { if (r.mt <= 0) toPhase(r, "recover", a.recover); return; }
+    e.gnoNoon = ease(e.gnoNoon, 0, dt * 3);
+  },
+  gnoMidnight(e, r, w, T, d, dt) { const a = A_("gnoMidnight"), Fx = gnomonPools(e), q = d.ring >= 0 ? Fx.marks[d.ring] : null;
+    if (r.phase === "windup") { e.gnoHide = ease(e.gnoHide, 1, dt * 4); e.gnoDark = ease(e.gnoDark, .5, dt * 2); if (r.mt <= 0) { toPhase(r, "active", a.active); if (q) { q.warn = 0; q.total = 0; } } return; }
+    if (r.phase === "active") { e.gnoDark = ease(e.gnoDark, 1, dt * 6); if (r.two) d.ka += U.midnight.drift * dt; if (q) { q.x = d.cx + Math.cos(d.ka) * d.kr; q.y = d.cy + Math.sin(d.ka) * d.kr; q.t = 0; }
+      if (r.mt <= 0) { if (q) q.on = false; d.ring = -1; toPhase(r, "recover", a.recover); } return; }
+    e.gnoDark = ease(e.gnoDark, 0, dt * 4); e.gnoHide = ease(e.gnoHide, 0, dt * 3);
+  },
+  gnoStrike(e, r, w, T, d, dt) { const a = A_("gnoStrike"), Fx = gnomonPools(e), S = U.strike;
+    if (r.phase === "windup") { const k = 1 - r.mt / (r.total || 1); e.gnoTipA = d.a; e.gnoTip = k < .7 ? ease(e.gnoTip, -.08, dt * 4) : clamp((k - .7) / .3, 0, 1) * .85; // it rocks back, then falls
+      if (r.mt <= 0) { e.gnoTip = 1; const q = d.ring >= 0 ? Fx.marks[d.ring] : null; if (q) q.on = false; const dx = Math.cos(d.a), dy = Math.sin(d.a);
+        burst(Fx, 5, e.x + dx * S.length * .5, e.y + dy * S.length * .5, S.length * .5, .55, d.a); w.shake?.(.2, .45); e.gnoShake = 1;
+        const rx = T.x - e.x, ry = T.y - e.y, along = rx * dx + ry * dy; if (T.hp > 0 && along >= -.6 && along <= S.length && Math.abs(-rx * dy + ry * dx) <= S.half) hurt(e, w, "gnoStrike");
+        toPhase(r, "active", a.active); } return; }
+    if (r.phase === "active") { e.gnoTip = 1; if (r.mt <= 0) toPhase(r, "recover", a.recover + S.lie); return; }
+    e.gnoTip = r.mt > a.recover ? 1 : ease(e.gnoTip, 0, dt * 3.5);
+  },
+  gnoStones(e, r, w, T, d, dt) { const a = A_("gnoStones"), Fx = gnomonPools(e), St = U.stones, size = Number(e.gnoSize) || U.dial.size;
+    if (r.phase === "windup") { if (r.mt <= 0) toPhase(r, "active", a.active); return; }
+    if (r.phase === "active") { const t = a.active - r.mt;
+      while (d.fired < 3 && d.list[d.fired] >= 0 && t >= d.fired * St.stagger) { const i = d.list[d.fired]; d.fired++; if (stoneBroken(e, i)) continue; const j = takeIndex(Fx.bolts); if (j < 0) continue;
+        stoneAt(e, i, PT, size); const b = Fx.bolts[j], dx = T.x - PT.x, dy = T.y - PT.y, m = hyp(dx, dy) || 1; b.on = true; b.x = PT.x; b.y = PT.y - .2; b.vx = dx / m * St.speed; b.vy = dy / m * St.speed; b.life = St.range / St.speed; b.t = 0;
+        e.gnoFlare &= ~(1 << i); burst(Fx, 4, PT.x, PT.y, .5, .25); }
+      if (r.mt <= 0) { e.gnoFlare = 0; toPhase(r, "recover", a.recover); } return; }
+  },
+};
+
+// ---------------------------------------------------------------- the pools each frame: marks age, bolts fly, bursts fade
+function tickPools(e, Fx, w, dt) {
+  const p = w.player, alive = !e.dead && !!p;
+  for (const q of Fx.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
+  for (const q of Fx.marks) { if (!q.on) continue; q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t > 12) q.on = false; } // a stray mark never lingers
+  for (const b of Fx.bolts) { if (!b.on) continue; b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.t >= b.life) { b.on = false; continue; }
+    const open = w.projectileOpen || w.tileOpen; if (open && !open(b.x + .5, b.y + .5)) { b.on = false; burst(Fx, 4, b.x, b.y, .5, .25); continue; }
+    if (alive && p.hp > 0 && hyp(p.x - b.x, p.y - b.y) <= U.stones.radius + .3) { b.on = false; hurt(e, w, "gnoStones"); } }
+}
+export const gnomonTwoSuns = (e) => !!e && isGnomon(e) && !!e.gnoRun?.two;
