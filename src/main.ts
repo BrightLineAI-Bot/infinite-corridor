@@ -1452,7 +1452,7 @@ function drawNewTrap(o, x, y, s, t, ctx = screenCtx()) { // ctx: the screen, or 
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath();
     for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 4 / 5, px = x + Math.cos(a) * r * .9, py = y + Math.sin(a) * r * .9; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke();
   } else if (o.trapType === "lava") {
-    const r = s * .34; ctx.fillStyle = warn ? `rgba(255,${120 + 80 * pulse},40,.75)` : rest ? "#3a1e1490" : "#5a2a1500"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    const r = s * .34; ctx.fillStyle = warn ? `rgba(255,${120 + 80 * pulse},40,.75)` : rest ? "rgba(58,30,20,.533)" : "rgba(90,42,20,.6)" /* the live #3a1e1488 / #5a2a1499, written as rgba so a release bump never rewrites them */; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
     ctx.strokeStyle = warn ? "#ffd27a" : "#c4582a"; ctx.beginPath(); ctx.moveTo(x - r * .8, y - r * .2); ctx.lineTo(x - r * .1, y + r * .2); ctx.lineTo(x + r * .3, y - r * .3); ctx.lineTo(x + r * .8, y + r * .1); ctx.moveTo(x - r * .1, y + r * .2); ctx.lineTo(x, y + r * .8); ctx.stroke();
   } else if (o.trapType === "pit") { // release 525: cracks as it warns, then a black hole
     const h = s * .46;
