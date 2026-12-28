@@ -386,6 +386,8 @@ const ECHO_HINTS = {
   unfolder: "Fold: each Rift Step leaves a stone face where you stood that stamps down half a second later.",
   // The Wandering Belfry (2026-12-27; belfry.ts VESPER): its first fall.
   belfry: "Vesper: every fourth dodge rings a bell at your feet, striking and staggering the foes round you.",
+  // The Sidelong (2026-12-28; sidelong.ts CORNER_EYE): its first fall.
+  sidelong: "Corner of the Eye: foes behind you are marked at the edge; a first blow on an unaware foe deals 25% more.",
   // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): its first fall.
   greatOctopus: "Eight Minds: weapons, tools and skills also read your highest stat at 60%, when that is more.",
   // The Boss Echoes (2026-12-27; echoes.ts BOSS_ECHO): each its boss's first kill.

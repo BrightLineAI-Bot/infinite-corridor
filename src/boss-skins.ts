@@ -15,6 +15,7 @@ import { isUnfolder } from './unfolder.ts';
 import { isBelfry } from './belfry.ts';
 import { isHoop } from './hoopwarden.ts';
 import { isKite } from './kitefather.ts';
+import { isSidelong } from './sidelong.ts';
 import { cosmetic, ownsSkin, grantSkin, wearSkin } from './cosmetics.ts';
 import { cosmeticGateOpen, cosmeticGateLabel } from './cosmetic-gate.ts';
 
@@ -30,10 +31,14 @@ export const BOSS_MATERIALS = Object.freeze({
   // it waits in save.materials for one
   kiteSilk: Object.freeze({ boss: 'kitefather', name: 'Kite Silk', word: 'kite silk', every: 1, first: 1, pending: true,
     text: 'Kite Silk: a strip of a cut kite, edged like a razor, a thread of its tether\'s glow still in it.' }),
+  // the Sidelong (2026-12-28; the catalogue's W5): its Sidelong Sinew on every kill, the first too. No cosmetic uses it yet (`pending`:
+  // a later cosmetics pass adds its recipe to BOSS_SKIN_RECIPES); it waits in save.materials for one
+  sidelongSinew: Object.freeze({ boss: 'sidelong', name: 'Sidelong Sinew', word: 'sidelong sinew', every: 1, first: 1, pending: true,
+    text: 'A Sidelong Sinew: a long grey cord from one of its arms, still drawing tight when you are not looking at it.' }),
 });
-const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['kitefather', (e) => !!e?.kitefather || isKite(e)]]);
+const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['kitefather', (e) => !!e?.kitefather || isKite(e)], ['sidelong', isSidelong]]);
 const MATERIAL_OF = Object.freeze(Object.fromEntries(Object.entries(BOSS_MATERIALS).map(([k, m]) => [m.boss, k])));
-const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', kitefather: 'THE KITEFATHER IS GROUNDED' });
+const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', kitefather: 'THE KITEFATHER IS GROUNDED', sidelong: 'THE SIDELONG IS CAUGHT AT LAST' });
 
 // The recipes: the boss's own material (`boss`) and the common ones beside it, by save.materials key.
 export const BOSS_SKIN_RECIPES = Object.freeze({

@@ -146,7 +146,10 @@ test('the overworld spawner: version-pinned, any biome from ring 8, at its odds,
 // Mid-boss strength (deliberate, Tim 2026-12-27: "they go down too quickly"): HOOP.vitals and HITCH.vitals change the four Hoopwardens' and
 // seven Hitchcrowns' maxHp and damage here; every other row is unchanged (without those two kinds the list hashes 03b813c758bfeebe before
 // and after, and every position 5a33bbde33924652). Was '552d553f3678d047'.
-const MAIN_FIELD = '2b619f14b7ef93c1';
+// The Sidelong (deliberate, 2026-12-28; tests/sidelong.test.ts): POOL version 4 lets it take a world-beast pick on its own ground; in this
+// sample exactly one changes (328,156: the Belfry's becomes the Sidelong's); every other row is unchanged (without the world beasts the list
+// hashes 7522f23bbd0450df before and after). Was '2b619f14b7ef93c1'.
+const MAIN_FIELD = 'a5b67ba0b125b95c';
 test('in the game, new ground: every other creature as on main; the pair on about 1 in 70 fresh sections; seen-before ground never gains it', { timeout: 300000 }, () => {
   const s: any = freshSave(); s.seed = 'HF'; s.perception.aperture = 3255; s.level = 25; const g: any = new Game(s, 0); let pairs = 0, n = 0, seen: any = null; const list: any[] = [];
   for (let i = 0; i < 400; i++) { const a = i * 2.399, r = 9 + (i % 60) * 6, rx = Math.round(Math.cos(a) * r), ry = Math.round(Math.sin(a) * r); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); n++;
