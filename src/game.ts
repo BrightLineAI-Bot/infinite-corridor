@@ -2252,13 +2252,18 @@ export function tileOpen(map, width, x, y) {
   return true;
 }
 // LANDFORM_DECKS: a land deck over tile i at the Wayfarer's deck height (within a level under `reach`): her footing there (no allocation).
+const LIP_K = Object.freeze([0, -1, 1]); // CANOPY_STAND.lip's offsets (no allocation in the step)
+function canopyFeetOn(map, width, height, fx, fy, reach) { const L = CANOPY_STAND.lip; for (const kx of LIP_K) for (const ky of LIP_K) { const ox = kx * L, oy = ky * L; const X = Math.floor(fx + ox), Y = Math.floor(fy + oy); if (X >= 0 && Y >= 0 && X < width && Y < height && canopyDeckFooting(map, Y * width + X, reach)) return true; } return false; }
+function canopyDeckFooting(map, i, reach) { for (const d of roofDecksOfTile(map, i)) if (d.canopy && !d.land && d.level <= reach + 1e-6 && d.level >= reach - CANOPY_LAYER.step - 1e-6) return true; return false; }
 function landDeckFooting(map, i, reach) { for (const d of roofDecksOfTile(map, i)) if (d.land && d.level <= reach + 1e-6 && d.level >= reach - CANOPY_LAYER.step - 1e-6) return true; return false; }
 export function footprintOpen(map, width, x, y, allowLethalTerrain=false, allowMarineTerrain=false, allowVoid=false, standOnLethal=false, deckReach=null) { /* roof decks: deckReach, the highest roof deck the Wayfarer stands on or can reach from the air; that house's walls do not stop them (roof-decks.ts) */ /* release 609: standOnLethal, where the Wayfarer may already stand (wading lava in the robot, over a drop mid-boost) */ /* release 509: allowVoid, the robot into the Far Sleep's star-voids (MECH_VOID) */
   const left=x+.24,right=x+.76,top=y+.5,bottom=y+.88,height=map.tiles.length/width,overlaps=(a,b,c,d)=>right>a&&left<b&&bottom>c&&top<d;
+  const canopyFeet=deckReach!=null&&canopyFeetOn(map,width,height,x+.5,y+.75,deckReach); // CANOPY_STAND: her feet up on a great tree's canopy deck (or its rim)
   for(let ty=Math.floor(top);ty<=Math.floor(bottom-1e-6);ty++)for(let tx=Math.floor(left);tx<=Math.floor(right-1e-6);tx++){
     if(tx<0||ty<0||tx>=width||ty>=height)return false;
     const tile=map.tiles[ty*width+tx],marine=allowMarineTerrain&&isMarineTile(tile),lethal=allowLethalTerrain&&["canyon","river","dungeonWater",...DEEP_WATER].includes(tile?.kind);
     if(deckReach!=null&&tile&&landDeckFooting(map,ty*width+tx,deckReach))continue; // LANDFORM_DECKS: on a land deck (or a step onto one) the deck is the footing, whatever lies under it
+    if(canopyFeet&&tile&&(canopyDeckFooting(map,ty*width+tx,deckReach)||(tile.blocked&&!tile.canopy&&(Number(tile.elev)||0)+CANOPY_STAND.below<deckReach&&!roofDecksOfTile(map,ty*width+tx).length)))continue; // CANOPY_STAND: up on the canopy, a deck within a step is the footing whatever stands under it, and the floor's knots, caps, posts and roots far below are no wall in the air beside it (they stopped her on the deck's edge)
     if(!tile||marine&&!marineTileOpen(tile)||tile.blocked&&!lethal&&!marine&&!(allowVoid&&isDreamVoid(tile)))return false;
     if(!allowLethalTerrain&&!standOnLethal&&!tile.blocked&&!marine&&LETHAL_KINDS.has(tile.kind))return false; // release 609 (Codex play-test, issue 2): open lethal ground (a Starfield drop, lava, deep water) is no footing for anything that does not fall in on purpose
     if(tile.perch&&!allowLethalTerrain)return false; // release 265: a stone block is a perch only the Wayfarer (and fliers) may step onto
@@ -4088,6 +4093,10 @@ export const CANOPY_FEATURES = Object.freeze({ reachLevels: 1, vineCalm: 8, vine
   journal: Object.freeze({ nest: "Great nests sit high in the canopy, out of reach of anything that cannot climb.", shrine: "Someone once carved small shrines into the crowns of the great trees. The marks are always the same: a crown over roots.",
     lookout: "From a lookout high in a great tree's canopy, the land round it can be charted.", vine: "Vines hang from the canopy's edges to the ground: a quick way down." }) });
 export const canopyFeatureKey = (rx, ry, o) => `canopy-feature:${rx},${ry}:${o?.canopyFeature}`;
+// CANOPY_STAND (Tim, 2026-12-28: "at the top, the canopy: you just walk through it and fall... you get put in random places"): `lip`, how
+// far past a canopy deck's cells her feet may go and still stand on it (its drawn rim rolls out about this far: close-view-outdoor.ts
+// GREAT_TREE_DRESS.layer.rim.out), so a deck drops her only once she steps past the edge drawn.
+export const CANOPY_STAND = Object.freeze({ lip: .1, below: 3 }); // below: a blocked floor tile more than this many levels under the deck stood on is no wall beside it
 export const CANOPY_LAYER = Object.freeze({ step: 1, robot: true, mount: true }); // and (review of 1389): a step down a level onto the next canopy deck lands at once; a fall begun on the layer is caught by a canopy deck no higher than where it began and at most `step` over the fall's height (she turned back under the deck she left)
 export const TREE_FOOTING = { dodgeAxes: 4, straightHop: true, gapBelow: 1, stepLands: true, groundLands: true }; // gapBelow: in the air this many levels or more under the launch height counts as over the gap. stepLands (2026-11-11): a jump from a branch up onto the next branch ends there, as a hop does past a gap; the long sky jump (JUMP.sky) carried a held stick on past a turn and off the branch
 // loadArea's notice when the Wayfarer's position had to be moved onto open ground.
@@ -5306,10 +5315,10 @@ export class Game {
     this._walkerRoutes = new WeakMap(); this._walkerLandingGraph = null;
     const areaWidth = mapWidth(this.map, area),
       resumeLiftPosition = !capture && this.validInteriorLift(this.save.session.playerRuntime?.droneLift),
-      resumeDeckEdge = !capture && area === "overworld" && this.resumeDeckEdge(areaWidth),
+      resumeDeckEdge = !capture && (area === "overworld" || (area === "dungeon" && !!this.map?.groveAscent)) && this.resumeDeckEdge(areaWidth), // CANOPY_STAND: a Grove Ascent's decks too (a grove resumed on its canopy was set down on the floor, or across the glade, by the ground's rules)
       resumeAirborne = !capture && this.airborneHeld(this._resumeNow ?? this.lastUpdateNow ?? 0, this.save.session.playerRuntime), // QA 926: a fall, glide, jump or outdoor lift resumes where it was
       playerRelocated = !resumeLiftPosition && !resumeDeckEdge && !resumeAirborne && !(area === "overworld" && aboard(this.save) && footprintSailable(this.map, areaWidth, this.player.x, this.player.y)) && relocateIfStranded(this.player, this.map, areaWidth);
-    if (area === "dungeon" && !resumeLiftPosition && !(resumeAirborne && this.fall)) { const to = settleDungeonArrival(this.map, areaWidth, this.player, this.enemies, false); if (to) { this.player.x = to.x; this.player.y = to.y; } } // release 419: a resumed or loaded floor never leaves you in a sealed pocket
+    if (area === "dungeon" && !resumeLiftPosition && !resumeDeckEdge && !(resumeAirborne && this.fall)) { const to = settleDungeonArrival(this.map, areaWidth, this.player, this.enemies, false); if (to) { this.player.x = to.x; this.player.y = to.y; } } // release 419: a resumed or loaded floor never leaves you in a sealed pocket
     for (const e of this.enemies) {
       refreshMarineBeast(e, this.map, areaWidth, area);
       if (this.astralRiderHeld(e) || e.kind === "astralWorm" || e.kind === "astralMirage") {
@@ -5493,9 +5502,13 @@ export class Game {
   // a reload makes (resumeDeckEdge), so a pause never drops the Wayfarer off the roof.
   deckEdgeHeld() { const d = this.standingDeck(), reach = d ? this.deckReach(false) : null, p = this.player;
     return reach != null && !!roofDeckUnderBox(this.map, p.x, p.y, Infinity, d.id) && footprintOpen(this.map, mapWidth(this.map, this.area), p.x, p.y, false, false, false, true, reach); }
+  // CANOPY_STAND (Tim, 2026-12-28: "you get put in random places"): standing on a great tree's canopy deck, the feet over that deck.
+  canopyLip(x, y, d) { const L = CANOPY_STAND.lip, fx = x + .5, fy = y + .75; for (const kx of LIP_K) for (const ky of LIP_K) { const ox = kx * L, oy = ky * L; if ((ox || oy) && roofDeckAt(this.map, fx + ox, fy + oy, d.level)?.id === d.id) return true; } return false; }
+  canopyLipDeck(x, y, hi, lo) { const L = CANOPY_STAND.lip, fx = x + .5, fy = y + .75; let best = null; for (const kx of LIP_K) for (const ky of LIP_K) { const ox = kx * L, oy = ky * L; const d = roofDeckAt(this.map, fx + ox, fy + oy, hi); if (d?.canopy && !d.land && d.level <= hi + 1e-6 && d.level >= lo - 1e-6 && (!best || d.level > best.level)) best = d; } return best; }
+  canopyStanding() { const d = this.treeArea() && this.decksApply() ? this.standingDeck() : null, p = this.player; if (!d) return false; const q = roofDeckById(this.map, d.id); return !!q?.canopy && roofDeckAt(this.map, p.x + .5, p.y + .75, d.level)?.id === d.id; }
   recoverPosition(now = this.lastUpdateNow || 0) {
     if(this.droneLift && interiorTerrain(this.map) && footprintOpen(this.map,mapWidth(this.map,this.area),this.player.x,this.player.y,true))return false;
-    if (this.airborneHeld(now) || this.deckEdgeHeld()) return false; // QA 926
+    if (this.airborneHeld(now) || this.deckEdgeHeld() || this.canopyStanding()) return false; // QA 926 // CANOPY_STAND: up on a canopy deck the ground's knots, caps and roots far below never strand her (a pause set her down on the floor or off the deck)
     // Match load-time exact resume: pausing aboard a valid skiff must not relocate its sailor onto land.
     if (this.area === "overworld" && aboard(this.save) && footprintSailable(this.map, mapWidth(this.map, this.area), this.player.x, this.player.y)) return false;
     const moved = relocateIfStranded(
@@ -5884,7 +5897,7 @@ export class Game {
   // feet at that level (roof-decks.ts validRoofDeck); otherwise the Wayfarer stands on the ground there, unhurt.
   // A roof's edge saved (the feet just past it, the box still over its walls) is kept too (deckEdgeHold), so a reload never wedges them.
   resumeDeckEdge(w) { const q = normalizeRoofDeck(this._resumeDeck), d = q ? roofDeckById(this.map, q.id) : null, p = this.player; // the box over that roof's walls, nothing else stopping it
-    return !!d && this.decksApply() && d.level === q.level && !!roofDeckUnderBox(this.map, p.x, p.y, Infinity, d.id) && footprintOpen(this.map, w, p.x, p.y, false, false, false, true, d.level); }
+    return !!d && this.decksApply() && d.level === q.level && ((d.canopy && roofDeckAt(this.map, p.x + .5, p.y + .75, d.level)?.id === d.id) /* CANOPY_STAND: on a canopy deck the feet on it are enough (the ground far below is no wall) */ || (!!roofDeckUnderBox(this.map, p.x, p.y, Infinity, d.id) && footprintOpen(this.map, w, p.x, p.y, false, false, false, true, d.level))); }
   restoreRoofDeck(q) { const saved = normalizeRoofDeck(q), ok = this.treeArea() && this.decksApply(), p = this.player;
     let d = ok ? validRoofDeck(this.map, saved, p.x + .5, p.y + .75) : null;
     if (!d && ok && saved) { const e = this.deckEdgeHold(p.x, p.y, saved.level); d = e && e.id === saved.id && e.level === saved.level ? e : null; }
@@ -6408,7 +6421,7 @@ export class Game {
   settleRoofDeck(p, now, wasOn, walkFrom = NaN, fromX = NaN, fromY = NaN) { // walkFrom: the level stood on before this frame's step (a great tree's canopy layer is walked onto from wood at its height)
     if (!this.decksApply() || p.hp <= 0) { if (!p.jumping) this.setRoofDeck(null); return null; }
     const ref = wasOn && this.roofDeck ? this.roofDeck.level + CANOPY_LAYER.step : Math.max(this.skyAir != null ? this.skyAir + 1 : -Infinity, Number.isFinite(walkFrom) ? walkFrom + CANOPY_LAYER.step : -Infinity), d = roofDeckAt(this.map, p.x + .5, p.y + .75, Number.isFinite(ref) ? ref : undefined), was0 = wasOn && this.roofDeck ? roofDeckById(this.map, this.roofDeck.id) : null; // a stacked tile (TREES_V25): the tier within her reach, else the lowest (over her: a wall, or air she walks under)
-    if (was0?.canopy && d?.canopy && d.level < was0.level - CANOPY_LAYER.step - 1e-6 && !p.jumping) { this.setRoofDeck(null); return null; } // a lower tier is no step: off this deck's edge she falls to it
+    if (was0?.canopy && d?.canopy && d.level < was0.level - CANOPY_LAYER.step - 1e-6 && !p.jumping) { if (!this.droneLift && !this.glide && this.canopyLip(p.x, p.y, was0)) { this.setRoofDeck(was0); return was0; } this.setRoofDeck(null); return null; } // CANOPY_STAND.lip: over a lower tier too, its rim holds her // a lower tier is no step: off this deck's edge she falls to it
     if (d && p.jumping && this.skyAir != null && !this.droneLift && !this.mechBoosting && d.level > this.skyAir + 1e-6 && d.level <= this.skyAir + 1 + 1e-6) { this.jumpUntil = now; p.jumping = false; this.deckHop = true; } // onto a roof one level up: on it
     if (p.jumping) return null;
     const from = wasOn ? this.roofDeck?.level ?? null : this.skyAir, reach = from == null ? null : from + (wasOn ? 0 : 1);
@@ -6418,6 +6431,8 @@ export class Game {
       if ((ntx !== ftx || nty !== fty) && ((was && across(was) && d !== was) || (d && d !== was && across(d) && (wasOn ? Math.abs(d.level - (this.roofDeck?.level ?? NaN)) <= CANOPY_LAYER.step + 1e-6 : Number.isFinite(walkFrom) && Math.abs(d.level - walkFrom) <= CANOPY_LAYER.step + 1e-6)))) { p.x = fromX; p.y = fromY; if (was) return was; this.setRoofDeck(null); return null; } }
     const canopyWalk = d?.canopy && !this.droneLift && !this.glide && (wasOn ? Math.abs(d.level - (this.roofDeck?.level ?? NaN)) <= CANOPY_LAYER.step + 1e-6 : from == null && Number.isFinite(walkFrom) && Math.abs(d.level - walkFrom) <= CANOPY_LAYER.step + 1e-6); // CANOPY_LAYER: on from wood (or the next deck) within a level, up or down
     const on = canopyWalk ? d : d && reach != null && d.level <= reach + 1e-6 ? d : reach != null ? this.deckEdgeHold(p.x, p.y, reach) : null; // the edge: still over its walls
+    if (!on && was0?.canopy && !this.droneLift && !this.glide && this.canopyLip(p.x, p.y, was0)) { this.setRoofDeck(was0); return was0; } // CANOPY_STAND.lip: on the deck's drawn rim, past its cell by a hair, she is still on it
+    if (!on && !wasOn && reach != null && !this.droneLift && !this.glide) { const q = this.canopyLipDeck(p.x, p.y, reach, reach - 1 - CANOPY_LAYER.step); if (q) { this.setRoofDeck(q); return q; } } // and a jump that ends on its rim lands on it
     this.setRoofDeck(on); return on;
   }
   // Solid props (926 bug 5): the height of the Wayfarer's feet for PROP_SOLIDS, in a jump its held height (skyAir). Not a number
@@ -16119,7 +16134,7 @@ export class Game {
       if (fallNow) { /* settled above */ }
       else if (deckLand) finishFall(deckLand.level, !!deckLand.canopy && fallStart - deckLand.level <= CANOPY_LAYER.step + 1e-6); // CANOPY_LAYER: a step down a level onto the next canopy deck settles at once (no fall left open under a deck she may turn back to)
       else if (p.jumping && this.skyAir != null && landed < this.skyAir) hurt = 0; // still in the air over a skyway gap
-      else finishFall(landed);
+      else finishFall(landed, !!deckStart && !p.jumping && !!roofDeckById(this.map, deckStart.id)?.canopy && !!tileUnder(this.map, width, p.x, p.y)?.canopy && fallStart - landed <= CANOPY_LAYER.step + 1e-6); // CANOPY_STAND: off a canopy deck onto the tree's wood a level down (a trunk's crown, a bough) is a step, settled at once, as onto the next deck
       if (aerialDrop > 0) { const damage = fallDamage(aerialDrop, this.save.maxHp); if (damage > 0) { hurt = hurt === Infinity ? hurt : hurt + damage; drop = Math.max(drop, Math.round(aerialDrop * 10) / 10); } } // AERIAL: down onto the held air is a landing
       // TREE_GLIDE.home.reached (Decision 13): is the ground stood on this section's great crown? (a grove's lesser crown is not)
       // Read once the frame's fall is settled, on the ground only: a jump or lift in the air, or a freefall begun this frame, keeps

@@ -78,7 +78,7 @@ import { lanternReach, lanternNightReach } from "./spell-slots.ts"; // the Lante
 import { cloudLight, sampleCloudDance } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a bolt briefly brightens the scene
 import { atlasCarryLight } from "./atlas-stone.ts"; // the Atlas Stone carried overhead lights the way (round 2)
 import { groveLookFrame } from "./grove-ascent.ts"; // the Grove Ascent's look passes
-import { OUTDOOR, greatTreeAir, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.ts";
+import { OUTDOOR, greatTreeAir, canopyBands, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.ts";
 import { CLOSE_VIEW_POLISH, CLOSE_VIEW_FEEL, feelRamp, landDip, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.ts"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
 import { roofDeckAt, roofDeckById, roofDecksOfTile } from "./roof-decks.ts"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
 import { CROSSING_VARIETY } from "./crossing-variety.ts"; // crossing variety: the masonry palettes (CLOSE_VIEW_MASONRY)
@@ -2456,8 +2456,8 @@ function discFeetLift(g, d) {
   const up = z - surfaceZ(g.map, fx, fy); if (up > (Number(d.lift) || 0)) d.lift = up;
 }
 const HERO_SHADOW = { z: NaN }; // this frame's shadow height for the Wayfarer among the discs (closeViewDiscShadowZ), NaN: the ground
-function deckFeetLift(g, d) {
-  if (g?.area !== "overworld" || !d) { DECK_Z.map = null; return; } const p = g.player, fx = footX(p), fy = footY(p), own = ownRoofDeck(g), ground = surfaceZ(g.map, fx, fy);
+function deckFeetLift(g, d) { // CANOPY_STAND (Tim, 2026-12-28, "at the top, the canopy: you just walk through it and fall"): a Grove Ascent's decks too (treeWorld), not the open world's alone: in a grove the feet were drawn on the wood or ground far under the deck she stood on
+  if (!treeWorld(g) || !d) { DECK_Z.map = null; return; } const p = g.player, fx = footX(p), fy = footY(p), own = ownRoofDeck(g), ground = surfaceZ(g.map, fx, fy);
   const hopping = !own && g.deckHop && g.skyAir != null, under = hopping ? roofDeckAt(g.map, fx, fy, g.skyAir) : null, deck = own || (under && under.level <= g.skyAir + 1e-6 ? under : null);
   const R = g.map === RELIEF.map ? RELIEF.R : null, z = deck ? outdoorRoofZ(deck, fx, fy, R) : hopping && DECK_Z.map === g.map ? DECK_Z.z : NaN;
   if (Number.isFinite(z)) { DECK_Z.map = g.map; DECK_Z.z = z; if (z - ground > (Number(d.lift) || 0)) d.lift = z - ground;
@@ -5732,7 +5732,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   F.relief = F.outdoor && openWorld.ground && glRelief(openWorld) ? 1 : 0;
   // towering structures (OUTDOOR.towering): the air far under a towering top and over its foot, and the cloud deck below it
   if (F.relief && openWorld.R) outdoorTowerAir(F, g.map, openWorld.R, F.px, F.py, surfaceZ(g.map, F.px, F.py), openWorld.sky, now, reduce, g.presentation?.effectiveQuality || "balanced"); else { F.tower.fill(0); F.towerR.fill(0); F.deck.fill(0); }
-  greatTreeAir(F, F.outdoor && F.relief ? g.map : null, now, reduce, g.presentation?.effectiveQuality || "balanced"); // great trees, round 6: the leaves' sway, the dapple, the shade under a deck and the deep haze
+  greatTreeAir(F, F.outdoor && F.relief ? g.map : null, now, reduce, g.presentation?.effectiveQuality || "balanced"); canopyBands(F, F.outdoor && F.relief && treeWorld(g) && (!!g.map?.groveAscent || g.onCanopyLayer?.() || !!(g.fall?.canopy || g.fall?.tree) || !!g.map?.tiles?.[Math.floor(footY(g.player)) * Math.max(1, Number(g.map.width) || 32) + Math.floor(footX(g.player))]?.canopy) ? g.map : null /* in the open world only up on the tree (its wood, its canopy, or falling from it): the land round it keeps its look */, g.playerLevel?.(true), now, reduce, g.presentation?.effectiveQuality || "balanced"); // CANOPY_BANDS: the tree's levels seen apart // great trees, round 6: the leaves' sway, the dapple, the shade under a deck and the deep haze
   F.nRuns = 0; F.nFades = 0; if (F.outdoor && openWorld.houses.roofs.length) roofRuns(F, openWorld, g.map, F.px, F.py, CAM.cx, CAM.cy, now, reduce, ownRoofDeck(g)?.id ?? null, heroHeight(g), CAM.hc);
   // indoors (and wherever the open world's scene is not drawn) the props alone, on the floor's own heights
   let solidsNow = F.outdoor ? openWorld.solids : null;

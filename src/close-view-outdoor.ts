@@ -1080,6 +1080,54 @@ export function greatTreeAir(F, map, now, reduce = false, quality = "balanced") 
   if (F.tower[0] > 0) for (let k = 0; k < 3; k++) F.towerC[k] += ((GL ? GL.deep[k] : P.deep[k]) - F.towerC[k]) * (GL ? GL.deepMix : P.deepMix);
   return true;
 }
+// CANOPY_BANDS (Tim, 2026-12-28: "the top of the canopy shouldn't be visible when you're on the ground, and most of the winding branches
+// too, until you start climbing... at the top you shouldn't see the bottom, just clouds beneath you. Two separate levels"). Presentation
+// only, every great tree and grove already found (nothing generated changes; collision is the game's): once a frame, after
+// outdoorTowerAir, the air of a great tree's section is set by the band her height is in, through the towering air's own uniforms
+// (close-view-gl.ts towerAir, which every solid, the ground and the creatures take):
+// - ground (a Grove Ascent only; the open world keeps its look on the ground): what stands more than `above` over the eye fades out
+//   into the air, so the climb's first stretch stands clear and the canopy far overhead is not drawn;
+// - climbing: a band round her height: the branches and decks within it, what is far over her and far under her faded;
+// - top (on the canopy layer, from `topFrom` levels under its lowest deck): everything more than `below` under the eye is lost in the
+//   air and a cloud deck lies `clouds.under` under the lowest deck.
+// Each band's numbers are blended by her height (smoothstep over `ground.to` and `top.from`) and eased in time (`tau`), so nothing pops.
+// A grove's goal (its warden's crown, or the root hollow of a descent) is kept (`keep.r` round it never fades): it reads as a beacon
+// through the air. Distances are Close View units over or under the eye. Nothing allocated: the frame's arrays are written in place.
+export const CANOPY_BANDS = f({ version: 1, tau: .45, cap: .97,
+  ground: f({ to: f([1.2, 4]), above: f([6, 14]), k: 1 }),
+  climb: f({ above: f([9, 18]), below: f([12, 26]), k: 1, belowK: .85 }),
+  top: f({ from: f([3, .5]), below: f([2.5, 9]), k: 1, clouds: f({ under: 3.5, radius: 46, alpha: .92, cover: .26 }) }),
+  keep: f({ r: 3.2, lift: 1 }) });
+const BANDS = { map: null, lo: NaN, w: new Float32Array(3), t: NaN };
+const bandSmooth = (a, b, x) => { const s = Math.max(0, Math.min(1, (x - a) / ((b - a) || 1e-6))); return s * s * (3 - 2 * s); };
+export function canopyBands(F, map, level, now, reduce = false, quality = "balanced") {
+  F.keep.fill(0); const c = map?.canopy, decks = Array.isArray(map?.canopyDecks) ? map.canopyDecks : null;
+  if (!c || !(Number(c.top) > 0) || !decks?.length || !Number.isFinite(level)) { BANDS.map = null; return 0; }
+  const B = CANOPY_BANDS, K = OUTDOOR.terrain.canopyLevel, grove = !!map.groveAscent;
+  if (BANDS.map !== map) { let lo = Infinity; for (const d of decks) if ((Number(d?.tier) || 0) === 0 && Number(d?.level) < lo) lo = Number(d.level); BANDS.lo = Number.isFinite(lo) ? lo : Number(c.top); }
+  const top = bandSmooth(BANDS.lo - B.top.from[0], BANDS.lo - B.top.from[1], level), up = bandSmooth(B.ground.to[0], B.ground.to[1], level), ground = grove ? (1 - up) * (1 - top) : 0, climb = Math.max(0, (grove ? 1 : up) - top - ground); // the open world on its floor: neither (its own look)
+  const dt = Number.isFinite(BANDS.t) ? Math.max(0, Math.min(.25, (now - BANDS.t) / 1000)) : 0, e = BANDS.map !== map || reduce ? 1 : 1 - Math.exp(-dt / B.tau), W = BANDS.w;
+  if (BANDS.map !== map) { W[0] = ground; W[1] = climb; W[2] = top; } else { W[0] += (ground - W[0]) * e; W[1] += (climb - W[1]) * e; W[2] += (top - W[2]) * e; }
+  BANDS.map = map; BANDS.t = now; const g0 = W[0], c0 = W[1], t0 = W[2], tw = OUTDOOR.towering;
+  if (!(F.towerC[0] + F.towerC[1] + F.towerC[2] > 0)) for (let k = 0; k < 3; k++) F.towerC[k] = F.fog[k]; // no towering air set: the fog's own colour
+  // above the eye: the ground band's near cut and the climb's wider one (the top has nothing over it to hide)
+  const aw = g0 + c0; if (aw > 1e-3) { F.towerR[0] = (g0 * B.ground.k + c0 * B.climb.k); F.towerR[1] = (g0 * B.ground.above[0] + c0 * B.climb.above[0]) / aw; F.towerR[2] = (g0 * B.ground.above[1] + c0 * B.climb.above[1]) / aw; F.towerR[3] = B.cap; }
+  else F.towerR.fill(0);
+  // below the eye: the climb's wide band, the top's close one
+  const bw = c0 + t0; if (bw > 1e-3) { const k = c0 * B.climb.belowK + t0 * B.top.k; if (k > F.tower[0]) { F.tower[0] = k; F.tower[1] = (c0 * B.climb.below[0] + t0 * B.top.below[0]) / bw; F.tower[2] = (c0 * B.climb.below[1] + t0 * B.top.below[1]) / bw; } F.tower[3] = B.cap; }
+  // the cloud deck under the canopy, on the top band (the towering deck's numbers, denser and nearer)
+  const CL = B.top.clouds, TC = tw.clouds; if (t0 > 1e-3 && (TC.tiers[quality] ?? TC.tiers.balanced) > 0) { F.deck[0] = BANDS.lo * K - CL.under; F.deck[1] = CL.radius; F.deck[2] = CL.alpha * t0; F.deck[3] = reduce ? 0 : now / 1000 * TC.drift * TC.scale; F.deckP[0] = CL.cover; F.deckP[1] = TC.soft; F.deckP[2] = TC.scale; F.deckP[3] = TC.edge; }
+  // the goal kept: a grove's warden crown (an ascent) or root hollow (a descent)
+  const goal = grove ? map.groveAscent.goal : null; if (goal && Number.isFinite(Number(goal.x))) { F.keep[0] = Number(goal.x) + .5; F.keep[1] = Number(goal.y) + .5; F.keep[2] = (Number(goal.level) || 0) * K + B.keep.lift; F.keep[3] = B.keep.r; }
+  return t0 > g0 && t0 > c0 ? 3 : g0 > c0 ? 1 : 2;
+}
+// close-view-gl.ts towerAir's fade at a point P (x, y, z) seen from an eye at height eyeZ, from the frame's arrays: 0 drawn as it is,
+// up to the cap (0.9 unless a band sets it) lost in the air. Its twin, for tests and probes. Pure.
+export function canopyBandFade(F, eyeZ, x, y, z) {
+  const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / ((b - a) || 1e-6))); return t * t * (3 - 2 * t); }, d = eyeZ - z;
+  let k = F.tower[0] * ss(F.tower[1], F.tower[2], d) + F.towerR[0] * ss(F.towerR[1], F.towerR[2], -d); const cap = Math.max(F.tower[3], F.towerR[3]);
+  if (F.keep[3] > 0) k *= ss(F.keep[3] * .6, F.keep[3], Math.hypot(x - F.keep[0], y - F.keep[1], z - F.keep[2])); return Math.max(0, Math.min(cap > 0 ? cap : .9, k));
+}
 // How tall one level of the tile at index i is drawn (a towering structure's, else outdoorLevelHeight). Pure.
 export function outdoorTileLevel(R, map, i) { const k = R?.tower?.level?.[i]; return k > 0 ? k : outdoorLevelHeight(map?.tiles?.[i]); }
 export const outdoorPit = (t) => !!t && (t.chasm === true || OUTDOOR.pitKinds.test(String(t.kind || "")));
