@@ -33,11 +33,12 @@ export const BEAST_PASSIVES = Object.freeze({
   hitchcrown: Object.freeze({ key: "usurper", name: "Usurper", creature: "The Hitchcrown", cost: 2, trigger: "kill" }), // (Tim, 2026-12-27; his catalogue's third boss)
   hingePair: Object.freeze({ key: "pairing", name: "Pairing", creature: "The Hinge Pair", cost: 2, trigger: "hit" }), // (Tim, 2026-12-27; his catalogue's M5)
   wallwright: Object.freeze({ key: "mason-eye", name: "Mason's Eye", creature: "The Wallwright", cost: 1, trigger: "build" }), // (Tim, 2026-12-28; his catalogue's M2)
+  kitefather: Object.freeze({ key: "tether", name: "Tether", creature: "The Kitefather", cost: 2, trigger: "shot" }), // (Tim, 2026-12-28; his catalogue's M4)
 });
 export const BEAST_PASSIVE_KINDS = Object.freeze(Object.keys(BEAST_PASSIVES));
 // The slain-record id of each beast (land-crab.ts LAND_CRABS / mire-croc.ts MIRE_CROCS / iron-croc.ts IRON_CROCS `key`): a journey
 // that slew one before this release is given its passive once on load (echoes.ts grantSlainEchoes reads save.landCrab and save.crocs).
-export const BEAST_SLAIN_KEYS = Object.freeze({ landCrab: ":land-crab:", mireCroc: ":mire-croc:", ironCroc: ":iron-croc:", hoopwarden: ":hoopwarden:", hitchcrown: ":hitchcrown:", hingePair: ":hinge-pair:", wallwright: ":wallwright" }); // the Wallwright: its overworld ids carry ":wallwright:", its places' ":wallwright-place:"
+export const BEAST_SLAIN_KEYS = Object.freeze({ landCrab: ":land-crab:", mireCroc: ":mire-croc:", ironCroc: ":iron-croc:", hoopwarden: ":hoopwarden:", hitchcrown: ":hitchcrown:", hingePair: ":hinge-pair:", wallwright: ":wallwright", kitefather: ":kitefather:" }); // the Wallwright: its overworld ids carry ":wallwright:", its places' ":wallwright-place:"
 
 // ELECTROSHOCK. A dodge lays up to `perDash` patches, one each `spacing` tiles along the dash (the first where it began); a dodge
 // less than `dashGap` s after the last that laid a trail lays none (a burst of dashes cannot carpet the floor). At most `max`
@@ -95,6 +96,12 @@ export const PAIRING = Object.freeze({ window: 1, bonus: .2 });
 // she climbs a third as she climbs a second, from the block below it) and every build she raises stands `life` s longer (building.ts buildLife).
 export const MASON_EYE = Object.freeze({ stack: 1, life: 5 });
 
+// TETHER (the Kitefather). The catalogue gave it to Grapple or Pull tools, which the Wayfarer does not carry, so it rides her thrown tools:
+// while it is set, every tool shot she throws pays out a line from where it left her hand (kitefather.ts kiteTick watches at most `watch`
+// shots at once). When the shot ends (a hit, a wall, its range) the line hangs `seconds` s; each foe crossing it (within `r` of the line)
+// takes `share` of the shot's hit, once a line, at most `foes` foes a line. At most `lines` lines hang (the oldest gives way). Runtime only.
+export const TETHER = Object.freeze({ seconds: 3, share: .3, lines: 4, watch: 6, foes: 8, r: .45 });
+
 // What each passive says (the Echoes screen, the progression table's "What it does", the spider). Built from the numbers above.
 export const BEAST_PASSIVE_TEXT = Object.freeze({
   landCrab: `Every dodge or dash leaves up to ${ELECTROSHOCK.perDash} crackling discharge patches along its path for ${ELECTROSHOCK.life} s (${ELECTROSHOCK.max} at most). Each pulses lightning into the foes standing in it every ${ELECTROSHOCK.pulse} s, growing with Focus. A Soaked foe takes the Soaked bonus and is Shocked and Electrified, as by the Cloudfront's lightning.`,
@@ -103,5 +110,6 @@ export const BEAST_PASSIVE_TEXT = Object.freeze({
   hitchcrown: `Fell a staggered foe and take its crown: for ${USURPER.seconds} s your blows deal ${Math.round(USURPER.damage * 100)}% more and you move ${Math.round(USURPER.speed * 100)}% faster. A fresh kill renews it.`,
   hingePair: `Strike two different foes within ${PAIRING.window} s of each other and the second blow deals ${Math.round(PAIRING.bonus * 100)}% more, as the Hinge Pair's masks wound only together.`,
   wallwright: `Your stone blocks stack ${MASON_EYE.stack === 1 ? "one" : MASON_EYE.stack} higher (three blocks where two stood), and every wall or block you build stands ${MASON_EYE.life} s longer, as the Wallwright's own masonry stands.`,
+  kitefather: `Your thrown tool shots pay out a glowing line behind them. When a shot ends, its line hangs for ${TETHER.seconds} s, and every foe that crosses it takes ${Math.round(TETHER.share * 100)}% of the shot's hit, as the Kitefather's tethers cut.`,
   hoopwarden: `Your thrown tools ricochet off walls: a shot that meets a wall turns off it ${REBOUND.bounces === 1 ? "once" : `${REBOUND.bounces} times`} and flies on, as the Hoopwarden turns off a canyon wall.`,
 });

@@ -28,6 +28,7 @@ import { HOOP_KIND, HOOP_ATTACKS, HOOP_MOVES, isHoop, hoopFrame, hoopPoseDefault
 import { HITCH_KIND, HITCH_ATTACKS, HITCH_MOVES, isHitch, hitchFrame, hitchPoseDefaults, resetHitchRuntime, hitchHolds } from "./hitchcrown.ts"; // the Hitchcrown (Tim, 2026-12-27)
 import { HINGE_KIND, HINGE_ATTACKS, HINGE_MOVES, isHinge, hingeFrame, hingePoseDefaults, resetHingeRuntime } from "./hinge-pair.ts"; // the Hinge Pair (Tim, 2026-12-27)
 import { WALL_KIND, WORKS_KIND, WALL_ATTACKS, WALL_MOVES, isWall, isWallWork, wallFrame, wallPoseDefaults, resetWallRuntime } from "./wallwright.ts"; // the Wallwright (Tim, 2026-12-28)
+import { KITE_KIND, KITE_ATTACKS, KITE_MOVES, isKite, kiteFrame, resetKiteRuntime } from "./kitefather.ts"; // the Kitefather (Tim, 2026-12-28)
 import { BRUISER_ATTACKS, BRUISER_MOVES, TURRET_MOVES, isBruiser, isBruiserKin } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, bruCan, bruHeading, resetBruiserRuntime, bruPoseDefaults, bruEndAttack } from "./bruiser-moves.ts"; // their runtime
 import { trioVector } from "./bruiser-squad.ts"; // their squad brain
@@ -401,6 +402,7 @@ export const ATTACK_MODULES = {
   ...HOOP_ATTACKS, // the Hoopwarden (hoopwarden.ts; its frame runs them itself, every other number is in HOOP)
   ...WALL_ATTACKS, // the Wallwright (wallwright.ts; its frame runs them itself, every other number is in WALL)
   ...HINGE_ATTACKS, // the Hinge Pair (hinge-pair.ts; its frame runs them itself, every other number is in HINGE)
+  ...KITE_ATTACKS, // the Kitefather (kitefather.ts; its frame runs them itself, every other number is in KITE)
   ...HITCH_ATTACKS, // the Hitchcrown (hitchcrown.ts; its frame runs them itself, every other number is in HITCH)
   ...BRUISER_ATTACKS, // the Foundry Bailiffs and their sentry (bruisers.ts; every other number is in BRUISER)
   ...SKY_WHALE_ATTACKS, // Thunderbelly (sky-whale.ts; its own frame runs them: sky-whale-moves.ts)
@@ -1219,6 +1221,15 @@ export const MONSTER_PACK = {
     palette: ["#a9aeb5", "#4e5258", "#ffcf6a", "#7b7f86"], render: WORKS_KIND, tags: ["construct", "stone"],
     lore: "Dressed stone, mortar still wet between the courses. Whatever the Wallwright lays, it means to keep you on one side of.",
   },
+  // The Kitefather (Tim, 2026-12-28; his catalogue's M4): a mid-boss on new coast, isle and peak ground from ring 6 (kitefather.ts KITE_SPAWN),
+  // never an ordinary creature nor of the world beasts' pool (prototypeOnly, unique). Its frame and its four kites are all its own (kiteFrame).
+  [KITE_KIND]: {
+    id: KITE_KIND, prototypeOnly: true, noEcho: true, name: "The Kitefather", epithet: "The Anchor That Flies Kites", unique: true,
+    stats: [320, 18, 0], form: { scale: 1.6 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    attacks: KITE_MOVES, bossAttacks: [],
+    palette: ["#8a8a84", "#4a4c4e", "#ffe7a0", "#e8eef2"], render: KITE_KIND, tags: ["construct", "stone", "coast", "flier"],
+    lore: "A squat anchor of grey stone on four short legs, a lamp burning in its crown, flying four razor-edged silk kites on glowing lines. Its kites strafe, sweep their lines across the ground, circle to bind and reel you in; its lamp flashes to dazzle. The lines can be cut: a cut kite turns wild for a while, and with all four cut the anchor crashes down, open to every blow.",
+  },
   // The Foundry Bailiffs (Tim, 2026-12-12): three robot bruisers on new land only, always together (bruisers.ts BRUISER_SPAWN), never ordinary
   // creatures nor of the world beasts' pool (prototypeOnly, unique). Their squad brain is "trio" (bruiser-squad.ts); their sentry a minion.
   bruiserScreen: {
@@ -1683,6 +1694,7 @@ export function resetPackRuntime(enemy) {
   if (isHoop(enemy)) resetHoopRuntime(enemy); // the Hoopwarden: upright and rolling, no move, spoke or mark resumes; a half stays a half
   if (isWall(enemy)) resetWallRuntime(enemy); // the Wallwright: no move resumes; its phase, hod and structures stay (wallwright-hooks.ts wallRestore lays them again)
   if (isHinge(enemy)) resetHingeRuntime(enemy); // the Hinge Pair: no move resumes, no lone hit stays held; torn and alone stay
+  if (isKite(enemy)) resetKiteRuntime(enemy); // the Kitefather: no move or mark resumes; each kite stays flying, feral or blown away, and the grounding stays
   if (isHitch(enemy)) resetHitchRuntime(enemy); // the Hitchcrown: no move resumes; it rides on if it rode, else it is on its feet
   if (isLemur(enemy)) resetLemurRuntime(enemy); // the lemurs: no move resumes, every limb home, a climb ended at its foot
   if (enemy.kind === "greatOctopus") resetOctoRuntime(enemy); // the Aeromantle: no move or hold resumes; aloft it stays aloft; an ink cloud burns on
@@ -5849,6 +5861,7 @@ export function updatePackMonster(e, w) {
   if (isHoop(e) && hoopFrame(e, s, w)) return; // the Hoopwarden: every move, mark, spoke and window its own (hoopwarden.ts)
   if ((isWall(e) || isWallWork(e)) && wallFrame(e, s, w)) return; // the Wallwright and its stonework's stand-ins: all their own (wallwright.ts)
   if (isHinge(e) && hingeFrame(e, s, w)) return; // the Hinge Pair: its pairing, beam, moves and pools, all its own (hinge-pair.ts)
+  if (isKite(e) && kiteFrame(e, s, w)) return; // the Kitefather: its kites, tethers, moves and pools, all its own (kitefather.ts)
   if (isHitch(e) && hitchFrame(e, s, w)) return; // the Hitchcrown: its seat, leaps, moves, darts and windows, all its own (hitchcrown.ts)
   if (e.hitchHeld && hitchHolds(e, w.enemies)) return; // a host in the Hitchcrown's Crowned Lunge: the crown drives it (hitchcrown.ts)
   if (isLemur(e) && lemurFrame(e, s, w)) return; // the lemurs: their pools, limbs in the air and borrowed limbs' clocks (lemur-moves.ts)

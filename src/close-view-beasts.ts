@@ -32,6 +32,7 @@ import { createHoopTrack, sampleHoop, hoopMesh, HOOP_RIG } from "./close-view-be
 import { createHitchTrack, sampleHitch, hitchMesh, HITCH_CV } from "./close-view-beast-hitch.ts"; // the Hitchcrown (Tim, 2026-12-27)
 import { createHingeTrack, sampleHinge, hingeMesh, HINGE_CV } from "./close-view-beast-hinge.ts"; // the Hinge Pair (Tim, 2026-12-27)
 import { createWallTrack, sampleWall, wallMesh, WALL_CV } from "./close-view-beast-wall.ts"; // the Wallwright (Tim, 2026-12-28)
+import { createKiteTrack, sampleKite, kiteMesh, KITE_CV } from "./close-view-beast-kite.ts"; // the Kitefather (Tim, 2026-12-28)
 import { createBruiserTrack, sampleBruiser, bruiserMesh, BRUISER_RIG } from "./close-view-beast-bruiser.ts";
 import { createLemurTrack, sampleLemur, lemurMesh, lemurLook, lemurExtraLook, LEMUR_RIG } from "./close-view-beast-lemur.ts"; // the lemurs (2026-12-16) // the Foundry Bailiffs and their sentry (Tim, 2026-12-12)
 import { createMimicTrack, sampleMimic, mimicMesh, MIMIC_RIG, installMimicRoster } from "./close-view-beast-mimic.ts";
@@ -149,6 +150,9 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   hoopwarden: Object.freeze({ mesh: hoopMesh, createTrack: createHoopTrack, sample: sampleHoop, get scale() { return HOOP_RIG.closeViewScale; } }),
   // the Wallwright: a six-legged mason-beetle of 23 bones, its hod's stones and its boulder bones of their own (close-view-beast-wall.ts). The beast slot.
   wallwright: Object.freeze({ mesh: wallMesh, createTrack: createWallTrack, sample: sampleWall, get scale() { return WALL_CV.closeViewScale; } }),
+  // the Kitefather: the anchor, its four legs (thigh and shin) and its four kites as bones of its own, placed where the game has them
+  // (close-view-beast-kite.ts); its tethers are cards. The beast slot.
+  kitefather: Object.freeze({ mesh: kiteMesh, createTrack: createKiteTrack, sample: sampleKite, get scale() { return KITE_CV.closeViewScale; } }),
   // the Hitchcrown: a small body of seven bones (its crown, eye, reins, legs and the halo it raises on a host), socketed to its host's head
   // (close-view.ts hands its seat). The beast slot, as the Hoopwarden's
   // the Hinge Pair: each mask three bones (the mask and its two covers) on the root; the pair's own slots (PAIR_SLOT)

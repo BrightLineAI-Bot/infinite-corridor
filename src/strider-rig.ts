@@ -86,7 +86,13 @@ export const STRIDER_RIG = Object.freeze({
   // within `jumpGrace` ms of the grab (a double jump's second press) keeps the hold; a later Jump lets go as before.
   // Tim, 2026-12-27 ("it should be like five seconds since we're doing a lot more traversal"): the climb is held by its `seconds`
   // alone; `maxRise` is no longer the drone's 5 levels but a far ceiling only (a Pentagon's cap still holds).
-  wallClimb: Object.freeze({ jumpGrace: 350, seconds: 5, speed: 1.5, along: .55, maxRise: 64, slide: 3.5, slideEase: 14, into: .3, gripMs: 520, topMs: 220, std: .62, reach: .7, tilt: -.85, gait: 5 }), // the look: Standard View sets the feet on a side wall's face `std` x the rig's spread out from the hub, `reach` x its height apart up it (and reaches them that far up or down a wall ahead or behind); Close View tilts the rig `tilt` radians nose up the wall; the legs step `gait` radians a level climbed
+  // `topIn` (2026-12-28, the great tree's limbs are one or two tiles wide): over the top the rig is carried onto the ledge only until her
+  // feet are `topIn` of a tile onto it, and stands there (game.ts rigTopLanded); before, a let-go stick kept the carry going to the
+  // jump's end, across the limb and off its far side.
+  // `withDrone` (Tim, 2026-12-28, the great tree with the drone up and the rig ridden): the drone flying beside her no longer stops the
+  // climb. A Jump into a wall grabs it as without the drone; on the wall Jump lets go as before (never the drone's lift); off a wall a
+  // second Jump in the air is the drone's lift, and a lift in flight never grabs a wall (game.ts rigClimbReady).
+  wallClimb: Object.freeze({ withDrone: true, topIn: .45, jumpGrace: 350, seconds: 5, speed: 1.5, along: .55, maxRise: 64, slide: 3.5, slideEase: 14, into: .3, gripMs: 520, topMs: 220, std: .62, reach: .7, tilt: -.85, gait: 5 }), // the look: Standard View sets the feet on a side wall's face `std` x the rig's spread out from the hub, `reach` x its height apart up it (and reaches them that far up or down a wall ahead or behind); Close View tilts the rig `tilt` radians nose up the wall; the legs step `gait` radians a level climbed
   dodge: Object.freeze({ burstEvery: 5, burstDistance: 1.7, burstIframes: 480, flame: .42, puffs: 8, puffEvery: .035, puffLife: .45 }),
   // The look. Standard View: the saddle is `lift` tiles up and the rider sits `sink` below that (her waist on it, her shins
   // hanging below the hub), the legs reach `reach` out to a knee `knee` above the hub. Close View:

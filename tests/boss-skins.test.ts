@@ -34,7 +34,7 @@ test('every kill of the three bosses leaves its material; the first kill keeps i
   assert.equal(bossMaterialDrop(s, { kind: 'unfolder', summonedBy: 'x' }, false), null);
   assert.equal(s.materials.hoopShard, 1);
   // five kills make one skin's worth (the Unfolder: the first kill's own fragment and four more)
-  for (const [k, m] of Object.entries(BOSS_MATERIALS)) assert.ok(m.every >= 1 && ((m as any).awaits === 'recipe' || Object.values(BOSS_SKIN_RECIPES).some((r: any) => r[k] === 5)), k); // (2026-12-28: a material whose cosmetic is still to come waits for its recipe: `awaits`)
+  for (const [k, m] of Object.entries(BOSS_MATERIALS)) assert.ok(m.every >= 1 && ((m as any).pending || (m as any).awaits === 'recipe' || Object.values(BOSS_SKIN_RECIPES).some((r: any) => r[k] === 5)), k); // (2026-12-28: a `pending` material, the Kitefather's Kite Silk, and one that `awaits` its recipe, the Wallwright's Mortar Keystone, wait for a cosmetic of their own)
   // the hooks stay as they were: first kill only, their own data
   for (const f of ['unfolder-hooks.ts', 'belfry-hooks.ts']) assert.match(fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), /!first/);
   assert.match(fs.readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8'), /bossMaterialDrop\(this\.save, e, firstSpoils\)/);

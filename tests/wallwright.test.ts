@@ -204,8 +204,9 @@ test('the overworld spawner: version-pinned, from ring 5, at its odds (keep coun
   let home = 0; for (let i = 0; i < 400; i++) if (wallHome('S', i % 40, Math.floor(i / 40))) home++; assert.ok(home > 20 && home < 160, `${home} of 400 sections`);
 });
 // Old ground and places: a section seen before (no `wallVersion`) never lays one; fresh ground and places generate and lay every other creature
-// exactly as on main (2e907d4fec, release 1488): the digests below were measured there over the same sections and places.
-const MAIN_FIELD = { n: 200, creatures: 1631, digest: '7bf387a3121a9ec7' };
+// exactly as on main: the digests below were measured there over the same sections and places (the places' on 2e907d4fec, release 1488,
+// unchanged on 61a2a92c09, release 1491; the field's re-measured on 61a2a92c09, where the Kitefather, laid before the Wallwright, joined its sections).
+const MAIN_FIELD = { n: 200, creatures: 1633, digest: '1797ace926230d3b' };
 function fieldDigest(N: number) {
   const h = createHash('sha256'); let walls = 0, creatures = 0; const s: any = freshSave(); s.seed = 'WALL-DIGEST'; s.maxHp = 1e7; const g: any = new Game(s, 0);
   for (let i = 0; i < N; i++) { const a = i * 2.399, ring = 6 + (i * 7) % 180, rx = Math.round(ring * Math.cos(a)), ry = Math.round(ring * Math.sin(a)); g.rx = rx; g.ry = ry; g.loadArea('overworld', false);

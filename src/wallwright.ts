@@ -526,8 +526,8 @@ export const wallWindowExtra = (e, actual) => { const k = wallWindowMult(e); ret
 
 // ---------------------------------------------------------------- where it is laid (pure, pinned per place)
 const NEIGH = f([[1, 0], [-1, 0], [0, 1], [0, -1]]);
-const NOT_BESIDE = f(["landCrab", "mireCroc", "ironCroc", "hoopwarden", "hitchcrown", "hingePair", "lemur", "unfolder", "belfry", WALL_KIND]);
-const busyKind = (q) => NOT_BESIDE.includes(q.kind) || q.landCrab || q.croc || q.bruiser || q.lemurTroupe || q.hoopwarden || q.hitchcrown || q.hingePair || q.worldBeast || q.wallwright;
+const NOT_BESIDE = f(["landCrab", "mireCroc", "ironCroc", "hoopwarden", "hitchcrown", "hingePair", "kitefather", "lemur", "unfolder", "belfry", WALL_KIND]);
+const busyKind = (q) => NOT_BESIDE.includes(q.kind) || q.landCrab || q.croc || q.bruiser || q.lemurTroupe || q.hoopwarden || q.hitchcrown || q.hingePair || q.kitefather || q.worldBeast || q.wallwright;
 // The Wallwright a section first seen at version `V` holds (none or one), deterministic per seed and section. `home`: keep country (the hooks
 // hand it, landscape.ts castleSection). Never in a town, far domain, great building, keep, Pentagon, underwater, the sky or a seed realm, nor
 // beside another lesser beast or mid-boss.

@@ -15,6 +15,7 @@ import { isUnfolder } from './unfolder.ts';
 import { isBelfry } from './belfry.ts';
 import { isHoop } from './hoopwarden.ts';
 import { isWall } from './wallwright.ts';
+import { isKite } from './kitefather.ts';
 import { cosmetic, ownsSkin, grantSkin, wearSkin } from './cosmetics.ts';
 import { cosmeticGateOpen, cosmeticGateLabel } from './cosmetic-gate.ts';
 
@@ -30,10 +31,14 @@ export const BOSS_MATERIALS = Object.freeze({
   // the boss cosmetics separately); it waits in the Pack, and a recipe naming `mortarKeystone` is all a future cosmetic needs.
   mortarKeystone: Object.freeze({ boss: 'wallwright', name: 'Mortar Keystone', word: 'mortar keystone', every: 1, first: 1, awaits: 'recipe',
     text: 'A Mortar Keystone: the wedge from the Wallwright\'s last arch, its mortar still wet in the joints.' }),
+  // the Kitefather (2026-12-28): its Kite Silk on every kill, the first too. No cosmetic uses it yet (`pending`: Tim's call what it makes);
+  // it waits in save.materials for one
+  kiteSilk: Object.freeze({ boss: 'kitefather', name: 'Kite Silk', word: 'kite silk', every: 1, first: 1, pending: true,
+    text: 'Kite Silk: a strip of a cut kite, edged like a razor, a thread of its tether\'s glow still in it.' }),
 });
-const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['wallwright', (e) => !!e?.wallwright || isWall(e)]]);
+const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['wallwright', (e) => !!e?.wallwright || isWall(e)], ['kitefather', (e) => !!e?.kitefather || isKite(e)]]);
 const MATERIAL_OF = Object.freeze(Object.fromEntries(Object.entries(BOSS_MATERIALS).map(([k, m]) => [m.boss, k])));
-const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', wallwright: 'THE WALLWRIGHT IS LEVELLED' });
+const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', wallwright: 'THE WALLWRIGHT IS LEVELLED', kitefather: 'THE KITEFATHER IS GROUNDED' });
 
 // The recipes: the boss's own material (`boss`) and the common ones beside it, by save.materials key.
 export const BOSS_SKIN_RECIPES = Object.freeze({
@@ -49,7 +54,7 @@ const COMMON_WORDS = Object.freeze({ cinderIron: 'cinder iron', lumenDust: 'lume
 const wordOf = (k) => BOSS_MATERIALS[k]?.word || COMMON_WORDS[k] || k;
 const have = (save, k) => Math.max(0, Math.floor(Number(save?.materials?.[k]) || 0));
 
-// The boss a creature is ('unfolder' | 'belfry' | 'hoopwarden' | 'wallwright'), or ''.
+// The boss a creature is ('unfolder' | 'belfry' | 'hoopwarden' | 'wallwright' | 'kitefather'), or ''.
 export function bossOf(e) { for (const [id, is] of BOSS_OF) if (is(e)) return id; return ''; }
 // A boss felled (game.ts defeatEnemy, after its own hook; `first`: the world beast pool's first spoils, game.ts takeFirstSpoils).
 // Adds its material to save.materials and returns { material, count, title, detail } for the notice, or null (not one of these

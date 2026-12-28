@@ -67,7 +67,7 @@ export function grantSlainEchoes(save) {
   for (const [minion, parent] of Object.entries(MINION_ECHOES)) slain.push([minion, save.worldBeasts?.[parent]?.slain]); // a minion's Echo, once its beast is slain
   // The lesser beasts' passives (beast-passives.ts): a Land Crab, Loamwake or Augerjaw slain before they were taught (save.landCrab.slain,
   // save.crocs.slain: each id carries its spawn table's key).
-  for (const [id, key] of Object.entries(BEAST_SLAIN_KEYS)) { const list = id === "landCrab" ? save.landCrab?.slain : id === "hoopwarden" ? save.hoops?.slain /* the Hoopwarden (hoopwarden.ts) */ : id === "hitchcrown" ? save.hitchcrowns?.slain /* the Hitchcrown (hitchcrown.ts) */ : id === "hingePair" ? save.hingePairs?.slain /* the Hinge Pair (hinge-pair.ts) */ : id === "wallwright" ? save.wallwrights?.slain /* the Wallwright (wallwright.ts) */ : save.crocs?.slain; slain.push([id, Array.isArray(list) && list.some((q) => typeof q === "string" && q.includes(key)) ? 1 : 0]); }
+  for (const [id, key] of Object.entries(BEAST_SLAIN_KEYS)) { const list = id === "landCrab" ? save.landCrab?.slain : id === "hoopwarden" ? save.hoops?.slain /* the Hoopwarden (hoopwarden.ts) */ : id === "hitchcrown" ? save.hitchcrowns?.slain /* the Hitchcrown (hitchcrown.ts) */ : id === "hingePair" ? save.hingePairs?.slain /* the Hinge Pair (hinge-pair.ts) */ : id === "wallwright" ? save.wallwrights?.slain /* the Wallwright (wallwright.ts) */ : id === "kitefather" ? save.kitefathers?.slain /* the Kitefather (kitefather.ts) */ : save.crocs?.slain; slain.push([id, Array.isArray(list) && list.some((q) => typeof q === "string" && q.includes(key)) ? 1 : 0]); }
   slain.push([LIMBS_ECHO_ID, Array.isArray(save.lemurs?.paid) ? save.lemurs.paid.length : 0]); // the lemurs: a troupe paid (save.lemurs.paid) whose Echo was never set down
   slain.push([CIRCUIT_ECHO_ID, Array.isArray(save.bruisers?.paid) ? save.bruisers.paid.length : 0]); // the Foundry Bailiffs: a trio paid (save.bruisers.paid) whose Echo was never set down
   const granted = slain.filter(([id, n]) => ECHOES[id] && Number(n) > 0 && !save.echoes.owned[id]).map(([id]) => id);
@@ -325,6 +325,14 @@ for (const [id, P] of Object.entries(BEAST_PASSIVES)) ECHOES[id] = { name: P.nam
 // The kick pops the Wayfarer a little off the wall (`kick.firm` ms) so the stick, held into the wall, brings them back to it.
 // The Pentagon's outer walls (Tim, 2026-11-13: cling to its outside walls, up to a balcony; never its roof): `pentagon`.
 export const WALL_CLING = {
+  // Any vertical face (Tim, 2026-12-28: "Stegosaur's Grip and the Strider Rig... not letting me climb the tree"; then "Stegosaur's Grip
+  // should basically work on any vertical surface"): ramps (`slope`) were never a face, and every tile of a great tree is one, so
+  // nothing of a tree (nor a ramp rising like a wall) could be held. With `rampFaces` a ramp two levels or more over her is a face like
+  // any ground (game.ts clingSurface), in every area and either way through a grove. The deliberate bans stay (clingBarred: a Great
+  // Castle, a sealed tower, a Pentagon but its outer faces; no hold inside a house; the Pentagon's cap).
+  rampFaces: true,
+  // `withDrone`: the drone up beside her does not stop a hold (game.ts wallClingReady); a drone lift in flight never takes one.
+  withDrone: true,
   // The stick (or a kick) pushed at least this much on its main axis takes hold.
   push: .5,
   // And the main axis at least this share of the push: a run along a wall never grabs it.
