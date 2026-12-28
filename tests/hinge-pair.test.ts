@@ -151,7 +151,7 @@ test('in the game, new ground: every other creature as on main; the pair on abou
   const s: any = freshSave(); s.seed = 'HF'; s.perception.aperture = 3255; s.level = 25; const g: any = new Game(s, 0); let pairs = 0, n = 0, seen: any = null; const list: any[] = [];
   for (let i = 0; i < 400; i++) { const a = i * 2.399, r = 9 + (i % 60) * 6, rx = Math.round(Math.cos(a) * r), ry = Math.round(Math.sin(a) * r); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); n++;
     const M = g.enemies.filter((e: any) => e.hingePair); if (M.length) { pairs++; seen ||= { rx, ry }; assert.equal(M.length, 2); assert.equal(M[0].maxHp, M[1].maxHp); for (const e of M) { const t = g.map.tiles[Math.round(e.y) * 32 + Math.round(e.x)]; assert.ok(t && !t.blocked); } }
-    for (const e of g.enemies) if (!e.hingePair) list.push([e.id, e.kind, Math.round(e.x * 100), Math.round(e.y * 100), e.maxHp, e.damage]); }
+    for (const e of g.enemies) if (!e.hingePair && !e.kitefather /* 2026-12-28: the Kitefather, a new kind laid last (tests/kitefather.test.ts); every other creature still as on main */) list.push([e.id, e.kind, Math.round(e.x * 100), Math.round(e.y * 100), e.maxHp, e.damage]); }
   assert.equal(sha(list), MAIN_FIELD, 'every other creature as on main'); assert.ok(pairs >= 2 && pairs <= 12, `${pairs} of ${n}`);
   // a section seen before this version (its Atlas record without the pin) never lays it
   const o: any = freshSave(); o.seed = 'HF'; const h: any = new Game(o, 0); h.rx = seen.rx; h.ry = seen.ry; h.loadArea('overworld', false); assert.ok(h.enemies.some((e: any) => e.hingePair));

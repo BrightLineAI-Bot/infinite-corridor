@@ -375,6 +375,7 @@ const ECHO_HINTS = {
   hoopwarden: "Rebound: your thrown tools ricochet once off walls.",
   hitchcrown: "Usurper: felling a staggered foe gives 3 s of more damage and speed.",
   hingePair: "Pairing: a blow on a second foe within 1 s of the first deals 20% more.",
+  kitefather: "Tether: your tool shots leave a line for 3 s that cuts foes crossing it.",
   // The Foundry Bailiffs (Tim, 2026-12-12; bruisers.ts CLOSED_CIRCUIT): one Echo for felling all three of a trio.
   foundryBailiffs: "Closed Circuit: melee hits wire foes; every fourth closes a current through them all.",
   // The lemurs (2026-12-16; lemurs.ts BORROWED_LIMBS): one Echo for felling the last of a troupe.
