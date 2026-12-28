@@ -17,7 +17,7 @@ export const KITE_CV = Object.freeze({
   kite: Object.freeze({ h: .62, w: .44, thick: .02 }),
   tiers: Object.freeze({ full: Object.freeze({ seg: 16 }), balanced: Object.freeze({ seg: 10 }), low: Object.freeze({ seg: 8 }) }),
   triangles: Object.freeze({ full: 2400, balanced: 1400, low: 800 }),
-  cards: Object.freeze({ tether: 0xffe7a0, tetherHot: 0xfff8e0, hot: 0xffb070, echo: 0xffe0a0, perTether: 14, perLine: 10 }),
+  cards: Object.freeze({ tether: 0xffe7a0, tetherHot: 0xfff8e0, hot: 0xffb070, echo: 0xffe0a0, perTether: 36, perTile: 6, minTether: 8, perLine: 10 }),
 });
 const R = KITE_CV, K = R.kite;
 const LEGS = ['leg0', 'leg1', 'leg2', 'leg3'], SHINS = ['shin0', 'shin1', 'shin2', 'shin3'], KITES = ['kite0', 'kite1', 'kite2', 'kite3'];
@@ -48,7 +48,7 @@ function buildKiteMesh(tier) {
   B.lathe({ ...UP, at: [0, 0, 0], rings: [[z3, cr * 1.3], [z3 + R.cap, 0]], seg: 8, minSeg: 6 });
   B.color(C.ironLight).box({ at: [0, 0, z3 + R.cap + .09], size: [.02, .02, .09], bevel: 0 }); B.box({ at: [0, 0, z3 + R.cap + .03], size: [.02, .1, .018], bevel: 0 });
   // the legs: a thigh out from the hip and a shin down to the foot (each its own bone, so they step)
-  for (let i = 0; i < 4; i++) { B.bone(LEGS[i]).color(C.stoneDark).box({ at: [0, 0, 0], F: [1, 0, 0], size: [R.leg[0] / 2, R.legR, R.legR], bevel: .2 }); B.bone(SHINS[i]).color(C.stone).box({ at: [0, 0, -R.leg[1] / 2], size: [R.legR * .9, R.legR * .9, R.leg[1] / 2], bevel: .2, taper: -.2 }); }
+  for (let i = 0; i < 4; i++) { B.bone(LEGS[i]).color(C.stoneDark).box({ at: [R.leg[0] / 2, 0, 0], F: [1, 0, 0], size: [R.leg[0] / 2 + R.legR * .6, R.legR, R.legR], bevel: .2 }); B.bone(SHINS[i]).color(C.stone).box({ at: [0, 0, -R.leg[1] / 2], size: [R.legR * .9, R.legR * .9, R.leg[1] / 2], bevel: .2, taper: -.2 }); }
   // the kites: a diamond of silk in the bone's (f, u) plane, a lighter upper panel, the cross-spine, steel edges
   for (let i = 0; i < 4; i++) { const h = K.h, w = K.w; B.bone(KITES[i]).color(C.silk[i]).slab({ at: [0, 0, 0], points: [[0, -h * .8], [w, h * .2], [0, h], [-w, h * .2]], thick: K.thick });
     B.color(C.silkLight[i]).slab({ at: [0, .004, 0], points: [[w * .9, h * .2], [0, h * .95], [-w * .9, h * .2]], thick: K.thick * .5 });
@@ -101,17 +101,20 @@ export function sampleKite(tr, e, env) {
 }
 const TP = new Float64Array(9);
 // The tethers and the Tether Echo's lines in Close View (close-view.ts hands its card helper): each tether as a row of cards along its
-// sagging curve from the lamp to its kite (the reeled one brighter and wider, a worn one flickering amber); the Echo's lines low over
-// the ground. At most `perTether` cards a tether, `perLine` a line. Reduced motion: steady.
+// sagging curve from the lamp to its kite (the reeled one brighter and wider, a worn one flickering amber), `perTile` a tile of its
+// length (`minTether`..`perTether`); the Echo's lines low over the ground, `perLine` a line. Reduced motion: steady.
 export function drawKiteCloseFx(enemies, card, reduce = false, now = 0, game = null) {
   const Cd = R.cards;
   for (const e of enemies || []) {
     if (e.kind !== KITE_KIND || e.dead || !e.kiteFx) continue; const reel = e.pack?.attack === 'kiteReel' ? e.pack.data?.k0 : -1;
-    for (const k of e.kiteFx.kites) { if (k.st !== 'fly') continue; kiteTetherPoints(e, k, TP); const hot = k.slot === reel, worn = k.max > 0 ? 1 - k.hp / k.max : 0, n = Cd.perTether;
+    for (const k of e.kiteFx.kites) { if (k.st !== 'fly') continue; kiteTetherPoints(e, k, TP); const hot = k.slot === reel, worn = k.max > 0 ? 1 - k.hp / k.max : 0, n = Math.max(Cd.minTether, Math.min(Cd.perTether, Math.ceil(Math.hypot(k.x - e.x, k.y - e.y, k.z - TP[2]) * Cd.perTile)));
       for (let i = 1; i < n; i++) { const u = i / n, a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u, cx = 2 * TP[3] - (TP[0] + TP[6]) / 2, cyy = 2 * TP[4] - (TP[1] + TP[7]) / 2, cz = 2 * TP[5] - (TP[2] + TP[8]) / 2;
         const x = a * TP[0] + b * cx + c * TP[6] + .5, y = a * TP[1] + b * cyy + c * TP[7] + .62, z = a * TP[2] + b * cz + c * TP[8], flick = worn > .5 && !reduce && Math.sin(now / 60 + k.slot + i) > .3;
-        card(x, y, z - .035, z + .035, hot ? .1 : .06, 11, hot ? .95 : .7, flick ? Cd.hot : hot ? Cd.tetherHot : Cd.tether, 0); } }
+        card(x, y, z - .04, z + .04, hot ? .11 : .075, 11, hot ? .95 : .75, flick ? Cd.hot : hot ? Cd.tetherHot : Cd.tether, 0); } }
   }
+  // bound by the Tangle: strands from the circling kites to her, at her chest's height
+  for (const e of enemies || []) { const P = e.kind === KITE_KIND && !e.dead ? e.pack : null; if (!P || P.attack !== 'kiteTangle' || !P.data?.bound) continue;
+    for (const k of e.kiteFx.kites) { if (k.mode !== 'tangle' || k.st !== 'fly') continue; for (let i = 1; i < 6; i++) { const u = i / 6; card(k.x + (P.data.cx - k.x) * u + .5, k.y + (P.data.cy - k.y) * u + .62, (k.z + (.9 - k.z) * u) - .03, (k.z + (.9 - k.z) * u) + .03, .05, 11, .85, Cd.tetherHot, 0); } } }
   const Rn = game?.kiteRun; if (!Rn) return;
   for (const L of Rn.lines) { if (!L.on) continue; const k = 1 - L.t / Math.max(.01, L.life);
     for (let i = 0; i <= Cd.perLine; i++) { const u = i / Cd.perLine; card(L.x0 + (L.x1 - L.x0) * u, L.y0 + (L.y1 - L.y0) * u + .17, .05, .16, .07, 11, .8 * k, Cd.echo, 0); } }

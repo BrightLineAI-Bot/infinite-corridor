@@ -20,7 +20,7 @@ export const KITE_ART = Object.freeze({ stone: "#8d8c86", stoneLight: "#b9b8b0",
 export const KITE_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)" });
 // The art's sizes in tiles: the anchor's base and tower widths and heights, the lamp's height (screen tiles: KITE.body.lamp x `zk`), the
 // kite's half height and width, the tail's bows; `zk` how much of a tile of height shows as screen height; the sprite cache's bound
-export const KITE_FORM = Object.freeze({ zk: .7, base: 1.9, tower: 1.45, top: 1.05, baseH: .36, towerH: .62, cage: .44, cap: .16, legs: .78, leg: .14,
+export const KITE_FORM = Object.freeze({ zk: .82, base: 2.15, tower: 1.6, top: 1.15, baseH: .4, towerH: .74, cage: .5, cap: .18, legs: .78, leg: .14,
   kiteH: .62, kiteW: .44, tail: 3, tailLen: .3, sprites: 40, tetherW: .06 });
 const sprites = new Map();
 export const kiteSpriteCount = () => sprites.size;
@@ -92,7 +92,7 @@ export function drawKite(ctx, e, s, now, ox = 0, oy = 0, presentation = null) {
     ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(2.5, s * F.leg * 1.35); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx2, ky2); ctx.lineTo(fx, fyy); ctx.stroke();
     ctx.strokeStyle = i < 2 ? A.stoneDark : A.stone; ctx.lineWidth = Math.max(1.5, s * F.leg); ctx.stroke(); }
   // the anchor (a stamped sprite), slumped over on its side when grounded
-  const lit = q.lamp > .1 ? 1 : 0, W = Math.ceil(u * 2.4), H = Math.ceil(u * 2.2), sp = sprite(`anchor:${u}:${lit}`, W, H, (g) => paintAnchor(g, W / 2, H - 2, u, lit));
+  const lit = q.lamp > .1 ? 1 : 0, W = Math.ceil(u * 2.6), H = Math.ceil(u * 2.4), sp = sprite(`anchor:${u}:${lit}`, W, H, (g) => paintAnchor(g, W / 2, H - 2, u, lit));
   ctx.save(); ctx.translate(gx, gy); if (tilt) ctx.rotate(tilt); ctx.translate(0, q.slump * s * .15);
   if (sp) ctx.drawImage(sp, -W * k / 2, -(H - 2) * k, W * k, H * k); else paintAnchor(ctx, 0, 0, s, lit);
   if (e.hitFlash > 0 && !e.dead) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(.35, e.hitFlash * 2); ctx.fillStyle = "#fff6ea"; ctx.fillRect(-s * .75, -s * 1.25, s * 1.5, s * 1.2); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = e.dead ? .6 : 1; }
@@ -111,6 +111,10 @@ function drawKites(ctx, e, s, now, ox, oy, lx, ly, reduce, low) {
     const x2 = kx(k, s, ox), y2 = ky(k, s, oy), mx = (TP[3] + ox + .5) * s, my = (TP[4] + oy + .62) * s - TP[5] * s * F.zk, cx = 2 * mx - (lx + x2) / 2, cy = 2 * my - (ly + y2) / 2, hot = k.slot === reel, worn = k.max > 0 ? 1 - k.hp / k.max : 0;
     ctx.lineCap = "round"; ctx.strokeStyle = A.tether + (hot ? .7 : .32).toFixed(2) + ")"; ctx.lineWidth = Math.max(2, s * F.tetherW * (hot ? 3.2 : 2.2)); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.stroke();
     ctx.strokeStyle = worn > .5 && !reduce && Math.sin(now / 60 + k.slot) > 0 ? "#ffb070" : A.tetherCore; ctx.lineWidth = Math.max(1, s * F.tetherW * (1 - worn * .5)); ctx.stroke(); }
+  // bound by the Tangle: silk strands from each circling kite to her, wound round her a few times
+  const P2 = e.pack; if (P2?.attack === "kiteTangle" && P2.data?.bound && !e.dead) { const bx = (P2.data.cx + ox + .5) * s, by = (P2.data.cy + oy + .62) * s - s * .55;
+    ctx.strokeStyle = A.tetherCore; ctx.lineWidth = Math.max(1, s * .035); ctx.globalAlpha = .85; for (const k of K) if (k.mode === "tangle" && k.st === "fly") { ctx.beginPath(); ctx.moveTo(kx(k, s, ox), ky(k, s, oy)); ctx.lineTo(bx, by); ctx.stroke(); }
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(bx, by - s * (.2 - i * .2), s * .34, s * .1, (reduce ? 0 : Math.sin(t * 3 + i)) * .25 + (i - 1) * .2, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1; }
   for (const k of K) { if (k.st === "gone" && k.fade >= 1) continue; if (e.dead && k.st !== "gone") continue;
     const x = kx(k, s, ox), y = ky(k, s, oy), feral = k.st === "feral", alpha = k.st === "gone" ? 1 - k.fade : 1, ci = k.slot % 4;
     const lean = reduce ? 0 : feral ? Math.sin(k.spin) * .9 : Math.sin(t * 1.3 + k.slot * 1.9) * .12 + (k.mode === "strafe" || k.mode === "dive" ? .5 : 0);

@@ -295,7 +295,7 @@ const RUN = {
     if (!n) return endMove(e, s, .3);
     if (s.phase === "windup") { if (s.t > T.lock) { d.cx = p.x; d.cy = p.y; } const u = clamp(1 - s.t / M.windup, 0, 1); d.r = T.r0 + (T.r1 - T.r0) * u; d.spin += d.dir * T.spin * dt;
       if (d.mk?.on) { d.mk.x = d.cx; d.mk.y = d.cy; d.mk.r = d.r; }
-      if (s.t <= 0) { const inside = p.hp > 0 && hyp(p.x - d.cx, p.y - d.cy) <= T.catch; if (inside && hurt(e, w, kiteDmg(e, "kiteTangle"), "kiteTangle", { grab: true })) { d.bound = !!(w.grab?.(e) ?? w.spinoHold?.(e, T.hold)); if (d.bound) w.say?.(KITE.text.bound); }
+      if (s.t <= 0) { const inside = p.hp > 0 && hyp(p.x - d.cx, p.y - d.cy) <= T.catch; if (inside) { d.bound = !!(w.grab?.(e) ?? w.spinoHold?.(e, T.hold)); if (d.bound) { w.say?.(KITE.text.bound); hurt(e, w, kiteDmg(e, "kiteTangle"), "kiteTangle", { grab: true }); } } // the hold first (a blow's i-frames would refuse it), then the lines' bite
         toPhase(s, "active", d.bound ? T.hold : .2); } }
     else if (s.phase === "active") { d.spin += d.dir * T.spin * .4 * dt; d.r = T.r1 * .8; if (d.bound && (s.t <= 0 || (w.held && !w.held(e)))) { w.release?.(e); d.bound = false; } if (s.t <= 0) { for (const k of F.kites) if (d.slots & (1 << k.slot) && k.st === "fly") k.mode = ""; toPhase(s, "recover", M.recover); } }
     else if (s.t <= 0) return endMove(e, s, gapOf(e));

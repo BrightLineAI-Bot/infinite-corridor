@@ -271,7 +271,7 @@ test('bounded: a minute of fight drawn in both views every frame, reduced motion
       assert.ok(F && F.skin.every(Number.isFinite) && F.emitK.every(Number.isFinite)); drawKiteCloseFx(w.enemies, () => { cards++; }, reduce, w.now, null); });
     assert.deepEqual(bad, [], 'every canvas number finite'); return { log, hurts: w.hurts.map((h: any) => `${h.source}:${h.amount}:${Math.round(h.t)}`), at: [e.x.toFixed(4), e.y.toFixed(4)], cuts: e.kiteFx.cuts, cards }; });
   const a = fight(false), b = fight(false); assert.deepEqual(a, b, 'deterministic');
-  const kinds = new Set(a.log.map((x) => x.replace(/\d+$/, ''))); assert.ok(kinds.size >= 4, [...kinds].join()); assert.ok(a.cuts >= 3); assert.ok(a.cards > 0 && a.cards / 1800 <= 4 * 14, 'bounded cards');
+  const kinds = new Set(a.log.map((x) => x.replace(/\d+$/, ''))); assert.ok(kinds.size >= 4, [...kinds].join()); assert.ok(a.cuts >= 3); assert.ok(a.cards > 0 && a.cards / 1800 <= 4 * 36 + 4 * 5, 'bounded cards');
   fight(true);
   const bad: string[] = [], ctx = ctx2d(bad), e: any = createCombatant(KITE_KIND, 10, 10, false, []); tuneKite(e); kitePools(e); for (const k of e.kiteFx.kites) { k.placed = true; k.x = 13; k.y = 9; k.z = 2; }
   for (const set of [{}, { kiteGrounded: 3 }, { kiteLamp: 1 }, { dead: true }, { kiteStep: 7 }]) for (const reduce of [false, true]) for (const st of ['fly', 'feral', 'gone']) { for (const k of e.kiteFx.kites) { k.st = st; k.fade = .5; } drawKite(ctx, { ...e, ...set }, 40, 1234, 0, 0, { reduceMotion: reduce, quality: reduce ? 'low' : 'high' }); drawKiteGround(ctx, { ...e, ...set }, 40, 1234, { quiet: reduce }); }
@@ -287,7 +287,7 @@ test('Close View: in the roster within the beast budget (bones and triangles per
   const tr = createKiteTrack(), I = KITE_SKELETON.index; sampleKite(tr, e, { now: 1000, x: 10.5, y: 10.5, z: 0, tier: 'full' });
   const at = [tr.pose.wp[I.kite0 * 3], tr.pose.wp[I.kite0 * 3 + 1], tr.pose.wp[I.kite0 * 3 + 2]]; assert.ok(Math.hypot(at[0] - 14.5, at[1] - 10.5) < .05 && at[2] > 2, `kite 0 where the game has it (${at.map((v) => v.toFixed(2))})`);
   e.kiteFx.kites[1].st = 'gone'; e.kiteFx.kites[1].fade = 1; sampleKite(tr, e, { now: 1100, x: 10.5, y: 10.5, z: 0, tier: 'full' }); assert.ok(tr.pose.scl[I.kite1] < .01, 'blown away');
-  let n = 0; drawKiteCloseFx([e], () => { n++; }, false, 0, null); assert.equal(n, 3 * (14 - 1), 'a row of cards a flying tether');
+  let n = 0; drawKiteCloseFx([e], () => { n++; }, false, 0, null); assert.ok(n >= 3 * 7 && n <= 3 * 35, `a row of cards a flying tether (${n})`);
   const dead = createKiteTrack(); sampleKite(dead, { ...e, dead: true }, { now: 0, x: 0, y: 0, z: 0, dead: true }); assert.equal(sampleKite(dead, { ...e, dead: true }, { now: 5000, x: 0, y: 0, z: 0, dead: true }), null, 'its death fades');
 });
 
