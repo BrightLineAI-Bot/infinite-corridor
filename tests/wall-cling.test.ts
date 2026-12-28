@@ -101,8 +101,13 @@ test('letting go high up is a fall from that height', () => {
   assert.equal(g.wallCling, null); assert.equal(p.hp, hp - fallDamage(2, g.save.maxHp), 'two levels down (the second hold, the highest: WALL_CLING.maxHolds)');
 });
 
-test('the drone out or the robot on take Jump: no hold, their own moves instead', () => {
-  for (const mode of ['drone', 'robot']) {
+// Tim, 2026-12-28 ("the drone and rig climbing should work all the time... Stegosaur's Grip should basically work on any vertical
+// surface"): the drone up beside her no longer stops a hold (WALL_CLING.withDrone); the robot's held booster still takes Jump.
+test('the drone out: a hold as without it; the robot on takes Jump: no hold, its own moves instead', () => {
+  { const { g } = plain(shaft, { extra: (s) => { s.mech = { built: true, active: true, mode: 'drone', fuel: 5, plate: 500, healCd: 0, rocketCd: 0 }; } }), d = driver(g), p = g.player;
+    assert.ok(g.droneUp()); p.x = 11.5; p.y = 15; d.step(1, 0, true); for (let i = 0; i < 40 && !g.wallCling; i++) d.step(1, 0);
+    assert.ok(g.wallCling && !g.droneLift, 'drone: holds the wall'); }
+  for (const mode of ['robot']) {
     const { g } = plain(shaft, { extra: (s) => { s.mech = { built: true, active: true, mode, fuel: 5, plate: 500, healCd: 0, rocketCd: 0 }; } }), d = driver(g), p = g.player;
     assert.ok(mode === 'drone' ? g.droneUp() : g.mechUp(), mode);
     p.x = 11.5; p.y = 15; d.step(1, 0, true); for (let i = 0; i < 40; i++) d.step(1, 0);
@@ -491,7 +496,8 @@ test('the Pentagon: never from its roof; the glide over it is still death and th
   standOn(G, G.map.tiles[(sp.t.y - sp.ny * 2) * W + sp.t.x - sp.nx * 2]); G.glide = { z: 8, vx: 0, vy: 0, open: true, told: false }; const d = driver(G);
   const deaths = G.save.worldFlags?.deaths || 0; for (let i = 0; i < 120 && (G.save.worldFlags?.deaths || 0) === deaths; i++) d.step(sp.nx, sp.ny);
   assert.equal(G.save.worldFlags?.deaths || 0, deaths + 1, 'the glide over the Pentagon ends in death'); assert.ok(G.save.narrative.journal.some((j) => j.recordId === GLIDER_FORBIDDEN.journal), 'the glider\'s death, journalled'); assert.equal(G.wallCling, null);
-  // And the drone, called up, still takes Jump: no hold on the Pentagon's face either.
+  // And the drone, called up (WALL_CLING.withDrone, 2026-12-28): the outer face is held as without it, never higher than its cap.
   const s3 = pentSection(0, 1), D = s3.g; D.save.mech = { built: true, active: true, mode: 'drone', fuel: 5, plate: 500, healCd: 0, rocketCd: 0 }; assert.ok(D.droneUp());
-  standOn(D, D.map.tiles[sp.t.y * W + sp.t.x]); const dd = driver(D); dd.step(sp.nx, sp.ny, true); for (let i = 0; i < 40; i++) dd.step(sp.nx, sp.ny); assert.equal(D.wallCling, null, 'the drone\'s Jump');
+  standOn(D, D.map.tiles[sp.t.y * W + sp.t.x]); const dd = driver(D); dd.step(sp.nx, sp.ny, true); for (let i = 0; i < 40 && !D.wallCling; i++) dd.step(sp.nx, sp.ny);
+  assert.ok(!D.wallCling || D.wallCling.z <= D.clingPentagonCap() + 1e-6, 'the drone up: any hold on its face is under the cap');
 });
