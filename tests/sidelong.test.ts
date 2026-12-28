@@ -41,11 +41,11 @@ test('the catalogue: last world-beast row at chance 0, ring 8+, Aperture 7, home
   assert.ok(PASSING.not.includes(SIDELONG_ID)); assert.ok(WAYMARK_GUIDES.lairSkip.includes(SIDELONG_ID)); assert.ok(HUNTS.major.includes(SIDELONG_ID));
   const P = MONSTER_PACK.sidelong; assert.ok(P && P.unique && P.prototypeOnly && P.noEcho); assert.equal(P.brain, 'weeping'); assert.deepEqual(P.attacks, [...SIDELONG_MOVES]);
   for (const id of SIDELONG_MOVES) { assert.equal(ATTACK_MODULES[id], SIDELONG_ATTACKS[id]); assert.ok(SIDELONG_ATTACKS[id].text.length > 20, id); }
-  assert.deepEqual([...SIDELONG_CHOSEN].sort(), ['sdlDark', 'sdlGrasp', 'sdlReach']);
+  assert.deepEqual([...SIDELONG_CHOSEN].sort(), ['sdlDark', 'sdlFlank', 'sdlGrasp', 'sdlReach', 'sdlStoop']); // the rework (2026-12-28) added Flanking Hands and Heron Stoop
   assert.equal(SIDELONG_ATTACKS.sdlReach.damage, 1); assert.equal(SIDELONG_ATTACKS.sdlGrasp.damage, 1.5); assert.ok(SIDELONG_ATTACKS.sdlGrasp.big); assert.ok(SIDELONG_ATTACKS.sdlShriek.damage < .6, 'the shriek chips');
   assert.equal(SIDELONG_ATTACKS.sdlReach.windup, .75); assert.equal(SIDELONG_ATTACKS.sdlGrasp.windup, .9); assert.equal(SIDELONG_ATTACKS.sdlDark.windup, 1);
   assert.equal(SIDELONG.taken.caught, 3); assert.equal(SIDELONG.taken.arm, .4); assert.equal(SIDELONG.caught.window, 1.2); assert.equal(SIDELONG.images.at, .45); assert.equal(SIDELONG.lightsOut.last, 6); assert.equal(SIDELONG.lightsOut.vignette, .6);
-  assert.equal(SIDELONG_CAPS.actors, 1); assert.equal(SIDELONG_CAPS.images, 2); assert.equal(SIDELONG_CAPS.arms, 4); assert.equal(SIDELONG.reach.segs, 6); assert.equal(SIDELONG.reach.length, 9);
+  assert.equal(SIDELONG_CAPS.actors, 1); assert.equal(SIDELONG_CAPS.images, 2); assert.equal(SIDELONG_CAPS.arms, 6); assert.equal(SIDELONG.reach.segs, 5); /* the rework: six arms of five segments (the Close View rig's 40 bones) */ assert.equal(SIDELONG.reach.length, 9);
 });
 
 // ------------------------------------------------------------------------------------------------ the pool: its version, old rolls unchanged

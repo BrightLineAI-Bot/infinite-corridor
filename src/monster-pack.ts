@@ -1538,8 +1538,8 @@ export const MONSTER_PACK = {
     id: "sidelong", prototypeOnly: true, noEcho: true, name: "The Sidelong", epithet: "The Edge of Your Sight", unique: true,
     stats: [420, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "walk", brain: "weeping",
     attacks: [...SIDELONG_MOVES], bossAttacks: [],
-    palette: ["#5d6260", "#2c302f", "#7d8a63", "#e9f0ff"], render: "sidelong", tags: ["beast", "spirit"],
-    lore: "A thing of the fens that lives at the edge of your sight. It is thin and very tall, grey as wet bark, folded over like a heron asleep, with no eyes in its long smooth head and four arms longer than anything should have, each in six joints. It keeps just behind whoever it follows, and walks when they walk, one beat late. Look at it and it will not move; hold it in your sight and it shrieks and is gone, and is behind you again. Its arms come in from where you are not looking. Hurt it, they say, only by turning in time.",
+    palette: ["#625e52", "#1e1c18", "#83945c", "#eef3ff"], render: "sidelong", tags: ["beast", "spirit"],
+    lore: "A thing of the fens that lives at the edge of your sight. It is thin and very tall, grey as wet bark, folded over like a heron asleep, with no eyes in its long smooth head and six arms longer than anything should have, three to a side along its back. It keeps just behind whoever it follows, and walks when they walk, one beat late. Look at it and it will not move; hold it in your sight and it shrieks and is gone, and is behind you again. Its arms come in from where you are not looking, from behind and from both sides at once. Hurt it, they say, by turning in time, or by letting it reach too far: when its hands close on nothing, or it stoops to strike and sticks fast, its whole long body lies open.",
   },
   pachy: {
     id: "pachy", name: "The Pachydomus", epithet: "The Dome That Waits", unique: true,

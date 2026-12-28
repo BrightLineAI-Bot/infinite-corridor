@@ -4811,6 +4811,7 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
     frame.noSil = !closeViewSilhouetteAllowed(foe, g); // CLOSE_VIEW_VISIBILITY.silhouette (close-view-beast-gl.ts drawBeastsGL)
     B.items[B.count++] = frame; MODEL_STATE.admitted.add(it); count(spec); noteSolidity(foe, 'beast', frame.alpha);
   }
+  for (const foe of g.enemies) { const spec = closeViewBeastSpec(foe); if (!spec?.offscreen || full(spec) || !closeViewSectionBeast(foe) || !closeViewBeastEligible(foe, g)) continue; let track = B.tracks.get(foe); if (track?.seen === now || !prepareCloseViewBeastMesh(spec.mesh(tier, foe))) continue; if (!track) { track = spec.createTrack(); B.tracks.set(foe, track); } BEAST_ENV.x = foe.x + .5; BEAST_ENV.y = foe.y + .82; BEAST_ENV.z = surfaceZ(g.map, foe.x + .5, foe.y + .75); BEAST_ENV.scale = 1; BEAST_ENV.now = now; BEAST_ENV.reduce = reduce; BEAST_ENV.tier = tier; BEAST_ENV.dead = false; BEAST_ENV.map = g.map; BEAST_ENV.seat = NaN; const frame = spec.sample(track, foe, BEAST_ENV); if (!frame) continue; frame.fogCap = S.fog; frame.noSil = true; track.seen = now; B.items[B.count++] = frame; count(spec); } // a body that keeps behind the camera (close-view-beasts.ts `offscreen`: the Sidelong): admitted though its card is culled, so its arms still reach in from behind
   stageDuel(B.tracks, now); // the dino duel: the two bodies spaced, a held one drawn in the other's jaws (close-view-duel.ts)
   for (const [foe, track] of B.tracks) {
     if (track.seen === now) continue;
