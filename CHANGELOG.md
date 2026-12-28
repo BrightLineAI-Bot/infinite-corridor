@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1493: wards for the far rings (Tim, 2026-12-28: "80–85% damage reduction won't be enough as we go further out... actual defence is going to become very, very important"). Benison, an armor glyph (up to three; each a 10% chance a heavy blow lands half as hard; found on kills from a new glyph stream, inscribed for 12 dust); and two Lattice General passives, the Cloudward (takes up to 30% of your health off the next heavy blow, gathering again after 12 s) and Unbowed (mid-attack, a killing or knock-down blow leaves you standing at 1 health to finish the swing, once per 30 s). Lava, voids and falls still kill.
+
 - Release 1492: the Wallwright (Tim, 2026-12-28: "finish the bosses and make all those echoes and all their stuff available once they're defeated"). A new mid-boss of keep country, keep floors, Pentagon grand halls and crossings from ring 5: a mason-beetle that builds walls, pillboxes and ramps as it fights, never sealing you in, and pulls them down into a boulder at half health. Its first kill teaches Mason's Eye (stone blocks stack three high and builds last 5 s longer), and every kill leaves a Mortar Keystone.
 
 - Release 1491: the Kitefather (Tim, 2026-12-28: "finish the bosses and make all those echoes and all their stuff available once they're defeated"). A new mid-boss of the coast, isles and peaks from ring 6: a stone anchor flying four razor kites that strafe, sweep their lines, bind and reel you, while its lamp flashes to dazzle. Cut its tethers with swings or shots: cut kites turn feral, and with all four cut it crashes down open to double damage. Its first kill teaches the Echo Tether (your tool shots leave a cutting line for 3 s) and every kill leaves Kite Silk.

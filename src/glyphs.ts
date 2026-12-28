@@ -53,6 +53,13 @@ export const DUST_PER_GLYPH = 6;
 // (`drop` of the kills that leave neither, on its own v3 stream, never a guardian's) and takes `dust` to inscribe.
 export const METER_GLYPH = Object.freeze({ id: "brimming", name: "Brimming", sigil: "▤", color: "#e27ad8", per: .15, max: 3, dust: 12, drop: .01,
   hosts: Object.freeze(["melee", "tool", "armor"]), meters: Object.freeze(["the Headdress's Viscera gauge", "the Moon Phase's gauge", "the Mage meter", "the Rampart Staff's Ballast"]) });
+// Benison (Tim, 2026-12-28: "Divine Blessing... slot it up to 3 times, each slot adds about a 10% chance (up to 30%) to reduce
+// incoming damage"; wards.ts carries it out). Armor only (`hosts`): every copy set in the equipped armor (at most `max` count) gives
+// `per` chance that a blow (wards.ts WARDS.blow: a hit of at least that share of maximum health) lands `cut` lighter. The roll is
+// hashed (wards.ts benisonRoll), never Math.random. Like Brimming it lights no pair or triad and changes no hit of hers; it is rarer
+// (`drop` of the kills that leave no other glyph, on its own v4 stream, never a guardian's) and takes `dust` to inscribe.
+export const WARD_GLYPH = Object.freeze({ id: "benison", name: "Benison", sigil: "✧", color: "#f3e3a2", per: .1, max: 3, cut: .5, dust: 12, drop: .02, hosts: Object.freeze(["armor"]) });
+const WARD_TEXT = `In armor: each copy (up to ${WARD_GLYPH.max}) gives a ${Math.round(WARD_GLYPH.per * 100)}% chance that a heavy blow lands ${Math.round(WARD_GLYPH.cut * 100)}% lighter.`, WARD_NONE = "Does nothing here: set it in armor.";
 const METER_TEXT = `Gauges and meters fill ${Math.round(METER_GLYPH.per * 100)}% faster a copy in your weapon, tool or armor, up to ${METER_GLYPH.max}: ${METER_GLYPH.meters.join(", ")}. Charge times are Gathered Breath's.`;
 // mods: multipliers applied when the host fires. hit: per-host numbers used by glyphHit.
 export const GLYPHS = {
@@ -70,6 +77,8 @@ export const GLYPHS = {
   "gathered-breath": { name: "Gathered Breath", sigil: "≋", color: "#9fd9e6", text: { melee: "Every charged attack you have fills 30% sooner once the hold begins, and its perfect-timing window is 25% wider; each copy in your weapon, tool or armor compounds (two: about half the time and a window half again as wide; three: about a third, nearly twice as wide, at most double). The charge ring shows a bead for each.", tool: "Every charged attack you have fills 30% sooner once the hold begins, and its perfect-timing window is 25% wider; each copy in your weapon, tool or armor compounds (two: about half the time and a window half again as wide; three: about a third, nearly twice as wide, at most double). The charge ring shows a bead for each.", spell: "Does nothing in a spell: set it in a weapon, tool or armor.", armor: "Every charged attack you have fills 30% sooner once the hold begins, and its perfect-timing window is 25% wider; each copy in your weapon, tool or armor compounds (two: about half the time and a window half again as wide; three: about a third, nearly twice as wide, at most double). The charge ring shows a bead for each." } },
   // 2026-12-24 (Tim: "a meter or gauge increase glyph"; METER_GLYPH above): the same rule in every gear host; nothing in a spell or skill.
   brimming: { name: METER_GLYPH.name, sigil: METER_GLYPH.sigil, color: METER_GLYPH.color, text: { melee: METER_TEXT, tool: METER_TEXT, spell: "Does nothing in a spell: set it in a weapon, tool or armor.", armor: METER_TEXT } },
+  // 2026-12-28 (WARD_GLYPH above): armor only; nothing in a weapon, tool, spell or skill.
+  benison: { name: WARD_GLYPH.name, sigil: WARD_GLYPH.sigil, color: WARD_GLYPH.color, text: { melee: WARD_NONE, tool: WARD_NONE, spell: WARD_NONE, armor: WARD_TEXT } },
 };
 export const GLYPH_IDS = Object.keys(GLYPHS);
 // Duplicate glyphs (tool balance pass, 2026-12-04): these rules only ask whether a host holds the glyph (glyphHit's `has`), so a
@@ -126,9 +135,14 @@ export const perfectHi = (lo, hi, k = 1) => { const w = windowK(k); return w ===
 // Whether glyph `id` may be set in `host` ("melee", "tool", "armor", a spell's id or "skill:<id>"). Gathered Breath works only in
 // gear (CHARGE_GLYPH.hosts): a spell or skill socket is not offered it (spell fixes, Tim 2026-12-05: "if it is not meant for
 // spells... stop offering it in spell sockets"); one a save already holds there stays and may be taken out. Pure.
-export const glyphFitsHost = (id, host) => id === CHARGE_GLYPH.id ? CHARGE_GLYPH.hosts.includes(host) : id === METER_GLYPH.id ? METER_GLYPH.hosts.includes(host) : true; // Brimming too (METER_GLYPH.hosts)
+export const glyphFitsHost = (id, host) => id === CHARGE_GLYPH.id ? CHARGE_GLYPH.hosts.includes(host) : id === METER_GLYPH.id ? METER_GLYPH.hosts.includes(host) : id === WARD_GLYPH.id ? WARD_GLYPH.hosts.includes(host) : true; // Brimming too (METER_GLYPH.hosts); Benison armor only (WARD_GLYPH.hosts)
 // Glyph dust to inscribe a glyph.
-export const glyphDustCost = (id) => id === CHARGE_GLYPH.id ? CHARGE_GLYPH.dust : id === METER_GLYPH.id ? METER_GLYPH.dust : DUST_PER_GLYPH;
+export const glyphDustCost = (id) => id === CHARGE_GLYPH.id ? CHARGE_GLYPH.dust : id === METER_GLYPH.id ? METER_GLYPH.dust : id === WARD_GLYPH.id ? WARD_GLYPH.dust : DUST_PER_GLYPH;
+// Benison (WARD_GLYPH): the copies set in the equipped armor, at most `max`.
+export function wardGlyphCount(save) {
+  let n = 0; const list = save?.equipment?.armor?.glyphs; if (Array.isArray(list)) for (const g of list) if (g === WARD_GLYPH.id) n++;
+  return Math.min(WARD_GLYPH.max, n);
+}
 // Brimming (METER_GLYPH): the copies set in the equipped weapon, tool and armor (all of them; meterFillScale counts at most `max`).
 export function meterGlyphCount(save) {
   let n = 0; const eq = save?.equipment; if (!eq) return 0;
@@ -171,6 +185,7 @@ export const SKILL_GLYPHS = {
   still: { infuse: true, text: "While active, your hits freeze foes briefly." },
   "gathered-breath": { text: "Does nothing in a skill: set it in a weapon, tool or armor." },
   brimming: { text: "Does nothing in a skill: set it in a weapon, tool or armor." },
+  benison: { text: WARD_NONE },
 };
 export const SKILL_INFUSE_AFTER_STEP = 4;
 for (const [id, k] of Object.entries(SKILL_GLYPHS)) GLYPHS[id].text.skill = k.text;
@@ -464,7 +479,10 @@ export function glyphDrop(save, source, n, guaranteed = false) {
   const h = hashSeed(`${save.seed}:glyph-drop:v${GLYPH_VERSION}:${source}:${n}`);
   if (!guaranteed && h % 100 >= 12) { // no glyph from the first stream: the v2 stream may leave a Gathered Breath (CHARGE_GLYPH)
     if (hashSeed(`${save.seed}:glyph-drop:v2:${source}:${n}`) % 10000 >= CHARGE_GLYPH.drop * 10000) { // neither: the v3 stream may leave a Brimming (METER_GLYPH); every drop the first two streams gave is as it was
-      if (hashSeed(`${save.seed}:glyph-drop:v3:${source}:${n}`) % 10000 >= METER_GLYPH.drop * 10000) return null;
+      if (hashSeed(`${save.seed}:glyph-drop:v3:${source}:${n}`) % 10000 >= METER_GLYPH.drop * 10000) { // none of the three: the v4 stream may leave a Benison (WARD_GLYPH); every older drop is as it was
+        if (hashSeed(`${save.seed}:glyph-drop:v4:${source}:${n}`) % 10000 >= WARD_GLYPH.drop * 10000) return null;
+        save.glyphs[WARD_GLYPH.id] = (save.glyphs[WARD_GLYPH.id] || 0) + 1; save.glyphCodex.glyphs[WARD_GLYPH.id] = true;
+        return WARD_GLYPH.id; }
       save.glyphs[METER_GLYPH.id] = (save.glyphs[METER_GLYPH.id] || 0) + 1; save.glyphCodex.glyphs[METER_GLYPH.id] = true;
       return METER_GLYPH.id; }
     save.glyphs[CHARGE_GLYPH.id] = (save.glyphs[CHARGE_GLYPH.id] || 0) + 1; save.glyphCodex.glyphs[CHARGE_GLYPH.id] = true;
