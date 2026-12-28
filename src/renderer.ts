@@ -3873,7 +3873,7 @@ export function render(ctx, g, w, h, now) {
       fn:()=>drawDungeonDoorTorch(ctx,point,s,door.mark,now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode))});
   }
   for (const o of g.map.objects)
-    if (!(stillworksCapture && (o.kind === "pentArenaGate" || o.kind === "stillMonolith")) && renderableObject(g,o)&&seenInDungeon(g,o)&&(o.deckLevel!=null||visibleInCamera(o,l,t,r,b,o.vegetationForm==="giant"?GIANT_TREE.height+3:2))&&!(o.kind === "cache" && o.state === "hidden")&&!(o.kind==="displacementTrap"&&o.state!=="used")&&!(o.kind==="deepShortcut"&&o.state==="hidden")&&!(o.kind==="ankyloStatue"&&closeViewCapturing())&&(renderCacheStats.visibleObjects++,true))
+    if (!(stillworksCapture && (o.kind === "pentArenaGate" || o.kind === "stillMonolith")) && renderableObject(g,o)&&seenInDungeon(g,o)&&(o.deckLevel!=null||visibleInCamera(o,l,t,r,b,o.vegetationForm==="giant"?GIANT_TREE.height+3:2))&&!(o.kind === "cache" && o.state === "hidden")&&!(o.kind==="displacementTrap"&&o.state!=="used")&&!(o.kind==="deepShortcut"&&o.state==="hidden")&&!((o.kind==="ankyloStatue"||o.kind==="belfryHulk"||o.kind==="turtleShell")&&closeViewCapturing()) /* Close View draws their bodies (close-view.ts admitAnkyloStatue, admitHulks) */&&(renderCacheStats.visibleObjects++,true))
       draws.push({
         object:o,
         ...(closeViewCapturing()&&nativeTraveler(o,now,false)?{nativeAux:{source:o,sample:(clock,quiet)=>nativeTraveler(o,clock,quiet)},nativeHeight:o.elder?3.05:1.8,nativePanelOffset:o.elder?.29:0,nativeEffects:!!o.elder,

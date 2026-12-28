@@ -65,7 +65,9 @@ import { drawHingeCloseFx } from "./close-view-beast-hinge.ts"; // the Hinge Pai
 import { drawCrocCloseFx } from "./close-view-beast-croc.ts"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
 import { drawSunCloseFx } from "./close-view-beast-sun.ts"; // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
 import { novaFlameNow } from "./sun-titan-hooks.ts";
-import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts"; // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
+import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts";
+import { createBelfryHulkTrack, sampleBelfryHulk, belfryHulkMesh, belfryHulkDoor } from "./close-view-beast-belfry.ts"; // the fallen Belfry's hulk: its own body, kneeling and dark, its door at the front
+import { createTurtleShellTrack, sampleTurtleShell, turtleShellMesh, turtleShellDoor } from "./close-view-beast-turtle.ts"; // the fallen Turtle's shell: its own, empty, its gateway in its side // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
 import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pachy.ts"; // Dome Rush's Earth Golem (cards); the Pachycephalosaurus's daze (stars)
 import { pachyDazeLeft } from "./pachy-render.ts"; // the daze: no knockdown tip
 import { golemScale } from "./echoes.ts"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
@@ -4736,6 +4738,7 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
   admitRiddenTriceratops(g, Q, now, reduce, tier);
   admitHatchling(g, now, reduce, tier);
   admitAnkyloStatue(g, now, tier);
+  admitHulks(g, now, reduce, tier);
   for (let pass = 0; pass < 2; pass++) for (let oi = n - 1; oi >= 0 && (big < maxB || small < maxM || dc < DUELIST_SLOT.maxDuelists || tc < TRICERATOPS_SLOT.maxBodies || rc < BRUISER_SLOT.maxBodies || pc < PAIR_SLOT.maxBodies || lc < LEMUR_SLOT.maxBodies || hc < maxH); oi--) {
     const it = order[oi], foe = itemKind[it] === 1 ? boardFoe[it] : null;
     if (!foe || closeViewSectionBeast(foe) !== (pass === 0) || MODEL_STATE.admitted.has(it) || !closeViewBeastEligible(foe, g) || draws[itemRef[it]]?.enemy !== foe) continue;
@@ -4835,6 +4838,26 @@ function admitAnkyloStatue(g, now, tier) {
   const frame = sampleAnkyloStatue(STATUE_CV.track, o, E); if (!frame) return;
   const B = MODEL_STATE.beasts; B.items[B.count++] = frame;
 }
+// The fallen Belfry's hulk and the fallen Turtle's shell (Tim, 2026-12-28: "in Close View it's just a pile of rubble instead of a
+// building"): each its own body as a static prop over its footprint (close-view-beast-belfry.ts sampleBelfryHulk, close-view-beast-turtle.ts
+// sampleTurtleShell), its door on the footprint's front edge under its gate tile. Posed once per place and tier (the track keeps it);
+// a frame writes only the door's light. One of each stands at a time (belfry-grove-state.ts, turtle-shell.ts `keep`), so at most
+// HULK_CV.max; they take no creature's slot. No silhouette through walls (they are buildings). Their footprint draws no outcrop
+// (close-view-outdoor.ts outdoorOutcrop) and their gates no portal prop (outdoorPropObject); the Standard View's art is not captured
+// (renderer.ts). Presentation only.
+export const HULK_CV = Object.freeze({ max: 2, kinds: Object.freeze({
+  belfryHulk: Object.freeze({ mesh: belfryHulkMesh, createTrack: createBelfryHulkTrack, sample: sampleBelfryHulk, door: belfryHulkDoor }),
+  turtleShell: Object.freeze({ mesh: turtleShellMesh, createTrack: createTurtleShellTrack, sample: sampleTurtleShell, door: turtleShellDoor }) }) });
+const HULKS = { tracks: new Map(), map: null }, HULK_ENV = { x: 0, y: 0, z: 0, now: 0, reduce: false, tier: 'full' }, HULK_DOOR = { x: 0, y: 0 };
+function admitHulks(g, now, reduce, tier) {
+  if (HULKS.map !== g.map) { HULKS.map = g.map; HULKS.tracks.clear(); }
+  if (g.area !== 'overworld') return; const B = MODEL_STATE.beasts; let n = 0;
+  for (const o of g.map?.objects || []) { const spec = HULK_CV.kinds[o?.kind]; if (!spec || n >= HULK_CV.max || !prepareCloseViewBeastMesh(spec.mesh(tier))) continue;
+    let tr = HULKS.tracks.get(o.id); if (!tr || tr.kind !== o.kind) { tr = spec.createTrack(); tr.kind = o.kind; HULKS.tracks.set(o.id, tr); }
+    spec.door(o, HULK_DOOR); HULK_ENV.z = surfaceZ(g.map, HULK_DOOR.x, HULK_DOOR.y + .5); HULK_ENV.now = now; HULK_ENV.reduce = reduce; HULK_ENV.tier = tier;
+    B.items[B.count++] = spec.sample(tr, o, HULK_ENV); n++; }
+}
+export const closeViewHulks = () => HULKS; // for tests: the hulks' tracks (read only)
 // 2026-11-13 (Tim: "every interactable character should have a real 3D body in Close View"): the townsfolk (close-view-folk.ts).
 // Nearest first, up to FOLK_SLOT.maxFolk for the tier; past it, or without the GPU's beast program, a person keeps its card. A
 // person's card is suppressed while its body is drawn; what the card still owes (a rider's mount, the talk marker over a head) is
