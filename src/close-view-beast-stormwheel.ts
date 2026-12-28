@@ -1,11 +1,12 @@
-// The Stormwheel in Close View (2026-12-28 rework: Tim, "the Hailheart core in Close View doesn't capture the creature. Make it grand"):
+// The Stormwheel in Close View (2026-12-28 rework, and Tim's follow-up: "I like the Stormwheel you had before, but it wasn't textured or
+// well-designed enough... a storm within, some structure within the large crystal; the other crystals more faceted; not the spikes"):
 // the same storm as its Standard View art, on the shared beast rig (close-view-beast-rig.ts).
-// The Hailheart: a tall six-sided crystal of ice lit faintly from within, a white-hot seam round its waist where its core's light leaks
-// out, veins of lightning crawling over its facets, a star of long ice shards bristling from it in every direction; its six hailstones jagged chunks, two
-// at a time joined to the core by an arc of lightning. The ring: twelve cloud heaps (a dark belly, two lit crowns), one lit from inside
-// by lightning now and then (the `flash` bone, moved to the puff the shared pose lights). Its moves: two funnels, three thunderheads
-// (small black heaps that sink and chase her), three bolts (a Ground Strike's, a thunderhead's or the kindling line's, from the cloud to
-// the ground), two firewhirls (tapered spirals of flame) and four pieces of debris (a stone, a plank, a branch, a stone).
+// The Hailheart: the first design's round faceted gem, cut like a jewel (crown, girdle and pavilion facets), lit faintly from within;
+// its girdle a band of darker storm-glass, round which the storm inside wheels: pale cloud bands and crawling lightning on the `core`
+// bone, turning against the gem (a see-through shell, drawn through the dither, read as a checkerboard on a phone's low tier). Its six hailstones small cut gems, two at a time joined to the
+// gem by an arc of lightning. The ring: twelve cloud heaps (a dark belly, two lit crowns), one lit from inside by lightning now and
+// then (the `flash` bone). Its moves: two funnels, three thunderheads, three bolts, two firewhirls (a hot core wound with flame) and
+// four pieces of debris (a stone, a plank, a branch, a stone).
 // Every bone a root laid each frame from the shared pose (stormwheel-rig.ts) and the creature's pools, so the views agree. Its rain,
 // its marks, its fires and the eye's rim are the ground pass's (stormwheel-render.ts drawStormwheelGround, captured into Close View's
 // floor). Meshes are built once per tier and cached; a frame writes only the bones. No allocation per frame.
@@ -15,44 +16,54 @@ import { STORMWHEEL_ART, STORMWHEEL_VIEW } from "./stormwheel-render.ts";
 import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.ts";
 
 const hex = (s) => parseInt(s.slice(1), 16), A = STORMWHEEL_ART, F = STORMWHEEL_FORM, U = STORMWHEEL;
-const COL = Object.freeze({ heart: hex(A.heart), heartDark: hex(A.heartDark), heartLight: hex(A.heartLight), core: hex("#f4fbff"), vein: hex("#e8f4ff"), shard: hex(A.shard), hail: hex(A.hail), hailDark: hex(A.shardEdge),
+const COL = Object.freeze({ heart: hex(A.heart), heartDark: hex(A.heartDark), heartLight: hex(A.heartLight), core: hex("#f4fbff"), vein: hex("#e8f4ff"), inner: hex(A.inner), innerCloud: hex(A.innerCloud), innerLight: hex(A.innerLight), storm: hex("#2b4a74"), cloudBand: hex("#cfe0f4"), hail: hex(A.hail), hailDark: hex(A.shardEdge),
   funnel: hex("#66708a"), cvCloud: hex("#59637a"), cvCloudMid: hex("#6b7690"), cvCloudTop: hex("#a9b4c8"), cvBelly: hex("#373e4a"), flash: hex("#fff2c8"), bolt: hex("#fffbe8"),
   fire: hex(A.fire), fireDeep: hex(A.fireDeep), fireCore: hex(A.fireCore), rock: hex(A.rock), plank: hex(A.plank), leaf: hex(A.leaf) }); // the cloud a shade lighter than the Standard View's: the scene's light darkens it
-// Its budget (within the beast slot's, BEAST_SLOT.triangles), its emissive channels (1 the heart's shell, 2 the hailstones, 3 lightning:
-// the core, its veins, the arcs, the bolts and the flash in the cloud, 4 fire), its fall.
+// Its budget (within the beast slot's, BEAST_SLOT.triangles), its emissive channels (1 the heart's glass, 2 the storm inside it (the hailstones are lit, not lit from within), 3 lightning:
+// the eye inside, its bolts, the arcs, the strikes and the flash in the cloud, 4 fire), its fall.
 export const STORMWHEEL_CV = Object.freeze({ triangles: Object.freeze({ full: 4900, balanced: 2950, low: 1180 }), emit: Object.freeze({ heart: 1, hail: 2, bolt: 3, fire: 4 }), deathMs: 2400, closeViewScale: 1, puffs: 12,
   ring: Object.freeze({ lift: -.9, size: .66, behind: -1, side: 6 }), heartZ: .6, funnel: .32,
-  heart: .8, // the heart's size in Close View (of the Standard View's: the low camera sits close under it)
-  hail: .75, // its hailstones' size likewise
-  // the star of shards: [yaw, pitch, length, width] each, in shares of the heart's radius
-  shards: Object.freeze([[0, 0, 2.5, .2], [1.047, 0, 1.8, .18], [2.094, 0, 2.5, .2], [3.142, 0, 1.8, .18], [4.189, 0, 2.5, .2], [5.236, 0, 1.8, .18], [.52, .75, 1.7, .16], [2.62, .75, 1.7, .16], [4.71, .75, 1.7, .16], [1.57, -.7, 1.4, .15], [3.67, -.7, 1.4, .15], [5.76, -.7, 1.4, .15]]),
+  heart: 1, // the heart's size in Close View (of the Standard View's)
+  hail: .9, // its hailstones' size likewise
+  gem: Object.freeze([[-1.25, 0], [-.85, .6], [-.4, .96], [.32, .96], [.75, .62], [1.05, .32], [1.12, 0]]), // its cut (z, radius, of the heart's radius): pavilion, girdle (the storm-glass), crown, table
+  coreSpin: -1.4, // the storm inside turns against the gem (radians a second)
   clouds: 3, bolts: 3, whirls: 2, debris: 4, arcs: 2, whirlH: 2.8 });
 const HAIL = U.stones.count, PUFFS = STORMWHEEL_CV.puffs, CV = STORMWHEEL_CV;
 const NAMES = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i}`);
-const BONES = ["heart", ...NAMES("hail", HAIL), ...NAMES("puff", PUFFS), "funnel0", "funnel1", "flash", ...NAMES("arc", CV.arcs), ...NAMES("cloud", CV.clouds), ...NAMES("bolt", CV.bolts), ...NAMES("whirl", CV.whirls), ...NAMES("debris", CV.debris)];
+const BONES = ["heart", "core", ...NAMES("hail", HAIL), ...NAMES("puff", PUFFS), "funnel0", "funnel1", "flash", ...NAMES("arc", CV.arcs), ...NAMES("cloud", CV.clouds), ...NAMES("bolt", CV.bolts), ...NAMES("whirl", CV.whirls), ...NAMES("debris", CV.debris)];
 export const STORMWHEEL_SKELETON = defineSkeleton(BONES.map((name) => ({ name, parent: null, at: [0, 0, 0] })));
 export const STORMWHEEL_BONES = STORMWHEEL_SKELETON.count;
 const BI = STORMWHEEL_SKELETON.index, IDX = (p, n) => Int16Array.from(Array.from({ length: n }, (_, i) => BI[`${p}${i}`]));
 const HAIL_BONE = IDX("hail", HAIL), PUFF_BONE = IDX("puff", PUFFS), ARC_BONE = IDX("arc", CV.arcs), CLOUD_BONE = IDX("cloud", CV.clouds), BOLT_BONE = IDX("bolt", CV.bolts), WHIRL_BONE = IDX("whirl", CV.whirls), DEBRIS_BONE = IDX("debris", CV.debris);
 
 // ---------------------------------------------------------------- the mesh (built once per tier)
+// The gem's facets one by one, each its own colour (lit from within, a facet's shade would be lost: the glow drowns the light), by its
+// row (pavilion, girdle, crown, table) and how it faces a fixed light in the gem's own frame, so the cut turns with it.
+const FACETS = Object.freeze({ crown: Object.freeze([0xeaf9ff, 0xc4e8fc, 0xa0d4f6, 0x7cbbea]), girdle: Object.freeze([0x40639a, 0x324f82, 0x263f6b, 0x1b3054]), pavilion: Object.freeze([0xa4cff0, 0x82b2e0, 0x6496cc, 0x4c7db6]), table: 0xf0faff });
+function gemFacets(mb, rings, r, seg, emit) {
+  const ring = (i) => { const [z, w] = rings[i], pts = []; for (let k = 0; k < seg; k++) { const a = k / seg * Math.PI * 2; pts.push([Math.cos(a) * w * r, Math.sin(a) * w * r, z * r]); } return pts; };
+  const R = rings.map((_, i) => ring(i)), last = rings.length - 1, tone = (row, k) => { const a = (k + .5) / seg * Math.PI * 2, lit = Math.cos(a - 2.4); return row[lit > .5 ? 0 : lit > 0 ? 1 : lit > -.5 ? 2 : 3]; };
+  for (let i = 0; i < last; i++) { const A = R[i], C = R[i + 1], row = i < 1 ? FACETS.pavilion : i < 3 ? FACETS.girdle : FACETS.crown;
+    for (let k = 0; k < seg; k++) { const k2 = (k + 1) % seg; mb.color(i + 1 === last ? FACETS.table : tone(row, k), emit);
+      const ra = rings[i][1], rc = rings[i + 1][1], pts = ra > 1e-6 && rc > 1e-6 ? [A[k], A[k2], C[k2], C[k]] : ra > 1e-6 ? [A[k], A[k2], C[k]] : [A[k], C[k2], C[k]];
+      const cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3, n = [(pts[1][1] - pts[0][1]) * (pts[2][2] - pts[0][2]) - (pts[1][2] - pts[0][2]) * (pts[2][1] - pts[0][1]), (pts[1][2] - pts[0][2]) * (pts[2][0] - pts[0][0]) - (pts[1][0] - pts[0][0]) * (pts[2][2] - pts[0][2])];
+      mb.poly(n[0] * cx + n[1] * cy >= 0 ? pts : pts.slice().reverse()); } }
+}
 // a jagged zig-zag from 0 to 1 along F (a bolt or an arc), hashed
 const ZIG = (n, amp, seed) => Array.from({ length: n + 1 }, (_, i) => [i / n, i && i < n ? Math.sin(seed + i * 2.7) * amp : 0, i && i < n ? Math.cos(seed * 1.3 + i * 3.1) * amp : 0]);
 function buildMesh(tier) {
-  const mb = meshBuilder(STORMWHEEL_SKELETON, TIER_DETAIL[tier] ?? 1), E = CV.emit, low = tier === "low", full = tier === "full", r = F.heart, V = STORMWHEEL_VIEW.crystal;
-  // the heart: a six-sided bipyramid on its vertical axis (flat facets, lit faintly from within); a white-hot seam round its waist where
-  // the core's light leaks out, and veins of lightning crawling up and down its facets
-  mb.bone("heart").color(COL.heart, E.heart).lathe({ at: [0, 0, 0], F: [0, 0, 1], U: [1, 0, 0], rings: [[-r * V.bottom, 0], [-r * V.band, r * V.waist], [r * V.band, r * V.waist], [r * V.top, 0]], seg: 6, minSeg: 6, smooth: false });
-  mb.color(COL.core, E.bolt).lathe({ at: [0, 0, 0], F: [0, 0, 1], U: [1, 0, 0], rings: [[-r * V.band * .45, 0], [-r * V.band * .4, r * V.waist * 1.04], [r * V.band * .4, r * V.waist * 1.04], [r * V.band * .45, 0]], seg: 6, minSeg: 6, smooth: false });
-  const surf = (z) => z >= 0 ? r * V.waist * Math.max(0, 1 - Math.max(0, z - r * V.band) / (r * (V.top - V.band))) : r * V.waist * Math.max(0, 1 - Math.max(0, -z - r * V.band) / (r * (V.bottom - V.band)));
-  for (let k = 0; k < (low ? 2 : 5); k++) { const a0 = k * 1.26 + .5, up = k % 2 ? -1 : 1, n = 6, pts = [];
-    for (let j = 0; j <= n; j++) { const z = up * r * (V.band * .4 + (up > 0 ? V.top : V.bottom) * .8 * j / n), a = a0 + Math.sin(k * 3.1 + j * 2.3) * .22, rr = surf(z) * 1.06 + .01; pts.push([Math.cos(a) * rr, Math.sin(a) * rr, z]); }
+  const mb = meshBuilder(STORMWHEEL_SKELETON, TIER_DETAIL[tier] ?? 1), E = CV.emit, low = tier === "low", full = tier === "full", r = F.heart;
+  // the heart: a round gem cut on its vertical axis (flat facets: pavilion, girdle, crown, a table on top), lit faintly from within; its
+  // girdle a darker band, the storm-glass where the storm inside is seen
+  mb.bone("heart"); gemFacets(mb, CV.gem, r, low ? 6 : 8, E.heart);
+  // the storm inside, seen through its girdle (its own bone, turning against the gem): pale cloud bands wheeling round it, lightning
+  // crawling among them
+  for (let k = 0; k < (low ? 2 : 4); k++) { const a0 = k * 1.571, pts = []; for (let j = 0; j <= 7; j++) { const a = a0 + j * .2, z = r * (-.28 + .5 * j / 7 + .06 * Math.sin(j * 1.3 + k)), w = r * .99; pts.push([Math.cos(a) * w, Math.sin(a) * w, z]); }
+    mb.color(k % 2 ? COL.cloudBand : COL.innerLight, E.hail).bolt({ at: [0, 0, 0], F: [1, 0, 0], U: [0, 0, 1], points: pts, width: r * .06 }); }
+  if (!low) for (let k = 0; k < 2; k++) { const a0 = k * 3.14 + 1, pts = []; for (let j = 0; j <= 5; j++) { const a = a0 + j * .22, z = r * (.25 - .5 * j / 5) + Math.sin(j * 2.7 + k) * r * .08; pts.push([Math.cos(a) * r * 1.01, Math.sin(a) * r * 1.01, z]); }
     mb.color(COL.vein, E.bolt).bolt({ at: [0, 0, 0], F: [1, 0, 0], U: [0, 0, 1], points: pts, width: .016 }); }
-  // the star: long ice shards bristling from it (four-sided spikes, flat facets)
-  for (const [yaw, pitch, len, wid] of CV.shards) { if (low && wid < .19) continue; const d = [Math.cos(yaw) * Math.cos(pitch), Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch)];
-    mb.color(COL.shard, E.heart).lathe({ at: [d[0] * r * .45, d[1] * r * .45, d[2] * r * .45], F: d, U: [0, 0, 1], rings: [[0, r * wid], [r * len * .25, r * wid * 1.1], [r * len, 0]], seg: 4, minSeg: 4, smooth: false }); }
-  // its hailstones: jagged chunks of ice (a faceted lathe, a dark facet on one side)
-  const h = F.hail * CV.hail; for (let i = 0; i < HAIL; i++) mb.bone(`hail${i}`).color(COL.heart, E.hail).lathe({ at: [0, 0, 0], F: [.3, .2, 1], U: [1, 0, 0], rings: [[-h * 1.1, 0], [-h * .3, h * .95], [h * .45, h * .8], [h * 1.2, 0]], seg: 5, minSeg: 5, smooth: false, phase: i });
+  // its hailstones: small cut gems (pavilion, girdle, crown, table: flat facets), each tipped its own way
+  const h = F.hail * CV.hail; for (let i = 0; i < HAIL; i++) mb.bone(`hail${i}`).color(COL.heart).lathe({ at: [0, 0, 0], F: [.35 * Math.cos(i), .35 * Math.sin(i), 1], U: [1, 0, 0], rings: [[-h * 1.1, 0], [-h * .35, h * .9], [0, h], [h * .4, h * .8], [h * .7, h * .45], [h * .75, 0]], seg: 6, minSeg: 6, smooth: false, phase: i * .4 });
   // the cloud heaps: a dark belly, a body, two lit crowns
   for (let i = 0; i < PUFFS; i++) { mb.bone(`puff${i}`).color(COL.cvBelly).ellipsoid({ at: [0, 0, -.25], radius: [1.3, 1.3, .55], rings: low ? 3 : 4, seg: low ? 7 : 11 });
     mb.color(i % 2 ? COL.cvCloud : COL.cvCloudMid).ellipsoid({ at: [0, 0, .1], radius: [1.15, 1.15, .8], rings: low ? 3 : 5, seg: low ? 7 : 11 });
@@ -100,7 +111,8 @@ export function sampleStormwheel(tr, e, env) {
   const wx = (x) => env.x + (x - bx) * S, wy = (y) => env.y + (y - by) * S;
   resetPose(P);
   const H = W.heart, hs = H.spin, c = Math.cos(hs), s = Math.sin(hs), hz = gz + H.z * CV.heartZ * S, hx = wx(H.x), hy = wy(H.y);
-  lay(P, BI.heart, c, s, 0, -s, c, 0, 0, 0, 1, hx, hy, hz, (dead ? S * Math.max(GONE, 1 - death) : S) * CV.heart);
+  const hS = (dead ? S * Math.max(GONE, 1 - death) : S) * CV.heart, ca = Math.cos(t * CV.coreSpin + hs * .3), sa = Math.sin(t * CV.coreSpin + hs * .3);
+  lay(P, BI.heart, c, s, 0, -s, c, 0, 0, 0, 1, hx, hy, hz, hS); lay(P, BI.core, ca, sa, 0, -sa, ca, 0, 0, 0, 1, hx, hy, hz, hS);
   for (let i = 0; i < HAIL; i++) { const h = W.hail[i]; lay(P, HAIL_BONE[i], 1, 0, 0, 0, 1, 0, 0, 0, 1, wx(h.x), wy(h.y), gz + h.z * CV.heartZ * S, h.on && !dead ? S : GONE); }
   // the arcs: from the core to the hailstones the shared pose lights
   let na = 0; if (!dead) for (let i = 0; i < HAIL && na < CV.arcs; i++) { const h = W.hail[i]; if (!h.on || !h.arc) continue; const tx = wx(h.x), ty = wy(h.y), tz = gz + h.z * CV.heartZ * S, dx = tx - hx, dy = ty - hy, dz = tz - hz, m = Math.hypot(dx, dy) || 1;
@@ -133,7 +145,7 @@ export function sampleStormwheel(tr, e, env) {
   for (; nc < CV.clouds; nc++) hide(P, CLOUD_BONE[nc], env, gz); for (; nb < CV.bolts; nb++) hide(P, BOLT_BONE[nb], env, gz); for (; nw < CV.whirls; nw++) hide(P, WHIRL_BONE[nw], env, gz);
   writeSkin(P);
   const Fr = tr.frame, tier = env.tier || "full", pulse = reduce ? 1 : .85 + .15 * Math.sin(t * 3), stun = (Number(e.swStun) || 0) > 0 ? (reduce ? .5 : .4 + .6 * Math.abs(Math.sin(t * 24))) : 1, flick = reduce ? 1 : .75 + .25 * Math.abs(Math.sin(t * 31));
-  Fr.emitK[0] = dead ? 0 : 1.05 * pulse * stun + .25 * W.close; Fr.emitK[1] = dead ? 0 : .9; Fr.emitK[2] = dead ? 0 : 1.6 * flick * stun; Fr.emitK[3] = dead ? 0 : 1.05 * flick;
+  Fr.emitK[0] = dead ? 0 : .85 * pulse * stun + .2 * W.close; Fr.emitK[1] = dead ? 0 : .9; Fr.emitK[2] = dead ? 0 : 1.6 * flick * stun; Fr.emitK[3] = dead ? 0 : 1.05 * flick;
   Fr.emitA[0] = 1; Fr.emitA[1] = 1; Fr.emitA[2] = 1; Fr.emitA[3] = 1;
   Fr.kind = "stormwheel"; Fr.tier = tier; Fr.mesh = stormwheelMesh(tier); Fr.skin = P.skin; Fr.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * clamp01(W.fade + .001); Fr.hit = clamp01(Number(e.hitFlash) || 0) * .5;
   Fr.x = env.x; Fr.y = env.y; Fr.z = gz; Fr.yaw = 0; Fr.scale = S; Fr.shadow = 0; Fr.air = 0; Fr.phase = e.swMove || "drift"; Fr.contact = 0; Fr.cloud = false;

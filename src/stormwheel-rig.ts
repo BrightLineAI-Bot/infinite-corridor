@@ -8,9 +8,9 @@ import { hailAt, hailBroken } from "./stormwheel-moves.ts";
 const TAU = Math.PI * 2, U = STORMWHEEL;
 // The form (tiles): the cloud ring's height (`cloudZ`), each puff's radius (`puff`, more or less by `puffVar`), the ring drawn in by
 // `tighten` of its radius once The Eye Closes; the heart's radius (`heart`) and its float over its altitude (`lift`); a hailstone `hail`.
-// 2026-12-28 rework: a grander heart (.62 to .8), bigger hailstones; `arcs` hailstones (of six) lit by an arc of lightning from the core at
+// 2026-12-28 rework: the heart a little larger (.62 to .72: the first design's gem, cut in more detail), bigger hailstones; `arcs` hailstones (of six) lit by an arc of lightning from the core at
 // once, re-chosen `arcRate` times a second; `glow` puffs (of the ring's) lit from inside by lightning at once, `glowRate` a second.
-export const STORMWHEEL_FORM = Object.freeze({ cloudZ: 3.4, puff: 1.25, puffVar: .45, tighten: .3, heart: .8, lift: 1, hail: .28, bob: .18, arcs: 2, arcRate: 6, glow: 2, glowRate: 1.6 });
+export const STORMWHEEL_FORM = Object.freeze({ cloudZ: 3.4, puff: 1.25, puffVar: .45, tighten: .3, heart: .72, lift: 1, hail: .27, bob: .18, arcs: 2, arcRate: 6, glow: 2, glowRate: 1.6 });
 export function createStormwheelPose() {
   return { x: 0, y: 0, eyeR: U.eye.radius, ringR: U.ring, close: 0, spin: 0, shearA: 0, shearK: 0, fade: 1, stun: 0,
     heart: { x: 0, y: 0, z: 0, r: STORMWHEEL_FORM.heart, spin: 0 },

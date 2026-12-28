@@ -1,8 +1,8 @@
-// The Stormwheel in the Standard View (2026-12-28 rework: Tim, "the Hailheart doesn't capture the creature. Make it grand"): a ring of
-// black storm cloud, 24 heaped puffs turning round a calm eye, lightning flickering inside them; in the eye, the Hailheart: a tall
-// six-sided crystal of blue ice turning on its axis, its facets lit and shadowed as they come round, a white-hot core inside, a corona of
-// long ice shards fanning behind it, and arcs of lightning jumping from its core to its six jagged hailstones. As it is broken it
-// cracks, the cracks shining. Its pose is the shared one (stormwheel-rig.ts), so Close View agrees.
+// The Stormwheel in the Standard View (2026-12-28 rework and Tim's follow-up): a ring of black storm cloud, 24 heaped puffs turning
+// round a calm eye, lightning flickering inside them; in the eye, the Hailheart: the first design's six-pointed gem of blue ice turning
+// on its axis, now cut like a jewel (a table, star and girdle facets, half-clear glass) with a storm inside it (a dark sky, cloud arms
+// wheeling round a little bright eye, lightning), a cold halo round it, and six small cut-gem hailstones, two at a time joined to it by
+// an arc of lightning. As it is broken it cracks, the cracks shining. Its pose is the shared one (stormwheel-rig.ts), so Close View agrees.
 // The rework's moves: thunderheads (small black clouds sunk low, a rain curtain under each, a bolt from each), the debris in flight
 // (stones, planks, branches tumbling down their lanes), the firewhirls (a tapered spiral of flame, embers climbing it), the Hailcage's
 // column of hail, and bolts that fork as they land.
@@ -24,7 +24,7 @@ const TAU = Math.PI * 2, U = STORMWHEEL, F = STORMWHEEL_FORM;
 // ember orange for the fires.
 export const STORMWHEEL_ART = Object.freeze({
   cloud: "#262c36", cloudMid: "#363e4c", cloudTop: "#626d80", cloudLight: "#a3afc2", cloudRim: "#11151b", heart: "#7fc4f2", heartDark: "#24578c", heartLight: "#d8f1ff", heartCore: "#ffffff",
-  heartMid: "#4f97cf", heartEdge: "#0f2c4d", shard: "#bfe5ff", shardEdge: "#5a9ccc",
+  heartMid: "#4f97cf", heartEdge: "#0f2c4d", inner: "#243c5e", innerCloud: "#46597a", innerLight: "#a9bfdc", shard: "#bfe5ff", shardEdge: "#5a9ccc",
   hail: "#e6f6ff", hailEdge: "#6aa4cc", shade: "rgba(14,22,40,.42)", rain: "rgba(196,220,245,.8)", rim: "rgba(220,240,255,.55)", calm: "rgba(200,230,255,.08)",
   bolt: "#fff6d8", boltGlow: "rgba(190,220,255,.6)", grass: "rgba(236,246,220,.75)", soak: "#7fc0ff", eyewall: EYEWALL.color, funnel: "rgba(52,60,74,.85)", funnelEdge: "rgba(150,165,185,.7)",
   thunder: "#191d25", thunderTop: "#394150", thunderLight: "#6d7a90",
@@ -39,9 +39,9 @@ const rp = (R, k) => R[Math.max(0, Math.min(10, Math.round(k * 10)))];
 const FACET = Object.freeze(["#10304f", "#1c4a78", "#2c679e", "#4688c2", "#6aa9dc", "#9ccdf2", "#d4efff"]);
 const facet = (lit) => FACET[Math.max(0, Math.min(FACET.length - 1, Math.round((lit + 1) / 2 * (FACET.length - 1))))];
 export const STORMWHEEL_VIEW = Object.freeze({ lift: .55, portrait: .3, reach: 5, slant: .35, streak: .7, thin: .3, cloudAlpha: .92,
-  // the Hailheart's crystal: its half width at the waist (of its radius), its tips (up, down), the waist band's half height; the corona's
-  // shards (count, length of the radius, width); the core's glow; the arcs' reach (hailstones lit at once)
-  crystal: Object.freeze({ waist: .78, top: 1.75, bottom: 1.35, band: .3, shards: 10, long: 2.5, short: 1.7, shardW: .2, core: .42, arcs: 3 }),
+  // the Hailheart (the first design's gem, cut like a jewel): its height (of its width), the table facet (of its radius), how clear
+  // its glass is, the storm inside (its turn, radians a second; cloud puffs round its eye)
+  gem: Object.freeze({ tall: 1.2, table: .5, glass: .55, swirl: 1.3, puffs: 6 }),
   whirl: Object.freeze({ height: 4.4, bands: 6, embers: 12 }), cloud: Object.freeze({ lobes: 4 }) });
 const ZK = STORMWHEEL_VIEW.lift, POSE = createStormwheelPose(), GPOSE = createStormwheelPose(), SX = { x: 0, y: 0 };
 let S_ = 1, OX = 0, OY = 0; const FLY = { x: 0, y: 0, z: 0 };
@@ -52,49 +52,57 @@ const PORTRAIT_SRC = (e) => { PORT.x = Number(e.x) || 0; PORT.y = Number(e.y) ||
 const RAIN = (() => { const n = Math.max(STORMWHEEL_CAPS.rain, 128), a = new Float32Array(n * 3); let h = 2166136261; const nx = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
   for (let i = 0; i < n; i++) { a[i * 3] = nx(); a[i * 3 + 1] = nx(); a[i * 3 + 2] = nx(); } return a; })();
 const RN = RAIN.length / 3;
-// the crystal's waist corners: six edges round its axis (cos, sin of each, filled per frame)
-const EDGE = new Float32Array(12);
 // cracks across the crystal (as shares of its radius: x0, y0, x1, y1, x2, y2), shown as The Eye Closes
 const CRACKS = Object.freeze([[-.1, -.9, .15, -.3, -.05, .2], [.3, -.2, .5, .25, .35, .7], [-.45, .1, -.2, .45, -.35, .9], [.05, .3, -.1, .75, .1, 1.05]]);
 
 // ---------------------------------------------------------------- the heart and its hail
-function shard(ctx, x, y, a, len, wid) { const ca = Math.cos(a), sa = Math.sin(a) * .8, px = -sa, py = ca; ctx.moveTo(x + px * wid, y + py * wid); ctx.lineTo(x + ca * len, y + sa * len); ctx.lineTo(x - px * wid, y - py * wid); ctx.lineTo(x + ca * len * .18, y + sa * len * .18); ctx.closePath(); }
+// Tim (2026-12-28, follow-up): "I like the Stormwheel you had before, but it wasn't textured or well-designed enough... we should see a
+// storm within, some shape or structure within the large crystal; the other crystals more faceted. The spikes sticking out, I don't
+// like." The first design's silhouette (a six-pointed gem turning on its axis, a cold halo), now cut like a jewel: a table facet in
+// the middle, star facets round it, girdle facets at its rim, the glass lit on its upper left; and through the glass the storm inside it:
+// a dark sky, three cloud arms wheeling round a small bright eye, lightning flickering among them.
+const GEM = new Float32Array(12), TABLE = new Float32Array(12);
+function gemPath(ctx, P6) { ctx.beginPath(); ctx.moveTo(P6[0], P6[1]); for (let i = 1; i < 6; i++) ctx.lineTo(P6[i * 2], P6[i * 2 + 1]); ctx.closePath(); }
 function drawHeart(ctx, P, s, t, quiet, closed) {
-  const H = P.heart, V = STORMWHEEL_VIEW.crystal, c = scr(H.x, H.y, H.z), x = c.x, y = c.y, r = H.r * s, stun = P.stun > 0 ? .5 + .5 * Math.abs(Math.sin(t * 24)) : 1, pulse = quiet ? 1 : .85 + .15 * Math.sin(t * 3.1);
-  // its cold halo, wide and soft
-  ctx.fillStyle = rp(ICE, .08 + .05 * closed); ctx.beginPath(); ctx.arc(x, y, r * 3.6, 0, TAU); ctx.fill();
-  ctx.fillStyle = rp(ICE, .12); ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, TAU); ctx.fill();
-  // the corona: long ice shards fanned behind it, turning slowly the other way
-  const turn = -H.spin * .25; ctx.fillStyle = A.shard; ctx.strokeStyle = A.shardEdge; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath();
-  for (let i = 0; i < V.shards; i++) { const a = turn + i * TAU / V.shards; shard(ctx, x, y, a, r * (i % 2 ? V.short : V.long) * (1 - .25 * closed), r * V.shardW); }
-  ctx.globalAlpha *= .8; ctx.fill(); ctx.stroke(); ctx.globalAlpha /= .8;
-  // the wind round it: three pale streaks turning (the storm's own turn, faster)
-  ctx.strokeStyle = rp(WHITE, .35); ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath();
-  for (let i = 0; i < 3; i++) { const a0 = -t * 1.6 + i * TAU / 3, R = r * (2.9 + .3 * i); ctx.ellipse(x, y + r * .2, R, R * .38, 0, a0, a0 + 1.1); ctx.moveTo(x + Math.cos(a0 + TAU / 3) * R, y + r * .2 + Math.sin(a0 + TAU / 3) * R * .38); }
-  ctx.stroke();
-  // arcs of lightning from the core to the hailstones lit this instant
+  const H = P.heart, V = STORMWHEEL_VIEW.gem, c = scr(H.x, H.y, H.z), x = c.x, y = c.y, r = H.r * s, k = P.stun > 0 ? .5 + .5 * Math.abs(Math.sin(t * 24)) : 1, pulse = quiet ? 1 : .8 + .2 * Math.sin(t * 2.7);
+  // its cold halo
+  ctx.fillStyle = rp(ICE, .12 + .06 * closed); ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, TAU); ctx.fill();
+  ctx.fillStyle = rp(ICE, .2); ctx.beginPath(); ctx.arc(x, y, r * 1.6, 0, TAU); ctx.fill();
+  // arcs of lightning from the gem to the hailstones lit this instant
   if (!quiet || closed > 0) for (let i = 0; i < P.hail.length; i++) { const h = P.hail[i]; if (!h.on || !h.arc) continue; const g = scr(h.x, h.y, h.z); arc(ctx, x, y, g.x, g.y, s, i * 3.7 + Math.floor(t * 12)); }
-  // the crystal: a six-sided bipyramid on a vertical axis, its waist a short band; facets facing the light lit, the rest dark
-  const sp = H.spin, w = r * V.waist, top = y - r * V.top, bot = y + r * V.bottom, b0 = y - r * V.band, b1 = y + r * V.band;
-  for (let i = 0; i < 6; i++) { const a = sp + i * TAU / 6; EDGE[i * 2] = Math.cos(a); EDGE[i * 2 + 1] = Math.sin(a); }
-  ctx.lineWidth = Math.max(1, s * .022); ctx.strokeStyle = A.heartEdge; ctx.lineJoin = "round";
-  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, s0 = EDGE[i * 2 + 1], s1 = EDGE[j * 2 + 1]; if (s0 + s1 <= 0) continue; // the back facets are hidden
-    const x0 = x + EDGE[i * 2] * w, x1 = x + EDGE[j * 2] * w, mid = Math.atan2(s0 + s1, EDGE[i * 2] + EDGE[j * 2]), lit = Math.cos(mid - 2.4); // light from the upper left
-    ctx.fillStyle = facet(lit + .35); ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x0, b0); ctx.lineTo(x1, b0); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = facet(lit); ctx.beginPath(); ctx.moveTo(x0, b0); ctx.lineTo(x1, b0); ctx.lineTo(x1, b1); ctx.lineTo(x0, b1); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = facet(lit - .45); ctx.beginPath(); ctx.moveTo(x0, b1); ctx.lineTo(x1, b1); ctx.lineTo(x, bot); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  // the core: a light deep inside, seen through the ice (layered glows), veins of lightning running from it up and down the crystal,
-  // a four-pointed star at its heart; and a glint on the upper facets
-  ctx.fillStyle = rp(BLUE, .4 * pulse * stun); ctx.beginPath(); ctx.ellipse(x, y, r * V.core * 1.5, r * V.core * 2.4, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = rp(ICE, .7 * pulse * stun); ctx.beginPath(); ctx.ellipse(x, y, r * V.core * .9, r * V.core * 1.4, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = rp(GLOW, .85 * stun); ctx.lineWidth = Math.max(1, s * .022); ctx.beginPath();
-  for (let k = 0; k < 3; k++) { const ph = quiet ? k : Math.floor(t * 9) + k * 7, dir = k === 1 ? 1 : -1, sx = Math.sin(ph * 1.7) * r * .12; ctx.moveTo(x + sx, y);
-    for (let j = 1; j <= 4; j++) ctx.lineTo(x + sx + Math.sin(ph * 2.3 + j * 1.9) * r * .22, y + dir * (k === 2 ? .5 : 1) * r * (V.top - .25) * j / 4 * (dir > 0 ? V.bottom / V.top : 1)); }
-  ctx.stroke();
-  const st = r * V.core * (1 + .25 * pulse); ctx.fillStyle = A.heartCore; ctx.beginPath(); ctx.moveTo(x, y - st * 1.5); ctx.lineTo(x + st * .22, y - st * .22); ctx.lineTo(x + st * 1.1, y); ctx.lineTo(x + st * .22, y + st * .22); ctx.lineTo(x, y + st * 1.5); ctx.lineTo(x - st * .22, y + st * .22); ctx.lineTo(x - st * 1.1, y); ctx.lineTo(x - st * .22, y - st * .22); ctx.closePath(); ctx.fill();
-  const gl = r * (.5 + .15 * pulse); ctx.strokeStyle = rp(WHITE, .85); ctx.lineWidth = Math.max(1, s * .025); ctx.beginPath(); ctx.moveTo(x - r * .3 - gl * .5, y - r * .9); ctx.lineTo(x - r * .3 + gl * .5, y - r * .9); ctx.moveTo(x - r * .3, y - r * .9 - gl * .5); ctx.lineTo(x - r * .3, y - r * .9 + gl * .5); ctx.stroke();
+  const sp = H.spin; for (let i = 0; i < 6; i++) { const a = sp + i * TAU / 6; GEM[i * 2] = x + Math.cos(a) * r; GEM[i * 2 + 1] = y + Math.sin(a) * r * V.tall; TABLE[i * 2] = x + Math.cos(a) * r * V.table; TABLE[i * 2 + 1] = y + Math.sin(a) * r * V.table * V.tall; }
+  // the storm inside: a dark sky, cloud arms wheeling, an eye, lightning (clipped to the gem)
+  ctx.save(); gemPath(ctx, GEM); ctx.clip();
+  ctx.fillStyle = A.inner; ctx.fillRect(x - r * 1.1, y - r * 1.3, r * 2.2, r * 2.6);
+  const turn = quiet ? 0 : -t * V.swirl;
+  for (let arm = 0; arm < 3; arm++) { const a0 = turn + arm * TAU / 3;
+    for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? A.innerLight : A.innerCloud; ctx.lineWidth = r * (pass ? .1 : .26); ctx.lineCap = "round"; ctx.beginPath();
+      for (let j = 0; j <= 8; j++) { const f = j / 8, ang = a0 + f * 2.6, rr = r * (.95 - .78 * f); if (j) ctx.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr * V.tall); else ctx.moveTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr * V.tall); } ctx.stroke(); } }
+  ctx.lineCap = "butt";
+  for (let i = 0; i < V.puffs; i++) { const ang = turn * 1.4 + i * TAU / V.puffs, rr = r * (.62 + .12 * (i % 2)); ctx.fillStyle = i % 2 ? A.innerCloud : A.innerLight; ctx.beginPath(); ctx.arc(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr * V.tall, r * .16, 0, TAU); ctx.fill(); }
+  if (!quiet) { const ph = Math.floor(t * 7); if (ph % 3 !== 1) { const ang = (ph * 2.39) % TAU, x1 = x + Math.cos(ang) * r * .85, y1 = y + Math.sin(ang) * r * .85 * V.tall; ctx.strokeStyle = A.bolt; ctx.lineWidth = Math.max(1, s * .025); ctx.beginPath(); ctx.moveTo(x, y);
+      for (let j = 1; j <= 3; j++) { const f = j / 4; ctx.lineTo(x + (x1 - x) * f + Math.sin(ph + j * 2.1) * r * .12, y + (y1 - y) * f + Math.cos(ph + j * 1.7) * r * .12); } ctx.lineTo(x1, y1); ctx.stroke(); } }
+  ctx.fillStyle = A.inner; ctx.globalAlpha *= .55; ctx.beginPath(); ctx.arc(x, y, r * .42, 0, TAU); ctx.fill(); ctx.globalAlpha /= .55; // the darker sky round its eye
+  ctx.fillStyle = rp(BLUE, .35 * pulse * k); ctx.beginPath(); ctx.arc(x, y, r * .36, 0, TAU); ctx.fill();
+  ctx.fillStyle = rp(BLUE, .65 * pulse * k); ctx.beginPath(); ctx.arc(x, y, r * .24, 0, TAU); ctx.fill(); // the little eye at its heart
+  ctx.fillStyle = rp(WHITE, .9 * k); ctx.beginPath(); ctx.arc(x, y, r * .11 * (.85 + .3 * pulse), 0, TAU); ctx.fill();
+  // the glass over it: girdle facets (a ring of trapezoids from the rim to the table), lit and shadowed as they face the light, half
+  // clear; the table itself clearest, so the storm shows best through its middle
+  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, a0 = sp + i * TAU / 6, lit = Math.cos(a0 + TAU / 12 - 2.4);
+    ctx.fillStyle = lit > .3 ? A.heartLight : lit > -.3 ? A.heart : A.heartMid; ctx.globalAlpha *= V.glass; ctx.beginPath(); ctx.moveTo(GEM[i * 2], GEM[i * 2 + 1]); ctx.lineTo(GEM[j * 2], GEM[j * 2 + 1]); ctx.lineTo(TABLE[j * 2], TABLE[j * 2 + 1]); ctx.lineTo(TABLE[i * 2], TABLE[i * 2 + 1]); ctx.closePath(); ctx.fill(); ctx.globalAlpha /= V.glass; }
+  ctx.fillStyle = rp(ICE, .16); gemPath(ctx, TABLE); ctx.fill();
+  ctx.restore();
+  // its cut: the girdle's edges, the star facets to the table, the table; the outline
+  ctx.strokeStyle = rp(WHITE, .55); ctx.lineWidth = Math.max(1, s * .016); ctx.beginPath();
+  for (let i = 0; i < 6; i++) { ctx.moveTo(GEM[i * 2], GEM[i * 2 + 1]); ctx.lineTo(TABLE[i * 2], TABLE[i * 2 + 1]); }
+  ctx.moveTo(TABLE[0], TABLE[1]); for (let i = 1; i <= 6; i++) ctx.lineTo(TABLE[(i % 6) * 2], TABLE[(i % 6) * 2 + 1]); ctx.stroke();
+  ctx.strokeStyle = A.heartEdge; ctx.lineWidth = Math.max(1.5, s * .035); gemPath(ctx, GEM); ctx.stroke();
+  ctx.strokeStyle = rp(ICE, .9); ctx.lineWidth = Math.max(1, s * .015); gemPath(ctx, GEM); ctx.stroke();
+  // its glint, and a star of light on the upper rim
+  ctx.fillStyle = rp(WHITE, .85 * k); ctx.beginPath(); ctx.moveTo(x - r * .5, y - r * .62); ctx.lineTo(x - r * .22, y - r * .5); ctx.lineTo(x - r * .52, y - r * .3); ctx.closePath(); ctx.fill();
+  const g = r * (.18 + .08 * pulse); ctx.strokeStyle = rp(WHITE, .9); ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.moveTo(x - r * .62 - g, y - r * .78); ctx.lineTo(x - r * .62 + g, y - r * .78); ctx.moveTo(x - r * .62, y - r * .78 - g); ctx.lineTo(x - r * .62, y - r * .78 + g); ctx.stroke();
   // as it breaks (The Eye Closes), cracks open across it, shining
-  if (closed > .05) { ctx.strokeStyle = rp(GLOW, closed); ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); for (const C of CRACKS) { ctx.moveTo(x + C[0] * r, y + C[1] * r); ctx.lineTo(x + C[2] * r, y + C[3] * r); ctx.lineTo(x + C[4] * r, y + C[5] * r); } ctx.stroke(); }
+  if (closed > .05) { ctx.strokeStyle = rp(GLOW, closed); ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); for (const C of CRACKS) { ctx.moveTo(x + C[0] * r, y + C[1] * r * .9); ctx.lineTo(x + C[2] * r, y + C[3] * r * .9); ctx.lineTo(x + C[4] * r, y + C[5] * r * .9); } ctx.stroke(); }
 }
 // a jagged arc between two screen points (a hashed zig-zag), glow then core
 function arc(ctx, x0, y0, x1, y1, s, seed) {
@@ -102,12 +110,14 @@ function arc(ctx, x0, y0, x1, y1, s, seed) {
     for (let i = 1; i < 5; i++) { const f = i / 5, j = Math.sin(seed * 5.1 + i * 9.7) * s * .14; ctx.lineTo(x0 + (x1 - x0) * f - (y1 - y0) / (Math.hypot(x1 - x0, y1 - y0) || 1) * j, y0 + (y1 - y0) * f + (x1 - x0) / (Math.hypot(x1 - x0, y1 - y0) || 1) * j); }
     ctx.lineTo(x1, y1); ctx.stroke(); }
 }
-// a hailstone: a jagged chunk of ice, lit on its upper left, a cold glint
-function drawHail(ctx, h, s, k = 1) { const c = scr(h.x, h.y, h.z), r = F.hail * s * k, x = c.x, y = c.y;
-  ctx.fillStyle = FACET[4]; ctx.strokeStyle = FACET[1]; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.moveTo(x, y - r * 1.1); ctx.lineTo(x + r * .75, y - r * .45); ctx.lineTo(x + r * .9, y + r * .35); ctx.lineTo(x + r * .2, y + r); ctx.lineTo(x - r * .7, y + r * .6); ctx.lineTo(x - r * .9, y - r * .2); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = A.hail; ctx.beginPath(); ctx.moveTo(x, y - r * 1.1); ctx.lineTo(x + r * .75, y - r * .45); ctx.lineTo(x + r * .05, y + r * .05); ctx.lineTo(x - r * .9, y - r * .2); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = FACET[3]; ctx.beginPath(); ctx.moveTo(x + r * .05, y + r * .05); ctx.lineTo(x + r * .9, y + r * .35); ctx.lineTo(x + r * .2, y + r); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = A.heartCore; ctx.beginPath(); ctx.arc(x - r * .3, y - r * .5, r * .18, 0, TAU); ctx.fill(); }
+// a hailstone: a small cut gem of ice: a hexagon round its own turn, a table facet, lit facets above and shadowed below, a glint
+const HG = new Float32Array(12);
+function drawHail(ctx, h, s, k = 1) { const c = scr(h.x, h.y, h.z), r = F.hail * s * k, x = c.x, y = c.y, sp = (h.x + h.y) * 1.7;
+  for (let i = 0; i < 6; i++) { const a = sp + i * TAU / 6; HG[i * 2] = x + Math.cos(a) * r; HG[i * 2 + 1] = y + Math.sin(a) * r * 1.15; }
+  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, lit = Math.cos(sp + i * TAU / 6 + TAU / 12 - 2.4); ctx.fillStyle = FACET[lit > .4 ? 6 : lit > 0 ? 5 : lit > -.5 ? 4 : 3]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(HG[i * 2], HG[i * 2 + 1]); ctx.lineTo(HG[j * 2], HG[j * 2 + 1]); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = A.hail; ctx.beginPath(); ctx.moveTo(x - r * .4, y - r * .2); ctx.lineTo(x, y - r * .5); ctx.lineTo(x + r * .4, y - r * .2); ctx.lineTo(x + r * .3, y + r * .25); ctx.lineTo(x - r * .3, y + r * .25); ctx.closePath(); ctx.fill(); // the table
+  ctx.strokeStyle = FACET[1]; ctx.lineWidth = Math.max(1, s * .018); gemPath(ctx, HG); ctx.stroke();
+  ctx.fillStyle = A.heartCore; ctx.beginPath(); ctx.arc(x - r * .35, y - r * .55, r * .16, 0, TAU); ctx.fill(); }
 // a puff over her (as drawn: its lift taken off) is thinned to `thin`, so she is never lost under the cloud
 let PX = NaN, PY = NaN;
 function drawPuff(ctx, q, s, glow = 0, dark = false) { const c = scr(q.x, q.y, q.z), x = c.x, y = c.y, r = q.r * s, d = Number.isFinite(PX) ? Math.hypot(q.x - PX, q.y - q.z * ZK - PY) : 99, k = d < q.r * 1.6 ? STORMWHEEL_VIEW.thin + (1 - STORMWHEEL_VIEW.thin) * Math.max(0, (d - q.r * .6) / q.r) : 1;
@@ -323,7 +333,7 @@ export function drawStormWeather(ctx, g, w, h, s, now, quality = "full", quiet =
 // round the claim: stormFrontCentre), a turning spiral with a pale eye over the claimed section, a few smaller clouds round it, a bolt
 // now and then; a small label once the Atlas is zoomed in. `view`: the Atlas's { x, y, panX, panY, zoom } (main.ts mapView); `cell`
 // a section's size in pixels. Drawing only.
-export const STORM_ATLAS = Object.freeze({ alpha: .86, radius: 1.25, lobes: 9, satellites: 4, satR: .5, satAt: Object.freeze([1.55, 2.2]), eye: .16, label: "The Stormwheel" });
+export const STORM_ATLAS = Object.freeze({ clip: 4, alpha: .86, radius: 1.25, lobes: 9, satellites: 4, satR: .5, satAt: Object.freeze([1.55, 2.2]), eye: .16, label: "The Stormwheel" });
 const ATLAS_C = { x: 0, y: 0 }, ATLAS_MEMO = stormFrontMemo();
 export function drawStormAtlas(ctx, save, w, h, cell, view, now) {
   const q = save?.worldBeasts?.[STORMWHEEL_ID], a = q?.active; if (!a || a.retreat || a.dungeon || !Number.isInteger(a.rx) || !Number.isInteger(a.ry)) return false;
@@ -332,6 +342,11 @@ export function drawStormAtlas(ctx, save, w, h, cell, view, now) {
   const C = at(ATLAS_C.x, ATLAS_C.y, SX), cx = C.x, cy = C.y, R = STORM_ATLAS.radius * cell, t = now / 1000, V = STORM_ATLAS;
   if (cx < -R * 3 || cy < -R * 3 || cx > w + R * 3 || cy > h + R * 3) return false;
   ctx.save(); ctx.globalAlpha *= V.alpha;
+  // Tim: "the storm cloud can show on areas of the Atlas that you haven't seen after you've fought and killed the storm": until a
+  // Stormwheel has fallen to her, it is drawn only over sections she has seen (clipped to them; none in reach, nothing drawn)
+  if (!(Number(q.slain) > 0)) { const n = V.clip, ex = save.explored || {}, cx0 = Math.round(ATLAS_C.x), cy0 = Math.round(ATLAS_C.y); let any = false; ctx.beginPath();
+    for (let ry = cy0 - n; ry <= cy0 + n; ry++) for (let rx = cx0 - n; rx <= cx0 + n; rx++) { if (!ex[`${rx},${ry}`]) continue; const o = at(rx, ry, FLY); ctx.rect(o.x - cell / 2, o.y - cell / 2, cell, cell); any = true; }
+    if (!any) { ctx.restore(); return false; } ctx.clip(); }
   // the satellites: small clouds round it, bobbing
   for (let i = 0; i < V.satellites; i++) { const ang = i * TAU / V.satellites + .6 + ((Number(save.seed?.length) || 0) % 7) * .3 + Math.sin(t * .2 + i) * .15, m = cell * (V.satAt[0] + (V.satAt[1] - V.satAt[0]) * ((i * 37) % 10) / 10), x = cx + Math.cos(ang) * m, y = cy + Math.sin(ang) * m, r = cell * V.satR * (.8 + .3 * (i % 2));
     ctx.fillStyle = rp(DARK, .35); ctx.beginPath(); ctx.ellipse(x + r * .1, y + r * .35, r * 1.1, r * .5, 0, 0, TAU); ctx.fill();

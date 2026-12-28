@@ -15,6 +15,8 @@
 import { STORMWHEEL, STORMWHEEL_ID, EYEWALL, EYEWALL_ECHO_ID, STORM_FRONT, isStormwheel } from "./stormwheel.ts";
 import { stormwheelStoneStruck, hailAt, hailBroken, stormFrontCentre, stormFrontMemo, eyeRadius } from "./stormwheel-moves.ts";
 import { hashSeed } from "./random.ts";
+import { dodgeGuarded } from "./combat.ts";
+import { aboard } from "./boats.ts";
 import { ATTACK_MODULES } from "./monster-pack.ts";
 import { soakFoe } from "./cloudfront.ts";
 import { hasEcho } from "./echoes.ts";
@@ -40,7 +42,14 @@ export const stormHeardLine = (d, dx, dy) => (STORM_FRONT.text.heard[d] || "").r
 function tickHunt(game, a) {
   if (game.area !== "overworld" || !a || liveStormwheel(game)) return;
   const H = (game._stormHeard ||= { rx: NaN, ry: NaN }); if (H.rx === game.rx && H.ry === game.ry) return; H.rx = game.rx; H.ry = game.ry;
-  const d = Math.max(Math.abs(a.rx - game.rx), Math.abs(a.ry - game.ry)); if (d >= 1 && d <= STORM_FRONT.heard) game.message = stormHeardLine(d, a.rx - game.rx, a.ry - game.ry);
+  const d = Math.max(Math.abs(a.rx - game.rx), Math.abs(a.ry - game.ry)); if (d >= 1 && d <= STORM_FRONT.heard) { game.message = stormHeardLine(d, a.rx - game.rx, a.ry - game.ry); thunderCue(game, d, a.rx - game.rx, a.ry - game.ry); }
+}
+// Thunder (Tim: "an actual thunder sound plus the message"): a cue for main.ts to hand to battle-sfx.ts stormCue (the effects volume,
+// muted as the rest are). `d` the sections off (0 in the storm: a near crack and rumble; further, a far roll), (dx, dy) its way, for the
+// pan. The queue keeps the newest STORM_FRONT.cues; main.ts empties it every frame, sound or not.
+export function thunderCue(game, d, dx, dy) {
+  const q = (game.stormCues ||= []); if (q.length >= STORM_FRONT.cues) q.shift(); const m = Math.hypot(dx, dy) || 1;
+  q.push({ sound: d <= 1 ? "thunderNear" : "thunderFar", d, x: (Number(game.player?.x) || 0) + dx / m * 6, y: (Number(game.player?.y) || 0) + dy / m * 6 });
 }
 
 // ---------------------------------------------------------------- the storm front (stormwheel.ts STORM_FRONT)
@@ -49,9 +58,10 @@ function tickHunt(game, a) {
 //   hail, dark), calm (she stands in the eye: no sting), shelter (a town), heard (its thunder carries here), cx / cy (the centre in
 //   sections), ax / ay (the claim), wind (the gust's heading, radians: the storm turns anticlockwise round its centre), flash (0..1 a
 //   lightning flash fading), fx / fy (where the flash is seen from: a unit vector toward the storm), pings (hail striking round her),
-//   stung (s since the last sting). Damage: STORM_FRONT.bands[band].sting of her maximum health each `every` s, never below `floor`.
+//   stung (s since the last sting), gust (1 while a gust blows), pushed (tiles the wind has moved her). Damage: STORM_FRONT.bands[band].sting
+//   of her maximum health each `every` s (it can kill); the wind moves her through game.moveGrounded with the brink guard.
 const front = (game) => game._storm ||= { on: false, band: -1, k: 0, calm: false, shelter: false, heard: false, cx: 0, cy: 0, ax: 0, ay: 0, wind: 0, flash: 0, fx: 0, fy: -1, next: 1, flashes: 0,
-  sting: 0, stings: 0, stung: 99, told: false, area: null, rx: NaN, ry: NaN, pings: Array.from({ length: STORM_FRONT.pings }, () => ({ t: 9, x: 0, y: 0 })) };
+  sting: 0, stings: 0, stung: 99, told: false, gust: 0, gusts: 0, gustLeft: 0, gustNext: 1.5, pushed: 0, area: null, rx: NaN, ry: NaN, pings: Array.from({ length: STORM_FRONT.pings }, () => ({ t: 9, x: 0, y: 0 })) };
 export const stormFrontState = (game) => game?._storm || null;
 const CENTRE = { x: 0, y: 0 }, MEMO = stormFrontMemo();
 export function stormFrontActive(save) { const q = save?.worldBeasts?.[STORMWHEEL_ID], a = q?.active; return a && !a.retreat && !a.dungeon && Number.isInteger(a.rx) && Number.isInteger(a.ry) ? a : null; }
@@ -65,18 +75,26 @@ export function stormFrontTick(game, dt, now) {
   const d = Math.max(Math.abs(game.rx - a.rx), Math.abs(game.ry - a.ry)), cover = Math.max(Math.abs(game.rx - Math.round(S.cx)), Math.abs(game.ry - Math.round(S.cy))) <= F.cover;
   S.band = d < F.bands.length && (cover || d <= 1) ? d : -1; S.on = S.band >= 0; S.heard = d >= 1 && d <= F.heard;
   const e = liveStormwheel(game), p = game.player, B = S.on ? F.bands[S.band] : null;
-  S.calm = !!(e && p && !e.retreating && !e.fleeTo && Math.hypot(p.x - e.x, p.y - e.y) <= eyeRadius(e)); S.shelter = !!(game.map?.settlement || game.map?.hamlet);
+  S.calm = !!(e && p && !e.retreating && !e.fleeTo && Math.hypot(p.x - e.x, p.y - e.y) <= eyeRadius(e));
   S.k = S.on ? Math.min(1, B.rain) : 0;
   // the wind turns round the centre (anticlockwise on the map): her heading off the centre, a quarter turn on
   { const ox = game.rx + .5 - (S.cx + .5), oy = game.ry + .5 - (S.cy + .5); S.wind = (Math.abs(ox) + Math.abs(oy) > .05 ? Math.atan2(oy, ox) : 0) - Math.PI / 2; }
-  // lightning: flashes in the storm, and on the horizon toward it while its thunder carries
+  // lightning: flashes in the storm, and on the horizon toward it while its thunder carries; each with its thunder
   if (S.on || S.heard) { S.next -= dt; if (S.next <= 0) { S.flashes++; S.next = (S.on ? F.flash.near : F.flash.far) * (.6 + .8 * ((hashSeed(`${save.seed}:storm-flash:${S.flashes}`) % 1000) / 1000)); S.flash = 1;
-    const dx = a.rx - game.rx, dy = a.ry - game.ry, m = Math.hypot(dx, dy); S.fx = m > 0 ? dx / m : 0; S.fy = m > 0 ? dy / m : -1; } }
-  // the hail's sting: never in the eye, never in a town, never below the band's floor (weather alone never kills)
-  if (!S.on || S.calm || S.shelter || !p || !(p.hp > 0) || (e && (e.retreating || e.fleeTo))) return S;
+    const dx = a.rx - game.rx, dy = a.ry - game.ry, m = Math.hypot(dx, dy); S.fx = m > 0 ? dx / m : 0; S.fy = m > 0 ? dy / m : -1; thunderCue(game, S.on ? S.band : d, dx || S.fx, dy || S.fy); } }
+  // sheltered: a town, or under a roof (a building or shack interior; game.ts stalkerBarred is the same test)
+  S.shelter = !!(game.map?.settlement || game.map?.hamlet || (p && game.stalkerBarred?.(p.x, p.y)));
+  if (!S.on || S.calm || S.shelter || !p || !(p.hp > 0) || (e && (e.retreating || e.fleeTo))) { S.gust = 0; return S; }
+  // the wind: round the eye in its own section, round the storm's centre elsewhere; a steady drift and gusts; a dodge moves through it
+  { let wa = S.wind; if (e && S.band === 0) { const ox = p.x - e.x, oy = p.y - e.y; if (Math.abs(ox) + Math.abs(oy) > .05) wa = S.wind = Math.atan2(oy, ox) - Math.PI / 2; }
+    S.gustNext -= dt; if (S.gustNext <= 0) { S.gusts++; S.gustLeft = F.gustFor; S.gustNext = F.gustEvery * (.7 + .6 * ((hashSeed(`${save.seed}:storm-gust:${S.gusts}`) % 1000) / 1000)); }
+    S.gustLeft = Math.max(0, S.gustLeft - dt); S.gust = S.gustLeft > 0 ? 1 : 0;
+    const speed = B.drift + (S.gust ? B.gust : 0), now2 = Number.isFinite(now) ? now : 0;
+    if (speed > 0 && !dodgeGuarded(p, now2) && !aboard(save) && !game.swimming && game.moveGrounded) { const st = speed * dt; game.moveGrounded(p, Math.cos(wa) * st, Math.sin(wa) * st, false); S.pushed += st; } }
+  // the hail's sting: 2% of her health a tick; out in it long enough, it kills
   S.sting -= dt; if (S.sting > 0) return S; S.sting += B.every;
-  const max = Math.max(1, Number(save.maxHp) || Number(p.maxHp) || 60), floor = Math.ceil(max * B.floor), cut = Math.max(1, Math.round(max * B.sting));
-  if (p.hp > floor) { p.hp = Math.max(floor, p.hp - cut); S.stings++; S.stung = 0; if (!S.told) { S.told = true; game.message = F.text.sting; } }
+  const max = Math.max(1, Number(save.maxHp) || Number(p.maxHp) || 60), cut = Math.max(1, Math.round(max * B.sting));
+  p.hp = Math.max(0, p.hp - cut); S.stings++; S.stung = 0; if (!S.told) { S.told = true; game.message = F.text.sting; }
   { const q = S.pings[S.stings % S.pings.length], h = hashSeed(`${save.seed}:storm-ping:${S.stings}`); q.t = 0; q.x = ((h % 100) / 100 - .5) * 1.2; q.y = (((h >>> 8) % 100) / 100 - .5) * .8; }
   return S;
 }

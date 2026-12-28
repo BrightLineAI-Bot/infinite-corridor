@@ -12,7 +12,7 @@
 // pairs.
 //
 // The 2026-12-28 rework (Tim's wave-2 feedback): the storm is a system (STORM_FRONT below: its weather wanders round the claim, stings
-// her gently in the sections round it, more as she nears, never in the eye or a town, never below a floor; its thunder is heard three
+// her in the sections round it (2% a tick, more often as she nears; it can kill), never in the eye, a town or under a roof, and its wind pushes her; its thunder is heard three
 // sections off; its cloud stands on the Atlas), and it is a lightning-heavy fighter: Thunderhead, Hailcage, Kindling Strike, Debris
 // Gale and, once The Eye Closes, Firewhirl join its moves; its fires burn. The Hailheart is grand in both views (stormwheel-render.ts,
 // close-view-beast-stormwheel.ts). Its biggest blows (the Funnel Drop, a Soaked Ground Strike) are as they were.
@@ -165,23 +165,31 @@ export const STORMWHEEL_CAPS = Object.freeze({ marks: 18, hail: 6, bursts: 14, s
 // path within `wander` sections of the claim (each axis), one step every `step` s of play (save.playSeconds, so a reload finds it where
 // it was), gliding between steps; the sections within `cover` of the centre (Chebyshev, rounded) are under the storm. Its weather's
 // band is the section's distance from the claim (0 the claim itself, outside the eye; 1 next door; 2 two off): each `every` s she is
-// stung by hail for `sting` of her maximum health, never below `floor` of it (weather alone never kills, and never takes much far off);
-// a town shelters her (`shelter`: settlements). Its thunder is heard within `heard` sections of the claim (a line on entering, and
+// stung by hail for `sting` of her maximum health (it can kill her), and its wind pushes her; a town or a roof shelters her. Its thunder is heard within `heard` sections of the claim (a line on entering, and
 // flashes on the horizon toward it). Version-pinned by `version`; drawing only reads it.
 export const STORM_FRONT = Object.freeze({
   version: 1, step: 40, wander: 1, cover: 2, heard: 3,
+  // Tim (2026-12-28, follow-up): "the weather could be like 2% of your health, and it can kill you if you just stay out in the weather.
+  // If you go into a shack you'll stop taking damage, and in town you won't." Each band stings `sting` of her maximum health every
+  // `every` s (nearer the claim, more often); no floor: out in it long enough, it kills. Sheltered (a town, a building or shack
+  // interior: game.stalkerBarred), in the calm eye, or with the storm on a retreat, nothing.
+  // The wind (Tim: "it should actually push you, like the Great White or the rogue waves... you can dodge through it"): a steady
+  // drift `drift` tiles a second down the wind, and gusts of `gust` tiles a second lasting `gustFor` s, about every `gustEvery` s
+  // (hashed); through the shared ground mover with the brink guard (game.moveGrounded: never off a lethal edge); a dodge moves through it.
   bands: Object.freeze([
-    Object.freeze({ sting: .012, floor: .2, every: 1.5, rain: 1, hail: 1, wind: 1, dark: .24 }), // the claim itself, outside the eye
-    Object.freeze({ sting: .006, floor: .4, every: 1.6, rain: .8, hail: .6, wind: .8, dark: .18 }), // next door
-    Object.freeze({ sting: .003, floor: .6, every: 1.8, rain: .55, hail: .3, wind: .6, dark: .12 }), // two off
+    Object.freeze({ sting: .02, every: 1.2, drift: .35, gust: 1.7, rain: 1, hail: 1, wind: 1, dark: .24 }), // the claim itself, outside the eye
+    Object.freeze({ sting: .02, every: 1.6, drift: .25, gust: 1.3, rain: .8, hail: .6, wind: .8, dark: .18 }), // next door
+    Object.freeze({ sting: .02, every: 2.2, drift: .15, gust: .9, rain: .55, hail: .3, wind: .6, dark: .12 }), // two off
   ]),
+  gustFor: .8, gustEvery: 3.6,
   pings: 6, // hail strikes drawn round her (a pool)
   flash: Object.freeze({ near: 2.6, far: 5.5 }), // s between lightning flashes heard / seen: in the storm, and from off it
+  cues: 4, // thunder cues waiting for main.ts (game.stormCues; battle-sfx.ts stormCue), the newest kept
   text: Object.freeze({
     heard: Object.freeze(["", "Thunder rolls close by and the wind smells of rain: the Stormwheel is turning in the next section, to the {dir}.",
       "Rain on the wind, and thunder: a great storm is turning two sections to the {dir}.", "Far off to the {dir}, thunder grumbles. A storm is out there."]),
-    sting: "Hail stings you: the storm is close. Get under its calm eye, or out of its reach.",
-    shelter: "Rain drums on the roofs. The town keeps the hail off you.",
+    sting: "Hail batters you: out here the storm will kill you. Get under its calm eye, find a roof, or get out of its reach.",
+    shelter: "Rain drums on the roof over you. Here the hail can't reach you.",
   }),
   dirs: Object.freeze(["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"]),
 });

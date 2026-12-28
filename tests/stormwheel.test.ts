@@ -218,8 +218,8 @@ test('Standard View: draws every move and both phases, reduced motion, the Besti
   const P = createStormwheelPose(); stormwheelPose({ ...stormwheelPoseDefaults(), x: 10, y: 10 }, 0, P); const open = P.ringR, hz = P.heart.z;
   stormwheelPose({ ...stormwheelPoseDefaults(), x: 10, y: 10, swClose: 1, swAlt: 0 }, 0, P); assert.ok(P.ringR < open && P.heart.z < hz - 1, 'closed: tighter and low');
 });
-test('Close View: 36 bones (heart, six hailstones, twelve puffs, two funnels, the flash, two arcs, three thunderheads, three bolts, two firewhirls, four pieces of debris), within 40; within the beast slot\'s triangles at every tier; the frame is reused', () => {
-  assert.equal(STORMWHEEL_BONES, 36); assert.ok(STORMWHEEL_BONES <= BEAST_SLOT.maxBones);
+test('Close View: 37 bones (heart, the storm inside it, six hailstones, twelve puffs, two funnels, the flash, two arcs, three thunderheads, three bolts, two firewhirls, four pieces of debris), within 40; within the beast slot\'s triangles at every tier; the frame is reused', () => {
+  assert.equal(STORMWHEEL_BONES, 37); assert.ok(STORMWHEEL_BONES <= BEAST_SLOT.maxBones);
   for (const tier of ['full', 'balanced', 'low']) { const m = stormwheelMesh(tier); assert.ok(m.triangles <= BEAST_SLOT.triangles[tier] && m.triangles <= STORMWHEEL_CV.triangles[tier], `${tier}: ${m.triangles}`); }
   assert.ok(CLOSE_VIEW_BEASTS[STORMWHEEL_KIND]); assert.ok(closeViewSectionBeast({ worldBeast: STORMWHEEL_ID, hp: 1 }), 'in sight anywhere in its section');
   const w = world(), e = swIn(w, { moves: ['swFunnel'] }); run(w, 1.2);

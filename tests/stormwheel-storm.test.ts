@@ -109,26 +109,45 @@ function stormGame(seed, d) {
   return null;
 }
 function soak(g, seconds) { let now = 1000; const max = g.save.maxHp; g.player.hp = max; for (let t = 0; t < seconds; t += 1 / 30) { now += 33; stormwheelTick(g, 1 / 30, now); } return { lost: (max - g.player.hp) / max, hp: g.player.hp, max }; }
-test('storm weather: next door the hail stings gently (about 0.4% a second), two off less, never below its floor (60% / 40% / 20% of her health: weather alone never kills); three off, only thunder; in a town, sheltered', () => {
-  const B = STORM_FRONT.bands;
-  const one = stormGame('SW-FRONT', 1); assert.ok(one); const r1 = soak(one.g, 16); assert.ok(one.g._storm.on && one.g._storm.band === 1); assert.ok(r1.lost > 0 && r1.lost <= B[1].sting * (16 / B[1].every + 1) + 1e-6, `next door: ${r1.lost}`);
-  const long = soak(one.g, 600); assert.ok(long.hp >= Math.ceil(long.max * B[1].floor) && long.hp <= Math.ceil(long.max * B[1].floor) + Math.ceil(long.max * B[1].sting), `floored: ${long.hp}/${long.max}`);
-  one.g.player.hp = 1; { let now = 1000; for (let i = 0; i < 300; i++) { now += 33; stormwheelTick(one.g, 1 / 30, now); } } assert.equal(one.g.player.hp, 1, 'below the floor already: never touched');
-  // two off: the storm covers it only when its centre leans that way; when it does, a lighter sting
-  const two = stormGame('SW-FRONT', 2); let hit = null; for (let t = 0; t < 3000 && !hit; t += STORM_FRONT.step) { two.s.playSeconds = t; stormFrontTick(two.g, 1 / 30, 0); if (two.g._storm.on) hit = t; }
+test('storm weather (Tim\'s follow-up): about 2% of her health a tick, more often as she nears the claim; no floor: out in it long enough it kills; three off, only thunder; in a town or under a roof, nothing', () => {
+  const B = STORM_FRONT.bands; for (const b of B) { assert.equal(b.sting, .02); assert.ok(!('floor' in b)); } assert.ok(B[0].every < B[1].every && B[1].every < B[2].every, 'nearer, more often');
+  const one = stormGame('SW-FRONT', 1); assert.ok(one); one.g.stalkerBarred = () => false; const r1 = soak(one.g, 16); assert.ok(one.g._storm.on && one.g._storm.band === 1);
+  const ticks = Math.floor(16 / B[1].every); assert.ok(r1.lost >= .02 * (ticks - 1) - 1e-6 && r1.lost <= .02 * (ticks + 1) + 1e-6, `next door: ${r1.lost}`);
+  { let now = 1000; one.g.player.hp = one.g.save.maxHp; for (let i = 0; i < 30 * 120 && one.g.player.hp > 0; i++) { now += 33; stormwheelTick(one.g, 1 / 30, now); } assert.equal(one.g.player.hp, 0, 'left out in it, it kills'); }
+  const two = stormGame('SW-FRONT', 2); two.g.stalkerBarred = () => false; let hit = null; for (let t = 0; t < 3000 && hit == null; t += STORM_FRONT.step) { two.s.playSeconds = t; stormFrontTick(two.g, 1 / 30, 0); if (two.g._storm.on) hit = t; }
   assert.ok(hit != null, 'it wanders over two off now and then'); two.s.playSeconds = hit; const r2 = soak(two.g, 16); assert.ok(r2.lost > 0 && r2.lost < r1.lost, `${r2.lost} < ${r1.lost}`);
   const far = stormGame('SW-FRONT', 3); const r3 = soak(far.g, 16); assert.equal(r3.lost, 0, 'three off: no weather'); assert.ok(!far.g._storm.on && far.g._storm.heard);
-  one.g.map.settlement = true; const r4 = soak(one.g, 16); assert.equal(r4.lost, 0, 'a town keeps the hail off'); one.g.map.settlement = false;
-  one.s.worldBeasts.stormwheel.active = null; const r5 = soak(one.g, 16); assert.equal(r5.lost, 0, 'no claim, no storm'); assert.ok(!one.g._storm.on);
+  one.g.map.settlement = true; assert.equal(soak(one.g, 16).lost, 0, 'a town keeps the hail off'); one.g.map.settlement = false;
+  one.g.stalkerBarred = (x, y) => true; const roof = soak(one.g, 16); assert.equal(roof.lost, 0, 'under a roof (a building or shack interior), nothing'); assert.ok(one.g._storm.shelter);
+  delete one.g.stalkerBarred; one.s.worldBeasts.stormwheel.active = null; const r5 = soak(one.g, 16); assert.equal(r5.lost, 0, 'no claim, no storm'); assert.ok(!one.g._storm.on);
 });
-test('storm weather at the claim: outside the eye the strongest sting (floored at 20%); inside the calm eye none; its thunder heard one, two and three sections off, with the way to it', () => {
-  const at = stormGame('SW-EYE', 0); const g = at.g, s = at.s; const e: any = { kind: STORMWHEEL_KIND, id: 'SW', x: 15, y: 15, hp: 10, maxHp: 10, swEyeR: STORMWHEEL.eye.radius }; g.enemies.push(e);
+test('storm weather at the claim: outside the eye it stings most often; inside the calm eye none; a retreat stings no more; its thunder heard one, two and three sections off, with the way to it', () => {
+  const at = stormGame('SW-EYE', 0); const g = at.g; g.stalkerBarred = () => false; const e: any = { kind: STORMWHEEL_KIND, id: 'SW', x: 15, y: 15, hp: 10, maxHp: 10, swEyeR: STORMWHEEL.eye.radius }; g.enemies.push(e);
   g.player.x = 15; g.player.y = 16; const calm = soak(g, 12); assert.equal(calm.lost, 0, 'the calm eye'); assert.ok(g._storm.calm);
-  g.player.x = 15; g.player.y = 23; const out = soak(g, 12); assert.ok(out.lost > 0); const long = soak(g, 900); assert.ok(long.hp >= Math.ceil(long.max * STORM_FRONT.bands[0].floor), 'never below 20%');
+  g.player.x = 15; g.player.y = 23; const out = soak(g, 6); assert.ok(out.lost >= .02 * (Math.floor(6 / STORM_FRONT.bands[0].every) - 1), `${out.lost}`);
   e.retreating = true; g.player.hp = g.save.maxHp; const gone = soak(g, 6); assert.equal(gone.lost, 0, 'a retreating storm stings no more');
   assert.equal(stormHeardLine(1, 1, 0), STORM_FRONT.text.heard[1].replace('{dir}', 'east')); assert.ok(stormHeardLine(2, 0, -2).includes('north')); assert.ok(stormHeardLine(3, -3, 3).includes('south-west')); assert.equal(stormHeardLine(4, 4, 0), '');
-  for (const d of [1, 2, 3, 4]) { const G = stormGame('SW-HEAR', d); G.g.message = ''; stormwheelTick(G.g, 1 / 30, 1000); assert.equal(G.g.message.includes('west') && G.g.message.length > 20, d <= 3, `${d}: ${G.g.message}`); }
-  void s;
+  for (const d of [1, 2, 3, 4]) { const G = stormGame('SW-HEAR', d); G.g.message = ''; G.g.stormCues = []; stormwheelTick(G.g, 1 / 30, 1000); assert.equal(G.g.message.includes('west') && G.g.message.length > 20, d <= 3, `${d}: ${G.g.message}`);
+    assert.equal(G.g.stormCues.length, d <= 3 ? 1 : 0, `thunder heard ${d} off`); if (d <= 3) { assert.equal(G.g.stormCues[0].sound, d <= 1 ? 'thunderNear' : 'thunderFar'); assert.ok(G.g.stormCues[0].x < G.g.player.x, 'panned toward it (west)'); } }
+});
+test('thunder: a cue with each flash, the queue bounded (the newest kept); battle-sfx.ts plays it on the effects bus, muted as the rest', async () => {
+  const G = stormGame('SW-THUNDER', 1); G.g.stalkerBarred = () => true; let now = 1000; for (let i = 0; i < 30 * 40; i++) { now += 33; stormwheelTick(G.g, 1 / 30, now); }
+  assert.ok(G.g._storm.flashes >= 5); assert.equal(G.g.stormCues.length, STORM_FRONT.cues, 'never more than its cap waiting');
+  const { BATTLE_SFX } = await import('../src/battle-sfx.ts'); for (const k of ['thunderNear', 'thunderFar']) assert.ok(BATTLE_SFX.sounds[k], k);
+});
+test('the wind pushes her (a steady drift and gusts, down the storm\'s wind) through the ground mover with the brink guard; a dodge moves through it; none in the eye, under a roof or at sea aboard', () => {
+  const G = stormGame('SW-WIND', 1), g = G.g; g.stalkerBarred = () => false; const moves = []; const mg = g.moveGrounded.bind(g); g.moveGrounded = (p, dx, dy, lethal) => { moves.push(lethal); return mg(p, dx, dy, lethal); };
+  const x0 = g.player.x, y0 = g.player.y; soak(g, 8); assert.ok(g._storm.pushed > 8 * STORM_FRONT.bands[1].drift * .9, `${g._storm.pushed}`); assert.ok(moves.length > 0 && moves.every((l) => l === false), 'never onto lethal ground');
+  assert.ok(Math.hypot(g.player.x - x0, g.player.y - y0) > 0 || g._storm.pushed > 0); assert.ok(g._storm.gusts >= 1, 'gusts blow');
+  const before = g._storm.pushed; let now = 1000; for (let i = 0; i < 60; i++) { now += 33; g.player.dodgeUntil = now + 500; stormwheelTick(g, 1 / 30, now); } assert.equal(g._storm.pushed, before, 'a dodge moves through it');
+  g.player.dodgeUntil = 0; g.stalkerBarred = () => true; soak(g, 3); assert.equal(g._storm.pushed, before, 'under a roof, still air');
+  assert.ok(STORM_FRONT.bands[0].gust > STORM_FRONT.bands[2].gust && STORM_FRONT.bands[0].drift < 1, 'a push she can walk against');
+});
+test('the Atlas: before she has slain a Stormwheel its cloud shows only over ground she has seen; after, anywhere', () => {
+  const s: any = freshSave(); s.seed = 'SW-ATLAS'; s.worldBeasts.stormwheel.active = { rx: 40, ry: 0, tries: 0 }; s.explored = {}; const view = { x: 40, y: 0, panX: 0, panY: 0, zoom: 1 };
+  assert.equal(drawStormAtlas(mockCtx(), s, 475, 661, 80, view, 1000), false, 'nothing seen near it, nothing drawn');
+  let clipped = 0; const ctx: any = mockCtx(); ctx.clip = () => { clipped++; }; s.explored['40,0'] = { t: 1 }; assert.equal(drawStormAtlas(ctx, s, 475, 661, 80, view, 1000), true); assert.equal(clipped, 1, 'clipped to the seen sections');
+  s.worldBeasts.stormwheel.slain = 1; s.explored = {}; clipped = 0; assert.equal(drawStormAtlas(ctx, s, 475, 661, 80, view, 1000), true); assert.equal(clipped, 0, 'after a kill: over unseen ground too');
 });
 test('the storm in the save: nothing new is saved (its centre is a function of the claim and save.playSeconds); after a save and load it stands where it stood', () => {
   const G = stormGame('SW-RELOAD', 1); G.s.playSeconds = 777; stormFrontTick(G.g, 1 / 30, 0); const before = { x: G.g._storm.cx, y: G.g._storm.cy, band: G.g._storm.band };
@@ -138,7 +157,7 @@ test('the storm in the save: nothing new is saved (its centre is a function of t
 test('the storm drawn: over the screen where it is (rain, hail, the flash), its far flashes where it is heard; the Atlas cloud only for a claim on the land (not a retreat)', () => {
   const G = stormGame('SW-DRAW', 1); stormFrontTick(G.g, 1 / 30, 0); for (const q of ['full', 'balanced', 'low']) assert.equal(drawStormWeather(mockCtx(), G.g, 475, 661, 40, 5000, q), true);
   G.g._storm.on = false; G.g._storm.heard = true; G.g._storm.flash = 0; assert.equal(drawStormWeather(mockCtx(), G.g, 475, 661, 40, 5000), false); G.g._storm.flash = .8; assert.equal(drawStormWeather(mockCtx(), G.g, 475, 661, 40, 5000), true);
-  const view = { x: G.s.worldBeasts.stormwheel.active.rx, y: 0, panX: 0, panY: 0, zoom: 1 }; assert.equal(drawStormAtlas(mockCtx(), G.s, 475, 661, 80, view, 1000), true);
+  const view = { x: G.s.worldBeasts.stormwheel.active.rx, y: 0, panX: 0, panY: 0, zoom: 1 }; G.s.worldBeasts.stormwheel.slain = 1; assert.equal(drawStormAtlas(mockCtx(), G.s, 475, 661, 80, view, 1000), true);
   G.s.worldBeasts.stormwheel.active.retreat = true; assert.equal(drawStormAtlas(mockCtx(), G.s, 475, 661, 80, view, 1000), false); G.s.worldBeasts.stormwheel.active = null; assert.equal(drawStormAtlas(mockCtx(), G.s, 475, 661, 80, view, 1000), false);
   assert.equal(drawStormWeather(mockCtx(), { }, 475, 661, 40, 5000), false);
 });

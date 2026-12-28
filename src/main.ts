@@ -1198,6 +1198,8 @@ function duelSounds() {
 }
 // Treasure annexes (treasure-annex-state.ts ANNEX_CUES): the moment one opens, its cue (an eye wall breaking, a coffin door waking)
 // through the sound effects (the effects volume, muted as they are). The queue is emptied even with no sound, so it never grows.
+// The Stormwheel's thunder (stormwheel-hooks.ts thunderCue): the same way, through the effects bus; emptied every frame.
+function stormSounds() { const cues = game.stormCues; if (cues?.length) game.stormCues = []; if (!battleSfx || muted || !audio || !cues?.length) return; try { for (const c of cues) battleSfx.stormCue(c, game.player); } catch (error) { console.warn("Storm sounds failed", error); } }
 function annexSounds() {
   const cues = game.annexCues; if (cues?.length) game.annexCues = [];
   if (!battleSfx || muted || !audio || !cues?.length) return;
@@ -2686,6 +2688,7 @@ function frame(now) {
   const dodgeAsked = probe.running && input.state.dodge; if (dodgeAsked) probeDodge.before(game.player, now); // the Briar Stag fight stutter (diagnostic-probe.ts createDodgeWatch): one event a press, the whole dodge's ground
   if (!viewportBefore || viewportBefore.world) measured("update", () => simClockStep(simClock, game, dt, now, (stepDt, stepNow) => { const steer = !viewportSeq && closeViewSteer(game, input.state, stepNow); if (steer) closeViewFeel(game, input.state, stepNow); /* CLOSE_VIEW_FEEL: the eased stick, the jump buffer and coyote time */ try { game.update(stepDt, viewportSeq ? VIEWPORT_QUIET_INPUT : input, stepNow); } finally { if (steer) closeViewUnsteer(input.state); } })); /* feel pass 1 (sim-clock.ts): the clamped frame dt feeds fixed 60 Hz steps, each at its own time */ // Close View: movement relative to the view
   duelSounds(); // the dino duel's sounds of battle (battle-sfx.ts)
+  stormSounds(); // the Stormwheel's thunder (battle-sfx.ts stormCue)
   annexSounds(); // a treasure annex opening (treasure-annex-state.ts ANNEX_CUES)
   if (game.padRumble) { input.rumble(game.padRumble); game.padRumble = 0; } // traversal round 4: a controller's pulse for the frame's strongest moment (input.ts PAD_RUMBLE; never paused or hidden)
   if (game.gourdBuzz) { game.gourdBuzz = 0; if (!settings.safeMode) navigator.vibrate?.(BENDERS_GOURD.cue.vibrateMs); } // the Bender's Gourd: a light buzz at the medium and full points
