@@ -85,9 +85,9 @@ export const BOSS_HELMET_MOTION = f({
 // The one helmet with an effect beyond looks (Tim, 2026-12-28: "the spider lantern helmet should be pretty bright... so that the enemies
 // that are generally occluded, they will be visible"): worn, the Spinner's Lantern lights her way as the lit Lantern does (spell-slots.ts
 // LANTERN: dungeons, and outdoors at night), lengthens a labyrinth's light by `fog` tiles (lore.ts lightRadius), and a creature out of
-// her sight within `reveal` tiles, which would be hidden (labyrinths.ts creatureSightLevel's ambush rule, close-view.ts
+// her sight within `reveal` tiles (its light reaches `light` times as far as the Lantern's, in dungeons and at night), which would be hidden (labyrinths.ts creatureSightLevel's ambush rule, close-view.ts
 // closeViewCreatureSight), is drawn as the out-of-sight silhouette instead. Read with one property lookup; nothing allocated.
-export const HELMET_SIGHT = f({ spinnerLantern: f({ skin: 'spinner-lantern:head', fog: 2, reveal: 8 }) });
+export const HELMET_SIGHT = f({ spinnerLantern: f({ skin: 'spinner-lantern:head', fog: 2, reveal: 8, light: 1.5 }) }); // `light`: its reach x the Lantern's (brighter than the Lantern, Tim 2026-12-28)
 export const spinnerLanternWorn = (save) => save?.wayfarer?.cosmetics?.worn?.head === HELMET_SIGHT.spinnerLantern.skin;
 export const bossHelmetBySkin = (skin) => BOSS_HELMET_IDS.find((id) => BOSS_HELMETS[id].skin === skin) || '';
 export const bossHelmetByKit = (kit) => BOSS_HELMET_IDS.find((id) => BOSS_HELMETS[id].kit === kit) || '';

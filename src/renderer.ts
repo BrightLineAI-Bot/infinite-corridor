@@ -125,7 +125,7 @@ import { structureOccupancy } from "./world.ts";
 import { roofDeckById, roofDecksOfTile, roofDeckAt } from "./roof-decks.ts";
 import { LANDFORM_DECKS, landDeckKind } from "./landform-decks.ts"; // landscape 46: the land decks (drawLandDeckRow) // roof decks: the roof stood on keeps its roof drawn
 import { dungeonPointDiscovered, dungeonTileVisibility, DUNGEON_CHUNK_SIZE } from "./dungeon-framework.ts";
-import { LANTERN, LANTERN_STOPS, lanternShines, lanternGlows as lanternIsLit } from "./spell-slots.ts"; // the Lantern: its light over the dark (below, marked LANTERN)
+import { LANTERN, LANTERN_STOPS, lanternShines, lanternGlows as lanternIsLit, lanternScale } from "./spell-slots.ts"; // the Lantern: its light over the dark (below, marked LANTERN)
 import { HOLE_DROPS, holeDrops, LAB_FOG, labFogOf, labFogLook, labFogTile, labFogAt, labFogState, ROOM_VIEW, roomViewBelow, creatureInSight, creatureSightLevel, drawSightSilhouette, sightFrame, helmetReveals } from "./labyrinths.ts"; // sight lines (2026-11-18): creatures out of the Wayfarer's sight are faint neutral silhouettes
 import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.ts"; // Close View townsfolk: what a captured person's card keeps (folkCapture)
 import { placeLabelDrawn, closeViewFrame, closeViewCapturing, closeViewCreatureSight, closeViewSightFade, closeViewTake, closeViewBareFloor, closeViewWorldCapture, CLOSE_VIEW_HOOKS, closeViewDoorTorchPosition, drawCloseViewLightsStd, INTERIOR_LIGHT, roomLightField, outdoorNight, closeViewLeaving, AERIAL_RINGS, aerialRingState } from "./close-view.ts"; // Close View: three hooks below, marked CLOSE VIEW
@@ -3293,6 +3293,7 @@ function drawLanternGlow(ctx, x, y, s, alpha = LANTERN.glow) {
 // A screen darkness overlay (`draw(ctx, w, h, arg)`): unlit, drawn as it always was; lit, drawn into the layer, the lantern's
 // light taken out of it round (x, y) in screen pixels (destination-out: lanternLift of the darkness, none beyond the radius),
 // and the layer laid over the screen. The overlay itself is unchanged.
+let lanternK = 1; // the light carried this frame against the Lantern's (spell-slots.ts lanternScale: the Spinner's Lantern reaches farther); set where the frame lays its dark
 export function drawLanternDark(ctx, w, h, s, lit, x, y, draw, arg) {
   const cw = ctx.canvas?.width, ch = ctx.canvas?.height, m = lit && cw > 0 && ch > 0 && typeof ctx.drawImage === "function" ? lanternMask() : null;
   if (!m) { draw(ctx, w, h, arg); return; }
@@ -3300,7 +3301,7 @@ export function drawLanternDark(ctx, w, h, s, lit, x, y, draw, arg) {
   const c = lanternRender.layer, lx = lanternRender.lx; if (c.width !== cw) c.width = cw; if (c.height !== ch) c.height = ch;
   lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = "source-over"; lx.globalAlpha = 1; lx.clearRect(0, 0, cw, ch); lx.setTransform(cw / w, 0, 0, ch / h, 0, 0);
   draw(lx, w, h, arg);
-  const R = LANTERN.radius * s; lx.globalCompositeOperation = "destination-out"; lx.globalAlpha = LANTERN.strength; lx.drawImage(m, x - R, y - R, 2 * R, 2 * R); lx.globalCompositeOperation = "source-over"; lx.globalAlpha = 1;
+  const R = LANTERN.radius * s * lanternK; lx.globalCompositeOperation = "destination-out"; lx.globalAlpha = LANTERN.strength; lx.drawImage(m, x - R, y - R, 2 * R, 2 * R); lx.globalCompositeOperation = "source-over"; lx.globalAlpha = 1;
   ctx.drawImage(c, 0, 0, w, h);
 }
 // A great building's ladder (Tim: "a ladder to the next floor and you just climb the ladder"): up, a ladder standing against
@@ -4541,8 +4542,8 @@ export function render(ctx, g, w, h, now) {
       ctx.fill();
     }
   if (g.area === "dungeon" && !closeViewCapturing()) drawRoomDim(ctx, g, s, budget.quality); // INTERIOR_LIGHT (version 2): a dark room's faint dim, under the Lantern's light
-  if (!closeViewCapturing() && lanternShines(g.save, g.area)) drawLanternGlow(ctx, (p.x + .5) * s, (p.y + .55 - viewLift) * s, s); // LANTERN: its warm light on the floor (under the fog of war)
-  else if (!closeViewCapturing() && outdoorNight(g) && lanternIsLit(g.save)) drawLanternGlow(ctx, (p.x + .5) * s, (p.y + .55 - viewLift) * s, s, LANTERN.night.glow); // LANTERN outdoors: a fainter glow under a night sky
+  if (!closeViewCapturing() && lanternShines(g.save, g.area)) drawLanternGlow(ctx, (p.x + .5) * s, (p.y + .55 - viewLift) * s, s * lanternScale(g.save)); // LANTERN: its warm light on the floor (under the fog of war)
+  else if (!closeViewCapturing() && outdoorNight(g) && lanternIsLit(g.save)) drawLanternGlow(ctx, (p.x + .5) * s, (p.y + .55 - viewLift) * s, s * lanternScale(g.save), LANTERN.night.glow); // LANTERN outdoors: a fainter glow under a night sky
   if (g.area === "dungeon") drawLabFog(ctx, g, s, { l, t, r, b }, budget.quality); // LAB_FOG: a labyrinth chamber's fog of war, over everything on its floor
   if (g.area === "dungeon") drawWayMarks(ctx, g, s, now); // which way is down and which is out, plainly marked
   ctx.restore();
@@ -4569,7 +4570,7 @@ export function render(ctx, g, w, h, now) {
     ctx.save(); ctx.fillStyle = "#0a0610b0"; ctx.fillRect(bx - 2, by - 2, bw + 4, 10); ctx.fillStyle = warden ? "#ff4a7a" : m.kills >= m.need ? `rgba(255,120,170,${.6 + .4 * Math.sin(now / 120)})` : "#c06aff"; ctx.fillRect(bx, by, bw * Math.min(1, k), 6);
     ctx.strokeStyle = "#ffffff40"; ctx.lineWidth = 1; ctx.strokeRect(bx - .5, by - .5, bw + 1, 7); ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#f2e6ff"; ctx.strokeStyle = "#000c"; ctx.lineWidth = 3;
     const label = warden ? "FRACTURE WARDEN" : m.kills >= m.need ? "THE FRACTURE TEARS" : `FRACTURE ${m.kills}/${m.need}`; ctx.strokeText(label, w / 2, by + 19); ctx.fillText(label, w / 2, by + 19); ctx.restore(); } }
-  const lanternLit = lanternShines(g.save, g.area), lanternX = w / 2 + .5 * s, lanternY = h / 2 + .55 * s; // LANTERN: where its light lifts the screen's dark
+  lanternK = lanternScale(g.save); const lanternLit = lanternShines(g.save, g.area), lanternX = w / 2 + .5 * s, lanternY = h / 2 + .55 * s; // LANTERN: where its light lifts the screen's dark
   if (g.area === "dungeon" && g.map?.chasm && lanternLit) drawLanternDark(ctx, w, h, s, lanternLit, lanternX, lanternY, drawChasmPenumbra, s); // LANTERN: the penumbra below, drawn through the Lantern's layer
   else if (g.area === "dungeon" && g.map?.chasm) { const P = CHASM_STARS.penumbra, cx = w / 2, cy = h / 2, gr = ctx.createRadialGradient(cx, cy, s * P.inner, cx, cy, s * P.outer); gr.addColorStop(0, "rgba(4,3,14,0)"); gr.addColorStop(1, `rgba(4,3,14,${P.dark})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h); } // release 593: the penumbra
   if (budget.weather && SEASON && !g.map.weather && SEASONS.weather[SEASON]) { // release 679: the season's weather in the woods (light: a few motes)

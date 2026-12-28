@@ -16302,7 +16302,7 @@ export class Game {
     else this.triceratopsCharge = null;
     this.tickAttackBuffer(now,input,dt);
     const aimSwing = this._aimCancelSwing === true; this._aimCancelSwing = false; // AIM_LATCH: the Attack press that closed the aim mode swings too
-    if (!fellIntoHazard&&(input.consume("attack") || aimSwing)) {
+    if (!fellIntoHazard&&((input.consume("attack") && (kiteWebStruggle(this), true)) || aimSwing)) { // an attack press is a struggle against the Kitefather's web too (kitefather.ts)
       this.save.aimMode = "attack";
       this.save.toolMode = false;
       const plunged = this.airAttack(now, "attack"); // jump attacks (2026-11-12); "attack": the button a Cyclone Heel press is held on

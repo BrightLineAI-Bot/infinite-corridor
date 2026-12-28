@@ -155,6 +155,11 @@ test('a dodge while webbed costs more stamina and alone tears nothing off; Stuck
   assert.ok(plain > 0 && webbed > plain * (1 + KITE.web.cost * n0) - 1.5, `the dodge costs ${webbed} webbed against ${plain}`); assert.equal(e.kiteWeb.n, n0, 'one dodge: no strand torn off');
   addWeb(e, g.packWorld(1 / 30, t), KITE.web.max); assert.ok(kiteStuck(g)); for (let i = 0; i < KITE.web.mash.free; i++) { t += 1000 / 30; g.update(1 / 30, { state: { x: 0, y: 0 }, consume: (k: string) => k === 'dodge', held: () => false, reset() {} }, t); }
   assert.equal(kiteStuck(g), false, 'mashed free in the game');
+  // attack presses count the same (no prompt: either button)
+  t += 4000; for (let i = 0; i < 200; i++) { t += 1000 / 30; g.update(1 / 30, { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} }, t); } e.kiteWeb.immune = 0;
+  addWeb(e, g.packWorld(1 / 30, t), KITE.web.max); assert.ok(kiteStuck(g)); for (let i = 0; i < KITE.web.mash.free; i++) { t += 1000 / 30; g.update(1 / 30, { state: { x: 0, y: 0 }, consume: (k: string) => k === 'attack', held: () => false, reset() {} }, t); }
+  assert.equal(kiteStuck(g), false, 'an attack mash breaks Stuck too');
+  assert.doesNotMatch(KITE.text.webbed + KITE.text.stuck, /mash/i, 'no prompt to mash');
 });
 
 test('Kite Silk makes the Spinner\'s Lantern: a helmet in the boss-helmet recipe system, both views, the shared head room', () => {
@@ -199,7 +204,8 @@ test('the Spinner\'s Lantern helmet: worn, it carries the Lantern\'s light and r
   const s: any = freshSave(); assert.equal(spinnerLanternWorn(s), false); assert.equal(lanternShines(s, 'dungeon'), false); const base = lightRadius(s, 5);
   grantSkin(s, H.spinnerLantern.skin); wearSkin(s, 'head', H.spinnerLantern.skin); assert.equal(spinnerLanternWorn(s), true);
   assert.equal(lanternLit(s), false, 'the Lantern itself (its HUD) is untouched'); assert.equal(lanternShines(s, 'dungeon'), true, 'the light carried in the dark'); assert.equal(lanternShines(s, 'overworld'), false);
-  assert.equal(lanternNightReach(s, true), LANTERN.night.reach); assert.equal(lanternReach(s, 'dungeon'), LANTERN.closeReach); assert.equal(lightRadius(s, 5), base + HELMET_SIGHT.spinnerLantern.fog);
+  assert.ok(HELMET_SIGHT.spinnerLantern.light > 1, 'brighter than the Lantern'); assert.equal(lanternNightReach(s, true), LANTERN.night.reach * HELMET_SIGHT.spinnerLantern.light); assert.equal(lanternReach(s, 'dungeon'), LANTERN.closeReach * HELMET_SIGHT.spinnerLantern.light);
+  { const lit: any = freshSave(); lit.lantern = { lit: true }; assert.ok(lanternReach(s, 'dungeon') > lanternReach(lit, 'dungeon') && lanternNightReach(s, true) > lanternNightReach(lit, true), 'its light reaches past the lit Lantern\'s'); } assert.equal(lightRadius(s, 5), base + HELMET_SIGHT.spinnerLantern.fog);
   // the reveal: a wall between her and a creature 3 tiles off, indoors: hidden without the helmet, the silhouette with it
   const W = 16, tiles = Array.from({ length: W * W }, (_, i) => ({ x: i % W, y: (i / W) | 0, kind: 'stone', blocked: false }));
   for (let y = 0; y < W; y++) Object.assign(tiles[y * W + 8], { blocked: true, kind: 'wall', wall: true });

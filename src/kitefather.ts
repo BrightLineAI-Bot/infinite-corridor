@@ -22,8 +22,8 @@
 // WEBBED (the rework; KITE.web): a graded status on her, kept on the creature (e.kiteWeb, so it resumes with it). Each stack slows her
 // walk, shortens her dodge and makes it cost more stamina; at full stacks she is Stuck for KITE.web.stuck s: no step and no dodge (her
 // attacks still work), then she tears free and is spared webbing for KITE.web.immune s. Stacks fall away with time, one every
-// KITE.web.decay s, or to a hard mash (Tim, 2026-12-28: "you have to mash hard"): every dodge press counts, a blocked one while Stuck
-// too; KITE.web.mash.strand presses each within KITE.web.mash.gap s of the last tear one strand off, and KITE.web.mash.free of them
+// KITE.web.decay s, or to a hard mash (Tim, 2026-12-28: "you have to mash hard"; no prompt): every dodge or attack press counts, a
+// blocked dodge while Stuck too; KITE.web.mash.strand presses each within KITE.web.mash.gap s of the last tear one strand off, and KITE.web.mash.free of them
 // tear her out of Stuck early. One dodge alone does nothing. The game reads it through four one-line hooks (kiteWebMove,
 // kiteDodgeCost, kiteStuck, kiteWebStruggle).
 // The twist: tethers are line targets. Her swings (game.ts primaryAttack, kiteSwing) and her shots (kiteTick) that cross a tether wear its
@@ -102,7 +102,7 @@ export const KITE = Object.freeze({
   rewards: Object.freeze({ drops: 2 }),
   // WEBBED, her graded status (e.kiteWeb): at most `max` stacks; each takes `walk` off her walking speed, `dodge` off her dodge's reach
   // and adds `cost` to its stamina (never below `floor` of her pace); at `max` she is Stuck `stuck` s (no step, no dodge; attacks
-  // still work), then spared `immune` s; a stack falls away every `decay` s; the struggle (`mash`): dodge presses each within `gap` s
+  // still work), then spared `immune` s; a stack falls away every `decay` s; the struggle (`mash`): dodge or attack presses each within `gap` s
   // of the last, `strand` of them tear one strand off, `free` of them tear her out of Stuck
   web: Object.freeze({ max: 4, walk: .15, dodge: .13, cost: .3, floor: .35, stuck: 1.1, immune: 2.6, decay: 2.8, mash: Object.freeze({ strand: 4, free: 7, gap: .35 }) }),
   // Web Shot: `count` globs fanned `spread` radians apart from the lamp toward her, `speed` tiles a second out to `reach` tiles; one
@@ -122,8 +122,8 @@ export const KITE = Object.freeze({
     grounded: "Its last line cut, the Kitefather crashes to the ground, its lamp dark!",
     rerig: "The Kitefather spins new lines: its kites climb again.",
     bound: "The lines close round you. Struggle: dodge, again and again!",
-    webbed: "Silk clings to you: slower steps, shorter, dearer dodges. Mash dodge hard to tear it off.",
-    stuck: "Webbed fast! You cannot move or dodge, but you can still strike. Mash dodge to tear free.",
+    webbed: "Silk clings to you: slower steps, shorter, dearer dodges.",
+    stuck: "Webbed fast! You cannot move or dodge, but you can still strike.",
     free: "You tear free of the web.",
     bite: "Its visor opens on a spider's face: it bites, poisons you, and drinks to mend itself!",
   }),
@@ -626,5 +626,5 @@ export function kiteWebMove(game, dodging = false) { const W = webOn(game); if (
 export function kiteDodgeCost(game) { const W = webOn(game); return W && !(W.stuck > 0) ? 1 + W.n * KITE.web.cost : 1; }
 // Stuck: no dodge at all (game.ts update's dodge gate). Her attacks are never refused.
 export const kiteStuck = (game) => (webOn(game)?.stuck || 0) > 0;
-// A dodge press (game.ts update, every press, a refused one while Stuck too): the struggle against the web (webStruggle).
+// A dodge or attack press (game.ts update, every press, a refused dodge while Stuck too): the struggle against the web (webStruggle).
 export function kiteWebStruggle(game) { for (const e of game?.enemies || []) if (isKite(e) && !e.dead && e.kiteWeb && (e.kiteWeb.n > 0 || e.kiteWeb.stuck > 0)) return webStruggle(e, { say: (t) => { if (t) game.message = t; } }); return false; }
