@@ -2518,7 +2518,7 @@ export function closeViewTapPick(g, w, h, x, y, reach = 0) {
     if (!above) { previous = t; continue; } // the eye inside a slope or a bough: out of it first
     let lo = previous, hi = t; for (let k = 0; k < K.halve; k++) { const mid = (lo + hi) * .5; if (under(mid)) hi = mid; else lo = mid; }
     let hx = CAM.cx + dx * hi, hy = CAM.cy + dy * hi, hz = drawnTop(map, hx, hy, CAM.hc + dz * hi + .01);
-    if (closeViewOccluderAlpha(hx, hy, hz) < K.cut) { previous = t; continue; } // cut away by the occluder window: what is drawn behind it
+    if (closeViewOccluderAlpha(hx, hy, Math.min(hz, CAM.hc + dz * hi)) < K.cut) { previous = t; continue; } // cut away by the occluder window (read where the ray meets it: a face is met below its top): what is drawn behind it
     if (deckSurfaceZ(map, hx, hy, hz + .01) < hz - 1e-6 && tileElevAt(map, hx, hy) * unit < hz - K.face * unit) { const m = hypot2(dx, dy) || 1; // the drawn face of a higher ledge: on to its top
       for (let k = 1; k * .1 <= K.lip + 1e-9; k++) { const nx = hx + dx / m * k * .1, ny = hy + dy / m * k * .1; if (wallAt(map, nx, ny)) break; if (tileElevAt(map, nx, ny) * unit >= hz - K.face * unit) { hx = nx; hy = ny; hz = Math.max(hz, surfaceZ(map, nx, ny)); break; } } }
     TAP_POINT.x = hx; TAP_POINT.y = hy; TAP_POINT.z = hz; TAP_POINT.air = null; TAP_POINT.level = aimSurfaceLevel(map, hx, hy, hz); return TAP_POINT; }
