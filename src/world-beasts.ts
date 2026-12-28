@@ -19,7 +19,7 @@ import { ERRATA_PROFILE, ERRATA_APERTURE, ERRATA_POOL } from "./errata.ts"; // t
 import { hamletSection } from "./settlements.ts";
 import { pentagonCentre, pentagonAt } from "./pentagon.ts";
 import { STORMWHEEL_PROFILE, STORMWHEEL_APERTURE, STORMWHEEL_POOL } from "./stormwheel.ts"; // the Stormwheel (2026-12-28; the catalogue's W2)
-import { SIDELONG_PROFILE, SIDELONG_APERTURE, SIDELONG_POOL, SIDELONG_POOL_VERSION } from "./sidelong.ts"; // the Sidelong (2026-12-28; the catalogue's W5)
+import { SIDELONG_PROFILE, SIDELONG_APERTURE, SIDELONG_POOL } from "./sidelong.ts"; // the Sidelong (2026-12-28; the catalogue's W5)
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -310,21 +310,18 @@ export const WORLD_BEASTS = {
   // The Wandering Belfry (2026-12-27; belfry.ts): as the Unfolder, chance 0 and a fresh-ground member of the pool (POOL_FRESH below), and
   // since POOL version 3 an ordinary roaming member as the Unfolder is. Listed last. It walks home to the old keeps (an Overland Castle); never passing.
   belfry: BELFRY_PROFILE,
-  // The Gnomon (2026-12-28; gnomon.ts): chance 0, a joined member of the pool from POOL version 4 (POOL.join below), on the Dune Sea and
-  // the ash lands only. Listed last. It slides home to the Dune Sea and sinks into the sand; never passing.
+  // The world bosses of POOL version 4 (2026-12-28; POOL_JOIN below): each chance 0 (adding nothing to a section's claim total), a
+  // joined member roaming everywhere a world beast can appear and met most on and near its home ground; never passing. Listed last.
+  // The Gnomon (gnomon.ts): at home on the Dune Sea and the ash lands; it slides home to the Dune Sea and sinks into the sand.
   gnomon: GNOMON_PROFILE,
-  // The Lodestar Keel (2026-12-28; lodestar-keel.ts): chance 0, a joined member of the pool from POOL version 5 (POOL_JOIN below, its row's
-  // `from`), on the Scattered Isles, the skyway sections and great-tree country only. Listed last. It rises home into the sky over the isles
-  // and open water; never passing.
+  // The Lodestar Keel (lodestar-keel.ts): at home on the Scattered Isles, the skyway sections and great-tree country; it rises home
+  // into the sky over the isles and open water.
   lodestarKeel: KEEL_PROFILE,
-  // The Errata (2026-12-28; errata.ts): chance 0, a joined member of the pool from POOL version ERRATA_POOL.from (7: the Stormwheel takes
-  // 6), on keep country, hamlets' outskirts and the Pentagons only. Listed last. It never retreats on foot: it scatters and is gone.
+  // The Errata (errata.ts): at home in keep country, hamlets' outskirts and the Pentagons. It never retreats on foot: it scatters and is gone.
   errata: ERRATA_PROFILE,
-  // The Stormwheel (2026-12-28; stormwheel.ts): chance 0, a joined member of the pool from POOL version 6 (STORMWHEEL_POOL.from), on the
-  // Snowpeak Range, the Shattered Coast and the open plains only. Listed last. It flies home over everything to the mountains; never passing.
+  // The Stormwheel (stormwheel.ts): at home on the Snowpeak Range, the Shattered Coast and the open plains; it flies home over everything to the mountains.
   stormwheel: STORMWHEEL_PROFILE,
-  // The Sidelong (2026-12-28; sidelong.ts): chance 0, a joined member of the pool from POOL version SIDELONG_POOL_VERSION (POOL_JOIN below),
-  // on the Stalker's ground only (the Blight Mire, the Sunken Fen and the deep woods). Listed last. It fades home to the Blight Mire; never passing.
+  // The Sidelong (sidelong.ts): at home on the Stalker's ground (the Blight Mire, the Sunken Fen) and the deep woods; it fades home to the Blight Mire.
   sidelong: SIDELONG_PROFILE,
 };
 export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
@@ -373,31 +370,24 @@ export const isDinoRoamer = (id) => DINO_ROAMING.kinds.includes(id);
 // dinosaurs' mean boost as any other non-dinosaur does. `upgrade`: a save at this version or above (none below 2 in play: version 1 is
 // pinned only by tests) moves up to this version as it is normalised (ensureBeastRotation), so a journey already on its way roams
 // with them from its next roll; claims already made, retreats, hunts and the met and slain records are stored and never rolled again.
-// Version 4, the Gnomon (2026-12-28; the boss catalogue's W7): a JOINED member (POOL_JOIN below) takes a section by replacement, as the
-// late and roaming members do (its own hashed roll, poolJoinRoll, its weight's share of the whole pick), but only on its own ground
-// (poolJoinGround: the Gnomon's Dune Sea and ash lands) and only from `join.from`; below it, it is no candidate at all, so version 3
-// (pinned) claims exactly as before, and on version 4 every section it does not take goes to the very beast version 3 gave it (exactly
-// so where the dinosaurs' mean boost is as it was: it counts in that mean only on its own ground). A save on version 3 moves up as it is
-// normalised (`upgrade`), as version 2 moved to 3; claims already made, retreats, hunts and the met and slain records are kept.
-export const POOL = { version: ERRATA_POOL.from /* 7: the Errata's (errata.ts ERRATA_POOL_FROM, the one constant to renumber) */, rolls: 1 /* the rolls' hash namespace, version 1's in every version */, busyShare: .5, busyFrom: 8, resolution: 1e6, weight: { dinoInner: DINO_ROAMING.inner },
+// Version 4, the world bosses (Tim, 2026-12-28: each "roams everywhere a world beast can appear... and has a much higher incidence on
+// and near its home ground"): five JOINED members (POOL_JOIN below: the Gnomon, the Lodestar Keel, the Errata, the Stormwheel and the
+// Sidelong) take a section by replacement, as the late and roaming members do: each its own hashed roll (poolJoinRoll), its weight's
+// share of the whole pick, on every section it is eligible for (its ring, its Aperture tier), and only from its row's `from`. Below it
+// a joined member is no candidate at all, so version 3 (pinned only by tests) claims exactly as release 1492 did (a golden digest,
+// tests/world-bosses-pool.test.ts); on version 4 every section none of them takes goes to the very beast version 3 gave it (they never
+// count in the dinosaurs' mean boost). A save on version 2 or 3 moves up as it is normalised (`upgrade`); claims already made,
+// retreats, cooldowns, hunts and the met and slain records are kept.
+export const POOL = { version: 4, rolls: 1 /* the rolls' hash namespace, version 1's in every version */, busyShare: .5, busyFrom: 8, resolution: 1e6, weight: { dinoInner: DINO_ROAMING.inner },
   rotation: { from: 2, perSections: 400, maxBoost: 3, unmetBoost: 3 }, upgrade: { from: 2 },
-  roam: { from: 3, weight: 1, home: { unfolder: 1.5, belfry: 1.5 } }, join: { from: 4 } };
-// Version 5, the Lodestar Keel (2026-12-28; the boss catalogue's W6): a second joined member, by the Gnomon's rule, from its row's own
-// `from` (lodestar-keel.ts KEEL_POOL.from 5; a row without one joins at `join.from`). Below it, it is no candidate at all, so version 4
-// (pinned) claims exactly as the Gnomon's version 4 did (tests/lodestar-keel.test.ts: a golden digest); on version 5 every section it
-// does not take goes to the very beast version 4 gave it (exactly so where the dinosaurs' mean boost is as it was). `upgrade` moves a
-// save on version 4 (or 2 or 3) up to it as it is normalised.
-// Version 7, the Errata (2026-12-28; the boss catalogue's W3; version 6 is the Stormwheel's, on its own branch): a third joined member,
-// by the same rule, from its row's own `from` (errata.ts ERRATA_POOL_FROM). Below it, it is no candidate, so versions 3 to 5 (pinned) claim
-// exactly as before (tests/errata.test.ts: golden digests); on version 7 every section it does not take goes to the very beast version 5
-// gave it. Its ground (poolJoinGround's `near` and `pentagon`): keep country, a hamlet's outskirts, a Pentagon's footprint.
+  roam: { from: 3, weight: 1, home: { unfolder: 1.5, belfry: 1.5 } } };
 // save.beastRotation: { v, sections, lastMet: { [beast id]: sections at its last hunt's end } } (additive at schema 14; unknown fields kept).
 // An older save starts its count at its explored sections, and a beast it has already fought (slain or escaped) counts as met then;
 // one never fought starts at `unmetBoost`.
 export function ensureBeastRotation(save) {
   const whole = (v) => Math.max(0, Math.floor(Number(v) || 0)), had = save.beastRotation;
   if (had && typeof had === "object" && !Array.isArray(had)) { // normalised in place (called on every section load: no new record)
-    had.v = Math.max(1, whole(had.v)); if (had.v >= POOL.upgrade.from && had.v < POOL.version) had.v = POOL.version; had.sections = whole(had.sections); // POOL version 3: a journey on version 2 roams with the Unfolder and the Belfry; version 4: with the Gnomon too
+    had.v = Math.max(1, whole(had.v)); if (had.v >= POOL.upgrade.from && had.v < POOL.version) had.v = POOL.version; had.sections = whole(had.sections); // POOL version 3: a journey on version 2 roams with the Unfolder and the Belfry; version 4: with the world bosses too
     if (!had.lastMet || typeof had.lastMet !== "object" || Array.isArray(had.lastMet)) had.lastMet = {};
     for (const k of Object.keys(had.lastMet)) { const v = Number(had.lastMet[k]); if (Number.isFinite(v)) had.lastMet[k] = Math.min(had.sections, whole(v)); else delete had.lastMet[k]; }
     return had;
@@ -440,11 +430,11 @@ export function poolTotal(save, ids, free, rx, ry) {
 // Which beast (if any) claims section (rx, ry) from the pool. `free(id)`: not holding, retreating or cooling. `ground(id)`: it has
 // ground here (placementRegions), asked only when the roll is low enough to need it. Pure but for `ground`'s own work.
 export function poolClaim(save, rx, ry, free, ground = () => true, v = poolVersion(save), fresh = false) {
-  const joined = (id) => !POOL_JOIN_IDS.includes(id) || v >= poolJoinFrom(id), ids = WORLD_BEAST_IDS.filter((id) => poolEligible(save, id, rx, ry) && joined(id)), r = poolRoll(save, rx, ry); // POOL versions 4 and 5: a joined member is no candidate before its own version
+  const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(save, id, rx, ry) && (!POOL_JOIN[id] || v >= POOL_JOIN[id].from)), r = poolRoll(save, rx, ry); // POOL version 4: a joined member is no candidate before its row's `from`
   if (!ids.length || r >= poolTotal(save, ids, free, rx, ry)) return null; // most sections stop here, with no ground work done
   const here = ids.filter(ground); if (!here.length || r >= poolTotal(save, here, free, rx, ry)) return null;
   const roam = v >= POOL.roam.from; // POOL version 3: the fresh-ground members roam every section, and count in the dinosaurs' mean
-  const open = here.filter((id) => free(id) && (!POOL_JOIN_IDS.includes(id) || poolJoinGround(save, id, rx, ry))), base = open.filter((id) => !POOL_LATE.includes(id) && !POOL_FRESH_IDS.includes(id) && !POOL_JOIN_IDS.includes(id)); // a joined member only on its own ground
+  const open = here.filter(free), base = open.filter((id) => !POOL_LATE.includes(id) && !POOL_FRESH_IDS.includes(id) && !POOL_JOIN[id]);
   // the dinosaurs take no boost of their own (Tim, 2026-12-27: "the boost should leave the dinosaurs out"): each is weighted at the others'
   // mean boost in this pick, so their share of meetings is exactly version 1's, never raised by being rarely met and never lowered
   let others = 0, count = 0; for (const id of open) if (!isDinoRoamer(id) && !POOL_JOIN[id] && (roam || !POOL_FRESH_IDS.includes(id))) { others += rotationBoost(save, id, v); count++; } const dinoBoost = count ? others / count : 1;
@@ -455,23 +445,43 @@ export function poolClaim(save, rx, ry, free, ground = () => true, v = poolVersi
   // other free beast, and every section it does not take goes to the very beast it went to before it joined)
   for (const id of POOL_LATE) { if (!open.includes(id)) continue; const w = weight(id); sum += w; if (poolLateRoll(save, id, rx, ry) * sum < w) pick = id; }
   if (fresh || roam) for (const id of POOL_FRESH_IDS) { if (!open.includes(id)) continue; const w = (roam ? poolRoamWeight(save, id, rx, ry) : poolFreshWeight(save, id, rx, ry)) * rotationBoost(save, id, v); /* boosted as any beast is (POOL version 2), so its share holds */ sum += w; if (poolFreshRoll(save, id, rx, ry) * sum < w) pick = id; } // POOL_FRESH: ground never entered only before version 3; every section from it
-  for (const id of POOL_JOIN_IDS) { if (!open.includes(id)) continue; /* `open` holds a joined member only from its own version */ const w = POOL_JOIN[id].weight * rotationBoost(save, id, v); sum += w; if (poolJoinRoll(save, id, rx, ry) * sum < w) pick = id; } // POOL version 4: the Gnomon, on its ground
+  for (const id of POOL_JOIN_IDS) { if (!open.includes(id)) continue; /* `open` holds a joined member only from its `from` */ const w = poolJoinWeight(save, id, rx, ry) * rotationBoost(save, id, v); sum += w; if (poolJoinRoll(save, id, rx, ry) * sum < w) pick = id; } // POOL version 4: the world bosses, everywhere, most at home
   return pick;
 }
-// Joined members (POOL version 4, 2026-12-28): the Gnomon (gnomon.ts GNOMON_POOL), by replacement at its own roll (its row's version),
-// on its own ground only: a section of one of its `biomes` (landscape.ts biomeFor) or of one of its `regions` (sectionRegion at
-// `regionVersion`: the ash lands). Pure.
-export const POOL_JOIN = Object.freeze({ gnomon: GNOMON_POOL, lodestarKeel: KEEL_POOL, errata: ERRATA_POOL, stormwheel: STORMWHEEL_POOL }); // in joining order: the Gnomon (version 4), the Lodestar Keel (version 5), the Errata (version 7)
+// Joined members (POOL version 4, 2026-12-28), in joining order. `from`: the POOL version it joins at. `home` and `elsewhere`: its pick
+// weight on and off its home ground (poolJoinHome), in the other world beasts' unit (each weighs 1, times its rotation boost): the
+// share of the sections some beast claims that it takes is its weight over the sum of the free beasts' there. `ground`: its home
+// ground, its own module's row (where it lives; `version` also names its roll's stream). Homes (Tim, 2026-12-28): the Gnomon the Dune
+// Sea and the ash lands; the Lodestar Keel the isles, the skyways and great-tree country; the Errata keep country, hamlets' outskirts
+// and the Pentagons; the Stormwheel the peaks, the coast and the open plains; the Sidelong the fens, the mire and the deep woods.
+// `reach`: a section within that many sections of its ground counts as home too ("on and near"): one for the compact grounds (the Dune
+// Sea and the ash lands, the fens and the deep woods); none for the Keel's and the Stormwheel's, already wide scatters of patches (isles,
+// sky stairs and tree country; peaks, coast and plains), where a margin would make half the world home, nor for the Errata's, whose
+// row reaches out from a keep itself. The expected meetings per 1000 sections are tests/world-bosses-pool.test.ts's.
+export const POOL_JOIN = Object.freeze({
+  gnomon: Object.freeze({ from: 4, home: 4, elsewhere: .5, reach: 1, ground: GNOMON_POOL }),
+  lodestarKeel: Object.freeze({ from: 4, home: 4, elsewhere: .5, reach: 0, ground: KEEL_POOL }),
+  errata: Object.freeze({ from: 4, home: 4, elsewhere: .5, reach: 0, ground: ERRATA_POOL }),
+  stormwheel: Object.freeze({ from: 4, home: 4, elsewhere: .5, reach: 0, ground: STORMWHEEL_POOL }),
+  sidelong: Object.freeze({ from: 4, home: 4, elsewhere: .5, reach: 1, ground: SIDELONG_POOL }),
+});
 export const POOL_JOIN_IDS = Object.freeze(Object.keys(POOL_JOIN));
-// The POOL version a joined member joins at: its row's `from`, else POOL.join.from (the Gnomon's 4).
-export const joinFrom = (id) => Number(POOL_JOIN[id]?.from) || POOL.join.from;
-export function poolJoinRoll(save, id, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-join:v${POOL_JOIN[id].version}:${id}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
-export const poolJoinFrom = (id) => POOL_JOIN[id]?.from ?? POOL.join.from; // the version a joined member joins at
-// `sky` (the Lodestar Keel): a section holding a sky stair to the skyways (skylands.ts skylandSection at that place) is its ground too.
-export function poolJoinGround(save, id, rx, ry) { const P = POOL_JOIN[id], x = Number(rx) || 0, y = Number(ry) || 0; if (!P) return true;
-  return P.biomes.includes(biomeFor(save.seed, x, y)) || P.regions.includes(sectionRegion(save.seed, x, y, P.regionVersion).type) || (!!P.sky && skylandSection(save.seed, x, y, P.sky)) || (!!P.near && nearGround(save.seed, x, y, P.near)) || (!!P.pentagon && pentagonGround(save.seed, x, y)); }
+export function poolJoinRoll(save, id, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-join:v${POOL_JOIN[id].ground.version}:${id}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
+// Its weight at section (rx, ry): `home` on or near its home ground, else `elsewhere`. Pure.
+export const poolJoinWeight = (save, id, rx, ry) => { const J = POOL_JOIN[id]; return J ? (poolJoinHome(save, id, rx, ry) ? J.home : J.elsewhere) : 0; };
+// Whether section (rx, ry) is joined member `id`'s home: its ground there or within its `reach`. Pure.
+export function poolJoinHome(save, id, rx, ry) { const J = POOL_JOIN[id]; if (!J) return false; const x = Number(rx) || 0, y = Number(ry) || 0, R = J.reach || 0;
+  for (let d = 0; d <= R; d++) for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === d && poolJoinGround(save, id, x + dx, y + dy)) return true; // its own section first, then each ring out
+  return false; }
+// Whether section (rx, ry) is joined member `id`'s own ground (its row, `ground`): a section of one of its `biomes` (landscape.ts biomeFor),
+// or of one of its `regions` (sectionRegion at `regionVersion`), but for a `bare` row (the Stormwheel's open plains) its regions only where
+// no biome lies; `sky` (the Lodestar Keel): a section holding a sky stair to the skyways (skylands.ts skylandSection at that place);
 // `near` (the Errata): within `keep` sections of an Overland Castle (landscape.ts castleSection) or `hamlet` sections of a hamlet
-// (settlements.ts hamletSection: its outskirts). `pentagon`: inside a Pentagon's footprint (pentagon.ts, by its roll alone). Pure.
+// (settlements.ts hamletSection: its outskirts); `pentagon`: inside a Pentagon's footprint (pentagon.ts, by its roll alone). Pure.
+export function poolJoinGround(save, id, rx, ry) { const P = POOL_JOIN[id]?.ground, x = Number(rx) || 0, y = Number(ry) || 0; if (!P) return false;
+  const b = biomeFor(save.seed, x, y); if (P.biomes.includes(b)) return true;
+  if (P.regions.length && !(P.bare && b) && P.regions.includes(sectionRegion(save.seed, x, y, P.regionVersion).type)) return true;
+  return (!!P.sky && skylandSection(save.seed, x, y, P.sky)) || (!!P.near && nearGround(save.seed, x, y, P.near)) || (!!P.pentagon && pentagonGround(save.seed, x, y)); }
 function nearGround(seed, x, y, N) { const R = Math.max(N.keep || 0, N.hamlet || 0);
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)); if (d <= (N.keep || 0) && castleSection(seed, x + dx, y + dy)) return true; if (d <= (N.hamlet || 0) && hamletSection(seed, x + dx, y + dy)) return true; }
   return false; }

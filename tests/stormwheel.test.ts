@@ -1,4 +1,4 @@
-// The Stormwheel (2026-12-28; the boss catalogue's W2): its data and pool row (stormwheel.ts, world-beasts.ts POOL version 6), its
+// The Stormwheel (2026-12-28; the boss catalogue's W2): its data and pool row (stormwheel.ts, world-beasts.ts POOL version 4), its
 // runtime (stormwheel-moves.ts: the eye and the storm round it, Downpour and the Ground Strikes, Hail Volley, Wind Shear, the Funnel
 // Drop, The Eye Closes, its hailstones), its hooks (stormwheel-hooks.ts), its Echo Eyewall and its Hailheart Shard, the save and exact
 // resume, its art in both views (stormwheel-rig.ts, stormwheel-render.ts, close-view-beast-stormwheel.ts), and a stand-and-swing duel at
@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
-import { STORMWHEEL, STORMWHEEL_ATTACKS, STORMWHEEL_MOVES, STORMWHEEL_CHOSEN, STORMWHEEL_PROFILE, STORMWHEEL_CAPS, STORMWHEEL_POOL, STORMWHEEL_POOL_VERSION, STORMWHEEL_KIND, STORMWHEEL_ID, STORMWHEEL_APERTURE, EYEWALL, EYEWALL_ECHO, EYEWALL_ECHO_ID, isStormwheel } from '../src/stormwheel.ts';
+import { STORMWHEEL, STORMWHEEL_ATTACKS, STORMWHEEL_MOVES, STORMWHEEL_CHOSEN, STORMWHEEL_PROFILE, STORMWHEEL_CAPS, STORMWHEEL_POOL, STORMWHEEL_KIND, STORMWHEEL_ID, STORMWHEEL_APERTURE, EYEWALL, EYEWALL_ECHO, EYEWALL_ECHO_ID, isStormwheel } from '../src/stormwheel.ts';
 import { stormwheelPools, stormwheelRunOf, resetStormwheelRuntime, inEye, hailAt, hailBroken, stormwheelStoneStruck, stormwheelPoseDefaults } from '../src/stormwheel-moves.ts';
 import { stormwheelSwing, stormwheelTick, stormwheelDodge, stormwheelWard, stormwheelEngaged, eyewallState, STORMWHEEL_HEARD } from '../src/stormwheel-hooks.ts';
 import { createStormwheelPose, stormwheelPose } from '../src/stormwheel-rig.ts';
@@ -16,7 +16,8 @@ import { stormwheelMesh, createStormwheelTrack, sampleStormwheel, STORMWHEEL_BON
 import { CLOSE_VIEW_BEASTS, closeViewSectionBeast } from '../src/close-view-beasts.ts';
 import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
 import { MONSTER_PACK, ATTACK_MODULES } from '../src/monster-pack.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, BEAST_HOMES, PLACEMENT, PASSING, POOL, POOL_JOIN, POOL_JOIN_IDS, joinFrom, ensureWorldBeasts, ensureBeastRotation, poolEligible, poolClaim, poolJoinGround, beastClaimChance, tuneWorldBeast } from '../src/world-beasts.ts';
+import { joinedSweep } from './world-bosses-helpers.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, BEAST_HOMES, PLACEMENT, PASSING, POOL, POOL_JOIN, POOL_JOIN_IDS, ensureWorldBeasts, ensureBeastRotation, poolEligible, poolClaim, poolJoinGround, beastClaimChance, tuneWorldBeast } from '../src/world-beasts.ts';
 import { biomeFor } from '../src/landscape.ts';
 import { HUNTS } from '../src/hunts.ts';
 import { WAYMARK_GUIDES } from '../src/waymark-guides.ts';
@@ -39,7 +40,7 @@ const hold = (e, x, y) => { e.x = x; e.y = y; }; // pin the eye (its drift is it
 
 // ------------------------------------------------------------------------------------------------ the catalogue
 test('the catalogue: last world-beast row at chance 0, ring 8+, Aperture 7, home the high peaks, never passing or called by a lair; a unique pack entry; the hunt board can call it', () => {
-  assert.equal(WORLD_BEAST_IDS.at(-1), STORMWHEEL_ID); assert.equal(WORLD_BEASTS.stormwheel, STORMWHEEL_PROFILE); assert.equal(STORMWHEEL_PROFILE.chance, 0); assert.equal(STORMWHEEL_PROFILE.minDepth, 8);
+  assert.equal(WORLD_BEAST_IDS.at(-2), STORMWHEEL_ID); /* the fourth of the five world bosses of POOL version 4 (2026-12-28) */ assert.equal(WORLD_BEASTS.stormwheel, STORMWHEEL_PROFILE); assert.equal(STORMWHEEL_PROFILE.chance, 0); assert.equal(STORMWHEEL_PROFILE.minDepth, 8);
   assert.equal(BEAST_APERTURE.stormwheel, STORMWHEEL_APERTURE); assert.equal(STORMWHEEL_APERTURE, 7); assert.equal(STORMWHEEL_PROFILE.home, 'peaks'); assert.ok(BEAST_HOMES.peaks.section({ biome: 'mountains' }));
   assert.equal(STORMWHEEL_PROFILE.retreatMoves, 'through', 'it flies home over everything');
   assert.ok(PASSING.not.includes(STORMWHEEL_ID)); assert.ok(WAYMARK_GUIDES.lairSkip.includes(STORMWHEEL_ID)); assert.ok(PLACEMENT.bigBeasts.includes(STORMWHEEL_ID)); assert.ok(HUNTS.major.includes(STORMWHEEL_ID));
@@ -59,35 +60,26 @@ function digest(v) { const out = []; let n = 0;
     const free = (id) => id !== 'voidWalker';
     for (let y = -30; y < 30; y += 3) for (let x = -20; x < 1300; x += 11) { const id = poolClaim(s, x, y, free, undefined, v, false); if (id) { n++; out.push(`${x},${y}:${id}`); } } }
   return { n, digest: hashSeed(out.join('|')) }; }
-test('the pool at versions 3, 4 and 5 (pinned) claims exactly as before the Stormwheel joined (golden digests, recorded at the Gnomon merge 326d76607a)', () => {
+test('the pool at version 3 (pinned) claims exactly as before the Stormwheel joined (golden digest, recorded at the Gnomon merge 326d76607a; tests/world-bosses-pool.test.ts holds release 1492\'s)', () => {
   assert.deepEqual(digest(3), { n: 1792, digest: 989589291 }, 'version 3: as tests/gnomon.test.ts recorded it');
-  assert.deepEqual(digest(4), { n: 1792, digest: 1001209927 }, 'version 4 (the Gnomon)');
-  assert.deepEqual(digest(5), { n: 1792, digest: 1001209927 }, 'version 5 (the Lodestar Keel\'s, merged separately: with nothing gated on it here, as version 4)');
 });
-test('version 6: the same sections are claimed; the Stormwheel only on its ground (the Snowpeak Range, the Shattered Coast, the open plains), about its share there; every other claim keeps the beast version 5 gave it', () => {
-  assert.equal(POOL.version, 6); assert.equal(STORMWHEEL_POOL_VERSION, 6); assert.equal(joinFrom(STORMWHEEL_ID), 6); assert.equal(joinFrom('gnomon'), 4); assert.deepEqual(POOL_JOIN_IDS, ['gnomon', STORMWHEEL_ID]); assert.equal(POOL_JOIN.stormwheel, STORMWHEEL_POOL);
-  const s = opened('SW-SHARE'); let claims = 0, mine = 0, moved = 0, home = 0, homeClaims = 0, off = 0; const biomes = new Set();
-  for (let i = 0; i < 40000; i++) { const x = 10 + (i % 400), y = -50 + Math.floor(i / 400);
-    const a = poolClaim(s, x, y, () => true, undefined, 6), was = poolClaim(s, x, y, () => true, undefined, 5); assert.equal(!!a, !!was, 'the total is untouched');
-    if (!a) continue; claims++; const ground = poolJoinGround(s, STORMWHEEL_ID, x, y); if (ground) homeClaims++;
-    if (a === STORMWHEEL_ID) { mine++; if (ground) { home++; biomes.add(biomeFor(s.seed, x, y) || 'plains'); } else off++; } else if (a !== was) moved++; }
-  assert.equal(off, 0, 'never off its ground'); assert.equal(moved, 0, 'a journey that has met no beast: every other section keeps its beast');
-  const n = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, 60, 10)).length; assert.ok(homeClaims > 50, `${homeClaims} claims on its ground`);
-  assert.ok(home / homeClaims > .4 / n && home / homeClaims < 4 / n, `${home} of ${homeClaims} claims on its ground (${n} eligible)`);
-  assert.ok(biomes.size >= 2, `met on more than one of its grounds (${[...biomes].join(', ')})`);
-  for (let i = 0; i < 4000; i++) { const x = 10 + (i % 200), y = Math.floor(i / 200); for (const v of [4, 5]) assert.notEqual(poolClaim(s, x, y, () => true, undefined, v), STORMWHEEL_ID, `never on version ${v}`); }
+test('version 4 (the world bosses, tests/world-bosses-pool.test.ts): the same sections are claimed; the Stormwheel met everywhere, several times as often on and near its home ground (the Snowpeak Range, the Shattered Coast and the open plains); every other claim keeps its beast (met boosts too)', () => {
+  const J = POOL_JOIN[STORMWHEEL_ID]; assert.equal(POOL.version, 4); assert.equal(J.from, 4); assert.equal(J.ground, STORMWHEEL_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
+  for (const met of [false, true]) { const r = joinedSweep('SW-SHARE', { met }), b = r.by[STORMWHEEL_ID]; assert.ok(r.same, 'the total is untouched'); assert.equal(r.moved, 0, 'every other claim keeps its beast');
+    assert.ok(b.home > 5 && b.away > 5, `met at home (${b.home} of ${b.homeClaims} claims there) and elsewhere (${b.away} of ${b.awayClaims})`); assert.ok(b.home / b.homeClaims > 3 * b.away / b.awayClaims, 'several times as often at home'); }
+  const s = opened('SW-SHARE'); for (let i = 0; i < 4000; i++) { const x = 10 + (i % 200), y = Math.floor(i / 200); assert.notEqual(poolClaim(s, x, y, () => true, undefined, 3), STORMWHEEL_ID, 'never on version 3'); }
   assert.equal(beastClaimChance(STORMWHEEL_ID, 40, 5), 0, 'it adds nothing to the total');
   assert.ok(!poolEligible(s, STORMWHEEL_ID, 4, 3), 'inside ring 8: never'); const low: any = freshSave(); low.perception.aperture = 0; assert.ok(!poolEligible(low, STORMWHEEL_ID, 40, 4), 'before its tier: never');
   let desert = null; for (let x = 10; x < 300 && !desert; x++) for (let y = 0; y < 30 && !desert; y++) if (biomeFor(s.seed, x, y) === 'desert') desert = [x, y]; assert.ok(desert && !poolJoinGround(s, STORMWHEEL_ID, desert[0], desert[1]), 'never the Dune Sea');
   let peak = null; for (let x = 10; x < 300 && !peak; x++) for (let y = 0; y < 30 && !peak; y++) if (biomeFor(s.seed, x, y) === 'mountains') peak = [x, y]; assert.ok(peak && poolJoinGround(s, STORMWHEEL_ID, peak[0], peak[1]), 'the Snowpeak Range is its ground');
 });
-test('a journey on version 4 or 5 moves to version 6 on load; its claims, retreats, cooldowns, met and slain records are kept', () => {
-  for (const v of [4, 5]) { const s: any = opened('SW-MIG'); s.beastRotation = { v, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' };
-    s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 2, engagedAt: 850 }, cycle: 3, slain: 1 }; s.worldBeasts.gnomon = { ...s.worldBeasts.gnomon, cooldown: 7, slain: 2, cycle: 2 };
-    const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
-    assert.equal(m.beastRotation.v, 6); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
-    for (const id of ['voidWalker', 'gnomon']) for (const k of ['active', 'cycle', 'slain', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
-    assert.ok(m.worldBeasts.stormwheel && m.worldBeasts.stormwheel.active === null, 'an older save gains its record'); }
+test('a journey on version 2 or 3 moves to version 4 on load; its claims, retreats, cooldowns, met and slain records are kept; an older save gains its record', () => {
+  for (const v of [2, 3]) { const s: any = opened(`SW-MIG-${v}`); s.beastRotation = { v, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' };
+    s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 2, engagedAt: 850 }, cycle: 3, slain: 1 }; s.worldBeasts.belfry = { ...s.worldBeasts.belfry, cooldown: 7, slain: 2, cycle: 2 };
+    delete s.worldBeasts[STORMWHEEL_ID]; const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
+    assert.equal(m.beastRotation.v, 4); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
+    for (const id of ['voidWalker', 'belfry']) for (const k of ['active', 'cycle', 'slain', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
+    assert.ok(m.worldBeasts[STORMWHEEL_ID] && m.worldBeasts[STORMWHEEL_ID].active === null, 'its own record, empty'); }
 });
 
 // ------------------------------------------------------------------------------------------------ the storm and the eye
@@ -199,7 +191,7 @@ test('Eyewall: a dodge raises a calm ring for 2 s; through it a ranged blow is h
   assert.ok(full > 0 && Math.abs(cut / full - .5) < .05, `${cut} of ${full}`);
 });
 test('the save: additive at schema 14 (its hunt is save.worldBeasts.stormwheel; the Hailheart Shard a material; unknown fields kept); a fresh save on version 6', () => {
-  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.stormwheel).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 6);
+  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.stormwheel).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 4 /* POOL version 4, the world bosses (2026-12-28) */);
   const m: any = migrateSave({ ...freshSave(), materials: { ...freshSave().materials, hailheartShard: 2 }, worldBeasts: { stormwheel: { cycle: 1, slain: 1, keepMe: 'x', active: { rx: 30, ry: 4, tries: 0 } } } });
   assert.equal(m.version, 14); assert.equal(m.worldBeasts.stormwheel.keepMe, 'x'); assert.equal(m.materials.hailheartShard, 2);
   const back: any = deserializeSave(serializeSave(m)); assert.equal(back.worldBeasts.stormwheel.slain, 1); assert.equal(back.materials.hailheartShard, 2);

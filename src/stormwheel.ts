@@ -11,9 +11,9 @@
 // The Eye Closes: the eye shrinks and drifts faster, the heart sinks to the ground where every blow lands full, and the funnels come in
 // pairs.
 //
-// Where: the world-beast pool, ring `minDepth` out, Aperture tier STORMWHEEL_APERTURE; only on its ground (the Snowpeak Range, the
-// Shattered Coast and the open plains: STORMWHEEL_POOL), and only from POOL version STORMWHEEL_POOL.from (world-beasts.ts POOL_JOIN: a
-// journey's sections on an earlier version claim exactly as before). It flies home over everything to the mountains.
+// Where: the world-beast pool from POOL version 4 (world-beasts.ts POOL_JOIN: a journey's sections on an earlier version claim exactly
+// as before), ring `minDepth` out, Aperture tier STORMWHEEL_APERTURE: everywhere, and most on and near its home ground (the Snowpeak
+// Range, the Shattered Coast and the open plains: STORMWHEEL_POOL). It flies home over everything to the mountains.
 //
 // This module is data: its numbers (STORMWHEEL), moves (STORMWHEEL_ATTACKS, spread into monster-pack.ts ATTACK_MODULES for their names,
 // text and tags), world-beast row (STORMWHEEL_PROFILE), pool joining (STORMWHEEL_POOL) and its Echo, Eyewall (EYEWALL, EYEWALL_ECHO).
@@ -42,15 +42,11 @@ export const STORMWHEEL_PROFILE = Object.freeze({
 });
 export const STORMWHEEL_APERTURE = 7; // its Aperture tier (world-beasts.ts BEAST_APERTURE): the catalogue's tier 7
 
-// ---------------------------------------------------------------- how it joins the pool (world-beasts.ts POOL_JOIN)
-// A joined member (the Gnomon's pattern): on its ground only, by replacement at its own hashed roll (`version` names the roll's stream),
-// its weight `weight` (times its rotation boost) among the free beasts' weights there, so every section it does not take goes to the
-// very beast the version before gave it. Its ground: a section of one of its `biomes` (landscape.ts biomeFor: the Snowpeak Range, the
+// ---------------------------------------------------------------- its home ground (world-beasts.ts POOL_JOIN, POOL version 4: it roams wherever a world beast can be met, and is met most on and near this ground (its `home` and `elsewhere` weights are there))
+// `version` names its pool roll's stream. Its ground: a section of one of its `biomes` (landscape.ts biomeFor: the Snowpeak Range, the
 // Shattered Coast), or the open plains: a section of no biome (`bare`: the regions count only where biomeFor names none) in one of its
-// `regions` (sectionRegion at `regionVersion`: the old wild mix and the savanna). `from`: the POOL version it joins at (never before;
-// the single number to renumber if the versions are reordered).
-export const STORMWHEEL_POOL_VERSION = 6;
-export const STORMWHEEL_POOL = Object.freeze({ version: 1, from: STORMWHEEL_POOL_VERSION, weight: 1, biomes: Object.freeze(["mountains", "coast"]), regions: Object.freeze(["wild", "savanna"]), regionVersion: 11, bare: true });
+// `regions` (sectionRegion at `regionVersion`: the old wild mix and the savanna).
+export const STORMWHEEL_POOL = Object.freeze({ version: 1, biomes: Object.freeze(["mountains", "coast"]), regions: Object.freeze(["wild", "savanna"]), regionVersion: 11, bare: true });
 
 // ---------------------------------------------------------------- the numbers
 export const STORMWHEEL = Object.freeze({

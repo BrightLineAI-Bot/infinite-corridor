@@ -1,11 +1,11 @@
-// The Errata (2026-12-28; the boss catalogue's W3): its data and pool row (errata.ts, world-beasts.ts POOL version 7), its swarm
+// The Errata (2026-12-28; the boss catalogue's W3): its data and pool row (errata.ts, world-beasts.ts POOL version 4), its swarm
 // (page-swarm.ts), its runtime (errata-moves.ts), its hooks (errata-hooks.ts), its Echo Erratum and its material, the Gilt Leaf, and its
 // art in both views (errata-render.ts, close-view-beast-errata.ts). Headless fights in the pack arena (tests/pachy-harness.ts); the claim,
 // rewards, the save and exact resume in the Game; a stand-and-swing duel against early, mid, late and endgame builds.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
-import { ERRATA, ERRATA_SWARM, ERRATA_ATTACKS, ERRATA_MOVES, ERRATA_PICKED, ERRATA_PROFILE, ERRATA_CAPS, ERRATA_POOL, ERRATA_POOL_FROM, ERRATA_KIND, ERRATA_ID, ERRATA_APERTURE, ERRATA_MATERIAL, ERRATA_PAGE, ERRATUM, ERRATUM_ECHO, ERRATUM_ECHO_ID, isErrata } from '../src/errata.ts';
+import { ERRATA, ERRATA_SWARM, ERRATA_ATTACKS, ERRATA_MOVES, ERRATA_PICKED, ERRATA_PROFILE, ERRATA_CAPS, ERRATA_POOL, ERRATA_KIND, ERRATA_ID, ERRATA_APERTURE, ERRATA_MATERIAL, ERRATA_PAGE, ERRATUM, ERRATUM_ECHO, ERRATUM_ECHO_ID, isErrata } from '../src/errata.ts';
 import { errataRunOf, resetErrataRuntime, errataDmg, errataSwarm, errataStruck, inCone, inLane, segDist, mainCards, ERRATA_SHAPES, errataPoseDefaults } from '../src/errata-moves.ts';
 import { errataTick, errataLandHit, errataRewrite, errataEngaged, errataReach } from '../src/errata-hooks.ts';
 import { drawErrata, drawErrataGround, drawErratum, ERRATA_DANGER, cardShown, shownCount } from '../src/errata-render.ts';
@@ -14,7 +14,8 @@ import { createSwarm, strideOrder, defineShape, stepSwarm, aimShape } from '../s
 import { CLOSE_VIEW_BEASTS, closeViewSectionBeast } from '../src/close-view-beasts.ts';
 import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
 import { MONSTER_PACK, ATTACK_MODULES, DANGER } from '../src/monster-pack.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, POOL, POOL_JOIN, POOL_JOIN_IDS, poolJoinGround, poolJoinFrom, ensureWorldBeasts, ensureBeastRotation, poolEligible, poolClaim, beastClaimChance, tuneWorldBeast } from '../src/world-beasts.ts';
+import { joinedSweep } from './world-bosses-helpers.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, POOL, POOL_JOIN, POOL_JOIN_IDS, poolJoinGround, ensureWorldBeasts, ensureBeastRotation, poolEligible, poolClaim, beastClaimChance, tuneWorldBeast } from '../src/world-beasts.ts';
 import { WAYMARK_GUIDES } from '../src/waymark-guides.ts';
 import { HUNTS } from '../src/hunts.ts';
 import { ECHOES, echoDrop, grantSlainEchoes } from '../src/echoes.ts';
@@ -42,7 +43,7 @@ function fire(id, o: any = {}) { const w = world(o), e = errataIn(w, { moves: [i
 
 // ------------------------------------------------------------------------------------------------ the catalogue and the pool row
 test('the catalogue: last world-beast row at chance 0, ring 12+, Aperture 8, never passing or called by a lair, on the hunt board; a unique pack entry; its own theme', () => {
-  assert.equal(WORLD_BEAST_IDS.at(-1), ERRATA_ID, 'listed last'); assert.equal(WORLD_BEAST_IDS.at(-2), 'lodestarKeel'); const B = WORLD_BEASTS.errata; assert.equal(B, ERRATA_PROFILE);
+  assert.equal(WORLD_BEAST_IDS.at(-3), ERRATA_ID, 'the third of the five world bosses of POOL version 4 (2026-12-28), listed last in joining order'); assert.equal(WORLD_BEAST_IDS.at(-4), 'lodestarKeel'); const B = WORLD_BEASTS.errata; assert.equal(B, ERRATA_PROFILE);
   assert.equal(B.chance, 0); assert.equal(B.minDepth, 12); assert.equal(B.kind, ERRATA_KIND); assert.equal(BEAST_APERTURE.errata, ERRATA_APERTURE); assert.equal(ERRATA_APERTURE, 8);
   assert.ok(PASSING.not.includes(ERRATA_ID) && PLACEMENT.bigBeasts.includes(ERRATA_ID) && WAYMARK_GUIDES.lairSkip.includes(ERRATA_ID) && HUNTS.major.includes(ERRATA_ID));
   const P = MONSTER_PACK.errata; assert.ok(P.prototypeOnly && P.unique && P.noEcho); assert.deepEqual(P.attacks, [...ERRATA_MOVES]);
@@ -72,38 +73,27 @@ function sweep(v) { const out = []; let n = 0;
     const free = (id) => id !== 'voidWalker';
     for (let y = -30; y < 30; y += 3) for (let x = -20; x < 1300; x += 11) { const id = poolClaim(s, x, y, free, undefined, v, false); if (id) { n++; out.push(`${x},${y}:${id}`); } } }
   return { n, digest: hashSeed(out.join('|')) }; }
-test('versions 3, 4 and 5 (pinned) claim byte-identically to the Lodestar Keel\'s branch before the Errata joined (golden digests recorded at bba5c5243b)', () => {
+test('version 3 (pinned) claims byte-identically to the Lodestar Keel\'s branch before the Errata joined (golden digest recorded at bba5c5243b; tests/world-bosses-pool.test.ts holds release 1492\'s)', () => {
   assert.deepEqual(sweep(3), { n: 1822, digest: 3978616796 }, 'version 3: the roam');
-  assert.deepEqual(sweep(4), { n: 1822, digest: 2808692936 }, 'version 4: the Gnomon');
-  assert.deepEqual(sweep(5), { n: 1822, digest: 1576643619 }, 'version 5: the Lodestar Keel');
-  assert.deepEqual(sweep(6), sweep(5), 'version 6 (the Stormwheel\'s, on its own branch) is nothing of the Errata\'s');
 });
-test('version 7: the same sections are claimed; the Errata only on keep country, hamlets\' outskirts and Pentagons, about its share there; every other claim keeps its beast', () => {
-  assert.equal(ERRATA_POOL_FROM, 7); assert.equal(POOL.version, ERRATA_POOL_FROM, 'one constant'); assert.equal(ERRATA_POOL.from, ERRATA_POOL_FROM);
-  assert.deepEqual(POOL_JOIN_IDS, ['gnomon', 'lodestarKeel', ERRATA_ID]); assert.equal(POOL_JOIN.errata, ERRATA_POOL); assert.equal(poolJoinFrom(ERRATA_ID), 7); assert.equal(poolJoinFrom('lodestarKeel'), 5);
-  const s = opened('ERRATA-SHARE'); let claims = 0, mine = 0, moved = 0, home = 0, homeClaims = 0, off = 0;
-  for (let i = 0; i < 40000; i++) { const x = 12 + (i % 400), y = -50 + Math.floor(i / 400);
-    const a = poolClaim(s, x, y, () => true, undefined, 7), was = poolClaim(s, x, y, () => true, undefined, 5); assert.equal(!!a, !!was, 'the total is untouched');
-    if (!a) continue; claims++; const ground = poolJoinGround(s, ERRATA_ID, x, y); if (ground) homeClaims++;
-    if (a === ERRATA_ID) { mine++; if (ground) home++; else off++; } else if (a !== was) moved++; }
-  assert.equal(off, 0, 'never off its ground'); assert.equal(moved, 0, 'every other section keeps its beast');
-  const n = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, 60, 10)).length; assert.ok(homeClaims > 50, `${homeClaims} claims on its ground`);
-  assert.ok(home / homeClaims > .4 / n && home / homeClaims < 4 / n, `${home} of ${homeClaims} claims on its ground (${n} eligible)`);
-  for (let i = 0; i < 4000; i++) { const x = 12 + (i % 200), y = Math.floor(i / 200); assert.notEqual(poolClaim(s, x, y, () => true, undefined, 6), ERRATA_ID, 'never below version 7'); }
-  console.log(`  version 7 over ${claims} claims: the Errata ${mine} (${homeClaims} on its ground)`);
+test('version 4 (the world bosses, tests/world-bosses-pool.test.ts): the same sections are claimed; the Errata met everywhere, several times as often on and near its home ground (keep country, hamlets and Pentagons); every other claim keeps its beast (met boosts too)', () => {
+  const J = POOL_JOIN[ERRATA_ID]; assert.equal(POOL.version, 4); assert.equal(J.from, 4); assert.equal(J.ground, ERRATA_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
+  for (const met of [false, true]) { const r = joinedSweep('ERRATA-SHARE', { met }), b = r.by[ERRATA_ID]; assert.ok(r.same, 'the total is untouched'); assert.equal(r.moved, 0, 'every other claim keeps its beast');
+    assert.ok(b.home > 5 && b.away > 5, `met at home (${b.home} of ${b.homeClaims} claims there) and elsewhere (${b.away} of ${b.awayClaims})`); assert.ok(b.home / b.homeClaims > 3 * b.away / b.awayClaims, 'several times as often at home'); }
+  const s = opened('ERRATA-SHARE'); for (let i = 0; i < 4000; i++) { const x = 10 + (i % 200), y = Math.floor(i / 200); assert.notEqual(poolClaim(s, x, y, () => true, undefined, 3), ERRATA_ID, 'never on version 3'); }
   assert.equal(beastClaimChance(ERRATA_ID, 40, 5), 0); assert.ok(!poolEligible(s, ERRATA_ID, 6, 4), 'inside ring 12: never'); const low: any = freshSave(); low.perception.aperture = 0; assert.ok(!poolEligible(low, ERRATA_ID, 40, 4), 'before its tier: never');
-  // its ground: keep country, a hamlet's outskirts
-  let keep = null, ham = null; for (let x = 12; x < 300 && !(keep && ham); x++) for (let y = -20; y < 20 && !(keep && ham); y++) { if (!keep && castleSection(s.seed, x, y)) keep = [x + 1, y]; if (!ham && hamletSection(s.seed, x, y)) ham = [x, y + 1]; }
-  assert.ok(keep && poolJoinGround(s, ERRATA_ID, keep[0], keep[1]), 'beside a keep'); assert.ok(ham && poolJoinGround(s, ERRATA_ID, ham[0], ham[1]), 'a hamlet\'s outskirts');
-  assert.ok(!poolJoinGround(s, 'lodestarKeel', 500, 500) || true);
+  // its ground: keep country (a section beside a keep), a hamlet (its own section: ERRATA_POOL.near.hamlet 0, 2026-12-28)
+  let keep = null, ham = null; for (let x = 12; x < 300 && !(keep && ham); x++) for (let y = -20; y < 20 && !(keep && ham); y++) { if (!keep && castleSection(s.seed, x, y)) keep = [x + 1, y]; if (!ham && hamletSection(s.seed, x, y)) ham = [x, y]; }
+  assert.ok(keep && poolJoinGround(s, ERRATA_ID, keep[0], keep[1]), 'beside a keep'); assert.ok(ham && poolJoinGround(s, ERRATA_ID, ham[0], ham[1]), 'a hamlet');
+  assert.deepEqual(ERRATA_POOL.near, { keep: 1, hamlet: 0 }, 'one section out from a keep; a hamlet\'s own section (hamlets stand on most 2x2 blocks)');
 });
-test('a journey on version 5 (or 3, 4) moves to version 7 on load; claims, retreats, cooldowns, met and slain records kept; its own record, empty', () => {
-  for (const v of [3, 4, 5]) { const s: any = opened(`ERRATA-MIG-${v}`); s.beastRotation = { v, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' };
-    s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 2, engagedAt: 850 }, cycle: 3, slain: 1 }; s.worldBeasts.lodestarKeel = { ...s.worldBeasts.lodestarKeel, cooldown: 7, slain: 2, cycle: 2 };
-    const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
-    assert.equal(m.beastRotation.v, 7); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
-    for (const id of ['voidWalker', 'lodestarKeel']) for (const k of ['active', 'cycle', 'slain', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
-    assert.ok(m.worldBeasts.errata && m.worldBeasts.errata.active === null); }
+test('a journey on version 2 or 3 moves to version 4 on load; its claims, retreats, cooldowns, met and slain records are kept; an older save gains its record', () => {
+  for (const v of [2, 3]) { const s: any = opened(`ERRATA-MIG-${v}`); s.beastRotation = { v, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' };
+    s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 2, engagedAt: 850 }, cycle: 3, slain: 1 }; s.worldBeasts.belfry = { ...s.worldBeasts.belfry, cooldown: 7, slain: 2, cycle: 2 };
+    delete s.worldBeasts[ERRATA_ID]; const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
+    assert.equal(m.beastRotation.v, 4); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
+    for (const id of ['voidWalker', 'belfry']) for (const k of ['active', 'cycle', 'slain', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
+    assert.ok(m.worldBeasts[ERRATA_ID] && m.worldBeasts[ERRATA_ID].active === null, 'its own record, empty'); }
 });
 
 // ------------------------------------------------------------------------------------------------ the swarm
@@ -246,7 +236,7 @@ test('Erratum: a felling blow is rewritten into 1 health and a 2-tile push, once
   G.player.hp = 0; G.update(1 / 30, idle, 5000); assert.equal(G.player.hp, ERRATUM.hp, 'the game rewrote it'); assert.ok(G.player.echoErratumReadyAt > 5000);
 });
 test('the save: additive at schema 14 (its hunt is save.worldBeasts.errata; the Gilt Leaf a material; unknown fields kept)', () => {
-  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.errata).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 7);
+  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.errata).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 4 /* POOL version 4, the world bosses (2026-12-28) */);
   const m: any = migrateSave({ ...freshSave(), materials: { ...freshSave().materials, giltLeaf: 2 }, worldBeasts: { errata: { cycle: 2.7, slain: 1, keepMe: 'x', active: { rx: 30, ry: 4, tries: 1, wounds: .3 } } } });
   assert.equal(m.version, 14); assert.equal(m.worldBeasts.errata.cycle, 2); assert.equal(m.worldBeasts.errata.keepMe, 'x'); assert.equal(m.worldBeasts.errata.active.wounds, .3); assert.equal(m.materials.giltLeaf, 2);
   const back: any = deserializeSave(serializeSave(m)); assert.equal(back.worldBeasts.errata.slain, 1); assert.equal(back.materials.giltLeaf, 2);

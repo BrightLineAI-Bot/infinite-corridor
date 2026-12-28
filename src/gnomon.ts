@@ -11,9 +11,9 @@
 // Break an hour stone (melee swings beside it) and it fires no more. At half health a second sun rises and circles the other way: Two
 // Suns, two shadows crossing (their overlap builds two stacks a second), and Midnight's keyhole of light drifts.
 //
-// Where: the world-beast pool, ring `minDepth` out, Aperture tier GNOMON_APERTURE; only on the Dune Sea and the ash lands (its ground:
-// GNOMON_POOL.biomes and .regions), and only from POOL version 4 (world-beasts.ts POOL.join: a journey's sections on version 3 claim
-// exactly as before). It goes home to the Dune Sea and sinks into the sand.
+// Where: the world-beast pool from POOL version 4 (world-beasts.ts POOL_JOIN; a journey's sections on version 3 claim exactly as before),
+// ring `minDepth` out, Aperture tier GNOMON_APERTURE: everywhere, and most on and near the Dune Sea and the ash lands (its home ground:
+// GNOMON_POOL.biomes and .regions). It goes home to the Dune Sea and sinks into the sand.
 //
 // This module is data: its numbers (GNOMON), moves (GNOMON_ATTACKS, spread into monster-pack.ts ATTACK_MODULES for their names, text
 // and tags), world-beast row (GNOMON_PROFILE), pool joining (GNOMON_POOL), and its Echo, Hour Stone (HOUR_STONE, HOUR_STONE_ECHO). Its
@@ -41,12 +41,10 @@ export const GNOMON_PROFILE = Object.freeze({
 });
 export const GNOMON_APERTURE = 8; // its Aperture tier (world-beasts.ts BEAST_APERTURE): the catalogue's tier 8
 
-// ---------------------------------------------------------------- how it joins the pool (world-beasts.ts POOL.join, version 4)
-// A joined member: on its ground only (a section of the Dune Sea, biomeFor's `biomes`, or of the ash lands, landscape.ts regions
-// version `regionVersion` of `regions`), by replacement at its own hashed roll (`version` names the roll's stream), its weight `weight`
-// (times its rotation boost) among the free beasts' weights there, so every section it does not take goes to the very beast version 3
-// gave it. Never before POOL version 4.
-export const GNOMON_POOL = Object.freeze({ version: 1, weight: 1.5, biomes: Object.freeze(["desert"]), regions: Object.freeze(["ashfields", "emberlands", "volcanic"]), regionVersion: 5 });
+// ---------------------------------------------------------------- its home ground (world-beasts.ts POOL_JOIN, POOL version 4: it roams wherever a world beast can be met, and is met most on and near this ground (its `home` and `elsewhere` weights are there))
+// A section of the Dune Sea (biomeFor's `biomes`) or of the ash lands (landscape.ts regions version `regionVersion` of `regions`).
+// `version` names its pool roll's stream.
+export const GNOMON_POOL = Object.freeze({ version: 1, biomes: Object.freeze(["desert"]), regions: Object.freeze(["ashfields", "emberlands", "volcanic"]), regionVersion: 5 });
 
 // ---------------------------------------------------------------- the numbers
 export const GNOMON = Object.freeze({

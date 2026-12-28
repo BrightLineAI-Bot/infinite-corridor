@@ -15,9 +15,9 @@
 // the pages it shed are reclaimed, healing it unless she strikes the True Page within the swirl. At half, Marginalia: half its pages
 // split into three Scribbles that write lines of ink on the ground.
 //
-// Where: the world-beast pool from POOL version ERRATA_POOL_FROM (world-beasts.ts POOL_JOIN; after the Gnomon at 4 and the Lodestar Keel
-// at 5; the Stormwheel takes 6), ring `minDepth` out, Aperture tier ERRATA_APERTURE, on the ground the Wayfarer has read only
-// (ERRATA_POOL: an Overland Castle's keep country, a hamlet's outskirts, a Pentagon's footprint). It never retreats on foot: it scatters
+// Where: the world-beast pool from POOL version 4 (world-beasts.ts POOL_JOIN), ring `minDepth` out, Aperture tier ERRATA_APERTURE:
+// everywhere, and most on the ground the Wayfarer has read (ERRATA_POOL: an Overland Castle's keep country, a hamlet, a
+// Pentagon's footprint). It never retreats on foot: it scatters
 // and is gone (home "keeps", the old keeps' margins).
 //
 // This module is data: its numbers (ERRATA), shapes' sizes (ERRATA_SWARM), moves (ERRATA_ATTACKS, spread into monster-pack.ts
@@ -47,15 +47,13 @@ export const ERRATA_PROFILE = Object.freeze({
 });
 export const ERRATA_APERTURE = 8; // its Aperture tier (world-beasts.ts BEAST_APERTURE): the catalogue's tier 8
 
-// ---------------------------------------------------------------- how it joins the pool (world-beasts.ts POOL_JOIN)
-// ERRATA_POOL_FROM is the one constant its POOL version is read from (world-beasts.ts POOL.version and its row's `from`): renumber it here
-// if the order of the new bosses changes. A joined member (the Gnomon's rule): it takes a section by replacement, at its own hashed roll
-// (`version` names the roll's stream), its weight's share of the whole pick, only on its own ground: a section within `near.keep`
+// ---------------------------------------------------------------- its home ground (world-beasts.ts POOL_JOIN, POOL version 4: it roams wherever a world beast can be met, and is met most on and near this ground (its `home` and `elsewhere` weights are there))
+// `version` names its pool roll's stream. Its ground: a section within `near.keep`
 // sections of an Overland Castle (landscape.ts castleSection; its own section is the "castle" biome, `biomes`), within `near.hamlet` of a
-// hamlet (settlements.ts hamletSection: its outskirts), or inside a Pentagon's footprint (pentagon.ts pentagonCentre and pentagonAt).
-export const ERRATA_POOL_FROM = 7;
-export const ERRATA_POOL = Object.freeze({ version: 1, from: ERRATA_POOL_FROM, weight: 1.5, biomes: Object.freeze(["castle"]), regions: Object.freeze([]), regionVersion: 11,
-  near: Object.freeze({ keep: 2, hamlet: 1 }), pentagon: true });
+// hamlet (settlements.ts hamletSection; 0, its own section: hamlets stand on most 2x2 blocks, so one section out would be nearly every
+// section, 2026-12-28), or inside a Pentagon's footprint (pentagon.ts pentagonCentre and pentagonAt).
+export const ERRATA_POOL = Object.freeze({ version: 1, biomes: Object.freeze(["castle"]), regions: Object.freeze([]), regionVersion: 11,
+  near: Object.freeze({ keep: 1, hamlet: 0 }), pentagon: true });
 
 // ---------------------------------------------------------------- the numbers
 export const ERRATA = Object.freeze({

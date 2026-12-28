@@ -1,5 +1,5 @@
 // The Sidelong (2026-12-28; the boss catalogue's W5): its data and pool row (sidelong.ts, world-beasts.ts POOL_JOIN at
-// SIDELONG_POOL_VERSION), its runtime (sidelong-moves.ts: the seen test and the damage gate, the glide behind her, the caught clock, the
+// POOL version 4), its runtime (sidelong-moves.ts: the seen test and the damage gate, the glide behind her, the caught clock, the
 // shriek and the flight, Long Reach, the Two-Handed Grasp, Lights Out, Both Edges, Footfall Mimic), its hooks (sidelong-hooks.ts), its
 // Echo Corner of the Eye and its Sidelong Sinew, the save and exact resume, its art in both views (sidelong-render.ts, the edge arrows at
 // portrait phone sizes), and a turning duel at four stages against the Foundry Bailiffs' and the Stalker's times. Headless fights in the
@@ -7,11 +7,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
-import { SIDELONG, SIDELONG_ATTACKS, SIDELONG_MOVES, SIDELONG_CHOSEN, SIDELONG_PROFILE, SIDELONG_CAPS, SIDELONG_POOL, SIDELONG_POOL_VERSION, SIDELONG_KIND, SIDELONG_ID, SIDELONG_APERTURE, SIDELONG_VIEW, CORNER_EYE, CORNER_EYE_ECHO, CORNER_EYE_ECHO_ID, isSidelong } from '../src/sidelong.ts';
+import { SIDELONG, SIDELONG_ATTACKS, SIDELONG_MOVES, SIDELONG_CHOSEN, SIDELONG_PROFILE, SIDELONG_CAPS, SIDELONG_POOL, SIDELONG_KIND, SIDELONG_ID, SIDELONG_APERTURE, SIDELONG_VIEW, CORNER_EYE, CORNER_EYE_ECHO, CORNER_EYE_ECHO_ID, isSidelong } from '../src/sidelong.ts';
 import { sidelongRunOf, resetSidelongRuntime, seenAt, lookOf, sidelongArmNear, sidelongFakeBurst, sidelongPoseDefaults, sidelongLive } from '../src/sidelong-moves.ts';
 import { sidelongSwing, sidelongTick, sidelongGrabInput, sidelongEngaged, cornerEyeTick, SIDELONG_FELT } from '../src/sidelong-hooks.ts';
 import { drawSidelong, drawSidelongGround, drawSidelongView } from '../src/sidelong-render.ts';
 import { MONSTER_PACK, ATTACK_MODULES } from '../src/monster-pack.ts';
+import { joinedSweep } from './world-bosses-helpers.ts';
 import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, BEAST_HOMES, PASSING, POOL, POOL_JOIN, POOL_JOIN_IDS, ensureWorldBeasts, ensureBeastRotation, poolEligible, poolClaim, poolJoinGround, beastClaimChance, tuneWorldBeast } from '../src/world-beasts.ts';
 import { biomeFor } from '../src/landscape.ts';
 import { HUNTS } from '../src/hunts.ts';
@@ -49,7 +50,6 @@ test('the catalogue: last world-beast row at chance 0, ring 8+, Aperture 7, home
 
 // ------------------------------------------------------------------------------------------------ the pool: its version, old rolls unchanged
 const opened = (seed) => { const s: any = freshSave(); s.seed = seed; s.perception.aperture = 1e6; ensureWorldBeasts(s); return s; };
-const OLD = Math.max(3, SIDELONG_POOL_VERSION - 1);
 test('the pool at version 3 (pinned) claims exactly as main did before the Sidelong joined (golden digest, recorded at origin/main 61a2a92c09)', () => {
   const out = []; let n = 0;
   for (const seed of ['SDL-A', 'SDL-B']) for (const met of [0, 1]) { const s = opened(seed); const r = ensureBeastRotation(s); r.sections = 3000;
@@ -58,30 +58,22 @@ test('the pool at version 3 (pinned) claims exactly as main did before the Sidel
     for (let y = -30; y < 30; y += 3) for (let x = -20; x < 1300; x += 11) { const id = poolClaim(s, x, y, free, undefined, 3, false); if (id) { n++; out.push(`${x},${y}:${id}`); } } }
   assert.deepEqual({ n, digest: hashSeed(out.join('|')) }, { n: 1816, digest: 2183794973 });
 });
-test('its version: the same sections are claimed; the Sidelong only on the Blight Mire, the Sunken Fen and the deep woods, about its share there; every other claim keeps the beast the version before gave it (met boosts too)', () => {
-  assert.equal(SIDELONG_POOL.from, SIDELONG_POOL_VERSION); assert.ok(POOL.version >= SIDELONG_POOL_VERSION); assert.deepEqual(POOL_JOIN_IDS, [SIDELONG_ID]); assert.equal(POOL_JOIN.sidelong, SIDELONG_POOL);
-  for (const met of [0, 1]) { const s = opened('SDL-SHARE'); if (met) { const r = ensureBeastRotation(s); r.sections = 2000; WORLD_BEAST_IDS.forEach((id, i) => { if (i % 2) r.lastMet[id] = 2000 - 61 * i; }); }
-    let claims = 0, mine = 0, moved = 0, home = 0, homeClaims = 0, off = 0;
-    for (let i = 0; i < 40000; i++) { const x = 10 + (i % 400), y = -50 + Math.floor(i / 400);
-      const a = poolClaim(s, x, y, () => true, undefined, SIDELONG_POOL_VERSION), was = poolClaim(s, x, y, () => true, undefined, OLD); assert.equal(!!a, !!was, 'the total is untouched');
-      if (!a) continue; claims++; const ground = poolJoinGround(s, SIDELONG_ID, x, y); if (ground) homeClaims++;
-      if (a === SIDELONG_ID) { mine++; if (ground) home++; else off++; } else if (a !== was) moved++; }
-    assert.equal(off, 0, 'never off its ground'); assert.equal(moved, 0, 'every other section keeps its beast');
-    const n = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, 60, 10)).length; assert.ok(homeClaims > 50, `${homeClaims} claims on its ground`);
-    assert.ok(home / homeClaims > .3 / n && home / homeClaims < 6 / n, `${home} of ${homeClaims} claims on its ground (${n} eligible)`);
-    console.log(`  version ${SIDELONG_POOL_VERSION}${met ? ' (met boosts)' : ''} over ${claims} claims: the Sidelong ${mine} (${homeClaims} on its ground)`); }
-  const s = opened('SDL-OLD'); for (let i = 0; i < 4000; i++) { const x = 10 + (i % 200), y = Math.floor(i / 200); assert.notEqual(poolClaim(s, x, y, () => true, undefined, OLD), SIDELONG_ID, 'never on an older version'); }
+test('version 4 (the world bosses, tests/world-bosses-pool.test.ts): the same sections are claimed; the Sidelong met everywhere, several times as often on and near its home ground (the Blight Mire, the Sunken Fen and the deep woods); every other claim keeps its beast (met boosts too)', () => {
+  const J = POOL_JOIN[SIDELONG_ID]; assert.equal(POOL.version, 4); assert.equal(J.from, 4); assert.equal(J.ground, SIDELONG_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
+  for (const met of [false, true]) { const r = joinedSweep('SDL-SHARE', { met }), b = r.by[SIDELONG_ID]; assert.ok(r.same, 'the total is untouched'); assert.equal(r.moved, 0, 'every other claim keeps its beast');
+    assert.ok(b.home > 5 && b.away > 5, `met at home (${b.home} of ${b.homeClaims} claims there) and elsewhere (${b.away} of ${b.awayClaims})`); assert.ok(b.home / b.homeClaims > 3 * b.away / b.awayClaims, 'several times as often at home'); }
+  const s = opened('SDL-SHARE'); for (let i = 0; i < 4000; i++) { const x = 10 + (i % 200), y = Math.floor(i / 200); assert.notEqual(poolClaim(s, x, y, () => true, undefined, 3), SIDELONG_ID, 'never on version 3'); }
   assert.equal(beastClaimChance(SIDELONG_ID, 40, 5), 0, 'it adds nothing to the total');
   assert.ok(!poolEligible(s, SIDELONG_ID, 4, 3), 'inside ring 8: never'); const low: any = freshSave(); low.perception.aperture = 0; assert.ok(!poolEligible(low, SIDELONG_ID, 40, 4), 'before its tier: never');
   let fen = null; for (let x = 10; x < 300 && !fen; x++) for (let y = 0; y < 30 && !fen; y++) if (['blight', 'swamp'].includes(biomeFor(s.seed, x, y))) fen = [x, y]; assert.ok(fen && poolJoinGround(s, SIDELONG_ID, fen[0], fen[1]), 'the fens are its ground');
 });
-test('a journey on version 3 moves to the Sidelong\'s version on load; its claims, retreats, cooldowns, met and slain records are kept; an older save gains its record', () => {
-  const s: any = opened('SDL-MIG'); s.beastRotation = { v: 3, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' };
-  s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 2, engagedAt: 850 }, cycle: 3, slain: 1 }; s.worldBeasts.belfry = { ...s.worldBeasts.belfry, cooldown: 7, slain: 2, cycle: 2 };
-  delete s.worldBeasts.sidelong; const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
-  assert.equal(m.beastRotation.v, POOL.version); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
-  for (const id of ['voidWalker', 'belfry']) for (const k of ['active', 'cycle', 'slain', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
-  assert.ok(m.worldBeasts.sidelong && m.worldBeasts.sidelong.active === null, 'its record');
+test('a journey on version 2 or 3 moves to version 4 on load; its claims, retreats, cooldowns, met and slain records are kept; an older save gains its record', () => {
+  for (const v of [2, 3]) { const s: any = opened(`SDL-MIG-${v}`); s.beastRotation = { v, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' };
+    s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 2, engagedAt: 850 }, cycle: 3, slain: 1 }; s.worldBeasts.belfry = { ...s.worldBeasts.belfry, cooldown: 7, slain: 2, cycle: 2 };
+    delete s.worldBeasts[SIDELONG_ID]; const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
+    assert.equal(m.beastRotation.v, 4); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
+    for (const id of ['voidWalker', 'belfry']) for (const k of ['active', 'cycle', 'slain', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
+    assert.ok(m.worldBeasts[SIDELONG_ID] && m.worldBeasts[SIDELONG_ID].active === null, 'its own record, empty'); }
 });
 
 // ------------------------------------------------------------------------------------------------ the seen test, the glide, the gate
@@ -214,7 +206,7 @@ test('Corner of the Eye: an unaware foe takes 25% more of her first blow (the sh
   assert.equal(CORNER_EYE_ECHO.cost, 1); assert.equal(CORNER_EYE.bonus, .25);
 });
 test('the save: additive at schema 14 (its hunt is save.worldBeasts.sidelong; Sidelong Sinew a material; unknown fields kept)', () => {
-  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.sidelong).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, POOL.version);
+  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.sidelong).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 4 /* POOL version 4, the world bosses (2026-12-28) */);
   const m: any = migrateSave({ ...freshSave(), materials: { ...freshSave().materials, sidelongSinew: 2 }, worldBeasts: { sidelong: { cycle: 1, slain: 1, keepMe: 'x', active: { rx: 30, ry: 4, tries: 0, later: 3 } } } });
   assert.equal(m.version, 14); assert.equal(m.worldBeasts.sidelong.keepMe, 'x'); assert.equal(m.worldBeasts.sidelong.active.later, 3); assert.equal(m.materials.sidelongSinew, 2);
   const back: any = deserializeSave(serializeSave(m)); assert.equal(back.worldBeasts.sidelong.slain, 1); assert.equal(back.materials.sidelongSinew, 2);

@@ -14,7 +14,7 @@ import { unfolderMesh, createUnfolderTrack, sampleUnfolder, UNFOLDER_BONES, UNFO
 import { CLOSE_VIEW_BEASTS, closeViewSectionBeast } from '../src/close-view-beasts.ts';
 import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
 import { MONSTER_PACK, ATTACK_MODULES, DANGER } from '../src/monster-pack.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, BEAST_HOMES, PLACEMENT, PASSING, POOL, POOL_LATE, POOL_FRESH, POOL_FRESH_IDS, ensureWorldBeasts, poolEligible, poolClaim, poolTotal, poolRoll, poolPickRoll, poolLateRoll, poolWeight, poolFreshRoll, beastClaimChance, tuneWorldBeast, worldBeastFor } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, BEAST_HOMES, PLACEMENT, PASSING, POOL, POOL_LATE, POOL_FRESH, POOL_FRESH_IDS, ensureWorldBeasts, poolEligible, poolClaim, poolTotal, poolRoll, poolPickRoll, poolLateRoll, poolWeight, poolFreshRoll, beastClaimChance, tuneWorldBeast, worldBeastFor, POOL_JOIN } from '../src/world-beasts.ts';
 import { WAYMARK_GUIDES } from '../src/waymark-guides.ts';
 import { ECHOES, echoDrop, grantSlainEchoes } from '../src/echoes.ts';
 import { vulnScale } from '../src/hit-cast-passives.ts';
@@ -41,7 +41,7 @@ function fire(id, o: any = {}) {
 
 // ------------------------------------------------------------------------------------------------ the catalogue and the pool row
 test('the catalogue: last world-beast row at chance 0, ring 10+, Aperture 8, home the Lumen Wilds, never passing or called by a lair; a unique pack entry', () => {
-  assert.equal(WORLD_BEAST_IDS.at(-5) /* the Lodestar Keel joined after the Gnomon (2026-12-28) */, UNFOLDER_ID, 'listed last but the Wandering Belfry (2026-12-27) and the Gnomon (2026-12-28), which joined after it'); assert.equal(WORLD_BEAST_IDS.at(-4), 'belfry'); assert.equal(WORLD_BEAST_IDS.at(-3), 'gnomon'); assert.equal(WORLD_BEAST_IDS.at(-2), 'lodestarKeel'); const B = WORLD_BEASTS.unfolder; assert.equal(B, UNFOLDER_PROFILE);
+  assert.equal(WORLD_BEAST_IDS.at(-7), UNFOLDER_ID, 'listed last but the Wandering Belfry (2026-12-27) and the five world bosses of POOL version 4 (2026-12-28), which joined after it'); assert.equal(WORLD_BEAST_IDS.at(-6), 'belfry'); assert.deepEqual(WORLD_BEAST_IDS.slice(-5), ['gnomon', 'lodestarKeel', 'errata', 'stormwheel', 'sidelong']); const B = WORLD_BEASTS.unfolder; assert.equal(B, UNFOLDER_PROFILE);
   assert.equal(B.chance, 0); assert.equal(B.minDepth, 10); assert.equal(B.home, 'lumen'); assert.equal(B.kind, UNFOLDER_KIND); assert.equal(B.retreatMoves, 'through');
   assert.equal(BEAST_APERTURE.unfolder, UNFOLDER_APERTURE); assert.equal(UNFOLDER_APERTURE, 8);
   assert.ok(PASSING.not.includes('unfolder') && PLACEMENT.bigBeasts.includes('unfolder') && WAYMARK_GUIDES.lairSkip.includes('unfolder'));
@@ -155,7 +155,7 @@ test('exact resume: a reload resumes no move; it closes and drifts; its marks, l
 // ------------------------------------------------------------------------------------------------ the pool: old rolls unchanged
 // The pool's pick as it was before the Unfolder joined (world-beasts.ts poolClaim at 901da6b8c, verbatim but for the ids it reads).
 function oldPoolClaim(save, rx, ry, free, ground = () => true) {
-  const ids = WORLD_BEAST_IDS.filter((id) => id !== UNFOLDER_ID && id !== 'belfry' /* joined after (2026-12-27): another fresh-ground member */ && id !== 'lodestarKeel' && id !== 'errata' && id !== 'gnomon' /* joined after (2026-12-28), at POOL version 4 */ && poolEligible(save, id, rx, ry)), r = poolRoll(save, rx, ry);
+  const ids = WORLD_BEAST_IDS.filter((id) => id !== UNFOLDER_ID && id !== 'belfry' /* joined after (2026-12-27): another fresh-ground member */ && !POOL_JOIN[id] /* the world bosses joined after (2026-12-28), at POOL version 4 */ && poolEligible(save, id, rx, ry)), r = poolRoll(save, rx, ry);
   if (!ids.length || r >= poolTotal(save, ids, free, rx, ry)) return null;
   const here = ids.filter(ground); if (!here.length || r >= poolTotal(save, here, free, rx, ry)) return null;
   const open = here.filter(free), base = open.filter((id) => !POOL_LATE.includes(id)); let sum = 0; for (const id of base) sum += poolWeight(id, rx, ry);
@@ -164,7 +164,7 @@ function oldPoolClaim(save, rx, ry, free, ground = () => true) {
   return pick;
 }
 test('the pool at version 2 (pinned; version 3 roams: tests/boss-roam.test.ts): every section a journey has entered rolls exactly as before; on ground never entered it takes about its share, and every other section goes to the beast it went to before', () => {
-  assert.deepEqual(POOL_FRESH_IDS, ['unfolder', 'belfry']); /* the Wandering Belfry joined second (2026-12-27) */ assert.equal(POOL_FRESH.unfolder, UNFOLDER_POOL); assert.equal(POOL.version, 7 /* the Errata at 7 (2026-12-28); the Lodestar Keel at 5, after the Gnomon (2026-12-28) */, 'the roam (2026-12-27; tests/boss-roam.test.ts): this test pins version 2, the fresh-ground rule');
+  assert.deepEqual(POOL_FRESH_IDS, ['unfolder', 'belfry']); /* the Wandering Belfry joined second (2026-12-27) */ assert.equal(POOL_FRESH.unfolder, UNFOLDER_POOL); assert.equal(POOL.version, 4 /* the world bosses (2026-12-28; tests/world-bosses-pool.test.ts) */, 'the roam (2026-12-27; tests/boss-roam.test.ts): this test pins version 2, the fresh-ground rule');
   const s: any = freshSave(); s.seed = 'UNF-POOL'; ensureWorldBeasts(s); s.perception.aperture = 39652; const free = () => true;
   let explored = 0, claims = 0, mine = 0, changed = 0;
   for (let rx = 10; rx < 90; rx++) for (let ry = 0; ry < 50; ry++) {
@@ -181,7 +181,7 @@ test('the pool at version 2 (pinned; version 3 roams: tests/boss-roam.test.ts): 
 test('in the game (POOL version 3, the roam, 2026-12-27): an explored section can be claimed by it as a first entry can, the same roll either way', () => {
   let seen = null, seenExplored = null; const s: any = freshSave(); s.seed = 'UNF-ENTRY'; ensureWorldBeasts(s); s.perception.aperture = 39652; s.explored = {};
   const map = { tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind: 'grass', blocked: false })), objects: [] };
-  for (let rx = 12; rx < 200 && !seen; rx++) { const key = `${rx},7`, a = JSON.parse(JSON.stringify(s)), b = JSON.parse(JSON.stringify(s)); b.explored[key] = true; a.beastGap = b.beastGap = { fresh: 99 };
+  for (let rx = 12; rx < 800 && !(seen && seenExplored); rx++) { const key = `${rx},7` /* to 800 (was 200): since POOL version 4 (2026-12-28) the world bosses take some of its sections */, a = JSON.parse(JSON.stringify(s)), b = JSON.parse(JSON.stringify(s)); b.explored[key] = true; a.beastGap = b.beastGap = { fresh: 99 };
     const fa = worldBeastFor(a, map, rx, 7), fb = worldBeastFor(b, map, rx, 7); assert.equal(fb?.worldBeast, fa?.worldBeast, `explored ${key} rolls as a first entry`); if (fa?.worldBeast === UNFOLDER_ID) seen = key; if (fb?.worldBeast === UNFOLDER_ID) seenExplored = key; }
   assert.ok(seen, 'met on a first entry'); assert.ok(seenExplored, 'met on explored ground'); assert.equal(s.beastRotation.v, POOL.version);
 });

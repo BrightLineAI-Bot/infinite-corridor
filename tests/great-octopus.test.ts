@@ -16,7 +16,7 @@ import { octopusMesh, OCTO_SKELETON, createOctopusTrack, sampleOctopus, octopusT
 import { CLOSE_VIEW_BEASTS, closeViewBeastAllowance, closeViewBeastEligible } from '../src/close-view-beasts.ts';
 import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
 import { MONSTER_PACK, ATTACK_MODULES, PACK_KINDS, BOSS_POISE, DANGER, staggerClass, worldBossPaced } from '../src/monster-pack.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PASSING, POOL, POOL_LATE, ensureWorldBeasts, worldBeastFor, poolEligible, poolClaim, beastClaimChance, noteSectionVisit, worldBeastSlain, POOL_FRESH_IDS } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PASSING, POOL, POOL_LATE, ensureWorldBeasts, worldBeastFor, poolEligible, poolClaim, beastClaimChance, noteSectionVisit, worldBeastSlain, POOL_FRESH_IDS, POOL_JOIN } from '../src/world-beasts.ts';
 import { ECHOES, grantSlainEchoes, echoDrop } from '../src/echoes.ts';
 import { scalingRanks, eightMindsRanks } from '../src/items.ts';
 import { BOSS_THEMES } from '../src/soundtrack-director.ts';
@@ -57,7 +57,7 @@ const marked = (e) => !!e.pack?.tele || (e.octoFx?.hz || []).some((q) => q.on &&
 
 // ------------------------------------------------------------------------------------------------ the catalogue
 test('a world beast of the pool at chance 0 (as rare as any other), Bailiff-class, never passing; original names; every move named, marked and in its media', () => {
-  const B = WORLD_BEASTS.greatOctopus; assert.ok(B && WORLD_BEAST_IDS.at(-6) /* the Gnomon and the Lodestar Keel and the Errata joined last (2026-12-28) */ === 'greatOctopus', 'listed last but for the Unfolder (a fresh-ground member): every older beast rolls as it did');
+  const B = WORLD_BEASTS.greatOctopus; assert.ok(B && WORLD_BEAST_IDS.at(-8) /* the five world bosses of POOL version 4 joined last (2026-12-28) */ === 'greatOctopus', 'listed last but for the Unfolder (a fresh-ground member): every older beast rolls as it did');
   assert.equal(B.kind, OCTO_KIND); assert.equal(B.name, OCTO_NAME); assert.equal(B.chance, 0, 'adds nothing to the per-section total'); assert.equal(beastClaimChance('greatOctopus', 20, 3), 0); assert.equal(B.home, 'water');
   assert.equal(BEAST_APERTURE.greatOctopus, 3, 'the Stalker\'s tier, as the Bailiffs'); assert.ok(PASSING.not.includes('greatOctopus'), 'never seen passing (every older passer unchanged)');
   const d = MONSTER_PACK[OCTO_KIND]; assert.ok(d.unique && d.prototypeOnly && d.noEcho && !PACK_KINDS.includes(OCTO_KIND)); assert.deepEqual(d.attacks, OCTO_MOVES); assert.equal(d.brain, 'tides'); assert.ok(BOSS_POISE[OCTO_KIND]);
@@ -183,7 +183,7 @@ test('the pool: coastal and sea ground is its own, inland only on its rare hashe
 test('a late member: wherever the octopus does not take a section, the very beast that claimed it before it joined still claims it', () => {
   assert.deepEqual(POOL_LATE, ['skyWhale', 'greatOctopus']); const s: any = freshSave(); s.seed = 'O-LATE'; ensureWorldBeasts(s); s.perception = { aperture: 1e6 }; let took = 0, same = 0;
   for (let i = 0; i < 6000; i++) { const rx = 20 + (i % 300), ry = 2 + Math.floor(i / 300), withIt = poolClaim(s, rx, ry, () => true), without = poolClaim(s, rx, ry, (id) => id !== 'greatOctopus');
-    if (withIt === 'greatOctopus') took++; else if (!POOL_FRESH_IDS.includes(withIt) && !POOL_FRESH_IDS.includes(without) && withIt !== 'errata' && without !== 'errata' /* the Errata (2026-12-28) joins after it too, by its own roll (POOL version 7) */) { assert.equal(withIt, without, `${rx},${ry}`); same++; } } // the Unfolder and the Belfry join after it (POOL version 3, 2026-12-27: every section), so their own replacement rolls see its weight
+    if (withIt === 'greatOctopus') took++; else if (!POOL_FRESH_IDS.includes(withIt) && !POOL_FRESH_IDS.includes(without) && !POOL_JOIN[withIt] && !POOL_JOIN[without] /* the world bosses (2026-12-28) join after it too, each by its own roll (POOL version 4) */) { assert.equal(withIt, without, `${rx},${ry}`); same++; } } // the Unfolder and the Belfry join after it (POOL version 3, 2026-12-27: every section), so their own replacement rolls see its weight
   assert.ok(took > 0 && same > took * 5, `${took} taken, ${same} unchanged`);
 });
 function claimGame(seed = 'OCTO-G') {

@@ -1,4 +1,4 @@
-// The Lodestar Keel (2026-12-28; the boss catalogue's W6): its data and pool row (lodestar-keel.ts, world-beasts.ts POOL version 5), its
+// The Lodestar Keel (2026-12-28; the boss catalogue's W6): its data and pool row (lodestar-keel.ts, world-beasts.ts POOL version 4), its
 // runtime (lodestar-keel-moves.ts), its hooks (lodestar-keel-hooks.ts), its Echo Lodestone and its material Lode Iron, and its art in both
 // views (lodestar-keel-render.ts, close-view-beast-keel.ts). Headless fights in the pack arena (tests/pachy-harness.ts); the claim, the
 // slope, rewards, the save and exact resume in the Game; a stand-and-swing duel against early, mid, late and endgame builds.
@@ -13,7 +13,8 @@ import { keelMesh, createKeelTrack, sampleKeel, KEEL_BONES, KEEL_CV } from '../s
 import { CLOSE_VIEW_BEASTS, closeViewSectionBeast } from '../src/close-view-beasts.ts';
 import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
 import { MONSTER_PACK, ATTACK_MODULES, DANGER } from '../src/monster-pack.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, BEAST_HOMES, PLACEMENT, PASSING, POOL, POOL_JOIN, POOL_JOIN_IDS, poolJoinGround, poolJoinFrom, ensureWorldBeasts, ensureBeastRotation, poolEligible, poolClaim, beastClaimChance, tuneWorldBeast } from '../src/world-beasts.ts';
+import { joinedSweep } from './world-bosses-helpers.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, BEAST_HOMES, PLACEMENT, PASSING, POOL, POOL_JOIN, POOL_JOIN_IDS, poolJoinGround, ensureWorldBeasts, ensureBeastRotation, poolEligible, poolClaim, beastClaimChance, tuneWorldBeast } from '../src/world-beasts.ts';
 import { WAYMARK_GUIDES } from '../src/waymark-guides.ts';
 import { HUNTS } from '../src/hunts.ts';
 import { ECHOES, echoDrop, grantSlainEchoes } from '../src/echoes.ts';
@@ -43,7 +44,7 @@ function fire(id, o: any = {}) { const w = world(o), e = keelIn(w, { moves: [id]
 
 // ------------------------------------------------------------------------------------------------ the catalogue and the pool row
 test('the catalogue: last world-beast row at chance 0, ring 10+, Aperture 8, home over the isles and open water, never passing or called by a lair; a unique pack entry', () => {
-  assert.equal(WORLD_BEAST_IDS.at(-2), KEEL_ID, 'listed last but the Errata (2026-12-28), which joined after it'); assert.equal(WORLD_BEAST_IDS.at(-3), 'gnomon'); const B = WORLD_BEASTS.lodestarKeel; assert.equal(B, KEEL_PROFILE);
+  assert.equal(WORLD_BEAST_IDS.at(-4), KEEL_ID, 'the second of the five world bosses of POOL version 4 (2026-12-28), listed last in joining order'); assert.equal(WORLD_BEAST_IDS.at(-5), 'gnomon'); const B = WORLD_BEASTS.lodestarKeel; assert.equal(B, KEEL_PROFILE);
   assert.equal(B.chance, 0); assert.equal(B.minDepth, 10); assert.equal(B.home, 'water'); assert.ok(BEAST_HOMES.water.section({ biome: 'isles' })); assert.equal(B.retreatMoves, 'through'); assert.equal(B.kind, KEEL_KIND);
   assert.equal(BEAST_APERTURE.lodestarKeel, KEEL_APERTURE); assert.equal(KEEL_APERTURE, 8);
   assert.ok(PASSING.not.includes(KEEL_ID) && PLACEMENT.bigBeasts.includes(KEEL_ID) && WAYMARK_GUIDES.lairSkip.includes(KEEL_ID) && HUNTS.major.includes(KEEL_ID), 'never passing nor a lair\'s; called from the hunt board as the other new world bosses are');
@@ -73,35 +74,27 @@ function sweep(v) { const out = []; let n = 0;
     const free = (id) => id !== 'voidWalker';
     for (let y = -30; y < 30; y += 3) for (let x = -20; x < 1300; x += 11) { const id = poolClaim(s, x, y, free, undefined, v, false); if (id) { n++; out.push(`${x},${y}:${id}`); } } }
   return { n, digest: hashSeed(out.join('|')) }; }
-test('versions 3 and 4 (pinned) claim byte-identically to the Gnomon\'s branch before the Keel joined (golden digests recorded at 025cd98f6f)', () => {
+test('version 3 (pinned) claims byte-identically to the Gnomon\'s branch before the Keel joined (golden digest recorded at 025cd98f6f; tests/world-bosses-pool.test.ts holds release 1492\'s)', () => {
   assert.deepEqual(sweep(3), { n: 1678, digest: 1354119989 }, 'version 3: the roam');
-  assert.deepEqual(sweep(4), { n: 1678, digest: 2457043202 }, 'version 4: the Gnomon');
 });
-test('version 5: the same sections are claimed; the Keel only on the isles, the skyways and great-tree country, about its share there; every other claim keeps the beast version 4 gave it', () => {
-  assert.equal(POOL.version, 7 /* the Errata joined at 7 (2026-12-28) */); assert.deepEqual(POOL_JOIN_IDS, ['gnomon', KEEL_ID, 'errata']); assert.equal(POOL_JOIN.lodestarKeel, KEEL_POOL); assert.equal(poolJoinFrom(KEEL_ID), 5); assert.equal(poolJoinFrom('gnomon'), 4);
-  const s = opened('KEEL-SHARE'); let claims = 0, mine = 0, moved = 0, home = 0, homeClaims = 0, off = 0;
-  for (let i = 0; i < 40000; i++) { const x = 10 + (i % 400), y = -50 + Math.floor(i / 400);
-    const a = poolClaim(s, x, y, () => true, undefined, 5), was = poolClaim(s, x, y, () => true, undefined, 4); assert.equal(!!a, !!was, 'the total is untouched');
-    if (!a) continue; claims++; const ground = poolJoinGround(s, KEEL_ID, x, y); if (ground) homeClaims++;
-    if (a === KEEL_ID) { mine++; if (ground) home++; else off++; } else if (a !== was) moved++; }
-  assert.equal(off, 0, 'never off its ground'); assert.equal(moved, 0, 'a journey that has met no beast: every other section keeps its beast');
-  const n = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, 60, 10)).length; assert.ok(homeClaims > 50, `${homeClaims} claims on its ground`);
-  assert.ok(home / homeClaims > .4 / n && home / homeClaims < 4 / n, `${home} of ${homeClaims} claims on its ground (${n} eligible)`);
-  for (let i = 0; i < 4000; i++) { const x = 10 + (i % 200), y = Math.floor(i / 200); assert.notEqual(poolClaim(s, x, y, () => true, undefined, 4), KEEL_ID, 'never on version 4'); }
-  console.log(`  version 5 over ${claims} claims: the Keel ${mine} (${homeClaims} on its ground)`);
+test('version 4 (the world bosses, tests/world-bosses-pool.test.ts): the same sections are claimed; the Keel met everywhere, several times as often on and near its home ground (the isles, the skyways and great-tree country); every other claim keeps its beast (met boosts too)', () => {
+  const J = POOL_JOIN[KEEL_ID]; assert.equal(POOL.version, 4); assert.equal(J.from, 4); assert.equal(J.ground, KEEL_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
+  for (const met of [false, true]) { const r = joinedSweep('KEEL-SHARE', { met }), b = r.by[KEEL_ID]; assert.ok(r.same, 'the total is untouched'); assert.equal(r.moved, 0, 'every other claim keeps its beast');
+    assert.ok(b.home > 5 && b.away > 5, `met at home (${b.home} of ${b.homeClaims} claims there) and elsewhere (${b.away} of ${b.awayClaims})`); assert.ok(b.home / b.homeClaims > 3 * b.away / b.awayClaims, 'several times as often at home'); }
+  const s = opened('KEEL-SHARE'); for (let i = 0; i < 4000; i++) { const x = 10 + (i % 200), y = Math.floor(i / 200); assert.notEqual(poolClaim(s, x, y, () => true, undefined, 3), KEEL_ID, 'never on version 3'); }
   assert.equal(beastClaimChance(KEEL_ID, 40, 5), 0, 'it adds nothing to the total');
   assert.ok(!poolEligible(s, KEEL_ID, 5, 3), 'inside ring 10: never'); const low: any = freshSave(); low.perception.aperture = 0; assert.ok(!poolEligible(low, KEEL_ID, 40, 4), 'before its tier: never');
   // its ground: the isles' biome, the isles', jungle, forest and amberwood regions, a sky stair's section
   let isle = null, wood = null; for (let x = 10; x < 400 && !(isle && wood); x++) for (let y = 0; y < 40 && !(isle && wood); y++) { if (!isle && biomeFor(s.seed, x, y) === 'isles') isle = [x, y]; if (!wood && ['jungle', 'forest', 'amber'].includes(sectionRegion(s.seed, x, y, KEEL_POOL.regionVersion).type)) wood = [x, y]; }
   assert.ok(isle && poolJoinGround(s, KEEL_ID, isle[0], isle[1]), 'the Scattered Isles'); assert.ok(wood && poolJoinGround(s, KEEL_ID, wood[0], wood[1]), 'great-tree country');
 });
-test('a journey on version 4 (or 3) moves to version 5 on load; its claims, retreats, cooldowns, met and slain records are kept', () => {
-  for (const v of [3, 4]) { const s: any = opened(`KEEL-MIG-${v}`); s.beastRotation = { v, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' };
-    s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 2, engagedAt: 850 }, cycle: 3, slain: 1 }; s.worldBeasts.gnomon = { ...s.worldBeasts.gnomon, cooldown: 7, slain: 2, cycle: 2 };
-    const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
-    assert.equal(m.beastRotation.v, 7 /* the current version (the Errata, 2026-12-28) */); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
-    for (const id of ['voidWalker', 'gnomon']) for (const k of ['active', 'cycle', 'slain', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
-    assert.ok(m.worldBeasts.lodestarKeel && m.worldBeasts.lodestarKeel.active === null, 'its own record, empty'); }
+test('a journey on version 2 or 3 moves to version 4 on load; its claims, retreats, cooldowns, met and slain records are kept; an older save gains its record', () => {
+  for (const v of [2, 3]) { const s: any = opened(`KEEL-MIG-${v}`); s.beastRotation = { v, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' };
+    s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 2, engagedAt: 850 }, cycle: 3, slain: 1 }; s.worldBeasts.belfry = { ...s.worldBeasts.belfry, cooldown: 7, slain: 2, cycle: 2 };
+    delete s.worldBeasts[KEEL_ID]; const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
+    assert.equal(m.beastRotation.v, 4); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
+    for (const id of ['voidWalker', 'belfry']) for (const k of ['active', 'cycle', 'slain', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
+    assert.ok(m.worldBeasts[KEEL_ID] && m.worldBeasts[KEEL_ID].active === null, 'its own record, empty'); }
 });
 
 // ------------------------------------------------------------------------------------------------ the moves
@@ -227,7 +220,7 @@ test('Lodestone in the game: a set Echo pulls the foes round the struck one on e
   for (let i = 0; i < 5; i++) g.landHit(a, 10, 1000 + i); assert.ok(b.x < 12.4 - .5, `pulled to ${b.x.toFixed(2)}`);
 });
 test('the save: additive at schema 14 (its hunt is save.worldBeasts.lodestarKeel, normalised in freshSave and migrateSave; Lode Iron a material; unknown fields kept)', () => {
-  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.lodestarKeel).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 7 /* the Errata (2026-12-28) */);
+  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.lodestarKeel).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 4 /* POOL version 4, the world bosses (2026-12-28) */);
   const m: any = migrateSave({ ...freshSave(), materials: { ...freshSave().materials, lodeIron: 2 }, worldBeasts: { lodestarKeel: { cycle: 2.7, slain: 1, keepMe: 'x', active: { rx: 30, ry: 4, tries: 1, wounds: .3 } } } });
   assert.equal(m.version, 14); assert.equal(m.worldBeasts.lodestarKeel.cycle, 2); assert.equal(m.worldBeasts.lodestarKeel.keepMe, 'x'); assert.equal(m.worldBeasts.lodestarKeel.active.wounds, .3); assert.equal(m.materials.lodeIron, 2);
   const back: any = deserializeSave(serializeSave(m)); assert.equal(back.worldBeasts.lodestarKeel.slain, 1); assert.equal(back.materials.lodeIron, 2);

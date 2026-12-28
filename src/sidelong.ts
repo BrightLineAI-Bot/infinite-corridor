@@ -13,9 +13,9 @@
 // hook, sidelong-hooks.ts sidelongSwing). At `images.at` of its health it splits its image: Both Edges, one real and one false (the false
 // one takes nothing and bursts when struck or looked at too long), and both reach in at once.
 //
-// Where: the world-beast pool, ring `minDepth` out, Aperture tier SIDELONG_APERTURE, on the Stalker's ground only: the Blight Mire and the
-// Sunken Fen (biomeFor's "blight" and "swamp") and the deep woods (a forest region), and only from POOL version SIDELONG_POOL_VERSION
-// (world-beasts.ts POOL_JOIN: a journey's sections on an older version claim exactly as before). The catalogue's "night only" is not
+// Where: the world-beast pool from POOL version 4 (world-beasts.ts POOL_JOIN: a journey's sections on an older version claim exactly as
+// before), ring `minDepth` out, Aperture tier SIDELONG_APERTURE: everywhere, and most on and near the Stalker's ground (the Blight Mire
+// and the Sunken Fen, biomeFor's "blight" and "swamp") and the deep woods (a forest region). The catalogue's "night only" is not
 // built: the game has no world clock, so the same ground and ring gates stand without it. It goes home to the Blight Mire, fading.
 //
 // This module is data: its numbers (SIDELONG), moves (SIDELONG_ATTACKS, spread into monster-pack.ts ATTACK_MODULES for their names, text
@@ -29,11 +29,6 @@ export const SIDELONG_KIND = "sidelong";
 export const SIDELONG_ID = "sidelong"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id
 export const SIDELONG_NAME = "The Sidelong";
 export const isSidelong = (e) => e?.kind === SIDELONG_KIND;
-
-// ---------------------------------------------------------------- the pool version it joins at (world-beasts.ts POOL, POOL_JOIN)
-// Its own single constant, so a release that joins other members first can renumber it in one place. A save on an older version moves up
-// as it is normalised (world-beasts.ts ensureBeastRotation); below it, it is no candidate at all.
-export const SIDELONG_POOL_VERSION = 4;
 
 // ---------------------------------------------------------------- its world-beast row (world-beasts.ts WORLD_BEASTS.sidelong)
 // `chance` 0: it adds nothing to a section's claim total (encounter pacing's bound untouched). Its vitals are a world boss's
@@ -52,12 +47,10 @@ export const SIDELONG_PROFILE = Object.freeze({
 });
 export const SIDELONG_APERTURE = 7; // its Aperture tier (world-beasts.ts BEAST_APERTURE): the catalogue's tier 7
 
-// ---------------------------------------------------------------- how it joins the pool (world-beasts.ts POOL_JOIN)
-// A joined member, from POOL version `from`: on its ground only (a section of one of biomeFor's `biomes`, or of one of the landscape
-// regions `regions` at version `regionVersion`: the deep woods), by replacement at its own hashed roll (`version` names the roll's
-// stream), its weight `weight` (times its rotation boost) among the free beasts' weights there, so every section it does not take goes to
-// the very beast the version before it gave.
-export const SIDELONG_POOL = Object.freeze({ from: SIDELONG_POOL_VERSION, version: 1, weight: 1.5, biomes: Object.freeze(["blight", "swamp"]), regions: Object.freeze(["forest"]), regionVersion: 5 });
+// ---------------------------------------------------------------- its home ground (world-beasts.ts POOL_JOIN, POOL version 4: it roams wherever a world beast can be met, and is met most on and near this ground (its `home` and `elsewhere` weights are there))
+// A section of one of biomeFor's `biomes`, or of one of the landscape regions `regions` at version `regionVersion` (the deep woods).
+// `version` names its pool roll's stream.
+export const SIDELONG_POOL = Object.freeze({ version: 1, biomes: Object.freeze(["blight", "swamp"]), regions: Object.freeze(["forest"]), regionVersion: 5 });
 
 // ---------------------------------------------------------------- the numbers (every one here, for tuning after a phone try)
 export const SIDELONG = Object.freeze({

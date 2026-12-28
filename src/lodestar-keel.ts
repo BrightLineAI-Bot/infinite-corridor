@@ -12,8 +12,8 @@
 // no longer leans in one long tilt but pulses back and forth every `capsize.pulse` s, and the root mass, now on top, rains seeds that
 // sprout into thorns.
 //
-// Where: the world-beast pool from POOL version 5 (world-beasts.ts POOL_JOIN, after the Gnomon at 4), ring `minDepth` out, Aperture tier
-// KEEL_APERTURE, on its own ground only (KEEL_POOL: the Scattered Isles, the skyway sections and great-tree country). It retreats up
+// Where: the world-beast pool from POOL version 4 (world-beasts.ts POOL_JOIN), ring `minDepth` out, Aperture tier KEEL_APERTURE:
+// everywhere, and most on and near its home ground (KEEL_POOL: the Scattered Isles, the skyway sections and great-tree country). It retreats up
 // into the sky over open water and the isles.
 //
 // This module is data: its numbers (KEEL), moves (KEEL_ATTACKS, spread into monster-pack.ts ATTACK_MODULES for their names, text and
@@ -42,12 +42,11 @@ export const KEEL_PROFILE = Object.freeze({
 });
 export const KEEL_APERTURE = 8; // its Aperture tier (world-beasts.ts BEAST_APERTURE): the catalogue's tier 8
 
-// ---------------------------------------------------------------- how it joins the pool (world-beasts.ts POOL_JOIN, POOL version 5)
-// A joined member (the Gnomon's rule, from POOL version `from`): it takes a section by replacement, at its own hashed roll (`version` names the roll's stream), its weight's share of
-// the whole pick, only on its own ground: a section whose biome is one of `biomes` (landscape.ts biomeFor: the Scattered Isles), whose
+// ---------------------------------------------------------------- its home ground (world-beasts.ts POOL_JOIN, POOL version 4: it roams wherever a world beast can be met, and is met most on and near this ground (its `home` and `elsewhere` weights are there))
+// `version` names its pool roll's stream. Its ground: a section whose biome is one of `biomes` (landscape.ts biomeFor: the Scattered Isles), whose
 // region (sectionRegion at `regionVersion`) is one of `regions` (the isles, and the great-tree country of trees.ts TREES_V14.regions:
 // the jungle, the deep woods, the amberwood), or that holds a sky stair to the skyways (`sky`: skylands.ts skylandSection at that place).
-export const KEEL_POOL = Object.freeze({ version: 1, from: 5, weight: 1, biomes: Object.freeze(["isles"]), regions: Object.freeze(["isles", "jungle", "forest", "amber"]), regionVersion: 11, sky: 2 });
+export const KEEL_POOL = Object.freeze({ version: 1, biomes: Object.freeze(["isles"]), regions: Object.freeze(["isles", "jungle", "forest", "amber"]), regionVersion: 11, sky: 2 });
 
 // ---------------------------------------------------------------- the numbers
 export const KEEL = Object.freeze({
