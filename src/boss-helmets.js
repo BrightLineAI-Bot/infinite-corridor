@@ -9,9 +9,9 @@
 // THE GATE (cosmetic-gate.ts): a helmet with `gate` (the Void Mask and the Mothwing Veil, of the older monsters) can be made only once
 // that gate is open; its material still drops before then, so it waits in the Pack.
 // Pure rules over the save and the creature's own fields: no DOM, no GL, no randomness.
-import { BOSS_HELMET_IDS, BOSS_HELMETS, HELMET_MATERIALS, BOSS_HELMET_RECIPES, HELMET_MATERIAL_WORDS } from './boss-helmet-looks.js?v=r1501-545f70bf2e64';
-import { cosmetic, ownsSkin, grantSkin, wearSkin, helmetSkin } from './cosmetics.js?v=r1501-545f70bf2e64';
-import { cosmeticGateOpen, COSMETIC_GATES } from './cosmetic-gate.js?v=r1501-545f70bf2e64';
+import { BOSS_HELMET_IDS, BOSS_HELMETS, HELMET_MATERIALS, BOSS_HELMET_RECIPES, HELMET_MATERIAL_WORDS } from './boss-helmet-looks.js?v=r1503-f310c724dd69';
+import { cosmetic, ownsSkin, grantSkin, wearSkin, helmetSkin } from './cosmetics.js?v=r1503-f310c724dd69';
+import { cosmeticGateOpen, COSMETIC_GATES } from './cosmetic-gate.js?v=r1503-f310c724dd69';
 
 const have = (save, k) => Math.max(0, Math.floor(Number(save?.materials?.[k]) || 0));
 const wordOf = (k) => HELMET_MATERIAL_WORDS[k] || k;

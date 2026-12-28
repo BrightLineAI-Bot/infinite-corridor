@@ -2,8 +2,8 @@
 // creature's pose contract (stormwheel-moves.ts) it lays the ring of cloud (24 puffs on a turning ring round the eye), the Hailheart over
 // the eye and its six hailstones, in tiles: x and y on the ground (tile centres), z up. Presentation only: no timing, damage or reach is
 // read here. One record per caller, made once (createStormwheelPose); a frame writes into it and allocates nothing.
-import { STORMWHEEL, STORMWHEEL_CAPS } from "./stormwheel.js?v=r1501-545f70bf2e64";
-import { hailAt, hailBroken } from "./stormwheel-moves.js?v=r1501-545f70bf2e64";
+import { STORMWHEEL, STORMWHEEL_CAPS } from "./stormwheel.js?v=r1503-f310c724dd69";
+import { hailAt, hailBroken } from "./stormwheel-moves.js?v=r1503-f310c724dd69";
 
 const TAU = Math.PI * 2, U = STORMWHEEL;
 // The form (tiles): the cloud ring's height (`cloudZ`), each puff's radius (`puff`, more or less by `puffVar`), the ring drawn in by

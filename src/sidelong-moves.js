@@ -17,8 +17,8 @@
 // e.sdlMove; the rework's e.sdlExposed (0..1 its body lying open), e.sdlExKind (1 Overreach: sprawled after its hands; 2 the Stoop: its
 // head in the mud), e.sdlStoop (0..1 the Stoop's wind-up: it steps in and rears), e.sdlStoopX / e.sdlStoopY (where its head comes down),
 // e.sdlFaceA / e.sdlFakeFaceA (which way each image faces, world angles). sidelong-rig.ts turns these into joints for both views.
-import { hashSeed } from "./random.js?v=r1501-545f70bf2e64";
-import { SIDELONG, SIDELONG_ATTACKS, SIDELONG_CAPS, SIDELONG_WEIGHTS, SIDELONG_CHOSEN, SIDELONG_ARM, SIDELONG_VIEW, isSidelong } from "./sidelong.js?v=r1501-545f70bf2e64";
+import { hashSeed } from "./random.js?v=r1503-f310c724dd69";
+import { SIDELONG, SIDELONG_ATTACKS, SIDELONG_CAPS, SIDELONG_WEIGHTS, SIDELONG_CHOSEN, SIDELONG_ARM, SIDELONG_VIEW, isSidelong } from "./sidelong.js?v=r1503-f310c724dd69";
 
 const TAU = Math.PI * 2, U = SIDELONG, A_ = (id) => SIDELONG_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -119,7 +119,7 @@ export function sidelongFakeBurst(e, say = null) {
 export const sidelongFakeOn = (e) => !!e?.sdlRun?.fake?.on;
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1501-545f70bf2e64's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1503-f310c724dd69's fleeStep carries it home).
 export function sidelongFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = sidelongPools(e), r = sidelongRunOf(e), p = w.player, W = Number(w.width) || 32, H = Number(w.height) || W; Fx.clock += dt;
@@ -158,7 +158,7 @@ export function sidelongFrame(e, s, w) {
   else if (seen && r.rest <= 0) { if (r.stag <= 0) r.seenT += dt; if (r.seenT >= U.caught.window) startShriek(e, r, w); }
   else if (!seen) { r.seenT = Math.max(0, r.seenT - U.caught.decay * dt); if (r.seenT <= 0) r.hit = false; }
   if (r.flee) tickFlee(e, r, w, p, dt, look, W, H);
-  // the damage gate: caught three times over, unseen a fifth, in flight nothing (hit-cast-passives.ts vulnScale and game.js?v=r1501-545f70bf2e64's melee path)
+  // the damage gate: caught three times over, unseen a fifth, in flight nothing (hit-cast-passives.ts vulnScale and game.js?v=r1503-f310c724dd69's melee path)
   e.foldTaken = r.flee ? U.taken.fleeing : seen ? (r.rest > 0 && !committed ? 1 : U.taken.caught) : r.ex.left > 0 ? U.taken.exposed : U.taken.unseen;
   e.untargetable = r.flee === 2; e.sdlSeen = seen; e.sdlCaught = clamp(r.seenT / U.caught.window, 0, 1); e.sdlStag = r.stag; e.sdlHolding = r.hold.on;
   // the glide: unseen, round her to the band behind (not while it reels, flies, holds her or is mid-move); seen, it freezes
@@ -300,7 +300,7 @@ const RUN = {
     if (r.phase === "active") { const k = clamp(1 - r.mt / (r.total || 1), 0, 1); for (let i = 0; i < 2; i++) { const A = e.sdlArms[SIDELONG_ARM.grasp[i]]; A.k = 1; graspTip(A, d, A.side, 1 - k * .85); }
       if (r.mt <= 0) { if (q) q.on = false; d.band = -1; const rx = T.x - d.cx, ry = T.y - d.cy, along = rx * d.ux + ry * d.uy, across = -rx * d.uy + ry * d.ux;
         if (!d.hit && T.hp > 0 && Math.abs(along) <= G.half && Math.abs(across) <= G.span && w.spinoHold?.(e, G.hold + .3)) { d.hit = true; r.hold.on = true; r.hold.left = G.hold; e.sdlMash = 0; e.sdlHolding = true;
-          hurt(e, w, "sdlGrasp", { source: "sdlGrasp", grab: true }); w.say?.(U.text.held); w.shake?.(.08, .25); toPhase(r, "hold", G.hold + .5); }
+          hurt(e, w, "sdlGrasp", { source: "sdlGrasp", grab: true }); w.shake?.(.08, .25); toPhase(r, "hold", G.hold + .5); }
         else if (T.hp > 0) { const cx = d.cx, cy = d.cy; endMove(e, r, w); startExpose(e, r, w, 1, cx, cy); } // Overreach: its hands closed on nothing; its body pitches out after them
         else toPhase(r, "recover", a.recover); } return; }
     if (r.phase === "hold") { w.carry?.(d.cx, d.cy); for (let i = 0; i < 2; i++) { const A = e.sdlArms[SIDELONG_ARM.grasp[i]]; graspTip(A, d, A.side, .15); }

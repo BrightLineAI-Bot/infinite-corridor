@@ -24,12 +24,12 @@
 //
 // SAVE (additive at schema 14): save.bossForge = { v, unlocked, made: { recipe: n }, trophies: { id: true }, worn, ...unknown }.
 // Pure rules over the save and the foe: no DOM, no randomness.
-import { BOSS_MATERIALS, BOSS_SKIN_RECIPES, craftBossSkin, recipeMissing, skinGateOpen, skinGateLabel } from './boss-skins.js?v=r1501-545f70bf2e64';
-import { BOSS_HELMET_RECIPES, HELMET_MATERIALS } from './boss-helmet-looks.js?v=r1501-545f70bf2e64';
-import { craftHelmet, helmetRecipeMissing } from './boss-helmets.js?v=r1501-545f70bf2e64';
-import { cosmetic, ownsSkin } from './cosmetics.js?v=r1501-545f70bf2e64';
-import { ROUNDS, ROUND_KINDS, ensureRounds } from './tool-forms.js?v=r1501-545f70bf2e64';
-import { farthest } from './quests.js?v=r1501-545f70bf2e64';
+import { BOSS_MATERIALS, BOSS_SKIN_RECIPES, craftBossSkin, recipeMissing, skinGateOpen, skinGateLabel } from './boss-skins.js?v=r1503-f310c724dd69';
+import { BOSS_HELMET_RECIPES, HELMET_MATERIALS } from './boss-helmet-looks.js?v=r1503-f310c724dd69';
+import { craftHelmet, helmetRecipeMissing } from './boss-helmets.js?v=r1503-f310c724dd69';
+import { cosmetic, ownsSkin } from './cosmetics.js?v=r1503-f310c724dd69';
+import { ROUNDS, ROUND_KINDS, ensureRounds } from './tool-forms.js?v=r1503-f310c724dd69';
+import { farthest } from './quests.js?v=r1503-f310c724dd69';
 
 const f = Object.freeze;
 export const BOSS_FORGE = f({

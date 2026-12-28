@@ -13,8 +13,8 @@
 // rockets with their exhaust, bombs falling, the mushroom clouds) is drawn with the whale (drawSkyWhale); Close View's floor capture
 // takes only what lies on the ground, and its own mesh draws what flies. Reads only the pose contract; nothing allocated per frame
 // beyond canvas calls (styles precomputed, scratch at module scope).
-import { SKY_WHALE, isSkyWhale } from "./sky-whale.js?v=r1501-545f70bf2e64";
-import { WHALE_SECTIONS, WHALE_MARKS, WHALE_SHADOW, createWhalePose, whalePose, bodyToWorld, bodyDir, sectionAt } from "./sky-whale-rig.js?v=r1501-545f70bf2e64";
+import { SKY_WHALE, isSkyWhale } from "./sky-whale.js?v=r1503-f310c724dd69";
+import { WHALE_SECTIONS, WHALE_MARKS, WHALE_SHADOW, createWhalePose, whalePose, bodyToWorld, bodyDir, sectionAt } from "./sky-whale-rig.js?v=r1503-f310c724dd69";
 
 const TAU = Math.PI * 2;
 // Its colours (an original palette, never the reference's): a deep slate-blue whale, mottled and scarred, with a cream countershaded

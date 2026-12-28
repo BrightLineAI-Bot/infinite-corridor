@@ -9,8 +9,8 @@
 // head with a face on each side (e.hingeJoin, e.hingeSpin). The two masks take the pair's own two slots (`pair`, close-view.ts), never a
 // world beast's. The beam, the tears and forks, the blobs, the rings of sound, the swarm and the frost stand up as cards (drawHingeCloseFx).
 // It reads only the pose contract (hinge-pair.ts): nothing here changes timing, damage, reach or targeting. Reduced motion: no bob or pulse.
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick, span } from "./close-view-beast-rig.js?v=r1501-545f70bf2e64";
-import { HINGE, hingeFace, hingePartnerOf, hingeBeamOn, hingeFaceParams, hingeMorph, HINGE_FACE_PARAMS } from "./hinge-pair.js?v=r1501-545f70bf2e64";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick, span } from "./close-view-beast-rig.js?v=r1503-f310c724dd69";
+import { HINGE, hingeFace, hingePartnerOf, hingeBeamOn, hingeFaceParams, hingeMorph, HINGE_FACE_PARAMS } from "./hinge-pair.js?v=r1503-f310c724dd69";
 
 export const HINGE_CV = Object.freeze({
   closeViewScale: 1, // the mask a tile and a half tall, as in the standard view

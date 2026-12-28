@@ -2,11 +2,11 @@
 // Before the unlock the tab shows greyed out, and its page says only where it opens and how far she has been. After it: the
 // loaded-round picker, the worn trophy, then one card a boss material (count, kills, recipes grouped Cosmetic / Rounds / Trophy).
 // Every button changes the save through boss-forge.ts or tool-forms.ts and redraws the page.
-import { BOSS_FORGE, BOSS_TROPHIES, bossName, TROPHY_IDS, bossForgeOpen, bossForgeReach, bossKills, cardRecipes, costText, craftForge, forgeCardMaterials, forgeMissing, materialInfo, trophyOwned, wearTrophy, wornTrophy } from "./boss-forge.js?v=r1501-545f70bf2e64";
-import { ROUND_KINDS, ROUND_KIND_IDS, loadedRound, setLoadedRound, specialRounds } from "./tool-forms.js?v=r1501-545f70bf2e64";
-import { syncCharacterStats } from "./game.js?v=r1501-545f70bf2e64";
-import { sectionHeadEl, menuTabs } from "./menu-shell.js?v=r1501-545f70bf2e64";
-import { packTabBar } from "./menu-pack.js?v=r1501-545f70bf2e64";
+import { BOSS_FORGE, BOSS_TROPHIES, bossName, TROPHY_IDS, bossForgeOpen, bossForgeReach, bossKills, cardRecipes, costText, craftForge, forgeCardMaterials, forgeMissing, materialInfo, trophyOwned, wearTrophy, wornTrophy } from "./boss-forge.js?v=r1503-f310c724dd69";
+import { ROUND_KINDS, ROUND_KIND_IDS, loadedRound, setLoadedRound, specialRounds } from "./tool-forms.js?v=r1503-f310c724dd69";
+import { syncCharacterStats } from "./game.js?v=r1503-f310c724dd69";
+import { sectionHeadEl, menuTabs } from "./menu-shell.js?v=r1503-f310c724dd69";
+import { packTabBar } from "./menu-pack.js?v=r1503-f310c724dd69";
 
 let uiButton, body, panel, game, pausePanel, save, persist, pauseForOverlay, resume;
 export function bindMenuBossForge(h) { ({ uiButton, body, panel, game, pausePanel, save, persist, pauseForOverlay, resume } = h); }

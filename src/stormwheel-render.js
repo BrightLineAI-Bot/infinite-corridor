@@ -15,9 +15,9 @@
 // while its thunder carries), and drawStormAtlas puts its cloud on the Atlas. Eyewall, its Echo, is drawn by drawEyewall. In Close
 // View's floor capture (opts.capture) the clouds and the heart are the 3D ones, so only the ground's part is painted. Drawing only;
 // nothing here feeds back into the game. Colour strings are precomputed; no allocation per frame.
-import { STORMWHEEL, STORMWHEEL_CAPS, STORM_FRONT, STORMWHEEL_ID, EYEWALL, isStormwheel } from "./stormwheel.js?v=r1501-545f70bf2e64";
-import { createStormwheelPose, stormwheelPose, STORMWHEEL_FORM } from "./stormwheel-rig.js?v=r1501-545f70bf2e64";
-import { stormwheelPoseDefaults, stormFrontCentre, stormFrontMemo } from "./stormwheel-moves.js?v=r1501-545f70bf2e64";
+import { STORMWHEEL, STORMWHEEL_CAPS, STORM_FRONT, STORMWHEEL_ID, EYEWALL, isStormwheel } from "./stormwheel.js?v=r1503-f310c724dd69";
+import { createStormwheelPose, stormwheelPose, STORMWHEEL_FORM } from "./stormwheel-rig.js?v=r1503-f310c724dd69";
+import { stormwheelPoseDefaults, stormFrontCentre, stormFrontMemo } from "./stormwheel-moves.js?v=r1503-f310c724dd69";
 
 const TAU = Math.PI * 2, U = STORMWHEEL, F = STORMWHEEL_FORM;
 // An original palette: slate and soot for the cloud, steel-blue rain, ice blues and white for the heart, a pale gold-white for the bolts,
@@ -42,6 +42,9 @@ export const STORMWHEEL_VIEW = Object.freeze({ lift: .55, portrait: .3, reach: 5
   // the Hailheart (the first design's gem, cut like a jewel): its height (of its width), the table facet (of its radius), how clear
   // its glass is, the storm inside (its turn, radians a second; cloud puffs round its eye)
   gem: Object.freeze({ tall: 1.2, table: .5, glass: .55, swirl: 1.3, puffs: 6 }),
+  // a hailstone (release 1503: glass, matching the heart's half-clear look): its body's faint tint behind the glass (`body`), its
+  // facets at `glass` (the heart's), its table clearest (`table`), its cut's lit edges (`edge`, white) round a pale rim (`rim`)
+  hail: Object.freeze({ body: .18, glass: .55, table: .3, edge: .6, rim: .9 }),
   whirl: Object.freeze({ height: 4.4, bands: 6, embers: 12 }), cloud: Object.freeze({ lobes: 4 }) });
 const ZK = STORMWHEEL_VIEW.lift, POSE = createStormwheelPose(), GPOSE = createStormwheelPose(), SX = { x: 0, y: 0 };
 let S_ = 1, OX = 0, OY = 0; const FLY = { x: 0, y: 0, z: 0 };
@@ -110,13 +113,18 @@ function arc(ctx, x0, y0, x1, y1, s, seed) {
     for (let i = 1; i < 5; i++) { const f = i / 5, j = Math.sin(seed * 5.1 + i * 9.7) * s * .14; ctx.lineTo(x0 + (x1 - x0) * f - (y1 - y0) / (Math.hypot(x1 - x0, y1 - y0) || 1) * j, y0 + (y1 - y0) * f + (x1 - x0) / (Math.hypot(x1 - x0, y1 - y0) || 1) * j); }
     ctx.lineTo(x1, y1); ctx.stroke(); }
 }
-// a hailstone: a small cut gem of ice: a hexagon round its own turn, a table facet, lit facets above and shadowed below, a glint
-const HG = new Float32Array(12);
-function drawHail(ctx, h, s, k = 1) { const c = scr(h.x, h.y, h.z), r = F.hail * s * k, x = c.x, y = c.y, sp = (h.x + h.y) * 1.7;
-  for (let i = 0; i < 6; i++) { const a = sp + i * TAU / 6; HG[i * 2] = x + Math.cos(a) * r; HG[i * 2 + 1] = y + Math.sin(a) * r * 1.15; }
-  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, lit = Math.cos(sp + i * TAU / 6 + TAU / 12 - 2.4); ctx.fillStyle = FACET[lit > .4 ? 6 : lit > 0 ? 5 : lit > -.5 ? 4 : 3]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(HG[i * 2], HG[i * 2 + 1]); ctx.lineTo(HG[j * 2], HG[j * 2 + 1]); ctx.closePath(); ctx.fill(); }
-  ctx.fillStyle = A.hail; ctx.beginPath(); ctx.moveTo(x - r * .4, y - r * .2); ctx.lineTo(x, y - r * .5); ctx.lineTo(x + r * .4, y - r * .2); ctx.lineTo(x + r * .3, y + r * .25); ctx.lineTo(x - r * .3, y + r * .25); ctx.closePath(); ctx.fill(); // the table
+// a hailstone: a small cut gem of glass (release 1503, as the heart's half-clear look): a hexagon round its own turn, a faint tint
+// behind half-clear facets (lit above, shadowed below), its table clearest, its cut's edges lit white round a pale rim, a glint
+const HG = new Float32Array(12), HT = new Float32Array(12);
+function drawHail(ctx, h, s, k = 1) { const c = scr(h.x, h.y, h.z), r = F.hail * s * k, x = c.x, y = c.y, sp = (h.x + h.y) * 1.7, V = STORMWHEEL_VIEW.hail, a0 = ctx.globalAlpha;
+  for (let i = 0; i < 6; i++) { const a = sp + i * TAU / 6; HG[i * 2] = x + Math.cos(a) * r; HG[i * 2 + 1] = y + Math.sin(a) * r * 1.15; HT[i * 2] = x + Math.cos(a) * r * .45; HT[i * 2 + 1] = y - r * .12 + Math.sin(a) * r * .45 * 1.15; }
+  ctx.fillStyle = rp(ICE, V.body); gemPath(ctx, HG); ctx.fill(); // the glass's faint body: what lies behind it shows through
+  ctx.globalAlpha = a0 * V.glass;
+  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, lit = Math.cos(sp + i * TAU / 6 + TAU / 12 - 2.4); ctx.fillStyle = FACET[lit > .4 ? 6 : lit > 0 ? 5 : lit > -.5 ? 4 : 3]; ctx.beginPath(); ctx.moveTo(HG[i * 2], HG[i * 2 + 1]); ctx.lineTo(HG[j * 2], HG[j * 2 + 1]); ctx.lineTo(HT[j * 2], HT[j * 2 + 1]); ctx.lineTo(HT[i * 2], HT[i * 2 + 1]); ctx.closePath(); ctx.fill(); }
+  ctx.globalAlpha = a0 * V.table; ctx.fillStyle = A.hail; gemPath(ctx, HT); ctx.fill(); ctx.globalAlpha = a0; // the table, clearest
+  ctx.strokeStyle = rp(WHITE, V.edge); ctx.lineWidth = Math.max(1, s * .012); ctx.beginPath(); for (let i = 0; i < 6; i++) { ctx.moveTo(HG[i * 2], HG[i * 2 + 1]); ctx.lineTo(HT[i * 2], HT[i * 2 + 1]); } ctx.stroke(); gemPath(ctx, HT); ctx.stroke();
   ctx.strokeStyle = FACET[1]; ctx.lineWidth = Math.max(1, s * .018); gemPath(ctx, HG); ctx.stroke();
+  ctx.strokeStyle = rp(ICE, V.rim); ctx.lineWidth = Math.max(1, s * .009); gemPath(ctx, HG); ctx.stroke();
   ctx.fillStyle = A.heartCore; ctx.beginPath(); ctx.arc(x - r * .35, y - r * .55, r * .16, 0, TAU); ctx.fill(); }
 // a puff over her (as drawn: its lift taken off) is thinned to `thin`, so she is never lost under the cloud
 let PX = NaN, PY = NaN;

@@ -15,10 +15,10 @@
 // a very rare Wardrobe cache or a hunted one (it is in the caches' pools, cosmetics.ts cacheSkin), or a Psychic Crystal defeat
 // (CRYSTAL_MASK_DROP: any defeat, any number of times, `chance` each, and sure by the `pity`th). Once owned neither gives it again.
 // Save: the defeats rolled, save.wayfarer.cosmetics.maskRolls (additive at schema 14, normalised by cosmetics.ts ensureCosmetics).
-import { hashSeed } from './random.js?v=r1501-545f70bf2e64';
-import { bodyLook, wornSkin, ownsSkin, grantSkin, ensureCosmetics, skinToneVec, cosmetic, headOverGear } from './cosmetics.js?v=r1501-545f70bf2e64';
-import { isSkullClamp } from './items.js?v=r1501-545f70bf2e64';
-import { bossHelmetByKit } from './boss-helmet-looks.js?v=r1501-545f70bf2e64'; import { helmetFrameKit } from './boss-helmet-kits.js?v=r1501-545f70bf2e64'; // the boss helmets (2026-12-27)
+import { hashSeed } from './random.js?v=r1503-f310c724dd69';
+import { bodyLook, wornSkin, ownsSkin, grantSkin, ensureCosmetics, skinToneVec, cosmetic, headOverGear } from './cosmetics.js?v=r1503-f310c724dd69';
+import { isSkullClamp } from './items.js?v=r1503-f310c724dd69';
+import { bossHelmetByKit } from './boss-helmet-looks.js?v=r1503-f310c724dd69'; import { helmetFrameKit } from './boss-helmet-kits.js?v=r1503-f310c724dd69'; // the boss helmets (2026-12-27)
 
 export const CRYSTAL_MASK_SKIN = 'crystal-mask:head';
 // The Psychic Crystal's drop (Tim 2026-12-24: "about fourteen defeats"): `chance` a defeat (7%: half of journeys have it by the
