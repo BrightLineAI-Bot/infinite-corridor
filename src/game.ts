@@ -5487,7 +5487,7 @@ export class Game {
     if (this.fall || this.glide || this.plunge || this._fatalFallPending === true) return true;
     const left = (this.jumpUntil || 0) - now; if (left > 0 && left <= AIRBORNE_HOLD.jumpMs) return true;
     if (this.droneLift && this.outdoorLift()) return true;
-    const q = rt?.droneLift; return !!q && this.outdoorLift() && (this.area === "overworld" ? q.area !== "dungeon" : this.validGroveLift(q)) && this.droneLiftAllowed() && ["base", "z", "vz"].every(k => Number.isFinite(Number(q[k])));
+    const q = rt?.droneLift; return !!q && this.outdoorLift() && (this.area === "overworld" ? q.area !== "dungeon" : this.validLevelsLift(q)) && this.droneLiftAllowed() && ["base", "z", "vz"].every(k => Number.isFinite(Number(q[k])));
   }
   // QA 926: standing on a roof deck at its edge (feet past it, the box still over its walls) is not stranded either; the same test
   // a reload makes (resumeDeckEdge), so a pause never drops the Wayfarer off the roof.
@@ -6449,8 +6449,9 @@ export class Game {
   wallClingReady(now) {
     const p = this.player;
     if (!hasEcho(this.save, "wildStego") || !(p.hp > 0) || (this.area !== "overworld" && this.area !== "dungeon")) return false;
-    // The drone out or the robot on: their own Jump and move win, and nothing clings.
-    if (this.mechUp() || this.droneUp() || this.glide || this.droneLift || this.mechBoosting || this.mountRide() || this.swimming || aboard(this.save) || this.map?.underwater || this.traversal || this.fallen) return false;
+    // The robot or the suit on: its own held Jump (the booster) wins, and nothing clings. The drone beside her does not stop it
+    // (WALL_CLING.withDrone): a Jump into a wall holds it; a drone lift in flight never does (droneLift below).
+    if (this.mechUp() || (!WALL_CLING.withDrone && this.droneUp()) || this.glide || this.droneLift || this.mechBoosting || this.mountRide() || this.swimming || aboard(this.save) || this.map?.underwater || this.traversal || this.fallen) return false;
     return !(now < (p.dodgeUntil || 0)) && !(now < (p.heldUntil || 0)) && !(now < (p.stunnedUntil || 0));
   }
   // Is tile t a surface a hold can take, for a body at height `base`? A solid tile (not water, lava, a drop or a star-void), a
@@ -6460,7 +6461,7 @@ export class Game {
     if (!t || t.towerAir || t.pentagon && (t.pentParapet || !WALL_CLING.pentagon.grip.includes(t.pentagon))) return false;
     if (t.blocked) return !LETHAL_KINDS.has(t.kind) && !DEEP_WATER.includes(t.kind) && !isMarineTile(t) && !/water|ocean|sea|pool|void|chasm|vent/i.test(String(t.kind || ""));
     if (t.encSides?.length || (["shackWall", "districtWall"].includes(t.structure) && t.wallSides?.length)) return true;
-    if (LETHAL_KINDS.has(t.kind) || (t.slope && !(WALL_CLING.treeWood && t.canopy && !groveDescent(this.map)))) return false; // WALL_CLING.treeWood: a great tree's wood is all ramps, so its faces count (two levels or more over her, as any ground); a descending grove keeps the old rule
+    if (LETHAL_KINDS.has(t.kind) || (t.slope && !WALL_CLING.rampFaces)) return false; // WALL_CLING.rampFaces: a ramp two levels or more over her is a face like any ground (a great tree's wood is all ramps)
     return (t.elev || 0) >= Math.floor(base + 1e-6) + 2;
   }
   // The wall the box meets a little way along (nx, ny) from where it stands, for a body at height `base`: the index of the first
@@ -8628,12 +8629,14 @@ export class Game {
     const z = Math.max(high, below); if (this.droneRoofCap(z) != null) { if (!held) this.message = DRONE_LIFT.roofed; return false; } // under a roof: no lift
     this.droneLift = { base: Math.max(this.jumpFrom ?? below, below, fall ? Math.floor(fall.z + 1e-6) - DRONE_LIFT.max : -Infinity), z, vz: 0 }; this.mechSpent = false; this.fall = null; this.message = DRONE_LIFT.engage; return true;
   }
-  droneLiftAllowed() { return this.area === "overworld" || (this.area === "dungeon" && (interiorTerrain(this.map) || this.groveLift())); }
-  // DRONE_LIFT.grove (Tim, 2026-12-28: "I got the drone, tried to fly up, and it doesn't take me where I want to go"): a Grove Ascent
-  // is a great tree's ground, so the drone lifts there as on the open world's trees (its tile heights, decks and integer skyAir), in an
-  // ascent only: a descent keeps the glider off, and the drone's catch and safe descent would carry her from the crown to the floor.
-  groveLift() { return DRONE_LIFT.grove === true && this.area === "dungeon" && !!this.map?.groveAscent && !groveDescent(this.map); }
-  outdoorLift() { return this.area === "overworld" || this.groveLift(); } // the lift on the open world's rules (a grove's included)
+  droneLiftAllowed() { return this.area === "overworld" || (this.area === "dungeon" && (interiorTerrain(this.map) || this.levelsLift())); }
+  // DRONE_LIFT.levels (Tim, 2026-12-28: "I got the drone, tried to fly up, and it doesn't take me where I want to go"; then "the drone
+  // and rig climbing should work all the time... in the descending groves as well"): every crossing whose ground has height levels
+  // (a Grove Ascent either way, the wilds, canyons, the Underlands, arenas: fallFloor's maps that are not interior heightfields) lifts
+  // as the open world does (its tile heights, decks and integer skyAir). Not underwater, not an old flat interior (fallFloor), and
+  // never a Pentagon's map (its fizzle). The fizzle zones (DRONE_FIZZLE) hold in these maps as on the open world.
+  levelsLift() { return DRONE_LIFT.levels === true && this.area === "dungeon" && !!this.map && !interiorTerrain(this.map) && fallFloor(this.map) && !this.map.landscape?.pentagon; }
+  outdoorLift() { return this.area === "overworld" || this.levelsLift(); } // the lift on the open world's rules (a grove's and every levelled crossing's included)
   // Lowest local roof over the footprint. Walls still stop moveAxis; this only
   // keeps an airborne body from travelling sideways through a descending roof.
   interiorLiftCeiling(x = this.player.x, y = this.player.y) {
@@ -8664,9 +8667,9 @@ export class Game {
     return q.base >= 0 && q.base <= maxBase && q.z >= ground - 1e-6 && q.z <= q.base + DRONE_LIFT.max + 1e-6
       && q.z <= ceiling + 1e-6 && (q.z <= Math.max(ground, this.towerDroneCap()) + 1e-6 || q.vz < 0) /* tall towers: over the cap only while it sinks */ && q.vz <= DRONE_LIFT.rise && Math.abs(q.vz) <= 100;
   }
-  // A saved lift in a Grove Ascent: the same grove (its id and level), within the lift's own reach over its base.
-  validGroveLift(q) {
-    if (!this.groveLift() || !q || q.area !== "dungeon" || q.areaId !== this.areaId() || q.levelId !== String(this.map.levelId || "root") || !this.droneUp()) return false;
+  // A saved lift in a levelled crossing (DRONE_LIFT.levels): the same crossing (its id and level), within the lift's own reach over its base.
+  validLevelsLift(q) {
+    if (!this.levelsLift() || !q || q.area !== "dungeon" || q.areaId !== this.areaId() || q.levelId !== String(this.map.levelId || "root") || !this.droneUp()) return false;
     if (!["base", "z", "vz"].every(k => Number.isFinite(q[k]))) return false;
     return q.base >= 0 && q.z >= q.base - 1e-6 && q.z <= q.base + DRONE_LIFT.max + DRONE_LIFT.catchClimb + 1e-6 && q.vz <= DRONE_LIFT.rise && Math.abs(q.vz) <= 100;
   }
@@ -8675,7 +8678,7 @@ export class Game {
     if (!q || !this.droneLiftAllowed() || !["base", "z", "vz"].every(k => Number.isFinite(Number(q[k])))) return false;
     const { area: _area, areaId: _areaId, levelId: _levelId, ...metadata } = q;
     const lift = { ...metadata, base: Number(q.base), z: Number(q.z), vz: Number(q.vz) };
-    if (this.groveLift()) { if (!this.validGroveLift(q)) return false; this.skyAir = Math.floor(lift.z + 1e-6); if (!(this.jumpUntil > now)) this.jumpUntil = now + 140; } // DRONE_LIFT.grove: kept on its grove, then the open world's rules
+    if (this.levelsLift()) { if (!this.validLevelsLift(q)) return false; this.skyAir = Math.floor(lift.z + 1e-6); if (!(this.jumpUntil > now)) this.jumpUntil = now + 140; } // DRONE_LIFT.levels: kept on its crossing, then the open world's rules
     else if (this.area === "dungeon") {
       if (!this.validInteriorLift(q)) return false;
       this.skyAir = lift.z;
@@ -8699,7 +8702,7 @@ export class Game {
     L.vz = Math.min(D.rise, L.vz + ((thrust ? D.thrust : 0) - D.gravity) * dt); if (settle) L.vz = Math.max(-D.safeDescent, L.vz); L.z += L.vz * dt;
     if (L.z >= top) { L.z = top; if (thrust || interiorTerrain(this.map)) L.vz = Math.min(0, L.vz); } // the top: it hovers there while Jump is held
     if (L.z <= ground) { if (L.vz < 0 && !thrust) { this.endDroneLift(now, ground); return; } L.z = ground; L.vz = Math.max(0, L.vz); }
-    this.jumpUntil = Math.max(this.jumpUntil || 0, now + 140); this.skyAir = this.area === "dungeon" && !this.groveLift() ? L.z : Math.floor(L.z + 1e-6);
+    this.jumpUntil = Math.max(this.jumpUntil || 0, now + 140); this.skyAir = this.area === "dungeon" && !this.levelsLift() ? L.z : Math.floor(L.z + 1e-6);
   }
   // DRONE_LIFT.catchClimb (Tim, 2026-12-22: "the drone is the one that arrests your flight, can take you up in a different direction, and prevents
   // fall damage if you boost it"): a catch stops the fall at once (vertical speed 0, the fall gone, nothing charged for it), and the lift it starts
@@ -16028,7 +16031,7 @@ export class Game {
       return;
     }
     const width = mapWidth(this.map, this.area);
-    if (this.droneLift && this.area === "overworld") { const zone = droneForbiddenAt(this.map, width, nx, ny); if (zone) this.droneFizzle(zone, now); } // the drone fizzle: the lift ends here, and the step below lands it
+    if (this.droneLift && this.outdoorLift()) { const zone = droneForbiddenAt(this.map, width, nx, ny); if (zone) this.droneFizzle(zone, now); } // the drone fizzle: the lift ends here, and the step below lands it
     // FALL: one step of a fall in the air (a jump holds its height until it ends: the fall goes on from there). A step into the air,
     // or a frame still in it, crosses whatever is below without stepping on it: lethal ground is judged where the fall comes down.
     const fallNow = this.fall && !gliding && !sailing && this.fallApplies() && !(now < (this.jumpUntil || 0)) ? this.fall : null, fallZ0 = fallNow ? fallNow.z : NaN;

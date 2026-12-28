@@ -325,11 +325,14 @@ for (const [id, P] of Object.entries(BEAST_PASSIVES)) ECHOES[id] = { name: P.nam
 // The kick pops the Wayfarer a little off the wall (`kick.firm` ms) so the stick, held into the wall, brings them back to it.
 // The Pentagon's outer walls (Tim, 2026-11-13: cling to its outside walls, up to a balcony; never its roof): `pentagon`.
 export const WALL_CLING = {
-  // A great tree's wood (Tim, 2026-12-28: "Stegosaur's Grip and the Strider Rig... not letting me climb the tree"): every tile of a
-  // great tree (the open world's and a Grove Ascent's) is a ramp (`slope`), and ramps were never a face, so nothing of a tree could be
-  // held. With `treeWood` a tree's wood (`canopy`) two levels or more over her is a face like any ground (game.ts clingSurface). Not in a
-  // descending Grove Ascent, whose crown-to-floor danger stays (the climb's slide would carry her down the trunk unhurt).
-  treeWood: true,
+  // Any vertical face (Tim, 2026-12-28: "Stegosaur's Grip and the Strider Rig... not letting me climb the tree"; then "Stegosaur's Grip
+  // should basically work on any vertical surface"): ramps (`slope`) were never a face, and every tile of a great tree is one, so
+  // nothing of a tree (nor a ramp rising like a wall) could be held. With `rampFaces` a ramp two levels or more over her is a face like
+  // any ground (game.ts clingSurface), in every area and either way through a grove. The deliberate bans stay (clingBarred: a Great
+  // Castle, a sealed tower, a Pentagon but its outer faces; no hold inside a house; the Pentagon's cap).
+  rampFaces: true,
+  // `withDrone`: the drone up beside her does not stop a hold (game.ts wallClingReady); a drone lift in flight never takes one.
+  withDrone: true,
   // The stick (or a kick) pushed at least this much on its main axis takes hold.
   push: .5,
   // And the main axis at least this share of the push: a run along a wall never grabs it.

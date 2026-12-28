@@ -16,6 +16,7 @@ import { GROVE_ASCENT } from '../src/grove-ascent.ts';
 import { DRONE_LIFT } from '../src/vehicle-gates.ts';
 import { STRIDER_RIG } from '../src/strider-rig.ts';
 import { roofDeckIndex } from '../src/roof-decks.ts';
+import { DINO_WILDS } from '../src/dino-wilds.ts';
 
 const W = 32, HZ = 60, DT = 1000 / HZ, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // A Game in a generated grove of the given direction: the rig ridden, Stegosaur's Grip set, the drone up with a full charge.
@@ -88,7 +89,7 @@ test('with the drone up a held Jump on the rig\'s climb is no lift, and a second
 test('the drone lifts her in an ascending grove: up its full lift over where she jumped, carried where the stick points, in both views', () => {
   for (const cv of [false, true]) {
     const g = grove('TREE-DRONE-1', 'ascent', { rig: false }), d = driver(g), p = g.player, open = openFloor(g.map); p.x = open.x; p.y = open.y - .25; d.hold(200);
-    assert.ok(g.droneLiftAllowed() && DRONE_LIFT.grove === true, 'the drone may lift in an ascent');
+    assert.ok(g.droneLiftAllowed() && DRONE_LIFT.levels === true, 'the drone may lift in a grove');
     const yaw = Math.PI / 4; if (cv) g.stickYaw = () => yaw; // Close View hands the update a stick already turned by its camera (close-view.ts closeViewSteer)
     const sx = Math.cos(yaw), sy = Math.sin(yaw), x0 = p.x, y0 = p.y, l0 = g.playerLevel();
     d.go(0, 0, true, true); for (let i = 0; i < 6; i++) d.go(0, 0); d.go(0, 0, true, true);
@@ -124,7 +125,7 @@ test('over the canopy\'s top deck the drone lifts her its full height over it, f
   }
 });
 
-test('a lift in a grove resumes exactly after a save; a descending grove keeps its old rules (no lift, no hold on tree wood)', () => {
+test('a lift in a grove resumes exactly after a save', () => {
   const g = grove('TREE-DRONE-1', 'ascent', { rig: false }), d = driver(g);
   d.go(0, 0, true, true); for (let i = 0; i < 6; i++) d.go(0, 0); d.go(0, 0, true, true); for (let i = 0; i < 20; i++) d.go(.6, .3, false, true);
   assert.ok(g.droneLift && g.droneLift.vz > 0, 'climbing');
@@ -134,10 +135,36 @@ test('a lift in a grove resumes exactly after a save; a descending grove keeps i
   assert.deepEqual([back.droneLift?.z, back.droneLift?.vz, back.droneLift?.base, back.player.x, back.player.y, back.save.mech.fuel], [g.droneLift.z, g.droneLift.vz, g.droneLift.base, g.player.x, g.player.y, g.save.mech.fuel]);
   const db = driver(back, d.now()); for (let i = 0; i < 40; i++) { d.go(.6, .3, false, i < 20); db.go(.6, .3, false, i < 20);
     assert.equal(!!back.droneLift, !!g.droneLift); if (g.droneLift) assert.ok(Math.abs(back.droneLift.z - g.droneLift.z) < 1e-12); assert.ok(Math.abs(back.player.x - g.player.x) < 1e-12); }
-  // a descent: the glider is off there, and the drone's catch and safe descent would carry her from the crown to the floor
+});
+
+// Tim, 2026-12-28 (his answers): "the drone and rig climbing should work in the descending groves as well"; "the rig should be able to
+// climb basically everything"; "Stegosaur's Grip should basically work on any vertical surface". The deliberate bans stay.
+test('a descending grove: the drone lifts and the rig climbs its wood, as in an ascent (the glider stays off)', () => {
   const down = grove('TREE-DRONE-1', 'descent');
-  assert.equal(down.droneLiftAllowed(), false, 'no lift in a descent');
-  const c = woodFaces(down.map, 2, 30)[0]; if (c) assert.equal(down.clingSurface(down.map.tiles[c.ty * W + c.tx], 0), false, 'tree wood is no face in a descent');
+  assert.ok(down.droneLiftAllowed() && !down.glideArea(), 'the lift flies; the glider is still off');
+  const d = driver(down), l0 = down.playerLevel(); d.go(0, 0, true, true); for (let i = 0; i < 6; i++) d.go(0, 0); d.go(0, 0, true, true);
+  let hi = 0; for (let i = 0; i < 90; i++) { d.go(0, 0, false, true); hi = Math.max(hi, down.playerLevel()); }
+  assert.ok(Math.abs(hi - (l0 + DRONE_LIFT.max)) < 1e-9, `full lift in a descent (${hi})`);
+  const faces = woodFaces(grove('TREE-RIG-3', 'descent').map, 2, 7); assert.ok(faces.length > 0);
+  for (const c of [faces[0], faces[faces.length - 1]]) { const g = grove('TREE-RIG-3', 'descent'), r = climb(g, c, false); assert.ok(r.grabbed, 'grabs the wood'); assert.equal(r.level, c.elev, 'tops out on it'); }
+});
+
+test('the Grip and the rig take any face two levels or more over her (a ramp too, the drone up or not); the deliberate bans hold', () => {
+  const g = grove('TREE-RIG-1'), base = 0;
+  const ramp = { kind: 'ashMoss', elev: 3, slope: true, blocked: false };
+  assert.ok(g.clingSurface(ramp, base), 'a ramp rising like a wall is a face');
+  assert.ok(!g.clingSurface({ ...ramp, elev: 1 }, base), 'one level up is a step, not a face');
+  assert.ok(g.clingSurface({ kind: 'petrifiedCage', blocked: true, elev: 0 }, base), 'a wall is a face');
+  assert.ok(!g.clingSurface({ kind: 'castleWall', blocked: true, towerAir: true }, base), 'a sealed tower\'s air never');
+  assert.ok(!g.clingSurface({ kind: 'pentWall', blocked: true, pentagon: 'roof' }, base), 'a Pentagon tile that is not its outer face never');
+  assert.ok(!g.clingSurface({ kind: 'lava', blocked: false, elev: 9 }, base), 'lethal ground never');
+  assert.ok(!g.clingSurface({ kind: 'deepWater', blocked: true, elev: 0 }, base), 'water is no face');
+  // the plain Grip, not riding, the drone up: a Jump into tree wood holds it
+  const h = grove('TREE-RIG-1', 'ascent', { rig: false }), c = woodFaces(h.map, 3, 7)[0], d = driver(h), p = h.player;
+  assert.ok(h.droneUp());
+  p.x = c.x - c.dx * .3; p.y = c.y - .25 - c.dy * .3; d.hold(150); d.hold(500, c.dx, c.dy); d.go(c.dx, c.dy, true);
+  for (let i = 0; i < 20 && !h.wallCling; i++) d.go(c.dx, c.dy);
+  assert.ok(h.wallCling && !h.wallCling.climb && h.wallCling.lifted, 'the Grip holds the tree, the drone beside her');
 });
 
 test('the rig\'s top-out onto a ledge resumes with its ledge after a save', () => {
@@ -172,4 +199,22 @@ test('the rig never tops out onto a crown but from its last step: it holds there
   d.hold(1500);
   assert.ok(hi > E, 'climbed past the crown\'s height'); assert.equal(g.playerLevel(), E - 3, 'never onto the crown: back on the ledge');
   assert.ok(p.hp >= hp0 && !g.fall, 'unhurt');
+});
+
+// "Make the drone lift work in every area that has height levels": a Bonewild (dino-wilds.ts) is a crossing on world ground with real
+// levels, so the drone lifts there as on the open world, and the lift resumes exactly after a save.
+test('the drone lifts in a levelled crossing that is no grove (a Bonewild), and resumes exactly', () => {
+  const s: any = freshSave(); s.seed = 'LEVELS-1'; const id = 'dungeon:LEVELS-1:g1:9:7:dungeon-gate';
+  const h: any = dungeonHistory(s, id); h.dinoWilds = DINO_WILDS.version; h.dinoBiome = 'plain'; h.generatorVersion = 5;
+  s.mech = { built: true, active: true, plate: 1000, fuel: 3, cooldown: 0, mode: 'drone', healCd: 0, rocketCd: 0 };
+  const g: any = new Game(s, 0); g.rx = 9; g.ry = 7; g.loadArea('overworld', false);
+  s.session.dungeonReturn = { rx: 9, ry: 7, x: 16, y: 16 }; s.session.activeDungeonId = id; g.loadArea('dungeon'); g.player.x = g.map.entry.x; g.player.y = g.map.entry.y; g.settleArrival(); g.enemies = [];
+  assert.ok(g.map.dinoWilds && !g.map.groveAscent && g.levelsLift() && g.droneLiftAllowed(), 'a Bonewild lifts');
+  const d = driver(g), l0 = g.playerLevel(); d.go(0, 0, true, true); for (let i = 0; i < 6; i++) d.go(0, 0); d.go(0, 0, true, true);
+  for (let i = 0; i < 20; i++) d.go(0, 0, false, true);
+  assert.ok(g.droneLift && g.droneLift.vz > 0 && g.playerLevel() > l0 + .5, 'rising');
+  const snap = migrateSave(JSON.parse(JSON.stringify(g.exportSnapshot(d.now())))), back: any = new Game(snap, d.now()); back.enemies = [];
+  assert.deepEqual([back.droneLift?.z, back.droneLift?.vz, back.player.x, back.player.y], [g.droneLift.z, g.droneLift.vz, g.player.x, g.player.y]);
+  const db = driver(back, d.now()); let hi = 0; for (let i = 0; i < 90; i++) { d.go(0, 0, false, true); db.go(0, 0, false, true); hi = Math.max(hi, g.playerLevel()); assert.ok(Math.abs(back.playerLevel() - g.playerLevel()) < 1e-12); }
+  assert.ok(Math.abs(hi - (l0 + DRONE_LIFT.max)) < 1e-9, `its full lift (${l0} -> ${hi})`);
 });
