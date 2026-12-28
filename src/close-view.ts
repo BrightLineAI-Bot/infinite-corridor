@@ -2758,7 +2758,7 @@ function riftAimRing(ctx, g) {
 // AIM_TAP: the spot tapped, when the aim was met short of it (`ax`, `ay`, away from the reticle): a small red ring on its surface and
 // a dashed line from it to the reticle, so the clamp shows. No allocation.
 function tapMark(ctx, g, P) {
-  const ax = Number(P.ax), ay = Number(P.ay); if (!Number.isFinite(ax) || !Number.isFinite(ay) || Math.hypot(ax - P.x, ay - P.y) < .3) return;
+  const ax = Number(P.ax), ay = Number(P.ay); if (!Number.isFinite(ax) || !Number.isFinite(ay) || hypot2(ax - P.x, ay - P.y) < .3) return;
   const z = drawnTop(g.map, ax, ay), z1 = Number.isFinite(P.level) ? levelSurfaceZ(g.map, P.x, P.y, P.level) : drawnTop(g.map, P.x, P.y);
   ctx.globalAlpha = .9; ctx.strokeStyle = AIM_RETICLE.bad; ctx.lineWidth = AIM_RETICLE.width * .75; worldRing(ctx, ax, ay, z + .02, AIM_RETICLE.inner);
   const a = project(ax, ay, z + .02); if (!a) return; const sx = a.sx, sy = a.sy, b = project(P.x, P.y, z1 + .02); if (!b) return;
