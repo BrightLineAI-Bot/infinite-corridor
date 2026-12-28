@@ -2068,7 +2068,7 @@ function drawMap() {
         for (const [n,site] of displaySites.entries()) {
           const sx = detailed?x + Math.max(0.1, Math.min(0.9, (site.x + .5) / 32)) * cell:x+cell*(.32+(n%3)*.18),
             sy = detailed?y + Math.max(0.1, Math.min(0.9, (site.y + .5) / 32)) * cell:y+cell*(.42+Math.floor(n/3)*.2);
-          drawAtlasSite(atlasSiteKind(site), sx, sy, Math.max(3, Math.min(9, cell * .095)));
+          { const unlit = site.kind === "checkpoint" && !save.checkpoints?.[key]; if (unlit) { mctx.save(); mctx.globalAlpha = .45; } drawAtlasSite(atlasSiteKind(site), sx, sy, Math.max(3, Math.min(9, cell * .095))); if (unlit) mctx.restore(); } // the Wayglass repair: a Wayglass not lit yet is drawn faint
           if (detailed && mapView.zoom >= 2.2) labelSites.push({name:site.name,x:sx,y:sy});
         }
         if(labelSites.length)drawAtlasLabels(labelSites,{left:x+2,top:y+2,right:x+cell-2,bottom:y+cell-2},Math.max(8,5*mapView.zoom));
@@ -2212,8 +2212,16 @@ function drawAtlasWorld(w,h,cell,signals){
     mctx.fillStyle="#cdb8ff";mctx.font="11px monospace";mctx.fillText(`Relays · ${world.relays?.count||0} waiting · ${answered.length} answered`,10,16)}
   // Fixed-size markers: Wayglasses and towns once there is room, signals, the waypoint, the compass target, the last death, you.
   const dot=(rx,ry,r,fill,stroke)=>{const[x,y]=at(rx,ry);if(x<-20||y<-20||x>w+20||y>h+20)return;drawAtlasDot(mctx,x,y,r,fill,stroke)};
-  if(world&&cell>=3)for(const g of world.places)for(const p of g.places){if(p.kind==="checkpoint"){if(atlasLayers.wayglasses)dot(p.rx,p.ry,4,ATLAS_DOTS.wayglass)}else if((p.kind==="hamlet"||p.kind==="refuge")&&atlasLayers.sites)dot(p.rx,p.ry,4,ATLAS_DOTS.town);else if(p.kind==="architecturalDistrict"&&atlasLayers.sites)dot(p.rx,p.ry,4,ATLAS_DOTS.district)}
+  if(world&&cell>=3)for(const g of world.places)for(const p of g.places){if((p.kind==="hamlet"||p.kind==="refuge")&&atlasLayers.sites)dot(p.rx,p.ry,4,ATLAS_DOTS.town);else if(p.kind==="architecturalDistrict"&&atlasLayers.sites)dot(p.rx,p.ry,4,ATLAS_DOTS.district)}
   if(world&&atlasLayers.sites)for(const[rx,ry]of world.crossings){const[x,y]=at(rx,ry);if(x<-8||y<-8||x>w+8||y>h+8)continue;drawWorldCrossing(mctx,x,y,Math.max(4.5,Math.min(7,cell*.45)))} // crossings, glass kilns and arenas
+  // The Wayglass repair (2026-12-28, Tim: "I'm not able to see them"): Wayglasses are drawn however far out the view is (towns
+  // and districts still wait for room), each lit one (save.checkpoints, Crown Rests too) a cyan dot and one not lit yet a hollow
+  // cyan ring. Before, none was drawn below 3 pixels a section (a journey hundreds of sections across opened with no Wayglass on
+  // it), and lit and unlit looked the same. Drawn over the crossings' triangles, which zoomed out cover a section's
+  // neighbours.
+  if(world&&atlasLayers.wayglasses){const lit=save.checkpoints||{},r=cell>=3?4:3,town=atlasLayers.sites&&cell>=3;
+    for(const g of world.places)for(const p of g.places)if(p.kind==="checkpoint"&&!lit[`${p.rx},${p.ry}`])dot(p.rx,p.ry,r-.5,null,ATLAS_DOTS.wayglass);
+    for(const c of Object.values(lit))if(Number.isFinite(c?.rx)&&Number.isFinite(c?.ry)&&!(town&&c.rx===0&&c.ry===0))dot(c.rx,c.ry,r,ATLAS_DOTS.wayglass)}
   drawLinkedDungeons(w,h,cell);
   if(atlasLayers.signals)for(const s of signals)dot(s.targetRx,s.targetRy,2.5,ATLAS_DOTS.signal);
   if(atlasLayers.waypoints&&save.lastDeath){const[x,y]=at(save.lastDeath.rx,save.lastDeath.ry);drawDeathGlyph(mctx,x,y,5,save.lastDeath.valid===false)}
@@ -2327,7 +2335,7 @@ function showMapDetail(rx, ry, pick = true) { // pick: false when only the view 
   const readingId=readingAt(rx,ry),reading=readingKnown(save,readingId)?` · ${READINGS[readingId].name}${bookProgress(save,readingId).mastered?" (mastered)":""}`:""; // release 191: only Readings already heard
   const pent=pentagonOnSection(atlasPentagonList(),rx,ry),pentText=pent?` · ${pentagonAtlasText(pent)}`:""; // 2026-11-28: the Pentagon found here, and whether it is complete
   $("#mapDetail").textContent =
-    `Section ${rx}, ${ry}${reading} · ${s.terrain} terrain${sites}${pentText}${s.checkpoint ? " · checkpoint" : ""}${s.current ? " · current" : ""}${s.waypoint ? " · waypoint" : ""}${death}`;
+    `Section ${rx}, ${ry}${reading} · ${s.terrain} terrain${sites}${pentText}${s.checkpoint ? " · checkpoint" : (save.atlas?.[key]?.sites || []).some((q) => q?.kind === "checkpoint") ? " · Wayglass not lit: light it there to travel to it" : ""}${s.current ? " · current" : ""}${s.waypoint ? " · waypoint" : ""}${death}`;
   updateMapWaypointButton();
   updateMapTravelButton();
   return true;
