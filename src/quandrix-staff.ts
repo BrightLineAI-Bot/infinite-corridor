@@ -687,7 +687,8 @@ export function burstPresentation(f) {
 export function giantPresentation(h) {
   if (!h?.on || !Number.isFinite(h.x) || !Number.isFinite(h.y)) return null;
   const k = giantScale(h), q = h.view, tell = giantTell(h);
-  q.kind = h.mode === "creep" ? "quandrixGreatHand" : "quandrixGreatFist"; q.x = q.supportX = h.x; q.y = q.supportY = h.y; const kc = Math.min(4, k * QUANDRIX.giant.view.cv * (h.mode === "creep" ? 1 : .8)); // flying in clenched, a little smaller q.lift = .25 + .3 * kc;
+  q.kind = h.mode === "creep" ? "quandrixGreatHand" : "quandrixGreatFist"; q.x = q.supportX = h.x; q.y = q.supportY = h.y; const kc = Math.min(4, k * QUANDRIX.giant.view.cv * (h.mode === "creep" ? 1 : .8)); // flying in clenched, a little smaller
+  q.lift = .25 + .3 * kc; // its height off the ground (was stranded after the comment above, so the hands sat on the floor)
   q.yaw = Math.atan2(h.dy, h.dx); q.scale = kc; q.alpha = 1; // solid: a translucent model is dithered
   q.paletteMap = tell > 0 && (h.still || Math.sin((h.t || 0) * Math.PI * (QUANDRIX.giant.view.tellHz + 6 * tell)) > 0) ? GREAT_HAND_TELL : GREAT_HAND_MAPS[Math.round(giantFill(h) * QUANDRIX.giant.levels)];
   return q;

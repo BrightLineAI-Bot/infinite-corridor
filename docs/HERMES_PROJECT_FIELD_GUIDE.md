@@ -8,6 +8,12 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — the great hands' Close View lift
+
+**CODE:** `quandrix-staff.ts giantPresentation` sets `q.lift = .25 + .3 * kc` on its own line; in 1502 it sat after a `//` comment, so the lift was never written and the hands stood on the ground's surface. `mastery-great-hands.test.ts` asserts the lift.
+
+**BOUNDARY:** presentation only.
+
 ## Release 1503 — Stormwheel hailstones become glass; the Sidelong's struggle prompt removed
 
 **CODE (hailstones):** `close-view-beast-stormwheel.ts STORMWHEEL_CV.hailGem` (cut and cutLow as z/radius of the stone's size, rows and rowsLow, seg full 6 / balanced 6 / low 5, tip .34, phase .4, edges {z [0, .7], w .11, lift 1.04}, glint .36). Each hailstone's lit edges (girdle rim; table rim on full and balanced; channel 1, `heartLight`) and, on full and balanced, an eight-faced white glint (`glint`) are opaque; its glass facets are laid past the core mark with the Hailheart's (`gemFacets`, now taking rows, a turn `xf` and a phase; `gemStrip` takes the cut's radius and `xf`; `cutRadius`, `hailTurn`), so the beast renderer's glass pass (`close-view-beast-gl.ts`) draws them blended at the frame's `glass`, far faces first. Standard View: `stormwheel-render.ts STORMWHEEL_VIEW.hail` {body .18, glass .55, table .3, edge .6, rim .9}: `drawHail` paints a faint body, half-clear facets, a clearest table, white cut lines and a pale rim, and keeps its glint.
