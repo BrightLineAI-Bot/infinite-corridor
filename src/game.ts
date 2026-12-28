@@ -216,6 +216,7 @@ import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser, tuneCros
 import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.ts"; // their hooks: thin, one line each
 import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
 import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhaleLandHit, skyWhaleTick, skySeaTune, skySeaTick } from "./sky-whale-hooks.ts"; // its hooks: thin, one line each
+import { keelTick, keelLandHit } from "./lodestar-keel-hooks.ts"; // the Lodestar Keel (2026-12-28): its hooks, thin, one line each
 import { unfolderBounce, unfolderTick, unfolderRiftStep, unfolderSlain } from "./unfolder-hooks.ts"; // the Unfolder (Tim, 2026-12-26): its hooks, thin, one line each
 import { helmetMaterialDrop } from "./boss-helmets.ts"; // the boss helmets' materials on every kill (2026-12-27)
 import { bossMaterialDrop } from "./boss-skins.ts"; // boss materials on every kill, for the crafted armour skins (2026-12-27)
@@ -11995,6 +11996,7 @@ export class Game {
       if (e.croc) crocLandHit(this, e, actual, src); /* a crocodile: an eye hit surfaces it, a charged one flips or downs it, its window's extra (croc-hooks.ts) */
       if (isMeleeSource(src)) bruiserMeleeHit(this, e, actual, now); /* Closed Circuit, the Foundry Bailiffs' Echo: melee hits only (bruiser-echo.ts) */
       lemurLandHit(this, e, actual, now, isMeleeSource(src)); /* the lemurs: the troupe roused, a catch fumbled, a limbless donor's extra; Borrowed Limbs on melee hits (lemur-hooks.ts) */
+      keelLandHit(this, e, actual, now); /* Lodestone, the Lodestar Keel's Echo: every 5th hit pulls the foes round the one struck (lodestar-keel-hooks.ts) */
       skyWhaleLandHit(this, e, actual, now, src); /* Payload Bay, Thunderbelly's Echo: weapon and tool hits launch the loaded rockets and hurry the spells (sky-whale-echo.ts) */ }
     finally { if (rf) this._reflecting = false; }
     if (this.pactArmed && pactWeaponSource(src)) this.pactStrike(e, now); } // Heavenly Pact: the paid swing's strike lands with its first blow
@@ -16368,6 +16370,7 @@ export class Game {
     tickEchoes(this, dt, now, { x, y });
     skyWhaleTick(this, dt, now); // Payload Bay's rockets (sky-whale-echo.ts)
     belfryTick(this, dt, now); // the Wandering Belfry: her jump reaches its yoke; its breaks kept on its hunt; its toll heard next door (belfry-hooks.ts)
+    keelTick(this, dt, now); // the Lodestar Keel: her gear and her feet for its slope and pull; its pull felt next door; Lodestone's flashes (lodestar-keel-hooks.ts)
     unfolderTick(this, dt, now); // the Unfolder's cage holds her inside its standing walls; Fold's faces stamp (unfolder-hooks.ts)
     skySeaTick(this, now, this._skySeaRef || (this._skySeaRef = () => stalkerBaseVitals(this.save, characterStats(this.save)))); // Thunderbelly and the Aeromantle together: the hatch, the call, the rivals (sky-whale-hooks.ts)
     sunEchoTick(this, dt, now, { x, y }); // the Nova Lion: now and then, moving, a flamethrower pours at the nearest foe
