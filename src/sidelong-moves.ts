@@ -14,9 +14,11 @@
 // e.sdlFade (0..1 how much of it is there: a flight fades it), e.sdlStag (s it reels), e.sdlShriek (0..1 the ring's growth), e.sdlDark
 // (0..1 Lights Out), e.sdlSnuff (0..1 its wind-up), e.sdlFake (0..1 the false image) at e.sdlFakeX / e.sdlFakeY (e.sdlFakeSeen: she sees it), e.sdlArms (each: on,
 // mode 1 reach or 2 grasp, img 0 real or 1 false, root x / y, angle a, length len, extension k, grasp tip tx / ty), e.sdlHolding,
-// e.sdlMove.
+// e.sdlMove; the rework's e.sdlExposed (0..1 its body lying open), e.sdlExKind (1 Overreach: sprawled after its hands; 2 the Stoop: its
+// head in the mud), e.sdlStoop (0..1 the Stoop's wind-up: it steps in and rears), e.sdlStoopX / e.sdlStoopY (where its head comes down),
+// e.sdlFaceA / e.sdlFakeFaceA (which way each image faces, world angles). sidelong-rig.ts turns these into joints for both views.
 import { hashSeed } from "./random.ts";
-import { SIDELONG, SIDELONG_ATTACKS, SIDELONG_CAPS, SIDELONG_WEIGHTS, SIDELONG_CHOSEN, isSidelong } from "./sidelong.ts";
+import { SIDELONG, SIDELONG_ATTACKS, SIDELONG_CAPS, SIDELONG_WEIGHTS, SIDELONG_CHOSEN, SIDELONG_ARM, SIDELONG_VIEW, isSidelong } from "./sidelong.ts";
 
 const TAU = Math.PI * 2, U = SIDELONG, A_ = (id) => SIDELONG_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -48,17 +50,20 @@ function clearMarks(e) { const Fx = e.sdlFx; if (Fx) for (const q of Fx.marks) q
 export function clearSidelongPools(e) { const Fx = e.sdlFx; if (Fx) for (const k of ["marks", "bursts", "steps"]) for (const q of Fx[k]) q.on = false; if (Array.isArray(e.sdlArms)) for (const a of e.sdlArms) { a.on = false; a.k = 0; } }
 
 // ---------------------------------------------------------------- the pose contract's rest; the run record; a reload
-export const sidelongPoseDefaults = () => ({ sdlSeen: false, sdlCaught: 0, sdlFade: 1, sdlStag: 0, sdlShriek: 0, sdlDark: 0, sdlSnuff: 0, sdlFake: 0, sdlFakeX: 0, sdlFakeY: 0, sdlFakeSeen: false, sdlArms: null, sdlHolding: false, sdlMash: 0, sdlMove: null, sdlLookX: NaN, sdlLookY: NaN });
-const freshRun = () => ({ v: 1, move: null, phase: null, mt: 0, total: 0, seq: 0, cd: {}, gap: U.first, last: null, forced: null, againDone: false, fight: 0, side: 1, seenT: 0, hit: false, stag: 0, rest: 0,
+export const sidelongPoseDefaults = () => ({ sdlSeen: false, sdlCaught: 0, sdlFade: 1, sdlStag: 0, sdlShriek: 0, sdlDark: 0, sdlSnuff: 0, sdlFake: 0, sdlFakeX: 0, sdlFakeY: 0, sdlFakeSeen: false, sdlArms: null, sdlHolding: false, sdlMash: 0, sdlMove: null, sdlLookX: NaN, sdlLookY: NaN,
+  sdlExposed: 0, sdlExKind: 0, sdlStoop: 0, sdlStoopX: 0, sdlStoopY: 0, sdlFaceA: NaN, sdlFakeFaceA: NaN });
+const lane = (img) => ({ on: false, img, x: 0, y: 0, a: 0, len: 0, mark: -1, struck: false });
+const RUN_V = 2; // 2: the rework (three lanes, the exposed body)
+const freshRun = () => ({ v: RUN_V, ex: { left: 0, kind: 0, t: 0, fx: 0, fy: 0, tx: 0, ty: 0 }, move: null, phase: null, mt: 0, total: 0, seq: 0, cd: {}, gap: U.first, last: null, forced: null, againDone: false, fight: 0, side: 1, seenT: 0, hit: false, stag: 0, rest: 0,
   flee: 0, ft: 0, flights: 0, ambush: false, dark: 0, two: false, fake: { on: false, seenT: 0, again: 0 }, hpLast: NaN, stepAcc: 0, px: NaN, py: NaN, shriek: { on: false, t: 0, hit: false },
-  hold: { on: false, left: 0 }, d: { hit: false, n: 0, cx: 0, cy: 0, a: 0, ux: 1, uy: 0, band: -1, lanes: [{ on: false, img: 0, x: 0, y: 0, a: 0, mark: -1 }, { on: false, img: 1, x: 0, y: 0, a: 0, mark: -1 }] } });
-export function sidelongRunOf(e) { if (!e.sdlRun || e.sdlRun.v !== 1 || !e.sdlRun.d || !e.sdlRun.fake || !e.sdlRun.hold) e.sdlRun = freshRun(); return e.sdlRun; }
+  hold: { on: false, left: 0 }, d: { hit: false, n: 0, cx: 0, cy: 0, a: 0, ux: 1, uy: 0, band: -1, lanes: [lane(0), lane(1), lane(0)] } });
+export function sidelongRunOf(e) { if (!e.sdlRun || e.sdlRun.v !== RUN_V || !e.sdlRun.d || !e.sdlRun.fake || !e.sdlRun.hold || !e.sdlRun.ex) e.sdlRun = freshRun(); return e.sdlRun; }
 // A reload (monster-pack.ts resetPackRuntime): no move, hold, shriek or flight resumes; its marks, arms, bursts and footfalls go; the
 // caught clock is spent and Lights Out ends; Both Edges is read again from its health (the false image forms anew).
 export function resetSidelongRuntime(e) {
   const r = sidelongRunOf(e); if (r.move) endMove(e, r, null); r.hold.on = false; r.shriek.on = false; r.flee = 0; r.ft = 0; r.seenT = 0; r.hit = false; r.stag = 0; r.rest = 0; r.dark = 0; r.forced = null; r.ambush = false;
-  r.gap = Math.max(r.gap, U.first); r.hpLast = Number(e.hp) || 0; r.px = NaN; r.py = NaN; r.two = false; r.fake.on = false; r.fake.seenT = 0; r.fake.again = 0; clearSidelongPools(e);
-  Object.assign(e, { sdlSeen: false, sdlCaught: 0, sdlFade: 1, sdlStag: 0, sdlShriek: 0, sdlDark: 0, sdlSnuff: 0, sdlFake: 0, sdlHolding: false, sdlMash: 0, sdlMove: null, untargetable: false, foldTaken: U.taken.unseen });
+  r.gap = Math.max(r.gap, U.first); r.hpLast = Number(e.hp) || 0; r.px = NaN; r.py = NaN; r.two = false; r.fake.on = false; r.fake.seenT = 0; r.fake.again = 0; r.ex.left = 0; r.ex.kind = 0; clearSidelongPools(e);
+  Object.assign(e, { sdlSeen: false, sdlCaught: 0, sdlFade: 1, sdlStag: 0, sdlShriek: 0, sdlDark: 0, sdlSnuff: 0, sdlFake: 0, sdlHolding: false, sdlMash: 0, sdlMove: null, untargetable: false, foldTaken: U.taken.unseen, sdlExposed: 0, sdlExKind: 0, sdlStoop: 0 });
   return e;
 }
 
@@ -123,6 +128,7 @@ export function sidelongFrame(e, s, w) {
   if (r.side !== 1 && r.side !== -1) r.side = frac(`${e.id}:sdl:side`) < .5 ? -1 : 1;
   tickPools(e, Fx, dt); tickArms(e, r, dt);
   e.hitFlash = Math.max(0, (Number(e.hitFlash) || 0) - dt); e.recoil = 0; e.hitStun = 0; // it reels only by its own rule (the caught stagger)
+  if (e.dead || e.fleeTo || e.retreating) { r.ex.left = 0; r.ex.kind = 0; e.sdlExKind = 0; e.sdlExposed = ease(e.sdlExposed, 0, dt * 3); e.sdlStoop = 0; }
   if (e.dead) { if (r.move) endMove(e, r, w); letGo(e, r, w); r.shriek.on = false; clearMarks(e); r.fake.on = false; e.sdlFake = ease(e.sdlFake, 0, dt * 4); e.sdlSeen = true; e.sdlFade = 1; e.sdlDark = ease(e.sdlDark, 0, dt * 3); e.foldTaken = 1; e.untargetable = false; return true; }
   const look = lookOf(e, w), share = e.maxHp > 0 ? clamp((Number(e.hp) || 0) / e.maxHp, 0, 1) : 1;
   if (e.fleeTo || e.retreating) { if (r.move) endMove(e, r, w); letGo(e, r, w); r.shriek.on = false; clearMarks(e); r.fake.on = false; r.dark = 0; e.sdlFake = ease(e.sdlFake, 0, dt * 4); e.sdlDark = ease(e.sdlDark, 0, dt * 3);
@@ -137,21 +143,26 @@ export function sidelongFrame(e, s, w) {
   if (r.dark > 0) r.dark = Math.max(0, r.dark - dt); e.sdlDark = ease(e.sdlDark, r.dark > 0 ? 1 : 0, dt * (r.dark > 0 ? 3 : 1.5));
   // seen? (not while it flies, nor before it wakes: then it stands where it was met)
   const range = seenRange(r), seen = roused && !r.flee && p.hp > 0 && seenAt(e.x, e.y, p, look, range, w);
+  // lying open, or stooping: committed. Its seen clock waits (it cannot be caught out), and it reels from nothing.
+  const committed = r.ex.left > 0 || r.move === "sdlStoop";
+  if (r.ex.left > 0) tickExposed(e, r, w, dt);
+  e.sdlExposed = ease(e.sdlExposed, r.ex.left > 0 ? 1 : 0, dt * (r.ex.left > 0 ? 8 : 3)); e.sdlExKind = r.ex.left > 0 ? r.ex.kind : e.sdlExposed > .05 ? e.sdlExKind : 0;
   // a blow on it while it is caught: the first of the catch makes it reel (a wind-up is broken off; the clock waits)
   const hp = Number(e.hp) || 0; if (!Number.isFinite(r.hpLast)) r.hpLast = hp;
-  if (hp < r.hpLast && seen && !r.hit && !r.flee && !r.shriek.on && r.rest <= 0) { r.hit = true; r.stag = U.caught.stagger; if (r.move && r.phase === "windup") endMove(e, r, w); w.say?.(U.text.staggered); }
+  if (hp < r.hpLast && seen && !committed && !r.hit && !r.flee && !r.shriek.on && r.rest <= 0) { r.hit = true; r.stag = U.caught.stagger; if (r.move && r.phase === "windup") endMove(e, r, w); w.say?.(U.text.staggered); }
   r.hpLast = hp;
   if (r.stag > 0) r.stag = Math.max(0, r.stag - dt); if (r.rest > 0) r.rest = Math.max(0, r.rest - dt);
   // the caught clock; at its end the shriek, then the flight
   if (r.shriek.on) tickShriek(e, r, w, p, dt, look, W, H);
+  else if (committed) r.seenT = 0;
   else if (seen && r.rest <= 0) { if (r.stag <= 0) r.seenT += dt; if (r.seenT >= U.caught.window) startShriek(e, r, w); }
   else if (!seen) { r.seenT = Math.max(0, r.seenT - U.caught.decay * dt); if (r.seenT <= 0) r.hit = false; }
   if (r.flee) tickFlee(e, r, w, p, dt, look, W, H);
   // the damage gate: caught three times over, unseen a fifth, in flight nothing (hit-cast-passives.ts vulnScale and game.ts's melee path)
-  e.foldTaken = r.flee ? U.taken.fleeing : seen ? (r.rest > 0 ? 1 : U.taken.caught) : U.taken.unseen;
+  e.foldTaken = r.flee ? U.taken.fleeing : seen ? (r.rest > 0 && !committed ? 1 : U.taken.caught) : r.ex.left > 0 ? U.taken.exposed : U.taken.unseen;
   e.untargetable = r.flee === 2; e.sdlSeen = seen; e.sdlCaught = clamp(r.seenT / U.caught.window, 0, 1); e.sdlStag = r.stag; e.sdlHolding = r.hold.on;
   // the glide: unseen, round her to the band behind (not while it reels, flies, holds her or is mid-move); seen, it freezes
-  if (roused && !seen && !r.flee && !r.shriek.on && r.stag <= 0 && !r.move) { glide(e.x, e.y, p, rearAngle(look, r, false), dt, W, H, P2); e.x = P2.x; e.y = P2.y; }
+  if (roused && !seen && !r.flee && !r.shriek.on && r.stag <= 0 && !r.move && r.ex.left <= 0) { glide(e.x, e.y, p, rearAngle(look, r, false), dt, W, H, P2); e.x = P2.x; e.y = P2.y; }
   // the false image: mirrored across her facing; seen too long it bursts
   e.sdlFakeSeen = false; if (r.two && r.fake.on) { const fs = !r.flee && seenAt(Number(e.sdlFakeX) || 0, Number(e.sdlFakeY) || 0, p, look, range, null); e.sdlFakeSeen = fs;
     if (fs) { r.fake.seenT += dt; if (r.fake.seenT >= U.images.seen) sidelongFakeBurst(e, w.say); } else { r.fake.seenT = Math.max(0, r.fake.seenT - dt);
@@ -162,10 +173,17 @@ export function sidelongFrame(e, s, w) {
   // its moves (none new while it is seen, reels, flies or shrieks)
   if (r.move) runMove(e, r, s, w, p, dt);
   else { e.sdlSnuff = ease(e.sdlSnuff, 0, dt * 3);
-    if (roused && (!seen || r.ambush) && !r.flee && !r.shriek.on && r.stag <= 0 && p.hp > 0) { r.gap = Math.max(0, r.gap - dt); if (r.gap <= 0) { r.ambush = false; pickMove(e, r, s, w, p); } } }
+    if (roused && (!seen || r.ambush) && !r.flee && !r.shriek.on && r.stag <= 0 && r.ex.left <= 0 && p.hp > 0) { r.gap = Math.max(0, r.gap - dt); if (r.gap <= 0) { r.ambush = false; pickMove(e, r, s, w, p); } } }
   if (p.x !== e.x) e.facingX = p.x >= e.x ? 1 : -1;
+  faceTo(e, r.ex.left > 0 || r.move === "sdlStoop" ? Number(e.sdlStoopX) : p.x, r.ex.left > 0 || r.move === "sdlStoop" ? Number(e.sdlStoopY) : p.y, dt);
+  if (r.two) e.sdlFakeFaceA = Math.atan2(p.y - (Number(e.sdlFakeY) || 0), p.x - (Number(e.sdlFakeX) || 0));
   e.sdlMove = r.move; return true;
 }
+
+// Its facing for the art (e.sdlFaceA, a world angle): toward her, or toward where its head comes down; turned SIDELONG_VIEW.faceTurn a second.
+const FACE_TURN = SIDELONG_VIEW.faceTurn;
+function faceTo(e, x, y, dt) { if (!Number.isFinite(x) || !Number.isFinite(y)) return; const want = Math.atan2(y - e.y, x - e.x); if (!Number.isFinite(e.sdlFaceA)) { e.sdlFaceA = want; return; }
+  const da = wrap(want - e.sdlFaceA), st = FACE_TURN * dt; e.sdlFaceA = wrap(e.sdlFaceA + clamp(da, -st, st)); }
 
 // ---------------------------------------------------------------- caught: the shriek and the flight
 function startShriek(e, r, w) {
@@ -186,6 +204,23 @@ function tickFlee(e, r, w, p, dt, look, W, H) {
   e.sdlFade = clamp(r.ft / F.fade, 0, 1); if (r.ft >= F.fade) { r.flee = 0; r.ft = 0; e.sdlFade = 1; r.rest = U.caught.rest; r.flights++;
     if (!r.move && !r.hold.on) { r.forced = U.ambush[r.flights % U.ambush.length]; r.gap = 0; r.ambush = true; } } // it comes back reaching in (the ambush: started even if she has already turned)
 }
+
+// ---------------------------------------------------------------- lying open (the rework's visible body)
+// `kind` 1 Overreach (after a Grasp that closed on nothing), 2 the Stoop's end. It lurches in to `exposed.short` tiles short of (tx, ty)
+// (where its hands or head came down), lies there, then folds away through a flight (no shriek: it was not caught, it gave itself away).
+function startExpose(e, r, w, kind, tx, ty) {
+  const X = r.ex, dx = tx - e.x, dy = ty - e.y, d = hyp(dx, dy) || 1, k = d > U.exposed.short ? (d - U.exposed.short) / d : 0;
+  X.kind = kind; X.left = kind === 1 ? U.exposed.overreach : U.exposed.stoop; X.t = 0; X.fx = e.x; X.fy = e.y;
+  if (kind === 1) { const b = U.exposed.beside * r.side; X.tx = tx - dy / d * b; X.ty = ty + dx / d * b; } // pitched past the spot, to one side of it
+  else { X.tx = e.x + dx * k; X.ty = e.y + dy * k; }
+  r.seenT = 0; r.hit = false; r.stag = 0; r.ambush = false; r.forced = null; e.sdlStoopX = tx; e.sdlStoopY = ty; w.say?.(kind === 1 ? U.text.overreach : U.text.stoop); w.shake?.(.07, .25);
+}
+function tickExposed(e, r, w, dt) {
+  const X = r.ex; X.t += dt; X.left -= dt; const k = clamp(X.t / U.exposed.lurch, 0, 1), s = k * k * (3 - 2 * k);
+  e.x = X.fx + (X.tx - X.fx) * s; e.y = X.fy + (X.ty - X.fy) * s;
+  if (X.left <= 0) { X.left = 0; X.kind = 0; if (!e.dead && !(e.fleeTo || e.retreating)) { r.flee = 1; r.ft = 0; } }
+}
+export const sidelongExposed = (e) => !!e && isSidelong(e) && (e.sdlRun?.ex?.left || 0) > 0;
 
 // ---------------------------------------------------------------- Footfall Mimic
 function mimic(e, r, Fx, p) {
@@ -210,7 +245,7 @@ function pickMove(e, r, s, w, T) {
 }
 function startMove(e, r, s, w, T, id) {
   r.move = id; r.phase = "windup"; r.mt = r.total = windup(e, s, id); r.seq++; r.last = id;
-  const d = r.d; d.hit = false; d.n = 0; d.band = -1; d.lanes[0].on = d.lanes[1].on = false;
+  const d = r.d; d.hit = false; d.n = 0; d.band = -1; for (const L of d.lanes) { L.on = false; L.struck = false; L.mark = -1; }
   START[id](e, r, w, T, d);
 }
 function toPhase(r, phase, t) { r.phase = phase; r.mt = t; r.total = t; }
@@ -232,10 +267,17 @@ const START = {
   sdlReach(e, r, w, T, d) { const Fx = sidelongPools(e), R = U.reach;
     for (let i = 0; i < 2; i++) { const L = d.lanes[i]; if (i === 1 && !(r.two && r.fake.on)) continue; L.on = true; L.img = i; L.x = i ? Number(e.sdlFakeX) || e.x : e.x; L.y = i ? Number(e.sdlFakeY) || e.y : e.y; aimLane(L, T);
       L.mark = mark(Fx, "lane", L.x, L.y, { a: L.a, r: R.length, r2: R.half, warn: r.total, img: i });
-      const A = e.sdlArms[i ? 2 : 0]; A.on = true; A.mode = 1; A.img = i; A.x = L.x; A.y = L.y; A.a = L.a; A.len = R.length; A.k = .1; } },
+      L.len = R.length; const A = e.sdlArms[i ? SIDELONG_ARM.fake : SIDELONG_ARM.reach]; A.on = true; A.mode = 1; A.img = i; A.x = L.x; A.y = L.y; A.a = L.a; A.len = R.length; A.k = .1; } },
   sdlGrasp(e, r, w, T, d) { const G = U.grasp, Fx = sidelongPools(e); d.cx = T.x; d.cy = T.y; graspAxis(e, d);
     d.band = mark(Fx, "band", d.cx, d.cy, { a: Math.atan2(d.uy, d.ux), r: G.span, r2: G.half, warn: r.total });
-    for (let k = 0; k < 2; k++) { const A = e.sdlArms[k], side = k ? -1 : 1; A.on = true; A.mode = 2; A.img = 0; A.side = side; A.x = e.x; A.y = e.y; A.k = .1; A.len = G.span; graspTip(A, d, side, 1); } },
+    for (let k = 0; k < 2; k++) { const A = e.sdlArms[SIDELONG_ARM.grasp[k]], side = k ? -1 : 1; A.on = true; A.mode = 2; A.img = 0; A.side = side; A.x = e.x; A.y = e.y; A.k = .1; A.len = G.span; graspTip(A, d, side, 1); } },
+  sdlFlank(e, r, w, T, d) { const Fx = sidelongPools(e), Fl = U.flank, look = lookOf(e, w), F = Math.atan2(look.y, look.x), W = Number(w.width) || 32, H = Number(w.height) || W;
+    for (let i = 0; i < Fl.arms; i++) { const L = d.lanes[i], a = F + (i === 0 ? Math.PI : i === 1 ? Math.PI / 2 : -Math.PI / 2); bandPoint(T, a, Fl.from, W, H, P2);
+      L.on = true; L.img = 0; L.x = P2.x; L.y = P2.y; aimLane(L, T); L.len = hyp(T.x - L.x, T.y - L.y) + Fl.over; L.struck = false;
+      L.mark = mark(Fx, "lane", L.x, L.y, { a: L.a, r: L.len, r2: Fl.half, warn: r.total + Fl.stagger * i, img: 0 });
+      const A = e.sdlArms[SIDELONG_ARM.flank[i]]; A.on = true; A.mode = 1; A.img = 0; A.x = L.x; A.y = L.y; A.a = L.a; A.len = L.len; A.k = .1; } },
+  sdlStoop(e, r, w, T, d) { const Fx = sidelongPools(e); d.cx = T.x; d.cy = T.y; e.sdlStoop = 0; e.sdlStoopX = T.x; e.sdlStoopY = T.y;
+    d.band = mark(Fx, "ring", d.cx, d.cy, { r: U.stoop.radius, warn: r.total }); },
   sdlDark(e, r, w, T, d) { },
 };
 function graspAxis(e, d) { const dx = d.cx - e.x, dy = d.cy - e.y, m = hyp(dx, dy) || 1; d.ux = dx / m; d.uy = dy / m; }
@@ -244,26 +286,50 @@ const RUN = {
   sdlReach(e, r, w, T, d, dt) { const a = A_("sdlReach"), Fx = sidelongPools(e), R = U.reach;
     if (r.phase === "windup") { const tracking = r.mt > r.total * (1 - R.track);
       for (let i = 0; i < 2; i++) { const L = d.lanes[i]; if (!L.on) continue; if (tracking) aimLane(L, T); const q = L.mark >= 0 ? Fx.marks[L.mark] : null; if (q) { q.a = L.a; q.x = L.x; q.y = L.y; }
-        const A = e.sdlArms[i ? 2 : 0]; A.a = L.a; A.k = .1 + .08 * (1 - r.mt / (r.total || 1)); }
+        const A = e.sdlArms[i ? SIDELONG_ARM.fake : SIDELONG_ARM.reach]; A.a = L.a; A.k = .1 + .08 * (1 - r.mt / (r.total || 1)); }
       if (r.mt <= 0) { for (let i = 0; i < 2; i++) { const L = d.lanes[i]; if (!L.on) continue; const q = L.mark >= 0 ? Fx.marks[L.mark] : null; if (q) q.on = false; L.mark = -1;
-          const A = e.sdlArms[i ? 2 : 0]; A.k = 1; const ex = L.x + Math.cos(L.a) * R.length, ey = L.y + Math.sin(L.a) * R.length;
+          const A = e.sdlArms[i ? SIDELONG_ARM.fake : SIDELONG_ARM.reach]; A.k = 1; const ex = L.x + Math.cos(L.a) * R.length, ey = L.y + Math.sin(L.a) * R.length;
           if (!d.hit && T.hp > 0 && segDist(T.x, T.y, L.x, L.y, ex, ey) <= R.half + .25) { d.hit = true; hurt(e, w, "sdlReach"); } }
         w.shake?.(.05, .2); toPhase(r, "active", a.active); } return; }
     if (r.phase === "active") { if (r.mt <= 0) toPhase(r, "recover", a.recover + R.lie); return; }
   },
   sdlGrasp(e, r, w, T, d, dt) { const a = A_("sdlGrasp"), G = U.grasp, Fx = sidelongPools(e), q = d.band >= 0 ? Fx.marks[d.band] : null;
     if (r.phase === "windup") { if (r.mt > r.total * (1 - G.track)) { d.cx = T.x; d.cy = T.y; graspAxis(e, d); if (q) { q.x = d.cx; q.y = d.cy; q.a = Math.atan2(d.uy, d.ux); } }
-      for (let k = 0; k < 2; k++) { const A = e.sdlArms[k]; A.k = Math.min(1, A.k + dt * 3); graspTip(A, d, A.side, 1); }
+      for (let k = 0; k < 2; k++) { const A = e.sdlArms[SIDELONG_ARM.grasp[k]]; A.k = Math.min(1, A.k + dt * 3); graspTip(A, d, A.side, 1); }
       if (r.mt <= 0) toPhase(r, "active", a.active); return; }
-    if (r.phase === "active") { const k = clamp(1 - r.mt / (r.total || 1), 0, 1); for (let i = 0; i < 2; i++) { const A = e.sdlArms[i]; A.k = 1; graspTip(A, d, A.side, 1 - k * .85); }
+    if (r.phase === "active") { const k = clamp(1 - r.mt / (r.total || 1), 0, 1); for (let i = 0; i < 2; i++) { const A = e.sdlArms[SIDELONG_ARM.grasp[i]]; A.k = 1; graspTip(A, d, A.side, 1 - k * .85); }
       if (r.mt <= 0) { if (q) q.on = false; d.band = -1; const rx = T.x - d.cx, ry = T.y - d.cy, along = rx * d.ux + ry * d.uy, across = -rx * d.uy + ry * d.ux;
         if (!d.hit && T.hp > 0 && Math.abs(along) <= G.half && Math.abs(across) <= G.span && w.spinoHold?.(e, G.hold + .3)) { d.hit = true; r.hold.on = true; r.hold.left = G.hold; e.sdlMash = 0; e.sdlHolding = true;
           hurt(e, w, "sdlGrasp", { source: "sdlGrasp", grab: true }); w.say?.(U.text.held); w.shake?.(.08, .25); toPhase(r, "hold", G.hold + .5); }
+        else if (T.hp > 0) { const cx = d.cx, cy = d.cy; endMove(e, r, w); startExpose(e, r, w, 1, cx, cy); } // Overreach: its hands closed on nothing; its body pitches out after them
         else toPhase(r, "recover", a.recover); } return; }
-    if (r.phase === "hold") { w.carry?.(d.cx, d.cy); for (let i = 0; i < 2; i++) graspTip(e.sdlArms[i], d, e.sdlArms[i].side, .15);
+    if (r.phase === "hold") { w.carry?.(d.cx, d.cy); for (let i = 0; i < 2; i++) { const A = e.sdlArms[SIDELONG_ARM.grasp[i]]; graspTip(A, d, A.side, .15); }
       const n = Math.max(0, Math.floor(Number(e.sdlMash) || 0)); e.sdlMash = 0; let left = r.hold.left;
       if (n > 0) left = Math.max(Math.min(left, G.floor), left - n * G.mash); left -= dt; r.hold.left = left;
       if (left <= 0 || r.mt <= 0 || !(T.hp > 0)) { letGo(e, r, w, G.throw, d.ux, d.uy); w.say?.(U.text.freed); toPhase(r, "recover", a.recover); } return; }
+  },
+  sdlFlank(e, r, w, T, d, dt) { const a = A_("sdlFlank"), Fx = sidelongPools(e), Fl = U.flank;
+    if (r.phase === "windup") { const tracking = r.mt > r.total * (1 - Fl.track), grow = 1 - r.mt / (r.total || 1);
+      for (let i = 0; i < Fl.arms; i++) { const L = d.lanes[i]; if (!L.on) continue; if (tracking) { aimLane(L, T); L.len = hyp(T.x - L.x, T.y - L.y) + Fl.over; } const q = L.mark >= 0 ? Fx.marks[L.mark] : null; if (q) { q.a = L.a; q.r = L.len; }
+        const A = e.sdlArms[SIDELONG_ARM.flank[i]]; A.a = L.a; A.len = L.len; A.k = .1 + .1 * grow; }
+      if (r.mt <= 0) toPhase(r, "active", a.active); return; }
+    if (r.phase === "active") { const since = a.active - r.mt;
+      for (let i = 0; i < Fl.arms; i++) { const L = d.lanes[i]; if (!L.on || L.struck || since < Fl.stagger * i) continue; L.struck = true; const q = L.mark >= 0 ? Fx.marks[L.mark] : null; if (q) q.on = false; L.mark = -1;
+        e.sdlArms[SIDELONG_ARM.flank[i]].k = 1; const ex = L.x + Math.cos(L.a) * L.len, ey = L.y + Math.sin(L.a) * L.len;
+        if (!d.hit && T.hp > 0 && segDist(T.x, T.y, L.x, L.y, ex, ey) <= Fl.half + .25) { d.hit = true; hurt(e, w, "sdlFlank"); } w.shake?.(.04, .15); }
+      if (r.mt <= 0) toPhase(r, "recover", a.recover + Fl.lie); return; }
+  },
+  sdlStoop(e, r, w, T, d, dt) { const a = A_("sdlStoop"), St = U.stoop, Fx = sidelongPools(e), q = d.band >= 0 ? Fx.marks[d.band] : null;
+    if (r.phase === "windup") { const k = clamp(1 - r.mt / (r.total || 1), 0, 1); e.sdlStoop = k;
+      if (r.mt > r.total * (1 - St.track)) { d.cx = T.x; d.cy = T.y; if (q) { q.x = d.cx; q.y = d.cy; } e.sdlStoopX = d.cx; e.sdlStoopY = d.cy; }
+      // it steps out of the edge round to her side (the side it is on), a little ahead of her
+      const look = lookOf(e, w), nx = -look.y, ny = look.x; if (!d.n) d.n = (e.x - T.x) * nx + (e.y - T.y) * ny >= 0 ? 1 : -1;
+      const W = Number(w.width) || 32, H = Number(w.height) || W, gx = clamp(d.cx + nx * St.side * d.n + look.x * St.ahead, U.band.inset, W - 1 - U.band.inset), gy = clamp(d.cy + ny * St.side * d.n + look.y * St.ahead, U.band.inset, H - 1 - U.band.inset);
+      const dx = gx - e.x, dy = gy - e.y, dd = hyp(dx, dy), step = Math.min(dd, St.glide * dt); if (dd > .02) { e.x += dx / dd * step; e.y += dy / dd * step; }
+      if (r.mt <= 0) { if (q) q.on = false; d.band = -1; e.sdlStoop = 1; burst(Fx, 3, d.cx, d.cy, St.radius, .6); w.shake?.(.1, .3);
+        if (!d.hit && T.hp > 0 && hyp(T.x - d.cx, T.y - d.cy) <= St.radius) { d.hit = true; hurt(e, w, "sdlStoop"); }
+        toPhase(r, "active", a.active); } return; }
+    if (r.phase === "active") { if (r.mt <= 0) { const cx = d.cx, cy = d.cy; endMove(e, r, w); startExpose(e, r, w, 2, cx, cy); e.sdlStoop = 0; } return; }
   },
   sdlDark(e, r, w, T, d, dt) { const a = A_("sdlDark");
     if (r.phase === "windup") { e.sdlSnuff = clamp(1 - r.mt / (r.total || 1), 0, 1); if (r.mt <= 0) { r.dark = U.lightsOut.last; r.againDone = false; w.say?.(U.text.dark); toPhase(r, "active", a.active); } return; }
@@ -278,7 +344,7 @@ function tickPools(e, Fx, dt) {
   for (const q of Fx.steps) { if (!q.on) continue; q.t += dt; if (q.t >= U.mimic.life) q.on = false; }
 }
 function tickArms(e, r, dt) { // arms not in a move fold back in
-  const L = e.sdlArms; if (!Array.isArray(L)) return; const busy = !!r.move;
-  for (const a of L) { if (!a.on || busy && (a.mode === 1 ? r.move === "sdlReach" : r.move === "sdlGrasp")) continue; a.k = Math.max(0, a.k - dt * 3); if (a.k <= .02) { a.on = false; a.k = 0; } }
+  const L = e.sdlArms; if (!Array.isArray(L)) return; const busy = !!r.move, over = r.ex.left > 0 && r.ex.kind === 1;
+  for (const a of L) { if (!a.on || busy && (a.mode === 1 ? r.move === "sdlReach" || r.move === "sdlFlank" : r.move === "sdlGrasp") || over && a.mode === 2) continue; a.k = Math.max(0, a.k - dt * 3); if (a.k <= .02) { a.on = false; a.k = 0; } }
 }
 export const sidelongBothEdges = (e) => !!e && isSidelong(e) && !!e.sdlRun?.two;
