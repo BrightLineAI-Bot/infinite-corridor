@@ -37,9 +37,9 @@ function oldDigest() {
   for (let i = 0; i < 160; i++) {
     const seed = `RAOLD${i % 7}`, s = saveAt(seed, TIERS[i % 5]), id = old(s, crossingId(seed, i), i);
     pinDungeonLayout(s, id); const m: any = generatePinnedDungeon(s, id), n = s.consequences.dungeons[id].relayNode ? placeRelayNode(m, id, s, footFlood) : null;
-    h.update(laid(m)); h.update(JSON.stringify([n?.x, n?.y, without(without(s.consequences.dungeons[id], 'hinge'), 'hingePlace')])); // (the Hinge Pair's pin, hinge-pair.ts, added after)
+    h.update(laid(m)); h.update(JSON.stringify([n?.x, n?.y, without(without(without(without(s.consequences.dungeons[id], 'hinge'), 'hingePlace'), 'wallwright'), 'wallPlace')])); // (the Hinge Pair's pin, hinge-pair.ts, added after)
     const a = id + A; s.consequences.dungeons[a] = entered(); const am: any = generatePinnedDungeon(s, a), an = s.consequences.dungeons[a].relayNode ? placeRelayNode(am, a, s, footFlood) : null;
-    h.update(laid(am)); h.update(JSON.stringify([an?.x ?? null, without(without(s.consequences.dungeons[a], 'hinge'), 'hingePlace')]));
+    h.update(laid(am)); h.update(JSON.stringify([an?.x ?? null, without(without(without(without(s.consequences.dungeons[a], 'hinge'), 'hingePlace'), 'wallwright'), 'wallPlace')]));
   }
   return h.digest('hex');
 }
@@ -47,7 +47,7 @@ function oldDigest() {
 function freshDigest() {
   const h = createHash('sha256');
   for (let i = 0; i < 120; i++) { const seed = `RAFRESH${i % 5}`, s = saveAt(seed, TIERS[i % 5]), id = crossingId(seed, i); s.consequences.dungeons[id] = { wending: 0 }; /* the Wending Deep's roll held (added after) */ pinDungeonLayout(s, id); const m: any = generatePinnedDungeon(s, id);
-    h.update(laid(m)); h.update(JSON.stringify(without(without(without(without(s.consequences.dungeons[id], 'relayAnnex'), 'wending'), 'hinge'), 'hingePlace'))); }
+    h.update(laid(m)); h.update(JSON.stringify(without(without(without(without(without(without(s.consequences.dungeons[id], 'relayAnnex'), 'wending'), 'hinge'), 'hingePlace'), 'wallwright'), 'wallPlace'))); }
   return h.digest('hex');
 }
 // Recaptured on claude/hitchcrown (crossing variety version 3, 2026-12-27): checked floor by floor against main 67fee5388, all 440 the same but

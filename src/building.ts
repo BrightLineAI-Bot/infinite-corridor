@@ -10,12 +10,25 @@
 // as onto any ledge; in a dungeon, which has no levels, it is simply a block they can stand on). Builds are transient
 // like the Turtle's ice: a section load clears them and they are never saved. Data and rules; game.ts calls in.
 import { LETHAL_KINDS } from "./landscape.ts";
+import { MASON_EYE } from "./beast-passives.ts"; // Mason's Eye (the Wallwright's Echo): a third block on a stack, and longer standing
 
 // Runtime-only cache invalidation: no tile scans per frame and nothing serialized.
 const buildVisuals = new WeakMap();
 export const buildVisualRevision = (map) => buildVisuals.get(map)?.revision || 0;
 export const hasStoneBuilds = (map) => buildVisuals.get(map)?.stone === true;
-function changedBuilds(game) { buildVisuals.set(game.map, { revision: (buildVisualRevision(game.map) + 1) >>> 0, stone: game.builds.some(b => b.kind === "stone") }); }
+function changedBuilds(game) { buildVisuals.set(game.map, { revision: (buildVisualRevision(game.map) + 1) >>> 0, stone: game.builds.some(b => b.kind === "stone") || !!buildVisuals.get(game.map)?.foreign }); }
+// Stone laid by someone else (the Wallwright, wallwright-hooks.ts): the same tile record, so the same drawing; this tells the Close View
+// that the map's blocks changed (and that it holds stone from then on).
+export function touchBuildVisuals(map) { if (!map) return; buildVisuals.set(map, { revision: (buildVisualRevision(map) + 1) >>> 0, stone: true, foreign: true }); }
+// Mason's Eye (beast-passives.ts MASON_EYE, the Wallwright's Echo): set, her stone stacks MASON_EYE.stack higher and her builds stand
+// MASON_EYE.life s longer.
+// (Whether it is set is asked of echoes.ts through wallwright-hooks.ts, which hands its test in once loaded: building.ts may not import
+// echoes.ts, which reaches back here through the creatures' modules.)
+let masonSet = (save) => false;
+export function setMasonEyeTest(fn) { if (typeof fn === "function") masonSet = fn; }
+const masonEye = (save) => !!save && !!masonSet(save);
+export const stoneStack = (save) => BUILD.kinds.stone.stack + (masonEye(save) ? MASON_EYE.stack : 0);
+export const buildLife = (save) => BUILD.life + (masonEye(save) ? MASON_EYE.life : 0);
 
 export const BUILD = {
   kinds: {
@@ -76,10 +89,11 @@ export function buildSpot(p) { const [dx, dy] = DIRS[p.facing] || DIRS.down; ret
 export const buildAt = (map, x, y) => { const w = W(map), t = map?.tiles?.[y * w + x]; return x >= 0 && y >= 0 && x < w && t?.build ? t : null; };
 
 // Can `kind` go on (x, y)? Returns null when it can, or the reason it cannot.
-export function buildRefusal(map, x, y, kind, occupied) {
+export function buildRefusal(map, x, y, kind, occupied, stack = BUILD.kinds.stone.stack) {
   const w = W(map), h = Math.floor(map.tiles.length / w), t = map.tiles[y * w + x];
   if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1 || !t) return "There is no room to build there.";
-  if (t.build) return kind === "stone" && t.build === "stone" && (t.buildLevel || 1) < BUILD.kinds.stone.stack ? null : kind === "stone" && t.build === "stone" ? "Two blocks is as high as they stack." : "Something is already built there.";
+  if (t.wallwright) return "That is the Wallwright's stonework: it will take no block of yours."; // its own blocks lift only with its structure (wallwright-hooks.ts)
+  if (t.build) return kind === "stone" && t.build === "stone" && (t.buildLevel || 1) < stack ? null : kind === "stone" && t.build === "stone" ? `${stack === 2 ? "Two" : stack === 3 ? "Three" : stack} blocks is as high as they stack.` : "Something is already built there.";
   if (LETHAL_KINDS.has(t.kind) || ["canyon", "river", "dungeonWater", "seaIce", "shallows"].includes(t.kind)) return "It would only sink or fall away.";
   if (t.blocked || t.structure || t.door || t.slope) return "The ground there will not take it.";
   if (occupied) return "Something stands there.";
@@ -98,7 +112,7 @@ export function placeBuild(game, x, y, kind = activeBuildKind(game.save) || ensu
   // y+.5..y+.88), or it would close around them.
   if (kind === "wood" && p.x + .76 > x && p.x + .24 < x + 1 && p.y + .88 > y && p.y + .5 < y + 1) return { ok: false, message: "Step back a little to build there." };
   const occupied = (game.enemies || []).some((e) => !e.dead && Math.floor(e.x + .5) === x && Math.floor(e.y + .75) === y);
-  const why = buildRefusal(game.map, x, y, kind, occupied); if (why) return { ok: false, message: why };
+  const why = buildRefusal(game.map, x, y, kind, occupied, stoneStack(game.save)); if (why) return { ok: false, message: why };
   // Release 287 (Tim: "you can only have 5, so the bottom block would disappear"): at the limit the oldest build gives way.
   // A stack's lower block is older than the one on it: removing it lowers the stack, and the upper block stays.
   if (builds.length >= BUILD.maxOut) { const oldest = builds[0]; if (oldest.x === x && oldest.y === y && kind === "stone") return { ok: false, message: "That stack is the oldest build: raise the next block somewhere else." }; breakBuild(game, oldest); }
@@ -113,7 +127,7 @@ export function placeBuild(game, x, y, kind = activeBuildKind(game.save) || ensu
     // positioned that way": facing left or right, the fence runs up and down across the way; otherwise across.
     game.map.tiles[i] = kind === "wood" ? { ...t, build: "wood", blocked: true, buildOrig: orig, buildRun: run || (moving && (p.facing === "left" || p.facing === "right") ? "v" : "h") } : { ...t, build: "stone", perch: true, buildLevel: level, landscapeElev: t.elev || 0, elev: (t.elev || 0) + level, buildOrig: orig };
   }
-  builds.push({ id: `build-${(game.buildSeq = (game.buildSeq || 0) + 1)}`, kind, x, y, hits: K.hits, life: BUILD.life });
+  builds.push({ id: `build-${(game.buildSeq = (game.buildSeq || 0) + 1)}`, kind, x, y, hits: K.hits, life: buildLife(game.save) });
   changedBuilds(game);
   return { ok: true, message: `${K.name} raised. ${m[mat]} ${mat} left.` };
 }

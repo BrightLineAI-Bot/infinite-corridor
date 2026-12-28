@@ -27,6 +27,7 @@ import { IRON_ATTACKS, IRON_START, IRON_RUN, IRON_MOVES } from "./iron-croc.ts";
 import { HOOP_KIND, HOOP_ATTACKS, HOOP_MOVES, isHoop, hoopFrame, hoopPoseDefaults, resetHoopRuntime } from "./hoopwarden.ts"; // the Hoopwarden (Tim, 2026-12-26)
 import { HITCH_KIND, HITCH_ATTACKS, HITCH_MOVES, isHitch, hitchFrame, hitchPoseDefaults, resetHitchRuntime, hitchHolds } from "./hitchcrown.ts"; // the Hitchcrown (Tim, 2026-12-27)
 import { HINGE_KIND, HINGE_ATTACKS, HINGE_MOVES, isHinge, hingeFrame, hingePoseDefaults, resetHingeRuntime } from "./hinge-pair.ts"; // the Hinge Pair (Tim, 2026-12-27)
+import { WALL_KIND, WORKS_KIND, WALL_ATTACKS, WALL_MOVES, isWall, isWallWork, wallFrame, wallPoseDefaults, resetWallRuntime } from "./wallwright.ts"; // the Wallwright (Tim, 2026-12-28)
 import { BRUISER_ATTACKS, BRUISER_MOVES, TURRET_MOVES, isBruiser, isBruiserKin } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, bruCan, bruHeading, resetBruiserRuntime, bruPoseDefaults, bruEndAttack } from "./bruiser-moves.ts"; // their runtime
 import { trioVector } from "./bruiser-squad.ts"; // their squad brain
@@ -398,6 +399,7 @@ export const ATTACK_MODULES = {
   ...MIRE_ATTACKS, // the Loamwake (mire-croc.ts; every other number is in MIRE)
   ...IRON_ATTACKS, // the Augerjaw (iron-croc.ts; every other number is in IRON)
   ...HOOP_ATTACKS, // the Hoopwarden (hoopwarden.ts; its frame runs them itself, every other number is in HOOP)
+  ...WALL_ATTACKS, // the Wallwright (wallwright.ts; its frame runs them itself, every other number is in WALL)
   ...HINGE_ATTACKS, // the Hinge Pair (hinge-pair.ts; its frame runs them itself, every other number is in HINGE)
   ...HITCH_ATTACKS, // the Hitchcrown (hitchcrown.ts; its frame runs them itself, every other number is in HITCH)
   ...BRUISER_ATTACKS, // the Foundry Bailiffs and their sentry (bruisers.ts; every other number is in BRUISER)
@@ -1200,6 +1202,23 @@ export const MONSTER_PACK = {
     palette: ["#f4efe4", "#2c3e66", "#ffe9a8", "#7a1f2b"], render: HINGE_KIND, tags: ["construct", "ceramic", "mask", "head"],
     lore: "Two masks of white porcelain, each the half of one head, a lacquered hollow behind each face and brass hinges on the rim, a beam of light strung between them. At rest their faces are blank and calm; then a face comes over one, smiling, wicked, screaming, demonic, and the other answers it, the same or the opposite. Each face is a warning: a scream, a breath of crawling things, molten spit, lightning, frost, a weight that drags. Closed rim to rim they are one head with a face on each side. They share one life. Strike one and it only rings; strike both within a breath of each other and the glaze cracks on both. Torn apart at last, the one that is left plays both parts.",
   },
+  // The Wallwright (Tim, 2026-12-28; his catalogue's M2): a mid-boss of new keep country ground, keep floors, Pentagon grand halls and
+  // crossings from ring 5 (wallwright.ts WALL_SPAWN, WALL_PLACES), never an ordinary creature nor of the world beasts' pool (prototypeOnly,
+  // unique). Its frame is all its own (wallwright.ts wallFrame); its stonework's stand-ins are WORKS_KIND, made only by it.
+  [WALL_KIND]: {
+    id: WALL_KIND, prototypeOnly: true, noEcho: true, name: "The Wallwright", epithet: "The Mason of the Fight", unique: true,
+    stats: [320, 16, 0], form: { scale: 1.5 }, sizeClass: "huge", movement: "walk", brain: "duelist",
+    attacks: WALL_MOVES, bossAttacks: [],
+    palette: ["#5b4a3a", "#2c241c", "#ffcf6a", "#a89a86"], render: WALL_KIND, tags: ["beast", "insect", "mason"],
+    lore: "A hunched beetle the size of a cart, six stubby legs under a shell scarred with mortar, a broad trowel for a forelimb and a lamp burning where an eye should be. On its back it carries a hod of dressed stone, and it builds as it fights: a course of wall across your way, a pillbox with a bolt in its slit, a ramp to drop on you from. When the hod runs dry it starts pulling its own walls down to throw them at you.",
+  },
+  [WORKS_KIND]: {
+    id: WORKS_KIND, prototypeOnly: true, noEcho: true, name: "The Wallwright's Stonework", epithet: "Fresh Mortar", unique: true,
+    stats: [60, 8, 0], form: { scale: 1 }, sizeClass: "medium", movement: "walk", brain: "duelist",
+    attacks: [], bossAttacks: [],
+    palette: ["#a9aeb5", "#4e5258", "#ffcf6a", "#7b7f86"], render: WORKS_KIND, tags: ["construct", "stone"],
+    lore: "Dressed stone, mortar still wet between the courses. Whatever the Wallwright lays, it means to keep you on one side of.",
+  },
   // The Foundry Bailiffs (Tim, 2026-12-12): three robot bruisers on new land only, always together (bruisers.ts BRUISER_SPAWN), never ordinary
   // creatures nor of the world beasts' pool (prototypeOnly, unique). Their squad brain is "trio" (bruiser-squad.ts); their sentry a minion.
   bruiserScreen: {
@@ -1597,6 +1616,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === HOOP_KIND ? hoopPoseDefaults() : {}),
     ...(kind === HITCH_KIND ? hitchPoseDefaults() : {}),
     ...(kind === HINGE_KIND ? hingePoseDefaults() : {}),
+    ...(kind === WALL_KIND ? wallPoseDefaults() : {}),
     ...(isBruiserKin({ kind }) ? bruPoseDefaults() : {}),
     ...(kind === SKY_WHALE_KIND ? whalePoseDefaults() : {}),
     ...(kind === UNFOLDER_KIND ? unfolderPoseDefaults() : {}),
@@ -1661,6 +1681,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === "landCrab") resetCrabRuntime(enemy); // the Land Crab: no move, hazard or sortie resumes; whatever it held is let go
   if (isCroc(enemy)) resetCrocRuntime(enemy); // the crocodiles: up, no move or hazard resumes; whatever it held is let go
   if (isHoop(enemy)) resetHoopRuntime(enemy); // the Hoopwarden: upright and rolling, no move, spoke or mark resumes; a half stays a half
+  if (isWall(enemy)) resetWallRuntime(enemy); // the Wallwright: no move resumes; its phase, hod and structures stay (wallwright-hooks.ts wallRestore lays them again)
   if (isHinge(enemy)) resetHingeRuntime(enemy); // the Hinge Pair: no move resumes, no lone hit stays held; torn and alone stay
   if (isHitch(enemy)) resetHitchRuntime(enemy); // the Hitchcrown: no move resumes; it rides on if it rode, else it is on its feet
   if (isLemur(enemy)) resetLemurRuntime(enemy); // the lemurs: no move resumes, every limb home, a climb ended at its foot
@@ -5826,6 +5847,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "landCrab" && crabFrame(e, s, w)) return; // the Land Crab: its feet, hazards, Captain Mushroom and the grab's guard (land-crab.ts)
   if (isCroc(e) && crocFrame(e, s, w)) return; // the crocodiles: the burrow's clocks, a strike, hazards, wake and the grab's guard (croc-burrow.ts)
   if (isHoop(e) && hoopFrame(e, s, w)) return; // the Hoopwarden: every move, mark, spoke and window its own (hoopwarden.ts)
+  if ((isWall(e) || isWallWork(e)) && wallFrame(e, s, w)) return; // the Wallwright and its stonework's stand-ins: all their own (wallwright.ts)
   if (isHinge(e) && hingeFrame(e, s, w)) return; // the Hinge Pair: its pairing, beam, moves and pools, all its own (hinge-pair.ts)
   if (isHitch(e) && hitchFrame(e, s, w)) return; // the Hitchcrown: its seat, leaps, moves, darts and windows, all its own (hitchcrown.ts)
   if (e.hitchHeld && hitchHolds(e, w.enemies)) return; // a host in the Hitchcrown's Crowned Lunge: the crown drives it (hitchcrown.ts)

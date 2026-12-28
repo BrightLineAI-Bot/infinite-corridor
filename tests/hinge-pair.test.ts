@@ -101,7 +101,7 @@ const MAIN_GEN = { pentagon: 'f376fa529d08c7e4', crossing: '5c3354773992cbdf', a
 const MAIN_FOES = { pentagon: '1abf71b09f247fb6', crossing: '0473b1ab332230c9', annex: '83e86d0fbba0f8d2' };
 test('version pins: fresh places regenerate as on main (the pair is laid only at load); a place pinned before never gains it', { timeout: 300000 }, () => {
   const gen: any = {}, pins: any = {};
-  for (const p of places()) { const s = hbSave(), m = generatePinnedDungeon(s, p.id), h = s.consequences.dungeons[p.id], { hinge, hingePlace, ...rest } = h;
+  for (const p of places()) { const s = hbSave(), m = generatePinnedDungeon(s, p.id), h = s.consequences.dungeons[p.id], { hinge, hingePlace, wallwright, wallPlace, ...rest } = h; void wallwright; void wallPlace; // (2026-12-28: the Wallwright's pin, wallwright-hooks.ts, taken out too)
     assert.ok(!(m.enemySpawns || []).some((q: any) => q.hingePair), 'generation lays nothing'); (gen[p.cat] ||= []).push(sha(m) + sha(rest));
     if (hinge >= 1) { (pins[p.cat] ||= []).push(hingePlace);
       // an older history: the same place first generated before this version has no pin, and keeps none
@@ -113,7 +113,8 @@ test('version pins: fresh places regenerate as on main (the pair is laid only at
 test('in the game: every other creature of those places is as on main (kinds, places, health and blows); the pair is laid where pinned', { timeout: 300000 }, () => {
   const foes: any = {}, pairs: any = {};
   for (const p of places()) { const s = hbSave(), g: any = new Game(s, 0); g.rx = p.rx; g.ry = p.ry; s.session.activeDungeonId = p.id; s.session.dungeonReturn = { rx: p.rx, ry: p.ry, x: 16, y: 16 }; g.loadArea('dungeon', false);
-    for (const e of g.enemies) { if (e.hingePair || e.dungeonRole === 'gateWarden') continue; (foes[p.cat] ||= []).push([e.id, e.kind, Math.round(e.x * 100), Math.round(e.y * 100), e.maxHp, e.damage]); }
+    for (const e of g.enemies) { if (e.hingePair || e.dungeonRole === 'gateWarden' || e.wallwright || e.kind === 'wallworks') continue; // (and the Wallwright, laid at load after it)
+      (foes[p.cat] ||= []).push([e.id, e.kind, Math.round(e.x * 100), Math.round(e.y * 100), e.maxHp, e.damage]); }
     const M = g.enemies.filter((e: any) => e.hingePair); if (!M.length) continue; pairs[p.cat] = (pairs[p.cat] || 0) + 1;
     assert.equal(M.length, 2); assert.equal(M[0].hingePartner, M[1].id); assert.equal(M[0].maxHp, M[1].maxHp, 'one life'); const W = g.map.width;
     for (const e of M) { const t = g.map.tiles[Math.round(e.y) * W + Math.round(e.x)]; assert.ok(t && !t.blocked && !t.doorway, 'open floor'); assert.ok(!(e.affixes || []).length, 'no affixes: its moves are its own'); } }
@@ -151,7 +152,7 @@ test('in the game, new ground: every other creature as on main; the pair on abou
   const s: any = freshSave(); s.seed = 'HF'; s.perception.aperture = 3255; s.level = 25; const g: any = new Game(s, 0); let pairs = 0, n = 0, seen: any = null; const list: any[] = [];
   for (let i = 0; i < 400; i++) { const a = i * 2.399, r = 9 + (i % 60) * 6, rx = Math.round(Math.cos(a) * r), ry = Math.round(Math.sin(a) * r); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); n++;
     const M = g.enemies.filter((e: any) => e.hingePair); if (M.length) { pairs++; seen ||= { rx, ry }; assert.equal(M.length, 2); assert.equal(M[0].maxHp, M[1].maxHp); for (const e of M) { const t = g.map.tiles[Math.round(e.y) * 32 + Math.round(e.x)]; assert.ok(t && !t.blocked); } }
-    for (const e of g.enemies) if (!e.hingePair) list.push([e.id, e.kind, Math.round(e.x * 100), Math.round(e.y * 100), e.maxHp, e.damage]); }
+    for (const e of g.enemies) if (!e.hingePair && !e.wallwright && e.kind !== 'wallworks') list.push([e.id, e.kind, Math.round(e.x * 100), Math.round(e.y * 100), e.maxHp, e.damage]); }
   assert.equal(sha(list), MAIN_FIELD, 'every other creature as on main'); assert.ok(pairs >= 2 && pairs <= 12, `${pairs} of ${n}`);
   // a section seen before this version (its Atlas record without the pin) never lays it
   const o: any = freshSave(); o.seed = 'HF'; const h: any = new Game(o, 0); h.rx = seen.rx; h.ry = seen.ry; h.loadArea('overworld', false); assert.ok(h.enemies.some((e: any) => e.hingePair));

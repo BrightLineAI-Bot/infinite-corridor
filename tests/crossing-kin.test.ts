@@ -48,12 +48,12 @@ test('the version gate: every crossing generated before (layout pools, variety 0
     const seed = `KINOLD${i % 7}`, id = crossingId(seed, i), s = saveAt(seed, TIERS[i % 5]); old(s, id, i);
     const m: any = generatePinnedDungeon(s, id); populateDungeonEncounters(m, { monsterPack: true });
     assert.ok(!m.enemySpawns.some((q: any) => q.dungeonKin), id); assert.equal(s.consequences.dungeons[id].kin, undefined, `${id}: never gains the pin`);
-    maps.update(laid(m)); { const { hinge, hingePlace, ...h } = s.consequences.dungeons[id]; void hinge; void hingePlace; maps.update(JSON.stringify(h)); } // (the Hinge Pair's pin, hinge-pair.ts, added after: these histories carry no generator pin, so the generator takes them as first generated)
+    maps.update(laid(m)); { const { hinge, hingePlace, wallwright, wallPlace, ...h } = s.consequences.dungeons[id]; void hinge; void hingePlace; void wallwright; void wallPlace; /* (2026-12-28: and the Wallwright's, wallwright-hooks.ts) */ maps.update(JSON.stringify(h)); } // (the Hinge Pair's pin, hinge-pair.ts, added after: these histories carry no generator pin, so the generator takes them as first generated)
   }
   assert.equal(maps.digest('hex'), OLD.maps, 'every old crossing as it was');
   const game = createHash('sha256');
   for (let i = 0; i < 60; i++) { const seed = `KINGAME${i % 5}`, id = crossingId(seed, i), s = saveAt(seed, TIERS[i % 5]); old(s, id, i); const g = enter(s, id);
-    game.update(JSON.stringify(g.enemies.filter((e: any) => !e.hingePair).map((e: any) => [e.id, e.kind, e.x, e.y, e.maxHp, e.damage, e.speedMultiplier]))); } // (the Hinge Pair laid at load, as above)
+    game.update(JSON.stringify(g.enemies.filter((e: any) => !e.hingePair && !e.wallwright && e.kind !== 'wallworks').map((e: any) => [e.id, e.kind, e.x, e.y, e.maxHp, e.damage, e.speedMultiplier]))); } // (the Hinge Pair laid at load, as above)
   assert.equal(game.digest('hex'), OLD.game, 'and entered, every creature as it was');
   // version 1's draws are version 2's: a fresh crossing's plan, masonry and roster are the same rolls
   const s = saveAt('KINV', 13), id = crossingId('KINV', 5), m: any = generatePinnedDungeon(s, id), h = s.consequences.dungeons[id];
