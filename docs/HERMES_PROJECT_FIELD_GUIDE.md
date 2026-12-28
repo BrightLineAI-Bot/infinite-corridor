@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — the great hands' Close View lift
+## Release 1504 — the great hands' Close View lift
 
 **CODE:** `quandrix-staff.ts giantPresentation` sets `q.lift = .25 + .3 * kc` on its own line; in 1502 it sat after a `//` comment, so the lift was never written and the hands stood on the ground's surface. `mastery-great-hands.test.ts` asserts the lift.
 
