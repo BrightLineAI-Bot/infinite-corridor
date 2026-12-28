@@ -131,5 +131,6 @@ test('both world taps send an open aim\'s tap to aimTap first, with the surface 
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), pg = readFileSync(new URL('../src/proving-ground.ts', import.meta.url), 'utf8');
   assert.ok(main.indexOf('game.aimTap(at || q)') > 0 && main.indexOf('game.aimTap(at || q)') < main.indexOf('game.riftAimTap(at || q)'), 'the game');
   assert.match(main, /closeViewTapPick\(game, r\.width, r\.height/); assert.match(pg, /game\.aimTap\(at\|\|point\)/);
+  const cvs = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8'); assert.match(cvs, /clientX: aimTap \? dragX0 : e\.clientX/, 'the aimed tap is read where the finger came down');
   assert.ok((CV as any).AIM_TAP_PICK.tapMove > CV.CLOSE_VIEW.drag.tapMove && (CV as any).AIM_TAP_PICK.tapMs > CV.CLOSE_VIEW.drag.tapMs, 'a looser tap while aiming');
 });
