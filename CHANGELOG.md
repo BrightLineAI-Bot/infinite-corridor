@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1488: Moon Phase and Forestroke (Tim, 2026-12-28: "moonbeam... moon phase's exempt from the drain... maybe 2 forestrokes fills it up, and you can transform it"). The Moon Phase keeps its gauge, great-form uses and daggers through a death (the only gauge exempt from the death drain; timed buffs are unchanged). Forestroke with the Moon Phase in its rapier form adds half its gauge, so two casts fill it; it costs and cools down like any Forestroke (a move of three swings), works with Brimming and the Essence Walk / Heavenly Pact bypass, and is refused in the great form or with the gauge full.
+
 - Release 1487: a Gloomgorge survives a reload (Tim, 2026-12-28: "fix the gloomgorge reload"). A Gloomgorge poured from gloomwisps now survives a save, reload or exact resume with its wounds and place; the wisps it swallowed stay gone, in haunted keeps, great-building haunts and the Hollow Grove tiers alike.
 
 - Release 1486: death empties your meters (Tim, 2026-12-28: "when you die... your meter and gauges empty, so you have to refill them"). Dying now empties every combat meter and gauge: the Mage meter, Moon Phase and Moonbeam uses, the Viscera gauge and aura, Titan's Hunger, armed weapon arts, Arcane Edge, Rapid Reload, Slipstream, the Wind Vortex store and the Echo charges (Closed Circuit, Payload Bay, Borrowed Limbs, Triceratops Chop, Dome Rush). You refill them by playing. Health, stamina, potions, items and progression follow the same rules as before.
