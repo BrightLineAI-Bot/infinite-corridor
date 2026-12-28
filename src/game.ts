@@ -332,7 +332,7 @@ import { PARRY_STRIKE, PARRY_PACK, shadowBoxStep, imbueBonus, brawlerAim, brawle
 import { shadowCloneActive, ownSpellFx, spellRunning, inOwnField, spellbladeOn, castShadowClone, tickCloneCharge, placeShadowClone, cloneAimArmed, cloneAimPoint, steerCloneCharge, cloneAimFrom, cloneSwing, cloneLashFoe, cloneCrackBlow, cloneEchoesNow, cloneEchoShot } from "./spell-clone.ts"; // the Shadow Clone and the spell-state queries (spells split, part 3; a delegating method of each name below)
 import { padAimPress, padAimConfirm, tickPadAim } from "./spell-skills.ts"; // traversal round 4: the controller's hold-to-aim
 import { PAD_RUMBLE, PAD_RUMBLE_BIT } from "./input.ts"; // traversal round 4: the moments a controller rumbles at (main.ts plays them)
-import { AERIAL, RIFT_FLASH, AIM_LATCH, aimLatched, cancelAimModes, openCloneLook, tickCloneLook, cloneLookPreview, aerialCast, armRiftAim, placeRiftAim, riftAimPreview, tickRiftAim, riftAimAhead, pressSlot, aimRiftStep, castSlot, castCost, castKey, pressUtility, riftFlashLeft, activateApertureSkill, activateApertureSkillEffect, skillCooldown } from "./spell-skills.ts"; // slot buttons, Aperture skills and Rift Step's aim (spells split, part 3; a delegating method of each name below)
+import { AERIAL, RIFT_FLASH, AIM_LATCH, aimLatched, cancelAimModes, aimTapWanted, aimTapReach, aimTap, openCloneLook, tickCloneLook, cloneLookPreview, aerialCast, armRiftAim, placeRiftAim, riftAimPreview, tickRiftAim, riftAimAhead, pressSlot, aimRiftStep, castSlot, castCost, castKey, pressUtility, riftFlashLeft, activateApertureSkill, activateApertureSkillEffect, skillCooldown } from "./spell-skills.ts"; // slot buttons, Aperture skills and Rift Step's aim (spells split, part 3; a delegating method of each name below)
 export { AERIAL, RIFT_FLASH };
 export { CAST_GESTURES };
 import { carbineState, carbinePose, carbineAim, carbinePress, carbineFire, cloneCarbineEligible, cloneCarbineFire, cloneCarbineAim, cloneCarbineGlow, carbineTrace, assaultFoe, assaultHit, assaultVolley, tickCarbine } from "./tool-carbine.ts"; // the Carbine (tool-forms.ts CARBINE): charge, beam, clone beam, Continuous Assault
@@ -15324,6 +15324,9 @@ export class Game {
   // AIM_LATCH (spell-skills.ts; Tim, 2026-12-23): Close View's latched aim mode for Rift Step and Shadow Clone.
   aimLatched() { return aimLatched(this); }
   cancelAimModes(why = "") { return cancelAimModes(this, why); }
+  aimTapWanted() { return aimTapWanted(this); } // AIM_TAP (spell-skills.ts): a world tap goes to the open aim
+  aimTapReach() { return aimTapReach(this); }
+  aimTap(at, now = this.lastUpdateNow || 0) { return aimTap(this, at, now); }
   cloneLookPreview(now = this.lastUpdateNow || 0, force = false) { return cloneLookPreview(this, now, force); }
   cloneAimFrom(at) { return cloneAimFrom(this, at); }
   cloneSwing(profile, dir, now, scale = 1, arc = false, bonusScale = 1, echoed = false, step = 0) { return cloneSwing(this, profile, dir, now, scale, arc, bonusScale, echoed, step); }
