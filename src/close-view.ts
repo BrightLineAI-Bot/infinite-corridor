@@ -2489,6 +2489,13 @@ function deckFeetLift(g, d) {
 // read where the finger came down (a thumb slides a little as it lifts).
 export const AIM_TAP_PICK = Object.freeze({ step: .025, far: 40, halve: 14, wallTall: CLOSE_VIEW.walls.height, cut: .5, face: .45, lip: 1, tapMove: 18, tapMs: 1200 });
 const TAP_POINT = { x: 0, y: 0, z: 0, air: null, level: null };
+// The aimed tap's surface, picked on the frame the finger came down (the camera may ease on while it is held; one reused record).
+const DOWN_PICK = { ok: false, x: 0, y: 0, z: 0, air: null, level: null };
+function downPick(canvas, cx, cy, g) {
+  DOWN_PICK.ok = false; if (!AIM_STATE.on) return; const r = canvas?.getBoundingClientRect?.(); if (!g || !r) return;
+  const at = closeViewTapPick(g, r.width, r.height, cx - r.left, cy - r.top, g.aimTapReach?.()); if (!at) return;
+  DOWN_PICK.ok = true; DOWN_PICK.x = at.x; DOWN_PICK.y = at.y; DOWN_PICK.z = at.z; DOWN_PICK.air = at.air; DOWN_PICK.level = at.level;
+}
 // Is the ray's point (x, y) at height z inside a wall (a blocked tile, below its drawn top)? The map's edge always is.
 function rayWall(map, x, y, z) {
   if (!wallAt(map, x, y)) return false; const w = Math.max(1, Number(map.width) || 32), h = Math.max(1, Math.floor(map.tiles.length / w)), tx = Math.floor(x), ty = Math.floor(y);
@@ -6231,7 +6238,7 @@ export function mountCloseViewControls(getGame, host = globalThis, opts = {}) {
       e.stopImmediatePropagation?.(); e.preventDefault?.();
       // A non-joystick touch never reaches movement, even when a camera gesture is already active.
       if (dragId !== null) return;
-      still(); VEL.at = -1e9; dragId = e.pointerId; dragX = dragX0 = strokeX = e.clientX; dragY = dragY0 = strokeY = e.clientY; dragAt = dragDown = strokeAt = now(); if (mode === "drag") CAM.panAt = dragAt; dragMoved = 0; swipe = 0; switched = false; try { canvas.setPointerCapture?.(dragId); } catch { /* a synthetic pointer has nothing to capture */ } }, { capture: true });
+      still(); VEL.at = -1e9; dragId = e.pointerId; dragX = dragX0 = strokeX = e.clientX; dragY = dragY0 = strokeY = e.clientY; downPick(canvas, e.clientX, e.clientY, getGame()); dragAt = dragDown = strokeAt = now(); if (mode === "drag") CAM.panAt = dragAt; dragMoved = 0; swipe = 0; switched = false; try { canvas.setPointerCapture?.(dragId); } catch { /* a synthetic pointer has nothing to capture */ } }, { capture: true });
     canvas.addEventListener("pointermove", (e) => {
       if (e.pointerId === moveId) { moveX = e.clientX; moveY = e.clientY; }
       if (e.pointerId === PINCH.spent) { e.stopImmediatePropagation?.(); return; }
@@ -6247,7 +6254,7 @@ export function mountCloseViewControls(getGame, host = globalThis, opts = {}) {
     const dragEnd = (e) => { if (!dragging(e)) return; e.stopImmediatePropagation?.(); dragId = null; const t = now(); if (mode === "drag") { settle(t); release(t); } else flush(t);
       const aimTap = AIM_STATE.on, tap = e.type === "pointerup" && dragMoved < (aimTap ? AIM_TAP_PICK.tapMove : D.tapMove) && t - dragDown < (aimTap ? AIM_TAP_PICK.tapMs : D.tapMs); // AIM_TAP: a looser tap while aiming
       if (tap && LOOK.on) { const g = getGame(), r = canvas.getBoundingClientRect?.(); if (g && r) closeViewLookTap(g, r.width, r.height, e.clientX - r.left, e.clientY - r.top); } // Look mode: a tap only chooses what to look at (never the world's tap: no attack, use or walk)
-      else if (tap && typeof CustomEvent === "function") canvas.dispatchEvent?.(new CustomEvent("worldtap", { detail: { clientX: aimTap ? dragX0 : e.clientX, clientY: aimTap ? dragY0 : e.clientY, pointerType: e.pointerType } })); // AIM_TAP: where the finger came down (a thumb slides a little as it lifts)
+      else if (tap && typeof CustomEvent === "function") canvas.dispatchEvent?.(new CustomEvent("worldtap", { detail: { clientX: aimTap ? dragX0 : e.clientX, clientY: aimTap ? dragY0 : e.clientY, pointerType: e.pointerType, aimAt: aimTap && DOWN_PICK.ok ? { x: DOWN_PICK.x, y: DOWN_PICK.y, z: DOWN_PICK.z, air: DOWN_PICK.air, level: DOWN_PICK.level } : null } })); // AIM_TAP: where the finger came down (a thumb slides a little as it lifts), on the frame it came down on
       else CAM.panAt = t; };
     for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(t, (e) => {
       if (pinchOf(e)) { e.stopImmediatePropagation?.(); pinchEnd(e); return; }
