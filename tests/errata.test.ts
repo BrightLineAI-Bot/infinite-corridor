@@ -48,7 +48,7 @@ test('the catalogue: last world-beast row at chance 0, ring 12+, Aperture 8, nev
   assert.ok(PASSING.not.includes(ERRATA_ID) && PLACEMENT.bigBeasts.includes(ERRATA_ID) && WAYMARK_GUIDES.lairSkip.includes(ERRATA_ID) && HUNTS.major.includes(ERRATA_ID));
   const P = MONSTER_PACK.errata; assert.ok(P.prototypeOnly && P.unique && P.noEcho); assert.deepEqual(P.attacks, [...ERRATA_MOVES]);
   for (const id of ERRATA_MOVES) { const A = ATTACK_MODULES[id]; assert.equal(A, ERRATA_ATTACKS[id]); assert.ok(A.windup > 0 && A.cooldown > 0 && A.name && A.text.length > 40, id); }
-  assert.deepEqual([...ERRATA_PICKED].sort(), ['errBlades', 'errFace', 'errHand', 'errWall'], 'the Rewrite and the ink run on clocks of their own');
+  assert.deepEqual([...ERRATA_PICKED].sort(), ['errBlades', 'errFace', 'errGreat', 'errHand', 'errLeaves', 'errPaste', 'errWall', 'errWhirl'], 'the Rewrite and the ink run on clocks of their own (the second wave of shapes, 2026-12-28: tests/errata-wave2.test.ts)');
   assert.ok(Object.isFrozen(ERRATA) && Object.isFrozen(ERRATA_ATTACKS) && Object.isFrozen(ERRATA_CAPS) && Object.isFrozen(ERRATA_SWARM), 'frozen data tables');
   // the catalogue's numbers
   assert.deepEqual([ERRATA_ATTACKS.errHand.windup, ERRATA_ATTACKS.errHand.damage, ...ERRATA_ATTACKS.errHand.range], [.7, 1.1, 0, 4]);

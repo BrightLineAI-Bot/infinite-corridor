@@ -14,6 +14,12 @@
 // later it collapses inward: the big hit). At two thirds and one third of its health it Rewrites: it swirls, the True Page moves, and
 // the pages it shed are reclaimed, healing it unless she strikes the True Page within the swirl. At half, Marginalia: half its pages
 // split into three Scribbles that write lines of ink on the ground.
+// The second wave (Tim, 2026-12-28: "The errata is good." plus four more): the Page Whirlwind (a spinning disc of pages round the mass,
+// cutting inside its marked ring), the Kindled Leaves (five pages fanned, kindled and thrown one by one, each bursting where its marked
+// landing is), Paste (a page flung down a marked lane; caught, it is pasted on her and she cannot strike until it peels, by itself or
+// faster with every dodge: errata-hooks.ts errataPasteBlocks, one line in game.ts cursed) and the Page Blade (the whole storm as one
+// great blade, swung once through a marked arc: distinct from the Paper Blades' lanes). None is a big hit; the Folio Wall stays the
+// heaviest blow, so Marked + Folio Wall is no worse.
 //
 // Where: the world-beast pool from POOL version 4 (world-beasts.ts POOL_JOIN), ring `minDepth` out, Aperture tier ERRATA_APERTURE:
 // everywhere, and most on the ground the Wayfarer has read (ERRATA_POOL: an Overland Castle's keep country, a hamlet, a
@@ -81,7 +87,8 @@ export const ERRATA = Object.freeze({
   // The Reading Face: a gaze cone from the face, `length` long, `half` radians either side, tracked for `track` of the wind-up; caught in
   // it at the wind-up's end (in its sight, not dodging) she is Marked: its next blow lands `mark` times as hard (for `markFor` s at most)
   // `toView`: the face's turn from her toward the Standard View's eye (south), so it reads as a face from above (presentation only)
-  face: Object.freeze({ length: 10, half: .32, track: .75, mark: 1.5, markFor: 12, height: 2.2, toView: .6 }),
+  face: Object.freeze({ length: 10, half: .32, track: .75, mark: 1.5, markFor: 12, height: 2.2, toView: .8,
+    features: Object.freeze([Object.freeze([.55, .45]), Object.freeze([-.55, .45]), Object.freeze([-.4, -.78]), Object.freeze([0, -.7]), Object.freeze([.4, -.78])]) }), // `features`: [across, up] of its eyes and mouth (the Kindled Leaves' cards, lit)
   // Folio Wall: a ring of pages `radius` tiles round her (where she stood at the wind-up's start), `gap` radians either side of its gap
   // (turned from the mass's side by a hashed one of `gapTurns`); it stands through the active phase (`stand` s) and collapses inward in
   // the first `collapse` s of its recovery; inside it then: the big hit. Crossing the wall elsewhere cuts (`cut` of the blow, once every
@@ -97,6 +104,27 @@ export const ERRATA = Object.freeze({
   // shed pages: as it is hurt, up to `max` of its main pages fall to the ground (its health lost since the last Rewrite, `per` of its
   // health a page's worth); a Rewrite reclaims them
   shed: Object.freeze({ max: 30, span: .33 }),
+  // ---- the second wave of shapes (Tim, 2026-12-28: "The errata is good." plus four more) ----
+  // Page Whirlwind: the swarm spins into a flat disc round the mass, from `inner` out to `radius` tiles, `spin` radians a second at the rim
+  // (`windSpin` in the wind-up, drawn tight at `windShare` of its size); while it spins she is cut once every `tick` s inside it (at most
+  // `hits` cuts a whirl), each the move's share. Step out of the disc (the ring marked on the ground) before it opens.
+  whirl: Object.freeze({ inner: .8, radius: 3.4, windShare: .4, spin: 6.5, windSpin: 3, tick: .5, hits: 3, rise: Object.freeze([.25, 1.2]), pad: .1, open: .2, arms: 4, curl: 2.4 }), // `arms`: its pages run in that many spiral arms, `curl` radians of turn from the eye to the rim
+  // Kindled Leaves: `count` pages fold at the corner and kindle at the edge in a fan over the mass (`fan` radians, `fanR` tiles out); each is
+  // thrown in turn (`stagger` s apart) on an arc `arc` tiles high, `flight` s in the air, to a landing marked on the ground; there it bursts
+  // `blast` tiles round. The first lands where she stands (tracked for `track` of the wind-up), the rest round it, `ring` tiles out, a
+  // hashed turn apart; she is hurt by at most `maxHits` bursts a throw. `cards`: the pool's cards it throws (every third: Close View's).
+  leaves: Object.freeze({ count: 5, ring: Object.freeze([1.8, 2.5]), blast: .95, flight: .55, stagger: .15, arc: 1.8, track: .7, maxHits: 2, fan: 1.6, fanR: 1.1, fanZ: 1.9, cards: Object.freeze([15, 18, 21, 24, 27]) }),
+  // Paste: one page, held up over the mass, is flung down a marked lane at her (tracked for `track` of the wind-up), `speed` tiles a
+  // second, `length` long, `half` wide. Caught by it (not dodging) a page is pasted onto her: for `last` s she cannot strike (no swing,
+  // shot or spell: errata-hooks.ts errataPasteBlocks, one line in game.ts cursed), though she can still walk and dodge; it peels by
+  // itself, and every dodge she starts peels `peel` s of it off. `cards`: the cards pasted round her (every third: Close View's), `chest`
+  // their height (tiles), `wrap` their distance from her middle; `nag`: s between reminders when she tries to strike.
+  paste: Object.freeze({ length: 10, half: .45, speed: 15, track: .65, last: 4, peel: 1, cards: Object.freeze([3, 6, 9, 12]), chest: .62, wrap: .22, nag: 2.5, pad: .1 }),
+  // Page Blade: the whole swarm forms one great blade, its hilt at the mass, `inner` to `length` tiles out, `width` across at the hilt
+  // (tapering to the tip), `height` tiles up; it draws back `back` radians in the wind-up, aimed at her for `track` of it, then swings
+  // through `span` radians (centred on her, a hashed side first) in the active phase. A single cut: she is struck if the blade passes her
+  // between `inner` and `length` (+`pad`); inside the hilt, under the mass, it passes over her. Distinct from the Paper Blades' lanes.
+  great: Object.freeze({ inner: 1.1, length: 6.4, width: 1.3, height: .95, back: .4, span: 2.7, track: .6, pad: .25, trail: .8 }), // `trail`: radians of swept air drawn behind the blade
   text: Object.freeze({
     hand: "The pages fold into a great open hand!",
     marked: "The Reading Face has read you. You are Marked: its next blow lands harder.",
@@ -107,6 +135,13 @@ export const ERRATA = Object.freeze({
     broken: "You strike the True Page mid-swirl: the rewrite is spoiled.",
     marginalia: "Half the pages tear away into scribbling swarms. Marginalia! Mind the ink.",
     near: "Loose pages blow past you, against the wind. Something nearby is reading.",
+    whirl: "The pages whirl round the Errata, edge-first: get out of the ring!",
+    leaves: "Pages fold at the corner and kindle at the edge. Watch where they will land!",
+    paste: "A page is flung at you!",
+    pasted: "A page is pasted over you: you cannot strike until it peels.",
+    stuck: "The pasted page holds your arms: you cannot strike.",
+    peeled: "The pasted page peels away. You can strike again.",
+    great: "The whole storm folds into one great blade!",
   }),
 });
 
@@ -120,6 +155,12 @@ export const ERRATA_SWARM = Object.freeze({
   pull: 18, damp: 7, flutter: .18, held: .3, spin: 2.4, reduceSpin: .2, // `held`: the flutter's share while it holds a shape (a hand, a face, a wall)
   cloud: Object.freeze([1.4, 1.4, .9]), swirl: Object.freeze([.3, 2.2, 2.6]), scribble: .55, faceW: 1.5, faceH: 1.9,
   palm: .36, fingers: 5, stride: 73,
+  // the Open Hand (canonical frame, before its scale): the palm's share of the cards, its centre and radii, the thumb's share of the rest,
+  // each finger [base x, base y, heading, length] (the thumb first), a finger's half width
+  hand: Object.freeze({ palm: .34, palmX: 1.15, palmR: Object.freeze([1, .82]), thumbShare: .16, fingerW: .13,
+    fingers: Object.freeze([Object.freeze([1.05, -.78, -.95, 1.15]), Object.freeze([1.95, -.52, -.2, 1.55]), Object.freeze([2.1, -.17, -.06, 1.9]), Object.freeze([2.1, .2, .06, 1.75]), Object.freeze([1.95, .55, .2, 1.35])]) }),
+  grain: 7, // how fast (a second) a held shape's pages turn to lie with it, and back to tumbling (errata-moves.ts alignPose)
+  follow: 22, // how fast (a second) the cards a fast shape pins (the whirl, the great blade, thrown and pasted pages) close on their places
 });
 
 // ---------------------------------------------------------------- the moves (spread into monster-pack.ts ATTACK_MODULES)
@@ -132,6 +173,10 @@ export const ERRATA_ATTACKS = Object.freeze({
   errBlades: { id: "errBlades", name: "Paper Blades", range: [2, 8], cooldown: 6, windup: .8, active: .9, recover: .6, damage: .55, tags: ["ranged", "sweep"], text: "Three long blades of pages run down marked lanes; each cut leaves a Papercut that bleeds for a few seconds. Stand between the lanes." },
   errFace: { id: "errFace", name: "The Reading Face", range: [0, 12], cooldown: 12, windup: 1.2, active: .4, recover: .6, damage: 0, mark: 1.5, tags: ["ranged", "gaze"], text: "A huge face of pages forms and reads you down a cone of text. Caught in it when it ends, you are Marked: its next blow lands half again as hard. Dodge through the gaze or put something between you." },
   errWall: { id: "errWall", name: "Folio Wall", range: [0, 6], cooldown: 13, windup: .6, active: 2, recover: .7, damage: 1.5, big: true, tags: ["ground", "trap"], text: "Pages stack into a ring wall round you with a single gap. Two seconds later the wall collapses inward. Leave through the gap, or roll through the wall before it falls." },
+  errWhirl: { id: "errWhirl", name: "Page Whirlwind", range: [0, 3.6], cooldown: 9, windup: .9, active: 1.5, recover: .6, damage: .35, tags: ["melee", "area"], text: "The pages spin into a flat whirlwind round the Errata, edge-first, cutting everything inside the ring on the ground. Get out of the ring before it opens." },
+  errLeaves: { id: "errLeaves", name: "Kindled Leaves", range: [2, 11], cooldown: 8, windup: .8, active: 1.4, recover: .5, damage: .45, tags: ["ranged", "blast"], text: "Five pages fold at the corner and kindle at the edge, then are flung one by one; each bursts where it lands. The landings are marked: the first where you stand, the rest round it. Keep moving." },
+  errPaste: { id: "errPaste", name: "Paste", range: [1.5, 10], cooldown: 16, windup: .7, active: .7, recover: .5, damage: .15, tags: ["ranged", "disable"], text: "A single page is flung down a marked lane. Caught, it is pasted over you: you cannot strike until it peels, though you can still move and dodge. It peels by itself in a few seconds, faster with every dodge." },
+  errGreat: { id: "errGreat", name: "Page Blade", range: [0, 6.4], cooldown: 9, windup: 1, active: .45, recover: .8, damage: 1.2, tags: ["melee", "sweep"], text: "The whole storm folds into one great blade, draws back and swings through a marked arc. Roll through the swing, step out past its tip, or get in under the hilt." },
   errRewrite: { id: "errRewrite", name: "Rewrite", range: [0, 32], cooldown: 1, windup: 3, active: 0, recover: 0, damage: .3, field: true, tags: ["heal"], text: "At two thirds and one third of its health the swarm swirls and the True Page moves; the shed pages fly back and heal it, unless you strike the True Page before they settle." },
   errInk: { id: "errInk", name: "Marginalia", range: [0, 32], cooldown: 1.3, windup: .5, active: 4, recover: 0, damage: .4, field: true, tags: ["ground", "hazard"], text: "From half its health, three scribbling swarms write lines of ink on the ground. Wet ink is harmless for a moment; then keep off the lines." },
 });
@@ -139,7 +184,8 @@ export const ERRATA_MOVES = Object.freeze(Object.keys(ERRATA_ATTACKS));
 export const ERRATA_PICKED = Object.freeze(ERRATA_MOVES.filter((id) => !ERRATA_ATTACKS[id].field)); // chosen by weight
 // How often each is chosen among those ready (a weighted, hashed pick: no Math.random); after the Reading Face its two heavy blows weigh
 // `afterFace` times as much (it reads you, then strikes).
-export const ERRATA_WEIGHTS = Object.freeze({ errHand: 4, errBlades: 3, errFace: 2, errWall: 2, afterFace: 3 });
+// After a Paste lands, its pressing blows (the Open Hand, the Page Blade, the Kindled Leaves) weigh `afterPaste` times as much.
+export const ERRATA_WEIGHTS = Object.freeze({ errHand: 4, errBlades: 3, errFace: 2, errWall: 2, errWhirl: 2, errLeaves: 2.5, errPaste: 1.5, errGreat: 2.5, afterFace: 3, afterPaste: 2.5 });
 // Bounded pools on it (made once, e.errFx): ground marks (the cone, lanes, the gaze, the ring), ink lines (at most 12), bursts; the swarm's
 // cards (page-swarm.ts, one Float32Array pool), at most three Scribbles drawn from it; one actor.
 export const ERRATA_CAPS = Object.freeze({ marks: 8, ink: 12, bursts: 10, cards: ERRATA_SWARM.cards, scribbles: 3, actors: 1 });

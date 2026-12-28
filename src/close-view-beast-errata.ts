@@ -1,7 +1,7 @@
 // The Errata in Close View: the same swarm as its Standard View art (page-swarm.ts's cards, aimed by errata-moves.ts), on the shared
 // beast rig (close-view-beast-rig.ts), so the views agree. No new GPU path: 40 bones, the beast slot's most. Bone 0 is the True Page
 // (gilt, its light emissive channel 1); each of the other 39 rides one card of the pool (every third: ERRATA_CV.lead) and carries a small
-// sheaf of flat two-sided pages round it (`sheaf` by tier: 3 on full, 2 on balanced, 1 on low, so 117, 78 or 39 pages and the True
+// sheaf of flat two-sided pages round it (`sheaf` by tier: 5 on full, 3 on balanced, 1 on low, so 195, 117 or 39 pages and the True
 // Page), turned and flipped by that card's spin. Meshes are built once per tier and cached; a frame writes only the bones. No allocation
 // per frame.
 import { ERRATA } from "./errata.ts";
@@ -9,14 +9,21 @@ import { errataSwarm } from "./errata-moves.ts";
 import { ERRATA_ART } from "./errata-render.ts";
 import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.ts";
 
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const hex = (s) => parseInt(s.slice(1), 16), A = ERRATA_ART;
-const COL = Object.freeze({ paper: hex(A.paper), paperMid: hex(A.paperMid), paperBack: hex(A.paperBack), gilt: hex(A.gilt), giltHi: hex(A.giltHi) });
+const COL = Object.freeze({ paper: hex(A.paper), paperMid: hex(A.paperMid), paperBack: hex(A.paperBack), gilt: hex(A.gilt), giltHi: hex(A.giltHi), kindle: 0xff9a3c, kindleHot: 0xffe2a8, paste: hex(A.pastePaper), seal: hex(A.pasteSeal) });
 // Its budget (well inside the beast slot's), its emissive channel (1 the True Page), the cards each bone rides (every `lead`th), a page's
 // half size (tiles), each tier's sheaf, the sheaf's offsets in the bone's frame, and its fade over her (the chase camera rides behind
 // her: a page storm on top of her would hide her and the marks under it).
-export const ERRATA_CV = Object.freeze({ triangles: Object.freeze({ full: 1200, balanced: 800, low: 400 }), emit: Object.freeze({ page: 1 }), lead: 3, deathMs: 4200,
-  card: Object.freeze([.17, .13]), sheaf: Object.freeze({ full: 3, balanced: 2, low: 1 }),
-  offsets: Object.freeze([Object.freeze([0, 0, 0]), Object.freeze([.15, .12, .07]), Object.freeze([-.13, -.1, .11])]), fade: Object.freeze({ over: .65, near: 1.2 }) });
+// The second wave (2026-12-28): the Kindled Leaves' bones carry a kindled rim (channel 2, shown only while they burn: `kindle`), the
+// Paste's bones a large pasted sheet with a seal (channel 3, shown only while pasted: `paste`, its size and the share of the light).
+export const ERRATA_CV = Object.freeze({ triangles: Object.freeze({ full: 1200, balanced: 800, low: 400 }), emit: Object.freeze({ page: 1, kindle: 2, paste: 3 }), lead: 3, deathMs: 4200,
+  kindle: Object.freeze({ size: 1.15, glow: 1.9, face: 1.3 }), held: .2, // a held shape's pages, larger (so the shape reads whole from the chase camera)
+  pasteSheet: Object.freeze({ f: .95, u: 1.45, light: .95, dy: .32 }),
+  card: Object.freeze([.21, .16]), sheaf: Object.freeze({ full: 5, balanced: 3, low: 1 }),
+  offsets: Object.freeze([Object.freeze([0, 0, 0]), Object.freeze([.2, .1, .08]), Object.freeze([-.19, -.08, .12]), Object.freeze([.08, -.12, -.16]), Object.freeze([-.1, .13, -.11])]), fade: Object.freeze({ over: .7, near: 1.5 }) });
+// the bones the Kindled Leaves' and the Paste's cards ride (card i rides bone i / lead + 1)
+const LEAF_BONE = new Uint8Array(40), PASTE_BONE = new Uint8Array(40); for (const i of ERRATA.leaves.cards) LEAF_BONE[i / 3 + 1] = 1; for (const i of ERRATA.paste.cards) PASTE_BONE[i / 3 + 1] = 1;
 const BONES = [{ name: "page", parent: null, at: [0, 0, 0] }]; for (let j = 0; j < 39; j++) BONES.push({ name: `c${j}`, parent: null, at: [0, 0, 0] });
 export const ERRATA_SKELETON = defineSkeleton(BONES);
 export const ERRATA_BONES = ERRATA_SKELETON.count;
@@ -30,7 +37,9 @@ function page(mb, at, hf, hu, tilt) {
 function buildMesh(tier) {
   const mb = meshBuilder(ERRATA_SKELETON, TIER_DETAIL[tier] ?? 1), n = ERRATA_CV.sheaf[tier] ?? 1, [hf, hu] = ERRATA_CV.card;
   mb.bone("page").color(COL.gilt, ERRATA_CV.emit.page); page(mb, [0, 0, 0], hf * 1.4, hu * 1.9, 0); mb.color(COL.giltHi, ERRATA_CV.emit.page); page(mb, [0, .01, 0], hf * .9, hu * 1.3, 0);
-  for (let j = 0; j < 39; j++) { mb.bone(`c${j}`); for (let k = 0; k < n; k++) { mb.color(k === 0 ? COL.paper : k === 1 ? COL.paperMid : COL.paperBack); page(mb, ERRATA_CV.offsets[k], hf, hu, k * .9 + j * .37); } }
+  for (let j = 0; j < 39; j++) { mb.bone(`c${j}`); for (let k = 0; k < n; k++) { mb.color(k % 3 === 0 ? COL.paper : k % 3 === 1 ? COL.paperMid : COL.paperBack); page(mb, ERRATA_CV.offsets[k], hf, hu, k * .9 + j * .37); }
+    if (LEAF_BONE[j + 1]) { const K = ERRATA_CV.kindle; mb.color(COL.kindle, ERRATA_CV.emit.kindle); page(mb, [0, -.012, 0], hf * K.size, hu * K.size, 0); mb.color(COL.kindleHot, ERRATA_CV.emit.kindle); page(mb, [0, -.02, 0], hf * .8, hu * .8, 0); }
+    if (PASTE_BONE[j + 1]) { const Q = ERRATA_CV.pasteSheet; mb.color(COL.paste, ERRATA_CV.emit.paste); page(mb, [0, .015, 0], hf * Q.f, hu * Q.u, 0); mb.color(COL.seal, ERRATA_CV.emit.paste); page(mb, [-hf * .6, .025, -hu * .9], hf * .32, hu * .3, 0); } }
   return mb.done();
 }
 const MESHES = new Map();
@@ -52,10 +61,17 @@ export function sampleErrata(tr, e, env) {
   resetPose(P);
   const alt = e.dead ? Math.max(.03, Number(e.errAlt) || 0) : ERRATA.hover + .15 + (reduce ? 0 : .12 * Math.sin(t * 2.2));
   lay(P, 0, reduce ? 0 : .25 * Math.sin(t * 1.3), Math.PI / 2 - .35, env.x, env.y, gz + alt, S);
-  for (let j = 0; j < 39; j++) { const i = j * ERRATA_CV.lead, o = i * 3; lay(P, j + 1, SP[i] * .5 + i, SP[i], env.x + (X[o] - bx), env.y + (X[o + 1] - by), gz + X[o + 2], S); }
+  const al = clamp01(Number(e.errAlign) || 0), T0 = env.target, pasted = (Number(e.errPaste) || 0) > 0 && T0 && Number.isFinite(T0.x), leafK = clamp01(Number(e.errLeafK) || 0);
+  for (let j = 0; j < 39; j++) { const i = j * ERRATA_CV.lead, o = i * 3, x = env.x + (X[o] - bx), y = env.y + (X[o + 1] - by), z = gz + X[o + 2];
+    if (pasted && PASTE_BONE[j + 1]) { const th = Math.atan2(X[o + 1] - (T0.y + .5), X[o] - (T0.x + .5)); lay(P, j + 1, th - Math.PI / 2, (j % 2 ? .25 : -.2), X[o], X[o + 1] + ERRATA_CV.pasteSheet.dy, z, S); continue; } // pasted round her middle, face out (placed where she stands, not from the swarm's drawn place)
+    if (leafK > 0 && LEAF_BONE[j + 1] && e.errShape !== "face") { lay(P, j + 1, Math.atan2(X[o + 1] - by, X[o] - bx) + Math.PI / 2, .35, x, y, z, S); continue; } // a kindled leaf, held face on
+    if (al > .01) { const g = e.errAlignMode === 2 ? Math.atan2(X[o + 1] - e.errAlignY, X[o] - e.errAlignX) + Math.PI / 2 : (Number(e.errAlignA) || 0) + ((j % 5) - 2) * .06, h0 = SP[i] * .5 + i, f0 = SP[i], up = e.errAlignUp ? 0 : Math.PI / 2;
+      lay(P, j + 1, h0 + wrapA(g - h0) * al, f0 + wrapA(up - f0) * al, x, y, z, S * (LEAF_BONE[j + 1] ? 1 : 1 + ERRATA_CV.held * al)); continue; } // a held shape's grain (errata-moves.ts alignPose)
+    lay(P, j + 1, SP[i] * .5 + i, SP[i], x, y, z, S); }
   writeSkin(P);
   const Fr = tr.frame, tier = env.tier || "full", glow = clamp01(Number(e.errGlow) || 0) + (e.errOnPage ? .3 : 0), pulse = reduce ? 1 : .85 + .15 * Math.sin(t * 5);
-  Fr.emitK[0] = dead ? 0 : (.3 + 1.3 * Math.min(1, glow)) * pulse; Fr.emitK[1] = Fr.emitK[2] = Fr.emitK[3] = 0; Fr.emitA.fill(1);
+  Fr.emitK[0] = dead ? 0 : (.3 + 1.3 * Math.min(1, glow)) * pulse; Fr.emitK[1] = (e.errShape === "face" ? ERRATA_CV.kindle.face : ERRATA_CV.kindle.glow) * (.6 + .4 * leafK) * (reduce ? 1 : .85 + .15 * Math.sin(t * 22)); Fr.emitK[2] = ERRATA_CV.pasteSheet.light; Fr.emitK[3] = 0;
+  Fr.emitA[0] = 1; Fr.emitA[1] = dead ? 0 : leafK > 0 ? 1 : 0; Fr.emitA[2] = pasted && !dead ? 1 : 0; Fr.emitA[3] = 1; // the kindled rims and the pasted sheets show only while they are so
   let over = 1; const T = env.target; if (T && Number.isFinite(T.x) && Number.isFinite(e.errCX) && Math.hypot(e.errCX - T.x, e.errCY - T.y) < ERRATA_CV.fade.near) over = ERRATA_CV.fade.over;
   Fr.kind = "errata"; Fr.tier = tier; Fr.mesh = errataMesh(tier); Fr.skin = P.skin;
   Fr.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - clamp01((death - .75) / .25) : 1) * over; Fr.hit = clamp01(Number(e.hitFlash) || 0) * .5;
