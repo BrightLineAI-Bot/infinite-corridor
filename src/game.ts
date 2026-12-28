@@ -218,7 +218,7 @@ import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser, tuneCros
 import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.ts"; // their hooks: thin, one line each
 import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
 import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhaleLandHit, skyWhaleTick, skySeaTune, skySeaTick } from "./sky-whale-hooks.ts"; // its hooks: thin, one line each
-import { keelTick, keelLandHit } from "./lodestar-keel-hooks.ts"; // the Lodestar Keel (2026-12-28): its hooks, thin, one line each
+import { keelTick, keelLandHit, keelHealthRule } from "./lodestar-keel-hooks.ts"; // the Lodestar Keel (2026-12-28): its hooks, thin, one line each
 import { errataTick, errataLandHit, errataRewrite } from "./errata-hooks.ts"; // the Errata (2026-12-28): its hooks, thin, one line each
 import { unfolderBounce, unfolderTick, unfolderRiftStep, unfolderSlain } from "./unfolder-hooks.ts"; // the Unfolder (Tim, 2026-12-26): its hooks, thin, one line each
 import { helmetMaterialDrop } from "./boss-helmets.ts"; // the boss helmets' materials on every kill (2026-12-27)
@@ -1951,6 +1951,7 @@ setListenerReference(listenerReference);
 // (its world-beast row names these rules; the regional ramp and Beast Torment then apply as for every world beast).
 setBeastHealth(SKY_WHALE_ID, (save, stats) => stalkerBaseVitals(save, stats).hp * SKY_WHALE_POWER.hpShare);
 setBeastDamage(SKY_WHALE_ID, (save, stats) => stalkerBaseVitals(save, stats).damage * SKY_WHALE_POWER.damageShare);
+setBeastHealth("lodestarKeel", keelHealthRule(stalkerBaseHp)); // the Lodestar Keel (lodestar-keel.ts KEEL_POWER): a full beast, a share of the Stalker's health above it
 export function wayfarerTuned(e) { return !!(e.worldBeast || e.dinoWild /* the Bonewild's dinosaurs (dino-wilds.ts) */ || e.whaleGuest /* a guest Thunderbelly (sky-whale-hooks.ts answerCall) */ || e.octopus /* the Aeromantle (great-octopus.ts), a hatch-born one too */ || e.landCrab || (e.croc && !e.dungeonKin) || (e.bruiser && !e.dungeonKin) || e.bruiserTurret || e.deepLair || e.stegoRoom || e.apatoRoom || pachyTuned(e) || e.apatoCloneOf || spinoTuned(e) || e.questingBeast || e.stalker || e.gatePredator || e.fracWarden || e.marginWarden || e.mireHeart || e.farArrayBoss || e.farArraySummon || e.skyEcho || e.astralCompanionOf || e.mothChrysalis || e.ambient || e.passiveBehavior || e.passingBeast || e.gloomFinale); } // the Gloomvast (haunts.ts GLOOM_FINALE) is tuned to the Wayfarer
 // The one regional scaling of a fresh foe (scaleFresh, and foes made later in the same ground). A beast keeps its share of health.
 export function regionalScale(e, q) {

@@ -50,7 +50,7 @@ test('the catalogue: last world-beast row at chance 0, ring 10+, Aperture 8, hom
   assert.ok(PASSING.not.includes(KEEL_ID) && PLACEMENT.bigBeasts.includes(KEEL_ID) && WAYMARK_GUIDES.lairSkip.includes(KEEL_ID) && HUNTS.major.includes(KEEL_ID), 'never passing nor a lair\'s; called from the hunt board as the other new world bosses are');
   const P = MONSTER_PACK.lodestarKeel; assert.ok(P.prototypeOnly && P.unique && P.noEcho); assert.deepEqual(P.attacks, [...KEEL_MOVES]);
   for (const id of KEEL_MOVES) { const A = ATTACK_MODULES[id]; assert.equal(A, KEEL_ATTACKS[id]); assert.ok(A.windup > 0 && A.cooldown > 0 && A.name && A.text.length > 40 && A.damage > 0, id); }
-  assert.deepEqual([...KEEL_PICKED].sort(), ['keelLash', 'keelPull', 'keelShed'], 'the Drop, the Tilt and the seedfall run on clocks of their own');
+  assert.deepEqual([...KEEL_PICKED].sort(), ['keelClamp', 'keelDoors', 'keelHop', 'keelLaser', 'keelLash', 'keelPrize', 'keelPull', 'keelRockets', 'keelShed'], 'the Drop, the Tilt, the seedfall and the Undercroft run on clocks of their own (the rework, 2026-12-28, added the citadel\'s moves)');
   assert.ok(Object.isFrozen(KEEL) && Object.isFrozen(KEEL_ATTACKS) && Object.isFrozen(KEEL_CAPS), 'one frozen data table');
   // the catalogue's numbers
   assert.deepEqual([KEEL_ATTACKS.keelTilt.windup, KEEL.tilt.every, KEEL.tilt.active, KEEL.tilt.speed], [1.2, 9, 3, 1.2]);
@@ -142,10 +142,10 @@ test('Tilt: every 9 s the ground leans toward its roots after a 1.2 s warning (s
   // its heading: toward its root mass, turned by a hashed one of its turns
   const dirs = new Set(lean.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`)); assert.ok(dirs.size >= 1);
 });
-test('Keel Drop: its shadow grows round her, it slams down for 1.7 and lies grounded 4 s, its eye taking x2 (x0.6 hanging); its own clock, 18 to 22 s', () => {
+test('Keel Drop: its shadow grows round her, it slams down (caught under it, she is inside it: the landing at the Undercroft\'s share of 1.7) and lies grounded 4 s, its eye taking x2 (x0.6 hanging); its own clock, 18 to 22 s', () => {
   const w = world(), e = keelIn(w); e.packAttacks = ['keelDrop']; let landed = -1, groundFor = 0, shadow = false; const drops = [];
   run(w, 80, () => { w.player.x = 16; w.player.y = 18; if (e.keelFx.marks.some((q) => q.on && q.kind === 'shadow')) shadow = true; if (e.keelGrounded) groundFor += w.dt; const h = by(w, 'keelDrop'); if (h.length > drops.length) drops.push(w.now / 1000); });
-  assert.ok(shadow); assert.ok(drops.length >= 3, `${drops.length} drops`); assert.equal(by(w, 'keelDrop')[0].amount, Math.ceil(100 * 1.7)); void landed;
+  assert.ok(shadow); assert.ok(drops.length >= 3, `${drops.length} drops`); assert.equal(by(w, 'keelDrop')[0].amount, Math.ceil(Math.ceil(100 * 1.7) * KEEL.inside.landShare)); void landed;
   for (let i = 1; i < drops.length; i++) { const gap = drops[i] - drops[i - 1]; assert.ok(gap >= 18 + 4 && gap <= 22 + 4 + 2.6, `gap ${gap.toFixed(1)}`); }
   assert.ok(groundFor >= drops.length * 3.9 - .2, `grounded ${groundFor.toFixed(1)} s`);
   const g = keelIn(world(), { id: 'G' }); Object.assign(g, keelPoseDefaults(), { keelGrounded: true, foldTaken: KEEL.taken.grounded }); assert.equal(vulnScale(g, 0), 2); assert.ok(keelGrounded(g));
@@ -160,14 +160,14 @@ test('Capsize at 40%: it rolls right side up; the slope pulses back and forth ev
   assert.ok(by(w, 'keelThorn').every((q) => q.amount === Math.ceil(100 * .3) && q.jumpable));
   const b = keelIn(world(), { id: 'B', hp: 1000 }); b.hp = 350; delete b.keelRun; resetKeelRuntime(b); const bw = world(); bw.enemies.push(b); run(bw, .2); assert.ok(b.keelRun.capsized && b.keelRoll === 1, 'upright at once after a load'); assert.ok(!bw.said.includes(KEEL.text.capsize), 'no announcement');
 });
-test('deterministic (no Math.random), bounded pools that never grow, one actor, a varied fight', () => {
+test('deterministic (no Math.random), bounded pools that never grow, its actors bounded (itself and its flyers), a varied fight', () => {
   const one = () => noRandom(() => { const w = world(), e = keelIn(w, { hp: 1e6 }); const log = []; const peaks = { marks: 0, boulders: 0, thorns: 0, bursts: 0 };
     run(w, 90, (t) => { w.player.x = 16 + Math.sin(t * .6) * 5; w.player.y = 18 + Math.cos(t * .4) * 4; if (t > 40 && t < 40.05) e.hp = 3e5; const R = e.keelRun; if (R.move && log.at(-1) !== `${R.move}${R.seq}`) log.push(`${R.move}${R.seq}`);
       for (const k of Object.keys(peaks)) peaks[k] = Math.max(peaks[k], e.keelFx[k].filter((q) => q.on).length); });
     return { log, peaks, n: w.enemies.length, sizes: Object.keys(peaks).map((k) => e.keelFx[k].length), x: e.x, y: e.y }; });
   const a = one(), b = one(); assert.deepEqual(a, b, 'the same fight'); assert.ok(new Set(a.log.map((x) => x.replace(/\d+$/, ''))).size >= 4, a.log.join());
   assert.deepEqual(a.sizes, [KEEL_CAPS.marks, KEEL_CAPS.boulders, KEEL_CAPS.thorns, KEEL_CAPS.bursts], 'pools made once at their caps');
-  assert.ok(a.peaks.boulders <= 3 && a.peaks.thorns <= 12); assert.equal(a.n, 1, 'one actor');
+  assert.ok(a.peaks.boulders <= 3 && a.peaks.thorns <= 12); assert.ok(a.n >= 1 && a.n <= KEEL_CAPS.actors, `${a.n} actors: itself and at most ${KEEL_CAPS.flyers} flyers`);
 });
 test('exact resume (the arena): a reload resumes no move; it hangs and drifts; its marks, boulders and thorns go; the slope rights itself', () => {
   const w = world(), e = keelIn(w, { moves: ['keelShed'] }); run(w, 4.2); const R = keelRunOf(e); assert.ok(e.keelFx.boulders.some((b) => b.on) || R.move);
@@ -240,15 +240,15 @@ test('exact resume in the game: saved mid-fight, capsized, it comes back as hurt
 // ------------------------------------------------------------------------------------------------ the art
 const mockCtx = () => { const n = () => {}; return new Proxy({ globalAlpha: 1, setLineDash: n }, { get: (o, k) => (k in o ? o[k] : typeof k === 'string' && /^(save|restore|beginPath|moveTo|lineTo|arc|ellipse|fill|stroke|closePath|fillRect|strokeRect|translate|rotate|scale|setLineDash|quadraticCurveTo)$/.test(k) ? n : o[k]), set: (o, k, v) => { o[k] = v; return true; } }); };
 test('Standard View: draws it hanging, grounded and capsized, every mark, boulders, thorns, the slope\'s streaks, reduced motion, the Bestiary portrait and Lodestone\'s pulls', () => {
-  const w = world(), e = keelIn(w, { hp: 1000 }); const seen = new Set(); let k = 0;
+  const w = world(), e = keelIn(w, { hp: 1000, moves: ['keelPull', 'keelLash', 'keelShed', 'keelDrop'] /* the first build's moves (the citadel's: tests/lodestar-keel-citadel.test.ts) */ }); const seen = new Set(); let k = 0;
   run(w, 70, (t) => { w.player.x = 16 + Math.sin(t * .6) * 4; w.player.y = 18 + Math.cos(t * .4) * 3; if (t > 35 && t < 35.05) e.hp = 350; seen.add(e.keelMove || (e.keelLean > 0 ? 'lean' : 'hang')); if (e.keelGrounded) seen.add('grounded'); if (e.keelRoll === 1) seen.add('capsized'); if (k++ % 3) return;
     for (const pres of [{}, { reduceMotion: true }]) { assert.equal(drawKeel(mockCtx(), e, 48, w.now, 0, 0, pres, w.player), true); drawKeelGround(mockCtx(), e, 48, w.now, { quiet: !!pres.reduceMotion, player: w.player }); } });
   for (const s of ['keelPull', 'keelLash', 'keelShed', 'keelDrop', 'grounded', 'capsized', 'lean']) assert.ok(seen.has(s), `${s} drawn (${[...seen].join()})`);
   assert.equal(drawKeel(mockCtx(), { kind: KEEL_KIND, x: 0, y: 0, hp: 1, maxHp: 1 }, 48, 0, 0, 0, { reduceMotion: true }), true, 'the portrait');
   drawLodestone(mockCtx(), [{ on: true, x0: 1, y0: 1, x1: 3, y1: 1, t: .1 }], 48);
 });
-test('Close View: a hull, 4 fins, 6 root chains of 3 and its eye: 24 bones (at most 40), about 3000 triangles at full, within every tier\'s budget; the frame is reused', () => {
-  assert.equal(KEEL_BONES, 24); assert.ok(KEEL_BONES <= BEAST_SLOT.maxBones);
+test('Close View: the walking citadel: a hull, its eye, two doors, six legs of three and four root cables of two: 30 bones (at most 40), within every tier\'s budget; the frame is reused', () => {
+  assert.equal(KEEL_BONES, 30); assert.ok(KEEL_BONES <= BEAST_SLOT.maxBones);
   for (const tier of ['full', 'balanced', 'low']) { const m = keelMesh(tier); assert.ok(m.triangles <= BEAST_SLOT.triangles[tier] && m.triangles <= KEEL_CV.triangles[tier], `${tier}: ${m.triangles}`); }
   assert.ok(keelMesh('full').triangles >= 1200, 'its strata, turf, trees and outcrops at full');
   assert.ok(CLOSE_VIEW_BEASTS[KEEL_KIND]); assert.ok(closeViewSectionBeast({ worldBeast: KEEL_ID, hp: 1 }), 'in sight anywhere in its section');
@@ -260,16 +260,21 @@ test('Close View: a hull, 4 fins, 6 root chains of 3 and its eye: 24 bones (at m
 // ------------------------------------------------------------------------------------------------ power: a stand-and-swing duel, early to endgame
 // As tests/unfolder.test.ts duels a world beast: a Wayfarer of `points` stat points (the reference's gear and Aperture) swinging her
 // weapon alone (the Salvage Blade: iron, so Lodestone Pull drags her at its hardest), never dodging, healed each frame; its health is the
-// weapon's share of an average full build's (stages.ts BEAST_THREAT.reference). She stands under it: her blows reach its roots (x0.6)
-// until its Keel Drop grounds it (x2). BAILIFFS: how long the three Foundry Bailiffs stand against the average build in the Bailiffs'
-// own duel at each stage (tests/hitchcrown.test.ts, measured 2026-12-27); the Stalker stands about 78, 78, 158 and 194 s.
-const BAILIFFS: any = { 20: 27, 110: 26, 460: 38, 900: 47 }, STALKER: any = { 20: 78, 110: 78, 460: 158, 900: 194 };
+// weapon's share of an average full build's (stages.ts BEAST_THREAT.reference). She stands under it: her blows reach its underworks (x0.6)
+// until its Keel Drop grounds it (x2). The rework (2026-12-28, Tim: "a FULL beast, above the Stalker"): its health is KEEL_POWER.hpShare of
+// the Stalker's, so the average build's fight runs longer than the Stalker's in this same duel. BAILIFFS: how long the three Foundry
+// Bailiffs stand against the average build in the Bailiffs' own duel at each stage (tests/hitchcrown.test.ts, measured 2026-12-27);
+// STALKER: how long the Stalker stands against the average build in this very duel at each stage and ring (g.spawnStalker, its health the
+// same weapon share; measured 2026-12-28 with this harness: 78.0, 77.6, 86.3 and 94.5 s).
+// TURTLE: how long the Mountain Turtle (its world-beast row, tuned and scaled as here) stands against the average build in this same duel
+// (measured 2026-12-28: 74.6, 137.0, 104.5 and 195.5 s). Tim, 2026-12-28: the Keel is "a full on boss... close to the turtle in strength".
+const BAILIFFS: any = { 20: 27, 110: 26, 460: 38, 900: 47 }, STALKER: any = { 20: 78, 110: 78, 460: 86, 900: 95 }, TURTLE: any = { 20: 75, 110: 137, 460: 105, 900: 196 };
 const STAGE = { 20: [10, 12, 10, 400], 110: [25, 30, 30, 3255], 460: [60, 69, 69, 39652], 900: [100, 109, 100, 39652] };
 const STRONG = [.7, .3], AVERAGE = [.5, .25];
 function wayfarer(points, [d, v]) { const [level, power, arm, aperture] = STAGE[points], s: any = freshSave(); s.seed = `KEEL-DUEL-${points}`; s.level = level; s.perception.aperture = aperture;
   const D = Math.round(points * d), V = Math.round(points * v), R = points - D - V; s.stats = { Might: 1, Finesse: 1, Focus: 1 + D, Vigor: 1 + V, Resolve: 1 + R };
   s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', property: 'steady', power, basePower: power, upgradeRank: 0, affixes: [] }; s.equipment.armor = { ...s.equipment.armor, power: arm }; s.maxHp = s.hp = characterStats(s).maxHp; return s; }
-function duel(points, ring, build, max = 240) {
+function duel(points, ring, build, max = 300) {
   const s = wayfarer(points, build), g: any = new Game(s, 0); g.paused = false; s.session.paused = false;
   for (let dy = 0; dy < 40; dy++) { g.rx = ring; g.ry = dy; g.loadArea('overworld', false); if (!g.map.settlement && !g.map.hamlet && !g.map.farDomain) break; }
   for (const t of g.map.tiles) { t.blocked = false; t.environment = false; t.structure = null; t.elev = 0; t.kind = 'yardGrass'; t.pit = false; t.water = false; t.hazard = false; }
@@ -285,13 +290,14 @@ function duel(points, ring, build, max = 240) {
   return { t, dead: c.dead || c.hp <= 0, dps: taken / t / maxHp, big: big / maxHp, blow, paid: !!s.echoes.owned[KEEL_ID] };
 }
 for (const [points, ring, stage] of [[20, 12, 'early'], [110, 60, 'mid'], [460, 150, 'late'], [900, 190, 'endgame']] as any) {
-  test(`power, ${stage} (statPoints ${points}, ring ${ring}): a strong build fells it in 20 to 60 s, the average a little slower, at least the Bailiffs' fight and under the Stalker's; two or three of its big hits fell a build, never one`, { timeout: 300000 }, () => {
+  test(`power, ${stage} (statPoints ${points}, ring ${ring}): a full boss: the average build's fight runs longer than the Stalker's and close to the Mountain Turtle's, the strong build's shorter; two or three of its big hits fell a build, never one`, { timeout: 300000 }, () => {
     const S = duel(points, ring, STRONG), A = duel(points, ring, AVERAGE), B = BAILIFFS[points];
-    console.log(`  lodestarKeel ${stage} ${points}/${ring}: strong ${S.t.toFixed(1)} s, average ${A.t.toFixed(1)} s (the Bailiffs ${B} s, the Stalker ${STALKER[points]} s); taken ${(A.dps * 100).toFixed(1)}%/s; ${Object.entries(A.blow).map(([k, v]: any) => `${k} ${(v * 100).toFixed(0)}%`).join(', ')}`);
+    console.log(`  lodestarKeel ${stage} ${points}/${ring}: strong ${S.t.toFixed(1)} s, average ${A.t.toFixed(1)} s (the Stalker ${STALKER[points]} s, the Turtle ${TURTLE[points]} s, the Bailiffs ${B} s); taken ${(A.dps * 100).toFixed(1)}%/s; ${Object.entries(A.blow).map(([k, v]: any) => `${k} ${(v * 100).toFixed(0)}%`).join(', ')}`);
     assert.ok(S.dead && A.dead && S.paid, 'it falls and pays');
-    assert.ok(S.t >= 20 && S.t <= 60, `strong: ${S.t.toFixed(1)} s`); assert.ok(A.t >= S.t && A.t <= 80, `average: ${A.t.toFixed(1)} s`);
-    assert.ok(A.t >= B * .85 && A.t <= B * 2.5 && A.t < STALKER[points], `average ${A.t.toFixed(1)} s against the Bailiffs' ${B} s`);
+    assert.ok(S.t >= 20 && S.t < A.t, `strong: ${S.t.toFixed(1)} s`); assert.ok(A.t > STALKER[points] && A.t >= TURTLE[points] * .65 && A.t <= TURTLE[points] * 1.6, `average ${A.t.toFixed(1)} s against the Stalker's ${STALKER[points]} s and the Turtle's ${TURTLE[points]} s`);
     const heavy = Math.max(A.blow.keelDrop || 0, A.blow.keelShed || 0); assert.ok(heavy >= .33 && heavy < 1, `its heaviest blow ${(heavy * 100).toFixed(0)}% of the average build (two or three fell it)`);
+    for (const id of Object.keys(A.blow).filter((k) => /^keel/.test(k))) assert.ok(A.blow[id] <= heavy + 1e-9, `${id} no bigger than its heaviest`);
+    if (A.blow.keelSlash) assert.ok(A.blow.keelSlash < .15, 'the Undercroft\'s blades chip');
     if (A.blow.keelPull) assert.ok(A.blow.keelPull < .2, 'the Pull chips'); if (A.blow.keelThorn) assert.ok(A.blow.keelThorn < .25, 'the thorns chip');
   });
 }
