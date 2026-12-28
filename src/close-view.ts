@@ -61,6 +61,7 @@ import { RELIC_SPIDER_TRIANGLES, relicSpiderCloseFrame, writeRelicSpiderModel, r
 import { drawQueenCloseFx } from "./close-view-beast-queen.ts"; // the Machine Queen: her streaks, acid, shards, and her thralls' change, as cards
 import { drawCrabCloseFx } from "./close-view-beast-crab.ts"; // the Land Crab: its jet, spout, spore clouds and eruptions as cards
 import { drawHoopCloseFx } from "./close-view-beast-hoop.ts"; // the Hoopwarden: its fireballs and beams as cards
+import { drawKiteCloseFx } from "./close-view-beast-kite.ts"; // the Kitefather: its tethers and the Tether Echo's lines as cards
 import { drawHingeCloseFx } from "./close-view-beast-hinge.ts"; // the Hinge Pair: its beam and tears as cards
 import { drawCrocCloseFx } from "./close-view-beast-croc.ts"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
 import { drawSunCloseFx } from "./close-view-beast-sun.ts"; // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
@@ -6036,7 +6037,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   drawPachyDazeClose(g.player, card, reduce, now); // the Pachycephalosaurus's daze: stars circling over the Wayfarer's head (close-view-beast-pachy.ts)
   drawPachyGolemClose(g.player, card, reduce, now); // Dome Rush's Earth Golem: rocky plates and an amber glow round the Wayfarer (close-view-beast-pachy.ts)
   drawQueenCloseFx(g.enemies, card, reduce, now); // the Machine Queen (close-view-beast-queen.ts)
-  drawCrabCloseFx(g.enemies, card, reduce, now); drawCrocCloseFx(g.enemies, card, reduce, now); drawHoopCloseFx(g.enemies, card, reduce, now); drawHingeCloseFx(g.enemies, card, reduce, now); // the Land Crab (close-view-beast-crab.ts)
+  drawCrabCloseFx(g.enemies, card, reduce, now); drawCrocCloseFx(g.enemies, card, reduce, now); drawHoopCloseFx(g.enemies, card, reduce, now); drawHingeCloseFx(g.enemies, card, reduce, now); drawKiteCloseFx(g.enemies, card, reduce, now, g); // the Land Crab (close-view-beast-crab.ts)
   drawSunCloseFx(g.enemies, card, reduce, now, novaFlameNow(g, now)); // the Sun Titan (close-view-beast-sun.ts)
   drawAnkyloCloseFx(g.enemies, card, reduce, now); // the Ancient Ankylosaurus: its stones in the air, its shards, and its Echo's eyes over the confused (close-view-beast-ankylo.ts)
   drawApatoCloseFx(g.enemies, card, reduce, now, g.earthResolve || null); // the Earth Apatosaurus: its spires, hands, rocks, leaves, seeds, roots and beam stand up from the floor (close-view-beast-apato.ts)

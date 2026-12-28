@@ -212,6 +212,7 @@ import { HITCH, HITCH_SPAWN, hitchSpawns, hitchGroupSlain, tuneHitch, hitchWorld
 import { USURPER } from "./beast-passives.ts"; // the Hitchcrown's Usurper
 import { HINGE, HINGE_SPAWN, hingeFieldInto, hingeRoll, hingeLayInto, tuneHinge, hingeLone, hingeSpare, hingeSlain, hingeShownHp, pairingExtra } from "./hinge-pair.ts"; // the Hinge Pair (Tim, 2026-12-27; his catalogue's M5)
 import { PAIRING } from "./beast-passives.ts"; // the Hinge Pair's Pairing
+import { KITE, KITE_SPAWN, kiteFieldInto, tuneKite, kiteWorld, kiteSwing, kiteTick, kiteLandHit, kiteSlain } from "./kitefather.ts"; // the Kitefather (Tim, 2026-12-28; his catalogue's M4)
 import { BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser, tuneCrossingBruiser } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.ts"; // their hooks: thin, one line each
 import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
@@ -5086,6 +5087,7 @@ export class Game {
         ...(prior ? (prior.skyPlace ? { skyPlace: prior.skyPlace } : {}) : { skyPlace: SKY_PLACE.version }), // release 672: where Sky Stairs stand, pinned per section
         ...(prior ? (prior.starPlace ? { starPlace: prior.starPlace } : {}) : this.save.explored?.[key] ? {} : { starPlace: CHASM.place }), // the Starfield placement (wonders.ts STARFIELD_ROLL): new ground only
         ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { triceratopsHerdVersion: TRICERATOPS_HERDS.version, pachyAmbushVersion: PACHY_AMBUSH.version, landCrabVersion: LAND_CRABS.version, mireCrocVersion: MIRE_CROCS.version, ironCrocVersion: IRON_CROCS.version, lemurVersion: LEMUR_SPAWN.version, hoopVersion: HOOP_SPAWN.version /* the Hoopwarden (hoopwarden.ts HOOP_SPAWN): new ground only */, hitchVersion: HITCH_SPAWN.version /* the Hitchcrown (hitchcrown.ts HITCH_SPAWN): new ground only */, hingeVersion: HINGE_SPAWN.version /* the Hinge Pair (hinge-pair.ts HINGE_SPAWN): new ground only */ } : {}), // the lemurs (lemurs.ts LEMUR_SPAWN): new ground only // the Pachycephalosaurus's rock ambush (pachy.ts): new ground only
+        ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { kiteVersion: KITE_SPAWN.version } : {}), // the Kitefather (kitefather.ts KITE_SPAWN): new ground only
         ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] && stalkerUnlocked(this.save, apertureTier(this.save.perception?.aperture || 0)) ? { bruiserVersion: BRUISER_SPAWN.version } : {}), // the Foundry Bailiffs (bruisers.ts): new ground only, once the Wayfarer has the Stalker's tier
         ...(prior ? {} : { skySummitVersion: SKY_SUMMIT.version }), // old tree doors retain their original routes
         ...(prior ? {} : { wayfarerDreadVersion: dreadGroundVersion(this.save) }), // the Wayfarer's dread (lore.ts WAYFARER_DREAD): new ground only; raised (WAYFARER_DREAD.watched) on ground first seen after the Watcher's ending
@@ -5166,6 +5168,7 @@ export class Game {
     if (area === "dungeon") resettleSurveyorLink(this.map, this.save, this.areaId()); // 2026-11-19: a chain-link the floor as laid (a cistern's pool, the terrain-hazard pass) has cut off moves to where it can be reached
     if (area === "dungeon" && this.map.dinoWilds) this.map.enemySpawns = this.map.enemySpawns.filter((q) => !(q.bruiser && bruiserSlainBefore(this.save, q.id)) && !(q.lemurTroupe && lemurSlainBefore(this.save, q.id)) && !(q.croc && crocSlainBefore(this.save, q.id)) && !(q.pachyRoom && pachySlain(this.save, q.id))); // the Bonewild: a lesser beast or a Pachydomus felled is never laid again, as anywhere else (each pays once)
     if (area === "dungeon") hingeLayInto(this.map, this.save, this.areaId(), this.save.consequences?.dungeons?.[this.areaId()]); else if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) hingeFieldInto(this.map, this.save, this.rx, this.ry, this.save.atlas?.[`${this.rx},${this.ry}`]?.hingeVersion); // the Hinge Pair (hinge-pair.ts): last, over the place as laid, so no other spawn moves
+    if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) kiteFieldInto(this.map, this.save, this.rx, this.ry, this.save.atlas?.[`${this.rx},${this.ry}`]?.kiteVersion); // the Kitefather (kitefather.ts): last, over the section as laid, never beside another mid-boss
     this.enemies = this.map.enemySpawns.map(e => this.createEnemyFromSpawn(e,area));
     this.roofDwell = null; // roof-dwellers.ts: made below, once the section's objects are all laid
     if (area === "overworld" && this.map?.canopy?.top && !this.map.objects.some((o) => o.kind === "crownRest")) { // release 669: a rest point on every great tree's crown
@@ -9924,6 +9927,7 @@ export class Game {
       ...crabWorld(game, now, map, width), // the Land Crab's dry land and spore pips (land-crab-hooks.ts)
       ...crocWorld(game, map, width), // the crocodiles' swimmable ground (croc-hooks.ts)
       ...hoopWorld(game, (kind, x, y) => { const c = createCombatant(kind, x, y, false, []); ensureAI(c); return c; }), // the Hoopwarden: its second half's birth, the Aegis's parry (hoopwarden.ts)
+      ...kiteWorld(game), // the Kitefather: its Lamp Flash's dazzle (kitefather.ts)
       ...hitchWorld(game, (e, n) => { const from = game.enemies.length, made = game.spawnKitAdds(e, n, game.lastUpdateNow || 0); for (let i = from; i < game.enemies.length; i++) if (game.enemies[i].kitAddOf === e.id) game.scaleToRegion(game.enemies[i]); return made; } /* the region's scaling, as every foe made in its ground */, (k) => !neverInPacks(k), (x, y) => footprintOpen(game.map, mapWidth(game.map, game.area), x, y) && !footprintHazard(game.map, mapWidth(game.map, game.area), x, y)), // the Hitchcrown: its decree's adds through the kit, which kinds may be hosts, open ground (hitchcrown.ts)
       ...lemurWorld(game, map, width, now, (x, y) => footprintOpen(map, width, x, y), (x, y) => !!footprintHazard(map, width, x, y)), // the lemurs: trees, shores, snow, her perch on a great tree or a skyway (lemur-hooks.ts)
       ...bruiserWorld(game, (x, y) => footprintOpen(map, width, x, y), (x, y) => !!footprintHazard(map, width, x, y), () => beastThreatReference(statPointTotal(game.save)).toughness), // the Foundry Bailiffs: ground she may be swatted onto (bruiser-hooks.ts)
@@ -11123,6 +11127,7 @@ export class Game {
       if (e.hitchcrown && !e.dungeonKin) tuneHitch(c, HITCH.vitals, regionalThreat(this.rx, this.ry).ring); // the Hitchcrown: its base vitals (hitchcrown.ts HITCH.vitals, HITCH.early); the region's ordinary threat takes it (scaleFresh, regionalScale)
       if (e.hitchHostOf) c.hitchHostOf = e.hitchHostOf; // one of the Hitchcrown's hosts: an ordinary creature, laid with it
       if (e.hoopwarden) tuneHoop(c, HOOP.vitals, regionalThreat(this.rx, this.ry).ring); // the Hoopwarden: its base vitals (hoopwarden.ts HOOP.vitals, HOOP.early); the region's ordinary threat takes it as every creature here (scaleFresh, regionalScale)
+      if (e.kitefather) tuneKite(c, KITE.vitals, regionalThreat(this.rx, this.ry).ring); // the Kitefather: its base vitals (kitefather.ts KITE.vitals, KITE.early); the region's ordinary threat takes it as every creature here (scaleFresh, regionalScale)
       if (e.lemurTroupe) lemurFromSpawn(c, e); // a lemur of a troupe: its look, size, home and hiding tree (lemurs.ts); scaled to its region with every ordinary foe (scaleFresh)
       if (e.bruiser && !e.dungeonKin) { tuneBruiser(c, stalkerBaseVitals(this.save, characterStats(this.save))); c.bruTrio = e.bruTrio; } // a Foundry Bailiff: a share of the Stalker's power (bruisers.ts BRUISER_POWER)
       if (e.dinoWild) { if (e.pachyRoom || e.pachyAmbush) tunePachy(c, this.save, characterStats(this.save), { pachyRoom: true }); tuneDinoWild(c, e, this.save, characterStats(this.save)); } else // the Bonewild's dinosaurs (dino-wilds.ts): last, over the room beast's own tuning
@@ -11997,6 +12002,7 @@ export class Game {
       if (isMeleeSource(src)) { onConstellationMelee(this, e, now); /* Ember Skin: every melee hit (Tim, 2026-11-19) */ if (src.brawler === true) this.tesseractHitHeal("melee", now, e); /* a Tesseract's melee heal: punches and melee tools too (swings and arts call it themselves) */ }
       if (e.kind === "mimicEye") mimicLandHit(this, e, src); /* the Mimic Eye learns the kind of blow that landed (mimic-eye-hooks.ts) */
       if (e.hoopwarden) hoopLandHit(this, e, actual); /* the Hoopwarden: flat or stalled, its window's extra (hoopwarden.ts) */
+      if (e.kitefather) kiteLandHit(this, e, actual); /* the Kitefather: grounded, its window's extra (kitefather.ts) */
       if (e.hitchcrown) hitchLandHit(this, e, actual); /* the Hitchcrown: in the air, unhorsed or on a staggered host, its window's extra; a blow in the air knocks it down (hitchcrown.ts) */
       if (usurperOn(this, now) && !e.dead && e.hp > 0) { const x = Math.round(actual * USURPER.damage); if (x > 0) { e.hp = Math.max(0, e.hp - x); if (e.hp <= 0) { e.dead = true; this.defeatEnemy(e); } } } /* Usurper (the Hitchcrown's Echo): its window's share more on every blow */
       if (hasEcho(this.save, "hingePair") && !e.dead && e.hp > 0) { const x = pairingExtra(this, e, actual, now, PAIRING); if (x > 0) { e.hp = Math.max(0, e.hp - x); if (e.hp <= 0) { e.dead = true; this.defeatEnemy(e); } } } /* Pairing (the Hinge Pair's Echo): a second foe struck within its window takes its share more */
@@ -12223,6 +12229,7 @@ export class Game {
     if (e.croc) crocSlain(this, e); // a crocodile: its hold and hazards go; never laid again (croc-burrow.ts save.crocs)
     hoopSlain(this, e); // the Hoopwarden: its spokes and marks go; never laid again (hoopwarden.ts save.hoops)
     hingeSlain(this, e); // the Hinge Pair: a mask's pools gone; never laid again (hinge-pair.ts save.hingePairs)
+    kiteSlain(this, e); // the Kitefather: its kites blow away; its spoils; never laid again (kitefather.ts save.kitefathers)
     hitchSlain(this, e); // the Hitchcrown: its host let go, its darts and marks gone; never laid again (hitchcrown.ts save.hitchcrowns)
     { const taught = bruiserSlain(this, e); if (taught) { this.defeatNotice = { title: taught.title, detail: taught.detail, kind: "discovery" }; this.glyphNotice = taught.detail; if (!taught.old) journalOnce(this.save, `echo:${taught.id}`, taught.text, taught.name); } } // the Foundry Bailiffs: a robot noted; the last of a trio pays its Echo, Closed Circuit, once (bruiser-hooks.ts)
     { const salvage = skyWhaleSlain(this, e); if (salvage) this.glyphNotice = `${salvage.title}: ${salvage.detail}.`; }
@@ -12649,6 +12656,7 @@ export class Game {
     }
     if (whipS) whipS.hit = strike;
     for (const e of hits) this.meleeHitFoe(e, strike, now);
+    if (!isEcho) kiteSwing(this, geometry, wayfarerDamage(swingBase * cutShare)); // the Kitefather: a swing across a tether wears it down (kitefather.ts)
     if (strike.blade && hits.length) bladeSlashHits(this, now, hits, swingBase / Math.max(1e-6, cutShare)); // Heartstring (awakened): the thread's foe
     if (daggerKind && nightHawkOn(this.save) && (swingCall || daggers)) { // night-hawk.ts: each cut sends a blackbird (a swing step: one a blade, sent at its contact; an Echo copy's cuts too); her own cuts channel the Wind Vortex's store
       if (swingCall) nightHawkCut(this, now, hits, swingBase, swingCall.aim?.x ?? geometry.dx, swingCall.aim?.y ?? geometry.dy, swingCall.contact ? Math.max(1, Number(swingCall.blades) || 1) : 0, hits.length > 0 && hawkFirstStrike(committed, Number(swingCall.blade) || 0));
@@ -16011,6 +16019,7 @@ export class Game {
     tickNimbus(this, dt, now); // the Nimbus (nimbus.ts): its wisps and puffs (presentation only)
     if (!striderRiding(this.save)) { this.player.stepUp = nimbusStepUp(this); this.player.stepUpNot = nimbusStepNot(this); } else this.player.stepUpNot = null; // the Nimbus rides up the Strider Rig's step (nimbus.ts NIMBUS.stepUp; landscape.ts canStep); the rig's own value while she rides it
     if (tickBeastPassives(this, dt, now, x, y)) { x = 0; y = 0; } // the lesser beasts' passives: the discharge patches, and Mire Walk (moving her under the ground in place of the walk)
+    kiteTick(this, dt, now, hasEcho(this.save, "kitefather")); // the Kitefather: shots across its tethers, the Tether Echo's lines, the Lamp Flash's dazzle (kitefather.ts)
     if (!dodging && broilOn(this)) { x = 0; y = 0; } // Technomancer's Broil: the arms are in the ground and she stands still while it is held
     if (!dodging && this.cycloneHeel) { const k = this.cycloneHeel.mode === "held" ? CYCLONE_HOLD.moveScale : 0; x *= k; y *= k; } this.cycloneSteer(dt, now); // the Cyclone Heel: held, she walks while spinning (CYCLONE_HOLD.moveScale); a saved one-shot spin travels on its own path
     if (!dodging && this.atlas?.stone?.mode === "carry") { x *= ATLAS.carry.move; y *= ATLAS.carry.move; } // the Atlas Stone carried overhead: a little slower (ATLAS.carry.move)
