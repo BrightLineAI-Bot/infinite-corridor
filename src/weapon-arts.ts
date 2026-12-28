@@ -242,7 +242,12 @@ const bladeOn = (game) => typeof game?.bladeLadder === "function" && !!game.blad
 // its bands (game.ts rampartLadder / rampartHoldTick / rampartRelease): the Ironwood Guard, Groundswell, Stonewake.
 export const RAMPART_ART = "rampart-staff";
 const rampartOn = (game) => typeof game?.rampartLadder === "function" && !!game.rampartLadder();
-const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : extOn(game) ? EXTINCTION_ART : hawkOn(game) ? NIGHT_HAWK_ART : bladeOn(game) ? BLADE_ART : rampartOn(game) ? RAMPART_ART : null);
+// The Herald (herald.ts; Tim, 2026-12-28): with Movement Mastery's Herald affinity (the Cinder Pike), the pike's charge arms the
+// volley of light spears (game.ts heraldLadder / heraldRelease) on the shared ring, whether Cinder Javelin is held or not: with it,
+// the javelin's release throws the volley with it; without it, the art id is HERALD_ART. Without the affinity nothing here changes.
+export const HERALD_ART = "herald";
+const heraldOn = (game) => typeof game?.heraldLadder === "function" && !!game.heraldLadder();
+const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : extOn(game) ? EXTINCTION_ART : hawkOn(game) ? NIGHT_HAWK_ART : bladeOn(game) ? BLADE_ART : rampartOn(game) ? RAMPART_ART : heraldOn(game) ? HERALD_ART : null);
 // Transpose's seal radius now: its own, grown by the empowered mages standing in it (mage-master.ts writes seal.grow).
 export const sealRadius = (game) => WEAPON_ARTS.arts.transpose.radius + Math.max(0, Number(game?.weaponArts?.seal?.grow) || 0);
 const hittable = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Number(e.hp) > 0;
@@ -421,6 +426,12 @@ function release(game, now, held) {
     if (game.artBlocked(now) || !game.mageRelease(now, held)) return false;
     K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
   }
+  if (id === HERALD_ART) { // the Herald's volley (herald.ts heraldVolley): false keeps the charge stored
+    if (game.artBlocked(now) || !game.heraldRelease(now, w, share)) return false;
+    K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; game.artVisual(now, game.artAim(null), "cinder-javelin", WEAPON_ARTS.arts["cinder-javelin"].poseMs * .6);
+    if (w === "perfect") game.message = `Herald's volley: ${WEAPON_ARTS.messages.perfect}`; else if (w === "overcharge") game.message = `Herald's volley: ${WEAPON_ARTS.messages.overcharge}`;
+    return true;
+  }
   if (!A || game.artBlocked(now)) return false; // fizzles; the charge stays stored
   K.armed = false; K.presses = 0;
   K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; // hit-cast-passives.ts Rapid Reload: an art is a charged release (game.ts artBlow reads it)
@@ -435,6 +446,7 @@ function release(game, now, held) {
   } else if (id === "cinder-javelin") {
     const d = game.artAim(null), W = K.windup; W.on = true; W.left = A.windup; W.dx = d.x; W.dy = d.y; W.power = power;
     game.artVisual(now, d, id, A.poseMs); K.pikeOut = true; K.artRecord = game.player.attackVisual || null; // thrown: out of her hands until it is home or she cancels the throw
+    if (heraldOn(game)) game.heraldRelease(now, w, share); // the Herald: the volley flies with the javelin
   } else if (id === "transpose") {
     placeSeal(game, now, w, power);
   } else if (id === "impact-crater") { // sky-hammer.ts: the crater and its ring of spears; the wrath stored while charging multiplies both
