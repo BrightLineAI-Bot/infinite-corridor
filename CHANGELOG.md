@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: Wayglass repair (Tim, 2026-12-28: "a lot of my Wayglasses... I'm not able to travel to them... activate all the Wayglasses that are on the map"): every Wayglass the Atlas shows on explored ground is lit once on load (nothing paid), and the zoomed-out Atlas draws every Wayglass at any zoom, lit as a cyan dot and unlit as a hollow ring; tapping an unlit one says so.
 - Release 1488: Moon Phase and Forestroke (Tim, 2026-12-28: "moonbeam... moon phase's exempt from the drain... maybe 2 forestrokes fills it up, and you can transform it"). The Moon Phase keeps its gauge, great-form uses and daggers through a death (the only gauge exempt from the death drain; timed buffs are unchanged). Forestroke with the Moon Phase in its rapier form adds half its gauge, so two casts fill it; it costs and cools down like any Forestroke (a move of three swings), works with Brimming and the Essence Walk / Heavenly Pact bypass, and is refused in the great form, with the gauge full, or on an unawakened Moon Phase (it cannot transform). A full gauge held on an awakened rapier makes its blows 5% stronger, so transforming stays a choice.
 
 - Release 1487: a Gloomgorge survives a reload (Tim, 2026-12-28: "fix the gloomgorge reload"). A Gloomgorge poured from gloomwisps now survives a save, reload or exact resume with its wounds and place; the wisps it swallowed stay gone, in haunted keeps, great-building haunts and the Hollow Grove tiers alike.
