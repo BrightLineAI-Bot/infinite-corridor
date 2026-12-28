@@ -31,6 +31,7 @@ import { freshViewportState } from "./foundry.ts";
 import { ensureSlots, PRESETS } from "./spell-slots.ts";
 import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.ts";
 import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.ts";
+import { wardOwned } from "./wards.ts"; // the ward passives (2026-12-28)
 import { NIMBUS } from "./nimbus.ts"; // the Nimbus (2026-12-19): a Lattice passive found in the world
 import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.ts";
 import { AWAKENED_ARTS } from "./weapon-arts.ts";
@@ -201,9 +202,10 @@ field("drift-field", ["caster"], W("c", "Sky", "D", "Glide 1,000 tiles"), "Drift
 // Movement Mastery and God Hand (Tim, 2026-12-27; movement-mastery.ts): free when the Lattice opens. Mastery: your dodge pops feed your
 // build's own mechanic (one passive for every build). God Hand: Iron Fist, Shadow Boxing and Nunchaku blows fire your dodge pops.
 field("movement-mastery", ["blade", "caster", "gunner"], W("a", "R4", "D", "Free when the Lattice opens"), "Movement Mastery: your dodge pops also feed your build's own mechanic.");
-// The wards (Tim, 2026-12-28; wards.ts): free when the Lattice opens, as Movement Mastery is.
-field("cloudward", ["warden", "caster", "blade", "brawler", "gunner"], W("a", "R4", "D", "Free when the Lattice opens"), "Cloudward: a ring of cloud takes part of the next heavy blow, then gathers again.");
-field("unbowed", ["warden", "blade", "brawler", "spellblade"], W("a", "R4", "D", "Free when the Lattice opens"), "Unbowed: mid-attack, a felling or knock-down blow leaves you standing to finish the swing.");
+// The wards (Tim, 2026-12-28; wards.ts wardOwned): earned, never free ("they shouldn't just be free"). The Cloudward once the Aeromantle
+// or Thunderbelly has fallen, Unbowed once the Ancient Ankylosaurus or the Wandering Belfry has (WARDS.*.from). Own kind "ward" in both modes.
+add("lattice", "field:cloudward", FIELD_PASSIVES.cloudward?.name, ["warden", "caster", "blade", "brawler", "gunner"], ["F", "Drawn into the Transit Lattice once the Aeromantle or Thunderbelly has been slain"], W("F", null, "D", "Slay the Aeromantle or Thunderbelly"), "Cloudward: a ring of cloud takes part of the next heavy blow, then gathers again.", LATTICE, "Offered once the Aeromantle or Thunderbelly was slain.", ["ward", "field:cloudward"]);
+add("lattice", "field:unbowed", FIELD_PASSIVES.unbowed?.name, ["warden", "blade", "brawler", "spellblade"], ["F", "Drawn into the Transit Lattice once the Ancient Ankylosaurus or the Wandering Belfry has been slain"], W("F", null, "D", "Slay the Ancient Ankylosaurus or the Wandering Belfry"), "Unbowed: mid-attack, a felling or knock-down blow leaves you standing to finish the swing.", LATTICE, "Offered once the Ancient Ankylosaurus or the Wandering Belfry was slain.", ["ward", "field:unbowed"]);
 field("tempo", ["blade"], W("b", "Sky", "D", "Climb a Sky Stair at least 50 sections out, wind the metronome on its first island, then clear the Skyland on its beat (moved from an Ember Foundry Pentagon, a theme not in the world)"), "Tempo: every 5th hit on one foe opens a window. Hit it again, now.");
 field("shatterpoint", ["blade", "brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Shatterpoint: break a foe's poise and the next blows land heavier.");
 field("power-aegis", ["warden"], W("b", "R3", "D", "At least 50 sections from the Ember Refuge, use Aegis to turn a Gate Revenant's blow, then defeat it"), "Power Aegis: a perfect Aegis parry strikes back.");
@@ -534,6 +536,7 @@ export function stateV0(save, row) {
       return learned ? "owned" : "locked";
     }
     case "field": return latticeOpen(s) ? "owned" : "locked";
+    case "ward": return wardOwned(s, a) ? "owned" : "locked"; // wards.ts: the Cloudward and Unbowed, earned in either mode
     case "arcana": return arcanaHas(s, a) ? "owned" : "locked";
     case "awakened": return awakenedHeld(s, a) ? "owned" : "locked";
     case "gear": return gearHeld(s, a, b) ? "owned" : "locked";

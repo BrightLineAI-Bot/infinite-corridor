@@ -54,12 +54,16 @@ export const DUST_PER_GLYPH = 6;
 export const METER_GLYPH = Object.freeze({ id: "brimming", name: "Brimming", sigil: "▤", color: "#e27ad8", per: .15, max: 3, dust: 12, drop: .01,
   hosts: Object.freeze(["melee", "tool", "armor"]), meters: Object.freeze(["the Headdress's Viscera gauge", "the Moon Phase's gauge", "the Mage meter", "the Rampart Staff's Ballast"]) });
 // Benison (Tim, 2026-12-28: "Divine Blessing... slot it up to 3 times, each slot adds about a 10% chance (up to 30%) to reduce
-// incoming damage"; wards.ts carries it out). Armor only (`hosts`): every copy set in the equipped armor (at most `max` count) gives
-// `per` chance that a blow (wards.ts WARDS.blow: a hit of at least that share of maximum health) lands `cut` lighter. The roll is
+// incoming damage"; wards.ts carries it out). Armor only (`hosts`): the copies set in the equipped armor (at most `max` count) give
+// the chance that a blow lands lighter, by `levels` below. The roll is
 // hashed (wards.ts benisonRoll), never Math.random. Like Brimming it lights no pair or triad and changes no hit of hers; it is rarer
 // (`drop` of the kills that leave no other glyph, on its own v4 stream, never a guardian's) and takes `dust` to inscribe.
-export const WARD_GLYPH = Object.freeze({ id: "benison", name: "Benison", sigil: "✧", color: "#f3e3a2", per: .1, max: 3, cut: .5, dust: 12, drop: .02, hosts: Object.freeze(["armor"]) });
-const WARD_TEXT = `In armor: each copy (up to ${WARD_GLYPH.max}) gives a ${Math.round(WARD_GLYPH.per * 100)}% chance that a heavy blow lands ${Math.round(WARD_GLYPH.cut * 100)}% lighter.`, WARD_NONE = "Does nothing here: set it in armor.";
+// Tim, 2026-12-28 (after release 1493): "it should be similar to [Divine Blessing], since it's such a big commitment... pretty much
+// identical". `levels[k - 1]` is what k copies give: { chance, cut } (one 15% / 15%, two 25% / 30%, three 35% / 50%); `floor` is the
+// least share of maximum health a frame's loss must be to roll, so burn and poison ticks and chip damage do not.
+export const WARD_GLYPH = Object.freeze({ id: "benison", name: "Benison", sigil: "✧", color: "#f3e3a2", max: 3, floor: .02, dust: 12, drop: .02, hosts: Object.freeze(["armor"]),
+  levels: Object.freeze([Object.freeze({ chance: .15, cut: .15 }), Object.freeze({ chance: .25, cut: .3 }), Object.freeze({ chance: .35, cut: .5 })]) });
+const WARD_PCT = (v) => `${Math.round(v * 100)}%`, WARD_TEXT = `In armor, a chance that a blow lands lighter: ${WARD_GLYPH.levels.map((l, i) => `${i + 1} cop${i ? "ies" : "y"} ${WARD_PCT(l.chance)} to take ${WARD_PCT(l.cut)} off`).join("; ")}.`, WARD_NONE = "Does nothing here: set it in armor.";
 const METER_TEXT = `Gauges and meters fill ${Math.round(METER_GLYPH.per * 100)}% faster a copy in your weapon, tool or armor, up to ${METER_GLYPH.max}: ${METER_GLYPH.meters.join(", ")}. Charge times are Gathered Breath's.`;
 // mods: multipliers applied when the host fires. hit: per-host numbers used by glyphHit.
 export const GLYPHS = {

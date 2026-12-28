@@ -3,10 +3,11 @@
 // cloud that takes part of a heavy blow) and Unbowed (a Lattice passive: mid-attack, a felling or knock-down blow leaves her standing).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WARDS, ensureWards, benisonRoll, benisonChance, wardBlow, unbowedTake, attacking, cloudwardOn, unbowedOn } from '../src/wards.ts';
+import { WARDS, WARD_WHY, wardOwned, ensureWards, benisonRoll, benisonChance, benisonLevel, wardBlow, unbowedTake, attacking, cloudwardOn, unbowedOn } from '../src/wards.ts';
 import { GLYPHS, GLYPH_IDS, WARD_GLYPH, wardGlyphCount, glyphFitsHost, glyphDustCost, glyphDrop, socketGlyph, ensureGlyphState, armorGlyphBonus, CHARGE_GLYPH, METER_GLYPH } from '../src/glyphs.ts';
 import { FIELD_PASSIVES, GENERAL_FIELD_KEYS } from '../src/lattice-fields.ts';
 import { toggleLatticePassive } from '../src/constellation.ts';
+import { ownership } from '../src/progression.ts';
 import { hashSeed } from '../src/random.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game, characterStats, regionalScale, PLAYER_CLOCKS, RESUME_PLAYER_CLOCKS } from '../src/game.ts';
@@ -24,12 +25,14 @@ function game(seed = 'WARDS', set: (s: any) => void = () => {}) {
 
 test('Benison is an armor-only glyph: data, sockets, dust, and at most three copies count', () => {
   assert.ok(GLYPH_IDS.includes(WARD_GLYPH.id) && GLYPHS.benison.name === 'Benison'); assert.deepEqual([...WARD_GLYPH.hosts], ['armor']);
-  assert.ok(Math.abs(WARD_GLYPH.per * WARD_GLYPH.max - .3) < 1e-9, "Tim's 10% a slot, up to 30%"); assert.ok(WARD_GLYPH.cut >= .4 && WARD_GLYPH.cut < 1, 'a large share, never all of it');
+  assert.deepEqual(WARD_GLYPH.levels.map((l) => [l.chance, l.cut]), [[.15, .15], [.25, .3], [.35, .5]], "Divine Blessing's three levels (Tim, 2026-12-28)"); assert.equal(WARD_GLYPH.levels.length, WARD_GLYPH.max);
   assert.ok(glyphFitsHost('benison', 'armor')); for (const h of ['melee', 'tool', 'ember-ring', 'skill:rift-step']) assert.equal(glyphFitsHost('benison', h), false, h);
   assert.equal(glyphDustCost('benison'), WARD_GLYPH.dust);
   const s: any = ensureGlyphState(freshSave()); s.seed = 'B'; s.equipment.armor = { ...s.equipment.armor, tier: 'relic', extraSockets: 1, glyphs: [null, null, null, null] }; s.glyphs.benison = 5;
   for (let i = 0; i < 4; i++) assert.ok(socketGlyph(s, 'armor', i, 'benison').ok, `socket ${i}`);
-  assert.equal(wardGlyphCount(s), WARD_GLYPH.max, 'a fourth copy adds nothing'); assert.equal(benisonChance(s), WARD_GLYPH.max * WARD_GLYPH.per);
+  assert.equal(wardGlyphCount(s), WARD_GLYPH.max, 'a fourth copy adds nothing'); assert.equal(benisonChance(s), WARD_GLYPH.levels[2].chance);
+  s.equipment.armor.glyphs = ['benison', null, null, null]; assert.deepEqual(benisonLevel(s), WARD_GLYPH.levels[0]); s.equipment.armor.glyphs = ['benison', 'benison', null, null]; assert.deepEqual(benisonLevel(s), WARD_GLYPH.levels[1]);
+  s.equipment.armor.glyphs = [null, null, null, null]; assert.equal(benisonLevel(s), null);
   s.equipment.primary = { ...s.equipment.primary, tier: 'rare', glyphs: [null, null] }; assert.equal(socketGlyph(s, 'melee', 0, 'benison').ok, false, 'not in a weapon');
   const before = armorGlyphBonus({ equipment: { armor: { glyphs: [] } } }), after = armorGlyphBonus(s); assert.deepEqual(after, before, 'no steady armor stat: it works by chance only');
 });
@@ -43,14 +46,15 @@ test('Benison drops on its own v4 stream, only where the three older streams lea
   assert.equal(glyphDrop(s, 'boss', 1, true) === 'benison', false, "a guardian's certain drop stays an old glyph");
 });
 
-test("Benison's roll is hashed, seeded and counted in the save; light blows never roll", () => {
+test("Benison's roll is hashed, seeded and counted in the save; any blow past its floor rolls, ticks never do", () => {
   let hit = 0; for (let n = 0; n < 20000; n++) hit += +benisonRoll('SEED', n, .3); assert.ok(Math.abs(hit / 20000 - .3) < .015, `${hit}`);
   assert.equal(benisonRoll('SEED', 5, 0), false); assert.equal(benisonRoll('SEED', 7, .2), benisonRoll('SEED', 7, .2));
   const { s, g, p } = game('ROLL', (s) => { s.equipment.armor.glyphs = ['benison', 'benison', 'benison']; }), max = s.maxHp;
-  p.hp = max - Math.floor(max * WARDS.blow * .5); wardBlow(g, max, 1000); assert.equal(s.wards.n, 0, 'a light blow does not roll');
-  let cut = 0; for (let i = 0; i < 400; i++) { const n = s.wards.n, lands = benisonRoll(s.seed, n, .3); p.hp = max - 1000; const kept = wardBlow(g, max, 2000 + i);
-    assert.equal(s.wards.n, n + 1); if (lands) { cut++; assert.equal(kept, 1000 * WARD_GLYPH.cut); } else assert.equal(kept, 0); }
-  assert.ok(cut > 80 && cut < 160, `${cut} of 400`);
+  p.hp = max - Math.floor(max * WARD_GLYPH.floor * .5); wardBlow(g, max, 1000); assert.equal(s.wards.n, 0, 'a tick below the floor does not roll');
+  const L = WARD_GLYPH.levels[2], blow = Math.ceil(max * WARD_GLYPH.floor * 1.5); assert.ok(blow < max * WARDS.blow, 'lighter than a heavy blow, and still rolled');
+  let cut = 0; for (let i = 0; i < 400; i++) { const n = s.wards.n, lands = benisonRoll(s.seed, n, L.chance); p.hp = max - blow; const kept = wardBlow(g, max, 2000 + i);
+    assert.equal(s.wards.n, n + 1); if (lands) { cut++; assert.ok(Math.abs(kept - blow * L.cut) < 1e-9); } else assert.equal(kept, 0); }
+  assert.ok(cut > 110 && cut < 170, `${cut} of 400`);
 });
 
 test('the Cloudward takes up to its cap off one heavy blow, then gathers again after its recharge', () => {
@@ -81,10 +85,17 @@ test('Unbowed: a knock-down mid-attack does not knock her flat, and the same fra
   const plain = game('UNB-NONE'); plain.p.attackUntil = 1e9; plain.g.packWorld(1 / 30, 5000).stun(1); assert.ok(plain.p.stunnedUntil > 5000, 'without it: unchanged');
 });
 
-test('the Lattice offers both as General passives, free once it opens', () => {
+test('the Lattice offers both as General passives, earned by felling world beasts (never free); a journey that held one keeps it', () => {
   for (const k of [WARDS.cloudward.key, WARDS.unbowed.key]) { const id = k.slice(6); assert.equal(FIELD_PASSIVES[id].general, true); assert.ok(GENERAL_FIELD_KEYS.includes(k)); assert.ok(FIELD_PASSIVES[id].text.length > 40); }
   const s: any = freshSave(); s.seed = 'L'; latticeOpen(s, []); s.lattice.extra = { passive: 0, echo: 0 };
-  assert.ok(toggleLatticePassive(s, WARDS.cloudward.key).ok); assert.ok(toggleLatticePassive(s, WARDS.unbowed.key).ok); assert.ok(cloudwardOn(s) && unbowedOn(s));
+  for (const k of [WARDS.cloudward.key, WARDS.unbowed.key]) { const r = toggleLatticePassive(s, k); assert.equal(r.ok, false, k); assert.equal(r.message, WARD_WHY[k]); assert.equal(ownership(s)[k], 'locked', k); }
+  s.worldBeasts = { ...(s.worldBeasts || {}), skyWhale: { ...(s.worldBeasts?.skyWhale || {}), slain: 1 } }; assert.ok(wardOwned(s, WARDS.cloudward.key)); assert.equal(wardOwned(s, WARDS.unbowed.key), false);
+  assert.ok(toggleLatticePassive(s, WARDS.cloudward.key).ok); assert.equal(toggleLatticePassive(s, WARDS.unbowed.key).ok, false);
+  s.worldBeasts.belfry = { ...(s.worldBeasts.belfry || {}), slain: 2 }; assert.ok(toggleLatticePassive(s, WARDS.unbowed.key).ok); assert.ok(cloudwardOn(s) && unbowedOn(s));
+  assert.equal(ownership(s)[WARDS.unbowed.key], 'owned'); for (const [k, ids] of [[WARDS.cloudward.key, WARDS.cloudward.from], [WARDS.unbowed.key, WARDS.unbowed.from]] as any) for (const id of ids) { const q: any = freshSave(); q.worldBeasts = { [id]: { slain: 1 } }; assert.ok(wardOwned(q, k), `${k} from ${id}`); }
+  // release 1493's free picks: a journey that had one set keeps it for good (save.wards.held), even after clearing it
+  const old: any = freshSave(); old.seed = 'OLD'; latticeOpen(old, [WARDS.unbowed.key]); delete old.wards; const m = migrateSave(old); assert.deepEqual(m.wards.held, [WARDS.unbowed.key]); assert.ok(unbowedOn(m));
+  assert.ok(toggleLatticePassive(m, WARDS.unbowed.key).ok, 'cleared'); assert.ok(toggleLatticePassive(m, WARDS.unbowed.key).ok, 'and set again'); assert.equal(toggleLatticePassive(m, WARDS.cloudward.key).ok, false, 'only what it held');
   const shut: any = freshSave(); shut.lattice = { passives: [WARDS.unbowed.key] }; assert.equal(unbowedOn(shut), false, 'nothing while the Lattice is shut');
 });
 
