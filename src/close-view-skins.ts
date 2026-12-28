@@ -38,6 +38,14 @@ export const CLOSE_VIEW_SKIN_PALETTES = Object.freeze({
   // emissive colour 0xaab7aa: no new shader colour, nothing added to the frame). Where the cap leaves room, small hooked barbs
   // (`shard`, a negative `lean` sweeps them back toward the grip) grow along the blade, haft or barrel: two blackened faces and
   // one lit seam face each. `tweaks`: per profile overrides of CLOSE_VIEW_SKIN_TWEAKS (how many barbs, and where).
+  // Gnomon Glass (2026-12-28, the Gnomon's weapon skin, crafted from its Gnomon Glass): palette only, as Crystalline is: the weapon
+  // turned to warm fused-sand glass, amber at the grip end to pale sun-gold at the tip, facets leaning to a sliver of violet shadow
+  // (the shadow caught inside the lens) or to gold; its inner light the existing gold emissive (0xffd25a: no new shader colour);
+  // dark parts warmed toward bronze; small glass slivers where the cap leaves room.
+  gnomonGlass: Object.freeze({ low: 0xb47a36, high: 0xffe6b0, prism: Object.freeze([0x6a4a9a, 0xffd27a]), prismShare: .36, light: 0xffd25a,
+    dark: Object.freeze({ mul: Object.freeze([.86, .7, .52]), add: Object.freeze([.07, .045, .03]) }),
+    shard: Object.freeze({ faces: Object.freeze([0xf2c46a, 0xfff0c8]), length: .075, radius: .017, lean: .5, inset: .004, spread: .5 }),
+    crystalAt: .5, steelAt: .3, steelSat: .14, lightSat: .45, lightAt: .42 }),
   wraithsteel: Object.freeze({ kind: 'iron', low: 0x353b45, high: 0x16181d, sheen: 0x6b7a8e, sheenShare: .42, edge: 0x08090b, edgeShare: .6, light: 0xaab7aa,
     dark: Object.freeze({ mul: Object.freeze([.46, .5, .58]), add: Object.freeze([.022, .026, .036]) }),
     shard: Object.freeze({ faces: Object.freeze([0x262b33, 0x1b1e24]), length: .085, radius: .017, lean: -.55, inset: .004, spread: .45 }),

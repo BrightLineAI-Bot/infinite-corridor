@@ -314,8 +314,8 @@ ECHOES[FOLD_ECHO_ID] = { ...FOLD_ECHO };
 // The Wandering Belfry (2026-12-27; belfry.ts VESPER, belfry-hooks.ts belfryDodge): every 4th dodge rings a bell at her feet. Its id is the
 // Belfry's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
 ECHOES[VESPER_ECHO_ID] = { ...VESPER_ECHO };
-// The Gnomon (2026-12-28; gnomon.ts HOUR_STONE, gnomon-hooks.ts gnomonTick and gnomonBoost): every 12 s a stone rises under her; near
-// it, all her damage is 15% more. A passive with no trigger of its own. Its id is the Gnomon's world-beast id, so it is certain on its
+// The Gnomon (2026-12-28; gnomon.ts HOUR_STONE, gnomon-hooks.ts gnomonTick and gnomonBoost): a 12 s clock; her damage climbs 2% a
+// second to 24%, then falls to nothing and climbs again. A passive with no trigger of its own. Its id is the Gnomon's world-beast id, so it is certain on its
 // first fall (echoDrop) and caught up on load (grantSlainEchoes).
 ECHOES[HOUR_STONE_ECHO_ID] = { ...HOUR_STONE_ECHO };
 // The Lodestar Keel (2026-12-28; lodestar-keel.ts LODESTONE, lodestar-keel-hooks.ts keelLandHit): every 5th hit that lands pulls the foes

@@ -289,7 +289,7 @@ import { dragonRecord, dragonCast, castTiles, applyDragonLava } from "./crimson-
 import { FAR_REALMS, FAR_CIVS, FAR_FOLK, FAR_DOMAINS, isFolk, farRealmAt, giantify, farPocketAt, populatePocket, populateInk, openFarQuest, farDomainAt, farDomainCentre, farQuestInfo } from "./far-realms.ts";
 import { MACHINE_HOMEWORLD, capitalSealed, unsealedSides, oldGroundNear, inHomeworld, homeworldThrallRoll, HOMEWORLD_LETHAL } from "./machine-homeworld.ts"; // version 35: the Machine Homeworld
 import { thrallEligible, thrallClassOf, startThrall } from "./machine-thralls.ts";
-import { buildDomain, domainWait, domainArrival } from "./far-domains.ts";
+import { buildDomain, domainWait, domainArrival, dressDialLand } from "./far-domains.ts";
 import { ROOF_DWELLERS, roofSpawns, roofTick, tuneDweller, useRoof } from "./roof-dwellers.ts"; // the Pentagon roofs' dwellers
 import { HAUNT, hauntPlan, hauntSpawns, hauntKnot, splitDelay, curseDef, rollCurses, layCurse, curseBlocking, expireCurses, cursesOut, cursesIn, GLOOM_FINALE, gloomFinaleSpawn, gloomVitals, gloomOrbSpots, gloomDarkLevel } from "./haunts.ts";
 import { beastRotationMet, beastRotationSection } from "./world-beasts.ts"; // the rotation (POOL version 2)
@@ -5140,6 +5140,7 @@ export class Game {
     if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.hitchVersion; if (v) for (const q of hitchSpawns(this.map, this.save.seed, this.rx, this.ry, v, (k) => !neverInPacks(k))) if (!hitchGroupSlain(this.save, q) && !this.map.enemySpawns.some((e) => e.id === q.id)) this.map.enemySpawns.push(q); } // the Hitchcrown and its hosts: after the Hoopwarden, on new ground near the Blight Mire, never beside another lesser beast (hitchcrown.ts hitchSpawns)
     if(area==="overworld")populateOverworldPack(this.map,this.save.seed,this.rx,this.ry,{safe:settlementSanctuary(this.map,this.rx,this.ry,this.save),fits:this._coherence?creatureSpot(this.map,creatureRegions(this.map)):null});/* WG-08: new ground's extras stand where they can move */
     if(area==="overworld"&&this.farPocket)populatePocket(this.map,this.save.seed,this.rx,this.ry,this.farPocket); // release 715: a stag grove or a blob pocket
+    if(area==="overworld"&&this.farPocket?.id==="dial")dressDialLand(this.map,this.save.seed,this.rx,this.ry); // 2026-12-28: the Hourward's ground, melting clocks and blight (far-domains.ts; far-realm version 7, new ground only)
     if(area==="overworld"&&this.farRealm?.type==="ink")populateInk(this.map,this.save.seed,this.rx,this.ry); // release 719: the Ink Wastes
     if (area === "overworld" && this.map.bizarro) for (const q of bizarroSpawns(this.save.seed, this.rx, this.ry, this.openSeedGround().open)) if (!this.map.enemySpawns.some((e) => e.id === q.id)) this.map.enemySpawns.push(q); // the pocket's own rounded wanderers, on ground the Wayfarer can reach
     if(area==="overworld"&&this._coherence&&!this.map.farDomain)settleSpawns(this.map,coherenceKeeps); // WG-08: a creature on a pad it cannot leave moves to ground it can (new ground only)

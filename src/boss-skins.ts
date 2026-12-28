@@ -21,7 +21,7 @@ import { isKeel, KEEL_MATERIAL } from './lodestar-keel.ts';
 import { isErrata, ERRATA_MATERIAL } from './errata.ts';
 import { isStormwheel } from './stormwheel.ts';
 import { isSidelong } from './sidelong.ts';
-import { cosmetic, ownsSkin, grantSkin, wearSkin } from './cosmetics.ts';
+import { cosmetic, ownsSkin, grantSkin, wearSkin, COSMETIC_GLASS, cosmeticType } from './cosmetics.ts';
 import { cosmeticGateOpen, cosmeticGateLabel } from './cosmetic-gate.ts';
 
 // per material: the boss, its words, what a later kill leaves (`every`), what the first kill leaves on top of its own hook's (`first`)
@@ -41,8 +41,8 @@ export const BOSS_MATERIALS = Object.freeze({
   kiteSilk: Object.freeze({ boss: 'kitefather', name: 'Kite Silk', word: 'kite silk', every: 1, first: 1, pending: true,
     text: 'Kite Silk: a strip of a cut kite, edged like a razor, a thread of its tether\'s glow still in it.' }),
   // the Gnomon (2026-12-28; the catalogue's W7: "a Gnomon Glass drop on the first kill"): one on the first kill and one on every kill after
-  // `pending`: no skin is made from it yet (a later cosmetics pass adds its recipe to BOSS_SKIN_RECIPES); it waits in the Pack until then
-  gnomonGlass: Object.freeze({ boss: 'gnomon', name: 'Gnomon Glass', word: 'gnomon glass', every: 1, first: 1, pending: true,
+  // It makes the Gnomon Glass weapon skins (2026-12-28: cosmetics.ts COSMETIC_GLASS, BOSS_SKIN_RECIPES below)
+  gnomonGlass: Object.freeze({ boss: 'gnomon', name: 'Gnomon Glass', word: 'gnomon glass', every: 1, first: 1,
     text: 'A Gnomon Glass: a lens of fused sand from under its sun, still warm, a sliver of shadow caught inside that turns when you turn it.' }),
   // the Lodestar Keel (2026-12-28; the catalogue's W6): one on the first kill and one on every kill after (lodestar-keel.ts KEEL_MATERIAL)
   // `pending`: no skin is made from it yet (a later cosmetics pass adds its recipe to BOSS_SKIN_RECIPES); it waits in the Pack until then
@@ -63,6 +63,7 @@ const MATERIAL_OF = Object.freeze(Object.fromEntries(Object.entries(BOSS_MATERIA
 const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', wallwright: 'THE WALLWRIGHT IS LEVELLED', kitefather: 'THE KITEFATHER IS GROUNDED', gnomon: 'THE GNOMON\'S SUN GOES OUT', lodestarKeel: 'THE LODESTAR KEEL COMES TO REST', errata: 'THE ERRATA IS STRUCK OUT', stormwheel: 'THE HAILHEART SHATTERS', sidelong: 'THE SIDELONG IS CAUGHT AT LAST' });
 
 // The recipes: the boss's own material (`boss`) and the common ones beside it, by save.materials key.
+export const GLASS_RECIPE = Object.freeze({ gnomonGlass: 5, lumenDust: 4 }); // five kills a skin, as the armour skins
 export const BOSS_SKIN_RECIPES = Object.freeze({
   'foldknight:armour': Object.freeze({ netFragment: 5, cinderIron: 12, lumenDust: 6 }),
   'seraph:armour': Object.freeze({ belfryStone: 5, cinderIron: 8, lumenDust: 10 }),
@@ -71,6 +72,8 @@ export const BOSS_SKIN_RECIPES = Object.freeze({
   // cosmetics.ts `gate`); there is no Lumen Wilds material either, so the Bloomhead is the Unfolder's Net Fragments and lumen dust
   'antler-crest:head': Object.freeze({ wood: 24, stone: 8, lumenDust: 6 }),
   'bloomhead:head': Object.freeze({ netFragment: 3, lumenDust: 12 }),
+  // the Gnomon Glass weapon skins (2026-12-28; cosmetics.ts COSMETIC_GLASS): one for each weapon, five Gnomon Glass and some lumen dust each
+  ...Object.fromEntries(COSMETIC_GLASS.map((c) => [c.id, GLASS_RECIPE])),
 });
 const COMMON_WORDS = Object.freeze({ cinderIron: 'cinder iron', lumenDust: 'lumen dust', wood: 'wood', stone: 'stone' });
 const wordOf = (k) => BOSS_MATERIALS[k]?.word || COMMON_WORDS[k] || k;
@@ -87,7 +90,7 @@ export function bossMaterialDrop(save, e, first = false) {
   e.bossMatPaid = true; const m = (save.materials ||= {}); m[k] = have(save, k) + n;
   return { material: k, count: n, title: TITLES[boss], detail: `${n === 1 ? M.text : `${n} ${M.word}s.`} You have ${m[k]} (${craftHint(k)})` };
 }
-const craftHint = (k) => { const id = Object.keys(BOSS_SKIN_RECIPES).find((r) => BOSS_SKIN_RECIPES[r][k]); const s = id ? cosmetic(id) : null; return s ? `${BOSS_SKIN_RECIPES[id][k]} make the ${s.name}: Pack → Wardrobe, Armour` : 'a crafting material'; };
+const craftHint = (k) => { const id = Object.keys(BOSS_SKIN_RECIPES).find((r) => BOSS_SKIN_RECIPES[r][k]); const s = id ? cosmetic(id) : null; return s ? `${BOSS_SKIN_RECIPES[id][k]} make the ${s.name}: Pack → Wardrobe, ${cosmeticType(s.type)?.slot === 'primary' ? 'Weapons' : 'Armour'}` : 'a crafting material'; };
 
 // What a recipe needs, as words ("5 net fragment, 12 cinder iron, 6 lumen dust"), and what is still missing.
 export const recipeText = (id) => Object.entries(BOSS_SKIN_RECIPES[id] || {}).map(([k, n]) => `${n} ${wordOf(k)}`).join(', ');

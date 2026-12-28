@@ -390,7 +390,7 @@ const ECHO_HINTS = {
   // The Gnomon (2026-12-28; gnomon.ts HOUR_STONE): its first fall.
   // The Stormwheel (2026-12-28; stormwheel.ts EYEWALL): its first fall.
   stormwheel: "Eyewall: after a dodge, a calm ring round you halves the damage of shots and ranged blows for two seconds.",
-  gnomon: "Hour Stone: every twelve seconds a stone rises under you; standing near it, your damage is 15% higher.",
+  gnomon: "Hour Stone: a 12 s clock under you; your damage climbs 2% a second to 24%, then starts again.",
   // The Errata (2026-12-28; errata.ts ERRATUM): its first fall.
   errata: "Erratum: every twenty seconds a blow that would fell you is struck out; you stand at 1 health, pushed clear.",
   // The Lodestar Keel (2026-12-28; lodestar-keel.ts LODESTONE): its first fall.

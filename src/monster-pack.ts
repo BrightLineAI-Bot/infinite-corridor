@@ -834,6 +834,23 @@ export const MONSTER_PACK = {
     attacks: ["giantShock", "giantSlam"], bossAttacks: [],
     palette: ["#7a6a58", "#221c16", "#ffe08a", "#fff8e0"], render: "lightningGiant", tags: ["construct", "lightning"],
     lore: "A broad-shouldered robot that hauls stone and charge through the Storm Halls. It does not like to be interrupted: it slams the ground and the shock runs out through it." },
+  // 2026-12-28 (Tim: "a whole world area themed for him, that worships him... a series of clock-type things or creatures that worship
+  // him, in his colour scheme"): the Gnomon's worshippers, the kin of the Hourward (far-realms.ts FAR_CIVS.dial). Original beings.
+  hourAcolyte: { id: "hourAcolyte", prototypeOnly: true, farKin: true, noEcho: true, name: "Hour Acolyte", epithet: "Who Veils Its Face From Noon",
+    stats: [70, 11, 0], form: { scale: 1.05 }, sizeClass: "medium", movement: "walk", brain: "flank",
+    attacks: ["longStab", "clawSweep"], bossAttacks: [],
+    palette: ["#3a3540", "#2a2230", "#d9b46a", "#ffe39a"], render: "weepingSaint", tags: ["spirit", "cult"],
+    lore: "A tall veiled worshipper of the Gnomon, gold above and dusk below, its long hands over its face so that it never sees the hour it serves. It counts under its breath, and on the count it strikes." },
+  sandglassCrawler: { id: "sandglassCrawler", prototypeOnly: true, farKin: true, noEcho: true, name: "Sandglass Crawler", epithet: "Its Back Runs Out",
+    stats: [85, 11, 0], form: { scale: 1.2 }, sizeClass: "medium", movement: "skitter", brain: "flank",
+    attacks: ["clawSweep", "leapSlam"], bossAttacks: [],
+    palette: ["#c89a52", "#2a1c10", "#ffd27a", "#fff3cf"], render: "crystalCrab", tags: ["beast", "cult"],
+    lore: "A crab of the Hourward that carries a glass of sand on its back. The sand only runs one way, and the crawler grows slower as it empties; the acolytes say that is the whole of the lesson." },
+  escapementVotary: { id: "escapementVotary", prototypeOnly: true, farKin: true, noEcho: true, name: "Escapement Votary", epithet: "Wound Once, Never Again",
+    stats: [120, 12, 0], form: { scale: 1.1 }, sizeClass: "large", movement: "walk", brain: "juggernaut",
+    attacks: ["giantSwing", "giantSlam"], bossAttacks: [],
+    palette: ["#9a6a2a", "#2a1c10", "#ffd27a", "#fff3cf"], render: "lightningGiant", tags: ["construct", "cult"],
+    lore: "A brass votary of the Hourward, wound by hand long ago and walking down ever since. Each swing is a little slower than the last; it will stop one day, and it does not mind." },
   // Release 719 (Tim: "a section with the landscape as all like inky, black... melting... ingly black creatures... the astral
   // worm... his homeland... many creatures that look like the different versions of the astral worm... multiple legs and the mouth
   // and the blob... the griffin... the dragonfly... these creatures won't transform... smaller versions of him... normal size"):
