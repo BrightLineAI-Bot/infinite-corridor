@@ -169,3 +169,12 @@ test('the new body in both views: eight jointed legs, the face only in the bite,
   for (const set of [{}, { kiteGrounded: 3, kiteFlail: 1 }, { kiteFace: 1 }, { kiteWeb: { ...e.kiteWeb, stuck: .5 } }]) for (const reduce of [false, true]) { drawKite(ctx, { ...e, ...set }, 40, 1234, 0, 0, { reduceMotion: reduce }); drawKiteGround(ctx, { ...e, ...set }, 40, 1234, { quiet: reduce }); sampleKite(createKiteTrack(), { ...e, ...set }, { now: 2000, x: 10.5, y: 10.5, z: 0, tier: 'balanced', reduce }); }
   assert.deepEqual(bad, []); let cards = 0; drawKiteCloseFx([e], () => { cards++; }, false, 0, null); assert.ok(cards > 0);
 }));
+
+test('a release-1491 record (its pools at version 1) gains the globs and patches in place on load, its kites kept; the face and the web normalised', () => {
+  const e: any = createCombatant(KITE_KIND, 5, 5, false, []); tuneKite(e); const F = kitePools(e); F.kites[2].st = 'feral'; F.kites[2].t = 4.5; F.kites[1].hp = 7;
+  const old: any = JSON.parse(JSON.stringify(F)); delete old.globs; delete old.patches; old.v = 1; e.kiteFx = old; delete e.kiteWeb; delete e.kiteFace;
+  const G = kitePools(e); assert.equal(G.v, 2); assert.equal(G.kites[2].st, 'feral'); assert.equal(G.kites[2].t, 4.5); assert.equal(G.kites[1].hp, 7);
+  assert.equal(G.globs.length, KITE_CAPS.globs); assert.equal(G.patches.length, KITE_CAPS.patches); assert.ok(G.globs.every((q: any) => !q.on));
+  resetKiteRuntime(e); assert.equal(e.kiteFace, 0); assert.deepEqual([e.kiteWeb.n, e.kiteWeb.stuck], [0, 0]);
+  e.kiteWeb = { n: 99, stuck: NaN, immune: -3 }; resetKiteRuntime(e); assert.deepEqual([e.kiteWeb.n, e.kiteWeb.stuck, e.kiteWeb.immune], [KITE.web.max, 0, 0]);
+});
