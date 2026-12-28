@@ -275,7 +275,7 @@ function bay(ctx, x, y, s, open, dir) { const w = s * .22, h = s * .14 * dir;
   ctx.fillStyle = A.legDark; ctx.fillRect(x - w, y - h, w * 2, h * 1.6); if (open > .05) { ctx.fillStyle = "#0b0d10"; ctx.fillRect(x - w * .85, y - h * .9, w * 1.7, h * open); ctx.fillStyle = A.prizeRed; for (let i = 0; i < 3; i++) ctx.fillRect(x - w * .7 + i * w * .55, y - h * .8, w * .3, h * .35 * open); }
   ctx.fillStyle = A.leg; ctx.fillRect(x - w + w * 2 * open * .7, y - h * 1.15, w * 2 * (1 - open * .7), h * .5); ctx.fillStyle = A.hazard; ctx.fillRect(x - w, y + h * .5, w * 2, Math.max(1, s * .025)); }
 // The fairground launcher: a striped booth, bulbs along its marquee, a rail that raises a gold prize rocket marked $
-function launcher(ctx, x, y, s, k, t, dead) { const w = s * .32, h = s * .3;
+function launcher(ctx, x, y, s, k, t, dead) { const w = s * .4, h = s * .36;
   for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? A.prizeWhite : A.prizeRed; ctx.fillRect(x - w + i * w / 2, y - h, w / 2, h); }
   ctx.fillStyle = A.prizeGold; ctx.fillRect(x - w * 1.1, y - h * 1.25, w * 2.2, h * .32);
   for (let i = 0; i < 7; i++) { const on = dead ? 0 : (Math.floor(t * 6) + i) % 2; ctx.fillStyle = on ? "#fffbe0" : "#a8742a"; ctx.beginPath(); ctx.arc(x - w + i * w / 3, y - h * 1.09, Math.max(1, s * .025), 0, TAU); ctx.fill(); }
@@ -474,10 +474,10 @@ export function drawKeelInside(ctx, g, w, h, now) {
     ctx.fillStyle = A.chamberHot; ctx.fillRect(x - hh * .04 + side * hh * .02, base - hh * .82, hh * .05, hh * .015);
     const a = -side * (1.9 - 1.6 * swing) - Math.PI / 2 * (1 - side) * 0, hx = x + side * hh * .12, hy = base - hh * .6; ctx.strokeStyle = A.silhouette; ctx.lineWidth = Math.max(2, hh * .04); ctx.beginPath(); ctx.moveTo(x, base - hh * .65); ctx.lineTo(hx, hy); ctx.stroke();
     ctx.strokeStyle = swing > 0 ? A.chamberHot : "#3a0a0c"; ctx.lineWidth = Math.max(1.5, hh * .022); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.cos(a + Math.PI / 2 * side) * hh * .55, hy + Math.sin(a + Math.PI / 2 * side) * hh * .55); ctx.stroke(); }
-  // her: a silhouette braced in the middle, rimmed in red
-  const hs = u * .26, bx = cx, by = h * .8; ctx.strokeStyle = A.chamberHot; ctx.lineWidth = 3; ctx.fillStyle = A.silhouette;
-  ctx.beginPath(); ctx.arc(bx, by - hs * .88, hs * .11, 0, TAU); ctx.moveTo(bx - hs * .17, by - hs * .74); ctx.lineTo(bx + hs * .17, by - hs * .74); ctx.lineTo(bx + hs * .12, by - hs * .38); ctx.lineTo(bx + hs * .2, by); ctx.lineTo(bx + hs * .06, by); ctx.lineTo(bx, by - hs * .3); ctx.lineTo(bx - hs * .06, by); ctx.lineTo(bx - hs * .2, by); ctx.lineTo(bx - hs * .12, by - hs * .38); ctx.closePath(); ctx.stroke(); ctx.fill();
-  ctx.strokeStyle = A.silhouette; ctx.lineWidth = Math.max(2, hs * .05); ctx.beginPath(); ctx.moveTo(bx + hs * .15, by - hs * .6); ctx.lineTo(bx + hs * .5, by - hs * .95); ctx.stroke();
+  // her: a cloaked silhouette braced in the middle, her blade up, rimmed in red
+  const hs = u * .28, bx = cx, by = h * .8; ctx.strokeStyle = A.chamberHot; ctx.lineWidth = 3; ctx.fillStyle = A.silhouette;
+  ctx.beginPath(); ctx.arc(bx, by - hs * .86, hs * .1, 0, TAU); ctx.moveTo(bx - hs * .16, by - hs * .74); ctx.lineTo(bx + hs * .16, by - hs * .74); ctx.lineTo(bx + hs * .24, by - hs * .2); ctx.lineTo(bx + hs * .3, by); ctx.lineTo(bx + hs * .07, by); ctx.lineTo(bx, by - hs * .25); ctx.lineTo(bx - hs * .07, by); ctx.lineTo(bx - hs * .34, by); ctx.lineTo(bx - hs * .26, by - hs * .22); ctx.closePath(); ctx.stroke(); ctx.fill();
+  ctx.strokeStyle = A.chamberHot; ctx.lineWidth = Math.max(3, hs * .045); ctx.beginPath(); ctx.moveTo(bx + hs * .14, by - hs * .58); ctx.lineTo(bx + hs * .52, by - hs * 1.02); ctx.stroke(); ctx.strokeStyle = A.silhouette; ctx.lineWidth = Math.max(2, hs * .025); ctx.stroke();
   // the cut: a hot slash across her
   if (cut > 0) { const a = (slashN * 1.3) % Math.PI - Math.PI / 2, L2 = hs * (.9 + .4 * (1 - cut)), mx = bx, my = by - hs * .5; ctx.strokeStyle = ramp(HOT_A, cut); ctx.lineWidth = hs * .07 * cut + 1; ctx.beginPath(); ctx.moveTo(mx - Math.cos(a) * L2, my - Math.sin(a) * L2); ctx.lineTo(mx + Math.cos(a) * L2, my + Math.sin(a) * L2); ctx.stroke();
     ctx.strokeStyle = ramp(WHITE_A, cut); ctx.lineWidth = Math.max(1, hs * .02); ctx.stroke(); ctx.fillStyle = ramp(HOT_A, .25 * cut); ctx.fillRect(0, 0, w, h); }

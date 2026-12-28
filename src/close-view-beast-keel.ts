@@ -25,10 +25,11 @@ const COL = Object.freeze({ rock: hex("#7a6e62"), rockHi: hex("#8a7f72"), rockDa
   iron: hex("#2e3238"), glow: hex("#9fd4ff"), laser: hex("#ff58da"), prizeRed: hex("#e8413a"), prizeWhite: hex("#fff6e6"), prizeGold: hex("#ffd34a"), cable: hex("#3a2c22"), cableHi: hex("#8a5a34") });
 // Its budget (the beast slot's), its emissive channels, its presentation scale (a citadel that size would fill the chase camera's frame;
 // its marks keep the true size), its height in Close View (the chase camera rides low behind her: drawn no higher than `hover` tiles; its
-// marks and blows keep the true height), the legs' bone lengths (model units: thigh, shin), the cables, and its fade while it stands over
+// marks and blows keep the true height), the legs' bone lengths at rest (model units: thigh, shin; each is scaled to reach its knee and
+// foot), the knee's place (a share of the way out to the foot, `rise` up over the hip), the feet's ring (times KEEL.legs.reach), the cables, and its fade while it stands over
 // her (Close View's camera rides behind her: a hull overhead would hide her and the marks under it).
 export const KEEL_CV = Object.freeze({ triangles: Object.freeze({ full: 4800, balanced: 2900, low: 1150 }), emit: Object.freeze({ eye: 1, city: 2, amber: 3, lance: 4 }), closeViewScale: .34, deathMs: 4200, hover: 2,
-  thigh: 2.9, shin: 4.6, roots: 4, seg: .7, fade: Object.freeze({ over: .72, near: 1.2 }) });
+  thigh: 2.9, shin: 5.6, knee: .4, rise: 2.4, reach: 1.3, roots: 4, seg: .7, fade: Object.freeze({ over: .6, near: 1, far: 2.6 }) });
 const BONES = ["hull", "eye", "doorL", "doorR"]; for (let i = 0; i < LG.n; i++) BONES.push(`thigh${i}`, `shin${i}`, `foot${i}`); for (let i = 0; i < KEEL_CV.roots; i++) BONES.push(`root${i}_0`, `root${i}_1`);
 export const KEEL_SKELETON = defineSkeleton(BONES.map((name) => ({ name, parent: null, at: [0, 0, 0] })));
 export const KEEL_BONES = KEEL_SKELETON.count;
@@ -68,12 +69,12 @@ function buildMesh(tier) {
   mb.color(COL.stoneHi).lathe({ at: [0, 0, 0], F: up, U: R0, seg: ring, minSeg: 8, smooth: false, caps: false, rings: [[0, W * 1.02], [.28, W * 1.02], [.28, W * .95], [0, W * .95]] });
   if (full) for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; mb.color(COL.stoneHi).box({ at: [Math.cos(a) * W * .985, Math.sin(a) * W * .985, .36], F: [Math.cos(a), Math.sin(a), 0], U: up, size: [.05, .1, .08], bevel: 0 }); }
   // the citadel: the central spire (a ring halfway, its beacon), towers with glass spires or domes, the palace, domes, gardens
-  mb.color(COL.stone).lathe({ at: [0, 0, 0], F: up, U: R0, seg: full ? 10 : 6, minSeg: 5, smooth: false, rings: [[0, .55], [.4, .5], [3.6, .1], [4.1, 0]] });
-  mb.color(COL.stoneHi).lathe({ at: [0, 0, 0], F: up, U: R0, seg: full ? 12 : 6, minSeg: 6, smooth: true, rings: [[1.7, .3], [1.75, .62], [1.88, .62], [1.93, .3]] });
-  mb.color(COL.glass, E.city).lathe({ at: [0, 0, 0], F: up, U: R0, seg: 6, minSeg: 5, smooth: false, caps: false, rings: [[1.8, .64], [1.84, .64]] });
-  mb.color(COL.beacon, E.city).ellipsoid({ at: [0, 0, 4.15], radius: [.16, .16, .16], rings: 3, seg: 6, minSeg: 5 });
+  mb.color(COL.stone).lathe({ at: [0, 0, 0], F: up, U: R0, seg: full ? 10 : 6, minSeg: 5, smooth: false, rings: [[0, .6], [.5, .55], [4.3, .1], [4.9, 0]] });
+  mb.color(COL.stoneHi).lathe({ at: [0, 0, 0], F: up, U: R0, seg: full ? 12 : 6, minSeg: 6, smooth: true, rings: [[2.1, .3], [2.15, .66], [2.28, .66], [2.33, .3]] });
+  mb.color(COL.glass, E.city).lathe({ at: [0, 0, 0], F: up, U: R0, seg: 6, minSeg: 5, smooth: false, caps: false, rings: [[2.2, .68], [2.24, .68]] });
+  mb.color(COL.beacon, E.city).ellipsoid({ at: [0, 0, 4.95], radius: [.16, .16, .16], rings: 3, seg: 6, minSeg: 5 });
   const T = [[-.55, -.42, .26, 1.9, 1], [.5, -.5, .24, 1.6, 2], [-.8, -.08, .2, 1.2, 0], [.8, -.12, .21, 1.45, 1], [-.48, .3, .22, 1.05, 2], [.16, .58, .18, .8, 0], [-.2, .76, .15, .65, 1], [.62, .4, .18, .9, 1]];
-  for (const [u, v, w, h, roof] of (low ? T.slice(0, 4) : T)) { const x = v * W * .9, y = -u * W * .9; // v forward (+f), u to its left (-r)
+  for (const [u, v, w0, h0, roof] of (low ? T.slice(0, 4) : T)) { const x = v * W * .9, y = -u * W * .9, w = w0 * 1.15, h = h0 * 1.35; // v forward (+f), u to its left (-r)
     mb.color(COL.stone).box({ at: [x, y, h / 2], size: [w, w, h / 2], bevel: 0 });
     if (!low) for (let j = 0; j < 2; j++) mb.color(COL.glass, E.city).box({ at: [x + w * 1.01, y, h * (.35 + .3 * j)], size: [.01, w * .6, .05], bevel: 0 });
     if (roof === 1) mb.color(COL.glassDark).lathe({ at: [x, y, h], F: up, U: R0, seg: 4, minSeg: 4, smooth: false, rings: [[0, w * 1.45], [w * 3.2, 0]], phase: Math.PI / 4 });
@@ -140,15 +141,17 @@ export function sampleKeel(tr, e, env) {
     aimWorld(P, BI[name], 0, dx, dy, dz, ux, uy, uz); place(P, BI[name], Q[0], Q[1], Q[2], S); }
   // the legs: the hips level round the girdle (whatever the hull's roll), the feet where the gait sets them, knees by two-bone IK (pole out and up)
   const walk = Number(e.keelWalk) || 0, hx = Number(e.keelHeadX) || 1, hy = Number(e.keelHeadY) || 0, air = clamp01(Number(e.keelAir) || 0), crouch = clamp01(Number(e.keelCrouch) || 0);
-  const low = clamp01(1 - alt / KEEL_CV.hover), reach = LG.reach * (1 + LG.splay * Math.max(low, crouch * .5)) * (1 - .3 * air), hipZ = gz + gh * S, Hp = tr.hip, Ft = tr.foot, Kn = tr.knee, Po = tr.pole;
+  const low = clamp01(1 - alt / KEEL_CV.hover), reach = LG.reach * KEEL_CV.reach * (1 + LG.splay * Math.max(low, crouch * .5)) * (1 - .3 * air), hipZ = gz + gh * S, Hp = tr.hip, Ft = tr.foot, Kn = tr.knee, Po = tr.pole;
   for (let i = 0; i < LG.n; i++) { const a = legAngle(i), ca = Math.cos(a), sa = Math.sin(a), ph = ((walk / LG.stride + (i % 2) * .5 + i * .02) % 1 + 1) % 1; let u, lift = 0;
     if (ph < LG.stance) u = .5 - ph / LG.stance; else { const q = (ph - LG.stance) / (1 - LG.stance); u = -.5 + q; lift = Math.sin(Math.PI * q) * LG.lift; }
     const stp = air > .02 ? 0 : LG.stride * .5 * u;
     Hp[0] = ox + ca * GR * S; Hp[1] = oy + sa * GR * S; Hp[2] = hipZ;
     Ft[0] = ox + (ca * reach + hx * stp) * S; Ft[1] = oy + (sa * reach + hy * stp) * S; Ft[2] = gz + (air > .02 ? Math.max(0, alt - KEEL.hover * .3) * air : lift) * S;
-    Po[0] = ca * .6; Po[1] = sa * .6; Po[2] = 1; solveTwoBone(Hp, Ft, KEEL_CV.thigh * S, KEEL_CV.shin * S, Po, Kn);
-    aimWorld(P, BI[`thigh${i}`], 0, Kn[0] - Hp[0], Kn[1] - Hp[1], Kn[2] - Hp[2], 0, 0, 1); place(P, BI[`thigh${i}`], Hp[0], Hp[1], Hp[2], S);
-    aimWorld(P, BI[`shin${i}`], 0, Ft[0] - Kn[0], Ft[1] - Kn[1], Ft[2] - Kn[2], 0, 0, 1); place(P, BI[`shin${i}`], Kn[0], Kn[1], Kn[2], S);
+    // the knee: out from the hip a share of the way to the foot and high above it (a strider's), the bones scaled to reach (as the Standard View lays them)
+    const hd = Math.hypot(Ft[0] - Hp[0], Ft[1] - Hp[1]); Kn[0] = Hp[0] + ca * hd * KEEL_CV.knee; Kn[1] = Hp[1] + sa * hd * KEEL_CV.knee; Kn[2] = Hp[2] + KEEL_CV.rise * (1 - .45 * crouch) * S;
+    const l1 = Math.hypot(Kn[0] - Hp[0], Kn[1] - Hp[1], Kn[2] - Hp[2]), l2 = Math.hypot(Ft[0] - Kn[0], Ft[1] - Kn[1], Ft[2] - Kn[2]); void solveTwoBone; void Po;
+    aimWorld(P, BI[`thigh${i}`], 0, Kn[0] - Hp[0], Kn[1] - Hp[1], Kn[2] - Hp[2], 0, 0, 1); place(P, BI[`thigh${i}`], Hp[0], Hp[1], Hp[2], l1 / KEEL_CV.thigh);
+    aimWorld(P, BI[`shin${i}`], 0, Ft[0] - Kn[0], Ft[1] - Kn[1], Ft[2] - Kn[2], 0, 0, 1); place(P, BI[`shin${i}`], Kn[0], Kn[1], Kn[2], l2 / KEEL_CV.shin);
     lay(P, BI[`foot${i}`], ca, sa, 0, -sa, ca, 0, 0, 0, 1, Ft[0], Ft[1], Ft[2], S); }
   // the root cables: from a ring round its lower strata, each bending with its sway and, in a Root Lash, out along the lash's heading
   const lash = clamp01(Number(e.keelLash) || 0), la = Number(e.keelLashA) || 0, lhx = Math.cos(la), lhy = Math.sin(la), seg = KEEL_CV.seg;
@@ -162,7 +165,7 @@ export function sampleKeel(tr, e, env) {
   writeSkin(P);
   const Fr = tr.frame, tier = env.tier || "full", eye = clamp01((Number(e.keelEye) || 0) + (e.keelGrounded ? .3 : 0) + (Number(e.keelClampK) || 0)), pulse = reduce ? 1 : .85 + .15 * Math.sin(t * 6), lance = clamp01(Number(e.keelLance) || 0);
   Fr.emitK[0] = dead ? 0 : (.35 + 1.4 * eye) * pulse; Fr.emitK[1] = dead ? 0 : .55 + (reduce ? 0 : .15 * Math.sin(t * 2.4)); Fr.emitK[2] = dead ? .05 : .7 + .3 * doors; Fr.emitK[3] = dead ? 0 : .15 + 1.2 * lance; Fr.emitA.fill(1);
-  let over = 1; const T = env.target; if (T && Number.isFinite(T.x) && alt > .5 && Math.hypot((Number(e.x) || 0) - T.x, (Number(e.y) || 0) - T.y) < KEEL_CV.fade.near) over = KEEL_CV.fade.over; // standing over her: see-through
+  let over = 1; const T = env.target; if (T && Number.isFinite(T.x)) { const d = Math.hypot((Number(e.x) || 0) - T.x, (Number(e.y) || 0) - T.y), Fd = KEEL_CV.fade; over = Fd.over + (1 - Fd.over) * clamp01((d - Fd.near) / (Fd.far - Fd.near)); } // standing over her (the chase camera rides inside its reach): see-through
   Fr.kind = "lodestarKeel"; Fr.tier = tier; Fr.mesh = keelMesh(tier); Fr.skin = P.skin;
   Fr.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - clamp01((death - .75) / .25) : 1) * over; Fr.hit = clamp01(Number(e.hitFlash) || 0) * .5;
   Fr.x = env.x; Fr.y = env.y; Fr.z = gz; Fr.yaw = yaw; Fr.scale = S; Fr.shadow = 0; Fr.air = alt; Fr.phase = e.keelMove || (e.keelGrounded ? "grounded" : "walk"); Fr.contact = 0; Fr.cloud = false;
