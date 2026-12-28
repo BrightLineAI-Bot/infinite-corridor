@@ -66,7 +66,9 @@ import { drawHingeCloseFx } from "./close-view-beast-hinge.ts"; // the Hinge Pai
 import { drawCrocCloseFx } from "./close-view-beast-croc.ts"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
 import { drawSunCloseFx } from "./close-view-beast-sun.ts"; // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
 import { novaFlameNow } from "./sun-titan-hooks.ts";
-import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts"; // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
+import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts";
+import { createBelfryHulkTrack, sampleBelfryHulk, belfryHulkMesh, belfryHulkDoor } from "./close-view-beast-belfry.ts"; // the fallen Belfry's hulk: its own body, kneeling and dark, its door at the front
+import { createTurtleShellTrack, sampleTurtleShell, turtleShellMesh, turtleShellDoor } from "./close-view-beast-turtle.ts"; // the fallen Turtle's shell: its own, empty, its gateway in its side // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
 import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pachy.ts"; // Dome Rush's Earth Golem (cards); the Pachycephalosaurus's daze (stars)
 import { pachyDazeLeft } from "./pachy-render.ts"; // the daze: no knockdown tip
 import { golemScale } from "./echoes.ts"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
@@ -79,7 +81,7 @@ import { lanternReach, lanternNightReach } from "./spell-slots.ts"; // the Lante
 import { cloudLight, sampleCloudDance } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a bolt briefly brightens the scene
 import { atlasCarryLight } from "./atlas-stone.ts"; // the Atlas Stone carried overhead lights the way (round 2)
 import { groveLookFrame } from "./grove-ascent.ts"; // the Grove Ascent's look passes
-import { OUTDOOR, greatTreeAir, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.ts";
+import { OUTDOOR, greatTreeAir, canopyBands, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.ts";
 import { CLOSE_VIEW_POLISH, CLOSE_VIEW_FEEL, feelRamp, landDip, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.ts"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
 import { roofDeckAt, roofDeckById, roofDecksOfTile } from "./roof-decks.ts"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
 import { CROSSING_VARIETY } from "./crossing-variety.ts"; // crossing variety: the masonry palettes (CLOSE_VIEW_MASONRY)
@@ -2457,8 +2459,8 @@ function discFeetLift(g, d) {
   const up = z - surfaceZ(g.map, fx, fy); if (up > (Number(d.lift) || 0)) d.lift = up;
 }
 const HERO_SHADOW = { z: NaN }; // this frame's shadow height for the Wayfarer among the discs (closeViewDiscShadowZ), NaN: the ground
-function deckFeetLift(g, d) {
-  if (g?.area !== "overworld" || !d) { DECK_Z.map = null; return; } const p = g.player, fx = footX(p), fy = footY(p), own = ownRoofDeck(g), ground = surfaceZ(g.map, fx, fy);
+function deckFeetLift(g, d) { // CANOPY_STAND (Tim, 2026-12-28, "at the top, the canopy: you just walk through it and fall"): a Grove Ascent's decks too (treeWorld), not the open world's alone: in a grove the feet were drawn on the wood or ground far under the deck she stood on
+  if (!treeWorld(g) || !d) { DECK_Z.map = null; return; } const p = g.player, fx = footX(p), fy = footY(p), own = ownRoofDeck(g), ground = surfaceZ(g.map, fx, fy);
   const hopping = !own && g.deckHop && g.skyAir != null, under = hopping ? roofDeckAt(g.map, fx, fy, g.skyAir) : null, deck = own || (under && under.level <= g.skyAir + 1e-6 ? under : null);
   const R = g.map === RELIEF.map ? RELIEF.R : null, z = deck ? outdoorRoofZ(deck, fx, fy, R) : hopping && DECK_Z.map === g.map ? DECK_Z.z : NaN;
   if (Number.isFinite(z)) { DECK_Z.map = g.map; DECK_Z.z = z; if (z - ground > (Number(d.lift) || 0)) d.lift = z - ground;
@@ -2467,35 +2469,77 @@ function deckFeetLift(g, d) {
   if (DECK_Z.map === g.map && DECK_Z.z > ground && LEAP.map === g.map && !g.droneLift && !g.glide && !g.fall) { LEAP.base = Math.max(LEAP.base, DECK_Z.z); LEAP.v = 0; d.jumpLift = Math.max(Number(d.jumpLift) || 0, LEAP.base - ground - Math.max(0, Number(d.lift) || 0)); } // down off the roof: from its height
   DECK_Z.map = null;
 }
-// The point of the world under a screen point (its ground or a roof deck's surface), for the aimed Rift Step's tap: { x, y, z } or
-// null. A bounded march (as terrainFloorRay: 640 steps, then 14 halvings), only on a tap; null through a wall or past the far end.
-export function closeViewSurfacePick(g, w, h, x, y) {
-  if (!closeViewShowing(g) || !CAM.valid || Math.abs(CAM.w - w) > 1 || Math.abs(CAM.h - h) > 1) return null;
-  const map = g.map, b = (x - CAM.ppx) / CAM.F, a = (CAM.ppy - y) / CAM.F, dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP;
-  const top = (X, Y, Z = Infinity) => Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y, Z)), under = (t) => CAM.hc + dz * t <= top(CAM.cx + dx * t, CAM.cy + dy * t, CAM.hc + dz * t);
-  let previous = 0;
-  for (let i = 1; i <= 640; i++) { const t = i * .025, X = CAM.cx + dx * t, Y = CAM.cy + dy * t; if (wallAt(map, X, Y)) return null;
-    if (under(t)) { let lo = previous, hi = t; for (let k = 0; k < 14; k++) { const mid = (lo + hi) * .5; if (under(mid)) hi = mid; else lo = mid; }
-      const X1 = CAM.cx + dx * hi, Y1 = CAM.cy + dy * hi; return { x: X1, y: Y1, z: top(X1, Y1) }; }
-    previous = t; }
-  return null;
+// AIM_TAP (Tim, 2026-12-28, on his phone in a Hollow Grove: "I can't tap on something and aim... it always tries to make me move this
+// white reticle into position"): the surface under a finger, for the aimed taps of Rift Step and Shadow Clone. The ray through the
+// screen point is marched from the camera over the drawn heights (the ground, the wood and every deck tier at its drawn height), `step`
+// tiles at a time for at most `far` tiles, then refined in `halve` halvings, so a tap on a raised bough, deck or ledge names that
+// surface (its point, drawn height `z` and `level`), never the ground behind or under it. Before 2026-12-28 the tap's march stopped at
+// the first blocked tile under the ray at any height (a fig or a root knot on the forest floor 35 levels down cut every tap across it
+// to a point in the air), named no level (so the step chose the highest surface it could reach there, often another tier), began
+// inside a slope the camera stood in, and could land on a near deck the occluder window had cut away. Now:
+// - a blocked tile is a wall only below its drawn top (the open world's solids' tops where they are known, else `wallTall` over its
+//   ground): a ray passing over it carries on;
+// - the ray counts once it is out of the ground the eye may stand in (as the crosshair's), and a surface drawn faded under `cut` of its
+//   opacity by the occluder window is looked through;
+// - a ray meeting the drawn face of a higher ledge (`face` levels over the tile below) goes on, at most `lip` tiles, to the ledge's top;
+// - a surface past the reach is still the surface tapped (the game then marks the nearest point it can reach; spell-skills.ts aimTap);
+// - with no surface under the ray (the sky, a wall's face) the point is in the air, where the ray leaves `reach` tiles (flat) from the
+//   feet or just short of the wall, with its height in levels (`air`), as before.
+// One record (TAP_POINT), reused; bounded (far / step points, then the halvings), only on a tap.
+// While an aim is open, a press on the open screen is a tap (not a camera drag) when it moves under `tapMove` CSS px and lifts within
+// `tapMs` (CLOSE_VIEW.drag's are 10 px and 300 ms: a thumb placing a target on a phone often moved or lingered past them, and the
+// tap was dropped as a look); the view does not turn until the press has moved past `tapMove`, so a tap never nudges the target, and the tap is
+// read where the finger came down (a thumb slides a little as it lifts).
+export const AIM_TAP_PICK = Object.freeze({ step: .025, far: 40, halve: 14, wallTall: CLOSE_VIEW.walls.height, cut: .5, face: .45, lip: 1, tapMove: 18, tapMs: 1200 });
+const TAP_POINT = { x: 0, y: 0, z: 0, air: null, level: null };
+// The aimed tap's surface, picked on the frame the finger came down (the camera may ease on while it is held; one reused record).
+const DOWN_PICK = { ok: false, x: 0, y: 0, z: 0, air: null, level: null };
+function downPick(canvas, cx, cy, g) {
+  DOWN_PICK.ok = false; if (!AIM_STATE.on) return; const r = canvas?.getBoundingClientRect?.(); if (!g || !r) return;
+  const at = closeViewTapPick(g, r.width, r.height, cx - r.left, cy - r.top, g.aimTapReach?.()); if (!at) return;
+  DOWN_PICK.ok = true; DOWN_PICK.x = at.x; DOWN_PICK.y = at.y; DOWN_PICK.z = at.z; DOWN_PICK.air = at.air; DOWN_PICK.level = at.level;
 }
-// RIFT_AIM_PLAY (constellation.ts; Tim, 2026-12-02): the aimed tap. As closeViewSurfacePick, the ground or a roof under the finger
-// ({ x, y, z }); but a tap on the sky (no ground under the ray within its march) or on a wall's face is a point in the air: where
-// the ray is `reach` tiles (flat) from the Wayfarer's feet, or just short of the wall, with its drawn height `z` and its height in
-// levels `air` (the game keeps it within the step's rise). Null only when the ray has no such point. Bounded as the surface pick.
-export function closeViewAimPick(g, w, h, x, y, reach = 0) {
-  const at = closeViewSurfacePick(g, w, h, x, y); if (at) return at;
+// Is the ray's point (x, y) at height z inside a wall (a blocked tile, below its drawn top)? The map's edge always is.
+function rayWall(map, x, y, z) {
+  if (!wallAt(map, x, y)) return false; const w = Math.max(1, Number(map.width) || 32), h = Math.max(1, Math.floor(map.tiles.length / w)), tx = Math.floor(x), ty = Math.floor(y);
+  if (tx < 0 || ty < 0 || tx >= w || ty >= h) return true;
+  const top = map === CAM.solidMap && CAM.solidTop && CAM.solidW === w ? CAM.solidTop[ty * w + tx] : -Infinity;
+  return z < (top > -1e9 ? Math.max(top, surfaceZ(map, x, y)) : surfaceZ(map, x, y) + AIM_TAP_PICK.wallTall);
+}
+export const closeViewRayWall = rayWall; // for tests
+// The highest drawn surface at (x, y) at or under height z (the ground, the wood, a deck tier). A deck is a slab `slab` thick: a ray
+// passing under it (deckSurfaceZ names the lowest tier when none is under z) is in the air there, not on its top (before
+// 2026-12-28 a ray under a canopy deck counted as on it: a tap on the wood or the ground under a canopy took the deck overhead).
+const AIM_SLAB = .35;
+function drawnTop(map, x, y, z = Infinity) { const g = surfaceZ(map, x, y), d = deckSurfaceZ(map, x, y, z); return d > g && d <= z + AIM_SLAB ? d : g; }
+export const closeViewDrawnTop = drawnTop; // for tests
+// The surface (or air point) under the screen point (x, y) of the last frame: TAP_POINT, or null with no Close View or no point.
+export function closeViewTapPick(g, w, h, x, y, reach = 0) {
   if (!closeViewShowing(g) || !CAM.valid || Math.abs(CAM.w - w) > 1 || Math.abs(CAM.h - h) > 1) return null;
-  const map = g.map, b = (x - CAM.ppx) / CAM.F, a = (CAM.ppy - y) / CAM.F, dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP;
-  const fx = footX(g.player), fy = footY(g.player), unit = map === RELIEF.map ? (map?.canopy ? OUTDOOR.terrain.canopyLevel : OUTDOOR.terrain.level) : LIFT_PER_LEVEL, R = Math.max(.5, Number(reach) || 0);
-  let px = NaN, py = NaN, pz = NaN, away = false;
-  for (let i = 1; i <= 640; i++) { const t = i * .025, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t, d = hypot2(X - fx, Y - fy);
-    if (wallAt(map, X, Y)) break; // a wall's face: the last point in front of it
-    px = X; py = Y; pz = Z; if (d <= R) away = true; else if (away || d > R + CAM.shown + 1) break; } // out past the reach (the ray starts behind the Wayfarer)
+  const K = AIM_TAP_PICK, map = g.map, b = (x - CAM.ppx) / CAM.F, a = (CAM.ppy - y) / CAM.F;
+  let dx = CAM.fx * (CAM.cosP + a * CAM.sinP) + CAM.rx * b, dy = CAM.fy * (CAM.cosP + a * CAM.sinP) + CAM.ry * b, dz = -CAM.sinP + a * CAM.cosP; const n = hypot3(dx, dy, dz) || 1; dx /= n; dy /= n; dz /= n;
+  const p = g.player, fx = footX(p), fy = footY(p), unit = compassLevelUnit(g), R = Math.max(.5, Number(reach) || 0), steps = Math.ceil(K.far / K.step);
+  const under = (t) => { const Z = CAM.hc + dz * t, X = CAM.cx + dx * t, Y = CAM.cy + dy * t; return Z <= drawnTop(map, X, Y, Z); };
+  let above = false, previous = 0, px = NaN, py = NaN, pz = NaN, away = false, airDone = false;
+  for (let i = 1; i <= steps; i++) { const t = i * K.step, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t;
+    if (rayWall(map, X, Y, Z)) break; // a wall's face, or the map's edge
+    const top = drawnTop(map, X, Y, Z);
+    if (Z > top) { above = true; previous = t; if (!airDone) { const d = hypot2(X - fx, Y - fy); px = X; py = Y; pz = Z; if (d <= R) away = true; else if (away || d > R + CAM.shown + 1) airDone = true; } continue; }
+    if (!above) { previous = t; continue; } // the eye inside a slope or a bough: out of it first
+    let lo = previous, hi = t; for (let k = 0; k < K.halve; k++) { const mid = (lo + hi) * .5; if (under(mid)) hi = mid; else lo = mid; }
+    let hx = CAM.cx + dx * hi, hy = CAM.cy + dy * hi, hz = drawnTop(map, hx, hy, CAM.hc + dz * hi + .01);
+    if (closeViewOccluderAlpha(hx, hy, Math.min(hz, CAM.hc + dz * hi)) < K.cut) { previous = t; continue; } // cut away by the occluder window (read where the ray meets it: a face is met below its top): what is drawn behind it
+    if (deckSurfaceZ(map, hx, hy, hz + .01) < hz - 1e-6 && tileElevAt(map, hx, hy) * unit < hz - K.face * unit) { const m = hypot2(dx, dy) || 1; // the drawn face of a higher ledge: on to its top
+      for (let k = 1; k * .1 <= K.lip + 1e-9; k++) { const nx = hx + dx / m * k * .1, ny = hy + dy / m * k * .1; if (wallAt(map, nx, ny)) break; if (tileElevAt(map, nx, ny) * unit >= hz - K.face * unit) { hx = nx; hy = ny; hz = Math.max(hz, surfaceZ(map, nx, ny)); break; } } }
+    TAP_POINT.x = hx; TAP_POINT.y = hy; TAP_POINT.z = hz; TAP_POINT.air = null; TAP_POINT.level = aimSurfaceLevel(map, hx, hy, hz); return TAP_POINT; }
   if (!Number.isFinite(px) || !Number.isFinite(pz) || !(unit > 0)) return null;
-  return { x: px, y: py, z: pz, air: pz / unit };
+  TAP_POINT.x = px; TAP_POINT.y = py; TAP_POINT.z = pz; TAP_POINT.air = pz / unit; TAP_POINT.level = null; return TAP_POINT;
 }
+// The point of the world under a screen point (its ground or a roof deck's surface): { x, y, z, level } or null (the sky, a wall).
+export function closeViewSurfacePick(g, w, h, x, y) { const at = closeViewTapPick(g, w, h, x, y, 0); return at && at.air == null ? at : null; }
+// RIFT_AIM_PLAY (constellation.ts; Tim, 2026-12-02): the aimed tap. The surface under the finger, or a point in the air (the sky, a
+// wall's face) `reach` tiles (flat) from the feet; closeViewTapPick (AIM_TAP, 2026-12-28) does both.
+export function closeViewAimPick(g, w, h, x, y, reach = 0) { return closeViewTapPick(g, w, h, x, y, reach); }
 // The camera's facing for the aim's drag (game.ts aimDragWorld: screen up is where the view looks), NaN with no view.
 export function closeViewAimYaw() { return CAM.valid ? CAM.yaw : NaN; }
 // Close View's aim mode (Tim, 2026-12-22: "the aiming mode where you have a reticle, and you can look around and just shoot the
@@ -2602,8 +2646,8 @@ export function closeViewAimPoint(g, reach = 0, levelTiles = 0) {
   const H = MOVE_CAMERA.aim, hold = AIM_HOLD, held = hold.kind, Rk = held === 1 || held === 2 ? R + H.reachHold : R; // MOVE_CAMERA.aim: a held ground point keeps a little past the reach
   let px = NaN, py = NaN, pz = NaN, above = false, prevTop = NaN, prevLv = NaN, lx = NaN, ly = NaN, lz = NaN, lc = Infinity;
   for (let i = 0; i <= A.steps; i++) { const t = t0 + i * A.step, X = CAM.cx + dx * t, Y = CAM.cy + dy * t, Z = CAM.hc + dz * t;
-    if (wallAt(map, X, Y)) break; // a wall's face, or the map's edge: the last point in front of it
-    const top = Math.max(surfaceZ(map, X, Y), deckSurfaceZ(map, X, Y, Z)), lv = tileElevAt(map, X, Y);
+    if (rayWall(map, X, Y, Z)) break; // a wall's face, or the map's edge: the last point in front of it (AIM_TAP: a blocked tile only below its drawn top)
+    const top = drawnTop(map, X, Y, Z), lv = tileElevAt(map, X, Y); // AIM_TAP: a deck over the ray is no surface under it
     if (Z <= top && !above) { prevTop = top; prevLv = lv; continue; } // a camera under the floor looking up: the ray counts once it is out of the ground
     above = true;
     // MOVE_CAMERA.aim: the ray crosses a ledge's edge (the tile a level or more up, or a deck's edge) just clear of it: the lip it grazed
@@ -2615,7 +2659,7 @@ export function closeViewAimPoint(g, reach = 0, levelTiles = 0) {
         for (let k = 1; k * .1 <= A.lip + 1e-9; k++) { const nx = X + dx / m * k * .1, ny = Y + dy / m * k * .1; if (wallAt(map, nx, ny)) break; if (tileElevAt(map, nx, ny) * unit >= top - faceAt * unit) { hx = nx; hy = ny; hz = Math.max(top, surfaceZ(map, nx, ny)); kind = 2; break; } } }
       const d = hypot2(hx - fx, hy - fy);
       if (held === 3 && d > R - H.reachHold && Number.isFinite(pz)) break; // an air point held: ground this near the reach keeps it in the air
-      if (lc < Infinity && kind === 1) { const k = aimGraze(lc / unit); hx = lx + (hx - lx) * k; hy = ly + (hy - ly) * k; hz = Math.max(surfaceZ(map, hx, hy), deckSurfaceZ(map, hx, hy, Z)); if (k < .5) kind = 2; } // off a grazed lip: between it and the landing beyond
+      if (lc < Infinity && kind === 1) { const k = aimGraze(lc / unit); hx = lx + (hx - lx) * k; hy = ly + (hy - ly) * k; hz = drawnTop(map, hx, hy, Z); if (k < .5) kind = 2; } // off a grazed lip: between it and the landing beyond
       hold.kind = kind; AIM_POINT.x = hx; AIM_POINT.y = hy; AIM_POINT.z = hz; AIM_POINT.air = null; AIM_POINT.level = aimSurfaceLevel(map, hx, hy, hz); AIM_POINT.sx = sx; AIM_POINT.sy = sy; return AIM_POINT; }
     px = X; py = Y; pz = Z; const up = levelTiles > 0 && unit > 0 ? Math.max(0, Z - chest) / unit * levelTiles : 0; if (hypot2(hypot2(X - fx, Y - fy), up) > Rk) break; } // out past the reach (along the aim, with levelTiles): as far as it goes
   if (!Number.isFinite(px) || !Number.isFinite(pz) || !(unit > 0)) { hold.kind = 0; return null; }
@@ -2706,11 +2750,20 @@ function riftAimRing(ctx, g) {
   ctx.save(); ctx.lineWidth = C.width;
   if (armed) { const fx = footX(p), fy = footY(p), z = surfaceZ(g.map, fx, fy) + Math.max(0, capturedPlayer?.lift || 0), r = Number(g.riftReach?.()) || 0;
     if (r > 0) { ctx.globalAlpha = .55; ctx.strokeStyle = C.armed; ctx.setLineDash?.([6, 6]); worldRing(ctx, fx, fy, z, r); ctx.setLineDash?.([]); }
-    const P = g.riftAim?.preview; if (P) { aimReticle(ctx, g, P.x, P.y, Number.isFinite(P.air) ? P.air : null, P.ok, P.ok ? P.level : null); if (P.cv) aimCrosshair(ctx, P.ok && !P.missed); } } // AIM_SURFACE: the crosshair is red on a surface the step cannot reach (the reticle shows where it goes instead) // RIFT_AIM_PLAY: the reticle; CLOSE_VIEW_AIM: the screen's crosshair while the camera aims
-  if (aiming) { aimReticle(ctx, g, aiming.x, aiming.y, null, aiming.ok, aiming.level); aimCrosshair(ctx, aiming.ok); } // CLOSE_VIEW_AIM: a held Shadow Clone aimed by the camera
+    const P = g.riftAim?.preview; if (P) { aimReticle(ctx, g, P.x, P.y, Number.isFinite(P.air) ? P.air : null, P.ok, P.ok ? P.level : null); if (P.pin) tapMark(ctx, g, P); else if (P.cv) aimCrosshair(ctx, P.ok && !P.missed); } } // AIM_TAP: a tapped point holds the aim (no crosshair); where it could not go, a small red ring on the spot tapped // AIM_SURFACE: the crosshair is red on a surface the step cannot reach (the reticle shows where it goes instead) // RIFT_AIM_PLAY: the reticle; CLOSE_VIEW_AIM: the screen's crosshair while the camera aims
+  if (aiming) { aimReticle(ctx, g, aiming.x, aiming.y, null, aiming.ok, aiming.level); if (aiming.pin) tapMark(ctx, g, aiming); else aimCrosshair(ctx, aiming.ok); } // CLOSE_VIEW_AIM: a held Shadow Clone aimed by the camera
   if (clone) { const fx = footX(p), fy = footY(p), z = surfaceZ(g.map, fx, fy) + Math.max(0, capturedPlayer?.lift || 0); ctx.globalAlpha = .45; ctx.strokeStyle = C.armed; ctx.setLineDash?.(AIM_DASHES.clone); worldRing(ctx, fx, fy, z, clone.range); ctx.setLineDash?.(AIM_DASHES.none); aimReticle(ctx, g, clone.x, clone.y, null, true); }
   if (m && m.life > 0) { const z = Number.isFinite(m.z) ? m.z : Math.max(surfaceZ(g.map, m.x, m.y), deckSurfaceZ(g.map, m.x, m.y)); ctx.globalAlpha = Math.max(0, Math.min(1, m.life / (m.max || 1))); ctx.strokeStyle = m.ok ? C.ok : C.bad; worldRing(ctx, m.x, m.y, z, C.mark); }
   ctx.restore();
+}
+// AIM_TAP: the spot tapped, when the aim was met short of it (`ax`, `ay`, away from the reticle): a small red ring on its surface and
+// a dashed line from it to the reticle, so the clamp shows. No allocation.
+function tapMark(ctx, g, P) {
+  const ax = Number(P.ax), ay = Number(P.ay); if (!Number.isFinite(ax) || !Number.isFinite(ay) || hypot2(ax - P.x, ay - P.y) < .3) return;
+  const z = drawnTop(g.map, ax, ay), z1 = Number.isFinite(P.level) ? levelSurfaceZ(g.map, P.x, P.y, P.level) : drawnTop(g.map, P.x, P.y);
+  ctx.globalAlpha = .9; ctx.strokeStyle = AIM_RETICLE.bad; ctx.lineWidth = AIM_RETICLE.width * .75; worldRing(ctx, ax, ay, z + .02, AIM_RETICLE.inner);
+  const a = project(ax, ay, z + .02); if (!a) return; const sx = a.sx, sy = a.sy, b = project(P.x, P.y, z1 + .02); if (!b) return;
+  ctx.globalAlpha = .6; ctx.setLineDash?.(AIM_DASHES.drop); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(b.sx, b.sy); ctx.stroke(); ctx.setLineDash?.(AIM_DASHES.none);
 }
 // RIFT_AIM_PLAY's reticle: two rings and a cross on the point (an air point also drops a line to the ground under it), bright when
 // the step can go there, red when it cannot. `air`: the point's height in levels, or null on the ground. No allocation.
@@ -4737,6 +4790,7 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
   admitRiddenTriceratops(g, Q, now, reduce, tier);
   admitHatchling(g, now, reduce, tier);
   admitAnkyloStatue(g, now, tier);
+  admitHulks(g, now, reduce, tier);
   for (let pass = 0; pass < 2; pass++) for (let oi = n - 1; oi >= 0 && (big < maxB || small < maxM || dc < DUELIST_SLOT.maxDuelists || tc < TRICERATOPS_SLOT.maxBodies || rc < BRUISER_SLOT.maxBodies || pc < PAIR_SLOT.maxBodies || lc < LEMUR_SLOT.maxBodies || hc < maxH); oi--) {
     const it = order[oi], foe = itemKind[it] === 1 ? boardFoe[it] : null;
     if (!foe || closeViewSectionBeast(foe) !== (pass === 0) || MODEL_STATE.admitted.has(it) || !closeViewBeastEligible(foe, g) || draws[itemRef[it]]?.enemy !== foe) continue;
@@ -4836,6 +4890,26 @@ function admitAnkyloStatue(g, now, tier) {
   const frame = sampleAnkyloStatue(STATUE_CV.track, o, E); if (!frame) return;
   const B = MODEL_STATE.beasts; B.items[B.count++] = frame;
 }
+// The fallen Belfry's hulk and the fallen Turtle's shell (Tim, 2026-12-28: "in Close View it's just a pile of rubble instead of a
+// building"): each its own body as a static prop over its footprint (close-view-beast-belfry.ts sampleBelfryHulk, close-view-beast-turtle.ts
+// sampleTurtleShell), its door on the footprint's front edge under its gate tile. Posed once per place and tier (the track keeps it);
+// a frame writes only the door's light. One of each stands at a time (belfry-grove-state.ts, turtle-shell.ts `keep`), so at most
+// HULK_CV.max; they take no creature's slot. No silhouette through walls (they are buildings). Their footprint draws no outcrop
+// (close-view-outdoor.ts outdoorOutcrop) and their gates no portal prop (outdoorPropObject); the Standard View's art is not captured
+// (renderer.ts). Presentation only.
+export const HULK_CV = Object.freeze({ max: 2, kinds: Object.freeze({
+  belfryHulk: Object.freeze({ mesh: belfryHulkMesh, createTrack: createBelfryHulkTrack, sample: sampleBelfryHulk, door: belfryHulkDoor }),
+  turtleShell: Object.freeze({ mesh: turtleShellMesh, createTrack: createTurtleShellTrack, sample: sampleTurtleShell, door: turtleShellDoor }) }) });
+const HULKS = { tracks: new Map(), map: null }, HULK_ENV = { x: 0, y: 0, z: 0, now: 0, reduce: false, tier: 'full' }, HULK_DOOR = { x: 0, y: 0 };
+function admitHulks(g, now, reduce, tier) {
+  if (HULKS.map !== g.map) { HULKS.map = g.map; HULKS.tracks.clear(); }
+  if (g.area !== 'overworld') return; const B = MODEL_STATE.beasts; let n = 0;
+  for (const o of g.map?.objects || []) { const spec = HULK_CV.kinds[o?.kind]; if (!spec || n >= HULK_CV.max || !prepareCloseViewBeastMesh(spec.mesh(tier))) continue;
+    let tr = HULKS.tracks.get(o.id); if (!tr || tr.kind !== o.kind) { tr = spec.createTrack(); tr.kind = o.kind; HULKS.tracks.set(o.id, tr); }
+    spec.door(o, HULK_DOOR); HULK_ENV.z = surfaceZ(g.map, HULK_DOOR.x, HULK_DOOR.y + .5); HULK_ENV.now = now; HULK_ENV.reduce = reduce; HULK_ENV.tier = tier;
+    B.items[B.count++] = spec.sample(tr, o, HULK_ENV); n++; }
+}
+export const closeViewHulks = () => HULKS; // for tests: the hulks' tracks (read only)
 // 2026-11-13 (Tim: "every interactable character should have a real 3D body in Close View"): the townsfolk (close-view-folk.ts).
 // Nearest first, up to FOLK_SLOT.maxFolk for the tier; past it, or without the GPU's beast program, a person keeps its card. A
 // person's card is suppressed while its body is drawn; what the card still owes (a rider's mount, the talk marker over a head) is
@@ -5733,7 +5807,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   F.relief = F.outdoor && openWorld.ground && glRelief(openWorld) ? 1 : 0;
   // towering structures (OUTDOOR.towering): the air far under a towering top and over its foot, and the cloud deck below it
   if (F.relief && openWorld.R) outdoorTowerAir(F, g.map, openWorld.R, F.px, F.py, surfaceZ(g.map, F.px, F.py), openWorld.sky, now, reduce, g.presentation?.effectiveQuality || "balanced"); else { F.tower.fill(0); F.towerR.fill(0); F.deck.fill(0); }
-  greatTreeAir(F, F.outdoor && F.relief ? g.map : null, now, reduce, g.presentation?.effectiveQuality || "balanced"); // great trees, round 6: the leaves' sway, the dapple, the shade under a deck and the deep haze
+  greatTreeAir(F, F.outdoor && F.relief ? g.map : null, now, reduce, g.presentation?.effectiveQuality || "balanced"); canopyBands(F, F.outdoor && F.relief && treeWorld(g) && (!!g.map?.groveAscent || g.onCanopyLayer?.() || !!(g.fall?.canopy || g.fall?.tree) || !!g.map?.tiles?.[Math.floor(footY(g.player)) * Math.max(1, Number(g.map.width) || 32) + Math.floor(footX(g.player))]?.canopy) ? g.map : null /* in the open world only up on the tree (its wood, its canopy, or falling from it): the land round it keeps its look */, g.playerLevel?.(true), now, reduce, g.presentation?.effectiveQuality || "balanced"); // CANOPY_BANDS: the tree's levels seen apart // great trees, round 6: the leaves' sway, the dapple, the shade under a deck and the deep haze
   F.nRuns = 0; F.nFades = 0; if (F.outdoor && openWorld.houses.roofs.length) roofRuns(F, openWorld, g.map, F.px, F.py, CAM.cx, CAM.cy, now, reduce, ownRoofDeck(g)?.id ?? null, heroHeight(g), CAM.hc);
   // indoors (and wherever the open world's scene is not drawn) the props alone, on the floor's own heights
   let solidsNow = F.outdoor ? openWorld.solids : null;
@@ -6188,22 +6262,23 @@ export function mountCloseViewControls(getGame, host = globalThis, opts = {}) {
       e.stopImmediatePropagation?.(); e.preventDefault?.();
       // A non-joystick touch never reaches movement, even when a camera gesture is already active.
       if (dragId !== null) return;
-      still(); VEL.at = -1e9; dragId = e.pointerId; dragX = dragX0 = strokeX = e.clientX; dragY = dragY0 = strokeY = e.clientY; dragAt = dragDown = strokeAt = now(); if (mode === "drag") CAM.panAt = dragAt; dragMoved = 0; swipe = 0; switched = false; try { canvas.setPointerCapture?.(dragId); } catch { /* a synthetic pointer has nothing to capture */ } }, { capture: true });
+      still(); VEL.at = -1e9; dragId = e.pointerId; dragX = dragX0 = strokeX = e.clientX; dragY = dragY0 = strokeY = e.clientY; downPick(canvas, e.clientX, e.clientY, getGame()); dragAt = dragDown = strokeAt = now(); if (mode === "drag") CAM.panAt = dragAt; dragMoved = 0; swipe = 0; switched = false; try { canvas.setPointerCapture?.(dragId); } catch { /* a synthetic pointer has nothing to capture */ } }, { capture: true });
     canvas.addEventListener("pointermove", (e) => {
       if (e.pointerId === moveId) { moveX = e.clientX; moveY = e.clientY; }
       if (e.pointerId === PINCH.spent) { e.stopImmediatePropagation?.(); return; }
       if (pinchOf(e)) { e.stopImmediatePropagation?.(); if (e.pointerId === PINCH.a) { PINCH.ax = e.clientX; PINCH.ay = e.clientY; } else { PINCH.bx = e.clientX; PINCH.by = e.clientY; }
         closeViewLookZoomTo(closeViewPinchZoom(PINCH.s0, PINCH.d0, hypot2(PINCH.bx - PINCH.ax, PINCH.by - PINCH.ay))); return; }
       if (!dragging(e)) return; e.stopImmediatePropagation?.(); const dx = e.clientX - dragX, dy = e.clientY - dragY, t = now(); dragX = e.clientX; dragY = e.clientY; dragMoved = Math.max(dragMoved, hypot2(e.clientX - dragX0, e.clientY - dragY0));
+      if (AIM_STATE.on && dragMoved < AIM_TAP_PICK.tapMove) return; // AIM_TAP: still a tap while the aim is open, so the view holds
       const g = getGame(); if (!g || mode !== "drag") return; const k = sens() * accelOf(hypot2(dx, dy), t - dragAt, D.accel, D.accelFrom, D.accelTo); dragAt = t;
       if (stroke(g, e.clientX, e.clientY, t, dy) || closeViewTurning()) return; // the turnaround owns the view while it swings
       { const DP = CLOSE_VIEW_POLISH.drag, sec = Math.max(1e-3, (t - VEL.at) / 1000), keep = VEL.at < -1e8 || sec > DP.idleMs / 1000 ? 0 : Math.exp(-sec / DP.sampleTau), yr = dx * k * D.yaw / sec, pr = dy * k * DP.pitch / sec;
         VEL.yaw = VEL.yaw * keep + yr * (1 - keep); VEL.pitch = VEL.pitch * keep + pr * (1 - keep); VEL.at = t; INERT.yaw = INERT.pitch = 0; }
       turn(g, dx * k * D.yaw / K.yaw, dy * k * CLOSE_VIEW_POLISH.drag.pitch / K.pitch, t, dx); }, { capture: true });
     const dragEnd = (e) => { if (!dragging(e)) return; e.stopImmediatePropagation?.(); dragId = null; const t = now(); if (mode === "drag") { settle(t); release(t); } else flush(t);
-      const tap = e.type === "pointerup" && dragMoved < D.tapMove && t - dragDown < D.tapMs;
+      const aimTap = AIM_STATE.on, tap = e.type === "pointerup" && dragMoved < (aimTap ? AIM_TAP_PICK.tapMove : D.tapMove) && t - dragDown < (aimTap ? AIM_TAP_PICK.tapMs : D.tapMs); // AIM_TAP: a looser tap while aiming
       if (tap && LOOK.on) { const g = getGame(), r = canvas.getBoundingClientRect?.(); if (g && r) closeViewLookTap(g, r.width, r.height, e.clientX - r.left, e.clientY - r.top); } // Look mode: a tap only chooses what to look at (never the world's tap: no attack, use or walk)
-      else if (tap && typeof CustomEvent === "function") canvas.dispatchEvent?.(new CustomEvent("worldtap", { detail: { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType } }));
+      else if (tap && typeof CustomEvent === "function") canvas.dispatchEvent?.(new CustomEvent("worldtap", { detail: { clientX: aimTap ? dragX0 : e.clientX, clientY: aimTap ? dragY0 : e.clientY, pointerType: e.pointerType, aimAt: aimTap && DOWN_PICK.ok ? { x: DOWN_PICK.x, y: DOWN_PICK.y, z: DOWN_PICK.z, air: DOWN_PICK.air, level: DOWN_PICK.level } : null } })); // AIM_TAP: where the finger came down (a thumb slides a little as it lifts), on the frame it came down on
       else CAM.panAt = t; };
     for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(t, (e) => {
       if (pinchOf(e)) { e.stopImmediatePropagation?.(); pinchEnd(e); return; }

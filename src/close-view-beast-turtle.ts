@@ -62,13 +62,17 @@ const E_DOOR = 1, E_MOUTH = 2, E_SHIELD = 3, E_WIND = 4;
 const WALK_PHASE = [0, .25, .5, .75], DASH_PHASE = [0, .5, .5, 0];
 
 // ------------------------------------------------------------------------------------------------ the body
-const C = Object.freeze({ lit: 0x9c978a, mid: 0x7b776c, dark: 0x55524a, deep: 0x3a3833, ledge: 0xb3ae9f, line: 0x2a2824, ice: 0xa8dcef, iceLit: 0xe4f5fb,
+const LIVE_C = Object.freeze({ lit: 0x9c978a, mid: 0x7b776c, dark: 0x55524a, deep: 0x3a3833, ledge: 0xb3ae9f, line: 0x2a2824, ice: 0xa8dcef, iceLit: 0xe4f5fb,
   iceDark: 0x6aa6c4, skin: 0x6d6a5f, skinLit: 0x8a8679, skinDark: 0x48463f, lichen: 0x6f7a5a, worn: 0x6a665c, moss: 0x66704f, pale: 0x948f82, snow: 0xe9eef0, nail: 0xb8b29e, door: 0x1b1d1f, doorGlow: 0x8fd8ff,
   beak: 0x2e2c27, eye: 0x1a1c1e, iris: 0x9fc8d8, mouth: 0xbfe8ff });
 // the terraces: [half length, half width, base height]; four courses of fitted stone, each set back from the one below
 const TERRACES = Object.freeze([0, 1, 2, 3].map((i) => Object.freeze([.55 * (1 - .2 * i), .46 * (1 - .2 * i), .255 + i * .115])));
 const COURSE = .1;
-function buildTurtleMesh(tier) {
+// `shell` (turtle-shell.ts: the fallen Turtle's shell, TURTLE_SHELL_CV): the plinth, terraces, ice and crag alone in its dead colours
+// (no legs, neck, head or tail: dark holes where they were drawn in), its small tomb door closed up and the gateway built into its
+// side at ground level instead (shellGateway).
+function buildTurtleMesh(tier, shell = false) {
+  const C = shell ? SHELL_C : LIVE_C;
   const d = TIER_DETAIL[tier], full = tier === 'full', low = tier === 'low', B = meshBuilder(TURTLE_SKELETON, d), bw = TURTLE_SKELETON.bindWorld;
   const at = (bone, p) => { const i = BI[bone] * 3; return [p[0] - bw[i], p[1] - bw[i + 1], p[2] - bw[i + 2]]; };
   const UP = [0, 0, 1];
@@ -100,7 +104,7 @@ function buildTurtleMesh(tier) {
       for (let k = 0; k < n; k++) {
         const a = cuts[k] + .004, b = cuts[k + 1] - .004, mid = (a + b) / 2, hw = (b - a) / 2, r = h(i * 13 + k + row * 17, axis * 5 + sg + 9);
         if (r < .06) continue; // a block fallen out: the dark core shows
-        if (i === 1 && axis === 0 && sg > 0 && Math.abs(mid) < .09) continue; // the tomb door is here
+        if (!shell && i === 1 && axis === 0 && sg > 0 && Math.abs(mid) < .09) continue; // the tomb door is here (the shell's is built up: its gateway is in its side)
         const rh = COURSE * (rows > 1 ? .21 : .44), worn = r > .8 ? .55 + .3 * h(k, i) : 1, hu = rh * worn, zc = z0 + (rows > 1 ? COURSE * (.25 + .5 * row) : COURSE * .5) - (rh - hu);
         const off = dist - .07 * dist * ((zc - z0) / COURSE) + .003;
         const at0 = axis === 0 ? [sg * off, mid, zc] : [mid, sg * off, zc];
@@ -114,7 +118,7 @@ function buildTurtleMesh(tier) {
     }
   }
   // ---- the tomb door in the second terrace, toward the head: a dark doorway lit faintly from deep inside, sill and lintel
-  { const [L, , z0] = TERRACES[1], x = L * .965;
+  if (!shell) { const [L, , z0] = TERRACES[1], x = L * .965;
     B.bone('body').color(C.door).box({ at: at('body', [x + .004, 0, z0 + .046]), size: [.006, .045, .038], bevel: 0 });
     B.color(C.doorGlow, E_DOOR).box({ at: at('body', [x + .009, 0, z0 + .036]), size: [.003, .022, .024], bevel: 0 });
     B.color(C.ledge).box({ at: at('body', [x + .01, 0, z0 + .006]), size: [.012, .066, .006], bevel: 0 });
@@ -133,6 +137,7 @@ function buildTurtleMesh(tier) {
     if (!low) B.color(C.snow).lathe({ at: at('body', [.07 + .25 * .085, -.05 - .2 * .085, top + .085]), F: [.25, -.2, 1], U: [1, 0, 0], rings: [[0, .028], [.047, 0]], seg: 5, smooth: false, phase: 1 });
     B.color(C.lit).lathe({ at: at('body', [-.1, .07, top]), F: [-.3, .2, 1], U: [1, 0, 0], rings: [[0, .06], [.1, 0]], seg: 5, smooth: false });
     shard([-.13, -.12, top], [-.35, -.3], .1, C.iceLit); shard([.12, .1, top], [.4, .3], .08); }
+  if (shell) { shellGateway(B, tier, C, at); return B.done(); }
   // ---- the skin: legs, neck, head and tail, folded in plates (alternate courses lit and shaded, darker beneath)
   const fold = (i, k, st) => st < -.35 ? C.skinDark : i % 2 ? C.skinLit : C.skin;
   // pillar legs, ringed with old folds, on broad feet; a shoulder of skin where each leaves the shell
@@ -179,8 +184,62 @@ function buildTurtleMesh(tier) {
     B.color(C.iceLit, E_WIND).box({ at: at('twister', [Math.cos(a) * rr, Math.sin(a) * rr, .2 + (i % 5) * .2]), size: [.025, .018, .025], bevel: 0, F: [Math.cos(a), Math.sin(a), .4] }); }
   return B.done();
 }
+// The fallen Mountain Turtle's shell in Close View (Tim, 2026-12-28, of the fallen Belfry: "Probably the same needs to happen for the
+// turtle"): the Turtle's own shell, empty, settled onto the ground over its 5 x 3 footprint (turtle-shell.ts applyTurtleShell), posed once
+// and cached (sampleTurtleShell); its long side along the footprint's five tiles and its gateway on the side facing the gate tile in
+// front (x, y + 1). `scale`: body units to tiles (the live body's are TURTLE_RIG.closeViewScale x 2.9; this fits the footprint's three
+// rows, the gateway's front on its front edge); `sink`: body units of the plinth under the ground; `dim`, `dark`: its stone darkened
+// (no life in it: the Standard View dims its shell the same way, TURTLE_SHELL.sprite.dim). `door` (body units, the ground at the
+// plinth's foot): the gateway's half width, the height of its opening, its jambs' width, how far its stone runs back into the shell,
+// its lintel's height and its front's place (proud of the plinth's side); `glow`: the cold light far inside it (emissive channel 1:
+// base, swell, rate; still with reduced motion). Triangles: within the beast slot's budget, like the live body.
+export const TURTLE_SHELL_CV = Object.freeze({
+  scale: 3.2, sink: .012, dim: .7, dark: 0x24231f, yaw: 0, ground: .165,
+  door: Object.freeze({ half: .15, top: .47, jamb: .045, back: .27, lintel: .05, front: .49 }),
+  glow: Object.freeze({ base: .8, amp: .12, rate: .17 }),
+  triangles: Object.freeze({ full: 3000, balanced: 1800, low: 800 }),
+});
+const dimC = (c) => { const K = TURTLE_SHELL_CV, m = (sh) => Math.round(((c >> sh) & 255) * K.dim + ((K.dark >> sh) & 255) * (1 - K.dim)); return (m(16) << 16) | (m(8) << 8) | m(0); };
+const SHELL_C = Object.freeze({ ...Object.fromEntries(Object.entries(LIVE_C).map(([k, v]) => [k, dimC(v)])), doorGlow: LIVE_C.doorGlow, door: LIVE_C.door });
+// The gateway, on the shell's +r side at ground level: a block of fitted stone set into the terraces, two jambs and a lintel of paler stone,
+// a dark relieving triangle over it, the dark inside and the cold light deep in it, a threshold; and the dark holes its neck and tail
+// were drawn into.
+function shellGateway(B, tier, C, at) {
+  const D = TURTLE_SHELL_CV.door, g = TURTLE_SHELL_CV.ground, low = tier === 'low', yf = D.front, w = D.half + D.jamb, hTop = D.top + D.lintel + .02, my = (yf + D.back) / 2, dy = (yf - D.back) / 2;
+  B.bone('body').color(C.dark).box({ at: at('body', [0, my, g + hTop / 2]), size: [w + .02, dy, hTop / 2], bevel: 0 }); // the block behind it
+  B.color(C.ledge).box({ at: at('body', [0, my, g + hTop + .006]), size: [w + .035, dy + .01, .006], bevel: 0 }); // its top, a ledge like the terraces'
+  B.color(C.lit); for (const s of [-1, 1]) B.box({ at: at('body', [s * (D.half + D.jamb / 2), yf + .008, g + D.top / 2]), size: [D.jamb / 2, .012, D.top / 2], bevel: 0 }); // the jambs
+  B.box({ at: at('body', [0, yf + .01, g + D.top + D.lintel / 2]), size: [w + .012, .016, D.lintel / 2], bevel: 0 }); // the lintel
+  if (!low) B.color(C.deep).box({ at: at('body', [0, yf + .004, g + D.top + D.lintel + .045]), F: [1, 0, 0], U: [0, 0, 1], size: [D.half * .8, .008, .045], taper: 1, bevel: 0 }); // the relieving triangle
+  B.color(C.door).box({ at: at('body', [0, yf + .004, g + D.top / 2]), size: [D.half, .004, D.top / 2], bevel: 0 }); // the dark inside
+  B.color(C.doorGlow, E_DOOR).box({ at: at('body', [0, yf + .007, g + D.top * .36]), size: [D.half * .6, .002, D.top * .3], bevel: 0 }); // the cold light deep in it
+  B.color(C.ledge).box({ at: at('body', [0, yf + .05, g + .006]), size: [w, .05, .006], bevel: 0 }); // the threshold
+  if (!low) for (const [x, r] of [[.575, .1], [-.575, .06]]) B.color(C.door).box({ at: at('body', [x, 0, .205]), size: [.006, r, .032], bevel: 0 }); // where the neck and tail were drawn in
+}
 const MESHES = { full: null, balanced: null, low: null };
 export function turtleMesh(tier = 'full') { return MESHES[tier] ||= buildTurtleMesh(tier); }
+const SHELL_MESHES = { full: null, balanced: null, low: null };
+export function turtleShellMesh(tier = 'full') { return SHELL_MESHES[tier] ||= buildTurtleMesh(tier, true); }
+export function createTurtleShellTrack() {
+  return { pose: createPose(TURTLE_SKELETON), kx: NaN, ky: NaN, kz: NaN, kt: '', door: { x: 0, y: 0, z: 0 },
+    frame: { kind: 'turtleShell', tier: 'full', mesh: null, skin: null, boneCount: TURTLE_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4),
+      x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 0, air: 0, feet: new Float64Array(8), phase: 'shell', contact: 0, cloud: false, noSil: true, fogCap: 1 } };
+}
+// The middle of its gateway on the ground (world tiles): the front edge of the footprint, under the gate tile (x, y + 1). Pure.
+export function turtleShellDoor(o, out = { x: 0, y: 0 }) { out.x = (Number(o.x) || 0) + .5; out.y = (Number(o.y) || 0) + 1; return out; }
+// The shell's frame (o: the turtleShell object; env: z the ground at its gateway, tier, now, reduce). Laid once per place and tier and kept;
+// a frame after that writes only the gateway's light.
+export function sampleTurtleShell(tr, o, env) {
+  const K = TURTLE_SHELL_CV, S = K.scale, tier = env.tier || 'full', gz = Number(env.z) || 0, F = tr.frame;
+  if (tr.kx !== o.x || tr.ky !== o.y || Math.abs(tr.kz - gz) > 1e-4 || tr.kt !== tier) { tr.kx = o.x; tr.ky = o.y; tr.kz = gz; tr.kt = tier;
+    const P = tr.pose, yaw = K.yaw, door = turtleShellDoor(o, tr.door), fy = Math.cos(yaw), fx = -Math.sin(yaw); // the gateway's side (+r) faces the gate
+    const x = door.x - fx * K.door.front * S, y = door.y - fy * K.door.front * S; tr.door.z = gz;
+    resetPose(P); setEuler(P, BI.root, yaw, 0, 0); P.scl[BI.root] = S; resolveBone(P, BI.root, x, y, gz);
+    setOffset(P, BI.body, 0, 0, -K.ground - K.sink); for (let i = 1; i < TURTLE_SKELETON.count; i++) { if (i === BI.dome || i === BI.twister) P.scl[i] = .001; resolveBone(P, i); }
+    writeSkin(P); F.tier = tier; F.mesh = turtleShellMesh(tier); F.skin = P.skin; F.x = x; F.y = y; F.z = gz; F.yaw = yaw; F.scale = S; F.emitA.fill(1); F.emitK.fill(0); }
+  const G = K.glow; F.emitK[0] = env.reduce ? G.base : G.base + G.amp * Math.sin((Number(env.now) || 0) / 1000 * G.rate * Math.PI * 2); // the cold light deep inside
+  return F;
+}
 
 // ------------------------------------------------------------------------------------------------ the track
 export function createTurtleTrack() {

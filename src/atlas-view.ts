@@ -1233,7 +1233,7 @@ export const MAP_KEY = Object.freeze([
   K("places", "pentagonOpen", "Pentagon, not yet completed", "An amber five-sided outline over the ground a Pentagon you have found covers. Under Pentagons.", { draw: "pentagon", state: "open" }, ["pentagon:open"], true),
   K("places", "pentagonDone", "Pentagon, completed", "The same shape filled jade: its Tesseract is earned.", { draw: "pentagon", state: "done" }, ["pentagon:done"], true),
   // The world view
-  K("world", "worldWayglass", "Wayglass, zoomed out", "A cyan dot.", { draw: "dot", kind: "wayglass" }, ["dot:wayglass"]),
+  K("world", "worldWayglass", "Wayglass, zoomed out", "A cyan dot; a hollow cyan ring is a Wayglass not lit yet.", { draw: "dot", kind: "wayglass" }, ["dot:wayglass"]),
   K("world", "worldTown", "Town, zoomed out", "A gold dot.", { draw: "dot", kind: "town" }, ["dot:town"]),
   K("world", "worldDistrict", "District, zoomed out", "A tan dot.", { draw: "dot", kind: "district" }, ["dot:district"]),
   K("world", "worldCrossing", "Crossing or arena, zoomed out", "An amber triangle: a section holding a dungeon entrance or an arena.", { draw: "worldCrossing" }, ["worldCrossing"]),
