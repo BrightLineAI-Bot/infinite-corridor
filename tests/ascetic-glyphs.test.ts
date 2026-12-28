@@ -177,7 +177,7 @@ test('Brimming drops and is forged like Gathered Breath: its own v3 stream (ever
   // the old rule, restated: the first stream, then the v2 Gathered Breath; Brimming only where both gave nothing
   const old = (seed: string, n: number) => { const h = hashSeed(`${seed}:glyph-drop:v1:kill:${n}`); if (h % 100 >= 12) return hashSeed(`${seed}:glyph-drop:v2:kill:${n}`) % 10000 >= CHARGE_GLYPH.drop * 10000 ? null : CHARGE_GLYPH.id; return GLYPH_V1_IDS[Math.floor(h / 100) % GLYPH_V1_IDS.length]; };
   const s: any = freshSave(); s.seed = 'BRIM-DROPS'; let brims = 0, nulls = 0;
-  for (let n = 0; n < 40000; n++) { const was = old(s.seed, n), got = glyphDrop(s, 'kill', n); if (was !== null) assert.equal(got, was, `drop ${n} unchanged`); else { nulls++; if (got === 'brimming') brims++; else assert.equal(got, null); } }
+  for (let n = 0; n < 40000; n++) { const was = old(s.seed, n), got = glyphDrop(s, 'kill', n); if (was !== null) assert.equal(got, was, `drop ${n} unchanged`); else { nulls++; if (got === 'brimming') brims++; else assert.ok(got === null || got === 'benison' /* 2026-12-28: Benison's own v4 stream, where all three gave nothing */); } }
   assert.ok(brims > 0 && Math.abs(brims / nulls - B.drop) < .004, `about 1% of the empty kills (${brims} of ${nulls})`); assert.equal(s.glyphs.brimming, brims); assert.equal(s.glyphCodex.glyphs.brimming, true);
   for (let n = 0; n < 200; n++) assert.notEqual(glyphDrop(s, 'guardian', n, true), 'brimming', 'never a guardian\'s certain glyph');
   // forged: 12 dust, once its pattern is known
