@@ -16,6 +16,7 @@ import { isBelfry } from './belfry.ts';
 import { isHoop } from './hoopwarden.ts';
 import { isGnomon } from './gnomon.ts';
 import { isKeel, KEEL_MATERIAL } from './lodestar-keel.ts';
+import { isErrata, ERRATA_MATERIAL } from './errata.ts';
 import { cosmetic, ownsSkin, grantSkin, wearSkin } from './cosmetics.ts';
 import { cosmeticGateOpen, cosmeticGateLabel } from './cosmetic-gate.ts';
 
@@ -34,10 +35,12 @@ export const BOSS_MATERIALS = Object.freeze({
   // the Lodestar Keel (2026-12-28; the catalogue's W6): one on the first kill and one on every kill after (lodestar-keel.ts KEEL_MATERIAL)
   // `pending`: no skin is made from it yet (a later cosmetics pass adds its recipe to BOSS_SKIN_RECIPES); it waits in the Pack until then
   lodeIron: Object.freeze({ boss: 'lodestarKeel', name: KEEL_MATERIAL.name, word: KEEL_MATERIAL.word, every: KEEL_MATERIAL.every, first: KEEL_MATERIAL.first, pending: KEEL_MATERIAL.pending, text: KEEL_MATERIAL.text }),
+  // the Errata (2026-12-28; the catalogue's W3): one on the first kill and one on every kill after (errata.ts ERRATA_MATERIAL); `pending`: no skin yet
+  giltLeaf: Object.freeze({ boss: 'errata', name: ERRATA_MATERIAL.name, word: ERRATA_MATERIAL.word, every: ERRATA_MATERIAL.every, first: ERRATA_MATERIAL.first, pending: ERRATA_MATERIAL.pending, text: ERRATA_MATERIAL.text }),
 });
-const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['gnomon', isGnomon], ['lodestarKeel', isKeel]]);
+const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['gnomon', isGnomon], ['lodestarKeel', isKeel], ['errata', isErrata]]);
 const MATERIAL_OF = Object.freeze(Object.fromEntries(Object.entries(BOSS_MATERIALS).map(([k, m]) => [m.boss, k])));
-const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', gnomon: 'THE GNOMON\'S SUN GOES OUT', lodestarKeel: 'THE LODESTAR KEEL COMES TO REST' });
+const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', gnomon: 'THE GNOMON\'S SUN GOES OUT', lodestarKeel: 'THE LODESTAR KEEL COMES TO REST', errata: 'THE ERRATA IS STRUCK OUT' });
 
 // The recipes: the boss's own material (`boss`) and the common ones beside it, by save.materials key.
 export const BOSS_SKIN_RECIPES = Object.freeze({

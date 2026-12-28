@@ -64,6 +64,7 @@ import { drawUnfolder, drawUnfolderGround, drawFoldFaces } from "./unfolder-rend
 import { drawGnomon, drawGnomonGround, drawHourStone } from "./gnomon-render.ts"; // the Gnomon (2026-12-28), and its Echo's stone
 import { drawBelfry, drawBelfryGround } from "./belfry-render.ts"; // the Wandering Belfry (2026-12-27)
 import { drawKeel, drawKeelGround, drawLodestone } from "./lodestar-keel-render.ts"; // the Lodestar Keel (2026-12-28), and its Echo's pulls
+import { drawErrata, drawErrataGround, drawErratum } from "./errata-render.ts"; // the Errata (2026-12-28), and its Echo's strike-through
 import { drawBelfryHulk } from "./belfry-grove-render.ts"; // its hulk, with the Hollow Grove inside
 import { drawOctopus, drawOctopusGround } from "./octopus-render.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
 import { octoHeldLift } from "./octopus-hooks.ts";
@@ -2209,7 +2210,7 @@ function drawRiteTree(ctx, o, s, now) {
 // Menus phase 5 (the Bestiary's portraits): one creature drawn still, as the field draws it, at tile (x, y) with `s` pixels a tile.
 // Drawing only, into the canvas it is given; false when the kind has no drawing of its own here (the other Monster Pack kinds
 // are monster-render.ts drawPackFigure). The kinds with renderers of their own are drawn by them, as the field loop does.
-const FIGURE_DRAWS = { greatOctopus: drawOctopus, sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, hoopwarden: drawHoop, hitchcrown: drawHitch, hingePair: drawHinge, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, skyWhale: drawSkyWhale, unfolder: drawUnfolder, lodestarKeel: drawKeel, gnomon: drawGnomon, belfry: drawBelfry, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
+const FIGURE_DRAWS = { greatOctopus: drawOctopus, sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, hoopwarden: drawHoop, hitchcrown: drawHitch, hingePair: drawHinge, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, skyWhale: drawSkyWhale, unfolder: drawUnfolder, lodestarKeel: drawKeel, errata: drawErrata, gnomon: drawGnomon, belfry: drawBelfry, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
 export function drawCreatureFigure(ctx, kind, x, y, s, now = 0) {
   const own = FIGURE_DRAWS[kind];
   if (own) { own(ctx, { kind, packKind: kind, x, y, scale: MONSTER_PACK[kind]?.form?.scale || 1, ai: { facing: "down" }, facingX: 1, hp: 1, maxHp: 1 }, s, now, 0, 0, { reduceMotion: true }); return true; }
@@ -3774,6 +3775,8 @@ export function render(ctx, g, w, h, now) {
   for (const e of g.enemies) if (e.kind === "belfry" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 24)) drawBelfryGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Wandering Belfry (belfry-render.ts): its shadow, every mark, rings, stones and bolts
   for (const e of g.enemies) if (e.kind === "lodestarKeel" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 26)) drawKeelGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), player: g.player }); // the Lodestar Keel (lodestar-keel-render.ts): its shadow, the slope's streaks, every mark, boulders and thorns
   if (g._lodestone) drawLodestone(ctx, g._lodestone.flash, s); // Lodestone's pulls (its Echo)
+  for (const e of g.enemies) if (e.kind === "errata" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 20)) drawErrataGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), player: g.player, pres: g.presentation }); // the Errata (errata-render.ts): its shadow, every mark, the ink, her Mark
+  if (g._erratum?.t > 0) drawErratum(ctx, g._erratum, s); // Erratum, its Echo: the blow struck out
   for (const e of g.enemies) if (e.kind === "gnomon" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 26)) drawGnomonGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing(), player: g.player, size: g.map?.width }); // the Gnomon (gnomon-render.ts): its dial, shadows, marks, bolts, stones and her Umbra
   if (g._hourStone?.on) drawHourStone(ctx, g._hourStone, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Hour Stone, its Echo
   if (g._fold) drawFoldFaces(ctx, g._fold.faces, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Fold's stone faces (its Echo)
@@ -4123,6 +4126,7 @@ export function render(ctx, g, w, h, now) {
           if (e.kind === "hitchcrown") { drawHitch(ctx, e, s, now, ox, oy, g.presentation); return; } // the Hitchcrown, on its host's head (hitch-render.ts)
           if (e.kind === "lemur") { drawLemur(ctx, e, s, now, ox, oy, g.presentation); return; } // the lemurs (lemur-render.ts)
           if (e.kind === "gnomon") { drawGnomon(ctx, e, s, now, ox, oy, g.presentation); return; } // the Gnomon, its blade and suns (gnomon-render.ts)
+          if (e.kind === "errata") { drawErrata(ctx, e, s, now, ox, oy, g.presentation); return; } // the Errata, its swarm of pages and the True Page (errata-render.ts)
           if (e.kind === "lodestarKeel") { drawKeel(ctx, e, s, now, ox, oy, g.presentation, g.player); return; } // the Lodestar Keel, hanging over its shadow (lodestar-keel-render.ts)
           if (e.kind === "belfry") { drawBelfry(ctx, e, s, now, ox, oy, g.presentation); return; } // the Wandering Belfry, its blocks back to front (belfry-render.ts)
           if (e.kind === "unfolder") { drawUnfolder(ctx, e, s, now, ox, oy, g.presentation); return; } // the Unfolder, its faces back to front (unfolder-render.ts)

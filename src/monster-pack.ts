@@ -40,6 +40,8 @@ import { GNOMON_ATTACKS, GNOMON_MOVES, GNOMON_KIND } from "./gnomon.ts"; // the 
 import { gnomonFrame, installGnomonKit, resetGnomonRuntime, gnomonPoseDefaults } from "./gnomon-moves.ts"; // its runtime: its own frame, never the shared brain
 import { KEEL_ATTACKS, KEEL_MOVES, KEEL_KIND } from "./lodestar-keel.ts"; // the Lodestar Keel (2026-12-28; the catalogue's W6)
 import { keelFrame, installKeelKit, resetKeelRuntime, keelPoseDefaults } from "./lodestar-keel-moves.ts"; // its runtime: its own frame, never the shared brain
+import { ERRATA_ATTACKS, ERRATA_MOVES, ERRATA_KIND } from "./errata.ts"; // the Errata (2026-12-28; the catalogue's W3)
+import { errataFrame, installErrataKit, resetErrataRuntime, errataPoseDefaults } from "./errata-moves.ts"; // its runtime: its own frame, never the shared brain
 import { OCTO_ATTACKS, OCTO_MOVES, OCTO_NAME } from "./great-octopus.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
 export { OCTO_KIND as AEROMANTLE_KIND } from "./great-octopus.ts"; // its kind, for modules that name it by this word (bestiary-lore.ts)
 import { OCTO_START, OCTO_RUN, installOctopusKit, octoFrame, octoTick, octoCan, octoVector, resetOctoRuntime, octoPoseDefaults, octoEndAttack } from "./octopus-moves.ts"; // its runtime
@@ -410,6 +412,7 @@ export const ATTACK_MODULES = {
   ...BELFRY_ATTACKS, // the Wandering Belfry (belfry.ts; its own frame runs them: belfry-moves.ts)
   ...GNOMON_ATTACKS, // the Gnomon (gnomon.ts; its own frame runs them: gnomon-moves.ts)
   ...KEEL_ATTACKS, // the Lodestar Keel (lodestar-keel.ts; its own frame runs them: lodestar-keel-moves.ts)
+  ...ERRATA_ATTACKS, // the Errata (errata.ts; its own frame runs them: errata-moves.ts)
   ...OCTO_ATTACKS, // the Aeromantle (great-octopus.ts; every other number is in OCTO)
   ...LEMUR_ATTACKS, // the lemurs (lemurs.ts; every other number is in LEMUR)
   ...ANGEL_ATTACKS, // the Skylands' angels (sky-angels.ts; every other number is in SKY_ANGELS)
@@ -1447,6 +1450,15 @@ export const MONSTER_PACK = {
     palette: ["#6d6458", "#4f7a3a", "#3a2c22", "#9fd4ff"], render: "lodestarKeel", tags: ["beast", "flier", "construct"],
     lore: "A mountain hanging upside down in the sky, three levels over the ground, its point toward the earth. Its turf and a few stunted trees are on its underside's far side, the top, where its base should be; under it its roots hang loose like a beard; at the very tip, where a peak should be, one eye of lode-iron watches. Four fins of rock round its waist turn it into the wind. Where it hangs, the ground leans toward it, and anything iron feels it first.",
   },
+  // The Errata (2026-12-28; errata.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.errata), never an ordinary creature
+  // (prototypeOnly, unique); its Echo, Erratum, is its world-beast id's (echoes.ts ECHOES.errata), not the pack's.
+  errata: {
+    id: "errata", prototypeOnly: true, noEcho: true, name: "The Errata", epithet: "The Unread Storm", unique: true,
+    stats: [400, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "fly", brain: "artillery",
+    attacks: [...ERRATA_MOVES], bossAttacks: [],
+    palette: ["#efe6cf", "#ad9f80", "#141626", "#f4c95a"], render: "errata", tags: ["beast", "flier", "construct"],
+    lore: "A storm of torn pages from books nobody finished, blowing against the wind. It folds itself into what it needs: a hand to slap, blades to cut, a wall to close, a great face to read you by. Somewhere inside the storm one page is gilt at the edge, and that one is the creature; the rest are only what it has read. At half its pages tear away and scribble on the ground in ink.",
+  },
   // The Gnomon (2026-12-28; gnomon.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.gnomon), never an ordinary creature
   // (prototypeOnly, unique); its Echo, Hour Stone, is its world-beast id's (echoes.ts ECHOES.gnomon), not the pack's.
   gnomon: {
@@ -1628,6 +1640,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === BELFRY_KIND ? belfryPoseDefaults() : {}),
     ...(kind === GNOMON_KIND ? gnomonPoseDefaults() : {}),
     ...(kind === KEEL_KIND ? keelPoseDefaults() : {}),
+    ...(kind === ERRATA_KIND ? errataPoseDefaults() : {}),
     ...(kind === "greatOctopus" ? octoPoseDefaults() : {}),
     ...(kind === "lemur" ? lemurPoseDefaults() : {}),
     ...(kind === "sunTitan" ? sunPoseDefaults() : {}),
@@ -1695,6 +1708,7 @@ export function resetPackRuntime(enemy) {
   if (isBruiserKin(enemy)) resetBruiserRuntime(enemy); // the Foundry Bailiffs: no move, hold or relay resumes; rounds, grenades and the sentry carry on
   if (enemy.kind === UNFOLDER_KIND) resetUnfolderRuntime(enemy); // the Unfolder: no move resumes; it closes and drifts; its marks, lines and walls go
   if (enemy.kind === GNOMON_KIND) resetGnomonRuntime(enemy); // the Gnomon: no move or bite resumes; Umbra spent; its broken stones and Two Suns are kept
+  if (enemy.kind === ERRATA_KIND) resetErrataRuntime(enemy); // the Errata: no move resumes; its marks and ink go, the Mark fades; its Rewrites and Marginalia stay
   if (enemy.kind === KEEL_KIND) resetKeelRuntime(enemy); // the Lodestar Keel: no move resumes; it hangs and drifts; its boulders, thorns and marks go; the slope rights itself
   if (enemy.kind === BELFRY_KIND) resetBelfryRuntime(enemy); // the Wandering Belfry: no move or hold resumes; its rings, bolts and stones go; its broken parts are kept
   if (enemy.kind === SKY_WHALE_KIND) resetWhaleRuntime(enemy); // Thunderbelly: no move resumes; it cruises (a sag climbs out); rockets, bombs and clouds carry on
@@ -5845,6 +5859,7 @@ export function updatePackMonster(e, w) {
   if (e.pack && w.dt > 0) { if (w.bossPace && bossPaced(e)) e.pack.paced = true; else delete e.pack.paced; if (e.pack.paced && worldBossPaced(e)) e.pack.worldPaced = true; else delete e.pack.worldPaced; } // release 421 (a paused frame changes nothing)
   if (e.kind === "astralWorm" || e.kind === "astralMirage") { if (w.dt > 0) updateAstralActor(e, w); return; }
   if (e.kind === "voidWalker" && !(w.dt > 0)) return;
+  if (e.dead && e.kind === ERRATA_KIND) { errataFrame(e, e.pack || {}, w); return; } // the Errata's pages fall as it dies (errata-moves.ts)
   if (e.dead && e.kind === KEEL_KIND) { keelFrame(e, e.pack || {}, w); return; } // the Lodestar Keel settles onto its roots as it dies (lodestar-keel-moves.ts)
   if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (isHoop(e)) hoopFrame(e, e.pack || {}, w); if (isBruiserKin(e)) bruiserFrame(e, e.pack || {}, w); if (e.kind === SKY_WHALE_KIND) whaleFrame(e, e.pack || {}, w); if (e.kind === UNFOLDER_KIND) unfolderFrame(e, e.pack || {}, w); if (e.kind === BELFRY_KIND) belfryFrame(e, e.pack || {}, w); if (e.kind === "greatOctopus") octoFrame(e, e.pack || {}, w); if (isLemur(e)) lemurFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
   if (e.spinoHeldBy && spinoHolds(e, w)) return; // in the Spinosaurus's jaws: it does nothing until let go
@@ -5862,6 +5877,7 @@ export function updatePackMonster(e, w) {
   if (isLemur(e) && lemurFrame(e, s, w)) return; // the lemurs: their pools, limbs in the air and borrowed limbs' clocks (lemur-moves.ts)
   if (e.kind === UNFOLDER_KIND && unfolderFrame(e, s, w)) return; // the Unfolder: its drift, shell, moves and pools, all its own (unfolder-moves.ts); a retreat goes on to fleeStep
   if (e.kind === GNOMON_KIND && gnomonFrame(e, s, w)) return; // the Gnomon: its suns, shadow, Umbra, moves and pools, all its own (gnomon-moves.ts); a retreat goes on to fleeStep
+  if (e.kind === ERRATA_KIND && errataFrame(e, s, w)) return; // the Errata: its swarm, page, moves and pools, all its own (errata-moves.ts); a retreat scatters it (fleeStep fades it)
   if (e.kind === KEEL_KIND && keelFrame(e, s, w)) return; // the Lodestar Keel: its drift, slope, moves and pools, all its own (lodestar-keel-moves.ts); a retreat goes on to fleeStep
   if (e.kind === BELFRY_KIND && belfryFrame(e, s, w)) return; // the Wandering Belfry: its walk, parts, moves and pools, all its own (belfry-moves.ts); a retreat goes on to fleeStep
   if (e.kind === SKY_WHALE_KIND && whaleFrame(e, s, w)) return; // Thunderbelly: its flight, panels, moves and pools, all its own (sky-whale-moves.ts); a retreat goes on to fleeStep
@@ -6825,6 +6841,7 @@ installWhaleKit({ damageOf, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1
 installUnfolderKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Unfolder (unfolder-moves.ts): the world-boss pacing stretches its wind-ups
 installGnomonKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Gnomon (gnomon-moves.ts) likewise
 installBelfryKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Wandering Belfry (belfry-moves.ts) likewise
+installErrataKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Errata (errata-moves.ts) likewise
 installKeelKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Lodestar Keel (lodestar-keel-moves.ts) likewise
 installBruiserKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Foundry Bailiffs (bruiser-moves.ts) likewise
 installOctopusKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Aeromantle (octopus-moves.ts) likewise

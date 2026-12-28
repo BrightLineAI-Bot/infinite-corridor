@@ -1,0 +1,65 @@
+// The Errata in Close View: the same swarm as its Standard View art (page-swarm.ts's cards, aimed by errata-moves.ts), on the shared
+// beast rig (close-view-beast-rig.ts), so the views agree. No new GPU path: 40 bones, the beast slot's most. Bone 0 is the True Page
+// (gilt, its light emissive channel 1); each of the other 39 rides one card of the pool (every third: ERRATA_CV.lead) and carries a small
+// sheaf of flat two-sided pages round it (`sheaf` by tier: 3 on full, 2 on balanced, 1 on low, so 117, 78 or 39 pages and the True
+// Page), turned and flipped by that card's spin. Meshes are built once per tier and cached; a frame writes only the bones. No allocation
+// per frame.
+import { ERRATA } from "./errata.ts";
+import { errataSwarm } from "./errata-moves.ts";
+import { ERRATA_ART } from "./errata-render.ts";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.ts";
+
+const hex = (s) => parseInt(s.slice(1), 16), A = ERRATA_ART;
+const COL = Object.freeze({ paper: hex(A.paper), paperMid: hex(A.paperMid), paperBack: hex(A.paperBack), gilt: hex(A.gilt), giltHi: hex(A.giltHi) });
+// Its budget (well inside the beast slot's), its emissive channel (1 the True Page), the cards each bone rides (every `lead`th), a page's
+// half size (tiles), each tier's sheaf, the sheaf's offsets in the bone's frame, and its fade over her (the chase camera rides behind
+// her: a page storm on top of her would hide her and the marks under it).
+export const ERRATA_CV = Object.freeze({ triangles: Object.freeze({ full: 1200, balanced: 800, low: 400 }), emit: Object.freeze({ page: 1 }), lead: 3, deathMs: 4200,
+  card: Object.freeze([.17, .13]), sheaf: Object.freeze({ full: 3, balanced: 2, low: 1 }),
+  offsets: Object.freeze([Object.freeze([0, 0, 0]), Object.freeze([.15, .12, .07]), Object.freeze([-.13, -.1, .11])]), fade: Object.freeze({ over: .65, near: 1.2 }) });
+const BONES = [{ name: "page", parent: null, at: [0, 0, 0] }]; for (let j = 0; j < 39; j++) BONES.push({ name: `c${j}`, parent: null, at: [0, 0, 0] });
+export const ERRATA_SKELETON = defineSkeleton(BONES);
+export const ERRATA_BONES = ERRATA_SKELETON.count;
+
+// ---------------------------------------------------------------- the mesh (built once per tier)
+// a page in its bone's frame: flat in the f-u plane (its face along r), both sides
+function page(mb, at, hf, hu, tilt) {
+  const c = Math.cos(tilt), s = Math.sin(tilt), P = (a, b) => [at[0] + a * c, at[1] + a * s * .4, at[2] + b];
+  const pts = [P(-hf, -hu), P(hf, -hu), P(hf, hu), P(-hf, hu)]; mb.poly(pts); mb.poly(pts, true);
+}
+function buildMesh(tier) {
+  const mb = meshBuilder(ERRATA_SKELETON, TIER_DETAIL[tier] ?? 1), n = ERRATA_CV.sheaf[tier] ?? 1, [hf, hu] = ERRATA_CV.card;
+  mb.bone("page").color(COL.gilt, ERRATA_CV.emit.page); page(mb, [0, 0, 0], hf * 1.4, hu * 1.9, 0); mb.color(COL.giltHi, ERRATA_CV.emit.page); page(mb, [0, .01, 0], hf * .9, hu * 1.3, 0);
+  for (let j = 0; j < 39; j++) { mb.bone(`c${j}`); for (let k = 0; k < n; k++) { mb.color(k === 0 ? COL.paper : k === 1 ? COL.paperMid : COL.paperBack); page(mb, ERRATA_CV.offsets[k], hf, hu, k * .9 + j * .37); } }
+  return mb.done();
+}
+const MESHES = new Map();
+export function errataMesh(tier = "full") { let m = MESHES.get(tier); if (!m) { m = buildMesh(tier); MESHES.set(tier, m); } return m; }
+
+// ---------------------------------------------------------------- a frame
+export function createErrataTrack() {
+  return { pose: createPose(ERRATA_SKELETON), deathAt: null, frame: { kind: "errata", tier: "full", mesh: null, skin: null, boneCount: ERRATA_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4), x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 0, air: 0, phase: "", contact: 0, cloud: false } };
+}
+function lay(P, i, a, sp, x, y, z, s) { // f (cos a, sin a, 0) flipped about f by sp: r = r0 cos + u0 sin, u = −r0 sin + u0 cos
+  const fx = Math.cos(a), fy = Math.sin(a), c = Math.cos(sp), sn = Math.sin(sp), rx = -fy * c, ry = fx * c, rz = sn, ux = fy * sn, uy = -fx * sn, uz = c;
+  setWorldAxes(P, i, fx, fy, 0, rx, ry, rz, ux, uy, uz); P.scl[i] = s; const b = P.skeleton.bind; P.off[i * 3] = x - b[i * 3]; P.off[i * 3 + 1] = y - b[i * 3 + 1]; P.off[i * 3 + 2] = z - b[i * 3 + 2]; resolveBone(P, i);
+}
+export function sampleErrata(tr, e, env) {
+  const now = env.now, reduce = !!env.reduce, dead = !!env.dead || !!e.dead; if (dead && tr.deathAt == null) tr.deathAt = now; if (!dead) tr.deathAt = null;
+  const death = tr.deathAt == null ? 0 : (now - tr.deathAt) / ERRATA_CV.deathMs; if (death >= 1) return null;
+  const t = reduce ? 0 : now / 1000, P = tr.pose, gz = Number(env.z) || 0, S = Math.max(.5, Math.min(2, Number(env.scale) || 1)), sw = errataSwarm(e), X = sw.pos, SP = sw.spin;
+  const bx = (Number(e.x) || 0) + .5, by = (Number(e.y) || 0) + .5; // the swarm's frame: tiles, the True Page at the actor (env.x, env.y)
+  resetPose(P);
+  const alt = e.dead ? Math.max(.03, Number(e.errAlt) || 0) : ERRATA.hover + .15 + (reduce ? 0 : .12 * Math.sin(t * 2.2));
+  lay(P, 0, reduce ? 0 : .25 * Math.sin(t * 1.3), Math.PI / 2 - .35, env.x, env.y, gz + alt, S);
+  for (let j = 0; j < 39; j++) { const i = j * ERRATA_CV.lead, o = i * 3; lay(P, j + 1, SP[i] * .5 + i, SP[i], env.x + (X[o] - bx), env.y + (X[o + 1] - by), gz + X[o + 2], S); }
+  writeSkin(P);
+  const Fr = tr.frame, tier = env.tier || "full", glow = clamp01(Number(e.errGlow) || 0) + (e.errOnPage ? .3 : 0), pulse = reduce ? 1 : .85 + .15 * Math.sin(t * 5);
+  Fr.emitK[0] = dead ? 0 : (.3 + 1.3 * Math.min(1, glow)) * pulse; Fr.emitK[1] = Fr.emitK[2] = Fr.emitK[3] = 0; Fr.emitA.fill(1);
+  let over = 1; const T = env.target; if (T && Number.isFinite(T.x) && Number.isFinite(e.errCX) && Math.hypot(e.errCX - T.x, e.errCY - T.y) < ERRATA_CV.fade.near) over = ERRATA_CV.fade.over;
+  Fr.kind = "errata"; Fr.tier = tier; Fr.mesh = errataMesh(tier); Fr.skin = P.skin;
+  Fr.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - clamp01((death - .75) / .25) : 1) * over; Fr.hit = clamp01(Number(e.hitFlash) || 0) * .5;
+  Fr.x = env.x; Fr.y = env.y; Fr.z = gz; Fr.yaw = 0; Fr.scale = S; Fr.shadow = 0; Fr.air = ERRATA.hover; Fr.phase = e.errMove || e.errShape || "cloud"; Fr.contact = 0; Fr.cloud = false;
+  return Fr;
+}
+export const ERRATA_CV_RADIUS = ERRATA.radius;

@@ -146,7 +146,9 @@ test('the overworld spawner: version-pinned, any biome from ring 8, at its odds,
 // Mid-boss strength (deliberate, Tim 2026-12-27: "they go down too quickly"): HOOP.vitals and HITCH.vitals change the four Hoopwardens' and
 // seven Hitchcrowns' maxHp and damage here; every other row is unchanged (without those two kinds the list hashes 03b813c758bfeebe before
 // and after, and every position 5a33bbde33924652). Was '552d553f3678d047'.
-const MAIN_FIELD = '2b619f14b7ef93c1';
+// The Errata (deliberate, 2026-12-28: POOL version 7): two world-beast picks in this sample (-221,40 and 67,-351) become the Errata
+// instead of the Astral Worm; every other row is unchanged (the two lists differ in those two rows only). Was '2b619f14b7ef93c1'.
+const MAIN_FIELD = 'fecc9aaa7de3c8b0';
 test('in the game, new ground: every other creature as on main; the pair on about 1 in 70 fresh sections; seen-before ground never gains it', { timeout: 300000 }, () => {
   const s: any = freshSave(); s.seed = 'HF'; s.perception.aperture = 3255; s.level = 25; const g: any = new Game(s, 0); let pairs = 0, n = 0, seen: any = null; const list: any[] = [];
   for (let i = 0; i < 400; i++) { const a = i * 2.399, r = 9 + (i % 60) * 6, rx = Math.round(Math.cos(a) * r), ry = Math.round(Math.sin(a) * r); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); n++;
