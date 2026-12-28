@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../src/game.ts';
 import { SPELLS } from '../src/items.ts';
 import { moonbeamItem } from '../src/moonbeam-find.ts';
-import { MOONBEAM, moonbeamState, moonbeamHud, moonbeamForestrokeReady } from '../src/moonbeam.ts';
+import { MOONBEAM, moonbeamState, moonbeamHud, moonbeamForestrokeReady, moonbeamPress, tickMoonbeam } from '../src/moonbeam.ts';
 import { FORESTROKE, forestrokeCost } from '../src/brawler-spells.ts';
 import { forestrokeMoves, forestrokeCostNow } from '../src/spell-cast.ts';
 import { normalizeSockets, socketGlyph, meterFillScale } from '../src/glyphs.ts';
@@ -70,12 +70,31 @@ test('the bypass rules: under Essence Walk or Heavenly Pact a recovering cast fi
   }
 });
 
-test('Brimming applies as to every gauge gain; an unawakened Moon Phase fills too, with no word of the great form', () => {
+test('Brimming applies as to every gauge gain; an unawakened Moon Phase is refused (it cannot transform: nothing to fill for)', () => {
   const b = room({ brimming: 2 }), k = meterFillScale(b.s); assert.ok(k > 1);
   assert.equal(cast(b.g, b.clock), true); assert.ok(Math.abs(b.s.moonbeam.gauge - MB.gauge * k) < 1e-9, `${b.s.moonbeam.gauge}`);
   cds(b.s)[KEY] = 0; assert.equal(cast(b.g, b.clock), true); assert.equal(b.s.moonbeam.gauge, MOONBEAM.gauge.max, 'capped');
-  const u = room({ awakened: false }); assert.equal(cast(u.g, u.clock), true); cds(u.s)[KEY] = 0; assert.equal(cast(u.g, u.clock), true);
-  assert.equal(u.s.moonbeam.gauge, MOONBEAM.gauge.max); assert.doesNotMatch(u.g.message, /great form/); assert.match(u.g.message, /stands at 100/);
+  // Tim, 2026-12-28: "there's no need to fill up the unawakened moon phase, that doesn't really do anything"
+  const u = room({ awakened: false }), sta = u.g.player.stamina; assert.equal(moonbeamForestrokeReady(u.g), false);
+  assert.equal(cast(u.g, u.clock), false); assert.equal(u.s.moonbeam.gauge, 0); assert.equal(u.g.player.stamina, sta, 'nothing paid'); assert.ok(!(cds(u.s)[KEY] > 0), 'no cooldown');
+  assert.match(u.g.message, new RegExp(FORESTROKE.messages.none.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+});
+
+// Tim, 2026-12-28: "a mild buff on the rapier damage if you're at full gauge but don't transform... like 5%... it's always a choice".
+test('a full gauge held on an awakened rapier: its blows strike MOONBEAM.fullGauge.damage harder; not below full, not unawakened', () => {
+  assert.equal(MOONBEAM.fullGauge.damage, .05); assert.ok(Object.isFrozen(MOONBEAM.fullGauge));
+  const tap = (gauge: number, awakened: boolean) => {
+    const g: any = { save: { equipment: { primary: { id: MOONBEAM.key, ...(awakened ? { awakened: { resonance: 'wildfire', version: 1 } } : {}) } }, activeWeaponSlot: 'primary', moonbeam: { v: 1, gauge, uses: 0, daggers: 0 } },
+      player: { x: 0, y: 0, hp: 100, stamina: 100 }, enemies: [{ id: 'e0', x: 1, y: 0, hp: 1e9 }], area: 'test', map: { levelId: 'root' }, time: 0, dealt: 0,
+      moonbeamPower: () => 100, moonbeamReach: (n: number) => n, moonbeamCooldownScale: () => 1, moonbeamAim: (d: any) => d || { x: 1, y: 0 }, moonbeamChargeScale: () => 1, moonbeamOpen: () => true,
+      moonbeamMove() { return true; }, moonbeamBlow(e: any, n: number) { const a = Math.min(e.hp, n); e.hp -= a; this.dealt += a; return a; }, areaId: () => 'one' };
+    assert.equal(moonbeamPress(g, 0, { x: 1, y: 0 }, 'attack'), true);
+    for (let i = 0; i < 70; i++) { g.time += 10; tickMoonbeam(g, .01, g.time, { held: () => false }); }
+    assert.ok(g.dealt > 0); return g.dealt;
+  };
+  const base = tap(0, true), held = tap(MOONBEAM.gauge.max, true), almost = tap(MOONBEAM.gauge.max - 1, true), sleeper = tap(MOONBEAM.gauge.max, false);
+  assert.ok(Math.abs(held / base - (1 + MOONBEAM.fullGauge.damage)) < 1e-9, `${held / base}`);
+  assert.equal(almost, base, 'short of full: no buff'); assert.equal(sleeper, base, 'unawakened: no buff');
 });
 
 test('a partial gauge saves and reloads; the second cast on the reloaded journey fills it', () => {

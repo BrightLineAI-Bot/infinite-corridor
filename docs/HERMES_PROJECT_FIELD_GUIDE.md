@@ -10,7 +10,9 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 **CODE:** `DEATH_EMPTIES` in game.ts no longer has a Moonbeam row, so `save.moonbeam` (gauge, uses, daggers) and `game.moonbeam.tapHits` survive `resolveDeath` and `recoverFromDeath`; `clearMoonbeam` still drops live actions and charges a held empowered charge's abandon cost. moonbeam.ts adds `MOONBEAM.forestroke { gauge: 50, swings: 3 }`, `MOONBEAM.messages`, `moonbeamForestrokeReady(g)` and `moonbeamForestroke(g)` (gain × `meterFill`, capped at `gauge.max`). spell-cast.ts `forestrokeMoves` step 4 adds one move of `swings` swings when ready; cost (`forestrokeCost`), cooldown (`spellCooldownFor`), bypass (`forestrokeBypass`) and HUD cost (`forestrokeCostNow`) come from the existing Forestroke path. Tests: tests/moonbeam-forestroke.test.ts (8); death-empties-gauges and moonbeam-integration updated; progression-phase3's spell-table hash re-pinned for the Forestroke text.
 
-**BOUNDARY:** Only the rapier form fills, only with the Moon Phase in hand and the gauge below full; the great form or a full gauge gives no move (with nothing else, the cast is refused unpaid with no cooldown). Forestroke never transforms; the awakened full charge does. No save change at schema 14. Every other `DEATH_EMPTIES` row still empties; timed buffs still outlive a death.
+`MOONBEAM.fullGauge { damage: .05 }`: in `hit()`, a rapier blow from an awakened Moon Phase whose gauge stands full strikes that much harder (Tim, 2026-12-28: a mild buff for holding the gauge instead of transforming).
+
+**BOUNDARY:** Only an awakened Moon Phase's rapier form fills, only in hand and below full; the great form or a full gauge gives no move (with nothing else, the cast is refused unpaid with no cooldown). Forestroke never transforms; the awakened full charge does. No save change at schema 14. Every other `DEATH_EMPTIES` row still empties; timed buffs still outlive a death.
 
 ## Release 1487 — the Gloomgorge's exact resume
 
