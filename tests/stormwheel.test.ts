@@ -48,7 +48,7 @@ test('the catalogue: last world-beast row at chance 0, ring 8+, Aperture 7, home
   for (const id of STORMWHEEL_MOVES) { assert.equal(ATTACK_MODULES[id], STORMWHEEL_ATTACKS[id]); assert.ok(STORMWHEEL_ATTACKS[id].text.length > 20, id); }
   assert.ok(!STORMWHEEL_CHOSEN.includes('swStrike'), 'the storm fires the Ground Strike');
   const big = STORMWHEEL_MOVES.filter((id) => STORMWHEEL_ATTACKS[id].big); assert.deepEqual(big.sort(), ['swFunnel', 'swStrike']); for (const id of big) assert.ok(STORMWHEEL_ATTACKS[id].damage >= 1.4 && STORMWHEEL_ATTACKS[id].damage <= 1.7);
-  assert.ok(STORMWHEEL_ATTACKS.swHail.damage <= .5, 'hail chips'); assert.equal(STORMWHEEL_CAPS.hail, 6); assert.equal(STORMWHEEL_CAPS.strikes, 4);
+  assert.ok(STORMWHEEL_ATTACKS.swHail.damage <= .5, 'hail chips'); assert.equal(STORMWHEEL_CAPS.hail, 6); assert.equal(STORMWHEEL.strike.cap, 4, 'at most four Ground Strikes live'); assert.equal(STORMWHEEL_CAPS.strikes, 10, 'its strike pool: those four, the thunderheads\' and the kindling line\'s bolts');
   for (const id of STORMWHEEL_CHOSEN) assert.ok(STORMWHEEL_ATTACKS[id].windup * 1.4 >= .9, `${id}: its telegraph, paced, is 0.9 s or more`); assert.ok(STORMWHEEL.strike.arm >= .9);
 });
 
@@ -139,7 +139,7 @@ test('deterministic (no Math.random), bounded pools that never grow, one actor, 
       for (const k of Object.keys(peaks)) peaks[k] = Math.max(peaks[k], e.swFx[k].filter((q) => q.on).length); });
     return { log, peaks, n: w.enemies.length, sizes: Object.keys(peaks).map((k) => e.swFx[k].length), hurts: w.hurts.length, fx: w.fx.length }; });
   const a = one(), b = one(); assert.deepEqual(a.log, b.log, 'the same fight'); assert.equal(a.hurts, b.hurts); assert.ok(new Set(a.log.map((x) => x.replace(/\d+$/, ''))).size >= 3, a.log.join());
-  assert.deepEqual(a.sizes, [STORMWHEEL_CAPS.marks, STORMWHEEL_CAPS.strikes, STORMWHEEL_CAPS.hail, STORMWHEEL_CAPS.bursts], 'pools made once at their caps'); assert.ok(a.peaks.strikes <= 4 && a.peaks.hail <= 6); assert.equal(a.n, 1, 'one actor');
+  assert.deepEqual(a.sizes, [STORMWHEEL_CAPS.marks, STORMWHEEL_CAPS.strikes, STORMWHEEL_CAPS.hail, STORMWHEEL_CAPS.bursts], 'pools made once at their caps'); assert.ok(a.peaks.strikes <= STORMWHEEL_CAPS.strikes && a.peaks.hail <= 6); assert.equal(a.n, 1, 'one actor');
 });
 test('exact resume: a reload resumes no move or strike; its marks, strikes and hail go; her Soak dries; its broken hailstones and The Eye Closes are kept', () => {
   const w = world({ player: { x: 15, y: 23 } }), e = swIn(w, { moves: ['swHail', 'swFunnel'], hp: 1000 }); run(w, 2.5); e.hp = 350; e.swBroken = 5; run(w, .2);
@@ -162,7 +162,7 @@ test('in the game: tuned as a world boss (its row\'s vitals), its arrival told; 
   const c: any = tuneWorldBeast(createCombatant(STORMWHEEL_KIND, 0, 0, true, []), s, STORMWHEEL_ID, characterStats(s)); assert.ok(Math.abs(e.maxHp - c.maxHp) <= Math.max(2, c.maxHp * .001) || e.maxHp >= c.maxHp, `${e.maxHp} against ${c.maxHp}`);
   assert.ok(String(g.message).includes('The Stormwheel is here')); e.aggro = true; const E = stormwheelEngaged(g); assert.ok(E.engaged && E.stormwheel === e);
   let now = 1000; s.maxHp = g.player.hp = 1e7; for (let i = 0; i < 5; i++) { now += 33; g.update(1 / 30, idle, now); } assert.ok(soaked(e, now), 'the heart is Soaked');
-  const away: any = { save: s, enemies: [], area: 'overworld', rx: s.worldBeasts.stormwheel.active.rx + 1, ry: s.worldBeasts.stormwheel.active.ry, message: '' }; stormwheelTick(away, 1 / 30, now); assert.equal(away.message, STORMWHEEL_HEARD.text, 'heard from next door');
+  const away: any = { save: s, enemies: [], area: 'overworld', rx: s.worldBeasts.stormwheel.active.rx + 1, ry: s.worldBeasts.stormwheel.active.ry, message: '' }; stormwheelTick(away, 1 / 30, now); assert.equal(away.message, STORMWHEEL_HEARD.text.replace('{dir}', 'west'), 'heard from next door, and which way');
   away.message = ''; stormwheelTick(away, 1 / 30, now); assert.equal(away.message, '', 'once a section');
 });
 test('its first fall teaches Eyewall (certain, two notches) and pays the bounty and a Hailheart Shard; a later kill another Shard, the Echo never twice; caught up on load', () => {
@@ -218,8 +218,8 @@ test('Standard View: draws every move and both phases, reduced motion, the Besti
   const P = createStormwheelPose(); stormwheelPose({ ...stormwheelPoseDefaults(), x: 10, y: 10 }, 0, P); const open = P.ringR, hz = P.heart.z;
   stormwheelPose({ ...stormwheelPoseDefaults(), x: 10, y: 10, swClose: 1, swAlt: 0 }, 0, P); assert.ok(P.ringR < open && P.heart.z < hz - 1, 'closed: tighter and low');
 });
-test('Close View: 21 bones (heart, six hailstones, twelve puffs, two funnels), within 40; within the beast slot\'s triangles at every tier; the frame is reused', () => {
-  assert.equal(STORMWHEEL_BONES, 21); assert.ok(STORMWHEEL_BONES <= BEAST_SLOT.maxBones);
+test('Close View: 37 bones (heart, the storm inside it, six hailstones, twelve puffs, two funnels, the flash, two arcs, three thunderheads, three bolts, two firewhirls, four pieces of debris), within 40; within the beast slot\'s triangles at every tier; the frame is reused', () => {
+  assert.equal(STORMWHEEL_BONES, 37); assert.ok(STORMWHEEL_BONES <= BEAST_SLOT.maxBones);
   for (const tier of ['full', 'balanced', 'low']) { const m = stormwheelMesh(tier); assert.ok(m.triangles <= BEAST_SLOT.triangles[tier] && m.triangles <= STORMWHEEL_CV.triangles[tier], `${tier}: ${m.triangles}`); }
   assert.ok(CLOSE_VIEW_BEASTS[STORMWHEEL_KIND]); assert.ok(closeViewSectionBeast({ worldBeast: STORMWHEEL_ID, hp: 1 }), 'in sight anywhere in its section');
   const w = world(), e = swIn(w, { moves: ['swFunnel'] }); run(w, 1.2);

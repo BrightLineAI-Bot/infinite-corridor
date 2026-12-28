@@ -63,7 +63,7 @@ import { drawBruiser, drawBruiserGround } from "./bruiser-render.ts"; // the Fou
 import { bruiserHeldLift } from "./bruiser-hooks.ts";
 import { drawSkyWhale, drawSkyWhaleGround, drawPayloadRockets } from "./sky-whale-render.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18), and its Echo's rockets
 import { drawUnfolder, drawUnfolderGround, drawFoldFaces } from "./unfolder-render.ts"; // the Unfolder (Tim, 2026-12-26), and its Echo's faces
-import { drawStormwheel, drawStormwheelGround, drawEyewall } from "./stormwheel-render.ts"; // the Stormwheel (2026-12-28), and its Echo's ring
+import { drawStormwheel, drawStormwheelGround, drawEyewall, drawStormWeather } from "./stormwheel-render.ts"; // the Stormwheel (2026-12-28), and its Echo's ring
 import { drawGnomon, drawGnomonGround, drawHourStone } from "./gnomon-render.ts"; // the Gnomon (2026-12-28), and its Echo's stone
 import { drawBelfry, drawBelfryGround } from "./belfry-render.ts"; // the Wandering Belfry (2026-12-27)
 import { drawKeel, drawKeelGround, drawLodestone, drawKeelInside } from "./lodestar-keel-render.ts"; // the Lodestar Keel (2026-12-28), and its Echo's pulls
@@ -3623,7 +3623,7 @@ export function render(ctx, g, w, h, now) {
   const timedView = renderTimings.on && !closeViewCapturing(), tv = timedView ? performance.now() : 0; // a capture is a render inside the frame's own
   if (timedView) { renderTimings.ground = renderTimings.world = renderTimings.overlay = renderTimings.view = renderTimings.groundImage = 0; }
   if (!closeViewCapturing()) sightFrame(); // labyrinths.ts sight lines: one bounded budget of fresh line walks a frame (both views)
-  if (!closeViewCapturing() && closeViewFrame(ctx, g, w, h, now, render)) { drawSidelongView(ctx, g, w, h, now, closeViewYawNow()); drawKiteGlare(ctx, g, w, h); drawKeelInside(ctx, g, w, h, now); drawLowHealth(ctx, g, w, h, now, false); if (timedView) { renderTimings.endedAt = performance.now(); renderTimings.view = renderTimings.endedAt - tv; } return; } // CLOSE VIEW (1/3): indoors, the camera behind the Wayfarer, and the blend between cameras (close-view.ts)
+  if (!closeViewCapturing() && closeViewFrame(ctx, g, w, h, now, render)) { drawSidelongView(ctx, g, w, h, now, closeViewYawNow()); drawStormWeather(ctx, g, w, h, 40, now, "balanced", !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); drawKiteGlare(ctx, g, w, h); drawKeelInside(ctx, g, w, h, now); drawLowHealth(ctx, g, w, h, now, false); if (timedView) { renderTimings.endedAt = performance.now(); renderTimings.view = renderTimings.endedAt - tv; } return; } // CLOSE VIEW (1/3): indoors, the camera behind the Wayfarer, and the blend between cameras (close-view.ts)
   const timed = renderTimings.on, t0 = timed ? performance.now() : 0;
   if (timedView) renderTimings.view = t0 - tv;
   SEASON = g.area === "overworld" ? g.season || null : null; setTreeSeason(SEASON); // release 679
@@ -4599,6 +4599,7 @@ export function render(ctx, g, w, h, now) {
       else { ctx.fillStyle = kind === "leaves" ? ["#c4562acc", "#d68a2acc", "#8a4a24cc", "#efb54acc"][i % 4] : ["#f6c8dccc", "#fff2f6cc", "#f0a8c8cc"][i % 3]; ctx.beginPath(); ctx.ellipse(x, y, kind === "leaves" ? 3.2 : 2.6, 1.4, motion * 1.4 + i, 0, 7); ctx.fill(); } }
     if (SEASON === "winter") { ctx.fillStyle = "#dfe8f014"; ctx.fillRect(0, 0, w, h); }
   }
+  if (!closeViewCapturing()) drawStormWeather(ctx, g, w, h, s, now, budget.quality, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Stormwheel's storm front: rain, wind, hail and lightning near it (stormwheel-render.ts)
   const t2 = timed ? performance.now() : 0;
   // Dungeons with their own weather (Underlands themes) show it too: snow in a cave, sparks rising from a lava bog.
   if(!budget.weather&&g.area==="dungeon"&&g.map.weather&&budget.quality!=="low"&&g.presentation?.weather!==false)budget.weather=true;

@@ -52,6 +52,9 @@ export const BATTLE_SFX = {
     // ANNEX_CUES): an eye wall breaking (a soft crumble and hiss, an airy swell and a chime in D minor, open fifths, about 1.4 s) and,
     // gentler, a coffin door's wake (a breath of hiss and two soft notes). Quiet: mysterious and rewarding, never loud.
     annexEyeBreak: [.34, 3], annexWake: [.2, 2],
+    // the Stormwheel's thunder (2026-12-28; stormwheel-hooks.ts thunderCue): near, a crack then a long rolling rumble; far, only a low
+    // roll, quieter. Through the effects bus, muted as the rest.
+    thunderNear: [.55, 3], thunderFar: [.3, 2],
   },
   // The chime's notes (Hz) and when each comes in (s after the crumble): D5, A5, F5, then E6 high and quiet.
   annexChime: { eye: [[587.33, .1], [880, .22], [698.46, .34], [1318.5, .5]], wake: [[587.33, .05], [880, .2]] },
@@ -261,6 +264,7 @@ export class BattleSfx {
     p.src.push(o, o2); p.nodes.push(o, o2, g, g2); return t + .04 + decay + .03;
   }
   // A treasure annex's cue (treasure-annex.ts ANNEX_CUES: { sound, x, y }), placed for the listener; nothing when muted.
+  stormCue(c, listener, now = this.now()) { if (!c || this.muted || (c.sound !== "thunderNear" && c.sound !== "thunderFar")) return false; return this.play(c.sound, { x: c.x, y: c.y, listener, at: now + BATTLE_SFX.lead }); } // the Stormwheel's thunder
   annexCue(c, listener, now = this.now()) { if (!c || this.muted || (c.sound !== "annexEyeBreak" && c.sound !== "annexWake")) return false; return this.play(c.sound, { x: c.x, y: c.y, listener, at: now + BATTLE_SFX.lead }); }
   grains(p, t, out, L, times, f, q, decay) {
     const nz = this.noiseSrc(t), b = this.filter("bandpass", f, q), g = this.gain(0); nz.connect(b); b.connect(g); g.connect(out);
@@ -427,6 +431,15 @@ const SYNTH = {
     const p = { src: [], nodes: [] }, hiss = this.noiseBurst(p, t, out, L * .3, "lowpass", 700, .7, .08, .5).end;
     let end = hiss; for (const [f, at] of BATTLE_SFX.annexChime.wake) end = Math.max(end, this.chime(p, t + at, out, L * .4, f, .8));
     return { ...p, end };
+  },
+  thunderNear(t, out, L) {
+    const p = { src: [], nodes: [] }, a = this.crack(p, t, out, L * .55, [1400, 2700, 4300], .09), b = this.noiseBurst(p, t, out, L * .45, "bandpass", 900, .9, .004, .25).end;
+    const c = this.thump(p, t + .02, out, L * .8, 70, 30, .9), d = this.noiseBurst(p, t + .05, out, L * .7, "lowpass", 260, .8, .08, 2.2).end, e = this.noiseBurst(p, t + .55, out, L * .5, "lowpass", 160, .7, .25, 1.8).end;
+    return { ...p, end: Math.max(a, b, c, d, e) };
+  },
+  thunderFar(t, out, L) {
+    const p = { src: [], nodes: [] }, a = this.noiseBurst(p, t, out, L * .6, "lowpass", 170, .7, .35, 2).end, b = this.noiseBurst(p, t + .6, out, L * .4, "lowpass", 120, .7, .3, 1.6).end, c = this.thump(p, t + .1, out, L * .4, 52, 30, 1.1);
+    return { ...p, end: Math.max(a, b, c) };
   },
   rockfall(t, out, L) {
     const p = { src: [], nodes: [] }, a = this.thump(p, t, out, L, 74, 38, .42), b = this.noiseBurst(p, t, out, L * .6, "bandpass", 1300, 1, .002, .09).end;
