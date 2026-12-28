@@ -200,7 +200,7 @@ export const craftedSkin = (id) => COSMETIC_CRAFTED.some((c) => c.id === id) || 
 // BOSS_HELMET_RECIPES), never found in a cache; `gate` (cosmetic-gate.ts) when only a far town opens the making. `close.head` the head
 // kit both views draw in the crystal mask's place (boss-helmet-kits.ts, boss-helmet-view.ts), `std.head` its Standard View colours.
 export const COSMETIC_HELMETS = Object.freeze(BOSS_HELMET_IDS.map((id) => { const H = BOSS_HELMETS[id]; return Object.freeze({ id: H.skin, name: H.name, set: id, type: 'head', rarity: 'crafted', from: H.from,
-  ...(H.gate ? { gate: H.gate } : {}), close: Object.freeze({ head: H.kit }), std: Object.freeze({ head: H.std }) }); }));
+  ...(H.gate ? { gate: H.gate } : {}), ...(H.effect ? { effect: H.effect } : {}), close: Object.freeze({ head: H.kit }), std: Object.freeze({ head: H.std }) }); }));
 export const helmetSkin = (id) => COSMETIC_HELMETS.some((c) => c.id === id);
 const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS].map((c) => [c.id, c])));
 export const cosmetic = (id) => (typeof id === 'string' && Object.hasOwn(SKIN_BY_ID, id) ? SKIN_BY_ID[id] : null);

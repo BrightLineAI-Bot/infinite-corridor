@@ -1224,11 +1224,11 @@ export const MONSTER_PACK = {
   // The Kitefather (Tim, 2026-12-28; his catalogue's M4): a mid-boss on new coast, isle and peak ground from ring 6 (kitefather.ts KITE_SPAWN),
   // never an ordinary creature nor of the world beasts' pool (prototypeOnly, unique). Its frame and its four kites are all its own (kiteFrame).
   [KITE_KIND]: {
-    id: KITE_KIND, prototypeOnly: true, noEcho: true, name: "The Kitefather", epithet: "The Anchor That Flies Kites", unique: true,
+    id: KITE_KIND, prototypeOnly: true, noEcho: true, name: "The Kitefather", epithet: "The Lighthouse That Walks on Eight Legs", unique: true,
     stats: [320, 18, 0], form: { scale: 1.6 }, sizeClass: "huge", movement: "walk", brain: "duelist",
     attacks: KITE_MOVES, bossAttacks: [],
     palette: ["#8a8a84", "#4a4c4e", "#ffe7a0", "#e8eef2"], render: KITE_KIND, tags: ["construct", "stone", "coast", "flier"],
-    lore: "A squat anchor of grey stone on four short legs, a lamp burning in its crown, flying four razor-edged silk kites on glowing lines. Its kites strafe, sweep their lines across the ground, circle to bind and reel you in; its lamp flashes to dazzle. The lines can be cut: a cut kite turns wild for a while, and with all four cut the anchor crashes down, open to every blow.",
+    lore: "A spider carrying a lighthouse on its back: a banded stone tower on eight thin jointed legs, a lamp burning in its crown, flying four razor-edged silk kites on glowing lines. Its kites strafe, sweep their lines across the ground, circle to bind and reel you in; its lamp flashes to dazzle and spits silk that slows and sticks. Come too close and the visor under the tower opens on its face, and it bites. The lines can be cut: a cut kite turns wild for a while, and with all four cut it crashes down, its legs thrashing at its sides, open to every blow from the front or the back.",
   },
   // The Foundry Bailiffs (Tim, 2026-12-12): three robot bruisers on new land only, always together (bruisers.ts BRUISER_SPAWN), never ordinary
   // creatures nor of the world beasts' pool (prototypeOnly, unique). Their squad brain is "trio" (bruiser-squad.ts); their sentry a minion.

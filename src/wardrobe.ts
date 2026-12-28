@@ -27,7 +27,7 @@ import { MODEL_FLOATS, MODEL_MAX_VERTICES, HERO_SLOT_EXTRA_TRIANGLES, writeClose
 import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.ts'; import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.ts'; import { HERO_GAUNT } from './close-view-hero.ts'; // the Skull Clamp worn (2026-12-19)
 import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.ts';
 import { CLOSE_VIEW_HELD_GEAR, closeViewHeldHand, playerFormModelKey } from './close-view-player-presentation.ts';
-import { SKIN_TONES, skinTone, setSkinTone, craftedSkin, helmetSkin, headOverGear, setHeadOverGear } from './cosmetics.ts';
+import { SKIN_TONES, skinTone, setSkinTone, craftedSkin, helmetSkin, headOverGear, setHeadOverGear, cosmetic } from './cosmetics.ts';
 import { canCraftSkin, craftBossSkin, recipeText, recipeMissing, skinGateOpen, skinGateLabel } from './boss-skins.ts'; // the crafted armour skins (2026-12-27)
 import { canCraftHelmet, craftHelmet, helmetRecipeText, helmetRecipeMissing } from './boss-helmets.ts'; // the boss helmets (2026-12-27)
 import { COSMETIC_TYPES, COSMETIC_BODY_TYPES, cosmeticType, skinsForType, ownsSkin, wornSkin, wearSkin, cosmeticsFound, heroGearSkin, equippedSkin, equippedType, bodyLook, giftSkin } from './cosmetics.ts';
@@ -367,8 +367,8 @@ export function mountWardrobe(host, ctx) {
           b.className = 'wardrobe-skin'; b.setAttribute('aria-pressed', String(r.worn === id)); return b; };
         list.append(choice('', 'Default'));
         for (const k of r.skins) {
-          if (k.owned) { list.append(choice(k.id, k.name)); continue; }
-          if (k.craft) { const b = btn(`Make: ${k.name}`, () => { const res = k.helmet ? craftHelmet(save, k.id) : craftBossSkin(save, k.id); ctx.note?.(res.message); if (res.ok) { ctx.persist?.(); renderSkins(); dirty = true; } }); b.className = 'wardrobe-skin wardrobe-craft'; b.append(el('small', 'wardrobe-hint', ` · ${k.can ? k.needs : k.gated ? k.missing[0] : `needs ${k.missing.join(', ')}`}`)); b.disabled = !k.can; b.title = k.can ? `Uses ${k.needs}` : `Needs ${k.needs} (${k.missing.join(', ')})`; b.setAttribute('aria-label', `Make the ${k.name}: ${b.title}`); list.append(b); continue; }
+          if (k.owned) { const c = choice(k.id, k.name), fx = cosmetic(k.id)?.effect; if (fx) c.title = fx; list.append(c); continue; } // a helmet with an effect says so (boss-helmet-looks.ts HELMET_SIGHT)
+          if (k.craft) { const b = btn(`Make: ${k.name}`, () => { const res = k.helmet ? craftHelmet(save, k.id) : craftBossSkin(save, k.id); ctx.note?.(res.message); if (res.ok) { ctx.persist?.(); renderSkins(); dirty = true; } }); b.className = 'wardrobe-skin wardrobe-craft'; b.append(el('small', 'wardrobe-hint', ` · ${k.can ? k.needs : k.gated ? k.missing[0] : `needs ${k.missing.join(', ')}`}`)); b.disabled = !k.can; b.title = (k.can ? `Uses ${k.needs}` : `Needs ${k.needs} (${k.missing.join(', ')})`) + (cosmetic(k.id)?.effect ? `. ${cosmetic(k.id).effect}` : ''); b.setAttribute('aria-label', `Make the ${k.name}: ${b.title}`); list.append(b); continue; }
           const b = btn('?', () => {}); b.className = 'wardrobe-skin locked'; b.disabled = true; b.setAttribute('aria-label', 'A skin not found yet'); b.title = 'Not found yet: Wardrobe caches lie in the dungeons and the wild.'; list.append(b);
         }
         if (r.type === 'head') { const b = btn(`Over gear's head: ${r.overGear ? 'On' : 'Off'}`, () => { const res = setHeadOverGear(save, !r.overGear); ctx.note?.(res.message); ctx.persist?.(); renderSkins(); dirty = true; });
