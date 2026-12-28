@@ -74,7 +74,7 @@ test('the spawner: version-pinned, deterministic, its biomes at its odds from ri
   assert.deepEqual(map, before, 'the map is left alone');
   assert.ok(Math.abs(n / total - KITE_SPAWN.perThousand / 1000) < .015, `in its biomes ${(n / total).toFixed(3)}`);
   const hit = (() => { for (let i = 0; ; i++) if (kiteSpawns(map, 'S', 20 + i, 7, 1).length) return 20 + i; })();
-  for (const v of [undefined, 0, 2]) assert.deepEqual(kiteSpawns(map, 'S', hit, 7, v), [], `version ${v}: none`);
+  for (const v of [undefined, 0, 3]) assert.deepEqual(kiteSpawns(map, 'S', hit, 7, v), [], `version ${v}: none`); // (2026-12-28 rework: version 2 is the roaming pin, tests/kite-spider.test.ts)
   for (const b of KITE_SPAWN.biomes) assert.equal(kiteSpawns(flat(b), 'S', hit, 7, 1).length, 1, b);
   for (const b of ['forest', 'desert', 'swamp', 'castle', null]) assert.deepEqual(kiteSpawns(flat(b), 'S', hit, 7, 1), [], `not in ${b}`);
   assert.equal(kiteSpawns(flat('mountains', 'snow'), 'S', hit, 7, 1).length, 1, 'snowy peaks');
@@ -90,7 +90,7 @@ test('the spawner: version-pinned, deterministic, its biomes at its odds from ri
   const crowd = { ...flat(), objects: [{ x: q.x, y: q.y }] }; const [q3] = kiteSpawns(crowd, 'S', hit, 7, 1); assert.ok(q3 && Math.hypot(q3.x - q.x, q3.y - q.y) >= KITE_SPAWN.clearOf, 'clear of objects');
 });
 function kiteGame(seed: string, at: number[], set: (s: any) => void = () => {}) { const s: any = freshSave(); s.seed = seed; s.maxHp = 1e7; set(s); const g: any = new Game(s, 0); g.rx = at[0]; g.ry = at[1]; g.loadArea('overworld', false); return { g, s, e: g.enemies.find((q: any) => q.kind === KITE_KIND) }; }
-const AT = [33, -24], SEED = 'KITE-0'; // a Shattered Coast section that holds one
+const AT = [-26, -3], SEED = 'KITE-0'; // a Shattered Coast section that holds one (2026-12-28 rework: under the version-2 pin new ground carries; it was 33, -24 under version 1)
 test('in the game: new ground pins kiteVersion and lays it, tuned to its region and on open ground it can move on; ground seen before never gains one', () => {
   const { g, s, e } = kiteGame(SEED, AT); assert.ok(e, 'laid'); assert.equal(s.atlas[`${AT[0]},${AT[1]}`].kiteVersion, KITE_SPAWN.version); assert.equal(g.map.landscape.biome, 'coast');
   assert.equal(e.packName, 'The Kitefather'); assert.ok(e.kitefather && !e.boss && e.maxHp > 0 && e.damage > 0 && e.bodyRadius === KITE.body.hit);
@@ -141,7 +141,7 @@ test('every move is marked before it lands, lands on a Wayfarer who stays, and m
 });
 test('Reel In: a Wayfarer touching the glowing tether is dragged toward the anchor; one clear of it is not', () => {
   // stand on the line of the kite that will be reeled: the nearest tether, sampled after the kites settle
-  const w = world({ player: { x: 26, y: 16 } }), e = anchor(w); e.packAttacks = []; run(w, 2); const k = flyingKites(e).sort((a: any, b: any) => Math.hypot(a.x - 26, a.y - 16) - Math.hypot(b.x - 26, b.y - 16))[0];
+  const w = world({ player: { x: 26, y: 16 } }), e = anchor(w); e.packAttacks = ['none'] /* 2026-12-28 rework: no move while the kites settle (the new Web Shot reaches 8.5 tiles) */; run(w, 2); const k = flyingKites(e).sort((a: any, b: any) => Math.hypot(a.x - 26, a.y - 16) - Math.hypot(b.x - 26, b.y - 16))[0];
   const px = e.x + (k.x - e.x) * .6, py = e.y + (k.y - e.y) * .6; w.player.x = px; w.player.y = py; e.packAttacks = ['kiteReel']; e.pack.cd = {}; e.pack.gap = 0; const d0 = Math.hypot(px - e.x, py - e.y);
   run(w, 2.4); assert.ok(w.pulls > 5, `dragged (${w.pulls})`); assert.ok(Math.hypot(w.player.x - e.x, w.player.y - e.y) < d0 - .4, 'nearer the anchor'); assert.equal(by(w, 'kiteReel').length, 1);
   const w2 = world({ player: { x: 2, y: 2 } }), e2 = anchor(w2); e2.packAttacks = ['kiteReel']; run(w2, 3, () => { w2.player.x = 2; w2.player.y = 2; }); assert.equal(w2.pulls, 0);
@@ -181,7 +181,7 @@ function parSave(points: number, seed: string) { const [level, power, arm, apert
   s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', property: 'steady', power, basePower: power, upgradeRank: 0, affixes: [] }; s.equipment.armor = { ...s.equipment.armor, power: arm }; s.maxHp = s.hp = characterStats(s).maxHp; return s; }
 function meet(points: number, ring: number, seed = SEED) {
   for (let i = 0; i < 6000; i++) { const a = i * .037, rx = Math.round(ring * Math.cos(a)) + (i % 7), ry = Math.round(ring * Math.sin(a)) - (i % 5);
-    if (Math.floor(Math.hypot(rx, ry)) < KITE_SPAWN.ring || hashSeed(`${seed}:kitefather:v1:${rx}:${ry}`) % 1000 >= KITE_SPAWN.perThousand) continue;
+    if (Math.floor(Math.hypot(rx, ry)) < KITE_SPAWN.ring || hashSeed(`${seed}:kitefather:v${KITE_SPAWN.version}:${rx}:${ry}`) % 1000 >= KITE_SPAWN.roam.home) continue; // (2026-12-28 rework: new ground's pin is version 2)
     const s = parSave(points, seed), g: any = new Game(s, 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); const e = g.enemies.find((q: any) => q.kind === KITE_KIND); if (e) return { g, s, e }; }
   return null;
 }

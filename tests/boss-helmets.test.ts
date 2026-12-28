@@ -32,7 +32,7 @@ const tris = (k: any[]) => k.reduce((n, p) => n + p.vertices.length / 3, 0);
 function farTown(s: any) { for (let rx = 1001; rx < 1400; rx++) if (hamletSection(s.seed, rx, 0)) { s.explored = { ...(s.explored || {}), [`${rx},0`]: { seen: true } }; return s; } throw new Error('no hamlet found'); }
 
 test('the six helmets are head pieces made at the Wardrobe, never found in a cache; two of the older monsters are gated far1000', () => {
-  assert.equal(COSMETIC_HELMETS.length, 6);
+  assert.equal(COSMETIC_HELMETS.length, 7); // 2026-12-28: the Kitefather's Spinner's Lantern (tests/kite-spider.test.ts)
   for (const id of BOSS_HELMET_IDS) { const H = BOSS_HELMETS[id], c = cosmetic(H.skin)!;
     assert.equal(c.type, 'head'); assert.equal(c.rarity, 'crafted'); assert.equal(c.close.head, H.kit); assert.ok(c.std.head, 'a Standard View look');
     assert.ok(!COSMETICS.includes(c), 'not in the caches\' pool'); assert.ok(skinsForType('head').includes(c));
@@ -145,7 +145,7 @@ test('the Close View kits: every frame in the shared head room, on the Head bone
 test('Standard View: each helmet drawn over her head in its own colours, every facing, both bodies; the Clamp hidden under it', () => {
   const rec = () => { const fills: string[] = []; const ctx: any = new Proxy({ canvas: { width: 390, height: 844 }, globalAlpha: 1, measureText: () => ({ width: 10 }), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }), createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), createPattern: () => ({}) },
     { get: (o: any, k: string) => k in o ? o[k] : (...a: any[]) => { for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) throw new Error(`${k}: ${a}`); }, set: (o: any, k: string, v: any) => { if (k === 'fillStyle' && typeof v === 'string') fills.push(v); o[k] = v; return true; } }); return { ctx, fills }; };
-  const marks: Record<string, string> = { voidMask: 'shell', hoopHalo: 'eye' /* the hoop itself is stroked */, belfryCowl: 'stone', ribbonCrown: 'bone', facetHelm: 'seam', mothVeil: 'cap' };
+  const marks: Record<string, string> = { voidMask: 'shell', hoopHalo: 'eye' /* the hoop itself is stroked */, belfryCowl: 'stone', ribbonCrown: 'bone', facetHelm: 'seam', mothVeil: 'cap', spinnerLantern: 'cap' /* 2026-12-28: the Kitefather's */ };
   for (const id of BOSS_HELMET_IDS) for (const body of ['male', 'female']) for (const facing of ['down', 'up', 'left', 'right']) for (const size of [300, 48]) {
     const s = wear(fresh(body), id), r = rec(); drawWayfarerSprite(r.ctx, s, size, 0, 0, false, facing);
     assert.ok(r.fills.includes((BOSS_HELMETS[id].std as any)[marks[id]]), `${id} ${body} ${facing} ${size}`); }

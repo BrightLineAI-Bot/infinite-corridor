@@ -11,12 +11,14 @@
 //   Crown of Ribbons (the Hitchcrown)    a circlet of bone tines, wet red ribbons hanging and swaying from the back
 //   Facet Helm     (the Unfolder)        a helm of cube faces with gold in the seams; the faces part a little in a dodge
 //   Mothwing Veil  (the Ashen Moth)      an ash-grey cap, wing-shaped cheek plates with ember eyespots, ash drifting off behind
+//   Spinner's Lantern (the Kitefather)   (2026-12-28) a little lighthouse lantern over the crown, its lamp lit and breathing; eight thin
+//                                        jointed legs curl down round the head from its gallery like a cage, a pair of red eyes on the brow
 //
 // THE GATE (Tim, 2026-12-27): cosmetics of the NEW bosses (the Unfolder, the Belfry, the Hoopwarden, the Hitchcrown) can be made
 // whenever; NEW cosmetics of OLDER monsters (the Void Walker, the Ashen Moth) only once a town past section 1000 is reached
 // (cosmetic-gate.ts `far1000`).
 const f = Object.freeze;
-export const BOSS_HELMET_IDS = f(['voidMask', 'hoopHalo', 'belfryCowl', 'ribbonCrown', 'facetHelm', 'mothVeil']);
+export const BOSS_HELMET_IDS = f(['voidMask', 'hoopHalo', 'belfryCowl', 'ribbonCrown', 'facetHelm', 'mothVeil', 'spinnerLantern']);
 // `skin` the cosmetic's id (type 'head'); `kit` the head kit both views know; `from` the beast whose material makes it; `gate`
 // cosmetic-gate.ts (absent: open); `std` the Standard View colours (boss-helmet-view.ts).
 export const BOSS_HELMETS = f({
@@ -38,6 +40,9 @@ export const BOSS_HELMETS = f({
   mothVeil: f({ skin: 'moth-veil:head', name: 'Mothwing Veil', kit: 'helm:mothVeil', from: 'ashenMoth', gate: 'far1000',
     blurb: 'An ash-grey cap and wing-shaped cheek plates with ember eyespots; ash drifts off behind you.',
     std: f({ cap: '#6a625a', capDark: '#3a3430', wing: '#8a847c', wingDark: '#55504a', vein: '#ff8a2a', eye: '#ff6a1a', ash: '#b8b0a4', edge: '#14110e' }) }),
+  spinnerLantern: f({ skin: 'spinner-lantern:head', name: "Spinner's Lantern", kit: 'helm:spinnerLantern', from: 'kitefather',
+    blurb: 'A little lighthouse lantern over your crown, its lamp breathing; eight thin jointed legs curl down round your head from its gallery.',
+    std: f({ glass: '#ffe7a0', glassHot: '#fffbe8', iron: '#26282c', cap: '#a8382e', capLit: '#d0564a', band: '#e8dec6', leg: '#3a3532', knee: '#9a8e82', eye: '#ff3a2a', edge: '#141416', glow: '#fff2c0' }) }),
 });
 // The materials these helmets add (save.materials, the crafting store; additive at schema 14: types.ts keeps any count there): each
 // beast below leaves `every` on each kill (boss-helmets.ts helmetMaterialDrop, one line in game.ts defeatEnemy, beside boss-skins.ts
@@ -58,8 +63,9 @@ export const BOSS_HELMET_RECIPES = f({
   'ribbon-crown:head': f({ crownRibbon: 4, cinderIron: 4, lumenDust: 6 }),
   'facet-helm:head': f({ netFragment: 4, cinderIron: 6, lumenDust: 4 }),
   'moth-veil:head': f({ ashScale: 4, lumenDust: 8, cinderIron: 2 }),
+  'spinner-lantern:head': f({ kiteSilk: 4, cinderIron: 6, lumenDust: 4 }), // the Kitefather's Kite Silk (boss-skins.ts BOSS_MATERIALS)
 });
-export const HELMET_MATERIAL_WORDS = f({ cinderIron: 'cinder iron', lumenDust: 'lumen dust', netFragment: 'net fragment', belfryStone: 'belfry stone', hoopShard: 'hoop shard',
+export const HELMET_MATERIAL_WORDS = f({ cinderIron: 'cinder iron', lumenDust: 'lumen dust', netFragment: 'net fragment', belfryStone: 'belfry stone', hoopShard: 'hoop shard', kiteSilk: 'kite silk',
   ...Object.fromEntries(Object.entries(HELMET_MATERIALS).map(([k, m]) => [k, m.word])) });
 // The motion (both views): `period` ms of one loop and `frames` Close View frames in it (each frame a kit of its own: the kits hold
 // still between them, so a frame costs nothing to choose); `run`: a second set of frames for the trail while she moves. Reduced
@@ -71,6 +77,7 @@ export const BOSS_HELMET_MOTION = f({
   ribbonCrown: f({ period: 2400, frames: 24, run: true }),
   facetHelm: f({ period: 0, frames: 1, dodge: true }),
   mothVeil: f({ period: 1800, frames: 18, run: true }),
+  spinnerLantern: f({ period: 2400, frames: 16 }), // the lamp breathing, the legs flexing a little in turn
   moving: .35, // tiles a second: faster than this, the trail frames
 });
 export const bossHelmetBySkin = (skin) => BOSS_HELMET_IDS.find((id) => BOSS_HELMETS[id].skin === skin) || '';
