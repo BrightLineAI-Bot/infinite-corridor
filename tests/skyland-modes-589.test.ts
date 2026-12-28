@@ -41,14 +41,14 @@ test('2026-11-30: the stair climbs at Ascension 0 only; a harder run is bought i
   assert.equal(beginSkyland(s, { rx: 20, ry: 0 }, 2).ok, false);
 });
 
-test('a divine challenge: echoes of the beasts you slew, several at once, shared out, no beast hunt touched', () => {
+test('a divine challenge: echoes of the beasts you slew, several at once, each at the Bailiff floor, no beast hunt touched', () => {
   const { g, s, r } = climb('rush', (s) => { s.worldBeasts = { lightningGiant: { slain: 1 }, morphingBlob: { slain: 2 }, mountainTurtle: { slain: 1 } }; });
   assert.ok(r.ok); assert.equal(skylandModeOf(g.areaId()), 'rush'); assert.match(g.map.name, /Divine Challenge · Ascension 0/); assert.ok(g.map.skyCloud);
   const before = JSON.stringify(s.worldBeasts), { id, seen } = clearAll(g, s);
   assert.equal(s.consequences.dungeons[id].resolved, true); assert.deepEqual(seen.slice(0, 3).map((w) => noLead(w).length), SKY_MODES.rushRounds); assert.equal(seen.flat().filter(isLead).length, 1, 'and its lead, once');
   for (const w of seen.slice(0, 3)) for (const e of noLead(w)) { assert.ok(['lightningGiant', 'morphingBlob', 'mountainTurtle'].includes(e.echo), e.kind); assert.equal(e.kind, WORLD_BEASTS[e.echo].kind); assert.equal(e.worldBeast, undefined); assert.ok(e.noRewards); }
   assert.equal(new Set(seen[2].map((e) => e.echo)).size, 3, 'three different beasts at once');
-  const solo = seen[0][0], trio = seen[2].find((e) => e.echo === solo.echo); if (trio) assert.ok(trio.hp < solo.hp, 'shared out');
+  const solo = seen[0][0], trio = seen[2].find((e) => e.echo === solo.echo); if (trio) assert.ok(trio.hp >= solo.hp * .9, 'not shared out below the floor'); // 2026-12-28: the share sits under the Foundry Bailiffs' floor (skylands.ts SKY_BAILIFF), which is not shared out: each echo of three stands where one alone does (or higher, the Wayfarer grown on the rounds before)
   assert.equal(JSON.stringify(s.worldBeasts), before, 'the beasts themselves are untouched');
   assert.equal(s.skylands.best, 3); assert.ok(s.skylands.clears === 1);
   const exit = g.map.objects.find((o) => o.kind === 'exit'), [rx, ry] = stair(); g.player.x = exit.x; g.player.y = exit.y; g.interact('exit', exit.id);
