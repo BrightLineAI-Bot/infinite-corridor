@@ -1,11 +1,12 @@
 // Movement Mastery's great hands (Tim, 2026-12-28; quandrix-staff.ts QUANDRIX.giant, movement-mastery.ts Pull): with the Quandrix
-// Staff in hand a dodge pop that strikes a foe raises a great Mage Hand on it (at most `max`), later pops on that foe grow it, the
-// hands creep toward the target, and a hold of the staff summons them to slam it as one. Every blow builds Encumbered. With the
-// Mage's Hand passive too, each hand is a pull field and Encumbered stacks twice.
+// Staff in hand a dodge whose pops strike raises a great Mage Hand (at most `max`, a lone boss included), every pop feeds every
+// hand and they swell as they live, the hands creep toward the target, and a hold of the staff (a plain staff's too) summons them
+// to slam it as one; a hand never slammed collapses at the end of its life. Every blow builds Encumbered. With the Mage's Hand
+// passive too, each hand is a pull field and Encumbered stacks twice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVEMENT_MASTERY, masteryPopHit, MASTERY_TEXT } from '../src/movement-mastery.ts';
-import { QUANDRIX, liveGiants, giantPop, giantPresentation, giantScale, drawQuandrix } from '../src/quandrix-staff.ts';
+import { QUANDRIX, liveGiants, liveHands, giantPop, giantPresentation, giantScale, drawQuandrix, pressHold } from '../src/quandrix-staff.ts';
 import { ENCUMBERED, encumberedStacks, encumberedLeft, vulnScale, foeDealtScale, pullMeterOf, encumberThreshold, encumberTierOf, passiveMarkOf } from '../src/hit-cast-passives.ts';
 import { ensureLattice } from '../src/transit-lattice.ts';
 import { freshSave } from '../src/types.ts';
@@ -36,29 +37,79 @@ const press = (g, t) => { g.attackAction = 'attack'; try { return g.primaryAttac
 
 test('the numbers live in one frozen table; the text names the hands', () => {
   assert.ok(Object.isFrozen(G) && Object.isFrozen(G.slam) && Object.isFrozen(G.field));
-  assert.ok(G.max >= 3 && G.max <= 4, 'a strict cap of 3-4'); assert.ok(G.levels > 1 && G.spawnGapMs > 0 && G.feedGapMs > 0 && G.life > 0);
+  assert.ok(G.max >= 3 && G.max <= 4, 'a strict cap of 3-4'); assert.ok(G.levels > 1 && G.spawnGapMs > 0 && G.feedGapMs > 0 && G.life >= 10 && G.life <= 12 && G.warn > 0 && G.warn < G.life);
+  assert.ok(G.storeCap > G.spawn && G.swell > 0 && G.swell < .2 && G.feed > 0, 'a bounded store, a slow swell');
   assert.equal(M.pull.hands, true); assert.ok(/great Mage Hand/.test(MASTERY_TEXT.mastery)); assert.equal(ENCUMBERED.maxStacks, 2);
 });
 
-test('a pop raises a great hand on the foe it strikes; pops on that foe grow it and store more; the cap holds', () => {
+test('a pop raises a great hand; a later dodge raises another whatever foe it struck; at most `max`; the level follows the store', () => {
   const { g } = arena({ foes: [[13, 10], [13, 11.5], [13, 13], [13, 14.5], [13, 16]] });
   g.update(.05, idle, 1000); const [a] = g.enemies;
   assert.equal(masteryPopHit(g, a, 40, 10.5, 10.45, 1000), 'pull'); assert.equal(liveGiants(g), 1);
-  const h = giants(g)[0]; assert.equal(h.origin, a.id); assert.equal(h.level, 1); assert.ok(Math.abs(h.store - 40 * G.spawn) < 1e-9);
+  const h = giants(g)[0]; assert.equal(h.origin, a.id); assert.equal(h.level, 1); assert.ok(Math.abs(h.store - 40 * G.spawn) < 1e-9); assert.equal(h.base, 40);
   assert.ok(Math.hypot(h.x - (a.x + .5), h.y - (a.y + .45)) < 1e-9, 'on its foe');
-  masteryPopHit(g, a, 40, 10.5, 10.45, 1100); assert.equal(h.level, 1, 'the feed gap (and the per-foe gap) holds');
-  masteryPopHit(g, a, 40, 10.5, 10.45, 1000 + G.feedGapMs + 10); assert.equal(h.level, 2, 'grown'); assert.ok(Math.abs(h.store - 40 * (G.spawn + G.feed)) < 1e-9, 'stored more');
-  const s0 = giantScale({ level: 1 }), s2 = giantScale(h); assert.ok(s2 > s0, 'drawn larger');
-  for (let i = 0; i < 20; i++) giantPop(g, a, 40, 3000 + i * 1000); assert.equal(h.level, G.levels, 'to its cap'); assert.ok(h.store <= 40 * (G.spawn + G.feed * (G.levels - 1)) + 1e-9, 'the store capped with it');
-  // one new hand a dodge; at most `max`, and a full pool does not throw out a fed hand
-  giantPop(g, g.enemies[1], 40, 30000); giantPop(g, g.enemies[2], 40, 30000 + G.spawnGapMs / 2);
-  assert.equal(liveGiants(g), 2, 'one new hand a spawn gap'); let t;
-  t = 40000; for (const e of g.enemies.slice(1)) { giantPop(g, e, 40, t); t += G.spawnGapMs + 1; }
-  assert.equal(liveGiants(g), G.max, 'capped'); const seqs = giants(g).map((q) => q.seq);
-  giantPop(g, g.enemies[4], 40, t + 5000); assert.deepEqual(giants(g).map((q) => q.seq), seqs, 'freshly fed hands never give way');
-  // a hand whose origin has fallen gives way to a new one (and claps as it goes)
-  const old = giants(g).find((q) => q.origin === 'foe-1'); g.enemies[1].dead = true; g.enemies[1].hp = 0;
-  giantPop(g, g.enemies[4], 40, t + 9000); assert.ok(!giants(g).includes(old) || old.origin !== 'foe-1', 'the fallen foe\'s hand gave way'); assert.equal(liveGiants(g), G.max);
+  masteryPopHit(g, a, 40, 10.5, 10.45, 1100); assert.equal(liveGiants(g), 1, 'one new hand a dodge (the spawn gap)'); assert.ok(Math.abs(h.store - 40 * G.spawn) < 1e-9, 'the feed gap holds');
+  giantPop(g, a, 40, 1000 + G.spawnGapMs + 10); assert.equal(liveGiants(g), 2, 'the same foe raises a second hand on the next dodge');
+  assert.ok(Math.abs(h.store - 40 * (G.spawn + G.feed)) < 1e-9, 'and feeds the first');
+  const s0 = giantScale({ level: 1 }); for (let i = 0; i < 40; i++) giantPop(g, g.enemies[1 + i % 4], 40, 3000 + i * 1000);
+  assert.equal(liveGiants(g), G.max, 'never past the cap'); assert.equal(h.level, G.levels, 'grown to its level cap');
+  for (const q of giants(g)) { assert.ok(q.store <= q.base * G.storeCap + 1e-9, 'the store capped'); assert.ok(giantScale(q) >= s0); }
+  assert.ok(giantScale(h) > s0, 'drawn larger');
+});
+
+test('a lone boss: three dodges raise three hands, a fourth only feeds them', () => {
+  const { g } = arena({ foes: [[13, 10]] }); g.update(.05, idle, 1000); const boss = g.enemies[0]; Object.assign(boss, { boss: true, bodyRadius: .7 });
+  let t = 1000; for (let i = 0; i < 3; i++) { assert.equal(masteryPopHit(g, boss, 50, 10.5, 10.45, t), 'pull'); assert.equal(liveGiants(g), i + 1, `dodge ${i + 1}`); t += 800; }
+  const before = giants(g).map((q) => q.store); masteryPopHit(g, boss, 50, 10.5, 10.45, t);
+  assert.equal(liveGiants(g), G.max, 'still three'); giants(g).forEach((q, i) => assert.ok(q.store > before[i], 'each fed'));
+  assert.ok(giants(g).every((q) => q.origin === boss.id), 'all on the boss');
+});
+
+test('any pop feeds every hand: pops on other foes grow them all, each once a feed gap', () => {
+  const { g } = arena({ foes: [[13, 10], [13, 12], [13, 14], [13, 16]] }); g.update(.05, idle, 1000); const [a, b, c, d] = g.enemies;
+  giantPop(g, a, 40, 1000); giantPop(g, b, 40, 2000); assert.equal(liveGiants(g), 2);
+  const [h1, h2] = giants(g); const s1 = h1.store, s2 = h2.store;
+  giantPop(g, d, 40, 2100); assert.equal(h1.store, s1, 'fed by this dodge already (its feed gap)'); assert.equal(h2.store, s2);
+  const t = 2000 + G.feedGapMs + 1; giantPop(g, d, 40, t);
+  assert.ok(Math.abs(h1.store - (s1 + 40 * G.feed)) < 1e-9 && Math.abs(h2.store - (s2 + 40 * G.feed)) < 1e-9, 'a pop on a foe with no hand of its own feeds them both');
+  giantPop(g, c, 40, t + 10); assert.ok(Math.abs(h1.store - (s1 + 40 * G.feed)) < 1e-9, 'each once a feed gap');
+  giantPop(g, c, 400, t + G.feedGapMs + 1); assert.equal(h1.base, 400, 'a larger pop raises the base (and the cap)');
+});
+
+test('the hands swell while they live: held longer, they store more', () => {
+  const { g } = arena({ foes: [[20, 10]] }); g.update(.05, idle, 1000); const e = g.enemies[0];
+  g.quandrixTarget = () => e; giantPop(g, e, 100, 1000); const h = giants(g)[0]; h.power = 0; const s0 = h.store;
+  run(g, 1050, 4000); assert.ok(Math.abs(h.store - (s0 + 100 * G.swell * 4)) < 100 * G.swell * .2, `about ${G.swell} of its base a second (${s0} -> ${h.store})`);
+  run(g, 5050, 60000); assert.equal(liveGiants(g), 0, 'and still it collapses at the end of its life');
+});
+
+test('the creep follows the lock; at the end of its life a hand collapses where it is for its fade share', () => {
+  const { g } = arena({ foes: [[12, 10], [12, 13]] }); g.update(.05, idle, 1000); const [a, b] = g.enemies;
+  g.quandrixTarget = () => b; giantPop(g, a, 100, 1000); const h = giants(g)[0]; const y0 = h.y; h.power = 0;
+  let t = run(g, 1050, 2000); assert.ok(h.y > y0 + .8, `toward the lock (${y0} -> ${h.y})`); assert.ok(Math.abs(G.speed * 2 - (h.y - y0)) < .3, 'slowly: about its speed');
+  for (let i = 0; i < 6; i++) { g.quandrix.giantAt = t; giantPop(g, b, 100, t); t = run(g, t, 1000); } assert.equal(liveGiants(g), 1, 'fed (pops of the same dodge: no new hand): still alive'); // feeding never extends its life
+  t = run(g, t, (G.life - 8.5) * 1000); assert.equal(liveGiants(g), 1, 'alive just before its end'); const store = h.store, bt = taken(b);
+  for (let k = 0; k < 20 && liveGiants(g); k++) t = run(g, t, 50); assert.equal(liveGiants(g), 0, 'collapsed at the end of its life'); assert.ok(h.age <= G.life + .06);
+  assert.ok(taken(b) - bt >= wayfarerDamage(store * G.fade) - 1, `the collapse claps the foe it rests on (${taken(b) - bt})`);
+  assert.equal(g.quandrix.flashes.filter((f) => f.life > 0 && f.kind === 'collapse').length, 1, 'its collapse burst');
+});
+
+test('the plain staff (no Mage\'s Hand, not awakened): a hold summons and slams the great hands, its tap still thrown at once', () => {
+  const { g } = arena({ foes: [[14, 10], [13, 13]] }); g.update(.05, idle, 1000); const [target, b] = g.enemies; g.quandrixTarget = () => target;
+  giantPop(g, b, 200, 1000); giantPop(g, b, 200, 2000); for (const q of giants(g)) q.power = 0; assert.equal(liveGiants(g), 2); assert.equal(pressHold(g), 'giants');
+  const stores = giants(g).reduce((n, q) => n + q.store, 0), pre = taken(target);
+  press(g, 2100); assert.equal(liveHands(g), 1, 'the tap\'s own hand is out at once');
+  const t = run(g, 2100, 1600, (tt) => tt < 2700); assert.equal(liveGiants(g), 0, 'slammed'); assert.equal(g.quandrix.hold.on, false, 'no hold of its own');
+  assert.ok(taken(target) - pre >= wayfarerDamage(stores * (1 + G.slam.combo)) - 1, `the slam lands (${taken(target) - pre})`);
+  assert.equal(pressHold(g), null, 'no hands: no hold');
+});
+
+test('the plain staff with no great hands: a tap and a held press are exactly the plain tap', () => {
+  const trace = (passives) => { const { g } = arena({ passives }); g.update(.05, idle, 1000); const out = [];
+    for (const [at, hold] of [[1100, 0], [1700, 900], [3000, 0]]) { press(g, at); assert.ok(liveHands(g) >= 1, 'never eaten'); out.push(liveHands(g), g.quandrix.press.on, g.player.attackReadyAt); run(g, at, 500, (tt) => tt < at + hold); }
+    out.push(...g.quandrix.hands.filter((h) => h.on).map((h) => [h.x.toFixed(6), h.y.toFixed(6)].join())); return { out, hold: g.quandrix.hold.on, summon: g.quandrix.summon.on }; };
+  const mm = trace([M.key]), none = trace([]);
+  assert.deepEqual(mm, none, 'Movement Mastery with no hands out changes nothing'); assert.equal(mm.out[1], false, 'no press kept waiting'); assert.equal(mm.hold, false);
 });
 
 test('without Movement Mastery, or without the staff, no hand is made; the staff alone is unchanged', () => {
@@ -79,14 +130,6 @@ test('a real dodge with a pop Echo raises a hand; it creeps toward the target an
   if (before !== null) assert.ok(Math.hypot(h.x - (target.x + .5), h.y - (target.y + .45)) < d0, 'crept toward the target');
   assert.ok(Math.hypot(h.x - (target.x + .5), h.y - (target.y + .45)) <= G.rest + 1 + 1e-6, 'resting on its target');
   assert.ok(g.enemies.some((e, i) => taken(e) > hit0[i]), 'its touch strikes'); assert.ok(g.enemies.some((e) => encumberedLeft(e) > 0 || pullMeterOf(e) > 0), 'Encumbered building');
-});
-
-test('the creep follows the lock; a hand unfed past its life claps where it is for its fade share', () => {
-  const { g } = arena({ foes: [[12, 10], [12, 13]] }); g.update(.05, idle, 1000); const [a, b] = g.enemies;
-  g.quandrixTarget = () => b; giantPop(g, a, 100, 1000); const h = giants(g)[0]; const y0 = h.y;
-  let t = run(g, 1050, 2000); assert.ok(h.y > y0 + .8, `toward the lock (${y0} -> ${h.y})`); assert.ok(Math.abs(G.speed * 2 - (h.y - y0)) < .3, 'slowly: about its speed');
-  const bt = taken(b); t = run(g, t, (G.life + 5) * 1000); assert.equal(liveGiants(g), 0, 'faded');
-  assert.ok(taken(b) - bt >= wayfarerDamage(100 * G.fade) - 1, 'the fade clap on the foe it rests on');
 });
 
 test('the hold summons them: one slam of every store on the target, pass-through hits on the way, Encumbered built', () => {
@@ -169,7 +212,7 @@ test('a 60 s soak: dodging every 0.8 s, holding every 3 s, cooldowns wiped: boun
     if (t % 3000 === 0) press(g, t);
     g.update(.05, { state: { x: 0, y: 0 }, held: (k) => k === 'attack' && hold, consume: (k) => k === 'dodge' && dodge && (dodged++, true) }, t);
     max = Math.max(max, liveGiants(g));
-    for (const h of g.quandrix?.giants || []) if (h.on) assert.ok([h.x, h.y, h.store, h.level, h.fed].every(Number.isFinite), 'finite');
+    for (const h of g.quandrix?.giants || []) if (h.on) { assert.ok([h.x, h.y, h.store, h.level, h.fed, h.age].every(Number.isFinite), 'finite'); assert.ok(h.store <= h.base * G.storeCap + 1e-9 && h.age <= G.life + .1, 'bounded'); }
     for (const e of g.enemies) assert.ok(Number.isFinite(e.hp) && Number.isFinite(e.x) && Number.isFinite(e.y));
   }
   assert.ok(dodged > 50); assert.ok(max >= 1 && max <= G.max, `the pool held (${max})`);
