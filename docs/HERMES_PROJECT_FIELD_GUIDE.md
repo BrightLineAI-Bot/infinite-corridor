@@ -7,7 +7,7 @@
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
 
-## Unreleased — lava trap colours restored
+## Release 1501 — lava trap colours restored
 
 **CODE:** `main.ts drawNewTrap`'s lava disc uses `rgba(58,30,20,.533)` resting and `rgba(90,42,20,.6)` armed: the exact colours of the old `#3a1e1488` / `#5a2a1499`, which release bumps 1489, 1490 and 1500 had rewritten (the armed alpha fell to 0).
 
