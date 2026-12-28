@@ -64,7 +64,7 @@ export const DOMAIN_LOOKS = {
   // 2026-12-28 (the Gnomon reworked, Tim: "its own rare special arena"): the Gnomon's, a sun-bleached dial plain. A round floor of pale
   // sandstone ringed by standing hour stones and the stumps of fallen obelisks; a sunken ring round it like the shadow of a vast dial.
   gnomon: { prefix: "longdial", weather: null, floor: 7,
-    ground: ["#c9a874", "#a8865a", "#e2c898", "#ffd47a33"], floorTone: ["#d6b886", "#b8966a", "#fff0c8"], scatter: ["#9a7a4e", "#f2c46a"],
+    ground: ["#c9a874", "#a8865a", "#e2c898", "#ffd47a33"], floorTone: ["#d6b886", "#b8966a", "#fff0c8"], scatter: ["#857a70", "#6a5a78"], // blighted ground, grey and dusk (also the Hourward's blight)
     features: { shape: "hour", count: [10, 12], ring: [8.4, 10.2], size: [.6, 1.1], outer: 6, outerRing: [12.5, 15.5], tower: [2.4, 3.8], hues: [["#5a4632", "#bba27c", "#f2c46a"], ["#3a3540", "#6c6576", "#ffd476"]] },
     hazard: { kind: "abyss", look: "sunken", ring: [11, 12.4], river: .04, riverScale: 5, pools: .64, poolScale: 3 },
     atlas: ["#c9a874", "#d6b886", "#e2c898", "#5a4632"] },

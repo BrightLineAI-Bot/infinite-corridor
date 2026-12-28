@@ -177,5 +177,33 @@ test('its own rare arena, the Long Dial: a far domain past ring 1100 on ground n
   for (let t = 0; t < 120 && !g.enemies.some((q) => isGnomon(q)); t += 1 / 15) g.domainTick(1 / 15); const b = g.enemies.filter((q) => isGnomon(q)); assert.equal(b.length, 1, 'it comes home'); assert.equal(g.message, D.comes);
   // ground seen before never becomes it
   const t2: any = freshSave(); t2.seed = seed; t2.atlas = { [`${c.rx},${c.ry}`]: { seen: 1 } }; const h: any = new Game(t2, 0); h.rx = c.rx; h.ry = c.ry; h.loadArea('overworld'); assert.notEqual(h.map.farDomain, GNOMON_ID, 'old ground keeps its own');
-  const q: any = freshSave(); q.seed = seed; assert.equal(openFarQuest(q, GNOMON_ID, 200, 0), null); assert.equal(openFarQuest(q, GNOMON_ID, 1100, 9), GNOMON_ID);
+  const q: any = freshSave(); q.seed = seed; assert.equal(openFarQuest(q, GNOMON_ID, 200, 0), null); assert.equal(openFarQuest(q, GNOMON_ID, 1100, 9), 'dial', 'the first far fall: the Hourward round it'); assert.equal(openFarQuest(q, GNOMON_ID, 1100, 9), GNOMON_ID, 'the next: the Long Dial itself');
+});
+
+// ------------------------------------------------------------------------------------------------ the Hourward: the country that worships it (2026-12-28 follow-up)
+test('the Hourward: a country round the Long Dial past ring 1000; from far-realm version 7 its creatures are the Gnomon\'s worshippers and its ground is dressed with blight, melting clocks and obelisk stumps; older ground keeps its own; the Machine Homeworld never moves', async () => {
+  const { FAR_CIVS, FAR_REALMS, farCivCentre, farCivAt, farPocketAt } = await import('../src/far-realms.ts');
+  const { dressDialLand, DIAL_LAND } = await import('../src/far-domains.ts');
+  const { homeworldCentre } = await import('../src/machine-homeworld.ts');
+  const { sectionRegion, LANDSCAPE_VERSION } = await import('../src/landscape.ts');
+  const { MONSTER_PACK, PACK_KINDS } = await import('../src/monster-pack.ts');
+  const seed = 'GNO-HOUR', C = FAR_CIVS.dial, c = farCivCentre(seed, 'dial'), d = farDomainCentre(seed, GNOMON_ID); assert.equal(FAR_REALMS.version, 7); assert.equal(C.beast, GNOMON_ID);
+  assert.deepEqual([c.rx, c.ry], [d.rx, d.ry], 'round its domain'); assert.ok(Math.hypot(c.rx, c.ry) >= 1000 + C.radius, 'past ring 1000');
+  for (const id of new Set(C.kinds)) { const M = MONSTER_PACK[id]; assert.ok(M?.farKin && M.prototypeOnly && !PACK_KINDS.includes(id), id); }
+  const x = c.rx + 6, y = c.ry - 4, reg = sectionRegion(seed, x, y, LANDSCAPE_VERSION); assert.equal(farCivAt(seed, x + .5, y + .5)?.id, 'dial');
+  assert.equal(farPocketAt(seed, x, y, 7, reg)?.type, 'dial'); assert.notEqual(farPocketAt(seed, x, y, 6, reg)?.type, 'dial', 'far-realm 6 ground: never');
+  assert.equal(sectionRegion(seed, x, y, LANDSCAPE_VERSION).type, reg.type, 'its land is the seed\'s own (no new landscape version)');
+  // the Machine Homeworld lies where it did before the Hourward and the Long Dial joined (both `late`)
+  for (const sd of ['GNO-HOUR', 'HW-1', 'HW-2', 'HW-3']) { const h = homeworldCentre(sd); assert.ok(Number.isFinite(h.rx)); }
+  assert.ok(FAR_CIVS.dial.late && FAR_DOMAINS.gnomon.late);
+  // in the game: new ground there has its worshippers and its dressing; the same ground seen before (pinned at far-realm 6) has neither
+  const s: any = freshSave(); s.seed = seed; s.perception = { ...(s.perception || {}), aperture: 1e6 }; const g: any = new Game(s, 0); let dressed = null, kin = 0;
+  for (let k = 0; k < 12 && !dressed; k++) { g.rx = c.rx + 3 + k; g.ry = c.ry + 5; g.loadArea('overworld', false); if (g.map.dialLand) dressed = { rx: g.rx, ry: g.ry, melt: g.map.tiles.filter((t) => t.melt).length, feat: g.map.tiles.filter((t) => t.look === 'gnomon' && t.blocked).length, blight: g.map.tiles.filter((t) => t.blight).length }; kin += g.enemies.filter((e) => C.kinds.includes(e.kind)).length; }
+  assert.ok(dressed, 'a dressed section'); assert.ok(dressed.feat >= DIAL_LAND.marks[0] && dressed.blight > 0, JSON.stringify(dressed)); assert.ok(kin >= C.extra, `worshippers: ${kin}`);
+  const old: any = freshSave(); old.seed = seed; old.atlas = { [`${dressed.rx},${dressed.ry}`]: { seen: 1, farVersion: 6, landscapeVersion: LANDSCAPE_VERSION } }; const h: any = new Game(old, 0); h.rx = dressed.rx; h.ry = dressed.ry; h.loadArea('overworld', false);
+  assert.ok(!h.map.dialLand && !h.map.tiles.some((t) => t.look === 'gnomon'), 'seen before at far-realm 6: untouched'); assert.ok(!h.enemies.some((e) => C.kinds.includes(e.kind)));
+  // the dressing never shuts a way: every open tile still reached from the others
+  const map = g.map; dressDialLand(map, seed, g.rx, g.ry); const open = (t) => t && !t.blocked; const start = map.tiles.find(open), seen = new Set([start.y * 32 + start.x]), q = [start];
+  while (q.length) { const t = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = map.tiles[(t.y + dy) * 32 + t.x + dx]; if (t.x + dx < 0 || t.x + dx > 31 || !open(n) || seen.has(n.y * 32 + n.x)) continue; seen.add(n.y * 32 + n.x); q.push(n); } }
+  for (const t of map.tiles) if (t.look === 'gnomon' && t.blocked) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = map.tiles[(t.y + dy) * 32 + t.x + dx]; if (open(n)) assert.ok(seen.has(n.y * 32 + n.x), 'around a landmark is still reachable'); }
 });

@@ -10,7 +10,8 @@
 import { hashSeed, byHash } from "./random.ts";
 
 export const FAR_REALMS = {
-  version: 6, start: 1000, cell: 40, warp: 9, // 5 (719): the Ink Wastes; 6 (720): the folk realms; // 2 (release 715): the pockets (FAR_POCKETS); 3 (716): the civilisations (FAR_CIVS); 4 (717): the Storm Halls' people
+  version: 7, start: 1000, // 7 (2026-12-28): the Hourward, the Gnomon's worshippers (FAR_CIVS.dial)
+  cell: 40, warp: 9, // 5 (719): the Ink Wastes; 6 (720): the folk realms; // 2 (release 715): the pockets (FAR_POCKETS); 3 (716): the civilisations (FAR_CIVS); 4 (717): the Storm Halls' people
   // [type, from, to] on the cell's roll; later versions only add bands inside what earlier versions left ordinary.
   bands: { 1: [["giants", 0, .18]], 5: [["ink", .18, .3]], 6: [["monsterFolk", .3, .38], ["giantFolk", .38, .46]] },
 };
@@ -104,10 +105,21 @@ export const FAR_CIVS = {
     name: "the Storm Halls", arrive: "Thunder rolls without a cloud. Tall stone stands everywhere like towers, coils hum on their heads, and the robots of the Lightning Giant's people walk between them. You have found the Storm Halls.",
     quest: "With the Lightning Giant fallen, its last charge runs out along the ground toward home: far out, its people have built a whole country. Your compass knows the way to the Storm Halls.",
     found: "You have reached the Storm Halls." },
+  // 2026-12-28 (Tim, the Gnomon reworked: "its arena should appear after 1000 like the other world bosses: a whole world area themed for
+  // him, that worships him... melted clocks... the worship of time, the arrow of time and how entropy increases"): the Hourward, a
+  // country round the Long Dial (`at`: its centre is that domain's, so the arena stands in the middle of it). From far-realm version
+  // 7 its creatures are the Gnomon's worshippers, and its ground is dressed (far-domains.ts dressDialLand): blighted patches, melting
+  // clocks and broken obelisk stumps. Its land is the region the seed gives (`landSince` never: no new landscape version). `late`: added
+  // after the Machine Homeworld's placement was pinned, so it never moves it (machine-homeworld.ts homeworldCentre).
+  dial: { since: 7, landSince: Infinity, at: "gnomon", late: true, min: 1120, span: 250, radius: 20, land: "dial", beast: "gnomon", extra: 6, kinds: ["hourAcolyte", "hourAcolyte", "sandglassCrawler", "sandglassCrawler", "escapementVotary"],
+    name: "the Hourward", arrive: "The ground is grey and worn, and clocks lie melted over the stones like cloth. Veiled figures walk here counting, and brass things wind down. Everything leans one way, toward the Long Dial. You have found the Hourward.",
+    quest: "The Gnomon falls, and far out its worshippers feel the hour slip. Your compass knows the way to the Hourward, where the clocks melt round the Long Dial.",
+    found: "You have reached the Hourward." },
 };
 const civCache = new Map();
 export function farCivCentre(seed, id) {
   const key = `${seed}:${id}`; let c = civCache.get(key); if (c) return c; const C = FAR_CIVS[id], h = (k) => (hashSeed(`${seed}:far-civ:v1:${id}:${k}`) % 100003) / 100003;
+  if (C.at) { const q = farDomainCentre(seed, C.at); c = { id, rx: q.rx, ry: q.ry, radius: C.radius }; civCache.set(key, c); return c; } // round its domain (the Hourward round the Long Dial)
   const a = h("bearing") * Math.PI * 2, d = C.min + h("distance") * C.span; c = { id, rx: Math.round(Math.cos(a) * d), ry: Math.round(Math.sin(a) * d), radius: C.radius }; civCache.set(key, c); return c;
 }
 // The civilisation at a point in section units (sx, sy), or null.
@@ -166,7 +178,7 @@ export const FAR_DOMAINS = {
     arrive: "A paved square, sunk below the land among broken crypts, and fallen across it great bells green with age, lying where their towers dropped them. Fog lies in the low places. This is where the Wandering Belfry rang first.",
     quest: "The Wandering Belfry falls, and its last cracked note goes on ringing, far out, toward a square where every tower once had a bell. Your compass knows the way to the Square of Fallen Bells.",
     found: "You have reached the Square of Fallen Bells.", comes: "Every fallen bell hums at once. Over the edge of the square, on four legs of stone, the Wandering Belfry has come home.", waiting: "The bells lie silent. Wait here in the square, and the Wandering Belfry may come back to it." },
-  gnomon: { beast: "gnomon", min: 1120, span: 250, version: 1, name: "the Long Dial", wait: [45, 110], // 2026-12-28: the Gnomon's (the boss catalogue's W7, reworked: "its own rare special arena")
+  gnomon: { beast: "gnomon", min: 1120, span: 250, version: 1, late: true, name: "the Long Dial", wait: [45, 110], /* `late`: never moves the Machine Homeworld (machine-homeworld.ts) */ // 2026-12-28: the Gnomon's (the boss catalogue's W7, reworked: "its own rare special arena")
     arrive: "A plain of pale stone as round as a clock, ringed with standing hour stones and the broken stumps of obelisks, and sunk round its edge like the shadow of a dial too large to see. The light here is always noon. This is where the Gnomon first counted.",
     quest: "The Gnomon falls, but its shadow goes on turning, far out, toward a dial of stone where it is always noon. Your compass knows the way to the Long Dial.",
     found: "You have reached the Long Dial.", comes: "Every hour stone flares at once and a shadow sweeps the plain. Over the rim of the dial, its sun circling its blade, the Gnomon has come home.", waiting: "The hour stones are dark. Wait here on the dial, and the Gnomon may come back to it." },

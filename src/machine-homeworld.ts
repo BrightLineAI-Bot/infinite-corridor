@@ -102,8 +102,8 @@ export function homeworldCentre(seed) {
   for (let k = 0; k < P.tries; k++) {
     const a = frac(seed, `bearing:${k}`) * Math.PI * 2, d = P.min + frac(seed, `distance:${k}`) * P.span, rx = Math.round(Math.cos(a) * d), ry = Math.round(Math.sin(a) * d);
     let clear = Infinity;
-    for (const id of Object.keys(FAR_CIVS)) { const q = farCivCentre(seed, id); clear = Math.min(clear, Math.hypot(rx - q.rx, ry - q.ry) - q.radius - P.radius); }
-    for (const id of Object.keys(FAR_DOMAINS)) { const q = farDomainCentre(seed, id); clear = Math.min(clear, Math.hypot(rx - q.rx, ry - q.ry) - P.radius); }
+    for (const id of Object.keys(FAR_CIVS)) { if (FAR_CIVS[id].late) continue; /* 2026-12-28: a civilisation or domain added after this placement was pinned never moves it */ const q = farCivCentre(seed, id); clear = Math.min(clear, Math.hypot(rx - q.rx, ry - q.ry) - q.radius - P.radius); }
+    for (const id of Object.keys(FAR_DOMAINS)) { if (FAR_DOMAINS[id].late) continue; const q = farDomainCentre(seed, id); clear = Math.min(clear, Math.hypot(rx - q.rx, ry - q.ry) - P.radius); }
     if (!best || clear > best.clear) best = { rx, ry, clear, tries: k + 1 };
     if (clear >= P.avoid) break;
   }

@@ -102,7 +102,7 @@ export const GNOMON = Object.freeze({
   // Full Boss II's toughness (2026-12-28, "above the Stalker"): a world-beast Gnomon's health is its row's (GNOMON_PROFILE, so the Questing
   // Beast's dominance over every row, questing-beast.ts tuneQuestingBeast, is untouched) times `toughness`, once, on its first frame
   // (e.gnoTough; its hunt's share of health is kept). Measured: an average build needs longer than for the Stalker in the same duel.
-  toughness: 1.69,
+  toughness: 1.9,
   // with all twelve stones broken it is near death: its health falls to `near` of its most at once (never killed by it)
   near: .1,
   text: Object.freeze({

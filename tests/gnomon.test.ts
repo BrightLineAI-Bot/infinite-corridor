@@ -232,6 +232,9 @@ const BAILIFFS = { 20: 27, 110: 26, 460: 38, 900: 47 }, STALKER = { 20: 78, 110:
 // Full Boss II (2026-12-28: "a spectacle boss above the Stalker"): the Stalker measured in THIS duel (the same builds, stand and swing,
 // healed each frame; g.spawnStalker, its health the weapon's share as here): average 78 / 84 / 92 / 107 s, strong 77 / 78 / 80 / 81 s.
 const STALKER_HERE = { 20: 78, 110: 84, 460: 92, 900: 107 };
+// Tim (2026-12-28, the follow-up): "full-on boss, close to the turtle in strength": the Mountain Turtle measured in this same duel
+// (WORLD_BEASTS.mountainTurtle tuned as here): average 110 / 112 / 121 / 120 s, strong 89 / 74 / 92 / 95 s.
+const TURTLE_HERE = { 20: 110, 110: 112, 460: 121, 900: 120 };
 const STAGE = { 20: [10, 12, 10, 400], 110: [25, 30, 30, 3255], 460: [60, 69, 69, 39652], 900: [100, 109, 100, 39652] };
 const STRONG = [.7, .3], AVERAGE = [.5, .25];
 function wayfarer(points, [d, v]) { const [level, power, arm, aperture] = STAGE[points], s: any = freshSave(); s.seed = `GNO-DUEL-${points}`; s.level = level; s.perception.aperture = aperture;
@@ -253,12 +256,12 @@ function duel(points, ring, build, max = 300) {
   return { t, dead: c.dead || c.hp <= 0, blow, two: !!c.gnoRun?.two, paid: !!s.echoes.owned[GNOMON_ID] };
 }
 for (const [points, ring, stage] of [[20, 12, 'early'], [110, 60, 'mid'], [460, 150, 'late'], [900, 190, 'endgame']] as any) {
-  test(`power, ${stage} (statPoints ${points}, ring ${ring}): above the Stalker (Full Boss II): the average needs at least the Stalker's fight in this duel, a strong build at most 100 s; two or three of its big hits fell a build; none one-shots`, { timeout: 300000 }, () => {
+  test(`power, ${stage} (statPoints ${points}, ring ${ring}): above the Stalker, close to the Mountain Turtle (Full Boss II): the average needs at least the Stalker's fight and within 15% of the Turtle's in this duel, a strong build at most 110 s; two or three of its big hits fell a build; none one-shots`, { timeout: 300000 }, () => {
     const S = duel(points, ring, STRONG), A = duel(points, ring, AVERAGE);
     const fmt = (R) => Object.entries(R.blow).map(([k, v]: any) => `${k} ${(v * 100).toFixed(0)}%`).join(', ');
     console.log(`  gnomon ${stage} ${points}/${ring}: strong ${S.t.toFixed(1)} s (${fmt(S)}), average ${A.t.toFixed(1)} s (${fmt(A)}); the Bailiffs ${BAILIFFS[points]} s, the Stalker ${STALKER[points]} s`);
     assert.ok(S.dead && A.dead && S.paid && S.two, 'it falls (through Two Suns) and pays');
-    assert.ok(S.t >= 20 && S.t <= 100, `strong: ${S.t.toFixed(1)} s`); assert.ok(A.t >= STALKER_HERE[points] && A.t <= STALKER_HERE[points] * 1.6, `average: ${A.t.toFixed(1)} s against the Stalker's ${STALKER_HERE[points]} s`);
+    assert.ok(S.t >= 20 && S.t <= 110, `strong: ${S.t.toFixed(1)} s`); assert.ok(A.t >= STALKER_HERE[points] && Math.abs(A.t / TURTLE_HERE[points] - 1) <= .15, `average: ${A.t.toFixed(1)} s against the Stalker's ${STALKER_HERE[points]} s and the Turtle's ${TURTLE_HERE[points]} s`);
     const heavy = Math.max(A.blow.gnoBite || 0, A.blow.gnoStrike || 0, S.blow.gnoBite || 0, S.blow.gnoStrike || 0); assert.ok(heavy >= .33 && heavy < 1, `its heaviest blow ${(heavy * 100).toFixed(0)}% (two or three fell a build)`);
     for (const R of [S, A]) for (const [k, v] of Object.entries(R.blow) as any) assert.ok(v < 1, `${k} never one-shots (${(v * 100).toFixed(0)}%)`);
     if (A.blow.gnoStones) assert.ok(A.blow.gnoStones < .3, 'a bolt chips');
