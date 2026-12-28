@@ -219,6 +219,7 @@ import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhal
 import { unfolderBounce, unfolderTick, unfolderRiftStep, unfolderSlain } from "./unfolder-hooks.ts"; // the Unfolder (Tim, 2026-12-26): its hooks, thin, one line each
 import { helmetMaterialDrop } from "./boss-helmets.ts"; // the boss helmets' materials on every kill (2026-12-27)
 import { bossMaterialDrop } from "./boss-skins.ts"; // boss materials on every kill, for the crafted armour skins (2026-12-27)
+import { gnomonSwing, gnomonTick, gnomonBoost } from "./gnomon-hooks.ts"; // the Gnomon (2026-12-28): its hooks, thin, one line each
 import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.ts"; // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
 import { BELFRY_GROVE, isBelfryGroveId, parseBelfryGroveId, generateBelfryGroveFloor, generateBelfryGroveAnnex, generateBelfryShrine } from "./belfry-grove.ts"; // the Hollow Grove inside the fallen Belfry (2026-12-27)
 import { restBelfryHulk, layBelfryHulks, groveShrineState, belfryGroveWays, belfryGroveCleared, belfryGroveAct, belfryGroveScale } from "./belfry-grove-hooks.ts"; // its hooks, one line each // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
@@ -12403,6 +12404,7 @@ export class Game {
   // records and charges before and after), never when the weapon refused it. Echo copies, a Shadow Boxing arrival (paid when the
   // charge began) and presses outside the window pass straight through.
   primaryAttack(now = 0, _direction = null, echo = null) {
+    if (!echo) gnomonSwing(this, now); // the Gnomon: a swing in reach of its sun or an hour stone strikes it (gnomon-hooks.ts)
     if (!echo && !this.greatbowEquipped() && !this.moonbeamEquipped()) unfolderBounce(this, now); // the Unfolder shut: a melee blow rings off it and staggers her (unfolder-hooks.ts)
     if (echo || this._shadowArrive || !this.pactOn(now)) return this.primaryAttackCore(now, _direction, echo);
     if (!this.pactAfford(now)) return [];
@@ -15654,7 +15656,7 @@ export class Game {
 
   // Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM): its all-damage share rides every blow of this frame (combat.ts
   // wayfarerDamage) and is put back after it, so nothing outside the frame takes it.
-  update(dt, input, now) { setWayfarerBoost(1 + rhythmAllBonus(rhythmStacks(this))); try { const r = this.updateFrame(dt, input, now); const red = !!(this.landMark?.on && this.landMark.deadly), L = this.tickLandMark(dt, now); if (!red && L?.on && L.deadly && !this.paused) this.rumbleCue("danger"); return r; } finally { setWayfarerBoost(1); this.mechNoteTick(now); } } // LAND_MARK: after the step; PAD_RUMBLE: the red mark appearing
+  update(dt, input, now) { setWayfarerBoost((1 + rhythmAllBonus(rhythmStacks(this))) * gnomonBoost(this)); /* Hour Stone (gnomon-hooks.ts) */ try { const r = this.updateFrame(dt, input, now); const red = !!(this.landMark?.on && this.landMark.deadly), L = this.tickLandMark(dt, now); if (!red && L?.on && L.deadly && !this.paused) this.rumbleCue("danger"); return r; } finally { setWayfarerBoost(1); this.mechNoteTick(now); } } // LAND_MARK: after the step; PAD_RUMBLE: the red mark appearing
   // The suit's changes keep the message line (vehicle-gates.ts MECH_NOTES.hold): a change of save.mech (mechCode) since the last
   // frame, whatever made it (a button, the Pack, a frame's events), holds the note it came with, or mechChangeNote's when it came
   // with none, in front of anything else said for MECH_NOTES.hold seconds (messageLine, read by main.ts; `message` is untouched). Not while the Wayfarer is down: the respawn line says
@@ -16304,6 +16306,7 @@ export class Game {
     if (this.mites) tickMites(this, dt, now); // the Infector Mite (infector-mite.ts): the mites hunt, bite and fade
     tickEchoes(this, dt, now, { x, y });
     skyWhaleTick(this, dt, now); // Payload Bay's rockets (sky-whale-echo.ts)
+    gnomonTick(this, dt, now); // the Gnomon: its broken stones kept on its hunt, its shadow felt next door, Hour Stone rising (gnomon-hooks.ts)
     belfryTick(this, dt, now); // the Wandering Belfry: her jump reaches its yoke; its breaks kept on its hunt; its toll heard next door (belfry-hooks.ts)
     unfolderTick(this, dt, now); // the Unfolder's cage holds her inside its standing walls; Fold's faces stamp (unfolder-hooks.ts)
     skySeaTick(this, now, this._skySeaRef || (this._skySeaRef = () => stalkerBaseVitals(this.save, characterStats(this.save)))); // Thunderbelly and the Aeromantle together: the hatch, the call, the rivals (sky-whale-hooks.ts)

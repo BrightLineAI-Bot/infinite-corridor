@@ -36,6 +36,8 @@ import { UNFOLDER_ATTACKS, UNFOLDER_MOVES, UNFOLDER_KIND } from "./unfolder.ts";
 import { unfolderFrame, installUnfolderKit, resetUnfolderRuntime, unfolderPoseDefaults } from "./unfolder-moves.ts"; // its runtime: its own frame, never the shared brain
 import { BELFRY_ATTACKS, BELFRY_MOVES, BELFRY_KIND } from "./belfry.ts"; // the Wandering Belfry (2026-12-27; the catalogue's W1)
 import { belfryFrame, installBelfryKit, resetBelfryRuntime, belfryPoseDefaults } from "./belfry-moves.ts"; // its runtime: its own frame, never the shared brain
+import { GNOMON_ATTACKS, GNOMON_MOVES, GNOMON_KIND } from "./gnomon.ts"; // the Gnomon (2026-12-28; the catalogue's W7)
+import { gnomonFrame, installGnomonKit, resetGnomonRuntime, gnomonPoseDefaults } from "./gnomon-moves.ts"; // its runtime: its own frame, never the shared brain
 import { OCTO_ATTACKS, OCTO_MOVES, OCTO_NAME } from "./great-octopus.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
 export { OCTO_KIND as AEROMANTLE_KIND } from "./great-octopus.ts"; // its kind, for modules that name it by this word (bestiary-lore.ts)
 import { OCTO_START, OCTO_RUN, installOctopusKit, octoFrame, octoTick, octoCan, octoVector, resetOctoRuntime, octoPoseDefaults, octoEndAttack } from "./octopus-moves.ts"; // its runtime
@@ -404,6 +406,7 @@ export const ATTACK_MODULES = {
   ...SKY_WHALE_ATTACKS, // Thunderbelly (sky-whale.ts; its own frame runs them: sky-whale-moves.ts)
   ...UNFOLDER_ATTACKS, // the Unfolder (unfolder.ts; its own frame runs them: unfolder-moves.ts)
   ...BELFRY_ATTACKS, // the Wandering Belfry (belfry.ts; its own frame runs them: belfry-moves.ts)
+  ...GNOMON_ATTACKS, // the Gnomon (gnomon.ts; its own frame runs them: gnomon-moves.ts)
   ...OCTO_ATTACKS, // the Aeromantle (great-octopus.ts; every other number is in OCTO)
   ...LEMUR_ATTACKS, // the lemurs (lemurs.ts; every other number is in LEMUR)
   ...ANGEL_ATTACKS, // the Skylands' angels (sky-angels.ts; every other number is in SKY_ANGELS)
@@ -1432,6 +1435,15 @@ export const MONSTER_PACK = {
     palette: ["#cdbfa3", "#8d7f69", "#b0773a", "#ffd47a"], render: "belfry", tags: ["beast", "construct"],
     lore: "A cathedral bell-tower that walks. It stands on four legs of stacked dressed stone, buttressed like a church wall; on them rides a square nave with two tiers of arched windows lit from within, a door at its front like a mouth, and a belfry cage above with one great bronze bell hung from a timber yoke, and a slate spire over all. It walks the land ringing for a congregation that never comes. Its bell rolls rings of sound along the ground, its shaking sheds dressed stones, its windows loose pale bolts, and its door draws the unwary in to be rung. Each leg can be broken; break two, or wound it badly, and it kneels and swings its bell on a chain.",
   },
+  // The Gnomon (2026-12-28; gnomon.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.gnomon), never an ordinary creature
+  // (prototypeOnly, unique); its Echo, Hour Stone, is its world-beast id's (echoes.ts ECHOES.gnomon), not the pack's.
+  gnomon: {
+    id: "gnomon", prototypeOnly: true, noEcho: true, name: "The Gnomon", epithet: "The Hand That Counts", unique: true,
+    stats: [420, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "walk", brain: "artillery",
+    attacks: [...GNOMON_MOVES], bossAttacks: [],
+    palette: ["#1d1b22", "#3a3540", "#ffcf6a", "#fff3cf"], render: "gnomon", tags: ["beast", "construct"],
+    lore: "A sundial the size of a tower: a black blade of stone leaning out of a ring of dial-marks, twelve squat hour stones standing round it, and circling it, low and fierce, a small sun it holds captive. Its shadow is the weapon. It sweeps the ground like the hand of a clock, and whoever lingers in it is counted: five, and the dark bites. It slams its blade down along its own shadow, calls the sun overhead to burn its foot clear, and hides it behind the blade to bring a midnight with one keyhole of light. Struck, its sun flinches and the clock stops; hurt badly, a second sun tears free and turns the other way.",
+  },
   pachy: {
     id: "pachy", name: "The Pachydomus", epithet: "The Dome That Waits", unique: true,
     stats: [360, 18, 0], form: { scale: 1.8 }, sizeClass: "huge", movement: "walk", brain: "restless",
@@ -1601,6 +1613,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === SKY_WHALE_KIND ? whalePoseDefaults() : {}),
     ...(kind === UNFOLDER_KIND ? unfolderPoseDefaults() : {}),
     ...(kind === BELFRY_KIND ? belfryPoseDefaults() : {}),
+    ...(kind === GNOMON_KIND ? gnomonPoseDefaults() : {}),
     ...(kind === "greatOctopus" ? octoPoseDefaults() : {}),
     ...(kind === "lemur" ? lemurPoseDefaults() : {}),
     ...(kind === "sunTitan" ? sunPoseDefaults() : {}),
@@ -1667,6 +1680,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === "greatOctopus") resetOctoRuntime(enemy); // the Aeromantle: no move or hold resumes; aloft it stays aloft; an ink cloud burns on
   if (isBruiserKin(enemy)) resetBruiserRuntime(enemy); // the Foundry Bailiffs: no move, hold or relay resumes; rounds, grenades and the sentry carry on
   if (enemy.kind === UNFOLDER_KIND) resetUnfolderRuntime(enemy); // the Unfolder: no move resumes; it closes and drifts; its marks, lines and walls go
+  if (enemy.kind === GNOMON_KIND) resetGnomonRuntime(enemy); // the Gnomon: no move or bite resumes; Umbra spent; its broken stones and Two Suns are kept
   if (enemy.kind === BELFRY_KIND) resetBelfryRuntime(enemy); // the Wandering Belfry: no move or hold resumes; its rings, bolts and stones go; its broken parts are kept
   if (enemy.kind === SKY_WHALE_KIND) resetWhaleRuntime(enemy); // Thunderbelly: no move resumes; it cruises (a sag climbs out); rockets, bombs and clouds carry on
   if (enemy.kind === "kingCobra") resetCobraRuntime(enemy); // the King Cobra: no move or hazard resumes; whatever it held is let go
@@ -5831,6 +5845,7 @@ export function updatePackMonster(e, w) {
   if (e.hitchHeld && hitchHolds(e, w.enemies)) return; // a host in the Hitchcrown's Crowned Lunge: the crown drives it (hitchcrown.ts)
   if (isLemur(e) && lemurFrame(e, s, w)) return; // the lemurs: their pools, limbs in the air and borrowed limbs' clocks (lemur-moves.ts)
   if (e.kind === UNFOLDER_KIND && unfolderFrame(e, s, w)) return; // the Unfolder: its drift, shell, moves and pools, all its own (unfolder-moves.ts); a retreat goes on to fleeStep
+  if (e.kind === GNOMON_KIND && gnomonFrame(e, s, w)) return; // the Gnomon: its suns, shadow, Umbra, moves and pools, all its own (gnomon-moves.ts); a retreat goes on to fleeStep
   if (e.kind === BELFRY_KIND && belfryFrame(e, s, w)) return; // the Wandering Belfry: its walk, parts, moves and pools, all its own (belfry-moves.ts); a retreat goes on to fleeStep
   if (e.kind === SKY_WHALE_KIND && whaleFrame(e, s, w)) return; // Thunderbelly: its flight, panels, moves and pools, all its own (sky-whale-moves.ts); a retreat goes on to fleeStep
   if (e.kind === "greatOctopus" && octoFrame(e, s, w)) return; // the Aeromantle: its medium, altitude, pools, the hold's guard, the hatch entry (octopus-moves.ts)
@@ -6791,6 +6806,7 @@ installLemurKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLeng
 installAngelKit({ bodyRadius, damageOf, rayLength }); // the Skylands' angels (sky-angels.ts)
 installWhaleKit({ damageOf, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // Thunderbelly (sky-whale-moves.ts)
 installUnfolderKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Unfolder (unfolder-moves.ts): the world-boss pacing stretches its wind-ups
+installGnomonKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Gnomon (gnomon-moves.ts) likewise
 installBelfryKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Wandering Belfry (belfry-moves.ts) likewise
 installBruiserKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Foundry Bailiffs (bruiser-moves.ts) likewise
 installOctopusKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Aeromantle (octopus-moves.ts) likewise

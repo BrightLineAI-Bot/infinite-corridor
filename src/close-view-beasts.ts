@@ -40,6 +40,7 @@ import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS
 import { createWhaleTrack, sampleWhale, whaleMesh, WHALE_CV } from "./close-view-beast-sky-whale.ts"; // Thunderbelly (Tim, 2026-12-18)
 import { createHostTrack, sampleHost, hostMesh, HOST_CV_KINDS } from "./close-view-beast-host.ts"; // the Skylands' host (2026-12-26)
 import { createUnfolderTrack, sampleUnfolder, unfolderMesh, UNFOLDER_CV } from "./close-view-beast-unfolder.ts"; // the Unfolder (Tim, 2026-12-26)
+import { createGnomonTrack, sampleGnomon, gnomonMesh } from "./close-view-beast-gnomon.ts"; // the Gnomon (2026-12-28)
 import { createBelfryTrack, sampleBelfry, belfryMesh } from "./close-view-beast-belfry.ts"; // the Wandering Belfry (2026-12-27)
 
 // A beast in your section is always in sight (Tim, 2026-11-14: "when you're in Close View, the world bosses should always be
@@ -181,6 +182,8 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   unfolder: Object.freeze({ mesh: (tier) => unfolderMesh(tier), createTrack: createUnfolderTrack, sample: sampleUnfolder, get scale() { return UNFOLDER_CV.closeViewScale; } }),
   // the Wandering Belfry: 21 root bones laid from its shared pose (belfry-rig.ts); its presentation scale is in its sample. A world beast.
   belfry: Object.freeze({ mesh: (tier) => belfryMesh(tier), createTrack: createBelfryTrack, sample: sampleBelfry }),
+  // the Gnomon: its shaft and blade, two suns, its plinth and twelve hour stones, root bones laid from its shared pose (gnomon-rig.ts). A world beast.
+  gnomon: Object.freeze({ mesh: (tier) => gnomonMesh(tier), createTrack: createGnomonTrack, sample: sampleGnomon }),
   gauntDuelist: duelistBody(sampleDuelist),
   gauntCutthroat: duelistBody(sampleDuelist),
   gauntLongarm: duelistBody(sampleDuelist),
