@@ -44,6 +44,8 @@ import { KEEL_ATTACKS, KEEL_MOVES, KEEL_KIND } from "./lodestar-keel.ts"; // the
 import { keelFrame, installKeelKit, resetKeelRuntime, keelPoseDefaults } from "./lodestar-keel-moves.ts"; // its runtime: its own frame, never the shared brain
 import { ERRATA_ATTACKS, ERRATA_MOVES, ERRATA_KIND } from "./errata.ts"; // the Errata (2026-12-28; the catalogue's W3)
 import { errataFrame, installErrataKit, resetErrataRuntime, errataPoseDefaults } from "./errata-moves.ts"; // its runtime: its own frame, never the shared brain
+import { STORMWHEEL_ATTACKS, STORMWHEEL_MOVES, STORMWHEEL_KIND } from "./stormwheel.ts"; // the Stormwheel (2026-12-28; the catalogue's W2)
+import { stormwheelFrame, installStormwheelKit, resetStormwheelRuntime, stormwheelPoseDefaults } from "./stormwheel-moves.ts"; // its runtime: its own frame, never the shared brain
 import { OCTO_ATTACKS, OCTO_MOVES, OCTO_NAME } from "./great-octopus.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
 export { OCTO_KIND as AEROMANTLE_KIND } from "./great-octopus.ts"; // its kind, for modules that name it by this word (bestiary-lore.ts)
 import { OCTO_START, OCTO_RUN, installOctopusKit, octoFrame, octoTick, octoCan, octoVector, resetOctoRuntime, octoPoseDefaults, octoEndAttack } from "./octopus-moves.ts"; // its runtime
@@ -417,6 +419,7 @@ export const ATTACK_MODULES = {
   ...GNOMON_ATTACKS, // the Gnomon (gnomon.ts; its own frame runs them: gnomon-moves.ts)
   ...KEEL_ATTACKS, // the Lodestar Keel (lodestar-keel.ts; its own frame runs them: lodestar-keel-moves.ts)
   ...ERRATA_ATTACKS, // the Errata (errata.ts; its own frame runs them: errata-moves.ts)
+  ...STORMWHEEL_ATTACKS, // the Stormwheel (stormwheel.ts; its own frame runs them: stormwheel-moves.ts)
   ...OCTO_ATTACKS, // the Aeromantle (great-octopus.ts; every other number is in OCTO)
   ...LEMUR_ATTACKS, // the lemurs (lemurs.ts; every other number is in LEMUR)
   ...ANGEL_ATTACKS, // the Skylands' angels (sky-angels.ts; every other number is in SKY_ANGELS)
@@ -1489,6 +1492,15 @@ export const MONSTER_PACK = {
     palette: ["#efe6cf", "#ad9f80", "#141626", "#f4c95a"], render: "errata", tags: ["beast", "flier", "construct"],
     lore: "A storm of torn pages from books nobody finished, blowing against the wind. It folds itself into what it needs: a hand to slap, blades to cut, a wall to close, a great face to read you by. Somewhere inside the storm one page is gilt at the edge, and that one is the creature; the rest are only what it has read. At half its pages tear away and scribble on the ground in ink.",
   },
+  // The Stormwheel (2026-12-28; stormwheel.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.stormwheel), never an ordinary
+  // creature (prototypeOnly, unique); its Echo, Eyewall, is its world-beast id's (echoes.ts ECHOES.stormwheel), not the pack's.
+  stormwheel: {
+    id: "stormwheel", prototypeOnly: true, noEcho: true, name: "The Stormwheel", epithet: "The Calm That Hunts", unique: true,
+    stats: [400, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "fly", brain: "artillery",
+    attacks: [...STORMWHEEL_MOVES], bossAttacks: [],
+    palette: ["#2c3340", "#5d6a7c", "#9fd8ff", "#eaf7ff"], render: "stormwheel", tags: ["beast", "flier", "elemental"],
+    lore: "A storm that has learned to want something. A ring of black cloud fourteen paces across turns slowly over the land, rain sheeting from it, and in its middle is a calm circle of clear sky that drifts at a walk. In the calm hangs its heart: a faceted core of blue ice the size of a cart wheel, six hailstones circling it like moons. Outside the calm the rain soaks you and the lightning comes looking for you; inside it the heart flings its hail, drops funnels of cloud and heaves the whole eye aside in a gust. Hurt badly, the ring draws in tight and the heart sinks to the ground.",
+  },
   // The Gnomon (2026-12-28; gnomon.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.gnomon), never an ordinary creature
   // (prototypeOnly, unique); its Echo, Hour Stone, is its world-beast id's (echoes.ts ECHOES.gnomon), not the pack's.
   gnomon: {
@@ -1672,6 +1684,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === GNOMON_KIND ? gnomonPoseDefaults() : {}),
     ...(kind === KEEL_KIND ? keelPoseDefaults() : {}),
     ...(kind === ERRATA_KIND ? errataPoseDefaults() : {}),
+    ...(kind === STORMWHEEL_KIND ? stormwheelPoseDefaults() : {}),
     ...(kind === "greatOctopus" ? octoPoseDefaults() : {}),
     ...(kind === "lemur" ? lemurPoseDefaults() : {}),
     ...(kind === "sunTitan" ? sunPoseDefaults() : {}),
@@ -1740,6 +1753,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === "greatOctopus") resetOctoRuntime(enemy); // the Aeromantle: no move or hold resumes; aloft it stays aloft; an ink cloud burns on
   if (isBruiserKin(enemy)) resetBruiserRuntime(enemy); // the Foundry Bailiffs: no move, hold or relay resumes; rounds, grenades and the sentry carry on
   if (enemy.kind === UNFOLDER_KIND) resetUnfolderRuntime(enemy); // the Unfolder: no move resumes; it closes and drifts; its marks, lines and walls go
+  if (enemy.kind === STORMWHEEL_KIND) resetStormwheelRuntime(enemy); // the Stormwheel: no move or strike resumes; its marks, strikes and hail go; her Soak dries; its broken hailstones and The Eye Closes are kept
   if (enemy.kind === GNOMON_KIND) resetGnomonRuntime(enemy); // the Gnomon: no move or bite resumes; Umbra spent; its broken stones and Two Suns are kept
   if (enemy.kind === ERRATA_KIND) resetErrataRuntime(enemy); // the Errata: no move resumes; its marks and ink go, the Mark fades; its Rewrites and Marginalia stay
   if (enemy.kind === KEEL_KIND) resetKeelRuntime(enemy); // the Lodestar Keel: no move resumes; it hangs and drifts; its boulders, thorns and marks go; the slope rights itself
@@ -5911,6 +5925,7 @@ export function updatePackMonster(e, w) {
   if (e.hitchHeld && hitchHolds(e, w.enemies)) return; // a host in the Hitchcrown's Crowned Lunge: the crown drives it (hitchcrown.ts)
   if (isLemur(e) && lemurFrame(e, s, w)) return; // the lemurs: their pools, limbs in the air and borrowed limbs' clocks (lemur-moves.ts)
   if (e.kind === UNFOLDER_KIND && unfolderFrame(e, s, w)) return; // the Unfolder: its drift, shell, moves and pools, all its own (unfolder-moves.ts); a retreat goes on to fleeStep
+  if (e.kind === STORMWHEEL_KIND && stormwheelFrame(e, s, w)) return; // the Stormwheel: its eye, heart, storm, moves and pools, all its own (stormwheel-moves.ts); a retreat goes on to fleeStep
   if (e.kind === GNOMON_KIND && gnomonFrame(e, s, w)) return; // the Gnomon: its suns, shadow, Umbra, moves and pools, all its own (gnomon-moves.ts); a retreat goes on to fleeStep
   if (e.kind === ERRATA_KIND && errataFrame(e, s, w)) return; // the Errata: its swarm, page, moves and pools, all its own (errata-moves.ts); a retreat scatters it (fleeStep fades it)
   if (e.kind === KEEL_KIND && keelFrame(e, s, w)) return; // the Lodestar Keel: its drift, slope, moves and pools, all its own (lodestar-keel-moves.ts); a retreat goes on to fleeStep
@@ -6874,6 +6889,7 @@ installLemurKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLeng
 installAngelKit({ bodyRadius, damageOf, rayLength }); // the Skylands' angels (sky-angels.ts)
 installWhaleKit({ damageOf, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // Thunderbelly (sky-whale-moves.ts)
 installUnfolderKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Unfolder (unfolder-moves.ts): the world-boss pacing stretches its wind-ups
+installStormwheelKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Stormwheel (stormwheel-moves.ts) likewise
 installGnomonKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Gnomon (gnomon-moves.ts) likewise
 installBelfryKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Wandering Belfry (belfry-moves.ts) likewise
 installErrataKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Errata (errata-moves.ts) likewise

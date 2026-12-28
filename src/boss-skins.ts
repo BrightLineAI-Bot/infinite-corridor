@@ -19,6 +19,7 @@ import { isKite } from './kitefather.ts';
 import { isGnomon } from './gnomon.ts';
 import { isKeel, KEEL_MATERIAL } from './lodestar-keel.ts';
 import { isErrata, ERRATA_MATERIAL } from './errata.ts';
+import { isStormwheel } from './stormwheel.ts';
 import { cosmetic, ownsSkin, grantSkin, wearSkin } from './cosmetics.ts';
 import { cosmeticGateOpen, cosmeticGateLabel } from './cosmetic-gate.ts';
 
@@ -47,10 +48,14 @@ export const BOSS_MATERIALS = Object.freeze({
   lodeIron: Object.freeze({ boss: 'lodestarKeel', name: KEEL_MATERIAL.name, word: KEEL_MATERIAL.word, every: KEEL_MATERIAL.every, first: KEEL_MATERIAL.first, pending: KEEL_MATERIAL.pending, text: KEEL_MATERIAL.text }),
   // the Errata (2026-12-28; the catalogue's W3): one on the first kill and one on every kill after (errata.ts ERRATA_MATERIAL); `pending`: no skin yet
   giltLeaf: Object.freeze({ boss: 'errata', name: ERRATA_MATERIAL.name, word: ERRATA_MATERIAL.word, every: ERRATA_MATERIAL.every, first: ERRATA_MATERIAL.first, pending: ERRATA_MATERIAL.pending, text: ERRATA_MATERIAL.text }),
+  // the Stormwheel (2026-12-28; the catalogue's W2: "a Hailheart Shard relic drop on the first kill"): one on the first kill and one on
+  // every kill after; `pending`: no skin is made from it yet (a later cosmetics pass adds its recipe); it waits in the Pack until then
+  hailheartShard: Object.freeze({ boss: 'stormwheel', name: 'Hailheart Shard', word: 'hailheart shard', every: 1, first: 1, pending: true,
+    text: 'A Hailheart Shard: a facet of blue ice from the storm\'s heart. It never melts, and it is always wet to the touch.' }),
 });
-const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['wallwright', (e) => !!e?.wallwright || isWall(e)], ['kitefather', (e) => !!e?.kitefather || isKite(e)], ['gnomon', isGnomon], ['lodestarKeel', isKeel], ['errata', isErrata]]);
+const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['wallwright', (e) => !!e?.wallwright || isWall(e)], ['kitefather', (e) => !!e?.kitefather || isKite(e)], ['gnomon', isGnomon], ['lodestarKeel', isKeel], ['errata', isErrata], ['stormwheel', isStormwheel]]);
 const MATERIAL_OF = Object.freeze(Object.fromEntries(Object.entries(BOSS_MATERIALS).map(([k, m]) => [m.boss, k])));
-const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', wallwright: 'THE WALLWRIGHT IS LEVELLED', kitefather: 'THE KITEFATHER IS GROUNDED', gnomon: 'THE GNOMON\'S SUN GOES OUT', lodestarKeel: 'THE LODESTAR KEEL COMES TO REST', errata: 'THE ERRATA IS STRUCK OUT' });
+const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', wallwright: 'THE WALLWRIGHT IS LEVELLED', kitefather: 'THE KITEFATHER IS GROUNDED', gnomon: 'THE GNOMON\'S SUN GOES OUT', lodestarKeel: 'THE LODESTAR KEEL COMES TO REST', errata: 'THE ERRATA IS STRUCK OUT', stormwheel: 'THE HAILHEART SHATTERS' });
 
 // The recipes: the boss's own material (`boss`) and the common ones beside it, by save.materials key.
 export const BOSS_SKIN_RECIPES = Object.freeze({

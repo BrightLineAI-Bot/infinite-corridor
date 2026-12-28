@@ -120,6 +120,7 @@ export const BOSS_THEMES = {
   "greatOctopus:sea": "farAboveTheTideSea", "greatOctopus:sky": "farAboveTheTideAloft",
   unfolder: "foldedSquare", /* the Unfolder (Tim, 2026-12-26): The Folded Square */
   belfry: "emptyCongregation", /* the Wandering Belfry (2026-12-27): The Empty Congregation */
+  stormwheel: "eyeOfTheWheel", /* the Stormwheel (2026-12-28): The Calm That Hunts */
   gnomon: "longShadow", /* the Gnomon (2026-12-28): The Hand That Counts */
   lodestarKeel: "leaningGround", /* the Lodestar Keel (2026-12-28): The Leaning Ground */
   errata: "unreadPages", /* the Errata (2026-12-28): Corrections */

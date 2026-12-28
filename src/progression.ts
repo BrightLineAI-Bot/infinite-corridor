@@ -388,6 +388,8 @@ const ECHO_HINTS = {
   // The Wandering Belfry (2026-12-27; belfry.ts VESPER): its first fall.
   belfry: "Vesper: every fourth dodge rings a bell at your feet, striking and staggering the foes round you.",
   // The Gnomon (2026-12-28; gnomon.ts HOUR_STONE): its first fall.
+  // The Stormwheel (2026-12-28; stormwheel.ts EYEWALL): its first fall.
+  stormwheel: "Eyewall: after a dodge, a calm ring round you halves the damage of shots and other ranged blows for two seconds.",
   gnomon: "Hour Stone: every twelve seconds a stone rises under you; standing near it, your damage is 15% higher.",
   // The Errata (2026-12-28; errata.ts ERRATUM): its first fall.
   errata: "Erratum: once every twenty seconds a blow that would fell you is struck out; you stand at 1 health, pushed clear.",

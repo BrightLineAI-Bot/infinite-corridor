@@ -1390,6 +1390,29 @@ BOSS_SONGS.unreadPages = {
   dark: { shade: .35, sub: .6, shadow: [1], skip: .15, sag: .22, beat: .7 },
   mix: { bed: .8, groove: .75, motion: .8, lead: .85 }, echo: .4, reverb: .65,
 };
+// The Stormwheel (2026-12-28; the catalogue's W2): a storm with a calm at its heart that drifts at a walk. D Dorian at a driving 80:
+// the strings saw a turning ostinato (the ring of cloud going round), bells ring high and still over it (the calm), and the cello and
+// horn haul a long figure that keeps lurching a beat early, the eye heaved aside by the wind. Overt: the timpani roll like thunder under
+// every phrase, and a frame drum rattles the rain.
+BOSS_SONGS.eyeOfTheWheel = {
+  id: "eyeOfTheWheel", name: "The Calm That Hunts", mood: "a storm turning round a calm, rain and thunder outside it, a cold heart in it",
+  bpm: 80, swing: 0, root: 50, mode: "dorian", leadOct: 0, pedal: true, boss: true, intensityFloor: .5,
+  pad: "strings", arp: "bell", leads: ["horn", "cello", "strings", "flute"], arpOct: 1,
+  chords: ["1", "7", "4", "7", "1", "4", "3", "5"],
+  bass: { calm: [[0, "R", 8], [8, "5", 8]], combat: [[0, "R", 2], [2, "R", 2], [4, "5", 4], [8, "R", 2], [10, "8", 2], [12, "5", 4]] },
+  drums: { calm: { timp: "X.......x.......", frame: "x.x.x.x.x.x.x.x." }, combat: { timp: "X..x....X..x..xx", frame: "xxxxxxxxxxxxxxxx", tom: "....o.......o.o." }, drive: { timp: "X.xX.xX.X.xX.xXx", tom: "o.o.o.o.o.o.oooo", frame: "xxxxxxxxxxxxxxxx" } },
+  arps: { calm: "0.......2.......", busy: "0...2...1...3..." },
+  motifs: {
+    a: [[0, 0, 4], [4, 2, 2], [6, 4, 6], [12, 2, 4], [16, 1, 8], [24, 3, 8]],
+    a2: [[0, 3, 4], [4, 5, 2], [6, 0, 6], [12, 5, 4], [16, 6, 8], [24, 1, 8]],
+    b: [[0, 4, 6], [6, 2, 2], [8, 0, 8], [16, 3, 8], [24, 5, 8]],
+    c: [[0, 2, 2], [2, 2, 2], [4, 4, 4], [8, 6, 4], [12, 4, 4], [16, 4, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dark: { shade: .3, sub: .7, lurch: "X.....X.........", drop: 1, shadow: [2] },
+  mix: { bed: .8, groove: .95, motion: .85, lead: .9 }, echo: .3, reverb: .75,
+};
 // The Aeromantle (Tim, 2026-12-18: the same brief; "slithering, eerie and grand"): C# Phrygian. Low strings churn a 3+3+2 figure, a cello
 // crawls the melody up and down by half and whole steps, the choir and a trembling string pad open out grandly over it, and a dulcimer
 // turns like water. Understated: a shadow a half-step over each chord, two drone voices beating, held notes that sag, an "oh" choir.
@@ -1801,6 +1824,8 @@ export const LINER_NOTES = [
     story: "Measured and square, four bars of four and never a step out of line. A bell and a harpsichord lay out the grid, the horn states a plain four-note figure and the cello answers it back to front, as a face folds back on its hinge, and the strings and choir open out wide when it does. Under it something heavy is set down on every beat, and before each cadence the music hangs for a moment, the way the net hangs before it slams." },
   { id: "emptyCongregation", beast: "The Wandering Belfry", title: "The Empty Congregation", moment: "A bell ringing where there is no tower, and then the tower coming over the rise", feel: "awe", menace: "overt",
     story: "A hymn with nobody singing it. A bell strikes the hour and lets it ring out, the choir holds chords that keep reaching for home and never arrive, and a horn and a cello trade a slow four-step figure, each note a stone foot set down. The drums tread with it, heavy on every beat, and before each phrase closes the music stops for a breath, the way a bell hangs between one stroke and the next." },
+  { id: "eyeOfTheWheel", beast: "The Stormwheel", title: "The Calm That Hunts", moment: "A ring of black cloud turning over the land, and a circle of clear sky in its middle that follows you", feel: "urgent", menace: "overt",
+    story: "Rain and thunder all round, and one still place in the middle of it. The strings go round and round like the ring of cloud, and high bells ring over them, small and clear, the calm. Under it all the cello and the horn haul a long figure that keeps lurching a beat early, the way the eye heaves aside in the wind, and the timpani roll like thunder under every phrase." },
   { id: "longShadow", beast: "The Gnomon", title: "The Hand That Counts", moment: "A shadow on the ground that turns the wrong way against the sun", feel: "awe", menace: "overt",
     story: "A clock you are standing inside. A harpsichord ticks the seconds, and a horn and a dulcimer climb five steps and stop, five counts and then the bite. The choir holds a bright chord and a cello keeps pulling it down a half step, the light giving way to the dark and coming back. The drums strike once a bar, like an hour, and before each phrase ends everything falls silent for a beat, the way the shadow closes before it bites." },
   { id: "leaningGround", beast: "The Lodestar Keel", title: "The Leaning Ground", moment: "The ground tipping toward the mountain that hangs over it", feel: "awe", menace: "overt",
