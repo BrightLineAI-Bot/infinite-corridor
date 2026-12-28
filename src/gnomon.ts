@@ -33,7 +33,7 @@ export const isGnomon = (e) => e?.kind === GNOMON_KIND;
 // GNOMON.taken.light, so the fight is about the Belfry's); its blows the shared beast calibration times each move's `damage`.
 export const GNOMON_PROFILE = Object.freeze({
   kind: GNOMON_KIND, name: GNOMON_NAME, chance: 0, minDepth: 8, cooldownSlain: 28, cooldownEscaped: 30,
-  hitsToKill: 236, hpPerLevel: 105, damageShare: .24, speed: 1, attackGap: .3, staggerResistance: 1, rewardMarks: 225, rewardPerLevel: 22,
+  hitsToKill: 140, hpPerLevel: 62, damageShare: .24, speed: 1, attackGap: .3, staggerResistance: 1, rewardMarks: 225, rewardPerLevel: 22,
   home: "dunes", retreatMoves: "through",
   flee: "The Gnomon's sun dims and slows. The obelisk tilts, and its whole dial slides away over the ground toward the Dune Sea, its shadow dragging after it.",
   homeLine: "Out on the Dune Sea the light goes long and red, and the Gnomon sinks into the sand blade first, its hour stones after it one by one, until only the shadow is left, and then the dusk takes that too.",
@@ -99,6 +99,10 @@ export const GNOMON = Object.freeze({
   hand: Object.freeze({ after: 9, side: 2.6, radius: 2.5, push: 2.2, right: 1.3, keep: .35, alt: 13 }),
   // off-kilter (a tier's tilt not yet righted): it rages, its wind-ups `windup` as long and its waits `gap` as long, pulsing red
   rage: Object.freeze({ windup: .82, gap: .65, pulse: 2.6 }),
+  // Full Boss II's toughness (2026-12-28, "above the Stalker"): a world-beast Gnomon's health is its row's (GNOMON_PROFILE, so the Questing
+  // Beast's dominance over every row, questing-beast.ts tuneQuestingBeast, is untouched) times `toughness`, once, on its first frame
+  // (e.gnoTough; its hunt's share of health is kept). Measured: an average build needs longer than for the Stalker in the same duel.
+  toughness: 1.69,
   // with all twelve stones broken it is near death: its health falls to `near` of its most at once (never killed by it)
   near: .1,
   text: Object.freeze({

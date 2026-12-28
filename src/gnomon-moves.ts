@@ -20,7 +20,7 @@
 // e.gnoHandX / e.gnoHandY with e.gnoHandUp (0..1 righting), e.gnoUmbra (her stacks), e.gnoStall (s the clock stands), e.gnoLight (she
 // stands in the light), e.gnoWalk (0..1 sliding), e.gnoMove.
 import { hashSeed } from "./random.ts";
-import { GNOMON, UMBRA, GNOMON_ATTACKS, GNOMON_CAPS, GNOMON_CHOSEN, GNOMON_TIERS, HOURS, HOUR_KINDS, HOUR_STRIKES, gnomonTierOf, isGnomon } from "./gnomon.ts";
+import { GNOMON, GNOMON_ID, UMBRA, GNOMON_ATTACKS, GNOMON_CAPS, GNOMON_CHOSEN, GNOMON_TIERS, HOURS, HOUR_KINDS, HOUR_STRIKES, gnomonTierOf, isGnomon } from "./gnomon.ts";
 
 const TAU = Math.PI * 2, U = GNOMON, A_ = (id) => GNOMON_ATTACKS[id], HS = HOUR_STRIKES;
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -145,6 +145,7 @@ export function gnomonFrame(e, s, w) {
   if (!Number.isFinite(e.gnoSunA)) Object.assign(e, gnomonPoseDefaults());
   if (!Number.isFinite(e.gnoLeanA)) e.gnoLeanA = (hashSeed(`${e.id}:gno:lean`) % 360) * Math.PI / 180;
   if (!(Number(e.bodyRadius) >= U.radius)) e.bodyRadius = U.radius; cracksOf(e);
+  if (!e.gnoTough && e.worldBeast === GNOMON_ID && e.maxHp > 0) { e.gnoTough = U.toughness; e.maxHp = Math.round(e.maxHp * U.toughness); e.hp = Math.round((Number(e.hp) || 0) * U.toughness); r.hpLast = e.hp; } // Full Boss II: its toughness, once (its share of health kept)
   // its tier, from its broken stones (a load or a pursuit is in the same tier); its tilt eases toward the tier's (the hand's righting keeps less)
   const tier = gnomonTierOf(brokenCount(e)); e.gnoTier = tier; if (r.tier !== tier) { r.tier = tier; }
   if (!r.move || r.move !== "gnoHand" || r.phase !== "recover") e.gnoTilt = ease(e.gnoTilt, tiltTarget(e), dt * 1.6);
@@ -187,11 +188,12 @@ export function gnomonFrame(e, s, w) {
   e.gnoMove = r.move; return true;
 }
 function wake(e, w) { if (!e.aggro && w.player.hp > 0 && hyp(w.player.x - e.x, w.player.y - e.y) <= U.sight) e.aggro = true; return !!e.aggro; }
-// One step of its walk: toward a hashed spot `near`..`far` from her (a new one every `every` s), its foot kept `margin` inside the
+// One step of its walk: toward a hashed spot `near`..`far` from her, east or west of her and a little south (its blade rises past her
+// in view; a new spot every `every` s), its foot kept `margin` inside the
 // section, never onto a shut tile, never into her. True when it moved.
 function walkStep(e, r, w, p, dt) {
   const W = U.walk, size = Number(w.width) || U.dial.size, lo = Math.min(W.margin, size / 2), hi = Math.max(lo, size - 1 - W.margin), Wk = r.walk;
-  Wk.t -= dt; if (Wk.t <= 0 || !Number.isFinite(Wk.x)) { Wk.t = W.every; Wk.n++; const a = frac(`${e.id}:gno:walk:${Wk.n}`) * TAU, d = W.near + (W.far - W.near) * frac(`${e.id}:gno:walkR:${Wk.n}`);
+  Wk.t -= dt; if (Wk.t <= 0 || !Number.isFinite(Wk.x)) { Wk.t = W.every; Wk.n++; const k = frac(`${e.id}:gno:walk:${Wk.n}`), a = (k < .5 ? -.1 + k * .8 : .7 + (k - .5) * .8) * Math.PI, /* beside her, a little to the south: its blade rises past her, in view */ d = W.near + (W.far - W.near) * frac(`${e.id}:gno:walkR:${Wk.n}`);
     Wk.x = clamp(p.x + Math.cos(a) * d, lo, hi); Wk.y = clamp(p.y + Math.sin(a) * d, lo, hi); }
   const dx = Wk.x - e.x, dy = Wk.y - e.y, m = hyp(dx, dy); if (m <= W.arrive) return false;
   const step = Math.min(m, W.speed * dt), nx = e.x + dx / m * step, ny = e.y + dy / m * step;
