@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1491 (this merge, #PR); production serves `r1485-bec67714fe03`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1491 (this merge, #1169); production serves `r1485-bec67714fe03`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1491 | Claude | claude/kitefather / #PR | The Kitefather mid-boss, its Tether Echo and Kite Silk | Merged (#PR); preview follows. |
+| 1491 | Claude | claude/kitefather / #1169 | The Kitefather mid-boss, its Tether Echo and Kite Silk | Merged (#1169); preview follows. |
 | 1490 | Claude | claude/wayglass-repair / #1168 | Wayglass repair; every Wayglass on the Atlas at any zoom | Merged (#1168); preview follows. |
 | 1489 | Claude | claude/canopy-rework / #1167 | Great-tree canopy, aim taps, climbing everywhere, river wading, fallen Belfry | Merged (#1167); preview follows. |
 | 1488 | Claude | claude/moon-forestroke / #1166 | Moon Phase exempt from the death drain; Forestroke fills its gauge | Merged (#1166); preview follows. |
