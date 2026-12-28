@@ -47,7 +47,7 @@ test('two Lattice passives: Movement Mastery in General, God Hand among the tool
   assert.ok(GENERAL_FIELD_KEYS.includes(M.key)); assert.equal(TOOL_FORMS['god-hand'].name, F.name); assert.ok(TOOL_FORM_KEYS.includes(F.key));
   assert.equal(fieldForm(M.key).text, MASTERY_TEXT.mastery); assert.equal(fieldForm(F.key).text, MASTERY_TEXT.godHand);
   const groups = latticePassiveGroups(); assert.ok(groups.find((q) => q.id === 'general').keys.includes(M.key)); assert.ok(groups.find((q) => q.id === 'tools').keys.includes(F.key));
-  assert.ok(Object.isFrozen(M) && Object.isFrozen(F)); assert.deepEqual([...M.order], ['smite', 'storm', 'refrain', 'hunt', 'blood', 'lava', 'moon', 'star', 'cannon', 'hawk', 'ballast', 'cripple', 'pull']);
+  assert.ok(Object.isFrozen(M) && Object.isFrozen(F)); assert.deepEqual([...M.order], ['smite', 'storm', 'refrain', 'hunt', 'blood', 'lava', 'moon', 'star', 'herald', 'cannon', 'hawk', 'ballast', 'cripple', 'pull'] /* 2026-12-28: the Herald (herald.ts), the Cinder Pike */);
   for (const k of [...M.order, 'none']) assert.ok(M.names[k] && M.notes[k], k);
   assert.ok(F.gapMs >= 500, 'God Hand is rate-limited');
 });

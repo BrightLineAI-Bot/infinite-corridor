@@ -29,6 +29,7 @@ import { drawCrippleSpells } from "./cripple-spells.ts";
 import { drawCrippleClones, lashPresentation } from "./drivers-whip.ts";
 import { drawPlagueMines } from "./plague-mines.ts"; // Plague Mines: the mines (Close View: pods), their gas, novas and spikes // the Driver's Whip: Cripple clones, Breach's blasts, Close View's lifted lash // Cripple Vortex and Kneecapper (2026-11-29)
 import { drawSkyHammerEffects } from "./sky-hammer.ts";
+import { drawHerald } from "./herald.ts"; // the Herald (2026-12-28)
 import { drawCloudfront } from "./cloudfront-view.ts"; // the Cloudfront (2026-12-04): clouds, bolts, rain, puddles, the wave (Close View: lifted as models)
 import { drawAtlasEffects } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): shards, flying rings, meteors, flashes, the hunger (Close View: the stone lifted as models)
 import { drawAsceticEffects, drawAsceticRing } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): Tainted Ground, the Wave, eruptions and the gauge // the Sky Crash (2026-11-30): spears, afterimages, novas, craters, Heightened Senses
@@ -168,6 +169,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   drawStormWinder(ctx, game, toScreen, s, t, projectedShots); // the Storm Winder: portals on the ground, the teleport's bolt and Mystical Armor's mantle
   drawAsceticEffects(ctx, game, toScreen, s, t, projectedShots); // the Ascetic's Headdress: Tainted Ground under, the Wave, eruptions, the gauge ring
   drawAtlasEffects(ctx, game, toScreen, s, t, projectedShots);
+  drawHerald(ctx, game, toScreen, s, t, projectedShots); // the Herald (herald.ts): her flight's light, the spears of light, planted spears and feathers (Close View: spears lifted as the Sky Crash's light spears, feathers as cards)
   drawSkyHammerEffects(ctx, game, toScreen, s, t, projectedShots); // the Sky Crash: impacts and craters, novas, afterimages falling, the spears and the Senses pips // Plague Mines: the gas under, then the novas, spikes and the mines (Close View: squat pods)
   drawSentinel(ctx, game, toScreen, s, t, projectedShots); // the Sentinel Rig: pulses and bursts, Broil's eruptions and final burst, Edge's slashes (Close View: slashes and pulses stood up)
   drawCloudfront(ctx, game, toScreen, s, t, projectedShots); // the Cloudfront: the wave, the clouds over her, the rain, bolts and arcs, the claps (Standard View over the actors; Close View lifts them)
