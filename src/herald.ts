@@ -23,7 +23,8 @@
 //
 // THE VOLLEY (HERALD.volley). The pike's charge (weapon-arts.ts: three presses arm it, a hold past the grace charges the shared
 // ring) arms a row of spears: `rows[window]` of them (an early let-go a few, the perfect window and an overcharge the most). Let
-// go, the row launches as a fan from her, and a second row `rowGap` s after it (the double volley). Each spear is `share` of the
+// go, the two rows fly as a salvo (startSalvo: spear by spear, `gatling.every` s apart, the second row `rowGap` s after the
+// first; the double volley). Forestroke arms the ring full (weapon-arts.ts HERALD_FULL: `rows.primed`, no planting). Each spear is `share` of the
 // release (artPower x the charge's share, weapon-arts.ts artShare). With her lock they all go at it; without, they spread over the
 // foes within `seek` and `arc` of her aim, nearest first, round and round.
 // PLANTED (HERALD.plant). A release in a `full` window plants the first row's spears where they strike (`max` at once, the oldest
@@ -35,9 +36,20 @@
 // (or bursts at its range's end) into `split` small feathers fanned `fan` rad about its way, `splitShare` each. Fewer, larger hits
 // than the Headdress's Smite spikes, and they fly rather than rise. Pop-driven damage is no hit (glyphWorld.damage, never landHit).
 //
+// CARRIED (HERALD.carry; Tim, 2026-12-28: "you charge it and then if you dash... you have a volley of spears that fly with you",
+// then "when you dash forward you do an attack, a spear attack, and it launches spears with you"). A dodge that becomes a flight
+// while the volley is armed or charging carries it: the charge is spent at the window it has now (weapon-arts.ts heraldCharge:
+// armed but not yet held is the early window) and its two rows ride with her in formation, the first `ahead` tiles before her and
+// the second about her, `spread` tiles apart across her way, pointing the way she flies. As she lands the pike thrusts once at the
+// flight's foe (game.heraldThrust: one normal swing, its own damage, reach, on-hit effects and cooldown; only if the attack is
+// ready and the foe within the pike's reach; a flight that carries nothing never thrusts) and the salvo begins with it, spear by
+// spear out of the formation: the counts, planting and power of a release in that window. A dodge that cannot fly keeps the charge as it was. The carry is saved with the
+// flight (playerRuntime.heraldFlight.carry, additive) and its spears raised again on a resume. The dash's own spears come too.
+//
 // THE SPEAR THROW (HERALD.javelin). With Cinder Javelin (`field:cinder-javelin`) set too, the dash raises `dashExtra` more spears
 // that go at other foes (spreading the dash's spears about), every dash spear strikes `dashDamage` times as hard, and each row of the
-// volley has `rowExtra` more spears. The javelin's own release is unchanged; the volley flies with it.
+// volley has `rowExtra` more spears (a carried volley too). The javelin's own release is unchanged; the volley flies with it. A
+// carried volley throws no javelin: the charge rides with the flight instead.
 //
 // Bounds: spears, planted spears and feathers are fixed pools made once (game.herald, HERALD.pools), reused (the oldest gives way),
 // never grown; no per-frame allocation. Runtime only: a reload, a new area or a death clears them (only the flight in progress is
@@ -49,10 +61,11 @@ export const HERALD = Object.freeze({
   id: "herald", name: "Herald",
   flight: Object.freeze({ reach: 3, step: .25, seek: 6, arc: .87 /* rad either side of the dodge's way */, stop: .9, rise: 1, drop: 1.5, samples: 24 }),
   dash: Object.freeze({ count: 2, share: .3, side: .55, speed: 15, range: 7, turn: 10, radius: .4, stun: .05 }),
-  volley: Object.freeze({ rows: Object.freeze({ early: 2, late: 3, perfect: 4, overcharge: 4 }), rowGap: .14, share: .13, fan: .22 /* rad between spears */, speed: 16, range: 8.5, turn: 7, seek: 8, arc: 1.05, radius: .4, stun: .1 }),
+  volley: Object.freeze({ rows: Object.freeze({ early: 2, late: 3, primed: 4 /* Forestroke's full ring (weapon-arts.ts HERALD_FULL) */, perfect: 4, overcharge: 4 }), rowGap: .14 /* s between a salvo's rows */, gatling: Object.freeze({ every: .08 /* s between a row's spears */, flash: .12 }), share: .13, fan: .22 /* rad between spears */, speed: 16, range: 8.5, turn: 7, seek: 8, arc: 1.05, radius: .4, stun: .1 }),
   plant: Object.freeze({ full: Object.freeze(["perfect", "overcharge"]), max: 6, life: 2.5, every: .5, radius: 1.1, share: .22, stun: .05 }),
   feed: Object.freeze({ reach: 5, share: .55 }),
   feathers: Object.freeze({ count: 3, share: .3, speed: 9, range: 4.5, radius: .5, seek: 6, split: 3, splitShare: .1, splitSpeed: 11, splitRange: 2.2, fan: .9, splitRadius: .35 }),
+  carry: Object.freeze({ ahead: .8, about: .15, spread: .34, bow: .12 /* tiles back per spear from the middle of a row */, v: 1 }),
   javelin: Object.freeze({ key: "field:cinder-javelin", dashExtra: 2, dashDamage: 1.4, rowExtra: 1 }),
   gapMs: 1000, // the pop feed (planted pulses and feathers) at most this often (movement-mastery.ts burst clock)
   pools: Object.freeze({ spears: 14, planted: 6 /* = plant.max */, feathers: 16, flashes: 8 }),
@@ -78,7 +91,7 @@ const spearCard = (c, q, v, unit) => { const L = H.look, x = v.x * unit, y = (v.
   c.globalAlpha = .35 * a; c.strokeStyle = L.glow; c.lineWidth = unit * .12; c.beginPath(); c.moveTo(x, y + unit * .3); c.lineTo(x, y - unit * .3); c.stroke();
   c.globalAlpha = a; c.strokeStyle = L.spear; c.lineWidth = unit * .035; c.beginPath(); c.moveTo(x, y + unit * .3); c.lineTo(x, y - unit * .22); c.stroke();
   c.fillStyle = L.core; c.beginPath(); c.moveTo(x, y - unit * .48); c.lineTo(x + unit * .05, y - unit * .27); c.lineTo(x, y - unit * .2); c.lineTo(x - unit * .05, y - unit * .27); c.closePath(); c.fill(); c.restore(); };
-const newSpear = () => liftedRecord({ on: false, x: 0, y: 0, dx: 1, dy: 0, ride: 0, wait: 0, side: 0, foe: null, power: 0, left: 0, speed: 0, turn: 0, radius: .4, stun: 0, plant: false, age: 0, dash: false, spread: false }, spearCard);
+const newSpear = () => liftedRecord({ on: false, x: 0, y: 0, dx: 1, dy: 0, ride: 0, wait: 0, side: 0, foe: null, power: 0, left: 0, speed: 0, turn: 0, radius: .4, stun: 0, plant: false, age: 0, dash: false, spread: false, carry: 0 /* the carried row (1, 2) while it rides, else 0 */, form: 0 /* its place in the row */ }, spearCard);
 const newPlanted = () => liftedRecord({ on: false, x: 0, y: 0, left: 0, tick: 0, power: 0, age: 0, pulse: 0, fed: 0 }, spearCard);
 const newFeather = () => liftedRecord({ on: false, big: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, speed: 0, power: 0, split: 0, age: 0, spin: 0 }, null);
 const newFlash = () => ({ life: 0, max: 1, x: 0, y: 0, r: 0, kind: "" });
@@ -88,10 +101,12 @@ export function heraldState(game) {
   return (game.herald ||= { where: "", spears: Array.from({ length: P.spears }, () => solid(newSpear())), planted: Array.from({ length: P.planted }, () => solid(newPlanted())),
     feathers: Array.from({ length: P.feathers }, () => solid(newFeather())), flashes: Array.from({ length: P.flashes }, newFlash),
     ribbon: solid(liftedRecord({ k: 0, hx: 1, hy: 0, age: 0 }, null)), // her ribbons of light: their flare and the heading they stream back from
-    foes: Array.from({ length: 8 }, () => null), rows: { left: 0, n: 0, power: 0, plant: false, dx: 1, dy: 0 }, trail: { x: 0, y: 0, life: 0 } });
+    foes: Array.from({ length: 8 }, () => null), rows: { on: false, left: 0, n: 0, power: 0, plant: false, dx: 1, dy: 0, row: 1, i: 0, carried: false, foe: null, got: 0, a0: 0 }, // the salvo (startSalvo)
+    thrusts: 0, shots: 0, // counts for the tests (runtime only)
+    carry: { on: false /* the carried rows ride */, n: 0, power: 0, plant: false }, trail: { x: 0, y: 0, life: 0 } });
 }
 export function clearHerald(game) {
-  const K = game?.herald; if (K) { for (const q of K.spears) { q.on = false; q.foe = null; } for (const q of K.planted) q.on = false; for (const f of K.feathers) f.on = false; for (const f of K.flashes) f.life = 0; K.rows.left = 0; K.rows.n = 0; K.foes.fill(null); }
+  const K = game?.herald; if (K) { for (const q of K.spears) { q.on = false; q.foe = null; q.carry = 0; } K.carry.on = false; K.rows.on = false; K.rows.carried = false; K.rows.foe = null; for (const q of K.planted) q.on = false; for (const f of K.feathers) f.on = false; for (const f of K.flashes) f.life = 0; K.rows.left = 0; K.foes.fill(null); }
   if (game) game.heraldFlight = null;
 }
 export const heraldSpearsLive = (game) => { let n = 0; for (const q of game?.herald?.spears || []) if (q.on) n++; return n; };
@@ -129,35 +144,44 @@ export function heraldDash(game, now) {
   if (foe) { const ex = cx(foe) - x0, ey = cy(foe) - y0, d = Math.hypot(ex, ey); if (d > 1e-6) { dx = ex / d; dy = ey / d; } len = Math.max(0, Math.min(F.reach, d - F.stop)); }
   const end = game.heraldPath(p.x, p.y, dx, dy, len); if (!end) return null;
   const K = heraldState(game); if (!K.where) K.where = whereOf(game);
-  game.heraldFlight = { v: 1, area: game.area, areaId: typeof game.areaId === "function" ? game.areaId() : "", fx: p.x, fy: p.y, tx: end.x, ty: end.y, ms, t: 0 };
+  if (K.carry.on) { looseCarry(game, K, now, null); finishSalvo(game, K); } // a carry still riding from the flight before: all of it loosed now
+  game.heraldFlight = { v: 1, area: game.area, areaId: typeof game.areaId === "function" ? game.areaId() : "", fx: p.x, fy: p.y, tx: end.x, ty: end.y, ms, t: 0, foe: foe?.id ?? null, carry: null };
   p.dodgeX = dx; p.dodgeY = dy; p.lastMoveVector = { x: dx, y: dy };
   dashSpears(game, K, now, ms, foe, dx, dy);
+  takeCarry(game, K, now);
   return game.heraldFlight;
 }
 const whereOf = (game) => (typeof game.orreryWhere === "function" ? game.orreryWhere() : "");
 const ease = (u) => 1 - (1 - u) * (1 - u); // quick away, eased onto the landing (never past 1)
-// One frame of a flight (game.ts update, in place of the walk). Returns true while it flies.
-export function heraldFlightStep(game, dt) {
+// One frame of a flight (game.ts update, in place of the walk). Returns true while it flies. Landing, a carried volley is loosed
+// with the pike's thrust.
+export function heraldFlightStep(game, dt, now = game.lastUpdateNow || 0) {
   const q = game.heraldFlight, p = game.player; if (!q) return false;
   if (q.area !== game.area || (typeof game.areaId === "function" && q.areaId !== game.areaId()) || !(p.hp > 0)) { game.heraldFlight = null; return false; }
   q.t = Math.min(q.ms, q.t + Math.max(0, Number(dt) || 0) * 1000); const u = q.ms > 0 ? q.t / q.ms : 1, k = u >= 1 ? 1 : Math.max(0, Math.min(1, ease(u)));
   p.x = q.fx + (q.tx - q.fx) * k; p.y = q.fy + (q.ty - q.fy) * k;
   const K = game.herald; if (K) { K.trail.x = q.fx + .5; K.trail.y = q.fy + .45; K.trail.life = .35; }
-  if (u >= 1) { p.x = q.tx; p.y = q.ty; game.heraldFlight = null; }
+  if (q.carry && K) raiseCarry(game, K, q.carry); // a resumed carry: its spears raised again
+  if (u >= 1) { p.x = q.tx; p.y = q.ty; game.heraldFlight = null; if (q.carry && K?.carry.on) looseCarry(game, K, now, q); }
   return true;
 }
 // The saved flight (playerRuntime.heraldFlight), or null; and its restore (only into the same place).
-export function savedHeraldFlight(game) { const q = game?.heraldFlight; if (!q) return null; const r = (n) => Math.round(n * 1000) / 1000; return { v: 1, area: q.area, areaId: q.areaId, fx: r(q.fx), fy: r(q.fy), tx: r(q.tx), ty: r(q.ty), ms: r(q.ms), t: r(q.t) }; }
+export function savedHeraldFlight(game) { const q = game?.heraldFlight; if (!q) return null; const r = (n) => Math.round(n * 1000) / 1000; const out = { v: 1, area: q.area, areaId: q.areaId, fx: r(q.fx), fy: r(q.fy), tx: r(q.tx), ty: r(q.ty), ms: r(q.ms), t: r(q.t) };
+  if (q.carry) { out.carry = { n: q.carry.n, power: q.carry.power, plant: q.carry.plant }; if (q.foe != null) out.foe = String(q.foe); } // the carried volley (additive)
+  return out; }
 export function restoreHeraldFlight(game, r) {
   game.heraldFlight = null; if (!r || r.v !== 1 || r.area !== game.area || (typeof game.areaId === "function" && r.areaId !== game.areaId())) return false;
   const n = [r.fx, r.fy, r.tx, r.ty, r.ms, r.t].map(Number); if (!n.every(Number.isFinite) || !(n[4] > 0)) return false;
-  game.heraldFlight = { v: 1, area: r.area, areaId: r.areaId, fx: n[0], fy: n[1], tx: n[2], ty: n[3], ms: n[4], t: Math.max(0, Math.min(n[4], n[5])) }; return true;
+  const c = r.carry, cn = Math.floor(Number(c?.n)), cp = Number(c?.power), carry = c && cn >= 1 && cn <= H.volley.rows.perfect + H.javelin.rowExtra && Number.isFinite(cp) && cp > 0 ? { n: cn, power: cp, plant: c.plant === true } : null;
+  game.heraldFlight = { v: 1, area: r.area, areaId: r.areaId, fx: n[0], fy: n[1], tx: n[2], ty: n[3], ms: n[4], t: Math.max(0, Math.min(n[4], n[5])), foe: carry && r.foe != null ? String(r.foe) : null, carry };
+  if (carry) { const K = heraldState(game); K.carry.on = false; } // raised on the next frame of the flight (heraldFlightStep), where she is
+  return true;
 }
 
 // ---------------------------------------------------------------- spears
 function launchSpear(K, x, y, dx, dy, foe, power, spec, extra) {
   const q = oldest(K.spears); q.on = true; q.x = x; q.y = y; q.dx = dx; q.dy = dy; q.foe = foe || null; q.power = power; q.left = spec.range; q.speed = spec.speed; q.turn = spec.turn; q.radius = spec.radius; q.stun = spec.stun;
-  q.ride = extra.ride || 0; q.wait = extra.wait || 0; q.side = extra.side || 0; q.plant = !!extra.plant; q.dash = !!extra.dash; q.spread = !!extra.spread; q.age = 0; return q;
+  q.ride = extra.ride || 0; q.wait = extra.wait || 0; q.side = extra.side || 0; q.plant = !!extra.plant; q.dash = !!extra.dash; q.spread = !!extra.spread; q.carry = 0; q.form = 0; q.age = 0; return q;
 }
 const RIDE = { ride: 0, wait: 0, side: 0, plant: false, dash: true, spread: false };
 function dashSpears(game, K, now, ms, foe, dx, dy) {
@@ -170,6 +194,39 @@ function dashSpears(game, K, now, ms, foe, dx, dy) {
     RIDE.ride = ms / 1000; RIDE.side = side; RIDE.spread = extra && to !== main; launchSpear(K, x0 - dy * side, y0 + dx * side, Math.cos(a), Math.sin(a), to, base, D, RIDE); made++;
   }
   return made;
+}
+// ---------------------------------------------------------------- the carried volley (HERALD.carry)
+// The stored charge rides with this flight (heraldDash): spent at its window now, its rows raised about her. Nothing without a charge.
+function takeCarry(game, K, now) {
+  const f = game.heraldFlight, c = typeof game.heraldCharge === "function" ? game.heraldCharge(now) : null; if (!f || !c) return false;
+  const V = H.volley, n = (V.rows[c.w] || V.rows.early) + (javelinHeld(game.save) ? H.javelin.rowExtra : 0), power = Math.max(0, Number(game.artPower?.(now)) || 0) * Math.max(0, Number(c.share) || 0) * V.share;
+  if (!(power > 0) || !game.heraldSpendCharge?.()) return false;
+  f.carry = { n, power, plant: H.plant.full.includes(c.w) }; K.carry.on = false; raiseCarry(game, K, f.carry); return true;
+}
+const CARRIED = { ride: 0, wait: 0, side: 0, plant: false, dash: false, spread: false };
+// Raises the carried rows into the spear pool (once a carry: K.carry.on says they are up).
+function raiseCarry(game, K, c) {
+  if (K.carry.on) return 0; if (!K.where) K.where = whereOf(game);
+  const C = K.carry, p = game.player, x0 = p.x + .5, y0 = p.y + .45; C.on = true; C.n = c.n; C.power = c.power; C.plant = !!c.plant;
+  for (let row = 1; row <= 2; row++) for (let i = 0; i < c.n; i++) { const q = launchSpear(K, x0, y0, K.ribbon.hx, K.ribbon.hy, null, c.power, H.volley, CARRIED); q.carry = row; q.form = i; formation(game, K, q); }
+  return c.n * 2;
+}
+// A carried spear's place: row 1 ahead of her, row 2 about her, fanned across her way (bowed back toward the ends), pointing ahead.
+function formation(game, K, q) {
+  const C = H.carry, p = game.player, f = game.heraldFlight; let hx = K.ribbon.hx, hy = K.ribbon.hy;
+  if (f) { const fx = f.tx - f.fx, fy = f.ty - f.fy, m = Math.hypot(fx, fy); if (m > 1e-6) { hx = fx / m; hy = fy / m; } }
+  const n = Math.max(1, K.carry.n), off = q.form - (n - 1) / 2, fwd = (q.carry === 1 ? C.ahead : C.about) - Math.abs(off) * C.bow, side = off * C.spread * (q.carry === 1 ? 1 : 1.3) + (q.carry === 1 ? 0 : C.spread * .5 * (n % 2 ? 1 : 0));
+  q.x = p.x + .5 + hx * fwd - hy * side; q.y = p.y + .45 + hy * fwd + hx * side; q.dx = hx; q.dy = hy;
+}
+// The flight `f` landed (or the carry must go now): the pike's thrust at its foe (once a flight: only from the landing), and the
+// carried rows begin their salvo from her formation.
+function looseCarry(game, K, now, f) {
+  const C = K.carry, R = K.rows; if (!C.on || (R.on && R.carried)) return 0; const p = game.player;
+  let foe = null; const id = f?.foe; if (id != null) for (const e of game.enemies || []) if (e.id === id) { foe = foeOk(e) ? e : null; break; }
+  foe ||= lockOf(game) || nearest(game, p.x + .5, p.y + .45, H.volley.seek);
+  let dx = K.ribbon.hx, dy = K.ribbon.hy; if (foe) { const ex = cx(foe) - p.x - .5, ey = cy(foe) - p.y - .45, m = Math.hypot(ex, ey); if (m > 1e-6) { dx = ex / m; dy = ey / m; } }
+  if (f && foe && typeof game.heraldThrust === "function") K.thrusts += game.heraldThrust(now, foe) ? 1 : 0;
+  return startSalvo(game, K, C.n, C.power, C.plant, dx, dy, true, foe);
 }
 // The k-th nearest foe other than `not` (k from 1), or null. Bounded (no allocation): a scan per rank, skipping those ranked.
 const PICKED = [null, null, null, null, null, null, null, null];
@@ -188,27 +245,60 @@ function volleyFoes(game, K, x, y, dx, dy, max) {
   return got;
 }
 // The pike's charge let go (weapon-arts.ts release, through game.heraldRelease): `w` the charge's window, `share` its share of a
-// normal hit. Arms the two rows; the first launches now. Returns the spears launched.
+// normal hit. The two rows' salvo begins; its first spear flies now. Returns the spears the salvo will fire.
 export function heraldVolley(game, now, w, share) {
   if (!heraldOn(game)) return 0;
   const K = heraldState(game); if (!K.where) K.where = whereOf(game);
   const V = H.volley, n = (V.rows[w] || V.rows.early) + (javelinHeld(game.save) ? H.javelin.rowExtra : 0), power = Math.max(0, Number(game.artPower?.(now)) || 0) * Math.max(0, Number(share) || 0) * V.share; if (!(power > 0)) return 0;
-  const d = typeof game.artAim === "function" ? game.artAim(null) : { x: 1, y: 0 }, m = Math.hypot(d.x, d.y) || 1, R = K.rows;
-  R.n = n; R.power = power; R.plant = H.plant.full.includes(w); R.dx = d.x / m; R.dy = d.y / m; R.left = V.rowGap;
-  const made = fireRow(game, K, true); R.plant = false; // the second row strikes; it never plants
-  return made;
+  const d = typeof game.artAim === "function" ? game.artAim(null) : { x: 1, y: 0 }, m = Math.hypot(d.x, d.y) || 1;
+  return startSalvo(game, K, n, power, H.plant.full.includes(w), d.x / m, d.y / m, false, null);
 }
+// THE SALVO (HERALD.volley.gatling; Tim, 2026-12-28: "bang bang bang bang, then 4 more after"): a volley's spears fly one after
+// another, `every` s apart along each row's fan, the second row `rowGap` s after the first row's last. The schedule is one record
+// (game.herald.rows); a salvo still running when another begins fires its rest at once. Only the first row plants.
+function startSalvo(game, K, n, power, plant, dx, dy, carried, foe) {
+  const R = K.rows; finishSalvo(game, K);
+  R.on = true; R.n = n; R.power = power; R.plant = !!plant; R.dx = dx; R.dy = dy; R.row = 1; R.i = 0; R.left = 0; R.carried = !!carried; R.foe = foe || null; R.got = 0; R.a0 = 0;
+  salvoShot(game, K); return n * 2;
+}
+function finishSalvo(game, K) { const R = K.rows; let guard = 0; while (R.on && guard++ < 32) salvoShot(game, K); R.on = false; }
 const ROW = { ride: 0, wait: 0, side: 0, plant: false, dash: false, spread: false };
-function fireRow(game, K, first) {
-  const V = H.volley, R = K.rows, p = game.player, x0 = p.x + .5, y0 = p.y + .45, got = volleyFoes(game, K, x0, y0, R.dx, R.dy, R.n), a0 = got ? Math.atan2(cy(K.foes[0]) - y0, cx(K.foes[0]) - x0) : Math.atan2(R.dy, R.dx); // the fan is loosed at its first foe (else along the aim)
-  for (let i = 0; i < R.n; i++) { const off = (i - (R.n - 1) / 2) * V.fan, a = a0 + off, foe = got ? K.foes[i % got] : null;
-    ROW.plant = first && R.plant; ROW.side = 0; launchSpear(K, x0 + Math.cos(a) * .35 - R.dy * off * 1.2, y0 + Math.sin(a) * .35 + R.dx * off * 1.2, Math.cos(a), Math.sin(a), foe, R.power, V, ROW); }
-  flash(K, "row", x0 + R.dx * .5, y0 + R.dy * .5, .45, .2);
-  return R.n;
+// The salvo's next spear: a carried one leaves her formation; else one is loosed from her side of the fan.
+function salvoShot(game, K) {
+  const V = H.volley, G = V.gatling, R = K.rows, p = game.player, x0 = p.x + .5, y0 = p.y + .45;
+  if (R.i === 0) { // a row begins: its foes (the thrust's foe leads a carried row) and the fan's middle
+    let got = volleyFoes(game, K, x0, y0, R.dx, R.dy, R.n); if (R.foe && foeOk(R.foe) && !lockOf(game)) { K.foes[0] = R.foe; got = Math.max(1, got); }
+    R.got = got; R.a0 = got ? Math.atan2(cy(K.foes[0]) - y0, cx(K.foes[0]) - x0) : Math.atan2(R.dy, R.dx); flash(K, "row", x0 + R.dx * .5, y0 + R.dy * .5, .45, .2); }
+  const i = R.i, off = (i - (R.n - 1) / 2) * V.fan, a = R.a0 + off, foe = R.got ? K.foes[i % R.got] : null, plant = R.row === 1 && R.plant;
+  let q = null; if (R.carried) for (const s of K.spears) if (s.on && s.carry === R.row && s.form === i) { q = s; break; }
+  if (q) { q.carry = 0; q.ride = 0; q.dx = Math.cos(a); q.dy = Math.sin(a); q.foe = foe; q.plant = plant; q.left = V.range; q.age = 0; }
+  else { ROW.plant = plant; ROW.side = 0; q = launchSpear(K, x0 + Math.cos(a) * .35 - R.dy * off * 1.2, y0 + Math.sin(a) * .35 + R.dx * off * 1.2, Math.cos(a), Math.sin(a), foe, R.power, V, ROW); }
+  flash(K, "shot", q.x, q.y, .22, G.flash); K.shots++; // a spark at each spear as it leaves (the Gatling's beat)
+  R.i++; if (R.i < R.n) { R.left += G.every; return q; }
+  R.i = 0; R.row++; R.left += V.rowGap; if (R.row > 2) { R.on = false; R.foe = null; if (R.carried) endCarry(K); }
+  return q;
+}
+// The carry is over: any carried spear still riding (none, normally) is put out.
+function endCarry(K) { for (const q of K.spears) if (q.carry) { q.on = false; q.carry = 0; } K.carry.on = false; K.rows.carried = false; }
+// The salvo saved mid-way (playerRuntime.heraldSalvo, additive, schema 14) and its restore: the spears not yet fired, fired on in
+// time from where she stands (a carried row's resume flies from her, not from the formation). Only into the same place.
+export function savedHeraldSalvo(game) {
+  const R = game?.herald?.rows; if (!R?.on) return null; const r = (n) => Math.round(n * 1000) / 1000;
+  return { v: 1, area: game.area, areaId: typeof game.areaId === "function" ? game.areaId() : "", n: R.n, power: r(R.power), plant: !!R.plant, row: R.row, i: R.i, left: r(Math.max(0, R.left)), dx: r(R.dx), dy: r(R.dy) };
+}
+export function restoreHeraldSalvo(game, r) {
+  if (!r || r.v !== 1 || r.area !== game.area || (typeof game.areaId === "function" && r.areaId !== game.areaId())) return false;
+  const n = Math.floor(Number(r.n)), row = Math.floor(Number(r.row)), i = Math.floor(Number(r.i)), power = Number(r.power), left = Number(r.left), dx = Number(r.dx), dy = Number(r.dy);
+  if (!(n >= 1 && n <= H.volley.rows.perfect + H.javelin.rowExtra) || !(row === 1 || row === 2) || !(i >= 0 && i < n) || !(power > 0) || !Number.isFinite(power) || !Number.isFinite(left) || !Number.isFinite(dx + dy)) return false;
+  const K = heraldState(game); K.where = whereOf(game); const R = K.rows, m = Math.hypot(dx, dy) || 1;
+  R.on = true; R.n = n; R.power = power; R.plant = r.plant === true; R.row = row; R.i = i; R.left = Math.max(0, Math.min(1, left)); R.dx = dx / m; R.dy = dy / m; R.carried = false; R.foe = null; R.got = 0; R.a0 = Math.atan2(R.dy, R.dx);
+  if (i > 0) { const p = game.player; R.got = volleyFoes(game, K, p.x + .5, p.y + .45, R.dx, R.dy, n); if (R.got) R.a0 = Math.atan2(cy(K.foes[0]) - p.y - .45, cx(K.foes[0]) - p.x - .5); } // mid-row: its foes again
+  return true;
 }
 const segDist = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy, k = L > 1e-9 ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / L)) : 0; return Math.hypot(px - ax - vx * k, py - ay - vy * k); };
 function tickSpear(game, K, q, t, now) {
   q.age += t; const p = game.player;
+  if (q.carry) { formation(game, K, q); return; } // a carried row rides in formation until it is loosed
   if (q.ride > 0) { q.ride -= t; const f = game.heraldFlight; let hx = K.ribbon.hx, hy = K.ribbon.hy; // riding at her side, on her heading
     if (f) { const fx = f.tx - f.fx, fy = f.ty - f.fy, m = Math.hypot(fx, fy); if (m > 1e-6) { hx = fx / m; hy = fy / m; } }
     q.x = p.x + .5 - hy * q.side; q.y = p.y + .45 + hx * q.side; q.dx = hx; q.dy = hy; // pointing the way she flies
@@ -283,7 +373,12 @@ export function tickHerald(game, dt, now) {
     Rb.k = f ? Math.min(1, Rb.k + RB.rise * t) : Math.max(0, Rb.k - RB.settle * t); Rb.age = Rb.k > 0 ? Rb.age + t : 0;
     if (f) { const fx = f.tx - f.fx, fy = f.ty - f.fy, m = Math.hypot(fx, fy); if (m > 1e-6) { const e = Math.min(1, RB.follow * t), hx = Rb.hx + (fx / m - Rb.hx) * e, hy = Rb.hy + (fy / m - Rb.hy) * e, n = Math.hypot(hx, hy) || 1; Rb.hx = hx / n; Rb.hy = hy / n; } } }
   for (const f of K.flashes) if (f.life > 0) f.life = Math.max(0, f.life - t);
-  const R = K.rows; if (R.left > 0 && (R.left -= t) <= 0) { R.left = 0; if (R.n > 0 && heraldOn(game)) fireRow(game, K, false); R.n = 0; } // the second row
+  { const C = K.carry, f = game.heraldFlight, R = K.rows; // the carried volley: raised again after a clear, loosed if its flight ended any other way
+    if (!C.on && f?.carry && heraldOn(game)) raiseCarry(game, K, f.carry);
+    if (C.on && !f && !(R.on && R.carried)) looseCarry(game, K, now, null);
+    if (R.on && !heraldOn(game)) { R.on = false; if (R.carried) endCarry(K); }
+    if (C.on && !heraldOn(game)) endCarry(K);
+    if (R.on) { R.left -= t; let n = 0; while (R.on && R.left <= 0 && n++ < 16) salvoShot(game, K); } } // the salvo's beat (a long frame fires what fell due, in order)
   for (const q of K.spears) if (q.on) tickSpear(game, K, q, t, now);
   const P = H.plant;
   for (const s of K.planted) { if (!s.on) continue; s.age += t; s.pulse = Math.max(0, s.pulse - t); s.fed = Math.max(0, s.fed - t); s.left -= t; s.tick -= t;

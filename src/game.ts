@@ -104,6 +104,7 @@ import { RELIC_TRADE, relicTrader, isCanopyTrader, relicStock, buyRelic, canopyG
 import { relicAreaLoaded, tickRelicHunter, huntRelic, relicKill, relicCleared, openRegionCacheHere } from "./relic-hunter-run.ts"; // relic leads and the Relic Hunter (2026-12-09)
 import { deedArea, deedEvent, deedKill } from "./hidden-deeds-run.ts"; // Hidden Deeds (2026-12-12): ordinary play opens the quests
 import { MOONBEAM, moonbeamState, moonbeamPress, moonbeamCancelTap, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
+import { heraldCharge, heraldSpendCharge } from "./weapon-arts.ts"; // the Herald's carried volley (herald.ts heraldDash)
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot, kiBurstAt, kiStrike, kiHittable } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts";
 import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts";
@@ -133,7 +134,7 @@ import { SLING, ensureSling } from "./sling.ts"; // auto-salvage: a kept drop th
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO, bossPopSources, bossPopFill, bindGuard, BOSS_ECHO } from "./echoes.ts"; // and the Boss Echoes (BOSS_ECHO): their dodge pops and Bound Ward's guard // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, BRAMBLE_WAKE, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
 import { masteryPopHit, masteryKind, godHandHit, GOD_HAND } from "./movement-mastery.ts";
-import { HERALD, heraldDash, heraldFlightStep, heraldVolley, heraldPop, tickHerald, clearHerald, savedHeraldFlight, restoreHeraldFlight } from "./herald.ts"; // the Herald (2026-12-28): Movement Mastery with the Cinder Pike // Movement Mastery and God Hand (2026-12-27): the dodge pops feed the build; melee blows fire them
+import { HERALD, heraldDash, heraldFlightStep, heraldVolley, heraldPop, tickHerald, clearHerald, savedHeraldFlight, restoreHeraldFlight, savedHeraldSalvo, restoreHeraldSalvo } from "./herald.ts"; // the Herald (2026-12-28): Movement Mastery with the Cinder Pike // Movement Mastery and God Hand (2026-12-27): the dodge pops feed the build; melee blows fire them
 import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
 import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard, MOVE_CEILING } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
 import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageBurst, aerialStepBlocked } from "./constellation.ts"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
@@ -4292,6 +4293,7 @@ export class Game {
     { const w = normalizeToolSwing(s.playerRuntime.toolSwing); this.toolSwing = w && w.area === this.area && w.areaId === this.areaId() && w.levelId === String(this.map?.levelId || 'root') && this.player.hp > 0 ? { ...w, lastNow: now } : null; } // the Great Sweep resumes mid-swing
     { const r = normalizeShadowDash(s.playerRuntime.shadowDash); this.shadowDash = r?.v === SHADOW_DASH.v && r.area === this.area && r.areaId === this.areaId() && r.levelId === String(this.map?.levelId || "root") && this.player.hp > 0 ? r : null; } // Shadow Boxing's charge resumes where it stood
     restoreHeraldFlight(this, s.playerRuntime.heraldFlight); // herald.ts: the flying dash resumes where it stood (only in the same place)
+    restoreHeraldSalvo(this, s.playerRuntime.heraldSalvo); // herald.ts: a volley's salvo resumes on its beat (only in the same place)
     { const r = normalizeArtRush(s.playerRuntime.artRush), R = LAVA_RUSH; this.artRush = r?.v === R.v && r.area === this.area && r.areaId === this.areaId() && r.levelId === String(this.map?.levelId || "root") && this.player.hp > 0 ? r : null; } // the Lava Slash rush resumes where it stood
     { const r = normalizeCycloneHeel(s.playerRuntime.cycloneHeel); this.cycloneHeel = r?.v === CYCLONE_HEEL.v && r.area === this.area && r.areaId === this.areaId() && r.levelId === String(this.map?.levelId || "root") && this.player.hp > 0 ? r : null; } // the Cyclone Heel resumes mid-spin
     this.restoreHammerfallStartup(s.playerRuntime.hammerfallStartup);
@@ -5657,6 +5659,7 @@ export class Game {
         quandrixHold:savedQuandrixHold(this)??(Number.isInteger(this.save.session.playerRuntime.quandrixHold?.v)&&this.save.session.playerRuntime.quandrixHold.v>QUANDRIX.release.record?structuredClone(this.save.session.playerRuntime.quandrixHold):null), // the Quandrix Staff's held or let-go hand (additive, schema 14; a newer record kept opaque)
         cycloneHeel:this.cycloneHeel?normalizeCycloneHeel(this.cycloneHeel):(Number.isInteger(this.save.session.playerRuntime.cycloneHeel?.v)&&this.save.session.playerRuntime.cycloneHeel.v>CYCLONE_HEEL.v?structuredClone(this.save.session.playerRuntime.cycloneHeel):null), // the Cyclone Heel mid-spin (additive, schema 14; a newer record kept opaque)
         heraldFlight:savedHeraldFlight(this), // herald.ts: a flying dash mid-way (additive, schema 14), so a resume lands where it would have
+        heraldSalvo:savedHeraldSalvo(this), // herald.ts: a volley's salvo mid-way (additive, schema 14), so a resume fires the rest on its beat
         shadowDash:this.shadowDash?normalizeShadowDash(this.shadowDash):(Number.isInteger(this.save.session.playerRuntime.shadowDash?.v)&&this.save.session.playerRuntime.shadowDash.v>SHADOW_DASH.v?structuredClone(this.save.session.playerRuntime.shadowDash):null), // Shadow Boxing's charge mid-way (additive, schema 14; a newer record kept opaque)
         ...(Number.isFinite(this.player.actionVisualUntil) ? { actionVisualMotion: remaining(attackVisualDeadline(this.player,this.player.attackVisual,{effects:this.effects,now:clock,pendingToolUse:this.pendingToolUse}), clock) } : {}),
         castVisual: normalizeCastVisual(this.player.castVisual, remaining(this.player.castUntil,clock)),
@@ -6050,6 +6053,19 @@ export class Game {
   heraldLadder() { return this.heraldOn() && !(this.save.activeWeaponSlot === "secondary"); } // weapon-arts.ts: the pike's charge arms the volley
   heraldRelease(now, w, share) { return heraldVolley(this, now, w, share) > 0; }
   heraldPop(x, y, now = this.lastUpdateNow || 0) { return heraldPop(this, x, y, now); }
+  heraldCharge(now = this.lastUpdateNow || 0) { return heraldCharge(this, now); } // weapon-arts.ts: the stored charge a dash carries (or null)
+  heraldSpendCharge() { return heraldSpendCharge(this); }
+  // The landing thrust of a flight that carries the volley (herald.ts HERALD.carry): one normal swing of the pike at `foe`, as a
+  // press would swing it (its own damage, reach, on-hit effects and cooldown), only when the attack is ready and `foe` is within the
+  // pike's reach. Never bypasses the cooldown: not ready, no thrust. Returns whether the pike swung.
+  heraldThrust(now, foe) {
+    const p = this.player; if (!foe || foe.dead || !(foe.hp > 0) || now < (p.attackReadyAt || 0) || this.artBlocked(now)) return false; // a pending blow or tool use is primaryAttack's own to settle (it may refuse)
+    const prof = primaryProfile(this.save.equipment.primary), reach = (Number(prof?.range) || 1) * (1 + Math.max(0, Number(characterStats(this.save).attackReach) || 0)) * (Number(this.glyphLoadout("melee")?.mods?.range) || 1);
+    const ex = foe.x - p.x, ey = foe.y - p.y, d = Math.hypot(ex, ey); if (d > reach + Math.max(0, enemyBodyRadius(foe) - .38)) return false;
+    const aim = d > 1e-6 ? { x: ex / d, y: ey / d } : { ...(this.save.lastAim || { x: 1, y: 0 }) }; this.save.lastAim = aim; p.meleeAim = { x: aim.x, y: aim.y };
+    const was = p.attackReadyAt || 0; this.attackAction = "attack"; try { this.primaryAttack(now, aim); } finally { this.attackAction = null; }
+    return (p.attackReadyAt || 0) !== was;
+  }
   // Where a flight may be flown at all: on her feet on the ground (no jump, fall, glide, drone, wall, roof deck, boat, mount, robot,
   // Nimbus, water), outside the great buildings, the great trees and groves, the sky discs, the deep and the Pentagon's map.
   heraldFlightAllowed(now = this.lastUpdateNow || 0) {
@@ -16136,7 +16152,7 @@ export class Game {
     // Release 635: gliding down from a great tree moves the Wayfarer itself; the step below then sees no movement and no ground.
     const heraldFly = !!this.heraldFlight && !(!!this.glide && this.glideArea()); // herald.ts: a flying dash carries her itself, over the gaps; the walk, the fall and the hazard check stand aside while it flies
     const gliding = (!!this.glide && this.glideArea()) || heraldFly;
-    if (heraldFly) { heraldFlightStep(this, dt); nx = p.x; ny = p.y; dx = 0; dy = 0; }
+    if (heraldFly) { heraldFlightStep(this, dt, now); nx = p.x; ny = p.y; dx = 0; dy = 0; }
     else if (gliding) { if (this.glideStep(x, y, dt, now) === "crossed") return; nx = p.x; ny = p.y; dx = 0; dy = 0; }
     { const h = this.edgeHold; if (h && this.edgeHeld(h.dx, h.dy, now)) { if (h.dx < 0) nx = Math.max(nx, 0); else if (h.dx > 0) nx = Math.min(nx, SECTION_SIZE - .78 - 1e-3); else if (h.dy < 0) ny = Math.max(ny, 0); else ny = Math.min(ny, SECTION_SIZE - .9 - 1e-3); } } // perf pack (P6): the edge just crossed holds for a moment
     if (!sailing && !gliding) { this.holdDeckJump(now); p.deckReach = this.deckReach(now < (this.jumpUntil || 0)); } else p.deckReach = null; // roof decks
