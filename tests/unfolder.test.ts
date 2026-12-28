@@ -41,7 +41,7 @@ function fire(id, o: any = {}) {
 
 // ------------------------------------------------------------------------------------------------ the catalogue and the pool row
 test('the catalogue: last world-beast row at chance 0, ring 10+, Aperture 8, home the Lumen Wilds, never passing or called by a lair; a unique pack entry', () => {
-  assert.equal(WORLD_BEAST_IDS.at(-3), UNFOLDER_ID, 'listed last but the Wandering Belfry (2026-12-27) and the Gnomon (2026-12-28), which joined after it'); assert.equal(WORLD_BEAST_IDS.at(-2), 'belfry'); assert.equal(WORLD_BEAST_IDS.at(-1), 'gnomon'); const B = WORLD_BEASTS.unfolder; assert.equal(B, UNFOLDER_PROFILE);
+  assert.equal(WORLD_BEAST_IDS.at(-4) /* the Lodestar Keel joined after the Gnomon (2026-12-28) */, UNFOLDER_ID, 'listed last but the Wandering Belfry (2026-12-27) and the Gnomon (2026-12-28), which joined after it'); assert.equal(WORLD_BEAST_IDS.at(-3), 'belfry'); assert.equal(WORLD_BEAST_IDS.at(-2), 'gnomon'); assert.equal(WORLD_BEAST_IDS.at(-1), 'lodestarKeel'); const B = WORLD_BEASTS.unfolder; assert.equal(B, UNFOLDER_PROFILE);
   assert.equal(B.chance, 0); assert.equal(B.minDepth, 10); assert.equal(B.home, 'lumen'); assert.equal(B.kind, UNFOLDER_KIND); assert.equal(B.retreatMoves, 'through');
   assert.equal(BEAST_APERTURE.unfolder, UNFOLDER_APERTURE); assert.equal(UNFOLDER_APERTURE, 8);
   assert.ok(PASSING.not.includes('unfolder') && PLACEMENT.bigBeasts.includes('unfolder') && WAYMARK_GUIDES.lairSkip.includes('unfolder'));
@@ -155,7 +155,7 @@ test('exact resume: a reload resumes no move; it closes and drifts; its marks, l
 // ------------------------------------------------------------------------------------------------ the pool: old rolls unchanged
 // The pool's pick as it was before the Unfolder joined (world-beasts.ts poolClaim at 901da6b8c, verbatim but for the ids it reads).
 function oldPoolClaim(save, rx, ry, free, ground = () => true) {
-  const ids = WORLD_BEAST_IDS.filter((id) => id !== UNFOLDER_ID && id !== 'belfry' /* joined after (2026-12-27): another fresh-ground member */ && id !== 'gnomon' /* joined after (2026-12-28), at POOL version 4 */ && poolEligible(save, id, rx, ry)), r = poolRoll(save, rx, ry);
+  const ids = WORLD_BEAST_IDS.filter((id) => id !== UNFOLDER_ID && id !== 'belfry' /* joined after (2026-12-27): another fresh-ground member */ && id !== 'lodestarKeel' && id !== 'gnomon' /* joined after (2026-12-28), at POOL version 4 */ && poolEligible(save, id, rx, ry)), r = poolRoll(save, rx, ry);
   if (!ids.length || r >= poolTotal(save, ids, free, rx, ry)) return null;
   const here = ids.filter(ground); if (!here.length || r >= poolTotal(save, here, free, rx, ry)) return null;
   const open = here.filter(free), base = open.filter((id) => !POOL_LATE.includes(id)); let sum = 0; for (const id of base) sum += poolWeight(id, rx, ry);
@@ -164,7 +164,7 @@ function oldPoolClaim(save, rx, ry, free, ground = () => true) {
   return pick;
 }
 test('the pool at version 2 (pinned; version 3 roams: tests/boss-roam.test.ts): every section a journey has entered rolls exactly as before; on ground never entered it takes about its share, and every other section goes to the beast it went to before', () => {
-  assert.deepEqual(POOL_FRESH_IDS, ['unfolder', 'belfry']); /* the Wandering Belfry joined second (2026-12-27) */ assert.equal(POOL_FRESH.unfolder, UNFOLDER_POOL); assert.equal(POOL.version, 4 /* the Gnomon (2026-12-28) */, 'the roam (2026-12-27; tests/boss-roam.test.ts): this test pins version 2, the fresh-ground rule');
+  assert.deepEqual(POOL_FRESH_IDS, ['unfolder', 'belfry']); /* the Wandering Belfry joined second (2026-12-27) */ assert.equal(POOL_FRESH.unfolder, UNFOLDER_POOL); assert.equal(POOL.version, 5 /* the Lodestar Keel at 5, after the Gnomon (2026-12-28) */, 'the roam (2026-12-27; tests/boss-roam.test.ts): this test pins version 2, the fresh-ground rule');
   const s: any = freshSave(); s.seed = 'UNF-POOL'; ensureWorldBeasts(s); s.perception.aperture = 39652; const free = () => true;
   let explored = 0, claims = 0, mine = 0, changed = 0;
   for (let rx = 10; rx < 90; rx++) for (let ry = 0; ry < 50; ry++) {

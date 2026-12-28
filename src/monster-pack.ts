@@ -1437,7 +1437,8 @@ export const MONSTER_PACK = {
     attacks: [...BELFRY_MOVES], bossAttacks: [],
     palette: ["#cdbfa3", "#8d7f69", "#b0773a", "#ffd47a"], render: "belfry", tags: ["beast", "construct"],
     lore: "A cathedral bell-tower that walks. It stands on four legs of stacked dressed stone, buttressed like a church wall; on them rides a square nave with two tiers of arched windows lit from within, a door at its front like a mouth, and a belfry cage above with one great bronze bell hung from a timber yoke, and a slate spire over all. It walks the land ringing for a congregation that never comes. Its bell rolls rings of sound along the ground, its shaking sheds dressed stones, its windows loose pale bolts, and its door draws the unwary in to be rung. Each leg can be broken; break two, or wound it badly, and it kneels and swings its bell on a chain.",
-  },  // The Lodestar Keel (2026-12-28; lodestar-keel.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.lodestarKeel), never an
+  },
+  // The Lodestar Keel (2026-12-28; lodestar-keel.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.lodestarKeel), never an
   // ordinary creature (prototypeOnly, unique); its Echo, Lodestone, is its world-beast id's (echoes.ts ECHOES.lodestarKeel), not the pack's.
   lodestarKeel: {
     id: "lodestarKeel", prototypeOnly: true, noEcho: true, name: "The Lodestar Keel", epithet: "The Mountain That Hangs", unique: true,

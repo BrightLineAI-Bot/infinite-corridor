@@ -38,7 +38,7 @@ test('the row: listed after the Queen, chance 0 (the pacing sum unchanged), minD
 });
 
 test('the pool: the total is the rows\' own (busy beasts at busyShare); one hashed pick among the free eligible beasts, equal weights but the dinosaurs\' ring rule', () => {
-  assert.deepEqual([POOL.version, POOL.busyShare, POOL.busyFrom, POOL.weight.dinoInner], [4, .5, 8, DINO_ROAMING.inner]); // version 4 (2026-12-28): the Gnomon joins on its own ground (tests/gnomon.test.ts) // version 2 (2026-12-26): the rotation (tests/beast-unstick.test.ts); version 3 (2026-12-27): the roam (tests/boss-roam.test.ts); a fresh save has met no beast, so every weight here is the same
+  assert.deepEqual([POOL.version, POOL.busyShare, POOL.busyFrom, POOL.weight.dinoInner], [5, .5, 8, DINO_ROAMING.inner]); // version 5 (2026-12-28): the Lodestar Keel joins on its own ground (tests/lodestar-keel.test.ts) // version 4 (2026-12-28): the Gnomon joins on its own ground (tests/gnomon.test.ts) // version 2 (2026-12-26): the rotation (tests/beast-unstick.test.ts); version 3 (2026-12-27): the roam (tests/boss-roam.test.ts); a fresh save has met no beast, so every weight here is the same
   const s = freshSave(); s.seed = 'POOL-C'; ensureWorldBeasts(s); s.perception = { aperture: 1e6 }; const all = () => true, none = () => false;
   for (const at of [[9, 5], [FAR_REALMS.start + 9, 5]]) {
     const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, ...at)); assert.ok(ids.includes('kingCobra') && ids.includes('machineQueen'));
@@ -52,7 +52,7 @@ test('the pool: the total is the rows\' own (busy beasts at busyShare); one hash
   const picks = {}; let claims = 0;
   for (let i = 0; i < 40000; i++) { const at = [FAR_REALMS.start + 7 + (i % 400), 3 + Math.floor(i / 400)], id = poolClaim(s, ...at, all); assert.equal(poolClaim(s, ...at, all), id);
     if (id) { claims++; picks[id] = (picks[id] || 0) + 1; } }
-  const ids = WORLD_BEAST_IDS.filter((id) => id !== 'gnomon' /* POOL version 4 (2026-12-28): met only on the Dune Sea and the ash lands, its share there in tests/gnomon.test.ts */ && poolEligible(s, id, FAR_REALMS.start + 9, 5) /* since POOL version 3 (2026-12-27) the Unfolder and the Belfry too, at their home boost's mild lean */), mean = claims / ids.length;
+  const ids = WORLD_BEAST_IDS.filter((id) => id !== 'gnomon' && id !== 'lodestarKeel' /* POOL version 5 (2026-12-28): the Lodestar Keel only on the isles, skyways and great-tree country;  POOL version 4 (2026-12-28): met only on the Dune Sea and the ash lands, its share there in tests/gnomon.test.ts */ && poolEligible(s, id, FAR_REALMS.start + 9, 5) /* since POOL version 3 (2026-12-27) the Unfolder and the Belfry too, at their home boost's mild lean */), mean = claims / ids.length;
   for (const id of ids) assert.ok(picks[id] > mean * .75 && picks[id] < mean * 1.25 * (POOL_FRESH_IDS.includes(id) ? POOL.roam.home[id] : 1), `${id}: ${picks[id]} (mean ${mean.toFixed(0)})`);
   for (let i = 0; i < 3000; i++) { const id = poolClaim(s, 20 + i, 7, (k) => k !== 'kingCobra'); assert.notEqual(id, 'kingCobra', 'never a busy beast'); }
   assert.ok(poolRoll(s, 20, 7) !== poolRoll({ ...s, seed: 'OTHER' }, 20, 7));
@@ -71,7 +71,7 @@ test('claims are stored, never derived: a beast holding a section keeps it; land
 test('a walk: every beast eligible is met about as often as any other (no beast systematically rarer); the Queen and the Cobra too', () => {
   const s = freshSave(); s.seed = 'C-WALK'; ensureWorldBeasts(s); s.perception = { aperture: 1e6 }; const met = {}; let n = 0;
   for (let i = 0; i < 24000; i++) { const rx = FAR_REALMS.start + 7 + (i % 400), ry = 3 + Math.floor(i / 400); noteSectionVisit(s, `${rx},${ry}`); const q = worldBeastFor(s, sectionMap(), rx, ry); if (q) { n++; met[q.worldBeast] = (met[q.worldBeast] || 0) + 1; worldBeastSlain(s, q.worldBeast); } }
-  const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, FAR_REALMS.start + 9, 5) && id !== 'greatOctopus' /* coastal (great-octopus.ts OCTO_GROUND): inland only on its rare roll */ && id !== 'gnomon' /* 2026-12-28: the Dune Sea and the ash lands only (tests/gnomon.test.ts) */), mean = n / ids.length;
+  const ids = WORLD_BEAST_IDS.filter((id) => poolEligible(s, id, FAR_REALMS.start + 9, 5) && id !== 'greatOctopus' /* coastal (great-octopus.ts OCTO_GROUND): inland only on its rare roll */ && id !== 'lodestarKeel' /* 2026-12-28: the isles, the skyways and great-tree country only (tests/lodestar-keel.test.ts) */ && id !== 'gnomon' /* 2026-12-28: the Dune Sea and the ash lands only (tests/gnomon.test.ts) */), mean = n / ids.length;
   for (const id of ids) assert.ok(met[id] > mean * .6 && met[id] < mean * 1.4, `${id}: ${met[id]} (mean ${mean.toFixed(0)})`);
   assert.ok(n / 24000 > .095 && n / 24000 < .115, `the far ring's total stays near its old .106 (${(n / 24000).toFixed(4)})`);
 });

@@ -13,6 +13,8 @@ import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.ts"; // th
 import { UNFOLDER_PROFILE, UNFOLDER_APERTURE, UNFOLDER_POOL } from "./unfolder.ts"; // the Unfolder (Tim, 2026-12-26)
 import { BELFRY_PROFILE, BELFRY_APERTURE, BELFRY_POOL } from "./belfry.ts"; // the Wandering Belfry (2026-12-27; the catalogue's W1)
 import { GNOMON_PROFILE, GNOMON_APERTURE, GNOMON_POOL } from "./gnomon.ts"; // the Gnomon (2026-12-28; the catalogue's W7)
+import { KEEL_PROFILE, KEEL_APERTURE, KEEL_POOL } from "./lodestar-keel.ts"; // the Lodestar Keel (2026-12-28; the catalogue's W6)
+import { skylandSection } from "./skylands.ts";
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -306,6 +308,10 @@ export const WORLD_BEASTS = {
   // The Gnomon (2026-12-28; gnomon.ts): chance 0, a joined member of the pool from POOL version 4 (POOL.join below), on the Dune Sea and
   // the ash lands only. Listed last. It slides home to the Dune Sea and sinks into the sand; never passing.
   gnomon: GNOMON_PROFILE,
+  // The Lodestar Keel (2026-12-28; lodestar-keel.ts): chance 0, a joined member of the pool from POOL version 5 (POOL_JOIN below, its row's
+  // `from`), on the Scattered Isles, the skyway sections and great-tree country only. Listed last. It rises home into the sky over the isles
+  // and open water; never passing.
+  lodestarKeel: KEEL_PROFILE,
 };
 export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
 // The dinosaurs' roaming (Tim, 2026-11-28: "make the dinosaurs incredibly rare in the inner ring, and then in the far out they can be
@@ -359,9 +365,14 @@ export const isDinoRoamer = (id) => DINO_ROAMING.kinds.includes(id);
 // (pinned) claims exactly as before, and on version 4 every section it does not take goes to the very beast version 3 gave it (exactly
 // so where the dinosaurs' mean boost is as it was: it counts in that mean only on its own ground). A save on version 3 moves up as it is
 // normalised (`upgrade`), as version 2 moved to 3; claims already made, retreats, hunts and the met and slain records are kept.
-export const POOL = { version: 4, rolls: 1 /* the rolls' hash namespace, version 1's in every version */, busyShare: .5, busyFrom: 8, resolution: 1e6, weight: { dinoInner: DINO_ROAMING.inner },
+export const POOL = { version: 5, rolls: 1 /* the rolls' hash namespace, version 1's in every version */, busyShare: .5, busyFrom: 8, resolution: 1e6, weight: { dinoInner: DINO_ROAMING.inner },
   rotation: { from: 2, perSections: 400, maxBoost: 3, unmetBoost: 3 }, upgrade: { from: 2 },
   roam: { from: 3, weight: 1, home: { unfolder: 1.5, belfry: 1.5 } }, join: { from: 4 } };
+// Version 5, the Lodestar Keel (2026-12-28; the boss catalogue's W6): a second joined member, by the Gnomon's rule, from its row's own
+// `from` (lodestar-keel.ts KEEL_POOL.from 5; a row without one joins at `join.from`). Below it, it is no candidate at all, so version 4
+// (pinned) claims exactly as the Gnomon's version 4 did (tests/lodestar-keel.test.ts: a golden digest); on version 5 every section it
+// does not take goes to the very beast version 4 gave it (exactly so where the dinosaurs' mean boost is as it was). `upgrade` moves a
+// save on version 4 (or 2 or 3) up to it as it is normalised.
 // save.beastRotation: { v, sections, lastMet: { [beast id]: sections at its last hunt's end } } (additive at schema 14; unknown fields kept).
 // An older save starts its count at its explored sections, and a beast it has already fought (slain or escaped) counts as met then;
 // one never fought starts at `unmetBoost`.
@@ -411,7 +422,7 @@ export function poolTotal(save, ids, free, rx, ry) {
 // Which beast (if any) claims section (rx, ry) from the pool. `free(id)`: not holding, retreating or cooling. `ground(id)`: it has
 // ground here (placementRegions), asked only when the roll is low enough to need it. Pure but for `ground`'s own work.
 export function poolClaim(save, rx, ry, free, ground = () => true, v = poolVersion(save), fresh = false) {
-  const join = v >= POOL.join.from, ids = WORLD_BEAST_IDS.filter((id) => poolEligible(save, id, rx, ry) && (join || !POOL_JOIN_IDS.includes(id))), r = poolRoll(save, rx, ry); // POOL version 4: a joined member is no candidate before it
+  const joined = (id) => !POOL_JOIN_IDS.includes(id) || v >= poolJoinFrom(id), ids = WORLD_BEAST_IDS.filter((id) => poolEligible(save, id, rx, ry) && joined(id)), r = poolRoll(save, rx, ry); // POOL versions 4 and 5: a joined member is no candidate before its own version
   if (!ids.length || r >= poolTotal(save, ids, free, rx, ry)) return null; // most sections stop here, with no ground work done
   const here = ids.filter(ground); if (!here.length || r >= poolTotal(save, here, free, rx, ry)) return null;
   const roam = v >= POOL.roam.from; // POOL version 3: the fresh-ground members roam every section, and count in the dinosaurs' mean
@@ -426,17 +437,19 @@ export function poolClaim(save, rx, ry, free, ground = () => true, v = poolVersi
   // other free beast, and every section it does not take goes to the very beast it went to before it joined)
   for (const id of POOL_LATE) { if (!open.includes(id)) continue; const w = weight(id); sum += w; if (poolLateRoll(save, id, rx, ry) * sum < w) pick = id; }
   if (fresh || roam) for (const id of POOL_FRESH_IDS) { if (!open.includes(id)) continue; const w = (roam ? poolRoamWeight(save, id, rx, ry) : poolFreshWeight(save, id, rx, ry)) * rotationBoost(save, id, v); /* boosted as any beast is (POOL version 2), so its share holds */ sum += w; if (poolFreshRoll(save, id, rx, ry) * sum < w) pick = id; } // POOL_FRESH: ground never entered only before version 3; every section from it
-  if (join) for (const id of POOL_JOIN_IDS) { if (!open.includes(id)) continue; const w = POOL_JOIN[id].weight * rotationBoost(save, id, v); sum += w; if (poolJoinRoll(save, id, rx, ry) * sum < w) pick = id; } // POOL version 4: the Gnomon, on its ground
+  for (const id of POOL_JOIN_IDS) { if (!open.includes(id)) continue; /* `open` holds a joined member only from its own version */ const w = POOL_JOIN[id].weight * rotationBoost(save, id, v); sum += w; if (poolJoinRoll(save, id, rx, ry) * sum < w) pick = id; } // POOL version 4: the Gnomon, on its ground
   return pick;
 }
 // Joined members (POOL version 4, 2026-12-28): the Gnomon (gnomon.ts GNOMON_POOL), by replacement at its own roll (its row's version),
 // on its own ground only: a section of one of its `biomes` (landscape.ts biomeFor) or of one of its `regions` (sectionRegion at
 // `regionVersion`: the ash lands). Pure.
-export const POOL_JOIN = Object.freeze({ gnomon: GNOMON_POOL });
+export const POOL_JOIN = Object.freeze({ gnomon: GNOMON_POOL, lodestarKeel: KEEL_POOL }); // in joining order: the Gnomon (version 4), the Lodestar Keel (version 5)
 export const POOL_JOIN_IDS = Object.freeze(Object.keys(POOL_JOIN));
 export function poolJoinRoll(save, id, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-join:v${POOL_JOIN[id].version}:${id}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
+export const poolJoinFrom = (id) => POOL_JOIN[id]?.from ?? POOL.join.from; // the version a joined member joins at
+// `sky` (the Lodestar Keel): a section holding a sky stair to the skyways (skylands.ts skylandSection at that place) is its ground too.
 export function poolJoinGround(save, id, rx, ry) { const P = POOL_JOIN[id], x = Number(rx) || 0, y = Number(ry) || 0; if (!P) return true;
-  return P.biomes.includes(biomeFor(save.seed, x, y)) || P.regions.includes(sectionRegion(save.seed, x, y, P.regionVersion).type); }
+  return P.biomes.includes(biomeFor(save.seed, x, y)) || P.regions.includes(sectionRegion(save.seed, x, y, P.regionVersion).type) || (!!P.sky && skylandSection(save.seed, x, y, P.sky)); }
 // Late members of the pool (2026-12-18): beasts that join the pick by replacement, so no section any older beast would claim changes hands
 // unless the late one takes it. Thunderbelly (sky-whale.ts) and the Aeromantle (great-octopus.ts), in that order. Their roll is their own (hashed: no Math.random).
 export const POOL_LATE = Object.freeze(["skyWhale", "greatOctopus"]);
@@ -863,7 +876,7 @@ export function pursuitSpawn(save, id, map, rx, ry, dx, dy) {
 // large creatures shouldn't be trapped on small islands"). Flood the section over the ground the beast can stand on or
 // cross in its retreat (retreatPassable for its retreatMoves). A region is sound when it reaches a section edge (a way
 // out) and holds at least PLACEMENT.minRegion tiles (PLACEMENT.big for the large beasts). Returns { ok: Uint8Array(1024) }.
-export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon"] };
+export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon", "lodestarKeel"] };
 export function placementRegions(map, here) {
   const tiles = map?.tiles || [], B = WORLD_BEASTS[here], mode = B?.retreatMoves || "walk", need = PLACEMENT.bigBeasts.includes(here) ? PLACEMENT.big : PLACEMENT.minRegion;
   const pass = (t) => !!t && (beastGround(here, t) || retreatPassable(t, mode)), label = new Int32Array(1024).fill(-1), ok = new Uint8Array(1024);
@@ -946,7 +959,7 @@ function fleeSpawn(save, here, rx, ry) {
 // rollout... the void walker... at any level starting at aperture 3... and the crystal... at aperture 8, you can see the
 // questing beast"). The Aperture tier (items.ts APERTURE_BANDS; tier 3 is the Resonant band) a new meeting needs. A beast
 // already met (active, retreating or tracked) is never withdrawn by this.
-export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */, machineQueen: 8 /* the Machine Queen, as the Crimson Tyrant */, kingCobra: 8 /* the King Cobra, as the Machine Queen */, sunTitan: 8 /* the Sun Titan, as the King Cobra */, mimicEye: 8 /* the Mimic Eye, as the King Cobra */, skyWhale: SKY_WHALE_APERTURE /* Thunderbelly, as the Lightning Giant */, greatOctopus: 3 /* the Aeromantle: the Foundry Bailiffs' class, at the Stalker's tier (stalker.ts STALKER.unlockTier) */, unfolder: UNFOLDER_APERTURE /* the Unfolder: the Machine Queen's */, belfry: BELFRY_APERTURE /* the Wandering Belfry: the Astral Worm's tier */, gnomon: GNOMON_APERTURE /* the Gnomon (2026-12-28): the catalogue's tier 8 */ };
+export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */, machineQueen: 8 /* the Machine Queen, as the Crimson Tyrant */, kingCobra: 8 /* the King Cobra, as the Machine Queen */, sunTitan: 8 /* the Sun Titan, as the King Cobra */, mimicEye: 8 /* the Mimic Eye, as the King Cobra */, skyWhale: SKY_WHALE_APERTURE /* Thunderbelly, as the Lightning Giant */, greatOctopus: 3 /* the Aeromantle: the Foundry Bailiffs' class, at the Stalker's tier (stalker.ts STALKER.unlockTier) */, unfolder: UNFOLDER_APERTURE /* the Unfolder: the Machine Queen's */, belfry: BELFRY_APERTURE /* the Wandering Belfry: the Astral Worm's tier */, gnomon: GNOMON_APERTURE /* the Gnomon (2026-12-28): the catalogue's tier 8 */, lodestarKeel: KEEL_APERTURE /* the Lodestar Keel (2026-12-28): the catalogue's tier 8 */ };
 export const beastUnlocked = (save, id) => apertureTier(save?.perception?.aperture || 0) >= (BEAST_APERTURE[id] ?? 0);
 // Release 567 (Tim: "I have never... seen the tremor worm yet"): a beast held its section until it was killed or had beaten
 // the Wayfarer, so one that claimed a section the Wayfarer only passed through waited there for good, and never met them
@@ -1012,7 +1025,7 @@ export function worldBeastFor(save, map, rx, ry) {
 // - only a beast that is free: not holding, hunting or retreating anywhere, and not cooling down after its last hunt (it cannot be
 //   seen in two places, nor walk by just after it died).
 // Which beast, which way and whether one passes are still fixed by the seed, the section and the explored count.
-export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
+export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon", "lodestarKeel"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
 export function passingBeastFor(save, map, rx, ry, explored = 0) {
   if (!map || map.settlement || map.tiles?.length !== 1024 || Math.abs(rx) + Math.abs(ry) < PASSING.minDepth) return null;
   if (PASSING.ready && !encounterReady(save) || PASSING.once && ensureBeastGap(save).passed) return null; // sightings (2026-11-11)

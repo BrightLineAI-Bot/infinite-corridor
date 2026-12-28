@@ -12,7 +12,7 @@
 // no longer leans in one long tilt but pulses back and forth every `capsize.pulse` s, and the root mass, now on top, rains seeds that
 // sprout into thorns.
 //
-// Where: the world-beast pool from POOL version 4 (world-beasts.ts POOL_JOIN, as the Gnomon joins), ring `minDepth` out, Aperture tier
+// Where: the world-beast pool from POOL version 5 (world-beasts.ts POOL_JOIN, after the Gnomon at 4), ring `minDepth` out, Aperture tier
 // KEEL_APERTURE, on its own ground only (KEEL_POOL: the Scattered Isles, the skyway sections and great-tree country). It retreats up
 // into the sky over open water and the isles.
 //
@@ -32,7 +32,7 @@ export const isKeel = (e) => e?.kind === KEEL_KIND;
 // move's `damage` (KEEL_ATTACKS). It floats home over everything, up into the sky over the isles and open water (BEAST_HOMES.water).
 export const KEEL_PROFILE = Object.freeze({
   kind: KEEL_KIND, name: KEEL_NAME, chance: 0, minDepth: 10, cooldownSlain: 28, cooldownEscaped: 30,
-  hitsToKill: 96, hpPerLevel: 42, damageShare: .24, speed: 1, attackGap: .3, staggerResistance: 1, rewardMarks: 230, rewardPerLevel: 23,
+  hitsToKill: 60, hpPerLevel: 26, damageShare: .24, speed: 1, attackGap: .3, staggerResistance: 1, rewardMarks: 230, rewardPerLevel: 23,
   home: "water", retreatMoves: "through",
   flee: "The Lodestar Keel's fins turn edge-on to the wind. It lifts, slow as a cloud, its roots trailing, and climbs away past the skyways toward the open sky.",
   homeLine: "Over the isles the Lodestar Keel rises past the last skyway disc and into the cloud, until only its iron eye shows, a star in daylight, and then not that.",
@@ -42,12 +42,12 @@ export const KEEL_PROFILE = Object.freeze({
 });
 export const KEEL_APERTURE = 8; // its Aperture tier (world-beasts.ts BEAST_APERTURE): the catalogue's tier 8
 
-// ---------------------------------------------------------------- how it joins the pool (world-beasts.ts POOL_JOIN, POOL version 4)
-// A joined member: it takes a section by replacement, at its own hashed roll (`version` names the roll's stream), its weight's share of
+// ---------------------------------------------------------------- how it joins the pool (world-beasts.ts POOL_JOIN, POOL version 5)
+// A joined member (the Gnomon's rule, from POOL version `from`): it takes a section by replacement, at its own hashed roll (`version` names the roll's stream), its weight's share of
 // the whole pick, only on its own ground: a section whose biome is one of `biomes` (landscape.ts biomeFor: the Scattered Isles), whose
 // region (sectionRegion at `regionVersion`) is one of `regions` (the isles, and the great-tree country of trees.ts TREES_V14.regions:
 // the jungle, the deep woods, the amberwood), or that holds a sky stair to the skyways (`sky`: skylands.ts skylandSection at that place).
-export const KEEL_POOL = Object.freeze({ version: 1, weight: 1, biomes: Object.freeze(["isles"]), regions: Object.freeze(["isles", "jungle", "forest", "amber"]), regionVersion: 11, sky: 2 });
+export const KEEL_POOL = Object.freeze({ version: 1, from: 5, weight: 1, biomes: Object.freeze(["isles"]), regions: Object.freeze(["isles", "jungle", "forest", "amber"]), regionVersion: 11, sky: 2 });
 
 // ---------------------------------------------------------------- the numbers
 export const KEEL = Object.freeze({
@@ -129,7 +129,7 @@ export const KEEL_GEAR = Object.freeze({
 // within `radius` tiles of the one struck `step` tiles toward it (over ground they can stand on; at most `foes` of them, the nearest
 // first; never a world beast, a boss or a creature that cannot be moved). Its count is runtime only (game._lodestone).
 export const LODESTONE_ECHO_ID = KEEL_ID;
-export const LODESTONE = Object.freeze({ every: 5, step: 1, radius: 3, foes: 6, flash: .35, color: "#9fd4ff" });
+export const LODESTONE = Object.freeze({ every: 5, step: 1, radius: 3, foes: 6, flash: .5, color: "#9fd4ff" });
 export const LODESTONE_TEXT = `Every ${LODESTONE.every}th hit you land pulls the foes within ${LODESTONE.radius} tiles of the one you struck ${LODESTONE.step} tile toward it, bunching them up.`;
 export const LODESTONE_ECHO = Object.freeze({ name: "Lodestone", cost: 2, trigger: "hit", module: "lodestonePull", creature: KEEL_NAME, certain: true, text: LODESTONE_TEXT });
 
