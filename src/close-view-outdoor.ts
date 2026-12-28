@@ -371,6 +371,9 @@ export const OUTDOOR = f({
   //   `radius` tiles round the eye, fading out over its outer `edge` share. cover/soft: the noise threshold and its softness;
   //   scale: the noise's size (per tile); drift: tiles a second (none with reduced motion, so it holds still); alpha: its
   //   most. Balanced and full tiers only (`tiers`); the low tier keeps the haze alone.
+  // a barracks box's timber face (the Wallwright, terrain kind 8; wallwright-hooks.ts marks its tiles wallKind "hive"): upright planks `planks`
+  // a tile wide, their seams `seam` of a plank, a rail every `rail` of height (`railW` thick), each plank's tone varied by `tone`
+  timber: f({ planks: 5, seam: .09, rail: 1.6, railW: .05, tone: .25, dark: .35 }),
   towering: f({
     version: 1,
     scale: f({ pentagon: 4.2, castle: 2.8, tower: 3.2, keep: 1.3 }),
@@ -388,7 +391,7 @@ export const OUTDOOR = f({
 const rgb01 = (c) => [c[0] / 255, c[1] / 255, c[2] / 255];
 // a tile's colour in the scene: its atlas colour, or a Grove Ascent look pass's own for its kind (GROVE_PASSES.look `tiles`: the Ashwood's ash wood)
 // the Wallwright's laid stone (wallwright-hooks.ts: a tile marked `wallwright`) is drawn as dressed stone, whatever ground it stands on
-const drawnKind = (t) => t?.wallwright ? "battlement" : t?.kind;
+const drawnKind = (t) => t?.wallwright ? (t.wallKind === "hive" ? "dock" : "battlement") : t?.kind; // a barracks box in timber
 const tileHex = (map, kind) => (map?.groveAscent && groveLookOf(map)?.tiles?.[kind]) || (map?.skyGrand && skyLookTile(skyLookOf(map), kind)) || ATLAS_TILE_COLORS[kind] || ATLAS_TILE_COLORS.blocked; // Skylands v3: the run's look
 const hex01 = (h) => { const n = parseInt(String(h || "#4a4a46").slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 const DEG = Math.PI / 180;
@@ -1216,7 +1219,7 @@ export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
       const za = zc(i, x + ax, y + ay), zb = zc(i, x + bx, y + by); let qa, qb; // the neighbour's height along the same edge
       if (!inside) { qa = qb = 0; } else if (outdoorOutcrop(tiles[j])) continue; else if (float[j]) { qa = qb = 0; } /* a branch beside: the face goes down to the ground behind it */ else { qa = zc(j, x + ax, y + ay); qb = zc(j, x + bx, y + by); }
       if (fl) { qa = Math.max(qa, za - Tr.deck); qb = Math.max(qb, zb - Tr.deck); } // a branch's edge is only its deck's thickness
-      if (za <= qa + .005 && zb <= qb + .005) continue; const lowA = Math.min(qa, za), lowB = Math.min(qb, zb), k = Math.min(qa, qb) < -.5 ? 2 : map.skyGrand ? 7 : (towerFace && TT[i] > 0 && Math.max(za, zb) - Math.min(qa, qb) >= towerFace) || t?.wallwright ? 6 : 1, cc = inside && Math.min(qa, qb) < -.5 ? col : col; // 6: a towering structure's masonry face (OUTDOOR.towering.face)
+      if (za <= qa + .005 && zb <= qb + .005) continue; const lowA = Math.min(qa, za), lowB = Math.min(qb, zb), k = Math.min(qa, qb) < -.5 ? 2 : map.skyGrand ? 7 : t?.wallKind === "hive" && t?.wallwright ? 8 : (towerFace && TT[i] > 0 && Math.max(za, zb) - Math.min(qa, qb) >= towerFace) || t?.wallwright ? 6 : 1, cc = inside && Math.min(qa, qb) < -.5 ? col : col; // 6: a towering structure's masonry face (OUTDOOR.towering.face)
       const P0 = [x + ax, y + ay, lowA], P1 = [x + bx, y + by, lowB], P2 = [x + bx, y + by, zb], P3 = [x + ax, y + ay, za];
       put(P0, dx, dy, 0, cc, k); put(P1, dx, dy, 0, cc, k); put(P2, dx, dy, 0, cc, k); put(P0, dx, dy, 0, cc, k); put(P2, dx, dy, 0, cc, k); put(P3, dx, dy, 0, cc, k); } }
   // a branch: its deck's underside, the shaded ground below it, and the limb that holds it, from the nearest trunk

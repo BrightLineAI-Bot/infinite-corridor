@@ -83,7 +83,7 @@ export const BEHAVIOUR = {
     mirrorShade: "humanoid", hollowMiner: "humanoid", weepingSaint: ["humanoid", { spacing: false, guard: null, dodge: null, feint: 0, backstep: 0 }],
     hollowMarshal: ["humanoid", { moves: ["longReach", "lunge", "slam"] }],
     thunderhorn: "brute", amalgam: "brute", earthGolem: "brute", sunderjaw: ["brute", { spacing: false }], strataEel: ["brute", { spacing: false }], gnawingMaw: ["brute", { spacing: false }],
-    hullWarden: "brute", ridgeDemon: "brute", stormling: "brute", coilWarden: "brute", sparkHauler: "brute", inkStrider: "brute", inkPool: "brute", groveStag: "brute",
+    hullWarden: "brute", ridgeDemon: "brute", stormling: "brute", coilWarden: "brute", sparkHauler: "brute", escapementVotary: "brute", hourAcolyte: "brute", sandglassCrawler: "beast", inkStrider: "brute", inkPool: "brute", groveStag: "brute",
     mossBlob: "brute", emberBlob: "brute", frostBlob: "brute", duskBlob: "brute", saltBlob: "brute",
     rootBrute: ["brute", { moves: ["slam", "longReach"] }], riftColossus: ["brute", { moves: ["slam", "longReach"] }],
     lumenWraith: "caster", cinderSeraph: "caster", hangedChoir: "caster", siegeBeetle: "caster", veinWraith: "caster", deckSentry: "caster", riveter: "caster",

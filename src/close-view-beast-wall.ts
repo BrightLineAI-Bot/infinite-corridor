@@ -20,7 +20,7 @@ export const WALL_CV = Object.freeze({
   armAt: Object.freeze([.85, .5, -.1]), armLen: .55, raise: 1.05, hodAt: Object.freeze([-.25, 0, .42]), stones: 4, boulder: .55, boulderF: 1.75, levelZ: .34, bob: .03,
   tiers: Object.freeze({ full: Object.freeze({ seg: 14, rings: 7, dabs: 6 }), balanced: Object.freeze({ seg: 10, rings: 5, dabs: 3 }), low: Object.freeze({ seg: 8, rings: 4, dabs: 0 }) }),
   turnRate: 7, deathMs: 1400, hitMs: 300,
-  cards: Object.freeze({ bolt: 0xe8dcc0, boltHot: 0xffe08a, stone: 0xa8a294, mortar: 0x9a917f, charge: 0x1d1714, fuse: 0xffb347, blink: 0xff4a3a, shot: 0xffd678 }),
+  cards: Object.freeze({ bolt: 0xe8dcc0, boltHot: 0xffe08a, stone: 0xa8a294, mortar: 0x9a917f, charge: 0x1d1714, fuse: 0xffb347, blink: 0xff4a3a, shot: 0xffd678, glow: 0xff5a32, glowR: .42 }),
 });
 const R = WALL_CV, SIDES = Object.freeze([-1, 1]);
 const legName = (side, i, part) => `${part}${side < 0 ? "L" : "R"}${i}`;
@@ -149,7 +149,8 @@ export function drawWallCloseFx(enemies, card, reduce = false, now = 0) {
     for (const q of F.stones) { if (!q.on) continue; const k = Math.min(1, q.t / q.life), x = q.x0 + (q.x1 - q.x0) * k + .5, y = q.y0 + (q.y1 - q.y0) * k + .62, z = Math.sin(Math.PI * k) * q.h + .2, r = q.big ? .26 : .14; card(x, y, z - r * .85, z + r * .85, r, 11, 1, Cd.stone, 0); }
     // its charges: a dark charge with a spark on its fuse (blinking red as it runs out), riding on her when stuck; a fuse on each charge block
     for (const q of F.blasts || []) { if (!q.on || q.air > 0 || (!q.lit && q.kind !== "prox")) continue; const hot = q.lit && q.warn < .6 && (reduce || Math.sin(now / 40) > 0), z = q.stuck ? .9 : q.kind === "prox" || q.kind === "timed" ? .5 : .12;
-      if (q.kind !== "prox" && q.kind !== "timed") card(q.x + .5, q.y + .62, z - .1, z + .1, .12, 11, 1, Cd.charge, 0);
+      // (cards are light: a dark charge drew nothing, so the charge reads as a hot red glow, quickening as its fuse runs down)
+      if (q.kind !== "prox" && q.kind !== "timed") { const k = q.lit ? Math.max(0, Math.min(1, 1 - q.warn / Math.max(.01, q.total || 1))) : 0, beat = reduce ? 1 : .7 + .3 * Math.sin(now / (90 - 50 * k)); card(q.x + .5, q.y + .62, z - Cd.glowR, z + Cd.glowR, Cd.glowR, 11, (.45 + .5 * k) * beat, Cd.glow, 0); }
       card(q.x + .5, q.y + .62, z + .1, z + .18, .06, 11, 1, hot ? Cd.blink : Cd.fuse, 1); }
     for (const q of F.patches) { if (!q.on || reduce) continue; const a = now / 900 + q.x; card(q.x + .5 + Math.cos(a) * .2, q.y + .62 + Math.sin(a) * .2, .02, .08, .12, 11, .5, Cd.mortar, 0); }
   }

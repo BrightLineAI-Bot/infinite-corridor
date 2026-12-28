@@ -721,7 +721,7 @@ export function hingeLayInto(map, save, id, history) {
 export const HINGE_SPAWN = f({ version: 1, key: "hinge-pair", perThousand: 50, fromEdge: 4, room: 40, space: 8, clearOf: 2.5,
   avoid: /water|lava|abyss|void|chasm|canyon|river|pit|toxic|acid|mire|bog|slip|sea|ocean|ice|rail/i });
 const FIELD_NEAR = Object.freeze([[1, 0], [-1, 0], [0, 1], [0, -1]]);
-const NOT_BESIDE = Object.freeze(["landCrab", "mireCroc", "ironCroc", "hoopwarden", "hitchcrown", "lemur", "unfolder", "belfry"]);
+const NOT_BESIDE = Object.freeze(["landCrab", "mireCroc", "ironCroc", "hoopwarden", "hitchcrown", "lemur", "unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "sidelong"]);
 export function hingeFieldSpawns(map, seed, rx, ry, V = 0, slain = null) {
   const T = HINGE_SPAWN; if (V !== T.version || !map || RING(rx, ry) < HINGE.ring) return [];
   if (map.settlement || map.hamlet || map.farDomain || map.greatBuilding || map.building || map.keep || map.pentagon || map.underwater || map.skyland || map.seedRealm) return [];

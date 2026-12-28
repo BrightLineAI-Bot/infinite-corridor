@@ -36,9 +36,12 @@ export const KITE_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStr
 export const KITE_FORM = Object.freeze({ zk: .82, cara: Object.freeze([.78, .34, .34]), abdo: Object.freeze([.6, .3, .58]), tower: Object.freeze([.46, .31, .52, 1.59]), glass: .2, cap: .22,
   hip: .42, hipZ: .38, seg: Object.freeze([.62, .8, .3]), ang: Object.freeze([56, -68, -42]), legW: Object.freeze([.095, .07, .045]), splay: Object.freeze([38, 72, 104, 138]), lift: 22, swing: 9,
   thrash: Object.freeze({ lift: 34, swing: 26, rate: 16, quiet: .15 }), visor: Object.freeze([.24, .15]), beam: Object.freeze({ len: 5.5, w: .55, rate: .55, alpha: .07 }),
-  kiteH: .62, kiteW: .44, tail: 3, tailLen: .3, sprites: 40, tetherW: .06 });
+  kiteH: .62, kiteW: .44, tail: 3, tailLen: .3, sprites: 40, tetherW: .06,
+  bar: 2.38 }); // `bar`: its health bar's height over its feet (tiles), clear of the finial (the generic bar sat across the tower)
 const sprites = new Map();
 export const kiteSpriteCount = () => sprites.size;
+// Where its health bar goes (renderer.ts foeBarY): over the lighthouse's finial, not across the tower.
+export const kiteBarY = (e) => e.y + .62 - KITE_FORM.bar;
 const canMake = () => typeof document !== "undefined" && typeof document.createElement === "function";
 function sprite(key, w, h, paint) {
   if (!canMake()) return null; let c = sprites.get(key);

@@ -42,7 +42,12 @@ import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS
 import { createWhaleTrack, sampleWhale, whaleMesh, WHALE_CV } from "./close-view-beast-sky-whale.ts"; // Thunderbelly (Tim, 2026-12-18)
 import { createHostTrack, sampleHost, hostMesh, HOST_CV_KINDS } from "./close-view-beast-host.ts"; // the Skylands' host (2026-12-26)
 import { createUnfolderTrack, sampleUnfolder, unfolderMesh, UNFOLDER_CV } from "./close-view-beast-unfolder.ts"; // the Unfolder (Tim, 2026-12-26)
+import { createStormwheelTrack, sampleStormwheel, stormwheelMesh } from "./close-view-beast-stormwheel.ts"; // the Stormwheel (2026-12-28)
+import { createGnomonTrack, sampleGnomon, gnomonMesh } from "./close-view-beast-gnomon.ts"; // the Gnomon (2026-12-28)
 import { createBelfryTrack, sampleBelfry, belfryMesh } from "./close-view-beast-belfry.ts"; // the Wandering Belfry (2026-12-27)
+import { createKeelTrack, sampleKeel, keelMesh, createKeelFlyerTrack, sampleKeelFlyer, keelFlyerMesh, FLYER_CV } from "./close-view-beast-keel.ts"; // the Lodestar Keel (2026-12-28) and its flyers
+import { createErrataTrack, sampleErrata, errataMesh } from "./close-view-beast-errata.ts"; // the Errata (2026-12-28)
+import { createSidelongTrack, sampleSidelong, sidelongMesh } from "./close-view-beast-sidelong.ts"; // the Sidelong (the rework, 2026-12-28)
 
 // A beast in your section is always in sight (Tim, 2026-11-14: "when you're in Close View, the world bosses should always be
 // visible whenever they're in the same section as you... You should know where they are"). The Close View had kept every
@@ -188,6 +193,18 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   unfolder: Object.freeze({ mesh: (tier) => unfolderMesh(tier), createTrack: createUnfolderTrack, sample: sampleUnfolder, get scale() { return UNFOLDER_CV.closeViewScale; } }),
   // the Wandering Belfry: 21 root bones laid from its shared pose (belfry-rig.ts); its presentation scale is in its sample. A world beast.
   belfry: Object.freeze({ mesh: (tier) => belfryMesh(tier), createTrack: createBelfryTrack, sample: sampleBelfry }),
+  // the Gnomon: its shaft and blade, two suns, its plinth and twelve hour stones, root bones laid from its shared pose (gnomon-rig.ts). A world beast.
+  // the Stormwheel: its heart, six hailstones, twelve cloud puffs and two funnels, root bones laid from its shared pose (stormwheel-rig.ts). A world beast.
+  stormwheel: Object.freeze({ mesh: (tier) => stormwheelMesh(tier), createTrack: createStormwheelTrack, sample: sampleStormwheel, offscreen: true }), // offscreen: its ring, funnels and whirls stand all round her, so it is drawn though its heart's card is out of view
+  gnomon: Object.freeze({ mesh: (tier) => gnomonMesh(tier), createTrack: createGnomonTrack, sample: sampleGnomon }),
+  // the Lodestar Keel: its hull, four fins, six root chains of three and its eye, root bones laid from its pose contract (lodestar-keel-moves.ts). A world beast.
+  lodestarKeel: Object.freeze({ mesh: (tier) => keelMesh(tier), createTrack: createKeelTrack, sample: sampleKeel }),
+  keelFlyer: Object.freeze({ mesh: (tier) => keelFlyerMesh(tier), createTrack: createKeelFlyerTrack, sample: sampleKeelFlyer, minion: true, get scale() { return FLYER_CV.closeViewScale; } }), // its jetpack flyers: small bodies in the minion allowance
+  // the Errata: its True Page and 39 sheaves of pages, each riding one card of its swarm (page-swarm.ts, errata-moves.ts). A world beast.
+  errata: Object.freeze({ mesh: (tier) => errataMesh(tier), createTrack: createErrataTrack, sample: sampleErrata, offscreen: true }), // offscreen: its swarm's walls, whirl and hands stand round her, so it is drawn though its page's card is out of view
+  // the Sidelong: six body bones, six arms of five and its false image's four, laid along the pose both views share (sidelong-rig.ts). A world beast.
+  // `offscreen`: its body keeps behind the camera, so it is admitted even when its card is culled (close-view.ts admitBeasts)
+  sidelong: Object.freeze({ mesh: (tier) => sidelongMesh(tier), createTrack: createSidelongTrack, sample: sampleSidelong, offscreen: true }),
   gauntDuelist: duelistBody(sampleDuelist),
   gauntCutthroat: duelistBody(sampleDuelist),
   gauntLongarm: duelistBody(sampleDuelist),

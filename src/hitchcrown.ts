@@ -165,7 +165,7 @@ export const hitchDmg = (e, id) => Math.max(1, Math.ceil((Number(e.damage) || 1)
 const NOT_HOST = Object.freeze(["worldBeast", "questingBeast", "landCrab", "croc", "hoopwarden", "hingePair", "bruiser", "lemurTroupe", "seaKind", "illusion", "mirrorClone", "ambient", "passiveBehavior", "stalker", "stalkerKin",
   "stalkerDecoy", "gatePredator", "farArrayBoss", "farArraySummon", "fracWarden", "astralMount", "astralCompanionOf", "astralOwner", "mount", "untargetable", "hidden", "canopyActor", "skirmishId", "watcherBoss",
   "watcherReflection", "morphWorm", "pentFinaleBeast", "thrall", "dinoWild", "retreating", "passingBeast", "playing", "blobRemnant", "friendly", "flying", "aloft", "mothChrysalis", "seedRealmHeart", "gloomFinale", "beastHotelOpponent"]);
-const BIG_KINDS = Object.freeze(["unfolder", "belfry", "skyWhale", "greatOctopus", "mushroomGuy", "npc", "psychicCrystal", "astralWorm", "astralMirage", "voidWalker", "triceratops"]);
+const BIG_KINDS = Object.freeze(["unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "skyWhale", "greatOctopus", "mushroomGuy", "npc", "psychicCrystal", "astralWorm", "astralMirage", "voidWalker", "triceratops"]);
 const GUARD_ROLES = Object.freeze(["gateWarden", "objectiveGuardian", "wingMiniboss", "finalBoss"]);
 export const hitchGuardian = (q) => !!q && (GUARD_ROLES.includes(q.dungeonRole) || !!q.packGuardian || (!!q.boss && !q.worldBeast));
 export function hitchHostOk(q, e, w = null, decree = false) {

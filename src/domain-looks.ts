@@ -61,6 +61,13 @@ export const DOMAIN_LOOKS = {
     features: { shape: "bell", count: [7, 9], ring: [8.4, 10.2], size: [.6, 1.1], outer: 6, outerRing: [12.5, 15.5], tower: [2.2, 3.4], hues: [["#1d3731", "#4f8676", "#a7dcc7"], ["#2a2218", "#7a5a32", "#d8b070"]] },
     hazard: { kind: "abyss", look: "sunken", ring: [10.6, 12], river: .05, riverScale: 5, pools: .62, poolScale: 3 },
     atlas: ["#4a4a45", "#56544d", "#6a6a61", "#4f8676"] },
+  // 2026-12-28 (the Gnomon reworked, Tim: "its own rare special arena"): the Gnomon's, a sun-bleached dial plain. A round floor of pale
+  // sandstone ringed by standing hour stones and the stumps of fallen obelisks; a sunken ring round it like the shadow of a vast dial.
+  gnomon: { prefix: "longdial", weather: null, floor: 7,
+    ground: ["#8e8478", "#6e655c", "#a89c8c", "#6a5a7833"] /* ashen, blighted: time has passed over it (the Hourward's blight too) */, floorTone: ["#d6b886", "#b8966a", "#fff0c8"], scatter: ["#5e5560", "#4a4052"], // blighted ground, grey and dusk (also the Hourward's blight)
+    features: { shape: "hour", count: [10, 12], ring: [8.4, 10.2], size: [.6, 1.1], outer: 6, outerRing: [12.5, 15.5], tower: [2.4, 3.8], hues: [["#5a4632", "#bba27c", "#f2c46a"], ["#3a3540", "#6c6576", "#ffd476"]] },
+    hazard: { kind: "abyss", look: "sunken", ring: [11, 12.4], river: .04, riverScale: 5, pools: .64, poolScale: 3 },
+    atlas: ["#c9a874", "#d6b886", "#e2c898", "#5a4632"] },
 };
 export const DOMAIN_LOOK_IDS = Object.keys(DOMAIN_LOOKS);
 const kinds = (L) => ({ ground: `${L.prefix}Ground`, floor: `${L.prefix}Floor`, scatter: `${L.prefix}Scatter`, feature: `${L.prefix}Feature`, thicket: `${L.prefix}Thicket` });
