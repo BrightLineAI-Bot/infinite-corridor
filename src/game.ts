@@ -62,7 +62,7 @@ import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWE
 import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.ts";
 import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.ts";
 import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.ts";
-import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, leaveSkiffAtDoor, reboardAtDoor, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, steer, ensureBoatState, takeSpare } from "./boats.ts";
+import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, leaveSkiffAtDoor, reboardAtDoor, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, ROBOT_WADE, steer, ensureBoatState, takeSpare } from "./boats.ts";
 import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.ts";
 import { canSwim, swimsThrough, isSwimmableKind, tidemantleTrial, grantTidemantle, swimUpkeep, dungeonWaterToll, TIDEMANTLE, mireSpeed, rotTick, healthCeiling, clearRot, MIRE, ensureRot, rotCap } from "./water-traversal.ts";
 import { createCombatant, dodge, dodgeGuarded, extendDodgeGuard, enemyBodyRadius, MELEE_PATTERNS, enemyMeleeGeometry, pointInEnemyMelee, wayfarerDamage, WAYFARER_DAMAGE, setWayfarerBoost } from "./combat.ts";
@@ -332,7 +332,7 @@ import { PARRY_STRIKE, PARRY_PACK, shadowBoxStep, imbueBonus, brawlerAim, brawle
 import { shadowCloneActive, ownSpellFx, spellRunning, inOwnField, spellbladeOn, castShadowClone, tickCloneCharge, placeShadowClone, cloneAimArmed, cloneAimPoint, steerCloneCharge, cloneAimFrom, cloneSwing, cloneLashFoe, cloneCrackBlow, cloneEchoesNow, cloneEchoShot } from "./spell-clone.ts"; // the Shadow Clone and the spell-state queries (spells split, part 3; a delegating method of each name below)
 import { padAimPress, padAimConfirm, tickPadAim } from "./spell-skills.ts"; // traversal round 4: the controller's hold-to-aim
 import { PAD_RUMBLE, PAD_RUMBLE_BIT } from "./input.ts"; // traversal round 4: the moments a controller rumbles at (main.ts plays them)
-import { AERIAL, RIFT_FLASH, AIM_LATCH, aimLatched, cancelAimModes, openCloneLook, tickCloneLook, cloneLookPreview, aerialCast, armRiftAim, placeRiftAim, riftAimPreview, tickRiftAim, riftAimAhead, pressSlot, aimRiftStep, castSlot, castCost, castKey, pressUtility, riftFlashLeft, activateApertureSkill, activateApertureSkillEffect, skillCooldown } from "./spell-skills.ts"; // slot buttons, Aperture skills and Rift Step's aim (spells split, part 3; a delegating method of each name below)
+import { AERIAL, RIFT_FLASH, AIM_LATCH, aimLatched, cancelAimModes, aimTapWanted, aimTapReach, aimTap, openCloneLook, tickCloneLook, cloneLookPreview, aerialCast, armRiftAim, placeRiftAim, riftAimPreview, tickRiftAim, riftAimAhead, pressSlot, aimRiftStep, castSlot, castCost, castKey, pressUtility, riftFlashLeft, activateApertureSkill, activateApertureSkillEffect, skillCooldown } from "./spell-skills.ts"; // slot buttons, Aperture skills and Rift Step's aim (spells split, part 3; a delegating method of each name below)
 export { AERIAL, RIFT_FLASH };
 export { CAST_GESTURES };
 import { carbineState, carbinePose, carbineAim, carbinePress, carbineFire, cloneCarbineEligible, cloneCarbineFire, cloneCarbineAim, cloneCarbineGlow, carbineTrace, assaultFoe, assaultHit, assaultVolley, tickCarbine } from "./tool-carbine.ts"; // the Carbine (tool-forms.ts CARBINE): charge, beam, clone beam, Continuous Assault
@@ -2254,13 +2254,18 @@ export function tileOpen(map, width, x, y) {
   return true;
 }
 // LANDFORM_DECKS: a land deck over tile i at the Wayfarer's deck height (within a level under `reach`): her footing there (no allocation).
+const LIP_K = Object.freeze([0, -1, 1]); // CANOPY_STAND.lip's offsets (no allocation in the step)
+function canopyFeetOn(map, width, height, fx, fy, reach) { const L = CANOPY_STAND.lip; for (const kx of LIP_K) for (const ky of LIP_K) { const ox = kx * L, oy = ky * L; const X = Math.floor(fx + ox), Y = Math.floor(fy + oy); if (X >= 0 && Y >= 0 && X < width && Y < height && canopyDeckFooting(map, Y * width + X, reach)) return true; } return false; }
+function canopyDeckFooting(map, i, reach) { for (const d of roofDecksOfTile(map, i)) if (d.canopy && !d.land && d.level <= reach + 1e-6 && d.level >= reach - CANOPY_LAYER.step - 1e-6) return true; return false; }
 function landDeckFooting(map, i, reach) { for (const d of roofDecksOfTile(map, i)) if (d.land && d.level <= reach + 1e-6 && d.level >= reach - CANOPY_LAYER.step - 1e-6) return true; return false; }
 export function footprintOpen(map, width, x, y, allowLethalTerrain=false, allowMarineTerrain=false, allowVoid=false, standOnLethal=false, deckReach=null) { /* roof decks: deckReach, the highest roof deck the Wayfarer stands on or can reach from the air; that house's walls do not stop them (roof-decks.ts) */ /* release 609: standOnLethal, where the Wayfarer may already stand (wading lava in the robot, over a drop mid-boost) */ /* release 509: allowVoid, the robot into the Far Sleep's star-voids (MECH_VOID) */
   const left=x+.24,right=x+.76,top=y+.5,bottom=y+.88,height=map.tiles.length/width,overlaps=(a,b,c,d)=>right>a&&left<b&&bottom>c&&top<d;
+  const canopyFeet=deckReach!=null&&canopyFeetOn(map,width,height,x+.5,y+.75,deckReach); // CANOPY_STAND: her feet up on a great tree's canopy deck (or its rim)
   for(let ty=Math.floor(top);ty<=Math.floor(bottom-1e-6);ty++)for(let tx=Math.floor(left);tx<=Math.floor(right-1e-6);tx++){
     if(tx<0||ty<0||tx>=width||ty>=height)return false;
     const tile=map.tiles[ty*width+tx],marine=allowMarineTerrain&&isMarineTile(tile),lethal=allowLethalTerrain&&["canyon","river","dungeonWater",...DEEP_WATER].includes(tile?.kind);
     if(deckReach!=null&&tile&&landDeckFooting(map,ty*width+tx,deckReach))continue; // LANDFORM_DECKS: on a land deck (or a step onto one) the deck is the footing, whatever lies under it
+    if(canopyFeet&&tile&&(canopyDeckFooting(map,ty*width+tx,deckReach)||(tile.blocked&&!tile.canopy&&(Number(tile.elev)||0)+CANOPY_STAND.below<deckReach&&!roofDecksOfTile(map,ty*width+tx).length)))continue; // CANOPY_STAND: up on the canopy, a deck within a step is the footing whatever stands under it, and the floor's knots, caps, posts and roots far below are no wall in the air beside it (they stopped her on the deck's edge)
     if(!tile||marine&&!marineTileOpen(tile)||tile.blocked&&!lethal&&!marine&&!(allowVoid&&isDreamVoid(tile)))return false;
     if(!allowLethalTerrain&&!standOnLethal&&!tile.blocked&&!marine&&LETHAL_KINDS.has(tile.kind))return false; // release 609 (Codex play-test, issue 2): open lethal ground (a Starfield drop, lava, deep water) is no footing for anything that does not fall in on purpose
     if(tile.perch&&!allowLethalTerrain)return false; // release 265: a stone block is a perch only the Wayfarer (and fliers) may step onto
@@ -2346,6 +2351,14 @@ export function footprintSailable(map,width,x,y){
   const left=x+.24,right=x+.76,top=y+.5,bottom=y+.88,height=map.tiles.length/width;
   for(let ty=Math.floor(top);ty<=Math.floor(bottom-1e-6);ty++)for(let tx=Math.floor(left);tx<=Math.floor(right-1e-6);tx++){const t=map.tiles[ty*width+tx];if(tx<0||ty<0||tx>=width||ty>=height||!sailable(t?.kind)||t.structure||t.buildingId)return false}
   return true;
+}
+// Water seams (boats.ts ROBOT_WADE): the footprint lies wholly on water the robot wades (water-traversal.ts swimKinds) or a skiff
+// sails, outside any building, every tile at `level` (the level she floats on, when given: a rise or a drop between waters is no
+// seam), and at least one tile under it is wade-only water (a river, toxic water): where the robot's voyage stops being a skiff.
+export function footprintWadeable(map,width,x,y,level=null){
+  const left=x+.24,right=x+.76,top=y+.5,bottom=y+.88,height=map.tiles.length/width;let wadeOnly=false;
+  for(let ty=Math.floor(top);ty<=Math.floor(bottom-1e-6);ty++)for(let tx=Math.floor(left);tx<=Math.floor(right-1e-6);tx++){const t=map.tiles[ty*width+tx];if(tx<0||ty<0||tx>=width||ty>=height||!t||t.structure||t.buildingId)return false;const sails=sailable(t.kind),wades=isSwimmableKind(t.kind);if(!sails&&!wades||level!=null&&(t.elev||0)!==level)return false;if(!sails)wadeOnly=true}
+  return wadeOnly;
 }
 export function footprintTouchesCanyon(map, width, x, y) {
   return [[.24,.5],[.76,.5],[.24,.88],[.76,.88]].some(([ox,oy]) => {
@@ -4090,6 +4103,10 @@ export const CANOPY_FEATURES = Object.freeze({ reachLevels: 1, vineCalm: 8, vine
   journal: Object.freeze({ nest: "Great nests sit high in the canopy, out of reach of anything that cannot climb.", shrine: "Someone once carved small shrines into the crowns of the great trees. The marks are always the same: a crown over roots.",
     lookout: "From a lookout high in a great tree's canopy, the land round it can be charted.", vine: "Vines hang from the canopy's edges to the ground: a quick way down." }) });
 export const canopyFeatureKey = (rx, ry, o) => `canopy-feature:${rx},${ry}:${o?.canopyFeature}`;
+// CANOPY_STAND (Tim, 2026-12-28: "at the top, the canopy: you just walk through it and fall... you get put in random places"): `lip`, how
+// far past a canopy deck's cells her feet may go and still stand on it (its drawn rim rolls out about this far: close-view-outdoor.ts
+// GREAT_TREE_DRESS.layer.rim.out), so a deck drops her only once she steps past the edge drawn.
+export const CANOPY_STAND = Object.freeze({ lip: .1, below: 3 }); // below: a blocked floor tile more than this many levels under the deck stood on is no wall beside it
 export const CANOPY_LAYER = Object.freeze({ step: 1, robot: true, mount: true }); // and (review of 1389): a step down a level onto the next canopy deck lands at once; a fall begun on the layer is caught by a canopy deck no higher than where it began and at most `step` over the fall's height (she turned back under the deck she left)
 export const TREE_FOOTING = { dodgeAxes: 4, straightHop: true, gapBelow: 1, stepLands: true, groundLands: true }; // gapBelow: in the air this many levels or more under the launch height counts as over the gap. stepLands (2026-11-11): a jump from a branch up onto the next branch ends there, as a hop does past a gap; the long sky jump (JUMP.sky) carried a held stick on past a turn and off the branch
 // loadArea's notice when the Wayfarer's position had to be moved onto open ground.
@@ -5310,10 +5327,10 @@ export class Game {
     this._walkerRoutes = new WeakMap(); this._walkerLandingGraph = null;
     const areaWidth = mapWidth(this.map, area),
       resumeLiftPosition = !capture && this.validInteriorLift(this.save.session.playerRuntime?.droneLift),
-      resumeDeckEdge = !capture && area === "overworld" && this.resumeDeckEdge(areaWidth),
+      resumeDeckEdge = !capture && (area === "overworld" || (area === "dungeon" && !!this.map?.groveAscent)) && this.resumeDeckEdge(areaWidth), // CANOPY_STAND: a Grove Ascent's decks too (a grove resumed on its canopy was set down on the floor, or across the glade, by the ground's rules)
       resumeAirborne = !capture && this.airborneHeld(this._resumeNow ?? this.lastUpdateNow ?? 0, this.save.session.playerRuntime), // QA 926: a fall, glide, jump or outdoor lift resumes where it was
       playerRelocated = !resumeLiftPosition && !resumeDeckEdge && !resumeAirborne && !(area === "overworld" && aboard(this.save) && footprintSailable(this.map, areaWidth, this.player.x, this.player.y)) && relocateIfStranded(this.player, this.map, areaWidth);
-    if (area === "dungeon" && !resumeLiftPosition && !(resumeAirborne && this.fall)) { const to = settleDungeonArrival(this.map, areaWidth, this.player, this.enemies, false); if (to) { this.player.x = to.x; this.player.y = to.y; } } // release 419: a resumed or loaded floor never leaves you in a sealed pocket
+    if (area === "dungeon" && !resumeLiftPosition && !resumeDeckEdge && !(resumeAirborne && this.fall)) { const to = settleDungeonArrival(this.map, areaWidth, this.player, this.enemies, false); if (to) { this.player.x = to.x; this.player.y = to.y; } } // release 419: a resumed or loaded floor never leaves you in a sealed pocket
     for (const e of this.enemies) {
       refreshMarineBeast(e, this.map, areaWidth, area);
       if (this.astralRiderHeld(e) || e.kind === "astralWorm" || e.kind === "astralMirage") {
@@ -5490,16 +5507,20 @@ export class Game {
   airborneHeld(now = this.lastUpdateNow || 0, rt = null) {
     if (this.fall || this.glide || this.plunge || this._fatalFallPending === true) return true;
     const left = (this.jumpUntil || 0) - now; if (left > 0 && left <= AIRBORNE_HOLD.jumpMs) return true;
-    if (this.droneLift && this.area === "overworld") return true;
-    const q = rt?.droneLift; return !!q && this.area === "overworld" && q.area !== "dungeon" && this.droneLiftAllowed() && ["base", "z", "vz"].every(k => Number.isFinite(Number(q[k])));
+    if (this.droneLift && this.outdoorLift()) return true;
+    const q = rt?.droneLift; return !!q && this.outdoorLift() && (this.area === "overworld" ? q.area !== "dungeon" : this.validLevelsLift(q)) && this.droneLiftAllowed() && ["base", "z", "vz"].every(k => Number.isFinite(Number(q[k])));
   }
   // QA 926: standing on a roof deck at its edge (feet past it, the box still over its walls) is not stranded either; the same test
   // a reload makes (resumeDeckEdge), so a pause never drops the Wayfarer off the roof.
   deckEdgeHeld() { const d = this.standingDeck(), reach = d ? this.deckReach(false) : null, p = this.player;
     return reach != null && !!roofDeckUnderBox(this.map, p.x, p.y, Infinity, d.id) && footprintOpen(this.map, mapWidth(this.map, this.area), p.x, p.y, false, false, false, true, reach); }
+  // CANOPY_STAND (Tim, 2026-12-28: "you get put in random places"): standing on a great tree's canopy deck, the feet over that deck.
+  canopyLip(x, y, d) { const L = CANOPY_STAND.lip, fx = x + .5, fy = y + .75; for (const kx of LIP_K) for (const ky of LIP_K) { const ox = kx * L, oy = ky * L; if ((ox || oy) && roofDeckAt(this.map, fx + ox, fy + oy, d.level)?.id === d.id) return true; } return false; }
+  canopyLipDeck(x, y, hi, lo) { const L = CANOPY_STAND.lip, fx = x + .5, fy = y + .75; let best = null; for (const kx of LIP_K) for (const ky of LIP_K) { const ox = kx * L, oy = ky * L; const d = roofDeckAt(this.map, fx + ox, fy + oy, hi); if (d?.canopy && !d.land && d.level <= hi + 1e-6 && d.level >= lo - 1e-6 && (!best || d.level > best.level)) best = d; } return best; }
+  canopyStanding() { const d = this.treeArea() && this.decksApply() ? this.standingDeck() : null, p = this.player; if (!d) return false; const q = roofDeckById(this.map, d.id); return !!q?.canopy && roofDeckAt(this.map, p.x + .5, p.y + .75, d.level)?.id === d.id; }
   recoverPosition(now = this.lastUpdateNow || 0) {
     if(this.droneLift && interiorTerrain(this.map) && footprintOpen(this.map,mapWidth(this.map,this.area),this.player.x,this.player.y,true))return false;
-    if (this.airborneHeld(now) || this.deckEdgeHeld()) return false; // QA 926
+    if (this.airborneHeld(now) || this.deckEdgeHeld() || this.canopyStanding()) return false; // QA 926 // CANOPY_STAND: up on a canopy deck the ground's knots, caps and roots far below never strand her (a pause set her down on the floor or off the deck)
     // Match load-time exact resume: pausing aboard a valid skiff must not relocate its sailor onto land.
     if (this.area === "overworld" && aboard(this.save) && footprintSailable(this.map, mapWidth(this.map, this.area), this.player.x, this.player.y)) return false;
     const moved = relocateIfStranded(
@@ -5678,7 +5699,7 @@ export class Game {
       jumpAir: clock < (this.jumpUntil || 0) && !this.droneLift ? { from: Number.isFinite(this.jumpFrom) ? this.jumpFrom : null, skyAir: Number.isFinite(this.skyAir) ? this.skyAir : null, scale: Number(this.skyAirScale) || null, dur: Number(this.jumpDur) || null, liftDrop: this.liftDrop === true, hopGap: this.skyHopGap === true, deckHop: this.deckHop === true, ...(this.canopyLaunch === true ? { canopyLaunch: true } : {}), ...(this.keelLine ? { keel: { x: this.keelLine.x, y: this.keelLine.y } } : {}), ...(this.mantle ? { mantle: { x: this.mantle.dx, y: this.mantle.dy } } : {}) } : null,
       // Stegosaur's Grip: the wall held (kept on resume while it is still there: restoreWallCling) and a wall jump's kick in progress.
       wallCling: this.wallCling ? this.savedWallCling() : null,
-      wallKick: this.wallKick && clock < (this.jumpUntil || 0) ? { x: this.wallKick.x, y: this.wallKick.y, firm: Math.max(0, this.wallKick.firm), anchor: this.wallKick.anchor } : null,
+      wallKick: this.wallKick && clock < (this.jumpUntil || 0) ? { x: this.wallKick.x, y: this.wallKick.y, firm: Math.max(0, this.wallKick.firm), anchor: this.wallKick.anchor, ...(Number.isInteger(this.wallKick.top) ? { top: this.wallKick.top } : {}) } : null, // top: the rig's climb over a ledge (STRIDER_RIG.wallClimb.topIn; additive, schema 14)
       // The holds taken in this airtime (WALL_CLING.maxHolds).
       wallHolds: Math.max(0, Math.floor(Number(this.wallHolds) || 0)),
       ...(this.rigClimbT > 0 ? { rigClimbT: Math.min(STRIDER_RIG.wallClimb.seconds, Number(this.rigClimbT)) } : {}), // the Strider Rig's climb clock (additive, schema 14)
@@ -5888,7 +5909,7 @@ export class Game {
   // feet at that level (roof-decks.ts validRoofDeck); otherwise the Wayfarer stands on the ground there, unhurt.
   // A roof's edge saved (the feet just past it, the box still over its walls) is kept too (deckEdgeHold), so a reload never wedges them.
   resumeDeckEdge(w) { const q = normalizeRoofDeck(this._resumeDeck), d = q ? roofDeckById(this.map, q.id) : null, p = this.player; // the box over that roof's walls, nothing else stopping it
-    return !!d && this.decksApply() && d.level === q.level && !!roofDeckUnderBox(this.map, p.x, p.y, Infinity, d.id) && footprintOpen(this.map, w, p.x, p.y, false, false, false, true, d.level); }
+    return !!d && this.decksApply() && d.level === q.level && ((d.canopy && roofDeckAt(this.map, p.x + .5, p.y + .75, d.level)?.id === d.id) /* CANOPY_STAND: on a canopy deck the feet on it are enough (the ground far below is no wall) */ || (!!roofDeckUnderBox(this.map, p.x, p.y, Infinity, d.id) && footprintOpen(this.map, w, p.x, p.y, false, false, false, true, d.level))); }
   restoreRoofDeck(q) { const saved = normalizeRoofDeck(q), ok = this.treeArea() && this.decksApply(), p = this.player;
     let d = ok ? validRoofDeck(this.map, saved, p.x + .5, p.y + .75) : null;
     if (!d && ok && saved) { const e = this.deckEdgeHold(p.x, p.y, saved.level); d = e && e.id === saved.id && e.level === saved.level ? e : null; }
@@ -6412,7 +6433,7 @@ export class Game {
   settleRoofDeck(p, now, wasOn, walkFrom = NaN, fromX = NaN, fromY = NaN) { // walkFrom: the level stood on before this frame's step (a great tree's canopy layer is walked onto from wood at its height)
     if (!this.decksApply() || p.hp <= 0) { if (!p.jumping) this.setRoofDeck(null); return null; }
     const ref = wasOn && this.roofDeck ? this.roofDeck.level + CANOPY_LAYER.step : Math.max(this.skyAir != null ? this.skyAir + 1 : -Infinity, Number.isFinite(walkFrom) ? walkFrom + CANOPY_LAYER.step : -Infinity), d = roofDeckAt(this.map, p.x + .5, p.y + .75, Number.isFinite(ref) ? ref : undefined), was0 = wasOn && this.roofDeck ? roofDeckById(this.map, this.roofDeck.id) : null; // a stacked tile (TREES_V25): the tier within her reach, else the lowest (over her: a wall, or air she walks under)
-    if (was0?.canopy && d?.canopy && d.level < was0.level - CANOPY_LAYER.step - 1e-6 && !p.jumping) { this.setRoofDeck(null); return null; } // a lower tier is no step: off this deck's edge she falls to it
+    if (was0?.canopy && d?.canopy && d.level < was0.level - CANOPY_LAYER.step - 1e-6 && !p.jumping) { if (!this.droneLift && !this.glide && this.canopyLip(p.x, p.y, was0)) { this.setRoofDeck(was0); return was0; } this.setRoofDeck(null); return null; } // CANOPY_STAND.lip: over a lower tier too, its rim holds her // a lower tier is no step: off this deck's edge she falls to it
     if (d && p.jumping && this.skyAir != null && !this.droneLift && !this.mechBoosting && d.level > this.skyAir + 1e-6 && d.level <= this.skyAir + 1 + 1e-6) { this.jumpUntil = now; p.jumping = false; this.deckHop = true; } // onto a roof one level up: on it
     if (p.jumping) return null;
     const from = wasOn ? this.roofDeck?.level ?? null : this.skyAir, reach = from == null ? null : from + (wasOn ? 0 : 1);
@@ -6422,6 +6443,8 @@ export class Game {
       if ((ntx !== ftx || nty !== fty) && ((was && across(was) && d !== was) || (d && d !== was && across(d) && (wasOn ? Math.abs(d.level - (this.roofDeck?.level ?? NaN)) <= CANOPY_LAYER.step + 1e-6 : Number.isFinite(walkFrom) && Math.abs(d.level - walkFrom) <= CANOPY_LAYER.step + 1e-6)))) { p.x = fromX; p.y = fromY; if (was) return was; this.setRoofDeck(null); return null; } }
     const canopyWalk = d?.canopy && !this.droneLift && !this.glide && (wasOn ? Math.abs(d.level - (this.roofDeck?.level ?? NaN)) <= CANOPY_LAYER.step + 1e-6 : from == null && Number.isFinite(walkFrom) && Math.abs(d.level - walkFrom) <= CANOPY_LAYER.step + 1e-6); // CANOPY_LAYER: on from wood (or the next deck) within a level, up or down
     const on = canopyWalk ? d : d && reach != null && d.level <= reach + 1e-6 ? d : reach != null ? this.deckEdgeHold(p.x, p.y, reach) : null; // the edge: still over its walls
+    if (!on && was0?.canopy && !this.droneLift && !this.glide && this.canopyLip(p.x, p.y, was0)) { this.setRoofDeck(was0); return was0; } // CANOPY_STAND.lip: on the deck's drawn rim, past its cell by a hair, she is still on it
+    if (!on && !wasOn && reach != null && !this.droneLift && !this.glide) { const q = this.canopyLipDeck(p.x, p.y, reach, reach - 1 - CANOPY_LAYER.step); if (q) { this.setRoofDeck(q); return q; } } // and a jump that ends on its rim lands on it
     this.setRoofDeck(on); return on;
   }
   // Solid props (926 bug 5): the height of the Wayfarer's feet for PROP_SOLIDS, in a jump its held height (skyAir). Not a number
@@ -6453,8 +6476,9 @@ export class Game {
   wallClingReady(now) {
     const p = this.player;
     if (!hasEcho(this.save, "wildStego") || !(p.hp > 0) || (this.area !== "overworld" && this.area !== "dungeon")) return false;
-    // The drone out or the robot on: their own Jump and move win, and nothing clings.
-    if (this.mechUp() || this.droneUp() || this.glide || this.droneLift || this.mechBoosting || this.mountRide() || this.swimming || aboard(this.save) || this.map?.underwater || this.traversal || this.fallen) return false;
+    // The robot or the suit on: its own held Jump (the booster) wins, and nothing clings. The drone beside her does not stop it
+    // (WALL_CLING.withDrone): a Jump into a wall holds it; a drone lift in flight never does (droneLift below).
+    if (this.mechUp() || (!WALL_CLING.withDrone && this.droneUp()) || this.glide || this.droneLift || this.mechBoosting || this.mountRide() || this.swimming || aboard(this.save) || this.map?.underwater || this.traversal || this.fallen) return false;
     return !(now < (p.dodgeUntil || 0)) && !(now < (p.heldUntil || 0)) && !(now < (p.stunnedUntil || 0));
   }
   // Is tile t a surface a hold can take, for a body at height `base`? A solid tile (not water, lava, a drop or a star-void), a
@@ -6464,7 +6488,7 @@ export class Game {
     if (!t || t.towerAir || t.pentagon && (t.pentParapet || !WALL_CLING.pentagon.grip.includes(t.pentagon))) return false;
     if (t.blocked) return !LETHAL_KINDS.has(t.kind) && !DEEP_WATER.includes(t.kind) && !isMarineTile(t) && !/water|ocean|sea|pool|void|chasm|vent/i.test(String(t.kind || ""));
     if (t.encSides?.length || (["shackWall", "districtWall"].includes(t.structure) && t.wallSides?.length)) return true;
-    if (LETHAL_KINDS.has(t.kind) || t.slope) return false;
+    if (LETHAL_KINDS.has(t.kind) || (t.slope && !WALL_CLING.rampFaces)) return false; // WALL_CLING.rampFaces: a ramp two levels or more over her is a face like any ground (a great tree's wood is all ramps)
     return (t.elev || 0) >= Math.floor(base + 1e-6) + 2;
   }
   // The wall the box meets a little way along (nx, ny) from where it stands, for a body at height `base`: the index of the first
@@ -6535,7 +6559,9 @@ export class Game {
     if (k) {
       if (!(now < (this.jumpUntil || 0)) || this._clingMap !== this.map) { this.wallKick = null; return out; }
       if (now < (p.dodgeUntil || 0)) return out;
+      if (Number.isInteger(k.top) && this.rigTopLanded(k)) { this.wallKick = null; this.jumpUntil = Math.min(this.jumpUntil || 0, now); return out; } // STRIDER_RIG.wallClimb.topIn: the rig's climb over the top stands on the ledge it reached, never carried across a narrow limb and off its far side
       k.firm -= dt * 1000;
+      if (Number.isInteger(k.top)) { if (k.firm > 0) { out.x = k.x * C.kick.push; out.y = k.y * C.kick.push; } return out; } // onto the ledge: only its firm carry; then the stick alone
       if (k.firm > 0 || Math.hypot(x, y) <= C.dead) { out.x = k.x * C.kick.push; out.y = k.y * C.kick.push; }
       else if (CHAIN.pace.kick === "keep" && x * k.x + y * k.y >= 0) { out.x = x + k.x * (C.kick.push - 1); out.y = y + k.y * (C.kick.push - 1); } // CHAIN.pace.kick: steered, the kick keeps its pace (the stick's way added to it); pulled back toward the wall, the stick alone (back to the wall for the next hold)
     }
@@ -6551,6 +6577,13 @@ export class Game {
     p.facing = c.nx > 0 ? "left" : c.nx < 0 ? "right" : c.ny < 0 ? "down" : "up"; p.lastMoveVector = { x: -c.nx, y: -c.ny };
     this.cancelConsumeVisual('jump'); this.cancelAttackPresentation(now); cancelCastVisual(p);
   }
+  // The rig's top-out (wallKick.top, the ledge's tile): are her feet `topIn` of a tile onto it, along the way she was carried?
+  rigTopLanded(k) {
+    const p = this.player, w = mapWidth(this.map, this.area), fx = p.x + .5, fy = p.y + .75, tx = k.top % w, ty = Math.floor(k.top / w);
+    if (Math.floor(fx) !== tx || Math.floor(fy) !== ty) return false;
+    const depth = k.x > 0 ? fx - tx : k.x < 0 ? tx + 1 - fx : k.y > 0 ? fy - ty : ty + 1 - fy;
+    return depth >= STRIDER_RIG.wallClimb.topIn - 1e-9;
+  }
   savedWallCling() { const c = this.wallCling; return { z: c.z, nx: c.nx, ny: c.ny, anchor: c.anchor, base: c.base, wall: c.wall, lifted: c.lifted === true, ...(c.climb ? { climb: true, slide: c.slide === true, vs: Number(c.vs) || 0 } : {}) }; }
   // ---------------------------------------------------------------- the Strider Rig's wall climb (strider-rig.ts STRIDER_RIG.wallClimb)
   // Riding with Stegosaur's Grip set, the rig takes a wall the cling could (clingWallAhead: the same surfaces and exclusions) and
@@ -6560,7 +6593,7 @@ export class Game {
   rigClimbReady(now) {
     const p = this.player;
     if (!striderRiding(this.save) || !hasEcho(this.save, "wildStego") || !(p.hp > 0) || (this.area !== "overworld" && this.area !== "dungeon")) return false;
-    if (this.droneUp() || this.glide || this.droneLift || this.mechBoosting || this.mountRide() || this.swimming || aboard(this.save) || this.map?.underwater || this.traversal || this.fallen) return false; // the robot and the suit may ride it up (not the drone's lift or the robot's boost)
+    if ((!STRIDER_RIG.wallClimb.withDrone && this.droneUp()) || this.glide || this.droneLift || this.mechBoosting || this.mountRide() || this.swimming || aboard(this.save) || this.map?.underwater || this.traversal || this.fallen) return false; // the robot, the suit and the drone flying beside her may ride it up (not the drone's lift or the robot's boost: STRIDER_RIG.wallClimb.withDrone)
     if (!((this.rigClimbT || 0) < STRIDER_RIG.wallClimb.seconds)) return false;
     return !(now < (p.dodgeUntil || 0)) && !(now < (p.heldUntil || 0)) && !(now < (p.stunnedUntil || 0));
   }
@@ -6626,7 +6659,7 @@ export class Game {
     if (up > W.into / 2 && c.lifted) {
       c.z = Math.min(this.rigClimbCap(c.anchor, true), c.z + W.speed * up * dt);
       const t = this.map.tiles[c.wall]; // the top: ground (not a solid block) no higher than it has climbed, stepped onto as from a jump's height
-      if (t && !t.blocked && !t.encSides?.length && (t.elev || 0) <= c.z + 1e-6) { this.wallCling = null; this.skyAir = c.z; this.jumpUntil = Math.max(this.jumpUntil || 0, now + W.gripMs); this.wallKick = { x: c.nx, y: c.ny, firm: W.topMs, anchor: c.anchor }; out.x = c.nx; out.y = c.ny; return out; } // over the top: carried on onto the ledge (the wall jump's own straight move, toward it) whatever the stick says
+      if (t && !t.blocked && !t.encSides?.length && (t.elev || 0) <= c.z + 1e-6 && !(this.map?.canopy && crownBarred(p, tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y), t))) { this.wallCling = null; /* GREAT_CROWN: never over the top onto a crown but from its last step (the climb holds there, then slides down) */ this.skyAir = c.z; this.jumpUntil = Math.max(this.jumpUntil || 0, now + W.gripMs); this.wallKick = { x: c.nx, y: c.ny, firm: W.topMs, anchor: c.anchor, top: c.wall }; out.x = c.nx; out.y = c.ny; return out; } // over the top: carried on onto the ledge (the wall jump's own straight move, toward it) whatever the stick says
     } else if (up < -W.into / 2 && c.lifted) { // down the wall by hand; at the foot, standing
       c.z = Math.max(ground, c.z + W.speed * up * dt);
       if (!(c.z > ground + 1e-6)) { this.wallCling = null; this.skyAir = null; this.jumpFrom = ground; this.jumpUntil = Math.min(this.jumpUntil || 0, now); return out; }
@@ -6643,7 +6676,7 @@ export class Game {
     // The holds taken in this airtime; a save from before the count (release 929) holding or kicking has taken one at least.
     this.wallHolds = Math.max(Math.min(WALL_CLING.maxHolds, Math.max(0, Math.floor(Number(holds) || 0))), (q && typeof q === "object") || (k && typeof k === "object") ? 1 : 0);
     const n = (v) => v != null && Number.isFinite(Number(v)) ? Number(v) : null, card = (a, b) => Number.isInteger(a) && Number.isInteger(b) && Math.abs(a) + Math.abs(b) === 1;
-    if (k && typeof k === "object" && now < (this.jumpUntil || 0) && card(n(k.x), n(k.y)) && n(k.firm) != null && n(k.anchor) != null) { this.wallKick = { x: n(k.x), y: n(k.y), firm: Math.max(0, Math.min(WALL_CLING.kick.firm, n(k.firm))), anchor: n(k.anchor) }; this._clingMap = this.map; }
+    if (k && typeof k === "object" && now < (this.jumpUntil || 0) && card(n(k.x), n(k.y)) && n(k.firm) != null && n(k.anchor) != null) { const top = n(k.top), onTop = Number.isInteger(top) && top >= 0 && top < (this.map?.tiles?.length || 0); this.wallKick = { x: n(k.x), y: n(k.y), firm: Math.max(0, Math.min(onTop ? STRIDER_RIG.wallClimb.topMs : WALL_CLING.kick.firm, n(k.firm))), anchor: n(k.anchor), ...(onTop ? { top } : {}) }; this._clingMap = this.map; }
     if (!q || typeof q !== "object") return false;
     const c = { z: n(q.z), nx: n(q.nx), ny: n(q.ny), anchor: n(q.anchor), base: n(q.base), wall: n(q.wall), lifted: q.lifted === true, ...(q.climb === true ? { climb: true, slide: q.slide === true, vs: Math.max(0, Math.min(STRIDER_RIG.wallClimb.slide, Number(q.vs) || 0)) } : {}) }, p = this.player;
     const ok = [c.z, c.anchor, c.base, c.wall].every((v) => v != null) && card(c.nx, c.ny) && Number.isInteger(c.wall) && c.z >= c.base - 1e-6 && (c.lifted || c.z === c.base)
@@ -8630,7 +8663,14 @@ export class Game {
     const z = Math.max(high, below); if (this.droneRoofCap(z) != null) { if (!held) this.message = DRONE_LIFT.roofed; return false; } // under a roof: no lift
     this.droneLift = { base: Math.max(this.jumpFrom ?? below, below, fall ? Math.floor(fall.z + 1e-6) - DRONE_LIFT.max : -Infinity), z, vz: 0 }; this.mechSpent = false; this.fall = null; this.message = DRONE_LIFT.engage; return true;
   }
-  droneLiftAllowed() { return this.area === "overworld" || (this.area === "dungeon" && interiorTerrain(this.map)); }
+  droneLiftAllowed() { return this.area === "overworld" || (this.area === "dungeon" && (interiorTerrain(this.map) || this.levelsLift())); }
+  // DRONE_LIFT.levels (Tim, 2026-12-28: "I got the drone, tried to fly up, and it doesn't take me where I want to go"; then "the drone
+  // and rig climbing should work all the time... in the descending groves as well"): every crossing whose ground has height levels
+  // (a Grove Ascent either way, the wilds, canyons, the Underlands, arenas: fallFloor's maps that are not interior heightfields) lifts
+  // as the open world does (its tile heights, decks and integer skyAir). Not underwater, not an old flat interior (fallFloor), and
+  // never a Pentagon's map (its fizzle). The fizzle zones (DRONE_FIZZLE) hold in these maps as on the open world.
+  levelsLift() { return DRONE_LIFT.levels === true && this.area === "dungeon" && !!this.map && !interiorTerrain(this.map) && fallFloor(this.map) && !this.map.landscape?.pentagon; }
+  outdoorLift() { return this.area === "overworld" || this.levelsLift(); } // the lift on the open world's rules (a grove's and every levelled crossing's included)
   // Lowest local roof over the footprint. Walls still stop moveAxis; this only
   // keeps an airborne body from travelling sideways through a descending roof.
   interiorLiftCeiling(x = this.player.x, y = this.player.y) {
@@ -8661,12 +8701,19 @@ export class Game {
     return q.base >= 0 && q.base <= maxBase && q.z >= ground - 1e-6 && q.z <= q.base + DRONE_LIFT.max + 1e-6
       && q.z <= ceiling + 1e-6 && (q.z <= Math.max(ground, this.towerDroneCap()) + 1e-6 || q.vz < 0) /* tall towers: over the cap only while it sinks */ && q.vz <= DRONE_LIFT.rise && Math.abs(q.vz) <= 100;
   }
+  // A saved lift in a levelled crossing (DRONE_LIFT.levels): the same crossing (its id and level), within the lift's own reach over its base.
+  validLevelsLift(q) {
+    if (!this.levelsLift() || !q || q.area !== "dungeon" || q.areaId !== this.areaId() || q.levelId !== String(this.map.levelId || "root") || !this.droneUp()) return false;
+    if (!["base", "z", "vz"].every(k => Number.isFinite(q[k]))) return false;
+    return q.base >= 0 && q.z >= q.base - 1e-6 && q.z <= q.base + DRONE_LIFT.max + DRONE_LIFT.catchClimb + 1e-6 && q.vz <= DRONE_LIFT.rise && Math.abs(q.vz) <= 100;
+  }
   restoreDroneLift(q, now) {
     this.droneLift = null;
     if (!q || !this.droneLiftAllowed() || !["base", "z", "vz"].every(k => Number.isFinite(Number(q[k])))) return false;
     const { area: _area, areaId: _areaId, levelId: _levelId, ...metadata } = q;
     const lift = { ...metadata, base: Number(q.base), z: Number(q.z), vz: Number(q.vz) };
-    if (this.area === "dungeon") {
+    if (this.levelsLift()) { if (!this.validLevelsLift(q)) return false; this.skyAir = Math.floor(lift.z + 1e-6); if (!(this.jumpUntil > now)) this.jumpUntil = now + 140; } // DRONE_LIFT.levels: kept on its crossing, then the open world's rules
+    else if (this.area === "dungeon") {
       if (!this.validInteriorLift(q)) return false;
       this.skyAir = lift.z;
       if (!(this.jumpUntil > now)) this.jumpUntil = now + 140;
@@ -8689,7 +8736,7 @@ export class Game {
     L.vz = Math.min(D.rise, L.vz + ((thrust ? D.thrust : 0) - D.gravity) * dt); if (settle) L.vz = Math.max(-D.safeDescent, L.vz); L.z += L.vz * dt;
     if (L.z >= top) { L.z = top; if (thrust || interiorTerrain(this.map)) L.vz = Math.min(0, L.vz); } // the top: it hovers there while Jump is held
     if (L.z <= ground) { if (L.vz < 0 && !thrust) { this.endDroneLift(now, ground); return; } L.z = ground; L.vz = Math.max(0, L.vz); }
-    this.jumpUntil = Math.max(this.jumpUntil || 0, now + 140); this.skyAir = this.area === "dungeon" ? L.z : Math.floor(L.z + 1e-6);
+    this.jumpUntil = Math.max(this.jumpUntil || 0, now + 140); this.skyAir = this.area === "dungeon" && !this.levelsLift() ? L.z : Math.floor(L.z + 1e-6);
   }
   // DRONE_LIFT.catchClimb (Tim, 2026-12-22: "the drone is the one that arrests your flight, can take you up in a different direction, and prevents
   // fall damage if you boost it"): a catch stops the fall at once (vertical speed 0, the fall gone, nothing charged for it), and the lift it starts
@@ -15305,6 +15352,9 @@ export class Game {
   // AIM_LATCH (spell-skills.ts; Tim, 2026-12-23): Close View's latched aim mode for Rift Step and Shadow Clone.
   aimLatched() { return aimLatched(this); }
   cancelAimModes(why = "") { return cancelAimModes(this, why); }
+  aimTapWanted() { return aimTapWanted(this); } // AIM_TAP (spell-skills.ts): a world tap goes to the open aim
+  aimTapReach() { return aimTapReach(this); }
+  aimTap(at, now = this.lastUpdateNow || 0) { return aimTap(this, at, now); }
   cloneLookPreview(now = this.lastUpdateNow || 0, force = false) { return cloneLookPreview(this, now, force); }
   cloneAimFrom(at) { return cloneAimFrom(this, at); }
   cloneSwing(profile, dir, now, scale = 1, arc = false, bonusScale = 1, echoed = false, step = 0) { return cloneSwing(this, profile, dir, now, scale, arc, bonusScale, echoed, step); }
@@ -15656,8 +15706,21 @@ export class Game {
         else if (robot) this.message = "The robot unseals and stands up on the shore."; // release 621: no skiff left behind
         else if (now > (this.sailMessageAt || 0)) { this.sailMessageAt = now + 6000; this.message = "Ashore. The skiff waits at its mooring."; }
         return;
-      } else { if (ax) p.sailVx = 0; if (ay) p.sailVy = 0; }
+      } else if (this.robotWadesOff(p, ax, ay, width)) return; // water seams (boats.ts ROBOT_WADE): onto a river from the robot's voyage
+      else { if (ax) p.sailVx = 0; if (ay) p.sailVy = 0; }
     }
+  }
+  // Water seams (boats.ts ROBOT_WADE): the robot's voyage (mechSub) pushed onto water it wades but a skiff cannot sail
+  // (footprintWadeable), every tile of it at the level the robot floats on (a real rise or drop still holds), unseals there and wades: the skiff stays at its mooring (disembark),
+  // and the walking step carries the robot on from the next frame. Returns true when it waded off.
+  robotWadesOff(p, ax, ay, width) {
+    const b = ensureBoatState(this.save), qx = p.x + ax, qy = p.y + ay, here = tileUnder(this.map, width, p.x, p.y);
+    if (!ROBOT_WADE.on || b.mechSub !== true || this.save.mech?.active !== true || this.save.mech.mode === "drone" || !here || !footprintWadeable(this.map, width, qx, qy, here.elev || 0) || bergAt(this.seaHazards, qx, qy)) return false;
+    disembark(this.save, { rx: this.rx, ry: this.ry, x: here.x, y: here.y }); this.placeMooredSkiff();
+    p.x = qx; p.y = qy; p.sailVx = p.sailVy = 0;
+    const kind = footprintHazard(this.map, width, p.x, p.y); if (kind && isSwimmableKind(kind)) this.swimKind = kind;
+    this.swimming = true; this.message = ROBOT_WADE.say;
+    return true;
   }
 
   // Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM): its all-damage share rides every blow of this frame (combat.ts
@@ -15912,13 +15975,13 @@ export class Game {
       else if (r.seen) { this.cutJump(now); this.jumpRel = null; } } }
     // JUMP.liftAt (Tim, 2026-11-13: "jump in the air brings up the drone"): Jump held from the ground, without a let-go, starts the
     // drone's lift once the jump peaks, under the double press's own rules (droneJumpLift). Letting go, or the jump ending, ends it.
-    if (this.jumpHold) { if (input.held?.("jump") !== true || !(now < (this.jumpUntil || 0)) || this.droneLift || this.glide || this.plunge) this.jumpHold = false;
+    if (this.jumpHold) { if (input.held?.("jump") !== true || !(now < (this.jumpUntil || 0)) || this.droneLift || this.glide || this.plunge || this.wallCling) this.jumpHold = false; // on a wall (the rig's climb: STRIDER_RIG.wallClimb.withDrone) a held Jump is no lift
       else if (Number.isFinite(this.jumpStart) && now - this.jumpStart >= Math.min(this.jumpDur || JUMP.base, JUMP.base) * JUMP.liftAt) { this.jumpHold = false; if (this.droneLiftAllowed() && this.droneUp()) this.droneJumpLift(now, true); } }
     { const m = this.save.mech; this.mechBoosting = false; // release 317: in the robot, hold Jump in the air to boost
       if (!input.held?.("jump")) this.mechSpent = false; // release 319: an emptied boost needs Jump let go before it fires again
       if (!this.droneLift && DRONE_LIFT.holdCatch && input.held?.("jump") === true && !this.mechSpent && this.fall && this.fallApplies() && !this.aerialHeld() && !(now < (this.jumpUntil || 0)) && this.droneLiftAllowed() && this.droneUp() && m?.fuel > 0 && this.droneRoofCap(this.fall.z) == null) { this.droneCatchFall(this.fall, elevationAt(this.map, mapWidth(this.map, this.area), this.player.x, this.player.y), now); this.message = FALL.catchDrone; } // DRONE_LIFT.holdCatch: Jump held into a fall arrests it too, not only a fresh press
       if (this.droneLift) this.droneLiftStep(dt, now, input.held?.("jump") === true); // release 647
-      else if ((this.mechUp() || (this.droneUp() && !this.droneLiftAllowed())) && !this.mechSpent && input.held?.("jump") && now < (this.jumpUntil || 0) + 60 && m.fuel > 0) { /* release 647: on the overworld the drone lifts instead (droneLiftStep) */ /* release 321: the drone carries the same way */ m.fuel = Math.max(0, m.fuel - FALL_MODES.boostBurn * dt); /* FALL_MODES.boostBurn: the held booster holds the height it is at (a held fall, or a jump's) while the stick moves it level */ this.jumpUntil = Math.max(this.jumpUntil || 0, now + 140); this.mechBoosting = true; if (m.fuel <= 0) this.mechSpent = true; }
+      else if ((this.mechUp() || (this.droneUp() && !this.droneLiftAllowed())) && !this.wallCling?.climb /* STRIDER_RIG.wallClimb.withDrone: on the rig's climb a held Jump fires no booster (it would set the rig sliding) */ && !this.mechSpent && input.held?.("jump") && now < (this.jumpUntil || 0) + 60 && m.fuel > 0) { /* release 647: on the overworld the drone lifts instead (droneLiftStep) */ /* release 321: the drone carries the same way */ m.fuel = Math.max(0, m.fuel - FALL_MODES.boostBurn * dt); /* FALL_MODES.boostBurn: the held booster holds the height it is at (a held fall, or a jump's) while the stick moves it level */ this.jumpUntil = Math.max(this.jumpUntil || 0, now + 140); this.mechBoosting = true; if (m.fuel <= 0) this.mechSpent = true; }
       const ticked = m?.built ? tickMech(this.save, dt, !(now < (this.jumpUntil || 0)) && !(this.fall && this.fallApplies())) : null; /* FALL_MODES.boostFuel: no refuelling in a fall (feet off the ground) */ if (ticked === "spent") this.message = MECH_NOTES.spent; else if (ticked === "replated") this.message = MECH_NOTES.replated; /* release 383 */ if (this.droneUp()) this.tickDrone(dt, now); }
     if (input.consume("potion")) this.drinkPotion(now); // release 339: the chosen potion tier; 341: brewed when needed
     if (input.consume("preset")) this.switchPreset(now); /* release 541: preset armor changes the maxima */ // release 261: swap spell presets 1 and 2; 393: with the whole build
@@ -16027,7 +16090,7 @@ export class Game {
       return;
     }
     const width = mapWidth(this.map, this.area);
-    if (this.droneLift && this.area === "overworld") { const zone = droneForbiddenAt(this.map, width, nx, ny); if (zone) this.droneFizzle(zone, now); } // the drone fizzle: the lift ends here, and the step below lands it
+    if (this.droneLift && this.outdoorLift()) { const zone = droneForbiddenAt(this.map, width, nx, ny); if (zone) this.droneFizzle(zone, now); } // the drone fizzle: the lift ends here, and the step below lands it
     // FALL: one step of a fall in the air (a jump holds its height until it ends: the fall goes on from there). A step into the air,
     // or a frame still in it, crosses whatever is below without stepping on it: lethal ground is judged where the fall comes down.
     const fallNow = this.fall && !gliding && !sailing && this.fallApplies() && !(now < (this.jumpUntil || 0)) ? this.fall : null, fallZ0 = fallNow ? fallNow.z : NaN;
@@ -16139,7 +16202,7 @@ export class Game {
       if (fallNow) { /* settled above */ }
       else if (deckLand) finishFall(deckLand.level, !!deckLand.canopy && fallStart - deckLand.level <= CANOPY_LAYER.step + 1e-6); // CANOPY_LAYER: a step down a level onto the next canopy deck settles at once (no fall left open under a deck she may turn back to)
       else if (p.jumping && this.skyAir != null && landed < this.skyAir) hurt = 0; // still in the air over a skyway gap
-      else finishFall(landed);
+      else finishFall(landed, !!deckStart && !p.jumping && !!roofDeckById(this.map, deckStart.id)?.canopy && !!tileUnder(this.map, width, p.x, p.y)?.canopy && fallStart - landed <= CANOPY_LAYER.step + 1e-6); // CANOPY_STAND: off a canopy deck onto the tree's wood a level down (a trunk's crown, a bough) is a step, settled at once, as onto the next deck
       if (aerialDrop > 0) { const damage = fallDamage(aerialDrop, this.save.maxHp); if (damage > 0) { hurt = hurt === Infinity ? hurt : hurt + damage; drop = Math.max(drop, Math.round(aerialDrop * 10) / 10); } } // AERIAL: down onto the held air is a landing
       // TREE_GLIDE.home.reached (Decision 13): is the ground stood on this section's great crown? (a grove's lesser crown is not)
       // Read once the frame's fall is settled, on the ground only: a jump or lift in the air, or a freefall begun this frame, keeps
