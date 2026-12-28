@@ -7,7 +7,7 @@
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
 
-## Unreleased — great hands rework and the Herald's charged dash
+## Release 1502 — great hands rework and the Herald's charged dash
 
 **CODE (great hands):** `quandrix-staff.ts QUANDRIX.giant`: max 3, spawnGapMs 600, feedGapMs 450, levels 6, spawn .4, feed .3, swell .05, storeCap 5, life 11, warn 2, fade .6, tick.share .06, slam {pass .6, radius 1.7, splash .7, combo .1}, plus `view`. `giantPop` feeds every creeping hand and raises one per dodge; `giantLevel`/`swellGiant` derive the level from the store; `tickGiants` collapses at `life` through `fadeGiant`; `pressHold` gives the plain staff a summon-only `"giants"` hold. Close View: `quandrixGreatHand`/`quandrixGreatFist`/`quandrixGreatSlam` (`close-view-models.ts`), captures `solid: true`.
 
