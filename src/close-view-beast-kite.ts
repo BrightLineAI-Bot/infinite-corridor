@@ -1,60 +1,98 @@
-// The Kitefather in Close View (Tim, 2026-12-28; design catalogue M4) on the shared beast rig: the stone anchor (an octagonal base, a
-// banded tower narrowing up, a mooring ring on its breast, an iron gallery and lantern cage round lit glass, a cap and a fluke finial)
-// on four short jointed stone legs, and its four silk kites as bones of its own skeleton (a diamond of silk on a dark cross-spine with
-// steel edges, each its own colour), placed each frame where the game has them (kitefather.ts e.kiteFx.kites). A feral kite tumbles;
-// one blown away shrinks as it fades. Grounded, the anchor slumps on its side and its lamp goes dark. The lamp's glass glows on emissive
-// channel 0, the kites' steel edges on channel 1 (a feral kite's on channel 2, red). The tethers and the Tether Echo's lines stand up as
-// cards (drawKiteCloseFx); its marks are on the floor the standard view's ground pass paints. It reads only the pose contract: nothing
-// here changes timing, damage, reach or targeting. Reduced motion: no sway, no tumble, no flicker.
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, kick, span } from "./close-view-beast-rig.ts";
-import { KITE_KIND, kiteHeading, kiteTetherPoints } from "./kitefather.ts";
+// The Kitefather in Close View (Tim, 2026-12-28; design catalogue M4; reworked the same day: "a spider with a lighthouse on its back")
+// on the shared beast rig. Mostly it reads as a lighthouse: a tower banded cream and rust red on a low dark carapace, an iron gallery
+// round the lantern room, lit glass behind its bars, a dark lens in the glass facing forward (the "kite hole" its silk and tethers leave
+// from), a domed cap and a finial. Under it, a spider: eight spindly legs of three jointed segments each (a thigh rising to a high knee,
+// a long shin down, a short foot), stepping in two alternating sets of four. Its spider face (a dark head, eight red eyes, two pale
+// fangs) is shut away behind a stone visor at the carapace's front and shows only while it bites (e.kiteFace: the visor swings up and
+// the face comes forward). Its four silk kites are bones of its own skeleton (a diamond of silk on a dark cross-spine with steel edges,
+// each its own colour), placed each frame where the game has them (kitefather.ts e.kiteFx.kites). A feral kite tumbles; one blown away
+// shrinks as it fades. Grounded, it slumps, the tower leans, its lamp goes dark and its legs thrash at its sides. Emissive channels:
+// 0 the lamp's glass and lens, 1 the kites' steel edges, 2 a feral kite (red), 3 its eyes. The tethers, the Web Shot's globs and
+// threads, the web patches, her web and the Tether Echo's lines stand up as cards (drawKiteCloseFx); its marks are on the floor the
+// standard view's ground pass paints. It reads only the pose contract: nothing here changes timing, damage, reach or targeting.
+// Reduced motion: no sway, no tumble, no flicker, the legs' thrash held small.
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, kick, span, aimWorld } from "./close-view-beast-rig.ts";
+import { KITE_KIND, kiteHeading, kiteTetherPoints, KITE } from "./kitefather.ts";
 
-export const KITE_CV = Object.freeze({
+const f = Object.freeze;
+export const KITE_CV = f({
   closeViewScale: 1, deathMs: 1100, turnRate: 3, hitMs: 300,
-  // the anchor (tiles): base radius and height, tower radii and height, gallery, cage, cap; the legs' hips, knees and feet
-  base: Object.freeze([.92, .34]), tower: Object.freeze([.72, .52, .64]), cage: Object.freeze([.36, .42]), cap: .2,
-  hip: Object.freeze([.55, .5, .18]), leg: Object.freeze([.42, .32]), legR: .085,
-  kite: Object.freeze({ h: .62, w: .44, thick: .02 }),
-  tiers: Object.freeze({ full: Object.freeze({ seg: 16 }), balanced: Object.freeze({ seg: 10 }), low: Object.freeze({ seg: 8 }) }),
-  triangles: Object.freeze({ full: 2400, balanced: 1400, low: 800 }),
-  cards: Object.freeze({ tether: 0xffe7a0, tetherHot: 0xfff8e0, hot: 0xffb070, echo: 0xffe0a0, perTether: 36, perTile: 6, minTether: 8, perLine: 10 }),
+  // the carapace (an ellipsoid, radii f, r, u, its centre's height) and the abdomen behind it; the tower on its back: where it stands
+  // (f, height), its rings [height, radius] (bands cream and red in turn), the gallery, lantern room, cap and finial (tiles)
+  carapace: f([.72, .6, .26, .4]), abdomen: f([-.5, .52, .46, .3, .44]),
+  tower: f({ at: f([-.06, .52]), rings: f([[0, .46], [.28, .43], [.56, .4], [.84, .37], [1.12, .34], [1.38, .32]]), gallery: f([.44, .05]), glass: f([.27, .26]), cap: f([.33, .16]), finial: .1, lens: f([.13, .06]) }),
+  // the legs: hips round the carapace's rim (f of each pair front to back, `side` out), each pair's splay from straight ahead (deg),
+  // the three segments' lengths and their angles from level (deg: + up), the gait's lift and swing, the grounded thrash
+  hips: f([.36, .14, -.1, -.32]), hipSide: .42, hipUp: .38, splay: f([38, 72, 104, 138]), seg: f([.62, .8, .3]), angle: f([56, -68, -42]), legR: f([.05, .04, .026]),
+  gait: f({ lift: 22, swing: 9 }), thrash: f({ lift: 34, swing: 26, rate: 16, quiet: .15 }),
+  // the visor (a plate hung at the carapace's front, its hinge height and half size), how far it swings up open; the face's place
+  visor: f({ at: f([.66, 0, .5]), size: f([.05, .26, .17]), open: 2.75 }), face: f({ at: f([.6, 0, .38]), grow: 1.25 }),
+  kite: f({ h: .62, w: .44, thick: .02 }),
+  tiers: f({ full: f({ seg: 16 }), balanced: f({ seg: 10 }), low: f({ seg: 7 }) }),
+  cards: f({ tether: 0xffe7a0, tetherHot: 0xfff8e0, hot: 0xffb070, echo: 0xffe0a0, perTether: 36, perTile: 6, minTether: 8, perLine: 10,
+    silk: 0xf4f6ff, silkDim: 0xc8d0e0, thread: 0xe8ecf8, glob: 6, patchSpokes: 8, patchRings: 2, web: 0xf0f4ff }),
 });
 const R = KITE_CV, K = R.kite;
-const LEGS = ['leg0', 'leg1', 'leg2', 'leg3'], SHINS = ['shin0', 'shin1', 'shin2', 'shin3'], KITES = ['kite0', 'kite1', 'kite2', 'kite3'];
+const PAIRS = 4, LEGS = 8;
+const THIGHS = Array.from({ length: LEGS }, (_, i) => `thigh${i}`), SHINS = Array.from({ length: LEGS }, (_, i) => `shin${i}`), FEET = Array.from({ length: LEGS }, (_, i) => `foot${i}`), KITES = ['kite0', 'kite1', 'kite2', 'kite3'];
+const legSide = (i) => i < PAIRS ? 1 : -1, legPair = (i) => i % PAIRS;
 export const KITE_SKELETON = defineSkeleton([
   { name: 'root', parent: null, at: [0, 0, 0] },
   { name: 'body', parent: 'root', at: [0, 0, 0] },
-  ...LEGS.map((name, i) => ({ name, parent: 'body', at: [(i < 2 ? 1 : -1) * R.hip[0], (i % 2 ? 1 : -1) * R.hip[1], R.hip[2]] })),
-  ...SHINS.map((name, i) => ({ name, parent: LEGS[i], at: [0, 0, 0] })),
+  { name: 'tower', parent: 'body', at: [R.tower.at[0], 0, R.tower.at[1]] },
+  { name: 'visor', parent: 'body', at: [...R.visor.at] },
+  { name: 'face', parent: 'body', at: [...R.face.at] },
+  ...THIGHS.map((name, i) => ({ name, parent: 'body', at: [R.hips[legPair(i)], legSide(i) * R.hipSide, R.hipUp] })),
+  ...SHINS.map((name, i) => ({ name, parent: THIGHS[i], at: [R.seg[0], 0, 0] })),
+  ...FEET.map((name, i) => ({ name, parent: SHINS[i], at: [R.seg[1], 0, 0] })),
   ...KITES.map((name) => ({ name, parent: 'root', at: [0, 0, 0] })),
 ]);
-const BI = KITE_SKELETON.index, E_LAMP = 1, E_EDGE = 2, E_FERAL = 3;
-const C = Object.freeze({ stone: 0x8d8c86, stoneLight: 0xaeada6, stoneDark: 0x5a5b5e, band: 0x6c6d70, iron: 0x2a2c30, ironLight: 0x5a5e66, glass: 0xffe7a0, spine: 0x2b2118, edge: 0xe6eef4, feral: 0xff4a3a,
-  silk: Object.freeze([0x2fa8a0, 0xe8a23a, 0xc8423e, 0x6a5ab0]), silkLight: Object.freeze([0x8fe0d6, 0xffd98a, 0xff8f80, 0xb4a6ff]) });
-const UP = Object.freeze({ F: [0, 0, 1], U: [1, 0, 0] }); // a lathe stood upright
+const BI = KITE_SKELETON.index, E_LAMP = 1, E_EDGE = 2, E_FERAL = 3, E_EYE = 4;
+const C = f({ chitin: 0x2e2a28, chitinLit: 0x4a4440, rim: 0x5c5650, cream: 0xe6dcc4, red: 0xa3352c, redDark: 0x7a2620, iron: 0x26282c, ironLight: 0x5a5e66, glass: 0xffe7a0, lens: 0x16120c, lensGlow: 0xfff2c0,
+  leg: 0x3a3532, legLight: 0x6a625a, knee: 0x8a8076, visor: 0x6c6a64, visorDark: 0x45443f, head: 0x3a1c18, eye: 0xff3a2a, fang: 0xe8dcc0,
+  spine: 0x2b2118, edge: 0xe6eef4, feral: 0xff4a3a, silk: f([0x2fa8a0, 0xe8a23a, 0xc8423e, 0x6a5ab0]), silkLight: f([0x8fe0d6, 0xffd98a, 0xff8f80, 0xb4a6ff]) });
+const UP = f({ F: [0, 0, 1], U: [1, 0, 0] }); // a lathe stood upright
 function buildKiteMesh(tier) {
-  const T = R.tiers[tier] || R.tiers.full, detail = tier === 'full' ? 1 : tier === 'low' ? .4 : .7, B = meshBuilder(KITE_SKELETON, detail), seg = T.seg;
-  const [br, bh] = R.base, [t0, t1, th] = R.tower, [cr, ch] = R.cage, z1 = bh, z2 = bh + th, z3 = z2 + ch;
-  B.bone('body').color(C.stoneDark).lathe({ ...UP, at: [0, 0, 0], rings: [[0, br * .82], [bh * .45, br], [bh, br * .92]], seg: 8, minSeg: 8, smooth: false });
-  B.color(C.stone).lathe({ ...UP, at: [0, 0, 0], rings: [[bh, br * .92], [bh + .001, 0]], seg: 8, minSeg: 8, smooth: false, caps: false });
-  B.color(C.stone).lathe({ ...UP, at: [0, 0, 0], rings: [[z1, t0], [z2, t1]], seg, minSeg: 8 });
-  if (tier !== 'low') { B.color(C.band); for (let i = 1; i < 4; i++) { const z = z1 + th * i / 4, r = t0 + (t1 - t0) * i / 4; B.lathe({ ...UP, at: [0, 0, 0], rings: [[z - .012, r + .012], [z + .012, r + .012]], seg, minSeg: 8, caps: false }); } }
-  // the mooring ring on its breast (+f)
-  B.color(C.iron); const rz = z1 + th * .42, rf = t0 + (t1 - t0) * .42 + .03; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, b = (i + 1) / 8 * Math.PI * 2, ra = .15; B.box({ at: [rf, Math.cos((a + b) / 2) * ra, rz + Math.sin((a + b) / 2) * ra], F: [1, 0, 0], U: [0, -Math.sin((a + b) / 2), Math.cos((a + b) / 2)], size: [.025, .025, ra * .42], bevel: 0 }); }
-  // the gallery, the lantern's glass and cage, the cap and its finial
-  B.color(C.iron).lathe({ ...UP, at: [0, 0, 0], rings: [[z2, t1 * 1.25], [z2 + .05, t1 * 1.25]], seg, minSeg: 8 });
-  B.color(C.glass, E_LAMP).lathe({ ...UP, at: [0, 0, 0], rings: [[z2 + .05, cr], [z3, cr]], seg: 8, minSeg: 6, smooth: false });
-  B.color(C.iron); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; B.box({ at: [Math.cos(a) * cr * 1.02, Math.sin(a) * cr * 1.02, z2 + .05 + ch / 2], size: [.022, .022, ch / 2], bevel: 0 }); }
-  B.lathe({ ...UP, at: [0, 0, 0], rings: [[z3, cr * 1.3], [z3 + R.cap, 0]], seg: 8, minSeg: 6 });
-  B.color(C.ironLight).box({ at: [0, 0, z3 + R.cap + .09], size: [.02, .02, .09], bevel: 0 }); B.box({ at: [0, 0, z3 + R.cap + .03], size: [.02, .1, .018], bevel: 0 });
-  // the legs: a thigh out from the hip and a shin down to the foot (each its own bone, so they step)
-  for (let i = 0; i < 4; i++) { B.bone(LEGS[i]).color(C.stoneDark).box({ at: [R.leg[0] / 2, 0, 0], F: [1, 0, 0], size: [R.leg[0] / 2 + R.legR * .6, R.legR, R.legR], bevel: .2 }); B.bone(SHINS[i]).color(C.stone).box({ at: [0, 0, -R.leg[1] / 2], size: [R.legR * .9, R.legR * .9, R.leg[1] / 2], bevel: .2, taper: -.2 }); }
+  const T = R.tiers[tier] || R.tiers.full, detail = tier === 'full' ? 1 : tier === 'low' ? .4 : .7, B = meshBuilder(KITE_SKELETON, detail), seg = T.seg, low = tier === 'low';
+  // the carapace and the abdomen behind it: dark chitin, a paler rim band round the carapace
+  const [cf, cr, cu, cz] = R.carapace, [af, ar, aw, ah, az] = R.abdomen;
+  B.bone('body').color(C.chitin).ellipsoid({ at: [0, 0, cz], radius: [cf, cr, cu], seg, rings: 5 });
+  B.color(C.chitinLit).ellipsoid({ at: [af, 0, az], radius: [ar, aw, ah], seg, rings: 5 });
+  if (!low) { B.color(C.rim).lathe({ ...UP, at: [0, 0, 0], rings: [[cz - .02, cr * .99], [cz + .03, cr * .97]], seg, minSeg: 8, rs: 1, us: cf / cr, caps: false }); }
+  // the tower: bands cream and red in turn, a dark doorway and a window, the gallery, the lantern room (lit glass, iron bars, the
+  // dark lens facing forward with its glowing ring), the domed cap and the finial
+  const W = R.tower, rings = W.rings, top = rings.at(-1)[0];
+  for (let i = 0; i + 1 < rings.length; i++) B.bone('tower').color(i % 2 ? C.red : C.cream).lathe({ ...UP, at: [0, 0, 0], rings: [rings[i], rings[i + 1]], seg, minSeg: 8, caps: i === 0 });
+  B.color(C.iron).box({ at: [rings[1][1] * .96, 0, .28], F: [1, 0, 0], size: [.02, .07, .09], bevel: 0 }); if (!low) B.box({ at: [-rings[3][1] * .96, 0, .62], F: [1, 0, 0], size: [.02, .05, .06], bevel: 0 });
+  const [gr, gh] = W.gallery, [glr, glh] = W.glass, [cpr, cph] = W.cap, z1 = top, z2 = z1 + gh, z3 = z2 + glh;
+  B.color(C.iron).lathe({ ...UP, at: [0, 0, 0], rings: [[z1, gr], [z2, gr]], seg, minSeg: 8 });
+  B.color(C.glass, E_LAMP).lathe({ ...UP, at: [0, 0, 0], rings: [[z2, glr], [z3, glr]], seg: 8, minSeg: 6, smooth: false, caps: false });
+  B.color(C.iron); const bars = low ? 4 : 8; for (let i = 0; i < bars; i++) { const a = (i + .5) / bars * Math.PI * 2; B.box({ at: [Math.cos(a) * glr * 1.02, Math.sin(a) * glr * 1.02, z2 + glh / 2], size: [.016, .016, glh / 2], bevel: 0 }); }
+  if (!low) for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; B.box({ at: [Math.cos(a) * gr * .96, Math.sin(a) * gr * .96, z2 + .05], size: [.012, .012, .05], bevel: 0 }); } // the gallery's railing
+  const [lr, ld] = W.lens; B.color(C.lens).lathe({ F: [1, 0, 0], U: [0, 0, 1], at: [glr * .9, 0, z2 + glh * .5], rings: [[0, lr], [ld, lr * .8]], seg: 8, minSeg: 6 });
+  B.color(C.lensGlow, E_LAMP).lathe({ F: [1, 0, 0], U: [0, 0, 1], at: [glr * .9 + ld + .002, 0, z2 + glh * .5], rings: [[0, lr * .9], [.004, lr * .55]], seg: 8, minSeg: 6, caps: false });
+  B.color(C.red).lathe({ ...UP, at: [0, 0, 0], rings: [[z3, cpr], [z3 + cph * .55, cpr * .7], [z3 + cph, 0]], seg, minSeg: 8 });
+  B.color(C.ironLight).box({ at: [0, 0, z3 + cph + R.tower.finial / 2], size: [.016, .016, R.tower.finial / 2], bevel: 0 });
+  // the visor: a stone plate hung from its hinge, two rivets
+  const [vf, vr, vu] = R.visor.size; B.bone('visor').color(C.visor).box({ at: [vf, 0, -vu], size: [vf, vr, vu], bevel: .3, taper: .15 });
+  if (!low) { B.color(C.visorDark).box({ at: [vf * 2.1, 0, -vu * 1.05], size: [.008, vr * .92, .012], bevel: 0 }); }
+  // the face behind it: a dark head, eight red eyes (two great ones), two pale fangs curving down
+  B.bone('face').color(C.head).ellipsoid({ at: [0, 0, 0], radius: [.22, .26, .19], seg: low ? 6 : 9, rings: 4 });
+  B.color(C.eye, E_EYE); const eyes = [[.19, .08, .07, .055], [.19, -.08, .07, .055], [.17, .17, .1, .032], [.17, -.17, .1, .032], [.13, .11, .16, .026], [.13, -.11, .16, .026], [.18, .04, .15, .022], [.18, -.04, .15, .022]];
+  for (const [ef, er, eu, rr] of low ? eyes.slice(0, 2) : eyes) B.ellipsoid({ at: [ef, er, eu], radius: [rr * .6, rr, rr], seg: 5, rings: 2 });
+  B.color(C.fang); for (const s of [1, -1]) B.lathe({ F: [.35, s * -.12, -1], U: [1, 0, 0], at: [.17, s * .08, -.08], rings: [[0, .035], [.16, 0]], seg: 5, minSeg: 4 });
+  // the legs: thigh, shin and foot, each a tapering spindle along its bone's f, a knob at each joint
+  for (let i = 0; i < LEGS; i++) { const [l1, l2, l3] = R.seg, [r1, r2, r3] = R.legR;
+    const sp = { F: [1, 0, 0], U: [0, 0, 1], seg: low ? 4 : 6, minSeg: 4, smooth: true };
+    B.bone(THIGHS[i]).color(C.leg).lathe({ ...sp, at: [0, 0, 0], rings: [[-r1 * .5, r1 * .8], [l1 * .45, r1 * 1.15], [l1, r1 * .8]] }); if (!low) B.color(C.knee).ellipsoid({ at: [l1, 0, 0], radius: [r1 * 1.2, r1 * 1.2, r1 * 1.2], seg: 5, rings: 2 });
+    B.bone(SHINS[i]).color(C.legLight).lathe({ ...sp, at: [0, 0, 0], rings: [[0, r2], [l2 * .3, r2 * 1.1], [l2, r2 * .6]] }); if (!low) B.color(C.knee).ellipsoid({ at: [l2, 0, 0], radius: [r2 * .9, r2 * .9, r2 * .9], seg: 4, rings: 2 });
+    B.bone(FEET[i]).color(C.leg).lathe({ ...sp, at: [0, 0, 0], rings: [[0, r3], [l3, 0]] }); }
   // the kites: a diamond of silk in the bone's (f, u) plane, a lighter upper panel, the cross-spine, steel edges
   for (let i = 0; i < 4; i++) { const h = K.h, w = K.w; B.bone(KITES[i]).color(C.silk[i]).slab({ at: [0, 0, 0], points: [[0, -h * .8], [w, h * .2], [0, h], [-w, h * .2]], thick: K.thick });
     B.color(C.silkLight[i]).slab({ at: [0, .004, 0], points: [[w * .9, h * .2], [0, h * .95], [-w * .9, h * .2]], thick: K.thick * .5 });
     B.color(C.spine).box({ at: [0, 0, h * .1], size: [.012, .02, h * .9], bevel: 0 }); B.box({ at: [0, 0, h * .2], size: [w * .95, .02, .012], bevel: 0 });
     B.color(C.edge, E_EDGE); const E = [[0, -h * .8], [w, h * .2], [0, h], [-w, h * .2]]; for (let k = 0; k < 4; k++) { const [a0, b0] = E[k], [a1, b1] = E[(k + 1) % 4], L = Math.hypot(a1 - a0, b1 - b0) / 2; B.box({ at: [(a0 + a1) / 2, 0, (b0 + b1) / 2], F: [(a1 - a0) / (2 * L), 0, (b1 - b0) / (2 * L)], U: [0, 1, 0], size: [L, .016, .012], bevel: 0 }); }
-    if (tier !== 'low') { B.color(C.feral, E_FERAL).box({ at: [0, .02, h * .05], size: [w * .3, .006, h * .3], bevel: 0 }); } }
+    if (!low) { B.color(C.feral, E_FERAL).box({ at: [0, .02, h * .05], size: [w * .3, .006, h * .3], bevel: 0 }); } }
   return B.done();
 }
 const MESHES = { full: null, balanced: null, low: null };
@@ -66,33 +104,48 @@ export function createKiteTrack() {
       x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 1, air: 0, feet: new Float64Array(4), phase: '', contact: 0, cloud: false } };
 }
 const ease = (cur, want, k) => cur + Math.atan2(Math.sin(want - cur), Math.cos(want - cur)) * k;
+const DEG = Math.PI / 180;
+// A world direction from body-frame components (the body's resolved columns; its scale divided out by aimWorld's normalising).
+function bodyDir(P, df, dr, du, out) { const W = P.wr, o = BI.body * 9; out[0] = W[o] * df + W[o + 3] * dr + W[o + 6] * du; out[1] = W[o + 1] * df + W[o + 4] * dr + W[o + 7] * du; out[2] = W[o + 2] * df + W[o + 5] * dr + W[o + 8] * du; return out; }
+const DIR = new Float64Array(3), UPW = new Float64Array(3);
+// One leg's three segments aimed along the planar splay `psi` (rad from straight ahead, toward its side) at angles a1, a2, a3 from level.
+function aimLeg(P, i, psi, a1, a2, a3) {
+  const s = legSide(i), of = Math.cos(psi), orr = s * Math.sin(psi); bodyDir(P, 0, 0, 1, UPW);
+  for (const [bone, a] of [[THIGHS[i], a1], [SHINS[i], a2], [FEET[i], a3]]) { const c = Math.cos(a), sn = Math.sin(a); bodyDir(P, of * c, orr * c, sn, DIR); aimWorld(P, BI[bone], 0, DIR[0], DIR[1], DIR[2], UPW[0], UPW[1], UPW[2]); resolveBone(P, BI[bone]); }
+}
 export function sampleKite(tr, e, env) {
   const now = env.now, reduce = !!env.reduce, S = Math.max(.25, Math.min(5, Number(env.scale) || 1)), P = tr.pose;
   const gapMs = Number.isFinite(tr.at) ? now - tr.at : Infinity, dt = Number.isFinite(gapMs) ? Math.min(.1, Math.max(0, gapMs / 1000)) : 0; tr.at = now;
   const dead = !!env.dead; if (dead && tr.deathAt == null) tr.deathAt = now; if (!dead) { tr.deathAt = null; tr.x = env.x; tr.y = env.y; tr.z = Number(env.z) || 0; }
   const death = tr.deathAt == null ? 0 : (now - tr.deathAt) / R.deathMs; if (death >= 1) return null;
-  const h = kiteHeading(e); let want = Math.atan2(h.y, h.x); if (env.target && !dead) { const tx = env.target.x - e.x, ty = env.target.y - e.y; if (Math.hypot(tx, ty) > .2) want = Math.atan2(ty, tx); }
+  const grounded = (Number(e.kiteGrounded) || 0) > 0 || dead, h = kiteHeading(e); let want = Math.atan2(h.y, h.x); if (env.target && !dead && !grounded) { const tx = env.target.x - e.x, ty = env.target.y - e.y; if (Math.hypot(tx, ty) > .2) want = Math.atan2(ty, tx); }
   if (!Number.isFinite(tr.yaw)) tr.yaw = want; tr.yaw = ease(tr.yaw, want, dt > 0 ? Math.min(1, dt * R.turnRate) : 1); const yaw = tr.yaw;
   if (!dead && Number.isFinite(tr.hp) && e.hp < tr.hp) tr.hitAt = now; tr.hp = e.hp; const hT = (now - tr.hitAt) / 1000, hit = hT < R.hitMs / 1000 ? kick(hT, 18, 10) : 0;
-  const grounded = (Number(e.kiteGrounded) || 0) > 0 || dead; tr.slump += ((grounded ? 1 : 0) - tr.slump) * (dt > 0 ? Math.min(1, dt * 6) : 1);
+  tr.slump += ((grounded ? 1 : 0) - tr.slump) * (dt > 0 ? Math.min(1, dt * 6) : 1); const sl = tr.slump, face = Math.max(0, Math.min(1, Number(e.kiteFace) || 0));
   resetPose(P); setEuler(P, BI.root, yaw, 0, 0); P.scl[BI.root] = S; resolveBone(P, BI.root, tr.x, tr.y, tr.z);
-  setOffset(P, BI.body, 0, tr.slump * .35, -tr.slump * .12); setEuler(P, BI.body, 0, hit * .04, tr.slump * .45 + (dead ? span(death, 0, .5) * .4 : 0)); resolveBone(P, BI.body);
-  // the legs: pairs stepping in turn as it walks (its gait: e.kiteStep), splayed flat when grounded
-  const gait = (Number(e.kiteStep) || 0) * 4.2;
-  for (let i = 0; i < 4; i++) { const out = Math.atan2(i % 2 ? 1 : -1, i < 2 ? 1 : -1), ph = reduce ? 0 : Math.sin(gait + (i === 0 || i === 3 ? 0 : Math.PI)), lift = Math.max(0, ph) * .35 * (1 - tr.slump);
-    setEuler(P, BI[LEGS[i]], out + ph * .2, -.45 - lift + tr.slump * .5, 0); resolveBone(P, BI[LEGS[i]]);
-    setOffset(P, BI[SHINS[i]], R.leg[0], 0, 0); setEuler(P, BI[SHINS[i]], 0, .5 + lift * .6 - tr.slump * .6, 0); resolveBone(P, BI[SHINS[i]]); }
+  const t = now / 1000, gait = (Number(e.kiteStep) || 0) * 4.2, breathe = reduce ? 0 : Math.sin(t * 1.6) * .012;
+  // the body: lower when grounded, rocked back as its visor opens, a flinch when struck
+  setOffset(P, BI.body, -face * .05, 0, -sl * .2 + breathe); setEuler(P, BI.body, 0, hit * .05 - face * .1 + sl * .06, sl * .08 + (dead ? span(death, 0, .5) * .35 : 0)); resolveBone(P, BI.body);
+  setEuler(P, BI.tower, 0, -face * .08, sl * .32 + (reduce ? 0 : Math.sin(t * .9) * .01)); resolveBone(P, BI.tower);
+  setEuler(P, BI.visor, 0, -face * R.visor.open, 0); resolveBone(P, BI.visor);
+  setOffset(P, BI.face, face * .12, 0, 0); P.scl[BI.face] = Math.max(.001, face * R.face.grow); resolveBone(P, BI.face);
+  // eight legs: two sets of four stepping in turn; grounded they thrash
+  const G = R.gait, Th = R.thrash, fl = (Number(e.kiteFlail) || 0) * Th.rate, k = reduce ? Th.quiet : 1;
+  for (let i = 0; i < LEGS; i++) { const j = legPair(i), set = (j + (legSide(i) > 0 ? 0 : 1)) % 2, ph = reduce ? 0 : Math.sin(gait + set * Math.PI), lift = Math.max(0, ph) * (1 - sl);
+    const th = sl > .01 ? Math.sin(fl + i * 1.7) * k * sl : 0, th2 = sl > .01 ? Math.cos(fl * 1.3 + i * 2.3) * k * sl : 0;
+    const psi = (R.splay[j] + ph * G.swing * (1 - sl) + th2 * Th.swing) * DEG, a1 = (R.angle[0] + lift * G.lift + th * Th.lift - sl * 18) * DEG, a2 = (R.angle[1] - lift * G.lift * .5 + th * Th.lift * .6 + sl * 10) * DEG, a3 = (R.angle[2] + lift * 10) * DEG;
+    aimLeg(P, i, psi, a1, a2, a3); }
   // the kites, where the game has them, in the root's frame; each turned to face the anchor, tumbling when feral
-  const cy = Math.cos(yaw), sy = Math.sin(yaw), Kf = e.kiteFx?.kites, t = now / 1000;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), Kf = e.kiteFx?.kites;
   for (let i = 0; i < 4; i++) { const q = Kf?.[i], b = BI[KITES[i]];
     if (!q || dead || (q.st === 'gone' && q.fade >= 1)) { P.scl[b] = .001; resolveBone(P, b); continue; }
     const wx = (q.x - e.x) / S, wy = (q.y - e.y) / S, z = Math.max(.2, Number(q.z) || 0) / S; setOffset(P, b, wx * cy + wy * sy, -wx * sy + wy * cy, z - K.h * .1);
-    const face = Math.atan2(e.y - q.y, e.x - q.x) - yaw + Math.PI / 2, tumble = reduce ? 0 : q.st === 'feral' ? Math.sin(q.spin) * .9 : Math.sin(t * 1.3 + i * 1.9) * .12;
-    setEuler(P, b, face, q.mode === 'strafe' || q.mode === 'dive' ? .7 : -.15, tumble); P.scl[b] = q.st === 'gone' ? Math.max(.001, 1 - q.fade) : 1; resolveBone(P, b); }
+    const fc = Math.atan2(e.y - q.y, e.x - q.x) - yaw + Math.PI / 2, tumble = reduce ? 0 : q.st === 'feral' ? Math.sin(q.spin) * .9 : Math.sin(t * 1.3 + i * 1.9) * .12;
+    setEuler(P, b, fc, q.mode === 'strafe' || q.mode === 'dive' ? .7 : -.15, tumble); P.scl[b] = q.st === 'gone' ? Math.max(.001, 1 - q.fade) : 1; resolveBone(P, b); }
   writeSkin(P);
   const F = tr.frame, life = dead ? 1 - span(death, .4, 1) : 1, lamp = grounded ? 0 : Math.min(1, .45 + (Number(e.kiteLamp) || 0) * .9), feral = Kf?.some((q) => q.st === 'feral') ? 1 : 0;
-  F.emitK[0] = life * (.4 + lamp * 1.6) * (reduce ? 1 : 1 + .05 * Math.sin(now / 240)); F.emitK[1] = life * .8; F.emitK[2] = life * (feral ? 1.2 : 0); F.emitK[3] = 0;
-  F.emitA[0] = 1; F.emitA[1] = 1; F.emitA[2] = 1; F.emitA[3] = 0;
+  F.emitK[0] = life * (.4 + lamp * 1.6) * (reduce ? 1 : 1 + .05 * Math.sin(now / 240)); F.emitK[1] = life * .8; F.emitK[2] = life * (feral ? 1.2 : 0); F.emitK[3] = life * face * 1.8;
+  F.emitA[0] = 1; F.emitA[1] = 1; F.emitA[2] = 1; F.emitA[3] = 1;
   F.tier = env.tier || 'full'; F.mesh = kiteMesh(F.tier); F.skin = P.skin; F.alpha = life;
   F.hit = Math.max(0, Math.min(1, Number(e.hitFlash) || 0)) * .8 + Math.max(0, hit) * .4;
   F.x = tr.x; F.y = tr.y; F.z = tr.z; F.yaw = yaw; F.scale = S; F.air = 0; F.shadow = 1; F.phase = e.pack?.attack ? `${e.pack.attack}:${e.pack.phase}` : dead ? 'death' : grounded ? 'grounded' : 'move';
@@ -115,6 +168,14 @@ export function drawKiteCloseFx(enemies, card, reduce = false, now = 0, game = n
   // bound by the Tangle: strands from the circling kites to her, at her chest's height
   for (const e of enemies || []) { const P = e.kind === KITE_KIND && !e.dead ? e.pack : null; if (!P || P.attack !== 'kiteTangle' || !P.data?.bound) continue;
     for (const k of e.kiteFx.kites) { if (k.mode !== 'tangle' || k.st !== 'fly') continue; for (let i = 1; i < 6; i++) { const u = i / 6; card(k.x + (P.data.cx - k.x) * u + .5, k.y + (P.data.cy - k.y) * u + .62, (k.z + (.9 - k.z) * u) - .03, (k.z + (.9 - k.z) * u) + .03, .05, 11, .85, Cd.tetherHot, 0); } } }
+  // the Web Shot's globs (a white ball of silk and a thread paid out behind it back to the lamp) and her web (strands wound round her,
+  // more and higher as the stacks build; Stuck, a close bright cocoon)
+  for (const e of enemies || []) { if (e.kind !== KITE_KIND || e.dead || !e.kiteFx?.globs) continue; const lampZ = KITE.body.lamp;
+    for (const g of e.kiteFx.globs) { if (!g.on) continue; const r = .12; card(g.x + .5, g.y + .62, g.z - r, g.z + r, r, 11, .95, Cd.silk, 0);
+      const back = Math.min(g.run, 4), n = Cd.glob; for (let i = 1; i <= n; i++) { const u = i / n, x = g.x - g.ax * back * u, y = g.y - g.ay * back * u, z = g.z + (lampZ - g.z) * u * Math.min(1, back / Math.max(.01, g.run)); card(x + .5, y + .62, z - .015, z + .015, .02, 11, .55 * (1 - u * .6), Cd.thread, 0); } }
+    const W = e.kiteWeb; if (!W || !(W.n > 0 || W.stuck > 0)) continue; const stuck = W.stuck > 0, n = stuck ? 7 : W.n + 1, wob = reduce ? 0 : Math.sin(now / 300);
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + wob * .2, rr = stuck ? .24 : .32, z = .12 + i * (stuck ? .15 : .2); card(W.x + .5 + Math.cos(a) * rr, W.y + .62 + Math.sin(a) * rr * .6, z - .045, z + .045, stuck ? .3 : .18, 11, stuck ? .95 : .7, i % 2 ? Cd.silk : Cd.silkDim, 0); }
+    if (stuck) for (let i = 0; i < 4; i++) { const a = i * 1.7 + wob * .3; card(W.x + .5 + Math.cos(a) * .3, W.y + .62 + Math.sin(a) * .18, .05, 1.05, .025, 11, .85, Cd.silk, 0); } } // the cocoon's long strands up her
   const Rn = game?.kiteRun; if (!Rn) return;
   for (const L of Rn.lines) { if (!L.on) continue; const k = 1 - L.t / Math.max(.01, L.life);
     for (let i = 0; i <= Cd.perLine; i++) { const u = i / Cd.perLine; card(L.x0 + (L.x1 - L.x0) * u, L.y0 + (L.y1 - L.y0) * u + .17, .05, .16, .07, 11, .8 * k, Cd.echo, 0); } }

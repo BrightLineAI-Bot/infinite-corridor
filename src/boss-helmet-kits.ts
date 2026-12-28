@@ -56,6 +56,13 @@ export const BOSS_HELMET_KIT = f({
     ash: f({ still: f({ n: 6, from: A(.2, 2.22, -.24), drift: A(.05, -.12, -.16), spread: .05, size: .014 }), run: f({ n: 16, from: A(.2, 2.25, -.22), drift: A(.08, -.1, -.6), spread: .07, size: .018 }) }),
     colors: f({ cap: 0x6a625a, capDark: 0x3a3430, wing: 0x77716a, wingLit: 0xa9a196, wingDark: 0x2c2824, hind: 0x5e5750, antenna: 0x9a9288, spot: 0xff6a1a, spotCore: 0x1a1210, vein: 0xff8a2a, ash: 0xb8b0a4, ember: 0xffb04a }),
     glow: f({ cap: 1, capDark: 1, wing: 1.04, wingDark: 1, spot: 1.7, spotCore: 1, vein: 1.5, ash: 1.15, ember: 1.9 }) }),
+  // the lantern over the crown: its gallery (a ring [y, outer, inner radius, cz], six sides), the glass room over it [height, radius],
+  // the cap's height; eight legs from the gallery's rim [angle (deg from the front), the knee [radius, y], the tip [radius, y]], each
+  // a ribbon `legW` wide; the legs flex `flex` (radius) in turn round the loop; two red eyes on the brow [x, y, z, half size]
+  spinnerLantern: f({ gallery: A(2.36, .16, .085, -.02), sides: 6, glass: A(.13, .08), cap: .1,
+    legs: A(A(24, .19, 2.39, .19, 2.25), A(-24, .19, 2.39, .19, 2.25), A(68, .22, 2.41, .2, 2.12), A(-68, .22, 2.41, .2, 2.12), A(112, .22, 2.41, .2, 2.1), A(-112, .22, 2.41, .2, 2.1), A(156, .2, 2.4, .19, 2.12), A(-156, .2, 2.4, .19, 2.12)),
+    legW: .011, flex: .012, eyes: A(.045, 2.215, .232, .016),
+    colors: f({ iron: 0x26282c, glass: 0xffe7a0, cap: 0xa8382e, leg: 0x3a3532, knee: 0x8a8076, eye: 0xff3a2a }), glow: f({ iron: 1, glass: 2.1, cap: 1.04, leg: 1, knee: 1.05, eye: 1.8 }) }),
 });
 
 // The robot's viewport with a helmet over it (close-view-player-forms.ts CLOSE_VIEW_ROBOT_HEADS): the glass cap in the helmet's two main
@@ -64,6 +71,7 @@ export const BOSS_HELMET_ROBOT_LOOK = f({
   voidMask: f({ pale: 0x2c2856, deep: 0x16142c, eye: 0xf1e6ff, push: 1.12 }), hoopHalo: f({ pale: 0xe0b462, deep: 0x8a6430, eye: 0xff7414, push: 1.0 }),
   belfryCowl: f({ pale: 0xcdbfa3, deep: 0x8d7f69, eye: 0xffc25a, push: 1.06 }), ribbonCrown: f({ pale: 0xe9dcc0, deep: 0xa0182a, eye: 0xff3b2e, push: 1.02 }),
   facetHelm: f({ pale: 0xdcd5c5, deep: 0xc78f2e, eye: 0xffe2a0, push: 1.08 }), mothVeil: f({ pale: 0x8a847c, deep: 0x3a3430, eye: 0xff6a1a, push: 1.04 }),
+  spinnerLantern: f({ pale: 0xe8dec6, deep: 0xa8382e, eye: 0xff3a2a, push: 1.04 }),
 });
 // ---------------------------------------------------------------- builders
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -195,6 +203,24 @@ const kits = {}, motionKits = {};
       tri(j % 5 === 2 ? ember : ash, [p[0] + Math.cos(a) * z, p[1] + Math.sin(a) * z, p[2]], [p[0] + Math.cos(a + 2.1) * z, p[1] + Math.sin(a + 2.1) * z, p[2] + z * .4], [p[0] + Math.cos(a + 4.2) * z, p[1] + Math.sin(a + 4.2) * z, p[2] - z * .4], [p[0] + s, p[1], p[2]]); }
     return [...still, part(C.ash, G.ash, ash, 'ash'), part(C.ember, G.ember, ember, 'ash')]; };
   kits.mothVeil = frame; }
+
+// ---- 7 the Spinner's Lantern (the Kitefather): a little lighthouse lantern over the crown (a six-sided iron gallery, lit glass, a red
+// cap), eight thin jointed legs curling down round the head from the gallery's rim like a cage, two red eyes on the brow; the lamp
+// breathes and the legs flex a little in turn round the loop
+{ const K = BOSS_HELMET_KIT.spinnerLantern, C = K.colors, G = K.glow, [gy, go, gi, gz] = K.gallery, N = K.sides, [hh, hr] = K.glass, core = [0, 2.2, -.02];
+  const at = (r, y, a) => [Math.sin(a) * r, y, gz + Math.cos(a) * r], iron = [], glass = [], cap = [], eyes = [];
+  for (let i = 0; i < N; i++) { const a = (i + .5) * TAU / N, b = (i + 1.5) * TAU / N;
+    quad(iron, at(go, gy, a), at(go, gy, b), at(gi, gy + .012, b), at(gi, gy + .012, a), [0, gy - 1, gz]);
+    quad(glass, at(hr, gy + .012, a), at(hr, gy + .012, b), at(hr, gy + hh, b), at(hr, gy + hh, a), [0, gy + hh / 2, gz]);
+    tri(cap, at(hr * 1.25, gy + hh, a), at(hr * 1.25, gy + hh, b), [0, gy + hh + K.cap, gz], [0, gy, gz]); }
+  { const [x, y, z, r] = K.eyes; for (const sx of [1, -1]) quad(eyes, [sx * x, y + r, z], [sx * x + r, y, z + .004], [sx * x, y - r, z], [sx * x - r, y, z - .004], [0, y, 0]); }
+  const still = [part(C.iron, G.iron, iron, 'iron'), part(C.cap, G.cap, cap, 'cap'), part(C.eye, G.eye, eyes, 'eye')];
+  const frame = (ph) => { const legs = [], knees = [];
+    K.legs.forEach(([deg, kr, ky, tr, ty], j) => { const a = deg * D, flex = K.flex * Math.sin(ph * TAU + j * 1.3), t = [Math.cos(a), 0, -Math.sin(a)], w = K.legW;
+      const p0 = at(go * .96, gy, a), p1 = at(kr + flex, ky + flex * .5, a), p2 = at(tr + flex * .6, ty, a), inn = [0, (ky + ty) / 2, gz];
+      quad(legs, addv(p0, t, -w), addv(p0, t, w), addv(p1, t, w), addv(p1, t, -w), inn); quad(j % 2 ? legs : knees, addv(p1, t, -w * .9), addv(p1, t, w * .9), addv(p2, t, w * .4), addv(p2, t, -w * .4), inn); });
+    return [...still, part(C.glass, G.glass * (.86 + .14 * Math.sin(ph * TAU)), glass, 'glass'), part(C.leg, G.leg, legs, 'leg'), part(C.knee, G.knee, knees, 'leg')]; };
+  kits.spinnerLantern = frame; }
 
 // ---------------------------------------------------------------- the frames, and the table both views read
 const NAMES = {}, RUN_NAMES = {}, DODGE_NAME = {}, out = {}, KIT_ID = new Map();

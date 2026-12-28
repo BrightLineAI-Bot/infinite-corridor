@@ -50,7 +50,7 @@ import { hashSeed } from "./random.ts";
 import { FOE_MARKS, FOE_MARK_ROW, FOE_MARK_SEEN, foeMarksOf, foeLabelled, drawFoeMarks } from "./hit-cast-passives.ts"; // the overhead marks (foeMarksOverlay)
 import { knockdownPose } from "./lightning-giant-render.ts";
 import { dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.ts";
-import { holeDrops, labFogState, HOLE_DROPS, sightLineTo, sightExempt, creatureInSight, creatureSightLevel, sightField, sightFieldAt, SIGHT_LINES } from "./labyrinths.ts"; // sight lines (2026-11-18): lock-on and threat framing see what the Wayfarer sees
+import { holeDrops, labFogState, HOLE_DROPS, sightLineTo, sightExempt, creatureInSight, creatureSightLevel, helmetReveals, sightField, sightFieldAt, SIGHT_LINES } from "./labyrinths.ts"; // sight lines (2026-11-18): lock-on and threat framing see what the Wayfarer sees
 import { muralPattern, PENTAGON_MURALS } from "./pentagon-halls.ts";
 import { SIGIL_CELLS } from "./watcher.ts";
 import { CLOSE_VIEW_BEASTS, closeViewBeastSpec, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TRICERATOPS_SLOT, BRUISER_SLOT, PAIR_SLOT, LEMUR_SLOT, SKY_HOST_SLOT, CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.ts";
@@ -3892,7 +3892,7 @@ export function closeViewCreatureSight(g, e) {
   if (sightFieldAt(F, Math.floor(Number(e.x) + .5), Math.floor(Number(e.y) + .82))) return 2;
   if (closeViewSectionBeast(e) && creatureInSight(g, e)) return 2;
   const p = g.player, I = SIGHT_LINES.indoor, lr = Number(g.map?.lightRadius), near = Math.min(I.hideNear, lr > 0 ? Math.max(I.range, lr) : I.range); // the field is indoors only (sightRule's indoor rule, unallocated)
-  return near > 0 && p && hypot2(Number(e.x) - p.x, Number(e.y) - p.y) <= near ? 0 : 1;
+  const d = p ? hypot2(Number(e.x) - p.x, Number(e.y) - p.y) : Infinity; return near > 0 && p && d <= near && !helmetReveals(g, d) ? 0 : 1; // the Spinner's Lantern helmet: the silhouette instead (labyrinths.ts helmetReveals)
 }
 // A creature coming into or leaving sight in Close View fades (CLOSE_VIEW_POLISH.fade.creatureSec) instead of popping: the
 // renderer's capture asks each frame (once per creature in the camera) and draws it while the returned alpha is above 0; the

@@ -15,6 +15,9 @@ export const BOSS_HELMET_STD = Object.freeze({
   ribbonCrown: Object.freeze({ y: -.62, h: .16, tine: .34, ribbons: Object.freeze([[-1.08, 1.05, 0], [-.6, 1.25, 1.3], [.62, 1.2, 2.4], [1.1, 1.0, 3.6]]) }), // [x, length, phase] in half-widths
   facetHelm: Object.freeze({ grow: .98, slit: -.12, part: .1 }),
   mothVeil: Object.freeze({ cap: -.22, wing: .62, ash: 7, run: 12 }),
+  // the lantern: its gallery's height over the head's top and half width, the glass's height and half width, the cap; the legs'
+  // knee and tip [x, y] in half sizes (one side, mirrored), the front pair's shorter; how far they flex
+  spinnerLantern: Object.freeze({ y: -1.06, gallery: .78, glass: Object.freeze([.62, .42]), cap: .46, legs: Object.freeze([[1.08, -1.2, 1.12, -.1], [1.22, -.98, 1.18, .42], [.8, -1.32, .92, -.5]]), flex: .05, w: .13 }),
 });
 const poly = (ctx, pts, fill) => { ctx.beginPath(); for (let i = 0; i < pts.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](pts[i], pts[i + 1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
 const ell = (ctx, x, y, rx, ry, rot, fill) => { ctx.beginPath(); ctx.ellipse(x, y, Math.max(.5, rx), Math.max(.5, ry), rot, 0, TAU); ctx.fillStyle = fill; ctx.fill(); };
@@ -148,8 +151,28 @@ function mothVeil(ctx, cx, cy, hw, hh, facing, L, t, still, fine, moving, layer)
     if (fine) { ctx.strokeStyle = L.wing; ctx.lineWidth = Math.max(1, hw * .045); for (const s of side ? [-side] : [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + s * w * .2 + side * w * .3, y0 + hh * .12); ctx.quadraticCurveTo(cx + s * w * .38 + side * w * .2, y0 - hh * .3, cx + s * w * .62 + (side ? -side * w * .2 : 0), y0 - hh * .38); ctx.stroke(); } } }
   ctx.restore();
 }
-const DRAW = Object.freeze({ 'helm:voidMask': voidMask, 'helm:hoopHalo': hoopHalo, 'helm:belfryCowl': belfryCowl, 'helm:ribbonCrown': ribbonCrown, 'helm:facetHelm': facetHelm, 'helm:mothVeil': mothVeil });
-const LAYERED = new Set(['helm:ribbonCrown', 'helm:mothVeil']); // drawn in two layers: behind her head (before it) and over it
+function spinnerLantern(ctx, cx, cy, hw, hh, facing, L, t, still, fine, moving, layer) {
+  // the lantern over her crown (an iron gallery, lit glass behind bars, a red cap), and eight thin jointed legs curling down round her
+  // head from the gallery: the far ones behind her head, the near ones over it; two red eyes on her brow from the front
+  const C = BOSS_HELMET_STD.spinnerLantern, side = facing === 'left' ? -1 : facing === 'right' ? 1 : 0, back = facing === 'up', ph = phase(t, 'spinnerLantern', still), gy = cy + hh * C.y, lw = Math.max(1, hw * C.w);
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const leg = (s, [kx, ky, tx, ty], j) => { const fl = still ? 0 : Math.sin(ph * TAU + j * 1.3) * C.flex, x0 = cx + s * hw * C.gallery * .8, x1 = cx + s * hw * (kx + fl), y1 = cy + hh * ky, x2 = cx + s * hw * (tx + fl * .6), y2 = cy + hh * ty;
+    ctx.beginPath(); ctx.moveTo(x0, gy); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = L.edge; ctx.lineWidth = lw * 1.9; ctx.stroke(); ctx.strokeStyle = L.leg; ctx.lineWidth = lw; ctx.stroke();
+    if (fine) { ctx.fillStyle = L.knee; ctx.fillRect(Math.round(x1 - lw * .6), Math.round(y1 - lw * .6), Math.max(1, Math.round(lw * 1.2)), Math.max(1, Math.round(lw * 1.2))); } };
+  if (layer === 'behind') { if (side) C.legs.forEach((q, j) => leg(-side, q, j)); else if (!back) C.legs.forEach((q, j) => { if (j === 2) { leg(-1, q, j); leg(1, q, j); } }); }
+  if (layer === 'front') {
+    if (side) C.legs.forEach((q, j) => leg(side, q, j)); else C.legs.forEach((q, j) => { if (j !== 2 || back) { leg(-1, q, j); leg(1, q, j); } });
+    const gw = hw * C.gallery, [gh, gwh] = C.glass, top = gy - hh * gh, ww = hw * gwh;
+    ctx.fillStyle = L.glass; ctx.fillRect(cx - ww, top, ww * 2, gy - top); if (fine) { ctx.globalAlpha = .55 + (still ? .2 : .25 * Math.sin(ph * TAU)); ctx.fillStyle = L.glassHot; ctx.fillRect(cx - ww * .55, top + (gy - top) * .2, ww * .6, (gy - top) * .6); ctx.globalAlpha = 1; }
+    if (fine) { ctx.fillStyle = L.iron; for (const k of [-1, 0, 1]) ctx.fillRect(Math.round(cx + k * ww * .66 - .5), top, 1, gy - top); }
+    ctx.strokeStyle = L.edge; ctx.lineWidth = Math.max(1, lw * .6); ctx.strokeRect(cx - ww, top, ww * 2, gy - top);
+    ctx.fillStyle = L.edge; ctx.fillRect(cx - gw - 1, gy - 1, gw * 2 + 2, Math.max(2, hh * .14) + 2); ctx.fillStyle = L.iron; ctx.fillRect(cx - gw, gy, gw * 2, Math.max(1.5, hh * .14));
+    poly(ctx, [cx - ww * 1.3, top, cx + ww * 1.3, top, cx, top - hh * C.cap], L.cap); if (fine) poly(ctx, [cx - ww * 1.0, top, cx - ww * .1, top, cx - ww * .05, top - hh * C.cap * .85], L.capLit);
+    if (!back) for (const s of side ? [side] : [-1, 1]) dot(ctx, cx + s * hw * (side ? .55 : .3), cy - hh * .45, Math.max(.6, hw * .09), L.eye); }
+  ctx.restore();
+}
+const DRAW = Object.freeze({ 'helm:voidMask': voidMask, 'helm:hoopHalo': hoopHalo, 'helm:belfryCowl': belfryCowl, 'helm:ribbonCrown': ribbonCrown, 'helm:facetHelm': facetHelm, 'helm:mothVeil': mothVeil, 'helm:spinnerLantern': spinnerLantern });
+const LAYERED = new Set(['helm:ribbonCrown', 'helm:mothVeil', 'helm:spinnerLantern']); // drawn in two layers: behind her head (before it) and over it
 export const isBossHelmetStd = (kind) => Object.hasOwn(DRAW, kind);
 // The helmet `kind` (a boss-helmet-looks.ts kit) over a head centred (cx, cy), `hw` by `hh` px half-size; `layer` 'behind' (drawn
 // before her head: only the layered helmets draw anything) or 'front'.

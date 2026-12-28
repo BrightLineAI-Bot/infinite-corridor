@@ -1,7 +1,9 @@
 // The Kitefather (Tim, 2026-12-28: "finish the bosses and make all those echoes and all their stuff available once they're defeated";
-// design catalogue M4): a mid-boss of the Shattered Coast, the Scattered Isles and the windy peaks. A squat stone anchor-creature, half
-// lighthouse and half spider (a 2 x 2 tile body on four short legs, a lamp in its crown), that flies four razor-edged silk kites on
-// glowing tethers. Cut the strings.
+// design catalogue M4): a mid-boss of the Shattered Coast, the Scattered Isles and the windy peaks. A spider with a lighthouse on its
+// back (Tim's rework, 2026-12-28: "a spider with a lighthouse on its back and shoots webs from the lighthouse"): mostly it reads as a
+// banded stone tower, a lamp in its crown, carried on eight spindly jointed legs; its spider face stays shut behind a stone visor under
+// the tower and opens only for its bite. It flies four razor-edged silk kites on glowing tethers from its lamp, and spits silk from
+// the same lamp housing. Cut the strings.
 //
 // Its moves (each marked on the ground a beat before it lands; the marks are its own pool, drawn by kite-render.ts):
 //   kiteStrafe  Kite Strafe: one kite dives along a marked lane through her and past.
@@ -11,27 +13,42 @@
 //               closes, she is bound by the lines (struggle with dodge) for KITE.tangle.hold s.
 //   kiteReel    Reel In: the anchor reels one kite home along its glowing tether, and a Wayfarer touching that tether is dragged with it.
 //   kiteFlash   Lamp Flash: its lamp flares in a marked ring round it; caught, she is struck and dazzled (a white glare over the view).
+//   kiteWeb     Web Shot (the rework): its lamp housing swells and it spits a fan of silk globs down marked lanes. A glob that strikes her
+//               webs her (one stack, KITE.web); one that misses lands as a sticky web patch that webs whoever stands in it.
+//   kiteBite    Bite (the rework): close in, its visor opens on its spider face (the telegraph), it lunges and bites: held a beat,
+//               poisoned (the game's poison tick, w.poison) and it mends itself from the bite (KITE.bite.heal of its health).
 //   Loose Kites a cut tether does not end its kite: it goes feral for KITE.feral.seconds (fast dives at her), then blows away.
+//   Grounded    every line cut, it crashes down; its eight legs thrash at its sides (kiteFlail): only its front and back are safe.
+// WEBBED (the rework; KITE.web): a graded status on her, kept on the creature (e.kiteWeb, so it resumes with it). Each stack slows her
+// walk, shortens her dodge and makes it cost more stamina; at full stacks she is Stuck for KITE.web.stuck s: no step and no dodge (her
+// attacks still work), then she tears free and is spared webbing for KITE.web.immune s. Stacks fall away with time, one every
+// KITE.web.decay s, or to a hard mash (Tim, 2026-12-28: "you have to mash hard"; no prompt): every dodge or attack press counts, a
+// blocked dodge while Stuck too; KITE.web.mash.strand presses each within KITE.web.mash.gap s of the last tear one strand off, and KITE.web.mash.free of them
+// tear her out of Stuck early. One dodge alone does nothing. The game reads it through four one-line hooks (kiteWebMove,
+// kiteDodgeCost, kiteStuck, kiteWebStruggle).
 // The twist: tethers are line targets. Her swings (game.ts primaryAttack, kiteSwing) and her shots (kiteTick) that cross a tether wear its
-// own small pool down (KITE.tether.share of the anchor's health); at nothing it is cut. Cut all four and the anchor is grounded: it stands
+// own small pool down (KITE.tether.share of the anchor's health); at nothing it is cut. Cut all four and the anchor is grounded: it lies
 // still, its lamp dark, and takes every blow x KITE.grounded.mult for KITE.grounded.seconds, then spins new lines and flies its kites again.
 // A kite cut while others still fly is flown again KITE.feral.regrow s after it blows away.
 //
-// Bounded for the phone: every pool lives on the creature, allocated once (KITE_CAPS: four kite slots, six marks, six bursts); nothing
-// is allocated per frame. Every choice is hashed from stable ids (its id, its move count): no Math.random. One actor (the anchor); the
-// kites are slots of its own record, never creatures. A reload resumes no move (resetKiteRuntime): what each kite is (flying with its
-// tether's pool, feral with its time, blown away with its regrowth) and the grounding stay; a kite mid-dive comes back hovering.
+// Bounded for the phone: every pool lives on the creature, allocated once (KITE_CAPS: four kite slots, six marks, six bursts, three
+// globs, four patches); nothing is allocated per frame. Every choice is hashed from stable ids (its id, its move count): no Math.random.
+// One actor (the anchor); the kites, globs and patches are slots of its own record, never creatures. A reload resumes no move
+// (resetKiteRuntime): what each kite is (flying with its tether's pool, feral with its time, blown away with its regrowth), the web
+// patches, her web and the grounding stay; a kite mid-dive comes back hovering and a glob in the air is gone.
 //
 // THE ECHO, Tether (beast-passives.ts TETHER; the catalogue's "Tether" for Grapple or Pull tools, which the Wayfarer does not carry: it is
 // her thrown tools instead): every tool shot she throws pays out a line from where it left her hand; when the shot ends the line hangs
 // TETHER.seconds s, and each foe that crosses it takes TETHER.share of the shot's hit, once a line. A fixed pool of TETHER.lines lines.
 //
 // Pure: imports random.ts, croc-burrow.ts and beast-passives.ts (data) only, so the pack, the game, both views and the tests may import it. game.ts calls the hooks
-// at the end, each one line (kiteFieldInto, tuneKite, kiteWorld, kiteSwing, kiteTick, kiteLandHit, kiteSlain).
+// at the end, each one line (kiteFieldInto, tuneKite, kiteWorld, kiteSwing, kiteTick, kiteLandHit, kiteSlain, and the web's four).
 //
 // The pose contract the art reads (never timing): e.kiteFx.kites[i] { st "fly" | "feral" | "gone", x, y, z (height, tiles), hp, max,
 // mode ("" | "strafe" | "sweep" | "tangle" | "reel" | "hover" | "dive"), fade (0..1 blown away), spin }, e.kiteLamp (0..1 its lamp's
-// flare), e.kiteGrounded (s left grounded), e.kiteHeading { x, y }, e.kiteStep (tiles walked: the legs' gait), e.kiteFx.marks, .bursts.
+// flare), e.kiteGrounded (s left grounded), e.kiteHeading { x, y }, e.kiteStep (tiles walked: the legs' gait), e.kiteFace (0..1 its
+// visor open on its face), e.kiteFlail (s thrashing, grounded), e.kiteWeb { n, stuck, immune, x, y, flash }, e.kiteFx.marks, .bursts,
+// .globs { on, x, y, z, ax, ay }, .patches { on, x, y, t, life }.
 import { hashSeed } from "./random.ts";
 import { crocGround, LESSER_BEASTS } from "./croc-burrow.ts";
 import { TETHER } from "./beast-passives.ts"; // the Echo's numbers (pure data)
@@ -52,7 +69,7 @@ export const KITE = Object.freeze({
   vitals: Object.freeze({ hp: 36000, damage: 84 }), early: Object.freeze({ hp: 1.8, until: 400 }),
   // its body: `radius` the drawn anchor (tiles), `hit` the body radius blows and contact use; `lamp` the lamp's height (tiles), where
   // the tethers leave it
-  body: Object.freeze({ radius: 1, hit: .9, lamp: 1.7 }),
+  body: Object.freeze({ radius: 1, hit: .9, lamp: 2.1 }), // (the rework: 2.1, the lighthouse taller on its back; it was 1.7)
   sight: 9,
   // between moves it creeps round her: `speed` tiles a second, keeping `near`..`far` tiles off; idle it shuffles `idle`
   roam: Object.freeze({ speed: 1.2, turn: 2.2, near: 3, far: 6, idle: .3 }),
@@ -83,11 +100,32 @@ export const KITE = Object.freeze({
   feral: Object.freeze({ seconds: 10, hover: .9, ring: 3.2, dive: 6.5, speed: 10, r: .55, blow: 1.2, regrow: 12 }),
   // what it pays on its fall (game.ts defeatEnemy, kiteSlain): this many more drops than a creature, once (save.kitefathers)
   rewards: Object.freeze({ drops: 2 }),
+  // WEBBED, her graded status (e.kiteWeb): at most `max` stacks; each takes `walk` off her walking speed, `dodge` off her dodge's reach
+  // and adds `cost` to its stamina (never below `floor` of her pace); at `max` she is Stuck `stuck` s (no step, no dodge; attacks
+  // still work), then spared `immune` s; a stack falls away every `decay` s; the struggle (`mash`): dodge or attack presses each within `gap` s
+  // of the last, `strand` of them tear one strand off, `free` of them tear her out of Stuck
+  web: Object.freeze({ max: 4, walk: .15, dodge: .13, cost: .3, floor: .35, stuck: 1.1, immune: 2.6, decay: 2.8, mash: Object.freeze({ strand: 4, free: 7, gap: .35 }) }),
+  // Web Shot: `count` globs fanned `spread` radians apart from the lamp toward her, `speed` tiles a second out to `reach` tiles; one
+  // within `r` of her webs her `stacks`; one that lands (its reach run, or into a wall) leaves a patch
+  webShot: Object.freeze({ count: 3, spread: .34, speed: 8.5, reach: 8.5, r: .55, stacks: 1, low: .35, clear: 1.2 }), // `clear`: tiles out of its own body before a wall stops a glob
+  // a web patch: `r` tiles round, `seconds` long; standing in it (not dodging) webs her `stacks` every `every` s
+  patch: Object.freeze({ r: .9, seconds: 7, every: .75, stacks: 1 }),
+  // Bite: its visor opens over the windup; at the close it lunges `lunge` tiles and bites within `reach` tiles of its front, `span`
+  // radians wide; landed, she is held `hold` s, poisoned `poison` s at `venom` of its blow a second (the game's poison tick), and it
+  // mends `heal` of its health. It never starts on a Wayfarer who is Stuck (KITE.web.stuck: the web and the bite never chain)
+  bite: Object.freeze({ lunge: .7, reach: 2.2, span: 1.7, hold: .9, poison: 4, venom: .06, heal: .025, open: 7 }),
+  // grounded, its legs thrash at its sides: within `r` tiles (past its body) and more than `front` radians off its front-back line she
+  // is struck every `every` s, after `warn` s of the crash
+  flail: Object.freeze({ r: 2.4, front: .7, every: .6, warn: .5 }),
   text: Object.freeze({
     cut: "A tether parts: the kite tears loose and turns on you!",
     grounded: "Its last line cut, the Kitefather crashes to the ground, its lamp dark!",
     rerig: "The Kitefather spins new lines: its kites climb again.",
     bound: "The lines close round you. Struggle: dodge, again and again!",
+    webbed: "Silk clings to you: slower steps, shorter, dearer dodges.",
+    stuck: "Webbed fast! You cannot move or dodge, but you can still strike.",
+    free: "You tear free of the web.",
+    bite: "Its visor opens on a spider's face: it bites, poisons you, and drinks to mend itself!",
   }),
 });
 export const KITE_ATTACKS = {
@@ -96,40 +134,52 @@ export const KITE_ATTACKS = {
   kiteTangle: { id: "kiteTangle", name: "Tangle", range: [0, 6], cooldown: 12, windup: 1, active: 1.5, recover: .5, damage: .35, tags: ["control", "grab"], text: "The kites circle you on a closing ring. Get out before it closes, or the lines bind you." },
   kiteReel: { id: "kiteReel", name: "Reel In", range: [1.5, 8], cooldown: 8, windup: .8, active: 1.4, recover: .4, damage: .5, tags: ["control", "pull"], text: "Its lamp lights one tether and it reels that kite home. Touching the line, you are dragged in with it. Keep off the glowing line." },
   kiteFlash: { id: "kiteFlash", name: "Lamp Flash", range: [0, 4.2], cooldown: 10, windup: .6, active: .25, recover: .4, damage: .4, tags: ["ranged", "light"], text: "Its lamp swells and flashes in the marked ring, dazzling whoever it catches. Get out of the ring, or dodge the flash." },
+  kiteWeb: { id: "kiteWeb", name: "Web Shot", range: [2, 8.5], cooldown: 7, windup: .85, active: 1.1, recover: .5, damage: .3, tags: ["ranged", "web"], text: "Its lamp housing swells and spits a fan of silk down the marked lanes. Each glob that strikes you webs you; one that misses lands as a sticky patch. Step out of the lanes, or dodge through them." },
+  kiteBite: { id: "kiteBite", name: "Bite", range: [0, 2.6], cooldown: 9, windup: .8, active: .9, recover: .6, damage: 1, tags: ["melee", "grab", "poison"], text: "Close in, its visor opens on a spider's face: it lunges and bites, holding and poisoning you, and mends itself from the bite. When the face shows, dodge back or aside." },
+  kiteFlail: { id: "kiteFlail", name: "Thrashing Legs", range: [0, 2.4], cooldown: 99, windup: .5, active: 7, recover: 0, damage: .3, tags: ["melee"], text: "Grounded, its eight legs thrash at its sides. Strike it from the front or the back." },
   kiteFeral: { id: "kiteFeral", name: "Loose Kite", range: [0, 99], cooldown: 99, windup: .9, active: .6, recover: 0, damage: .6, tags: ["ranged", "dive"], text: "A cut kite flies loose for a while, diving at you, then blows away." },
 };
-export const KITE_MOVES = ["kiteStrafe", "kiteSweep", "kiteTangle", "kiteReel", "kiteFlash"];
+export const KITE_MOVES = ["kiteStrafe", "kiteSweep", "kiteTangle", "kiteReel", "kiteFlash", "kiteWeb", "kiteBite"];
 // how many kites a move needs in the air
-const NEEDS = Object.freeze({ kiteStrafe: 1, kiteSweep: 2, kiteTangle: 2, kiteReel: 1, kiteFlash: 0 });
+const NEEDS = Object.freeze({ kiteStrafe: 1, kiteSweep: 2, kiteTangle: 2, kiteReel: 1, kiteFlash: 0, kiteWeb: 0, kiteBite: 0 });
 
-// Where it turns up (kiteSpawns): new ground of the Shattered Coast, the Scattered Isles and the peaks (`biomes`), at `perThousand` of
-// those sections, from ring `ring` out. Laid last, after every other creature of the section (game.ts loadArea, beside the Hinge Pair's
+// Where it turns up (kiteSpawns), by the version a section was first seen at (its Atlas pin, kiteVersion):
+//   1 (release 1491) new ground of the Shattered Coast, the Scattered Isles and the peaks (`biomes`), at `perThousand` of those sections;
+//   2 (the rework: "roam everywhere, more often at home") new ground of any biome: its home biomes at `roam.home` of their sections, every
+//     other at `roam.away`.
+// From ring `ring` out. Laid last, after every other creature of the section (game.ts loadArea, beside the Hinge Pair's
 // field), and never beside a lesser beast, the Foundry Bailiffs, a lemur troupe, the Hoopwarden, the Hitchcrown or the Hinge Pair, so
 // no other spawn moves and no section another would claim changes hands. Firm, level, open ground only, its spot's 5 x 5 so, on a
 // stretch of at least `room` tiles joined, `fromEdge` tiles in and `clearOf` tiles from every object and creature.
-export const KITE_SPAWN = Object.freeze({ version: 1, key: "kitefather", perThousand: 140, ring: 6,
-  biomes: Object.freeze(["coast", "isles", "mountains"]), fromEdge: 5, clearOf: 2.5, room: 110, pad: 2,
+export const KITE_SPAWN = Object.freeze({ version: 2, versions: Object.freeze([1, 2]), key: "kitefather", perThousand: 140, ring: 6,
+  biomes: Object.freeze(["coast", "isles", "mountains"]), roam: Object.freeze({ home: 170, away: 22 }), fromEdge: 5, clearOf: 2.5, room: 110, pad: 2,
   // ground that is water by its name (the coast is full of shallows, pools and reef flats), never stood on
   wet: "water|ocean|shallow|mire|bog|pool|river|reef|tide|brine|surf|lagoon|marsh" });
 const WET = new RegExp(KITE_SPAWN.wet, "i");
 const NOT_BESIDE = Object.freeze(["hoopwarden", "hitchcrown", "hingePair", "lemur", "unfolder", "belfry", KITE_KIND]);
 
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
-export const KITE_CAPS = Object.freeze({ kites: 4, marks: 6, bursts: 6 });
-export const KITE_FX_VERSION = 1;
+export const KITE_CAPS = Object.freeze({ kites: 4, marks: 6, bursts: 6, globs: 3, patches: 4 });
+export const KITE_FX_VERSION = 2; // 2: the globs and patches (a version-1 record gains them in place, its kites kept)
+const freshGlob = () => ({ on: false, x: 0, y: 0, z: 0, ax: 1, ay: 0, run: 0, len: 0, t: 0 });
+const freshPatch = () => ({ on: false, x: 0, y: 0, t: 0, life: 0, a: 0 });
 function pool(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
 const freshKite = (i) => ({ st: "fly", x: 0, y: 0, z: 0, hp: 0, max: 0, t: 0, mode: "", tx: 0, ty: 0, ax: 1, ay: 0, run: 0, hit: false, fade: 0, spin: 0, slot: i, seq: 0, placed: false });
 export function kitePools(e) {
   const F = e.kiteFx;
-  if (F && F.v === KITE_FX_VERSION && Array.isArray(F.kites) && F.kites.length === KITE_CAPS.kites && Array.isArray(F.marks) && F.marks.length === KITE_CAPS.marks && Array.isArray(F.bursts)) return F;
+  if (F && F.v === 1 && Array.isArray(F.kites) && F.kites.length === KITE_CAPS.kites && Array.isArray(F.marks) && F.marks.length === KITE_CAPS.marks && Array.isArray(F.bursts)) { F.globs = pool(KITE_CAPS.globs, freshGlob); F.patches = pool(KITE_CAPS.patches, freshPatch); F.v = KITE_FX_VERSION; }
+  if (F && F.v === KITE_FX_VERSION && Array.isArray(F.kites) && F.kites.length === KITE_CAPS.kites && Array.isArray(F.marks) && F.marks.length === KITE_CAPS.marks && Array.isArray(F.bursts)
+    && Array.isArray(F.globs) && F.globs.length === KITE_CAPS.globs && Array.isArray(F.patches) && F.patches.length === KITE_CAPS.patches) return F;
   e.kiteFx = {
     v: KITE_FX_VERSION, clock: 0, fight: 0, cuts: 0,
     kites: Array.from({ length: KITE_CAPS.kites }, (_, i) => freshKite(i)),
     // a mark on the ground: "lane" (from x, y along ax, ay `len` tiles, `w` either side), "ring" (`r` round x, y), "arc" (a sector round
     // x, y centred on `a`, `span` wide, out to `r`), "line" (kite `kite`'s tether, drawn from it); `warn` s until it lands, `t` its age
     marks: pool(KITE_CAPS.marks, () => ({ on: false, kind: "", x: 0, y: 0, ax: 1, ay: 0, len: 0, w: 0, r: 0, a: 0, span: 0, kite: -1, warn: 0, total: 0, t: 0, life: 0 })),
-    // drawn only: 0 a cut (silk shreds), 1 the flash, 2 the crash of the grounding, 3 dust
+    // drawn only: 0 a cut (silk shreds), 1 the flash, 2 the crash of the grounding, 3 dust, 4 the bite's mending, 5 a glob's splat
     bursts: pool(KITE_CAPS.bursts, () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, t: 0, life: 0 })),
+    // the Web Shot's globs in flight (from x, y along ax, ay; `run` tiles of `len`), and the web patches they leave
+    globs: pool(KITE_CAPS.globs, freshGlob), patches: pool(KITE_CAPS.patches, freshPatch),
   };
   return e.kiteFx;
 }
@@ -148,17 +198,47 @@ export function kiteTetherPoints(e, k, out) {
 }
 
 // ---------------------------------------------------------------- the pose contract's defaults; a reload's reset
-export function kitePoseDefaults() { return { kiteLamp: 0, kiteGrounded: 0, kiteStep: 0 }; }
+export function kitePoseDefaults() { return { kiteLamp: 0, kiteGrounded: 0, kiteStep: 0, kiteFace: 0, kiteFlail: 0 }; }
 export function kiteHeading(e) { const h = e.kiteHeading; if (!h || !Number.isFinite(h.x) || !Number.isFinite(h.y) || !(h.x || h.y)) e.kiteHeading = { x: e.facingX < 0 ? -1 : 1, y: 0 }; return e.kiteHeading; }
 function face(e, x, y) { const m = hyp(x, y); if (!(m > 1e-9)) return; const h = kiteHeading(e); h.x = x / m; h.y = y / m; if (Math.abs(h.x) > .05) e.facingX = h.x >= 0 ? 1 : -1; }
 // A reload (monster-pack.ts resetPackRuntime): no move resumes and no mark stays. Each kite stays what it was (flying, its tether's pool;
 // feral, its time; blown away, its regrowth), and so does the grounding; a kite in a move or a dive comes back to its orbit.
 export function resetKiteRuntime(e) {
   if (!isKite(e)) return e;
-  const F = kitePools(e); for (const q of F.marks) q.on = false; for (const q of F.bursts) q.on = false;
+  const F = kitePools(e); for (const q of F.marks) q.on = false; for (const q of F.bursts) q.on = false; for (const q of F.globs) q.on = false;
+  for (const q of F.patches) for (const f of ["x", "y", "t", "life"]) if (!Number.isFinite(q[f])) q.on = false;
   for (const k of F.kites) { if (!["fly", "feral", "gone"].includes(k.st)) k.st = "fly"; k.mode = k.st === "feral" ? "hover" : ""; k.run = 0; k.hit = false; for (const f of ["x", "y", "z", "hp", "max", "t", "fade", "spin"]) if (!Number.isFinite(k[f])) k[f] = 0; }
-  e.kiteLamp = 0; e.kiteGrounded = Number.isFinite(e.kiteGrounded) ? Math.max(0, e.kiteGrounded) : 0; e.untargetable = false;
+  e.kiteLamp = 0; e.kiteFace = 0; e.kiteGrounded = Number.isFinite(e.kiteGrounded) ? Math.max(0, e.kiteGrounded) : 0; e.untargetable = false; kiteWebState(e);
   return e;
+}
+
+// ---------------------------------------------------------------- her web (e.kiteWeb: on the creature, so it resumes with it)
+export function kiteWebState(e) {
+  let W = e.kiteWeb; if (!W || typeof W !== "object") W = e.kiteWeb = { n: 0, stuck: 0, immune: 0, decay: 0, patch: 0, flash: 0, x: 0, y: 0, mash: 0, gap: 0 };
+  for (const f of ["n", "stuck", "immune", "decay", "patch", "flash", "x", "y", "mash", "gap"]) if (!Number.isFinite(W[f])) W[f] = 0;
+  W.n = clamp(Math.round(W.n), 0, KITE.web.max); W.stuck = Math.max(0, W.stuck); W.immune = Math.max(0, W.immune); return W;
+}
+// `n` stacks of web on her (a glob, a patch): at full stacks she is Stuck. False when she is Stuck or spared already.
+export function addWeb(e, w, n = 1) {
+  const W = kiteWebState(e), K = KITE.web; if (W.stuck > 0 || W.immune > 0 || !(n > 0)) return false;
+  const was = W.n; W.n = Math.min(K.max, W.n + n); W.decay = K.decay; W.flash = .35;
+  if (W.n >= K.max) { W.stuck = K.stuck; w?.say?.(KITE.text.stuck); } else if (!was) w?.say?.(KITE.text.webbed);
+  return true;
+}
+function tickWeb(e, w, dt) {
+  const W = kiteWebState(e), K = KITE.web, p = w.player; W.flash = Math.max(0, W.flash - dt); W.immune = Math.max(0, W.immune - dt); W.gap = Math.max(0, W.gap - dt); if (!(W.gap > 0)) W.mash = 0;
+  if (p) { W.x = p.x; W.y = p.y; }
+  if (W.stuck > 0) { W.stuck = Math.max(0, W.stuck - dt); if (W.stuck <= 0) { W.n = 0; W.immune = K.immune; w.say?.(KITE.text.free); } return; }
+  if (W.n > 0) { W.decay -= dt; if (W.decay <= 0) { W.n--; W.decay = K.decay; } }
+}
+const clearWeb = (e) => { if (e.kiteWeb) { const W = kiteWebState(e); W.n = 0; W.stuck = 0; W.decay = 0; W.patch = 0; W.mash = 0; } };
+// One dodge press against the web (kiteWebStruggle): counted while the presses come within KITE.web.mash.gap s of each other; `strand`
+// of them tear a strand off, `free` of them tear her out of Stuck. True when this press tore something.
+export function webStruggle(e, w = null) {
+  const W = kiteWebState(e), M = KITE.web.mash; if (!(W.n > 0 || W.stuck > 0)) { W.mash = 0; return false; }
+  W.mash = W.gap > 0 ? W.mash + 1 : 1; W.gap = M.gap; W.flash = Math.max(W.flash, .15);
+  if (W.stuck > 0) { if (W.mash < M.free) return false; W.stuck = 0; W.n = 0; W.mash = 0; W.immune = KITE.web.immune; w?.say?.(KITE.text.free); return true; }
+  if (W.mash < M.strand) return false; W.n = Math.max(0, W.n - 1); W.decay = KITE.web.decay; W.mash = 0; return true;
 }
 
 // ---------------------------------------------------------------- its power
@@ -237,7 +317,7 @@ function begin(e, s, w, id) {
 }
 function endMove(e, s, gap) {
   const F = kitePools(e); for (const k of F.kites) if (k.st === "fly") k.mode = "";
-  if (s.attack === "kiteTangle" && s.data?.bound) w0.release?.(e);
+  if ((s.attack === "kiteTangle" || s.attack === "kiteBite") && s.data?.bound) w0.release?.(e);
   s.attack = null; s.phase = null; s.state = "move"; s.data = null; s.tele = null; s.t = 0; s.gap = gap; e.kiteLamp = 0; clearMarks(e);
 }
 let w0 = null; // the world of the frame being run (endMove's release of a bound Wayfarer)
@@ -269,6 +349,13 @@ const START = {
     mark(e, "line", e.x, e.y, { kite: best.slot, w: KITE.reel.r, warn: A("kiteReel").windup, life: A("kiteReel").windup + A("kiteReel").active });
   },
   kiteFlash(e, s, w) { mark(e, "ring", e.x, e.y, { r: KITE.flash.radius, warn: A("kiteFlash").windup, life: A("kiteFlash").windup + .15 }); },
+  // Web Shot: a lane marked for each glob of the fan, from the lamp's foot toward her
+  kiteWeb(e, s, w) {
+    const d = s.data, W = KITE.webShot, M = A("kiteWeb"); d.th = Math.atan2(d.aim.y, d.aim.x);
+    for (let i = 0; i < W.count; i++) { const a = d.th + (i - (W.count - 1) / 2) * W.spread; mark(e, "lane", e.x, e.y, { ax: Math.cos(a), ay: Math.sin(a), len: W.reach, w: W.r, warn: M.windup, life: M.windup + W.reach / W.speed * .6 }); }
+  },
+  // Bite: the arc before its jaws marked; its visor opens over the windup (kiteFrame eases e.kiteFace)
+  kiteBite(e, s, w) { const d = s.data, B = KITE.bite; d.th = Math.atan2(d.aim.y, d.aim.x); mark(e, "arc", e.x, e.y, { a: d.th, span: B.span, r: B.reach + B.lunge, warn: A("kiteBite").windup, life: A("kiteBite").windup + .2 }); },
 };
 function toPhase(s, phase, t) { s.phase = phase; s.t = t; }
 const RUN = {
@@ -317,7 +404,45 @@ const RUN = {
     if (s.phase === "active") { if (s.t <= 0) toPhase(s, "recover", A("kiteFlash").recover); return; }
     e.kiteLamp = ease(e.kiteLamp, 0, 6, dt); if (s.t <= 0) endMove(e, s, gapOf(e));
   },
+  kiteWeb(e, s, w) {
+    const d = s.data, dt = w.dt, W = KITE.webShot, M = A("kiteWeb"), F = kitePools(e);
+    if (s.phase === "windup") { e.kiteLamp = ease(e.kiteLamp, .85, 6, dt);
+      if (s.t <= 0) { for (let i = 0; i < W.count; i++) { const g = F.globs[i], a = d.th + (i - (W.count - 1) / 2) * W.spread; g.on = true; g.x = e.x; g.y = e.y; g.z = KITE.body.lamp; g.ax = Math.cos(a); g.ay = Math.sin(a); g.run = 0; g.len = W.reach; g.t = 0; }
+        burst(e, 5, e.x, e.y, .5, .3); toPhase(s, "active", M.active); } return; }
+    if (s.phase === "active") { e.kiteLamp = ease(e.kiteLamp, .3, 4, dt); if (s.t <= 0) toPhase(s, "recover", M.recover); return; }
+    e.kiteLamp = ease(e.kiteLamp, 0, 6, dt); if (s.t <= 0) endMove(e, s, gapOf(e));
+  },
+  kiteBite(e, s, w) {
+    const d = s.data, dt = w.dt, p = w.player, B = KITE.bite, M = A("kiteBite");
+    if (s.phase === "windup") { if (s.t <= 0) {
+        const ux = Math.cos(d.th), uy = Math.sin(d.th); if (openAt(w, e.x + ux * B.lunge, e.y + uy * B.lunge)) w.move?.(e, ux * B.lunge, uy * B.lunge); burst(e, 3, e.x + ux * .8, e.y + uy * .8, .7, .4);
+        const dx = p.x - e.x, dy = p.y - e.y, dd = hyp(dx, dy), off = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - d.th), Math.cos(Math.atan2(dy, dx) - d.th)));
+        if (p.hp > 0 && dd <= B.reach && (dd < .6 || off <= B.span / 2)) { // the hold first (a blow's i-frames would refuse it), then the bite
+          d.bound = !!(w.spinoHold?.(e, B.hold) ?? w.grab?.(e));
+          if (hurt(e, w, kiteDmg(e, "kiteBite"), "kiteBite", { grab: true })) { w.poison?.(B.poison, Math.max(1, Math.ceil((Number(e.damage) || 1) * B.venom * (Number(e.strikeScale) || 1))));
+            e.hp = Math.min(Number(e.maxHp) || e.hp, (Number(e.hp) || 0) + Math.round((Number(e.maxHp) || 0) * B.heal)); burst(e, 4, e.x, e.y, 1, .9); w.say?.(KITE.text.bite); d.bit = true; }
+          else if (d.bound) { w.release?.(e); d.bound = false; } }
+        toPhase(s, "active", d.bit ? B.hold : .25); } return; }
+    if (s.phase === "active") { if (s.t <= 0) { if (d.bound) { w.release?.(e); d.bound = false; } toPhase(s, "recover", M.recover); } return; }
+    if (s.t <= 0) endMove(e, s, gapOf(e));
+  },
 };
+// The Web Shot's globs and the patches they leave (every frame, whether a move runs or not).
+function tickSilk(e, w, F, dt) {
+  const p = w.player, W = KITE.webShot, P = KITE.patch, guard = p && (Number(w.now) || 0) < (Number(p.dodgeUntil) || 0);
+  for (const g of F.globs) { if (!g.on) continue; const v = W.speed * dt; g.x += g.ax * v; g.y += g.ay * v; g.run += v; g.t += dt; g.z = ease(g.z, W.low, 3.2, dt);
+    if (p && p.hp > 0 && hyp(p.x - g.x, p.y - g.y) <= W.r && hurt(e, w, kiteDmg(e, "kiteWeb"), "kiteWeb")) { g.on = false; addWeb(e, w, W.stacks); burst(e, 5, p.x, p.y, .6, .35); continue; }
+    if (g.run >= g.len || (g.run > W.clear && !(w.projectileOpen ? w.projectileOpen(g.x + .5, g.y + .62) : openAt(w, g.x, g.y, 0)))) { g.on = false; const x = clamp(g.x - g.ax * .3, .5, (w.width || 32) - 1.5), y = clamp(g.y - g.ay * .3, .5, (w.height || w.width || 32) - 1.5);
+      const q = oldest(F.patches); q.on = true; q.x = x; q.y = y; q.t = 0; q.life = P.seconds; q.a = frac(`${e.id}:kite-patch:${F.cuts}:${Math.round(x * 7)}:${Math.round(y * 7)}`) * TAU; burst(e, 5, x, y, .7, .3); } }
+  let inPatch = false;
+  for (const q of F.patches) { if (!q.on) continue; q.t += dt; if (q.t >= q.life) { q.on = false; continue; } if (p && p.hp > 0 && hyp(p.x - q.x, p.y - q.y) <= P.r) inPatch = true; }
+  const Wb = kiteWebState(e); if (inPatch && !guard) { Wb.patch += dt; if (Wb.patch >= P.every) { Wb.patch = 0; addWeb(e, w, P.stacks); } } else Wb.patch = Math.min(Wb.patch, P.every * .5);
+}
+// Grounded, its legs thrash at its sides: is she there (beside it, off its front-back line)?
+export function kiteOnSide(e, x, y) {
+  const h = kiteHeading(e), dx = x - e.x, dy = y - e.y, d = hyp(dx, dy); if (d > KITE.flail.r + KITE.body.hit * .5 || d < 1e-6) return false;
+  const along = Math.abs(dx * h.x + dy * h.y), side = Math.abs(dx * h.y - dy * h.x); return Math.atan2(side, along) > KITE.flail.front;
+}
 const gapOf = (e) => Number(e.attackGap) || KITE.profile.attackGap;
 function tickPools(F, dt) {
   for (const q of F.marks) if (q.on) { q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t >= q.life) q.on = false; }
@@ -329,8 +454,9 @@ function tickPools(F, dt) {
 export function kiteFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const F = kitePools(e), p = w.player; w0 = w; F.clock += dt; if (!Number.isFinite(e.kiteLamp)) Object.assign(e, kitePoseDefaults());
-  tickPools(F, dt);
-  if (e.dead) { if (s.attack) endMove(e, s, 0); clearMarks(e); for (const k of F.kites) if (k.st !== "gone") { k.st = "gone"; k.t = 1e9; k.fade = 0; k.mode = ""; } tickKites(e, s, w, F, dt); return true; }
+  tickPools(F, dt); tickWeb(e, w, dt); if (!e.dead) tickSilk(e, w, F, dt);
+  e.kiteFace = ease(Number(e.kiteFace) || 0, s.attack === "kiteBite" && !e.dead ? 1 : 0, KITE.bite.open, dt);
+  if (e.dead) { if (s.attack) endMove(e, s, 0); clearMarks(e); clearWeb(e); for (const q of F.globs) q.on = false; for (const k of F.kites) if (k.st !== "gone") { k.st = "gone"; k.t = 1e9; k.fade = 0; k.mode = ""; } tickKites(e, s, w, F, dt); return true; }
   e.hitFlash = Math.max(0, (Number(e.hitFlash) || 0) - dt); e.recoil = 0; e.hitStun = 0; // an anchor of stone is never staggered: its grounding is its stagger
   s.cd = s.cd || {}; for (const id in s.cd) if (s.cd[id] > 0) s.cd[id] = Math.max(0, s.cd[id] - dt);
   s.gap = Math.max(0, (Number(s.gap) || 0) - dt);
@@ -338,10 +464,12 @@ export function kiteFrame(e, s, w) {
   if (e.farBelow) { e.aggro = false; if (s.attack) endMove(e, s, .6); }
   else if (!e.aggro && p.hp > 0 && d <= KITE.sight) e.aggro = true;
   // grounded: every line cut. It stands, its lamp dark, until it spins new ones
-  if (e.kiteGrounded > 0) { e.kiteGrounded = Math.max(0, e.kiteGrounded - dt); e.kiteLamp = 0;
+  if (e.kiteGrounded > 0) { e.kiteGrounded = Math.max(0, e.kiteGrounded - dt); e.kiteLamp = 0; e.kiteFlail = (Number(e.kiteFlail) || 0) + dt;
+    { const Fl = KITE.flail; e.kiteFlailT = Math.max(0, (Number(e.kiteFlailT) || 0) - dt); // its legs thrash at its sides (after the crash's beat)
+      if (KITE.grounded.seconds - e.kiteGrounded >= Fl.warn && !(e.kiteFlailT > 0) && p.hp > 0 && kiteOnSide(e, p.x, p.y) && hurt(e, w, kiteDmg(e, "kiteFlail"), "kiteFlail")) e.kiteFlailT = Fl.every; }
     if (e.kiteGrounded <= 0) { for (const k of F.kites) if (k.st === "gone") k.t = 0; w.say?.(KITE.text.rerig); s.gap = Math.max(s.gap, .8); }
     tickKites(e, s, w, F, dt); return true; }
-  if (F.kites.every((k) => k.placed) && !flying(F)) { if (s.attack) endMove(e, s, 0); e.kiteGrounded = KITE.grounded.seconds; burst(e, 2, e.x, e.y, 1.6, .7); w.shake?.(.16, .3); w.say?.(KITE.text.grounded); tickKites(e, s, w, F, dt); return true; }
+  if (F.kites.every((k) => k.placed) && !flying(F)) { if (s.attack) endMove(e, s, 0); e.kiteGrounded = KITE.grounded.seconds; e.kiteFlail = 0; e.kiteFlailT = 0; burst(e, 2, e.x, e.y, 1.6, .7); w.shake?.(.16, .3); w.say?.(KITE.text.grounded); tickKites(e, s, w, F, dt); return true; }
   if (s.attack) { s.t -= dt; F.fight += dt; RUN[s.attack]?.(e, s, w); tickKites(e, s, w, F, dt); return true; }
   tickKites(e, s, w, F, dt);
   if (!e.aggro) { const a = ((hashSeed(e.id) % 628) / 100 + F.clock * .2) % TAU, vx = Math.cos(a) * KITE.roam.idle * dt, vy = Math.sin(a * .7) * KITE.roam.idle * dt; if (openAt(w, e.x + vx, e.y + vy) && w.move(e, vx, vy)) { e.kiteStep += hyp(vx, vy); face(e, vx, vy); } return true; }
@@ -353,7 +481,8 @@ export function kiteFrame(e, s, w) {
   if (mm > .2) { const ux = mx / mm * speed, uy = my / mm * speed; if (openAt(w, e.x + ux, e.y + uy) && w.move(e, ux, uy)) { e.kiteStep = (Number(e.kiteStep) || 0) + speed; face(e, d > .1 ? dx : ux, d > .1 ? dy : uy); } }
   if (s.gap > 0 || p.hp <= 0) return true;
   const up = flying(F), list = Array.isArray(e.packAttacks) && e.packAttacks.length ? e.packAttacks : KITE_MOVES;
-  let n = 0; for (const id of list) if (KITE_ATTACKS[id] && NEEDS[id] !== undefined && !(s.cd[id] > 0) && d >= A(id).range[0] && d <= A(id).range[1] && up >= NEEDS[id] && (id !== s.last || list.length === 1)) READY[n++] = id;
+  const stuck = (e.kiteWeb?.stuck || 0) > 0; // the bite never starts on a Wayfarer the web holds
+  let n = 0; for (const id of list) if (KITE_ATTACKS[id] && NEEDS[id] !== undefined && !(s.cd[id] > 0) && d >= A(id).range[0] && d <= A(id).range[1] && up >= NEEDS[id] && (id !== s.last || list.length === 1) && !(stuck && id === "kiteBite")) READY[n++] = id;
   if (!n) return true;
   begin(e, s, w, READY[hashSeed(`${e.id}:kite-pick:${s.seq || 0}`) % n]);
   return true;
@@ -369,11 +498,12 @@ const NEIGH = Object.freeze([[1, 0], [-1, 0], [0, 1], [0, -1]]);
 // great building, keep, Pentagon, underwater or the sky, nor beside another lesser beast or mid-boss.
 export function kiteSpawns(map, seed, rx, ry, V = 0) {
   const T = KITE_SPAWN;
-  if (V !== T.version || !map || Math.floor(Math.hypot(rx, ry)) < T.ring) return [];
+  if (!T.versions.includes(V) || !map || Math.floor(Math.hypot(rx, ry)) < T.ring) return [];
   if (map.settlement || map.hamlet || map.farDomain || map.canopy || map.greatBuilding || map.building || map.keep || map.pentagon || map.underwater || map.skyland || map.seedRealm || map.bizarro) return [];
-  if (!T.biomes.includes(map.landscape?.biome)) return [];
+  const biome = map.landscape?.biome, home = T.biomes.includes(biome); if (V === 1 ? !home : !biome) return []; // version 2: any biome, more often at home
+  const odds = V === 1 ? T.perThousand : home ? T.roam.home : T.roam.away;
   if ((map.enemySpawns || []).some((q) => LESSER_BEASTS.includes(q.kind) || NOT_BESIDE.includes(q.kind) || q.bruiser || q.lemurTroupe || q.hoopwarden || q.hitchcrown || q.hingePair || q.kitefather)) return [];
-  const key = `${seed}:${T.key}:v${T.version}:${rx}:${ry}`; if (hashSeed(key) % 1000 >= T.perThousand) return [];
+  const key = `${seed}:${T.key}:v${V}:${rx}:${ry}`; if (hashSeed(key) % 1000 >= odds) return [];
   const width = 32, tiles = map.tiles || [], busy = [...(map.objects || []), ...(map.enemySpawns || [])];
   const ok = (x, y) => { const t = tiles[y * width + x]; if (!t || t.structure || t.buildingId || t.canopy || t.environment || t.hazard || t.stair || t.door || t.chest || t.water || WET.test(String(t.kind || ""))) return false; const g = crocGround(t); return g === "soft" || g === "rock" || g === "frozen"; };
   const region = new Int16Array(width * width).fill(-1), sizes = [], stack = [];
@@ -482,7 +612,19 @@ export function kiteLandHit(game, e, actual) {
 export function kiteSlain(game, e) {
   if (!isKite(e)) return false;
   const p = game.player; if (p && p.heldBy === e.id) { p.heldUntil = 0; p.heldFirm = false; }
-  const F = e.kiteFx; if (F) { for (const q of F.marks) q.on = false; for (const k of F.kites) if (k.st !== "gone") { k.st = "gone"; k.t = 1e9; k.fade = 0; k.mode = ""; } }
+  clearWeb(e); const F = e.kiteFx; if (F) { for (const q of F.marks) q.on = false; for (const q of F.globs || []) q.on = false; for (const q of F.patches || []) q.on = false; for (const k of F.kites) if (k.st !== "gone") { k.st = "gone"; k.t = 1e9; k.fade = 0; k.mode = ""; } }
   if (!e.noRewards && !e.kitePaid) { e.kitePaid = true; for (let i = 0; i < KITE.rewards.drops; i++) game.obtainDrop?.(e.kind); }
   return typeof e.id === "string" ? noteKiteSlain(game.save, e.id) : false;
 }
+
+// ---------------------------------------------------------------- her web, as the game reads it (game.ts, one line each)
+// The web on her now: the first living Kitefather's that holds her (one is laid a section), or null. No allocation.
+function webOn(game) { for (const e of game?.enemies || []) if (isKite(e) && !e.dead && e.kiteWeb && (e.kiteWeb.n > 0 || e.kiteWeb.stuck > 0)) return e.kiteWeb; return null; }
+// Her pace (game.ts update's speed): Stuck, nothing; webbed, each stack off her walk (or her dodge's reach), never under KITE.web.floor.
+export function kiteWebMove(game, dodging = false) { const W = webOn(game); if (!W) return 1; if (W.stuck > 0) return 0; const K = KITE.web; return Math.max(K.floor, 1 - W.n * (dodging ? K.dodge : K.walk)); }
+// Her dodge's stamina (game.ts update's dodge): each stack adds KITE.web.cost.
+export function kiteDodgeCost(game) { const W = webOn(game); return W && !(W.stuck > 0) ? 1 + W.n * KITE.web.cost : 1; }
+// Stuck: no dodge at all (game.ts update's dodge gate). Her attacks are never refused.
+export const kiteStuck = (game) => (webOn(game)?.stuck || 0) > 0;
+// A dodge or attack press (game.ts update, every press, a refused dodge while Stuck too): the struggle against the web (webStruggle).
+export function kiteWebStruggle(game) { for (const e of game?.enemies || []) if (isKite(e) && !e.dead && e.kiteWeb && (e.kiteWeb.n > 0 || e.kiteWeb.stuck > 0)) return webStruggle(e, { say: (t) => { if (t) game.message = t; } }); return false; }
