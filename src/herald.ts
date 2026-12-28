@@ -65,6 +65,10 @@ export const HERALD = Object.freeze({
   plant: Object.freeze({ full: Object.freeze(["perfect", "overcharge"]), max: 6, life: 2.5, every: .5, radius: 1.1, share: .22, stun: .05 }),
   feed: Object.freeze({ reach: 5, share: .55 }),
   feathers: Object.freeze({ count: 3, share: .3, speed: 9, range: 4.5, radius: .5, seek: 6, split: 3, splitShare: .1, splitSpeed: 11, splitRange: 2.2, fan: .9, splitRadius: .35 }),
+  // the landing thrust of a carried flight (game.heraldThrust): `damage` times that one swing (its pending blow's payload.thrust,
+  // read at contact, never by an Echo copy or any other swing; `max` bounds a restored record). Tuned so charge-then-dash keeps
+  // pace with charge-then-release (the swings lost in the air).
+  thrust: Object.freeze({ damage: 2.1, max: 4 }),
   carry: Object.freeze({ ahead: .8, about: .15, spread: .34, bow: .12 /* tiles back per spear from the middle of a row */, v: 1 }),
   javelin: Object.freeze({ key: "field:cinder-javelin", dashExtra: 2, dashDamage: 1.4, rowExtra: 1 }),
   gapMs: 1000, // the pop feed (planted pulses and feathers) at most this often (movement-mastery.ts burst clock)

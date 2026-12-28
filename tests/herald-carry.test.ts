@@ -151,3 +151,16 @@ test('drawing: the carried spears are drawn with her in both views', () => {
   drawHerald(ctx, g, toScreen, 32, 1, floor); assert.ok(lifted >= 2 * V.rows.perfect + HERALD.dash.count, `Close View lifts every riding spear (${lifted})`);
   assert.equal(HERALD_ART, 'herald');
 });
+
+test('the landing thrust\'s bonus (HERALD.thrust) is that one swing\'s only: never a press before or after it', () => {
+  assert.ok(Object.isFrozen(HERALD.thrust) && HERALD.thrust.damage > 1 && HERALD.thrust.damage <= HERALD.thrust.max);
+  const { g, clock } = arena({ foes: [[11.2, 10]] }); g.artBlow = () => 0; // the spears strike nothing: only the pike's swings count
+  const swing = () => { const before = dealt(g); for (let i = 0; i < 40; i++) frame(g, clock); return dealt(g) - before; };
+  idle(g, clock, 40); press(g, clock); const plain = swing(); assert.ok(plain > 0, 'a plain swing lands');
+  arm(g, clock); idle(g, clock, 60); g.enemies[0].x = 12.6; frame(g, clock, { dodge: true, x: 1, y: 0 }); while (g.heraldFlight) frame(g, clock);
+  assert.equal(g.herald.thrusts, 1); assert.equal(g.pendingMeleeContact?.payload?.thrust, HERALD.thrust.damage, 'the thrust carries its multiple');
+  const thrust = swing(); assert.ok(Math.abs(thrust / plain - HERALD.thrust.damage) < .15, `the thrust strikes ${HERALD.thrust.damage}x (${(thrust / plain).toFixed(2)})`);
+  assert.equal(g._heraldThrustMul, 0, 'the multiple is let go at once');
+  idle(g, clock, 40); press(g, clock); assert.equal(g.pendingMeleeContact?.payload?.thrust, undefined, 'the next press has none'); const after = swing();
+  assert.ok(after / plain < 1.3, `the next swing is plain, its combo step's own (${(after / plain).toFixed(2)})`);
+});
