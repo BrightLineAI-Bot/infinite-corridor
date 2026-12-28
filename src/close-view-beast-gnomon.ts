@@ -13,8 +13,8 @@ import { GNOMON_ART } from "./gnomon-render.ts";
 import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.ts";
 
 const hex = (s) => parseInt(s.slice(1), 16), A = GNOMON_ART, F = GNOMON_FORM, U = GNOMON;
-const COL = Object.freeze({ lit: hex("#4c4753"), dark: hex("#1d1a23"), seam: hex(A.seam), notch: hex(A.notch), crack: hex("#6a140a"), gold: hex(A.gold), goldDark: hex(A.goldDark), sun: hex(A.sun), corona: hex("#ffbf4a"), sun2: hex(A.sun2),
-  stone: hex(A.stone), stoneDark: hex(A.stoneDark), cap: hex(A.cap), band: hex(A.band), rage: hex("#ff3a22"), dial: hex(A.dial), dialDark: hex(A.dialDark), rim: hex(A.dialRim), rimLit: hex(A.dialRimLit),
+const COL = Object.freeze({ lit: hex("#4c4753"), lit2: hex("#433e4b"), dark: hex("#1d1a23"), seam: hex(A.seam), notch: hex(A.notch), crack: hex("#6a140a"), gold: hex(A.gold), goldDark: hex(A.goldDark), sun: hex(A.sun), corona: hex("#ffbf4a"), sun2: hex(A.sun2),
+  stone: hex(A.stone), stoneDark: hex(A.stoneDark), cap: hex(A.cap), band: hex(A.band), rage: hex("#ff3a22"), ember: hex("#4a2414"), dial: hex(A.dial), dialDark: hex(A.dialDark), rim: hex(A.dialRim), rimLit: hex(A.dialRimLit),
   hand: hex(A.hand), handDark: hex(A.handDark), brass: hex(A.brass), brassDark: hex(A.brassDark), cog: hex(A.cog) });
 // Its budget (the beast slot's, BEAST_SLOT.triangles), its emissive channels (1 the gold: seam, notches, arms, cogs; 2 the suns; 3 the
 // stones' glyphs; 4 its rage: the blade's cracks, the dial's inner ring, the stones' red rims), its fall, how see-through the blade is
@@ -36,7 +36,7 @@ function buildMesh(tier) {
   for (const [z, r, l] of [[.18, -.25, .9], [.42, .2, 1.1], [.66, -.1, .8]]) mb.color(COL.crack, E.rage).box({ at: [F.foot / 2 * (1 - .36 * z) * .86, F.foot / 2 * .6 * r, L1 * z], size: [.04, .05, l], bevel: 0 });
   mb.color(COL.gold, E.seam).lathe({ at: [0, 0, .3], F: [0, 0, 1], U: [1, 0, 0], rings: [[-.3, F.foot * .62], [.2, F.foot * .58], [.25, 0]], seg: low ? 8 : 16, smooth: false }); // its gold collar
   // the blade: tapering to a point, the seam running on up it
-  mb.bone("blade").color(COL.dark).box({ at: [0, 0, L2 / 2], size: [F.mid / 2, F.mid / 2 * .62, L2 / 2], taper: 1 - F.tip / F.mid, bevel: full ? .05 : 0 });
+  mb.bone("blade").color(COL.lit2).box({ at: [0, 0, L2 / 2], size: [F.mid / 2, F.mid / 2 * .62, L2 / 2], taper: 1 - F.tip / F.mid, bevel: full ? .05 : 0 });
   mb.color(COL.seam, E.seam).box({ at: [F.mid / 2 * .62, 0, L2 / 2], size: [.04, .06, L2 / 2 * .95], taper: .75, bevel: 0 });
   if (!low) for (let i = 1; i <= 4; i++) mb.color(COL.notch, E.seam).box({ at: [F.mid / 2 * (1 - .85 * i / 5) * .9, 0, L2 * i / 5], size: [.05, F.mid / 2 * .4 * (1 - .6 * i / 5), .06], bevel: 0 });
   for (const [z, r, l] of [[.25, .2, .8], [.5, -.2, .6]]) mb.color(COL.crack, E.rage).box({ at: [F.mid / 2 * (1 - .85 * z) * .8, F.mid / 2 * .5 * r, L2 * z], size: [.035, .04, l], bevel: 0 });
@@ -47,17 +47,19 @@ function buildMesh(tier) {
     if (!low) mb.color(COL.corona, E.sun).ellipsoid({ at: [0, 0, 0], radius: [F.sunR * .95, F.sunR * .95, F.sunR * .95], rings: 6, seg: 12, phase: .3 });
     mb.color(COL.gold, E.seam).lathe({ at: [0, 0, 0], F: [1, 0, 0], U: [0, 1, 0], rings: [[-.04, F.sunR * 1.35], [.04, F.sunR * 1.35]], seg: low ? 8 : 16, caps: false }); }
   // the dial: a round sandstone plate, its bronze rim, twelve hour marks and an inner ring that burns red in its rage
-  const pr = F.plinth / 2; mb.bone("plinth").color(COL.dial).lathe({ at: [0, 0, 0], F: [0, 0, 1], U: [1, 0, 0], rings: [[0, pr], [.22, pr * .97], [.22, 0]], seg: low ? 12 : 24, smooth: false });
-  mb.color(COL.rimLit, E.seam).lathe({ at: [0, 0, 0], F: [0, 0, 1], U: [1, 0, 0], rings: [[0, pr * 1.06], [F.rim, pr * 1.04], [F.rim, pr * .98], [.2, pr * .98]], seg: low ? 12 : 24, smooth: false, caps: false });
-  mb.color(COL.crack, E.rage).lathe({ at: [0, 0, .23], F: [0, 0, 1], U: [1, 0, 0], rings: [[0, pr * .78], [.02, pr * .78], [.02, pr * .72], [0, pr * .72]], seg: low ? 10 : 20, smooth: false, caps: false });
-  if (!low) for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * Math.PI / 6; mb.color(COL.rim).box({ at: [Math.cos(a) * pr * .86, Math.sin(a) * pr * .86, .25], size: [.18, .06, .04], F: [Math.cos(a), Math.sin(a), 0], U: [0, 0, 1], bevel: 0 }); }
+  const pr = F.plinth / 2; mb.bone("plinth").color(COL.dial).lathe({ at: [0, 0, 0], F: [0, 0, 1], U: [1, 0, 0], rings: [[0, pr], [F.drum, pr * .97], [F.drum, 0]], seg: low ? 12 : 24, smooth: false }); // a stone drum, the blade stands on it
+  mb.color(COL.rimLit, E.seam).lathe({ at: [0, 0, 0], F: [0, 0, 1], U: [1, 0, 0], rings: [[F.drum - F.rim, pr * 1.03], [F.drum + .04, pr * 1.03], [F.drum + .04, pr * .95], [F.drum, pr * .95]], seg: low ? 12 : 24, smooth: false, caps: false }); // its bronze rim, round the top
+  mb.color(COL.ember, E.rage).lathe({ at: [0, 0, F.drum + .01], F: [0, 0, 1], U: [1, 0, 0], rings: [[0, pr * .78], [.02, pr * .78], [.02, pr * .72], [0, pr * .72]], seg: low ? 10 : 20, smooth: false, caps: false });
+  if (!low) for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * Math.PI / 6; mb.color(COL.rim).box({ at: [Math.cos(a) * pr * .86, Math.sin(a) * pr * .86, F.drum + .03], size: [.18, .06, .04], F: [Math.cos(a), Math.sin(a), 0], U: [0, 0, 1], bevel: 0 }); }
   // the hour stones: tall sandstone monoliths, a bronze cap, a dark band with the hour's glyph lit in its own colour, a red rim (rage)
-  for (let i = 0; i < STONES; i++) { const w = F.stoneW / 2, h = F.stoneH / 2, g = hex(HOUR_KINDS[HOURS[i]].glyph);
-    mb.bone(`stone${i}`).color(i % 2 ? COL.stone : COL.stoneDark).box({ at: [0, 0, h], size: [w, w * .8, h], taper: .12, bevel: full ? .1 : 0 });
-    if (!low) mb.color(COL.cap).box({ at: [0, 0, h * 2 + .08], size: [w * 1.12, w * .92, .1], taper: .55, bevel: 0 });
-    if (!low) mb.color(COL.band).box({ at: [w * .94, 0, h * 1.15], size: [.03, w * .68, h * .42], bevel: 0 });
-    mb.color(g, E.stone).box({ at: [w * .99, 0, h * 1.15], size: [.03, w * .3, h * .3], bevel: 0 });
-    if (!low) mb.color(COL.crack, E.rage).box({ at: [w * .97, 0, h * 1.95], size: [.03, w * .78, .05], bevel: 0 }); }
+  for (let i = 0; i < STONES; i++) { const w = F.stoneW / 2, h = F.stoneH / 2, g = hex(HOUR_KINDS[HOURS[i]].glyph), lean = .3; // a tapering monolith on a low footing
+    mb.bone(`stone${i}`); if (!low) mb.color(COL.stoneDark).box({ at: [0, 0, .08], size: [w * 1.25, w * 1.05, .08], bevel: 0 });
+    mb.color(COL.stone).box({ at: [0, 0, h + .08], size: [w, w * .78, h], taper: lean, bevel: full ? .14 : 0 });
+    if (!low) mb.color(COL.cap).box({ at: [0, 0, h * 2 + .16], size: [w * (1 - lean) * 1.08, w * .78 * (1 - lean) * 1.08, .12], taper: .85, bevel: 0 });
+    const fw = w * (1 - lean * .55), gz = h * 1.25; // its face, where the hour is cut (outward)
+    if (!low) mb.color(COL.band).box({ at: [fw * .95, 0, gz], size: [.025, fw * .62, h * .36], bevel: 0 });
+    mb.color(g, E.stone).box({ at: [fw * 1.0, 0, gz], size: [.025, fw * .3, h * .26], bevel: 0 });
+    if (!low) mb.color(COL.crack, E.rage).box({ at: [fw * .98, 0, gz + h * .42], size: [.025, fw * .7, .04], bevel: 0 }); }
   // the master's hand, palm down, its fingers reaching ahead (f) and curling down, its forearm rising far out of sight (u)
   { const p = F.palm / 2, fl = F.finger; mb.bone("hand").color(COL.hand).box({ at: [0, 0, 0], size: [p, p * .9, .38], bevel: full ? .2 : 0 });
     for (let k = 0; k < 4; k++) { const r = (k - 1.5) * p * .48, l = fl * (k === 1 || k === 2 ? .5 : .42);
@@ -102,7 +104,7 @@ export function sampleGnomon(tr, e, env) {
   if (dead && tr.deathAt == null) tr.deathAt = now; if (!dead) tr.deathAt = null; const death = tr.deathAt == null ? 0 : (now - tr.deathAt) / GNOMON_CV.deathMs; if (death >= 1) return null;
   const t = reduce ? 0 : now / 1000, W = gnomonPose(e, t, tr.up), P = tr.pose, bx = (Number(e.x) || 0) + .5, by = (Number(e.y) || 0) + .5, gz = Number(env.z) || 0, GONE = 1e-3, X = (x) => env.x + (x - bx) * S, Y = (y) => env.y + (y - by) * S;
   resetPose(P);
-  layAlong(P, BI.shaft, W.x, W.y, 0, W.midX, W.midY, W.midZ, env, bx, by, gz, S);
+  layAlong(P, BI.shaft, W.x, W.y, W.footZ, W.midX, W.midY, W.midZ, env, bx, by, gz, S);
   layAlong(P, BI.blade, W.midX, W.midY, W.midZ, W.topX, W.topY, W.topZ, env, bx, by, gz, S);
   for (let k = 0; k < 2; k++) { const Q = W.sun[k], on = !dead && Q.k > .03, sp = reduce ? 0 : t * (k ? -1.2 : 1.2), c = Math.cos(sp), s = Math.sin(sp);
     lay(P, BI[`sun${k}`], c, s, 0, -s, c, 0, 0, 0, 1, X(Q.x), Y(Q.y), gz + Q.z * S, on ? S * (.4 + .6 * Q.k) : GONE);

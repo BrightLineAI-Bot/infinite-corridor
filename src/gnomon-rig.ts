@@ -12,9 +12,9 @@ const TAU = Math.PI * 2, U = GNOMON;
 // `bend` radians further along its lean; the dial's plinth `plinth` across, its bronze rim `rim` high; an hour stone `stoneW` across,
 // `stoneH` tall; the sun `sunR` round, held on the gold arm from `armAt` up the blade; the hand's palm `palm` across, `finger` long.
 export const GNOMON_FORM = Object.freeze({ shaft: .56, foot: 2.5, mid: 1.6, tip: .22, bend: .08, plinth: 5.6, rim: .35, stoneW: .85, stoneH: 1.8, sunR: .7, armAt: .42, lie: .35,
-  palm: 3.4, finger: 3.2, rock: .12, jolt: .05, bot: .45, guard: .95 });
+  palm: 3.4, finger: 3.2, rock: .12, jolt: .05, bot: .45, guard: .95, drum: .5, kerb: .9 }); // drum: the plinth's height, the blade stands on it; kerb: the dial's outer rim (tiles beyond the stones' ring)
 export function createGnomonPose() {
-  return { x: 0, y: 0, az: 0, tilt: 0, midX: 0, midY: 0, midZ: 0, topX: 0, topY: 0, topZ: 0, armX: 0, armY: 0, armZ: 0, tip: 0,
+  return { footZ: 0, x: 0, y: 0, az: 0, tilt: 0, midX: 0, midY: 0, midZ: 0, topX: 0, topY: 0, topZ: 0, armX: 0, armY: 0, armZ: 0, tip: 0,
     sun: [{ x: 0, y: 0, z: 0, k: 1 }, { x: 0, y: 0, z: 0, k: 0 }], stones: Array.from({ length: U.dial.stones }, (_, i) => ({ x: 0, y: 0, broken: false, flare: 0, hour: false, kind: HOURS[i] })),
     hand: { x: 0, y: 0, z: 0, k: 0, up: 0, yaw: 0 }, bots: Array.from({ length: GNOMON_CAPS.bots }, () => ({ on: false, kind: 0, x: 0, y: 0, face: 0, step: 0, wind: 0, h: -1 })),
     dark: 0, noon: 0, hide: 0, stall: 0, sunA: 0, sun2A: 0, two: 0, rage: 0, tier: 0, wild: false, walk: 0 };
@@ -34,9 +34,10 @@ export function gnomonPose(e, t, P, size = U.dial.size) {
   const lie = Math.PI / 2 - Math.asin(Math.min(1, F.lie / U.height)); // lying along its shadow, its top a little off the ground
   P.tilt = leanMag + (lie - leanMag) * k;
   const H = U.height, ca = Math.cos(P.az), sa = Math.sin(P.az), L1 = H * F.shaft, t2 = P.tilt + F.bend * (1 - k);
-  P.midX = P.x + ca * Math.sin(P.tilt) * L1; P.midY = P.y + sa * Math.sin(P.tilt) * L1; P.midZ = Math.cos(P.tilt) * L1;
+  const Z0 = F.drum * (1 - k); P.footZ = Z0; // the blade stands on its plinth (lying flat, it comes down off it)
+  P.midX = P.x + ca * Math.sin(P.tilt) * L1; P.midY = P.y + sa * Math.sin(P.tilt) * L1; P.midZ = Z0 + Math.cos(P.tilt) * L1;
   P.topX = P.midX + ca * Math.sin(t2) * (H - L1); P.topY = P.midY + sa * Math.sin(t2) * (H - L1); P.topZ = Math.max(.2, P.midZ + Math.cos(t2) * (H - L1));
-  const aL = H * F.armAt; P.armX = P.x + ca * Math.sin(P.tilt) * aL; P.armY = P.y + sa * Math.sin(P.tilt) * aL; P.armZ = Math.cos(P.tilt) * aL; // where the sun's gold arm leaves the blade
+  const aL = H * F.armAt; P.armX = P.x + ca * Math.sin(P.tilt) * aL; P.armY = P.y + sa * Math.sin(P.tilt) * aL; P.armZ = Z0 + Math.cos(P.tilt) * aL; // where the sun's gold arm leaves the blade
   // the suns: on their orbit round the foot, drawn in overhead at Noon, behind the blade at Midnight
   const noon = Number(e.gnoNoon) || 0, hide = Number(e.gnoHide) || 0, bob = Math.sin(t * 1.7) * U.sun.bob;
   P.noon = noon; P.hide = hide; P.dark = Number(e.gnoDark) || 0; P.stall = Number(e.gnoStall) || 0; P.two = Number(e.gnoTwo) || 0; P.sunA = Number(e.gnoSunA) || 0; P.sun2A = Number(e.gnoSun2A) || 0;

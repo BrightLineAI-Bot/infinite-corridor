@@ -22,7 +22,7 @@ export const GNOMON_ART = Object.freeze({
   lit: "#6c6576", mid: "#433d4b", dark: "#17151c", edge: "#08070b", seam: "#f0c25a", notch: "#ffd476", gold: "#d9a640", goldLit: "#ffe39a", goldDark: "#7a5418",
   sun: "#ffe9a8", sunHot: "#ffffff", corona: "#e07a1c", rim: "#9a3d0c", sun2: "#ffe7b0", stall: "#9aa0b4",
   stone: "#bba27c", stoneDark: "#7d6849", stoneTop: "#dcc8a0", band: "#3b2f24", cap: "#9a6a2a", capLit: "#e0a850", crack: "#2a2018", dead: "#4a3e32",
-  dial: "#a89070", dialLit: "#cbb48c", dialDark: "#6f5c44", dialRim: "#8a5a22", dialRimLit: "#d89a42", inlay: "rgba(255,206,110,.55)", inlayDead: "rgba(60,40,30,.5)",
+  dial: "#a89070", dialLit: "#cbb48c", dialDark: "#6f5c44", pave: "rgba(176,150,108,.28)", kerb: "#a08a68", kerbDark: "rgba(60,44,28,.55)", kerbLit: "rgba(240,224,190,.5)", groove: "rgba(70,50,30,.22)", inlayDark: "rgba(50,34,18,.45)", dialRim: "#8a5a22", dialRimLit: "#d89a42", inlay: "rgba(255,206,110,.55)", inlayDead: "rgba(60,40,30,.5)",
   plinth: "#8f7b5c", plinthTop: "#b8a27c",
   shadow: "rgba(22,12,40,.52)", shadowEdge: "rgba(120,80,190,.6)", night: "rgba(8,4,22,.68)", hole: "rgba(255,236,170,.55)", holeEdge: "rgba(255,246,210,.9)",
   bolt: "#e8ecf4", boltEdge: "#5a6070", fuse: "#c8902e", fuseLit: "#ffd06a", umbra: "#8a62d8", umbraOff: "rgba(40,30,60,.55)", hourStone: "#f2c46a",
@@ -69,9 +69,11 @@ function drawSun(ctx, S, s, t, stall, two, dim) {
 // A tapered body along the axis foot -> mid -> top, its two faces (the lit and the shade) split down the spine; its gold seam and hour
 // notches; its cracks (one more each tier), glowing red with its rage; its gold collar where it meets the dial.
 function drawBlade(ctx, P, s, t, quiet) {
-  const a = scr(P.x, P.y, 0), ax = a.x, ay = a.y, m = scr(P.midX, P.midY, P.midZ), mx = m.x, my = m.y, b = scr(P.topX, P.topY, P.topZ), bx = b.x, by = b.y;
+  const a = scr(P.x, P.y, P.footZ), ax = a.x, ay = a.y, m = scr(P.midX, P.midY, P.midZ), mx = m.x, my = m.y, b = scr(P.topX, P.topY, P.topZ), bx = b.x, by = b.y;
   let dx = bx - ax, dy = by - ay; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L; const nx = -dy, ny = dx; // the screen's across
   const w0 = F.foot * s * .5, w1 = F.mid * s * .5, w2 = F.tip * s * .5, lw = Math.max(1, s * .03), pulse = quiet ? .8 : .55 + .45 * Math.abs(Math.sin(t * Math.PI * U.rage.pulse / 2));
+  // its gold collar on the plinth (a ring, round as every circle on the ground is in this view): its back half, under the blade
+  ctx.fillStyle = A.goldDark; ctx.beginPath(); ctx.arc(ax, ay, w0 * 1.14, 0, TAU); ctx.fill(); ctx.fillStyle = A.gold; ctx.beginPath(); ctx.arc(ax, ay - s * .03, w0 * 1.08, 0, TAU); ctx.fill(); ctx.fillStyle = A.goldLit; ctx.beginPath(); ctx.arc(ax - w0 * .15, ay - w0 * .2, w0 * .45, 0, TAU); ctx.fill();
   // a soft dark halo so it reads against any ground
   ctx.strokeStyle = rp(SHADE, .25); ctx.lineWidth = w0 * .6; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(mx, my); ctx.lineTo(bx, by); ctx.stroke();
   // the shade face (right of the spine) then the lit face (left: the light is from the north-west), then the lit bevel
@@ -88,10 +90,9 @@ function drawBlade(ctx, P, s, t, quiet) {
   // its cracks: one a tier, dark fissures that glow red while it rages
   const nc = Math.min(GNOMON_VIEW.cracks, P.tier + (P.tier >= 4 ? 1 : 0));
   for (let c = 0; c < nc; c++) { const C = CRACKS[c]; ctx.beginPath(); for (let j = 0; j < 3; j++) { const f = C[j * 2], o = C[j * 2 + 1], w = w0 + (w2 - w0) * f, px = ax + (bx - ax) * f + nx * w * o, py = ay + (by - ay) * f + ny * w * o; if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
-    ctx.strokeStyle = A.edge; ctx.lineWidth = Math.max(1.5, s * .07); ctx.stroke(); ctx.strokeStyle = P.rage > .02 ? rp(RED, .35 + .65 * P.rage * pulse) : rp(NOTCH, .35); ctx.lineWidth = Math.max(1, s * .03); ctx.stroke(); }
-  // its gold collar, where the blade meets the dial
-  ctx.fillStyle = A.goldDark; ctx.beginPath(); ctx.ellipse(ax, ay + s * .04, w0 * 1.2, w0 * .48, 0, 0, TAU); ctx.fill(); ctx.fillStyle = A.gold; ctx.beginPath(); ctx.ellipse(ax, ay, w0 * 1.12, w0 * .42, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = A.dark; ctx.beginPath(); ctx.ellipse(ax, ay - s * .02, w0 * .92, w0 * .32, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = A.goldLit; ctx.lineWidth = Math.max(1.5, s * .06); ctx.beginPath(); ctx.ellipse(ax, ay, w0 * 1.12, w0 * .42, 0, Math.PI * 1.05, Math.PI * 1.7); ctx.stroke();
+    ctx.strokeStyle = A.edge; ctx.lineWidth = Math.max(1.2, s * .05); ctx.stroke(); ctx.strokeStyle = P.rage > .02 ? rp(RED, .35 + .65 * P.rage * pulse) : rp(NOTCH, .3); ctx.lineWidth = Math.max(1, s * .022); ctx.stroke(); }
+  // the front of its gold collar, wrapping the blade's foot (the back is under it)
+  ctx.strokeStyle = A.goldDark; ctx.lineWidth = Math.max(2, s * .16); ctx.beginPath(); ctx.arc(ax, ay, w0 * 1.06, .1, Math.PI - .1); ctx.stroke(); ctx.strokeStyle = A.gold; ctx.lineWidth = Math.max(1.5, s * .09); ctx.beginPath(); ctx.arc(ax, ay - s * .02, w0 * 1.06, .15, Math.PI - .15); ctx.stroke();
 }
 // ---------------------------------------------------------------- the master's hand
 // A vast porcelain hand, palm down, coming out of the sky (only its lower part when high: the rest is off the top of the screen), its
@@ -195,16 +196,21 @@ export function drawGnomonGround(ctx, e, s, now, opts = {}) {
   S_ = s; OX = 0; OY = 0; gnomonPose(e, t, GPOSE, Number(opts.size) || Number(e.gnoSize) || U.dial.size); const P = GPOSE, cx = gx(e.x), cy = gy(e.y), fade = e.fleeFade != null ? Math.max(0, Math.min(1, e.fleeFade)) : 1;
   const pulse = quiet ? .8 : .5 + .5 * Math.abs(Math.sin(t * Math.PI * U.rage.pulse / 2));
   ctx.save(); ctx.globalAlpha *= fade;
-  // the dial: its gold spokes out to the stones (dead to a broken one), its numerals' ring, its plate and bronze rim
-  if (!e.retreating && !e.fleeTo) { ctx.lineWidth = Math.max(1.5, s * .07); for (let i = 0; i < 12; i++) { const q = P.stones[i]; ctx.strokeStyle = q.broken ? A.inlayDead : q.hour ? rp(HOUR_RAMP[i], .8) : A.inlay; ctx.beginPath(); ctx.moveTo(cx + (q.x * s - .5 * s - cx + .5 * s) * .34, cy + (q.y * s - .5 * s - cy + .6 * s) * .34); ctx.lineTo(q.x * s, q.y * s + .1 * s); ctx.stroke(); } }
-  ctx.strokeStyle = rp(NOTCH, .35); ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(cx, cy, U.dial.ring * s * .72, 0, TAU); ctx.stroke(); ctx.beginPath();
-  for (let i = 0; i < 48; i++) { const a = i * TAU / 48, r0 = U.dial.ring * s * (i % 4 ? .68 : .6), r1 = U.dial.ring * s * .76; ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } ctx.stroke();
-  const pr = F.plinth * s * .5; ctx.fillStyle = A.dialDark; ctx.beginPath(); ctx.arc(cx, cy + s * .08, pr * 1.04, 0, TAU); ctx.fill(); ctx.fillStyle = A.dial; ctx.beginPath(); ctx.arc(cx, cy, pr, 0, TAU); ctx.fill();
-  ctx.fillStyle = A.dialLit; ctx.beginPath(); ctx.arc(cx - pr * .1, cy - pr * .1, pr * .78, 0, TAU); ctx.fill();
-  ctx.strokeStyle = P.rage > .02 ? rp(RED, .4 + .6 * P.rage * pulse) : A.dialRimLit; ctx.lineWidth = Math.max(2, s * .16); ctx.beginPath(); ctx.arc(cx, cy, pr, 0, TAU); ctx.stroke(); ctx.strokeStyle = A.dialRim; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.arc(cx, cy, pr * .86, 0, TAU); ctx.stroke();
-  ctx.strokeStyle = A.dialRim; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * TAU / 12; ctx.moveTo(cx + Math.cos(a) * pr * .62, cy + Math.sin(a) * pr * .62); ctx.lineTo(cx + Math.cos(a) * pr * .8, cy + Math.sin(a) * pr * .8); } ctx.stroke(); // its twelve hour marks
-  // the sun's orbit, a faint track
-  ctx.strokeStyle = rp(GLOW, .2); ctx.setLineDash([s * .2, s * .3]); ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(cx, cy, U.sun.orbit * s, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  // the dial, one paved disc: its kerb at the stones' ring (they stand on it), minute marks along the kerb, inlaid gold spokes from the
+  // plinth to each stone (dead to a broken one, bright to the hour now), the sun's groove, and the plinth, a stone drum the blade stands on
+  const R0 = U.dial.ring * s, pr = F.plinth * s * .5, dz = F.drum * ZK * s, live = !e.retreating && !e.fleeTo;
+  ctx.fillStyle = A.pave; ctx.beginPath(); ctx.arc(cx, cy, R0 + F.kerb * s, 0, TAU); ctx.fill();
+  ctx.strokeStyle = A.kerbDark; ctx.lineWidth = s * .62; ctx.beginPath(); ctx.arc(cx, cy + s * .06, R0, 0, TAU); ctx.stroke(); ctx.strokeStyle = A.kerb; ctx.lineWidth = s * .5; ctx.beginPath(); ctx.arc(cx, cy, R0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = A.kerbLit; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.arc(cx, cy, R0 - s * .25, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = A.dialRim; ctx.lineWidth = Math.max(1, s * .045); ctx.beginPath(); for (let i = 0; i < 60; i++) { if (i % 5 === 0) continue; const a = -Math.PI / 2 + i * TAU / 60; ctx.moveTo(cx + Math.cos(a) * (R0 - s * .14), cy + Math.sin(a) * (R0 - s * .14)); ctx.lineTo(cx + Math.cos(a) * (R0 + s * .14), cy + Math.sin(a) * (R0 + s * .14)); } ctx.stroke();
+  if (live) for (let i = 0; i < 12; i++) { const q = P.stones[i], a = -Math.PI / 2 + i * TAU / 12, x0 = cx + Math.cos(a) * pr, y0 = cy + Math.sin(a) * pr, x1 = cx + Math.cos(a) * (R0 - s * .3), y1 = cy + Math.sin(a) * (R0 - s * .3);
+    ctx.strokeStyle = A.inlayDark; ctx.lineWidth = Math.max(2, s * .12); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.strokeStyle = q.broken ? A.inlayDead : q.hour ? rp(HOUR_RAMP[i], .9) : A.inlay; ctx.lineWidth = Math.max(1.2, s * .055); ctx.stroke(); }
+  ctx.strokeStyle = A.groove; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.arc(cx, cy, U.sun.orbit * s, 0, TAU); ctx.stroke(); // the sun's groove
+  ctx.fillStyle = A.dialDark; ctx.beginPath(); ctx.arc(cx, cy, pr, 0, TAU); ctx.fill(); ctx.fillRect(cx - pr, cy - dz, pr * 2, dz); // the drum's side
+  ctx.fillStyle = A.dial; ctx.beginPath(); ctx.arc(cx, cy - dz, pr, 0, TAU); ctx.fill(); ctx.fillStyle = A.dialLit; ctx.beginPath(); ctx.arc(cx - pr * .08, cy - dz - pr * .08, pr * .82, 0, TAU); ctx.fill(); // its top
+  ctx.strokeStyle = P.rage > .02 ? rp(RED, .4 + .6 * P.rage * pulse) : A.dialRimLit; ctx.lineWidth = Math.max(2, s * .14); ctx.beginPath(); ctx.arc(cx, cy - dz, pr, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = A.dialRim; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * TAU / 12; ctx.moveTo(cx + Math.cos(a) * pr * .6, cy - dz + Math.sin(a) * pr * .6); ctx.lineTo(cx + Math.cos(a) * pr * .8, cy - dz + Math.sin(a) * pr * .8); } ctx.stroke(); // its twelve hour marks
   const run = e.gnoRun, mv = run?.move, ph = run?.phase;
   // Midnight's dark (and its keyhole of light)
   if (P.dark > .02) { const k = P.dark * (opts.capture ? 1.3 : 1); ctx.fillStyle = A.night; ctx.globalAlpha *= k; ctx.beginPath(); ctx.arc(cx, cy, U.midnight.radius * s, 0, TAU); ctx.fill(); ctx.globalAlpha /= k; } // Close View's floor shades what it captures: a little more there
