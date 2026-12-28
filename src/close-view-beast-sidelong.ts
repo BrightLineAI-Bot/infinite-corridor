@@ -21,9 +21,9 @@ export const SIDELONG_CV = Object.freeze({ triangles: Object.freeze({ full: 5000
   armSeg: 1, unseen: .55, cam: 2.5, camZ: 3.2, near: 2, lens: 1.5, fakeGlow: .55, closeViewScale: 1, plateMax: 1.05, openGlow: .75,
   // its arms and hands (the AAA pass): a segment's root radius (`r0`, thinning `thin` a segment), its profile ([along, radius] of its
   // length and r0: swelling near the root, pinched before the knuckle); the palm's half sizes; each finger's [spread (radians), length
-  // (tiles)], its three bones' shares (the balanced tier a coarser profile, `profileB`), its radius, its curl down at each knuckle and fan outward; the claw's length
-  hand: Object.freeze({ r0: .066, thin: .1, profile: Object.freeze([[0, .72], [.1, 1], [.3, .86], [.62, .48], [.86, .56], [1, .62]]), profileB: Object.freeze([[0, .72], [.14, 1], [.6, .48], [1, .62]]), palm: Object.freeze([.1, .075, .03]),
-    fingers: Object.freeze([Object.freeze([-.5, .42]), Object.freeze([-.16, .5]), Object.freeze([.18, .48]), Object.freeze([.95, .26])]), bones: Object.freeze([.45, .33, .22]), fingerR: .018, curl: .28, fan: .12, claw: .07 }) });
+  // (tiles)], its three bones' shares (the balanced tier two, `bonesB`, and a coarser profile, `profileB`), its radius, its curl down at each knuckle and fan outward; the claw's length
+  hand: Object.freeze({ r0: .066, thin: .1, profile: Object.freeze([[0, .72], [.1, .88], [.3, .8], [.62, .5], [.86, .56], [1, .62]]), profileB: Object.freeze([[0, .72], [.14, .84], [.6, .5], [1, .62]]), palm: Object.freeze([.1, .075, .03]),
+    fingers: Object.freeze([Object.freeze([-.5, .42]), Object.freeze([-.16, .5]), Object.freeze([.18, .48]), Object.freeze([.95, .26])]), bones: Object.freeze([.45, .33, .22]), bonesB: Object.freeze([.55, .45]), fingerR: .018, curl: .28, fan: .12, claw: .07 }) });
 const BODY = ["shin", "thigh", "spine", "back", "neck", "head"], ARMS = 6, FAKE = ["fLeg", "fBody", "fNeck", "fHead"];
 const NAMES = [...BODY]; for (let i = 0; i < ARMS; i++) for (let j = 0; j < SIDELONG_SEGS; j++) NAMES.push(`arm${i}_${j}`); NAMES.push(...FAKE);
 export const SIDELONG_SKELETON = defineSkeleton(NAMES.map((name) => ({ name, parent: null, at: [0, 0, 0] })));
@@ -62,13 +62,13 @@ function buildMesh(tier) {
   for (let i = 0; i < ARMS; i++) for (let j = 0; j < SIDELONG_SEGS; j++) { const s = SIDELONG_CV.armSeg, r0 = H.r0 * (1 - H.thin * j), b = mb.bone(`arm${i}_${j}`), last = j === SIDELONG_SEGS - 1;
     if (low) { b.color(j % 2 ? COL.bark : COL.barkDark).lathe({ at: [0, 0, 0], seg: 5, minSeg: 4, caps: false, rings: [[0, r0 * .8], [s * .25, r0], [s, r0 * .55]] });
       if (last) for (let f = -1; f <= 1; f++) { const a = f * .38; b.color(COL.barkDark).box({ at: [s + Math.cos(a) * .3, Math.sin(a) * .3, -.03], F: [Math.cos(a), Math.sin(a), -.2], size: [.3, .02, .018], taper: .75, bevel: 0 }); } continue; } // thin dark fingers, tapering (pale prongs read as a rake)
-    b.color(j % 2 ? COL.bark : COL.barkDark).lathe({ at: [0, 0, 0], seg: 6, minSeg: 4, caps: false, smooth: true, rings: (full ? H.profile : H.profileB).map(([f, k]) => [s * f, r0 * k]) });
+    b.color(j % 2 ? COL.bark : COL.barkDark).lathe({ at: [0, 0, 0], seg: 6, minSeg: 5, caps: false, smooth: true, rings: (full ? H.profile : H.profileB).map(([f, k]) => [s * f, r0 * k]) });
     b.color(COL.barkLit).lathe({ at: [s * .12, 0, r0 * .62], seg: 4, minSeg: 4, caps: false, rings: [[0, r0 * .2], [s * .4, r0 * .26], [s * .74, r0 * .12]] }); // a tendon down its back
     if (!last) { b.color(COL.joint).ellipsoid({ at: [s * .98, 0, r0 * .3], radius: [r0 * .9, r0 * .75, r0 * .7], rings: 2, seg: 5, minSeg: 4 }); continue; } // a knobbed knuckle
     // the hand: a narrow palm past the wrist, four long fingers (three bones each, curling down), pale caps on their root knuckles
     b.color(COL.barkDark).ellipsoid({ at: [s + H.palm[0], 0, 0], radius: [H.palm[0], H.palm[1], H.palm[2]], rings: 3, seg: 6, minSeg: 4 });
     for (let k = 0; k < H.fingers.length; k++) { const [spread, len] = H.fingers[k]; let px = s + H.palm[0] * 1.7, py = Math.sin(spread) * H.palm[1] * 1.2, pz = 0, a = spread, pitch = 0;
-      const BN = H.bones; for (let q = 0; q < BN.length; q++) { const L = BN[q] * len, dx = Math.cos(a) * Math.cos(pitch), dy = Math.sin(a) * Math.cos(pitch), dz = -Math.sin(pitch), rr = H.fingerR * (1 - .25 * q);
+      const BN = full ? H.bones : H.bonesB; for (let q = 0; q < BN.length; q++) { const L = BN[q] * len, dx = Math.cos(a) * Math.cos(pitch), dy = Math.sin(a) * Math.cos(pitch), dz = -Math.sin(pitch), rr = H.fingerR * (1 - .25 * q);
         b.color(q % 2 ? COL.bark : COL.barkDark).lathe({ at: [px, py, pz], F: [dx, dy, dz], U: [0, 0, 1], seg: 4, minSeg: 4, caps: false, rings: [[0, rr], [L, rr * .8]] });
         if (q === 0 && full) b.color(COL.joint).ellipsoid({ at: [px, py, pz + rr * .4], radius: [rr * 1.5, rr * 1.4, rr * 1.2], rings: 2, seg: 4, minSeg: 4 });
         px += dx * L; py += dy * L; pz += dz * L; pitch += H.curl; a += spread * H.fan; }
