@@ -387,6 +387,8 @@ export const OUTDOOR = f({
 
 const rgb01 = (c) => [c[0] / 255, c[1] / 255, c[2] / 255];
 // a tile's colour in the scene: its atlas colour, or a Grove Ascent look pass's own for its kind (GROVE_PASSES.look `tiles`: the Ashwood's ash wood)
+// the Wallwright's laid stone (wallwright-hooks.ts: a tile marked `wallwright`) is drawn as dressed stone, whatever ground it stands on
+const drawnKind = (t) => t?.wallwright ? "battlement" : t?.kind;
 const tileHex = (map, kind) => (map?.groveAscent && groveLookOf(map)?.tiles?.[kind]) || (map?.skyGrand && skyLookTile(skyLookOf(map), kind)) || ATLAS_TILE_COLORS[kind] || ATLAS_TILE_COLORS.blocked; // Skylands v3: the run's look
 const hex01 = (h) => { const n = parseInt(String(h || "#4a4a46").slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 const DEG = Math.PI / 180;
@@ -464,10 +466,10 @@ export function outdoorLightning(now, strength) {
 export function outdoorTerrainData(map, out = null) {
   const w = Math.max(1, Number(map?.width) || 32), tiles = map?.tiles || [], h = Math.max(1, Number(map?.height) || Math.floor(tiles.length / w));
   const data = out && out.length >= w * h * 4 ? out : new Uint8Array(w * h * 4);
-  for (let i = 0; i < w * h; i++) { const t = tiles[i], o = i * 4; const c = hex01(tileHex(map, t?.kind));
+  for (let i = 0; i < w * h; i++) { const t = tiles[i], o = i * 4; const c = hex01(tileHex(map, drawnKind(t)));
     data[o] = Math.round(c[0] * 255); data[o + 1] = Math.round(c[1] * 255); data[o + 2] = Math.round(c[2] * 255);
     const lv = Math.max(0, Math.min(OUTDOOR.relief.levels, Math.round(Number(t?.elev) || 0)));
-    data[o + 3] = (isWater(t) ? 1 : 0) | (outdoorOutcrop(t) ? 2 : 0) | (lv << 2) | (outdoorSurface(t?.kind) << 5); }
+    data[o + 3] = (isWater(t) ? 1 : 0) | (outdoorOutcrop(t) ? 2 : 0) | (lv << 2) | (outdoorSurface(drawnKind(t)) << 5); }
   return { data, w, h };
 }
 
@@ -1204,7 +1206,7 @@ export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
   const SIDES = [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 1, 1, 0, 1], [-1, 0, 0, 1, 0, 0]]; // neighbour, then the edge's ends (counter-clockwise from above)
   const open = map.skyGrand ? skySeaSkirt(tiles, w, h, SKY_PROPS.seaReach) : null; // Skylands v3: the cloud sea only near the islands; beyond it the sky shows through
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i]; if (outdoorOutcrop(t) || (open && !open[i])) continue; // an outcrop's own solid covers it
-    const col = hex01(tileHex(map, t?.kind)), pit = top[i] < -OUTDOOR.terrain.pitDepth + 1e-6;
+    const col = hex01(tileHex(map, drawnKind(t))), pit = top[i] < -OUTDOOR.terrain.pitDepth + 1e-6;
     const a = [x, y, zc(i, x, y)], b = [x + 1, y, zc(i, x + 1, y)], c = [x + 1, y + 1, zc(i, x + 1, y + 1)], d = [x, y + 1, zc(i, x, y + 1)];
     if (outdoorLimbSwept(t)) { const g = [.32, .3, .24].map((v, k) => v * Tr.shade + (col[k] * .1)); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y, 0], 0, 0, 1, g, 5); put([x + 1, y + 1, 0], 0, 0, 1, g, 5); put([x, y + 1, 0], 0, 0, 1, g, 5); continue; } // a great tree's limb: only its shade here (the swept branch is in the solids: no slab, no strut to the trunk)
     tri(a, b, c, col, pit ? 3 : 0); tri(a, c, d, col, pit ? 3 : 0);
@@ -1214,7 +1216,7 @@ export function outdoorTerrainMesh(map, R = outdoorRelief(map)) {
       const za = zc(i, x + ax, y + ay), zb = zc(i, x + bx, y + by); let qa, qb; // the neighbour's height along the same edge
       if (!inside) { qa = qb = 0; } else if (outdoorOutcrop(tiles[j])) continue; else if (float[j]) { qa = qb = 0; } /* a branch beside: the face goes down to the ground behind it */ else { qa = zc(j, x + ax, y + ay); qb = zc(j, x + bx, y + by); }
       if (fl) { qa = Math.max(qa, za - Tr.deck); qb = Math.max(qb, zb - Tr.deck); } // a branch's edge is only its deck's thickness
-      if (za <= qa + .005 && zb <= qb + .005) continue; const lowA = Math.min(qa, za), lowB = Math.min(qb, zb), k = Math.min(qa, qb) < -.5 ? 2 : map.skyGrand ? 7 : (towerFace && TT[i] > 0 && Math.max(za, zb) - Math.min(qa, qb) >= towerFace) ? 6 : 1, cc = inside && Math.min(qa, qb) < -.5 ? col : col; // 6: a towering structure's masonry face (OUTDOOR.towering.face)
+      if (za <= qa + .005 && zb <= qb + .005) continue; const lowA = Math.min(qa, za), lowB = Math.min(qb, zb), k = Math.min(qa, qb) < -.5 ? 2 : map.skyGrand ? 7 : (towerFace && TT[i] > 0 && Math.max(za, zb) - Math.min(qa, qb) >= towerFace) || t?.wallwright ? 6 : 1, cc = inside && Math.min(qa, qb) < -.5 ? col : col; // 6: a towering structure's masonry face (OUTDOOR.towering.face)
       const P0 = [x + ax, y + ay, lowA], P1 = [x + bx, y + by, lowB], P2 = [x + bx, y + by, zb], P3 = [x + ax, y + ay, za];
       put(P0, dx, dy, 0, cc, k); put(P1, dx, dy, 0, cc, k); put(P2, dx, dy, 0, cc, k); put(P0, dx, dy, 0, cc, k); put(P2, dx, dy, 0, cc, k); put(P3, dx, dy, 0, cc, k); } }
   // a branch: its deck's underside, the shaded ground below it, and the limb that holds it, from the nearest trunk

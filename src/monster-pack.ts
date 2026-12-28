@@ -27,7 +27,7 @@ import { IRON_ATTACKS, IRON_START, IRON_RUN, IRON_MOVES } from "./iron-croc.ts";
 import { HOOP_KIND, HOOP_ATTACKS, HOOP_MOVES, isHoop, hoopFrame, hoopPoseDefaults, resetHoopRuntime } from "./hoopwarden.ts"; // the Hoopwarden (Tim, 2026-12-26)
 import { HITCH_KIND, HITCH_ATTACKS, HITCH_MOVES, isHitch, hitchFrame, hitchPoseDefaults, resetHitchRuntime, hitchHolds } from "./hitchcrown.ts"; // the Hitchcrown (Tim, 2026-12-27)
 import { HINGE_KIND, HINGE_ATTACKS, HINGE_MOVES, isHinge, hingeFrame, hingePoseDefaults, resetHingeRuntime } from "./hinge-pair.ts"; // the Hinge Pair (Tim, 2026-12-27)
-import { WALL_KIND, WORKS_KIND, WALL_ATTACKS, WALL_MOVES, isWall, isWallWork, wallFrame, wallPoseDefaults, resetWallRuntime } from "./wallwright.ts"; // the Wallwright (Tim, 2026-12-28)
+import { WALL_KIND, WORKS_KIND, MITE_KIND, WALL_ATTACKS, WALL_MOVES, isWall, isWallWork, isWallMite, wallFrame, wallPoseDefaults, resetWallRuntime } from "./wallwright.ts"; // the Wallwright (Tim, 2026-12-28)
 import { KITE_KIND, KITE_ATTACKS, KITE_MOVES, isKite, kiteFrame, resetKiteRuntime } from "./kitefather.ts"; // the Kitefather (Tim, 2026-12-28)
 import { BRUISER_ATTACKS, BRUISER_MOVES, TURRET_MOVES, isBruiser, isBruiserKin } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, bruCan, bruHeading, resetBruiserRuntime, bruPoseDefaults, bruEndAttack } from "./bruiser-moves.ts"; // their runtime
@@ -1213,6 +1213,12 @@ export const MONSTER_PACK = {
     attacks: WALL_MOVES, bossAttacks: [],
     palette: ["#5b4a3a", "#2c241c", "#ffcf6a", "#a89a86"], render: WALL_KIND, tags: ["beast", "insect", "mason"],
     lore: "A hunched beetle the size of a cart, six stubby legs under a shell scarred with mortar, a broad trowel for a forelimb and a lamp burning where an eye should be. On its back it carries a hod of dressed stone, and it builds as it fights: a course of wall across your way, a pillbox with a bolt in its slit, a ramp to drop on you from. When the hod runs dry it starts pulling its own walls down to throw them at you.",
+  },
+  [MITE_KIND]: { // its workers (the rework, 2026-12-28): out of its barracks box, gone in a minute (wallwright.ts wallMiteFrame)
+    id: MITE_KIND, prototypeOnly: true, noEcho: true, name: "The Wallwright's Worker", epithet: "Out of the Quarters", unique: true,
+    stats: [30, 9, 0], form: { scale: .6 }, sizeClass: "small", movement: "skitter", brain: "duelist", attacks: [], bossAttacks: [],
+    palette: ["#5b4a3a", "#2c241c", "#ffcf6a", "#8a2f22"], render: MITE_KIND, tags: ["beast", "insect", "mason"],
+    lore: "Worker beetles with chisels, soldier ants with little muskets, and swarms that buzz like a saw. They live in the quarters on the Wallwright's back and come out to fight for it. Each one crumbles to mortar dust after about a minute.",
   },
   [WORKS_KIND]: {
     id: WORKS_KIND, prototypeOnly: true, noEcho: true, name: "The Wallwright's Stonework", epithet: "Fresh Mortar", unique: true,
@@ -5859,7 +5865,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "landCrab" && crabFrame(e, s, w)) return; // the Land Crab: its feet, hazards, Captain Mushroom and the grab's guard (land-crab.ts)
   if (isCroc(e) && crocFrame(e, s, w)) return; // the crocodiles: the burrow's clocks, a strike, hazards, wake and the grab's guard (croc-burrow.ts)
   if (isHoop(e) && hoopFrame(e, s, w)) return; // the Hoopwarden: every move, mark, spoke and window its own (hoopwarden.ts)
-  if ((isWall(e) || isWallWork(e)) && wallFrame(e, s, w)) return; // the Wallwright and its stonework's stand-ins: all their own (wallwright.ts)
+  if ((isWall(e) || isWallWork(e) || isWallMite(e)) && wallFrame(e, s, w)) return; // the Wallwright and its stonework's stand-ins: all their own (wallwright.ts)
   if (isHinge(e) && hingeFrame(e, s, w)) return; // the Hinge Pair: its pairing, beam, moves and pools, all its own (hinge-pair.ts)
   if (isKite(e) && kiteFrame(e, s, w)) return; // the Kitefather: its kites, tethers, moves and pools, all its own (kitefather.ts)
   if (isHitch(e) && hitchFrame(e, s, w)) return; // the Hitchcrown: its seat, leaps, moves, darts and windows, all its own (hitchcrown.ts)
