@@ -6,7 +6,7 @@
 
 Operator decision 2026-10-11: Test Bot makes all code changes through approved cards, npm test checks, staging, and an operator-approved merge into local main. The `infinitecorridor` Hermes profile only investigates and publishes merged main through `scripts/proposal-workflow.mjs` (create, validate, publish-preview, promote), using the repository-owned [owner review and promotion flow](proposal-publication-workflow.md). Each publication requires a separate Discord approval card. Change-Control is disabled workspace-wide; `.change-control/` and the old Verdict Gate are historical, not current authority. Approval for preparation does not approve preview publication or production promotion. This documentation does not change the external profile adapter.
 
-## Unreleased — Wayglass repair
+## Release 1490 — Wayglass repair
 
 Tim, 2026-12-28: "a lot of my Wayglasses... I'm not able to travel to them... let's make sure the saves are fixed, and then activate all the Wayglasses that are on the map on the Atlas." On his save no record was ever lost and every lit Wayglass travelled; 168 of the 544 Atlas markers were simply never lit, and the zoomed-out Atlas drew no Wayglass at all (below 3 px a section) nor told lit from unlit.
 
