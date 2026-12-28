@@ -115,14 +115,14 @@ test('Long Reach (1.0): an arm comes in along a marked lane that follows her, th
   run(w, 3, () => { if (!struck && e.sdlRun.phase === 'recover') { const before = e.hp; struck = sidelongSwing(g, w.now); assert.ok(before - e.hp > 0 && before - e.hp <= 100 * SIDELONG.taken.arm + 1, `${before - e.hp}`); } });
   assert.equal(struck, 1);
 }));
-test('the Two-Handed Grasp (1.5): two arms close from both sides; a sideways step stays in it, a step forward or back clears it; caught she is held and mashes free', () => noRandom(() => {
+test('the Two-Handed Grasp (1.5): two arms close from both sides; a sideways step stays in it, a step forward or back clears it; caught she is held and mashes free, with no prompt to', () => noRandom(() => {
   for (const [dx, dy, hit] of [[0, 0, 1], [1.6, 0, 1], [0, -1.6, 0], [0, 1.6, 0]] as any) {
     const w = world({ player: { x: 15, y: 12 } }), e = sdlIn(w, { x: 15, y: 16, moves: ['sdlGrasp'] }); let moved = false, band = false;
     run(w, 3, () => { const r = sidelongRunOf(e); if (e.sdlFx.marks.some((q) => q.on && q.kind === 'band')) band = true; if (!moved && r.move === 'sdlGrasp' && r.phase === 'active') { w.player.x += dx; w.player.y += dy; moved = true; } });
     assert.ok(band); assert.equal(by(w, 'sdlGrasp').length, hit, `moved ${dx},${dy}`);
   }
   const w = world({ player: { x: 15, y: 12 } }), e = sdlIn(w, { x: 15, y: 16, moves: ['sdlGrasp'] }); let held = 0, heldMash = 0;
-  run(w, 5, () => { if (e.sdlHolding) held += w.dt; }); assert.ok(held > SIDELONG.grasp.hold - .1 && held < SIDELONG.grasp.hold + .2, `held ${held.toFixed(2)} s`);
+  run(w, 5, () => { if (e.sdlHolding) held += w.dt; }); assert.ok(held > SIDELONG.grasp.hold - .1 && held < SIDELONG.grasp.hold + .2, `held ${held.toFixed(2)} s`); assert.ok(!w.said.some((m) => /struggle|mash|again and again/i.test(m)), 'no struggle prompt (Tim, 2026-12-28: everyone knows to mash)');
   const w2 = world({ player: { x: 15, y: 12 } }), e2 = sdlIn(w2, { x: 15, y: 16, moves: ['sdlGrasp'] });
   run(w2, 5, () => { if (e2.sdlHolding) { heldMash += w2.dt; e2.sdlMash = 1; } }); assert.ok(heldMash < SIDELONG.grasp.floor + .2, `mashed free in ${heldMash.toFixed(2)} s`);
   // the grab hook takes the presses

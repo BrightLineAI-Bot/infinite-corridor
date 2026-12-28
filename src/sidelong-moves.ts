@@ -300,7 +300,7 @@ const RUN = {
     if (r.phase === "active") { const k = clamp(1 - r.mt / (r.total || 1), 0, 1); for (let i = 0; i < 2; i++) { const A = e.sdlArms[SIDELONG_ARM.grasp[i]]; A.k = 1; graspTip(A, d, A.side, 1 - k * .85); }
       if (r.mt <= 0) { if (q) q.on = false; d.band = -1; const rx = T.x - d.cx, ry = T.y - d.cy, along = rx * d.ux + ry * d.uy, across = -rx * d.uy + ry * d.ux;
         if (!d.hit && T.hp > 0 && Math.abs(along) <= G.half && Math.abs(across) <= G.span && w.spinoHold?.(e, G.hold + .3)) { d.hit = true; r.hold.on = true; r.hold.left = G.hold; e.sdlMash = 0; e.sdlHolding = true;
-          hurt(e, w, "sdlGrasp", { source: "sdlGrasp", grab: true }); w.say?.(U.text.held); w.shake?.(.08, .25); toPhase(r, "hold", G.hold + .5); }
+          hurt(e, w, "sdlGrasp", { source: "sdlGrasp", grab: true }); w.shake?.(.08, .25); toPhase(r, "hold", G.hold + .5); }
         else if (T.hp > 0) { const cx = d.cx, cy = d.cy; endMove(e, r, w); startExpose(e, r, w, 1, cx, cy); } // Overreach: its hands closed on nothing; its body pitches out after them
         else toPhase(r, "recover", a.recover); } return; }
     if (r.phase === "hold") { w.carry?.(d.cx, d.cy); for (let i = 0; i < 2; i++) { const A = e.sdlArms[SIDELONG_ARM.grasp[i]]; graspTip(A, d, A.side, .15); }

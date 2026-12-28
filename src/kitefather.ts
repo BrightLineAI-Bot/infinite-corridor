@@ -121,7 +121,7 @@ export const KITE = Object.freeze({
     cut: "A tether parts: the kite tears loose and turns on you!",
     grounded: "Its last line cut, the Kitefather crashes to the ground, its lamp dark!",
     rerig: "The Kitefather spins new lines: its kites climb again.",
-    bound: "The lines close round you. Struggle: dodge, again and again!",
+    bound: "The lines close round you.", // no struggle prompt (Tim, 2026-12-28: "everyone knows to mash")
     webbed: "Silk clings to you: slower steps, shorter, dearer dodges.",
     stuck: "Webbed fast! You cannot move or dodge, but you can still strike.",
     free: "You tear free of the web.",

@@ -13,6 +13,9 @@
 // behind its lit edges, a rough-hewn sunburst card inside turned to the camera; the cloud heaps stood upright with at least six sides (the coarse tiers drew dark diamonds), the
 // heart thinned near the lens (CV.lens: between the camera and her, or right over her), and the whole storm admitted while its heart's
 // card is out of view (close-view-beasts.ts `offscreen`), so its ring, funnels and whirls stay round her whichever way she looks.
+// Release 1503 (Tim, 2026-12-28: "the hailstones should become glass", matching the Hailheart): each hailstone a small cut gem of
+// clear glass laid past the core mark with the heart's (the same glass pass, the same facet tones), behind its own lit edges (the
+// girdle's rim; the table's on full and balanced) and, on full and balanced, a small white glint inside. Presentation only.
 import { STORMWHEEL } from "./stormwheel.ts";
 import { createStormwheelPose, stormwheelPose, STORMWHEEL_FORM } from "./stormwheel-rig.ts";
 import { STORMWHEEL_ART, STORMWHEEL_VIEW } from "./stormwheel-render.ts";
@@ -22,7 +25,7 @@ const hex = (s) => parseInt(s.slice(1), 16), A = STORMWHEEL_ART, F = STORMWHEEL_
 const COL = Object.freeze({ heart: hex(A.heart), heartDark: hex(A.heartDark), heartLight: hex(A.heartLight), core: hex("#f4fbff"), vein: hex("#e8f4ff"), inner: hex(A.inner), innerCloud: hex(A.innerCloud), innerLight: hex(A.innerLight), storm: hex("#2b4a74"), cloudBand: hex("#cfe0f4"), hail: hex(A.hail), hailDark: hex(A.shardEdge),
   funnel: hex("#66708a"), cvCloud: hex("#59637a"), cvCloudMid: hex("#6b7690"), cvCloudTop: hex("#a9b4c8"), cvBelly: hex("#373e4a"), flash: hex("#fff2c8"), bolt: hex("#fffbe8"),
   fire: hex(A.fire), fireDeep: hex(A.fireDeep), fireCore: hex(A.fireCore), rock: hex(A.rock), plank: hex(A.plank), leaf: hex(A.leaf) }); // the cloud a shade lighter than the Standard View's: the scene's light darkens it
-// Its budget (within the beast slot's, BEAST_SLOT.triangles), its emissive channels (1 the heart's glass, 2 the storm inside it (the hailstones are lit, not lit from within), 3 lightning:
+// Its budget (within the beast slot's, BEAST_SLOT.triangles), its emissive channels (1 the heart's glass, 2 the storm inside it; the hailstones' glass and edges are the heart's, channel 1, 3 lightning:
 // the eye inside, its bolts, the arcs, the strikes and the flash in the cloud, 4 fire), its fall.
 export const STORMWHEEL_CV = Object.freeze({ triangles: Object.freeze({ full: 4900, balanced: 2950, low: 1180 }), emit: Object.freeze({ heart: 1, hail: 2, bolt: 3, fire: 4 }), deathMs: 2400, closeViewScale: 1, puffs: 12,
   ring: Object.freeze({ lift: -.9, size: .66, behind: -1, side: 6 }), heartZ: .6, funnel: .32,
@@ -38,6 +41,14 @@ export const STORMWHEEL_CV = Object.freeze({ triangles: Object.freeze({ full: 49
   // the sunburst (the core bone, a card facing the camera): `rays` points (by tier) of radius `long` and `short` (of the heart's), each
   // ray hashed `rough` longer or shorter; an inner star of `inner` of its size; it turns in its own plane at `spin` radians a second
   sun: Object.freeze({ rays: Object.freeze({ full: 11, balanced: 9, low: 7 }), long: .78, short: .3, rough: .22, inner: .45, spin: .5 }),
+  // the hailstones (release 1503: glass, matching the heart): each a small cut gem (its cut: z, radius, of the stone's size, pavilion
+  // to table; the low tier's a simpler cut; `seg` sides by tier; `rows` each band's facet row as the heart's glassRows), tipped `tip`
+  // radians its own way and turned `phase` radians a stone; laid past the core mark and drawn in the glass pass with the heart. Its
+  // lit edges (opaque, channel 1): the girdle's rim and, on full and balanced, the table's (`z` of its size), `w` wide (of its size),
+  // `lift` off the glass. On full and balanced a small white glint inside it, `glint` of its size (an eight-faced point)
+  hailGem: Object.freeze({ cut: Object.freeze([[-1.1, 0], [-.35, .9], [0, 1], [.4, .8], [.7, .45], [.75, 0]]), cutLow: Object.freeze([[-1.1, 0], [0, 1], [.75, 0]]),
+    rows: Object.freeze([0, 1, 2, 2, 3]), rowsLow: Object.freeze([0, 2]), seg: Object.freeze({ full: 6, balanced: 6, low: 5 }), tip: .34, phase: .4,
+    edges: Object.freeze({ z: Object.freeze([0, .7]), w: .11, lift: 1.04 }), glint: .36 }),
   heap: 6, // a cloud heap's fewest sides at any tier
   glow: Object.freeze({ heart: .9, storm: 1.15 }), // the glass's and its edges' light, and the sunburst's (above 1 it runs white-hot)
   // the heart near the lens (the camera's place: env.target.cx/cy): within `near` tiles of the line from the camera to her, or `over`
@@ -58,14 +69,16 @@ const HAIL_BONE = IDX("hail", HAIL), PUFF_BONE = IDX("puff", PUFFS), ARC_BONE = 
 // light in the gem's own frame, so the cut turns with it; each wound to face out (the glass pass draws its far faces, then its near).
 const FACETS = Object.freeze({ crown: Object.freeze([0xf2fbff, 0xd2eefc, 0xaedcf6, 0x8cc6ec]), girdle: Object.freeze([0x9fd2f4, 0x7dbbe8, 0x5c9fd6, 0x4686c2]), pavilion: Object.freeze([0xc4e6fa, 0xa2d2f2, 0x80bae6, 0x64a2d8]), table: 0xf6fcff });
 const ROWS = Object.freeze([FACETS.pavilion, FACETS.girdle, FACETS.crown]);
-function gemFacets(mb, rings, r, seg, emit) {
-  const ring = (i) => { const [z, w] = rings[i], pts = []; for (let k = 0; k < seg; k++) { const a = k / seg * Math.PI * 2; pts.push([Math.cos(a) * w * r, Math.sin(a) * w * r, z * r]); } return pts; };
+// `rows`: each band's row (CV.glassRows for the heart); `xf`: a turn laid on every point once its facet is wound (a hailstone's tip);
+// `phase`: the rings' first corner (radians)
+function gemFacets(mb, rings, r, seg, emit, rows = CV.glassRows, xf = null, phase = 0) {
+  const ring = (i) => { const [z, w] = rings[i], pts = []; for (let k = 0; k < seg; k++) { const a = phase + k / seg * Math.PI * 2; pts.push([Math.cos(a) * w * r, Math.sin(a) * w * r, z * r]); } return pts; };
   const R = rings.map((_, i) => ring(i)), last = rings.length - 1, tone = (row, k) => { const a = (k + .5) / seg * Math.PI * 2, lit = Math.cos(a - 2.4); return row[lit > .5 ? 0 : lit > 0 ? 1 : lit > -.5 ? 2 : 3]; };
-  for (let i = 0; i < last; i++) { const A = R[i], C = R[i + 1], rw = CV.glassRows[i];
+  for (let i = 0; i < last; i++) { const A = R[i], C = R[i + 1], rw = rows[i];
     for (let k = 0; k < seg; k++) { const k2 = (k + 1) % seg; mb.color(rw === 3 ? FACETS.table : tone(ROWS[rw], k + (i % 2) * .5), emit);
       const ra = rings[i][1], rc = rings[i + 1][1], pts = ra > 1e-6 && rc > 1e-6 ? [A[k], A[k2], C[k2], C[k]] : ra > 1e-6 ? [A[k], A[k2], C[k]] : [A[k], C[k2], C[k]];
       const cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3, cz = (pts[0][2] + pts[1][2] + pts[2][2]) / 3, n = [(pts[1][1] - pts[0][1]) * (pts[2][2] - pts[0][2]) - (pts[1][2] - pts[0][2]) * (pts[2][1] - pts[0][1]), (pts[1][2] - pts[0][2]) * (pts[2][0] - pts[0][0]) - (pts[1][0] - pts[0][0]) * (pts[2][2] - pts[0][2]), (pts[1][0] - pts[0][0]) * (pts[2][1] - pts[0][1]) - (pts[1][1] - pts[0][1]) * (pts[2][0] - pts[0][0])];
-      mb.poly(n[0] * cx + n[1] * cy + n[2] * cz >= 0 ? pts : pts.slice().reverse()); } }
+      const out = n[0] * cx + n[1] * cy + n[2] * cz >= 0 ? pts : pts.slice().reverse(); mb.poly(xf ? out.map(xf) : out); } }
 }
 // the sunburst: a rough-hewn star in the card's plane (x across, z up; its face along +y, toward the camera); rays hashed (never Math.random)
 function sunburst(mb, r, rays, scale, y) {
@@ -73,17 +86,25 @@ function sunburst(mb, r, rays, scale, y) {
   for (let i = 0; i < n; i++) { const A = pt(i), B = pt((i + 1) % n), C = [0, y, 0]; mb.poly([C, A, B]); } // one side: the card always faces the camera (no culling)
 }
 // the cut's radius at height z (both of the heart's radius), along its rings
-function gemRadius(z) { const G = CV.gem; if (z <= G[0][0]) return G[0][1]; for (let i = 1; i < G.length; i++) if (z <= G[i][0]) { const f = (z - G[i - 1][0]) / (G[i][0] - G[i - 1][0]); return G[i - 1][1] + (G[i][1] - G[i - 1][1]) * f; } return G[G.length - 1][1]; }
+function cutRadius(G, z) { if (z <= G[0][0]) return G[0][1]; for (let i = 1; i < G.length; i++) if (z <= G[i][0]) { const f = (z - G[i - 1][0]) / (G[i][0] - G[i - 1][0]); return G[i - 1][1] + (G[i][1] - G[i - 1][1]) * f; } return G[G.length - 1][1]; }
+const gemRadius = (z) => cutRadius(CV.gem, z);
 // a strip `w` wide laid on the cut's surface along pts (bone space; the AAA pass: a crossed ribbon seen edge-on vanished), facing out
-function gemStrip(mb, pts, w0, r, taper = 0) {
+// (`radius`: the cut's radius at a height, gemRadius for the heart; `xf` as gemFacets')
+function gemStrip(mb, pts, w0, r, taper = 0, radius = gemRadius, xf = null) {
   const n = pts.length, side = pts.map((p, k) => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2], m = Math.hypot(p[0], p[1]) || 1;
-    const z = p[2] / r, slope = (gemRadius(z + .02) - gemRadius(z - .02)) / .04, nx = p[0] / m, ny = p[1] / m, nz = -slope; // outward: (cos, sin, -dr/dz)
+    const z = p[2] / r, slope = (radius(z + .02) - radius(z - .02)) / .04, nx = p[0] / m, ny = p[1] / m, nz = -slope; // outward: (cos, sin, -dr/dz)
     let bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx; const bl = Math.hypot(bx, by, bz) || 1, w = w0 * (1 - taper * k / Math.max(1, n - 1)); return [bx * w / bl, by * w / bl, bz * w / bl, nx, ny, nz]; }); // each point's side, shared by both its quads (no steps)
   for (let k = 0; k < n - 1; k++) { const a = pts[k], b = pts[k + 1], A = side[k], B = side[k + 1];
     const q = [[a[0] - A[0], a[1] - A[1], a[2] - A[2]], [b[0] - B[0], b[1] - B[1], b[2] - B[2]], [b[0] + B[0], b[1] + B[1], b[2] + B[2]], [a[0] + A[0], a[1] + A[1], a[2] + A[2]]];
     const nn = [(q[1][1] - q[0][1]) * (q[2][2] - q[0][2]) - (q[1][2] - q[0][2]) * (q[2][1] - q[0][1]), (q[1][2] - q[0][2]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][2] - q[0][2]), (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0])];
-    mb.poly(nn[0] * A[3] + nn[1] * A[4] + nn[2] * A[5] >= 0 ? q : q.slice().reverse()); }
+    const out = nn[0] * A[3] + nn[1] * A[4] + nn[2] * A[5] >= 0 ? q : q.slice().reverse(); mb.poly(xf ? out.map(xf) : out); }
 }
+// a hailstone's tip: its axis turned `tip` off the vertical toward azimuth `az`, after `spin` round it (bone space; a new point)
+const hailTurn = (tip, az, spin) => { const ct = Math.cos(tip), st = Math.sin(tip), ca = Math.cos(az), sa = Math.sin(az), cs = Math.cos(spin), ss = Math.sin(spin);
+  return (p) => { const x0 = p[0] * cs - p[1] * ss, y0 = p[0] * ss + p[1] * cs, x1 = x0 * ct + p[2] * st, z1 = -x0 * st + p[2] * ct; return [x1 * ca - y0 * sa, x1 * sa + y0 * ca, z1]; }; };
+// a glint: an eight-faced point of radius g at the bone's origin, each face wound out
+function glint(mb, g) { const V = [[g, 0, 0], [0, g, 0], [-g, 0, 0], [0, -g, 0]], T = [0, 0, g * 1.3], B = [0, 0, -g * 1.3];
+  for (let k = 0; k < 4; k++) { const a = V[k], b = V[(k + 1) % 4]; mb.poly([a, b, T]); mb.poly([b, a, B]); } }
 // a jagged zig-zag from 0 to 1 along F (a bolt or an arc), hashed
 const ZIG = (n, amp, seed) => Array.from({ length: n + 1 }, (_, i) => [i / n, i && i < n ? Math.sin(seed + i * 2.7) * amp : 0, i && i < n ? Math.cos(seed * 1.3 + i * 3.1) * amp : 0]);
 function buildMesh(tier) {
@@ -98,9 +119,12 @@ function buildMesh(tier) {
   // the sunburst inside (its own bone, the core: a card turned to the camera each frame): pale rays round a white-hot heart
   const rays = CV.sun.rays[tier] ?? 9; mb.bone("core").color(COL.cloudBand, E.hail); sunburst(mb, r, rays, 1, 0);
   mb.color(COL.core, E.bolt); sunburst(mb, r, Math.max(5, rays - 2), CV.sun.inner, .012);
-  // its hailstones: small cut gems (pavilion, girdle, crown, table: flat facets), each tipped its own way (the low tier's a simpler cut)
-  const h = F.hail * CV.hail, HR = low ? [[-h * 1.1, 0], [0, h], [h * .55, h * .55], [h * .75, 0]] : [[-h * 1.1, 0], [-h * .35, h * .9], [0, h], [h * .4, h * .8], [h * .7, h * .45], [h * .75, 0]];
-  for (let i = 0; i < HAIL; i++) mb.bone(`hail${i}`).color(COL.heart).lathe({ at: [0, 0, 0], F: [.35 * Math.cos(i), .35 * Math.sin(i), 1], U: [1, 0, 0], rings: HR, seg: 6, minSeg: low ? 5 : 6, smooth: false, phase: i * .4 });
+  // its hailstones (release 1503: glass, as the heart): here their lit edges (the girdle's rim, the table's on full and balanced) and a
+  // small white glint inside; their glass is laid past the core mark with the heart's (below). Each tipped its own way
+  const HG = CV.hailGem, h = F.hail * CV.hail, hcut = low ? HG.cutLow : HG.cut, hseg = HG.seg[tier] ?? 6, hRad = (z) => cutRadius(hcut, z), HXF = Array.from({ length: HAIL }, (_, i) => hailTurn(HG.tip, i, i * HG.phase));
+  for (let i = 0; i < HAIL; i++) { mb.bone(`hail${i}`).color(COL.heartLight, E.heart);
+    for (const z of low ? HG.edges.z.slice(0, 1) : HG.edges.z) { const pts = []; for (let k = 0; k <= hseg; k++) { const a = k / hseg * Math.PI * 2, w = hRad(z) * HG.edges.lift; pts.push([Math.cos(a) * w * h, Math.sin(a) * w * h, z * h]); } gemStrip(mb, pts, h * HG.edges.w, h, 0, hRad, HXF[i]); }
+    if (!low) { mb.color(COL.core, E.heart); glint(mb, h * HG.glint); } }
   // the cloud heaps (stood upright, the AAA pass: laid on their side, the coarse tiers drew them as dark diamonds): a dark flat belly, a
   // rounded body, two lit crowns (the low tier a body alone); never fewer than `CV.heap` sides
   const HS = CV.heap;
@@ -131,6 +155,7 @@ function buildMesh(tier) {
     else { mb.color(COL.plank).lathe({ at: [-.5, 0, 0], F: [1, 0, 0], U: [0, 0, 1], rings: [[0, .05], [1, .03]], seg: 5 }); mb.color(COL.leaf).ellipsoid({ at: [.25, 0, .12], radius: [.18, .14, .1], rings: 2, seg: 5 }); } }
   // last, past the core mark: the gem's glass (the glass pass, close-view-beast-gl.ts: blended at the frame's `glass`, far faces first)
   mb.bone("heart").mark(); gemFacets(mb, CV.gem, r, seg, E.heart);
+  for (let i = 0; i < HAIL; i++) { mb.bone(`hail${i}`); gemFacets(mb, hcut, h, hseg, E.heart, low ? HG.rowsLow : HG.rows, HXF[i]); } // the hailstones' glass, with the heart's
   return mb.done();
 }
 const MESHES = new Map();
