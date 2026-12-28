@@ -1234,7 +1234,7 @@ BOSS_SONGS.borrowedSkin = {
   id: "borrowedSkin", name: "Borrowed Skin", mood: "quick and sidelong, never quite where you look",
   bpm: 82, swing: .14, root: 50, mode: "dorian", leadOct: 1, pedal: false, boss: true, intensityFloor: .45,
   pad: "choir", arp: "harpsichord", leads: ["celesta", "flute", "strings", "celesta"], arpOct: 1,
-  chords: ["1", "4", "7", "1", "3", "4", "5:sus4", "5"],
+  chords: ["1", "4", "7", "1", "3", "4", "5", "5:sus4"],
   bass: { calm: [[0, "R", 6], [8, "5", 6]], combat: [[0, "R", 2], [3, "R", 1], [4, "5", 2], [8, "R", 2], [10, "7", 2], [12, "5", 2], [14, "R", 2]] },
   drums: { calm: { frame: "X.....x...x....." }, combat: { frame: "X..x.x..X..x.x..", timp: "X..............." }, drive: { frame: "X..x.x..X..x.x.x", tom: "...o...o...o..o.", timp: "X.......X......." } },
   arps: { calm: "0.1.2...0.2.1...", busy: "0120210201202102" },
@@ -1320,6 +1320,75 @@ BOSS_SONGS.emptyCongregation = {
   leadPlan: [0, 1, 0, 1],
   dark: { shade: .35, sub: .75, lurch: "X...X...X...X...", drop: 2, shadow: [1] },
   mix: { bed: .9, groove: .85, motion: .5, lead: .9 }, echo: .4, reverb: .75,
+};
+// The Gnomon (2026-12-28; the catalogue's W7): a sundial whose shadow is the hand of the clock. A Phrygian at a patient 66: a harpsichord
+// ticks the seconds on the arpeggio, a dulcimer and the horn climb a five-step figure (the five counts before the shadow bites), and the
+// choir holds a bright chord that the cello keeps dragging down a half step, the light giving way to the dark. Overt: the timpani strike
+// once each bar like the hour, and the score drops out a beat before each cadence, the way the shadow closes before it bites.
+BOSS_SONGS.longShadow = {
+  id: "longShadow", name: "The Hand That Counts", mood: "a sundial counting, the shadow sweeping and the light giving way",
+  bpm: 66, swing: 0, root: 57, mode: "phrygian", leadOct: 0, pedal: true, boss: true, intensityFloor: .45,
+  pad: "choir", arp: "harpsichord", leads: ["horn", "dulcimer", "cello", "strings"], arpOct: 1,
+  chords: ["1", "2", "1", "7", "6", "2", "7", "1"],
+  bass: { calm: [[0, "R", 8], [8, "R", 8]], combat: [[0, "R", 4], [4, "5", 4], [8, "R", 4], [12, "8", 4]] },
+  drums: { calm: { timp: "X...............", frame: "........x......." }, combat: { timp: "X.......X.......", frame: "..x...x...x...x.", tom: "............oooo" }, drive: { timp: "X...X...X...X...", tom: "..o...o...o.o.o.", frame: "x.x.x.x.x.x.x.x." } },
+  arps: { calm: "0...1...2...1...", busy: "0.1.2.1.0.1.2.1." },
+  motifs: {
+    a: [[0, 0, 2], [2, 1, 2], [4, 2, 2], [6, 3, 2], [8, 4, 8], [16, 1, 16]],
+    a2: [[0, 4, 2], [2, 3, 2], [4, 2, 2], [6, 1, 2], [8, 0, 8], [16, 1, 16]],
+    b: [[0, 2, 8], [8, 0, 4], [12, 1, 4], [16, 1, 8], [24, 5, 8]],
+    c: [[0, 6, 4], [4, 4, 4], [8, 3, 4], [12, 1, 4], [16, 0, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dark: { shade: .4, sub: .8, lurch: "X.......X.......", drop: 2, shadow: [1] },
+  mix: { bed: .85, groove: .85, motion: .65, lead: .9 }, echo: .35, reverb: .7,
+};
+// The Lodestar Keel (2026-12-28; the catalogue's W6): a mountain hanging point-down over the ground, tilting it. D Aeolian at a heavy
+// 62: a dulcimer swings back and forth across the chord like a pendulum finding which way is down, the strings hold a long leaning
+// line that slides a step and slides back, and the cello and horn answer in slow falling figures. Overt: the timpani land like its Keel
+// Drop on the first of every bar, and the score drops out a beat before each cadence, the held breath before the slope tips.
+BOSS_SONGS.leaningGround = {
+  id: "leaningGround", name: "The Leaning Ground", mood: "a mountain hanging over you, the ground sliding toward it",
+  bpm: 62, swing: 0, root: 50, mode: "aeolian", leadOct: 0, pedal: true, boss: true, intensityFloor: .45,
+  pad: "strings", arp: "dulcimer", leads: ["cello", "horn", "strings", "choir"], arpOct: 1,
+  chords: ["1", "6", "7", "1", "4", "6", "5:sus4", "5"],
+  bass: { calm: [[0, "R", 8], [8, "5", 8]], combat: [[0, "R", 6], [6, "R", 2], [8, "5", 4], [12, "3", 2], [14, "5", 2]] },
+  drums: { calm: { timp: "X...............", frame: "........x......." }, combat: { timp: "X.......X..X....", frame: "....x.......x...", tom: "............o.o." }, drive: { timp: "X...X...X..XX...", tom: "..o...o...o...o.", frame: "x.x.x.x.x.x.x.x." } },
+  arps: { calm: "0.......2.......", busy: "0...2...0...2..." },
+  motifs: {
+    a: [[0, 4, 8], [8, 2, 4], [12, 3, 4], [16, 5, 12]],
+    a2: [[0, 3, 8], [8, 1, 4], [12, 2, 4], [16, 4, 12]],
+    b: [[0, 3, 4], [4, 2, 4], [8, 5, 8], [16, 0, 4], [20, 1, 4], [24, 2, 8]],
+    c: [[0, 4, 4], [4, 3, 4], [8, 1, 4], [12, 0, 4], [16, 4, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dark: { shade: .4, sub: .8, lurch: "X.......X.......", drop: 2, shadow: [1] },
+  mix: { bed: .85, groove: .9, motion: .65, lead: .9 }, echo: .35, reverb: .7,
+};
+// The Errata (2026-12-28; the catalogue's W3): a storm of torn pages folding into hands, blades and a face. A Dorian at a restless 82:
+// a harpsichord riffles sixteenths like pages flicking past, a celesta picks out a line that keeps correcting itself (each phrase answered
+// by the same phrase with one note changed), and the strings and choir hold the chord underneath like the book's spine. Understated: the
+// drums are brushes and a frame drum, paper-light, and a held shadow note under each chord is the one true page somewhere in the storm.
+BOSS_SONGS.unreadPages = {
+  id: "unreadPages", name: "Corrections", mood: "a storm of torn pages that reads you back",
+  bpm: 82, swing: .06, root: 57, mode: "dorian", leadOct: 1, pedal: false, boss: true, intensityFloor: .4,
+  pad: "strings", arp: "harpsichord", leads: ["celesta", "flute", "strings", "choir"], arpOct: 1,
+  chords: ["1", "7", "4", "1", "3", "7", "5:sus4", "5"],
+  bass: { calm: [[0, "R", 8], [8, "5", 8]], combat: [[0, "R", 4], [4, "5", 2], [6, "R", 2], [8, "3", 4], [12, "5", 4]] },
+  drums: { calm: { frame: "....x.......x..." }, combat: { frame: "x...x...x...x...", tom: "..........o...o." }, drive: { frame: "x.x.x.x.x.x.x.x.", tom: "..o...o...o...o.", timp: "X.......X......." } },
+  arps: { calm: "0...1...2...1...", busy: "0.1.2.1.0.1.2.3." },
+  motifs: {
+    a: [[0, 2, 4], [4, 4, 4], [8, 0, 4], [12, 2, 4], [16, 3, 8], [24, 1, 8]],
+    a2: [[0, 5, 4], [4, 3, 4], [8, 0, 4], [12, 5, 4], [16, 4, 8], [24, 2, 8]],
+    b: [[0, 4, 2], [2, 2, 2], [4, 4, 4], [8, 6, 8], [16, 1, 4], [20, 3, 4], [24, 6, 8]],
+    c: [[0, 4, 4], [4, 0, 4], [8, 1, 4], [12, 4, 4], [16, 6, 8], [24, 4, 8]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 2, 1],
+  dark: { shade: .35, sub: .6, shadow: [1], skip: .15, sag: .22, beat: .7 },
+  mix: { bed: .8, groove: .75, motion: .8, lead: .85 }, echo: .4, reverb: .65,
 };
 // The Aeromantle (Tim, 2026-12-18: the same brief; "slithering, eerie and grand"): C# Phrygian. Low strings churn a 3+3+2 figure, a cello
 // crawls the melody up and down by half and whole steps, the choir and a trembling string pad open out grandly over it, and a dulcimer
@@ -1732,6 +1801,12 @@ export const LINER_NOTES = [
     story: "Measured and square, four bars of four and never a step out of line. A bell and a harpsichord lay out the grid, the horn states a plain four-note figure and the cello answers it back to front, as a face folds back on its hinge, and the strings and choir open out wide when it does. Under it something heavy is set down on every beat, and before each cadence the music hangs for a moment, the way the net hangs before it slams." },
   { id: "emptyCongregation", beast: "The Wandering Belfry", title: "The Empty Congregation", moment: "A bell ringing where there is no tower, and then the tower coming over the rise", feel: "awe", menace: "overt",
     story: "A hymn with nobody singing it. A bell strikes the hour and lets it ring out, the choir holds chords that keep reaching for home and never arrive, and a horn and a cello trade a slow four-step figure, each note a stone foot set down. The drums tread with it, heavy on every beat, and before each phrase closes the music stops for a breath, the way a bell hangs between one stroke and the next." },
+  { id: "longShadow", beast: "The Gnomon", title: "The Hand That Counts", moment: "A shadow on the ground that turns the wrong way against the sun", feel: "awe", menace: "overt",
+    story: "A clock you are standing inside. A harpsichord ticks the seconds, and a horn and a dulcimer climb five steps and stop, five counts and then the bite. The choir holds a bright chord and a cello keeps pulling it down a half step, the light giving way to the dark and coming back. The drums strike once a bar, like an hour, and before each phrase ends everything falls silent for a beat, the way the shadow closes before it bites." },
+  { id: "leaningGround", beast: "The Lodestar Keel", title: "The Leaning Ground", moment: "The ground tipping toward the mountain that hangs over it", feel: "awe", menace: "overt",
+    story: "A mountain hangs upside down over you and the ground is no longer level. A dulcimer swings back and forth across each chord like a pendulum looking for down, the strings lean on a long line that slides a step and slides back, and a cello and a horn answer with slow falling figures. The drums land like the whole mountain coming down, and just before each phrase closes the music holds its breath, the way you do before the slope tips." },
+  { id: "unreadPages", beast: "The Errata", title: "Corrections", moment: "Torn pages blowing against the wind, gathering into a hand", feel: "urgent", menace: "understated",
+    story: "A book being read too fast. A harpsichord riffles like pages flicking past, and a celesta plays a little phrase, then plays it again with one note corrected, and again, never quite satisfied. Strings and a soft choir hold the chord underneath like the spine of the book. The drums are only brushes on paper, and under every chord one low note is held a moment too long, the one true page hiding somewhere in the storm." },
   { id: "farAboveTheTide", beast: "The Aeromantle", title: "Ink and Ether", moment: "The great octopus crawling up out of the unknown", feel: "awe", menace: "understated",
     story: "Something vast and many-armed, and nobody's map has it. Low strings churn in an uneven three-three-two, a cello crawls the tune up and down by half steps, and a choir and a trembling string pad open out grandly above it. A note always hides a half step above each chord, two low voices beat slowly against each other, and the long notes sag, as if the music cannot quite keep its shape." },
   { id: "farAboveTheTideSea", beast: "The Aeromantle", title: "Ink and Ether (Undertow)", moment: "The Aeromantle swimming, a shape under the water", feel: "awe", menace: "understated",
