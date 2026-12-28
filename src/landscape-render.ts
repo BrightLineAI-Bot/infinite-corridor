@@ -681,6 +681,19 @@ function arenaGlow(ctx, t, x, y, s, tiles, w) {
 }
 // A domain's landmarks, by shape: prisms of crystal or ice ("spike"), black monoliths ("slab"), charred columns, ribs of bone or
 // stone, burnt trees hung with husks, humming pylons, and great briars. The front tile of a cluster carries its tower.
+// The Hourward's blight (far-domains.ts dressDialLand marks it `blight`): a dusk stain laid over the country's own ground, not a paving
+// over it. The ground under it is the nearest open neighbour's (within `reach` tiles); the stain is `edge` strong at the patch's edge,
+// `per` stronger for each blighted side, so a patch fades in at its rim. With no such neighbour, the blight is drawn whole, as before.
+export const BLIGHT_VIEW = Object.freeze({ reach: 2, edge: .42, per: .1 });
+function drawBlight(ctx, t, x, y, s, tiles, w) {
+  if (!tiles || !w) return false; const B = BLIGHT_VIEW, at = (dx, dy) => (x + dx < 0 || x + dx >= w ? null : tiles[(y + dy) * w + x + dx]); let base = null, n = 0;
+  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (at(dx, dy)?.blight) n++;
+  for (let r = 1; r <= B.reach && !base; r++) for (let dy = -r; dy <= r && !base; dy++) for (let dx = -r; dx <= r && !base; dx++) { const q = at(dx, dy); if (q && !q.blight && q.landscape && q.landscape !== "arena" && !q.blocked && !(q.elev > 0) && !q.slope && !q.water && PAINT[q.kind]) base = q; }
+  if (!base) return false; const under = topTexture(base.kind, (base.detail || 0) % 4, s), stain = topTexture(t.kind, (t.detail || 0) % 4, s); if (!under || !stain) return false;
+  const px = x * s, py = y * s; ctx.drawImage(under, px, py, s + .5, s + .5); const a = ctx.globalAlpha; ctx.globalAlpha = a * Math.min(1, B.edge + B.per * n); ctx.drawImage(stain, px, py, s + .5, s + .5); ctx.globalAlpha = a; return true;
+}
+// The Hourward's melting clocks (far-domains.ts DIAL_LAND): how much larger than a tile they are drawn.
+export const MELT_CLOCK_VIEW = Object.freeze({ scale: 1.75 });
 function drawArenaFeature(ctx, t, x, y, s) {
   const L = DOMAIN_LOOKS[t.look], F = L.features, H = F.hues[(t.hue || 0) % F.hues.length], px = x * s, gy = y * s, r = rand((t.detail || 0) * 7 + x * 3 + y * 11 + 1), tall = (t.tower || 0) * s;
   drawGroundUnder(ctx, domainKinds(t.look).ground, t, px, gy, s);
@@ -726,14 +739,15 @@ function drawArenaFeature(ctx, t, x, y, s) {
     else { const n = r() < .55 ? 1 : 2; for (let i = 0; i < n; i++) { const bx = px + s * (.3 + r() * .4), by = gy + s * (.55 + r() * .3); bell(bx, by, s * (.8 + r() * .4) * (n > 1 ? .72 : 1), (r() < .5 ? -1 : 1) * (1.1 + r() * .5)); } }
   } else if (F.shape === "hour") { // 2026-12-28, the Long Dial (the Gnomon's domain): standing hour stones with bronze caps and a lit glyph, and fallen obelisk stumps
     if (t.melt) { // the Hourward (far-domains.ts dressDialLand): a clock melted over a grey stone like cloth, its face sagging, dripping
-      const bx = px + s * .5, by = gy + s * .82, w = s * .42, h = s * .34;
+      const bx = px + s * .5, by = gy + s * .82, w = s * .42, h = s * .34, K = MELT_CLOCK_VIEW.scale; // drawn large (it stands alone, its eight neighbours open), grown about its foot
+      ctx.fillStyle = "#00000038"; ctx.beginPath(); ctx.ellipse(bx + s * .1, by + s * .02, w * K * 1.25, s * .22 * K, 0, 0, TAU); ctx.fill(); ctx.save(); ctx.translate(bx, by); ctx.scale(K, K); ctx.translate(-bx, -by);
       ctx.fillStyle = grad(ctx, bx - w, 0, bx + w, 0, [[0, "#4a4650"], [.45, "#8a8690"], [1, "#3a3640"]]); ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.quadraticCurveTo(bx - w * 1.05, by - h, bx - w * .3, by - h * 1.15); ctx.quadraticCurveTo(bx + w * .5, by - h * 1.25, bx + w, by - h * .55); ctx.lineTo(bx + w, by); ctx.closePath(); ctx.fill(); // the stone
       const fx = bx - w * .15, fy = by - h * 1.05, fr = s * .38, sag = s * (.26 + r() * .14);
       ctx.fillStyle = "#7a5418"; ctx.beginPath(); ctx.moveTo(fx - fr * 1.05, fy - fr * .1); ctx.quadraticCurveTo(fx - fr * .9, fy - fr * 1.05, fx, fy - fr * 1.02); ctx.quadraticCurveTo(fx + fr * 1.05, fy - fr * .95, fx + fr * 1.05, fy); ctx.quadraticCurveTo(fx + fr * 1.15, fy + sag * .8, fx + fr * .85, fy + sag * 1.5); ctx.quadraticCurveTo(fx + fr * .4, fy + sag * 1.1, fx + fr * .1, fy + sag * .7); ctx.quadraticCurveTo(fx - fr * .6, fy + sag * .3, fx - fr * 1.05, fy - fr * .1); ctx.closePath(); ctx.fill(); // its brass rim, slumped over the edge
       ctx.fillStyle = "#efe2c0"; ctx.beginPath(); ctx.moveTo(fx - fr * .88, fy - fr * .1); ctx.quadraticCurveTo(fx - fr * .75, fy - fr * .88, fx, fy - fr * .86); ctx.quadraticCurveTo(fx + fr * .88, fy - fr * .8, fx + fr * .9, fy); ctx.quadraticCurveTo(fx + fr * .98, fy + sag * .7, fx + fr * .78, fy + sag * 1.28); ctx.quadraticCurveTo(fx + fr * .38, fy + sag * .95, fx + fr * .08, fy + sag * .58); ctx.quadraticCurveTo(fx - fr * .5, fy + sag * .22, fx - fr * .88, fy - fr * .1); ctx.closePath(); ctx.fill(); // the face
       ctx.fillStyle = "#3a2a18"; for (let k = 0; k < 8; k++) { const a = -Math.PI / 2 + k * Math.PI / 4, m = .68, dy = Math.sin(a) > 0 ? sag * .6 * Math.sin(a) : 0; ctx.fillRect(fx + Math.cos(a) * fr * m - s * .015, fy + Math.sin(a) * fr * m * .9 + dy - s * .015, s * .03, s * .03); } // its hour marks, sliding down with it
       ctx.strokeStyle = "#2a1c10"; ctx.lineWidth = Math.max(1, s * .035); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(fx, fy - fr * .1); ctx.lineTo(fx - fr * .35, fy - fr * .55); ctx.moveTo(fx, fy - fr * .1); ctx.quadraticCurveTo(fx + fr * .3, fy + sag * .2, fx + fr * .45, fy + sag * .75); ctx.stroke(); ctx.lineCap = "butt"; // its hands, one bent with the face
-      ctx.fillStyle = "#efe2c0"; for (let k = 0; k < 2; k++) { const dx = fx + fr * (.55 + k * .3), dy = fy + sag * (1.1 + k * .25); ctx.beginPath(); ctx.ellipse(dx, dy + s * .05, s * .025, s * .05 + r() * s * .04, 0, 0, TAU); ctx.fill(); } // drips
+      ctx.fillStyle = "#efe2c0"; for (let k = 0; k < 2; k++) { const dx = fx + fr * (.55 + k * .3), dy = fy + sag * (1.1 + k * .25); ctx.beginPath(); ctx.ellipse(dx, dy + s * .05, s * .025, s * .05 + r() * s * .04, 0, 0, TAU); ctx.fill(); } // drips ctx.restore();
     } else if (tall) { const bx = px + s * .5, by = gy + s * .9, h = tall, w = s * .3; // a broken obelisk stump, its gold seam
       ctx.fillStyle = grad(ctx, bx - w, 0, bx + w, 0, [[0, "#17151c"], [.4, "#5e5866"], [1, "#17151c"]]); ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.lineTo(bx - w * .8, by - h); ctx.lineTo(bx - w * .1, by - h - s * .25); ctx.lineTo(bx + w * .3, by - h + s * .08); ctx.lineTo(bx + w * .8, by - h * .9); ctx.lineTo(bx + w, by); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = "#f0c25a"; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - w * .05, by - h); ctx.stroke(); ctx.fillStyle = "#ffd47688"; for (let k = 1; k < 5; k++) ctx.fillRect(bx - w * .7, by - h * k / 5, w * .5, 1.5); }
@@ -927,7 +941,7 @@ export function drawLandscapeTile(ctx, t, x, y, s, tiles, w, flat = false) {
   if (t.kind === "thornCrystal") { drawThornCrystal(ctx, t, x, y, s, tiles, w); return true; } // release 723
   if (t.landscape === "thornglass" && t.kind === "lava") { drawThornLava(ctx, t, x, y, s, tiles, w); return true; }
   if (t.landscape === "arena" && t.look && DOMAIN_LOOKS[t.look]) { // release 724
-    const K = domainKinds(t.look); if (t.kind === K.feature) { drawArenaFeature(ctx, t, x, y, s); return true; } if (t.kind === K.thicket) { drawArenaThicket(ctx, t, x, y, s, tiles, w); return true; }
+    const K = domainKinds(t.look); if (t.blight && t.kind === K.scatter && drawBlight(ctx, t, x, y, s, tiles, w)) return true; if (t.kind === K.feature) { drawArenaFeature(ctx, t, x, y, s); return true; } if (t.kind === K.thicket) { drawArenaThicket(ctx, t, x, y, s, tiles, w); return true; }
     if (t.kind === DOMAIN_LOOKS[t.look].hazard.kind) { drawArenaHazard(ctx, t, x, y, s, tiles, w); return true; } }
   if (lift > 0 && t.citySpan && t.kind === "citySkyBridge") { drawCitySpan(ctx, t, x, y, s, tiles, w, px, py, variant); return true; } // version 34: a sky-bridge between lantern towers floats
   if (lift > 0 && t.karstSpan && t.kind === "lianaSkyBridge") { drawLianaSpan(ctx, t, x, y, s, tiles, w, px, py, variant); return true; } // version 33: a liana bridge between karst towers floats

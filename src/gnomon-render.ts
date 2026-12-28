@@ -28,7 +28,7 @@ export const GNOMON_ART = Object.freeze({
   bolt: "#e8ecf4", boltEdge: "#5a6070", fuse: "#c8902e", fuseLit: "#ffd06a", umbra: "#8a62d8", umbraOff: "rgba(40,30,60,.55)", hourStone: "#f2c46a",
   hand: "#efe6d8", handLit: "#fffaf0", handDark: "#b8aa96", handBand: "#d9a640", handLine: "#8a7a66",
   rage: "#ff3a22", brass: "#c08a3a", brassLit: "#f0c070", brassDark: "#5e3e14", cog: "#ffd27a",
-  fire: "#ff8a2a", fireHot: "#ffe08a", lava: "#ff4a14", lavaCrust: "#3a120a", ice: "#cfeeff", iceEdge: "#7fc4ff", wind: "rgba(210,250,210,.55)", bolt2: "#eaf8ff",
+  fire: "#ff8a2a", fireHot: "#ffe08a", lava: "#ff4a14", lavaCrust: "#3a120a", ice: "#cfeeff", iceEdge: "#7fc4ff", wind: "rgba(210,250,210,.55)", bolt2: "#eaf8ff", scorch: "rgba(24,20,44,.62)", windEdge: "rgba(28,96,70,.8)", windDark: "rgba(20,60,44,.35)", // scorch / windEdge / windDark: a dark under-line so a live bolt or gust reads on pale sand and in Close View's lit floor
 });
 export const GNOMON_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)", hot: "rgba(255,230,245,.85)" });
 const A = GNOMON_ART, D = GNOMON_DANGER;
@@ -39,6 +39,29 @@ const KIND_IDS = Object.freeze(Object.keys(HOUR_KINDS)), KIND_RAMP = Object.free
 const HOUR_RAMP = Object.freeze(HOURS.map((k) => KIND_RAMP[k])), HOUR_GLYPH = Object.freeze(HOURS.map((k) => HOUR_KINDS[k].glyph));
 const rp = (R, k) => R[Math.max(0, Math.min(10, Math.round(k * 10)))];
 export const GNOMON_VIEW = Object.freeze({ lift: .58, portrait: .2, notches: 9, cracks: 5 });
+// How it sits in the world (Standard View; Tim, 2026-12-28: keep the palette and the sharp cut, but less of a stark cutout): the drum's
+// contact shadow ([radius x, alpha, offset x] rings), the blade's faint halo and its softer outline, a few percent of the sand's warmth in
+// its shade face, and the cut's lit edge.
+export const GNOMON_BLEND = Object.freeze({ ao: Object.freeze([[1.14, .07, .1], [1.06, .1, .06], [1.01, .14, .03]].map(Object.freeze)), halo: .13, haloW: .42, edge: .7, edgeW: .022, tint: "rgba(214,184,134,.05)", cut: .45, foot: .16 });
+// The dial lies on the ground: in the Standard View its paving, kerb, minute marks and spokes are kept off any tile that stands above
+// the dial's own ground (raised terrain, a wall, a rock), so they never paint over it. `step`: how much higher (tiles) counts as raised.
+// The mask (one Path2D: per column, the merged screen spans those tiles cover, their raised faces included) is rebuilt only when the
+// map, the scale or the dial's tile changes; one cached slot, no per-frame allocation.
+export const GNOMON_DIAL_MASK = Object.freeze({ step: .05, pad: 1.5 });
+const MASK = { map: null, s: 0, cx: NaN, cy: NaN, path: null };
+const SPANS = new Float32Array(64 * 2);
+function dialMask(map, liftOf, ex, ey, s, R) {
+  if (typeof Path2D === "undefined" || !map?.tiles || typeof liftOf !== "function") return null; const cx = Math.round(ex), cy = Math.round(ey);
+  if (MASK.map === map && MASK.s === s && MASK.cx === cx && MASK.cy === cy) return MASK.path;
+  const w = Number(map.width) || 32, h = Math.floor(map.tiles.length / w), M = GNOMON_DIAL_MASK, l0 = Number(liftOf(cx, cy)) || 0, r = Math.ceil(R + M.pad), path = new Path2D(); let any = false;
+  for (let x = Math.max(0, cx - r); x <= Math.min(w - 1, cx + r); x++) { let n = 0;
+    for (let y = Math.max(0, cy - r); y <= Math.min(h - 1, cy + r); y++) { const t = map.tiles[y * w + x]; if (!t) continue; const up = (Number(liftOf(x, y)) || 0) - l0;
+      if (!(up > M.step || (t.blocked && !(up < -M.step)))) continue; const top = (y - Math.max(0, up)) * s, bot = (y + 1) * s;
+      if (n && top <= SPANS[n * 2 - 1] + .5) SPANS[n * 2 - 1] = Math.max(SPANS[n * 2 - 1], bot); else if (n < 64) { SPANS[n * 2] = top; SPANS[n * 2 + 1] = bot; n++; } }
+    for (let i = 0; i < n; i++) { path.rect(x * s, SPANS[i * 2], s, SPANS[i * 2 + 1] - SPANS[i * 2]); any = true; } }
+  if (any) path.rect((cx - r - 2) * s, (cy - r - 2) * s - s * 8, (r * 2 + 5) * s, (r * 2 + 5) * s + s * 8); // the whole dial round them: evenodd leaves the raised spans out
+  MASK.map = map; MASK.s = s; MASK.cx = cx; MASK.cy = cy; MASK.path = any ? path : null; return MASK.path;
+}
 const ZK = GNOMON_VIEW.lift, POSE = createGnomonPose(), GPOSE = createGnomonPose(), SX = { x: 0, y: 0 };
 let S_ = 1, OX = 0, OY = 0;
 function scr(x, y, z) { SX.x = x * S_ + OX; SX.y = (y + .1 - z * ZK) * S_ + OY; return SX; }
@@ -75,13 +98,14 @@ function drawBlade(ctx, P, s, t, quiet) {
   // its gold collar on the plinth (a ring, round as every circle on the ground is in this view): its back half, under the blade
   ctx.fillStyle = A.goldDark; ctx.beginPath(); ctx.arc(ax, ay, w0 * 1.14, 0, TAU); ctx.fill(); ctx.fillStyle = A.gold; ctx.beginPath(); ctx.arc(ax, ay - s * .03, w0 * 1.08, 0, TAU); ctx.fill(); ctx.fillStyle = A.goldLit; ctx.beginPath(); ctx.arc(ax - w0 * .15, ay - w0 * .2, w0 * .45, 0, TAU); ctx.fill();
   // a soft dark halo so it reads against any ground
-  ctx.strokeStyle = rp(SHADE, .25); ctx.lineWidth = w0 * .6; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(mx, my); ctx.lineTo(bx, by); ctx.stroke();
+  ctx.strokeStyle = rp(SHADE, GNOMON_BLEND.halo); ctx.lineWidth = w0 * GNOMON_BLEND.haloW; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(mx, my); ctx.lineTo(bx, by); ctx.stroke();
   // the shade face (right of the spine) then the lit face (left: the light is from the north-west), then the lit bevel
-  ctx.fillStyle = A.dark; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + nx * w0, ay + ny * w0); ctx.lineTo(mx + nx * w1, my + ny * w1); ctx.lineTo(bx + nx * w2, by + ny * w2); ctx.lineTo(bx, by - lw); ctx.lineTo(mx, my); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = A.dark; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + nx * w0, ay + ny * w0); ctx.lineTo(mx + nx * w1, my + ny * w1); ctx.lineTo(bx + nx * w2, by + ny * w2); ctx.lineTo(bx, by - lw); ctx.lineTo(mx, my); ctx.closePath(); ctx.fill(); ctx.fillStyle = GNOMON_BLEND.tint; ctx.fill(); // the ground's warmth bounced into its shade, faintly
   ctx.fillStyle = A.lit; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax - nx * w0, ay - ny * w0); ctx.lineTo(mx - nx * w1, my - ny * w1); ctx.lineTo(bx - nx * w2, by - ny * w2); ctx.lineTo(bx, by - lw); ctx.lineTo(mx, my); ctx.closePath(); ctx.fill();
   ctx.fillStyle = A.mid; ctx.beginPath(); ctx.moveTo(ax - nx * w0 * .35, ay - ny * w0 * .35); ctx.lineTo(mx - nx * w1 * .35, my - ny * w1 * .35); ctx.lineTo(bx, by); ctx.lineTo(mx, my); ctx.lineTo(ax, ay); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = A.edge; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(ax - nx * w0, ay - ny * w0); ctx.lineTo(mx - nx * w1, my - ny * w1); ctx.lineTo(bx - nx * w2, by - ny * w2); ctx.lineTo(bx, by - lw); ctx.lineTo(bx + nx * w2, by + ny * w2); ctx.lineTo(mx + nx * w1, my + ny * w1); ctx.lineTo(ax + nx * w0, ay + ny * w0); ctx.stroke();
+  ctx.strokeStyle = rp(SHADE, GNOMON_BLEND.edge); ctx.lineWidth = Math.max(1, s * GNOMON_BLEND.edgeW); ctx.beginPath(); ctx.moveTo(ax - nx * w0, ay - ny * w0); ctx.lineTo(mx - nx * w1, my - ny * w1); ctx.lineTo(bx - nx * w2, by - ny * w2); ctx.lineTo(bx, by - lw); ctx.lineTo(bx + nx * w2, by + ny * w2); ctx.lineTo(mx + nx * w1, my + ny * w1); ctx.lineTo(ax + nx * w0, ay + ny * w0); ctx.stroke();
   ctx.strokeStyle = rp(WHITE, .35); ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.moveTo(ax - nx * w0 * .96, ay - ny * w0 * .96); ctx.lineTo(mx - nx * w1 * .96, my - ny * w1 * .96); ctx.lineTo(bx - nx * w2, by - ny * w2); ctx.stroke(); // the lit edge
+  ctx.strokeStyle = rp(WHITE, GNOMON_BLEND.cut); ctx.lineWidth = Math.max(1, s * .025); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(ax - nx * w0 * .97, ay - ny * w0 * .97); ctx.lineTo(ax, ay); ctx.stroke(); ctx.lineCap = "butt"; // the cut's lit edge, crisp along its lit half
   // the gold seam down its spine (red-hot in its rage), and the hour notches across the lit face
   ctx.strokeStyle = A.seam; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(mx, my); ctx.lineTo(bx, by); ctx.stroke();
   if (P.rage > .02) { ctx.strokeStyle = rp(RED, P.rage * pulse); ctx.lineWidth = Math.max(1.5, s * .07); ctx.stroke(); }
@@ -92,6 +116,7 @@ function drawBlade(ctx, P, s, t, quiet) {
   for (let c = 0; c < nc; c++) { const C = CRACKS[c]; ctx.beginPath(); for (let j = 0; j < 3; j++) { const f = C[j * 2], o = C[j * 2 + 1], w = w0 + (w2 - w0) * f, px = ax + (bx - ax) * f + nx * w * o, py = ay + (by - ay) * f + ny * w * o; if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
     ctx.strokeStyle = A.edge; ctx.lineWidth = Math.max(1.2, s * .05); ctx.stroke(); ctx.strokeStyle = P.rage > .02 ? rp(RED, .35 + .65 * P.rage * pulse) : rp(NOTCH, .3); ctx.lineWidth = Math.max(1, s * .022); ctx.stroke(); }
   // the front of its gold collar, wrapping the blade's foot (the back is under it)
+  ctx.strokeStyle = rp(SHADE, GNOMON_BLEND.foot); ctx.lineWidth = Math.max(1.5, s * .09); ctx.beginPath(); ctx.moveTo(ax - nx * w0 * .95 - dx * s * .085, ay - ny * w0 * .95 - dy * s * .085); ctx.lineTo(ax + nx * w0 * .95 - dx * s * .085, ay + ny * w0 * .95 - dy * s * .085); ctx.stroke(); // its contact shade on the collar, just below the cut
   ctx.strokeStyle = A.goldDark; ctx.lineWidth = Math.max(2, s * .16); ctx.beginPath(); ctx.arc(ax, ay, w0 * 1.06, .1, Math.PI - .1); ctx.stroke(); ctx.strokeStyle = A.gold; ctx.lineWidth = Math.max(1.5, s * .09); ctx.beginPath(); ctx.arc(ax, ay - s * .02, w0 * 1.06, .15, Math.PI - .15); ctx.stroke();
 }
 // ---------------------------------------------------------------- the master's hand
@@ -199,6 +224,7 @@ export function drawGnomonGround(ctx, e, s, now, opts = {}) {
   // the dial, one paved disc: its kerb at the stones' ring (they stand on it), minute marks along the kerb, inlaid gold spokes from the
   // plinth to each stone (dead to a broken one, bright to the hour now), the sun's groove, and the plinth, a stone drum the blade stands on
   const R0 = U.dial.ring * s, pr = F.plinth * s * .5, dz = F.drum * ZK * s, live = !e.retreating && !e.fleeTo;
+  const mask = opts.capture ? null : dialMask(opts.map, opts.lift, e.x, e.y, s, U.dial.ring + F.kerb); if (mask) { ctx.save(); ctx.clip(mask, "evenodd"); } // never over raised ground (GNOMON_DIAL_MASK)
   ctx.fillStyle = A.pave; ctx.beginPath(); ctx.arc(cx, cy, R0 + F.kerb * s, 0, TAU); ctx.fill();
   ctx.strokeStyle = A.kerbDark; ctx.lineWidth = s * .62; ctx.beginPath(); ctx.arc(cx, cy + s * .06, R0, 0, TAU); ctx.stroke(); ctx.strokeStyle = A.kerb; ctx.lineWidth = s * .5; ctx.beginPath(); ctx.arc(cx, cy, R0, 0, TAU); ctx.stroke();
   ctx.strokeStyle = A.kerbLit; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.arc(cx, cy, R0 - s * .25, 0, TAU); ctx.stroke();
@@ -207,10 +233,7 @@ export function drawGnomonGround(ctx, e, s, now, opts = {}) {
     ctx.strokeStyle = A.inlayDark; ctx.lineWidth = Math.max(2, s * .12); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
     ctx.strokeStyle = q.broken ? A.inlayDead : q.hour ? rp(HOUR_RAMP[i], .9) : A.inlay; ctx.lineWidth = Math.max(1.2, s * .055); ctx.stroke(); }
   ctx.strokeStyle = A.groove; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.arc(cx, cy, U.sun.orbit * s, 0, TAU); ctx.stroke(); // the sun's groove
-  ctx.fillStyle = A.dialDark; ctx.beginPath(); ctx.arc(cx, cy, pr, 0, TAU); ctx.fill(); ctx.fillRect(cx - pr, cy - dz, pr * 2, dz); // the drum's side
-  ctx.fillStyle = A.dial; ctx.beginPath(); ctx.arc(cx, cy - dz, pr, 0, TAU); ctx.fill(); ctx.fillStyle = A.dialLit; ctx.beginPath(); ctx.arc(cx - pr * .08, cy - dz - pr * .08, pr * .82, 0, TAU); ctx.fill(); // its top
-  ctx.strokeStyle = P.rage > .02 ? rp(RED, .4 + .6 * P.rage * pulse) : A.dialRimLit; ctx.lineWidth = Math.max(2, s * .14); ctx.beginPath(); ctx.arc(cx, cy - dz, pr, 0, TAU); ctx.stroke();
-  ctx.strokeStyle = A.dialRim; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * TAU / 12; ctx.moveTo(cx + Math.cos(a) * pr * .6, cy - dz + Math.sin(a) * pr * .6); ctx.lineTo(cx + Math.cos(a) * pr * .8, cy - dz + Math.sin(a) * pr * .8); } ctx.stroke(); // its twelve hour marks
+  if (mask) ctx.restore();
   const run = e.gnoRun, mv = run?.move, ph = run?.phase;
   // Midnight's dark (and its keyhole of light)
   if (P.dark > .02) { const k = P.dark * (opts.capture ? 1.3 : 1); ctx.fillStyle = A.night; ctx.globalAlpha *= k; ctx.beginPath(); ctx.arc(cx, cy, U.midnight.radius * s, 0, TAU); ctx.fill(); ctx.globalAlpha /= k; } // Close View's floor shades what it captures: a little more there
@@ -220,6 +243,15 @@ export function drawGnomonGround(ctx, e, s, now, opts = {}) {
     ctx.globalAlpha *= k; ctx.fillStyle = A.shadow; ctx.beginPath(); ctx.moveTo(x0 - dy * Sh.half0 * s, y0 + dx * Sh.half0 * s); ctx.lineTo(x1 - dy * Sh.half1 * s, y1 + dx * Sh.half1 * s); ctx.lineTo(x1 + dx * Sh.half1 * s * .9, y1 + dy * Sh.half1 * s * .9); ctx.lineTo(x1 + dy * Sh.half1 * s, y1 - dx * Sh.half1 * s); ctx.lineTo(x0 + dy * Sh.half0 * s, y0 - dx * Sh.half0 * s); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = A.shadowEdge; ctx.lineWidth = lw; ctx.stroke(); ctx.globalAlpha /= k; }
   if (mv === "gnoNoon" && ph === "windup") { ctx.fillStyle = A.shadow; ctx.beginPath(); ctx.arc(cx, cy, U.noon.radius * s * (.4 + .6 * P.noon), 0, TAU); ctx.fill(); }
+  // the drum, after the shadows (they fall from its foot and pass under it), on a soft contact shadow (GNOMON_BLEND.ao: down and right,
+  // away from the north-west light), Midnight's dark falling on it too
+  for (const [r, k, o] of GNOMON_BLEND.ao) { ctx.fillStyle = rp(SHADE, k); ctx.beginPath(); ctx.arc(cx + pr * o * .6, cy + pr * o, pr * r, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = A.dialDark; ctx.beginPath(); ctx.arc(cx, cy, pr, 0, TAU); ctx.fill(); ctx.fillRect(cx - pr, cy - dz, pr * 2, dz); // the drum's side
+  ctx.fillStyle = A.dial; ctx.beginPath(); ctx.arc(cx, cy - dz, pr, 0, TAU); ctx.fill(); ctx.fillStyle = A.dialLit; ctx.beginPath(); ctx.arc(cx - pr * .08, cy - dz - pr * .08, pr * .82, 0, TAU); ctx.fill(); // its top
+  ctx.strokeStyle = P.rage > .02 ? rp(RED, .4 + .6 * P.rage * pulse) : A.dialRimLit; ctx.lineWidth = Math.max(2, s * .14); ctx.beginPath(); ctx.arc(cx, cy - dz, pr, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = A.dialRim; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * TAU / 12; ctx.moveTo(cx + Math.cos(a) * pr * .6, cy - dz + Math.sin(a) * pr * .6); ctx.lineTo(cx + Math.cos(a) * pr * .8, cy - dz + Math.sin(a) * pr * .8); } ctx.stroke(); // its twelve hour marks
+  if (P.dark > .02) { ctx.fillStyle = rp(DUSK, Math.min(.6, P.dark * .55)); ctx.beginPath(); ctx.arc(cx, cy - dz, pr, 0, TAU); ctx.fill(); }
+
   if (Fx && Array.isArray(Fx.zones)) {
     // the fire and the lava (under everything that moves)
     for (const z of Fx.zones) { if (!z.on) continue; const x = gx(z.x), y = gy(z.y), r = z.r * s, k = z.total > 0 ? 1 - z.warn / z.total : 1;
@@ -230,11 +262,11 @@ export function drawGnomonGround(ctx, e, s, now, opts = {}) {
         ctx.fillStyle = A.fireHot; ctx.beginPath(); ctx.moveTo(x - r * .25, y); ctx.quadraticCurveTo(x, y - r * fl, x + r * .25, y); ctx.closePath(); ctx.fill(); } }
     // the lightning and the wind
     for (const b of Fx.beams) { if (!b.on) continue; const x = gx(b.x), y = gy(b.y), ca = Math.cos(b.a), sa = Math.sin(b.a), L = b.len * s, R = HOUR_RAMP[b.h] || KIND_RAMP.lightning;
-      if (b.warn > 0) { const k = b.total > 0 ? 1 - b.warn / b.total : 1; ctx.save(); ctx.translate(x, y); ctx.rotate(b.a); ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.fillRect(0, -b.half * s, L, b.half * 2 * s); ctx.fillStyle = rp(R, .25 + .35 * k); ctx.fillRect(0, -b.half * s * .35, L, b.half * s * .7);
+      if (b.warn > 0) { const k = b.total > 0 ? 1 - b.warn / b.total : 1; ctx.save(); ctx.translate(x, y); ctx.rotate(b.a); ctx.fillStyle = k > .7 || opts.capture ? D.fillStrong : D.fill; ctx.fillRect(0, -b.half * s, L, b.half * 2 * s); ctx.fillStyle = rp(R, .25 + .35 * k); ctx.fillRect(0, -b.half * s * .35, L, b.half * s * .7);
         ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw * 1.5; ctx.strokeRect(0, -b.half * s, L, b.half * 2 * s); ctx.fillStyle = rp(R, .5); ctx.fillRect(0, -b.half * s, L * k, b.half * 2 * s * .2); ctx.restore(); continue; } // its band, filling along as it comes
-      if (b.kind === "lightning") { ctx.strokeStyle = rp(KIND_RAMP.lightning, .55); ctx.lineWidth = s * b.half * 2.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + ca * L, y + sa * L); ctx.stroke(); ctx.strokeStyle = A.bolt2; ctx.lineWidth = Math.max(3, s * .2); ctx.beginPath(); ctx.moveTo(x, y);
+      if (b.kind === "lightning") { ctx.strokeStyle = A.scorch; ctx.lineWidth = s * b.half * 2.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + ca * L, y + sa * L); ctx.stroke(); ctx.strokeStyle = rp(KIND_RAMP.lightning, .55); ctx.lineWidth = s * b.half * 2.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + ca * L, y + sa * L); ctx.stroke(); ctx.strokeStyle = A.bolt2; ctx.lineWidth = Math.max(3, s * .2); ctx.beginPath(); ctx.moveTo(x, y);
         for (let k = 1; k <= 10; k++) { const f = k / 10, j = (k === 10 ? 0 : ((k * 7 + Math.floor(t * 20)) % 5 - 2) * s * .18); ctx.lineTo(x + ca * L * f - sa * j, y + sa * L * f + ca * j); } ctx.stroke(); }
-      else { ctx.save(); ctx.translate(x, y); ctx.rotate(b.a); ctx.fillStyle = A.wind; ctx.fillRect(0, -b.half * s, L, b.half * 2 * s); ctx.strokeStyle = rp(KIND_RAMP.wind, .9); ctx.lineWidth = lw * 1.5; ctx.beginPath(); for (let k = 0; k < 6; k++) { const o = ((k * .37 + t * 2.2) % 1) * L, yy = ((k % 3) - 1) * b.half * s * .6; ctx.moveTo(o, yy); ctx.lineTo(o + s * 1.2, yy); } ctx.stroke(); ctx.restore(); } }
+      else { ctx.save(); ctx.translate(x, y); ctx.rotate(b.a); ctx.fillStyle = A.windDark; ctx.fillRect(0, -b.half * s, L, b.half * 2 * s); ctx.fillStyle = A.wind; ctx.fillRect(0, -b.half * s * .8, L, b.half * 1.6 * s); ctx.strokeStyle = A.windEdge; ctx.lineWidth = lw * 2; ctx.strokeRect(0, -b.half * s, L, b.half * 2 * s); ctx.strokeStyle = rp(KIND_RAMP.wind, .9); ctx.lineWidth = lw * 1.5; ctx.beginPath(); for (let k = 0; k < 6; k++) { const o = ((k * .37 + t * 2.2) % 1) * L, yy = ((k % 3) - 1) * b.half * s * .6; ctx.moveTo(o, yy); ctx.lineTo(o + s * 1.2, yy); } ctx.stroke(); ctx.restore(); } }
   }
   if (Fx) {
     for (const q of Fx.marks) { if (!q.on) continue; const k = q.total > 0 ? 1 - q.warn / q.total : 1, x = gx(q.x), y = gy(q.y);
@@ -264,7 +296,7 @@ export function drawGnomonGround(ctx, e, s, now, opts = {}) {
     for (const q of P.bots) if (q.on) drawBot(ctx, q, s, t, quiet, !!opts.capture);
     for (let i = 0; i < 12; i++) if (P.stones[i].y >= P.y) drawStone(ctx, P.stones[i], i, s, t, quiet, !!opts.capture, P.wild, P.rage); }
   // the hand's shadow on the ground as it comes down
-  if (P.hand.k > .01 && !opts.capture) { const H = P.hand, x = (H.x) * s, y = (H.y + .1) * s, r = F.palm * s * (.5 + .3 * H.k); ctx.fillStyle = rp(DUSK, .15 + .35 * H.k); ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.fill(); }
+  if (P.hand.k > .01) { const H = P.hand, x = (H.x) * s, y = (H.y + .1) * s, r = F.palm * s * (.5 + .3 * H.k); ctx.fillStyle = rp(DUSK, .15 + .35 * H.k); ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.fill(); }
   // her Umbra: five pips round her feet, filled as it counts
   const pl = opts.player, n = Number(e.gnoUmbra) || 0;
   if (pl && n > .05 && !e.dead) { const x = (pl.x + .5) * s, y = (pl.y + .95) * s; for (let i = 0; i < UMBRA.max; i++) { const a = Math.PI * (.15 + .7 * i / (UMBRA.max - 1)), px = x + Math.cos(a) * s * .55, py = y + Math.sin(a) * s * .22, f = Math.max(0, Math.min(1, n - i));
