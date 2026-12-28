@@ -93,21 +93,21 @@ test('the charge arms a row and fires a double volley; an early release arms few
     const { g, clock } = arena({ foes: [[15, 10]] }); arm(g, clock); assert.equal(g.weaponArts.art, HERALD_ART); assert.ok(g.weaponArts.armed);
     press(g, clock); for (let i = 0; i < Math.round((WEAPON_ARTS.hold.grace + held) / DT); i++) frame(g, clock, { held: true });
     assert.ok(g.weaponArts.hold.on, 'charging on the shared ring'); frame(g, clock);
-    assert.equal(heraldSpearsLive(g), n, 'the first row'); let most = 0; for (let i = 0; i < Math.ceil(HERALD.volley.rowGap / DT) + 4; i++) { frame(g, clock); most = Math.max(most, heraldSpearsLive(g)); }
-    assert.equal(most, 2 * n, 'the second row, right after'); assert.equal(g.weaponArts.armed, false, 'spent');
+    assert.equal(g.herald.shots, 1, 'the salvo: its first spear at once (2026-12-28: one after another)'); for (let i = 0; i < Math.ceil((2 * n * HERALD.volley.gatling.every + HERALD.volley.rowGap) / DT) + 4; i++) frame(g, clock);
+    assert.equal(g.herald.shots, 2 * n, 'both rows, one spear after another'); assert.equal(g.weaponArts.armed, false, 'spent');
   }
   { const { g, clock } = arena({ foes: [[15, 9], [15, 11], [16, 10]] }); arm(g, clock); charge(g, clock, 1.15);
-    const foes = new Set(g.herald.spears.filter((q) => q.on).map((q) => q.foe?.id)); assert.ok(foes.size >= 2, 'with no lock they spread over the foes ahead'); }
+    const foes = new Set(); for (let i = 0; i < 12; i++) { for (const q of g.herald.spears) if (q.on && q.foe) foes.add(q.foe.id); frame(g, clock); } assert.ok(foes.size >= 2, 'with no lock they spread over the foes ahead'); }
 });
 
 test('a full charge plants spears that pulse; a dodge whose pops land makes them pulse again, harder', () => {
-  const { g, p, clock } = arena({ foes: [[13, 10]], echoes: [BOSS_ECHO.caveIn.id] }); arm(g, clock); charge(g, clock, 1.15); idle(g, clock, 25);
-  assert.equal(heraldPlantedLive(g), HERALD.volley.rows.perfect, 'the first row planted'); assert.ok(g.herald.planted.filter((q) => q.on).every((q) => Math.hypot(q.x - 13.5, q.y - 10.45) < .6));
+  const { g, p, clock } = arena({ foes: [[13, 10]], echoes: [BOSS_ECHO.caveIn.id] }); arm(g, clock); charge(g, clock, 1.15); idle(g, clock, 45);
+  assert.equal(heraldPlantedLive(g), HERALD.plant.max, 'a perfect volley plants the most: five (2026-12-28)'); assert.ok(g.herald.planted.filter((q) => q.on).every((q) => Math.hypot(q.x - 13.5, q.y - 10.45) < .6));
   let a = dealt(g); idle(g, clock, Math.round(1 / DT)); assert.ok(dealt(g) > a, 'they pulse');
   p.masteryBurstAt = 0; p.x = 10; p.y = 10; a = dealt(g); dodge(g, clock, 1, 0); idle(g, clock, 18);
   assert.ok(g.herald.planted.some((q) => q.on && q.fed > 0) || dealt(g) - a > 0, 'fed'); assert.ok(p.masteryBurstAt > 0, 'the feed spent the burst clock');
   idle(g, clock, Math.round(HERALD.plant.life / DT) + 5); assert.equal(heraldPlantedLive(g), 0, 'they fade');
-  { const { g: g2, clock: c2 } = arena({ foes: [[13, 10]] }); arm(g2, c2); charge(g2, c2, .3); idle(g2, c2, 25); assert.equal(heraldPlantedLive(g2), 0, 'an early release never plants'); }
+  { const { g: g2, clock: c2 } = arena({ foes: [[13, 10]] }); arm(g2, c2); charge(g2, c2, .3); idle(g2, c2, 45); assert.equal(heraldPlantedLive(g2), HERALD.plant.min, 'an early release plants the fewest (2026-12-28: at least two)'); }
 });
 
 test('feathers: a dodge whose pops land looses great feathers that burst into small ones', () => {
@@ -118,7 +118,8 @@ test('feathers: a dodge whose pops land looses great feathers that burst into sm
 
 test('the Spear Throw: each row has more spears, and the javelin flies with the volley', () => {
   const { g, clock } = arena({ passives: [M.key, JAV], foes: [[15, 10]] }); arm(g, clock); assert.equal(g.weaponArts.art, 'cinder-javelin'); charge(g, clock, 1.15);
-  assert.equal(heraldSpearsLive(g), HERALD.volley.rows.perfect + HERALD.javelin.rowExtra); assert.ok(g.weaponArts.windup.on || g.weaponArts.shots.some((s) => s.on), 'the javelin too');
+  assert.ok(g.weaponArts.windup.on || g.weaponArts.shots.some((s) => s.on), 'the javelin too'); idle(g, clock, 40);
+  assert.equal(g.herald.shots, 2 * (HERALD.volley.rows.perfect + HERALD.javelin.rowExtra), 'two rows of five (the salvo, 2026-12-28)');
 });
 
 test('unchanged without Movement Mastery: a plain dodge, no charge on the pike, nothing of the Herald', () => {

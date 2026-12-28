@@ -258,7 +258,7 @@ const newShot = () => ({ on: false, kind: "", x: 0, y: 0, dx: 1, dy: 0, left: 0,
 const newFlash = () => ({ life: 0, max: 1, x: 0, y: 0, x0: 0, y0: 0, r: 0, kind: "" });
 export function weaponArtsState(game) {
   return (game.weaponArts ||= {
-    where: "", art: null, presses: 0, armed: false, heldFor: 0, latch: false, linger: 0, buff: false, pikeOut: false, artRecord: null, hurt: 0,
+    where: "", art: null, presses: 0, armed: false, full: false /* the Herald: Forestroke armed the ring full (heraldWindow) */, heldFor: 0, latch: false, linger: 0, buff: false, pikeOut: false, artRecord: null, hurt: 0,
     hold: { on: false, held: 0, dx: 1, dy: 0, step: 1 },
     fist: { on: false, held: 0, action: "attack", dx: 1, dy: 0, step: 1 }, // the punch the press will throw (fixed at the press)
     windup: { on: false, left: 0, dx: 1, dy: 0, power: 0 },
@@ -327,7 +327,7 @@ function clearField(game) {
   for (const s of K.streams) s.on = false;
   for (const f of K.flashes) f.life = 0;
 }
-export function clearWeaponArts(game) { if (game.weaponArts) { clearField(game); game.weaponArts.armed = false; game.weaponArts.presses = 0; } }
+export function clearWeaponArts(game) { if (game.weaponArts) { clearField(game); game.weaponArts.armed = false; game.weaponArts.full = false; game.weaponArts.presses = 0; } }
 export const weaponArtArmed = (game) => !!game?.weaponArts?.armed && !!game.weaponArts.art && game.weaponArts.art === artOf(game);
 // 0..1 while a charge is held (the Close View lean and the ring), else 0.
 export const weaponArtCharge = (game) => game?.weaponArts?.hold?.on ? Math.max(.05, artFill(game.weaponArts.hold.held)) : 0;
@@ -350,7 +350,7 @@ const centre = (game) => ({ x: game.player.x + .5, y: game.player.y + .45 });
 export function noteArtPress(game) {
   const id = artOf(game); if (!id) return false;
   const K = weaponArtsState(game);
-  if (K.art !== id) { K.art = id; K.presses = 0; K.armed = false; cancelCharge(K); K.latch = false; }
+  if (K.art !== id) { K.art = id; K.presses = 0; K.armed = false; K.full = false; cancelCharge(K); K.latch = false; }
   if (K.armed || WEAPON_ARTS.arts[id]?.hunger) return K.armed; // Titan's Hunger is armed by its hunger, never by presses (atlas-stone.ts)
   K.presses = Math.min(WEAPON_ARTS.arm.presses, K.presses + 1);
   if (K.presses >= WEAPON_ARTS.arm.presses) K.armed = true;
@@ -363,6 +363,7 @@ const forestrokeHeld = (id) => id === "ki-blast" || !!WEAPON_ARTS.arts[id]?.held
 export function artLack(game, now = 0) {
   const id = artOf(game), A = id ? WEAPON_ARTS.arts[id] : null; if (!id || A?.hunger || forestrokeHeld(id)) return null;
   const K = game.weaponArts; if (K?.hold?.on || (typeof game.artBlocked === "function" && game.artBlocked(now))) return null;
+  if (K?.full && K.armed && K.art === id && heraldArt(game, id)) return null; // the Herald's ring is full already: nothing more Forestroke could give
   const n = WEAPON_ARTS.arm.presses; return !K || K.art !== id ? n : K.armed ? 0 : Math.max(0, n - Math.max(0, Number(K.presses) || 0));
 }
 // Forestroke fires the art at once, as if its presses had armed it and a charge held `held` s past the grace were let go (aimed
@@ -372,13 +373,43 @@ export function artLack(game, now = 0) {
 export function fireWeaponArt(game, now, held = 0) {
   if (artLack(game, now) == null) return false;
   const id = artOf(game), K = weaponArtsState(game); if (!K.where && typeof game.orreryWhere === "function") K.where = game.orreryWhere(); // made here: it belongs where she stands (as placeSeal)
-  if (K.art !== id) { K.art = id; K.presses = 0; K.armed = false; cancelCharge(K); }
+  if (K.art !== id) { K.art = id; K.presses = 0; K.armed = false; K.full = false; cancelCharge(K); }
+  if (heraldArt(game, id)) { // the Herald (herald.ts; Tim, 2026-12-28): Forestroke arms the ring at its full window, to let go standing or carry with a dash
+    K.armed = true; K.presses = WEAPON_ARTS.arm.presses; K.full = true; const c = centre(game); flash(K, "primed", c.x, c.y, WEAPON_ARTS.flash.primed);
+    game.message = HERALD_FULL.message; return true; }
   const was = { armed: K.armed, presses: K.presses, latch: K.latch, msg: game.message }, d = game.artAim(null);
   K.armed = true; K.presses = WEAPON_ARTS.arm.presses; K.hold.dx = d.x; K.hold.dy = d.y; K.hold.step = typeof game.artFistStep === "function" ? game.artFistStep(now) : 1;
   const ok = release(game, now, Math.max(0, Number(held) || 0));
   if (!ok) { K.armed = was.armed; K.presses = was.presses; K.latch = was.latch; return false; }
   K.latch = was.latch; // a cast is not a press: Attack held or not, the next charge needs only the next arming
   const c = centre(game); flash(K, "primed", c.x, c.y, WEAPON_ARTS.flash.primed);
+  return true;
+}
+// The Herald's carried volley (herald.ts heraldDash; Tim, 2026-12-28: "you charge it and then if you dash... you have a volley of
+// spears that fly with you"). heraldCharge: the window and share a release would have now, or null when no Herald charge is
+// stored (or the weapon is blocked): armed but not yet held is the early window (as Forestroke's tap-and-let-go); a hold under
+// way, the window it has reached. One reused record (no allocation). heraldSpendCharge: the charge is spent as a release spends
+// it (the presses start over, Rapid Reload reads it), with no throw, no pose and no javelin: the volley rides with the flight.
+// Forestroke's full ring (Tim, 2026-12-28: "Forestroke will give you all four of them"): a window of its own, `window`, whose rows
+// are herald.ts HERALD.volley.rows[window] (the perfect count) at the perfect share; it plants HERALD.plant.primed of
+// them (planting the most stays the timed perfect hold's). A hold that reaches the perfect window or overcharges is judged as it is.
+export const HERALD_FULL = Object.freeze({ window: "primed", message: "Forestroke: the Herald's volley is armed, full.", release: "Forestroke's full volley!" });
+const W_RANK = { early: 0, late: 1, primed: 2, perfect: 3, overcharge: 3 };
+const HW = { w: "early", share: 0 };
+function heraldWindow(K, w, share) { HW.w = w; HW.share = share; if (K.full && (W_RANK[w] ?? 0) < W_RANK.primed) { HW.w = HERALD_FULL.window; HW.share = Math.max(share, WEAPON_ARTS.charge.perfectShare); } return HW; }
+const heraldArt = (game, id) => heraldOn(game) && (id === HERALD_ART || id === "cinder-javelin");
+const CARRY = { w: "early", share: 0, held: 0 };
+const heraldCarriable = (game, K) => !!K?.armed && !!K.art && K.art === artOf(game) && heraldOn(game) && (K.art === HERALD_ART || K.art === "cinder-javelin");
+export function heraldCharge(game, now = 0) {
+  const K = game?.weaponArts; if (!heraldCarriable(game, K) || (typeof game.artBlocked === "function" && game.artBlocked(now))) return null;
+  const wd = typeof game.chargeWindow === "function" ? game.chargeWindow() : 1, held = K.hold.on ? Math.max(0, Number(K.hold.held) || 0) : 0;
+  const hw = heraldWindow(K, artWindow(held, wd), artShare(held, wd)); CARRY.held = held; CARRY.w = hw.w; CARRY.share = hw.share; return CARRY;
+}
+export function heraldSpendCharge(game) {
+  const K = game?.weaponArts; if (!heraldCarriable(game, K)) return false;
+  const w = heraldWindow(K, K.hold.on ? artWindow(K.hold.held, typeof game.chargeWindow === "function" ? game.chargeWindow() : 1) : "early", 0).w;
+  endHold(K); K.heldFor = 0; K.latch = true; K.armed = false; K.full = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0;
+  game.message = w === "perfect" ? `Herald's volley rides with you: ${WEAPON_ARTS.messages.perfect}` : w === HERALD_FULL.window ? `Herald's volley rides with you: ${HERALD_FULL.release}` : "Herald's volley rides with you.";
   return true;
 }
 // The Iron Fists' press while the Cyclone Heel art is armed: the punch waits for Attack to be let go (a tap) or held past the grace (the spin) (game.ts fistPress). True: taken.
@@ -426,10 +457,11 @@ function release(game, now, held) {
     if (game.artBlocked(now) || !game.mageRelease(now, held)) return false;
     K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
   }
+  const hw = heraldWindow(K, w, share); // the Herald: a ring Forestroke armed full is let go at its full window (HERALD_FULL)
   if (id === HERALD_ART) { // the Herald's volley (herald.ts heraldVolley): false keeps the charge stored
-    if (game.artBlocked(now) || !game.heraldRelease(now, w, share)) return false;
-    K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; game.artVisual(now, game.artAim(null), "cinder-javelin", WEAPON_ARTS.arts["cinder-javelin"].poseMs * .6);
-    if (w === "perfect") game.message = `Herald's volley: ${WEAPON_ARTS.messages.perfect}`; else if (w === "overcharge") game.message = `Herald's volley: ${WEAPON_ARTS.messages.overcharge}`;
+    if (game.artBlocked(now) || !game.heraldRelease(now, hw.w, hw.share)) return false;
+    K.armed = false; K.full = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; game.artVisual(now, game.artAim(null), "cinder-javelin", WEAPON_ARTS.arts["cinder-javelin"].poseMs * .6);
+    if (hw.w === HERALD_FULL.window) game.message = `Herald's volley: ${HERALD_FULL.release}`; else if (w === "perfect") game.message = `Herald's volley: ${WEAPON_ARTS.messages.perfect}`; else if (w === "overcharge") game.message = `Herald's volley: ${WEAPON_ARTS.messages.overcharge}`;
     return true;
   }
   if (!A || game.artBlocked(now)) return false; // fizzles; the charge stays stored
@@ -446,7 +478,8 @@ function release(game, now, held) {
   } else if (id === "cinder-javelin") {
     const d = game.artAim(null), W = K.windup; W.on = true; W.left = A.windup; W.dx = d.x; W.dy = d.y; W.power = power;
     game.artVisual(now, d, id, A.poseMs); K.pikeOut = true; K.artRecord = game.player.attackVisual || null; // thrown: out of her hands until it is home or she cancels the throw
-    if (heraldOn(game)) game.heraldRelease(now, w, share); // the Herald: the volley flies with the javelin
+    if (heraldOn(game)) game.heraldRelease(now, hw.w, hw.share); // the Herald: the volley flies with the javelin
+    K.full = false;
   } else if (id === "transpose") {
     placeSeal(game, now, w, power);
   } else if (id === "impact-crater") { // sky-hammer.ts: the crater and its ring of spears; the wrath stored while charging multiplies both
@@ -610,7 +643,7 @@ export function tickWeaponArts(game, dt, now, held) {
   if (!(dt >= 0) || !Number.isFinite(dt)) dt = 0;
   if (K.where !== where) { clearField(game); K.where = where; }
   const id = artOf(game);
-  if (id !== K.art) { K.art = id; K.presses = 0; K.armed = false; cancelCharge(K); }
+  if (id !== K.art) { K.art = id; K.presses = 0; K.armed = false; K.full = false; cancelCharge(K); }
   for (const f of K.flashes) if (f.life > 0) f.life = Math.max(0, f.life - dt);
   const H = K.hold, F = K.fist;
   if (!(p.hp > 0) || now < (p.stunnedUntil || 0) || now < (p.dodgeUntil || 0)) { if (H.on || F.on || K.heldFor > 0) cancelCharge(K); }
