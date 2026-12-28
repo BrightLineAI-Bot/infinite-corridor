@@ -53,8 +53,8 @@ import { drawKingCobra, drawCobraGround, drawEchoHusks, drawHypnoCue, drawHuskFr
 import { drawLandCrab, drawCrabGround, crabHeldLift } from "./land-crab-render.ts"; // the Land Crab and Captain Mushroom (Tim, 2026-12-10)
 import { drawCroc, drawCrocGround, crocHeldLift } from "./croc-render.ts"; // the crocodiles: the Loamwake and the Augerjaw (Tim, 2026-12-11)
 import { drawHoop, drawHoopGround } from "./hoop-render.ts"; // the Hoopwarden (Tim, 2026-12-26)
-import { drawWall, drawWallGround } from "./wallwright-render.ts"; // the Wallwright (Tim, 2026-12-28)
-import { drawKite, drawKiteGround, drawKiteGlare, drawTetherLines } from "./kite-render.ts"; // the Kitefather (Tim, 2026-12-28)
+import { drawWall, drawWallGround, wallWorkDraws } from "./wallwright-render.ts"; // the Wallwright (Tim, 2026-12-28)
+import { drawKite, drawKiteGround, drawKiteGlare, drawTetherLines, kiteBarY } from "./kite-render.ts"; // the Kitefather (Tim, 2026-12-28)
 import { drawHitch, drawHitchGround } from "./hitch-render.ts";
 import { drawHinge, drawHingeGround } from "./hinge-render.ts"; // the Hinge Pair (Tim, 2026-12-27)
 import { hingeShownHp } from "./hinge-pair.ts";
@@ -4087,7 +4087,8 @@ export function render(ctx, g, w, h, now) {
   { const hd = hatchlingDraw(ctx, g, s, now); if (hd && visibleInCamera(hd, l, t, r, b, 2)) draws.push(hd); } // the Triceratops hatchling, out (hatchling-render.ts)
   const relicDraw = relicSpiderDraw(ctx, g, s, now); if (relicDraw && visibleInCamera(relicDraw, l, t, r, b, 2)) draws.push(relicDraw); // the Relic Hunter, on her pack or leading (relic-hunter-render.ts; its lift is hers while it rides: below)
   if (g.area === "dungeon" && g.map?.treasureAnnex) { const doors = annexCoffinDraws(ctx, g, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); for (let k = 0; k < doors.length; k++) if (seenInDungeon(g, doors[k].object) && visibleInCamera(doors[k].object, l, t, r, b, 3)) draws.push(doors[k]); } if (g.area === "dungeon" && g.map?.treasureAnnex?.turning) { const lamps = turningLanternDraws(ctx, g, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); for (let k = 0; k < lamps.length; k++) if (seenInDungeon(g, lamps[k].object) && visibleInCamera(lamps[k].object, l, t, r, b, 3)) draws.push(lamps[k]); } // turning crossings: their lanterns // treasure annexes: the coffin doors (Close View stands them up as models: CLOSE_VIEW_PROPS)
-  { const cd = compassDraws(ctx, g, s, now, closeViewCapturing()); for (let i = 0; i < cd.length; i++) draws.push(cd[i]); } // the Architect's Compass's blocks, spires and worm, in depth with the actors (architects-compass-view.ts)
+  { const cd = compassDraws(ctx, g, s, now, closeViewCapturing()); for (let i = 0; i < cd.length; i++) draws.push(cd[i]); }
+  { const wd = wallWorkDraws(ctx, g, s, now, closeViewCapturing()); for (let i = 0; i < wd.length; i++) draws.push(wd[i]); } // the Wallwright's boxes' crowns, on their tops in Close View (wallwright-render.ts) // the Architect's Compass's blocks, spires and worm, in depth with the actors (architects-compass-view.ts)
   { const sb = g.stegoBaitHere?.(); if (sb && visibleInCamera(sb, l, t, r, b, 2)) draws.push({ x: sb.x, y: sb.y, fn: () => drawStegoBait(ctx, sb, s, now) }); } // the Stego Bait laid down (Close View shows it as a card)
   for (const e of g.enemies)
     if (!e.dead && !e.gloomVeil /* the Gloomvast's Dark: its cold lights are drawn over the darkness, below */ && shownInDungeon(g,e) && visibleInCamera(e,l,t,r,b,closeViewCapturing() && closeViewSectionBeast(e) ? CLOSE_VIEW_BEAST_SIGHT.pad : e.kind === "psychicCrystal" || e.kind === "lightningGiant" ? 5 : 2))
@@ -4810,7 +4811,7 @@ export function drawChopSpikes(ctx,g,s,now,floorOnly){
 function foeBarShown(g, e, l, t, r, b) { return shownInDungeon(g,e) && !e.ambient && !e.hidden && !e.aloft && !e.gloomVeil && visibleInCamera(e,l,t,r,b,e.kind === "psychicCrystal" || e.kind === "lightningGiant" ? 5 : 2) && creatureInSight(g, e); }
 // The overhead marks' feet (FOE_MARKS.std): just over the health bar, or over a named foe's label (drawn at its scale x .55 up).
 function foeMarkY(e, s, crystalLift) { const M = FOE_MARKS.std, bar = foeBarY(e, crystalLift) * s - M.lift; return foeLabelled(e) ? Math.min(bar, (e.y - (Number(e.scale) || 1) * .55 - M.label) * s - M.lift) : bar; }
-function foeBarY(e, crystalLift) { return e.kind === "hingePair" ? e.y - .1 - (Number(e.hingeAlt) || 0) - .55 /* the Hinge Pair: over its mask */ : e.kind === "hitchcrown" ? e.y - .02 - (Number(e.hitchSeat) || 0) - (Number(e.hitchAir) || 0) /* the Hitchcrown: over its crown, wherever it sits (hitch-render.ts) */ : e.hitchRidden ? e.y - .13 - hitchSeatOf(e) /* its host: just over the crown's bar */ : e.kind === "stalker" ? e.y - .1 - Math.max(0, (Number(e.scale) || 1) - 1) * .75 - (Number(e.stalkLift) || 0) : e.packKind ? e.y - 0.1 - Math.max(0, (Number(e.scale) || 1) - 1) * 0.75 - (e.flying ? 0.35 : 0) - (e.kind === "psychicCrystal" ? crystalLift(e) : 0) : e.y - 0.1; }
+function foeBarY(e, crystalLift) { return e.kind === "kitefather" ? kiteBarY(e) /* the Kitefather: over its finial (kite-render.ts) */ : e.kind === "hingePair" ? e.y - .1 - (Number(e.hingeAlt) || 0) - .55 /* the Hinge Pair: over its mask */ : e.kind === "hitchcrown" ? e.y - .02 - (Number(e.hitchSeat) || 0) - (Number(e.hitchAir) || 0) /* the Hitchcrown: over its crown, wherever it sits (hitch-render.ts) */ : e.hitchRidden ? e.y - .13 - hitchSeatOf(e) /* its host: just over the crown's bar */ : e.kind === "stalker" ? e.y - .1 - Math.max(0, (Number(e.scale) || 1) - 1) * .75 - (Number(e.stalkLift) || 0) : e.packKind ? e.y - 0.1 - Math.max(0, (Number(e.scale) || 1) - 1) * 0.75 - (e.flying ? 0.35 : 0) - (e.kind === "psychicCrystal" ? crystalLift(e) : 0) : e.y - 0.1; }
 function drawGlyphStatus(ctx,g,s,now,visible,bareFloor=false){
   const t=now/1000;
   for(const e of g.enemies){if(e.dead||!visible(e))continue;const cx=(e.x+.5)*s,cy=(e.y+.45)*s;

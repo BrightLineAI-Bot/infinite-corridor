@@ -26,11 +26,17 @@ export const KITE_CV = f({
   hips: f([.36, .14, -.1, -.32]), hipSide: .42, hipUp: .38, splay: f([38, 72, 104, 138]), seg: f([.62, .8, .3]), angle: f([56, -68, -42]), legR: f([.05, .04, .026]),
   gait: f({ lift: 22, swing: 9 }), thrash: f({ lift: 34, swing: 26, rate: 16, quiet: .15 }),
   // the visor (a plate hung at the carapace's front, its hinge height and half size), how far it swings up open; the face's place
-  visor: f({ at: f([.66, 0, .5]), size: f([.05, .26, .17]), open: 2.75 }), face: f({ at: f([.6, 0, .38]), grow: 1.25 }),
+  visor: f({ at: f([.66, 0, .5]), size: f([.05, .26, .17]), open: 2.75 }), face: f({ at: f([.6, 0, .38]), grow: 1.25, rear: .42, pitch: .24, lift: .16 }),
+  // the Bite rears it up (`rear` the face's rise, `pitch` the body's rock back, `lift` its rise, tiles and rad): from behind her the face
+  // showed only round her back; reared, its eyes and fangs come over her head
+  near: f({ at: 1.7, min: .62 }), // a kite nearer her than `at` tiles shrinks toward `min` (the Tangle's ring closed on her hid her behind four kites)
   kite: f({ h: .62, w: .44, thick: .02 }),
   tiers: f({ full: f({ seg: 16 }), balanced: f({ seg: 10 }), low: f({ seg: 7 }) }),
   cards: f({ tether: 0xffe7a0, tetherHot: 0xfff8e0, hot: 0xffb070, echo: 0xffe0a0, perTether: 36, perTile: 6, minTether: 8, perLine: 10,
-    silk: 0xf4f6ff, silkDim: 0xc8d0e0, thread: 0xe8ecf8, glob: 6, patchSpokes: 8, patchRings: 2, web: 0xf0f4ff }),
+    silk: 0xf4f6ff, silkDim: 0xc8d0e0, thread: 0xe8ecf8, glob: 6, patchSpokes: 8, patchRings: 2, web: 0xf0f4ff,
+    // the lamp's halo round the lantern room (its height over its feet, half size, alpha at rest and at the flash) and Stuck's bands of
+    // silk wound round her (how many, their half width, from and to heights)
+    halo: 0xffd890, haloZ: 2.08, haloR: .5, haloA: f([.32, .95]), bands: 5, bandW: .5, bandH: .06, bandZ: f([.12, 1.02]) }), // (bandW wider than her, so its ends show either side of her)
 });
 const R = KITE_CV, K = R.kite;
 const PAIRS = 4, LEGS = 8;
@@ -125,10 +131,10 @@ export function sampleKite(tr, e, env) {
   resetPose(P); setEuler(P, BI.root, yaw, 0, 0); P.scl[BI.root] = S; resolveBone(P, BI.root, tr.x, tr.y, tr.z);
   const t = now / 1000, gait = (Number(e.kiteStep) || 0) * 4.2, breathe = reduce ? 0 : Math.sin(t * 1.6) * .012;
   // the body: lower when grounded, rocked back as its visor opens, a flinch when struck
-  setOffset(P, BI.body, -face * .05, 0, -sl * .2 + breathe); setEuler(P, BI.body, 0, hit * .05 - face * .1 + sl * .06, sl * .08 + (dead ? span(death, 0, .5) * .35 : 0)); resolveBone(P, BI.body);
+  setOffset(P, BI.body, -face * .05, 0, -sl * .2 + breathe + face * R.face.lift); setEuler(P, BI.body, 0, hit * .05 - face * R.face.pitch + sl * .06, sl * .08 + (dead ? span(death, 0, .5) * .35 : 0)); resolveBone(P, BI.body);
   setEuler(P, BI.tower, 0, -face * .08, sl * .32 + (reduce ? 0 : Math.sin(t * .9) * .01)); resolveBone(P, BI.tower);
   setEuler(P, BI.visor, 0, -face * R.visor.open, 0); resolveBone(P, BI.visor);
-  setOffset(P, BI.face, face * .12, 0, 0); P.scl[BI.face] = Math.max(.001, face * R.face.grow); resolveBone(P, BI.face);
+  setOffset(P, BI.face, face * .12, 0, face * R.face.rear); P.scl[BI.face] = Math.max(.001, face * R.face.grow); resolveBone(P, BI.face);
   // eight legs: two sets of four stepping in turn; grounded they thrash
   const G = R.gait, Th = R.thrash, fl = (Number(e.kiteFlail) || 0) * Th.rate, k = reduce ? Th.quiet : 1;
   for (let i = 0; i < LEGS; i++) { const j = legPair(i), set = (j + (legSide(i) > 0 ? 0 : 1)) % 2, ph = reduce ? 0 : Math.sin(gait + set * Math.PI), lift = Math.max(0, ph) * (1 - sl);
@@ -141,7 +147,8 @@ export function sampleKite(tr, e, env) {
     if (!q || dead || (q.st === 'gone' && q.fade >= 1)) { P.scl[b] = .001; resolveBone(P, b); continue; }
     const wx = (q.x - e.x) / S, wy = (q.y - e.y) / S, z = Math.max(.2, Number(q.z) || 0) / S; setOffset(P, b, wx * cy + wy * sy, -wx * sy + wy * cy, z - K.h * .1);
     const fc = Math.atan2(e.y - q.y, e.x - q.x) - yaw + Math.PI / 2, tumble = reduce ? 0 : q.st === 'feral' ? Math.sin(q.spin) * .9 : Math.sin(t * 1.3 + i * 1.9) * .12;
-    setEuler(P, b, fc, q.mode === 'strafe' || q.mode === 'dive' ? .7 : -.15, tumble); P.scl[b] = q.st === 'gone' ? Math.max(.001, 1 - q.fade) : 1; resolveBone(P, b); }
+    const Nr = R.near, tgt = env.target, near = tgt ? Math.min(1, Math.max(Nr.min, Math.hypot(q.x - tgt.x, q.y - tgt.y) / Nr.at)) : 1;
+    setEuler(P, b, fc, q.mode === 'strafe' || q.mode === 'dive' ? .7 : -.15, tumble); P.scl[b] = (q.st === 'gone' ? Math.max(.001, 1 - q.fade) : 1) * near; resolveBone(P, b); }
   writeSkin(P);
   const F = tr.frame, life = dead ? 1 - span(death, .4, 1) : 1, lamp = grounded ? 0 : Math.min(1, .45 + (Number(e.kiteLamp) || 0) * .9), feral = Kf?.some((q) => q.st === 'feral') ? 1 : 0;
   F.emitK[0] = life * (.4 + lamp * 1.6) * (reduce ? 1 : 1 + .05 * Math.sin(now / 240)); F.emitK[1] = life * .8; F.emitK[2] = life * (feral ? 1.2 : 0); F.emitK[3] = life * face * 1.8;
@@ -175,7 +182,11 @@ export function drawKiteCloseFx(enemies, card, reduce = false, now = 0, game = n
       const back = Math.min(g.run, 4), n = Cd.glob; for (let i = 1; i <= n; i++) { const u = i / n, x = g.x - g.ax * back * u, y = g.y - g.ay * back * u, z = g.z + (lampZ - g.z) * u * Math.min(1, back / Math.max(.01, g.run)); card(x + .5, y + .62, z - .015, z + .015, .02, 11, .55 * (1 - u * .6), Cd.thread, 0); } }
     const W = e.kiteWeb; if (!W || !(W.n > 0 || W.stuck > 0)) continue; const stuck = W.stuck > 0, n = stuck ? 7 : W.n + 1, wob = reduce ? 0 : Math.sin(now / 300);
     for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + wob * .2, rr = stuck ? .24 : .32, z = .12 + i * (stuck ? .15 : .2); card(W.x + .5 + Math.cos(a) * rr, W.y + .62 + Math.sin(a) * rr * .6, z - .045, z + .045, stuck ? .3 : .18, 11, stuck ? .95 : .7, i % 2 ? Cd.silk : Cd.silkDim, 0); }
-    if (stuck) for (let i = 0; i < 4; i++) { const a = i * 1.7 + wob * .3; card(W.x + .5 + Math.cos(a) * .3, W.y + .62 + Math.sin(a) * .18, .05, 1.05, .025, 11, .85, Cd.silk, 0); } } // the cocoon's long strands up her
+    if (stuck) { for (let i = 0; i < 4; i++) { const a = i * 1.7 + wob * .3; card(W.x + .5 + Math.cos(a) * .3, W.y + .62 + Math.sin(a) * .18, .05, 1.05, .025, 11, .85, Cd.silk, 0); }
+      for (let i = 0; i < Cd.bands; i++) { const z = Cd.bandZ[0] + (Cd.bandZ[1] - Cd.bandZ[0]) * i / (Cd.bands - 1) + wob * .02; card(W.x + .5, W.y + .62, z - Cd.bandH, z + Cd.bandH, Cd.bandW * (1 - Math.abs(i - 2) * .08), 11, .95, Cd.silk, 0); } } } // the cocoon: long strands up her, bands wound round her // the cocoon's long strands up her
+  // the lamp's halo: a warm glow round the lantern room (the glass alone read as cream paper), flaring with the lamp; dark when grounded
+  for (const e of enemies || []) { if (e.kind !== KITE_KIND || e.dead || (Number(e.kiteGrounded) || 0) > 0) continue; const lamp = Math.max(0, Math.min(1, Number(e.kiteLamp) || 0)), S = Number(e.scale) || 1, z = Cd.haloZ * S, r = Cd.haloR * (1 + lamp * .6);
+    card(e.x + .5, e.y + .62, z - r, z + r, r, 11, Cd.haloA[0] + (Cd.haloA[1] - Cd.haloA[0]) * lamp, Cd.halo, 0); }
   const Rn = game?.kiteRun; if (!Rn) return;
   for (const L of Rn.lines) { if (!L.on) continue; const k = 1 - L.t / Math.max(.01, L.life);
     for (let i = 0; i <= Cd.perLine; i++) { const u = i / Cd.perLine; card(L.x0 + (L.x1 - L.x0) * u, L.y0 + (L.y1 - L.y0) * u + .17, .05, .16, .07, 11, .8 * k, Cd.echo, 0); } }
