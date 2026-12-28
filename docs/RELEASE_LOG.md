@@ -22,6 +22,7 @@ Main is at r1505 (this merge, #1183); production serves `r1503-f310c724dd69`. Th
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
 | 1505 | Claude | claude/no-struggle / #1183 | Every struggle/mash prompt removed (Tim: basic gaming 101); the Unfolder 10% smaller | Merged (#1183); preview follows. |
+| 1504 | Claude | claude/great-hand-lift / #1184 | Great hands float in Close View | Merged (#1184); preview follows. |
 | 1503 | Claude | claude/hail-glass / #1182 | Stormwheel hailstones become glass; the Sidelong's struggle prompt removed | Merged (#1182); preview follows. |
 | 1502 | Claude | claude/mastery-polish / #1181 | Great hands rework; the Herald's charged dash and planted spears | Merged (#1181); preview follows. |
 | 1501 | Claude | claude/lava-trap-colour / #1180 | Lava traps: restore their disc colours | Merged (#1180); preview follows. |

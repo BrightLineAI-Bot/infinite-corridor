@@ -13,6 +13,11 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 **CODE:** Player-facing messages and move text that told her to struggle, mash, or press attack/dodge to escape a hold are gone. The affected text is in game.ts (the Psychic Crystal grab), monster-pack, crown-hookwing, belfry, earth-apato, bruisers, great-octopus, mire-croc, iron-croc, land-crab, mimic-eye, lodestar-keel (and the "DODGE TO BREAK OUT" banner in lodestar-keel-render) and beast-passive-run. The Unfolder's size data in unfolder.ts is ×0.9: face 3.5 → 3.15, radius 1.44, crown half 1.575, Theorem grid 8.1, bounce reach 1.17, fly standoff 3.78, and move ranges ×0.9. Both views draw from `face`.
 
 **BOUNDARY:** Text and size data only. Every hold, mash count and escape works as before, and the Unfolder's health, damage and altitudes are unchanged. No save, generation or schema change.
+## Release 1504 — the great hands' Close View lift
+
+**CODE:** `quandrix-staff.ts giantPresentation` sets `q.lift = .25 + .3 * kc` on its own line; in 1502 it sat after a `//` comment, so the lift was never written and the hands stood on the ground's surface. `mastery-great-hands.test.ts` asserts the lift.
+
+**BOUNDARY:** presentation only.
 
 ## Release 1503 — Stormwheel hailstones become glass; the Sidelong's struggle prompt removed
 

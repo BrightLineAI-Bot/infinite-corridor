@@ -197,7 +197,7 @@ test('runtime only: a save carries no hands and loads clean; nothing moves while
 
 test('presentation: a larger glowing hand in both views, its glow and size with its store, the collapse tell, one reused record, reduced motion still', () => {
   const { g } = arena(); g.update(.05, idle, 1000); giantPop(g, g.enemies[0], 40, 1000); const h = giants(g)[0];
-  const q = giantPresentation(h); assert.equal(q.kind, 'quandrixGreatHand'); assert.ok(q.scale >= G.view.scale && q.scale <= 4); assert.equal(giantPresentation(h), q, 'the same record');
+  const q = giantPresentation(h); assert.equal(q.kind, 'quandrixGreatHand'); assert.ok(q.scale >= G.view.scale && q.scale <= 4); assert.equal(giantPresentation(h), q, 'the same record'); assert.ok(q.lift > .25, `a great hand floats above the ground in Close View (lift ${q.lift})`);
   assert.equal(h.cap.solid, true, 'Close View never dithers it'); assert.equal(q.alpha, 1);
   assert.ok(QUANDRIX_HAND_MODELS.quandrixGreatHand && QUANDRIX_HAND_MODELS.quandrixGreatFist && QUANDRIX_HAND_MODELS.quandrixGreatSlam, 'its own models');
   for (const k of ['quandrixGreatHand', 'quandrixGreatFist', 'quandrixGreatSlam']) { const tri = QUANDRIX_HAND_MODELS[k].reduce((n, p) => n + p.mesh.length / MESH_FLOATS / 3, 0); assert.ok(tri > 0 && tri <= 232, `${k}: ${tri} triangles`); assert.ok(QUANDRIX_HAND_MODELS[k].every((p) => p.lit === true), `${k} lit from within`); }
