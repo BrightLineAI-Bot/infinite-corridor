@@ -8,6 +8,7 @@
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
 import { latticePassives } from "./transit-lattice.ts";
+import { WARDS, CLOUDWARD_TEXT, UNBOWED_TEXT } from "./wards.ts"; // the wards (2026-12-28)
 import { SPELLS } from "./items.ts"; // Aura Shards' text names the auras; read lazily (a getter)
 import { CRIPPLE_VORTEX } from "./cripple-spells.ts"; // the Cripple Vortex aura's radius (Aura Shards)
 import { SUNBURST, CONTINUOUS_ASSAULT, ORRERY, ORRERY_STARS } from "./tool-forms.ts"; // ORRERY_STARS: Wandering Stars, the Orrery's passive (2026-12-22); read lazily (a getter)
@@ -95,6 +96,10 @@ export const FIELD_PASSIVES = {
   // Movement Mastery (Tim, 2026-12-27; movement-mastery.ts MOVEMENT_MASTERY): the dodge pops feed the build's own damage type. Always
   // on, so in the General group. The name is restated (movement-mastery.ts reads this module's neighbours; tests keep them equal).
   "movement-mastery": { name: "Movement Mastery", general: true, get text() { return MASTERY_TEXT.mastery; } },
+  // The wards (Tim, 2026-12-28; wards.ts WARDS): a recharging cloud that takes part of a heavy blow, and the unflinching swing. Always
+  // on, needing no spell, so in the General group.
+  cloudward: { name: WARDS.cloudward.name, rules: WARDS.cloudward, general: true, text: CLOUDWARD_TEXT },
+  unbowed: { name: WARDS.unbowed.name, rules: WARDS.unbowed, general: true, text: UNBOWED_TEXT },
 };
 // The auras' names, in AURA_SHARDS order ("A, B, C and D").
 export function auraNames() { const n = Object.keys(AURA_SHARDS.auras).map((id) => SPELLS[id]?.name || id); return n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : n.join(""); }

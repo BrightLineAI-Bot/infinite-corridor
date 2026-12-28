@@ -15,12 +15,14 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1492 (this merge, #1170); production serves `r1485-bec67714fe03`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1494 (this merge, #PR); production serves `r1485-bec67714fe03`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1494 | Claude | claude/boss-forge / #PR | The Boss Forge, phase 1: trophies, Snare and Peal rounds, past ring 500 | Merged (#PR); preview follows. |
+| 1493 | Claude | claude/defence-wards / #1171 | Wards: Benison glyph, Cloudward and Unbowed passives | Merged (#1171); preview follows. |
 | 1492 | Claude | claude/wallwright / #1170 | The Wallwright mid-boss, Mason's Eye and the Mortar Keystone | Merged (#1170); preview follows. |
 | 1491 | Claude | claude/kitefather / #1169 | The Kitefather mid-boss, its Tether Echo and Kite Silk | Merged (#1169); preview follows. |
 | 1490 | Claude | claude/wayglass-repair / #1168 | Wayglass repair; every Wayglass on the Atlas at any zoom | Merged (#1168); preview follows. |
