@@ -7,7 +7,7 @@
 // the other tools and ends in fireSimpleShot), the hooks its rules call and the names tests and the Proving Ground use.
 // The Rift Bombard's blast (the detonation callback of updateProjectiles) and the projectile pipeline stay in game.ts.
 import { ACTION_MOTION, TOOL_ACTION_TIMING, attackVisualDeadline, normalizeAttackVisual, normalizePendingToolUse, sampleToolActionMotion, simpleToolAppearanceKind, stampAttackVisual, toolUseStartupMs } from "./action-motion.ts";
-import { ARC_WAVE, CLUSTER, SUNBURST, TOOL_RANGE, arcWaveEcho, arcWaveLife, retireArcWaves, roundDamage, sharedShotCount, usesRounds } from "./tool-forms.ts";
+import { ARC_WAVE, CLUSTER, SUNBURST, TOOL_RANGE, arcWaveEcho, arcWaveLife, retireArcWaves, roundDamage, sharedShotCount, usesRounds, tagRound } from "./tool-forms.ts";
 import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.ts";
 import { SHADOW_CLONE, clonePosition } from "./late-spells.ts";
 import { echoEvent, hasEcho } from "./echoes.ts";
@@ -126,7 +126,7 @@ export function fireSimpleShot(game, now = 0, direction = null, action = null) {
   if (weapon.injector) game.injectorShot?.(shot, now); // the Injector (trephining-blade.ts): every second shot an ampoule, paid in blood; before the copies, which carry it
   if(toolVisual&&toolKind){toolVisual.toolShotId=shot.id;if(toolKind==='rift-bombard')shot.visualFlight={v:1,duration:shot.life};}
   shot.damage = Math.max(1, Math.round(shot.damage * glyphs.mods.damage));
-  if (round === "empowered") { shot.damage = Math.max(1, Math.round(shot.damage * roundDamage(round))); shot.empowered = true; } // ROUNDS.empowered.damage: before the copies below, so pellets, Echoes, fan and clone carry it
+  if (round === "empowered") { shot.damage = Math.max(1, Math.round(shot.damage * roundDamage(round))); shot.empowered = true; } else tagRound(shot, round); // the Boss Forge's special rounds (ROUND_KINDS): tagged before the copies, which carry it // ROUNDS.empowered.damage: before the copies below, so pellets, Echoes, fan and clone carry it
   if (weapon.path === "boomerang" && weapon.name === "Lumen Spindle" && fieldOn(game.save, "lumen-sunburst")) sunburstShot(shot); // Sunburst Ricochet: copies below (fan, Echo, clone) ricochet too
   if (fieldOn(game.save, "charged-air") && game.spellRunning(now)) { const C = FIELD_PASSIVES["charged-air"]; shot.damage = Math.max(1, Math.round(shot.damage * (1 + C.damage))); shot.scale = C.scale; shot.grow = C.grow; if (shot.blastRadius) shot.blastRadius *= C.blast; } // release 515: Charged Air
   const cone = weapon.pellets && fieldOn(game.save, "arc-wave") ? ARC_WAVE.spread : weapon.spread; // the pellets' cone: Arc Wave's wider one

@@ -23,7 +23,7 @@ test('a skill holds its own modifier and capstones; what is always on is General
   }
   assert.equal(byId.force.title, 'Force Channel'); assert.ok(byId.force.keys.includes('overflow:alt'), 'Wellspring sits under Force Channel');
   for (const key of byId.general.keys) { const [id, alt] = key.split(':'); if (id === 'field') { assert.equal(FIELD_PASSIVES[alt].general, true, key); continue; } /* 2026-12-18: a general field passive (the Nimbus) */ assert.equal(alt ? ALT_PASSIVES[id].kind : NODE_EFFECTS[id].kind, 'always'); }
-  assert.ok(byId.general.keys.includes('light-feet')); assert.ok(byId.general.keys.includes('field:nimbus')); assert.deepEqual(byId.spells.keys, FIELD_KEYS.filter((k) => !GENERAL_FIELD_KEYS.includes(k))); assert.deepEqual(GENERAL_FIELD_KEYS, ['field:nimbus', 'field:beastmaster', 'field:movement-mastery']); /* 2026-12-27: Movement Mastery, always on (movement-mastery.ts) */ assert.deepEqual(byId.tools.keys, TOOL_FORM_KEYS);
+  assert.ok(byId.general.keys.includes('light-feet')); assert.ok(byId.general.keys.includes('field:nimbus')); assert.deepEqual(byId.spells.keys, FIELD_KEYS.filter((k) => !GENERAL_FIELD_KEYS.includes(k))); assert.deepEqual(GENERAL_FIELD_KEYS, ['field:nimbus', 'field:beastmaster', 'field:movement-mastery', 'field:cloudward', 'field:unbowed'] /* 2026-12-28: the wards */); /* 2026-12-27: Movement Mastery, always on (movement-mastery.ts) */ assert.deepEqual(byId.tools.keys, TOOL_FORM_KEYS);
 });
 
 test('the Lattice page has Passives, Echoes and All views, and folds that remember being open', () => {
