@@ -29,7 +29,7 @@ const COL = Object.freeze({ rock: hex("#7a6e62"), rockHi: hex("#8a7f72"), rockDa
 // foot), the knee's place (a share of the way out to the foot, `rise` up over the hip), the feet's ring (times KEEL.legs.reach), the cables, and its fade while it stands over
 // her (Close View's camera rides behind her: a hull overhead would hide her and the marks under it).
 export const KEEL_CV = Object.freeze({ triangles: Object.freeze({ full: 4800, balanced: 2900, low: 1150 }), emit: Object.freeze({ eye: 1, city: 2, amber: 3, lance: 4 }), closeViewScale: .34, deathMs: 4200, hover: 2,
-  thigh: 2.9, shin: 5.6, knee: .4, rise: 2.4, reach: 1.3, roots: 4, seg: .7, fade: Object.freeze({ over: .6, near: 1, far: 2.6 }) });
+  thigh: 2.9, shin: 5.6, knee: .4, rise: 2.4, reach: 1.3, roots: 4, seg: .7, fade: Object.freeze({ over: .6, near: 1, far: 2.6, between: .22, clear: 3.2, beyond: Object.freeze([.4, 1.4]) }) }); // between / clear: with the camera's place known, it fades to `between` only while it stands between the camera and her (within `near` of the sight line, easing out by `clear`), and beyond her (the sight line ends at her before it) fades only to `over` while its axis is within `beyond` tiles of her
 const BONES = ["hull", "eye", "doorL", "doorR"]; for (let i = 0; i < LG.n; i++) BONES.push(`thigh${i}`, `shin${i}`, `foot${i}`); for (let i = 0; i < KEEL_CV.roots; i++) BONES.push(`root${i}_0`, `root${i}_1`);
 export const KEEL_SKELETON = defineSkeleton(BONES.map((name) => ({ name, parent: null, at: [0, 0, 0] })));
 export const KEEL_BONES = KEEL_SKELETON.count;
@@ -165,7 +165,11 @@ export function sampleKeel(tr, e, env) {
   writeSkin(P);
   const Fr = tr.frame, tier = env.tier || "full", eye = clamp01((Number(e.keelEye) || 0) + (e.keelGrounded ? .3 : 0) + (Number(e.keelClampK) || 0)), pulse = reduce ? 1 : .85 + .15 * Math.sin(t * 6), lance = clamp01(Number(e.keelLance) || 0);
   Fr.emitK[0] = dead ? 0 : (.35 + 1.4 * eye) * pulse; Fr.emitK[1] = dead ? 0 : .55 + (reduce ? 0 : .15 * Math.sin(t * 2.4)); Fr.emitK[2] = dead ? .05 : .7 + .3 * doors; Fr.emitK[3] = dead ? 0 : .15 + 1.2 * lance; Fr.emitA.fill(1);
-  let over = 1; const T = env.target; if (T && Number.isFinite(T.x)) { const d = Math.hypot((Number(e.x) || 0) - T.x, (Number(e.y) || 0) - T.y), Fd = KEEL_CV.fade; over = Fd.over + (1 - Fd.over) * clamp01((d - Fd.near) / (Fd.far - Fd.near)); } // standing over her (the chase camera rides inside its reach): see-through
+  let over = 1; const T = env.target, Fd = KEEL_CV.fade;
+  if (T && Number.isFinite(T.x) && Number.isFinite(T.camX) && Number.isFinite(T.camY)) { // how near its hull's axis comes to the camera's sight line to her (a segment, camera to her feet)
+    const ax = T.camX, ay = T.camY, bx = T.x + .5, by = T.y + .75, kx = env.x, ky = env.y, vx = bx - ax, vy = by - ay, vv = vx * vx + vy * vy, u0 = vv > 1e-6 ? ((kx - ax) * vx + (ky - ay) * vy) / vv : 1, u = clamp01(u0), d = Math.hypot(kx - ax - vx * u, ky - ay - vy * u);
+    over = u0 >= 1 ? Fd.over + (1 - Fd.over) * clamp01((d - Fd.beyond[0]) / (Fd.beyond[1] - Fd.beyond[0])) : Fd.between + (1 - Fd.between) * clamp01((d - Fd.near) / (Fd.clear - Fd.near)); }
+  else if (T && Number.isFinite(T.x)) { const d = Math.hypot((Number(e.x) || 0) - T.x, (Number(e.y) || 0) - T.y); over = Fd.over + (1 - Fd.over) * clamp01((d - Fd.near) / (Fd.far - Fd.near)); } // standing over her (the chase camera rides inside its reach): see-through
   Fr.kind = "lodestarKeel"; Fr.tier = tier; Fr.mesh = keelMesh(tier); Fr.skin = P.skin;
   Fr.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - clamp01((death - .75) / .25) : 1) * over; Fr.hit = clamp01(Number(e.hitFlash) || 0) * .5;
   Fr.x = env.x; Fr.y = env.y; Fr.z = gz; Fr.yaw = yaw; Fr.scale = S; Fr.shadow = 0; Fr.air = alt; Fr.phase = e.keelMove || (e.keelGrounded ? "grounded" : "walk"); Fr.contact = 0; Fr.cloud = false;

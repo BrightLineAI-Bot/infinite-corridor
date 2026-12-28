@@ -19,7 +19,8 @@ const COL = Object.freeze({ lit: hex("#4c4753"), lit2: hex("#433e4b"), dark: hex
 // Its budget (the beast slot's, BEAST_SLOT.triangles), its emissive channels (1 the gold: seam, notches, arms, cogs; 2 the suns; 3 the
 // stones' glyphs; 4 its rage: the blade's cracks, the dial's inner ring, the stones' red rims), its fall, how see-through the blade is
 // when it stands between her and the camera, and how much larger the hour now stands.
-export const GNOMON_CV = Object.freeze({ triangles: Object.freeze({ full: 4600, balanced: 2900, low: 1180 }), emit: Object.freeze({ seam: 1, sun: 2, stone: 3, rage: 4 }), deathMs: 2800, closeViewScale: 1, near: 3.4, behind: .5, hourScale: 1.14, flareScale: 1.08 });
+export const GNOMON_CV = Object.freeze({ triangles: Object.freeze({ full: 4600, balanced: 2900, low: 1180 }), emit: Object.freeze({ seam: 1, sun: 2, stone: 3, rage: 4 }), deathMs: 2800, closeViewScale: 1, near: 3.4, behind: .5, hourScale: 1.14, flareScale: 1.08,
+  hand: Object.freeze({ alt: 6.5, swoop: .55 }) }); // the master's hand comes down from `alt` tiles (the Standard View's GNOMON.hand.alt is far above this camera), swinging in from over the blade (`swoop` of the way) so its descent is seen
 const STONES = U.dial.stones, WALKERS = 4;
 const BONES = ["shaft", "blade", "arm0", "arm1", "sun0", "sun1", "plinth", "hand", ...Array.from({ length: STONES }, (_, i) => `stone${i}`), ...Array.from({ length: WALKERS }, (_, i) => `bot${i}`), "guard"];
 export const GNOMON_SKELETON = defineSkeleton(BONES.map((name) => ({ name, parent: null, at: [0, 0, 0] })));
@@ -111,7 +112,8 @@ export function sampleGnomon(tr, e, env) {
     if (on) layAlong(P, BI[`arm${k}`], W.armX, W.armY, W.armZ, Q.x, Q.y, Q.z, env, bx, by, gz, S, Math.max(.02, Q.k)); else lay(P, BI[`arm${k}`], 1, 0, 0, 0, 1, 0, 0, 0, 1, env.x, env.y, gz, GONE); }
   lay(P, BI.plinth, 1, 0, 0, 0, 1, 0, 0, 0, 1, env.x, env.y, gz, S);
   // the hand: facing the blade, palm down
-  { const H = W.hand; if (H.k > .01 && !dead) layUp(P, BI.hand, H.yaw, X(H.x), Y(H.y), gz + H.z * S, S); else lay(P, BI.hand, 1, 0, 0, 0, 1, 0, 0, 0, 1, env.x, env.y, gz + 40, GONE); }
+  { const H = W.hand; if (H.k > .01 && !dead) { const C = GNOMON_CV.hand, k = clamp01(H.k), d = k * k * (3 - 2 * k), fall = U.hand.alt * (1 - d), sw = H.up > 0 ? 0 : C.swoop * (1 - d); // its fall shortened to this camera's sky, and swung in over the blade
+    layUp(P, BI.hand, H.yaw, X(H.x + (W.x - H.x) * sw), Y(H.y + (W.y - H.y) * sw), gz + (H.z - fall + fall * C.alt / U.hand.alt) * S, S); } else lay(P, BI.hand, 1, 0, 0, 0, 1, 0, 0, 0, 1, env.x, env.y, gz + 40, GONE); }
   const hide = !!(e.retreating || e.fleeTo);
   for (let i = 0; i < STONES; i++) { const q = W.stones[i], a = Math.atan2(q.y - W.y, q.x - W.x), c = Math.cos(a), s = Math.sin(a), lean = q.broken ? .5 : 0, cl = Math.cos(lean), sl = Math.sin(lean), big = q.broken ? 1 : q.hour ? GNOMON_CV.hourScale : q.flare ? GNOMON_CV.flareScale : 1;
     // its face (f) looks out from the dial; broken, it is sunk and leans outward

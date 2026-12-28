@@ -454,28 +454,31 @@ function drawBoulder(ctx, x, y, r, spin, lw) {
 // ---------------------------------------------------------------- the Undercroft: over the whole view while she is inside it (both views)
 // A red-lit chamber: dark red walls, pipes and a grated floor, a hanging lamp, the keepers' tall silhouettes with long blades either side,
 // her silhouette in the middle; each blade's cut a hot red slash across her; the prompt to dodge out and the time left. Fades in and out.
+// Its stage: the grated floor starts `floor` down the view (`tallFloor` in a portrait view taller than `tall` x its width, so the figures stand
+// clear of the touch controls along the bottom).
+export const KEEL_INSIDE_VIEW = Object.freeze({ floor: .78, tallFloor: .6, tall: 1.2 });
 const INSIDE_KEEPERS = Object.freeze([[-.34, .92, -1], [.32, .98, 1], [-.18, .7, 1]].map(Object.freeze));
 export function drawKeelInside(ctx, g, w, h, now) {
   let e = null; for (const q of g?.enemies || []) if (isKeel(q) && (Number(q.keelInside) || 0) > .01) { e = q; break; } if (!e) return false;
-  const k = clamp01(Number(e.keelInside) || 0), quiet = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), t = quiet ? 0 : now / 1000, cx = w / 2, cy = h * .52, u = Math.min(w, h);
+  const k = clamp01(Number(e.keelInside) || 0), tall = h > w * KEEL_INSIDE_VIEW.tall, FLOOR = tall ? KEEL_INSIDE_VIEW.tallFloor : KEEL_INSIDE_VIEW.floor, BASE = FLOOR + .02, quiet = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), t = quiet ? 0 : now / 1000, cx = w / 2, cy = h * .52, u = Math.min(w, h);
   ctx.save(); ctx.globalAlpha *= k;
   ctx.fillStyle = A.chamber; ctx.fillRect(0, 0, w, h);
   // the lamp's light, in rings
   for (let i = 5; i >= 1; i--) { ctx.fillStyle = ramp(RED_A, .12 + .05 * (5 - i)); ctx.beginPath(); ctx.ellipse(cx, cy - u * .05, u * .14 * i, u * .11 * i, 0, 0, TAU); ctx.fill(); }
   // the walls: ribs and pipes, the grated floor
-  ctx.fillStyle = DARK_A[8]; for (let i = 0; i < 6; i++) { const x = (i + .5) / 6 * w, ww = u * .035; ctx.fillRect(x - ww / 2, 0, ww, h * .78); }
+  ctx.fillStyle = DARK_A[8]; for (let i = 0; i < 6; i++) { const x = (i + .5) / 6 * w, ww = u * .035; ctx.fillRect(x - ww / 2, 0, ww, h * FLOOR); }
   ctx.strokeStyle = HOT_A[3]; ctx.lineWidth = Math.max(2, u * .012); ctx.beginPath(); ctx.moveTo(0, h * .2); ctx.lineTo(w, h * .16); ctx.moveTo(0, h * .26); ctx.lineTo(w, h * .23); ctx.stroke();
-  ctx.fillStyle = DARK_A[9]; ctx.fillRect(0, h * .78, w, h * .22); ctx.strokeStyle = RED_A[5]; ctx.lineWidth = 1; for (let i = 0; i <= 16; i++) { const x = i / 16 * w; ctx.beginPath(); ctx.moveTo(x, h * .78); ctx.lineTo(cx + (x - cx) * 1.6, h); ctx.stroke(); }
+  ctx.fillStyle = DARK_A[9]; ctx.fillRect(0, h * FLOOR, w, h * .22); ctx.strokeStyle = RED_A[5]; ctx.lineWidth = 1; for (let i = 0; i <= 16; i++) { const x = i / 16 * w; ctx.beginPath(); ctx.moveTo(x, h * FLOOR); ctx.lineTo(cx + (x - cx) * 1.6, h); ctx.stroke(); }
   ctx.fillStyle = A.chamberHot; ctx.beginPath(); ctx.arc(cx, h * .06, u * .025, 0, TAU); ctx.fill(); ctx.strokeStyle = A.silhouette; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h * .05); ctx.stroke();
   // the keepers: tall, hooded, a long blade raised; the one cutting now swings
   const slashT = Number(e.keelSlashT) || 9, slashN = Number(e.keelSlashN) || 0, cut = slashT < .3 ? 1 - slashT / .3 : 0;
-  for (let i = 0; i < INSIDE_KEEPERS.length; i++) { const Kp = INSIDE_KEEPERS[i], x = cx + Kp[0] * w, base = h * .8, hh = u * .42 * Kp[1], side = Kp[2], swing = (slashN % INSIDE_KEEPERS.length === i ? cut : 0);
+  for (let i = 0; i < INSIDE_KEEPERS.length; i++) { const Kp = INSIDE_KEEPERS[i], x = cx + Kp[0] * w, base = h * BASE, hh = u * .42 * Kp[1], side = Kp[2], swing = (slashN % INSIDE_KEEPERS.length === i ? cut : 0);
     ctx.fillStyle = A.silhouette; ctx.beginPath(); ctx.moveTo(x - hh * .16, base); ctx.lineTo(x - hh * .1, base - hh * .72); ctx.arc(x, base - hh * .8, hh * .11, Math.PI, 0); ctx.lineTo(x + hh * .1, base - hh * .72); ctx.lineTo(x + hh * .16, base); ctx.closePath(); ctx.fill();
     ctx.fillStyle = A.chamberHot; ctx.fillRect(x - hh * .04 + side * hh * .02, base - hh * .82, hh * .05, hh * .015);
     const a = -side * (1.9 - 1.6 * swing) - Math.PI / 2 * (1 - side) * 0, hx = x + side * hh * .12, hy = base - hh * .6; ctx.strokeStyle = A.silhouette; ctx.lineWidth = Math.max(2, hh * .04); ctx.beginPath(); ctx.moveTo(x, base - hh * .65); ctx.lineTo(hx, hy); ctx.stroke();
     ctx.strokeStyle = swing > 0 ? A.chamberHot : "#3a0a0c"; ctx.lineWidth = Math.max(1.5, hh * .022); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.cos(a + Math.PI / 2 * side) * hh * .55, hy + Math.sin(a + Math.PI / 2 * side) * hh * .55); ctx.stroke(); }
   // her: a cloaked silhouette braced in the middle, her blade up, rimmed in red
-  const hs = u * .28, bx = cx, by = h * .8; ctx.strokeStyle = A.chamberHot; ctx.lineWidth = 3; ctx.fillStyle = A.silhouette;
+  const hs = u * .28, bx = cx, by = h * BASE; ctx.strokeStyle = A.chamberHot; ctx.lineWidth = 3; ctx.fillStyle = A.silhouette;
   ctx.beginPath(); ctx.arc(bx, by - hs * .86, hs * .1, 0, TAU); ctx.moveTo(bx - hs * .16, by - hs * .74); ctx.lineTo(bx + hs * .16, by - hs * .74); ctx.lineTo(bx + hs * .24, by - hs * .2); ctx.lineTo(bx + hs * .3, by); ctx.lineTo(bx + hs * .07, by); ctx.lineTo(bx, by - hs * .25); ctx.lineTo(bx - hs * .07, by); ctx.lineTo(bx - hs * .34, by); ctx.lineTo(bx - hs * .26, by - hs * .22); ctx.closePath(); ctx.stroke(); ctx.fill();
   ctx.strokeStyle = A.chamberHot; ctx.lineWidth = Math.max(3, hs * .045); ctx.beginPath(); ctx.moveTo(bx + hs * .14, by - hs * .58); ctx.lineTo(bx + hs * .52, by - hs * 1.02); ctx.stroke(); ctx.strokeStyle = A.silhouette; ctx.lineWidth = Math.max(2, hs * .025); ctx.stroke();
   // the cut: a hot slash across her
