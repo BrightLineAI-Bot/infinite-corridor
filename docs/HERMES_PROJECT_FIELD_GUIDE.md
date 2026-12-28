@@ -8,6 +8,12 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1505 — No struggle prompts; a smaller Unfolder
+
+**CODE:** Player-facing messages and move text that told her to struggle, mash, or press attack/dodge to escape a hold are gone. The affected text is in game.ts (the Psychic Crystal grab), monster-pack, crown-hookwing, belfry, earth-apato, bruisers, great-octopus, mire-croc, iron-croc, land-crab, mimic-eye, lodestar-keel (and the "DODGE TO BREAK OUT" banner in lodestar-keel-render) and beast-passive-run. The Unfolder's size data in unfolder.ts is ×0.9: face 3.5 → 3.15, radius 1.44, crown half 1.575, Theorem grid 8.1, bounce reach 1.17, fly standoff 3.78, and move ranges ×0.9. Both views draw from `face`.
+
+**BOUNDARY:** Text and size data only. Every hold, mash count and escape works as before, and the Unfolder's health, damage and altitudes are unchanged. No save, generation or schema change.
+
 ## Release 1503 — Stormwheel hailstones become glass; the Sidelong's struggle prompt removed
 
 **CODE (hailstones):** `close-view-beast-stormwheel.ts STORMWHEEL_CV.hailGem` (cut and cutLow as z/radius of the stone's size, rows and rowsLow, seg full 6 / balanced 6 / low 5, tip .34, phase .4, edges {z [0, .7], w .11, lift 1.04}, glint .36). Each hailstone's lit edges (girdle rim; table rim on full and balanced; channel 1, `heartLight`) and, on full and balanced, an eight-faced white glint (`glint`) are opaque; its glass facets are laid past the core mark with the Hailheart's (`gemFacets`, now taking rows, a turn `xf` and a phase; `gemStrip` takes the cut's radius and `xf`; `cutRadius`, `hailTurn`), so the beast renderer's glass pass (`close-view-beast-gl.ts`) draws them blended at the frame's `glass`, far faces first. Standard View: `stormwheel-render.ts STORMWHEEL_VIEW.hail` {body .18, glass .55, table .3, edge .6, rim .9}: `drawHail` paints a faint body, half-clear facets, a clearest table, white cut lines and a pale rim, and keeps its glint.
