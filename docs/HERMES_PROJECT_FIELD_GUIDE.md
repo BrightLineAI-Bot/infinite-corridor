@@ -16,7 +16,12 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 - the Errata (`errata*.ts`, `page-swarm.ts`; home keep country, hamlets and Pentagons): a morph-target page swarm, adding Page Whirlwind, Kindled Leaves, Paste (`errataPasteBlocks`) and Page Blade.
 - the Sidelong (`sidelong*.ts`, `close-view-beast-sidelong.ts`; home the fens, the mire and the deep woods): six arms, a body that lies open, and a 40-bone Close View rig.
 
-Each boss has a one-line hooks module in `game.ts`, its Echo in `echoes.ts` and its material in `boss-skins.ts` BOSS_MATERIALS. Its Boss Forge recipes stay `later`.
+Each boss has a one-line hooks module in `game.ts`, its Echo in `echoes.ts` and its material in `boss-skins.ts` BOSS_MATERIALS. Its Boss Forge recipes stay `later`. The AAA polish pass is presentation only:
+- the Gnomon's dial is clipped to its ground (`GNOMON_DIAL_MASK`);
+- `BEAST_TARGET` carries the camera, as `camX`/`camY` for the Keel's fade and as `cx`/`cy`/`cz` for the Stormwheel Hailheart's blended glass pass in `close-view-beast-gl.ts`;
+- the Sidelong's arms are rounder;
+- the Kitefather and the Wallwright get their own passes (`kiteBarY`, the Bite's lift);
+- main.ts's arrival banner names the creature with `researchName`, falling back to the spaced kind.
 
 **BOUNDARY:** Pool version 3 and below never see a joined member and claim byte-identically to release 1492 (golden digests in `tests/world-bosses-helpers.ts`). On version 4, every section no boss takes goes to version 3's beast. A save on version 2 or 3 moves to 4 on load, keeping its claims, retreats, cooldowns and met and slain records. The bosses have chance 0, so encounter pacing's total is untouched. Per 1000 sections a boss is met about 23–25 times at home and about 3.3 elsewhere (an ordinary beast: about 6.9). Ground checks run only on claimed sections. Saves stay additive at schema 14.
 
