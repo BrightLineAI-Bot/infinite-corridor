@@ -46,6 +46,8 @@ import { ERRATA_ATTACKS, ERRATA_MOVES, ERRATA_KIND } from "./errata.ts"; // the 
 import { errataFrame, installErrataKit, resetErrataRuntime, errataPoseDefaults } from "./errata-moves.ts"; // its runtime: its own frame, never the shared brain
 import { STORMWHEEL_ATTACKS, STORMWHEEL_MOVES, STORMWHEEL_KIND } from "./stormwheel.ts"; // the Stormwheel (2026-12-28; the catalogue's W2)
 import { stormwheelFrame, installStormwheelKit, resetStormwheelRuntime, stormwheelPoseDefaults } from "./stormwheel-moves.ts"; // its runtime: its own frame, never the shared brain
+import { SIDELONG_ATTACKS, SIDELONG_MOVES, SIDELONG_KIND } from "./sidelong.ts"; // the Sidelong (2026-12-28; the catalogue's W5)
+import { sidelongFrame, installSidelongKit, resetSidelongRuntime, sidelongPoseDefaults } from "./sidelong-moves.ts"; // its runtime: its own frame, never the shared brain
 import { OCTO_ATTACKS, OCTO_MOVES, OCTO_NAME } from "./great-octopus.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
 export { OCTO_KIND as AEROMANTLE_KIND } from "./great-octopus.ts"; // its kind, for modules that name it by this word (bestiary-lore.ts)
 import { OCTO_START, OCTO_RUN, installOctopusKit, octoFrame, octoTick, octoCan, octoVector, resetOctoRuntime, octoPoseDefaults, octoEndAttack } from "./octopus-moves.ts"; // its runtime
@@ -420,6 +422,7 @@ export const ATTACK_MODULES = {
   ...KEEL_ATTACKS, // the Lodestar Keel (lodestar-keel.ts; its own frame runs them: lodestar-keel-moves.ts)
   ...ERRATA_ATTACKS, // the Errata (errata.ts; its own frame runs them: errata-moves.ts)
   ...STORMWHEEL_ATTACKS, // the Stormwheel (stormwheel.ts; its own frame runs them: stormwheel-moves.ts)
+  ...SIDELONG_ATTACKS, // the Sidelong (sidelong.ts; its own frame runs them: sidelong-moves.ts)
   ...OCTO_ATTACKS, // the Aeromantle (great-octopus.ts; every other number is in OCTO)
   ...LEMUR_ATTACKS, // the lemurs (lemurs.ts; every other number is in LEMUR)
   ...ANGEL_ATTACKS, // the Skylands' angels (sky-angels.ts; every other number is in SKY_ANGELS)
@@ -1510,7 +1513,15 @@ export const MONSTER_PACK = {
     palette: ["#1d1b22", "#3a3540", "#ffcf6a", "#fff3cf"], render: "gnomon", tags: ["beast", "construct"],
     lore: "A sundial the size of a tower: a black blade of stone leaning out of a ring of dial-marks, twelve squat hour stones standing round it, and circling it, low and fierce, a small sun it holds captive. Its shadow is the weapon. It sweeps the ground like the hand of a clock, and whoever lingers in it is counted: five, and the dark bites. It slams its blade down along its own shadow, calls the sun overhead to burn its foot clear, and hides it behind the blade to bring a midnight with one keyhole of light. Struck, its sun flinches and the clock stops; hurt badly, a second sun tears free and turns the other way.",
   },
-
+  // The Sidelong (2026-12-28; sidelong.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.sidelong), never an ordinary creature
+  // (prototypeOnly, unique); its Echo, Corner of the Eye, is its world-beast id's (echoes.ts ECHOES.sidelong), not the pack's.
+  sidelong: {
+    id: "sidelong", prototypeOnly: true, noEcho: true, name: "The Sidelong", epithet: "The Edge of Your Sight", unique: true,
+    stats: [420, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "walk", brain: "weeping",
+    attacks: [...SIDELONG_MOVES], bossAttacks: [],
+    palette: ["#5d6260", "#2c302f", "#7d8a63", "#e9f0ff"], render: "sidelong", tags: ["beast", "spirit"],
+    lore: "A thing of the fens that lives at the edge of your sight. It is thin and very tall, grey as wet bark, folded over like a heron asleep, with no eyes in its long smooth head and four arms longer than anything should have, each in six joints. It keeps just behind whoever it follows, and walks when they walk, one beat late. Look at it and it will not move; hold it in your sight and it shrieks and is gone, and is behind you again. Its arms come in from where you are not looking. Hurt it, they say, only by turning in time.",
+  },
   pachy: {
     id: "pachy", name: "The Pachydomus", epithet: "The Dome That Waits", unique: true,
     stats: [360, 18, 0], form: { scale: 1.8 }, sizeClass: "huge", movement: "walk", brain: "restless",
@@ -1685,6 +1696,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === KEEL_KIND ? keelPoseDefaults() : {}),
     ...(kind === ERRATA_KIND ? errataPoseDefaults() : {}),
     ...(kind === STORMWHEEL_KIND ? stormwheelPoseDefaults() : {}),
+    ...(kind === SIDELONG_KIND ? sidelongPoseDefaults() : {}),
     ...(kind === "greatOctopus" ? octoPoseDefaults() : {}),
     ...(kind === "lemur" ? lemurPoseDefaults() : {}),
     ...(kind === "sunTitan" ? sunPoseDefaults() : {}),
@@ -1757,6 +1769,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === GNOMON_KIND) resetGnomonRuntime(enemy); // the Gnomon: no move or bite resumes; Umbra spent; its broken stones and Two Suns are kept
   if (enemy.kind === ERRATA_KIND) resetErrataRuntime(enemy); // the Errata: no move resumes; its marks and ink go, the Mark fades; its Rewrites and Marginalia stay
   if (enemy.kind === KEEL_KIND) resetKeelRuntime(enemy); // the Lodestar Keel: no move resumes; it hangs and drifts; its boulders, thorns and marks go; the slope rights itself
+  if (enemy.kind === SIDELONG_KIND) resetSidelongRuntime(enemy); // the Sidelong: no move, hold, shriek or flight resumes; the caught clock is spent; Both Edges from its health
   if (enemy.kind === BELFRY_KIND) resetBelfryRuntime(enemy); // the Wandering Belfry: no move or hold resumes; its rings, bolts and stones go; its broken parts are kept
   if (enemy.kind === SKY_WHALE_KIND) resetWhaleRuntime(enemy); // Thunderbelly: no move resumes; it cruises (a sag climbs out); rockets, bombs and clouds carry on
   if (enemy.kind === "kingCobra") resetCobraRuntime(enemy); // the King Cobra: no move or hazard resumes; whatever it held is let go
@@ -5929,6 +5942,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === GNOMON_KIND && gnomonFrame(e, s, w)) return; // the Gnomon: its suns, shadow, Umbra, moves and pools, all its own (gnomon-moves.ts); a retreat goes on to fleeStep
   if (e.kind === ERRATA_KIND && errataFrame(e, s, w)) return; // the Errata: its swarm, page, moves and pools, all its own (errata-moves.ts); a retreat scatters it (fleeStep fades it)
   if (e.kind === KEEL_KIND && keelFrame(e, s, w)) return; // the Lodestar Keel: its drift, slope, moves and pools, all its own (lodestar-keel-moves.ts); a retreat goes on to fleeStep
+  if (e.kind === SIDELONG_KIND && sidelongFrame(e, s, w)) return; // the Sidelong: its seen test, glide, caught clock, moves and pools, all its own (sidelong-moves.ts); a retreat goes on to fleeStep
   if (e.kind === BELFRY_KIND && belfryFrame(e, s, w)) return; // the Wandering Belfry: its walk, parts, moves and pools, all its own (belfry-moves.ts); a retreat goes on to fleeStep
   if (e.kind === SKY_WHALE_KIND && whaleFrame(e, s, w)) return; // Thunderbelly: its flight, panels, moves and pools, all its own (sky-whale-moves.ts); a retreat goes on to fleeStep
   if (e.kind === "greatOctopus" && octoFrame(e, s, w)) return; // the Aeromantle: its medium, altitude, pools, the hold's guard, the hatch entry (octopus-moves.ts)
@@ -6894,6 +6908,7 @@ installGnomonKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the G
 installBelfryKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Wandering Belfry (belfry-moves.ts) likewise
 installErrataKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Errata (errata-moves.ts) likewise
 installKeelKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Lodestar Keel (lodestar-keel-moves.ts) likewise
+installSidelongKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Sidelong (sidelong-moves.ts) likewise
 installBruiserKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Foundry Bailiffs (bruiser-moves.ts) likewise
 installOctopusKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Aeromantle (octopus-moves.ts) likewise
 installSunKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, attackReady, availableAttacks, bossPoise: (e, s, w) => bossPoiseOf(e) ? bossPoise(e, s, w) : false }); // the Sun Titan's module (sun-titan.ts) likewise, with its own pick // the King Cobra's module (king-cobra.ts) likewise

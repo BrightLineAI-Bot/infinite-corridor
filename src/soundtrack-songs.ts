@@ -1413,6 +1413,29 @@ BOSS_SONGS.eyeOfTheWheel = {
   dark: { shade: .3, sub: .7, lurch: "X.....X.........", drop: 1, shadow: [2] },
   mix: { bed: .8, groove: .95, motion: .85, lead: .9 }, echo: .3, reverb: .75,
 };
+// The Sidelong (2026-12-28; the catalogue's W5): the thing at the edge of your sight. D Aeolian at a stalking 76: a dulcimer picks a
+// figure that keeps stopping a beat short, a frame drum answers each tom one step late (its footfalls echoing hers), the cello creeps a
+// four-note line and the celesta glints high and thin over it, never resolving. Understated: a shadow a half-step over the chords, two
+// drone voices beating, held notes that sag, soft hits skipped (the step you thought you heard), an "oo" choir.
+BOSS_SONGS.edgeOfSight = {
+  id: "edgeOfSight", name: "The Edge of Your Sight", mood: "something always just behind you, stepping when you step",
+  bpm: 76, swing: .08, root: 50, mode: "aeolian", leadOct: 0, pedal: true, boss: true, intensityFloor: .45,
+  pad: "choir", arp: "dulcimer", leads: ["cello", "celesta", "cello", "strings"], arpOct: 1,
+  chords: ["1", "6", "1", "7", "4", "6", "5", "1"],
+  bass: { calm: [[0, "R", 8], [8, "R", 8]], combat: [[0, "R", 3], [3, "R", 3], [8, "5", 4], [12, "R", 4]] },
+  drums: { calm: { tom: "o...............", frame: ".x.............." }, combat: { tom: "o.......o.......", frame: ".x.......x......", timp: "X..............." }, drive: { tom: "o...o...o...o...", frame: ".x...x...x...x..", timp: "X.......X......." } },
+  arps: { calm: "0...2...1.......", busy: "0.2.1...0.2.1..." },
+  motifs: {
+    a: [[0, 0, 4], [4, 1, 2], [6, 0, 2], [8, 2, 8], [16, 2, 16]],
+    a2: [[0, 2, 4], [4, 3, 2], [6, 2, 2], [8, 1, 8], [16, 0, 16]],
+    b: [[0, 4, 6], [6, 3, 2], [8, 3, 8], [16, 2, 8], [24, 2, 8]],
+    c: [[0, 4, 4], [4, 5, 4], [8, 1, 4], [12, 1, 4], [16, 0, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dark: { shade: .55, sub: .8, shadow: [1], beat: .8, sag: .35, skip: .25, vowel: "oo" },
+  mix: { bed: .9, groove: .75, motion: .55, lead: .85 }, echo: .55, reverb: .85,
+};
 // The Aeromantle (Tim, 2026-12-18: the same brief; "slithering, eerie and grand"): C# Phrygian. Low strings churn a 3+3+2 figure, a cello
 // crawls the melody up and down by half and whole steps, the choir and a trembling string pad open out grandly over it, and a dulcimer
 // turns like water. Understated: a shadow a half-step over each chord, two drone voices beating, held notes that sag, an "oh" choir.
@@ -1832,6 +1855,8 @@ export const LINER_NOTES = [
     story: "A mountain hangs upside down over you and the ground is no longer level. A dulcimer swings back and forth across each chord like a pendulum looking for down, the strings lean on a long line that slides a step and slides back, and a cello and a horn answer with slow falling figures. The drums land like the whole mountain coming down, and just before each phrase closes the music holds its breath, the way you do before the slope tips." },
   { id: "unreadPages", beast: "The Errata", title: "Corrections", moment: "Torn pages blowing against the wind, gathering into a hand", feel: "urgent", menace: "understated",
     story: "A book being read too fast. A harpsichord riffles like pages flicking past, and a celesta plays a little phrase, then plays it again with one note corrected, and again, never quite satisfied. Strings and a soft choir hold the chord underneath like the spine of the book. The drums are only brushes on paper, and under every chord one low note is held a moment too long, the one true page hiding somewhere in the storm." },
+  { id: "edgeOfSight", beast: "The Sidelong", title: "The Edge of Your Sight", moment: "Something standing just where you are not looking", feel: "awe", menace: "understated",
+    story: "Music that is always a step behind. A dulcimer picks out a figure that stops a beat too soon, and every time the tom falls a frame drum answers it a moment late, like footsteps that are not yours. A cello creeps along four notes and a celesta glints high over it, and nothing ever quite comes home. Under it a voice hums a half step wrong, and now and then a beat you were sure you heard is not there." },
   { id: "farAboveTheTide", beast: "The Aeromantle", title: "Ink and Ether", moment: "The great octopus crawling up out of the unknown", feel: "awe", menace: "understated",
     story: "Something vast and many-armed, and nobody's map has it. Low strings churn in an uneven three-three-two, a cello crawls the tune up and down by half steps, and a choir and a trembling string pad open out grandly above it. A note always hides a half step above each chord, two low voices beat slowly against each other, and the long notes sag, as if the music cannot quite keep its shape." },
   { id: "farAboveTheTideSea", beast: "The Aeromantle", title: "Ink and Ether (Undertow)", moment: "The Aeromantle swimming, a shape under the water", feel: "awe", menace: "understated",

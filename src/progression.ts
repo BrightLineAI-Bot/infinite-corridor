@@ -395,6 +395,8 @@ const ECHO_HINTS = {
   errata: "Erratum: once every twenty seconds a blow that would fell you is struck out; you stand at 1 health, pushed clear.",
   // The Lodestar Keel (2026-12-28; lodestar-keel.ts LODESTONE): its first fall.
   lodestarKeel: "Lodestone: every fifth hit you land pulls the foes round the one you struck a tile toward it.",
+  // The Sidelong (2026-12-28; sidelong.ts CORNER_EYE): its first fall.
+  sidelong: "Corner of the Eye: foes behind you are marked at the edge; a first blow on an unaware foe deals 25% more.",
   // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): its first fall.
   greatOctopus: "Eight Minds: weapons, tools and skills also read your highest stat at 60%, when that is more.",
   // The Boss Echoes (2026-12-27; echoes.ts BOSS_ECHO): each its boss's first kill.

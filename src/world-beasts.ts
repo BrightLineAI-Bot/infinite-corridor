@@ -19,6 +19,7 @@ import { ERRATA_PROFILE, ERRATA_APERTURE, ERRATA_POOL } from "./errata.ts"; // t
 import { hamletSection } from "./settlements.ts";
 import { pentagonCentre, pentagonAt } from "./pentagon.ts";
 import { STORMWHEEL_PROFILE, STORMWHEEL_APERTURE, STORMWHEEL_POOL } from "./stormwheel.ts"; // the Stormwheel (2026-12-28; the catalogue's W2)
+import { SIDELONG_PROFILE, SIDELONG_APERTURE, SIDELONG_POOL, SIDELONG_POOL_VERSION } from "./sidelong.ts"; // the Sidelong (2026-12-28; the catalogue's W5)
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -322,6 +323,9 @@ export const WORLD_BEASTS = {
   // The Stormwheel (2026-12-28; stormwheel.ts): chance 0, a joined member of the pool from POOL version 6 (STORMWHEEL_POOL.from), on the
   // Snowpeak Range, the Shattered Coast and the open plains only. Listed last. It flies home over everything to the mountains; never passing.
   stormwheel: STORMWHEEL_PROFILE,
+  // The Sidelong (2026-12-28; sidelong.ts): chance 0, a joined member of the pool from POOL version SIDELONG_POOL_VERSION (POOL_JOIN below),
+  // on the Stalker's ground only (the Blight Mire, the Sunken Fen and the deep woods). Listed last. It fades home to the Blight Mire; never passing.
+  sidelong: SIDELONG_PROFILE,
 };
 export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
 // The dinosaurs' roaming (Tim, 2026-11-28: "make the dinosaurs incredibly rare in the inner ring, and then in the far out they can be
@@ -443,7 +447,7 @@ export function poolClaim(save, rx, ry, free, ground = () => true, v = poolVersi
   const open = here.filter((id) => free(id) && (!POOL_JOIN_IDS.includes(id) || poolJoinGround(save, id, rx, ry))), base = open.filter((id) => !POOL_LATE.includes(id) && !POOL_FRESH_IDS.includes(id) && !POOL_JOIN_IDS.includes(id)); // a joined member only on its own ground
   // the dinosaurs take no boost of their own (Tim, 2026-12-27: "the boost should leave the dinosaurs out"): each is weighted at the others'
   // mean boost in this pick, so their share of meetings is exactly version 1's, never raised by being rarely met and never lowered
-  let others = 0, count = 0; for (const id of open) if (!isDinoRoamer(id) && (roam || !POOL_FRESH_IDS.includes(id))) { others += rotationBoost(save, id, v); count++; } const dinoBoost = count ? others / count : 1;
+  let others = 0, count = 0; for (const id of open) if (!isDinoRoamer(id) && !POOL_JOIN[id] && (roam || !POOL_FRESH_IDS.includes(id))) { others += rotationBoost(save, id, v); count++; } const dinoBoost = count ? others / count : 1;
   const weight = (id) => isDinoRoamer(id) && v >= POOL.rotation.from ? poolWeight(id, rx, ry) * dinoBoost : poolPickWeight(save, id, rx, ry, v);
   let sum = 0; for (const id of base) sum += weight(id);
   let pick = null; if (sum > 0) { let k = poolPickRoll(save, rx, ry) * sum; for (const id of base) { k -= weight(id); if (k < 0) { pick = id; break; } } pick ||= base[base.length - 1]; }
@@ -982,7 +986,7 @@ function fleeSpawn(save, here, rx, ry) {
 // rollout... the void walker... at any level starting at aperture 3... and the crystal... at aperture 8, you can see the
 // questing beast"). The Aperture tier (items.ts APERTURE_BANDS; tier 3 is the Resonant band) a new meeting needs. A beast
 // already met (active, retreating or tracked) is never withdrawn by this.
-export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */, machineQueen: 8 /* the Machine Queen, as the Crimson Tyrant */, kingCobra: 8 /* the King Cobra, as the Machine Queen */, sunTitan: 8 /* the Sun Titan, as the King Cobra */, mimicEye: 8 /* the Mimic Eye, as the King Cobra */, skyWhale: SKY_WHALE_APERTURE /* Thunderbelly, as the Lightning Giant */, greatOctopus: 3 /* the Aeromantle: the Foundry Bailiffs' class, at the Stalker's tier (stalker.ts STALKER.unlockTier) */, unfolder: UNFOLDER_APERTURE /* the Unfolder: the Machine Queen's */, belfry: BELFRY_APERTURE /* the Wandering Belfry: the Astral Worm's tier */, gnomon: GNOMON_APERTURE /* the Gnomon (2026-12-28): the catalogue's tier 8 */, lodestarKeel: KEEL_APERTURE /* the Lodestar Keel (2026-12-28): the catalogue's tier 8 */, errata: ERRATA_APERTURE /* the Errata (2026-12-28): the catalogue's tier 8 */, stormwheel: STORMWHEEL_APERTURE /* the Stormwheel (2026-12-28): the catalogue's tier 7 */ };
+export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */, machineQueen: 8 /* the Machine Queen, as the Crimson Tyrant */, kingCobra: 8 /* the King Cobra, as the Machine Queen */, sunTitan: 8 /* the Sun Titan, as the King Cobra */, mimicEye: 8 /* the Mimic Eye, as the King Cobra */, skyWhale: SKY_WHALE_APERTURE /* Thunderbelly, as the Lightning Giant */, greatOctopus: 3 /* the Aeromantle: the Foundry Bailiffs' class, at the Stalker's tier (stalker.ts STALKER.unlockTier) */, unfolder: UNFOLDER_APERTURE /* the Unfolder: the Machine Queen's */, belfry: BELFRY_APERTURE /* the Wandering Belfry: the Astral Worm's tier */, gnomon: GNOMON_APERTURE /* the Gnomon (2026-12-28): the catalogue's tier 8 */, lodestarKeel: KEEL_APERTURE /* the Lodestar Keel (2026-12-28): the catalogue's tier 8 */, errata: ERRATA_APERTURE /* the Errata (2026-12-28): the catalogue's tier 8 */, stormwheel: STORMWHEEL_APERTURE /* the Stormwheel (2026-12-28): the catalogue's tier 7 */, sidelong: SIDELONG_APERTURE /* the Sidelong (2026-12-28): the catalogue's tier 7 */ };
 export const beastUnlocked = (save, id) => apertureTier(save?.perception?.aperture || 0) >= (BEAST_APERTURE[id] ?? 0);
 // Release 567 (Tim: "I have never... seen the tremor worm yet"): a beast held its section until it was killed or had beaten
 // the Wayfarer, so one that claimed a section the Wayfarer only passed through waited there for good, and never met them
@@ -1048,7 +1052,7 @@ export function worldBeastFor(save, map, rx, ry) {
 // - only a beast that is free: not holding, hunting or retreating anywhere, and not cooling down after its last hunt (it cannot be
 //   seen in two places, nor walk by just after it died).
 // Which beast, which way and whether one passes are still fixed by the seed, the section and the explored count.
-export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
+export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "sidelong"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
 export function passingBeastFor(save, map, rx, ry, explored = 0) {
   if (!map || map.settlement || map.tiles?.length !== 1024 || Math.abs(rx) + Math.abs(ry) < PASSING.minDepth) return null;
   if (PASSING.ready && !encounterReady(save) || PASSING.once && ensureBeastGap(save).passed) return null; // sightings (2026-11-11)

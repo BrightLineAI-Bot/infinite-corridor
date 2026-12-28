@@ -225,6 +225,7 @@ import { helmetMaterialDrop } from "./boss-helmets.ts"; // the boss helmets' mat
 import { bossMaterialDrop } from "./boss-skins.ts"; // boss materials on every kill, for the crafted armour skins (2026-12-27)
 import { stormwheelSwing, stormwheelTick, stormwheelDodge, stormwheelWard } from "./stormwheel-hooks.ts"; // the Stormwheel (2026-12-28): its hooks, thin, one line each
 import { gnomonSwing, gnomonTick, gnomonBoost } from "./gnomon-hooks.ts"; // the Gnomon (2026-12-28): its hooks, thin, one line each
+import { sidelongSwing, sidelongTick, sidelongGrabInput } from "./sidelong-hooks.ts"; // the Sidelong (2026-12-28): its hooks, thin, one line each
 import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.ts"; // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
 import { BELFRY_GROVE, isBelfryGroveId, parseBelfryGroveId, generateBelfryGroveFloor, generateBelfryGroveAnnex, generateBelfryShrine } from "./belfry-grove.ts"; // the Hollow Grove inside the fallen Belfry (2026-12-27)
 import { restBelfryHulk, layBelfryHulks, groveShrineState, belfryGroveWays, belfryGroveCleared, belfryGroveAct, belfryGroveScale } from "./belfry-grove-hooks.ts"; // its hooks, one line each // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
@@ -12485,6 +12486,7 @@ export class Game {
   primaryAttack(now = 0, _direction = null, echo = null) {
     if (!echo) stormwheelSwing(this, now); // the Stormwheel: a swing in reach of a hailstone cracks it (stormwheel-hooks.ts)
     if (!echo) gnomonSwing(this, now); // the Gnomon: a swing in reach of its sun or an hour stone strikes it (gnomon-hooks.ts)
+    if (!echo) sidelongSwing(this, now); // the Sidelong: a swing in reach of an arm lying out strikes it; in reach of its false image, bursts it (sidelong-hooks.ts)
     if (!echo && !this.greatbowEquipped() && !this.moonbeamEquipped()) unfolderBounce(this, now); // the Unfolder shut: a melee blow rings off it and staggers her (unfolder-hooks.ts)
     if (echo || this._shadowArrive || !this.pactOn(now)) return this.primaryAttackCore(now, _direction, echo);
     if (!this.pactAfford(now)) return [];
@@ -15821,6 +15823,7 @@ export class Game {
     crocGrabInput(this, input, now); // the crocodiles' grabs: mash attack or dodge to break free (croc-hooks.ts)
     octoGrabInput(this, input, now); // the Aeromantle's Embrace: mash to break free, no prompt (octopus-hooks.ts)
     bruiserGrabInput(this, input, now); // the Foundry Bailiffs' Seize: mash to break free; swatted along the relay, presses do nothing (bruiser-hooks.ts)
+    sidelongGrabInput(this, input, now); // the Sidelong's Two-Handed Grasp: mash attack or dodge to tear free (sidelong-hooks.ts)
     belfryGrabInput(this, input, now); // the Wandering Belfry's Bell Chamber: mash attack or dodge to break out (belfry-hooks.ts)
     crabGrabInput(this, input, now); // the Land Crab's grabs: mash attack or dodge to slip free (land-crab-hooks.ts)
     cobraGrabInput(this, input, now); // the King Cobra's Swallow and Coil: mash attack or dodge to shorten the hold (king-cobra-hooks.ts)
@@ -16406,6 +16409,7 @@ export class Game {
     skyWhaleTick(this, dt, now); // Payload Bay's rockets (sky-whale-echo.ts)
     stormwheelTick(this, dt, now); // the Stormwheel: its heart kept Soaked, its thunder heard next door, Eyewall counted down (stormwheel-hooks.ts)
     gnomonTick(this, dt, now); // the Gnomon: its broken stones kept on its hunt, its shadow felt next door, Hour Stone rising (gnomon-hooks.ts)
+    sidelongTick(this, dt, now); // the Sidelong: her look for its seen test; its presence felt next door; Corner of the Eye (sidelong-hooks.ts)
     belfryTick(this, dt, now); // the Wandering Belfry: her jump reaches its yoke; its breaks kept on its hunt; its toll heard next door (belfry-hooks.ts)
     errataTick(this, dt, now); // the Errata: her reach to its True Page, her lock on it; its pages felt next door; its journal page; Erratum's flash (errata-hooks.ts)
     keelTick(this, dt, now); // the Lodestar Keel: her gear and her feet for its slope and pull; its pull felt next door; Lodestone's flashes (lodestar-keel-hooks.ts)
