@@ -25,6 +25,7 @@ void main() {
 export const beastFragmentBody = (L) => `
 in vec3 v_pos; in vec3 v_nrm; in vec3 v_col; in float v_depth; flat in int v_emit;
 uniform float u_pass; uniform vec3 u_sil; uniform float u_alpha; uniform float u_hit; uniform vec4 u_emitK; uniform vec4 u_emitA;
+uniform float u_glass; // above 0: the glass pass (a frame's glass faces past its core, blended at this alpha, never dithered)
 uniform float u_fogCap; // the most fog this body takes (1: all; a beast of your section less: close-view-beasts.ts CLOSE_VIEW_BEAST_SIGHT)
 void main() {
   if (v_pos.z < -0.5) discard;
@@ -32,7 +33,7 @@ void main() {
   float a = u_alpha * (v_emit == 1 ? u_emitA.x : v_emit == 2 ? u_emitA.y : v_emit == 3 ? u_emitA.z : v_emit == 4 ? u_emitA.w : 1.0);
   const float bayer[16] = float[16](0.0,8.0,2.0,10.0,12.0,4.0,14.0,6.0,3.0,11.0,1.0,9.0,15.0,7.0,13.0,5.0);
   ivec2 pixel = ivec2(gl_FragCoord.xy) & ivec2(3);
-  if (a <= (bayer[pixel.y * 4 + pixel.x] + 0.5) / 16.0) discard;
+  if (u_glass <= 0.0 && a <= (bayer[pixel.y * 4 + pixel.x] + 0.5) / 16.0) discard;
   if (u_pass > 0.5) { if (v_emit >= 3) discard; outColor = vec4(u_sil * 0.1, 0.1); return; }
   vec3 normal = normalize(v_nrm), toEye = normalize(u_eye - v_pos);
   if (dot(normal, toEye) < 0.0 && v_emit >= 3) normal = -normal; // flat glyphs and bolts light from either face
@@ -49,7 +50,7 @@ void main() {
   float late = u_fogP.x + ${glf(L.fogLate)}, f = clamp((v_depth - late) / max(u_fogP.y - late, 0.001), 0.0, 1.0); f = min(f * f * (3.0 - 2.0 * f), u_fogCap);
   float hz = u_finish.z > 0.5 ? (1.0 - exp(-v_depth * u_fogP.z)) * exp(-max(v_pos.z, 0.0) / u_fogP.w) : 0.0;
   color = towerAir(mix(color, u_haze + dif * u_finish.y, clamp(hz, 0.0, 0.8) * (1.0 - emit * 0.6)), v_pos); // the air under a towering top (close-view-gl.ts)
-  outColor = vec4(finish(mix(color, u_fog, f * (1.0 - emit * min(k, 1.0) * (1.0 - ${glf(L.emitFog)})))), 1.0);
+  outColor = vec4(finish(mix(color, u_fog, f * (1.0 - emit * min(k, 1.0) * (1.0 - ${glf(L.emitFog)})))), 1.0); if (u_glass > 0.0) outColor = vec4(outColor.rgb * u_glass * a, u_glass * a); // the glass: premultiplied, as the view blends (ONE, ONE_MINUS_SRC_ALPHA)
 }`;
 
 export function createBeastGL(gl, compile, vertexCommon, fragmentCommon, look) {
@@ -105,5 +106,15 @@ export function drawBeastsGL(gl, s, beasts, pass, cam, light, silhouette) {
     gl.uniform1f(u.u_alpha, f.alpha); gl.uniform1f(u.u_hit, f.hit); gl.uniform1f(u.u_fogCap, Number.isFinite(f.fogCap) ? f.fogCap : 1); gl.uniform4fv(u.u_emitK, f.emitK); gl.uniform4fv(u.u_emitA, f.emitA);
     gl.drawElements(gl.TRIANGLES, f.cloud ? f.mesh.indices.length : f.mesh.coreIndices, gl.UNSIGNED_SHORT, 0); calls++;
   }
+  // the glass pass (the AAA pass, 2026-12-28: the Hailheart's see-through gem, Tim: "the dither looked like a checkerboard"): a body
+  // frame with `glass` above 0 draws its faces past its core (close-view-beast-rig.ts mark) once more, blended at that alpha, after
+  // every opaque body, with no depth write and the canvas's own alpha kept
+  if (pass === 0) { let on = false;
+    for (let i = 0; i < beasts.count; i++) { const f = beasts.items[i], r = s.meshes.get(f.mesh), n = f.mesh?.indices?.length - f.mesh?.coreIndices; if (!r || !(f.glass > 0) || !(n > 0) || f.cloud) continue;
+      if (!on) { on = true; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.colorMask(true, true, true, false); }
+      gl.bindVertexArray(r.vao); gl.uniform4fv(u.u_bones, f.skin, 0, f.boneCount * 12); gl.uniform1f(u.u_glass, f.glass);
+      gl.uniform1f(u.u_alpha, f.alpha); gl.uniform1f(u.u_hit, f.hit); gl.uniform1f(u.u_fogCap, Number.isFinite(f.fogCap) ? f.fogCap : 1); gl.uniform4fv(u.u_emitK, f.emitK); gl.uniform4fv(u.u_emitA, f.emitA);
+      gl.enable(gl.CULL_FACE); for (const face of [gl.FRONT, gl.BACK]) { gl.cullFace(face); gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, f.mesh.coreIndices * 2); calls++; } gl.disable(gl.CULL_FACE); } // its far faces first, then its near ones
+    if (on) { gl.uniform1f(u.u_glass, 0); gl.disable(gl.BLEND); gl.depthMask(true); gl.colorMask(true, true, true, true); } }
   return calls;
 }

@@ -178,10 +178,18 @@ function edgePoint(w, h, ux, uy, inset) {
   const tx = Math.abs(ux) > 1e-6 ? (w / 2 - inset) / Math.abs(ux) : 1e9, /* from the band's centre */ ty = uy > 1e-6 ? (bot - cy) / uy : uy < -1e-6 ? (cy - top) / -uy : 1e9, t = Math.max(0, Math.min(tx, ty));
   EDGE.x = w / 2 + ux * t; EDGE.y = cy + uy * t; return EDGE; }
 // An arrow at the edge, pointing in (toward the centre), `len` pixels.
-function edgeArrow(ctx, w, h, ux, uy, len, fill, alpha) {
-  const P = edgePoint(w, h, ux, uy, V.inset + len * .5), px = P.x, py = P.y, ix = -ux, iy = -uy, nx = -iy, ny = ix, tipX = px + ix * len * .5, tipY = py + iy * len * .5, bx = px - ix * len * .5, by = py - iy * len * .5;
-  ctx.globalAlpha = alpha; ctx.fillStyle = fill; ctx.strokeStyle = D.arrowEdge; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.lineTo(bx + nx * len * .45, by + ny * len * .45); ctx.lineTo(bx + ix * len * .2, by + iy * len * .2); ctx.lineTo(bx - nx * len * .45, by - ny * len * .45); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+// (the AAA pass, 2026-12-28: in portrait Close View its arms wind up out of frame, so the arrow carries the warning alone) a soft glow
+// round each arrow (`halo` of its length, at `haloA`), and past `late` of the wind-up a second chevron behind it, `gap` of its length out
+export const SIDELONG_ARROW = Object.freeze({ halo: .85, haloA: .3, late: .55, gap: .55, second: .7, under: .6 }); // under: no halo on an arrow whose screen direction points this far down
+function chevron(ctx, tipX, tipY, ix, iy, len) { const nx = -iy, ny = ix, bx = tipX - ix * len, by = tipY - iy * len;
+  ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.lineTo(bx + nx * len * .45, by + ny * len * .45); ctx.lineTo(bx + ix * len * .2, by + iy * len * .2); ctx.lineTo(bx - nx * len * .45, by - ny * len * .45); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+function edgeArrow(ctx, w, h, ux, uy, len, fill, alpha, k = 0) {
+  const R = SIDELONG_ARROW, P = edgePoint(w, h, ux, uy, V.inset + len * .5), px = P.x, py = P.y, ix = -ux, iy = -uy, tipX = px + ix * len * .5, tipY = py + iy * len * .5;
+  if (uy < R.under) { ctx.globalAlpha = alpha * R.haloA; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(px, py, len * R.halo, 0, Math.PI * 2); ctx.fill(); } // (none under her: a portrait view's lowest arrow sits near her feet)
+  ctx.fillStyle = fill;
+  ctx.globalAlpha = alpha; ctx.strokeStyle = D.arrowEdge; ctx.lineWidth = 2; chevron(ctx, tipX, tipY, ix, iy, len);
+  if (k > R.late) { ctx.globalAlpha = alpha * R.second * (k - R.late) / (1 - R.late); chevron(ctx, tipX - ix * len * R.gap, tipY - iy * len * R.gap, ix, iy, len * .7); }
+  ctx.globalAlpha = 1;
 }
 const VIG = { w: 0, h: 0, step: -1, g: null };
 function vignette(ctx, w, h, k) {
@@ -199,9 +207,9 @@ export function drawSidelongView(ctx, g, w, h, now, yaw = NaN) {
     const Fx = e.sdlFx; if (!Fx) continue;
     for (const q of Fx.marks) { if (!q.on) continue; const k = q.total > 0 ? 1 - q.warn / q.total : 1, pulse = quiet ? 1 : .8 + .2 * Math.sin(t * 14);
       const a = Math.max(V.minAlpha, .7 + .3 * k) * pulse, len = V.arrow * (1 + .25 * k);
-      if (q.kind === "lane") { const d = screenDir(q.x - p.x, q.y - p.y, yaw); edgeArrow(ctx, w, h, d.x, d.y, len, D.arrow, a); drew = true; }
-      else if (q.kind === "ring") { const d = screenDir(e.x - p.x, e.y - p.y, yaw); edgeArrow(ctx, w, h, d.x, d.y, len, D.arrow, a); drew = true; }
-      else if (q.kind === "band") { const ux = Math.cos(q.a), uy = Math.sin(q.a); for (let sd = -1; sd <= 1; sd += 2) { const d = screenDir(-uy * sd, ux * sd, yaw); edgeArrow(ctx, w, h, d.x, d.y, len, D.arrow, a); } drew = true; } } }
+      if (q.kind === "lane") { const d = screenDir(q.x - p.x, q.y - p.y, yaw); edgeArrow(ctx, w, h, d.x, d.y, len, D.arrow, a, k); drew = true; }
+      else if (q.kind === "ring") { const d = screenDir(e.x - p.x, e.y - p.y, yaw); edgeArrow(ctx, w, h, d.x, d.y, len, D.arrow, a, k); drew = true; }
+      else if (q.kind === "band") { const ux = Math.cos(q.a), uy = Math.sin(q.a); for (let sd = -1; sd <= 1; sd += 2) { const d = screenDir(-uy * sd, ux * sd, yaw); edgeArrow(ctx, w, h, d.x, d.y, len, D.arrow, a, k); } drew = true; } } }
   // Corner of the Eye: foes behind her, marked at the edge
   if (hasEcho(g.save, CORNER_EYE_ECHO_ID)) { const L = g.save?.lastAim, lx = Number(L?.x) || 0, ly = Number(L?.y) || 1, lm = Math.hypot(lx, ly) || 1; let n = 0;
     for (const e of g.enemies) { if (n >= CORNER_EYE.markers) break; if (e.dead || e.ambient || e.passiveBehavior || e.friendly || e.hidden || e.astralAllyOf || !(e.hp > 0)) continue;
