@@ -327,8 +327,20 @@ const atlasShard=[tube([[-.16,0,0,0],[0,0,0,.08],[.2,0,0,0]],AC.moon,0,0,0,4),li
 const atlasMeteor=[part(ellipsoid(6,3),0,0,.16,.16,.16,.16,AC.moon,0,0,.16,0,true),lit(tube([[0,0,.3,.13],[.15,0,.8,.07],[.35,0,1.4,0]],AC.flame,0,0,0,5))];
 export const ATLAS_MODELS=Object.freeze({atlasStone0,atlasStone1,atlasStone2,atlasStone3,atlasStoneLit0,atlasStoneLit1,atlasStoneLit2,atlasStoneLit3,atlasMoon,atlasRings,atlasRingsB,atlasAura,atlasWeave,atlasRing,atlasRingThin,atlasRingFaint,atlasShard,atlasMeteor});
 export const ATLAS_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(ATLAS_MODELS).map(([k,parts])=>[k,parts.reduce((a,p)=>a+p.mesh.length/27,0)])));
+// The Herald (herald.ts; Tim, 2026-12-28): her spears of light white and gold (no blue), a great feather of light, and her ribbons of
+// light: four thin lit strips from her shoulders (the origin: lifted to them by herald.ts) streaming back along -X and out to both sides, the upper pair longer
+// and higher (not wings: no vanes, no feathers). Model +X heading (the way she flies), +Z up, tiles; lit; each within 256 triangles.
+export const HERALD_COLOURS=Object.freeze({shaft:0xffe08a,head:0xffffff,trail:0xfff1b8,feather:0xfffbe8,quill:0xe9c25a,ribbon:0xfff4cf,ribbonCore:0xffffff});
+const HC=HERALD_COLOURS;
+const heraldSpear=litAll([tube([[-.5,0,0,.012],[-.4,0,0,.03],[.16,0,0,.032]],HC.shaft,0,0,0,4),tube([[.14,0,0,.03],[.2,0,0,.058],[.5,0,0,0]],HC.head,0,0,0,4),tube([[-1,0,0,0],[-.7,0,0,.022],[-.48,0,0,.03],[-.42,0,0,0]],HC.trail,0,0,0,4)]);
+const heraldSpearRise=litAll([tube([[0,0,-.5,.012],[0,0,-.4,.03],[0,0,.16,.032]],HC.shaft,0,0,0,4),tube([[0,0,.14,.03],[0,0,.2,.058],[0,0,.5,0]],HC.head,0,0,0,4)]);
+const heraldFeather=litAll([part(ellipsoid(6,1),0,0,0,.34,.1,.012,HC.feather),tube([[-.42,0,.01,.012],[.3,0,.012,.004]],HC.quill,0,0,0,3)]);
+const ribbonStrip=(side,upper)=>{const L=upper?1.45:1.1,out=upper?.95:.62,rise=upper?.55:.25,pts=[];for(let i=0;i<=5;i++){const u=i/5;pts.push([-L*u,side*(.12+out*u*u),(upper?.08:0)+rise*u+.12*Math.sin(u*Math.PI)*(upper?1:.6),(upper?.03:.026)*(1-u*.85)]);}return tube(pts,upper?HC.ribbon:HC.ribbonCore,0,0,0,3);};
+const heraldRibbons=litAll([ribbonStrip(1,false),ribbonStrip(-1,false),ribbonStrip(1,true),ribbonStrip(-1,true)]);
+export const HERALD_MODELS=Object.freeze({heraldSpear,heraldSpearRise,heraldFeather,heraldRibbons});
+export const HERALD_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(HERALD_MODELS).map(([k,parts])=>[k,parts.reduce((a,p)=>a+p.mesh.length/27,0)])));
 export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,plagueTurret,striderRig,striderMech,striderDome,striderJet,
-  sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS,...ATLAS_MODELS,...CLOUD_MODELS,...GOURD_MODELS,...NIMBUS_MODELS});
+  sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS,...ATLAS_MODELS,...CLOUD_MODELS,...GOURD_MODELS,...NIMBUS_MODELS,...HERALD_MODELS});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 

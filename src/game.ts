@@ -80,7 +80,7 @@ import {
 import { SEED_HUNT_PICK } from "./atlas-view.ts"; // the compass pick of a seed hunt (2026-11-19)
 import { ensurePerceptionInPlace, deadFoeRecord, compactArea, wholeArea, isTombstone, tombstoneBlanks, setCompassChoice, killPaid, payKill, boundAreas, ordinaryFoe, COLD_AREAS } from "./types.ts";
 import { FIELD_PASSIVES, fieldOn, spikesOn, spikesSlotted } from "./lattice-fields.ts";
-import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
+import { QUANDRIX, quandrixPress, tickQuandrix, savedQuandrixHold, restoreQuandrixHold, giantPop } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { BENDERS_GOURD, gourdState, gourdPress, tickGourd, clearGourd, gourdProc, gourdPerfectOpen, gourdWardOpen, gourdPerfectParry, gourdSlipSpeed, slipMove, slipThrough, savedGourdSlip, restoreGourdSlip, gourdStormShare, gourdStormHit, layGourdFind, gourdScent, openGourdShrine, forgeBendersGourd, isBendersGourd } from "./benders-gourd.ts"; // the Bender's Gourd (2026-12-08)
 import { isMoonbeam, MOONBEAM_GIFT, CINDER_GIFT, giftCinderIron } from "./items.ts";
 import { layMoonbeamFind, moonbeamScent, openMoonbeamShrine, forgeMoonbeam, giftMoonPhase } from "./moonbeam-find.ts";
@@ -132,7 +132,8 @@ import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPA
 import { SLING, ensureSling } from "./sling.ts"; // auto-salvage: a kept drop the full pack would salvage goes to the sling when it has room // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO, bossPopSources, bossPopFill, bindGuard, BOSS_ECHO } from "./echoes.ts"; // and the Boss Echoes (BOSS_ECHO): their dodge pops and Bound Ward's guard // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, BRAMBLE_WAKE, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
-import { masteryPopHit, godHandHit, GOD_HAND } from "./movement-mastery.ts"; // Movement Mastery and God Hand (2026-12-27): the dodge pops feed the build; melee blows fire them
+import { masteryPopHit, masteryKind, godHandHit, GOD_HAND } from "./movement-mastery.ts";
+import { HERALD, heraldDash, heraldFlightStep, heraldVolley, heraldPop, tickHerald, clearHerald, savedHeraldFlight, restoreHeraldFlight } from "./herald.ts"; // the Herald (2026-12-28): Movement Mastery with the Cinder Pike // Movement Mastery and God Hand (2026-12-27): the dodge pops feed the build; melee blows fire them
 import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
 import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard, MOVE_CEILING } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
 import { emberMeleeScale, activeSkill, liveSkill, settleDoubleMajor, afterimageBurst, aerialStepBlocked } from "./constellation.ts"; // activeSkill, liveSkill, settleDoubleMajor: Double Major's two active slots (2026-12-12) // Ember Form's share on melee blows (2026-11-29)
@@ -312,7 +313,7 @@ import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, f
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
-import { passiveHit, passiveCast, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
+import { passiveHit, passiveCast, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny, ENCUMBERED } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
 import { crownBoonAdd } from "./crown-finale.ts"; // the Queen's boon, in characterStats
 import { WATCHER_FIGHT, isWatcherArenaId, generateWatcherArena, watcherEyeAt, watcherArenaFor, watcherWakeDue, tuneWatcher, tickWatcher, tickWatcherReflection, watcherDarkness, watcherSeen, watcherFelled, watcherWoke, parseWatcherArenaId, watcherBreathHold, watcherTouchObject } from "./watcher-fight.ts"; // the Watcher's arc, step 7: the eye and the fight
 import { WATCHER_HIDDEN, watcherOddLines, secondSuitOffered, foldSecondSuit, laySecondShoreSuit } from "./watcher-hidden.ts"; // the Watcher's arc, step 9: the hidden conditions and their odd lines
@@ -4290,6 +4291,7 @@ export class Game {
     this.restorePendingMeleeContact(s.playerRuntime.pendingMeleeContact,now);
     { const w = normalizeToolSwing(s.playerRuntime.toolSwing); this.toolSwing = w && w.area === this.area && w.areaId === this.areaId() && w.levelId === String(this.map?.levelId || 'root') && this.player.hp > 0 ? { ...w, lastNow: now } : null; } // the Great Sweep resumes mid-swing
     { const r = normalizeShadowDash(s.playerRuntime.shadowDash); this.shadowDash = r?.v === SHADOW_DASH.v && r.area === this.area && r.areaId === this.areaId() && r.levelId === String(this.map?.levelId || "root") && this.player.hp > 0 ? r : null; } // Shadow Boxing's charge resumes where it stood
+    restoreHeraldFlight(this, s.playerRuntime.heraldFlight); // herald.ts: the flying dash resumes where it stood (only in the same place)
     { const r = normalizeArtRush(s.playerRuntime.artRush), R = LAVA_RUSH; this.artRush = r?.v === R.v && r.area === this.area && r.areaId === this.areaId() && r.levelId === String(this.map?.levelId || "root") && this.player.hp > 0 ? r : null; } // the Lava Slash rush resumes where it stood
     { const r = normalizeCycloneHeel(s.playerRuntime.cycloneHeel); this.cycloneHeel = r?.v === CYCLONE_HEEL.v && r.area === this.area && r.areaId === this.areaId() && r.levelId === String(this.map?.levelId || "root") && this.player.hp > 0 ? r : null; } // the Cyclone Heel resumes mid-spin
     this.restoreHammerfallStartup(s.playerRuntime.hammerfallStartup);
@@ -5654,6 +5656,7 @@ export class Game {
         gourdSlip:savedGourdSlip(this), // the Bender's Gourd: Slipstream's stacks (their clock is gourdSlipUntil, RESUME_GAME_CLOCKS)
         quandrixHold:savedQuandrixHold(this)??(Number.isInteger(this.save.session.playerRuntime.quandrixHold?.v)&&this.save.session.playerRuntime.quandrixHold.v>QUANDRIX.release.record?structuredClone(this.save.session.playerRuntime.quandrixHold):null), // the Quandrix Staff's held or let-go hand (additive, schema 14; a newer record kept opaque)
         cycloneHeel:this.cycloneHeel?normalizeCycloneHeel(this.cycloneHeel):(Number.isInteger(this.save.session.playerRuntime.cycloneHeel?.v)&&this.save.session.playerRuntime.cycloneHeel.v>CYCLONE_HEEL.v?structuredClone(this.save.session.playerRuntime.cycloneHeel):null), // the Cyclone Heel mid-spin (additive, schema 14; a newer record kept opaque)
+        heraldFlight:savedHeraldFlight(this), // herald.ts: a flying dash mid-way (additive, schema 14), so a resume lands where it would have
         shadowDash:this.shadowDash?normalizeShadowDash(this.shadowDash):(Number.isInteger(this.save.session.playerRuntime.shadowDash?.v)&&this.save.session.playerRuntime.shadowDash.v>SHADOW_DASH.v?structuredClone(this.save.session.playerRuntime.shadowDash):null), // Shadow Boxing's charge mid-way (additive, schema 14; a newer record kept opaque)
         ...(Number.isFinite(this.player.actionVisualUntil) ? { actionVisualMotion: remaining(attackVisualDeadline(this.player,this.player.attackVisual,{effects:this.effects,now:clock,pendingToolUse:this.pendingToolUse}), clock) } : {}),
         castVisual: normalizeCastVisual(this.player.castVisual, remaining(this.player.castUntil,clock)),
@@ -6031,8 +6034,44 @@ export class Game {
   // Movement Mastery (movement-mastery.ts): a dodge pop that is not thrown by dodgeBurst (echoes.ts: the Upheavals, Shear Line, the Tithe)
   // struck foe `e` for `amount`, centred at (x, y).
   masteryHit(e, amount, x, y, now = this.lastUpdateNow || 0, world = null) { return masteryPopHit(this, e, amount, x, y, now, world); }
+  // Movement Mastery's Pull with the Quandrix Staff in hand (quandrix-staff.ts giantPop): a pop on `e` makes or feeds a great hand.
+  masteryHand(e, amount, now = this.lastUpdateNow || 0) { return this.quandrixEquipped() ? giantPop(this, e, amount, now) : 0; }
+  // Encumbered's stacks on a foe at most (hit-cast-passives.ts pullBuild): two with Movement Mastery's Pull and the Mage's Hand
+  // passive (the staff in hand), else one. Worked out once a frame.
+  encumberStacks(now = this.lastUpdateNow || 0) {
+    const c = (this._encStacks ||= { at: NaN, save: null, n: 1 }); if (c.at === now && c.save === this.save) return c.n;
+    c.at = now; c.save = this.save; c.n = masteryKind(this, now) === "pull" && this.quandrixMageHand() ? ENCUMBERED.maxStacks : 1; return c.n;
+  }
   // Movement Mastery's Starlight (the Sky Crash in hand): `count` of the hammer's light spears from (x, y), each `share` of its magic power.
   masterySpears(x, y, count, share, now = this.lastUpdateNow || 0) { if (!isSkyHammer(this.save.equipment?.primary)) return 0; const a = this.save.lastAim || { x: 1, y: 0 }; return raiseSpears(this, x, y, count, this.hammerMagicPower() * share, SKY_HAMMER.spears.ring, Number(a.x) || 1, Number(a.y) || 0); }
+  // The Herald (herald.ts; Tim, 2026-12-28): Movement Mastery's affinity with the Cinder Pike. Its flight's rules, its path, the
+  // charge's volley (weapon-arts.ts heraldLadder / heraldRelease) and the pops' feed (movement-mastery.ts masteryPopHit).
+  heraldOn() { return masteryKind(this) === "herald"; }
+  heraldLadder() { return this.heraldOn() && !(this.save.activeWeaponSlot === "secondary"); } // weapon-arts.ts: the pike's charge arms the volley
+  heraldRelease(now, w, share) { return heraldVolley(this, now, w, share) > 0; }
+  heraldPop(x, y, now = this.lastUpdateNow || 0) { return heraldPop(this, x, y, now); }
+  // Where a flight may be flown at all: on her feet on the ground (no jump, fall, glide, drone, wall, roof deck, boat, mount, robot,
+  // Nimbus, water), outside the great buildings, the great trees and groves, the sky discs, the deep and the Pentagon's map.
+  heraldFlightAllowed(now = this.lastUpdateNow || 0, riding = false) { // `riding`: the dodge's own Nimbus answer (onNimbus)
+    const m = this.map; if (!m || m.building || m.canopy || m.groveAscent || m.skyDiscs || m.underwater || m.pentagon || m.landscape?.pentagon) return false;
+    if (now < (this.jumpUntil || 0) || this.fall || this.glide || this.droneLift || this.wallCling || this.mantle || this.plunge || this.standingDeck() || aboard(this.save) || this.mountRide?.() || this.mechUp() || this.swimming || riding) return false;
+    return true;
+  }
+  // The flight's end from (px, py) (positions) along (dx, dy) for `len` tiles (herald.ts HERALD.flight): walked in `step` samples,
+  // a wall, solid prop, higher ground, fizzle zone or the glider's forbidden field ends the way; a gap is flown over; the last sample
+  // with footing (blinkFooting, `rise` up to `drop` down, never a roof deck) is where she lands. Her own spot when nothing ahead is
+  // footing (held at the edge). Bounded: at most `samples` samples; one reused record.
+  heraldPath(px, py, dx, dy, len) {
+    const F = HERALD.flight, w = mapWidth(this.map, this.area), from = this.elevationHere(px, py), out = (this._heraldEnd ||= { x: 0, y: 0 }); out.x = px; out.y = py;
+    const n = Math.min(F.samples, Math.floor(Math.max(0, len) / F.step + 1e-6)); let ax = px, ay = py;
+    for (let i = 1; i <= n; i++) { const x = px + dx * F.step * i, y = py + dy * F.step * i;
+      if (!this.blinkPathClear(ax, ay, x, y, 2, from + F.rise) || gliderForbiddenAt(this.map, w, x, y) || droneForbiddenAt(this.map, w, x, y)) break; // a wall, a fizzle zone
+      if (propBlocked(this.map, w, x, y)) break; // a solid prop: no flying through it
+      const ground = this.elevationHere(x, y), t = tileUnder(this.map, w, x, y); if (t && !t.blocked && !footprintHazard(this.map, w, x, y) && ground > from + F.rise + 1e-6) break; // a cliff face up
+      ax = x; ay = y;
+      const f = this.blinkFooting(x, y, from, F.rise); if (f && !f.deck && f.level >= from - F.drop - 1e-6 && f.level <= from + F.rise + 1e-6) { out.x = x; out.y = y; } }
+    return out;
+  }
   // God Hand (movement-mastery.ts godHandHit): the dodge's pops without a dodge: the pop Echoes (echoes.ts echoEvent "dodge",
   // `phantom`), Vesper, Ember Wake, Afterimage and Thunder Step (fireDodgePops) and Lingering Self. No movement, cost or guard.
   phantomDodge(now = this.lastUpdateNow || 0) { const p = this.player; (this.glyphVisuals ||= []).push({ kind: "burst", x: p.x + .5, y: p.y + .45, radius: .7, life: .25, max: .25, rgb: GOD_HAND.rgb }); /* the phantom step's flash */ echoEvent(this, "dodge", now, PHANTOM_DODGE); belfryDodge(this, now); stormwheelDodge(this, now); /* Eyewall */ const n = this.fireDodgePops(now); onBoardDodge(this, now); return n; }
@@ -8923,6 +8962,7 @@ export class Game {
     beastPassivesLeave(this); // the lesser beasts' passives: a death ends a dive and the patches
     clearCloudfront(this); // the Cloudfront: a death ends the extras, bolts, puddles and waves
     clearSkyHammer(this, false); clearStormWinder(this, true); // the Sky Crash's spears and Senses; the Storm Winder's portals and Mystical Armor
+    clearHerald(this); // herald.ts: a death ends the flight, the spears, the planted spears and the feathers
     clearWhipLashes(this); // and the whip's lingering lashes
     clearPlagueMines(this); // and the Plague Mines and their gas
     this.crippleVortex = null; // and the Cripple Vortex
@@ -15881,6 +15921,7 @@ export class Game {
     if (this.atlas || isAtlasStone(this.save.equipment?.primary)) { this.atlasHeld = !!input.held?.("attack"); tickAtlas(this, dt, now); this.atlasPoseTick(now); } // atlas-stone.ts: the follow, the roll, the moon, rings, shards, meteors and Titan's Hunger
     if (this.fistRhythm) tickFistRhythm(this, dt); // brawler-spells.ts PERFECT_RHYTHM: the linger and the fall (update time: a pause stops it)
     if (this.skyHammer) tickSkyHammer(this, dt, now); // sky-hammer.ts: the slam's wind-up, spears, afterimages and Heightened Senses
+    if (this.herald) tickHerald(this, dt, now); // herald.ts: the light spears, the volley's second row, planted spears and feathers
     if (this.stormWinder) tickStormWinder(this, dt, now, !!input.held?.(this.stormWinder.hold.on ? this.stormWinder.hold.action : "tool")); // storm-winder.ts: the hold, the portals and Mystical Armor
     if (this.crippleClones) tickCrippleClones(this, dt, now); // drivers-whip.ts: the Cripple clones, their lashes and Breach's blasts
     if (this.extinction) tickExtinction(this, dt, now); // extinction.ts: the wraiths and Wraith Mode's clock
@@ -15947,6 +15988,7 @@ export class Game {
       }
       if (r.ok) { const f = this.fall && this.fallApplies() && !this.aerialHeld() ? this.fall : null; if (f && f.rollT == null) f.rollT = Number(f.t) || 0; }
       if (r.ok) this.chainInto("dodge", now); // CHAIN: always allowed (no cooldown, no gap); the dodge sets its own speed
+      if (r.ok) heraldDash(this, now, onNimbus); // herald.ts: with the Cinder Pike and Movement Mastery the dodge is a flying dash (or null: the plain dodge)
       if (r.ok) (this.dodgeShoved ||= []).length = 0; // DODGE_SHOVE: a new dodge may shove minor foes afresh (runtime only) // FALL.roll: the fall's first dodge is its landing-roll try, timed on the fall's own clock (saved with it)
       if (r.ok) { const logicalNow=now-(this.presentationPausedMs||0),prior=recentHeroPresentation(p,logicalNow,p.x,p.y),canonicalYaw=(yaw)=>Math.atan2(Math.sin(yaw),Math.cos(yaw));p.dodgeVisual = prior ? { facingYaw: canonicalYaw(prior.yaw), gaitPhase: prior.gaitPhase, moving: prior.speed > .01, speed: prior.speed, poseMs: prior.now } : { facingYaw: canonicalYaw(facingYaw), gaitPhase: (Number(p.walkPhase) || 0) * Math.PI, moving: Math.hypot(Number(x) || 0, Number(y) || 0) > .15, speed: Math.hypot(Number(x) || 0, Number(y) || 0) > .15 ? 2.4 : 0, poseMs: Math.max(0,logicalNow) }; }
       if (!r.ok && mired) { if (now >= (p.invulnerableUntil || 0)) { p.hp = Math.max(0, p.hp - Math.max(1, Math.ceil((this.save.maxHp || p.maxHp || 100) * STAG.mire.exhaustedShare))); p.invulnerableUntil = now + 200; } this.message = "The mire drags at you, and you have nothing left to pull free with."; } // release 708 (Tim: "if you dodge while you have zero stamina in the mire, then you take damage")
@@ -16092,8 +16134,10 @@ export class Game {
       p.walkPhase = (p.walkPhase + Math.hypot(dx, dy) * 4) % 2;
     }
     // Release 635: gliding down from a great tree moves the Wayfarer itself; the step below then sees no movement and no ground.
-    const gliding = !!this.glide && this.glideArea();
-    if (gliding) { if (this.glideStep(x, y, dt, now) === "crossed") return; nx = p.x; ny = p.y; dx = 0; dy = 0; }
+    const heraldFly = !!this.heraldFlight && !(!!this.glide && this.glideArea()); // herald.ts: a flying dash carries her itself, over the gaps; the walk, the fall and the hazard check stand aside while it flies
+    const gliding = (!!this.glide && this.glideArea()) || heraldFly;
+    if (heraldFly) { heraldFlightStep(this, dt); nx = p.x; ny = p.y; dx = 0; dy = 0; }
+    else if (gliding) { if (this.glideStep(x, y, dt, now) === "crossed") return; nx = p.x; ny = p.y; dx = 0; dy = 0; }
     { const h = this.edgeHold; if (h && this.edgeHeld(h.dx, h.dy, now)) { if (h.dx < 0) nx = Math.max(nx, 0); else if (h.dx > 0) nx = Math.min(nx, SECTION_SIZE - .78 - 1e-3); else if (h.dy < 0) ny = Math.max(ny, 0); else ny = Math.min(ny, SECTION_SIZE - .9 - 1e-3); } } // perf pack (P6): the edge just crossed holds for a moment
     if (!sailing && !gliding) { this.holdDeckJump(now); p.deckReach = this.deckReach(now < (this.jumpUntil || 0)); } else p.deckReach = null; // roof decks
     p.propLevel = this.propLevel(now); // solid props (926 bug 5): the height the Wayfarer's feet are at, for the collision mover
