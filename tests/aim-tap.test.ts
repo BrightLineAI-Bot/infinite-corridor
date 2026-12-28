@@ -127,6 +127,14 @@ test('Shadow Clone: a tap past its reach, or on a rock, marks the nearest spot i
   const qx = Q.x, qy = Q.y; press(g, 'spell2'); assert.ok(g.shadowClone, 'the button sends it'); const sx = g.player.x + g.shadowClone.ox + .5, sy = g.player.y + g.shadowClone.oy + .75; assert.ok(Math.hypot(sx - qx, sy - qy) < .1, 'to the marked spot');
 }));
 
+test('Shadow Clone: the spot marked short of a far tap is never far down a drop she did not tap (the ground under a canopy)', () => withGPU(() => {
+  const g = scene((g: any) => { for (let y = 2; y <= 30; y++) for (let x = 2; x <= 30; x++) open(g, x, y, (y >= ROW - 3 && y <= ROW + 2) || (y >= ROW + 7 && y <= ROW + 12) ? 2 : 0); });
+  assert.equal(Math.round(g.playerLevel(true)), 2, 'she stands on the near ledge'); openClone(g); const f = feet(g);
+  g.aimTap({ x: f.x, y: ROW + 9.5, z: 2.4, air: null, level: 2 }); const P = g.cloneLook.preview;
+  assert.ok(g.cloneLook.pin && P.ok, 'a spot marked'); assert.equal(P.level, 2, 'on a ledge, not the ground between'); assert.ok(P.y < ROW + 3, `back on her own ledge (${P.y.toFixed(2)})`);
+  g.aimTap({ x: f.x, y: ROW + 9.5, z: 0, air: null, level: 0 }); assert.equal(g.cloneLook.preview.level, 0, 'a tap on the low ground itself may mark the low ground');
+}));
+
 test('both world taps send an open aim\'s tap to aimTap first, with the surface picked under the finger', () => {
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), pg = readFileSync(new URL('../src/proving-ground.ts', import.meta.url), 'utf8');
   assert.ok(main.indexOf('game.aimTap(at || q)') > 0 && main.indexOf('game.aimTap(at || q)') < main.indexOf('game.riftAimTap(at || q)'), 'the game');

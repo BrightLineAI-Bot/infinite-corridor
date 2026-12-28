@@ -267,7 +267,8 @@ function confirmCloneLatch(game, slot, now) {
 // - A spot the spell can take exactly (within its reach, on the surface tapped) is taken at once: the step goes there, or the
 //   shadow is set there (costs and cooldowns as the button's confirm).
 // - Otherwise (past the reach, a wall, no footing, too high) nothing is spent: the aim is pinned to the nearest point along the line
-//   from her feet that it can take (`back` tiles at a time; Rift Step's own walk-back, RIFT_AIM_PLAY), its reticle shown there with a
+//   from her feet that it can take (`back` tiles at a time; Rift Step's own walk-back, RIFT_AIM_PLAY; neither drops more than
+//   RIFT_AIM_SURFACE.walkDrop under both her and the surface tapped), its reticle shown there with a
 //   small red mark on the spot tapped and a message saying why; a tap on the pinned reticle (within `confirm` tiles) or the button
 //   confirms it. With no such point the reticle is red at the tap and the message says why. A new tap re-aims.
 // In Close View the pinned point holds the aim (the crosshair yields to it) until another tap, the confirm or a close; the camera
@@ -311,9 +312,10 @@ function cloneAimTap(game, at, now) {
   if (cloneSpotOk(game, ox, oy, level, now)) { L.pin = null; const P = L.preview; P.x = at.x; P.y = at.y; P.ox = ox; P.oy = oy; P.level = level; P.ok = true; P.pin = false; P.missed = false; L.shown = true; L.due = RIFT_AIM_PLAY.previewEvery;
     game._cloneTarget = P; let ok = false; try { ok = game.castSlot(L.slot, now); } finally { game._cloneTarget = null; } if (ok) game.cloneLook = null; return true; } // a cooldown still running: its message, and the mode stays
   // the nearest spot she can stand on along the line (from the reach, or the tap, back toward her feet)
-  const D = SHADOW_CLONE.distance, from = Number(game.playerLevel?.(true)) || 0; let best = null;
+  const D = SHADOW_CLONE.distance, from = Number(game.playerLevel?.(true)) || 0, floor = Math.min(from, level ?? from) - RIFT_AIM_SURFACE.walkDrop; let best = null; // as Rift Step's walk-back: never a spot far under both her and the surface tapped (the forest floor under a canopy)
   for (let d = Math.min(dist, D); d >= AIM_TAP.back * .5; d -= AIM_TAP.back) { const k = dist > 0 ? d / dist : 0, x = fx + ox * k, y = fy + oy * k;
     const f = game.blinkFooting ? game.blinkFooting(x - .5, y - .75, level ?? from, CLONE_SURFACE.rise) : null, lv = f ? f.level : null;
+    if (lv != null && lv < floor - 1e-6) continue;
     if (cloneSpotOk(game, x - fx, y - fy, lv, now)) { best = { x, y, level: lv }; break; } }
   const far = dist > D + 1e-6;
   L.pin = best ? { x: best.x, y: best.y, z: null, air: null, level: best.level, ax: at.x, ay: at.y, missed: true } : { x: at.x, y: at.y, z: null, air: null, level, ax: at.x, ay: at.y, missed: false };
