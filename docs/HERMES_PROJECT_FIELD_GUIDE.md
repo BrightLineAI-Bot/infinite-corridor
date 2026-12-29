@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — the Moon Phase gift opens Moon Phase drops
+## Release 1529 — the Moon Phase gift opens Moon Phase drops
 
 **CODE:** `relic-drops.ts relicDropPool` adds `moonbeam` when `save.moonbeam.unlocked` or the gift flag (`items.ts MOONBEAM_GIFT.flag`) is set (`giftedMoon`). The pool's other fields still need their own finds.
 
