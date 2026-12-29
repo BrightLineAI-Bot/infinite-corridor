@@ -70,9 +70,9 @@ function buildMesh(tier) {
   { const p = bw(`tail${TN - 1}`); tailSec.push({ at: [p[0] - .42, 0, p[2] - .06], rx: .07, rz: .06, bones: [`tail${TN - 1}`, `tail${TN - 1}`, 0] }); }
   mb.color(COL.hide).loft({ seg: full ? 10 : 7, minSeg: 6, sections: tailSec, tone: (i, k, st) => st < -.55 ? (i % 2 ? COL.scute : COL.scuteDark) : st > .6 ? COL.hideLit : COL.hide });
   // the belly scutes in relief: overlapping plates along the trunk's underside from the throat down to the tail's root, their seams the forge's
-  if (!low) for (let i = 0; i < 7; i++) { const q = .84 - i * .12, T = trunkAt(q, -.86), o = bw(T.bone), w = Math.min(.3, T.rx * .4);
-    mb.bone(T.bone).color(COL.scute).box({ at: [T.p[0] - o[0], 0, T.p[2] - o[2]], F: T.t, U: [-T.n[0], 0, -T.n[2]], size: [.085, w, .06], bevel: full ? .3 : 0 });
-    const S2 = trunkAt(q - .06, -.9); mb.color(COL.forge, E.forge).box({ at: [S2.p[0] - o[0], 0, S2.p[2] - o[2]], F: T.t, U: [-T.n[0], 0, -T.n[2]], size: [.008, w * .8, .02], bevel: 0 }); }
+  if (!low) for (let i = 0; i < 7; i++) { const q = .84 - i * .12, T = trunkAt(q, -.95), o = bw(T.bone), w = Math.min(.3, T.rx * .36);
+    mb.bone(T.bone).color(COL.scute).box({ at: [T.p[0] - o[0], 0, T.p[2] - o[2]], F: T.t, U: [-T.n[0], 0, -T.n[2]], size: [.085, w, .045], bevel: full ? .3 : 0 });
+    const S2 = trunkAt(q - .06, -.97); mb.color(COL.forge, E.forge).box({ at: [S2.p[0] - o[0], 0, S2.p[2] - o[2]], F: T.t, U: [-T.n[0], 0, -T.n[2]], size: [.008, w * .8, .02], bevel: 0 }); }
   // the dorsal tines: a staggered double row of white sickle hooks raked back, half sunk in the ridge, down the back and the tail
   const tines = []; for (let i = 0; i < 6; i++) { const T = trunkAt(.92 - i * .16, .78); tines.push([T.bone, rel(T.bone, T.p), .62 + .14 * Math.sin(i / 5 * Math.PI), T.t, T.n]); }
   for (let i = 0; i < TN; i++) { const p = bw(`tail${i}`), q = (i + 1) / (TN + 1); tines.push([`tail${i}`, [-.1, 0, (.6 * Math.pow(1 - q, .9) + .06) * .72], .5 * (1 - i / TN) + .12, [1, 0, -.2], [.2, 0, 1]]); }
@@ -89,8 +89,8 @@ function buildMesh(tier) {
     mb.color(COL.eye, E.forge).ellipsoid({ at: [.3, s * .22, .1], radius: [.05, .03, .035], rings: 2, seg: 6, minSeg: 4 }); }
   // the ploughshare: a broad blade hooked forward, grown from a keratin base along the snout's ridge; its notch's shadow
   mb.color(COL.hornDark).box({ at: [.24, 0, .2], F: [1, 0, -.2], size: [.36, .07, .05], bevel: 0 });
-  for (const s of [-1, 1]) mb.color(COL.horn).slab({ at: [.08, s * .06, .2], U: [0, -s * .16, 1], thick: .07, points: [[-.12, .04], [.44, -.07], [.5, .14], [.5, .45], [.34, .43], [.02, .24]], bevel: full ? .015 : 0 }); // two leaves leaning together: a wedge
-  mb.color(COL.hornDark).box({ at: [.58, 0, .44], F: [.3, 0, -1], size: [.06, .05, .02], bevel: 0 });
+  for (const s of [-1, 1]) mb.color(COL.horn).slab({ at: [.08, s * .06, .2], U: [0, -s * .16, 1], thick: .07, points: [[-.1, .04], [.38, -.06], [.42, .12], [.42, .38], [.28, .36], [.02, .2]], bevel: full ? .015 : 0 }); // two leaves leaning together: a wedge
+  mb.color(COL.hornDark).box({ at: [.5, 0, .38], F: [.3, 0, -1], size: [.05, .05, .02], bevel: 0 });
   mb.bone("jaw").color(COL.hideDark).ellipsoid({ at: [.3, 0, -.04], radius: [.38, .25, .09], rings: 3, seg: 8, minSeg: 5 });
   if (!low) for (let i = 0; i < 4; i++) for (const s of [-1, 1]) mb.color(COL.bone).box({ at: [.27 + i * .1, s * .16, .05], size: [.02, .015, .04], taper: .6, bevel: 0 });
   // the legs: each one loft from a haunch sunk in the hip to the ankle, the knee blended; a broad foot, white claws
@@ -104,10 +104,11 @@ function buildMesh(tier) {
     const ar = `arm${t}`, fo = `fore${t}`, a0 = bw(ar), f0 = bw(fo);
     mb.color(COL.hide).loft({ seg: low ? 6 : 8, minSeg: 5, sections: [{ at: [a0[0] - .12, s * .5, a0[2] + .14], rx: .3, rz: .3, bones: ["chest", "chest", 0] }, { at: [a0[0], s * .58, a0[2]], rx: .23, rz: .23, bones: ["chest", ar, .7] },
       { at: [f0[0], s * .6, f0[2]], rx: .17, rz: .17, bones: [ar, fo, .5] }, { at: [f0[0] + .33, s * .6, f0[2] - .22], rx: .12, rz: .12, bones: [fo, fo, 0] }] });
-    for (let k = -1; k <= 1; k++) mb.bone(fo).color(COL.bone).box({ at: [.45, k * .07, -.3], F: [.6, k * .2, -.7], size: [.07, .02, .02], taper: .7, bevel: 0 });
+    mb.bone(fo).color(COL.hide).ellipsoid({ at: [.36, 0, -.25], radius: [.15, .13, .11], rings: 3, seg: low ? 5 : 7, minSeg: 5 }); // the hand
+    for (let k = -1; k <= 1; k++) mb.color(COL.bone).box({ at: [.47, k * .07, -.33], F: [.5, k * .25, -.8], size: [.075, .022, .022], taper: .7, bevel: 0 });
     // the spears: forged iron raked back and up, banded; each rises from a mound of hide on the shoulder through a forge-lit collar
     const F = [-1.1, s * .65, .62]; // raked back and out, like pikes driven in (low enough that the chase camera keeps their tips)
-    mb.bone(`spear${t}`).color(COL.hide).ellipsoid({ at: [.06, -s * .04, -.12], radius: [.32, .3, .2], rings: 3, seg: low ? 6 : 8, minSeg: 5 });
+    mb.bone(`spear${t}`).color(COL.hide).ellipsoid({ at: [.08, -s * .06, -.14], radius: [.38, .34, .17], rings: 3, seg: low ? 6 : 8, minSeg: 5 });
     mb.color(COL.forge, E.forge).lathe({ at: [0, 0, 0], F, U: [1, 0, 0], seg: full ? 8 : 6, minSeg: 5, rings: [[.02, .2], [.1, .18]] });
     mb.color(COL.iron).lathe({ at: [0, 0, 0], F, U: [1, 0, 0], seg: full ? 8 : 6, minSeg: 5, smooth: false, rings: [[-.15, .16], [.25, .15], [1.3, .07], [KAIJU_VIEW.spear, 0]] });
     for (const a of [.45, .85]) mb.color(COL.ironDark).lathe({ at: [0, 0, 0], F, U: [1, 0, 0], seg: full ? 8 : 6, minSeg: 5, rings: [[a, .16 - a * .06], [a + .06, .16 - a * .06]] });

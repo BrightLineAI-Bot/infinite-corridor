@@ -36,7 +36,7 @@ export const KAIJU_LOOK = Object.freeze({
   ink: "#060907", outline: .05,
   spine: Object.freeze({ tailTip: .1, tailRoot: .6, hip: .9, belly: .95, chest: .78, throat: .6, skull: .43, snout: .26, jowl: .36, shoulder: .46 }),
   thigh: Object.freeze([1.1, .66]), shin: Object.freeze([.64, .5]), foot: Object.freeze([.5, .3]), arm: Object.freeze([.6, .32, .24]),
-  tine: Object.freeze({ back: .68, tail: .44, base: .36, rows: .14 }), barb: .66, spear: Object.freeze({ root: .42, socket: .34, glow: .24 }),
+  tine: Object.freeze({ back: .68, tail: .44, base: .44, rows: .14 }), horn: Object.freeze({ base: .2 }), barb: .66, spear: Object.freeze({ root: .42, socket: .34, glow: .3 }),
   belly: Object.freeze({ off: .42, width: .62, seams: 15 }),
   eye: Object.freeze([0, .8, 1]), // the eye's direction in the world (y toward the viewer, z up): a face turned along it is seen
   front: .55, // a tine or spear root is drawn over the hide when its face is turned to the eye at least this much
@@ -227,15 +227,13 @@ const TIPS = new Float64Array(4); // their tips on screen (the conduit's ends): 
 function spearRoot(side) { return seen(-.35, side * .45, .82) >= L.front; }
 function spear(ctx, side, arc, front) {
   const S = L.spear, rf = J.chestF - .32, r = side * .5, rz = J.chestZ + .32, tf = rf - 1.15, tr = side * 1.5, tz = rz + V.spear * .9;
-  if (!front) { dot(ctx, rf, r, rz, S.glow, A.forge); dot(ctx, rf, r, rz, S.glow * .55, A.ember); } // its root glows like a forge, under the hide's edge
+  // its root: seen, a mound of hide on the shoulder with the forge's glow welling round the iron where it is driven in; unseen, the glow
+  // alone, under the hide's edge
+  if (front) { ctx.beginPath(); circleAt(ctx, rf + .05, r * .97, rz - .1, S.socket); hide(ctx, 0, false); }
+  { const c = at(rf, r, rz), R = S.glow * S_ * B.k; ctx.fillStyle = A.forge; ctx.beginPath(); ctx.ellipse(c.x, c.y, R, R * .72, 0, 0, TAU); ctx.fill(); ctx.fillStyle = A.ember; ctx.beginPath(); ctx.ellipse(c.x, c.y - R * .1, R * .58, R * .4, 0, 0, TAU); ctx.fill(); }
   taper(ctx, rf, r, rz, tf, tr, tz, S.root, 0, A.iron, A.ironDark, true); // a forged spike: broad at its root, hammered to a point
   taper(ctx, rf - .02, r - side * .06, rz + .1, tf + .05, tr - side * .06, tz - .1, .08, 0, A.ironLit, null, true); // its lit edge
   for (let k = 1; k <= 2; k++) { const q = k * .28, bf = rf + (tf - rf) * q, br = r + (tr - r) * q, bz = rz + (tz - rz) * q, wq = S.root * (1 - q) + .06; taper(ctx, bf, br - side * wq * .5, bz, bf, br + side * wq * .5, bz + .05, .09, .09, A.ironDark); } // hammered bands
-  if (front) { // the socket: a mound of hide over its root, the forge's glow in the seam where the iron leaves it
-    const mf = rf + .06, mz = rz - .1; ctx.beginPath(); circleAt(ctx, mf, r * .96, mz, S.socket); hide(ctx, 0, false);
-    const c = at(rf, r, rz), cx = c.x, cy = c.y, m = at(mf, r * .96, mz), an = Math.atan2(cy - m.y, cx - m.x), R = S.socket * S_ * B.k;
-    ctx.strokeStyle = A.forge; ctx.lineWidth = Math.max(1, S_ * B.k * .07); ctx.beginPath(); ctx.arc(m.x, m.y, R * .7, an - .75, an + .75); ctx.stroke();
-    ctx.strokeStyle = A.ember; ctx.lineWidth = Math.max(1, S_ * B.k * .03); ctx.beginPath(); ctx.arc(m.x, m.y, R * .7, an - .45, an + .45); ctx.stroke(); }
   const t = at(tf, tr, tz), o = side > 0 ? 2 : 0; TIPS[o] = t.x; TIPS[o + 1] = t.y;
   if (arc > .05) dot(ctx, tf, tr, tz, .1 + .12 * arc, A.arc);
 }
@@ -259,13 +257,18 @@ function headDetail(ctx, facingAway) {
 }
 // The ploughshare: a broad flat blade hooked forward, a notched front edge; its keratin base laid along the snout's ridge.
 function horn(ctx) {
-  const f = J.headF, z = J.headZ, k = S_ * B.k;
-  ctx.lineCap = "round"; seg(ctx, f - .2, 0, z + .3, f + .6, 0, z + .1, .2, A.hornDark); // the base, grown along the snout's ridge
-  const p0 = at(f - .2, 0, z + .32), x0 = p0.x, y0 = p0.y, c0 = at(f - .06, 0, z + 1.02), cx0 = c0.x, cy0 = c0.y, tp = at(f + .56, 0, z + 1.04), xt = tp.x, yt = tp.y;
-  const n1 = at(f + .52, 0, z + .74), nx1 = n1.x, ny1 = n1.y, n2 = at(f + .38, 0, z + .66), nx2 = n2.x, ny2 = n2.y, n3 = at(f + .52, 0, z + .46), nx3 = n3.x, ny3 = n3.y, b1 = at(f + .66, 0, z + .12);
+  const f = J.headF, z = J.headZ, k = S_ * B.k, H = L.horn;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  // the keratin base: a plate along the snout's ridge, as wide as the snout, that the blade grows out of
+  ctx.beginPath(); capsuleAt(ctx, f - .1, 0, z + .3, H.base, f + .62, 0, z + .1, H.base * .8); ctx.fillStyle = A.hornDark; ctx.fill(); ctx.strokeStyle = L.ink; ctx.lineWidth = Math.max(1, k * .035); ctx.stroke();
+  const p0 = at(f - .05, 0, z + .3), x0 = p0.x, y0 = p0.y, c0 = at(f + .02, 0, z + .9), cx0 = c0.x, cy0 = c0.y, tp = at(f + .62, 0, z + .9), xt = tp.x, yt = tp.y;
+  const n1 = at(f + .56, 0, z + .64), nx1 = n1.x, ny1 = n1.y, n2 = at(f + .44, 0, z + .58), nx2 = n2.x, ny2 = n2.y, n3 = at(f + .58, 0, z + .4), nx3 = n3.x, ny3 = n3.y, b1 = at(f + .68, 0, z + .14);
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx0, cy0, xt, yt); ctx.lineTo(nx1, ny1); ctx.lineTo(nx2, ny2); ctx.lineTo(nx3, ny3); ctx.lineTo(b1.x, b1.y); ctx.closePath();
-  ctx.fillStyle = A.horn; ctx.fill(); ctx.strokeStyle = A.hornDark; ctx.lineWidth = Math.max(1, k * .04); ctx.stroke();
-  ctx.strokeStyle = A.fireCore; ctx.globalAlpha *= .5; ctx.lineWidth = Math.max(1, k * .03); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx0, cy0, xt, yt); ctx.stroke(); ctx.globalAlpha *= 2;
+  ctx.fillStyle = A.horn; ctx.fill(); ctx.strokeStyle = L.ink; ctx.lineWidth = Math.max(1, k * .035); ctx.stroke();
+  ctx.strokeStyle = A.fireCore; const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * .55; ctx.lineWidth = Math.max(1, k * .03); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx0, cy0, xt, yt); ctx.stroke(); ctx.globalAlpha = a0;
+  // turned to the eye, the blade's leading face: a wedge broad at the snout, narrowing to the tip
+  if (seen(1, 0, .2) > .5) { const a = at(f + .66, -H.base * .45, z + .12), ax = a.x, ay = a.y, b = at(f + .66, H.base * .45, z + .12), bx = b.x, by = b.y, c = at(f + .6, 0, z + .86);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(c.x, c.y); ctx.lineTo(bx, by); ctx.closePath(); ctx.fillStyle = A.hornDark; ctx.fill(); ctx.strokeStyle = L.ink; ctx.stroke(); }
 }
 // The arc between its spear tips: a jagged line that crackles.
 function conduit(ctx, k, t, quiet) {
