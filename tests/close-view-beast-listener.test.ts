@@ -129,7 +129,7 @@ test('the Morphling follows each of its own moves', () => {
       const tip = listenerBone(tr, 'jawU'), to = e.morph.jaw.to, d = Math.hypot(tip[0] - to.x, tip[1] - (to.y + .3));
       peek.jaw = Math.min(peek.jaw ?? Infinity, d); assert.ok(tr.pose.scl[MORPH_FIT.index.jawU] > .5 && tr.pose.scl[MORPH_FIT.index.clawR] < .01, 'the jaw shows');
     }
-    if (mv === 'sink' && now(tr) - tr.mAt > 900) { peek.sink = Math.min(peek.sink ?? Infinity, tr.pose.scl[MORPH_FIT.index.pelvis]); peek.pool = Math.max(peek.pool ?? 0, tr.pose.scl[MORPH_FIT.index.pool]); }
+    if (mv === 'sink' && now(tr) - tr.mAt > 600) { /* LISTENER_FIGHT v2 (edited deliberately): the sink lasts MORPH_FORM.sink2.under (.8 s, was 1.3 s) */ peek.sink = Math.min(peek.sink ?? Infinity, tr.pose.scl[MORPH_FIT.index.pelvis]); peek.pool = Math.max(peek.pool ?? 0, tr.pose.scl[MORPH_FIT.index.pool]); }
     if (mv === 'lunge' && e.morph.lunge?.gone > 0) { const head = listenerBone(tr, 'head'), pel = listenerBone(tr, 'pelvis'); peek.lunge = Math.max(peek.lunge ?? -Infinity, ((head[0] - pel[0]) * Math.cos(f.yaw) + (head[1] - pel[1]) * Math.sin(f.yaw)) / Math.max(1e-6, head[2] - pel[2] + 1e-6)); }
     if (mv === 'beams' && e.morph.beams) peek.beams = Math.max(peek.beams ?? 0, Math.abs(Math.atan2(Math.sin(f.yaw - e.morph.beams.a0), Math.cos(f.yaw - e.morph.beams.a0))) < 1.5 ? 1 : 0);
     if (mv === 'orbs' && e.morph.orbs) peek.orbs = Math.max(peek.orbs ?? 0, f.phase === 'morph:orbs' ? 1 : 0);

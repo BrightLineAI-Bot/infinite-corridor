@@ -11,7 +11,8 @@ const byId = (game, id) => { if (id == null) return null; for (const e of game.e
 // per game, its function made once; the footing tests handed over each frame.
 // `par`: a par build's toughness at her stat points (the Swat Relay's blows are shares of it: bruisers.ts BRUISER.relay).
 export function bruiserWorld(game, open, hazard, par) {
-  const k = game._bruWorld || (game._bruWorld = { open: null, hazard: null, par: null, bruSafe(x, y) { return (!k.open || k.open(x, y)) && !(k.hazard && k.hazard(x, y)); }, bruPar() { return k.par ? k.par() : 0; } });
+  const k = game._bruWorld || (game._bruWorld = { open: null, hazard: null, par: null, bruSafe(x, y) { return (!k.open || k.open(x, y)) && !(k.hazard && k.hazard(x, y)); }, bruPar() { return k.par ? k.par() : 0; },
+    cue(sound, x, y) { const q = (game.listenerCues ||= []); if (q.length >= 8) q.shift(); q.push({ sound, x: Number(x) || 0, y: Number(y) || 0 }); } }); // the empowered Bailiffs' sounds (game.ts listenerCue's queue, LISTENER_CUES_KEPT)
   k.open = open; k.hazard = hazard; k.par = par; return k;
 }
 // Held in a robot's grip (the Seize): each attack or dodge press this frame is taken and counted into its `bruMash`; swatted along the
@@ -55,8 +56,9 @@ export function bruiserSlain(game, e) {
 export function bruiserRestore(game, saved, prepare = null) {
   const seen = new Set();
   for (const q of saved || []) {
-    if (!isBruiserTurret(q) || q.dead || !(q.hp > 0) || !(Number(q.bruLife) > 0) || seen.has(q.bruTrio) || (game.enemies || []).some((e) => e.id === q.id)) continue;
+    const key = q.bruEmpowered ? `${q.bruTrio}:${q.bruOwner}` : q.bruTrio; // an empowered Bailiff's own sentry (bruisers.ts BRUISER_EMPOWERED.turret: one each)
+    if (!isBruiserTurret(q) || q.dead || !(q.hp > 0) || !(Number(q.bruLife) > 0) || seen.has(key) || (game.enemies || []).some((e) => e.id === q.id)) continue;
     if (!(game.enemies || []).some((e) => isBruiser(e) && !e.dead && e.bruTrio === q.bruTrio)) continue;
-    const restored = { ...q, ai: { ...(q.ai || {}) } }; prepare?.(restored); resetBruiserRuntime(restored); game.enemies.push(restored); seen.add(q.bruTrio);
+    const restored = { ...q, ai: { ...(q.ai || {}) } }; prepare?.(restored); resetBruiserRuntime(restored); game.enemies.push(restored); seen.add(key);
   }
 }

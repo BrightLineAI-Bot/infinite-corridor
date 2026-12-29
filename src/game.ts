@@ -223,7 +223,7 @@ import { HINGE, HINGE_SPAWN, hingeFieldInto, hingeRoll, hingeLayInto, tuneHinge,
 import { PAIRING } from "./beast-passives.ts"; // the Hinge Pair's Pairing
 import { wallWorld, wallPin, wallLayArea, wallAtlasPin, wallTune, wallLandHit, wallWorkFell, wallPay, wallSlain, wallRestore } from "./wallwright-hooks.ts"; // the Wallwright (Tim, 2026-12-28; his catalogue's M2)
 import { KITE, KITE_SPAWN, kiteFieldInto, tuneKite, kiteWorld, kiteSwing, kiteTick, kiteLandHit, kiteSlain, kiteWebMove, kiteDodgeCost, kiteStuck, kiteWebStruggle } from "./kitefather.ts"; // the Kitefather (Tim, 2026-12-28; his catalogue's M4)
-import { BRUISER_POWER, BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser, tuneCrossingBruiser } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
+import { BRUISER_POWER, BRUISER_SPAWN, bruiserSpawns, bruiserSlainBefore, tuneBruiser, tuneCrossingBruiser, empowerBruiser, TRIO_ORDER } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
 import { bruiserWorld, bruiserGrabInput, bruiserMeleeHit, bruiserSlain, bruiserRestore } from "./bruiser-hooks.ts"; // their hooks: thin, one line each
 import { SKY_WHALE_POWER, SKY_WHALE_ID } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
 import { skyWhaleWorld, skyWhaleSlain, skyWhaleOutOfReach, skyWhaleCast, skyWhaleLandHit, skyWhaleTick, skySeaTune, skySeaTick } from "./sky-whale-hooks.ts"; // its hooks: thin, one line each
@@ -310,6 +310,7 @@ import { HATCHLING, hatchlingBonus, feedHatchling, tickBuffs, clearBuffs, grantB
 const HATCH_SPOTS = Object.freeze([[-1, 0], [-1, .6], [-1, -.6], [0, 1], [0, -1], [1, 0], [-1.6, 0], [0, 1.6]]); // where the hatchling comes out beside the Wayfarer (tiles; mirrored to her facing)
 import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.ts";
 import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./listener-mirror.ts";
+import { farthest } from "./quests.ts"; // LISTENER_THREAT v2: the Listener at her farthest ring
 import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.ts";
 import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
@@ -325,7 +326,7 @@ import { WATCHER_FIGHT, isWatcherArenaId, generateWatcherArena, watcherEyeAt, wa
 import { WATCHER_HIDDEN, watcherOddLines, secondSuitOffered, foldSecondSuit, laySecondShoreSuit } from "./watcher-hidden.ts"; // the Watcher's arc, step 9: the hidden conditions and their odd lines
 import { WATCHER_MANTLE, grantMantle, takeUpMantle, tickMantle, mantleOn, mantleFoldTo, spendMantleFold } from "./watcher-mantle.ts"; // the Watcher's arc, step 10: the Watcher's Mantle
 import { WATCHER_REOPEN, watcherReopenDue, settleReopen, reopenKeepSite, noteReopenKeep, reopenShrineAt, reopenShrineSeen } from "./watcher-reopen.ts"; // the Watcher's arc, step 10: the eye reopening farther out
-import { arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE, LISTENER_THREAT, setListenerReference } from "./far-array.ts";
+import { LISTENER_FIGHT, listenerFightOf, bailiffCallSpawns, bailiffSummonVitals, listenerRef, arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE, LISTENER_THREAT, setListenerReference } from "./far-array.ts";
 import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.ts";
 import { unharmablePerson, keepPersonWhole } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { addIlse, meetIlse } from "./ilse.ts";
@@ -1955,11 +1956,19 @@ export function stalkerBaseHp(save, stats = {}) { return stalkerVitals(gateReven
 export function stalkerBaseVitals(save, stats = {}) { const beast = beastProfileVitals({ hitsToKill: 0, hpPerLevel: 0, damageShare: STALKER.vitals.damageShare }, save, stats); return stalkerVitals(gateRevenantVitals(save, stats, true).hp * BEAST_THREAT.endurance, beast.damage); }
 setBeastHealth("stalker", stalkerBaseHp);
 // The Listener at the Stalker's strength (far-array.ts LISTENER_THREAT): the Stalker's base vitals with its ring tiers at the Mouth the run was entered from.
-export function listenerReference(save, stats = {}, at = null) { const v = stalkerBaseVitals(save, stats), ring = at ? regionalThreat(Number(at.rx) || 0, Number(at.ry) || 0).ring : 0; return { hp: v.hp * beastHealthTier(ring), damage: v.damage * beastTorment(ring) }; }
+// LISTENER_THREAT v2 (Tim, 2026-12-29: "he should always be at the strength of your farthest square"): the ring is the farthest she has
+// reached (quests.ts farthest), never below the Mouth's own; version 1 read the Mouth's ring alone.
+export function stalkerRingReference(save, stats = {}, ring = 0) { const v = stalkerBaseVitals(save, stats); return { hp: v.hp * beastHealthTier(ring), damage: v.damage * beastTorment(ring) }; }
+export const listenerRing = (save, at = null) => Math.max(at ? regionalThreat(Number(at.rx) || 0, Number(at.ry) || 0).ring : 0, Math.floor(farthest(save)));
+export function listenerReference(save, stats = {}, at = null) { return stalkerRingReference(save, stats, listenerRing(save, at)); }
 setListenerReference(listenerReference);
+// LISTENER_FIGHT v2: a sound for one of the Listener's (or its empowered Bailiffs') moves (battle-sfx.ts LISTENER_SOUNDS); main.ts empties the
+// queue every frame, sound or not, so it never grows past LISTENER_CUES_KEPT.
+export const LISTENER_CUES_KEPT = 8;
+export function listenerCue(game, sound, x, y) { const q = (game.listenerCues ||= []); if (q.length >= LISTENER_CUES_KEPT) q.shift(); q.push({ sound, x: Number(x) || 0, y: Number(y) || 0 }); }
 // One Foundry Bailiff (bruisers.ts tuneBruiser, then the ring tiers regionalScale gives it past ring 100) at `at` ({ rx, ry }; none: ring 0):
 // the Skylands' floor (skylands.ts SKY_BAILIFF).
-export function bailiffReference(save, stats = {}, at = null) { const v = listenerReference(save, stats, at); return { hp: v.hp * BRUISER_POWER.hpShare, damage: v.damage * BRUISER_POWER.damageShare }; }
+export function bailiffReference(save, stats = {}, at = null) { const v = stalkerRingReference(save, stats, at ? regionalThreat(Number(at.rx) || 0, Number(at.ry) || 0).ring : 0); return { hp: v.hp * BRUISER_POWER.hpShare, damage: v.damage * BRUISER_POWER.damageShare }; }
 // Thunderbelly (sky-whale.ts SKY_WHALE_POWER): about the three Foundry Bailiffs together, so shares of the Stalker's base vitals as theirs are
 // (its world-beast row names these rules; the regional ramp and Beast Torment then apply as for every world beast).
 setBeastHealth(SKY_WHALE_ID, (save, stats) => stalkerBaseVitals(save, stats).hp * SKY_WHALE_POWER.hpShare);
@@ -5282,6 +5291,7 @@ export class Game {
         if (restored.gateTuningVersion == null) delete merged.gateTuningVersion;
         if (merged.gatePredator) { tuneGatePredator(merged, this.save, characterStats(this.save)); resetGateAttack(merged, true); }
         if (merged.farArrayBoss === "listener" && !isTombstone(restored) && e.listenerTuning === LISTENER_THREAT.version && restored.listenerTuning !== LISTENER_THREAT.version) { const share = restored.maxHp > 0 ? Math.max(0, Math.min(1, (Number(restored.hp) || 0) / restored.maxHp)) : 1; Object.assign(merged, { maxHp: e.maxHp, hp: merged.dead ? 0 : Math.max(1, Math.round(e.maxHp * share)), damage: e.damage, listenerTuning: e.listenerTuning }); } // LISTENER_THREAT: a Listener saved mid-fight under the older tuning takes the Stalker-strength vitals, keeping its wounds as a share
+        if (merged.farArrayBoss === "listener" && !isTombstone(restored) && listenerFightOf(restored) < LISTENER_FIGHT.version) { delete merged.mirror; delete merged.morph; Object.assign(merged, { listenerFight: LISTENER_FIGHT.version, untargetable: false, mirrorDodge: false }); } // LISTENER_FIGHT v2: a fight saved under the old rules restarts its rhythm cleanly (its moves never resumed before), its wounds and calls kept
         return merged;
       });
       for(const saved of s.enemies||[])if(saved.respawned&&!saved.dead&&!this.enemies.some(e=>e.id===saved.id)&&this.enemies.filter(e=>e.respawned).length<RESPAWN.liveCap){const restored={...saved,ai:{...saved.ai}};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // building respawns: those left standing are there again
@@ -5291,6 +5301,7 @@ export class Game {
       hoopRestore(this, s.enemies, (r) => { ensureAI(r); resetPackRuntime(r); });
       wallRestore(this, (kind, x, y) => { const c = createCombatant(kind, x, y, false, []); ensureAI(c); return c; }); // the Wallwright: its structures laid again where they stood, each with its stand-in (wallwright-hooks.ts)
       hitchRestore(this); // the Hitchcrown: a host whose crown is not riding it gets its own speed and blow back (hitchcrown.ts) // the Hoopwarden's second half, made at run time, comes back as it was while its wheel's spawn is here (hoopwarden.ts)
+      this.listenerRestore(s.enemies); // LISTENER_FIGHT v2: its reflections, worms and summons, made at run time, come back as they were (bounded; before the Bailiffs' sentries, which need their robots)
       bruiserRestore(this, s.enemies, (r) => ensureAI(r)); // the Foundry Bailiffs' sentry, made at run time, comes back as it was while its trio stands (bruiser-hooks.ts)
       if(this.map?.watcherArena)for(const saved of s.enemies||[])if(saved.watcherReflection&&!saved.dead&&!isTombstone(saved)&&this.enemies.filter(q=>q.watcherReflection&&!q.dead).length<WATCHER_FIGHT.caps.reflections&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai},...(saved.spread?{spread:{...saved.spread}}:{})};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // the Watcher's arc, step 7: its reflections, made at run time, come back as they were (bounded)
       if(this.map?.watcherArena&&this.enemies.some(e=>e.watcherBoss&&!e.dead&&e.watcherFight?.breath)&&!this.map.objects.some(o=>o.kind==="watcherTouch"))this.map.objects.push(watcherTouchObject()); // the Watcher's arc, step 9: on its last breath, the Touch is laid again at the pupil
@@ -10306,18 +10317,25 @@ export class Game {
       kit: { tool: !!rangedWeapon(s.equipment?.secondary), spell: slot("a") || slot("b") || slot("c") || slot("d") }, // release 874: slot C too; 2026-11-15: D
       open: (x, y) => { const t = this.map.tiles[Math.floor(y + .6) * width + Math.floor(x + .5)]; return !!t && !t.blocked && !t.environment; },
       spawn: (owner, x, y, i, f) => {
-        const c = createCombatant("listener", x, y, false, []), hp = Math.max(1, Math.round(owner.maxHp * f.hpShare)), damage = Math.max(1, Math.round(owner.damage * MIRROR_FORM.cloneDamage)), scale = (owner.scale || 1) * MIRROR_FORM.cloneScale;
-        Object.assign(c, { id: `${owner.id}:reflection:${Math.round(now)}:${i}`, mirrorClone: true, summonedBy: owner.id, noRewards: true, aggro: true, hp, maxHp: hp, damage, baseDamage: damage, scale, baseScale: scale, bodyRadius: (owner.bodyRadius || .5) * MIRROR_FORM.cloneScale, packAttacks: f.packAttacks, packBossAttacks: [], evasive: true, lifeUntil: f.lifeUntil, spread: f.spread, archer: f.archer, nextShot: now + 1200, seed: 1 + i * 7919, foundryName: "A Reflection of You" });
+        const c = createCombatant("listener", x, y, false, []), hp = Math.max(1, Math.round(owner.maxHp * f.hpShare)), damage = Math.max(1, Math.round(owner.damage * MIRROR_FORM.cloneDamage * (f.damageMul || 1))), scale = (owner.scale || 1) * MIRROR_FORM.cloneScale * (f.scaleMul || 1), B = f.build;
+        Object.assign(c, { id: `${owner.id}:reflection:${Math.round(now)}:${i}`, mirrorClone: true, listenerV: LISTENER_FIGHT.version, summonedBy: owner.id, noRewards: true, aggro: true, hp, maxHp: hp, damage, baseDamage: damage, scale, baseScale: scale, bodyRadius: (owner.bodyRadius || .5) * MIRROR_FORM.cloneScale, packAttacks: f.packAttacks, packBossAttacks: [], evasive: true, lifeUntil: f.lifeUntil, spread: f.spread, archer: f.archer, nextShot: f.nextShot, seed: 1 + i * 7919, foundryName: B?.name || "A Reflection of You",
+          ...(B ? { mirrorBuild: B.id, mirrorLean: B.lean, mirrorWeapon: B.weapon, mirrorTool: B.tool, mirrorField: B.field } : {}) });
+        if (f.speedMul) c.speedMultiplier = (Number(c.speedMultiplier) || 1) * f.speedMul;
         ensureAI(c); this.enemies.push(c); return c;
       },
       hurt: (source, amount) => this.packHurt(source, amount, { source: "phalanx" }, now),
-      hurtAs: (source, amount, o = {}) => this.packHurt(source, amount, { source: "morph", ...o }, now), // release 385
+      hurtAs: (source, amount, o = {}) => this.packHurt(source, amount, { source: o.src || "morph", ...o }, now), // release 385
       spawnWorm: (owner, x, y, i, f) => { // release 385: a worm torn from the Morphling (listener-morph.ts)
         const c = createCombatant("listener", x, y, false, []), hp = Math.max(1, Math.round(owner.maxHp * f.hpShare)), W = MORPH_FORM.worms;
-        Object.assign(c, { id: `${owner.id}:worm:${Math.round(now)}:${i}`, morphWorm: true, summonedBy: owner.id, noRewards: true, aggro: true, hp, maxHp: hp, damage: Math.max(1, Math.round(owner.damage * W.nip)), scale: W.scale, bodyRadius: .28, packAttacks: [], packBossAttacks: [], lifeUntil: f.lifeUntil, spread: f.spread, seed: 1 + i * 7919, foundryName: "A Worm of the Listener" });
+        Object.assign(c, { id: `${owner.id}:worm:${Math.round(now)}:${i}`, morphWorm: true, listenerV: LISTENER_FIGHT.version, summonedBy: owner.id, noRewards: true, aggro: true, hp, maxHp: hp, damage: Math.max(1, Math.round(owner.damage * W.nip)), scale: W.scale, bodyRadius: .28, packAttacks: [], packBossAttacks: [], lifeUntil: f.lifeUntil, spread: f.spread, seed: 1 + i * 7919, foundryName: "A Worm of the Listener" });
         ensureAI(c); this.enemies.push(c); return c;
       },
-      shock: (source, radius, damage) => addPackEffect(this.packEffects ||= [], { kind: "shock", owner: source.id, x: source.x, y: source.y, radius, arming: .35, life: .8, damage, jumpable: true }, now) });
+      shock: (source, radius, damage) => addPackEffect(this.packEffects ||= [], { kind: "shock", owner: source.id, x: source.x, y: source.y, radius, arming: .35, life: .8, damage, jumpable: true }, now),
+      // LISTENER_FIGHT v2: her blow in the air (the mirror's Dodge Pop), the severed form's call, a sound, a shake
+      attacking: () => now < (Number(this.player.attackUntil) || 0),
+      call: (owner) => this.listenerCall(owner), callRoom: (owner) => this.listenerCallRoom(owner),
+      cue: (name, x, y) => listenerCue(this, name, x, y),
+      shake: (power, seconds) => { const was = this.spinoShake && now < this.spinoShake.until ? this.spinoShake.power : 0; this.spinoShake = { at: now, until: now + seconds * 1000, power: Math.max(power, was) }; } });
   }
   // PHASE_SHIELD (affixes.ts): the Wayfarer passes through a creature while a link keeps it from harm. Each frame notes which
   // creatures are phase-shielded (a WeakSet: runtime only, nothing saved, nothing kept for creatures that are gone); one that was and
@@ -10361,15 +10379,44 @@ export class Game {
   // The Listener's turn (release 138): call guardians in at its health thresholds, hide behind them from gate 3, and
   // (in its "both" form) change from mirror to walled at half health. Returns true while it is hidden (skip its AI).
   updateListener(e, now) {
-    const f = ensureFarArray(this.save), gate = f.activeRun?.gate || f.gate, marks = summonThresholds(gate), ratio = e.hp / Math.max(1, e.maxHp);
+    const f = ensureFarArray(this.save), gate = f.activeRun?.gate || f.gate, marks = summonThresholds(gate), ratio = e.hp / Math.max(1, e.maxHp), v2 = listenerFightOf(e) >= 2;
     if ((e.summoned || 0) < marks.length && ratio <= marks[e.summoned || 0]) {
-      const open = this.map.tiles.filter((t) => !t.blocked && Math.hypot(t.x - e.x, t.y - e.y) > 2 && Math.hypot(t.x - e.x, t.y - e.y) < 6), at = open[hashSeed(`${e.id}:summon:${e.summoned || 0}`) % Math.max(1, open.length)] || { x: e.x + 2, y: e.y };
-      const c = this.createEnemyFromSpawn(summonSpawn(this.save, { x: at.x, y: at.y }, e.summoned || 0), "dungeon"); tuneArrayBoss(c, this.save, characterStats(this.save), "summon"); c.aggro = true; this.enemies.push(c); e.summoned = (e.summoned || 0) + 1;
-      if (listenerHides(gate)) { e.untargetable = true; this.message = "The Listener calls something through the line and slips behind it."; } else this.message = "The Listener calls something through the line.";
+      if (v2) { e.summoned = (e.summoned || 0) + 1; if (this.listenerCall(e, true)) this.message = "The Listener calls something through the line."; }
+      else {
+        const open = this.map.tiles.filter((t) => !t.blocked && Math.hypot(t.x - e.x, t.y - e.y) > 2 && Math.hypot(t.x - e.x, t.y - e.y) < 6), at = open[hashSeed(`${e.id}:summon:${e.summoned || 0}`) % Math.max(1, open.length)] || { x: e.x + 2, y: e.y };
+        const c = this.createEnemyFromSpawn(summonSpawn(this.save, { x: at.x, y: at.y }, e.summoned || 0), "dungeon"); tuneArrayBoss(c, this.save, characterStats(this.save), "summon"); c.aggro = true; this.enemies.push(c); e.summoned = (e.summoned || 0) + 1;
+        if (listenerHides(gate)) { e.untargetable = true; this.message = "The Listener calls something through the line and slips behind it."; } else this.message = "The Listener calls something through the line.";
+      }
     }
     if (e.listenerForm === "both" && e.listenerPhase === "open" && ratio <= .5) { const w = LISTENER_FORMS.walled; Object.assign(e, { listenerPhase: "walled", packAttacks: [...w.attacks], packBossAttacks: [...w.boss], foundryName: w.name }); this.message = "The Listener's face falls away. Behind it, walls."; }
-    if (e.untargetable && !e.morph?.sunk && !this.enemies.some((q) => q.farArraySummon && !q.dead)) { e.untargetable = false; this.message = "With its callers gone, the Listener steps back into the light."; }
-    return !!e.untargetable;
+    if (e.untargetable && !e.morph?.sunk && !e.mirrorDodge && !this.enemies.some((q) => q.farArraySummon && !q.dead)) { e.untargetable = false; if (!v2) this.message = "With its callers gone, the Listener steps back into the light."; }
+    return !v2 && !!e.untargetable;
+  }
+  // LISTENER_FIGHT v2: what the Listener has called in and still stands ({ all, bailiffs }), and room for more.
+  listenerSummons(e) { let all = 0, bailiffs = 0; for (const q of this.enemies) if (q.listenerSummon && !q.dead && q.summonedBy === e.id) { all++; if (q.bruiser) bailiffs++; } return { all, bailiffs }; }
+  listenerCallRoom(e) { return Math.max(0, LISTENER_FIGHT.call.cap - this.listenerSummons(e).all); }
+  // Call one guardian in, or (the severed form, when there is room) a pair of empowered Foundry Bailiffs (bruisers.ts BRUISER_EMPOWERED).
+  // Each a share of the reference at her farthest ring (far-array.ts summonVitals, bailiffSummonVitals). Returns how many came.
+  listenerCall(e, guardianOnly = false) {
+    const C = LISTENER_FIGHT.call, have = this.listenerSummons(e), room = C.cap - have.all; if (room <= 0) return 0;
+    const n = (e.calls = (Number(e.calls) || 0) + 1), stats = characterStats(this.save), f = ensureFarArray(this.save), gate = f.activeRun?.gate || f.gate;
+    const open = this.map.tiles.filter((t) => !t.blocked && !t.environment && Math.hypot(t.x - e.x, t.y - e.y) > C.near[0] && Math.hypot(t.x - e.x, t.y - e.y) < C.near[1]), at = open[hashSeed(`${e.id}:call:${n}`) % Math.max(1, open.length)] || { x: e.x + 2, y: e.y };
+    const bailiffs = !guardianOnly && e.listenerPhase === "walled" && room >= 2 && have.bailiffs + 2 <= C.bailiffCap && (n % 2 === 1 || room < C.cap);
+    if (bailiffs) {
+      const v = bailiffSummonVitals(listenerRef(this.save, stats), gate);
+      for (const spec of bailiffCallSpawns(this.save, at, n, TRIO_ORDER)) { if (!this.fracturedOpen?.(Math.round(spec.x), Math.round(spec.y), mapWidth(this.map, this.area))) { spec.x = at.x; spec.y = at.y; }
+        const c = this.createEnemyFromSpawn(spec, "dungeon"); empowerBruiser(c, v); Object.assign(c, { bruTrio: spec.bruTrio, farArraySummon: true, listenerSummon: true, listenerV: LISTENER_FIGHT.version, noRewards: true, summonedBy: e.id, listenerTuning: LISTENER_THREAT.version }); ensureAI(c); this.enemies.push(c); }
+      this.message = "The Listener tears the line open. Two Bailiffs in black plate step through, burning red."; return 2;
+    }
+    const c = this.createEnemyFromSpawn(summonSpawn(this.save, { x: at.x, y: at.y }, `c${n}`), "dungeon"); tuneArrayBoss(c, this.save, stats, "summon"); Object.assign(c, { aggro: true, listenerSummon: true, listenerV: LISTENER_FIGHT.version, summonedBy: e.id }); this.enemies.push(c); return 1;
+  }
+  // Exact resume (LISTENER_FIGHT v2): the reflections, worms and summons a live Listener made at run time, as they were (each cap held).
+  listenerRestore(saved) {
+    const L = this.enemies.filter((q) => q.farArrayBoss === "listener" && !q.dead && listenerFightOf(q) >= 2); if (!L.length || !Array.isArray(saved)) return;
+    const caps = { mirrorClone: MIRROR_FORM.maxClones, morphWorm: MORPH_FORM.worms2, listenerSummon: LISTENER_FIGHT.call.cap }, n = { mirrorClone: 0, morphWorm: 0, listenerSummon: 0 };
+    for (const r of saved) { const k = r?.mirrorClone ? "mirrorClone" : r?.morphWorm ? "morphWorm" : r?.listenerSummon ? "listenerSummon" : null;
+      if (!k || r.listenerV !== LISTENER_FIGHT.version || r.dead || isTombstone(r) || !L.some((q) => q.id === r.summonedBy) || this.enemies.some((q) => q.id === r.id) || n[k] >= caps[k]) continue;
+      const c = { ...r, ai: { ...(r.ai || {}) } }; ensureAI(c); resetPackRuntime(c); this.enemies.push(c); n[k]++; }
   }
   // Release 239: a world beast runs out of patience and retreats home, invulnerable and through everything; it leaves
   // each section by the gate toward home (the Wayfarer may follow) and, in the home section, goes into its home ground.
@@ -11182,7 +11229,7 @@ export class Game {
       if (area === "overworld" && this.map?.homeworld && thrallEligible(c) && homeworldThrallRoll(this.save.seed, this.rx, this.ry, c.id)) { const aggro = !!c.aggro; startThrall(c, thrallClassOf(c), 0, true); Object.assign(c, { thrallConv: 1, aggro, homeworldThrall: true }); } // version 35: the Machine Homeworld's creatures are her thralls, already changed (machine-thralls.ts), and wake as they would
       if (area === "overworld" && this.farRealm?.type === "ink" && !c.worldBeast && !c.questingBeast && !c.boss && !c.ambient && !c.stalker) c.farInk = true; // release 719: ink-black
       if (area === "dungeon" && isArrayRun(this.save.session.activeDungeonId)) {
-        if (e.farArrayBoss === "listener") { const form = LISTENER_FORMS[e.listenerPhase] || LISTENER_FORMS.open; Object.assign(c, { farArrayBoss: "listener", listenerForm: e.listenerForm, listenerPhase: e.listenerPhase, packAttacks: [...form.attacks], packBossAttacks: [...form.boss], summoned: 0, foundryName: form.name }); }
+        if (e.farArrayBoss === "listener") { const form = LISTENER_FORMS[e.listenerPhase] || LISTENER_FORMS.open; Object.assign(c, { farArrayBoss: "listener", listenerForm: e.listenerForm, listenerPhase: e.listenerPhase, packAttacks: [...form.attacks], packBossAttacks: [...form.boss], summoned: 0, foundryName: form.name, listenerFight: LISTENER_FIGHT.version }); } // LISTENER_FIGHT v2: the fight it begins under
         else if (e.farArrayBoss) c.farArrayBoss = e.farArrayBoss;
         if (e.farArraySummon) c.farArraySummon = true;
         scaleForGate(c, this.save, e.farArrayBoss ? "boss" : e.farArraySummon ? "summon" : "minion");
@@ -12249,6 +12296,7 @@ export class Game {
     if(e.huntInstanceId)completeHuntInstance(this.save,e.huntInstanceId);
     if(e.viewportHuntId&&completeViewportHunt(this.save,e.viewportHuntId)){const hunt=this.save.viewport.contracts[e.viewportHuntId];journalOnce(this.save,`viewport-complete:${e.viewportHuntId}`,`${hunt.title} is complete. Viewport records the victory and releases its promised reward.`,hunt.title);recordViewportArrival(this.save,{id:`hunt:${e.viewportHuntId}`,title:hunt.title,text:'A consequential threat was defeated and entered the Refuge record.',kind:'hunt'});(this.questNotices||=[]).push({title:'QUEST COMPLETE',detail:`${hunt.title}${e.worldBoss?' · world threat broken':''} · return to Viewport for the enduring record`,kind:'quest'});/* release 559: queued, so another banner in the same moment never hides it */if(hunt.domain)this.save.worldFlags[`domain-cleared:${hunt.domain}`]=true}
     if (e.watcherBoss && this.area === "dungeon" && this.map?.watcherArena) this.watcherDown(e); // the Watcher's arc, step 7: the Lid Comes Down (watcher-fight.ts); step 9: or Through the Gate
+    if (e.farArrayBoss === "listener") for (const q of this.enemies) if (q !== e && q.summonedBy === e.id && !q.dead && (q.listenerSummon || q.mirrorClone || q.morphWorm)) { q.hp = 0; q.dead = true; q.faded = true; q.rewarded = true; } // LISTENER_FIGHT v2: what it made or called goes with it
     if (e.farArrayBoss && this.area === "dungeon" && isArrayRun(this.areaId())) { const listener = e.farArrayBoss === "listener", text = (listener ? listenerFelled(this.save) : guardianFelled(this.save)) + (listener ? latticeNote(this.save) + townNote(this.save) : ""); if (listener && beastCatchUp(this.save, liveBeastReference(this.save, characterStats(this.save)))) journalOnce(this.save, `beast-catch-up:${this.save.farArray.listeners}`, "With the Listener fallen, the great beasts of the Corridor rise to meet your strength.", "World beasts"); /* release 331 */ journalOnce(this.save, `far-array:${this.save.farArray.runs}`, text, "The Far Gate"); if (listener) watcherBeat(this.save, "answered"); /* the Watcher's arc: What Answered */ this.defeatNotice = { title: listener ? "THE LISTENER FALLS" : LISTENER_CYCLE.sealsCall ? "A SEAL BREAKS" : "THE GUARDIAN FALLS", detail: text, kind: "danger" }; this.message = text; }
     if (e.mothChrysalis) this.hatchMoth(e); // release 708
     if (e.worldBeast === TURTLE_SHELL.beast && this.save.worldBeasts?.[e.worldBeast]) this._shellCycle = this.save.worldBeasts[e.worldBeast].cycle; // the kill's cycle, before the fall advances it
@@ -16683,9 +16731,10 @@ export class Game {
       if(calmedFoe(e)&&!e.dead&&(e.stalker||e.stalkerKin||e.stalkerDecoy||e.seaKind||e.farArrayBoss||e.morphWorm||e.mirrorClone)){this.performanceStats.activeEnemies++;if(!fellIntoHazard)this.calmWander(e,dt,width);continue} // ankylo-calm.ts: the beasts with their own brains wander while calm, never attacking (blows still land on them)
       if(e.watcherBoss&&!e.dead){this.performanceStats.activeEnemies++;tickWatcher(e,this.watcherWorld(dt,now));continue} // the Watcher's arc, step 7: it holds the pupil and moves itself (watcher-fight.ts)
       if(e.watcherReflection&&!e.dead){this.performanceStats.activeEnemies++;if(tickWatcherReflection(e,this.watcherWorld(dt,now)))continue}
-      if(e.farArrayBoss==="listener"&&!e.dead){if(isMirror(e))tickMirrorListener(e,this.mirrorWorld(dt,now));const morphing=isMorph(e)&&tickMorphListener(e,this.mirrorWorld(dt,now));/* release 385: the Morphling */if(this.updateListener(e,now)||morphing)continue}
+      if(e.farArrayBoss==="listener"&&!e.dead){const mirroring=isMirror(e)&&tickMirrorListener(e,this.mirrorWorld(dt,now));/* LISTENER_FIGHT v2: its own moves hold it */const morphing=isMorph(e)&&tickMorphListener(e,this.mirrorWorld(dt,now));/* release 385: the Morphling */if(this.updateListener(e,now)||morphing||mirroring)continue}
       if(e.morphWorm&&!e.dead){this.performanceStats.activeEnemies++;if(tickWorm(e,this.mirrorWorld(dt,now)))continue} // release 369: the mirror form
       if(e.mirrorClone&&!e.dead){this.performanceStats.activeEnemies++;if(tickReflection(e,this.mirrorWorld(dt,now)))continue}
+      if(e.listenerSummon&&!e.dead){let owner=false;for(const q of this.enemies)if(q.id===e.summonedBy&&!q.dead){owner=true;break}if(!owner){e.hp=0;e.dead=true;e.faded=true;e.rewarded=true;continue}} // LISTENER_FIGHT v2: what it called goes with it (a loop: nothing allocated a frame)
       if(e.skirmishId&&!e.skirmishProvoked){this.performanceStats.activeEnemies++;if(!fellIntoHazard&&updateSkirmisher(e,this.enemies,this.map,dt,skirmishHooks))continue}
       // A retreating Walker is harmless and must traverse settlements normally. Sanctuary combat
       // displacement must neither relocate it nor freeze its retreat while the player rests inside.
