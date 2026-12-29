@@ -8,6 +8,21 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1512 — Skylands: harder blows, more waves
+
+**CODE:**
+- **The longer plan:** `skylands.ts SKY_WAVES` (version 1). Cloud waves are 6/5/5/4/3, rush 1/2/2/3, and gauntlet 6/5 + 2/2/3.
+- **Stamping a run:** `stampSkyWaves(history, id)` writes `skyWaves` into a fresh island run's dungeon history. game.ts calls it at the stair climb and in `rerunSkyland`.
+- **Choosing the plan:** `skyWavesPinned(id, save)` picks the table in `skylandPlanBase`. `skyIsleCount` follows the stamp.
+- **Blow shares:** `SKY_BAILIFF` blow shares are .35/.38/.47, with winged hp at 1.05. `SKY_BASE.damageShare` is .11/.16/.18.
+- **Test:** tests/skylands-waves.test.ts.
+
+**BOUNDARY:**
+- **Old runs unchanged:** unstamped runs, annex skyways and release-571 arenas keep their plan and islands byte for byte. The digest is pinned from 286f92ecd0. No run id or generator version changed.
+- **Save:** additive at schema 14, as one history field.
+- **Caps:** at most 9 foes at once. Blows apply only to foes not yet `skyScaled`.
+- **Determinism:** no Math.random.
+
 ## Release 1511 — Silk builds Encumbered; Void Rounds Fracture
 
 **CODE:**
