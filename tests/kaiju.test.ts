@@ -54,7 +54,7 @@ test('version 5: the same sections are claimed as on version 4; the Joka is met,
   const s: any = freshSave(); s.seed = 'JOKA-POOL'; s.perception.aperture = 1e6; ensureWorldBeasts(s); assert.equal(POOL.version, 5); assert.equal(POOL_JOIN.kaiju.from, 5); assert.equal(POOL_JOIN.kaiju.ground, KAIJU_POOL);
   let claims = 0, met = 0, home = 0, homeClaims = 0, same = true, v4 = 0;
   for (let i = 0; i < 12000; i++) { const x = 10 + (i % 300), y = -20 + Math.floor(i / 300); const a = poolClaim(s, x, y, () => true, undefined, 5), b = poolClaim(s, x, y, () => true, undefined, 4); if (!!a !== !!b) same = false; if (b === KAIJU_ID) v4++;
-    if (!a) continue; claims++; const h = poolJoinGround(s, KAIJU_ID, x, y); if (h) homeClaims++; if (a === KAIJU_ID) { met++; if (h) home++; } else assert.equal(a, b, 'a section the Joka does not take goes to the beast version 4 gave it'); }
+    if (!a) continue; claims++; const h = poolJoinGround(s, KAIJU_ID, x, y); if (h) homeClaims++; if (a === KAIJU_ID) { met++; if (h) home++; } else if (!NEW_BEAST_KIN.includes(a)) assert.equal(a, b, 'a section no new kin takes goes to the beast version 4 gave it'); }
   assert.ok(same, 'the same sections are claimed'); assert.equal(v4, 0, 'no Joka before version 5'); assert.ok(met > 0, `met ${met} of ${claims}`); assert.ok(home / Math.max(1, homeClaims) > (met - home) / Math.max(1, claims - homeClaims), 'more often at home');
 });
 test('a journey on version 4 moves to version 5 as it is normalised; its claims and records are kept; a fresh save starts on 5 with a Joka record', () => {
