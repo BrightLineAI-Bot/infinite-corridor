@@ -1,6 +1,7 @@
 import { IMMERSION, drawImmersionShrine } from "./immersion.ts";
 import { groveTreeLook, groveLookOf, drawGroveLookStd } from "./grove-ascent.ts"; // the Grove Ascent's look passes
 import { drawRelicArmorStand } from "./relic-armor-find.ts"; // relic armour (2026-12-24)
+import { drawKillShotScreen } from "./tool-forms.ts"; // the Carbine's Kill Shot over the screen (KILL_SHOT)
 import { drawMoonbeamHeld, moonbeamStandardForm, drawMoonbeamShrine } from './moonbeam-view.ts';
 import { drawBeastPassives, mireUnder, mireEmerge, mireSinking } from "./beast-passive-run.ts"; import { MIRE_WALK_VIEW } from "./beast-passives.ts"; // the lesser beasts' passives (Tim, 2026-12-12)
 import { drawDungeonFloor } from "./dungeon-floors-render.ts"; // reactive dungeon floors: kindling veins, rune wells
@@ -3624,7 +3625,7 @@ export function render(ctx, g, w, h, now) {
   const timedView = renderTimings.on && !closeViewCapturing(), tv = timedView ? performance.now() : 0; // a capture is a render inside the frame's own
   if (timedView) { renderTimings.ground = renderTimings.world = renderTimings.overlay = renderTimings.view = renderTimings.groundImage = 0; }
   if (!closeViewCapturing()) sightFrame(); // labyrinths.ts sight lines: one bounded budget of fresh line walks a frame (both views)
-  if (!closeViewCapturing() && closeViewFrame(ctx, g, w, h, now, render)) { drawSidelongView(ctx, g, w, h, now, closeViewYawNow()); drawStormWeather(ctx, g, w, h, 40, now, "balanced", !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); drawKiteGlare(ctx, g, w, h); drawKeelInside(ctx, g, w, h, now); drawLowHealth(ctx, g, w, h, now, false); if (timedView) { renderTimings.endedAt = performance.now(); renderTimings.view = renderTimings.endedAt - tv; } return; } // CLOSE VIEW (1/3): indoors, the camera behind the Wayfarer, and the blend between cameras (close-view.ts)
+  if (!closeViewCapturing() && closeViewFrame(ctx, g, w, h, now, render)) { drawSidelongView(ctx, g, w, h, now, closeViewYawNow()); drawStormWeather(ctx, g, w, h, 40, now, "balanced", !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); drawKiteGlare(ctx, g, w, h); drawKeelInside(ctx, g, w, h, now); drawKillShotScreen(ctx, g, w, h); /* the Kill Shot (tool-forms.ts) */ drawLowHealth(ctx, g, w, h, now, false); if (timedView) { renderTimings.endedAt = performance.now(); renderTimings.view = renderTimings.endedAt - tv; } return; } // CLOSE VIEW (1/3): indoors, the camera behind the Wayfarer, and the blend between cameras (close-view.ts)
   const timed = renderTimings.on, t0 = timed ? performance.now() : 0;
   if (timedView) renderTimings.view = t0 - tv;
   SEASON = g.area === "overworld" ? g.season || null : null; setTreeSeason(SEASON); // release 679
@@ -4664,6 +4665,7 @@ export function render(ctx, g, w, h, now) {
   if (!worldCapture && !closeViewCapturing()) drawSidelongView(ctx, g, w, h, now); // the Sidelong: its edge arrows, Lights Out, Corner of the Eye's markers (sidelong-render.ts)
   if (!worldCapture && !closeViewCapturing()) drawKeelInside(ctx, g, w, h, now); // the Lodestar Keel's Undercroft: she is inside it (lodestar-keel-render.ts)
   if (!worldCapture && !closeViewCapturing()) drawKiteGlare(ctx, g, w, h); // the Kitefather's Lamp Flash: its dazzle over the view (kite-render.ts)
+  if (!worldCapture && !closeViewCapturing()) drawKillShotScreen(ctx, g, w, h); // the Carbine's Kill Shot: the edges closing in, its flash (tool-forms.ts KILL_SHOT)
   if (!worldCapture && !closeViewCapturing()) { const doomed = !!g.fallDoomed?.(); drawLowHealth(ctx, g, w, h, now, doomed); if (doomed) drawFallDoom(ctx, g, w, h, now); } // LOW_HEALTH_EDGE yields to the fall cue (one red cue at a time). FALL_RESCUE: a fall that would kill where it lands pulses red at the edges (over the light and darkness)
   // Area label, plus the player's height wherever the map has levels (operator ask 2026-10-14).
   ctx.font = "12px monospace";

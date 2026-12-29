@@ -431,7 +431,7 @@ setTimeout(() => {
     $("#spellInfo").textContent =
       `SPELL ${(SPELLS[save.equippedSpell] || SPELLS["ember-ring"]).name}`;
     $("#toolInfo").textContent =
-      `TOOL ${save.equipment.secondary?.name || "none"}${save.aimMode === "tool" ? " [ACTIVE]" : ""}${game.roundsSummary?.() || "" /* tool rounds (game.ts roundsSummary) */}${(game.orreryLockUntil || 0) > (game.lastUpdateNow || 0) ? ` · overloaded ${Math.ceil((game.orreryLockUntil - game.lastUpdateNow) / 1000)}s` : ""}`; // the Aether Orrery
+      `TOOL ${save.equipment.secondary?.name || "none"}${save.aimMode === "tool" ? " [ACTIVE]" : ""}${game.roundsSummary?.() || "" /* tool rounds (game.ts roundsSummary) */}${(game.orreryLockUntil || 0) > (game.lastUpdateNow || 0) ? ` · overloaded ${Math.ceil((game.orreryLockUntil - game.lastUpdateNow) / 1000)}s` : ""}${game.carbineOn?.() ? ` · Kill Shot ${game.killShotLeft() > 0 ? `${Math.ceil(game.killShotLeft())}s` : "ready"}` : "" /* the Carbine's Kill Shot (tool-forms.ts KILL_SHOT) */}`; // the Aether Orrery
     tool?.classList.toggle("selected", save.aimMode === "tool");
     attack?.classList.toggle("selected", save.aimMode === "attack");
     attack?.classList.toggle("art-armed", !!game.weaponArtArmed?.()); // weapon-arts.ts: the weapon's art is armed (a light glint)
@@ -2502,8 +2502,9 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
     hudSet(button,"data-cooldown",label);
     if (action === "tool") hudSet(button,"class:empowered",state.empowered === true && !!state.rounds && !loadedRound(save)); /* gold count while empowered rounds are held */
     if (action === "tool") hudSet(button,"class:special-round",!!state.rounds && !!loadedRound(save)); /* the Boss Forge: a loaded special round's count, in teal */
+    if (action === "tool") setKillFill(button, state.kill, state.killDuration); /* the Carbine's Kill Shot: its cooldown along the button's top (tool-forms.ts KILL_SHOT) */
     hudSet(button,"class:air",action === "jump" && !!state.pips && !mountJump); // AIR: the pips' own look (styles.css)
-    hudSet(button,"aria-label",action === "jump" && mountJump ? `Jump: Triceratops ${mountJump.jump} ${label}` : action === "jump" && state.pips ? `Jump: ${state.air} of ${state.airMax} air moves left` : action === "potion" ? `Potion: ${POTIONS[state.tier]?.short || "Potion"} ×${state.count}` : `${action} ${label}`);
+    hudSet(button,"aria-label",action === "tool" && state.kill != null ? `tool ${label}, Kill Shot ${state.kill > 0 ? `in ${Math.ceil(state.kill)}s` : "ready"}` : action === "jump" && mountJump ? `Jump: Triceratops ${mountJump.jump} ${label}` : action === "jump" && state.pips ? `Jump: ${state.air} of ${state.airMax} air moves left` : action === "potion" ? `Potion: ${POTIONS[state.tier]?.short || "Potion"} ×${state.count}` : `${action} ${label}`);
   }
   // Tim, 2026-11-18: riding a Triceratops, Jump reads as its landing (Stomp; the Silly Goose's Drill), and back to Jump on getting down.
   { const ab = hudEl('[data-action="interact"]'), h = game.mountHoldProgress?.() || 0; if (ab) { hudSet(ab, "class:holding", h > 0); hudSet(ab, "--hold", `${Math.round(h * 100)}%`); } } // hold Act: the call fills the button (MOUNT_RIDE.callHold)
@@ -2555,6 +2556,14 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
 // Release 313: while a skill's effect runs, its button glows gold, and the gold drains away from the left as it ends.
 // Release 517: a skill's buff (spell-slots buffLeft), or a cast spell's time left (Game.spellBuffLeft).
 function spellOrSkillLeft(key) { const c = CASTABLES[key]; return c?.kind === "spell" ? game.spellBuffLeft(c.id) : c?.id === "rift-step" ? Math.max(buffLeft(save, key), game.riftFlashLeft()) : buffLeft(save, key); } // release 519: Rift Step flashes
+// The Carbine's Kill Shot (tool-forms.ts KILL_SHOT) on the Tool button: a bar along its top refilling as the cooldown runs out
+// (`left` s of `duration`), white with a glow while it is ready; nothing with any other tool (`left` null).
+function setKillFill(button, left, duration) {
+  const on = left != null; let bar = button.querySelector(".kill-fill");
+  if (on && !bar) { bar = document.createElement("span"); bar.className = "kill-fill"; bar.setAttribute("aria-hidden", "true"); button.append(bar); }
+  hudSet(button, "class:kill-shot", on); hudSet(button, "class:kill-ready", on && !(left > 0));
+  if (bar) hudSet(bar, "--kill", String(on && left > 0 ? Math.round((1 - Math.min(1, left / (duration || 1))) * 50) / 50 : 1)); // how far it has recharged, in fiftieths
+}
 function setBuffFill(button, f) {
   let fill = button.querySelector(".buff-fill");
   if (f > 0 && !fill) { fill = document.createElement("span"); fill.className = "buff-fill"; fill.setAttribute("aria-hidden", "true"); button.append(fill); }

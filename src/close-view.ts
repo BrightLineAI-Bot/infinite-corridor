@@ -43,7 +43,7 @@ import { PENTAGON_BACKDROPS } from "./pentagon-halls.ts";
 import { standardProjectile, standardProjectileColor, triceratopsHornVertices, TRICERATOPS_HORN_TRAIL } from "./combat-visuals.ts";
 const HORN_TRAIL_COLOR = 0xfff7dc, HORN_FLASH_COLOR = 0xfffbe8; // the horn shot's trail and muzzle flash (distinct from its body colour)
 import { TRICERATOPS_COMPOSITE, TRICERATOPS_CLOSE_VIEW, MOUNT_BEASTS, TRICERATOPS_DRILL_POSE, triceratopsHornPose, triceratopsDrillPose, triceratopsWhirlAngle } from "./beast-mounts.ts";
-import { CARBINE, CONTINUOUS_ASSAULT, CLONE_CARBINE, carbineCharged, carbineFill, shotFade } from "./tool-forms.ts"; // the Carbine's beam and charge glow; Continuous Assault's sky lasers
+import { CARBINE, CONTINUOUS_ASSAULT, CLONE_CARBINE, KILL_SHOT, carbineCharged, carbineFill, shotFade } from "./tool-forms.ts"; // the Carbine's beam and charge glow; Continuous Assault's sky lasers
 import { ATTACK_MODULES, BOSS_PACE } from "./monster-pack.ts";
 import { behaviourProfile } from "./enemy-behaviour.ts"; // a heavy blow's real recovery (creature motion, 2026-11-15)
 import { CREATURE_MOTION, MOTION_STATE_FLOATS, swapStep, swapEase, deathAlpha } from "./creature-motion.ts"; // the shared creature motion layers (2026-11-15)
@@ -6034,6 +6034,19 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   // The Shadow Clone charging with her (tool-forms.ts CLONE_CARBINE): her charge glow at its muzzle, in its violet.
   { const q = g.cloneCarbineGlow?.(); if (q && finite(q.x) && finite(q.y)) { const V = CLONE_CARBINE.colors, z = SHOT_DRAW.height, pulse = reduce ? 1 : 1 + .12 * Math.sin(now / 55 + 1.3), r = (.045 + .07 * q.k) * pulse;
     card(q.x, q.y, z - r * 1.9, z + r * 1.9, r * 1.9, 11, .3 + .3 * q.k, V.glow, 0); card(q.x, q.y, z - r * .7, z + r * .7, r * .7, 11, .95, V.flash, 0); } }
+  // The Carbine's Kill Shot (tool-forms.ts KILL_SHOT): its white-hot glow at the muzzle and the sight while it charges, then the
+  // beam (a glow and a white core), each a pair of crossed ribbons at chest height, and a flash on each foe struck. The scorch
+  // and the impact rings are on the floor (drawKillShot's floor pass). At most 60 vertices of ribbons and 10 cards; no allocation.
+  { const X = g.carbine?.kill; if (X && (X.sight.on || X.beam.life > 0 || X.beam.scorch > 0)) { const L = KILL_SHOT.look, C = L.colors, z = SHOT_DRAW.height, S = X.sight, B = X.beam;
+    const ribbon = (x0, y0, x1, y1, r, a, color) => { const dx = x1 - x0, dy = y1 - y0, n = hypot2(dx, dy); if (!(n > 1e-4) || !(a > 0)) return; const sx = -dy / n * r, sy = dx / n * r; room(12);
+      DV(x0, y0, z - r, -1, -1, 11, a, color, 1); DV(x1, y1, z - r, 1, -1, 11, a, color, 1); DV(x1, y1, z + r, 1, 1, 11, a, color, 1); DV(x0, y0, z - r, -1, -1, 11, a, color, 1); DV(x1, y1, z + r, 1, 1, 11, a, color, 1); DV(x0, y0, z + r, -1, 1, 11, a, color, 1);
+      DV(x0 - sx, y0 - sy, z, -1, -1, 11, a, color, 1); DV(x1 - sx, y1 - sy, z, 1, -1, 11, a, color, 1); DV(x1 + sx, y1 + sy, z, 1, 1, 11, a, color, 1); DV(x0 - sx, y0 - sy, z, -1, -1, 11, a, color, 1); DV(x1 + sx, y1 + sy, z, 1, 1, 11, a, color, 1); DV(x0 + sx, y0 + sy, z, -1, 1, 11, a, color, 1); };
+    const m = MODEL_STATE.muzzleReady ? MODEL_STATE.muzzle : null, ax = m ? m[0] : null, ay = m ? m[1] : null, fy = .3; // from the drawn muzzle; along the bodies' line (footY: a body stands .3 below the game's centre line)
+    if (S.on && g.carbine?.charge && finite(S.x0) && finite(S.x1)) { const k = S.k, pulse = reduce ? 1 : 1 + .15 * Math.sin(now / 45), r = (.08 + .07 * k) * pulse;
+      ribbon(ax ?? S.x0, ay ?? S.y0 + fy, S.x1, S.y1 + fy, L.sight[0] * .5 + (L.sight[1] - L.sight[0]) * .5 * k, .4 + .5 * k, C.sightGL);
+      if (m) { card(m[0], m[1], m[2] - r * 2.2, m[2] + r * 2.2, r * 2.2, 11, .35 + .3 * k, C.sightGL, 0, true); card(m[0], m[1], m[2] - r * .8, m[2] + r * .8, r * .8, 11, .95, C.coreGL, 0, true); } }
+    if (B.life > 0 && finite(B.x0) && finite(B.x1)) { const a = B.shot ? 1 : B.life / L.beam, grow = .6 + .4 * a; const bx = B.x0, by = B.y0 + fy; ribbon(bx, by, B.x1, B.y1 + fy, L.width.glow * .5 * grow, .7 * a, C.glowGL); ribbon(bx, by, B.x1, B.y1 + fy, L.width.body * .5 * grow, .85 * a, C.bodyGL); ribbon(bx, by, B.x1, B.y1 + fy, L.width.core * .6 * grow, a, C.coreGL); }
+    for (const H of X.hits) if (H.life > 0 && finite(H.x)) { const k = H.life / L.impact, f = (H.boss ? .5 : .34) * (.6 + .4 * k); card(H.x, H.y + fy, z - f, z + f, f, 11, .9 * k, C.coreGL, 0); } } }
   // The dino duel's rockfall (monster-pack.ts dinoRock): its ring is on the floor (the ground capture); the rock itself drops onto it
   // from the ceiling here as a dark stone, landing as its warning runs out (held still above the ring under reduced motion).
   for (const f of g.packEffects || []) { if (f.kind !== "dinoRock" || !(f.arming > 0) || !finite(f.x) || !finite(f.y)) continue;
