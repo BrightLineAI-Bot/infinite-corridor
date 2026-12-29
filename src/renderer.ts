@@ -79,6 +79,7 @@ import { drawVenomIcon } from "./king-cobra.ts";
 import { cobraHidesPlayer } from "./king-cobra-hooks.ts";
 import { drawSunTitan, drawSunGround, drawSunDark, drawNovaFlame, drawSunVoidIcon } from "./sun-titan-render.ts"; // the Sun Titan (Tim, 2026-12-06)
 import { novaFlameNow } from "./sun-titan-hooks.ts";
+import { drawGnashmane, drawGnashGround } from "./gnashmane-render.ts"; // Gnashmane (2026-12-29)
 import { drawEarthResolveSigil } from "./apato-render.ts";
 import { insideResolve, chopSpikePose, TRICERATOPS_CHOP, golemOn, golemScale, PACHY_ECHO } from "./echoes.ts"; // the Earth Apatosaurus's root venom; Triceratops Chop's spikes; Dome Rush's Earth Golem
 import { drawAnkylo, drawAnkyloGround, drawAnkyloStatue, drawAnkyloConfused, drawAnkyloGaze } from "./ankylo-render.ts"; // the Ancient Ankylosaurus (Tim, 2026-12-02): its body, ground, statue and Echo
@@ -135,6 +136,9 @@ import { LANTERN, LANTERN_STOPS, lanternShines, lanternGlows as lanternIsLit, la
 import { HOLE_DROPS, holeDrops, LAB_FOG, labFogOf, labFogLook, labFogTile, labFogAt, labFogState, ROOM_VIEW, roomViewBelow, creatureInSight, creatureSightLevel, drawSightSilhouette, sightFrame, helmetReveals } from "./labyrinths.ts"; // sight lines (2026-11-18): creatures out of the Wayfarer's sight are faint neutral silhouettes
 import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.ts"; // Close View townsfolk: what a captured person's card keeps (folkCapture)
 import { closeViewYawNow } from "./close-view.ts"; // the Sidelong's edge arrows in Close View (sidelong-render.ts drawSidelongView)
+import { drawLynx, drawLynxGround, drawStarquill } from "./lumen-lynx-render.ts"; // Lumenlynx (2026-12-29): its body, its ground, its Echo's quills
+import { drawKaiju, drawKaijuGround, drawConduitArc } from "./kaiju-render.ts"; // the Joka (2026-12-29): its body, its ground, its Echo's arcs
+import { drawKinArrivals } from "./kaiju-kin.ts"; // the Joka on its way to its kin's fight (2026-12-29)
 import { drawSidelong, drawSidelongGround, drawSidelongView } from "./sidelong-render.ts"; // the Sidelong (2026-12-28): its body, its ground, its arrows and Lights Out over the view
 import { placeLabelDrawn, closeViewFrame, closeViewCapturing, closeViewCreatureSight, closeViewSightFade, closeViewTake, closeViewBareFloor, closeViewWorldCapture, CLOSE_VIEW_HOOKS, closeViewDoorTorchPosition, drawCloseViewLightsStd, INTERIOR_LIGHT, roomLightField, outdoorNight, closeViewLeaving, AERIAL_RINGS, aerialRingState } from "./close-view.ts"; // Close View: three hooks below, marked CLOSE VIEW
 import { drawCrownDoor, drawVisceraReliquary, drawCrownRest } from "./crown-relics-render.ts"; // a great tree's crown relics in the standard view (2026-12-24)
@@ -2218,7 +2222,7 @@ function drawRiteTree(ctx, o, s, now) {
 // Menus phase 5 (the Bestiary's portraits): one creature drawn still, as the field draws it, at tile (x, y) with `s` pixels a tile.
 // Drawing only, into the canvas it is given; false when the kind has no drawing of its own here (the other Monster Pack kinds
 // are monster-render.ts drawPackFigure). The kinds with renderers of their own are drawn by them, as the field loop does.
-const FIGURE_DRAWS = { greatOctopus: drawOctopus, sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, hoopwarden: drawHoop, hitchcrown: drawHitch, hingePair: drawHinge, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, skyWhale: drawSkyWhale, unfolder: drawUnfolder, lodestarKeel: drawKeel, errata: drawErrata, gnomon: drawGnomon, stormwheel: drawStormwheel, sidelong: drawSidelong, belfry: drawBelfry, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
+const FIGURE_DRAWS = { greatOctopus: drawOctopus, gnashmane: drawGnashmane, sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, hoopwarden: drawHoop, hitchcrown: drawHitch, hingePair: drawHinge, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, skyWhale: drawSkyWhale, unfolder: drawUnfolder, lodestarKeel: drawKeel, errata: drawErrata, gnomon: drawGnomon, stormwheel: drawStormwheel, sidelong: drawSidelong, kaiju: drawKaiju, belfry: drawBelfry, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
 FIGURE_DRAWS.wallwright = drawWall; // the Wallwright (wallwright-render.ts): its Bestiary portrait
 export function drawCreatureFigure(ctx, kind, x, y, s, now = 0) {
   const own = FIGURE_DRAWS[kind];
@@ -3774,6 +3778,7 @@ export function render(ctx, g, w, h, now) {
   drawPackTelegraphs(ctx,g.enemies.filter(e=>e.packKind&&!e.gloomVeil&&!e.canopyActor/* CANOPY_LIFE: drawn on its deck with it */&&shownInDungeon(g,e)),s,now,(e)=>visibleInCamera(e,l,t,r,b,10),{ ground: groundLift, body: crystalLift, reduceMotion: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() });
   for (const e of g.enemies) if (e.kind === "ankylo" && e.ankyloFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawAnkyloGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Ancient Ankylosaurus (ankylo-render.ts): its wave, stones, lava and boulder
   for (const e of g.enemies) if (e.kind === "kingCobra" && e.cobraFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawCobraGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the King Cobra (king-cobra-render.ts): venom, husks, fang marks, bursts
+  for (const e of g.enemies) if (e.kind === "gnashmane" && e.gnashFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawGnashGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // Gnashmane: its quills, rocks and bursts (gnashmane-render.ts)
   for (const e of g.enemies) if ((e.kind === "sunTitan" || e.kind === "mimicEye") && e.sunFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawSunGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Sun Titan (sun-titan-render.ts): fang marks, crescents, eruptions, flames
   for (const e of g.enemies) if (e.kind === "wallwright" && e.wallFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawWallGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), bare: bareFloor /* Close View: its stone is the scene's own (close-view-outdoor.ts) */ }); // the Wallwright (wallwright-render.ts): its marks, mortar, bolts and stones
   for (const e of g.enemies) if (e.kind === "hoopwarden" && e.hoopFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawHoopGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), low: (g.presentation?.effectiveQuality || g.presentation?.quality) === "low" }); // the Hoopwarden (hoop-render.ts): its lanes, ring, shadow, spokes in flight
@@ -3787,12 +3792,17 @@ export function render(ctx, g, w, h, now) {
   for (const e of g.enemies) if (e.kind === "belfry" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 24)) drawBelfryGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Wandering Belfry (belfry-render.ts): its shadow, every mark, rings, stones and bolts
   for (const e of g.enemies) if (e.kind === "lodestarKeel" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 26)) drawKeelGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), player: g.player }); // the Lodestar Keel (lodestar-keel-render.ts): its shadow, the slope's streaks, every mark, boulders and thorns
   if (g._lodestone) drawLodestone(ctx, g._lodestone.flash, s); // Lodestone's pulls (its Echo)
+  if (g._conduitArc) drawConduitArc(ctx, g._conduitArc.flash, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Conduit Arc's arcs (the Joka's Echo)
+  for (const e of g.enemies) if (e.kind === "kaiju" && e.kjFx && shownInDungeon(g, e)) drawKaijuGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Joka (kaiju-render.ts): its marks, scorches, furrows, bolts, zaps, crescent, bursts and tremor dust (its beam's scorches reach far: no camera cull)
+  drawKinArrivals(ctx, g, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Joka on its way to its kin's fight: its arrival spot (kaiju-kin.ts)
   for (const e of g.enemies) if (e.kind === "errata" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 20)) drawErrataGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), player: g.player, pres: g.presentation }); // the Errata (errata-render.ts): its shadow, every mark, the ink, her Mark
   if (g._erratum?.t > 0) drawErratum(ctx, g._erratum, s); // Erratum, its Echo: the blow struck out
   for (const e of g.enemies) if (e.kind === "stormwheel" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawStormwheelGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing(), player: g.player, size: g.map?.width }); // the Stormwheel (stormwheel-render.ts): the storm's shade and rain round its eye, its marks, strikes and her Soak
   if (g._eyewall?.left > 0) drawEyewall(ctx, g._eyewall, g.player, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Eyewall, its Echo
   for (const e of g.enemies) if (e.kind === "gnomon" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 26)) drawGnomonGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing(), player: g.player, size: g.map?.width, map: g.map, lift: groundLift }); // the Gnomon (gnomon-render.ts): its dial, shadows, marks, bolts, stones and her Umbra
   if (g._hourStone?.on) drawHourStone(ctx, g._hourStone, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Hour Stone, its Echo
+  for (const e of g.enemies) if (e.kind === "lumenLynx" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawLynxGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // Lumenlynx (lumen-lynx-render.ts): its lanes, rings, arcs, quills, meteors and streak
+  if (g._starquill?.t > 0) drawStarquill(ctx, g._starquill, s, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Starquill, its Echo
   for (const e of g.enemies) if (e.kind === "sidelong" && shownInDungeon(g, e)) drawSidelongGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Sidelong (sidelong-render.ts): its lanes, the grasp's band, the shriek, its footfalls (its lanes reach far past it: no camera cull)
   if (g._fold) drawFoldFaces(ctx, g._fold.faces, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Fold's stone faces (its Echo)
   if (g._payloadBay) drawPayloadRockets(ctx, g._payloadBay.rockets, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Payload Bay's mini-rockets
@@ -4137,6 +4147,7 @@ export function render(ctx, g, w, h, now) {
             ctx.fillRect((e.x + .5 - .4*flashScale) * s, (e.y + .45 - .42*flashScale) * s, s * .8*flashScale, s * .75*flashScale);
             ctx.restore();
           }
+          if (e.kind === "gnashmane") { drawGnashmane(ctx, e, s, now, ox, oy, g.presentation); return; } // Gnashmane (gnashmane-render.ts)
           if (e.kind === "sunTitan" || e.kind === "sunLioness") { drawSunTitan(ctx, e, s, now, ox, oy, g.presentation); return; } // the Sun Titan and its lionesses (sun-titan-render.ts)
           if (e.kind === "mireCroc" || e.kind === "ironCroc") { drawCroc(ctx, e, s, now, ox, oy, g.presentation); return; } // the crocodiles (croc-render.ts)
           if (e.kind === "hoopwarden") { drawHoop(ctx, e, s, now, ox, oy, g.presentation); return; } // the Hoopwarden (hoop-render.ts)
@@ -4149,6 +4160,8 @@ export function render(ctx, g, w, h, now) {
           if (e.kind === "gnomon") { drawGnomon(ctx, e, s, now, ox, oy, g.presentation); return; } // the Gnomon, its blade and suns (gnomon-render.ts)
           if (e.kind === "errata") { drawErrata(ctx, e, s, now, ox, oy, g.presentation); return; } // the Errata, its swarm of pages and the True Page (errata-render.ts)
           if (e.kind === "lodestarKeel" || e.kind === "keelFlyer") { drawKeel(ctx, e, s, now, ox, oy, g.presentation, g.player); return; } // the Lodestar Keel, the citadel on its legs, and its jetpack flyers (lodestar-keel-render.ts)
+          if (e.kind === "lumenLynx") { drawLynx(ctx, e, s, now, ox, oy, g.presentation); return; } // Lumenlynx, its afterimages, drill and beams (lumen-lynx-render.ts)
+          if (e.kind === "kaiju") { drawKaiju(ctx, e, s, now, ox, oy, g.presentation); return; } // the Joka (kaiju-render.ts)
           if (e.kind === "sidelong") { drawSidelong(ctx, e, s, now, ox, oy, g.presentation); return; } // the Sidelong, faint unless seen (sidelong-render.ts)
           if (e.kind === "belfry") { drawBelfry(ctx, e, s, now, ox, oy, g.presentation); return; } // the Wandering Belfry, its blocks back to front (belfry-render.ts)
           if (e.kind === "unfolder") { drawUnfolder(ctx, e, s, now, ox, oy, g.presentation); return; } // the Unfolder, its faces back to front (unfolder-render.ts)

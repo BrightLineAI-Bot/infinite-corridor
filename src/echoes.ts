@@ -11,7 +11,8 @@ import { relicStatusDuration } from "./relic-armor.ts"; // the Timemaster's Garb
 import { QUEEN_ECHO, queenEtch } from "./machine-queen.ts"; // the Machine Queen's Echo (Tim, 2026-12-04)
 import { COBRA_ECHO } from "./king-cobra.ts"; // the King Cobra's Echo (Tim, 2026-12-05)
 import { SUN_ECHO } from "./sun-titan.ts"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.ts"; // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.ts";
+import { GNASH_ECHO, gnashEchoHurt } from "./gnashmane.ts"; // Gnashmane's Echo, the Bristling Mane (2026-12-29) // the Mimic Eye's Echo (Tim, 2026-12-06)
 import { unharmablePerson } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
 import { rng } from "./random.ts";
 import { crippleStrength, crippleStacks } from "./cripple.ts"; // Shear Line's Cripple, at the Finesse bonus (BOSS_ECHO.shear)
@@ -28,6 +29,8 @@ import { HOUR_STONE_ECHO_ID, HOUR_STONE_ECHO } from "./gnomon.ts"; // the Gnomon
 import { LODESTONE_ECHO_ID, LODESTONE_ECHO } from "./lodestar-keel.ts"; // the Lodestar Keel's Echo, Lodestone (2026-12-28)
 import { ERRATUM_ECHO_ID, ERRATUM_ECHO } from "./errata.ts"; // the Errata's Echo, Erratum (2026-12-28)
 import { CORNER_EYE_ECHO_ID, CORNER_EYE_ECHO } from "./sidelong.ts"; // the Sidelong's Echo, Corner of the Eye (2026-12-28)
+import { STARQUILL_ECHO_ID, STARQUILL_ECHO } from "./lumen-lynx.ts"; // Lumenlynx's Echo, Starquill (2026-12-29)
+import { CONDUIT_ARC_ECHO_ID, CONDUIT_ARC_ECHO } from "./kaiju.ts"; // the Joka's Echo, Conduit Arc (2026-12-29)
 import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.ts"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
@@ -293,6 +296,10 @@ export const ECHOES = {
     text: `While you move, now and then (${SUN_ECHO.chance}% each second of moving, at most once every ${SUN_ECHO.cooldown} s) a lion's flame pours from you for ${SUN_ECHO.seconds} s. It turns after the nearest foe within ${SUN_ECHO.range} tiles, scorching everything in its cone and setting it burning.` },
   // The Mimic Eye (Tim, 2026-12-06): MIMIC_ECHO (mimic-eye.ts); mimic-eye-hooks.ts mimicEchoTool fires the other preset's tool after a
   // tool use is accepted. Taken as every world beast's is: certain on the first kill, or on load.
+  // Gnashmane (Tim, 2026-12-29): the Bristling Mane. GNASH_ECHO (gnashmane.ts); echoEvent "hurt" calls gnashEchoHurt. Taken as every
+  // world beast's is: certain on the first kill, or on load for a Wayfarer who has slain it already.
+  gnashmane: { name: "Bristling Mane", cost: 2, trigger: "hurt", module: "gnashShake",
+    text: `When you are hurt, ${GNASH_ECHO.chance}% of the time (at most once every ${GNASH_ECHO.cooldown} s) quills burst from you into the ${GNASH_ECHO.maxFoes} nearest foes within ${GNASH_ECHO.range} tiles.` },
   mimicEye: { name: "Mimicry", cost: 2, trigger: "tool", module: "mimicTool",
     text: `When you use your tool, ${MIMIC_ECHO.chance}% of the time (at most once every ${MIMIC_ECHO.cooldown} s) the tool of your other preset fires too, at ${Math.round(MIMIC_ECHO.share * 100)}% of its damage. With no other tool held there, nothing fires.` },
 };
@@ -333,6 +340,14 @@ ECHOES[EYEWALL_ECHO_ID] = { ...EYEWALL_ECHO };
 // her are marked at the view's edge, and her first blow on an unaware foe deals 25% more. A passive with no trigger of its own. Its id is
 // the Sidelong's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
 ECHOES[CORNER_EYE_ECHO_ID] = { ...CORNER_EYE_ECHO };
+// Lumenlynx (2026-12-29; lumen-lynx.ts STARQUILL, lumen-lynx-hooks.ts lynxDodge): every 3rd dodge looses quills of light that converge
+// on the nearest foe. Its id is Lumenlynx's world-beast id, so it is certain on its first fall (echoDrop)
+// and caught up on load (grantSlainEchoes).
+ECHOES[STARQUILL_ECHO_ID] = { ...STARQUILL_ECHO };
+// The Joka (2026-12-29; kaiju.ts CONDUIT_ARC, kaiju-hooks.ts kaijuLandHit, kaiju-render.ts drawConduitArc): every 4th hit she lands
+// arcs from the foe struck to up to three others near it. Its id is the Joka's world-beast id, so it is certain on its first fall
+// (echoDrop) and caught up on load (grantSlainEchoes).
+ECHOES[CONDUIT_ARC_ECHO_ID] = { ...CONDUIT_ARC_ECHO };
 // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): a passive Echo with no trigger of its own: while set, items.ts
 // scalingRanks reads it (eightMindsRanks). Its id is the world beast's (and the pack kind's), so it is taken as every world beast's is:
 // certain on the first fall (`certain`, echoDrop; a hatch-born one too), or on load for an octopus slain before (grantSlainEchoes).
@@ -741,6 +756,7 @@ export function echoEvent(game, event, now, data = {}) {
     if (eq.includes("morphingBlob")) (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 2, until: now + 3000 * relicStatusDuration(save), slow: .6 }); // release 235
     if (eq.includes("mountainTurtle") && now >= (p.echoWardReadyAt || 0)) { p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 1000); p.echoWardReadyAt = now + 8000; } // release 241
     if (eq.includes("psychicCrystal")) for (const e of nearest(game, me.x, me.y, 3)) { const c = centre(e), m = Math.hypot(c.x - me.x, c.y - me.y) || 1; world.nudge(e, (c.x - me.x) / m * 1.5, (c.y - me.y) / m * 1.5); e.hitStun = Math.max(e.hitStun || 0, .25); } // release 249
+    if (eq.includes("gnashmane")) gnashEchoHurt(game, now, world, dmg, me); // the Bristling Mane (gnashmane.ts)
     if (eq.includes("listener")) { const foe = nearest(game, me.x, me.y, 3)[0]; if (foe) { world.arc(p, foe, "#c9a6ff"); world.damage(foe, Math.round(dmg * .9)); } }
     if (eq.includes("mirrorShade") && now >= (p.echoMirrorReadyAt || 0)) {
       const foe = nearest(game, me.x, me.y, 5).find((e) => !e.flying && !game.astralRiderHeld?.(e) && world.canStand(e.x, e.y)); // never swap onto a pit, water or a wall

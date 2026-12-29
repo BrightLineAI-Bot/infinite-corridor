@@ -322,7 +322,7 @@ function duel(points, ring, who, max = 400) {
   for (; t < max && alive().length; t += dt) { now += 1000 * dt; p.hp = 1e9; p.stunnedUntil = 0;
     const tgt = alive().sort((a, c) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(c.x - p.x, c.y - p.y))[0], dx = tgt.x - p.x, dy = tgt.y - p.y, d = Math.hypot(dx, dy) || 1;
     p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); s.lastAim = { x: dx / d, y: dy / d };
-    g.update(dt, { state: d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: () => false, reset() {} }, now); s.rot = 0; p.x = Math.max(4, Math.min(27, p.x)); p.y = Math.max(4, Math.min(27, p.y)); }
+    g.update(dt, { state: d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: () => false, reset() {} }, now); g.enemies = g.enemies.filter((e) => !e.kinJoinOf); /* 2026-12-29: the new kin may come into a Stalker fight (lumen-lynx-join.ts, gnashmane.ts GNASH_JOIN); this duel measures the Stalker alone */ s.rot = 0; p.x = Math.max(4, Math.min(27, p.x)); p.y = Math.max(4, Math.min(27, p.y)); }
   return { t, dead: !alive().length, dps: taken / t / maxHp, big: big / maxHp, sentry: g.enemies.some((q) => q.kind === TURRET_KIND) };
 }
 // A full relay, forced, on a par Wayfarer at full health who stands still: what is left of her. This measures the combo's damage, not

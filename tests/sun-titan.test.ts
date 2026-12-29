@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, beastClaimChance, poolEligible, poolWeight, passingBeastFor, beastProfileVitals, BEAST_BALANCE } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, beastClaimChance, poolEligible, poolWeight, passingBeastFor, beastProfileVitals, BEAST_BALANCE, NEW_BEAST_KIN } from '../src/world-beasts.ts';
 import { WAYMARK_GUIDES } from '../src/waymark-guides.ts';
 import { FAR_REALMS } from '../src/far-realms.ts';
 import { SUN, SUN_KIND, SUN_LIONESS, SUN_PROFILE, SUN_ATTACKS, SUN_MOVES, SUN_ECHO, sunLive, sunPools, inSunDark, sunDarkLevel, sunSummons, sunFocusRoll, sunHopKind, sunCallRoll, ensureSunTitanState, doseSunVoid, tickSunVoid, sunVoidStacks, clearSunVoid, sunVoidDps, sunEchoRoll, resetSunRuntime } from '../src/sun-titan.ts';
@@ -26,7 +26,7 @@ const POOL_KEYS = Object.keys(SUN.caps);
 
 // ------------------------------------------------------------------------------------------------ the row and the pool
 test('the row: last, chance 0 (the pacing sum unchanged), minDepth 6, Aperture 8, home in the firelands, numbers from SUN_PROFILE, never passing or called by a lair', () => {
-  const B = WORLD_BEASTS.sunTitan; assert.equal(WORLD_BEAST_IDS.at(-11) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'sunTitan', 'after every older beast (the Mimic Eye after it)');
+  const B = WORLD_BEASTS.sunTitan; assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-11) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'sunTitan', 'after every older beast (the Mimic Eye after it)');
   assert.equal(B.kind, SUN_KIND); assert.equal(B.chance, 0); assert.equal(B.minDepth, 6); assert.equal(B.home, 'firelands'); assert.equal(B.name, 'The Sun Titan');
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], SUN_PROFILE[k], k);
   for (const at of [[9, 3], [FAR_REALMS.start + 5, 3]]) { const total = WORLD_BEAST_IDS.reduce((n, id) => n + beastClaimChance(id, ...at) * ENCOUNTER.chanceScale, 0); assert.ok(total < .27, `${at}: ${total}`); assert.equal(beastClaimChance('sunTitan', ...at), 0); }

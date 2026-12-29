@@ -376,6 +376,7 @@ const ECHO_HINTS = {
   kingCobra: "Shed Husk: now and then a blow falls on a husk of your skin instead, and the husk freezes foes that touch it.",
   sunTitan: "Nova Lion: now and then, while you move, a lion's flame pours from you at the nearest foe and sets it burning.",
   mimicEye: "Mimicry: now and then your tool fires the tool of your other preset too.",
+  gnashmane: "Bristling Mane: now and then, when you are hurt, quills burst from you into the nearest foes.",
   triceratops: "Triceratops Chop: every third melee attack, two horn spikes chop down on your target.",
   // The lesser beasts' passives (Tim, 2026-12-12; beast-passives.ts): their beasts' Echoes, so the table and the spider know them.
   landCrab: "Electroshock: every dodge leaves crackling patches that shock foes; Soaked ones are Shocked.",
@@ -406,6 +407,10 @@ const ECHO_HINTS = {
   lodestarKeel: "Lodestone: every fifth hit you land pulls the foes round the one you struck a tile toward it.",
   // The Sidelong (2026-12-28; sidelong.ts CORNER_EYE): its first fall.
   sidelong: "Corner of the Eye: foes behind you are marked at the edge; a first blow on an unaware foe deals 25% more.",
+  // Lumenlynx (2026-12-29; lumen-lynx.ts STARQUILL): its first fall (or one come into another fight).
+  lumenLynx: "Starquill: every third dodge looses quills of light that converge on the nearest foe and stagger it.",
+  // The Joka (2026-12-29; kaiju.ts CONDUIT_ARC): its first fall.
+  kaiju: "Conduit Arc: every fourth hit you land arcs to up to three foes near the one you struck.",
   // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): its first fall.
   greatOctopus: "Eight Minds: weapons, tools and skills also read your highest stat at 60%, when that is more.",
   // The Boss Echoes (2026-12-27; echoes.ts BOSS_ECHO): each its boss's first kill.

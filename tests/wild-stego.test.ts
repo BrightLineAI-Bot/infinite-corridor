@@ -5,7 +5,7 @@ import test from 'node:test';
 import { ECHOES } from '../src/echoes.ts';
 import assert from 'node:assert/strict';
 import { MONSTER_PACK, ATTACK_MODULES, STEGO, BOSS_POISE, PACK_KINDS, validateMonster, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime, stegoPrey, stegoTailHit, isClubTree } from '../src/monster-pack.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ensureWorldBeasts, worldBeastFor, passingBeastFor, tuneWorldBeast } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ensureWorldBeasts, worldBeastFor, passingBeastFor, tuneWorldBeast, NEW_BEAST_KIN } from '../src/world-beasts.ts';
 import { STEGO_ROOMS, stegoRoomSpawn, stegoRoomSquare, stegoRoomGround } from '../src/wild-stego.ts';
 import { onStegoTailSevered } from '../src/stego-bait.ts';
 import { createCombatant } from '../src/combat.ts';
@@ -66,7 +66,7 @@ test('registry: a huge unique world beast of land and sea, twelve moves, its own
   const def = MONSTER_PACK.wildStego, B = WORLD_BEASTS.wildStego;
   assert.deepEqual(validateMonster(def), []); assert.ok(PACK_KINDS.includes('wildStego')); assert.equal(def.render, 'wildStego'); assert.ok(def.unique && !def.noEcho && ECHOES.wildStego);
   assert.equal(ATTACKS.length, 12); for (const id of ATTACKS) assert.ok(ATTACK_MODULES[id] && SETUP[id], id);
-  assert.equal(WORLD_BEAST_IDS.at(-18) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'wildStego', 'listed last but for the Spinosaurus (2026-11-12): every older beast rolls as it did'); assert.equal(B.kind, 'wildStego'); assert.ok(BEAST_APERTURE.wildStego); assert.ok(PLACEMENT.bigBeasts.includes('wildStego')); assert.ok(BOSS_POISE.wildStego);
+  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-18) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'wildStego', 'listed last but for the Spinosaurus (2026-11-12): every older beast rolls as it did'); assert.equal(B.kind, 'wildStego'); assert.ok(BEAST_APERTURE.wildStego); assert.ok(PLACEMENT.bigBeasts.includes('wildStego')); assert.ok(BOSS_POISE.wildStego);
   const e = createCombatant('wildStego', 0, 0, true, []); assert.ok(e.scale > 1.8); assert.deepEqual([e.stegoPose, e.stegoAir, e.stegoRoll, e.stegoSwim, e.stegoTail, e.stegoTree, e.stegoPlates, e.stegoClimb], [null, 0, 0, 0, 'whole', null, 1, 0]);
   assert.equal(STEGO.baitSeconds, 30);
 });

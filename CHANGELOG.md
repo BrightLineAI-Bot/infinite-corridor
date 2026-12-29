@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Release 1523: three new world beasts (Tim, 2026-12-29). They come into each other's fights, and the two cats run as outriders to the Stalker and the Questing Beast.
+  - **Lumenlynx:** a white star-feline. It looses converging starquills, sends violet afterimages, and attacks with eye and mouth beams. It also has a whirling Comet Drill (the body never spins) and an Underdrive that ends in a Starfall. Echo: Starquill.
+  - **Gnashmane:** a red lion-bodied cat with a long bony snout and a mane of quills. It bites and rakes until you bleed, and its bites fester with a spreading rot. It slithers at you like a crocodile, shakes and slams its quills loose, and spits bursting rocks. Echo: Bristling Mane.
+  - **The Joka:** a slow reptile titan with forged-iron shoulder spears and a ploughshare horn. It has a sweeping fire beam, shoulder charges and a body slam, homing conduit bolts, a grab that throws you into other creatures, and a horn charge that tears a burning furrow. Every step it takes shakes the ground.
+  - **Bleed** is now 4% of maximum health a second while moving, for 20 s. Creatures keep the old, slower bleed.
+
 - Release 1522: the Crimson Tyrant's Claw Whirl, Tail Whirl and Rolling Crush no longer spin or tumble the whole dragon. It stays upright on its heading while a whirlwind of flame turns around it: swept fire ribbons, smoke, a scorched ground ring, flung embers and speed lines behind the roll. This applies in both views. Reduced motion shows a still swirl, and the moves play exactly as before.
 
 - Release 1521: A fallen boss now takes its marks, lanes, ink, hail, rounds, grenades and burning trails with it (Tim, 2026-12-29: the Errata, the Foundry Bailiffs and the Hailheart left things on the field): nothing it laid stays on the ground or lands a blow after it dies; the Errata's pages fall and fade, and an empowered Bailiff's sentry powers down with it.

@@ -25,6 +25,7 @@ import { createPachyTrack, samplePachy, pachyMesh, PACHY_RIG } from "./close-vie
 import { createAnkyloTrack, sampleAnkylo, ankyloMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
 import { createQueenTrack, sampleQueen, queenMesh, QUEEN_RIG, createThrallTrack, sampleThrall, thrallMesh, thrallBodyEligible, THRALL_RIG } from "./close-view-beast-queen.ts"; // the Machine Queen and her machine thralls (Tim, 2026-12-04)
 import { createCobraTrack, sampleCobra, cobraMesh, COBRA_RIG } from "./close-view-beast-cobra.ts"; // the King Cobra (Tim, 2026-12-05)
+import { createGnashTrack, sampleGnash, gnashMesh, GNASH_RIG } from "./close-view-beast-gnashmane.ts"; // Gnashmane (2026-12-29)
 import { createSunTrack, sampleSun, sunMesh, createLionessTrack, sampleLioness, lionessMesh, SUN_RIG } from "./close-view-beast-sun.ts"; // the Sun Titan (Tim, 2026-12-06)
 import { createCrabTrack, sampleCrab, crabMesh, CRAB_RIG, createGuyTrack, guyMesh } from "./close-view-beast-crab.ts"; // the Land Crab and its Mushroom Guys (Tim, 2026-12-10)
 import { createCrocTrack, sampleCroc, crocMesh, crocLook, CROC_RIG } from "./close-view-beast-croc.ts"; // the Loamwake and the Augerjaw (Tim, 2026-12-11)
@@ -47,7 +48,9 @@ import { createGnomonTrack, sampleGnomon, gnomonMesh } from "./close-view-beast-
 import { createBelfryTrack, sampleBelfry, belfryMesh } from "./close-view-beast-belfry.ts"; // the Wandering Belfry (2026-12-27)
 import { createKeelTrack, sampleKeel, keelMesh, createKeelFlyerTrack, sampleKeelFlyer, keelFlyerMesh, FLYER_CV } from "./close-view-beast-keel.ts"; // the Lodestar Keel (2026-12-28) and its flyers
 import { createErrataTrack, sampleErrata, errataMesh } from "./close-view-beast-errata.ts"; // the Errata (2026-12-28)
+import { createKaijuTrack, sampleKaiju, kaijuMesh, KAIJU_CV } from "./close-view-beast-kaiju.ts"; // the Joka (2026-12-29)
 import { createSidelongTrack, sampleSidelong, sidelongMesh } from "./close-view-beast-sidelong.ts"; // the Sidelong (the rework, 2026-12-28)
+import { createLynxTrack, sampleLynx, lynxMesh } from "./close-view-beast-lynx.ts"; // Lumenlynx (2026-12-29) // the Sidelong (the rework, 2026-12-28)
 
 // A beast in your section is always in sight (Tim, 2026-11-14: "when you're in Close View, the world bosses should always be
 // visible whenever they're in the same section as you... You should know where they are"). The Close View had kept every
@@ -140,6 +143,8 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   kingCobra: Object.freeze({ mesh: cobraMesh, createTrack: createCobraTrack, sample: sampleCobra, get scale() { return COBRA_RIG.closeViewScale; } }),
   // the Sun Titan: a golden lion with a blinding sun for a head, its corona the mane (its void-touched hide a second mesh); its lionesses
   // small bodies in the minion allowance. In its dark (hidden) it keeps the billboard, which draws nothing then.
+  // Gnashmane: a red lion-bodied cat with a long bony snout, its mane of quills on a bone of its own (close-view-beast-gnashmane.ts). A world beast.
+  gnashmane: Object.freeze({ mesh: (tier) => gnashMesh(tier), createTrack: createGnashTrack, sample: sampleGnash, get scale() { return GNASH_RIG.closeViewScale; } }),
   sunTitan: Object.freeze({ mesh: sunMesh, createTrack: () => createSunTrack('sunTitan'), sample: sampleSun, get scale() { return SUN_RIG.closeViewScale; } }),
   sunLioness: Object.freeze({ mesh: lionessMesh, createTrack: createLionessTrack, sample: sampleLioness, minion: true, get scale() { return SUN_RIG.lioness.closeViewScale; } }),
   // the Land Crab: its shell and garden, knife legs planted on the game's own feet, claws, eye stalks, and Captain Mushroom on its own
@@ -205,6 +210,10 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   // the Sidelong: six body bones, six arms of five and its false image's four, laid along the pose both views share (sidelong-rig.ts). A world beast.
   // `offscreen`: its body keeps behind the camera, so it is admitted even when its card is culled (close-view.ts admitBeasts)
   sidelong: Object.freeze({ mesh: (tier) => sidelongMesh(tier), createTrack: createSidelongTrack, sample: sampleSidelong, offscreen: true }),
+  // Lumenlynx: 17 root bones laid from joints worked out from its pose contract (body, neck, head, jaw, tail, fan, legs, drill). A world beast.
+  lumenLynx: Object.freeze({ mesh: (tier) => lynxMesh(tier), createTrack: createLynxTrack, sample: sampleLynx }),
+  // the Joka: 25 bones (its body, its dragging tail of six, its legs, arms and iron spears) on one lofted hide (close-view-beast-kaiju.ts). A world beast.
+  kaiju: Object.freeze({ mesh: (tier) => kaijuMesh(tier), createTrack: createKaijuTrack, sample: sampleKaiju, get scale() { return KAIJU_CV.closeViewScale; } }),
   gauntDuelist: duelistBody(sampleDuelist),
   gauntCutthroat: duelistBody(sampleDuelist),
   gauntLongarm: duelistBody(sampleDuelist),
