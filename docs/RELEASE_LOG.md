@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1507 (this merge, #PR); production serves `r1503-f310c724dd69`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1507 (this merge, #1186); production serves `r1503-f310c724dd69`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1507 | Claude | claude/boss-forge-2 / #PR | Boss Forge phase 2: coatings, seven more rounds, Hod Mortar, Sunglass skins, six trophies, the forge table | Merged (#PR); preview follows. |
+| 1507 | Claude | claude/boss-forge-2 / #1186 | Boss Forge phase 2: coatings, seven more rounds, Hod Mortar, Sunglass skins, six trophies, the forge table | Merged (#1186); preview follows. |
 | 1506 | Claude | claude/skylands-strength / #1185 | Skylands foes stand at a Foundry Bailiff's strength (Tim) | Merged (#1185); preview follows. |
 | 1505 | Claude | claude/no-struggle / #1183 | Every struggle/mash prompt removed (Tim: basic gaming 101); the Unfolder 10% smaller | Merged (#1183); preview follows. |
 | 1504 | Claude | claude/great-hand-lift / #1184 | Great hands float in Close View | Merged (#1184); preview follows. |
