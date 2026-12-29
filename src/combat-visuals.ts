@@ -36,6 +36,7 @@ import { drawCloudfront } from "./cloudfront-view.ts"; // the Cloudfront (2026-1
 import { drawAtlasEffects } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): shards, flying rings, meteors, flashes, the hunger (Close View: the stone lifted as models)
 import { drawAsceticEffects, drawAsceticRing } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): Tainted Ground, the Wave, eruptions and the gauge // the Sky Crash (2026-11-30): spears, afterimages, novas, craters, Heightened Senses
 import { drawStormWinder } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): portals, the teleport's streak, Mystical Armor
+import { drawTwinArms } from "./twin-arms.ts"; // Two Infinities (2026-12-29): the second weapon's ghost and its moves
 import { drawWeaponArts, drawArtRing } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { drawKiCharge, drawKiRing } from "./ki-blast.ts"; // the Ki Blast item's charge tiers and ring (2026-12-21)
 import { drawHodMortar, drawMortarRing } from "./hod-mortar.ts"; // the Boss Forge's Hod Mortar (2026-12-28): its marks, shells and bursts
@@ -164,6 +165,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   drawMites(ctx, game, toScreen, s, t, projectedShots); // the Infector Mite: the mites, their bites and the cracked jar
   drawCrippleSpells(ctx, game, toScreen, s, t, projectedShots); // Cripple Vortex (the aura on the ground) and Kneecapper (the lobbed ball, its burst)
   drawHodMortar(ctx, game, toScreen, s, t); drawKiCharge(ctx, game, toScreen, s, t); // the Ki Blast item's charge tiers: woven blasts, the beam and its orbiters, the shockwave (ki-blast.ts)
+  drawTwinArms(ctx, game, toScreen, s, t, projectedShots); // Two Infinities: the ghost of the second weapon at her back (Close View: lifted as a card), its moves and flashes
   drawWeaponArts(ctx, game, toScreen, s, t); // weapon arts: the armed glint, the charge ring, eruptions, streams, the javelin, ki and the seal
   drawProcFlashes(ctx, game, toScreen, s); // hit-cast-passives.ts PROC_FLASH: Severed (red) and Encumbered (blue), once a proc
   drawAwakenedArts(ctx, game, toScreen, s, t); // awakened arts: fissures and lava, returning blades, the lance, runes, kicks and the seal's pulse
