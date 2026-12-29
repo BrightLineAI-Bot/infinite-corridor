@@ -10,8 +10,8 @@
 // from each side's lane to a small plaza in the middle. Its sides toward anything that is not a walkable district (the Seam Wall's
 // inner face, the Great Kiln, the Saggars' vaults) are walled two tiles deep. Its patrols walk round blocks on fixed loops
 // (`map.sinter.patrols`). Nothing here is stated: the streets are white, the roofs silver, and the red runs down the highways.
-import { hashSeed } from "./random.js?v=r1527-8d2eab02c0ab";
-import { MACHINE_HOMEWORLD, homeworldCentre, homeworldDistance, homeworldZone, wallSides } from "./machine-homeworld.js?v=r1527-8d2eab02c0ab";
+import { hashSeed } from "./random.js?v=r1529-bc25eb0a0139";
+import { MACHINE_HOMEWORLD, homeworldCentre, homeworldDistance, homeworldZone, wallSides } from "./machine-homeworld.js?v=r1529-bc25eb0a0139";
 
 export const SINTER = {
   layout: 1, // the city's layout version (save.calcine.sinter.layout pins it per journey)

@@ -12,8 +12,8 @@
 // the fight: a world beast's id carries its hunt's cycle), so it is the same on every reload. It comes at most once per fight: the
 // fights it came to are kept in save.spinoInterlopers (additive at schema 14, the newest `keep`), and while it lives the area's snapshot
 // keeps it. It is tuned to the Wayfarer like the roaming beast, with no hunt (no tries, retreat or bounty): game.ts tuneSpinoBeast.
-import { hashSeed } from "./random.js?v=r1527-8d2eab02c0ab";
-import { stegoRoomGround, stegoRoomSquare } from "./wild-stego.js?v=r1527-8d2eab02c0ab";
+import { hashSeed } from "./random.js?v=r1529-bc25eb0a0139";
+import { stegoRoomGround, stegoRoomSquare } from "./wild-stego.js?v=r1529-bc25eb0a0139";
 
 export const SPINO_ROOMS = { version: 1, chance: .1, side: 10 };
 export const SPINO_INTERLOPER = {
@@ -48,7 +48,7 @@ export function noteInterloper(save, preyId) { const list = ensureSpinoState(sav
 export function interloperPrey(enemies, player) {
   let best = null, bd = SPINO_INTERLOPER.range;
   for (const q of enemies || []) {
-    if (!q || q.dead || !SPINO_INTERLOPER.prey.includes(q.kind) || !(q.worldBeast || q.stegoRoom) || !q.aggro || q.retreating || q.passingBeast || q.fleeTo || q.illusion || !q.id) continue;
+    if (!q || q.dead || !SPINO_INTERLOPER.prey.includes(q.kind) || !(q.worldBeast || q.stegoRoom) || !q.aggro || q.retreating || q.passingBeast || q.fleeTo || q.illusion || q.riteBeast /* the rite calls one beast: no interloper joins it */ || !q.id) continue;
     const d = Math.hypot((Number(q.x) || 0) - player.x, (Number(q.y) || 0) - player.y); if (d <= bd) { bd = d; best = q; }
   }
   return best;

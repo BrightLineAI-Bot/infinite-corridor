@@ -8,19 +8,19 @@
 // and place keep with the section, as every foe's do); the Mitre Seal on its ledger once it is down; the Kiln Door (one inner section's
 // wall toward the Great Kiln) opens to the Seal; and in the Kiln, past the heat lanes and the standing sentinels, the bridge's top at
 // the Mitre's foot is the last goal of this phase. Porcelain kestrels stand on the roofs of every district and see only the roofs.
-import { createCombatant } from "./combat.js?v=r1527-8d2eab02c0ab";
-import { journalOnce } from "./interactions.js?v=r1527-8d2eab02c0ab";
-import { setCompassChoice } from "./types.js?v=r1527-8d2eab02c0ab";
-import { hashSeed } from "./random.js?v=r1527-8d2eab02c0ab";
-import { elevationAt } from "./landscape.js?v=r1527-8d2eab02c0ab";
-import { CALCINE, ensureCalcine, likenessWorn, likenessCracked, isSection } from "./calcine.js?v=r1527-8d2eab02c0ab";
-import { SINTER, OPPOSITE, kilnDoor, childSection } from "./sinter.js?v=r1527-8d2eab02c0ab";
-import { SINTER_HEART, HEART_IDS, heatPhase, heatFlare, sweepHeading } from "./sinter-heart.js?v=r1527-8d2eab02c0ab";
-import { enterMitre, footActions } from "./mitre-run.js?v=r1527-8d2eab02c0ab"; // phase 4a: in at the Mitre's foot
-import { sinterFreed } from "./crown-finale.js?v=r1527-8d2eab02c0ab"; // phase 4b: Sinter after the Crown
-import { wayglassObject } from "./crown-finale-run.js?v=r1527-8d2eab02c0ab";
+import { createCombatant } from "./combat.js?v=r1529-bc25eb0a0139";
+import { journalOnce } from "./interactions.js?v=r1529-bc25eb0a0139";
+import { setCompassChoice } from "./types.js?v=r1529-bc25eb0a0139";
+import { hashSeed } from "./random.js?v=r1529-bc25eb0a0139";
+import { elevationAt } from "./landscape.js?v=r1529-bc25eb0a0139";
+import { CALCINE, ensureCalcine, likenessWorn, likenessCracked, isSection } from "./calcine.js?v=r1529-bc25eb0a0139";
+import { SINTER, OPPOSITE, kilnDoor, childSection } from "./sinter.js?v=r1529-bc25eb0a0139";
+import { SINTER_HEART, HEART_IDS, heatPhase, heatFlare, sweepHeading } from "./sinter-heart.js?v=r1529-bc25eb0a0139";
+import { enterMitre, footActions } from "./mitre-run.js?v=r1529-bc25eb0a0139"; // phase 4a: in at the Mitre's foot
+import { sinterFreed } from "./crown-finale.js?v=r1529-bc25eb0a0139"; // phase 4b: Sinter after the Crown
+import { wayglassObject } from "./crown-finale-run.js?v=r1529-bc25eb0a0139";
 
-let H = null; // sinter-run.js?v=r1527-8d2eab02c0ab's helpers: { layFoe, stands, ground, roof, spotFrom, notice }
+let H = null; // sinter-run.js?v=r1529-bc25eb0a0139's helpers: { layFoe, stands, ground, roof, spotFrom, notice }
 export function installHeartKit(kit) { H = kit; }
 const W = 32, T = SINTER_HEART.text, N = SINTER_HEART.names, AS = SINTER_HEART.assayer;
 const follow = (save) => setCompassChoice(save, { follow: { kind: "quest", id: "calcine:sinter", name: SINTER.names.city } });

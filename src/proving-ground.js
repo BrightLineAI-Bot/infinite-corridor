@@ -1,17 +1,17 @@
-import { currentDungeonDoors } from './game.js?v=r1527-8d2eab02c0ab';
-import { dungeonWayfinding, dungeonNavigationDoors, renderDungeonWayfindingPanel } from "./atlas-view.js?v=r1527-8d2eab02c0ab";
-import { serializeSave, deserializeSave } from './save-codec.js?v=r1527-8d2eab02c0ab';
-import { RECOVERY_CONTEXT, recoveryScope, createRecoveryEnvelope, readRecoveryCheckpoint, writeRecoveryCheckpoint, clearRecoveryCheckpoint } from './proving-ground-recovery.js?v=r1527-8d2eab02c0ab';
-import { drawRangedEffects } from "./combat-visuals.js?v=r1527-8d2eab02c0ab";
-import { drawOculusDais } from "./oculus.js?v=r1527-8d2eab02c0ab"; // release 874
-import { UTILITY, PRESETS, presetUtility, setPresetUtility } from "./spell-slots.js?v=r1527-8d2eab02c0ab"; import { grantAllCosmetics } from "./cosmetics.js?v=r1527-8d2eab02c0ab"; // cosmetics step 2: the lab's scratch skins // release 874: the lab's utility button
-import { createInput } from "./input.js?v=r1527-8d2eab02c0ab";
-import { render, renderScaleForViewport, screenToWorld, standardAimTap } from "./renderer.js?v=r1527-8d2eab02c0ab";
-import { CLOSE_VIEW_HOOKS, closeViewOn, closeViewDrawsProps, invalidateCloseViewDiagnostics, closeViewSteer, closeViewUnsteer, closeViewFeel, closeViewShowing, closeViewScreenToWorld, closeViewAimPick, closeViewTapPick, mountCloseViewControls } from "./close-view.js?v=r1527-8d2eab02c0ab"; // the Close View lab
-import { LABORATORIES, DEFAULT_PROVING_SEED, scenariosForLab, createLabFixture, labReport, teleportTargets, refreshTeleportOptions, resolveTeleportTarget, selectLabBuildMaterial, describeLabInteraction, dispatchLabInteraction, createLabInteractionLifecycle, labInteractionClockReady, COMBAT_ENVIRONMENTS, TEST_TILE, stampTestTile, naturalLanternRecoveryReady, naturalLanternRecoveryWitness, restoreNaturalLanternRecoveryFixture } from "./proving-ground-labs.js?v=r1527-8d2eab02c0ab";
-import { createSimClock, simClockStep, simClockDraw } from "./sim-clock.js?v=r1527-8d2eab02c0ab"; // feel pass 1: fixed steps and interpolated drawing, as in the game
-import { takeHandoff, createJourneyFixture, exitTarget } from "./proving-ground-handoff.js?v=r1527-8d2eab02c0ab"; // release 791: Enter Proving Ground from Options
-import { createYardFixture } from "./proving-ground-labs.js?v=r1527-8d2eab02c0ab"; import { TRAINING_YARD } from "./training-yard.js?v=r1527-8d2eab02c0ab"; // progression Phase 5: the Training Yard
+import { currentDungeonDoors } from './game.js?v=r1529-bc25eb0a0139';
+import { dungeonWayfinding, dungeonNavigationDoors, renderDungeonWayfindingPanel } from "./atlas-view.js?v=r1529-bc25eb0a0139";
+import { serializeSave, deserializeSave } from './save-codec.js?v=r1529-bc25eb0a0139';
+import { RECOVERY_CONTEXT, recoveryScope, createRecoveryEnvelope, readRecoveryCheckpoint, writeRecoveryCheckpoint, clearRecoveryCheckpoint } from './proving-ground-recovery.js?v=r1529-bc25eb0a0139';
+import { drawRangedEffects } from "./combat-visuals.js?v=r1529-bc25eb0a0139";
+import { drawOculusDais } from "./oculus.js?v=r1529-bc25eb0a0139"; // release 874
+import { UTILITY, PRESETS, presetUtility, setPresetUtility } from "./spell-slots.js?v=r1529-bc25eb0a0139"; import { grantAllCosmetics } from "./cosmetics.js?v=r1529-bc25eb0a0139"; // cosmetics step 2: the lab's scratch skins // release 874: the lab's utility button
+import { createInput } from "./input.js?v=r1529-bc25eb0a0139";
+import { render, renderScaleForViewport, screenToWorld, standardAimTap } from "./renderer.js?v=r1529-bc25eb0a0139";
+import { CLOSE_VIEW_HOOKS, closeViewOn, closeViewDrawsProps, invalidateCloseViewDiagnostics, closeViewSteer, closeViewUnsteer, closeViewFeel, closeViewShowing, closeViewScreenToWorld, closeViewAimPick, closeViewTapPick, mountCloseViewControls } from "./close-view.js?v=r1529-bc25eb0a0139"; // the Close View lab
+import { LABORATORIES, DEFAULT_PROVING_SEED, scenariosForLab, createLabFixture, labReport, teleportTargets, refreshTeleportOptions, resolveTeleportTarget, selectLabBuildMaterial, describeLabInteraction, dispatchLabInteraction, createLabInteractionLifecycle, labInteractionClockReady, COMBAT_ENVIRONMENTS, TEST_TILE, stampTestTile, naturalLanternRecoveryReady, naturalLanternRecoveryWitness, restoreNaturalLanternRecoveryFixture } from "./proving-ground-labs.js?v=r1529-bc25eb0a0139";
+import { createSimClock, simClockStep, simClockDraw } from "./sim-clock.js?v=r1529-bc25eb0a0139"; // feel pass 1: fixed steps and interpolated drawing, as in the game
+import { takeHandoff, createJourneyFixture, exitTarget } from "./proving-ground-handoff.js?v=r1529-bc25eb0a0139"; // release 791: Enter Proving Ground from Options
+import { createYardFixture } from "./proving-ground-labs.js?v=r1529-bc25eb0a0139"; import { TRAINING_YARD } from "./training-yard.js?v=r1529-bc25eb0a0139"; // progression Phase 5: the Training Yard
 const canvas=document.querySelector("#game"),app=document.querySelector("#app"),ctx=canvas.getContext("2d");
 document.body.classList.add("proving-ground");document.querySelectorAll("#hud, dialog, #eventBanner, .story-scene").forEach(element=>element.hidden=true);
 const query=new URLSearchParams(location.search),implemented=LABORATORIES.filter(q=>q.status==="implemented");let selectedLab=implemented.some(q=>q.id===query.get("lab"))?query.get("lab"):"shelters";

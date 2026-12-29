@@ -16,9 +16,9 @@
 // is its own bone: a violet cone of spiral ridges with a white streak behind; while it drills the body tucks low behind it, and the
 // drill's bone turns about its own long axis only (the whirl). Its afterimages, quills, beams and meteors stand up as cards
 // (drawLynxCloseFx). Meshes are built once per tier and cached; a frame writes only the bones. No allocation per frame.
-import { LYNX, LYNX_VIEW } from "./lumen-lynx.js?v=r1527-8d2eab02c0ab";
-import { quillAt } from "./lumen-lynx-moves.js?v=r1527-8d2eab02c0ab";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, solveTwoBone, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1527-8d2eab02c0ab";
+import { LYNX, LYNX_VIEW } from "./lumen-lynx.js?v=r1529-bc25eb0a0139";
+import { quillAt } from "./lumen-lynx-moves.js?v=r1529-bc25eb0a0139";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, solveTwoBone, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1529-bc25eb0a0139";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const COL = Object.freeze({ white: hex("#f4f2fa"), lit: hex("#fbfaff"), shade: hex("#cfc9e0"), deep: hex("#9a93b2"), dusk: hex("#7d7598"), pearl: hex("#e2dcf6"), scute: hex("#e9e4f4"), scuteDark: hex("#c4bcd9"),

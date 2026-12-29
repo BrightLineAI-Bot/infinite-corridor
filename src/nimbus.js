@@ -39,11 +39,11 @@
 //     resumed mid-flight on its own pace and length.
 // The look (nimbus-view.ts): a low pale storm-grey cloud under her feet that drifts, trails wisps when she moves and puffs on a
 // dodge. The pools here are presentation only (never saved), made once and reused; nothing is allocated per frame.
-import { aboard } from "./boats.js?v=r1527-8d2eab02c0ab";
-import { TIDEMANTLE } from "./water-traversal.js?v=r1527-8d2eab02c0ab";
-import { latticePassives, latticeOpen } from "./transit-lattice.js?v=r1527-8d2eab02c0ab";
-import { registerRelicSource } from "./relic-hunter.js?v=r1527-8d2eab02c0ab";
-import { striderRiding, STRIDER_RIG } from "./strider-rig.js?v=r1527-8d2eab02c0ab";
+import { aboard } from "./boats.js?v=r1529-bc25eb0a0139";
+import { TIDEMANTLE } from "./water-traversal.js?v=r1529-bc25eb0a0139";
+import { latticePassives, latticeOpen } from "./transit-lattice.js?v=r1529-bc25eb0a0139";
+import { registerRelicSource } from "./relic-hunter.js?v=r1529-bc25eb0a0139";
+import { striderRiding, STRIDER_RIG } from "./strider-rig.js?v=r1529-bc25eb0a0139";
 
 const f = Object.freeze;
 export const NIMBUS_BASE_DODGE = f({ ms: 260, speed: 4.8 }); // combat.ts dodge and game.ts movement, restated for the text and tests
@@ -155,7 +155,7 @@ export function nimbusHandOver(save) {
 // Whether the Lattice may offer the pick now (constellation.ts toggleLatticePassive, menu-arcanum.ts): found, or already set.
 export const nimbusOffered = (save) => nimbusOwned(save) || (Array.isArray(save?.lattice?.passives) && save.lattice.passives.includes(NIMBUS.key));
 // The cloud-rest joins what the Relic Hunter senses and can hunt (relic-hunter.ts): its object in an area, its record across
-// sections. `noLead`: no relic lead points at it (its own lead is nimbus-find.js?v=r1527-8d2eab02c0ab's). Registered here, where types.ts loads it, so
+// sections. `noLead`: no relic lead points at it (its own lead is nimbus-find.js?v=r1529-bc25eb0a0139's). Registered here, where types.ts loads it, so
 // a hunt locked on it survives a reload.
 registerRelicSource({ kind: "nimbusRest", cls: "relic", field: "nimbus", site: "a cloud that keeps still", noLead: true });
 // Its part of the movement bonus, given the rest of it (`base`): `move`, cut so the sum stays at or under `moveCeiling`.

@@ -10,8 +10,8 @@
 // It reads only the pose contract (wallwright.ts): nothing here changes timing, damage, reach or targeting. Reduced motion: no bob, the
 // legs hold still, the lamp does not flicker. Its stonework is the map's own stone (building.ts, drawn by the Close View's blocks); its
 // sentries' bolts and the stones and mortar it throws are cards (drawWallCloseFx).
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, span, kick } from "./close-view-beast-rig.js?v=r1527-8d2eab02c0ab";
-import { WALL, wallHeading } from "./wallwright.js?v=r1527-8d2eab02c0ab";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, span, kick } from "./close-view-beast-rig.js?v=r1529-bc25eb0a0139";
+import { WALL, wallHeading } from "./wallwright.js?v=r1529-bc25eb0a0139";
 
 export const WALL_CV = Object.freeze({
   closeViewScale: 1, // already its own size in tiles (about three long)

@@ -7,10 +7,10 @@
 // seam and glowing hour notches, and cracks that burn red in its rage. Its shadows, marks, hazards and bolts are the ground pass's
 // (gnomon-render.ts drawGnomonGround, captured into Close View's floor). Meshes are built once per tier and cached; a frame writes
 // only the bones. No allocation per frame.
-import { GNOMON, HOURS, HOUR_KINDS } from "./gnomon.js?v=r1527-8d2eab02c0ab";
-import { createGnomonPose, gnomonPose, GNOMON_FORM } from "./gnomon-rig.js?v=r1527-8d2eab02c0ab";
-import { GNOMON_ART } from "./gnomon-render.js?v=r1527-8d2eab02c0ab";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1527-8d2eab02c0ab";
+import { GNOMON, HOURS, HOUR_KINDS } from "./gnomon.js?v=r1529-bc25eb0a0139";
+import { createGnomonPose, gnomonPose, GNOMON_FORM } from "./gnomon-rig.js?v=r1529-bc25eb0a0139";
+import { GNOMON_ART } from "./gnomon-render.js?v=r1529-bc25eb0a0139";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1529-bc25eb0a0139";
 
 const hex = (s) => parseInt(s.slice(1), 16), A = GNOMON_ART, F = GNOMON_FORM, U = GNOMON;
 const COL = Object.freeze({ lit: hex("#4c4753"), lit2: hex("#433e4b"), dark: hex("#1d1a23"), seam: hex(A.seam), notch: hex(A.notch), crack: hex("#6a140a"), gold: hex(A.gold), goldDark: hex(A.goldDark), sun: hex(A.sun), corona: hex("#ffbf4a"), sun2: hex(A.sun2),

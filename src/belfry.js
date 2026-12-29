@@ -19,7 +19,7 @@
 // POOL_FRESH: a journey's explored sections roll exactly as they always did). It retreats home to the old keeps (an Overland Castle).
 //
 // This module is data: its numbers (BELFRY), moves (BELFRY_ATTACKS, spread into monster-pack.ts ATTACK_MODULES for their names, text and
-// tags), parts (BELFRY_PARTS, part-break.js?v=r1527-8d2eab02c0ab's table), world-beast row (BELFRY_PROFILE), pool joining (BELFRY_POOL), first-kill spoils
+// tags), parts (BELFRY_PARTS, part-break.js?v=r1529-bc25eb0a0139's table), world-beast row (BELFRY_PROFILE), pool joining (BELFRY_POOL), first-kill spoils
 // (BELFRY_SPOILS) and its Echo, Vesper (VESPER, VESPER_ECHO). The runtime is belfry-moves.ts, the game hooks belfry-hooks.ts, the shared
 // pose belfry-rig.ts, the art belfry-render.ts and close-view-beast-belfry.ts.
 
@@ -99,7 +99,7 @@ export const BELFRY = Object.freeze({
   }),
 });
 
-// ---------------------------------------------------------------- its parts (part-break.js?v=r1527-8d2eab02c0ab's table)
+// ---------------------------------------------------------------- its parts (part-break.js?v=r1529-bc25eb0a0139's table)
 // Four legs, each about 12% of its health (front-left, front-right, back-left, back-right: `at` is [forward, right] from its centre),
 // struck from beside them, and only the exposed one at a time (BELFRY.expose; part-break.ts partStruck's `open` mask); the yoke, a small high target, struck only from above or by `ranged` of every blow from out of reach.
 export const BELFRY_PARTS = Object.freeze({

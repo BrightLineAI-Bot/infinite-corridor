@@ -3,14 +3,14 @@
 //
 // Its stonework is the traversal blocks' stone (building.ts): a tile `{ build: "stone", perch, buildLevel, elev + level, buildOrig }`, marked
 // `wallwright: <structure id>` so it is lifted again only by its own structure (and never stacked by the Wayfarer's builds, building.ts). The
-// Standard View draws it as it draws her blocks (renderer.ts buildTile); the Close View's interiors rebuild through building.js?v=r1527-8d2eab02c0ab's revision
+// Standard View draws it as it draws her blocks (renderer.ts buildTile); the Close View's interiors rebuild through building.js?v=r1529-bc25eb0a0139's revision
 // (touchBuildVisuals). Never saved on the map: a reload lays it again from the Wallwright's own record (wallRestore).
 import { WALL, WALL_KIND, WORKS_KIND, MITE_KIND, WALL_SPAWN, WALL_PLACES, isWall, isWallWork, isWallMite, tuneWall, wallBuildOk, wallFieldSpawns, wallPlaceSpawns, wallRoll, liftWork, workHpFor, cellsOn,
-  noteWallSlain, wallSlainBefore, wallWindowExtra, workGone, workOwner, workOf, wallPools, wallWhole, miteGone } from "./wallwright.js?v=r1527-8d2eab02c0ab";
-import { keepHere } from "./keeps.js?v=r1527-8d2eab02c0ab";
-import { castleSection, LETHAL_KINDS } from "./landscape.js?v=r1527-8d2eab02c0ab";
-import { touchBuildVisuals, setMasonEyeTest } from "./building.js?v=r1527-8d2eab02c0ab";
-import { hasEcho } from "./echoes.js?v=r1527-8d2eab02c0ab";
+  noteWallSlain, wallSlainBefore, wallWindowExtra, workGone, workOwner, workOf, wallPools, wallWhole, miteGone } from "./wallwright.js?v=r1529-bc25eb0a0139";
+import { keepHere } from "./keeps.js?v=r1529-bc25eb0a0139";
+import { castleSection, LETHAL_KINDS } from "./landscape.js?v=r1529-bc25eb0a0139";
+import { touchBuildVisuals, setMasonEyeTest } from "./building.js?v=r1529-bc25eb0a0139";
+import { hasEcho } from "./echoes.js?v=r1529-bc25eb0a0139";
 
 // Mason's Eye (its Echo, beast-passives.ts MASON_EYE): building.ts asks here whether it is set (it may not import echoes.ts itself)
 setMasonEyeTest((save) => hasEcho(save, WALL_KIND));

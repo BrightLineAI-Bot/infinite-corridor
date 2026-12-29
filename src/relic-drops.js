@@ -5,7 +5,8 @@
 // tier, rolled affixes and upgrade ranks already done.
 //
 // - Unlocked: a piece drops only once its own find is opened (save.<field>.unlocked, set by its shrine, post, cairn or tier find).
-//   The Moon Phase gift (items.ts MOONBEAM_GIFT) never sets it: only the shrine does.
+//   The Moon Phase gift (items.ts MOONBEAM_GIFT) never sets it (only the shrine does), but a journey given the gift draws Moon
+//   Phase drops as if its shrine were open (Tim, 2026-12-29: "unlock Moon Phase drops"); the forge recipe still waits on the shrine.
 // - Who: relicDropClass grades the felled foe (elite < rift/Gate < boss < world beast); ordinary foes drop none.
 // - Quality: from the foe alone (its regional threat ring, the Deep floor it stands on, its class), never from the Wayfarer's
 //   weapon, its rank or anything she carries. Her character level sets the piece's base power, as it does for every find,
@@ -15,11 +16,11 @@
 //   unchanged, and a reload rolls the same kill the same way.
 // Save: save.relicDrops = { v, dropped } (additive at schema 14; ensureRelicDrops from freshSave and migrateSave). `dropped`
 // numbers the dropped pieces' ids; a later version is kept as it is and drops nothing here.
-import { rng } from './random.js?v=r1527-8d2eab02c0ab';
-import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1527-8d2eab02c0ab';
-import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.js?v=r1527-8d2eab02c0ab'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
-import { normalizeSockets } from './glyphs.js?v=r1527-8d2eab02c0ab';
-import { AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1527-8d2eab02c0ab';
+import { rng } from './random.js?v=r1529-bc25eb0a0139';
+import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1529-bc25eb0a0139';
+import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.js?v=r1529-bc25eb0a0139'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
+import { normalizeSockets } from './glyphs.js?v=r1529-bc25eb0a0139';
+import { MOONBEAM_GIFT, AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1529-bc25eb0a0139';
 
 const f = Object.freeze;
 // All the numbers. The reasoning (Tim's framing: "most drops are lower than my upgraded weapons; world bosses can drop near my
@@ -93,8 +94,10 @@ export function relicDropChance(cls, floor = 0) {
   const D = RELIC_DROPS.deepChance; return base + Math.min(D.most, Math.max(0, Number(floor) || 0) * D.perFloor);
 }
 // The fields whose piece the journey may be dropped: found (unlocked) and with a maker.
+// A journey given the Moon Phase gift (items.ts MOONBEAM_GIFT.flag set) draws its drops before the shrine is found.
+const giftedMoon = (save) => !!save?.[MOONBEAM_GIFT.flag];
 export function relicDropPool(save, makers) {
-  const out = []; for (const field of RELIC_DROP_FIELDS) if (save?.[field]?.unlocked === true && typeof makers?.[field] === 'function') out.push(field);
+  const out = []; for (const field of RELIC_DROP_FIELDS) if ((save?.[field]?.unlocked === true || (field === 'moonbeam' && giftedMoon(save))) && typeof makers?.[field] === 'function') out.push(field);
   return out;
 }
 

@@ -6,16 +6,16 @@
 // `game._shotAimPoint`): no state here. game.ts keeps a method of the same name for each (`fireSecondary` keeps the dispatch to
 // the other tools and ends in fireSimpleShot), the hooks its rules call and the names tests and the Proving Ground use.
 // The Rift Bombard's blast (the detonation callback of updateProjectiles) and the projectile pipeline stay in game.ts.
-import { ACTION_MOTION, TOOL_ACTION_TIMING, attackVisualDeadline, normalizeAttackVisual, normalizePendingToolUse, sampleToolActionMotion, simpleToolAppearanceKind, stampAttackVisual, toolUseStartupMs } from "./action-motion.js?v=r1527-8d2eab02c0ab";
-import { ARC_WAVE, CLUSTER, SUNBURST, TOOL_RANGE, arcWaveEcho, arcWaveLife, retireArcWaves, roundDamage, sharedShotCount, usesRounds, tagRound } from "./tool-forms.js?v=r1527-8d2eab02c0ab";
-import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1527-8d2eab02c0ab";
-import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1527-8d2eab02c0ab";
-import { echoEvent, hasEcho } from "./echoes.js?v=r1527-8d2eab02c0ab";
-import { REBOUND } from "./beast-passives.js?v=r1527-8d2eab02c0ab"; // the Hoopwarden's Rebound (Tim, 2026-12-26)
-import { echoPlan } from "./glyphs.js?v=r1527-8d2eab02c0ab";
-import { hashSeed } from "./random.js?v=r1527-8d2eab02c0ab";
-import { primaryCarryKind, rangedWeapon } from "./items.js?v=r1527-8d2eab02c0ab";
-import { TOOL_PRESS, awakenedFan, awakenedFanShare, echoShotTimers } from "./tool-kit.js?v=r1527-8d2eab02c0ab";
+import { ACTION_MOTION, TOOL_ACTION_TIMING, attackVisualDeadline, normalizeAttackVisual, normalizePendingToolUse, sampleToolActionMotion, simpleToolAppearanceKind, stampAttackVisual, toolUseStartupMs } from "./action-motion.js?v=r1529-bc25eb0a0139";
+import { ARC_WAVE, CLUSTER, SUNBURST, TOOL_RANGE, arcWaveEcho, arcWaveLife, retireArcWaves, roundDamage, sharedShotCount, usesRounds, tagRound } from "./tool-forms.js?v=r1529-bc25eb0a0139";
+import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1529-bc25eb0a0139";
+import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1529-bc25eb0a0139";
+import { echoEvent, hasEcho } from "./echoes.js?v=r1529-bc25eb0a0139";
+import { REBOUND } from "./beast-passives.js?v=r1529-bc25eb0a0139"; // the Hoopwarden's Rebound (Tim, 2026-12-26)
+import { echoPlan } from "./glyphs.js?v=r1529-bc25eb0a0139";
+import { hashSeed } from "./random.js?v=r1529-bc25eb0a0139";
+import { primaryCarryKind, rangedWeapon } from "./items.js?v=r1529-bc25eb0a0139";
+import { TOOL_PRESS, awakenedFan, awakenedFanShare, echoShotTimers } from "./tool-kit.js?v=r1529-bc25eb0a0139";
 
 // Close View's delayed tool use (playerRuntime.pendingToolUse, v1): what a prepared shot or effect carries over a startup and a save.
 const PREPARED_SHOT_FIELDS=['dx','dy','speed','life','damage','damageType','path','turnAfter','legRange','returning','blastRadius','glyphHost','pierce','ricochet','sunburst','scale','grow','arcWave','visualFlight'];

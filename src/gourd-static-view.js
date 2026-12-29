@@ -6,10 +6,10 @@
 // (benders-gourd-view.ts soakToSlots, inside the water's own slot budget); the field's ring and the burst stay on the floor here.
 // Reduced motion and safe mode: no flashes or flicker (the arcs and sparks held still, dimmer; the burst a thin ring), fewer sparks
 // on the low tier. Presentation only; no allocation a frame (one scratch path, the rule pools' own records).
-import { GOURD_STATIC } from "./gourd-static.js?v=r1527-8d2eab02c0ab";
-import { soaked } from "./cloudfront.js?v=r1527-8d2eab02c0ab";
-import { liftedView } from "./sky-hammer.js?v=r1527-8d2eab02c0ab";
-import { hypot2 } from "./close-view-mesh.js?v=r1527-8d2eab02c0ab";
+import { GOURD_STATIC } from "./gourd-static.js?v=r1529-bc25eb0a0139";
+import { soaked } from "./cloudfront.js?v=r1529-bc25eb0a0139";
+import { liftedView } from "./sky-hammer.js?v=r1529-bc25eb0a0139";
+import { hypot2 } from "./close-view-mesh.js?v=r1529-bc25eb0a0139";
 
 export const GOURD_STATIC_VIEW = Object.freeze({
   sheen: "#9fd8ff", gloss: "#f2fbff", core: "#f4fbff", glow: "#8fd3ff", deep: "#3d7dff", field: "#a9dcff",

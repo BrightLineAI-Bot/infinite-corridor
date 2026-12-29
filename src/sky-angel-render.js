@@ -10,7 +10,7 @@
 // round lens), a pupil turned toward her and a lid (or a shutter) when it blinks, from per-kind tables built once at load (no allocation
 // per frame). Reduced Motion holds the blades, hoops, arms and legs still and the eyes open; they still turn. Without a DOM canvas
 // (tests) everything paints directly.
-import { SKY_ANGELS } from "./sky-angels.js?v=r1527-8d2eab02c0ab";
+import { SKY_ANGELS } from "./sky-angels.js?v=r1529-bc25eb0a0139";
 
 const TAU = Math.PI * 2;
 export const ANGEL_SPRITE = Object.freeze({
