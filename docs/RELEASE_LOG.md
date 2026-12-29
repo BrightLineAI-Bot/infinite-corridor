@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1524 (this merge, #PR); production serves `r1520-254ae3001582`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1524 (this merge, #1203); production serves `r1520-254ae3001582`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1524 | Claude | claude/beast-rewards / #PR | New beasts' rewards: joiner pay, forge materials and recipes, Titan Tread, the Lynx Engine mount | Merged (#PR); preview follows. |
+| 1524 | Claude | claude/beast-rewards / #1203 | New beasts' rewards: joiner pay, forge materials and recipes, Titan Tread, the Lynx Engine mount | Merged (#1203); preview follows. |
 | 1523 | Claude | claude/new-beasts / #1202 | Three new world beasts: Lumenlynx, Gnashmane, the Joka (POOL v5, kin joins); bleed retune | Merged (#1202); preview follows. |
 | 1522 | Claude | claude/no-body-spin / #1201 | The Crimson Tyrant's whirls and roll stay upright inside a whirlwind (no body spin) | Merged (#1201); preview follows. |
 | 1521 | Claude | claude/linger-cleanup / #1200 | Fallen bosses take their effects with them | Merged (#1200); preview follows. |
