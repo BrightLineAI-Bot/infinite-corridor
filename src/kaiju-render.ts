@@ -40,6 +40,9 @@ export const KAIJU_LOOK = Object.freeze({
   belly: Object.freeze({ off: .42, width: .62, seams: 15 }),
   eye: Object.freeze([0, .8, 1]), // the eye's direction in the world (y toward the viewer, z up): a face turned along it is seen
   front: .55, // a tine or spear root is drawn over the hide when its face is turned to the eye at least this much
+  // the walk's and the blows' weight (tiles): the hips' sway over the planted foot, the chest's roll into a shoulder charge and its
+  // counter-turn against the tail's swing, the head's share of each and how much of the walk's bob it soaks up, the hop's full tuck
+  motion: Object.freeze({ sway: .09, lean: .28, leanHip: .1, leanHead: .4, counter: .14, counterHead: .32, steady: .35, tuckAt: 1 }),
   ramp: Object.freeze(["#4a6a4c", "#2c3d30", "#1f2a22", "#0a0f0b"]), // the shared light: top-lit moss to near-black underneath
   sheen: "#2f4834", rim: "#4f7150", rimOff: .09, rimW: .07, scuteLit: "#a84e32", // the ridge's sheen and rim, the scutes' light (opaque: no stacked alpha at the joints)
 });
@@ -50,31 +53,37 @@ function seen(nf, nr, nz) { const wy = B.sf * nf + B.cf * nr; return (wy * L.eye
 // ---------------------------------------------------------------- the pose's points (preallocated, written each draw)
 const TN = 8; // tail joints
 const TAIL = new Float64Array(TN * 3);
-const J = { hipZ: 0, chestF: 0, chestZ: 0, headF: 0, headZ: 0, pitch: 0, walk: 0, gait: 0, jaw: 0 };
+const J = { hipZ: 0, chestF: 0, chestZ: 0, headF: 0, headZ: 0, pitch: 0, walk: 0, gait: 0, jaw: 0, hipR: 0, chestR: 0, headR: 0, tuck: 0 };
 function pose(e, t, quiet) {
   const crouch = clamp01(Number(e.kjCrouch) || 0), head = Math.max(-.5, Math.min(1, Number(e.kjHead) || 0)), walk = clamp01(Number(e.kjWalk) || 0), lean = Number(e.kjLean) || 0;
   const breathe = quiet ? 0 : Math.sin(t * 1.6) * .04, bob = quiet ? 0 : walk * Math.abs(Math.sin((Number(e.kjGait) || 0) * Math.PI)) * .08;
   J.walk = walk; J.gait = (Number(e.kjGait) || 0) * Math.PI; J.jaw = clamp01(Number(e.kjJaw) || 0);
   J.hipZ = 1.75 - crouch * .45 - bob; J.chestF = .55 + Math.abs(lean) * .25 + head * .25; J.chestZ = 3.05 - crouch * .55 - bob + breathe - head * .3;
-  J.headF = 1.05 + head * .6 + Math.abs(lean) * .1; J.headZ = 4.15 - crouch * .6 - bob + breathe - head * 1.35; J.pitch = head;
+  J.headF = 1.05 + head * .6 + Math.abs(lean) * .1; J.headZ = 4.15 - crouch * .6 - bob * L.motion.steady + breathe - head * 1.35; J.pitch = head;
   // the tail: from the hip back, dragging to the ground; swung by a whip, swaying as it walks
-  const sweep = Math.max(-1, Math.min(1, Number(e.kjTail) || 0));
+  const sweep = Math.max(-1, Math.min(1, Number(e.kjTail) || 0)), M = L.motion;
+  // weight: the hips sway over the planted foot, the chest rolls into a shoulder charge and counter-turns against the tail's swing, the
+  // head follows the chest but holds steadier (KAIJU_LOOK.motion); the feet stay where they are planted
+  const sway = quiet ? 0 : walk * M.sway * Math.sin(J.gait); J.hipR = sway + lean * M.leanHip; J.chestR = sway * .7 + lean * M.lean - sweep * M.counter; J.headR = sway * .25 + lean * M.leanHead - sweep * M.counterHead;
+  J.tuck = Math.min(1, Math.max(0, Number(e.kjAir) || 0) / M.tuckAt);
   for (let i = 0; i < TN; i++) { const q = (i + 1) / TN, f = -.45 - q * V.tail, z = Math.max(.08, J.hipZ * .9 * Math.pow(1 - q, 1.6)), sway = (quiet ? 0 : Math.sin(t * 1.3 - i * .5) * .08 * q + walk * Math.sin(J.gait - i * .4) * .1 * q) + sweep * Math.sin(q * 1.4) * 2.2 * q;
     TAIL[i * 3] = f * Math.cos(sweep * q * .9) + 0; TAIL[i * 3 + 1] = sway + f * Math.sin(-sweep * q * .9) * .3; TAIL[i * 3 + 2] = z; }
 }
+// Slide the body's frame `d` tiles to its right (the chest's or the head's sway, for the parts drawn in its frame); slide back with -d.
+function slide(d) { B.x -= B.sf * d * B.k; B.y += B.cf * d * B.k; }
 // The spine, tail tip to snout: f, r, z, half-width (body frame), its screen point and half-width. SPI: the named joints' indices.
 const NSP = TN + 6, SPI = Object.freeze({ hip: TN, belly: TN + 1, chest: TN + 2, throat: TN + 3, skull: TN + 4, snout: TN + 5 });
 const SP = new Float64Array(NSP * 4), SPX = new Float64Array(NSP), SPY = new Float64Array(NSP), SPH = new Float64Array(NSP);
 function setSp(i, f, r, z, h) { SP[i * 4] = f; SP[i * 4 + 1] = r; SP[i * 4 + 2] = z; SP[i * 4 + 3] = h; }
 function spine() {
   const W = L.spine;
-  for (let j = 0; j < TN; j++) { const i = TN - 1 - j, q = (i + 1) / TN; setSp(j, TAIL[i * 3], TAIL[i * 3 + 1], TAIL[i * 3 + 2], W.tailTip + (W.tailRoot - W.tailTip) * Math.pow(1 - q, .85)); }
-  setSp(SPI.hip, -.3, 0, J.hipZ, W.hip);
-  setSp(SPI.belly, -.3 + (J.chestF + .3) * .45 + .12, 0, J.hipZ + (J.chestZ - J.hipZ) * .45, W.belly);
-  setSp(SPI.chest, J.chestF, 0, J.chestZ, W.chest);
-  setSp(SPI.throat, J.chestF + (J.headF - J.chestF) * .42, 0, J.chestZ + (J.headZ - J.chestZ) * .5 + .08, W.throat);
-  setSp(SPI.skull, J.headF - .26, 0, J.headZ + .02, W.skull);
-  setSp(SPI.snout, J.headF + .58, 0, J.headZ - .1, W.snout);
+  for (let j = 0; j < TN; j++) { const i = TN - 1 - j, q = (i + 1) / TN; setSp(j, TAIL[i * 3], TAIL[i * 3 + 1] + J.hipR * (1 - q) * (1 - q), TAIL[i * 3 + 2], W.tailTip + (W.tailRoot - W.tailTip) * Math.pow(1 - q, .85)); }
+  setSp(SPI.hip, -.3, J.hipR, J.hipZ, W.hip);
+  setSp(SPI.belly, -.3 + (J.chestF + .3) * .45 + .12, (J.hipR + J.chestR) / 2, J.hipZ + (J.chestZ - J.hipZ) * .45, W.belly);
+  setSp(SPI.chest, J.chestF, J.chestR, J.chestZ, W.chest);
+  setSp(SPI.throat, J.chestF + (J.headF - J.chestF) * .42, (J.chestR + J.headR) / 2, J.chestZ + (J.headZ - J.chestZ) * .5 + .08, W.throat);
+  setSp(SPI.skull, J.headF - .26, J.headR, J.headZ + .02, W.skull);
+  setSp(SPI.snout, J.headF + .58, J.headR, J.headZ - .1, W.snout);
   for (let i = 0; i < NSP; i++) { const p = at(SP[i * 4], SP[i * 4 + 1], SP[i * 4 + 2]); SPX[i] = p.x; SPY[i] = p.y; SPH[i] = SP[i * 4 + 3] * S_ * B.k; }
 }
 // A spine point's unit tangent (toward the head) in the f-z plane, and so its back (TB) and belly (-TB) normals.
@@ -154,6 +163,7 @@ function bodyDetail(ctx, glow, from) {
   ctx.strokeStyle = glow > .05 ? A.forge : A.scuteDark; ctx.lineWidth = Math.max(1, k * .045);
   for (let n = 0; n < Bl.seams; n++) { const u = start + (end - start) * (n + .5) / Bl.seams, i = Math.min(end - 1, Math.floor(u)), q = u - i, w = band(i) * (1 - q) + band(i + 1) * q; if (w <= .05) continue;
     const a = bellyAt(i, 0), ax = a.x, ay = a.y, b = bellyAt(i + 1, 0), bx = b.x, by = b.y, cx = ax + (bx - ax) * q, cy = ay + (by - ay) * q, dx = bx - ax, dy = by - ay, m = hyp(dx, dy) || 1, hw = w * k * .42;
+    if (m < k * .12) continue; // end-on there: a seam across it would scribble
     ctx.beginPath(); ctx.moveTo(cx - dy / m * hw, cy + dx / m * hw); ctx.quadraticCurveTo(cx + dx / m * hw * .35, cy + dy / m * hw * .35, cx + dy / m * hw, cy - dx / m * hw); ctx.stroke(); }
   if (glow > .05) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * glow * .5; ctx.strokeStyle = A.ember;
     for (let i = SPI.hip; i < end; i++) { const a = bellyAt(i, 0), ax = a.x, ay = a.y, b = bellyAt(i + 1, 0); ctx.lineWidth = Math.max(1, (band(i) + band(i + 1)) * .3 * k); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(b.x, b.y); ctx.stroke(); }
@@ -203,8 +213,8 @@ function rake(ctx) {
 const LG = { r: 0, tf: 0, tz: 0, lift: 0 };
 function legPath(ctx, side) {
   const phase = J.gait + (side > 0 ? 0 : Math.PI), stride = J.walk * .45, ff = Math.sin(phase) * stride, lift = Math.max(0, Math.cos(phase)) * J.walk * .3, r = side * .56;
-  const hf = -.15, hz = J.hipZ - .05, kf = .28 + ff * .5, kz = .98 + lift, af = .06 + ff, az = .2 + lift, tf = .52 + ff, tz = .07 + lift;
-  ctx.beginPath(); capsuleAt(ctx, hf, r * .9, hz, L.thigh[0], kf, r * 1.1, kz, L.thigh[1]); capsuleAt(ctx, kf, r * 1.1, kz, L.shin[0], af, r * 1.15, az, L.shin[1]); capsuleAt(ctx, af - .1, r * 1.15, az - .04, L.foot[0], tf, r * 1.15, tz, L.foot[1]);
+  const tk = J.tuck, hf = -.15, hz = J.hipZ - .05, kf = .28 + ff * .5 + tk * .25, kz = .98 + lift + tk * .35, af = .06 + ff - tk * .15, az = .2 + lift + tk * .45, tf = .52 + ff - tk * .1, tz = .07 + lift + tk * .4;
+  ctx.beginPath(); capsuleAt(ctx, hf, r * .9 + J.hipR, hz, L.thigh[0], kf, r * 1.1 + J.hipR * .5, kz, L.thigh[1]); capsuleAt(ctx, kf, r * 1.1, kz, L.shin[0], af, r * 1.15, az, L.shin[1]); capsuleAt(ctx, af - .1, r * 1.15, az - .04, L.foot[0], tf, r * 1.15, tz, L.foot[1]);
   LG.r = r; LG.tf = tf; LG.tz = tz; LG.lift = lift;
 }
 function leg(ctx, side, shade) {
@@ -218,8 +228,9 @@ function armPath(ctx, side, reach, lift) {
   AR.hf = hf; AR.hr = hr; AR.hz = hz;
 }
 function arm(ctx, side, reach, lift, shade) {
-  armPath(ctx, side, reach, lift); hide(ctx, shade, true, armPath, side, reach, lift); const hf = AR.hf, hr = AR.hr, hz = AR.hz;
+  slide(J.chestR); armPath(ctx, side, reach, lift); hide(ctx, shade, true, armPath, side, reach, lift); const hf = AR.hf, hr = AR.hr, hz = AR.hz;
   for (let k = -1; k <= 1; k++) taper(ctx, hf + .04, hr + k * .07, hz, hf + .24, hr + k * .1, hz - .12, .07, 0, A.bone, A.boneShade, true);
+  slide(-J.chestR);
 }
 
 // ---------------------------------------------------------------- the spears: forged iron risen from hide sockets on the shoulders
@@ -311,20 +322,20 @@ export function drawKaiju(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   // behind the hide: the far limbs, the jaw, the rake, the spears and tines whose roots face away
   leg(ctx, far, .3); arm(ctx, far, far === grabSide ? reach : 0, far === grabSide ? lift : 0, .3);
   rake(ctx);
-  for (const sd of SIDES) if (!spearRoot(sd)) spear(ctx, sd, arc, false);
+  slide(J.chestR); for (const sd of SIDES) if (!spearRoot(sd)) spear(ctx, sd, arc, false); slide(-J.chestR);
   tines(ctx, false);
-  jaw(ctx, glow);
+  slide(J.headR); jaw(ctx, glow); slide(-J.headR);
   // the one silhouette (split at the hip only when it walks away: then its tail lies over its legs)
   bodyPath(ctx, true, !facingAway); hide(ctx, 0, true, bodyPath, true, !facingAway);
   ctx.save(); ctx.clip(); bodyDetail(ctx, glow, facingAway ? SPI.hip : 0); ctx.restore();
   if (facingAway) { leg(ctx, nearSide, 0); arm(ctx, nearSide, nearSide === grabSide ? reach : 0, nearSide === grabSide ? lift : 0, 0);
     bodyPath(ctx, false, true); hide(ctx, 0, true, bodyPath, false, true); ctx.save(); ctx.clip(); bodyDetail(ctx, glow, 0); ctx.restore(); }
   tines(ctx, true);
-  for (const sd of SIDES) if (spearRoot(sd)) spear(ctx, sd, arc, true);
-  headDetail(ctx, facingAway); horn(ctx);
+  slide(J.chestR); for (const sd of SIDES) if (spearRoot(sd)) spear(ctx, sd, arc, true); slide(-J.chestR);
+  slide(J.headR); headDetail(ctx, facingAway); horn(ctx); slide(-J.headR);
   if (!facingAway) { leg(ctx, nearSide, 0); arm(ctx, nearSide, nearSide === grabSide ? reach : 0, nearSide === grabSide ? lift : 0, 0); }
   if (arc > .05) conduit(ctx, arc, t, quiet);
-  beam(ctx, e, t, quiet);
+  slide(J.headR); beam(ctx, e, t, quiet); slide(-J.headR);
   if (e.hitFlash > 0) { bodyPath(ctx, true, true); ctx.globalAlpha = Math.min(.45, e.hitFlash * 2); ctx.fillStyle = "#fff"; ctx.fill(); }
   ctx.restore(); OY = oy; return true;
 }
