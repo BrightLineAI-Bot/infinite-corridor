@@ -8,6 +8,23 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1527 — The Sun Titan's unseeable face; Lumenlynx's frill and carriage
+
+**CODE:**
+- **Sun Titan** (`sun-titan-render.ts`):
+  - The head is a lion-head silhouette clipped around a white-hot heart, with a bloom. `SUN_JAW` and every facial feature are removed.
+  - The breath still leaves from `SUN_FACE.mouth`.
+  - The tail roots inside the rump (lion `tailW` .34) and is filled with the body's gradient.
+- **Lumenlynx:**
+  - Frill rays are straight blades with V notches (`frillPath`).
+  - `LYNX_SV.head` and `LYNX_CV.head` move the head forward and down on a longer neck.
+  - Beam origins follow the head.
+
+**BOUNDARY:**
+- **Scope:** presentation only.
+- **Sun Titan Close View:** `close-view-beast-sun.ts` is byte-identical to release 1525. A reworked Close View was tried and reverted at Tim's request.
+- **Budgets:** within budgets, with no per-frame allocation.
+
 ## Release 1526 — gear and auto-salvage: power first, the sling left alone, first finds kept
 
 **CODE:** `game.ts storeInPack` no longer pushes into the sling. It never takes `packBestOfKind`'s pieces (per `packKind`, slot and property with the Moon Phase under any name: the strongest piece that outdoes every worn, preset or sling piece of its kind), and with auto-salvage on never a smith's work (`AUTO_SALVAGE.special`); its fallback takes the least-kept lower copy, so the pack keeps its size. `autoSalvageUpgrade` compares power only; `autoSalvageSlotUpgrade` keeps a piece above everything worn in its slot. `smithy.ts UNIQUE_FINDS` (`save.uniqueFinds = { v, found, fresh }`, additive at schema 14, from `freshSave` and `migrateSave(s, raw)`) records the named relics held; `noteFirstFind` (from `storeInventoryItem`) and `noteUniqueFinds` (Pack open, each pickup) mark a first copy Keep and fresh; `clearUniqueFresh` on the Gear tab showing it and on `equipInventoryItem`. The Pack draws an orange NEW (`newMark(..., "unique-new")`).

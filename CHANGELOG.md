@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1527: the Sun Titan's face is now too bright to see in Standard View: a lion's head of pure light ringed by its flame mane, with no features even when it strikes. Its tail grows from its haunch. Its Close View is unchanged (Tim preferred the original). Lumenlynx's frill is a crown of sharp, straight-edged rays, and its head is carried low and level on a longer neck, like a monitor lizard's.
+
 - Release 1526: Gear and auto-salvage (Tim, 2026-12-29): pickups no longer fill the sling; auto-salvage keeps every piece with more power than what you wear in its slot, a full pack never salvages the strongest piece of a kind, and the first copy of each relic you find comes kept with an orange NEW in the Pack.
 - Release 1525:
   - **Lumenlynx** has a dragon's face and a muscular body in both views:
