@@ -37,6 +37,8 @@
 // separation (game.ts releasePhaseOverlap).
 // ECHO (a weapon Echo glyph): a mirror hand rises on the other side of each fist at the Echo's delay and share; the clap is followed
 // by an aftershock clap. The ward, parry and vortex ticks never echo. SHADOW CLONE: throws its own fist from where it stands.
+// MOVEMENT MASTERY: STATIC TIDE (gourd-static.ts; Tim, 2026-12-29): pops Soak and charge foes, her blows charge Soaked foes, a full
+// foe discharges through the Soaked foes near it; PASSIVE: CONDUIT (lattice-fields.ts TOOL_FORMS.conduit) leaves a lingering field.
 // PASSIVE: RIPTIDE COUNTER (lattice-fields.ts TOOL_FORMS["riptide-counter"]; nothing with another weapon): a perfect parry fills the
 // charge at once (the Tide Fist is ready, or the vortex if off cooldown) and Riptide lasts `riptide.counterMs` longer.
 //
@@ -53,6 +55,7 @@ import { pulseGate, refillPulse } from "./sky-hammer.ts"; // vortex ticks pass g
 import { hashSeed } from "./random.ts";
 import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.ts"; // where a find may stand (reachable ground)
 import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.ts";
+import { tickStatic, clearStatic } from "./gourd-static.ts"; // Static Tide (Movement Mastery's affinity) and Conduit: their marks, fields and arcs
 export { isBendersGourd, ensureBendersGourd };
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
@@ -184,6 +187,7 @@ export function clearGourd(game) {
   for (const f of K.splashes) f.life = 0; for (const p of K.pools) p.on = false;
   dropPress(K.press); dropVortex(K.vortex); K.clap.life = 0; K.tide.life = 0; K.owed = 0; K.cue = 0;
   for (let i = 0; i < K.slip.inside.length; i++) K.slip.inside[i] = null;
+  clearStatic(game);
 }
 export const liveRipples = (game) => { let n = 0; for (const r of game.gourd?.ripples || []) if (r.on) n++; return n; };
 export const liveExtras = (game, kind = null) => { let n = 0; for (const r of game.gourd?.extras || []) if (r.on && (!kind || r.kind === kind)) n++; return n; };
@@ -508,6 +512,7 @@ export function tickGourd(game, dt, now, input = null) {
   for (const r of K.extras) if (r.on) tickRipple(game, r, dt, now);
   for (const q of K.pools) { if (!q.on) continue; q.left -= dt; if (q.left <= 0) { q.on = false; continue; } for (const e of game.enemies || []) if (hittable(e) && within(e, q.x, q.y, G.crash.pool.radius)) soakFoe(e, now, G.crash.pool.soak, relicStatusDuration(game.save)); }
   tickSlip(game, dt, now);
+  tickStatic(game, dt, now); // Static Tide: full Soaked foes discharge; Conduit's fields
 }
 
 // ---------------------------------------------------------------- the parry (spell-aegis.ts parryBlow, game.ts update)

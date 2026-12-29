@@ -2,11 +2,12 @@
 
 ## Unreleased
 
-- Release 1510: Boss Forge.
+- Release 1511: Boss Forge.
   - Silk Coating: its melee hits now build Encumbered (bosses too), with only a light slow.
   - Void Rounds: they now Fracture what they hit, up to 3 cracks for 4 s. Each crack lets 4% more of all your damage through (2% on bosses).
   - Void Rounds: their guard pierce rises to 20%.
 
+- Release 1510: The Bender's Gourd gains a Movement Mastery affinity, Static Tide (Tim, 2026-12-29): your pops Soak and charge foes, your water charges Soaked foes, and a full foe discharges a static pulse that arcs through the Soaked foes near it and dries them; the new Conduit passive leaves a lingering static field on the struck foes, longest and strongest on a lone foe.
 - Release 1509: Boss Forge phase 3. Sela builds two mounts you keep for good:
   - the Hodback (Wallwright, 5 kills): Trowel Smack, Lay Course, Mortar Lob and Ramp Hop;
   - the Little Keel (Lodestar Keel, 4 kills): it climbs a level, and has Root Lash, Lodestone Tug, a small 3-level booster and Keel Drop.

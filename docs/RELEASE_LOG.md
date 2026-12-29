@@ -15,13 +15,14 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1510 (this merge, #1189); production serves `r1503-f310c724dd69`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1511 (this merge, #1189); production serves `r1503-f310c724dd69`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1510 | Claude | claude/forge-statuses / #1189 | Silk Coating builds Encumbered; Void Rounds Fracture (crack marks) | Merged (#1189); preview follows. |
+| 1511 | Claude | claude/forge-statuses / #1189 | Silk Coating builds Encumbered; Void Rounds Fracture (crack marks) | Merged (#1189); preview follows. |
+| 1510 | Claude | claude/gourd-static / #1190 | Static Tide: the Gourd's Movement Mastery affinity, and Conduit | Merged (#1190); preview follows. |
 | 1509 | Claude | claude/boss-forge-3 / #1188 | Boss Forge phase 3: the Hodback and Little Keel forged mounts, Gilt/Mason's Hod/Lamplighter skins, Hod Mortar charge tiers | Merged (#1188); preview follows. |
 | 1508 | Claude | claude/moonfall / #1187 | Moonfall and Eclipse, the Kill Shot, Atlas Stone pinball | Merged (#1187); preview follows. |
 | 1507 | Claude | claude/boss-forge-2 / #1186 | Boss Forge phase 2: coatings, seven more rounds, Hod Mortar, Sunglass skins, six trophies, the forge table | Merged (#1186); preview follows. |
