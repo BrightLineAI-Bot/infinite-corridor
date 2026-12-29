@@ -37,6 +37,7 @@ import { RESEARCH, bestiaryLoreTiers, bestiaryPlainLine, bestiaryMoves, bestiary
 import { paintRule } from "./glimpse-render.ts";
 import { HUNTS, activeHunt, huntBoardOpen, huntDetail, huntGate, huntPin, huntName, huntable } from "./hunts.ts"; // the hunt board: its lead on the Quests page, and posting from a creature's page
 import { eldersHeard, elderProgress, ruleRows } from "./elders.ts";
+import { trioTomeBook } from "./infinite-trio.ts"; // the Infinite Trio (2026-12-29)
 import { questingBeastHoldNote } from "./questing-beast.ts";
 import { ensureFarArray, relaysUntilReturn, piecesToUnlock, relaysUntilMove, LISTENER_CYCLE, piecesNeeded, BOONS, relayLean, listenerForm, listenerCycle, LISTENER_RETURN, chooseBoon, chooseEnding } from "./far-array.ts";
 import { sceneDefinition, replayableScenes } from "./scenes.ts";
@@ -465,6 +466,10 @@ function renderTome(out){
   // Release 197: the Elder Wanderers, once one has been heard: every rule heard, drawn small, and the count.
   const elderRules=eldersHeard(save);if(elderRules.length){const es=document.createElement("section"),eh=document.createElement("h3"),en=document.createElement("p"),grid=document.createElement("div"),p=elderProgress(save);es.className="library-book";eh.textContent="The Elder Wanderers";en.className="lore-book"+(p.mastered?" mastered":"");en.textContent=`${p.found} of ${p.total} patterns${p.mastered?" · Mastered":""}`;grid.className="elder-grid";es.append(eh,en,grid);out.append(es);
     for(const rule of elderRules){const c=document.createElement("canvas");c.title=`Rule ${rule}`;grid.append(c);requestAnimationFrame(()=>paintRule(c,rule,"single",{cols:31,rows:16,reduceMotion:true,rowsOf:ruleRows}))}}
+  // The Infinite Trio (infinite-trio.ts): once a crystal has been heard, its three texts, each passage heard so far in order.
+  {const tb=trioTomeBook(save);if(tb){const ts=document.createElement("section"),th=document.createElement("h3"),tn=document.createElement("p");ts.className="library-book";th.textContent=tb.title;tn.className="lore-book"+(tb.done?" mastered":"");tn.textContent=tb.note;ts.append(th,tn);
+    for(const w of tb.works){const wh=document.createElement("h4");wh.textContent=w.heading;ts.append(wh);for(const line of w.lines){const p=document.createElement("p");p.className="options-note";p.textContent=line;ts.append(p)}if(w.ending){const e=document.createElement("p");e.className="lore-book mastered";e.textContent=w.ending;ts.append(e)}}
+    if(tb.ending){const e=document.createElement("p");e.className="lore-book mastered";e.textContent=tb.ending;ts.append(e)}out.append(ts)}}
   // Release 193: Glimpses already seen can be seen again here (replays record nothing).
   const seen=witnessedGlimpses(save).filter((id)=>glimpseAllowed(id,settings.familySafe));if(seen.length){const gs=document.createElement("section"),gh=document.createElement("h3");gs.className="library-book";gh.textContent="Glimpses";gs.append(gh);for(const id of seen){const row=settingRow(GLIMPSES[id].name,uiButton("See again",()=>playGlimpse(id,{replay:true,after:()=>openJournal("tome")})));gs.append(row)}out.append(gs)}
   // Release 191: a book appears only once you have heard it or met its reciter; the rest of the library stays unknown.

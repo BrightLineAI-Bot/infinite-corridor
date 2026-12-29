@@ -97,6 +97,7 @@ import { playerFormPresentation, ordinaryFallPresentation, sampleFallPose, FALL_
 import { enemyMeleeGeometry, MELEE_PATTERNS } from "./combat.ts";
 import { enemyPatternWindup, nextEnemyShotPlan, ENEMY_SHOT } from "./enemy-patterns.ts";
 import { ruleRows } from "./elders.ts";
+import { drawTrioCrystal, trioNative } from "./infinite-trio.ts"; // the Infinite Trio's floating crystals (2026-12-29)
 import { SEA_CREATURES } from "./sea-creatures.ts";
 import { BOAT } from "./boats.ts";
 import { MECH, DRONE, DRONE_FIZZLE, mechPlateShown, mechReforgeShown } from "./vehicle-gates.ts";
@@ -439,6 +440,7 @@ function elderRuleRows(o){let rows=o.rows||ELDER_ROWS.get(o);if(!rows){rows=Arra
 const RECITER_NATIVE_LOOKS = new Set(['pilgrim','mercenary','minstrel','scholar','traveler','cartographer']);
 function hueRGB(h,s,l){h=((h%360)+360)%360/360;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h*12)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};return (f(0)<<16)|(f(8)<<8)|f(4);}
 export function nativeTraveler(o,now,quiet){
+  if(o?.kind==='trioCrystal')return trioNative(o,now,quiet); // the Infinite Trio: its small crystal (close-view-models.ts trioCrystal), recoloured per crystal
   if(o?.kind!=='traveler'||o.mount||o.folkGiant||o.customArt)return null;
   const facing={up:-Math.PI/2,down:Math.PI/2,left:Math.PI,right:0}[o.facing];
   if(o.elder===true&&Number.isInteger(o.rule)&&o.rule>=0&&o.rule<=255){const hue=(o.rule*137.508)%360;return {kind:'elderWanderer',yaw:facing,paletteMap:{[0x17101d]:hueRGB(hue,.4,.08),[0x342b38]:hueRGB(hue,.25,.22),[0xe8e5dc]:hueRGB(hue,.3,.88)},pose:o.state==='walking'?undefined:'idle',pace:o.state==='walking'?undefined:0};}
@@ -3898,7 +3900,7 @@ export function render(ctx, g, w, h, now) {
     if (!(stillworksCapture && (o.kind === "pentArenaGate" || o.kind === "stillMonolith")) && renderableObject(g,o)&&seenInDungeon(g,o)&&(o.deckLevel!=null||visibleInCamera(o,l,t,r,b,o.vegetationForm==="giant"?GIANT_TREE.height+3:2))&&!(o.kind === "cache" && o.state === "hidden")&&!(o.kind==="displacementTrap"&&o.state!=="used")&&!(o.kind==="deepShortcut"&&o.state==="hidden")&&!((o.kind==="ankyloStatue"||o.kind==="belfryHulk"||o.kind==="turtleShell")&&closeViewCapturing()) /* Close View draws their bodies (close-view.ts admitAnkyloStatue, admitHulks) */&&(renderCacheStats.visibleObjects++,true))
       draws.push({
         object:o,
-        ...(closeViewCapturing()&&nativeTraveler(o,now,false)?{nativeAux:{source:o,sample:(clock,quiet)=>nativeTraveler(o,clock,quiet)},nativeHeight:o.elder?3.05:1.8,nativePanelOffset:o.elder?.29:0,nativeEffects:!!o.elder,
+        ...(closeViewCapturing()&&nativeTraveler(o,now,false)?{nativeAux:{source:o,sample:(clock,quiet)=>nativeTraveler(o,clock,quiet),...(o.kind==='trioCrystal'?{solid:true}:{})/* the Infinite Trio's crystal stands solid, never dithered by the torch or fog */},nativeHeight:o.elder?3.05:1.8,nativePanelOffset:o.elder?.29:0,nativeEffects:!!o.elder,
           nativeDecorations:()=>drawNativeTravelerDetails(ctx,o,s,g.paused&&Number.isFinite(g.pauseStarted)?g.pauseStarted:now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode)),
           nativeFloor:()=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse((o.x+.5)*s,(o.y+.82)*s,s*(o.elder?.45:.3),s*.12,0,0,7);ctx.fill();}}:{}),
         ...(closeViewCapturing()&&closeViewFolkKind(o,g)?folkCapture(ctx,o,s,g,now):{}), // Close View townsfolk (close-view-folk.ts): what their card still owes beside the body
@@ -3943,6 +3945,7 @@ export function render(ctx, g, w, h, now) {
           else if (o.kind === "stillMonolith" || o.kind === "pentArenaGate") drawStillworksObject(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Stillworks' standing lattices and gates
           else if (o.kind === "watcherTomb") { const L = groundLift(o.x, o.y + .5) * s; ctx.save(); ctx.translate(0, -L); drawWatcherTomb(ctx, o, s, now); ctx.restore(); } // release 289 (lifted onto a shrine's eye)
           else if (o.kind === "traveler" && o.elder) drawElder(ctx, o, s, now);
+          else if (o.kind === "trioCrystal") drawTrioCrystal(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Infinite Trio (infinite-trio.ts)
           else if (o.kind === "traveler") {
             if (o.folkGiant) { ctx.save(); ctx.translate((o.x + .5) * s, (o.y + 1) * s); ctx.scale(FAR_FOLK.scale, FAR_FOLK.scale); ctx.translate(-(o.x + .5) * s, -(o.y + 1) * s); } // release 720: the Tall Country
             const f = o.facing || "down", step = o.state === "walking" ? Math.floor(now / 180) : 0, lift = o.mount ? .42 : 0;

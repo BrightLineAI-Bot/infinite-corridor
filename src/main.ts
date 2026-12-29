@@ -634,7 +634,7 @@ function updateWorldNotices() {
   watchHints(performance.now()); // Progression Phase 4
   watchRelicOffer(); // the Relic Hunter's card
   watchHunter(game, performance.now(), REGION_BANNER.kinds); // its shared moments (hunter-watch.ts: a close call each frame, the counters every few seconds)
-  {const done=takeCompletedReading();if(done)showEventBanner("RECITATION COMPLETE",`${done==="elders"?"The Elder Wanderers":READINGS[done].name} · Mastered`,"discovery");} // release 191 (Tim)
+  {const done=takeCompletedReading();if(done)showEventBanner("RECITATION COMPLETE",`${done==="elders"?"The Elder Wanderers":done==="trio"?"The Infinite Trio":READINGS[done].name} · Mastered`,"discovery");} // release 191 (Tim)
   if(game.glimpseCue){const cue=game.glimpseCue;game.glimpseCue=null;const id=glimpseRun?null:glimpseFor(save,cue,game.rx,game.ry,Math.random,{family:settings.familySafe});if(id)playGlimpse(id)} // release 193
   for (const e of game.enemies) if (!e.dead && (e.boss || e.apertureEncounter) && !announcedThreats.has(e.id)) {
     announcedThreats.add(e.id);
@@ -3289,7 +3289,7 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
   if (description.textContent) body.append(description);
   for (const action of validActions(o, save)) {
       const labels = {
-        speak: o.elder ? "Listen" : "Speak",
+        speak: o.elder || o.kind === "trioCrystal" ? "Listen" : "Speak", // the Infinite Trio's crystals are listened to as well
         touch: (o.kind === "watcherTomb" && o.actionLabels?.touch) || "Touch", // WATCHER_REFOLD: the shrine's own label
         chip: "Chip stone",
         dig: "Dig",
