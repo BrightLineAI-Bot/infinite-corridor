@@ -8,6 +8,25 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1510 — Silk builds Encumbered; Void Rounds Fracture
+
+**CODE:**
+- Silk Coating:
+  - `boss-forge.ts COATINGS.silk` carries `encumber {share 1}` and `slow {.85, 1000 ms}`.
+  - `applyCoat` fills the Encumbered meter through `forgeWorld().pull` → `game.pullBuild(e, actual × share, now)`.
+  - `ENCUMBERED`'s thresholds and tiers are unchanged.
+- Void Rounds:
+  - `tool-forms.ts ROUND_KINDS.void.void` holds `guard {pierce .2}` and `fracture {taken .04, max 3, ms 4000, bossShare .5}`.
+  - `applyRoundStatus` sets `guardPierce` and calls `fractureFoe`, which keeps one reused `e.fracture {n, until, per}` per foe.
+  - `hit-cast-passives.ts fractureTaken` is multiplied into `vulnScale` and added to `passiveHit`'s bonus.
+- Tests: `tests/forge-statuses.test.ts`.
+
+**BOUNDARY:**
+- Save: unchanged. `e.fracture` is runtime-only, like the Machine Queen's `queenEtch`.
+- Generation: unchanged.
+- Damage cap: `ROUND_DAMAGE_MAX` ×1.15 holds. Void's own multiplier stays 1; Fracture and the guard pierce sit outside the cap.
+- Coating scope: tool shots, spells, the Hod Mortar and procs never spend the coating.
+
 ## Release 1509 — Boss Forge, phase 3: forged mounts, art skins, mortar tiers
 
 **CODE:**

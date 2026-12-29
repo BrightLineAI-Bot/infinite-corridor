@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Release 1510: Boss Forge.
+  - Silk Coating: its melee hits now build Encumbered (bosses too), with only a light slow.
+  - Void Rounds: they now Fracture what they hit, up to 3 cracks for 4 s. Each crack lets 4% more of all your damage through (2% on bosses).
+  - Void Rounds: their guard pierce rises to 20%.
+
 - Release 1509: Boss Forge phase 3. Sela builds two mounts you keep for good:
   - the Hodback (Wallwright, 5 kills): Trowel Smack, Lay Course, Mortar Lob and Ramp Hop;
   - the Little Keel (Lodestar Keel, 4 kills): it climbs a level, and has Root Lash, Lodestone Tug, a small 3-level booster and Keel Drop.
