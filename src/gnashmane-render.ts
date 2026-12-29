@@ -63,7 +63,7 @@ const F = GNASH_FRAME;
 export const GNASH_HEAD = Object.freeze({
   skull: [[-.3, .05], [-.32, -.11], [-.21, -.26], [-.03, -.31], [.13, -.27], [.25, -.19], [.5, -.145], [.78, -.115], [.96, -.085], [1.05, -.025], [1.01, .055], [.8, .075], [.5, .095], [.2, .115], [-.06, .15], [-.22, .13]],
   jaw: [[-.07, -.03], [.3, -.015], [.6, -.005], [.86, 0], [.93, .035], [.87, .085], [.6, .105], [.3, .135], [.05, .16], [-.09, .1]],
-  hinge: [-.1, .1], jawLen: .88, open: .55, gum: [.06, .115, .96, .065], brow: [.1, -.19, .16, .07], eye: [.11, -.1, .048], nostril: [.95, -.05],
+  hinge: [-.1, .1], jawLen: .88, open: .55, gum: [.06, .115, .96, .065], brow: [.1, -.19, .16, .07], eye: [.11, -.1, .056], nostril: [.95, -.05],
 });
 // The mane (tiles of `u`): the ruff's contour, each point [k (0 the withers, 1 the head), x, y, lock length]; locks per edge; how far the
 // locks sweep back (and down, `back`); the mid layer's scale toward the ruff's centre; how much a bristle puffs the locks; how far the

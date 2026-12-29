@@ -214,3 +214,38 @@ test('death: every quill, rock and burst is swept on its dead frame (the rot on 
   for (const k of Object.keys(GNASH.caps)) assert.equal(gnashLive(e, k), 0, k);
   const s: any = freshSave(); s.maxHp = 1000; festerBite(s); const rot = s.rot; assert.ok(rot > 0); assert.equal(s.rot, rot, 'her rot is hers');
 });
+
+// ------------------------------------------------------------------------------------------------ the look (2026-12-29): one creature, not parts
+test('the look: the skull sits inside the mane in both views; the collar closes on the skull; the quills root inside the fur', async () => {
+  const { GNASH_HEAD, GNASH_MANE, GNASH_FRAME } = await import('../src/gnashmane-render.ts');
+  const { GNASH_MANE_3D, GNASH_SKULL } = await import('../src/close-view-beast-gnashmane.ts');
+  // Standard View: the face locks reach behind the back of the cranium, so its back is covered by fur; the jaw's hinge is inside them
+  const R = GNASH_MANE.face, back = Math.min(...GNASH_HEAD.skull.map((p) => p[0]));
+  assert.ok(R.at[0] - R.r <= back + .1, 'the face locks cover the back of the skull'); assert.ok(Math.hypot(GNASH_HEAD.hinge[0] - R.at[0], GNASH_HEAD.hinge[1] - R.at[1]) < R.r, 'the jaw hinges inside the cheek fur');
+  assert.equal(GNASH_MANE.ruff[0][0], 1, 'the ruff starts at the head'); assert.equal(GNASH_MANE.ruff.at(-1)[0], 1, 'and wraps under to the chin'); assert.ok(GNASH_MANE.ruff.some((p) => p[0] <= 0 && p[2] > 0), 'it drapes over the shoulder');
+  assert.ok(GNASH_MANE.quillRoot < GNASH_MANE.inner, 'the quills root under the mid layer of fur');
+  // Close View: the collar's front ring hugs the cranium (no gap, no lip), its back sits on the hide; the quills root inside the collar
+  const Cf = GNASH_MANE_3D.collar.at(-1), headF = .7, sk = GNASH_SKULL.skull, f = Cf[0] - headF;
+  let r = 0; for (let i = 1; i < sk.length; i++) if (sk[i][0] >= f) { const a = sk[i - 1], b = sk[i], k = (f - a[0]) / (b[0] - a[0]); r = a[2] + (b[2] - a[2]) * k; break; }
+  assert.ok(Math.abs(Cf[2] - r) < .03, `the collar closes on the skull: ${Cf[2]} vs ${r.toFixed(3)}`);
+  assert.ok(GNASH_MANE_3D.quills.depth < 1, 'quills root inside the collar'); assert.ok(GNASH_FRAME.head && GNASH_MANE_3D.rows.length >= 4);
+});
+test('the look: Standard View eases between poses (it never snaps mid-fight), steadies its head on the stride, and its mane trails; reduced motion stays finite', () => {
+  const pts = []; let tx = 0;
+  const ctx = new Proxy({}, { get: (_, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'translate' ? (x) => { tx = x; } : k === 'ellipse' ? (x, y) => { pts.push([x, y]); } : () => {}, set: () => true });
+  const e: any = { id: 1, kind: 'gnashmane', x: 0, y: 0, scale: 1.755, facingX: 1, hp: 5, maxHp: 9, gnashPose: null };
+  const eyeAt = (now) => { pts.length = 0; drawGnashmane(ctx, e, 32, now); return pts.at(-1); }; // the pupil is the last ellipse drawn
+  const a = eyeAt(1000); e.gnashPose = 'bite'; const b = eyeAt(1033), c = eyeAt(1600), d = eyeAt(1633);
+  assert.ok(Math.abs(b[0] - a[0]) > 0 && Math.abs(b[0] - a[0]) < Math.abs(c[0] - a[0]) * .7, 'one frame in, the head is on its way, not there');
+  assert.ok(Math.abs(d[0] - c[0]) < .5, 'and it settles');
+  const f: any = { ...e, id: 2, gnashPose: 'roar', gnashMane: 1, gnashJaw: 1 }; for (let i = 0; i < 30; i++) for (const p of [null, { reduceMotion: true }]) assert.equal(drawGnashmane(ctx, f, 32, 2000 + i * 33, 0, 0, p), true);
+});
+test('the look: Close View\'s mane trails the neck and settles; quills leave the mane high and fall to their flight height', () => {
+  const tr: any = createGnashTrack(), e: any = { id: 1, kind: 'gnashmane', x: 5, y: 5, hp: 10, gnashHeading: { x: 1, y: 0 } }; let now = 1000, peak = 0, last = 0;
+  const mi = GNASH_SKELETON.index.mane;
+  for (let i = 0; i < 60; i++) { now += 33; e.gnashPose = i < 5 ? null : 'roar'; sampleGnash(tr, e, { now, x: 5, y: 5, z: 0, scale: 1.4, tier: 'full' }); last = Math.abs(Math.asin(-tr.pose.rot[mi * 9 + 2])); peak = Math.max(peak, last); }
+  assert.ok(peak > .02, `the mane swings after the head: ${peak}`); assert.ok(last < peak * .2, 'and settles');
+  const zs = []; const q: any = { kind: 'gnashmane', x: 4, y: 4 }; gnashPools(q); Object.assign(q.gnashFx.quills[0], { on: true, x: 5, y: 4, t: 0 });
+  for (const t of [0, .1, .5]) { q.gnashFx.quills[0].t = t; drawGnashCloseFx([q], (x, y, z0, z1) => { zs.push((z0 + z1) / 2); }); }
+  assert.ok(zs[0] > zs[1] && zs[1] > zs[2] && zs[2] === zs[2], `out of the mane and down: ${zs}`);
+});
