@@ -11,7 +11,7 @@ import { gnashRockAt } from "./gnashmane.ts";
 const TAU = Math.PI * 2;
 export const GNASH_ART = Object.freeze({
   fur: "#b02c1e", furLight: "#d0472e", furDeep: "#741a12", furFar: "#5e140e", belly: "#c8653e", outline: "#2a0a06",
-  mane: "#7c1a12", maneDeep: "#4e0e0a", maneTip: "#a8321f", quill: "#e9dcc0", quillDeep: "#b8a684",
+  mane: "#962216", maneDeep: "#5a120c", maneTip: "#c4442e", quill: "#e9dcc0", quillDeep: "#b8a684",
   bone: "#e4d8ba", boneShade: "#b9a985", boneDeep: "#8c7c5e", gum: "#4a1210", mouth: "#2a0606", tooth: "#fbf5e6", eye: "#ffb22e", claw: "#1c120e",
   scute: "#d8caa8", dust: "rgba(150,110,70,", rock: "#6d5a48", rockLight: "#9a8470", mark: "rgba(200,60,40,", burst: "#e8c890",
 });
@@ -55,10 +55,27 @@ export const GNASH_FRAME = Object.freeze({
   under: [[1.18, -1.22], [1.06, -.86], [.62, -.74], [.1, -.86], [-.45, -1.0], [-.88, -.9], [-1.22, -.98]],
   shoulder: [.62, -1.2], hip: [-.92, -1.3], head: [1.5, -1.62], tail: [-1.3, -1.36], top: [-.28, -.24], throat: [0, .26],
   fore: [.52, .5, .12], hind: [.56, .5, .34], foreW: [.44, .32, .2, .2], hindW: [.56, .34, .19, .18], paw: [.24, .11], tailW: [.24, .08], tailLen: 1.9,
-  // the head: skull ellipse (relative to the head point), the snout's length, its depth at the root and the tip, the jaw's length, brow, eye
-  skull: [0, -.02, .3, .26], snout: .92, root: .2, tip: .09, jaw: .86, brow: [.08, -.2, .2, .09], eye: [.12, -.11, .055],
 });
 const F = GNASH_FRAME;
+// The head (tiles of `u`, relative to the head point, facing right): the skull's contour from the back of the cranium over the crown and
+// the brow, down the long flat snout to the nose and back along the gum line; the lower jaw's contour about its hinge (x forward, y down);
+// how far it opens (radians at jaw 1); the gum line [x0, y0, x1, y1]; the brow's shade, the eye, the nostril.
+export const GNASH_HEAD = Object.freeze({
+  skull: [[-.3, .05], [-.32, -.11], [-.21, -.26], [-.03, -.31], [.13, -.27], [.25, -.19], [.5, -.145], [.78, -.115], [.96, -.085], [1.05, -.025], [1.01, .055], [.8, .075], [.5, .095], [.2, .115], [-.06, .15], [-.22, .13]],
+  jaw: [[-.07, -.03], [.3, -.015], [.6, -.005], [.86, 0], [.93, .035], [.87, .085], [.6, .105], [.3, .135], [.05, .16], [-.09, .1]],
+  hinge: [-.1, .1], jawLen: .88, open: .55, gum: [.06, .115, .96, .065], brow: [.1, -.19, .16, .07], eye: [.11, -.1, .048], nostril: [.95, -.05],
+});
+// The mane (tiles of `u`): the ruff's contour, each point [k (0 the withers, 1 the head), x, y, lock length]; locks per edge; how far the
+// locks sweep back (and down, `back`); the mid layer's scale toward the ruff's centre; how much a bristle puffs the locks; how far the
+// locks lag the stride; fur strands; the quills (the edges they root along, how deep inside the fur, their lift and sweep, their
+// length [base, + bristle, shortest, + spread], their half width); the face locks round the skull (centre from the head point, radius,
+// arc from/to, count, length, sweep).
+export const GNASH_MANE = Object.freeze({
+  ruff: [[1, -.12, -.3, .17], [.8, -.05, -.5, .22], [.5, 0, -.58, .26], [.2, -.06, -.44, .26], [0, -.26, -.12, .24], [0, -.3, .24, .22], [-.04, -.12, .6, .2], [.32, .02, .72, .19], [.7, .06, .54, .17], [1, -.06, .36, .14]],
+  locks: 3, sweep: .95, back: Object.freeze([-1, .35]), inner: .76, puff: .3, lag: .18, strands: 12,
+  quillEdges: Object.freeze([.6, 5]), quillRoot: .72, quillLift: Object.freeze([.95, 1.1]), quillSweep: .85, quillLen: Object.freeze([1, .55, .5, .22]), quillW: .032,
+  face: Object.freeze({ at: Object.freeze([-.1, -.02]), r: .25, from: -1.75, to: 1.9, n: 9, width: .3, len: .24, sweep: 1.2 }),
+});
 const P = { hx: 0, hy: 0, drop: 0, front: 0, back: 0, tail: 0 };
 function blendPose(e) { const q = GNASH_POSES[e.gnashPose] || GNASH_POSES.rest; for (const k in P) P[k] = q[k]; return P; }
 // Module scratch: the torso's points, the legs' joints, the tail's spine, the head's place, a rock's place.
@@ -128,50 +145,119 @@ function tailShape(ctx, u, grow) {
 }
 // A scute: a small bony plate standing up off the line at (x, y) along direction (ax, ay), `h` tall.
 function scute(ctx, x, y, ax, ay, h, w, u) { const nx = ay, ny = -ax; ctx.moveTo((x - ax * w) * u, (y - ay * w) * u); ctx.lineTo((x + nx * h) * u, (y + ny * h) * u); ctx.lineTo((x + ax * w) * u, (y + ay * w) * u); ctx.closePath(); }
-// The head's silhouette at HEAD (unit u, facing right), grown by `g`: the skull, the long flat snout, the lower jaw opened by `jaw`.
-function headShape(ctx, u, jaw, g) {
-  const x = HEAD.x, y = HEAD.y, K = F.skull, ja = jaw * .55, L = F.snout, c = Math.cos(ja), s = Math.sin(ja), J = F.jaw, hx = x - .05, hy = y + .1;
-  ctx.beginPath(); ctx.ellipse((x + K[0]) * u, (y + K[1]) * u, (K[2] + g) * u, (K[3] + g) * u, 0, 0, TAU); ctx.fill();
-  ctx.beginPath(); ctx.moveTo((x + .05) * u, (y - F.root - g) * u); ctx.quadraticCurveTo((x + L * .55) * u, (y - F.root * .55 - g) * u, (x + L) * u, (y - F.tip - g) * u);
-  ctx.quadraticCurveTo((x + L + .1 + g) * u, (y - F.tip * .2) * u, (x + L - .02) * u, (y + .05 + g) * u); ctx.lineTo((x + .1) * u, (y + .1 + g) * u); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(hx * u, (hy - g) * u); ctx.lineTo((hx + c * J + s * .02) * u, (hy + s * J - g * .5) * u); ctx.lineTo((hx + c * J - s * .07) * u, (hy + s * J + c * .07 + g) * u); ctx.lineTo((hx - s * .14) * u, (hy + c * .16 + g) * u); ctx.closePath(); ctx.fill();
+// ---------------------------------------------------------------- the head and the mane (one piece)
+// The head is one bony skull: a domed cranium sitting inside the mane, a brow, and the long flat snout growing out of it, drawn as one
+// smooth contour (GNASH_HEAD.skull, relative to HEAD, facing right); the lower jaw hangs from a hinge tucked into the cheek fur and opens
+// by `jaw`. The mane is a ruff that wraps the neck and shoulders (GNASH_MANE.ruff: its contour from the forehead over the crest, down
+// behind the shoulder and under the chest to the chin, each point blended from the withers to the head so it stretches with the neck),
+// with locks off its edge swept back and down. Three layers of fur (deep, mid, lit) overlap so the edge reads as hair, the quills are
+// rooted between the deep and the mid layer (the fur covers their roots), and a ring of face locks grows over the back of the skull.
+const RUFF = new Float64Array(32), RC = { x: 0, y: 0 }; let NR = 0;
+const MS = { bx: -1, by: .35, qx: -1, qy: .35, sway: 0, t: 0, cyc: 0, move: 0, bristle: 0, reduce: false };
+function ruffPoints(dy) {
+  const M = GNASH_MANE.ruff, w = F.back[F.back.length - 1], wx = w[0], wy = w[1] + dy; NR = M.length; let cx = 0, cy = 0;
+  for (let i = 0; i < NR; i++) { const p = M[i], x = wx + (HEAD.x - wx) * p[0] + p[1], y = wy + (HEAD.y - wy) * p[0] + p[2]; RUFF[i * 2] = x; RUFF[i * 2 + 1] = y; cx += x; cy += y; }
+  RC.x = cx / NR; RC.y = cy / NR;
 }
-function drawHead(ctx, u, jaw, ow, dead) {
-  const x = HEAD.x, y = HEAD.y, L = F.snout, ja = jaw * .55, c = Math.cos(ja), s = Math.sin(ja), J = F.jaw, hx = x - .05, hy = y + .1;
-  ctx.fillStyle = A.outline; headShape(ctx, u, jaw, ow / u);
-  if (jaw > .12) { ctx.fillStyle = A.mouth; ctx.beginPath(); ctx.moveTo((x + .05) * u, (y + .08) * u); ctx.lineTo((x + L - .05) * u, (y + .05) * u); ctx.lineTo((hx + c * J) * u, (hy + s * J) * u); ctx.closePath(); ctx.fill(); }
-  const g = ctx.createLinearGradient(0, (y - F.root) * u, 0, (y + .12) * u); g.addColorStop(0, A.bone); g.addColorStop(.7, A.boneShade); g.addColorStop(1, A.boneDeep);
-  ctx.fillStyle = g; headShape(ctx, u, jaw, 0);
-  // the brow ridge, the nostril bump, the ridges along the snout's top
-  ctx.fillStyle = A.boneDeep; ctx.beginPath(); ctx.ellipse((x + F.brow[0]) * u, (y + F.brow[1]) * u, F.brow[2] * u, F.brow[3] * u, -.15, 0, TAU); ctx.fill();
-  ctx.fillStyle = A.boneShade; ctx.beginPath(); ctx.ellipse((x + L - .06) * u, (y - F.tip - .02) * u, .07 * u, .045 * u, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = A.boneDeep; ctx.lineWidth = Math.max(1, u * .018); ctx.beginPath(); for (let i = 0; i < 4; i++) { const k = .25 + i * .15, sx = x + L * k, sy = y - F.root + (F.root - F.tip) * k + .02; ctx.moveTo(sx * u, sy * u); ctx.lineTo((sx + .05) * u, (sy + .05) * u); } ctx.stroke();
-  // the gum line and the crossing teeth (upper teeth down; lower teeth up outside the upper jaw)
-  ctx.strokeStyle = A.gum; ctx.lineWidth = Math.max(1, u * .03); ctx.beginPath(); ctx.moveTo((x + .1) * u, (y + .1) * u); ctx.lineTo((x + L - .04) * u, (y + .05) * u); ctx.stroke();
-  ctx.fillStyle = A.tooth; ctx.beginPath();
-  for (let i = 0; i < S.teeth; i++) { const k = (i + .5) / S.teeth, tx = x + .14 + (L - .2) * k, ty = y + .1 - .05 * k, h = .07 + .03 * (i % 2); ctx.moveTo((tx - .025) * u, ty * u); ctx.lineTo(tx * u, (ty + h) * u); ctx.lineTo((tx + .025) * u, ty * u); }
-  for (let i = 0; i < S.teeth - 1; i++) { const k = (i + 1) / S.teeth, d = J * k * .95, bx = hx + c * d, by = hy + s * d, h = .07 + .03 * ((i + 1) % 2); ctx.moveTo((bx - .025) * u, by * u); ctx.lineTo((bx - s * h) * u, (by - c * h) * u); ctx.lineTo((bx + .025) * u, by * u); }
-  ctx.fill();
-  if (!dead) { ctx.fillStyle = A.eye; ctx.beginPath(); ctx.ellipse((x + F.eye[0]) * u, (y + F.eye[1]) * u, F.eye[2] * u, F.eye[2] * .7 * u, -.15, 0, TAU); ctx.fill(); ctx.fillStyle = A.outline; ctx.beginPath(); ctx.ellipse((x + F.eye[0] + .01) * u, (y + F.eye[1]) * u, F.eye[2] * .3 * u, F.eye[2] * .6 * u, 0, 0, TAU); ctx.fill(); }
-  else { ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); ctx.moveTo((x + F.eye[0] - .05) * u, (y + F.eye[1]) * u); ctx.lineTo((x + F.eye[0] + .05) * u, (y + F.eye[1]) * u); ctx.stroke(); }
+// A lock's direction off an edge whose outward normal is (nx, ny): swept back by the mane's own weight (MS.bx, MS.by), lifted by the
+// bristle, and swayed (lagging the stride). Written to LK.
+const LK = { x: 0, y: 0 };
+function lockDir(nx, ny, sweep, wob, stiff = false) {
+  let x = nx + (stiff ? MS.qx : MS.bx) * sweep, y = ny + (stiff ? MS.qy : MS.by) * sweep; const l = Math.sqrt(x * x + y * y) || 1; x /= l; y /= l;
+  const c = Math.cos(wob), s = Math.sin(wob); LK.x = x * c - y * s; LK.y = x * s + y * c;
 }
-// The mane: a heavy ruff round the neck and shoulders (dark red, ragged), with S.quills pale quills through it, standing up by `bristle`.
-function drawMane(ctx, u, dy, bristle, t, reduce, dead, ow) {
-  const w = F.back[F.back.length - 1], cx = (w[0] + HEAD.x) * .5 - .1, cy = (w[1] + dy + HEAD.y) * .5 + .12, rx = .78, ry = .74;
-  for (let pass = 0; pass < 2; pass++) { // the outline, then the fur over it
-    ctx.fillStyle = pass ? A.mane : A.outline; ctx.beginPath(); const g = pass ? 0 : ow / u, n = 18;
-    for (let i = 0; i <= n; i++) { const a = -Math.PI * 1.05 + i / n * Math.PI * 1.55, rag = i % 2 ? .82 : 1.1 + (reduce ? 0 : .04 * Math.sin(t * 7 + i)), x = cx + Math.cos(a) * (rx * rag + g), y = cy + Math.sin(a) * (ry * rag + g); if (i) ctx.lineTo(x * u, y * u); else ctx.moveTo(x * u, y * u); }
-    ctx.lineTo((cx + .2) * u, (cy + ry * .8) * u); ctx.closePath(); ctx.fill(); }
-  ctx.fillStyle = A.maneDeep; ctx.beginPath(); ctx.ellipse((cx - .22) * u, (cy + .18) * u, rx * .42 * u, ry * .4 * u, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = A.maneTip; ctx.lineWidth = Math.max(1, u * .028); ctx.lineCap = "round"; ctx.beginPath(); // shaggy strands sweeping back from the face
-  for (let i = 0; i < 11; i++) { const a = -2.9 + i * .38, r0 = .25 + .1 * (i % 3), x0 = cx + Math.cos(a) * rx * r0, y0 = cy + Math.sin(a) * ry * r0, x1 = cx + Math.cos(a - .25) * rx * (r0 + .45), y1 = cy + Math.sin(a - .25) * ry * (r0 + .45); ctx.moveTo(x0 * u, y0 * u); ctx.quadraticCurveTo((x0 + x1) * .5 * u - .05 * u, (y0 + y1) * .5 * u, x1 * u, y1 * u); }
+// The ruff's path: its contour pulled toward its centre by `k`, `m` locks off each edge (the closing edge under the head has none),
+// each `len` × the point's lock length.
+function ruffPath(ctx, u, k, m, len, grow) {
+  const G = GNASH_MANE; ctx.beginPath();
+  for (let i = 0; i < NR - 1; i++) {
+    const ax = RC.x + (RUFF[i * 2] - RC.x) * k, ay = RC.y + (RUFF[i * 2 + 1] - RC.y) * k, bx = RC.x + (RUFF[i * 2 + 2] - RC.x) * k, by = RC.y + (RUFF[i * 2 + 3] - RC.y) * k;
+    let nx = -(by - ay), ny = bx - ax; const nl = Math.sqrt(nx * nx + ny * ny) || 1; nx /= nl; ny /= nl;
+    const L0 = G.ruff[i][3] * len * (1 + G.puff * MS.bristle);
+    if (!i) ctx.moveTo((ax + nx * grow) * u, (ay + ny * grow) * u);
+    for (let q = 0; q < m; q++) {
+      const t0 = q / m, t1 = (q + 1) / m, x0 = ax + (bx - ax) * t0, y0 = ay + (by - ay) * t0, x1 = ax + (bx - ax) * t1, y1 = ay + (by - ay) * t1, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, h = (i * 7 + q * 5) % 4;
+      const L = L0 * (.72 + .12 * h) + grow, wob = MS.reduce ? 0 : MS.sway * Math.sin(MS.t * 2.1 + i * 1.3 + q * .9) + MS.move * G.lag * Math.sin(MS.cyc - 1.1 - i * .25);
+      lockDir(nx, ny, G.sweep, wob); const tx = mx + LK.x * L, ty = my + LK.y * L;
+      ctx.quadraticCurveTo((x0 + (tx - x0) * .45 + nx * L * .28) * u, (y0 + (ty - y0) * .45 + ny * L * .28) * u, tx * u, ty * u);
+      ctx.quadraticCurveTo((tx + (x1 - tx) * .55 + nx * L * .08) * u, (ty + (y1 - ty) * .55 + ny * L * .08) * u, (x1 + nx * grow) * u, (y1 + ny * grow) * u);
+    }
+  }
+  ctx.closePath();
+}
+// The mane's fill: the deep layer, the quills rooted in it, the lit mid layer over their roots, the highlights along the crest.
+function drawMane(ctx, u, t, dead) {
+  const G = GNASH_MANE, b = MS.bristle;
+  ctx.fillStyle = A.maneDeep; ruffPath(ctx, u, 1, G.locks, 1, 0); ctx.fill();
+  // the quills: rooted inside the fur along the crest and the withers, swept back, standing up and out as it bristles
+  const lenK = dead ? .7 : G.quillLen[0] + G.quillLen[1] * b, Q = S.quills, e0 = G.quillEdges[0], span = G.quillEdges[1] - e0;
+  for (let pass = 0; pass < 2; pass++) { ctx.fillStyle = pass ? A.quill : A.outline; ctx.beginPath();
+    for (let i = 0; i < Q; i++) { const f = e0 + (i + .5) / Q * span, e = Math.min(NR - 2, Math.floor(f)), r = f - e;
+      const px = RUFF[e * 2] + (RUFF[e * 2 + 2] - RUFF[e * 2]) * r, py = RUFF[e * 2 + 1] + (RUFF[e * 2 + 3] - RUFF[e * 2 + 1]) * r, rx = RC.x + (px - RC.x) * G.quillRoot, ry = RC.y + (py - RC.y) * G.quillRoot;
+      let nx = -(RUFF[e * 2 + 3] - RUFF[e * 2 + 1]), ny = RUFF[e * 2 + 2] - RUFF[e * 2]; const nl = Math.sqrt(nx * nx + ny * ny) || 1; nx /= nl; ny /= nl;
+      const wob = MS.reduce || dead ? 0 : .06 * Math.sin(MS.t * (6 + 10 * b) + i * 1.7) * (.3 + b) + MS.move * G.lag * .6 * Math.sin(MS.cyc - 1.4 - f * .3);
+      lockDir(nx * (G.quillLift[0] + G.quillLift[1] * b), ny * (G.quillLift[0] + G.quillLift[1] * b), G.quillSweep * (1 - .55 * b), wob, true); // quills are stiff: they do not stream back in a lunge
+      const len = (G.quillLen[2] + G.quillLen[3] * ((i * 5) % 4) / 3) * lenK, tx = rx + LK.x * len, ty = ry + LK.y * len, w = (pass ? 1 : 1.7) * G.quillW;
+      ctx.moveTo((rx - LK.y * w) * u, (ry + LK.x * w) * u); ctx.lineTo((tx + (pass ? 0 : LK.x * .03)) * u, (ty + (pass ? 0 : LK.y * .03)) * u); ctx.lineTo((rx + LK.y * w) * u, (ry - LK.x * w) * u); }
+    ctx.fill(); }
+  // the mid layer (one lock more per edge, so its tips fall between the deep layer's), lit from above
+  { const g = ctx.createLinearGradient(0, (RC.y - 1) * u, 0, (RC.y + .8) * u); g.addColorStop(0, A.maneTip); g.addColorStop(.45, A.mane); g.addColorStop(1, A.maneDeep); ctx.fillStyle = g; }
+  ruffPath(ctx, u, G.inner, G.locks + 1, .8, 0); ctx.fill();
+  // strands: the fur's flow, back from the face
+  ctx.strokeStyle = A.maneDeep; ctx.lineWidth = Math.max(1, u * .022); ctx.lineCap = "round"; ctx.beginPath();
+  for (let i = 0; i < G.strands; i++) { const e = i % (NR - 1), r = .25 + .5 * ((i * 3) % 4) / 3, px = RUFF[e * 2] + (RUFF[e * 2 + 2] - RUFF[e * 2]) * r, py = RUFF[e * 2 + 1] + (RUFF[e * 2 + 3] - RUFF[e * 2 + 1]) * r;
+    const x0 = RC.x + (px - RC.x) * .35, y0 = RC.y + (py - RC.y) * .35, x1 = RC.x + (px - RC.x) * .78 + MS.bx * .1, y1 = RC.y + (py - RC.y) * .78 + MS.by * .1;
+    ctx.moveTo(x0 * u, y0 * u); ctx.quadraticCurveTo(((x0 + x1) / 2 + MS.bx * .08) * u, ((y0 + y1) / 2 + MS.by * .08) * u, x1 * u, y1 * u); }
   ctx.stroke(); ctx.lineCap = "butt";
-  ctx.fillStyle = A.maneTip; ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = -2.4 + i * .3, x = cx + Math.cos(a) * rx * .7, y = cy + Math.sin(a) * ry * .7; ctx.moveTo(x * u, y * u); ctx.lineTo((x + Math.cos(a) * .25) * u, (y + Math.sin(a) * .25) * u); ctx.lineTo((x + Math.cos(a + .25) * .08) * u, (y + Math.sin(a + .25) * .08) * u); } ctx.fill();
-  const lenK = dead ? .4 : .35 + .55 * bristle;
-  for (let i = 0; i < S.quills; i++) { const k = i / (S.quills - 1), a = -2.75 + k * 2.1 + (reduce || dead ? 0 : .05 * Math.sin(t * (6 + 10 * bristle) + i * 1.7) * (.3 + bristle)), r0 = .45 + .12 * ((i * 7) % 3) / 2, len = (.45 + .22 * ((i * 5) % 4) / 3) * lenK + .15;
-    const x0 = cx + Math.cos(a) * rx * r0, y0 = cy + Math.sin(a) * ry * r0, x1 = cx + Math.cos(a) * (rx * r0 + len), y1 = cy + Math.sin(a) * (ry * r0 + len), qw = .045;
-    ctx.fillStyle = A.outline; ctx.beginPath(); ctx.moveTo((x0 - Math.sin(a) * qw * 1.6) * u, (y0 + Math.cos(a) * qw * 1.6) * u); ctx.lineTo((x1 + Math.cos(a) * .03) * u, (y1 + Math.sin(a) * .03) * u); ctx.lineTo((x0 + Math.sin(a) * qw * 1.6) * u, (y0 - Math.cos(a) * qw * 1.6) * u); ctx.fill();
-    ctx.fillStyle = A.quill; ctx.beginPath(); ctx.moveTo((x0 - Math.sin(a) * qw) * u, (y0 + Math.cos(a) * qw) * u); ctx.lineTo(x1 * u, y1 * u); ctx.lineTo((x0 + Math.sin(a) * qw) * u, (y0 - Math.cos(a) * qw) * u); ctx.fill(); }
+}
+// The face locks: a ring of fur over the back of the skull and the jaw's hinge, so the skull sits in the mane. Drawn after the head.
+function drawFaceRuff(ctx, u, t) {
+  const R = GNASH_MANE.face, cx = HEAD.x + R.at[0], cy = HEAD.y + R.at[1], n = R.n;
+  { const g = ctx.createLinearGradient(0, (cy - R.r - R.len) * u, 0, (cy + R.r + R.len) * u); g.addColorStop(0, A.maneTip); g.addColorStop(.5, A.mane); g.addColorStop(1, A.maneDeep); ctx.fillStyle = g; }
+  ctx.beginPath(); ctx.moveTo(cx * u, cy * u); ctx.arc(cx * u, cy * u, R.r * u, R.to, R.from + TAU, false); ctx.closePath(); ctx.fill(); ctx.beginPath(); // the fur under the locks
+  for (let i = 0; i < n; i++) { const k = i / (n - 1), a = R.from - k * (TAU - R.from + R.to), c = Math.cos(a), s = Math.sin(a), d = R.width;
+    const bx0 = cx + Math.cos(a - d) * R.r * .82, by0 = cy + Math.sin(a - d) * R.r * .82, bx1 = cx + Math.cos(a + d) * R.r * .82, by1 = cy + Math.sin(a + d) * R.r * .82;
+    const wob = MS.reduce ? 0 : MS.sway * .8 * Math.sin(MS.t * 2.4 + i * 1.1) + MS.move * GNASH_MANE.lag * Math.sin(MS.cyc - .8 - k);
+    lockDir(c, s, R.sweep, wob); const L = R.len * (.8 + .1 * (i % 3)) * (1 + .5 * GNASH_MANE.puff * MS.bristle), tx = cx + c * R.r + LK.x * L, ty = cy + s * R.r + LK.y * L;
+    ctx.moveTo(bx1 * u, by1 * u); ctx.quadraticCurveTo((bx1 + (tx - bx1) * .5 + c * L * .25) * u, (by1 + (ty - by1) * .5 + s * L * .25) * u, tx * u, ty * u);
+    ctx.quadraticCurveTo((bx0 + (tx - bx0) * .4) * u, (by0 + (ty - by0) * .4) * u, bx0 * u, by0 * u); ctx.closePath(); }
+  ctx.fill();
+}
+// The head's contour into PTS: the skull (upper) or the lower jaw (opened by `ja` about its hinge).
+function skullPoints() { NPT = 0; for (const p of GNASH_HEAD.skull) push(HEAD.x + p[0], HEAD.y + p[1]); }
+function jawPoints(ja) { NPT = 0; const c = Math.cos(ja), s = Math.sin(ja), hx = HEAD.x + GNASH_HEAD.hinge[0], hy = HEAD.y + GNASH_HEAD.hinge[1];
+  for (const p of GNASH_HEAD.jaw) push(hx + c * p[0] - s * p[1], hy + s * p[0] + c * p[1]); }
+function headOutline(ctx, u, ja, ow) {
+  ctx.fillStyle = A.outline; ctx.strokeStyle = A.outline; ctx.lineWidth = ow * 2; ctx.lineJoin = "round";
+  jawPoints(ja); ctx.beginPath(); smoothClosed(ctx, u); ctx.stroke(); ctx.fill();
+  skullPoints(); ctx.beginPath(); smoothClosed(ctx, u); ctx.stroke(); ctx.fill();
+}
+function drawHead(ctx, u, jaw, dead) {
+  const H = GNASH_HEAD, x = HEAD.x, y = HEAD.y, ja = jaw * H.open, c = Math.cos(ja), s = Math.sin(ja), hx = x + H.hinge[0], hy = y + H.hinge[1], J = H.jawLen;
+  // the shade the mane throws on the back of the skull
+  { const g = ctx.createRadialGradient((x - .12) * u, y * u, .05 * u, (x - .12) * u, y * u, .5 * u); g.addColorStop(0, "rgba(30,4,2,.55)"); g.addColorStop(1, "rgba(30,4,2,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc((x - .12) * u, y * u, .5 * u, 0, TAU); ctx.fill(); }
+  if (jaw > .1) { ctx.fillStyle = A.mouth; ctx.beginPath(); ctx.moveTo(hx * u, hy * u); ctx.lineTo((x + H.gum[2]) * u, (y + H.gum[3]) * u); ctx.lineTo((hx + c * J) * u, (hy + s * J) * u); ctx.closePath(); ctx.fill(); }
+  // the lower jaw (in the skull's shade), its teeth up outside the upper jaw
+  { const g = ctx.createLinearGradient(0, hy * u, 0, (hy + .18 + s * J) * u); g.addColorStop(0, A.boneShade); g.addColorStop(1, A.boneDeep); ctx.fillStyle = g; }
+  jawPoints(ja); ctx.beginPath(); smoothClosed(ctx, u); ctx.fill();
+  // the skull: lit from above, one ramp from the crown to the gum line
+  { const g = ctx.createLinearGradient(0, (y - .32) * u, 0, (y + .14) * u); g.addColorStop(0, A.bone); g.addColorStop(.6, A.boneShade); g.addColorStop(1, A.boneDeep); ctx.fillStyle = g; }
+  skullPoints(); ctx.beginPath(); smoothClosed(ctx, u); ctx.fill();
+  // the brow's shadow over the eye, the ridges down the snout, the nostril
+  ctx.fillStyle = "rgba(90,70,45,.45)"; ctx.beginPath(); ctx.ellipse((x + H.brow[0]) * u, (y + H.brow[1]) * u, H.brow[2] * u, H.brow[3] * u, -.12, 0, TAU); ctx.fill();
+  ctx.strokeStyle = A.boneShade; ctx.lineWidth = Math.max(1, u * .016); ctx.beginPath();
+  for (let i = 0; i < 4; i++) { const k = i / 3, sx = x + .38 + .48 * k, sy = y - .15 + .06 * k; ctx.moveTo(sx * u, sy * u); ctx.lineTo((sx + .06) * u, (sy + .05) * u); } ctx.stroke();
+  ctx.fillStyle = A.boneDeep; ctx.beginPath(); ctx.ellipse((x + H.nostril[0]) * u, (y + H.nostril[1]) * u, .035 * u, .02 * u, -.3, 0, TAU); ctx.fill();
+  // the gum line, the upper teeth down, the lower teeth up across it (they cross)
+  ctx.strokeStyle = A.gum; ctx.lineWidth = Math.max(1, u * .026); ctx.beginPath(); ctx.moveTo((x + H.gum[0]) * u, (y + H.gum[1]) * u); ctx.lineTo((x + H.gum[2]) * u, (y + H.gum[3]) * u); ctx.stroke();
+  ctx.fillStyle = A.tooth; ctx.beginPath();
+  for (let i = 0; i < S.teeth; i++) { const k = (i + .5) / S.teeth, tx = x + H.gum[0] + (H.gum[2] - H.gum[0]) * k, ty = y + H.gum[1] + (H.gum[3] - H.gum[1]) * k, h = .065 + .03 * (i % 2); ctx.moveTo((tx - .022) * u, ty * u); ctx.lineTo(tx * u, (ty + h) * u); ctx.lineTo((tx + .022) * u, ty * u); }
+  for (let i = 0; i < S.teeth - 1; i++) { const k = (i + 1) / S.teeth, d = .14 + (J - .2) * k, bx = hx + c * d - s * .01, by = hy + s * d + c * .01, h = .065 + .03 * ((i + 1) % 2); ctx.moveTo((bx - .022) * u, by * u); ctx.lineTo((bx + s * h) * u, (by - c * h) * u); ctx.lineTo((bx + .022) * u, by * u); }
+  ctx.fill();
+  if (!dead) { ctx.fillStyle = A.outline; ctx.beginPath(); ctx.ellipse((x + H.eye[0]) * u, (y + H.eye[1]) * u, H.eye[2] * 1.35 * u, H.eye[2] * u, -.12, 0, TAU); ctx.fill();
+    ctx.fillStyle = A.eye; ctx.beginPath(); ctx.ellipse((x + H.eye[0] + .005) * u, (y + H.eye[1]) * u, H.eye[2] * u, H.eye[2] * .7 * u, -.12, 0, TAU); ctx.fill();
+    ctx.fillStyle = A.outline; ctx.beginPath(); ctx.ellipse((x + H.eye[0] + .012) * u, (y + H.eye[1]) * u, H.eye[2] * .28 * u, H.eye[2] * .62 * u, 0, 0, TAU); ctx.fill(); }
+  else { ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); ctx.moveTo((x + H.eye[0] - .05) * u, (y + H.eye[1]) * u); ctx.lineTo((x + H.eye[0] + .05) * u, (y + H.eye[1]) * u); ctx.stroke(); }
 }
 const SHADE = [[.62, -1.3, .46], [-.9, -1.3, .5]];
 function scuteRow(ctx, u, dy, k) {
@@ -202,26 +288,34 @@ export function drawGnashmane(ctx, e, s, now, ox = 0, oy = 0, presentation = nul
   const ow = Math.max(1.5, u * .06), sx = F.shoulder[0], sy = F.shoulder[1] + dy, hx = F.hip[0], hy = F.hip[1] + dy, inAir = air > s * .05;
   LS.dead = dead; LS.inAir = inAir; LS.front = pose.front; LS.back = pose.back; LS.move = move; LS.cyc = cyc; LS.splay = splay; LS.sx = sx; LS.sy = sy; LS.hx = hx; LS.hy = hy; LS.u = u;
   tailSpine(dy, dead ? 0 : pose.tail, sway, dead);
-  // 1. the outline: every part a little larger in the outline colour
+  const ja = jaw * GNASH_HEAD.open;
+  MS.t = t; MS.cyc = cyc; MS.move = move; MS.bristle = dead ? 0 : bristle; MS.reduce = reduce || dead; MS.sway = .05 + .05 * bristle;
+  { const a = rear * S.rearTilt - (weave && !reduce ? weave * S.weaveTilt : 0), bx = GNASH_MANE.back[0] - Math.max(0, pose.hx) * .5, by = GNASH_MANE.back[1], c = Math.cos(a), sn = Math.sin(a); MS.bx = bx * c - by * sn; MS.by = bx * sn + by * c; MS.qx = GNASH_MANE.back[0] * c - by * sn; MS.qy = GNASH_MANE.back[0] * sn + by * c; } // the mane hangs the way the ground is, whatever the body's tilt
+  ruffPoints(dy);
+  // 1. the outline: every part a little larger in the outline colour, so the silhouette is one shape and no seam shows inside it
   for (let q = 0; q < 2; q++) { drawLeg(ctx, q === 1, false, ow, A.outline); drawLeg(ctx, q === 1, true, ow, A.outline); }
   tailShape(ctx, u, ow); ctx.fillStyle = A.outline; ctx.fill();
   torsoPoints(dy, HEAD.x, HEAD.y); ctx.beginPath(); smoothClosed(ctx, u); ctx.strokeStyle = A.outline; ctx.lineWidth = ow * 2; ctx.lineJoin = "round"; ctx.stroke(); ctx.fillStyle = A.outline; ctx.fill();
+  ruffPath(ctx, u, 1, GNASH_MANE.locks, 1, 0); ctx.stroke(); ctx.fill();
+  headOutline(ctx, u, ja, ow);
   // 2. the far legs (in shadow), the tail, the body, the near legs
   drawLeg(ctx, false, false, 0, A.furFar); drawLeg(ctx, true, false, 0, A.furFar);
   tailShape(ctx, u, 0); { const g = ctx.createLinearGradient(F.tail[0] * u, 0, TIP.x * u, 0); g.addColorStop(0, A.fur); g.addColorStop(.7, A.furDeep); g.addColorStop(1, A.furFar); ctx.fillStyle = g; } ctx.fill();
   torsoPoints(dy, HEAD.x, HEAD.y); ctx.beginPath(); smoothClosed(ctx, u);
-  { const top = F.back[2][1] + dy, bot = F.under[2][1] + dy, g = ctx.createLinearGradient(0, top * u, 0, bot * u); g.addColorStop(0, A.furDeep); g.addColorStop(.3, A.fur); g.addColorStop(.75, A.furLight); g.addColorStop(1, A.belly); ctx.fillStyle = g; } ctx.fill();
+  { const top = F.back[2][1] + dy, bot = F.under[2][1] + dy, g = ctx.createLinearGradient(0, top * u, 0, bot * u); g.addColorStop(0, A.furLight); g.addColorStop(.4, A.fur); g.addColorStop(.85, A.furDeep); g.addColorStop(1, A.belly); ctx.fillStyle = g; } ctx.fill();
   ctx.save(); ctx.clip(); // muscle at the shoulder and haunch, shaggy fur strokes along the flank
   for (const m of SHADE) { const mx = m[0], my = m[1] + dy, r = m[2], g = ctx.createRadialGradient((mx - .08) * u, (my - .1) * u, .05 * u, mx * u, my * u, r * u); g.addColorStop(0, "rgba(240,120,80,.35)"); g.addColorStop(1, "rgba(60,8,4,.25)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx * u, my * u, r * u, 0, TAU); ctx.fill(); }
   ctx.strokeStyle = A.furDeep; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); for (let i = 0; i < 10; i++) { const x = -1.1 + i * .2, y = -1.2 + dy + (i % 3) * .1; ctx.moveTo(x * u, y * u); ctx.lineTo((x - .08) * u, (y + .16) * u); } ctx.stroke();
   ctx.restore();
   drawLeg(ctx, false, true, 0, A.fur); drawLeg(ctx, true, true, 0, A.fur);
   if (!dead) { claws(ctx, false, true, u); claws(ctx, true, true, u); }
-  // the scutes: a ridge of bony plates down the back, and along the tail to the paddle's plate
+  // the scutes: a ridge of bony plates down the back (into the mane), and along the tail to the paddle's plate
   ctx.fillStyle = A.outline; ctx.beginPath(); scuteRow(ctx, u, dy, 1.25); ctx.fill(); ctx.fillStyle = A.scute; ctx.beginPath(); scuteRow(ctx, u, dy, 1); ctx.fill();
   ctx.fillStyle = A.boneShade; ctx.beginPath(); ctx.ellipse((TIP.x - TIP.ax * .08) * u, (TIP.y - TIP.ay * .08) * u, .2 * u, .085 * u, Math.atan2(TIP.ay, TIP.ax), 0, TAU); ctx.fill();
-  drawMane(ctx, u, dy, bristle, t, reduce, dead, ow);
-  drawHead(ctx, u, jaw, ow, dead);
+  // 3. the mane over the neck and shoulders, the skull in it, the face locks over the skull's back
+  drawMane(ctx, u, t, dead);
+  drawHead(ctx, u, jaw, dead);
+  drawFaceRuff(ctx, u, t);
   ctx.restore();
   if (e.hitFlash > 0 && !dead) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(.35, e.hitFlash * 2) * fade; ctx.fillStyle = "#ffe8e0"; ctx.beginPath(); ctx.ellipse(gx, gy - air - 1.2 * u, S.len * .55 * u, .5 * u, 0, 0, TAU); ctx.fill(); ctx.restore(); }
   return true;

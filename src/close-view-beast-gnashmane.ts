@@ -25,7 +25,21 @@ export const GNASH_RIG = Object.freeze({
   breathe: Object.freeze({ rate: 1.5, chest: .012 }),
   seg: Object.freeze({ hide: Object.freeze({ full: 22, balanced: 14, low: 8 }), leg: Object.freeze({ full: 10, balanced: 8, low: 5 }) }),
   quills: Object.freeze({ full: 30, balanced: 18, low: 8 }), tufts: Object.freeze({ full: 26, balanced: 16, low: 8 }), scutes: Object.freeze({ full: 14, balanced: 9, low: 5 }), teeth: Object.freeze({ full: 8, balanced: 5, low: 0 }),
-  splay: Object.freeze({ drop: .05, out: .16 }), rear: .55, weave: .2, jaw: .6, bristle: .45,
+  splay: Object.freeze({ drop: .05, out: .16 }), rear: .55, weave: .2, jaw: .6,
+  // the bristle: the mane puffs a little (`bristle`), the quills (their own bone, rooted inside the collar) grow out and stand up
+  bristle: .12, quillGrow: .32, quillLift: .3,
+});
+// The mane (model bind space: f forward, u up): the collar lofted round the neck and shoulders over the hide, its front edge closing on
+// the skull ([f, u, half width, half height, bone a, bone b, weight on b]); rows of locks lying on it, swept back ([f, count per tier,
+// length, outward share]; the last row is the face ring, on the head, framing the skull); the quills' root span along the crest
+// (f from/to, angle from/to above the side, depth inside the collar) and their length [shortest, spread].
+export const GNASH_MANE_3D = Object.freeze({
+  collar: [[.1, .66, .24, .25, 'chest'], [.2, .69, .31, .33, 'chest'], [.32, .73, .34, .36, 'chest', 'mane', .35], [.43, .77, .32, .34, 'mane', 'chest', .25],
+    [.53, .8, .28, .3, 'mane'], [.6, .81, .22, .24, 'mane', 'head', .4], [.66, .81, .16, .155, 'head', 'mane', .25]],
+  rows: [[.2, Object.freeze({ full: 9, balanced: 6, low: 4 }), .2, .28], [.32, Object.freeze({ full: 11, balanced: 8, low: 5 }), .24, .3], [.44, Object.freeze({ full: 11, balanced: 8, low: 5 }), .23, .34],
+    [.54, Object.freeze({ full: 10, balanced: 7, low: 4 }), .2, .4], [.63, Object.freeze({ full: 11, balanced: 8, low: 0 }), .14, .62]],
+  lock: Object.freeze({ root: .085, mid: .066, tip: .018, flat: .38 }),
+  quills: Object.freeze({ at: Object.freeze([.38, .9]), from: .22, to: .6, a0: .3, a1: 2.85, depth: .7, len: Object.freeze([.25, .14]) }),
 });
 const G0 = GNASH_RIG;
 const KEYS = ["hx", "hy", "drop", "front", "back", "tail"], K = KEYS.length;
@@ -45,7 +59,7 @@ const BONES = (() => {
   const W = {}, out = [], add = (name, parent, w) => { W[name] = w; const p = parent ? W[parent] : [0, 0, 0]; out.push({ name, parent, at: [w[0] - p[0], w[1] - p[1], w[2] - p[2]] }); };
   const S = (n) => [SPINE_AT[n][0], 0, SPINE_AT[n][1]];
   add('root', null, [0, 0, 0]); add('pelvis', 'root', S('pelvis')); add('spine', 'pelvis', S('spine')); add('chest', 'spine', S('chest'));
-  add('neck', 'chest', S('neck')); add('mane', 'neck', S('neck')); add('head', 'neck', S('head')); add('jaw', 'head', S('jaw'));
+  add('neck', 'chest', S('neck')); add('mane', 'neck', S('neck')); add('quills', 'mane', [GNASH_MANE_3D.quills.at[0], 0, GNASH_MANE_3D.quills.at[1]]); add('head', 'neck', S('head')); add('jaw', 'head', S('jaw'));
   add('tail1', 'pelvis', S('tail1')); add('tail2', 'tail1', S('tail2')); add('tail3', 'tail2', S('tail3')); add('tail4', 'tail3', S('tail4')); add('tail5', 'tail4', S('tail5')); add('paddle', 'tail5', S('paddle'));
   for (const [side, s] of [['L', -1], ['R', 1]]) {
     const hx = -.42, hz = G0.hip, hy = s * G0.hipWidth;
@@ -74,6 +88,14 @@ const lerpHex = (a, b, t) => { t = Math.max(0, Math.min(1, t)); const ch = (sh) 
 const at = (bone, p) => { const i = BI[bone] * 3, w = GNASH_SKELETON.bindWorld; return [p[0] - w[i], p[1] - w[i + 1], p[2] - w[i + 2]]; };
 const C = { fur: hex(A.fur), light: hex(A.furLight), deep: hex(A.furDeep), far: hex(A.furFar), belly: hex(A.belly), mane: hex(A.mane), maneDeep: hex(A.maneDeep), maneTip: hex(A.maneTip),
   quill: hex(A.quill), bone: hex(A.bone), boneShade: hex(A.boneShade), boneDeep: hex(A.boneDeep), gum: hex(A.gum), tooth: hex(A.tooth), eye: hex(A.eye), claw: hex(A.claw), scute: hex(A.scute) };
+// The head (relative to its bone, f forward, u up): the skull's sections from the back of the cranium to the snout's tip [f, u, half width,
+// half height]; the lower jaw's from its hinge; the brow [f, radii], the eye [f, radii], the nostril (f), the teeth's span along each.
+export const GNASH_SKULL = Object.freeze({
+  skull: [[-.15, .03, 0, 0], [-.12, .03, .09, .09], [-.06, .035, .14, .13], [.02, .035, .15, .14], [.09, .025, .135, .12], [.16, .005, .11, .09], [.26, -.012, .09, .07],
+    [.38, -.022, .075, .058], [.48, -.028, .064, .048], [.55, -.032, .055, .038], [.585, -.036, 0, 0]],
+  jaw: [[-.05, .005, .075, .05], [.06, -.012, .085, .042], [.22, -.03, .072, .033], [.38, -.038, .06, .027], [.5, -.04, .047, .021], [.55, -.04, 0, 0]],
+  brow: [.07, .075, .05, .03], eye: [.075, .022, .018, .016], nostril: .53, teeth: [.12, .5], jawTeeth: [.1, .45],
+});
 // The hide's half height at f along the body (for the scutes' footing).
 const hideTop = (f) => { for (let i = 1; i < HIDE.length; i++) if (HIDE[i][0] >= f) { const a = HIDE[i - 1], b = HIDE[i], k = (f - a[0]) / ((b[0] - a[0]) || 1); return a[1] + (b[1] - a[1]) * k + a[3] + (b[3] - a[3]) * k; } return HIDE[HIDE.length - 1][1]; };
 function buildMesh(tier) {
@@ -85,29 +107,36 @@ function buildMesh(tier) {
     if (!low && st > .1 && st < .6 && (i + k) % 4 === 0) c = lerpHex(c, C.deep, .3);
     return c; };
   B.color(C.fur).loft({ seg: G0.seg.hide[tier], sections: HIDE.map(([f, u, rx, rz, a, b, w]) => ({ at: [f, 0, u], rx, rz, bones: [a, b ?? a, w || 0] })), tone });
-  // the mane: a heavy ruff round the neck and shoulders and the quills through it, all on the mane bone (it swells as it bristles)
-  B.bone('mane').color(C.maneDeep).ellipsoid({ at: [-.08, 0, .02], radius: [.2, .23, .21], rings: low ? 4 : 5, seg: low ? 7 : 10 });
-  { const n = G0.tufts[tier]; // shaggy tufts of dark-red fur all round the neck, swept back
-    for (let i = 0; i < n; i++) { const k = (i + .5) / n, a = i * 2.39996, up = -.55 + 1.5 * k, side = Math.sqrt(Math.max(0, 1 - Math.min(1, up * up))), d = [-.55, side * Math.cos(a) * 1.15, Math.max(-.6, Math.min(1, up))], m = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-      const dir = [d[0] / m, d[1] / m, d[2] / m], len = .16 + .08 * ((i * 5) % 3) / 2, base = [-.08 + dir[0] * .12 + .06, dir[1] * .2, .02 + dir[2] * .18];
-      B.color(i % 2 ? C.mane : C.maneTip).lathe({ at: base, F: dir, rings: [[0, .07], [len * .55, .045], [len, .004]], seg: low ? 3 : 5, caps: false }); } }
-  { const n = G0.quills[tier]; // the quills: thin, pale, through the fur, mostly up and back
-    for (let i = 0; i < n; i++) { const k = (i + .5) / n, a = i * 2.39996, up = .25 + .75 * k, side = Math.sqrt(Math.max(0, 1 - up * up)), d = [-.45 - .3 * (1 - k), side * Math.cos(a) * 1.1, up], m = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-      const dir = [d[0] / m, d[1] / m, d[2] / m], len = .22 + .1 * ((i * 7) % 4) / 3, base = [-.08 + dir[0] * .16, dir[1] * .2, .02 + dir[2] * .19];
-      B.color(i % 4 === 0 ? C.maneTip : C.quill).lathe({ at: base, F: dir, rings: [[0, .016], [len * .6, .011], [len, .0015]], seg: 3, caps: false }); } }
-  // the head: a broad bony skull and brows, the long flat upper snout, the gum line and teeth; the lower jaw on its own bone
-  B.bone('head').color(C.boneShade).ellipsoid({ at: [-.01, 0, .02], radius: [.17, .15, .14], rings: low ? 3 : 5, seg: low ? 6 : 10 });
-  B.color(C.bone).loft({ seg: low ? 5 : 8, minSeg: 5, sections: [[.02, .08, .11, .08], [.14, .07, .09, .06], [.28, .06, .075, .05], [.42, .055, .06, .04], [.5, .055, .055, .038], [.54, .055, 0, 0]].map(([f, u, rx, rz]) => ({ at: [SPINE_AT.head[0] + f, 0, SPINE_AT.head[1] + u - .07], rx, rz, bones: ['head', 'head', 0] })),
-    tone: (i, k, st) => lerpHex(C.bone, C.boneDeep, smooth(clamp01((-.1 - st) / .8)) * .8) });
+  // the mane: a collar of dark-red fur wrapped round the neck and over the shoulders (lofted over the hide, its front edge closing on the
+  // skull, so the head grows out of it), rows of locks lying on it swept back, and the face ring of locks round the skull
+  const M3 = GNASH_MANE_3D, maneTone = (st) => st > 0 ? lerpHex(C.mane, C.maneTip, st * .7) : lerpHex(C.mane, C.maneDeep, -st * .8);
+  B.color(C.mane).loft({ seg: G0.seg.hide[tier], caps: false, sections: M3.collar.map(([f, u, rx, rz, a, b, w]) => ({ at: [f, 0, u], rx, rz, bones: [a, b ?? a, w || 0] })),
+    tone: (i, k, st) => !low && (i + k) % 3 === 0 ? lerpHex(maneTone(st), C.maneDeep, .25) : maneTone(st) });
+  const collarAt = (f) => { const Cl = M3.collar; for (let i = 1; i < Cl.length; i++) if (Cl[i][0] >= f) { const a = Cl[i - 1], b = Cl[i], k = (f - a[0]) / ((b[0] - a[0]) || 1); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k]; } const l = Cl[Cl.length - 1]; return [l[1], l[2], l[3]]; };
+  M3.rows.forEach(([f, counts, len0, out], ri) => { const n = counts[tier], face = ri === M3.rows.length - 1, bone = face ? 'head' : f < .3 ? 'chest' : 'mane';
+    for (let i = 0; i < n; i++) { const th = (i + (ri % 2) * .5) / n * Math.PI * 2 + .2, c = Math.cos(th), sn = Math.sin(th), [cu, rx, rz] = collarAt(f), h = (i * 7 + ri * 3) % 4;
+      const base = [f + .02, c * rx * .9, cu + sn * rz * .9], d = [-(1 - out) * 1.1, c * out, sn * out - .18 * (1 - out)], m = Math.hypot(d[0], d[1], d[2]), dir = [d[0] / m, d[1] / m, d[2] / m], len = len0 * (.8 + .13 * h);
+      B.bone(bone).color(lerpHex(maneTone(sn), h === 1 ? C.maneTip : C.maneDeep, .2)).lathe({ at: at(bone, base), F: dir, U: [0, c, sn], rs: 1, us: M3.lock.flat, rings: [[0, M3.lock.root], [len * .55, M3.lock.mid], [len, M3.lock.tip]], seg: low ? 4 : 5, caps: false }); } });
+  // the quills: on their own bone inside the collar, rooted under the fur along the crest and the shoulders, swept back and up
+  { const n = G0.quills[tier], Q = M3.quills; for (let i = 0; i < n; i++) { const k = (i + .5) / n, f = Q.from + (Q.to - Q.from) * ((i * 7) % n) / n, th = Q.a0 + (Q.a1 - Q.a0) * k, c = Math.cos(th), sn = Math.sin(th), [cu, rx, rz] = collarAt(f);
+      const root = [f, c * rx * Q.depth, cu + sn * rz * Q.depth], d = [-1, c * .65, sn * .75 + .25], m = Math.hypot(d[0], d[1], d[2]), dir = [d[0] / m, d[1] / m, d[2] / m], len = Q.len[0] + Q.len[1] * ((i * 5) % 4) / 3;
+      B.bone('quills').color(i % 5 === 0 ? C.maneTip : C.quill).lathe({ at: at('quills', root), F: dir, rings: [[0, .019], [len * .55, .012], [len, .0015]], seg: 3, caps: false }); } }
+  // the head: one bony skull from the domed cranium (inside the collar) over the brow and down the long flat snout, lit from above;
+  // brows and small amber eyes; the gum line and the upper teeth; the lower jaw on its own bone, its teeth up outside the upper jaw
+  const SK = GNASH_SKULL, H0 = SPINE_AT.head, J0 = SPINE_AT.jaw, boneTone = (st) => st > 0 ? lerpHex(C.boneShade, C.bone, Math.min(1, st * 1.4)) : lerpHex(C.boneShade, C.boneDeep, -st * .9);
+  B.bone('head').color(C.bone).loft({ seg: low ? 6 : 10, minSeg: 6, sections: SK.skull.map(([f, u, rx, rz]) => ({ at: [H0[0] + f, 0, H0[1] + u], rx, rz, bones: ['head', 'head', 0] })), tone: (i, k, st) => boneTone(st) });
+  const skullAt = (f) => { const L = SK.skull; for (let i = 1; i < L.length; i++) if (L[i][0] >= f) { const a = L[i - 1], b = L[i], k = (f - a[0]) / ((b[0] - a[0]) || 1); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k]; } return [0, 0, 0]; };
   if (!low) for (const s of [-1, 1]) {
-    B.color(C.boneDeep).ellipsoid({ at: [.06, s * .07, .09], radius: [.07, .04, .03], rings: 2, seg: 6 }); // the brows
-    B.color(C.eye, E_EYE).ellipsoid({ at: [.08, s * .085, .05], radius: [.022, .016, .016], rings: 2, seg: 5 });
+    { const [u, rx, rz] = skullAt(SK.brow[0]); B.color(C.boneDeep).ellipsoid({ at: [SK.brow[0], s * rx * .74, u + rz * .66], radius: SK.brow.slice(1), rings: 2, seg: 6 }); }
+    { const [u, rx, rz] = skullAt(SK.eye[0]); B.color(C.eye, E_EYE).ellipsoid({ at: [SK.eye[0], s * rx * .93, u + rz * .34], radius: SK.eye.slice(1), rings: 2, seg: 5 }); }
+    { const [u, rx] = skullAt(SK.nostril); B.color(C.boneDeep).ellipsoid({ at: [SK.nostril, s * rx * .5, u + .01], radius: [.025, .014, .012], rings: 2, seg: 4 }); }
   }
-  B.color(C.gum).ellipsoid({ at: [.27, 0, -.035], radius: [.27, .055, .012], rings: 2, seg: low ? 5 : 8 });
-  { const n = G0.teeth[tier]; for (let i = 0; i < n; i++) { const f = .1 + i / Math.max(1, n - 1) * .38; for (const s of [-1, 1]) B.color(C.tooth).lathe({ at: [f, s * (.06 - f * .03), -.03], F: [.1, s * .15, -1], rings: [[0, .012], [.05, .002]], seg: 3, caps: false }); } }
-  B.bone('jaw').color(C.boneShade).loft({ seg: low ? 4 : 6, minSeg: 4, sections: [[-.02, .02, .09, .05], [.14, -.01, .07, .035], [.3, -.015, .055, .028], [.44, -.015, .045, .022], [.5, -.012, 0, 0]].map(([f, u, rx, rz]) => ({ at: [SPINE_AT.jaw[0] + f, 0, SPINE_AT.jaw[1] + u], rx, rz, bones: ['jaw', 'jaw', 0] })),
-    tone: () => C.boneShade });
-  { const n = G0.teeth[tier] - 1; for (let i = 0; i < n; i++) { const f = .12 + i / Math.max(1, n - 1) * .3; for (const s of [-1, 1]) B.color(C.tooth).lathe({ at: [f, s * (.05 - f * .03), 0], F: [.1, s * .2, 1], rings: [[0, .011], [.05, .002]], seg: 3, caps: false }); } }
+  { const [u0] = skullAt(.3), [, , rz0] = skullAt(.3); B.color(C.gum).ellipsoid({ at: [.3, 0, u0 - rz0 + .006], radius: [.25, .062, .01], rings: 2, seg: low ? 5 : 8 }); }
+  { const n = G0.teeth[tier]; for (let i = 0; i < n; i++) { const f = SK.teeth[0] + i / Math.max(1, n - 1) * (SK.teeth[1] - SK.teeth[0]), [u, rx, rz] = skullAt(f); for (const s of [-1, 1]) B.color(C.tooth).lathe({ at: [f, s * rx * .78, u - rz * .8], F: [.1, s * .15, -1], rings: [[0, .012], [.05, .002]], seg: 3, caps: false }); } }
+  const jawAt = (f) => { const L = SK.jaw; for (let i = 1; i < L.length; i++) if (L[i][0] >= f) { const a = L[i - 1], b = L[i], k = (f - a[0]) / ((b[0] - a[0]) || 1); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k]; } return [0, 0, 0]; };
+  B.bone('jaw').color(C.boneShade).loft({ seg: low ? 5 : 8, minSeg: 5, sections: SK.jaw.map(([f, u, rx, rz]) => ({ at: [J0[0] + f, 0, J0[1] + u], rx, rz, bones: ['jaw', 'jaw', 0] })),
+    tone: (i, k, st) => lerpHex(C.boneShade, C.boneDeep, smooth(clamp01((.2 - st) / 1.1)) * .85) });
+  { const n = G0.teeth[tier] - 1; for (let i = 0; i < n; i++) { const f = SK.jawTeeth[0] + i / Math.max(1, n - 1) * (SK.jawTeeth[1] - SK.jawTeeth[0]), [u, rx, rz] = jawAt(f); for (const s of [-1, 1]) B.color(C.tooth).lathe({ at: [f, s * rx * .86, u + rz * .55], F: [.1, s * .3, 1], rings: [[0, .011], [.055, .002]], seg: 3, caps: false }); } }
   // the tail: thick at the root, tapering to the flat paddle of bone at its end
   B.color(C.fur).loft({ seg: low ? 4 : 6, sections: [[-.62, .62, .1, 'tail1'], [-.86, .54, .085, 'tail2'], [-1.06, .45, .07, 'tail3'], [-1.24, .38, .055, 'tail4'], [-1.4, .33, .045, 'tail5'], [-1.5, .31, .035, 'paddle'], [-1.54, .3, 0, 'paddle']].map(([f, u, r, b]) => ({ at: [f, 0, u], rx: r, rz: r, bones: [b, b, 0] })),
     tone: (i) => lerpHex(C.fur, C.far, i / 6) });
@@ -160,7 +189,8 @@ function poseBody(tr, e, x, y, z, yaw, S, t, reduce, dead, death, hit, land) {
   setEuler(P, BI.chest, weave * G.weave * .6, drop * .06 - .02 * land, 0); P.scl[BI.chest] = 1 + breathe * G.breathe.chest; resolveBone(P, BI.chest);
   let look = 0; if (tr.lookAt === tr.lookAt) look = tr.lookAt;
   setEuler(P, BI.neck, look * .45 - weave * G.weave, V[KI.hy] * .45 - V[KI.hx] * .1 + .2 * hit + rear * .4, 0); setOffset(P, BI.neck, V[KI.hx] * .12, 0, 0); resolveBone(P, BI.neck);
-  setEuler(P, BI.mane, reduce ? 0 : .03 * wobble(t * (2 + 6 * bristle), 3) * (.3 + bristle), -bristle * .12, 0); P.scl[BI.mane] = 1 + bristle * G.bristle; resolveBone(P, BI.mane);
+  setEuler(P, BI.mane, reduce ? 0 : .03 * wobble(t * (2 + 6 * bristle), 3) * (.3 + bristle), -bristle * .05, 0); P.scl[BI.mane] = 1 + bristle * G.bristle; resolveBone(P, BI.mane);
+  setEuler(P, BI.quills, reduce ? 0 : .04 * wobble(t * (5 + 9 * bristle), 7) * bristle, bristle * G.quillLift, 0); P.scl[BI.quills] = 1 + bristle * G.quillGrow; resolveBone(P, BI.quills);
   setEuler(P, BI.head, look * .3 + (reduce ? 0 : .02 * wobble(t * .7, 5)), V[KI.hy] * .25 - jaw * .12, -hit * .2 * tr.hitSide); setOffset(P, BI.head, V[KI.hx] * .1, 0, -V[KI.hy] * .06); resolveBone(P, BI.head);
   setEuler(P, BI.jaw, 0, jaw * G.jaw, 0); resolveBone(P, BI.jaw);
   const lift = V[KI.tail];
