@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Unreleased: A fallen boss now takes its marks, lanes, ink, hail, rounds, grenades and burning trails with it (Tim, 2026-12-29: the Errata, the Foundry Bailiffs and the Hailheart left things on the field): nothing it laid stays on the ground or lands a blow after it dies; the Errata's pages fall and fade, and an empowered Bailiff's sentry powers down with it.
+- Release 1521: A fallen boss now takes its marks, lanes, ink, hail, rounds, grenades and burning trails with it (Tim, 2026-12-29: the Errata, the Foundry Bailiffs and the Hailheart left things on the field): nothing it laid stays on the ground or lands a blow after it dies; the Errata's pages fall and fade, and an empowered Bailiff's sentry powers down with it.
 - Release 1520: the forged mounts' Close View models go back to their release-1517 look. Tim preferred the earlier beetle and keep.
 
 - Release 1519: the forged mounts in Close View.

@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — fallen bosses take their effects with them
+## Release 1521 — fallen bosses take their effects with them
 
 Root cause: the game never simulates a dead foe (`game.ts shouldSimulateEnemy`), so no boss runtime's dead-branch cleanup ran in play, and the ground layers still draw dead foes, so pooled marks, lanes, ink, hail, rounds and grenades froze on screen (they dealt no damage). The dead dispatch also never reached the Stormwheel, Gnomon, Sidelong, Kitefather, Wallwright or Hitchcrown.
 
