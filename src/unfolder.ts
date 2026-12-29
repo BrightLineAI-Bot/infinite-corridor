@@ -51,12 +51,14 @@ export const UNFOLDER_POOL = Object.freeze({ version: 1, weight: 1, lumen: 3, re
 // ---------------------------------------------------------------- the numbers
 export const UNFOLDER = Object.freeze({
   version: 1,
-  face: 3.5, // a face's side (tiles): the cube's edge and every net's cell
-  radius: 1.6, // its body radius for hits (tiles)
+  // its size (Tim, 2026-12-28: "the cube could be shrunk a little bit"): 10% under its first 3.5-tile face (×0.9), and with it its body,
+  // its reach and the footprints its nets, sweep, rolls, cage and grid lay down (their damage and its health unchanged)
+  face: 3.15, // a face's side (tiles): the cube's edge and every net's cell
+  radius: 1.44, // its body radius for hits (tiles)
   hover: 2, // how high the closed cube floats (tiles, the two levels)
   // flight: tiles a second, radians a second it turns its drift, the ring it keeps round its quarry, how far it sees, the inset from the
   // section's edge it keeps, and the section's size when the world does not say
-  fly: Object.freeze({ speed: 2.4, fast: 9, standoff: 4.2, sight: 12, inset: 1.6, size: 32 }),
+  fly: Object.freeze({ speed: 2.4, fast: 9, standoff: 3.78, sight: 12, inset: 1.44, size: 32 }),
   // its turning: the closed cube's spin and tilt (radians a second, radians), slower while open; the inner cube counter-rotates
   spin: Object.freeze({ closed: .7, open: .2, tilt: .42, inner: -1.3 }),
   // opening and closing: s to unfold (from a move's start), s it stays open after its move (its punish window), s to fold shut
@@ -67,7 +69,7 @@ export const UNFOLDER = Object.freeze({
   gap: 1.5, // s it waits, closed, between one move's fold and the next move
   // melee into the closed cube: it bounces off, the Wayfarer staggered `stunMs` and pushed back `push` tiles, at most once every `every`
   // ms; `reach` tiles past its body
-  bounce: Object.freeze({ stunMs: 380, push: .55, reach: 1.3, every: 450 }),
+  bounce: Object.freeze({ stunMs: 380, push: .55, reach: 1.17, every: 450 }),
   // Net Stamp: it tracks her for `track` of its wind-up, rising `lift` tiles; the last `drop` s it plunges flat. The cross: four faces in
   // a column through her (one ahead, two behind) and one either side of the face over her; its gaps are safe.
   stamp: Object.freeze({ track: .62, lift: .8, drop: .2, pad: .15 }),
@@ -80,10 +82,10 @@ export const UNFOLDER = Object.freeze({
   // Crown: a cage `half` tiles either side round her (tracked for `track` of the wind-up) lands as the wind-up ends; it folds inward
   // after `close` s unless she breaks a face (`break` of its health dealt to it while the cage stands) or was outside it as it landed;
   // the walls are temporary blockers (at most 4: unfolder-hooks.ts holds her inside)
-  crown: Object.freeze({ half: 1.75, close: 1.6, break: .04, track: .5, fold: .3, pad: .15, alt: 1.6 }),
+  crown: Object.freeze({ half: 1.575, close: 1.6, break: .04, track: .5, fold: .3, pad: .15, alt: 1.6 }),
   // Theorem: its faces rise in a ring and beams run along their edges: a grid over `size` tiles round her, `lines` lines (half one way,
   // half the other; at most the cap), each armed in turn `stagger` s apart after a `tell` s glow, firing for `beam` s, `half` wide
-  theorem: Object.freeze({ size: 9, lines: 18, stagger: .17, tell: .45, beam: .18, half: .28, alt: 3.2 }),
+  theorem: Object.freeze({ size: 8.1, lines: 18, stagger: .17, tell: .45, beam: .18, half: .28, alt: 3.2 }),
   // the Hypercube (at `at` of its health): the inner cube (`inner` of the outer's size); its paired stamp lands `pairDelay` s after the
   // first, turned `pairTurn`; its Edge Roll's second lane turned `rollTurn` (to a hashed side), its landings half a tumble behind
   hyper: Object.freeze({ at: .5, inner: .55, pairDelay: .55, pairTurn: Math.PI / 4, rollTurn: .7, rise: 2.6 }),
@@ -101,11 +103,11 @@ export const UNFOLDER = Object.freeze({
 // take a strong build), the Strip a heavy one, each Edge Roll landing and each Theorem line chip. Wind-ups are the base ones (the game's
 // world-boss pacing stretches them: monster-pack.ts packWindupScale). Its own frame runs every move (unfolder-moves.ts).
 export const UNFOLDER_ATTACKS = Object.freeze({
-  unfStamp: { id: "unfStamp", name: "Net Stamp", range: [0, 9], cooldown: 6, windup: 1, active: .7, recover: .6, damage: 1.6, big: true, shape: "cross", tags: ["ground"], text: "It flies over you and unfolds into a cross; the cross's shadow is marked on the ground, and it slams flat. Step into a gap between its arms, or roll." },
-  unfStrip: { id: "unfStrip", name: "Strip Sweep", range: [0, 7], cooldown: 7, windup: .8, active: .9, recover: .6, damage: 1, shape: "strip", tags: ["ground", "sweep"], text: "It lays its six faces out in a line and swings them round like a clock hand; the arc it will sweep is marked. Get behind the hand, roll through it, or jump it at the tip." },
-  unfRoll: { id: "unfRoll", name: "Edge Roll", range: [1.8, 10], cooldown: 8, windup: .7, active: 1.1, recover: .8, damage: .8, shape: "cube", closed: true, tags: ["ground", "charge"], text: "Shut tight, it tumbles face over face down a marked lane, each face striking where it lands. Step off the lane." },
-  unfCrown: { id: "unfCrown", name: "Crown", range: [0, 4], cooldown: 12, windup: .9, active: 1.6, recover: .7, damage: 1.45, big: true, shape: "crown", tags: ["ground", "grab"], text: "Four faces slam down round you as walls. Step out before they land; caged, break one face, or roll as they fold shut." },
-  unfTheorem: { id: "unfTheorem", name: "Theorem", range: [0, 12], cooldown: 14, windup: 1.2, active: 3.6, recover: .6, damage: .35, shape: "theorem", tags: ["ranged", "beam"], text: "Its faces rise in a ring and a grid of thin lines is drawn over the ground round you; one at a time each line flares. Step off each as it brightens." },
+  unfStamp: { id: "unfStamp", name: "Net Stamp", range: [0, 8.1], cooldown: 6, windup: 1, active: .7, recover: .6, damage: 1.6, big: true, shape: "cross", tags: ["ground"], text: "It flies over you and unfolds into a cross; the cross's shadow is marked on the ground, and it slams flat. Step into a gap between its arms, or roll." },
+  unfStrip: { id: "unfStrip", name: "Strip Sweep", range: [0, 6.3], cooldown: 7, windup: .8, active: .9, recover: .6, damage: 1, shape: "strip", tags: ["ground", "sweep"], text: "It lays its six faces out in a line and swings them round like a clock hand; the arc it will sweep is marked. Get behind the hand, roll through it, or jump it at the tip." },
+  unfRoll: { id: "unfRoll", name: "Edge Roll", range: [1.62, 9], cooldown: 8, windup: .7, active: 1.1, recover: .8, damage: .8, shape: "cube", closed: true, tags: ["ground", "charge"], text: "Shut tight, it tumbles face over face down a marked lane, each face striking where it lands. Step off the lane." },
+  unfCrown: { id: "unfCrown", name: "Crown", range: [0, 3.6], cooldown: 12, windup: .9, active: 1.6, recover: .7, damage: 1.45, big: true, shape: "crown", tags: ["ground", "grab"], text: "Four faces slam down round you as walls. Step out before they land; caged, break one face, or roll as they fold shut." },
+  unfTheorem: { id: "unfTheorem", name: "Theorem", range: [0, 10.8], cooldown: 14, windup: 1.2, active: 3.6, recover: .6, damage: .35, shape: "theorem", tags: ["ranged", "beam"], text: "Its faces rise in a ring and a grid of thin lines is drawn over the ground round you; one at a time each line flares. Step off each as it brightens." },
 });
 export const UNFOLDER_MOVES = Object.freeze(Object.keys(UNFOLDER_ATTACKS));
 // ---------------------------------------------------------------- its configurations (Tim, 2026-12-27: "more than the cross")
