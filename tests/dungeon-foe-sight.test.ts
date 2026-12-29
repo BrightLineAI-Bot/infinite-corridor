@@ -12,6 +12,7 @@ import * as DF from '../src/dungeon-framework.ts';
 import { render, shownInDungeon } from '../src/renderer.ts';
 import { creatureInSight, creatureSightLevel, sightFrame, SIGHT_LINES } from '../src/labyrinths.ts';
 import { closeViewCreatureSight } from '../src/close-view.ts';
+import { drawRangedEffects } from '../src/combat-visuals.ts';
 
 // Read through the module so that, run against the code before this change, each test fails on what it checks.
 const foesAlwaysShown = (g: any) => DF.foesAlwaysShown?.(g) ?? false;
@@ -100,4 +101,24 @@ test('wiring: visibility only, bounded; combat, aggro and spawning untouched', (
   assert.match(D, /const FOE_SIGHT_MEMO = \{ map: null, v: false \};/, 'one answer kept per floor: no allocation a frame');
   assert.ok(Object.isFrozen(FOE));
   const G = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8'); assert.doesNotMatch(G, /foesAlwaysShown|DUNGEON_FOE_SIGHT/, 'the game\'s rules never ask it');
+});
+
+// The coordinator's follow-up: a foe's shot on fogged ground is drawn too (dimmed), so it can be dodged; the Wayfarer's own shots and
+// every other place keep the old rule.
+test('a standard dungeon: a foe\'s shot on fogged ground is drawn, dimmed; her own shot and a special place\'s are not', () => {
+  const shots = (g: any) => { const fills: number[] = []; const ctx: any = new Proxy({ canvas: { width: W, height: H }, globalAlpha: 1, fillStyle: '', measureText: () => ({ width: 10 }),
+    createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), fill() { fills.push(ctx.globalAlpha); } },
+    { get: (o: any, k: any) => k in o ? o[k] : () => {}, set: (o: any, k: any, v: any) => { o[k] = v; return true; } });
+    drawRangedEffects(ctx, g, W, H); return { fills, alpha: ctx.globalAlpha }; };
+  const g = enter('dungeon:SIGHTF:g1:3:2:room'), e = fogFoe(g); g.effects = [];
+  const bolt = { id: 'b', x: e.x, y: e.y, dx: 1, dy: 0, hostile: true, damageType: 'magic', age: .1 };
+  g.projectiles = [bolt]; let r = shots(g);
+  assert.ok(r.fills.includes(FOE.fogAlpha), `the foe's bolt in the fog is drawn at fogAlpha (${r.fills})`); assert.equal(r.alpha, 1, 'the alpha is put back');
+  g.projectiles = [{ ...bolt, hostile: false }]; r = shots(g); assert.equal(r.fills.length, 0, 'her own shot in the fog: as before, not drawn');
+  g.updateDungeonDiscovery?.(true); const k = g.map.tiles.findIndex((t: any, i: number) => !t.blocked && DF.dungeonPointDiscovered(g.map, { x: i % g.map.width, y: (i / g.map.width) | 0 })); assert.ok(k >= 0, 'charted ground');
+  g.projectiles = [{ ...bolt, x: k % g.map.width, y: (k / g.map.width) | 0 }]; r = shots(g); assert.ok(r.fills.includes(1) && !r.fills.includes(FOE.fogAlpha), `on charted ground: full strength, as before (${r.fills})`);
+  // a deep dungeon keeps the old rule (the fog hides the bolt)
+  const d = enter('dungeon:SIGHTF:g1:4:2:deep-v1', 'SIGHTF', 4, 2); d.effects = []; assert.equal(foesAlwaysShown(d), false);
+  const w = d.map.width, f = d.map.tiles.findIndex((t: any, i: number) => !t.blocked && !DF.dungeonPointDiscovered(d.map, { x: i % w, y: (i / w) | 0 }));
+  assert.ok(f >= 0); d.projectiles = [{ ...bolt, x: f % w, y: (f / w) | 0 }]; assert.equal(shots(d).fills.length, 0, 'a deep dungeon: hidden in the fog as before');
 });
