@@ -48,7 +48,7 @@ export function noteInterloper(save, preyId) { const list = ensureSpinoState(sav
 export function interloperPrey(enemies, player) {
   let best = null, bd = SPINO_INTERLOPER.range;
   for (const q of enemies || []) {
-    if (!q || q.dead || !SPINO_INTERLOPER.prey.includes(q.kind) || !(q.worldBeast || q.stegoRoom) || !q.aggro || q.retreating || q.passingBeast || q.fleeTo || q.illusion || !q.id) continue;
+    if (!q || q.dead || !SPINO_INTERLOPER.prey.includes(q.kind) || !(q.worldBeast || q.stegoRoom) || !q.aggro || q.retreating || q.passingBeast || q.fleeTo || q.illusion || q.riteBeast /* the rite calls one beast: no interloper joins it */ || !q.id) continue;
     const d = Math.hypot((Number(q.x) || 0) - player.x, (Number(q.y) || 0) - player.y); if (d <= bd) { bd = d; best = q; }
   }
   return best;

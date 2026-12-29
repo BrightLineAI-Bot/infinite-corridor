@@ -346,8 +346,8 @@ export function riteKinHold(save) {
 //   and the rite is over, its reward kept. Fight on and `s` keeps rising (`past`: `perKill` a weight felled and `perSec`), unbounded; the
 //   safety caps grow with it (x s / target, a blow at most `blowCeil` of her effective health).
 // - At `duration` s (three minutes, Tim 2026-12-27; v3 burned RITE_PACE's four), fed before it, the waves stop and one world beast comes (`beast`): picked by the rite's seed
-//   from those that may roam here and hold no hunt (never `not`: the dinosaurs, the multi-part, sky, sea and fresh-ground beasts, the Astral
-//   Worm and the Void Walker, and the Crimson Tyrant, whose lava would remake the rite's ground), tuned as a world beast here (world-beasts.ts
+//   from those that may roam here and hold no hunt (never `beast.not` for a rite begun from `beast.version` 5
+//   on: the Gnomon, the Crimson Tyrant, the Doom Chaser, the Psychic Crystal and the Void Walker; a rite begun before keeps `notV4`), tuned as a world beast here (world-beasts.ts
 //   tuneWorldBeast, its regional ramp), then x `1 + (s / target - 1) x hp` health and `... x damage` blows. It pays as any world beast; when it
 //   falls the rite is over. Fed only in its last `beast.lead` s (the floor's end), no beast: the rite simply ends, as v3's.
 // - The pace (targets, gaps, the kin's schedule) reads the larger of the time's share and the ascent's share (`s` from start to target).
@@ -359,7 +359,13 @@ export const RITE_ASCENT = Object.freeze({
   world: 1, worldKinds: ASCENDANCY.fallback,
   blowCeil: .8,
   beast: Object.freeze({ hp: .5, damage: .5, lead: 20, // lead: fed at least this many s before the three minutes, or no beast comes (no time to choose)
-    not: Object.freeze(["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "astralWorm", "voidWalker", "crimsonTyrant", "gnashmane" /* Gnashmane (2026-12-29): no rite beast, as the other new members of the pool */]) }),
+    // The list a rite reads is fixed when it begins (`this.rite.bv`, kept through a reload; riteBeastNot): a rite begun from `version` on
+    // keeps `not` (Tim, 2026-12-29: "All those creatures can be summoned in the Rites of Ascendancy... The only beast that can't be summoned
+    // probably is the Questing Beast", which is no world beast and never in the pick; then: "We can leave out the Gnomon, the Crimson Tyrant,
+    // the Doom Chaser, the Psychic Crystal and the Void Walker"); one begun before (no `bv`) keeps `notV4`, the list it was begun under.
+    version: 5,
+    not: Object.freeze(["gnomon", "crimsonTyrant", "doomChaser", "psychicCrystal", "voidWalker"]),
+    notV4: Object.freeze(["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "astralWorm", "voidWalker", "crimsonTyrant", "gnashmane"]) }),
   messages: Object.freeze({
     dais: "A strange tree, wrong at the edges, motes of violet light rising from it. Touch it to begin the Rite of Ascendancy: feed its fire with the creatures you fell, as fast as you can within three minutes, and something will rise.",
     begin: "The Rite of Ascendancy begins. The strange tree catches fire, and fire rises round the edges of the land: feed it with every creature you fell until it burns at ×1.50.",
@@ -399,8 +405,11 @@ export function riteAscentFoe(s, ref, world, rank = null, eased = false, mult = 
 }
 // The world beast's factors at strength `s`.
 export function riteBeastScale(s) { const B = RITE_ASCENT.beast, k = Math.max(0, (Math.max(0, Number(s) || 0) / RITE_ASCENT.target) - 1); return { hp: 1 + k * B.hp, damage: 1 + k * B.damage }; }
-// The beast the rite at `key` calls on attempt `n`: from the first of `tiers` (lists of beast ids, best first) with any in it. Pure.
-export function riteBeastPick(seed, key, n, tiers) {
-  for (const ids of tiers || []) { const list = (ids || []).filter((id) => !RITE_ASCENT.beast.not.includes(id)); if (list.length) return list[hashSeed(`${seed}:rite-beast:v${RITE_ASCENT.version}:${key}:${n}`) % list.length]; }
+// The beasts rite `R` never calls: `not` for one begun from RITE_ASCENT.beast.version on (`R.bv`), else `notV4`.
+export const riteBeastNot = (R) => (Number(R?.bv) >= RITE_ASCENT.beast.version ? RITE_ASCENT.beast.not : RITE_ASCENT.beast.notV4);
+// The beast the rite at `key` calls on attempt `n`: from the first of `tiers` (lists of beast ids, best first) with any in it, never one of
+// `not` (riteBeastNot; the current list if none is given). Pure. The hash is the same for either list.
+export function riteBeastPick(seed, key, n, tiers, not = RITE_ASCENT.beast.not) {
+  for (const ids of tiers || []) { const list = (ids || []).filter((id) => !not.includes(id)); if (list.length) return list[hashSeed(`${seed}:rite-beast:v${RITE_ASCENT.version}:${key}:${n}`) % list.length]; }
   return null;
 }
