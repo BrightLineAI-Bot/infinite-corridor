@@ -4,7 +4,7 @@ import { beastThreatReference, statPointTotal } from '../src/stages.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MONSTER_PACK, ATTACK_MODULES, SPINO, BOSS_POISE, PACK_KINDS, validateMonster, updatePackMonster, tickPackEffects, addPackEffect, resetPackRuntime, spinoPrey, spinoPreferredPrey, staggerClass } from '../src/monster-pack.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ensureWorldBeasts, worldBeastFor, passingBeastFor, tuneWorldBeast } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ensureWorldBeasts, worldBeastFor, passingBeastFor, tuneWorldBeast, NEW_BEAST_KIN } from '../src/world-beasts.ts';
 import { SPINO_ROOMS, SPINO_INTERLOPER, spinoRoomSpawn, interloperRoll, interloperPrey, interloperSpot, ensureSpinoState, noteInterloper, shakeOffset, drawBiteMark } from '../src/spino-rex.ts';
 import { BLEED, applyBleed, tickBleed, ensureBleed, clearBleed, tickCreatureBleed, drawBleedIcon, bleedStillShare } from '../src/bleed.ts';
 import { createCombatant } from '../src/combat.ts';
@@ -63,7 +63,7 @@ test('registry: a huge unique world beast of the land, ten moves (two bone-only)
   const def = MONSTER_PACK.spinoRex, B = WORLD_BEASTS.spinoRex;
   assert.deepEqual(validateMonster(def), []); assert.ok(PACK_KINDS.includes('spinoRex')); assert.equal(def.render, 'spinoRex'); assert.ok(def.unique && !def.noEcho); assert.equal(def.name, 'The Spinosaurus');
   assert.equal(ATTACKS.length, 10); for (const id of ATTACKS) assert.ok(ATTACK_MODULES[id] && SETUP[id], id); assert.deepEqual(SPINO.fossilOnly, ['spinoBoneVolley', 'spinoRibSpears']);
-  assert.equal(WORLD_BEAST_IDS.at(-18) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'spinoRex', 'listed last: every older beast rolls as it did'); assert.equal(B.kind, 'spinoRex'); assert.ok(BEAST_APERTURE.spinoRex); assert.ok(PLACEMENT.bigBeasts.includes('spinoRex')); assert.ok(BOSS_POISE.spinoRex);
+  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-17) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'spinoRex', 'listed last: every older beast rolls as it did'); assert.equal(B.kind, 'spinoRex'); assert.ok(BEAST_APERTURE.spinoRex); assert.ok(PLACEMENT.bigBeasts.includes('spinoRex')); assert.ok(BOSS_POISE.spinoRex);
   const e = createCombatant('spinoRex', 0, 0, true, []), stego = createCombatant('wildStego', 0, 0, true, []); assert.ok(e.scale > stego.scale, 'bigger than the Wild Stegosaurus');
   assert.deepEqual([e.spinoPose, e.spinoAir, e.spinoGrab, e.spinoDig, e.spinoFossil, e.spinoShed], [null, 0, null, 0, false, 0]);
   assert.equal(staggerClass({ spinoRoom: true }), 'boss'); assert.equal(staggerClass({ spinoInterloper: 'x' }), 'boss');
@@ -160,13 +160,14 @@ test('prey first: the stego or the stag before you; then other creatures it sees
 });
 
 // ------------------------------------------------------------------------------------------------ bleed
-test('bleed: a minute, only moving hurts, about a fifth of max health over the whole minute; refreshed, never stacked', () => {
-  const s = freshSave(); assert.deepEqual(ensureBleed(s), { left: 0, still: 0, tick: 0, owed: 0 }); assert.equal(BLEED.seconds, 60); assert.equal(BLEED.totalShare, .2); assert.equal(BLEED.stillSeconds, 4);
-  assert.equal(applyBleed(s), true); assert.equal(s.bleed.left, 60); let total = 0; for (let t = 0; t < 70; t += 1 / 30) total += tickBleed(s, 1 / 30, true, 500).damage;
-  assert.ok(Math.abs(total - 100) <= 1, `moving all the way: ${total} of 500`); assert.equal(s.bleed.left, 0);
+// 2026-12-29 (Tim: bleed "more impactful... maybe like 4% of your health"): 20 s at 4% a second while moving (was a minute, a fifth in all).
+test('bleed: twenty seconds, only moving hurts, 4% of max health a second (80% over the whole bleed); refreshed, never stacked', () => {
+  const s = freshSave(); assert.deepEqual(ensureBleed(s), { left: 0, still: 0, tick: 0, owed: 0 }); assert.equal(BLEED.seconds, 20); assert.equal(BLEED.totalShare, .8); assert.equal(BLEED.stillSeconds, 4);
+  assert.equal(applyBleed(s), true); assert.equal(s.bleed.left, 20); let total = 0; for (let t = 0; t < 25; t += 1 / 30) total += tickBleed(s, 1 / 30, true, 500).damage;
+  assert.ok(Math.abs(total - 400) <= 1, `moving all the way: ${total} of 500`); assert.equal(s.bleed.left, 0);
   applyBleed(s); let still = 0; for (let t = 0; t < 3.5; t += 1 / 30) still += tickBleed(s, 1 / 30, false, 500).damage; assert.equal(still, 0, 'standing still costs nothing'); assert.ok(bleedStillShare(s) > .8);
-  const twice = freshSave(); applyBleed(twice); let n = 0; for (let t = 0; t < 30; t += 1 / 30) n += tickBleed(twice, 1 / 30, true, 500).damage; assert.equal(applyBleed(twice), false, 'refreshed, not a new bleed'); assert.equal(twice.bleed.left, 60);
-  for (let t = 0; t < 30; t += 1 / 30) n += tickBleed(twice, 1 / 30, true, 500).damage; assert.ok(Math.abs(n - 100) <= 2, `a refresh does not raise the rate (${n} in 60 s)`); assert.ok(twice.bleed.left > 25);
+  const twice = freshSave(); applyBleed(twice); let n = 0; for (let t = 0; t < 10; t += 1 / 30) n += tickBleed(twice, 1 / 30, true, 500).damage; assert.equal(applyBleed(twice), false, 'refreshed, not a new bleed'); assert.equal(twice.bleed.left, 20);
+  for (let t = 0; t < 10; t += 1 / 30) n += tickBleed(twice, 1 / 30, true, 500).damage; assert.ok(Math.abs(n - 400) <= 2, `a refresh does not raise the rate (${n} in 20 s)`); assert.ok(twice.bleed.left > 8);
 });
 
 test('bleed: standing still 4 s unbroken cures it; moving resets the count', () => {
@@ -179,18 +180,18 @@ test('bleed: standing still 4 s unbroken cures it; moving resets the count', () 
 
 test('bleed in the game: a landed bite bleeds; moving hurts, standing heals nothing away but cures; potions do not cure; it survives save and resume', () => {
   const s = freshSave(); s.seed = 'SPINO-BLEED'; s.maxHp = 600; const g = new Game(s, 0); g.enemies = []; const p = g.player; p.hp = 600; s.consumables = { ...(s.consumables || {}), healingPotion: 9 };
-  assert.equal(g.packWorld(1 / 30, 1000).bleed({}), true); assert.equal(s.bleed.left, 60);
+  assert.equal(g.packWorld(1 / 30, 1000).bleed({}), true); assert.equal(s.bleed.left, 20);
   let now = 1000; const go = (x, sec) => { for (let t = 0; t < sec; t += 1 / 30) { now += 1000 / 30; g.update(1 / 30, { state: { x, y: 0 }, consume: () => false, held: () => false, reset() {} }, now); } };
   const hp0 = p.hp; go(1, 3); assert.ok(p.hp < hp0, 'moving bleeds'); p.hp = 300; g.drinkPotion(now); assert.ok(s.bleed.left > 0, 'a potion heals, but the wound still bleeds');
-  const back = deserializeSave(serializeSave(g.exportSnapshot(500))); assert.ok(back.bleed.left > 50 && back.bleed.left <= 60, 'exact resume keeps it'); assert.equal(back.version, 14); assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(back))).bleed, back.bleed);
-  const r = new Game(back, 600); assert.ok(r.save.bleed.left > 50);
+  const back = deserializeSave(serializeSave(g.exportSnapshot(500))); assert.ok(back.bleed.left > 15 && back.bleed.left <= 20, 'exact resume keeps it'); assert.equal(back.version, 14); assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(back))).bleed, back.bleed);
+  const r = new Game(back, 600); assert.ok(r.save.bleed.left > 15);
   go(0, 1.1); const hp1 = p.hp; go(0, 2.4); assert.ok(p.hp >= hp1, 'standing still costs nothing'); assert.ok(s.bleed.left > 0); go(0, .7); assert.equal(s.bleed.left, 0, 'four still seconds cure it');
 });
 
 test('bleed on the Wild Stegosaurus: it runs its minute (a fifth of its health); no other creature bleeds', () => {
-  const st = { kind: 'wildStego', maxHp: 1000, hp: 1000, spinoBleed: BLEED.seconds }; let n = 0; for (let t = 0; t < 61; t += 1 / 30) n += tickCreatureBleed(st, 1 / 30);
+  const st = { kind: 'wildStego', maxHp: 1000, hp: 1000, spinoBleed: BLEED.creature.seconds /* creatures keep the old minute (2026-12-29) */ }; let n = 0; for (let t = 0; t < 61; t += 1 / 30) n += tickCreatureBleed(st, 1 / 30);
   assert.ok(Math.abs(n - 200) <= 1, `${n}`); assert.equal(st.spinoBleed, 0);
-  const w = world({ player: { x: 50, y: 50 } }), s2 = createCombatant('wildStego', 30, 30, true, []); Object.assign(s2, { id: 's2', hp: 5000, maxHp: 5000, spinoBleed: BLEED.seconds }); s2.packAttacks = []; w.enemies.push(s2);
+  const w = world({ player: { x: 50, y: 50 } }), s2 = createCombatant('wildStego', 30, 30, true, []); Object.assign(s2, { id: 's2', hp: 5000, maxHp: 5000, spinoBleed: BLEED.creature.seconds }); s2.packAttacks = []; w.enemies.push(s2);
   step(w, 10); assert.ok(w.creatureHits.length >= 9 && s2.hp < 5000);
 });
 
@@ -260,7 +261,7 @@ test('in a big room it is tuned to the Wayfarer like the roaming beast, with no 
 
 test('a save keeps the new records additively at schema 14 (unknown fields kept)', () => {
   const s = freshSave(); s.seed = 'SAVE'; applyBleed(s); noteInterloper(s, 'world-beast:wildStego:1'); s.bleed.extra = 'kept';
-  const back = migrateSave(JSON.parse(JSON.stringify(s))); assert.equal(back.version, 14); assert.equal(back.bleed.left, 60); assert.equal(back.bleed.extra, 'kept'); assert.deepEqual(back.spinoInterlopers, ['world-beast:wildStego:1']);
+  const back = migrateSave(JSON.parse(JSON.stringify(s))); assert.equal(back.version, 14); assert.equal(back.bleed.left, 20); assert.equal(back.bleed.extra, 'kept'); assert.deepEqual(back.spinoInterlopers, ['world-beast:wildStego:1']);
   const old = JSON.parse(JSON.stringify(freshSave())); delete old.bleed; delete old.spinoInterlopers; const m = migrateSave(old); assert.equal(m.bleed.left, 0); assert.deepEqual(m.spinoInterlopers, []);
   const bad = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), bleed: { left: 'x', still: -3 }, spinoInterlopers: [3, 'a', 'a'] }); assert.equal(bad.bleed.left, 0); assert.deepEqual(bad.spinoInterlopers, ['a']);
 });

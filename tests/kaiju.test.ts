@@ -1,20 +1,20 @@
 // The Joka (2026-12-29; world-beast id `kaiju`): its data and pool row (kaiju.ts, world-beasts.ts POOL_JOIN at POOL version 5), its
 // runtime (kaiju-moves.ts: the lumbering walk and its tremor, the Breath Beam and its scorches, the Shoulder Charge, the Spike Conduit's
 // bolts and its zaps, Grab and Throw, the Body Slam, the Tail Whip, the Horn Charge and its furrow, the Horn Slash), its hooks
-// (kaiju-hooks.ts: the mash, Conduit Arc, the tremor's damage), the kin join (beast-kin.ts), its art in both views, the save and exact
+// (kaiju-hooks.ts: the mash, Conduit Arc, the tremor's damage), the Joka's side of the kin join (kaiju-kin.ts), its art in both views, the save and exact
 // resume, and a stand-and-swing duel at four stages. Headless fights in the pack arena (tests/pachy-harness.ts); the rest in the Game.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
 import { goldenSweep } from './world-bosses-helpers.ts';
-import { KAIJU, KAIJU_ATTACKS, KAIJU_MOVES, KAIJU_PROFILE, KAIJU_POOL, KAIJU_KIND, KAIJU_ID, KAIJU_NAME, KAIJU_APERTURE, CONDUIT_ARC, CONDUIT_ARC_ECHO, CONDUIT_ARC_ECHO_ID } from '../src/kaiju.ts';
+import { KAIJU_JOIN, KAIJU, KAIJU_ATTACKS, KAIJU_MOVES, KAIJU_PROFILE, KAIJU_POOL, KAIJU_KIND, KAIJU_ID, KAIJU_NAME, KAIJU_APERTURE, CONDUIT_ARC, CONDUIT_ARC_ECHO, CONDUIT_ARC_ECHO_ID } from '../src/kaiju.ts';
 import { kaijuRunOf, kaijuPools, resetKaijuRuntime, kaijuPoseDefaults, kaijuLive, kaijuBeam } from '../src/kaiju-moves.ts';
 import { kaijuGrabInput, kaijuLandHit, kaijuQuake, kaijuEngaged } from '../src/kaiju-hooks.ts';
 import { drawKaiju, drawKaijuGround, drawConduitArc } from '../src/kaiju-render.ts';
 import { kaijuMesh, createKaijuTrack, sampleKaiju, KAIJU_CV, KAIJU_BONES } from '../src/close-view-beast-kaiju.ts';
-import { kinRoll, kinCandidates, beastKinTick, forKinArrivals } from '../src/beast-kin.ts';
-import { MONSTER_PACK, ATTACK_MODULES } from '../src/monster-pack.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, BEAST_HOMES, PASSING, PLACEMENT, POOL, POOL_JOIN, NEW_BEAST_KIN, KIN_JOIN, ensureWorldBeasts, ensureBeastRotation, poolClaim, poolJoinGround, tuneWorldBeast } from '../src/world-beasts.ts';
+import { kaijuJoinRoll, kaijuMayJoin, kaijuKinTick, forKinArrivals, isKaijuKinHost } from '../src/kaiju-kin.ts';
+import { MONSTER_PACK, ATTACK_MODULES, packDeathFrame, foeFxLive, DEATH_SWEEP } from '../src/monster-pack.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, BEAST_HOMES, PASSING, PLACEMENT, POOL, POOL_JOIN, NEW_BEAST_KIN, ensureWorldBeasts, ensureBeastRotation, poolClaim, poolJoinGround, tuneWorldBeast } from '../src/world-beasts.ts';
 import { ECHOES, grantSlainEchoes } from '../src/echoes.ts';
 import { BOSS_THEMES } from '../src/soundtrack-director.ts';
 import { BESTIARY_LORE } from '../src/bestiary-lore.ts';
@@ -43,7 +43,7 @@ test('the catalogue: the last world-beast row (id `kaiju`, the Joka), chance 0, 
   assert.ok(KAIJU_ATTACKS.kjShoulder.windup < .6 && KAIJU_ATTACKS.kjSlam.windup < .6, 'only the shoulder charge and the body slam are quick'); for (const id of KAIJU_MOVES) if (id !== 'kjShoulder' && id !== 'kjSlam') assert.ok(KAIJU_ATTACKS[id].windup >= .7, id);
   assert.equal(BOSS_THEMES.kaiju, 'furrowAndForge'); assert.ok(BESTIARY_LORE.kaiju?.met);
   assert.equal(ECHOES[CONDUIT_ARC_ECHO_ID].name, 'Conduit Arc'); assert.equal(ECHOES[CONDUIT_ARC_ECHO_ID].cost, CONDUIT_ARC_ECHO.cost);
-  assert.deepEqual([...NEW_BEAST_KIN], ['lumenLynx', 'gnashmane', 'kaiju']); assert.ok(KIN_JOIN.max <= 2 && KIN_JOIN.chance >= .35 && KIN_JOIN.chance <= .5);
+  assert.deepEqual([...NEW_BEAST_KIN], ['lumenLynx', 'gnashmane', 'kaiju']); assert.ok(KAIJU_JOIN.maxKin <= 2 && KAIJU_JOIN.chance >= .35 && KAIJU_JOIN.chance <= .5);
 });
 
 // ------------------------------------------------------------------------------------------------ the pool
@@ -138,32 +138,37 @@ test('its fall sweeps everything (UPDATE 2, the death sweep): scorches, furrows,
   for (const k of ['marks', 'scorch', 'furrow', 'bolts', 'zaps', 'cres', 'bursts']) assert.equal(kaijuLive(e, k), 0, `${k} swept`);
   assert.equal(w.hurts.length, before, 'nothing strikes her after its fall'); assert.equal(w.heldId, null, 'she is let go'); assert.equal(r.move, null);
   assert.equal(drawKaijuGround(mockCtx(), e, 32, 0, {}), false, 'nothing drawn on the ground'); assert.equal(kaijuBeam(e, [0, 0, 0, 0]), null, 'no beam');
+  assert.equal(foeFxLive(e), 0, 'nothing live in any of its *Fx pools (monster-pack.ts foeFxLive)');
+  // the game's death sweep (release 1521: game.ts hands a dead foe to packDeathFrame): a Joka that falls mid-beam, its strips burning
+  const w2 = world({ player: { x: 15, y: 17 } }), e2 = joka(w2, { moves: ['kjBeam'] }); run(w2, 3.2); assert.ok(kaijuLive(e2, 'scorch') > 0, 'scorches laid'); const n0 = w2.hurts.length;
+  e2.dead = true; e2.hp = 0; let t = 0; while (packDeathFrame(e2, w2) && t < 10) t += w2.dt; assert.ok(e2.fxSwept && t >= DEATH_SWEEP.settle - .1, 'settled and swept'); assert.equal(foeFxLive(e2), 0); assert.equal(w2.hurts.length, n0, 'no blow after its fall');
 }));
 
 // ------------------------------------------------------------------------------------------------ the kin
-test('the kin roll: seeded and stable, about the table\'s chance, never more than two, only kin that exist and are open; the Joka joins its two kin only', () => {
-  let came = 0, both = 0; for (let i = 0; i < 2000; i++) { const r = kinRoll('KIN', `host-${i}`, 0, ['lumenLynx', 'gnashmane']); assert.deepEqual(r, kinRoll('KIN', `host-${i}`, 0, ['lumenLynx', 'gnashmane'])); if (r.length) came++; if (r.length === 2) both++; assert.ok(r.length <= KIN_JOIN.max);
-    for (const d of r) assert.ok(d.at >= KIN_JOIN.delay[0] && d.at <= KIN_JOIN.delay[1] + KIN_JOIN.gap); }
-  assert.ok(Math.abs(came / 2000 - KIN_JOIN.chance) < .05, `came ${came / 2000}`); assert.ok(both > 0 && both < came);
-  const s: any = freshSave(); s.perception.aperture = 1e6; ensureWorldBeasts(s); const kin = kinCandidates(s, 'kaiju', []); for (const k of kin) assert.ok(WORLD_BEASTS[k] && k !== 'kaiju'); assert.ok(!kin.includes('stalker') && !kin.includes('questingBeast'));
+test('the Joka\'s kin join, the roll: seeded and stable, about its chance, its moment in the table\'s range; it answers Lumenlynx and Gnashmane only (never the Stalker, the Questing Beast, a joiner or itself)', () => {
+  let came = 0; for (let i = 0; i < 2000; i++) { const r = kaijuJoinRoll('KIN', `host-${i}`, 0); assert.deepEqual(r, kaijuJoinRoll('KIN', `host-${i}`, 0)); if (r) { came++; assert.ok(r.at >= KAIJU_JOIN.delay[0] && r.at <= KAIJU_JOIN.delay[1]); } }
+  assert.ok(Math.abs(came / 2000 - KAIJU_JOIN.chance) < .05, `came ${came / 2000}`);
+  for (const id of ['lumenLynx', 'gnashmane']) assert.equal(isKaijuKinHost({ id: 'h', worldBeast: id }), !!WORLD_BEASTS[id], id);
+  for (const q of [{ worldBeast: 'kaiju' }, { kind: 'stalker', stalker: true }, { kind: 'questingBeast', questingBeast: true }, { worldBeast: 'gnashmane', kinJoinOf: 'x' }, { worldBeast: 'belfry' }]) assert.equal(isKaijuKinHost(q), false, JSON.stringify(q));
+  const s: any = freshSave(); s.perception.aperture = 1e6; ensureWorldBeasts(s); assert.equal(kaijuMayJoin(s, []), true); s.worldBeasts.kaiju.active = { rx: 1, ry: 1, tries: 0 }; assert.equal(kaijuMayJoin(s, []), false, 'never in two places');
+  s.worldBeasts.kaiju.active = null; assert.equal(kaijuMayJoin(s, [{ kind: KAIJU_KIND }]), false, 'one Joka'); s.perception.aperture = 0; assert.equal(kaijuMayJoin(s, []), false, 'its Aperture tier');
 });
-test('the kin join in the game: a kin heard (its spot marked), then come, roused, paying nothing; gone when its host falls; a host with no kin open brings none', () => {
-  const had = WORLD_BEASTS.lumenLynx; WORLD_BEASTS.lumenLynx = { ...WORLD_BEASTS.belfry, name: 'Lumenlynx' }; // a stand-in kin (the real ones land on their own branches)
-  try {
-    const s: any = freshSave(); s.seed = 'JOKA-KIN'; s.level = 30; s.perception.aperture = 1e6; const g: any = new Game(s, 0); g.paused = false; s.session.paused = false; g.rx = 20; g.ry = 3; g.loadArea('overworld', false);
-    for (const t of g.map.tiles) { t.blocked = false; t.environment = false; t.structure = null; t.water = false; t.hazard = false; t.pit = false; t.kind = 'yardGrass'; } g.enemies = []; g.player.x = 15; g.player.y = 16;
-    const c: any = g.createEnemyFromSpawn({ id: 'world-beast:kaiju:0', kind: KAIJU_KIND, x: 15, y: 10, boss: true, traits: [] }, 'overworld'); tuneWorldBeast(c, s, KAIJU_ID, characterStats(s)); c.aggro = true; g.enemies.push(c);
-    c.kinPlan = { v: 1, t: 0, due: [{ id: 'lumenLynx', at: 3, warned: false, came: false, x: null, y: null }] };
-    let heard = 0; for (let i = 0; i < 90; i++) { beastKinTick(g, 1 / 30, i * 33, characterStats); forKinArrivals(g, () => { heard++; }); }
-    assert.ok(heard > 0, 'its arrival spot marked'); assert.ok(/Lumenlynx is coming/.test(g.message) || g.enemies.some((q) => q.kinJoinOf), g.message);
-    for (let i = 0; i < 20; i++) beastKinTick(g, 1 / 30, 3000 + i * 33, characterStats); const k = g.enemies.find((q) => q.kinJoinOf === c.id);
-    assert.ok(k && k.aggro && k.noRewards && !k.worldBeast && k.kinBeast === 'lumenLynx', 'come, roused, paying nothing'); assert.ok(k.maxHp > 0);
-    c.dead = true; c.hp = 0; beastKinTick(g, 1 / 30, 9000, characterStats); assert.ok(k.dead && k.kinGone && k.rewarded, 'gone with its host'); assert.match(g.message, /turns away/);
-    // a fresh host rolls once, from the seed, and keeps its plan (saved with it)
-    const h: any = g.createEnemyFromSpawn({ id: 'world-beast:kaiju:1', kind: KAIJU_KIND, x: 15, y: 10, boss: true, traits: [] }, 'overworld'); tuneWorldBeast(h, s, KAIJU_ID, characterStats(s)); h.aggro = true; g.enemies = [h];
-    beastKinTick(g, 1 / 30, 0, characterStats); const plan = JSON.stringify(h.kinPlan.due); assert.ok(Array.isArray(h.kinPlan.due)); beastKinTick(g, 1 / 30, 33, characterStats); assert.equal(JSON.stringify(h.kinPlan.due), plan);
-  } finally { if (had) WORLD_BEASTS.lumenLynx = had; else delete WORLD_BEASTS.lumenLynx; }
-  const s: any = freshSave(); s.perception.aperture = 1e6; assert.deepEqual(kinCandidates(s, 'kaiju', []).filter((k) => !WORLD_BEASTS[k]), [], 'an id not yet in WORLD_BEASTS is skipped');
+test('the Joka\'s kin join in the game: heard (its spot marked, the ground shaking), then come, roused, marked kinJoinOf, paying nothing; when its kin falls it lingers, fades and is gone; it never comes past two joiners', () => {
+  const s: any = freshSave(); s.seed = 'JOKA-KIN'; s.level = 30; s.perception.aperture = 1e6; const g: any = new Game(s, 0); g.paused = false; s.session.paused = false; g.rx = 20; g.ry = 3; g.loadArea('overworld', false);
+  for (const t of g.map.tiles) { t.blocked = false; t.environment = false; t.structure = null; t.water = false; t.hazard = false; t.pit = false; t.kind = 'yardGrass'; } g.enemies = []; g.player.x = 15; g.player.y = 16;
+  const c: any = g.createEnemyFromSpawn({ id: 'world-beast:gnashmane:0', kind: WORLD_BEASTS.gnashmane.kind, x: 15, y: 10, boss: true, traits: [] }, 'overworld'); tuneWorldBeast(c, s, 'gnashmane', characterStats(s)); c.aggro = true; g.enemies.push(c);
+  c.jokaPlan = { v: 1, t: 0, at: 3, warned: false, came: false, x: null, y: null };
+  let heard = 0; for (let i = 0; i < 80; i++) { kaijuKinTick(g, 1 / 30, i * 33, characterStats); forKinArrivals(g, () => { heard++; }); }
+  assert.ok(heard > 0, 'its arrival spot marked'); assert.match(g.message, /the Joka has heard its kin/); assert.ok(g.spinoShake, 'the ground shakes (the renderer drops it with Screen shake off)');
+  for (let i = 0; i < 20; i++) kaijuKinTick(g, 1 / 30, 3000 + i * 33, characterStats); const k = g.enemies.find((q) => q.kinJoinOf === c.id);
+  assert.ok(k && k.kind === KAIJU_KIND && k.aggro && k.noRewards && !k.worldBeast && k.kaijuJoin, 'come, roused, paying nothing'); assert.match(g.message, /The Joka joins the fight/);
+  c.dead = true; c.hp = 0; for (let i = 0; i < 30 * (KAIJU_JOIN.linger + KAIJU_JOIN.fade + .5); i++) kaijuKinTick(g, 1 / 30, 9000 + i * 33, characterStats);
+  assert.ok(!g.enemies.includes(k), 'it turned away and is gone'); assert.match(g.message, /turns away/);
+  // a fresh kin rolls once, from the seed, and keeps its plan (saved with it); with two joiners already in, it does not come
+  const h: any = g.createEnemyFromSpawn({ id: 'world-beast:gnashmane:1', kind: WORLD_BEASTS.gnashmane.kind, x: 15, y: 10, boss: true, traits: [] }, 'overworld'); tuneWorldBeast(h, s, 'gnashmane', characterStats(s)); h.aggro = true; g.enemies = [h];
+  kaijuKinTick(g, 1 / 30, 0, characterStats); const plan = JSON.stringify(h.jokaPlan); kaijuKinTick(g, 1 / 30, 33, characterStats); assert.equal(JSON.stringify({ ...h.jokaPlan, t: 0 }), JSON.stringify({ ...JSON.parse(plan), t: 0 }));
+  h.jokaPlan = { v: 1, t: 0, at: .1, warned: false, came: false, x: null, y: null }; g.enemies.push({ id: 'j1', kinJoinOf: h.id, hp: 1 }, { id: 'j2', kinJoinOf: h.id, hp: 1 });
+  for (let i = 0; i < 10; i++) kaijuKinTick(g, 1 / 30, i * 33, characterStats); assert.ok(!g.enemies.some((q) => q.kind === KAIJU_KIND), 'never past two joiners');
 });
 
 // ------------------------------------------------------------------------------------------------ the Echo

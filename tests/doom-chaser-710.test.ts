@@ -1,7 +1,7 @@
 // Release 710 (Tim, 2026-11-03): the second dragon, the Doom Chaser: black fire, black flame pools under its spells, and a frenzy.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLD_BEASTS, BEAST_APERTURE, PLACEMENT, ensureWorldBeasts } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, BEAST_APERTURE, PLACEMENT, ensureWorldBeasts, NEW_BEAST_KIN } from '../src/world-beasts.ts';
 import { MONSTER_PACK, ATTACK_MODULES, DOOM, FRENZY, BOSS_POISE, updatePackMonster, tickPackEffects, addPackEffect } from '../src/monster-pack.ts';
 import { ECHOES } from '../src/echoes.ts';
 import { createCombatant } from '../src/combat.ts';
@@ -35,7 +35,7 @@ test('registry: a huge black dragon world boss, twelve moves, its own poise, Ech
   const B = WORLD_BEASTS.doomChaser, def = MONSTER_PACK.doomChaser;
   assert.equal(B.home, 'canyon'); assert.equal(B.tries, undefined); /* 2026-11-18 (Tim): the 15-minute engagement window is the only limit; world beasts have no tries */ assert.equal(def.attacks.length, 13); /* release 919: Skyfall (dragonDive), shared with the Crimson Tyrant (Tim, 2026-11-12) */ for (const id of def.attacks) assert.ok(ATTACK_MODULES[id], id);
   assert.ok(ECHOES.doomChaser); assert.ok(BOSS_POISE.doomChaser); assert.equal(BEAST_APERTURE.doomChaser, 8); assert.ok(PLACEMENT.bigBeasts.includes('doomChaser'));
-  assert.equal(Object.keys(WORLD_BEASTS).at(-20) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'doomChaser', 'listed last but for the Wild Stegosaurus and the Spinosaurus (2026-11-12), so no older beast loses a claim');
+  assert.equal(Object.keys(WORLD_BEASTS).filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-19) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'doomChaser', 'listed last but for the Wild Stegosaurus and the Spinosaurus (2026-11-12), so no older beast loses a claim');
   const s = freshSave(); ensureWorldBeasts(s, false); assert.ok(s.worldBeasts.doomChaser); assert.ok(migrateSave(JSON.parse(JSON.stringify(s))).worldBeasts.doomChaser);
 });
 

@@ -152,6 +152,19 @@ export const KAIJU_ART = Object.freeze({
   forge: "#ff8a2a", ember: "#ffb347", eye: "#ffcf5a", arc: "#bfe8ff", arcCore: "#ffffff", fire: "#ff7a1e", fireCore: "#fff2b0",
 });
 
+// ---------------------------------------------------------------- its kin join (kaiju-kin.ts; Tim, 2026-12-29: "if you're fighting one of
+// them, there's a good chance that the other ones will show up and attack")
+// The Joka's side of the kin join: when she fights one of its kin (world-beasts.ts NEW_BEAST_KIN: Lumenlynx or Gnashmane, on its own
+// hunt and roused), one roll a fight (hashed from the seed, the kin's id and its hunt's cycle) below `chance` brings the Joka in (never
+// into the Stalker's or the Questing Beast's fights: its kin only). It comes `delay` s into the fight (a hashed point in the range):
+// first heard (`warn` s before: a roar, the ground shaking, its arrival spot marked `ring` tiles from her), then it walks in. Only while
+// its own hunt is not under way elsewhere ("never in two places"), its Aperture tier open, no Joka already there, and fewer than
+// `maxKin` kin joiners in the area (the shared marker `kinJoinOf`); none into an area holding `maxActors` creatures. It comes at `hp` of
+// its world-beast health, pays nothing (each beast pays once, on its own hunt), and when its kin falls, escapes or is gone it lingers
+// `linger` s, then turns away, fading over `fade` s.
+export const KAIJU_JOIN = Object.freeze({ version: 1, chance: .35, delay: Object.freeze([8, 16]), warn: 2.4, ring: 8, hp: .6, maxKin: 2, maxActors: 24, linger: 3, fade: 1.4,
+  text: Object.freeze({ roar: "The ground shakes, and shakes again: the Joka has heard its kin, and it is coming!", arrive: "The Joka joins the fight!", leave: "With its kin gone, the Joka turns away." }) });
+
 // ---------------------------------------------------------------- its Echo: Conduit Arc (1 notch)
 // Given by its first fall (echoes.ts echoDrop: certain from a world beast's first kill), or on load for a Joka slain before
 // (grantSlainEchoes). Every `every`th hit she lands, an arc leaps from the foe struck to up to `chain` other foes within `reach` tiles of

@@ -70,7 +70,8 @@ import { drawWallCloseFx } from "./close-view-beast-wall.ts"; // the Wallwright:
 import { drawKiteCloseFx } from "./close-view-beast-kite.ts"; // the Kitefather: its tethers and the Tether Echo's lines as cards
 import { drawHingeCloseFx } from "./close-view-beast-hinge.ts"; // the Hinge Pair: its beam and tears as cards
 import { drawCrocCloseFx } from "./close-view-beast-croc.ts"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
-import { drawSunCloseFx } from "./close-view-beast-sun.ts"; // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
+import { drawSunCloseFx } from "./close-view-beast-sun.ts";
+import { drawGnashCloseFx } from "./close-view-beast-gnashmane.ts"; // Gnashmane: its quills and rocks as cards // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
 import { novaFlameNow } from "./sun-titan-hooks.ts";
 import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts";
 import { createBelfryHulkTrack, sampleBelfryHulk, belfryHulkMesh, belfryHulkDoor } from "./close-view-beast-belfry.ts"; // the fallen Belfry's hulk: its own body, kneeling and dark, its door at the front
@@ -404,7 +405,7 @@ export const CLOSE_VIEW = Object.freeze({
       // the Wayfarer, the framing asks for all of itself, and the boom pulls back by `perTile` a tile the farther duellist stands past
       // `fits` tiles from her, up to `pull` tiles (walls still bound it, as the threat's own `pull`), so both and she stay in view.
       duel: Object.freeze({ range: 16, fits: 4, perTile: .45, pull: 5 }),
-      heads: Object.freeze({ lightningGiant: 5, crimsonTyrant: 4.5, doomChaser: 4.5, mountainTurtle: 4, questingBeast: 3.5, briarStag: 3.5, voidWalker: 4.5, astralWorm: 4.5, tremorWorm: 4, gloomvast: 4.5, morphingBlob: 3, ashenMoth: 3.5, groveMoth: 3.5, nanobotKnight: 3, machineQueen: 4, kingCobra: 3, sunTitan: 3, mimicEye: 3, greatOctopus: 4.5 /* the Aeromantle aloft: its mantle stands about 4.5 tiles up */, landCrab: 2, mireCroc: 2, bruiserScreen: 2, bruiserSkull: 2, bruiserCone: 2.2, ironCroc: 2.5, hoopwarden: 2.2 /* the Hoopwarden on its edge: about two tiles across */ }) }), // machineQueen: her crest stands about 3.7 tiles (close-view-beast-queen.ts)
+      heads: Object.freeze({ lightningGiant: 5, gnashmane: 3, crimsonTyrant: 4.5, doomChaser: 4.5, mountainTurtle: 4, questingBeast: 3.5, briarStag: 3.5, voidWalker: 4.5, astralWorm: 4.5, tremorWorm: 4, gloomvast: 4.5, morphingBlob: 3, ashenMoth: 3.5, groveMoth: 3.5, nanobotKnight: 3, machineQueen: 4, kingCobra: 3, sunTitan: 3, mimicEye: 3, greatOctopus: 4.5 /* the Aeromantle aloft: its mantle stands about 4.5 tiles up */, landCrab: 2, mireCroc: 2, bruiserScreen: 2, bruiserSkull: 2, bruiserCone: 2.2, ironCroc: 2.5, hoopwarden: 2.2 /* the Hoopwarden on its edge: about two tiles across */ }) }), // machineQueen: her crest stands about 3.7 tiles (close-view-beast-queen.ts)
     // Look mode (Tim, 2026-11-13: "hold down on the compass to activate pinch-to-zoom... if you're talking to someone you can
     // zoom in on their face or body to see what they look like"). Runtime only (closeViewLook*; nothing is saved). A press on
     // the compass held `holdMs` (moving less than `holdSlop` px) toggles it; a shorter tap still steps the compass. In it a
@@ -6081,7 +6082,8 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   drawQueenCloseFx(g.enemies, card, reduce, now); // the Machine Queen (close-view-beast-queen.ts)
   drawCrabCloseFx(g.enemies, card, reduce, now); drawCrocCloseFx(g.enemies, card, reduce, now); drawHoopCloseFx(g.enemies, card, reduce, now); drawHingeCloseFx(g.enemies, card, reduce, now); drawKiteCloseFx(g.enemies, card, reduce, now, g); // the Land Crab (close-view-beast-crab.ts)
   drawWallCloseFx(g.enemies, card, reduce, now); // the Wallwright (close-view-beast-wall.ts)
-  drawSunCloseFx(g.enemies, card, reduce, now, novaFlameNow(g, now)); // the Sun Titan (close-view-beast-sun.ts)
+  drawSunCloseFx(g.enemies, card, reduce, now, novaFlameNow(g, now));
+  drawGnashCloseFx(g.enemies, card); // Gnashmane (close-view-beast-gnashmane.ts) // the Sun Titan (close-view-beast-sun.ts)
   if (g.moonbeam?.moonfall) { const rib = (x0, y0, z0, x1, y1, z1, w, a, c) => { room(6); const b0 = surfaceZ(g.map, x0, y0), b1 = surfaceZ(g.map, x1, y1), wx = RX * w, wy = RY * w;
       DV(x0 - wx, y0 - wy, z0 + b0, -1, -1, 11, a, c, 1, true); DV(x1 - wx, y1 - wy, z1 + b1, 1, -1, 11, a, c, 1, true); DV(x1 + wx, y1 + wy, z1 + b1, 1, 1, 11, a, c, 1, true);
       DV(x0 - wx, y0 - wy, z0 + b0, -1, -1, 11, a, c, 1, true); DV(x1 + wx, y1 + wy, z1 + b1, 1, 1, 11, a, c, 1, true); DV(x0 + wx, y0 + wy, z0 + b0, -1, 1, 11, a, c, 1, true); };

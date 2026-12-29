@@ -3,7 +3,7 @@
 // Spinosaurus and the Earth Apatosaurus, while its big rooms and its rock ambush stay as they were.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, worldBeastFor, passingBeastFor, beastProfileVitals, worldBeastSlain, DINO_ROAMING, isDinoRoamer, beastClaimChance, beastClaimRoll } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, worldBeastFor, passingBeastFor, beastProfileVitals, worldBeastSlain, DINO_ROAMING, isDinoRoamer, beastClaimChance, beastClaimRoll, NEW_BEAST_KIN } from '../src/world-beasts.ts';
 import { FAR_REALMS, farDistance } from '../src/far-realms.ts';
 import { hashSeed } from '../src/random.ts';
 import { PACHY, PACHY_ATTACKS, PACHY_PROFILE, PACHY_KIND } from '../src/pachy.ts';
@@ -33,8 +33,8 @@ test('the rename: every player-facing string says the Pachydomus; ids, kind and 
 });
 
 test('the world-beast row: listed last, land only, minDepth 6, home in the deep woods, its numbers from PACHY_PROFILE', () => {
-  const B = WORLD_BEASTS.pachy; assert.equal(WORLD_BEAST_IDS.at(-16) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'pachy', 'listed after every older beast');
-  assert.deepEqual(WORLD_BEAST_IDS.slice(-19, -15) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, ['wildStego', 'spinoRex', 'earthApato', 'pachy']);
+  const B = WORLD_BEASTS.pachy; assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-15) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'pachy', 'listed after every older beast');
+  assert.deepEqual(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).slice(-18, -14) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, ['wildStego', 'spinoRex', 'earthApato', 'pachy']);
   assert.equal(B.minDepth, 6); assert.equal(B.home, 'forest'); assert.equal(B.retreatMoves, 'walk'); assert.equal(B.dungeonChance, undefined);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], PACHY_PROFILE[k], k);
   assert.ok(B.rewardMarks >= WORLD_BEASTS.wildStego.rewardMarks && B.rewardMarks <= WORLD_BEASTS.earthApato.rewardMarks && B.rewardPerLevel === 20);

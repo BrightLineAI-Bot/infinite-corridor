@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, worldBeastFor, passingBeastFor, DINO_ROAMING, isDinoRoamer, beastClaimChance, beastClaimRoll } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, worldBeastFor, passingBeastFor, DINO_ROAMING, isDinoRoamer, beastClaimChance, beastClaimRoll, NEW_BEAST_KIN } from '../src/world-beasts.ts';
 import { FAR_REALMS } from '../src/far-realms.ts';
 import { hashSeed } from '../src/random.ts';
 import { ANKYLO, ANKYLO_ATTACKS, ANKYLO_START, ANKYLO_RUN, ANKYLO_PROFILE, ankyloLive, ankyloRoll, ankyloWavePoint, ankyloBoulderMode, ankyloBoulderSplits, ankyloBoulderHot, ankyloPools } from '../src/ankylo.ts';
@@ -32,7 +32,7 @@ const sectionMap = (kind = 'grass') => ({ tiles: Array.from({ length: 1024 }, (_
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
 
 test('the row: listed last, land only, minDepth 6, home in the canyons, its numbers from ANKYLO_PROFILE, the Apatosaurus\'s .009', () => {
-  const B = WORLD_BEASTS.ankylo; assert.equal(WORLD_BEAST_IDS.at(-15) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'ankylo', 'listed after every older beast (the Machine Queen and the King Cobra after it)');
+  const B = WORLD_BEASTS.ankylo; assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-14) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'ankylo', 'listed after every older beast (the Machine Queen and the King Cobra after it)');
   assert.equal(B.kind, 'ankylo'); assert.equal(B.name, 'The Ancient Ankylosaurus'); assert.equal(B.minDepth, 6); assert.equal(B.home, 'canyon'); assert.equal(B.retreatMoves, 'walk');
   assert.equal(B.chance, WORLD_BEASTS.earthApato.chance); assert.equal(B.chance, .009);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], ANKYLO_PROFILE[k], k);
