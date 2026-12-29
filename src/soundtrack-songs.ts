@@ -1458,6 +1458,7 @@ BOSS_SONGS.furrowAndForge = {
   leadPlan: [0, 1, 0, 1],
   dark: { shade: .4, sub: .85, lurch: "X.....X.........", drop: 2, shadow: [1] },
   mix: { bed: .9, groove: .9, motion: .45, lead: .9 }, echo: .35, reverb: .7,
+};
 // Gnashmane (2026-12-29): a hungry red beast with a crocodile's jaws. E Aeolian at a loping 84: a lute snaps short figures like jaws
 // closing, toms and a frame drum gallop in threes against the four, a horn bellows a falling call and the cello answers low. Overt: the
 // bass lurches, the strings growl, the floor drops out at the turn of each phrase, a low rumble under it like something in the grass.
