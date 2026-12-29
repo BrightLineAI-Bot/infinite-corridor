@@ -111,12 +111,13 @@ test('hearing every passage of all three calls the completion hook exactly once,
 });
 
 test('a journey that finished before the hook existed is settled once, on its next load', () => {
-  const g = nearGame('trio-late');
+  const g = nearGame('trio-late'); g.infiniteTrioComplete = undefined; // an older build: no reward hook to call yet (Two Infinities now defines one on Game)
   for (const w of TRIO_WORKS) for (let i = 0; i < w.passages.length; i++) listen(g, w.id, i);
   assert.ok(trioRewardDue(g.save), 'owed: no hook was there to call');
-  let calls = 0; const h = new Game(migrateSave(JSON.parse(JSON.stringify(g.save))), 0); h.infiniteTrioComplete = () => { calls++; };
+  // The real hook (Game.infiniteTrioComplete, Two Infinities) settles it on load; later loads and settles grant nothing more.
+  const h = new Game(migrateSave(JSON.parse(JSON.stringify(g.save))), 0); let calls = 0; const real = h.infiniteTrioComplete.bind(h); h.infiniteTrioComplete = () => { calls++; return real(); };
   h.rx = 2; h.ry = 3; h.loadArea('overworld', false); h.loadArea('overworld', false); settleInfiniteTrio(h);
-  assert.equal(calls, 1); assert.equal(h.save.infiniteTrio.granted, true);
+  assert.equal(h.save.infiniteTrio.granted, true); assert.equal(h.save.twinArms?.owned, true, 'the reward is granted'); assert.equal(calls, 0, 'settled once, at load, before any further call');
 });
 
 test('explored ground is unchanged: no crystal and no pin on a section seen before, and the crystal is the only difference', () => {
