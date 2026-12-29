@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1516 (this merge, #1195); production serves `r1510-4d078b5a1f97`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1517 (this merge, #PR); production serves `r1510-4d078b5a1f97`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1517 | Claude | claude/hodback-beetle / #PR | Close View: the Hodback reads as a beetle, wings flap in the air; she sits inside both forged mounts | Merged (#PR); preview follows. |
 | 1516 | Claude | claude/infinite-trio / #1195 | The Infinite Trio, Omnividence, and Two Infinities | Merged (#1195); preview follows. |
 | 1515 | Claude | claude/listener-overhaul / #1194 | The Listener overhaul: farthest-ring strength; mirror with rolled-build clones; Morphling with tentacles, emitters and empowered Bailiffs | Merged (#1194); preview follows. |
 | 1514 | Claude | claude/forge-tiers / #1193 | Boss Forge opens in two tiers: ring 250 (cosmetics, trophies, light rounds and coatings), ring 500 (mortar, mounts, heavy rounds and coatings) | Merged (#1193); preview follows. |
