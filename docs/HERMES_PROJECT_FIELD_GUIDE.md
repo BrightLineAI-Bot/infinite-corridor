@@ -8,6 +8,14 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — fallen bosses take their effects with them
+
+Root cause: the game never simulates a dead foe (`game.ts shouldSimulateEnemy`), so no boss runtime's dead-branch cleanup ran in play, and the ground layers still draw dead foes, so pooled marks, lanes, ink, hail, rounds and grenades froze on screen (they dealt no damage). The dead dispatch also never reached the Stormwheel, Gnomon, Sidelong, Kitefather, Wallwright or Hitchcrown.
+
+**CODE:** `game.ts` hands each dead pack foe to `monster-pack.ts packDeathFrame` (one line before the active set): it sweeps its `*Fx` pools, the empowered Bailiff's `bruEmp` trail and ball and its telegraph on the first unpaused frame after death (`sweepFoeFx`, no allocation), runs the kind's own death branch (`packDeadFrame`, now also the dispatch `updatePackMonster` uses for dead foes) for `DEATH_SWEEP.settle` (4.5 s), sweeps once more and sets `e.fxSwept`. `ERRATA.fallen {after 1.5, fade 2}` fades the Errata's fallen pages (`e.errFade`). `bruiser-moves.ts clearBruEmp`; an empowered Bailiff's sentry ends when its `bruOwner` is gone.
+
+**BOUNDARY:** a new boss's pools must use the house `*Fx` pattern (fixed arrays of `{ on }`) to be swept, and its death branch must be reachable from `packDeadFrame`; anything kept elsewhere needs its own line in `sweepFoeFx`. Drops, rewards and pack effects (which expire by `life`) are untouched. Saves additive: `fxSwept`, `deathSettle`, `errDeadT`, `errFade` are optional enemy fields; a dead foe saved with pools on is swept on its first unpaused frame.
+
 ## Release 1520 — Forged mounts: back to the 1517 models
 
 **CODE:** `src/forge-mounts-view.ts`, `src/forge-mounts.ts` and `tests/forge-mount-look.test.ts` are restored from before the 1519 merge (#1198). This undoes the oblong beetle body and the citadel Keel. Tim (2026-12-29): "the before images look better, go back to the before images".
