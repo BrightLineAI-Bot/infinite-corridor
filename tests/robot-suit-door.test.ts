@@ -6,7 +6,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createShelterFixture } from '../src/proving-ground-fixtures.ts';
-import { render, FRONT_SHELTER_LAST, frontShelterFigure } from '../src/renderer.ts';
+import { render, FRONT_SHELTER_LAST, frontShelterFigure, setFrontShelterLook, clearFrontShelterLook, frontShelterLookNow } from '../src/renderer.ts';
+import { stableMount } from '../src/beast-mounts.ts';
+import { STRIDER_RIG } from '../src/strider-rig.ts';
+import { bodyLook } from '../src/cosmetics.ts';
 import { ensureMech } from '../src/vehicle-gates.ts';
 import { closeViewPlayerForm } from '../src/close-view-player-presentation.ts';
 
@@ -64,4 +67,62 @@ test('at the door the frame is painted a second time over the facade (the suit\'
 test('on foot the redraw is still the Wayfarer, as before', () => {
   const { g } = atDoor(); render(recorder().ctx, g, 360, 640, 7000);
   assert.equal(FRONT_SHELTER_LAST.frame, 7000); assert.equal(FRONT_SHELTER_LAST.figure, 'wayfarer');
+});
+
+// The same redraw on foot and riding (the coordinator's follow-up, 2026-12-29): the main draw resets her look after its own draw,
+// so the redraw at a door drew the default male sprite whatever her body or armour skin; and riding, it drew her alone (the mount
+// vanished under the facade). A recorder that keeps only what the redraw itself paints (between FRONT_SHELTER_LAST.frame and
+// .drawn, both set to this frame's clock round it).
+function tail(g: any, now: number) {
+  const marks: string[] = [], ys: number[] = []; let fill: any = '', images = 0;
+  const live = () => FRONT_SHELTER_LAST.frame === now && FRONT_SHELTER_LAST.drawn !== now, grad = () => ({ addColorStop() {} });
+  const base: any = { createRadialGradient: grad, createLinearGradient: grad, createPattern: () => ({}), measureText: () => ({ width: 10 }), getTransform: () => ({ a: 1, d: 1, e: 0, f: 0 }), getImageData: () => ({ data: new Uint8ClampedArray(4) }), canvas: { width: 360, height: 640 },
+    fillRect: (x: number, y: number, w: number, h: number) => { if (live()) { marks.push(`${fill}@${Math.round(x)},${Math.round(y)},${Math.round(w)},${Math.round(h)}`); ys.push(y); } },
+    drawImage: (..._a: any[]) => { if (live()) images++; } };
+  const ctx: any = new Proxy(base, { get: (o, k) => k === 'fillStyle' ? fill : k in o ? o[k] : () => {}, set: (o, k, v) => { if (k === 'fillStyle') fill = typeof v === 'string' ? v : '<grad>'; return true; } });
+  FRONT_SHELTER_LAST.frame = -1; FRONT_SHELTER_LAST.drawn = -1; render(ctx, g, 360, 640, now);
+  return { marks, top: ys.length ? Math.min(...ys) : Infinity, images, ran: FRONT_SHELTER_LAST.frame === now, figure: FRONT_SHELTER_LAST.figure };
+}
+const same = (a: string[], b: string[]) => a.length === b.length && a.every((m, i) => m === b[i]);
+
+test('on foot at a door the redraw is her own body: a female Wayfarer is not redrawn as the male sprite', () => {
+  const m = atDoor().g, f = atDoor().g; f.save.wayfarer = { ...(f.save.wayfarer || {}), body: 'female' };
+  const tm = tail(m, 8000), tf = tail(f, 8000);
+  assert.ok(tm.ran && tf.ran, 'the redraw ran'); assert.equal(tf.figure, 'wayfarer');
+  assert.ok(tm.marks.length > 0, 'it painted');
+  assert.ok(!same(tm.marks, tf.marks), 'the female body\'s redraw differs from the male\'s (it was the same default sprite)');
+});
+
+test('on foot at a door the redraw wears her armour skin', () => {
+  const plain = atDoor().g, worn = atDoor().g; worn.save.wayfarer = { ...(worn.save.wayfarer || {}), cosmetics: { owned: ['crystalline:armour'], worn: { armour: 'crystalline:armour' }, caches: {} } };
+  assert.ok(bodyLook(worn.save).std, 'the skin has a Standard View look');
+  const a = tail(plain, 8100), b = tail(worn, 8100);
+  assert.ok(a.ran && b.ran); assert.ok(!same(a.marks, b.marks), 'the armour skin is painted in the redraw');
+});
+
+test('the look the redraw sets is the one the main draw would, and it is put back afterwards', () => {
+  const { g } = atDoor(); g.save.wayfarer = { ...(g.save.wayfarer || {}), body: 'female', cosmetics: { owned: ['crystalline:armour'], worn: { armour: 'crystalline:armour' }, caches: {} } };
+  setFrontShelterLook(g, g.player, 0, ''); const set = frontShelterLookNow(); clearFrontShelterLook(); const after = frontShelterLookNow();
+  assert.equal(set.body, 'female'); assert.ok(set.armour, 'her armour skin'); assert.equal(after.body, 'male'); assert.equal(after.armour, null);
+  render(recorder().ctx, g, 360, 640, 8200); assert.equal(frontShelterLookNow().body, 'male', 'reset after a frame at the door');
+});
+
+test('riding at a door the redraw draws the mount under her and her on its seat, not her alone', () => {
+  const foot = atDoor().g, ride = atDoor().g; stableMount(ride.save, 'briarStag');
+  const x = ride.player.x, y = ride.player.y; const r = ride.summonMount(); assert.ok(r.ok, r.message); ride.player.x = x; ride.player.y = y;
+  assert.ok(ride.mountRide(), 'riding'); assert.equal(frontShelterFigure(ride), 'mount');
+  const a = tail(foot, 8300), b = tail(ride, 8300);
+  assert.ok(b.ran, 'the redraw ran'); assert.equal(b.figure, 'mount');
+  assert.ok(b.images + b.marks.length > a.images + a.marks.length, `the mount is painted too (${b.images} images and ${b.marks.length} rects, on foot ${a.images} and ${a.marks.length})`);
+  assert.ok(b.top < a.top - 4, `she sits up on its back (top ${b.top.toFixed(1)}, on foot ${a.top.toFixed(1)})`);
+});
+
+test('on the Strider Rig at a door she is redrawn up on its saddle, not on the ground under it', () => {
+  const foot = atDoor().g, rig = atDoor().g; rig.save.consumables.striderRig = 1; const x = rig.player.x, y = rig.player.y;
+  assert.ok(rig.useConsumable(STRIDER_RIG.item, 1000), rig.message); rig.player.x = x; rig.player.y = y;
+  assert.equal(frontShelterFigure(rig), 'rig');
+  const a = tail(foot, 8400), b = tail(rig, 8400); assert.equal(b.figure, 'rig');
+  // the Standard View rig is small: its saddle lifts her about a twentieth of a tile (STRIDER_RIG.view lift, std, sink)
+  assert.ok(b.top < a.top, `up on the saddle (top ${b.top.toFixed(1)}, on foot ${a.top.toFixed(1)})`);
+  assert.ok(b.marks.length > a.marks.length, `the seat's front is painted over her too (${b.marks.length} rects, on foot ${a.marks.length})`);
 });
