@@ -1,7 +1,7 @@
 // The Atlas Stone's pinball (Tim, 2026-12-29): Attack with the Wayfarer beside the rolling stone strikes it again from where it
 // is (a re-hit: a fresh roll at her target, a normal launch's power), mid-dash too, with a short gap so one press is one blow;
-// the Storm Winder's thrown shield re-hits it from afar (a throw that crosses it, or a tap aimed on it; that tap opens no
-// portal). Two Lattice passives: Supple Wrist (re-hits jostle the moon and rings into foes round the stone; a touch-close or
+// the Storm Winder's thrown shield re-hits it from afar (a throw that crosses it, or a tap aimed on it; that tap's
+// portal still opens). Two Lattice passives: Supple Wrist (re-hits jostle the moon and rings into foes round the stone; a touch-close or
 // on-the-turn re-hit is perfect and bursts) and Wrecking Ball (a re-hit stone rolls through walls within her steer range, and
 // Storm Winder taps on the ground steer it). atlas-stone.ts ATLAS.rehit, ATLAS.wrist, ATLAS.wreck; game.ts atlasPress, winderStone.
 import test from 'node:test';
@@ -102,11 +102,11 @@ test('aim at the target: a re-hit heads straight from the stone at her lock', ()
   let struck = false; const log = spy(g); for (let i = 0; i < 120 && !struck; i++) { frame(g, clock); struck = log.some((q) => q.id === 'foe-1' && q.kind === 'roll'); } assert.ok(struck, 'and it reaches it');
 });
 
-test('the shield: a Storm Winder throw that crosses the stone re-launches it at the shield\'s target; that tap opens no portal', () => {
+test('the shield: a Storm Winder throw that crosses the stone re-launches it at the shield\'s target; the tap\'s portal still opens', () => {
   const { g, clock } = arena({ foes: [[7, 0]], shield: true }); const S = g.atlas.stone; outTo(g, clock, 2.4);
   S.y = cy(g); const at = [S.x, S.y], rel0 = g.toolReadyAt || 0;
   assert.ok(g.fireSecondary(clock.t, { x: 1, y: 0 }), 'the tap is taken'); assert.equal(g.atlas.rehits, 1, 'the stone struck');
-  assert.deepEqual([S.x, S.y], at); assert.equal(S.mode, 'out'); assert.equal(S.target, g.enemies[0], 'at the shield\'s target'); assert.equal(portalsLive(g, 'tap'), 0, 'no portal: the shield rang off the stone');
+  assert.deepEqual([S.x, S.y], at); assert.equal(S.mode, 'out'); assert.equal(S.target, g.enemies[0], 'at the shield\'s target'); assert.equal(portalsLive(g, 'tap'), 1, 'the portal opens as a tap\'s does'); assert.ok(g.stormWinder.portals.some((q: any) => q.on && q.kind === 'tap' && q.foe === g.enemies[0]), 'under the shield\'s target');
   assert.ok(g.stormWinder.throws.some((q: any) => q.on && Math.abs(q.x1 - at[0]) < 1e-9), 'the shield flies to the stone'); assert.ok(g.toolReadyAt > rel0, 'its cooldown spent');
   const B = arena({ foes: [[4, 0]], shield: true }); outTo(B.g, B.clock, 2.4); B.g.atlas.stone.y = cy(B.g) + 3; B.g.fireSecondary(B.clock.t, { x: 1, y: 0 });
   assert.equal(B.g.atlas.rehits, 0, 'a throw that misses the stone'); assert.equal(portalsLive(B.g, 'tap'), 1, 'opens its portal as ever');

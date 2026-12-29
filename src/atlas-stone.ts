@@ -30,8 +30,8 @@
 // be re-hit for `gap` s, and a press inside a re-hit's gap is spent on nothing (one press, one blow). Coming home it is the
 // perfect strike's (its reach holds the re-hit's). The Storm Winder's thrown shield re-hits it too (game.ts winderStone ->
 // shieldStone): a tap whose throw crosses the stone, or a tap aimed on it (`tap` tiles), knocks it on at the shield's target
-// (else, tapped on it, along her throw, at the lock or the foe nearest the stone within `seek`); the shield rings off it and
-// comes home, so that tap opens no portal. The tool's own cooldown paces it. Each re-hit is one launch: nothing chains.
+// (else, tapped on it, along her throw, at the lock or the foe nearest the stone within `seek`); the shield clacks off it and
+// comes home, and the tap's portal still opens at its target as ever. The tool's own cooldown paces it. Each re-hit is one launch: nothing chains.
 // SUPPLE WRIST and WRECKING BALL (Tim, 2026-12-29: passives "that make the pinball style hit hard"; two Lattice passives,
 // "field:supple-wrist" and "field:wrecking-ball", drawn in once the Lattice opens as the stone's own art is; each works alone and
 // with the other).

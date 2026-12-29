@@ -10,8 +10,9 @@
 // tool's cadence is `cooldown` s.
 //
 // THE ATLAS STONE (Tim, 2026-12-29; atlas-stone.ts ATLAS.rehit): with the stone out, a tap whose throw crosses it, or a tap aimed
-// on it, strikes it on (game.ts winderStone): the stone rolls a fresh pass at the shield's target, and the shield rings off it
-// and comes home, so that tap opens no portal; the tap's cooldown is spent as ever. The hold's teleport never strikes the stone.
+// on it, strikes it on (game.ts winderStone): the stone rolls a fresh pass at the shield's target, the shield clacks off it and
+// comes home, and the tap's portal opens where it would have as ever (Tim, 2026-12-29); its cooldown is spent as ever. The
+// hold's teleport never strikes the stone.
 //
 // HOLD (STORM_WINDER.hold): held past `hold` s, the Wayfarer teleports to her target (the locked target, else the nearest foe
 // within `reach`): a targeted strike, never a free dash (no foe: nothing happens and nothing is spent; it never replaces the
@@ -184,10 +185,8 @@ export function tap(game, now) {
   const p = game.player, foe = tapTarget(game), m = Math.hypot(K.aim.x, K.aim.y) || 1, power = typeof game.winderPower === "function" ? game.winderPower() : STORM_WINDER.damage;
   let x = p.x + .5 + K.aim.x / m * T.empty, y = p.y + .45 + K.aim.y / m * T.empty;
   if (foe) { x = fx(foe); y = fy(foe); } else if (typeof game.artOpen === "function" && !game.artOpen(x, y)) { x = p.x + .5 + K.aim.x / m; y = p.y + .45 + K.aim.y / m; }
-  { const st = typeof game.winderStone === "function" ? game.winderStone(now, p.x + .5, p.y + .45, x, y, foe) : null; // the Atlas Stone out: a throw that crosses it, or a tap on it, knocks it on (atlas-stone.ts ATLAS.rehit)
-    if (st) { throwShield(K, p.x + .5, p.y + .45, st.x, st.y, false); const d = { x: st.x - p.x - .5, y: st.y - p.y - .45 }, dm = Math.hypot(d.x, d.y) || 1; d.x /= dm; d.y /= dm; // the shield rings off the stone and comes home: no portal this tap
-      if (game.save) game.save.lastAim = d; if (typeof game.winderUsed === "function") game.winderUsed(now, d); return true; } }
-  openPortal(game, "tap", x, y, foe, power * T.share, pace); throwShield(K, p.x + .5, p.y + .45, x, y, false); // the shield hurled to where the portal opens
+  const st = typeof game.winderStone === "function" ? game.winderStone(now, p.x + .5, p.y + .45, x, y, foe) : null; // the Atlas Stone out: a throw that crosses it, or a tap on it, knocks it on (atlas-stone.ts ATLAS.rehit)
+  openPortal(game, "tap", x, y, foe, power * T.share, pace); throwShield(K, p.x + .5, p.y + .45, st ? st.x : x, st ? st.y : y, false); // the shield hurled to where the portal opens (off the stone, it clacks there; the portal still opens: Tim, 2026-12-29)
   if (foe) { const E = STORM_WINDER.echo, n = Math.min(E.max, Math.max(0, Math.floor(Number(typeof game.winderEchoes === "function" ? game.winderEchoes() : 0) || 0)));
     for (let i = 0; i < n; i++) { const e = tapTarget(game, true) || foe; openPortal(game, "tap", fx(e), fy(e), e, power * T.share * E.shares[Math.min(i, E.shares.length - 1)], pace); } } // Echo glyphs: more portals, under other foes
   const d = foe ? { x: x - p.x - .5, y: y - p.y - .45 } : { x: K.aim.x / m, y: K.aim.y / m }, dm = Math.hypot(d.x, d.y) || 1; d.x /= dm; d.y /= dm;
