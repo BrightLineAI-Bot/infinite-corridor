@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Release 1519: the forged mounts in Close View.
+  - The Hodback's body is a long, tapering beetle oval with a seam between its wing cases.
+  - The Little Keel is now a small citadel. It has a mossy foot, buttresses, a corbelled gallery, a roofed watch-turret with its banner and a lit window. Its gatehouse is built round the glowing blue lodestone.
+
 - Release 1518: Omnividence now ends cinematically (Tim, 2026-12-29): after the last words the darkness closes in on the Wayfarer until only her lantern is left, holds black, and the world fades back up instead of popping in; with reduced motion it is a plain slow fade. Every story scene now fades back up into play.
 - Release 1517: the Hodback reads as a beetle in Close View. It has a glossy domed shell, six legs on a tripod gait, antennae and mandibles, and in the air its wing cases part and its wings flap. Riding either forged mount, you sit down inside it, head and shoulders out.
 

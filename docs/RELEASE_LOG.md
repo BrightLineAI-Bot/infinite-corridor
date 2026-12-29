@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1518 (this merge, #1197); production serves `r1510-4d078b5a1f97`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1519 (this merge, #PR); production serves `r1518-1772243309d6`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1519 | Claude | claude/mounts-polish / #PR | Close View: the Hodback's body a long tapering beetle oval; the Little Keel a small citadel round its blue lodestone | Merged (#PR); preview follows. |
 | 1518 | Claude | claude/behold-fade / #1197 | Omnividence's close; story scenes fade back up | Merged (#1197); preview follows. |
 | 1517 | Claude | claude/hodback-beetle / #1196 | Close View: the Hodback reads as a beetle, wings flap in the air; she sits inside both forged mounts | Merged (#1196); preview follows. |
 | 1516 | Claude | claude/infinite-trio / #1195 | The Infinite Trio, Omnividence, and Two Infinities | Merged (#1195); preview follows. |
