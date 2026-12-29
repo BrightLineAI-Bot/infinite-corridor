@@ -8,6 +8,12 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — the Moon Phase gift opens Moon Phase drops
+
+**CODE:** `relic-drops.ts relicDropPool` adds `moonbeam` when `save.moonbeam.unlocked` or the gift flag (`items.ts MOONBEAM_GIFT.flag`) is set (`giftedMoon`). The pool's other fields still need their own finds.
+
+**BOUNDARY:** drop chances, ranks and power unchanged; the gift still never sets `moonbeam.unlocked`, so the shrine stays the way to the Moon Phase's forge recipe and anything else gated on it. No save or generator change.
+
 ## Release 1528 — Rite beasts v5; the Joka joiner's restore
 
 **CODE:**
