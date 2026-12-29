@@ -8,6 +8,32 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1515 — The Listener overhaul
+
+**CODE:**
+- **Scaling and summons (far-array.ts):**
+  - `LISTENER_THREAT` v2 and `LISTENER_FIGHT` v2. The call cap is 4, with at most 2 Bailiffs; `hides` is false; `bailiffSummonVitals` and `bailiffCallSpawns` size the Bailiff calls.
+  - game.ts: `listenerReference` = `stalkerRingReference` at `listenerRing`, which is the larger of the Mouth's ring and quests.ts `farthest`. `bailiffReference` still reads the stair's ring.
+- **The mirror (listener-mirror.ts):**
+  - `MIRROR_FORM` v2 runs a fight clock (`e.mirror.clock`) over the dodge, fissure, lance, blades and convergence kit.
+  - Lava and blades come from fixed pools.
+  - `MIRROR_BUILDS` and `rollMirrorBuild` roll the clone builds, hashed with no Math.random.
+- **The Morphling (listener-morph.ts):** `MORPH_FORM` v2 covers tentacles, slam, emitters, call and `sink2`. `morphState` holds fixed pools.
+- **Fight lifecycle (game.ts):** `listenerCall`, `listenerSummons`, `listenerRestore`, and the v1→v2 restore upgrade.
+- **Empowered Bailiffs:**
+  - bruisers.ts: `BRUISER_EMPOWERED` and `empowerBruiser`.
+  - bruiser-moves.ts: `empState`, `empTick`, `rocketRun`, `ballWanted` (on the squad board) and `empTurrets`.
+- **Art:** `BRUISER_ART_EMPOWERED`, `COL_EMP`, `drawBruiserEmpCloseFx`, `drawListenerCloseFx`, `drawMorphV2` and `drawMirrorEffects`.
+- **Close View and sound:** close-view.ts `CLOSE_VIEW_PLACES` v5 adds `hall`. battle-sfx.ts `LISTENER_SOUNDS` maps each cue onto existing sounds.
+- **Test:** tests/listener-overhaul.test.ts.
+
+**BOUNDARY:**
+- **Saves and generation:** no generator or save-schema change. The new actor fields are additive, and unknown fields are kept.
+- **Old fights:** a v1 fight saved mid-way is retuned with its wounds kept as a share. v1 reflections are not restored.
+- **Unchanged:** rewards, boons, Gate pieces and story beats. Summons pay nothing, and ordinary Bailiffs are as they were.
+- **Caps:** 6 clones, 6 worms, 4 summons (2 Bailiffs), 2 empowered sentries, 10 tentacles, 3 emitters, 4 blades, 6 lava strips, 6 trails per robot, and one ball per robot.
+- **Testing:** headless only; not measured on a device.
+
 ## Release 1514 — The Boss Forge in two tiers
 
 **CODE:**
