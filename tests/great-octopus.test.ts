@@ -16,7 +16,7 @@ import { octopusMesh, OCTO_SKELETON, createOctopusTrack, sampleOctopus, octopusT
 import { CLOSE_VIEW_BEASTS, closeViewBeastAllowance, closeViewBeastEligible } from '../src/close-view-beasts.ts';
 import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
 import { MONSTER_PACK, ATTACK_MODULES, PACK_KINDS, BOSS_POISE, DANGER, staggerClass, worldBossPaced } from '../src/monster-pack.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PASSING, POOL, POOL_LATE, ensureWorldBeasts, worldBeastFor, poolEligible, poolClaim, beastClaimChance, noteSectionVisit, worldBeastSlain, POOL_FRESH_IDS, POOL_JOIN } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PASSING, POOL, POOL_LATE, ensureWorldBeasts, worldBeastFor, poolEligible, poolClaim, beastClaimChance, noteSectionVisit, worldBeastSlain, POOL_FRESH_IDS, POOL_JOIN, NEW_BEAST_KIN } from '../src/world-beasts.ts';
 import { ECHOES, grantSlainEchoes, echoDrop } from '../src/echoes.ts';
 import { scalingRanks, eightMindsRanks } from '../src/items.ts';
 import { BOSS_THEMES } from '../src/soundtrack-director.ts';
@@ -57,7 +57,7 @@ const marked = (e) => !!e.pack?.tele || (e.octoFx?.hz || []).some((q) => q.on &&
 
 // ------------------------------------------------------------------------------------------------ the catalogue
 test('a world beast of the pool at chance 0 (as rare as any other), Bailiff-class, never passing; original names; every move named, marked and in its media', () => {
-  const B = WORLD_BEASTS.greatOctopus; assert.ok(B && WORLD_BEAST_IDS.at(-8) /* the five world bosses of POOL version 4 joined last (2026-12-28) */ === 'greatOctopus', 'listed last but for the Unfolder (a fresh-ground member): every older beast rolls as it did');
+  const B = WORLD_BEASTS.greatOctopus; assert.ok(B && WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-8) /* the five world bosses of POOL version 4 joined last (2026-12-28) */ === 'greatOctopus', 'listed last but for the Unfolder (a fresh-ground member): every older beast rolls as it did');
   assert.equal(B.kind, OCTO_KIND); assert.equal(B.name, OCTO_NAME); assert.equal(B.chance, 0, 'adds nothing to the per-section total'); assert.equal(beastClaimChance('greatOctopus', 20, 3), 0); assert.equal(B.home, 'water');
   assert.equal(BEAST_APERTURE.greatOctopus, 3, 'the Stalker\'s tier, as the Bailiffs'); assert.ok(PASSING.not.includes('greatOctopus'), 'never seen passing (every older passer unchanged)');
   const d = MONSTER_PACK[OCTO_KIND]; assert.ok(d.unique && d.prototypeOnly && d.noEcho && !PACK_KINDS.includes(OCTO_KIND)); assert.deepEqual(d.attacks, OCTO_MOVES); assert.equal(d.brain, 'tides'); assert.ok(BOSS_POISE[OCTO_KIND]);

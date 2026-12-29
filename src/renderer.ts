@@ -79,6 +79,7 @@ import { drawVenomIcon } from "./king-cobra.ts";
 import { cobraHidesPlayer } from "./king-cobra-hooks.ts";
 import { drawSunTitan, drawSunGround, drawSunDark, drawNovaFlame, drawSunVoidIcon } from "./sun-titan-render.ts"; // the Sun Titan (Tim, 2026-12-06)
 import { novaFlameNow } from "./sun-titan-hooks.ts";
+import { drawGnashmane, drawGnashGround } from "./gnashmane-render.ts"; // Gnashmane (2026-12-29)
 import { drawEarthResolveSigil } from "./apato-render.ts";
 import { insideResolve, chopSpikePose, TRICERATOPS_CHOP, golemOn, golemScale, PACHY_ECHO } from "./echoes.ts"; // the Earth Apatosaurus's root venom; Triceratops Chop's spikes; Dome Rush's Earth Golem
 import { drawAnkylo, drawAnkyloGround, drawAnkyloStatue, drawAnkyloConfused, drawAnkyloGaze } from "./ankylo-render.ts"; // the Ancient Ankylosaurus (Tim, 2026-12-02): its body, ground, statue and Echo
@@ -2218,7 +2219,7 @@ function drawRiteTree(ctx, o, s, now) {
 // Menus phase 5 (the Bestiary's portraits): one creature drawn still, as the field draws it, at tile (x, y) with `s` pixels a tile.
 // Drawing only, into the canvas it is given; false when the kind has no drawing of its own here (the other Monster Pack kinds
 // are monster-render.ts drawPackFigure). The kinds with renderers of their own are drawn by them, as the field loop does.
-const FIGURE_DRAWS = { greatOctopus: drawOctopus, sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, hoopwarden: drawHoop, hitchcrown: drawHitch, hingePair: drawHinge, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, skyWhale: drawSkyWhale, unfolder: drawUnfolder, lodestarKeel: drawKeel, errata: drawErrata, gnomon: drawGnomon, stormwheel: drawStormwheel, sidelong: drawSidelong, belfry: drawBelfry, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
+const FIGURE_DRAWS = { greatOctopus: drawOctopus, gnashmane: drawGnashmane, sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, hoopwarden: drawHoop, hitchcrown: drawHitch, hingePair: drawHinge, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, skyWhale: drawSkyWhale, unfolder: drawUnfolder, lodestarKeel: drawKeel, errata: drawErrata, gnomon: drawGnomon, stormwheel: drawStormwheel, sidelong: drawSidelong, belfry: drawBelfry, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
 FIGURE_DRAWS.wallwright = drawWall; // the Wallwright (wallwright-render.ts): its Bestiary portrait
 export function drawCreatureFigure(ctx, kind, x, y, s, now = 0) {
   const own = FIGURE_DRAWS[kind];
@@ -3774,6 +3775,7 @@ export function render(ctx, g, w, h, now) {
   drawPackTelegraphs(ctx,g.enemies.filter(e=>e.packKind&&!e.gloomVeil&&!e.canopyActor/* CANOPY_LIFE: drawn on its deck with it */&&shownInDungeon(g,e)),s,now,(e)=>visibleInCamera(e,l,t,r,b,10),{ ground: groundLift, body: crystalLift, reduceMotion: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() });
   for (const e of g.enemies) if (e.kind === "ankylo" && e.ankyloFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawAnkyloGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Ancient Ankylosaurus (ankylo-render.ts): its wave, stones, lava and boulder
   for (const e of g.enemies) if (e.kind === "kingCobra" && e.cobraFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawCobraGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the King Cobra (king-cobra-render.ts): venom, husks, fang marks, bursts
+  for (const e of g.enemies) if (e.kind === "gnashmane" && e.gnashFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawGnashGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // Gnashmane: its quills, rocks and bursts (gnashmane-render.ts)
   for (const e of g.enemies) if ((e.kind === "sunTitan" || e.kind === "mimicEye") && e.sunFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawSunGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing() }); // the Sun Titan (sun-titan-render.ts): fang marks, crescents, eruptions, flames
   for (const e of g.enemies) if (e.kind === "wallwright" && e.wallFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawWallGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), bare: bareFloor /* Close View: its stone is the scene's own (close-view-outdoor.ts) */ }); // the Wallwright (wallwright-render.ts): its marks, mortar, bolts and stones
   for (const e of g.enemies) if (e.kind === "hoopwarden" && e.hoopFx && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawHoopGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), low: (g.presentation?.effectiveQuality || g.presentation?.quality) === "low" }); // the Hoopwarden (hoop-render.ts): its lanes, ring, shadow, spokes in flight
@@ -4137,6 +4139,7 @@ export function render(ctx, g, w, h, now) {
             ctx.fillRect((e.x + .5 - .4*flashScale) * s, (e.y + .45 - .42*flashScale) * s, s * .8*flashScale, s * .75*flashScale);
             ctx.restore();
           }
+          if (e.kind === "gnashmane") { drawGnashmane(ctx, e, s, now, ox, oy, g.presentation); return; } // Gnashmane (gnashmane-render.ts)
           if (e.kind === "sunTitan" || e.kind === "sunLioness") { drawSunTitan(ctx, e, s, now, ox, oy, g.presentation); return; } // the Sun Titan and its lionesses (sun-titan-render.ts)
           if (e.kind === "mireCroc" || e.kind === "ironCroc") { drawCroc(ctx, e, s, now, ox, oy, g.presentation); return; } // the crocodiles (croc-render.ts)
           if (e.kind === "hoopwarden") { drawHoop(ctx, e, s, now, ox, oy, g.presentation); return; } // the Hoopwarden (hoop-render.ts)

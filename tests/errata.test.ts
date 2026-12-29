@@ -15,7 +15,7 @@ import { CLOSE_VIEW_BEASTS, closeViewSectionBeast } from '../src/close-view-beas
 import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
 import { MONSTER_PACK, ATTACK_MODULES, DANGER } from '../src/monster-pack.ts';
 import { joinedSweep } from './world-bosses-helpers.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, POOL, POOL_JOIN, POOL_JOIN_IDS, poolJoinGround, ensureWorldBeasts, ensureBeastRotation, poolEligible, poolClaim, beastClaimChance, tuneWorldBeast } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, POOL, POOL_JOIN, POOL_JOIN_IDS, poolJoinGround, ensureWorldBeasts, ensureBeastRotation, poolEligible, poolClaim, beastClaimChance, tuneWorldBeast, NEW_BEAST_KIN } from '../src/world-beasts.ts';
 import { WAYMARK_GUIDES } from '../src/waymark-guides.ts';
 import { HUNTS } from '../src/hunts.ts';
 import { ECHOES, echoDrop, grantSlainEchoes } from '../src/echoes.ts';
@@ -43,7 +43,7 @@ function fire(id, o: any = {}) { const w = world(o), e = errataIn(w, { moves: [i
 
 // ------------------------------------------------------------------------------------------------ the catalogue and the pool row
 test('the catalogue: last world-beast row at chance 0, ring 12+, Aperture 8, never passing or called by a lair, on the hunt board; a unique pack entry; its own theme', () => {
-  assert.equal(WORLD_BEAST_IDS.at(-3), ERRATA_ID, 'the third of the five world bosses of POOL version 4 (2026-12-28), listed last in joining order'); assert.equal(WORLD_BEAST_IDS.at(-4), 'lodestarKeel'); const B = WORLD_BEASTS.errata; assert.equal(B, ERRATA_PROFILE);
+  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-3), ERRATA_ID, 'the third of the five world bosses of POOL version 4 (2026-12-28), listed last in joining order'); assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-4), 'lodestarKeel'); const B = WORLD_BEASTS.errata; assert.equal(B, ERRATA_PROFILE);
   assert.equal(B.chance, 0); assert.equal(B.minDepth, 12); assert.equal(B.kind, ERRATA_KIND); assert.equal(BEAST_APERTURE.errata, ERRATA_APERTURE); assert.equal(ERRATA_APERTURE, 8);
   assert.ok(PASSING.not.includes(ERRATA_ID) && PLACEMENT.bigBeasts.includes(ERRATA_ID) && WAYMARK_GUIDES.lairSkip.includes(ERRATA_ID) && HUNTS.major.includes(ERRATA_ID));
   const P = MONSTER_PACK.errata; assert.ok(P.prototypeOnly && P.unique && P.noEcho); assert.deepEqual(P.attacks, [...ERRATA_MOVES]);
@@ -77,7 +77,7 @@ test('version 3 (pinned) claims byte-identically to the Lodestar Keel\'s branch 
   assert.deepEqual(sweep(3), { n: 1822, digest: 3978616796 }, 'version 3: the roam');
 });
 test('version 4 (the world bosses, tests/world-bosses-pool.test.ts): the same sections are claimed; the Errata met everywhere, several times as often on and near its home ground (keep country, hamlets and Pentagons); every other claim keeps its beast (met boosts too)', () => {
-  const J = POOL_JOIN[ERRATA_ID]; assert.equal(POOL.version, 4); assert.equal(J.from, 4); assert.equal(J.ground, ERRATA_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
+  const J = POOL_JOIN[ERRATA_ID]; assert.equal(POOL.version, 5 /* POOL version 5: the new kin (2026-12-29); the world bosses joined at 4 */); assert.equal(J.from, 4); assert.equal(J.ground, ERRATA_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
   for (const met of [false, true]) { const r = joinedSweep('ERRATA-SHARE', { met }), b = r.by[ERRATA_ID]; assert.ok(r.same, 'the total is untouched'); assert.equal(r.moved, 0, 'every other claim keeps its beast');
     assert.ok(b.home > 5 && b.away > 5, `met at home (${b.home} of ${b.homeClaims} claims there) and elsewhere (${b.away} of ${b.awayClaims})`); assert.ok(b.home / b.homeClaims > 3 * b.away / b.awayClaims, 'several times as often at home'); }
   const s = opened('ERRATA-SHARE'); for (let i = 0; i < 4000; i++) { const x = 10 + (i % 200), y = Math.floor(i / 200); assert.notEqual(poolClaim(s, x, y, () => true, undefined, 3), ERRATA_ID, 'never on version 3'); }
@@ -91,7 +91,7 @@ test('a journey on version 2 or 3 moves to version 4 on load; its claims, retrea
   for (const v of [2, 3]) { const s: any = opened(`ERRATA-MIG-${v}`); s.beastRotation = { v, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' };
     s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 2, engagedAt: 850 }, cycle: 3, slain: 1 }; s.worldBeasts.belfry = { ...s.worldBeasts.belfry, cooldown: 7, slain: 2, cycle: 2 };
     delete s.worldBeasts[ERRATA_ID]; const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
-    assert.equal(m.beastRotation.v, 4); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
+    assert.equal(m.beastRotation.v, 5 /* POOL version 5 (2026-12-29) */); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
     for (const id of ['voidWalker', 'belfry']) for (const k of ['active', 'cycle', 'slain', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
     assert.ok(m.worldBeasts[ERRATA_ID] && m.worldBeasts[ERRATA_ID].active === null, 'its own record, empty'); }
 });
@@ -236,7 +236,7 @@ test('Erratum: a felling blow is rewritten into 1 health and a 2-tile push, once
   G.player.hp = 0; G.update(1 / 30, idle, 5000); assert.equal(G.player.hp, ERRATUM.hp, 'the game rewrote it'); assert.ok(G.player.echoErratumReadyAt > 5000);
 });
 test('the save: additive at schema 14 (its hunt is save.worldBeasts.errata; the Gilt Leaf a material; unknown fields kept)', () => {
-  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.errata).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 4 /* POOL version 4, the world bosses (2026-12-28) */);
+  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.errata).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 5 /* POOL version 5 (2026-12-29) */ /* POOL version 4, the world bosses (2026-12-28) */);
   const m: any = migrateSave({ ...freshSave(), materials: { ...freshSave().materials, giltLeaf: 2 }, worldBeasts: { errata: { cycle: 2.7, slain: 1, keepMe: 'x', active: { rx: 30, ry: 4, tries: 1, wounds: .3 } } } });
   assert.equal(m.version, 14); assert.equal(m.worldBeasts.errata.cycle, 2); assert.equal(m.worldBeasts.errata.keepMe, 'x'); assert.equal(m.worldBeasts.errata.active.wounds, .3); assert.equal(m.materials.giltLeaf, 2);
   const back: any = deserializeSave(serializeSave(m)); assert.equal(back.worldBeasts.errata.slain, 1); assert.equal(back.materials.giltLeaf, 2);

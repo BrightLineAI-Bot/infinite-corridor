@@ -10,7 +10,7 @@ import { MONSTER_PACK, ATTACK_MODULES, PACK_KINDS, validateMonster, updatePackMo
 import { APATO, APATO_CLONE, APATO_ATTACKS, APATO_ROOMS, APATO_START, APATO_RUN, apatoPools, apatoFx, apatoRoomSpawn, apatoLatchedClones, apatoMashNeed, tuneApatoClone, apatoIgnores } from '../src/earth-apato.ts';
 import { POISON, ensureApatoPoison, dosePoison, tickPoison, poisonDps, tickCreatureVenom, doseCreature } from '../src/apato-poison.ts';
 import { DINO_DUEL, tickDinoDuels, duelPair } from '../src/dino-duel.ts';
-import { WORLD_BEASTS, PASSING, BEAST_APERTURE, PLACEMENT } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, PASSING, BEAST_APERTURE, PLACEMENT, NEW_BEAST_KIN } from '../src/world-beasts.ts';
 import { ECHOES, APATO_ECHO, earthResolvePlant, earthResolveHit, tickEarthResolve } from '../src/echoes.ts';
 import { behaviourProfile } from '../src/enemy-behaviour.ts';
 import { CLOSE_VIEW_BEASTS } from '../src/close-view-beasts.ts';
@@ -42,7 +42,7 @@ test('registry: a huge unique land beast with eleven moves, its tree clone a min
   for (const id of [...MOVES, ...CLONE_MOVES]) { const A = ATTACK_MODULES[id]; assert.equal(A, APATO_ATTACKS[id], id); assert.ok(APATO_START[id] && APATO_RUN[id], `${id} runs`);
     for (const k of ['name', 'cooldown', 'windup', 'recover', 'damage', 'text']) assert.ok(A[k] !== undefined && A[k] !== '', `${id}.${k}`);
     assert.ok(Array.isArray(A.range) && A.range[0] <= A.range[1] && A.tags.length, id); }
-  const W = WORLD_BEASTS.earthApato; assert.equal(Object.keys(WORLD_BEASTS).at(-16) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'earthApato', 'listed last: every older beast rolls as it did');
+  const W = WORLD_BEASTS.earthApato; assert.equal(Object.keys(WORLD_BEASTS).filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-16) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'earthApato', 'listed last: every older beast rolls as it did');
   assert.ok(W.hitsToKill && W.damageShare && BEAST_APERTURE.earthApato && PLACEMENT.bigBeasts.includes('earthApato') && PASSING.not.includes('earthApato'));
   assert.deepEqual(APATO.caps, { saplings: 6, clones: 3, roots: 6, hands: 4, spires: 6, leaves: 12, rocks: 8, seeds: 6, waves: 6 });
   assert.ok(APATO.hydra.roots <= APATO.caps.roots && APATO.hands.count <= APATO.caps.hands && APATO.spires.count <= APATO.caps.spires && APATO.leaves.fan <= APATO.caps.leaves && APATO.seeds.count <= APATO.caps.seeds);
