@@ -30,7 +30,7 @@ import { HINGE_KIND, HINGE_ATTACKS, HINGE_MOVES, isHinge, hingeFrame, hingePoseD
 import { WALL_KIND, WORKS_KIND, MITE_KIND, WALL_ATTACKS, WALL_MOVES, isWall, isWallWork, isWallMite, wallFrame, wallPoseDefaults, resetWallRuntime } from "./wallwright.ts"; // the Wallwright (Tim, 2026-12-28)
 import { KITE_KIND, KITE_ATTACKS, KITE_MOVES, isKite, kiteFrame, resetKiteRuntime } from "./kitefather.ts"; // the Kitefather (Tim, 2026-12-28)
 import { BRUISER_ATTACKS, BRUISER_MOVES, TURRET_MOVES, isBruiser, isBruiserKin } from "./bruisers.ts"; // the Foundry Bailiffs (Tim, 2026-12-12)
-import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, bruCan, bruHeading, resetBruiserRuntime, bruPoseDefaults, bruEndAttack } from "./bruiser-moves.ts"; // their runtime
+import { BRUISER_START, BRUISER_RUN, installBruiserKit, bruiserFrame, bruTick, bruCan, bruHeading, resetBruiserRuntime, bruPoseDefaults, bruEndAttack, clearBruEmp } from "./bruiser-moves.ts"; // their runtime
 import { trioVector } from "./bruiser-squad.ts"; // their squad brain
 import { SKY_WHALE_ATTACKS, SKY_WHALE_MOVES, SKY_WHALE_KIND } from "./sky-whale.ts"; // Thunderbelly, the bombardier whale (Tim, 2026-12-18)
 import { whaleFrame, installWhaleKit, resetWhaleRuntime, whalePoseDefaults } from "./sky-whale-moves.ts"; // its runtime: its own frame, never the shared brain
@@ -5936,6 +5936,48 @@ function calmIdle(e, s, w, def, brain, roaming, hunting) {
   s.wander = ((s.wander ?? (hashSeed(e.id) % 628) / 100) + dt / 2.4) % TAU;
   if (!brain?.hiddenUntilAggro) w.move(e, Math.cos(s.wander) * .28 * dt, Math.sin(s.wander * .8) * .28 * dt, { phase: false });
 }
+// ---------------------------------------------------------------- death cleanup (Tim, 2026-12-29: "after they die, some of their stuff is just left remaining on the floor")
+// The game simulates no dead foe (game.ts shouldSimulateEnemy), so a boss's own frame never reached its death branch in play: its pooled
+// marks, lanes, ink, hail, rounds and grenades froze where they stood and were drawn on (renderer.ts's ground layers draw dead foes too).
+// game.ts hands each dead pack foe to packDeathFrame (one line, before its active set): its pools are swept on the first frame after its
+// death (sweepFoeFx: nothing it owns lands a blow after it falls), then its own death branch (packDeadFrame) runs for `settle` s (what
+// it held is let go, its body settles, the Errata's pages fall and fade), then one last sweep and it is done (e.fxSwept: never visited
+// again, saved with it, so a reload does not repeat it). A dead foe restored from an older save with its pools still on is swept the
+// same way on its first frame. Real drops are never touched (they are the game's, not the foe's). Paused (dt 0): nothing.
+export const DEATH_SWEEP = Object.freeze({ settle: 4.5 });
+// Its pooled effects on (every `*Fx` pool of the house pattern: an object of fixed arrays of { on }).
+export function foeFxLive(e) { let n = 0; if (!e) return 0; for (const k in e) { if (!k.endsWith("Fx")) continue; const F = e[k]; if (!F || typeof F !== "object") continue; for (const j in F) { const L = F[j]; if (!Array.isArray(L)) continue; for (let i = 0; i < L.length; i++) if (L[i] && L[i].on === true) n++; } } return n; }
+// Everything it owns off at once: its `*Fx` pools, an empowered Bailiff's trail and ball (bruiser-moves.ts clearBruEmp), its move's
+// telegraph. Its move itself is ended by its own death branch (so a hold is let go properly).
+export function sweepFoeFx(e) {
+  if (!e) return e;
+  for (const k in e) { if (!k.endsWith("Fx")) continue; const F = e[k]; if (!F || typeof F !== "object") continue; for (const j in F) { const L = F[j]; if (!Array.isArray(L)) continue; for (let i = 0; i < L.length; i++) if (L[i] && L[i].on === true) L[i].on = false; } }
+  if (e.bruEmp) clearBruEmp(e); if (e.pack) e.pack.tele = null; if (e.telegraph) e.telegraph = 0; if (e.strike) e.strike = 0;
+  return e;
+}
+// Its own death branch (each runtime's `if (e.dead)`): updatePackMonster for a dead foe, and packDeathFrame.
+export function packDeadFrame(e, w) {
+  const s = e.pack || {};
+  if (e.kind === ERRATA_KIND) { errataFrame(e, s, w); return; } // the Errata's pages fall, then fade (errata-moves.ts)
+  if (e.kind === KEEL_KIND) { keelFrame(e, s, w); return; } // the Lodestar Keel settles onto its roots as it dies (lodestar-keel-moves.ts)
+  if (e.kind === STORMWHEEL_KIND) { stormwheelFrame(e, s, w); return; } // the Stormwheel: its storm and the Hailheart sink (stormwheel-moves.ts)
+  if (e.kind === GNOMON_KIND) { gnomonFrame(e, s, w); return; } // the Gnomon tips over (gnomon-moves.ts)
+  if (e.kind === SIDELONG_KIND) { sidelongFrame(e, s, w); return; } // the Sidelong lets go and is seen (sidelong-moves.ts)
+  if (isKite(e)) { kiteFrame(e, s, w); return; } // the Kitefather: its kites gone, its web cleared (kitefather.ts)
+  if (isWall(e)) { wallFrame(e, s, w); return; } // the Wallwright: its works lifted (wallwright.ts)
+  if (isHitch(e)) { hitchFrame(e, s, w); return; } // the Hitchcrown lets its host go (hitchcrown.ts)
+  if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (isHoop(e)) hoopFrame(e, e.pack || {}, w); if (isBruiserKin(e)) bruiserFrame(e, e.pack || {}, w); if (e.kind === SKY_WHALE_KIND) whaleFrame(e, e.pack || {}, w); if (e.kind === UNFOLDER_KIND) unfolderFrame(e, e.pack || {}, w); if (e.kind === BELFRY_KIND) belfryFrame(e, e.pack || {}, w); if (e.kind === "greatOctopus") octoFrame(e, e.pack || {}, w); if (isLemur(e)) lemurFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); 
+}
+// One dead pack foe a frame (game.ts): swept at once, its death branch for DEATH_SWEEP.settle s, swept again and done. True while settling.
+export function packDeathFrame(e, w) {
+  if (!e?.dead || e.fxSwept) return false; const dt = Number(w?.dt) || 0; if (!(dt > 0)) return false;
+  if (!(Number(e.deathSettle) > 0)) sweepFoeFx(e); // the first frame after its death (or its first after a load): nothing of it lands a blow again
+  e.deathSettle = (Number(e.deathSettle) || 0) + dt;
+  if (isPackKind(e.kind) || e.packKind) packDeadFrame(e, w);
+  if (e.deathSettle >= DEATH_SWEEP.settle) { sweepFoeFx(e); e.fxSwept = true; return false; }
+  return true;
+}
+
 export function updatePackMonster(e, w) {
   if (e.kind === "mothChrysalis") { e.facingX = 1; return; } // release 708: it only hangs there
   if(e.kind === "voidWalker" && e.astralAllyOf && !w.astralAllyContext) { updateAstralWalkerAllyFixture(e,w.enemies.find(q=>q.id===e.astralAllyOf),w); return; }
@@ -5944,9 +5986,7 @@ export function updatePackMonster(e, w) {
   if (e.pack && w.dt > 0) { if (w.bossPace && bossPaced(e)) e.pack.paced = true; else delete e.pack.paced; if (e.pack.paced && worldBossPaced(e)) e.pack.worldPaced = true; else delete e.pack.worldPaced; } // release 421 (a paused frame changes nothing)
   if (e.kind === "astralWorm" || e.kind === "astralMirage") { if (w.dt > 0) updateAstralActor(e, w); return; }
   if (e.kind === "voidWalker" && !(w.dt > 0)) return;
-  if (e.dead && e.kind === ERRATA_KIND) { errataFrame(e, e.pack || {}, w); return; } // the Errata's pages fall as it dies (errata-moves.ts)
-  if (e.dead && e.kind === KEEL_KIND) { keelFrame(e, e.pack || {}, w); return; } // the Lodestar Keel settles onto its roots as it dies (lodestar-keel-moves.ts)
-  if (e.dead) { if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (isHoop(e)) hoopFrame(e, e.pack || {}, w); if (isBruiserKin(e)) bruiserFrame(e, e.pack || {}, w); if (e.kind === SKY_WHALE_KIND) whaleFrame(e, e.pack || {}, w); if (e.kind === UNFOLDER_KIND) unfolderFrame(e, e.pack || {}, w); if (e.kind === BELFRY_KIND) belfryFrame(e, e.pack || {}, w); if (e.kind === "greatOctopus") octoFrame(e, e.pack || {}, w); if (isLemur(e)) lemurFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); return; }
+  if (e.dead) { packDeadFrame(e, w); return; } // its own death branch (packDeadFrame, below): what it held is let go, its pools go, it settles
   if (e.spinoHeldBy && spinoHolds(e, w)) return; // in the Spinosaurus's jaws: it does nothing until let go
   if (e.stegoHeldBy && stegoHolds(e, w)) { if (e.pack?.attack) endAttack(e, e.pack); return; } // the dino duel: the Spinosaurus in the stego's jaws, shaken
   if ((e.apatoHeldBy || e.apatoDazed > 0 || e.apatoVenom > 0) && w.dt > 0 && apatoAfflicted(e, e.pack, w)) return; // the dino duel: coiled in the Earth Apatosaurus's neck, or dazed by its venom (earth-apato.ts)
