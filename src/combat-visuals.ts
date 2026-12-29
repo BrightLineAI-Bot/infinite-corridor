@@ -1,4 +1,5 @@
 import { drawMoonbeamEffects } from './moonbeam-view.ts';
+import { drawMoonfallEffects } from './moonfall-view.ts'; // Moonfall (2026-12-28)
 import { drawGreatbowEffects } from './greatbow-view.ts';
 import { drawCompassEffects, drawCompassRing } from './architects-compass-view.ts';
 import { drawRampartEffects, drawRampartRing } from './rampart-staff-view.ts'; // the Rampart Staff (2026-12-18)
@@ -148,6 +149,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   drawOrrery(ctx, game, toScreen, s, t, projectedShots); // the Aether Orrery
   drawQuandrix(ctx, game, toScreen, s, t, projectedShots); // the Quandrix Staff: hands, the fist, the slam, suction and the ring
   drawMoonbeamEffects(ctx, game, toScreen, s, projectedShots);
+  if (!projectedShots) drawMoonfallEffects(ctx, game, toScreen, s, !!(game.presentation?.reduceMotion || game.presentation?.safeMode), Number(game.lastUpdateNow) || 0); // Moonfall (moonfall-view.ts): moonlit glows, the moon, meteorites, the crater; Close View draws its own
   drawGreatbowEffects(ctx, game, toScreen, s, projectedShots);
   drawClampEffects(ctx, game, toScreen, s, t, projectedShots); // the Skull Clamp: its moves, Codas and the Litany's motes (Close View: its overlay pass)
   drawRampartEffects(ctx, game, toScreen, s, t, projectedShots); // the Rampart Staff: the Psionic Shield's bubble, Ballast's marks, the Riposte, the arts' rings

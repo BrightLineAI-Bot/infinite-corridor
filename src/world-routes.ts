@@ -42,6 +42,9 @@ export const MILESTONES = Object.freeze([
   { key: "beatKills", ability: "field:ki-blast", need: 15, name: "Foes felled by the Iron Fists on the beat" },
   { key: "magmaKills", ability: "field:lava-slash", need: 30, name: "Foes felled on molten ground" },
   { key: "chargedReleases", ability: "field:rapid-reload", need: 200, name: "Charged releases landed" },
+  // Eclipse (Tim, 2026-12-28; moonfall.ts ECLIPSE): the Moon Phase's passive, from felling the Sidelong five times. Derived: read
+  // from the bestiary's own kill count (save.codex.kills.sidelong, bestiary-lore.ts noteCodexKill), so kills before this release count.
+  { key: "sidelongKills", ability: "field:eclipse", need: 5, name: "The Sidelong felled", derived: true },
 ].map((m) => Object.freeze(m)));
 // What the two fire milestones count (every offered goal can be completed). Before, a burn was only the Briar Stag's burning grove,
 // and a magma kill only a kill in the Magma Rivers (landscape version 27, 52 or more sections out: a 60-hour run never reached
@@ -99,6 +102,7 @@ export const formWithheld = (save, nodeId) => worldWithheld(save, `${nodeId}:alt
 const whole = (v) => Math.max(0, Math.floor(Number(v) || 0));
 export function featCount(save, key) {
   const m = MILESTONE_BY_KEY[key]; if (!m) return 0;
+  if (key === "sidelongKills") return whole(save?.codex?.kills?.sidelong); // Eclipse: the bestiary's count
   if (key === "worldBeasts") { let n = 0; for (const b of Object.values(save?.worldBeasts && typeof save.worldBeasts === "object" ? save.worldBeasts : {})) n += whole(b?.slain); return n; }
   return whole(save?.feats?.counts?.[key]);
 }

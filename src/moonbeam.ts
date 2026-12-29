@@ -3,6 +3,7 @@
 // save.moonbeam is the durable resource record (normalised in items/types). Runtime owns finite pools,
 // accepted power/form snapshots, per-phase hit ledgers and the paid-use ledger; secondary attacks never generate resources.
 import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.ts'; // the shared perfect window (a leaf; 2026-12-16)
+import { MOONFALL, moonfallHud, moonlitHit, moonfallRelease, tickMoonfall, clearMoonfall, savedMoonfall, restoreMoonfall } from './moonfall.ts'; // Moonfall (2026-12-28): moonlit stacks, the pull and the falling moon (a leaf)
 export const MOONBEAM = Object.freeze({
   key: 'primary-moonbeam', name: 'Moon Phase', damageType: 'magic', passive: 'rephrase', version: 1,
   gauge: Object.freeze({ max: 100, tap: 5, light: 9, medium: 13, full: 18 }), uses: 10,
@@ -79,7 +80,7 @@ export function moonbeamState(g) {
 }
 function cleanArea(g, k, abandoned = false) {
   if (abandoned) abandon(g, k.hold);
-  k.where = where(g); k.hold = null; k.action = null; k.buffer = null; k.releaseLatch = true; k.paid = [];
+  k.where = where(g); k.hold = null; k.action = null; k.buffer = null; k.releaseLatch = true; k.paid = []; clearMoonfall(k); // Moonfall: stacks and stones belong to the area
   for (const pool of [k.shots, k.queue, k.flashes]) for (const q of pool) q.on = false;
 }
 // Taken off (Pack, another primary, a preset swap, salvage, a load with other gear), Guiding Moonlight ends at once (Tim,
@@ -88,7 +89,7 @@ function cleanArea(g, k, abandoned = false) {
 // no dagger credit). Those swings themselves still land, as before: they borrow no other weapon's glyphs or resources.
 const WOVEN = Object.freeze(['rephrase', 'dagger', 'sword']);
 function unweave(k) {
-  for (const q of k.shots) if (q.on) { if (WOVEN.includes(q.origin)) q.on = false; else { q.returnEcho = false; q.seek = false; if (q.a) q.a.rephrase = false; } }
+  for (const q of k.shots) if (q.on) { if (WOVEN.includes(q.origin) || q.spiral) q.on = false; else { q.returnEcho = false; q.seek = false; if (q.a) q.a.rephrase = false; } }
   for (const q of k.queue) if (q.on) { if ((q.what === 'copy' || q.what === 'burst') && q.origin === 'rephrase') q.on = false; else if (q.a) q.a.rephrase = false; }
 }
 // Resources deliberately survive cancellation, swapping and area changes. No cancelled attack is released.
@@ -173,6 +174,7 @@ function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage 
   const held = a.form === 'rapier' && awake(g) && finite(durable(g).gauge) >= M.gauge.max ? 1 + M.fullGauge.damage : 1; // the full gauge held (MOONBEAM.fullGauge)
   const actual = Math.max(0, finite(g.moonbeamBlow?.(e, a.power * share * held * (repeatDamage ? 1 : amount), now, context)));
   if (!(actual > 0)) return 0;
+  moonlitHit(g, e); // Moonfall (moonfall.ts): every Moon Phase hit lays a moonlit stack
   if (direct) spend(g, a);
   noteCredit(a, key, amount);
   if (kind === 'direct' && a.form === 'rapier' && amount > 0) {
@@ -256,6 +258,35 @@ export function moonBlades(g, x, y, count, share, now = 0) {
   for (let i = 0; i < m; i++) { const ang = a0 + i * Math.PI * 2 / m, b = { ...a, x, y, dx: Math.cos(ang), dy: Math.sin(ang), credit: [], origin: 'dagger', rr: 0 };
     if (shot(g, b, 'dagger', share, now, { x, y, wait: i * .045, speed: 11, phase: `moon-${i}`, seek: true, origin: 'dagger' })) n++; }
   return n;
+}
+// Moonfall's homing spirals (MOONFALL.spirals; Movement Mastery's Moon affinity in the rapier form): `count` augers from (x, y)
+// that seek foes (circling her with none), renewing every live spiral's life; past `cap` the oldest bursts to make room. Shots of
+// kind 'auger' marked `spiral` in the ordinary shot pool (origin 'dagger': no Echo copies, no resources). Returns how many flew.
+export function moonSpirals(g, x, y, now = 0) {
+  const S = MOONFALL.spirals; if (!Number.isFinite(x) || !Number.isFinite(y)) return 0;
+  const k = moonbeamState(g); let live = 0;
+  for (const q of k.shots) if (q.on && q.spiral) { q.life = S.life; live++; }
+  const a = action(g, now, g.save?.lastAim || { x: 1, y: 0 }, 'mastery', 'rapier'); a.origin = 'dagger'; a.rephrase = false; a.committed = true; let n = 0;
+  const a0 = Math.atan2(a.dy, a.dx);
+  for (let i = 0; i < S.count; i++) {
+    if (live >= S.cap) { let old = null; for (const q of k.shots) if (q.on && q.spiral && (!old || q.born < old.born)) old = q; if (old) { spiralBurst(g, old, now); live--; } }
+    const ang = a0 + (i + .5) * Math.PI * 2 / S.count, b = { ...a, x, y, dx: Math.cos(ang), dy: Math.sin(ang), credit: [], origin: 'dagger', rr: 0 };
+    k.spiralSeq = (Math.floor(finite(k.spiralSeq)) + 1) % 1e9;
+    if (shot(g, b, 'auger', S.share, now, { x, y, wait: i * .06, speed: S.speed, phase: `spiral-${k.spiralSeq}`, seek: true, origin: 'dagger', spiral: true, life: S.life, born: k.spiralSeq })) { n++; live++; }
+  }
+  return n;
+}
+const SPIRAL_HOME = { x: 0, y: 0 };
+// Spirals outlive the transform (Tim, 2026-12-28): while the great form lasts the live ones strike `empowered` harder (and burst
+// harder); pops renew none then, so they run out their life, and the rapier builds the swarm again.
+export const spiralPower = (g) => durable(g).uses > 0 ? 1 + MOONFALL.spirals.empowered : 1;
+function spiralBurst(g, q, now) {
+  const S = MOONFALL.spirals; q.on = false;
+  areaHit(g, q.a, now, `${q.phase}-burst`, S.burstShare * spiralPower(g), S.burstRadius, q.x, q.y, 'dagger'); flash(g, q.a, 'burst', q.x, q.y, S.burstRadius);
+}
+// Movement Mastery's Moon affinity, once a dodge (movement-mastery.ts): spirals in the rapier form, moon blades in the great form.
+export function moonPopFeed(g, x, y, count, share, now = 0) {
+  return durable(g).uses > 0 || g.moonbeam?.action?.form === 'great' ? moonBlades(g, x, y, count, share, now) : moonSpirals(g, x, y, now);
 }
 function extras(g, a, now, moveName, share, length, width, shape = 'line', arc = 0) {
   if (a.origin !== 'direct') return;
@@ -357,6 +388,14 @@ export function moonbeamPerfect(g, a, t) {
   const T = a?.times; if (!T) return false; const k = clamp(T.full / M.hold.full, .05, 1, 1), w = typeof g?.chargeWindow === 'function' ? g.chargeWindow() : 1;
   return ladderPerfect(t, T.full, T.full + T.safe, k, w);
 }
+// Moonfall (moonfall.ts): call it down with a full charge when its charge is full. Called from the rapier form it also takes the
+// great form for MOONFALL.transform.uses empowered actions (the gauge's transform's own record: uses run out, the rapier returns).
+// Returns whether it fell.
+function callMoonfall(g, a, now) {
+  if (!moonfallRelease(g, a, now)) return false;
+  if (a.form === 'rapier') { const s = durable(g); if (s.v === 1 && !(Math.floor(clamp(s.uses, 0, M.uses)) > 0)) s.uses = Math.min(M.uses, MOONFALL.transform.uses); }
+  return true;
+}
 function release(g, h, now, input = null) {
   const k = moonbeamState(g); k.hold = null; const a = h.a, c = centre(g); a.x = c.x; a.y = c.y;
   const t = h.elapsed - a.times.grace;
@@ -364,6 +403,10 @@ function release(g, h, now, input = null) {
   const level = t + EPS >= a.times.full ? 'full' : t + EPS >= a.times.medium ? 'medium' : 'light'; commit(g, a, now, level);
   if (level === 'full' && moonbeamPerfect(g, a, t)) { a.power *= perfectMul(true); a.perfect = true; if (g.message !== undefined && !(now - k.perfectSaidAt < MOONBEAM_HUD.perfectEveryMs)) { g.message = perfectMessage(M.name); k.perfectSaidAt = now; } } // MOONBEAM_HUD: the line at most once a while // a perfect release (charge-ring.ts): the full move strikes harder
   freshAim(g, a); const stick = movementAim(g, input); if (stick) h.move = stick;
+  // MOON_DASH_POPS (Tim, 2026-12-28): every charged attack (light, medium, full) counts as a dodge for the dodge pops (Game's
+  // moonbeamDashPop: the pops and pop Echoes only, behind one gap shared with real dodges). Moonfall (moonfall.ts): a full-tier
+  // release calls the moon down on moonlit foes, on top of its own move, once its cooldown is spent.
+  g.moonbeamDashPop?.(now); if (level === 'full') callMoonfall(g, a, now);
   if (g.moonbeamPick?.()) { h.move = null; h.drag = null; } // MOON_AIM: a foe (or a lock) in reach: the step and the dash go at it, as the Verge Cleaver's charge does; the stick (else the button's drag) only with none
   a.fullRefundEligible = a.form === 'great' && level === 'full' && a.useBefore > 0;
   if (level === 'medium' && h.move) { const d = unit(h.move); a.dx = d.x; a.dy = d.y; }
@@ -445,6 +488,9 @@ function tickHold(g, dt, now, input) {
       lineHit(g, a, now, `prepare-${Math.floor(h.elapsed / M.great.mediumTick)}`, M.great.mediumTickShare, reach(g, M.great.reach), .35, a.x, a.y, a.dx, a.dy, 'tick'); }
   }
   if (a.form !== 'rapier' || t + EPS < a.times.full) return;
+  // The full tier in the rapier with the Moonfall's charge full calls it down and takes the great form (callMoonfall), ahead of the
+  // gauge's own transform, which then waits for a later charge (the gauge is kept): one transform at a time, never two.
+  if (!h.stance && callMoonfall(g, a, now)) { k.hold = null; k.releaseLatch = true; visual(g, 'transform', now, { ...a, form: 'great' }, .7); return; }
   if (!h.stance && awake(g) && durable(g).gauge >= M.gauge.max) {
     durable(g).gauge = 0; durable(g).uses = M.uses; k.hold = null; k.releaseLatch = true; visual(g, 'transform', now, { ...a, form: 'great' }, .7); return;
   }
@@ -506,6 +552,7 @@ function insideFoe(g, q, j) {
   return undefined;
 }
 function finishShot(g, q, now, wall) {
+  if (q.spiral) { spiralBurst(g, q, now); return; } // a spiral meets a wall: it bursts
   if (wall && q.wallBlast && q.wallBlastShare > 0) { areaHit(g, q.a, now, `${q.phase}-wall`, q.wallBlastShare, M.great.blastRadius, q.x, q.y, q.origin); flash(g, q.a, 'burst', q.x, q.y, M.great.blastRadius); }
   if (q.returnEcho && !q.returning) {
     q.returning = true; q.origin = 'rephrase'; q.a.origin = 'rephrase'; q.a.credit = []; q.a.rr = 0;
@@ -516,11 +563,13 @@ function tickShot(g, q, dt, now) {
   if (q.wait > 0) { q.wait -= dt; return; }
   if (q.kind === 'sword') { areaHit(g, q.a, now, q.phase, q.share, .65, q.x, q.y, 'sword'); flash(g, q.a, 'sword', q.x, q.y, .65); q.on = false; return; }
   q.age += dt;
-  if (q.age > 8) { q.on = false; return; }
+  if (q.spiral) { q.life = finite(q.life) - dt; q.left = M.auger.rephraseRange; if (q.life <= 0) { spiralBurst(g, q, now); return; } } // a spiral lives by its life (MOONFALL.spirals), not its range
+  else if (q.age > 8) { q.on = false; return; }
   if (q.seek || q.returning) {
     let target = q.returning ? { x: q.homeX, y: q.homeY } : null, best = M.auger.seek;
     if (!target) for (const e of g.enemies || []) { const d = Math.hypot(e.x + .5 - q.x, e.y + .45 - q.y); if (d < best && eligible(g, e) && sight(g, q.x, q.y, e.x + .5, e.y + .45)) { best = d; target = { x: e.x + .5, y: e.y + .45 }; } }
-    if (target) { const want = Math.atan2(target.y - q.y, target.x - q.x), cur = Math.atan2(q.dy, q.dx), diff = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)), angle = cur + clamp(diff, -M.auger.turn * dt, M.auger.turn * dt); q.dx = Math.cos(angle); q.dy = Math.sin(angle); }
+    if (!target && q.spiral) { SPIRAL_HOME.x = finite(g.player?.x) + .5; SPIRAL_HOME.y = finite(g.player?.y) + .45; target = SPIRAL_HOME; } // no foe: a spiral circles her (one reused point)
+    if (target) { const want = Math.atan2(target.y - q.y, target.x - q.x), cur = Math.atan2(q.dy, q.dx), diff = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)), turn = q.spiral ? MOONFALL.spirals.turn : M.auger.turn, angle = cur + clamp(diff, -turn * dt, turn * dt); q.dx = Math.cos(angle); q.dy = Math.sin(angle); }
     if (q.returning && Math.hypot(q.homeX - q.x, q.homeY - q.y) < .3) { q.on = false; return; }
   }
   let distance = Math.min(q.left, q.speed * dt);
@@ -535,7 +584,7 @@ function tickShot(g, q, dt, now) {
         if (!r) { if (q.rehits.length >= M.pools.hits) continue; r = { id: String(e.id), at: -1 }; q.rehits.push(r); } r.at = q.age;
       } else { if (q.inside.includes(String(e.id))) continue; if (q.inside.length >= M.pools.hits) break; q.inside.push(String(e.id)); }
       q.a.x = q.x; q.a.y = q.y;
-      hit(g, q.a, e, q.share, now, q.phase, q.origin, q.kind === 'auger' && q.a.rephrase ? M.auger.repeat : 1, q.kind === 'auger');
+      hit(g, q.a, e, q.spiral ? q.share * spiralPower(g) : q.share, now, q.phase, q.origin, q.kind === 'auger' && q.a.rephrase ? M.auger.repeat : 1, q.kind === 'auger');
     }
   }
   if (q.on && q.left <= EPS) finishShot(g, q, now, false);
@@ -558,10 +607,20 @@ export function moonbeamCancelTap(g, now = 0) {
   k.ready = 0; k.lightTap = false; if (g.player) g.player.attackReadyAt = Math.min(finite(g.player.attackReadyAt), now);
   return true;
 }
+// Eclipse (Tim, 2026-12-28; lattice-fields.ts TOOL_FORMS.eclipse, Game's moonbeamEclipse: the passive set with the Moon Phase in
+// hand): the great form taken at once and kept: its uses stand at `uses` every frame, so no blow drains them and no transform (the
+// gauge's or the Moonfall's) is needed or happens. Unset, or the Moon Phase put away, and the form ends at once (uses 0). `k.eclipse`
+// marks a form Eclipse holds (saved with the runtime).
+function eclipse(g, k, now) {
+  const on = g.moonbeamEclipse?.() === true, s = durable(g); if (s.v !== 1) return;
+  if (on) { if (!k.eclipse) { k.eclipse = true; if (!(s.uses > 0)) visual(g, 'transform', now, { dx: 1, dy: 0, form: 'great' }, .7); } s.uses = M.uses; }
+  else if (k.eclipse) { k.eclipse = false; s.uses = 0; }
+}
 export function tickMoonbeam(g, dt, now = 0, input = null) {
   const k = g.moonbeam; if (!k) return; if (k.where !== where(g)) cleanArea(g, k, true);
   if (!(g.player?.hp > 0)) { cleanArea(g, k, true); return; }
   k.aliveAt = now;
+  eclipse(g, k, now);
   const t = clamp(dt, 0, 1);
   if (!input?.held?.('attack')) k.releaseLatch = false;
   if (!active(g) || g.moonbeamBlocked?.(now)) { if (k.hold || k.action || k.buffer) { abandon(g, k.hold); k.hold = null; k.action = null; k.buffer = null; k.releaseLatch = true; } }
@@ -589,6 +648,7 @@ export function tickMoonbeam(g, dt, now = 0, input = null) {
     }
     for (const q of k.shots) if (q.on) tickShot(g, q, step, now);
     for (const q of k.flashes) if (q.on) { q.life -= step; if (q.life <= 0) q.on = false; }
+    tickMoonfall(g, step, now); // Moonfall: decay, the pull, the falling moon and its meteorites
   }
 }
 // Forestroke's Moon Phase move (MOONBEAM.forestroke): whether it can go now (the Moon Phase in hand, in its rapier form, the gauge
@@ -608,14 +668,14 @@ export function moonbeamHud(g) {
     gauge: clamp(s.gauge, 0, M.gauge.max), maximum: M.gauge.max, uses: Math.floor(clamp(s.uses, 0, M.uses)),
     daggers: Math.floor(clamp(s.daggers, 0, M.rephrase.daggers)), charge: h ? clamp((h.elapsed - h.a.times.grace) / h.a.times.full, 0, 1) : b ? clamp((b.elapsed - M.hold.grace * bufferedScale) / (M.hold.full * bufferedScale), 0, 1) : 0,
     window: h ? Math.max(0, h.a.times.grace + h.a.times.full + h.a.times.safe - h.elapsed) : 0,
-    stance: moonbeamCounterOpen(g), overcharging: moonbeamOvercharging(g) };
+    stance: moonbeamCounterOpen(g), overcharging: moonbeamOvercharging(g), moonfall: moonfallHud(g) }; // Moonfall: its charge over the gauge (moonfall.ts)
 }
 // Known-version snapshots are validated rather than trusted. Unknown versions remain opaque in the owning
 // playerRuntime record; root capture preserves them instead of replacing them with null.
 export function savedMoonbeamRuntime(g) {
   const k = g.moonbeam; if (!k || k.opaque) return null;
   return structuredClone({ ...k.extra, v: 1, where: k.where, seq: k.seq, combo: k.combo, ready: k.ready, hold: k.hold, action: k.action, buffer: k.buffer,
-    shots: k.shots.filter(q => q.on), queue: k.queue.filter(q => q.on), flashes: k.flashes.filter(q => q.on), tapHits: k.tapHits, releaseLatch: k.releaseLatch, paid: k.paid || [] });
+    shots: k.shots.filter(q => q.on), queue: k.queue.filter(q => q.on), flashes: k.flashes.filter(q => q.on), tapHits: k.tapHits, releaseLatch: k.releaseLatch, paid: k.paid || [], ...(k.eclipse ? { eclipse: true } : {}), ...(k.moonfall ? { moonfall: savedMoonfall(k) } : {}) });
 }
 function validAction(raw) {
   if (!plain(raw) || !['rapier', 'great'].includes(raw.form) || ![raw.x, raw.y, raw.dx, raw.dy, raw.power].every(Number.isFinite) || raw.power < 0 || raw.power > 1e9 || Math.abs(raw.x) > 1e6 || Math.abs(raw.y) > 1e6) return null;
@@ -637,12 +697,13 @@ export function restoreMoonbeamRuntime(g, raw) {
   const k = moonbeamState(g); cleanArea(g, k);
   k.opaque = Number.isInteger(raw?.v) && raw.v > 1;
   if (!plain(raw) || raw.v !== 1) return k;
-  const known = new Set(['v', 'where', 'seq', 'combo', 'ready', 'hold', 'action', 'buffer', 'shots', 'queue', 'flashes', 'tapHits', 'releaseLatch', 'paid']);
+  const known = new Set(['v', 'where', 'seq', 'combo', 'ready', 'hold', 'action', 'buffer', 'shots', 'queue', 'flashes', 'tapHits', 'releaseLatch', 'paid', 'moonfall', 'eclipse']);
   k.extra = Object.fromEntries(Object.entries(raw).filter(([key]) => !known.has(key)));
   k.seq = Math.floor(clamp(raw.seq, 0, 1e12)); k.combo = Math.floor(clamp(raw.combo, 0, 3)); k.ready = clamp(raw.ready, 0, 10);
-  k.tapHits = Math.floor(clamp(raw.tapHits, 0, M.rephrase.hits - 1));
+  k.tapHits = Math.floor(clamp(raw.tapHits, 0, M.rephrase.hits - 1)); k.eclipse = raw.eclipse === true; // Eclipse's hold on the form
   k.paid = (Array.isArray(raw.paid) ? raw.paid : []).filter(r => plain(r) && Number.isFinite(r.id)).slice(-paidCap())
     .map(r => ({ id: Math.floor(clamp(r.id, 0, 1e12)), charged: r.charged === 1 ? 1 : 0 }));
+  if (plain(raw.moonfall)) restoreMoonfall(k, raw.moonfall, raw.where === where(g) && g.player?.hp > 0); // Moonfall: the cooldown always, stacks and stones in their own area
   if (raw.where !== where(g) || !(g.player?.hp > 0)) return k;
   if (plain(raw.buffer)) k.buffer = { ...raw.buffer, action: 'attack', elapsed: clamp(raw.buffer.elapsed, 0, 3600), released: true,
     direction: plain(raw.buffer.direction) ? { ...raw.buffer.direction, ...unit(raw.buffer.direction) } : null, move: plain(raw.buffer.move) ? { ...raw.buffer.move, ...unit(raw.buffer.move) } : null };
@@ -662,6 +723,7 @@ export function restoreMoonbeamRuntime(g, raw) {
       else {
         if (![r.x, r.y, r.dx, r.dy].every(Number.isFinite) || !['wave', 'cross', 'auger', 'dagger', 'sword'].includes(r.kind)) continue;
         const d = unit({ x: r.dx, y: r.dy }); Object.assign(pool[i], { ...r, on: true, a: pa, dx: d.x, dy: d.y,
+          spiral: r.spiral === true && r.kind === 'auger', life: clamp(r.life, 0, MOONFALL.spirals.life, 0), born: Math.floor(clamp(r.born, 0, 1e9, 0)),
           age: clamp(r.age, 0, 8), left: clamp(r.left, 0, M.auger.rephraseRange), speed: clamp(r.speed, 0, 20), width: clamp(r.width, 0, 2),
           wait: clamp(r.wait, 0, 5), share: clamp(r.share, 0, 10), wallBlastShare: clamp(r.wallBlastShare, 0, M.great.blastShare), homeX: finite(r.homeX, r.x), homeY: finite(r.homeY, r.y),
           inside: (Array.isArray(r.inside) ? r.inside : []).filter(q => typeof q === 'string' && q.length <= 160).slice(0, M.pools.hits),
