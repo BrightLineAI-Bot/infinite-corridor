@@ -8,6 +8,11 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1526 — gear and auto-salvage: power first, the sling left alone, first finds kept
+
+**CODE:** `game.ts storeInPack` no longer pushes into the sling. It never takes `packBestOfKind`'s pieces (per `packKind`, slot and property with the Moon Phase under any name: the strongest piece that outdoes every worn, preset or sling piece of its kind), and with auto-salvage on never a smith's work (`AUTO_SALVAGE.special`); its fallback takes the least-kept lower copy, so the pack keeps its size. `autoSalvageUpgrade` compares power only; `autoSalvageSlotUpgrade` keeps a piece above everything worn in its slot. `smithy.ts UNIQUE_FINDS` (`save.uniqueFinds = { v, found, fresh }`, additive at schema 14, from `freshSave` and `migrateSave(s, raw)`) records the named relics held; `noteFirstFind` (from `storeInventoryItem`) and `noteUniqueFinds` (Pack open, each pickup) mark a first copy Keep and fresh; `clearUniqueFresh` on the Gear tab showing it and on `equipInventoryItem`. The Pack draws an orange NEW (`newMark(..., "unique-new")`).
+
+**BOUNDARY:** relic drop pools, chances and ranks are unchanged (the Moon Phase gift still does not unlock Moon Phase drops; its shrine does). Nothing already in the sling is moved. A journey without the record seeds `found` from everything it holds or has found in the world and shows nothing new. With auto-salvage off, only the best-of-kind protection and the size-keeping fallback change.
 ## Release 1525 — Lumenlynx's dragon look; the Sun Titan's Standard View
 
 **CODE:**

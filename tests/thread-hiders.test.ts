@@ -152,7 +152,7 @@ test('its effect: the first hit landed on each foe deals 40% more (melee, a tool
   assert.equal(extra(h, z, 30, 1500, null), Math.round(30 * BONUS), 'and does not spend the foe\'s first hit: a spell\'s next blow takes it');
   assert.equal(extra(h, z, 30, 1600, null), 0);
   // the mark is runtime only: nothing about it is written to the save
-  assert.ok(!JSON.stringify(h.save).includes('"found"'), 'no per-foe state in the save');
+  assert.ok(!JSON.stringify({ ...h.save, uniqueFinds: undefined /* the first-find record (2026-12-29) has its own 'found' list */ }).includes('"found"'), 'no per-foe state in the save');
 });
 
 // ------------------------------------------------------------------------------- walked in the game, start to finish
