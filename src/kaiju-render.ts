@@ -105,12 +105,12 @@ const Q0 = { x: 0, y: 0 };
 function capsuleAt(ctx, f0, r0, z0, w0, f1, r1, z1, w1) { const a = at(f0, r0, z0); Q0.x = a.x; Q0.y = a.y; const b = at(f1, r1, z1); capsule(ctx, Q0.x, Q0.y, w0 * S_ * B.k / 2, b.x, b.y, w1 * S_ * B.k / 2); }
 function circleAt(ctx, f, r, z, h) { const a = at(f, r, z); circle(ctx, a.x, a.y, h * S_ * B.k); }
 // The ramp: one top-lit gradient (made once per canvas, in unit space) mapped onto this draw's height; every hide part fills with it.
-let RAMP_CTX = null, RAMP = null, RT = 0, RH = 1;
+const RAMPS = new WeakMap(); let RT = 0, RH = 1;
 function rampOf(ctx) {
-  if (RAMP_CTX === ctx) return RAMP; RAMP_CTX = ctx; RAMP = null;
-  const g = typeof ctx.createLinearGradient === "function" ? ctx.createLinearGradient(0, 0, 0, 1) : null;
-  if (g && typeof g.addColorStop === "function") { g.addColorStop(0, L.ramp[0]); g.addColorStop(.32, L.ramp[1]); g.addColorStop(.62, L.ramp[2]); g.addColorStop(1, L.ramp[3]); RAMP = g; }
-  return RAMP;
+  let g = RAMPS.get(ctx); if (g !== undefined) return g;
+  g = typeof ctx.createLinearGradient === "function" ? ctx.createLinearGradient(0, 0, 0, 1) : null;
+  if (g && typeof g.addColorStop === "function") { g.addColorStop(0, L.ramp[0]); g.addColorStop(.32, L.ramp[1]); g.addColorStop(.62, L.ramp[2]); g.addColorStop(1, L.ramp[3]); } else g = null;
+  RAMPS.set(ctx, g); return g;
 }
 // Ink the current path (its union's outline only: the ink is stroked first, the fill covers its inner half and every inner seam),
 // then fill it with the ramp; `shade` darkens it (the far limbs, in the body's shadow).
@@ -141,10 +141,9 @@ function bodyPath(ctx, trunk, tail) {
   if (tail) for (let i = 0; i < SPI.hip; i++) capsule(ctx, SPX[i], SPY[i], SPH[i], SPX[i + 1], SPY[i + 1], SPH[i + 1]);
   if (!trunk) return;
   for (let i = SPI.hip; i < SPI.snout; i++) capsule(ctx, SPX[i], SPY[i], SPH[i], SPX[i + 1], SPY[i + 1], SPH[i + 1]);
-  const W = L.spine; for (const s of SIDES) circleAt(ctx, J.chestF - .15, s * .48, J.chestZ + .02, W.shoulder);
+  const W = L.spine; for (let s = -1; s <= 1; s += 2) circleAt(ctx, J.chestF - .15, s * .48, J.chestZ + .02, W.shoulder);
   circleAt(ctx, J.headF - .02, 0, J.headZ - .16, W.jowl);
 }
-const SIDES = Object.freeze([-1, 1]);
 // Inside the silhouette (clipped): the light along its ridge, the belly's band of scutes from throat into the tail, their seams.
 function bodyDetail(ctx, glow, from) {
   const k = S_ * B.k, Bl = L.belly;
@@ -262,10 +261,10 @@ function jaw(ctx, glow) {
 function headDetail(ctx, facingAway) {
   const f = J.headF, z = J.headZ, jw = J.jaw;
   if (jw > .12) for (let i = 0; i < 3; i++) dot(ctx, f + .25 + i * .1, (i % 2 ? .08 : -.08), z - .3, .035, A.bone); // the upper teeth
-  if (!facingAway) for (const s of SIDES) { if (seen(.35, s * .9, .25) < -.05) continue; // a brow over each ember eye
+  if (!facingAway) for (let s = -1; s <= 1; s += 2) { if (seen(.35, s * .9, .25) < -.05) continue; // a brow over each ember eye
     dot(ctx, f + .12, s * .22, z + .05, L.eyeR * 1.5, L.ink); dot(ctx, f + .13, s * .22, z + .05, L.eyeR, A.eye); dot(ctx, f + .14, s * .21, z + .07, L.eyeR * .4, A.fireCore);
     seg(ctx, f + .02, s * .33, z + .16, f + .22, s * .13, z + .14, .08, A.hideLit); }
-  if (!facingAway) for (const s of SIDES) dot(ctx, f + .52, s * .08, z - .02, .03, L.ink); // nostrils
+  if (!facingAway) for (let s = -1; s <= 1; s += 2) dot(ctx, f + .52, s * .08, z - .02, .03, L.ink); // nostrils
 }
 // The ploughshare: a broad flat blade hooked forward, a notched front edge; its keratin base laid along the snout's ridge.
 function horn(ctx) {
@@ -273,8 +272,8 @@ function horn(ctx) {
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   // the keratin base: a plate along the snout's ridge, as wide as the snout, that the blade grows out of
   ctx.beginPath(); capsuleAt(ctx, f - .1, 0, z + .3, H.base, f + .62, 0, z + .1, H.base * .8); ctx.fillStyle = A.hornDark; ctx.fill(); ctx.strokeStyle = L.ink; ctx.lineWidth = Math.max(1, k * .035); ctx.stroke();
-  const p0 = at(f - .05, 0, z + .3), x0 = p0.x, y0 = p0.y, c0 = at(f + .02, 0, z + .9), cx0 = c0.x, cy0 = c0.y, tp = at(f + .62, 0, z + .9), xt = tp.x, yt = tp.y;
-  const n1 = at(f + .56, 0, z + .64), nx1 = n1.x, ny1 = n1.y, n2 = at(f + .44, 0, z + .58), nx2 = n2.x, ny2 = n2.y, n3 = at(f + .58, 0, z + .4), nx3 = n3.x, ny3 = n3.y, b1 = at(f + .68, 0, z + .14);
+  const p0 = at(f - .08, 0, z + .3), x0 = p0.x, y0 = p0.y, c0 = at(f + .2, 0, z + .62), cx0 = c0.x, cy0 = c0.y, tp = at(f + .64, 0, z + 1.02), xt = tp.x, yt = tp.y; // the back edge sweeps up concave: a hooked blade, not a cap
+  const n1 = at(f + .7, 0, z + .7), nx1 = n1.x, ny1 = n1.y, n2 = at(f + .58, 0, z + .6), nx2 = n2.x, ny2 = n2.y, n3 = at(f + .7, 0, z + .42), nx3 = n3.x, ny3 = n3.y, b1 = at(f + .7, 0, z + .14);
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx0, cy0, xt, yt); ctx.lineTo(nx1, ny1); ctx.lineTo(nx2, ny2); ctx.lineTo(nx3, ny3); ctx.lineTo(b1.x, b1.y); ctx.closePath();
   ctx.fillStyle = A.horn; ctx.fill(); ctx.strokeStyle = L.ink; ctx.lineWidth = Math.max(1, k * .035); ctx.stroke();
   ctx.strokeStyle = A.fireCore; const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * .55; ctx.lineWidth = Math.max(1, k * .03); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx0, cy0, xt, yt); ctx.stroke(); ctx.globalAlpha = a0;
@@ -323,7 +322,7 @@ export function drawKaiju(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   // behind the hide: the far limbs, the jaw, the rake, the spears and tines whose roots face away
   leg(ctx, far, .3); arm(ctx, far, far === grabSide ? reach : 0, far === grabSide ? lift : 0, .3);
   rake(ctx);
-  slide(J.chestR); for (const sd of SIDES) if (!spearRoot(sd)) spear(ctx, sd, arc, false); slide(-J.chestR);
+  slide(J.chestR); for (let sd = -1; sd <= 1; sd += 2) if (!spearRoot(sd)) spear(ctx, sd, arc, false); slide(-J.chestR);
   tines(ctx, false);
   const jawFront = seen(1, 0, -.2) > L.jawFront; // face-on, the lower jaw hangs in front of the throat: drawn over it, its ink the chin's line
   if (!jawFront) { slide(J.headR); jaw(ctx, glow); slide(-J.headR); }
@@ -333,7 +332,7 @@ export function drawKaiju(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   if (facingAway) { leg(ctx, nearSide, 0); arm(ctx, nearSide, nearSide === grabSide ? reach : 0, nearSide === grabSide ? lift : 0, 0);
     bodyPath(ctx, false, true); hide(ctx, 0, true, bodyPath, false, true); ctx.save(); ctx.clip(); bodyDetail(ctx, glow, 0); ctx.restore(); }
   tines(ctx, true);
-  slide(J.chestR); for (const sd of SIDES) if (spearRoot(sd)) spear(ctx, sd, arc, true); slide(-J.chestR);
+  slide(J.chestR); for (let sd = -1; sd <= 1; sd += 2) if (spearRoot(sd)) spear(ctx, sd, arc, true); slide(-J.chestR);
   slide(J.headR); if (jawFront) jaw(ctx, glow); headDetail(ctx, facingAway); horn(ctx); slide(-J.headR);
   if (!facingAway) { leg(ctx, nearSide, 0); arm(ctx, nearSide, nearSide === grabSide ? reach : 0, nearSide === grabSide ? lift : 0, 0); }
   if (arc > .05) conduit(ctx, arc, t, quiet);
