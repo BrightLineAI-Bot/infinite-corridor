@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — Moonfall and Eclipse, the Carbine's Kill Shot, Atlas Stone pinball
+## Release 1508 — Moonfall and Eclipse, the Carbine's Kill Shot, Atlas Stone pinball
 
 **CODE (Moonfall):** `src/moonfall.ts MOONFALL` (new; stacks cap 10, hold 3 s then −2/s; pull 6 tiles at .3 + .09/stack, heavy foes only at full, world beasts never; charge 5 per stack tried to 100; 4 s floor; transform 10 uses; spirals 2 per moon pop, cap 8, 6 s life renewed in the rapier, .35× touch, .9× burst, +80% in the great form; dash pops on a .9 s gap shared with real dodges; fall .75 s; nuke 10× power +40%/stack, splash 6× over 2.75 tiles, Encumbered +15%/stack; up to 8 targeted meteorites at 3× +15%/stack; boss cap 3% of max HP per Moonfall). Runtime on `g.moonbeam.moonfall`, saved under the Moon Phase runtime (`savedMoonfall`/`restoreMoonfall`). `moonbeam.ts` calls it from `hit()`, `release()` and `tickHold` (`callMoonfall`), adds `moonSpirals`/`moonPopFeed` and `eclipse()`; game hooks `moonfallOn`, `moonfallLock`, `moonfallHeavy`, `moonfallFixed`, `moonfallBoss`, `moonfallEncumbered`, `moonbeamEclipse`, `moonbeamDashPop` (`phantomDodge` behind `dashPopReadyAt`/`dodgePopQuietUntil`; a real dodge in the gap passes `{quiet:true}` to `echoEvent`). Eclipse is `field:eclipse`, a `world-routes.ts` milestone derived from `codex.kills.sidelong` ≥ 5. `src/moonfall-view.ts` (new) draws both views (moon 352 triangles, meteorite 20); the HUD overlay is `--moonfall-fill` on `.weapon-meter.moon`, and the gauge reads "Moon Phase · n%" or "Moonbeam · uses left%".
 
