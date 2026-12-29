@@ -126,6 +126,7 @@ export const BOSS_THEMES = {
   errata: "unreadPages", /* the Errata (2026-12-28): Corrections */
   sidelong: "edgeOfSight", /* the Sidelong (2026-12-28): The Edge of Your Sight */
   lumenLynx: "starlitOutrider", /* Lumenlynx (2026-12-29): The Outrider's Starlight */
+  kaiju: "furrowAndForge", /* the Joka (2026-12-29): The Furrow and the Forge */
   gnashmane: "gnashingJaws", /* Gnashmane (2026-12-29): Teeth in the Grass */
   skySeaDuet: "brassAndBrine", /* both at once (SKY_SEA_MUSIC.duetKey): Brass and Brine */
   ankylo: "stoneRemembers", /* the Ancient Ankylosaurus (Tim, 2026-12-02): the roaming world beast, by its id */

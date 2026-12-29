@@ -30,6 +30,7 @@ import { LODESTONE_ECHO_ID, LODESTONE_ECHO } from "./lodestar-keel.ts"; // the L
 import { ERRATUM_ECHO_ID, ERRATUM_ECHO } from "./errata.ts"; // the Errata's Echo, Erratum (2026-12-28)
 import { CORNER_EYE_ECHO_ID, CORNER_EYE_ECHO } from "./sidelong.ts"; // the Sidelong's Echo, Corner of the Eye (2026-12-28)
 import { STARQUILL_ECHO_ID, STARQUILL_ECHO } from "./lumen-lynx.ts"; // Lumenlynx's Echo, Starquill (2026-12-29)
+import { CONDUIT_ARC_ECHO_ID, CONDUIT_ARC_ECHO } from "./kaiju.ts"; // the Joka's Echo, Conduit Arc (2026-12-29)
 import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.ts"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
@@ -343,6 +344,10 @@ ECHOES[CORNER_EYE_ECHO_ID] = { ...CORNER_EYE_ECHO };
 // on the nearest foe. Its id is Lumenlynx's world-beast id, so it is certain on its first fall (echoDrop)
 // and caught up on load (grantSlainEchoes).
 ECHOES[STARQUILL_ECHO_ID] = { ...STARQUILL_ECHO };
+// The Joka (2026-12-29; kaiju.ts CONDUIT_ARC, kaiju-hooks.ts kaijuLandHit, kaiju-render.ts drawConduitArc): every 4th hit she lands
+// arcs from the foe struck to up to three others near it. Its id is the Joka's world-beast id, so it is certain on its first fall
+// (echoDrop) and caught up on load (grantSlainEchoes).
+ECHOES[CONDUIT_ARC_ECHO_ID] = { ...CONDUIT_ARC_ECHO };
 // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): a passive Echo with no trigger of its own: while set, items.ts
 // scalingRanks reads it (eightMindsRanks). Its id is the world beast's (and the pack kind's), so it is taken as every world beast's is:
 // certain on the first fall (`certain`, echoDrop; a hatch-born one too), or on load for an octopus slain before (grantSlainEchoes).

@@ -32,8 +32,8 @@ const fakeCtx = () => new Proxy({} as any, { get: (o, k) => (k in o ? o[k] : typ
 const lynxIn = (w, o: any = {}) => { const e: any = beast(w, LYNX_KIND, { id: o.id || 'L', x: o.x ?? 15, y: o.y ?? 10, hp: o.hp ?? 1e6, damage: o.damage ?? 100 }); if (o.moves) e.packAttacks = o.moves; return e; };
 
 // ------------------------------------------------------------------------------------------------ the catalogue
-test('the catalogue: the last world-beast row at chance 0, Aperture 6; a unique pack entry; never passing or called by a lair; its moves, big hits and chip; a bare name', () => {
-  assert.equal(WORLD_BEAST_IDS.at(-1), LYNX_ID); assert.equal(WORLD_BEASTS.lumenLynx, LYNX_PROFILE); assert.equal(LYNX_PROFILE.chance, 0); assert.equal(LYNX_NAME, 'Lumenlynx');
+test('the catalogue: a world-beast row after every older beast, at chance 0, Aperture 6; a unique pack entry; never passing or called by a lair; its moves, big hits and chip; a bare name', () => {
+  assert.ok(WORLD_BEAST_IDS.indexOf(LYNX_ID) > WORLD_BEAST_IDS.indexOf('sidelong'), 'listed after every older beast, with its new kin'); assert.equal(WORLD_BEASTS.lumenLynx, LYNX_PROFILE); assert.equal(LYNX_PROFILE.chance, 0); assert.equal(LYNX_NAME, 'Lumenlynx');
   for (const k of ['flee', 'homeLine', 'arrive', 'slain', 'gone']) assert.ok(!/the Lumenlynx/i.test(LYNX_PROFILE[k]), `${k}: Tim (2026-12-29): plain Lumenlynx, never "the"`);
   assert.equal(BEAST_APERTURE.lumenLynx, LYNX_APERTURE); assert.ok(PASSING.not.includes(LYNX_ID)); assert.ok(WAYMARK_GUIDES.lairSkip.includes(LYNX_ID));
   const P = MONSTER_PACK.lumenLynx; assert.ok(P && P.unique && P.prototypeOnly && P.noEcho); assert.deepEqual(P.attacks, [...LYNX_MOVES]); assert.ok(!/the Lumenlynx/i.test(P.lore) && P.name === 'Lumenlynx');
