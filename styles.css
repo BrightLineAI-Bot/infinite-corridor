@@ -2009,3 +2009,4 @@ dialog .inventory-card > button.keep-mark[aria-pressed="true"] { border-color: v
 .boss-forge-cost { color: #b9ad94; }
 .boss-forge-missing { color: #d99a6a; }
 .boss-forge-recipe button { flex: none; min-width: 5.2rem; }
+.boss-forge-recipe.boss-forge-tier-locked .boss-forge-words { opacity: .45; font-style: italic; } /* a deeper recipe before ring 500 (boss-forge.ts BOSS_FORGE.tiers) */

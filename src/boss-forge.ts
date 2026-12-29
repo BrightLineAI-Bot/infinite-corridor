@@ -3,11 +3,16 @@
 // boss materials into trophies, special rounds and the existing boss cosmetics, at a Pack tab of its own (menu-boss-forge.ts) and as
 // her own action at the Ember Refuge.
 //
-// THE UNLOCK: the first time the Wayfarer stands more than BOSS_FORGE.unlockRing sections (rings) out from the Ember Refuge: her
-// farthest reach, the straight-line distance of the farthest section in save.explored (quests.ts farthest, the record the far quests,
-// the Paths and the Divine Viscera hint read). Never on holding a material. A journey already past it unlocks on load (ensureBossForge
-// from freshSave / migrateSave), with its Journal line; in play bossForgeReached (game.ts, where a section is first explored) unlocks
-// it with a notice and the Journal line.
+// THE UNLOCK, in two tiers (Tim, 2026-12-29: "high rank really starts at 250, 500 is a level up"; BOSS_FORGE.tiers): the first
+// time the Wayfarer stands more than a tier's `ring` sections (rings) out from the Ember Refuge: her farthest reach, the
+// straight-line distance of the farthest section in save.explored (quests.ts farthest, the record the far quests, the Paths and the
+// Divine Viscera hint read). Never on holding a material. Ring 250 opens the table (save.bossForge.unlocked): every cosmetic, every
+// trophy, the first rounds and coatings. Ring 500 opens the build-changers (save.bossForge.deep): the Hod Mortar and its shells, the
+// forged mounts, the heavier rounds and coatings. Each recipe names its tier (FORGE_RECIPES `tier`; the existing boss skins and
+// helmets are tier 1); before her tier reaches it a recipe shows greyed out, "Opens past ring 500". The boss-kill gates stay on top.
+// A journey already past a ring opens it on load (ensureBossForge from freshSave / migrateSave), with its Journal line; in play
+// bossForgeReached (game.ts, where a section is first explored) opens it with a notice and the Journal line, once each. A journey
+// the old rule (one gate at ring 500) had already unlocked keeps every recipe: its `deep` is derived from the old flag.
 //
 // THE CARDS: one a boss material she has held or whose boss she has felled. Each shows her count, her kills of that boss (codex.kills)
 // and its recipes, grouped Cosmetic / Rounds / Trophy. The cosmetics are the existing boss skins and helmets (boss-skins.ts
@@ -31,7 +36,7 @@
 // COSMETIC_FORGED_ART): a Gilt skin for each weapon and Gilt armour (Gilt Leaf), Mason's Hod armour (Mortar Keystone) and
 // Lamplighter armour (Kite Silk); and the Hod Mortar's charge tiers (hod-mortar.ts).
 //
-// SAVE (additive at schema 14): save.bossForge = { v, unlocked, made: { recipe: n }, trophies: { id: true }, worn, coat?, mortar?,
+// SAVE (additive at schema 14): save.bossForge = { v, unlocked (tier 1), deep (tier 2), made: { recipe: n }, trophies: { id: true }, worn, coat?, mortar?,
 // ...unknown } (coat { kind, hits } or null, mortar true/false: written only once used); save.consumables.hodMortar (shells).
 // Pure rules over the save and the foe: no DOM, no randomness.
 import { BOSS_MATERIALS, BOSS_SKIN_RECIPES, craftBossSkin, recipeMissing, skinGateOpen, skinGateLabel } from './boss-skins.ts';
@@ -48,7 +53,16 @@ import { COSMETIC_FORGED_ART, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS } from './cos
 const f = Object.freeze;
 export const BOSS_FORGE = f({
   v: 1,
-  unlockRing: 500, // more than this many sections (rings) out from the Ember Refuge (Tim, 2026-12-28)
+  // The tiers (Tim, 2026-12-29), in order: past `ring` sections (rings) out from the Ember Refuge, `key` (save.bossForge) is set,
+  // the notice shows once and the Journal line `recordId` is written once. A recipe of tier n opens with tiers[n - 1].
+  tiers: f([
+    f({ ring: 250, key: 'unlocked', recordId: 'boss-forge-unlocked', journalTitle: 'The Boss Forge',
+      notice: 'Past ring 250: Sela can work boss materials now. Pack → Boss Forge, or ask her at the Ember Refuge.',
+      journal: 'You have gone more than 250 sections out from the Ember Refuge. Sela can work what the great beasts leave into trophies, special rounds, blade coatings and their cosmetics: Pack → Boss Forge, or her own forge at the Refuge. Her deeper recipes wait past ring 500.' }),
+    f({ ring: 500, key: 'deep', recordId: 'boss-forge-deep', journalTitle: 'The Boss Forge: the deeper recipes',
+      notice: 'Past ring 500: Sela\'s deeper recipes are open. The Hod Mortar, the forged mounts, and heavier rounds and coatings: Pack → Boss Forge.',
+      journal: 'You have gone more than 500 sections out from the Ember Refuge. Sela will work her deeper recipes now: the Hod Mortar and its shells, the Hodback and the Little Keel, the Ballast, Sunglass, Rime, Leafcut and Void Rounds, the Sinew Wrap and the Ember Coating.' }),
+  ]),
   maxMade: 1e6,
   bossNames: f({ unfolder: 'Unfolder', belfry: 'Wandering Belfry', hoopwarden: 'Hoopwarden', wallwright: 'Wallwright', kitefather: 'Kitefather', hitchcrown: 'Hitchcrown', voidWalker: 'Void Walker', ashenMoth: 'Ashen Moth', gnomon: 'Gnomon', lodestarKeel: 'Lodestar Keel', errata: 'Errata', stormwheel: 'Stormwheel', sidelong: 'Sidelong' }),
   commons: f({ cinderIron: 'cinder iron', lumenDust: 'lumen dust', wood: 'wood', stone: 'stone' }),
@@ -57,13 +71,11 @@ export const BOSS_FORGE = f({
   groups: f([f(['cosmetic', 'Cosmetic']), f(['rounds', 'Rounds']), f(['coating', 'Coatings']), f(['trophy', 'Trophy']), f(['item', 'Item']), f(['mount', 'Mount'])]),
   text: f({
     tab: 'Boss Forge',
-    locked: 'Sela will work these once you have gone past ring 500',
+    locked: 'Sela will work these once you have gone past ring 250',
+    tierLocked: (ring) => `Opens past ring ${ring}`,
     what: 'Here she will make trophies, special rounds, blade coatings, the Hod Mortar and the boss cosmetics from what the great beasts leave.',
     reach: (d) => `You have stood ${Math.floor(d).toLocaleString('en-US')} sections out.`,
     title: 'THE BOSS FORGE',
-    notice: 'Past ring 500: Sela can work boss materials now. Pack → Boss Forge, or ask her at the Ember Refuge.',
-    journal: 'You have gone more than 500 sections out from the Ember Refuge. Sela can work what the great beasts leave into trophies, special rounds and their cosmetics: Pack → Boss Forge, or her own forge at the Refuge.',
-    journalTitle: 'The Boss Forge',
     empty: 'Nothing for Sela to work yet. Each boss leaves a material when it falls; bring her one.',
   }),
 });
@@ -130,9 +142,10 @@ export const ROUND_TEXT = f({
 
 // RECIPES that are not the existing cosmetics: rounds, coatings, trophies, the Hod Mortar and its shells, and the Sunglass skins,
 // by id (`kind` the round kind, `makes` the rounds a batch; `coat` the coating; `skin` the cosmetic it makes; `mortar` the item,
-// `shells` a batch of shells). `later`: listed for phase 3 (the mounts); never shown or made.
-const rounds = (kind, material) => f({ group: 'rounds', kind, makes: 25, material, kills: 1, cost: f({ [material]: 1, cinderIron: 6 }) });
-const coating = (coat) => f({ group: 'coating', coat, material: COATINGS[coat].material, kills: 1, cost: f({ [COATINGS[coat].material]: 1, lumenDust: 4 }) });
+// `shells` a batch of shells). `tier`: the BOSS_FORGE.tiers entry that opens it (1 at ring 250, 2 at ring 500). `later`: listed
+// before its material is in the game; never shown or made.
+const rounds = (kind, material, tier) => f({ group: 'rounds', kind, makes: 25, material, kills: 1, tier, cost: f({ [material]: 1, cinderIron: 6 }) });
+const coating = (coat, tier) => f({ group: 'coating', coat, material: COATINGS[coat].material, kills: 1, tier, cost: f({ [COATINGS[coat].material]: 1, lumenDust: 4 }) });
 export const SUNGLASS = f({ cost: f({ gnomonGlass: 3, lumenDust: 4 }), kills: 1 }); // a Sunglass skin, one for each weapon and tool type
 export const GILT = f({ cost: f({ giltLeaf: 3, lumenDust: 4 }), kills: 1 }); // a Gilt weapon skin, one for each weapon (phase 3)
 export const ART_ARMOUR = f({ // the art armour skins (phase 3): palette and accent only
@@ -141,29 +154,29 @@ export const ART_ARMOUR = f({ // the art armour skins (phase 3): palette and acc
   lamplighter: f({ kills: 3, cost: f({ kiteSilk: 6, wood: 8, lumenDust: 4 }) }),
 });
 export const FORGE_RECIPES = f({
-  'snare-rounds': rounds('snare', 'kiteSilk'),
-  'peal-rounds': rounds('peal', 'belfryStone'),
-  ...Object.fromEntries(TROPHY_IDS.map((id) => [`trophy:${id}`, f({ group: 'trophy', trophy: id, material: BOSS_TROPHIES[id].material, kills: BOSS_TROPHIES[id].kills, cost: BOSS_TROPHIES[id].cost })])),
+  'snare-rounds': rounds('snare', 'kiteSilk', 1),
+  'peal-rounds': rounds('peal', 'belfryStone', 1),
+  ...Object.fromEntries(TROPHY_IDS.map((id) => [`trophy:${id}`, f({ group: 'trophy', trophy: id, material: BOSS_TROPHIES[id].material, kills: BOSS_TROPHIES[id].kills, tier: 1, cost: BOSS_TROPHIES[id].cost })])),
   // phase 2 (2026-12-28)
-  'crease-rounds': rounds('crease', 'netFragment'),
-  'sinew-barbs': rounds('sinew', 'sidelongSinew'),
-  'ballast-rounds': rounds('ballast', 'lodeIron'),
-  'sunglass-rounds': rounds('sunglass', 'gnomonGlass'),
-  'rime-rounds': rounds('rime', 'hailheartShard'),
-  'leafcut-rounds': rounds('leafcut', 'giltLeaf'),
-  'void-rounds': rounds('void', 'voidGlass'),
-  'silk-coating': coating('silk'),
-  'sinew-wrap': coating('sinew'),
-  'meltwater-coating': coating('meltwater'),
-  'ember-coating': coating('ember'),
-  'hod-mortar': f({ group: 'item', mortar: true, name: HOD_MORTAR.name, material: 'mortarKeystone', kills: 3, cost: f({ mortarKeystone: 6, cinderIron: 12, lumenDust: 4 }) }),
-  'hod-shells': f({ group: 'item', shells: 5, name: `${HOD_MORTAR.shell}s ×5`, material: 'mortarKeystone', kills: 3, cost: f({ cinderIron: 15, lumenDust: 5 }) }), // 3 iron and 1 dust a shell
-  ...Object.fromEntries(COSMETIC_FORGED.map((c) => [c.id, f({ group: 'cosmetic', skin: c.id, name: c.name, material: 'gnomonGlass', kills: SUNGLASS.kills, cost: SUNGLASS.cost })])),
+  'crease-rounds': rounds('crease', 'netFragment', 1),
+  'sinew-barbs': rounds('sinew', 'sidelongSinew', 1),
+  'ballast-rounds': rounds('ballast', 'lodeIron', 2),
+  'sunglass-rounds': rounds('sunglass', 'gnomonGlass', 2),
+  'rime-rounds': rounds('rime', 'hailheartShard', 2),
+  'leafcut-rounds': rounds('leafcut', 'giltLeaf', 2),
+  'void-rounds': rounds('void', 'voidGlass', 2),
+  'silk-coating': coating('silk', 1),
+  'sinew-wrap': coating('sinew', 2),
+  'meltwater-coating': coating('meltwater', 1),
+  'ember-coating': coating('ember', 2),
+  'hod-mortar': f({ group: 'item', mortar: true, name: HOD_MORTAR.name, material: 'mortarKeystone', kills: 3, tier: 2, cost: f({ mortarKeystone: 6, cinderIron: 12, lumenDust: 4 }) }),
+  'hod-shells': f({ group: 'item', shells: 5, name: `${HOD_MORTAR.shell}s ×5`, material: 'mortarKeystone', kills: 3, tier: 2, cost: f({ cinderIron: 15, lumenDust: 5 }) }), // 3 iron and 1 dust a shell
+  ...Object.fromEntries(COSMETIC_FORGED.map((c) => [c.id, f({ group: 'cosmetic', skin: c.id, name: c.name, material: 'gnomonGlass', kills: SUNGLASS.kills, tier: 1, cost: SUNGLASS.cost })])),
   // phase 3 (2026-12-29): the mounts (into the stable for good) and the art skins
-  'hodback': f({ group: 'mount', mount: 'hodback', name: 'Hodback', material: 'mortarKeystone', kills: 5, cost: f({ mortarKeystone: 12, stone: 30, cinderIron: 20, lumenDust: 6 }) }),
-  'little-keel': f({ group: 'mount', mount: 'littleKeel', name: 'Little Keel', material: 'lodeIron', kills: 4, cost: f({ lodeIron: 10, cinderIron: 20, lumenDust: 10, gnomonGlass: 2 }) }),
-  ...Object.fromEntries(COSMETIC_FORGED_ART.filter((c) => c.type !== 'armour').map((c) => [c.id, f({ group: 'cosmetic', skin: c.id, name: c.name, material: 'giltLeaf', kills: GILT.kills, cost: GILT.cost })])),
-  ...Object.fromEntries(FORGE_ARMOUR_IDS.map((k) => { const L = FORGE_ARMOUR_LOOKS[k]; return [L.id, f({ group: 'cosmetic', skin: L.id, name: L.name, material: L.material, kills: ART_ARMOUR[k].kills, cost: ART_ARMOUR[k].cost })]; })),
+  'hodback': f({ group: 'mount', mount: 'hodback', name: 'Hodback', material: 'mortarKeystone', kills: 5, tier: 2, cost: f({ mortarKeystone: 12, stone: 30, cinderIron: 20, lumenDust: 6 }) }),
+  'little-keel': f({ group: 'mount', mount: 'littleKeel', name: 'Little Keel', material: 'lodeIron', kills: 4, tier: 2, cost: f({ lodeIron: 10, cinderIron: 20, lumenDust: 10, gnomonGlass: 2 }) }),
+  ...Object.fromEntries(COSMETIC_FORGED_ART.filter((c) => c.type !== 'armour').map((c) => [c.id, f({ group: 'cosmetic', skin: c.id, name: c.name, material: 'giltLeaf', kills: GILT.kills, tier: 1, cost: GILT.cost })])),
+  ...Object.fromEntries(FORGE_ARMOUR_IDS.map((k) => { const L = FORGE_ARMOUR_LOOKS[k]; return [L.id, f({ group: 'cosmetic', skin: L.id, name: L.name, material: L.material, kills: ART_ARMOUR[k].kills, tier: 1, cost: ART_ARMOUR[k].cost })]; })),
 });
 
 // ---------------------------------------------------------------- the save
@@ -172,9 +185,20 @@ const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const have = (save, k) => whole(save?.materials?.[k]);
 export const bossForgeReach = (save) => farthest(save);
 export const bossForgeOpen = (save) => save?.bossForge?.unlocked === true;
-function journalLine(save) {
-  const j = save?.narrative?.journal; if (!Array.isArray(j) || j.some((q) => q?.recordId === 'boss-forge-unlocked')) return;
-  j.push({ recordId: 'boss-forge-unlocked', instanceKey: 'record:boss-forge-unlocked', title: BOSS_FORGE.text.journalTitle, text: BOSS_FORGE.text.journal, provenance: 'original' });
+// The highest tier open to her (0 before ring 250, 1, 2): tiers open in order, so `deep` counts only with `unlocked`.
+export function bossForgeTier(save) { const F = save?.bossForge; let n = 0; for (const T of BOSS_FORGE.tiers) { if (F?.[T.key] !== true) break; n++; } return n; }
+// The tier that opens recipe `id` (the existing boss skins and helmets, and anything untagged: tier 1).
+export const recipeTier = (id) => { const t = Object.hasOwn(FORGE_RECIPES, id) ? Math.floor(Number(FORGE_RECIPES[id].tier)) : 1; return t >= 1 && t <= BOSS_FORGE.tiers.length ? t : 1; };
+// '' when recipe `id`'s tier is open to her; else the words for when it opens ("Opens past ring 500").
+export const recipeTierGate = (save, id) => { const t = recipeTier(id); return bossForgeTier(save) >= t ? '' : BOSS_FORGE.text.tierLocked(BOSS_FORGE.tiers[t - 1].ring); };
+function journalLine(save, T) {
+  const j = save?.narrative?.journal; if (!Array.isArray(j) || j.some((q) => q?.recordId === T.recordId)) return;
+  j.push({ recordId: T.recordId, instanceKey: `record:${T.recordId}`, title: T.journalTitle, text: T.journal, provenance: 'original' });
+}
+// Opens every tier up to (and including) those her reach `d` has passed, in order; returns the tiers newly opened.
+function openTiers(save, F, d) {
+  const out = []; for (const T of BOSS_FORGE.tiers) { if (!(d > T.ring)) break; if (F[T.key] !== true) { F[T.key] = true; journalLine(save, T); out.push(T); } }
+  return out;
 }
 // The record made sound (freshSave, migrateSave): unknown fields kept; trophies only known ids; worn only an owned one. A journey
 // already past the ring unlocks here (and gains its Journal line).
@@ -184,24 +208,30 @@ export function ensureBossForge(save) {
   if (plain(raw.made)) for (const k in raw.made) { const n = whole(raw.made[k]); if (n > 0 && k.length <= 64) made[k] = n; }
   if (plain(raw.trophies)) for (const id of TROPHY_IDS) if (raw.trophies[id] === true) trophies[id] = true;
   const worn = typeof raw.worn === 'string' && trophies[raw.worn] ? raw.worn : null;
-  const out = { ...raw /* unknown fields kept */, v: BOSS_FORGE.v, unlocked: raw.unlocked === true, made, trophies, worn };
+  const unlocked = raw.unlocked === true;
+  // tier 2 (2026-12-29): a journey the old rule opened (one gate, past ring 500, before `deep` was written) keeps every recipe
+  const deep = unlocked && (raw.deep === true || !('deep' in raw));
+  const out = { ...raw /* unknown fields kept */, v: BOSS_FORGE.v, unlocked, deep, made, trophies, worn };
   // phase 2, written only once used: the coating on her blade ({ kind, hits } or null) and the Hod Mortar made (true or false)
   if ('coat' in raw) { const c = raw.coat, K = plain(c) && typeof c.kind === 'string' && Object.hasOwn(COATINGS, c.kind) ? COATINGS[c.kind] : null, n = K ? whole(c.hits, K.hits) : 0; out.coat = K && n > 0 ? { ...c, kind: K.id, hits: n } : null; }
   if ('mortar' in raw) out.mortar = raw.mortar === true;
   ensureMortarShells(save);
   save.bossForge = out; ensureForgedMounts(save); // phase 3: the forged mounts in the stable made sound (one the record made and the stable lost is put back)
-  if (!out.unlocked && bossForgeReach(save) > BOSS_FORGE.unlockRing) { out.unlocked = true; save.bossForge = out; journalLine(save); }
+  if (out.deep && !('deep' in raw)) journalLine(save, BOSS_FORGE.tiers[1]); // the old-rule journey: its deeper recipes' line
+  if (!out.deep) openTiers(save, out, bossForgeReach(save));
   save.bossForge = out; return out;
 }
 const forgeOf = (save) => (plain(save.bossForge) && plain(save.bossForge.made) && plain(save.bossForge.trophies) ? save.bossForge : ensureBossForge(save));
 // The coating on her blade now ({ kind, hits }), or null.
 export function bladeCoat(save) { const c = save?.bossForge?.coat; return plain(c) && Object.hasOwn(COATINGS, c.kind) && c.hits > 0 ? c : null; }
-// A section first explored at (rx, ry) (game.ts, overworld): past the ring, the forge unlocks. Returns the notice, or null.
+// A section first explored at (rx, ry) (game.ts, overworld): past a tier's ring, that tier opens. Returns the notice (both tiers'
+// words if one step opens both), or null; each tier's notice comes once.
+const FIRST_RING = BOSS_FORGE.tiers[0].ring;
 export function bossForgeReached(save, rx, ry) {
-  if (!save || bossForgeOpen(save) || !(Math.hypot(Number(rx) || 0, Number(ry) || 0) > BOSS_FORGE.unlockRing)) return null;
-  const F = forgeOf(save); if (F.unlocked) return null;
-  F.unlocked = true; journalLine(save);
-  return { title: BOSS_FORGE.text.title, detail: BOSS_FORGE.text.notice, kind: 'discovery' };
+  if (!save || save.bossForge?.deep === true) return null;
+  const d = Math.hypot(Number(rx) || 0, Number(ry) || 0); if (!(d > FIRST_RING)) return null;
+  const opened = openTiers(save, forgeOf(save), d); if (!opened.length) return null;
+  return { title: BOSS_FORGE.text.title, detail: opened.map((T) => T.notice).join(' '), kind: 'discovery' };
 }
 
 // ---------------------------------------------------------------- materials and cards
@@ -237,6 +267,7 @@ export function cardRecipes(save, k) {
     else if (R.group === 'item' && R.shells) { if (save?.bossForge?.mortar === true) out.push({ id, group: 'item', name: R.name, cost: R.cost, kills: R.kills, owned: false, gate: '', text: `${mortarShells(save)} carried (at most ${HOD_MORTAR.cap}).` }); }
     else if (R.group === 'mount') { const M = FORGE_MOUNTS[R.mount]; out.push({ id, group: 'mount', name: R.name, mount: R.mount, cost: R.cost, kills: R.kills, owned: forgedOwned(save, R.mount), gate: '', text: M.text }); }
     else if (R.group === 'cosmetic' && R.skin && (shownSkins.includes(R.skin) || ownsSkin(save, R.skin) || FORGE_ARMOUR_IDS.some((k) => FORGE_ARMOUR_LOOKS[k].id === R.skin))) out.push({ id, group: 'cosmetic', cosmetic: 'forged', name: R.name, cost: R.cost, kills: R.kills, owned: ownsSkin(save, R.skin), gate: '' }); }
+  for (const r of out) { const g = recipeTierGate(save, r.id); r.tier = recipeTier(r.id); r.tierGate = r.owned ? '' : g; } // tier 2 before ring 500: greyed out
   return out;
 }
 // The Sunglass skins a card offers now: the one for the weapon in hand's type and the one for the tool's (cosmetics.ts
@@ -253,7 +284,8 @@ export function forgeMissing(save, id) {
   if (BOSS_SKIN_RECIPES[id]) return [...(skinGateOpen(save, id) ? [] : [skinGateLabel(id)]), ...recipeMissing(save, id)];
   if (BOSS_HELMET_RECIPES[id]) return helmetRecipeMissing(save, id);
   const R = FORGE_RECIPES[id]; if (!R || !recipeShown(id)) return ['not a recipe Sela knows'];
-  const out = [], k = bossKills(save, R.material);
+  const out = [], k = bossKills(save, R.material), gate = recipeTierGate(save, id);
+  if (gate) out.push(`ring ${BOSS_FORGE.tiers[recipeTier(id) - 1].ring} passed`); // the tier first; the kill gates stay on top of it
   if (R.shells && save?.bossForge?.mortar !== true) out.push(`the ${HOD_MORTAR.name} made first`);
   if (k < R.kills) out.push(`${R.kills - k} more ${bossName(R.material)} ${R.kills - k === 1 ? 'kill' : 'kills'}`);
   return out.concat(missingOf(save, R.cost));
@@ -270,6 +302,7 @@ export function craftForge(save, id) {
   if (R.mortar && save.bossForge?.mortar === true) return { ok: false, message: `The ${name} is already yours.` };
   if (R.skin && ownsSkin(save, R.skin)) return { ok: false, message: `The ${name} is already yours.` };
   if (R.mount && forgedOwned(save, R.mount)) return { ok: false, message: `The ${name} is already in your stable.` };
+  { const gate = recipeTierGate(save, id); if (gate) return { ok: false, message: `The ${name}: ${gate}.` }; }
   if (R.shells && mortarShells(save) + R.shells > HOD_MORTAR.cap) return { ok: false, message: `You carry as many shells as you can (${HOD_MORTAR.cap}).` };
   const missing = forgeMissing(save, id); if (missing.length) return { ok: false, message: `The ${name} needs ${missing.join(', ')}.` };
   const m = (save.materials ||= {}); for (const [k, n] of Object.entries(R.cost)) m[k] = have(save, k) - n;

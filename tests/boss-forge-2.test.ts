@@ -184,7 +184,7 @@ test('Sunglass: one for each weapon and tool type, palette only, made at the for
 });
 
 // ------------------------------------------------------------------------------------------------ the forge table
-test('the forge table: laid beside Sela on load, never generated; a cold anvil before ring 500, the Boss Forge after; the Refuge digest unchanged', () => {
+test('the forge table: laid beside Sela on load, never generated; a cold anvil before ring 250 (2026-12-29; was 500), the Boss Forge after; the Refuge digest unchanged', () => {
   // the generated Refuge is byte-identical (the pinned digest of origin/main, release 1503)
   const digest = (seed: string) => createHash('sha256').update(JSON.stringify(generateRegion(seed, 0, 0, 1))).digest('hex').slice(0, 16);
   assert.equal(digest('CINDER-VERGE-47'), '577a2d6a0f2a5a8f'); assert.equal(digest('BOSS-FORGE'), 'f32c24bd864cd8ee');
@@ -195,7 +195,7 @@ test('the forge table: laid beside Sela on load, never generated; a cold anvil b
   const tables = g.map.objects.filter((o: any) => o.kind === FORGE_TABLE.kind); assert.equal(tables.length, 1);
   const T = tables[0], sela = g.map.objects.find((o: any) => o.id === 'keeper-sela'); assert.ok(Math.hypot(T.x - sela.x, T.y - sela.y) <= FORGE_TABLE.besideSela);
   assert.equal(layForgeTable(g.map, 0, 0), null, 'once'); assert.equal(layForgeTable({ tiles: [{}], objects: [] }, 1, 0), null, 'only the Refuge');
-  const s = g.save; assert.deepEqual(validActions(T, s), ['inspect']); assert.match(applyInteraction(T, 'inspect', s).message, /cold anvil.*ring 500.*sections out/);
+  const s = g.save; assert.deepEqual(validActions(T, s), ['inspect']); assert.match(applyInteraction(T, 'inspect', s).message, /cold anvil.*ring 250.*sections out/);
   assert.equal(applyInteraction(T, 'bossforge', s).ok, false, 'no forge before the unlock');
   s.explored['400,320'] = true; ensureBossForge(s); assert.deepEqual(validActions(T, s), ['bossforge', 'inspect']);
   const r = applyInteraction(T, 'bossforge', s); assert.equal(r.ok, true); assert.equal(r.transition, 'bossforge'); assert.equal(forgeTableText(s), FORGE_TABLE.lit);

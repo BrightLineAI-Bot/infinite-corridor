@@ -5447,7 +5447,7 @@ export class Game {
           );
     }
     { const key = `${this.rx},${this.ry}`, first = area === "overworld" && (!this.save.explored[key] || this.save.worldSteward?.lastSection == null); // the steward counts a section's systems on its first visit only (QA soak, 2026-12-11: a reload or launch counted them again); the explored record is the visit record
-      if (area === "overworld") { if (!this.save.explored[key]) beastRotationSection(this.save); /* the rotation (world-beasts.ts POOL.rotation) counts new sections */ this.save.explored[key] = true; { const u = bossForgeReached(this.save, this.rx, this.ry); if (u) (this.questNotices ||= []).push(u); } /* the Boss Forge opens past ring 500 (boss-forge.ts) */ } recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
+      if (area === "overworld") { if (!this.save.explored[key]) beastRotationSection(this.save); /* the rotation (world-beasts.ts POOL.rotation) counts new sections */ this.save.explored[key] = true; { const u = bossForgeReached(this.save, this.rx, this.ry); if (u) (this.questNotices ||= []).push(u); } /* the Boss Forge opens past ring 250, its deeper recipes past 500 (boss-forge.ts BOSS_FORGE.tiers) */ } recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
     this.placeCaches(); // world caches (world.ts WORLD_CACHES): last, over the place as loaded; new ground and new crossings only
     this.placeHatchRescue(); // the hatchling's rescue site (hatchling.ts): the pen and its guards, over the place as loaded
     calcinePlace(this); // the Calcine's outer quests (calcine-run.ts): the chain's beginning on arrival, the Tithe-Wagon, the sluice, the Saggars

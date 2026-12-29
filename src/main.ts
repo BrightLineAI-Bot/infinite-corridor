@@ -3295,7 +3295,7 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
         dig: "Dig",
         trade: "Trade",
         retrain: `Retrain stats (${STAT_RESPEC.marks} marks)`, // release 347
-        bossforge: "Boss Forge", // boss-forge.ts: Sela's, past ring 500
+        bossforge: "Boss Forge", // boss-forge.ts: Sela's, past ring 250
         reshape: `Change Wayfarer to ${wayfarerBody(save)==="female"?"male":"female"} (${BODY_SWAP.marks} marks)`, // Tim 2026-11-28
         enter: "Enter",
         transit: "Transit", // the Pentagon's finale: its dais
@@ -3346,7 +3346,7 @@ function performInteraction(id, action) {
     return;
   }
   if(action==='upgrade'&&result?.ok){openForge();return}
-  if(action==='bossforge'&&result?.ok){openBossForge();return} // the Boss Forge (boss-forge.ts): Sela's action past ring 500
+  if(action==='bossforge'&&result?.ok){openBossForge();return} // the Boss Forge (boss-forge.ts): Sela's action past ring 250
   if(result?.smithy){game.smithyRequested=null;openSmithy(result.message);return} // release 395
   if(result?.kitchen){game.kitchenRequested=null;kitchenPick=[];openKitchen(id,result.message);return} // release 447
   if(action==='attune'&&result?.ok){openSkills(!!result.shrine);return}
