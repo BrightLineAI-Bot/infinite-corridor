@@ -99,6 +99,18 @@ export function ensureRampartStaff(save){
   save.rampartStaff={...raw,v:1,unlocked:raw.unlocked===true,forged:n(raw.forged),find:nunchakuFindRecord(raw.find),clampUnlocked:raw.clampUnlocked===true,clampForged:n(raw.clampForged),clampFind:nunchakuFindRecord(raw.clampFind),canticles:Math.max(0,Math.min(15,Math.floor(Number(raw.canticles)||0)))};
   return save.rampartStaff;
 }
+// Two Infinities (twin-arms.ts, Tim 2026-12-29): save.twinArms = { v: 1, owned, weapon } (additive at schema 14; types.ts freshSave
+// and migrateSave). `owned`: the Infinite Trio's reward, granted once (game.ts infiniteTrioComplete); `weapon`: the second weapon, a
+// primary kept out of the pack (as save.presetGear holds a preset's), or null. Unknown fields kept, idempotent; a later version kept as
+// it is; a weapon that is not a primary item is dropped. Here (as ensureNunchaku) so types.ts needs nothing of the runtime.
+export function ensureTwinArms(save){
+  if(!save||typeof save!=='object')return null;
+  const raw=nunPlain(save.twinArms)?save.twinArms:{};
+  if(Number.isInteger(raw.v)&&raw.v>1){save.twinArms=raw;return raw;}
+  const w=nunPlain(raw.weapon)&&raw.weapon.slot==='primary'?normalizeItemUpgrade(raw.weapon):null;
+  save.twinArms={...raw,v:1,owned:raw.owned===true,weapon:w};
+  return save.twinArms;
+}
 // The Architect's Compass (architects-compass.ts, Tim 2026-12-12): identity and its durable find/forge record only (as the Greatbow's).
 export const COMPASS_NAME="Architect's Compass";
 export const COMPASS_ITEM=Object.freeze({name:COMPASS_NAME,key:'primary-architects-compass',property:'stone'});

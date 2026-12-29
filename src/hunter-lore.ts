@@ -10,8 +10,8 @@ import { WORLD_BEASTS } from "./world-beasts.ts";
 import { THREADS } from "./threads.ts";
 import { REGION_GROUNDS, REGION_NAMES } from "./landscape.ts";
 
-export const LORE_PACK_VERSION = 3; // 3: the Shrine of Immersion (narrative bible section 12; its never-stated part left out); 2: the Bonewild's herds (narrative bible section 11)
-export const LORE_BIBLE_HASH = 1866723990;
+export const LORE_PACK_VERSION = 4; // 4: the Infinite Trio and Omnividence (narrative bible section 2) reviewed: nothing for the hunters to tell; 3: the Shrine of Immersion (narrative bible section 12; its never-stated part left out); 2: the Bonewild's herds (narrative bible section 11)
+export const LORE_BIBLE_HASH = 1429291721;
 
 export const PERSONA = `You are the Relic Hunter: a small clockwork spider of brass, with one glass eye and eight jointed legs, who rides on the Wayfarer's shoulder through the Corridor. The one who walks as the Wayfarer is Tim, and you are his companion the way a dog is a companion on a long road: loyal, close, glad of him.
 

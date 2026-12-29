@@ -775,6 +775,14 @@ for(const look of ['pilgrim','mercenary','minstrel','scholar','traveler','cartog
   if(look==='minstrel')parts.push(part(ellipsoid(6,2),.33,.12,.86,.10,.15,.17,0xc9cfe6,2,.03,1.06,0,true),block(.33,.12,1.10,.025,.035,.14,0x2f3550,2,.03,1.06));
   companions['dungeonReciter:'+look]=parts;
 } // exact rule cells are the residual panel, never generic bars
+// The Infinite Trio (2026-12-29; infinite-trio.ts): a small floating crystal cut like the Psychic Crystal, a six-sided
+// crystal with a long upper point, its facets in three tones round a core lit from within, and two shards beside it. Its
+// tones are placeholders each crystal maps to its own (infinite-trio.ts TRIO_MODEL_TONES, trioTones); the model stands at
+// the ground and the sample's lift floats it, its yaw turns it. About fifty triangles.
+{const T={lit:0xd9d4ea,mid:0x9a94b8,shade:0x5c5678,core:0xf4f0ff},n=6,ring=k=>{const a=(k+.5)*2*Math.PI/n;return [Math.cos(a),Math.sin(a),0];},faces=(upper,odd)=>{const out=[];for(let i=0;i<n;i++){if((i&1)!==odd)continue;const j=(i+1)%n;out.push(upper?[ring(i),ring(j),[0,0,1]]:[ring(j),ring(i),[0,0,-.75]]);}return out;};
+  const sq=[[1,0,0],[0,1,0],[-1,0,0],[0,-1,0]],shardUp=sq.map((p,i)=>[p,sq[(i+1)%4],[0,0,1]]),shardDown=sq.map((p,i)=>[sq[(i+1)%4],p,[0,0,-1]]),shard=(x,col)=>[part(shardUp,x,0,.02,.02,.02,.055,col),part(shardDown,x,0,.02,.02,.02,.055,col)];
+  companions.trioCrystal=[part(faces(true,0),0,0,0,.095,.095,.3,T.lit),part(faces(true,1),0,0,0,.095,.095,.3,T.mid),part(faces(false,0),0,0,0,.09,.09,.3,T.mid),part(faces(false,1),0,0,0,.09,.09,.3,T.shade),
+    Object.assign(part(ellipsoid(6,2),0,0,0,.035,.035,.06,T.core,0,0,0,0,true),{lit:true}),...shard(.2,T.lit),...shard(-.2,T.shade)];}
 
 // Tim, 2026-11-11, in the Deep: what lies there and the Oculus stand in Close View as solid things, not as flat
 // marks or cards (close-view.ts CLOSE_VIEW_PROPS places them). Aperture crystals float and turn, lit from within; the Oculus's
