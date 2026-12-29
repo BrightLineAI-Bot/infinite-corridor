@@ -3,10 +3,11 @@
 // pride (the lionesses) share the body, smaller, with a red lioness head and the void on them always.
 // The look (Tim, 2026-12-29: "threatening and beautiful", not cartoonish): a heavy, muscled lion drawn with one key light (up and ahead,
 // the sun it carries) on one shading ramp (SUN_LOOK.hide): lit shoulders and chest, the haunch and belly falling into shade, a rim of
-// light along the back and down the legs' fronts, its own head's glow bouncing warm on its neck and chest. Its head is a lion's face of
-// white-hot light (SUN_FACE: brow, burning slit eyes, muzzle, a jaw that opens on the furnace inside) framed by a mane of flame-locks in
-// three layers (SUN_MANE) that wraps the neck and shoulders, trails as it moves and swells as it charges, with a corona of rays and a
-// halo behind. Thin umber outlines, not black ones; ember veins under the hide that brighten as it charges.
+// light along the back and down the legs' fronts, its own head's glow bouncing warm on its neck and chest. Its head (Tim, 2026-12-29:
+// "the face of God", too bright to see) is a lion's head shape made wholly of blinding light, with no features at all (SUN_FACE),
+// ringed by a mane of flame-locks in three layers (SUN_MANE) that wraps the neck and shoulders, trails as it moves and blazes as it
+// charges, with a halo behind. Its tail roots in the rump under the hide. Thin umber outlines, not black ones; ember veins under the
+// hide that brighten as it charges.
 // Its ground: fires, fang marks in the air, launched bite marks, small suns, standing crescents, eruptions' warning glows and bursts; its
 // darkness over everything (drawSunDark); the Nova Lion's flame from the Wayfarer; the HUD's void icon.
 // Pure drawing: it reads the pose contract (sun-titan.ts) and the pools, keeps no state, and allocates nothing per frame beyond canvas calls
@@ -71,11 +72,11 @@ export const SUN_LOOK = Object.freeze({
   form: Object.freeze(["rgba(60,22,6,0)", "rgba(60,22,6,0)", "rgba(60,22,6,.45)", "rgba(110,52,18,.25)"]), formAt: Object.freeze([0, .66, .9, 1]),
   belly: Object.freeze(["rgba(255,228,168,0)", "rgba(255,228,168,0)", "rgba(255,222,150,.3)", "rgba(255,222,150,.12)"]), bellyAt: Object.freeze([0, .45, .78, 1]),
   crease: "rgba(58,20,6,1)", sheen: "rgba(255,230,160,.78)", sheen0: "rgba(255,232,170,0)",
-  dorsal: "#8e1a10", dorsalDeep: "#5a0c08", vein: "#ff8a2a", veinDark: "#6e140c", tailTip: "#8e1a10",
+  dorsal: "#8e1a10", dorsalDeep: "#5a0c08", vein: "#ff8a2a", veinDark: "#6e140c", tailTip: "#8e1a10", tail0: "rgba(142,26,16,0)",
   paw: "#6a3415", toe: "rgba(40,14,4,1)", claw: "#f6e7c8",
-  face: Object.freeze(["#fffbea", "#ffe39a", "#f0a444", "#a84e18"]), faceAt: Object.freeze([0, .34, .72, 1]),
-  feature: "#9a4612", featureDeep: "#5e1e06", eye: "#fffff4", eyeGlow: "rgba(255,190,80,.95)", eyeGlow0: "rgba(255,120,30,0)", shade: "rgba(120,40,8,.5)", shade0: "rgba(120,40,8,0)", pad0: "rgba(255,240,200,0)",
-  nose: "#6e2a0c", mouth: "#2a0605", furnace: "rgba(255,214,120,1)", furnaceMid: "rgba(255,110,30,.9)", furnace0: "rgba(120,16,6,1)", fang: "#fff3d6",
+  glare: Object.freeze(["#ffffff", "#fffbea", "#ffeab0", "#ffc868"]), glareAt: Object.freeze([0, .4, .78, 1]), glareEdge: "#f0a040", edge: .14,
+  white: "rgba(255,255,252,1)", white0: "rgba(255,250,230,0)", whiteAt: .3, bloom: 1.5, bloomA: .3,
+  featureDeep: "#5e1e06",
   maneBack: Object.freeze(["#f8922e", "#b8321a", "#4a0a06"]), maneMid: Object.freeze(["#ffcc66", "#ea6a26", "#8e1c10"]), maneFront: Object.freeze(["#ffe8b0", "#ffad48", "#d0581e"]),
   maneMass: Object.freeze(["#ffc456", "#ec7424", "#a82a16", "#4e0c08"]), maneMassAt: Object.freeze([0, .38, .72, 1]), deadMass: Object.freeze(["#5a1e0e", "#3e140a", "#2a0c08", "#140604"]),
   halo: "rgba(255,170,70,.5)", halo0: "rgba(255,170,70,0)", core: "rgba(255,236,160,.75)", core0: "rgba(255,190,90,0)", ray: "rgba(255,236,170,.9)", ray0: "rgba(255,236,170,0)",
@@ -83,9 +84,6 @@ export const SUN_LOOK = Object.freeze({
   voidA: "rgba(14,6,22,.9)", voidB: "rgba(14,6,22,.45)", voidC: "rgba(14,6,22,.12)", voidLeg: "#1a0c22",
 });
 const LK = SUN_LOOK;
-// How far its jaw hangs open in each pose (0 shut .. 1 gaping): the read of its moves, presentation only.
-export const SUN_JAW = Object.freeze({ biteWind: .3, bite: 1, fangWind: .4, fang: .85, orbsWind: .9, orbs: .6, lashWind: .25, lash: .35, breathWind: .45, breath: 1, cometWind: .35, comet: .6,
-  pounceWind: .3, pounce: .75, land: .55, darkWind: .2, emerge: .85, eruptWind: .7, plunge: .95, hop: .2 });
 // The mane: a solid mass (`mass`, its outline about the head's point, in face units) from the crown behind the head, down the back of
 // the neck over the withers to the shoulder and in a bib before the chest, and over it flame-locks rooted round an ellipse (`center`,
 // `root` radii), swept from `from` degrees through the back `span` degrees; their lengths along that sweep (`len`, interpolated). Layers
@@ -101,19 +99,14 @@ export const SUN_MANE = Object.freeze({
   flow: Object.freeze([-.9, .44]), follow: .5, curl: .22,
   bend: .45, lag: .6, flick: .1, halo: 1.5, core: .78, low: .6,
 });
-// The face (facing right, its own unit SUN_FACE.size × u, y down, about the head's point): the skull's outline (crown, brow, the stop,
-// the nose's bridge and tip, the lip, the cheek), the lower jaw (turning about `hinge` by `open` radians fully open), the eye's
-// socket and slit (x, y, half length, half height, tilt), the nose leather, the upper and lower fangs (x, y, length).
+// The head (facing right, its own unit SUN_FACE.size × u, y down, about the head's point): its outline (crown, brow, the stop, the
+// muzzle, the cheek) and its chin, both filled with light; the glare's sphere (x, y, radius), and where its breath pours from (`mouth`).
 export const SUN_FACE = Object.freeze({
   size: 1.0,
   skull: Object.freeze([-.26, -.08, -.22, -.25, -.08, -.35, .1, -.355, .25, -.3, .32, -.225, .46, -.2, .6, -.15, .685, -.1, .715, -.02, .7, .06, .68, .13, .6, .19, .42, .205, .24, .19, .06, .21, -.14, .16, -.25, .05]),
   jaw: Object.freeze([-.04, .12, .3, .18, .54, .19, .58, .235, .5, .285, .22, .295, -.08, .22]),
-  hinge: Object.freeze([-.05, .1]), open: .6,
-  socket: Object.freeze([.22, -.17, .075, .034]), eye: Object.freeze([.228, -.172, .066, .018, -.16]),
-  brow: Object.freeze([.06, -.21, .2, -.28, .34, -.2]), bridge: Object.freeze([-.06, -.33, .2, -.33, .31, -.23, .49, -.185, .68, -.11]),
-  nose: Object.freeze([.6, -.145, .715, -.075, .705, .025, .63, .005]), lip: Object.freeze([.7, .05, .67, .15, .54, .18, .38, .2, .25, .17]),
-  cheek: Object.freeze([.02, .08, .34]), muzzle: Object.freeze([.52, .07, .16, .085]), snarl: Object.freeze([.38, -.2, .06]),
-  fangUp: Object.freeze([.56, .17, .12]), fangLow: Object.freeze([.49, .2, .09]), mouth: Object.freeze([.68, .12]),
+  glare: Object.freeze([.2, -.06, .5]),
+  mouth: Object.freeze([.68, .12]),
 });
 
 // ---------------------------------------------------------------- the body
@@ -127,17 +120,17 @@ export const SUN_FRAME = Object.freeze({
   lion: Object.freeze({
     back: [[-1.4, -1.28], [-1.36, -1.64], [-1.12, -1.9], [-.66, -1.9], [-.18, -1.86], [.28, -1.98], [.62, -2.16]],
     under: [[1.2, -1.66], [1.2, -1.18], [.94, -.86], [.42, -.88], [-.08, -1.02], [-.5, -.98], [-.88, -1.02], [-1.28, -1.06]],
-    shoulder: [.62, -1.44], hip: [-.94, -1.52], head: [1.56, -2.22], tail: [-1.3, -1.74], top: [-.42, -.2], throat: [-.08, .34],
+    shoulder: [.62, -1.44], hip: [-.94, -1.52], head: [1.56, -2.22], tail: [-1.16, -1.66], top: [-.42, -.2], throat: [-.08, .34],
     fore: [.62, .66, .16], hind: [.62, .62, .42], foreW: [.66, .46, .3, .28], hindW: [.74, .44, .24, .22], foreB: [.12, .05, .03, .08, 0, 0], hindB: [.12, .1, .1, .03, 0, 0],
-    paw: [.3, .13], tailW: [.17, .065], tailLen: 1.5, k: [1, 1],
+    paw: [.3, .13], tailW: [.34, .06], tailLen: 1.66, k: [1, 1],
     muscle: Object.freeze({ shoulder: [.62, -1.6, .46, .52], haunch: [-.86, -1.58, .5, .5] }), mass: Object.freeze({ haunch: [.86, .36, .12, .1], arm: [.5, .36, .12, .04] }),
   }),
   lioness: Object.freeze({
     back: [[-1.18, -1.2], [-1.14, -1.42], [-.96, -1.6], [-.56, -1.6], [-.14, -1.53], [.26, -1.6], [.56, -1.74]],
     under: [[.98, -1.36], [.96, -1.02], [.74, -.82], [.34, -.84], [-.06, -.94], [-.42, -.92], [-.74, -.96], [-1.08, -.98]],
-    shoulder: [.54, -1.22], hip: [-.82, -1.3], head: [1.3, -1.86], tail: [-1.12, -1.5], top: [-.16, -.12], throat: [.08, .18],
+    shoulder: [.54, -1.22], hip: [-.82, -1.3], head: [1.3, -1.86], tail: [-1.0, -1.42], top: [-.16, -.12], throat: [.08, .18],
     fore: [.52, .54, .13], hind: [.52, .5, .36], foreW: [.44, .3, .18, .18], hindW: [.54, .32, .16, .15], foreB: [.08, .03, .02, .05, 0, 0], hindB: [.09, .07, .06, .02, 0, 0],
-    paw: [.19, .09], tailW: [.12, .05], tailLen: 1.35, k: [.88, .84],
+    paw: [.19, .09], tailW: [.24, .045], tailLen: 1.48, k: [.88, .84],
     muscle: Object.freeze({ shoulder: [.55, -1.32, .36, .4], haunch: [-.76, -1.34, .4, .4] }), mass: Object.freeze({ haunch: [.66, .28, .09, .07], arm: [.38, .28, .09, .03] }),
   }),
 });
@@ -221,7 +214,7 @@ function tailShape(ctx, F, u, dy, raise, sway, dead, grow) {
   ctx.beginPath();
   for (let side = 0; side < 2; side++) for (let k = 0; k <= n; k++) { const i = side ? n - k : k, i0 = Math.max(0, i - 1), i1 = Math.min(n, i + 1);
     let dx = TAILP[i1 * 2] - TAILP[i0 * 2], ddy = TAILP[i1 * 2 + 1] - TAILP[i0 * 2 + 1]; const l = Math.hypot(dx, ddy) || 1; dx /= l; ddy /= l;
-    const w = (F.tailW[0] + (F.tailW[1] - F.tailW[0]) * i / n) / 2 + g, sg = side ? -1 : 1;
+    const w = (F.tailW[0] + (F.tailW[1] - F.tailW[0]) * Math.sqrt(i / n)) / 2 + g, sg = side ? -1 : 1; // thick out of the rump, thinning fast
     if (!side && !k) ctx.moveTo((TAILP[i * 2] - ddy * w * sg) * u, (TAILP[i * 2 + 1] + dx * w * sg) * u); else ctx.lineTo((TAILP[i * 2] - ddy * w * sg) * u, (TAILP[i * 2 + 1] + dx * w * sg) * u); }
   ctx.closePath();
 }
@@ -368,10 +361,13 @@ export function drawSunTitan(ctx, e, s, now, ox = 0, oy = 0, presentation = null
   torsoPoints(F, dy, HEAD.x, HEAD.y); ctx.beginPath(); smoothClosed(ctx, u); ctx.strokeStyle = LK.ink; ctx.lineWidth = ow * 2; ctx.stroke(); ctx.fill();
   // 2. the far legs (in shadow), the near legs (their tops under the body's hide: one seamless shape), the tail, the body
   shadeLeg(ctx, false, false, voidK, false); shadeLeg(ctx, true, false, voidK, false); shadeLeg(ctx, true, true, voidK, !lowQ); shadeLeg(ctx, false, true, voidK, !lowQ);
-  tailShape(ctx, F, u, dy, raise, sway, dead, 0); { const g = ctx.createLinearGradient(F.tail[0] * u, F.tail[1] * u, TIP.x * u, TIP.y * u); g.addColorStop(0, mixHex(LK.hide[2], LK.voidLeg, voidK * .5)); g.addColorStop(.6, mixHex(LK.hide[3], LK.voidLeg, voidK * .5)); g.addColorStop(1, LK.tailTip); ctx.fillStyle = g; } ctx.fill();
-  torsoPoints(F, dy, HEAD.x, HEAD.y); ctx.beginPath(); smoothClosed(ctx, u);
   const H = LK.hide, bodyG = ctx.createLinearGradient((F.under[0][0] - .1) * u, (F.back[6][1] + dy - .2) * u, (F.back[0][0] + .1) * u, (F.under[6][1] + dy) * u);
-  bodyG.addColorStop(0, H[0]); bodyG.addColorStop(.22, H[1]); bodyG.addColorStop(.58, H[2]); bodyG.addColorStop(1, H[3]); ctx.fillStyle = bodyG; ctx.fill();
+  bodyG.addColorStop(0, H[0]); bodyG.addColorStop(.22, H[1]); bodyG.addColorStop(.58, H[2]); bodyG.addColorStop(1, H[3]);
+  // the tail: rooted in the rump under the hide, in the body's own gradient (no seam), reddening toward its burning tip
+  tailShape(ctx, F, u, dy, raise, sway, dead, 0); ctx.fillStyle = bodyG; ctx.fill();
+  { const g = ctx.createLinearGradient(F.tail[0] * u, F.tail[1] * u, TIP.x * u, TIP.y * u); g.addColorStop(0, LK.tail0); g.addColorStop(.45, LK.tail0); g.addColorStop(1, LK.tailTip); ctx.fillStyle = g; } ctx.fill();
+  if (voidK > 0) { ctx.globalAlpha = al * voidK * .5; ctx.fillStyle = LK.voidLeg; ctx.fill(); ctx.globalAlpha = al; }
+  torsoPoints(F, dy, HEAD.x, HEAD.y); ctx.beginPath(); smoothClosed(ctx, u); ctx.fillStyle = bodyG; ctx.fill();
   ctx.save(); ctx.clip();
   bodyDetail(ctx, F, u, dy, voidK, glow, lioness, lowQ, al);
   if (!lioness && !lowQ) { // its own head's light, warm on its neck, chest and shoulder
@@ -395,8 +391,8 @@ export function drawSunTitan(ctx, e, s, now, ox = 0, oy = 0, presentation = null
   ctx.restore();
   // the lion's head: its face of light in its mane (placed by the body's frame, turned with it)
   if (!lioness) { const c = Math.cos(rot), sn = Math.sin(rot), lx = f * HEAD.x * u, ly = HEAD.y * u, hxW = gx + lx * c - ly * sn, hyW = gy - air + lx * sn + ly * c;
-    const jaw = dead ? .2 : (SUN_JAW[e.sunPose] || 0), tilt = dead ? .35 : Math.max(-.3, Math.min(.35, pose.hy * .24 + pose.hx * .05));
-    drawSolarHead(ctx, hxW, hyW, f, rot, u, pose.head, dead ? 0 : glow, jaw, tilt, t, fade * (1 - comet), voidK, dead, reduce, lowQ, move, inAir, sway);
+    const tilt = dead ? .35 : Math.max(-.3, Math.min(.35, pose.hy * .24 + pose.hx * .05));
+    drawSolarHead(ctx, hxW, hyW, f, rot, u, pose.head, dead ? 0 : glow, tilt, t, fade * (1 - comet), voidK, dead, reduce, lowQ, move, inAir, sway);
     if (!dead && e.sunPose === "breath") drawBreathStream(ctx, e, MOUTH.x, MOUTH.y, s, t, fade); }
   if (e.hitFlash > 0 && !dead) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(.35, e.hitFlash * 2) * fade; ctx.fillStyle = "#fff6ea"; ctx.beginPath(); ctx.ellipse(gx, gy - air - 1.5 * u, S.len * .55 * u, .55 * u, 0, 0, TAU); ctx.fill(); ctx.restore(); }
   return true;
@@ -443,13 +439,9 @@ function maneLayer(ctx, hu, n, off, cx, cy, rx, ry, from, span, lenL, lenK, w, b
 }
 // A layer shaded by the key light: lit at its top and front, falling to its ramp's dark at the bottom and back (no rings).
 function maneFill(ctx, hu, R) { const g = ctx.createLinearGradient(.25 * hu, -.6 * hu, -.75 * hu, .95 * hu); g.addColorStop(0, R[0]); g.addColorStop(.5, R[1]); g.addColorStop(1, R[2]); ctx.fillStyle = g; ctx.fill(); }
-// The jaw's points turned open about the hinge, into PTS (face units).
-function jawPoints(ja) { const J = SUN_FACE.jaw, h = SUN_FACE.hinge, c = Math.cos(ja), s = Math.sin(ja); NPT = 0; for (let i = 0; i < J.length; i += 2) { const x = J[i] - h[0], y = J[i + 1] - h[1]; push(h[0] + x * c - y * s, h[1] + x * s + y * c); } }
-function rotX(x, y, ja) { const h = SUN_FACE.hinge; return h[0] + (x - h[0]) * Math.cos(ja) - (y - h[1]) * Math.sin(ja); }
-function rotY(x, y, ja) { const h = SUN_FACE.hinge; return h[1] + (x - h[0]) * Math.sin(ja) + (y - h[1]) * Math.cos(ja); }
 // The head at (x, y) in the world, facing `f`, turned `rot` with the body and tilted `tilt`; `size` the pose's head (charging swells the
-// mane), `glow` its charge, `jaw` how open. Fallen: the sun gone ember-dark at full size (its disc on the ground), the face charcoal.
-function drawSolarHead(ctx, x, y, f, rot, u, size, glow, jaw, tilt, t, alpha, voidK, dead, reduce, lowQ, move, inAir, sway) {
+// mane), `glow` its charge. Fallen: the sun gone ember-dark at full size (its disc on the ground), the face charcoal.
+function drawSolarHead(ctx, x, y, f, rot, u, size, glow, tilt, t, alpha, voidK, dead, reduce, lowQ, move, inAir, sway) {
   if (!(alpha > 0)) { MOUTH.x = x; MOUTH.y = y; return; }
   const M = SUN_MANE, FC = SUN_FACE, hu = u * FC.size * (1 + (size - 1) * .25), mk = (dead ? .55 : 1) * (.9 + .12 * (size - 1) * 2 + .18 * Math.min(1, glow)), cx = M.center[0], cy = M.center[1];
   const bend = M.bend + (dead ? .4 : M.lag * move + (inAir ? .35 : 0)), flick = reduce || dead ? 0 : M.flick, tt = reduce ? 0 : t;
@@ -476,41 +468,20 @@ function drawSolarHead(ctx, x, y, f, rot, u, size, glow, jaw, tilt, t, alpha, vo
     maneLayer(ctx, hu, n, L.off, cx, cy, M.root[0] * L.root, M.root[1] * L.root, M.from, M.span, L.len, mk, L.w, bend, tt, flick, false, false);
     maneFill(ctx, hu, dead ? LK.deadMane : li ? LK.maneMid : LK.maneBack);
     if (li === 1 && !lowQ && !dead) { maneLayer(ctx, hu, n, L.off, cx, cy, M.root[0] * L.root, M.root[1] * L.root, M.from, M.span, L.len, mk, L.w, bend, tt, flick, false, true); ctx.strokeStyle = LK.rim; ctx.lineWidth = Math.max(.7, hu * .014); ctx.globalAlpha = alpha * .16; ctx.stroke(); ctx.globalAlpha = alpha; } }
-  // the face: the jaw (and the furnace in the open mouth), the ear, the skull
-  const ja = jaw * FC.open, R = dead ? LK.dead : LK.face, lw = Math.max(.8, hu * .028);
-  if (ja > .04) { const m = FC.mouth; ctx.beginPath(); ctx.moveTo(FC.hinge[0] * hu, FC.hinge[1] * hu); ctx.lineTo(.1 * hu, .17 * hu); ctx.lineTo(m[0] * hu, m[1] * hu); ctx.lineTo(rotX(.49, .2, ja) * hu, rotY(.49, .2, ja) * hu); ctx.lineTo(rotX(.2, .17, ja) * hu, rotY(.2, .17, ja) * hu); ctx.closePath();
-    const g = ctx.createRadialGradient(.12 * hu, .16 * hu, .02 * hu, .2 * hu, .18 * hu, .45 * hu); g.addColorStop(0, dead ? LK.mouth : LK.furnace); g.addColorStop(.45, dead ? LK.mouth : LK.furnaceMid); g.addColorStop(1, dead ? LK.mouth : LK.furnace0); ctx.fillStyle = g; ctx.fill(); }
-  jawPoints(ja); ctx.beginPath(); smoothClosed(ctx, hu); ctx.strokeStyle = LK.featureDeep; ctx.lineWidth = lw * 1.4; ctx.globalAlpha = alpha * .7; ctx.stroke(); ctx.globalAlpha = alpha;
-  { const g = ctx.createLinearGradient(0, .1 * hu, 0, .34 * hu); g.addColorStop(0, R[2]); g.addColorStop(1, R[3]); ctx.fillStyle = g; } ctx.fill();
-  if (ja > .04) { const F2 = FC.fangLow, bx = rotX(F2[0], F2[1], ja), by = rotY(F2[0], F2[1], ja); ctx.fillStyle = dead ? LK.dead[0] : LK.fang; ctx.beginPath(); ctx.moveTo((bx - .025) * hu, by * hu); ctx.lineTo((bx + .005) * hu, (by - F2[2] * Math.min(1, jaw * 1.5)) * hu); ctx.lineTo((bx + .03) * hu, by * hu); ctx.closePath(); ctx.fill(); }
+  // the face, hidden in its own light (Tim, 2026-12-29: "the face of God: so bright you can't see it"): a lion's head shape (brow,
+  // muzzle, cheek, chin) made wholly of blinding light, ringed by the flame mane, and no features at all: no eyes, nose, snarl, teeth or
+  // mouth, even when it strikes (its attacks read in the glare flaring and the mane blazing). Fallen, the light is out: an ember-dark head.
+  const R = dead ? LK.dead : LK.glare, lw = Math.max(.8, hu * .028);
+  NPT = 0; for (let i = 0; i < FC.jaw.length; i += 2) push(FC.jaw[i], FC.jaw[i + 1]); ctx.beginPath(); smoothClosed(ctx, hu); { const g = ctx.createLinearGradient(0, .1 * hu, 0, .34 * hu); g.addColorStop(0, R[1]); g.addColorStop(1, R[3]); ctx.fillStyle = g; } ctx.fill();
   NPT = 0; for (let i = 0; i < FC.skull.length; i += 2) push(FC.skull[i], FC.skull[i + 1]);
-  ctx.beginPath(); smoothClosed(ctx, hu); ctx.strokeStyle = LK.feature; ctx.lineWidth = lw * 1.6; ctx.globalAlpha = alpha * .75; ctx.stroke(); ctx.globalAlpha = alpha;
-  { const g = ctx.createRadialGradient(.2 * hu, -.2 * hu, .02 * hu, .2 * hu, -.12 * hu, .55 * hu); for (let i = 0; i < 4; i++) g.addColorStop(LK.faceAt[i], R[i]); ctx.fillStyle = g; } ctx.fill();
-  if (!dead) { ctx.save(); ctx.clip(); const g = ctx.createRadialGradient(.24 * hu, -.16 * hu, .05 * hu, .24 * hu, -.16 * hu, .4 * hu); g.addColorStop(0, LK.core); g.addColorStop(1, LK.core0);
-    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = alpha * (.12 + .7 * Math.max(0, Math.min(1, glow) - .45)); ctx.fillStyle = g; ctx.fillRect(-.2 * hu, -.6 * hu, .9 * hu, .9 * hu); ctx.restore(); ctx.globalAlpha = alpha;
-    NPT = 0; for (let i = 0; i < FC.skull.length; i += 2) push(FC.skull[i], FC.skull[i + 1]); ctx.beginPath(); smoothClosed(ctx, hu); }
-  // its features, inside the skull: the cheek turning from the light, the muzzle's pad, the heavy brow over the socket, the light down its
-  // brow and bridge, the nose leather, the lip, the snarl on its bridge
-  ctx.save(); ctx.clip(); ctx.lineCap = "round";
-  const so = FC.socket, ey = FC.eye, ch = FC.cheek, mz = FC.muzzle, B = FC.brow, BR = FC.bridge, N = FC.nose, LP = FC.lip, SN = FC.snarl;
-  if (!lowQ) { const g = ctx.createRadialGradient(ch[0] * hu, ch[1] * hu, .02 * hu, ch[0] * hu, ch[1] * hu, ch[2] * hu); g.addColorStop(0, LK.shade); g.addColorStop(1, LK.shade0); ctx.fillStyle = g; ctx.fillRect((ch[0] - ch[2]) * hu, (ch[1] - ch[2]) * hu, ch[2] * 2 * hu, ch[2] * 2 * hu); }
-  if (!lowQ) { const g = ctx.createRadialGradient((mz[0] - .02) * hu, (mz[1] - .03) * hu, .01 * hu, mz[0] * hu, mz[1] * hu, mz[2] * hu); g.addColorStop(0, R[0]); g.addColorStop(1, LK.pad0); ctx.globalAlpha = alpha * .55; ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(mz[0] * hu, mz[1] * hu, mz[2] * hu, mz[3] * hu, 0, 0, TAU); ctx.fill(); }
-  ctx.globalAlpha = alpha * .9; ctx.fillStyle = LK.featureDeep; ctx.beginPath(); ctx.ellipse(so[0] * hu, so[1] * hu, so[2] * hu, so[3] * hu, ey[4], 0, TAU); ctx.fill(); // the socket
-  ctx.globalAlpha = alpha * .7; ctx.strokeStyle = LK.featureDeep; ctx.lineWidth = lw * 1.8; ctx.beginPath(); ctx.moveTo(B[0] * hu, B[1] * hu); ctx.quadraticCurveTo(B[2] * hu, B[3] * hu, B[4] * hu, B[5] * hu); ctx.stroke(); // the brow's heavy ridge
-  ctx.globalAlpha = alpha * (dead ? .25 : .8); ctx.strokeStyle = dead ? LK.dead[0] : LK.rim; ctx.lineWidth = lw * 1.5; ctx.beginPath(); ctx.moveTo(BR[0] * hu, BR[1] * hu); ctx.quadraticCurveTo(BR[2] * hu, BR[3] * hu, BR[4] * hu, BR[5] * hu); ctx.quadraticCurveTo(BR[6] * hu, BR[7] * hu, BR[8] * hu, BR[9] * hu); ctx.stroke(); // the light down its brow and bridge
-  ctx.globalAlpha = alpha; ctx.fillStyle = dead ? LK.dead[3] : LK.nose; ctx.beginPath(); ctx.moveTo(N[0] * hu, N[1] * hu); ctx.quadraticCurveTo(N[2] * hu, N[3] * hu, N[4] * hu, N[5] * hu); ctx.lineTo(N[6] * hu, N[7] * hu); ctx.closePath(); ctx.fill(); // the nose
-  ctx.strokeStyle = LK.featureDeep; ctx.lineWidth = lw * 1.3; ctx.globalAlpha = alpha * .9; ctx.beginPath(); ctx.moveTo(LP[0] * hu, LP[1] * hu); ctx.quadraticCurveTo(LP[2] * hu, LP[3] * hu, LP[4] * hu, LP[5] * hu); ctx.quadraticCurveTo(LP[6] * hu, LP[7] * hu, LP[8] * hu, LP[9] * hu); ctx.stroke(); // the lip
-  const snarl = Math.max(.2, jaw); ctx.lineWidth = lw; ctx.globalAlpha = alpha * .55 * snarl; ctx.beginPath(); for (let i = 0; i < 3; i++) { const x0 = SN[0] + i * SN[2]; ctx.moveTo(x0 * hu, (SN[1] + i * .012) * hu); ctx.quadraticCurveTo((x0 + .03) * hu, (SN[1] + .04 + i * .01) * hu, (x0 + .012) * hu, (SN[1] + .08 + i * .012) * hu); } ctx.stroke(); // the snarl
-  ctx.restore(); ctx.globalAlpha = alpha;
-  // the eye: a burning slit deep under the brow (shut, fallen)
-  if (!dead) { const ex = ey[0] * hu, eyy = ey[1] * hu, a = ey[4], c = Math.cos(a), s2 = Math.sin(a), L = ey[2] * hu, H = ey[3] * hu * (.8 + .5 * Math.min(1, glow));
-    if (!lowQ) { const r = (.05 + .08 * Math.min(1, glow)) * hu, g = ctx.createRadialGradient(ex, eyy, .005 * hu, ex, eyy, r); g.addColorStop(0, LK.eyeGlow); g.addColorStop(1, LK.eyeGlow0); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = alpha * (.5 + .5 * Math.min(1, glow)); ctx.fillStyle = g; ctx.fillRect(ex - r, eyy - r, r * 2, r * 2); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = alpha; }
-    ctx.fillStyle = LK.eye; ctx.beginPath(); ctx.moveTo(ex - c * L, eyy - s2 * L); ctx.quadraticCurveTo(ex - s2 * H * 2, eyy + c * H * 2 - H * .4, ex + c * L, eyy + s2 * L); ctx.quadraticCurveTo(ex + s2 * H * 2, eyy - c * H * 2, ex - c * L, eyy - s2 * L); ctx.closePath(); ctx.fill(); }
-  else { ctx.strokeStyle = LK.deadEmber; ctx.globalAlpha = alpha * .6; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo((ey[0] - ey[2]) * hu, ey[1] * hu); ctx.lineTo((ey[0] + ey[2]) * hu, (ey[1] - .02) * hu); ctx.stroke(); ctx.globalAlpha = alpha; }
-  // the upper fang over the lip
-  if (ja > .04) { const F1 = FC.fangUp; ctx.fillStyle = dead ? LK.dead[0] : LK.fang; ctx.beginPath(); ctx.moveTo((F1[0] - .03) * hu, (F1[1] - .01) * hu); ctx.lineTo((F1[0] - .005) * hu, (F1[1] + F1[2] * Math.min(1, jaw * 1.4)) * hu); ctx.lineTo((F1[0] + .025) * hu, (F1[1] - .01) * hu); ctx.closePath(); ctx.fill(); }
-  // blinding as it charges: the face whitening
-  if (glow > .65 && !dead) { NPT = 0; for (let i = 0; i < FC.skull.length; i += 2) push(FC.skull[i], FC.skull[i + 1]); ctx.beginPath(); smoothClosed(ctx, hu); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = alpha * Math.min(.55, (glow - .65) * 1.1); ctx.fillStyle = LK.face[1]; ctx.fill(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = alpha; }
+  ctx.beginPath(); smoothClosed(ctx, hu); ctx.strokeStyle = dead ? LK.featureDeep : LK.glareEdge; ctx.lineWidth = lw * 1.4; ctx.globalAlpha = alpha * (dead ? .7 : LK.edge); ctx.stroke(); ctx.globalAlpha = alpha;
+  { const g = ctx.createRadialGradient(.22 * hu, -.1 * hu, .02 * hu, .2 * hu, -.06 * hu, .6 * hu); for (let i = 0; i < 4; i++) g.addColorStop(LK.glareAt[i], R[i]); ctx.fillStyle = g; } ctx.fill();
+  // the glare: the head's own shape burns white from within (clipped to it, so the lion's head is the bright shape), and a bloom of light
+  // spills round it, flaring as it charges
+  if (!dead) { const G = FC.glare, r = G[2] * (1 + .25 * Math.min(1, glow)) * hu, cx2 = G[0] * hu, cy2 = G[1] * hu;
+    ctx.save(); ctx.clip(); { const g = ctx.createRadialGradient(cx2, cy2, r * .05, cx2, cy2, r); g.addColorStop(0, LK.white); g.addColorStop(LK.whiteAt, LK.white); g.addColorStop(1, LK.white0); ctx.fillStyle = g; ctx.fillRect(cx2 - r, cy2 - r, r * 2, r * 2); } ctx.restore();
+    ctx.globalCompositeOperation = "lighter"; { const g = ctx.createRadialGradient(cx2, cy2, r * .3, cx2, cy2, r * LK.bloom); g.addColorStop(0, LK.core); g.addColorStop(1, LK.core0); ctx.globalAlpha = alpha * (LK.bloomA + .45 * Math.max(0, Math.min(1, glow) - .4)); ctx.fillStyle = g; ctx.fillRect(cx2 - r * LK.bloom, cy2 - r * LK.bloom, r * LK.bloom * 2, r * LK.bloom * 2); }
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = alpha; }
   // the front ruff over the face's back edge (the seam between face and mane hidden)
   { const Rf = M.ruff; maneLayer(ctx, hu, lowQ ? Math.max(5, Math.round(Rf.n * M.low)) : Rf.n, 0, Rf.center[0], Rf.center[1], Rf.root[0], Rf.root[1], Rf.from, Rf.span, Rf.len, mk, Rf.w, bend * .8, tt, flick, true, false);
     maneFill(ctx, hu, dead ? LK.deadMane : LK.maneFront); }
