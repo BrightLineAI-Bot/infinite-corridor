@@ -12,7 +12,8 @@ import { BOSS_HELMET_RECIPES } from '../src/boss-helmet-looks.ts';
 
 const journey = () => { const s: any = freshSave(); s.seed = 'FORGE-TIERS'; return s; };
 const at = (x: number, y: number) => { const s = journey(); s.explored[`${x},${y}`] = true; ensureBossForge(s); return s; };
-const TIER2 = ['hod-mortar', 'hod-shells', 'hodback', 'little-keel', 'ballast-rounds', 'sunglass-rounds', 'rime-rounds', 'leafcut-rounds', 'void-rounds', 'sinew-wrap', 'ember-coating'];
+const TIER2 = ['hod-mortar', 'hod-shells', 'hodback', 'little-keel', 'ballast-rounds', 'sunglass-rounds', 'rime-rounds', 'leafcut-rounds', 'void-rounds', 'sinew-wrap', 'ember-coating',
+  'lightspike-rounds', 'conduit-rounds', 'rot-coating', 'lynx-engine']; // (2026-12-29: the new world beasts' build-changers and the Lynx Engine, added deliberately)
 const TIER1_NAMED = ['snare-rounds', 'peal-rounds', 'crease-rounds', 'sinew-barbs', 'silk-coating', 'meltwater-coating'];
 // every material and every boss's kills, so only the tier gate stands in the way
 function rich(s: any) {

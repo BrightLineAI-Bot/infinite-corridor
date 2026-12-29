@@ -137,7 +137,7 @@ import { HOLE_DROPS, holeDrops, LAB_FOG, labFogOf, labFogLook, labFogTile, labFo
 import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.ts"; // Close View townsfolk: what a captured person's card keeps (folkCapture)
 import { closeViewYawNow } from "./close-view.ts"; // the Sidelong's edge arrows in Close View (sidelong-render.ts drawSidelongView)
 import { drawLynx, drawLynxGround, drawStarquill } from "./lumen-lynx-render.ts"; // Lumenlynx (2026-12-29): its body, its ground, its Echo's quills
-import { drawKaiju, drawKaijuGround, drawConduitArc } from "./kaiju-render.ts"; // the Joka (2026-12-29): its body, its ground, its Echo's arcs
+import { drawKaiju, drawKaijuGround, drawTitanTread } from "./kaiju-render.ts"; // the Joka (2026-12-29): its body, its ground, its Echo's rings
 import { drawKinArrivals } from "./kaiju-kin.ts"; // the Joka on its way to its kin's fight (2026-12-29)
 import { drawSidelong, drawSidelongGround, drawSidelongView } from "./sidelong-render.ts"; // the Sidelong (2026-12-28): its body, its ground, its arrows and Lights Out over the view
 import { placeLabelDrawn, closeViewFrame, closeViewCapturing, closeViewCreatureSight, closeViewSightFade, closeViewTake, closeViewBareFloor, closeViewWorldCapture, CLOSE_VIEW_HOOKS, closeViewDoorTorchPosition, drawCloseViewLightsStd, INTERIOR_LIGHT, roomLightField, outdoorNight, closeViewLeaving, AERIAL_RINGS, aerialRingState } from "./close-view.ts"; // Close View: three hooks below, marked CLOSE VIEW
@@ -3792,7 +3792,7 @@ export function render(ctx, g, w, h, now) {
   for (const e of g.enemies) if (e.kind === "belfry" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 24)) drawBelfryGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Wandering Belfry (belfry-render.ts): its shadow, every mark, rings, stones and bolts
   for (const e of g.enemies) if (e.kind === "lodestarKeel" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 26)) drawKeelGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), player: g.player }); // the Lodestar Keel (lodestar-keel-render.ts): its shadow, the slope's streaks, every mark, boulders and thorns
   if (g._lodestone) drawLodestone(ctx, g._lodestone.flash, s); // Lodestone's pulls (its Echo)
-  if (g._conduitArc) drawConduitArc(ctx, g._conduitArc.flash, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Conduit Arc's arcs (the Joka's Echo)
+  if (g._titanTread) drawTitanTread(ctx, g._titanTread.rings, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Titan Tread's rings and dust (the Joka's Echo)
   for (const e of g.enemies) if (e.kind === "kaiju" && e.kjFx && shownInDungeon(g, e)) drawKaijuGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Joka (kaiju-render.ts): its marks, scorches, furrows, bolts, zaps, crescent, bursts and tremor dust (its beam's scorches reach far: no camera cull)
   drawKinArrivals(ctx, g, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Joka on its way to its kin's fight: its arrival spot (kaiju-kin.ts)
   for (const e of g.enemies) if (e.kind === "errata" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 20)) drawErrataGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), player: g.player, pres: g.presentation }); // the Errata (errata-render.ts): its shadow, every mark, the ink, her Mark

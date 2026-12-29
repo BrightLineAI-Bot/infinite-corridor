@@ -7,10 +7,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
 import { goldenSweep } from './world-bosses-helpers.ts';
-import { KAIJU_JOIN, KAIJU, KAIJU_ATTACKS, KAIJU_MOVES, KAIJU_PROFILE, KAIJU_POOL, KAIJU_KIND, KAIJU_ID, KAIJU_NAME, KAIJU_APERTURE, CONDUIT_ARC, CONDUIT_ARC_ECHO, CONDUIT_ARC_ECHO_ID } from '../src/kaiju.ts';
+import { KAIJU_JOIN, KAIJU, KAIJU_ATTACKS, KAIJU_MOVES, KAIJU_PROFILE, KAIJU_POOL, KAIJU_KIND, KAIJU_ID, KAIJU_NAME, KAIJU_APERTURE, TITAN_TREAD, TITAN_TREAD_ECHO, TITAN_TREAD_ECHO_ID } from '../src/kaiju.ts';
 import { kaijuRunOf, kaijuPools, resetKaijuRuntime, kaijuPoseDefaults, kaijuLive, kaijuBeam } from '../src/kaiju-moves.ts';
-import { kaijuGrabInput, kaijuLandHit, kaijuQuake, kaijuEngaged } from '../src/kaiju-hooks.ts';
-import { drawKaiju, drawKaijuGround, drawConduitArc } from '../src/kaiju-render.ts';
+import { kaijuGrabInput, kaijuQuake, kaijuEngaged, treadState, treadTremor } from '../src/kaiju-hooks.ts';
+import { drawKaiju, drawKaijuGround, drawTitanTread } from '../src/kaiju-render.ts';
 import { kaijuMesh, createKaijuTrack, sampleKaiju, KAIJU_CV, KAIJU_BONES } from '../src/close-view-beast-kaiju.ts';
 import { kaijuJoinRoll, kaijuMayJoin, kaijuKinTick, forKinArrivals, isKaijuKinHost } from '../src/kaiju-kin.ts';
 import { MONSTER_PACK, ATTACK_MODULES, packDeathFrame, foeFxLive, DEATH_SWEEP } from '../src/monster-pack.ts';
@@ -42,7 +42,7 @@ test('the catalogue: the last world-beast row (id `kaiju`, the Joka), chance 0, 
   for (const id of KAIJU_MOVES) { assert.ok(ATTACK_MODULES[id], id); assert.ok(KAIJU_ATTACKS[id].text.length > 30, id); }
   assert.ok(KAIJU_ATTACKS.kjShoulder.windup < .6 && KAIJU_ATTACKS.kjSlam.windup < .6, 'only the shoulder charge and the body slam are quick'); for (const id of KAIJU_MOVES) if (id !== 'kjShoulder' && id !== 'kjSlam') assert.ok(KAIJU_ATTACKS[id].windup >= .7, id);
   assert.equal(BOSS_THEMES.kaiju, 'furrowAndForge'); assert.ok(BESTIARY_LORE.kaiju?.met);
-  assert.equal(ECHOES[CONDUIT_ARC_ECHO_ID].name, 'Conduit Arc'); assert.equal(ECHOES[CONDUIT_ARC_ECHO_ID].cost, CONDUIT_ARC_ECHO.cost);
+  assert.equal(ECHOES[TITAN_TREAD_ECHO_ID].name, 'Titan Tread'); assert.equal(ECHOES[TITAN_TREAD_ECHO_ID].cost, TITAN_TREAD_ECHO.cost); // (2026-12-29: Titan Tread replaces Conduit Arc, edited deliberately)
   assert.deepEqual([...NEW_BEAST_KIN], ['lumenLynx', 'gnashmane', 'kaiju']); assert.ok(KAIJU_JOIN.maxKin <= 2 && KAIJU_JOIN.chance >= .35 && KAIJU_JOIN.chance <= .5);
 });
 
@@ -109,7 +109,7 @@ test('the walking tremor: each step of its walk (or turn) shakes the whole secti
 }));
 test('the tremor in the game: a light, certain share of her maximum health (never below 1); a par build in the arena for 30 s of its walking loses a bounded, non-lethal amount; the shake respects the setting; dust and rings are always drawn', () => {
   const s: any = freshSave(); s.seed = 'JOKA-QUAKE'; s.level = 30; const g: any = new Game(s, 0); g.paused = false; s.session.paused = false; g.rx = 20; g.ry = 3; g.loadArea('overworld', false);
-  const p = g.player, max = Number(s.maxHp) || p.maxHp; p.hp = max; p.invulnerableUntil = 1e12; // a dodge's window does not turn it
+  const p = g.player, max = Number(s.maxHp) || p.maxHp; p.hp = max; p.invulnerableUntil = 1e12; // a ward's window (not a dodge's i-frames: tests/beast-rewards.test.ts) does not turn it (comment edited deliberately, 2026-12-29)
   const took = kaijuQuake(g, { id: 'J' }, KAIJU.tremor.share, p.x, p.y, null); assert.equal(took, Math.max(1, Math.round(max * KAIJU.tremor.share))); assert.equal(p.invulnerableUntil, 1e12, 'it starts no hit window');
   p.hp = 2; assert.equal(kaijuQuake(g, { id: 'J' }, .5, p.x, p.y, null), 1); assert.equal(p.hp, 1); assert.equal(kaijuQuake(g, { id: 'J' }, .5, p.x, p.y, null), 0, 'never below 1'); assert.ok(g.stormCues.some((c) => c.sound === 'footApato'), 'its rumble');
   // 30 s of walking, her at the arena's far side (it never reaches her)
@@ -172,13 +172,14 @@ test('the Joka\'s kin join in the game: heard (its spot marked, the ground shaki
 });
 
 // ------------------------------------------------------------------------------------------------ the Echo
-test('Conduit Arc: every 4th hit she lands arcs to up to three foes near the one struck; without the Echo nothing', () => {
-  const hits = []; const g: any = { save: { echoes: { owned: { kaiju: true }, equipped: ['kaiju'] }, level: 20, stats: {} }, enemies: [], glyphWorld: () => ({ damage: (f, n) => hits.push([f.id, n]) }) };
-  const struck: any = { id: 'S', x: 10, y: 10, hp: 9 }; for (let i = 0; i < 5; i++) g.enemies.push({ id: `F${i}`, x: 10 + i, y: 10, hp: 9 }); g.enemies.push(struck);
-  const fired = []; for (let i = 0; i < 8; i++) fired.push(kaijuLandHit(g, struck, 5, i * 100)); assert.deepEqual(fired, [false, false, false, true, false, false, false, true]);
-  assert.equal(hits.length, 2 * CONDUIT_ARC.chain); for (const [id] of hits) { const f = g.enemies.find((q) => q.id === id); assert.ok(Math.hypot(f.x - 10, f.y - 10) <= CONDUIT_ARC.reach && id !== 'S'); }
-  assert.ok(drawConduitArc(mockCtx(), g._conduitArc.flash, 32, 750, true), 'its arcs drawn');
-  const g2: any = { save: { echoes: { owned: {}, equipped: [] } }, enemies: [...g.enemies] }; for (let i = 0; i < 8; i++) assert.equal(kaijuLandHit(g2, struck, 5, 0), false);
+// (2026-12-29: Titan Tread replaces Conduit Arc as its Echo; this test was edited deliberately. Its full rules: tests/beast-rewards.test.ts.)
+test('Titan Tread: a tremor strikes every foe in its ring (the Echo\'s own blow), pooled rings are drawn; caught up on load for a Joka slain before', () => {
+  const hits = []; const g: any = { save: { echoes: { owned: { kaiju: true }, equipped: ['kaiju'] }, level: 20, stats: {}, maxHp: 100 }, player: { x: 10, y: 10, hp: 100 }, enemies: [], artPower: () => 100, glyphWorld: () => ({ damage: (f, n) => hits.push([f.id, n]) }) };
+  for (let i = 0; i < 6; i++) g.enemies.push({ id: `F${i}`, x: 10 + i, y: 10, hp: 9 });
+  const S = treadState(g); assert.equal(S.rings.length, TITAN_TREAD.rings); treadTremor(g, S, 500);
+  assert.ok(hits.length >= 3 && hits.every(([id]) => Math.abs(g.enemies.find((q) => q.id === id).x - 10) <= TITAN_TREAD.radius + .4), 'the foes in its ring');
+  assert.equal(hits[0][1], Math.round(100 * TITAN_TREAD.share), 'its first tremor: the base share of her weapon\'s hit');
+  assert.ok(drawTitanTread(mockCtx(), S.rings, 32, 700, true), 'its ring drawn');
   const s: any = freshSave(); ensureWorldBeasts(s); s.worldBeasts.kaiju.slain = 1; grantSlainEchoes(s); assert.ok(s.echoes.owned.kaiju, 'caught up on load for a Joka slain before');
 });
 

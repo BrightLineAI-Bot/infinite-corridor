@@ -8,7 +8,7 @@
 // and kept on the host (e.jokaPlan, saved with it in the area's snapshot, so a reload resumes the same arrival at the same moment of the
 // fight). The Joka comes in two beats: `warn` s before it arrives a roar, the ground shaking and its arrival spot marked on the ground
 // (drawKinArrivals), then it is made there (a world beast tuned to her as its own hunt would be, at KAIJU_JOIN.hp of its health), roused,
-// and marked e.kinJoinOf (the host's id), e.kaijuJoin. It pays nothing (noRewards). When its kin falls, escapes or is gone it lingers,
+// and marked e.kinJoinOf (the host's id), e.kaijuJoin. It carries noRewards; felled, game.ts kinJoinerReward pays it (its Echo once, its Forge-Iron, half the bounty), once a body. When its kin falls, escapes or is gone it lingers,
 // then turns away, fading. Bounded: one Joka, never past KAIJU_JOIN.maxKin joiners or KAIJU_JOIN.maxActors creatures; nothing allocated
 // per frame while nothing arrives.
 import { hashSeed } from "./random.ts";

@@ -13,9 +13,11 @@ export const FORGE_VIEW_COLOURS = Object.freeze({
   hodback: Object.freeze({ hide: 0x7d6f60, hideDark: 0x4f453b, belly: 0xa89886, hod: 0x6b4a2c, hodRim: 0x3c2a19, trowel: 0x9aa3ac, trowelEdge: 0xe6ecf0, eye: 0xffcf6a, foot: 0x3a322b,
     plate: 0x6f665a, plateLit: 0x958a7a, barrel: 0x3d3a36, bore: 0x141210, hatch: 0x2b2622, rivet: 0xc9b89a,
     shell: 0x5a4b3a, shellLit: 0xa8936f, leg: 0x3f362e, wing: 0xe9dcbc }),
+  lynxEngine: Object.freeze({ brass: 0xb08a4a, brassLit: 0xe0c07a, brassDark: 0x6a4e26, steel: 0x5d6672, steelLit: 0x9aa6b4, steelDark: 0x2c3138, core: 0xb994ff, coreHot: 0xf0e6ff,
+    quill: 0xece4d0, quillDark: 0xb8a684, silver: 0xd6dde6, horn: 0xd8caa0, hornDark: 0x8a7a58, visor: 0xc8a6ff, pad: 0x2a2228, cradle: 0x3a3f48, cradleLit: 0x7a8494, well: 0x18161c }),
   littleKeel: Object.freeze({ stone: 0x8d8477, stoneDark: 0x5c554c, stoneLit: 0xb9b0a0, mortar: 0x4a443d, roof: 0x6e5a48, lode: 0x7fd0ff, lodeCore: 0xe8f8ff, banner: 0x9a2f2a, flame: 0xffb24a, flameCore: 0xfff1c8, well: 0x2a2622, root: 0x6a8a3a }),
 });
-const H = FORGE_VIEW_COLOURS.hodback, K = FORGE_VIEW_COLOURS.littleKeel;
+const H = FORGE_VIEW_COLOURS.hodback, K = FORGE_VIEW_COLOURS.littleKeel, LX = FORGE_VIEW_COLOURS.lynxEngine;
 const tube = (points, color, swing, px, pz, sides = 4) => part(curvedTube(points, sides), 0, 0, 0, 1, 1, 1, color, swing, px, pz);
 const lit = (p) => Object.assign(p, { lit: true }); // lit from within (close-view-gl.ts litAlpha): the lamp eyes, the lodestone, the flame
 // A flat ring (an annulus) at height z between radii r0 and r1: a rim's top.
@@ -94,6 +96,39 @@ function littleKeel(lo = false) {
     tube([[x * .8, y * .8, .34, .09], [x * 1.45, y * 1.45, .02, .075]], K.stoneDark, sw, x * .8, .34, lo ? 3 : 4)); // a heavy buttress leg, splayed (from under the floor)
   return out;
 }
+// The Lynx Engine (2026-12-29): a lean clockwork lynx, original (forge-mounts.ts). Model units (drawn at FORGE_MOUNTS.lynxEngine.size),
+// +X its heading. A long brass barrel of a body over a steel belly plate, its lumen core lit through a vent on each flank; four jointed
+// legs (hip, knee, paw) on the diagonal gait (swing ±1: the near fore with the far hind); a silver tail curling up (swing 3: it lifts and
+// sways with the walk and a strike); the neck, wedge head, violet visor (lit), tufted ears (swings 4 and 5: their sway) and two ringed
+// horn-prongs, all on the head's pivot (swing 6: the head bobs with the gait and dips on a move); a crest of white quills raked back down
+// its neck; on its back the armoured cradle she sits down in (its ring up to FORGE_MOUNTS.lynxEngine.rider.hatch at its size), a lit lip,
+// a dark well. Within 256 triangles; the Lo model (fewer sides, no crest, ears or tuft) under 0.6× of it.
+const LYNX_HEAD = Object.freeze([.6, .74]); // the head's pivot (x, z): the neck's root
+function lynxEngine(lo = false) {
+  const R = 1.05 / 1.1, out = [], s3 = 3, s4 = lo ? 3 : 4, [hx, hz] = LYNX_HEAD;
+  // four legs: hip, knee (forward on the fore, back on the hind), the paw on the ground
+  for (const [x, fore, sw] of [[.4, 1, 1], [-.38, 0, -1]]) for (const side of [1, -1]) { const kx = x + (fore ? .07 : -.08), w = side * sw;
+    out.push(lo ? tube([[x, .16 * side, .5, .06], [kx, .18 * side, .25, .045], [x + .02, .18 * side, .02, .04]], LX.steel, w, x, .5, s3)
+      : tube([[x, .16 * side, .52, .065], [kx, .19 * side, .26, .045], [x + .05, .18 * side, .015, .045]], side > 0 ? LX.steel : LX.steelDark, w, x, .52, 4)); }
+  out.push(
+    part(lo ? E4 : ellipsoid(7, 2), 0, 0, .56, .6, .24, .2, LX.brass, 0, 0, .56, 0, true), // the body: a long brass barrel
+    lit(block(-.3, 0, .55, .05, .243, .022, LX.core)), // the core, lit through the flank vents behind the cradle (one bar through the body, seen at each flank)
+    tube([[-.56, 0, .62, .045], [-.82, 0, .68, .035], [-.9, 0, .92, .025]], LX.silver, 3, -.56, .62, s3), // the silver tail, curling up
+    tube([[.44, 0, .62, .1], [hx + .1, 0, .8, .075]], LX.brass, 6, hx, hz, s4), // the neck
+    part(E4, .78, 0, .84, .14, .11, .095, LX.brass, 6, hx, hz), // the wedge head
+    lit(block(.86, 0, .88, .035, .1, .02, LX.visor, 6, hx, hz)), // the visor, lit
+    band(.07, .26, .3, R - .3, LX.brassDark, lo ? 5 : 8), // the cradle: an armoured cockpit set down through its back, of a piece with the chassis (her legs inside it), wide enough for her shoulders and arms
+    block(.07, 0, R - .29, .2, .2, .02, LX.well)); // its dark well, at her seated feet
+  for (const side of [1, -1]) out.push(tube([[.84, .045 * side, .92, .022], [1.02, .07 * side, 1.0, .008]], LX.horn, 6, hx, hz, s3)); // two horn-prongs forward from the brow
+  if (!lo) {
+    out.push(annulus(.21, .26, R, LX.brassLit, 8, .07)); // the cradle's lit lip
+    for (const side of [1, -1]) out.push(tube([[.72, .07 * side, .9, .03], [.7, .08 * side, 1.02, .008]], LX.steelLit, side > 0 ? 4 : 5, hx, hz, s3)); // the tufted ears
+    out.push(block(.91, 0, .8, .05, .055, .035, LX.steelLit, 6, hx, hz)); // the muzzle
+    for (let i = 0; i < 3; i++) { const x = .5 - i * .12; out.push(tube([[x, 0, .72 - i * .01, .022], [x - .12, 0, .86 - i * .02, .004]], i % 2 ? LX.quillDark : LX.quill, 0, x, .72, s3)); } // the quill crest down the neck
+    out.push(part(E4, -.9, 0, .96, .05, .05, .06, LX.silver, 3, -.56, .62)); // the tail's tuft
+  }
+  return out;
+}
 // The moves' effects (close-view.ts, each its own small model, lit, at its place for its moment; one of each drawn at most):
 //   forgeFlash   the Mortar Lob's muzzle flash, a hot star at the barrel's mouth
 //   forgeFlame   the Keel Booster's flame under the floor, flickering in length (scale)
@@ -103,10 +138,12 @@ const forgeFlash = () => [lit(part(E4, 0, 0, 0, .16, .11, .11, K.flameCore)), li
 const forgeFlame = () => [lit(part(verticalLoft([[0, .11, 0], [0, .0, -.42]], 5), 0, 0, 0, 1, 1, 1, K.flame)), lit(part(verticalLoft([[0, .05, -.02], [0, 0, -.24]], 4), 0, 0, 0, 1, 1, 1, K.flameCore))];
 const forgeGlow = () => [lit(part(E4, 0, 0, 0, .13, .13, .13, K.lode))];
 const forgeDust = () => [annulus(.7, 1, .02, K.stoneLit, 10)];
-export const FORGE_MOUNT_MODELS = Object.freeze({ hodback: hodback(), hodbackLo: hodback(true), hodbackOpen: hodback(false, true), hodbackWing0: hodbackWing(HODBACK_WINGS.frames[0]), hodbackWing1: hodbackWing(HODBACK_WINGS.frames[1]), hodbackWing2: hodbackWing(HODBACK_WINGS.frames[2]), littleKeel: littleKeel(), littleKeelLo: littleKeel(true), forgeFlash: forgeFlash(), forgeFlame: forgeFlame(), forgeGlow: forgeGlow(), forgeDust: forgeDust() });
+const forgeSpike = () => [lit(part(verticalLoft([[0, .07, 0], [0, 0, .5]], 4), 0, 0, 0, 1, 1, 1, LX.coreHot)), lit(part(verticalLoft([[0, .12, 0], [0, 0, .28]], 4), 0, 0, 0, 1, 1, 1, LX.core))]; // a spike of light (the Lightspike Volley, at the cradle's front)
+const forgeQuills = () => { const out = []; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c = Math.cos(a), sn = Math.sin(a); out.push(tube([[c * .25, sn * .25, .05, .02], [c * .9, sn * .9, .14, .004]], i % 2 ? LX.quillDark : LX.quill, 0, 0, 0, 3)); } return out; }; // the Quill Shake's ring of quills, flying out
+export const FORGE_MOUNT_MODELS = Object.freeze({ hodback: hodback(), hodbackLo: hodback(true), hodbackOpen: hodback(false, true), hodbackWing0: hodbackWing(HODBACK_WINGS.frames[0]), hodbackWing1: hodbackWing(HODBACK_WINGS.frames[1]), hodbackWing2: hodbackWing(HODBACK_WINGS.frames[2]), littleKeel: littleKeel(), littleKeelLo: littleKeel(true), lynxEngine: lynxEngine(), lynxEngineLo: lynxEngine(true), forgeSpike: forgeSpike(), forgeQuills: forgeQuills(), forgeFlash: forgeFlash(), forgeFlame: forgeFlame(), forgeGlow: forgeGlow(), forgeDust: forgeDust() });
 export const FORGE_MOUNT_TRIANGLES = Object.freeze(Object.fromEntries(Object.entries(FORGE_MOUNT_MODELS).map(([k, parts]) => [k, parts.reduce((a, p) => a + p.mesh.length / 27, 0)])));
 // The model a ridden forged mount draws on quality `tier` ('full' | 'balanced' | 'low').
-export const forgeMountKind = (beast, tier) => (beast === 'hodback' || beast === 'littleKeel' ? (tier === 'low' ? `${beast}Lo` : beast) : '');
+export const forgeMountKind = (beast, tier) => (beast === 'hodback' || beast === 'littleKeel' || beast === 'lynxEngine' ? (tier === 'low' ? `${beast}Lo` : beast) : '');
 export { hex as forgeViewHex };
 
 // ---------------------------------------------------------------- the Close View's animation (2026-12-29, Tim: "animation reworks... that AAA feel")
@@ -118,9 +155,12 @@ export { hex as forgeViewHex };
 export const FORGE_CV_ANIM = Object.freeze({
   hodback: Object.freeze({ gait: 3.6, idle: 1.7, speed: 3.4, lean: .55, stomp: 0, kick: .1, flash: .16, muzzle: Object.freeze([.76, 0, .97]) }),
   littleKeel: Object.freeze({ gait: 2.3, idle: 1.1, speed: 3.2, lean: .35, stomp: .035, gate: Object.freeze([.47, 0, .5]), flame: Object.freeze([0, 0, .2]) }),
+  // the Lynx Engine: a long, light cat's stride, the deepest lean into a turn; `spike` where the volley's light leaves (its brow), `dash`
+  // how far the Silver Dash stretches it forward (tiles) and its crouch
+  lynxEngine: Object.freeze({ gait: 3.0, idle: 1.4, speed: 3.6, lean: .7, stomp: 0, spike: Object.freeze([.9, 0, .9]), dash: Object.freeze({ reach: .12, crouch: .05 }) }),
   dust: Object.freeze({ life: .45, from: .45, to: 1.5 }), flicker: .18, turnEase: 10,
   // the moves' poses (close-view-models.ts poses: 'attack' a blow, 'cast' a rear back, 'jump' a hop and its landing's squash)
-  poses: Object.freeze({ smack: "attack", course: "attack", lash: "attack", lob: "cast", tug: "cast", boost: "cast", ramp: "land", drop: "land" }),
+  poses: Object.freeze({ smack: "attack", course: "attack", lash: "attack", lob: "cast", tug: "cast", boost: "cast", ramp: "land", drop: "land", volley: "cast", silverDash: "attack", shake: "attack", pounce: "land" }),
 });
 // One frame of the ridden mount's Close View animation. `k`: its model record (kind, x, y set; this writes yaw, phase, pace, pose,
 // amount, turn, z offset `dz`); `fx`: two reused effect records (kind, x, y, z, yaw, scale, alpha, on); `I`: { beast, x, y, dt, move,
@@ -150,7 +190,8 @@ export function forgeMountFrame(k, fx, I) {
   const m = Math.max(0, Math.min(1, k.pace)), beat = Math.sin(k.phase) * m, c = 1 - Math.abs(Math.sin(k.phase));
   const stomp = A.stomp ? -A.stomp * c * c * c * m * sec : 0;
   const kick = I.move === 'lob' && A.kick ? A.kick * Math.sin(u * Math.PI) * (u < .5 ? 1 : 1 - (u - .5) * 2) : 0;
-  k.dz = stomp * size; k.dx = -Math.cos(k.yaw) * kick * size; k.dy = -Math.sin(k.yaw) * kick * size;
+  const lunge = I.move === 'silverDash' && A.dash ? Math.sin(u * Math.PI) : 0; if (I.move === 'silverDash' && I.ax * I.ax + I.ay * I.ay > 0) k.yaw = Math.atan2(I.ay, I.ax); // the Silver Dash: turned to its aim, stretched forward and low
+  k.dz = (stomp - (A.dash ? A.dash.crouch * lunge : 0)) * size; k.dx = (-Math.cos(k.yaw) * kick + Math.cos(k.yaw) * (A.dash ? A.dash.reach * lunge : 0)) * size; k.dy = (-Math.sin(k.yaw) * kick + Math.sin(k.yaw) * (A.dash ? A.dash.reach * lunge : 0)) * size;
   // close-view-models.ts's own bob (its `base`: the idle breath, the gait's rise, a landing's sink), restated so the card rides it
   const base = sec * (.012 * Math.sin(k.phase * 2) * (1 - m) + .052 * Math.abs(beat) - .014 * Math.cos(k.phase * 2) * m) - .075 * (k.pose === 'jump' && k.amount > .72 ? Math.sin((k.amount - .72) / .28 * Math.PI) : 0);
   // the effects
@@ -158,6 +199,8 @@ export function forgeMountFrame(k, fx, I) {
   if (I.beast === 'hodback' && I.move === 'lob' && I.t < A.flash) n = putFx(fx, n, k, I, 'forgeFlash', A.muzzle[0], A.muzzle[2], 1 + .6 * (I.t / A.flash), 1);
   if (I.beast === 'littleKeel' && I.move === 'tug') n = putFx(fx, n, k, I, 'forgeGlow', A.gate[0], A.gate[2], 1 + .8 * Math.sin(u * Math.PI), 1);
   if (I.beast === 'littleKeel' && I.lift) n = putFx(fx, n, k, I, 'forgeFlame', A.flame[0], A.flame[2], 1 + (I.reduce ? 0 : FORGE_CV_ANIM.flicker * Math.sin(I.t * 47 + k.phase)), 1);
+  if (I.beast === 'lynxEngine' && I.move === 'volley' && I.t < .2) n = putFx(fx, n, k, I, 'forgeSpike', A.spike[0], A.spike[2], 1 + 1.5 * (I.t / .2), 1 - I.t / .2);
+  if (I.beast === 'lynxEngine' && I.move === 'shake' && I.t < D.life) { const w = Math.min(1, I.t / D.life); n = putFx(fx, n, k, I, 'forgeQuills', 0, .45, .7 + (I.reduce ? .6 : 1.6 * w), 1 - w); }
   if (P === 'land' && n < 2 && I.t < D.life) { const w = Math.min(1, I.t / D.life); n = putFx(fx, n, k, I, 'forgeDust', 0, 0, D.from + (D.to - D.from) * (I.reduce ? .6 : w), 1 - w); }
   hodbackWings(k, fx, I, dt);
   return base * size + k.dz;

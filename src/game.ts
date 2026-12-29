@@ -241,7 +241,7 @@ import { gnomonSwing, gnomonTick, gnomonBoost } from "./gnomon-hooks.ts"; // the
 import { lynxDodge, lynxTick } from "./lumen-lynx-hooks.ts"; // Lumenlynx (2026-12-29): its hooks, thin, one line each
 import { lynxJoinTick, lynxJoinersTick, lynxRestore } from "./lumen-lynx-join.ts"; // Lumenlynx's kin join (2026-12-29): it may come into a kin's, the Questing Beast's or the Stalker's fight
 import { sidelongSwing, sidelongTick, sidelongGrabInput } from "./sidelong-hooks.ts"; // the Sidelong (2026-12-28): its hooks, thin, one line each
-import { kaijuGrabInput, kaijuLandHit, kaijuQuake } from "./kaiju-hooks.ts"; // the Joka (2026-12-29): its hooks, thin, one line each
+import { kaijuGrabInput, kaijuQuake, titanTreadTick } from "./kaiju-hooks.ts"; // the Joka (2026-12-29): its hooks, thin, one line each
 import { kaijuKinTick } from "./kaiju-kin.ts"; // the Joka's side of the kin join (2026-12-29)
 import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.ts"; // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
 import { BELFRY_GROVE, isBelfryGroveId, parseBelfryGroveId, generateBelfryGroveFloor, generateBelfryGroveAnnex, generateBelfryShrine } from "./belfry-grove.ts"; // the Hollow Grove inside the fallen Belfry (2026-12-27)
@@ -314,6 +314,7 @@ import { buildDomain, domainWait, domainArrival, dressDialLand } from "./far-dom
 import { ROOF_DWELLERS, roofSpawns, roofTick, tuneDweller, useRoof } from "./roof-dwellers.ts"; // the Pentagon roofs' dwellers
 import { HAUNT, hauntPlan, hauntSpawns, hauntKnot, splitDelay, curseDef, rollCurses, layCurse, curseBlocking, expireCurses, cursesOut, cursesIn, GLOOM_FINALE, gloomFinaleSpawn, gloomVitals, gloomOrbSpots, gloomDarkLevel } from "./haunts.ts";
 import { beastRotationMet, beastRotationSection } from "./world-beasts.ts"; // the rotation (POOL version 2)
+import { kinJoinerSpoils } from "./world-beasts.ts"; // a kin joiner she fells pays as its own hunt's fall (2026-12-29)
 import { MIRE_HEART_VITALS, setBeastHealth, setBeastDamage, beastUnlocked as beastOpenFor, beastRoamsAt, ensureWorldBeasts as ensureBeastsFor, WORLD_BEAST_IDS, beastProfileVitals, liveBeastReference, BEAST_PLAY, WORLD_BEASTS, BEAST_HOMES, BEAST_FOREST, CHRYSALIS, mothChrysalisFor, encounterMet, RETREAT, PURSUIT, retreatsUnderWay, replanRetreat, noteSectionVisit, BLOB_SPLIT, canPursue, pursued, pursuitSpawn, worldBeastFor, passingBeastFor, passingSeen, worldBeastHoldNote, BEAST_ENGAGEMENT, tuneWorldBeast, worldBeastSlain, worldBeastCaught, worldBeastEaten, worldBeastPlayerFell, worldBeastPatience, beastEngaged, keepBeastWounds, carryBeastWounds, takeCarriedWounds, keptThroughDungeonDeath, beginRetreat, beginDungeonRetreat, worldBeastForDungeon, retreatTarget, retreatPath, retreatCrossed, retreatEnded, worldBeastsLost, walkerReachableTiles, walkerRetreatDoors, applyVoidScars, consumeVoidTerrain, isMarineTile, marineTileOpen } from "./world-beasts.ts";
 import { questingBeastFor, questingBeastHoldNote, questingBeastWindow, questingBeastLeaves, questingBeastLost, tuneQuestingBeast, questingBeastSlain, questingBeastPlayerFell, ensureQuestingBeast } from "./questing-beast.ts";
 import { ensureLattice, grantCoordinates, latticeOpen, latticeCountLine } from "./transit-lattice.ts";
@@ -12174,6 +12175,15 @@ export class Game {
   }
   // A charged release that hits counts once (ids from hit-cast-passives.ts chargedRelease; a short ring of those counted).
   featRelease(id) { const seen = (this._featRR ||= []); if (seen.includes(id)) return; seen.push(id); if (seen.length > 16) seen.shift(); this.worldFeat("chargedReleases"); }
+  // A kin joiner felled (Tim, 2026-12-29: "a joiner that she kills now gives a reward"): world-beasts.ts kinJoinerSpoils pays its bounty's
+  // share and keeps the ledger (null: not a kin joiner, or this body was paid); then its Echo, once, as a first fall's, and its material.
+  kinJoinerReward(e) {
+    const k = kinJoinerSpoils(this.save, e); if (!k) return null;
+    const notes = (this.questNotices ||= []); notes.push({ title: `${k.name.toUpperCase()} FALLS`, detail: `It came into the fight and you felled it · +${k.marks} marks`, kind: "danger" });
+    const echo = ECHOES[k.id] && this.save.echoes?.owned && !this.save.echoes.owned[k.id] ? k.id : null; if (echo) { this.save.echoes.owned[echo] = true; this.glyphNotice = `An Echo lingers: ${ECHOES[echo].name}. Set it in the Echoes screen (Pack).`; }
+    const spoil = bossMaterialDrop(this.save, e, false, true); if (spoil) notes.push({ title: spoil.title, detail: spoil.detail, kind: "discovery" });
+    return { ...k, echo, material: spoil?.material || null };
+  }
   featKill(e) {
     const now = this.lastUpdateNow || 0;
     if (Number.isFinite(e._beatAt) && now - e._beatAt <= 400) this.worldFeat("beatKills"); // only the Iron Fists' punches carry onBeat (fistPunch)
@@ -12239,7 +12249,6 @@ export class Game {
       if (isMeleeSource(src)) bruiserMeleeHit(this, e, actual, now); /* Closed Circuit, the Foundry Bailiffs' Echo: melee hits only (bruiser-echo.ts) */
       lemurLandHit(this, e, actual, now, isMeleeSource(src)); /* the lemurs: the troupe roused, a catch fumbled, a limbless donor's extra; Borrowed Limbs on melee hits (lemur-hooks.ts) */
       errataLandHit(this, e, actual, now); /* the Errata: a blow on its swarm scatters it; on the True Page mid-Rewrite it spoils the heal (errata-hooks.ts) */
-      kaijuLandHit(this, e, actual, now); /* Conduit Arc, the Joka's Echo: every 4th hit arcs to the foes near (kaiju-hooks.ts) */
       keelLandHit(this, e, actual, now); /* Lodestone, the Lodestar Keel's Echo: every 5th hit pulls the foes round the one struck (lodestar-keel-hooks.ts) */
       skyWhaleLandHit(this, e, actual, now, src); /* Payload Bay, Thunderbelly's Echo: weapon and tool hits launch the loaded rockets and hurry the spells (sky-whale-echo.ts) */ }
     finally { if (rf) this._reflecting = false; }
@@ -12303,6 +12312,7 @@ export class Game {
     if (e.roofDweller && e.roofBase) { const H = dungeonHistory(this.save, `${e.roofBase}:f1`); H.roofSlain = [...new Set([...(H.roofSlain || []), e.id])]; } // a roof dweller slain stays slain
     if (e.skyLoot && e.skyEcho && !e.summonedBy && this.map?.skyland) { const L = SKY_ISLES.echoLoot; for (let i = 0; i < e.skyLoot; i++) this.obtainDrop(`skyecho:${e.skyEcho}`, false, false, (this.map.skyTier || 0) * L.levelPerTier); e.skyLoot = 0; this.glyphNotice ||= `The echo of ${WORLD_BEASTS[e.skyEcho]?.name || "a beast"} leaves something behind: it is in your Pack.`; } // 2026-11-30: echoes on the islands drop loot (SKY_ISLES.echoLoot), once
     if (e.thrallReinforce) return queenReward(this, e); // the Machine Queen's reinforcements: a small fixed reward, never scaled by tier (machine-thralls.ts THRALL.reward)
+    if (e.kinJoinOf && e.noRewards) this.kinJoinerReward(e); // a kin joiner she fells: its Echo once, its boss material, half its bounty, once a body (world-beasts.ts KIN_REWARD); then it pays nothing else
     if(e.noRewards){if(isMitreFoe(e))calcineFoeDown(this,e);/* the White Mitre: a Concord figure or a cable anchor pays nothing but still counts (mitre-run.ts) */e.rewarded=true;return}
     if (e.respawned) return this.respawnReward(e); // building respawns: experience, marks and now and then an item; nothing lasting
     if (e[COLD_AREAS.flag]) return this.coldReward(e); // cold areas (types.ts COLD_AREAS): a foe a cold section laid again pays its experience only
@@ -16683,6 +16693,7 @@ export class Game {
     unfolderTick(this, dt, now); // the Unfolder's cage holds her inside its standing walls; Fold's faces stamp (unfolder-hooks.ts)
     skySeaTick(this, now, this._skySeaRef || (this._skySeaRef = () => stalkerBaseVitals(this.save, characterStats(this.save)))); // Thunderbelly and the Aeromantle together: the hatch, the call, the rivals (sky-whale-hooks.ts)
     sunEchoTick(this, dt, now, { x, y }); // the Nova Lion: now and then, moving, a flamethrower pours at the nearest foe
+    { const tm = (this._treadMove ||= { x: 0, y: 0 }); tm.x = x; tm.y = y; titanTreadTick(this, dt, now, tm); } // Titan Tread, the Joka's Echo: walking, each step-beat a tremor round her (kaiju-hooks.ts)
     tickConstellation(this, dt, now);
     tickApertureBoard(this, now); // aperture-board.ts: Lingering Self's afterimage strikes
     this.tickDodgePops(now); // Thunder Step's laid pops (DODGE_BURST)

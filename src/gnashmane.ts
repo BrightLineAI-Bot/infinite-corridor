@@ -159,7 +159,7 @@ export const GNASH_MOVES = Object.keys(GNASH_ATTACKS);
 // with a roar (telegraphed), never into its own fight, never twice to one fight (save.gnashmane.joined, the newest `keep`), never when
 // the area already holds `maxKin` joiners (a kin's fight: the other kin may come too) or `maxOutrider` (a Stalker or Questing Beast
 // fight: one outrider at most, whichever cat came first). It is tuned as the roaming beast, at `hpShare` of its health, with no hunt,
-// bounty or Echo (`noRewards`); when its prey is gone (dead, fled, out of reach) it gives up after `linger` s and slinks off, fading over
+// bounty or Echo of its own (`noRewards`; felled, game.ts kinJoinerReward pays it as its hunt's fall, once a body); when its prey is gone (dead, fled, out of reach) it gives up after `linger` s and slinks off, fading over
 // `fade` s. Kept by the area's snapshot while it lives (exact resume; gnashmane-hooks.ts gnashRestore).
 export const GNASH_JOIN = Object.freeze({
   version: 1,

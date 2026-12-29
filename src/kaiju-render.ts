@@ -8,9 +8,9 @@
 // silhouette shaded by one top-lit ramp that every hide part shares; the limbs, tines, spears and horn root into it (see KAIJU_LOOK).
 // On the ground (drawKaijuGround): each mark (the lanes, the cones, the slam's circle, the zaps' rings, the tail's arc), the scorches and
 // the burning furrows, the bolts and the crescent, the bursts (impacts, shock rings, sparks, the tremor's rings) and the tremor's dust.
-// Over the view (drawConduitArc): Conduit Arc's arcs, its Echo. Drawing only; nothing here feeds back into the game. Colour strings are
+// Under her (drawTitanTread): Titan Tread's rings and dust, its Echo. Drawing only; nothing here feeds back into the game. Colour strings are
 // precomputed (alpha by globalAlpha); the pose's points are one preallocated array written each draw; nothing allocated per frame.
-import { KAIJU, KAIJU_VIEW, KAIJU_ART, CONDUIT_ARC, isKaiju } from "./kaiju.ts";
+import { KAIJU, KAIJU_VIEW, KAIJU_ART, TITAN_TREAD, isKaiju } from "./kaiju.ts";
 
 const TAU = Math.PI * 2, U = KAIJU, V = KAIJU_VIEW, A = KAIJU_ART;
 const DANGER = Object.freeze({ fill: "rgba(255,96,40,.16)", strong: "rgba(255,96,40,.34)", edge: "rgba(255,150,80,.85)", arc: "rgba(150,210,255,.3)", arcEdge: "rgba(190,232,255,.9)" });
@@ -396,15 +396,19 @@ export function drawKaijuGround(ctx, e, s, now, opts = null) {
   ctx.restore(); return true;
 }
 
-// ---------------------------------------------------------------- Conduit Arc (its Echo): the arcs between foes, for CONDUIT_ARC.flash s
-export function drawConduitArc(ctx, flash, s, now, quiet = false) {
-  if (!Array.isArray(flash)) return false; let n = 0;
-  for (const q of flash) { if (!q.on) continue; const age = (now - q.at) / 1000; if (!(age >= 0 && age < CONDUIT_ARC.flash)) continue; n++;
-    const k = 1 - age / CONDUIT_ARC.flash, ax = q.x0 * s, ay = q.y0 * s, bx = q.x1 * s, by = q.y1 * s;
-    ctx.save(); ctx.globalAlpha = k; ctx.lineCap = "round";
-    for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? "#ffffff" : CONDUIT_ARC.color; ctx.lineWidth = Math.max(1, s * (pass ? .04 : .12)); ctx.beginPath(); ctx.moveTo(ax, ay);
-      for (let i = 1; i < 6; i++) { const u = i / 6, j = quiet ? (i % 2 ? .4 : -.4) : Math.sin(now / 21 + i * 2.7); ctx.lineTo(ax + (bx - ax) * u - (by - ay) / (hyp(bx - ax, by - ay) || 1) * j * s * .25, ay + (by - ay) * u + (bx - ax) / (hyp(bx - ax, by - ay) || 1) * j * s * .25); }
-      ctx.lineTo(bx, by); ctx.stroke(); }
+// ---------------------------------------------------------------- Titan Tread (its Echo): a ground ring and dust round her feet
+// Each ring (kaiju-hooks.ts treadTremor's pool) spreads from her feet to its radius over TITAN_TREAD.life s, fading; a Quake's is wider,
+// hotter and doubled. `TITAN_TREAD.dust` puffs ride its edge. Under reduced motion or safe mode (`quiet`) the ring is drawn at its full
+// size, still, fading. Returns whether any was drawn. Nothing allocated.
+export function drawTitanTread(ctx, rings, s, now, quiet = false) {
+  if (!Array.isArray(rings)) return false; let n = 0; const T = TITAN_TREAD;
+  for (const q of rings) { if (!q.on) continue; const age = (now - q.at) / 1000; if (!(age >= 0 && age < T.life)) { if (age >= T.life) q.on = false; continue; } n++;
+    const u = age / T.life, k = 1 - u, grow = quiet ? 1 : .35 + .65 * Math.sqrt(u), rx = q.r * s * grow, ry = rx * .42, x = q.x * s, y = q.y * s + s * .38;
+    ctx.save(); ctx.globalAlpha = .7 * k; ctx.strokeStyle = q.quake ? T.quakeColor : T.color; ctx.lineWidth = Math.max(1, s * (q.quake ? .14 : .08) * k + 1);
+    ctx.beginPath(); ctx.ellipse(x, y, Math.max(1, rx), Math.max(1, ry), 0, 0, TAU); ctx.stroke();
+    if (q.quake) { ctx.globalAlpha = .4 * k; ctx.beginPath(); ctx.ellipse(x, y, Math.max(1, rx * .72), Math.max(1, ry * .72), 0, 0, TAU); ctx.stroke(); }
+    ctx.fillStyle = "#8a7a60"; for (let i = 0; i < T.dust; i++) { const a = i * TAU / T.dust + q.at * .001, c = Math.cos(a), sn = Math.sin(a); ctx.globalAlpha = .35 * k;
+      ctx.beginPath(); ctx.ellipse(x + c * rx, y + sn * ry - (quiet ? 0 : u * s * .25), s * (.16 + .12 * u), s * .07, 0, 0, TAU); ctx.fill(); }
     ctx.restore(); }
   return n > 0;
 }
