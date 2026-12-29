@@ -27,13 +27,16 @@ const COL = Object.freeze({ white: hex("#f4f2fa"), lit: hex("#fbfaff"), shade: h
 // Its budget (the beast slot's), its emissive channels, the death's length, its rest joints (tiles: forward, side, up; the near side's
 // legs, mirrored for the far side), the pose's offsets, and the cards' sizes.
 export const LYNX_CV = Object.freeze({ triangles: Object.freeze({ full: 5000, balanced: 3000, low: 1200 }), emit: Object.freeze({ eyes: 1, freckle: 2, drill: 3 }), deathMs: 2400,
-  rest: Object.freeze({ rump: Object.freeze([-.8, 0, .94]), sh: Object.freeze([.5, 0, .98]), hb: Object.freeze([.98, 0, 1.24]), nose: Object.freeze([1.7, 0, 1.14]),
-    hinge: Object.freeze([1.02, 0, 1.14]), chin: Object.freeze([1.6, 0, 1.04]), frillA: Object.freeze([1.0, 0, 1.36]), frillB: Object.freeze([.46, 0, 1.5]),
+  rest: Object.freeze({ rump: Object.freeze([-.8, 0, .94]), sh: Object.freeze([.5, 0, .98]), hb: Object.freeze([1.2, 0, 1.06]), nose: Object.freeze([1.92, 0, .96]),
+    hinge: Object.freeze([1.24, 0, .96]), chin: Object.freeze([1.82, 0, .86]), frillA: Object.freeze([1.22, 0, 1.18]), frillB: Object.freeze([.68, 0, 1.32]),
     t1: Object.freeze([-1.4, 0, .78]), t2: Object.freeze([-1.96, 0, .88]), t3: Object.freeze([-2.26, 0, 1.3]), tip: Object.freeze([-2.18, 0, 1.76]),
     hind: Object.freeze([Object.freeze([-.76, .21, .84]), Object.freeze([-.52, .25, .52]), Object.freeze([-.86, .23, .25]), Object.freeze([-.76, .23, .03])]), // hip, knee, hock, paw
     fore: Object.freeze([Object.freeze([.46, .23, .8]), Object.freeze([.3, .26, .46]), Object.freeze([.47, .24, .14]), Object.freeze([.6, .24, .03])]) }), // shoulder, elbow, wrist, paw
+  // the head's offset from where its skull and jaw are drawn (Tim, 2026-12-29: forward and down on a longer, lower neck, carried low and
+  // level like a monitor lizard's), the drill's root (where it was), and the mouth's height for the beam's cards
+  head: Object.freeze([.22, 0, -.18]), drillAt: Object.freeze([.83, 1.14]), mouthZ: .9,
   stride: .32, lift: .16, crouch: .25, bob: .03, glowBase: .55, eyeBase: .4, drillTuck: .35, frillFlare: .16 });
-const RS = LYNX_CV.rest, L = Object.freeze({ drill: 1.7 });
+const RS = LYNX_CV.rest, HO = LYNX_CV.head, L = Object.freeze({ drill: 1.7 });
 const NAMES = ["body", "neck", "head", "jaw", "frill", "tail1", "tail2", "tail3", "fan", "flU", "flL", "flP", "frU", "frL", "frP", "hlU", "hlL", "hlP", "hrU", "hrL", "hrP", "drill"];
 const LEGS = Object.freeze([["flU", "flL", "flP", 1, -1], ["frU", "frL", "frP", 1, 1], ["hlU", "hlL", "hlP", 0, -1], ["hrU", "hrL", "hrP", 0, 1]]); // [upper, lower, paw, fore?, side]
 // Each bone's rest segment (from, to) in model space: it is bound at `from`, and its rest direction is folded out each frame.
@@ -56,8 +59,8 @@ const hash = (i, k) => ((((i * 2654435761) ^ (k * 40503)) >>> 0) % 100) / 100;
 // heavy shoulders, a short thick neck carried forward (never an upright horse's), into the back of the skull.
 const TRUNK = Object.freeze([
   [-1.14, .92, .1, .11, "body"], [-1.06, .91, .21, .2, "body"], [-.92, .9, .28, .26, "body"], [-.74, .89, .29, .26, "body"], [-.54, .94, .21, .16, "body"], [-.34, .93, .21, .18, "body"],
-  [-.1, .88, .26, .29, "body"], [.12, .88, .3, .39, "body"], [.32, .9, .31, .4, "body"], [.5, .95, .28, .34, "body", "neck", .25], [.66, 1.01, .23, .26, "neck", "body", .25],
-  [.8, 1.1, .185, .2, "neck"], [.92, 1.19, .16, .17, "neck", "head", .45], [1.0, 1.24, .16, .16, "head", "neck", .2]]);
+  [-.1, .88, .26, .29, "body"], [.12, .88, .3, .39, "body"], [.32, .9, .31, .4, "body"], [.5, .95, .28, .34, "body", "neck", .25], [.66, .99, .23, .26, "neck", "body", .25],
+  [.82, .99, .2, .215, "neck"], [.96, 1.0, .175, .185, "neck"], [1.1, 1.03, .16, .165, "neck", "head", .45], [1.2, 1.06, .16, .16, "head", "neck", .2]]);
 // The skull, on the head: [f, u, half width, half height]: broad behind the eyes, narrowing into a long muzzle, the nose's bulb.
 const SKULL = Object.freeze([[.97, 1.27, .15, .15], [1.06, 1.29, .17, .155], [1.16, 1.285, .165, .14], [1.26, 1.265, .13, .12], [1.38, 1.24, .1, .1], [1.5, 1.21, .086, .085],
   [1.6, 1.185, .08, .072], [1.67, 1.165, .064, .058], [1.715, 1.15, .036, .036], [1.735, 1.14, 0, 0]]);
@@ -67,7 +70,7 @@ function surf(T, f, th, side, out = 0) { let j = 0; while (j < T.length - 2 && T
   const u = a[1] + (b[1] - a[1]) * k, rx = a[2] + (b[2] - a[2]) * k, rz = a[3] + (b[3] - a[3]) * k; return [f, side * Math.cos(th) * (rx + out), u + Math.sin(th) * (rz + out)]; }
 function buildMesh(tier) {
   const mb = meshBuilder(LYNX_SKELETON, TIER_DETAIL[tier] ?? 1), full = tier === "full", low = tier === "low", bw = LYNX_SKELETON.bindWorld;
-  const at = (bone, p) => { const i = BI[bone] * 3; return [p[0] - bw[i], p[1] - bw[i + 1], p[2] - bw[i + 2]]; };
+  const at = (bone, p) => { const i = BI[bone] * 3, o = bone === "head" || bone === "jaw" ? 1 : 0; return [p[0] + HO[0] * o - bw[i], p[1] - bw[i + 1], p[2] + HO[2] * o - bw[i + 2]]; }; // the skull's and jaw's parts are authored where they were, moved by HO
   const ell = (bone, p, r, F, U, c, e = 0, rings = low ? 3 : 4, seg = low ? 6 : 8) => mb.bone(bone).color(c, e).ellipsoid({ at: at(bone, p), radius: r, F, U, rings, seg, minSeg: 4 });
   // a flat blade (a fang, a claw, a frill ray, a mane fin, a quill): a profile in the (F, U) plane, `thick` across
   const blade = (bone, p, F, U, pts, thick, c, e = 0) => mb.bone(bone).color(c, e).slab({ at: at(bone, p), F, U, points: pts, thick, bevel: 0 });
@@ -84,7 +87,7 @@ function buildMesh(tier) {
     ell("body", [-.82, s * .19, 1.04], [.24, .075, .15], [1, 0, -.25], [.25, 0, 1], COL.white); // the glute
     if (!low) ell("body", [.42, s * .13, .7], [.13, .1, .15], [.4, 0, -.9], [.9, 0, .4], COL.shade); // the pectoral
     if (!low) for (let r = 0; r < 3; r++) ell("body", surf(TRUNK, -.22 + r * .13, -.15, s, -.012), [.12, .02, .035], [0, 0, 1], [1, 0, 0], COL.shade, 0, 2, 5); // the ribs
-    ell("neck", [.76, s * .1, 1.08], [.14, .06, .08], [.7, 0, .7], [-.7, 0, .7], COL.white); // a neck cord into the shoulder
+    ell("neck", [.8, s * .11, .98], [.18, .06, .08], [.95, 0, .3], [-.3, 0, .95], COL.white); // a neck cord into the shoulder
   }
   // ---- star-freckles across the shoulders (channel 2: they light before the quills)
   for (let i = 0; i < (low ? 3 : 7); i++) for (const s of [-1, 1]) ell("body", surf(TRUNK, .2 + (i % 4) * .07, .55 + (i >> 2) * .25 + (i % 2) * .08, s, .005), [.026, .014, .026], [1, 0, 0], [0, 0, 1], COL.freckle, E.freckle, 2, 4);
@@ -93,7 +96,7 @@ function buildMesh(tier) {
     ell("body", surf(TRUNK, f, th, s, .002), [.045, .012, .03], [1, 0, 0], [0, 0, 1], c % 2 ? COL.pearl : COL.scuteDark, 0, 2, 4); } }
   // ---- the skull: one loft on the head, its back blended into the neck
   const skullTone = (i, k, st) => st < -.5 ? COL.shade : (i >= 4 && i <= 7 && (i + k) % 2 === 0 ? COL.pearl : st > .4 ? COL.lit : COL.white);
-  mb.color(COL.white).loft({ seg: low ? 5 : full ? 14 : 10, minSeg: 5, sections: SKULL.map(([f, u, rx, rz], i) => ({ at: [f, 0, u], rx, rz, bones: ["head", "neck", i ? 0 : .3] })), tone: skullTone });
+  mb.color(COL.white).loft({ seg: low ? 5 : full ? 14 : 10, minSeg: 5, sections: SKULL.map(([f, u, rx, rz], i) => ({ at: [f + HO[0], 0, u + HO[2]], rx, rz, bones: ["head", "neck", i ? 0 : .3] })), tone: skullTone });
   for (const s of [-1, 1]) {
     // the brow ridge: a heavy shelf over each eye, angled in toward the muzzle, a backswept spur at its end
     ell("head", [1.2, s * .115, 1.395], [.15, .055, .04], [1, -s * .28, -.12], [0, 0, 1], COL.lit);
@@ -118,18 +121,18 @@ function buildMesh(tier) {
   // the nasal ridge: a row of scale plates down the muzzle's top
   if (!low) for (let c = 0; c < (full ? 6 : 3); c++) { const f = 1.3 + c * .065; ell("head", surf(SKULL, f, Math.PI / 2, 1, -.004), [.036, .02, .012], [1, 0, -.15], [0, 0, 1], c % 2 ? COL.pearl : COL.lit, 0, 2, 5); }
   // ---- the jaw: a lower jaw under the skull (it opens for the breath and the roar), the mouth's dark inside on its top
-  mb.color(COL.shade).loft({ seg: low ? 6 : 10, minSeg: low ? 4 : 5, sections: JAWS.map(([f, u, rx, rz]) => ({ at: [f, 0, u], rx, rz, bones: ["jaw", "jaw", 0] })), tone: (i, k, st) => st > .3 ? COL.white : st < -.4 ? (i % 2 ? COL.scute : COL.scuteDark) : COL.shade });
+  mb.color(COL.shade).loft({ seg: low ? 6 : 10, minSeg: low ? 4 : 5, sections: JAWS.map(([f, u, rx, rz]) => ({ at: [f + HO[0], 0, u + HO[2]], rx, rz, bones: ["jaw", "jaw", 0] })), tone: (i, k, st) => st > .3 ? COL.white : st < -.4 ? (i % 2 ? COL.scute : COL.scuteDark) : COL.shade });
   mb.bone("jaw").color(COL.mouth).box({ at: at("jaw", [1.3, 0, 1.14]), size: [.28, .075, .012], bevel: 0 });
   if (!low) mb.bone("head").color(COL.mouth).box({ at: at("head", [1.32, 0, 1.145]), size: [.3, .08, .012], bevel: 0 });
   // ---- the frill: a crown of flat rays grown from the back of the skull, swept back, white at the root and violet to the rim, a
   // deep violet web between neighbouring rays; its own bone, so it flares when it bristles
   { const n = low ? 4 : 7, A = RS.frillA; for (let k = 0; k < n; k++) { const a = (k / (n - 1) - .5) * 2.7, sp = Math.sin(a), cp = Math.cos(a), dir = [-.85, sp * .72, .3 + cp * .4], Lr = .62 + .14 * (1 - Math.abs(a) / 1.35), m = Math.hypot(...dir), d = [dir[0] / m, dir[1] / m, dir[2] / m];
     const U = [0, -cp, sp * .5], root = [A[0] - .04, sp * .08, A[2] - .03 + cp * .03];
-    blade("frill", root, d, U, [[0, -.05], [Lr * .46, -.065], [Lr * .5, .06], [0, .045]], .032, COL.white);
-    blade("frill", [root[0] + d[0] * Lr * .44, root[1] + d[1] * Lr * .44, root[2] + d[2] * Lr * .44], d, U, [[0, -.058], [Lr * .36, -.05], [Lr * .64, 0], [Lr * .34, .04], [0, .052]], .026, COL.violet);
+    blade("frill", root, d, U, [[0, -.075], [Lr, 0], [0, .068]], .026, COL.violet); // a straight-edged blade, root to point
+    blade("frill", root, d, U, [[0, -.08], [Lr * .45, 0], [0, .072]], .034, COL.white); // its white root: a sharp spike, never a rounded lobe
     if (!low) blade("frill", [root[0] + d[0] * Lr * .75, root[1] + d[1] * Lr * .75, root[2] + d[2] * Lr * .75], d, U, [[0, -.01], [Lr * .22, 0], [0, .01]], .03, COL.violetLit, E.freckle);
-    if (!low && k < n - 1) { const b = ((k + .5) / (n - 1) - .5) * 2.7, sb = Math.sin(b), cb = Math.cos(b), db = [-.85, sb * .72, .3 + cb * .4], mb2 = Math.hypot(...db), dd = [db[0] / mb2, db[1] / mb2, db[2] / mb2], Lw = .62;
-      blade("frill", [A[0] - .04, sb * .08, A[2] - .03 + cb * .03], dd, [0, -cb, sb * .5], [[0, -.004], [Lw * .55, -.07], [Lw, -.13], [Lw * .94, .13], [Lw * .55, .07], [0, .004]], .008, COL.violetDeep); } } }
+    if (!low && k < n - 1) { const b = ((k + .5) / (n - 1) - .5) * 2.7, sb = Math.sin(b), cb = Math.cos(b), db = [-.85, sb * .72, .3 + cb * .4], mb2 = Math.hypot(...db), dd = [db[0] / mb2, db[1] / mb2, db[2] / mb2], Lw = .66;
+      blade("frill", [A[0] - .04, sb * .08, A[2] - .03 + cb * .03], dd, [0, -cb, sb * .5], [[0, -.004], [Lw, -.13], [Lw * .66, 0], [Lw, .13], [0, .004]], .008, COL.violetDeep); } } } // the web, notched to a V between the rays
   // ---- the mane ridge: violet fins sunk into the spine from the nape to the tail's root, each leaning back, a darker root and a lit
   // tip that catches the freckles' glow (channel 2), two staggered rows for its volume
   { const n = low ? 4 : full ? 18 : 12; for (let i = 0; i < n; i++) { const u = i / (n - 1), f = .8 - u * 1.9, bone = f > .55 ? "neck" : "body", top = surf(TRUNK, Math.max(-1.1, f), Math.PI / 2, 1, -.03), h = (.11 + .05 * Math.sin(u * Math.PI)) * (i % 2 ? .8 : 1), s = i % 2 ? 1 : -1;
@@ -226,7 +229,7 @@ export function sampleLynx(tr, e, env) {
       layAlong(P, BI[u], H[0], H[1], H[2], K[0], K[1], K[2]); layAlong(P, BI[l], K[0], K[1], K[2], A2[0], A2[1], A2[2]); layAlong(P, BI[p], A2[0], A2[1], A2[2], F[0], F[1], F[2]); } }
   else for (let i = 0; i < NB; i++) if (i !== BI.drill) hide(P, i, BX, BY);
   // the drill: point first along its facing, whirling about its own long axis only
-  if (drill > .02 && hideK < .5) { tr.spin = reduce ? 0 : tr.spin + dt * 14; at(H, RS.hb[0] - .15, 0, RS.hb[2] - .1 - drill * .3); at(F, RS.hb[0] - .15 + L.drill * (.4 + .6 * drill), 0, RS.hb[2] - .1 - drill * .3); /* out of its head and frill, point first */ layAlong(P, BI.drill, H[0], H[1], H[2], F[0], F[1], F[2], tr.spin); }
+  if (drill > .02 && hideK < .5) { tr.spin = reduce ? 0 : tr.spin + dt * 14; at(H, C.drillAt[0], 0, C.drillAt[1] - drill * .3); at(F, C.drillAt[0] + L.drill * (.4 + .6 * drill), 0, C.drillAt[1] - drill * .3); /* out of its head and frill, point first */ layAlong(P, BI.drill, H[0], H[1], H[2], F[0], F[1], F[2], tr.spin); }
   else hide(P, BI.drill, BX, BY);
   writeSkin(P);
   const Fr = tr.frame, tier = env.tier || "full", pulse = reduce ? 1 : .85 + .15 * Math.sin(t * 9);
@@ -253,7 +256,7 @@ export function drawLynxCloseFx(enemies, card, reduce = false, now = 0) {
     for (const u of Fx.quills) { if (!u.on || u.done) continue; for (let i = 0; i < 4; i++) { const tt = Math.max(0, u.t - i * .07); quillAt(u, tx, ty, tt, QP); card(QP.x + .5, QP.y + .62, QP.z * LYNX_VIEW.lift + .3 - .08, QP.z * LYNX_VIEW.lift + .3 + .08, i ? .09 : .14, 11, i ? .6 - i * .12 : 1, i ? Cd.quillTrail : Cd.quill, 0); } }
     if (e.lnxBeam) { const on = clamp01(Number(e.lnxBeamOn) || 0), two = e.lnxBeam === 1, n = two ? 2 : 1, len = two ? LYNX.gaze.length : LYNX.breath.length, w = two ? LYNX.gaze.half : LYNX.breath.half, x0 = Number(e.lnxBeamX) + .5, y0 = Number(e.lnxBeamY) + .62;
       for (let b = 0; b < n; b++) { const a = b ? e.lnxBeamB : e.lnxBeamA, c = Math.cos(a), s = Math.sin(a);
-        for (let i = 0; i < 10; i++) { const d = (i + .5) / 10 * len, z = LYNX_VIEW.mouth * (1 - d / len); if (on < .5) { if (i % 2 === 0) card(x0 + c * d, y0 + s * d, z - .03, z + .03, .04, 11, .6, Cd.beam, 0); continue; }
+        for (let i = 0; i < 10; i++) { const d = (i + .5) / 10 * len, z = LYNX_CV.mouthZ * (1 - d / len); if (on < .5) { if (i % 2 === 0) card(x0 + c * d, y0 + s * d, z - .03, z + .03, .04, 11, .6, Cd.beam, 0); continue; }
           card(x0 + c * d, y0 + s * d, z - w * .6, z + w * .6, w * .8, 11, .7, Cd.beam, 0); card(x0 + c * d, y0 + s * d, z - w * .25, z + w * .25, w * .3, 11, 1, Cd.hot, 0); } } }
     for (const m of Fx.meteors) { if (!m.on || m.fell) continue; const left = (m.total || 1) - m.t; if (left > .5) continue; const h = left / .5 * 7; card(m.x + .5 + h * .2, m.y + .62, h, h + .7, .22, 11, .95, Cd.meteor, 0); card(m.x + .5 + h * .2, m.y + .62, h + .1, h + .4, .12, 11, 1, Cd.hot, 0); }
     if ((Number(e.lnxDrill) || 0) > .5 || e.lnxAct === "dash" || e.lnxAct === "pounce") for (let i = 0; i < Fx.streak.length; i++) { const q = Fx.streak[i]; if (!q.on) continue; const a = clamp01(1 - q.t / .4) * LYNX_VIEW.streakAlpha; card(q.x + .5, q.y + .62, .3, .9, .3 * a + .05, 11, a, Cd.streak, 0); }

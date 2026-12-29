@@ -39,11 +39,16 @@ const IMG_P = Object.freeze({ white: A.img, shade: A.imgDeep, deep: A.imgDeep, o
 // pearl scale scalloped down the flanks and pale scutes under the chest, all clipped to the body.
 let CX = 0, CY = 0, DX = 1, SC = 1;
 const px = (lx) => CX + DX * lx * SC, py = (ly) => CY - ly * SC;
+// The head's parts are authored where they were; headOn() moves the drawing origin by SV.head's forward offset, headOff() restores it.
+const headOn = () => { CX += DX * SV.head[0] * SC; }, headOff = () => { CX -= DX * SV.head[0] * SC; };
 function blob(ctx, lx, ly, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(px(lx), py(ly), Math.max(.1, rx * SC), Math.max(.1, ry * SC), -rot * DX, 0, TAU); }
 // Its rest shape (tiles): the topline's keys (rump to the back of the skull), the legs (hip, paw at rest, the ankle's offset over the
 // paw, the two upper bones' lengths, the limb's widths at hip, knee, ankle and paw), the head's anchor points.
 export const LYNX_SV = Object.freeze({
-  top: Object.freeze([[-1.2, 1.04], [-.9, 1.15], [-.56, 1.07], [-.2, 1.1], [.18, 1.29], [.46, 1.33], [.74, 1.34], [.98, 1.44]]),
+  top: Object.freeze([[-1.2, 1.04], [-.9, 1.15], [-.56, 1.07], [-.2, 1.1], [.18, 1.29], [.46, 1.31], [.76, 1.22], [1.0, 1.19], [1.2, 1.24]]),
+  // the head's offset from where its skull, jaw, frill and face are drawn (Tim, 2026-12-29: forward and down on a longer, lower neck,
+  // carried low and level like a monitor lizard's); every head anchor (the beams' eyes and mouth) moves with it
+  head: Object.freeze([.22, -.2]),
   hind: Object.freeze({ hip: Object.freeze([-.8, .88]), paw: Object.freeze([-.76, 0]), ankle: Object.freeze([-.11, .25]), L1: .44, L2: .43, w: Object.freeze([.22, .13, .075, .08]), bend: 1 }),
   fore: Object.freeze({ hip: Object.freeze([.44, .86]), paw: Object.freeze([.6, 0]), ankle: Object.freeze([-.12, .14]), L1: .42, L2: .38, w: Object.freeze([.2, .125, .075, .075]), bend: -1 }),
   far: Object.freeze([-.07, .02]), hinge: Object.freeze([1.1, 1.17]), eye: Object.freeze([1.29, 1.42]), mouth: Object.freeze([1.76, 1.16]), frill: Object.freeze([1.0, 1.38]),
@@ -69,7 +74,7 @@ function poseOf(e, t, quiet) {
 const TOPN = 15, TOP = new Float64Array(TOPN * 2), TOPK = SV.top;
 function topline(b, h) {
   for (let i = 0; i < TOPN; i++) { const u = i / (TOPN - 1) * (TOPK.length - 1), j = Math.min(TOPK.length - 2, Math.floor(u)), f = u - j, s = f * f * (3 - 2 * f), a = TOPK[j], c = TOPK[j + 1];
-    const x = a[0] + (c[0] - a[0]) * s, neck = clamp01((x - .5) / .48); TOP[i * 2] = x; TOP[i * 2 + 1] = (a[1] + (c[1] - a[1]) * s) * b + h * neck * neck; }
+    const x = a[0] + (c[0] - a[0]) * s, neck = clamp01((x - .5) / .7); TOP[i * 2] = x; TOP[i * 2 + 1] = (a[1] + (c[1] - a[1]) * s) * b + h * neck * neck; }
 }
 // The body's silhouette (rump, back, shoulder hump, neck crest, the skull to the upper lip, the throat, the deep chest, the tucked belly,
 // the haunch) as one path. The lower jaw is its own piece (jawPath), hinged under the eye.
@@ -77,23 +82,24 @@ function bodyPath(ctx, Q) {
   const b = 1 - Q.crouch, h = Q.head + Q.bob * -.6; ctx.beginPath(); ctx.moveTo(px(-1.24), py(.9 * b));
   ctx.quadraticCurveTo(px(-1.3), py(1.02 * b), px(TOP[0]), py(TOP[1]));
   for (let i = 1; i < TOPN; i++) ctx.lineTo(px(TOP[i * 2]), py(TOP[i * 2 + 1]));
-  // the skull: up over the brow's ridge, down the long muzzle's straight top to the nose's bulb, the upper lip back to the hinge
+  // the skull (moved by SV.head): up over the brow's ridge, down the long muzzle's straight top to the nose's bulb, the upper lip back to the hinge
+  const h0 = h; headOn(); { const h = h0 + SV.head[1];
   ctx.quadraticCurveTo(px(1.0), py(1.62 + h), px(1.16), py(1.6 + h)); ctx.quadraticCurveTo(px(1.36), py(1.58 + h), px(1.44), py(1.49 + h));
   ctx.lineTo(px(1.7), py(1.38 + h)); ctx.quadraticCurveTo(px(1.8), py(1.4 + h), px(1.84), py(1.31 + h)); ctx.quadraticCurveTo(px(1.86), py(1.2 + h), px(1.79), py(1.16 + h));
-  ctx.lineTo(px(1.3), py(1.15 + h)); ctx.quadraticCurveTo(px(1.14), py(1.13 + h), px(1.06), py(1.06 + h)); // the upper jaw's line to the hinge
-  ctx.quadraticCurveTo(px(1.0), py(.98 * b + h * .5), px(.9), py(.9 * b + h * .25)); // the throat
-  ctx.quadraticCurveTo(px(.8), py(.72 * b), px(.62), py(.58 * b)); ctx.quadraticCurveTo(px(.42), py(.46 * b), px(.16), py(.5 * b)); // the deep chest
+  ctx.lineTo(px(1.3), py(1.15 + h)); ctx.quadraticCurveTo(px(1.14), py(1.13 + h), px(1.06), py(1.06 + h)); headOff(); } // the upper jaw's line to the hinge
+  ctx.quadraticCurveTo(px(1.06), py(.84 * b + h * .6), px(.84), py(.78 * b + h * .3)); // the long, low neck's underside
+  ctx.quadraticCurveTo(px(.7), py(.7 * b), px(.62), py(.58 * b)); ctx.quadraticCurveTo(px(.42), py(.46 * b), px(.16), py(.5 * b)); // the deep chest
   ctx.quadraticCurveTo(px(-.18), py(.56 * b), px(-.4), py(.76 * b)); ctx.quadraticCurveTo(px(-.56), py(.82 * b), px(-.72), py(.74 * b)); // the tucked waist
   ctx.quadraticCurveTo(px(-1.12), py(.62 * b), px(-1.24), py(.9 * b)); ctx.closePath();
 }
 // The lower jaw, hinged under the eye: closed it fills the head's underside; it opens for the breath, the roar and a rake.
 const JW = new Float64Array(12);
-function jawPts(Q) { const h = Q.head + Q.bob * -.6, hx = SV.hinge[0], hy = SV.hinge[1] + h, a = -Q.jaw * .62, c = Math.cos(a), s = Math.sin(a);
+function jawPts(Q) { const h = Q.head + Q.bob * -.6 + SV.head[1], hx = SV.hinge[0] + SV.head[0], hy = SV.hinge[1] + h, a = -Q.jaw * .62, c = Math.cos(a), s = Math.sin(a);
   const P = (i, x, y) => { const dx = x - SV.hinge[0], dy = y - SV.hinge[1]; JW[i] = hx + dx * c - dy * s; JW[i + 1] = hy + dx * s + dy * c; };
   P(0, 1.02, 1.12); P(2, 1.76, 1.15); P(4, 1.72, 1.06); P(6, 1.5, .99); P(8, 1.2, .93); P(10, 1.0, 1.0); }
 function jawPath(ctx) { ctx.beginPath(); ctx.moveTo(px(JW[0]), py(JW[1])); ctx.lineTo(px(JW[2]), py(JW[3])); ctx.quadraticCurveTo(px(JW[2] + .02), py(JW[5]), px(JW[4]), py(JW[5]));
   ctx.quadraticCurveTo(px(JW[6]), py(JW[7] - .01), px(JW[8]), py(JW[9])); ctx.quadraticCurveTo(px(JW[10] - .02), py(JW[9]), px(JW[10]), py(JW[11])); ctx.closePath(); }
-function mouthPath(ctx, Q) { const h = Q.head + Q.bob * -.6; ctx.beginPath(); ctx.moveTo(px(1.06), py(1.12 + h)); ctx.lineTo(px(1.79), py(1.16 + h)); ctx.lineTo(px(JW[2]), py(JW[3])); ctx.lineTo(px(JW[0]), py(JW[1])); ctx.closePath(); }
+function mouthPath(ctx, Q) { const h = Q.head + Q.bob * -.6 + SV.head[1], o = SV.head[0]; ctx.beginPath(); ctx.moveTo(px(1.06 + o), py(1.12 + h)); ctx.lineTo(px(1.79 + o), py(1.16 + h)); ctx.lineTo(px(JW[2]), py(JW[3])); ctx.lineTo(px(JW[0]), py(JW[1])); ctx.closePath(); }
 // The legs' joints this frame: [hipX, hipY, kneeX, kneeY, ankleX, ankleY, pawX, pawY] for far hind, far fore, near hind, near fore: a
 // two-bone reach from the hip to the ankle (the knee forward on a hind leg, the elbow back on a foreleg), the paw below the ankle.
 const LEGJ = new Float64Array(32);
@@ -151,10 +157,11 @@ function flourish(ctx, P, Q, fill) {
 // its rim and white at its root (`inner`: the white root fan, `inner` of the way out). FR holds the root and the ray tips for its ribs.
 const FRN = 6, FR = new Float64Array(2 + FRN * 2);
 function frillPath(ctx, Q, inner) {
-  const h = Q.head + Q.bob * -.6, rx = SV.frill[0], ry = SV.frill[1] + h, sp = 1 + Q.bristle * .22, k = inner || 1;
+  const h = Q.head + Q.bob * -.6 + SV.head[1], rx = SV.frill[0] + SV.head[0], ry = SV.frill[1] + h, sp = 1 + Q.bristle * .22, k = inner || 1;
   ctx.beginPath(); ctx.moveTo(px(rx + .12), py(ry - .02));
+  // straight-edged blades to sharp points, a V notch between each pair (Tim, 2026-12-29: no rounded lobes, never "mouse ears")
   for (let r = 0; r < FRN; r++) { const a = 2.12 + r * .26 + (Q.t ? .03 * Math.sin(Q.t * 2.4 - r) : 0) - Q.bristle * .08 * (r - 2.5), L = (.66 + .16 * Math.sin((r + .5) / FRN * Math.PI)) * sp * k, tx = rx + Math.cos(a) * L, ty = ry + Math.sin(a) * L;
-    if (r) { const pa = a - .14, pl = L * .72; ctx.quadraticCurveTo(px(rx + Math.cos(pa) * pl), py(ry + Math.sin(pa) * pl), px(tx), py(ty)); } else ctx.lineTo(px(tx), py(ty));
+    if (r) { const pa = a - .13, pl = L * (inner ? .72 : .8); ctx.lineTo(px(rx + Math.cos(pa) * pl), py(ry + Math.sin(pa) * pl)); } ctx.lineTo(px(tx), py(ty));
     if (!inner) { FR[2 + r * 2] = tx; FR[3 + r * 2] = ty; } }
   ctx.lineTo(px(rx - .06), py(ry - .16)); ctx.closePath(); if (!inner) { FR[0] = rx; FR[1] = ry; }
 }
@@ -191,7 +198,7 @@ function drawBody(ctx, P, Q, t, quiet) {
   // shading, clipped to the body: one light from the upper left; the underside in the ramp's shade, a lit back, highlights on the
   // haunch and the shoulder, the muscles' lines, pearl scale scalloped down the flanks, pale scutes under the chest
   ctx.save(); bodyPath(ctx, Q); ctx.clip();
-  ctx.fillStyle = P.shade; blob(ctx, -.1, .5 * b, 1.55, .3); ctx.fill(); blob(ctx, 1.3, 1.1 + h, .5, .08); ctx.fill(); blob(ctx, .95, .92 * b, .22, .3, -.6); ctx.fill(); // underside, under the skull, the throat
+  ctx.fillStyle = P.shade; blob(ctx, -.1, .5 * b, 1.55, .3); ctx.fill(); blob(ctx, 1.3 + SV.head[0], 1.1 + h + SV.head[1], .5, .08); ctx.fill(); blob(ctx, 1.0, .84 * b + h * .4, .34, .14, -.15); ctx.fill(); // underside, under the skull, the throat
   ctx.globalAlpha *= .45; ctx.fillStyle = P.deep; blob(ctx, .3, .4 * b, .9, .16); ctx.fill(); blob(ctx, -.95, .7 * b, .3, .16); ctx.fill(); ctx.globalAlpha /= .45;
   if (!P.img) { ctx.globalAlpha *= .5; ctx.fillStyle = SV.lit; blob(ctx, -.86, 1.03 * b, .26, .13, .3); ctx.fill(); blob(ctx, .3, 1.1 * b, .28, .13, -.3); ctx.fill(); ctx.globalAlpha /= .5; // the haunch, the shoulder
     ctx.strokeStyle = SV.lit; ctx.lineWidth = .08 * SC; ctx.beginPath(); for (let i = 1; i < TOPN; i++) { const x = TOP[i * 2], y = TOP[i * 2 + 1] - .1; if (i === 1) ctx.moveTo(px(x), py(y)); else ctx.lineTo(px(x), py(y)); } ctx.stroke(); // the lit back
@@ -202,7 +209,7 @@ function drawBody(ctx, P, Q, t, quiet) {
   ctx.strokeStyle = P.shade; ctx.lineWidth = Math.max(1, .03 * SC); ctx.beginPath();
   ctx.moveTo(px(-.6), py(1.08 * b)); ctx.quadraticCurveTo(px(-.58), py(.84 * b), px(-.76), py(.7 * b)); // the haunch's front edge
   ctx.moveTo(px(.08), py(1.16 * b)); ctx.quadraticCurveTo(px(.16), py(.9 * b), px(.36), py(.74 * b)); // the shoulder blade's back edge
-  ctx.moveTo(px(.62), py(1.2 * b + h * .3)); ctx.quadraticCurveTo(px(.82), py(1.12 * b + h * .5), px(1.0), py(1.2 + h * .8)); ctx.stroke(); // the neck's cord
+  ctx.moveTo(px(.6), py(1.16 * b + h * .2)); ctx.quadraticCurveTo(px(.9), py(1.02 * b + h * .5), px(1.22), py(1.02 + h * .9)); ctx.stroke(); // the neck's cord
   ctx.globalAlpha *= .55; ctx.strokeStyle = P.violetDeep; ctx.lineWidth = .14 * SC; ctx.beginPath(); for (let i = 1; i < TOPN; i++) { const x = TOP[i * 2], y = TOP[i * 2 + 1] - .03; if (i === 1) ctx.moveTo(px(x), py(y)); else ctx.lineTo(px(x), py(y)); } ctx.stroke(); ctx.globalAlpha /= .55; // the mane's shadow on the back
   ctx.restore();
   for (let i = 0; i < 6; i++) { const fx = .22 + (i % 3) * .12, fy = (1.08 + (i >> 1) * .05) * b + (i % 2) * .03, g = Q.glow; if (g > .05) { ctx.fillStyle = rp(VIO, .3 * g); blob(ctx, fx, fy, .1 + .1 * g, .1 + .1 * g); ctx.fill(); }
@@ -219,6 +226,7 @@ function drawBody(ctx, P, Q, t, quiet) {
       const mx = LEGJ[o] + (LEGJ[o + 2] - LEGJ[o]) * .55, my = LEGJ[o + 1] + (LEGJ[o + 3] - LEGJ[o + 1]) * .55; ctx.moveTo(px(mx + (fore ? .07 : -.1)), py(my + .16)); ctx.quadraticCurveTo(px(mx + (fore ? -.02 : .02)), py(my + .06), px(mx + (fore ? .02 : -.03)), py(my - .06)); ctx.stroke(); } // and the split between its two heads
     ctx.fillStyle = SV.claw; for (const k of LEG_NEAR) claws(ctx, k); }
   // the head: the brow's ridge shading the eye, the slit eye (bright when it gazes), cheek and jaw scale, the nasal ridge, the nostril, the fangs
+  const h0 = h; headOn(); { const h = h0 + SV.head[1];
   const ex = SV.eye[0], ey = SV.eye[1] + h, eg = Q.eyes;
   if (!P.img) { ctx.fillStyle = P.shade; ctx.beginPath(); ctx.moveTo(px(ex - .19), py(ey + .07)); ctx.quadraticCurveTo(px(ex), py(ey - .11), px(ex + .2), py(ey + .02)); ctx.lineTo(px(ex + .16), py(ey + .09)); ctx.closePath(); ctx.fill(); } // the socket
   { const g = P.img ? 0 : .16 + .3 * eg; if (g > .05) { ctx.fillStyle = rp(VIO, g); blob(ctx, ex, ey, .12 + .14 * eg, .08 + .18 * eg); ctx.fill(); } } // its eye's faint violet light (bright when it gazes)
@@ -233,14 +241,15 @@ function drawBody(ctx, P, Q, t, quiet) {
     ctx.moveTo(px(1.06), py(1.12 + h)); ctx.quadraticCurveTo(px(1.08), py(1.3 + h), px(1.16), py(1.36 + h)); ctx.stroke();
     ctx.fillStyle = A.outline; ctx.beginPath(); ctx.moveTo(px(1.73), py(1.33 + h)); ctx.quadraticCurveTo(px(1.79), py(1.37 + h), px(1.82), py(1.31 + h)); ctx.quadraticCurveTo(px(1.77), py(1.32 + h), px(1.73), py(1.33 + h)); ctx.fill(); // the nostril
     ctx.strokeStyle = A.deep; ctx.lineWidth = Math.max(1, .022 * SC); ctx.beginPath(); ctx.moveTo(px(1.3), py(1.155 + h)); ctx.lineTo(px(1.79), py(1.165 + h)); ctx.stroke(); // the lip line
-    ctx.fillStyle = SV.tooth; ctx.strokeStyle = P.outline; ctx.lineWidth = Math.max(.8, .016 * SC); fangs(ctx, Q, true); } // the upper fangs, the great one forward
+    ctx.fillStyle = SV.tooth; ctx.strokeStyle = P.outline; ctx.lineWidth = Math.max(.8, .016 * SC); fangs(ctx, Q, true); } } // the upper fangs, the great one forward
+  headOff();
 }
 const LEG_FAR = Object.freeze([0, 1]), LEG_NEAR = Object.freeze([2, 3]);
 // The fangs: the upper row hanging from the lip line (the great fang forward), the lower row standing on the jaw.
 const UPPER = Object.freeze([[1.44, .045], [1.6, .12], [1.71, .05]]), LOWER = Object.freeze([[.3, .05], [.5, .07], [.66, .045]]);
 function fangs(ctx, Q, upper) {
   const h = Q.head + Q.bob * -.6; ctx.beginPath();
-  if (upper) for (const [x, L] of UPPER) { const y = 1.16 + h; ctx.moveTo(px(x - .025), py(y)); ctx.lineTo(px(x + .005), py(y - L)); ctx.lineTo(px(x + .025), py(y)); ctx.closePath(); }
+  if (upper) for (const [x, L] of UPPER) { const y = 1.16 + h + SV.head[1]; /* drawn while headOn() moves x */ ctx.moveTo(px(x - .025), py(y)); ctx.lineTo(px(x + .005), py(y - L)); ctx.lineTo(px(x + .025), py(y)); ctx.closePath(); }
   else for (const [u, L] of LOWER) { const x = JW[0] + (JW[2] - JW[0]) * u, y = JW[1] + (JW[3] - JW[1]) * u, nx = -(JW[3] - JW[1]), ny = JW[2] - JW[0], m = Math.sqrt(nx * nx + ny * ny) || 1; ctx.moveTo(px(x - .022), py(y)); ctx.lineTo(px(x + nx / m * L + .004), py(y + ny / m * L)); ctx.lineTo(px(x + .022), py(y)); ctx.closePath(); }
   ctx.fill(); ctx.stroke();
 }
@@ -303,7 +312,7 @@ export function drawLynx(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   if (drill > .02 && hide < .5) { ctx.globalAlpha = Math.min(1, drill * 1.4); drawDrill(ctx, gx, gy - s * .45 - z, f, drill, t, quiet, BODY_P); }
   // its beams: two thin ones from its eyes, or the great one from its mouth (aiming: a faint line; firing: the beam), from the head itself
   if (e.lnxBeam && !e.dead) { const on = clamp01(Number(e.lnxBeamOn) || 0), two = e.lnxBeam === 1, hy = POSE.head;
-    const mx = CX + DX * (two ? SV.eye[0] : SV.mouth[0]) * SC, my = CY - (two ? SV.eye[1] + hy : SV.mouth[1] + hy) * SC;
+    const mx = CX + DX * ((two ? SV.eye[0] : SV.mouth[0]) + SV.head[0]) * SC, my = CY - ((two ? SV.eye[1] : SV.mouth[1]) + hy + SV.head[1]) * SC;
     for (let i = 0; i < (two ? 2 : 1); i++) { const a = i ? e.lnxBeamB : e.lnxBeamA, L = (two ? LYNX.gaze.length : LYNX.breath.length) * s, x0 = mx, y0 = my - (two ? (i ? .04 : -.04) * SC : 0), x1 = gx + Math.cos(a) * L, y1 = gy + Math.sin(a) * L;
       if (on < .5) { ctx.globalAlpha = .75; ctx.strokeStyle = rp(DANGER, .85); ctx.lineWidth = Math.max(1, s * .035); ctx.setLineDash(DASH); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash(NO_DASH); continue; }
       const wdt = (two ? LYNX.gaze.half * 1.4 : LYNX.breath.half * 2) * s, fl = quiet ? 1 : .85 + .15 * Math.sin(t * 40 + i);
