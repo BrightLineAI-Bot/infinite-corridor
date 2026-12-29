@@ -81,7 +81,7 @@ import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pach
 import { pachyDazeLeft } from "./pachy-render.ts"; // the daze: no knockdown tip
 import { golemScale } from "./echoes.ts"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
 import { drawApatoCloseFx, admitApatoProps } from "./close-view-beast-apato.ts"; // the Earth Apatosaurus's standing hazards (cards)
-import { drawMimicCloseFx } from "./close-view-beast-mimic.ts"; // the Mimic Eye's beams, flying pieces and copied bolts (cards)
+import { drawMimicCloseFx } from "./close-view-beast-mimic.ts"; import { drawDragonCloseFx } from "./close-view-beast-dragon.ts"; // the dragons' whirlwinds (glow strips and cards) // the Mimic Eye's beams, flying pieces and copied bolts (cards)
 import { drawListenerCloseFx } from "./close-view-beast-listener.ts"; import { drawBruiserEmpCloseFx } from "./close-view-beast-bruiser.ts"; // LISTENER_FIGHT v2 (cards)
 import { stageDuel } from "./close-view-duel.ts"; // the dino duel: the two bodies spaced and the held one in the other's jaws // release 891: world beasts' skinned bodies (and the Gaunt's)
 import { closeViewGLReady, closeViewGLFrameReady, closeViewGLDiagnostics, noteCloseViewGLFrameAbort, resetCloseViewGL, prepareCloseViewHeroGL, closeViewFireCloneGLReady, prepareCloseViewBeastMesh, closeViewGLCanvas, closeViewGLStats, drawSceneGL, glMask, glGrit, glEnsure, glStaticWalls, glOutdoor, glProps, closeViewPropsAvailable, glRelief, closeViewReliefAvailable, closeViewOutdoorAvailable, closeViewOccluderAvailable, closeViewMask, closeViewHazardCode, GLB, GLF, WALL_FLOATS, BOARD_FLOATS, DECAL_FLOATS } from "./close-view-gl.ts"; // version 4: the GPU scene
@@ -5912,6 +5912,8 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     DV(bx + wx, by + wy, .008, 1, 1, 10, a, 0, 0);
     DV(ax + wx, ay + wy, .008, -1, 1, 10, a, 0, 0);
   };
+  // a glow strip at absolute heights from its tail edge (0-3, streak coordinate l0) to its head edge (1-2, l1): bright at its head
+  const glowQuad = (x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, l0, l1, a, wd) => { room(6); DV(x0, y0, z0, l0, -1, 11, a, wd, 1, true); DV(x1, y1, z1, l1, -1, 11, a, wd, 1, true); DV(x2, y2, z2, l1, 1, 11, a, wd, 1, true); DV(x0, y0, z0, l0, -1, 11, a, wd, 1, true); DV(x2, y2, z2, l1, 1, 11, a, wd, 1, true); DV(x3, y3, z3, l0, 1, 11, a, wd, 1, true); };
   const card = (X, Y, z0, z1, hw, kind, a, wd, li, absolute = false) => { room(6); const base = absolute ? 0 : surfaceZ(g.map, X, Y); z0 += base; z1 += base; const lx = X - RX * hw, ly = Y - RY * hw, qx = X + RX * hw, qy = Y + RY * hw; DV(lx, ly, z0, -1, -1, kind, a, wd, li, true); DV(qx, qy, z0, 1, -1, kind, a, wd, li, true); DV(qx, qy, z1, 1, 1, kind, a, wd, li, true); DV(lx, ly, z0, -1, -1, kind, a, wd, li, true); DV(qx, qy, z1, 1, 1, kind, a, wd, li, true); DV(lx, ly, z1, -1, 1, kind, a, wd, li, true); };
   const bl0 = At.boardLight[0], bl1 = At.boardLight[1]; // the cards that are not creatures (CLOSE_VIEW_VISIBILITY: a creature's card takes the floor's light)
   for (let oi = 0; oi < n; oi++) { const it = order[oi]; if (itemKind[it] !== 1 || (!boardPW[it] && !MODEL_STATE.admitted.has(it))) continue;
@@ -6093,6 +6095,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   drawAnkyloCloseFx(g.enemies, card, reduce, now); // the Ancient Ankylosaurus: its stones in the air, its shards, and its Echo's eyes over the confused (close-view-beast-ankylo.ts)
   drawApatoCloseFx(g.enemies, card, reduce, now, g.earthResolve || null); // the Earth Apatosaurus: its spires, hands, rocks, leaves, seeds, roots and beam stand up from the floor (close-view-beast-apato.ts)
   drawListenerCloseFx(g.enemies, card, reduce, now); drawBruiserEmpCloseFx(g.enemies, card, reduce, now); // LISTENER_FIGHT v2: the Listener's tentacles, emitters, blades and eruptions; the empowered Bailiffs' jets, ball and burning trail (close-view-beast-listener.ts, close-view-beast-bruiser.ts)
+  drawDragonCloseFx(g.enemies, MODEL_STATE.beasts.tracks, now, glowQuad, card); // the Crimson Tyrant's and the Doom Chaser's whirlwinds round their bodies (close-view-beast-dragon.ts)
   drawMimicCloseFx(g.enemies, card, reduce, now); // the Mimic Eye: its eye beams from each pupil (depth-tested: the far one behind its head), its flying pieces and bolts (close-view-beast-mimic.ts)
   { const A = CONTINUOUS_ASSAULT; for (const fx of g.effects) { if (fx.kind !== "assault-lance" || !(fx.life > 0) || !finite(fx.x) || !finite(fx.y)) continue; // Continuous Assault: columns of light from high above (tool-forms.ts; the rings and scorch are on the floor)
     if (fx.delay > 0) { const fall = 1 - Math.min(1, fx.delay / A.lead); if (fall > 0) card(fx.x, fx.y, A.height * (1 - fall), A.height, A.width * .55, 11, .35 + .45 * fall, A.colors.glow, 0); continue; }

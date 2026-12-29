@@ -42,6 +42,19 @@ export const DRAGON_RIG = Object.freeze({
   // the wings: beats per second in flight and hovering, the beat's half-angle (rad), how far the fingers lag, how much the
   // upstroke folds them, and how much the body heaves (× scale); spread on the move (a threat display) and at rest when roused
   flight: Object.freeze({ beat: 1.15, hoverBeat: .8, amp: .56, hoverAmp: .72, lag: .45, upFold: .22, heave: .05, moveSpread: .5, restSpread: .2, mantle: .8, foldFace: .2 }),
+  // The whirlwind of the Claw Whirl, the Tail Whirl and the Rolling Crush (Tim, 2026-12-29: "the weird spin" reworked into "an actual
+  // animation that looks just like a whirlwind"; the standard view's crimson-dragon-render.ts DRAGON_WHIRL): the body keeps its heading
+  // (the roll faces the way it runs), banking at most `lean` (rad) into the turn, and the whirl is drawn round it as glowing ribbons and
+  // cards (drawDragonCloseFx; never the body turned). `fade` its fade a second; `rollRate` the roll's turn (rad/s; the spins turn with the
+  // game's dragonSpin), `coast` its turn as it fades, `still` its held turn under reduced motion. Per band (× scale): `heights` and
+  // `radii` (a funnel, wider as it climbs), ribbon half `width`; each ribbon `arc` rad long, falling `pitch` (× scale) from its leading
+  // edge to its tail (a spiral), its first `hot` segments with a white-hot core. On the ground `streaks` turning streaks `streakArc` long
+  // on a ring `ring` (× scale); `embers` cards flung out to `reach` over `emberLife` s, `emberSize` (× scale); the roll's `trail` speed
+  // lines `trailLen` long (× scale). `tiers`: what each quality draws. `alpha` the ribbons' strength.
+  whirl: Object.freeze({ lean: .07, fade: 9, rollRate: 9, coast: 6, still: .6, heights: Object.freeze([.16, .46, .8]), radii: Object.freeze([.66, .78, .94]),
+    width: Object.freeze([.06, .052, .045]), arc: 2.5, pitch: .1, hot: 2, ring: .85, streakArc: .7, reach: 1.25, emberLife: .7, emberSize: .045, trail: 3, trailLen: .9, alpha: .85,
+    tiers: Object.freeze({ full: Object.freeze({ bands: 3, ribbons: 2, segs: 6, streaks: 6, embers: 8 }), balanced: Object.freeze({ bands: 2, ribbons: 2, segs: 5, streaks: 4, embers: 5 }),
+      low: Object.freeze({ bands: 2, ribbons: 1, segs: 4, streaks: 3, embers: 0 }) }) }),
   walk: Object.freeze({ stride: .5, stance: .62 }), gallop: Object.freeze({ stride: 1.5, stance: .38 }), gallopSpeed: 3,
   hockLean: -.4, settle: 7, stepAt: .09, stepTime: .22, standTurnRate: 3.5, standTurnMax: 2.4, turnRate: 1.6, attackTurnRate: 12,
   footLift: .16, bob: .022, blendMs: 110, poseBlendMs: Object.freeze({ hang: 320, dive: 200, diveLand: 70, roar: 220, rise: 260 }), deathMs: 2300, landMs: 450, hitMs: 300, impactMs: 360,
@@ -267,7 +280,7 @@ export function createDragonTrack(variant = 'crimsonTyrant') {
   return { pose: createPose(DRAGON_SKELETON), gait: createGait(LEGS.map((L, k) => ({ side: L.side * .12, fore: L.hind ? -.42 : .36, phase: WALK_PHASE[k] }))),
     yaw: NaN, at: NaN, key: '', blendAt: -Infinity, blendFor: 0, from: new Float64Array(K), shown: new Float64Array(K), hp: NaN, hitAt: -Infinity, hitSide: 1,
     airWas: 0, flapPh: 0, landAt: -Infinity, landHard: 0, impactAt: -Infinity, impactK: 0, contactWas: 0, beatSeq: -1, beatAt: -Infinity, beatK: 0, deathAt: null, x: 0, y: 0, z: 0, deathDir: 1, gallop: 0, speed: 0,
-    variant, frame: { kind: variant, tier: 'full', mesh: null, skin: null, boneCount: DRAGON_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4),
+    variant, whirl: { on: false, k: 0, ang: 0, roll: false, x: 0, y: 0, z: 0, S: 1, fx: 1, fy: 0, tier: 'full', reduce: false }, frame: { kind: variant, tier: 'full', mesh: null, skin: null, boneCount: DRAGON_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4),
       x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 1, air: 0, feet: new Float64Array(8), phase: '', contact: 0, cloud: false } };
 }
 const V = new Float64Array(K), W = new Float64Array(K);
@@ -276,6 +289,7 @@ const ACT = { pose: '', aim: false, aimX: 0, aimY: 0, watch: false, still: false
 const CONTACT = new Set(['slam', 'slamBoth', 'wingLash', 'roar', 'tailL', 'tailR', 'wingL', 'wingR', 'bite', 'diveLand']);
 // the Doom Chaser's Falling Dark (monster-pack.ts doomFall) poses only rise, fly and slamBoth; its stages are the aerial slam's
 const FALL_POSE = Object.freeze({ track: 'hang', drop: 'dive', done: 'diveLand' });
+const FLIP = { x: 0, y: 0, set(x, y) { this.x = x; this.y = y; return this; } };
 function act(e, tr, now, target) {
   const s = e.pack, id = s?.attack, ph = s?.phase, d = s?.data || {}, pose = e.dragonPose;
   ACT.pose = ''; ACT.aim = false; ACT.watch = false; ACT.still = !!id; ACT.gallop = false; ACT.contact = 0; ACT.phase = id ? `${id}:${ph}:${pose || ''}` : 'move'; ACT.beat = -1; ACT.beatK = 0; ACT.fire = 0; ACT.airTuck = 0; ACT.spinYaw = NaN;
@@ -283,7 +297,8 @@ function act(e, tr, now, target) {
   if (!id && !pose) { setVec(V, 'idle'); ACT.watch = true; return; }
   const shown = id === 'doomFall' && FALL_POSE[d.mode] ? FALL_POSE[d.mode] : pose;
   setVec(V, POSE_VEC[shown] ? shown : 'idle'); ACT.pose = shown || '';
-  if (d.aim) aimDir(d.aim); else if (target) aimDir({ x: target.x - e.x, y: target.y - e.y });
+  if (pose === 'roll' && d.aim) aimDir(d.leg ? FLIP.set(-d.aim.x, -d.aim.y) : d.aim); // the Rolling Crush faces the way it runs (out, then back)
+  else if (d.aim) aimDir(d.aim); else if (target) aimDir({ x: target.x - e.x, y: target.y - e.y });
   if (pose === 'fly' || pose === 'roll') ACT.still = false; // it moves under the game's strafe or roll
   if (CONTACT.has(shown)) ACT.contact = 1;
   ACT.fire = Math.max(Number(e.dragonCharge) || 0, pose === 'breath' ? 1.2 : pose === 'charge' ? .6 : 0);
@@ -356,8 +371,14 @@ export function sampleDragon(tr, e, env) {
   const flapAmt = reduce || dead ? 0 : Math.max(clamp01(W[12]), aloft ? 1 : 0) * (1 - glide), amp = FL.amp + (FL.hoverAmp - FL.amp) * hover;
   tr.flapPh = (tr.flapPh + dt * Math.PI * 2 * (FL.beat + (FL.hoverBeat - FL.beat) * hover)) % (Math.PI * 200);
   const heave = flapAmt * FL.heave * S * -Math.sin(tr.flapPh - .4), tremble = reduce ? 0 : .035 * W[14];
-  const spin = Number(e.dragonSpin) || 0, rolling = e.dragonPose === 'roll' && !dead && !reduce ? t * 9 : 0; // the claw and tail spins turn it; the roll tumbles it
-  setEuler(P, BI.root, yaw + spin, 0, roll + rolling); P.scl[BI.root] = S; resolveBone(P, BI.root, x, y, env.z + air + heave * (aloft ? 1 : 0) + (rolling ? .25 * S : 0));
+  // the whirls (DRAGON_RIG.whirl): the body keeps its heading, banking a little into the turn; the whirlwind is drawn round it
+  // (drawDragonCloseFx) from this state
+  const WH = G.whirl, Wv = tr.whirl, rollPose = e.dragonPose === 'roll', whirling = !dead && (!!e.dragonSpin || rollPose);
+  Wv.k += ((whirling ? 1 : 0) - Wv.k) * Math.min(1, dt * WH.fade); if (!whirling && Wv.k < .01) Wv.k = 0;
+  Wv.ang = reduce ? WH.still : e.dragonSpin ? Number(e.dragonSpin) : Wv.ang + dt * (rollPose ? WH.rollRate : WH.coast * Wv.k);
+  Wv.on = Wv.k > .02; Wv.roll = rollPose; Wv.x = x; Wv.y = y; Wv.z = env.z; Wv.S = S; Wv.fx = cf; Wv.fy = sf; Wv.tier = env.tier || 'full'; Wv.reduce = reduce;
+  const bank = Wv.on && !reduce ? WH.lean * Wv.k : 0;
+  setEuler(P, BI.root, yaw, 0, roll + bank); P.scl[BI.root] = S; resolveBone(P, BI.root, x, y, env.z + air + heave * (aloft ? 1 : 0));
   const breathe = reduce ? 0 : Math.sin(t * 2.4);
   const bob = moving * G.bob * (1 + tr.gallop * 1.8) * (.5 - .5 * Math.cos(cyc * 2)), sway = moving * .014 * Math.sin(cyc) * (1 - tr.gallop);
   const gallopFlex = reduce ? 0 : tr.gallop * moving * .14 * Math.sin(cyc * 2);
@@ -429,3 +450,47 @@ export function sampleDragon(tr, e, env) {
   return F;
 }
 export const dragonBone = (tr, name) => { const i = BI[name]; return [tr.pose.wp[i * 3], tr.pose.wp[i * 3 + 1], tr.pose.wp[i * 3 + 2]]; };
+
+// ------------------------------------------------------------------------------------------------ the whirlwind (Close View)
+// Each band's ribbons are pre-built per tier (WHIRL_TEMPLATES: a vertex's place along the ribbon, its streak coordinate and its width)
+// and only turned and placed here. Ribbons and streaks are additive glow strips (close-view.ts `quad`, the decal glow kind: bright at
+// their leading edge, fading to their tail), embers are glow cards; depth-tested, so the body hides the half behind it. Only for a
+// dragon whose body was drawn this frame (`seen`: a billboard carries the standard view's own whirl). Nothing allocated.
+const WHIRL_TEMPLATES = Object.freeze(Object.fromEntries(Object.entries(DRAGON_RIG.whirl.tiers).map(([tier, T]) => [tier, Object.freeze({
+  along: Float64Array.from({ length: T.segs + 1 }, (_, j) => j / T.segs), lx: Float64Array.from({ length: T.segs + 1 }, (_, j) => 1 - 2 * j / T.segs),
+  wide: Float64Array.from({ length: T.segs + 1 }, (_, j) => .45 + .55 * (1 - j / T.segs)) })])));
+const WHIRL_INK = new Map();
+function whirlInk(variant) {
+  let I = WHIRL_INK.get(variant); if (I) return I;
+  const w = (variant === 'doomChaser' ? DOOM_ART : DRAGON_ART).whirl || DRAGON_ART.whirl, int = (c) => { const [r, g, b] = String(c).split(',').map(Number); return (r << 16) | (g << 8) | b; };
+  I = Object.freeze({ band: int(w.band), hot: int(w.hot), ember: int(w.ember) }); WHIRL_INK.set(variant, I); return I;
+}
+// quad(x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, l0, l1, a, rgb): a glow strip from its tail edge (0-3, streak coordinate l0) to its
+// head edge (1-2, l1); card(x, y, z0, z1, halfWidth, kind, a, rgb, light, absolute): close-view.ts's. Returns the strips and cards drawn.
+export function drawDragonCloseFx(enemies, tracks, now, quad, card) {
+  let n = 0; if (!tracks) return 0;
+  for (const e of enemies || []) {
+    if (e.kind !== 'crimsonTyrant' && e.kind !== 'doomChaser') continue; const tr = tracks.get(e), Wv = tr?.whirl;
+    if (!Wv || !Wv.on || tr.seen !== now) continue;
+    const WH = DRAGON_RIG.whirl, T = WH.tiers[Wv.tier] || WH.tiers.balanced, M = WHIRL_TEMPLATES[Wv.tier] || WHIRL_TEMPLATES.balanced, I = whirlInk(tr.variant);
+    const S = Wv.S, cx = Wv.x, cy = Wv.y, z0 = Wv.z, k = Wv.k, ang = Wv.ang, TAU = Math.PI * 2;
+    for (let b = 0; b < T.bands; b++) { const R = WH.radii[b] * S, H = WH.heights[b] * S, w = WH.width[b] * S;
+      for (let r = 0; r < T.ribbons; r++) { const head = ang * (1 - b * .14) + b * 2.1 + r * TAU / T.ribbons;
+        for (let j = 0; j < T.segs; j++) { const a1 = head - WH.arc * M.along[j], a0 = head - WH.arc * M.along[j + 1], h1 = z0 + H - WH.pitch * S * M.along[j], h0 = z0 + H - WH.pitch * S * M.along[j + 1];
+          const c0 = Math.cos(a0) * R, s0 = Math.sin(a0) * R, c1 = Math.cos(a1) * R, s1 = Math.sin(a1) * R, w0 = w * M.wide[j + 1], w1 = w * M.wide[j];
+          quad(cx + c0, cy + s0, h0 - w0, cx + c1, cy + s1, h1 - w1, cx + c1, cy + s1, h1 + w1, cx + c0, cy + s0, h0 + w0, M.lx[j + 1], M.lx[j], WH.alpha * k, I.band); n++;
+          if (j < WH.hot) { quad(cx + c0, cy + s0, h0 - w0 * .35, cx + c1, cy + s1, h1 - w1 * .35, cx + c1, cy + s1, h1 + w1 * .35, cx + c0, cy + s0, h0 + w0 * .35, M.lx[j + 1], M.lx[j], k, I.hot); n++; } } } }
+    // the ground: streaks turning on a ring of scuffed dust
+    { const R = WH.ring * S, gw = .06 * S, gz = z0 + .04;
+      for (let i = 0; i < T.streaks; i++) { const a1 = ang * .8 + i * TAU / T.streaks, a0 = a1 - WH.streakArc, f = .85 + .1 * (i % 3), ri = R * f - gw, ro = R * f + gw;
+        quad(cx + Math.cos(a0) * ri, cy + Math.sin(a0) * ri, gz, cx + Math.cos(a1) * ri, cy + Math.sin(a1) * ri, gz, cx + Math.cos(a1) * ro, cy + Math.sin(a1) * ro, gz, cx + Math.cos(a0) * ro, cy + Math.sin(a0) * ro, gz, -1, 1, .8 * k, i % 2 ? I.hot : I.band); n++; } }
+    if (!Wv.reduce) { const t = now / 1000; // embers flung outward, spiralling as they go
+      for (let i = 0; i < T.embers; i++) { const p = (t / WH.emberLife + i * .618) % 1, a = ang + i * 2.39996 + p * 1.4, rr = S * (.9 + p * (WH.reach - .9)), h = S * (.2 + .8 * ((i * .37) % 1)) * (1 - p * .4), sz = S * WH.emberSize * (1 - p * .5);
+        card(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, z0 + h - sz, z0 + h + sz, sz, 11, (1 - p) * k, I.ember, 0, true); n++; } }
+    if (Wv.roll) { const fx = Wv.fx, fy = Wv.fy, px = -fy, py = fx; // the Rolling Crush's speed lines, trailing behind it
+      for (let i = 0; i < WH.trail; i++) { const side = (i - (WH.trail - 1) / 2) * .45 * S, h = z0 + S * (.3 + .3 * i), back = S * (.95 + .15 * (i % 2)), len = S * WH.trailLen * (.8 + .4 * ((i * .53) % 1)), w = .035 * S;
+        const hx = cx - fx * back + px * side, hy = cy - fy * back + py * side, tx = hx - fx * len, ty = hy - fy * len;
+        quad(tx, ty, h - w, hx, hy, h - w, hx, hy, h + w, tx, ty, h + w, -1, 1, .7 * k, I.hot); n++; } }
+  }
+  return n;
+}

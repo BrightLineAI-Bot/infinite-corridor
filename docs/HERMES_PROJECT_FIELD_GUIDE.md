@@ -8,6 +8,41 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1523 — Lumenlynx, Gnashmane and the Joka
+
+**CODE:**
+- **The beasts.** Each has the same set of modules.
+  - Lumenlynx: `lumen-lynx`, `-moves`, `-hooks`, `-render`, `-join` and `close-view-beast-lynx`.
+  - Gnashmane: `gnashmane`, `-hooks`, `-render` and `close-view-beast-gnashmane`.
+  - The Joka (id `kaiju`): `kaiju`, `-moves`, `-hooks`, `-render`, `-kin` and `close-view-beast-kaiju`.
+- **Roaming.** `world-beasts.ts` POOL version 5 adds `POOL_JOIN` rows for all three, from version 5. `NEW_BEAST_KIN` lists the three, and `NEW_BEAST_OUTRIDERS` lists the cats. Joiners carry `kinJoinOf`.
+- **Gnashmane's bite rot.** It writes to `save.rot` through `GNASH_ROT` (`festerBite`/`festerTick`), capped at .35. The fester clock is kept in `save.gnashmane.fester`.
+- **Bleed.** `bleed.ts`: `BLEED` {seconds 20, totalShare .8}, with `BLEED.creature` {60, .2} for creatures.
+- **Effects and looks.** All effect pools are swept on death via `packDeadFrame`. The look passes draw one silhouette per beast in both views.
+- **Tests:** tests/lumen-lynx, gnashmane and kaiju.
+
+**BOUNDARY:**
+- **Roaming claims.** POOL version 4 and below claim byte-identically to release 1520 (golden {6858, 1444109505}), and version 5 claims the same sections. Saves move from 2–4 to 5 on load.
+- **Saves.** Additive at schema 14.
+- **Joiners.** In this release they pay nothing: no rewards, at most 2 kin per fight, and they leave when the fight ends.
+- **Rot.** Gnashmane's rot never kills.
+- **The Joka's tremor.** It takes a fixed share of maximum health and never kills.
+- **Runtime.** Fixed pools and no Math.random. Not measured on a device.
+
+## Release 1522 — Dragon whirlwinds instead of body spins
+
+**CODE:**
+- **Standard View** (`crimson-dragon-render.ts`): `DRAGON_WHIRL` holds the tuning, and each art table has its own `whirl` palette (`DRAGON_ART.whirl`, `DOOM_ART.whirl`). `drawDragonBody` keeps the body upright, leaning at most `DRAGON_WHIRL.lean`. `drawDragonWhirl` draws in two halves, the far half behind the body and the near half in front, using ellipse arcs only.
+- **Close View** (`close-view-beast-dragon.ts`): `DRAGON_RIG.whirl` sets per-tier counts. `sampleDragon` keeps the root yaw on the heading plus a small bank. `drawDragonCloseFx` turns pre-built ribbon templates into glow strips through `close-view.ts glowQuad`.
+- **Tests:** tests/dragon-whirlwind.test.ts. tests/close-view-beast-dragon.test.ts was changed on purpose: the dragon now whirls without turning round.
+
+**BOUNDARY:**
+- **Presentation only:** monster-pack.ts (hits, timing, movement) is untouched.
+- **Mesh:** the dragon mesh, its 40-bone cap and its triangle budgets are unchanged.
+- **Effects:** bounded per tier, with no per-frame allocation.
+- **Reduced motion:** a still swirl.
+- **Doom Chaser:** it has no body-turning move, so it only gains a violet whirl palette for a whirl move added later.
+
 ## Release 1521 — fallen bosses take their effects with them
 
 Root cause: the game never simulates a dead foe (`game.ts shouldSimulateEnemy`), so no boss runtime's dead-branch cleanup ran in play, and the ground layers still draw dead foes, so pooled marks, lanes, ink, hail, rounds and grenades froze on screen (they dealt no damage). The dead dispatch also never reached the Stormwheel, Gnomon, Sidelong, Kitefather, Wallwright or Hitchcrown.
