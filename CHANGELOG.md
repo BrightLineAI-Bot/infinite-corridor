@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Release 1513: the Boss Forge mounts, reworked.
+  - **The Little Keel:** you ride sitting down inside the keep.
+  - **The Hodback:** a little mortar tank, 12% bigger, with only your head and shoulders out of the hatch. Its Mortar Lob fires from the barrel.
+  - **Where they go:** the same places as the Triceratops, indoors included.
+  - **Lay Course:** foes can break its blocks.
+  - **Close View:** both mounts are remodelled. You sit with no feet showing. They have a real gait, idle breathing, a lean into turns and animated moves.
+  - **Beastmaster now covers every mount.** Catch a kind three times and fully rank its research, and with Beastmaster set it is yours for good. The Questing Beast stays uncatchable.
+  - **Triceratops indoors:** riding it indoors now draws it, moves it at mount speed and lets it attack.
+
+- Release 1512: Skylands hit harder and run longer.
+  - Harder blows: Bailiff-floor blow shares are winged .35, keeper .38 and echo .47; role shares are .11, .16 and .18.
+  - More waves on island runs begun from now: cloud holds 5, Divine Challenges 4 rounds, gauntlets 5.
+  - Winged foes are slightly lighter, at 1.05 Bailiffs.
+  - Runs already under way keep their waves.
+
+- Release 1511: Boss Forge.
+  - Silk Coating: its melee hits now build Encumbered (bosses too), with only a light slow.
+  - Void Rounds: they now Fracture what they hit, up to 3 cracks for 4 s. Each crack lets 4% more of all your damage through (2% on bosses).
+  - Void Rounds: their guard pierce rises to 20%.
+
 - Release 1510: The Bender's Gourd gains a Movement Mastery affinity, Static Tide (Tim, 2026-12-29): your pops Soak and charge foes, your water charges Soaked foes, and a full foe discharges a static pulse that arcs through the Soaked foes near it and dries them; the new Conduit passive leaves a lingering static field on the struck foes, longest and strongest on a lone foe.
 - Release 1509: Boss Forge phase 3. Sela builds two mounts you keep for good:
   - the Hodback (Wallwright, 5 kills): Trowel Smack, Lay Course, Mortar Lob and Ramp Hop;

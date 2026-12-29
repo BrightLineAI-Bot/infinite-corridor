@@ -1013,7 +1013,12 @@ export const ROUNDS = {
 //            long), then not again on that foe for `freeze.cooldownMs`. Bosses are only slowed.
 //   leafcut  every hit arcs `arc.share` of what it took to the one nearest other foe within `arc.reach` tiles (a plain blow: it
 //            carries no round, so it never arcs again).
-//   void     a braced foe's guard (enemy-behaviour.ts, a blow from the front) turns `guard.pierce` less of the blow (50% → 35%).
+//   void     (Tim, 2026-12-29: "Void rounds add fracture; they pierce a percentage of enemy armor") every hit Fractures the foe,
+//            bosses included (boss-forge.ts fractureFoe): one more crack (to `fracture.max`) for `fracture.ms` after the last, each
+//            letting `fracture.taken` more of every blow of the Wayfarer's through (boss-like foes `fracture.bossShare` of it;
+//            hit-cast-passives.ts vulnScale and passiveHit read the cracks). Its own hit pierces a braced foe's guard
+//            (enemy-behaviour.ts, a blow from the front) by `guard.pierce` (50% → 30%). Both are armour pierce, apart from the
+//            ×ROUND_DAMAGE_MAX cap on the shot's own multiplier (Void's `damage` stays 1).
 // `fire`: what tagRound lays on the shot when it is fired (before its pellets and copies, which carry it).
 export const ROUND_KINDS = Object.freeze({
   snare: Object.freeze({ id: "snare", name: "Snare Rounds", glyph: "≈", damage: 1,
@@ -1027,7 +1032,7 @@ export const ROUND_KINDS = Object.freeze({
   rime: Object.freeze({ id: "rime", name: "Rime Rounds", glyph: "❄", damage: 1,
     rime: Object.freeze({ slow: Object.freeze({ factor: .75, ms: 1500 }), freeze: Object.freeze({ ms: 400, factor: .02, cooldownMs: 4000 }) }) }),
   leafcut: Object.freeze({ id: "leafcut", name: "Leafcut Rounds", glyph: "❦", damage: 1, leafcut: Object.freeze({ arc: Object.freeze({ share: .3, reach: 3 }) }) }),
-  void: Object.freeze({ id: "void", name: "Void Rounds", glyph: "◌", damage: 1, void: Object.freeze({ guard: Object.freeze({ pierce: .15 }) }) }),
+  void: Object.freeze({ id: "void", name: "Void Rounds", glyph: "◌", damage: 1, void: Object.freeze({ guard: Object.freeze({ pierce: .2 }), fracture: Object.freeze({ taken: .04, max: 3, ms: 4000, bossShare: .5 }) }) }),
 });
 export const ROUND_KIND_IDS = Object.freeze(Object.keys(ROUND_KINDS));
 export const ROUND_DAMAGE_MAX = 1.15; // the guardrail: a special round never deals more than this (under an empowered round's 1.5)
