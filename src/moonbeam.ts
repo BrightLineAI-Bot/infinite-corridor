@@ -665,7 +665,7 @@ export function moonbeamHud(g) {
   const raw = durable(g), s = raw.v === 1 ? raw : { gauge: 0, uses: 0, daggers: 0 }, h = g.moonbeam?.hold, b = g.moonbeam?.buffer;
   const bufferedScale = b ? clamp(g.moonbeamChargeScale?.(M.hold.full) ?? g.chargeQuicken?.(M.hold.full), .1, 1, 1) : 1;
   return { form: s.uses > 0 ? 'great' : 'rapier', holding: !!h || !!b, buffered: !!b, stanceRemaining: h ? Math.max(0, h.a.times.grace + h.a.times.full + h.a.times.safe - h.elapsed) : 0,
-    gauge: clamp(s.gauge, 0, M.gauge.max), maximum: M.gauge.max, uses: Math.floor(clamp(s.uses, 0, M.uses)),
+    gauge: clamp(s.gauge, 0, M.gauge.max), maximum: M.gauge.max, uses: Math.floor(clamp(s.uses, 0, M.uses)), usesMax: M.uses,
     daggers: Math.floor(clamp(s.daggers, 0, M.rephrase.daggers)), charge: h ? clamp((h.elapsed - h.a.times.grace) / h.a.times.full, 0, 1) : b ? clamp((b.elapsed - M.hold.grace * bufferedScale) / (M.hold.full * bufferedScale), 0, 1) : 0,
     window: h ? Math.max(0, h.a.times.grace + h.a.times.full + h.a.times.safe - h.elapsed) : 0,
     stance: moonbeamCounterOpen(g), overcharging: moonbeamOvercharging(g), moonfall: moonfallHud(g) }; // Moonfall: its charge over the gauge (moonfall.ts)

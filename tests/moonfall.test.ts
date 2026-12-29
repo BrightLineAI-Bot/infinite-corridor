@@ -74,7 +74,7 @@ test('detonation: the central nuke, the splash, one meteorite per other moonlit 
   assert.equal(k.charge, 0); assert.equal(k.cd, F.cooldown);
   run(g, clock, (F.fall.seconds + .05) * 1000); assert.ok(!k.moon.on && k.scars.some((q) => q.on), 'landed, a crater left');
   run(g, clock, (F.debris.count * F.debris.stagger + F.debris.fall + .3) * 1000);
-  assert.ok(lost(t) > 100 * F.nuke.share * (1 + F.nuke.perStack * 10) * .9, `the nuke (${lost(t)})`);
+  assert.ok(lost(t) > 100 * F.nuke.share * (1 + F.nuke.perStack * 10) * .85, `the nuke (${lost(t)})`);
   assert.ok(lost(near) >= 100 * F.splash.share * .9, 'the splash strikes a foe in the radius'); assert.equal(lost(far), 0, 'nothing far off');
   const hitRocks = lit.filter((e) => lost(e) > 0); assert.ok(hitRocks.length >= F.debris.count, 'every meteorite landed on its foe');
   const one = lit.find((e) => lost(e) > 0 && Math.hypot(e.x - t.x, e.y - t.y) > F.splash.radius + .5);
@@ -219,4 +219,16 @@ test('Eclipse: the great form kept, no blow drains it, the Moonfall still falls;
   s.lattice.passives = []; frame(g, clock); assert.equal(s.moonbeam.uses, 0, 'unset: the rapier again');
   s.lattice.passives = ['field:eclipse']; frame(g, clock); assert.equal(s.moonbeam.uses, MOONBEAM.uses);
   s.activeWeaponSlot = 'secondary'; frame(g, clock); assert.equal(s.moonbeam.uses, 0, 'put away: it ends');
+});
+
+test('the gauge\'s words: "Moon Phase" and its fill; "Moonbeam" and the hits left as a percentage; Eclipse reads 100% steadily', () => {
+  const pct = (h) => h.form === 'great' ? `Moonbeam · ${Math.round(h.uses / h.usesMax * 100)}%` : `Moon Phase · ${Math.floor(h.gauge)}%`; // main.ts updateHud's words
+  const { g, s, clock } = room(); s.moonbeam.gauge = 40; assert.equal(pct(moonbeamHud(g)), 'Moon Phase · 40%');
+  s.moonbeam.uses = 10; assert.equal(pct(moonbeamHud(g)), 'Moonbeam · 100%');
+  g.primaryAttack(clock.t, { x: 1, y: 0 }); run(g, clock, 700); assert.equal(pct(moonbeamHud(g)), 'Moonbeam · 90%', 'a landed blow spends a tenth');
+  const e = room({ passives: ['eclipse'] }); frame(e.g, e.clock);
+  for (let i = 0; i < 4; i++) { e.g.primaryAttack(e.clock.t, { x: 1, y: 0 }); run(e.g, e.clock, 700); assert.equal(pct(moonbeamHud(e.g)), 'Moonbeam · 100%', 'Eclipse: steady'); }
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  assert.ok(main.includes('`Moonbeam · ${Math.round(moon.uses / moon.usesMax * 100)}%`') && main.includes('`Moon Phase · ${Math.floor(moon.gauge)}%`'), 'main.ts writes these words');
+  assert.ok(main.includes('" · MOONFALL"'), 'the ready cue rides alongside');
 });

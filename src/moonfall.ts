@@ -38,7 +38,7 @@ export const MOONFALL = Object.freeze({
   pull: Object.freeze({ radius: 6, rest: 1, base: .3, perStack: .09, maxPull: 8 }),
   reach: 8,
   fall: Object.freeze({ seconds: .75, reduced: .35 }),
-  nuke: Object.freeze({ share: 8, perStack: .36 }),
+  nuke: Object.freeze({ share: 10, perStack: .4 }),
   splash: Object.freeze({ radius: 2.75, share: 6 }),
   encumbered: .15,
   debris: Object.freeze({ count: 8, range: 6, share: 3, perStack: .15, flavour: 4, stagger: .05, fall: .7 }),
@@ -47,7 +47,7 @@ export const MOONFALL = Object.freeze({
   // stack a hit or pop tries to lay (a foe already at the cap still counts) adds `perStack` to the Moonfall charge, up to `full`,
   // drawn over the Moon Phase gauge (main.ts #weaponMeter, styles.css .weapon-meter). Full, a full charge calls the Moonfall; the
   // call empties it. `cooldown` s is the least time between two calls however fast the charge refills.
-  charge: Object.freeze({ full: 100, perStack: 3.5 }),
+  charge: Object.freeze({ full: 100, perStack: 5 }),
   cooldown: 4,
   // Called from the rapier form (moonbeam.ts tickHold: the full tier reached with the charge full), the Moonfall also takes the
   // great form for `uses` empowered actions, as the gauge's transform does (the same uses: they run out and she is the rapier
@@ -60,7 +60,7 @@ export const MOONFALL = Object.freeze({
   // a spiral whose life runs out, or that meets a wall, bursts for `burstShare` within `burstRadius`. At most `cap` live: the
   // oldest bursts to make room. Their hits lay moonlit stacks. In the great form the pops throw moon blades instead, as before.
   // Spirals outlive the transform: in the great form the live ones strike `empowered` harder and none is renewed (moonbeam.ts spiralPower).
-  spirals: Object.freeze({ count: 2, cap: 8, share: .35, life: 6, speed: 3.2, burstShare: .9, burstRadius: 1.1, empowered: .6, turn: 6.5 }), // `turn`: rad/s, tight enough to strike what it circles
+  spirals: Object.freeze({ count: 2, cap: 8, share: .35, life: 6, speed: 3.2, burstShare: .9, burstRadius: 1.1, empowered: .8, turn: 6.5 }), // `turn`: rad/s, tight enough to strike what it circles
   // MOON_DASH_POPS (Tim, 2026-12-28): each charged attack of the Moon Phase (light, medium, full) fires the dodge pops and pop
   // Echoes as a dodge would (game.ts moonbeamDashPop), at most once every `gapMs`, a gap shared with real dodges: a real dodge sets
   // it, and a real dodge inside it after a charge popped lays no pops. No movement, stamina, guard or i-frames. `rgb`: its flash.
