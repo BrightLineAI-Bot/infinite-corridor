@@ -172,6 +172,21 @@ test('the art: both views draw every act; Close View within the beast slot\'s bu
   assert.ok(lynxEngaged({ enemies: [e] }).engaged);
 });
 
+// The dragon rework (Tim, 2026-12-29: "a dragon's face ... more muscular and defined, closer to the Questing Beast"): one skinned hide
+// whose bones are bound at their rest joints with their rest direction folded out, so the standing pose is the bind pose exactly (a
+// vertex blended across two bones never tears); the Standard View draws every act with finite numbers only.
+test('the dragon look: at rest the Close View hide is its bind pose (no tear between blended bones); every tier in budget; the Standard View draws finite paths in every act', () => {
+  const tr = createLynxTrack(), e: any = { kind: 'lumenLynx', x: 7, y: 9, lnxAct: 'prowl', lnxGait: 0, lnxFaceA: 0 };
+  const F = sampleLynx(tr, e, { now: 1000, x: 7, y: 9, z: 0, tier: 'full', reduce: true });
+  for (const name of ['body', 'neck', 'head', 'jaw', 'frill', 'tail1', 'tail2', 'tail3', 'fan']) { const i = LYNX_SKELETON.index[name], m = F.skin.subarray(i * 12, i * 12 + 12);
+    const want = [1, 0, 0, 7, 0, 1, 0, 9, 0, 0, 1, 0]; for (let k = 0; k < 12; k++) assert.ok(Math.abs(m[k] - want[k]) < 1e-4, `${name} [${k}] ${m[k]} (want ${want[k]})`); }
+  for (const tier of ['full', 'balanced', 'low']) { const m = lynxMesh(tier); assert.ok(m.triangles <= BEAST_SLOT.triangles[tier] && m.triangles > BEAST_SLOT.triangles[tier] * .8, `${tier}: ${m.triangles} spends its budget on the hide`); }
+  const bad = []; const rec: any = new Proxy({}, { get: (o, k) => k in o ? o[k] : typeof k === 'string' && /^(create|measure)/.test(k) ? () => ({ addColorStop() {}, width: 10 }) : (...a) => { for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) bad.push(String(k)); }, set: (o, k, v) => { o[k] = v; return true; } });
+  const acts = [['prowl', { lnxGait: .7 }], ['crouch', {}], ['rake', { lnxK: .4 }], ['breath', { lnxMouth: 1 }], ['gaze', { lnxEyes: 1 }], ['roar', {}], ['quills', { lnxK: .8, lnxGlow: 1 }], ['pounce', { lnxAir: 1 }], ['dig', { lnxHide: .3 }], ['drill', { lnxDrill: .7 }], ['land', { lnxAir: 1.5, lnxK: .5 }]];
+  for (const [act, o] of acts as any) for (const face of [0, Math.PI]) { const q: any = { kind: 'lumenLynx', x: 5, y: 5, hp: 1, maxHp: 1, lnxAct: act, lnxFaceA: face, ...o }; assert.ok(drawLynx(rec, q, 32, 1234, 0, 0, null)); drawLynx(rec, q, 32, 1234, 0, 0, { reduceMotion: true }); }
+  assert.deepEqual(bad, [], 'no NaN or infinite coordinate');
+});
+
 // ------------------------------------------------------------------------------------------------ power: a duel, early to endgame
 // As tests/sidelong.test.ts duels a world beast (its row's vitals, the region's scaling, full-build health: BEAST_THREAT `hit` / `strike`): a
 // Wayfarer walks at it and swings her weapon alone, never dodging, healed each frame; we record its fall's time and its biggest blows.

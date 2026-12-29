@@ -3,7 +3,8 @@
 // the stable for good (beast-mounts.ts FORGED_MOUNT_IDS: no riding clock, never let go, outside the stable's three) and is called and
 // ridden as every caught mount is (hold Act). Where it may go is the Triceratops's rule (2026-12-29, Tim: "pretty much identically in
 // their rules where they can go"; beast-mounts.ts INDOOR_MOUNT_IDS: indoors where there is room), and Beastmaster keeps it (BEASTMASTER.mounts). Both are sidegrades: they walk and jump at the low end of the caught
-// mounts (MOUNT_BEASTS speed / jump) and every blow is at or under the Triceratops's (tests/boss-forge-3.test.ts holds it).
+// mounts (MOUNT_BEASTS speed / jump) and every blow is at or under the Triceratops's (tests/boss-forge-3.test.ts holds it; the Lynx
+// Engine, tests/beast-rewards.test.ts).
 //
 //   HODBACK (the Wallwright's Mortar Keystones): a small stocky mason-beast, a squat grey-brown body on four short thick legs, a flat
 //   trowel-blade snout and a lamp-bead eye (an original design that echoes the Wallwright's mortar-box look, never its beetle). On its
@@ -24,6 +25,18 @@
 //                      bursting for `damage` within `radius`. No shell spent. It leaves the turret's barrel (`muzzle`: tiles along the
 //                      aim and up), and while it fires the turret is turned to the aim (FORGE_POSE.ax / ay: the Close View's heading).
 //     Jump: Ramp Hop   a short hop (MOUNT_BEASTS.hodback.jump) whose landing thumps foes within `range`.
+//   LYNX ENGINE (2026-12-29; Gnashmane's Quills, Lumenlynx's Fur, the Stalker's Silver and the Questing Beast's Horn, after kills of all
+//   four, boss-forge.ts `killsBy`): a lean mechanical lynx, an original clockwork design: a long riveted brass-and-steel body on four
+//   jointed legs with paw pads, a tufted wedge head with a lit violet visor, a quill-crest of white spines down its neck (Gnashmane's), a
+//   pale lumen-violet core glowing through its flank vents (Lumenlynx's), a silver tail (the Stalker's) and two ringed horn-prongs on its
+//   brow (the Questing Beast's). She sits down in an armoured cradle on its back, her head, shoulders and arms over its rim. Slots B, C
+//   and D while riding:
+//     B Lightspike Volley `spikes` spikes of light fanned `spread` radians about the aim, each a lane `length` tiles (stopped by walls),
+//                      `width` wide; each foe struck once a volley (at most `hits`), a short stagger.
+//     C Silver Dash    it dashes `dist` tiles along the aim at `speed` through the collision mover (stopped by a wall), striking each
+//                      foe within `hit` of her path once, a stagger. No i-frames: a mount's move dodges nothing.
+//     D Quill Shake    a ring of quills `radius` round her: every foe in it struck, a stagger and a knock (never a boss).
+//     Jump: Horn Pounce its hop's landing strikes within `range` (the Questing Beast's horn-prongs first).
 //   LITTLE KEEL (the Keel's Lode Iron): a small walking citadel: a round stone keep on four stubby buttress legs, a lodestone bead in
 //   its gate and a booster cowl under its floor. The rider sits down inside it (Tim, 2026-12-29: "the bottom half of your character is
 //   in the tower... just sitting in the tower, the tower moving around"): her lower half hidden in the hollow top, only her torso, arms
@@ -39,7 +52,7 @@
 //     Jump: Keel Drop  its hop (MOUNT_BEASTS.littleKeel.jump) slams on the landing (after a booster lift too) within `range`.
 //     Strider climb    it steps up `climb` height level without a jump (landscape.ts canStep stepUp, as the Strider Rig).
 //
-// Bounds: no pools of its own beyond one tug and one hop a game (the Lob uses the Hod Mortar's fixed shells); hit loops walk
+// Bounds: no pools of its own beyond one tug, one dash (its struck foes a fixed array of `dash.hits`) and one hop a game (the Lob uses the Hod Mortar's fixed shells); hit loops walk
 // game.enemies once; the course's path check is wallBuildOk's capped flood, at most `checks` a press. Nothing allocated per frame.
 // SAVE (additive at schema 14; ensureForgedRecord from beast-mounts.ts ensureMounts' stable and boss-forge.ts ensureBossForge): on
 // the stable's record of a forged mount, `forged: true`, `cd: { move: s }` (seconds of cooldown left, 0..the move's), `fuel` (the
@@ -95,6 +108,21 @@ export const FORGE_MOUNTS = f({
     // over the parapet, `rim` the wall's top under the merlons); `card`: the Close View card's cut
     size: 1,
     rider: f({ rim: 1.0, clip: 1.0, card: .97, cardSeat: .66, legs: .3, wall: .41, hip: .62 }) }),
+  lynxEngine: f({ id: "lynxEngine", recipe: "lynx-engine", name: "Lynx Engine", boss: "lumenLynx",
+    text: "A lean clockwork lynx built from the four cats' parts. It fans spikes of light along your aim, dashes through foes in a silver streak, shakes a ring of quills, and pounces on landing.",
+    controls: f({ spell: "volley", spell2: "silverDash", spell3: "shake" }), jump: "pounce", climb: 0,
+    moves: f({
+      volley: f({ id: "volley", name: "Lightspike Volley", cooldown: 1.6, spikes: 5, spread: .5, length: 5, width: .45, step: .25, damage: 16, stun: .12, hits: 6 }),
+      silverDash: f({ id: "silverDash", name: "Silver Dash", cooldown: 4, dist: 3.6, speed: 14, hit: .95, damage: 22, stun: .25, hits: 8 }),
+      shake: f({ id: "shake", name: "Quill Shake", cooldown: 5, radius: 2.4, damage: 18, stun: .3, knock: .5 }),
+      pounce: f({ id: "pounce", name: "Horn Pounce", range: 1.9, damage: 26, stun: .3 }),
+    }),
+    view: f({ brass: "#b08a4a", brassLit: "#e0c07a", brassDark: "#6a4e26", steel: "#5d6672", steelLit: "#9aa6b4", steelDark: "#2c3138", core: "#b994ff", coreHot: "#f0e6ff",
+      quill: "#ece4d0", quillDark: "#b8a684", silver: "#d6dde6", horn: "#d8caa0", hornDark: "#8a7a58", visor: "#c8a6ff", pad: "#2a2228", cradle: "#3a3f48", cradleLit: "#7a8494", well: "#18161c" }),
+    // where she sits (both views; as the Hodback's hatch): her feet at MOUNT_BEASTS.lynxEngine.seat down in the cradle, drawn only above
+    // `clip` (her head, shoulders and arms over the rim, `hatch` its top); the Close View card cut at `card`, feet at `cardSeat`.
+    size: 1.1,
+    rider: f({ hatch: 1.05, clip: 1.02, card: 1.04, cardSeat: .74, legs: .3, wall: .36, hip: .62 }) }),
   // the sidegrade's ceiling (the Triceratops's own blows, beast-mounts.ts TRICERATOPS_ATTACKS): a single blow at most `blow`, an area at most `area`
   sidegrade: f({ blow: TRICERATOPS_ATTACKS.horn.damage, area: TRICERATOPS_ATTACKS.landing.damage }),
   say: f({
@@ -109,7 +137,7 @@ export const FORGE_MOUNTS = f({
   }),
 });
 export const FORGE_MOUNT_IDS = FORGED_MOUNT_IDS;
-const rowOf = (beast) => (beast === "hodback" ? FORGE_MOUNTS.hodback : beast === "littleKeel" ? FORGE_MOUNTS.littleKeel : null);
+const rowOf = (beast) => (beast === "hodback" ? FORGE_MOUNTS.hodback : beast === "littleKeel" ? FORGE_MOUNTS.littleKeel : beast === "lynxEngine" ? FORGE_MOUNTS.lynxEngine : null);
 export const forgeMountRow = rowOf;
 const ACTIONS = f(["spell", "spell2", "spell3"]);
 
@@ -162,12 +190,12 @@ export const keelLevels = () => FORGE_MOUNTS.littleKeel.moves.boost.levels;
 // Whether the Keel's slot D is held now (its booster's thrust, beside Jump).
 export const keelBoostHeld = (game, input) => !!game?.droneLift?.keel && input?.held?.("spell3") === true && keelLiftOk(game);
 
-const K0 = () => ({ tug: { on: false, e: null, left: 0, dx: 0, dy: 0 }, laid: null, laidAt: "", boostPending: false, pose: { move: "", t: 0 } });
+const K0 = () => ({ tug: { on: false, e: null, left: 0, dx: 0, dy: 0 }, dash: { on: false, left: 0, ux: 1, uy: 0, n: 0, hits: new Array(FORGE_MOUNTS.lynxEngine.moves.silverDash.hits).fill(null) }, laid: null, laidAt: "", boostPending: false, pose: { move: "", t: 0 } });
 export function forgeState(game) { return (game.forgeMount ||= K0()); }
 // What the art reads (both views): the move drawn now and its 0..1 progress; `ax` / `ay` the aim of the last move (the Mortar Lob turns
 // the Hodback's turret to it in the Close View). One reused object.
 export const FORGE_POSE = { beast: "", move: "", t: 0, lift: 0, boosting: false, ax: 1, ay: 0 };
-const POSE_S = f({ smack: .28, course: .4, lob: .35, lash: .3, tug: .35, boost: .3, ramp: .3, drop: .34 });
+const POSE_S = f({ smack: .28, course: .4, lob: .35, lash: .3, tug: .35, boost: .3, ramp: .3, drop: .34, volley: .3, silverDash: .3, shake: .36, pounce: .34 });
 export const FORGE_POSE_S = POSE_S;
 
 // ---------------------------------------------------------------- hits (the Wayfarer's blows, as the Triceratops's: game.ts artBlow)
@@ -234,6 +262,42 @@ function tickTug(game, dt, K) {
   const step = Math.min(T.left, M.speed * dt, d - M.stop), bx = e.x, by = e.y;
   if (typeof game.moveGrounded === "function") game.moveGrounded(e, vx / d * step, vy / d * step);
   const moved = Math.hypot(e.x - bx, e.y - by); T.left -= step; if (moved < step * .2) { T.on = false; T.e = null; } // a wall holds it
+}
+
+// ---------------------------------------------------------------- the Lynx Engine's moves
+// Lightspike Volley: `spikes` lanes fanned about the aim (each cut short by a wall), every foe in any lane struck once (at most `hits`).
+const VOLLEY_L = new Float64Array(FORGE_MOUNTS.lynxEngine.moves.volley.spikes);
+function volley(game, M, now) {
+  const c = centre(game.player), cx = c.x, cy = c.y, a = aimOf(game), a0 = Math.atan2(a.y, a.x), N = M.spikes;
+  for (let i = 0; i < N; i++) { const ang = a0 + (N > 1 ? (i / (N - 1) - .5) * M.spread : 0), ux = Math.cos(ang), uy = Math.sin(ang); let L = M.length;
+    if (typeof game.artOpen === "function") for (let t = M.step; t <= M.length + 1e-9; t += M.step) if (!game.artOpen(cx + ux * t, cy + uy * t)) { L = Math.max(0, t - M.step); break; }
+    VOLLEY_L[i] = L; (game.glyphVisuals ||= []).push({ kind: "arc", x: cx, y: cy, tx: cx + ux * L, ty: cy + uy * L, color: FORGE_MOUNTS.lynxEngine.view.core, life: .22, max: .22 }); }
+  let n = 0;
+  for (const e of game.enemies || []) { if (n >= M.hits || !hittable(game, e)) continue; const ex = e.x + .5 - cx, ey = e.y + .45 - cy;
+    for (let i = 0; i < N; i++) { const ang = a0 + (N > 1 ? (i / (N - 1) - .5) * M.spread : 0), ux = Math.cos(ang), uy = Math.sin(ang), t = ex * ux + ey * uy;
+      if (t < 0 || t > VOLLEY_L[i] + bodyR(e) || Math.abs(ex * uy - ey * ux) > M.width / 2 + bodyR(e)) continue;
+      n++; blow(game, e, M.damage, now, M.stun, cx, cy); break; } }
+  return n;
+}
+// Silver Dash: begun here, carried by tickDash (her own body through the mover, `speed` tiles a second, `dist` in all).
+function dashStart(game, M, K) { const a = aimOf(game), D = K.dash; D.on = true; D.left = M.dist; D.ux = a.x; D.uy = a.y; D.n = 0; for (let i = 0; i < D.hits.length; i++) D.hits[i] = null; return true; }
+function tickDash(game, dt, now, K) {
+  const D = K.dash; if (!D.on) return; const M = FORGE_MOUNTS.lynxEngine.moves.silverDash, p = game.player;
+  if (!(p?.hp > 0) || !(D.left > 0)) { D.on = false; return; } if (!(dt > 0)) return;
+  const step = Math.min(D.left, M.speed * dt), bx = p.x, by = p.y;
+  if (typeof game.moveGrounded === "function") game.moveGrounded(p, D.ux * step, D.uy * step); else { p.x += D.ux * step; p.y += D.uy * step; }
+  const moved = Math.hypot(p.x - bx, p.y - by); D.left -= step;
+  const c = centre(p), cx = c.x, cy = c.y;
+  for (const e of game.enemies || []) { if (D.n >= D.hits.length || !hittable(game, e)) continue; let seen = false; for (let i = 0; i < D.n; i++) if (D.hits[i] === e) { seen = true; break; } if (seen) continue;
+    if (Math.hypot(e.x + .5 - cx, e.y + .45 - cy) > M.hit + bodyR(e) - .38) continue; D.hits[D.n++] = e; blow(game, e, M.damage, now, M.stun, cx, cy); }
+  if (moved < step * .2 || !(D.left > 0)) { D.on = false; for (let i = 0; i < D.hits.length; i++) D.hits[i] = null; } // a wall stops it; its record of foes let go
+}
+// Quill Shake: a ring of quills round her.
+function shake(game, M, now) {
+  const c = centre(game.player), cx = c.x, cy = c.y; let n = 0;
+  for (const e of game.enemies || []) { if (!hittable(game, e) || Math.hypot(e.x + .5 - cx, e.y + .45 - cy) > M.radius + bodyR(e) - .38) continue; n++; blow(game, e, M.damage, now, M.stun, cx, cy, M.knock); }
+  (game.glyphVisuals ||= []).push({ kind: "burst", x: cx, y: cy, radius: M.radius, life: .3, max: .3, rgb: "236,228,208" });
+  return n;
 }
 
 // ---------------------------------------------------------------- Lay Course (the path check)
@@ -367,6 +431,9 @@ export function forgeMountPress(game, action, now) {
   else if (id === "lash") lash(game, M, now);
   else if (id === "tug") { if (!tug(game, M, now, K)) return { ok: false, message: FORGE_MOUNTS.say.noFoe }; message = FORGE_MOUNTS.say.tugged; }
   else if (id === "boost") return keelBoostPress(game, m, now, K);
+  else if (id === "volley") volley(game, M, now);
+  else if (id === "silverDash") { if (K.dash.on) return { ok: false, message: "" }; dashStart(game, M, K); }
+  else if (id === "shake") shake(game, M, now);
   if (M.cooldown > 0) (m.cd ||= {})[id] = M.cooldown;
   { const a = aimOf(game); FORGE_POSE.ax = a.x; FORGE_POSE.ay = a.y; }
   FORGE_POSE.move = id; FORGE_POSE.t = 0;
@@ -396,7 +463,7 @@ export function tickForgeMount(game, dt, now) {
   }
   FORGE_POSE.beast = riding ? riding.beast : ""; FORGE_POSE.t += dt; if (FORGE_POSE.t > (POSE_S[FORGE_POSE.move] || 0)) FORGE_POSE.move = "";
   FORGE_POSE.boosting = !!(riding && game.droneLift?.keel && game.mechBoosting); FORGE_POSE.lift = riding && game.droneLift?.keel ? 1 : 0;
-  if (!riding) { K.boostPending = false; K.tug.on = false; K.tug.e = null; return; }
+  if (!riding) { K.boostPending = false; K.tug.on = false; K.tug.e = null; if (K.dash.on) { K.dash.on = false; K.dash.hits.fill(null); } return; }
   if (K.boostPending) { if (game.droneLift || !(p?.hp > 0)) K.boostPending = false; else if (now < (game.jumpUntil || 0)) { K.boostPending = false; game.droneJumpLift?.(now, false); } }
   const R = rowOf(riding.beast);
   if (riding.hop) { // the hop's landing: once on the ground again (never into a fall: that lands as a fall)
@@ -404,14 +471,14 @@ export function tickForgeMount(game, dt, now) {
     else if (!(now < (game.jumpUntil || 0)) && !p.jumping && !game.droneLift) { const M = R.moves[riding.hop]; riding.hop = null;
       if (M && !(typeof game.cursed === "function" && game.cursed("attack", now)) && !(typeof game.footHazard === "function" && game.footHazard())) slam(game, M, now); }
   }
-  tickTug(game, dt, K);
+  tickTug(game, dt, K); tickDash(game, dt, now, K);
   if (riding.course) tickCourse(game, riding, dt, K);
 }
 // A death (game.ts, the death's clean-up): every clock cleared, the fuel full, the course down, the hop and tug forgotten.
 export function forgeMountDeath(game) {
   const q = game?.save?.mounts?.stable; if (!Array.isArray(q)) return; clearForgeCourse(game);
   for (const m of q) if (forgedMount(m)) { const R = rowOf(m.beast); m.cd = {}; m.hop = null; if (R.moves.boost) m.fuel = R.moves.boost.fuel; }
-  const K = game.forgeMount; if (K) { K.boostPending = false; K.tug.on = false; K.tug.e = null; }
+  const K = game.forgeMount; if (K) { K.boostPending = false; K.tug.on = false; K.tug.e = null; if (K.dash) { K.dash.on = false; K.dash.hits.fill(null); } }
 }
 // The HUD (game.ts actionReadiness, beside the Triceratops's): slots B, C and D as the mount's moves.
 export function forgeReadiness(game) {

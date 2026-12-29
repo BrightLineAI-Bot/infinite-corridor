@@ -13,6 +13,42 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 **CODE:** `game.ts storeInPack` no longer pushes into the sling. It never takes `packBestOfKind`'s pieces (per `packKind`, slot and property with the Moon Phase under any name: the strongest piece that outdoes every worn, preset or sling piece of its kind), and with auto-salvage on never a smith's work (`AUTO_SALVAGE.special`); its fallback takes the least-kept lower copy, so the pack keeps its size. `autoSalvageUpgrade` compares power only; `autoSalvageSlotUpgrade` keeps a piece above everything worn in its slot. `smithy.ts UNIQUE_FINDS` (`save.uniqueFinds = { v, found, fresh }`, additive at schema 14, from `freshSave` and `migrateSave(s, raw)`) records the named relics held; `noteFirstFind` (from `storeInventoryItem`) and `noteUniqueFinds` (Pack open, each pickup) mark a first copy Keep and fresh; `clearUniqueFresh` on the Gear tab showing it and on `equipInventoryItem`. The Pack draws an orange NEW (`newMark(..., "unique-new")`).
 
 **BOUNDARY:** relic drop pools, chances and ranks are unchanged (the Moon Phase gift still does not unlock Moon Phase drops; its shrine does). Nothing already in the sling is moved. A journey without the record seeds `found` from everything it holds or has found in the world and shows nothing new. With auto-salvage off, only the best-of-kind protection and the size-keeping fallback change.
+## Release 1525 — Lumenlynx's dragon look; the Sun Titan's Standard View
+
+**CODE:**
+- **Lumenlynx, Close View** (`close-view-beast-lynx.ts`): Lumenlynx is one skinned hide (`TRUNK`/`SKULL`/`JAWS` lofts plus the leg and tail lofts) on 22 bones. Each bone is bound at its rest joint (`LYNX_CV.rest`, `REST_AX`, `REST_LEN`), so the rest pose is the bind pose.
+- **Lumenlynx, Standard View** (`lumen-lynx-render.ts`): it draws the same creature from `LYNX_SV`, with two-bone legs, a hinged jaw, fangs and claws. The frill is drawn behind the body fill.
+- **The Sun Titan, Standard View** (`sun-titan-render.ts`):
+  - New tables: `SUN_LOOK`, `SUN_JAW`, `SUN_MANE`, `SUN_FACE`, `SUN_DETAIL`.
+  - `drawSolarHead` replaces `drawOrb`.
+  - The breath starts at `MOUTH`.
+  - `SUN_ART`, `SUN_SHAPE` and `SUN_POSES` are unchanged.
+- **Tests:** the `lumen-lynx` tests gain "the dragon look"; new test `sun-titan-look`.
+
+**BOUNDARY:**
+- **Presentation only.** No gameplay, timing, hitbox or pool changes.
+- **Budgets.** Lumenlynx stays within 5000/3000/1200 triangles and 22/40 bones.
+- **Sun Titan Close View.** Unchanged.
+- **Runtime.** No per-frame allocation beyond canvas gradients. Reduced motion is honoured.
+
+## Release 1524 — Beast rewards, Titan Tread, the Lynx Engine
+
+**CODE:**
+- **The Joka's tremor.** In `kaiju-hooks.ts`, `dodgeIFrames` negates the walking tremor during a guarded dodge.
+- **Titan Tread.** The `TITAN_TREAD` table is in `kaiju.ts`. The tick is `titanTreadTick`/`treadTremor`, and `drawTitanTread` draws it.
+- **Joiner pay.** `KIN_REWARD` and `kinJoinerSpoils` in `world-beasts.ts`, with `kinJoinerReward` in `game.ts`.
+- **Materials.** `boss-skins.ts` gains `gnashQuill`, `jokaIron`, `lumenFur`, `stalkerSilver` and `questingHorn`.
+- **Forge recipes.** `FORGE_RECIPES` gains `killsBy` and `cards`. New entries are `COATINGS.rot`, `BOSS_TROPHIES` `quillClasp`/`treadStone`/`moonClaw`, and the round kinds `ROUND_KINDS.lightspike`/`.conduit`.
+- **Armour looks.** `forge-skin-looks.ts` adds `quillmane`, `forgeback` and `lumenpelt`.
+- **The Lynx Engine.** `MOUNT_BEASTS.lynxEngine` and `FORGE_MOUNTS.lynxEngine` define it. `drawLynxEngine` and the `lynxEngine`/`lynxEngineLo` models draw it.
+- **Tests.** tests/beast-rewards.test.ts.
+
+**BOUNDARY:**
+- **Saves.** Additive at schema 14; the only new fields are `worldBeasts[id].kinPaid` and `kinSlain`. An owned Conduit Arc carries over as Titan Tread.
+- **Joiners.** Each body pays once, and the beast's own hunt record is untouched.
+- **Generation.** No change.
+- **Mount strength.** Every Lynx Engine blow is at or under the Triceratops's, and its moves give no i-frames.
+- **Titan Tread state.** Not saved; it resets on reload.
 
 ## Release 1523 — Lumenlynx, Gnashmane and the Joka
 

@@ -205,7 +205,7 @@ test('the forge table: laid beside Sela on load, never generated; a cold anvil b
 
 // ------------------------------------------------------------------------------------------------ material sources
 test('every boss material a recipe names drops from its boss on defeat', () => {
-  const kinds: Record<string, string> = { unfolder: 'unfolder', belfry: 'belfry', hoopwarden: 'hoopwarden', wallwright: 'wallwright', kitefather: 'kitefather', gnomon: 'gnomon', lodestarKeel: 'lodestarKeel', errata: 'errata', stormwheel: 'stormwheel', sidelong: 'sidelong' };
+  const kinds: Record<string, string> = { unfolder: 'unfolder', belfry: 'belfry', hoopwarden: 'hoopwarden', wallwright: 'wallwright', kitefather: 'kitefather', gnomon: 'gnomon', lodestarKeel: 'lodestarKeel', errata: 'errata', stormwheel: 'stormwheel', sidelong: 'sidelong', gnashmane: 'gnashmane', kaiju: 'kaiju', lumenLynx: 'lumenLynx', stalker: 'stalker', questingBeast: 'questingBeast' }; // (2026-12-29: the new beasts', the Stalker's and the Questing Beast's, added deliberately)
   const named = new Set(Object.values(FORGE_RECIPES).map((R: any) => R.material)); for (const T of Object.values(BOSS_TROPHIES) as any[]) named.add(T.material);
   for (const [k, M] of Object.entries(BOSS_MATERIALS) as any) { if (!named.has(k) && !Object.values(FORGE_RECIPES).some((R: any) => R.cost?.[k])) continue;
     const s = journey(); const e: any = { kind: kinds[M.boss], [M.boss]: true, hp: 0 };

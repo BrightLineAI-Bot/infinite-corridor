@@ -1558,7 +1558,7 @@ export const MONSTER_PACK = {
   // The Sidelong (2026-12-28; sidelong.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.sidelong), never an ordinary creature
   // (prototypeOnly, unique); its Echo, Corner of the Eye, is its world-beast id's (echoes.ts ECHOES.sidelong), not the pack's.
   // The Joka (2026-12-29; kaiju.ts): a world-beast pool member (world-beasts.ts WORLD_BEASTS.kaiju), never an ordinary creature
-  // (prototypeOnly, unique); its Echo, Conduit Arc, is its world-beast id's (echoes.ts ECHOES.kaiju), not the pack's.
+  // (prototypeOnly, unique); its Echo, Titan Tread, is its world-beast id's (echoes.ts ECHOES.kaiju), not the pack's.
   kaiju: {
     id: "kaiju", prototypeOnly: true, noEcho: true, name: "The Joka", epithet: "The Titan of the Furrow", unique: true,
     stats: [460, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "walk", brain: "juggernaut",

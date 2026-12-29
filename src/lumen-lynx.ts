@@ -143,7 +143,7 @@ export const LYNX_CAPS = Object.freeze({ marks: 10, quills: 8, meteors: 8, burst
 export const LYNX_VIEW = Object.freeze({ scale: .85, mouth: 1.05, length: 2.4, height: 1.15, tail: 1.9, frill: .62, lift: .8, drill: 1.7, drillR: .55, quillTrail: 8, streakAlpha: .7 });
 
 // ---------------------------------------------------------------- its Echo: Starquill (2 notches)
-// Given by its first fall (echoes.ts echoDrop: certain from a world beast's first kill; one come into another fight pays nothing),
+// Given by its first fall (echoes.ts echoDrop: certain from a world beast's first kill; or one she fells when it came into another fight, game.ts kinJoinerReward),
 // or on load for a Lumenlynx slain before (grantSlainEchoes). Every `every`th dodge
 // looses quills of light from her that converge on the nearest foe within `reach` tiles: `share` of her weapon's hit on every foe within
 // `radius` of where they meet, and a stagger of `stagger` s (game.dodgeBurst). The quills are drawn for `show` s.
