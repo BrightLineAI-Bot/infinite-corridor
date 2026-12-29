@@ -111,7 +111,8 @@ import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer
 import { nightHawkOn, nightHawkCut, hawkFirstStrike, nightHawkHurt, nightHawkHoldTick, nightHawkRelease, tickNightHawk, savedNightHawk, restoreNightHawk } from "./night-hawk.ts"; // Night Hawk (2026-12-12): the Fourfold Daggers' blackbirds, the Wind Vortex, the volley and the tornado flock
 import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster, mageDrift } from "./mage-master.ts"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
 import { trophyStats, applyRoundStatus, applyCoat, bossForgeReached, layForgeTable, isForgeTable } from "./boss-forge.ts"; // the Boss Forge (2026-12-28)
-import { HOD_MORTAR, fireHodMortar, tickHodMortar } from "./hod-mortar.ts"; // the Boss Forge's Hod Mortar (phase 2, 2026-12-28)
+import { HOD_MORTAR, fireHodMortar, tickHodMortar, mortarChargePress } from "./hod-mortar.ts";
+import { FORGE_MOUNTS, forgeControls, forgeMountPress, tickForgeMount, beginForgeHop, keelLiftOk, keelFuelRecord, keelLevels, keelBoostHeld, forgeStepUp, forgeMountDeath, forgeReadiness } from "./forge-mounts.ts"; // the Boss Forge's mounts (phase 3, 2026-12-29): the Hodback and the Little Keel // the Boss Forge's Hod Mortar (phase 2, 2026-12-28)
 import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, ORRERY_STARS, savedStars, restoreStars, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio, ROUND_KINDS, specialRounds } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
 import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
@@ -3614,6 +3615,7 @@ export function actionReadiness(game, now = 0) {
     spell3: staminaReadiness(game, primerReadiness(game, "c", essenceReadiness(game, "c", slotReadiness(game.save, "c", spell)))), // release 874: slot C
     utility: staminaReadiness(game, primerReadiness(game, "d", essenceReadiness(game, "d", slotReadiness(game.save, "d", spell)))), // 2026-11-15: slot D, the utility button
     ...triceratopsReadiness(game),
+    ...forgeReadiness(game), // forge-mounts.ts: riding a forged mount, B/C/D are its moves
     potion: {
       remaining: 0,
       duration: 0,
@@ -6292,7 +6294,7 @@ export class Game {
     if (pressed) this.presetHold = held ? { at: now, done: false } : null;
     const q = this.presetHold; if (!q) return false; if (!held) { this.presetHold = null; return false; }
     if (q.done || now - q.at < H.ms) return false; q.done = true;
-    const p = this.player, busy = now < (p.castUntil || 0) || this.aimLatched?.() || this.riftPress || this.riftAim || this.clonePress || this.cloneLook || this.kiCharge || this.fistCharge || this.triceratopsControls() || this.triceratopsCharge || p.hp <= 0 || now < (p.stunnedUntil || 0) || now < (p.heldUntil || 0);
+    const p = this.player, busy = now < (p.castUntil || 0) || this.aimLatched?.() || this.riftPress || this.riftAim || this.clonePress || this.cloneLook || this.kiCharge || this.fistCharge || this.triceratopsControls() || forgeControls(this) || this.triceratopsCharge || p.hp <= 0 || now < (p.stunnedUntil || 0) || now < (p.heldUntil || 0);
     if (busy) return false;
     this.switchPreset(now); return true;
   }
@@ -7284,6 +7286,7 @@ export class Game {
     this.glideHome = null;
     if (this.area !== "dungeon") stalkerPlayerFell(this.save); // release 678: it lets the fallen go
     stopRide(this.save); // release 748: death gets you down; the mount stays stabled with its time
+    forgeMountDeath(this); // forge-mounts.ts: the forged mounts' clocks cleared, the booster refilled, a course taken down
     this.captureLastDeath();
     this.save.worldFlags.deaths = (this.save.worldFlags.deaths || 0) + 1;
     this.save.session.displacementJourney = null;
@@ -8734,10 +8737,11 @@ export class Game {
   // The drone's lift from a jump (release 647; the second press, or JUMP.liftAt's held Jump): its fuel and roof rules. `held`: from a
   // held Jump, which says nothing when there is no fuel or a roof (the jump is simply a jump).
   droneJumpLift(now, held = false) {
-    const m = this.save.mech, width0 = mapWidth(this.map, this.area), below = elevationAt(this.map, width0, this.player.x, this.player.y), fall = this.fallApplies() ? this.fall : null, high = Math.max(this.skyAir ?? 0, this.jumpFrom ?? 0, fall ? fall.z : 0);
-    if (!(m?.fuel > 0)) { if (!held) this.message = DRONE_LIFT.none; return false; }
-    const z = Math.max(high, below); if (this.droneRoofCap(z) != null) { if (!held) this.message = DRONE_LIFT.roofed; return false; } // under a roof: no lift
-    this.droneLift = { base: Math.max(this.jumpFrom ?? below, below, fall ? Math.floor(fall.z + 1e-6) - DRONE_LIFT.max : -Infinity), z, vz: 0 }; this.mechSpent = false; this.fall = null; this.message = DRONE_LIFT.engage; return true;
+    const keel = !this.droneUp() && keelLiftOk(this), m = keel ? keelFuelRecord(this) : this.save.mech, width0 = mapWidth(this.map, this.area), below = elevationAt(this.map, width0, this.player.x, this.player.y), fall = this.fallApplies() ? this.fall : null, high = Math.max(this.skyAir ?? 0, this.jumpFrom ?? 0, fall ? fall.z : 0); // forge-mounts.ts: the Little Keel's booster, on its own fuel
+    if (!(m?.fuel > 0)) { if (!held) this.message = keel ? FORGE_MOUNTS.say.empty : DRONE_LIFT.none; return false; }
+    const z = Math.max(high, below); if (this.droneRoofCap(z) != null) { if (!held) this.message = keel ? FORGE_MOUNTS.say.roofed : DRONE_LIFT.roofed; return false; } // under a roof: no lift
+    const base = Math.max(this.jumpFrom ?? below, below, fall ? Math.floor(fall.z + 1e-6) - DRONE_LIFT.max : -Infinity);
+    this.droneLift = keel ? { base, z, vz: 0, keel: true, cap: base + keelLevels(), caught: z /* a landing is counted from where it fired, and it is lowered, not dropped, while fuel lasts (DRONE_LIFT.safeDescent) */ } : { base, z, vz: 0 }; this.mechSpent = false; this.fall = null; this.message = keel ? FORGE_MOUNTS.say.boost : DRONE_LIFT.engage; return true;
   }
   droneLiftAllowed() { return this.area === "overworld" || (this.area === "dungeon" && (interiorTerrain(this.map) || this.levelsLift())); }
   // DRONE_LIFT.levels (Tim, 2026-12-28: "I got the drone, tried to fly up, and it doesn't take me where I want to go"; then "the drone
@@ -8802,8 +8806,8 @@ export class Game {
   // were caught from. With the cap a catch never leaves you worse off than not catching: any fall after it starts at or under the
   // catch, which was under where the fall began. Saved with the lift (an additive field; old lifts have none and keep base + max).
   droneLiftStep(dt, now, held) {
-    const L = this.droneLift, D = DRONE_LIFT, m = this.save.mech, p = this.player;
-    if (!this.droneLiftAllowed() || !this.droneUp() || !m) { this.endDroneLift(now); return; }
+    const L = this.droneLift, D = DRONE_LIFT, keel = L.keel === true, m = keel ? keelFuelRecord(this) : this.save.mech, p = this.player; // forge-mounts.ts: the Little Keel's lift burns its own fuel, capped at keelLevels() (L.cap)
+    if (!this.droneLiftAllowed() || !(keel ? keelLiftOk(this) : this.droneUp()) || !m) { this.endDroneLift(now); return; }
     const deck = this.treeArea() && this.decksApply() ? roofDeckAt(this.map, p.x + .5, p.y + .75, Math.floor(this.droneLift.z + 1e-6) + 1) : null; // roof decks: a roof the lift is over (and high enough to be over the walls) is its ground
     const ground = Math.max(elevationAt(this.map, mapWidth(this.map, this.area), p.x, p.y), deck && deck.level <= Math.floor(L.z + 1e-6) + 1 ? deck.level : -Infinity), cap = this.towerDroneCap(), stall = L.z > cap + 1e-9 /* tall towers: a fall caught over the cap gets no lift until it sinks to it */, top = Math.min(L.base + D.max, this.interiorLiftCeiling(), this.droneRoofCap(L.z) ?? Infinity, Number.isFinite(L.cap) ? L.cap : Infinity, stall ? Infinity : cap), thrust = held && !stall && !this.mechSpent && m.fuel > 0;
     if (thrust) { m.fuel = Math.max(0, m.fuel - D.burn * dt); this.mechBoosting = true; if (m.fuel <= 0) { this.mechSpent = true; this.message = D.empty; } }
@@ -8988,6 +8992,7 @@ export class Game {
     this.crippleVortex = null; // and the Cripple Vortex
     this.eliteHazards=[];this.packEffects=[];Object.assign(eliteStateInPlace(this.save).status,{poison:0,poisonTick:0,stun:0,stunGuard:2});clearBleed(this.save);clearPoison(this.save);cobraPlayerFell(this);/* the King Cobra's venom and gaze */sunPlayerFell(this);/* the Sun Titan's void */this.apatoPin=null;this.earthResolve=null;/* the Earth Apatosaurus's venom and coils end with the fall too */this.playerFire=null;this.frenzy=null;/* release 709: burning ends here too; 710: and the frenzy */ this.hatchlingFall(); /* the hatchling's buffs end; he goes to rest */ this.clearCarriedStates(); // release 736 (review F4): a grip, slow, confusion or stun, a glide or a swim never outlive a death
     emptyDeathGauges(this); // DEATH_EMPTIES (Tim, 2026-12-28): every combat meter and gauge empties; she refills them by playing
+    forgeMountDeath(this); // forge-mounts.ts: the forged mounts' clocks cleared, the booster refilled, a course taken down
     input.reset?.();
     if (hole) { p.x = hole.x; p.y = hole.y; relocateIfStranded(p, this.map, mapWidth(this.map, "dungeon")); p.invulnerableUntil = now + 2000; this.fallen = null; for (const e of this.enemies) if (!e.dead) e.aggro = false; this.snapshotArea(); this.message = `${HOLE_DROPS.messages.woke}${before < 2 ? " Restorative draughts replenished to 2." : ""}`; this.sync(); return; } // the same floor; nothing lost (release 345)
     if (walk) { const e = this.map.entry || { x: 1, y: 7 }; p.x = e.x; p.y = e.y; p.invulnerableUntil = now + 2000; this.fallen = null; this.snapshotArea(); this.message = `${PENTAGON.finale.messages.fell}${before < 2 ? " Restorative draughts replenished to 2." : ""}`; return; } // the same floor, at the walkway's start, beside the doorway back
@@ -10555,6 +10560,7 @@ export class Game {
       if (!this.cursed("attack", now) && !footprintHazard(this.map, mapWidth(this.map, this.area), p.x, p.y)) this.triceratopsBlow("landing", now, { x: 0, y: 1 });
     }
   }
+  footHazard() { return footprintHazard(this.map, mapWidth(this.map, this.area), this.player.x, this.player.y); } // forge-mounts.ts: a hop landing on hazard ground strikes nothing
   mountLeap(now) { return !!this.mountRide() && now < (this.jumpUntil || 0); } // airborne on a mount: chasms and water pass under
   mountBlock(m = ridingMount(this.save)) {
     const p = this.player;
@@ -11763,7 +11769,8 @@ export class Game {
   kiBurstAt(x, y, power, now = this.lastUpdateNow || 0) { return kiBurstAt(this, x, y, power, now); } // ki-blast.ts charge tiers: a woven or orbiting blast bursts as the tap's
   kiStrike(e, power, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) { return kiStrike(this, e, power, now, stun, x, y, knock); } // ...the beam and the shockwave, one foe
   kiHittable(e) { return kiHittable(e); }
-  kiChargePress(slot, action, now = this.lastUpdateNow || 0) { return kiChargePress(this, slot, action, now); } // ki-blast.ts: a held Item press with the Ki Blast chosen charges
+  kiChargePress(slot, action, now = this.lastUpdateNow || 0) { return kiChargePress(this, slot, action, now); }
+  mortarChargePress(slot, action, now = this.lastUpdateNow || 0) { return mortarChargePress(this, slot, action, now); } // hod-mortar.ts: a held Item press with the Hod Mortar chosen packs its shell (charge tiers) // ki-blast.ts: a held Item press with the Ki Blast chosen charges
   kiBlastPower(now = this.lastUpdateNow || 0) {
     const K = KI_BLAST_ITEM, boxing = now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null, glyphs = hostLoadout(this.save, "melee");
     return (K.base + scaledBonus(this.save, "might", "melee")) * K.share * mightMastery(this.save) * this.emberScale() * (this.spellbladeOn(now) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * (1 + (boxing?.damage || 0)) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage);
@@ -16005,6 +16012,7 @@ export class Game {
     const aimPress = input.consume?.("aim") === true; // PAD_AIM: read once a frame (riding, it does nothing)
     let mountPress = null; const mounted = this.triceratopsControls(); // Tim, 2026-11-18: riding a Triceratops, B/C/D are its attacks through the accepted Dodge path
     if (mounted) { for (const a of ["spell", "spell2", "spell3"]) if (input.consume(a)) mountPress ||= TRICERATOPS_CONTROLS[a]; if (this.triceratopsCharge) mountPress = null; } // a charge under way (held Dodge or a button's) is not cut short
+    else if (forgeControls(this)) { for (const a of ["spell", "spell2", "spell3"]) if (input.consume(a)) { this.clearAttackBuffer(); const r = forgeMountPress(this, a, now); if (r.message) this.message = r.message; } } // forge-mounts.ts: riding the Hodback or the Little Keel, B/C/D are its moves
     else {
     if (this.aimLatched()) { const atk = input.consume("attack"); if (atk || (p.stunnedUntil || 0) > now || (p.heldUntil || 0) > now || p.hp <= 0) this.cancelAimModes("attack"); if (atk) this._aimCancelSwing = true; } // AIM_LATCH: Attack closes the aim mode and (Tim, 2026-12-23: "it cancels and attacks, that's fine") still swings this frame; so do a stun or a hold (no swing)
     if (input.consume("spell")) { this.clearAttackBuffer(); this.pressSlot("a", "spell", input, now); }
@@ -16017,7 +16025,7 @@ export class Game {
     if (this.clonePress) { const q = this.clonePress; if (input.held?.(q.action) === true) { q.held += dt; if (q.held >= CLONE_AIM.hold) { this.clonePress = null; openCloneLook(this, q.slot, now); } } else { this.clonePress = null; this.castSlot(q.slot, now); } } // AIM_LATCH: a hold of Shadow Clone opens its aim mode; let go first, the quick cast (beside her)
     if (this.cloneLook) tickCloneLook(this, dt, now); // AIM_LATCH: its crosshair point
     if (this.padAim) tickPadAim(this, input, now); // PAD_AIM: let go, the confirm
-    if (this.hodMortar) tickHodMortar(this, dt, now); // hod-mortar.ts: the shells in flight and their bursts
+    if (this.hodMortar) tickHodMortar(this, dt, now, input); // hod-mortar.ts: the shells in flight and their bursts
     if (this.kiCharge) tickKiCharge(this, dt, now, input); // ki-blast.ts: the Ki Blast item's charge, its woven blasts, the beam and the shockwave
     const dodgePressed = input.consume("dodge") || !!mountPress; if (dodgePressed) { this.clearAttackBuffer(); kiteWebStruggle(this); } // the Kitefather's web: every press is a struggle (kitefather.ts)
     if (dodgePressed && !this.cursed("dodge", now) && !mireUnder(this) && !kiteStuck(this)) { // the Kitefather's web: Stuck, no dodge (kitefather.ts) // Mire Walk: no dodge from under the ground // release 737: NO DODGE
@@ -16040,7 +16048,7 @@ export class Game {
     }
     this.tickPresetHold(input, now, dodgePressed && !mountPress); // MOVE_FEEL.presetHold: Dodge held swaps the preset (the press dodged already)
     if (this.plunge || now < (this.plungeRecoverUntil || 0) || this.cycloneHeel || mireUnder(this)) { input.consume("jump"); this.jumpBufferAt = null; } // Mire Walk: no jump from under the ground // the Cyclone Heel too // jump attacks: no jump (nor glider) while plunging or recovering
-    let jumpPress = input.consume("jump");
+    let jumpPress = input.consume("jump"); if (this.forgeJumpPress) { this.forgeJumpPress = false; if (!(now < (this.jumpUntil || 0)) && !this.fall && !this.glide && !this.droneLift) jumpPress = true; } // forge-mounts.ts: the Keel Booster's press from the ground hops first
     if (!jumpPress && this.jumpBufferAt != null) { if (!(now - this.jumpBufferAt <= MOVE_FEEL.jump.bufferMs + dt * 1000 + 1e-6)) this.jumpBufferAt = null; /* the feet come down within bufferMs; the jump is made the frame after */ else if (this.feetDown === true && !(now < (this.jumpUntil || 0)) && !this.fall && !this.glide && !this.wallCling && !this.droneLift) { jumpPress = true; this.jumpBufferAt = null; } } // the frame after the feet come down (one step stood on the ground: the landing is settled by the movement step first) // MOVE_FEEL.jump.bufferMs: a Jump kept from the air is made the first frame the feet are down
     if (jumpPress) {
       // Release 641 (Tim: "you should be able to deploy, and I guess stow, the glider in the air by hitting the jump button"):
@@ -16062,7 +16070,7 @@ export class Game {
         else { if (this.jumpBufferable() && chainRule("fall", "jump") === "buffer") this.jumpBufferAt = now; /* CHAIN fall -> jump "buffer": kept for the landing, or for a Rift Step out of the fall */ if (this.fallDoomed() || fallAirtime(fall.z - below, fall.vz) * 1000 > MOVE_FEEL.jump.bufferMs) this.message = this.groveNoGlide() ? GROVE_ASCENT.text.noGlide : FALL.nothing; } // just before a landing nothing needs saying
       }
       else if (now < this.jumpUntil && this.save.glider && this.glideArea() && !this.mechUp() && !this.droneUp() && high - this.landSupport(this.player.x, this.player.y, high) >= GLIDE.minDrop && this.treeLaunch(now)) { /* canopy-steady: measured from the floor under her (a canopy deck at her height is no drop), never the ground far below it */ this.glide = { z: high, vx: 0, vy: 0, open: true, told: false, tree: true }; this.glideHome = this.treeGlideHome(high); this.skyAir = null; this.fall = null; this.message = GLIDE.open; }
-      else if (now < this.jumpUntil && this.droneLiftAllowed() && this.droneUp() && !this.droneLift) this.droneJumpLift(now, false); // release 647: the drone's booster
+      else if (now < this.jumpUntil && this.droneLiftAllowed() && (this.droneUp() || keelLiftOk(this)) && !this.droneLift) this.droneJumpLift(now, false); // release 647: the drone's booster (forge-mounts.ts: the Little Keel's too)
       else if (now < this.jumpUntil && augerLeap(this, now)) { /* Auger Leap (beast-passive-run.ts): a second jump for an Aerial Step charge */ }
       else if (now < this.jumpUntil) { if (this.jumpBufferable() && chainRule(this.chainFrom(now), "jump") !== false) this.jumpBufferAt = now; if (this.groveNoGlide() && high - this.landSupport(this.player.x, this.player.y, high) >= GLIDE.minDrop) this.message = GROVE_ASCENT.text.noGlide; /* a descending grove: the Jump that would open the glider */ } /* CHAIN "buffer": a Jump in the air that nothing else answers is kept for MOVE_FEEL.jump.bufferMs and made on the landing, whatever lands her (the ground, a Rift Step, a mantle); kept too long it is dropped, and nothing is said (she is plainly in the air) */
       else if (this.cursed("jump", now)) { /* release 737: NO JUMP (the glider and the booster still answer in the air) */ }
@@ -16081,6 +16089,7 @@ export class Game {
         this.chainInto("jump", now); // CHAIN dodge -> jump "keep" (MOVE_FEEL.carry.chainMs after it: CHAIN.windowMs.dodge): a jump straight out of a dodge keeps its carry; out of a Rift Step's landing too
         groundJump(this); // Auger Leap: a new airtime, its second jump open again
         this.beginTriceratopsJump(now);
+        beginForgeHop(this, now); // forge-mounts.ts: the Hodback's Ramp Hop, the Little Keel's Keel Drop (its landing)
         this.resolveToolSwing(now); // great-sweep.ts: a jump cancels the swing; the rest of its blow lands at once
         this.jumpHold = true; // JUMP.liftAt: Jump held from the ground hands over to the drone at the jump's peak
         this.canopyLaunch = deckFrom != null && !!roofDeckById(this.map, this.standingDeck()?.id)?.canopy; // canopy-steady: a jump from a canopy deck (onCanopyFloor)
@@ -16098,11 +16107,11 @@ export class Game {
     // JUMP.liftAt (Tim, 2026-11-13: "jump in the air brings up the drone"): Jump held from the ground, without a let-go, starts the
     // drone's lift once the jump peaks, under the double press's own rules (droneJumpLift). Letting go, or the jump ending, ends it.
     if (this.jumpHold) { if (input.held?.("jump") !== true || !(now < (this.jumpUntil || 0)) || this.droneLift || this.glide || this.plunge || this.wallCling) this.jumpHold = false; // on a wall (the rig's climb: STRIDER_RIG.wallClimb.withDrone) a held Jump is no lift
-      else if (Number.isFinite(this.jumpStart) && now - this.jumpStart >= Math.min(this.jumpDur || JUMP.base, JUMP.base) * JUMP.liftAt) { this.jumpHold = false; if (this.droneLiftAllowed() && this.droneUp()) this.droneJumpLift(now, true); } }
+      else if (Number.isFinite(this.jumpStart) && now - this.jumpStart >= Math.min(this.jumpDur || JUMP.base, JUMP.base) * JUMP.liftAt) { this.jumpHold = false; if (this.droneLiftAllowed() && (this.droneUp() || keelLiftOk(this))) this.droneJumpLift(now, true); } }
     { const m = this.save.mech; this.mechBoosting = false; // release 317: in the robot, hold Jump in the air to boost
       if (!input.held?.("jump")) this.mechSpent = false; // release 319: an emptied boost needs Jump let go before it fires again
       if (!this.droneLift && DRONE_LIFT.holdCatch && input.held?.("jump") === true && !this.mechSpent && this.fall && this.fallApplies() && !this.aerialHeld() && !(now < (this.jumpUntil || 0)) && this.droneLiftAllowed() && this.droneUp() && m?.fuel > 0 && this.droneRoofCap(this.fall.z) == null) { this.droneCatchFall(this.fall, elevationAt(this.map, mapWidth(this.map, this.area), this.player.x, this.player.y), now); this.message = FALL.catchDrone; } // DRONE_LIFT.holdCatch: Jump held into a fall arrests it too, not only a fresh press
-      if (this.droneLift) this.droneLiftStep(dt, now, input.held?.("jump") === true); // release 647
+      if (this.droneLift) this.droneLiftStep(dt, now, input.held?.("jump") === true || keelBoostHeld(this, input)); // release 647 (the Little Keel: D held thrusts too)
       else if ((this.mechUp() || (this.droneUp() && !this.droneLiftAllowed())) && !this.wallCling?.climb /* STRIDER_RIG.wallClimb.withDrone: on the rig's climb a held Jump fires no booster (it would set the rig sliding) */ && !this.mechSpent && input.held?.("jump") && now < (this.jumpUntil || 0) + 60 && m.fuel > 0) { /* release 647: on the overworld the drone lifts instead (droneLiftStep) */ /* release 321: the drone carries the same way */ m.fuel = Math.max(0, m.fuel - FALL_MODES.boostBurn * dt); /* FALL_MODES.boostBurn: the held booster holds the height it is at (a held fall, or a jump's) while the stick moves it level */ this.jumpUntil = Math.max(this.jumpUntil || 0, now + 140); this.mechBoosting = true; if (m.fuel <= 0) this.mechSpent = true; }
       const ticked = m?.built ? tickMech(this.save, dt, !(now < (this.jumpUntil || 0)) && !(this.fall && this.fallApplies())) : null; /* FALL_MODES.boostFuel: no refuelling in a fall (feet off the ground) */ if (ticked === "spent") this.message = MECH_NOTES.spent; else if (ticked === "replated") this.message = MECH_NOTES.replated; /* release 383 */ if (this.droneUp()) this.tickDrone(dt, now); }
     if (input.consume("potion")) this.drinkPotion(now); // release 339: the chosen potion tier; 341: brewed when needed
@@ -16131,7 +16140,7 @@ export class Game {
     if (!dodging && this.shadowDash) { x = 0; y = 0; } this.shadowDashSteer(dt, now); // Shadow Boxing's charge carries the Wayfarer (a dodge cancels it)
     if (!dodging && this.artRush) { x = 0; y = 0; } this.artRushSteer(dt, now); // the Lava Slash rush (2026-11-14): the same, its own clock
     tickNimbus(this, dt, now); // the Nimbus (nimbus.ts): its wisps and puffs (presentation only)
-    if (!striderRiding(this.save)) { this.player.stepUp = nimbusStepUp(this); this.player.stepUpNot = nimbusStepNot(this); } else this.player.stepUpNot = null; // the Nimbus rides up the Strider Rig's step (nimbus.ts NIMBUS.stepUp; landscape.ts canStep); the rig's own value while she rides it
+    if (!striderRiding(this.save)) { this.player.stepUp = Math.max(nimbusStepUp(this), forgeStepUp(this) /* the Little Keel's Strider climb (forge-mounts.ts) */); this.player.stepUpNot = nimbusStepNot(this); } else this.player.stepUpNot = null; // the Nimbus rides up the Strider Rig's step (nimbus.ts NIMBUS.stepUp; landscape.ts canStep); the rig's own value while she rides it
     if (tickBeastPassives(this, dt, now, x, y)) { x = 0; y = 0; } // the lesser beasts' passives: the discharge patches, and Mire Walk (moving her under the ground in place of the walk)
     kiteTick(this, dt, now, hasEcho(this.save, "kitefather")); // the Kitefather: shots across its tethers, the Tether Echo's lines, the Lamp Flash's dazzle (kitefather.ts)
     if (!dodging && broilOn(this)) { x = 0; y = 0; } // Technomancer's Broil: the arms are in the ground and she stands still while it is held
@@ -16401,6 +16410,7 @@ export class Game {
     if(!this.toolUseBlocksPrimary()&&this.fistReleaseIntent){const intent=this.fistReleaseIntent;this.fistReleaseIntent=null;if(p.hp>0&&now<=intent.expiresAt&&this.fistsEquipped()&&!this.cursed('attack',now)&&!this.penned(now)){this._fistInputUpdate=true;try{this.fistPunch(intent.step,intent.charge,now,intent.direction,intent.perfect===true,intent.onBeat===true);}finally{this._fistInputUpdate=false;}}}
     this.tickFistQueue(now,input); // a press that waited out the fists' gate
     if (!fellIntoHazard) { this.tickTriceratopsCharge(now, input.held?.("dodge") === true); this.tickTriceratopsAttacks(now); }
+    if (this.save.mounts?.stable?.length) tickForgeMount(this, dt, now); // forge-mounts.ts: the forged mounts' clocks, hops, tug, course and booster
     else this.triceratopsCharge = null;
     this.tickAttackBuffer(now,input,dt);
     const aimSwing = this._aimCancelSwing === true; this._aimCancelSwing = false; // AIM_LATCH: the Attack press that closed the aim mode swings too
@@ -16496,7 +16506,7 @@ export class Game {
     for(const e of this.enemies)if(e.kind==="astralWorm"&&e.dead&&!e.rewarded)this.defeatEnemy(e);
     this.tickGlyphs(dt, now);
     if (this.strider || striderTicks(this.save)) tickStrider(this, dt, now); // the Strider Rig (strider-rig.ts): its gatling, rockets and burst-dodge jet
-    if (!striderRiding(this.save)) { this.player.stepUp = nimbusStepUp(this); this.player.stepUpNot = nimbusStepNot(this); } // the Nimbus's step again (a rig tick off the rig clears it), for the moves later in the frame
+    if (!striderRiding(this.save)) { this.player.stepUp = Math.max(nimbusStepUp(this), forgeStepUp(this)); this.player.stepUpNot = nimbusStepNot(this); } // the Nimbus's step again (a rig tick off the rig clears it), for the moves later in the frame
     if (this.mites) tickMites(this, dt, now); // the Infector Mite (infector-mite.ts): the mites hunt, bite and fade
     tickEchoes(this, dt, now, { x, y });
     skyWhaleTick(this, dt, now); // Payload Bay's rockets (sky-whale-echo.ts)

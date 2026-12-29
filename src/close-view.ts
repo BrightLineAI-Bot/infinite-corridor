@@ -29,6 +29,7 @@ import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-swee
 import { nimbusPose } from './nimbus.ts'; // the Nimbus's riding pose (2026-12-19)
 import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIANGLES, GOURD_WATER_SLOTS, gourdWaterPlan, gourdWaterBudget, gourdWaterTriangles, writeGourdWaterSlot, gourdBodyAction } from './benders-gourd-view.ts'; // the Bender's Gourd (2026-12-08): slung on her back (its models and their reserved room)
 import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.ts'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
+import { forgeMountKind } from './forge-mounts-view.ts'; // the Boss Forge's mounts (2026-12-29): their models under the rider's card
 import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
 import { shieldOut } from './storm-winder.ts'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
 import { HORIZON, horizonLandmarks, horizonUniforms } from './horizon-landmarks.ts'; // round 5b: horizon landmarks (horizonFrame)
@@ -3334,9 +3335,10 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   if (useGL && MODEL_STATE.beasts.count) { gc.save(); gc.setTransform(ts, 0, 0, ts, gox, goy); gc.translate(Tx, Ty); try { drawBeastShadows(gc, s); } finally { gc.restore(); } }
   let packed;
   MOUNT_DRAW.skipBody = useGL && !!MODEL_STATE.beasts.ridden; // the ridden Triceratops's body is skinned: its card keeps the saddle and rider
+  MOUNT_DRAW.skipForged = useGL && !!MODEL_STATE.forgeMount?.drawn; // a forged mount drawn as its model: its card keeps the rider
   if (MOUNT_DRAW.skipBody) riddenSeatOnCard(); // where on the card (it stands at the Wayfarer) the saddle just behind the shoulders is seen
   HATCH_DRAW.skipBody = useGL && !!MODEL_STATE.beasts.hatchling; // the hatchling's body is skinned: his card is left empty
-  try { packed = packBillboards(g, draws, n, s, turnFacing, hasNativeModels ? MODEL_STATE.admitted : null); } catch (err) { if (useGL) return abortCloseViewGLFrame(); throw err; } finally { MOUNT_DRAW.skipBody = false; MOUNT_DRAW.seatDx = MOUNT_DRAW.seatUp = 0; HATCH_DRAW.skipBody = false; }
+  try { packed = packBillboards(g, draws, n, s, turnFacing, hasNativeModels ? MODEL_STATE.admitted : null); } catch (err) { if (useGL) return abortCloseViewGLFrame(); throw err; } finally { MOUNT_DRAW.skipBody = false; MOUNT_DRAW.skipForged = false; MOUNT_DRAW.seatDx = MOUNT_DRAW.seatUp = 0; HATCH_DRAW.skipBody = false; }
   if (useGL) { if (!glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, fogFar, Tx, Ty, gox, goy, s, ts, models, shots, flatWorld, outdoor)) return abortCloseViewGLFrame(); }
   else {
   for (let oi = 0; oi < n; oi++) { const it = order[oi];
@@ -4590,6 +4592,7 @@ const MODEL_STATE = {
   striderMech: { kind: 'striderMech', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: STRIDER_RIG.view.closeScale, alpha: 1, reduceMotion: false, gather: 0 }, // Ember Form's mech (the rig transformed) // the Strider Rig under the rider
   gourd: { kind: 'gourdLower', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false }, // the Bender's Gourd on her back (one record, its kind set per part)
   sentinel: { kind: 'sentinelHarness', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false }, // the Sentinel Rig's harness and arms (one record, its kind set per part)
+  forgeMount: { kind: '', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false, lx: NaN, ly: NaN, drawn: false }, // a ridden forged mount (forge-mounts-view.ts)
   skiff: { kind: 'playerSkiff', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1.3, alpha: 1, reduceMotion: false },
   heroAction: { kind: '', profile: '', phase: 0, durationMs: 0, yaw: 0 },
   consumeCurrent:{area:'overworld',areaId:'',levelId:'root'},consumeSample:{active:false,kind:'',itemKind:'',phase:0,elapsedMs:0,remainingMs:0,durationMs:0},
@@ -5404,6 +5407,13 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
       if (k.alpha > .01) { const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); markSil(k0, offset); }
       if (Mo.m > .01) { const q = state.striderMech; q.x = k.x; q.y = k.y; q.z = k.z; q.yaw = k.yaw; q.phase = k.phase; q.pace = k.pace; q.pose = k.pose; q.gather = k.gather; q.tilt = k.tilt; q.reduceMotion = reduce; q.scale = k.scale; q.alpha = alpha * Mo.m;
         const q0 = offset; offset = writeCloseViewModel(state.vertices, offset, q); markSil(q0, offset); } } }
+  // The Boss Forge's mounts (forge-mounts-view.ts): the ridden Hodback or Little Keel under the rider's card (outside the actor cap, as
+  // the Strider Rig), at her feet, heading the way she goes (else her facing); its card then keeps only the rider (MOUNT_DRAW.skipForged).
+  { const ride = g.mountRide?.(), k = state.forgeMount, kind = ride ? forgeMountKind(ride.beast, Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low') : ''; k.drawn = false;
+    if (kind) { const x = player.x + .5, y = player.y + .82; k.kind = kind; k.reduceMotion = reduce; k.alpha = 1;
+      if (Number.isFinite(k.lx) && (x - k.lx) ** 2 + (y - k.ly) ** 2 > .0004) { k.yaw = Math.atan2(y - k.ly, x - k.lx); k.pace = Math.min(1, Math.hypot(x - k.lx, y - k.ly) * 20); k.phase += .35; } else { if (!Number.isFinite(k.lx)) k.yaw = RIDDEN_FACING_YAW[player.facing] ?? 0; k.pace = 0; }
+      k.lx = x; k.ly = y; k.pose = k.pace > .01 ? 'walk' : 'idle'; k.x = x; k.y = y; k.z = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true);
+      const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); k.drawn = offset > k0; markSil(k0, offset); } else { k.lx = NaN; k.ly = NaN; } }
   // The Sentinel Rig (sentinel-rig.ts): the harness on her back and its arms, each an authored frame of its pose (sentinelPose,
   // closeArmKind), at her body's yaw and height (outside the actor cap, as the Strider Rig); never on the robot or the power suit.
   { const wearer = !form && isSentinelRig(g.save?.equipment?.primary) ? state.tracks.get(player) : null;

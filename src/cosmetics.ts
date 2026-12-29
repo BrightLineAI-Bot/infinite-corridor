@@ -23,6 +23,8 @@ import { relicBodyLook } from './relic-armor-looks.ts'; // the relic armour's lo
 import { skinOverAscetic } from './body-types.ts'; import { HEAD_PIECES_STD } from './head-pieces.ts'; // the body types' precedence (2026-12-27)
 import { BOSS_SKIN_IDS, BOSS_SKIN_LOOKS, BOSS_SKIN_SHADE_FROM, BOSS_SKIN_STD, bossKitName } from './boss-skin-looks.ts'; // the boss armour skins' looks (2026-12-27)
 import { BOSS_HELMET_IDS, BOSS_HELMETS } from './boss-helmet-looks.ts'; // the boss helmets (2026-12-27)
+import { FORGE_SKIN_SHADE_FROM, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS } from './forge-skin-looks.ts'; // the Boss Forge's armour skins (2026-12-29)
+export { FORGE_SKIN_SHADE_FROM, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS };
 
 // The fifteen weapon and tool types (items.ts weaponKey / toolKey), in the Wardrobe's order. `item`: a stand-in the game's own
 // lookups recognise (the Wardrobe's try-on uses it to show a skin on a type that is not equipped).
@@ -120,7 +122,26 @@ const SUNGLASS_STD = Object.freeze({
 });
 export const COSMETIC_FORGED = Object.freeze(COSMETIC_TYPES.map((t) => Object.freeze({ id: `sunglass:${t.id}`, name: `Sunglass ${t.name}`, set: 'sunglass', type: t.id, rarity: 'forged', from: 'gnomon',
   close: Object.freeze({ palette: 'sunglass', shape: null }), std: setStd(SUNGLASS_STD, t.id) })));
-export const forgedSkin = (id) => COSMETIC_FORGED.some((c) => c.id === id);
+// The Boss Forge's art skins (phase 3, 2026-12-29): palette and accent only, made by Sela at the Boss Forge (boss-forge.ts FORGE_RECIPES,
+// granted with grantSkin), never found in a cache and listed in the Wardrobe only once made. Gilt (the Errata's Gilt Leaf): a weapon
+// skin for each weapon (the primary slot) in beaten leaf-gold over red bole, its light the existing gold emissive; and Gilt armour.
+// Mason's Hod armour (the Wallwright's Mortar Keystone): mortar-grey cloth, a brick-red accent and a trowel-steel lens. Lamplighter
+// armour (the Kitefather's Kite Silk): night-blue silk, a lamp-amber accent and lens. The armour skins keep the Wayfarer's own cut and
+// kit (close.kit ''): Close View recolours the cloth by its own light and shade (close.shade, forge-skin-looks.ts forgeSkinGlsl;
+// close-view-hero-gl.ts u_body FORGE_SKIN_SHADE_FROM..), Standard View draws the suit's rects in the look's colours (std.armour.suit,
+// renderer.ts's suit drawing, as Callow's suit). No triangle is added in either view.
+const GILT_STD = Object.freeze({
+  bar: '#e8c25a',
+  pike: Object.freeze({ outline: '#3a1e10', shaft: '#b8862e', wrap: '#7a2a20', collar: '#d6a640', iron: '#fff0b8', ember: '#ffd25a', glow: '#ffe08a' }),
+  staff: Object.freeze({ staff: '#b8862e', wrap: '#7a2a20', metal: '#fff0b8' }),
+});
+export const COSMETIC_FORGED_ART = Object.freeze([
+  ...COSMETIC_TYPES.filter((t) => t.slot === 'primary').map((t) => Object.freeze({ id: `gilt:${t.id}`, name: `Gilt ${t.name}`, set: 'gilt', type: t.id, rarity: 'forged', from: 'errata',
+    close: Object.freeze({ palette: 'gilt', shape: null }), std: setStd(GILT_STD, t.id) })),
+  ...FORGE_ARMOUR_IDS.map((k, i) => { const L = FORGE_ARMOUR_LOOKS[k]; return Object.freeze({ id: L.id, name: L.name, set: L.set, type: 'armour', rarity: 'forged', from: L.from,
+    close: Object.freeze({ kit: '', shade: FORGE_SKIN_SHADE_FROM + i }), std: Object.freeze({ armour: Object.freeze({ suit: L.std }) }) }); }),
+]);
+export const forgedSkin = (id) => COSMETIC_FORGED.some((c) => c.id === id) || COSMETIC_FORGED_ART.some((c) => c.id === id);
 // Every skin: id, name, set, type, rarity, Close View recipe, Standard View look (null: unchanged there).
 export const COSMETICS = Object.freeze([
   ...COSMETIC_TYPES.map((t) => Object.freeze({ id: `crystalline:${t.id}`, name: `Crystalline ${t.name}`, set: 'crystalline', type: t.id, rarity: 'rare',
@@ -226,9 +247,9 @@ export const craftedSkin = (id) => COSMETIC_CRAFTED.some((c) => c.id === id) || 
 export const COSMETIC_HELMETS = Object.freeze(BOSS_HELMET_IDS.map((id) => { const H = BOSS_HELMETS[id]; return Object.freeze({ id: H.skin, name: H.name, set: id, type: 'head', rarity: 'crafted', from: H.from,
   ...(H.gate ? { gate: H.gate } : {}), ...(H.effect ? { effect: H.effect } : {}), close: Object.freeze({ head: H.kit }), std: Object.freeze({ head: H.std }) }); }));
 export const helmetSkin = (id) => COSMETIC_HELMETS.some((c) => c.id === id);
-const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS, ...COSMETIC_GLASS, ...COSMETIC_FORGED].map((c) => [c.id, c])));
+const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS, ...COSMETIC_GLASS, ...COSMETIC_FORGED, ...COSMETIC_FORGED_ART].map((c) => [c.id, c])));
 export const cosmetic = (id) => (typeof id === 'string' && Object.hasOwn(SKIN_BY_ID, id) ? SKIN_BY_ID[id] : null);
-export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS, ...COSMETIC_GLASS, ...COSMETIC_FORGED].filter((c) => c.type === type);
+export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS, ...COSMETIC_GLASS, ...COSMETIC_FORGED, ...COSMETIC_FORGED_ART].filter((c) => c.type === type);
 export const giftSkin = (id) => COSMETIC_GIFTS.some((c) => c.id === id);
 
 // The caches. `key`: the versioned hash namespace (a new placement rule takes a new version, never a change to this one);
