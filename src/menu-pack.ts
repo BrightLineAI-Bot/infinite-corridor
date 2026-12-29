@@ -32,6 +32,7 @@ import { DIG } from "./digging.ts";
 import { mantleHeld, mantleOn, mantleResting, WATCHER_MANTLE } from "./watcher-mantle.ts";
 import { WATCHER_ARC } from "./watcher-arc.ts";
 import { BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.ts";
+import { TWIN_ARMS, twinArmsOwned, twinWeapon, twinActive, twinMove, setTwinWeapon, clearTwinWeapon } from "./twin-arms.ts"; // Two Infinities (2026-12-29): the second weapon's card and its Set buttons
 import { lensHeld, CROWN } from "./crown-finale.ts";
 import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS, menuAt, newMark, seenNow, listSearch } from "./menu-shell.ts";
 import { menuNew, gearSeenKey } from "./atlas-view.ts";
@@ -47,6 +48,17 @@ export function bindMenuPack(h) {
   openForge, el, openArcanum, openJournal} = h);
 }
 
+// Two Infinities (twin-arms.ts): the second weapon's card on the Gear tab: what is set, the move it releases and how often, what it
+// scales with (Eight Minds noted when set), and Take off. A carried weapon's "Second" button sets one.
+function twinCard() {
+  const w = twinWeapon(save), on = twinActive(save), card = document.createElement("div"); card.className = "gear-card twin-arms-card"; card.dataset.slot = "twin";
+  const label = el("small", "", `${TWIN_ARMS.slot.toUpperCase()} · ${TWIN_ARMS.name}`), name = el("strong", "", w ? `${w.name} +${w.upgradeRank || 0}` : "Empty: tap Second on a carried weapon");
+  const sc = w ? scalingOf(w) : null, eight = Array.isArray(save.echoes?.equipped) && save.echoes.equipped.includes("greatOctopus");
+  const detail = el("span", "", w ? (on ? `Releases ${twinMove(w).move} at your target every ${TWIN_ARMS.every} s (a foe within ${TWIN_ARMS.range} tiles), by itself. Power ${w.power || 0}${sc ? ` · scales with ${SCALING_LABELS[sc]}${eight ? " (Eight Minds: or your best stat)" : ""}` : ""}.` : TWIN_ARMS.messages.same) : TWIN_ARMS.text);
+  card.append(gearIcon(w, "primary"), label, name, detail);
+  if (w) card.append(uiButton("Take off", () => { const r = clearTwinWeapon(save, EQUIPMENT_CAPACITY); game.message = r.message; persist(); openPack(); }));
+  return card;
+}
 // Release 151: each part of the Pack is built separately, so a fault in one (seen on a player's save, cause still
 // unknown) shows a note naming the part and its error instead of stopping the whole Pack from opening.
 function packSectionFailed(name,error){noteError(error);console.error(`Pack section ${name} failed`,error);const note=document.createElement("p");note.className="options-note options-danger";note.textContent=`${name} could not be shown (${error?.message||error}). Options → System → Copy diagnostics, then paste it to Claude.`;body.append(note)}
@@ -199,6 +211,7 @@ export function openPack(tab) {
     const other=1-(save.magicSkills?.preset||0),held=save.presetGear?.[other]||{},names=[["primary","Weapon"],["secondary","Tool"]].map(/* release 553: armor stays with you */([k,l])=>`${l}: ${held[k]?`${held[k].name} +${held[k].upgradeRank||0}`:"shares this preset's"}`);
     const note=document.createElement("p");note.className="arc-hint";note.textContent=`Preset ${other+1} keeps — ${names.join(" · ")}. Switch presets to use or change them; they cannot be sold or salvaged while kept.`;body.append(note);
   }
+  if (twinArmsOwned(save)) body.append(twinCard()); // Two Infinities (twin-arms.ts): shown only once the Infinite Trio has granted it
   }catch(error){packSectionFailed("Equipped gear",error)}
   if (packTab === "supplies") try{
   // Menus phase 2: what you hold none of folds away under "Not carried" (its rows, buttons and recipes kept inside), so the
@@ -389,6 +402,7 @@ export function openPack(tab) {
         openPack();
       }), "danger"),
       uiButton("To sling", () => { const r = toSling(save, i); game.message = r.message; persist(); openPack(); }), // release 543
+      ...(twinArmsOwned(save) && item.slot === "primary" ? [uiButton("Second", () => { const r = setTwinWeapon(save, i); game.message = r.message; persist(); openPack(); })] : []), // Two Infinities: set it as the second weapon
       fixedWidth(ctl(uiButton("Equip", () => {
         equipCarried(i); // the shared Equip (also the Wardrobe's quick swap)
         openPack();

@@ -106,6 +106,7 @@ import { relicAreaLoaded, tickRelicHunter, huntRelic, relicKill, relicCleared, o
 import { deedArea, deedEvent, deedKill } from "./hidden-deeds-run.ts"; // Hidden Deeds (2026-12-12): ordinary play opens the quests
 import { MOONFALL } from "./moonfall.ts"; // Moonfall (2026-12-28): its table (the dash pops' gap); the rest runs inside moonbeam.ts
 import { MOONBEAM, moonbeamState, moonbeamPress, moonbeamCancelTap, tickMoonbeam, clearMoonbeam, moonbeamCounterOpen, moonbeamCounter, moonbeamOvercharging, savedMoonbeamRuntime, restoreMoonbeamRuntime } from "./moonbeam.ts";
+import { TWIN_ARMS, tickTwinArms, grantTwinArms } from "./twin-arms.ts"; // Two Infinities (2026-12-29): the Infinite Trio's reward, a second weapon that fires by itself
 import { heraldCharge, heraldSpendCharge } from "./weapon-arts.ts"; // the Herald's carried volley (herald.ts heraldDash)
 import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAnchored, tickWeaponArts, transposeBonus, transposeMagic, weaponArtArmed, AWAKENED_ARTS, awakenedFor, WEAPON_ARTS, awakenedUp, landLavaSlash, refundArtCharge, fireKiShot, kiBurstAt, kiStrike, kiHittable } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts";
@@ -295,7 +296,11 @@ import { creditFind } from "./digging.ts"; // seed realms: a cache's find
 import { DIG, DIG_GATES, isInteriorArea, markWalked, planDig, validateDigPlan, ensureShovel, ensureIronShovel, dig, applyTunnels, overworldDigKey, OVERWORLD_DIG, saveTier, wallGlints, wallTreasure, addDigSpot, digSpot, addStone } from "./digging.ts";
 import { linkedExit, mouthsIn, placeMouth } from "./linked-dungeons.ts";
 import { TYRANT_HUNT, tyrantVisit, tickTyrantHunt, tyrantRisePoint, countTyrantRise } from "./tyrant-hunt.ts";
-import { TRAVEL_VERSION, applyTrails, addTravelers, addReciter, addDungeonReciter, addElder, addDungeonElder, addWanderer, tickTravelers, wandererArrive, wandererKill } from "./travelers.ts";
+import { TRAVEL_VERSION, applyTrails, addTravelers, addReciter, addDungeonReciter, addElder, addDungeonElder, addWanderer, tickTravelers, wandererArrive, wandererKill, addTrioCrystal } from "./travelers.ts";
+import { INFINITE_TRIO, TRIO_TEXT, TRIO_TITLE, hearTrioCrystal, markTrioGranted, trioRewardDue } from "./infinite-trio.ts"; // the Infinite Trio (2026-12-29)
+// The Infinite Trio's completion: the hook (another release's reward) is called exactly once, the first time it is owed and
+// present; `granted` is written before the call, so a hook that throws is never called twice.
+export function settleInfiniteTrio(game) { if (!trioRewardDue(game?.save) || typeof game.infiniteTrioComplete !== "function") return false; markTrioGranted(game.save); game.infiniteTrioComplete(); return true; }
 import { dragonRecord, dragonCast, castTiles, applyDragonLava } from "./crimson-dragon.ts";
 import { FAR_REALMS, FAR_CIVS, FAR_FOLK, FAR_DOMAINS, isFolk, farRealmAt, giantify, farPocketAt, populatePocket, populateInk, openFarQuest, farDomainAt, farDomainCentre, farQuestInfo } from "./far-realms.ts";
 import { MACHINE_HOMEWORLD, capitalSealed, unsealedSides, oldGroundNear, inHomeworld, homeworldThrallRoll, HOMEWORLD_LETHAL } from "./machine-homeworld.ts"; // version 35: the Machine Homeworld
@@ -5125,6 +5130,7 @@ export class Game {
         ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { triceratopsHerdVersion: TRICERATOPS_HERDS.version, pachyAmbushVersion: PACHY_AMBUSH.version, landCrabVersion: LAND_CRABS.version, mireCrocVersion: MIRE_CROCS.version, ironCrocVersion: IRON_CROCS.version, lemurVersion: LEMUR_SPAWN.version, hoopVersion: HOOP_SPAWN.version /* the Hoopwarden (hoopwarden.ts HOOP_SPAWN): new ground only */, hitchVersion: HITCH_SPAWN.version /* the Hitchcrown (hitchcrown.ts HITCH_SPAWN): new ground only */, hingeVersion: HINGE_SPAWN.version /* the Hinge Pair (hinge-pair.ts HINGE_SPAWN): new ground only */ } : {}), // the lemurs (lemurs.ts LEMUR_SPAWN): new ground only // the Pachycephalosaurus's rock ambush (pachy.ts): new ground only
         ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? wallAtlasPin() : {}), // the Wallwright (wallwright-hooks.ts, WALL_SPAWN): new ground only
         ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { kiteVersion: KITE_SPAWN.version } : {}), // the Kitefather (kitefather.ts KITE_SPAWN): new ground only
+        ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] ? { trioVersion: INFINITE_TRIO.version } : {}), // the Infinite Trio's crystals (infinite-trio.ts): new ground only
         ...(!prior && !this.save.explored?.[key] && !this.save.session.areas?.[this.areaStateId()] && stalkerUnlocked(this.save, apertureTier(this.save.perception?.aperture || 0)) ? { bruiserVersion: BRUISER_SPAWN.version } : {}), // the Foundry Bailiffs (bruisers.ts): new ground only, once the Wayfarer has the Stalker's tier
         ...(prior ? {} : { skySummitVersion: SKY_SUMMIT.version }), // old tree doors retain their original routes
         ...(prior ? {} : { wayfarerDreadVersion: dreadGroundVersion(this.save) }), // the Wayfarer's dread (lore.ts WAYFARER_DREAD): new ground only; raised (WAYFARER_DREAD.watched) on ground first seen after the Watcher's ending
@@ -5188,6 +5194,7 @@ export class Game {
     if (area === "overworld" && this.save.atlas?.[`${this.rx},${this.ry}`]?.lidSite === "lid" && watcherLidSeen(this.save)) { this.message = WATCHER_GATE.text.lid; (this.questNotices ||= []).push({ title: WATCHER_GATE.text.notice, detail: "A fire kept in the shrine · Journal → Quests → Main arcs", kind: "discovery" }); } // the Watcher's arc, step 3: the Lidwardens' shrine, first seen
     if (area === "overworld" && this.save.watcher?.begun === true) this.watcherLidRumours(); // step 4: a journey that began before holds its wards' rumours too (once each)
     layReliquaries(this.map, this.save, this.reliquaryArea(area)); if (area === "overworld") pityTick(this.save); // progression Phase 6: reliquaries laid where they wait; pity's count starts again when something was gained
+    settleInfiniteTrio(this); // the Infinite Trio: a journey that finished it before the hook existed is settled on its next load
     if(area==="overworld")this.secondWayfarerArrive(); // the Second Wayfarer: seen at a distance on the next section of the trail (after the road's own arrivals, so its line is the one shown)
     this.activatedEncounterGroups=new Set;
     if(area==="dungeon"&&!this.map.seedRealm/* seed realms: no world beasts */){const haunt=worldBeastForDungeon(this.save,this.map,this.areaId());if(haunt){this.map.enemySpawns.push(haunt);const companion=astralCompanionFor(this.save,haunt,{dungeon:this.areaId(),level:this.map.levelId||"root"},this.map.enemySpawns.length);if(companion)this.map.enemySpawns.push(companion);const B=WORLD_BEASTS[haunt.worldBeast];this.beastNote=haunt.retreating?`${B.name} is retreating ${haunt.worldBeast === "voidWalker" ? "toward the nearest reachable dungeon door" : haunt.worldBeast === "astralWorm" ? "toward the nearest reachable Wayglass" : "toward the water"}. It cannot be hurt now.`:`${B.arriveDungeon||B.arrive} ${worldBeastHoldNote(this.save,haunt.worldBeast)}`}} /* release 249: the Psychic Crystal haunts dungeons with water */
@@ -5462,6 +5469,7 @@ export class Game {
     { const key = `${this.rx},${this.ry}`, first = area === "overworld" && (!this.save.explored[key] || this.save.worldSteward?.lastSection == null); // the steward counts a section's systems on its first visit only (QA soak, 2026-12-11: a reload or launch counted them again); the explored record is the visit record
       if (area === "overworld") { if (!this.save.explored[key]) beastRotationSection(this.save); /* the rotation (world-beasts.ts POOL.rotation) counts new sections */ this.save.explored[key] = true; { const u = bossForgeReached(this.save, this.rx, this.ry); if (u) (this.questNotices ||= []).push(u); } /* the Boss Forge opens past ring 250, its deeper recipes past 500 (boss-forge.ts BOSS_FORGE.tiers) */ } recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
     this.placeCaches(); // world caches (world.ts WORLD_CACHES): last, over the place as loaded; new ground and new crossings only
+    if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.trioVersion; if (v && addTrioCrystal(this.map, this.save, this.rx, this.ry, v) && !this.message) this.message = TRIO_TEXT.arrive; } // the Infinite Trio (after the caches, so a crystal never moves one): a crystal drifts only on ground pinned with its version
     this.placeHatchRescue(); // the hatchling's rescue site (hatchling.ts): the pen and its guards, over the place as loaded
     calcinePlace(this); // the Calcine's outer quests (calcine-run.ts): the chain's beginning on arrival, the Tithe-Wagon, the sluice, the Saggars
     huntArrive(this); if (this.huntMoved) { this.huntMoved = false; this.huntRepin(); } // the hunt board (hunts.ts): the hunted creature and its own kind, over the section as loaded
@@ -8340,6 +8348,7 @@ export class Game {
     if (o.kind === "visceraAltar" && /^rerun(:\d+)?$/.test(String(action))) return this.rerunSkyland(action === "rerun" ? 1 : Number(String(action).split(":")[1])); // 2026-11-30: the same Skyland again, `+K` Ascensions harder (RERUN)
     if (o.kind === "chest" && o.skyChest && this.map?.skyland) return this.openSkyChest(o); // 2026-11-30: the last island's chest
     if (o.kind === "crackedBell") { if (o.state === "rung") { this.message = `A rung bell. It hangs quiet, and a little warm.`; return { ok: true, message: this.message }; } const r = ringBell(this.save, o); this.message = r.message; if (r.first) { journalOnce(this.save, `bell:${o.bell}`, `A cracked bell rang for ${BELL_GLIMPSES[o.bell].who}. ${BELL_GLIMPSES[o.bell].lines.join(" ")}`, "The Seven Bells"); if (r.done) { journalOnce(this.save, "bell:door", r.message.slice(r.message.indexOf("Seven figures")), "The Seven Bells"); this.settleArcana(); watcherBeat(this.save, "door"); } this.watcherKey("bells"); /* the Uncut Key; the Door's ward at the seventh */ } this.sync(); return r; } // release 431
+    if (o.kind === "trioCrystal") { const r = hearTrioCrystal(this.save, o); this.message = r.message; for (const j of r.journal || []) journalOnce(this.save, j.id, j.text, TRIO_TITLE); if (r.completed) settleInfiniteTrio(this); return r; } // the Infinite Trio (infinite-trio.ts)
     if (o.kind === "ilse") { const r = meetIlse(this.save, o); this.message = r.message; if (r.first) journalOnce(this.save, `ilse:${o.stage}`, `${o.name}: ${r.message}`, "Ilse, the Lamplighter"); return r; } // release 415
     if (o.kind === "warpDais") return this.useWarpDais(o); // release 301
     if (o.strange && (action || validActions(o, this.save)[0]) === "touch") { const r = touchStrange(this.save, o, this.rx, this.ry); this.message = r.message; if (r.ok) this.glimpseCue = "strange"; return r; }
@@ -13341,6 +13350,9 @@ export class Game {
   giftMoonPhase() { const r = giftMoonPhase(this.save); if (r?.given) { const queued = this.glyphNotice; this.message = r.message; this.glyphNotice = queued && queued !== r.message ? `${r.message} ${queued}` : r.message; journalOnce(this.save, MOONBEAM_GIFT.journal, r.message, MOONBEAM_GIFT.title); } return r; }
   // The one-time cinder iron gift (items.ts giftCinderIron): main.ts calls this once after a production journey's Game is made,
   // after the Moon Phase gift; the Proving Ground never does. Its line follows any gift line already showing and is kept in the Journal.
+  // Two Infinities (twin-arms.ts; Tim, 2026-12-29): the Infinite Trio's reward, called once its reciters are all heard
+  // (infinite-trio's run). Grants the passive once; later calls do nothing. True the first time.
+  infiniteTrioComplete() { if (!grantTwinArms(this.save)) return false; this.message = TWIN_ARMS.messages.granted; (this.questNotices ||= []).push({ title: TWIN_ARMS.name.toUpperCase(), detail: "A second weapon: Pack → Gear", kind: "discovery" }); return true; }
   giftCinderIron() { const r = giftCinderIron(this.save); if (r?.given) { const queued = this.glyphNotice; this.message = this.message && this.message !== r.message ? `${this.message} ${r.message}` : r.message; this.glyphNotice = queued && queued !== r.message ? `${queued} ${r.message}` : r.message; journalOnce(this.save, CINDER_GIFT.journal, r.message, CINDER_GIFT.title); } return r; }
   forgeGourd() { const r = forgeBendersGourd(this.save, (item) => this.storeFoundGourd(item)); this.message = r.message; return r; }
   // Weapon arts (weapon-arts.ts WEAPON_ARTS): the hooks its rules call. Runtime game.weaponArts, never saved.
@@ -13439,6 +13451,18 @@ export class Game {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
     alertEnemy(e); if (this.scatterCheck(e, true, false, now)) return 0;
     const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
+    const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); return actual;
+  }
+  // Two Infinities (twin-arms.ts): the second weapon's blow, as hawkBlow's (physical, a light stagger, kill credit, never a hit). `raw`:
+  // the amount is damage already dealt (a share of her measured rate, which has her damage scale and the foes' damage-taken multiples
+  // in it), so neither is applied again; otherwise (the floor, a normal hit of the weapon) both are, as hawkBlow does.
+  twinBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0, raw = false) {
+    if (!raw) return this.hawkBlow(e, amount, now, stun);
+    if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
+    alertEnemy(e); if (this.scatterCheck(e, true, false, now)) return 0;
+    const before = Math.max(0, e.hp); e.hp -= Math.max(1, Math.round(amount));
     const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); return actual;
@@ -13966,6 +13990,12 @@ export class Game {
   // Release 483 (brawler-spells.ts): a swing's damage before the target's own defences: the weapon, the melee bonus, the
   // melee glyph mods and every melee-damage multiplier (armor glyphs, meals, pages, the empowered robot).
   // The weapon's normal hit before Might Mastery and Ember Form (the Quandrix Staff's hands and the hatchling read this).
+  // Two Infinities (twin-arms.ts): a normal hit of the SECOND weapon `item`, as meleeCore reads the primary's: its profile's damage and
+  // the melee bonus with its own power and attack affixes in place of the primary's, through its own scaling stat (scaledBonus: so
+  // Eight Minds, read in scalingRanks, applies as it does to every weapon), armour's attack damage and its Might Mastery. The primary's
+  // glyphs are not its own, so none are read. `sc`: another scaling to read it through (twin-arms.ts twinStatFactor: her best stat).
+  twinHitBase(item, sc = weaponScaling(item)) { if (!item) return 0; const pr = this.save.equipment?.primary, part = (q) => Math.floor((isAscetic(q) ? 0 : Number(q?.power) || 0) * .7) + affixValue(q, "attack");
+    const bonus = scaledBonus(this.save, sc, "melee") - (pr ? part(pr) : 0) + part(item); return Math.max(0, (primaryProfile(item).damage + bonus) * (1 + armorGlyphBonus(this.save).attackDamage) * scalingMight(this.save, sc)); }
   meleeCore() { const glyphs = hostLoadout(this.save, "melee"); return (primaryProfile(this.save.equipment.primary).damage + this.weaponBonus()) * glyphs.mods.damage * (1 + armorGlyphBonus(this.save).attackDamage); } // the glyphs' damage on the whole blow (swingBonus)
   // A normal hit of the weapon as a melee blow: Might Mastery when the weapon scales with Might, Ember Form's share (never on the
   // Quandrix Staff, a magic weapon). Weapon arts, plunges and the Ki Blast's fallback read it.
@@ -16083,6 +16113,7 @@ export class Game {
     if (this.gourd || this.gourdEquipped()) { gourdState(this); tickGourd(this, dt, now, input); } // the Bender's Gourd: its fists, ward, tiers, vortex, clap and Slipstream (benders-gourd.ts)
     if (this.quandrix) tickQuandrix(this, dt, now, !!input.held?.((this.quandrix.hold.on ? this.quandrix.hold.action : this.quandrix.press.action) || "attack")); // the Quandrix Staff: its hands, the Mage's Hand fist and the awakened slam
     if (this.weaponArts) tickWeaponArts(this, dt, now, !!input.held?.(this.weaponArts.fist.on ? this.weaponArts.fist.action : "attack")); // weapon-arts.ts: arming, the charge, and what each art leaves in play
+    if (this.twinArms || this.save.twinArms?.weapon) tickTwinArms(this, dt, now); // twin-arms.ts: Two Infinities' second weapon, its clock and its moves in play
     if (this.awakenedArts) tickAwakenedArts(this, dt, now); // awakened-arts.ts: fissures, blades, lances, runes, the axe kick and the seal's pulse
     if (this.pyromancer) tickPyromancer(this, dt, now); // pyromancer.ts: the burning swathes, their burn and the fire clones
     if (this.nightHawk) tickNightHawk(this, dt, now); // night-hawk.ts: the blackbirds, the Wind Vortex's clock, the volley and the tornado flock

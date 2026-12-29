@@ -2130,7 +2130,7 @@ function lookPick(g, draws, player) {
   let best = -1, bestD = Infinity, found = LOOK.key === LOOK_PLACE_KEY, keepD = LOOK.pinned ? L.tapKeep : Math.max(L.keep, lookReach(LOOK.nSize, 1)), lostFar = false;
   if (found && hypot2(LOOK.nx - px, LOOK.ny - py) > keepD) { found = false; lostFar = true; }
   for (let i = 0; i < draws.length; i++) { const d = draws[i]; if (!d || d === player || !Number.isFinite(d.x)) continue;
-    const foe = d.enemy && typeof d.enemy === "object" ? d.enemy : null, o = d.object && typeof d.object === "object" ? d.object : null, aux = !o && d.nativeAux && typeof d.nativeAux.source === "object" ? d.nativeAux.source : null, key = foe || o || aux; if (!key) continue;
+    const foe = d.enemy && typeof d.enemy === "object" ? d.enemy : null, o = d.object && typeof d.object === "object" ? d.object : null, aux = !o && d.nativeAux && d.nativeAux.look !== false /* a body that asks not to be looked at (twin-arms.ts: the second weapon's ghost) */ && typeof d.nativeAux.source === "object" ? d.nativeAux.source : null, key = foe || o || aux; if (!key) continue;
     let kind;
     if (foe) { if (foe.dead || foe.hidden || !(foe.hp > 0)) continue; kind = LOOK_CREATURE; }
     else if (o && (closeViewFolkKind(o, g) || d.nativeAux)) kind = LOOK_FOLK;
@@ -3040,6 +3040,7 @@ export function renderCloseView(ctx, g, w, h, now, baseRender, mix = 1) {
   if (capturedPlayer) discFeetLift(g, capturedPlayer); // sky discs off the relief (on it, presentLeap stands her on them)
   HERO_SHADOW.z = capturedPlayer ? closeViewDiscShadowZ(g, g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now) : NaN; // CLOSE_VIEW_SKY_DISCS: her shadow on the disc she would land on
   if (capturedPlayer) { const cl = compassLift(g); if (cl > 0) capturedPlayer.lift = (Number(capturedPlayer.lift) || 0) + cl * (compassLevelUnit(g) - LIFT_PER_LEVEL); } // the Architect's Compass: on a block or spire, at Close View's level height (the Standard View lifted her by its own)
+  if (capturedPlayer && captured) for (let i = 0; i < captured.length; i++) { const d = captured[i]; if (d.nativeAux?.withHero === true) { const up = Number(capturedPlayer.lift) || 0; if (interiorTerrain(g.map)) d.lift = up; else { d.canopyZ = up; d.lift = 0; } } } // a body that rides with her (twin-arms.ts: the second weapon's ghost) stands at her height (on a deck, a disc, a block, in a leap): outdoors as a canopy creature's card does (canopyZ, never a lift that would slide its drawing off its card), indoors by its lift as every actor's
   HERO_FEET.z = capturedPlayer ? surfaceZ(g.map, footX(p), footY(p)) + closeViewActorLift(capturedPlayer) : NaN; // where the Wayfarer's feet are drawn (tests)
   const dread = Math.max(0, Math.min(1, Number(g.map?.building?.dread) || 0));
   const flick = reduce ? 1 : 1 + Lt.flicker * Math.sin(now / Lt.flickerMs) * Math.sin(now / (Lt.flickerMs * 2.7) + 1.3), lightR = Lt.radius * (1 - dread * Lt.dreadShrink) * flick * lanternReach(g.save, g.area) * lanternNightReach(g.save, outdoorNight(g)) * atlasCarryLight(g) * cloudLight(g); /* cloudfront.ts: a bolt's flash widens the torch a moment */ /* atlas-stone.ts: the carried stone's star-lines, a lantern */ /* the Lantern (spell-slots.ts LANTERN.closeReach): lit in a dark place, the torch reaches further (both paths read lightR) */

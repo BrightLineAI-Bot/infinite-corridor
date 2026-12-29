@@ -74,6 +74,8 @@ export function wayfarerSprite(H = 34, opts = {}) {
     leg(s.b, s.lift, "d"); leg(s.f, 0, "#");
     // cloak: shoulders to a hem that flares back as the walker strides
     poly(G, [[X(-4.2), y(8.6)], [X(3.2), y(8.4)], [X(4.6), y(12)], [X(4.4), y(18)], [X(5.2), y(24.4)], [X(-5.8 + s.hem), y(25)], [X(-5.6), y(18)], [X(-5), y(12.5)]], "#");
+    // in a wind from ahead, the cloak's trailing edge streams back from the shoulder in a loose flap (`flap`: how far)
+    if (s.flap) poly(G, [[X(-4.4), y(9.4)], [X(-5.4 - s.flap * .55), y(14.5 + s.flap * .2)], [X(-6.2 - s.flap), y(19.5 - s.flap * .3)], [X(-6.4 - s.flap * .8), y(23.6 - s.flap * .4)], [X(-5.6 + s.hem), y(24.6)], [X(-5.2), y(15)]], "#");
     // hood with the face shadowed forward
     poly(G, [[X(-3.4), y(2.4)], [X(-1.2), y(.2)], [X(1.8), y(0)], [X(3.8), y(1.6)], [X(4.8), y(4.6)], [X(4.2), y(7.4)], [X(1.6), y(8.8)], [X(-2.4), y(8.6)], [X(-4), y(5.4)]], "#");
     // the lantern arm, reaching forward and down (or, raised, up and forward above the hood)
@@ -83,7 +85,11 @@ export function wayfarerSprite(H = 34, opts = {}) {
     lamp(G, Math.round(hx), Math.round(hy), pose, Math.round(s.sw * u));
   };
   const walk = STEP.map((s) => rows(frame(W, H, (G) => body(G, s, "walk"))));
-  const idle = [0, 1].map((k) => rows(frame(W, H, (G) => body(G, { f: 1.6, b: -1.8, lift: 0, up: 0, sw: k ? .7 : 0, hem: k ? -.6 : -.2 }, "idle"))));
+  // Standing in the wind (opts.wind: frames, 2026-12-29): the cloak's hem and trailing edge ripple back in a slow sway,
+  // the lantern still; without it, the two-frame idle sway.
+  const nw = Math.max(0, Math.min(6, opts.wind | 0)), ripple = (k) => .5 + .5 * Math.sin(k / nw * Math.PI * 2);
+  const idle = nw ? Array.from({ length: nw }, (_, k) => rows(frame(W, H, (G) => body(G, { f: 1.6, b: -1.8, lift: 0, up: 0, sw: 0, hem: -1.2 - 1.4 * ripple(k), flap: 1.2 + 2 * ripple(k + .6) }, "idle"))))
+    : [0, 1].map((k) => rows(frame(W, H, (G) => body(G, { f: 1.6, b: -1.8, lift: 0, up: 0, sw: k ? .7 : 0, hem: k ? -.6 : -.2 }, "idle"))));
   const raise = [0, 1].map((k) => rows(frame(W, H, (G) => body(G, { f: 1.6, b: -1.8, lift: 0, up: 0, sw: k ? .5 : 0, hem: -.3 }, "raise"))));
   const kneel = [rows(frame(W, H, (G) => {
     const dy = 7.5, y = (v) => Math.round(Y(v + dy)), footY = H - 1;
@@ -93,7 +99,7 @@ export function wayfarerSprite(H = 34, opts = {}) {
     if (rimOn) rim(G, Math.round(Y(14 + dy)));
     lamp(G, Math.round(X(9.4)), footY - Math.round(5.5 * u), "kneel", 0);
   }))];
-  return { anchor: [ox, H - 1], poses: { walk, idle, kneel, raise }, holds, stride: Math.max(2, Math.round(3.4 * u)), speed: Math.round(15 * u + 4), idleFps: 1.2,
+  return { anchor: [ox, H - 1], poses: { walk, idle, kneel, raise }, holds, stride: Math.max(2, Math.round(3.4 * u)), speed: Math.round(15 * u + 4), idleFps: nw ? opts.windFps ?? 2.2 : 1.2,
     key: { "#": "ink", d: "ink", r: "ink", f: "am1", L: "am4", l: "am3" } };
 }
 
