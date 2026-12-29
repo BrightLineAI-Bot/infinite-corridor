@@ -10,14 +10,14 @@
 //   - narrow: it never reads save.session.areas, save.digging, save.codex or save.atlas (not even one key: `live` and `track` carry
 //     the region), and never the journal beyond its last few entries;
 //   - inactive until the spider is owned: before that the text is empty and the facts say so.
-import { hashSeed } from "./random.js?v=r1520-254ae3001582";
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1520-254ae3001582";
-import { QUESTS } from "./quests.js?v=r1520-254ae3001582";
-import { THREADS } from "./threads.js?v=r1520-254ae3001582";
-import { REFUGE_NPCS, WAYSTATION_NPCS } from "./types.js?v=r1520-254ae3001582";
-import { RELIC_HUNTER, hunterLevel, relicLeadLive, leadHidden } from "./relic-hunter.js?v=r1520-254ae3001582";
-import { HUNTER_MOMENTS, isLandmark } from "./hunter-moments.js?v=r1520-254ae3001582";
-import { moodOf, moodInfo, bondOf } from "./hunter-talk.js?v=r1520-254ae3001582";
+import { hashSeed } from "./random.js?v=r1527-8d2eab02c0ab";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1527-8d2eab02c0ab";
+import { QUESTS } from "./quests.js?v=r1527-8d2eab02c0ab";
+import { THREADS } from "./threads.js?v=r1527-8d2eab02c0ab";
+import { REFUGE_NPCS, WAYSTATION_NPCS } from "./types.js?v=r1527-8d2eab02c0ab";
+import { RELIC_HUNTER, hunterLevel, relicLeadLive, leadHidden } from "./relic-hunter.js?v=r1527-8d2eab02c0ab";
+import { HUNTER_MOMENTS, isLandmark } from "./hunter-moments.js?v=r1527-8d2eab02c0ab";
+import { moodOf, moodInfo, bondOf } from "./hunter-talk.js?v=r1527-8d2eab02c0ab";
 
 const f = Object.freeze;
 export const HUNTER_MEMORY = f({

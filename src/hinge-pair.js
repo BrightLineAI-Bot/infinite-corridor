@@ -55,7 +55,7 @@
 // face changed), e.hingeExprAmt / e.hingeExprAmtWas (its strength), e.hingeGlow (0 .. 1), e.hingeJoin (0 .. 1), e.hingeSpin (radians),
 // e.hingeTorn, e.hingeAlone, e.hingeTing / e.hingeBoth (s since the last lone or paired hit), e.hingeCrack (0 .. 1), e.hingeArmed (s left
 // on its window), e.hingeFx (pools); hingeFaceParams blends a face for both views.
-import { hashSeed } from "./random.js?v=r1520-254ae3001582";
+import { hashSeed } from "./random.js?v=r1527-8d2eab02c0ab";
 
 const TAU = Math.PI * 2;
 export const HINGE_KIND = "hingePair";
@@ -721,7 +721,7 @@ export function hingeLayInto(map, save, id, history) {
 export const HINGE_SPAWN = f({ version: 1, key: "hinge-pair", perThousand: 50, fromEdge: 4, room: 40, space: 8, clearOf: 2.5,
   avoid: /water|lava|abyss|void|chasm|canyon|river|pit|toxic|acid|mire|bog|slip|sea|ocean|ice|rail/i });
 const FIELD_NEAR = Object.freeze([[1, 0], [-1, 0], [0, 1], [0, -1]]);
-const NOT_BESIDE = Object.freeze(["landCrab", "mireCroc", "ironCroc", "hoopwarden", "hitchcrown", "lemur", "unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "sidelong"]);
+const NOT_BESIDE = Object.freeze(["landCrab", "mireCroc", "ironCroc", "hoopwarden", "hitchcrown", "lemur", "unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "sidelong", "kaiju"]);
 export function hingeFieldSpawns(map, seed, rx, ry, V = 0, slain = null) {
   const T = HINGE_SPAWN; if (V !== T.version || !map || RING(rx, ry) < HINGE.ring) return [];
   if (map.settlement || map.hamlet || map.farDomain || map.greatBuilding || map.building || map.keep || map.pentagon || map.underwater || map.skyland || map.seedRealm) return [];

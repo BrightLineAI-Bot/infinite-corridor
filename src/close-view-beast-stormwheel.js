@@ -16,10 +16,10 @@
 // Release 1503 (Tim, 2026-12-28: "the hailstones should become glass", matching the Hailheart): each hailstone a small cut gem of
 // clear glass laid past the core mark with the heart's (the same glass pass, the same facet tones), behind its own lit edges (the
 // girdle's rim; the table's on full and balanced) and, on full and balanced, a small white glint inside. Presentation only.
-import { STORMWHEEL } from "./stormwheel.js?v=r1520-254ae3001582";
-import { createStormwheelPose, stormwheelPose, STORMWHEEL_FORM } from "./stormwheel-rig.js?v=r1520-254ae3001582";
-import { STORMWHEEL_ART, STORMWHEEL_VIEW } from "./stormwheel-render.js?v=r1520-254ae3001582";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1520-254ae3001582";
+import { STORMWHEEL } from "./stormwheel.js?v=r1527-8d2eab02c0ab";
+import { createStormwheelPose, stormwheelPose, STORMWHEEL_FORM } from "./stormwheel-rig.js?v=r1527-8d2eab02c0ab";
+import { STORMWHEEL_ART, STORMWHEEL_VIEW } from "./stormwheel-render.js?v=r1527-8d2eab02c0ab";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1527-8d2eab02c0ab";
 
 const hex = (s) => parseInt(s.slice(1), 16), A = STORMWHEEL_ART, F = STORMWHEEL_FORM, U = STORMWHEEL;
 const COL = Object.freeze({ heart: hex(A.heart), heartDark: hex(A.heartDark), heartLight: hex(A.heartLight), core: hex("#f4fbff"), vein: hex("#e8f4ff"), inner: hex(A.inner), innerCloud: hex(A.innerCloud), innerLight: hex(A.innerLight), storm: hex("#2b4a74"), cloudBand: hex("#cfe0f4"), hail: hex(A.hail), hailDark: hex(A.shardEdge),

@@ -1,4 +1,4 @@
-// The Errata in the Standard View: the swarm renderer (page-swarm.js?v=r1520-254ae3001582's cards, aimed by errata-moves.ts). Each card is a small page, a
+// The Errata in the Standard View: the swarm renderer (page-swarm.js?v=r1527-8d2eab02c0ab's cards, aimed by errata-moves.ts). Each card is a small page, a
 // rotated quad that flips as it spins (its width the cosine of its spin), drawn in three batched passes (one path a shade: the lit face,
 // the half-turned, the back), every card's corners written straight into the path: no allocation per frame. The quality tier draws a
 // share of the pool (ERRATA_SWARM.tier: 120, 84, 48; every shape's points are spread through the pool, so any share reads whole); on full
@@ -8,8 +8,8 @@
 // Hand's cone, the Blades' lanes, the Reading Face's gaze with its lines of text, the Folio Wall's ring and its gap), the ink (wet ink
 // thin and glossy, set ink black), the Scribbles' shadows, the bursts, and her Mark. Erratum's strike-through (its Echo: drawErratum).
 // Drawing only; nothing here feeds back into the game.
-import { ERRATA, ERRATA_SWARM, ERRATUM, isErrata } from "./errata.js?v=r1520-254ae3001582";
-import { errataSwarm, ERRATA_SHAPES } from "./errata-moves.js?v=r1520-254ae3001582";
+import { ERRATA, ERRATA_SWARM, ERRATUM, isErrata } from "./errata.js?v=r1527-8d2eab02c0ab";
+import { errataSwarm, ERRATA_SHAPES } from "./errata-moves.js?v=r1527-8d2eab02c0ab";
 
 const TAU = Math.PI * 2, U = ERRATA, SW = ERRATA_SWARM;
 // An original palette: old paper in three shades, ink, the True Page's gilt, a pale text-light for the gaze.
@@ -182,7 +182,8 @@ export function drawErrataGround(ctx, e, s, now, opts = {}) {
     ctx.save(); ctx.fillStyle = A.trail; ctx.beginPath(); ctx.arc(x, y, C.length * s, side > 0 ? s0 : a1, side > 0 ? a1 : s0); ctx.arc(x, y, C.inner * s, side > 0 ? a1 : s0, side > 0 ? s0 : a1, true); ctx.closePath(); ctx.fill(); ctx.restore(); } }
   if ((e.errShape === "hand" || e.errShape === "greatblade") && Number.isFinite(e.errCX) && !e.dead) { const sw = errataSwarm(e), X = sw.pos, r = .24 * s; ctx.save(); ctx.fillStyle = A.handShadow; ctx.beginPath(); // the shape's own shadow on the ground, under its pages
     for (let i = 0; i < sw.n; i++) { if (i % 2) continue; const o = i * 3, x = X[o] * s, y = (X[o + 1] + .1) * s; ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); } ctx.fill(); ctx.restore(); }
-  if (Number.isFinite(e.errCX) && (e.fleeFade == null || e.fleeFade > .01)) { ctx.save(); if (e.fleeFade != null) ctx.globalAlpha *= Math.max(0, Math.min(1, e.fleeFade)); if (e.errShape === "hand" || e.errShape === "greatblade") drawBacking(ctx, e, s, 0, 0, true); drawCards(ctx, e, s, tierOf(opts.pres), true); ctx.restore(); } // the pages lying low: under her feet
+  const fade = e.dead && e.errFade != null ? Math.max(0, Math.min(1, Number(e.errFade) || 0)) : 1; // a slain one's fallen pages fade (ERRATA.fallen)
+  if (Number.isFinite(e.errCX) && (e.fleeFade == null || e.fleeFade > .01) && fade > .01) { ctx.save(); if (e.fleeFade != null) ctx.globalAlpha *= Math.max(0, Math.min(1, e.fleeFade)); if (fade < 1) ctx.globalAlpha *= fade; if (e.errShape === "hand" || e.errShape === "greatblade") drawBacking(ctx, e, s, 0, 0, true); drawCards(ctx, e, s, tierOf(opts.pres), true); ctx.restore(); } // the pages lying low: under her feet
   if (Fx) {
     for (const q of Fx.bursts) { if (!q.on) continue; const k = q.t / (q.total || 1), r = q.r * s * (.5 + .5 * k); ctx.save(); ctx.globalAlpha *= Math.max(0, 1 - k); ctx.strokeStyle = q.kind === 5 ? A.kindle : q.kind === 6 ? A.gilt : q.kind === 3 ? A.gilt : q.kind === 2 ? A.mark : A.paperMid; ctx.lineWidth = Math.max(1.5, s * (q.kind === 5 ? .09 : .06));
       if (q.kind === 5) { ctx.fillStyle = A.kindleGlow; ctx.beginPath(); ctx.arc(gx(q.x), gy(q.y), q.r * s * (1.1 - .3 * k), 0, TAU); ctx.fill(); const a0 = ctx.globalAlpha; ctx.fillStyle = A.kindleCore; ctx.globalAlpha = a0 * Math.max(0, 1 - k * 2); ctx.beginPath(); ctx.arc(gx(q.x), gy(q.y), q.r * s * .45, 0, TAU); ctx.fill(); ctx.globalAlpha = a0; } // a leaf's burst: a flash, then its ring

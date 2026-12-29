@@ -2,12 +2,12 @@
 // Before the unlock (ring 250) the tab shows greyed out, and its page says only where it opens and how far she has been. After it: the
 // loaded-round picker, the worn trophy, then one card a boss material (count, kills, recipes grouped Cosmetic / Rounds / Trophy; a deeper recipe greyed out, "Opens past ring 500", before ring 500).
 // Every button changes the save through boss-forge.ts or tool-forms.ts and redraws the page.
-import { BOSS_FORGE, BOSS_TROPHIES, COATINGS, ROUND_TEXT, bossName, TROPHY_IDS, bossForgeOpen, bossForgeReach, bossKills, bladeCoat, cardRecipes, costText, craftForge, forgeCardMaterials, forgeMissing, materialInfo, trophyOwned, trophyWords, wearTrophy, wornTrophy } from "./boss-forge.js?v=r1520-254ae3001582";
-import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.js?v=r1520-254ae3001582";
-import { ROUND_KINDS, ROUND_KIND_IDS, loadedRound, setLoadedRound, specialRounds } from "./tool-forms.js?v=r1520-254ae3001582";
-import { syncCharacterStats } from "./game.js?v=r1520-254ae3001582";
-import { sectionHeadEl, menuTabs } from "./menu-shell.js?v=r1520-254ae3001582";
-import { packTabBar } from "./menu-pack.js?v=r1520-254ae3001582";
+import { BOSS_FORGE, BOSS_TROPHIES, COATINGS, ROUND_TEXT, bossName, TROPHY_IDS, bossForgeOpen, bossForgeReach, bossKills, bladeCoat, cardRecipes, costText, killsByText, craftForge, forgeCardMaterials, forgeMissing, materialInfo, trophyOwned, trophyWords, wearTrophy, wornTrophy } from "./boss-forge.js?v=r1527-8d2eab02c0ab";
+import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.js?v=r1527-8d2eab02c0ab";
+import { ROUND_KINDS, ROUND_KIND_IDS, loadedRound, setLoadedRound, specialRounds } from "./tool-forms.js?v=r1527-8d2eab02c0ab";
+import { syncCharacterStats } from "./game.js?v=r1527-8d2eab02c0ab";
+import { sectionHeadEl, menuTabs } from "./menu-shell.js?v=r1527-8d2eab02c0ab";
+import { packTabBar } from "./menu-pack.js?v=r1527-8d2eab02c0ab";
 
 let uiButton, body, panel, game, pausePanel, save, persist, pauseForOverlay, resume;
 export function bindMenuBossForge(h) { ({ uiButton, body, panel, game, pausePanel, save, persist, pauseForOverlay, resume } = h); }
@@ -38,7 +38,7 @@ export function openBossForge(note = "") {
   { const box = el("div", "item boss-forge-load"), pick = el("div", "build-choice"), L = loadedRound(save);
     box.append(el("strong", "", "Loaded round"), el("small", "boss-forge-line", L ? `${ROUND_KINDS[L].name}: fired before any other round while they last. ${ROUND_TEXT[L] || ""}` : "Standard rounds: empowered first, then your belt, then cinder iron."));
     const std = uiButton("Standard", () => redraw(setLoadedRound(save, null))); if (!L) std.setAttribute("aria-current", "true"); pick.append(std);
-    for (const k of ROUND_KIND_IDS) { const n = specialRounds(save, k); if (!n && L !== k) continue; /* only the kinds she holds (nine in all) */ const b = uiButton(`${ROUND_KINDS[k].glyph} ${ROUND_KINDS[k].name} ×${n}`, () => redraw(setLoadedRound(save, k))); if (L === k) b.setAttribute("aria-current", "true"); pick.append(b); }
+    for (const k of ROUND_KIND_IDS) { const n = specialRounds(save, k); if (!n && L !== k) continue; /* only the kinds she holds (eleven in all) */ const b = uiButton(`${ROUND_KINDS[k].glyph} ${ROUND_KINDS[k].name} ×${n}`, () => redraw(setLoadedRound(save, k))); if (L === k) b.setAttribute("aria-current", "true"); pick.append(b); }
     if (!ROUND_KIND_IDS.some((k) => specialRounds(save, k) > 0)) box.append(el("small", "boss-forge-line", "No special rounds made yet: each boss material's card below has its own."));
     box.append(pick); body.append(box); }
   // the coating on her blade, and the Hod Mortar's shells
@@ -72,7 +72,7 @@ function materialCard(k, redraw) {
     for (const r of rows) {
       const row = el("div", r.tierGate ? "boss-forge-recipe boss-forge-tier-locked" : "boss-forge-recipe"), words = el("div", "boss-forge-words"), missing = r.owned ? [] : forgeMissing(save, r.id);
       words.append(el("span", "boss-forge-name", r.group === "trophy" ? `${r.name} · ${r.words}` : r.name),
-        el("small", "boss-forge-cost", `${costText(r.cost)}${r.kills ? ` · after ${r.kills} ${bossName(k)} ${r.kills === 1 ? "kill" : "kills"}` : ""}`));
+        el("small", "boss-forge-cost", `${costText(r.cost)}${r.killsBy ? ` · after ${killsByText(r.killsBy)}` : r.kills ? ` · after ${r.kills} ${bossName(k)} ${r.kills === 1 ? "kill" : "kills"}` : ""}`));
       if (r.text) words.append(el("small", "boss-forge-line", r.text));
       if (r.tierGate) words.append(el("small", "boss-forge-missing", r.tierGate)); // a deeper recipe before its ring: greyed out (boss-forge.ts BOSS_FORGE.tiers)
       else if (!r.owned && missing.length) words.append(el("small", "boss-forge-missing", `Needs ${missing.join(", ")}`));

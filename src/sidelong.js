@@ -169,7 +169,7 @@ export const SIDELONG_VIEW = Object.freeze({ lift: .8, height: 4, fold: .55, arm
 // Given by its first fall (echoes.ts echoDrop: certain from a world beast's first kill), or on load for a Sidelong slain before
 // (grantSlainEchoes). Foes behind her (outside a half-angle whose cosine is `behind`, within `reach` tiles; at most `markers`) are drawn
 // with a marker at the screen's edge, and her first blow on a foe that has not noticed her yet deals `bonus` more (sidelong-hooks.ts
-// sidelongTick: every blow it takes while it is unaware: the taken share hit-cast-passives.ts vulnScale and game.js?v=r1520-254ae3001582's melee path read).
+// sidelongTick: every blow it takes while it is unaware: the taken share hit-cast-passives.ts vulnScale and game.js?v=r1527-8d2eab02c0ab's melee path read).
 export const CORNER_EYE_ECHO_ID = SIDELONG_ID;
 export const CORNER_EYE = Object.freeze({ bonus: .25, behind: -.2, reach: 14, markers: 8, color: "#d8e4ff" });
 export const CORNER_EYE_TEXT = `Foes behind you are marked at the edge of your view, and your first blow on a foe that has not noticed you deals ${Math.round(CORNER_EYE.bonus * 100)}% more.`;

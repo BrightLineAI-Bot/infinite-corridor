@@ -1,15 +1,32 @@
 // The Crimson Tyrant's body and effects (release 709). Drawing only: nothing here changes combat state.
 // q: the shared pack paint context { k, b, u, s, t, flip, e } (monster-render.ts paintPackMonster). An original red dragon: four
 // legs, two great membrane wings, a long horned head on an S-curved neck, a heavy tail that is never still.
-import { DRAGON, DANGER } from "./monster-pack.js?v=r1520-254ae3001582";
+import { DRAGON, DANGER } from "./monster-pack.js?v=r1527-8d2eab02c0ab";
 
 const TAU = Math.PI * 2;
 export const DRAGON_ART = {
   hide: "#a8221a", hideDark: "#5a0f0b", hideLight: "#d2452e", belly: "#e09a4a", bellyDark: "#a86428", horn: "#2a1c18", hornLight: "#5a4a40",
-  membrane: "#7a1410", membraneLight: "#b8382a", bone: "#3a0c0a", eye: "#ffd24a", fire: "#ff7a1a", fireCore: "#fff0c0", ember: "#ffb04a", glow: "255,140,40", aura: "255,170,60", teeth: "#fff4e0", cracks: null, horns: [[-.06, .6], [0, .5], [.05, .38]], scallop: .28,
+  membrane: "#7a1410", membraneLight: "#b8382a", bone: "#3a0c0a", eye: "#ffd24a", fire: "#ff7a1a", fireCore: "#fff0c0", ember: "#ffb04a", glow: "255,140,40", aura: "255,170,60", teeth: "#fff4e0", cracks: null,
+  // the whirlwind of its spins and its Rolling Crush (DRAGON_WHIRL): the swept bands of flame, their white-hot leading edges, the smoke and dust
+  // under them, the embers flung out
+  whirl: { band: "255,112,32", hot: "255,226,150", smoke: "72,22,10", ember: "255,176,64" }, horns: [[-.06, .6], [0, .5], [.05, .38]], scallop: .28,
   // Its build (release 710): long and lean, a long neck, a long thin tail trailing out behind.
   build: { bodyLen: 1.14, bodyH: .74, legLen: 1.18, legW: .78, neckLen: 1.4, neckW: .78, tailSegs: 19, tailStep: .095, tailW: .3, tailTip: .012, tailBend: .03, tailWave: .07, tailStart: .38, headScale: 1.15, snout: 1.25, lean: true },
 };
+// The whirlwind (Tim, 2026-12-29: "the weird spin" reworked "with an actual animation that looks just like a whirlwind"): during the Claw
+// Whirl and Tail Whirl (monster-pack.ts dragonClawSpin/dragonTailSpin: `dragonSpin`, the game's turn) and the Rolling Crush (dragonPose
+// "roll") the body stays upright and keeps its heading, leaning at most `lean` (rad) into the turn, while a whirlwind turns round it:
+// `bands` swept ribbons at `heights` (u over the ground) and `radii` (u; wider as they climb, a funnel), each `arc` rad long with its
+// leading edge white-hot, each band's ellipse tipped `tilt` rad (a ragged funnel, not rings), `ribbons` a band (opposite each other), drawn in `segs` pieces so the half behind the body is drawn before
+// it and the half in front after it; `flat` the ground ellipse's depth; a scuffed ground `ring` (u) with `streaks` motion streaks
+// turning on it; `embers` flung outward up to `reach` (u) over `emberLife` s each. It fades in and out at `fade` a second; the roll's
+// whirl turns at `rollRate` rad/s (the spins turn with the game's own dragonSpin); after a spin ends it coasts at `coast` rad/s while
+// it fades. The roll trails `trail` speed lines. Reduced motion: a still swirl (`still` rad), no embers, no turning.
+export const DRAGON_WHIRL = Object.freeze({
+  lean: .07, bands: 3, ribbons: 2, segs: 5, heights: Object.freeze([.16, .66, 1.2]), radii: Object.freeze([1.2, 1.42, 1.7]), tilt: Object.freeze([.07, -.09, .11]), arc: 2.5, flat: .34,
+  width: Object.freeze([.07, .055, .045]), smoke: 2.6, ring: 1.55, streaks: 6, streakArc: .55, embers: 10, reach: 1.9, emberLife: .7,
+  fade: 9, rollRate: 9, coast: 6, trail: 4, still: .6,
+});
 export const DRAGON_EFFECT_KINDS = new Set(["fireLine", "dragonMeteor", "dragonComet", "dragonBurst", "dragonScorch", "colonize", "dragonNova", "clawBeam"]);
 
 // The walk: one stride cycle per `stride` tiles walked; feet swing `reach` and lift `lift` (in u).
@@ -55,7 +72,7 @@ export function drawDragonBody(ctx, q, now = 0, A = DRAGON_ART) {
   const st = smoothing.get(e) || {}; smoothing.set(e, st);
   const dtm = st.lastT == null ? 0 : Math.min(.1, Math.max(0, (now - st.lastT) / 1000)), mvx = st.lastX == null ? 0 : (Number(e.x) || 0) - st.lastX, mvy = st.lastY == null ? 0 : (Number(e.y) || 0) - st.lastY;
   st.lastT = now; st.lastX = Number(e.x) || 0; st.lastY = Number(e.y) || 0;
-  const moved = Math.hypot(mvx, mvy) < 2 ? Math.hypot(mvx, mvy) : 0, speed = dtm > 0 ? moved / dtm : 0, grounded = air < u * .05 && !e.dragonSpin && e.dragonPose !== "roll";
+  const moved = Math.hypot(mvx, mvy) < 2 ? Math.hypot(mvx, mvy) : 0, speed = dtm > 0 ? moved / dtm : 0, grounded = air < u * .05 && !e.dragonSpin; // the Rolling Crush runs on its feet (DRAGON_WHIRL)
   st.phase = (st.phase || 0) + (grounded ? moved * TAU / DRAGON_GAIT.stride : 0);
   const walking = eased(e, "walk", grounded && speed > .2 ? 1 : 0, now, 6), vert = eased(e, "vert", moved > .001 ? Math.abs(mvy) / (moved || 1) : (st.vertHeld ?? 0), now, 4); st.vertHeld = vert;
   const phase = reduce ? 0 : st.phase, breathe = reduce ? 0 : Math.sin(t * 1.7) * .012;
@@ -65,15 +82,22 @@ export function drawDragonBody(ctx, q, now = 0, A = DRAGON_ART) {
   const bob = walking * Math.abs(Math.sin(phase)) * u * .025, b = ground - air - bob - (air ? Math.sin(t * 2.4) * u * .03 : 0);
   // Shadow, smaller as it climbs.
   const lift = Math.min(1, air / Math.max(1, u * 2));
+  // The whirlwind (DRAGON_WHIRL): its strength `wk` fades in and out; `wa` its turn (the game's dragonSpin while a whirl spins, the roll's own
+  // turn, a coast as it fades); the roll's direction of travel across the screen `rollDir`.
+  const WH = DRAGON_WHIRL, rolling = e.dragonPose === "roll", whirling = !!e.dragonSpin || rolling, wk = eased(e, "whirl", whirling ? 1 : 0, now, WH.fade);
+  if (rolling && moved > .001 && Math.abs(mvx) > 1e-4) st.rollDir = Math.sign(mvx);
+  st.wa = reduce ? WH.still : e.dragonSpin ? Number(e.dragonSpin) : (Number(st.wa) || 0) + dtm * (rolling ? WH.rollRate : WH.coast * wk);
+  const showWhirl = wk > .02;
+  if (showWhirl) drawDragonWhirl(ctx, k, ground, u, st.wa, wk, 0, rolling ? st.rollDir || 0 : 0, t, reduce, A);
   ctx.fillStyle = `rgba(10,4,2,${.42 * (1 - lift * .5)})`; ctx.beginPath(); ctx.ellipse(k, ground, u * .95 * (1 - lift * .3) * (1 - vert * .3), u * .2 * (1 - lift * .3) * (1 + vert * .4), 0, 0, TAU); ctx.fill();
   if (charge > 0 || e.dragonPose === "nova") { const R = u * (.8 + charge * 1.2), g = ctx.createRadialGradient(k, b - u * .6, u * .1, k, b - u * .6, R); g.addColorStop(0, `rgba(${A.aura},${.25 + charge * .35})`); g.addColorStop(1, `rgba(${A.aura},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(k, b - u * .6, R, 0, TAU); ctx.fill(); }
   ctx.save(); ctx.translate(k, 0);
-  // A whirl: the body turns on the spot, blurred arcs round it. Otherwise it turns smoothly when it changes direction.
-  const turn = eased(e, "face", flip, now, 9); let face = Math.sign(turn || flip) * Math.max(.4, Math.abs(turn));
-  if (e.dragonSpin) { const c = Math.cos(e.dragonSpin); face = c >= 0 ? 1 : -1; ctx.scale(Math.max(.25, Math.abs(c)), 1); ctx.strokeStyle = `rgba(${A.aura},.35)`; ctx.lineWidth = u * .05; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(0, b - u * .3, u * (1.1 + i * .25), u * (.3 + i * .06), 0, e.dragonSpin + i, e.dragonSpin + i + 2); ctx.stroke(); } }
-  { const down = st.lastDy = moved > .001 ? Math.sign(mvy) : (st.lastDy || 0); ctx.translate(0, ground); ctx.rotate(vert * down * .1 * Math.sign(face)); ctx.translate(0, -ground); }
+  // It turns smoothly when it changes direction (the Rolling Crush faces the way it runs). In a whirl it stays upright on its heading,
+  // leaning a little into the turn (DRAGON_WHIRL.lean): the whirlwind round it carries the spin (Tim, 2026-12-29).
+  const turn = eased(e, "face", rolling && st.rollDir ? st.rollDir : flip, now, 9), face = Math.sign(turn || flip) * Math.max(.4, Math.abs(turn));
+  const lean = showWhirl && !reduce ? WH.lean * wk : 0; st.bodyLean = lean; st.bodyFace = face;
+  { const down = st.lastDy = moved > .001 ? Math.sign(mvy) : (st.lastDy || 0); ctx.translate(0, ground); ctx.rotate((vert * down * .1 + lean) * Math.sign(face)); ctx.translate(0, -ground); }
   ctx.scale(face * (1 - vert * .22), 1);
-  if (e.dragonPose === "roll") { ctx.translate(0, b - u * .4); ctx.rotate(reduce ? .8 : t * 9); ctx.translate(0, -(b - u * .4)); }
   const BD = { ...DRAGON_BUILD, ...(A.build || {}) }, lw = Math.max(1, u * .009), hipX = -u * .3, hipY = b - u * .44 * BD.legLen;
   // Body-local coordinates (x forward, y down, in u from the hips), tilted by `rear` about the hips, breathing.
   const R = (x, y) => { const c = Math.cos(-rear), sn = Math.sin(-rear), X0 = x * u * BD.bodyLen, Y0 = y * u * BD.bodyH * (1 + breathe); return [hipX + X0 * c - Y0 * sn, hipY + X0 * sn + Y0 * c]; };
@@ -168,6 +192,47 @@ export function drawDragonBody(ctx, q, now = 0, A = DRAGON_ART) {
     if (!reduce) { ctx.strokeStyle = "rgba(255,200,120,.6)"; ctx.lineWidth = Math.max(1, u * .015); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + t * 2, r0 = R0 * (2.6 - ((t * 1.5 + i * .3) % 1) * 1.6); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r0 * .7, cy + Math.sin(a) * r0 * .7); ctx.stroke(); } } }
   leg(true, false, Math.PI);
   { const [wx, wy] = R(.3, -.42); wingAt(wx, wy, false); }
+  ctx.restore();
+  if (showWhirl) drawDragonWhirl(ctx, k, ground, u, st.wa, wk, 1, rolling ? st.rollDir || 0 : 0, t, reduce, A); // the whirlwind's near half
+}
+// The render memory's whirl and body state for an actor (tests: the body's lean and facing during a whirl). Read only.
+export function dragonWhirlState(e) { const st = smoothing.get(e); return st ? { wa: st.wa, whirl: st.whirl, lean: st.bodyLean || 0, face: st.bodyFace } : null; }
+// Its inks, made once per art table (rgb strings; the strength goes in globalAlpha, so a frame builds no colour strings).
+const WHIRL_INKS = new Map();
+function whirlInks(A) {
+  let I = WHIRL_INKS.get(A); if (I) return I; if (WHIRL_INKS.size >= 8) WHIRL_INKS.clear();
+  const w = A.whirl || DRAGON_ART.whirl; I = Object.freeze({ band: `rgb(${w.band})`, hot: `rgb(${w.hot})`, smoke: `rgb(${w.smoke})`, ember: `rgb(${w.ember})` }); WHIRL_INKS.set(A, I); return I;
+}
+// One half of the whirlwind (DRAGON_WHIRL): `layer` 0 the far half (and the ground ring, under everything), 1 the near half. (cx, gy) the
+// point on the ground under it, `ang` its turn, `k` its strength, `dir` the roll's travel across the screen (0: a spin on the spot).
+// Ellipse arcs only (no transform, no gradient, nothing allocated).
+export function drawDragonWhirl(ctx, cx, gy, u, ang, k, layer, dir, t, reduce, A = DRAGON_ART) {
+  const W = DRAGON_WHIRL, I = whirlInks(A), front = layer === 1; ctx.save(); ctx.lineCap = "round";
+  if (!front) { // the ground: a ring of scuffed dust and scorch, and streaks turning on it
+    const rx = u * W.ring, ry = rx * W.flat;
+    ctx.globalAlpha = .4 * k; ctx.strokeStyle = I.smoke; ctx.lineWidth = u * .16; ctx.beginPath(); ctx.ellipse(cx, gy, rx, ry, 0, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = .5 * k; ctx.strokeStyle = I.band; ctx.lineWidth = Math.max(1, u * .022); ctx.beginPath(); ctx.ellipse(cx, gy, rx * 1.05, ry * 1.05, 0, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = I.hot; ctx.lineWidth = Math.max(1, u * .018);
+    for (let i = 0; i < W.streaks; i++) { const a = ang * .8 + i * TAU / W.streaks, f = .78 + .12 * (i % 3); ctx.globalAlpha = .55 * k; ctx.beginPath(); ctx.ellipse(cx, gy, rx * f, ry * f, 0, a - W.streakArc, a); ctx.stroke(); }
+  }
+  // the bands: swept ribbons of flame (smoke under them), brightest at their leading edge, each band turning at its own pace
+  for (let b = 0; b < W.bands; b++) { const rx = u * W.radii[b], ry = rx * W.flat, cy = gy - u * W.heights[b], wd = u * W.width[b], tl = W.tilt[b];
+    for (let r = 0; r < W.ribbons; r++) { const head = ang * (1 - b * .14) + b * 2.1 + r * TAU / W.ribbons;
+      for (let j = 0; j < W.segs; j++) { const a1 = head - W.arc * j / W.segs, a0 = head - W.arc * (j + 1) / W.segs;
+        if ((Math.sin((a0 + a1) / 2) > 0) !== front) continue; // the half nearer the camera goes over the body
+        const f = 1 - j / W.segs;
+        ctx.globalAlpha = .2 * k * f; ctx.strokeStyle = I.smoke; ctx.lineWidth = wd * W.smoke; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, tl, a0, a1); ctx.stroke();
+        ctx.globalAlpha = .78 * k * f; ctx.strokeStyle = I.band; ctx.lineWidth = Math.max(1, wd * (.45 + .55 * f)); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, tl, a0, a1); ctx.stroke();
+        if (j === 0) { ctx.globalAlpha = .92 * k; ctx.strokeStyle = I.hot; ctx.lineWidth = Math.max(1, wd * .4); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, tl, a0 + (a1 - a0) * .3, a1); ctx.stroke(); } } } }
+  if (!reduce) { // embers flung outward, spiralling as they go
+    ctx.fillStyle = I.ember;
+    for (let i = 0; i < W.embers; i++) { const p = (t / W.emberLife + i * .618) % 1, a = ang + i * 2.39996 + p * 1.4; if ((Math.sin(a) > 0) !== front) continue;
+      const rr = u * (1 + p * (W.reach - 1)), h = u * (.2 + .8 * ((i * .37) % 1)) * (1 - p * .4);
+      ctx.globalAlpha = (1 - p) * k; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rr, gy - h + Math.sin(a) * rr * W.flat, Math.max(1, u * .032 * (1 - p * .5)), 0, TAU); ctx.fill(); } }
+  if (front && dir) { // the Rolling Crush's speed lines, trailing behind the way it runs
+    for (let i = 0; i < W.trail; i++) { const y = gy - u * (.22 + i * .24), x0 = cx - dir * u * (1.05 + (i % 2) * .2), len = u * (.8 + .35 * ((i * .53) % 1));
+      ctx.globalAlpha = .3 * k; ctx.strokeStyle = I.smoke; ctx.lineWidth = u * .07; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 - dir * len, y); ctx.stroke();
+      ctx.globalAlpha = .6 * k; ctx.strokeStyle = I.hot; ctx.lineWidth = Math.max(1, u * .018); ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 - dir * len * .7, y); ctx.stroke(); } }
   ctx.restore();
 }
 

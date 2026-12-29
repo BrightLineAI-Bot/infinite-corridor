@@ -36,19 +36,24 @@
 // COSMETIC_FORGED_ART): a Gilt skin for each weapon and Gilt armour (Gilt Leaf), Mason's Hod armour (Mortar Keystone) and
 // Lamplighter armour (Kite Silk); and the Hod Mortar's charge tiers (hod-mortar.ts).
 //
+// PHASE 4 (2026-12-29, the three new world beasts): their materials (Gnash Quill, Joka Forge-Iron, Lumen Fur; and Stalker Silver and
+// the Questing Horn, boss-skins.ts BOSS_MATERIALS), an armour look, a trophy and a round or coating each (Quillmane, Forgeback and
+// Lumenpelt armour; the Quill Clasp, the Tread Stone, the Moon Claw; the Rot Coating, the Conduit and Lightspike Rounds), and the Lynx
+// Engine (forge-mounts.ts), gated on kills of all four cats (`killsBy`).
+//
 // SAVE (additive at schema 14): save.bossForge = { v, unlocked (tier 1), deep (tier 2), made: { recipe: n }, trophies: { id: true }, worn, coat?, mortar?,
 // ...unknown } (coat { kind, hits } or null, mortar true/false: written only once used); save.consumables.hodMortar (shells).
 // Pure rules over the save and the foe: no DOM, no randomness.
-import { BOSS_MATERIALS, BOSS_SKIN_RECIPES, craftBossSkin, recipeMissing, skinGateOpen, skinGateLabel } from './boss-skins.js?v=r1520-254ae3001582';
-import { BOSS_HELMET_RECIPES, HELMET_MATERIALS } from './boss-helmet-looks.js?v=r1520-254ae3001582';
-import { craftHelmet, helmetRecipeMissing } from './boss-helmets.js?v=r1520-254ae3001582';
-import { cosmetic, ownsSkin, grantSkin, wearSkin, equippedType, COSMETIC_FORGED, cosmeticType } from './cosmetics.js?v=r1520-254ae3001582';
-import { ROUNDS, ROUND_KINDS, ensureRounds } from './tool-forms.js?v=r1520-254ae3001582';
-import { farthest } from './quests.js?v=r1520-254ae3001582';
-import { soakFoe, soaked } from './cloudfront.js?v=r1520-254ae3001582';
-import { HOD_MORTAR, mortarShells, ensureMortarShells } from './hod-mortar.js?v=r1520-254ae3001582';
-import { FORGE_MOUNTS, ensureForgedMounts, forgedOwned, grantForgeMount } from './forge-mounts.js?v=r1520-254ae3001582'; // phase 3: the Hodback and the Little Keel
-import { COSMETIC_FORGED_ART, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS } from './cosmetics.js?v=r1520-254ae3001582'; // phase 3: the art skins
+import { BOSS_MATERIALS, BOSS_SKIN_RECIPES, craftBossSkin, recipeMissing, skinGateOpen, skinGateLabel } from './boss-skins.js?v=r1527-8d2eab02c0ab';
+import { BOSS_HELMET_RECIPES, HELMET_MATERIALS } from './boss-helmet-looks.js?v=r1527-8d2eab02c0ab';
+import { craftHelmet, helmetRecipeMissing } from './boss-helmets.js?v=r1527-8d2eab02c0ab';
+import { cosmetic, ownsSkin, grantSkin, wearSkin, equippedType, COSMETIC_FORGED, cosmeticType } from './cosmetics.js?v=r1527-8d2eab02c0ab';
+import { ROUNDS, ROUND_KINDS, ensureRounds } from './tool-forms.js?v=r1527-8d2eab02c0ab';
+import { farthest } from './quests.js?v=r1527-8d2eab02c0ab';
+import { soakFoe, soaked } from './cloudfront.js?v=r1527-8d2eab02c0ab';
+import { HOD_MORTAR, mortarShells, ensureMortarShells } from './hod-mortar.js?v=r1527-8d2eab02c0ab';
+import { FORGE_MOUNTS, ensureForgedMounts, forgedOwned, grantForgeMount } from './forge-mounts.js?v=r1527-8d2eab02c0ab'; // phase 3: the Hodback and the Little Keel
+import { COSMETIC_FORGED_ART, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS } from './cosmetics.js?v=r1527-8d2eab02c0ab'; // phase 3: the art skins
 
 const f = Object.freeze;
 export const BOSS_FORGE = f({
@@ -61,10 +66,10 @@ export const BOSS_FORGE = f({
       journal: 'You have gone more than 250 sections out from the Ember Refuge. Sela can work what the great beasts leave into trophies, special rounds, blade coatings and their cosmetics: Pack → Boss Forge, or her own forge at the Refuge. Her deeper recipes wait past ring 500.' }),
     f({ ring: 500, key: 'deep', recordId: 'boss-forge-deep', journalTitle: 'The Boss Forge: the deeper recipes',
       notice: 'Past ring 500: Sela\'s deeper recipes are open. The Hod Mortar, the forged mounts, and heavier rounds and coatings: Pack → Boss Forge.',
-      journal: 'You have gone more than 500 sections out from the Ember Refuge. Sela will work her deeper recipes now: the Hod Mortar and its shells, the Hodback and the Little Keel, the Ballast, Sunglass, Rime, Leafcut and Void Rounds, the Sinew Wrap and the Ember Coating.' }),
+      journal: 'You have gone more than 500 sections out from the Ember Refuge. Sela will work her deeper recipes now: the Hod Mortar and its shells, the Hodback, the Little Keel and the Lynx Engine, the Ballast, Sunglass, Rime, Leafcut, Void, Lightspike and Arc Rounds, the Sinew Wrap, the Ember Coating and the Rot Coating.' }),
   ]),
   maxMade: 1e6,
-  bossNames: f({ unfolder: 'Unfolder', belfry: 'Wandering Belfry', hoopwarden: 'Hoopwarden', wallwright: 'Wallwright', kitefather: 'Kitefather', hitchcrown: 'Hitchcrown', voidWalker: 'Void Walker', ashenMoth: 'Ashen Moth', gnomon: 'Gnomon', lodestarKeel: 'Lodestar Keel', errata: 'Errata', stormwheel: 'Stormwheel', sidelong: 'Sidelong' }),
+  bossNames: f({ unfolder: 'Unfolder', belfry: 'Wandering Belfry', hoopwarden: 'Hoopwarden', wallwright: 'Wallwright', kitefather: 'Kitefather', hitchcrown: 'Hitchcrown', voidWalker: 'Void Walker', ashenMoth: 'Ashen Moth', gnomon: 'Gnomon', lodestarKeel: 'Lodestar Keel', errata: 'Errata', stormwheel: 'Stormwheel', sidelong: 'Sidelong', gnashmane: 'Gnashmane', kaiju: 'Joka', lumenLynx: 'Lumenlynx', stalker: 'Stalker', questingBeast: 'Questing Beast' }),
   commons: f({ cinderIron: 'cinder iron', lumenDust: 'lumen dust', wood: 'wood', stone: 'stone' }),
   // materials named by recipes before they are in the game (`later` recipes only): never shown
   laterMaterials: f({ gnomonGlass: 'gnomon glass', lodeIron: 'lode iron', sidelongSinew: 'sidelong sinew', hailheartShard: 'hailheart shard', giltLeaf: 'gilt leaf' }),
@@ -107,6 +112,13 @@ export const BOSS_TROPHIES = f({
     text: 'A strip of the Errata\'s Gilt Leaf, pressed flat. The page it marks never changes.' }),
   ribbonCharm: f({ ...T1('Might'), name: 'Ribbon Charm', material: 'crownRibbon', kills: 3, cost: f({ crownRibbon: 4, cinderIron: 8, lumenDust: 4 }),
     text: 'A length of Crown Ribbon wound round the wrist. It pulls tight when you swing.' }),
+  // the three new world beasts (Tim, 2026-12-29): a trophy each, at most +2 as every trophy
+  quillClasp: f({ ...T1('Might'), name: 'Quill Clasp', material: 'gnashQuill', kills: 3, cost: f({ gnashQuill: 4, cinderIron: 8, lumenDust: 4 }),
+    text: 'Three Gnash Quills bound in a ring of red hide. The barbs bristle when your blood is up.' }),
+  treadStone: f({ stat: 'Vigor', add: 2, adds: f({ Vigor: 1, Resolve: 1 }), name: 'Tread Stone', material: 'jokaIron', kills: 3, cost: f({ jokaIron: 4, stone: 8, lumenDust: 4 }),
+    text: 'A flat stone from the Joka\'s footprint with a band of its Forge-Iron round it. It is always a little warm, and heavier than it looks.' }),
+  moonClaw: f({ stat: 'Finesse', add: 2, adds: f({ Finesse: 1, Focus: 1 }), name: 'Moon Claw', material: 'lumenFur', kills: 3, cost: f({ lumenFur: 4, wood: 8, lumenDust: 4 }),
+    text: 'A pale claw wrapped in Lumen Fur. In the dark it shows you where your next step will land.' }),
 });
 // The attributes a trophy raises, as words ("+2 Focus", "+1 Finesse +1 Vigor").
 export const trophyWords = (T) => Object.entries(T?.adds || {}).map(([k, n]) => `+${n} ${k}`).join(' ');
@@ -127,6 +139,10 @@ export const COATINGS = f({
   sinew: f({ id: 'sinew', name: 'Sinew Wrap', material: 'sidelongSinew', hits: 40, cripple: 1, text: 'Your melee hits lay a Cripple stack.' }),
   meltwater: f({ id: 'meltwater', name: 'Meltwater Coating', material: 'hailheartShard', hits: 40, soak: 3, text: 'Your melee hits leave foes Soaked for 3 s.' }),
   ember: f({ id: 'ember', name: 'Ember Coating', material: 'ashScale', hits: 40, burn: f({ ms: 2000, share: .25 }), text: 'Your melee hits set foes burning for 2 s.' }),
+  // Gnashmane's (2026-12-29): its festering bite worked onto her blade. Each hit lays a Rot crack on the foe (the Void Rounds' Fracture mark,
+  // fractureFoe with `rot`: up to `rot.max` for `rot.ms` after the last, each letting `rot.taken` more of all her damage through, boss-like
+  // foes `rot.bossShare` of it). One mark a foe: a later Void or Rot crack takes the window and its own share.
+  rot: f({ id: 'rot', name: 'Rot Coating', material: 'gnashQuill', hits: 40, rot: f({ taken: .03, max: 5, ms: 4000, bossShare: .5 }), text: 'Your melee hits rot the foe: up to 5 marks for 4 s, each letting 3% more of all your damage through (bosses half).' }),
 });
 export const COATING_IDS = f(Object.keys(COATINGS));
 // What each round kind does, as words (the cards and the loaded-round line).
@@ -139,6 +155,8 @@ export const ROUND_TEXT = f({
   sunglass: 'Each hit sets the foe burning for 2 s.',
   rime: 'Hits slow by 25%; a Soaked foe is frozen 0.4 s (once per 4 s a foe). Bosses are only slowed.',
   leafcut: 'Each hit arcs 30% of its damage to one nearby foe.',
+  lightspike: (() => { const L = ROUND_KINDS.lightspike.lightspike; return `Each hit drives a spike of light through the foe: ${Math.round(L.share * 100)}% of the hit to up to ${L.foes} foes in a lane ${L.length} tiles behind it, and a short stagger to the one struck (not a boss).`; })(),
+  conduit: (() => { const C = ROUND_KINDS.conduit.conduit; return `Each hit arcs ${Math.round(C.share * 100)}% of its damage to up to ${C.chain} other foes within ${C.reach} tiles, and sets the foe struck smouldering for ${C.burn.ms / 1000} s.`; })(),
   void: (() => { const F = ROUND_KINDS.void.void.fracture, P = Math.round(F.taken * 100); return `Each hit Fractures the foe (bosses too): up to ${F.max} cracks for ${F.ms / 1000} s, each letting ${P}% more of all your damage through (bosses ${Math.round(F.taken * F.bossShare * 100)}%). A braced foe's guard turns aside ${Math.round(ROUND_KINDS.void.void.guard.pierce * 100)}% less of the blow.`; })(),
 });
 
@@ -152,6 +170,9 @@ export const SUNGLASS = f({ cost: f({ gnomonGlass: 3, lumenDust: 4 }), kills: 1 
 export const GILT = f({ cost: f({ giltLeaf: 3, lumenDust: 4 }), kills: 1 }); // a Gilt weapon skin, one for each weapon (phase 3)
 export const ART_ARMOUR = f({ // the art armour skins (phase 3): palette and accent only
   gilt: f({ kills: 3, cost: f({ giltLeaf: 6, lumenDust: 8 }) }),
+  quillmane: f({ kills: 3, cost: f({ gnashQuill: 6, cinderIron: 10, lumenDust: 4 }) }), // the three new world beasts (2026-12-29)
+  forgeback: f({ kills: 3, cost: f({ jokaIron: 6, stone: 12, lumenDust: 4 }) }),
+  lumenpelt: f({ kills: 3, cost: f({ lumenFur: 6, wood: 8, lumenDust: 6 }) }),
   masonsHod: f({ kills: 3, cost: f({ mortarKeystone: 6, stone: 12, lumenDust: 4 }) }),
   lamplighter: f({ kills: 3, cost: f({ kiteSilk: 6, wood: 8, lumenDust: 4 }) }),
 });
@@ -177,6 +198,15 @@ export const FORGE_RECIPES = f({
   // phase 3 (2026-12-29): the mounts (into the stable for good) and the art skins
   'hodback': f({ group: 'mount', mount: 'hodback', name: 'Hodback', material: 'mortarKeystone', kills: 5, tier: 2, cost: f({ mortarKeystone: 12, stone: 30, cinderIron: 20, lumenDust: 6 }) }),
   'little-keel': f({ group: 'mount', mount: 'littleKeel', name: 'Little Keel', material: 'lodeIron', kills: 4, tier: 2, cost: f({ lodeIron: 10, cinderIron: 20, lumenDust: 10, gnomonGlass: 2 }) }),
+  // the new beasts (2026-12-29): a round or coating each (tier 2: build-changers) and the Lynx Engine, a mount of all four cats' parts
+  // (Tim: "if you get all the components for the Gnashmane, the Stalker, the Questing Beast and the Lumenlynx... a mechanical quadruped,
+  // a robot lynx you can ride"): `killsBy` gates it on kills of each (codex.kills by kind), `cards` lists it on each of their cards.
+  'lightspike-rounds': rounds('lightspike', 'lumenFur', 2),
+  'conduit-rounds': rounds('conduit', 'jokaIron', 2),
+  'rot-coating': coating('rot', 2),
+  'lynx-engine': f({ group: 'mount', mount: 'lynxEngine', name: 'Lynx Engine', material: 'lumenFur', kills: 2, tier: 2,
+    killsBy: f({ lumenLynx: 2, gnashmane: 2, stalker: 2, questingBeast: 1 }), cards: f(['lumenFur', 'gnashQuill', 'stalkerSilver', 'questingHorn']),
+    cost: f({ lumenFur: 8, gnashQuill: 6, stalkerSilver: 6, questingHorn: 2, cinderIron: 24, lumenDust: 10 }) }),
   ...Object.fromEntries(COSMETIC_FORGED_ART.filter((c) => c.type !== 'armour').map((c) => [c.id, f({ group: 'cosmetic', skin: c.id, name: c.name, material: 'giltLeaf', kills: GILT.kills, tier: 1, cost: GILT.cost })])),
   ...Object.fromEntries(FORGE_ARMOUR_IDS.map((k) => { const L = FORGE_ARMOUR_LOOKS[k]; return [L.id, f({ group: 'cosmetic', skin: L.id, name: L.name, material: L.material, kills: ART_ARMOUR[k].kills, tier: 1, cost: ART_ARMOUR[k].cost })]; })),
 });
@@ -249,6 +279,8 @@ export const wordOf = (k) => MATERIAL_INFO[k]?.word || BOSS_FORGE.commons[k] || 
 export function bossKills(save, k) { const b = MATERIAL_INFO[k]?.boss; return b ? whole(save?.codex?.kills?.[b]) : 0; }
 // A card for each material held now or whose boss she has felled.
 export const forgeCardMaterials = (save) => FORGE_MATERIALS.filter((k) => have(save, k) > 0 || bossKills(save, k) > 0);
+// A recipe gated on several bosses' kills, as words ("2 Lumenlynx, 2 Gnashmane, 2 Stalker and 1 Questing Beast kills").
+export function killsByText(by) { const parts = Object.entries(by || {}).map(([b, n]) => `${n} ${BOSS_FORGE.bossNames[b] || b}`); return parts.length ? `${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0]} kills` : ''; }
 export const costText = (cost) => Object.entries(cost || {}).map(([k, n]) => `${n} ${wordOf(k)}`).join(', ');
 const missingOf = (save, cost) => Object.entries(cost || {}).filter(([k, n]) => have(save, k) < n).map(([k, n]) => `${n - have(save, k)} more ${wordOf(k)}`);
 // A recipe shown in the game: not `later`, and its material is in the game.
@@ -261,13 +293,13 @@ export function cardRecipes(save, k) {
   for (const id of Object.keys(BOSS_HELMET_RECIPES)) { const R = BOSS_HELMET_RECIPES[id]; if (!R[k]) continue; const s = cosmetic(id); if (!s) continue;
     out.push({ id, group: 'cosmetic', cosmetic: 'helmet', name: s.name, cost: R, kills: 0, owned: ownsSkin(save, id), gate: '' }); }
   const shownSkins = [...sunglassShown(save), ...giltShown(save)];
-  for (const id of Object.keys(FORGE_RECIPES)) { const R = FORGE_RECIPES[id]; if (R.material !== k || !recipeShown(id)) continue;
+  for (const id of Object.keys(FORGE_RECIPES)) { const R = FORGE_RECIPES[id]; if ((R.material !== k && !R.cards?.includes(k)) || !recipeShown(id)) continue;
     if (R.group === 'rounds') out.push({ id, group: 'rounds', name: `${ROUND_KINDS[R.kind].name} ×${R.makes}`, kind: R.kind, makes: R.makes, cost: R.cost, kills: R.kills, owned: false, gate: '', text: ROUND_TEXT[R.kind] || '' });
     else if (R.group === 'coating') { const C = COATINGS[R.coat]; out.push({ id, group: 'coating', name: `${C.name} ×${C.hits} hits`, coat: R.coat, cost: R.cost, kills: R.kills, owned: false, gate: '', text: C.text }); }
     else if (R.group === 'trophy') { const T = BOSS_TROPHIES[R.trophy]; out.push({ id, group: 'trophy', name: T.name, trophy: R.trophy, stat: T.stat, add: T.add, words: trophyWords(T), cost: R.cost, kills: R.kills, owned: trophyOwned(save, R.trophy), gate: '' }); }
     else if (R.group === 'item' && R.mortar) out.push({ id, group: 'item', name: R.name, cost: R.cost, kills: R.kills, owned: save?.bossForge?.mortar === true, gate: '', text: HOD_MORTAR.text });
     else if (R.group === 'item' && R.shells) { if (save?.bossForge?.mortar === true) out.push({ id, group: 'item', name: R.name, cost: R.cost, kills: R.kills, owned: false, gate: '', text: `${mortarShells(save)} carried (at most ${HOD_MORTAR.cap}).` }); }
-    else if (R.group === 'mount') { const M = FORGE_MOUNTS[R.mount]; out.push({ id, group: 'mount', name: R.name, mount: R.mount, cost: R.cost, kills: R.kills, owned: forgedOwned(save, R.mount), gate: '', text: M.text }); }
+    else if (R.group === 'mount') { const M = FORGE_MOUNTS[R.mount]; out.push({ id, group: 'mount', name: R.name, mount: R.mount, cost: R.cost, kills: R.kills, ...(R.killsBy ? { killsBy: R.killsBy } : {}), owned: forgedOwned(save, R.mount), gate: '', text: M.text }); }
     else if (R.group === 'cosmetic' && R.skin && (shownSkins.includes(R.skin) || ownsSkin(save, R.skin) || FORGE_ARMOUR_IDS.some((k) => FORGE_ARMOUR_LOOKS[k].id === R.skin))) out.push({ id, group: 'cosmetic', cosmetic: 'forged', name: R.name, cost: R.cost, kills: R.kills, owned: ownsSkin(save, R.skin), gate: '' }); }
   for (const r of out) { const g = recipeTierGate(save, r.id); r.tier = recipeTier(r.id); r.tierGate = r.owned ? '' : g; } // tier 2 before ring 500: greyed out
   return out;
@@ -289,7 +321,8 @@ export function forgeMissing(save, id) {
   const out = [], k = bossKills(save, R.material), gate = recipeTierGate(save, id);
   if (gate) out.push(`ring ${BOSS_FORGE.tiers[recipeTier(id) - 1].ring} passed`); // the tier first; the kill gates stay on top of it
   if (R.shells && save?.bossForge?.mortar !== true) out.push(`the ${HOD_MORTAR.name} made first`);
-  if (k < R.kills) out.push(`${R.kills - k} more ${bossName(R.material)} ${R.kills - k === 1 ? 'kill' : 'kills'}`);
+  if (R.killsBy) { for (const [b, need] of Object.entries(R.killsBy)) { const n = whole(save?.codex?.kills?.[b]); if (n < need) out.push(`${need - n} more ${BOSS_FORGE.bossNames[b] || b} ${need - n === 1 ? 'kill' : 'kills'}`); } } // several bosses' kills (the Lynx Engine)
+  else if (k < R.kills) out.push(`${R.kills - k} more ${bossName(R.material)} ${R.kills - k === 1 ? 'kill' : 'kills'}`);
   return out.concat(missingOf(save, R.cost));
 }
 // Makes recipe `id` at the forge. Returns { ok, message }; nothing is spent unless it is made.
@@ -375,9 +408,15 @@ export function arcTarget(e, enemies, reach) {
   for (const q of enemies) { if (!q || q === e || q.dead || q.untargetable || q.hidden || !(q.hp > 0) || q.isPlayer) continue; const d = Math.hypot((q.x || 0) - (e.x || 0), (q.y || 0) - (e.y || 0)); if (d <= bd) { bd = d; best = q; } }
   return best;
 }
+// The `skip`+1th nearest other live foe within `reach` tiles of `e` (the Conduit Rounds' chain: no list kept; the chain is at most 2).
+function arcTargetNot(e, enemies, reach, skip) {
+  if (!Array.isArray(enemies)) return null; let lo = -1;
+  for (let i = 0; i <= skip; i++) { let best = null, bd = reach + 1e-9; for (const q of enemies) { if (!q || q === e || q.dead || q.untargetable || q.hidden || !(q.hp > 0) || q.isPlayer) continue; const d = Math.hypot((q.x || 0) - (e.x || 0), (q.y || 0) - (e.y || 0)); if (d <= lo || d > bd) continue; bd = d; best = q; } if (!best) return null; if (i === skip) return best; lo = bd; }
+  return null;
+}
 // The shot `src` (tagged `round`, its `roundSeq` shared by the copies of one round) landed on foe `e`, taking `actual` health.
 // `cls`: monster-pack.ts staggerClass(e). Returns what it did ('slow', 'root', 'stagger', 'knock', 'cripple', 'burn', 'freeze',
-// 'arc', 'fracture') or ''.
+// 'arc', 'fracture', 'spike') or ''.
 export function applyRoundStatus(e, src, now, cls, world = null, actual = 0) {
   const K = ROUND_KINDS[src?.round]; if (!K || !e || e.dead || !Number.isFinite(now)) return '';
   const boss = isBossClass(e, cls), W = worldOf(world);
@@ -420,6 +459,20 @@ export function applyRoundStatus(e, src, now, cls, world = null, actual = 0) {
     const q = arcTarget(e, W.enemies, A.reach); if (!q) return '';
     W.strike(q, n, e); return 'arc';
   }
+  if (K.lightspike) { // a spike through the foe along the shot: a share of the hit to the foes in the lane behind it (nearest first, at most `foes`)
+    const L = K.lightspike, n = Math.round(Math.max(0, Number(actual) || 0) * L.share), dx = Number(src.dx) || 0, dy = Number(src.dy) || 0, m = Math.hypot(dx, dy);
+    if (!boss) e.hitStun = Math.max(Number(e.hitStun) || 0, L.stagger);
+    if (!(n > 0) || !(m > 0) || typeof W.strike !== 'function' || !Array.isArray(W.enemies)) return 'spike';
+    const ux = dx / m, uy = dy / m; let k = 0;
+    for (const q of W.enemies) { if (k >= L.foes) break; if (!q || q === e || q.dead || q.untargetable || q.hidden || !(q.hp > 0) || q.isPlayer) continue; const ox = (q.x || 0) - (e.x || 0), oy = (q.y || 0) - (e.y || 0), t = ox * ux + oy * uy;
+      if (t <= 0 || t > L.length || Math.abs(ox * uy - oy * ux) > L.half) continue; k++; W.strike(q, n, e); }
+    return 'spike';
+  }
+  if (K.conduit) { // an arc to the nearest others and a smoulder on the foe struck
+    const C = K.conduit, n = Math.round(Math.max(0, Number(actual) || 0) * C.share); burnFoe(e, actual, C.burn.share, C.burn.ms, now);
+    if (n > 0 && typeof W.strike === 'function') { let last = e; for (let i = 0; i < C.chain; i++) { const q = arcTargetNot(e, W.enemies, C.reach, i); if (!q) break; W.strike(q, n, last); last = q; } }
+    return 'arc';
+  }
   if (K.void) { e.guardPierce = K.void.guard.pierce; fractureFoe(e, now, K.void.fracture, boss); return 'fracture'; } // the guard: enemy-behaviour.ts readBlows reads it (and clears it) on the next frame
   return '';
 }
@@ -444,6 +497,7 @@ export function applyCoat(save, e, actual, now, cls, world = null) {
   else if (C.cripple) { if (typeof W.cripple === 'function') { W.cripple(e, C.cripple, true); did = 'cripple'; } }
   else if (C.soak) { soakFoe(e, now, C.soak); did = 'soak'; }
   else if (C.burn) { burnFoe(e, actual, C.burn.share, C.burn.ms, now); did = 'burn'; }
+  else if (C.rot) { fractureFoe(e, now, C.rot, isBossClass(e, cls)); did = 'rot'; }
   c.hits = whole(c.hits, C.hits) - 1; COAT_OUT.did = did; COAT_OUT.left = Math.max(0, c.hits); COAT_OUT.worn = '';
   if (!(c.hits > 0)) { save.bossForge.coat = null; COAT_OUT.worn = C.name; }
   return COAT_OUT;

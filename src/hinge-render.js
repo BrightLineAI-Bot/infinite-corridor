@@ -16,7 +16,7 @@
 // Its ground (drawHingeGround): the marked lane, circle, strip, cones and well, the tears' and forks' marks, the blobs' landing rings and the
 // lava puddles, bursts, and the statuses it laid on her at her feet. In the air with the masks (drawHinge): the rings of sound, the swarm
 // and the frost, the blobs in flight and the forks' strikes. Reads only the pose contract (hinge-pair.ts).
-import { HINGE, HINGE_KIND, hingeFace, hingePartnerOf, hingeBeamOn, hingeFaceParams, hingeMorph, HINGE_FACE_PARAMS } from "./hinge-pair.js?v=r1520-254ae3001582";
+import { HINGE, HINGE_KIND, hingeFace, hingePartnerOf, hingeBeamOn, hingeFaceParams, hingeMorph, HINGE_FACE_PARAMS } from "./hinge-pair.js?v=r1527-8d2eab02c0ab";
 
 const TAU = Math.PI * 2;
 export const HINGE_ART = Object.freeze({

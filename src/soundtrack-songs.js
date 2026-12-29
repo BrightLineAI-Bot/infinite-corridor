@@ -1413,6 +1413,29 @@ BOSS_SONGS.eyeOfTheWheel = {
   dark: { shade: .3, sub: .7, lurch: "X.....X.........", drop: 1, shadow: [2] },
   mix: { bed: .8, groove: .95, motion: .85, lead: .9 }, echo: .3, reverb: .75,
 };
+// Lumenlynx (2026-12-29): the Questing Beast's outrider, white and fast, darting round her. E Dorian at a running 84 (the album's top speed): a harpsichord
+// races in sixteenths that keep changing direction, a celesta flicks a figure that scatters and comes back together on one note (its
+// quills converging), a horn calls the hunt over it and the strings drive underneath. Overt: a lurch that knocks the pulse sideways, a
+// drop, a shadow a step over the chords.
+BOSS_SONGS.starlitOutrider = {
+  id: "starlitOutrider", name: "The Outrider's Starlight", mood: "something white and too fast circling you, light gathering in its fur",
+  bpm: 84, swing: 0, root: 52, mode: "dorian", leadOct: 0, pedal: true, boss: true, intensityFloor: .5,
+  pad: "strings", arp: "harpsichord", leads: ["celesta", "horn", "celesta", "strings"], arpOct: 1,
+  chords: ["1", "4", "7", "1", "3", "4", "5", "1"],
+  bass: { calm: [[0, "R", 8], [8, "5", 8]], combat: [[0, "R", 4], [4, "5", 4], [8, "R", 4], [12, "7", 4]] },
+  drums: { calm: { timp: "X...............", frame: "x...x...x...x..." }, combat: { timp: "X.......X.......", frame: "x.x.x.x.x.x.x.x.", tom: "......o.......o." }, drive: { timp: "X...X...X...X...", tom: "o.....o.o.....o.", frame: "x.x.x.x.x.x.x.x." } },
+  arps: { calm: "0.......2.......", busy: "0.2.1...3.1.2..." },
+  motifs: {
+    a: [[0, 4, 2], [2, 2, 2], [4, 5, 2], [6, 1, 2], [8, 2, 4], [12, 2, 4], [16, 3, 16]],
+    a2: [[0, 1, 2], [2, 5, 2], [4, 2, 2], [6, 4, 2], [8, 6, 4], [12, 1, 4], [16, 4, 16]],
+    b: [[0, 2, 4], [4, 4, 4], [8, 6, 8], [16, 5, 4], [20, 3, 4], [24, 0, 8]],
+    c: [[0, 6, 2], [2, 4, 2], [4, 1, 2], [6, 4, 2], [8, 4, 8], [16, 2, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dark: { shade: .3, sub: .65, lurch: "X.......X.......", drop: 1, shadow: [2] },
+  mix: { bed: .75, groove: 1, motion: .95, lead: .9 }, echo: .3, reverb: .7,
+};
 // The Sidelong (2026-12-28; the catalogue's W5): the thing at the edge of your sight. D Aeolian at a stalking 76: a dulcimer picks a
 // figure that keeps stopping a beat short, a frame drum answers each tom one step late (its footfalls echoing hers), the cello creeps a
 // four-note line and the celesta glints high and thin over it, never resolving. Understated: a shadow a half-step over the chords, two
@@ -1435,6 +1458,51 @@ BOSS_SONGS.edgeOfSight = {
   leadPlan: [0, 1, 0, 1],
   dark: { shade: .55, sub: .8, shadow: [1], beat: .8, sag: .35, skip: .25, vowel: "oo" },
   mix: { bed: .9, groove: .75, motion: .55, lead: .85 }, echo: .55, reverb: .85,
+};
+// The Joka (2026-12-29): an upright reptile titan with iron in its shoulders, walking the ash lands. C Phrygian at a lumbering 60: the
+// timpani and the toms fall like its two feet and its dragged tail (two heavy strokes, a scrape), a low horn and the cello haul a
+// three-note figure up a half step and let it sink, the choir holds the chord like heat over a forge, and an anvil-bright bell strikes
+// on the arpeggio. Overt: the timpani lurch on its tread, the score drops out a beat before each cadence like a foot held in the air.
+BOSS_SONGS.furrowAndForge = {
+  id: "furrowAndForge", name: "The Furrow and the Forge", mood: "a titan walking, iron ringing in its shoulders, the ground giving way behind it",
+  bpm: 60, swing: 0, root: 48, mode: "phrygian", leadOct: 0, pedal: true, boss: true, intensityFloor: .45,
+  pad: "choir", arp: "bell", leads: ["horn", "cello", "horn", "strings"], arpOct: 1,
+  chords: ["1", "2", "1", "7", "6", "2", "4", "1"],
+  bass: { calm: [[0, "R", 8], [8, "R", 8]], combat: [[0, "R", 3], [3, "R", 3], [6, "R", 2], [8, "5", 4], [12, "R", 4]] },
+  drums: { calm: { timp: "X.......X.......", frame: "..............x." }, combat: { timp: "X.....X.........", tom: "........o.o.....", frame: "..............xx" }, drive: { timp: "X.....X.X.....X.", tom: "...o.......o.o..", frame: "x...x...x...x.xx" } },
+  arps: { calm: "0...............", busy: "0.......0...2..." },
+  motifs: {
+    a: [[0, 0, 6], [6, 1, 2], [8, 0, 8], [16, 1, 4], [20, 0, 12]],
+    a2: [[0, 2, 6], [6, 1, 2], [8, 0, 8], [16, 1, 4], [20, 2, 12]],
+    b: [[0, 5, 4], [4, 6, 4], [8, 7, 8], [16, 3, 4], [20, 2, 4], [24, 1, 8]],
+    c: [[0, 3, 4], [4, 1, 4], [8, 0, 4], [12, -1, 4], [16, 0, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dark: { shade: .4, sub: .85, lurch: "X.....X.........", drop: 2, shadow: [1] },
+  mix: { bed: .9, groove: .9, motion: .45, lead: .9 }, echo: .35, reverb: .7,
+};
+// Gnashmane (2026-12-29): a hungry red beast with a crocodile's jaws. E Aeolian at a loping 84: a lute snaps short figures like jaws
+// closing, toms and a frame drum gallop in threes against the four, a horn bellows a falling call and the cello answers low. Overt: the
+// bass lurches, the strings growl, the floor drops out at the turn of each phrase, a low rumble under it like something in the grass.
+BOSS_SONGS.gnashingJaws = {
+  id: "gnashingJaws", name: "Teeth in the Grass", mood: "something hungry loping through tall grass, jaws snapping",
+  bpm: 84, swing: .04, root: 52, mode: "aeolian", leadOct: 0, pedal: false, boss: true, intensityFloor: .55,
+  pad: "strings", arp: "lute", leads: ["horn", "cello", "horn", "strings"], arpOct: 0,
+  chords: ["1", "1", "6", "5", "1", "6", "4:7", "2"],
+  bass: { calm: [[0, "R", 6], [8, "R", 6]], combat: [[0, "R", 2], [3, "R", 2], [6, "R", 2], [8, "5", 3], [12, "R", 2], [14, "R", 2]] },
+  drums: { calm: { tom: "o.....o.........", frame: "...x.....x......" }, combat: { tom: "o..o..o...o..o..", frame: "..x..x..x..x..x.", timp: "X.......X......." }, drive: { tom: "o..o..o.o..o..oo", frame: "x.xx.xx.x.xx.xx.", timp: "X.....X.X.....X." } },
+  arps: { calm: "0.....1.........", busy: "0.1.0...2.1.0..." },
+  motifs: {
+    a: [[0, 2, 2], [2, 1, 2], [4, 0, 4], [8, 1, 2], [10, 0, 6], [16, -1, 2], [18, 0, 2], [20, -3, 4], [24, 0, 8]],
+    a2: [[0, 2, 4], [4, 0, 2], [6, 2, 2], [8, 0, 8], [16, -3, 4], [20, -1, 4], [24, -3, 8]],
+    b: [[0, 4, 2], [2, 5, 2], [4, 4, 4], [8, 2, 8], [16, 5, 4], [20, 3, 4], [24, 5, 8]],
+    c: [[0, 5, 4], [4, 2, 4], [8, 1, 2], [10, 2, 2], [12, 1, 4], [16, 0, 4], [20, -3, 4], [24, 0, 8]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dissonance: [5, 6, 10], dark: { shade: .35, sub: .8, lurch: "X..X..X.........", drop: 1, shadow: [1] },
+  mix: { bed: .8, groove: .95, motion: .8, lead: .9 }, echo: .25, reverb: .55,
 };
 // The Aeromantle (Tim, 2026-12-18: the same brief; "slithering, eerie and grand"): C# Phrygian. Low strings churn a 3+3+2 figure, a cello
 // crawls the melody up and down by half and whole steps, the choir and a trembling string pad open out grandly over it, and a dulcimer
@@ -1855,8 +1923,14 @@ export const LINER_NOTES = [
     story: "A mountain hangs upside down over you and the ground is no longer level. A dulcimer swings back and forth across each chord like a pendulum looking for down, the strings lean on a long line that slides a step and slides back, and a cello and a horn answer with slow falling figures. The drums land like the whole mountain coming down, and just before each phrase closes the music holds its breath, the way you do before the slope tips." },
   { id: "unreadPages", beast: "The Errata", title: "Corrections", moment: "Torn pages blowing against the wind, gathering into a hand", feel: "urgent", menace: "understated",
     story: "A book being read too fast. A harpsichord riffles like pages flicking past, and a celesta plays a little phrase, then plays it again with one note corrected, and again, never quite satisfied. Strings and a soft choir hold the chord underneath like the spine of the book. The drums are only brushes on paper, and under every chord one low note is held a moment too long, the one true page hiding somewhere in the storm." },
+  { id: "starlitOutrider", beast: "Lumenlynx", title: "The Outrider's Starlight", moment: "Something white circling you too fast to follow, violet light gathering in its fur", feel: "urgent", menace: "overt",
+    story: "The hunt arriving before the hunter. A harpsichord runs in quick figures that keep turning back on themselves, the way Lumenlynx darts and doubles back, and a celesta throws a handful of notes out in every direction that all land together on one, like its quills coming home. A horn calls the Questing Beast's hunt over the top. Every so often the beat lurches sideways and drops out from under you, as if it had just gone into the ground." },
+  { id: "gnashingJaws", beast: "Gnashmane", title: "Teeth in the Grass", moment: "A heavy red mane rising out of the grass, a long pale snout opening", feel: "urgent", menace: "overt",
+    story: "Something hungry in the tall grass. A lute snaps out short figures like jaws closing, the toms lope in threes against the beat, and a horn bellows a long falling call that a cello answers from somewhere low. The bass lurches forward in uneven strides, the floor drops out at the end of every phrase, and under it all is a low rumble, like something heavy sliding toward you on its belly." },
   { id: "edgeOfSight", beast: "The Sidelong", title: "The Edge of Your Sight", moment: "Something standing just where you are not looking", feel: "awe", menace: "understated",
     story: "Music that is always a step behind. A dulcimer picks out a figure that stops a beat too soon, and every time the tom falls a frame drum answers it a moment late, like footsteps that are not yours. A cello creeps along four notes and a celesta glints high over it, and nothing ever quite comes home. Under it a voice hums a half step wrong, and now and then a beat you were sure you heard is not there." },
+  { id: "furrowAndForge", beast: "The Joka", title: "The Furrow and the Forge", moment: "A titan coming over the rise, iron spears glowing in its shoulders", feel: "awe", menace: "overt",
+    story: "Two heavy footfalls and a scrape, over and over: the timpani and the toms walk like something taller than a house dragging its tail. A low horn and a cello haul a three-note figure up a half step and let it sink again, the choir holds its chord like heat shimmering over a forge, and a bright bell strikes now and then like a hammer on an anvil. Just before each phrase ends the music stops dead, a foot held in the air, and comes down." },
   { id: "farAboveTheTide", beast: "The Aeromantle", title: "Ink and Ether", moment: "The great octopus crawling up out of the unknown", feel: "awe", menace: "understated",
     story: "Something vast and many-armed, and nobody's map has it. Low strings churn in an uneven three-three-two, a cello crawls the tune up and down by half steps, and a choir and a trembling string pad open out grandly above it. A note always hides a half step above each chord, two low voices beat slowly against each other, and the long notes sag, as if the music cannot quite keep its shape." },
   { id: "farAboveTheTideSea", beast: "The Aeromantle", title: "Ink and Ether (Undertow)", moment: "The Aeromantle swimming, a shape under the water", feel: "awe", menace: "understated",

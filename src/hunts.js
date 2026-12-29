@@ -20,15 +20,15 @@
 //   world-beast cooldown or story flag, the building respawns' rule (fractured.ts RESPAWN).
 // - The save: save.hunts, additive at schema 14, absent until the first hunt is posted, normalised by ensureHunts (types.ts freshSave
 //   and migrateSave); unknown fields kept. Nothing here runs per frame.
-import { hashSeed, byHash } from "./random.js?v=r1520-254ae3001582";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1520-254ae3001582";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1520-254ae3001582";
-import { WORLD_BEASTS, tuneWorldBeast } from "./world-beasts.js?v=r1520-254ae3001582";
-import { RESEARCH, codexKind, researchName, researchGreat, researchKills, researchRank, bestiaryDeep } from "./bestiary-lore.js?v=r1520-254ae3001582";
-import { bestiaryFamily } from "./atlas-view.js?v=r1520-254ae3001582";
-import { townAt } from "./hometowns.js?v=r1520-254ae3001582";
-import { hamletSection } from "./settlements.js?v=r1520-254ae3001582";
-import { openSeaSection, LETHAL_KINDS } from "./landscape.js?v=r1520-254ae3001582";
+import { hashSeed, byHash } from "./random.js?v=r1527-8d2eab02c0ab";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1527-8d2eab02c0ab";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1527-8d2eab02c0ab";
+import { WORLD_BEASTS, tuneWorldBeast } from "./world-beasts.js?v=r1527-8d2eab02c0ab";
+import { RESEARCH, codexKind, researchName, researchGreat, researchKills, researchRank, bestiaryDeep } from "./bestiary-lore.js?v=r1527-8d2eab02c0ab";
+import { bestiaryFamily } from "./atlas-view.js?v=r1527-8d2eab02c0ab";
+import { townAt } from "./hometowns.js?v=r1527-8d2eab02c0ab";
+import { hamletSection } from "./settlements.js?v=r1527-8d2eab02c0ab";
+import { openSeaSection, LETHAL_KINDS } from "./landscape.js?v=r1527-8d2eab02c0ab";
 
 export const HUNTS = Object.freeze({
   version: 1, // the place and spawn streams ("hunt:v1"); a hunt keeps the version it was posted under
@@ -37,7 +37,7 @@ export const HUNTS = Object.freeze({
   // the major threats that can be called: world beasts that fight as echoes away from their own hunt (skylands.ts SKY_MODES.echoes,
   // less the Morphing Blob, which splits) and two more that keep no hunt of their own in their body; and the Wandering Belfry (2026-12-27:
   // the boss catalogue's W1 hook, its breaks living on the creature, so its echo needs no hunt record)
-  major: Object.freeze(["tremorWorm", "mountainTurtle", "nanobotKnight", "lightningGiant", "psychicCrystal", "briarStag", "ashenMoth", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "sidelong"]), // the Sidelong (2026-12-28): it fights round her wherever it is called; the Gnomon (2026-12-28): its broken stones live on the creature too
+  major: Object.freeze(["tremorWorm", "mountainTurtle", "nanobotKnight", "lightningGiant", "psychicCrystal", "briarStag", "ashenMoth", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "sidelong", "kaiju"]), // the Joka (2026-12-29) likewise; the Sidelong (2026-12-28): it fights round her wherever it is called; the Gnomon (2026-12-28): its broken stones live on the creature too
   families: Object.freeze(["corridor", "beast", "spirit", "construct", "flesh", "other"]), // the Bestiary families an ordinary hunt calls from
   // ordinary kinds never called: the quiet ones, a Revenant of the gates, a herd beast with its own mind, and creatures made only by
   // another (a clone, a merge, a haunt's wisp)

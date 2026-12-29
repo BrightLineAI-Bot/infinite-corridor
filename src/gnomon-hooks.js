@@ -10,9 +10,9 @@
 // Its fall needs no hook of its own: the bounty, Sigil and its Echo are the pool's, its Gnomon Glass boss-skins.ts bossMaterialDrop's.
 // Runtime only: game._hourStone (the Echo's twelve-second clock; a new area, by game.area and its section, starts it again), game._gnomonFelt (the section its shadow was last felt from). Nothing
 // allocated per frame.
-import { GNOMON, GNOMON_ID, HOUR_STONE, HOUR_STONE_ECHO_ID, HOUR_STRIKES, hourStoneBonus, isGnomon } from "./gnomon.js?v=r1520-254ae3001582";
-import { gnomonSunStruck, gnomonStoneStruck, gnomonBotStruck, sunAt, stoneAt, stoneBroken } from "./gnomon-moves.js?v=r1520-254ae3001582";
-import { hasEcho } from "./echoes.js?v=r1520-254ae3001582";
+import { GNOMON, GNOMON_ID, HOUR_STONE, HOUR_STONE_ECHO_ID, HOUR_STRIKES, hourStoneBonus, isGnomon } from "./gnomon.js?v=r1527-8d2eab02c0ab";
+import { gnomonSunStruck, gnomonStoneStruck, gnomonBotStruck, sunAt, stoneAt, stoneBroken } from "./gnomon-moves.js?v=r1527-8d2eab02c0ab";
+import { hasEcho } from "./echoes.js?v=r1527-8d2eab02c0ab";
 
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
 const liveGnomon = (game) => { for (const e of game?.enemies || []) if (isGnomon(e) && !e.dead && e.hp > 0) return e; return null; };

@@ -7,28 +7,31 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { relicStatusDuration } from "./relic-armor.js?v=r1520-254ae3001582"; // the Timemaster's Garb: the Echoes' marks on foes run longer
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1520-254ae3001582"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1520-254ae3001582"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1520-254ae3001582"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1520-254ae3001582"; // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1520-254ae3001582"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1520-254ae3001582";
-import { crippleStrength, crippleStacks } from "./cripple.js?v=r1520-254ae3001582"; // Shear Line's Cripple, at the Finesse bonus (BOSS_ECHO.shear)
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1520-254ae3001582";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1520-254ae3001582"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
-import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1520-254ae3001582"; // the lesser beasts' passives (Tim, 2026-12-12)
-import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1520-254ae3001582"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
-import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1520-254ae3001582"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
-import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1520-254ae3001582"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
-import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.js?v=r1520-254ae3001582"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
-import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.js?v=r1520-254ae3001582"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
-import { EYEWALL_ECHO_ID, EYEWALL_ECHO } from "./stormwheel.js?v=r1520-254ae3001582"; // the Stormwheel's Echo, Eyewall (2026-12-28)
-import { HOUR_STONE_ECHO_ID, HOUR_STONE_ECHO } from "./gnomon.js?v=r1520-254ae3001582"; // the Gnomon's Echo, Hour Stone (2026-12-28)
-import { LODESTONE_ECHO_ID, LODESTONE_ECHO } from "./lodestar-keel.js?v=r1520-254ae3001582"; // the Lodestar Keel's Echo, Lodestone (2026-12-28)
-import { ERRATUM_ECHO_ID, ERRATUM_ECHO } from "./errata.js?v=r1520-254ae3001582"; // the Errata's Echo, Erratum (2026-12-28)
-import { CORNER_EYE_ECHO_ID, CORNER_EYE_ECHO } from "./sidelong.js?v=r1520-254ae3001582"; // the Sidelong's Echo, Corner of the Eye (2026-12-28)
-import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1520-254ae3001582"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
+import { relicStatusDuration } from "./relic-armor.js?v=r1527-8d2eab02c0ab"; // the Timemaster's Garb: the Echoes' marks on foes run longer
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1527-8d2eab02c0ab"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1527-8d2eab02c0ab"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1527-8d2eab02c0ab"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1527-8d2eab02c0ab";
+import { GNASH_ECHO, gnashEchoHurt } from "./gnashmane.js?v=r1527-8d2eab02c0ab"; // Gnashmane's Echo, the Bristling Mane (2026-12-29) // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1527-8d2eab02c0ab"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1527-8d2eab02c0ab";
+import { crippleStrength, crippleStacks } from "./cripple.js?v=r1527-8d2eab02c0ab"; // Shear Line's Cripple, at the Finesse bonus (BOSS_ECHO.shear)
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1527-8d2eab02c0ab";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1527-8d2eab02c0ab"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1527-8d2eab02c0ab"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1527-8d2eab02c0ab"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
+import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1527-8d2eab02c0ab"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1527-8d2eab02c0ab"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.js?v=r1527-8d2eab02c0ab"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
+import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.js?v=r1527-8d2eab02c0ab"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
+import { EYEWALL_ECHO_ID, EYEWALL_ECHO } from "./stormwheel.js?v=r1527-8d2eab02c0ab"; // the Stormwheel's Echo, Eyewall (2026-12-28)
+import { HOUR_STONE_ECHO_ID, HOUR_STONE_ECHO } from "./gnomon.js?v=r1527-8d2eab02c0ab"; // the Gnomon's Echo, Hour Stone (2026-12-28)
+import { LODESTONE_ECHO_ID, LODESTONE_ECHO } from "./lodestar-keel.js?v=r1527-8d2eab02c0ab"; // the Lodestar Keel's Echo, Lodestone (2026-12-28)
+import { ERRATUM_ECHO_ID, ERRATUM_ECHO } from "./errata.js?v=r1527-8d2eab02c0ab"; // the Errata's Echo, Erratum (2026-12-28)
+import { CORNER_EYE_ECHO_ID, CORNER_EYE_ECHO } from "./sidelong.js?v=r1527-8d2eab02c0ab"; // the Sidelong's Echo, Corner of the Eye (2026-12-28)
+import { STARQUILL_ECHO_ID, STARQUILL_ECHO } from "./lumen-lynx.js?v=r1527-8d2eab02c0ab"; // Lumenlynx's Echo, Starquill (2026-12-29)
+import { TITAN_TREAD_ECHO_ID, TITAN_TREAD_ECHO } from "./kaiju.js?v=r1527-8d2eab02c0ab"; // the Joka's Echo, Titan Tread (2026-12-29; it replaces Conduit Arc)
+import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1527-8d2eab02c0ab"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3; // the notches every Wayfarer starts with; notchesFor(save) adds NOTCH_UNLOCKS on top
@@ -293,6 +296,10 @@ export const ECHOES = {
     text: `While you move, now and then (${SUN_ECHO.chance}% each second of moving, at most once every ${SUN_ECHO.cooldown} s) a lion's flame pours from you for ${SUN_ECHO.seconds} s. It turns after the nearest foe within ${SUN_ECHO.range} tiles, scorching everything in its cone and setting it burning.` },
   // The Mimic Eye (Tim, 2026-12-06): MIMIC_ECHO (mimic-eye.ts); mimic-eye-hooks.ts mimicEchoTool fires the other preset's tool after a
   // tool use is accepted. Taken as every world beast's is: certain on the first kill, or on load.
+  // Gnashmane (Tim, 2026-12-29): the Bristling Mane. GNASH_ECHO (gnashmane.ts); echoEvent "hurt" calls gnashEchoHurt. Taken as every
+  // world beast's is: certain on the first kill, or on load for a Wayfarer who has slain it already.
+  gnashmane: { name: "Bristling Mane", cost: 2, trigger: "hurt", module: "gnashShake",
+    text: `When you are hurt, ${GNASH_ECHO.chance}% of the time (at most once every ${GNASH_ECHO.cooldown} s) quills burst from you into the ${GNASH_ECHO.maxFoes} nearest foes within ${GNASH_ECHO.range} tiles.` },
   mimicEye: { name: "Mimicry", cost: 2, trigger: "tool", module: "mimicTool",
     text: `When you use your tool, ${MIMIC_ECHO.chance}% of the time (at most once every ${MIMIC_ECHO.cooldown} s) the tool of your other preset fires too, at ${Math.round(MIMIC_ECHO.share * 100)}% of its damage. With no other tool held there, nothing fires.` },
 };
@@ -333,6 +340,15 @@ ECHOES[EYEWALL_ECHO_ID] = { ...EYEWALL_ECHO };
 // her are marked at the view's edge, and her first blow on an unaware foe deals 25% more. A passive with no trigger of its own. Its id is
 // the Sidelong's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
 ECHOES[CORNER_EYE_ECHO_ID] = { ...CORNER_EYE_ECHO };
+// Lumenlynx (2026-12-29; lumen-lynx.ts STARQUILL, lumen-lynx-hooks.ts lynxDodge): every 3rd dodge looses quills of light that converge
+// on the nearest foe. Its id is Lumenlynx's world-beast id, so it is certain on its first fall (echoDrop)
+// and caught up on load (grantSlainEchoes).
+ECHOES[STARQUILL_ECHO_ID] = { ...STARQUILL_ECHO };
+// The Joka (Tim, 2026-12-29; kaiju.ts TITAN_TREAD, kaiju-hooks.ts titanTreadTick, kaiju-render.ts drawTitanTread): Titan Tread, which
+// replaces Conduit Arc under the same id (an owned or set copy carries over): while she walks, each step-beat sends a tremor through the
+// foes round her, harder with each tremor in a row until a dodge resets it. Its id is the Joka's world-beast id, so it is certain on its
+// first fall (echoDrop) and caught up on load (grantSlainEchoes).
+ECHOES[TITAN_TREAD_ECHO_ID] = { ...TITAN_TREAD_ECHO };
 // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): a passive Echo with no trigger of its own: while set, items.ts
 // scalingRanks reads it (eightMindsRanks). Its id is the world beast's (and the pack kind's), so it is taken as every world beast's is:
 // certain on the first fall (`certain`, echoDrop; a hatch-born one too), or on load for an octopus slain before (grantSlainEchoes).
@@ -741,6 +757,7 @@ export function echoEvent(game, event, now, data = {}) {
     if (eq.includes("morphingBlob")) (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 2, until: now + 3000 * relicStatusDuration(save), slow: .6 }); // release 235
     if (eq.includes("mountainTurtle") && now >= (p.echoWardReadyAt || 0)) { p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 1000); p.echoWardReadyAt = now + 8000; } // release 241
     if (eq.includes("psychicCrystal")) for (const e of nearest(game, me.x, me.y, 3)) { const c = centre(e), m = Math.hypot(c.x - me.x, c.y - me.y) || 1; world.nudge(e, (c.x - me.x) / m * 1.5, (c.y - me.y) / m * 1.5); e.hitStun = Math.max(e.hitStun || 0, .25); } // release 249
+    if (eq.includes("gnashmane")) gnashEchoHurt(game, now, world, dmg, me); // the Bristling Mane (gnashmane.ts)
     if (eq.includes("listener")) { const foe = nearest(game, me.x, me.y, 3)[0]; if (foe) { world.arc(p, foe, "#c9a6ff"); world.damage(foe, Math.round(dmg * .9)); } }
     if (eq.includes("mirrorShade") && now >= (p.echoMirrorReadyAt || 0)) {
       const foe = nearest(game, me.x, me.y, 5).find((e) => !e.flying && !game.astralRiderHeld?.(e) && world.canStand(e.x, e.y)); // never swap onto a pit, water or a wall

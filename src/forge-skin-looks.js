@@ -6,11 +6,11 @@
 //   standard palette turns green) is laid in the look's `lo`..`hi` by its own light and shade, with a thin `accent` seam band in the
 //   texture's own space (faded out far off, as Callow's band); leather and bronze are warmed a little toward the accent; the
 //   lenses take `lens`; the mask and her hair keep their own paint. No triangle added.
-// - Standard View (`std`, renderer.js?v=r1520-254ae3001582's suit drawing through cosmetics.ts std.armour.suit): the body's rects in `body`/`side`, the
+// - Standard View (`std`, renderer.js?v=r1527-8d2eab02c0ab's suit drawing through cosmetics.ts std.armour.suit): the body's rects in `body`/`side`, the
 //   `band` accent at the yoke, chevrons and belt, the hood, the plain silver `mask` with its `mark` stripe, the `eye` slit, the boots.
 // Original designs. Pure data and strings: no DOM, no GL.
 const F = Object.freeze;
-export const FORGE_SKIN_SHADE_FROM = 21; // u_body 21..23 in FORGE_ARMOUR_LOOKS order (18-20 the boss armour skins)
+export const FORGE_SKIN_SHADE_FROM = 21; // u_body 21..26 in FORGE_ARMOUR_LOOKS order (18-20 the boss armour skins; 24-26 the new world beasts', 2026-12-29)
 export const FORGE_ARMOUR_LOOKS = F({
   gilt: F({ id: 'gilt:armour', name: 'Gilt armour', set: 'gilt', from: 'errata', material: 'giltLeaf',
     close: F({ lo: F([.26, .16, .05]), hi: F([.92, .72, .32]), accent: F([.48, .1, .07]), lens: F([1.0, .86, .5]) }),
@@ -21,6 +21,19 @@ export const FORGE_ARMOUR_LOOKS = F({
   lamplighter: F({ id: 'lamplighter:armour', name: 'Lamplighter armour', set: 'lamplighter', from: 'kitefather', material: 'kiteSilk',
     close: F({ lo: F([.03, .05, .12]), hi: F([.2, .3, .55]), accent: F([.95, .62, .18]), lens: F([1.0, .74, .3]) }),
     std: F({ body: '#2a3a66', side: '#1c2848', band: '#e0a040', bandShade: '#a8701e', hood: '#22305a', mask: '#d8dcdf', mark: '#e0a040', eye: '#ffc25a', boot: '#161c30' }) }),
+  // The three new world beasts (2026-12-29; Tim: "all these bosses get cosmetic rewards"), each themed on its beast, in its own colours:
+  //   Quillmane armour (Gnashmane's Gnash Quill): mane-red cloth, a quill-bone seam, an amber lens.
+  //   Forgeback armour (the Joka's Forge-Iron): near-black hide with a moss sheen, a forge-orange seam, an ember lens.
+  //   Lumenpelt armour (Lumenlynx's Lumen Fur): pale pearl fur-white, a violet seam, a violet glow in the lens.
+  quillmane: F({ id: 'quillmane:armour', name: 'Quillmane armour', set: 'quillmane', from: 'gnashmane', material: 'gnashQuill',
+    close: F({ lo: F([.2, .04, .03]), hi: F([.78, .22, .14]), accent: F([.9, .85, .72]), lens: F([1.0, .7, .2]) }),
+    std: F({ body: '#a42a1c', side: '#741a12', band: '#e9dcc0', bandShade: '#b8a684', hood: '#962216', mask: '#d8dcdf', mark: '#e9dcc0', eye: '#ffb22e', boot: '#3a120c' }) }),
+  forgeback: F({ id: 'forgeback:armour', name: 'Forgeback armour', set: 'forgeback', from: 'kaiju', material: 'jokaIron',
+    close: F({ lo: F([.03, .05, .04]), hi: F([.2, .3, .2]), accent: F([1.0, .54, .16]), lens: F([1.0, .78, .3]) }),
+    std: F({ body: '#25332a', side: '#141c16', band: '#ff8a2a', bandShade: '#a85418', hood: '#1f2a22', mask: '#d8dcdf', mark: '#8a3a22', eye: '#ffcf5a', boot: '#0d120e' }) }),
+  lumenpelt: F({ id: 'lumenpelt:armour', name: 'Lumenpelt armour', set: 'lumenpelt', from: 'lumenLynx', material: 'lumenFur',
+    close: F({ lo: F([.42, .4, .5]), hi: F([.96, .95, .99]), accent: F([.55, .36, .85]), lens: F([.85, .7, 1.0]) }),
+    std: F({ body: '#e6e2f0', side: '#c9c5d8', band: '#8a5cd6', bandShade: '#55339a', hood: '#d3cfe0', mask: '#d8dcdf', mark: '#8a5cd6', eye: '#c8a6ff', boot: '#55339a' }) }),
 });
 export const FORGE_ARMOUR_IDS = F(Object.keys(FORGE_ARMOUR_LOOKS));
 

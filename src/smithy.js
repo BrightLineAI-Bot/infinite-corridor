@@ -8,9 +8,11 @@
 // - Socket: one extra glyph socket on a weapon, tool or armor (item.extraSockets, once per item).
 // - Masterwork: one rank past the tier's upgrade cap (item.masterwork, once per item; items.ts itemCap).
 // The item fields are additive and kept by normalizeItemUpgrade. Pure rules: no DOM.
-import { hashSeed, rng } from "./random.js?v=r1520-254ae3001582";
-import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade } from "./items.js?v=r1520-254ae3001582";
-import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.js?v=r1520-254ae3001582";
+import { hashSeed, rng } from "./random.js?v=r1527-8d2eab02c0ab";
+import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade, isMoonbeam } from "./items.js?v=r1527-8d2eab02c0ab";
+import { RELIC_TRADE } from "./relic-trade.js?v=r1527-8d2eab02c0ab"; // first finds: the named relics (relic weapons, tools and armour)
+import { relicArmorOf } from "./relic-armor.js?v=r1527-8d2eab02c0ab";
+import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.js?v=r1527-8d2eab02c0ab";
 
 export const SMITHY = {
   unlock: { salvage: 1, reforge: 1, socket: 2, masterwork: 3 },
@@ -126,6 +128,82 @@ export function setAutoSalvage(save, key, value) {
   if (key === "on" || key === "relics" || key === "upgrades") { S[key] = value === true; return true; }
   if (AUTO_ROW_IDS.has(key) && AUTO_SALVAGE.verdicts.includes(value)) { S.rows[key] = value; return true; }
   return false;
+}
+// First finds (Tim, 2026-12-29: "it shouldn't auto salvage new... unique pieces of gear... the first piece... it should just put
+// a marker next to its name... an orange indicator... a new relic piece... the relic weapons that you have to find, not just a
+// relic tier weapon"). A unique is a named relic (relic-trade.ts RELIC_TRADE.relics: relic weapons, tools and relic armour; the
+// Moon Phase under any name), never a relic-tier roll of ordinary gear. The first copy of each unique the journey holds is a
+// first find: game.ts storeInventoryItem marks it Keep (AUTO_SALVAGE.mark, so no automatic or bulk salvage takes it) and it is
+// shown new, with an orange mark beside its name in the Pack, until the Pack's Gear tab has shown it or it is equipped.
+// save.uniqueFinds = { v, found, fresh } is additive at schema 14 (ensureUniqueFinds, from freshSave and migrateSave): `found`
+// the unique ids ever held, `fresh` the keys (uniqueKey) of pack pieces still shown new, at most `freshCap`. A journey from
+// before it starts with every unique it holds anywhere, or has found in the world, already found and nothing fresh, so old
+// pieces do not light up. A later version's record is kept as it is and nothing is noted.
+export const UNIQUE_FINDS = Object.freeze({ version: 1, field: "uniqueFinds", freshCap: 24 });
+const UNIQUE_BY_NAME = new Map(RELIC_TRADE.relics.map((r) => [r.name, r.id]));
+// The unique a piece is (a RELIC_TRADE.relics id), or null for any other piece.
+export function uniqueIdOf(q) {
+  if (!q || typeof q !== "object" || typeof q.slot !== "string") return null;
+  if (isMoonbeam(q)) return "moonbeam";
+  return relicArmorOf(q) || UNIQUE_BY_NAME.get(q.name) || null;
+}
+export const uniqueKey = (q) => String(q?.id ?? q?.name ?? "");
+const heldGear = (save) => {
+  const out = [], put = (q) => { if (q && typeof q === "object") out.push(q); };
+  for (const q of Array.isArray(save?.inventory) ? save.inventory : []) put(q);
+  for (const q of Object.values(isPlain(save?.equipment) ? save.equipment : {})) put(q);
+  for (const q of Array.isArray(save?.sling) ? save.sling : []) put(q);
+  for (const set of Array.isArray(save?.presetGear) ? save.presetGear : []) for (const q of Object.values(isPlain(set) ? set : {})) put(q);
+  return out;
+};
+const cleanIds = (v, cap = Infinity) => { const out = [...new Set((Array.isArray(v) ? v : []).filter((k) => typeof k === "string" && k))]; return out.length > cap ? out.slice(out.length - cap) : out; };
+// `raw`: the stored journey as read (migrateSave passes it: the save it builds starts from a fresh one).
+export function ensureUniqueFinds(save, raw = save) {
+  if (!save || typeof save !== "object") return null;
+  const U = UNIQUE_FINDS, had = isPlain(raw?.[U.field]) ? raw[U.field] : null;
+  if (had && Number(had.v) > U.version) { save[U.field] = had; return had; }
+  if (!had) { // never recorded: everything held, and every unique found in the world, is already found
+    const found = new Set();
+    for (const q of heldGear(save)) { const id = uniqueIdOf(q); if (id) found.add(id); }
+    for (const r of RELIC_TRADE.relics) if (save?.[r.field]?.[r.flag] === true) found.add(r.id);
+    save[U.field] = { v: U.version, found: [...found], fresh: [] };
+    return save[U.field];
+  }
+  save[U.field] = { ...had, v: U.version, found: cleanIds(had.found), fresh: cleanIds(had.fresh, U.freshCap) };
+  return save[U.field];
+}
+const uniqueRecord = (save) => { const r = save?.[UNIQUE_FINDS.field]; return isPlain(r) && r.v === UNIQUE_FINDS.version && Array.isArray(r.found) && Array.isArray(r.fresh) ? r : null; };
+// True when `q` would be the journey's first copy of its unique (pure). `drop`: a piece arriving as a drop, a purchase or a
+// gift; a unique whose find in the world is open (its RELIC_TRADE flag) was first held at that find (its shrine's, post's or
+// cairn's copy, noted from the pack by noteUniqueFinds), so a later copy of it is never the first.
+const UNIQUE_ENTRY = new Map(RELIC_TRADE.relics.map((r) => [r.id, r]));
+export function isFirstFind(save, q, drop = false) {
+  const r = uniqueRecord(save), id = uniqueIdOf(q); if (!r || !id || r.found.includes(id)) return false;
+  const e = UNIQUE_ENTRY.get(id); return !(drop && e && save?.[e.field]?.[e.flag] === true);
+}
+// Notes one piece as found: a first find is recorded, shown fresh and marked Keep. Returns true for a first find.
+export function noteFirstFind(save, q, drop = false) {
+  if (!isFirstFind(save, q, drop)) { const r = uniqueRecord(save), id = uniqueIdOf(q); if (r && id && !r.found.includes(id)) r.found.push(id); return false; }
+  const r = uniqueRecord(save); r.found.push(uniqueIdOf(q));
+  r.fresh = cleanIds([...r.fresh, uniqueKey(q)], UNIQUE_FINDS.freshCap); q[AUTO_SALVAGE.mark] = true;
+  return true;
+}
+// Notes every pack piece (a find put straight into the pack, such as a shrine's), and drops fresh keys no pack piece carries
+// (equipped, slung or salvaged). Returns the keys still fresh. Runs when the Pack opens and on each pickup; nothing per frame.
+export function noteUniqueFinds(save) {
+  const r = uniqueRecord(save); if (!r) return [];
+  const inv = Array.isArray(save.inventory) ? save.inventory : [];
+  for (const q of inv) noteFirstFind(save, q);
+  for (const q of heldGear(save)) { const id = uniqueIdOf(q); if (id && !r.found.includes(id)) r.found.push(id); } // worn or slung: found, not shown
+  const keys = new Set(inv.map(uniqueKey)); r.fresh = r.fresh.filter((k) => keys.has(k));
+  return [...r.fresh];
+}
+// Clears the fresh mark of the given pieces (seen in the Pack, or equipped). Returns true when the record changed.
+export function clearUniqueFresh(save, items) {
+  const r = uniqueRecord(save); if (!r || !r.fresh.length) return false;
+  const drop = new Set((Array.isArray(items) ? items : [items]).map((q) => (typeof q === "string" ? q : uniqueKey(q))));
+  const next = r.fresh.filter((k) => !drop.has(k)); if (next.length === r.fresh.length) return false;
+  r.fresh = next; return true;
 }
 export function setSalvageYield(save, mode) {
   if (!SALVAGE_YIELD.modes.includes(mode)) return { ok: false, message: "Salvage cannot yield that." };

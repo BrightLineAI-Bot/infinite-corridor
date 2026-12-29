@@ -1,25 +1,28 @@
-import { mealLure } from "./meals.js?v=r1520-254ae3001582";
-import { ensureDragonLava } from "./crimson-dragon.js?v=r1520-254ae3001582";
-import { ensureFarQuests, farDistance, FAR_REALMS } from "./far-realms.js?v=r1520-254ae3001582";
-import { ASTRAL_PROFILE } from "./astral-worm.js?v=r1520-254ae3001582";
-import { PACHY_PROFILE, PACHY_KIND } from "./pachy.js?v=r1520-254ae3001582";
-import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.js?v=r1520-254ae3001582";
-import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.js?v=r1520-254ae3001582";
-import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.js?v=r1520-254ae3001582";
-import { SUN_PROFILE, SUN_KIND } from "./sun-titan.js?v=r1520-254ae3001582";
-import { MIMIC_PROFILE, MIMIC_KIND } from "./mimic-eye.js?v=r1520-254ae3001582";
-import { SKY_WHALE_PROFILE, SKY_WHALE_APERTURE } from "./sky-whale.js?v=r1520-254ae3001582"; // Thunderbelly (Tim, 2026-12-18)
-import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.js?v=r1520-254ae3001582"; // the Aeromantle (Tim, 2026-12-18)
-import { UNFOLDER_PROFILE, UNFOLDER_APERTURE, UNFOLDER_POOL } from "./unfolder.js?v=r1520-254ae3001582"; // the Unfolder (Tim, 2026-12-26)
-import { BELFRY_PROFILE, BELFRY_APERTURE, BELFRY_POOL } from "./belfry.js?v=r1520-254ae3001582"; // the Wandering Belfry (2026-12-27; the catalogue's W1)
-import { GNOMON_PROFILE, GNOMON_APERTURE, GNOMON_POOL } from "./gnomon.js?v=r1520-254ae3001582"; // the Gnomon (2026-12-28; the catalogue's W7)
-import { KEEL_PROFILE, KEEL_APERTURE, KEEL_POOL } from "./lodestar-keel.js?v=r1520-254ae3001582"; // the Lodestar Keel (2026-12-28; the catalogue's W6)
-import { skylandSection } from "./skylands.js?v=r1520-254ae3001582";
-import { ERRATA_PROFILE, ERRATA_APERTURE, ERRATA_POOL } from "./errata.js?v=r1520-254ae3001582"; // the Errata (2026-12-28; the catalogue's W3)
-import { hamletSection } from "./settlements.js?v=r1520-254ae3001582";
-import { pentagonCentre, pentagonAt } from "./pentagon.js?v=r1520-254ae3001582";
-import { STORMWHEEL_PROFILE, STORMWHEEL_APERTURE, STORMWHEEL_POOL } from "./stormwheel.js?v=r1520-254ae3001582"; // the Stormwheel (2026-12-28; the catalogue's W2)
-import { SIDELONG_PROFILE, SIDELONG_APERTURE, SIDELONG_POOL } from "./sidelong.js?v=r1520-254ae3001582"; // the Sidelong (2026-12-28; the catalogue's W5)
+import { mealLure } from "./meals.js?v=r1527-8d2eab02c0ab";
+import { ensureDragonLava } from "./crimson-dragon.js?v=r1527-8d2eab02c0ab";
+import { ensureFarQuests, farDistance, FAR_REALMS } from "./far-realms.js?v=r1527-8d2eab02c0ab";
+import { ASTRAL_PROFILE } from "./astral-worm.js?v=r1527-8d2eab02c0ab";
+import { PACHY_PROFILE, PACHY_KIND } from "./pachy.js?v=r1527-8d2eab02c0ab";
+import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.js?v=r1527-8d2eab02c0ab";
+import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.js?v=r1527-8d2eab02c0ab";
+import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.js?v=r1527-8d2eab02c0ab";
+import { SUN_PROFILE, SUN_KIND } from "./sun-titan.js?v=r1527-8d2eab02c0ab";
+import { MIMIC_PROFILE, MIMIC_KIND } from "./mimic-eye.js?v=r1527-8d2eab02c0ab";
+import { SKY_WHALE_PROFILE, SKY_WHALE_APERTURE } from "./sky-whale.js?v=r1527-8d2eab02c0ab"; // Thunderbelly (Tim, 2026-12-18)
+import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.js?v=r1527-8d2eab02c0ab"; // the Aeromantle (Tim, 2026-12-18)
+import { UNFOLDER_PROFILE, UNFOLDER_APERTURE, UNFOLDER_POOL } from "./unfolder.js?v=r1527-8d2eab02c0ab"; // the Unfolder (Tim, 2026-12-26)
+import { BELFRY_PROFILE, BELFRY_APERTURE, BELFRY_POOL } from "./belfry.js?v=r1527-8d2eab02c0ab"; // the Wandering Belfry (2026-12-27; the catalogue's W1)
+import { GNOMON_PROFILE, GNOMON_APERTURE, GNOMON_POOL } from "./gnomon.js?v=r1527-8d2eab02c0ab"; // the Gnomon (2026-12-28; the catalogue's W7)
+import { KEEL_PROFILE, KEEL_APERTURE, KEEL_POOL } from "./lodestar-keel.js?v=r1527-8d2eab02c0ab"; // the Lodestar Keel (2026-12-28; the catalogue's W6)
+import { skylandSection } from "./skylands.js?v=r1527-8d2eab02c0ab";
+import { ERRATA_PROFILE, ERRATA_APERTURE, ERRATA_POOL } from "./errata.js?v=r1527-8d2eab02c0ab"; // the Errata (2026-12-28; the catalogue's W3)
+import { hamletSection } from "./settlements.js?v=r1527-8d2eab02c0ab";
+import { pentagonCentre, pentagonAt } from "./pentagon.js?v=r1527-8d2eab02c0ab";
+import { STORMWHEEL_PROFILE, STORMWHEEL_APERTURE, STORMWHEEL_POOL } from "./stormwheel.js?v=r1527-8d2eab02c0ab"; // the Stormwheel (2026-12-28; the catalogue's W2)
+import { SIDELONG_PROFILE, SIDELONG_APERTURE, SIDELONG_POOL } from "./sidelong.js?v=r1527-8d2eab02c0ab"; // the Sidelong (2026-12-28; the catalogue's W5)
+import { GNASH_KIND, GNASH_PROFILE, GNASH_POOL } from "./gnashmane.js?v=r1527-8d2eab02c0ab"; // Gnashmane (Tim, 2026-12-29; POOL version 5)
+import { LYNX_PROFILE, LYNX_APERTURE, LYNX_POOL } from "./lumen-lynx.js?v=r1527-8d2eab02c0ab"; // Lumenlynx (2026-12-29)
+import { KAIJU_PROFILE, KAIJU_APERTURE, KAIJU_POOL } from "./kaiju.js?v=r1527-8d2eab02c0ab"; // the Joka (2026-12-29; world-beast id `kaiju`)
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -27,10 +30,10 @@ import { SIDELONG_PROFILE, SIDELONG_APERTURE, SIDELONG_POOL } from "./sidelong.j
 // cooldown counted in sections entered a new hunt can begin somewhere else. (2026-11-18, Tim: the 15-minute engagement window,
 // BEAST_ENGAGEMENT below, is now the only limit: deaths no longer end a hunt, and the per-beast `tries` are gone.) Its health and blows are tuned to the
 // Wayfarer's power. The creature itself (body, attacks, brain) is a Monster Pack entry; this module holds only the hunt.
-import { hashSeed, byHash } from "./random.js?v=r1520-254ae3001582";
-import { LETHAL_KINDS, canStep, sectionRegion, castleSection, biomeFor } from "./landscape.js?v=r1520-254ae3001582";
-import { sectionExits, apertureTier } from "./world.js?v=r1520-254ae3001582";
-import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1520-254ae3001582";
+import { hashSeed, byHash } from "./random.js?v=r1527-8d2eab02c0ab";
+import { LETHAL_KINDS, canStep, sectionRegion, castleSection, biomeFor } from "./landscape.js?v=r1527-8d2eab02c0ab";
+import { sectionExits, apertureTier } from "./world.js?v=r1527-8d2eab02c0ab";
+import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1527-8d2eab02c0ab";
 
 // One row per beast. `kind` is its MONSTER_PACK id. Balance lives here.
 export const WORLD_BEASTS = {
@@ -323,6 +326,25 @@ export const WORLD_BEASTS = {
   stormwheel: STORMWHEEL_PROFILE,
   // The Sidelong (sidelong.ts): at home on the Stalker's ground (the Blight Mire, the Sunken Fen) and the deep woods; it fades home to the Blight Mire.
   sidelong: SIDELONG_PROFILE,
+  // The new kin of POOL version 5 (Tim, 2026-12-29; NEW_BEAST_KIN below): each chance 0, a joined member (POOL_JOIN) from version 5 only.
+  // Gnashmane (gnashmane.ts): a red lion-bodied cat with a long bony snout; at home on the savanna, the Painted Hills and the Oasis
+  // Ergs; it walks home to a canyon and is never seen passing. One of the Questing Beast's outriders; it hunts beside the Stalker.
+  gnashmane: {
+    kind: GNASH_KIND, name: GNASH_PROFILE.name, chance: 0, minDepth: 6, cooldownSlain: 26, cooldownEscaped: 30,
+    hitsToKill: GNASH_PROFILE.hitsToKill, hpPerLevel: GNASH_PROFILE.hpPerLevel, damageShare: GNASH_PROFILE.damageShare, speed: GNASH_PROFILE.speed, attackGap: GNASH_PROFILE.attackGap, staggerResistance: GNASH_PROFILE.staggerResistance, rewardMarks: 215, rewardPerLevel: 21,
+    home: "canyon", retreatMoves: "walk",
+    flee: "Gnashmane snaps its long jaws at you one last time, turns, and lopes off toward the canyons, its mane flattening as it goes.",
+    homeLine: "Gnashmane slides down into the canyon on its belly like a crocodile into a river, and is gone among the rocks.",
+    arrive: "The grass here is flattened in long side-to-side furrows, and there are bones about, cracked open and licked clean. Something red raises a heavy mane out of the grass and opens a long pale snout full of crossing teeth. Gnashmane is here, and it is hungry.",
+    slain: "Gnashmane sinks down, its jaws working at nothing; its quills settle flat, one by one, and it lies still.",
+    gone: "Gnashmane has eaten its fill of you. It lopes away along the Questing Beast's old trail; somewhere else, something will be torn open.",
+  },
+  // Lumenlynx (lumen-lynx.ts; Tim, 2026-12-29): a joined member of POOL version 5, at home in the lunar, frost and crystal lands and
+  // the alien biome; the Questing Beast's outrider. It streaks home over the ground to the high peaks.
+  lumenLynx: LYNX_PROFILE,
+  // The Joka (kaiju.ts; Tim, 2026-12-29): a joined member of POOL version 5 (POOL_JOIN below), chance 0, never passing. At home on
+  // the ash lands and the coasts; it walks home to the ash lands through everything.
+  kaiju: KAIJU_PROFILE,
 };
 export const WORLD_BEAST_IDS = Object.keys(WORLD_BEASTS);
 // The dinosaurs' roaming (Tim, 2026-11-28: "make the dinosaurs incredibly rare in the inner ring, and then in the far out they can be
@@ -378,7 +400,7 @@ export const isDinoRoamer = (id) => DINO_ROAMING.kinds.includes(id);
 // tests/world-bosses-pool.test.ts); on version 4 every section none of them takes goes to the very beast version 3 gave it (they never
 // count in the dinosaurs' mean boost). A save on version 2 or 3 moves up as it is normalised (`upgrade`); claims already made,
 // retreats, cooldowns, hunts and the met and slain records are kept.
-export const POOL = { version: 4, rolls: 1 /* the rolls' hash namespace, version 1's in every version */, busyShare: .5, busyFrom: 8, resolution: 1e6, weight: { dinoInner: DINO_ROAMING.inner },
+export const POOL = { version: 5 /* version 5 (2026-12-29): the new kin (NEW_BEAST_KIN) join as POOL_JOIN members from 5 */, rolls: 1 /* the rolls' hash namespace, version 1's in every version */, busyShare: .5, busyFrom: 8, resolution: 1e6, weight: { dinoInner: DINO_ROAMING.inner },
   rotation: { from: 2, perSections: 400, maxBoost: 3, unmetBoost: 3 }, upgrade: { from: 2 },
   roam: { from: 3, weight: 1, home: { unfolder: 1.5, belfry: 1.5 } } };
 // save.beastRotation: { v, sections, lastMet: { [beast id]: sections at its last hunt's end } } (additive at schema 14; unknown fields kept).
@@ -457,14 +479,44 @@ export function poolClaim(save, rx, ry, free, ground = () => true, v = poolVersi
 // `reach`: a section within that many sections of its ground counts as home too ("on and near"): one for the compact grounds (the Dune
 // Sea and the ash lands, the fens and the deep woods); none for the Keel's and the Stormwheel's, already wide scatters of patches (isles,
 // sky stairs and tree country; peaks, coast and plains), where a margin would make half the world home, nor for the Errata's, whose
-// row reaches out from a keep itself. The expected meetings per 1000 sections are tests/world-bosses-pool.test.js?v=r1520-254ae3001582's.
+// row reaches out from a keep itself. The expected meetings per 1000 sections are tests/world-bosses-pool.test.js?v=r1527-8d2eab02c0ab's.
 export const POOL_JOIN = Object.freeze({
   gnomon: Object.freeze({ from: 4, home: 4, elsewhere: .5, reach: 1, ground: GNOMON_POOL }),
   lodestarKeel: Object.freeze({ from: 4, home: 4, elsewhere: .5, reach: 0, ground: KEEL_POOL }),
   errata: Object.freeze({ from: 4, home: 4, elsewhere: .5, reach: 0, ground: ERRATA_POOL }),
   stormwheel: Object.freeze({ from: 4, home: 4, elsewhere: .5, reach: 0, ground: STORMWHEEL_POOL }),
   sidelong: Object.freeze({ from: 4, home: 4, elsewhere: .5, reach: 1, ground: SIDELONG_POOL }),
+  // POOL version 5 (2026-12-29): the new kin, as the world bosses join (their own hashed roll, by replacement), only from version 5, so
+  // version 4 claims exactly as release 1520 did. Gnashmane: a full world beast, heavier at home (the savanna, the Painted Hills, the
+  // Oasis Ergs, and the sections beside them) than elsewhere.
+  gnashmane: Object.freeze({ from: 5, home: 3, elsewhere: .6, reach: 1, ground: GNASH_POOL }),
+  lumenLynx: Object.freeze({ from: 5, home: 4, elsewhere: .5, reach: 0, ground: LYNX_POOL }), // Lumenlynx (2026-12-29): the lunar, frost and crystal lands and the alien biome
+  kaiju: Object.freeze({ from: 5, home: 4, elsewhere: .5, reach: 1, ground: KAIJU_POOL }), // the Joka (POOL version 5): the ash lands and the coasts, and a section round them
 });
+// The new kin (Tim, 2026-12-29): three world beasts that answer one another's fights (each its own module's join: gnashmane.ts GNASH_JOIN
+// for Gnashmane). The shared marker on a joiner is `kinJoinOf` (its prey's id). The two cats (Lumenlynx and Gnashmane) are
+// also the Questing Beast's outriders and hunt alongside the Stalker; the third joins its kin only.
+export const NEW_BEAST_KIN = Object.freeze(["lumenLynx", "gnashmane", "kaiju"]);
+// The two cats, the Questing Beast's outriders (Lumenlynx's join, lumen-lynx-join.ts, reads it; Gnashmane's keeps its own rule).
+export const NEW_BEAST_OUTRIDERS = Object.freeze(["lumenLynx", "gnashmane"]);
+// A kin joiner she fells (Tim, 2026-12-29: "a joiner that she kills now gives a reward"): the same credit as its own hunt's fall, once a
+// body. The kill is counted as any (bestiary-lore.ts noteCodexKill: research, Beastmaster, the Forge's kill gates); game.ts kinJoinerReward
+// adds its Echo (once, as a first fall's) and its boss material (boss-skins.ts bossMaterialDrop `joiner`); this pays `bounty` of its
+// world-beast bounty (half: the fight was another beast's hunt) and keeps the ledger. Its own hunt is untouched (no cycle, no cooldown,
+// no slain count): it was never on it. The ledger (save.worldBeasts[id].kinPaid, the last `ledger` joiner ids, and `kinSlain`, a count;
+// additive, written only once one falls, normalised in ensureWorldBeasts) and the body's own `kinPaid` mean a body is never paid twice,
+// whatever reload or rejoin follows.
+export const KIN_REWARD = Object.freeze({ bounty: .5, ledger: 8 });
+export function kinJoinerSpoils(save, e) {
+  const id = e?.kind; if (!save || !e?.kinJoinOf || !NEW_BEAST_KIN.includes(id) || !WORLD_BEASTS[id] || e.summonedBy || e.illusion || e.caught || e.kinPaid) return null;
+  ensureWorldBeasts(save, false); const q = save.worldBeasts[id], key = String(e.id || ""); if (!q || !key) return null;
+  if (Array.isArray(q.kinPaid) && q.kinPaid.includes(key)) { e.kinPaid = true; return null; }
+  e.kinPaid = true; const paid = Array.isArray(q.kinPaid) ? q.kinPaid : (q.kinPaid = []); paid.push(key); while (paid.length > KIN_REWARD.ledger) paid.shift();
+  q.kinSlain = Math.max(0, Math.floor(Number(q.kinSlain) || 0)) + 1;
+  const B = WORLD_BEASTS[id], marks = Math.max(0, Math.round((B.rewardMarks + B.rewardPerLevel * (Number(save.level) || 1)) * KIN_REWARD.bounty));
+  save.currency = (Number(save.currency) || 0) + marks;
+  return { id, name: B.name, marks };
+}
 export const POOL_JOIN_IDS = Object.freeze(Object.keys(POOL_JOIN));
 export function poolJoinRoll(save, id, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-join:v${POOL_JOIN[id].ground.version}:${id}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
 // Its weight at section (rx, ry): `home` on or near its home ground, else `elsewhere`. Pure.
@@ -913,7 +965,7 @@ export function pursuitSpawn(save, id, map, rx, ry, dx, dy) {
 // large creatures shouldn't be trapped on small islands"). Flood the section over the ground the beast can stand on or
 // cross in its retreat (retreatPassable for its retreatMoves). A region is sound when it reaches a section edge (a way
 // out) and holds at least PLACEMENT.minRegion tiles (PLACEMENT.big for the large beasts). Returns { ok: Uint8Array(1024) }.
-export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel"] };
+export const PLACEMENT = { minRegion: 40, big: 120, bigBeasts: ["mountainTurtle", "morphingBlob", "tremorWorm", "lightningGiant", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser", "wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "gnashmane", "kaiju"] };
 export function placementRegions(map, here) {
   const tiles = map?.tiles || [], B = WORLD_BEASTS[here], mode = B?.retreatMoves || "walk", need = PLACEMENT.bigBeasts.includes(here) ? PLACEMENT.big : PLACEMENT.minRegion;
   const pass = (t) => !!t && (beastGround(here, t) || retreatPassable(t, mode)), label = new Int32Array(1024).fill(-1), ok = new Uint8Array(1024);
@@ -956,6 +1008,8 @@ export function ensureWorldBeasts(save, normalizeScarHistory = true) {
     if (a && foughtUnengaged(a)) a.engagedAt = Math.max(0, Number(save.playSeconds) || 0); // unstuck (2026-12-26): a hunt fought before its window began starts it now
     all[id] = { ...q, cycle: Math.max(0, Math.floor(Number(q.cycle) || 0)), cooldown: Math.max(0, Math.floor(Number(q.cooldown) || 0)), active: a, slain: Math.max(0, Math.floor(Number(q.slain) || 0)), escaped: Math.max(0, Math.floor(Number(q.escaped) || 0)), ...(q.spoils === true ? { spoils: true } : {}) }; // spoils (release 263): its first-kill Sigil and Echo were given
     if (all[id].spoils !== true) delete all[id].spoils; // release 736 (review S7): the entry keeps fields from a newer release
+    { const r = all[id]; if (r.kinPaid !== undefined) { const k = Array.isArray(r.kinPaid) ? r.kinPaid.filter((v) => typeof v === "string" && v.length > 0 && v.length <= 160).slice(-KIN_REWARD.ledger) : []; if (k.length) r.kinPaid = k; else delete r.kinPaid; }
+      if (r.kinSlain !== undefined) { const n = Math.max(0, Math.floor(Number(r.kinSlain) || 0)); if (n) r.kinSlain = n; else delete r.kinSlain; } } // the kin joiners she felled (kinJoinerSpoils): written only once one is
     { const c = q.woundsCarry, f = Number(c?.share), u = Number(c?.until); if (c !== undefined) { if (f > 0 && f < 1 && Number.isFinite(u)) all[id].woundsCarry = { share: f, until: u }; else delete all[id].woundsCarry; } } // kept wounds (2026-11-30): a claim's carried wounds
   }
   save.worldBeasts = all; ensureBeastGap(save); ensureBeastRotation(save); // the rotation (POOL version 2)
@@ -996,7 +1050,7 @@ function fleeSpawn(save, here, rx, ry) {
 // rollout... the void walker... at any level starting at aperture 3... and the crystal... at aperture 8, you can see the
 // questing beast"). The Aperture tier (items.ts APERTURE_BANDS; tier 3 is the Resonant band) a new meeting needs. A beast
 // already met (active, retreating or tracked) is never withdrawn by this.
-export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */, machineQueen: 8 /* the Machine Queen, as the Crimson Tyrant */, kingCobra: 8 /* the King Cobra, as the Machine Queen */, sunTitan: 8 /* the Sun Titan, as the King Cobra */, mimicEye: 8 /* the Mimic Eye, as the King Cobra */, skyWhale: SKY_WHALE_APERTURE /* Thunderbelly, as the Lightning Giant */, greatOctopus: 3 /* the Aeromantle: the Foundry Bailiffs' class, at the Stalker's tier (stalker.ts STALKER.unlockTier) */, unfolder: UNFOLDER_APERTURE /* the Unfolder: the Machine Queen's */, belfry: BELFRY_APERTURE /* the Wandering Belfry: the Astral Worm's tier */, gnomon: GNOMON_APERTURE /* the Gnomon (2026-12-28): the catalogue's tier 8 */, lodestarKeel: KEEL_APERTURE /* the Lodestar Keel (2026-12-28): the catalogue's tier 8 */, errata: ERRATA_APERTURE /* the Errata (2026-12-28): the catalogue's tier 8 */, stormwheel: STORMWHEEL_APERTURE /* the Stormwheel (2026-12-28): the catalogue's tier 7 */, sidelong: SIDELONG_APERTURE /* the Sidelong (2026-12-28): the catalogue's tier 7 */ };
+export const BEAST_APERTURE = { mountainTurtle: 3, voidWalker: 3, psychicCrystal: 3, morphingBlob: 4, lightningGiant: 5, astralWorm: 6, briarStag: 6, ashenMoth: 7, crimsonTyrant: 8, doomChaser: 8, nanobotKnight: 7, tremorWorm: 7, questingBeast: 8, wildStego: 5, spinoRex: 6, earthApato: 14 /* Tim, 2026-11-25: Infinite IV (was 6); one already claiming a section keeps it */, pachy: 6 /* the Pachydomus, as the Spinosaurus */, ankylo: 6 /* the Ancient Ankylosaurus, as the Pachydomus */, machineQueen: 8 /* the Machine Queen, as the Crimson Tyrant */, kingCobra: 8 /* the King Cobra, as the Machine Queen */, sunTitan: 8 /* the Sun Titan, as the King Cobra */, mimicEye: 8 /* the Mimic Eye, as the King Cobra */, skyWhale: SKY_WHALE_APERTURE /* Thunderbelly, as the Lightning Giant */, greatOctopus: 3 /* the Aeromantle: the Foundry Bailiffs' class, at the Stalker's tier (stalker.ts STALKER.unlockTier) */, unfolder: UNFOLDER_APERTURE /* the Unfolder: the Machine Queen's */, belfry: BELFRY_APERTURE /* the Wandering Belfry: the Astral Worm's tier */, gnomon: GNOMON_APERTURE /* the Gnomon (2026-12-28): the catalogue's tier 8 */, lodestarKeel: KEEL_APERTURE /* the Lodestar Keel (2026-12-28): the catalogue's tier 8 */, errata: ERRATA_APERTURE /* the Errata (2026-12-28): the catalogue's tier 8 */, stormwheel: STORMWHEEL_APERTURE /* the Stormwheel (2026-12-28): the catalogue's tier 7 */, sidelong: SIDELONG_APERTURE /* the Sidelong (2026-12-28): the catalogue's tier 7 */, gnashmane: 6 /* Gnashmane (2026-12-29): the Spinosaurus's tier */, kaiju: KAIJU_APERTURE /* the Joka (2026-12-29): the Sidelong's tier */, lumenLynx: LYNX_APERTURE /* Lumenlynx (2026-12-29): the Briar Stag's tier */ };
 export const beastUnlocked = (save, id) => apertureTier(save?.perception?.aperture || 0) >= (BEAST_APERTURE[id] ?? 0);
 // Release 567 (Tim: "I have never... seen the tremor worm yet"): a beast held its section until it was killed or had beaten
 // the Wayfarer, so one that claimed a section the Wayfarer only passed through waited there for good, and never met them
@@ -1062,7 +1116,7 @@ export function worldBeastFor(save, map, rx, ry) {
 // - only a beast that is free: not holding, hunting or retreating anywhere, and not cooling down after its last hunt (it cannot be
 //   seen in two places, nor walk by just after it died).
 // Which beast, which way and whether one passes are still fixed by the seed, the section and the explored count.
-export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "sidelong"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
+export const PASSING = { chance: .02, minDepth: 6, speed: 1.7, ready: true, once: true, not: ["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "sidelong", "lumenLynx", "gnashmane", "kaiju"] }; // `not`: beasts never seen passing (the Wild Stegosaurus: so every passer an existing journey would see is the one it saw)
 export function passingBeastFor(save, map, rx, ry, explored = 0) {
   if (!map || map.settlement || map.tiles?.length !== 1024 || Math.abs(rx) + Math.abs(ry) < PASSING.minDepth) return null;
   if (PASSING.ready && !encounterReady(save) || PASSING.once && ensureBeastGap(save).passed) return null; // sightings (2026-11-11)
@@ -1082,7 +1136,7 @@ export function passingSeen(save) { if (PASSING.once) ensureBeastGap(save).passe
 
 // Provisional follow-on balance: level is a strength floor, never a spawn gate.
 export const BEAST_BASELINE = { level: 8, starterHit: 16, starterHp: 102, starterGuard: .025, damageFloor: 60, questingDominance: 1.15 };
-export { BEAST_GUARD_HOLD } from "./stages.js?v=r1520-254ae3001582"; // balance pack: the held guard follows the live reduction above the old cap (stages.ts)
+export { BEAST_GUARD_HOLD } from "./stages.js?v=r1527-8d2eab02c0ab"; // balance pack: the held guard follows the live reduction above the old cap (stages.ts)
 export function beastTuningReference(save, stats = {}) { return stageOneBeastReference(save, liveBeastReference(save, stats)); }
 // The Wayfarer as they stand, before any Stage 1 hold (release 331: also what a Listener kill catches the beasts up to).
 export function liveBeastReference(save, stats = {}) {

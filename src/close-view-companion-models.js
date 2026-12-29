@@ -1,12 +1,12 @@
 // Data-only native geometry for Close View-visible companions and wandering speakers.
 // Admission, actor routing and lifecycle clocks remain with their existing production producers.
-import { ellipsoid, verticalLoft, curvedTube, membrane, part, block, MESH_FLOATS } from './close-view-mesh.js?v=r1520-254ae3001582';
-import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.js?v=r1520-254ae3001582';
-import { FORGE_MOUNT_MODELS } from './forge-mounts-view.js?v=r1520-254ae3001582'; // the Boss Forge's mounts (2026-12-29): the Hodback and the Little Keel under the rider
-import { NIMBUS_MODELS } from './nimbus-view.js?v=r1520-254ae3001582'; // the Nimbus (2026-12-18): the cloud she rides
-import { CLOUD_MODELS } from './cloudfront-view.js?v=r1520-254ae3001582'; // the Cloudfront (2026-12-04): its clouds, bolts, arcs, rain, wave and clap
-import { GOURD_MODELS } from './benders-gourd-view.js?v=r1520-254ae3001582'; // the Bender's Gourd (2026-12-08): slung on her back, its framed writing
-import { CLOSE_ARM_FRAMES as SENTINEL_ARM_FRAMES } from './sentinel-rig.js?v=r1520-254ae3001582'; // the Sentinel Rig's authored arm angles // the whip's S (its steps' curl and its reach) and its Close View motion
+import { ellipsoid, verticalLoft, curvedTube, membrane, part, block, MESH_FLOATS } from './close-view-mesh.js?v=r1527-8d2eab02c0ab';
+import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.js?v=r1527-8d2eab02c0ab';
+import { FORGE_MOUNT_MODELS } from './forge-mounts-view.js?v=r1527-8d2eab02c0ab'; // the Boss Forge's mounts (2026-12-29): the Hodback and the Little Keel under the rider
+import { NIMBUS_MODELS } from './nimbus-view.js?v=r1527-8d2eab02c0ab'; // the Nimbus (2026-12-18): the cloud she rides
+import { CLOUD_MODELS } from './cloudfront-view.js?v=r1527-8d2eab02c0ab'; // the Cloudfront (2026-12-04): its clouds, bolts, arcs, rain, wave and clap
+import { GOURD_MODELS } from './benders-gourd-view.js?v=r1527-8d2eab02c0ab'; // the Bender's Gourd (2026-12-08): slung on her back, its framed writing
+import { CLOSE_ARM_FRAMES as SENTINEL_ARM_FRAMES } from './sentinel-rig.js?v=r1527-8d2eab02c0ab'; // the Sentinel Rig's authored arm angles // the whip's S (its steps' curl and its reach) and its Close View motion
 
 const E6=ellipsoid(6,2),E8=ellipsoid(8,3);
 const tube=(points,color,swing,px,pz,sides=4)=>part(curvedTube(points,sides),0,0,0,1,1,1,color,swing,px,pz);

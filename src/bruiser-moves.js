@@ -10,9 +10,9 @@
 // The pose contract the art reads (bruiser-rig.ts; never timing): e.bruPose (the move's pose or null), e.bruK (0 .. 1 through it),
 // e.bruHeading { x, y }, e.bruWalk (tiles walked), e.bruAim (0 .. 1: its gun raised), e.bruAir (tiles up: the cleave's leap),
 // e.bruHolding, e.bruLift (0 .. 1: the Wayfarer lifted), e.bruFx (pools; its clock drives the lights).
-import { hashSeed } from "./random.js?v=r1520-254ae3001582";
-import { BRUISER, BRUISERS, BRUISER_ATTACKS, BRUISER_GRABS, BRUISER_EMPOWERED, TURRET_KIND, TURRET_MOVES, isBruiser, isBruiserTurret, tuneTurret } from "./bruisers.js?v=r1520-254ae3001582";
-import { boardOf, squadFrame, squadAllows, squadGapScale, grenadeSpot, allyInLine, roleOf } from "./bruiser-squad.js?v=r1520-254ae3001582";
+import { hashSeed } from "./random.js?v=r1527-8d2eab02c0ab";
+import { BRUISER, BRUISERS, BRUISER_ATTACKS, BRUISER_GRABS, BRUISER_EMPOWERED, TURRET_KIND, TURRET_MOVES, isBruiser, isBruiserTurret, tuneTurret } from "./bruisers.js?v=r1527-8d2eab02c0ab";
+import { boardOf, squadFrame, squadAllows, squadGapScale, grenadeSpot, allyInLine, roleOf } from "./bruiser-squad.js?v=r1527-8d2eab02c0ab";
 
 const TAU = Math.PI * 2;
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -87,7 +87,7 @@ export function bruiserFrame(e, s, w) {
   if (w.held?.(e) && (e.dead || !(w.player.hp > 0) || (!grabbing && !relayHolder))) letGo(e, s, w); // never held without its grab or the relay
   else if (grabbing && w.held && !w.held(e)) letGo(e, s, w); // the hold gone (she fell, the game let her go): its blows stop
   if (b.holder === e && !grabbing) b.holder = null;
-  if (e.dead) { if (e.bruHolding) letGo(e, s, w); if (b.relay && (b.relay.holder === e || b.relay.swatter === e || b.relay.catchers.includes(e))) relayEnd(b, w, "death"); clearBruPools(e); e.bruAir = 0; return true; }
+  if (e.dead) { if (e.bruHolding) letGo(e, s, w); if (b.relay && (b.relay.holder === e || b.relay.swatter === e || b.relay.catchers.includes(e))) relayEnd(b, w, "death"); clearBruPools(e); clearBruEmp(e); e.bruAir = 0; return true; } // (an empowered one's trail and ball go with it)
   if (b.relayTick !== w.now) { b.relayTick = w.now; if (b.relay) relayTick(b, w); }
   tickWalk(e, F); tickPools(e, w, F, b); if (e.bruEmpowered) empTick(e, s, w); // the empowered Bailiffs: their trail, their ball
   if (!grabbing && e.bruHolding) e.bruHolding = false;
@@ -122,10 +122,12 @@ function turretFrame(e, s, w, F, b) {
   e.bruLife = (Number(e.bruLife) || BRUISER.turret.life) - w.dt;
   if (e.dead) { clearBruPools(e); return true; }
   if (e.bruLife <= 0 || b.alive === 0) { endTurret(e, w, b.alive === 0 ? null : BRUISER.text.turretDown); return true; } // its time, or its trio gone
+  if (e.bruOwner && !ownerStands(e, w)) { endTurret(e, w, null); return true; } // an empowered Bailiff's own sentry goes with it (death cleanup, 2026-12-29)
   tickPools(e, w, F, b);
   if (!e.bruHeading) bruFace(e, w.player.x - e.x, w.player.y - e.y);
   e.speedMultiplier = 0; return false;
 }
+function ownerStands(e, w) { for (const q of w.enemies || []) if (q.id === e.bruOwner) return !q.dead && q.hp > 0; return false; }
 export function endTurret(q, w = null, text = null) { if (!q || q.dead) return; q.hp = 0; q.dead = true; q.noRewards = true; q.rewarded = true; q.bruGone = true; clearBruPools(q); if (text) w?.say?.(text); const b = boardOf(q); if (b && b.turret === q) b.turret = null; }
 
 // ---------------------------------------------------------------- the grab (mash-out only, no prompt)
@@ -459,6 +461,8 @@ export function empState(e) {
   return e.bruEmp;
 }
 // Sentries standing: its own (owner given) or every empowered one in play, against BRUISER_EMPOWERED.turret.
+// Off at once (its death, monster-pack.ts sweepFoeFx): its burning trail and its ball, wherever it was.
+export function clearBruEmp(e) { const st = e?.bruEmp; if (!st) return; if (Array.isArray(st.trail)) for (const q of st.trail) if (q) q.on = false; if (st.ball) st.ball.stage = ""; }
 export function empTurrets(enemies, owner = null) { let n = 0; for (const q of enemies || []) if (isBruiserTurret(q) && q.bruEmpowered && !q.dead && q.hp > 0 && (!owner || q.bruOwner === owner.id)) n++; return n; }
 function empTurretRoom(e, w) { const T = BRUISER_EMPOWERED.turret; return (Number(empState(e).clock) || 0) >= (Number(e.bruTurretAt) || 0) && empTurrets(w.enemies, e) < T.perRobot && empTurrets(w.enemies) < T.cap; }
 function layTrail(e, x0, y0) { const st = empState(e); let q = null, old = null; for (const t of st.trail) { if (!t.on) { q = t; break; } if (!old || t.born < old.born) old = t; } q ||= old;

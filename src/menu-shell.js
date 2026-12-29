@@ -4,10 +4,10 @@
 // (placeEventBanner), and what several panels share: the ⓘ fold (infoFold), the spider's name and the material words. The hub's wiring (the tiles, the listeners, showModal), toHub, menuSubView and backPressed stay in main.ts,
 // which owns the pause state they change. The pure data is atlas-view.ts MENU_HUB. The other menu-*.ts modules import this one;
 // it imports none of them.
-import { MENU_HUB, questGroups, questTracked, hubLines, menuNew, markMenuSeen } from "./atlas-view.js?v=r1520-254ae3001582";
-import { getActiveSlot } from "./persistence.js?v=r1520-254ae3001582";
-import { pointsFree } from "./constellation.js?v=r1520-254ae3001582";
-// main.js?v=r1520-254ae3001582's own names, and the other menus', bound once by main.ts (bindMenuShell, just before the hub is wired), before any panel can open. They are
+import { MENU_HUB, questGroups, questTracked, hubLines, menuNew, markMenuSeen } from "./atlas-view.js?v=r1527-8d2eab02c0ab";
+import { getActiveSlot } from "./persistence.js?v=r1527-8d2eab02c0ab";
+import { pointsFree } from "./constellation.js?v=r1527-8d2eab02c0ab";
+// main.js?v=r1527-8d2eab02c0ab's own names, and the other menus', bound once by main.ts (bindMenuShell, just before the hub is wired), before any panel can open. They are
 // constants and functions; the few values that change after load are read through `live` (main.ts).
 let uiButton, panel, settings, $, save, pausePanel, questTrackedOther, sectionDialogs, menuScroll, toHub, live, noteError,
   openArcanum, questBoard, openWorld, openJournal, openOptions, openPackSection, questNews, persistSoon;
@@ -100,10 +100,11 @@ export function refreshHub(){
 }
 // ---------------------------------------------------------------- menus phase 7: the finishing pass (Tim, 2026-12-17)
 // A "new" dot: on a tab or a row, a small gold dot after its label (span.new-dot); on a hub tile, its class (has-new).
-export function newMark(el,on,cls=null){
+// `dot`: an extra class for the dot (first finds: "unique-new", orange; smithy.ts UNIQUE_FINDS).
+export function newMark(el,on,cls=null,dot=null){
   if(!el)return el;if(cls){el.classList.toggle(cls,!!on);return el}
   const had=el.querySelector(":scope > .new-dot");if(!on){had?.remove();return el}
-  if(!had){const d=document.createElement("span");d.className="new-dot";d.setAttribute("role","img");d.setAttribute("aria-label","new");el.append(d)}
+  if(!had){const d=document.createElement("span");d.className=dot?`new-dot ${dot}`:"new-dot";d.setAttribute("role","img");d.setAttribute("aria-label",dot?"new find":"new");el.append(d)}
   return el;
 }
 // Marks a kind as seen as its tab is shown (atlas-view.ts markMenuSeen) and saves soon when that changed the record.

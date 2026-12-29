@@ -10,19 +10,19 @@
 // Every move between floors keeps the floor left as it was (game.ts snapshotArea, under the floor's own state id), so a fight left and
 // come back to stands as it did: the general's health, the Glazier's walls and coat, the Concord's seam and one health, the Ligature's
 // anchors. A general, once felled, is recorded in the save and never laid again. Nothing here uses Math.random.
-import { createCombatant } from "./combat.js?v=r1520-254ae3001582";
-import { resetPackRuntime } from "./monster-pack.js?v=r1520-254ae3001582";
-import { journalOnce } from "./interactions.js?v=r1520-254ae3001582";
-import { setCompassChoice } from "./types.js?v=r1520-254ae3001582";
-import { hashSeed } from "./random.js?v=r1520-254ae3001582";
-import { homeworldCentre } from "./machine-homeworld.js?v=r1520-254ae3001582";
-import { CALCINE, ensureCalcine } from "./calcine.js?v=r1520-254ae3001582";
-import { SINTER } from "./sinter.js?v=r1520-254ae3001582";
-import { MITRE, MITRE_IDS, MITRE_KINDS, isMitreFoe, requiredDown, mitreBridge, courtKilns } from "./mitre.js?v=r1520-254ae3001582";
-import { MITRE_GENERALS, concordApply } from "./mitre-generals.js?v=r1520-254ae3001582";
-import { placeCrown, crownFoeDown, crownFolk, installCrownKit } from "./crown-finale-run.js?v=r1520-254ae3001582"; // phase 4b: the Crown
+import { createCombatant } from "./combat.js?v=r1527-8d2eab02c0ab";
+import { resetPackRuntime } from "./monster-pack.js?v=r1527-8d2eab02c0ab";
+import { journalOnce } from "./interactions.js?v=r1527-8d2eab02c0ab";
+import { setCompassChoice } from "./types.js?v=r1527-8d2eab02c0ab";
+import { hashSeed } from "./random.js?v=r1527-8d2eab02c0ab";
+import { homeworldCentre } from "./machine-homeworld.js?v=r1527-8d2eab02c0ab";
+import { CALCINE, ensureCalcine } from "./calcine.js?v=r1527-8d2eab02c0ab";
+import { SINTER } from "./sinter.js?v=r1527-8d2eab02c0ab";
+import { MITRE, MITRE_IDS, MITRE_KINDS, isMitreFoe, requiredDown, mitreBridge, courtKilns } from "./mitre.js?v=r1527-8d2eab02c0ab";
+import { MITRE_GENERALS, concordApply } from "./mitre-generals.js?v=r1527-8d2eab02c0ab";
+import { placeCrown, crownFoeDown, crownFolk, installCrownKit } from "./crown-finale-run.js?v=r1527-8d2eab02c0ab"; // phase 4b: the Crown
 
-let K = null; // calcine-run.js?v=r1520-254ae3001582's helpers: { ensureAI }
+let K = null; // calcine-run.js?v=r1527-8d2eab02c0ab's helpers: { ensureAI }
 export function installMitreKit(kit) { K = kit; installCrownKit(kit); }
 const W = 32, T = MITRE.text, N = MITRE.names, P = MITRE.points, G = MITRE.generals;
 const notice = (game, title, detail, kind = "quest") => (game.questNotices ||= []).push({ title, detail, kind });
