@@ -19,7 +19,7 @@ test('the three texts are in the game, in passages sized like the other recitati
     assert.ok(w.title && w.author && w.source, w.id);
     for (const p of w.passages) { assert.ok(p.length >= 50 || w.id === 'pascal', p); assert.ok(p.length <= 700, `${w.id}: ${p.length}`); assert.equal(new Set(w.passages).size, w.passages.length); }
   }
-  assert.match(TRIO_WORKS[0].passages[2], /Five hundred pages; forty lines to a page; fifty places to a line/);
+  assert.match(TRIO_WORKS[0].passages[3], /Five hundred pages; say forty lines to a page and fifty letters to a line/);
   assert.match(TRIO_WORKS[1].passages[1], /^I call our world Flatland/);
   assert.equal(TRIO_WORKS[2].passages[9], 'The eternal silence of these infinite spaces frightens me.');
   assert.equal(trioProgress(freshSave()).total, 33);
