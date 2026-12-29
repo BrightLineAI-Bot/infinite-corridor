@@ -1003,16 +1003,45 @@ export const ROUNDS = {
 //          `root.ms`), then not again on that foe for `root.cooldownMs`. Bosses are only slowed.
 //   peal   every hit staggers `stagger.s` more (to `stagger.cap` s of hit stun); a boss is never staggered: it is knocked back
 //          `knock.boss` tiles along the shot, at most once each `knock.cooldownMs`.
+// Phase 2 (2026-12-28):
+//   crease   `pierce` more foes a shot passes through (laid when it is fired, tagRound).
+//   sinew    every hit lays `cripple` more Cripple stacks (cripple.ts, its own caps by class).
+//   ballast  the shot deals `damage` (×1.15, laid when fired); an ordinary or elite foe is knocked `knock.tiles` along the shot,
+//            at most once each `knock.cooldownMs`; a boss is never pushed by it.
+//   sunglass every hit sets the foe burning for `burn.ms` at `burn.share` of the hit a second (Ignite's own share: glyphs.ts).
+//   rime     every hit slows (`slow`); a Soaked foe (cloudfront.ts) is frozen `freeze.ms` (held still, its hit stun at least as
+//            long), then not again on that foe for `freeze.cooldownMs`. Bosses are only slowed.
+//   leafcut  every hit arcs `arc.share` of what it took to the one nearest other foe within `arc.reach` tiles (a plain blow: it
+//            carries no round, so it never arcs again).
+//   void     a braced foe's guard (enemy-behaviour.ts, a blow from the front) turns `guard.pierce` less of the blow (50% → 35%).
+// `fire`: what tagRound lays on the shot when it is fired (before its pellets and copies, which carry it).
 export const ROUND_KINDS = Object.freeze({
   snare: Object.freeze({ id: "snare", name: "Snare Rounds", glyph: "≈", damage: 1,
     snare: Object.freeze({ slow: Object.freeze({ factor: .7, ms: 1500 }), root: Object.freeze({ hits: 3, windowMs: 3000, ms: 500, factor: .02, cooldownMs: 4000 }) }) }),
   peal: Object.freeze({ id: "peal", name: "Peal Rounds", glyph: "◎", damage: 1,
     peal: Object.freeze({ stagger: Object.freeze({ s: .12, cap: .4 }), knock: Object.freeze({ boss: .3, cooldownMs: 600 }) }) }),
+  crease: Object.freeze({ id: "crease", name: "Crease Rounds", glyph: "⌇", damage: 1, fire: Object.freeze({ pierce: 1 }) }),
+  sinew: Object.freeze({ id: "sinew", name: "Sinew Barbs", glyph: "ϟ", damage: 1, sinew: Object.freeze({ cripple: 1 }) }),
+  ballast: Object.freeze({ id: "ballast", name: "Ballast Rounds", glyph: "●", damage: 1.15, ballast: Object.freeze({ knock: Object.freeze({ tiles: .3, cooldownMs: 400 }) }) }),
+  sunglass: Object.freeze({ id: "sunglass", name: "Sunglass Rounds", glyph: "☼", damage: 1, sunglass: Object.freeze({ burn: Object.freeze({ ms: 2000, share: .25 }) }) }),
+  rime: Object.freeze({ id: "rime", name: "Rime Rounds", glyph: "❄", damage: 1,
+    rime: Object.freeze({ slow: Object.freeze({ factor: .75, ms: 1500 }), freeze: Object.freeze({ ms: 400, factor: .02, cooldownMs: 4000 }) }) }),
+  leafcut: Object.freeze({ id: "leafcut", name: "Leafcut Rounds", glyph: "❦", damage: 1, leafcut: Object.freeze({ arc: Object.freeze({ share: .3, reach: 3 }) }) }),
+  void: Object.freeze({ id: "void", name: "Void Rounds", glyph: "◌", damage: 1, void: Object.freeze({ guard: Object.freeze({ pierce: .15 }) }) }),
 });
 export const ROUND_KIND_IDS = Object.freeze(Object.keys(ROUND_KINDS));
+export const ROUND_DAMAGE_MAX = 1.15; // the guardrail: a special round never deals more than this (under an empowered round's 1.5)
 let roundSeq = 0; // one number a round fired (its pellets, Echo copies and clone copy share it); never saved
-// Tags a shot fired on special round `kind` (no-op for any other round).
-export function tagRound(shot, kind) { if (shot && ROUND_KINDS[kind]) { shot.round = kind; shot.roundSeq = roundSeq = (roundSeq + 1) % 1e9; } return shot; }
+// Tags a shot fired on special round `kind` (no-op for any other round), and lays what the kind does when fired: its damage
+// (a shot that carries one: the Orrery multiplies its own power by roundDamage instead) and Crease's pierce (a shot that counts
+// one). No allocation.
+export function tagRound(shot, kind) {
+  const K = ROUND_KINDS[kind]; if (!shot || !K) return shot;
+  shot.round = kind; shot.roundSeq = roundSeq = (roundSeq + 1) % 1e9;
+  const mul = roundDamage(kind); if (mul !== 1 && Number.isFinite(shot.damage)) shot.damage = Math.max(1, Math.round(shot.damage * mul));
+  if (K.fire?.pierce > 0 && typeof shot.pierce === "number") shot.pierce = Math.max(0, shot.pierce) + K.fire.pierce;
+  return shot;
+}
 // Special rounds of `kind` held.
 export const specialRounds = (save, kind) => { const sp = save?.rounds?.special; return sp && typeof sp === "object" ? whole(sp[kind]) : 0; };
 // The loaded kind while any of it is held, else null.
@@ -1057,7 +1086,7 @@ export function spendRound(save, echoes) {
   const cost = roundIronCost(echoes), iron = ironHeld(save); if (iron < cost) return null;
   save.materials.cinderIron = iron - cost; return "ordinary";
 }
-export const roundDamage = (kind) => kind === "empowered" ? ROUNDS.empowered.damage : Math.min(1.15, ROUND_KINDS[kind]?.damage ?? 1);
+export const roundDamage = (kind) => kind === "empowered" ? ROUNDS.empowered.damage : Math.min(ROUND_DAMAGE_MAX, ROUND_KINDS[kind]?.damage ?? 1);
 // The hook for any source of empowered rounds (finds here; the world caches' loot tables later). Returns the count now held.
 export function grantEmpoweredRounds(save, n) { const r = save.rounds && typeof save.rounds === "object" ? save.rounds : ensureRounds(save); r.empowered = whole(whole(r.empowered) + whole(n)); return r.empowered; }
 // How many empowered rounds the find `source` at `key` holds (0: none). Pure: the same journey seed and place answer the same.

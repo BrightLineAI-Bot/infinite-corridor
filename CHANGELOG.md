@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Release 1507: Boss Forge, phase 2. It adds:
+  - blade coatings: Silk, Sinew Wrap, Meltwater and Ember;
+  - seven more special rounds: Crease, Sinew Barbs, Ballast, Sunglass, Rime, Leafcut and Void;
+  - the Hod Mortar, a Finesse mortar that lobs shells to a marked spot;
+  - Sunglass skins for every weapon and tool;
+  - six more trophies;
+  - a forge table beside Sela at the Ember Refuge.
+- Release 1506: Skylands foes stand at the Foundry Bailiffs' strength. Every winged thing, keeper, angel, lead and echo now has at least one Bailiff's health: keepers 1.5×, and the angels and leads more. Their blows rise with the stair's ring but stay well under a Bailiff's, since up to nine come at once.
+
+- Release 1505: no more struggle or mash prompts anywhere. Grabs, holds and webs still break the same way; nothing tells you how. The Unfolder is 10% smaller (face 3.15), with its nets, reach and moves scaled to match; its health and damage are unchanged.
+
 - Release 1504: The great Mage Hands float above the ground in Close View again (the other session's review of r1503): their height was lost behind a comment, so they sat on the floor.
 - Release 1503: The Stormwheel's hailstones are clear faceted glass with lit edges and a small glint, matching the Hailheart, in Close View and Standard View; the Sidelong no longer tells you to struggle when its hands close on you (the hold and its mash-out are unchanged).
 - Release 1502: Great Mage Hands rework and the Herald's charged dash (Tim, 2026-12-28). Great hands: a dodge whose pops land raises a great hand while fewer than three are out, even against a lone boss; every pop feeds every hand and they grow while they live; unslammed, a hand collapses after 11 s (amber for its last 2 s); holding the staff slams them, and a plain staff can too (its taps are unchanged when none are out). The Herald: dash while the pike's volley is armed or charging and its spears fly with you in formation, loosed with a pike thrust as you land; every volley fires spear by spear like a Gatling gun and plants spears of light that pulse (more the longer you charge, five at a perfect release, at least two; Forestroke arms the ring full and plants two); a spear pushed out by a new one bursts, and volley spears pierce. Six visual passes on both: glowing translucent violet hands with a charge ring, slam shockwave and collapse burst (no longer stippled in Close View); the Herald's longer, layered, fluttering ribbons of light, crisp light spears, pulse rings and feather bursts. The Close View pre-warm delay is written as 1.5e3 so release bumps leave it alone.

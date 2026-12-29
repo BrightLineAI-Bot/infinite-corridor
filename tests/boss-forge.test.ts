@@ -64,7 +64,7 @@ test('a craft spends exactly its needs; the cards show only recipes of materials
   const belfry = cardRecipes(s, 'belfryStone').map((q) => q.id);
   for (const id of ['seraph:armour', 'belfry-cowl:head', 'peal-rounds', 'trophy:tollStone']) assert.ok(belfry.includes(id), id);
   for (const id of Object.keys(FORGE_RECIPES)) if (FORGE_RECIPES[id].later) assert.equal(recipeShown(id), false, `${id} is hidden`);
-  for (const m of ['gnomonGlass', 'lodeIron', 'sidelongSinew', 'hailheartShard', 'giltLeaf']) assert.ok(Object.values(FORGE_RECIPES).some((q: any) => q.material === m && q.later), `${m} listed`);
+  for (const m of ['mortarKeystone', 'lodeIron']) assert.ok(Object.values(FORGE_RECIPES).some((q: any) => q.material === m && q.later), `${m}: its phase 3 mount listed`); // phase 2 (2026-12-28) shows the rest: tests/boss-forge-2.test.ts
 });
 
 test('the kill gate refuses and spends nothing', () => {

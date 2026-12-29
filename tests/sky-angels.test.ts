@@ -23,6 +23,7 @@ import { writeCloseViewModel, modelTriangleCount, modelSupportsAttachments, crea
 import { PACK_ACTION_FAMILIES, actorProfile } from '../src/actor-presentation.ts';
 import { BESTIARY_LORE } from '../src/bestiary-lore.ts';
 import { LETHAL_KINDS } from '../src/landscape.ts';
+import { beastThreatReference, statPointTotal } from '../src/stages.ts';
 
 // ------------------------------------------------------------------------------------------------ the fixture: a Skyland, pinned
 const SEED = 'VISCERA';
@@ -228,13 +229,13 @@ function duel(points: number, kind: string, boss: boolean) {
   const floor = g.map.tiles.find((t: any) => !t.blocked)?.kind; for (const t of g.map.tiles) { t.blocked = false; t.environment = undefined; t.elev = 0; t.pit = false; t.kind = floor; t.slope = undefined; }
   g.map.objects = g.map.objects.filter((o: any) => o.kind === 'exit'); g.projectiles = []; g.packEffects = []; g.tickSkyland = () => {};
   const W = g.map.width, H = g.map.height, cx = W >> 1, cy = H >> 1; p.x = cx - 4; p.y = cy;
-  const c = g.createEnemyFromSpawn({ id: `duel:${kind}`, kind, x: cx, y: cy, traits: [], skyWave: 0, dungeonRole: 'skyland', ...(boss ? { boss: true } : {}) }, 'dungeon'); g.scaleSkyFoe(c); c.aggro = true; g.enemies = [c];
+  const c = g.createEnemyFromSpawn({ id: `duel:${kind}`, kind, x: cx, y: cy, traits: [], skyWave: 0, dungeonRole: 'skyland', ...(boss ? { boss: true } : {}) }, 'dungeon'); g.scaleSkyFoe(c); const dmg0 = c.damage, ref = beastThreatReference(statPointTotal(s)); c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * ref.hit / ref.strike)); c.aggro = true; g.enemies = [c]; // 2026-12-28: at the Foundry Bailiffs' floor, health at a full build's share (tests/foundry-bailiffs.test.ts), so this swing-only Wayfarer stands for a full build
   let now = 1000, t = 0, big = 0; const max = s.maxHp, dt = 1 / 30, ph = g.packHurt.bind(g), hp = c.maxHp;
   g.packHurt = (src: any, a: any, o: any, n: any) => { const b = p.hp, r = ph(src, a, o, n), lost = Math.max(0, b - p.hp); if (lost > 0) big = Math.max(big, lost); return r; };
-  for (; t < 120 && !c.dead && c.hp > 0; t += dt) { now += 1000 * dt; p.hp = 1e9; p.stunnedUntil = 0;
+  for (; t < 300 && !c.dead && c.hp > 0; t += dt) { now += 1000 * dt; p.hp = 1e9; p.stunnedUntil = 0;
     const dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy) || 1; p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); s.lastAim = { x: dx / d, y: dy / d };
     g.update(dt, { state: d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k: string) => k === 'attack', held: () => false, reset() {} }, now); s.rot = 0; p.x = Math.max(3, Math.min(W - 4, p.x)); p.y = Math.max(3, Math.min(H - 4, p.y)); }
-  return { t, dead: !!(c.dead || c.hp <= 0), big: big / max, hp, damage: c.damage, maxHp: max, guard: Number(characterStats(s).damageReduction) || 0 };
+  return { t, dead: !!(c.dead || c.hp <= 0), big: big / max, hp, damage: dmg0, maxHp: max, guard: Number(characterStats(s).damageReduction) || 0 };
 }
 for (const [points, label] of [[460, 'a mid build'], [1400, 'a late build']] as any) {
   test(`time to kill, ${label} (statPoints ${points}): a few hits more than the sky's other foes, the Wheel a mini-boss; nothing one-shots`, { timeout: 240000 }, () => {
@@ -243,7 +244,7 @@ for (const [points, label] of [[460, 'a mid build'], [1400, 'a late build']] as 
     console.log(`  ${label}: Veil Moth ${moth.t.toFixed(1)} s | Herald ${pc(herald)} | Warden ${pc(warden)} | Votary ${pc(votary)} | Hollow Marshal ${keeper.t.toFixed(1)} s | Vigil Wheel ${pc(wheel)} | Cloudbearer ${pc(bearer)}`);
     for (const r of [moth, keeper, herald, warden, wheel, votary, bearer]) assert.ok(r.dead, 'all fall');
     assert.ok(bearer.t >= keeper.t * 1.4 && bearer.t <= keeper.t * 2.8, `the Cloudbearer ×${(bearer.t / keeper.t).toFixed(2)} of a keeper`);
-    for (const [r, k] of [[herald, 'sixfoldHerald'], [warden, 'fourfacedWarden'], [votary, 'lotusVotary']] as any) { assert.ok(r.t >= moth.t * 1.15 && r.t <= moth.t * 2, `${k} ×${(r.t / moth.t).toFixed(2)} of the moth`); assert.ok(r.t <= 10, 'a strong build tears through it'); }
+    for (const [r, k] of [[herald, 'sixfoldHerald'], [warden, 'fourfacedWarden'], [votary, 'lotusVotary']] as any) { assert.ok(r.t >= moth.t * 1.15 && r.t <= moth.t * 2, `${k} ×${(r.t / moth.t).toFixed(2)} of the moth`); } // (2026-12-28: no longer torn through in seconds: each stands at least a Foundry Bailiff, tests/skylands-bailiff-floor.test.ts)
     assert.ok(wheel.t >= keeper.t * 1.25 && wheel.t <= keeper.t * 2.5, `the Wheel ×${(wheel.t / keeper.t).toFixed(2)} of a keeper`);
     for (const r of [herald, warden, wheel, votary, bearer]) assert.ok(r.big < .35, `no blow takes a third of a par Wayfarer (${(r.big * 100).toFixed(0)}%)`);
     // the heaviest move each could land, at its full multiplier and before her armour: never a one-shot either
