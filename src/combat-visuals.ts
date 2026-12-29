@@ -36,6 +36,7 @@ import { drawAsceticEffects, drawAsceticRing } from "./ascetic-headdress.ts"; //
 import { drawStormWinder } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): portals, the teleport's streak, Mystical Armor
 import { drawWeaponArts, drawArtRing } from "./weapon-arts.ts"; // weapon arts (2026-11-13)
 import { drawKiCharge, drawKiRing } from "./ki-blast.ts"; // the Ki Blast item's charge tiers and ring (2026-12-21)
+import { drawHodMortar } from "./hod-mortar.ts"; // the Boss Forge's Hod Mortar (2026-12-28): its marks, shells and bursts
 import { CHARGE_RING, CHARGE_RING_PASS, chargeRingSpec, drawChargeRing, ladderWindow, windowOf } from "./charge-ring.ts"; // the shared charge ring, drawn last (2026-12-16)
 import { MOONBEAM } from "./moonbeam.ts"; import { GREATBOW } from "./greatbow.ts";
 import { drawProcFlashes } from "./hit-cast-passives.ts"; // Severed's red eruption and Encumbered's blue splash (2026-11-30)
@@ -158,7 +159,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   drawStrider(ctx, game, toScreen, s, t, projectedShots); // the Strider Rig: its rockets' telegraphs, rockets, bullets and the burst dodge's jet (Close View: a lifted jet)
   drawMites(ctx, game, toScreen, s, t, projectedShots); // the Infector Mite: the mites, their bites and the cracked jar
   drawCrippleSpells(ctx, game, toScreen, s, t, projectedShots); // Cripple Vortex (the aura on the ground) and Kneecapper (the lobbed ball, its burst)
-  drawKiCharge(ctx, game, toScreen, s, t); // the Ki Blast item's charge tiers: woven blasts, the beam and its orbiters, the shockwave (ki-blast.ts)
+  drawHodMortar(ctx, game, toScreen, s, t); drawKiCharge(ctx, game, toScreen, s, t); // the Ki Blast item's charge tiers: woven blasts, the beam and its orbiters, the shockwave (ki-blast.ts)
   drawWeaponArts(ctx, game, toScreen, s, t); // weapon arts: the armed glint, the charge ring, eruptions, streams, the javelin, ki and the seal
   drawProcFlashes(ctx, game, toScreen, s); // hit-cast-passives.ts PROC_FLASH: Severed (red) and Encumbered (blue), once a proc
   drawAwakenedArts(ctx, game, toScreen, s, t); // awakened arts: fissures and lava, returning blades, the lance, runes, kicks and the seal's pulse

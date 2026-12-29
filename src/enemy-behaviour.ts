@@ -222,11 +222,12 @@ function hearCall(e, b, B, board) {
 // Every blow is read from the health it took since last frame, so every damage path (blades, shots, spells, Echoes, glyphs) counts.
 function readBlows(e, b, B, board) {
   const hp = Number(e.hp) || 0, drop = b.hp - hp; b.hp = hp;
+  const pierce = Number(e.guardPierce) || 0; if (pierce) e.guardPierce = 0; // Void Rounds (boss-forge.ts applyRoundStatus): the guard turns that much less of this frame's blows
   if (!(drop > 0) || e.dead || hp <= 0) return 0;
   const max = Math.max(1, Number(e.maxHp) || 1);
   if (b.guard > 0) { /* braced: a blow from the front (the Wayfarer within 100 degrees of its guard) loses `reduce` */
     const dx = board.px - e.x, dy = board.py - e.y, m = Math.hypot(dx, dy) || 1;
-    if ((dx * b.sx + dy * b.sy) / m >= -.17) { const back = Math.min(max - hp, drop * B.guard.reduce); e.hp = hp + back; b.hp = e.hp; return drop - back; }
+    if ((dx * b.sx + dy * b.sy) / m >= -.17) { const back = Math.min(max - hp, drop * Math.max(0, B.guard.reduce - Math.min(1, Math.max(0, pierce)))); e.hp = hp + back; b.hp = e.hp; return drop - back; }
   }
   return drop;
 }

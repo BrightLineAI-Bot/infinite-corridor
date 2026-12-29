@@ -108,6 +108,19 @@ const GLASS_STD = Object.freeze({
 });
 export const COSMETIC_GLASS = Object.freeze(COSMETIC_TYPES.filter((t) => t.slot === 'primary').map((t) => Object.freeze({ id: `gnomon-glass:${t.id}`, name: `Gnomon Glass ${t.name}`, set: 'gnomonGlass', type: t.id, rarity: 'crafted', from: 'gnomon',
   close: Object.freeze({ palette: 'gnomonGlass', shape: null }), std: setStd(GLASS_STD, t.id) })));
+// Sunglass (the Boss Forge, phase 2, 2026-12-28): palette only, one for every weapon and tool type, made by Sela at the Boss Forge
+// from Gnomon Glass (boss-forge.ts FORGE_RECIPES 'sunglass:<type>', granted with grantSkin), never found in a cache (not in
+// COSMETICS) and not offered at the Wardrobe until made (wardrobe.ts lists one only once owned). Clear noon glass, where Gnomon
+// Glass is amber: near-white at the tip, pale straw at the grip, its facets leaning to sky blue or rose. Standard View: the bar in
+// pale sunlit glass, the pike and the staff in clear straw glass with a white point.
+const SUNGLASS_STD = Object.freeze({
+  bar: '#fff1c8',
+  pike: Object.freeze({ outline: '#3a3220', shaft: '#e6d9ad', wrap: '#7fa8c8', collar: '#d6c48c', iron: '#ffffff', ember: '#ffc35a', glow: '#ffe9a8' }),
+  staff: Object.freeze({ staff: '#e6d9ad', wrap: '#7fa8c8', metal: '#ffffff' }),
+});
+export const COSMETIC_FORGED = Object.freeze(COSMETIC_TYPES.map((t) => Object.freeze({ id: `sunglass:${t.id}`, name: `Sunglass ${t.name}`, set: 'sunglass', type: t.id, rarity: 'forged', from: 'gnomon',
+  close: Object.freeze({ palette: 'sunglass', shape: null }), std: setStd(SUNGLASS_STD, t.id) })));
+export const forgedSkin = (id) => COSMETIC_FORGED.some((c) => c.id === id);
 // Every skin: id, name, set, type, rarity, Close View recipe, Standard View look (null: unchanged there).
 export const COSMETICS = Object.freeze([
   ...COSMETIC_TYPES.map((t) => Object.freeze({ id: `crystalline:${t.id}`, name: `Crystalline ${t.name}`, set: 'crystalline', type: t.id, rarity: 'rare',
@@ -213,9 +226,9 @@ export const craftedSkin = (id) => COSMETIC_CRAFTED.some((c) => c.id === id) || 
 export const COSMETIC_HELMETS = Object.freeze(BOSS_HELMET_IDS.map((id) => { const H = BOSS_HELMETS[id]; return Object.freeze({ id: H.skin, name: H.name, set: id, type: 'head', rarity: 'crafted', from: H.from,
   ...(H.gate ? { gate: H.gate } : {}), ...(H.effect ? { effect: H.effect } : {}), close: Object.freeze({ head: H.kit }), std: Object.freeze({ head: H.std }) }); }));
 export const helmetSkin = (id) => COSMETIC_HELMETS.some((c) => c.id === id);
-const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS, ...COSMETIC_GLASS].map((c) => [c.id, c])));
+const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS, ...COSMETIC_GLASS, ...COSMETIC_FORGED].map((c) => [c.id, c])));
 export const cosmetic = (id) => (typeof id === 'string' && Object.hasOwn(SKIN_BY_ID, id) ? SKIN_BY_ID[id] : null);
-export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS, ...COSMETIC_GLASS].filter((c) => c.type === type);
+export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS, ...COSMETIC_GLASS, ...COSMETIC_FORGED].filter((c) => c.type === type);
 export const giftSkin = (id) => COSMETIC_GIFTS.some((c) => c.id === id);
 
 // The caches. `key`: the versioned hash namespace (a new placement rule takes a new version, never a change to this one);

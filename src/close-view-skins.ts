@@ -46,6 +46,13 @@ export const CLOSE_VIEW_SKIN_PALETTES = Object.freeze({
     dark: Object.freeze({ mul: Object.freeze([.86, .7, .52]), add: Object.freeze([.07, .045, .03]) }),
     shard: Object.freeze({ faces: Object.freeze([0xf2c46a, 0xfff0c8]), length: .075, radius: .017, lean: .5, inset: .004, spread: .5 }),
     crystalAt: .5, steelAt: .3, steelSat: .14, lightSat: .45, lightAt: .42 }),
+  // Sunglass (the Boss Forge, 2026-12-28, from Gnomon Glass): palette only: clear noon glass, pale straw at the grip end to near-white
+  // at the tip, facets leaning to sky blue or rose; its inner light the existing warm emissive (0xffc35a: no new shader colour); dark
+  // parts barely warmed; fine clear slivers where the cap leaves room.
+  sunglass: Object.freeze({ low: 0xd9cfa8, high: 0xfffbea, prism: Object.freeze([0x9fd8ff, 0xffd6c8]), prismShare: .4, light: 0xffc35a,
+    dark: Object.freeze({ mul: Object.freeze([.92, .88, .78]), add: Object.freeze([.08, .075, .06]) }),
+    shard: Object.freeze({ faces: Object.freeze([0xfff4d0, 0xffffff]), length: .07, radius: .016, lean: .55, inset: .004, spread: .55 }),
+    crystalAt: .5, steelAt: .3, steelSat: .14, lightSat: .45, lightAt: .42 }),
   wraithsteel: Object.freeze({ kind: 'iron', low: 0x353b45, high: 0x16181d, sheen: 0x6b7a8e, sheenShare: .42, edge: 0x08090b, edgeShare: .6, light: 0xaab7aa,
     dark: Object.freeze({ mul: Object.freeze([.46, .5, .58]), add: Object.freeze([.022, .026, .036]) }),
     shard: Object.freeze({ faces: Object.freeze([0x262b33, 0x1b1e24]), length: .085, radius: .017, lean: -.55, inset: .004, spread: .45 }),
