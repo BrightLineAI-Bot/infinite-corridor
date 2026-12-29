@@ -7,7 +7,7 @@
 // and the Orrery's triangle and oval; 24 the Strider's clappers; 50-57 the Threadwright's arms; ±1, ±2 four of the Strider's stilts; with
 // the attack rows below (ANGEL_JOINT_POSE, merged into close-view-adventure-models.ts ADVENTURE_JOINT_POSE). `axialSpin` parts turn on
 // the effect clock (the Orrery's square and the lenses on it), and hold still with Reduced Motion, as every native body's sway does.
-import { MESH_FLOATS, ellipsoid, ringLoft, membrane, part, taper, box, flare, curvedTube, verticalLoft } from './close-view-mesh.js?v=r1518-1772243309d6';
+import { MESH_FLOATS, ellipsoid, ringLoft, membrane, part, taper, box, flare, curvedTube, verticalLoft } from './close-view-mesh.js?v=r1520-254ae3001582';
 const curvedTubeArm = (pts) => curvedTube(pts, 3);
 
 const E62 = ellipsoid(6, 2);

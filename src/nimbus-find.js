@@ -16,14 +16,14 @@
 //
 // VERSION 1 (release 1328): one fixed site, 24 to 38 sections out, chosen at load. A 1328 site already laid (seen) is kept where it
 // is, and its lead is told; one never laid (never seen) is dropped by nimbus.ts ensureNimbus, and the lead places a new one.
-import { hashSeed } from "./random.js?v=r1518-1772243309d6";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1518-1772243309d6";
-import { guideHostable } from "./waymark-guides.js?v=r1518-1772243309d6";
-import { townAt } from "./hometowns.js?v=r1518-1772243309d6";
-import { ensureNimbus, NIMBUS, nimbusOwned, nimbusHandOver } from "./nimbus.js?v=r1518-1772243309d6";
-import { recordRumour, rumourZone } from "./leads.js?v=r1518-1772243309d6";
-import { huntLock, homePass } from "./relic-hunter.js?v=r1518-1772243309d6"; // re-homing's pass-on (2026-12-21 review)
-import { setCompassChoice } from "./types.js?v=r1518-1772243309d6";
+import { hashSeed } from "./random.js?v=r1520-254ae3001582";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1520-254ae3001582";
+import { guideHostable } from "./waymark-guides.js?v=r1520-254ae3001582";
+import { townAt } from "./hometowns.js?v=r1520-254ae3001582";
+import { ensureNimbus, NIMBUS, nimbusOwned, nimbusHandOver } from "./nimbus.js?v=r1520-254ae3001582";
+import { recordRumour, rumourZone } from "./leads.js?v=r1520-254ae3001582";
+import { huntLock, homePass } from "./relic-hunter.js?v=r1520-254ae3001582"; // re-homing's pass-on (2026-12-21 review)
+import { setCompassChoice } from "./types.js?v=r1520-254ae3001582";
 
 export const NIMBUS_FIND = Object.freeze({
   v: 2,

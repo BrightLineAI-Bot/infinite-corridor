@@ -7,8 +7,8 @@
 // its hinges drawn between them; the pair's second turned 45 degrees), the Strip's swept arc, the Edge Roll's footprints, the Crown's cage, the Theorem's grid
 // and its lines arming one at a time, and the bursts where faces land. Fold's faces (its Echo) too (drawFoldFaces).
 // Drawing only; nothing here feeds back into the game. Scratch records only: no allocation per frame (colour strings precomputed).
-import { UNFOLDER, UNFOLDER_NETS, isUnfolder } from "./unfolder.js?v=r1518-1772243309d6";
-import { createUnfolderPose, unfolderPose, faceCorner } from "./unfolder-rig.js?v=r1518-1772243309d6";
+import { UNFOLDER, UNFOLDER_NETS, isUnfolder } from "./unfolder.js?v=r1520-254ae3001582";
+import { createUnfolderPose, unfolderPose, faceCorner } from "./unfolder-rig.js?v=r1520-254ae3001582";
 
 const TAU = Math.PI * 2, F = UNFOLDER.face, H = F / 2;
 // An original palette: pale limestone outside, warm ochre stone inside, gold in the seams, a white-gold core.

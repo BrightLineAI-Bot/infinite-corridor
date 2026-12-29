@@ -17,7 +17,7 @@
 // (drawKeelFlyer), and the Undercroft over the whole view while she is inside it (drawKeelInside, both views). Lodestone's pulls (its Echo)
 // too (drawLodestone). Drawing only; nothing here feeds back into the game. Scratch records only: no allocation per frame (colour strings
 // precomputed, fixed tables).
-import { KEEL, LODESTONE, isKeel, isKeelFlyer } from "./lodestar-keel.js?v=r1518-1772243309d6";
+import { KEEL, LODESTONE, isKeel, isKeelFlyer } from "./lodestar-keel.js?v=r1520-254ae3001582";
 
 const TAU = Math.PI * 2;
 // An original palette: basalt strata, bronze girdle, gunmetal legs with hazard bands, pale citadel stone and cyan glass, amber underworks.

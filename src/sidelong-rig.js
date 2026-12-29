@@ -13,7 +13,7 @@
 //     away from its body), over to a hand raised above the lane's start and in along it; closing (the Grasp), bowed out wide to the side.
 // Presentation only: no timing, damage or reach is read from here. One record per caller (createSidelongPose); a frame writes into it and
 // allocates nothing.
-import { SIDELONG, SIDELONG_CAPS } from "./sidelong.js?v=r1518-1772243309d6";
+import { SIDELONG, SIDELONG_CAPS } from "./sidelong.js?v=r1520-254ae3001582";
 
 const U = SIDELONG, DEG = Math.PI / 180;
 export const SIDELONG_SEGS = U.reach.segs; // segments an arm has (5: six arms of five fit the Close View rig's 40 bones with the body and the false image)
