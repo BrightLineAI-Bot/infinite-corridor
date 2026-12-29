@@ -254,7 +254,7 @@ function drawGhost(c, x, y, u, look, row, a, still, t) {
   }
   c.restore();
 }
-const SPEC = { source: null, x: 0, y: 0, lift: 0, height: 1.6, solid: true /* Close View: lit as an actor, never dithered by fog (close-view.ts nativeAux.solid) */, draw: null, sample: () => null, _row: null, _look: "", _a: 0, _still: false, _t: 0, _x: 0, _y: 0 };
+const SPEC = { source: null, x: 0, y: 0, lift: 0, height: 1.6, look: false /* never a Look tap target (close-view.ts) */, withHero: true /* Close View lifts it with her (decks, discs, blocks, leaps) */, solid: true /* Close View: lit as an actor, never dithered by fog (close-view.ts nativeAux.solid) */, draw: null, sample: () => null, _row: null, _look: "", _a: 0, _still: false, _t: 0, _x: 0, _y: 0 };
 SPEC.draw = (c, u) => drawGhost(c, SPEC._x * u, SPEC._y * u, u, SPEC._look, SPEC._row, SPEC._a, SPEC._still, SPEC._t);
 export function drawTwinArms(ctx, game, toScreen, s, t, capture = null) {
   const K = game?.twinArms, item = twinActive(game?.save), p = game?.player; if (!p || (!K && !item)) return 0;

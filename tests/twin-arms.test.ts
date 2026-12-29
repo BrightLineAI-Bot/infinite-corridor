@@ -147,7 +147,7 @@ test('soak: every weapon released every frame for 60 s stays bounded and finite,
   const ctx: any = new Proxy({}, { get: (t: any, k) => k in t ? t[k] : (typeof k === 'string' && /^(globalAlpha|fillStyle|strokeStyle|lineWidth|lineCap)$/.test(k) ? undefined : () => ({ addColorStop() {} })), set: (t: any, k, v) => { t[k] = v; return true; } });
   const toScreen = (q: any) => [q.x * 32, q.y * 32];
   const { g, s, spots } = world({ foes: 6 }); let maxStrikes = 0, n = 0, drew = 0, captured = 0;
-  const capture = { captureActor: (spec: any) => { captured++; assert.ok(Number.isFinite(spec.x) && Number.isFinite(spec.y)); spec.draw(ctx, 32); return true; } };
+  const capture = { captureActor: (spec: any) => { captured++; assert.ok(Number.isFinite(spec.x) && Number.isFinite(spec.y)); assert.equal(spec.look, false, 'never a Look target'); assert.equal(spec.withHero, true, 'lifted with her'); assert.equal(spec.solid, true); assert.equal(spec.x, g.player.x + .5, 'the card stands where she does'); assert.ok(spec.height >= 1.5); spec.draw(ctx, 32); return true; } };
   play(g, 60, (G, now) => { const key = keys[n++ % keys.length]; s.twinArms.weapon = weapon(key); if (G.twinArms) { G.twinArms.key = key; G.twinArms.left = 0; } maxStrikes = Math.max(maxStrikes, liveTwinStrikes(G));
     if (n % 7 === 0) drew += drawTwinArms(ctx, G, toScreen, 32, now / 1000, n % 14 === 0 ? capture : null); }, spots);
   const K = g.twinArms; assert.ok(maxStrikes <= TWIN_ARMS.pools.strikes); assert.equal(K.strikes.length, TWIN_ARMS.pools.strikes); assert.equal(K.flashes.length, TWIN_ARMS.pools.flashes);
@@ -162,4 +162,10 @@ test('soak: every weapon released every frame for 60 s stays bounded and finite,
 test('a new area drops what is in flight', () => {
   const { g } = world({ twin: 'cinder-pike' }); tickTwinArms(g, DT, 1000); assert.equal(fireTwin(g, 1000), true); assert.equal(liveTwinStrikes(g), 1);
   g.area = 'overworld'; tickTwinArms(g, DT, 1033); assert.equal(liveTwinStrikes(g), 0);
+});
+
+test('Close View: the ghost card is never a Look tap target', () => {
+  const cv = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8');
+  assert.match(cv, /aux = !o && d\.nativeAux && d\.nativeAux\.look !== false/, 'the Look pick skips a captured body that sets look: false');
+  assert.match(cv, /if \(d\.nativeAux\?\.withHero === true\) \{ const up = Number\(capturedPlayer\.lift\) \|\| 0; if \(interiorTerrain\(g\.map\)\) d\.lift = up; else \{ d\.canopyZ = up; d\.lift = 0; \} \}/, 'a body that rides with her stands at her height (a grove deck)');
 });
