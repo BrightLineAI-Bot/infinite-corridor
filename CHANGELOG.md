@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Unreleased: Gear and auto-salvage (Tim, 2026-12-29): pickups no longer fill the sling; auto-salvage keeps every piece with more power than what you wear in its slot, a full pack never salvages the strongest piece of a kind, and the first copy of each relic you find comes kept with an orange NEW in the Pack.
+- Release 1526: Gear and auto-salvage (Tim, 2026-12-29): pickups no longer fill the sling; auto-salvage keeps every piece with more power than what you wear in its slot, a full pack never salvages the strongest piece of a kind, and the first copy of each relic you find comes kept with an orange NEW in the Pack.
 - Release 1525:
   - **Lumenlynx** has a dragon's face and a muscular body in both views:
     - an angular skull with a heavy brow, slit eyes, nostrils, scale, and fangs in both jaws;
