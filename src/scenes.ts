@@ -1,9 +1,44 @@
 import { hashSeed } from "./random.ts";
-import { BEHOLD } from "./trio-behold.ts";
 
 export const SCENE_SCHEMA = "infinite-corridor-scene/1.0.0";
 // Each shot names its pixel painting (`scene`: pixel-scenes.ts GAME_STORY_SCENES, drawn by pixel-story.ts); `panel` is the
 // painted atlas fallback (assets/story-scenes-v1.png) used when a shot has no scene.
+// Omnividence, as data (see SCENE_DEFINITIONS["trio-behold"]). Times are ms within each shot; cameras are the top-left corner
+// of the 180x320 frame over the painting. Her lines sit OMNI_NEAR_BELOW pixels under the cliff's lip as the camera has it.
+const OMNI_NEAR="near",OMNI_VOID="void",OMNI_LIP=262,OMNI_NEAR_BELOW=14;
+const omniCam=(a,b)=>({from:a,to:b,ease:"linear"}),omniHold=[{actor:"wayfarer",cue:"hold",to:[51],face:"right"}];
+const omniNear=(text,at,camTop)=>({text,at,style:OMNI_NEAR,y:Math.round(OMNI_LIP-camTop+OMNI_NEAR_BELOW)});
+const omniVoid=(text,at)=>({text,at,style:OMNI_VOID});
+const OMNIVIDENCE={ id:"trio-behold", version:2, title:"Omnividence", kind:"illustrated", keepPace:true, trigger:"trio-flatland-eighth", replay:true, skippable:true, commit:{fact:"scene.trioBehold"},
+  captionStyles:{
+    near:{color:"wm",shadow:"ink",band:0,x:84,maxWidth:150},
+    flat:{color:"wm",shadow:"ink",band:.5,x:90,y:258,maxWidth:164},
+    behold:{color:"wm",shadow:"ink",band:0,size:2,y:236,maxWidth:168},
+    void:{color:"sp3",shadow:"ink",band:0,x:108,y:34,maxWidth:136,track:1,lead:2,reveal:2400,rise:5},
+  },
+  shots:[
+    {panel:0,scene:"omniFlatland",duration:4000,camera:"still",effect:"fade",key:2600,captions:[],caption:"A flat world of figures with glowing edges. Beside a square, a circle grows, and shrinks."},
+    {panel:0,scene:"omniFlatland",duration:5500,camera:omniCam([8,10],[8,4]),effect:"fade",key:4200,caption:"The square rises out of the plane and becomes a cube. A pale sphere rises with it. Awestruck at the sight of the mysteries of the earth, thus unveiled before my unworthy eye, I said to my Companion,",
+      captions:[{text:"Awestruck at the sight of the mysteries of the earth, thus unveiled before my unworthy eye, I said to my Companion,",at:[400,5200],style:"flat"}]},
+    {panel:0,scene:"omniBehold",duration:5000,camera:"still",effect:"fade",key:4800,transition:{kind:"dissolve",duration:900},caption:"Far below, the plane opens into rings upon rings of the Corridor; lines tear across the sky. Behold, I am become as a God.",
+      captions:[{text:"Behold, I am become as a God.",at:[500,4700],style:"behold"}],inserts:[{scene:"omniCliff",at:[4050,4170],camera:omniCam([6,26],[6,26])}]},
+    {panel:0,scene:"omniCliff",duration:2500,camera:omniCam([6,26],[6,26]),effect:"fade",key:2000,transition:"cut",caption:"Brief flashes: a lone figure with a lantern at the edge of a cliff, before the dark; the cube; the figure again.",captions:[],choreography:omniHold,
+      inserts:[{scene:"omniBehold",at:[800,1600],sceneAt:5000}],flashes:[{at:0,duration:110,peak:.7},{at:800,duration:110,peak:.7},{at:1600,duration:110,peak:.7}]},
+    {panel:0,scene:"omniCliff",duration:5500,camera:omniCam([6,26],[7,24]),effect:"fade",key:3000,caption:"The figure with the lantern speaks into the dark: For the wise men in our country say that to see all things, or as they express it, OMNIVIDENCE, is the attribute of God alone.",choreography:omniHold,
+      captions:[omniNear("For the wise men in our country say that to see all things, or as they express it, OMNIVIDENCE, is the attribute of God alone.",[300,5300],25)]},
+    {panel:0,scene:"omniCliff",duration:8000,camera:omniCam([7,24],[9,21]),effect:"fade",key:5000,caption:"Out of the dark beyond the edge, an answer: Is it so indeed? Then the very pick-pockets and cut-throats of my country are to be worshipped by your wise men as being Gods: for there is not one of them that does not see as much as you see now.",choreography:omniHold,
+      captions:[omniVoid("Is it so indeed? Then the very pick-pockets and cut-throats of my country are to be worshipped by your wise men as being Gods: for there is not one of them that does not see as much as you see now.",[300,7800])]},
+    {panel:0,scene:"omniCliff",duration:3500,camera:omniCam([9,21],[10,20]),effect:"fade",key:2400,caption:"The dark answers: But trust me, your wise men are wrong.",choreography:omniHold,
+      captions:[omniVoid("But trust me, your wise men are wrong.",[200,3300])]},
+    {panel:0,scene:"omniCliff",duration:4000,camera:omniCam([10,20],[11,19]),effect:"fade",key:2600,caption:"The figure with the lantern asks: Then is omnividence the attribute of others besides Gods?",choreography:omniHold,
+      captions:[omniNear("Then is omnividence the attribute of others besides Gods?",[200,3800],19.5)]},
+    {panel:0,scene:"omniCliff",duration:7000,camera:omniCam([11,19],[13,16]),effect:"fade",key:4600,caption:"The dark answers: This omnividence, as you call it--it is not a common word in Spaceland--does it make you more just, more merciful, less selfish, more loving?",choreography:omniHold,
+      captions:[omniVoid("This omnividence, as you call it--it is not a common word in Spaceland--does it make you more just, more merciful, less selfish, more loving?",[300,6800])]},
+    {panel:0,scene:"omniCliff",duration:5000,camera:omniCam([13,16],[14,14]),effect:"fade",key:3400,caption:"The dark answers: Not in the least. Then how does it make you more divine?",choreography:omniHold,
+      captions:[omniVoid("Not in the least. Then how does it make you more divine?",[300,4800])]},
+    {panel:0,scene:"omniCliff",duration:3000,camera:omniCam([14,14],[15,12]),effect:"fade",key:1200,caption:"The figure stands with her lantern at the edge, before the dark. It fades.",captions:[],choreography:omniHold},
+  ] };
+
 export const SCENE_DEFINITIONS = Object.freeze({
   "rift-arrival": { id:"rift-arrival", version:1, title:"The Shape Beyond Glass", kind:"illustrated", trigger:"first-singular-monster", replay:true, skippable:true, commit:{fact:"scene.riftArrival"}, shots:[{panel:0,scene:"riftBreach",duration:2600,camera:"push",effect:"distortion",caption:"The breach does not open. It remembers being open."},{panel:0,scene:"riftBreach",duration:2400,camera:"pan",effect:"embers",caption:"Something vast teaches the glass its outline."}] },
   "memorial-release": { id:"memorial-release", version:1, title:"Embers That Remember", kind:"illustrated", trigger:"deep-story-resolution", replay:true, skippable:true, commit:{fact:"scene.memorialRelease"}, shots:[{panel:1,scene:"memorialGrove",duration:2800,camera:"still",effect:"apparition",caption:"The dead wait where the roots cannot forget them."},{panel:1,scene:"memorialGrove",duration:2600,camera:"push",effect:"fade",caption:"At last, one memory is permitted to end."}] },
@@ -48,18 +83,18 @@ export const SCENE_DEFINITIONS = Object.freeze({
   "watcher-seen": { id:"watcher-seen", version:1, title:"The Watcher Seen", kind:"illustrated", trigger:"watcher-seen", replay:true, skippable:true, commit:{fact:"scene.watcherSeen"}, shots:[{panel:3,scene:"watcherSeen",duration:2800,camera:"push",effect:"fog",caption:"Past the last thin place the ground is laid in small stones, wider than a field."},{panel:3,scene:"watcherSeen",duration:2900,camera:"still",effect:"signal",caption:"Its edges are unfinished, as if someone were still laying it."},{panel:3,scene:"watcherSeen",duration:3000,camera:"push",effect:"fade",caption:"In the middle of it the eye is open. It has been waiting."}] },
   "watcher-lid-down": { id:"watcher-lid-down", version:1, title:"The Lid Comes Down", kind:"illustrated", trigger:"watcher-felled", replay:true, skippable:true, commit:{fact:"scene.watcherLidDown"}, shots:[{panel:3,scene:"watcherSeen",duration:2600,camera:"still",effect:"signal",caption:"It was about to write you down."},{panel:3,scene:"lidDown",duration:3000,camera:"push",effect:"fog",caption:"The lid came down, the way a hand comes down flat on a page."},{panel:3,scene:"lidDown",duration:3000,camera:"still",effect:"fade",caption:"Even shut, it sees. It does not see you."}] },
   "watcher-gate": { id:"watcher-gate", version:1, title:"Through the Gate", kind:"illustrated", trigger:"watcher-ascended", replay:true, skippable:true, commit:{fact:"scene.watcherGate"}, shots:[{panel:3,scene:"watcherSeen",duration:2700,camera:"still",effect:"signal",caption:"It did not close. The lid stayed up, and it waited, the way it always waits."},{panel:3,scene:"gateMosaic",duration:3000,camera:"push",effect:"fog",caption:"You put out your hand, and were one stone among thousands, in a floor that goes on."},{panel:3,scene:"gateMosaic",duration:3100,camera:"still",effect:"fade",caption:"Somewhere in it the sigil is one small tile. You could not have said which."}] },
+  // Omnividence (Tim, 2026-12-29): the Infinite Trio's eighth Flatland passage and the exchange after it (trio-texts.ts), queued
+  // when the green crystal recites it (infinite-trio.ts hearTrioCrystal) and replayed from the Reciter's Tome. Drawn in pixels
+  // (pixel-scenes.ts omniFlatland, omniBehold, omniCliff), with the pixel sequence's own timed captions (`captions`), caption
+  // styles, an intercut (`inserts`) and three brief flashes (`flashes`), none of them under reduced motion or Safe Mode.
+  // No speaker is named on screen: the one who sees speaks warm and low, near the figure; the dark answers cold, letter by
+  // letter, high in the void. `caption` is each shot's screen-reader line. `keepPace`: the words keep their time under
+  // reduced motion.
+  "trio-behold": OMNIVIDENCE,
   "watcher-own-eyes": { id:"watcher-own-eyes", version:1, title:"Through Your Own Eyes", kind:"illustrated", trigger:"watcher-woke", replay:true, skippable:true, commit:{fact:"scene.watcherOwnEyes"}, shots:[{panel:3,scene:"ownEyes",duration:2800,camera:"still",effect:"fade",caption:"Ember Refuge. The Wayglass, the fire, the morning. Everything you carried."},{panel:3,scene:"ownEyes",duration:2900,camera:"push",effect:"fog",caption:"Across the fire someone looks up at you, and flinches."},{panel:3,scene:"ownEyes",duration:2900,camera:"still",effect:"fade",caption:"They could not have said why. You look the same. You are looking out the same eyes."}] },
 });
 
-// Drawn story scenes (2026-12-29): the same runtime (queue, wait, pending shot, commit, replay, skip, pause), but each is
-// painted by code at full resolution instead of from pixel paintings: `drawn` names its painter (pixel-story.ts
-// DRAWN_STORIES), `keepPace` keeps its shot lengths under reduced motion (its words are timed to them). Kept apart from
-// SCENE_DEFINITIONS, whose every shot is a pixel painting. Omnividence: the Infinite Trio's eighth Flatland passage
-// (trio-behold.ts), queued when the green crystal recites it (infinite-trio.ts hearTrioCrystal).
-export const DRAWN_SCENE_DEFINITIONS = Object.freeze({
-  [BEHOLD.id]: Object.freeze({ id:BEHOLD.id, version:1, title:BEHOLD.title, kind:"drawn", drawn:"behold", keepPace:true, trigger:"trio-flatland-eighth", replay:true, skippable:true, commit:{fact:"scene.trioBehold"}, shots:BEHOLD.shots.map(q=>({panel:0,duration:q.ms,camera:"still",effect:"fade",caption:q.caption})) }),
-});
-const ALL_SCENES=[...Object.values(SCENE_DEFINITIONS),...Object.values(DRAWN_SCENE_DEFINITIONS)];
+const ALL_SCENES=Object.values(SCENE_DEFINITIONS);
 
 export function freshSceneState(){return{schema:SCENE_SCHEMA,witnessed:{},pending:null,completed:{}}}
 // `waiting` (2026-12-13, additive): scenes whose moment came while another was pending, played in turn as each one commits. Only
@@ -67,7 +102,7 @@ export function freshSceneState(){return{schema:SCENE_SCHEMA,witnessed:{},pendin
 export const SCENE_WAIT_MAX=12;
 const waitList=(w,witnessed,pending)=>[...new Set((Array.isArray(w)?w:[]).filter(id=>typeof id==="string"&&sceneDefinition(id)&&!witnessed[id]&&id!==pending))].slice(0,SCENE_WAIT_MAX);
 export function ensureSceneState(save){const b=freshSceneState(),s=save.scenes||{};save.scenes={...b,...s,witnessed:{...s.witnessed},completed:{...s.completed},pending:s.pending&&sceneDefinition(s.pending.sceneId)?{...s.pending}:null};if(s.waiting!==undefined){save.scenes.waiting=waitList(s.waiting,save.scenes.witnessed,save.scenes.pending?.sceneId);nextWaiting(save)}return save.scenes}
-export function sceneDefinition(id){return (Object.hasOwn(SCENE_DEFINITIONS,id)&&SCENE_DEFINITIONS[id])||(Object.hasOwn(DRAWN_SCENE_DEFINITIONS,id)&&DRAWN_SCENE_DEFINITIONS[id])||null}
+export function sceneDefinition(id){return (Object.hasOwn(SCENE_DEFINITIONS,id)&&SCENE_DEFINITIONS[id])||null}
 export function sceneVariant(save,id,encounter="default"){const def=sceneDefinition(id);return def?hashSeed(`${save.seed}:${id}:${encounter}:${def.version}`)%3:null}
 export function queueScene(save,id,encounter="default"){const state=ensureSceneState(save),def=sceneDefinition(id);if(!def||state.pending||state.witnessed[id])return false;state.pending={sceneId:id,variant:sceneVariant(save,id,encounter),shot:0,elapsed:0,encounter};return true}
 // Queue a scene, or, while another is pending, keep it waiting to play next. True when it is pending or waiting.
