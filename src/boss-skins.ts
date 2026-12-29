@@ -61,16 +61,16 @@ export const BOSS_MATERIALS = Object.freeze({
   // The three new world beasts (Tim, 2026-12-29: "all these bosses get cosmetic rewards... at the boss forge"): each leaves its material on
   // every kill, the first too, and so does one she fells when it came into another fight (`joiner`, game.ts kinJoinerReward). The Boss
   // Forge works them (boss-forge.ts FORGE_RECIPES: each beast's armour, trophy and round or coating; the Lynx Engine from all four cats').
-  gnashQuill: Object.freeze({ boss: 'gnashmane', name: 'Gnash Quill', forge: true, word: 'gnash quill', every: 1, first: 1,
+  gnashQuill: Object.freeze({ boss: 'gnashmane', name: 'Gnash Quill', forge: true, word: 'gnash quill', every: 1, first: 1, awaits: 'recipe' /* its uses are Boss Forge recipes (FORGE_RECIPES), not a skin or helmet */,
     text: 'A Gnash Quill: a bone-white spine from its red mane, barbed at the tip and still faintly sour with rot.' }),
-  jokaIron: Object.freeze({ boss: 'kaiju', name: 'Joka Forge-Iron', forge: true, word: 'joka forge-iron', every: 1, first: 1,
+  jokaIron: Object.freeze({ boss: 'kaiju', name: 'Joka Forge-Iron', forge: true, word: 'joka forge-iron', every: 1, first: 1, awaits: 'recipe' /* its uses are Boss Forge recipes (FORGE_RECIPES), not a skin or helmet */,
     text: 'Joka Forge-Iron: a hammered splinter from one of its shoulder spears, still warm at the root where it met the hide.' }),
-  lumenFur: Object.freeze({ boss: 'lumenLynx', name: 'Lumen Fur', forge: true, word: 'lumen fur', every: 1, first: 1,
+  lumenFur: Object.freeze({ boss: 'lumenLynx', name: 'Lumen Fur', forge: true, word: 'lumen fur', every: 1, first: 1, awaits: 'recipe' /* its uses are Boss Forge recipes (FORGE_RECIPES), not a skin or helmet */,
     text: 'Lumen Fur: a tuft of violet fur that glows faintly in your hand, and brighter when you move.' }),
   // The Stalker and the Questing Beast (2026-12-29, for the Lynx Engine): theirs on every kill as well (each had none in the forge's list).
-  stalkerSilver: Object.freeze({ boss: 'stalker', name: 'Stalker Silver', forge: true, word: 'stalker silver', every: 1, first: 1,
+  stalkerSilver: Object.freeze({ boss: 'stalker', name: 'Stalker Silver', forge: true, word: 'stalker silver', every: 1, first: 1, awaits: 'recipe' /* its uses are Boss Forge recipes (FORGE_RECIPES), not a skin or helmet */,
     text: 'Stalker Silver: a curl of its silver pelt, cold as a coin, that will not keep one shape in your hand.' }),
-  questingHorn: Object.freeze({ boss: 'questingBeast', name: 'Questing Horn', forge: true, word: 'questing horn', every: 1, first: 1,
+  questingHorn: Object.freeze({ boss: 'questingBeast', name: 'Questing Horn', forge: true, word: 'questing horn', every: 1, first: 1, awaits: 'recipe' /* its uses are Boss Forge recipes (FORGE_RECIPES), not a skin or helmet */,
     text: 'A Questing Horn: a chip of its horn, ringed like a tree, humming when you face the way it ran.' }),
 });
 const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['wallwright', (e) => !!e?.wallwright || isWall(e)], ['kitefather', (e) => !!e?.kitefather || isKite(e)], ['gnomon', isGnomon], ['lodestarKeel', isKeel], ['errata', isErrata], ['stormwheel', isStormwheel], ['sidelong', isSidelong],
