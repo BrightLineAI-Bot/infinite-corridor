@@ -34,7 +34,7 @@ test('the row: a full world beast (Sun Titan class), chance 0, Aperture 6, home 
   assert.equal(B.kind, GNASH_KIND); assert.equal(B.name, 'Gnashmane'); assert.equal(B.chance, 0); assert.equal(B.home, 'canyon'); assert.equal(beastClaimChance('gnashmane', 40, 3), 0);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], GNASH_PROFILE[k], k);
   assert.ok(B.hitsToKill >= 60 && B.hitsToKill <= WORLD_BEASTS.mountainTurtle.hitsToKill && B.damageShare <= WORLD_BEASTS.mountainTurtle.damageShare, 'below the Mountain Turtle');
-  assert.equal(BEAST_APERTURE.gnashmane, 6); assert.ok(PASSING.not.includes('gnashmane')); assert.ok(PLACEMENT.bigBeasts.includes('gnashmane')); assert.ok(WAYMARK_GUIDES.lairSkip.includes('gnashmane')); assert.ok(RITE_ASCENT.beast.not.includes('gnashmane'));
+  assert.equal(BEAST_APERTURE.gnashmane, 6); assert.ok(PASSING.not.includes('gnashmane')); assert.ok(PLACEMENT.bigBeasts.includes('gnashmane')); assert.ok(WAYMARK_GUIDES.lairSkip.includes('gnashmane')); assert.ok(RITE_ASCENT.beast.notV4.includes('gnashmane') && !RITE_ASCENT.beast.not.includes('gnashmane')); /* 2026-12-29 (edited deliberately): Gnashmane answers a rite begun from RITE_ASCENT.beast v5 (Tim); a v4 rite keeps it out */
   assert.deepEqual([...NEW_BEAST_KIN], ['lumenLynx', 'gnashmane', 'kaiju']);
   const J = POOL_JOIN.gnashmane; assert.equal(POOL.version, 5); assert.equal(J.from, 5); assert.equal(J.ground, GNASH_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
   assert.equal(freshSave().beastRotation.v, 5);

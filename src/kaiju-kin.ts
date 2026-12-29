@@ -67,6 +67,17 @@ export function kaijuKinTick(game, dt, now, stats, ai = null) {
     if (c.fleeFade == null) { c.fleeFade = 1; c.untargetable = true; game.message = KAIJU_JOIN.text.leave; }
     c.fleeFade = Math.max(0, c.fleeFade - dt / KAIJU_JOIN.fade); if (c.fleeFade <= 0) { clearKaijuPools(c); L.splice(i, 1); } }
 }
+// The area loads again (loadArea, a reload): a Joka joiner saved alive comes back as it was (its wounds and joiner marks; its move does
+// not resume: `ready(r)` is the game's own restore, its brain and runtime), so the host whose plan already `came` keeps the Joka it brought
+// (release review of 1527: it was dropped, and never came again). Bounded: at most KAIJU_JOIN.maxKin, one Joka a fight.
+export function kaijuRestore(game, saved, ready) {
+  let n = 0;
+  for (const q of saved || []) {
+    if (!q || q.kind !== KAIJU_KIND || !q.kaijuJoin || !q.kinJoinOf || q.dead || n >= KAIJU_JOIN.maxKin || (game.enemies || []).some((e) => e.id === q.id || e.kaijuJoin && !e.dead)) continue;
+    const r = { ...q, ai: { ...q.ai } }; delete r.fleeFade; r.untargetable = false; r.kinLeft = 0; ready(r); game.enemies.push(r); n++;
+  }
+  return n;
+}
 // The Joka on its way (warned, not yet come): for the art. Calls `fn(x, y, k)` for each, k 0 .. 1 how near it is.
 export function forKinArrivals(game, fn) {
   for (const e of game?.enemies || []) { const P = e.jokaPlan; if (!P || e.dead || P.came || !P.warned || !Number.isFinite(P.x)) continue;

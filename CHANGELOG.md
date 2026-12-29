@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Release 1528:
+  - **Rite of Ascendancy:** a rite begun now can call every world beast except the Gnomon, the Crimson Tyrant, the Doom Chaser, the Psychic Crystal and the Void Walker. That now includes Gnashmane, the dinosaurs, the Sky Whale, the Great Octopus, the Belfry, the Unfolder and more. A rite already under way keeps its old list.
+  - **Joka joiner:** a Joka that joined a fight now survives a reload.
+  - **Spinosaurus interloper:** it no longer crashes a rite beast's fight.
+
 - Release 1527: the Sun Titan's face is now too bright to see in Standard View: a lion's head of pure light ringed by its flame mane, with no features even when it strikes. Its tail grows from its haunch. Its Close View is unchanged (Tim preferred the original). Lumenlynx's frill is a crown of sharp, straight-edged rays, and its head is carried low and level on a longer neck, like a monitor lizard's.
 
 - Release 1526: Gear and auto-salvage (Tim, 2026-12-29): pickups no longer fill the sling; auto-salvage keeps every piece with more power than what you wear in its slot, a full pack never salvages the strongest piece of a kind, and the first copy of each relic you find comes kept with an orange NEW in the Pack.

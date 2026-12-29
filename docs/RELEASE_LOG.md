@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1527 (this merge, #1206); production serves `r1520-254ae3001582`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1528 (this merge, #1207); production serves `r1527-8d2eab02c0ab`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1528 | Claude | claude/rite-beasts / #1207 | Rite of Ascendancy calls every world beast but five (v5, per rite); Joka joiner survives a reload | Merged (#1207); preview follows. |
 | 1527 | Claude | claude/beast-looks-2 / #1206 | Sun Titan: a face too bright to see and an attached tail (Standard View); Lumenlynx: angular frill, low Komodo head | Merged (#1206); preview follows. |
 | 1526 | Claude | claude/salvage-rules / #1205 | Gear and auto-salvage: power first, sling left alone, first finds kept | Merged (#1205); preview follows. |
 | 1525 | Claude | claude/beast-looks / #1204 | Lumenlynx with a dragon's face and muscular body; the Sun Titan's Standard View reworked | Merged (#1204); preview follows. |

@@ -62,10 +62,13 @@ test('the table and its pure rules: kills drive the ascent, never under the floo
   const worldCap = riteAscentFoe(1.4, ref, { hp: 1e5, damage: 1e3 }, null, false, null, { rate: 10, effHp: 10 }); assert.equal(worldCap.hp, Math.round(1e5 * 1.4), 'the world floor is never capped');
   // the beast's factors, and its pick
   assert.deepEqual(riteBeastScale(A.target), { hp: 1, damage: 1 }); const b3 = riteBeastScale(3); assert.equal(b3.hp, 1 + A.beast.hp); assert.equal(b3.damage, 1 + A.beast.damage);
-  assert.equal(riteBeastPick('S', '1,2', 1, [[], ['briarStag', 'wildStego']]), 'briarStag', 'the first tier with any; never one of `not`');
-  assert.equal(riteBeastPick('S', '1,2', 1, [['wildStego']]), null);
+  // (2026-12-29, edited deliberately: a rite begun now reads RITE_ASCENT.beast v5's `not`, which lets the dinosaurs in; v4's list is
+  // `notV4`, kept for a rite begun before. tests/rite-beasts-v5.test.ts holds the rest.)
+  assert.equal(riteBeastPick('S', '1,2', 1, [[], ['briarStag', 'wildStego']], A.beast.notV4), 'briarStag', 'the first tier with any; never one of `not`');
+  assert.equal(riteBeastPick('S', '1,2', 1, [['wildStego']], A.beast.notV4), null); assert.equal(riteBeastPick('S', '1,2', 1, [['voidWalker']]), null);
   const ids = WORLD_BEAST_IDS.filter((id) => !A.beast.not.includes(id)), seen = new Set(); for (let n = 0; n < 200; n++) seen.add(riteBeastPick('S', `${n},0`, 1, [ids])); assert.ok(seen.size >= ids.length - 1, `the pick spreads (${seen.size} of ${ids.length})`);
-  for (const id of ['wildStego', 'spinoRex', 'earthApato', 'pachy', 'ankylo', 'skyWhale', 'greatOctopus', 'crimsonTyrant', 'astralWorm']) assert.ok(A.beast.not.includes(id), `${id} never answers the rite`);
+  for (const id of ['wildStego', 'spinoRex', 'earthApato', 'pachy', 'ankylo', 'skyWhale', 'greatOctopus', 'crimsonTyrant', 'astralWorm']) assert.ok(A.beast.notV4.includes(id), `${id} never answers a v4 rite`);
+  for (const id of ['crimsonTyrant', 'voidWalker', 'gnomon', 'doomChaser', 'psychicCrystal']) assert.ok(A.beast.not.includes(id), `${id} never answers the rite`);
 });
 
 test('a rite begun now is version 4 and starts at the world base where it stands, near and far: the higher of the creature\'s world self and her parity', () => {

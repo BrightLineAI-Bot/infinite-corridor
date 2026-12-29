@@ -176,7 +176,7 @@ import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from "./crossing-variety.ts"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings; version 2 (2026-12-25): the Foundry Bailiffs and the Augerjaw in crossings
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork, wendingFloorRelay, annexRelayHeld } from "./relay-network.ts";
-import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration, RITE_KIN, riteKinFoe, riteKinPick, riteKinHold, riteKinRate, riteKinTrim, RITE_ASCENT, riteStrengthText, riteAscentStep, riteAscentShare, riteAscentFoe, riteBeastScale, riteBeastPick } from "./ascendancy.ts";
+import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration, RITE_KIN, riteKinFoe, riteKinPick, riteKinHold, riteKinRate, riteKinTrim, RITE_ASCENT, riteStrengthText, riteAscentStep, riteAscentShare, riteAscentFoe, riteBeastScale, riteBeastPick, riteBeastNot } from "./ascendancy.ts";
 import { BEAST_APERTURE } from "./world-beasts.ts"; // RITE_ASCENT.beast: the lowest Aperture tier's beasts when none is open yet
 import { GROVE_ASCENT, GROVE_DEFAULT, groveAscentRoll, generateGroveAscent, groveDescent, groveDefaultRoute, grovePassesFor } from "./grove-ascent.ts"; // the Grove Ascent (a crossing that is a grove of great trees)
 import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildShare, dinoWildName, wildsHerders } from "./dino-wilds.ts"; // the Bonewild (a crossing that is an open country of dinosaurs)
@@ -241,7 +241,7 @@ import { lynxDodge, lynxTick } from "./lumen-lynx-hooks.ts"; // Lumenlynx (2026-
 import { lynxJoinTick, lynxJoinersTick, lynxRestore } from "./lumen-lynx-join.ts"; // Lumenlynx's kin join (2026-12-29): it may come into a kin's, the Questing Beast's or the Stalker's fight
 import { sidelongSwing, sidelongTick, sidelongGrabInput } from "./sidelong-hooks.ts"; // the Sidelong (2026-12-28): its hooks, thin, one line each
 import { kaijuGrabInput, kaijuQuake, titanTreadTick } from "./kaiju-hooks.ts"; // the Joka (2026-12-29): its hooks, thin, one line each
-import { kaijuKinTick } from "./kaiju-kin.ts"; // the Joka's side of the kin join (2026-12-29)
+import { kaijuKinTick, kaijuRestore } from "./kaiju-kin.ts"; // the Joka's side of the kin join (2026-12-29)
 import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.ts"; // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
 import { BELFRY_GROVE, isBelfryGroveId, parseBelfryGroveId, generateBelfryGroveFloor, generateBelfryGroveAnnex, generateBelfryShrine } from "./belfry-grove.ts"; // the Hollow Grove inside the fallen Belfry (2026-12-27)
 import { restBelfryHulk, layBelfryHulks, groveShrineState, belfryGroveWays, belfryGroveCleared, belfryGroveAct, belfryGroveScale } from "./belfry-grove-hooks.ts"; // its hooks, one line each // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
@@ -5361,6 +5361,7 @@ export class Game {
       lynxRestore(this, s.enemies, (r) => { ensureAI(r); resetPackRuntime(r); }); // Lumenlynx come into another fight, while it lives (lumen-lynx-join.ts)
       for (const saved of s.enemies || []) if (saved.spinoInterloper && saved.kind === "spinoRex" && !saved.dead && !this.enemies.some((e) => e.id === saved.id)) { const restored = { ...saved, ai: { ...saved.ai } }; ensureAI(restored); resetPackRuntime(restored); this.enemies.push(restored); } // the Spinosaurus come in as an interloper, while it lives (spino-rex.ts)
       gnashRestore(this, s.enemies, (r) => { ensureAI(r); resetPackRuntime(r); }); // Gnashmane come in on a kin's fight, while it lives (gnashmane-hooks.ts)
+      kaijuRestore(this, s.enemies, (r) => { ensureAI(r); resetPackRuntime(r); }); // the Joka come in on a kin's fight, while it lives (kaiju-kin.ts)
       for(const saved of s.enemies||[])if((saved.gatePredator||saved.foundryId||saved.astralMountFixture||saved.riteFoe&&area==="overworld"&&this.rite?.key===riteKey(this.rx,this.ry)/* release 736 (F7): a Rite resumed keeps its foes */)&&!saved.dead&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai}};ensureAI(restored);if(restored.gatePredator){tuneGatePredator(restored,this.save,characterStats(this.save));resetGateAttack(restored, true)}this.enemies.push(restored)}
       for(const saved of s.enemies||[])if(saved.astralOwner&&!saved.dead&&this.enemies.length<32&&!this.enemies.some(e=>e.id===saved.id)){const owner=this.enemies.find(e=>e.id===saved.astralOwner&&!e.dead),clone=owner?.astral?.clones?.find(c=>c.id===saved.id&&c.hp>0);if(clone){const restored={...saved,hp:Math.min(saved.hp,clone.hp),noRewards:true,summonedBy:owner.id,ai:{...saved.ai}};delete restored.worldBeast;delete restored.questingBeast;ensureAI(restored);this.enemies.push(restored);}}
       // 2026-11-19 (first-hour fixes): exact resume. Foes not made again as they were saved come back from the save: a crossing's
@@ -5781,7 +5782,7 @@ export class Game {
       frenzy: copy(this.frenzy),
       golemHits: clocks.echoGolemArmUntil ? Math.max(0, Math.min(9, Math.floor(Number(p.echoGolemHits) || 0))) : 0, // Dome Rush: the blows counted toward the golem (additive, schema 14)
       rite: R ? { key: R.key, at: { ...R.at }, elapsed: Math.max(0, clock - R.started), left: remaining(R.until, clock), next: remaining(R.nextAt, clock), n: R.n,
-        ...(R.v ? { v: R.v, rate: R.rate, rateW: R.rateW, fought: R.fought, hits: R.hits, tempo: R.tempo, since: R.waveAt == null ? null : Math.max(0, clock - R.waveAt), waveN: R.waveN, hurt: R.hurt, refill: R.refill === true, eased: R.eased === true, ...(R.v >= RITE_ASCENT.version ? { s: R.s, fed: R.fed === true, fedAt: R.fedAt ?? null, kw: R.kw, world: R.world ? { ...R.world } : null, beast: R.beast ? { ...R.beast } : null } : {}) } : {}) } : null, // RITE_PACE (additive): a paced rite's reading of her; RITE_ASCENT (v4, additive): its strength, fed, the weight standing, its world reference and its beast
+        ...(R.v ? { v: R.v, rate: R.rate, rateW: R.rateW, fought: R.fought, hits: R.hits, tempo: R.tempo, since: R.waveAt == null ? null : Math.max(0, clock - R.waveAt), waveN: R.waveN, hurt: R.hurt, refill: R.refill === true, eased: R.eased === true, ...(R.v >= RITE_ASCENT.version ? { s: R.s, fed: R.fed === true, fedAt: R.fedAt ?? null, kw: R.kw, world: R.world ? { ...R.world } : null, beast: R.beast ? { ...R.beast } : null, ...(R.bv ? { bv: R.bv } : {}) } : {}) } : {}) } : null, // RITE_PACE (additive): a paced rite's reading of her; RITE_ASCENT (v4, additive): its strength, fed, the weight standing, its world reference and its beast
       sailVx: Number(p.sailVx) || 0,
       sailVy: Number(p.sailVy) || 0,
       poisonSoak: Number(this.poisonSoak) || 0,
@@ -14896,13 +14897,14 @@ export class Game {
   }
   // RITE_PACE (Tim, 2026-12-25: "it should look at my level and my weapon damage, my stat point allocation... increase the number of
   // enemies... based on how quickly I'm killing them"): the paced rite's own state, all of it runtime (resumeRuntime keeps it).
-  ritePaceFresh() { return { v: RITE_ASCENT.version, /* RITE_ASCENT: a rite begun now takes its ascent, on RITE_KIN's kin (one resumed keeps its own v) */ rate: 0, rateW: 0, fought: 0, hits: 1, tempo: 1, waveAt: null, waveN: 0, hurt: 0, refill: false, eased: false, stamp: 0, lastHp: null, s: RITE_ASCENT.start, fed: false, fedAt: null, kw: 0, world: null, beast: null }; }
+  ritePaceFresh() { return { v: RITE_ASCENT.version, /* RITE_ASCENT: a rite begun now takes its ascent, on RITE_KIN's kin (one resumed keeps its own v) */ rate: 0, rateW: 0, fought: 0, hits: 1, tempo: 1, waveAt: null, waveN: 0, hurt: 0, refill: false, eased: false, stamp: 0, lastHp: null, s: RITE_ASCENT.start, fed: false, fedAt: null, kw: 0, world: null, beast: null, bv: RITE_ASCENT.beast.version /* RITE_ASCENT.beast: the beast list a rite begun now reads (riteBeastNot) */ }; }
   // A paced rite as resumeRuntime kept it (none: a rite saved before RITE_PACE, which keeps the old waves).
   ritePaceResume(q, now) {
     if (!(Number(q?.v) >= RITE_PACE.version)) return {};
     const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; }, T = RITE_PACE.tempo;
     return { ...this.ritePaceFresh(), v: Math.floor(Number(q.v)), rate: num(q.rate, 0, 1e12), rateW: num(q.rateW, 0, 1), fought: num(q.fought, 0, 1e6), hits: num(q.hits, 1, RITE_PACE.cap, 1), tempo: num(q.tempo, T.min, T.max, 1),
       waveAt: q.since == null || !Number.isFinite(Number(q.since)) ? null : now - Math.max(0, Number(q.since)), waveN: Math.floor(num(q.waveN, 0, RITE_PACE.cap)), hurt: num(q.hurt, 0, 1e9), refill: q.refill === true, eased: q.eased === true,
+      bv: Number(q.bv) >= RITE_ASCENT.beast.version ? RITE_ASCENT.beast.version : 0, // RITE_ASCENT.beast: a rite saved before it began under v5 keeps the old list
       ...(Number(q.v) >= RITE_ASCENT.version ? { s: num(q.s, RITE_ASCENT.start, 1e6, RITE_ASCENT.start), fed: q.fed === true, fedAt: q.fedAt == null || !Number.isFinite(Number(q.fedAt)) ? null : num(q.fedAt, 0, 1e6), kw: num(q.kw, 0, 1e6), // RITE_ASCENT
         world: q.world && typeof q.world === "object" && Number(q.world.hp) > 0 && Number(q.world.damage) > 0 ? { hp: num(q.world.hp, 0, 1e12), damage: num(q.world.damage, 0, 1e12) } : null,
         beast: q.beast && typeof q.beast === "object" && typeof q.beast.id === "string" && WORLD_BEASTS[q.beast.id] && typeof q.beast.eid === "string" ? { id: q.beast.id, eid: q.beast.eid, s: num(q.beast.s, 0, 1e6, RITE_ASCENT.target) } : null } : {}) };
@@ -15029,17 +15031,18 @@ export class Game {
   // Which world beast answers (RITE_ASCENT.beast): one that may roam here, holds no hunt, is open to her Aperture and past its depth, not cooling; else
   // one cooling; else (none open yet) those of the lowest Aperture tier. Picked by the rite's seed and attempt.
   riteBeastChoice(R) {
-    const s = this.save, [rx, ry] = R.key.split(",").map(Number), q = (id) => s.worldBeasts?.[id], not = RITE_ASCENT.beast.not;
+    const s = this.save, [rx, ry] = R.key.split(",").map(Number), q = (id) => s.worldBeasts?.[id], not = riteBeastNot(R); // the list the rite began under
     const roam = WORLD_BEAST_IDS.filter((id) => !not.includes(id) && beastRoamsAt(id, rx, ry) && !q(id)?.active);
     const open = roam.filter((id) => beastOpenFor(s, id) && Math.abs(rx) + Math.abs(ry) >= WORLD_BEASTS[id].minDepth);
     let low = Infinity; for (const id of roam) low = Math.min(low, BEAST_APERTURE[id] ?? 0);
-    return riteBeastPick(s.seed, R.key, riteRecord(s, rx, ry).tries, [open.filter((id) => !(Number(q(id)?.cooldown) > 0)), open, roam.filter((id) => (BEAST_APERTURE[id] ?? 0) === low)]);
+    return riteBeastPick(s.seed, R.key, riteRecord(s, rx, ry).tries, [open.filter((id) => !(Number(q(id)?.cooldown) > 0)), open, roam.filter((id) => (BEAST_APERTURE[id] ?? 0) === low)], not);
   }
   // The world beast comes, just off the screen: tuned as a world beast here (its regional ramp), then to the rite's strength (riteBeastScale).
   riteBeastCome(now) {
     const R = this.rite, id = this.riteBeastChoice(R); if (!id) return this.riteClose("gone");
     const B = WORLD_BEASTS[id], p = this.player, w = mapWidth(this.map, "overworld"), P = RITE_PACE, h = hashSeed(`${this.save.seed}:rite-beast-at:${R.key}`), base = (h % 628) / 100; let at = null;
-    for (let i = 0; i < 24 && !at; i++) { const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, r = P.distance[0] + ((h >>> 12) + i * 7) % (P.distance[1] - P.distance[0] + 1), x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r); if (x > 2 && y > 2 && x < w - 3 && y < w - 3 && this.fracturedOpen(x, y, w)) at = { x, y }; }
+    for (let pass = riteBeastNot(R) === RITE_ASCENT.beast.not ? 0 : 1; pass < 2 && !at; pass++) // RITE_ASCENT.beast v5: first a spot in her sight (a beast that flies straight, as the Astral Worm, is never left behind a ridge); a v4 rite, as it was
+      for (let i = 0; i < 24 && !at; i++) { const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, r = P.distance[0] + ((h >>> 12) + i * 7) % (P.distance[1] - P.distance[0] + 1), x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r); if (x > 2 && y > 2 && x < w - 3 && y < w - 3 && this.fracturedOpen(x, y, w) && (pass || hasLineOfSight({ x, y }, p, this.map, w))) at = { x, y }; }
     at ||= { x: R.at.x, y: R.at.y }; // else the rite's own ground
     const c = this.createEnemyFromSpawn({ id: `rite-beast:${R.key}:${riteRecord(this.save, this.rx, this.ry).tries}`, kind: B.kind, x: at.x, y: at.y, boss: true, traits: [] }, "overworld");
     tuneWorldBeast(c, this.save, id, characterStats(this.save)); this.scaleToRegion(c);
