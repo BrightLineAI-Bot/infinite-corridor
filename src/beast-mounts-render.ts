@@ -5,7 +5,7 @@
 import { MOUNT_BEASTS } from "./beast-mounts.ts";
 import { drawPackMonster } from "./monster-render.ts";
 import { drawStalker } from "./stalker-render.ts";
-import { drawForgeMount } from "./forge-mounts-render.ts"; // the Boss Forge's mounts (2026-12-29): their own art, their own seat
+import { drawForgeMount, drawForgeMountFront, forgeRiderCutY } from "./forge-mounts-render.ts"; // the Boss Forge's mounts (2026-12-29): their own art, their own seat
 
 // One reused actor per frame (no per-frame allocation beyond it).
 const actor = { id: "", kind: "", packKind: "", x: 0, y: 0, scale: 1, facingX: 1, boss: false, hopLift: 0, stalkForm: "cat", stalkAct: { kind: "prowl", t: 0, total: 0 }, pack: null, mountView: true };
@@ -13,17 +13,18 @@ const actor = { id: "", kind: "", packKind: "", x: 0, y: 0, scale: 1, facingX: 1
 // seatDx / seatUp (tiles, along the card and up it): where Close View sees the skinned body's saddle on the card (close-view.ts
 // riddenSeatOnCard; the card stands at the Wayfarer, the saddle just behind the shoulders), only while skipBody is set.
 export const MOUNT_DRAW = { skipBody: false, seatDx: 0, seatUp: 0, skipForged: false }; // skipForged: Close View draws a forged mount as its model
-const seatOut = { up: 0, dx: 0 }, front = { style: null, x: 0, y: 0, u: 0, drop: 0, face: 1 };
+const seatOut = { up: 0, dx: 0, clip: NaN }, front = { style: null, x: 0, y: 0, u: 0, drop: 0, face: 1 };
 // Draws the mount of `m` under the Wayfarer at `p` (raised `liftPx` by a jump). Returns where the Wayfarer sits: { up, dx } in pixels
-// (up from their feet; along the screen, + right). drawMountFront, after the rider, adds anything that goes in front of them.
+// (up from their feet; along the screen, + right) and `clip`: a screen y the rider is drawn only above (NaN: all of her; a forged mount's
+// rim, forge-mounts-render.ts). drawMountFront, after the rider, adds anything that goes in front of them.
 export function drawMount(ctx, m, p, s, now, liftPx = 0, reduceMotion = false, hornPose = null, mountFacing = p.facing, drillPose = null) {
-  const B = MOUNT_BEASTS[m?.beast]; front.style = null; if (!B) { seatOut.up = 0; seatOut.dx = 0; return seatOut; }
+  const B = MOUNT_BEASTS[m?.beast]; front.style = null; seatOut.clip = NaN; if (!B) { seatOut.up = 0; seatOut.dx = 0; return seatOut; }
   const moving = (p.walkPhase || 0) % 2, face = mountFacing === "left" ? -1 : mountFacing === "right" ? 1 : (p.mountFace || 1); p.mountFace = face;
   const barrel = B.tack === "barrel"; // the Triceratops: a heavy body that does not hop; its leap tucks its legs (mountAir)
   Object.assign(actor, { id: `mount:${m.id}`, kind: m.beast, packKind: m.beast, x: p.x, y: p.y - liftPx / s, scale: B.scale, facingX: face, mountHornPose: m.beast === "triceratops" ? hornPose : null, triceratopsDisposition: m.variant === "silly" ? "silly" : "good", hopLift: reduceMotion || barrel ? 0 : Math.abs(Math.sin(moving * Math.PI)) * .5, mountAir: barrel ? Math.max(0, liftPx / s) : 0, reduceMotion, mountDrill: barrel && !!drillPose, noShadow: barrel && !!drillPose }); // the drill's shadow is drawn at the feet, outside its roll (drawMountShadow)
   try {
     if (MOUNT_DRAW.skipBody && m.beast === "triceratops") { /* Close View draws its skinned body (TRICERATOPS_CLOSE_VIEW.riddenBody) */ }
-    else if (B.forged) { if (!MOUNT_DRAW.skipForged) drawForgeMount(ctx, m.beast, p.x, p.y - liftPx / s, s, now, face, Number(p.walkPhase) || 0, reduceMotion); } // Close View draws its model (forge-mounts-view.ts) and keeps only the rider on the card
+    else if (B.forged) { if (!MOUNT_DRAW.skipForged) { seatOut.clip = drawForgeMount(ctx, m.beast, p.x, p.y - liftPx / s, s, now, face, Number(p.walkPhase) || 0, reduceMotion); front.style = "forge"; } else seatOut.clip = forgeRiderCutY(m.beast, p.x, p.y - liftPx / s, s, Number(p.walkPhase) || 0, reduceMotion); } // Close View draws its model (forge-mounts-view.ts) and keeps only the rider on the card, cut at the rim (the model's near rim stands in front of the card)
     else if (m.beast === "stalker") drawStalker(ctx, actor, s, now, reduceMotion);
     else drawPackMonster(ctx, actor, s, now, p.facing);
   } catch { /* a renderer that needs fight state it does not have draws nothing; the rider still shows */ }
@@ -46,7 +47,7 @@ export function drawMountShadow(ctx, m, p, s, liftPx = 0) {
   ctx.fillStyle = `rgba(4,4,6,${(.42 * sh).toFixed(3)})`; ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .82) * s, .8 * sh * u, .15 * sh * u, 0, 0, Math.PI * 2); ctx.fill();
   return true;
 }
-export function drawMountFront(ctx) { if (front.style) drawSaddle(ctx, front.style, front.x, front.y, front.u, front.drop, front.face); front.style = null; }
+export function drawMountFront(ctx) { if (front.style === "forge") drawForgeMountFront(ctx); else if (front.style) drawSaddle(ctx, front.style, front.x, front.y, front.u, front.drop, front.face); front.style = null; }
 
 // ---- Saddles (original designs; visual only) ----
 const SADDLE_CACHE = new Map(), SADDLE_CACHE_MAX = 24;

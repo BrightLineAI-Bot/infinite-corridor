@@ -30,7 +30,7 @@ import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-swee
 import { nimbusPose } from './nimbus.ts'; // the Nimbus's riding pose (2026-12-19)
 import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIANGLES, GOURD_WATER_SLOTS, gourdWaterPlan, gourdWaterBudget, gourdWaterTriangles, writeGourdWaterSlot, gourdBodyAction } from './benders-gourd-view.ts'; // the Bender's Gourd (2026-12-08): slung on her back (its models and their reserved room)
 import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.ts'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
-import { forgeMountKind } from './forge-mounts-view.ts'; // the Boss Forge's mounts (2026-12-29): their models under the rider's card
+import { forgeMountKind } from './forge-mounts-view.ts'; import { FORGE_POSE } from './forge-mounts.ts'; // the Boss Forge's mounts (2026-12-29): their models under the rider's card
 import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
 import { shieldOut } from './storm-winder.ts'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
 import { HORIZON, horizonLandmarks, horizonUniforms } from './horizon-landmarks.ts'; // round 5b: horizon landmarks (horizonFrame)
@@ -5413,6 +5413,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
   { const ride = g.mountRide?.(), k = state.forgeMount, kind = ride ? forgeMountKind(ride.beast, Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low') : ''; k.drawn = false;
     if (kind) { const x = player.x + .5, y = player.y + .82; k.kind = kind; k.reduceMotion = reduce; k.alpha = 1;
       if (Number.isFinite(k.lx) && (x - k.lx) ** 2 + (y - k.ly) ** 2 > .0004) { k.yaw = Math.atan2(y - k.ly, x - k.lx); k.pace = Math.min(1, hypot2(x - k.lx, y - k.ly) * 20); k.phase += .35; } else { if (!Number.isFinite(k.lx)) k.yaw = RIDDEN_FACING_YAW[player.facing] ?? 0; k.pace = 0; }
+      if (FORGE_POSE.move === 'lob' && ride.beast === 'hodback') k.yaw = Math.atan2(FORGE_POSE.ay, FORGE_POSE.ax); // Mortar Lob: the turret turned to the aim, the shell leaving its muzzle (forge-mounts.ts lob.muzzle)
       k.lx = x; k.ly = y; k.pose = k.pace > .01 ? 'walk' : 'idle'; k.x = x; k.y = y; k.z = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true);
       const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); k.drawn = offset > k0; markSil(k0, offset); } else { k.lx = NaN; k.ly = NaN; } }
   // The Sentinel Rig (sentinel-rig.ts): the harness on her back and its arms, each an authored frame of its pose (sentinelPose,
