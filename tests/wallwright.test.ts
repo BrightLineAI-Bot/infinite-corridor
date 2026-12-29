@@ -211,7 +211,7 @@ function fieldDigest(N: number) {
   const h = createHash('sha256'); let walls = 0, creatures = 0; const s: any = freshSave(); s.seed = 'WALL-DIGEST'; s.maxHp = 1e7; const g: any = new Game(s, 0);
   for (let i = 0; i < N; i++) { const a = i * 2.399, ring = 6 + (i * 7) % 180, rx = Math.round(ring * Math.cos(a)), ry = Math.round(ring * Math.sin(a)); g.rx = rx; g.ry = ry; g.loadArea('overworld', false);
     for (const e of g.enemies) { if (e.kind === WALL_KIND || e.kind === WORKS_KIND) { walls++; continue; } if (e.kitefather) continue; creatures++; h.update(`${rx},${ry}:${e.id}:${e.kind}:${e.x.toFixed(3)}:${e.y.toFixed(3)}:${e.maxHp}:${e.damage}|`); }
-    h.update(JSON.stringify(g.map.objects?.map((o: any) => [o.kind, o.x, o.y]) || [])); }
+    h.update(JSON.stringify(g.map.objects?.filter((o: any) => o.kind !== 'trioCrystal' /* the Infinite Trio's crystals (2026-12-29): new ground only, taken out like the Wallwright */).map((o: any) => [o.kind, o.x, o.y]) || [])); }
   return { n: N, creatures, walls, digest: h.digest('hex').slice(0, 16) };
 }
 test('fresh overworld ground: every other creature and object as on main; it is laid on some, pinned only on new ground', { timeout: 300000 }, () => {
