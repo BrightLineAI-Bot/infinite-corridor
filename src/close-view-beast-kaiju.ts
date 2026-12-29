@@ -170,8 +170,9 @@ export function sampleKaiju(tr, e, env) {
     else if (air > .1) reachLeg(P, ti, si, fi, hipF, hipU, hipF + Q.tuck[0], hipU + Q.tuck[1] * (1 - Math.min(1, air / 2) * .25), pelvisPitch, -.3);
     else reachLeg(P, ti, si, fi, hipF, hipU, Q.footF + sw * G.stride / G.swing * .9 + lean * .1, Q.footU + up * G.step, pelvisPitch, -sw * .5);
     const grab = s > 0 ? reach : 0, hold = s > 0 ? lift : 0;
-    setEuler(P, ai, s * .1 - grab * s * .15, -grab * 1.1 - hold * .7 + crouch * .2 + (reduce ? 0 : walk * .12 * Math.sin(ph + Math.PI)), 0); resolveBone(P, ai);
-    setEuler(P, oi, 0, -grab * .4 - hold * .6 - crouch * .2, 0); resolveBone(P, oi);
+    // reaching, the arm swings up and out; holding her (where the game holds her, low in front of it), it comes down and closes round her
+    setEuler(P, ai, s * .1 - grab * s * .15 * (1 - hold), -grab * 1.1 * (1 - hold) - hold * .1 + crouch * .2 + (reduce ? 0 : walk * .12 * Math.sin(ph + Math.PI)), 0); resolveBone(P, ai);
+    setEuler(P, oi, 0, -grab * .4 * (1 - hold) + hold * .3 - crouch * .2, 0); resolveBone(P, oi);
     resolveBone(P, BI[side ? "spearR" : "spearL"]); }
   writeSkin(P);
   const F = tr.frame, tier = env.tier || "full", life = dead ? Math.max(0, 1 - death * 1.5) : 1, flick = reduce ? 1 : .85 + .15 * Math.sin(t * 31);

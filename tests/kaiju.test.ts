@@ -198,11 +198,11 @@ test('Standard View: draws every move\'s pose and its ground, reduced motion, th
 // size with its head under the old .8 body's height, its feet planted on the ground through a crouch; neither draw allocates per frame.
 function recordingCtx() { const log: any[] = [], c: any = { log, gradients: 0, clips: 0 }; c.createLinearGradient = () => { c.gradients++; return { addColorStop() {} }; }; c.clip = () => { c.clips++; };
   return new Proxy(c, { get(t, k) { if (k in t) return t[k]; return (...a) => { log.push(String(k)); }; }, set(t, k, v) { t[k] = v; return true; } }); }
-test('the look: one ramp made once per canvas; one clipped silhouette a draw; every pose and yaw draws; reduced motion is still', () => {
+test('the look: one ramp made once per canvas; a bounded few clipped shapes a draw (silhouette, limbs); every pose and yaw draws; reduced motion is still', () => {
   const ctx = recordingCtx(), base = { kind: KAIJU_KIND, x: 10, y: 10, hp: 1, maxHp: 1, ...kaijuPoseDefaults() };
   const poses = [{}, { kjWalk: 1, kjGait: .5 }, { kjGlow: 1, kjJaw: 1, kjHead: -.25, kjBeamOn: 1, kjBeamA: 1 }, { kjHead: 1, kjCrouch: .35 }, { kjLean: 1, kjCrouch: .3 }, { kjReach: .7, kjLift: 1 },
     { kjCrouch: 1 }, { kjAir: 1.8 }, { kjTail: -.6 }, { kjTail: 1 }, { kjArc: 1 }, { kjHead: .9 }];
-  for (const p of poses) for (let yaw = -3; yaw <= 3; yaw += .5) { ctx.clips = 0; assert.equal(drawKaiju(ctx, { ...base, ...p, kjYaw: yaw }, 32, 1234, 0, 0, null), true); assert.ok(ctx.clips >= 1 && ctx.clips <= 4, 'its silhouette clips its own detail'); }
+  for (const p of poses) for (let yaw = -3; yaw <= 3; yaw += .5) { ctx.clips = 0; assert.equal(drawKaiju(ctx, { ...base, ...p, kjYaw: yaw }, 32, 1234, 0, 0, null), true); assert.ok(ctx.clips >= 6 && ctx.clips <= 10, `its shapes clip their own light and detail (a bounded few a draw): ${ctx.clips}`); }
   assert.equal(ctx.gradients, 1, 'the shared ramp is made once for the canvas, never per draw');
   const a = recordingCtx(), b = recordingCtx(), q = { ...base, kjWalk: 1, kjGait: .3, kjYaw: 1 };
   drawKaiju(a, q, 32, 1000, 0, 0, { reduceMotion: true }); drawKaiju(b, q, 32, 7777, 0, 0, { reduceMotion: true }); assert.deepEqual(a.log, b.log, 'reduced motion: the same frame whatever the clock');

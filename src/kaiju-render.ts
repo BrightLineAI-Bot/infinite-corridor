@@ -39,6 +39,7 @@ export const KAIJU_LOOK = Object.freeze({
   tine: Object.freeze({ back: .68, tail: .44, base: .44, rows: .14 }), horn: Object.freeze({ base: .2 }), barb: .66, spear: Object.freeze({ root: .42, socket: .34, glow: .3 }),
   belly: Object.freeze({ off: .42, width: .62, seams: 15 }),
   eye: Object.freeze([0, .8, 1]), // the eye's direction in the world (y toward the viewer, z up): a face turned along it is seen
+  hold: Object.freeze({ f: KAIJU.radius + .25, z: 1.35 }), // the held Wayfarer's place (kaiju-moves.ts carries her radius + .25 ahead) and her shoulders' height
   jawFront: .35, eyeR: .075, // the jaw drawn over the throat when the face is turned to the eye this much; the ember eyes' radius
   front: .55, // a tine or spear root is drawn over the hide when its face is turned to the eye at least this much
   // the walk's and the blows' weight (tiles): the hips' sway over the planted foot, the chest's roll into a shoulder charge and its
@@ -223,7 +224,9 @@ function leg(ctx, side, shade) {
 }
 const AR = { hf: 0, hr: 0, hz: 0 };
 function armPath(ctx, side, reach, lift) {
-  const r = side * .6, sf = J.chestF + .05, sz = J.chestZ - .25, ef = .85 + reach * .4 + (J.chestF - .55) * .6, ez = 2.4 + reach * .2 + lift * .5 - (3.05 - J.chestZ) * .7, hf = ef + .15 + reach * .5, hz = 2.3 + reach * .35 + lift * 1.1 - (3.05 - J.chestZ) * .7, hr = side * (.5 - reach * .25);
+  const r = side * .6, sf = J.chestF + .05, sz = J.chestZ - .25, ef0 = .85 + reach * .4 + (J.chestF - .55) * .6, ez0 = 2.4 + reach * .2 - (3.05 - J.chestZ) * .7, hf0 = ef0 + .15 + reach * .5, hz0 = 2.3 + reach * .35 - (3.05 - J.chestZ) * .7, hr0 = side * (.5 - reach * .25);
+  // holding her, the hand closes where the game holds her (KAIJU_LOOK.hold: in front of it, at her shoulders), so she hangs in its claw
+  const H = L.hold, hf = hf0 + (H.f - hf0) * lift, hz = hz0 + (H.z - hz0) * lift, hr = hr0 * (1 - lift), ef = ef0 + (hf - ef0) * .35 * lift, ez = ez0 + (hz + .4 - ez0) * .5 * lift;
   ctx.beginPath(); circleAt(ctx, sf - .05, r * .92, sz + .08, L.arm[0] * .5); capsuleAt(ctx, sf, r, sz, L.arm[0] * .8, ef, r * .95, ez, L.arm[1]); capsuleAt(ctx, ef, r * .95, ez, L.arm[1], hf, hr, hz, L.arm[2]);
   AR.hf = hf; AR.hr = hr; AR.hz = hz;
 }
