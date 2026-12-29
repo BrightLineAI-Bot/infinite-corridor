@@ -9,7 +9,7 @@
 // high quality); "fade" on the last shot is the closing fade every story scene has. STORY_EFFECTS_UNDRAWN lists the
 // effects that draw nothing in pixels yet. Pure data and functions; DOM only when a player is created.
 import { SCENE_DEFINITIONS, sceneDefinition } from "./scenes.ts";
-import { createScenePlayer, sequenceStats } from "./pixel-scene.ts";
+import { createScenePlayer, sequenceStats, endStep } from "./pixel-scene.ts";
 import { PIXEL_SCENES, PIXEL_SEQUENCES, GAME_STORY_SCENES, storyScene } from "./pixel-scenes.ts";
 
 export const STORY_VIEW = { w: 180, h: 320 };
@@ -48,7 +48,7 @@ const SEQ_CACHE = new Map();
 // `captionStyles`; then `caption` is only the screen-reader line), `transition`, `key`, `inserts` and `flashes`.
 export function storySequence(plan) {
   if (!hasPixelStory(plan)) return null;
-  const key = JSON.stringify([plan.id, plan.variant, plan.layers, plan.shots.map((s) => [s.scene, s.duration, s.camera, s.effect, s.caption, s.choreography, s.captions, s.transition, s.key, s.inserts, s.flashes])]);
+  const key = JSON.stringify([plan.id, plan.end, plan.variant, plan.layers, plan.shots.map((s) => [s.scene, s.duration, s.camera, s.effect, s.caption, s.choreography, s.captions, s.transition, s.key, s.inserts, s.flashes])]);
   let seq = SEQ_CACHE.get(key); if (seq) return seq;
   const scenes = {}; let clock = 0, prev = null;
   const shots = plan.shots.map((s, i) => {
@@ -64,7 +64,7 @@ export function storySequence(plan) {
       transition: s.transition ?? (i === 0 ? { kind: "fade", duration: 900 } : same ? "cut" : { kind: "fade", duration: 700 }), inserts, flashes: s.flashes || [] };
     clock += s.duration; prev = s.scene; return shot;
   });
-  seq = { id: `story:${plan.id}:${plan.variant}:${plan.layers}`, title: plan.title, ...STORY_VIEW, snap: "ground", scenes, caption: { color: "pa3", shadow: "ink", band: .55 }, captionStyles: plan.captionStyles || {}, end: { kind: "fade", duration: 700 }, shots };
+  seq = { id: `story:${plan.id}:${plan.variant}:${plan.layers}`, title: plan.title, ...STORY_VIEW, snap: "ground", scenes, caption: { color: "pa3", shadow: "ink", band: .55 }, captionStyles: plan.captionStyles || {}, end: plan.end || { kind: "fade", duration: 700 }, shots };
   if (SEQ_CACHE.size > 24) SEQ_CACHE.clear();
   SEQ_CACHE.set(key, seq); return seq;
 }
@@ -89,8 +89,8 @@ export function createStoryPainter(canvas, seq, { reducedMotion = false } = {}) 
     shotStart: (i) => starts[Math.max(0, Math.min(starts.length - 1, i | 0))],
     draw(t) {
       let i = 0; while (i < starts.length - 1 && t >= starts[i + 1]) i++;
-      const step = reducedMotion ? `k${i}` : Math.floor(t * 15);
-      if (step === last) return false; last = step; player.renderAt(reducedMotion ? starts[i] : step / 15); return true;
+      const e = reducedMotion ? endStep(seq, t) : -1, step = reducedMotion ? (e < 0 ? `k${i}` : `e${e}`) : Math.floor(t * 15);
+      if (step === last) return false; last = step; player.renderAt(reducedMotion ? (e < 0 ? starts[i] : t) : step / 15); return true;
     },
     refit() { fitCanvas(canvas); last = null; },
     stop() { player.stop(); last = null; },

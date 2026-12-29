@@ -864,7 +864,9 @@ export function clearSceneCache(scene) { COMPILED.delete(scene); }
 
 // ------------------------------------------------------------------ sequences (story scenes)
 // A sequence: { id, title, w, h (the viewport), scenes?: { id: scene }, caption?: { color, shadow, y, band },
-//   end?: "fade" | { kind: "fade", duration (ms) }, shots: [shot ...] }
+//   end?: "fade" | { kind: "fade" | "lids" | "iris", duration (ms), hold? (ms shut before the end), on? (iris: an actor id),
+//   at? (iris: [x, y]), reduced?: "fade" (under reduced motion, close as a plain slow fade; otherwise the still holds) },
+//   shots: [shot ...] }
 // A shot (the scenes.ts shot shape, with `scene` in place of `panel`): { scene (object or id), duration (ms),
 //   camera?: "still" | "pan" | "push" | "shake" | { from: [x, y, zoom?], to: [x, y, zoom?], at?: [ms, ms], ease? },
 //   caption?: text (the whole shot), captions?: [{ text, at: [ms, ms], y?, color? }], choreography?: [cue ...],
@@ -916,7 +918,7 @@ function shotLuts(S) {
   S.fadeLuts = [.3, .55, .8].map((a) => tintLut(S, S.darkest, a)).concat([new Uint8Array(256).fill(S.darkest)]);
   S.flashLuts = [.3, .55, .8].map((a) => tintLut(S, lightest, a));
 }
-const END_KINDS = ["fade", "lids"];
+const END_KINDS = ["fade", "lids", "iris"];
 const SEQS = new WeakMap();
 function compileSequence(seq) {
   let Q = SEQS.get(seq); if (Q) return Q;
@@ -959,7 +961,10 @@ function compileSequence(seq) {
   const last = shots[shots.length - 1], endSpec = seq.end ?? (last.sh.effect === "fade" ? "fade" : null);
   const endKind = endSpec ? (typeof endSpec === "string" ? endSpec : endSpec.kind || "fade") : null;
   if (endKind && !END_KINDS.includes(endKind)) throw new Error(`pixel sequence: unknown end "${endKind}"`);
-  const end = endSpec ? { kind: endKind, d: ((typeof endSpec === "string" ? null : endSpec.duration) ?? 1200) / 1000 } : null;
+  const es = typeof endSpec === "string" ? {} : endSpec || {};
+  const end = endSpec ? { kind: endKind, d: (es.duration ?? 1200) / 1000, hold: Math.max(0, es.hold ?? 0) / 1000, on: es.on || null, at: es.at || null, reducedFade: es.reduced === "fade" } : null;
+  if (end && end.d + end.hold > last.dur + 1e-9) throw new Error("pixel sequence: the end must fit in the last shot");
+  if (end && end.on) { const C = last.S.layers[(last.S.ids.get(end.on) || 0) - 1]; if (!C || C.kind !== "actor") throw new Error(`pixel sequence: the end closes on no actor "${end.on}"`); end.actor = C; }
   Q = { seq, vw, vh, shots, total: start, end, onsets, ops: 0 }; SEQS.set(seq, Q); return Q;
 }
 // Choreography cues -> actor paths for one shot (the actor slots live in the shot's scene).
@@ -1054,15 +1059,33 @@ function arrange(Q, t) {
   dark = Math.max(dark, endDark(Q, t));
   return { a: A, ta: la, darkA: dark, b: null, tb: 0, darkB: 0, mix: 0 };
 }
-const endDark = (Q, t) => (Q.end && Q.end.kind === "fade" ? clamp(1 - (Q.total - t) / Q.end.d) : 0);
+// How far the end has closed at t (0..1): it closes over `duration` and then holds shut for `hold` before the sequence ends.
+const endK = (Q, t) => (Q.end ? clamp(1 - (Q.total - Q.end.hold - t) / Q.end.d) : 0);
+const endDark = (Q, t) => (Q.end && Q.end.kind === "fade" ? endK(Q, t) : 0);
 // Eyes closing: dark lids from the top and bottom meet in the middle, curved like a lid, over the end's duration.
 function closeLids(Q, t, out, P) {
-  const k = Q.end && Q.end.kind === "lids" ? smooth01(0, 1, 1 - (Q.total - t) / Q.end.d) : 0; if (k <= 0) return;
+  const k = Q.end && Q.end.kind === "lids" ? smooth01(0, 1, endK(Q, t)) : 0; if (k <= 0) return;
   const { vw, vh } = Q, half = vh / 2;
   for (let x = 0; x < vw; x++) {
     const e = (2 * x / vw - 1), bow = (1 - e * e) * vh * .08 * (1 - k), lid = k * (half + vh * .1) - bow;
     for (let y = 0; y < vh; y++) { const d = Math.min(y, vh - 1 - y) - lid; if (d < 0 || (d < 2 && BAYER[(y & 3) * 4 + (x & 3)] > d / 2)) out[y * vw + x] = P; }
   }
+  Q.ops += vw * vh;
+}
+// An iris closing (2026-12-29, Omnividence; the Viewport's close): a circle of picture shrinking to a point, with a dithered
+// soft edge, onto `end.on` (an actor of the last shot: the light it holds, or its middle) or `end.at` ([x, y] in the frame),
+// so whatever is there is the last thing seen; then black.
+function closeIris(Q, shot, ta, t, out, P) {
+  const E = Q.end, k = E && E.kind === "iris" ? smooth01(0, 1, endK(Q, t)) : 0; if (k <= 0) return;
+  const { vw, vh } = Q; let cx = vw / 2, cy = vh / 2;
+  if (E.at) { cx = E.at[0]; cy = E.at[1]; }
+  if (E.actor && shot === Q.shots[Q.shots.length - 1]) {
+    const st = ta + shot.sceneAt, a = E.actor.state({ u: loopPhase(st, shot.S.period), ta: st, tau: st, paths: shot.paths });
+    if (a) { const [cl, ct, cw, ch] = cameraAt(Q, shot, ta), hx = a.hold ? a.x + a.face * a.hold[0] : a.x, hy = a.hold ? a.y + a.hold[1] : a.y - (E.actor.size[1] >> 1);
+      cx = (hx + .5 - cl) * vw / cw; cy = (hy + .5 - ct) * vh / ch; }
+  }
+  const far = Math.max(Math.hypot(cx, cy), Math.hypot(vw - cx, cy), Math.hypot(cx, vh - cy), Math.hypot(vw - cx, vh - cy)) + 10, r = far * (1 - k), soft = 10;
+  for (let y = 0; y < vh; y++) for (let x = 0; x < vw; x++) { const d = Math.hypot(x + .5 - cx, y + .5 - cy) - r; if (d > -soft && (d >= 0 || BAYER[(y & 3) * 4 + (x & 3)] < (d + soft) / soft)) out[y * vw + x] = P; }
   Q.ops += vw * vh;
 }
 // Paint a sequence at time t (seconds from its start) into `target` ({ width, height, data } at the viewport size).
@@ -1073,7 +1096,10 @@ export function renderSequence(seq, t, target, opts = {}) {
   if (!target || target.width !== vw || target.height !== vh) throw new Error(`pixel sequence: target must be ${vw}x${vh}`);
   const out = outView(target, vw * vh).out; Q.ops = 0;
   if (opts.reducedMotion) {
-    const shot = Q.shots[sequenceShotAt(seq, t)]; shotView(Q, shot, shot.key, 0, true);
+    // Each shot's still; an end with `reduced: "fade"` closes as a plain slow fade, whatever its kind, and stays black.
+    const rf = !!(Q.end && Q.end.reducedFade);
+    if (rf && t >= Q.total) { const S = Q.shots[Q.shots.length - 1].S; out.fill(S.P[S.darkest]); return target; }
+    const shot = Q.shots[sequenceShotAt(seq, t)]; shotView(Q, shot, shot.key, rf ? endK(Q, t) : 0, true);
     const V = shot.view, P = shot.painted.P; for (let p = 0; p < vw * vh; p++) out[p] = P[V[p]]; Q.ops += vw * vh;
     return target;
   }
@@ -1089,6 +1115,7 @@ export function renderSequence(seq, t, target, opts = {}) {
   }
   Q.ops += vw * vh;
   closeLids(Q, tt, out, PA[arr.a.painted.darkest]);
+  closeIris(Q, arr.a, arr.ta, tt, out, PA[arr.a.painted.darkest]);
   return target;
 }
 // The shot index showing at time t.
@@ -1097,13 +1124,16 @@ export function sequenceShotAt(seq, t) { const Q = compileSequence(seq); let i =
 // and the pixel work of the last frame.
 export function sequenceStats(seq) {
   const Q = compileSequence(seq);
-  return { w: Q.vw, h: Q.vh, total: Q.total, lastOps: Q.ops, flashes: Q.onsets.slice(),
+  return { w: Q.vw, h: Q.vh, total: Q.total, lastOps: Q.ops, flashes: Q.onsets.slice(), end: Q.end ? { kind: Q.end.kind, start: Q.total - Q.end.hold - Q.end.d, shut: Q.total - Q.end.hold } : null,
     shots: Q.shots.map((s) => ({ start: s.start, duration: s.dur, key: s.key, transition: s.trans.kind, transitionSeconds: s.trans.d, paths: s.paths, camera: !!s.cam, captions: s.captions.length,
       inserts: s.inserts.map((I) => [s.start + I.a, s.start + I.b]), flashes: s.flashes.map((f) => [s.start + f.at, f.d, f.peak]) })) };
 }
 export function clearSequenceCache(seq) { const Q = SEQS.get(seq); if (Q) for (const s of Q.shots) { clearSceneCache(s.scene); for (const I of s.inserts) clearSceneCache(I.scene); } SEQS.delete(seq); }
 // The words a sequence puts on screen, shot by shot (for tests and the screen reader): [{ shot, text, at, style }].
 export function sequenceCaptions(seq) { const Q = compileSequence(seq); return Q.shots.flatMap((s) => s.captions.map((c, k) => ({ shot: s.i, text: c.text, at: [s.start + c.at[0], s.start + c.at[1]], style: s.sh.captions?.[k]?.style ?? null }))); }
+
+// Under reduced motion a sequence is redrawn once a shot, and through an end's reduced fade a few times a second (-1 outside it).
+export function endStep(seq, t) { const Q = compileSequence(seq); if (!Q.end || !Q.end.reducedFade) return -1; const a = Q.total - Q.end.hold - Q.end.d; return t >= a && t < Q.total ? Math.floor((t - a) * 6) : -1; }
 
 // ------------------------------------------------------------------ player
 // Play a scene or a sequence on a canvas: paints at native size into an offscreen buffer and scales it up by a whole
@@ -1137,7 +1167,7 @@ export function createScenePlayer(canvas, sceneOrSeq, opts = {}) {
     if (stopped) return; if (t0 === null) t0 = ms - startAt * 1000;
     const tt = (ms - t0) / 1000, step = Math.floor(tt * fps);
     if (isSeq && tt >= total) { renderAt(total); stopped = true; if (opts.onEnd) opts.onEnd(); return; }
-    if (isSeq && reduced) { const i = sequenceShotAt(sceneOrSeq, tt); if (i !== lastShot) { lastShot = i; renderAt(tt); } }
+    if (isSeq && reduced) { const i = sequenceShotAt(sceneOrSeq, tt), e = endStep(sceneOrSeq, tt), key = e < 0 ? i : `e${e}`; if (key !== lastShot) { lastShot = key; renderAt(tt); } }
     else if (step !== last) { last = step; renderAt(step / fps); }
     raf = raff(tick);
   }
