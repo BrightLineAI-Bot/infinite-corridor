@@ -125,6 +125,9 @@ export const ERRATA = Object.freeze({
   // through `span` radians (centred on her, a hashed side first) in the active phase. A single cut: she is struck if the blade passes her
   // between `inner` and `length` (+`pad`); inside the hilt, under the mass, it passes over her. Distinct from the Paper Blades' lanes.
   great: Object.freeze({ inner: 1.1, length: 6.4, width: 1.3, height: .95, back: .4, span: 2.7, track: .6, pad: .25, trail: .8 }), // `trail`: radians of swept air drawn behind the blade
+  // its fall (Tim, 2026-12-29: what is left of a slain one must not linger): its pages fall to the ground as it dies, lie there `after` s,
+  // then fade out over `fade` s (errata-moves.ts errataFrame's death branch, run by monster-pack.ts packDeathFrame; e.errFade, saved)
+  fallen: Object.freeze({ after: 1.5, fade: 2 }),
   text: Object.freeze({
     hand: "The pages fold into a great open hand!",
     marked: "The Reading Face has read you. You are Marked: its next blow lands harder.",
