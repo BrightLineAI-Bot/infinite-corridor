@@ -8,6 +8,12 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1506 — Skylands foes at Bailiff strength
+
+**CODE:** `skylands.ts SKY_BAILIFF` holds shares of one Bailiff's health and blow: winged 1.1/.25, keeper 1.5/.3, echo 1.25/.35. `skyBailiffFloor` and `skylandStairOf` read the stair's coordinates from the run id. `game.ts bailiffReference(save, stats, at)` is `listenerReference` × `BRUISER_POWER`: the Stalker's base vitals at the stair's ring tiers, matching a tuned Bailiff within 1%. `scaleSkyFoe` raises a fresh foe to `max(its role numbers × angel vitals, floor × angel vitals)` before the Ascension, pact and annex multipliers. Test: tests/skylands-bailiff-floor.test.ts.
+
+**BOUNDARY:** Only foes not yet `skyScaled` change. Snapshots keep that flag, so a resumed run's standing foes keep their numbers. Echo sharing still applies but now sits under the floor. Release 688's "no regional threat in the sky" now holds only below ring 100, because the floor follows the Bailiffs' ring tiers. Generation, moves, spawns and visuals are unchanged.
+
 ## Release 1505 — No struggle prompts; a smaller Unfolder
 
 **CODE:** Player-facing messages and move text that told her to struggle, mash, or press attack/dodge to escape a hold are gone. The affected text is in game.ts (the Psychic Crystal grab), monster-pack, crown-hookwing, belfry, earth-apato, bruisers, great-octopus, mire-croc, iron-croc, land-crab, mimic-eye, lodestar-keel (and the "DODGE TO BREAK OUT" banner in lodestar-keel-render) and beast-passive-run. The Unfolder's size data in unfolder.ts is ×0.9: face 3.5 → 3.15, radius 1.44, crown half 1.575, Theorem grid 8.1, bounce reach 1.17, fly standoff 3.78, and move ranges ×0.9. Both views draw from `face`.

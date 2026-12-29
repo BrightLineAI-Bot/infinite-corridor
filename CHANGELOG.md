@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1506: Skylands foes stand at the Foundry Bailiffs' strength. Every winged thing, keeper, angel, lead and echo now has at least one Bailiff's health: keepers 1.5×, and the angels and leads more. Their blows rise with the stair's ring but stay well under a Bailiff's, since up to nine come at once.
+
 - Release 1505: no more struggle or mash prompts anywhere. Grabs, holds and webs still break the same way; nothing tells you how. The Unfolder is 10% smaller (face 3.15), with its nets, reach and moves scaled to match; its health and damage are unchanged.
 
 - Release 1504: The great Mage Hands float above the ground in Close View again (the other session's review of r1503): their height was lost behind a comment, so they sat on the floor.
