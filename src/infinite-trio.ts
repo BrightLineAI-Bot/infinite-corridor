@@ -16,8 +16,7 @@
 import { hashSeed } from "./random.ts";
 import { TRIO_WORKS } from "./trio-texts.ts";
 import { noteCompletionOf } from "./lore.ts";
-import { queueOrWaitScene } from "./scenes.ts";
-import { BEHOLD_SCENE_ID, BEHOLD } from "./trio-behold.ts";
+import { queueOrWaitScene, sceneDefinition } from "./scenes.ts";
 
 export { TRIO_WORKS };
 export const TRIO_KIND = "trioCrystal";
@@ -50,8 +49,8 @@ export const TRIO_TEXT = Object.freeze({
     flatland: "The green crystal has said Flatland to its end: a square who was shown one way more, and could not make anyone believe him.",
     pascal: "The violet crystal has said Pascal's fragments to their end: the two infinities, and a thinking reed between them.",
   }),
-  // Omnividence (trio-behold.ts): the passage a crystal plays as a scene rather than says, and what is said instead.
-  scene: Object.freeze({ work: "flatland", index: 7, id: BEHOLD_SCENE_ID, line: "The green crystal brightens until there is nothing to see but lines." }),
+  // Omnividence (scenes.ts "trio-behold", drawn in pixels): the passage a crystal plays as a scene rather than says, and what is said instead.
+  scene: Object.freeze({ work: "flatland", index: 7, id: "trio-behold", line: "The green crystal brightens until there is nothing to see but lines." }),
   complete: "All three crystals have been heard to the end. For a moment after the last word the air keeps their colours, amber, green and violet, one behind another, like pages held up to a lamp.",
 });
 const WORK = Object.fromEntries(TRIO_WORKS.map((w) => [w.id, w]));
@@ -123,7 +122,7 @@ export function trioTomeBook(save) {
   const p = trioProgress(save); if (!p.heard) return null;
   return { title: TRIO_TITLE, note: `${p.heard} of ${p.total} passages${p.done ? " · Mastered" : ""}`, done: p.done, ending: p.done ? TRIO_TEXT.complete : null,
     works: p.works.filter((w) => w.heard).map((w) => ({ ...w, heading: `${w.title}, ${w.author} (${w.heard} of ${w.total})`, lines: WORK[w.id].passages.slice(0, w.heard), ending: w.done ? TRIO_TEXT.ends[w.id] : null,
-      scene: w.id === TRIO_TEXT.scene.work && w.heard > TRIO_TEXT.scene.index ? { id: TRIO_TEXT.scene.id, title: BEHOLD.title } : null })) };
+      scene: w.id === TRIO_TEXT.scene.work && w.heard > TRIO_TEXT.scene.index ? { id: TRIO_TEXT.scene.id, title: sceneDefinition(TRIO_TEXT.scene.id).title } : null })) };
 }
 
 // ------------------------------------------------------------------ how they look

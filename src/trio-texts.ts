@@ -80,7 +80,8 @@ export const TRIO_WORKS = Object.freeze([
   }),
 ]);
 // The exchange that follows Flatland's eighth passage (Part II, §18, the Project Gutenberg edition), as the book sets it.
-// Spoken in the scene Omnividence (trio-behold.ts), where no speaker is named: there the prefixes are dropped.
+// Spoken in the scene Omnividence (scenes.ts "trio-behold"), where no speaker is named: there the prefixes are dropped and
+// one sentence, the Sphere's "I do not know...", is left out (Tim, 2026-12-29).
 export const FLATLAND_BEHOLD_CONTINUATION = Object.freeze([
   "I. Then is omnividence the attribute of others besides Gods?",
   "SPHERE. I do not know. But, if a pick-pocket or a cut-throat of our country can see everything that is in your country, surely that is no reason why the pick-pocket or cut-throat should be accepted by you as a God. This omnividence, as you call it--it is not a common word in Spaceland--does it make you more just, more merciful, less selfish, more loving? Not in the least. Then how does it make you more divine?",

@@ -9,7 +9,6 @@
 // high quality); "fade" on the last shot is the closing fade every story scene has. STORY_EFFECTS_UNDRAWN lists the
 // effects that draw nothing in pixels yet. Pure data and functions; DOM only when a player is created.
 import { SCENE_DEFINITIONS, sceneDefinition } from "./scenes.ts";
-import { createBeholdState, drawBehold, BEHOLD } from "./trio-behold.ts";
 import { createScenePlayer, sequenceStats } from "./pixel-scene.ts";
 import { PIXEL_SCENES, PIXEL_SEQUENCES, GAME_STORY_SCENES, storyScene } from "./pixel-scenes.ts";
 
@@ -45,9 +44,11 @@ const SEQ_CACHE = new Map();
 // A scenes.ts plan -> a pixel sequence (cached by everything that shapes it). Shots keep the plan's durations, so the
 // sequence's shot starts line up with main.ts's shot clock. The title shows over the first shot; each shot's caption at
 // the foot; shots of one painting continue its clock and cut, others fade; every story ends in a short fade.
+// A shot may also carry the sequence's own fields (2026-12-29, Omnividence): `captions` (timed, styled by the plan's
+// `captionStyles`; then `caption` is only the screen-reader line), `transition`, `key`, `inserts` and `flashes`.
 export function storySequence(plan) {
   if (!hasPixelStory(plan)) return null;
-  const key = JSON.stringify([plan.id, plan.variant, plan.layers, plan.shots.map((s) => [s.scene, s.duration, s.camera, s.effect, s.caption, s.choreography])]);
+  const key = JSON.stringify([plan.id, plan.variant, plan.layers, plan.shots.map((s) => [s.scene, s.duration, s.camera, s.effect, s.caption, s.choreography, s.captions, s.transition, s.key, s.inserts, s.flashes])]);
   let seq = SEQ_CACHE.get(key); if (seq) return seq;
   const scenes = {}; let clock = 0, prev = null;
   const shots = plan.shots.map((s, i) => {
@@ -55,13 +56,15 @@ export function storySequence(plan) {
     const same = prev === s.scene; if (!same) clock = 0;
     const captions = [];
     if (i === 0 && plan.title) captions.push({ text: plan.title, at: [150, Math.min(s.duration - 200, 2600)], y: 12, band: .7 });
-    if (s.caption) captions.push({ text: s.caption, at: [i === 0 ? 500 : 200, s.duration - 120] });
+    if (Array.isArray(s.captions)) captions.push(...s.captions);
+    else if (s.caption) captions.push({ text: s.caption, at: [i === 0 ? 500 : 200, s.duration - 120] });
+    const inserts = (s.inserts || []).map((q) => { const isc = sceneFor(q.scene, plan.variant, null, plan.layers); scenes[isc.id] = isc; return { ...q, scene: isc.id }; });
     const choreography = (s.choreography || []).map((c) => (c.at || !["enter-left", "enter-right", "exit-left", "exit-right", "approach", "walk", "step-out", "kneel"].includes(c.cue) ? c : { ...c, at: [0, R(s.duration * .85)] }));
-    const shot = { scene: name, duration: s.duration, camera: s.camera || "still", captions, choreography, sceneAt: clock, key: R(s.duration * .6),
-      transition: i === 0 ? { kind: "fade", duration: 900 } : same ? "cut" : { kind: "fade", duration: 700 } };
+    const shot = { scene: name, duration: s.duration, camera: s.camera || "still", captions, choreography, sceneAt: clock, key: s.key ?? R(s.duration * .6),
+      transition: s.transition ?? (i === 0 ? { kind: "fade", duration: 900 } : same ? "cut" : { kind: "fade", duration: 700 }), inserts, flashes: s.flashes || [] };
     clock += s.duration; prev = s.scene; return shot;
   });
-  seq = { id: `story:${plan.id}:${plan.variant}:${plan.layers}`, title: plan.title, ...STORY_VIEW, snap: "ground", scenes, caption: { color: "pa3", shadow: "ink", band: .55 }, end: { kind: "fade", duration: 700 }, shots };
+  seq = { id: `story:${plan.id}:${plan.variant}:${plan.layers}`, title: plan.title, ...STORY_VIEW, snap: "ground", scenes, caption: { color: "pa3", shadow: "ink", band: .55 }, captionStyles: plan.captionStyles || {}, end: { kind: "fade", duration: 700 }, shots };
   if (SEQ_CACHE.size > 24) SEQ_CACHE.clear();
   SEQ_CACHE.set(key, seq); return seq;
 }
@@ -91,25 +94,6 @@ export function createStoryPainter(canvas, seq, { reducedMotion = false } = {}) 
     },
     refit() { fitCanvas(canvas); last = null; },
     stop() { player.stop(); last = null; },
-  };
-}
-
-// Drawn stories (2026-12-29; scenes.ts DRAWN_SCENE_DEFINITIONS): painted by code at the canvas's own resolution, not in
-// pixels, on the same clock and with the same interface as createStoryPainter, so main.ts's runtime (shot clock, pause,
-// background, resume at pending.shot, skip, replay) plays them unchanged. `create` builds a scene's state once per
-// painter; `draw(ctx, t, w, h, state, { reducedMotion })` paints scene second t; `fps` / `reducedFps` throttle it.
-export const DRAWN_STORIES = { behold: { create: createBeholdState, draw: drawBehold, fps: BEHOLD.fps, reducedFps: BEHOLD.reducedFps } };
-export function hasDrawnStory(plan) { return !!plan && Object.hasOwn(DRAWN_STORIES, plan.drawn || "") && Array.isArray(plan.shots) && plan.shots.length > 0; }
-export function createDrawnPainter(canvas, plan, { reducedMotion = false } = {}) {
-  const D = DRAWN_STORIES[plan.drawn], starts = []; let s = 0; for (const q of plan.shots) { starts.push(s); s += q.duration / 1000; }
-  fitCanvas(canvas);
-  const ctx = canvas.getContext("2d"), state = D.create(), fps = reducedMotion ? D.reducedFps : D.fps; let last = null;
-  return {
-    seq: null, total: s,
-    shotStart: (i) => starts[Math.max(0, Math.min(starts.length - 1, i | 0))],
-    draw(t) { const step = Math.floor(Math.max(0, Math.min(s, t)) * fps); if (step === last) return false; last = step; D.draw(ctx, step / fps, canvas.width, canvas.height, state, { reducedMotion }); return true; },
-    refit() { fitCanvas(canvas); last = null; },
-    stop() { last = null; },
   };
 }
 
