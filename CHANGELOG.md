@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: Gear and auto-salvage (Tim, 2026-12-29): pickups no longer fill the sling; auto-salvage keeps every piece with more power than what you wear in its slot, a full pack never salvages the strongest piece of a kind, and the first copy of each relic you find comes kept with an orange NEW in the Pack.
 - Release 1523: three new world beasts (Tim, 2026-12-29). They come into each other's fights, and the two cats run as outriders to the Stalker and the Questing Beast.
   - **Lumenlynx:** a white star-feline. It looses converging starquills, sends violet afterimages, and attacks with eye and mouth beams. It also has a whirling Comet Drill (the body never spins) and an Underdrive that ends in a Starfall. Echo: Starquill.
   - **Gnashmane:** a red lion-bodied cat with a long bony snout and a mane of quills. It bites and rakes until you bleed, and its bites fester with a spreading rot. It slithers at you like a crocodile, shakes and slams its quills loose, and spits bursting rocks. Echo: Bristling Mane.
