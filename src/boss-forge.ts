@@ -24,7 +24,12 @@
 //
 // PHASE 2 (2026-12-28): blade coatings (COATINGS, save.bossForge.coat), seven more round kinds (tool-forms.ts ROUND_KINDS), the Hod
 // Mortar and its shells (hod-mortar.ts), the Sunglass weapon skins (cosmetics.ts COSMETIC_FORGED), six more trophies, and the forge
-// table beside Sela at the Ember Refuge (layForgeTable). Phase 3: the Hodback and Little Keel mounts (still `later`).
+// table beside Sela at the Ember Refuge (layForgeTable).
+//
+// PHASE 3 (2026-12-29): the Hodback (Mortar Keystone, after 5 Wallwright kills) and the Little Keel (Lode Iron and Gnomon Glass,
+// after 4 Keel kills), made into the stable for good (forge-mounts.ts); the art skins (palette and accent only, cosmetics.ts
+// COSMETIC_FORGED_ART): a Gilt skin for each weapon and Gilt armour (Gilt Leaf), Mason's Hod armour (Mortar Keystone) and
+// Lamplighter armour (Kite Silk); and the Hod Mortar's charge tiers (hod-mortar.ts).
 //
 // SAVE (additive at schema 14): save.bossForge = { v, unlocked, made: { recipe: n }, trophies: { id: true }, worn, coat?, mortar?,
 // ...unknown } (coat { kind, hits } or null, mortar true/false: written only once used); save.consumables.hodMortar (shells).
@@ -37,6 +42,8 @@ import { ROUNDS, ROUND_KINDS, ensureRounds } from './tool-forms.ts';
 import { farthest } from './quests.ts';
 import { soakFoe, soaked } from './cloudfront.ts';
 import { HOD_MORTAR, mortarShells, ensureMortarShells } from './hod-mortar.ts';
+import { FORGE_MOUNTS, ensureForgedMounts, forgedOwned, grantForgeMount } from './forge-mounts.ts'; // phase 3: the Hodback and the Little Keel
+import { COSMETIC_FORGED_ART, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS } from './cosmetics.ts'; // phase 3: the art skins
 
 const f = Object.freeze;
 export const BOSS_FORGE = f({
@@ -47,7 +54,7 @@ export const BOSS_FORGE = f({
   commons: f({ cinderIron: 'cinder iron', lumenDust: 'lumen dust', wood: 'wood', stone: 'stone' }),
   // materials named by recipes before they are in the game (`later` recipes only): never shown
   laterMaterials: f({ gnomonGlass: 'gnomon glass', lodeIron: 'lode iron', sidelongSinew: 'sidelong sinew', hailheartShard: 'hailheart shard', giltLeaf: 'gilt leaf' }),
-  groups: f([f(['cosmetic', 'Cosmetic']), f(['rounds', 'Rounds']), f(['coating', 'Coatings']), f(['trophy', 'Trophy']), f(['item', 'Item'])]),
+  groups: f([f(['cosmetic', 'Cosmetic']), f(['rounds', 'Rounds']), f(['coating', 'Coatings']), f(['trophy', 'Trophy']), f(['item', 'Item']), f(['mount', 'Mount'])]),
   text: f({
     tab: 'Boss Forge',
     locked: 'Sela will work these once you have gone past ring 500',
@@ -127,6 +134,12 @@ export const ROUND_TEXT = f({
 const rounds = (kind, material) => f({ group: 'rounds', kind, makes: 25, material, kills: 1, cost: f({ [material]: 1, cinderIron: 6 }) });
 const coating = (coat) => f({ group: 'coating', coat, material: COATINGS[coat].material, kills: 1, cost: f({ [COATINGS[coat].material]: 1, lumenDust: 4 }) });
 export const SUNGLASS = f({ cost: f({ gnomonGlass: 3, lumenDust: 4 }), kills: 1 }); // a Sunglass skin, one for each weapon and tool type
+export const GILT = f({ cost: f({ giltLeaf: 3, lumenDust: 4 }), kills: 1 }); // a Gilt weapon skin, one for each weapon (phase 3)
+export const ART_ARMOUR = f({ // the art armour skins (phase 3): palette and accent only
+  gilt: f({ kills: 3, cost: f({ giltLeaf: 6, lumenDust: 8 }) }),
+  masonsHod: f({ kills: 3, cost: f({ mortarKeystone: 6, stone: 12, lumenDust: 4 }) }),
+  lamplighter: f({ kills: 3, cost: f({ kiteSilk: 6, wood: 8, lumenDust: 4 }) }),
+});
 export const FORGE_RECIPES = f({
   'snare-rounds': rounds('snare', 'kiteSilk'),
   'peal-rounds': rounds('peal', 'belfryStone'),
@@ -146,9 +159,11 @@ export const FORGE_RECIPES = f({
   'hod-mortar': f({ group: 'item', mortar: true, name: HOD_MORTAR.name, material: 'mortarKeystone', kills: 3, cost: f({ mortarKeystone: 6, cinderIron: 12, lumenDust: 4 }) }),
   'hod-shells': f({ group: 'item', shells: 5, name: `${HOD_MORTAR.shell}s ×5`, material: 'mortarKeystone', kills: 3, cost: f({ cinderIron: 15, lumenDust: 5 }) }), // 3 iron and 1 dust a shell
   ...Object.fromEntries(COSMETIC_FORGED.map((c) => [c.id, f({ group: 'cosmetic', skin: c.id, name: c.name, material: 'gnomonGlass', kills: SUNGLASS.kills, cost: SUNGLASS.cost })])),
-  // phase 3 (boss-forge-design.md), not made yet
-  'hodback': f({ group: 'mount', later: true, name: 'Hodback', material: 'mortarKeystone', kills: 5, cost: f({ mortarKeystone: 12, stone: 30, cinderIron: 20, lumenDust: 6 }) }),
-  'little-keel': f({ group: 'mount', later: true, name: 'Little Keel', material: 'lodeIron', kills: 4, cost: f({ lodeIron: 10, cinderIron: 20, lumenDust: 10, gnomonGlass: 2 }) }),
+  // phase 3 (2026-12-29): the mounts (into the stable for good) and the art skins
+  'hodback': f({ group: 'mount', mount: 'hodback', name: 'Hodback', material: 'mortarKeystone', kills: 5, cost: f({ mortarKeystone: 12, stone: 30, cinderIron: 20, lumenDust: 6 }) }),
+  'little-keel': f({ group: 'mount', mount: 'littleKeel', name: 'Little Keel', material: 'lodeIron', kills: 4, cost: f({ lodeIron: 10, cinderIron: 20, lumenDust: 10, gnomonGlass: 2 }) }),
+  ...Object.fromEntries(COSMETIC_FORGED_ART.filter((c) => c.type !== 'armour').map((c) => [c.id, f({ group: 'cosmetic', skin: c.id, name: c.name, material: 'giltLeaf', kills: GILT.kills, cost: GILT.cost })])),
+  ...Object.fromEntries(FORGE_ARMOUR_IDS.map((k) => { const L = FORGE_ARMOUR_LOOKS[k]; return [L.id, f({ group: 'cosmetic', skin: L.id, name: L.name, material: L.material, kills: ART_ARMOUR[k].kills, cost: ART_ARMOUR[k].cost })]; })),
 });
 
 // ---------------------------------------------------------------- the save
@@ -174,6 +189,7 @@ export function ensureBossForge(save) {
   if ('coat' in raw) { const c = raw.coat, K = plain(c) && typeof c.kind === 'string' && Object.hasOwn(COATINGS, c.kind) ? COATINGS[c.kind] : null, n = K ? whole(c.hits, K.hits) : 0; out.coat = K && n > 0 ? { ...c, kind: K.id, hits: n } : null; }
   if ('mortar' in raw) out.mortar = raw.mortar === true;
   ensureMortarShells(save);
+  save.bossForge = out; ensureForgedMounts(save); // phase 3: the forged mounts in the stable made sound (one the record made and the stable lost is put back)
   if (!out.unlocked && bossForgeReach(save) > BOSS_FORGE.unlockRing) { out.unlocked = true; save.bossForge = out; journalLine(save); }
   save.bossForge = out; return out;
 }
@@ -212,14 +228,15 @@ export function cardRecipes(save, k) {
     out.push({ id, group: 'cosmetic', cosmetic: 'skin', name: s.name, cost: R, kills: 0, owned: ownsSkin(save, id), gate: skinGateOpen(save, id) ? '' : skinGateLabel(id) }); }
   for (const id of Object.keys(BOSS_HELMET_RECIPES)) { const R = BOSS_HELMET_RECIPES[id]; if (!R[k]) continue; const s = cosmetic(id); if (!s) continue;
     out.push({ id, group: 'cosmetic', cosmetic: 'helmet', name: s.name, cost: R, kills: 0, owned: ownsSkin(save, id), gate: '' }); }
-  const shownSkins = sunglassShown(save);
+  const shownSkins = [...sunglassShown(save), ...giltShown(save)];
   for (const id of Object.keys(FORGE_RECIPES)) { const R = FORGE_RECIPES[id]; if (R.material !== k || !recipeShown(id)) continue;
     if (R.group === 'rounds') out.push({ id, group: 'rounds', name: `${ROUND_KINDS[R.kind].name} ×${R.makes}`, kind: R.kind, makes: R.makes, cost: R.cost, kills: R.kills, owned: false, gate: '', text: ROUND_TEXT[R.kind] || '' });
     else if (R.group === 'coating') { const C = COATINGS[R.coat]; out.push({ id, group: 'coating', name: `${C.name} ×${C.hits} hits`, coat: R.coat, cost: R.cost, kills: R.kills, owned: false, gate: '', text: C.text }); }
     else if (R.group === 'trophy') { const T = BOSS_TROPHIES[R.trophy]; out.push({ id, group: 'trophy', name: T.name, trophy: R.trophy, stat: T.stat, add: T.add, words: trophyWords(T), cost: R.cost, kills: R.kills, owned: trophyOwned(save, R.trophy), gate: '' }); }
     else if (R.group === 'item' && R.mortar) out.push({ id, group: 'item', name: R.name, cost: R.cost, kills: R.kills, owned: save?.bossForge?.mortar === true, gate: '', text: HOD_MORTAR.text });
     else if (R.group === 'item' && R.shells) { if (save?.bossForge?.mortar === true) out.push({ id, group: 'item', name: R.name, cost: R.cost, kills: R.kills, owned: false, gate: '', text: `${mortarShells(save)} carried (at most ${HOD_MORTAR.cap}).` }); }
-    else if (R.group === 'cosmetic' && R.skin && (shownSkins.includes(R.skin) || ownsSkin(save, R.skin))) out.push({ id, group: 'cosmetic', cosmetic: 'forged', name: R.name, cost: R.cost, kills: R.kills, owned: ownsSkin(save, R.skin), gate: '' }); }
+    else if (R.group === 'mount') { const M = FORGE_MOUNTS[R.mount]; out.push({ id, group: 'mount', name: R.name, mount: R.mount, cost: R.cost, kills: R.kills, owned: forgedOwned(save, R.mount), gate: '', text: M.text }); }
+    else if (R.group === 'cosmetic' && R.skin && (shownSkins.includes(R.skin) || ownsSkin(save, R.skin) || FORGE_ARMOUR_IDS.some((k) => FORGE_ARMOUR_LOOKS[k].id === R.skin))) out.push({ id, group: 'cosmetic', cosmetic: 'forged', name: R.name, cost: R.cost, kills: R.kills, owned: ownsSkin(save, R.skin), gate: '' }); }
   return out;
 }
 // The Sunglass skins a card offers now: the one for the weapon in hand's type and the one for the tool's (cosmetics.ts
@@ -229,6 +246,8 @@ export function sunglassShown(save) {
   for (const slot of ['primary', 'secondary']) { const t = equippedType(save, slot), id = t ? `sunglass:${t}` : ''; if (id && FORGE_RECIPES[id] && !out.includes(id)) out.push(id); }
   return out;
 }
+// The Gilt weapon skin a card offers now (phase 3): the one for the weapon in hand's type (one row).
+export function giltShown(save) { const t = equippedType(save, 'primary'), id = t ? `gilt:${t}` : ''; return id && FORGE_RECIPES[id] ? [id] : []; }
 // What stands between her and making recipe `id`: [] when it can be made now.
 export function forgeMissing(save, id) {
   if (BOSS_SKIN_RECIPES[id]) return [...(skinGateOpen(save, id) ? [] : [skinGateLabel(id)]), ...recipeMissing(save, id)];
@@ -250,6 +269,7 @@ export function craftForge(save, id) {
   if (R.group === 'trophy' && trophyOwned(save, R.trophy)) return { ok: false, message: `The ${name} is already yours.` };
   if (R.mortar && save.bossForge?.mortar === true) return { ok: false, message: `The ${name} is already yours.` };
   if (R.skin && ownsSkin(save, R.skin)) return { ok: false, message: `The ${name} is already yours.` };
+  if (R.mount && forgedOwned(save, R.mount)) return { ok: false, message: `The ${name} is already in your stable.` };
   if (R.shells && mortarShells(save) + R.shells > HOD_MORTAR.cap) return { ok: false, message: `You carry as many shells as you can (${HOD_MORTAR.cap}).` };
   const missing = forgeMissing(save, id); if (missing.length) return { ok: false, message: `The ${name} needs ${missing.join(', ')}.` };
   const m = (save.materials ||= {}); for (const [k, n] of Object.entries(R.cost)) m[k] = have(save, k) - n;
@@ -266,6 +286,8 @@ export function craftForge(save, id) {
     return countMade(save, id, { ok: true, message: `Sela builds you the ${HOD_MORTAR.name}, with 5 shells. Set it on a slot set to Item (Pack → Supplies) and press it to lob a shell.` }); }
   if (R.shells) { const c = (save.consumables ||= {}); c[HOD_MORTAR.item] = Math.min(HOD_MORTAR.cap, mortarShells(save) + R.shells);
     return countMade(save, id, { ok: true, message: `Sela packs ${R.shells} shells: ${mortarShells(save)} carried.` }); }
+  if (R.mount) { const m = grantForgeMount(save, R.mount);
+    return countMade(save, id, { ok: true, message: `Sela builds you the ${name}: it is in your stable for good. Hold Act in the open to call it.`, mount: m?.id }); }
   if (R.skin) { const s = cosmetic(R.skin); grantSkin(save, R.skin); wearSkin(save, s.type, R.skin);
     return countMade(save, id, { ok: true, message: `The ${s.name} is made and worn. Change it from Pack → Wardrobe (${cosmeticType(s.type)?.name}).` }); }
   F.trophies[R.trophy] = true;

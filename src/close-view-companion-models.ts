@@ -2,6 +2,7 @@
 // Admission, actor routing and lifecycle clocks remain with their existing production producers.
 import { ellipsoid, verticalLoft, curvedTube, membrane, part, block, MESH_FLOATS } from './close-view-mesh.ts';
 import { DRIVERS_WHIP, WHIP_MOTION } from './drivers-whip.ts';
+import { FORGE_MOUNT_MODELS } from './forge-mounts-view.ts'; // the Boss Forge's mounts (2026-12-29): the Hodback and the Little Keel under the rider
 import { NIMBUS_MODELS } from './nimbus-view.ts'; // the Nimbus (2026-12-18): the cloud she rides
 import { CLOUD_MODELS } from './cloudfront-view.ts'; // the Cloudfront (2026-12-04): its clouds, bolts, arcs, rain, wave and clap
 import { GOURD_MODELS } from './benders-gourd-view.ts'; // the Bender's Gourd (2026-12-08): slung on her back, its framed writing
@@ -344,7 +345,7 @@ const heraldRibbons=ribbonsAt(0),heraldRibbonsB=ribbonsAt(Math.PI);
 export const HERALD_MODELS=Object.freeze({heraldSpear,heraldSpearRise,heraldFeather,heraldRibbons,heraldRibbonsB});
 export const HERALD_TRIANGLES=Object.freeze(Object.fromEntries(Object.entries(HERALD_MODELS).map(([k,parts])=>[k,parts.reduce((a,p)=>a+p.mesh.length/27,0)])));
 export const CLOSE_VIEW_EFFECT_MODELS=Object.freeze({hammerfallConjuration,infectorMite,whipLash,whipLashFore,whipLashBack,whipLash0,whipLash1,whipLashFore0,whipLashFore1,whipLashBack0,whipLashBack1,plagueMine,plagueTurret,striderRig,striderMech,striderDome,striderJet,
-  sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS,...ATLAS_MODELS,...CLOUD_MODELS,...GOURD_MODELS,...NIMBUS_MODELS,...HERALD_MODELS});
+  sentinelHarness,sentinelCannon,sentinelCannonFire,sentinelCannonStab,...RIG_ARMS,sentinelSlash,sentinelPulse,sentinelSpike,zipRocket,zipRocketFall,...SKY_EFFECT_MODELS,...ATLAS_MODELS,...CLOUD_MODELS,...GOURD_MODELS,...NIMBUS_MODELS,...HERALD_MODELS,...FORGE_MOUNT_MODELS});
 export const CLOSE_VIEW_COMPANION_MODELS=Object.freeze({corridorGolem,dungeonReciter,elderWanderer});
 export const CLOSE_VIEW_COMPANION_KINDS=Object.freeze(Object.keys(CLOSE_VIEW_COMPANION_MODELS));
 

@@ -29,9 +29,9 @@ const foe = (x = 10, y = 10, extra = {}) => Object.assign(createCombatant('rootB
 const rich = (s: any) => { Object.assign(s.materials, { cinderIron: 999, lumenDust: 999, wood: 999, stone: 999 }); for (const k of [...Object.keys(BOSS_MATERIALS), ...Object.keys(HELMET_MATERIALS)]) s.materials[k] = 99; s.codex.kills = Object.fromEntries([...Object.values(BOSS_MATERIALS).map((m: any) => m.boss), ...Object.values(HELMET_MATERIALS).map((m: any) => m.beast)].map((b) => [b, 9])); return s; };
 
 // ------------------------------------------------------------------------------------------------ the recipes
-test('phase 2 recipes are shown and made; only the phase 3 mounts stay hidden', () => {
+test('phase 2 recipes are shown and made (phase 3, 2026-12-29: the mounts are shown too, so none is later)', () => {
   for (const id of Object.keys(FORGE_RECIPES)) assert.equal(recipeShown(id), !FORGE_RECIPES[id].later, id);
-  assert.deepEqual(Object.keys(FORGE_RECIPES).filter((id) => FORGE_RECIPES[id].later), ['hodback', 'little-keel']);
+  assert.deepEqual(Object.keys(FORGE_RECIPES).filter((id) => FORGE_RECIPES[id].later), []);
   for (const k of ['crease', 'sinew', 'ballast', 'sunglass', 'rime', 'leafcut', 'void']) assert.ok(Object.values(FORGE_RECIPES).some((R: any) => R.kind === k && !R.later), k);
   const s = rich(opened());
   for (const [id, kind] of [['crease-rounds', 'crease'], ['sinew-barbs', 'sinew'], ['ballast-rounds', 'ballast'], ['sunglass-rounds', 'sunglass'], ['rime-rounds', 'rime'], ['leafcut-rounds', 'leafcut'], ['void-rounds', 'void']]) {

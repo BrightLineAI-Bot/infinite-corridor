@@ -22,6 +22,7 @@
 //   three pale `scars` ([x, y, z side, angle, length], one on a forearm, one over the ribs, one across a shoulder blade).
 import { relicArmorGlsl } from './relic-armor-looks.ts'; // the relic armour's body looks (u_body 7..16)
 import { bossSkinGlsl } from './boss-skin-looks.ts'; // the boss armour skins' body looks (u_body 18..20, 2026-12-27)
+import { forgeSkinGlsl } from './forge-skin-looks.ts'; // the Boss Forge's armour skins (u_body 21..23, 2026-12-29: palette and accent)
 export const HERO_ASCETIC_SKIN = Object.freeze({
   far: Object.freeze([.006, .018]),
   wrap: Object.freeze({ top: 1.17, base: .955, rise: .12, r0: .1, r1: .3, back: .045, x: .38, folds: 24, slant: 8, edge: .016,
@@ -144,7 +145,7 @@ uniform sampler2DArray u_hero; uniform float u_pass; uniform float u_alpha; unif
 uniform vec3 u_tint; uniform float u_hit; uniform vec3 u_sil; uniform vec4 u_water;
 uniform vec4 u_skinTone; // her chosen skin tone (cosmetics.ts SKIN_TONES: rgb, and w 1 when one is chosen; 0: Natural): toneSkin
 uniform float u_female; // 1 for her body (close-view-hero.ts closeViewHeroBodyAsset), so a body look can dress her apart
-uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit, 5 the Likeness, 6 the Ascetic's body under the Skull Clamp (close-view.ts), 7-17 the relic armour (relic-armor-looks.ts), 18-20 the boss armour skins (boss-skin-looks.ts)
+uniform float u_body; // a body skin's look (cosmetics.ts bodyLook().shade): 0 none, 1 Crystalline armour, 2 Wraith armour, 3 the Ascetic's Headdress, 4 Callow's suit, 5 the Likeness, 6 the Ascetic's body under the Skull Clamp (close-view.ts), 7-17 the relic armour (relic-armor-looks.ts), 18-20 the boss armour skins (boss-skin-looks.ts), 21-23 the Boss Forge's armour skins (forge-skin-looks.ts)
 vec3 g_facet; vec3 g_glint; // the crystal's flat facet normal (toward the eye) and its highlight, set in main() while u_body is on
 vec3 g_emit; // a body look's own light (the relic armour's glowing trims), added after the scene's light; zero otherwise
 // Crystalline armour (cosmetics step 4): from the elbow down and the knee down (v_crystal, the forearm, hand, shin and foot skin
@@ -232,7 +233,9 @@ vec3 likenessGlaze(vec3 c) {
 }
 ${relicArmorGlsl()}
 ${bossSkinGlsl()}
+${forgeSkinGlsl()}
 vec3 wayfarerPalette(vec3 c) {
+  if(u_body>20.5) return forgeBody(c); // the Boss Forge's armour skins (forge-skin-looks.ts)
   if(u_body>17.5) return bossBody(c); // the boss armour skins (boss-skin-looks.ts)
   if(u_body>6.5) return relicBody(c); // the relic armour (relic-armor-looks.ts)
   if(u_body>5.5) return v_class==4?vec3(.08,.06,.05):(v_layer==1||v_class==0)?(asceticHair(c)?c:asceticHeadSkin()):asceticSkin(c); // (her white hair kept white, 2026-12-24) the Ascetic's body under the Skull Clamp (6): the head and hair in the body's own weathered skin (no gold: the Clamp's iron and thoughtglass are its head); the source's lenses dark sockets, where the Clamp's eyes burn

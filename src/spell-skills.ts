@@ -112,7 +112,8 @@ export function riftAimAhead(game) {
 // Everything else casts on the press, as before.
 export function pressSlot(game, slot, action, input, now = game.lastUpdateNow || 0, moving = false) {
   const t = slotTool(game.save, slot);
-  if (t?.item === "kiBlast" && input?.held?.(action) === true && game.kiChargePress?.(slot, action, now)) return false; // ki-blast.ts: the Ki Blast item held charges (let go: its tier, a tap the blast it always was)
+  if (t?.item === "kiBlast" && input?.held?.(action) === true && game.kiChargePress?.(slot, action, now)) return false;
+  if (t?.item === "hodMortar" && input?.held?.(action) === true && game.mortarChargePress?.(slot, action, now)) return false; // hod-mortar.ts: the Hod Mortar held packs its shell (let go: its tier, a tap the shell it always was) // ki-blast.ts: the Ki Blast item held charges (let go: its tier, a tap the blast it always was)
   const c = t ? null : slotted(game.save, slot);
   // AIM_LATCH (Tim, 2026-12-23): Rift Step's and Shadow Clone's aim mode in Close View. Its own button pressed again is the step or
   // the shadow sent to the crosshair; the other aim spell's button closes it first (and then does its own).

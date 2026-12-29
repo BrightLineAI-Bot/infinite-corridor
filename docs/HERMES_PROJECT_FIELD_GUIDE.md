@@ -8,6 +8,30 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1509 — Boss Forge, phase 3: forged mounts, art skins, mortar tiers
+
+**CODE:**
+- **Mounts.** `forge-mounts.ts` holds:
+  - `FORGE_MOUNTS`, every move's numbers;
+  - the save normalisers `ensureForgedRecord` and `ensureForgedMounts`, the second called from `ensureBossForge`;
+  - the presses and the per-frame tick.
+
+  `beast-mounts.ts` adds the `hodback` and `littleKeel` rows (`forged: true`) and `FORGED_MOUNT_IDS`. `keptMount` (persistent or forged) replaces `persistentMount` in the stable cap, release, `tickRide` and `noteRideSection`.
+- **Lay Course.** It writes stone tiles marked `forgeCourse`. They are checked by `wallWorld.wallCellOk`, by a doorway gap, and by `wallBuildOk` with every door she could reach.
+- **Keel Booster.** It is the drone's lift, flagged `droneLift.keel`. It reads its fuel from the mount record (`keelFuelRecord`), is capped at base + 3 levels, and is lowered rather than dropped.
+- **Art.** Standard View art is in `forge-mounts-render.ts`. Close View models are `FORGE_MOUNT_MODELS` in `forge-mounts-view.ts`, written beside the Strider Rig.
+- **Skins.** Art skins are `COSMETIC_FORGED_ART` in `cosmetics.ts`. Their looks are in `forge-skin-looks.ts`: `forgeSkinGlsl`, body looks 21–23.
+- **Mortar charge.** `HOD_MORTAR.charge` with `mortarChargePress`, `mortarTier` and `lobShell`.
+- **Tests.** `tests/boss-forge-3.test.ts`.
+
+**BOUNDARY:**
+- **Saves.** Additive at schema 14, on the forged mount's stable record: `forged`, `cd`, `fuel`, `hop` and `course`. A standing course is re-laid from the record and never saved as tiles.
+- **World.** Forged mounts never change generation or explored ground. They ride outdoors only and are never caught, released or spent.
+- **Strength.** Every blow is at or under the Triceratops's. Bosses, elites and world beasts are never hauled or rooted, only slowed. The booster never reads the drone's fuel and never climbs more than 3 levels.
+- **Skins.** They add no triangles.
+- **Mortar.** Its top tier equals the Ki Blast's full tier.
+- **Runtime.** No Math.random and no new per-frame allocation. A death clears every forge-mount clock.
+
 ## Release 1508 — Moonfall and Eclipse, the Carbine's Kill Shot, Atlas Stone pinball
 
 **CODE (Moonfall):** `src/moonfall.ts MOONFALL` (new; stacks cap 10, hold 3 s then −2/s; pull 6 tiles at .3 + .09/stack, heavy foes only at full, world beasts never; charge 5 per stack tried to 100; 4 s floor; transform 10 uses; spirals 2 per moon pop, cap 8, 6 s life renewed in the rapier, .35× touch, .9× burst, +80% in the great form; dash pops on a .9 s gap shared with real dodges; fall .75 s; nuke 10× power +40%/stack, splash 6× over 2.75 tiles, Encumbered +15%/stack; up to 8 targeted meteorites at 3× +15%/stack; boss cap 3% of max HP per Moonfall). Runtime on `g.moonbeam.moonfall`, saved under the Moon Phase runtime (`savedMoonfall`/`restoreMoonfall`). `moonbeam.ts` calls it from `hit()`, `release()` and `tickHold` (`callMoonfall`), adds `moonSpirals`/`moonPopFeed` and `eclipse()`; game hooks `moonfallOn`, `moonfallLock`, `moonfallHeavy`, `moonfallFixed`, `moonfallBoss`, `moonfallEncumbered`, `moonbeamEclipse`, `moonbeamDashPop` (`phantomDodge` behind `dashPopReadyAt`/`dodgePopQuietUntil`; a real dodge in the gap passes `{quiet:true}` to `echoEvent`). Eclipse is `field:eclipse`, a `world-routes.ts` milestone derived from `codex.kills.sidelong` ≥ 5. `src/moonfall-view.ts` (new) draws both views (moon 352 triangles, meteorite 20); the HUD overlay is `--moonfall-fill` on `.weapon-meter.moon`, and the gauge reads "Moon Phase · n%" or "Moonbeam · uses left%".
