@@ -25,6 +25,7 @@ import { createPachyTrack, samplePachy, pachyMesh, PACHY_RIG } from "./close-vie
 import { createAnkyloTrack, sampleAnkylo, ankyloMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts"; // the Ancient Ankylosaurus (Tim, 2026-12-02)
 import { createQueenTrack, sampleQueen, queenMesh, QUEEN_RIG, createThrallTrack, sampleThrall, thrallMesh, thrallBodyEligible, THRALL_RIG } from "./close-view-beast-queen.ts"; // the Machine Queen and her machine thralls (Tim, 2026-12-04)
 import { createCobraTrack, sampleCobra, cobraMesh, COBRA_RIG } from "./close-view-beast-cobra.ts"; // the King Cobra (Tim, 2026-12-05)
+import { createGnashTrack, sampleGnash, gnashMesh, GNASH_RIG } from "./close-view-beast-gnashmane.ts"; // Gnashmane (2026-12-29)
 import { createSunTrack, sampleSun, sunMesh, createLionessTrack, sampleLioness, lionessMesh, SUN_RIG } from "./close-view-beast-sun.ts"; // the Sun Titan (Tim, 2026-12-06)
 import { createCrabTrack, sampleCrab, crabMesh, CRAB_RIG, createGuyTrack, guyMesh } from "./close-view-beast-crab.ts"; // the Land Crab and its Mushroom Guys (Tim, 2026-12-10)
 import { createCrocTrack, sampleCroc, crocMesh, crocLook, CROC_RIG } from "./close-view-beast-croc.ts"; // the Loamwake and the Augerjaw (Tim, 2026-12-11)
@@ -141,6 +142,8 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   kingCobra: Object.freeze({ mesh: cobraMesh, createTrack: createCobraTrack, sample: sampleCobra, get scale() { return COBRA_RIG.closeViewScale; } }),
   // the Sun Titan: a golden lion with a blinding sun for a head, its corona the mane (its void-touched hide a second mesh); its lionesses
   // small bodies in the minion allowance. In its dark (hidden) it keeps the billboard, which draws nothing then.
+  // Gnashmane: a red lion-bodied cat with a long bony snout, its mane of quills on a bone of its own (close-view-beast-gnashmane.ts). A world beast.
+  gnashmane: Object.freeze({ mesh: (tier) => gnashMesh(tier), createTrack: createGnashTrack, sample: sampleGnash, get scale() { return GNASH_RIG.closeViewScale; } }),
   sunTitan: Object.freeze({ mesh: sunMesh, createTrack: () => createSunTrack('sunTitan'), sample: sampleSun, get scale() { return SUN_RIG.closeViewScale; } }),
   sunLioness: Object.freeze({ mesh: lionessMesh, createTrack: createLionessTrack, sample: sampleLioness, minion: true, get scale() { return SUN_RIG.lioness.closeViewScale; } }),
   // the Land Crab: its shell and garden, knife legs planted on the game's own feet, claws, eye stalks, and Captain Mushroom on its own

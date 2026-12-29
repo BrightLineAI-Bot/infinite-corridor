@@ -97,7 +97,7 @@ export function lynxFrame(e, s, w) {
   if (!e.aggro && p.hp > 0 && hyp(p.x - e.x, p.y - e.y) <= U.wake) e.aggro = true;
   if (!e.aggro) { e.lnxAct = "prowl"; settle(e, dt); return true; }
   r.fight += dt; for (const id in r.cd) if (r.cd[id] > 0) r.cd[id] = Math.max(0, r.cd[id] - dt);
-  // come into another fight (beast-kin.ts): it runs in roaring and starts nothing for its arrival
+  // come into another fight (lumen-lynx-join.ts): it runs in roaring and starts nothing for its arrival
   if ((Number(e.kinArriving) || 0) > 0) { e.kinArriving = Math.max(0, e.kinArriving - dt); e.lnxAct = "roar"; e.lnxK = 1 - e.kinArriving / U.arrive; toward(e, w, p.x, p.y, U.move.prowl * .6, dt); face(e, p.x - e.x, p.y - e.y, dt); settle(e, dt); return true; }
   if (r.move) runMove(e, r, s, w, Fx, p, dt);
   else { settle(e, dt); r.gap = Math.max(0, r.gap - dt); r.dartT = Math.max(0, r.dartT - dt);

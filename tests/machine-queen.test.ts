@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
-import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, worldBeastFor, passingBeastFor, beastClaimChance, noteSectionVisit, worldBeastSlain, POOL, poolClaim, poolEligible } from '../src/world-beasts.ts';
+import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PLACEMENT, PASSING, ENCOUNTER, ensureWorldBeasts, worldBeastFor, passingBeastFor, beastClaimChance, noteSectionVisit, worldBeastSlain, POOL, poolClaim, poolEligible, NEW_BEAST_KIN } from '../src/world-beasts.ts';
 import { FAR_REALMS } from '../src/far-realms.ts';
 import { QUEEN, QUEEN_KIND, QUEEN_PROFILE, QUEEN_ATTACKS, QUEEN_MOVES, QUEEN_ECHO, queenLive, queenPools, queenBlinkMode, queenBlinkChain, queenFlankAngle, queenTailMode, ensureQueenState, tickCorrosion, corrosionStacks, corrosionArmorCut, corrosionTaken, queenEtch, queenEtchScale } from '../src/machine-queen.ts';
 import { THRALL, THRALL_NEVER, thrallEligible, thrallClassOf, thrallTierAt, thrallScale, startThrall, tickThrall, tickQueenSection, reinforcementKind, liveThralls, liveReinforcements, resetThrallRuntime } from '../src/machine-thralls.ts';
@@ -23,7 +23,6 @@ import { freshSave, migrateSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
 import { hashSeed } from '../src/random.ts';
-import { atOld } from './world-bosses-helpers.ts'; // the older beasts' places, before the beasts of POOL version 5 (2026-12-29)
 
 const sectionMap = (kind = 'grass') => ({ tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind, blocked: kind !== 'grass' })), objects: [] });
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
@@ -31,7 +30,7 @@ const noRandom = (fn) => { const r = Math.random; Math.random = () => { throw ne
 
 // ------------------------------------------------------------------------------------------------ the row and the vacancy
 test('the row: listed last, chance 0 (the pacing sum unchanged), minDepth 6, home on the glass, its numbers from QUEEN_PROFILE, never passing', () => {
-  const B = WORLD_BEASTS.machineQueen; assert.equal(atOld(-13) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'machineQueen', 'listed after every older beast (the King Cobra after her)');
+  const B = WORLD_BEASTS.machineQueen; assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-13) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'machineQueen', 'listed after every older beast (the King Cobra after her)');
   assert.equal(B.kind, QUEEN_KIND); assert.equal(B.chance, 0); assert.equal(B.minDepth, 6); assert.equal(B.home, 'glass');
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], QUEEN_PROFILE[k], k);
   for (const at of [[9, 3], [FAR_REALMS.start + 5, 3]]) { const total = WORLD_BEAST_IDS.reduce((n, id) => n + beastClaimChance(id, ...at) * ENCOUNTER.chanceScale, 0); assert.ok(total < .27, `${at}: ${total}`); assert.equal(beastClaimChance('machineQueen', ...at), 0); }

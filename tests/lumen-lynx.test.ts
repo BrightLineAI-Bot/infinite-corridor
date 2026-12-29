@@ -14,11 +14,11 @@ import { drawLynx, drawLynxGround } from '../src/lumen-lynx-render.ts';
 import { lynxMesh, createLynxTrack, sampleLynx, LYNX_SKELETON } from '../src/close-view-beast-lynx.ts';
 import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
 import { CLOSE_VIEW_BEASTS } from '../src/close-view-beasts.ts';
-import { KIN_JOIN, kinPlan, kinPrey, kinJoinTick, kinRestore, ensureKinJoins } from '../src/beast-kin.ts';
+import { LYNX_JOIN, lynxJoinPrey, lynxJoinRoll, lynxJoinRoom, lynxJoinTick, lynxJoinersTick, lynxRestore, ensureLynxJoins } from '../src/lumen-lynx-join.ts';
 import { MONSTER_PACK, ATTACK_MODULES } from '../src/monster-pack.ts';
 import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PASSING, POOL, POOL_JOIN, NEW_BEAST_KIN, NEW_BEAST_OUTRIDERS, poolClaim, poolJoinHome, beastClaimChance, tuneWorldBeast } from '../src/world-beasts.ts';
 import { WAYMARK_GUIDES } from '../src/waymark-guides.ts';
-import { ECHOES, ROOM_BEAST_KILL, noteRoomBeastKill } from '../src/echoes.ts';
+import { ECHOES } from '../src/echoes.ts';
 import { BESTIARY_LORE } from '../src/bestiary-lore.ts';
 import { createCombatant } from '../src/combat.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
@@ -56,7 +56,7 @@ test('the pool: version 5 (a fresh journey); version 4 claims byte-identically t
 test('version 5 against version 4: the same sections are claimed; every one Lumenlynx does not take keeps its beast; it is met at home and elsewhere, several times as often at home', () => {
   const s = opened('LNX-SHARE'); let same = true, moved = 0, homeClaims = 0, awayClaims = 0, home = 0, away = 0;
   for (let i = 0; i < 24000; i++) { const x = 10 + (i % 400), y = -30 + Math.floor(i / 400), a = poolClaim(s, x, y, () => true, undefined, 5), was = poolClaim(s, x, y, () => true, undefined, 4);
-    if (!!a !== !!was) same = false; if (!a) continue; if (a !== was && a !== LYNX_ID) moved++; const h = poolJoinHome(s, LYNX_ID, x, y); if (h) homeClaims++; else awayClaims++; if (a === LYNX_ID) { if (h) home++; else away++; } }
+    if (!!a !== !!was) same = false; if (!a) continue; if (a !== was && !(POOL_JOIN[a]?.from >= 5)) moved++; /* only the beasts of version 5 take sections */ const h = poolJoinHome(s, LYNX_ID, x, y); if (h) homeClaims++; else awayClaims++; if (a === LYNX_ID) { if (h) home++; else away++; } }
   assert.ok(same, 'the total is untouched'); assert.equal(moved, 0);
   const hs = home / homeClaims, as = away / awayClaims; console.log(`  Lumenlynx: home ${home}/${homeClaims} (${(hs * 100).toFixed(1)}%), elsewhere ${away}/${awayClaims} (${(as * 100).toFixed(1)}%)`);
   assert.ok(home > 5 && away > 5 && hs > 3 * as, 'met at home and elsewhere, most at home'); const share = homeClaims / (homeClaims + awayClaims); assert.ok(share > .05 && share < .5, `its home is part of the world (${share.toFixed(2)})`);
@@ -64,7 +64,7 @@ test('version 5 against version 4: the same sections are claimed; every one Lume
 test('a journey on version 4 moves to version 5 on load, claims, met and slain records kept; it gains an empty record; idempotent', () => {
   const s: any = opened('LNX-MIG'); s.beastRotation = { v: 4, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' }; s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 0 }, cycle: 3, slain: 1 }; delete s.worldBeasts.lumenLynx;
   const m: any = migrateSave(JSON.parse(JSON.stringify(s))); assert.equal(m.beastRotation.v, 5); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
-  assert.deepEqual(m.worldBeasts.voidWalker.active, s.worldBeasts.voidWalker.active); assert.ok(m.worldBeasts.lumenLynx && m.worldBeasts.lumenLynx.active === null); assert.equal(m.kinJoins, undefined, 'no kin record until one comes');
+  assert.deepEqual(m.worldBeasts.voidWalker.active, s.worldBeasts.voidWalker.active); assert.ok(m.worldBeasts.lumenLynx && m.worldBeasts.lumenLynx.active === null); assert.equal(m.lynxJoined, undefined, 'no join record until it comes');
   const again: any = migrateSave(JSON.parse(JSON.stringify(m))); assert.deepEqual(again.beastRotation, m.beastRotation);
 });
 
@@ -125,31 +125,33 @@ test('its death: nothing lingers. Felled mid-Starfall, mid-volley or mid-afterim
 });
 
 // ------------------------------------------------------------------------------------------------ the kin join
-test('the kin join: a Questing Beast or Stalker fight may bring one cat; rolled once a fight (hashed); never itself, never a beast not in the world, never before its tier', () => {
-  const s: any = opened('KIN-PLAN'); let qb = 0, stk = 0;
-  for (let i = 0; i < 400; i++) { const a = kinPlan(s, { id: `questing-beast:${i}`, questingBeast: true, kind: 'questingBeast' }), b = kinPlan(s, { id: `stalker-${i}`, stalker: true, kind: 'stalker' }), c = kinPlan(s, { id: `wb:${i}`, worldBeast: 'lumenLynx', kind: 'lumenLynx' });
-    assert.ok(a.length <= 1 && b.length <= 1, 'at most one outrider'); for (const id of c) assert.ok(id !== 'lumenLynx' && WORLD_BEASTS[id], 'only kin in the world, never itself');
-    for (const id of [...a, ...b]) assert.ok(NEW_BEAST_OUTRIDERS.includes(id) && WORLD_BEASTS[id]); qb += a.length; stk += b.length;
-    assert.deepEqual(kinPlan(s, { id: `questing-beast:${i}`, questingBeast: true }), a, 'the same fight, the same plan'); }
-  console.log(`  outriders: Questing Beast fights ${qb}/400, Stalker fights ${stk}/400`); assert.ok(qb > 400 * KIN_JOIN.outrider.chance * .6 && qb < 400 * KIN_JOIN.outrider.chance * 1.4);
-  const closed: any = freshSave(); closed.seed = 'KIN-CLOSED'; closed.perception.aperture = 0; assert.equal(kinPlan(closed, { id: 'questing-beast:1', questingBeast: true }).length, 0, 'not before its Aperture tier');
-  assert.equal(KIN_JOIN.kin.max, 2); assert.ok(KIN_JOIN.kin.chance >= .35 && KIN_JOIN.kin.chance <= .5);
+test('the kin join: a kin\'s, the Stalker\'s or the Questing Beast\'s fight may bring it, at Gnashmane\'s chances; rolled once a fight (hashed); never into its own fight or a joiner\'s; the caps count every kin joiner', () => {
+  const at = { x: 15, y: 16 }, rate = (kind) => { let n = 0; for (let i = 0; i < 2000; i++) if (lynxJoinRoll('KIN-RATE', `prey-${i}`, kind)) n++; return n / 2000; };
+  for (const kind of ['kin', 'stalker', 'questing']) { const r = rate(kind); assert.ok(Math.abs(r - LYNX_JOIN.chance[kind]) < .04, `${kind}: ${r}`); assert.equal(lynxJoinRoll('KIN-RATE', 'p', kind), lynxJoinRoll('KIN-RATE', 'p', kind)); }
+  assert.deepEqual(LYNX_JOIN.chance, { kin: .3, stalker: .14, questing: .12 }); assert.equal(LYNX_JOIN.maxKin, 2); assert.equal(LYNX_JOIN.maxOutrider, 1);
+  const prey = (o) => ({ id: 'p', aggro: true, x: 15, y: 12, hp: 9, ...o });
+  assert.equal(lynxJoinPrey([prey({ worldBeast: 'gnashmane', kind: 'gnashmane' })], at)?.kind, 'kin'); assert.equal(lynxJoinPrey([prey({ stalker: true, kind: 'stalker' })], at)?.kind, 'stalker');
+  assert.equal(lynxJoinPrey([prey({ questingBeast: true, kind: 'questingBeast' })], at)?.kind, 'questing');
+  assert.equal(lynxJoinPrey([prey({ worldBeast: 'lumenLynx', kind: 'lumenLynx' })], at), null, 'never its own fight'); assert.equal(lynxJoinPrey([prey({ worldBeast: 'gnashmane', kind: 'gnashmane', kinJoinOf: 'q' })], at), null, 'never a joiner\'s');
+  assert.equal(lynxJoinPrey([prey({ worldBeast: 'sidelong', kind: 'sidelong' })], at), null, 'not an older beast\'s'); assert.equal(lynxJoinPrey([prey({ stalker: true, stalkerDecoy: true })], at), null);
+  assert.ok(lynxJoinRoom([], 'kin') && lynxJoinRoom([], 'stalker')); assert.ok(!lynxJoinRoom([{ kinJoinOf: 'p', kind: 'gnashmane' }], 'stalker'), 'one outrider at most, whichever cat came first');
+  assert.ok(lynxJoinRoom([{ kinJoinOf: 'p', kind: 'gnashmane' }], 'kin')); assert.ok(!lynxJoinRoom([{ kinJoinOf: 'p' }, { kinJoinOf: 'q' }], 'kin'), 'two kin joiners at most'); assert.ok(!lynxJoinRoom([{ kind: LYNX_KIND }], 'kin'), 'never a second Lumenlynx');
 });
-test('the kin join in the Game: a Stalker fight brings Lumenlynx in with a roar after its delay, once; tuned as a world beast with no hunt; kept across a reload; its kill counts for its Echo', () => {
-  let seed = null; for (let i = 0; i < 200 && !seed; i++) { const q: any = opened(`KIN-G-${i}`); if (kinPlan(q, { id: 'stalker-1-0', stalker: true }).length) seed = `KIN-G-${i}`; } assert.ok(seed);
+test('the kin join in the Game: a Stalker fight brings Lumenlynx in with a roar after its delay, once; tuned as its roaming beast with no hunt and no pay; kept across a reload; it leaves when the fight is over', () => {
+  let seed = null; for (let i = 0; i < 400 && !seed; i++) if (lynxJoinRoll(`KIN-G-${i}`, 'stalker-1-0', 'stalker')) seed = `KIN-G-${i}`; assert.ok(seed);
   const s: any = freshSave(); s.seed = seed; s.perception.aperture = 1e6; const g: any = new Game(s, 0); g.paused = false; s.session.paused = false;
   for (let dy = 0; dy < 40; dy++) { g.rx = 40; g.ry = dy; g.loadArea('overworld', false); if (!g.map.settlement && !g.map.hamlet && !g.map.farDomain) break; }
   g.enemies = []; const p = g.player; p.x = 15; p.y = 16;
   const st: any = { id: 'stalker-1-0', kind: 'stalker', stalker: true, aggro: true, x: 15, y: 12, hp: 1e9, maxHp: 1e9, dead: false }; g.enemies.push(st);
   const kit = { make: (k, x, y) => createCombatant(k, x, y, false, []), stats: () => characterStats(s), prep: (c) => g.scaleToRegion(c), open: () => true };
-  let came = null, t = 0; for (; t < 20 && !came; t += 1 / 30) came = kinJoinTick(g, 1 / 30, kit);
-  assert.ok(came && came.kind === LYNX_KIND, 'it came'); assert.ok(t >= KIN_JOIN.outrider.after[0] - .05, `after its delay (${t.toFixed(1)} s)`); assert.ok(came.kinArriving > 0 && came.kinJoin === 'stalker-1-0' && !came.worldBeast);
-  assert.ok(came.maxHp > 0 && came.damage > 0 && Math.hypot(came.x - p.x, came.y - p.y) > 5, 'tuned, and off screen'); assert.ok(/Lumenlynx/.test(g.message)); assert.deepEqual(s.kinJoins, ['stalker-1-0:lumenLynx']);
-  g._kinFight = null; g.enemies = [st]; for (let i = 0; i < 900; i++) assert.equal(kinJoinTick(g, 1 / 30, kit), null, 'never twice in one fight');
-  const back: any = { enemies: [st] }; kinRestore(back, JSON.parse(JSON.stringify([came])), () => {}); assert.equal(back.enemies.length, 2, 'a reload keeps it');
-  assert.ok(noteRoomBeastKill(s, came), 'its kill is Lumenlynx\'s (its Echo certain)'); assert.equal(s.roomBeastSlain.lumenLynx, 1); assert.ok(ROOM_BEAST_KILL.lumenLynx.test(came.id));
-  assert.deepEqual(ensureKinJoins(migrateSave(JSON.parse(JSON.stringify(s)))), ['stalker-1-0:lumenLynx'], 'kept through a save');
-  assert.equal(kinPrey([came], p), null, 'a joiner is never itself a prey');
+  let came = null, t = 0; for (; t < 20 && !came; t += 1 / 30) came = lynxJoinTick(g, 1 / 30, kit);
+  assert.ok(came && came.kind === LYNX_KIND, 'it came'); assert.ok(t >= LYNX_JOIN.after - .05, `after its delay (${t.toFixed(1)} s)`); assert.ok(came.kinArriving > 0 && came.kinJoinOf === 'stalker-1-0' && came.noRewards && !came.worldBeast);
+  assert.ok(came.maxHp > 0 && came.damage > 0 && Math.hypot(came.x - p.x, came.y - p.y) > 5, 'tuned, and off screen'); assert.ok(/Lumenlynx/.test(g.message)); assert.deepEqual(s.lynxJoined, ['stalker-1-0']);
+  g._lynxFight = null; g.enemies = [st]; for (let i = 0; i < 900; i++) assert.equal(lynxJoinTick(g, 1 / 30, kit), null, 'never twice in one fight');
+  const back: any = { enemies: [st] }; lynxRestore(back, JSON.parse(JSON.stringify([came])), () => {}); assert.equal(back.enemies.length, 2, 'a reload keeps it');
+  assert.deepEqual(ensureLynxJoins(migrateSave(JSON.parse(JSON.stringify(s)))), ['stalker-1-0'], 'kept through a save');
+  st.dead = true; const away: any = { enemies: [st, came], message: '' }; for (let i = 0; i < 30 * (LYNX_JOIN.linger + LYNX_JOIN.fade + .5); i++) lynxJoinersTick(away, 1 / 30);
+  assert.ok(!away.enemies.includes(came), 'its fight over, it leaves'); assert.equal(lynxLive(came, 'marks') + lynxLive(came, 'quills'), 0);
 });
 
 // ------------------------------------------------------------------------------------------------ Starquill

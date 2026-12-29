@@ -7,7 +7,7 @@
 // fan, the freckles that fire its quills, the tail's fan and the name are original, and no toy's sculpt, colour pattern or name is used.
 //
 // It runs with the Questing Beast as one of its outriders, follows that beast's trail across the Corridor, and hunts beside the Stalker
-// (beast-kin.ts: it can come into a Questing Beast or Stalker fight, and into a fight with any of its new kin, NEW_BEAST_KIN).
+// (lumen-lynx-join.ts: it can come into a Questing Beast or Stalker fight, and into a fight with any of its new kin, NEW_BEAST_KIN).
 //
 // Its moves (lumen-lynx-moves.ts runs them, every number here):
 // - Claw Rake and Pounce, its basics; it darts between them (a quick side-step dash, never standing still for long).
@@ -97,7 +97,7 @@ export const LYNX = Object.freeze({
   burrow: Object.freeze({ under: .55, radius: 1.35, warn: .8, track: .55, rake: .45, dive: .35, times: 2, emerge: .25,
     sky: .4, skyLow: .7, lowAt: .5, rise: .45, air: .9, land: 2.2, fall: 1.25, landTrack: .5,
     meteors: 7, near: 1.6, spread: 4.8, meteorWarn: .75, meteorStagger: .14, meteorRadius: .95, meteorHits: 2 }),
-  // The arrival roar when it comes into another fight (beast-kin.ts): it starts nothing for `arrive` s.
+  // The arrival roar when it comes into another fight (lumen-lynx-join.ts): it starts nothing for `arrive` s.
   arrive: 1.3,
   text: Object.freeze({
     quills: "Violet light gathers in Lumenlynx's freckles. Quills of light fly out on every side and turn back toward you!",
@@ -143,8 +143,8 @@ export const LYNX_CAPS = Object.freeze({ marks: 10, quills: 8, meteors: 8, burst
 export const LYNX_VIEW = Object.freeze({ scale: .85, mouth: 1.05, length: 2.4, height: 1.15, tail: 1.9, frill: .62, lift: .8, drill: 1.7, drillR: .55, quillTrail: 8, streakAlpha: .7 });
 
 // ---------------------------------------------------------------- its Echo: Starquill (2 notches)
-// Given by its first fall (echoes.ts echoDrop: certain from a world beast's first kill; certain too from one that came into another
-// fight, beast-kin.ts and echoes.ts ROOM_BEAST_KILL), or on load for a Lumenlynx slain before (grantSlainEchoes). Every `every`th dodge
+// Given by its first fall (echoes.ts echoDrop: certain from a world beast's first kill; one come into another fight pays nothing),
+// or on load for a Lumenlynx slain before (grantSlainEchoes). Every `every`th dodge
 // looses quills of light from her that converge on the nearest foe within `reach` tiles: `share` of her weapon's hit on every foe within
 // `radius` of where they meet, and a stagger of `stagger` s (game.dodgeBurst). The quills are drawn for `show` s.
 export const STARQUILL_ECHO_ID = LYNX_ID;

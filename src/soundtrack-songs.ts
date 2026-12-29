@@ -1459,6 +1459,28 @@ BOSS_SONGS.edgeOfSight = {
   dark: { shade: .55, sub: .8, shadow: [1], beat: .8, sag: .35, skip: .25, vowel: "oo" },
   mix: { bed: .9, groove: .75, motion: .55, lead: .85 }, echo: .55, reverb: .85,
 };
+// Gnashmane (2026-12-29): a hungry red beast with a crocodile's jaws. E Aeolian at a loping 84: a lute snaps short figures like jaws
+// closing, toms and a frame drum gallop in threes against the four, a horn bellows a falling call and the cello answers low. Overt: the
+// bass lurches, the strings growl, the floor drops out at the turn of each phrase, a low rumble under it like something in the grass.
+BOSS_SONGS.gnashingJaws = {
+  id: "gnashingJaws", name: "Teeth in the Grass", mood: "something hungry loping through tall grass, jaws snapping",
+  bpm: 84, swing: .04, root: 52, mode: "aeolian", leadOct: 0, pedal: false, boss: true, intensityFloor: .55,
+  pad: "strings", arp: "lute", leads: ["horn", "cello", "horn", "strings"], arpOct: 0,
+  chords: ["1", "1", "6", "5", "1", "6", "4:7", "2"],
+  bass: { calm: [[0, "R", 6], [8, "R", 6]], combat: [[0, "R", 2], [3, "R", 2], [6, "R", 2], [8, "5", 3], [12, "R", 2], [14, "R", 2]] },
+  drums: { calm: { tom: "o.....o.........", frame: "...x.....x......" }, combat: { tom: "o..o..o...o..o..", frame: "..x..x..x..x..x.", timp: "X.......X......." }, drive: { tom: "o..o..o.o..o..oo", frame: "x.xx.xx.x.xx.xx.", timp: "X.....X.X.....X." } },
+  arps: { calm: "0.....1.........", busy: "0.1.0...2.1.0..." },
+  motifs: {
+    a: [[0, 2, 2], [2, 1, 2], [4, 0, 4], [8, 1, 2], [10, 0, 6], [16, -1, 2], [18, 0, 2], [20, -3, 4], [24, 0, 8]],
+    a2: [[0, 2, 4], [4, 0, 2], [6, 2, 2], [8, 0, 8], [16, -3, 4], [20, -1, 4], [24, -3, 8]],
+    b: [[0, 4, 2], [2, 5, 2], [4, 4, 4], [8, 2, 8], [16, 5, 4], [20, 3, 4], [24, 5, 8]],
+    c: [[0, 5, 4], [4, 2, 4], [8, 1, 2], [10, 2, 2], [12, 1, 4], [16, 0, 4], [20, -3, 4], [24, 0, 8]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dissonance: [5, 6, 10], dark: { shade: .35, sub: .8, lurch: "X..X..X.........", drop: 1, shadow: [1] },
+  mix: { bed: .8, groove: .95, motion: .8, lead: .9 }, echo: .25, reverb: .55,
+};
 // The Aeromantle (Tim, 2026-12-18: the same brief; "slithering, eerie and grand"): C# Phrygian. Low strings churn a 3+3+2 figure, a cello
 // crawls the melody up and down by half and whole steps, the choir and a trembling string pad open out grandly over it, and a dulcimer
 // turns like water. Understated: a shadow a half-step over each chord, two drone voices beating, held notes that sag, an "oh" choir.
@@ -1880,6 +1902,8 @@ export const LINER_NOTES = [
     story: "A book being read too fast. A harpsichord riffles like pages flicking past, and a celesta plays a little phrase, then plays it again with one note corrected, and again, never quite satisfied. Strings and a soft choir hold the chord underneath like the spine of the book. The drums are only brushes on paper, and under every chord one low note is held a moment too long, the one true page hiding somewhere in the storm." },
   { id: "starlitOutrider", beast: "Lumenlynx", title: "The Outrider's Starlight", moment: "Something white circling you too fast to follow, violet light gathering in its fur", feel: "urgent", menace: "overt",
     story: "The hunt arriving before the hunter. A harpsichord runs in quick figures that keep turning back on themselves, the way Lumenlynx darts and doubles back, and a celesta throws a handful of notes out in every direction that all land together on one, like its quills coming home. A horn calls the Questing Beast's hunt over the top. Every so often the beat lurches sideways and drops out from under you, as if it had just gone into the ground." },
+  { id: "gnashingJaws", beast: "Gnashmane", title: "Teeth in the Grass", moment: "A heavy red mane rising out of the grass, a long pale snout opening", feel: "urgent", menace: "overt",
+    story: "Something hungry in the tall grass. A lute snaps out short figures like jaws closing, the toms lope in threes against the beat, and a horn bellows a long falling call that a cello answers from somewhere low. The bass lurches forward in uneven strides, the floor drops out at the end of every phrase, and under it all is a low rumble, like something heavy sliding toward you on its belly." },
   { id: "edgeOfSight", beast: "The Sidelong", title: "The Edge of Your Sight", moment: "Something standing just where you are not looking", feel: "awe", menace: "understated",
     story: "Music that is always a step behind. A dulcimer picks out a figure that stops a beat too soon, and every time the tom falls a frame drum answers it a moment late, like footsteps that are not yours. A cello creeps along four notes and a celesta glints high over it, and nothing ever quite comes home. Under it a voice hums a half step wrong, and now and then a beat you were sure you heard is not there." },
   { id: "farAboveTheTide", beast: "The Aeromantle", title: "Ink and Ether", moment: "The great octopus crawling up out of the unknown", feel: "awe", menace: "understated",

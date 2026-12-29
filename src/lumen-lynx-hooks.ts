@@ -2,7 +2,7 @@
 // one line; this module never imports game.ts.
 //   lynxDodge(game, now)   a dodge accepted (game.ts, beside belfryDodge): Starquill, its Echo, looses its quills every 3rd.
 //   lynxEngaged(game)      for tests and the soundtrack: whether one is fighting her now, and how.
-// Its fall needs no hook of its own: the bounty and its Echo are the pool's (or, come into another fight, echoes.ts ROOM_BEAST_KILL's).
+// Its fall needs no hook of its own: the bounty and its Echo are the pool's (one come into another fight pays nothing: lumen-lynx-join.ts).
 // Runtime only: game._starquill (Starquill's count and the quills drawn: lumen-lynx-render.ts drawStarquill). Nothing allocated per frame.
 import { STARQUILL, STARQUILL_ECHO_ID, isLynx } from "./lumen-lynx.ts";
 import { hasEcho } from "./echoes.ts";
