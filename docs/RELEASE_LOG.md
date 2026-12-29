@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1519 (this merge, #1198); production serves `r1518-1772243309d6`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1520 (this merge, #1199); production serves `r1518-1772243309d6`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1520 | Claude | claude/mounts-revert / #1199 | Revert 1519's Close View mount models (Tim preferred the 1517 look) | Merged (#1199); preview follows. |
 | 1519 | Claude | claude/mounts-polish / #1198 | Close View: the Hodback's body a long tapering beetle oval; the Little Keel a small citadel round its blue lodestone | Merged (#1198); preview follows. |
 | 1518 | Claude | claude/behold-fade / #1197 | Omnividence's close; story scenes fade back up | Merged (#1197); preview follows. |
 | 1517 | Claude | claude/hodback-beetle / #1196 | Close View: the Hodback reads as a beetle, wings flap in the air; she sits inside both forged mounts | Merged (#1196); preview follows. |

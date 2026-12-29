@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1520: the forged mounts' Close View models go back to their release-1517 look. Tim preferred the earlier beetle and keep.
+
 - Release 1519: the forged mounts in Close View.
   - The Hodback's body is a long, tapering beetle oval with a seam between its wing cases.
   - The Little Keel is now a small citadel. It has a mossy foot, buttresses, a corbelled gallery, a roofed watch-turret with its banner and a lit window. Its gatehouse is built round the glowing blue lodestone.

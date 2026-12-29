@@ -4,7 +4,7 @@
 // forge-mounts-render.ts forgeRiderCutY; the models' near rims stand in front of the card, which the depth test hides under them). Legs swing on ±1 (close-view-models.ts's ordinary gait,
 // diagonal pairs). Each `full` model stays inside the 256-triangle model budget (close-view-models.ts MODEL_MAX_VERTICES); the `Lo`
 // models (fewer sides, no trim) are drawn on the low quality tier (forgeMountKind). Original designs (forge-mounts-render.ts).
-import { ellipsoid, curvedTube, verticalLoft, ringLoft, part, block, prism, hypot2, membrane } from './close-view-mesh.ts';
+import { ellipsoid, curvedTube, verticalLoft, part, block, prism, hypot2, membrane } from './close-view-mesh.ts';
 
 const E6 = ellipsoid(6, 2), E4 = ellipsoid(4, 1);
 const hex = (s) => parseInt(String(s).slice(1), 16);
@@ -13,7 +13,7 @@ export const FORGE_VIEW_COLOURS = Object.freeze({
   hodback: Object.freeze({ hide: 0x7d6f60, hideDark: 0x4f453b, belly: 0xa89886, hod: 0x6b4a2c, hodRim: 0x3c2a19, trowel: 0x9aa3ac, trowelEdge: 0xe6ecf0, eye: 0xffcf6a, foot: 0x3a322b,
     plate: 0x6f665a, plateLit: 0x958a7a, barrel: 0x3d3a36, bore: 0x141210, hatch: 0x2b2622, rivet: 0xc9b89a,
     shell: 0x5a4b3a, shellLit: 0xa8936f, leg: 0x3f362e, wing: 0xe9dcbc }),
-  littleKeel: Object.freeze({ stone: 0x8d8477, stoneDark: 0x5c554c, stoneLit: 0xb9b0a0, mortar: 0x4a443d, roof: 0x6e5a48, lode: 0x7fd0ff, lodeCore: 0xe8f8ff, banner: 0x9a2f2a, flame: 0xffb24a, flameCore: 0xfff1c8, well: 0x2a2622, root: 0x6a8a3a, moss: 0x55663a, earth: 0x5a4a36, iron: 0x3b3d40 }),
+  littleKeel: Object.freeze({ stone: 0x8d8477, stoneDark: 0x5c554c, stoneLit: 0xb9b0a0, mortar: 0x4a443d, roof: 0x6e5a48, lode: 0x7fd0ff, lodeCore: 0xe8f8ff, banner: 0x9a2f2a, flame: 0xffb24a, flameCore: 0xfff1c8, well: 0x2a2622, root: 0x6a8a3a }),
 });
 const H = FORGE_VIEW_COLOURS.hodback, K = FORGE_VIEW_COLOURS.littleKeel;
 const tube = (points, color, swing, px, pz, sides = 4) => part(curvedTube(points, sides), 0, 0, 0, 1, 1, 1, color, swing, px, pz);
@@ -32,10 +32,8 @@ const bev = prism(6, .84), flare4 = prism(4, 1.22), splay = prism(4, .78), barre
 // hip, knee and tarsus, on the tripod gait (swing ±1: front and rear of one side with the middle of the other). `open` (in the air):
 // the elytra raised and parted over the dark segmented abdomen, the hindwings drawn by their own frames (hodbackWing0..2). Each
 // within 256 triangles; the Lo model (the low tier) a single dome and simple legs.
-// The body (Tim, 2026-12-29: "the body seems kind of round... make it more oblong"): a long oval lofted along the heading, about 1.7x
-// as long as it is wide, fullest a little ahead of its middle and tapering to the rear (ringLoft: [x, radius]; drawn at a lower height).
-const ELYTRA = ringLoft([[.62, 0, 0], [.48, .36, 0], [.12, .46, 0], [-.42, .4, 0], [-.8, .18, 0], [-.9, 0, 0]], 7), ABDOMEN = ringLoft([[.4, 0, 0], [.1, .32, 0], [-.5, .26, 0], [-.82, 0, 0]], 5);
-const HB = Object.freeze({ legs: Object.freeze([[.3, 1, .18], [.0, -1, 0], [-.32, 1, -.2]]) }); // hip x, the left leg's swing (the right's the other), the foot's reach along x
+const DOME = ellipsoid(8, 4), ABDOMEN = ellipsoid(8, 2);
+const HB = Object.freeze({ legs: Object.freeze([[.24, 1, .14], [.02, -1, 0], [-.22, 1, -.14]]) }); // hip x, the left leg's swing (the right's the other), the foot's reach along x
 function hodback(lo = false, open = false) {
   const R = 1.0; // the hatch ring's top, mount units (FORGE_MOUNTS.hodback.rider.hatch / size)
   const out = [], s3 = 3;
@@ -43,24 +41,23 @@ function hodback(lo = false, open = false) {
   for (const [x, sw, reach] of HB.legs) for (const side of [1, -1]) out.push(lo
     ? tube([[x, .22 * side, .26, .06], [x + reach, .56 * side, .01, .03]], H.leg, sw * side, x, .26, s3)
     : tube([[x, .26 * side, .2, .06], [x + reach * .45, .52 * side, .27, .045], [x + reach, .66 * side, .01, .022]], H.leg, sw * side, x, .2, s3));
-  if (lo) out.push(part(E6, -.14, 0, .44, .74, .42, .36, H.shell, 0, -.14, .44, 0, true)); // the dome, long
+  if (lo) out.push(part(E6, -.08, 0, .48, .56, .4, .38, H.shell, 0, -.08, .48, 0, true)); // the dome
   else if (!open) out.push(
-    part(ELYTRA, -.12, 0, .44, 1, 1, .8, H.shell, 0, -.12, .44, 0, true), // the elytra: a long glossy oval, tapering to the rear
-    part(membrane([[.5, 0, .82], [.1, .015, .815], [-.55, 0, .7], [.1, -.015, .815]]), 0, 0, 0, 1, 1, 1, H.hodRim)); // the seam between the wing cases, down the back behind the hatch
+    part(DOME, -.1, 0, .44, .62, .46, .38, H.shell, 0, -.1, .44, 0, true)); // the elytra: one glossy oval dome
   else out.push(
-    part(ABDOMEN, -.2, 0, .42, 1, 1, .85, H.hideDark, 0, -.2, .42, 0, true), // the abdomen, long, seen with the elytra up
-    part(ellipsoid(5, 2), -.16, .36, .82, .6, .17, .07, H.shell, 0, -.16, .82, -.45), part(ellipsoid(5, 2), -.16, -.36, .82, .6, .17, .07, H.shell, 0, -.16, .82, -.45)); // the elytra raised and parted, their fronts lifted
+    part(ABDOMEN, -.2, 0, .44, .5, .34, .3, H.hideDark, 0, -.2, .44, 0, true), // the abdomen, seen with the elytra up
+    part(ellipsoid(5, 2), -.06, .36, .82, .46, .17, .07, H.shell, 0, -.06, .82, -.5), part(ellipsoid(5, 2), -.06, -.36, .82, .46, .17, .07, H.shell, 0, -.06, .82, -.5)); // the elytra raised and parted, their fronts lifted
   out.push(
-    part(lo ? E4 : ellipsoid(5, 2), .52, 0, .48, .18, .27, .19, H.plate, 0, .52, .48, 0, true), // the pronotum, ahead of the wing cases
-    part(E4, .74, 0, .44, .13, .17, .12, H.hideDark), // the head
-    block(.9, 0, .4, .1, .15, .02, H.trowel, 6, .69, .45), // the shovel clypeus (the mason's trowel)
-    lit(part(E4, .8, 0, .5, .05, .17, .045, H.eye)), // the lamp-bead eyes, lit
+    part(lo ? E4 : ellipsoid(5, 2), .36, 0, .5, .2, .28, .2, H.plate, 0, .36, .5, 0, true), // the pronotum
+    part(E4, .6, 0, .44, .13, .17, .12, H.hideDark), // the head
+    block(.76, 0, .4, .1, .15, .02, H.trowel, 6, .55, .45), // the shovel clypeus (the mason's trowel)
+    lit(part(E4, .66, 0, .5, .05, .17, .045, H.eye)), // the lamp-bead eyes, lit
     band(0, .32, R - .3, .3, H.plate, lo ? 4 : 7), // the hatch: a deep ring set in the dome, wide enough for her shoulders and arms
     tube([[.12, 0, .88, .065], [.7, 0, .98, .065]], H.barrel, 0, .12, .88, lo ? 4 : 5)); // the mortar barrel, forward and up
   if (!lo) out.push(
     annulus(.26, .32, R, H.plateLit, 7, 0), // the ring's lit lip
-    tube([[.84, .08, .37, .03], [1.01, .03, .33, .012]], H.hodRim, 8, .84, .37, 3), tube([[.84, -.08, .37, .03], [1.01, -.03, .33, .012]], H.hodRim, 8, .84, .37, 3), // the mandibles
-    tube([[.8, .08, .52, .012], [1.04, .26, .74, .008]], H.leg, 4, .8, .52, 3), tube([[.8, -.08, .52, .012], [1.04, -.26, .74, .008]], H.leg, 5, .8, .52, 3)); // the antennae
+    tube([[.7, .08, .37, .03], [.87, .03, .33, .012]], H.hodRim, 8, .7, .37, 3), tube([[.7, -.08, .37, .03], [.87, -.03, .33, .012]], H.hodRim, 8, .7, .37, 3), // the mandibles
+    tube([[.66, .08, .52, .012], [.9, .26, .74, .008]], H.leg, 4, .66, .52, 3), tube([[.66, -.08, .52, .012], [.9, -.26, .74, .008]], H.leg, 5, .66, .52, 3)); // the antennae
   return out;
 }
 // The hindwings, one frame of the flap each (hodbackWing0..2: up, level, down), unfolding from under the raised elytra: membranous,
@@ -73,38 +70,28 @@ function hodbackWing(a) {
   return out;
 }
 export const HODBACK_WINGS = Object.freeze({ frames: Object.freeze([.75, .15, -.45]), rate: 13, alpha: Object.freeze([.55, .75]), still: 1, open: 9 }); // `frames`: the flap's angles (radians); `rate`: flaps a second; `alpha` the flicker's range; `still`: the frame reduced motion holds; `open`: how fast the elytra part and close (per second)
-// The Little Keel (Tim, 2026-12-29: "the bottom half of your character is in the tower"; then "more features on the outside... like a keep
-// or a tower... a walking-continent Strider; right now it just looks like a pipe"): a small cousin of the Lodestar Keel's citadel.
-// From the ground up: an earthen, mossy foot where it meets four heavy buttress legs (swing ±1); a stone drum; two raking buttresses;
-// a window lit from within; a gatehouse projecting at the front, its iron portcullis and the lodestone lit before it;
-// a corbelled gallery flaring out under the parapet (machicolations); the walk round the top; three merlons and a roofed watch-turret
-// with its banner; the dark well inside where she sits (FORGE_MOUNTS.littleKeel.rider.rim the wall's top). Within 256 triangles.
+// The Little Keel (Tim, 2026-12-29: "the bottom half of your character is in the tower"): a hollow round keep, its wall flared at the
+// foot and bulging a little, up to the rim (FORGE_MOUNTS.littleKeel.rider.rim), a lit walk round the top, six merlons, a dark well
+// inside, a mortar course, an arched gate with the lodestone lit within, its banner and booster, on four heavy buttress legs (swing ±1).
 function littleKeel(lo = false) {
-  const RIM = 1.0, n = lo ? 6 : 7, out = [];
-  if (lo) out.push(part(verticalLoft([[0, .44, 0], [0, .42, RIM - .3]], n), 0, 0, .3, 1, 1, 1, K.stone)); // the drum
-  else out.push(
-    part(verticalLoft([[0, .5, 0], [0, .44, .14]], n), 0, 0, .26, 1, 1, 1, K.moss), // the earthen, mossy foot
-    part(verticalLoft([[0, .43, 0], [0, .41, .3], [0, .42, .46]], n), 0, 0, .4, 1, 1, 1, K.stone), // the drum, a little waisted
-    part(verticalLoft([[0, .42, 0], [0, .48, .05], [0, .48, RIM - .91]], n), 0, 0, .86, 1, 1, 1, K.stoneLit)); // the corbelled gallery, flaring out under the parapet
-  out.push(
-    annulus(.32, lo ? .42 : .48, RIM, K.stoneLit, n), // the walk round the top
-    block(0, 0, .62, .27, .27, .02, K.well), // the dark well inside, where she sits
-    block(.44, 0, .5, .08, .14, .15, K.stoneDark), // the gatehouse, projecting at the front
-    lit(part(ellipsoid(6, 1), .55, 0, .5, .11, .11, .035, K.lode, 0, .55, .5, Math.PI / 2))); // the lodestone, a glowing blue disc at the front (Tim: "I like the blue circle"), lit, the gate built round it
-  for (const a of lo ? [.5, 2.2, 4] : [.5, 2.6, 4.4]) out.push(block(Math.cos(a) * .42, Math.sin(a) * .42, RIM + .07, .075, .075, .07, K.stoneDark)); // the merlons
+  const RIM = 1.0, n = lo ? 6 : 8;
+  const out = [
+    part(verticalLoft(lo ? [[0, .43, 0], [0, .41, RIM - .3]] : [[0, .45, 0], [0, .43, .14], [0, .41, .44], [0, .42, RIM - .3]], n), 0, 0, .3, 1, 1, 1, K.stone, 0, 0, .62, 0, false), // the keep's wall, open at the top (flat facets: dressed stone)
+    annulus(.32, .42, RIM, K.stoneLit, n), // the walk round its top
+    block(0, 0, .62, .27, .27, .02, K.well), // the dark well inside (its corners inside the wall)
+    block(0, 0, .28, .3, .3, .04, K.mortar), // the floor's rim and the booster cowl under it
+    lit(part(E4, .44, 0, .5, .06, .06, .07, K.lode)), // the lodestone in its gate, lit
+  ];
+  const merlons = lo ? 4 : 6;
+  for (let i = 0; i < merlons; i++) { const a = (i + .5) * Math.PI * 2 / merlons, x = Math.cos(a) * .37, y = Math.sin(a) * .37; out.push(block(x, y, RIM + .07, .08, .08, .07, i % 2 ? K.stoneDark : K.stoneLit)); } // the merlons
   if (!lo) {
-    const T = [Math.cos(1.6) * .4, Math.sin(1.6) * .4]; // the watch-turret, on the rim at her side (clear of her seen from behind, where the camera mostly is, and from the front)
-    out.push(
-      block(.515, 0, .48, .012, .085, .1, K.iron), // the portcullis, its iron grille across the gate, behind the lodestone
-      part(verticalLoft([[0, .12, 0], [0, .12, .2]], 6), T[0], T[1], RIM - .02, 1, 1, 1, K.stone), // the watch-turret's drum
-      part(verticalLoft([[0, .15, 0], [0, 0, .2]], 6), T[0], T[1], RIM + .18, 1, 1, 1, K.roof), // its conical roof
-      tube([[T[0], T[1], RIM + .36, .012], [T[0], T[1], RIM + .56, .01]], K.stoneDark, 0, T[0], RIM, 3), // the banner's pole
-      part(membrane([[T[0], T[1], RIM + .56], [T[0] - .22, T[1], RIM + .52], [T[0] - .2, T[1], RIM + .45], [T[0], T[1], RIM + .46]]), 0, 0, 0, 1, 1, 1, K.banner), // the banner
-      part(prism(3, .2), -.2, .4, .55, .1, .1, .25, K.stoneDark), part(prism(3, .2), -.2, -.4, .55, .1, .1, .25, K.stoneDark), // two raking buttresses
-      lit(part(membrane([[.134, -.403, .78], [.134, -.403, .64], [.081, -.417, .64], [.081, -.417, .78]]), 0, 0, 0, 1, 1, 1, K.flameCore))); // a window, a lamp within
+    out.push(band(0, .44, .62, .03, K.mortar, 8)); // a mortar string course round the wall
+    out.push(block(.41, 0, .47, .05, .1, .11, K.well)); // the gate's dark arch about the lodestone
+    out.push(tube([[-.37, 0, RIM + .12, .016], [-.37, 0, RIM + .46, .012]], K.stoneDark, 0, -.37, RIM, 3), block(-.48, 0, RIM + .38, .11, .01, .07, K.banner)); // the banner on its pole
+    out.push(part(E4, 0, 0, .2, .09, .09, .06, K.mortar)); // the booster's nozzle
   }
   for (const [x, y, sw] of [[.27, .27, 1], [.27, -.27, -1], [-.27, .27, -1], [-.27, -.27, 1]]) out.push(
-    tube([[x * .8, y * .8, .34, .09], [x * 1.5, y * 1.5, .02, .08]], K.stoneDark, sw, x * .8, .34, lo ? 3 : 4)); // a heavy buttress leg, splayed (from under the floor)
+    tube([[x * .8, y * .8, .34, .09], [x * 1.45, y * 1.45, .02, .075]], K.stoneDark, sw, x * .8, .34, lo ? 3 : 4)); // a heavy buttress leg, splayed (from under the floor)
   return out;
 }
 // The moves' effects (close-view.ts, each its own small model, lit, at its place for its moment; one of each drawn at most):
