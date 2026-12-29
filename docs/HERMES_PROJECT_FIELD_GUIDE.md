@@ -8,6 +8,25 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1524 — Beast rewards, Titan Tread, the Lynx Engine
+
+**CODE:**
+- **The Joka's tremor.** In `kaiju-hooks.ts`, `dodgeIFrames` negates the walking tremor during a guarded dodge.
+- **Titan Tread.** The `TITAN_TREAD` table is in `kaiju.ts`. The tick is `titanTreadTick`/`treadTremor`, and `drawTitanTread` draws it.
+- **Joiner pay.** `KIN_REWARD` and `kinJoinerSpoils` in `world-beasts.ts`, with `kinJoinerReward` in `game.ts`.
+- **Materials.** `boss-skins.ts` gains `gnashQuill`, `jokaIron`, `lumenFur`, `stalkerSilver` and `questingHorn`.
+- **Forge recipes.** `FORGE_RECIPES` gains `killsBy` and `cards`. New entries are `COATINGS.rot`, `BOSS_TROPHIES` `quillClasp`/`treadStone`/`moonClaw`, and the round kinds `ROUND_KINDS.lightspike`/`.conduit`.
+- **Armour looks.** `forge-skin-looks.ts` adds `quillmane`, `forgeback` and `lumenpelt`.
+- **The Lynx Engine.** `MOUNT_BEASTS.lynxEngine` and `FORGE_MOUNTS.lynxEngine` define it. `drawLynxEngine` and the `lynxEngine`/`lynxEngineLo` models draw it.
+- **Tests.** tests/beast-rewards.test.ts.
+
+**BOUNDARY:**
+- **Saves.** Additive at schema 14; the only new fields are `worldBeasts[id].kinPaid` and `kinSlain`. An owned Conduit Arc carries over as Titan Tread.
+- **Joiners.** Each body pays once, and the beast's own hunt record is untouched.
+- **Generation.** No change.
+- **Mount strength.** Every Lynx Engine blow is at or under the Triceratops's, and its moves give no i-frames.
+- **Titan Tread state.** Not saved; it resets on reload.
+
 ## Release 1523 — Lumenlynx, Gnashmane and the Joka
 
 **CODE:**
