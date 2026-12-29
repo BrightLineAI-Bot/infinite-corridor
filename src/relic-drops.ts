@@ -5,7 +5,8 @@
 // tier, rolled affixes and upgrade ranks already done.
 //
 // - Unlocked: a piece drops only once its own find is opened (save.<field>.unlocked, set by its shrine, post, cairn or tier find).
-//   The Moon Phase gift (items.ts MOONBEAM_GIFT) never sets it: only the shrine does.
+//   The Moon Phase gift (items.ts MOONBEAM_GIFT) never sets it (only the shrine does), but a journey given the gift draws Moon
+//   Phase drops as if its shrine were open (Tim, 2026-12-29: "unlock Moon Phase drops"); the forge recipe still waits on the shrine.
 // - Who: relicDropClass grades the felled foe (elite < rift/Gate < boss < world beast); ordinary foes drop none.
 // - Quality: from the foe alone (its regional threat ring, the Deep floor it stands on, its class), never from the Wayfarer's
 //   weapon, its rank or anything she carries. Her character level sets the piece's base power, as it does for every find,
@@ -19,7 +20,7 @@ import { rng } from './random.ts';
 import { RELIC_ARMOR_IDS } from './relic-armor.ts';
 import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.ts'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
 import { normalizeSockets } from './glyphs.ts';
-import { AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.ts';
+import { MOONBEAM_GIFT, AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.ts';
 
 const f = Object.freeze;
 // All the numbers. The reasoning (Tim's framing: "most drops are lower than my upgraded weapons; world bosses can drop near my
@@ -93,8 +94,10 @@ export function relicDropChance(cls, floor = 0) {
   const D = RELIC_DROPS.deepChance; return base + Math.min(D.most, Math.max(0, Number(floor) || 0) * D.perFloor);
 }
 // The fields whose piece the journey may be dropped: found (unlocked) and with a maker.
+// A journey given the Moon Phase gift (items.ts MOONBEAM_GIFT.flag set) draws its drops before the shrine is found.
+const giftedMoon = (save) => !!save?.[MOONBEAM_GIFT.flag];
 export function relicDropPool(save, makers) {
-  const out = []; for (const field of RELIC_DROP_FIELDS) if (save?.[field]?.unlocked === true && typeof makers?.[field] === 'function') out.push(field);
+  const out = []; for (const field of RELIC_DROP_FIELDS) if ((save?.[field]?.unlocked === true || (field === 'moonbeam' && giftedMoon(save))) && typeof makers?.[field] === 'function') out.push(field);
   return out;
 }
 
