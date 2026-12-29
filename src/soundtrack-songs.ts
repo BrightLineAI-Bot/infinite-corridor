@@ -1436,6 +1436,29 @@ BOSS_SONGS.edgeOfSight = {
   dark: { shade: .55, sub: .8, shadow: [1], beat: .8, sag: .35, skip: .25, vowel: "oo" },
   mix: { bed: .9, groove: .75, motion: .55, lead: .85 }, echo: .55, reverb: .85,
 };
+// The Joka (2026-12-29): an upright reptile titan with iron in its shoulders, walking the ash lands. C Phrygian at a lumbering 60: the
+// timpani and the toms fall like its two feet and its dragged tail (two heavy strokes, a scrape), a low horn and the cello haul a
+// three-note figure up a half step and let it sink, the choir holds the chord like heat over a forge, and an anvil-bright bell strikes
+// on the arpeggio. Overt: the timpani lurch on its tread, the score drops out a beat before each cadence like a foot held in the air.
+BOSS_SONGS.furrowAndForge = {
+  id: "furrowAndForge", name: "The Furrow and the Forge", mood: "a titan walking, iron ringing in its shoulders, the ground giving way behind it",
+  bpm: 60, swing: 0, root: 48, mode: "phrygian", leadOct: 0, pedal: true, boss: true, intensityFloor: .45,
+  pad: "choir", arp: "bell", leads: ["horn", "cello", "horn", "strings"], arpOct: 1,
+  chords: ["1", "2", "1", "7", "6", "2", "4", "1"],
+  bass: { calm: [[0, "R", 8], [8, "R", 8]], combat: [[0, "R", 3], [3, "R", 3], [6, "R", 2], [8, "5", 4], [12, "R", 4]] },
+  drums: { calm: { timp: "X.......X.......", frame: "..............x." }, combat: { timp: "X.....X.........", tom: "........o.o.....", frame: "..............xx" }, drive: { timp: "X.....X.X.....X.", tom: "...o.......o.o..", frame: "x...x...x...x.xx" } },
+  arps: { calm: "0...............", busy: "0.......0...2..." },
+  motifs: {
+    a: [[0, 0, 6], [6, 1, 2], [8, 0, 8], [16, 1, 4], [20, 0, 12]],
+    a2: [[0, 2, 6], [6, 1, 2], [8, 0, 8], [16, 1, 4], [20, 2, 12]],
+    b: [[0, 5, 4], [4, 6, 4], [8, 7, 8], [16, 3, 4], [20, 2, 4], [24, 1, 8]],
+    c: [[0, 3, 4], [4, 1, 4], [8, 0, 4], [12, -1, 4], [16, 0, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dark: { shade: .4, sub: .85, lurch: "X.....X.........", drop: 2, shadow: [1] },
+  mix: { bed: .9, groove: .9, motion: .45, lead: .9 }, echo: .35, reverb: .7,
+};
 // The Aeromantle (Tim, 2026-12-18: the same brief; "slithering, eerie and grand"): C# Phrygian. Low strings churn a 3+3+2 figure, a cello
 // crawls the melody up and down by half and whole steps, the choir and a trembling string pad open out grandly over it, and a dulcimer
 // turns like water. Understated: a shadow a half-step over each chord, two drone voices beating, held notes that sag, an "oh" choir.
@@ -1857,6 +1880,8 @@ export const LINER_NOTES = [
     story: "A book being read too fast. A harpsichord riffles like pages flicking past, and a celesta plays a little phrase, then plays it again with one note corrected, and again, never quite satisfied. Strings and a soft choir hold the chord underneath like the spine of the book. The drums are only brushes on paper, and under every chord one low note is held a moment too long, the one true page hiding somewhere in the storm." },
   { id: "edgeOfSight", beast: "The Sidelong", title: "The Edge of Your Sight", moment: "Something standing just where you are not looking", feel: "awe", menace: "understated",
     story: "Music that is always a step behind. A dulcimer picks out a figure that stops a beat too soon, and every time the tom falls a frame drum answers it a moment late, like footsteps that are not yours. A cello creeps along four notes and a celesta glints high over it, and nothing ever quite comes home. Under it a voice hums a half step wrong, and now and then a beat you were sure you heard is not there." },
+  { id: "furrowAndForge", beast: "The Joka", title: "The Furrow and the Forge", moment: "A titan coming over the rise, iron spears glowing in its shoulders", feel: "awe", menace: "overt",
+    story: "Two heavy footfalls and a scrape, over and over: the timpani and the toms walk like something taller than a house dragging its tail. A low horn and a cello haul a three-note figure up a half step and let it sink again, the choir holds its chord like heat shimmering over a forge, and a bright bell strikes now and then like a hammer on an anvil. Just before each phrase ends the music stops dead, a foot held in the air, and comes down." },
   { id: "farAboveTheTide", beast: "The Aeromantle", title: "Ink and Ether", moment: "The great octopus crawling up out of the unknown", feel: "awe", menace: "understated",
     story: "Something vast and many-armed, and nobody's map has it. Low strings churn in an uneven three-three-two, a cello crawls the tune up and down by half steps, and a choir and a trembling string pad open out grandly above it. A note always hides a half step above each chord, two low voices beat slowly against each other, and the long notes sag, as if the music cannot quite keep its shape." },
   { id: "farAboveTheTideSea", beast: "The Aeromantle", title: "Ink and Ether (Undertow)", moment: "The Aeromantle swimming, a shape under the water", feel: "awe", menace: "understated",

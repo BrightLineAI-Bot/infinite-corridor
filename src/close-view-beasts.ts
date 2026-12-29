@@ -47,6 +47,7 @@ import { createGnomonTrack, sampleGnomon, gnomonMesh } from "./close-view-beast-
 import { createBelfryTrack, sampleBelfry, belfryMesh } from "./close-view-beast-belfry.ts"; // the Wandering Belfry (2026-12-27)
 import { createKeelTrack, sampleKeel, keelMesh, createKeelFlyerTrack, sampleKeelFlyer, keelFlyerMesh, FLYER_CV } from "./close-view-beast-keel.ts"; // the Lodestar Keel (2026-12-28) and its flyers
 import { createErrataTrack, sampleErrata, errataMesh } from "./close-view-beast-errata.ts"; // the Errata (2026-12-28)
+import { createKaijuTrack, sampleKaiju, kaijuMesh, KAIJU_CV } from "./close-view-beast-kaiju.ts"; // the Joka (2026-12-29)
 import { createSidelongTrack, sampleSidelong, sidelongMesh } from "./close-view-beast-sidelong.ts"; // the Sidelong (the rework, 2026-12-28)
 
 // A beast in your section is always in sight (Tim, 2026-11-14: "when you're in Close View, the world bosses should always be
@@ -205,6 +206,8 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   // the Sidelong: six body bones, six arms of five and its false image's four, laid along the pose both views share (sidelong-rig.ts). A world beast.
   // `offscreen`: its body keeps behind the camera, so it is admitted even when its card is culled (close-view.ts admitBeasts)
   sidelong: Object.freeze({ mesh: (tier) => sidelongMesh(tier), createTrack: createSidelongTrack, sample: sampleSidelong, offscreen: true }),
+  // the Joka: 25 bones (its body, its dragging tail of six, its legs, arms and iron spears) on one lofted hide (close-view-beast-kaiju.ts). A world beast.
+  kaiju: Object.freeze({ mesh: (tier) => kaijuMesh(tier), createTrack: createKaijuTrack, sample: sampleKaiju, get scale() { return KAIJU_CV.closeViewScale; } }),
   gauntDuelist: duelistBody(sampleDuelist),
   gauntCutthroat: duelistBody(sampleDuelist),
   gauntLongarm: duelistBody(sampleDuelist),

@@ -238,6 +238,8 @@ import { bossMaterialDrop } from "./boss-skins.ts"; // boss materials on every k
 import { stormwheelSwing, stormwheelTick, stormwheelDodge, stormwheelWard } from "./stormwheel-hooks.ts"; // the Stormwheel (2026-12-28): its hooks, thin, one line each
 import { gnomonSwing, gnomonTick, gnomonBoost } from "./gnomon-hooks.ts"; // the Gnomon (2026-12-28): its hooks, thin, one line each
 import { sidelongSwing, sidelongTick, sidelongGrabInput } from "./sidelong-hooks.ts"; // the Sidelong (2026-12-28): its hooks, thin, one line each
+import { kaijuGrabInput, kaijuLandHit, kaijuQuake } from "./kaiju-hooks.ts"; // the Joka (2026-12-29): its hooks, thin, one line each
+import { beastKinTick } from "./beast-kin.ts"; // the new beasts' kin join (2026-12-29)
 import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.ts"; // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
 import { BELFRY_GROVE, isBelfryGroveId, parseBelfryGroveId, generateBelfryGroveFloor, generateBelfryGroveAnnex, generateBelfryShrine } from "./belfry-grove.ts"; // the Hollow Grove inside the fallen Belfry (2026-12-27)
 import { restBelfryHulk, layBelfryHulks, groveShrineState, belfryGroveWays, belfryGroveCleared, belfryGroveAct, belfryGroveScale } from "./belfry-grove-hooks.ts"; // its hooks, one line each // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
@@ -10199,6 +10201,7 @@ export class Game {
       shake(power, seconds) { const was = game.spinoShake && now < game.spinoShake.until ? game.spinoShake.power : 0; game.spinoShake = { at: now, until: now + seconds * 1000, power: Math.max(power, was) }; },
       spinoHold(source, seconds) { if (dodgeGuarded(p, now) || p.hp <= 0 || sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius) return false; p.heldUntil = now + seconds * 1000; p.heldBy = source.id; p.heldFirm = true; game.cancelPendingMeleeContact?.("held"); return true; },
       carry(x, y) { if (footprintOpen(map, width, x, y)) { p.x = x; p.y = y; } },
+      kaijuQuake: (source, share, x, y) => kaijuQuake(game, source, share, x, y, sanctuary), // the Joka's walking tremor (kaiju-hooks.ts): light, certain, every step
       // The Earth Apatosaurus (earth-apato.ts): its root venom (apato-poison.ts), its tree clones (grown from its saplings by its beam;
       // its minions: no reward, gone with it) and a clone's coil on the Wayfarer (struggled out of by mashing attack: game.ts apatoLatchInput).
       apatoPoison(stacks, source) { if (game.parryWard()) return false; if (sanctuary && Math.hypot(p.x - sanctuary.x, p.y - sanctuary.y) < sanctuary.radius || p.hp <= 0) return false; if (dosePoison(game.save, stacks, source)) game.message = POISON.text.start; return true; },
@@ -12230,6 +12233,7 @@ export class Game {
       if (isMeleeSource(src)) bruiserMeleeHit(this, e, actual, now); /* Closed Circuit, the Foundry Bailiffs' Echo: melee hits only (bruiser-echo.ts) */
       lemurLandHit(this, e, actual, now, isMeleeSource(src)); /* the lemurs: the troupe roused, a catch fumbled, a limbless donor's extra; Borrowed Limbs on melee hits (lemur-hooks.ts) */
       errataLandHit(this, e, actual, now); /* the Errata: a blow on its swarm scatters it; on the True Page mid-Rewrite it spoils the heal (errata-hooks.ts) */
+      kaijuLandHit(this, e, actual, now); /* Conduit Arc, the Joka's Echo: every 4th hit arcs to the foes near (kaiju-hooks.ts) */
       keelLandHit(this, e, actual, now); /* Lodestone, the Lodestar Keel's Echo: every 5th hit pulls the foes round the one struck (lodestar-keel-hooks.ts) */
       skyWhaleLandHit(this, e, actual, now, src); /* Payload Bay, Thunderbelly's Echo: weapon and tool hits launch the loaded rockets and hurry the spells (sky-whale-echo.ts) */ }
     finally { if (rf) this._reflecting = false; }
@@ -16070,6 +16074,7 @@ export class Game {
     octoGrabInput(this, input, now); // the Aeromantle's Embrace: mash to break free, no prompt (octopus-hooks.ts)
     bruiserGrabInput(this, input, now); // the Foundry Bailiffs' Seize: mash to break free; swatted along the relay, presses do nothing (bruiser-hooks.ts)
     sidelongGrabInput(this, input, now); // the Sidelong's Two-Handed Grasp: mash attack or dodge to tear free (sidelong-hooks.ts)
+    kaijuGrabInput(this, input, now); // the Joka's Grab and Throw: mash attack or dodge to tear free sooner, no prompt (kaiju-hooks.ts)
     belfryGrabInput(this, input, now); // the Wandering Belfry's Bell Chamber: mash attack or dodge to break out (belfry-hooks.ts)
     crabGrabInput(this, input, now); // the Land Crab's grabs: mash attack or dodge to slip free (land-crab-hooks.ts)
     cobraGrabInput(this, input, now); // the King Cobra's Swallow and Coil: mash attack or dodge to shorten the hold (king-cobra-hooks.ts)
@@ -16664,6 +16669,7 @@ export class Game {
     skyWhaleTick(this, dt, now); // Payload Bay's rockets (sky-whale-echo.ts)
     stormwheelTick(this, dt, now); // the Stormwheel: its heart kept Soaked, its thunder heard next door, Eyewall counted down (stormwheel-hooks.ts)
     gnomonTick(this, dt, now); // the Gnomon: its broken stones kept on its hunt, its shadow felt next door, Hour Stone rising (gnomon-hooks.ts)
+    beastKinTick(this, dt, now, characterStats, ensureAI); // the new beasts' kin: a fight with one may draw the others in (beast-kin.ts)
     sidelongTick(this, dt, now); // the Sidelong: her look for its seen test; its presence felt next door; Corner of the Eye (sidelong-hooks.ts)
     belfryTick(this, dt, now); // the Wandering Belfry: her jump reaches its yoke; its breaks kept on its hunt; its toll heard next door (belfry-hooks.ts)
     errataTick(this, dt, now); // the Errata: her reach to its True Page, her lock on it; its pages felt next door; its journal page; Erratum's flash (errata-hooks.ts)

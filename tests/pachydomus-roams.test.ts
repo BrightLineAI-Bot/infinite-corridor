@@ -33,8 +33,8 @@ test('the rename: every player-facing string says the Pachydomus; ids, kind and 
 });
 
 test('the world-beast row: listed last, land only, minDepth 6, home in the deep woods, its numbers from PACHY_PROFILE', () => {
-  const B = WORLD_BEASTS.pachy; assert.equal(WORLD_BEAST_IDS.at(-15) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'pachy', 'listed after every older beast');
-  assert.deepEqual(WORLD_BEAST_IDS.slice(-18, -14) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, ['wildStego', 'spinoRex', 'earthApato', 'pachy']);
+  const B = WORLD_BEASTS.pachy; assert.equal(WORLD_BEAST_IDS.at(-16) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'pachy', 'listed after every older beast');
+  assert.deepEqual(WORLD_BEAST_IDS.slice(-19, -15) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, ['wildStego', 'spinoRex', 'earthApato', 'pachy']);
   assert.equal(B.minDepth, 6); assert.equal(B.home, 'forest'); assert.equal(B.retreatMoves, 'walk'); assert.equal(B.dungeonChance, undefined);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], PACHY_PROFILE[k], k);
   assert.ok(B.rewardMarks >= WORLD_BEASTS.wildStego.rewardMarks && B.rewardMarks <= WORLD_BEASTS.earthApato.rewardMarks && B.rewardPerLevel === 20);

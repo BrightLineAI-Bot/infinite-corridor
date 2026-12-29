@@ -16,12 +16,12 @@ import { opened, goldenSweep, GOLDEN, joinedSweep } from './world-bosses-helpers
 const BOSSES = ['gnomon', 'lodestarKeel', 'errata', 'stormwheel', 'sidelong'];
 
 test('the table: one POOL_JOIN, all five from version 4, each clearly heavier at home than elsewhere, its ground its own module\'s row; POOL version 4', () => {
-  assert.equal(POOL.version, 4); assert.deepEqual(POOL_JOIN_IDS, BOSSES); assert.deepEqual(WORLD_BEAST_IDS.slice(-5), BOSSES, 'listed last, in joining order');
+  assert.equal(POOL.version, 5); assert.deepEqual(POOL_JOIN_IDS.slice(0, 5), BOSSES); assert.deepEqual(WORLD_BEAST_IDS.slice(-6, -1), BOSSES, 'listed last, in joining order (but for the Joka, joined at POOL version 5: tests/kaiju.test.ts)');
   assert.deepEqual(BOSSES.map((id) => POOL_JOIN[id].ground), [GNOMON_POOL, KEEL_POOL, ERRATA_POOL, STORMWHEEL_POOL, SIDELONG_POOL]);
   for (const id of BOSSES) { const J = POOL_JOIN[id]; assert.equal(J.from, 4, id); assert.ok(J.elsewhere > 0 && J.home >= 4 * J.elsewhere, id); assert.ok(Number.isInteger(J.reach) && J.reach >= 0 && J.reach <= 1, id);
     assert.equal(WORLD_BEASTS[id].chance, 0, `${id} adds nothing to a section's total`); assert.equal(beastClaimChance(id, 40, 5), 0);
     for (const k of ['from', 'weight']) assert.ok(!(k in J.ground), `${id}: its row holds its ground only (${k} is POOL_JOIN's)`); }
-  assert.equal(freshSave().beastRotation.v, 4, 'a fresh journey on version 4');
+  assert.equal(freshSave().beastRotation.v, 5, 'a fresh journey on version 4');
 });
 
 test('versions 2 and 3 (pinned) claim byte-identically to origin/main de4fb42391 (release 1492): golden digests', () => {
@@ -65,7 +65,7 @@ test('a journey on version 2 or 3 moves to version 4 on load: claims, retreats, 
     s.worldBeasts.belfry = { ...s.worldBeasts.belfry, cooldown: 7, slain: 2, escaped: 1, cycle: 2, retreat: { rx: 12, ry: -3, until: 9 } };
     for (const id of BOSSES) delete s.worldBeasts[id];
     const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
-    assert.equal(m.version, 14); assert.equal(m.beastRotation.v, 4); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400, belfry: 120 }); assert.equal(m.beastRotation.later, 'kept');
+    assert.equal(m.version, 14); assert.equal(m.beastRotation.v, 5); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400, belfry: 120 }); assert.equal(m.beastRotation.later, 'kept');
     for (const id of ['voidWalker', 'belfry']) for (const k of ['active', 'cycle', 'slain', 'escaped', 'cooldown', 'retreat']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
     for (const id of BOSSES) assert.ok(m.worldBeasts[id] && m.worldBeasts[id].active === null, `${id}: its own record, empty`);
     const again: any = migrateSave(JSON.parse(JSON.stringify(m))); assert.deepEqual(again.beastRotation, m.beastRotation, 'idempotent'); }
