@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1505 (this merge, #1183); production serves `r1503-f310c724dd69`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1506 (this merge, #1185); production serves `r1503-f310c724dd69`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1506 | Claude | claude/skylands-strength / #1185 | Skylands foes stand at a Foundry Bailiff's strength (Tim) | Merged (#1185); preview follows. |
 | 1505 | Claude | claude/no-struggle / #1183 | Every struggle/mash prompt removed (Tim: basic gaming 101); the Unfolder 10% smaller | Merged (#1183); preview follows. |
 | 1504 | Claude | claude/great-hand-lift / #1184 | Great hands float in Close View | Merged (#1184); preview follows. |
 | 1503 | Claude | claude/hail-glass / #1182 | Stormwheel hailstones become glass; the Sidelong's struggle prompt removed | Merged (#1182); preview follows. |

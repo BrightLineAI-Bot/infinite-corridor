@@ -484,6 +484,24 @@ export function skyVitals(role, save, stats = {}) {
   const maxHp = Math.max(30, Number(save?.maxHp) || 60), guard = Math.max(0, Number(stats.damageReduction) || 0); // defence pack: characterStats (reductionCurve) already holds it below DAMAGE_REDUCTION.cap; no second clamp (an import of stages.ts here reorders module start-up)
   return { hp: Math.round(perHit * B.hitsToKill + B.hpPerLevel * level), damage: Math.max(2, Math.round(maxHp * B.damageShare / (1 - guard))) };
 }
+// The Foundry Bailiffs' floor (Tim, 2026-12-28: "they're super weak, they die immediately... each one of them needs to be at least
+// as strong as one of the foundry bailiffs"): a fresh Skyland foe's health and blow are at least these shares of one Bailiff's
+// (game.ts bailiffReference: the Stalker's base vitals × bruisers.ts BRUISER_POWER, at the ring tiers of the stair the run was climbed
+// from), each angel's own SKY_ANGELS.vitals laid over the share; an echo's floor is not shared out among its round. The Ascension,
+// the pact and the annex multiply from there. Blows stay below a Bailiff's (`damage` < 1): rounds stand up to nine at once
+// (SKY_ISLES.maxFoes; cloud waves of six, five and three) where the Bailiffs come three and take turns.
+export const SKY_BAILIFF = Object.freeze({
+  winged: Object.freeze({ hp: 1.1, damage: .25 }),
+  keeper: Object.freeze({ hp: 1.5, damage: .3 }),
+  echo: Object.freeze({ hp: 1.25, damage: .35 }),
+});
+// The floor for `role` against reference `ref` ({ hp, damage }: one Bailiff), `mult` the kind's own ({ hp, damage }, SKY_ANGELS.vitals).
+export function skyBailiffFloor(role, ref, mult = null) {
+  const F = SKY_BAILIFF[role]; if (!F || !ref) return null;
+  return { hp: Math.round(F.hp * (Number(mult?.hp) || 1) * (Number(ref.hp) || 0)), damage: Math.round(F.damage * (Number(mult?.damage) || 1) * (Number(ref.damage) || 0)) };
+}
+// The stair run `id` was climbed from ({ rx, ry }; null if the id names none).
+export const skylandStairOf = (id) => { const m = /^skyland:.*:(-?\d+),(-?\d+):(?:m[a-z0-9]+(?::v\d+)?:)?t\d+:r\d+$/.exec(String(id || "")); return m ? { rx: Number(m[1]), ry: Number(m[2]) } : null; }; // (a release 571 run's id names no mode)
 export const skyRoleOf = (spawn) => spawn?.skyEcho ? "echo" : spawn?.boss ? "keeper" : "winged";
 export function skylandScale(tier) { return { hp: 1 + SKYLANDS.hpPerTier * tier, damage: 1 + SKYLANDS.damagePerTier * tier }; }
 // The spawns of wave `wave` (0-based) of run `id`, around `centre` on `open` tiles; the last wave is `bossKind`.
