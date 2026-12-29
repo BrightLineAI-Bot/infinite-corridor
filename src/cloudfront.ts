@@ -194,6 +194,8 @@ function soak(e, now, s = CLOUDFRONT.rain.soak, stretch = 1) { const u = SOAK.ge
 // Soaked laid by another source (the Bender's Gourd's vortex and tide pools, benders-gourd.ts, 2026-12-08): the same status, the
 // same WeakMap, so a Cloudfront bolt reads it as its own rain's. `secs` of Soaked from `now` (never shortens one already longer).
 export function soakFoe(e, now, secs = CLOUDFRONT.rain.soak, stretch = 1) { if (e && typeof e === "object" && Number.isFinite(now) && secs > 0) soak(e, now, secs, stretch); }
+// Soaked spent (Static Tide's discharge, gourd-static.ts, Tim 2026-12-29: the pulse dries the foes it strikes): foe `e` is no longer Soaked.
+export function drySoak(e) { if (e && typeof e === "object") SOAK.delete(e); }
 // Shocked laid by another source (Electroshock, beast-passive-run.ts, Tim 2026-12-12: its discharge on a Soaked foe): the same Shock
 // and Electrified as a cloud's lightning leaves, in the same WeakMaps, so every reader (Shock's next-hit bonus, the gourd's Storm Hands) sees it.
 export function shockFoe(e, now, stretch = 1) { if (e && typeof e === "object" && Number.isFinite(now)) shock(e, now, stretch); }

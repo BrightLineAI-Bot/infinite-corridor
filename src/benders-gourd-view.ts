@@ -10,6 +10,7 @@
 // Her right shoulder is kept clear (a weapon resting there never meets it). The water pours from the spout.
 import { BENDERS_GOURD, GOURD_FIND, GOURD_STORM, gourdStormOn } from "./benders-gourd.ts"; // GOURD_STORM: Storm Hands' crackle on the Close View fists
 import { soaked, shocked, electrified } from "./cloudfront.ts"; // Soaked foes in Close View (drops and a puddle; the crackle when Shocked or Electrified)
+import { GOURD_STATIC, staticCharge, staticField } from "./gourd-static.ts"; // Static Tide: the charge's sparks and Conduit's field (soakToSlots)
 import { ellipsoid, curvedTube, part } from "./close-view-mesh.ts"; // Close View: the gourd slung on her back (GOURD_MODELS)
 
 export const GOURD_LOOK = Object.freeze({
@@ -170,7 +171,7 @@ export const GOURD_LOOK = Object.freeze({
     riptide: Object.freeze({ ring: .62, h: .2, spin: -4, alpha: .9 }),
     // Soaked foes (cloudfront.ts soaked; at most `max`): drops streaming off them from `top` tiles up (`fall` falls a second) and a
     // puddle `puddle` tiles round at their feet; Shocked or Electrified too, Storm Hands' crackle on them (`crackle` x its radius)
-    soak: Object.freeze({ max: 4, top: .9, fall: 1.4, puddle: .42, alpha: .9, crackle: 1.3 }),
+    soak: Object.freeze({ max: 4, top: .9, fall: 1.4, puddle: .42, alpha: .9, crackle: 1.3, staticSpark: Object.freeze([.4, 1]), staticField: .5 }), // staticSpark/staticField: Static Tide's sparks and Conduit's field (soakToSlots)
     // Close View stands actors at y + .82, the rules' centre is y + .45 (moonbeam-view.ts MOONBEAM_CLOSE_VIEW_DY): close-view.ts
     // moves what the plan places at rule positions this far in y, so the water lands on the foes and rises round her
     closeDy: .37,
@@ -828,13 +829,18 @@ function slipToSlots(game, K, hx, hy, hz, now, tier) {
   const w = take("waterWake", hx, hy); if (w) { w.yaw = yaw; w.sx = w.sy = w.sz = S.bow; w.alpha = 1; w.palette = pal; w.wave = PLAN.wv * 2; w.t = PLAN.tw; } // the bow wave at her feet
   const r = take("waterSlipRing", hx, hy); if (r) { r.sx = r.sy = S.ring; r.sz = S.ringH; r.yaw = PLAN.still ? 0 : -now / 1000 * S.ringSpin; r.alpha = .95; r.palette = pal; } // the slip-through cue
 }
+// Static Tide (gourd-static.ts): a charged foe's sparks are the crackle, smaller and fainter while it fills (`staticSpark` [empty,
+// full] of the storm crackle's size), and Conduit's field the crackle round a foe the discharge dried. No more slots than before:
+// a foe takes its puddle, drops and one crackle at most.
 function soakToSlots(game, now, still, pal) {
-  const S = L.water.soak; let n = 0;
-  for (const e of game.enemies || []) { if (n >= S.max) break; if (!e || e.dead || e.hidden || !soaked(e, now)) continue; n++;
-    const x = e.x + .5, y = e.y + .45, d = take("waterPuddle", x, y, .006); if (d) { d.sx = d.sy = S.puddle; d.alpha = S.alpha; d.yaw = (e.x * 7 + e.y * 3) % TAU; d.wave = PLAN.wv * .3; d.t = PLAN.tw; d.palette = pal; }
-    const f = take("waterDrips", x, y); if (f) { const ph = still ? .3 : (now / 1000 * S.fall + (e.x * .37 + e.y * .61)) % 1; f.lift = -ph * S.top / 3; f.sx = f.sy = 1; f.sz = S.top; f.alpha = S.alpha; f.palette = pal; f.yaw = e.x + e.y; } // the drops slide one step down and wrap
-    if (!PLAN.storm && !shocked(e, now) && !electrified(e, now)) continue;
-    const k = take(PLAN.low ? "waterCrackleLow" : "waterCrackle", x, y, S.top * .5); if (k) { const b = PLAN.beat + (e.x * 13 + e.y * 7 | 0); k.sx = k.sy = k.sz = GOURD_STORM.look.r * S.crackle; k.yaw = b * 2.39; k.pitch = (b % 5) * .5 - 1; k.roll = b * 1.31; k.alpha = GOURD_STORM.look.alpha; k.palette = STORM_PALETTE; } }
+  const S = L.water.soak, SK = game.gourdStatic; let n = 0;
+  for (const e of game.enemies || []) { if (n >= S.max) break; if (!e || e.dead || e.hidden) continue; const wet = soaked(e, now), charge = SK ? staticCharge(game, e) : 0, field = SK ? staticField(game, e) : 0; if (!wet && !(field > 0)) continue; n++;
+    const x = e.x + .5, y = e.y + .45;
+    if (wet) { const d = take("waterPuddle", x, y, .006); if (d) { d.sx = d.sy = S.puddle; d.alpha = S.alpha; d.yaw = (e.x * 7 + e.y * 3) % TAU; d.wave = PLAN.wv * .3; d.t = PLAN.tw; d.palette = pal; }
+      const f = take("waterDrips", x, y); if (f) { const ph = still ? .3 : (now / 1000 * S.fall + (e.x * .37 + e.y * .61)) % 1; f.lift = -ph * S.top / 3; f.sx = f.sy = 1; f.sz = S.top; f.alpha = S.alpha; f.palette = pal; f.yaw = e.x + e.y; } } // the drops slide one step down and wrap
+    const lit = PLAN.storm || shocked(e, now) || electrified(e, now); if (!lit && !(charge > 0) && !(field > 0)) continue;
+    const k = take(PLAN.low ? "waterCrackleLow" : "waterCrackle", x, y, S.top * .5); if (k) { const b = PLAN.beat + (e.x * 13 + e.y * 7 | 0), q = lit || field > 0 ? 1 : S.staticSpark[0] + (S.staticSpark[1] - S.staticSpark[0]) * Math.min(1, charge / GOURD_STATIC.charge.max);
+      k.sx = k.sy = k.sz = GOURD_STORM.look.r * S.crackle * q; k.yaw = b * 2.39; k.pitch = (b % 5) * .5 - 1; k.roll = b * 1.31; k.alpha = GOURD_STORM.look.alpha * (lit ? 1 : field > 0 ? S.staticField : .55 + .45 * q) * (still ? .6 : 1); k.palette = STORM_PALETTE; } }
 }
 // A ring of waveArc arcs (one body of water) at (x, y): radius r, h tall, turned yaw.
 function ringOf(kind, x, y, r, h, yaw, alpha, wave, t, pal) {
