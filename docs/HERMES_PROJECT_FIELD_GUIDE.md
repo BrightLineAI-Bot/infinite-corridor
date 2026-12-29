@@ -8,6 +8,26 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1517 — The Hodback as a beetle (Close View)
+
+**CODE:**
+- **The beetle model** (`forge-mounts-view.ts`):
+  - `hodback(lo, open)` and `hodbackWing` build the model; the wings' numbers are in the `HODBACK_WINGS` data.
+  - `hodbackWings`, called from `forgeMountFrame`, sets `k.wing`, `k.open` and `k.flap`, and drives the third reused effect record.
+  - Model kinds: `hodbackOpen` and `hodbackWing0..2`.
+- **The seated rider:**
+  - `close-view.ts`: `F.fly`, the open-model swap, `forgeHeroHip`, and the forged-mount seat (`input.seat`, `input.seatTuck`, `liftZ`).
+  - `close-view-hero.ts`: the `HERO_SEAT.tuck` pose.
+  - `FORGE_MOUNTS` rider data gains `hip`.
+- **The card clip** (`renderer.ts`): `cardCutEarly`/`cardCut` now also cover the gear on her back in Close View.
+
+**BOUNDARY:**
+- **Scope:** Close View presentation only. Standard View art, gameplay and saves are unchanged.
+- **Budgets:** every model stays within 256 triangles, and the Lo model under 0.6×.
+- **Allocation:** at most three reused effect records; nothing allocated per frame.
+- **Reduced motion:** the wings show as a still spread, with no flicker.
+- **The Strider Rig's seat:** unchanged, because `tuck` is opt-in.
+
 ## Release 1516 — the Infinite Trio, Omnividence and Two Infinities
 
 **CODE (the Infinite Trio):** `src/trio-texts.ts` holds the three public-domain texts (`TRIO_WORKS`: Lasswitz's *Die Universalbibliothek* (1904) in our own English translation from the Projekt Gutenberg-DE text, 11 passages; Abbott's *Flatland* (Gutenberg #201), 10; Pascal's two infinities in Trotter's 1910 translation (Gutenberg #18269), 12). `src/infinite-trio.ts` holds `INFINITE_TRIO` (chance 9% with a road / 6% without, overworld only, 3+ sections from the Refuge), `trioPlan` (presence from seed, section and version only), `hearTrioCrystal` (one passage a meeting, in order; writes `save.infiniteTrio.heard`), `trioTomeBook`, `drawTrioCrystal` and `trioNative` (Close View `trioCrystal`, 52 triangles). `travelers.ts addTrioCrystal`/`tickTrio` reuse the Elder's road-or-stroll walk with `map.trioWalk`. `game.ts` pins `trioVersion` on the Atlas record of new ground only, places a crystal only there, routes `trioCrystal` interactions and calls `settleInfiniteTrio` (sets `granted` first, then `game.infiniteTrioComplete`).

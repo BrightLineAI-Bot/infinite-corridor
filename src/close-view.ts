@@ -31,7 +31,9 @@ import { nimbusPose } from './nimbus.ts'; // the Nimbus's riding pose (2026-12-1
 import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIANGLES, GOURD_WATER_SLOTS, gourdWaterPlan, gourdWaterBudget, gourdWaterTriangles, writeGourdWaterSlot, gourdBodyAction } from './benders-gourd-view.ts'; // the Bender's Gourd (2026-12-08): slung on her back (its models and their reserved room)
 import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.ts'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
 import { forgeMountKind, forgeMountFrame } from './forge-mounts-view.ts'; import { FORGE_POSE, FORGE_POSE_S, FORGE_MOUNTS } from './forge-mounts.ts';
-const FORGE_FRAME = { beast: '', x: 0, y: 0, dt: 0, move: '', t: 0, dur: 0, ax: 1, ay: 0, air: -1, lift: false, reduce: false, size: 1, facing: 0 }; // forge-mounts-view.ts forgeMountFrame's input, reused // the Boss Forge's mounts (2026-12-29): their models under the rider's card
+// The Close View hero's seated hip height on a forged mount (FORGE_MOUNTS rider.hip x 0; 0: not riding one). Pure.
+const forgeHeroHip = (g) => { const r = g.mountRide?.(); return Number(FORGE_MOUNTS[r?.beast]?.rider?.hip) || 0; };
+const FORGE_FRAME = { beast: '', x: 0, y: 0, dt: 0, move: '', t: 0, dur: 0, ax: 1, ay: 0, air: -1, fly: false, lift: false, reduce: false, size: 1, facing: 0 }; // forge-mounts-view.ts forgeMountFrame's input, reused // the Boss Forge's mounts (2026-12-29): their models under the rider's card
 import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
 import { shieldOut } from './storm-winder.ts'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
 import { HORIZON, horizonLandmarks, horizonUniforms } from './horizon-landmarks.ts'; // round 5b: horizon landmarks (horizonFrame)
@@ -4589,7 +4591,7 @@ const MODEL_STATE = {
   folk: { count: 0, items: [], tracks: new Map(), map: null }, // 2026-11-13: the townsfolk's skinned bodies this frame (close-view-folk.ts), drawn with the beasts
   fire: createFireClonePool(), // Fire Lord's flame clones on the hero model this frame (fire-clone-hero.ts)
   playerRepresentation: 'absent', hero: null, heroAsset: null, heroPose: null, heroFrame: null, heroRequested: false, heroWaitFrom: NaN, heroFadeFrom: NaN,
-  heroInput: { seat: 0, tint: new Float32Array([1, 1, 1]), action: null, carbineHold: false, carbineRecoil: 0, swim: null, bodyKit: '', bodyShade: 0, bodyType: '', headKit: '', clampHead: '', clampHeadT: 0, staffOverhead: false, compassMove: '', compassU: 0, compassCharge: 0 },
+  heroInput: { seat: 0, seatTuck: false, tint: new Float32Array([1, 1, 1]), action: null, carbineHold: false, carbineRecoil: 0, swim: null, bodyKit: '', bodyShade: 0, bodyType: '', headKit: '', clampHead: '', clampHeadT: 0, staffOverhead: false, compassMove: '', compassU: 0, compassCharge: 0 },
   // CLOSE_VIEW_WATER: the swimmer's clocks and pace (close-view-hero.ts swimPose), the swim's two phases, the waterline the body
   // is cut at this frame (x, y, the water's height, the radius squared; 0: none), the skiff drawn under the Wayfarer aboard
   heroSwim: { stroke: 0, tread: 0, move: 0, weight: 1 }, swimPhases: new Float64Array(2), waterline: new Float32Array(4), waterRing: new Float32Array(4),
@@ -4597,8 +4599,8 @@ const MODEL_STATE = {
   striderMech: { kind: 'striderMech', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: STRIDER_RIG.view.closeScale, alpha: 1, reduceMotion: false, gather: 0 }, // Ember Form's mech (the rig transformed) // the Strider Rig under the rider
   gourd: { kind: 'gourdLower', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false }, // the Bender's Gourd on her back (one record, its kind set per part)
   sentinel: { kind: 'sentinelHarness', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false }, // the Sentinel Rig's harness and arms (one record, its kind set per part)
-  forgeMount: { kind: '', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false, lx: NaN, ly: NaN, drawn: false, at: NaN, dx: 0, dy: 0, dz: 0 },
-  forgeFx: [0, 1].map(() => ({ on: false, kind: 'forgeFlash', x: 0, y: 0, z: 0, zo: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false })), // its moves' effects (forge-mounts-view.ts forgeMountFrame) // a ridden forged mount (forge-mounts-view.ts)
+  forgeMount: { kind: '', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false, lx: NaN, ly: NaN, drawn: false, at: NaN, dx: 0, dy: 0, dz: 0, wing: 0, flap: 0, open: false },
+  forgeFx: [0, 1, 2].map(() => ({ on: false, kind: 'forgeFlash', x: 0, y: 0, z: 0, zo: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false })), // its moves' effects (forge-mounts-view.ts forgeMountFrame) // a ridden forged mount (forge-mounts-view.ts)
   skiff: { kind: 'playerSkiff', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1.3, alpha: 1, reduceMotion: false },
   heroAction: { kind: '', profile: '', phase: 0, durationMs: 0, yaw: 0 },
   consumeCurrent:{area:'overworld',areaId:'',levelId:'root'},consumeSample:{active:false,kind:'',itemKind:'',phase:0,elapsedMs:0,remainingMs:0,durationMs:0},
@@ -5250,7 +5252,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         input.x = actor.x; input.y = actor.y;
         input.groundZ = surfaceZ(g.map, who.x + .5 + dashDX, who.y + .75 + dashDY); input.charge = state.shadowDash.charge; input.rushGrip = state.shadowDash.kind === 'cleaver' ? state.shadowDash.charge : 0; /* the Lava Slash rush: the blade low and trailing */
         input.liftZ = closeViewActorLift(d, true) + waterZ; input.yaw = actor.yaw;
-        input.seat = closeViewStriding(g) ? 1 : 0; /* the Strider Rig: seated (close-view-hero.ts seatPose) */ input.height = 1.68 * .82; input.speed = carried || afloat?.pose === 'swim' || closeViewStriding(g) /* the rig walks for her */ ? 0 : track.pace * MODEL_TIMING.strideSpeed; input.gaitPhase = track.phase;
+        input.seat = closeViewStriding(g) ? 1 : 0; /* the Strider Rig: seated (close-view-hero.ts seatPose) */ { const fr = forgeHeroHip(g); if (fr > 0) { input.liftZ += fr + MOUNT_DRAW.forgeBob; input.seat = 1; } input.seatTuck = fr > 0; } /* a forged mount (FORGE_MOUNTS rider.hip): seated and tucked, her hips down inside it, riding its bob */ input.height = 1.68 * .82; input.speed = carried || afloat?.pose === 'swim' || closeViewStriding(g) || forgeHeroHip(g) > 0 /* the rig or the mount walks for her */ ? 0 : track.pace * MODEL_TIMING.strideSpeed; input.gaitPhase = track.phase;
         input.swim = null;
         if (afloat?.pose === 'swim') { const sw = state.heroSwim, ph = closeViewSwimPhases(track.phase, input.nowMs, reduce, state.swimPhases); sw.stroke = ph[0]; sw.tread = ph[1]; sw.move = swimMove; sw.weight = 1; input.swim = sw; }
         input.powerSuit = form?.kind === 'playerPowerSuit'; // (setHeroHeadInput below clears it for the Headdress's gaunt body in the suit)
@@ -5419,8 +5421,9 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     if (kind) { const x = player.x + .5, y = player.y + .82, F = FORGE_FRAME, clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, j = g.jumpUntil > clock && g.jumpUntil > g.jumpStart ? (clock - g.jumpStart) / (g.jumpUntil - g.jumpStart) : -1;
       k.kind = kind; k.reduceMotion = reduce; k.alpha = 1; k.scale = Number(FORGE_MOUNTS[ride.beast]?.size) || 1;
       F.beast = ride.beast; F.x = x; F.y = y; F.dt = Number.isFinite(k.at) ? (now - k.at) / 1000 : 0; k.at = now; F.move = FORGE_POSE.move; F.t = FORGE_POSE.t; F.dur = FORGE_POSE_S[FORGE_POSE.move] || 0;
-      F.ax = FORGE_POSE.ax; F.ay = FORGE_POSE.ay; F.air = j; F.lift = !!g.droneLift?.keel; F.reduce = reduce; F.size = k.scale; F.facing = RIDDEN_FACING_YAW[player.facing] ?? 0;
-      const bob = forgeMountFrame(k, state.forgeFx, F); // the gait, the idle breath, a turn's lean, each move's pose and effect (forge-mounts-view.ts)
+      F.ax = FORGE_POSE.ax; F.ay = FORGE_POSE.ay; F.air = j; F.fly = j >= 0 || !!g.fall; F.lift = !!g.droneLift?.keel; F.reduce = reduce; F.size = k.scale; F.facing = RIDDEN_FACING_YAW[player.facing] ?? 0;
+      const bob = forgeMountFrame(k, state.forgeFx, F); // the gait, the idle breath, a turn's lean, each move's pose and effect, the Hodback's wings (forge-mounts-view.ts)
+      if (k.open && kind === 'hodback') k.kind = 'hodbackOpen'; // in the air: its elytra raised and parted
       const z0 = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true);
       k.x = x + k.dx; k.y = y + k.dy; k.z = z0 + k.dz; MOUNT_DRAW.forgeBob = bob; // her card rides the mount's bob (beast-mounts-render.ts drawMount)
       const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); k.drawn = offset > k0; markSil(k0, offset);

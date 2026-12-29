@@ -4,14 +4,15 @@
 // forge-mounts-render.ts forgeRiderCutY; the models' near rims stand in front of the card, which the depth test hides under them). Legs swing on ±1 (close-view-models.ts's ordinary gait,
 // diagonal pairs). Each `full` model stays inside the 256-triangle model budget (close-view-models.ts MODEL_MAX_VERTICES); the `Lo`
 // models (fewer sides, no trim) are drawn on the low quality tier (forgeMountKind). Original designs (forge-mounts-render.ts).
-import { ellipsoid, curvedTube, verticalLoft, part, block, prism, hypot2 } from './close-view-mesh.ts';
+import { ellipsoid, curvedTube, verticalLoft, part, block, prism, hypot2, membrane } from './close-view-mesh.ts';
 
 const E6 = ellipsoid(6, 2), E4 = ellipsoid(4, 1);
 const hex = (s) => parseInt(String(s).slice(1), 16);
 // colours (forge-mounts.ts FORGE_MOUNTS view, restated as numbers: tests/boss-forge-3.test.ts keeps them equal)
 export const FORGE_VIEW_COLOURS = Object.freeze({
   hodback: Object.freeze({ hide: 0x7d6f60, hideDark: 0x4f453b, belly: 0xa89886, hod: 0x6b4a2c, hodRim: 0x3c2a19, trowel: 0x9aa3ac, trowelEdge: 0xe6ecf0, eye: 0xffcf6a, foot: 0x3a322b,
-    plate: 0x6f665a, plateLit: 0x958a7a, barrel: 0x3d3a36, bore: 0x141210, hatch: 0x2b2622, rivet: 0xc9b89a }),
+    plate: 0x6f665a, plateLit: 0x958a7a, barrel: 0x3d3a36, bore: 0x141210, hatch: 0x2b2622, rivet: 0xc9b89a,
+    shell: 0x5a4b3a, shellLit: 0xa8936f, leg: 0x3f362e, wing: 0xe9dcbc }),
   littleKeel: Object.freeze({ stone: 0x8d8477, stoneDark: 0x5c554c, stoneLit: 0xb9b0a0, mortar: 0x4a443d, roof: 0x6e5a48, lode: 0x7fd0ff, lodeCore: 0xe8f8ff, banner: 0x9a2f2a, flame: 0xffb24a, flameCore: 0xfff1c8, well: 0x2a2622, root: 0x6a8a3a }),
 });
 const H = FORGE_VIEW_COLOURS.hodback, K = FORGE_VIEW_COLOURS.littleKeel;
@@ -23,38 +24,52 @@ const annulus = (r0, r1, z, color, sides, x = 0) => part(verticalLoft([[0, r1, 0
 const band = (x, r, z, h, color, sides) => part(verticalLoft([[0, r, 0], [0, r, h]], sides), x, 0, z, 1, 1, 1, color);
 const bev = prism(6, .84), flare4 = prism(4, 1.22), splay = prism(4, .78), barrel = prism(6, .78);
 
-// The Hodback (Tim, 2026-12-29: "like you're riding in a tank"; then "slightly bigger, a little more proportionate": drawn at
-// FORGE_MOUNTS.hodback.size by close-view.ts, a chunkier hull on stockier legs). Model units (x1 = the size): a low hide body, a belly,
-// the head and its steel trowel snout on one neck pivot (swing 6: it dips on Trowel Smack, close-view-models.ts's strike), lamp-bead eyes
-// lit from within; on its back an armoured mortar turret: a timber skirt (the hod), a plate hull flaring to its top, an iron strap round
-// it, a lit top edge, a round hatch ring with its lit lip and dark opening, and a short mortar barrel forward and up (+X) with its
-// collar and bore. Four short tapered legs on the diagonal gait (swing ±1). Within 256 triangles; the Lo model has fewer sides, no trim.
-function hodback(lo = false) {
+// The Hodback as a beetle you ride (Tim, 2026-12-29: "it should clearly read as a beetle you're riding, especially when flying"; Close
+// View only, the Standard View art unchanged). Drawn at FORGE_MOUNTS.hodback.size; model units, +X its heading. Two glossy domed elytra
+// meeting at a lit seam form its back, the mortar turret's hatch ring set in the dome and the barrel mounted on it, forward and up;
+// a rounded pronotum, a small head with lamp-bead eyes lit from within, the mason's trowel made a broad shovel clypeus (swing 6: it
+// dips on Trowel Smack), two mandibles (swing 8: their idle twitch), two antennae (swings 4 and 5: their sway), and six jointed legs,
+// hip, knee and tarsus, on the tripod gait (swing ±1: front and rear of one side with the middle of the other). `open` (in the air):
+// the elytra raised and parted over the dark segmented abdomen, the hindwings drawn by their own frames (hodbackWing0..2). Each
+// within 256 triangles; the Lo model (the low tier) a single dome and simple legs.
+const DOME = ellipsoid(8, 4), ABDOMEN = ellipsoid(8, 2);
+const HB = Object.freeze({ legs: Object.freeze([[.24, 1, .14], [.02, -1, 0], [-.22, 1, -.14]]) }); // hip x, the left leg's swing (the right's the other), the foot's reach along x
+function hodback(lo = false, open = false) {
   const R = 1.0; // the hatch ring's top, mount units (FORGE_MOUNTS.hodback.rider.hatch / size)
-  const out = [
-    part(lo ? prism(5, .8) : barrel, 0, 0, .41, .3, .37, .45, H.hide, 0, 0, .41, Math.PI / 2), // the chunky hide body: a deep six-sided barrel lying along it, narrowing to the shoulders
-    part(lo ? E4 : E6, .62, 0, .5, .25, .24, .2, H.hide, 6, .45, .5, 0, true), // the head (swing 6 about the neck)
-    part(bev, .92, 0, .42, .2, .16, .028, H.trowel, 6, .45, .5), // the trowel snout: a flat bevelled blade
-    part(flare4, -.04, 0, .78, .38, .34, .12, H.plate), // the hull: plate flaring wider to its top
-    block(0, 0, R - .1, .17, .17, .015, H.hatch), // the hatch's dark opening, down inside the ring
-    band(0, .25, R - .16, .16, H.plate, lo ? 4 : 7), // the hatch ring
-    tube([[.14, 0, .86, .07], [.7, 0, .96, .07]], H.barrel, 0, .14, .86, lo ? 4 : 5), // the mortar barrel, forward and up
-  ];
+  const out = [], s3 = 3;
+  // six legs: hip, knee up and out, the tarsus on the ground
+  for (const [x, sw, reach] of HB.legs) for (const side of [1, -1]) out.push(lo
+    ? tube([[x, .22 * side, .26, .06], [x + reach, .56 * side, .01, .03]], H.leg, sw * side, x, .26, s3)
+    : tube([[x, .26 * side, .2, .06], [x + reach * .45, .52 * side, .27, .045], [x + reach, .66 * side, .01, .022]], H.leg, sw * side, x, .2, s3));
+  if (lo) out.push(part(E6, -.08, 0, .48, .56, .4, .38, H.shell, 0, -.08, .48, 0, true)); // the dome
+  else if (!open) out.push(
+    part(DOME, -.1, 0, .44, .62, .46, .38, H.shell, 0, -.1, .44, 0, true)); // the elytra: one glossy oval dome
+  else out.push(
+    part(ABDOMEN, -.2, 0, .44, .5, .34, .3, H.hideDark, 0, -.2, .44, 0, true), // the abdomen, seen with the elytra up
+    part(ellipsoid(5, 2), -.06, .36, .82, .46, .17, .07, H.shell, 0, -.06, .82, -.5), part(ellipsoid(5, 2), -.06, -.36, .82, .46, .17, .07, H.shell, 0, -.06, .82, -.5)); // the elytra raised and parted, their fronts lifted
+  out.push(
+    part(lo ? E4 : ellipsoid(5, 2), .36, 0, .5, .2, .28, .2, H.plate, 0, .36, .5, 0, true), // the pronotum
+    part(E4, .6, 0, .44, .13, .17, .12, H.hideDark), // the head
+    block(.76, 0, .4, .1, .15, .02, H.trowel, 6, .55, .45), // the shovel clypeus (the mason's trowel)
+    lit(part(E4, .66, 0, .5, .05, .17, .045, H.eye)), // the lamp-bead eyes, lit
+    band(0, .32, R - .3, .3, H.plate, lo ? 4 : 7), // the hatch: a deep ring set in the dome, wide enough for her shoulders and arms
+    tube([[.12, 0, .88, .065], [.7, 0, .98, .065]], H.barrel, 0, .12, .88, lo ? 4 : 5)); // the mortar barrel, forward and up
   if (!lo) out.push(
-    annulus(.19, .25, R, H.plateLit, 7, 0), // the ring's lit lip
-    tube([[.64, 0, .949, .092], [.75, 0, .969, .092]], H.barrel, 0, .64, .95, 5), // the muzzle's collar
-    part(E4, .755, 0, .97, .02, .065, .065, H.bore), // the bore
-    block(-.04, 0, .64, .25, .21, .04, H.hod), // the hull's timber skirt (the hod)
-    band(-.04, .38, .71, .035, H.barrel, 4), // the iron strap round the hull
-    block(-.04, 0, .9, .33, .29, .014, H.plateLit), // the hull's lit top edge
-    lit(part(E4, .84, .12, .56, .05, .05, .05, H.eye, 6, .45, .5)), lit(part(E4, .84, -.12, .56, .05, .05, .05, H.eye, 6, .45, .5)), // the lamp-bead eyes
-    part(E4, .04, 0, .26, .4, .3, .1, H.belly), // its belly
-    lit(part(E4, -.34, 0, .97, .045, .045, .06, H.eye))); // a hooded lamp on the hull's back, lit
-  else out.push(lit(part(E4, .85, 0, .56, .04, .12, .04, H.eye, 6, .45, .5)));
-  for (const [x, y, sw] of [[.28, .25, 1], [.28, -.25, -1], [-.28, .25, -1], [-.28, -.25, 1]]) out.push(
-    part(splay, x, y, .14, .12, .11, .14, H.hideDark, sw, x, .28)); // a short stocky leg, tapered to its foot (from the hip)
+    annulus(.26, .32, R, H.plateLit, 7, 0), // the ring's lit lip
+    tube([[.7, .08, .37, .03], [.87, .03, .33, .012]], H.hodRim, 8, .7, .37, 3), tube([[.7, -.08, .37, .03], [.87, -.03, .33, .012]], H.hodRim, 8, .7, .37, 3), // the mandibles
+    tube([[.66, .08, .52, .012], [.9, .26, .74, .008]], H.leg, 4, .66, .52, 3), tube([[.66, -.08, .52, .012], [.9, -.26, .74, .008]], H.leg, 5, .66, .52, 3)); // the antennae
   return out;
 }
+// The hindwings, one frame of the flap each (hodbackWing0..2: up, level, down), unfolding from under the raised elytra: membranous,
+// two-sided, drawn faint (close-view.ts gives them their alpha). `a`: the wings' angle over level.
+function hodbackWing(a) {
+  const out = [];
+  for (const side of [1, -1]) { const c = Math.cos(a), s = Math.sin(a), Y = (r) => side * (.22 + r * c), Z = (r) => .8 + r * s;
+    out.push(part(membrane([[.06, .2 * side, .8], [.02, Y(.45), Z(.45)], [-.16, Y(.92), Z(.92)], [-.4, Y(.78), Z(.78) - .03], [-.34, .18 * side, .78]]), 0, 0, 0, 1, 1, 1, H.wing), // the membrane, a long rounded hindwing
+      part(membrane([[.04, .2 * side, .805], [-.12, Y(.86), Z(.86) + .005], [-.1, Y(.86), Z(.86) + .005]]), 0, 0, 0, 1, 1, 1, H.leg)); } // its leading vein
+  return out;
+}
+export const HODBACK_WINGS = Object.freeze({ frames: Object.freeze([.75, .15, -.45]), rate: 13, alpha: Object.freeze([.55, .75]), still: 1, open: 9 }); // `frames`: the flap's angles (radians); `rate`: flaps a second; `alpha` the flicker's range; `still`: the frame reduced motion holds; `open`: how fast the elytra part and close (per second)
 // The Little Keel (Tim, 2026-12-29: "the bottom half of your character is in the tower"): a hollow round keep, its wall flared at the
 // foot and bulging a little, up to the rim (FORGE_MOUNTS.littleKeel.rider.rim), a lit walk round the top, six merlons, a dark well
 // inside, a mortar course, an arched gate with the lodestone lit within, its banner and booster, on four heavy buttress legs (swing ±1).
@@ -88,7 +103,7 @@ const forgeFlash = () => [lit(part(E4, 0, 0, 0, .16, .11, .11, K.flameCore)), li
 const forgeFlame = () => [lit(part(verticalLoft([[0, .11, 0], [0, .0, -.42]], 5), 0, 0, 0, 1, 1, 1, K.flame)), lit(part(verticalLoft([[0, .05, -.02], [0, 0, -.24]], 4), 0, 0, 0, 1, 1, 1, K.flameCore))];
 const forgeGlow = () => [lit(part(E4, 0, 0, 0, .13, .13, .13, K.lode))];
 const forgeDust = () => [annulus(.7, 1, .02, K.stoneLit, 10)];
-export const FORGE_MOUNT_MODELS = Object.freeze({ hodback: hodback(), hodbackLo: hodback(true), littleKeel: littleKeel(), littleKeelLo: littleKeel(true), forgeFlash: forgeFlash(), forgeFlame: forgeFlame(), forgeGlow: forgeGlow(), forgeDust: forgeDust() });
+export const FORGE_MOUNT_MODELS = Object.freeze({ hodback: hodback(), hodbackLo: hodback(true), hodbackOpen: hodback(false, true), hodbackWing0: hodbackWing(HODBACK_WINGS.frames[0]), hodbackWing1: hodbackWing(HODBACK_WINGS.frames[1]), hodbackWing2: hodbackWing(HODBACK_WINGS.frames[2]), littleKeel: littleKeel(), littleKeelLo: littleKeel(true), forgeFlash: forgeFlash(), forgeFlame: forgeFlame(), forgeGlow: forgeGlow(), forgeDust: forgeDust() });
 export const FORGE_MOUNT_TRIANGLES = Object.freeze(Object.fromEntries(Object.entries(FORGE_MOUNT_MODELS).map(([k, parts]) => [k, parts.reduce((a, p) => a + p.mesh.length / 27, 0)])));
 // The model a ridden forged mount draws on quality `tier` ('full' | 'balanced' | 'low').
 export const forgeMountKind = (beast, tier) => (beast === 'hodback' || beast === 'littleKeel' ? (tier === 'low' ? `${beast}Lo` : beast) : '');
@@ -109,11 +124,12 @@ export const FORGE_CV_ANIM = Object.freeze({
 });
 // One frame of the ridden mount's Close View animation. `k`: its model record (kind, x, y set; this writes yaw, phase, pace, pose,
 // amount, turn, z offset `dz`); `fx`: two reused effect records (kind, x, y, z, yaw, scale, alpha, on); `I`: { beast, x, y, dt, move,
-// t (s into the move), dur (the move's length), ax, ay (its aim), air (0..1 a hop's progress, or -1), lift (the booster lifting),
+// t (s into the move), dur (the move's length), ax, ay (its aim), air (0..1 a hop's progress, or -1), fly (in the air: a hop or a fall;
+// the Hodback's wings), lift (the booster lifting),
 // reduce, size, facing (a yaw when nothing else gives one) }. Returns the rider's bob (tiles, the model's own, scaled): her card
 // rides it. Nothing allocated; reduced motion keeps the moves' poses but drops the bob, the sway and the flicker.
 export function forgeMountFrame(k, fx, I) {
-  const A = FORGE_CV_ANIM[I.beast]; fx[0].on = false; fx[1].on = false; if (!A) return 0;
+  const A = FORGE_CV_ANIM[I.beast]; for (let i = 0; i < fx.length; i++) fx[i].on = false; if (!A) return 0;
   const dt = Math.max(0, Math.min(.1, Number(I.dt) || 0)), size = I.size || 1, sec = I.reduce ? 0 : 1;
   const moved = Number.isFinite(k.lx) ? hypot2(I.x - k.lx, I.y - k.ly) : 0, yaw0 = k.yaw;
   if (moved > .0004 * size && dt > 0) { k.yaw = Math.atan2(I.y - k.ly, I.x - k.lx); k.pace = Math.min(1, moved / dt / A.speed); k.phase += moved * A.gait / size; }
@@ -143,8 +159,23 @@ export function forgeMountFrame(k, fx, I) {
   if (I.beast === 'littleKeel' && I.move === 'tug') n = putFx(fx, n, k, I, 'forgeGlow', A.gate[0], A.gate[2], 1 + .8 * Math.sin(u * Math.PI), 1);
   if (I.beast === 'littleKeel' && I.lift) n = putFx(fx, n, k, I, 'forgeFlame', A.flame[0], A.flame[2], 1 + (I.reduce ? 0 : FORGE_CV_ANIM.flicker * Math.sin(I.t * 47 + k.phase)), 1);
   if (P === 'land' && n < 2 && I.t < D.life) { const w = Math.min(1, I.t / D.life); n = putFx(fx, n, k, I, 'forgeDust', 0, 0, D.from + (D.to - D.from) * (I.reduce ? .6 : w), 1 - w); }
+  hodbackWings(k, fx, I, dt);
   return base * size + k.dz;
 }
+// The Hodback's flight (2026-12-29, Tim: "especially when flying... the wings should extend and flap around like a beetle's wings"):
+// in the air (`I.fly`: a hop, a mount's leap, a fall) its elytra part (`k.wing` eases to 1 at HODBACK_WINGS.open a second; past half the
+// model is hodbackOpen, `k.open`) and the hindwings unfold and flap on the third effect record, frame by frame at `rate` flaps a second,
+// flickering between `alpha`'s two; reduced motion holds the `still` frame. On the ground they fold back the same way.
+function hodbackWings(k, fx, I, dt) {
+  if (I.beast !== 'hodback') { k.wing = 0; k.open = false; return; }
+  const W = HODBACK_WINGS, want = I.fly ? 1 : 0, w0 = Number(k.wing) || 0;
+  k.wing = w0 + Math.max(-1, Math.min(1, want - w0)) * Math.min(1, dt * W.open * (I.reduce ? 3 : 1)) * (Math.abs(want - w0) > 1e-3 ? 1 : 0); if (Math.abs(want - k.wing) < .02) k.wing = want;
+  k.open = k.wing > .5; k.flap = ((Number(k.flap) || 0) + (I.reduce ? 0 : dt * W.rate)) % 1;
+  const f = fx[2]; if (!f || !k.open) return;
+  const i = I.reduce ? W.still : Math.floor(k.flap * W.frames.length) % W.frames.length, size = I.size || 1;
+  f.on = true; f.kind = WING_KINDS[i]; f.x = I.x + k.dx; f.y = I.y + k.dy; f.zo = k.dz; f.yaw = k.yaw; f.scale = size * Math.max(.35, (k.wing - .5) * 2); f.alpha = I.reduce ? W.alpha[1] : W.alpha[i % 2];
+}
+const WING_KINDS = Object.freeze(['hodbackWing0', 'hodbackWing1', 'hodbackWing2']);
 // One effect record filled (the next of `fx`, if any is left): at `lx` tiles along the mount's heading and `lz` up (x its size).
 function putFx(fx, n, k, I, kind, lx, lz, scale, alpha) {
   if (n >= fx.length) return n; const f = fx[n], size = I.size || 1;
