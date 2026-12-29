@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Release 1514: the Boss Forge opens in two tiers (Tim, 2026-12-29).
+  - **Past ring 250**, Sela's forge opens with:
+    - every cosmetic and trophy;
+    - the Snare, Peal, Crease and Sinew Barb rounds;
+    - the Silk and Meltwater coatings.
+  - **Past ring 500**, her deeper recipes open:
+    - the Hod Mortar and its shells;
+    - the Hodback and Little Keel;
+    - the Ballast, Sunglass, Rime, Leafcut and Void Rounds;
+    - the Sinew Wrap and Ember coatings.
+  - **Until ring 500**, the deeper recipes show greyed out ("Opens past ring 500").
+  - **Journeys the old ring-500 rule had already opened** keep every recipe.
+
 - Release 1513: the Boss Forge mounts, reworked.
   - **The Little Keel:** you ride sitting down inside the keep.
   - **The Hodback:** a little mortar tank, 12% bigger, with only your head and shoulders out of the hatch. Its Mortar Lob fires from the barrel.

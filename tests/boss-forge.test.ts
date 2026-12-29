@@ -1,5 +1,5 @@
 // The Boss Forge, phase 1 (Tim, 2026-12-28: "the boss forge... only becomes available... more than 500 squares out from the ember
-// refuge"): the ring-500 unlock, the cards' recipes (the cosmetics through their own crafters), five attribute trophies read through
+// refuge"): the ring-250 unlock (2026-12-29; was ring 500), the cards' recipes (the cosmetics through their own crafters), five attribute trophies read through
 // characterStats, and the Snare and Peal special rounds with their spend order and effects.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,27 +17,27 @@ const journey = () => { const s: any = freshSave(); s.seed = 'BOSS-FORGE'; retur
 const opened = () => { const s = journey(); s.explored['400,320'] = true; ensureBossForge(s); return s; };
 const sela = () => ({ id: 'keeper-sela', kind: 'npc', name: 'Sela Rook', x: 16, y: 18, actions: ['speak', 'upgrade', 'attune', 'attack', 'standDown'] });
 
-test('the gate: past ring 500 from the Ember Refuge, by farthest reach, never by holding a material', () => {
-  assert.equal(BOSS_FORGE.unlockRing, 500);
-  const s = journey(); assert.equal(bossForgeOpen(s), false); assert.deepEqual({ ...s.bossForge }, { v: 1, unlocked: false, made: {}, trophies: {}, worn: null });
+test('the gate: past ring 250 from the Ember Refuge (2026-12-29; was 500), by farthest reach, never by holding a material', () => {
+  assert.deepEqual(BOSS_FORGE.tiers.map((T: any) => T.ring), [250, 500]);
+  const s = journey(); assert.equal(bossForgeOpen(s), false); assert.deepEqual({ ...s.bossForge }, { v: 1, unlocked: false, deep: false, made: {}, trophies: {}, worn: null });
   s.materials.kiteSilk = 9; s.materials.belfryStone = 9; ensureBossForge(s); assert.equal(bossForgeOpen(s), false, 'a material held does not open it');
-  assert.equal(bossForgeReached(s, 300, 300), null, 'ring 424');
-  assert.equal(bossForgeReached(s, 500, 0), null, 'ring 500 itself is not past it');
+  assert.equal(bossForgeReached(s, 150, 150), null, 'ring 212');
+  assert.equal(bossForgeReached(s, 250, 0), null, 'ring 250 itself is not past it');
   assert.equal(validActions(sela(), s).includes('bossforge'), false, 'Sela has no Boss Forge action before');
   assert.equal(craftForge(s, 'snare-rounds').ok, false, 'nothing is made before');
-  const n = bossForgeReached(s, 400, 320); assert.ok(n && /BOSS FORGE/.test(n.title), 'ring 512: a notice');
+  const n = bossForgeReached(s, 200, 160); assert.ok(n && /BOSS FORGE/.test(n.title) && /ring 250/.test(n.detail), 'ring 256: a notice');
   assert.equal(bossForgeOpen(s), true);
   assert.equal(s.narrative.journal.filter((j: any) => j.recordId === 'boss-forge-unlocked').length, 1, 'one Journal line');
-  assert.equal(bossForgeReached(s, 600, 0), null, 'only once');
+  assert.equal(bossForgeReached(s, 300, 0), null, 'only once');
   const acts = validActions(sela(), s); assert.ok(acts.includes('bossforge')); assert.equal(acts[acts.indexOf('upgrade') + 1], 'bossforge');
   assert.equal(applyInteraction(sela(), 'bossforge', s, 'overworld:0,0').transition, 'bossforge');
 });
 
-test('an old journey already past ring 500 unlocks on load, with its Journal line', () => {
-  const old: any = JSON.parse(JSON.stringify(journey())); delete old.bossForge; old.explored['-380,-340'] = true; // ring 510
-  const m: any = migrateSave(old); assert.equal(m.bossForge.unlocked, true);
+test('an old journey already past ring 250 unlocks on load, with its Journal line', () => {
+  const old: any = JSON.parse(JSON.stringify(journey())); delete old.bossForge; old.explored['-190,-170'] = true; // ring 255
+  const m: any = migrateSave(old); assert.equal(m.bossForge.unlocked, true); assert.equal(m.bossForge.deep, false);
   assert.ok(m.narrative.journal.some((j: any) => j.recordId === 'boss-forge-unlocked'));
-  const near: any = JSON.parse(JSON.stringify(journey())); delete near.bossForge; near.explored['350,350'] = true; // ring 495
+  const near: any = JSON.parse(JSON.stringify(journey())); delete near.bossForge; near.explored['175,175'] = true; // ring 247
   assert.equal((migrateSave(near) as any).bossForge.unlocked, false);
   const again: any = migrateSave(JSON.parse(JSON.stringify(m))); assert.equal(again.narrative.journal.filter((j: any) => j.recordId === 'boss-forge-unlocked').length, 1);
 });

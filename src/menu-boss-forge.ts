@@ -1,6 +1,6 @@
 // The Boss Forge's menu (boss-forge.ts holds the rules): its Pack tab and Sela's "Boss Forge" action open the same page.
-// Before the unlock the tab shows greyed out, and its page says only where it opens and how far she has been. After it: the
-// loaded-round picker, the worn trophy, then one card a boss material (count, kills, recipes grouped Cosmetic / Rounds / Trophy).
+// Before the unlock (ring 250) the tab shows greyed out, and its page says only where it opens and how far she has been. After it: the
+// loaded-round picker, the worn trophy, then one card a boss material (count, kills, recipes grouped Cosmetic / Rounds / Trophy; a deeper recipe greyed out, "Opens past ring 500", before ring 500).
 // Every button changes the save through boss-forge.ts or tool-forms.ts and redraws the page.
 import { BOSS_FORGE, BOSS_TROPHIES, COATINGS, ROUND_TEXT, bossName, TROPHY_IDS, bossForgeOpen, bossForgeReach, bossKills, bladeCoat, cardRecipes, costText, craftForge, forgeCardMaterials, forgeMissing, materialInfo, trophyOwned, trophyWords, wearTrophy, wornTrophy } from "./boss-forge.ts";
 import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.ts";
@@ -70,11 +70,12 @@ function materialCard(k, redraw) {
     const rows = recipes.filter((r) => r.group === group); if (!rows.length) continue;
     card.append(el("h4", "boss-forge-group", label));
     for (const r of rows) {
-      const row = el("div", "boss-forge-recipe"), words = el("div", "boss-forge-words"), missing = r.owned ? [] : forgeMissing(save, r.id);
+      const row = el("div", r.tierGate ? "boss-forge-recipe boss-forge-tier-locked" : "boss-forge-recipe"), words = el("div", "boss-forge-words"), missing = r.owned ? [] : forgeMissing(save, r.id);
       words.append(el("span", "boss-forge-name", r.group === "trophy" ? `${r.name} · ${r.words}` : r.name),
         el("small", "boss-forge-cost", `${costText(r.cost)}${r.kills ? ` · after ${r.kills} ${bossName(k)} ${r.kills === 1 ? "kill" : "kills"}` : ""}`));
       if (r.text) words.append(el("small", "boss-forge-line", r.text));
-      if (!r.owned && missing.length) words.append(el("small", "boss-forge-missing", `Needs ${missing.join(", ")}`));
+      if (r.tierGate) words.append(el("small", "boss-forge-missing", r.tierGate)); // a deeper recipe before its ring: greyed out (boss-forge.ts BOSS_FORGE.tiers)
+      else if (!r.owned && missing.length) words.append(el("small", "boss-forge-missing", `Needs ${missing.join(", ")}`));
       const b = r.owned ? uiButton(r.group === "cosmetic" ? "Owned" : "Made", () => {}) : uiButton("Make", () => redraw(craftForge(save, r.id)));
       if (r.owned || missing.length) b.disabled = true;
       row.append(words, b); card.append(row);

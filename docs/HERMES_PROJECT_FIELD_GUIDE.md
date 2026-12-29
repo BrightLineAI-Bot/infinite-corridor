@@ -8,6 +8,25 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1514 — The Boss Forge in two tiers
+
+**CODE:**
+- **Tier table:** `boss-forge.ts BOSS_FORGE.tiers` is an ordered, frozen table.
+  - Ring 250 sets `save.bossForge.unlocked` and writes the journal line `boss-forge-unlocked`.
+  - Ring 500 sets `deep` and writes `boss-forge-deep`.
+- **Recipe tiers:** each `FORGE_RECIPES` entry carries `tier: 1 | 2`. Boss skins and helmets are tier 1 through `recipeTier`.
+- **Gating:** `bossForgeTier`, `recipeTierGate`, `forgeMissing` and `craftForge` gate on the tier before the boss-kill gates.
+- **Opening tiers:** `bossForgeReached` and `ensureBossForge` open tiers in order through `openTiers`, one notice each.
+- **Menu:** `cardRecipes` rows carry `tierGate`; `menu-boss-forge.ts` greys them out.
+- **Rank bands** (docs/AGENT_CONTEXT.md): high rank starts at ring 250, 500 is a step up, master rank is ring 1000.
+- **Test:** tests/boss-forge-tiers.test.ts.
+
+**BOUNDARY:**
+- **Save:** additive at schema 14.
+- **Old saves:** a stored `unlocked: true` with no `deep` field (the old one-gate rule at 500) migrates to `deep: true`. New-rule records always store `deep`.
+- **Made items stay made:** tiers never take back anything already made.
+- **No generation change:** the table's Refuge digests are unchanged.
+
 ## Release 1513 — Forged mounts reworked; Beastmaster keeps any caught mount
 
 **CODE:**
