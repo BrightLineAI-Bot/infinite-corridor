@@ -8,6 +8,16 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — the Wayfarer's look at building doors; foes always shown in standard dungeons
+
+**CODE (doors):** `renderer.ts` draws the Wayfarer a second time over a shelter's front in its door row or the ground in front (`frontShelter`); `frontShelterFigure(g)` picks the main draw's figure (wayfarer, mount, rig, robot, dome, suit, gauntSuit). On foot the original `actor` call is wrapped in `setFrontShelterLook`/`clearFrontShelterLook` (body, tone, armour look, head, Skull Clamp from `frameHeadLook`); everything else goes through `drawFrontShelterFrame` (the mount with `drawMount`/`drawMountFront`, the rig's saddle, the robot's pod, the suit and head piece). `FRONT_SHELTER_LAST` brackets it for tests; it never runs during a Close View capture.
+
+**BOUNDARY (doors):** rendering only; `mechUp()` was never wrong; Close View's hero unchanged; held weapons and effects are still drawn once, by the main draw; no new per-frame allocation.
+
+**CODE (dungeon sight):** `dungeon-framework.ts DUNGEON_FOE_SIGHT {version 1, on, fogAlpha .62}`; `foesAlwaysShown(g)` (area `dungeon`, id `dungeon:` without `:deep-v`, no `map.building`, no `map.groveAscent`; answer kept per map); `foeFogAlpha`. `renderer.ts shownInDungeon`, `labyrinths.ts creatureInSight` and `close-view.ts closeViewCreatureSight` treat every foe there as in sight; `combat-visuals.ts` draws hostile shots on fogged ground there at `fogAlpha`.
+
+**BOUNDARY (dungeon sight):** visibility only: map fog, discovery, aggro, spawning, auto-aim and the Close View lock-on line unchanged; labyrinths, great buildings, compounds, castles, Pentagons, towers, watch-keeps, the Deep, deep dungeons (deep-v1/v2, the Threefold Deep), Grove Ascent, Belfry Grove and the Watcher places keep `SIGHT_LINES` v2 and chunk discovery. Her own shots keep the fog rule.
+
 ## Release 1528 — Rite beasts v5; the Joka joiner's restore
 
 **CODE:**

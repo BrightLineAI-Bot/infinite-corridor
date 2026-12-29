@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: At building entrances the Wayfarer keeps her look (Tim, 2026-12-29: the robot suit vanished at doors): the robot, the power suit, her body, skin tone, armour skin and head piece, and her mount or the Strider Rig under her, instead of the plain default sprite. Standard dungeons: every monster on the floor is visible at all times again, dimmed where the fog still lies, and their shots stay visible over the fog too, so dodge pops and Smite no longer kill foes you never saw and you can still dodge their bolts; labyrinths, keeps, great buildings, castles, Pentagons, towers, deep dungeons, the Deep and groves keep their fog and sight rules.
 - Release 1528:
   - **Rite of Ascendancy:** a rite begun now can call every world beast except the Gnomon, the Crimson Tyrant, the Doom Chaser, the Psychic Crystal and the Void Walker. That now includes Gnashmane, the dinosaurs, the Sky Whale, the Great Octopus, the Belfry, the Unfolder and more. A rite already under way keeps its old list.
   - **Joka joiner:** a Joka that joined a fight now survives a reload.
