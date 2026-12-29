@@ -8,6 +8,45 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1512 — Skylands: harder blows, more waves
+
+**CODE:**
+- **The longer plan:** `skylands.ts SKY_WAVES` (version 1). Cloud waves are 6/5/5/4/3, rush 1/2/2/3, and gauntlet 6/5 + 2/2/3.
+- **Stamping a run:** `stampSkyWaves(history, id)` writes `skyWaves` into a fresh island run's dungeon history. game.ts calls it at the stair climb and in `rerunSkyland`.
+- **Choosing the plan:** `skyWavesPinned(id, save)` picks the table in `skylandPlanBase`. `skyIsleCount` follows the stamp.
+- **Blow shares:** `SKY_BAILIFF` blow shares are .35/.38/.47, with winged hp at 1.05. `SKY_BASE.damageShare` is .11/.16/.18.
+- **Test:** tests/skylands-waves.test.ts.
+
+**BOUNDARY:**
+- **Old runs unchanged:** unstamped runs, annex skyways and release-571 arenas keep their plan and islands byte for byte. The digest is pinned from 286f92ecd0. No run id or generator version changed.
+- **Save:** additive at schema 14, as one history field.
+- **Caps:** at most 9 foes at once. Blows apply only to foes not yet `skyScaled`.
+- **Determinism:** no Math.random.
+
+## Release 1511 — Silk builds Encumbered; Void Rounds Fracture
+
+**CODE:**
+- Silk Coating:
+  - `boss-forge.ts COATINGS.silk` carries `encumber {share 1}` and `slow {.85, 1000 ms}`.
+  - `applyCoat` fills the Encumbered meter through `forgeWorld().pull` → `game.pullBuild(e, actual × share, now)`.
+  - `ENCUMBERED`'s thresholds and tiers are unchanged.
+- Void Rounds:
+  - `tool-forms.ts ROUND_KINDS.void.void` holds `guard {pierce .2}` and `fracture {taken .04, max 3, ms 4000, bossShare .5}`.
+  - `applyRoundStatus` sets `guardPierce` and calls `fractureFoe`, which keeps one reused `e.fracture {n, until, per}` per foe.
+  - `hit-cast-passives.ts fractureTaken` is multiplied into `vulnScale` and added to `passiveHit`'s bonus.
+- Tests: `tests/forge-statuses.test.ts`.
+
+**BOUNDARY:**
+- Save: unchanged. `e.fracture` is runtime-only, like the Machine Queen's `queenEtch`.
+- Generation: unchanged.
+- Damage cap: `ROUND_DAMAGE_MAX` ×1.15 holds. Void's own multiplier stays 1; Fracture and the guard pierce sit outside the cap.
+- Coating scope: tool shots, spells, the Hod Mortar and procs never spend the coating.
+## Release 1510 — Static Tide (the Gourd's Movement Mastery affinity) and Conduit
+
+**CODE:** `src/gourd-static.ts GOURD_STATIC` (new): pops Soak 2.5 s (`soakFoe`) and add 34 charge, water blows on Soaked foes 10, vortex ticks 3; idle 4 s drains 50/s; a full Soaked foe discharges, arcing to Soaked foes within 2.8 tiles of one struck and 6 of the first (6 arcs, each foe once per 1.2 s, one discharge per .5 s), 2.0 / .9 × gourd power × the dodge-pop bonus, drying each (`cloudfront.ts drySoak`), the first's charge reset and conduits keeping 40%. Conduit (`field:conduit`, the gourd in hand) leaves a field ticking every .5 s at .6, lasting 3 s for one foe down to .75 s at six (strength thinned by the same ratio). `movement-mastery.ts` affinity `static` (after `smite`, before `storm`; Storm's puddle still laid with the Cloudfront); `game.ts gourdStaticOn`/`gourdConduit`/`gourdStaticBlow` and the charge hook in `gourdBlow`; `benders-gourd.ts tickGourd` runs `tickStatic`. `src/gourd-static-view.ts` (new) draws it; Close View reuses the Cloudfront's arc models and the gourd's crackle model.
+
+**BOUNDARY:** runtime only (a reload, area change or putting the gourd away clears it); frame time, so pause holds it; fixed pools (12 marks, 7 fields, 8 arcs); never a hit; Echo copies, the clone and dry foes never charge; nothing is moved. Harness, late boss: best Gourd build 62.5k → 64.6k (66.3k with Conduit), about 1.5× Herald + Javelin.
+
 ## Release 1509 — Boss Forge, phase 3: forged mounts, art skins, mortar tiers
 
 **CODE:**

@@ -234,7 +234,7 @@ test('the rerun dais jumps several Ascensions at once, priced as the sum of the 
   assert.match(dais.lore, new RegExp(`\\+3: costs ${rerunJumpCost(0, 3)}, a clear pays ${visceraPayout('cloud', 3)}`), 'prices written on it');
   g.player.x = dais.x; g.player.y = dais.y; assert.equal(g.interact('rerun:4', dais.id).ok, false, 'not beyond the viscera held');
   const r = g.interact('rerun:3', dais.id); assert.ok(r.ok, r.message); assert.equal(skylandTierOf(g.areaId()), 3, 'three Ascensions in one jump'); assert.equal(s.skylands.viscera, 0, 'the sum, charged once');
-  assert.equal(skyIsleCount(g.areaId()), g.map.skyIsles.length);
+  assert.equal(skyIsleCount(g.areaId(), s), g.map.skyIsles.length); // 2026-12-29: with the save, whose history carries the run's stamp (skylands.ts SKY_WAVES)
 });
 
 test('a paid choice never overrides a Deep Annex stair: the annex climbs its own skyways and the choice waits for an ordinary stair', () => {

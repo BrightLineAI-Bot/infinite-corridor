@@ -128,7 +128,7 @@ import { SEED_REALMS, realmSeedKinds, realmOfSeed, seedRealmId, isSeedRealmId, g
 import { roofDeckAt, roofDeckById, roofDeckIndex, roofDecksOfTile, roofDeckLevelOfTile, roofDeckNear, roofDeckUnderBox, validRoofDeck, normalizeRoofDeck, roofDecksApply, markHeartlandDecks } from "./roof-decks.ts"; // roof decks (Tim, 2026-11-12)
 import { ensureSkylands, SEEDS, SEED_FINDS, SEED_TRAVEL, seedCount, grantSeed, consumeSeed, seedFindRoll, seedFindFlag, seedHopTarget, validOpalPassage, ensureSeeds } from "./skylands.ts";
 import { SKY_ANGELS, angelTune, angelPinned, stampSkyAngels, perchLead } from "./sky-angels.ts"; // the Skylands' angels (Tim, 2026-12-26)
-import { skyAngelPerch, SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, skyBailiffFloor, skylandStairOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, SKY_GRAND, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.ts";
+import { skyAngelPerch, stampSkyWaves, SKYLANDS, SKY_BASE, validSkySummitRoute, skylandAdmission, skyVitals, skyRoleOf, skyBailiffFloor, skylandStairOf, SKY_PLACE, SKY_ANNEX, VISCERA, DAIS, visceraOf, isDivineRun, takePact, visceraEarned, visceraScale, pactWords, skyAnnexStair, skyAnnexFloor, skyAnnexNext, isSkyland, skylandSection, skylandTierOf, skylandScale, skylandWave, beginSkyland, completeSkyland, skylandPlan, skylandModeOf, skylandHops, skylandHop, SKY_MODES, buildSkyway, buildSkyDiscs, discAt, SKY_DAIS, SKY_ISLES, SKY_GRAND, skyIslesOf, skyIsleCount, isleOfRound, takeDeclared, rerunOffer, rerunId, rerunCost, rerunnable, rerunJumps, rerunJumpCost, declaredMode, visceraPayout } from "./skylands.ts";
 import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHitStop, holdFoe, foeHeld } from "./hitstop-actors.ts"; // per-actor hit-stop (Tim, 2026-11-19)
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, normalizeToolSwing, SWEEP_FREEZE, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
 import { weaponKey, generateItem, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.ts";
@@ -138,6 +138,7 @@ import { SLING, ensureSling } from "./sling.ts"; // auto-salvage: a kept drop th
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO, bossPopSources, bossPopFill, bindGuard, BOSS_ECHO } from "./echoes.ts"; // and the Boss Echoes (BOSS_ECHO): their dodge pops and Bound Ward's guard // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, BRAMBLE_WAKE, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
 import { masteryPopHit, masteryKind, godHandHit, GOD_HAND } from "./movement-mastery.ts";
+import { GOURD_STATIC, staticHit } from "./gourd-static.ts"; // Static Tide and Conduit (2026-12-29): the Bender's Gourd's Movement Mastery affinity
 import { HERALD, heraldDash, heraldFlightStep, heraldVolley, heraldPop, tickHerald, clearHerald, savedHeraldFlight, restoreHeraldFlight, savedHeraldSalvo, restoreHeraldSalvo } from "./herald.ts"; // the Herald (2026-12-28): Movement Mastery with the Cinder Pike // Movement Mastery and God Hand (2026-12-27): the dodge pops feed the build; melee blows fire them
 import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
 import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard, MOVE_CEILING } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
@@ -7914,7 +7915,7 @@ export class Game {
     const next = rerunId(id, sk.runs, steps), route = "skySummitRoute" in h ? h.skySummitRoute : undefined;
     this.snapshotArea(); delete (this.save.session.areas || {})[id]; delete this.save.consequences.dungeons[id];
     this.save.session.activeDungeonId = next; this.save.session.activeDungeonLevelId = null;
-    const nh = dungeonHistory(this.save, next); nh.gatePredatorSpawnThreshold = 0; nh.skyWave = 0; nh.visits++; nh.visitOpen = true; if (route !== undefined) nh.skySummitRoute = route;
+    const nh = dungeonHistory(this.save, next); nh.gatePredatorSpawnThreshold = 0; nh.skyWave = 0; nh.visits++; nh.visitOpen = true; if (route !== undefined) nh.skySummitRoute = route; stampSkyWaves(nh, next); // Tim, 2026-12-29: a run begun now takes the longer plan (skylands.ts SKY_WAVES)
     if (isDivineRun(next)) { if (visceraOf(this.save) > 0) nh.skyHold = true; else nh.skyPact = takePact(this.save); } // as a climb into a Divine Challenge (release 682; 686)
     Object.assign(this, { projectiles: [], effects: [], skyGap: SKYLANDS.waveGap });
     this.loadArea("dungeon"); this.player.x = this.map.entry?.x ?? 18; this.player.y = (this.map.entry?.y ?? 27) - 1; relocateIfStranded(this.player, this.map, mapWidth(this.map, "dungeon")); this.settleArrival();
@@ -8374,7 +8375,7 @@ export class Game {
       const chosen=r.canopy||o.skyAnnex?null:takeDeclared(this.save);/* Tim, 2026-11-30: a Deep Annex stair climbs its own skyways; a paid choice waits for the next ordinary stair *//* 2026-11-30: what the stair dais was paid for (SKY_DAIS), taken up by this climb */const b=beginSkyland(this.save,{rx:this.rx,ry:this.ry},r.tier,chosen||r.mode);/* 631: the canopy's door is always a cloud hold */if(!b.ok){this.message=b.message;return{ok:false,message:b.message}}if(chosen)b.message=`As you chose at the dais: ${b.message}`;else if(o.skyAnnex&&declaredMode(this.save))b.message=`${b.message} The choice you paid for at the dais waits for an ordinary Sky Stair.`;
       if(b.gate){this.skyHop(b.id,b.message);return{ok:true,message:this.message}}/* release 589: a sky gate */
       this.save.session.dungeonReturn={rx:this.rx,ry:this.ry,x:this.player.x,y:this.player.y};this.save.session.activeDungeonId=b.id;this.save.session.activeDungeonLevelId=null;
-      const h=dungeonHistory(this.save,b.id);h.gatePredatorSpawnThreshold=0;h.skyWave=0;h.visits++;h.visitOpen=true;if(b.annex)stampSkyAngels(h);/* the Skylands' angels: a Deep Annex chain begun from now takes them (sky-angels.ts SKY_ANGELS.annex) */if(isDivineRun(b.id)){if(visceraOf(this.save)>0)h.skyHold=true;else h.skyPact=takePact(this.save)}/* release 682: the pact goes with the Divine Challenge; 686: holding viscera, it waits on the Ascension Dais */
+      const h=dungeonHistory(this.save,b.id);h.gatePredatorSpawnThreshold=0;h.skyWave=0;h.visits++;h.visitOpen=true;if(b.annex)stampSkyAngels(h);stampSkyWaves(h,b.id);/* Tim, 2026-12-29: a run on islands begun from now has more waves (skylands.ts SKY_WAVES) *//* the Skylands' angels: a Deep Annex chain begun from now takes them (sky-angels.ts SKY_ANGELS.annex) */if(isDivineRun(b.id)){if(visceraOf(this.save)>0)h.skyHold=true;else h.skyPact=takePact(this.save)}/* release 682: the pact goes with the Divine Challenge; 686: holding viscera, it waits on the Ascension Dais */
       if (summitRoute) h.skySummitRoute = summitRoute;
       this.loadArea('dungeon');this.player.x=this.map.entry?.x??18;this.player.y=(this.map.entry?.y??27)-1;relocateIfStranded(this.player,this.map,mapWidth(this.map,'dungeon'));this.settleArrival();this.message=b.message;this.sync();return{ok:true,message:b.message};
     } else if(r.transition==="displacement"){
@@ -12136,6 +12137,7 @@ export class Game {
   forgeWorld() { const game = this, w = (this._forgeWorld ||= { enemies: null,
     nudge: (q, dx, dy) => game.glyphWorld(game.lastUpdateNow || 0).nudge(q, dx, dy),
     cripple: (q, n, melee = false) => game.crippleFoe(q, n, crippleStrength(melee ? game.weaponBonus() : game.toolBonus("melee"))), // a coating: the weapon's Finesse bonus; a round: the tool's
+    pull: (q, n, now) => game.pullBuild(q, n, now), // the Silk Coating: Encumbered from the hit, as a pull's damage (hit-cast-passives.ts pullBuild)
     strike: (q, n, from) => { const g = game.glyphWorld(game.lastUpdateNow || 0); g.arc(from, q, "#e8c46a"); g.damage(q, n / WAYFARER_DAMAGE.scale); } });
     w.enemies = this.enemies; return w; }
   // The Hod Mortar (hod-mortar.ts): its power, a Finesse blow whatever is in hand (the melee bonus read as Finesse, armour's blow
@@ -13068,6 +13070,18 @@ export class Game {
   }
   gourdEquipped() { return isBendersGourd(this.save.equipment?.primary); }
   gourdCounter() { return this.gourdEquipped() && fieldOn(this.save, BENDERS_GOURD.passive); } // Riptide Counter works only with the gourd
+  // Static Tide (gourd-static.ts): Movement Mastery's affinity with the gourd in hand; Conduit (its passive) only with the gourd.
+  gourdStaticOn(now = this.lastUpdateNow || 0) { return masteryKind(this, now) === GOURD_STATIC.id; }
+  gourdConduit() { return this.gourdEquipped() && fieldOn(this.save, GOURD_STATIC.conduitId); }
+  // A discharge's pulse or Conduit's field tick (gourd-static.ts): magic, the foe's damage-taken multiples and a light stun; no hit
+  // (no glyphs, no on-hit rules, no Echo, no charge, no Storm Hands, no Slipstream). Returns the damage dealt.
+  gourdStaticBlow(e, amount, now, stun = 0) {
+    if (skyWhaleOutOfReach(e) || !e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
+    alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(amount * vulnScale(e, now)); const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12);
+    if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, stun);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); return actual;
+  }
   gourdBufferMs() { return ACTION_MOTION.attackBufferMs; }
   // A blow's power: the weapon's normal hit (meleeCore: Focus at the melee channel's strength, as the staff) x Transpose's seal
   // (magic, "own"), and as a melee source Ember Form, Spellblade and Shadow Boxing (Riptide and Power Aegis add theirs on the hit).
@@ -13104,7 +13118,7 @@ export class Game {
     e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .18);
     if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
-    this.astralPlayerHit(e, actual); if (actual > 0) { this.tesseractHitHeal("melee", now, e); gourdStormHit(this, e, now, o); }
+    this.astralPlayerHit(e, actual); if (actual > 0) { this.tesseractHitHeal("melee", now, e); gourdStormHit(this, e, now, o); if (this.gourdStaticOn(now)) staticHit(this, e, now, o); /* Static Tide: a Soaked foe builds charge (gourd-static.ts) */ }
     if (actual > 0 && (!tick || gourdProc(this, e, now))) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo, origin: { x, y } });
       if (!echo) { const src = (this._gourdSrc ||= { melee: true, rr: 0, glyphHost: "melee", gourd: true }); src.rr = Number(o?.rr) || 0; this.landHit(e, actual, now, src); src.rr = 0; } }
     return actual;

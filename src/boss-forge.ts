@@ -104,12 +104,14 @@ export const TROPHY_MAX_ADD = 2; // the design's guardrail: no trophy gives more
 // COATINGS (phase 2): worked onto her blade, one at a time (save.bossForge.coat { kind, hits }); each of her own melee hits that
 // lands (game.ts landHit, hit-cast-passives.ts isMeleeSource) lays its effect and spends one of `hits`. A new coating takes the
 // old one's place. Never a tool's shot, a spell, the Hod Mortar or a proc.
-//   silk       slows (`slow.factor` for `slow.ms`), as Snare Rounds' slow; bosses too (a slow only)
+//   silk       (Tim, 2026-12-29: "Silk coating makes your weapon's hits build Encumbered") each hit fills the foe's Encumbered
+//              meter (hit-cast-passives.ts ENCUMBERED, through game.pullBuild, as a pull's damage does) by `encumber.share` of the
+//              health it took, bosses too; Encumbered itself never slows, so a light slow stays (`slow.factor` for `slow.ms`)
 //   sinew      `cripple` Cripple stacks (cripple.ts, its caps by class; its strength the weapon's Finesse bonus)
 //   meltwater  Soaked for `soak` s (cloudfront.ts: what the Cloudfront's rain, Rime Rounds and the Gourd read)
 //   ember      burning for `burn.ms` at `burn.share` of the hit a second (Ignite's own share)
 export const COATINGS = f({
-  silk: f({ id: 'silk', name: 'Silk Coating', material: 'kiteSilk', hits: 40, slow: f({ factor: .7, ms: 1500 }), text: 'Your melee hits slow foes (30% for 1.5 s).' }),
+  silk: f({ id: 'silk', name: 'Silk Coating', material: 'kiteSilk', hits: 40, encumber: f({ share: 1 }), slow: f({ factor: .85, ms: 1000 }), text: 'Your melee hits build Encumbered, as a pull does (bosses too), and slow foes a little (15% for 1 s).' }),
   sinew: f({ id: 'sinew', name: 'Sinew Wrap', material: 'sidelongSinew', hits: 40, cripple: 1, text: 'Your melee hits lay a Cripple stack.' }),
   meltwater: f({ id: 'meltwater', name: 'Meltwater Coating', material: 'hailheartShard', hits: 40, soak: 3, text: 'Your melee hits leave foes Soaked for 3 s.' }),
   ember: f({ id: 'ember', name: 'Ember Coating', material: 'ashScale', hits: 40, burn: f({ ms: 2000, share: .25 }), text: 'Your melee hits set foes burning for 2 s.' }),
@@ -125,7 +127,7 @@ export const ROUND_TEXT = f({
   sunglass: 'Each hit sets the foe burning for 2 s.',
   rime: 'Hits slow by 25%; a Soaked foe is frozen 0.4 s (once per 4 s a foe). Bosses are only slowed.',
   leafcut: 'Each hit arcs 30% of its damage to one nearby foe.',
-  void: 'A braced foe\'s guard turns aside 15% less of the blow.',
+  void: (() => { const F = ROUND_KINDS.void.void.fracture, P = Math.round(F.taken * 100); return `Each hit Fractures the foe (bosses too): up to ${F.max} cracks for ${F.ms / 1000} s, each letting ${P}% more of all your damage through (bosses ${Math.round(F.taken * F.bossShare * 100)}%). A braced foe's guard turns aside ${Math.round(ROUND_KINDS.void.void.guard.pierce * 100)}% less of the blow.`; })(),
 });
 
 // RECIPES that are not the existing cosmetics: rounds, coatings, trophies, the Hod Mortar and its shells, and the Sunglass skins,
@@ -342,7 +344,7 @@ export function arcTarget(e, enemies, reach) {
 }
 // The shot `src` (tagged `round`, its `roundSeq` shared by the copies of one round) landed on foe `e`, taking `actual` health.
 // `cls`: monster-pack.ts staggerClass(e). Returns what it did ('slow', 'root', 'stagger', 'knock', 'cripple', 'burn', 'freeze',
-// 'arc', 'pierce') or ''.
+// 'arc', 'fracture') or ''.
 export function applyRoundStatus(e, src, now, cls, world = null, actual = 0) {
   const K = ROUND_KINDS[src?.round]; if (!K || !e || e.dead || !Number.isFinite(now)) return '';
   const boss = isBossClass(e, cls), W = worldOf(world);
@@ -385,8 +387,18 @@ export function applyRoundStatus(e, src, now, cls, world = null, actual = 0) {
     const q = arcTarget(e, W.enemies, A.reach); if (!q) return '';
     W.strike(q, n, e); return 'arc';
   }
-  if (K.void) { e.guardPierce = K.void.guard.pierce; return 'pierce'; } // enemy-behaviour.ts readBlows reads it (and clears it) on the next frame
+  if (K.void) { e.guardPierce = K.void.guard.pierce; fractureFoe(e, now, K.void.fracture, boss); return 'fracture'; } // the guard: enemy-behaviour.ts readBlows reads it (and clears it) on the next frame
   return '';
+}
+// Fracture (Void Rounds): one more crack on `e` (to `F.max`), the window `F.ms` from this hit. The mark lives on the foe
+// (e.fracture: { n, until, per } in the game clock's ms; `per` the share a crack lets through, `F.bossShare` of it on a boss-like
+// foe), read by hit-cast-passives.ts fractureTaken without this table: one object a foe, made on its first crack and reused;
+// nothing saved by design (a reload clears it, as the Queen's Etching). Returns the cracks.
+export function fractureFoe(e, now, F = ROUND_KINDS.void.void.fracture, boss = false) {
+  if (!e || e.dead || !Number.isFinite(now) || !F) return 0;
+  const m = plain(e.fracture) ? e.fracture : (e.fracture = { n: 0, until: 0, per: 0 });
+  m.n = m.until > now && m.n > 0 ? Math.min(F.max, Math.floor(m.n) + 1) : 1; m.until = now + F.ms; m.per = F.taken * (boss ? F.bossShare : 1);
+  return m.n;
 }
 // One of her own melee hits landed on `e` for `actual` health (game.ts landHit): the coating on her blade lays its effect and
 // spends one hit; the last hit takes it off. Returns { did, left, worn } in one reused object, or null with no coating.
@@ -394,7 +406,8 @@ const COAT_OUT = { did: '', left: 0, worn: '' };
 export function applyCoat(save, e, actual, now, cls, world = null) {
   const c = bladeCoat(save); if (!c || !e || e.dead || !Number.isFinite(now)) return null;
   const C = COATINGS[c.kind], W = worldOf(world); let did = '';
-  if (C.slow) { slowFoe(e, C.slow.factor, now + C.slow.ms); did = 'slow'; }
+  if (C.encumber) { if (typeof W.pull === 'function' && actual > 0) W.pull(e, actual * C.encumber.share, now); if (C.slow) slowFoe(e, C.slow.factor, now + C.slow.ms); did = 'encumber'; }
+  else if (C.slow) { slowFoe(e, C.slow.factor, now + C.slow.ms); did = 'slow'; }
   else if (C.cripple) { if (typeof W.cripple === 'function') { W.cripple(e, C.cripple, true); did = 'cripple'; } }
   else if (C.soak) { soakFoe(e, now, C.soak); did = 'soak'; }
   else if (C.burn) { burnFoe(e, actual, C.burn.share, C.burn.ms, now); did = 'burn'; }

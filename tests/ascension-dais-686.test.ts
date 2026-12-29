@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
-import { DAIS, SKY_MODES, rollSkylandMode, skylandSection, ensureSkylands, skylandLabel } from '../src/skylands.ts';
+import { DAIS, SKY_MODES, SKY_WAVES, rollSkylandMode, skylandSection, ensureSkylands, skylandLabel } from '../src/skylands.ts';
 import { validActions } from '../src/interactions.ts';
 
 const SEED = 'VISCERA', beasts = { tremorWorm: { slain: 1 }, morphingBlob: { slain: 1 }, mountainTurtle: { slain: 1 }, lightningGiant: { slain: 1 } };
@@ -27,7 +27,7 @@ test('holding viscera, the challenge waits on an Ascension Dais; offerings there
   g.player.x = dais.x; g.player.y = dais.y; assert.ok(g.interact('offer:round', dais.id).ok); assert.ok(g.interact('offer:might', dais.id).ok); assert.equal(s.skylands.viscera, 1);
   t = tick(g, 20, t); assert.equal(w0(g), 0, 'still waiting while you stand there');
   assert.ok(g.interact('begin', dais.id).ok); assert.match(g.message, /might 1, \+1 round/);
-  assert.equal(g.map.skyPlan.length, SKY_MODES.rushRounds.length + 1, 'this fight has the added round'); assert.ok(w0(g) > 0, 'the first echo comes');
+  assert.equal(g.map.skyPlan.length, SKY_WAVES.rushRounds.length + 1, 'this fight has the added round (a fresh climb takes the 1512 wave plan, SKY_WAVES)'); assert.ok(w0(g) > 0, 'the first echo comes');
   assert.equal('pact' in s.skylands, false); assert.ok(!dais.start && !validActions(dais, s).includes('begin'), 'the dais now shapes the next one');
 });
 
