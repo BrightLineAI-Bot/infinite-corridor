@@ -15,6 +15,7 @@
 // with the labyrinth's guardian, its treasure and a door that lets you out at the front. Dead ends sometimes hold a cache.
 // Everything is a hash of the seed and the section (`atlas.labVersion`, sections first seen from this release).
 import { hashSeed, rng, byHash } from "./random.ts";
+import { foesAlwaysShown } from "./dungeon-framework.ts"; // (2026-12-29) DUNGEON_FOE_SIGHT: in a standard dungeon every creature is in sight
 import { HELMET_SIGHT, spinnerLanternWorn } from "./boss-helmet-looks.ts"; // (data only) the Spinner's Lantern helmet's reveal
 import { BUILDINGS, layFloor, layFloorV3, layFloorV4, addInteriorTerrain, farthest, guardianBeside } from "./great-buildings.ts";
 
@@ -959,7 +960,7 @@ export function sightLineTo(g, x, y, beast = false) {
 }
 // Is the creature in the Wayfarer's sight (cached and bounded, see above)?
 export function creatureInSight(g, e) {
-  if (!e || !g?.player || !g.map) return true; if (sightExempt(g, e)) return true;
+  if (!e || !g?.player || !g.map) return true; if (sightExempt(g, e) || foesAlwaysShown(g)) return true; // a standard dungeon (dungeon-framework.ts DUNGEON_FOE_SIGHT): no line walked
   const map = g.map, p = g.player, W = Math.max(1, Number(map.width) || 32);
   const pt = Math.floor(p.y + .75) * W + Math.floor(p.x + .5), ex = Number(e.x) + .5, ey = Number(e.y) + .75, ct = Math.floor(ey) * W + Math.floor(ex);
   let m = MEMO.get(e);
