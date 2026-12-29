@@ -8,6 +8,12 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — Omnividence's close, and story scenes fading back up
+
+**CODE:** `pixel-scene.ts` sequence `end` gains `kind: "iris"` (closing onto `on`, an actor's light or middle, or `at`), `hold` (ms of black before the end) and `reduced: "fade"`; `sequenceStats().end` and `endStep()` describe the closing window; `pixel-story.ts storySequence` passes the plan's `end`. `scenes.ts` Omnividence: `end:{kind:"iris",duration:3500,hold:1000,on:"wayfarer",reduced:"fade"}`, last shot 6 s (56 s in all). `main.ts finishScene` hands back through `sceneFadeUpStart()` (`styles.css .scene-closing`, 650 ms), cancelled by `sceneFadeUpCancel()` if another scene starts.
+
+**BOUNDARY:** a sequence's end must fit inside its last shot or it refuses to compile; under reduced motion an end draws only if it opts in with `reduced: "fade"`, as an even fade with no iris movement; the fade-up never blocks input (`pointer-events: none`).
+
 ## Release 1517 — The Hodback as a beetle (Close View)
 
 **CODE:**
