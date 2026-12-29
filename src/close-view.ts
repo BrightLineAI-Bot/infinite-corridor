@@ -78,6 +78,7 @@ import { pachyDazeLeft } from "./pachy-render.ts"; // the daze: no knockdown tip
 import { golemScale } from "./echoes.ts"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
 import { drawApatoCloseFx, admitApatoProps } from "./close-view-beast-apato.ts"; // the Earth Apatosaurus's standing hazards (cards)
 import { drawMimicCloseFx } from "./close-view-beast-mimic.ts"; // the Mimic Eye's beams, flying pieces and copied bolts (cards)
+import { drawListenerCloseFx } from "./close-view-beast-listener.ts"; import { drawBruiserEmpCloseFx } from "./close-view-beast-bruiser.ts"; // LISTENER_FIGHT v2 (cards)
 import { stageDuel } from "./close-view-duel.ts"; // the dino duel: the two bodies spaced and the held one in the other's jaws // release 891: world beasts' skinned bodies (and the Gaunt's)
 import { closeViewGLReady, closeViewGLFrameReady, closeViewGLDiagnostics, noteCloseViewGLFrameAbort, resetCloseViewGL, prepareCloseViewHeroGL, closeViewFireCloneGLReady, prepareCloseViewBeastMesh, closeViewGLCanvas, closeViewGLStats, drawSceneGL, glMask, glGrit, glEnsure, glStaticWalls, glOutdoor, glProps, closeViewPropsAvailable, glRelief, closeViewReliefAvailable, closeViewOutdoorAvailable, closeViewOccluderAvailable, closeViewMask, closeViewHazardCode, GLB, GLF, WALL_FLOATS, BOARD_FLOATS, DECAL_FLOATS } from "./close-view-gl.ts"; // version 4: the GPU scene
 import { closeViewFolkKind, folkLookCached, folkHeightJitter, createFolkTrack, sampleFolk, createTurtleFolkTrack, sampleTurtleFolk, folkMesh, turtleFolkMesh, FOLK_SLOT, FOLK_MOTION } from "./close-view-folk.ts"; // 2026-11-13: the townsfolk's skinned bodies
@@ -1104,13 +1105,14 @@ const indoorCloseViewTile = g => indoorCloseViewMap(g) && !openAirAt(g.map, g.pl
 // (grove-ascent.ts: a crossing that is a grove of great trees, `grove`) allows it; every other crossing still refuses.
 // Version 4 (Tim, 2026-12-25: "You can use Close View in this one, because the dinosaurs are pretty cool"): the Bonewild (dino-wilds.ts:
 // a crossing that is an open country of dinosaurs, `wilds`) allows it too; every other crossing still refuses.
-export const CLOSE_VIEW_PLACES = Object.freeze({ version: 4, occluded: "The view is occluded.",
-  allowed: Object.freeze({ overworld: true, keep: true, pentagon: true, cube: false, hive: true, arcology: true, stillworks: true, seedRealm: true, deep: false, sky: true, lab: true, underwater: false, crossing: false, grove: true, wilds: true }) });
+export const CLOSE_VIEW_PLACES = Object.freeze({ version: 5, occluded: "The view is occluded.",
+  allowed: Object.freeze({ overworld: true, keep: true, pentagon: true, cube: false, hive: true, arcology: true, stillworks: true, seedRealm: true, deep: false, sky: true, lab: true, underwater: false, crossing: false, grove: true, wilds: true, hall: true }) }); // version 5 (LISTENER_FIGHT v2, 2026-12-29): the Listener's Hall allows it (Tim asked for its fight in Close View)
 // What kind of place the Game stands in, for the table above. Pure.
 export function closeViewPlace(g) {
   if (!g || g.area !== "dungeon") return "overworld";
   const m = g.map && typeof g.map === "object" ? g.map : {}, b = m.building && typeof m.building === "object" ? m.building : null;
   if (m.groveAscent) return "grove"; // CLOSE_VIEW_PLACES version 3: a crossing that allows it
+  if (m.listenerArena) return "hall"; // version 5: the Listener's Hall (listener-arena.ts), its round floor over the night
   if (m.dinoWilds) return "wilds"; // version 4: the Bonewild allows it too
   if (m.stillworks) return "stillworks";
   if (m.seedRealm) return "seedRealm";
@@ -6082,6 +6084,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     drawMoonfallCloseFx(g, card, flatD, rib, reduce, now); } // Moonfall (moonfall-view.ts): moonlit glows and tethers, the moon's trail, meteorite trails, the shockwave, scorch and dust
   drawAnkyloCloseFx(g.enemies, card, reduce, now); // the Ancient Ankylosaurus: its stones in the air, its shards, and its Echo's eyes over the confused (close-view-beast-ankylo.ts)
   drawApatoCloseFx(g.enemies, card, reduce, now, g.earthResolve || null); // the Earth Apatosaurus: its spires, hands, rocks, leaves, seeds, roots and beam stand up from the floor (close-view-beast-apato.ts)
+  drawListenerCloseFx(g.enemies, card, reduce, now); drawBruiserEmpCloseFx(g.enemies, card, reduce, now); // LISTENER_FIGHT v2: the Listener's tentacles, emitters, blades and eruptions; the empowered Bailiffs' jets, ball and burning trail (close-view-beast-listener.ts, close-view-beast-bruiser.ts)
   drawMimicCloseFx(g.enemies, card, reduce, now); // the Mimic Eye: its eye beams from each pupil (depth-tested: the far one behind its head), its flying pieces and bolts (close-view-beast-mimic.ts)
   { const A = CONTINUOUS_ASSAULT; for (const fx of g.effects) { if (fx.kind !== "assault-lance" || !(fx.life > 0) || !finite(fx.x) || !finite(fx.y)) continue; // Continuous Assault: columns of light from high above (tool-forms.ts; the rings and scorch are on the floor)
     if (fx.delay > 0) { const fall = 1 - Math.min(1, fx.delay / A.lead); if (fall > 0) card(fx.x, fx.y, A.height * (1 - fall), A.height, A.width * .55, 11, .35 + .45 * fall, A.colors.glow, 0); continue; }

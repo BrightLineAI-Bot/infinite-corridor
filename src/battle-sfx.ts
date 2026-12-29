@@ -92,6 +92,15 @@ const RIVAL = { spinoRex: "wildStego", wildStego: "spinoRex" };
 const rivals = (who, victim) => RIVAL[who] === victim || (who === "earthApato" && (victim === "spinoRex" || victim === "wildStego")) || (victim === "earthApato" && (who === "spinoRex" || who === "wildStego")) || duelPair({ kind: who }, { kind: victim }); // and every later pair (the Pachycephalosaurus, the wild Triceratops)
 const ROARS = new Set(["roarSpino", "roarBig"]);
 export const SFX_NAMES = Object.keys(BATTLE_SFX.sounds);
+// The Listener's fight (LISTENER_FIGHT v2, listener-mirror.ts and listener-morph.ts) and its empowered Bailiffs (bruiser-moves.ts): each
+// move's cue (game.ts listenerCue) to one of the sounds above, so the fight is heard without a sound of its own. null: silent.
+export const LISTENER_SOUNDS = Object.freeze({
+  listenerFissure: "whooshHeavy", listenerErupt: "slamBig", listenerLance: "whoosh", listenerThrust: "spear", listenerBlades: "whooshLight",
+  listenerDodge: "whooshLight", listenerCut: "rakeStego", listenerConverge: "growlSpino", listenerShot: null,
+  morphSlamWind: "growlSpino", morphSlam: "slamBig", morphTentacles: "digScrape", morphTentacleRise: "thrash", morphThrow: "fling",
+  morphEmitterLand: "impact", morphCall: "roarBig", morphSink: "digScrape", morphErupt: "rockfall",
+  bruRocket: "rockets", bruRocketCut: "rakeSpino", bruOrbCharged: "strain", bruOrbThrow: "whooshHeavy",
+});
 
 export class BattleSfx {
   constructor(ctx, options = {}) {
@@ -264,6 +273,7 @@ export class BattleSfx {
     p.src.push(o, o2); p.nodes.push(o, o2, g, g2); return t + .04 + decay + .03;
   }
   // A treasure annex's cue (treasure-annex.ts ANNEX_CUES: { sound, x, y }), placed for the listener; nothing when muted.
+  listenerCue(c, listener, now = this.now()) { const name = c && LISTENER_SOUNDS[c.sound]; if (!name || this.muted) return false; return this.play(name, { x: c.x, y: c.y, listener, at: now + BATTLE_SFX.lead }); } // LISTENER_SOUNDS
   stormCue(c, listener, now = this.now()) { if (!c || this.muted || (c.sound !== "thunderNear" && c.sound !== "thunderFar")) return false; return this.play(c.sound, { x: c.x, y: c.y, listener, at: now + BATTLE_SFX.lead }); } // the Stormwheel's thunder
   annexCue(c, listener, now = this.now()) { if (!c || this.muted || (c.sound !== "annexEyeBreak" && c.sound !== "annexWake")) return false; return this.play(c.sound, { x: c.x, y: c.y, listener, at: now + BATTLE_SFX.lead }); }
   grains(p, t, out, L, times, f, q, decay) {

@@ -1,8 +1,11 @@
 // Release 385 (Tim, 2026-10-24): the Listener's walled form becomes the Morphling: cables across the hall with riding
 // pulses, a dragon-jaw clamp, sinking and rising, worms that crawl back to heal it, a bouncing spin and a writhing lunge.
+// LISTENER_FIGHT v2 (2026-12-29, edited deliberately): the Morphling runs on its own dt-counted clock (e.morph.clock, made by
+// morphState) and a move is forced through MORPH_FORM.moves2; its sink is short (sink2.under) and rises into a slam. Its new moves:
+// tests/listener-overhaul.test.ts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MORPH_FORM, isMorph, tickMorphListener, tickWorm, pulseAt } from '../src/listener-morph.ts';
+import { MORPH_FORM, isMorph, tickMorphListener, tickWorm, pulseAt, morphState } from '../src/listener-morph.ts';
 import { LISTENER_FORMS } from '../src/far-array.ts';
 
 const W = 24;
@@ -16,7 +19,7 @@ function world(over = {}) {
   return w;
 }
 const boss = () => ({ id: 'L', farArrayBoss: 'listener', listenerPhase: 'walled', x: 12, y: 8, hp: 500, maxHp: 1000, damage: 20, scale: 1.5, bodyRadius: .6 });
-function run(e, w, move, seconds, step = 1 / 60) { e.morph ||= { next: 0, seq: 0 }; e.morph.next = 0; e.morph.last = null; const keep = MORPH_FORM.moves; MORPH_FORM.moves = [move]; try { const end = w.now + seconds * 1000; while (w.now < end) { w.now += step * 1000; w.dt = step; tickMorphListener(e, w); } } finally { MORPH_FORM.moves = keep; } }
+function run(e, w, move, seconds, step = 1 / 60) { const st = morphState(e); if (st.move !== move) { st.next = st.clock; st.last = null; } MORPH_FORM.moves2 = [move]; try { const end = w.now + seconds * 1000; while (w.now < end) { w.now += step * 1000; w.dt = step; tickMorphListener(e, w); } } finally { delete MORPH_FORM.moves2; } }
 
 test('the walled form is the Morphling, and grows into its imposing size once', () => {
   const e = boss(), w = world(); w.enemies.push(e); assert.equal(isMorph(e), true);
@@ -38,15 +41,15 @@ test('cables reach to the walls in every direction; a riding pulse hurts, and ca
 test('the jaw clamps where you stood; step out of the ring and it misses', () => {
   const e = boss(), w = world(); w.enemies.push(e); w.player.x = 12; w.player.y = 12;
   run(e, w, 'jaw', 1.4); assert.equal(w.hits.length, 1);
-  const f = boss(), v = world(); v.enemies.push(f); v.player.x = 12; v.player.y = 12; f.morph = { next: 0, seq: 0 };
-  MORPH_FORM.moves = ['jaw']; v.now += 16; tickMorphListener(f, v); MORPH_FORM.moves = ['cables', 'jaw', 'sink', 'worms', 'spin', 'lunge'];
+  const f = boss(), v = world(); v.enemies.push(f); v.player.x = 12; v.player.y = 12; morphState(f).next = 0;
+  MORPH_FORM.moves2 = ['jaw']; v.now += 16; v.dt = .016; tickMorphListener(f, v); delete MORPH_FORM.moves2;
   v.player.x = 18; for (let i = 0; i < 90; i++) { v.now += 16; v.dt = .016; tickMorphListener(f, v); } assert.equal(v.hits.length, 0);
 });
 
 test('it sinks (untouchable) and rises near you in an eruption', () => {
   const e = boss(), w = world(); w.enemies.push(e);
   run(e, w, 'sink', .2); assert.equal(e.untargetable, true); assert.equal(e.morph.sunk, true);
-  run(e, w, 'sink', MORPH_FORM.sink.under + .2); assert.equal(e.untargetable, false); assert.equal(w.shocks.length >= 1, true);
+  run(e, w, 'sink', MORPH_FORM.sink2.under + .05); assert.equal(e.untargetable, false); assert.equal(w.shocks.length >= 1, true);
   const d = Math.hypot(e.x + .5 - (w.player.x + .5), e.y + .45 - (w.player.y + .52)); assert.ok(d <= MORPH_FORM.sink.near[1] + 1.5, `rose near you (${d.toFixed(1)})`);
 });
 

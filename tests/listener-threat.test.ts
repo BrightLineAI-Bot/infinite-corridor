@@ -2,6 +2,9 @@
 // about the same strength as the Stalker, so his damage can be increased and his health can be increased."). far-array.ts
 // LISTENER_THREAT: shares of the Stalker's base vitals (game.ts stalkerBaseVitals) with its ring tiers at the Mouth, by Gate tier,
 // relays answered and form; the Wayfarer-blow tuning (ARRAY_TUNING) stays a floor. Headless: the Listener's Hall through the dais.
+// LISTENER_THREAT v2 (2026-12-29, edited deliberately): the ring is her farthest (never below the Mouth's; these saves have walked
+// nowhere, so it is the Mouth's), the shares rose (hp base 1, cap 1.5; blow .85, cap 1.1; the severed form 1.3, both 1.45), so the
+// bounds against the Stalker below moved with them. Farthest-ring scaling itself: tests/listener-overhaul.test.ts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave } from '../src/types.ts';
@@ -39,13 +42,13 @@ const stalkerRef = (s, c) => { const v = stalkerBaseVitals(s, characterStats(s))
 const oldVitals = (s) => { setListenerReference(null); try { return tuneArrayBoss({}, s, characterStats(s), 'listener'); } finally { reinstall(); } };
 const reinstall = () => setListenerReference(listenerReference);
 
-test('the table: data, frozen, version 1; shares climb with the Gate and relays to their caps; the open form carries the most health', () => {
-  assert.equal(LISTENER_THREAT.version, 1); assert.ok(Object.isFrozen(LISTENER_THREAT) && Object.isFrozen(LISTENER_THREAT.hp) && Object.isFrozen(LISTENER_THREAT.damage) && Object.isFrozen(LISTENER_THREAT.form));
-  assert.deepEqual(LISTENER_THREAT.hp, { base: .8, perGate: .05, perRelay: .004, cap: 1.25 }); assert.deepEqual(LISTENER_THREAT.damage, { base: .75, perGate: .04, cap: 1 });
-  assert.deepEqual(LISTENER_THREAT.form, { open: 1.6, walled: 1, both: 1.3 });
+test('the table: data, frozen, version 2; shares climb with the Gate and relays to their caps; the open form carries the most health', () => {
+  assert.equal(LISTENER_THREAT.version, 2); assert.ok(Object.isFrozen(LISTENER_THREAT) && Object.isFrozen(LISTENER_THREAT.hp) && Object.isFrozen(LISTENER_THREAT.damage) && Object.isFrozen(LISTENER_THREAT.form));
+  assert.deepEqual(LISTENER_THREAT.hp, { base: 1, perGate: .05, perRelay: .004, cap: 1.5 }); assert.deepEqual(LISTENER_THREAT.damage, { base: .85, perGate: .04, cap: 1.1 });
+  assert.deepEqual(LISTENER_THREAT.form, { open: 1.6, walled: 1.3, both: 1.45 });
   const ref = { hp: 1e6, damage: 1000 };
-  assert.equal(listenerVitals(ref, 1, 0, 'walled').hp, 800000); assert.equal(listenerVitals(ref, 1, 0, 'walled').damage, 750);
-  for (let g = 1; g < 12; g++) { const a = listenerVitals(ref, g, 10, 'walled'), b = listenerVitals(ref, g + 1, 10, 'walled'); assert.ok(b.hp >= a.hp && b.damage >= a.damage, `gate ${g}`); assert.ok(b.hpShare <= LISTENER_THREAT.hp.cap + 1e-9 && b.dmgShare <= LISTENER_THREAT.damage.cap + 1e-9); }
+  assert.equal(listenerVitals(ref, 1, 0, 'walled').hp, 1300000); assert.equal(listenerVitals(ref, 1, 0, 'walled').damage, 850);
+  for (let g = 1; g < 12; g++) { const a = listenerVitals(ref, g, 10, 'walled'), b = listenerVitals(ref, g + 1, 10, 'walled'); assert.ok(b.hp >= a.hp && b.damage >= a.damage, `gate ${g}`); assert.ok(b.hpShare <= LISTENER_THREAT.hp.cap * LISTENER_THREAT.form.walled + 1e-9 && b.dmgShare <= LISTENER_THREAT.damage.cap + 1e-9, `gate ${g}: within the caps (hpShare carries the form's factor)`); }
   assert.equal(listenerVitals(ref, 3, ARRAY_TUNING.relayCap).hp, listenerVitals(ref, 3, ARRAY_TUNING.relayCap + 30).hp, 'relays count to the cap');
   assert.ok(listenerVitals(ref, 3, 20, 'open').hp > listenerVitals(ref, 3, 20, 'both').hp && listenerVitals(ref, 3, 20, 'both').hp > listenerVitals(ref, 3, 20, 'walled').hp);
   assert.equal(listenerVitals(ref, 3, 20, 'open').damage, listenerVitals(ref, 3, 20, 'walled').damage, 'one blow for every form');
@@ -57,8 +60,8 @@ test('in the game: the Listener stands about the Stalker\'s strength at the Mout
     const { L, c } = hall(s), ref = stalkerRef(s, c), want = listenerVitals(ref, gate, points === 110 ? 14 : 40, form), tag = `${points} points, gate ${gate} ${form}`;
     assert.equal(L.listenerForm, form, tag); assert.equal(L.listenerTuning, LISTENER_THREAT.version);
     assert.equal(L.maxHp, Math.max(old.maxHp, want.hp), tag); assert.equal(L.hp, L.maxHp); assert.equal(L.damage, Math.max(old.damage, want.damage), tag);
-    assert.ok(L.maxHp >= .8 * ref.hp && L.maxHp <= 2 * ref.hp, `${tag}: health ${L.maxHp} against the Stalker's ${Math.round(ref.hp)}`);
-    assert.ok(L.damage >= .74 * ref.damage && L.damage <= 1.01 * ref.damage, `${tag}: blow ${L.damage} against the Stalker's ${Math.round(ref.damage)}`);
+    assert.ok(L.maxHp >= 1.29 * ref.hp && L.maxHp <= 2.41 * ref.hp, `${tag}: health ${L.maxHp} against the Stalker's ${Math.round(ref.hp)}`);
+    assert.ok(L.damage >= .84 * ref.damage && L.damage <= 1.11 * ref.damage, `${tag}: blow ${L.damage} against the Stalker's ${Math.round(ref.damage)}`);
     assert.ok(L.maxHp > 5 * old.maxHp, `${tag}: far stronger than the weapon-blow Listener (${old.maxHp})`); assert.ok(L.damage > old.damage, tag);
     const again = hall(due(wayfarer(points), { gate, form, relays: points === 110 ? 14 : 40 })).L; assert.deepEqual([again.maxHp, again.damage], [L.maxHp, L.damage], `${tag}: deterministic`);
   }

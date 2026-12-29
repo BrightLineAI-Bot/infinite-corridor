@@ -168,10 +168,10 @@ export const CLOSE_VIEW_BEASTS = Object.freeze({
   // the lemurs: a small primate on one skeleton, every bone laid on the standard view's own joints (lemur-rig.ts); borrowed limbs in their
   // owner's coat; their own slots (`troupe`). A lemur hidden in its tree keeps its standard-view tell (hidden: not eligible).
   lemur: Object.freeze({ mesh: (tier, foe) => lemurMesh(tier, lemurLook(foe), lemurExtraLook(foe)), createTrack: () => createLemurTrack(), sample: sampleLemur, troupe: true, get scale() { return LEMUR_RIG.closeViewScale; } }),
-  bruiserScreen: Object.freeze({ mesh: (tier) => bruiserMesh(tier, "screen"), createTrack: () => createBruiserTrack("bruiserScreen"), sample: sampleBruiser, trio: true, get scale() { return BRUISER_RIG.closeViewScale; } }),
-  bruiserSkull: Object.freeze({ mesh: (tier) => bruiserMesh(tier, "skull"), createTrack: () => createBruiserTrack("bruiserSkull"), sample: sampleBruiser, trio: true, get scale() { return BRUISER_RIG.closeViewScale; } }),
-  bruiserCone: Object.freeze({ mesh: (tier) => bruiserMesh(tier, "cone"), createTrack: () => createBruiserTrack("bruiserCone"), sample: sampleBruiser, trio: true, get scale() { return BRUISER_RIG.closeViewScale; } }),
-  bruiserTurret: Object.freeze({ mesh: (tier) => bruiserMesh(tier, "turret"), createTrack: () => createBruiserTrack("bruiserTurret"), sample: sampleBruiser, minion: true, get scale() { return BRUISER_RIG.turret.closeViewScale; } }),
+  bruiserScreen: Object.freeze({ mesh: (tier, foe) => bruiserMesh(tier, "screen", !!foe?.bruEmpowered), createTrack: () => createBruiserTrack("bruiserScreen"), sample: sampleBruiser, trio: true, get scale() { return BRUISER_RIG.closeViewScale; } }),
+  bruiserSkull: Object.freeze({ mesh: (tier, foe) => bruiserMesh(tier, "skull", !!foe?.bruEmpowered), createTrack: () => createBruiserTrack("bruiserSkull"), sample: sampleBruiser, trio: true, get scale() { return BRUISER_RIG.closeViewScale; } }),
+  bruiserCone: Object.freeze({ mesh: (tier, foe) => bruiserMesh(tier, "cone", !!foe?.bruEmpowered), createTrack: () => createBruiserTrack("bruiserCone"), sample: sampleBruiser, trio: true, get scale() { return BRUISER_RIG.closeViewScale; } }),
+  bruiserTurret: Object.freeze({ mesh: (tier, foe) => bruiserMesh(tier, "turret", !!foe?.bruEmpowered), createTrack: () => createBruiserTrack("bruiserTurret"), sample: sampleBruiser, minion: true, get scale() { return BRUISER_RIG.turret.closeViewScale; } }),
   // the Mimic Eye: the chameleon on all fours or upright, its turret eyes on their own bones; in a borrowed form, that beast's own body
   // (close-view-beast-mimic.ts, on a proxy over it)
   mimicEye: Object.freeze({ mesh: mimicMesh, createTrack: createMimicTrack, sample: sampleMimic, get scale() { return MIMIC_RIG.closeViewScale; } }),

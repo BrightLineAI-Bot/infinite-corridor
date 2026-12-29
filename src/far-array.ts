@@ -219,6 +219,11 @@ export function summonSpawn(save, at, n) {
   const f = ensureFarArray(save), run = f.activeRun, lean = relayLean(save), h = hashSeed(`${run?.id}:summon:${n}`), pool = (h % 100) / 100 < lean.share ? GUARDIANS.restore : GUARDIANS.sever;
   return { id: `${run?.id}:summon:${n}`, kind: pool[(h >>> 5) % pool.length], x: at.x, y: at.y, boss: true, elite: true, traits: [], farArraySummon: true, noRewards: true };
 }
+// A pair of empowered Foundry Bailiffs for the severed Listener to call in (bruisers.ts BRUISER_EMPOWERED): two of the trio, by hash.
+export function bailiffCallSpawns(save, at, n, kinds) {
+  const run = ensureFarArray(save).activeRun, h = hashSeed(`${run?.id}:bailiffs:${n}`), k0 = h % 3, k1 = (k0 + 1 + ((h >>> 4) % 2)) % 3, trio = `${run?.id}:bailiffs:${n}`;
+  return [k0, k1].map((k, i) => ({ id: `${trio}:${i}`, kind: kinds[k], x: at.x + (i ? 1.2 : -1.2), y: at.y, traits: [], farArraySummon: true, noRewards: true, bruTrio: trio }));
+}
 // Gate scaling for a created combatant (the boss, its summons, and the run's ordinary foes).
 export function scaleForGate(c, save, role) {
   const f = ensureFarArray(save), g = f.activeRun?.gate || f.gate, up = g - 1, relays = Math.min(ARRAY_TUNING.relayCap, relayLean(save).answered);
@@ -256,18 +261,49 @@ export function tuneArrayBoss(c, save, stats, role) {
 // (to `cap`), as the old tuning did. `version` marks a Listener tuned so; one saved mid-fight before it is retuned on restore with
 // its wounds kept as a share (game.ts loadArea). The Wayfarer-blow tuning stays a floor; the run guardians keep it alone.
 export const LISTENER_THREAT = Object.freeze({
-  version: 1,
-  hp: Object.freeze({ base: .8, perGate: .05, perRelay: .004, cap: 1.25 }),
-  damage: Object.freeze({ base: .75, perGate: .04, cap: 1 }), // its reflections and walls make it hit more often than the Stalker, so each blow is a little under the Stalker's
-  // Health by form (listenerForm): the Stalker turns blows with its mist, mirage and shield and the open form has none of that, so
-  // the open form carries more health for about the Stalker's time to fell; the walled form sinks and walls itself and needs none.
-  // `both` starts open and falls to walled at half health.
-  form: Object.freeze({ open: 1.6, walled: 1, both: 1.3 }),
-  // The guardians it calls in (Tim, 2026-12-25: "the fight should get stronger"; summonThresholds: one to three a fight, counts and
-  // caps unchanged): each a modest share of the same Stalker reference, so a full build needs a few seconds on each, never one blow;
-  // their blows hurt, but less than the Listener's (damage.base .75).
+  // version 2 (Tim, 2026-12-29: "He's pretty weak. He should always be at the strength of your farthest square... the further you go
+  // out the stronger he gets"): the reference's ring tiers are read at the farthest ring she has reached (game.ts listenerReference:
+  // quests.ts farthest, never below the Mouth's own ring), and the shares rose: the base to the Stalker's own health, the severed form
+  // ("more health") to the open form's. A Listener saved mid-fight under version 1 is retuned on restore, its wounds kept as a share.
+  version: 2,
+  hp: Object.freeze({ base: 1, perGate: .05, perRelay: .004, cap: 1.5 }),
+  damage: Object.freeze({ base: .85, perGate: .04, cap: 1.1 }), // its reflections, summons and fields make it hit more often than the Stalker, so each blow is a little under the Stalker's at gate 1
+  // Health by form (listenerForm): the open form has none of the Stalker's mist, mirage or shield, so it carries more health for
+  // about the Stalker's time to fell; the severed form (version 2) stays in the fight now (it no longer hides behind its summons and
+  // its sink is short) and carries more than version 1 (1 → 1.3). `both` starts open and falls to walled at half health.
+  form: Object.freeze({ open: 1.6, walled: 1.3, both: 1.45 }), // measured (headless duel, Stalker under the same harness): the severed form at 1.3 already takes 1.2-2× the Stalker's time to fell, since it sinks, spins and lunges out of reach
+  // The guardians it calls in (Tim, 2026-12-25: "the fight should get stronger"): each a modest share of the same Stalker reference,
+  // so a full build needs a few seconds on each, never one blow; their blows hurt, but less than the Listener's.
   summon: Object.freeze({ hp: Object.freeze({ base: .2, perGate: .015, cap: .3 }), damage: Object.freeze({ base: .45, perGate: .02, cap: .6 }) }),
 });
+// The Listener's fight, version 2 (Tim, 2026-12-29): the rules a fight began under. A Listener made from now on carries
+// `listenerFight: version`; one saved mid-fight before it (no `listenerFight`) restarts its rhythm cleanly under these rules on
+// restore (game.ts loadArea: its moves never resumed before either), its wounds kept as a share (LISTENER_THREAT).
+// `call`: who it calls in. Both forms call guardians at their health thresholds (summonThresholds); the severed form also calls on
+// its own clock (listener-morph.ts MORPH_FORM.call): guardians, and the Foundry Bailiffs in their empowered form (bruisers.ts
+// BRUISER_EMPOWERED, a pair of the trio at once) (Tim: "When you sever the relays he can also summon the Foundry Bailiffs to fight
+// with him"). At most `cap` of its summons stand at once, the Bailiffs among them at most `bailiffCap` (each a mini-boss). A summon
+// goes with the Listener when it falls. `hides` false: from version 2 it never slips out of the fight behind them (Tim: "right now,
+// he disappears a lot... he can be more active in the fight").
+// `bailiff`: an empowered Bailiff's base health and blow as shares of the same reference: an ordinary Bailiff's own (1/3 of the Stalker's
+// health and its whole blow, bruisers.ts BRUISER_POWER) at her farthest ring, a little more health a Gate; then bruisers.ts
+// BRUISER_EMPOWERED takes them (health × 1.3, blow × 1.12: Tim, "they can scale a little harder"). The Wayfarer's farthest ring is in
+// the reference itself (game.ts listenerReference).
+export const LISTENER_FIGHT = Object.freeze({
+  version: 2,
+  call: Object.freeze({ cap: 4, bailiffCap: 2, near: Object.freeze([2.5, 6]) }),
+  hides: false,
+  bailiff: Object.freeze({ hp: Object.freeze({ base: 1 / 3, perGate: .01, cap: .4 }), damage: Object.freeze({ base: 1, perGate: 0, cap: 1 }) }),
+});
+export const listenerFightOf = (e) => (Number(e?.listenerFight) || 1);
+// An empowered Bailiff's vitals at this reference and Gate (before bruisers.ts BRUISER_EMPOWERED's own multipliers).
+export function bailiffSummonVitals(ref, gate = 1) {
+  const B = LISTENER_FIGHT.bailiff, up = Math.max(0, (Number(gate) || 1) - 1);
+  const hpShare = Math.min(B.hp.cap, B.hp.base + B.hp.perGate * up), dmgShare = Math.min(B.damage.cap, B.damage.base + B.damage.perGate * up);
+  return { hp: Math.max(1, Math.round((Number(ref?.hp) || 0) * hpShare)), damage: Math.max(1, Math.round((Number(ref?.damage) || 0) * dmgShare)), hpShare, dmgShare };
+}
+// The reference ({ hp, damage }) for the run under way (game.ts listenerReference), or null without the game's hook.
+export function listenerRef(save, stats) { const f = ensureFarArray(save); return LISTENER_REFERENCE.fn ? LISTENER_REFERENCE.fn(save, stats, f.activeRun?.returnPoint || null) : null; }
 export function summonVitals(ref, gate = 1) {
   const S = LISTENER_THREAT.summon, up = Math.max(0, (Number(gate) || 1) - 1);
   const hpShare = Math.min(S.hp.cap, S.hp.base + S.hp.perGate * up), dmgShare = Math.min(S.damage.cap, S.damage.base + S.damage.perGate * up);
@@ -284,7 +320,7 @@ export function listenerVitals(ref, gate = 1, relays = 0, form = "open") {
 }
 // The Listener's summons: thresholds of its health at which it calls a guardian in, by gate.
 export function summonThresholds(gate) { return gate < FAR.summonFromGate ? [] : gate === 2 ? [.5] : gate === 3 ? [.66, .33] : [.75, .5, .25]; }
-export const listenerHides = (gate) => gate >= FAR.hideFromGate;
+export const listenerHides = (gate, fight = 1) => (fight >= 2 ? LISTENER_FIGHT.hides : true) && gate >= FAR.hideFromGate;
 
 // Where the Listener is, in a sentence (for the kill and guardian messages).
 function whereListener(save, f) {
