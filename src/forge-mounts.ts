@@ -69,14 +69,16 @@ export const FORGE_MOUNTS = f({
       ramp: f({ id: "ramp", name: "Ramp Hop", range: 1.6, damage: 12, stun: .2 }),
     }),
     view: f({ hide: "#7d6f60", hideDark: "#4f453b", belly: "#a89886", hod: "#6b4a2c", hodRim: "#3c2a19", mortar: "#cfc6b4", trowel: "#9aa3ac", trowelEdge: "#e6ecf0", eye: "#ffcf6a", foot: "#3a322b", strap: "#5a3a22",
-      plate: "#6f665a", plateLit: "#958a7a", barrel: "#3d3a36", bore: "#141210", hatch: "#2b2622", rivet: "#c9b89a" }),
+      plate: "#6f665a", plateLit: "#958a7a", barrel: "#3d3a36", bore: "#141210", hatch: "#2b2622", rivet: "#c9b89a",
+      shell: "#5a4b3a", shellLit: "#a8936f", leg: "#3f362e", wing: "#e9dcbc" }), // shell..wing: the Close View beetle (forge-mounts-view.ts)
     // where she sits (both views; world tiles over the feet, the Hodback drawn at `size`, 2026-12-29: "slightly bigger, a little more
     // proportionate"): her feet at MOUNT_BEASTS.hodback.seat, drawn only above `clip` (her head and shoulders over the hatch ring,
     // `hatch` its top). The Close View card (Tim: "you can still see the character's feet... she should be seated"): her feet at
     // `cardSeat`, cut at `card`, at least `legs` over them (her legs and hips never painted) and never over the rim (no gap under her
-    // from a low camera); `wall`: the hatch ring's radius, whose near side hides the card under it.
+    // from a low camera); `wall`: the hatch ring's radius, whose near side hides the card under it. `hip`: the Close View hero's
+    // hips (seated, close-view-hero.ts seatPose: thighs forward, shins hanging inside it), tiles over the feet.
     size: 1.12,
-    rider: f({ hatch: 1.12, clip: 1.1, card: 1.06, cardSeat: .74, legs: .3, wall: .28 }) }),
+    rider: f({ hatch: 1.12, clip: 1.1, card: 1.12, cardSeat: .78, legs: .3, wall: .36, hip: .66 }) }),
   littleKeel: f({ id: "littleKeel", recipe: "little-keel", name: "Little Keel", boss: "lodestarKeel",
     text: "A small walking citadel on four buttress legs. It climbs a height without a jump, lashes roots along your aim, tugs a foe to you on its lodestone, and lifts you on a little booster.",
     controls: f({ spell: "lash", spell2: "tug", spell3: "boost" }), jump: "drop", climb: 1,
@@ -92,7 +94,7 @@ export const FORGE_MOUNTS = f({
     // where she sits: her feet at MOUNT_BEASTS.littleKeel.seat, down inside the keep, drawn only above `clip` (her torso, arms and head
     // over the parapet, `rim` the wall's top under the merlons); `card`: the Close View card's cut
     size: 1,
-    rider: f({ rim: 1.0, clip: 1.0, card: .97, cardSeat: .66, legs: .3, wall: .41 }) }),
+    rider: f({ rim: 1.0, clip: 1.0, card: .97, cardSeat: .66, legs: .3, wall: .41, hip: .62 }) }),
   // the sidegrade's ceiling (the Triceratops's own blows, beast-mounts.ts TRICERATOPS_ATTACKS): a single blow at most `blow`, an area at most `area`
   sidegrade: f({ blow: TRICERATOPS_ATTACKS.horn.damage, area: TRICERATOPS_ATTACKS.landing.damage }),
   say: f({

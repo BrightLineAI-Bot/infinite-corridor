@@ -176,7 +176,7 @@ test('the rider cut: she is drawn only above the rim (Standard View), the near r
   for (const b of FORGED_MOUNT_IDS) {
     const R = (FORGE_MOUNTS as any)[b].rider, seat = MOUNT_BEASTS[b].seat;
     // her feet are down inside it, the cut a little over them: her lower half hidden, her upper body (the Keel) or head and shoulders (the Hodback) shown
-    assert.ok(seat < R.clip && R.clip - seat <= .35, `${b}: the cut ${R.clip} over her feet at ${seat}`); assert.ok(R.card <= R.clip && R.card > seat, `${b}: the card's cut`);
+    assert.ok(seat < R.clip && R.clip - seat <= .35, `${b}: the cut ${R.clip} over her feet at ${seat}`); assert.ok(R.card <= (R.rim ?? R.hatch) + 1e-9 && R.card > seat, `${b}: the card's cut, never over the rim or hatch`); // (2026-12-29 beetle pass: the Hodback's card cut raised to its hatch top)
     assert.equal(forgeRiderCut(b), R.clip); assert.equal(forgeRiderCut(b, true), R.card);
     const { ops, ctx } = recorder(); const seatInfo = drawMount(ctx, { id: 'x', beast: b }, p, s, 0, 0, true);
     assert.ok(ops.length > 20, 'the body drawn under her'); assert.equal(seatInfo.up, seat * s);
@@ -191,8 +191,9 @@ test('the rider cut: she is drawn only above the rim (Standard View), the near r
   }
   assert.deepEqual([...FORGE_RIDER_ORDER.littleKeel.front], ['lip', 'merlonsFront']); assert.deepEqual([...FORGE_RIDER_ORDER.hodback.front], ['hatchFront']);
   // renderer.ts clips the rider at the cut and restores after her (both views paint her through it)
-  const src = readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8'), a = src.indexOf('const riderCut = seatInfo && Number.isFinite(seatInfo.clip)'), b2 = src.indexOf('if (riderCut) ctx.restore();'), front = src.indexOf('if (seatInfo) drawMountFront(ctx);');
-  assert.ok(a > 0 && b2 > a && front > b2, 'cut, her, restore, then the front');
+  const src = readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8'), a = src.indexOf('const riderCut = seatInfo && Number.isFinite(seatInfo.clip)'), b2 = src.indexOf('if (riderCut && !cardCut) ctx.restore();'), front = src.indexOf('if (seatInfo) drawMountFront(ctx);'), early = src.indexOf('const cardCutEarly'), late = src.indexOf('if (cardCut) ctx.restore(); if (seatInfo) drawMountFront(ctx);');
+  assert.ok(a > 0 && b2 > a && front > b2, 'cut, her, restore, then the front'); // (2026-12-29 beetle pass: the Close View card's cut opens earlier and holds through her gear, edited deliberately)
+  assert.ok(early > 0 && early < a && late > b2, 'the Close View card: cut before her back gear, restored just before the front');
   assert.match(src.slice(a, a + 300), /ctx\.clip\(\)/);
 });
 
@@ -279,4 +280,45 @@ test('each move\'s Close View pose and effect: the Lob\'s rear back, recoil and 
   // each effect is a registered model that writes
   const out = new Float32Array(4096 * 9);
   for (const kind of ['forgeFlash', 'forgeFlame', 'forgeGlow', 'forgeDust', 'hodback', 'littleKeel']) { const n = writeCloseViewModel(out, 0, { ...fx[0], kind, x: 1, y: 1, z: 0, on: true }); assert.ok(n > 0, `${kind} writes`); }
+});
+
+// ------------------------------------------------------------------------------------------------ the Hodback as a beetle (Tim, 2026-12-29: "it should clearly read as a beetle... the wings should extend and flap")
+import { HODBACK_WINGS, FORGE_MOUNT_MODELS as MODELS } from '../src/forge-mounts-view.ts';
+import { HERO_SEAT } from '../src/close-view-hero.ts';
+test('the beetle\'s anatomy in Close View: six legs on the tripod gait, the antennae and mandibles moving, a dome; the open model and three wing frames within budget', () => {
+  for (const kind of ['hodback', 'hodbackOpen']) {
+    const legs = (MODELS as any)[kind].filter((p: any) => Math.abs(p.swing) === 1); assert.equal(legs.length, 6, `${kind}: six legs`);
+    const side = (p: any) => Math.sign(p.mesh[1] + p.mesh[10] + p.mesh[19]), fore = (p: any) => p.px;
+    const tri = legs.filter((p: any) => p.swing === 1).map((p: any) => `${side(p) > 0 ? 'L' : 'R'}${fore(p) > .1 ? 'f' : fore(p) < -.1 ? 'r' : 'm'}`).sort();
+    assert.deepEqual(tri, ['Lf', 'Lr', 'Rm'], `${kind}: one tripod swings together (front and rear of one side, the middle of the other)`);
+    assert.ok((MODELS as any)[kind].some((p: any) => p.swing === 4) && (MODELS as any)[kind].some((p: any) => p.swing === 5), 'two antennae sway');
+    assert.ok((MODELS as any)[kind].filter((p: any) => p.swing === 8).length === 2, 'two mandibles twitch');
+    assert.ok(TRI[kind] <= 256);
+  }
+  assert.ok(TRI.hodbackLo < TRI.hodback * .6);
+  for (let i = 0; i < 3; i++) { assert.ok(TRI[`hodbackWing${i}`] > 0 && TRI[`hodbackWing${i}`] <= 32); assert.equal(modelTriangleCount(`hodbackWing${i}`), TRI[`hodbackWing${i}`]); }
+  const zs = (k: string) => { let hi = -9; for (const p of (MODELS as any)[k]) for (let i = 2; i < p.mesh.length; i += 9) hi = Math.max(hi, p.mesh[i] + p.pz); return hi; };
+  assert.ok(zs('hodbackWing0') > zs('hodbackWing2'), 'the flap\'s frames go from up to down');
+});
+
+test('the wings: open and flapping in the air, folded on the ground, a still spread under reduced motion, nothing allocated', () => {
+  const k: any = frameRec(), fx = [...fxRecs(), fxRecs()[0]], refs = [...fx]; const air = (o: any = {}) => inp({ fly: true, ...o }), ground = (o: any = {}) => inp({ fly: false, ...o });
+  forgeMountFrame(k, fx, ground()); assert.equal(k.open, false); assert.equal(fx[2].on, false, 'folded on the ground');
+  const seen = new Set<string>(); for (let i = 0; i < 30; i++) { forgeMountFrame(k, fx, air()); if (fx[2].on) seen.add(fx[2].kind); }
+  assert.equal(k.open, true, 'the elytra part in the air'); assert.equal(fx[2].on, true); assert.ok(seen.size === 3, `every frame of the flap (${[...seen]})`);
+  assert.ok(fx[2].alpha < 1, 'translucent'); for (let i = 0; i < 30; i++) forgeMountFrame(k, fx, ground()); assert.equal(k.open, false, 'folded again on landing'); assert.equal(fx[2].on, false);
+  const q: any = frameRec(); const kinds = new Set<string>(), alphas = new Set<number>(); for (let i = 0; i < 40; i++) { forgeMountFrame(q, fx, air({ reduce: true })); if (fx[2].on) { kinds.add(fx[2].kind); alphas.add(fx[2].alpha); } }
+  assert.deepEqual([...kinds], [`hodbackWing${HODBACK_WINGS.still}`], 'reduced motion: one still spread'); assert.equal(alphas.size, 1, 'no flicker');
+  fx.forEach((f, i) => assert.equal(f, refs[i], 'the same records, reused'));
+  const keel: any = frameRec(); forgeMountFrame(keel, fx, inp({ beast: 'littleKeel', size: 1, fly: true })); assert.equal(keel.open, false, 'the Keel has no wings');
+  const src = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8'); assert.match(src, /F\.fly = j >= 0 \|\| !!g\.fall/); assert.match(src, /if \(k\.open && kind === 'hodback'\) k\.kind = 'hodbackOpen'/);
+});
+
+test('the Close View hero sits down in a forged mount: seated (tucked), her hips at FORGE_MOUNTS rider.hip, riding its bob, not walking', () => {
+  assert.ok(HERO_SEAT.tuck && HERO_SEAT.tuck.up < HERO_SEAT.up, 'her legs hang under her, not out in front');
+  for (const b of FORGED_MOUNT_IDS) { const R = (FORGE_MOUNTS as any)[b].rider; assert.ok(R.hip > 0 && R.hip < (R.rim ?? R.hatch), `${b}: her hips down inside it`); }
+  const src = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8');
+  assert.match(src, /if \(fr > 0\) \{ input\.liftZ \+= fr \+ MOUNT_DRAW\.forgeBob; input\.seat = 1; \} input\.seatTuck = fr > 0;/);
+  assert.match(src, /closeViewStriding\(g\) \|\| forgeHeroHip\(g\) > 0 \/\* the rig or the mount walks for her \*\/ \? 0/);
+  assert.ok((FORGE_MOUNTS.hodback as any).rider.wall >= .34, 'the hatch wide enough for her shoulders and arms');
 });
