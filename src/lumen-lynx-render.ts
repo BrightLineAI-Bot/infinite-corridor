@@ -22,129 +22,225 @@ const ramp = (rgb) => Object.freeze(Array.from({ length: 11 }, (_, i) => `rgba($
 const DANGER = ramp("255,92,190"), EDGE = "rgba(48,8,40,.55)", VIO = ramp("170,120,255"), WHITE = ramp("246,244,255"), DIRT = ramp("70,58,52"), GLOW = ramp("230,214,255");
 const rp = (R, k) => R[Math.max(0, Math.min(10, Math.round(k * 10)))];
 const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
-const BODY_P = Object.freeze({ white: A.white, shade: A.shade, deep: A.deep, outline: A.outline, violet: A.violet, violetDeep: A.violetDeep, violetLit: A.violetLit, img: false });
-const IMG_P = Object.freeze({ white: A.img, shade: A.imgDeep, deep: A.imgDeep, outline: A.imgDeep, violet: A.imgLit, violetDeep: A.imgDeep, violetLit: A.imgLit, img: true });
+// Palettes: the body (a cool white, its shading ramp toward a lilac grey, one light from the upper left) and an afterimage (the same
+// shape in translucent violet).
+const BODY_P = Object.freeze({ white: A.white, shade: A.shade, deep: A.deep, outline: A.outline, violet: A.violet, violetDeep: A.violetDeep, violetLit: A.violetLit, far: "#d3cfe0", belly: "#dcd7ea", img: false });
+const IMG_P = Object.freeze({ white: A.img, shade: A.imgDeep, deep: A.imgDeep, outline: A.imgDeep, violet: A.imgLit, violetDeep: A.imgDeep, violetLit: A.imgLit, far: A.imgDeep, belly: A.imgDeep, img: true });
 
-// ---------------------------------------------------------------- the body (side view; lx forward, ly up, in tiles)
+// ---------------------------------------------------------------- the body (side view; lx forward, ly up, in tiles at LYNX_VIEW.scale)
+// One creature, not parts: every piece is laid twice, first all the outlines (thick, dark), then all the fills in draw order (far legs,
+// tail, frill, body, mane, near legs, head details), so a fill covers the outline wherever two pieces overlap and only the silhouette's
+// outer edge is drawn: the legs root into the body through their thigh and shoulder masses, the frill grows out from under the skull,
+// the mane rides the spine's own line and the tail flows out of the haunch. Its topline is one sampled curve (TOP) that the body's
+// outline, the mane's base and the frill's root all follow. Shading: one light (upper left), a belly and flank shade clipped to the body.
 let CX = 0, CY = 0, DX = 1, SC = 1;
 const px = (lx) => CX + DX * lx * SC, py = (ly) => CY - ly * SC;
-function blob(ctx, lx, ly, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(px(lx), py(ly), rx * SC, ry * SC, rot * DX, 0, TAU); }
-// One leg: hip, knee, paw (tiles); `w` its width at the hip; white claws at the paw.
-function leg(ctx, hx, hy, kx, ky, fx, fy, w, P) {
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.strokeStyle = P.outline; ctx.lineWidth = (w + .06) * SC; ctx.beginPath(); ctx.moveTo(px(hx), py(hy)); ctx.lineTo(px(kx), py(ky)); ctx.lineTo(px(fx), py(fy)); ctx.stroke();
-  ctx.strokeStyle = P.white; ctx.lineWidth = w * SC; ctx.stroke();
-  ctx.strokeStyle = P.shade; ctx.lineWidth = w * .35 * SC; ctx.beginPath(); ctx.moveTo(px(kx), py(ky)); ctx.lineTo(px(fx), py(fy)); ctx.stroke();
-  ctx.fillStyle = P.white; blob(ctx, fx + .06, fy + .03, .13, .07); ctx.fill();
-  if (!P.img) { ctx.strokeStyle = A.claw; ctx.lineWidth = Math.max(1, .025 * SC); for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(px(fx + .1 + i * .03), py(fy + .02)); ctx.lineTo(px(fx + .2 + i * .03), py(fy - .03)); ctx.stroke(); } }
-}
-// A pose for one frame (a few numbers, reused).
-const POSE = { crouch: 0, lift: 0, head: 0, jaw: 0, rake: 0, bristle: 0, glow: 0, eyes: 0, stride: 0, tail: 0, roar: 0 };
+function blob(ctx, lx, ly, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(px(lx), py(ly), Math.max(.1, rx * SC), Math.max(.1, ry * SC), rot * DX, 0, TAU); }
+// The pose for one frame (numbers, reused; nothing allocated).
+const POSE = { crouch: 0, head: 0, jaw: 0, rake: 0, bristle: 0, glow: 0, eyes: 0, stride: 0, moving: 0, sway: 0, bob: 0, t: 0, tuck: 0, pitch: 0 };
 function poseOf(e, t, quiet) {
-  const act = e.lnxAct || "prowl", k = clamp01(Number(e.lnxK) || 0);
-  POSE.crouch = act === "crouch" || act === "dig" ? .22 : act === "rake" ? .08 : act === "quills" ? .1 : 0;
-  POSE.lift = Math.max(0, Number(e.lnxAir) || 0); POSE.head = act === "roar" ? .35 : act === "breath" || act === "gaze" ? .08 : act === "dig" ? -.3 : 0;
-  POSE.jaw = act === "breath" ? .2 + .3 * clamp01(Number(e.lnxMouth) || 0) : act === "roar" ? .45 : act === "rake" ? .15 : 0;
-  POSE.rake = act === "rake" || act === "erupt" ? Math.sin(Math.min(1, k * 1.2) * Math.PI) : 0; POSE.bristle = act === "quills" ? .5 + .5 * k : 0;
-  POSE.glow = clamp01(Number(e.lnxGlow) || 0); POSE.eyes = clamp01(Number(e.lnxEyes) || 0);
-  const moving = act === "prowl" || act === "dash" || act === "roar"; POSE.stride = quiet ? 0 : (Number(e.lnxGait) || 0) * 2.4; POSE.tail = quiet ? 0 : Math.sin(t * 2.2) * (moving ? .12 : .06);
-  if (!moving) POSE.stride = 0; return POSE;
+  const act = e.lnxAct || "prowl", k = clamp01(Number(e.lnxK) || 0), air = Math.max(0, Number(e.lnxAir) || 0), Q = POSE;
+  Q.crouch = act === "crouch" ? .2 : act === "dig" ? .24 : act === "quills" ? .1 + .06 * k : act === "rake" ? .06 : act === "roar" ? -.04 : 0;
+  Q.head = act === "roar" ? .3 : act === "breath" ? .05 - .1 * clamp01(Number(e.lnxMouth) || 0) : act === "gaze" ? .08 : act === "dig" ? -.34 : act === "crouch" ? -.1 : 0;
+  Q.jaw = act === "breath" ? .15 + .55 * clamp01(Number(e.lnxMouth) || 0) : act === "roar" ? .7 : act === "rake" || act === "erupt" ? .3 : 0;
+  Q.rake = act === "rake" || act === "erupt" ? Math.sin(Math.min(1, k * 1.2) * Math.PI) : 0; Q.bristle = act === "quills" ? .4 + .6 * k : act === "roar" ? .5 : 0;
+  Q.glow = clamp01(Number(e.lnxGlow) || 0); Q.eyes = clamp01(Number(e.lnxEyes) || 0);
+  Q.moving = act === "prowl" || act === "dash" || act === "roar" ? 1 : 0; Q.stride = quiet || !Q.moving ? 0 : (Number(e.lnxGait) || 0) * 2.4;
+  Q.tuck = air > .3 || act === "pounce" ? clamp01(air / 1.2) : 0; Q.pitch = act === "rise" ? .5 : act === "land" ? -.35 : act === "dig" ? -.3 : 0;
+  Q.t = quiet ? 0 : t; Q.sway = quiet ? 0 : Math.sin(t * 2.1) * (Q.moving ? .1 : .05); // the tail's and the mane's lagging sway
+  Q.bob = Q.moving && !quiet ? Math.abs(Math.sin(Q.stride)) * .035 : 0; return Q;
 }
-// The whole beast, from its rump to its nose. `alpha` already set on ctx.
+// The topline (rump to skull) as TOPN points, sampled each draw into TOP (x, y pairs); `b` the body's height factor, `h` the head's lift.
+const TOPN = 13, TOP = new Float64Array(TOPN * 2), TOPK = Object.freeze([[-1.15, 1.06], [-.72, 1.15], [-.2, 1.08], [.3, 1.14], [.58, 1.24], [.8, 1.36], [1.0, 1.5]]);
+function topline(b, h) {
+  for (let i = 0; i < TOPN; i++) { const u = i / (TOPN - 1) * (TOPK.length - 1), j = Math.min(TOPK.length - 2, Math.floor(u)), f = u - j, s = f * f * (3 - 2 * f), a = TOPK[j], c = TOPK[j + 1];
+    const neck = clamp01((a[0] + (c[0] - a[0]) * s - .45) / .55); TOP[i * 2] = a[0] + (c[0] - a[0]) * s; TOP[i * 2 + 1] = (a[1] + (c[1] - a[1]) * s) * b + h * neck * neck; }
+}
+// The body's silhouette (rump, back, neck crest, skull, snout, jaw, throat, chest, belly, haunch) as one path.
+function bodyPath(ctx, Q) {
+  const b = 1 - Q.crouch, h = Q.head + Q.bob * -.6; ctx.beginPath(); ctx.moveTo(px(-1.28), py(.86 * b));
+  ctx.quadraticCurveTo(px(-1.33), py(1.02 * b), px(TOP[0]), py(TOP[1]));
+  for (let i = 1; i < TOPN; i++) ctx.lineTo(px(TOP[i * 2]), py(TOP[i * 2 + 1]));
+  // the skull: a broad wedge, forehead to a long snout; the jaw line back to the throat
+  ctx.quadraticCurveTo(px(1.2), py(1.64 + h), px(1.44), py(1.52 + h)); ctx.quadraticCurveTo(px(1.66), py(1.42 + h), px(1.9), py(1.27 + h));
+  ctx.quadraticCurveTo(px(1.95), py(1.19 + h), px(1.84), py(1.16 + h)); ctx.lineTo(px(1.32), py(1.14 + h));
+  ctx.quadraticCurveTo(px(1.08), py(1.1 + h * .8), px(.98), py(.98 * b + h * .4)); // the throat
+  ctx.quadraticCurveTo(px(.9), py(.72 * b), px(.7), py(.66 * b)); // the chest
+  ctx.quadraticCurveTo(px(.35), py(.58 * b), px(-.05), py(.68 * b)); ctx.quadraticCurveTo(px(-.4), py(.76 * b), px(-.62), py(.72 * b)); // a tucked waist
+  ctx.quadraticCurveTo(px(-1.05), py(.64 * b), px(-1.28), py(.86 * b)); ctx.closePath();
+}
+// A tapered limb as one filled path: three joints (x, y) with widths; `paw` a rounded foot at the end.
+function limbPath(ctx, ax, ay, bx, by, cx, cy, dx, dy, wa, wb, wc) {
+  const n = (x0, y0, x1, y1) => { const vx = x1 - x0, vy = y1 - y0, m = Math.sqrt(vx * vx + vy * vy) || 1; LN.x = -vy / m; LN.y = vx / m; return LN; };
+  let N = n(ax, ay, bx, by); const a1x = ax + N.x * wa, a1y = ay + N.y * wa, a2x = ax - N.x * wa, a2y = ay - N.y * wa;
+  N = n(ax, ay, cx, cy); const b1x = bx + N.x * wb, b1y = by + N.y * wb, b2x = bx - N.x * wb, b2y = by - N.y * wb;
+  N = n(bx, by, dx, dy); const c1x = cx + N.x * wc, c1y = cy + N.y * wc, c2x = cx - N.x * wc, c2y = cy - N.y * wc;
+  ctx.beginPath(); ctx.moveTo(px(a1x), py(a1y)); ctx.quadraticCurveTo(px(b1x), py(b1y), px((b1x + c1x) / 2), py((b1y + c1y) / 2)); ctx.lineTo(px(c1x), py(c1y));
+  ctx.quadraticCurveTo(px(dx + .1), py(dy + .1), px(dx + .14), py(dy)); ctx.lineTo(px(dx - .1), py(dy)); // the paw, flat on the ground, toes forward
+  ctx.lineTo(px(c2x), py(c2y)); ctx.quadraticCurveTo(px(b2x), py(b2y), px(a2x), py(a2y)); ctx.closePath();
+}
+const LN = { x: 0, y: 0 };
+// The legs' joints this frame: [hipX, hipY, kneeX, kneeY, lowX, lowY, pawX, pawY] for far hind, far fore, near hind, near fore.
+const LEGJ = new Float64Array(32);
+function legJoints(Q) {
+  const b = 1 - Q.crouch, tk = Q.tuck;
+  for (let k = 0; k < 4; k++) { const fore = k % 2 === 1, near = k >= 2, ph = Q.stride + (k === 0 || k === 3 ? Math.PI : 0), sw = Math.sin(ph) * .3 * Q.moving, up = Math.max(0, Math.cos(ph)) * .13 * Q.moving, o = k * 8;
+    const hx = fore ? .6 : -.86, hy = (fore ? 1.0 : .98) * b; let pxx = hx + (fore ? .08 : .04) + sw, pyy = up, rk = near && fore ? Q.rake : 0;
+    pxx += rk * .7; pyy += rk * .5; if (tk > 0) { pxx = hx + (fore ? .45 : -.5) * tk + (1 - tk) * (pxx - hx); pyy = (1 - tk) * pyy + tk * (hy - .45); }
+    const kx = fore ? hx + .02 + (pxx - hx) * .35 - .05 : hx + .2 + (pxx - hx) * .4, ky = hy - (hy - pyy) * .42, lx = fore ? pxx - .03 : pxx - .16 - .1 * (1 - tk), ly = pyy + (hy - pyy) * .22;
+    LEGJ[o] = hx; LEGJ[o + 1] = hy; LEGJ[o + 2] = kx; LEGJ[o + 3] = ky; LEGJ[o + 4] = lx; LEGJ[o + 5] = ly; LEGJ[o + 6] = pxx; LEGJ[o + 7] = pyy; }
+}
+const legPath = (ctx, k) => { const o = k * 8, fore = k % 2 === 1; limbPath(ctx, LEGJ[o], LEGJ[o + 1], LEGJ[o + 2], LEGJ[o + 3], LEGJ[o + 4], LEGJ[o + 5], LEGJ[o + 6], LEGJ[o + 7], fore ? .24 : .3, fore ? .12 : .14, .085); };
+// The tail: a centreline (TAIL, TAILN points) out of the haunch, an S that rises to the flourish; its tapered outline.
+const TAILN = 12, TAIL = new Float64Array(TAILN * 2);
+function tailLine(Q) {
+  const b = 1 - Q.crouch, sw = Q.sway, x0 = -1.12, y0 = 1.0 * b, c1x = -1.85, c1y = .74 * b + sw * .3, c2x = -2.45, c2y = 1.5 + sw, x3 = -2.12 + sw * .4, y3 = 2.08 + sw * .6 - Q.tuck * .3;
+  for (let i = 0; i < TAILN; i++) { const u = i / (TAILN - 1), a = 1 - u; TAIL[i * 2] = a * a * a * x0 + 3 * a * a * u * c1x + 3 * a * u * u * c2x + u * u * u * x3; TAIL[i * 2 + 1] = a * a * a * y0 + 3 * a * a * u * c1y + 3 * a * u * u * c2y + u * u * u * y3; }
+}
+function tailPath(ctx, from = 0) {
+  const w = (i) => .19 - .13 * i / (TAILN - 1); ctx.beginPath();
+  for (let side = 0; side < 2; side++) for (let j = 0; j < TAILN - from; j++) { const i = side ? TAILN - 1 - j : from + j, i0 = Math.max(0, i - 1), i1 = Math.min(TAILN - 1, i + 1), vx = TAIL[i1 * 2] - TAIL[i0 * 2], vy = TAIL[i1 * 2 + 1] - TAIL[i0 * 2 + 1], m = Math.sqrt(vx * vx + vy * vy) || 1, sg = side ? -1 : 1;
+    const x = TAIL[i * 2] - vy / m * w(i) * sg, y = TAIL[i * 2 + 1] + vx / m * w(i) * sg; if (side === 0 && j === 0) ctx.moveTo(px(x), py(y)); else ctx.lineTo(px(x), py(y)); }
+  ctx.closePath();
+}
+// The flourish: a fan of fur-tipped quills out of the tail's end, following the tail's last direction.
+function flourish(ctx, P, Q, fill) {
+  const i = TAILN - 1, ex = TAIL[i * 2], ey = TAIL[i * 2 + 1], dx = ex - TAIL[(i - 2) * 2], dy = ey - TAIL[(i - 2) * 2 + 1], base = Math.atan2(dy, dx);
+  for (let f = 0; f < 7; f++) { const a = base + (f / 6 - .5) * 2.2 + (Q.t ? .06 * Math.sin(Q.t * 3 + f) : 0), L = .36 + .1 * (f % 2), tx = ex + Math.cos(a) * L, ty = ey + Math.sin(a) * L, nx = -Math.sin(a) * .07, ny = Math.cos(a) * .07;
+    ctx.beginPath(); ctx.moveTo(px(ex - nx), py(ey - ny)); ctx.quadraticCurveTo(px(ex + Math.cos(a) * L * .5 + nx * 1.6), py(ey + Math.sin(a) * L * .5 + ny * 1.6), px(tx), py(ty));
+    ctx.quadraticCurveTo(px(ex + Math.cos(a) * L * .5 - nx * .4), py(ey + Math.sin(a) * L * .5 - ny * .4), px(ex + nx), py(ey + ny)); ctx.closePath();
+    if (fill) { ctx.fillStyle = f % 2 ? P.violet : P.violetDeep; ctx.fill(); } else ctx.stroke(); }
+}
+// The frill: a flat fan swept back from the back of the skull, four pointed rays with scalloped webs between them, violet toward its rim
+// and white at its root (`inner`: the white root fan, `inner` of the way out). FR holds the root and the ray tips for its ribs.
+function frillPath(ctx, Q, inner) {
+  const h = Q.head + Q.bob * -.6, rx = 1.24, ry = 1.47 + h, sp = 1 + Q.bristle * .2, k = inner || 1;
+  ctx.beginPath(); ctx.moveTo(px(rx + .08), py(ry - .1));
+  for (let r = 0; r < 4; r++) { const a = 3.08 - r * .34 + (Q.t ? .03 * Math.sin(Q.t * 2.4 - r) : 0), L = (.66 + .07 * (r === 1 || r === 2 ? 1 : 0)) * sp * k, tx = rx + Math.cos(a) * L, ty = ry + Math.sin(a) * L;
+    if (r) { const pa = a + .21, pl = L * .7; ctx.quadraticCurveTo(px(rx + Math.cos(pa) * pl), py(ry + Math.sin(pa) * pl), px(tx), py(ty)); } else ctx.lineTo(px(tx), py(ty));
+    if (!inner) { FR[2 + r * 2] = tx; FR[3 + r * 2] = ty; } }
+  ctx.lineTo(px(rx + .1), py(ry + .08)); ctx.closePath(); if (!inner) { FR[0] = rx; FR[1] = ry; }
+}
+const FR = new Float64Array(10);
+// The mane: a strip of soft violet tufts riding the topline from the nape to the rump, each tuft leaning back; drawn on the spine.
+function manePath(ctx, Q, lift) {
+  const n = TOPN - 2; ctx.beginPath(); ctx.moveTo(px(TOP[(n) * 2] + .05), py(TOP[n * 2 + 1] - .06));
+  for (let i = n; i >= 1; i--) { const x = TOP[i * 2], y = TOP[i * 2 + 1], u = i / n, hgt = (.1 + .16 * u) * (1 + Q.bristle * .6) * lift, wv = Q.t ? .03 * Math.sin(Q.t * 3.2 - i * .7) + Q.sway * .1 * (1 - u) : 0;
+    const nx = TOP[(i - 1) * 2], ny = TOP[(i - 1) * 2 + 1]; ctx.quadraticCurveTo(px(x - .05 + wv), py(y + hgt * 1.1), px((x + nx) / 2 - .06 + wv), py((y + ny) / 2 + hgt * .45)); }
+  ctx.lineTo(px(TOP[2] - .05), py(TOP[3] - .04));
+  for (let i = 1; i <= n; i++) ctx.lineTo(px(TOP[i * 2]), py(TOP[i * 2 + 1] - .07)); ctx.closePath();
+}
 function drawBody(ctx, P, Q, t, quiet) {
-  const c = Q.crouch, by = 1 - c, sw = Q.stride;
-  // shadow is drawn by the caller; far legs first, darker
-  const fl = (ph) => Math.sin(sw + ph) * .28, up = (ph) => Math.max(0, Math.cos(sw + ph)) * .12;
-  ctx.globalAlpha *= .85; leg(ctx, -.85, .78 * by, -.95 + fl(Math.PI) * .6, .42 * by, -.9 + fl(Math.PI), up(Math.PI), .15, P === BODY_P ? DIM : P); leg(ctx, .55, .8 * by, .62 + fl(0) * .5, .42, .58 + fl(0) + Q.rake * .2, up(0), .13, P === BODY_P ? DIM : P); ctx.globalAlpha /= .85;
-  // the tail: a long S rising behind, banded violet toward its fan of quills
-  const tw = Q.tail; ctx.lineCap = "round";
-  const tx0 = -1.05, ty0 = .9 * by, tx1 = -1.9, ty1 = .75 * by + tw, tx2 = -2.3, ty2 = 1.5 + tw * 2, tx3 = -2.05, ty3 = 2 + tw * 1.5;
-  ctx.strokeStyle = P.outline; ctx.lineWidth = .2 * SC; ctx.beginPath(); ctx.moveTo(px(tx0), py(ty0)); ctx.bezierCurveTo(px(tx1), py(ty1), px(tx2), py(ty2), px(tx3), py(ty3)); ctx.stroke();
-  ctx.strokeStyle = P.white; ctx.lineWidth = .14 * SC; ctx.stroke();
-  ctx.strokeStyle = P.violet; ctx.lineWidth = .15 * SC; ctx.beginPath(); ctx.moveTo(px(-2.22), py(1.25 + tw * 1.6)); ctx.bezierCurveTo(px(-2.32), py(1.6 + tw * 2), px(-2.25), py(1.85 + tw * 1.8), px(tx3), py(ty3)); ctx.stroke();
-  // its fan of quills: soft violet tufts round the tip
-  for (let i = 0; i < 6; i++) { const a = -.4 + i * .3 + tw, x = tx3 + Math.cos(Math.PI / 2 + a * DX) * .3 * DX, y = ty3 + Math.sin(Math.PI / 2 + a) * .32; ctx.fillStyle = i % 2 ? P.violet : P.violetDeep; ctx.beginPath(); ctx.moveTo(px(tx3 - .06), py(ty3)); ctx.quadraticCurveTo(px((tx3 + x) / 2 + .06), py((ty3 + y) / 2 + .06), px(x), py(y)); ctx.quadraticCurveTo(px((tx3 + x) / 2 - .06), py((ty3 + y) / 2 - .02), px(tx3 + .06), py(ty3)); ctx.fill(); }
-  // the trunk: a lean cat's body, deep chest, tucked waist, round haunch
-  ctx.fillStyle = P.outline; ctx.beginPath(); ctx.moveTo(px(-1.2), py(.82 * by)); ctx.quadraticCurveTo(px(-1.15), py(1.12 * by), px(-.75), py(1.08 * by)); ctx.quadraticCurveTo(px(-.1), py(.98 * by), px(.55), py(1.14 * by)); ctx.quadraticCurveTo(px(.95), py(1.12 * by), px(.92), py(.72 * by));
-  ctx.quadraticCurveTo(px(.7), py(.42 * by), px(.25), py(.55 * by)); ctx.quadraticCurveTo(px(-.3), py(.6 * by), px(-.75), py(.5 * by)); ctx.quadraticCurveTo(px(-1.25), py(.5 * by), px(-1.2), py(.82 * by)); ctx.closePath(); ctx.fill();
-  ctx.save(); ctx.translate(px(0), py(.8 * by)); ctx.scale(.94, .9); ctx.translate(-px(0), -py(.8 * by)); ctx.fillStyle = P.white; ctx.fill(); ctx.restore();
-  ctx.fillStyle = P.shade; blob(ctx, -.2, .62 * by, .7, .1); ctx.fill(); // its underside in shade
-  if (!P.img) { ctx.fillStyle = A.pearl; for (let i = 0; i < 7; i++) { blob(ctx, -.7 + i * .2, .78 * by + (i % 2) * .05, .07, .045); ctx.fill(); } } // pearl scale along the flank
-  // the haunch and the shoulder masses
-  ctx.fillStyle = P.white; blob(ctx, -.82, .86 * by, .34, .3); ctx.fill(); blob(ctx, .55, .9 * by, .3, .27); ctx.fill();
-  ctx.strokeStyle = P.shade; ctx.lineWidth = Math.max(1, .03 * SC); blob(ctx, -.82, .86 * by, .34, .3); ctx.stroke();
-  // star-freckles across the shoulder (they light before the quills)
-  for (let i = 0; i < 5; i++) { const fx = .35 + (i % 3) * .14, fy = (.92 + (i >> 1) * .08) * by, g = Q.glow; ctx.fillStyle = g > .05 ? rp(GLOW, .5 + .5 * g) : P.violetLit; ctx.beginPath(); ctx.arc(px(fx), py(fy), (.035 + .04 * g) * SC, 0, TAU); ctx.fill();
-    if (g > .05) { ctx.fillStyle = rp(VIO, .35 * g); ctx.beginPath(); ctx.arc(px(fx), py(fy), (.1 + .12 * g) * SC, 0, TAU); ctx.fill(); } }
-  // the near legs
-  leg(ctx, -.8, .8 * by, -.68 + fl(0) * .6, .42 * by, -.7 + fl(0), up(0), .17, P);
-  const rk = Q.rake; leg(ctx, .62, .82 * by, .78 + fl(Math.PI) * .5 + rk * .35, .45 + rk * .3, .74 + fl(Math.PI) + rk * .7, up(Math.PI) + rk * .45, .15, P);
-  // the neck and the mane: soft rounded violet tufts from the nape down the spine
-  const hx = .98, hy = (1.25 + Q.head) * by + Q.head * c;
-  ctx.fillStyle = P.white; ctx.beginPath(); ctx.moveTo(px(.55), py(1.1 * by)); ctx.quadraticCurveTo(px(.9), py(hy + .1), px(hx + .2), py(hy)); ctx.lineTo(px(hx + .1), py(hy - .32)); ctx.quadraticCurveTo(px(.85), py(.8 * by), px(.7), py(.72 * by)); ctx.closePath(); ctx.fill();
-  for (let i = 0; i < 9; i++) { const u = i / 8, x = .95 - u * 2.05, y = (1.12 - .1 * Math.sin(u * Math.PI)) * by + (i === 0 ? hy - 1.12 * by - .05 : 0) * (1 - u), h = (.22 - .1 * u) * (1 + Q.bristle * .5), wv = quiet ? 0 : .03 * Math.sin(t * 3 + i);
-    ctx.fillStyle = i % 2 ? P.violet : P.violetDeep; ctx.beginPath(); ctx.moveTo(px(x + .12), py(y - .02)); ctx.quadraticCurveTo(px(x + .05 + wv), py(y + h * 1.1), px(x - .08 + wv), py(y + h)); ctx.quadraticCurveTo(px(x - .1), py(y + h * .4), px(x - .14), py(y - .02)); ctx.fill(); }
-  // the head: a wedge, the skull sweeping back into a flat frill, white to a violet rim
-  const sx = hx + .05, sy = hy;
-  ctx.fillStyle = P.white; ctx.beginPath(); ctx.moveTo(px(sx - .1), py(sy + .12)); ctx.lineTo(px(sx - .62), py(sy + .52)); ctx.quadraticCurveTo(px(sx - .55), py(sy + .2), px(sx - .42), py(sy - .1)); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = P.violet; ctx.beginPath(); ctx.moveTo(px(sx - .5), py(sy + .42)); ctx.lineTo(px(sx - .62), py(sy + .52)); ctx.quadraticCurveTo(px(sx - .56), py(sy + .2), px(sx - .44), py(sy - .08)); ctx.lineTo(px(sx - .38), py(sy + .05)); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = P.violetLit; ctx.lineWidth = Math.max(1, .02 * SC); for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(px(sx - .12), py(sy + .06)); ctx.lineTo(px(sx - .5 + i * .02), py(sy + .38 - i * .18)); ctx.stroke(); } // ribs in the frill
-  // skull and snout (the jaw opens under it)
-  const j = Q.jaw;
-  ctx.fillStyle = P.outline; ctx.beginPath(); ctx.moveTo(px(sx - .2), py(sy + .2)); ctx.quadraticCurveTo(px(sx + .25), py(sy + .24), px(sx + .62), py(sy - .05)); ctx.lineTo(px(sx + .6), py(sy - .14)); ctx.quadraticCurveTo(px(sx + .2), py(sy - .2), px(sx - .2), py(sy - .22)); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = P.white; ctx.beginPath(); ctx.moveTo(px(sx - .17), py(sy + .17)); ctx.quadraticCurveTo(px(sx + .24), py(sy + .2), px(sx + .58), py(sy - .06)); ctx.lineTo(px(sx + .56), py(sy - .12)); ctx.quadraticCurveTo(px(sx + .2), py(sy - .17), px(sx - .17), py(sy - .19)); ctx.closePath(); ctx.fill();
-  // the lower jaw
-  ctx.fillStyle = j > .05 && !P.img ? A.mouth : P.shade; ctx.beginPath(); ctx.moveTo(px(sx - .1), py(sy - .16)); ctx.lineTo(px(sx + .52), py(sy - .14 - j * .3)); ctx.lineTo(px(sx + .45), py(sy - .24 - j * .32)); ctx.quadraticCurveTo(px(sx + .1), py(sy - .3 - j * .1), px(sx - .12), py(sy - .24)); ctx.closePath(); ctx.fill();
-  if (j > .05) { ctx.fillStyle = P.white; ctx.beginPath(); ctx.moveTo(px(sx - .1), py(sy - .24 - j * .02)); ctx.lineTo(px(sx + .45), py(sy - .24 - j * .32)); ctx.lineTo(px(sx + .43), py(sy - .3 - j * .32)); ctx.quadraticCurveTo(px(sx + .1), py(sy - .34 - j * .1), px(sx - .1), py(sy - .3)); ctx.closePath(); ctx.fill(); }
-  // the eye: violet, slit-pupilled; bright when it gazes
-  const ex = sx + .2, ey = sy + .04, eg = Q.eyes;
-  if (eg > .05) { ctx.fillStyle = rp(VIO, .45 * eg); ctx.beginPath(); ctx.arc(px(ex), py(ey), (.1 + .14 * eg) * SC, 0, TAU); ctx.fill(); }
-  ctx.fillStyle = eg > .05 ? A.glow : P.img ? P.violetLit : A.eye; blob(ctx, ex, ey, .075, .05, -.25); ctx.fill();
-  if (!P.img) { ctx.fillStyle = A.pupil; blob(ctx, ex + .015, ey, .014, .042); ctx.fill(); }
-  ctx.strokeStyle = P.deep; ctx.lineWidth = Math.max(1, .02 * SC); ctx.beginPath(); ctx.moveTo(px(sx + .5), py(sy - .02)); ctx.lineTo(px(sx + .56), py(sy - .03)); ctx.stroke(); // its nostril
+  const b = 1 - Q.crouch, h = Q.head + Q.bob * -.6; topline(b, h); legJoints(Q); tailLine(Q);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  // ---- the outline pass: every piece's edge, thick and dark (the fills below cover it wherever pieces overlap)
+  ctx.strokeStyle = P.outline; ctx.lineWidth = Math.max(2, .07 * SC);
+  legPath(ctx, 0); ctx.stroke(); legPath(ctx, 1); ctx.stroke(); tailPath(ctx); ctx.stroke(); flourish(ctx, P, Q, false); frillPath(ctx, Q, 0); ctx.stroke();
+  if (Q.jaw > .05) { jawPath(ctx, Q); ctx.stroke(); }
+  bodyPath(ctx, Q); ctx.stroke(); manePath(ctx, Q, 1); ctx.stroke(); legPath(ctx, 2); ctx.stroke(); legPath(ctx, 3); ctx.stroke();
+  // ---- the fills, back to front
+  ctx.fillStyle = P.far; legPath(ctx, 0); ctx.fill(); legPath(ctx, 1); ctx.fill(); // the far legs, in shade
+  ctx.fillStyle = P.white; tailPath(ctx); ctx.fill(); ctx.fillStyle = P.violet; tailPath(ctx, 7); ctx.fill(); // the tail, violet toward its end
+  if (!P.img) { ctx.fillStyle = P.violetDeep; tailPath(ctx, 9); ctx.fill(); }
+  flourish(ctx, P, Q, true);
+  ctx.fillStyle = P.violet; frillPath(ctx, Q, 0); ctx.fill(); ctx.fillStyle = P.white; frillPath(ctx, Q, .48); ctx.fill(); // the frill: violet out to its rim, white at its root
+  ctx.strokeStyle = P.violetLit; ctx.lineWidth = Math.max(1, .022 * SC); for (let r = 1; r <= 4; r++) { ctx.beginPath(); ctx.moveTo(px(FR[0]), py(FR[1])); ctx.lineTo(px(FR[r * 2]), py(FR[r * 2 + 1])); ctx.stroke(); }
+  if (Q.jaw > .05) { ctx.fillStyle = A.mouth; mouthPath(ctx, Q); ctx.fill(); ctx.fillStyle = P.belly; jawPath(ctx, Q); ctx.fill(); }
+  ctx.fillStyle = P.white; bodyPath(ctx, Q); ctx.fill();
+  // shading, clipped to the body: the belly and flank in the ramp's shade, a light along the back, pearl scale, the shoulder freckles
+  ctx.save(); bodyPath(ctx, Q); ctx.clip();
+  ctx.fillStyle = P.belly; blob(ctx, .05, .58 * b, 1.25, .2); ctx.fill(); blob(ctx, 1.2, 1.1 + h * .8, .35, .09); ctx.fill(); // belly, and the throat under the jaw
+  if (!P.img) { ctx.fillStyle = A.pearl; for (let i = 0; i < 8; i++) { blob(ctx, -.75 + i * .19, .86 * b + (i % 2) * .05, .065, .04); ctx.fill(); } }
+  ctx.strokeStyle = P.shade; ctx.lineWidth = Math.max(1, .035 * SC); ctx.beginPath(); ctx.arc(px(-.85), py(1.0 * b), .32 * SC, Math.PI * .55, Math.PI * 1.35); ctx.stroke(); // the haunch's curve
+  ctx.strokeStyle = P.shade; ctx.globalAlpha *= .6; ctx.lineWidth = .16 * SC; ctx.beginPath(); for (let i = 1; i < TOPN; i++) { const x = TOP[i * 2], y = TOP[i * 2 + 1] - .1; if (i === 1) ctx.moveTo(px(x), py(y)); else ctx.lineTo(px(x), py(y)); } ctx.stroke(); ctx.globalAlpha /= .6; // the mane's shadow on the back
+  ctx.restore();
+  for (let i = 0; i < 6; i++) { const fx = .3 + (i % 3) * .13, fy = (1.04 + (i >> 1) * .06) * b + (i % 2) * .03, g = Q.glow; if (g > .05) { ctx.fillStyle = rp(VIO, .3 * g); blob(ctx, fx, fy, .1 + .1 * g, .1 + .1 * g); ctx.fill(); }
+    ctx.fillStyle = g > .05 ? rp(GLOW, .6 + .4 * g) : P.violetLit; blob(ctx, fx, fy, .032 + .03 * g, .032 + .03 * g); ctx.fill(); } // the star-freckles (they light before the quills)
+  // the mane on the spine: deep violet, a lighter crest, its tips catching the freckles' light
+  ctx.fillStyle = P.violetDeep; manePath(ctx, Q, 1); ctx.fill(); ctx.fillStyle = P.violet; manePath(ctx, Q, .72); ctx.fill();
+  if (Q.glow > .05) { ctx.fillStyle = rp(GLOW, .45 * Q.glow); manePath(ctx, Q, .4); ctx.fill(); }
+  // the near legs: shoulder and thigh masses over the body, no seam
+  ctx.fillStyle = P.white; legPath(ctx, 2); ctx.fill(); legPath(ctx, 3); ctx.fill();
+  ctx.fillStyle = P.belly; for (let k = 2; k < 4; k++) { const o = k * 8; blob(ctx, (LEGJ[o + 4] + LEGJ[o + 6]) / 2 + .02, (LEGJ[o + 5] + LEGJ[o + 7]) / 2, .05, .1); ctx.fill(); }
+  if (!P.img) { ctx.strokeStyle = A.claw; ctx.lineWidth = Math.max(1, .028 * SC); for (let k = 0; k < 4; k++) { const o = k * 8; for (let c = 0; c < 3; c++) { const x = LEGJ[o + 6] + .1 + c * .035, y = LEGJ[o + 7]; ctx.beginPath(); ctx.moveTo(px(x), py(y + .03)); ctx.lineTo(px(x + .07), py(y - .02)); ctx.stroke(); } } }
+  // the head's details: a brow ridge, the slit eye (bright when it gazes), the nostril, the lip line
+  const ex = 1.5, ey = 1.39 + h, eg = Q.eyes;
+  if (eg > .05) { ctx.fillStyle = rp(VIO, .45 * eg); blob(ctx, ex, ey, .14 + .12 * eg, .14 + .12 * eg); ctx.fill(); }
+  ctx.strokeStyle = P.shade; ctx.lineWidth = Math.max(1, .03 * SC); ctx.beginPath(); ctx.moveTo(px(ex - .14), py(ey + .09)); ctx.quadraticCurveTo(px(ex), py(ey + .14), px(ex + .14), py(ey + .06)); ctx.stroke();
+  ctx.fillStyle = eg > .05 ? A.glow : P.img ? P.violetLit : A.eye; blob(ctx, ex, ey, .075, .048, -.2); ctx.fill();
+  if (!P.img) { ctx.fillStyle = A.pupil; blob(ctx, ex + .012, ey, .014, .04); ctx.fill(); }
+  ctx.strokeStyle = P.deep; ctx.lineWidth = Math.max(1, .022 * SC); ctx.beginPath(); ctx.moveTo(px(1.34), py(1.16 + h)); ctx.lineTo(px(1.82), py(1.18 + h)); ctx.stroke(); // the lip line
+  ctx.fillStyle = P.deep; blob(ctx, 1.84, 1.26 + h, .024, .017); ctx.fill();
 }
-const DIM = Object.freeze({ ...BODY_P, white: A.shade });
+// The lower jaw (hinged under the eye) and the mouth between it and the snout, when it opens.
+function jawPath(ctx, Q) { const h = Q.head + Q.bob * -.6, j = Q.jaw, hx = 1.24, hy = 1.15 + h, a = -.12 - j * .55, L = .6, tx = hx + Math.cos(a) * L, ty = hy + Math.sin(a) * L;
+  ctx.beginPath(); ctx.moveTo(px(hx - .05), py(hy + .02)); ctx.lineTo(px(tx), py(ty + .02)); ctx.quadraticCurveTo(px(tx + .03), py(ty - .05), px(tx - .05), py(ty - .07)); ctx.quadraticCurveTo(px(hx + .1), py(hy - .14 - j * .1), px(hx - .08), py(hy - .08)); ctx.closePath(); }
+function mouthPath(ctx, Q) { const h = Q.head + Q.bob * -.6, j = Q.jaw, hx = 1.24, hy = 1.15 + h, a = -.12 - j * .55, tx = hx + Math.cos(a) * .58, ty = hy + Math.sin(a) * .58;
+  ctx.beginPath(); ctx.moveTo(px(hx - .04), py(hy)); ctx.lineTo(px(1.86), py(1.17 + h)); ctx.lineTo(px(tx), py(ty + .03)); ctx.closePath(); }
+const DIM = BODY_P;
 
-// ---------------------------------------------------------------- the drill form (no turned body: a whirl with a streak behind)
-function drawDrill(ctx, x, y, a, k, t, quiet) {
-  const L = V.drill * SC * (.4 + .6 * k), R = V.drillR * SC * (.5 + .5 * k), ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca, tipx = x + ca * L * .65, tipy = y + sa * L * .65, bx = x - ca * L * .35, by = y - sa * L * .35;
-  // the white streak behind
-  ctx.fillStyle = rp(WHITE, .55 * k); ctx.beginPath(); ctx.moveTo(bx + nx * R * .9, by + ny * R * .9); ctx.lineTo(bx - ca * L * 1.1, by - sa * L * 1.1); ctx.lineTo(bx - nx * R * .9, by - ny * R * .9); ctx.closePath(); ctx.fill();
-  // the cone
-  ctx.fillStyle = A.violetDeep; ctx.beginPath(); ctx.moveTo(tipx, tipy); ctx.lineTo(bx + nx * R, by + ny * R); ctx.quadraticCurveTo(bx - ca * R * .5, by - sa * R * .5, bx - nx * R, by - ny * R); ctx.closePath(); ctx.fill();
-  // spiral bands sliding toward the tip (the whirl: the bands move, the beast's body is never turned over)
-  const ph = quiet ? 0 : (t * 4) % 1; ctx.strokeStyle = A.violetLit; ctx.lineWidth = Math.max(1.5, R * .18); ctx.lineCap = "round";
-  for (let i = 0; i < 5; i++) { const u = ((i + ph) / 5), w = R * (1 - u), cx = bx + (tipx - bx) * u, cy = by + (tipy - by) * u, d = w * .9;
-    ctx.beginPath(); ctx.moveTo(cx + nx * d, cy + ny * d); ctx.quadraticCurveTo(cx + ca * w * .6, cy + sa * w * .6, cx - nx * d + ca * w * .5, cy - ny * d + sa * w * .5); ctx.stroke(); }
-  ctx.strokeStyle = A.glow; ctx.lineWidth = Math.max(1, R * .08); ctx.beginPath(); ctx.moveTo(tipx, tipy); ctx.lineTo(bx + nx * R * .5, by + ny * R * .5); ctx.stroke();
-  // whirling wisps round its base
-  ctx.strokeStyle = rp(VIO, .7 * k); ctx.lineWidth = Math.max(1, R * .1); for (let i = 0; i < 3; i++) { const q = (quiet ? i / 3 : (t * 3 + i / 3) % 1) * TAU; ctx.beginPath(); ctx.ellipse(bx, by, R * 1.15, R * .45, a + Math.PI / 2, q, q + 1.4); ctx.stroke(); }
+// ---------------------------------------------------------------- the drill form (Tim, 2026-12-29: never a turned-over body)
+// The creature tucks into it: its body balls up behind (a white tuck with the mane wound round it as violet bands), its frill and head
+// lead into a violet cone of spiral ridges that slide toward the point, and its tail streams out behind as the white streak with the
+// violet flourish at its end. The bands move; the body never turns over.
+function drawDrill(ctx, x, y, a, k, t, quiet, P) {
+  const L = V.drill * SC * (.5 + .5 * k), R = V.drillR * SC * (.55 + .45 * k), ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca, cx = x - ca * R * .55, cy = y - sa * R * .55, tipx = cx + ca * (L + R * .4), tipy = cy + sa * (L + R * .4);
+  // the tail, streaming back as a tapered white streak with the violet flourish at its end
+  const tl = L * .85, ex = cx - ca * (R + tl), ey = cy - sa * (R + tl);
+  ctx.fillStyle = P.white; ctx.strokeStyle = P.outline; ctx.lineWidth = Math.max(1.5, .05 * SC);
+  ctx.beginPath(); ctx.moveTo(cx + nx * R * .45, cy + ny * R * .45); ctx.quadraticCurveTo(ex + ca * tl * .4 + nx * R * .1, ey + sa * tl * .4 + ny * R * .1, ex, ey); ctx.quadraticCurveTo(ex + ca * tl * .4 - nx * R * .1, ey + sa * tl * .4 - ny * R * .1, cx - nx * R * .45, cy - ny * R * .45); ctx.closePath(); ctx.stroke(); ctx.fill();
+  for (let f = 0; f < 5; f++) { const an = a + Math.PI + (f / 4 - .5) * 1.6 + (quiet ? 0 : .1 * Math.sin(t * 9 + f)), fl = R * .55; ctx.fillStyle = f % 2 ? P.violet : P.violetDeep; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + Math.cos(an - .15) * fl, ey + Math.sin(an - .15) * fl); ctx.lineTo(ex + Math.cos(an + .15) * fl, ey + Math.sin(an + .15) * fl); ctx.closePath(); ctx.fill(); }
+  // the tucked body: a white ball behind the cone, the mane wound round it in bands
+  ctx.beginPath(); ctx.ellipse(cx, cy, R * 1.05, R * .9, a, 0, TAU); ctx.stroke(); ctx.fillStyle = P.white; ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, R * 1.05, R * .9, a, 0, TAU); ctx.clip(); ctx.fillStyle = P.belly; ctx.beginPath(); ctx.ellipse(cx - nx * R * .4, cy - ny * R * .4 + R * .3, R, R * .5, a, 0, TAU); ctx.fill();
+  const ph = quiet ? 0 : (t * 5) % 1; ctx.strokeStyle = P.violetDeep; ctx.lineWidth = Math.max(2, R * .22); for (let i = 0; i < 3; i++) { const u = ((i + ph) / 3 - .5) * 2.2 * R; ctx.beginPath(); ctx.moveTo(cx + ca * u - nx * R, cy + sa * u - ny * R); ctx.quadraticCurveTo(cx + ca * (u + R * .5), cy + sa * (u + R * .5), cx + ca * u + nx * R, cy + sa * u + ny * R); ctx.stroke(); }
+  ctx.restore();
+  // the cone: out of the head and frill, point first, its ridges sliding toward the point
+  const bx = cx + ca * R * .5, by = cy + sa * R * .5;
+  ctx.beginPath(); ctx.moveTo(tipx, tipy); ctx.lineTo(bx + nx * R, by + ny * R); ctx.quadraticCurveTo(bx - ca * R * .35, by - sa * R * .35, bx - nx * R, by - ny * R); ctx.closePath(); ctx.strokeStyle = P.outline; ctx.lineWidth = Math.max(1.5, .05 * SC); ctx.stroke(); ctx.fillStyle = P.violetDeep; ctx.fill();
+  ctx.fillStyle = P.violet; ctx.beginPath(); ctx.moveTo(tipx, tipy); ctx.lineTo(bx + nx * R * .9, by + ny * R * .9); ctx.lineTo(bx + nx * R * .1, by + ny * R * .1); ctx.closePath(); ctx.fill(); // its lit face
+  ctx.strokeStyle = P.violetLit; ctx.lineWidth = Math.max(1.5, R * .14);
+  for (let i = 0; i < 5; i++) { const u = (i + ph) / 5, w = R * (1 - u), qx = bx + (tipx - bx) * u, qy = by + (tipy - by) * u;
+    ctx.beginPath(); ctx.moveTo(qx + nx * w * .95, qy + ny * w * .95); ctx.quadraticCurveTo(qx + ca * w * .7, qy + sa * w * .7, qx - nx * w * .95 + ca * w * .55, qy - ny * w * .95 + sa * w * .55); ctx.stroke(); }
+  ctx.strokeStyle = rp(GLOW, .9); ctx.lineWidth = Math.max(1, R * .07); ctx.beginPath(); ctx.moveTo(tipx, tipy); ctx.lineTo(bx + nx * R * .55, by + ny * R * .55); ctx.stroke();
+  // whirling wisps round its waist
+  if (!quiet) { ctx.strokeStyle = rp(VIO, .65 * k); ctx.lineWidth = Math.max(1, R * .09); for (let i = 0; i < 3; i++) { const q = ((t * 3 + i / 3) % 1) * TAU; ctx.beginPath(); ctx.ellipse(bx, by, R * 1.2, R * .45, a + Math.PI / 2, q, q + 1.4); ctx.stroke(); } }
 }
 
 // ---------------------------------------------------------------- one Lumenlynx (renderer.ts, the actors pass)
 export function drawLynx(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   if (!isLynx(e)) return false;
   const quiet = !!(pres?.reduceMotion || pres?.safeMode), t = quiet ? 0 : now / 1000, f = Number.isFinite(e.lnxFaceA) ? e.lnxFaceA : (e.facingX < 0 ? Math.PI : 0);
-  const hide = clamp01(Number(e.lnxHide) || 0), drill = clamp01(Number(e.lnxDrill) || 0), lift = Math.max(0, Number(e.lnxAir) || 0), gx = (e.x + .5) * s + ox * s, gy = (e.y + .72) * s + oy * s;
+  const hide = clamp01(Number(e.lnxHide) || 0), drill = clamp01(Number(e.lnxDrill) || 0), lift = Math.max(0, Number(e.lnxAir) || 0), gx = (e.x + .5) * s + ox * s, gy = (e.y + .72) * s + oy * s, act = e.lnxAct;
   ctx.save();
-  // its afterimages first (behind it)
+  // its afterimages first (behind it): the same body in translucent violet, mid-stride
   const Fx = e.lnxFx; if (Fx?.images) for (const I of Fx.images) { if (!I.on || !(I.alpha > .02)) continue; SC = s * V.scale; CX = (I.x + .5) * s; CY = (I.y + .72) * s; DX = Math.cos(I.face) < 0 ? -1 : 1;
-    ctx.globalAlpha = .55 * I.alpha * (quiet ? 1 : .85 + .15 * Math.sin(t * 14)); const Q = poseOf(e, t, quiet); Q.crouch = 0; Q.rake = I.step === 2 ? .8 : 0; Q.stride = 0; drawBody(ctx, IMG_P, Q, t, quiet); }
-  // the shadow (it shrinks as it rises; under the ground none)
-  const shK = 1 / (1 + lift * .35); ctx.globalAlpha = .3 * (1 - hide * .8) * shK + (e.lnxAct === "land" ? .25 * clamp01(Number(e.lnxK) || 0) : 0); ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(gx, gy, s * 1.3 * shK, s * .32 * shK, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = .5 * I.alpha * (quiet ? 1 : .85 + .15 * Math.sin(t * 14)); const Q = poseOf(e, t, quiet); Q.crouch = 0; Q.rake = I.step === 2 ? .8 : 0; Q.jaw = I.step === 2 ? .4 : 0; Q.moving = I.step === 1 ? 1 : 0; Q.stride = I.step === 1 && !quiet ? I.run * 2.4 : 0; Q.tuck = 0; Q.glow = 0; Q.eyes = 0; Q.head = 0; Q.bristle = .6; drawBody(ctx, IMG_P, Q, t, quiet); }
+  // the shadow (it shrinks as it rises; under the ground none); in the sky a marked shadow grows as it falls
+  const shK = 1 / (1 + lift * .35); ctx.globalAlpha = .28 * (1 - hide * .8) * shK + (act === "land" ? .25 * clamp01(Number(e.lnxK) || 0) : 0); ctx.fillStyle = "#1b1530"; ctx.beginPath(); ctx.ellipse(gx, gy, s * 1.3 * shK, s * .32 * shK, 0, 0, TAU); ctx.fill();
   // under the ground: a violet ripple and a mound where it runs
-  if (hide > .05 && lift < .5) { ctx.globalAlpha = hide; ctx.fillStyle = rp(DIRT, .85); ctx.beginPath(); ctx.ellipse(gx, gy - s * .05, s * .55, s * .22, 0, Math.PI, TAU); ctx.fill();
-    ctx.strokeStyle = rp(VIO, .8); ctx.lineWidth = Math.max(1.5, s * .05); const r = quiet ? .5 : (t * 2.5) % 1; ctx.beginPath(); ctx.ellipse(gx, gy, s * (.4 + r * .8), s * (.16 + r * .3), 0, 0, TAU); ctx.stroke(); }
-  const body = (1 - hide) * (1 - drill), alpha = e.dead ? 1 : 1;
-  if (body > .02) { SC = s * V.scale; CX = gx; CY = gy - lift * V.lift * s; DX = Math.cos(f) < 0 ? -1 : 1; ctx.globalAlpha = body * alpha; drawBody(ctx, BODY_P, poseOf(e, t, quiet), t, quiet); }
-  if (drill > .02 && hide < .5) { ctx.globalAlpha = 1; drawDrill(ctx, gx, gy - s * .45, f, drill, t, quiet); }
-  // its beams: two thin ones from its eyes, or the great one from its mouth (aiming: a faint line; firing: the beam)
-  if (e.lnxBeam && !e.dead) { const on = clamp01(Number(e.lnxBeamOn) || 0), x0 = (Number(e.lnxBeamX) + .5) * s, y0 = (Number(e.lnxBeamY) + .72) * s - s * V.mouth, two = e.lnxBeam === 1;
-    for (let i = 0; i < (two ? 2 : 1); i++) { const a = i ? e.lnxBeamB : e.lnxBeamA, L = (two ? LYNX.gaze.length : LYNX.breath.length) * s, x1 = x0 + Math.cos(a) * L, y1 = y0 + Math.sin(a) * L + s * V.mouth;
-      if (on < .5) { ctx.globalAlpha = .7; ctx.strokeStyle = rp(DANGER, .8); ctx.lineWidth = Math.max(1, s * .03); ctx.setLineDash(DASH); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash(NO_DASH); continue; }
+  if (hide > .05 && lift < .5) { ctx.globalAlpha = hide; ctx.fillStyle = rp(DIRT, .85); ctx.beginPath(); ctx.ellipse(gx, gy - s * .05, s * .6, s * .24, 0, Math.PI, TAU); ctx.fill();
+    ctx.strokeStyle = rp(VIO, .85); ctx.lineWidth = Math.max(1.5, s * .05); for (let i = 0; i < 2; i++) { const r = quiet ? .5 : (t * 2.5 + i * .5) % 1; ctx.globalAlpha = hide * (1 - r); ctx.beginPath(); ctx.ellipse(gx, gy, s * (.4 + r * .9), s * (.16 + r * .32), 0, 0, TAU); ctx.stroke(); } }
+  // in the air (Underdrive's rise, Starfall's fall, a pounce): a trail of violet light between it and the ground, stars about it
+  const z = lift * V.lift * s;
+  if (lift > .4 && hide < .5 && !e.dead && (act === "rise" || act === "land" || act === "sky")) { const up = act === "rise", fall = act === "land"; ctx.globalAlpha = Math.min(1, lift / 2) * (fall ? .9 : up ? .8 : .35);
+    const top = gy - z - s * 1.4, y0 = fall ? top - s * 3.2 : gy, y1 = fall ? top : gy - z; // falling: a comet's tail above it; rising: its streak up from the hole
+    ctx.strokeStyle = rp(VIO, .55); ctx.lineWidth = s * .55; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(gx, y0); ctx.lineTo(gx, y1); ctx.stroke();
+    ctx.strokeStyle = rp(GLOW, .8); ctx.lineWidth = s * .18; ctx.stroke();
+    if (!quiet) { ctx.fillStyle = rp(GLOW, .9); for (let i = 0; i < 6; i++) { const a = t * 3 + i * 1.05, r = s * (.7 + .2 * Math.sin(t * 5 + i)); ctx.beginPath(); ctx.arc(gx + Math.cos(a) * r, gy - z - s * .7 + Math.sin(a) * r * .5, Math.max(1, s * .05), 0, TAU); ctx.fill(); } } }
+  const body = (1 - hide) * (1 - drill);
+  SC = s * V.scale; CX = gx; CY = gy - z + (hide > .05 && lift < .5 ? hide * s * .5 : 0); DX = Math.cos(f) < 0 ? -1 : 1;
+  if (body > .02) { ctx.globalAlpha = body; drawBody(ctx, BODY_P, poseOf(e, t, quiet), t, quiet); }
+  if (drill > .02 && hide < .5) { ctx.globalAlpha = Math.min(1, drill * 1.4); drawDrill(ctx, gx, gy - s * .45 - z, f, drill, t, quiet, BODY_P); }
+  // its beams: two thin ones from its eyes, or the great one from its mouth (aiming: a faint line; firing: the beam), from the head itself
+  if (e.lnxBeam && !e.dead) { const on = clamp01(Number(e.lnxBeamOn) || 0), two = e.lnxBeam === 1, hy = POSE.head;
+    const mx = CX + DX * (two ? 1.5 : 1.9) * SC, my = CY - (two ? 1.39 + hy : 1.2 + hy) * SC;
+    for (let i = 0; i < (two ? 2 : 1); i++) { const a = i ? e.lnxBeamB : e.lnxBeamA, L = (two ? LYNX.gaze.length : LYNX.breath.length) * s, x0 = mx, y0 = my - (two ? (i ? .04 : -.04) * SC : 0), x1 = gx + Math.cos(a) * L, y1 = gy + Math.sin(a) * L;
+      if (on < .5) { ctx.globalAlpha = .75; ctx.strokeStyle = rp(DANGER, .85); ctx.lineWidth = Math.max(1, s * .035); ctx.setLineDash(DASH); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash(NO_DASH); continue; }
       const wdt = (two ? LYNX.gaze.half * 1.4 : LYNX.breath.half * 2) * s, fl = quiet ? 1 : .85 + .15 * Math.sin(t * 40 + i);
       ctx.globalAlpha = 1; ctx.lineCap = "round"; ctx.strokeStyle = rp(VIO, .5); ctx.lineWidth = wdt * 1.1 * fl; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      ctx.strokeStyle = rp(GLOW, .9); ctx.lineWidth = wdt * .7 * fl; ctx.stroke(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = wdt * .25; ctx.stroke(); } }
+      ctx.strokeStyle = rp(GLOW, .9); ctx.lineWidth = wdt * .6 * fl; ctx.stroke(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = wdt * .22; ctx.stroke();
+      ctx.fillStyle = rp(GLOW, .95); ctx.beginPath(); ctx.arc(x0, y0, wdt * (two ? .7 : .45) * fl, 0, TAU); ctx.fill(); } } // the flare at its eyes or mouth
   ctx.restore(); return true;
 }
 const DASH = Object.freeze([6, 5]), NO_DASH = Object.freeze([]);

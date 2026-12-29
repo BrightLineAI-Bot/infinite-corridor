@@ -13,13 +13,13 @@ import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, write
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const COL = Object.freeze({ white: hex("#f4f2fa"), shade: hex("#cdc8de"), deep: hex("#9a93b2"), pearl: hex("#e4def6"), violet: hex("#8a5cd6"), violetDeep: hex("#5a37a0"), violetLit: hex("#c3a2ff"),
-  eye: hex("#d2b4ff"), pupil: hex("#2a1450"), mouth: hex("#3b2060"), claw: hex("#fbfaff"), glow: hex("#efe2ff") });
+  eye: hex("#d2b4ff"), freckle: hex("#e9dcff"), pupil: hex("#2a1450"), mouth: hex("#3b2060"), claw: hex("#fbfaff"), glow: hex("#efe2ff") });
 // Its budget (the beast slot's), its emissive channels, the death's length, the bind lengths of its bones (tiles), the joints of its
 // standing pose (tiles: forward, up), its legs' lengths, its stride, and the cards' sizes.
 export const LYNX_CV = Object.freeze({ triangles: Object.freeze({ full: 5000, balanced: 3000, low: 1200 }), emit: Object.freeze({ eyes: 1, freckle: 2, drill: 3 }), deathMs: 2400, closeViewScale: 1,
   L: Object.freeze({ body: 1.5, neck: .6, head: .7, jaw: .5, tail: .65, fan: .5, upper: .5, lower: .52, drill: 1.7 }),
   rump: Object.freeze([-.95, .95]), shoulder: Object.freeze([.55, 1.02]), head: Object.freeze([1.0, 1.42]), nose: Object.freeze([1.66, 1.18]), hip: .22, shoulderW: .2,
-  stride: .32, lift: .16, crouch: .25, bob: .03, glowBase: .25 });
+  stride: .32, lift: .16, crouch: .25, bob: .03, glowBase: .55, drillTuck: .35 });
 const L = LYNX_CV.L;
 const NAMES = ["body", "neck", "head", "jaw", "tail1", "tail2", "tail3", "fan", "flU", "flL", "frU", "frL", "hlU", "hlL", "hrU", "hrL", "drill"];
 export const LYNX_SKELETON = defineSkeleton(NAMES.map((name) => ({ name, parent: null, at: [0, 0, 0] })));
@@ -36,22 +36,27 @@ function buildMesh(tier) {
   mb.color(COL.white).ellipsoid({ at: [1.45, 0, .02], radius: [.33, .3, .32], rings: low ? 3 : 5, seg: sg, minSeg: 6 }); // the shoulders
   if (!low) for (let i = 0; i < (full ? 8 : 5); i++) for (const sd of [-1, 1]) mb.color(COL.pearl).ellipsoid({ at: [.3 + i * .14, sd * .27, -.02 + (i % 2) * .04], radius: [.06, .02, .04], rings: 2, seg: 4, minSeg: 4 });
   // star-freckles across the shoulders (channel 2: they light before the quills)
-  for (let i = 0; i < (low ? 3 : 6); i++) for (const sd of [-1, 1]) mb.color(COL.violetLit, E.freckle).ellipsoid({ at: [1.3 + (i % 3) * .1, sd * (.27 - (i >> 1) * .015), .1 + (i >> 1) * .07], radius: [.03, .015, .03], rings: 2, seg: 4, minSeg: 4 });
-  // the mane: soft rounded violet tufts down the spine (not spikes), their tips catching the glow
-  for (let i = 0; i < (low ? 5 : full ? 11 : 8); i++) { const n = low ? 5 : full ? 11 : 8, f = 1.65 - i * 1.65 / (n - 1), h = .2 - .08 * i / n;
-    mb.color(i % 2 ? COL.violet : COL.violetDeep).lathe({ at: [f, 0, .26], F: [-.55, 0, 1], seg: low ? 4 : 6, minSeg: 4, rings: [[0, .07], [h * .5, .06], [h, .015]] });
-    if (!low) mb.color(COL.violetLit, E.freckle).ellipsoid({ at: [f - h * .4, 0, .26 + h * .85], radius: [.025, .025, .025], rings: 2, seg: 4, minSeg: 4 }); }
+  for (let i = 0; i < (low ? 3 : 6); i++) for (const sd of [-1, 1]) mb.color(COL.freckle, E.freckle).ellipsoid({ at: [1.3 + (i % 3) * .1, sd * (.27 - (i >> 1) * .015), .1 + (i >> 1) * .07], radius: [.03, .015, .03], rings: 2, seg: 4, minSeg: 4 });
+  // the mane: one ridge riding the spine, not a row of cones: overlapping tufts sunk into the back (their bases inside the hide), each
+  // leaning back, a darker root and a lighter crest, the last few running down into the tail's root; the tips catch the freckles' glow
+  { const n = low ? 7 : full ? 16 : 11; for (let i = 0; i < n; i++) { const u = i / (n - 1), f = 1.72 - u * 1.95, h = (.2 - .09 * u) * (i % 2 ? .82 : 1), r = .1 - .03 * u;
+    mb.color(COL.violetDeep).ellipsoid({ at: [f, 0, .2], radius: [r * 1.5, r * .9, r * .9], rings: low ? 2 : 3, seg: low ? 5 : 7, minSeg: 4 }); // its root, sunk into the back
+    mb.color(i % 2 ? COL.violet : COL.violetDeep).lathe({ at: [f, 0, .22], F: [-.7, 0, 1], seg: low ? 4 : 6, minSeg: 4, us: .7, rings: [[0, r], [h * .55, r * .8], [h, .018]] });
+    if (!low && i % 2 === 0) mb.color(COL.violetLit, E.freckle).ellipsoid({ at: [f - h * .55, 0, .22 + h * .8], radius: [.025, .022, .025], rings: 2, seg: 4, minSeg: 4 }); } }
   // the neck
   mb.bone("neck").color(COL.white).lathe({ at: [0, 0, 0], seg: sg, minSeg: 6, rings: [[-.08, .24], [L.neck * .5, .17], [L.neck + .05, .15]] });
-  for (let i = 0; i < 3; i++) mb.color(i % 2 ? COL.violet : COL.violetDeep).lathe({ at: [i * .2, 0, .17 - i * .02], F: [-.6, 0, 1], seg: low ? 4 : 6, minSeg: 4, rings: [[0, .06], [.12, .05], [.22, .012]] });
+  for (let i = 0; i < (low ? 3 : 5); i++) { const f = i * (low ? .22 : .14); mb.color(COL.violetDeep).ellipsoid({ at: [f, 0, .13 - f * .08], radius: [.1, .07, .07], rings: 2, seg: 6, minSeg: 4 }); mb.color(i % 2 ? COL.violet : COL.violetDeep).lathe({ at: [f, 0, .15 - f * .08], F: [-.7, 0, 1], seg: low ? 4 : 6, minSeg: 4, us: .7, rings: [[0, .08], [.14, .06], [.26, .014]] }); } // the mane runs on up the neck to the frill
   // the head: a wedge of a skull, a long snout, violet slit eyes (channel 1) and the flat frill swept back from the skull, white to violet
   mb.bone("head").color(COL.white).ellipsoid({ at: [.12, 0, .04], radius: [.2, .16, .15], rings: low ? 3 : 5, seg: sg, minSeg: 6 });
   mb.color(COL.white).lathe({ at: [.12, 0, .0], seg: sg, minSeg: 5, us: .75, rings: [[0, .15], [.35, .1], [L.head, .045]] });
   mb.color(COL.deep).box({ at: [L.head - .02, 0, .02], size: [.025, .04, .015], bevel: 0 }); // its nose
   for (const sd of [-1, 1]) { mb.color(COL.eye, E.eyes).ellipsoid({ at: [.24, sd * .11, .08], radius: [.05, .02, .03], rings: 2, seg: 5, minSeg: 4 }); if (!low) mb.color(COL.pupil).ellipsoid({ at: [.26, sd * .125, .08], radius: [.012, .01, .026], rings: 2, seg: 4, minSeg: 4 }); }
-  // the frill: a flat fan behind the skull, three ribbed plates, white at the root and violet at the rim
-  for (let k = -1; k <= 1; k++) { const a = k * .55; mb.color(COL.white).box({ at: [-.12, Math.sin(a) * .1, .2], F: [-.75, Math.sin(a) * .45, .65], U: [Math.sin(a) * .1, -Math.cos(a), 0], size: [.2, .012, .13], taper: .2, bevel: 0 });
-    mb.color(COL.violet).box({ at: [-.12 - .75 * .3, Math.sin(a) * .1 + Math.sin(a) * .45 * .3, .2 + .65 * .3], F: [-.75, Math.sin(a) * .45, .65], U: [Math.sin(a) * .1, -Math.cos(a), 0], size: [.1, .014, .14], taper: .4, bevel: 0 }); }
+  // the frill: a flat fan swept back from the back of the skull, five tapering rays rooted under the skull's crown (so it grows out of
+  // the head), white at the root and violet out to the rim, a thin web between neighbouring rays
+  { const n = low ? 3 : 5; for (let k = 0; k < n; k++) { const a = (k / (n - 1) - .5) * 1.5, dir = [-.82, Math.sin(a) * .7, .55 + Math.cos(a) * .25], L = .36 + .06 * (1 - Math.abs(a)), m = Math.hypot(dir[0], dir[1], dir[2]), d = [dir[0] / m, dir[1] / m, dir[2] / m];
+    mb.color(COL.white).lathe({ at: [-.02, Math.sin(a) * .05, .1], F: d, seg: low ? 4 : 5, minSeg: 4, us: .35, rings: [[0, .07], [L * .45, .06], [L * .5, .055]] });
+    mb.color(COL.violet).lathe({ at: [-.02 + d[0] * L * .45, Math.sin(a) * .05 + d[1] * L * .45, .1 + d[2] * L * .45], F: d, seg: low ? 4 : 5, minSeg: 4, us: .35, rings: [[0, .058], [L * .35, .045], [L * .55, .008]] });
+    if (!low && k < n - 1) { const b2 = ((k + .5) / (n - 1) - .5) * 1.5; mb.color(COL.violetDeep).box({ at: [-.02 - .82 * L * .5, Math.sin(b2) * .2, .1 + .5 * L * .55], F: [-.82, Math.sin(b2) * .7, .55], U: [0, -Math.cos(b2), Math.sin(b2) * .3], size: [L * .3, .006, .06], taper: .5, bevel: 0 }); } } }
   // the jaw (it opens for the breath and the roar)
   mb.bone("jaw").color(COL.shade).lathe({ at: [0, 0, 0], seg: low ? 5 : 7, minSeg: 4, us: .55, rings: [[0, .1], [L.jaw * .6, .07], [L.jaw, .03]] });
   if (!low) mb.color(COL.mouth).box({ at: [L.jaw * .5, 0, .045], size: [L.jaw * .4, .045, .01], bevel: 0 });
@@ -60,7 +65,7 @@ function buildMesh(tier) {
     if (i === 1 && !low) for (let b = 0; b < 2; b++) mb.color(COL.violet).lathe({ at: [L.tail * (.45 + b * .3), 0, 0], seg: 8, minSeg: 4, caps: false, rings: [[0, r0 * .95], [.07, r0 * .95]] }); }
   for (let i = 0; i < (low ? 4 : 8); i++) { const n = low ? 4 : 8, a = i / n * Math.PI * 2; mb.bone("fan").color(i % 2 ? COL.violet : COL.violetDeep).lathe({ at: [.02, 0, 0], F: [1, Math.cos(a) * .55, Math.sin(a) * .55], seg: 4, minSeg: 4, rings: [[0, .06], [L.fan * .5, .05], [L.fan, .012]] }); }
   // the legs: a muscled upper leg, a slim lower leg, a white paw with pale claws
-  for (const [u, l] of LEGS) { mb.bone(u).color(COL.white).lathe({ at: [0, 0, 0], seg: low ? 5 : 8, minSeg: 4, rings: [[-.05, .12], [L.upper * .4, .11], [L.upper, .07]] });
+  for (const [u, l] of LEGS) { mb.bone(u).color(COL.white).lathe({ at: [0, 0, 0], seg: low ? 5 : 8, minSeg: 4, rings: [[-.08, .16], [L.upper * .35, .14], [L.upper, .075]] }); // a thigh or shoulder mass that roots into the body
     mb.bone(l).color(COL.white).lathe({ at: [0, 0, 0], seg: low ? 5 : 7, minSeg: 4, rings: [[-.03, .07], [L.lower * .7, .055], [L.lower, .06]] });
     mb.color(COL.shade).ellipsoid({ at: [L.lower, 0, 0], radius: [.06, .08, .1], rings: 2, seg: 6, minSeg: 4 });
     if (!low) for (let c = -1; c <= 1; c++) mb.color(COL.claw).box({ at: [L.lower + .03, c * .045, .1], F: [0, 0, 1], U: [1, 0, 0], size: [.04, .01, .012], taper: .7, bevel: 0 }); }
@@ -102,31 +107,31 @@ export function sampleLynx(tr, e, env) {
   const t = reduce ? 0 : now / 1000, act = e.lnxAct || "prowl", P = tr.pose, gz = Number(env.z) || 0, drill = dead ? 0 : clamp01(Number(e.lnxDrill) || 0);
   let yaw = Number.isFinite(e.lnxFaceA) ? e.lnxFaceA : (e.facingX < 0 ? Math.PI : 0); if (!Number.isFinite(tr.yaw)) tr.yaw = yaw; tr.yaw += Math.atan2(Math.sin(yaw - tr.yaw), Math.cos(yaw - tr.yaw)) * Math.min(1, dt * 14); yaw = tr.yaw;
   CF = Math.cos(yaw); SF = Math.sin(yaw); T.ox = env.x - (Number(e.x) || 0); T.oy = env.y - (Number(e.y) || 0); T.gz = gz; T.rx = -SF; T.ry = CF;
-  const crouch = (act === "crouch" || act === "dig" ? C.crouch : act === "quills" ? C.crouch * .4 : 0) + (dead ? .6 * clamp01(death * 3) : 0), gait = reduce ? 0 : (Number(e.lnxGait) || 0) / C.stride, moving = act === "prowl" || act === "dash" || act === "roar";
+  const crouch = (act === "crouch" || act === "dig" ? C.crouch : act === "quills" ? C.crouch * .4 : 0) + drill * C.drillTuck + (dead ? .6 * clamp01(death * 3) : 0), /* drilling, it tucks down behind its whirl */ gait = reduce ? 0 : (Number(e.lnxGait) || 0) / C.stride, moving = act === "prowl" || act === "dash" || act === "roar";
   BX = Number(e.x) || 0; BY = Number(e.y) || 0; BZ = (air * LYNX_VIEW.lift + (moving ? C.bob * Math.abs(Math.sin(gait)) : 0) - crouch) * S;
   resetPose(P);
   const sc = (v) => v * S; // the pose's tiles at Close View's scale
   // the body's joints
-  const headUp = act === "roar" ? .3 : act === "dig" ? -.4 : act === "breath" || act === "gaze" ? .08 : 0, rk = act === "rake" || act === "erupt" ? Math.sin(Math.min(1, (Number(e.lnxK) || 0) * 1.2) * Math.PI) : 0;
+  const headUp = (act === "roar" ? .3 : act === "dig" ? -.4 : act === "breath" || act === "gaze" ? .08 : 0) - drill * .3, rk = act === "rake" || act === "erupt" ? Math.sin(Math.min(1, (Number(e.lnxK) || 0) * 1.2) * Math.PI) : 0;
   at(J.rump, sc(C.rump[0]), 0, sc(C.rump[1])); at(J.sh, sc(C.shoulder[0]), 0, sc(C.shoulder[1]));
   at(J.hb, sc(C.head[0]), 0, sc(C.head[1] + headUp)); at(J.nose, sc(C.nose[0] + rk * .1), 0, sc(C.nose[1] + headUp * 1.2 - (act === "dig" ? .2 : 0)));
   const jaw = act === "breath" ? .25 + .35 * clamp01(Number(e.lnxMouth) || 0) : act === "roar" ? .5 : rk * .3;
-  at(J.chin, sc(C.nose[0] - .12), 0, sc(C.nose[1] + headUp - .16 - jaw * .45));
+  at(J.chin, sc(C.nose[0] - .1), 0, sc(C.nose[1] + headUp - .07 - jaw * .5));
   const sw = reduce ? 0 : Math.sin(t * 2.2) * (moving ? .25 : .12);
-  at(J.t1, sc(C.rump[0] - .55), sc(sw * .3), sc(C.rump[1] - .2)); at(J.t2, sc(C.rump[0] - 1.05), sc(sw * .7), sc(C.rump[1] + .2)); at(J.t3, sc(C.rump[0] - 1.1), sc(sw), sc(C.rump[1] + .8)); at(J.tip, sc(C.rump[0] - .95), sc(sw * 1.1), sc(C.rump[1] + 1.25));
-  const bodyOn = drill < .5 && hideK < .5;
+  at(J.t1, sc(C.rump[0] - .6), sc(sw * .3), sc(C.rump[1] - .18)); at(J.t2, sc(C.rump[0] - 1.18), sc(sw * .7), sc(C.rump[1] + .02)); at(J.t3, sc(C.rump[0] - 1.45), sc(sw), sc(C.rump[1] + .5)); at(J.tip, sc(C.rump[0] - 1.32), sc(sw * 1.1), sc(C.rump[1] + .95)); // an S that rises to the flourish, its sway lagging the stride
+  const bodyOn = hideK < .5; // drilling, its body stays: tucked low behind the whirl that leads from its head (the drill is never a floating cone)
   if (bodyOn) { lay(P, "body", J.rump, J.sh, L.body); lay(P, "neck", J.sh, J.hb, L.neck); lay(P, "head", J.hb, J.nose, L.head); at(H, sc(C.head[0] - .02), 0, sc(C.head[1] + headUp - .1)); lay(P, "jaw", H, J.chin, L.jaw);
     lay(P, "tail1", J.rump, J.t1, L.tail); lay(P, "tail2", J.t1, J.t2, L.tail); lay(P, "tail3", J.t2, J.t3, L.tail); lay(P, "fan", J.t3, J.tip, L.fan);
     // the legs: hips under the trunk, paws on the gait (a trot: diagonal pairs together), the forelegs reaching for a rake, tucked in the air
     for (let k = 0; k < 4; k++) { const [u, l, fore, side] = LEGS[k], ph = gait + ((k === 0 || k === 3) ? 0 : Math.PI), hipF = fore ? C.shoulder[0] - .05 : C.rump[0] + .12, hipW = side * (fore ? C.shoulderW : C.hip);
       at(H, sc(hipF), sc(hipW), sc((fore ? C.shoulder[1] : C.rump[1]) - .15));
-      const swing = moving ? Math.sin(ph) * C.stride : 0, lift = moving ? Math.max(0, Math.cos(ph)) * C.lift : 0, reach = fore && side > 0 ? rk * .55 : 0, tuck = air > .3 ? .35 : 0;
+      const swing = moving ? Math.sin(ph) * C.stride : 0, lift = moving ? Math.max(0, Math.cos(ph)) * C.lift : 0, reach = fore && side > 0 ? rk * .55 : 0, tuck = air > .3 || drill > .3 ? .35 : 0;
       at(F, sc(hipF + swing + reach + (fore ? tuck : -tuck)), sc(hipW * 1.05), sc(lift + reach * .6 + tuck) - BZ + (air > .3 ? BZ * .6 : 0) + (dead ? sc(.1) : 0));
       POLE[0] = fore ? -CF : CF; POLE[1] = fore ? -SF : SF; POLE[2] = 0; solveTwoBone(H, F, sc(L.upper), sc(L.lower), POLE, K);
       layAlong(P, BI[u], H[0], H[1], H[2], K[0], K[1], K[2], L.upper); layAlong(P, BI[l], K[0], K[1], K[2], F[0], F[1], F[2], L.lower); } }
   else for (const n of NAMES) if (n !== "drill") hide(P, BI[n], BX, BY);
   // the drill: point first along its facing, whirling about its own long axis only
-  if (drill > .02 && hideK < .5) { tr.spin = reduce ? 0 : tr.spin + dt * 14; at(H, sc(-.6 * drill), 0, sc(.7)); at(F, sc(-.6 * drill + L.drill * (.4 + .6 * drill)), 0, sc(.7)); layAlong(P, BI.drill, H[0], H[1], H[2], F[0], F[1], F[2], L.drill, tr.spin); }
+  if (drill > .02 && hideK < .5) { tr.spin = reduce ? 0 : tr.spin + dt * 14; at(H, sc(C.head[0] - .15), 0, sc(C.head[1] - .12 - drill * .3)); at(F, sc(C.head[0] - .15 + L.drill * (.4 + .6 * drill)), 0, sc(C.head[1] - .12 - drill * .3)); /* out of its head and frill, point first */ layAlong(P, BI.drill, H[0], H[1], H[2], F[0], F[1], F[2], L.drill, tr.spin); }
   else hide(P, BI.drill, BX, BY);
   writeSkin(P);
   const Fr = tr.frame, tier = env.tier || "full", pulse = reduce ? 1 : .85 + .15 * Math.sin(t * 9);

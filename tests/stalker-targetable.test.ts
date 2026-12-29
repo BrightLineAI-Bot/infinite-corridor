@@ -116,7 +116,7 @@ function duel(points: number, ring: number, max = 400) {
   for (; t < max && !e.dead && e.hp > 0; t += dt) {
     now += 1000 * dt; p.invulnerableUntil = now + 1e6; p.hp = s.maxHp; out.push(!!e.untargetable); unseen.push(!!(e.untargetable || e.hidden));
     const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); s.lastAim = { x: dx / d, y: dy / d };
-    g.update(dt, { state: d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: () => false, reset() {} }, now);
+    g.update(dt, { state: d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: () => false, reset() {} }, now); g.enemies = g.enemies.filter((q) => !q.kinJoinOf); /* 2026-12-29: the new kin may come into a Stalker fight (lumen-lynx-join.ts, gnashmane.ts GNASH_JOIN); this duel measures the Stalker alone */
     s.rot = 0; p.x = Math.max(4, Math.min(27, p.x)); p.y = Math.max(4, Math.min(27, p.y)); assert.ok(g.enemies.includes(e), 'the fight stays in the section');
   }
   const share = (f: boolean[]) => f.filter(Boolean).length / f.length;
