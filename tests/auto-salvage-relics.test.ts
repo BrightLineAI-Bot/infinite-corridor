@@ -34,15 +34,16 @@ const bare = () => { const s: any = freshSave(); s.seed = 'AUTO-RELIC'; s.invent
 const timLike = (s) => { for (const [k, v] of Object.entries({ on: true, relics: false, upgrades: true, armor: 'salvage', 'tool-other': 'keep' })) setAutoSalvage(s, k, v); return s; };
 
 test('a relic drop that arrived refined is judged as any drop; one raised by hand since, or from before, stays kept', () => {
-  const s: any = timLike(bare()); s.equipment.primary = headdress('worn', 16);
+  const s: any = timLike(bare()); s.equipment.primary = headdress('worn', 20); // 2026-12-29: worn above the drop's power (a stronger primary is an upgrade of the slot)
   const drop = noteDropRank(skyCrash('sc', 14, { refined: true }));
   assert.equal(drop[AUTO_SALVAGE.dropRank], 14, 'the rank it arrived at is recorded');
   assert.equal(refinedAtDrop(drop), true);
   assert.equal(autoSalvageWhy(s, drop), null, 'a refined Sky Crash drop that is no upgrade of the worn Headdress is salvaged');
+  (s.skyHammer ||= {}).unlocked = true; // 2026-12-29: a relic drops only once found, so this copy is not a first find (smithy.ts UNIQUE_FINDS)
   const r: any = storeInventoryItem(s, drop); assert.equal(r.stored, false); assert.equal(r.auto.length, 1);
   assert.equal(autoSalvageWhy(s, { ...drop, upgradeRank: 15, power: 60 }), 'special', 'raised past its drop rank by hand: Divine Viscera in it, kept');
   assert.equal(autoSalvageWhy(s, skyCrash('old', 14, { refined: true })), 'special', 'a refined piece with no drop record (from before) stays kept');
-  assert.equal(autoSalvageWhy(s, noteDropRank(headdress('up', 18, { refined: true }))), 'upgrade', 'a refined Headdress drop above the worn one is an upgrade');
+  assert.equal(autoSalvageWhy(s, noteDropRank(headdress('up', 22, { refined: true }))), 'upgrade', 'a refined Headdress drop above the worn one is an upgrade');
   assert.equal(autoSalvageWhy(s, noteDropRank(headdress('lo', 12, { refined: true }))), null, 'and a lower one goes');
   const plain = noteDropRank(skyCrash('p', 4)); assert.equal(plain[AUTO_SALVAGE.dropRank], undefined, 'only a refined drop is marked');
   const again = noteDropRank({ ...drop, upgradeRank: 15 }); assert.equal(again[AUTO_SALVAGE.dropRank], 14, 'an existing record is never moved');
@@ -52,7 +53,8 @@ test('Tim-shaped settings: everything not worn-upgrade is salvaged, except the O
   const s: any = timLike(bare());
   s.equipment.primary = headdress('w1', 16); s.equipment.secondary = piece('w2', 'Aether Orrery', 'secondary', 'orrery', { tier: 'relic', power: 43 });
   s.equipment.armor = piece('w3', 'Glassweave Coat', 'armor', 'stamina', { tier: 'relic', power: 54 }); s.equipment.charm = piece('w4', 'Quiet Compass', 'charm', 'discovery', { tier: 'relic', power: 53 });
-  assert.equal(autoSalvageWhy(s, piece('a', 'Kiln Mantle', 'armor', 'guard', { power: 90 })), null, 'a stronger armour of another kind is not a version of the worn coat');
+  assert.equal(autoSalvageWhy(s, piece('a', 'Kiln Mantle', 'armor', 'guard', { power: 50 })), null, 'a weaker armour of another kind is not a version of the worn coat');
+  assert.equal(autoSalvageWhy(s, piece('a2', 'Kiln Mantle', 'armor', 'guard', { power: 90 })), 'upgrade', '2026-12-29 (power alone): an armour above the worn coat’s power is an upgrade of the slot');
   assert.equal(autoSalvageWhy(s, piece('b', 'Glassweave Coat', 'armor', 'stamina', { power: 60 })), 'upgrade', 'a stronger Glassweave Coat is kept');
   assert.equal(autoSalvageWhy(s, piece('c', 'Quiet Compass', 'charm', 'discovery', { power: 60 })), 'upgrade', 'a stronger Quiet Compass is kept');
   assert.equal(autoSalvageWhy(s, piece('d', 'Quiet Compass', 'charm', 'discovery', { power: 50 })), null, 'a weaker one goes');

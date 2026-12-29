@@ -1844,6 +1844,9 @@ dialog .arc-tome { margin: 0 0 4px; }
    Gear compare chips: the change only, signed, a touch larger than before so the numbers read at a glance. */
 .new-dot { display: inline-block; flex: none; width: 7px; height: 7px; margin: 0 0 0 7px; border-radius: 50%; background: #f0c86a; vertical-align: .12em; pointer-events: none; }
 .codex-tabs button > .new-dot, .pack-tabs button > .new-dot { margin-left: 6px; vertical-align: .18em; }
+/* first finds (smithy.ts UNIQUE_FINDS): the first copy of a unique, beside its name in the Pack: an orange NEW */
+.new-dot.unique-new { width: auto; height: auto; padding: 1px 6px; border-radius: 7px; background: #ff8a1f; color: #1d1206; font-size: .68em; font-weight: 800; letter-spacing: .06em; line-height: 1.35; vertical-align: .1em; box-shadow: 0 0 6px rgba(255, 138, 31, .55); }
+.new-dot.unique-new::after { content: "NEW"; }
 .hub-tile.has-new::after { content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #f0c86a; }
 .searchable [hidden], .list-search [hidden] { display: none !important; }
 .list-search { margin: .4rem 0 .6rem; }

@@ -99,7 +99,7 @@ test('relic protection: relic weapons, tools and armour kept while the toggle is
   setAutoSalvage(s, 'weapon-other', 'keep'); assert.equal(autoSalvageWhy(s, bow), 'row');
 });
 
-test('upgrades of what you wear: power, then +rank, then tier, against the same slot and name or kind', () => {
+test('upgrades of what you wear: by power alone, against the same name or kind, or above everything worn in the slot', () => {
   const s: any = on(bare(), { relics: false });
   s.equipment.primary = headdress('worn', 168);
   assert.equal(autoSalvageWhy(s, headdress('h150', 150)), null, 'a +150 Headdress against a worn +168 is salvaged');
@@ -108,12 +108,14 @@ test('upgrades of what you wear: power, then +rank, then tier, against the same 
   s.equipment.primary = headdress('worn', 150);
   const r: any = storeInventoryItem(s, headdress('h168', 168)); assert.equal(r.stored, true, 'a +168 Headdress over a worn +150 is kept'); assert.deepEqual(ids(s), ['h168']);
   const low: any = storeInventoryItem(s, headdress('h140', 140)); assert.equal(low.stored, false); assert.equal(low.auto.length, 1, 'a lower rank is auto-salvaged');
-  // at equal power the higher +rank wins, then the higher tier
+  // 2026-12-29 (Tim: "power is the only thing that matters"): at equal power a higher +rank or tier is no upgrade
   s.equipment.primary = blade('wb', { power: 30, upgradeRank: 2, tier: 'rare' });
-  assert.equal(autoSalvageWhy(s, blade('r3', { power: 30, upgradeRank: 3, tier: 'common' })), 'upgrade');
-  assert.equal(autoSalvageWhy(s, blade('ep', { power: 30, upgradeRank: 2, tier: 'epic' })), 'upgrade');
+  assert.equal(autoSalvageWhy(s, blade('r3', { power: 30, upgradeRank: 3, tier: 'common' })), null, 'equal power, higher rank: no upgrade');
+  assert.equal(autoSalvageWhy(s, blade('ep', { power: 30, upgradeRank: 2, tier: 'epic' })), null, 'equal power, higher tier: no upgrade');
+  assert.equal(autoSalvageWhy(s, blade('up', { power: 31, tier: 'common' })), 'upgrade', 'more power is an upgrade, whatever its tier');
   assert.equal(autoSalvageWhy(s, blade('lo', { power: 29, upgradeRank: 9, tier: 'relic' })), null, 'power comes first');
-  assert.equal(autoSalvageWhy(s, pike('pk', { power: 99 })), null, 'another weapon kind is no upgrade of the blade');
+  assert.equal(autoSalvageWhy(s, pike('pk', { power: 29 })), null, 'another weapon kind below the worn power is no upgrade');
+  assert.equal(autoSalvageWhy(s, pike('pk', { power: 99 })), 'upgrade', 'another weapon kind above everything worn in the slot is an upgrade of the slot');
   s.presetGear[1].primary = pike('held', { power: 40 });
   assert.equal(autoSalvageWhy(s, pike('pk', { power: 41 })), 'upgrade', 'a preset-held piece counts as worn');
   assert.equal(autoSalvageUpgrade(mantle('m', { power: 99 }), [mantle('x', { property: 'stamina', name: 'Glassweave Coat' })]), false);
@@ -165,15 +167,16 @@ test('yields: the hand’s salvage, glyphs back, glyph dust, the rank-and-file s
   const lr: any = storeInventoryItem(l, blade('l', { tier: 'common' })); assert.equal(lr.iron, 0); assert.equal(lr.lumenDust, 1); assert.equal(l.materials.lumenDust, 1);
 });
 
-test('a full pack: a piece the rules no longer keep makes room first; a kept drop goes to the sling, never past it', () => {
+test('a full pack: a piece the rules no longer keep makes room first; a kept drop takes a lower duplicate’s place; the sling is never filled', () => {
   const s: any = on(bare()); s.inventory = Array.from({ length: EQUIPMENT_CAPACITY }, (_, i) => blade(`k${i}`, { keep: true, power: 50, tier: 'epic' }));
   s.inventory[11] = mantle('loose', { power: 90, tier: 'relic' });
   const r: any = storeInventoryItem(s, greatbow('g')); assert.equal(r.salvaged.id, 'loose', 'the unkept piece goes, not the relic'); assert.equal(r.auto.length, 1); assert.equal(ids(s).at(-1), 'g');
+  // 2026-12-29 (Tim: "my sling shouldn't fill up with pieces of gear unless I put them in there"): the sling is never filled.
   const t: any = on(bare()); t.inventory = Array.from({ length: EQUIPMENT_CAPACITY }, (_, i) => blade(`e${i}`, { power: 50, tier: 'epic', glyphs: [] }));
-  setAutoSalvage(t, 'salvage-blade', 'keep');
-  const slung: any = storeInventoryItem(t, greatbow('bow', { tier: 'common', power: 1 })); assert.equal(slung.slung, true, 'the relic the full pack would salvage is put in the sling'); assert.deepEqual(t.sling.map((q) => q.id), ['bow']); assert.equal(t.inventory.length, EQUIPMENT_CAPACITY);
-  t.sling = Array.from({ length: SLING.size }, (_, i) => compass(`sl${i}`));
-  const lost: any = storeInventoryItem(t, greatbow('bow2', { tier: 'common', power: 1 })); assert.equal(lost.stored, false, 'with the sling full the full pack’s own rule stands'); assert.equal(t.sling.length, SLING.size);
+  setAutoSalvage(t, 'salvage-blade', 'keep'); setAutoSalvage(t, 'cinder-pike', 'keep');
+  const best: any = storeInventoryItem(t, pike('pk', { tier: 'common', power: 1 })); assert.equal(best.stored, true, 'the only Cinder Pike is the best of its kind: kept'); assert.equal(best.salvaged.id, 'e0', 'a lower duplicate blade makes room'); assert.equal(best.slung, undefined);
+  const dup: any = storeInventoryItem(t, pike('pk2', { tier: 'common', power: 0 })); assert.equal(dup.stored, false, 'a weaker second pike, the least kept, is salvaged'); assert.equal(t.inventory.length, EQUIPMENT_CAPACITY);
+  assert.deepEqual(t.sling, [], 'the sling holds only what she puts there'); assert.ok(SLING.size > 0);
 });
 
 test('pickups through the game: one coalesced line, no per-item spam', () => {

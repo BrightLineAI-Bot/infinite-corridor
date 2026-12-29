@@ -38,8 +38,10 @@ test('a new drop weaker than everything of its tier is salvaged on arrival; a st
   assert.equal(strong.stored, true); assert.equal(strong.salvaged.id, 'p0');
 });
 
-test('a lower-tier drop is salvaged even when its power is higher', () => {
-  const s = full((i) => piece(`p${i}`, 'rare', 5));
+test('a lower-tier drop is salvaged even when its power is higher, unless it is the best of its kind', () => {
+  // 2026-12-29 (Tim: power alone): a drop with more power than every piece of its kind is the new best and never salvaged
+  // (tests/salvage-rules.test.ts); here a stronger rare of the kind is already kept.
+  const s = full((i) => piece(`p${i}`, 'rare', i === 0 ? 60 : 5));
   const r = storeInventoryItem(s, piece('low', 'common', 50));
   assert.equal(r.stored, false); assert.equal(r.salvaged.id, 'low');
   assert.ok(s.inventory.every((q) => q.tier === 'rare'));
