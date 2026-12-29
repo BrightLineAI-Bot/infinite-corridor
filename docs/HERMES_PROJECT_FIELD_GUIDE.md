@@ -8,6 +8,12 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1510 — Static Tide (the Gourd's Movement Mastery affinity) and Conduit
+
+**CODE:** `src/gourd-static.ts GOURD_STATIC` (new): pops Soak 2.5 s (`soakFoe`) and add 34 charge, water blows on Soaked foes 10, vortex ticks 3; idle 4 s drains 50/s; a full Soaked foe discharges, arcing to Soaked foes within 2.8 tiles of one struck and 6 of the first (6 arcs, each foe once per 1.2 s, one discharge per .5 s), 2.0 / .9 × gourd power × the dodge-pop bonus, drying each (`cloudfront.ts drySoak`), the first's charge reset and conduits keeping 40%. Conduit (`field:conduit`, the gourd in hand) leaves a field ticking every .5 s at .6, lasting 3 s for one foe down to .75 s at six (strength thinned by the same ratio). `movement-mastery.ts` affinity `static` (after `smite`, before `storm`; Storm's puddle still laid with the Cloudfront); `game.ts gourdStaticOn`/`gourdConduit`/`gourdStaticBlow` and the charge hook in `gourdBlow`; `benders-gourd.ts tickGourd` runs `tickStatic`. `src/gourd-static-view.ts` (new) draws it; Close View reuses the Cloudfront's arc models and the gourd's crackle model.
+
+**BOUNDARY:** runtime only (a reload, area change or putting the gourd away clears it); frame time, so pause holds it; fixed pools (12 marks, 7 fields, 8 arcs); never a hit; Echo copies, the clone and dry foes never charge; nothing is moved. Harness, late boss: best Gourd build 62.5k → 64.6k (66.3k with Conduit), about 1.5× Herald + Javelin.
+
 ## Release 1509 — Boss Forge, phase 3: forged mounts, art skins, mortar tiers
 
 **CODE:**

@@ -138,6 +138,7 @@ import { SLING, ensureSling } from "./sling.ts"; // auto-salvage: a kept drop th
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO, bossPopSources, bossPopFill, bindGuard, BOSS_ECHO } from "./echoes.ts"; // and the Boss Echoes (BOSS_ECHO): their dodge pops and Bound Ward's guard // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, BRAMBLE_WAKE, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
 import { masteryPopHit, masteryKind, godHandHit, GOD_HAND } from "./movement-mastery.ts";
+import { GOURD_STATIC, staticHit } from "./gourd-static.ts"; // Static Tide and Conduit (2026-12-29): the Bender's Gourd's Movement Mastery affinity
 import { HERALD, heraldDash, heraldFlightStep, heraldVolley, heraldPop, tickHerald, clearHerald, savedHeraldFlight, restoreHeraldFlight, savedHeraldSalvo, restoreHeraldSalvo } from "./herald.ts"; // the Herald (2026-12-28): Movement Mastery with the Cinder Pike // Movement Mastery and God Hand (2026-12-27): the dodge pops feed the build; melee blows fire them
 import { ELECTROSHOCK } from "./beast-passives.ts"; // Electroshock's share of the dodge-pop bonus (DODGE_BURST)
 import { boardActive, boardBonus, boardBurst, keystoneOn, APERTURE_BOARD, boardSpeed, boardStat, boardMove, onBoardDodge, onBoardKill, tickApertureBoard, MOVE_CEILING } from "./aperture-board.ts"; // the Aperture board (2026-12-20)
@@ -13063,6 +13064,18 @@ export class Game {
   }
   gourdEquipped() { return isBendersGourd(this.save.equipment?.primary); }
   gourdCounter() { return this.gourdEquipped() && fieldOn(this.save, BENDERS_GOURD.passive); } // Riptide Counter works only with the gourd
+  // Static Tide (gourd-static.ts): Movement Mastery's affinity with the gourd in hand; Conduit (its passive) only with the gourd.
+  gourdStaticOn(now = this.lastUpdateNow || 0) { return masteryKind(this, now) === GOURD_STATIC.id; }
+  gourdConduit() { return this.gourdEquipped() && fieldOn(this.save, GOURD_STATIC.conduitId); }
+  // A discharge's pulse or Conduit's field tick (gourd-static.ts): magic, the foe's damage-taken multiples and a light stun; no hit
+  // (no glyphs, no on-hit rules, no Echo, no charge, no Storm Hands, no Slipstream). Returns the damage dealt.
+  gourdStaticBlow(e, amount, now, stun = 0) {
+    if (skyWhaleOutOfReach(e) || !e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
+    alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(amount * vulnScale(e, now)); const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12);
+    if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, stun);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); return actual;
+  }
   gourdBufferMs() { return ACTION_MOTION.attackBufferMs; }
   // A blow's power: the weapon's normal hit (meleeCore: Focus at the melee channel's strength, as the staff) x Transpose's seal
   // (magic, "own"), and as a melee source Ember Form, Spellblade and Shadow Boxing (Riptide and Power Aegis add theirs on the hit).
@@ -13099,7 +13112,7 @@ export class Game {
     e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .18);
     if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
-    this.astralPlayerHit(e, actual); if (actual > 0) { this.tesseractHitHeal("melee", now, e); gourdStormHit(this, e, now, o); }
+    this.astralPlayerHit(e, actual); if (actual > 0) { this.tesseractHitHeal("melee", now, e); gourdStormHit(this, e, now, o); if (this.gourdStaticOn(now)) staticHit(this, e, now, o); /* Static Tide: a Soaked foe builds charge (gourd-static.ts) */ }
     if (actual > 0 && (!tick || gourdProc(this, e, now))) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo, origin: { x, y } });
       if (!echo) { const src = (this._gourdSrc ||= { melee: true, rr: 0, glyphHost: "melee", gourd: true }); src.rr = Number(o?.rr) || 0; this.landHit(e, actual, now, src); src.rr = 0; } }
     return actual;

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Release 1510: The Bender's Gourd gains a Movement Mastery affinity, Static Tide (Tim, 2026-12-29): your pops Soak and charge foes, your water charges Soaked foes, and a full foe discharges a static pulse that arcs through the Soaked foes near it and dries them; the new Conduit passive leaves a lingering static field on the struck foes, longest and strongest on a lone foe.
 - Release 1509: Boss Forge phase 3. Sela builds two mounts you keep for good:
   - the Hodback (Wallwright, 5 kills): Trowel Smack, Lay Course, Mortar Lob and Ramp Hop;
   - the Little Keel (Lodestar Keel, 4 kills): it climbs a level, and has Root Lash, Lodestone Tug, a small 3-level booster and Keel Drop.
