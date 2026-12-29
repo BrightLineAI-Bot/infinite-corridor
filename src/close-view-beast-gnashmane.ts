@@ -28,6 +28,9 @@ export const GNASH_RIG = Object.freeze({
   splay: Object.freeze({ drop: .05, out: .16 }), rear: .55, weave: .2, jaw: .6,
   // the bristle: the mane puffs a little (`bristle`), the quills (their own bone, rooted inside the collar) grow out and stand up
   bristle: .12, quillGrow: .32, quillLift: .3,
+  // secondary motion: the mane lags the neck's turns (`maneLag` of the gap, easing over `maneEase` s), the head keeps `headKeep` of the
+  // stride's bob out (it steadies)
+  maneLag: .8, maneEase: .14, headKeep: .6,
 });
 // The mane (model bind space: f forward, u up): the collar lofted round the neck and shoulders over the hide, its front edge closing on
 // the skull ([f, u, half width, half height, bone a, bone b, weight on b]); rows of locks lying on it, swept back ([f, count per tier,
@@ -168,7 +171,7 @@ export function createGnashTrack() {
     pose: createPose(GNASH_SKELETON),
     gait: createGait(LEGS.map((L, k) => ({ side: L.side * (L.hind ? G0.hipWidth : G0.shoulderWidth), fore: L.hind ? -.42 : .3, phase: WALK_PHASE[k] }))),
     v: new Float64Array(K), shown: new Float64Array(K), from: new Float64Array(K), key: '', blendAt: -Infinity, blendFor: 0,
-    yaw: NaN, at: NaN, hp: NaN, hitAt: -Infinity, hitSide: 1, airWas: 0, landAt: -Infinity, landHard: 0, deathAt: null, deathDir: 1, x: 0, y: 0, z: 0, lookAt: NaN,
+    yaw: NaN, at: NaN, dt: 0, maneP: NaN, maneY: NaN, hp: NaN, hitAt: -Infinity, hitSide: 1, airWas: 0, landAt: -Infinity, landHard: 0, deathAt: null, deathDir: 1, x: 0, y: 0, z: 0, lookAt: NaN,
     frame: { kind: 'gnashmane', tier: 'full', mesh: null, skin: null, boneCount: GNASH_SKELETON.count, alpha: 1, hit: 0, emitK: new Float32Array(4), emitA: new Float32Array(4),
       x: 0, y: 0, z: 0, yaw: 0, scale: 1, shadow: 1, air: 0, feet: new Float64Array(8), phase: '', contact: 0, cloud: false },
   };
@@ -188,10 +191,13 @@ function poseBody(tr, e, x, y, z, yaw, S, t, reduce, dead, death, hit, land) {
   setEuler(P, BI.spine, weave * G.weave * .8, -drop * .05, 0); resolveBone(P, BI.spine);
   setEuler(P, BI.chest, weave * G.weave * .6, drop * .06 - .02 * land, 0); P.scl[BI.chest] = 1 + breathe * G.breathe.chest; resolveBone(P, BI.chest);
   let look = 0; if (tr.lookAt === tr.lookAt) look = tr.lookAt;
-  setEuler(P, BI.neck, look * .45 - weave * G.weave, V[KI.hy] * .45 - V[KI.hx] * .1 + .2 * hit + rear * .4, 0); setOffset(P, BI.neck, V[KI.hx] * .12, 0, 0); resolveBone(P, BI.neck);
-  setEuler(P, BI.mane, reduce ? 0 : .03 * wobble(t * (2 + 6 * bristle), 3) * (.3 + bristle), -bristle * .05, 0); P.scl[BI.mane] = 1 + bristle * G.bristle; resolveBone(P, BI.mane);
+  const neckY = look * .45 - weave * G.weave, neckP = V[KI.hy] * .45 - V[KI.hx] * .1 + .2 * hit + rear * .4;
+  setEuler(P, BI.neck, neckY, neckP, 0); setOffset(P, BI.neck, V[KI.hx] * .12, 0, 0); resolveBone(P, BI.neck);
+  // the mane trails the neck: it eases after each turn and nod, so it swings on after the head stops
+  { const k = tr.dt > 0 ? 1 - Math.exp(-tr.dt / G.maneEase) : 0; if (!(tr.maneP === tr.maneP) || !(tr.dt > 0) || reduce || dead) { tr.maneP = neckP; tr.maneY = neckY; } else { tr.maneP += (neckP - tr.maneP) * k; tr.maneY += (neckY - tr.maneY) * k; } }
+  setEuler(P, BI.mane, (tr.maneY - neckY) * G.maneLag + (reduce ? 0 : .03 * wobble(t * (2 + 6 * bristle), 3) * (.3 + bristle)), (tr.maneP - neckP) * G.maneLag - bristle * .05, 0); P.scl[BI.mane] = 1 + bristle * G.bristle; resolveBone(P, BI.mane);
   setEuler(P, BI.quills, reduce ? 0 : .04 * wobble(t * (5 + 9 * bristle), 7) * bristle, bristle * G.quillLift, 0); P.scl[BI.quills] = 1 + bristle * G.quillGrow; resolveBone(P, BI.quills);
-  setEuler(P, BI.head, look * .3 + (reduce ? 0 : .02 * wobble(t * .7, 5)), V[KI.hy] * .25 - jaw * .12, -hit * .2 * tr.hitSide); setOffset(P, BI.head, V[KI.hx] * .1, 0, -V[KI.hy] * .06); resolveBone(P, BI.head);
+  setEuler(P, BI.head, look * .3 + (reduce ? 0 : .02 * wobble(t * .7, 5)), V[KI.hy] * .25 - jaw * .12, -hit * .2 * tr.hitSide); setOffset(P, BI.head, V[KI.hx] * .1, 0, -V[KI.hy] * .06 + bob * G.headKeep); resolveBone(P, BI.head);
   setEuler(P, BI.jaw, 0, jaw * G.jaw, 0); resolveBone(P, BI.jaw);
   const lift = V[KI.tail];
   for (let i = 0; i < TAIL_I.length; i++) { const w = (i + 1) / TAIL_I.length, sw = (reduce ? 0 : .07 * Math.sin(t * 1.6 - i * .7) * w + moving * .07 * Math.sin(cyc + i * .5)) - weave * .3 * w;
@@ -218,7 +224,7 @@ function poseBody(tr, e, x, y, z, yaw, S, t, reduce, dead, death, hit, land) {
 export const gnashPoseName = (e) => e?.dead ? 'rest' : (e?.gnashPose && GNASH_POSES[e.gnashPose] ? e.gnashPose : 'rest');
 export function sampleGnash(tr, e, env) {
   const now = env.now, reduce = !!env.reduce, S = Math.max(.25, Math.min(6, Number(env.scale) || 1)), G = GNASH_RIG;
-  const gapMs = Number.isFinite(tr.at) ? now - tr.at : Infinity, dt = Number.isFinite(gapMs) ? Math.min(.1, Math.max(0, gapMs / 1000)) : 0; tr.at = now;
+  const gapMs = Number.isFinite(tr.at) ? now - tr.at : Infinity, dt = Number.isFinite(gapMs) ? Math.min(.1, Math.max(0, gapMs / 1000)) : 0; tr.at = now; tr.dt = gapMs > 500 ? 0 : dt;
   const dead = !!env.dead;
   if (dead && tr.deathAt == null) tr.deathAt = now;
   if (!dead) { tr.deathAt = null; tr.x = env.x; tr.y = env.y; tr.z = env.z; }
@@ -257,13 +263,13 @@ export function sampleGnash(tr, e, env) {
 // ------------------------------------------------------------------------------------------------ cards
 // Its quills in flight and its rocks in the air (and a glow over each rock's landing mark as it comes). `card(X, Y, z0, z1, hw, kind,
 // alpha, colour, light)`: kind 0 is solid, 11 a glow. No allocation.
-export const GNASH_CARDS = Object.freeze({ quill: .12, quillZ: .7, rock: .22, quillC: 0xe9dcc0, rockC: 0x6d5a48, mark: 0xc83c28 });
+export const GNASH_CARDS = Object.freeze({ quill: .12, quillZ: .7, quillFrom: 1.3, quillDrop: .28, rock: .22, quillC: 0xe9dcc0, rockC: 0x6d5a48, mark: 0xc83c28 });
 const ROCK = { x: 0, y: 0, z: 0 };
 export function drawGnashCloseFx(enemies, card) {
   const Cd = GNASH_CARDS;
   for (const e of enemies || []) {
     if (e.kind !== 'gnashmane') continue; const F = e.gnashFx; if (!F) continue;
-    for (const q of F.quills) if (q.on) card(q.x + .5, q.y + .62, Cd.quillZ - Cd.quill, Cd.quillZ + Cd.quill, Cd.quill * .6, 0, 1, Cd.quillC, 0);
+    for (const q of F.quills) if (q.on) { const k = Math.min(1, (Number(q.t) || 0) / Cd.quillDrop), z = Cd.quillFrom + (Cd.quillZ - Cd.quillFrom) * k * k; card(q.x + .5, q.y + .62, z - Cd.quill, z + Cd.quill, Cd.quill * .6, 0, 1, Cd.quillC, 0); } // out of the mane, down to its flight height
     for (const q of F.rocks) { if (!q.on || q.landed) continue; if (gnashRockAt(q, ROCK)) card(ROCK.x + .5, ROCK.y + .62, ROCK.z - Cd.rock, ROCK.z + Cd.rock, Cd.rock, 0, 1, Cd.rockC, 0);
       const k = q.wait > 0 ? 0 : clamp01(q.t / (q.time || 1)); card(q.tx + .5, q.ty + .62, 0, .25 + .35 * k, q.r * .7, 11, .25 + .4 * k, Cd.mark, 0); }
   }

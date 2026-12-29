@@ -77,7 +77,25 @@ export const GNASH_MANE = Object.freeze({
   face: Object.freeze({ at: Object.freeze([-.1, -.02]), r: .25, from: -1.75, to: 1.9, n: 9, width: .3, len: .24, sweep: 1.2 }),
 });
 const P = { hx: 0, hy: 0, drop: 0, front: 0, back: 0, tail: 0 };
-function blendPose(e) { const q = GNASH_POSES[e.gnashPose] || GNASH_POSES.rest; for (const k in P) P[k] = q[k]; return P; }
+// Its motion between poses (presentation only): each pose value eases to the new pose over `ease` seconds (the head and paws lead, the
+// body follows, the tail trails); walking, the body bobs `bob` and the head keeps `headKeep` of it (the head steadies); the mane's locks
+// lag the head's motion by `maneLag` (seconds of its velocity) up to `maneLagMax`.
+export const GNASH_MOTION = Object.freeze({ ease: Object.freeze({ hx: .07, hy: .08, drop: .11, front: .06, back: .07, tail: .2 }), bob: .045, headKeep: .35, maneLag: .06, maneLagMax: .6, lagEase: .1 });
+// Each Gnashmane's shown pose: one small array per beast (kept weakly: it goes with the beast), nothing per frame.
+// [hx, hy, drop, front, back, tail, at (ms), head x, head y, head vx, head vy]
+const LOOK = new WeakMap(), PK = ["hx", "hy", "drop", "front", "back", "tail"];
+function lookOf(e) { let L = LOOK.get(e); if (!L) { L = new Float64Array(11); L[6] = NaN; LOOK.set(e, L); } return L; }
+function blendPose(e, L, now) {
+  const q = GNASH_POSES[e.gnashPose] || GNASH_POSES.rest, dt = (now - L[6]) / 1000, E = GNASH_MOTION.ease;
+  for (let i = 0; i < 6; i++) { const k = PK[i], to = q[k]; L[i] = dt > 0 && dt < .5 ? L[i] + (to - L[i]) * (1 - Math.exp(-dt / E[k])) : dt === 0 ? L[i] : to; P[k] = L[i]; }
+  return P;
+}
+// The head's velocity (tiles of u a second, eased), for the mane's lag. The first draw, or a long gap, starts it still.
+function headLag(L, now, dead) {
+  const dt = (now - L[6]) / 1000; L[6] = now;
+  if (!(dt > 0 && dt < .5) || dead) { if (dt !== 0) { L[9] = 0; L[10] = 0; } } else { const k = 1 - Math.exp(-dt / GNASH_MOTION.lagEase); L[9] += ((HEAD.x - L[7]) / dt - L[9]) * k; L[10] += ((HEAD.y - L[8]) / dt - L[10]) * k; }
+  L[7] = HEAD.x; L[8] = HEAD.y;
+}
 // Module scratch: the torso's points, the legs' joints, the tail's spine, the head's place, a rock's place.
 const PTS = new Float64Array(64); let NPT = 0;
 const LEG = new Float64Array(8), JNT = new Float64Array(2), HEAD = { x: 0, y: 0 }, TAILP = new Float64Array(24), TIP = { x: 0, y: 0, ax: -1, ay: 0 }, ROCK = { x: 0, y: 0, z: 0 };
@@ -277,10 +295,11 @@ export function drawGnashmane(ctx, e, s, now, ox = 0, oy = 0, presentation = nul
   const splay = dead ? 0 : Math.max(0, Math.min(1, Number(e.gnashSplay) || 0)), rear = dead ? 0 : Math.max(0, Math.min(1, Number(e.gnashRear) || 0)), weave = dead ? 0 : Math.max(-1, Math.min(1, Number(e.gnashWeave) || 0));
   const jaw = dead ? .35 : Math.max(0, Math.min(1, Number(e.gnashJaw) || 0)), bristle = Math.max(0, Math.min(1, Number(e.gnashMane) || 0));
   ctx.save(); ctx.globalAlpha = .3 * fade; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(gx, gy, S.len * (dead ? .8 : .62 + splay * .12) * u / Math.max(1, 1 + air / s * .25), .3 * u, 0, 0, TAU); ctx.fill(); ctx.restore();
-  const pose = blendPose(e), move = dead ? 0 : Math.max(0, Math.min(1, Number(e.gnashMove) || 0)), cyc = reduce ? 0 : t * S.stride * (.6 + .6 * move);
-  const breathe = reduce || dead ? 0 : Math.sin(t * 2.3) * .02, sway = (reduce || dead ? 0 : Math.sin(t * 1.9)) + weave * 2;
-  const dy = dead ? .7 : pose.drop * .5 + splay * S.splayDrop + breathe;
-  if (dead) { HEAD.x = F.head[0] + .35; HEAD.y = -.3; } else { HEAD.x = F.head[0] + pose.hx * .9; HEAD.y = F.head[1] + pose.hy * .9 + dy * .9; }
+  const look = lookOf(e), pose = blendPose(e, look, now), move = dead ? 0 : Math.max(0, Math.min(1, Number(e.gnashMove) || 0)), cyc = reduce ? 0 : t * S.stride * (.6 + .6 * move);
+  const breathe = reduce || dead ? 0 : Math.sin(t * 2.3) * .02, sway = (reduce || dead ? 0 : Math.sin(t * 1.9)) + weave * 2, bob = reduce || dead ? 0 : GNASH_MOTION.bob * move * (.5 - .5 * Math.cos(cyc * 2));
+  const dy = dead ? .7 : pose.drop * .5 + splay * S.splayDrop + breathe + bob;
+  if (dead) { HEAD.x = F.head[0] + .35; HEAD.y = -.3; } else { HEAD.x = F.head[0] + pose.hx * .9; HEAD.y = F.head[1] + pose.hy * .9 + (dy - bob) * .9 + bob * GNASH_MOTION.headKeep; }
+  headLag(look, now, dead || reduce);
   ctx.save(); ctx.translate(gx, gy - air);
   if (stun > 0 && !reduce && !dead) ctx.rotate(Math.sin(t * 7) * .05 * stun);
   ctx.scale(f, 1);
@@ -292,7 +311,7 @@ export function drawGnashmane(ctx, e, s, now, ox = 0, oy = 0, presentation = nul
   tailSpine(dy, dead ? 0 : pose.tail, sway, dead);
   const ja = jaw * GNASH_HEAD.open;
   MS.t = t; MS.cyc = cyc; MS.move = move; MS.bristle = dead ? 0 : bristle; MS.reduce = reduce || dead; MS.sway = .05 + .05 * bristle;
-  { const a = rear * S.rearTilt - (weave && !reduce ? weave * S.weaveTilt : 0), bx = GNASH_MANE.back[0] - Math.max(0, pose.hx) * .5, by = GNASH_MANE.back[1], c = Math.cos(a), sn = Math.sin(a); MS.bx = bx * c - by * sn; MS.by = bx * sn + by * c; MS.qx = GNASH_MANE.back[0] * c - by * sn; MS.qy = GNASH_MANE.back[0] * sn + by * c; } // the mane hangs the way the ground is, whatever the body's tilt
+  { const a = rear * S.rearTilt - (weave && !reduce ? weave * S.weaveTilt : 0), M = GNASH_MOTION, lx = Math.max(-M.maneLagMax, Math.min(M.maneLagMax, look[9] * M.maneLag)), ly = Math.max(-M.maneLagMax, Math.min(M.maneLagMax, look[10] * M.maneLag)), bx = GNASH_MANE.back[0] - Math.max(0, pose.hx) * .5 - lx, by = GNASH_MANE.back[1] - ly, c = Math.cos(a), sn = Math.sin(a); MS.bx = bx * c - by * sn; MS.by = bx * sn + by * c; MS.qx = GNASH_MANE.back[0] * c - GNASH_MANE.back[1] * sn; MS.qy = GNASH_MANE.back[0] * sn + GNASH_MANE.back[1] * c; } // the mane hangs the way the ground is, whatever the body's tilt
   ruffPoints(dy);
   // 1. the outline: every part a little larger in the outline colour, so the silhouette is one shape and no seam shows inside it
   for (let q = 0; q < 2; q++) { drawLeg(ctx, q === 1, false, ow, A.outline); drawLeg(ctx, q === 1, true, ow, A.outline); }
@@ -324,6 +343,9 @@ export function drawGnashmane(ctx, e, s, now, ox = 0, oy = 0, presentation = nul
 }
 
 // ---------------------------------------------------------------- its ground
+// Its effects' heights (tiles above their ground point): a quill leaves the mane at `from` (× the beast's scale) and settles to its
+// flight height `to` over `drop` seconds.
+export const GNASH_FX = Object.freeze({ quill: Object.freeze({ from: 1.25, to: .38, drop: .28 }) });
 // Rocks in the air over the marks where they will land (redder as they come), quills in flight, and bursts: a bite (0), a quill's puff
 // (1), a slam's ring (2), a rock's burst (3), dust (4), a bash (5). `opts.quiet`: reduced motion. Returns true when it drew.
 export function drawGnashGround(ctx, e, s, now, opts = null) {
@@ -333,7 +355,8 @@ export function drawGnashGround(ctx, e, s, now, opts = null) {
     if (!q.landed) { const k = Math.min(1, q.wait > 0 ? 0 : q.t / (q.time || 1)); ctx.save(); ctx.globalAlpha = .35 + .45 * k; ctx.strokeStyle = A.mark + (.6 + .4 * k) + ")"; ctx.lineWidth = Math.max(1.5, s * .06); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); ctx.fillStyle = A.mark + (.12 + .2 * k) + ")"; ctx.beginPath(); ctx.arc(x, y, r * k, 0, TAU); ctx.fill(); ctx.restore();
       if (gnashRockAt(q, ROCK)) { const rx = (ROCK.x + .5) * s, ry = (ROCK.y + .6) * s, rz = ROCK.z * s; ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(rx, ry, s * .22, s * .1, 0, 0, TAU); ctx.fill();
         ctx.fillStyle = A.outline; ctx.beginPath(); ctx.arc(rx, ry - rz, s * .2, 0, TAU); ctx.fill(); ctx.fillStyle = A.rock; ctx.beginPath(); ctx.arc(rx, ry - rz, s * .16, 0, TAU); ctx.fill(); ctx.fillStyle = A.rockLight; ctx.beginPath(); ctx.arc(rx - s * .05, ry - rz - s * .05, s * .06, 0, TAU); ctx.fill(); } } }
-  for (const q of Fx.quills) { if (!q.on) continue; const m = Math.sqrt(q.vx * q.vx + q.vy * q.vy) || 1, ux = q.vx / m, uy = q.vy / m, x = (q.x + .5) * s, y = (q.y + .6) * s - (q.rise > 0 ? s * .6 : s * .35), L = s * .5;
+  const sc = (Number(e.scale) || S.base) / S.base, QF = GNASH_FX.quill;
+  for (const q of Fx.quills) { if (!q.on) continue; const m = Math.sqrt(q.vx * q.vx + q.vy * q.vy) || 1, ux = q.vx / m, uy = q.vy / m, k = Math.min(1, (Number(q.t) || 0) / QF.drop), x = (q.x + .5) * s, y = (q.y + .6) * s - s * (QF.from * sc + (QF.to - QF.from * sc) * k * k), L = s * .5; // it leaves the mane, then falls to its flight height
     ctx.strokeStyle = A.outline; ctx.lineWidth = Math.max(2, s * .1); ctx.beginPath(); ctx.moveTo(x - ux * L, y - uy * L); ctx.lineTo(x + ux * L * .4, y + uy * L * .4); ctx.stroke();
     ctx.strokeStyle = A.quill; ctx.lineWidth = Math.max(1, s * .055); ctx.beginPath(); ctx.moveTo(x - ux * L * .9, y - uy * L * .9); ctx.lineTo(x + ux * L * .35, y + uy * L * .35); ctx.stroke();
     ctx.fillStyle = A.maneDeep; ctx.beginPath(); ctx.arc(x - ux * L * .85, y - uy * L * .85, s * .05, 0, TAU); ctx.fill(); }
