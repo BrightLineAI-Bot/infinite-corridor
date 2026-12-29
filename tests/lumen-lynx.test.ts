@@ -192,7 +192,7 @@ function duel(points, ring, build, max = 200) {
   g.packHurt = (src, a, o, n) => { const before = p.hp, res = ph(src, a, o, n), lost = Math.max(0, before - p.hp); if (lost > 0) blow[o?.source] = Math.max(blow[o?.source] || 0, lost / maxHp); return res; };
   for (; t < max && !c.dead && c.hp > 0; t += dt) { now += 1000 * dt; p.hp = 1e9; p.stunnedUntil = 0; const dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy) || 1; s.lastAim = { x: dx / d, y: dy / d };
     p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-    g.update(dt, { state: d > 1.4 && !p.heldFirm ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: () => false, reset() {} }, now); s.rot = 0; p.x = Math.max(3, Math.min(28, p.x)); p.y = Math.max(3, Math.min(28, p.y)); }
+    g.update(dt, { state: d > 1.4 && !p.heldFirm ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: () => false, reset() {} }, now); g.enemies = g.enemies.filter((e) => e === c); /* its kin may come into its fight (the Joka, Gnashmane): this duel measures it alone */ s.rot = 0; p.x = Math.max(3, Math.min(28, p.x)); p.y = Math.max(3, Math.min(28, p.y)); }
   return { t, dead: c.dead || c.hp <= 0, blow, paid: !!s.echoes.owned[LYNX_ID] };
 }
 for (const [points, ring, stage] of [[20, 12, 'early'], [110, 60, 'mid'], [460, 150, 'late'], [900, 190, 'endgame']] as any) {

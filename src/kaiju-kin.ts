@@ -79,5 +79,6 @@ function drawOne(x, y, k) { const ctx = CTX, s = S_, cx = (x + .5) * s, cy = (y 
   ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .6, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = "rgba(120,96,70,.45)"; ctx.beginPath(); ctx.ellipse(cx, cy, s * (.2 + .8 * k), s * (.12 + .5 * k), 0, 0, Math.PI * 2); ctx.fill(); }
 export function drawKinArrivals(ctx, game, s, now, quiet = false) {
+  let any = false; for (const e of game?.enemies || []) if (e.jokaPlan && !e.dead) { any = true; break; } if (!any) return; // no arrival: no draw call at all (the Refuge's pinned draw digest, tests/close-view-overworld-793)
   CTX = ctx; S_ = s; NOW = now; QUIET = quiet; ctx.save(); forKinArrivals(game, drawOne); ctx.restore(); CTX = null;
 }
