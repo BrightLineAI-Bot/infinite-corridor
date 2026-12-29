@@ -10,6 +10,9 @@ const omniCam=(a,b)=>({from:a,to:b,ease:"linear"}),omniHold=[{actor:"wayfarer",c
 const omniNear=(text,at,camTop)=>({text,at,style:OMNI_NEAR,y:Math.round(OMNI_LIP-camTop+OMNI_NEAR_BELOW)});
 const omniVoid=(text,at)=>({text,at,style:OMNI_VOID});
 const OMNIVIDENCE={ id:"trio-behold", version:2, title:"Omnividence", kind:"illustrated", keepPace:true, trigger:"trio-flatland-eighth", replay:true, skippable:true, commit:{fact:"scene.trioBehold"},
+  // The close (Tim, 2026-12-29: "fade out into blackness, similar to how the Viewport closes"): an iris onto her lantern over
+  // 3.5 s, the lantern the last light, then a second of black. Under reduced motion, a plain slow fade.
+  end:{kind:"iris",duration:3500,hold:1000,on:"wayfarer",reduced:"fade"},
   captionStyles:{
     near:{color:"wm",shadow:"ink",band:0,x:84,maxWidth:150},
     flat:{color:"wm",shadow:"ink",band:.5,x:90,y:258,maxWidth:164},
@@ -36,7 +39,7 @@ const OMNIVIDENCE={ id:"trio-behold", version:2, title:"Omnividence", kind:"illu
       captions:[omniVoid("This omnividence, as you call it--it is not a common word in Spaceland--does it make you more just, more merciful, less selfish, more loving?",[300,6800])]},
     {panel:0,scene:"omniCliff",duration:5000,camera:omniCam([13,16],[14,14]),effect:"fade",key:3400,caption:"The dark answers: Not in the least. Then how does it make you more divine?",choreography:omniHold,
       captions:[omniVoid("Not in the least. Then how does it make you more divine?",[300,4800])]},
-    {panel:0,scene:"omniCliff",duration:3000,camera:omniCam([14,14],[15,12]),effect:"fade",key:1200,caption:"The figure stands with her lantern at the edge, before the dark. It fades.",captions:[],choreography:omniHold},
+    {panel:0,scene:"omniCliff",duration:6000,camera:omniCam([14,14],[15,12]),effect:"fade",key:1200,caption:"The figure stands with her lantern at the edge, before the dark. The dark closes in until only the lantern is left, and then that goes too.",captions:[],choreography:omniHold},
   ] };
 
 export const SCENE_DEFINITIONS = Object.freeze({
