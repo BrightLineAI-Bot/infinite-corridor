@@ -12131,6 +12131,7 @@ export class Game {
   forgeWorld() { const game = this, w = (this._forgeWorld ||= { enemies: null,
     nudge: (q, dx, dy) => game.glyphWorld(game.lastUpdateNow || 0).nudge(q, dx, dy),
     cripple: (q, n, melee = false) => game.crippleFoe(q, n, crippleStrength(melee ? game.weaponBonus() : game.toolBonus("melee"))), // a coating: the weapon's Finesse bonus; a round: the tool's
+    pull: (q, n, now) => game.pullBuild(q, n, now), // the Silk Coating: Encumbered from the hit, as a pull's damage (hit-cast-passives.ts pullBuild)
     strike: (q, n, from) => { const g = game.glyphWorld(game.lastUpdateNow || 0); g.arc(from, q, "#e8c46a"); g.damage(q, n / WAYFARER_DAMAGE.scale); } });
     w.enemies = this.enemies; return w; }
   // The Hod Mortar (hod-mortar.ts): its power, a Finesse blow whatever is in hand (the melee bonus read as Finesse, armour's blow
