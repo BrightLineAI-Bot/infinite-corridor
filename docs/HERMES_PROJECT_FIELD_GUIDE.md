@@ -8,6 +8,12 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1520 — Forged mounts: back to the 1517 models
+
+**CODE:** `src/forge-mounts-view.ts`, `src/forge-mounts.ts` and `tests/forge-mount-look.test.ts` are restored from before the 1519 merge (#1198). This undoes the oblong beetle body and the citadel Keel. Tim (2026-12-29): "the before images look better, go back to the before images".
+
+**BOUNDARY:** Close View presentation only. No save, gameplay or Standard View change. The 1519 entry below records what was tried.
+
 ## Release 1519 — Forged mounts, Close View polish
 
 **CODE:**

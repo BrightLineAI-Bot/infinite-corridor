@@ -322,29 +322,3 @@ test('the Close View hero sits down in a forged mount: seated (tucked), her hips
   assert.match(src, /closeViewStriding\(g\) \|\| forgeHeroHip\(g\) > 0 \/\* the rig or the mount walks for her \*\/ \? 0/);
   assert.ok((FORGE_MOUNTS.hodback as any).rider.wall >= .34, 'the hatch wide enough for her shoulders and arms');
 });
-
-// ------------------------------------------------------------------------------------------------ the polish pass (Tim, 2026-12-29: "the body seems kind of round... more oblong"; the Keel "looks like a pipe you're in")
-test('the beetle\'s body is a long oval (1.5-1.7x as long as it is wide), tapering to the rear, with a seam; the open model in step', () => {
-  const col = (c: string) => { const v = parseInt(c.slice(1), 16); return [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]; };
-  const of = (kind: string, c: string) => { const [r, g, b] = col(c), out: number[][] = []; for (const p of (MODELS as any)[kind]) for (let i = 0; i < p.mesh.length; i += 9) if (Math.abs(p.mesh[i + 6] - r) < 1e-6 && Math.abs(p.mesh[i + 7] - g) < 1e-6 && Math.abs(p.mesh[i + 8] - b) < 1e-6) out.push([p.mesh[i] + p.px, p.mesh[i + 1], p.mesh[i + 2] + p.pz]); return out; };
-  const H = (FORGE_MOUNTS.hodback as any).view, shell = of('hodback', H.shell), xs = shell.map((v) => v[0]), ys = shell.map((v) => Math.abs(v[1]));
-  const len = Math.max(...xs) - Math.min(...xs), wide = 2 * Math.max(...ys); assert.ok(len / wide >= 1.5 && len / wide <= 1.75, `oblong: ${(len / wide).toFixed(2)}`);
-  const rear = Math.max(...shell.filter((v) => v[0] < Math.min(...xs) + .2).map((v) => Math.abs(v[1]))), fore = Math.max(...shell.filter((v) => v[0] > Math.max(...xs) - .2).map((v) => Math.abs(v[1])));
-  assert.ok(rear < Math.max(...ys) * .5, 'narrower toward the rear'); assert.ok(fore < Math.max(...ys), 'and rounded at the front');
-  assert.ok(of('hodback', H.hodRim).some((v) => v[2] > .75), 'the seam down the back');
-  const abd = of('hodbackOpen', H.hideDark).filter((v) => v[2] > .2); assert.ok(Math.max(...abd.map((v) => v[0])) - Math.min(...abd.map((v) => v[0])) > 1, 'the open model\'s abdomen as long');
-  assert.ok(TRI.hodback <= 256 && TRI.hodbackOpen <= 256 && TRI.hodbackLo < TRI.hodback * .6);
-});
-
-test('the Keel as a small citadel: mossy foot, gallery, watch-turret and banner, gatehouse and portcullis round the lodestone, a lit window; the lodestone stays the front\'s glowing blue disc', () => {
-  const K = (FORGE_MOUNTS.littleKeel as any).view, M = (MODELS as any).littleKeel;
-  const col = (c: string) => { const v = parseInt(c.slice(1), 16); return [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]; };
-  const parts = (c: string) => { const [r, g, b] = col(c); return M.filter((p: any) => Math.abs(p.mesh[6] - r) < 1e-6 && Math.abs(p.mesh[7] - g) < 1e-6 && Math.abs(p.mesh[8] - b) < 1e-6); };
-  for (const [c, what] of [[K.moss, 'the mossy foot'], [K.roof, 'the turret\'s roof'], [K.banner, 'the banner'], [K.iron, 'the portcullis'], [K.flameCore, 'the lit window'], [K.lode, 'the lodestone']]) assert.ok(parts(c).length > 0, what);
-  assert.ok(parts(K.flameCore).every((p: any) => p.lit) && parts(K.lode).every((p: any) => p.lit), 'the window and the lodestone lit from within');
-  const lode = parts(K.lode)[0], lx: number[] = []; for (let i = 0; i < lode.mesh.length; i += 9) lx.push(lode.mesh[i] + lode.px);
-  const front = Math.max(...lx); let ahead = 0; for (const p of M) if (p !== lode && !p.swing) for (let i = 0; i < p.mesh.length; i += 9) { const x = p.mesh[i] + p.px, y = p.mesh[i + 1], z = p.mesh[i + 2] + p.pz; if (x > front - .005 && Math.abs(y) < .1 && Math.abs(z - .5) < .1) ahead++; }
-  assert.equal(ahead, 0, 'nothing in front of the lodestone: the gate is built round it'); assert.ok(front > .5, 'at the very front');
-  let ys: number[] = []; for (let i = 0; i < lode.mesh.length; i += 9) ys.push(lode.mesh[i + 1]); assert.ok(Math.max(...ys) - Math.min(...ys) > .15, 'a broad disc');
-  assert.ok(TRI.littleKeel <= 256 && TRI.littleKeelLo < TRI.littleKeel * .6);
-});
