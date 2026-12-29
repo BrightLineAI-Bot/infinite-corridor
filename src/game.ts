@@ -114,7 +114,7 @@ import { nightHawkOn, nightHawkCut, hawkFirstStrike, nightHawkHurt, nightHawkHol
 import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster, mageDrift } from "./mage-master.ts"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
 import { trophyStats, applyRoundStatus, applyCoat, bossForgeReached, layForgeTable, isForgeTable } from "./boss-forge.ts"; // the Boss Forge (2026-12-28)
 import { HOD_MORTAR, fireHodMortar, tickHodMortar, mortarChargePress } from "./hod-mortar.ts";
-import { FORGE_MOUNTS, forgeControls, forgeMountPress, tickForgeMount, beginForgeHop, keelLiftOk, keelFuelRecord, keelLevels, keelBoostHeld, forgeStepUp, forgeMountDeath, forgeReadiness } from "./forge-mounts.ts"; // the Boss Forge's mounts (phase 3, 2026-12-29): the Hodback and the Little Keel // the Boss Forge's Hod Mortar (phase 2, 2026-12-28)
+import { FORGE_MOUNTS, forgeControls, forgeMountPress, tickForgeMount, beginForgeHop, keelLiftOk, keelFuelRecord, keelLevels, keelBoostHeld, forgeStepUp, forgeMountDeath, forgeReadiness, courseBetween, courseStrike } from "./forge-mounts.ts"; // the Boss Forge's mounts (phase 3, 2026-12-29): the Hodback and the Little Keel // the Boss Forge's Hod Mortar (phase 2, 2026-12-28)
 import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, ORRERY_STARS, savedStars, restoreStars, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio, ROUND_KINDS, specialRounds, KILL_SHOT } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
 import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
@@ -149,8 +149,10 @@ import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND,
 import { wardBlow, unbowedTake } from "./wards.ts"; // the wards (Tim, 2026-12-28)
 import { meterFillScale /* Brimming (METER_GLYPH): game.meterFill() */, chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
 import { hashSeed, rng, byHash } from "./random.ts";
-import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.ts"; // release 748: penning catches, the stable and riding
-import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId, shareMountHeal as mountHealShare, BEASTMASTER, forgetBeastmaster, beastmasterReturning } from "./beast-mounts.ts";
+import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, keptMount, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.ts"; // release 748: penning catches, the stable and riding
+import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId, shareMountHeal as mountHealShare, BEASTMASTER, beastmasterMount, forgetBeastmaster, beastmasterReturning, setMountGates } from "./beast-mounts.ts";
+// Beastmaster's keep of a caught kind (beast-mounts.ts BEASTMASTER.keep): whether the passive is set, and the kind's Bestiary research rank
+setMountGates({ on: (save) => fieldOn(save, BEASTMASTER.id), research: (save, kind) => ({ rank: researchRank(researchKills(save, kind), researchGreat(kind)), max: RESEARCH.max }) });
 import { ensureBuild, activeBuildKind, setBuildKind, placeBuild, buildSpot, tickBuilds, buildBetween, strikeBuild, buildOn, tapTarget, tallBuildAt, enclosureAt, enclosuresStanding, playerEnclosure, enclosureShields, breakBuild, ENCLOSURE } from "./building.ts";
 import { WATCHER, WATCHER_REFOLD, watcherFoldFlag, watcherFoldCount, refoldSuffix, dropRefoldCrossings, placeWatcherOverworld, placeWatcherDungeon, dungeonFoldTarget, watcherTomb } from "./watcher.ts";
 import { WATCHER_AFTER, watcherGroundVersion, dreadGroundVersion, watchedGround, openWatcherShrines, watcherShrineSeen, watchedGlimpseOffered } from "./watcher-after.ts"; // the Watcher's arc, step 8: ground first seen after an ending
@@ -160,7 +162,7 @@ import { HORDE, HORDE_RARITY, rollHorde, ensureHorde, hordeKill, hordeSpawnPoint
 import{ELITE_KINDS,eliteVariant,ensureEliteState,eliteStateInPlace,recordPortalPrey,completeElite,gravityPull,addEliteHazard,tickEliteHazards,tickEliteStatus,cleansePoison,applyPoison,applyStrongPoison}from'./elites.ts';
 import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshViewportBoard,generatedHuntSpawn,foundryCandidate,foundryEncounter,validateFoundryCandidate,activeViewportHunt,completeViewportHunt,recordViewportArrival,domainEncounterPlan,completeDomainBoss,manifestationMechanics,ensureHuntInstance,beginHuntInstance,abandonHuntInstance,completeHuntInstance,cleanupHuntInstance,recordPeoplePlace,resolveHuntDestination}from'./foundry.ts';
 import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.ts';
-import{RESEARCH,noteCodexSeen,noteCodexKill,noteCodexMove}from'./bestiary-lore.ts';/* the Bestiary's research: creatures met, kills and moves seen (save.codex, additive) */
+import{RESEARCH,noteCodexSeen,noteCodexKill,noteCodexMove,researchRank,researchKills,researchGreat}from'./bestiary-lore.ts';/* the Bestiary's research: creatures met, kills and moves seen (save.codex, additive) */
 import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,generateSkyIslesGrand,populateDungeonEncounters,DUNGEON_ACTIVE_CAP,footFlood}from'./arenas.ts';
 import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,revealDungeonSight,dungeonSightOf,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.ts';
 import{ensureSceneState,queueScene}from'./scenes.ts';
@@ -3072,7 +3074,7 @@ export function updateProjectiles(
       const next = mirrorWalls.length ? reflectShotStep(p, mirrorWalls, step) : { x: p.x + p.dx * step, y: p.y + p.dy * step };
       const nx = next.x, ny = next.y;
       // Release 265: a hostile shot entering a build (not the one the Wayfarer stands on) is absorbed by it.
-      if (p.hostile && onBuildHit && map.tiles[Math.floor(ny) * width + Math.floor(nx)]?.build && !(player && Math.floor(nx) === Math.floor(player.x + .5) && Math.floor(ny) === Math.floor(player.y + .75))) { p.dead = true; p.impact = { x: p.x, y: p.y }; onBuildHit(Math.floor(nx), Math.floor(ny)); break; }
+      if (p.hostile && onBuildHit && map.tiles[Math.floor(ny) * width + Math.floor(nx)]?.build && !(player && Math.floor(nx) === Math.floor(player.x + .5) && Math.floor(ny) === Math.floor(player.y + .75))) { p.dead = true; p.impact = { x: p.x, y: p.y }; onBuildHit(Math.floor(nx), Math.floor(ny), p); break; }
       const open = projectileTileOpen(map, width, nx, ny) && !(occluded && (!p.hostile || RANGED_OCCLUSION.hostile) && occluded(p, nx, ny)); // Close View: raised ground stops a shot as a wall does
       if (!open && p.mirage) { if (!p.returning) { p.returning = true; p.backAt = p.age; p.hits = {}; } } // release 649: a mirage blade turns home at a wall and passes walls on its way back
       else if (!open) {
@@ -9763,6 +9765,7 @@ export class Game {
     if (source && isBodyBlow(options.source) && !this.bodyReach(source)) return false; // Tim (2026-11-04): a body blow does not carry five levels up or down (ELEVATION_REACH)
     if (source && enclosureShields(this, { x: source.x + .5, y: source.y + .6 })) return false; // release 696: the enclosure's walls turn it
     { const b = source && buildBetween(this, source); if (b) { const melee = (ATTACK_MODULES[source.pack?.attack]?.tags || []).includes("melee"); strikeBuild(this, b, melee && !!(source.worldBeast || source.questingBeast)); return false; } } // release 265: a build takes the blow
+    { const c = source && courseBetween(this, source); if (c) { courseStrike(this, c.x, c.y, amount); return false; } } // forge-mounts.ts: the Hodback's course takes the blow, and loses that much of its block's health
     if (bossPaced(source) && options.source !== "astralDrain") amount *= BOSS_PACE.damage; // release 421 (the Astral Worm's drain keeps its release-307 size: it is also its heal)
     if (this.frenzy?.active) amount *= 1 + FRENZY.extra; // release 710: the frenzy takes more out of you
     amount *= stormwheelWard(this, source, options, now); // Eyewall, the Stormwheel's Echo: a ranged blow through its calm ring is cut (stormwheel-hooks.ts)
@@ -10443,9 +10446,10 @@ export class Game {
     if (id === "stalker") { stalkerCaught(this.save); if (this.stalkFog) this.stalkFog.until = 0; } else if (e.worldBeast) worldBeastCaught(this.save, id);
     this.enemies = this.enemies.filter((q) => q !== e); if (pen) pen.trapped = null;
     reconcileAstralCompanions(this); this.syncAstralRiders();
-    const B = MOUNT_BEASTS[id], { released, mount } = stableMount(this.save, id, e), n = this.save.mounts.stable.filter(m => !persistentMount(m)).length, who = mountName(mount).replace(/^The /, "the ");
+    const B = MOUNT_BEASTS[id], { released, mount, bonded } = stableMount(this.save, id, e), n = this.save.mounts.stable.filter(m => !keptMount(m, this.save)).length, who = mountName(mount).replace(/^The /, "the "); // bonded: Beastmaster keeps this kind from this catch on (BEASTMASTER.keep)
     journalOnce(this.save, `beast-caught:${id}:${this.save.mounts.caught[id]}`, `You caught ${who} in a pen at ${this.rx},${this.ry}. It waits in your stable to be ridden.`, B.name);
-    this.defeatNotice = { title: "CAUGHT", detail: `${mountName(mount)} · ${persistentMount(mount) ? "permanent companion" : `in your stable (${n}/${MOUNT_RIDE.cap})`}${released ? ` · ${mountName(released)} let go` : ""}`, kind: "discovery" };
+    this.defeatNotice = { title: "CAUGHT", detail: `${mountName(mount)} · ${persistentMount(mount) ? "permanent companion" : keptMount(mount, this.save) ? "yours for good (Beastmaster)" : `in your stable (${n}/${MOUNT_RIDE.cap})`}${released ? ` · ${mountName(released)} let go` : ""}`, kind: "discovery" };
+    if (bonded) return `The pen closes on ${who}, and it is caught! ${mountName(mount)} is yours for good.`;
     if (persistentMount(mount) && this.area === "overworld") this.placeBeastHotel();
     return `The pen closes on ${who}, and it is caught! It goes to your stable: press Act with nothing near, or Pack → Supplies → Stable, to ride it.${released ? ` Your stable holds ${MOUNT_RIDE.cap}: ${mountName(released).replace(/^The /, "the ")}, the oldest, is let go.` : ""}`;
   }
@@ -10455,8 +10459,9 @@ export class Game {
   mountRide() {
     if (!(this.player?.hp > 0)) return null;
     const mount = ridingMount(this.save);
-    const hotelRide = this.area === "dungeon" && isBeastHotelId(this.save.session.activeDungeonId) && persistentMount(mount);
-    return this.area === "overworld" || hotelRide ? mount : null;
+    // indoors (TRICERATOPS_INDOOR): a mount that may come in (indoorMount: the Triceratops, the forged mounts) is ridden there as outside;
+    // tickMount gets her down the frame a room turns cramped (2026-12-29: it had been ridden in the save but drawn, moved and fought as on foot)
+    return this.area === "overworld" || indoorMount(mount) ? mount : null;
   }
   // Release 748: while mounted, the hostile part of the frame sees the Wayfarer where the rider is drawn (`seat` tiles up); moveAxis
   // takes the lift off again, so a knock still moves the mount's feet. Terrain, water, mire and lethal ground stay at the feet.
@@ -10613,7 +10618,7 @@ export class Game {
   mountLeap(now) { return !!this.mountRide() && now < (this.jumpUntil || 0); } // airborne on a mount: chasms and water pass under
   mountBlock(m = ridingMount(this.save)) {
     const p = this.player;
-    if (this.area !== "overworld" && !(isBeastHotelId(this.save.session.activeDungeonId) && persistentMount(m))) { // indoors: the persistent Triceratops where there is room (TRICERATOPS_INDOOR)
+    if (this.area !== "overworld" && !(isBeastHotelId(this.save.session.activeDungeonId) && indoorMount(m))) { // indoors: the Triceratops and the forged mounts where there is room (TRICERATOPS_INDOOR)
       if (!indoorMount(m)) return "Mounts cannot be ridden in here: call one in the open world.";
       if (!this.mountRoomy()) return TRICERATOPS_INDOOR.cramped; }
     if (!(p.hp > 0)) return "You cannot ride now.";
@@ -10646,11 +10651,11 @@ export class Game {
     if (ridingMount(this.save)?.id === m.id) return { ok: true, message: (this.message = `You are already riding ${mountName(m).replace(/^The /, "the ")}.`) };
     startRide(this.save, m.id, null); this._mountHp = this.player.hp;
     const spent = noteRideSection(this.save, `${this.rx},${this.ry}`); if (spent) return { ok: false, message: (this.message = spent) };
-    return { ok: true, message: (this.message = `${mountName(m)} answers your call, and you climb onto its back. ${mountLifeText(m)} left.`) };
+    return { ok: true, message: (this.message = `${mountName(m)} answers your call, and you climb onto its back. ${mountLifeText(m, this.save)} left.`) };
   }
   dismount(message = null) {
     const m = stopRide(this.save); this._mountHp = null; this.triceratopsDash = null; this.triceratopsJump = null; this.triceratopsCharge = null; this.triceratopsHornContact = null; if (!m) return { ok: false, message: this.message };
-    return { ok: true, message: (this.message = message || `You climb down from ${mountName(m).replace(/^The /, "the ")}, and it is gone back to your stable. ${mountLifeText(m)} left.`) };
+    return { ok: true, message: (this.message = message || `You climb down from ${mountName(m).replace(/^The /, "the ")}, and it is gone back to your stable. ${mountLifeText(m, this.save)} left.`) };
   }
   // Act with nothing near in the open world: get down, or call the mount ridden last.
   mountCallable() { const q = ensureMounts(this.save); return (this.area === "overworld" || isBeastHotelId(this.save.session.activeDungeonId)) ? q.stable.length > 0 : !!ridingMount(this.save) || q.stable.some((m) => indoorMount(m) && !m.recovery); } // indoors: the Triceratops (TRICERATOPS_INDOOR)
@@ -10664,7 +10669,7 @@ export class Game {
     const h = this.save.mounts?.hatchling, big = h?.owned && h.form === "big" && !ridingMount(this.save) ? this.save.mounts.stable.find(m => m.beast === "triceratops" && m.variant === "normal") : null;
     if (big) return this.summonMount(big.id);
     if (ridingMount(this.save)) { forgetBeastmaster(this.save); return this.dismount(); } // her own choice: Beastmaster's Triceratops waits in the stable
-    if (this.area !== "overworld" && !isBeastHotelId(this.save.session.activeDungeonId)) { const q = ensureMounts(this.save).stable, t = q.find((m) => indoorMount(m) && !m.recovery && m.variant === "normal") || q.find((m) => indoorMount(m) && !m.recovery); if (t) return this.summonMount(t.id); } // indoors only she comes
+    if (this.area !== "overworld" && !isBeastHotelId(this.save.session.activeDungeonId)) { const q = ensureMounts(this.save).stable, last = this.save.mounts.last, t = q.find((m) => m.id === last && indoorMount(m) && !m.recovery) || q.find((m) => indoorMount(m) && !m.recovery && m.variant === "normal") || q.find((m) => indoorMount(m) && !m.recovery); if (t) return this.summonMount(t.id); } // indoors only a mount that may come in: the one ridden last, else the Triceratops
     return this.summonMount();
   }
   // Tim, 2026-11-18: hold Act (an Act press with nothing near) for MOUNT_RIDE.callHold seconds to call the mount or get down. While it
@@ -10695,7 +10700,7 @@ export class Game {
   // first, and a heavy blow (MOUNT_RIDE.knockoff of maximum health in one frame) throws you off.
   tickMount(dt) {
     const m = ridingMount(this.save); if (!m) { this._mountHp = null; this.beastmasterReturn(dt); return; }
-    const p = this.player, who = mountName(m).replace(/^The /, "the "), bm = persistentMount(m) && this.beastmasterOn();
+    const p = this.player, who = mountName(m).replace(/^The /, "the "), bm = beastmasterMount(m, this.save) && this.beastmasterOn(); // Beastmaster keeps the Triceratops, the forged mounts (BEASTMASTER.mounts) and a caught kind it has earned (BEASTMASTER.keep)
     if (bm) { const r = (this.save.mounts.beastmaster ||= { with: null, wait: 0 }); r.with = m.id; r.wait = 0; } else if (this.save.mounts.beastmaster?.with) forgetBeastmaster(this.save); // Beastmaster: the one she rides comes back for her
     if (persistentMount(m) && this._mountHp != null && this._mountHp > p.hp) {
       const result = damagePersistentMount(this.save, this._mountHp - p.hp, { home: homeKey(this.save), location: this.beastRecoveryLocation(), beastmaster: bm });
@@ -10704,7 +10709,7 @@ export class Game {
     }
     if (!(p.hp > 0)) { this.dismount(`You fall from ${who}. It waits in your stable.`); return; }
     const why = this.mountBlock(); if (why) { this.dismount(why === TRICERATOPS_INDOOR.cramped ? TRICERATOPS_INDOOR.climbDown : `You get down from ${who} first; it waits in your stable.`); return; }
-    if (!persistentMount(m) && this._mountHp != null && this._mountHp - p.hp >= MOUNT_RIDE.knockoff * (this.save.maxHp || p.maxHp || 100)) { this.dismount(`The blow throws you from ${who}! It is gone back to your stable.`); return; }
+    if (!persistentMount(m) && !bm && this._mountHp != null && this._mountHp - p.hp >= MOUNT_RIDE.knockoff * (this.save.maxHp || p.maxHp || 100)) { this.dismount(`The blow throws you from ${who}! It is gone back to your stable.`); return; } // (Beastmaster: a forged mount is never thrown from)
     this._mountHp = p.hp;
     const spent = tickRide(this.save, dt); if (spent) { this._mountHp = null; this.message = spent; }
   }
@@ -10712,7 +10717,7 @@ export class Game {
   mountArea() {
     noteBeastRecoveryTransition(this.save, this.beastRecoveryLocation());
     const m = ridingMount(this.save); if (!m) return;
-    if (this.area !== "overworld" && !(isBeastHotelId(this.save.session.activeDungeonId) && persistentMount(m))) { // the Triceratops may come in where there is room (TRICERATOPS_INDOOR)
+    if (this.area !== "overworld" && !(isBeastHotelId(this.save.session.activeDungeonId) && indoorMount(m))) { // the Triceratops and the forged mounts may come in where there is room (TRICERATOPS_INDOOR)
       if (!indoorMount(m)) { this.dismount(`${mountName(m)} cannot follow you in there: it waits in your stable.`); return; }
       if (!this.mountRoomy()) { this.dismount(TRICERATOPS_INDOOR.climbDown); return; } }
     const spent = noteRideSection(this.save, `${this.rx},${this.ry}`); if (spent) { this._mountHp = null; this.message = spent; }
@@ -16547,7 +16552,7 @@ export class Game {
       (shot, e) => shot.aegisReflected ? this.reflectDamage(e, shot.damage) /* Power Aegis: a foe's blow sent back (bossCap) */ : (e.kind === "nanobotKnight" && this.scatterCheck(e, shot.damageType === "physical", !!shot.glyphHost && glyphsReachSwarm(this.glyphLoadout(shot.glyphHost)), now)) ? 0 : shot.killShot ? (unharmablePerson(e) ? 0 : killShotDamage(this, shot, e)) /* the Carbine's Kill Shot (tool-forms.ts KILL_SHOT) */ : (shot.glyphHost && !unharmablePerson(e) ? glyphDamage(this.glyphLoadout(shot.glyphHost), e, shot.damage, { echo: !!shot.echo }, now) : shot.damage) * (shot.echo || shot.shard || shot.minor ? echoTakenScale(e, now) : 1), // Plague Mines' gas: a shot that is not a new hit (an Echo copy, a sunburst shard, a minor bolt) takes it here; a hit takes it in landHit (passiveHit)
       (shot, e, dealt, actual) => { this.astralPlayerHit(e,actual); if (shot.orrery) orreryOnHit(this, shot, e, now); /* the Aether Orrery's combos */ if (shot.mirage && shot.sweepFreeze && !shot.hostile) this.sweepFreezeHit(e, SWEEP_FREEZE.touch.mirage); /* the awakened Great Sweep's Mirage blades freeze what they cut */ if (shot.assault) this.assaultHit(shot, e); /* Continuous Assault */ if (!shot.hostile && !shot.echo && !shot.shard && !shot.minor) this.frenzyBlow(e); /* balance pack (C10): a tool shot is a blow (its sunburst shards are not more blows) */ if (shot.glyphHost && !unharmablePerson(e)) { glyphHit(this.glyphWorld(now), this.glyphLoadout(shot.glyphHost), e, dealt, carbineProcCtx(shot)); if (actual > 0) this.tesseractHitHeal(shot.glyphHost === "spell" || shot.damageType === "magic" ? "spell" : "melee", now, e); } if (shot.glyphHost === "spell" && !shot.hostile) runeStruck(this, e); /* awakened-arts.ts: a spell detonates a rune */ if (!shot.hostile && !shot.echo && !shot.shard && !shot.minor) this.landHit(e, actual, now, shot); /* on-hit Echoes: a blow, as the frenzy counts one */ carbineThrough(shot); /* CARBINE.falloff: the beam thins past each foe */ if (shot.killShot) killShotHit(this, shot, e, actual); /* the Kill Shot's impact burst and its message */ },
       (this.packEffects || []).filter(f => f.kind === "psyWall" && !(f.arming > 0)), // swept wall contact precedes actor collision at every substep
-      (bx, by) => { const b = buildOn(this, bx, by); if (b) strikeBuild(this, b); }, // release 265: a build absorbs the shot
+      (bx, by, shot) => { const b = buildOn(this, bx, by); if (b) strikeBuild(this, b); else courseStrike(this, bx, by, shot?.damage); }, // release 265: a build absorbs the shot (forge-mounts.ts: a Hodback course block too, chipped by it)
       (shot, nx, ny) => this.sunburst(shot, nx, ny), // Sunburst Ricochet
       wayfarerDamage, // Tim 2026-11-11: the Wayfarer's shots land at WAYFARER_DAMAGE.scale (hostile shots never reach foes)
       this.shotOccluder(), // Close View only: raised ground stops the Wayfarer's shots (tool-forms.ts RANGED_OCCLUSION)
@@ -16726,6 +16731,7 @@ export class Game {
         (!(now < this.jumpUntil) || e.kind === "sparkWarden" || !!this.mountRide() || !!this.wallCling) && // Tim (2026-11-05): a mount's leap dodges nothing (on foot a jump still clears these blows; jumpable ground attacks pass under either)
         this.bodyReach(e) && // Tim (2026-11-04): a ground creature's blow does not reach the Wayfarer on a roof (ELEVATION_REACH)
         !((b) => b && strikeBuild(this, b))(buildBetween(this, e)) && // release 265: a build between takes the blow
+        !((c) => c && courseStrike(this, c.x, c.y, e.damage))(courseBetween(this, e)) && // forge-mounts.ts: so does the Hodback's course (its block chipped)
         !enclosureShields(this, { x: e.x + .5, y: e.y + .6 }) // release 696: the enclosure's walls turn it
       ) {
         p.hp -= Math.max(

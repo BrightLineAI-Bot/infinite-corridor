@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Release 1513: the Boss Forge mounts, reworked.
+  - **The Little Keel:** you ride sitting down inside the keep.
+  - **The Hodback:** a little mortar tank, 12% bigger, with only your head and shoulders out of the hatch. Its Mortar Lob fires from the barrel.
+  - **Where they go:** the same places as the Triceratops, indoors included.
+  - **Lay Course:** foes can break its blocks.
+  - **Close View:** both mounts are remodelled. You sit with no feet showing. They have a real gait, idle breathing, a lean into turns and animated moves.
+  - **Beastmaster now covers every mount.** Catch a kind three times and fully rank its research, and with Beastmaster set it is yours for good. The Questing Beast stays uncatchable.
+  - **Triceratops indoors:** riding it indoors now draws it, moves it at mount speed and lets it attack.
+
 - Release 1512: Skylands hit harder and run longer.
   - Harder blows: Bailiff-floor blow shares are winged .35, keeper .38 and echo .47; role shares are .11, .16 and .18.
   - More waves on island runs begun from now: cloud holds 5, Divine Challenges 4 rounds, gauntlets 5.

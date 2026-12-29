@@ -8,6 +8,30 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1513 — Forged mounts reworked; Beastmaster keeps any caught mount
+
+**CODE:**
+- **Rider placement and drawing:**
+  - `FORGE_MOUNTS[beast].rider` holds `rim`/`hatch`, `clip`, `card`, `cardSeat`, `legs` and `wall`. `size` is the Hodback's 1.12.
+  - `forge-mounts-render.ts` draws the mount, then the rider is clipped at `seatInfo.clip`, then `drawMountFront` draws the near rim. `forgeRiderCutY` and `forgeCardSeat` handle Close View.
+  - `forge-mounts-view.ts` holds the reworked models, the effect models (`forgeFlash`, `forgeFlame`, `forgeGlow`, `forgeDust`), `FORGE_CV_ANIM` and `forgeMountFrame`.
+  - `lobShell(..., from)` fires the shell from the muzzle.
+- **Indoor riding:** `INDOOR_MOUNT_IDS`/`indoorMount` is the single indoor rule. `mountRide()` returns an indoor mount when she is indoors.
+- **Breakable Lay Course:** `course.block` with `courseBetween`/`courseStrike`. The saved `course.hp` array runs parallel to `cells`. An indoor course is keyed `"in:<area id>"`.
+- **Beastmaster:**
+  - `BEASTMASTER.mounts` lists the kept mount kinds.
+  - `BEASTMASTER.keep` is `{ catches 3, research "max", catchesBy { questingBeast 10 } }`, read by `beastmasterProgress`, `caughtKept`, `keptMount(m, save)` and `beastmasterMount(m, save)`.
+  - `setMountGates` (game.ts) supplies `fieldOn` and the Bestiary rank against `RESEARCH.max`.
+  - Catches are counted in `save.mounts.caught`.
+- **Tests:** `tests/forge-mount-look.test.ts` and `tests/beastmaster-keep.test.ts`.
+
+**BOUNDARY:**
+- **Save:** additive at schema 14. Only `course.hp` is optional. Kept status is never saved: it is derived each time from the passive, the catch count and research.
+- **Caught mounts:** `MOUNT_NEVER` kinds stay uncatchable. Caught timed mounts that aren't kept stay outdoors and keep their clock.
+- **Generation:** no change.
+- **Close View:** within 256 triangles per model, at most two effect models per frame, and no per-frame allocation. Reduced motion drops the bob, sway and flicker.
+- **Triceratops indoors:** it is now really ridden there.
+
 ## Release 1512 — Skylands: harder blows, more waves
 
 **CODE:**
