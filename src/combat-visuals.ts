@@ -21,6 +21,7 @@ import { drawToolForms, drawOrrery, drawOrreryRing, shotFade } from "./tool-form
 import { drawQuandrix } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
 import { drawNimbus } from "./nimbus-view.ts"; // the Nimbus (2026-12-18)
 import { drawGourd } from "./benders-gourd-view.ts"; // the Bender's Gourd (2026-12-08)
+import { drawGourdStatic } from "./gourd-static-view.ts"; // Static Tide (2026-12-29): the gourd's Movement Mastery affinity
 import { drawStrider } from "./strider-rig.ts"; // the Strider Rig (2026-11-30)
 import { drawSentinel } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): the cannon's pulses, Broil's eruptions, Edge's slashes
 import { drawNunchaku } from "./tool-nunchaku.ts"; // the Nunchaku (2026-12-07): its slashes, crescents, Prismatic Bursts and the Torrent ring
@@ -158,6 +159,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   drawCompassEffects(ctx, game, toScreen, s, projectedShots); // the Architect's Compass: tiles, the upheaval, the beam, cables and roots, briars, seeds, rocks, its ring // the Greatbow: arrows, rain, fire, marks, bleeding
   drawNimbus(ctx, game, toScreen, s, t, projectedShots); // the Nimbus: Close View's lifted cloud, its shadow, wisps and puffs on the floor (Standard View: renderer.ts)
   drawGourd(ctx, game, toScreen, s, t, projectedShots); // the Bender's Gourd: ripples, fists, the ward, the vortex, the clap and Slipstream's trail
+  drawGourdStatic(ctx, game, toScreen, s, t, projectedShots); // Static Tide and Conduit (gourd-static-view.ts): the Soaked sheen, the charge's sparks, the discharge's arcs, Conduit's field
   drawStrider(ctx, game, toScreen, s, t, projectedShots); // the Strider Rig: its rockets' telegraphs, rockets, bullets and the burst dodge's jet (Close View: a lifted jet)
   drawMites(ctx, game, toScreen, s, t, projectedShots); // the Infector Mite: the mites, their bites and the cracked jar
   drawCrippleSpells(ctx, game, toScreen, s, t, projectedShots); // Cripple Vortex (the aura on the ground) and Kneecapper (the lobbed ball, its burst)
