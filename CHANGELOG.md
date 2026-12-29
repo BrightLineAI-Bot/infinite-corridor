@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Release 1512: Skylands hit harder and run longer.
+  - Harder blows: Bailiff-floor blow shares are winged .35, keeper .38 and echo .47; role shares are .11, .16 and .18.
+  - More waves on island runs begun from now: cloud holds 5, Divine Challenges 4 rounds, gauntlets 5.
+  - Winged foes are slightly lighter, at 1.05 Bailiffs.
+  - Runs already under way keep their waves.
+
 - Release 1511: Boss Forge.
   - Silk Coating: its melee hits now build Encumbered (bosses too), with only a light slow.
   - Void Rounds: they now Fracture what they hit, up to 3 cracks for 4 s. Each crack lets 4% more of all your damage through (2% on bosses).

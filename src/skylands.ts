@@ -433,13 +433,28 @@ function skylandPlanBase(id, save, bossKind = "hollowMarshal", pact = null) { //
   if (skyIslesOf(id) >= 2) { // Tim, 2026-11-30: a run on islands; a harder one (RERUN) has more of them (SKY_ISLES.tierRounds)
     const I = SKY_ISLES, more = I.tierRounds.filter((t) => skylandTierOf(id) >= t).length, before = (list, add) => [...list.slice(0, -1), ...Array(more).fill(add), list[list.length - 1]];
     const grand = skyIslesOf(id) >= SKY_GRAND.version, winged = grand ? [...M.winged, ...skyAngelKinds(id, "winged")] : M.winged, keepers = grand ? [...M.keepers, ...skyAngelKinds(id, "keeper")] : M.keepers; // v3: the angels' roster (SKY_ANGELS; empty, the same kinds)
-    const cloudV2 = () => before(M.cloudWaves, I.extra.cloud).map((w) => ({ count: w.count, kinds: winged, traits: [...w.traits], boss: false }));
+    const T = skyWavesPinned(id, save) ? SKY_WAVES : M, cloudT = (k) => T.cloudWaves.slice(0, k).map((w) => ({ count: w.count, kinds: M.winged, traits: [...w.traits], boss: false })); // Tim, 2026-12-29: a run begun from then on takes SKY_WAVES' longer plan; any other keeps SKY_MODES'
+    const cloudV2 = () => before(T.cloudWaves, I.extra.cloud).map((w) => ({ count: w.count, kinds: winged, traits: [...w.traits], boss: false }));
     const withKinds = (list) => grand ? list.map((w) => ({ ...w, kinds: w.boss ? keepers : winged })) : list;
-    const plan = withKinds(mode === "rush" ? rush(before(M.rushRounds, I.extra.rush)) : mode === "cloud" ? cloudV2() : mode === "gauntlet" ? [...cloud(M.gauntletCloud), ...rush(before(M.gauntletRounds, I.extra.rush))] : []);
+    const plan = withKinds(mode === "rush" ? rush(before(T.rushRounds, I.extra.rush)) : mode === "cloud" ? cloudV2() : mode === "gauntlet" ? [...cloudT(T.gauntletCloud), ...rush(before(T.gauntletRounds, I.extra.rush))] : []);
     return plan.map((w) => w.count > I.maxFoes ? { ...w, count: I.maxFoes, ...(w.echoes ? { echoes: w.echoes.slice(0, I.maxFoes) } : {}) } : w);
   }
   return mode === "rush" ? rush(M.rushRounds) : mode === "cloud" ? cloud(M.cloudWaves.length) : mode === "gauntlet" ? [...cloud(M.gauntletCloud), ...rush(M.gauntletRounds)] : [];
 }
+// More waves (Tim, 2026-12-29: "For Skylands, maybe they hit harder and have more waves"): a run on islands begun from this release
+// is stamped on its history (`skyWaves`, game.ts as the climb or the rerun begins: stampSkyWaves) and takes these rounds in place of
+// SKY_MODES' own: a cloud hold of five waves (was three), a Divine Challenge of four rounds (was three), a gauntlet of five (was
+// four). The Ascension's extra rounds (SKY_ISLES.tierRounds), the pact and the angels' lead lay over them as before, and no round
+// passes SKY_ISLES.maxFoes. A run without the stamp (begun before, saved, exactly resumed; the annex's skyways; a release 571 arena)
+// keeps the plan it was begun with, and the same seed always gives the same waves.
+export const SKY_WAVES = Object.freeze({
+  version: 1,
+  cloudWaves: Object.freeze([{ count: 6, traits: [] }, { count: 5, traits: ["swift"] }, { count: 5, traits: ["plated"] }, { count: 4, traits: ["vital", "swift"] }, { count: 3, traits: ["vital", "plated", "swift"] }].map((w) => Object.freeze({ ...w, traits: Object.freeze(w.traits) }))),
+  rushRounds: Object.freeze([1, 2, 2, 3]), gauntletCloud: 2, gauntletRounds: Object.freeze([2, 2, 3]),
+});
+export const skyWavesPinned = (id, save) => skyIslesOf(id) >= 2 && Number(save?.consequences?.dungeons?.[id]?.skyWaves) >= SKY_WAVES.version;
+// Stamp a run's history as it begins (only a fresh run on islands: an annex skyway or a release 571 arena is left alone).
+export function stampSkyWaves(history, id) { if (history && typeof history === "object" && !history.resolved && isSkyland(id) && skyIslesOf(id) >= 2) history.skyWaves = SKY_WAVES.version; return history; }
 // Where a sky gate drops you: `hop` sections off in a direction of the run's own.
 export function skylandHop(id, rx, ry) {
   const [lo, hi] = SKY_MODES.hop, h = hashSeed(`${id}:hop-to`), d = lo + h % (hi - lo + 1), a = ((h >>> 8) % 3600) / 3600 * Math.PI * 2;
@@ -473,10 +488,10 @@ export function beginSkyland(save, at, tier, forceMode = null) { // release 631:
 // stand in one round, SKY_MODES.echoShare). The Ascension tier (skylandScale), the Divine Viscera pact's might and the annex's
 // islands then multiply from there. No regional threat applies in the sky, so every round, the first included, is set the same way.
 export const SKY_BASE = { // health: hits of the Wayfarer's weapon (+ per level); damage: a share of the Wayfarer's health, through armour
-  winged: { hitsToKill: 4, hpPerLevel: 2, damageShare: .08 },
-  keeper: { hitsToKill: 10, hpPerLevel: 5, damageShare: .12 },
-  echo: { hitsToKill: 18, hpPerLevel: 8, damageShare: .15 },
-};
+  winged: { hitsToKill: 4, hpPerLevel: 2, damageShare: .11 },
+  keeper: { hitsToKill: 10, hpPerLevel: 5, damageShare: .16 },
+  echo: { hitsToKill: 18, hpPerLevel: 8, damageShare: .18 },
+}; // Tim, 2026-12-29 ("they hit harder"): blow shares were winged .08, keeper .12, echo .15; below about ring 100 these set the blow, above it SKY_BAILIFF's floor does
 // A Skyland foe's base health and damage for `role`, from the Wayfarer (`stats` is game.ts characterStats).
 export function skyVitals(role, save, stats = {}) {
   const B = SKY_BASE[role]; if (!B) return null;
@@ -490,10 +505,13 @@ export function skyVitals(role, save, stats = {}) {
 // from), each angel's own SKY_ANGELS.vitals laid over the share; an echo's floor is not shared out among its round. The Ascension,
 // the pact and the annex multiply from there. Blows stay below a Bailiff's (`damage` < 1): rounds stand up to nine at once
 // (SKY_ISLES.maxFoes; cloud waves of six, five and three) where the Bailiffs come three and take turns.
+// Tim, 2026-12-29 ("maybe they hit harder and have more waves"): every blow share raised (was winged .25, keeper .3, echo .35), held
+// so a par build's biggest single blow stays near 70% of her health at ring 1000 (the angels' heaviest moves, by their own
+// SKY_ANGELS.vitals, set that bound) and well under 40% early; the winged a little lighter (was 1.1) as runs on islands gained waves (SKY_WAVES).
 export const SKY_BAILIFF = Object.freeze({
-  winged: Object.freeze({ hp: 1.1, damage: .25 }),
-  keeper: Object.freeze({ hp: 1.5, damage: .3 }),
-  echo: Object.freeze({ hp: 1.25, damage: .35 }),
+  winged: Object.freeze({ hp: 1.05, damage: .35 }),
+  keeper: Object.freeze({ hp: 1.5, damage: .38 }),
+  echo: Object.freeze({ hp: 1.25, damage: .47 }),
 });
 // The floor for `role` against reference `ref` ({ hp, damage }: one Bailiff), `mult` the kind's own ({ hp, damage }, SKY_ANGELS.vitals).
 export function skyBailiffFloor(role, ref, mult = null) {
