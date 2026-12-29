@@ -76,7 +76,7 @@ export const APATO = {
   text: {
     clone: "The sapling drinks the light and heaves itself up: a tree, shaped like the beast!",
     wrapped: "Its neck coils round you! Venom sprays into the wound.",
-    latched: "A tree clone coils round you! Strike, strike, strike to break free.",
+    latched: "A tree clone coils round you!",
     free: "You tear free of the coils.", slip: "You slip out of the coils.",
   },
 };
@@ -111,7 +111,7 @@ export const APATO_ATTACKS = {
   apatoCloneSlam: { id: "apatoCloneSlam", name: "Timber Slam", range: [0, 2.6], cooldown: 3, windup: .55, recover: .7, damage: .9, tags: ["melee"], text: "A tree clone rears its wooden neck and slams it down in front of it." },
   apatoCloneTail: { id: "apatoCloneTail", name: "Branch Whip", range: [0, 2.8], cooldown: 3.5, windup: .45, active: .45, recover: .6, damage: .7, tags: ["melee"], text: "It whips its branching tail across the ground behind and beside it." },
   apatoCloneThorn: { id: "apatoCloneThorn", name: "Thorn Shot", range: [2, 8], cooldown: 4, windup: .5, recover: .6, damage: .45, los: true, tags: ["ranged"], text: "It spits a thorn at you." },
-  apatoCloneCoil: { id: "apatoCloneCoil", name: "Coil Snap", range: [0, 4], cooldown: 6, windup: .55, active: .6, recover: .8, damage: .3, tags: ["grab", "poison"], text: "Its head darts at you; caught, it coils round you and pulls itself in, dosing venom the longer it holds. Strike again and again to break free, or step away with a Rift Step or your Shadow Clone." },
+  apatoCloneCoil: { id: "apatoCloneCoil", name: "Coil Snap", range: [0, 4], cooldown: 6, windup: .55, active: .6, recover: .8, damage: .3, tags: ["grab", "poison"], text: "Its head darts at you; caught, it coils round you and pulls itself in, dosing venom the longer it holds. A Rift Step or your Shadow Clone steps you out of it." },
 };
 // Big rooms (as the Wild Stegosaurus's, wild-stego.ts): a great building's floor or an adventure Pentagon's chamber first generated
 // from this version on (pinned on the floor's own history as `apatoRooms` by game.ts generatePinnedDungeon) may hold one in its
