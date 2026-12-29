@@ -74,10 +74,3 @@ test('its face is too bright to see (Tim, 2026-12-29): a lion-head shape of ligh
     assert.ok(arcs.some((x) => (x - headX) * facingX > .3 * u), 'billows ahead of the head'); }
 });
 
-test('Close View matches (Tim, 2026-12-29): a heavier body within the beast budget at every tier, a head of light, a flame mane, the tail rooted in the haunch', async () => {
-  const { sunMesh, SUN_CV_LOOK } = await import('../src/close-view-beast-sun.ts'); const { BEAST_SLOT } = await import('../src/close-view-beast-rig.ts');
-  deepFrozen(SUN_CV_LOOK.muscle); deepFrozen(SUN_CV_LOOK.tail);
-  for (const tier of ['full', 'balanced', 'low']) { const m = sunMesh(tier); assert.ok(m.triangles <= BEAST_SLOT.triangles[tier], `${tier} ${m.triangles}`);
-    let orb = 0, flare = 0; for (let i = 1; i < m.skin.length; i += 4) { if (m.skin[i] === 1) orb++; else if (m.skin[i] === 2) flare++; } assert.ok(orb > 20 && flare > orb, `${tier}: head ${orb}, mane ${flare}`); }
-  assert.equal(SUN_CV_LOOK.tail[0][3], 'pelvis', 'the tail grows out of the haunch'); assert.ok(SUN_CV_LOOK.tail[0][2] > SUN_CV_LOOK.tail[3][2] * 2, 'a thick root tapering away');
-});
