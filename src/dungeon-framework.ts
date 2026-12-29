@@ -282,3 +282,32 @@ export function ensureCharting(save) {
   }
   return save;
 }
+
+// ------------------------------------------------------------------------------------------------ foes in sight (Unreleased)
+// Tim (2026-12-29): "monsters in dungeons seem to like the fog... I'm not seeing barely any monsters, because my dodge pops and
+// Smite are killing them before I get to see them... in standard dungeons let monsters be visible all the time again. We don't have
+// to change the archaeologies, the keeps, the Pentagons or anything." Since 2026-11-18 (labyrinths.ts SIGHT_LINES) a creature
+// indoors was drawn only along a clear line within the light's reach (7 tiles), as a faint silhouette farther off and as nothing
+// within 8 tiles (the ambush rule); and since the dungeon framework a creature on a chunk not yet discovered was never drawn. In a
+// standard dungeon every live creature of the floor is now drawn at all times, whatever the fog, walls or light: dimmed to `fogAlpha`
+// on ground the fog still covers (so it reads as unseen ground), fully where the ground is charted. Visibility only: the fog of the
+// map, aggro, spawning and combat are as they were.
+// A standard dungeon: an ordinary crossing (an id `dungeon:...`, world.ts dungeonId: the plain dungeon entrances, the hometown's
+// crossing, and their floors and annexes: Starfields, Deep Annex and Wending Deep floors, treasure and aperture annexes, Poison
+// Crypts, Sleeper's Halls, the Bonewild), never a deep dungeon (`:deep-v`), a Grove Ascent, or any map with a building (labyrinths,
+// keeps, great buildings, castles, Pentagons and their halls, towers: other ids too). Every other place keeps its rule.
+export const DUNGEON_FOE_SIGHT = Object.freeze({ version: 1, on: true, fogAlpha: .62 });
+const FOE_SIGHT_MEMO = { map: null, v: false }; // the last map asked (one per frame in practice): no allocation, one regex a floor
+export function foesAlwaysShown(g) {
+  if (!DUNGEON_FOE_SIGHT.on || g?.area !== "dungeon") return false; const map = g.map; if (!map) return false;
+  if (FOE_SIGHT_MEMO.map === map) return FOE_SIGHT_MEMO.v;
+  const id = String(map.id || g.save?.session?.activeDungeonId || "");
+  const v = /^dungeon:/.test(id) && !id.includes(":deep-v") && !map.building && !map.groveAscent;
+  FOE_SIGHT_MEMO.map = map; FOE_SIGHT_MEMO.v = v; return v;
+}
+// A creature drawn in a standard dungeon on ground the fog still covers: its draw alpha (`base`: one already asked of it, or
+// undefined for none, returned as it is everywhere else).
+export function foeFogAlpha(g, e, base = undefined) {
+  const a = Number.isFinite(base) ? base : 1;
+  return foesAlwaysShown(g) && !dungeonPointDiscovered(g.map, e) ? Math.min(a, DUNGEON_FOE_SIGHT.fogAlpha) : base;
+}
