@@ -89,7 +89,7 @@ export const FORGE_MOUNTS = f({
       boost: f({ id: "boost", name: "Keel Booster", cooldown: 0, levels: 3, fuel: 4, recharge: .8 }),
       drop: f({ id: "drop", name: "Keel Drop", range: 2.1, damage: 28, stun: .35 }),
     }),
-    view: f({ stone: "#8d8477", stoneDark: "#5c554c", stoneLit: "#b9b0a0", mortar: "#4a443d", roof: "#6e5a48", lode: "#7fd0ff", lodeCore: "#e8f8ff", root: "#6a8a3a", rootDark: "#3a4a20", flame: "#ffb24a", flameCore: "#fff1c8", banner: "#9a2f2a",
+    view: f({ stone: "#8d8477", stoneDark: "#5c554c", stoneLit: "#b9b0a0", mortar: "#4a443d", roof: "#6e5a48", lode: "#7fd0ff", lodeCore: "#e8f8ff", root: "#6a8a3a", rootDark: "#3a4a20", flame: "#ffb24a", flameCore: "#fff1c8", banner: "#9a2f2a", moss: "#55663a", earth: "#5a4a36", iron: "#3b3d40",
       well: "#2a2622" }),
     // where she sits: her feet at MOUNT_BEASTS.littleKeel.seat, down inside the keep, drawn only above `clip` (her torso, arms and head
     // over the parapet, `rim` the wall's top under the merlons); `card`: the Close View card's cut

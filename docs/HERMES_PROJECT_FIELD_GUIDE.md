@@ -8,6 +8,25 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1519 — Forged mounts, Close View polish
+
+**CODE:**
+- **Hodback** (`forge-mounts-view.ts`):
+  - The body is `ELYTRA` and `ABDOMEN`, lofted along the heading at about 1.66× as long as it is wide, with a seam membrane.
+  - The `HB.legs` positions are spread along the longer body.
+- **Little Keel:** the model adds:
+  - a mossy foot and a gallery, both lofted;
+  - a turret drum, roof and banner;
+  - buttresses and a portcullis block;
+  - a lit window;
+  - the lodestone disc, facing forward.
+- **Colours:** `moss`, `earth` and `iron` are new in `FORGE_MOUNTS.littleKeel.view`.
+
+**BOUNDARY:**
+- **Scope:** Close View presentation only. Standard View, gameplay and saves are unchanged.
+- **Budgets:** every model is within 256 triangles, and each Lo model is under 0.6× of its full model.
+- **The lodestone:** it always stays uncovered at the front.
+
 ## Release 1518 — Omnividence's close, and story scenes fading back up
 
 **CODE:** `pixel-scene.ts` sequence `end` gains `kind: "iris"` (closing onto `on`, an actor's light or middle, or `at`), `hold` (ms of black before the end) and `reduced: "fade"`; `sequenceStats().end` and `endStep()` describe the closing window; `pixel-story.ts storySequence` passes the plan's `end`. `scenes.ts` Omnividence: `end:{kind:"iris",duration:3500,hold:1000,on:"wayfarer",reduced:"fade"}`, last shot 6 s (56 s in all). `main.ts finishScene` hands back through `sceneFadeUpStart()` (`styles.css .scene-closing`, 650 ms), cancelled by `sceneFadeUpCancel()` if another scene starts.
