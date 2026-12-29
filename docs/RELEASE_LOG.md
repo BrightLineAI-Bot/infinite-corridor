@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1523 (this merge, #PR); production serves `r1520-254ae3001582`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1523 (this merge, #1202); production serves `r1520-254ae3001582`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1523 | Claude | claude/new-beasts / #PR | Three new world beasts: Lumenlynx, Gnashmane, the Joka (POOL v5, kin joins); bleed retune | Merged (#PR); preview follows. |
+| 1523 | Claude | claude/new-beasts / #1202 | Three new world beasts: Lumenlynx, Gnashmane, the Joka (POOL v5, kin joins); bleed retune | Merged (#1202); preview follows. |
 | 1522 | Claude | claude/no-body-spin / #1201 | The Crimson Tyrant's whirls and roll stay upright inside a whirlwind (no body spin) | Merged (#1201); preview follows. |
 | 1521 | Claude | claude/linger-cleanup / #1200 | Fallen bosses take their effects with them | Merged (#1200); preview follows. |
 | 1520 | Claude | claude/mounts-revert / #1199 | Revert 1519's Close View mount models (Tim preferred the 1517 look) | Merged (#1199); preview follows. |
