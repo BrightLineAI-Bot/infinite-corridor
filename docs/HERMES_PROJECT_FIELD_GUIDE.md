@@ -8,6 +8,20 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — the Infinite Trio, Omnividence and Two Infinities
+
+**CODE (the Infinite Trio):** `src/trio-texts.ts` holds the three public-domain texts (`TRIO_WORKS`: Lasswitz's *Die Universalbibliothek* (1904) in our own English translation from the Projekt Gutenberg-DE text, 11 passages; Abbott's *Flatland* (Gutenberg #201), 10; Pascal's two infinities in Trotter's 1910 translation (Gutenberg #18269), 12). `src/infinite-trio.ts` holds `INFINITE_TRIO` (chance 9% with a road / 6% without, overworld only, 3+ sections from the Refuge), `trioPlan` (presence from seed, section and version only), `hearTrioCrystal` (one passage a meeting, in order; writes `save.infiniteTrio.heard`), `trioTomeBook`, `drawTrioCrystal` and `trioNative` (Close View `trioCrystal`, 52 triangles). `travelers.ts addTrioCrystal`/`tickTrio` reuse the Elder's road-or-stroll walk with `map.trioWalk`. `game.ts` pins `trioVersion` on the Atlas record of new ground only, places a crystal only there, routes `trioCrystal` interactions and calls `settleInfiniteTrio` (sets `granted` first, then `game.infiniteTrioComplete`).
+
+**BOUNDARY (the Infinite Trio):** old ground never gets a crystal and no existing generator changed; `save.infiniteTrio` is additive at schema 14, absent until a passage is heard, normalised by `ensureInfiniteTrio`; the reward is granted exactly once, including on a later load for a journey that finished before the hook existed.
+
+**CODE (Omnividence):** `src/trio-behold.ts` (`BEHOLD`, `drawBehold`, `beholdFlash`, `beholdStage`) paints the scene by code; `scenes.ts DRAWN_SCENE_DEFINITIONS` shares the story-scene queue, wait, pending shot, commit, replay and skip, `keepPace` holds shot lengths under reduced motion; `pixel-story.ts DRAWN_STORIES`/`createDrawnPainter`; `hearTrioCrystal` queues it at Flatland passage 8; the Tome offers "Watch again".
+
+**BOUNDARY (Omnividence):** no speaker named on screen; at most three white frames (≤ .11 s, below full white, ≤ 2 a second), none under reduced motion or Safe Mode; no save fields ("seen" is `save.scenes.witnessed`); 64.5 s, skippable.
+
+**CODE (Two Infinities):** `src/twin-arms.ts TWIN_ARMS` (one move row per weapon, every 5 s within 7 tiles, rateSecs 1.5, stat factor .2–1, fixed pools); `save.twinArms {v:1, owned, weapon}` normalised by `items.ts ensureTwinArms`; `game.ts infiniteTrioComplete` grants it once, `twinHitBase` (through `scaledBonus`, so Eight Minds applies) and `twinBlow` (never a hit); `menu-pack.ts` Second weapon card. In Close View the ghost is a captured card (`look: false`, `withHero: true`) lifted to her height.
+
+**BOUNDARY (Two Infinities):** never reads or writes the primary's art state, charge, cooldowns, stamina or pose; its blows are never hits and are left out of its own rate meter and the Ascetic gauge; runtime never saved; a matched pair adds about 30% (max measured 34%).
+
 ## Release 1515 — The Listener overhaul
 
 **CODE:**
