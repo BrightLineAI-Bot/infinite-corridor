@@ -32,7 +32,7 @@ export const LYNX_CV = Object.freeze({ triangles: Object.freeze({ full: 5000, ba
     t1: Object.freeze([-1.4, 0, .78]), t2: Object.freeze([-1.96, 0, .88]), t3: Object.freeze([-2.26, 0, 1.3]), tip: Object.freeze([-2.18, 0, 1.76]),
     hind: Object.freeze([Object.freeze([-.76, .21, .84]), Object.freeze([-.52, .25, .52]), Object.freeze([-.86, .23, .25]), Object.freeze([-.76, .23, .03])]), // hip, knee, hock, paw
     fore: Object.freeze([Object.freeze([.46, .23, .8]), Object.freeze([.3, .26, .46]), Object.freeze([.47, .24, .14]), Object.freeze([.6, .24, .03])]) }), // shoulder, elbow, wrist, paw
-  stride: .32, lift: .16, crouch: .25, bob: .03, glowBase: .55, drillTuck: .35, frillFlare: .16 });
+  stride: .32, lift: .16, crouch: .25, bob: .03, glowBase: .55, eyeBase: .4, drillTuck: .35, frillFlare: .16 });
 const RS = LYNX_CV.rest, L = Object.freeze({ drill: 1.7 });
 const NAMES = ["body", "neck", "head", "jaw", "frill", "tail1", "tail2", "tail3", "fan", "flU", "flL", "flP", "frU", "frL", "frP", "hlU", "hlL", "hlP", "hrU", "hrL", "hrP", "drill"];
 const LEGS = Object.freeze([["flU", "flL", "flP", 1, -1], ["frU", "frL", "frP", 1, 1], ["hlU", "hlL", "hlP", 0, -1], ["hrU", "hrL", "hrP", 0, 1]]); // [upper, lower, paw, fore?, side]
@@ -125,8 +125,8 @@ function buildMesh(tier) {
   // deep violet web between neighbouring rays; its own bone, so it flares when it bristles
   { const n = low ? 4 : 7, A = RS.frillA; for (let k = 0; k < n; k++) { const a = (k / (n - 1) - .5) * 2.7, sp = Math.sin(a), cp = Math.cos(a), dir = [-.85, sp * .72, .3 + cp * .4], Lr = .62 + .14 * (1 - Math.abs(a) / 1.35), m = Math.hypot(...dir), d = [dir[0] / m, dir[1] / m, dir[2] / m];
     const U = [0, -cp, sp * .5], root = [A[0] - .04, sp * .08, A[2] - .03 + cp * .03];
-    blade("frill", root, d, U, [[0, -.05], [Lr * .4, -.06], [Lr * .44, .055], [0, .045]], .03, COL.white);
-    blade("frill", [root[0] + d[0] * Lr * .36, root[1] + d[1] * Lr * .36, root[2] + d[2] * Lr * .36], d, U, [[0, -.058], [Lr * .36, -.05], [Lr * .64, 0], [Lr * .34, .04], [0, .052]], .026, COL.violet);
+    blade("frill", root, d, U, [[0, -.05], [Lr * .46, -.065], [Lr * .5, .06], [0, .045]], .032, COL.white);
+    blade("frill", [root[0] + d[0] * Lr * .44, root[1] + d[1] * Lr * .44, root[2] + d[2] * Lr * .44], d, U, [[0, -.058], [Lr * .36, -.05], [Lr * .64, 0], [Lr * .34, .04], [0, .052]], .026, COL.violet);
     if (!low) blade("frill", [root[0] + d[0] * Lr * .75, root[1] + d[1] * Lr * .75, root[2] + d[2] * Lr * .75], d, U, [[0, -.01], [Lr * .22, 0], [0, .01]], .03, COL.violetLit, E.freckle);
     if (!low && k < n - 1) { const b = ((k + .5) / (n - 1) - .5) * 2.7, sb = Math.sin(b), cb = Math.cos(b), db = [-.85, sb * .72, .3 + cb * .4], mb2 = Math.hypot(...db), dd = [db[0] / mb2, db[1] / mb2, db[2] / mb2], Lw = .62;
       blade("frill", [A[0] - .04, sb * .08, A[2] - .03 + cb * .03], dd, [0, -cb, sb * .5], [[0, -.004], [Lw * .55, -.07], [Lw, -.13], [Lw * .94, .13], [Lw * .55, .07], [0, .004]], .008, COL.violetDeep); } } }
@@ -230,7 +230,7 @@ export function sampleLynx(tr, e, env) {
   else hide(P, BI.drill, BX, BY);
   writeSkin(P);
   const Fr = tr.frame, tier = env.tier || "full", pulse = reduce ? 1 : .85 + .15 * Math.sin(t * 9);
-  Fr.emitK[0] = dead ? 0 : .15 + clamp01(Number(e.lnxEyes) || 0) * 1.1; Fr.emitK[1] = dead ? 0 : C.glowBase + clamp01(Number(e.lnxGlow) || 0) * 1.1 * pulse; Fr.emitK[2] = .9 * drill * pulse; Fr.emitK[3] = 0; Fr.emitA.fill(1);
+  Fr.emitK[0] = dead ? 0 : C.eyeBase + clamp01(Number(e.lnxEyes) || 0) * 1.1; Fr.emitK[1] = dead ? 0 : C.glowBase + clamp01(Number(e.lnxGlow) || 0) * 1.1 * pulse; Fr.emitK[2] = .9 * drill * pulse; Fr.emitK[3] = 0; Fr.emitA.fill(1);
   Fr.kind = "lumenLynx"; Fr.tier = tier; Fr.mesh = lynxMesh(tier); Fr.skin = P.skin; Fr.hit = clamp01(Number(e.hitFlash) || 0) * .7;
   Fr.alpha = Math.max(.001, (1 - hideK) * (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - clamp01((death - .7) / .3) : 1));
   Fr.x = env.x; Fr.y = env.y; Fr.z = gz; Fr.yaw = yaw; Fr.scale = 1; Fr.shadow = 1 - Math.min(.7, air / 6); Fr.air = air; Fr.phase = act; Fr.contact = 0; Fr.cloud = false;

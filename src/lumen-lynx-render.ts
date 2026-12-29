@@ -215,12 +215,13 @@ function drawBody(ctx, P, Q, t, quiet) {
   if (!P.img) { ctx.save(); ctx.globalAlpha *= .5; ctx.fillStyle = P.shade; for (const k of LEG_NEAR) { const o = k * 8; blob(ctx, (LEGJ[o + 4] + LEGJ[o + 6]) / 2 - .02, (LEGJ[o + 5] + LEGJ[o + 7]) / 2, .06, .14, .2); ctx.fill(); } ctx.restore(); }
   ctx.fillStyle = P.white; for (const k of LEG_NEAR) { musclePath(ctx, k); ctx.fill(); }
   if (!P.img) { ctx.strokeStyle = P.shade; ctx.lineWidth = Math.max(1, .026 * SC); for (const k of LEG_NEAR) { const o = k * 8, fore = k % 2 === 1; ctx.beginPath(); // the muscle's edge where it meets the lower leg
-      ctx.moveTo(px(LEGJ[o + 2] + (fore ? .1 : -.12)), py(LEGJ[o + 3] + .14)); ctx.quadraticCurveTo(px(LEGJ[o + 2] + (fore ? .02 : -.02)), py(LEGJ[o + 3] + .02), px(LEGJ[o + 2] + (fore ? -.08 : .1)), py(LEGJ[o + 3] + .08)); ctx.stroke(); }
+      ctx.moveTo(px(LEGJ[o + 2] + (fore ? .1 : -.12)), py(LEGJ[o + 3] + .14)); ctx.quadraticCurveTo(px(LEGJ[o + 2] + (fore ? .02 : -.02)), py(LEGJ[o + 3] + .02), px(LEGJ[o + 2] + (fore ? -.08 : .1)), py(LEGJ[o + 3] + .08));
+      const mx = LEGJ[o] + (LEGJ[o + 2] - LEGJ[o]) * .55, my = LEGJ[o + 1] + (LEGJ[o + 3] - LEGJ[o + 1]) * .55; ctx.moveTo(px(mx + (fore ? .07 : -.1)), py(my + .16)); ctx.quadraticCurveTo(px(mx + (fore ? -.02 : .02)), py(my + .06), px(mx + (fore ? .02 : -.03)), py(my - .06)); ctx.stroke(); } // and the split between its two heads
     ctx.fillStyle = SV.claw; for (const k of LEG_NEAR) claws(ctx, k); }
   // the head: the brow's ridge shading the eye, the slit eye (bright when it gazes), cheek and jaw scale, the nasal ridge, the nostril, the fangs
   const ex = SV.eye[0], ey = SV.eye[1] + h, eg = Q.eyes;
   if (!P.img) { ctx.fillStyle = P.shade; ctx.beginPath(); ctx.moveTo(px(ex - .19), py(ey + .07)); ctx.quadraticCurveTo(px(ex), py(ey - .11), px(ex + .2), py(ey + .02)); ctx.lineTo(px(ex + .16), py(ey + .09)); ctx.closePath(); ctx.fill(); } // the socket
-  if (eg > .05) { ctx.fillStyle = rp(VIO, .45 * eg); blob(ctx, ex, ey, .14 + .12 * eg, .14 + .12 * eg); ctx.fill(); }
+  { const g = P.img ? 0 : .16 + .3 * eg; if (g > .05) { ctx.fillStyle = rp(VIO, g); blob(ctx, ex, ey, .12 + .14 * eg, .08 + .18 * eg); ctx.fill(); } } // its eye's faint violet light (bright when it gazes)
   ctx.fillStyle = eg > .05 ? A.glow : P.img ? P.violetLit : A.eye; ctx.beginPath(); ctx.moveTo(px(ex - .09), py(ey + .01)); ctx.quadraticCurveTo(px(ex), py(ey + .065), px(ex + .095), py(ey - .005)); ctx.quadraticCurveTo(px(ex), py(ey - .05), px(ex - .09), py(ey + .01)); ctx.fill();
   if (!P.img) { ctx.strokeStyle = A.violetDeep; ctx.lineWidth = Math.max(1, .02 * SC); ctx.stroke(); ctx.fillStyle = A.pupil; blob(ctx, ex + .012, ey + .005, .014, .045); ctx.fill(); }
   ctx.fillStyle = P.white; ctx.strokeStyle = P.outline; ctx.lineWidth = Math.max(1, .03 * SC); ctx.beginPath(); // the brow's ridge: a heavy shelf over the eye, a spur swept back
