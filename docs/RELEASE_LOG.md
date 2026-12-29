@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1516 (this merge, #PRNUM); production serves `r1510-4d078b5a1f97`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1516 (this merge, #1195); production serves `r1510-4d078b5a1f97`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1516 | Claude | claude/infinite-trio / #PRNUM | The Infinite Trio, Omnividence, and Two Infinities | Merged (#PRNUM); preview follows. |
+| 1516 | Claude | claude/infinite-trio / #1195 | The Infinite Trio, Omnividence, and Two Infinities | Merged (#1195); preview follows. |
 | 1515 | Claude | claude/listener-overhaul / #1194 | The Listener overhaul: farthest-ring strength; mirror with rolled-build clones; Morphling with tentacles, emitters and empowered Bailiffs | Merged (#1194); preview follows. |
 | 1514 | Claude | claude/forge-tiers / #1193 | Boss Forge opens in two tiers: ring 250 (cosmetics, trophies, light rounds and coatings), ring 500 (mortar, mounts, heavy rounds and coatings) | Merged (#1193); preview follows. |
 | 1513 | Claude | claude/forge-mount-look / #1192 | Forged mounts reworked (seated in the Keel, tank Hodback, Triceratops rules, breakable Lay Course, six Close View passes); Beastmaster keeps any caught mount after 3 catches + full research | Merged (#1192); preview follows. |
