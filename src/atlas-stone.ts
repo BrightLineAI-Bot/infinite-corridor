@@ -22,6 +22,32 @@
 // no wait), with a kick pose and an impact ring, and adds a stack of `per` power, up to `cap`; the launch carries it into all it
 // makes (roll, moon, shard, rings, volley; never the nuke). Coming home outside the range a press does nothing (and spoils
 // nothing). A stone that reaches her side unstruck has come to rest: the stacks are lost, and the next send is a plain one.
+// THE RE-HIT (ATLAS.rehit; Tim, 2026-12-29: "dash to where the stone is and hit attack... you can pinball it back and forth"):
+// while the stone is out (rolling out or turning about), Attack with her within `reach` tiles of it (her body's edge to its
+// centre: about touching, forgiving) strikes it again from where it is: a fresh roll (a new pass, its hit list cleared), aimed
+// straight at her target (the lock, else the foe auto aim chose, else along her aim), at a normal launch's power (no stack, no
+// extra share). Mid-dash too, so dashing into the stone and pressing Attack chains rolls. After any launch out the stone cannot
+// be re-hit for `gap` s, and a press inside a re-hit's gap is spent on nothing (one press, one blow). Coming home it is the
+// perfect strike's (its reach holds the re-hit's). The Storm Winder's thrown shield re-hits it too (game.ts winderStone ->
+// shieldStone): a tap whose throw crosses the stone, or a tap aimed on it (`tap` tiles), knocks it on at the shield's target
+// (else, tapped on it, along her throw, at the lock or the foe nearest the stone within `seek`); the shield clacks off it and
+// comes home, and the tap's portal still opens at its target as ever. The tool's own cooldown paces it. Each re-hit is one launch: nothing chains.
+// SUPPLE WRIST and WRECKING BALL (Tim, 2026-12-29: passives "that make the pinball style hit hard"; two Lattice passives,
+// "field:supple-wrist" and "field:wrecking-ball", drawn in once the Lattice opens as the stone's own art is; each works alone and
+// with the other).
+// - SUPPLE WRIST (ATLAS.wrist): every strike of the rolling stone (a re-hit by hand or by the shield, and the perfect strike or a
+//   relaunch as it comes home) jostles its moon and rings, which strike every foe within `jostle.radius` of the stone (rings: ice;
+//   the moon: a pulse; each only while it is on the stone: Echo 1, Echo 2). A strike by hand with the stone in the sweet band of
+//   her reach (`sweet`, her centre to its), or any re-hit as it turns about at the far end of a roll (the beat), is perfect: a bright cue, a burst round the stone (`burst`) and the jostle wider and harder.
+//   And her own ring pulses (Tim, 2026-12-29: "the character also becomes a wrecking ball"): every re-hit strikes every foe within
+//   `pulse.radius` of her (ice, as her aura ring), and re-hits in a row build a streak (`streak`: broken after `gap` s with none),
+//   each one `per` more, up to `max` times; the streak shows by her and her ring burns brighter with it. A perfect hit also throws
+//   a red burst round her (`red`).
+// - WRECKING BALL (ATLAS.wreck): once struck as it rolls (as Supple Wrist reads it) the stone rolls through walls (it never breaks or changes them, and comes out the
+//   other side), turning about at the edge of the steer range (`reach` tiles from her: about the screen's half-width), at the
+//   map's edge, and at a fizzle zone or a sealed gate (game.ts atlasGhostOpen); and the Storm Winder's tap, aimed at a spot on the
+//   ground with the stone out, knocks it there (straight to the spot, in any direction, its roll ending there). Without it walls
+//   stop the stone as ever.
 // ECHO GLYPHS (Tim: Echo 1 a moon, Echo 2 three Saturn rings):
 // - THE MOON (ATLAS.moon; one Echo glyph or more): a small moon orbits the stone. Rolling, when it touches a foe it explodes
 //   (`blast`, every foe within its radius) and throws a meteor shard (ATLAS.shard) straight out from the stone through that foe:
@@ -58,6 +84,7 @@ import { hashSeed } from "./random.ts";
 import { SWEEP_FREEZE } from "./great-sweep.ts"; // the rings' ice: the Great Sweep's own freeze build-up (Tim, 2026-12-03)
 import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.ts";
 
+const ATLAS_AURA_RADIUS = 1.5; // ATLAS.aura.radius: her ring's (Supple Wrist's pulse strikes within it)
 export const ATLAS = Object.freeze({
   name: "Atlas Stone", key: "primary-atlas-stone", property: "titan",
   text: "A great round stone of weathered granite, carved with faint gold star-lines. It rolls along behind you, and Attack bowls it out through your foes and back again.",
@@ -90,6 +117,28 @@ export const ATLAS = Object.freeze({
   // straight on). Rolling home it comes to her as ever. One foe reference on the stone; nothing allocated.
   seek: Object.freeze({ kick: 2, turn: 5, cone: 1.4 }),
   perfect: Object.freeze({ reach: 2.1, per: .1, cap: 3, kickMs: 260, ring: Object.freeze({ radius: 1, life: .3 }) }),
+  // The re-hit (Tim, 2026-12-29; see THE RE-HIT above): `reach` tiles from her body's edge (`body` tiles round her centre) to the
+  // stone's centre (they touch at about .24: the stone's radius less her body's); `gap` s after any launch out before it can be
+  // re-hit (and a press inside a re-hit's gap does nothing); `kick` rad: a re-hit heads straight at her target from wherever it
+  // lies. The shield: a tap within `tap` tiles of the stone's edge is aimed on it; a throw passing within the shield's radius of
+  // its edge strikes it; tapped on it, it goes at the lock, else the foe nearest it within `seek` tiles. `ring`: the clack's impact (tiles, s); `near`: the ring round the stone while a press would re-hit it
+  // (tiles out from its edge, alpha); `shake`: a small knock to the screen (none under reduced motion or safe mode).
+  rehit: Object.freeze({ reach: 1.1, body: .38, gap: .3, kick: Math.PI, tap: .45, seek: 6, ring: Object.freeze({ radius: 1.15, life: .32 }),
+    near: Object.freeze({ out: .14, alpha: .55 }), shake: Object.freeze({ power: .12, ms: 90 }) }),
+  // Supple Wrist (see above): `sweet` the perfect band (tiles, her centre to the stone's: about touching); `burst` the perfect
+  // hit's blast round the stone (`share` of a normal hit); `jostle` the moon's and the rings' blows round the stone on every
+  // re-hit (`ring` and `moon` shares, `cap` foes each; perfect: `perfectRadius` and × `perfect`); `knock` rad the jostle turns
+  // them by (the look); `cue` the perfect flash (tiles, s). Balance: the report's table.
+  wrist: Object.freeze({ id: "supple-wrist", sweet: Object.freeze({ lo: .8, hi: 1.2 }), burst: Object.freeze({ radius: 1.6, share: 1.5, stun: .3 }),
+    jostle: Object.freeze({ radius: 1.25, perfectRadius: 1.8, ring: .4, moon: .35, perfect: 1.6, cap: 8, stun: .06, knock: 1.1 }), cue: Object.freeze({ radius: 1.6, life: .5 }),
+    // Her ring's pulse on every re-hit (`share` of a normal hit within `radius` tiles of her centre, at most `cap` foes, ice), its
+    // streak (`gap` s to the next re-hit or it breaks; `per` a re-hit after the first, at most `max` times; shown from `show`
+    // re-hits), and the perfect hit's red burst round her (`red`: tiles, share, stun, the flash's life).
+    pulse: Object.freeze({ radius: ATLAS_AURA_RADIUS, share: .6, cap: 8, stun: .05 }), streak: Object.freeze({ gap: 1.8, per: .1, max: 2, show: 2 }),
+    red: Object.freeze({ radius: 2.4, share: 2, stun: .35, life: .55 }) }),
+  // Wrecking Ball (see above): `reach` tiles from her the struck stone may roll (the screen's half-width: renderer.ts shows about
+  // twelve tiles across), `min` the shortest steered roll.
+  wreck: Object.freeze({ id: "wrecking-ball", reach: 6, min: 1 }),
   // The launch from rest (Tim, 2026-12-03, round 2: "the Wayfarer has it above her head with both arms up and then throws it
   // forward"): the stone appears over her head (`height` tiles of its centre above the floor) and is held `liftMs`, then thrown
   // out from `release` tiles ahead of her; it falls to the floor over `air` s and bounces once (`bounce` s, `bounceH` tiles) and
@@ -113,7 +162,7 @@ export const ATLAS = Object.freeze({
   rings: Object.freeze({ count: 2, rest: .95, max: 2.3, spacing: .16, share: .35, stun: .06, freeze: SWEEP_FREEZE.touch.mirage }),
   // The third ring stays round her as an aura: every `tick` s it strikes up to `cap` foes within `radius` tiles of her centre
   // (their body's edge) for `share` of a normal hit, ice as every ring. It stands `lift` tiles up (the drawing). It feeds no hunger.
-  aura: Object.freeze({ radius: 1.5, tick: .5, share: .2, cap: 8, stun: .04, lift: .55 }),
+  aura: Object.freeze({ radius: ATLAS_AURA_RADIUS, tick: .5, share: .2, cap: 8, stun: .04, lift: .55 }),
   // Awakened (follow-up, Tim 2026-12-03): each launch throws `count` extra rings off (the aim `spread` either side); the stone
   // keeps its own and her aura ring stays. Each grows with its distance from her (`grow`, tiles of radius: `rest` at her side,
   // `max` at `range`; never shrinking), flies `range` tiles at `speed`, strikes at most `pierce` foes, and dissipates over `fade` s
@@ -146,7 +195,7 @@ export const ATLAS = Object.freeze({
   // blue-white rings; the hunger and the nuke in the star-lines' gold.
   look: Object.freeze({ granite: "#7d7a76", graniteHi: "#a9a59e", graniteDark: "#45423f", speck: "#5c5955", gold: "#e8c25a", goldCore: "#fff1bf", goldDim: "#8a6f2c",
     moon: "#d4d8de", moonHi: "#f4f6f8", moonDark: "#8c929b", ring: "#bfe6ff", ringCore: "#f2fbff", ringGlow: "#6cc4ff", ringDeep: "#4f8fc4", ice: "#9fdcff", dust: "#9c8f7c",
-    nuke: "#ffd36b", nukeCore: "#fff6d8", hunger: "#e8c25a", hungerOff: "#3a3428" }),
+    nuke: "#ffd36b", nukeCore: "#fff6d8", hunger: "#e8c25a", hungerOff: "#3a3428", red: "#ff3b2f", redCore: "#ffd0c4" /* Supple Wrist's perfect burst round her */ }),
 });
 
 // The look's motion (presentation only: no hit area or timing reads it). `close`: Close View's lifted models (close-view.ts
@@ -222,8 +271,8 @@ const freshMeteor = () => liftedRecord({ on: false, seq: 0, wait: 0, fall: 0, x:
 const freshFlash = () => liftedRecord({ life: 0, max: 1, x: 0, y: 0, r: 0, dx: 0, dy: 0, kind: "" });
 export function createAtlasState(where = "") {
   const P = ATLAS.pools;
-  return { where, seq: 0, launches: 0, hunger: 0, gain: 0, hx: 1, hy: 0, lx: NaN, ly: NaN, perfect: 0, readyAt: 0, budget: ATLAS.pulse.burst, carryT: 0, thrown: 0,
-    stone: solidRecord(liftedRecord({ mode: "follow", x: NaN, y: NaN, z: 0, dx: 1, dy: 0, left: 0, trav: 0, recall: false, turnT: 0, range: ATLAS.roll.range, roll: 0, power: 0, backT: 0, born: 0, liftT: 0, air: 9, spent: false, target: null, tid: "", n: 0, hits: hitList() })),
+  return { where, seq: 0, launches: 0, hunger: 0, gain: 0, hx: 1, hy: 0, lx: NaN, ly: NaN, perfect: 0, readyAt: 0, rehitAt: 0, quietAt: 0, rehits: 0, perfectHits: 0, streak: 0, streakT: 0, budget: ATLAS.pulse.burst, carryT: 0, thrown: 0,
+    stone: solidRecord(liftedRecord({ mode: "follow", x: NaN, y: NaN, z: 0, dx: 1, dy: 0, left: 0, trav: 0, recall: false, turnT: 0, range: ATLAS.roll.range, roll: 0, power: 0, backT: 0, born: 0, liftT: 0, air: 9, spent: false, ghost: false, target: null, tid: "", n: 0, hits: hitList() })),
     moon: solidRecord(liftedRecord({ on: true, a: 0, cool: 0, x: 0, y: 0, z: 0 })),
     rings: solidRecord(liftedRecord({ r: ATLAS.rings.rest, cool: 0, spin: 0, n: 0, hits: hitList() })),
     ringsB: solidRecord(liftedRecord({ i: 1 })), // the pair's second band (Close View: one model a band, each within the triangle budget)
@@ -296,25 +345,41 @@ function volatileBurst(game, x, y, amount, now) {
 // - coming home beyond her striking range: nothing, but that return's strike is used up (mashing, round 2);
 // - coming home within `strike` tiles (ATLAS.perfect.reach widened by her melee reach): pushed straight back out from where it
 //   is along the aim: the perfect strike (a stack of the perfect buff), or, its strike used up, an ordinary relaunch.
-// Returns what the press did: "launch", "recall", "perfect", "relaunch", "spent" or "none".
+// - rolling out or turning about within her re-hit reach (ATLAS.rehit), its gap passed: struck again from where it is (a re-hit).
+// Returns what the press did: "launch", "recall", "perfect", "relaunch", "rehit", "spent" or "none".
 export function pressStone(game, now, d, power, range = ATLAS.roll.range, strike = ATLAS.perfect.reach, foe = null) {
   const K = atlasState(game), S = K.stone, R = ATLAS.roll, p = game.player; if (K.where !== whereOf(game)) resetArea(game, K);
   if (!p || K.consume.on || S.mode === "gone" || S.mode === "lift" || S.mode === "carry") return "none"; // over her head: the hold decides (let go: thrown)
+  if ((S.mode === "out" || S.mode === "turn" || S.mode === "back") && now < K.quietAt) return "none"; // inside a re-hit's gap: one press, one blow
+  if ((S.mode === "out" || S.mode === "turn") && rehitNear(K, p, now)) { const C = ATLAS.wrist.sweet, g0 = stoneGap(K, p), sweet = S.mode === "turn" || (g0 >= C.lo - 1e-9 && g0 <= C.hi + 1e-9); return launch(game, K, now, d, power, range, "rehit", foe, null, sweet) ? "rehit" : "none"; } // ATLAS.rehit: struck again from where it is (Supple Wrist: in the sweet band, or on the beat, perfect)
   if (S.mode === "out") { if (S.trav >= R.minRecall - 1e-9) turnAbout(K); else S.recall = true; return "recall"; }
   if (S.mode === "turn") return "none";
   if (S.mode === "back") {
     if (Math.hypot(cx(p) - S.x, cy(p) - S.y) > Math.max(R.catch, Number(strike) || 0) + 1e-9) { const was = S.spent; S.spent = true; return was ? "none" : "spent"; } // beyond her reach: this return's strike is used up
-    const kind = S.spent ? "relaunch" : "perfect"; return launch(game, K, now, d, power, range, kind, foe) ? kind : "none";
+    const kind = S.spent ? "relaunch" : "perfect", C = ATLAS.wrist.sweet, g0 = stoneGap(K, p); return launch(game, K, now, d, power, range, kind, foe, null, g0 >= C.lo - 1e-9 && g0 <= C.hi + 1e-9) ? kind : "none"; // Supple Wrist reads it as a re-hit too (its sweet band)
   }
   if (now < K.readyAt) return "none";
   return launch(game, K, now, d, power, range, "rest", foe) ? "launch" : "none";
 }
-// ATLAS.seek: the send's foe (kept on the stone), and, pushed on from where the stone is (`kick`), its heading straight at it.
+// ATLAS.seek: the send's foe (kept on the stone), and, pushed on from where the stone is (`kick`: rad, or true for ATLAS.seek.kick),
+// its heading straight at it when the foe lies within `kick` of the aim.
 function aimTarget(game, S, foe, kick) {
   S.target = foeOk(game, foe) ? foe : null; S.tid = S.target ? String(S.target.id ?? "") : "";
   if (!kick || !S.target || !Number.isFinite(S.x) || !Number.isFinite(S.y)) return;
   const vx = fx(S.target) - S.x, vy = fy(S.target) - S.y, L = Math.hypot(vx, vy); if (!(L > 1e-6)) return;
-  if (Math.acos(Math.max(-1, Math.min(1, (vx * S.dx + vy * S.dy) / L))) <= ATLAS.seek.kick) { S.dx = vx / L; S.dy = vy / L; }
+  if (Math.acos(Math.max(-1, Math.min(1, (vx * S.dx + vy * S.dy) / L))) <= (kick === true ? ATLAS.seek.kick : Number(kick) || 0) + 1e-9) { S.dx = vx / L; S.dy = vy / L; }
+}
+// ATLAS.rehit: her centre's distance to the stone's, and whether she is within re-hit reach with its gap since the last launch past.
+export const wristOn = (game) => typeof game?.atlasWristOn === "function" && !!game.atlasWristOn(); // Supple Wrist set in the Lattice
+export const wreckOn = (game) => typeof game?.atlasWreckOn === "function" && !!game.atlasWreckOn(); // Wrecking Ball set in the Lattice
+const stoneGap = (K, p) => Math.hypot(cx(p) - K.stone.x, cy(p) - K.stone.y);
+function rehitNear(K, p, now) { const S = K.stone, R = ATLAS.rehit; return !!p && now >= K.rehitAt && Number.isFinite(S.x) && stoneGap(K, p) <= R.body + R.reach + 1e-9; }
+// Whether a press now would strike the stone where it is (the re-hit, or the perfect strike within the re-hit's reach as it
+// comes home): the drawings' ring round it. Read only.
+export function rehitReady(game, now = Number(game?.lastUpdateNow) || 0) {
+  const K = game?.atlas, S = K?.stone, p = game?.player; if (!K || !p || K.consume.on || !atlasWorn(game.save) || now < K.quietAt) return false;
+  if (S.mode === "back") { const R = ATLAS.rehit; return Number.isFinite(S.x) && stoneGap(K, p) <= R.body + R.reach + 1e-9; }
+  return (S.mode === "out" || S.mode === "turn") && rehitNear(K, p, now);
 }
 // Rolling out: the heading turns toward the send's foe, at most `turn` rad a second, while it lies within `cone` of the heading
 // and the stone has not struck it this pass.
@@ -326,12 +391,13 @@ function seekTarget(game, S, t) {
   const k = Math.max(-Q.turn * t, Math.min(Q.turn * t, a)), c = Math.cos(k), n = Math.sin(k), x = S.dx * c - S.dy * n, y = S.dx * n + S.dy * c, m = Math.hypot(x, y) || 1;
   S.dx = x / m; S.dy = y / m;
 }
-// `kind`: "rest" (the overhead throw), "perfect" or "relaunch" (pushed on from where it is as it comes home).
-function launch(game, K, now, d, power, range, kind, foe = null) {
-  const S = K.stone, p = game.player, P = ATLAS.perfect, perfect = kind === "perfect";
+// `kind`: "rest" (the overhead throw), "perfect" or "relaunch" (pushed on from where it is as it comes home), "rehit" (struck
+// again by hand where it rolls) or "shield" (struck by the Storm Winder's throw; `kick` its own cone).
+function launch(game, K, now, d, power, range, kind, foe = null, kick = null, sweet = false) {
+  const S = K.stone, p = game.player, P = ATLAS.perfect, perfect = kind === "perfect", clack = kind === "rehit" || kind === "shield";
   K.perfect = perfect ? Math.min(P.cap, K.perfect + 1) : 0;
   const dx = Number(d?.x) || 0, dy = Number(d?.y) || 0, m = Math.hypot(dx, dy) || 1;
-  S.dx = dx / m; S.dy = dy / m; aimTarget(game, S, foe, kind !== "rest"); S.range = Math.max(1, Number(range) || ATLAS.roll.range); S.left = S.range; S.trav = 0; S.recall = false; S.turnT = 0; S.spent = false;
+  S.dx = dx / m; S.dy = dy / m; aimTarget(game, S, foe, kick ?? (clack ? ATLAS.rehit.kick : kind !== "rest")); S.range = Math.max(1, Number(range) || ATLAS.roll.range); S.left = S.range; S.trav = 0; S.recall = false; S.turnT = 0; S.spent = false; S.ghost = false;
   S.power = Math.max(0, Number(power) || 0) * perfectScale(K.perfect); S.backT = 0; clearHits(S); clearHits(K.rings); K.gain = 0; K.launches++;
   if (kind === "rest") { // over her head: held, then thrown (tickStone releases it)
     if (Number.isFinite(S.x)) flash(K, "lift", S.x, S.y, ATLAS.stone.radius, .3); // where it rested: a puff of dust as it goes
@@ -339,7 +405,13 @@ function launch(game, K, now, d, power, range, kind, foe = null) {
     return true;
   }
   S.mode = "out"; S.liftT = 0; S.air = 9; S.born = 0; // pushed on from where she met it
-  flash(K, perfect ? "perfect" : "push", S.x, S.y, perfect ? P.ring.radius : P.ring.radius * .7, perfect ? P.ring.life : P.ring.life * .8, S.dx, S.dy); // the impulse
+  const RH = ATLAS.rehit; K.rehitAt = now + RH.gap * 1000; // no re-hit for its gap after any launch out
+  if (clack) { K.rehits = (K.rehits + 1) % 1e9; if (kind === "rehit") K.quietAt = K.rehitAt; flash(K, "clack", S.x, S.y, RH.ring.radius, RH.ring.life, S.dx, S.dy); if (typeof game.atlasShake === "function") game.atlasShake(now, RH.shake.power, RH.shake.ms); // the clack
+  }
+  else flash(K, perfect ? "perfect" : "push", S.x, S.y, perfect ? P.ring.radius : P.ring.radius * .7, perfect ? P.ring.life : P.ring.life * .8, S.dx, S.dy); // the impulse
+  // Every strike of the rolling stone (a re-hit, the shield's, or the perfect strike or a relaunch as it comes home): Supple Wrist
+  // jostles its moon and rings and pulses her ring (perfect in the sweet band or on the beat); Wrecking Ball sends it through walls.
+  S.ghost = wreckOn(game); if (wristOn(game)) jostle(game, K, now, S.x, S.y, S.power, !!sweet);
   if (awakenedStone(game)) volley(game, K, now);
   return true;
 }
@@ -356,7 +428,7 @@ export const carrying = (game) => game?.atlas?.stone?.mode === "carry";
 // Close View's torch reach while the stone is carried overhead (close-view.ts lightR): the star-lines as a lantern.
 export const atlasCarryLight = (game) => { if (!atlasWorn(game?.save)) return 1; if (carrying(game)) return ATLAS.carry.light; const k = hungerSwell(game); return k > 0 ? 1 + (ATLAS.carry.light - 1) * (1 + k) : 1; }; // and brighter still as Titan's Hunger swells
 function release(game, K, now) {
-  const S = K.stone, p = game.player, T = ATLAS.throw; S.mode = "out"; S.liftT = 0; S.air = 0; S.born = 0; K.thrown = (K.thrown + 1) % 1e9; // game.ts atlasPoseTick: her throw
+  const S = K.stone, p = game.player, T = ATLAS.throw; S.mode = "out"; S.liftT = 0; S.air = 0; S.born = 0; K.thrown = (K.thrown + 1) % 1e9; K.rehitAt = now + ATLAS.rehit.gap * 1000; // game.ts atlasPoseTick: her throw; no re-hit for its gap
   S.x = cx(p) + S.dx * T.release; S.y = cy(p) + S.dy * T.release; flash(K, "throw", S.x, S.y, ATLAS.stone.radius, .28, S.dx, S.dy); // the rush of the throw
   if (awakenedStone(game)) volley(game, K, now);
 }
@@ -377,6 +449,51 @@ export function launchStone(game, now, d, power, range = ATLAS.roll.range) {
   if (K.consume.on || K.stone.mode !== "follow" || !game.player) return false;
   if (!launch(game, K, now, d, power, range, "rest")) return false; release(game, K, now); return true;
 }
+// The Storm Winder's thrown shield (storm-winder.ts tap -> game.ts winderStone): a throw from (x0, y0) toward (x1, y1) that crosses
+// the stone out (rolling out, turning about or coming home; within `shield` tiles of its edge), or a tap point `tap` aimed on it
+// (ATLAS.rehit.tap), strikes it on from where it is: at `foe` (the shield's target) or along the throw to (x1, y1); tapped on
+// it, at the lock, else the foe nearest it (ATLAS.rehit.seek), else along her throw through it. Only within `reach` of her (the
+// shield's own: STORM_WINDER.tap.range); not inside its gap, nor while Titan's Hunger draws it in. Returns where it was struck ({ x, y, aimed }) or null.
+export function shieldStone(game, now, x0, y0, x1, y1, tap, power, range, foe = null, shield = .26, reach = Infinity) {
+  const K = game?.atlas, S = K?.stone, p = game?.player, R = ATLAS.rehit, St = ATLAS.stone;
+  if (!K || !p || !atlasWorn(game.save) || K.where !== whereOf(game) || K.consume.on || !(S.mode === "out" || S.mode === "turn" || S.mode === "back") || now < K.rehitAt || !Number.isFinite(S.x) || !Number.isFinite(S.y) || Math.hypot(S.x - x0, S.y - y0) > St.radius + (Number(reach) || 0)) return null; // beyond the shield's reach
+  const tapped = !!tap && Number.isFinite(tap.x) && Number.isFinite(tap.y), aimed = tapped && Math.hypot(tap.x - S.x, tap.y - S.y) <= St.radius + R.tap;
+  if (tapped && !aimed && wreckOn(game)) { // Wrecking Ball: steered to the tapped spot, in any direction, its roll ending there
+    const C = ATLAS.wreck, vx = tap.x - S.x, vy = tap.y - S.y, L = Math.hypot(vx, vy), x = S.x, y = S.y; D1.x = vx; D1.y = vy; S.spent = false;
+    if (!launch(game, K, now, D1, power, Math.max(C.min, Math.min(C.reach * 2, L)), "shield", null, false, S.mode === "turn")) return null;
+    return { x, y, aimed: false, steered: true };
+  }
+  if (!aimed && !(segDist(S.x, S.y, x0, y0, x1, y1) <= St.radius + Math.max(0, Number(shield) || 0))) return null;
+  let dx = aimed ? S.x - x0 : x1 - S.x, dy = aimed ? S.y - y0 : y1 - S.y; if (!(Math.hypot(dx, dy) > 1e-6)) { dx = S.x - x0; dy = S.y - y0; } if (!(Math.hypot(dx, dy) > 1e-6)) { dx = S.dx; dy = S.dy; }
+  let target = foe, kick = R.kick;
+  if (aimed) { const lock = typeof game.reachLock === "function" ? game.reachLock() : null; target = foeOk(game, lock) ? lock : nearFoe(game, S.x, S.y, R.seek); }
+  const x = S.x, y = S.y; D1.x = dx; D1.y = dy; S.spent = false;
+  if (!launch(game, K, now, D1, power, range, "shield", target, kick, S.mode === "turn")) return null;
+  return { x, y, aimed };
+}
+const D1 = { x: 1, y: 0 };
+// Supple Wrist: the moon and rings jostled round the stone at (x, y) on a re-hit, and, perfect, a burst and the bright cue.
+function jostle(game, K, now, x, y, power, perfect) {
+  const C = ATLAS.wrist, J = C.jostle, r = perfect ? J.perfectRadius : J.radius, k = perfect ? J.perfect : 1;
+  if (ringsOn(game) && K.rings.cool <= 0) zone(game, K, x, y, r, power * J.ring * k, now, J.stun, J.cap, ATLAS.rings.freeze);
+  if (moonOn(game) && K.moon.on) { let n = 0; for (const e of game.enemies || []) { if (n >= J.cap) break; if (foeOk(game, e) && Math.hypot(fx(e) - x, fy(e) - y) <= r + pad(e)) { strike(game, K, e, power * J.moon * k, now, "pulse", J.stun, x, y); n++; } } }
+  K.moon.a = (K.moon.a + J.knock) % (Math.PI * 2); K.rings.spin = (K.rings.spin + J.knock) % (Math.PI * 2); moonAt(K); // the look: knocked round
+  flash(K, "jostle", x, y, r, .3);
+  const p = game.player, P = C.pulse, St = C.streak; // her ring pulses, harder with the streak
+  K.streak = K.streakT > 0 ? Math.min(1e6, K.streak + 1) : 1; K.streakT = St.gap;
+  if (p) { const m = streakScale(K.streak); zone(game, K, cx(p), cy(p), P.radius, power * P.share * m, now, P.stun, P.cap, ATLAS.rings.freeze); flash(K, "pulse", cx(p), cy(p), P.radius, .35); }
+  if (!perfect) return;
+  if (p) { const Rd = C.red; blast(game, K, cx(p), cy(p), Rd.radius, power * Rd.share, now, Rd.stun, "pulse"); flash(K, "red", cx(p), cy(p), Rd.radius, Rd.life); } // the perfect hit's red burst round her
+  K.perfectHits = (K.perfectHits + 1) % 1e9; const B = C.burst, br = B.radius * burstScale(game, now); blast(game, K, x, y, br, power * B.share, now, B.stun, "pulse"); volatileBurst(game, x, y, power * B.share, now);
+  flash(K, "wrist", x, y, C.cue.radius, C.cue.life);
+}
+// Supple Wrist's streak: the pulse's multiple after `n` re-hits in a row (1 at the first, `per` more each, at most `max`).
+export const streakScale = (n) => { const S = ATLAS.wrist.streak, k = Math.max(0, Math.floor(Number(n) || 0) - 1); return Math.min(S.max, 1 + S.per * k); };
+export const streakShown = (game) => { const K = game?.atlas, n = Math.floor(Number(K?.streak) || 0); return K && K.streakT > 0 && n >= ATLAS.wrist.streak.show ? n : 0; };
+// Wrecking Ball (a re-hit stone): it may pass (x, y) when it lies inside the map, outside every fizzle zone
+// and sealed gate (game.ts atlasGhostOpen) and within `steer.reach` tiles of her. Walls are passed, never changed.
+function ghostOk(game, x, y) { const p = game.player; return !!p && Math.hypot(x - cx(p), y - cy(p)) <= ATLAS.wreck.reach + 1e-9 && (typeof game.atlasGhostOpen !== "function" || !!game.atlasGhostOpen(x, y)); }
+function nearFoe(game, x, y, r) { let best = null, bd = Infinity; for (const e of game.enemies || []) { if (!foeOk(game, e)) continue; const d = Math.hypot(fx(e) - x, fy(e) - y); if (d <= r + bodyR(e) && d < bd) { bd = d; best = e; } } return best; }
 function turnAbout(K) { const S = K.stone; S.mode = "turn"; S.turnT = ATLAS.roll.turn; S.recall = false; clearHits(S); clearHits(K.rings); K.gain = Math.min(K.gain, ATLAS.hunger.perRoll); }
 // The awakened ring volley: two extra rings thrown off from the stone, `spread` either side of the aim; they never come back. The
 // stone keeps its own rings and her aura stays. The oldest ring in the pool gives way when it is full.
@@ -525,7 +642,8 @@ function tickStone(game, K, t, now) {
     if (S.mode === "out") {
       const d = Math.min(R.step, left, Math.max(1e-3, S.left), S.recall ? Math.max(1e-3, R.minRecall - S.trav) : Infinity); left -= d;
       const nx = S.x + S.dx * d, ny = S.y + S.dy * d;
-      if (!open(game, nx, ny)) { turnAbout(K); break; } // a wall turns it home
+      const ghost = S.ghost && wreckOn(game);
+      if (ghost ? !ghostOk(game, nx, ny) : !open(game, nx, ny)) { turnAbout(K); break; } // a wall turns it home (the wrecking ball: the edge of its range, the map, a fizzle zone)
       S.x = nx; S.y = ny; S.left -= d; S.trav += d; S.roll += d / St.radius; moonAt(K); ringAt(game, K, p);
       sweep(game, K, now, S.x, S.y);
       if (S.left <= 1e-6 || (S.recall && S.trav >= R.minRecall - 1e-9)) { turnAbout(K); break; } // full range, or a recall once it may
@@ -534,7 +652,7 @@ function tickStone(game, K, t, now) {
       const hx = cx(p) - S.x, hy = cy(p) - S.y, hd = Math.hypot(hx, hy);
       if (hd <= R.catch) { caught(game, K, now); break; }
       S.dx = hx / hd; S.dy = hy / hd; const nx = S.x + S.dx * Math.min(d, hd), ny = S.y + S.dy * Math.min(d, hd);
-      if (!open(game, nx, ny)) { caught(game, K, now, true); break; } // a wall on the way home: it rematerialises at her side
+      if (S.ghost && wreckOn(game) ? !ghostOk(game, nx, ny) : !open(game, nx, ny)) { caught(game, K, now, true); break; } // a wall on the way home: it rematerialises at her side (the wrecking ball rolls on through)
       S.x = nx; S.y = ny; S.roll += d / St.radius; moonAt(K); ringAt(game, K, p);
       sweep(game, K, now, S.x, S.y);
     }
@@ -562,7 +680,7 @@ function zone(game, K, x, y, r, amount, now, stun, cap, ice) {
 const moonAt = (K) => { const M = ATLAS.moon, S = K.stone, a = K.moon.a; K.moon.x = S.x + Math.cos(a) * M.orbit; K.moon.y = S.y + Math.sin(a) * M.orbit * Math.cos(M.tilt); K.moon.z = ATLAS.stone.radius + (Number(S.z) || 0) + Math.sin(a) * M.orbit * Math.sin(M.tilt); };
 function ringAt(game, K, p) { const S = K.stone; K.rings.r = ringsOn(game) && K.rings.cool <= 0 ? ringRadius(Math.hypot(S.x - cx(p), S.y - cy(p)), S.range) : ATLAS.rings.rest; }
 function caught(game, K, now, remade = false) {
-  const S = K.stone, p = game.player; S.mode = "follow"; S.left = 0; S.backT = 0; S.trav = 0; S.recall = false; S.target = null; S.tid = ""; clearHits(S); clearHits(K.rings); K.rings.r = ATLAS.rings.rest;
+  const S = K.stone, p = game.player; S.mode = "follow"; S.ghost = false; S.left = 0; S.backT = 0; S.trav = 0; S.recall = false; S.target = null; S.tid = ""; clearHits(S); clearHits(K.rings); K.rings.r = ATLAS.rings.rest;
   K.perfect = 0; K.readyAt = now + ATLAS.roll.recoverMs * (typeof game.atlasRecoverScale === "function" ? game.atlasRecoverScale() : 1);
   if (remade && p) { const [x, y] = restSpot(K, p); S.x = x; S.y = y; S.born = ATLAS.stone.born; flash(K, "remat", x, y, ATLAS.stone.radius * 1.8, .4); }
 }
@@ -612,7 +730,7 @@ function tickMeteor(game, K, q, t, now) {
 function resetArea(game, K) { // a new area: everything in flight goes; the stone is simply at her side; the hunger is kept
   for (const q of K.shards) { q.on = false; clearHits(q); } for (const q of K.flying) { q.on = false; clearHits(q); } for (const q of K.meteors) { q.on = false; q.target = null; }
   for (const f of K.flashes) f.life = 0; K.consume.on = false; K.consume.target = null;
-  const S = K.stone; S.mode = "follow"; S.x = NaN; S.y = NaN; S.z = 0; S.target = null; S.tid = ""; S.trav = 0; S.recall = false; S.turnT = 0; S.liftT = 0; S.air = 9; S.spent = false; K.aura.t = 0; K.carryT = 0; K.consume.weaveT = 0; clearHits(S); K.perfect = 0; clearHits(K.rings); K.moon.on = true; K.moon.cool = 0; K.rings.cool = 0; K.rings.r = ATLAS.rings.rest; K.lx = NaN; K.ly = NaN;
+  const S = K.stone; S.mode = "follow"; S.x = NaN; S.y = NaN; S.z = 0; S.target = null; S.tid = ""; S.trav = 0; S.recall = false; S.turnT = 0; S.liftT = 0; S.air = 9; S.spent = false; S.ghost = false; K.aura.t = 0; K.carryT = 0; K.consume.weaveT = 0; clearHits(S); K.perfect = 0; clearHits(K.rings); K.moon.on = true; K.moon.cool = 0; K.rings.cool = 0; K.rings.r = ATLAS.rings.rest; K.lx = NaN; K.ly = NaN; K.rehitAt = 0; K.quietAt = 0; K.streak = 0; K.streakT = 0;
   K.where = whereOf(game);
 }
 // Every frame (game.ts update). Runs on dt; nothing is allocated.
@@ -627,6 +745,7 @@ export function tickAtlas(game, dt, now) {
   if (Number.isFinite(mm) && mm > 1e-3 && mm < 2) { K.hx = mx / mm; K.hy = my / mm; } K.lx = cx(p); K.ly = cy(p);
   for (const f of K.flashes) if (f.life > 0) f.life = Math.max(0, f.life - t);
   refillPulse(K, ATLAS.pulse, t);
+  if (K.streakT > 0) { K.streakT = Math.max(0, K.streakT - t); if (!(K.streakT > 0)) K.streak = 0; } // Supple Wrist: a streak broken by a lull
   if ((K.stone.mode === "carry" || K.stone.mode === "lift") && (now < (p.dodgeUntil || 0) || now < (p.stunnedUntil || 0) || now < (p.heldUntil || 0))) setDown(game, K, now); // a dodge or a knockdown: set down at her side
   tickStone(game, K, t, now);
   tickAuras(game, K, t, now);
@@ -645,8 +764,8 @@ const r3 = (v) => Math.round((Number(v) || 0) * 1e6) / 1e6;
 const ids = (q) => q.hits.slice(0, q.n).map(String);
 export function savedAtlas(game, now = Number(game?.lastUpdateNow) || 0) {
   const K = game?.atlas; if (!K || !atlasWorn(game.save)) return null; const S = K.stone, C = K.consume;
-  const out = { v: 1, where: K.where, launches: K.launches, hunger: r3(K.hunger), gain: r3(K.gain), hx: r3(K.hx), hy: r3(K.hy), perfect: K.perfect, ready: r3(Math.max(0, K.readyAt - (Number(now) || 0))), budget: r3(K.budget), aura: r3(K.aura.t), carry: r3(K.carryT),
-    stone: { mode: S.mode, x: Number.isFinite(S.x) ? r3(S.x) : null, y: Number.isFinite(S.y) ? r3(S.y) : null, dx: r3(S.dx), dy: r3(S.dy), left: r3(S.left), trav: r3(S.trav), recall: S.recall, turnT: r3(S.turnT), range: r3(S.range), roll: r3(S.roll % (Math.PI * 2)), power: r3(S.power), backT: r3(S.backT), born: r3(S.born), liftT: r3(S.liftT), air: r3(S.air), spent: S.spent, tid: S.target ? S.tid : "", hits: ids(S) },
+  const out = { v: 1, where: K.where, launches: K.launches, hunger: r3(K.hunger), gain: r3(K.gain), hx: r3(K.hx), hy: r3(K.hy), perfect: K.perfect, ready: r3(Math.max(0, K.readyAt - (Number(now) || 0))), rehit: r3(Math.max(0, K.rehitAt - (Number(now) || 0))), quiet: r3(Math.max(0, K.quietAt - (Number(now) || 0))), rehits: K.rehits, perfectHits: K.perfectHits, streak: K.streak, streakT: r3(K.streakT), budget: r3(K.budget), aura: r3(K.aura.t), carry: r3(K.carryT),
+    stone: { mode: S.mode, x: Number.isFinite(S.x) ? r3(S.x) : null, y: Number.isFinite(S.y) ? r3(S.y) : null, dx: r3(S.dx), dy: r3(S.dy), left: r3(S.left), trav: r3(S.trav), recall: S.recall, turnT: r3(S.turnT), range: r3(S.range), roll: r3(S.roll % (Math.PI * 2)), power: r3(S.power), backT: r3(S.backT), born: r3(S.born), liftT: r3(S.liftT), air: r3(S.air), spent: S.spent, ghost: S.ghost, tid: S.target ? S.tid : "", hits: ids(S) },
     moon: { on: K.moon.on, a: r3(K.moon.a), cool: r3(K.moon.cool) }, rings: { r: r3(K.rings.r), cool: r3(K.rings.cool), spin: r3(K.rings.spin), hits: ids(K.rings) },
     shards: K.shards.filter((q) => q.on).map((q) => ({ x: r3(q.x), y: r3(q.y), dx: r3(q.dx), dy: r3(q.dy), left: r3(q.left), power: r3(q.power), hits: ids(q) })),
     flying: K.flying.filter((q) => q.on).map((q) => ({ x: r3(q.x), y: r3(q.y), dx: r3(q.dx), dy: r3(q.dy), left: r3(q.left), life: r3(q.life), fade: r3(q.fade), r: r3(q.r), power: r3(q.power), spin: r3(q.spin), hits: ids(q) })),
@@ -664,11 +783,12 @@ export function restoreAtlas(game, r, now = Number(game?.lastUpdateNow) || 0) {
   const hm = Math.hypot(Number(r.hx) || 0, Number(r.hy) || 0); if (hm > 1e-6) { K.hx = r.hx / hm; K.hy = r.hy / hm; }
   if (r.where !== K.where) return K; // another area: only the hunger comes along
   K.perfect = Math.floor(num(r.perfect, 0, ATLAS.perfect.cap)); K.readyAt = (Number(now) || 0) + num(r.ready, 0, Math.max(ATLAS.roll.recoverMs * 3, ATLAS.carry.dropMs));
+  { const gap = ATLAS.rehit.gap * 1000; K.rehitAt = (Number(now) || 0) + num(r.rehit, 0, gap); K.quietAt = (Number(now) || 0) + num(r.quiet, 0, gap); K.rehits = Math.floor(num(r.rehits, 0, 1e9)); K.perfectHits = Math.floor(num(r.perfectHits, 0, 1e9)); K.streakT = num(r.streakT, 0, ATLAS.wrist.streak.gap); K.streak = K.streakT > 0 ? Math.floor(num(r.streak, 0, 1e6)) : 0; } // ATLAS.rehit's gap (an older record: none)
   K.budget = num(r.budget, 0, ATLAS.pulse.burst, ATLAS.pulse.burst); K.aura.t = num(r.aura, 0, ATLAS.aura.tick); K.carryT = num(r.carry, 0, ATLAS.carry.tick);
   const s = plain(r.stone) ? r.stone : {}, S = K.stone, R = ATLAS.roll;
   if (["follow", "out", "turn", "back", "gone", "lift", "carry"].includes(s.mode) && Number.isFinite(s.x) && Number.isFinite(s.y)) {
     S.mode = s.mode; S.x = s.x; S.y = s.y; const m = Math.hypot(Number(s.dx) || 0, Number(s.dy) || 0) || 1; S.dx = (Number(s.dx) || 1) / m; S.dy = (Number(s.dy) || 0) / m;
-    S.range = num(s.range, 1, R.range * 4, R.range); S.left = num(s.left, 0, S.range); S.trav = num(s.trav, 0, S.range); S.recall = s.recall === true; S.turnT = num(s.turnT, 0, R.turn); S.roll = num(s.roll, -1e3, 1e3); S.power = num(s.power, 0, 1e9); S.backT = num(s.backT, 0, R.maxBack); S.born = num(s.born, 0, ATLAS.stone.born); S.liftT = num(s.liftT, 0, ATLAS.throw.liftMs / 1000); S.air = num(s.air, 0, 9, 9); S.spent = s.spent === true; S.z = stoneHeight(S); fillHits(S, s.hits); S.tid = typeof s.tid === "string" ? s.tid.slice(0, 200) : ""; S.target = foeById(game, S.tid); if (!S.target) S.tid = ""; // ATLAS.seek's foe (an older record: none)
+    S.range = num(s.range, 1, R.range * 4, R.range); S.left = num(s.left, 0, S.range); S.trav = num(s.trav, 0, S.range); S.recall = s.recall === true; S.turnT = num(s.turnT, 0, R.turn); S.roll = num(s.roll, -1e3, 1e3); S.power = num(s.power, 0, 1e9); S.backT = num(s.backT, 0, R.maxBack); S.born = num(s.born, 0, ATLAS.stone.born); S.liftT = num(s.liftT, 0, ATLAS.throw.liftMs / 1000); S.air = num(s.air, 0, 9, 9); S.spent = s.spent === true; S.ghost = s.ghost === true; S.z = stoneHeight(S); fillHits(S, s.hits); S.tid = typeof s.tid === "string" ? s.tid.slice(0, 200) : ""; S.target = foeById(game, S.tid); if (!S.target) S.tid = ""; // ATLAS.seek's foe (an older record: none)
   }
   if (plain(r.moon)) { K.moon.on = r.moon.on !== false; K.moon.a = num(r.moon.a, 0, Math.PI * 2); K.moon.cool = num(r.moon.cool, 0, ATLAS.moon.reform); }
   if (plain(r.rings)) { K.rings.r = num(r.rings.r, 0, ATLAS.rings.max, ATLAS.rings.rest); K.rings.cool = 0; /* the stone keeps its rings through a volley now (an older record's re-forming wait is dropped) */ K.rings.spin = num(r.rings.spin, 0, Math.PI * 2); fillHits(K.rings, r.rings.hits); }
@@ -872,6 +992,11 @@ export function drawAtlasEffects(ctx, game, toScreen, s, t, floor = null) {
       if (moonOn(game) && K.moon.on && !swell) liftedView(floor, K.moon, "atlasMoon", sx + (K.moon.x - S.x) * k, sy + (K.moon.y - S.y) * k, z + (K.moon.z - (Number(S.z) || 0) - ATLAS.moon.radius) * k, K.moon.a, born * k, 1, t);
       if (ringsOn(game) && K.rings.cool <= 0 && !K.consume.on) { if (!over) ringGlow(ctx, x, y, s, K.rings.r * born, 1.4); const rz = z + St.radius * scale * V.ringLift, ry = still ? 0 : K.rings.spin * .3, rs = K.rings.r * born * k; liftedView(floor, K.rings, "atlasRings", sx, sy, rz, ry, rs, 1, t); if (K.ringsB) liftedView(floor, K.ringsB, "atlasRingsB", sx, sy, rz, ry, rs, 1, t); }
     }
+    if (worn && p && Number.isFinite(S.x) && rehitReady(game)) { // ATLAS.rehit.near: a press now would strike it: a thin gold ring round the stone on the floor (both views; still under reduced motion)
+      PT.x = S.x; PT.y = S.y; const [x, y] = toScreen(PT), N = ATLAS.rehit.near, R = (ATLAS.stone.radius + N.out) * s, k = still ? 1 : .8 + .2 * Math.sin(t * 9);
+      ctx.globalAlpha = N.alpha * k; ctx.strokeStyle = L.goldCore; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke();
+      ctx.globalAlpha = N.alpha * .5 * k; ctx.strokeStyle = L.gold; ctx.lineWidth = Math.max(3, s * .12); ctx.beginPath(); ctx.ellipse(x, y, R * 1.06, R * 1.06 * .62, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    }
     if (floor && worn && p && p.hp > 0) { // her aura ring, the hunger's weave and the carry's frost round her
       PT.x = cx(p); PT.y = cy(p); const [x, y] = toScreen(PT), A = ATLAS.aura, C = K.consume, W = ATLAS.hunger.weave;
       if (ringsOn(game) && !C.on) { ringGlow(ctx, x, y, s, A.radius, 1.3); liftedView(floor, K.aura, "atlasAura", PT.x, PT.y, A.lift * V.auraLift, still ? 0 : K.aura.spin * .5, A.radius, 1, t); }
@@ -894,6 +1019,25 @@ export function drawAtlasEffects(ctx, game, toScreen, s, t, floor = null) {
         if (e < .3) { ctx.globalAlpha = (1 - e / .3) * .8; ctx.fillStyle = L.goldCore; ctx.beginPath(); ctx.arc(x, y - lift, f.r * s * .35, 0, 7); ctx.fill(); }
         if (floor) liftedView(floor, f, "skyShock", f.x, f.y, ATLAS.stone.radius * .6, f.x, f.r * (still ? .8 : .3 + .9 * Math.sqrt(e)), 1, t);
         continue; }
+      if (f.kind === "clack" || f.kind === "wrist") { // the re-hit's clack (ATLAS.rehit.ring): a white flash at the point of impact, a hard ring and
+        // short spikes thrown out; Supple Wrist's perfect hit (ATLAS.wrist.cue) the same in gold, wider, with a second ring. Still: one calm ring.
+        const gold = f.kind === "wrist", lift = s * ATLAS.stone.radius * .6 * up, R = f.r * s * (still ? .85 : .25 + .85 * Math.sqrt(e));
+        if (e < .35) { ctx.globalAlpha = (1 - e / .35) * .95; ctx.fillStyle = gold ? L.goldCore : "#ffffff"; ctx.beginPath(); ctx.arc(x, y - lift, f.r * s * (gold ? .5 : .34), 0, 7); ctx.fill(); }
+        ctx.globalAlpha = .95 * k; ctx.strokeStyle = gold ? L.gold : L.goldCore; ctx.lineWidth = Math.max(2, s * (gold ? .15 : .1) * k); ctx.beginPath(); ctx.ellipse(x, y - lift, R, R * .62, 0, 0, 7); ctx.stroke();
+        if (gold) { ctx.globalAlpha = .6 * k; ctx.strokeStyle = L.nukeCore; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); ctx.ellipse(x, y - lift, R * .62, R * .62 * .62, 0, 0, 7); ctx.stroke(); }
+        if (!still) { ctx.strokeStyle = gold ? L.goldCore : "#ffffff"; ctx.lineWidth = Math.max(1.2, s * .05); ctx.lineCap = "round"; ctx.globalAlpha = k; ctx.beginPath(); const n = gold ? 10 : 8;
+          for (let i = 0; i < n; i++) { const a = i * TAU / n + .2, r0 = R * .55, r1 = R * (i % 2 ? .95 : 1.25); ctx.moveTo(x + Math.cos(a) * r0, y - lift + Math.sin(a) * r0 * .62); ctx.lineTo(x + Math.cos(a) * r1, y - lift + Math.sin(a) * r1 * .62); } ctx.stroke(); }
+        if (floor) liftedView(floor, f, "skyShock", f.x, f.y, ATLAS.stone.radius * .6, f.x, f.r * (still ? .85 : .25 + .85 * Math.sqrt(e)), 1, t);
+        continue; }
+      if (f.kind === "pulse" || f.kind === "red") { // Supple Wrist round her: her ring's icy pulse (brighter with the streak), the perfect hit's red burst
+        const red = f.kind === "red", R = f.r * s * (still ? 1 : .45 + .6 * Math.sqrt(e)), heat = red ? 1 : Math.min(1, .45 + .55 * (streakScale(K.streak) - 1) / Math.max(1e-6, ATLAS.wrist.streak.max - 1));
+        ctx.globalAlpha = (red ? .4 : .18 * heat) * k; ctx.fillStyle = red ? L.red : L.ice; ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.fill();
+        ctx.globalAlpha = .9 * k; ctx.strokeStyle = red ? L.red : L.ringCore; ctx.lineWidth = Math.max(2, s * (red ? .16 : .06 + .06 * heat) * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke();
+        if (red) { ctx.globalAlpha = .7 * k; ctx.strokeStyle = L.redCore; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.ellipse(x, y, R * .66, R * .66 * .62, 0, 0, 7); ctx.stroke(); if (e < .3) { ctx.globalAlpha = (1 - e / .3) * .7; ctx.fillStyle = L.redCore; ctx.beginPath(); ctx.arc(x, y - s * .4 * up, f.r * s * .25, 0, 7); ctx.fill(); }
+          if (floor) liftedView(floor, f, "skyShock", f.x, f.y, 0, f.x, f.r * (still ? 1 : .45 + .6 * Math.sqrt(e)), 1, t); }
+        continue; }
+      if (f.kind === "jostle") { // Supple Wrist: the moon and rings knocked about: an icy ripple on the floor where they struck
+        const R = f.r * s * (still ? 1 : .6 + .45 * e); ctx.globalAlpha = .35 * k; ctx.strokeStyle = L.ring; ctx.lineWidth = Math.max(1.5, s * .07); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = .12 * k; ctx.fillStyle = L.ice; ctx.fill(); continue; }
       if (f.kind === "dust" || f.kind === "lift") { // the landing, the bounce, a stone lifted off the floor or set down: puffs of dust
         ctx.fillStyle = L.dust; for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + .3, d = f.r * s * (.55 + (still ? .4 : .9) * e), w = s * (.1 + .12 * e) * (i % 2 ? .8 : 1.1); ctx.globalAlpha = .5 * k; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * d - f.dx * s * .3 * e, y + Math.sin(a) * d * .45 - s * .12 * e * up, w, w * .6, 0, 0, 7); ctx.fill(); }
         continue; }
@@ -923,6 +1067,11 @@ export function drawAtlasEffects(ctx, game, toScreen, s, t, floor = null) {
       if (liftedView(floor, q, "atlasMeteor", q.x, q.y, h, 0, 1, 1, t)) continue;
       const hx = x + s * .6 * h * .5, hy = y - s * h * up - s * .2; ctx.globalAlpha = .5; ctx.strokeStyle = "#ffb35a"; ctx.lineWidth = Math.max(3, s * .14); ctx.beginPath(); ctx.moveTo(hx + s * .7, hy - s * 1.1); ctx.lineTo(hx, hy); ctx.stroke();
       ctx.globalAlpha = .95; ctx.strokeStyle = L.goldCore; ctx.lineWidth = Math.max(1.5, s * .05); ctx.stroke(); drawAtlasMoonStd(ctx, hx, hy, s * .12); }
+    { const n = p && p.hp > 0 && worn ? streakShown(game) : 0; if (n) { // Supple Wrist's streak: her ring burns brighter with it, and the count by her
+      PT.x = cx(p); PT.y = cy(p); const [x, y] = toScreen(PT), heat = Math.min(1, (streakScale(n) - 1) / Math.max(1e-6, ATLAS.wrist.streak.max - 1)), R = ATLAS.aura.radius * s, k = Math.min(1, K.streakT / .4) * (still ? 1 : .85 + .15 * Math.sin(t * 8));
+      ctx.globalAlpha = (.25 + .45 * heat) * k; ctx.strokeStyle = heat >= 1 ? L.red : L.ringCore; ctx.lineWidth = Math.max(2, s * (.05 + .07 * heat)); ctx.beginPath(); ctx.ellipse(x, y, R, R * .62, 0, 0, 7); ctx.stroke();
+      ctx.globalAlpha = k; ctx.font = `bold ${Math.round(Math.max(11, s * (.42 + .12 * heat)))}px sans-serif`; ctx.textAlign = "center"; ctx.lineWidth = Math.max(2, s * .08); ctx.strokeStyle = "#1a1410"; ctx.fillStyle = heat >= 1 ? L.redCore : L.goldCore;
+      const ty = y - s * (floor ? 1.9 : 1.6); ctx.strokeText(`×${n}`, x + s * .75, ty); ctx.fillText(`×${n}`, x + s * .75, ty); ctx.globalAlpha = 1; } }
     if (p && p.hp > 0 && worn && hungerSelected(game)) { PT.x = p.x + .5; PT.y = p.y + .82; const [x, y] = toScreen(PT); drawHunger(ctx, game, x, y, s, t, still); }
   } finally { ctx.restore(); }
 }

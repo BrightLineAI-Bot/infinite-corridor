@@ -16,7 +16,7 @@ test('the Moon Phase meter sits under the HUD bar, not over the message line', (
   const hud = html.slice(html.indexOf('<section id="hud">'), html.indexOf('</section>', html.indexOf('<section id="hud">')));
   assert.ok(hud.includes('id="weaponMeter"'), 'inside #hud, so it hides with it (Proving Ground, closed viewport)');
   // main.ts writes the Moon Phase's words to the meter, never to #fistStatus (the old place, over the line's right end)
-  assert.match(main, /else if \(moon\) \{ hudSet\(mt,"text",\(moon\.form === "great" \? `Moonbeam · \$\{moon\.uses\}\/10` : `Moon Phase · \$\{Math\.floor\(moon\.gauge\)\}%`\)/);
+  assert.match(main, /else if \(moon\) \{ hudSet\(mt,"text",\(moon\.form === "great" \? `Moonbeam · \$\{Math\.round\(moon\.uses \/ moon\.usesMax \* 100\)\}%`[\s\S]*?: `Moon Phase · \$\{Math\.floor\(moon\.gauge\)\}%`\)/); // 2026-12-28: the great form reads its hits left as a percentage
   assert.doesNotMatch(main, /hudSet\(el,"text",\(moon\.form/, 'not the old status row');
   assert.doesNotMatch(main, /hudSet\(el,"class:moonbeam"/, 'the old row no longer carries the meter');
   assert.match(main, /mt = hudEl\("#weaponMeter"\)/);

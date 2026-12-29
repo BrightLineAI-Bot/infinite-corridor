@@ -104,7 +104,7 @@ test('charge: 1.5× to 3× a tap between grace .2 s and full 1.25 s, then the ca
   let prev = 0; for (let h = 0; h <= 3; h += .05) { const v = carbineShare(h); assert.ok(v >= prev - 1e-12 && Number.isFinite(v)); prev = v; }
   assert.equal(carbinePierce(0), CARBINE.pierce); assert.equal(carbinePierce(C.full), CARBINE.pierce); assert.equal(carbineFill(99), 1);
   assert.deepEqual([0, C.grace + .01, (C.grace + C.full) / 2, C.full - .01, C.full, 9].map(carbineRounds), [1, 2, 2, 3, 3, 3]);
-  const { g } = arena({ foes: [[10, 9.1], [12, 9.1], [14, 9.1], [16, 9.1]] }); const { beam } = charge(g, 1000, C.full + 2);
+  const { g } = arena({ foes: [[10, 9.1], [12, 9.1], [14, 9.1], [16, 9.1]] }); g.killShotReadyAt = Infinity; /* 2026-12-28: held past KILL_SHOT.hold a ready Kill Shot fires instead (kill-shot.test.ts); on cooldown the hold is the capped full charge */ const { beam } = charge(g, 1000, C.full + 2);
   const { g: p } = arena(); p.fireSecondary(1000, { x: 1, y: 0 }); const one = p.projectiles[0].damage;
   assert.equal(beam.charge, 1); assert.equal(beam.pierce, CARBINE.pierce); assert.ok(Math.abs(beam.damage - one * C.max) <= C.max, `${beam.damage} vs ${one} × ${C.max}`);
   run(g, 8, 4000); assert.deepEqual(lost(g).map((n) => n > 0), [true, true, true, true], 'through every foe in its line (2026-12-04)');
