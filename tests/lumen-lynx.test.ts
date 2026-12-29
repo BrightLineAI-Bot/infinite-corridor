@@ -15,7 +15,7 @@ import { lynxMesh, createLynxTrack, sampleLynx, LYNX_SKELETON } from '../src/clo
 import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
 import { CLOSE_VIEW_BEASTS } from '../src/close-view-beasts.ts';
 import { LYNX_JOIN, lynxJoinPrey, lynxJoinRoll, lynxJoinRoom, lynxJoinTick, lynxJoinersTick, lynxRestore, ensureLynxJoins } from '../src/lumen-lynx-join.ts';
-import { MONSTER_PACK, ATTACK_MODULES } from '../src/monster-pack.ts';
+import { MONSTER_PACK, ATTACK_MODULES, packDeathFrame, foeFxLive } from '../src/monster-pack.ts';
 import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, PASSING, POOL, POOL_JOIN, NEW_BEAST_KIN, NEW_BEAST_OUTRIDERS, poolClaim, poolJoinHome, beastClaimChance, tuneWorldBeast } from '../src/world-beasts.ts';
 import { WAYMARK_GUIDES } from '../src/waymark-guides.ts';
 import { ECHOES } from '../src/echoes.ts';
@@ -117,10 +117,11 @@ test('its death: nothing lingers. Felled mid-Starfall, mid-volley or mid-afterim
   for (const [id, at] of [['lnxQuills', 2.4], ['lnxAfter', 2.2], ['lnxBurrow', 6.5], ['lnxBreath', 2], ['lnxDrill', 2]]) {
     const w = world(), e: any = lynxIn(w, { moves: [id] }); e.maxHp = 1e6; if (id === 'lnxBurrow') e.hp = 3e5; run(w, at, () => {});
     let live = 0; for (const k of ['marks', 'quills', 'meteors', 'images', 'streak', 'bursts']) live += lynxLive(e, k); live += e.lnxBeam ? 1 : 0;
-    e.dead = true; e.hp = 0; const hits = w.hurts.length; run(w, 3, () => lynxTick(w, w.dt)); /* the game's frame hook sweeps a fallen one (its pack frame stops at death) */
+    e.dead = true; e.hp = 0; const hits = w.hurts.length; run(w, 3, () => packDeathFrame(e, w)); /* release 1521's death sweep (monster-pack.ts DEATH_SWEEP: game.ts runs it for every fallen foe) */
     for (const k of ['marks', 'quills', 'meteors', 'images', 'streak', 'bursts']) assert.equal(lynxLive(e, k), 0, `${id}: ${k} swept (${live} live when it fell)`);
     assert.equal(e.lnxBeam, 0); assert.equal(e.untargetable, false); assert.equal(e.lnxHide, 0); assert.equal(w.hurts.length, hits, `${id}: nothing strikes after its fall`);
-    const c: any = fakeCtx(); assert.equal(drawLynxGround(c, e, 32, w.now, {}), false); }
+    assert.equal(foeFxLive(e), 0, `${id}: no pooled effect of it lives (DEATH_SWEEP)`); const c: any = fakeCtx(); assert.equal(drawLynxGround(c, e, 32, w.now, {}), false); }
+  { const w = world(), e: any = lynxIn(w, { moves: ['lnxQuills'] }); run(w, 2.4, () => {}); e.dead = true; lynxTick({ enemies: [e] }, 1 / 30); assert.equal(lynxLive(e, 'quills'), 0, 'and its own frame hook sweeps it too'); }
   assert.equal(lynxDeathSweep(lynxDeathSweep({ kind: LYNX_KIND })).untargetable, false, 'idempotent, and safe on a bare record');
 });
 
