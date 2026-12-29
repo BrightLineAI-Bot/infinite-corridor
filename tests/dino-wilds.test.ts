@@ -170,7 +170,7 @@ test('the guardian clears the crossing and pays once; a reload never pays again'
 });
 
 test('Close View: CLOSE_VIEW_PLACES version 4 allows the Bonewild; an ordinary crossing still refuses it', () => {
-  const P = CV.CLOSE_VIEW_PLACES; assert.equal(P.version, 4); assert.equal(P.allowed.wilds, true); assert.equal(P.allowed.crossing, false);
+  const P = CV.CLOSE_VIEW_PLACES; assert.equal(P.version, 5); /* version 5 (LISTENER_FIGHT v2, edited deliberately): the Listener's Hall too */ assert.equal(P.allowed.wilds, true); assert.equal(P.allowed.crossing, false);
   const g = loadWilds('CV-1', 'jungle', { cv: true }); assert.equal(CV.closeViewPlace(g), 'wilds'); assert.equal(CV.closeViewPlaceAllowed(g), true); assert.equal(CV.closeViewApplies(g), true); assert.equal(CV.closeViewOccludedOnEntry(g), null);
   const s: any = freshSave(); s.seed = 'CV-1'; s.closeView = s.overworldCloseView = true; const id = gid('CV-1', 3, 4); assert.equal(dinoWildsRoll('CV-1', id), null);
   const o: any = new Game(s, 0); o.rx = 3; o.ry = 4; o.loadArea('overworld', false); s.session.activeDungeonId = id; o.loadArea('dungeon');

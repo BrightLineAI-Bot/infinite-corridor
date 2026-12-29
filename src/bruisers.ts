@@ -142,6 +142,9 @@ export const BRUISER_ATTACKS = Object.freeze({
   bruRake: { id: "bruRake", name: "Rake", range: [0, 1.9], cooldown: 3.2, windup: .5, active: .5, recover: .5, damage: .42, who: [CONE_KIND], tags: ["melee"], text: "Its claw rakes the marked arc, then the other side. Back off." },
   bruPierce: { id: "bruPierce", name: "Piston Pierce", range: [1.2, 4], cooldown: 5.5, windup: .6, active: .35, recover: .55, damage: .8, who: [CONE_KIND], tags: ["melee", "dash"], text: "Its claw shoots out on its piston along the marked lane. Step out of the lane." },
   bruLodestone: { id: "bruLodestone", name: "Lodestone Claw", range: [1.5, 5], cooldown: 11, windup: .75, active: 1.1, recover: .6, damage: 1.1, big: true, who: [CONE_KIND], tags: ["melee", "pull"], text: "Its open claw hums: the marked cone pulls you toward it (a pull, never a grab); then it snaps shut on the marked spot before it. Walk out of the cone." },
+  // the empowered Bailiffs' own (BRUISER_EMPOWERED: only those the Listener calls in know them; `empowered` keeps them off the others)
+  bruRocket: { id: "bruRocket", name: "Rocket Burst", range: [1.5, 7.5], cooldown: 6.5, windup: .55, active: 2.6, recover: .55, damage: .75, empowered: true, tags: ["melee", "dash"], text: "Its rocket pack flares red and its lane is marked: it bursts along it, again and again, each burst re-aimed and marked, leaving burning ground behind; then a cut as it lands, its arc marked. Step out of the lanes and off the fire." },
+  bruOrb: { id: "bruOrb", name: "Charged Core", range: [0, 9], cooldown: 13, windup: 1, active: .25, recover: .4, damage: 1.2, empowered: true, big: true, tags: ["ranged"], text: "A ball of red current gathers over its head. It throws it at once along a marked lane, or carries it while it fights (touching it then burns), and throws it before long, always along a marked lane." },
   // the turret's own move
   bruTurretBurst: { id: "bruTurretBurst", name: "Sentry Burst", range: [0, 8.5], cooldown: 2.4, windup: .7, active: .5, recover: .3, damage: .55, tags: ["ranged"], text: "The sentry's line of fire is marked, then it fires a short burst along it. Step off the line." },
 });
@@ -150,6 +153,54 @@ const SHARED = ["bruFire", "bruGrenade", "bruTurret", "bruGrab", "bruLink", "bru
 export const BRUISER_MOVES = Object.freeze(Object.fromEntries(BRUISER_KINDS.map((k) => [k, Object.freeze([...SHARED, ...BRUISERS[k].melee])])));
 export const BRUISER_GRABS = Object.freeze(["bruGrab"]);
 export const TURRET_MOVES = Object.freeze(["bruTurretBurst"]);
+
+// ---------------------------------------------------------------- the empowered Bailiffs (Tim, 2026-12-29)
+// Only the severed Listener calls these in (far-array.ts LISTENER_FIGHT, game.ts listenerCall); the Bailiffs of the world are unchanged.
+// "Empowered versions of the foundry bailiffs... larger... more health... Dodge burst... rocket packs... a trail of fire on the ground...
+// when they come out of their Dodge... an attack... three sentries... each one of them can throw a sentry out... a large ball of energy...
+// launch this energy ball at you immediately, or... travel around with it... on their backs... their whole body will become like a hit
+// box... they can't hold it forever... black with red accents". Their brain, squad and every other move are the Bailiffs' own.
+// - `scale`, `hp`, `damage`, `speed`: × the Bailiff it is (its health and blow first set from the Listener's reference: far-array.ts
+//   bailiffSummonVitals). Blows stay about a Bailiff's (`damage` 1.1 at most: they already hit hard).
+// - `rocket` (bruRocket): `dashes` bursts of `dist` tiles over `dash` s each, re-aimed with a marked lane for `aim` s between them; each
+//   leaves a burning `trail` strip (`life` s, chip `damage` × the move's blow each `every` s she stands on it; at most `perRobot` a robot,
+//   the oldest goes first); a cut on landing (`slash`: an arc marked for `telegraph` s, `share` × the move's blow).
+// - `turret` (Tim: "each bailiff can throw out one sentry"): `perRobot` sentry each (the Bailiffs' own, BRUISER.turret), more often than
+//   the trio's one (`gap` s after its last, against the trio's 22 s move cooldown), at most `cap` across every empowered Bailiff at once.
+// - `ball` (bruOrb): charged over the move's wind-up; thrown at once (`launchNow` share of the time, when she is in `range`) or carried
+//   over its head, where touching the robot burns (`contact`: × the move's blow, once each `every` s); thrown once it has held it
+//   `minHold` s and she is in `range`, and always by `hold` s. Every throw is marked along its lane for `aim` s first.
+//   Coordination (Tim: "very good intelligence... how to coordinate their balls... save them up for the wambo combo... while one's
+//   attacking you or holding you, they'll launch their balls at you"), on the squad's own board (bruiser-squad.ts, one record a pair):
+//   a carried ball is thrown when another of them is attacking her within `cover` tiles, or while she is held or swatted along the
+//   relay (at most `relayBalls` into one relay); it is held back while the relay is due within `saveFor` s; and no two throws of the
+//   pair start within `gap` s of each other unless she is held or stunned (longer than any difference in their flight, so two never
+//   land in one instant). Its blow is `parCap` of a par build's toughness at most (the game's w.bruPar), so a ball and the whole
+//   relay (72%) leave a par Wayfarer standing.
+// - `palette`: black plate, red trim and glow (Standard View bruiser-render.ts, Close View close-view-beast-bruiser.ts).
+export const BRUISER_EMPOWERED = Object.freeze({
+  version: 1, scale: 1.2, hp: 1.3, damage: 1.12, speed: 1.05,
+  moves: Object.freeze(["bruRocket", "bruOrb"]),
+  rocket: Object.freeze({ dashes: 3, dash: .24, dist: 3.4, aim: .28, width: .6, hitR: .55 }),
+  slash: Object.freeze({ telegraph: .32, radius: 2.1, arc: 160, share: 1.6 }),
+  trail: Object.freeze({ perRobot: 6, life: 4, width: .45, damage: .22, every: .5 }),
+  turret: Object.freeze({ perRobot: 1, cap: 2, gap: 9 }),
+  ball: Object.freeze({ radius: .55, hold: 5.5, minHold: 1.4, range: Object.freeze([2.5, 8]), aim: .4, speed: 6.5, life: 2.4, launchNow: .45, lift: 1.55, contact: Object.freeze({ share: .3, every: .8, reach: .5 }),
+    gap: 1.3, cover: 2.6, saveFor: 2.5, relayBalls: 1, parCap: .22 }),
+  palette: Object.freeze({ plate: "#1d1d23", plateLight: "#34343e", plateDark: "#0f0f13", plateDeep: "#07070a", plateHi: "#2b2b34", blued: "#15151b", sheen: "#ffd4d0", rimLight: "#ff8f86",
+    chrome: "#d6cccc", chromeDark: "#7a6868", seam: "#ff3b2f", glow: "rgba(255,59,47,", outline: "#050304", core: "#ff6a58", edge: "#ff9d90", trim: "#e3202a", trimDark: "#8c0c13",
+    screen: "#140808", bezel: "#ff6a58", cone: "#23232b", coneLight: "#46464f", coneDark: "#101014", band: "#0a0506", slit: "#ff4a3a", tip: "#ffc4b4",
+    turret: "#1d1d23", turretDark: "#0a0a0e", turretEye: "#ff2a1a", flame: "#ff3a1e", flameHot: "#ffd27a", ball: "#ff3b2f", ballHot: "#fff0e0" }),
+});
+// Make `c` (a Bailiff, kind one of the trio) an empowered one with base vitals `v` ({ hp, damage }).
+export function empowerBruiser(c, v) {
+  const E = BRUISER_EMPOWERED; tuneBruiser(c, { hp: 1, damage: 1 }); const R = BRUISERS[c.kind]; if (!R) return c;
+  const hp = Math.max(1, Math.round((Number(v?.hp) || 1) * E.hp)), damage = Math.max(1, Math.round((Number(v?.damage) || 1) * E.damage)), speed = (Number(c.bruBaseSpeed) || 1) * E.speed;
+  Object.assign(c, { bruEmpowered: E.version, hp, maxHp: hp, damage, baseDamage: damage, scale: (Number(c.scale) || 1.15) * E.scale, bodyRadius: (Number(c.bodyRadius) || .46) * E.scale, speedMultiplier: speed, bruBaseSpeed: speed,
+    packAttacks: [...BRUISER_MOVES[c.kind], ...E.moves], packName: `${R.name}, Empowered`, aggro: true });
+  return c;
+}
+export const isEmpowered = (e) => !!e?.bruEmpowered;
 
 // ---------------------------------------------------------------- tuning (game.ts hands the Stalker's base vitals)
 // `ref`: { hp, damage } the Stalker's own before its regional ramp (game.ts stalkerBaseVitals). Felled, each is noted

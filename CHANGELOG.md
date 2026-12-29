@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Release 1515: the Listener overhaul (Tim, 2026-12-29). It fights at the strength of the farthest ring you have reached.
+  - **Restored relays:** it mirrors you, with a dodge, the Fissure, the Lance, Returning Blades and a Convergence. Its reflections carry builds rolled from the Wayfarer's weapons, tools and fields.
+  - **Severed relays:** the Morphling raises tentacles, slams, and throws three spinning cross emitters. It calls up to four guardians, including empowered black-and-red Foundry Bailiffs with rocket bursts, burning trails, sentries and coordinated energy balls.
+  - **Close View** now works in the Listener's Hall.
+
 - Release 1514: the Boss Forge opens in two tiers (Tim, 2026-12-29).
   - **Past ring 250**, Sela's forge opens with:
     - every cosmetic and trophy;
