@@ -215,7 +215,10 @@ const encTaken = (r) => 1 + (ENCUMBERED.takenMul - 1) * encN(r);
 export const encumberedStacks = (e) => { const r = e?.[MARK]; return r ? encN(r) : 0; };
 export const vulnerableUntil = (e) => Math.max(0, Number(e?.[MARK]?.vuln) || 0);
 // The damage multiple a foe takes now (Tempo's window), and the multiple a foe's blows deal (Arcane Edge's Dusk weaken).
-export const vulnScale = (e, now) => { const r = e?.[MARK], g = gasTakenScale(e, now) * asceticTakenScale(e, now) * queenEtchScale(e, now) * (e?.whaleTaken > 1 ? e.whaleTaken : 1) * (e?.foldTaken != null && Number.isFinite(e.foldTaken) ? e.foldTaken : 1); /* the Unfolder: shut nothing, open its core exposed (unfolder.ts UNFOLDER.taken) */ /* Thunderbelly low or sagging: its belly and torn gasbag exposed (sky-whale.ts SKY_WHALE_POWER.exposed) */ /* the Ascetic's Headdress (ascetic-headdress.ts) */ return !r ? g : (r.vuln > now ? 1 + TEMPO.vuln : 1) * encTaken(r) * g; }; // Tempo's window; Encumbered; Plague Mines' gas (plague-mines.ts PLAGUE_GAS.taken)
+// Fracture (Void Rounds, boss-forge.ts fractureFoe): the share more a Fractured foe takes, its cracks times what each lets through
+// (`per`, set on the mark when laid, so no table is read here); 0 when the window has closed.
+export const fractureTaken = (e, now) => { const m = e?.fracture; return m && m.until > now && m.n > 0 && m.per > 0 ? m.n * m.per : 0; };
+export const vulnScale = (e, now) => { const r = e?.[MARK], g = (1 + fractureTaken(e, now)) * gasTakenScale(e, now) * asceticTakenScale(e, now) * queenEtchScale(e, now) * (e?.whaleTaken > 1 ? e.whaleTaken : 1) * (e?.foldTaken != null && Number.isFinite(e.foldTaken) ? e.foldTaken : 1); /* the Unfolder: shut nothing, open its core exposed (unfolder.ts UNFOLDER.taken) */ /* Thunderbelly low or sagging: its belly and torn gasbag exposed (sky-whale.ts SKY_WHALE_POWER.exposed) */ /* the Ascetic's Headdress (ascetic-headdress.ts) */ return !r ? g : (r.vuln > now ? 1 + TEMPO.vuln : 1) * encTaken(r) * g; }; // Tempo's window; Encumbered; Plague Mines' gas (plague-mines.ts PLAGUE_GAS.taken)
 // A blow that is no new hit (an Echo copy, a shard, an afterimage, an Orrery pulse) takes every damage-taken multiple a hit takes:
 // Tempo's window, Encumbered and Plague Mines' gas (Tim, 2026-11-29: Echo casts keep the Encumbered damage, and Tempo's mark raises
 // "all your damage"). It counts toward nothing (not Tempo's hits): only a real hit builds a mark.
@@ -265,14 +268,14 @@ export function isMeleeSource(src) {
 // the Great Sweep; `rr`: the charged release it belongs to), or null.
 export function passiveHit(game, e, actual, now, src = null) {
   if (!e || !(actual > 0) || !Number.isFinite(now)) return;
-  const m = mask(game, now), r0 = e[MARK], vuln = !!r0 && r0.vuln > now, enc = r0 ? encN(r0) : 0, gas = plagued(e, now), asc = asceticTakenScale(e, now) - 1;
+  const m = mask(game, now), r0 = e[MARK], vuln = !!r0 && r0.vuln > now, enc = r0 ? encN(r0) : 0, gas = plagued(e, now), asc = asceticTakenScale(e, now) - 1, frac = fractureTaken(e, now);
   const shk = src && typeof src === "object" && src.cloudfront === true ? 0 : takeShock(e, now); // the Cloudfront's Shock (cloudfront.ts): the next hit not a cloud's takes it
   const ripOn = (Number(game.gourdRiptideUntil) || 0) > now; // the Bender's Gourd's Riptide (benders-gourd.ts riptideBonus)
   const hunt = greatbowMarkBonus(game, e, src); // the Greatbow's Hunter's Mark: a ranged blow (a shot, a tool's) not the bow's own (those carry it already)
-  if (!m && !vuln && !enc && !gas && !(asc > 0) && !(shk > 0) && !ripOn && !(hunt > 0)) return;
+  if (!m && !vuln && !enc && !gas && !(asc > 0) && !(shk > 0) && !ripOn && !(hunt > 0) && !(frac > 0)) return;
   const reflected = !!src && typeof src === "object" && src.aegisReflected === true; // Power Aegis: a blow sent back (game.ts reflectBlow, turnShot)
   const S = state(game), melee = isMeleeSource(src); // a reflect is never melee (game.ts REFLECT_HIT)
-  let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? (ENCUMBERED.takenMul - 1) * enc : 0) + (gas ? PLAGUE_GAS.taken : 0) + (asc > 0 ? asc : 0) + shk + hunt; // the Ascetic's Headdress: its passive and Tainted Ground // Tempo's window; Encumbered; Plague Mines' gas
+  let bonus = (vuln ? TEMPO.vuln : 0) + (enc ? (ENCUMBERED.takenMul - 1) * enc : 0) + (gas ? PLAGUE_GAS.taken : 0) + (asc > 0 ? asc : 0) + shk + hunt + frac; /* Fracture (Void Rounds) */ // the Ascetic's Headdress: its passive and Tainted Ground // Tempo's window; Encumbered; Plague Mines' gas
   if (m & B_SHATTER && staggered(e)) bonus += SHATTERPOINT.bonus;
   if (m & B_FOUND && !reflected) { const r = mark(e); if (!r.found) { r.found = true; bonus += ARCANA_PASSIVES["found-you"].bonus; } } // Found You: the first hit you land on each foe
   if (m & B_EDGE && melee) bonus += edgeHit(game, S, e, now, actual);
