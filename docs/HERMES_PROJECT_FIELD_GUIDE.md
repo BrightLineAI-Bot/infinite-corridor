@@ -8,6 +8,20 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1522 — Dragon whirlwinds instead of body spins
+
+**CODE:**
+- **Standard View** (`crimson-dragon-render.ts`): `DRAGON_WHIRL` holds the tuning, and each art table has its own `whirl` palette (`DRAGON_ART.whirl`, `DOOM_ART.whirl`). `drawDragonBody` keeps the body upright, leaning at most `DRAGON_WHIRL.lean`. `drawDragonWhirl` draws in two halves, the far half behind the body and the near half in front, using ellipse arcs only.
+- **Close View** (`close-view-beast-dragon.ts`): `DRAGON_RIG.whirl` sets per-tier counts. `sampleDragon` keeps the root yaw on the heading plus a small bank. `drawDragonCloseFx` turns pre-built ribbon templates into glow strips through `close-view.ts glowQuad`.
+- **Tests:** tests/dragon-whirlwind.test.ts. tests/close-view-beast-dragon.test.ts was changed on purpose: the dragon now whirls without turning round.
+
+**BOUNDARY:**
+- **Presentation only:** monster-pack.ts (hits, timing, movement) is untouched.
+- **Mesh:** the dragon mesh, its 40-bone cap and its triangle budgets are unchanged.
+- **Effects:** bounded per tier, with no per-frame allocation.
+- **Reduced motion:** a still swirl.
+- **Doom Chaser:** it has no body-turning move, so it only gains a violet whirl palette for a whirl move added later.
+
 ## Release 1521 — fallen bosses take their effects with them
 
 Root cause: the game never simulates a dead foe (`game.ts shouldSimulateEnemy`), so no boss runtime's dead-branch cleanup ran in play, and the ground layers still draw dead foes, so pooled marks, lanes, ink, hail, rounds and grenades froze on screen (they dealt no damage). The dead dispatch also never reached the Stormwheel, Gnomon, Sidelong, Kitefather, Wallwright or Hitchcrown.
