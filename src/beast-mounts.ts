@@ -45,7 +45,7 @@ export const PERSISTENT_MOUNT_IDS = ["triceratops"];
 // caught mounts' range (1.4 to 1.85, 1.45 to 1.75); their worth is their moves (forge-mounts.ts FORGE_MOUNTS). `forged`: kept for good
 // (FORGED_MOUNT_IDS: no riding clock, no section count, never let go, never counted in the stable's three); indoors where there is
 // room, as the Triceratops (INDOOR_MOUNT_IDS, 2026-12-29); drawn by forge-mounts-render.ts (Standard View) and forge-mounts-view.ts (Close View).
-MOUNT_BEASTS.hodback = { name: "The Hodback", pen: 2, scale: 1, seat: .66, saddle: "hod", speed: 1.45, jump: 1.25, forged: true };
+MOUNT_BEASTS.hodback = { name: "The Hodback", pen: 2, scale: 1.12, seat: .78, saddle: "hod", speed: 1.45, jump: 1.25, forged: true };
 MOUNT_BEASTS.littleKeel = { name: "The Little Keel", pen: 2, scale: 1, seat: .82, saddle: "keel", speed: 1.4, jump: 1.35, forged: true };
 export const FORGED_MOUNT_IDS = Object.freeze(["hodback", "littleKeel"]);
 export const forgedMount = (m) => FORGED_MOUNT_IDS.includes(m?.beast);

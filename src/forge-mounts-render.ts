@@ -24,13 +24,15 @@ const P = []; // one reused point list
 function pts(...v) { P.length = 0; for (const n of v) P.push(n); return P; }
 const moveT = (id) => (FORGE_POSE.move === id ? Math.max(0, Math.min(1, FORGE_POSE.t / .3)) : -1);
 // The last frame's placement (drawForgeMount → drawForgeMountFront): one reused record.
-const LAST = { beast: "", fx: 0, fy: 0, u: 0, f: 1, bob: 0, now: 0, reduce: false };
+const LAST = { beast: "", fx: 0, fy: 0, u: 0, f: 1, bob: 0, sq: 0, now: 0, reduce: false };
 // What the rider order reads (tests/forge-mount-look.test.ts): the cut's height over the feet (tiles) and which parts go over her.
 export const FORGE_RIDER_ORDER = Object.freeze({
   hodback: Object.freeze({ behind: Object.freeze(["legs", "body", "head", "hull", "barrel", "hatchBack"]), front: Object.freeze(["hatchFront"]) }),
   littleKeel: Object.freeze({ behind: Object.freeze(["legs", "drum", "gate", "banner", "merlonsBack"]), front: Object.freeze(["lip", "merlonsFront"]) }),
 });
 // The cut's height in tiles over the feet: the Standard View's `clip`, or the Close View card's `card`.
+export const forgeStdBob = () => LAST.bob; // the last drawn mount's bob (px): the rider rides it
+export const forgeStdSquash = () => LAST.sq; // and its landing squash (0..)
 export const forgeRiderCut = (beast, card = false) => { const R = FORGE_MOUNTS[beast]?.rider; return R ? (card ? R.card : R.clip) : NaN; };
 
 // Draws the forged mount `beast` with its feet at tile (x + .5, y + .8). `step`: the walk's phase (tiles walked). Returns the screen y
@@ -38,30 +40,40 @@ export const forgeRiderCut = (beast, card = false) => { const R = FORGE_MOUNTS[b
 export function drawForgeMount(ctx, beast, x, y, s, now, face = 1, step = 0, reduce = false, card = false) {
   let cut = NaN;
   ctx.save(); try {
-    const fx = (x + .5) * s, fy = (y + .8) * s, u = s; // u: px a tile
+    const fx = (x + .5) * s, fy = (y + .8) * s, u = s * (Number(FORGE_MOUNTS[beast]?.size) || 1); // u: px a tile of the mount (the Hodback drawn at its `size`)
     ell(ctx, fx, fy + u * .03, u * .62, u * .13, "rgba(4,4,6,.38)"); // the ground shadow
-    const bob = reduce ? 0 : Math.abs(Math.sin(step * Math.PI)) * u * (beast === "hodback" ? .025 : .02);
+    const bob = stdBob(beast, s, step, reduce);
+    // a landing's squash (Ramp Hop, Keel Drop): pressed flat and spread, then back, about the feet
+    const land = Math.max(moveT("ramp"), moveT("drop")), sq = land >= 0 && !reduce ? Math.sin(land * Math.PI) * .1 : 0;
+    LAST.sq = sq; if (sq) { ctx.translate(fx, fy); ctx.scale(1 + sq * .6, 1 - sq); ctx.translate(-fx, -fy); }
     LAST.beast = beast; LAST.fx = fx; LAST.fy = fy; LAST.u = u; LAST.f = face; LAST.bob = bob; LAST.now = now; LAST.reduce = reduce;
     if (beast === "hodback") drawHodback(ctx, fx, fy, u, now, face, step, reduce, bob);
     else if (beast === "littleKeel") drawKeel(ctx, fx, fy, u, now, face, step, reduce, bob);
     else LAST.beast = "";
-    if (LAST.beast) cut = fy - forgeRiderCut(beast, card) * u - bob;
+    if (LAST.beast) cut = fy - (forgeRiderCut(beast, card) * s + bob) * (1 - sq);
   } finally { ctx.restore(); }
   return cut;
 }
-// The cut alone (the Close View card, whose mount is a model): the screen y over feet at tile (x + .5, y + .8).
-export function forgeRiderCutY(beast, x, y, s, step = 0, reduce = false) {
-  const bob = reduce ? 0 : Math.abs(Math.sin(step * Math.PI)) * s * (beast === "hodback" ? .025 : .02);
-  return (y + .8) * s - forgeRiderCut(beast, true) * s - bob;
-}
+// The Standard View's gait bob (px): the Hodback's quick trot, the Keel's heavier stomp; the rider rides it too (drawMount).
+const STD_BOB = Object.freeze({ hodback: .028, littleKeel: .022 });
+export function stdBob(beast, s, step = 0, reduce = false) { return reduce ? 0 : Math.abs(Math.sin(step * Math.PI)) * s * (STD_BOB[beast] || 0) * (Number(FORGE_MOUNTS[beast]?.size) || 1); }
+// The Close View card's rider (the mount is a model): her feet at `cardSeat` (seated: legs and hips under the cut), cut at `card`, both
+// raised by `bob` tiles (the model's own bob, close-view.ts, so she rides it). Returns the cut's screen y over feet at tile (x + .5, y + .8).
+export function forgeRiderCutY(beast, x, y, s, bob = 0) { return (y + .8) * s - (forgeRiderCut(beast, true) + bob) * s; }
+export const forgeCardSeat = (beast) => Number(FORGE_MOUNTS[beast]?.rider?.cardSeat) || 0;
+// The lowest row of the card's rider seen from a camera pitched `pitch` radians down (geometry, tests/forge-mount-look.test.ts): the
+// card stands at the mount's middle, the rim's near side `wall` tiles in front of it hides what is under rim - wall · tan(pitch), and
+// the cut hides what is under it. Tiles over the feet.
+export function forgeCardLowest(beast, pitch) { const R = FORGE_MOUNTS[beast]?.rider; if (!R) return NaN; const rim = R.rim ?? R.hatch; return Math.max(R.card, rim - R.wall * Math.tan(Math.max(0, pitch))); }
 // The near rim over the rider's waist (after her): the last drawForgeMount's mount, where it stood.
 export function drawForgeMountFront(ctx) {
   const L = LAST; if (!L.beast) return false;
   ctx.save(); try {
+    if (L.sq) { ctx.translate(L.fx, L.fy); ctx.scale(1 + L.sq * .6, 1 - L.sq); ctx.translate(-L.fx, -L.fy); }
     const X = (dx) => L.fx + dx * L.u * L.f, Y = (dy) => L.fy - dy * L.u - L.bob, u = L.u;
-    if (L.beast === "hodback") { const V = FORGE_MOUNTS.hodback.view, R = FORGE_MOUNTS.hodback.rider, j = jolt();
+    if (L.beast === "hodback") { const V = FORGE_MOUNTS.hodback.view, j = jolt();
       // the hatch ring's near lip: a band in front of her shoulders, its rivets
-      const top = Y(R.hatch) - j, hx = X(-.02);
+      const top = Y(FORGE_MOUNTS.hodback.rider.hatch / FORGE_MOUNTS.hodback.size) - j, hx = X(-.02);
       ctx.fillStyle = V.plate; ctx.beginPath(); ctx.ellipse(hx, top, u * .24, u * .075, 0, 0, Math.PI); ctx.lineTo(hx - u * .24, top - u * .0); ctx.fill();
       poly(ctx, V.plate, pts(hx - u * .24, top, hx + u * .24, top, hx + u * .24, top + u * .07, hx - u * .24, top + u * .07));
       ell(ctx, hx, top + u * .07, u * .24, u * .06, V.plate);
@@ -79,7 +91,7 @@ export function drawForgeMountFront(ctx) {
 }
 const jolt = () => { const k = Math.max(moveT("course"), moveT("lob")); return k >= 0 ? Math.sin(k * Math.PI) * LAST.u * .05 : 0; };
 function drawHodback(ctx, fx, fy, u, now, f, step, reduce, bob) {
-  const V = FORGE_MOUNTS.hodback.view, R = FORGE_MOUNTS.hodback.rider, w = reduce ? 0 : Math.sin(step * Math.PI);
+  const V = FORGE_MOUNTS.hodback.view, HT = FORGE_MOUNTS.hodback.rider.hatch / FORGE_MOUNTS.hodback.size, w = reduce ? 0 : Math.sin(step * Math.PI);
   const sm = moveT("smack"), lob = moveT("lob"), j = jolt(), X = (dx) => fx + dx * u * f, Y = (dy) => fy - dy * u - bob;
   // legs: four short thick posts, the near pair drawn after the body
   const leg = (dx, ph, col) => { const sw = w * ph * u * .06; poly(ctx, col, pts(X(dx - .09) + sw, Y(.3), X(dx + .09) + sw, Y(.3), X(dx + .1) + sw * 1.4, fy, X(dx - .1) + sw * 1.4, fy)); ell(ctx, X(dx) + sw * 1.4, fy - u * .02, u * .12, u * .05, V.foot); };
@@ -95,7 +107,7 @@ function drawHodback(ctx, fx, fy, u, now, f, step, reduce, bob) {
   ell(ctx, X(.62), Y(.56 - dip * .3), u * .045, u * .045, V.eye); // the lamp-bead eye
   // the turret's hull: the hod made a squat armoured box, wider at the top, a darker skirt, a lit top edge, rivets, a strap under it
   ctx.strokeStyle = V.strap; ctx.lineWidth = Math.max(1, u * .04); ctx.beginPath(); ctx.moveTo(X(-.05), Y(.58)); ctx.lineTo(X(-.02), Y(.18)); ctx.stroke();
-  const ht = R.hatch - .12; // the hull's top, under the hatch ring
+  const ht = HT - .12; // the hull's top, under the hatch ring (mount units: drawn at FORGE_MOUNTS.hodback.size)
   poly(ctx, V.plate, pts(X(-.46), Y(ht) - j, X(.4), Y(ht) - j, X(.32), Y(.56), X(-.38), Y(.56)), V.hodRim, Math.max(1, u * .025));
   poly(ctx, V.plateLit, pts(X(-.46), Y(ht) - j, X(.4), Y(ht) - j, X(.38), Y(ht - .05) - j, X(-.44), Y(ht - .05) - j));
   poly(ctx, V.hod, pts(X(-.4), Y(.64), X(.34), Y(.64), X(.32), Y(.56), X(-.38), Y(.56)));
@@ -107,7 +119,7 @@ function drawHodback(ctx, fx, fy, u, now, f, step, reduce, bob) {
   ell(ctx, X(b1x + .01), Y(by1 + .005) - j, u * .045, u * .06, V.bore);
   if (lob >= 0 && lob < .7) { const k = 1 - lob / .7; ell(ctx, X(b1x + .12), Y(by1 + .04) - j, u * .12 * k + u * .02, u * .1 * k + u * .02, "rgba(230,220,200,.75)"); }
   // the hatch ring's far half and its dark opening (she sits down in it; drawForgeMountFront draws the near lip over her)
-  const top = Y(R.hatch) - j, hx = X(-.02);
+  const top = Y(HT) - j, hx = X(-.02);
   poly(ctx, V.plate, pts(hx - u * .24, top, hx + u * .24, top, hx + u * .24, Y(ht) - j, hx - u * .24, Y(ht) - j));
   ell(ctx, hx, top, u * .24, u * .075, V.plateLit); ell(ctx, hx, top + u * .005, u * .19, u * .055, V.hatch);
 }

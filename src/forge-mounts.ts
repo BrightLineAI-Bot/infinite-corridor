@@ -65,15 +65,18 @@ export const FORGE_MOUNTS = f({
       smack: f({ id: "smack", name: "Trowel Smack", cooldown: .8, range: 1.9, arc: 100, damage: 22, stun: .25, knock: .45 }),
       course: f({ id: "course", name: "Lay Course", cooldown: 6, blocks: 3, min: 2, ahead: 1.7, level: 1, life: 8, doorGap: 1, checks: 3,
         block: f({ hp: .3, self: .5, step: .25 }) }), // a block: `hp` of her maximum health; her own blows chip it by `self` of theirs; `step`: the line test's stride (tiles)
-      lob: f({ id: "lob", name: "Mortar Lob", cooldown: 3.5, damage: 20, radius: 1.4, stun: .3, knock: .4, muzzle: f({ forward: .72, height: 1 }) }),
+      lob: f({ id: "lob", name: "Mortar Lob", cooldown: 3.5, damage: 20, radius: 1.4, stun: .3, knock: .4, muzzle: f({ forward: .8, height: 1.12 }) }),
       ramp: f({ id: "ramp", name: "Ramp Hop", range: 1.6, damage: 12, stun: .2 }),
     }),
     view: f({ hide: "#7d6f60", hideDark: "#4f453b", belly: "#a89886", hod: "#6b4a2c", hodRim: "#3c2a19", mortar: "#cfc6b4", trowel: "#9aa3ac", trowelEdge: "#e6ecf0", eye: "#ffcf6a", foot: "#3a322b", strap: "#5a3a22",
       plate: "#6f665a", plateLit: "#958a7a", barrel: "#3d3a36", bore: "#141210", hatch: "#2b2622", rivet: "#c9b89a" }),
-    // where she sits (both views; tiles over the feet): her feet at MOUNT_BEASTS.hodback.seat, and the rider drawn only above `clip` (her
-    // head and shoulders over the hatch ring, `hatch` its top); `card`: the same cut on the Close View card, a little lower (seen from
-    // above, the hatch's far rim stands behind her)
-    rider: f({ hatch: 1.0, clip: .98, card: .98 }) }),
+    // where she sits (both views; world tiles over the feet, the Hodback drawn at `size`, 2026-12-29: "slightly bigger, a little more
+    // proportionate"): her feet at MOUNT_BEASTS.hodback.seat, drawn only above `clip` (her head and shoulders over the hatch ring,
+    // `hatch` its top). The Close View card (Tim: "you can still see the character's feet... she should be seated"): her feet at
+    // `cardSeat`, cut at `card`, at least `legs` over them (her legs and hips never painted) and never over the rim (no gap under her
+    // from a low camera); `wall`: the hatch ring's radius, whose near side hides the card under it.
+    size: 1.12,
+    rider: f({ hatch: 1.12, clip: 1.1, card: 1.06, cardSeat: .74, legs: .3, wall: .28 }) }),
   littleKeel: f({ id: "littleKeel", recipe: "little-keel", name: "Little Keel", boss: "lodestarKeel",
     text: "A small walking citadel on four buttress legs. It climbs a height without a jump, lashes roots along your aim, tugs a foe to you on its lodestone, and lifts you on a little booster.",
     controls: f({ spell: "lash", spell2: "tug", spell3: "boost" }), jump: "drop", climb: 1,
@@ -88,7 +91,8 @@ export const FORGE_MOUNTS = f({
       well: "#2a2622" }),
     // where she sits: her feet at MOUNT_BEASTS.littleKeel.seat, down inside the keep, drawn only above `clip` (her torso, arms and head
     // over the parapet, `rim` the wall's top under the merlons); `card`: the Close View card's cut
-    rider: f({ rim: 1.02, clip: 1.0, card: .92 }) }),
+    size: 1,
+    rider: f({ rim: 1.0, clip: 1.0, card: .97, cardSeat: .66, legs: .3, wall: .41 }) }),
   // the sidegrade's ceiling (the Triceratops's own blows, beast-mounts.ts TRICERATOPS_ATTACKS): a single blow at most `blow`, an area at most `area`
   sidegrade: f({ blow: TRICERATOPS_ATTACKS.horn.damage, area: TRICERATOPS_ATTACKS.landing.damage }),
   say: f({
@@ -161,7 +165,8 @@ export function forgeState(game) { return (game.forgeMount ||= K0()); }
 // What the art reads (both views): the move drawn now and its 0..1 progress; `ax` / `ay` the aim of the last move (the Mortar Lob turns
 // the Hodback's turret to it in the Close View). One reused object.
 export const FORGE_POSE = { beast: "", move: "", t: 0, lift: 0, boosting: false, ax: 1, ay: 0 };
-const POSE_S = f({ smack: .28, course: .4, lob: .35, lash: .3, tug: .35, boost: .3 });
+const POSE_S = f({ smack: .28, course: .4, lob: .35, lash: .3, tug: .35, boost: .3, ramp: .3, drop: .34 });
+export const FORGE_POSE_S = POSE_S;
 
 // ---------------------------------------------------------------- hits (the Wayfarer's blows, as the Triceratops's: game.ts artBlow)
 const hittable = (game, e) => (typeof game.mortarHittable === "function" ? game.mortarHittable(e) : !!e && !e.dead && e.hp > 0) && (typeof game.bodyReach !== "function" || game.bodyReach(e) !== false);
@@ -176,6 +181,7 @@ function blow(game, e, n, now, stun, x, y, knock = 0) {
 }
 // A ring of `range` round her (the hops' landings). Returns how many it struck.
 function slam(game, M, now) {
+  FORGE_POSE.move = M.id; FORGE_POSE.t = 0; // the landing's squash, the Keel Drop's slam (both views)
   const c = centre(game.player), cx = c.x, cy = c.y; let n = 0;
   for (const e of game.enemies || []) { if (!hittable(game, e) || Math.hypot(e.x + .5 - cx, e.y + .45 - cy) > M.range + bodyR(e) - .38) continue; n++; blow(game, e, M.damage, now, M.stun, cx, cy); }
   chipOwn(game, cx, cy, M.range, -2, 1, 0, M.damage);

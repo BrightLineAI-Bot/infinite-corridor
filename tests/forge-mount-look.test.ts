@@ -202,12 +202,12 @@ test('the Close View models: the Keel hollow (its walk round the rim, a dark wel
   const K = FORGE_MOUNTS.littleKeel, Hb = FORGE_MOUNTS.hodback;
   for (const kind of ['littleKeel', 'littleKeelLo']) {
     const well = verts(kind, parseInt(K.view.well.slice(1), 16)); assert.ok(well.length > 0, `${kind}: a well`);
-    const top = Math.max(...well.map((v) => v[2])); assert.ok(top < K.rider.card && top > MOUNT_BEASTS.littleKeel.seat - .1, `${kind}: the well (${top}) under the card's cut, at her feet`);
+    const top = Math.max(...well.map((v) => v[2])); assert.ok(top < K.rider.card && Math.abs(top - K.rider.cardSeat) < .1, `${kind}: the well (${top}) under the card's cut, at her seated feet`);
   }
   for (const kind of ['hodback', 'hodbackLo']) {
-    const barrel = verts(kind, parseInt(Hb.view.barrel.slice(1), 16)); assert.ok(barrel.length > 0, `${kind}: a barrel`);
+    const barrel = verts(kind, parseInt(Hb.view.barrel.slice(1), 16)).filter((v) => v[0] > .4); assert.ok(barrel.length > 0, `${kind}: a barrel`); // (the iron strap round the hull is the barrel's iron too)
     assert.ok(Math.max(...barrel.map((v) => v[0])) > .6, `${kind}: forward along +X`); assert.ok(Math.abs(Math.max(...barrel.map((v) => v[1]))) < .12, 'on the centre line');
-    const ring = verts(kind, parseInt(Hb.view.plate.slice(1), 16)); assert.ok(Math.max(...ring.map((v) => v[2])) >= Hb.rider.hatch - 1e-6, `${kind}: the hatch ring up to ${Hb.rider.hatch}`);
+    const ring = verts(kind, parseInt(Hb.view.plate.slice(1), 16)); assert.ok(Math.abs(Math.max(...ring.map((v) => v[2])) * Hb.size - Hb.rider.hatch) < 1e-6, `${kind}: the hatch ring up to ${Hb.rider.hatch} at its size`);
   }
 });
 
@@ -218,4 +218,65 @@ test('Mortar Lob leaves the turret\'s muzzle (along the aim and up) and turns th
   assert.ok(S.z > 0, 'up off the ground'); assert.ok(FORGE_POSE.ay > .9, 'the turret turned to the aim');
   run(W, 3000); assert.equal(g.hodMortar.shells.filter((q: any) => q.on).length, 0, 'it lands');
   void mountById; void idle;
+});
+
+// ------------------------------------------------------------------------------------------------ the Close View rework (Tim, 2026-12-29: "you can still see the character's feet... she should be seated")
+import { forgeCardLowest, forgeCardSeat } from '../src/forge-mounts-render.ts';
+import { forgeMountFrame, FORGE_CV_ANIM, FORGE_MOUNT_TRIANGLES as TRI } from '../src/forge-mounts-view.ts';
+import { writeCloseViewModel, modelTriangleCount } from '../src/close-view-models.ts';
+test('seated in Close View: from every camera pitch the card\'s lowest seen row is over her legs and hips, and never a gap under the rim', () => {
+  for (const b of FORGED_MOUNT_IDS) {
+    const R = (FORGE_MOUNTS as any)[b].rider, rim = R.rim ?? R.hatch;
+    assert.equal(forgeCardSeat(b), R.cardSeat); assert.ok(R.card - R.cardSeat >= R.legs - 1e-9, `${b}: the cut ${R.card} at least her legs over her feet ${R.cardSeat}`); assert.ok(R.card <= rim + 1e-9, `${b}: the cut never over the rim`);
+    for (let deg = 0; deg <= 80; deg += 5) { const low = forgeCardLowest(b, deg * Math.PI / 180); // behind, three-quarter, side, low: the rim is round, so the yaw changes nothing
+      assert.ok(low >= R.cardSeat + R.legs - 1e-9, `${b} at ${deg}°: lowest row ${low} over her legs`); assert.ok(low <= rim + 1e-9, `${b} at ${deg}°: no gap`); }
+    // the card as drawn: its rider's feet at cardSeat, cut at `card`, both riding the model's bob
+    MOUNT_DRAW.skipForged = true; MOUNT_DRAW.forgeBob = .03; try { const { ctx } = recorder(); const info = drawMount(ctx, { id: 'x', beast: b }, { x: 5, y: 5, facing: 'right', walkPhase: 0 }, 32, 0, 0, true);
+      assert.ok(Math.abs(info.up - (R.cardSeat + .03) * 32) < 1e-9, `${b}: her feet at the card seat`); assert.ok(Math.abs(info.clip - ((5.8 - R.card - .03) * 32)) < 1e-9); assert.ok(info.clip < 5.8 * 32 - info.up - R.legs * 32 + 1e-6, 'the cut over her legs'); }
+    finally { MOUNT_DRAW.skipForged = false; MOUNT_DRAW.forgeBob = 0; }
+  }
+});
+
+test('the Hodback a little bigger (its size in both views), its hull chunkier than its legs; the Keel unchanged in size', () => {
+  const H = FORGE_MOUNTS.hodback as any; assert.ok(H.size >= 1.1 && H.size <= 1.15); assert.equal(MOUNT_BEASTS.hodback.scale, H.size); assert.equal((FORGE_MOUNTS.littleKeel as any).size, 1);
+  assert.equal(MOUNT_BEASTS.hodback.pen, 2, 'its footprint (a pen\'s side) unchanged'); assert.ok(Math.abs(H.moves.lob.muzzle.height - H.rider.hatch) < .01, 'the muzzle at the turret\'s height, at its size');
+  const src = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8'); assert.match(src, /k\.scale = Number\(FORGE_MOUNTS\[ride\.beast\]\?\.size\) \|\| 1/, 'the model drawn at its size');
+  // Standard View: drawn wider at its size
+  const wide = (size: number) => { const xs: number[] = []; const ctx: any = new Proxy({}, { get: (o: any, k: string) => (k in o ? o[k] : k === 'ellipse' ? (x: number, y: number, rx: number) => { xs.push(rx); } : () => {}), set: (o: any, k, v) => { o[k] = v; return true; } }); drawMount(ctx, { id: 'x', beast: 'hodback' }, { x: 5, y: 5, facing: 'right', walkPhase: 0 }, 32, 0, 0, true); return xs[0]; };
+  assert.ok(Math.abs(wide(1) - .62 * 32 * H.size) < 1e-6, 'its shadow spans its size');
+  for (const k of Object.keys(TRI)) { assert.ok(TRI[k] <= 256, `${k}: ${TRI[k]} triangles`); assert.equal(modelTriangleCount(k), TRI[k], `${k} registered`); }
+});
+
+function frameRec() { return { kind: 'hodback', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false, lx: NaN, ly: NaN, dx: 0, dy: 0, dz: 0 }; }
+const fxRecs = () => [0, 1].map(() => ({ on: false, kind: '', x: 0, y: 0, z: 0, zo: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false }));
+const inp = (o: any = {}) => ({ beast: 'hodback', x: 5, y: 5, dt: 1 / 60, move: '', t: 0, dur: 0, ax: 1, ay: 0, air: -1, lift: false, reduce: false, size: 1.12, facing: 0, ...o });
+test('the animation: a gait by distance (the Keel slower and heavier), an idle breath, a lean into turns, the bob the card rides', () => {
+  const k = frameRec(), fx = fxRecs(), refs = [...fx]; forgeMountFrame(k, fx, inp());
+  let x = 5, bobs: number[] = []; for (let i = 0; i < 60; i++) { x += 3 / 60; bobs.push(forgeMountFrame(k, fx, inp({ x }))); }
+  assert.equal(k.pose, 'walk'); assert.ok(k.pace > .8); assert.ok(Math.abs(k.phase - 3 * FORGE_CV_ANIM.hodback.gait / 1.12) < .3, `the cycle by distance (${k.phase})`);
+  assert.ok(Math.max(...bobs) - Math.min(...bobs) > .02, 'a gait bob the card rides'); assert.equal(fx[0], refs[0], 'the same effect records, reused');
+  const keel = frameRec(); let kx = 5; forgeMountFrame(keel, fx, inp({ beast: 'littleKeel', size: 1 })); let dip = 0; for (let i = 0; i < 60; i++) { kx += 3 / 60; forgeMountFrame(keel, fx, inp({ beast: 'littleKeel', x: kx, size: 1 })); dip = Math.min(dip, keel.dz); }
+  assert.ok(keel.phase < k.phase, 'the Keel strides slower'); assert.ok(dip < -.01, 'its buttresses land heavily');
+  // idle: it breathes; reduced motion: still
+  const still = frameRec(); forgeMountFrame(still, fx, inp()); const p0 = still.phase; for (let i = 0; i < 30; i++) forgeMountFrame(still, fx, inp()); assert.equal(still.pose, 'idle'); assert.ok(still.phase > p0, 'breathing');
+  const quiet = frameRec(); forgeMountFrame(quiet, fx, inp({ reduce: true })); for (let i = 0; i < 30; i++) assert.equal(forgeMountFrame(quiet, fx, inp({ reduce: true })), 0, 'no bob under reduced motion');
+  // a turn leans into it
+  const t = frameRec(); forgeMountFrame(t, fx, inp()); let a = 0, tx = 5, ty = 5; for (let i = 0; i < 20; i++) { a += .08; tx += Math.cos(a) * .05; ty += Math.sin(a) * .05; forgeMountFrame(t, fx, inp({ x: tx, y: ty })); } assert.ok(t.turn > .05, `leaning (${t.turn})`);
+});
+
+test('each move\'s Close View pose and effect: the Lob\'s rear back, recoil and muzzle flash; a landing\'s squash and dust ring; the booster\'s flame; the Tug\'s glow', () => {
+  const k = frameRec(), fx = fxRecs(); forgeMountFrame(k, fx, inp());
+  forgeMountFrame(k, fx, inp({ move: 'lob', t: .05, dur: .35, ax: 0, ay: 1 })); assert.equal(k.pose, 'cast'); assert.ok(Math.abs(k.yaw - Math.PI / 2) < 1e-9, 'turned to the aim');
+  assert.equal(fx[0].on, true); assert.equal(fx[0].kind, 'forgeFlash'); assert.ok(Math.abs(fx[0].y - (5 + k.dy + FORGE_CV_ANIM.hodback.muzzle[0] * 1.12)) < 1e-9, 'at the muzzle'); assert.ok(k.dy < 0, 'the recoil pushes it back');
+  forgeMountFrame(k, fx, inp({ move: 'lob', t: .3, dur: .35 })); assert.equal(fx[0].on, false, 'the flash is brief');
+  forgeMountFrame(k, fx, inp({ move: 'smack', t: .1, dur: .28 })); assert.equal(k.pose, 'attack');
+  forgeMountFrame(k, fx, inp({ move: 'ramp', t: .1, dur: .3 })); assert.equal(k.pose, 'jump'); assert.ok(k.amount > .72, 'the landing\'s squash'); assert.equal(fx[0].kind, 'forgeDust');
+  const w = fx[0].scale; forgeMountFrame(k, fx, inp({ move: 'ramp', t: .3, dur: .3 })); assert.ok(fx[0].scale > w && fx[0].alpha < 1, 'the ring spreads and fades');
+  forgeMountFrame(k, fx, inp({ air: .4 })); assert.equal(k.pose, 'jump'); assert.ok(k.amount < .72);
+  const keel = frameRec(); forgeMountFrame(keel, fx, inp({ beast: 'littleKeel', size: 1, lift: true })); assert.equal(fx[0].kind, 'forgeFlame'); assert.equal(keel.pose, 'cast', 'tilted on the lift');
+  forgeMountFrame(keel, fx, inp({ beast: 'littleKeel', size: 1, move: 'tug', t: .15, dur: .35 })); assert.equal(fx[0].kind, 'forgeGlow'); assert.ok(fx[0].scale > 1);
+  forgeMountFrame(keel, fx, inp({ beast: 'littleKeel', size: 1, move: 'drop', t: .1, dur: .34 })); assert.equal(fx[0].kind, 'forgeDust');
+  // each effect is a registered model that writes
+  const out = new Float32Array(4096 * 9);
+  for (const kind of ['forgeFlash', 'forgeFlame', 'forgeGlow', 'forgeDust', 'hodback', 'littleKeel']) { const n = writeCloseViewModel(out, 0, { ...fx[0], kind, x: 1, y: 1, z: 0, on: true }); assert.ok(n > 0, `${kind} writes`); }
 });
