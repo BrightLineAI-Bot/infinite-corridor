@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — the Infinite Trio, Omnividence and Two Infinities
+## Release 1516 — the Infinite Trio, Omnividence and Two Infinities
 
 **CODE (the Infinite Trio):** `src/trio-texts.ts` holds the three public-domain texts (`TRIO_WORKS`: Lasswitz's *Die Universalbibliothek* (1904) in our own English translation from the Projekt Gutenberg-DE text, 11 passages; Abbott's *Flatland* (Gutenberg #201), 10; Pascal's two infinities in Trotter's 1910 translation (Gutenberg #18269), 12). `src/infinite-trio.ts` holds `INFINITE_TRIO` (chance 9% with a road / 6% without, overworld only, 3+ sections from the Refuge), `trioPlan` (presence from seed, section and version only), `hearTrioCrystal` (one passage a meeting, in order; writes `save.infiniteTrio.heard`), `trioTomeBook`, `drawTrioCrystal` and `trioNative` (Close View `trioCrystal`, 52 triangles). `travelers.ts addTrioCrystal`/`tickTrio` reuse the Elder's road-or-stroll walk with `map.trioWalk`. `game.ts` pins `trioVersion` on the Atlas record of new ground only, places a crystal only there, routes `trioCrystal` interactions and calls `settleInfiniteTrio` (sets `granted` first, then `game.infiniteTrioComplete`).
 
