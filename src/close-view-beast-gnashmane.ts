@@ -27,7 +27,7 @@ export const GNASH_RIG = Object.freeze({
   quills: Object.freeze({ full: 30, balanced: 18, low: 8 }), tufts: Object.freeze({ full: 26, balanced: 16, low: 8 }), scutes: Object.freeze({ full: 14, balanced: 9, low: 5 }), teeth: Object.freeze({ full: 8, balanced: 5, low: 0 }),
   splay: Object.freeze({ drop: .05, out: .16 }), rear: .55, weave: .2, jaw: .6,
   // the bristle: the mane puffs a little (`bristle`), the quills (their own bone, rooted inside the collar) grow out and stand up
-  bristle: .12, quillGrow: .32, quillLift: .3,
+  bristle: .12, quillGrow: .24, quillLift: .3,
   // secondary motion: the mane lags the neck's turns (`maneLag` of the gap, easing over `maneEase` s), the head keeps `headKeep` of the
   // stride's bob out (it steadies)
   maneLag: .8, maneEase: .14, headKeep: .6,
