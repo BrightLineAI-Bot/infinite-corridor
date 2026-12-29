@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { freshSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
 import { validActions } from '../src/interactions.ts';
-import { SKY_MODES, rollSkylandMode, skylandModeOf, skylandPlan, skylandHops, skylandHop, skylandWave, skylandActions, skylandLabel, beginSkyland, SKYLANDS, skylandSection } from '../src/skylands.ts';
+import { SKY_MODES, SKY_WAVES, rollSkylandMode, skylandModeOf, skylandPlan, skylandHops, skylandHop, skylandWave, skylandActions, skylandLabel, beginSkyland, SKYLANDS, skylandSection } from '../src/skylands.ts';
 import { WORLD_BEASTS } from '../src/world-beasts.ts';
 import { SKY_HOST_KINDS as ANGEL_KINDS, SKY_ANGELS } from '../src/sky-angels.ts'; // the Skylands' host (2026-12-26): a run begun today has them
 const isLead = (e) => SKY_ANGELS.lead.kinds.includes(e.kind), noLead = (w) => w.filter((e) => !isLead(e)); // a run's lead (the Vigil Wheel or the Cloudbearer), the one the Divine Challenge takes, set aside
@@ -45,10 +45,10 @@ test('a divine challenge: echoes of the beasts you slew, several at once, each a
   const { g, s, r } = climb('rush', (s) => { s.worldBeasts = { lightningGiant: { slain: 1 }, morphingBlob: { slain: 2 }, mountainTurtle: { slain: 1 } }; });
   assert.ok(r.ok); assert.equal(skylandModeOf(g.areaId()), 'rush'); assert.match(g.map.name, /Divine Challenge · Ascension 0/); assert.ok(g.map.skyCloud);
   const before = JSON.stringify(s.worldBeasts), { id, seen } = clearAll(g, s);
-  assert.equal(s.consequences.dungeons[id].resolved, true); assert.deepEqual(seen.slice(0, 3).map((w) => noLead(w).length), SKY_MODES.rushRounds); assert.equal(seen.flat().filter(isLead).length, 1, 'and its lead, once');
-  for (const w of seen.slice(0, 3)) for (const e of noLead(w)) { assert.ok(['lightningGiant', 'morphingBlob', 'mountainTurtle'].includes(e.echo), e.kind); assert.equal(e.kind, WORLD_BEASTS[e.echo].kind); assert.equal(e.worldBeast, undefined); assert.ok(e.noRewards); }
-  assert.equal(new Set(seen[2].map((e) => e.echo)).size, 3, 'three different beasts at once');
-  const solo = seen[0][0], trio = seen[2].find((e) => e.echo === solo.echo); if (trio) assert.ok(trio.hp >= solo.hp * .9, 'not shared out below the floor'); // 2026-12-28: the share sits under the Foundry Bailiffs' floor (skylands.ts SKY_BAILIFF), which is not shared out: each echo of three stands where one alone does (or higher, the Wayfarer grown on the rounds before)
+  assert.equal(s.consequences.dungeons[id].resolved, true); assert.deepEqual(seen.slice(0, SKY_WAVES.rushRounds.length).map((w) => noLead(w).length), SKY_WAVES.rushRounds); /* 2026-12-29: a climb begun now takes SKY_WAVES' four rounds */ assert.equal(seen.flat().filter(isLead).length, 1, 'and its lead, once');
+  for (const w of seen.slice(0, 4)) for (const e of noLead(w)) { assert.ok(['lightningGiant', 'morphingBlob', 'mountainTurtle'].includes(e.echo), e.kind); assert.equal(e.kind, WORLD_BEASTS[e.echo].kind); assert.equal(e.worldBeast, undefined); assert.ok(e.noRewards); }
+  assert.equal(new Set(seen[3].map((e) => e.echo)).size, 3, 'three different beasts at once');
+  const solo = seen[0][0], trio = seen[3].find((e) => e.echo === solo.echo); if (trio) assert.ok(trio.hp >= solo.hp * .9, 'not shared out below the floor'); // 2026-12-28: the share sits under the Foundry Bailiffs' floor (skylands.ts SKY_BAILIFF), which is not shared out: each echo of three stands where one alone does (or higher, the Wayfarer grown on the rounds before)
   assert.equal(JSON.stringify(s.worldBeasts), before, 'the beasts themselves are untouched');
   assert.equal(s.skylands.best, 3); assert.ok(s.skylands.clears === 1);
   const exit = g.map.objects.find((o) => o.kind === 'exit'), [rx, ry] = stair(); g.player.x = exit.x; g.player.y = exit.y; g.interact('exit', exit.id);

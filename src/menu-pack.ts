@@ -10,7 +10,7 @@ import { ensureSling, SLING, fromSling, toSling } from "./sling.ts";
 import { SMITHY, salvageYieldText, salvagePaidText } from "./smithy.ts";
 import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady, potionBrewOpen, potionBrewable, potionCostText, potionHealText, unlockHint, SUPPLY_RECIPES, supplyRecipeOpen, supplyCraftable, supplyCostText, craftSupply } from "./potions.ts";
 import { ensureBuild, activeBuildKind, BUILD, BUILD_KINDS, setBuildKind, setContinuousBuild, PEN_COST, costText } from "./building.ts";
-import { ensureMounts, persistentMount, keptMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText } from "./beast-mounts.ts";
+import { ensureMounts, persistentMount, keptMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText, beastmasterProgressText, BEASTMASTER } from "./beast-mounts.ts";
 import { closeViewLookSet } from "./close-view.ts";
 import { gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem, keepMarked, toggleKeepMark, autoSalvageOn, autoSalvagePlan, autoSalvageNow, autoSalvageText } from "./game.ts";
 import { AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, setAutoSalvage, autoSalvageRowVerdict } from "./smithy.ts"; // auto-salvage (2026-12-26)
@@ -100,7 +100,7 @@ export function closeWardrobe(){wardrobe?.dispose();wardrobe=null}
 export function packTabBar(current){closeWardrobe();const bar=document.createElement('nav');bar.className='codex-tabs pack-tabs section-tabs';bar.setAttribute('aria-label','Pack');
  const newGear=current!=='gear'&&menuNew(save,'gear').length>0; // menus phase 7: a piece carried and not yet looked at
  for(const[id,label]of PACK_TABS){const b=uiButton(label,()=>id==='forge'?openForge():openPack(id));if(id===current)b.setAttribute('aria-current','page');else if(id==='gear')newMark(b,newGear);bar.append(b)}
- bossForgeTab(bar,current); // the Boss Forge (menu-boss-forge.ts): greyed out until past ring 500
+ bossForgeTab(bar,current); // the Boss Forge (menu-boss-forge.ts): greyed out until past ring 250
  tabRowHints(bar); // menu phase 1: scrolls sideways when the labels do not fit (large text)
  markSection(panel,'pack',current);rememberMenuTab('pack',current); // menus phase 4: the Pack section, its tab kept on this device
  return bar}
@@ -296,14 +296,14 @@ export function openPack(tab) {
     if (save.relicHunt?.spider?.owned) body.append(momentsRow(save, { game, kinds: REGION_BANNER.kinds })); // the spider's shared-moments book and its Talk button (hunter-watch.ts)
     { // Release 748 (Tim, 2026-11-04): the stable, up to MOUNT_RIDE.cap caught beasts. Ride calls one beside you (as Act with nothing near does).
       const q = ensureMounts(save), sr = document.createElement("div"), stt = document.createElement("strong"), sp = document.createElement("p"); sr.className = "item consumable stable";
-      const temporaryCount = q.stable.filter(m => !keptMount(m)).length;
+      const temporaryCount = q.stable.filter(m => !keptMount(m, save)).length;
       stt.textContent = `Stable · ${temporaryCount} of ${MOUNT_RIDE.cap} temporary mounts`;
-      sp.textContent = q.stable.length ? `Ride one in the open world: faster, longer jumps that carry over chasms, and your own attacks, spells and tools from its back. A temporary mount gives about ${Math.round(MOUNT_RIDE.seconds / 60)} minutes of riding or ${MOUNT_RIDE.sections} sections before leaving. A Triceratops stays unlocked and recovers at your hometown’s Beast Hotel. A ${MOUNT_RIDE.cap + 1}th catch lets the oldest go.` : "Empty. Close a pen on a hurt beast to catch it (the Questing Beast, the Psychic Crystal, the Void Walker, the Lightning Giant and the Nanobot Knight cannot be penned).";
+      sp.textContent = q.stable.length ? `Ride one in the open world: faster, longer jumps that carry over chasms, and your own attacks, spells and tools from its back. A temporary mount gives about ${Math.round(MOUNT_RIDE.seconds / 60)} minutes of riding or ${MOUNT_RIDE.sections} sections before leaving. A Triceratops stays unlocked and recovers at your hometown’s Beast Hotel. With Beastmaster set, a kind you have caught ${BEASTMASTER.keep.catches} times and fully researched is yours for good. A ${MOUNT_RIDE.cap + 1}th catch lets the oldest go.` : "Empty. Close a pen on a hurt beast to catch it (the Questing Beast, the Psychic Crystal, the Void Walker, the Lightning Giant and the Nanobot Knight cannot be penned).";
       sr.append(stt, sp);
-      for (const m of q.stable) { const line = document.createElement("div"), riding = q.riding === m.id; line.className = "stable-mount"; line.append(el("small", "", `${mountName(m)} · ${SADDLE_NAMES[MOUNT_BEASTS[m.beast]?.saddle] || "Saddled"} · ${mountLifeText(m)}${keptMount(m) ? "" : " left"}${riding ? " · riding" : ""}`));
+      for (const m of q.stable) { const line = document.createElement("div"), riding = q.riding === m.id; line.className = "stable-mount"; line.append(el("small", "", `${mountName(m)} · ${SADDLE_NAMES[MOUNT_BEASTS[m.beast]?.saddle] || "Saddled"} · ${mountLifeText(m, save)}${keptMount(m, save) ? "" : " left"}${riding ? " · riding" : ""}${beastmasterProgressText(save, m.beast) ? ` · ${beastmasterProgressText(save, m.beast)}` : ""}`)); // Beastmaster's keep: its catches and research (BEASTMASTER.keep)
         const ride = uiButton(riding ? "Dismount" : "Ride", () => { const r = riding ? game.dismount() : game.summonMount(m.id); game.message = r.message; persist(); panel.close(); }); const blocked = !riding && (m.recovery ? "Recover this companion at the Beast Hotel." : game.mountBlock(m));
         if (blocked) { ride.disabled = true; ride.title = blocked; }
-        const let_ = uiButton("Release", () => { game.releaseStabled(m.id); persist(); openPack("supplies"); }); line.append(ride); if (!keptMount(m)) line.append(let_); sr.append(line); }
+        const let_ = uiButton("Release", () => { game.releaseStabled(m.id); persist(); openPack("supplies"); }); line.append(ride); if (!keptMount(m, save)) line.append(let_); sr.append(line); }
       body.append(sr); }
   }
   }catch(error){packSectionFailed("Consumables",error)}

@@ -1,23 +1,33 @@
 // The Boss Forge's mounts (phase 3, 2026-12-29; Tim approved the pair: the Wallwright's mount from the Forge after 5 kills, the
 // Lodestar Keel's after 4). Sela builds them at the Boss Forge (boss-forge.ts FORGE_RECIPES 'hodback', 'little-keel'); each goes into
 // the stable for good (beast-mounts.ts FORGED_MOUNT_IDS: no riding clock, never let go, outside the stable's three) and is called and
-// ridden as every caught mount is (hold Act), outdoors only. Both are sidegrades: they walk and jump at the low end of the caught
+// ridden as every caught mount is (hold Act). Where it may go is the Triceratops's rule (2026-12-29, Tim: "pretty much identically in
+// their rules where they can go"; beast-mounts.ts INDOOR_MOUNT_IDS: indoors where there is room), and Beastmaster keeps it (BEASTMASTER.mounts). Both are sidegrades: they walk and jump at the low end of the caught
 // mounts (MOUNT_BEASTS speed / jump) and every blow is at or under the Triceratops's (tests/boss-forge-3.test.ts holds it).
 //
-//   HODBACK (the Wallwright's Mortar Keystones): a small stocky mason-beast, a squat grey-brown body on four short thick legs, a mortar
-//   hod for a back with a lip of wet mortar, a flat trowel-blade snout and a lamp-bead eye (an original design that echoes the
-//   Wallwright's mortar-box look, never its beetle). Slots B, C and D while riding:
+//   HODBACK (the Wallwright's Mortar Keystones): a small stocky mason-beast, a squat grey-brown body on four short thick legs, a flat
+//   trowel-blade snout and a lamp-bead eye (an original design that echoes the Wallwright's mortar-box look, never its beetle). On its
+//   back (Tim, 2026-12-29: "like you're riding in a tank... only your head pokes above") the hod is an armoured mortar turret: a squat
+//   hod-shaped hull, a short mortar barrel along her heading and a round hatch ring she sits down in, her head and shoulders above it.
+//   Slots B, C and D while riding:
 //     B Trowel Smack   a short swing of the snout's trowel in front: every foe within `range` and `arc`, a short stun, a knock (never a boss).
 //     C Lay Course     `blocks` stone blocks, `level` high (one: she hops it, foes must go round), across her way `ahead` tiles in front,
 //                      for `life` s. Each cell is a tile the Wallwright may build on (wallwright-hooks.ts wallCellOk: never a door,
 //                      doorway, stair, chest, hazard or anyone's feet) and never beside a door or doorway (`doorGap`), and the path
 //                      check runs (wallwright.ts wallBuildOk): it never shuts her in, never cuts her from the way out she had, never
 //                      leaves her less room. A course that fails is trimmed from its ends to `min` blocks, else refused (nothing spent).
+//                      Breakable (Tim, 2026-12-29: "foes can break the Hodback's walls"): each block holds `block.hp` of her maximum
+//                      health. A foe's blow or shot that the stone stands between takes that block's health instead of hers (as her own
+//                      builds take a blow: building.ts buildBetween), and her own Trowel Smack or Ramp Hop that reaches a block chips it
+//                      by `block.self` of the blow; at nothing the block drops (and is dropped from the saved course).
 //     D Mortar Lob     one shell over walls onto the aim's landing (hod-mortar.ts lobShell: the Hod Mortar's own pool, marked landing),
-//                      bursting for `damage` within `radius`. No shell spent.
+//                      bursting for `damage` within `radius`. No shell spent. It leaves the turret's barrel (`muzzle`: tiles along the
+//                      aim and up), and while it fires the turret is turned to the aim (FORGE_POSE.ax / ay: the Close View's heading).
 //     Jump: Ramp Hop   a short hop (MOUNT_BEASTS.hodback.jump) whose landing thumps foes within `range`.
-//   LITTLE KEEL (the Keel's Lode Iron): a small walking citadel: a round stone keep on four stubby buttress legs, a crenellated top
-//   ring the rider sits in, a lodestone bead in its gate and a booster cowl under its floor. Slots B, C and D while riding:
+//   LITTLE KEEL (the Keel's Lode Iron): a small walking citadel: a round stone keep on four stubby buttress legs, a lodestone bead in
+//   its gate and a booster cowl under its floor. The rider sits down inside it (Tim, 2026-12-29: "the bottom half of your character is
+//   in the tower... just sitting in the tower, the tower moving around"): her lower half hidden in the hollow top, only her torso, arms
+//   and head above the crenellated parapet. Slots B, C and D while riding:
 //     B Root Lash      roots whip out along the aim `length` tiles (stopped by walls): a blow to each foe touched, rooted `root.ms`
 //                      (once per `root.cooldownMs` a foe); a boss or a world beast only slowed.
 //     C Lodestone Tug  the nearest foe in `cone` and `range` is hauled `tiles` toward her (stopping `stop` short), through the collision
@@ -34,7 +44,9 @@
 // SAVE (additive at schema 14; ensureForgedRecord from beast-mounts.ts ensureMounts' stable and boss-forge.ts ensureBossForge): on
 // the stable's record of a forged mount, `forged: true`, `cd: { move: s }` (seconds of cooldown left, 0..the move's), `fuel` (the
 // Keel's booster, 0..fuel), `hop` ('ramp' | 'drop' | null: a hop under way, so a reload mid-hop still lands it), `course` (null or
-// { at: "rx,ry", cells: [[x, y]...], left: s }: a course standing, laid again where it stood on the next frame after a load).
+// { at: "rx,ry" (outdoors) | "in:<area state id>" (indoors), cells: [[x, y]...], hp: [0..1 per cell], left: s }: a course standing, laid
+// again where it stood on the next frame after a load; `hp` each block's health left as a share of its whole, a broken block gone from
+// `cells` and `hp` together; a record with no `hp` reads as whole).
 // The lift itself is the drone's (game.droneLift with `keel: true`), saved in playerRuntime.droneLift as every lift. A death clears
 // every clock, refills the fuel and takes the course down. The clocks run on frame time: a pause stops them exactly.
 import { MOUNT_BEASTS, FORGED_MOUNT_IDS, forgedMount, ridingMount, ensureMounts, stableMount, TRICERATOPS_ATTACKS } from "./beast-mounts.ts";
@@ -51,11 +63,20 @@ export const FORGE_MOUNTS = f({
     controls: f({ spell: "smack", spell2: "course", spell3: "lob" }), jump: "ramp", climb: 0,
     moves: f({
       smack: f({ id: "smack", name: "Trowel Smack", cooldown: .8, range: 1.9, arc: 100, damage: 22, stun: .25, knock: .45 }),
-      course: f({ id: "course", name: "Lay Course", cooldown: 6, blocks: 3, min: 2, ahead: 1.7, level: 1, life: 8, doorGap: 1, checks: 3 }),
-      lob: f({ id: "lob", name: "Mortar Lob", cooldown: 3.5, damage: 20, radius: 1.4, stun: .3, knock: .4 }),
+      course: f({ id: "course", name: "Lay Course", cooldown: 6, blocks: 3, min: 2, ahead: 1.7, level: 1, life: 8, doorGap: 1, checks: 3,
+        block: f({ hp: .3, self: .5, step: .25 }) }), // a block: `hp` of her maximum health; her own blows chip it by `self` of theirs; `step`: the line test's stride (tiles)
+      lob: f({ id: "lob", name: "Mortar Lob", cooldown: 3.5, damage: 20, radius: 1.4, stun: .3, knock: .4, muzzle: f({ forward: .8, height: 1.12 }) }),
       ramp: f({ id: "ramp", name: "Ramp Hop", range: 1.6, damage: 12, stun: .2 }),
     }),
-    view: f({ hide: "#7d6f60", hideDark: "#4f453b", belly: "#a89886", hod: "#6b4a2c", hodRim: "#3c2a19", mortar: "#cfc6b4", trowel: "#9aa3ac", trowelEdge: "#e6ecf0", eye: "#ffcf6a", foot: "#3a322b", strap: "#5a3a22" }) }),
+    view: f({ hide: "#7d6f60", hideDark: "#4f453b", belly: "#a89886", hod: "#6b4a2c", hodRim: "#3c2a19", mortar: "#cfc6b4", trowel: "#9aa3ac", trowelEdge: "#e6ecf0", eye: "#ffcf6a", foot: "#3a322b", strap: "#5a3a22",
+      plate: "#6f665a", plateLit: "#958a7a", barrel: "#3d3a36", bore: "#141210", hatch: "#2b2622", rivet: "#c9b89a" }),
+    // where she sits (both views; world tiles over the feet, the Hodback drawn at `size`, 2026-12-29: "slightly bigger, a little more
+    // proportionate"): her feet at MOUNT_BEASTS.hodback.seat, drawn only above `clip` (her head and shoulders over the hatch ring,
+    // `hatch` its top). The Close View card (Tim: "you can still see the character's feet... she should be seated"): her feet at
+    // `cardSeat`, cut at `card`, at least `legs` over them (her legs and hips never painted) and never over the rim (no gap under her
+    // from a low camera); `wall`: the hatch ring's radius, whose near side hides the card under it.
+    size: 1.12,
+    rider: f({ hatch: 1.12, clip: 1.1, card: 1.06, cardSeat: .74, legs: .3, wall: .28 }) }),
   littleKeel: f({ id: "littleKeel", recipe: "little-keel", name: "Little Keel", boss: "lodestarKeel",
     text: "A small walking citadel on four buttress legs. It climbs a height without a jump, lashes roots along your aim, tugs a foe to you on its lodestone, and lifts you on a little booster.",
     controls: f({ spell: "lash", spell2: "tug", spell3: "boost" }), jump: "drop", climb: 1,
@@ -66,7 +87,12 @@ export const FORGE_MOUNTS = f({
       boost: f({ id: "boost", name: "Keel Booster", cooldown: 0, levels: 3, fuel: 4, recharge: .8 }),
       drop: f({ id: "drop", name: "Keel Drop", range: 2.1, damage: 28, stun: .35 }),
     }),
-    view: f({ stone: "#8d8477", stoneDark: "#5c554c", stoneLit: "#b9b0a0", mortar: "#4a443d", roof: "#6e5a48", lode: "#7fd0ff", lodeCore: "#e8f8ff", root: "#6a8a3a", rootDark: "#3a4a20", flame: "#ffb24a", flameCore: "#fff1c8", banner: "#9a2f2a" }) }),
+    view: f({ stone: "#8d8477", stoneDark: "#5c554c", stoneLit: "#b9b0a0", mortar: "#4a443d", roof: "#6e5a48", lode: "#7fd0ff", lodeCore: "#e8f8ff", root: "#6a8a3a", rootDark: "#3a4a20", flame: "#ffb24a", flameCore: "#fff1c8", banner: "#9a2f2a",
+      well: "#2a2622" }),
+    // where she sits: her feet at MOUNT_BEASTS.littleKeel.seat, down inside the keep, drawn only above `clip` (her torso, arms and head
+    // over the parapet, `rim` the wall's top under the merlons); `card`: the Close View card's cut
+    size: 1,
+    rider: f({ rim: 1.0, clip: 1.0, card: .97, cardSeat: .66, legs: .3, wall: .41 }) }),
   // the sidegrade's ceiling (the Triceratops's own blows, beast-mounts.ts TRICERATOPS_ATTACKS): a single blow at most `blow`, an area at most `area`
   sidegrade: f({ blow: TRICERATOPS_ATTACKS.horn.damage, area: TRICERATOPS_ATTACKS.landing.damage }),
   say: f({
@@ -97,10 +123,12 @@ export function ensureForgedRecord(m) {
   if (R.moves.boost) m.fuel = m.fuel === undefined ? R.moves.boost.fuel : clamp(m.fuel, 0, R.moves.boost.fuel); else delete m.fuel;
   m.hop = m.hop === R.jump ? R.jump : null;
   const c = m.course, life = R.moves.course?.life || 0;
-  if (plain(c) && life > 0 && typeof c.at === "string" && /^-?\d+,-?\d+$/.test(c.at) && Array.isArray(c.cells) && c.cells.length > 0 && c.cells.length <= (R.moves.course.blocks || 0)
-    && c.cells.every((q) => Array.isArray(q) && q.length === 2 && q.every((n) => Number.isInteger(n) && n >= 0 && n < 4096)) && Number(c.left) > 0)
-    m.course = { ...c, cells: c.cells.map((q) => [q[0], q[1]]), left: clamp(c.left, 0, life) };
-  else m.course = null;
+  if (plain(c) && life > 0 && placeKeyOk(c.at) && Array.isArray(c.cells) && c.cells.length > 0 && c.cells.length <= (R.moves.course.blocks || 0)
+    && c.cells.every((q) => Array.isArray(q) && q.length === 2 && q.every((n) => Number.isInteger(n) && n >= 0 && n < 4096)) && Number(c.left) > 0) {
+    const hp = c.cells.map((_, i) => { const v = Array.isArray(c.hp) ? Number(c.hp[i]) : NaN; return Number.isFinite(v) ? clamp(v, 0, 1) : 1; }); // a record from before blocks broke (or a junk value) reads as whole
+    const cells = c.cells.filter((_, i) => hp[i] > 0).map((q) => [q[0], q[1]]); // a block at nothing is gone
+    m.course = cells.length ? { ...c, cells, hp: hp.filter((v) => v > 0), left: clamp(c.left, 0, life) } : null;
+  } else m.course = null;
   return m;
 }
 // Every forged mount in the stable made sound (boss-forge.ts ensureBossForge): a mount the forge's record says was made and that is
@@ -118,7 +146,7 @@ export const forgedOwned = (save, beast) => Array.isArray(save?.mounts?.stable) 
 export function grantForgeMount(save, beast) { const r = stableMount(save, beast); if (r.mount) ensureForgedRecord(r.mount); return r.mount; }
 
 // ---------------------------------------------------------------- riding
-// The forged mount she rides now (game.mountRide: outdoors, alive), or null.
+// The forged mount she rides now (game.mountRide: alive, and where it may go), or null.
 export function forgeRiding(game) { const m = typeof game?.mountRide === "function" ? game.mountRide() : null; return forgedMount(m) ? m : null; }
 export const forgeControls = (game) => { const m = forgeRiding(game); return m ? rowOf(m.beast) : null; };
 // The move slot `action` is while riding (null: not a forged mount's slot).
@@ -134,9 +162,11 @@ export const keelBoostHeld = (game, input) => !!game?.droneLift?.keel && input?.
 
 const K0 = () => ({ tug: { on: false, e: null, left: 0, dx: 0, dy: 0 }, laid: null, laidAt: "", boostPending: false, pose: { move: "", t: 0 } });
 export function forgeState(game) { return (game.forgeMount ||= K0()); }
-// What the art reads (both views): the move drawn now and its 0..1 progress. One reused object.
-export const FORGE_POSE = { beast: "", move: "", t: 0, lift: 0, boosting: false };
-const POSE_S = f({ smack: .28, course: .4, lob: .35, lash: .3, tug: .35, boost: .3 });
+// What the art reads (both views): the move drawn now and its 0..1 progress; `ax` / `ay` the aim of the last move (the Mortar Lob turns
+// the Hodback's turret to it in the Close View). One reused object.
+export const FORGE_POSE = { beast: "", move: "", t: 0, lift: 0, boosting: false, ax: 1, ay: 0 };
+const POSE_S = f({ smack: .28, course: .4, lob: .35, lash: .3, tug: .35, boost: .3, ramp: .3, drop: .34 });
+export const FORGE_POSE_S = POSE_S;
 
 // ---------------------------------------------------------------- hits (the Wayfarer's blows, as the Triceratops's: game.ts artBlow)
 const hittable = (game, e) => (typeof game.mortarHittable === "function" ? game.mortarHittable(e) : !!e && !e.dead && e.hp > 0) && (typeof game.bodyReach !== "function" || game.bodyReach(e) !== false);
@@ -151,8 +181,10 @@ function blow(game, e, n, now, stun, x, y, knock = 0) {
 }
 // A ring of `range` round her (the hops' landings). Returns how many it struck.
 function slam(game, M, now) {
+  FORGE_POSE.move = M.id; FORGE_POSE.t = 0; // the landing's squash, the Keel Drop's slam (both views)
   const c = centre(game.player), cx = c.x, cy = c.y; let n = 0;
   for (const e of game.enemies || []) { if (!hittable(game, e) || Math.hypot(e.x + .5 - cx, e.y + .45 - cy) > M.range + bodyR(e) - .38) continue; n++; blow(game, e, M.damage, now, M.stun, cx, cy); }
+  chipOwn(game, cx, cy, M.range, -2, 1, 0, M.damage);
   (game.effects ||= []).push({ id: `forge-${M.id}-${now}`, kind: "plunge-slam", brawler: true, x: cx, y: cy, radius: M.range, life: .35, pulse: 99, untilPulse: 99, pulseIndex: 0, damage: 0, hits: {} });
   return n;
 }
@@ -161,6 +193,7 @@ function smack(game, M, now) {
   for (const e of game.enemies || []) { if (!hittable(game, e)) continue; const ex = e.x + .5 - cx, ey = e.y + .45 - cy, d = Math.hypot(ex, ey);
     if (d > M.range + bodyR(e) - .38 || d > 1e-6 && (ex * ax + ey * ay) / d < Math.cos(half)) continue; n++; blow(game, e, M.damage, now, M.stun, cx, cy, M.knock); }
   (game.glyphVisuals ||= []).push({ kind: "arc", x: cx, y: cy, tx: cx + ax * M.range, ty: cy + ay * M.range, color: "#e6ecf0", life: .2, max: .2 });
+  chipOwn(game, cx, cy, M.range, Math.cos(half), ax, ay, M.damage);
   return n;
 }
 const ROOTED = new WeakMap(); // the foes Root Lash rooted, and when they may be rooted again (keyed by the foe: nothing kept for one gone)
@@ -246,30 +279,77 @@ function layCells(game, K, cells, rec) {
     map.tiles[i] = { ...t, build: "stone", perch: true, buildLevel: M.level, landscapeElev: t.elev || 0, elev: (t.elev || 0) + M.level, buildOrig: t, forgeCourse: rec.id }; }
   touchBuildVisuals(map); K.laid = map; K.laidAt = rec.course.at;
 }
+function liftTile(map, x, y) { const W = map.width || 32, i = y * W + x, t = map.tiles[i]; if (t?.forgeCourse) map.tiles[i] = t.buildOrig || { ...t, build: undefined, perch: false, forgeCourse: undefined }; }
 function liftCells(K, cells) {
-  const map = K.laid; if (!map?.tiles) { K.laid = null; return; } const W = map.width || 32;
-  for (const [x, y] of cells) { const i = y * W + x, t = map.tiles[i]; if (t?.forgeCourse) map.tiles[i] = t.buildOrig || { ...t, build: undefined, perch: false, forgeCourse: undefined }; }
+  const map = K.laid; if (!map?.tiles) { K.laid = null; return; }
+  for (const [x, y] of cells) liftTile(map, x, y);
   touchBuildVisuals(map); K.laid = null; K.laidAt = "";
 }
-const here = (game) => `${game.rx},${game.ry}`;
+// Where a course stands (its record's `at`): the overworld section, or indoors the area's own state id (each floor its own).
+const placeKey = (game) => (game.area === "overworld" ? `${game.rx},${game.ry}` : `in:${typeof game.areaStateId === "function" ? game.areaStateId() : "?"}`);
+const placeKeyOk = (k) => typeof k === "string" && (/^-?\d+,-?\d+$/.test(k) || /^in:.{1,240}$/.test(k));
 function layCourse(game, m, now) {
   const cells = planCourse(game); if (!cells.length) return null;
   const K = forgeState(game), M = FORGE_MOUNTS.hodback.moves.course;
   if (m.course && K.laid) liftCells(K, m.course.cells); // one course at a time: the old one comes down
-  m.course = { at: here(game), cells: cells.map((c) => [c.x, c.y]), left: M.life };
+  m.course = { at: placeKey(game), cells: cells.map((c) => [c.x, c.y]), hp: cells.map(() => 1), left: M.life };
   layCells(game, K, m.course.cells, m);
   return cells.length;
 }
-// The course record kept honest every frame: laid on this map when she is in its section (after a load, again where it stood: a
-// cell that can no longer take stone stays down), lifted from the old map when she leaves, down when its time is up.
+// The course record kept honest every frame: laid on this map when she is in its place (after a load, again where it stood: a cell
+// that can no longer take stone stays down), lifted from the old map when she leaves, down when its time is up.
 function tickCourse(game, m, dt, K) {
   const c = m.course; if (!c) { if (K.laid) K.laid = null; return; }
   c.left -= dt;
-  const ours = game.area === "overworld" && c.at === here(game);
+  const ours = c.at === placeKey(game);
   if (c.left <= 0 || !ours) { if (K.laid) liftCells(K, c.cells); if (c.left <= 0 || game.area === "overworld") m.course = null; return; }
-  if (K.laid !== game.map) { if (K.laid) liftCells(K, c.cells); c.cells = c.cells.filter(([x, y]) => (game.map.tiles[y * (game.map.width || 32) + x]?.forgeCourse) || courseCellOk(game, x, y)); if (!c.cells.length) { m.course = null; return; } layCells(game, K, c.cells, m); }
+  if (K.laid !== game.map) { if (K.laid) liftCells(K, c.cells); keepCells(c, ([x, y]) => (game.map.tiles[y * (game.map.width || 32) + x]?.forgeCourse) || courseCellOk(game, x, y)); if (!c.cells.length) { m.course = null; return; } layCells(game, K, c.cells, m); }
 }
+// Keeps the cells (and their health, in step) that pass `ok`, in place.
+function keepCells(c, ok) { if (!Array.isArray(c.hp) || c.hp.length !== c.cells.length) c.hp = c.cells.map(() => 1); let j = 0; for (let i = 0; i < c.cells.length; i++) if (ok(c.cells[i])) { c.cells[j] = c.cells[i]; c.hp[j] = c.hp[i]; j++; } c.cells.length = j; c.hp.length = j; }
 export function clearForgeCourse(game) { const K = game?.forgeMount, q = game?.save?.mounts?.stable; if (!Array.isArray(q)) return; for (const m of q) if (forgedMount(m) && m.course) { if (K?.laid) liftCells(K, m.course.cells); m.course = null; } }
+
+// ---------------------------------------------------------------- the course's blocks break (Tim, 2026-12-29)
+// The standing course on this map, or null (nothing to test: the common case costs one check).
+function standing(game) {
+  const K = game?.forgeMount; if (!K?.laid || K.laid !== game.map) return null;
+  const q = game.save?.mounts?.stable; if (!Array.isArray(q)) return null;
+  for (const m of q) if (forgedMount(m) && m.course && m.course.at === K.laidAt) return m;
+  return null;
+}
+const AT = { x: 0, y: 0 };
+// The first course block on the straight line from `from` (an entity) to the Wayfarer, skipping her tile and the source's (as
+// building.ts buildBetween does for her builds). Returns a reused { x, y } or null. Steps of `block.step` tiles: no allocation.
+export function courseBetween(game, from) {
+  const m = from && standing(game); if (!m) return null;
+  const p = game.player, map = game.map, W = map.width || 32, ax = from.x + .5, ay = from.y + .6, bx = p.x + .5, by = p.y + .6, L = Math.hypot(bx - ax, by - ay);
+  const n = Math.max(1, Math.ceil(L / FORGE_MOUNTS.hodback.moves.course.block.step)), fx = Math.floor(p.x + .5), fy = Math.floor(p.y + .75), sx = Math.floor(from.x + .5), sy = Math.floor(from.y + .75);
+  for (let k = 1; k < n; k++) { const x = Math.floor(ax + (bx - ax) * k / n), y = Math.floor(ay + (by - ay) * k / n);
+    if (x === fx && y === fy || x === sx && y === sy) continue;
+    if (map.tiles[y * W + x]?.forgeCourse) { AT.x = x; AT.y = y; return AT; } }
+  return null;
+}
+// A blow of `amount` on the course block at tile (x, y): it loses that much of its health (a block holds `block.hp` of her maximum
+// health); at nothing it drops, and is dropped from the saved course. Returns true when there was a block there to take it.
+export function courseStrike(game, x, y, amount) {
+  const m = standing(game); if (!m) return false; const c = m.course, i = c.cells.findIndex((q) => q[0] === x && q[1] === y); if (i < 0) return false;
+  const B = FORGE_MOUNTS.hodback.moves.course.block, whole = Math.max(1, B.hp * (Number(game.save?.maxHp) || Number(game.player?.maxHp) || 100));
+  if (!Array.isArray(c.hp) || c.hp.length !== c.cells.length) c.hp = c.cells.map(() => 1);
+  c.hp[i] = Math.max(0, c.hp[i] - Math.max(0, Number(amount) || 0) / whole);
+  (game.glyphVisuals ||= []).push({ kind: "burst", x: x + .5, y: y + .5, radius: c.hp[i] > 0 ? .35 : .7, life: .3, max: .3, rgb: "190,180,160" });
+  if (c.hp[i] > 0) return true;
+  liftTile(game.map, x, y); touchBuildVisuals(game.map); keepCells(c, (q) => q[0] !== x || q[1] !== y);
+  if (!c.cells.length) { m.course = null; game.forgeMount.laid = null; game.forgeMount.laidAt = ""; }
+  return true;
+}
+// Her own Trowel Smack or Ramp Hop reaching a block (within `range` of (cx, cy) and inside the cone `cos` about (ax, ay); cos -2 a
+// ring) chips it by `block.self` of the blow. Walks the course's few cells: nothing allocated.
+function chipOwn(game, cx, cy, range, cos, ax, ay, damage) {
+  const m = standing(game); if (!m) return 0; const c = m.course, B = FORGE_MOUNTS.hodback.moves.course.block; let n = 0;
+  for (let i = c.cells.length - 1; i >= 0; i--) { const q = c.cells[i]; if (!q) continue; const x = q[0], y = q[1], ex = x + .5 - cx, ey = y + .5 - cy, d = Math.hypot(ex, ey);
+    if (d > range + .5 || cos > -1 && d > 1e-6 && (ex * ax + ey * ay) / d < cos) continue; n++; courseStrike(game, x, y, damage * B.self); if (!m.course) break; }
+  return n;
+}
 
 // ---------------------------------------------------------------- the presses (game.ts update, riding a forged mount)
 // Slot `action` pressed while riding (B, C, D: "spell", "spell2", "spell3"). Returns { ok, message }.
@@ -280,12 +360,13 @@ export function forgeMountPress(game, action, now) {
   const left = Number(m.cd?.[id]) || 0; if (left > 0) return { ok: false, message: FORGE_MOUNTS.say.wait(M.name, left) };
   const K = forgeState(game); let message = "";
   if (id === "smack") smack(game, M, now);
-  else if (id === "lob") { if (!lobShell(game, now, M.damage, M.radius, M.stun, M.knock, true)) return { ok: false, message: "" }; }
+  else if (id === "lob") { if (!lobShell(game, now, M.damage, M.radius, M.stun, M.knock, true, M.muzzle)) return { ok: false, message: "" }; } // from the turret's barrel
   else if (id === "course") { const n = layCourse(game, m, now); if (!n) return { ok: false, message: FORGE_MOUNTS.say.courseRefused }; message = FORGE_MOUNTS.say.courseLaid(n); }
   else if (id === "lash") lash(game, M, now);
   else if (id === "tug") { if (!tug(game, M, now, K)) return { ok: false, message: FORGE_MOUNTS.say.noFoe }; message = FORGE_MOUNTS.say.tugged; }
   else if (id === "boost") return keelBoostPress(game, m, now, K);
   if (M.cooldown > 0) (m.cd ||= {})[id] = M.cooldown;
+  { const a = aimOf(game); FORGE_POSE.ax = a.x; FORGE_POSE.ay = a.y; }
   FORGE_POSE.move = id; FORGE_POSE.t = 0;
   return { ok: true, message };
 }

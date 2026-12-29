@@ -53,7 +53,7 @@ test('every special round deals at most ×1.15; Ballast its ×1.15 and Crease it
   const s = journey(); s.rounds.special = { void: 2 }; setLoadedRound(s, 'void'); assert.deepEqual([spendRound(s, 0), spendRound(s, 0)], ['void', 'void']);
 });
 
-test('Sinew Barbs crippled; Sunglass burns 2 s; Leafcut arcs 30% to the nearest other foe; Void pierces a braced guard', () => {
+test('Sinew Barbs crippled; Sunglass burns 2 s; Leafcut arcs 30% to the nearest other foe; Void Fractures and pierces a braced guard', () => {
   const hits: any[] = [], world = { cripple: (e: any, n: number) => hits.push(['cripple', e.id, n]), strike: (q: any, n: number, from: any) => hits.push(['strike', q.id, n, from.id]), enemies: [] as any[] };
   const e: any = foe(10, 10); assert.equal(applyRoundStatus(e, { round: 'sinew' }, 1000, null, world, 40), 'cripple'); assert.deepEqual(hits.pop(), ['cripple', e.id, 1]);
   assert.equal(applyRoundStatus(e, { round: 'sunglass' }, 1000, null, world, 40), 'burn'); assert.deepEqual([e.glyphBurn.until, e.glyphBurn.dps], [3000, 10]);
@@ -61,10 +61,10 @@ test('Sinew Barbs crippled; Sunglass burns 2 s; Leafcut arcs 30% to the nearest 
   const near: any = foe(12, 10), far: any = foe(15, 10), dead: any = foe(10, 11, { dead: true }); world.enemies = [e, far, near, dead];
   assert.equal(arcTarget(e, world.enemies, 3), near); assert.equal(applyRoundStatus(e, { round: 'leafcut' }, 1000, null, world, 50), 'arc'); assert.deepEqual(hits.pop(), ['strike', near.id, 15, e.id]);
   world.enemies = [e, far]; assert.equal(applyRoundStatus(e, { round: 'leafcut' }, 1000, null, world, 50), '', 'none within 3 tiles'); assert.equal(hits.length, 0);
-  // Void: a braced creature's guard (enemy-behaviour.ts readBlows) turns 35% where it turned 50%
-  const guard = (pierce: boolean) => { const q: any = { x: 5, y: 5, hp: 80, maxHp: 100 }; if (pierce) assert.equal(applyRoundStatus(q, { round: 'void' }, 0, null, world, 20), 'pierce');
+  // Void (Tim, 2026-12-29): a braced creature's guard (enemy-behaviour.ts readBlows) turns 30% where it turned 50% (was 35%)
+  const guard = (pierce: boolean) => { const q: any = { x: 5, y: 5, hp: 80, maxHp: 100 }; if (pierce) assert.equal(applyRoundStatus(q, { round: 'void' }, 0, null, world, 20), 'fracture');
     behaviourGate(q, { hp: 100, guard: 1, sx: 1, sy: 0, arrive: 0 }, { guard: { reduce: .5 }, tokensOnly: true }, { px: 8, py: 5, dt: .016 }, () => {}); return q; };
-  assert.equal(guard(false).hp, 90); const v = guard(true); assert.ok(Math.abs(v.hp - 87) < 1e-9, String(v.hp)); assert.equal(v.guardPierce, 0, 'read once');
+  assert.equal(guard(false).hp, 90); const v = guard(true); assert.ok(Math.abs(v.hp - 86) < 1e-9, String(v.hp)); assert.equal(v.guardPierce, 0, 'read once');
 });
 
 test('Ballast knocks ordinary foes (once per cooldown), never a boss; Rime slows, freezes a Soaked foe once per 4 s, a boss only slowed', () => {
@@ -96,7 +96,7 @@ test('each coating lays its effect on her own melee hits, spends one hit each, a
   const s = rich(opened()), calls: any[] = [], world = { cripple: (e: any, n: number, melee: boolean) => calls.push([n, melee]) };
   assert.equal(bladeCoat(s), null); assert.equal(applyCoat(s, foe(), 30, 0, null, world), null, 'no coating: nothing');
   assert.equal(craftForge(s, 'silk-coating').ok, true); assert.deepEqual(s.bossForge.coat, { kind: 'silk', hits: 40 });
-  const e: any = foe(); assert.equal(applyCoat(s, e, 30, 1000, null, world).did, 'slow'); assert.equal(e.glyphSlow.factor, COATINGS.silk.slow.factor); assert.equal(s.bossForge.coat.hits, 39);
+  const e: any = foe(); assert.equal(applyCoat(s, e, 30, 1000, null, world).did, 'encumber'); assert.equal(e.glyphSlow.factor, COATINGS.silk.slow.factor); assert.equal(s.bossForge.coat.hits, 39);
   const r = craftForge(s, 'sinew-wrap'); assert.match(r.message, /takes the Silk Coating's place/); assert.deepEqual(s.bossForge.coat, { kind: 'sinew', hits: 40 });
   assert.equal(applyCoat(s, foe(), 30, 0, null, world).did, 'cripple'); assert.deepEqual(calls.pop(), [1, true], 'the weapon\'s strength');
   craftForge(s, 'meltwater-coating'); const m: any = foe(); applyCoat(s, m, 30, 1000, null, world); assert.ok(soaked(m, 3999) && !soaked(m, 4001), 'Soaked 3 s');
@@ -184,7 +184,7 @@ test('Sunglass: one for each weapon and tool type, palette only, made at the for
 });
 
 // ------------------------------------------------------------------------------------------------ the forge table
-test('the forge table: laid beside Sela on load, never generated; a cold anvil before ring 500, the Boss Forge after; the Refuge digest unchanged', () => {
+test('the forge table: laid beside Sela on load, never generated; a cold anvil before ring 250 (2026-12-29; was 500), the Boss Forge after; the Refuge digest unchanged', () => {
   // the generated Refuge is byte-identical (the pinned digest of origin/main, release 1503)
   const digest = (seed: string) => createHash('sha256').update(JSON.stringify(generateRegion(seed, 0, 0, 1))).digest('hex').slice(0, 16);
   assert.equal(digest('CINDER-VERGE-47'), '577a2d6a0f2a5a8f'); assert.equal(digest('BOSS-FORGE'), 'f32c24bd864cd8ee');
@@ -195,7 +195,7 @@ test('the forge table: laid beside Sela on load, never generated; a cold anvil b
   const tables = g.map.objects.filter((o: any) => o.kind === FORGE_TABLE.kind); assert.equal(tables.length, 1);
   const T = tables[0], sela = g.map.objects.find((o: any) => o.id === 'keeper-sela'); assert.ok(Math.hypot(T.x - sela.x, T.y - sela.y) <= FORGE_TABLE.besideSela);
   assert.equal(layForgeTable(g.map, 0, 0), null, 'once'); assert.equal(layForgeTable({ tiles: [{}], objects: [] }, 1, 0), null, 'only the Refuge');
-  const s = g.save; assert.deepEqual(validActions(T, s), ['inspect']); assert.match(applyInteraction(T, 'inspect', s).message, /cold anvil.*ring 500.*sections out/);
+  const s = g.save; assert.deepEqual(validActions(T, s), ['inspect']); assert.match(applyInteraction(T, 'inspect', s).message, /cold anvil.*ring 250.*sections out/);
   assert.equal(applyInteraction(T, 'bossforge', s).ok, false, 'no forge before the unlock');
   s.explored['400,320'] = true; ensureBossForge(s); assert.deepEqual(validActions(T, s), ['bossforge', 'inspect']);
   const r = applyInteraction(T, 'bossforge', s); assert.equal(r.ok, true); assert.equal(r.transition, 'bossforge'); assert.equal(forgeTableText(s), FORGE_TABLE.lit);

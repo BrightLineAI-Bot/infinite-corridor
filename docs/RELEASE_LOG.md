@@ -15,12 +15,16 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1510 (this merge, #1190); production serves `r1503-f310c724dd69`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1514 (this merge, #1193); production serves `r1510-4d078b5a1f97`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1514 | Claude | claude/forge-tiers / #1193 | Boss Forge opens in two tiers: ring 250 (cosmetics, trophies, light rounds and coatings), ring 500 (mortar, mounts, heavy rounds and coatings) | Merged (#1193); preview follows. |
+| 1513 | Claude | claude/forge-mount-look / #1192 | Forged mounts reworked (seated in the Keel, tank Hodback, Triceratops rules, breakable Lay Course, six Close View passes); Beastmaster keeps any caught mount after 3 catches + full research | Merged (#1192); preview follows. |
+| 1512 | Claude | claude/skylands-waves / #1191 | Skylands foes hit harder; runs begun from now have more waves | Merged (#1191); preview follows. |
+| 1511 | Claude | claude/forge-statuses / #1189 | Silk Coating builds Encumbered; Void Rounds Fracture (crack marks) | Merged (#1189); preview follows. |
 | 1510 | Claude | claude/gourd-static / #1190 | Static Tide: the Gourd's Movement Mastery affinity, and Conduit | Merged (#1190); preview follows. |
 | 1509 | Claude | claude/boss-forge-3 / #1188 | Boss Forge phase 3: the Hodback and Little Keel forged mounts, Gilt/Mason's Hod/Lamplighter skins, Hod Mortar charge tiers | Merged (#1188); preview follows. |
 | 1508 | Claude | claude/moonfall / #1187 | Moonfall and Eclipse, the Kill Shot, Atlas Stone pinball | Merged (#1187); preview follows. |

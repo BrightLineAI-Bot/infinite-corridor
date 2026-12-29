@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
-import { VISCERA, offerViscera, pactOf, takePact, visceraEarned, skylandPlan, SKY_MODES, rollSkylandMode, skylandSection, skylandLabel, ensureSkylands } from '../src/skylands.ts';
+import { VISCERA, offerViscera, pactOf, takePact, visceraEarned, skylandPlan, SKY_MODES, SKY_WAVES, rollSkylandMode, skylandSection, skylandLabel, ensureSkylands } from '../src/skylands.ts';
 import { validActions } from '../src/interactions.ts';
 
 const SEED = 'VISCERA', beasts = { tremorWorm: { slain: 1 }, morphingBlob: { slain: 1 }, mountainTurtle: { slain: 1 }, lightningGiant: { slain: 1 } };
@@ -42,6 +42,6 @@ test('a Divine Challenge pays viscera and leaves an altar; the next one is fough
   // Release 686: holding viscera, the challenge waits on the Ascension Dais at its start until you begin.
   assert.equal(pact.s.skylands.pact?.might, 2, 'the pact waits with you on the dais'); assert.ok(pact.g.beginSkyChallenge().ok);
   assert.equal('pact' in pact.s.skylands, false, 'beginning took the pact up'); const waves = clear(pact.g, pact.s);
-  assert.equal(waves.length, SKY_MODES.rushRounds.length + 1, 'a round more'); assert.ok(waves[0][0].hp > plainHp, `stronger: ${plainHp} → ${waves[0][0].hp}`);
+  assert.equal(waves.length, SKY_WAVES.rushRounds.length + 1, 'a round more (a fresh climb takes the 1512 wave plan, SKY_WAVES)'); assert.ok(waves[0][0].hp > plainHp, `stronger: ${plainHp} → ${waves[0][0].hp}`);
   assert.equal(pact.s.skylands.viscera, 2 + visceraEarned({ might: 2, round: 1 }), 'and it pays back more');
 });
