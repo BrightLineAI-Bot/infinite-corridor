@@ -7,6 +7,8 @@
 // seams, brighter as it charges its breath), channel 2 the conduit's glow at the spear tips. It moves from the pose contract only
 // (kaiju-moves.ts: kjYaw, kjWalk, kjGait, kjAir, kjCrouch, kjHead, kjJaw, kjGlow, kjArc, kjTail, kjLean, kjReach, kjLift); nothing here
 // feeds back into the game. Meshes are built once per tier and cached; a frame writes only the bones. No allocation per frame.
+// The cohesion passes (2026-12-29): leaned forward over its hips at full size (closeViewScale 1), legs and arms one blended loft each,
+// feet planted by a two-bone reach, the tail lagging a turn; see KAIJU_CV.pose.
 import { KAIJU_ART, KAIJU_VIEW } from "./kaiju.ts";
 import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, easeIn, TIER_DETAIL } from "./close-view-beast-rig.ts";
 

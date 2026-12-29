@@ -4,6 +4,8 @@
 // its end, a staggered double row of white bone tines hooked back down its spine and tail, two forged-iron spears standing back from its
 // shoulders with forge-glowing roots, short clawed arms, and a low head with ember eyes and an amber ploughshare horn. Its beam, the arc
 // between its spears and its held hand are drawn with it.
+// Drawn as one creature (the six cohesion passes, 2026-12-29; KAIJU_LOOK): tail, trunk, shoulders, throat and skull are one inked
+// silhouette shaded by one top-lit ramp that every hide part shares; the limbs, tines, spears and horn root into it (see KAIJU_LOOK).
 // On the ground (drawKaijuGround): each mark (the lanes, the cones, the slam's circle, the zaps' rings, the tail's arc), the scorches and
 // the burning furrows, the bolts and the crescent, the bursts (impacts, shock rings, sparks, the tremor's rings) and the tremor's dust.
 // Over the view (drawConduitArc): Conduit Arc's arcs, its Echo. Drawing only; nothing here feeds back into the game. Colour strings are
