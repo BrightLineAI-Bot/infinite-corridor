@@ -8,6 +8,26 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1528 — Rite beasts v5; the Joka joiner's restore
+
+**CODE:**
+- **Rite beast lists:** `ascendancy.ts RITE_ASCENT.beast` gains `version` 5, plus two lists:
+  - `not`: gnomon, crimsonTyrant, doomChaser, psychicCrystal, voidWalker;
+  - `notV4`: the v4 list, verbatim.
+- **Choosing a list:** `riteBeastNot(R)` picks between the two by the rite's own `bv`. `riteBeastPick` keeps the v4 hash.
+- **game.ts:**
+  - `ritePaceFresh` sets `bv: 5`, and the runtime rite record saves it.
+  - `riteBeastCome`, for v5 rites only, first tries a spot in her line of sight.
+- **spino-rex.ts:** `interloperPrey` skips `riteBeast`.
+- **kaiju-kin.ts:** `kaijuRestore` brings back a live Joka joiner at load.
+- **Tests:** rite-beasts-v5 and kaiju-restore.
+
+**BOUNDARY:**
+- `RITE_ASCENT.version` stays 4. `bv` is additive.
+- A rite saved without `bv` keeps the v4 list and picks byte-identically.
+- The Questing Beast is never a rite beast.
+- All 28 allowed beasts were swept headless at rings 50 and 600: each spawns, fights, reloads, falls, pays once and leaves nothing behind.
+
 ## Release 1527 — The Sun Titan's unseeable face; Lumenlynx's frill and carriage
 
 **CODE:**
