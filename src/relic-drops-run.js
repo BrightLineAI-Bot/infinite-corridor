@@ -1,27 +1,27 @@
 // Relic drops on the Game (relic-drops.ts holds the table and the rules). game.ts defeatEnemy calls relicDropOnKill once per
 // rewarded kill, after the kill's other loot; nothing here runs per frame.
-import { RELIC_DROPS, RELIC_TIER_DROPS, relicDropClass, rollRelicDrop, rollRelicTierDrop, relicDropDetail } from './relic-drops.js?v=r1503-f310c724dd69';
-import { AUTO_SALVAGE } from './smithy.js?v=r1503-f310c724dd69'; // auto-salvage's relic banner (2026-12-27)
-import { lootBonus, deepShaft } from './the-deep.js?v=r1503-f310c724dd69'; // (2026-12-24) RELIC_POWER: a drop's ordinary power, as obtainDrop's
-import { bladeItem, injectorItem } from './trephining-blade-find.js?v=r1503-f310c724dd69';
-import { rampartItem } from './rampart-staff-find.js?v=r1503-f310c724dd69';
-import { clampItem } from './skull-clamp-find.js?v=r1503-f310c724dd69';
-import { moonbeamItem } from './moonbeam-find.js?v=r1503-f310c724dd69';
-import { greatbowItem } from './greatbow-find.js?v=r1503-f310c724dd69';
-import { whipItem } from './drivers-whip.js?v=r1503-f310c724dd69';
-import { minesItem } from './plague-mines.js?v=r1503-f310c724dd69';
-import { nunchakuItem } from './tool-nunchaku.js?v=r1503-f310c724dd69';
-import { gourdItem } from './benders-gourd.js?v=r1503-f310c724dd69';
-import { skyHammerItem } from './sky-hammer.js?v=r1503-f310c724dd69';
-import { stormWinderItem } from './storm-winder.js?v=r1503-f310c724dd69';
-import { asceticItem } from './ascetic-headdress.js?v=r1503-f310c724dd69';
-import { sentinelItem } from './sentinel-rig.js?v=r1503-f310c724dd69';
-import { zipItem } from './zipcaster.js?v=r1503-f310c724dd69';
-import { atlasItem } from './atlas-stone.js?v=r1503-f310c724dd69';
-import { cloudItem } from './cloudfront.js?v=r1503-f310c724dd69';
-import { compassItem } from './architects-compass-find.js?v=r1503-f310c724dd69';
-import { relicArmorItem } from './relic-armor-find.js?v=r1503-f310c724dd69';
-import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1503-f310c724dd69';
+import { RELIC_DROPS, RELIC_TIER_DROPS, relicDropClass, rollRelicDrop, rollRelicTierDrop, relicDropDetail } from './relic-drops.js?v=r1510-4d078b5a1f97';
+import { AUTO_SALVAGE } from './smithy.js?v=r1510-4d078b5a1f97'; // auto-salvage's relic banner (2026-12-27)
+import { lootBonus, deepShaft } from './the-deep.js?v=r1510-4d078b5a1f97'; // (2026-12-24) RELIC_POWER: a drop's ordinary power, as obtainDrop's
+import { bladeItem, injectorItem } from './trephining-blade-find.js?v=r1510-4d078b5a1f97';
+import { rampartItem } from './rampart-staff-find.js?v=r1510-4d078b5a1f97';
+import { clampItem } from './skull-clamp-find.js?v=r1510-4d078b5a1f97';
+import { moonbeamItem } from './moonbeam-find.js?v=r1510-4d078b5a1f97';
+import { greatbowItem } from './greatbow-find.js?v=r1510-4d078b5a1f97';
+import { whipItem } from './drivers-whip.js?v=r1510-4d078b5a1f97';
+import { minesItem } from './plague-mines.js?v=r1510-4d078b5a1f97';
+import { nunchakuItem } from './tool-nunchaku.js?v=r1510-4d078b5a1f97';
+import { gourdItem } from './benders-gourd.js?v=r1510-4d078b5a1f97';
+import { skyHammerItem } from './sky-hammer.js?v=r1510-4d078b5a1f97';
+import { stormWinderItem } from './storm-winder.js?v=r1510-4d078b5a1f97';
+import { asceticItem } from './ascetic-headdress.js?v=r1510-4d078b5a1f97';
+import { sentinelItem } from './sentinel-rig.js?v=r1510-4d078b5a1f97';
+import { zipItem } from './zipcaster.js?v=r1510-4d078b5a1f97';
+import { atlasItem } from './atlas-stone.js?v=r1510-4d078b5a1f97';
+import { cloudItem } from './cloudfront.js?v=r1510-4d078b5a1f97';
+import { compassItem } from './architects-compass-find.js?v=r1510-4d078b5a1f97';
+import { relicArmorItem } from './relic-armor-find.js?v=r1510-4d078b5a1f97';
+import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1510-4d078b5a1f97';
 
 // Each droppable piece's maker: the found piece (not a forged copy), keyed by relic-drops.ts RELIC_DROP_FIELDS.
 const RAW_DROP_MAKERS = Object.freeze({

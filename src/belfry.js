@@ -19,7 +19,7 @@
 // POOL_FRESH: a journey's explored sections roll exactly as they always did). It retreats home to the old keeps (an Overland Castle).
 //
 // This module is data: its numbers (BELFRY), moves (BELFRY_ATTACKS, spread into monster-pack.ts ATTACK_MODULES for their names, text and
-// tags), parts (BELFRY_PARTS, part-break.js?v=r1503-f310c724dd69's table), world-beast row (BELFRY_PROFILE), pool joining (BELFRY_POOL), first-kill spoils
+// tags), parts (BELFRY_PARTS, part-break.js?v=r1510-4d078b5a1f97's table), world-beast row (BELFRY_PROFILE), pool joining (BELFRY_POOL), first-kill spoils
 // (BELFRY_SPOILS) and its Echo, Vesper (VESPER, VESPER_ECHO). The runtime is belfry-moves.ts, the game hooks belfry-hooks.ts, the shared
 // pose belfry-rig.ts, the art belfry-render.ts and close-view-beast-belfry.ts.
 
@@ -93,13 +93,13 @@ export const BELFRY = Object.freeze({
     leg: "A leg of the Belfry crumbles away beneath it! It lurches, and walks on, on a frame of old timber.",
     expose: "Cracks glow on another of its legs: that one bears the strain now.",
     yoke: "The bell's yoke cracks and the bell hangs crooked and dumb: it will toll no more.",
-    caught: "The door-mouth swallows you: the Bell Chamber! Strike or dodge to break free.",
+    caught: "The door-mouth swallows you: the Bell Chamber!",
     freed: "You tumble out of the Bell Chamber.",
     toll: "The Belfry's bell swings back: rings are coming.",
   }),
 });
 
-// ---------------------------------------------------------------- its parts (part-break.js?v=r1503-f310c724dd69's table)
+// ---------------------------------------------------------------- its parts (part-break.js?v=r1510-4d078b5a1f97's table)
 // Four legs, each about 12% of its health (front-left, front-right, back-left, back-right: `at` is [forward, right] from its centre),
 // struck from beside them, and only the exposed one at a time (BELFRY.expose; part-break.ts partStruck's `open` mask); the yoke, a small high target, struck only from above or by `ranged` of every blow from out of reach.
 export const BELFRY_PARTS = Object.freeze({
@@ -123,7 +123,7 @@ export const BELFRY_ATTACKS = Object.freeze({
   belMasonry: { id: "belMasonry", name: "Masonry Fall", range: [3, 9], cooldown: 8, windup: .8, active: 1.4, recover: .7, damage: .6, tags: ["ground", "ranged"], text: "It shakes, and dressed stones drop on the marked spots: one on you, the rest where you are going. They stay a while as cover." },
   belStamp: { id: "belStamp", name: "Nave Stamp", range: [0, 3.5], cooldown: 5, windup: 1, active: .25, recover: .8, damage: 1.55, big: true, tags: ["ground", "melee"], text: "A leg lifts over you; its shadow grows on the ground, and it drops. Roll out of the shadow. A broken leg, left on its stilt, cannot stamp." },
   belChoir: { id: "belChoir", name: "Choir Windows", range: [2, 8], cooldown: 6, windup: .75, active: 1, recover: .7, damage: .45, tags: ["ranged"], text: "Its window tiers flare and five pale bolts fly down the marked lanes. Walls and its fallen stones stop them." },
-  belInhale: { id: "belInhale", name: "Door-Mouth Inhale", range: [1.5, 6], cooldown: 11, windup: .85, active: 1.4, recover: .8, damage: .35, tags: ["control", "grab"], text: "Its front door opens and draws you in. Caught, you are rung inside the Bell Chamber: mash attack or dodge to break out." },
+  belInhale: { id: "belInhale", name: "Door-Mouth Inhale", range: [1.5, 6], cooldown: 11, windup: .85, active: 1.4, recover: .8, damage: .35, tags: ["control", "grab"], text: "Its front door opens and draws you in. Caught, you are rung inside the Bell Chamber." },
   belFlail: { id: "belFlail", name: "Bell Flail", range: [0, 5.2], cooldown: 7, windup: 1.1, active: 1, recover: .9, damage: 1.5, big: true, phase: 2, tags: ["ground", "sweep"], text: "Kneeling, it swings its loose bell once round on its chain. Roll through it, or duck under it by standing right beside the tower." },
 });
 export const BELFRY_MOVES = Object.freeze(Object.keys(BELFRY_ATTACKS));

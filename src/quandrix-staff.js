@@ -47,8 +47,8 @@
 //   is allocated per frame. Everything runs on frame time (dt), so pause and background stop it exactly. A reload drops the
 //   drifting hands; the held or let-go hand is saved (playerRuntime.quandrixHold, `release.record`, savedQuandrixHold) and
 //   resumes as let go (the button is up after a reload), on its charge clock, with the foes it holds, and bursts on time.
-import { unharmablePerson } from "./townsfolk.js?v=r1503-f310c724dd69"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1503-f310c724dd69"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
+import { unharmablePerson } from "./townsfolk.js?v=r1510-4d078b5a1f97"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1510-4d078b5a1f97"; // Gathered Breath's wider perfect window (CHARGE_GLYPH.window)
 const windowOf = (game) => (typeof game?.chargeWindow === "function" ? game.chargeWindow() : 1);
 // combat.ts enemyBodyRadius, restated so this module stays a leaf (lattice-fields.ts reads its numbers).
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38);
@@ -687,7 +687,8 @@ export function burstPresentation(f) {
 export function giantPresentation(h) {
   if (!h?.on || !Number.isFinite(h.x) || !Number.isFinite(h.y)) return null;
   const k = giantScale(h), q = h.view, tell = giantTell(h);
-  q.kind = h.mode === "creep" ? "quandrixGreatHand" : "quandrixGreatFist"; q.x = q.supportX = h.x; q.y = q.supportY = h.y; const kc = Math.min(4, k * QUANDRIX.giant.view.cv * (h.mode === "creep" ? 1 : .8)); // flying in clenched, a little smaller q.lift = .25 + .3 * kc;
+  q.kind = h.mode === "creep" ? "quandrixGreatHand" : "quandrixGreatFist"; q.x = q.supportX = h.x; q.y = q.supportY = h.y; const kc = Math.min(4, k * QUANDRIX.giant.view.cv * (h.mode === "creep" ? 1 : .8)); // flying in clenched, a little smaller
+  q.lift = .25 + .3 * kc; // its height off the ground (was stranded after the comment above, so the hands sat on the floor)
   q.yaw = Math.atan2(h.dy, h.dx); q.scale = kc; q.alpha = 1; // solid: a translucent model is dithered
   q.paletteMap = tell > 0 && (h.still || Math.sin((h.t || 0) * Math.PI * (QUANDRIX.giant.view.tellHz + 6 * tell)) > 0) ? GREAT_HAND_TELL : GREAT_HAND_MAPS[Math.round(giantFill(h) * QUANDRIX.giant.levels)];
   return q;

@@ -12,8 +12,8 @@
 // This module is data, the save record, the spawner and the power: pure, it imports random.ts and croc-burrow.ts (ground classes) only. The moves and runtime are
 // bruiser-moves.ts, the squad brain and the relay bruiser-squad.ts, the game hooks bruiser-hooks.ts, the art bruiser-rig.ts,
 // bruiser-render.ts and close-view-beast-bruiser.ts.
-import { hashSeed } from "./random.js?v=r1503-f310c724dd69";
-import { crocGround } from "./croc-burrow.js?v=r1503-f310c724dd69"; // the world's ground classes (water, lava, the void: none)
+import { hashSeed } from "./random.js?v=r1510-4d078b5a1f97";
+import { crocGround } from "./croc-burrow.js?v=r1510-4d078b5a1f97"; // the world's ground classes (water, lava, the void: none)
 
 export const SCREEN_KIND = "bruiserScreen", SKULL_KIND = "bruiserSkull", CONE_KIND = "bruiserCone", TURRET_KIND = "bruiserTurret";
 export const BRUISER_KINDS = Object.freeze([SCREEN_KIND, SKULL_KIND, CONE_KIND]);
@@ -126,7 +126,7 @@ export const BRUISER_ATTACKS = Object.freeze({
   bruFire: { id: "bruFire", name: "Volley", range: [2, 8.5], cooldown: 3.2, windup: .55, active: .6, recover: .35, damage: .24, tags: ["ranged"], text: "It levels its gun; a thin line marks each round's path. Step off the line." },
   bruGrenade: { id: "bruGrenade", name: "Grenade", range: [2.5, 8.5], cooldown: 10, windup: .6, active: .2, recover: .45, damage: .85, tags: ["ranged", "ground"], text: "It lobs a grenade in an arc; its landing ring is marked before it lands and tightens on its fuse. Get out of the ring." },
   bruTurret: { id: "bruTurret", name: "Sentry Turret", range: [2.5, 9], cooldown: 22, windup: 1, active: .2, recover: .55, damage: 0, tags: ["summon"], text: "It kneels and sets down a small sentry that fires marked bursts. Only one stands at a time; break it." },
-  bruGrab: { id: "bruGrab", name: "Seize", range: [1.4, 5.2], cooldown: 14, windup: .85, active: 3.4, recover: .7, damage: 1, tags: ["grab", "melee", "dash"], text: "It crouches and runs in along the marked lane to seize you, lift you and shock you. Roll out of the lane. Caught, struggle free." },
+  bruGrab: { id: "bruGrab", name: "Seize", range: [1.4, 5.2], cooldown: 14, windup: .85, active: 3.4, recover: .7, damage: 1, tags: ["grab", "melee", "dash"], text: "It crouches and runs in along the marked lane to seize you, lift you and shock you. Roll out of the lane." },
   bruLink: { id: "bruLink", name: "Arc Link", range: [0, 9], cooldown: 17, windup: 1.1, active: .35, recover: .55, damage: 1, tags: ["ground"], text: "They plant their feet and a current is marked between them; then it runs. Stay off the lines." },
   bruSwat: { id: "bruSwat", name: "Swat Relay", range: [2.2, 6.4], cooldown: 30, windup: BRUISER.relay.windup, active: 4, recover: .8, damage: 1, tags: ["melee", "dash", "relay"], text: "One crouches with its weapon drawn back while the others walk to their marked spots; then it charges along the marked lane. Swatted, you are knocked from one to the next and slammed down: get out of the lane." },
   bruCatch: { id: "bruCatch", name: "Catch", range: [0, 99], cooldown: 0, windup: 9, active: 4, recover: .6, damage: 1, scheduled: true, tags: ["melee", "relay"], text: "It braces at its marked spot to swat you on." },

@@ -1,6 +1,6 @@
 // The Storm Winder (Tim, 2026-11-30): a Might + Focus tool, a round Viking-style shield (iron-rimmed planks, an iron boss) with a
 // storm wound into it, carried on the arm; every use is a throw of it (STORM_WINDER.throw: presentation only). This
-// module holds its numbers, its rare finds (one at every Infinite tier, through sky-hammer.js?v=r1503-f310c724dd69's tiered-find helpers), the
+// module holds its numbers, its rare finds (one at every Infinite tier, through sky-hammer.js?v=r1510-4d078b5a1f97's tiered-find helpers), the
 // portals' fixed pool, the hold's teleport, Mystical Armor and the drawings; game.ts calls it.
 //
 // TAP (STORM_WINDER.tap): a short-lived portal snaps open under a foe: the locked target, else the nearest foe within `range`
@@ -8,6 +8,11 @@
 // bursts `burstAt` s after it opens (magic, `share` of the tool's power on every foe within `radius`) and closes `life` s after
 // opening. Repeated taps open portals under different foes; at most `cap` tap portals at once (a fifth closes the oldest). The
 // tool's cadence is `cooldown` s.
+//
+// THE ATLAS STONE (Tim, 2026-12-29; atlas-stone.ts ATLAS.rehit): with the stone out, a tap whose throw crosses it, or a tap aimed
+// on it, strikes it on (game.ts winderStone): the stone rolls a fresh pass at the shield's target, the shield clacks off it and
+// comes home, and the tap's portal opens where it would have as ever (Tim, 2026-12-29); its cooldown is spent as ever. The
+// hold's teleport never strikes the stone.
 //
 // HOLD (STORM_WINDER.hold): held past `hold` s, the Wayfarer teleports to her target (the locked target, else the nearest foe
 // within `reach`): a targeted strike, never a free dash (no foe: nothing happens and nothing is spent; it never replaces the
@@ -28,8 +33,8 @@
 //   { v: 1, finds: [{ t, i, rx, ry, state, x?, y? }] } (one a tier, as the Sky Crash's). Exact resume (playerRuntime.stormWinder):
 //   the hold's cooldown, Mystical Armor's time left and a lasting portal in its area; tap portals, flashes and a hold under way are dropped.
 // Bounds: the portals and the flashes are fixed pools made once per Game and reused; no per-frame allocation.
-import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord } from "./sky-hammer.js?v=r1503-f310c724dd69";
-import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1503-f310c724dd69"; // the Timemaster's Garb: the lasting portal
+import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedView, liftedRecord } from "./sky-hammer.js?v=r1510-4d078b5a1f97";
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1510-4d078b5a1f97"; // the Timemaster's Garb: the lasting portal
 
 export const STORM_WINDER = Object.freeze({
   name: "Storm Winder", key: "secondary-storm-winder", property: "storm",
@@ -180,7 +185,8 @@ export function tap(game, now) {
   const p = game.player, foe = tapTarget(game), m = Math.hypot(K.aim.x, K.aim.y) || 1, power = typeof game.winderPower === "function" ? game.winderPower() : STORM_WINDER.damage;
   let x = p.x + .5 + K.aim.x / m * T.empty, y = p.y + .45 + K.aim.y / m * T.empty;
   if (foe) { x = fx(foe); y = fy(foe); } else if (typeof game.artOpen === "function" && !game.artOpen(x, y)) { x = p.x + .5 + K.aim.x / m; y = p.y + .45 + K.aim.y / m; }
-  openPortal(game, "tap", x, y, foe, power * T.share, pace); throwShield(K, p.x + .5, p.y + .45, x, y, false); // the shield hurled to where the portal opens
+  const st = typeof game.winderStone === "function" ? game.winderStone(now, p.x + .5, p.y + .45, x, y, foe) : null; // the Atlas Stone out: a throw that crosses it, or a tap on it, knocks it on (atlas-stone.ts ATLAS.rehit)
+  openPortal(game, "tap", x, y, foe, power * T.share, pace); throwShield(K, p.x + .5, p.y + .45, st ? st.x : x, st ? st.y : y, false); // the shield hurled to where the portal opens (off the stone, it clacks there; the portal still opens: Tim, 2026-12-29)
   if (foe) { const E = STORM_WINDER.echo, n = Math.min(E.max, Math.max(0, Math.floor(Number(typeof game.winderEchoes === "function" ? game.winderEchoes() : 0) || 0)));
     for (let i = 0; i < n; i++) { const e = tapTarget(game, true) || foe; openPortal(game, "tap", fx(e), fy(e), e, power * T.share * E.shares[Math.min(i, E.shares.length - 1)], pace); } } // Echo glyphs: more portals, under other foes
   const d = foe ? { x: x - p.x - .5, y: y - p.y - .45 } : { x: K.aim.x / m, y: K.aim.y / m }, dm = Math.hypot(d.x, d.y) || 1; d.x /= dm; d.y /= dm;

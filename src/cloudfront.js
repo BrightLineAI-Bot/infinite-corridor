@@ -1,6 +1,6 @@
 // The Cloudfront (Tim, 2026-12-04): a magic tool. A small dark storm cloud follows the Wayfarer and stays above her; when a foe
 // comes near it darts over, drops a lightning bolt that chains on, and drifts back. The tool button splits it. This module holds
-// the numbers (CLOUDFRONT and its tables), the find (one at every Infinite tier, sky-hammer.js?v=r1503-f310c724dd69's shared tiered-find helpers), the
+// the numbers (CLOUDFRONT and its tables), the find (one at every Infinite tier, sky-hammer.js?v=r1510-4d078b5a1f97's shared tiered-find helpers), the
 // clouds' runtime (fixed pools), Shock and Soaked, the exact-resume record and the HUD label; cloudfront-view.ts draws it all.
 // game.ts holds only thin hooks: fireSecondary -> cloudPress, update -> tickCloudfront, the blow (cloudBlow), the power
 // (cloudPower), the save (savedCloudfront / restoreCloudfront) and the find's laying and opening.
@@ -67,9 +67,9 @@
 // every tool's pending Echo copies are: game.ts glyphTimers are never saved).
 // Bounds: one runtime record per Game (game.cloudfront), fixed pools made once: `pools.clouds` clouds, `bolts`, `puddles`,
 // `waves`, `bursts`, `echoes` (pending echo bolts), a `chains + 1` pick list. Nothing is allocated per frame; everything runs on the update's dt.
-import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.js?v=r1503-f310c724dd69";
-import { GLYPHS } from "./glyphs.js?v=r1503-f310c724dd69";
-import { relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1503-f310c724dd69"; // the Timemaster's Garb: Soaked, Shocked and Electrified run longer
+import { registerTierFind, ensureTierFinds, layTierFinds, tierFindScent, openTierFind, chooseTierFinds, liftedRecord, pulseGate, refillPulse, pulseVolatile } from "./sky-hammer.js?v=r1510-4d078b5a1f97";
+import { GLYPHS } from "./glyphs.js?v=r1510-4d078b5a1f97";
+import { relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1510-4d078b5a1f97"; // the Timemaster's Garb: Soaked, Shocked and Electrified run longer
 
 // Balance (2026-12-04, against every tool at level 15, item power 17, its stat 10, 60 s): the shares below were cut to .4 of the
 // first build's (bolt 1, chain .6, pop .9, conduct .55, wave .6), which kept up at six clouds dealt 2.4x the best tool on one foe;
@@ -194,6 +194,8 @@ function soak(e, now, s = CLOUDFRONT.rain.soak, stretch = 1) { const u = SOAK.ge
 // Soaked laid by another source (the Bender's Gourd's vortex and tide pools, benders-gourd.ts, 2026-12-08): the same status, the
 // same WeakMap, so a Cloudfront bolt reads it as its own rain's. `secs` of Soaked from `now` (never shortens one already longer).
 export function soakFoe(e, now, secs = CLOUDFRONT.rain.soak, stretch = 1) { if (e && typeof e === "object" && Number.isFinite(now) && secs > 0) soak(e, now, secs, stretch); }
+// Soaked spent (Static Tide's discharge, gourd-static.ts, Tim 2026-12-29: the pulse dries the foes it strikes): foe `e` is no longer Soaked.
+export function drySoak(e) { if (e && typeof e === "object") SOAK.delete(e); }
 // Shocked laid by another source (Electroshock, beast-passive-run.ts, Tim 2026-12-12: its discharge on a Soaked foe): the same Shock
 // and Electrified as a cloud's lightning leaves, in the same WeakMaps, so every reader (Shock's next-hit bonus, the gourd's Storm Hands) sees it.
 export function shockFoe(e, now, stretch = 1) { if (e && typeof e === "object" && Number.isFinite(now)) shock(e, now, stretch); }

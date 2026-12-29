@@ -7,28 +7,28 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { relicStatusDuration } from "./relic-armor.js?v=r1503-f310c724dd69"; // the Timemaster's Garb: the Echoes' marks on foes run longer
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1503-f310c724dd69"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1503-f310c724dd69"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1503-f310c724dd69"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1503-f310c724dd69"; // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1503-f310c724dd69"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1503-f310c724dd69";
-import { crippleStrength, crippleStacks } from "./cripple.js?v=r1503-f310c724dd69"; // Shear Line's Cripple, at the Finesse bonus (BOSS_ECHO.shear)
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1503-f310c724dd69";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1503-f310c724dd69"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
-import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1503-f310c724dd69"; // the lesser beasts' passives (Tim, 2026-12-12)
-import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1503-f310c724dd69"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
-import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1503-f310c724dd69"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
-import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1503-f310c724dd69"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
-import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.js?v=r1503-f310c724dd69"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
-import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.js?v=r1503-f310c724dd69"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
-import { EYEWALL_ECHO_ID, EYEWALL_ECHO } from "./stormwheel.js?v=r1503-f310c724dd69"; // the Stormwheel's Echo, Eyewall (2026-12-28)
-import { HOUR_STONE_ECHO_ID, HOUR_STONE_ECHO } from "./gnomon.js?v=r1503-f310c724dd69"; // the Gnomon's Echo, Hour Stone (2026-12-28)
-import { LODESTONE_ECHO_ID, LODESTONE_ECHO } from "./lodestar-keel.js?v=r1503-f310c724dd69"; // the Lodestar Keel's Echo, Lodestone (2026-12-28)
-import { ERRATUM_ECHO_ID, ERRATUM_ECHO } from "./errata.js?v=r1503-f310c724dd69"; // the Errata's Echo, Erratum (2026-12-28)
-import { CORNER_EYE_ECHO_ID, CORNER_EYE_ECHO } from "./sidelong.js?v=r1503-f310c724dd69"; // the Sidelong's Echo, Corner of the Eye (2026-12-28)
-import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1503-f310c724dd69"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
+import { relicStatusDuration } from "./relic-armor.js?v=r1510-4d078b5a1f97"; // the Timemaster's Garb: the Echoes' marks on foes run longer
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1510-4d078b5a1f97"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1510-4d078b5a1f97"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1510-4d078b5a1f97"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1510-4d078b5a1f97"; // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1510-4d078b5a1f97"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1510-4d078b5a1f97";
+import { crippleStrength, crippleStacks } from "./cripple.js?v=r1510-4d078b5a1f97"; // Shear Line's Cripple, at the Finesse bonus (BOSS_ECHO.shear)
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1510-4d078b5a1f97";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1510-4d078b5a1f97"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1510-4d078b5a1f97"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1510-4d078b5a1f97"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
+import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1510-4d078b5a1f97"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1510-4d078b5a1f97"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.js?v=r1510-4d078b5a1f97"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
+import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.js?v=r1510-4d078b5a1f97"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
+import { EYEWALL_ECHO_ID, EYEWALL_ECHO } from "./stormwheel.js?v=r1510-4d078b5a1f97"; // the Stormwheel's Echo, Eyewall (2026-12-28)
+import { HOUR_STONE_ECHO_ID, HOUR_STONE_ECHO } from "./gnomon.js?v=r1510-4d078b5a1f97"; // the Gnomon's Echo, Hour Stone (2026-12-28)
+import { LODESTONE_ECHO_ID, LODESTONE_ECHO } from "./lodestar-keel.js?v=r1510-4d078b5a1f97"; // the Lodestar Keel's Echo, Lodestone (2026-12-28)
+import { ERRATUM_ECHO_ID, ERRATUM_ECHO } from "./errata.js?v=r1510-4d078b5a1f97"; // the Errata's Echo, Erratum (2026-12-28)
+import { CORNER_EYE_ECHO_ID, CORNER_EYE_ECHO } from "./sidelong.js?v=r1510-4d078b5a1f97"; // the Sidelong's Echo, Corner of the Eye (2026-12-28)
+import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1510-4d078b5a1f97"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3; // the notches every Wayfarer starts with; notchesFor(save) adds NOTCH_UNLOCKS on top
@@ -689,21 +689,24 @@ export function echoEvent(game, event, now, data = {}) {
     // the dodge pops and the pop Echoes below; never what changes the dodge itself (a charge, a pounce, the golem's arming, stamina
     // back, a web, a longer guard, the mist).
     const phantom = data.phantom === true;
-    for (const id of BOSS_POP_IDS) if (eq.includes(id)) { bossDodge(game, now, game.dodgePopScale?.(now)); break; } // the Boss Echoes' dodge pops and the Tithe's collection (BOSS_ECHO)
+    // MOON_DASH_POPS (game.ts moonbeamDashPop, 2026-12-28): a real dodge inside the gap after a Moon Phase charge popped (`quiet`)
+    // lays none of the pops below; everything else a dodge does here still happens.
+    const quiet = data.quiet === true;
+    if (!quiet) for (const id of BOSS_POP_IDS) if (eq.includes(id)) { bossDodge(game, now, game.dodgePopScale?.(now)); break; } // the Boss Echoes' dodge pops and the Tithe's collection (BOSS_ECHO)
     if (!phantom) {
     if (eq.includes("thunderhorn")) p.echoCharge = { until: p.dodgeUntil || now + 300, hit: {} };
     if (eq.includes("riftLynx")) p.echoPounceUntil = now + 1200;
     if (eq.includes("pachy")) golemArm(p, now); // Dome Rush: arms the Earth Golem
     }
-    if (eq.includes("briarStag")) { layBramble(game, me, now, dmg); const foe = nearest(game, me.x, me.y, BRAMBLE_WAKE.range)[0]; if (foe) { world.arc(p, foe, "#9cff6a"); const P = game.dodgePopScale?.(now), c = centre(foe); if (P?.bramblePop && game.dodgeBurst) { const pop = (game._bramblePop ||= { amount: 0, radius: 0, ember: false, stagger: 0 }); pop.amount = P.bramblePop; pop.radius = P.brambleRadius; game.dodgeBurst(c.x, c.y, 0, 0, now, pop); } else world.damage(foe, Math.round(dmg * BRAMBLE_WAKE.share)); } } // release 705; 2026-12-27 a dodge pop under the nearest foe (game.ts DODGE_BURST)
+    if (!quiet && eq.includes("briarStag")) { layBramble(game, me, now, dmg); const foe = nearest(game, me.x, me.y, BRAMBLE_WAKE.range)[0]; if (foe) { world.arc(p, foe, "#9cff6a"); const P = game.dodgePopScale?.(now), c = centre(foe); if (P?.bramblePop && game.dodgeBurst) { const pop = (game._bramblePop ||= { amount: 0, radius: 0, ember: false, stagger: 0 }); pop.amount = P.bramblePop; pop.radius = P.brambleRadius; game.dodgeBurst(c.x, c.y, 0, 0, now, pop); } else world.damage(foe, Math.round(dmg * BRAMBLE_WAKE.share)); } } // release 705; 2026-12-27 a dodge pop under the nearest foe (game.ts DODGE_BURST)
     if (!phantom && eq.includes("pallidCrawler")) p.stamina = Math.min(save.maxStamina, p.stamina + 5);
     if (!phantom && eq.includes("veilSpinner")) (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 1.4, until: now + 3000, slow: .5 });
-    if (eq.includes("tremorWorm")) { // release 237 (restored: one puddle a dodge, each bursting on its own)
+    if (!quiet && eq.includes("tremorWorm")) { // release 237 (restored: one puddle a dodge, each bursting on its own)
       const U = UPHEAVAL, marked = (e) => (game.echoPatches || []).some((q) => q.upheaval && now < q.until && q.foe === e.id), foes = nearest(game, me.x, me.y, U.range), foe = foes.find((e) => !marked(e)) || foes[0];
       let waiting = 0; for (const q of game.echoPatches || []) if (q.upheaval && now < q.until) waiting++;
       if (foe && waiting < U.max) { const c = centre(foe), P = game.dodgePopScale?.(now), k = Number(P?.damage) || 1, r = Math.min(Number(P?.maxRadius) || Infinity, U.radius * (Number(P?.radius) || 1)); (game.echoPatches ||= []).push({ kind: "mortar", upheaval: true, foe: foe.id, x: c.x, y: c.y, radius: r, until: now + U.delay, detonate: Math.round(dmg * U.damage * k) }); }
     }
-    if (eq.includes("voidWalker") && now >= (p.echoVoidReadyAt || 0)) {
+    if (!quiet && eq.includes("voidWalker") && now >= (p.echoVoidReadyAt || 0)) {
       const foe = nearest(game, me.x, me.y, VOID_ECHO.range)[0];
       if (foe) {
         const c = centre(foe); game.echoPatches ||= [];

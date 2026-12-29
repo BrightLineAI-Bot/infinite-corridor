@@ -25,48 +25,48 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1503-f310c724dd69";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1503-f310c724dd69";
-import { freshViewportState } from "./foundry.js?v=r1503-f310c724dd69";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1503-f310c724dd69";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1503-f310c724dd69";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1503-f310c724dd69";
-import { wardOwned } from "./wards.js?v=r1503-f310c724dd69"; // the ward passives (2026-12-28)
-import { NIMBUS } from "./nimbus.js?v=r1503-f310c724dd69"; // the Nimbus (2026-12-19): a Lattice passive found in the world
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1503-f310c724dd69";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1503-f310c724dd69";
-import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1503-f310c724dd69"; // the Driver's Whip's find (2026-11-29)
-import { GREATBOW } from "./greatbow.js?v=r1503-f310c724dd69"; // the Greatbow (2026-12-09)
-import { GREATBOW_FIND } from "./greatbow-find.js?v=r1503-f310c724dd69";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1503-f310c724dd69"; // the Architect's Compass (2026-12-12)
-import { COMPASS_FIND } from "./architects-compass-find.js?v=r1503-f310c724dd69";
-import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1503-f310c724dd69";
-import { RAMPART_STAFF, RAMPART_CURVE } from "./rampart-staff.js?v=r1503-f310c724dd69"; import { RAMPART_FIND } from "./rampart-staff-find.js?v=r1503-f310c724dd69"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1503-f310c724dd69"; import { CLAMP_FIND } from "./skull-clamp-find.js?v=r1503-f310c724dd69"; /* the Skull Clamp (2026-12-19) */ // the Rampart Staff (2026-12-18) // the Trephining Blade and the Injector (2026-12-17)
-import { BLADE_FIND } from "./trephining-blade-find.js?v=r1503-f310c724dd69"; import { INJECTOR_FIND } from "./injector-find.js?v=r1503-f310c724dd69";
-import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1503-f310c724dd69"; // the Bender's Gourd (2026-12-08)
-import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1503-f310c724dd69"; // Plague Mines' find (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1503-f310c724dd69"; // the Sky Crash (2026-11-30)
-import { STORM_WINDER } from "./storm-winder.js?v=r1503-f310c724dd69"; // the Storm Winder (2026-11-30)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1503-f310c724dd69"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1503-f310c724dd69"; // the Zipcaster's find (2026-11-30)
-import { CLOUDFRONT } from "./cloudfront.js?v=r1503-f310c724dd69"; // the Cloudfront's find and awakening (2026-12-04)
-import { ATLAS } from "./atlas-stone.js?v=r1503-f310c724dd69"; // the Atlas Stone (2026-12-03)
-import { ASCETIC } from "./ascetic-headdress.js?v=r1503-f310c724dd69"; // the Ascetic's Headdress (2026-11-30)
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1503-f310c724dd69";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1503-f310c724dd69";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1503-f310c724dd69";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1503-f310c724dd69";
-import { PAIRINGS } from "./spell-slots.js?v=r1503-f310c724dd69";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1503-f310c724dd69";
-import { MARGINALIA } from "./marginalia.js?v=r1503-f310c724dd69";
-import { POTIONS, potionKnown, potionHealText } from "./potions.js?v=r1503-f310c724dd69";
-import { INGREDIENTS } from "./meals.js?v=r1503-f310c724dd69";
-import { MOUNT_BEASTS, BEASTMASTER } from "./beast-mounts.js?v=r1503-f310c724dd69";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1503-f310c724dd69";
-import { SEEDS } from "./skylands.js?v=r1503-f310c724dd69";
-import { tierCap } from "./stages.js?v=r1503-f310c724dd69"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1503-f310c724dd69"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1503-f310c724dd69"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1510-4d078b5a1f97";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1510-4d078b5a1f97";
+import { freshViewportState } from "./foundry.js?v=r1510-4d078b5a1f97";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1510-4d078b5a1f97";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1510-4d078b5a1f97";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1510-4d078b5a1f97";
+import { wardOwned } from "./wards.js?v=r1510-4d078b5a1f97"; // the ward passives (2026-12-28)
+import { NIMBUS } from "./nimbus.js?v=r1510-4d078b5a1f97"; // the Nimbus (2026-12-19): a Lattice passive found in the world
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1510-4d078b5a1f97";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1510-4d078b5a1f97";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1510-4d078b5a1f97"; // the Driver's Whip's find (2026-11-29)
+import { GREATBOW } from "./greatbow.js?v=r1510-4d078b5a1f97"; // the Greatbow (2026-12-09)
+import { GREATBOW_FIND } from "./greatbow-find.js?v=r1510-4d078b5a1f97";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1510-4d078b5a1f97"; // the Architect's Compass (2026-12-12)
+import { COMPASS_FIND } from "./architects-compass-find.js?v=r1510-4d078b5a1f97";
+import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1510-4d078b5a1f97";
+import { RAMPART_STAFF, RAMPART_CURVE } from "./rampart-staff.js?v=r1510-4d078b5a1f97"; import { RAMPART_FIND } from "./rampart-staff-find.js?v=r1510-4d078b5a1f97"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1510-4d078b5a1f97"; import { CLAMP_FIND } from "./skull-clamp-find.js?v=r1510-4d078b5a1f97"; /* the Skull Clamp (2026-12-19) */ // the Rampart Staff (2026-12-18) // the Trephining Blade and the Injector (2026-12-17)
+import { BLADE_FIND } from "./trephining-blade-find.js?v=r1510-4d078b5a1f97"; import { INJECTOR_FIND } from "./injector-find.js?v=r1510-4d078b5a1f97";
+import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1510-4d078b5a1f97"; // the Bender's Gourd (2026-12-08)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1510-4d078b5a1f97"; // Plague Mines' find (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1510-4d078b5a1f97"; // the Sky Crash (2026-11-30)
+import { STORM_WINDER } from "./storm-winder.js?v=r1510-4d078b5a1f97"; // the Storm Winder (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1510-4d078b5a1f97"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1510-4d078b5a1f97"; // the Zipcaster's find (2026-11-30)
+import { CLOUDFRONT } from "./cloudfront.js?v=r1510-4d078b5a1f97"; // the Cloudfront's find and awakening (2026-12-04)
+import { ATLAS } from "./atlas-stone.js?v=r1510-4d078b5a1f97"; // the Atlas Stone (2026-12-03)
+import { ASCETIC } from "./ascetic-headdress.js?v=r1510-4d078b5a1f97"; // the Ascetic's Headdress (2026-11-30)
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1510-4d078b5a1f97";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1510-4d078b5a1f97";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1510-4d078b5a1f97";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1510-4d078b5a1f97";
+import { PAIRINGS } from "./spell-slots.js?v=r1510-4d078b5a1f97";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1510-4d078b5a1f97";
+import { MARGINALIA } from "./marginalia.js?v=r1510-4d078b5a1f97";
+import { POTIONS, potionKnown, potionHealText } from "./potions.js?v=r1510-4d078b5a1f97";
+import { INGREDIENTS } from "./meals.js?v=r1510-4d078b5a1f97";
+import { MOUNT_BEASTS, BEASTMASTER } from "./beast-mounts.js?v=r1510-4d078b5a1f97";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1510-4d078b5a1f97";
+import { SEEDS } from "./skylands.js?v=r1510-4d078b5a1f97";
+import { tierCap } from "./stages.js?v=r1510-4d078b5a1f97"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1510-4d078b5a1f97"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1510-4d078b5a1f97"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
@@ -238,10 +238,14 @@ art("breach", ART("Driver's Whip"), ["blade"], W("F", null, "H", "Drawn in once 
 art("rephrase", "Set it in a Transit Lattice passive slot and equip Moon Phase. Land rapier attacks for light daggers; as Moonbeam, weaker crescent copies return.", ["caster", "blade", "brawler"], W("F", null, "H", "Drawn in once the Lattice opens; requires Moon Phase, found at its shrine on unexplored ground"), "Guiding Moonlight: returning moonlight, floating daggers, and a stronger hunting auger."); // id `rephrase` is historical (saves store field:rephrase)
 art("predators-eye", `Set it in a Transit Lattice passive slot and equip the ${GREATBOW.name}: hurt a foe near a marked one to mark it too.`, ["gunner", "blade"], W("F", null, "H", `Drawn in once the Lattice opens; it needs the ${GREATBOW.name}, found once a world at a hunter's shrine far out`), "Predator's Eye: Hunter's Mark spreads to the foes you hurt beside a marked one.");
 art("riptide-counter", "Set it in a Transit Lattice passive slot and equip the Bender's Gourd: a perfect parry with its ward [hold J] fills the charge at once.", ["caster"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Bender's Gourd, found once a world at a wayfarer's shrine far out"), "Riptide Counter: a perfect parry fills the gourd's charge and lengthens Riptide.");
+art("conduit", "Set it in a Transit Lattice passive slot with Movement Mastery and equip the Bender's Gourd: each discharge of Static Tide leaves a crackling field on the foes it struck, longest on a lone foe.", ["caster"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Bender's Gourd, found once a world at a wayfarer's shrine far out"), "Conduit: Static Tide's discharges leave a lingering static field, longest on a lone foe.");
 art("impact-crater", ART("Sky Crash"), ["brawler"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Sky Crash, a rare find at every Infinite tier"), "Impact Crater: slam a crater of light spears; blows taken while charging make it harder.");
 art("broil", "Set it in a Transit Lattice passive slot, equip the Sentinel Rig, Attack [J] three times to arm it, then hold Attack: the arms stab down and eruptions burst under your foes until you let go.", ["brawler", "blade"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Sentinel Rig, found once a world at a fallen sentinel's harness"), `Technomancer's Broil: hold Attack to root the arms; eruptions burst under up to ${BROIL.eruptions} foes, then a final burst.`);
 art("titans-hunger", "Set it in a Transit Lattice passive slot and equip the Atlas Stone. Its hits fill the hunger; full, hold Attack [J] to consume the stone.", ["brawler"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Atlas Stone, found at every Infinite tier"), "Titan's Hunger: stone hits fill it; full, hold Attack: a blast, rings at your target, a meteor rain.");
+art(ATLAS.wrist.id, "Set it in a Transit Lattice passive slot and equip the Atlas Stone. Strike the rolling stone again (Attack beside it, or the Storm Winder's throw): its moon and rings jostle and strike; a touch-close or on-the-turn strike is perfect and bursts.", ["brawler"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Atlas Stone, found at every Infinite tier"), "Supple Wrist: re-hit the rolling stone; the moon and rings jostle, perfect hits burst.");
+art(ATLAS.wreck.id, "Set it in a Transit Lattice passive slot and equip the Atlas Stone. The stone you strike again rolls through walls, and a Storm Winder tap on the ground steers it there.", ["brawler"], W("F", null, "H", "Drawn in once the Lattice opens; it needs the Atlas Stone, found at every Infinite tier"), "Wrecking Ball: a re-hit stone rolls through walls, steered by your shield taps.");
 art("mages-hand", "Set it in a Transit Lattice passive slot, equip the Quandrix Staff, and hold Attack [J]: the last hand you cast clenches into a fist.", ["caster"], W("d", "R5", "H", "The Tall Child's Slates: a hand the size of a door, offered gently"), "Mage's Hand: hold Attack and your last hand grabs foes and drags them in.");
+art("eclipse", "Set it in a Transit Lattice passive slot and equip Moon Phase: it takes its great form and keeps it.", ["caster", "blade", "brawler"], W("c", "R4", "D", "Fell the Sidelong five times"), "Eclipse: the Moon Phase keeps its great form for good.");
 art("rapid-reload", "Set it in a Transit Lattice passive slot. Every charged release counts, whatever the weapon or tool.", ["gunner"], W("c", "R2", "D", "Land 200 charged releases"), "Rapid Reload: charged releases come back sooner.");
 art("arc-wave", FORM("Blunderbuss"), ["gunner"], W("b", "Sea", "D", "Salvage three shipwrecks with the Blunderbuss equipped"), "Arc Wave: the Blunderbuss fires crescent waves through every foe.");
 art("cluster-shell", FORM("Rift Bombard"), ["gunner"], W("R", null, "X", "A reliquary, from the seeded pool"), "Cluster Shell: Rift Bombard shells throw bomblets as they burst.");
@@ -445,6 +449,8 @@ supply("supply:empowered-rounds", "Empowered rounds", ["F", "Crossing chests and
 // ---------------------------------------------------------------- 1.11 Mounts and companions
 for (const id of ["stalker", "morphingBlob", "tremorWorm", "mountainTurtle", "astralWorm", "briarStag", "ashenMoth", "crimsonTyrant", "doomChaser"])
   add("mounts", `mount:${id}`, MOUNT_BEASTS[id]?.name, ["beastcaller"], ["F", "Close a pen on the hurt beast; a stable of three"], W("F", null, "D", "Pens, as today"), `${MOUNT_BEASTS[id]?.name}: build a pen round it when it is hurt, and it is yours to ride.`, "Hurt the beast, then Build [F] a pen around it. Call it from the stable and press Act [E] to mount.", "Penned when it was hurt.", ["mount", id], { does: "A mount from your stable: ride it across the Corridor." });
+add("mounts", "mount:hodback", MOUNT_BEASTS.hodback?.name || "Hodback", ["beastcaller"], ["F", "Forged by Sela at the Boss Forge after five Wallwright kills"], W("F", null, "D", "The Boss Forge, phase 3 (release 1509)"), "Hodback: a stocky mason-beast Sela forges from Mortar Keystones; it is yours for good.", "Make it at the Boss Forge (Menu → Pack, or the table beside Sela). Call it from the stable and press Act [E] to mount.", "Forged at the Boss Forge.", ["mount", "hodback"], { does: "A forged mount: Trowel Smack, Lay Course, Mortar Lob and a Ramp Hop." });
+add("mounts", "mount:littleKeel", MOUNT_BEASTS.littleKeel?.name || "Little Keel", ["beastcaller"], ["F", "Forged by Sela at the Boss Forge after four Lodestar Keel kills"], W("F", null, "D", "The Boss Forge, phase 3 (release 1509)"), "Little Keel: a small walking citadel Sela forges from Lode Iron; it is yours for good.", "Make it at the Boss Forge (Menu → Pack, or the table beside Sela). Call it from the stable and press Act [E] to mount.", "Forged at the Boss Forge.", ["mount", "littleKeel"], { does: "A forged mount: it climbs a level, with Root Lash, Lodestone Tug, a small booster and Keel Drop." });
 add("mounts", "mount:triceratops", MOUNT_BEASTS.triceratops?.name || "Triceratops", ["beastcaller"], ["F", "Wild herds and captures; the Beast Hotel"], W("F", null, "D", "Herds, as today"), "Triceratops: catch one from a wild herd and ride it.", "Catch one from a herd; press Act [E] to mount.", "Caught from a wild herd.", ["mount", "triceratops"], { does: "A Good or Silly Triceratops to ride, with horn attacks of its own." });
 add("mounts", "companion:hatchling", "Triceratops hatchling", ["beastcaller"], ["b", "A rescue quest from the mother at the Beast Hotel"], W("b", "R1", "D", "From Infinite II: the mother comes to the Beast Hotel when the band opens, and her rescue runs as today"), "The hatchling: he fights beside you and grows as you do.", "He follows you once rescued; feed him by fighting. Choose his form when he has grown.", "Rescued from the pack for his mother at the Beast Hotel.", ["hatchling"], { does: "A companion who fights beside you and grows from baby to young to adult." });
 

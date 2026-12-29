@@ -41,11 +41,11 @@
 //   e.mimicTongueAim { x, y }, e.mimicTail ("tongue" | "tail": what a grab used), e.mimicReach (tiles: how far a grab's
 //   lash, or she, is from its middle), e.mimicFx (its pools: beams, debris, scars,
 //   copies, bolts, blasts, marks, bursts), e.mimicStalk (the Stalker form's act, the Stalker's art reads it).
-import { hashSeed } from "./random.js?v=r1503-f310c724dd69";
-import { THRALL_NEVER } from "./machine-thralls.js?v=r1503-f310c724dd69";
-import { STALKER } from "./stalker.js?v=r1503-f310c724dd69";
-import { MIMIC_ART, MIMIC_BODY, laySkeleton, headPt } from "./mimic-eye-body.js?v=r1503-f310c724dd69";
-import { sunFrame, sunPools, clearSunPools, sunPoseDefaults } from "./sun-titan.js?v=r1503-f310c724dd69"; // the Sun Titan form runs the Titan's own moves on its own pools
+import { hashSeed } from "./random.js?v=r1510-4d078b5a1f97";
+import { THRALL_NEVER } from "./machine-thralls.js?v=r1510-4d078b5a1f97";
+import { STALKER } from "./stalker.js?v=r1510-4d078b5a1f97";
+import { MIMIC_ART, MIMIC_BODY, laySkeleton, headPt } from "./mimic-eye-body.js?v=r1510-4d078b5a1f97";
+import { sunFrame, sunPools, clearSunPools, sunPoseDefaults } from "./sun-titan.js?v=r1510-4d078b5a1f97"; // the Sun Titan form runs the Titan's own moves on its own pools
 
 const TAU = Math.PI * 2;
 export const MIMIC_KIND = "mimicEye";
@@ -115,7 +115,7 @@ export const MIMIC = {
 // what it fights with in that form (ATTACK_MODULES ids, two or three of that beast's own); `size`: of that beast's own scale (a
 // copy a little smaller than the real thing); `extra`: pose fields its art needs set (the Triceratops's hostile coat). A row whose
 // `kind` the pack does not hold (a beast not merged yet), or whose moves are not all known, is never chosen (mimicFormsReady).
-// The Sun Titan's row (Tim, 2026-12-07): its Bite, Flame Lash and Pounce, run by sun-titan.js?v=r1503-f310c724dd69's own code on the Mimic Eye's own
+// The Sun Titan's row (Tim, 2026-12-07): its Bite, Flame Lash and Pounce, run by sun-titan.js?v=r1510-4d078b5a1f97's own code on the Mimic Eye's own
 // e.sunFx pools (sunFrame ticks them while it holds the form; cleared when it leaves it, dies or reloads), drawn by the Titan's art.
 export const MIMIC_FORMS = {
   // the Stalker is no pack creature (stalker.ts): `own`, its moves are the Mimic Eye's copies of the Stalker's (MIMIC_ATTACKS mimicPounce,
@@ -150,7 +150,7 @@ export const MIMIC_ATTACKS = {
   mimicLasers: { id: "mimicLasers", name: "Eye Lasers", range: [2, 14], cooldown: 15, windup: 1.1, active: 2.8, recover: .8, damage: 1, tags: ["ranged", "beam"], text: "Each eye fires a long beam and the two sweep round in opposite ways, crossing. Both sweeps are marked: find the gap, or roll through a beam." },
   mimicCombo: { id: "mimicCombo", name: "Kung Fu", range: [0, 2.6], cooldown: 7, windup: .6, active: 1.6, recover: .7, damage: 1, tags: ["melee", "combo"], text: "It stands and chops, punches and kicks, each blow's spot marked. Back away, or roll out to its side." },
   mimicTailWhip: { id: "mimicTailWhip", name: "Tail Whip", range: [0, 2.6], cooldown: 6.5, windup: .65, active: .45, recover: .6, damage: 1, tags: ["melee"], text: "It stands and spins, its tail whipping round the marked ring. Get out of the ring." },
-  mimicGrab: { id: "mimicGrab", name: "Snatch and Pummel", range: [.8, 4.6], cooldown: 12, windup: .75, active: 3.6, recover: .7, damage: 1.25, tags: ["grab", "melee"], text: "Its tongue or tail snaps out along the marked lane; caught, you are pulled in and pummelled. Struggle to cut it short." },
+  mimicGrab: { id: "mimicGrab", name: "Snatch and Pummel", range: [.8, 4.6], cooldown: 12, windup: .75, active: 3.6, recover: .7, damage: 1.25, tags: ["grab", "melee"], text: "Its tongue or tail snaps out along the marked lane; caught, you are pulled in and pummelled." },
   mimicUpheaval: { id: "mimicUpheaval", name: "Upheaval", range: [0, 12], cooldown: 24, windup: 1.1, active: 4.4, recover: .8, damage: 1, tags: ["ground"], text: "It stamps and the ground tears loose: floor and stone rise round you and smash together on the marked spot, three times. Keep moving." },
   // the Stalker form (STALKER.forms: its own warnings, reaches and blows)
   mimicPounce: { id: "mimicPounce", name: "Borrowed Pounce", range: [1.5, SK.cat.range + 1], cooldown: 4, windup: SK.cat.pounce.warn, active: SK.cat.pounce.time + .3, recover: .45, damage: SK.cat.pounce.damage, tags: ["melee", "leap", "form"], text: "As the Stalker's cat it crouches and pounces down the marked lane." },

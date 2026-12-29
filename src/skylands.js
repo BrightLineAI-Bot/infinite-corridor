@@ -27,8 +27,8 @@
 // stands at every stair's foot (SKY_DAIS): paid, it chooses the climb's mode and makes sure of a fight; unpaid, the climb rolls as
 // before, the sky gate included. A cleared Skyland runs again one Ascension up at the dais by its way out (RERUN). Runs begun from
 // now on are laid out as 3-5 linked islands (SKY_ISLES; arenas.ts generateSkyIslands), named `:v2` so older runs keep the arena.
-import { hashSeed, byHash } from "./random.js?v=r1503-f310c724dd69";
-import { angelPlan, angelLeadSpawn, angelOpen, ANGEL_ROSTER } from "./sky-angels.js?v=r1503-f310c724dd69"; // the Skylands' angels (Tim, 2026-12-26)
+import { hashSeed, byHash } from "./random.js?v=r1510-4d078b5a1f97";
+import { angelPlan, angelLeadSpawn, angelOpen, ANGEL_ROSTER } from "./sky-angels.js?v=r1510-4d078b5a1f97"; // the Skylands' angels (Tim, 2026-12-26)
 
 export const SKYLANDS = {
   version: 3, /* release 585: 2 = the stone skyway ascent; 587: 3 = floating discs */ macro: 8, chance: .65, minDepth: 14, maxTier: 20, hpPerTier: .6, damagePerTier: .25,
@@ -304,7 +304,7 @@ export const SKY_GRAND = {
     pearl: { name: "Pearl", stone: "#eef0f0", stoneDark: "#c5cbcf", cream: "#f8f5ec", gold: "#e1c46f", goldLight: "#f7e6a8", goldDark: "#9a7f2e", accent: "#4fa9ad", cloud: "#f7fbff", cloudShade: "#cddbe8", sky: "#73a7d6", skyDeep: "#558cc4", tint: "#e2f6ff14", light: "#f4f8ff" },
     vesper: { name: "Vesper", stone: "#ece2d8", stoneDark: "#c7b6a6", cream: "#f5ebe0", gold: "#c99a2e", goldLight: "#ecc867", goldDark: "#7c5a14", accent: "#8a6cc0", cloud: "#f6f4fb", cloudShade: "#d0c9e0", sky: "#7f9fd0", skyDeep: "#6380bd", tint: "#e0d2ff18", light: "#fbe9c8" },
   },
-  // tile kinds (landscape "skylands"): their Atlas colours are atlas-colors.js?v=r1503-f310c724dd69's; each look tints them (`lookTiles` below)
+  // tile kinds (landscape "skylands"): their Atlas colours are atlas-colors.js?v=r1510-4d078b5a1f97's; each look tints them (`lookTiles` below)
   kinds: { rim: "skyCloud", stone: "skyMarble", inlay: "skyInlay", stair: "skyStair", path: "skyPath", pool: "skyPool" },
 };
 export const SKY_LOOK_IDS = Object.keys(SKY_GRAND.looks);
@@ -484,6 +484,24 @@ export function skyVitals(role, save, stats = {}) {
   const maxHp = Math.max(30, Number(save?.maxHp) || 60), guard = Math.max(0, Number(stats.damageReduction) || 0); // defence pack: characterStats (reductionCurve) already holds it below DAMAGE_REDUCTION.cap; no second clamp (an import of stages.ts here reorders module start-up)
   return { hp: Math.round(perHit * B.hitsToKill + B.hpPerLevel * level), damage: Math.max(2, Math.round(maxHp * B.damageShare / (1 - guard))) };
 }
+// The Foundry Bailiffs' floor (Tim, 2026-12-28: "they're super weak, they die immediately... each one of them needs to be at least
+// as strong as one of the foundry bailiffs"): a fresh Skyland foe's health and blow are at least these shares of one Bailiff's
+// (game.ts bailiffReference: the Stalker's base vitals × bruisers.ts BRUISER_POWER, at the ring tiers of the stair the run was climbed
+// from), each angel's own SKY_ANGELS.vitals laid over the share; an echo's floor is not shared out among its round. The Ascension,
+// the pact and the annex multiply from there. Blows stay below a Bailiff's (`damage` < 1): rounds stand up to nine at once
+// (SKY_ISLES.maxFoes; cloud waves of six, five and three) where the Bailiffs come three and take turns.
+export const SKY_BAILIFF = Object.freeze({
+  winged: Object.freeze({ hp: 1.1, damage: .25 }),
+  keeper: Object.freeze({ hp: 1.5, damage: .3 }),
+  echo: Object.freeze({ hp: 1.25, damage: .35 }),
+});
+// The floor for `role` against reference `ref` ({ hp, damage }: one Bailiff), `mult` the kind's own ({ hp, damage }, SKY_ANGELS.vitals).
+export function skyBailiffFloor(role, ref, mult = null) {
+  const F = SKY_BAILIFF[role]; if (!F || !ref) return null;
+  return { hp: Math.round(F.hp * (Number(mult?.hp) || 1) * (Number(ref.hp) || 0)), damage: Math.round(F.damage * (Number(mult?.damage) || 1) * (Number(ref.damage) || 0)) };
+}
+// The stair run `id` was climbed from ({ rx, ry }; null if the id names none).
+export const skylandStairOf = (id) => { const m = /^skyland:.*:(-?\d+),(-?\d+):(?:m[a-z0-9]+(?::v\d+)?:)?t\d+:r\d+$/.exec(String(id || "")); return m ? { rx: Number(m[1]), ry: Number(m[2]) } : null; }; // (a release 571 run's id names no mode)
 export const skyRoleOf = (spawn) => spawn?.skyEcho ? "echo" : spawn?.boss ? "keeper" : "winged";
 export function skylandScale(tier) { return { hp: 1 + SKYLANDS.hpPerTier * tier, damage: 1 + SKYLANDS.damagePerTier * tier }; }
 // The spawns of wave `wave` (0-based) of run `id`, around `centre` on `open` tiles; the last wave is `bossKind`.

@@ -40,7 +40,7 @@
 //   e.crabSide (-1 the left claw, 1 the right: the claw a strike or a one-pincer grab uses), e.crabClaw (0 down .. 1 raised high),
 //   e.crabOpen (0 shut .. 1 wide), e.crabHeading { x, y } (where its eyes look), e.crabWalk (tiles walked: the gait), e.crabSlam (0 .. 1:
 //   a two-claw slam's swing down), e.crabFx (the pools; e.crabFx.fish: the fish's mode, place and height).
-import { hashSeed } from "./random.js?v=r1503-f310c724dd69";
+import { hashSeed } from "./random.js?v=r1510-4d078b5a1f97";
 // (It imports nothing else: the save code and the pack both import it, and the world's modules import those.)
 
 const TAU = Math.PI * 2;
@@ -148,8 +148,8 @@ export const CRAB_ATTACKS = {
   crabGrapple: { id: "crabGrapple", name: "Grapple Pincers", range: [2.5, 8], cooldown: 10, windup: 1, active: 4, recover: .6, damage: 1, tags: ["ground", "shock"], text: "It shoots one or two pincers into the ground on cables (where they land and the cable lines are marked), electrifies them and hauls itself along them. Keep off the cables, and out of its path." },
   crabSpout: { id: "crabSpout", name: "Water Spout", range: [2, 7.5], cooldown: 8, windup: .8, active: .9, recover: .6, damage: 1, tags: ["ranged", "water"], text: "It rears and jets water from its mouth along the marked lane; a spout bursts from the ground where the jet ends. Roll out of the lane." },
   crabScuttle: { id: "crabScuttle", name: "Crab-walk Dash", range: [1.5, 7], cooldown: 6.5, windup: .6, active: .7, recover: .5, damage: 1, tags: ["melee", "dash"], text: "It turns side-on and dashes sideways along the marked lane, its knife feet stabbing the ground. Get out of the lane." },
-  crabGrabOne: { id: "crabGrabOne", name: "One-Pincer Grab", range: [1.2, 3.3], cooldown: 11, windup: .8, active: 4.5, recover: .8, damage: 1, tags: ["grab", "melee"], text: "One claw reaches across the marked lane. Caught, you are held up and cut at, then tossed. Mash to slip free before the toss." },
-  crabGrabTwo: { id: "crabGrabTwo", name: "Two-Pincer Grab", range: [0, 1.9], cooldown: 12, windup: .75, active: 4.5, recover: .8, damage: 1, tags: ["grab", "melee"], text: "Close in, both claws open round the marked circle. Caught, you are cut at and slammed down twice. Mash to slip free before the slams." },
+  crabGrabOne: { id: "crabGrabOne", name: "One-Pincer Grab", range: [1.2, 3.3], cooldown: 11, windup: .8, active: 4.5, recover: .8, damage: 1, tags: ["grab", "melee"], text: "One claw reaches across the marked lane. Caught, you are held up and cut at, then tossed." },
+  crabGrabTwo: { id: "crabGrabTwo", name: "Two-Pincer Grab", range: [0, 1.9], cooldown: 12, windup: .75, active: 4.5, recover: .8, damage: 1, tags: ["grab", "melee"], text: "Close in, both claws open round the marked circle. Caught, you are cut at and slammed down twice." },
   crabRail: { id: "crabRail", name: "Pincer Rail", range: [1.5, 8], cooldown: 13, windup: 1.1, active: 12, recover: .7, damage: 1, tags: ["ground", "shock", "dash"], text: "It shoots its pincers out on cables, one or both, at any angle; pincer to pincer the cable becomes an electrified rail (marked) and it rides it fast, back and forth, bursting with lightning at each end (the ring and the bolts are marked). Keep off the rail and out of the marks." },
   crabSlam: { id: "crabSlam", name: "Ground Slam", range: [0, 2.6], cooldown: 7, windup: .85, active: .9, recover: .6, damage: .9, tags: ["melee", "ground"], text: "One or both claws rise and slam into the marked rings; a shockwave runs out from each. Roll out of the rings, and over the wave." },
   crabSpores: { id: "crabSpores", name: "Spore Mushrooms", range: [0, 99], cooldown: 999, windup: .75, recover: .1, damage: 1, scheduled: true, tags: ["ground", "spores"], text: "Captain Mushroom drops mushrooms on marked spots; they shake and puff spore clouds. Touching them, or standing in the clouds, hurts and paralyses." },

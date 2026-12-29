@@ -2,9 +2,9 @@
 // of its own that no fight reaches (kneeling for good, its windows dark, the bell down on its chain in the grass), and over it the
 // grove that has grown inside: vines climbing out of the door-mouth and up the nave, glowcaps at its foot, a green light in the door.
 // No allocation per frame: one pose record, reused; the vines' places are a fixed hash of their index.
-import { drawBelfry } from "./belfry-render.js?v=r1503-f310c724dd69";
-import { belfryPoseDefaults } from "./belfry-moves.js?v=r1503-f310c724dd69";
-import { BELFRY_GROVE } from "./belfry-grove-state.js?v=r1503-f310c724dd69";
+import { drawBelfry } from "./belfry-render.js?v=r1510-4d078b5a1f97";
+import { belfryPoseDefaults } from "./belfry-moves.js?v=r1510-4d078b5a1f97";
+import { BELFRY_GROVE } from "./belfry-grove-state.js?v=r1510-4d078b5a1f97";
 
 const HULK = { kind: "belfry", x: 0, y: 0, dead: true, ...belfryPoseDefaults() }; Object.assign(HULK, (({ vines, vine, leaf, cap, ...pose }) => pose)(BELFRY_GROVE.hulk));
 const fx = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };

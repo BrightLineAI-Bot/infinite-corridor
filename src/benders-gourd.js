@@ -37,6 +37,8 @@
 // separation (game.ts releasePhaseOverlap).
 // ECHO (a weapon Echo glyph): a mirror hand rises on the other side of each fist at the Echo's delay and share; the clap is followed
 // by an aftershock clap. The ward, parry and vortex ticks never echo. SHADOW CLONE: throws its own fist from where it stands.
+// MOVEMENT MASTERY: STATIC TIDE (gourd-static.ts; Tim, 2026-12-29): pops Soak and charge foes, her blows charge Soaked foes, a full
+// foe discharges through the Soaked foes near it; PASSIVE: CONDUIT (lattice-fields.ts TOOL_FORMS.conduit) leaves a lingering field.
 // PASSIVE: RIPTIDE COUNTER (lattice-fields.ts TOOL_FORMS["riptide-counter"]; nothing with another weapon): a perfect parry fills the
 // charge at once (the Tide Fist is ready, or the vortex if off cooldown) and Riptide lasts `riptide.counterMs` longer.
 //
@@ -44,15 +46,16 @@
 // game's clocks (GAME_CLOCKS: a pause shifts them). Saved: the ward, vortex, Riptide and Storm Hands clocks and Slipstream's clock
 // (RESUME_GAME_CLOCKS) and its stacks (playerRuntime.gourdSlip); the live water is dropped by a reload (a churning vortex goes
 // without a clap).
-import { homePass, registerFindObject } from "./relic-hunter.js?v=r1503-f310c724dd69"; // re-homing's pass-on (2026-12-21)
-import { unharmablePerson } from "./townsfolk.js?v=r1503-f310c724dd69"; // no non-hostile person can be harmed
-import { perfectLo, perfectHi } from "./glyphs.js?v=r1503-f310c724dd69";
-import { soakFoe, electrified, cloudWorn } from "./cloudfront.js?v=r1503-f310c724dd69"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
-import { relicStatusDuration } from "./relic-armor.js?v=r1503-f310c724dd69"; // the Timemaster's Garb: Soaked runs longer
-import { pulseGate, refillPulse } from "./sky-hammer.js?v=r1503-f310c724dd69"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
-import { hashSeed } from "./random.js?v=r1503-f310c724dd69";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1503-f310c724dd69"; // where a find may stand (reachable ground)
-import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.js?v=r1503-f310c724dd69";
+import { homePass, registerFindObject } from "./relic-hunter.js?v=r1510-4d078b5a1f97"; // re-homing's pass-on (2026-12-21)
+import { unharmablePerson } from "./townsfolk.js?v=r1510-4d078b5a1f97"; // no non-hostile person can be harmed
+import { perfectLo, perfectHi } from "./glyphs.js?v=r1510-4d078b5a1f97";
+import { soakFoe, electrified, cloudWorn } from "./cloudfront.js?v=r1510-4d078b5a1f97"; // Soaked is the Cloudfront's status, reused; Storm Hands reads its Electrified
+import { relicStatusDuration } from "./relic-armor.js?v=r1510-4d078b5a1f97"; // the Timemaster's Garb: Soaked runs longer
+import { pulseGate, refillPulse } from "./sky-hammer.js?v=r1510-4d078b5a1f97"; // vortex ticks pass glyphs and on-hit Echoes only through the pulse gate
+import { hashSeed } from "./random.js?v=r1510-4d078b5a1f97";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1510-4d078b5a1f97"; // where a find may stand (reachable ground)
+import { BENDERS_GOURD_ITEM, isBendersGourd, ensureBendersGourd } from "./items.js?v=r1510-4d078b5a1f97";
+import { tickStatic, clearStatic } from "./gourd-static.js?v=r1510-4d078b5a1f97"; // Static Tide (Movement Mastery's affinity) and Conduit: their marks, fields and arcs
 export { isBendersGourd, ensureBendersGourd };
 
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
@@ -184,6 +187,7 @@ export function clearGourd(game) {
   for (const f of K.splashes) f.life = 0; for (const p of K.pools) p.on = false;
   dropPress(K.press); dropVortex(K.vortex); K.clap.life = 0; K.tide.life = 0; K.owed = 0; K.cue = 0;
   for (let i = 0; i < K.slip.inside.length; i++) K.slip.inside[i] = null;
+  clearStatic(game);
 }
 export const liveRipples = (game) => { let n = 0; for (const r of game.gourd?.ripples || []) if (r.on) n++; return n; };
 export const liveExtras = (game, kind = null) => { let n = 0; for (const r of game.gourd?.extras || []) if (r.on && (!kind || r.kind === kind)) n++; return n; };
@@ -508,6 +512,7 @@ export function tickGourd(game, dt, now, input = null) {
   for (const r of K.extras) if (r.on) tickRipple(game, r, dt, now);
   for (const q of K.pools) { if (!q.on) continue; q.left -= dt; if (q.left <= 0) { q.on = false; continue; } for (const e of game.enemies || []) if (hittable(e) && within(e, q.x, q.y, G.crash.pool.radius)) soakFoe(e, now, G.crash.pool.soak, relicStatusDuration(game.save)); }
   tickSlip(game, dt, now);
+  tickStatic(game, dt, now); // Static Tide: full Soaked foes discharge; Conduit's fields
 }
 
 // ---------------------------------------------------------------- the parry (spell-aegis.ts parryBlow, game.ts update)

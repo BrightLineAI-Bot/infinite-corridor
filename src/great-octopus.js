@@ -18,7 +18,7 @@
 // This module is the data, the power, the pairing table and the save record: pure (it imports random.ts only). The runtime is
 // octopus-moves.ts, the game hooks octopus-hooks.ts, the shared rig octopus-rig.ts, the art octopus-render.ts and
 // close-view-beast-octopus.ts.
-import { hashSeed } from "./random.js?v=r1503-f310c724dd69";
+import { hashSeed } from "./random.js?v=r1510-4d078b5a1f97";
 
 export const OCTO_KIND = "greatOctopus";
 export const OCTO_NAME = "The Aeromantle";
@@ -103,7 +103,7 @@ const L = "land", S = "sea", A = "sky";
 export const OCTO_ATTACKS = Object.freeze({
   octoSweep: { id: "octoSweep", name: "Undertow Sweep", range: [0, 3.3], cooldown: 3.2, windup: .65, active: .35, recover: .5, damage: 0.7, media: [L, S], jumpable: true, tags: ["melee"], text: "Two arms coil back and sweep the marked arc low along the ground. Jump it, or roll out of it." },
   octoSlam: { id: "octoSlam", name: "Plated Hammer", range: [1.4, 4.6], cooldown: 5.2, windup: .9, active: .3, recover: .6, damage: 0.8, big: true, media: [L], tags: ["melee", "ground"], text: "A gold-plated arm rears high over the marked circle; the circle follows you, then holds. Get out before it falls." },
-  octoGrab: { id: "octoGrab", name: "Eightfold Embrace", range: [1.4, 4.8], cooldown: 14, windup: .9, active: 4.4, recover: .8, damage: 1, media: [L, S], tags: ["grab", "melee"], text: "Its front arm coils and lashes out along the marked lane to seize you, squeeze you and drag you to its beak. Roll out of the lane. Caught, struggle free." },
+  octoGrab: { id: "octoGrab", name: "Eightfold Embrace", range: [1.4, 4.8], cooldown: 14, windup: .9, active: 4.4, recover: .8, damage: 1, media: [L, S], tags: ["grab", "melee"], text: "Its front arm coils and lashes out along the marked lane to seize you, squeeze you and drag you to its beak. Roll out of the lane." },
   octoInk: { id: "octoInk", name: "Ink Bloom", range: [0, 7], cooldown: 13, windup: .75, active: .3, recover: .5, damage: 1, media: [L, S], tags: ["ranged", "ground"], text: "Its siphon turns on you; the ring where the ink will bloom is marked. Inside the cloud you are blinded and stung. Leave it." },
   octoBite: { id: "octoBite", name: "Beak Rend", range: [0, 2.3], cooldown: 4.2, windup: .75, active: .25, recover: .55, damage: 0.76, big: true, media: [L, S], tags: ["melee"], text: "It rears up on its arms to bare its beak and bites the marked arc before it. Step aside or behind." },
   octoPulse: { id: "octoPulse", name: "Array Pulse", range: [0, 5], cooldown: 12, windup: 1, active: 1.6, recover: .6, damage: 0.5, media: [L], jumpable: true, tags: ["ground"], text: "Its plated arms press the ground and their sucker plates glow; rings of force run out from them one after another. Jump or roll through each ring." },

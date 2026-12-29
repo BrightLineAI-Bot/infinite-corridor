@@ -7,7 +7,7 @@
 // borders wavered by noise. Each cell rolls one number u in [0, 1) on its own hash; each version of this table gives a realm to a
 // further band of u (`bands`), always carved out of what was still `ordinary`, so a cell keeps its realm in every later version.
 // Only sections first seen with a version hold a realm (the atlas pins `farVersion`); ground seen before keeps none. Pure.
-import { hashSeed, byHash } from "./random.js?v=r1503-f310c724dd69";
+import { hashSeed, byHash } from "./random.js?v=r1510-4d078b5a1f97";
 
 export const FAR_REALMS = {
   version: 7, start: 1000, // 7 (2026-12-28): the Hourward, the Gnomon's worshippers (FAR_CIVS.dial)

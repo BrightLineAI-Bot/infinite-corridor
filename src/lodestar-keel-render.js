@@ -17,7 +17,7 @@
 // (drawKeelFlyer), and the Undercroft over the whole view while she is inside it (drawKeelInside, both views). Lodestone's pulls (its Echo)
 // too (drawLodestone). Drawing only; nothing here feeds back into the game. Scratch records only: no allocation per frame (colour strings
 // precomputed, fixed tables).
-import { KEEL, LODESTONE, isKeel, isKeelFlyer } from "./lodestar-keel.js?v=r1503-f310c724dd69";
+import { KEEL, LODESTONE, isKeel, isKeelFlyer } from "./lodestar-keel.js?v=r1510-4d078b5a1f97";
 
 const TAU = Math.PI * 2;
 // An original palette: basalt strata, bronze girdle, gunmetal legs with hazard bands, pale citadel stone and cyan glass, amber underworks.
@@ -484,9 +484,9 @@ export function drawKeelInside(ctx, g, w, h, now) {
   // the cut: a hot slash across her
   if (cut > 0) { const a = (slashN * 1.3) % Math.PI - Math.PI / 2, L2 = hs * (.9 + .4 * (1 - cut)), mx = bx, my = by - hs * .5; ctx.strokeStyle = ramp(HOT_A, cut); ctx.lineWidth = hs * .07 * cut + 1; ctx.beginPath(); ctx.moveTo(mx - Math.cos(a) * L2, my - Math.sin(a) * L2); ctx.lineTo(mx + Math.cos(a) * L2, my + Math.sin(a) * L2); ctx.stroke();
     ctx.strokeStyle = ramp(WHITE_A, cut); ctx.lineWidth = Math.max(1, hs * .02); ctx.stroke(); ctx.fillStyle = ramp(HOT_A, .25 * cut); ctx.fillRect(0, 0, w, h); }
-  // the prompt and the time left
-  const left = clamp01(1 - (Number(e.keelRun?.insideT) || 0) / KEEL.inside.max), pulse = .75 + .25 * Math.sin(t * 8);
-  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = font(u * .062); ctx.fillStyle = "#000"; ctx.fillText("DODGE TO BREAK OUT", cx + 2, h * .36 + 2); ctx.fillStyle = ramp(WHITE_A, pulse); ctx.fillText("DODGE TO BREAK OUT", cx, h * .36);
+  // its name and the time left (no break-out prompt: Tim, 2026-12-28, "we don't need prompts for struggling")
+  const left = clamp01(1 - (Number(e.keelRun?.insideT) || 0) / KEEL.inside.max);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.font = font(u * .034, false); ctx.fillStyle = A.chamberHot; ctx.fillText("INSIDE THE LODESTAR KEEL", cx, h * .31);
   ctx.fillStyle = DARK_A[8]; ctx.fillRect(cx - u * .3, h * .4, u * .6, Math.max(4, u * .014)); ctx.fillStyle = A.chamberHot; ctx.fillRect(cx - u * .3, h * .4, u * .6 * left, Math.max(4, u * .014));
   ctx.restore(); return true;

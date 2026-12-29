@@ -10,11 +10,16 @@
 //   smite    the Ascetic's Headdress. In Smite mode each pop lays `share` of its damage again as Smite on its foe; a foe a pop fells
 //            hands `inherit` of its Smite to the nearest foe within `reach`; in either mode a dodge whose pops land fills the
 //            Viscera gauge by `gauge` (once every `gaugeGapMs`). ascetic-headdress.ts smiteFeed, smiteHandOn, gaugeFeed.
+//   static   the Bender's Gourd (Tim, 2026-12-29: Static Tide): foes a pop strikes are Soaked (the Cloudfront's status) and build static
+//            charge, as do her water blows on Soaked foes; a full foe discharges, arcing through the Soaked foes near it (gourd-static.ts).
+//            With the Cloudfront worn too the dodge still leaves Storm's puddle.
 //   storm    the Cloudfront: foes a pop strikes are Soaked `soak` s; a dodge leaves a storm puddle that conducts bolts (cloudfront.ts stormPuddle).
 //   hunt     the Greatbow: a marked foe a pop strikes bleeds (the Rain of Arrows' bleed); an unmarked one near a marked foe is marked (greatbow.ts greatbowPopFeed).
 //   blood    the Trephining Blade: Searing Bleed on the foe, spread to the nearest foe not bleeding (trephining-blade.ts bladePopBleed).
 //   lava     the Verge Cleaver: a molten splash (the game's burn) and a ring of burning ground (pyromancer.ts lavaRing), Fire Lord's fire.
 //   moon     Moon Phase: moon blades from the pop (moonbeam.ts moonBlades, its daggers) and its stance's pull, building Encumbered.
+//            Each pop also lays moonlit stacks (moonfall.ts moonlitPop, MOONFALL.stacks.pop) for the Moonfall; in the rapier form the
+//            once-a-dodge feed releases homing spirals instead of moon blades (moonbeam.ts moonPopFeed, MOONFALL.spirals).
 //   star     the Sky Crash ("the hammer builds should not add cripple... it makes all these light spheres"): its light spears rise
 //            from the pop (sky-hammer.ts raiseSpears via game.ts masterySpears). Hammerfall (the tool) has no affinity.
 //   herald   the Cinder Pike (Tim, 2026-12-28: "a heavenly herald"): dodges fly over gaps with spears of light, the charge arms a double
@@ -47,23 +52,25 @@
 // State: Movement Mastery's per-foe gap lives in a WeakMap (never on the foe, never saved: a resume lets one feed through early);
 // its two clocks (masteryGaugeAt, masteryBurstAt) and God Hand's are player clocks (game.ts PLAYER_CLOCKS / RESUME_PLAYER_CLOCKS: paused with the game, saved as
 // time remaining). The affinity is worked out once a frame into a fixed record. Nothing is allocated a frame.
-import { latticePassives } from "./transit-lattice.js?v=r1503-f310c724dd69";
-import { asceticWorn, smiteFeed, smiteHandOn, gaugeFeed } from "./ascetic-headdress.js?v=r1503-f310c724dd69";
-import { cloudWorn, soakFoe, stormPuddle, CLOUDFRONT } from "./cloudfront.js?v=r1503-f310c724dd69";
-import { crippleStrength, crippleStacks } from "./cripple.js?v=r1503-f310c724dd69";
-import { artAnchored } from "./weapon-arts.js?v=r1503-f310c724dd69";
-import { staggerClass } from "./monster-pack.js?v=r1503-f310c724dd69";
-import { relicStatusDuration } from "./relic-armor.js?v=r1503-f310c724dd69";
-import { greatbowPopFeed } from "./greatbow.js?v=r1503-f310c724dd69"; // Hunt: the Hunter's Mark and the Rain's bleed
-import { bladePopBleed } from "./trephining-blade.js?v=r1503-f310c724dd69"; // Blood: Searing Bleed
-import { lavaRing } from "./pyromancer.js?v=r1503-f310c724dd69"; // Lava: the Verge Cleaver's burning ground
-import { moonBlades } from "./moonbeam.js?v=r1503-f310c724dd69"; // Moon: Moon Phase's light daggers
-import { fireRigPulse } from "./sentinel-rig.js?v=r1503-f310c724dd69"; // Cannon: the Sentinel Rig's cannon
-import { hawkPopDive } from "./night-hawk.js?v=r1503-f310c724dd69"; // Night Hawk's blackbirds
-import { clampLandHit } from "./skull-clamp.js?v=r1503-f310c724dd69"; // Refrain: the Skull Clamp's Litany
-import { rampartPopBallast } from "./rampart-staff.js?v=r1503-f310c724dd69"; // Ballast: the Rampart Staff
-import { QUANDRIX } from "./quandrix-staff.js?v=r1503-f310c724dd69"; // Pull: the great hands' numbers (the text only; the hands are made through game.ts masteryHand)
-import { HERALD } from "./herald.js?v=r1503-f310c724dd69"; // Herald: the Cinder Pike's flight, spears and feathers
+import { latticePassives } from "./transit-lattice.js?v=r1510-4d078b5a1f97";
+import { asceticWorn, smiteFeed, smiteHandOn, gaugeFeed } from "./ascetic-headdress.js?v=r1510-4d078b5a1f97";
+import { cloudWorn, soakFoe, stormPuddle, CLOUDFRONT } from "./cloudfront.js?v=r1510-4d078b5a1f97";
+import { crippleStrength, crippleStacks } from "./cripple.js?v=r1510-4d078b5a1f97";
+import { artAnchored } from "./weapon-arts.js?v=r1510-4d078b5a1f97";
+import { staggerClass } from "./monster-pack.js?v=r1510-4d078b5a1f97";
+import { relicStatusDuration } from "./relic-armor.js?v=r1510-4d078b5a1f97";
+import { greatbowPopFeed } from "./greatbow.js?v=r1510-4d078b5a1f97"; // Hunt: the Hunter's Mark and the Rain's bleed
+import { bladePopBleed } from "./trephining-blade.js?v=r1510-4d078b5a1f97"; // Blood: Searing Bleed
+import { lavaRing } from "./pyromancer.js?v=r1510-4d078b5a1f97"; // Lava: the Verge Cleaver's burning ground
+import { moonPopFeed } from "./moonbeam.js?v=r1510-4d078b5a1f97"; // Moon: Moon Phase's light daggers (great form) or homing spirals (rapier; Moonfall, 2026-12-28)
+import { moonlitPop } from "./moonfall.js?v=r1510-4d078b5a1f97"; // Moon: the pop lays moonlit stacks (Moonfall, 2026-12-28)
+import { fireRigPulse } from "./sentinel-rig.js?v=r1510-4d078b5a1f97"; // Cannon: the Sentinel Rig's cannon
+import { hawkPopDive } from "./night-hawk.js?v=r1510-4d078b5a1f97"; // Night Hawk's blackbirds
+import { clampLandHit } from "./skull-clamp.js?v=r1510-4d078b5a1f97"; // Refrain: the Skull Clamp's Litany
+import { rampartPopBallast } from "./rampart-staff.js?v=r1510-4d078b5a1f97"; // Ballast: the Rampart Staff
+import { QUANDRIX } from "./quandrix-staff.js?v=r1510-4d078b5a1f97"; // Pull: the great hands' numbers (the text only; the hands are made through game.ts masteryHand)
+import { HERALD } from "./herald.js?v=r1510-4d078b5a1f97"; // Herald: the Cinder Pike's flight, spears and feathers
+import { GOURD_STATIC, staticPop } from "./gourd-static.js?v=r1510-4d078b5a1f97"; // Static Tide: the Bender's Gourd's Soak, charge and discharge
 const CLAMP_POP = Object.freeze({ masteryPop: true }); // the Clamp's source for a pop's delivery (no melee, no shot: never God Hand, never the bow's mark bonus)
 
 export const MOVEMENT_MASTERY = Object.freeze({
@@ -71,14 +78,14 @@ export const MOVEMENT_MASTERY = Object.freeze({
   // The affinities in the order they are tried: the first whose rule the build meets is its affinity. The Headdress and the
   // Cloudfront (a weapon-slot and a tool-slot form that change how she fights) come first; then the weapons with a mechanic of
   // their own; then the Cripple kit; the magic pull last (a staff, or Focus highest).
-  order: Object.freeze(["smite", "storm", "refrain", "hunt", "blood", "lava", "moon", "star", "herald", "cannon", "hawk", "ballast", "cripple", "pull"]),
-  names: Object.freeze({ smite: "Smite", storm: "Storm", hunt: "Hunt", blood: "Blood", lava: "Lava", moon: "Moon", star: "Starlight", herald: "Herald", cannon: "Cannon", hawk: "Night Hawk", refrain: "Refrain", ballast: "Ballast", cripple: "Cripple", pull: "Pull", none: "none" }),
+  order: Object.freeze(["smite", "static", "storm", "refrain", "hunt", "blood", "lava", "moon", "star", "herald", "cannon", "hawk", "ballast", "cripple", "pull"]),
+  names: Object.freeze({ smite: "Smite", static: GOURD_STATIC.name, storm: "Storm", hunt: "Hunt", blood: "Blood", lava: "Lava", moon: "Moon", star: "Starlight", herald: "Herald", cannon: "Cannon", hawk: "Night Hawk", refrain: "Refrain", ballast: "Ballast", cripple: "Cripple", pull: "Pull", none: "none" }),
   // The Arcanum's line for each (menu-arcanum.ts, the Wayfarer page's dials).
-  notes: Object.freeze({ smite: "your pops lay Smite, hand it on from the fallen and fill the Viscera gauge", storm: "your pops Soak foes for your bolts and leave storm puddles",
+  notes: Object.freeze({ smite: "your pops lay Smite, hand it on from the fallen and fill the Viscera gauge", static: "your pops Soak foes and build static charge, as your water does on Soaked foes; a full foe discharges through the Soaked foes near it", storm: "your pops Soak foes for your bolts and leave storm puddles",
     hunt: "your pops spread the Hunter's Mark and make marked foes bleed", blood: "your pops lay Searing Bleed and spread it", lava: "your pops leave rings of burning ground",
-    moon: "your pops throw moon blades and draw foes in", star: "your pops raise the Sky Crash's light spears", herald: "your dodges fly, with spears of light; your pops loose feathers of light and feed your planted spears", cannon: "your pops fire the Rig's cannon", hawk: "your pops send Night Hawk's blackbirds", refrain: "your pops carry the Skull Clamp's refrains to every foe they strike", ballast: "your dodges build the Rampart Staff's Ballast",
+    moon: "your pops lay moonlit stacks, draw foes in and release homing spirals (moon blades in the great form)", star: "your pops raise the Sky Crash's light spears", herald: "your dodges fly, with spears of light; your pops loose feathers of light and feed your planted spears", cannon: "your pops fire the Rig's cannon", hawk: "your pops send Night Hawk's blackbirds", refrain: "your pops carry the Skull Clamp's refrains to every foe they strike", ballast: "your dodges build the Rampart Staff's Ballast",
     cripple: "your pops lay Cripple", pull: "your pops draw foes in and build Encumbered; with the Quandrix Staff they raise great hands your hold slams home",
-    none: "no affinity: your weapon or tool has none to feed (the Headdress, the Cloudfront, the Greatbow, the Trephining Blade, the Verge Cleaver, Moon Phase, the Sky Crash, the Cinder Pike, the Sentinel Rig, the Fourfold Daggers with Night Hawk, the Skull Clamp, the Rampart Staff, a Cripple kit or the Quandrix Staff have)" }),
+    none: "no affinity: your weapon or tool has none to feed (the Headdress, the Bender's Gourd, the Cloudfront, the Greatbow, the Trephining Blade, the Verge Cleaver, Moon Phase, the Sky Crash, the Cinder Pike, the Sentinel Rig, the Fourfold Daggers with Night Hawk, the Skull Clamp, the Rampart Staff, a Cripple kit or the Quandrix Staff have)" }),
   perFoeGapMs: 200, // a foe takes the per-foe feeds (Soaked, a mark or bleed, Cripple, a pull) at most this often
   burstGapMs: 1000, // the once-a-dodge feeds (a puddle, spears, a lava ring, moon blades, a cannon pulse, blackbirds) at most this often, unless the affinity sets its own `gapMs`
   smite: Object.freeze({ share: .6, inherit: .6, reach: 3, gauge: .025, gaugeGapMs: 600 }),
@@ -116,6 +123,7 @@ export const MOVEMENT_MASTERY = Object.freeze({
   // highest of Might, Finesse and Focus. Hammerfall and the Sky Crash never take Cripple (Tim, 2026-12-27), and no stat alone does.
   rules: Object.freeze({
     smite: Object.freeze({ headdress: true }),
+    static: Object.freeze({ primary: Object.freeze(["primary-benders-gourd"]), primaryNames: Object.freeze(["Bender's Gourd"]) }),
     storm: Object.freeze({ cloudfront: true }),
     refrain: Object.freeze({ secondary: Object.freeze(["secondary-skull-clamp"]) }),
     hunt: Object.freeze({ primary: Object.freeze(["primary-greatbow"]), primaryNames: Object.freeze(["Greatbow"]) }),
@@ -135,7 +143,7 @@ export const GOD_HAND = Object.freeze({ id: "god-hand", key: "field:god-hand", n
 const pct = (v) => Math.round(v * 100);
 export const MASTERY_TEXT = Object.freeze({
   get mastery() { const M = MOVEMENT_MASTERY, S = M.smite, C = M.cripple, P = M.pull, QG = QUANDRIX.giant;
-    return `Your dodge pops feed your build's own damage; the first of these that fits your build applies. The Ascetic's Headdress (Smite): each pop lays ${pct(S.share)}% of its damage again as Smite, a foe a pop fells hands ${pct(S.inherit)}% of its Smite on, and a dodge whose pops land fills the Viscera gauge ${pct(S.gauge)}%. The Cloudfront (Storm): foes your pops strike are Soaked (your bolts strike them ${pct(CLOUDFRONT.soaked.damage - 1)}% harder and chain farther), and the dodge leaves a storm puddle that conducts your bolts. The Greatbow (Hunt): pops spread the Hunter's Mark to foes near a marked one, and marked foes they strike bleed. The Trephining Blade (Blood): pops lay Searing Bleed and spread it to the next foe. The Verge Cleaver (Lava): pops splash foes molten and leave a ring of burning ground. Moon Phase (Moon): pops throw ${M.moon.count} moon blades and draw foes in. The Sky Crash (Starlight): pops raise ${M.star.count} of its light spears. The Cinder Pike (Herald): your dodges become flying dashes over gaps and chasms, with ${HERALD.dash.count} spears of light flying beside you at your foe; the pike's charge arms two rows of spears that fly one after another as a double volley, planting more of them in the ground the longer you charge (all of them at a perfect release; at least two), where they pulse, and Forestroke arms it full; dash while it is armed or charging and the volley flies with you, loosed with a thrust of the pike as you land; your pops loose ${HERALD.feathers.count} great feathers of light that burst into smaller ones, and make planted spears pulse again. The Sentinel Rig (Cannon): pops fire its cannon at a struck foe. The Fourfold Daggers with Night Hawk: pops send ${M.hawk.birds} blackbirds diving. A Cripple kit (the Driver's Whip, the Plague Mines, Cripple Vortex or Kneecapper): each pop lays ${C.stacks} Cripple, up to ${C.max}. The Skull Clamp (Refrain): your pops carry its refrains to every foe they strike. The Rampart Staff (Ballast): your dodges build Ballast. The Quandrix Staff, or Focus your highest stat (Pull): pops draw foes ${P.tiles} tiles in and build Encumbered; with the staff in hand a dodge whose pops strike raises a great Mage Hand (up to ${QG.max}, even against one foe), and every pop grows them all, as does time; the hands creep toward your target, and holding the staff's charge (any staff) brings them all in to slam it as one, or each collapses on its own after ${QG.life} s. With Mage's Hand set too each great hand draws foes in and Encumbered stacks twice.`; },
+    return `Your dodge pops feed your build's own damage; the first of these that fits your build applies. The Ascetic's Headdress (Smite): each pop lays ${pct(S.share)}% of its damage again as Smite, a foe a pop fells hands ${pct(S.inherit)}% of its Smite on, and a dodge whose pops land fills the Viscera gauge ${pct(S.gauge)}%. The Bender's Gourd (${GOURD_STATIC.name}): foes your pops strike are Soaked and build static charge, as does your water striking Soaked foes; a full foe discharges, a static pulse that arcs to up to ${GOURD_STATIC.discharge.arcs} Soaked foes near it and dries every foe it strikes (Soak them again to charge them again). The Cloudfront (Storm): foes your pops strike are Soaked (your bolts strike them ${pct(CLOUDFRONT.soaked.damage - 1)}% harder and chain farther), and the dodge leaves a storm puddle that conducts your bolts. The Greatbow (Hunt): pops spread the Hunter's Mark to foes near a marked one, and marked foes they strike bleed. The Trephining Blade (Blood): pops lay Searing Bleed and spread it to the next foe. The Verge Cleaver (Lava): pops splash foes molten and leave a ring of burning ground. Moon Phase (Moon): pops lay moonlit stacks and draw foes in; in the rapier form they release homing spirals, in the great form ${M.moon.count} moon blades. The Sky Crash (Starlight): pops raise ${M.star.count} of its light spears. The Cinder Pike (Herald): your dodges become flying dashes over gaps and chasms, with ${HERALD.dash.count} spears of light flying beside you at your foe; the pike's charge arms two rows of spears that fly one after another as a double volley, planting more of them in the ground the longer you charge (all of them at a perfect release; at least two), where they pulse, and Forestroke arms it full; dash while it is armed or charging and the volley flies with you, loosed with a thrust of the pike as you land; your pops loose ${HERALD.feathers.count} great feathers of light that burst into smaller ones, and make planted spears pulse again. The Sentinel Rig (Cannon): pops fire its cannon at a struck foe. The Fourfold Daggers with Night Hawk: pops send ${M.hawk.birds} blackbirds diving. A Cripple kit (the Driver's Whip, the Plague Mines, Cripple Vortex or Kneecapper): each pop lays ${C.stacks} Cripple, up to ${C.max}. The Skull Clamp (Refrain): your pops carry its refrains to every foe they strike. The Rampart Staff (Ballast): your dodges build Ballast. The Quandrix Staff, or Focus your highest stat (Pull): pops draw foes ${P.tiles} tiles in and build Encumbered; with the staff in hand a dodge whose pops strike raises a great Mage Hand (up to ${QG.max}, even against one foe), and every pop grows them all, as does time; the hands creep toward your target, and holding the staff's charge (any staff) brings them all in to slam it as one, or each collapses on its own after ${QG.life} s. With Mage's Hand set too each great hand draws foes in and Encumbered stacks twice.`; },
   get godHand() { const F = GOD_HAND; return `With the Iron Fists, with any melee weapon while Shadow Boxing runs, or with the Nunchaku: a blow that lands fires all your dodge pops and dodge-pop Echoes as if you had dodged (at most once every ${F.gapMs / 1000} s, the same foe once every ${F.perFoeMs / 1000} s, within ${F.reach} tiles). It is no dodge: no movement and no guard, and the Echoes that change the dodge itself still wait for a real one.`; },
 });
 
@@ -180,12 +188,13 @@ export function masteryPopHit(game, e, amount, x, y, now, world = null) {
   if (e.dead || !(e.hp > 0)) return M.kind;
   const last = GAP.get(e); if (last !== undefined && now - last < T.perFoeGapMs && now >= last) return M.kind; GAP.set(e, now);
   switch (M.kind) {
+    case "static": staticPop(game, e, now); if (cloudWorn(game.save) && burstReady(game, now)) burstDone(game, now, T.storm.gapMs, !!stormPuddle(game, x, y, T.storm.puddle.radius, T.storm.puddle.life)); return "static"; // the Cloudfront worn too: Storm's puddle as well
     case "storm": soakFoe(e, now, T.storm.soak, relicStatusDuration(game.save)); if (burstReady(game, now, T.storm.gapMs) && cloudWorn(game.save)) burstDone(game, now, T.storm.gapMs, !!stormPuddle(game, x, y, T.storm.puddle.radius, T.storm.puddle.life)); return "storm";
     case "hunt": greatbowPopFeed(game, e, amount, T.hunt.spread, T.hunt.seconds, T.hunt.bleed); return "hunt";
     case "blood": bladePopBleed(game, e, amount, T.blood.share, T.blood.spread); return "blood";
     case "lava": { const L = T.lava, b = e.glyphBurn, dps = Math.max(1, Math.round(amount * L.burn)); e.glyphBurn = { until: Math.max(b?.until || 0, now + L.burnSecs * 1000), dps: Math.max(b?.dps || 0, dps), tick: b?.tick || 0 }; } // a molten splash (one small record a foe, the game's burn)
       if (burstReady(game, now, T.lava.gapMs)) burstDone(game, now, T.lava.gapMs, !!lavaRing(game, now, x, y, T.lava.radius)); return "lava";
-    case "moon": pullIn(game, e, amount, x, y, now, world, T.moon.pull); if (burstReady(game, now, T.moon.gapMs)) burstDone(game, now, T.moon.gapMs, moonBlades(game, x, y, T.moon.count, T.moon.share, now) > 0); return "moon";
+    case "moon": moonlitPop(game, e); pullIn(game, e, amount, x, y, now, world, T.moon.pull); if (burstReady(game, now, T.moon.gapMs)) burstDone(game, now, T.moon.gapMs, moonPopFeed(game, x, y, T.moon.count, T.moon.share, now) > 0); return "moon";
     case "star": if (burstReady(game, now, T.star.gapMs) && typeof game.masterySpears === "function") burstDone(game, now, T.star.gapMs, game.masterySpears(x, y, T.star.count, T.star.share, now) > 0); return "star";
     case "herald": if (burstReady(game, now) && typeof game.heraldPop === "function") burstDone(game, now, T.herald.gapMs, game.heraldPop(x, y, now) > 0); return "herald";
     case "cannon": if (burstReady(game, now, T.cannon.gapMs)) { const p = game.player, power = (Number(game.artPower?.(now)) || 0) * T.cannon.share; burstDone(game, now, T.cannon.gapMs, power > 0 && !!fireRigPulse(game, now, e.x + .5 - (p.x + .5), e.y + .45 - (p.y + .45), power)); } return "cannon";

@@ -19,12 +19,12 @@
 //   ironDecoy    Power-Down: it plays dead, its core light pulsing (the tell). Come close without hitting it and it reboots with a
 //                shockwave (marked a beat first); hit it first and it is startled, stunned.
 // A hit to its eye lenses while it drills under the ground brings it up stunned; any other hit up top sends it under again.
-import { hashSeed } from "./random.js?v=r1503-f310c724dd69";
-import { homeworldDistance, MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1503-f310c724dd69";
+import { hashSeed } from "./random.js?v=r1510-4d078b5a1f97";
+import { homeworldDistance, MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1510-4d078b5a1f97";
 import {
   IRON_KIND, registerCroc, crocKit, crocPools, crocHazard, crocBurst, crocFace, crocHeading, crocRadius, crocDmg, crocHit, crocLive, crocLurch, crocSetState, crocPose, crocFurrow,
   crocLaser, crocFrac, hyp, crocSpawns, crocGrabBegin, crocGrabRun, crocBiteStart, crocBiteRun, crocTailStart, crocTailRun, crocDisguiseStart, crocDisguiseRun,
-} from "./croc-burrow.js?v=r1503-f310c724dd69";
+} from "./croc-burrow.js?v=r1510-4d078b5a1f97";
 
 const TAU = Math.PI * 2;
 export { IRON_KIND };
@@ -75,7 +75,7 @@ export const IRON_ATTACKS = {
   ironLaser: { id: "ironLaser", name: "Laser Eyes", range: [2, 8], cooldown: 8, windup: .8, active: .9, recover: .5, damage: .85, from: "up", tags: ["ranged", "beam"], text: "Its eye lenses flare and a beam sweeps the marked wedge once. Get behind the sweep or out of reach." },
   ironRockets: { id: "ironRockets", name: "Rocket Salvo", range: [2.5, 9], cooldown: 10, windup: .5, active: 1.7, recover: .5, damage: .35, from: "up", tags: ["ranged", "blast"], text: "Its pods open and rockets fall on the marked spots round you. Get out of the rings." },
   ironHover: { id: "ironHover", name: "Thrust Hover", range: [1.5, 8], cooldown: 16, windup: .6, active: 7, recover: .6, damage: .22, from: "up", tags: ["air", "blast"], text: "Its tail folds down into a thruster and it lifts off, the ground under it marked and burning; it strafes with rockets and its laser, then lands on a marked ring. A charged hit while it hovers or lands brings it crashing down." },
-  ironClamp: { id: "ironClamp", name: "Hydraulic Clamp", range: [1, 2.5], cooldown: 12, windup: .75, active: 2.6, recover: .8, damage: 1, tags: ["grab", "melee"], text: "Its jaw shoots along the marked lane. Caught, it lifts you and presses its drill in. Mash to break free." },
+  ironClamp: { id: "ironClamp", name: "Hydraulic Clamp", range: [1, 2.5], cooldown: 12, windup: .75, active: 2.6, recover: .8, damage: 1, tags: ["grab", "melee"], text: "Its jaw shoots along the marked lane. Caught, it lifts you and presses its drill in." },
   ironDecoy: { id: "ironDecoy", name: "Power-Down", range: [3, 9], cooldown: 22, windup: .7, active: 10, recover: .6, damage: 1.1, from: "up", tags: ["blast", "ambush"], text: "It powers down and lies still, its core light pulsing. Walk up without hitting it and it reboots with a shockwave (marked a beat first). Hit it first." },
 };
 export const IRON_MOVES = ["ironBite", "ironTail", "ironDrill", "ironLaser", "ironRockets", "ironHover", "ironClamp", "ironDecoy"];

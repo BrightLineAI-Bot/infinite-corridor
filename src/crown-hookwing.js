@@ -18,7 +18,7 @@
 // The pose contract the art reads: e.hookPose (null | "circle" | "bank" | "dive" | "carry" | "drop" | "rakeWind" | "rake"), e.hookAir
 // (tiles off the ground it is drawn), e.hookHolding (it holds the Wayfarer), e.hookHeld (seconds held), e.hookMash (presses so far).
 // Every number is in HOOKWING and HOOKWING_ATTACKS; every choice is hashed from stable ids (no Math.random); nothing per frame.
-import { hashSeed } from "./random.js?v=r1503-f310c724dd69";
+import { hashSeed } from "./random.js?v=r1510-4d078b5a1f97";
 
 export const HOOKWING_KIND = "hookwing";
 export const HOOKWING = {
@@ -31,13 +31,13 @@ export const HOOKWING = {
   damage: { grab: .55, tick: .12, every: .5, drop: .65, free: 0 },
   rake: { length: 5, width: .55, time: .38 },
   text: {
-    grab: "A Hookwing's hooks close on your shoulders and the floor drops away! Struggle: attack, dodge or jump, again and again.",
+    grab: "A Hookwing's hooks close on your shoulders and the floor drops away!",
     free: "You tear free of the Hookwing's hooks and drop to the floor.",
     drop: "The Hookwing lets go, as if it forgot it carried anything.",
   },
 };
 export const HOOKWING_ATTACKS = {
-  hookGrab: { id: "hookGrab", name: "Hook and Carry", range: [1.5, 6.5], cooldown: 9, windup: .9, active: HOOKWING.dive.time + HOOKWING.hold.max + .3, recover: .8, damage: 1, los: true, tags: ["grab", "air"], text: "It banks over you and a lane is marked: it dives down it with its hooks open. Dodge through it or step off. Caught, you are carried off; attack, dodge or jump to break free. Your tool still works." },
+  hookGrab: { id: "hookGrab", name: "Hook and Carry", range: [1.5, 6.5], cooldown: 9, windup: .9, active: HOOKWING.dive.time + HOOKWING.hold.max + .3, recover: .8, damage: 1, los: true, tags: ["grab", "air"], text: "It banks over you and a lane is marked: it dives down it with its hooks open. Dodge through it or step off. Caught, you are carried off. Your tool still works." },
   hookRake: { id: "hookRake", name: "Raking Pass", range: [1, 5.5], cooldown: 4.5, windup: .75, active: HOOKWING.rake.time + .1, recover: .7, damage: .6, los: true, tags: ["air"], text: "It swings low down a marked lane, hooks trailing. Step off the lane." },
 };
 export const HOOKWING_MOVES = Object.keys(HOOKWING_ATTACKS);

@@ -16,13 +16,15 @@
 // (the Watcher's pattern: recorded in the save the first time, so ground seen before is never changed). Each cache opens to one
 // skin of its rarity the Wayfarer does not own yet, chosen by the seed and the cache's site; skins of types the Wayfarer does not
 // use still drop. Pure rules: no DOM, no GL.
-import { hashSeed } from './random.js?v=r1503-f310c724dd69';
-import { weaponKey, toolKey, primaryCarryKind } from './items.js?v=r1503-f310c724dd69';
-import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.js?v=r1503-f310c724dd69'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
-import { relicBodyLook } from './relic-armor-looks.js?v=r1503-f310c724dd69'; // the relic armour's looks (2026-12-24)
-import { skinOverAscetic } from './body-types.js?v=r1503-f310c724dd69'; import { HEAD_PIECES_STD } from './head-pieces.js?v=r1503-f310c724dd69'; // the body types' precedence (2026-12-27)
-import { BOSS_SKIN_IDS, BOSS_SKIN_LOOKS, BOSS_SKIN_SHADE_FROM, BOSS_SKIN_STD, bossKitName } from './boss-skin-looks.js?v=r1503-f310c724dd69'; // the boss armour skins' looks (2026-12-27)
-import { BOSS_HELMET_IDS, BOSS_HELMETS } from './boss-helmet-looks.js?v=r1503-f310c724dd69'; // the boss helmets (2026-12-27)
+import { hashSeed } from './random.js?v=r1510-4d078b5a1f97';
+import { weaponKey, toolKey, primaryCarryKind } from './items.js?v=r1510-4d078b5a1f97';
+import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.js?v=r1510-4d078b5a1f97'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
+import { relicBodyLook } from './relic-armor-looks.js?v=r1510-4d078b5a1f97'; // the relic armour's looks (2026-12-24)
+import { skinOverAscetic } from './body-types.js?v=r1510-4d078b5a1f97'; import { HEAD_PIECES_STD } from './head-pieces.js?v=r1510-4d078b5a1f97'; // the body types' precedence (2026-12-27)
+import { BOSS_SKIN_IDS, BOSS_SKIN_LOOKS, BOSS_SKIN_SHADE_FROM, BOSS_SKIN_STD, bossKitName } from './boss-skin-looks.js?v=r1510-4d078b5a1f97'; // the boss armour skins' looks (2026-12-27)
+import { BOSS_HELMET_IDS, BOSS_HELMETS } from './boss-helmet-looks.js?v=r1510-4d078b5a1f97'; // the boss helmets (2026-12-27)
+import { FORGE_SKIN_SHADE_FROM, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS } from './forge-skin-looks.js?v=r1510-4d078b5a1f97'; // the Boss Forge's armour skins (2026-12-29)
+export { FORGE_SKIN_SHADE_FROM, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS };
 
 // The fifteen weapon and tool types (items.ts weaponKey / toolKey), in the Wardrobe's order. `item`: a stand-in the game's own
 // lookups recognise (the Wardrobe's try-on uses it to show a skin on a type that is not equipped).
@@ -80,7 +82,7 @@ const CRYSTAL_STD = Object.freeze({
 });
 const crystalStd = (type) => cosmeticType(type)?.slot !== 'primary' ? null : type === 'cinder-pike' ? Object.freeze({ pike: CRYSTAL_STD.pike }) : type === 'quandrix-staff' ? Object.freeze({ staff: CRYSTAL_STD.staff }) : Object.freeze({ bar: CRYSTAL_STD.bar });
 // Wraithsteel (step 3): colour only in Standard View: a near-black bar; the pike and the staff blackened, the pike's point lit
-// with the seams' cold ghost-green (close-view-skins.js?v=r1503-f310c724dd69's Wraithsteel light, 0xaab7aa).
+// with the seams' cold ghost-green (close-view-skins.js?v=r1510-4d078b5a1f97's Wraithsteel light, 0xaab7aa).
 const WRAITH_STD = Object.freeze({
   bar: '#4a5462', // dark blue-grey iron, still clear of the body's dark coat
   pike: Object.freeze({ outline: '#07080a', shaft: '#2c3038', wrap: '#15181c', collar: '#4a5361', iron: '#3b434f', ember: '#aab7aa', glow: '#b9d6c4' }),
@@ -108,6 +110,38 @@ const GLASS_STD = Object.freeze({
 });
 export const COSMETIC_GLASS = Object.freeze(COSMETIC_TYPES.filter((t) => t.slot === 'primary').map((t) => Object.freeze({ id: `gnomon-glass:${t.id}`, name: `Gnomon Glass ${t.name}`, set: 'gnomonGlass', type: t.id, rarity: 'crafted', from: 'gnomon',
   close: Object.freeze({ palette: 'gnomonGlass', shape: null }), std: setStd(GLASS_STD, t.id) })));
+// Sunglass (the Boss Forge, phase 2, 2026-12-28): palette only, one for every weapon and tool type, made by Sela at the Boss Forge
+// from Gnomon Glass (boss-forge.ts FORGE_RECIPES 'sunglass:<type>', granted with grantSkin), never found in a cache (not in
+// COSMETICS) and not offered at the Wardrobe until made (wardrobe.ts lists one only once owned). Clear noon glass, where Gnomon
+// Glass is amber: near-white at the tip, pale straw at the grip, its facets leaning to sky blue or rose. Standard View: the bar in
+// pale sunlit glass, the pike and the staff in clear straw glass with a white point.
+const SUNGLASS_STD = Object.freeze({
+  bar: '#fff1c8',
+  pike: Object.freeze({ outline: '#3a3220', shaft: '#e6d9ad', wrap: '#7fa8c8', collar: '#d6c48c', iron: '#ffffff', ember: '#ffc35a', glow: '#ffe9a8' }),
+  staff: Object.freeze({ staff: '#e6d9ad', wrap: '#7fa8c8', metal: '#ffffff' }),
+});
+export const COSMETIC_FORGED = Object.freeze(COSMETIC_TYPES.map((t) => Object.freeze({ id: `sunglass:${t.id}`, name: `Sunglass ${t.name}`, set: 'sunglass', type: t.id, rarity: 'forged', from: 'gnomon',
+  close: Object.freeze({ palette: 'sunglass', shape: null }), std: setStd(SUNGLASS_STD, t.id) })));
+// The Boss Forge's art skins (phase 3, 2026-12-29): palette and accent only, made by Sela at the Boss Forge (boss-forge.ts FORGE_RECIPES,
+// granted with grantSkin), never found in a cache and listed in the Wardrobe only once made. Gilt (the Errata's Gilt Leaf): a weapon
+// skin for each weapon (the primary slot) in beaten leaf-gold over red bole, its light the existing gold emissive; and Gilt armour.
+// Mason's Hod armour (the Wallwright's Mortar Keystone): mortar-grey cloth, a brick-red accent and a trowel-steel lens. Lamplighter
+// armour (the Kitefather's Kite Silk): night-blue silk, a lamp-amber accent and lens. The armour skins keep the Wayfarer's own cut and
+// kit (close.kit ''): Close View recolours the cloth by its own light and shade (close.shade, forge-skin-looks.ts forgeSkinGlsl;
+// close-view-hero-gl.ts u_body FORGE_SKIN_SHADE_FROM..), Standard View draws the suit's rects in the look's colours (std.armour.suit,
+// renderer.js?v=r1510-4d078b5a1f97's suit drawing, as Callow's suit). No triangle is added in either view.
+const GILT_STD = Object.freeze({
+  bar: '#e8c25a',
+  pike: Object.freeze({ outline: '#3a1e10', shaft: '#b8862e', wrap: '#7a2a20', collar: '#d6a640', iron: '#fff0b8', ember: '#ffd25a', glow: '#ffe08a' }),
+  staff: Object.freeze({ staff: '#b8862e', wrap: '#7a2a20', metal: '#fff0b8' }),
+});
+export const COSMETIC_FORGED_ART = Object.freeze([
+  ...COSMETIC_TYPES.filter((t) => t.slot === 'primary').map((t) => Object.freeze({ id: `gilt:${t.id}`, name: `Gilt ${t.name}`, set: 'gilt', type: t.id, rarity: 'forged', from: 'errata',
+    close: Object.freeze({ palette: 'gilt', shape: null }), std: setStd(GILT_STD, t.id) })),
+  ...FORGE_ARMOUR_IDS.map((k, i) => { const L = FORGE_ARMOUR_LOOKS[k]; return Object.freeze({ id: L.id, name: L.name, set: L.set, type: 'armour', rarity: 'forged', from: L.from,
+    close: Object.freeze({ kit: '', shade: FORGE_SKIN_SHADE_FROM + i }), std: Object.freeze({ armour: Object.freeze({ suit: L.std }) }) }); }),
+]);
+export const forgedSkin = (id) => COSMETIC_FORGED.some((c) => c.id === id) || COSMETIC_FORGED_ART.some((c) => c.id === id);
 // Every skin: id, name, set, type, rarity, Close View recipe, Standard View look (null: unchanged there).
 export const COSMETICS = Object.freeze([
   ...COSMETIC_TYPES.map((t) => Object.freeze({ id: `crystalline:${t.id}`, name: `Crystalline ${t.name}`, set: 'crystalline', type: t.id, rarity: 'rare',
@@ -160,7 +194,7 @@ export const CALLOW_SUIT_LOOK = Object.freeze({
 // armour skin. Callow's kit's cut and faceted plate (no new triangles: close-view-player-forms.ts CLOSE_VIEW_LIKENESS_KIT recolours it)
 // in white porcelain, a thin red seam down the plate's ridge as the city's joins have; `close.shade` 5 (close-view-hero-gl.ts
 // likenessGlaze): the cloth glazed white over its own shading, a red seam in the joins, the hood white, the lenses dark.
-// `std.armour.suit`: the Standard View sprite (renderer.js?v=r1503-f310c724dd69's suit drawing) in the same porcelain.
+// `std.armour.suit`: the Standard View sprite (renderer.js?v=r1510-4d078b5a1f97's suit drawing) in the same porcelain.
 export const LIKENESS_SKIN = 'likeness:armour';
 export const LIKENESS_LOOK = Object.freeze({
   body: '#ece8e1', side: '#c9c2b8', band: '#f8f6f2', bandShade: '#d9d2c7', hood: '#e2ddd5', mask: '#fbfaf7', mark: '#9a1c28', eye: '#2a272c', boot: '#b9b1a6',
@@ -213,9 +247,9 @@ export const craftedSkin = (id) => COSMETIC_CRAFTED.some((c) => c.id === id) || 
 export const COSMETIC_HELMETS = Object.freeze(BOSS_HELMET_IDS.map((id) => { const H = BOSS_HELMETS[id]; return Object.freeze({ id: H.skin, name: H.name, set: id, type: 'head', rarity: 'crafted', from: H.from,
   ...(H.gate ? { gate: H.gate } : {}), ...(H.effect ? { effect: H.effect } : {}), close: Object.freeze({ head: H.kit }), std: Object.freeze({ head: H.std }) }); }));
 export const helmetSkin = (id) => COSMETIC_HELMETS.some((c) => c.id === id);
-const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS, ...COSMETIC_GLASS].map((c) => [c.id, c])));
+const SKIN_BY_ID = Object.freeze(Object.fromEntries([...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS, ...COSMETIC_GLASS, ...COSMETIC_FORGED, ...COSMETIC_FORGED_ART].map((c) => [c.id, c])));
 export const cosmetic = (id) => (typeof id === 'string' && Object.hasOwn(SKIN_BY_ID, id) ? SKIN_BY_ID[id] : null);
-export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS, ...COSMETIC_GLASS].filter((c) => c.type === type);
+export const skinsForType = (type) => [...COSMETICS, ...COSMETIC_GIFTS, ...COSMETIC_CRAFTED, ...COSMETIC_HEAD_PIECES, ...COSMETIC_HELMETS, ...COSMETIC_GLASS, ...COSMETIC_FORGED, ...COSMETIC_FORGED_ART].filter((c) => c.type === type);
 export const giftSkin = (id) => COSMETIC_GIFTS.some((c) => c.id === id);
 
 // The caches. `key`: the versioned hash namespace (a new placement rule takes a new version, never a change to this one);

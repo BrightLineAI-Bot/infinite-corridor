@@ -8,17 +8,17 @@
 // and re-exports AERIAL and RIFT_FLASH. This module never imports game.ts and holds no state: `riftAim`, `riftPress`,
 // `riftAimMark`, `riftFlashAt`, `_riftArm`, `_riftTarget`, `_riftAhead`, `castAction`, `aerialCasts`, `fall` and `glide` stay
 // on the Game. game.ts locals reach it as Game methods: armorBonus (armorGlyphBonus), tesseractHarm.
-import { relicSpellDuration } from "./relic-armor.js?v=r1503-f310c724dd69"; // relic armour (2026-12-24)
-import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1503-f310c724dd69"; // Mire Walk (Tim, 2026-12-12)
-import { ACTION_MOTION } from "./action-motion.js?v=r1503-f310c724dd69";
-import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, RIFT_AIM_SURFACE, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1503-f310c724dd69";
-import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1503-f310c724dd69";
-import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1503-f310c724dd69";
-import { closeViewAimYaw } from "./close-view.js?v=r1503-f310c724dd69";
-import { SHADOW_CLONE, CLONE_SURFACE } from "./late-spells.js?v=r1503-f310c724dd69";
-import { edgeArm } from "./hit-cast-passives.js?v=r1503-f310c724dd69";
-import { skillGlyphMods } from "./glyphs.js?v=r1503-f310c724dd69";
-import { tileLiftScale } from "./landscape.js?v=r1503-f310c724dd69";
+import { relicSpellDuration } from "./relic-armor.js?v=r1510-4d078b5a1f97"; // relic armour (2026-12-24)
+import { mireUnder, mirePress } from "./beast-passive-run.js?v=r1510-4d078b5a1f97"; // Mire Walk (Tim, 2026-12-12)
+import { ACTION_MOTION } from "./action-motion.js?v=r1510-4d078b5a1f97";
+import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, RIFT_AIM_SURFACE, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.js?v=r1510-4d078b5a1f97";
+import { APERTURE_SKILLS, skillRank } from "./items.js?v=r1510-4d078b5a1f97";
+import { CASTABLES, SLOT_ACTIONS, availableCastables, pairingMods, slotLabel, slotTool, slotted, toggleLantern } from "./spell-slots.js?v=r1510-4d078b5a1f97";
+import { closeViewAimYaw } from "./close-view.js?v=r1510-4d078b5a1f97";
+import { SHADOW_CLONE, CLONE_SURFACE } from "./late-spells.js?v=r1510-4d078b5a1f97";
+import { edgeArm } from "./hit-cast-passives.js?v=r1510-4d078b5a1f97";
+import { skillGlyphMods } from "./glyphs.js?v=r1510-4d078b5a1f97";
+import { tileLiftScale } from "./landscape.js?v=r1510-4d078b5a1f97";
 
 export const RIFT_FLASH = .6; // release 519: seconds an instant Rift Step lights its button
 // Aerial Step (moved from game.ts, where the fall code reads it): its two messages.
@@ -112,7 +112,8 @@ export function riftAimAhead(game) {
 // Everything else casts on the press, as before.
 export function pressSlot(game, slot, action, input, now = game.lastUpdateNow || 0, moving = false) {
   const t = slotTool(game.save, slot);
-  if (t?.item === "kiBlast" && input?.held?.(action) === true && game.kiChargePress?.(slot, action, now)) return false; // ki-blast.ts: the Ki Blast item held charges (let go: its tier, a tap the blast it always was)
+  if (t?.item === "kiBlast" && input?.held?.(action) === true && game.kiChargePress?.(slot, action, now)) return false;
+  if (t?.item === "hodMortar" && input?.held?.(action) === true && game.mortarChargePress?.(slot, action, now)) return false; // hod-mortar.ts: the Hod Mortar held packs its shell (let go: its tier, a tap the shell it always was) // ki-blast.ts: the Ki Blast item held charges (let go: its tier, a tap the blast it always was)
   const c = t ? null : slotted(game.save, slot);
   // AIM_LATCH (Tim, 2026-12-23): Rift Step's and Shadow Clone's aim mode in Close View. Its own button pressed again is the step or
   // the shadow sent to the crosshair; the other aim spell's button closes it first (and then does its own).

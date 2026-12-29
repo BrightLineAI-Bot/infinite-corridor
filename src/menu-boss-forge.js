@@ -2,11 +2,12 @@
 // Before the unlock the tab shows greyed out, and its page says only where it opens and how far she has been. After it: the
 // loaded-round picker, the worn trophy, then one card a boss material (count, kills, recipes grouped Cosmetic / Rounds / Trophy).
 // Every button changes the save through boss-forge.ts or tool-forms.ts and redraws the page.
-import { BOSS_FORGE, BOSS_TROPHIES, bossName, TROPHY_IDS, bossForgeOpen, bossForgeReach, bossKills, cardRecipes, costText, craftForge, forgeCardMaterials, forgeMissing, materialInfo, trophyOwned, wearTrophy, wornTrophy } from "./boss-forge.js?v=r1503-f310c724dd69";
-import { ROUND_KINDS, ROUND_KIND_IDS, loadedRound, setLoadedRound, specialRounds } from "./tool-forms.js?v=r1503-f310c724dd69";
-import { syncCharacterStats } from "./game.js?v=r1503-f310c724dd69";
-import { sectionHeadEl, menuTabs } from "./menu-shell.js?v=r1503-f310c724dd69";
-import { packTabBar } from "./menu-pack.js?v=r1503-f310c724dd69";
+import { BOSS_FORGE, BOSS_TROPHIES, COATINGS, ROUND_TEXT, bossName, TROPHY_IDS, bossForgeOpen, bossForgeReach, bossKills, bladeCoat, cardRecipes, costText, craftForge, forgeCardMaterials, forgeMissing, materialInfo, trophyOwned, trophyWords, wearTrophy, wornTrophy } from "./boss-forge.js?v=r1510-4d078b5a1f97";
+import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.js?v=r1510-4d078b5a1f97";
+import { ROUND_KINDS, ROUND_KIND_IDS, loadedRound, setLoadedRound, specialRounds } from "./tool-forms.js?v=r1510-4d078b5a1f97";
+import { syncCharacterStats } from "./game.js?v=r1510-4d078b5a1f97";
+import { sectionHeadEl, menuTabs } from "./menu-shell.js?v=r1510-4d078b5a1f97";
+import { packTabBar } from "./menu-pack.js?v=r1510-4d078b5a1f97";
 
 let uiButton, body, panel, game, pausePanel, save, persist, pauseForOverlay, resume;
 export function bindMenuBossForge(h) { ({ uiButton, body, panel, game, pausePanel, save, persist, pauseForOverlay, resume } = h); }
@@ -35,16 +36,22 @@ export function openBossForge(note = "") {
   const redraw = (r) => { game.message = r.message; persist(); openBossForge(r.message); };
   // the loaded round
   { const box = el("div", "item boss-forge-load"), pick = el("div", "build-choice"), L = loadedRound(save);
-    box.append(el("strong", "", "Loaded round"), el("small", "boss-forge-line", L ? `${ROUND_KINDS[L].name}: fired before any other round while they last.` : "Standard rounds: empowered first, then your belt, then cinder iron."));
+    box.append(el("strong", "", "Loaded round"), el("small", "boss-forge-line", L ? `${ROUND_KINDS[L].name}: fired before any other round while they last. ${ROUND_TEXT[L] || ""}` : "Standard rounds: empowered first, then your belt, then cinder iron."));
     const std = uiButton("Standard", () => redraw(setLoadedRound(save, null))); if (!L) std.setAttribute("aria-current", "true"); pick.append(std);
-    for (const k of ROUND_KIND_IDS) { const n = specialRounds(save, k), b = uiButton(`${ROUND_KINDS[k].glyph} ${ROUND_KINDS[k].name} ×${n}`, () => redraw(setLoadedRound(save, k))); if (L === k) b.setAttribute("aria-current", "true"); if (!n) { b.disabled = true; b.title = "None made yet"; } pick.append(b); }
+    for (const k of ROUND_KIND_IDS) { const n = specialRounds(save, k); if (!n && L !== k) continue; /* only the kinds she holds (nine in all) */ const b = uiButton(`${ROUND_KINDS[k].glyph} ${ROUND_KINDS[k].name} ×${n}`, () => redraw(setLoadedRound(save, k))); if (L === k) b.setAttribute("aria-current", "true"); pick.append(b); }
+    if (!ROUND_KIND_IDS.some((k) => specialRounds(save, k) > 0)) box.append(el("small", "boss-forge-line", "No special rounds made yet: each boss material's card below has its own."));
     box.append(pick); body.append(box); }
+  // the coating on her blade, and the Hod Mortar's shells
+  { const c = bladeCoat(save), box = el("div", "item boss-forge-coat");
+    box.append(el("strong", "", "Blade coating"), el("small", "boss-forge-line", c ? `${COATINGS[c.kind].name}: ${c.hits} melee hits left. ${COATINGS[c.kind].text} One at a time: a new one takes its place.` : "None. A coating lasts a number of your own melee hits; one at a time."));
+    if (mortarOwned(save)) box.append(el("small", "boss-forge-line", `${HOD_MORTAR.name}: ${mortarShells(save)} shells carried.`));
+    body.append(box); }
   // the worn trophy
   { const owned = TROPHY_IDS.filter((id) => trophyOwned(save, id)); if (owned.length) {
     const box = el("div", "item boss-forge-worn"), pick = el("div", "build-choice"), w = wornTrophy(save);
-    box.append(el("strong", "", "Trophy worn"), el("small", "boss-forge-line", w ? `${BOSS_TROPHIES[w].name}: +${BOSS_TROPHIES[w].add} ${BOSS_TROPHIES[w].stat}. One is worn at a time.` : "None. One is worn at a time."));
+    box.append(el("strong", "", "Trophy worn"), el("small", "boss-forge-line", w ? `${BOSS_TROPHIES[w].name}: ${trophyWords(BOSS_TROPHIES[w])}. One is worn at a time.` : "None. One is worn at a time."));
     const off = uiButton("None", () => wear(null)); if (!w) off.setAttribute("aria-current", "true"); pick.append(off);
-    for (const id of owned) { const T = BOSS_TROPHIES[id], b = uiButton(`${T.name} +${T.add} ${T.stat}`, () => wear(id)); if (w === id) b.setAttribute("aria-current", "true"); pick.append(b); }
+    for (const id of owned) { const T = BOSS_TROPHIES[id], b = uiButton(`${T.name} ${trophyWords(T)}`, () => wear(id)); if (w === id) b.setAttribute("aria-current", "true"); pick.append(b); }
     box.append(pick); body.append(box); } }
   // the material cards
   const mats = forgeCardMaterials(save);
@@ -64,10 +71,11 @@ function materialCard(k, redraw) {
     card.append(el("h4", "boss-forge-group", label));
     for (const r of rows) {
       const row = el("div", "boss-forge-recipe"), words = el("div", "boss-forge-words"), missing = r.owned ? [] : forgeMissing(save, r.id);
-      words.append(el("span", "boss-forge-name", r.group === "trophy" ? `${r.name} · +${r.add} ${r.stat}` : r.name),
+      words.append(el("span", "boss-forge-name", r.group === "trophy" ? `${r.name} · ${r.words}` : r.name),
         el("small", "boss-forge-cost", `${costText(r.cost)}${r.kills ? ` · after ${r.kills} ${bossName(k)} ${r.kills === 1 ? "kill" : "kills"}` : ""}`));
+      if (r.text) words.append(el("small", "boss-forge-line", r.text));
       if (!r.owned && missing.length) words.append(el("small", "boss-forge-missing", `Needs ${missing.join(", ")}`));
-      const b = r.owned ? uiButton(r.group === "trophy" ? "Made" : "Owned", () => {}) : uiButton("Make", () => redraw(craftForge(save, r.id)));
+      const b = r.owned ? uiButton(r.group === "cosmetic" ? "Owned" : "Made", () => {}) : uiButton("Make", () => redraw(craftForge(save, r.id)));
       if (r.owned || missing.length) b.disabled = true;
       row.append(words, b); card.append(row);
     }

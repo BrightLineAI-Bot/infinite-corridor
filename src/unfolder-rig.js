@@ -16,7 +16,7 @@
 // (UNFOLDER_MOTION.seam, wobble): light leaks between them. Between moves e.unfFl runs a flourish: it rearranges its own faces (a burst,
 // a carousel, a floating tower, a flat ring) and snaps back together. All of it is presentation, a function of the pose contract and `t`.
 // The Edge Roll tumbles the closed cube about its leading edge (e.unfRollA about the lane's sideways axis). Pure; one scratch pose.
-import { UNFOLDER, UNFOLDER_NETS, UNFOLDER_MOTION } from "./unfolder.js?v=r1503-f310c724dd69";
+import { UNFOLDER, UNFOLDER_NETS, UNFOLDER_MOTION } from "./unfolder.js?v=r1510-4d078b5a1f97";
 
 const F = UNFOLDER.face, H = F / 2, TAU = Math.PI * 2, MO = UNFOLDER_MOTION;
 const clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x, smooth = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };

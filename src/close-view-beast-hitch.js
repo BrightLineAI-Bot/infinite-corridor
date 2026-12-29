@@ -8,8 +8,8 @@
 // Fidelity pass (2026-12-27): it sits down into its host's head (`sit` below the seat, tipped `tiltRide` forward over the brow, the halo
 // `haloDrop` under it), a bigger eye burning brighter, longer reins that ripple (two waves, each side its own phase) and a gold filigree
 // ring round the band at the full tier, within the same triangle budgets.
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick, span } from "./close-view-beast-rig.js?v=r1503-f310c724dd69";
-import { HITCH, hitchFace } from "./hitchcrown.js?v=r1503-f310c724dd69";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, kick, span } from "./close-view-beast-rig.js?v=r1510-4d078b5a1f97";
+import { HITCH, hitchFace } from "./hitchcrown.js?v=r1510-4d078b5a1f97";
 
 export const HITCH_CV = Object.freeze({
   closeViewScale: 1.2, // 1.3 → 1.2 (2026-12-27: seated down into the head, a little smaller reads as worn rather than perched); the crown a little over its own size (about a tile and a quarter across), so it reads over a host's head from the camera's distance

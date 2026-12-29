@@ -1,41 +1,42 @@
 // The Pack (moved out of main.ts, code only): its tabs (PACK_TABS: Gear, Wardrobe, Supplies and the rest), the salvage pick
 // (gearPick, which main.ts clears on Resume and Back through packState) and the Wardrobe's live preview. Equip, the preset swap,
 // the forge and the shop stay in main.ts, shared with the panels that talk, shop and forge.
-import { RELIC_ARMOR, GOLDEN_NEEDLE, needleOwned, relicArmorGuard, relicArmorLines, relicArmorLooks, relicArmorOf, relicArmorShown, setRelicArmorLook } from "./relic-armor.js?v=r1503-f310c724dd69"; // relic armour (2026-12-24)
-import { BOAT, forgeSubmersible } from "./boats.js?v=r1503-f310c724dd69";
-import { subGate, MECH_POWER, droneGate, setMechMode } from "./vehicle-gates.js?v=r1503-f310c724dd69";
-import { mountWardrobe } from "./wardrobe.js?v=r1503-f310c724dd69";
-import { closeViewPlayerForm } from "./close-view-player-presentation.js?v=r1503-f310c724dd69";
-import { ensureSling, SLING, fromSling, toSling } from "./sling.js?v=r1503-f310c724dd69";
-import { SMITHY, salvageYieldText, salvagePaidText } from "./smithy.js?v=r1503-f310c724dd69";
-import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady, potionBrewOpen, potionBrewable, potionCostText, potionHealText, unlockHint, SUPPLY_RECIPES, supplyRecipeOpen, supplyCraftable, supplyCostText, craftSupply } from "./potions.js?v=r1503-f310c724dd69";
-import { ensureBuild, activeBuildKind, BUILD, BUILD_KINDS, setBuildKind, setContinuousBuild, PEN_COST, costText } from "./building.js?v=r1503-f310c724dd69";
-import { ensureMounts, persistentMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText } from "./beast-mounts.js?v=r1503-f310c724dd69";
-import { closeViewLookSet } from "./close-view.js?v=r1503-f310c724dd69";
-import { gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem, keepMarked, toggleKeepMark, autoSalvageOn, autoSalvagePlan, autoSalvageNow, autoSalvageText } from "./game.js?v=r1503-f310c724dd69";
-import { AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, setAutoSalvage, autoSalvageRowVerdict } from "./smithy.js?v=r1503-f310c724dd69"; // auto-salvage (2026-12-26)
-import { ALL_SEED_KINDS, seedCount, SEEDS, VISCERA_GUIDE, visceraGuide } from "./skylands.js?v=r1503-f310c724dd69";
-import { hunterProgress } from "./relic-hunter.js?v=r1503-f310c724dd69";
-import { momentsRow } from "./hunter-watch.js?v=r1503-f310c724dd69";
-import { HATCHLING, growthProgress, formUnlocked } from "./hatchling.js?v=r1503-f310c724dd69";
-import { STEGO } from "./monster-pack.js?v=r1503-f310c724dd69";
-import { STEGO_BAIT } from "./stego-bait.js?v=r1503-f310c724dd69";
-import { SCALING_LABELS, scalingOf, describeAffixes, itemTier, visceraHeld, explorationGateOpen, APERTURE_BANDS, ITEM_TIERS, itemScore, compareItemStats } from "./items.js?v=r1503-f310c724dd69";
-import { isAscetic, asceticBonus, ASCETIC } from "./ascetic-headdress.js?v=r1503-f310c724dd69";
-import { MITE, miteRecipeOpen, MITE_RECIPE, mitesCarried, craftInfectorMite } from "./infector-mite.js?v=r1503-f310c724dd69";
-import { STRIDER_RIG, striderRiding, striderRecipeOpen, STRIDER_RECIPE, rigsKept } from "./strider-rig.js?v=r1503-f310c724dd69";
-import { KI_BLAST_ITEM, kiBlastsCarried, kiBlastOpen } from "./ki-blast.js?v=r1503-f310c724dd69";
-import { CRIPPLE } from "./cripple.js?v=r1503-f310c724dd69";
-import { EXPLORATION } from "./journey-start.js?v=r1503-f310c724dd69";
-import { DIG } from "./digging.js?v=r1503-f310c724dd69";
-import { mantleHeld, mantleOn, mantleResting, WATCHER_MANTLE } from "./watcher-mantle.js?v=r1503-f310c724dd69";
-import { WATCHER_ARC } from "./watcher-arc.js?v=r1503-f310c724dd69";
-import { BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.js?v=r1503-f310c724dd69";
-import { lensHeld, CROWN } from "./crown-finale.js?v=r1503-f310c724dd69";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS, menuAt, newMark, seenNow, listSearch } from "./menu-shell.js?v=r1503-f310c724dd69";
-import { menuNew, gearSeenKey } from "./atlas-view.js?v=r1503-f310c724dd69";
-import { bossForgeTab, bossForgeRemembered, openBossForge } from "./menu-boss-forge.js?v=r1503-f310c724dd69"; // the Boss Forge (2026-12-28)
-// main.js?v=r1503-f310c724dd69's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
+import { RELIC_ARMOR, GOLDEN_NEEDLE, needleOwned, relicArmorGuard, relicArmorLines, relicArmorLooks, relicArmorOf, relicArmorShown, setRelicArmorLook } from "./relic-armor.js?v=r1510-4d078b5a1f97"; // relic armour (2026-12-24)
+import { BOAT, forgeSubmersible } from "./boats.js?v=r1510-4d078b5a1f97";
+import { subGate, MECH_POWER, droneGate, setMechMode } from "./vehicle-gates.js?v=r1510-4d078b5a1f97";
+import { mountWardrobe } from "./wardrobe.js?v=r1510-4d078b5a1f97";
+import { closeViewPlayerForm } from "./close-view-player-presentation.js?v=r1510-4d078b5a1f97";
+import { ensureSling, SLING, fromSling, toSling } from "./sling.js?v=r1510-4d078b5a1f97";
+import { SMITHY, salvageYieldText, salvagePaidText } from "./smithy.js?v=r1510-4d078b5a1f97";
+import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady, potionBrewOpen, potionBrewable, potionCostText, potionHealText, unlockHint, SUPPLY_RECIPES, supplyRecipeOpen, supplyCraftable, supplyCostText, craftSupply } from "./potions.js?v=r1510-4d078b5a1f97";
+import { ensureBuild, activeBuildKind, BUILD, BUILD_KINDS, setBuildKind, setContinuousBuild, PEN_COST, costText } from "./building.js?v=r1510-4d078b5a1f97";
+import { ensureMounts, persistentMount, keptMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText } from "./beast-mounts.js?v=r1510-4d078b5a1f97";
+import { closeViewLookSet } from "./close-view.js?v=r1510-4d078b5a1f97";
+import { gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem, keepMarked, toggleKeepMark, autoSalvageOn, autoSalvagePlan, autoSalvageNow, autoSalvageText } from "./game.js?v=r1510-4d078b5a1f97";
+import { AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, setAutoSalvage, autoSalvageRowVerdict } from "./smithy.js?v=r1510-4d078b5a1f97"; // auto-salvage (2026-12-26)
+import { ALL_SEED_KINDS, seedCount, SEEDS, VISCERA_GUIDE, visceraGuide } from "./skylands.js?v=r1510-4d078b5a1f97";
+import { hunterProgress } from "./relic-hunter.js?v=r1510-4d078b5a1f97";
+import { momentsRow } from "./hunter-watch.js?v=r1510-4d078b5a1f97";
+import { HATCHLING, growthProgress, formUnlocked } from "./hatchling.js?v=r1510-4d078b5a1f97";
+import { STEGO } from "./monster-pack.js?v=r1510-4d078b5a1f97";
+import { STEGO_BAIT } from "./stego-bait.js?v=r1510-4d078b5a1f97";
+import { SCALING_LABELS, scalingOf, describeAffixes, itemTier, visceraHeld, explorationGateOpen, APERTURE_BANDS, ITEM_TIERS, itemScore, compareItemStats } from "./items.js?v=r1510-4d078b5a1f97";
+import { isAscetic, asceticBonus, ASCETIC } from "./ascetic-headdress.js?v=r1510-4d078b5a1f97";
+import { MITE, miteRecipeOpen, MITE_RECIPE, mitesCarried, craftInfectorMite } from "./infector-mite.js?v=r1510-4d078b5a1f97";
+import { STRIDER_RIG, striderRiding, striderRecipeOpen, STRIDER_RECIPE, rigsKept } from "./strider-rig.js?v=r1510-4d078b5a1f97";
+import { KI_BLAST_ITEM, kiBlastsCarried, kiBlastOpen } from "./ki-blast.js?v=r1510-4d078b5a1f97";
+import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.js?v=r1510-4d078b5a1f97"; // the Boss Forge's Hod Mortar (2026-12-28)
+import { CRIPPLE } from "./cripple.js?v=r1510-4d078b5a1f97";
+import { EXPLORATION } from "./journey-start.js?v=r1510-4d078b5a1f97";
+import { DIG } from "./digging.js?v=r1510-4d078b5a1f97";
+import { mantleHeld, mantleOn, mantleResting, WATCHER_MANTLE } from "./watcher-mantle.js?v=r1510-4d078b5a1f97";
+import { WATCHER_ARC } from "./watcher-arc.js?v=r1510-4d078b5a1f97";
+import { BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.js?v=r1510-4d078b5a1f97";
+import { lensHeld, CROWN } from "./crown-finale.js?v=r1510-4d078b5a1f97";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS, menuAt, newMark, seenNow, listSearch } from "./menu-shell.js?v=r1510-4d078b5a1f97";
+import { menuNew, gearSeenKey } from "./atlas-view.js?v=r1510-4d078b5a1f97";
+import { bossForgeTab, bossForgeRemembered, openBossForge } from "./menu-boss-forge.js?v=r1510-4d078b5a1f97"; // the Boss Forge (2026-12-28)
+// main.js?v=r1510-4d078b5a1f97's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, ctl, fixedWidth, gearIcon, equipCarried, equipSlung, swapPresetNow, compareChips, ITEM_ICONS, body, panel, game,
   pausePanel, save, settings, inventoryView, persist, persistSoon, pauseForOverlay, noteError, openSigilAtlas, gearStatList,
@@ -227,12 +228,14 @@ export function openPack(tab) {
     [MITE.item, MITE.name, `${MITE.text} Up to ${MITE.live} out at once; each lives about ${Math.round(MITE.life / 60)} minutes and can be killed. Its bite and its ${CRIPPLE.name} grow with Finesse; ${CRIPPLE.name} stacks to ${CRIPPLE.stacks.ordinary} (fewer on elites and bosses). Set it on a preset (below) and press a slot set to Item.${miteRecipeOpen(save) ? ` Seal more here: ${MITE_RECIPE.cinderIron} cinder iron and ${MITE_RECIPE.lumenDust} lumen dust each.` : ""}`], // the Infector Mite (infector-mite.ts)
     [STRIDER_RIG.item, STRIDER_RIG.name, `${STRIDER_RIG.text} ${striderRiding(save) ? "You are riding it." : ""} Plating ${save.striderRig?.broken ? "broken: press it to rebuild" : `${Math.round(100 * (Number(save.striderRig?.plate ?? 1)))}%`} (it takes ${Math.round(STRIDER_RIG.plate.soak * 100)}% of the blows to you; rebuilt from ${STRIDER_RIG.plate.rebuild} cinder iron). Not spent: set it on a preset (below) and press a slot set to Item. Deep water puts you off it.${striderRecipeOpen(save) ? ` Sela's forge builds a spare: ${STRIDER_RECIPE.cinderIron} cinder iron.` : ""}`], // the Strider Rig (strider-rig.ts)
     [KI_BLAST_ITEM.item, KI_BLAST_ITEM.name, `${KI_BLAST_ITEM.text} One every ${KI_BLAST_ITEM.cooldown} s. Set it on a preset (below) and press a slot set to Item. Forge more at Sela's forge: ${KI_BLAST_ITEM.cost.lumenDust} lumen dust each.`], // the Ki Blast item (ki-blast.ts)
+    [HOD_MORTAR.item, HOD_MORTAR.name, `${HOD_MORTAR.text} One shell every ${HOD_MORTAR.cooldown} s. Set it on a preset (below) and press a slot set to Item. Pack more shells at the Boss Forge (Mortar Keystone card).`], // the Hod Mortar (hod-mortar.ts)
     ["hullShield","Hull Shield","Deploy aboard your skiff: the hull takes no damage for 3 minutes. The Shipwright sells them."],
     ["submersible","Submersible Frame",`${subGate(save).ok ? "" : subGate(save).why + " "}Fit it aboard your skiff and it becomes a silver submersible robot: ${BOAT.sub.hull} more hull, 5% less damage to you, Dodge dives under, and (from Infinite III, with the Void Walker and a Listener beaten) dive buoys take you down with no rig or lens. Used on land (from Infinite III, with the second Gate open) it becomes a robot you wear: plating, a guard, and Hold Jump to boost. It stays up until you stow it. Press the button again for Empowered mode: it burns 1 cinder iron every 20s for 25% more damage, a stronger guard and twice the boost; a third press stows it. Plating that gives out is re-forged from ${MECH_POWER.replate} cinder iron while you carry that much. From the fourth Gate it can be a drone instead, flying beside you with homing rockets, mending you on command or when you are low, and carrying you while you hold Jump. Another frame mends its plating. Forge one from ${BOAT.sub.cinderIron} cinder iron (you have ${save.materials?.cinderIron || 0}).`],
   ])) {
     if (type === STEGO_BAIT.item && !(save.consumables[type] > 0)) continue; // shown once one is carried
     if (type === STRIDER_RIG.item && !rigsKept(save) && !striderRecipeOpen(save)) continue; // shown once found
     if (type === MITE.item && !mitesCarried(save) && !miteRecipeOpen(save)) continue; // shown once one is carried or the recipe is known
+    if (type === HOD_MORTAR.item && !mortarShells(save) && !mortarOwned(save)) continue; // shown once Sela has built it
     if (type === KI_BLAST_ITEM.item && !kiBlastsCarried(save) && !kiBlastOpen(save)) continue; // shown once one is carried or it is unlocked
     const row = document.createElement("div"),
       title = document.createElement("strong"),
@@ -293,14 +296,14 @@ export function openPack(tab) {
     if (save.relicHunt?.spider?.owned) body.append(momentsRow(save, { game, kinds: REGION_BANNER.kinds })); // the spider's shared-moments book and its Talk button (hunter-watch.ts)
     { // Release 748 (Tim, 2026-11-04): the stable, up to MOUNT_RIDE.cap caught beasts. Ride calls one beside you (as Act with nothing near does).
       const q = ensureMounts(save), sr = document.createElement("div"), stt = document.createElement("strong"), sp = document.createElement("p"); sr.className = "item consumable stable";
-      const temporaryCount = q.stable.filter(m => !persistentMount(m)).length;
+      const temporaryCount = q.stable.filter(m => !keptMount(m)).length;
       stt.textContent = `Stable · ${temporaryCount} of ${MOUNT_RIDE.cap} temporary mounts`;
       sp.textContent = q.stable.length ? `Ride one in the open world: faster, longer jumps that carry over chasms, and your own attacks, spells and tools from its back. A temporary mount gives about ${Math.round(MOUNT_RIDE.seconds / 60)} minutes of riding or ${MOUNT_RIDE.sections} sections before leaving. A Triceratops stays unlocked and recovers at your hometown’s Beast Hotel. A ${MOUNT_RIDE.cap + 1}th catch lets the oldest go.` : "Empty. Close a pen on a hurt beast to catch it (the Questing Beast, the Psychic Crystal, the Void Walker, the Lightning Giant and the Nanobot Knight cannot be penned).";
       sr.append(stt, sp);
-      for (const m of q.stable) { const line = document.createElement("div"), riding = q.riding === m.id; line.className = "stable-mount"; line.append(el("small", "", `${mountName(m)} · ${SADDLE_NAMES[MOUNT_BEASTS[m.beast]?.saddle] || "Saddled"} · ${mountLifeText(m)}${persistentMount(m) ? "" : " left"}${riding ? " · riding" : ""}`));
+      for (const m of q.stable) { const line = document.createElement("div"), riding = q.riding === m.id; line.className = "stable-mount"; line.append(el("small", "", `${mountName(m)} · ${SADDLE_NAMES[MOUNT_BEASTS[m.beast]?.saddle] || "Saddled"} · ${mountLifeText(m)}${keptMount(m) ? "" : " left"}${riding ? " · riding" : ""}`));
         const ride = uiButton(riding ? "Dismount" : "Ride", () => { const r = riding ? game.dismount() : game.summonMount(m.id); game.message = r.message; persist(); panel.close(); }); const blocked = !riding && (m.recovery ? "Recover this companion at the Beast Hotel." : game.mountBlock(m));
         if (blocked) { ride.disabled = true; ride.title = blocked; }
-        const let_ = uiButton("Release", () => { game.releaseStabled(m.id); persist(); openPack("supplies"); }); line.append(ride); if (!persistentMount(m)) line.append(let_); sr.append(line); }
+        const let_ = uiButton("Release", () => { game.releaseStabled(m.id); persist(); openPack("supplies"); }); line.append(ride); if (!keptMount(m)) line.append(let_); sr.append(line); }
       body.append(sr); }
   }
   }catch(error){packSectionFailed("Consumables",error)}

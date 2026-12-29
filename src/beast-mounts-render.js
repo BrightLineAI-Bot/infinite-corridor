@@ -2,16 +2,17 @@
 // or riding frame on its back (MOUNT_BEASTS.saddle), and the Wayfarer drawn last, on top, so even the biggest never hides them.
 // The pack beasts reuse monster-render's cached sprites (one per mount id); the Stalker is drawn as its cat; each saddle is painted
 // once into a small cached canvas per style, size and facing.
-import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1503-f310c724dd69";
-import { drawPackMonster } from "./monster-render.js?v=r1503-f310c724dd69";
-import { drawStalker } from "./stalker-render.js?v=r1503-f310c724dd69";
+import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1510-4d078b5a1f97";
+import { drawPackMonster } from "./monster-render.js?v=r1510-4d078b5a1f97";
+import { drawStalker } from "./stalker-render.js?v=r1510-4d078b5a1f97";
+import { drawForgeMount } from "./forge-mounts-render.js?v=r1510-4d078b5a1f97"; // the Boss Forge's mounts (2026-12-29): their own art, their own seat
 
 // One reused actor per frame (no per-frame allocation beyond it).
 const actor = { id: "", kind: "", packKind: "", x: 0, y: 0, scale: 1, facingX: 1, boss: false, hopLift: 0, stalkForm: "cat", stalkAct: { kind: "prowl", t: 0, total: 0 }, pack: null, mountView: true };
 // Close View's skinned ridden Triceratops (beast-mounts.ts TRICERATOPS_CLOSE_VIEW) sets skipBody while it paints the card: saddle and rider only.
 // seatDx / seatUp (tiles, along the card and up it): where Close View sees the skinned body's saddle on the card (close-view.ts
 // riddenSeatOnCard; the card stands at the Wayfarer, the saddle just behind the shoulders), only while skipBody is set.
-export const MOUNT_DRAW = { skipBody: false, seatDx: 0, seatUp: 0 };
+export const MOUNT_DRAW = { skipBody: false, seatDx: 0, seatUp: 0, skipForged: false }; // skipForged: Close View draws a forged mount as its model
 const seatOut = { up: 0, dx: 0 }, front = { style: null, x: 0, y: 0, u: 0, drop: 0, face: 1 };
 // Draws the mount of `m` under the Wayfarer at `p` (raised `liftPx` by a jump). Returns where the Wayfarer sits: { up, dx } in pixels
 // (up from their feet; along the screen, + right). drawMountFront, after the rider, adds anything that goes in front of them.
@@ -22,12 +23,14 @@ export function drawMount(ctx, m, p, s, now, liftPx = 0, reduceMotion = false, h
   Object.assign(actor, { id: `mount:${m.id}`, kind: m.beast, packKind: m.beast, x: p.x, y: p.y - liftPx / s, scale: B.scale, facingX: face, mountHornPose: m.beast === "triceratops" ? hornPose : null, triceratopsDisposition: m.variant === "silly" ? "silly" : "good", hopLift: reduceMotion || barrel ? 0 : Math.abs(Math.sin(moving * Math.PI)) * .5, mountAir: barrel ? Math.max(0, liftPx / s) : 0, reduceMotion, mountDrill: barrel && !!drillPose, noShadow: barrel && !!drillPose }); // the drill's shadow is drawn at the feet, outside its roll (drawMountShadow)
   try {
     if (MOUNT_DRAW.skipBody && m.beast === "triceratops") { /* Close View draws its skinned body (TRICERATOPS_CLOSE_VIEW.riddenBody) */ }
+    else if (B.forged) { if (!MOUNT_DRAW.skipForged) drawForgeMount(ctx, m.beast, p.x, p.y - liftPx / s, s, now, face, Number(p.walkPhase) || 0, reduceMotion); } // Close View draws its model (forge-mounts-view.ts) and keeps only the rider on the card
     else if (m.beast === "stalker") drawStalker(ctx, actor, s, now, reduceMotion);
     else drawPackMonster(ctx, actor, s, now, p.facing);
   } catch { /* a renderer that needs fight state it does not have draws nothing; the rider still shows */ }
   const bob = reduceMotion ? 0 : (Number(B.bob) || 0) * Math.sin(now / 420) * s, cv = barrel && MOUNT_DRAW.skipBody, seat = B.seat * s + bob + (cv ? MOUNT_DRAW.seatUp * s : 0), dx = cv ? MOUNT_DRAW.seatDx * s : (Number(B.seatX) || 0) * face * s; // Close View: the card stands at the Wayfarer; the rider is painted where the skinned body's saddle is seen on it (close-view-beast-triceratops.ts TRICERATOPS_RIG.seatF), from every side
   const u = s * Math.max(.8, Math.min(1.6, B.scale * .5)), sx = (p.x + .5) * s + dx, sy = (p.y + .8) * s - liftPx - seat;
-  if (B.saddle === "girth") { drawSaddle(ctx, "girth", sx + (Number(B.bandX) || 0) * face * s, sy, (Number(B.band) || 1.4) * s / 1.6, B.seat * s, face); drawSaddle(ctx, "girthSeat", sx, sy, u, B.seat * s, face); } // the band round the body's axis; the seat on its back
+  if (B.forged) { /* the hod's mortar or the keep's ring is the seat: no saddle */ }
+  else if (B.saddle === "girth") { drawSaddle(ctx, "girth", sx + (Number(B.bandX) || 0) * face * s, sy, (Number(B.band) || 1.4) * s / 1.6, B.seat * s, face); drawSaddle(ctx, "girthSeat", sx, sy, u, B.seat * s, face); } // the band round the body's axis; the seat on its back
   else if (barrel && MOUNT_DRAW.skipBody) { drawSaddle(ctx, "barrelSeat", sx, sy, u, 0, face); Object.assign(front, { style: "barrelGrip", x: sx, y: sy, u, drop: 0, face }); } // Close View's skinned body wears the blanket and girth: the card keeps the seat (and the rider's grip) under the rider
   else if (barrel) { const style = m.variant === "silly" ? "barrelSilly" : "barrel", drop = Math.max(0, B.seat - (Number(B.belly) || 0)) * s; // the girth round the barrel, never below the belly
     drawSaddle(ctx, style, sx, sy, u, drop, face); Object.assign(front, { style: style + "Front", x: sx, y: sy, u, drop, face }); }

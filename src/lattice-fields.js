@@ -7,33 +7,34 @@
 // least FIELD.minLife s: Ember Ring, Grave Sun, Gravity Well, Stillpoint, the perfect Orbit Volley's vortex) and you are in
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
-import { latticePassives } from "./transit-lattice.js?v=r1503-f310c724dd69";
-import { WARDS, CLOUDWARD_TEXT, UNBOWED_TEXT } from "./wards.js?v=r1503-f310c724dd69"; // the wards (2026-12-28)
-import { SPELLS } from "./items.js?v=r1503-f310c724dd69"; // Aura Shards' text names the auras; read lazily (a getter)
-import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1503-f310c724dd69"; // the Cripple Vortex aura's radius (Aura Shards)
-import { SUNBURST, CONTINUOUS_ASSAULT, ORRERY, ORRERY_STARS } from "./tool-forms.js?v=r1503-f310c724dd69"; // ORRERY_STARS: Wandering Stars, the Orrery's passive (2026-12-22); read lazily (a getter)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1503-f310c724dd69";
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1503-f310c724dd69";
-import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1503-f310c724dd69"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
-import { BREACH } from "./drivers-whip.js?v=r1503-f310c724dd69"; // the Driver's Whip's art (2026-11-29)
-import { EXTINCTION } from "./extinction.js?v=r1503-f310c724dd69"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
-import { CRIPPLE } from "./cripple.js?v=r1503-f310c724dd69"; // the Cripple stack cap Extinction doubles
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1503-f310c724dd69"; // the Sky Crash's art (2026-11-30)
-import { BROIL } from "./sentinel-rig.js?v=r1503-f310c724dd69";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1503-f310c724dd69"; // Earth Mother (2026-12-12): the Compass's passive
-import { GREATBOW } from "./greatbow.js?v=r1503-f310c724dd69";
-import { RAMPART_STAFF } from "./rampart-staff.js?v=r1503-f310c724dd69"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1503-f310c724dd69"; /* Fault Line and Afterthought (2026-12-19): read lazily (getters) */ // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
-import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1503-f310c724dd69"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1503-f310c724dd69"; // the Bender's Gourd's passive (2026-12-08)
-import { PYROMANCER } from "./pyromancer.js?v=r1503-f310c724dd69";
-import { NIGHT_HAWK } from "./night-hawk.js?v=r1503-f310c724dd69"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
-import { MAGE_MASTER } from "./mage-master.js?v=r1503-f310c724dd69"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
-import { ATLAS } from "./atlas-stone.js?v=r1503-f310c724dd69"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
-import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1503-f310c724dd69"; // Tim's on-hit and charge passives (2026-11-19)
-import { ASCETIC, asceticWorn } from "./ascetic-headdress.js?v=r1503-f310c724dd69"; // Viscera Spikes, the Ascetic's Headdress's passive (2026-12-24); read lazily (a getter)
-import { BEASTMASTER } from "./beast-mounts.js?v=r1503-f310c724dd69"; // Beastmaster (Tim, 2026-12-27): the persistent Triceratops never falls; read lazily (a getter)
-import { MASTERY_TEXT } from "./movement-mastery.js?v=r1503-f310c724dd69"; // Movement Mastery and God Hand (2026-12-27); read lazily (getters)
-import { NIMBUS, nimbusText } from "./nimbus.js?v=r1503-f310c724dd69"; // the Nimbus (Tim, 2026-12-18): ride a low cloud; read lazily (a getter)
+import { latticePassives } from "./transit-lattice.js?v=r1510-4d078b5a1f97";
+import { WARDS, CLOUDWARD_TEXT, UNBOWED_TEXT } from "./wards.js?v=r1510-4d078b5a1f97"; // the wards (2026-12-28)
+import { SPELLS } from "./items.js?v=r1510-4d078b5a1f97"; // Aura Shards' text names the auras; read lazily (a getter)
+import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1510-4d078b5a1f97"; // the Cripple Vortex aura's radius (Aura Shards)
+import { SUNBURST, CONTINUOUS_ASSAULT, ORRERY, ORRERY_STARS } from "./tool-forms.js?v=r1510-4d078b5a1f97"; // ORRERY_STARS: Wandering Stars, the Orrery's passive (2026-12-22); read lazily (a getter)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1510-4d078b5a1f97";
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1510-4d078b5a1f97";
+import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1510-4d078b5a1f97"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
+import { BREACH } from "./drivers-whip.js?v=r1510-4d078b5a1f97"; // the Driver's Whip's art (2026-11-29)
+import { EXTINCTION } from "./extinction.js?v=r1510-4d078b5a1f97"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
+import { CRIPPLE } from "./cripple.js?v=r1510-4d078b5a1f97"; // the Cripple stack cap Extinction doubles
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1510-4d078b5a1f97"; // the Sky Crash's art (2026-11-30)
+import { BROIL } from "./sentinel-rig.js?v=r1510-4d078b5a1f97";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1510-4d078b5a1f97"; // Earth Mother (2026-12-12): the Compass's passive
+import { GREATBOW } from "./greatbow.js?v=r1510-4d078b5a1f97";
+import { RAMPART_STAFF } from "./rampart-staff.js?v=r1510-4d078b5a1f97"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1510-4d078b5a1f97"; /* Fault Line and Afterthought (2026-12-19): read lazily (getters) */ // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
+import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1510-4d078b5a1f97"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1510-4d078b5a1f97"; // the Bender's Gourd's passive (2026-12-08)
+import { GOURD_STATIC } from "./gourd-static.js?v=r1510-4d078b5a1f97"; // Conduit, the gourd's Static Tide passive (2026-12-29); read lazily (a getter)
+import { PYROMANCER } from "./pyromancer.js?v=r1510-4d078b5a1f97";
+import { NIGHT_HAWK } from "./night-hawk.js?v=r1510-4d078b5a1f97"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
+import { MAGE_MASTER } from "./mage-master.js?v=r1510-4d078b5a1f97"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
+import { ATLAS } from "./atlas-stone.js?v=r1510-4d078b5a1f97"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
+import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1510-4d078b5a1f97"; // Tim's on-hit and charge passives (2026-11-19)
+import { ASCETIC, asceticWorn } from "./ascetic-headdress.js?v=r1510-4d078b5a1f97"; // Viscera Spikes, the Ascetic's Headdress's passive (2026-12-24); read lazily (a getter)
+import { BEASTMASTER } from "./beast-mounts.js?v=r1510-4d078b5a1f97"; // Beastmaster (Tim, 2026-12-27): the persistent Triceratops never falls; read lazily (a getter)
+import { MASTERY_TEXT } from "./movement-mastery.js?v=r1510-4d078b5a1f97"; // Movement Mastery and God Hand (2026-12-27); read lazily (getters)
+import { NIMBUS, nimbusText } from "./nimbus.js?v=r1510-4d078b5a1f97"; // the Nimbus (Tim, 2026-12-18): ride a low cloud; read lazily (a getter)
 
 export const FIELD = { minLife: 1 };
 // Aura Shards (Tim, 2026-12-12: "Aura spells, the ones that live on you and work over time... linger, but they don't count as
@@ -70,7 +71,7 @@ export const LINGERING_NOTE = "(Ember Ring, Grave Sun, Gravity Well, Stillpoint,
 // Double Major (Tim, 2026-12-12: "If you have Double Major as a passive, you can have two skills active at the same time"): a
 // general Lattice passive (key field:double-major). Without it one Aperture skill holds at a time and a new one replaces it; with
 // it `maxActive` hold (the save keeps two slots: magicSkills.active, the newer, and magicSkills.active2, the older, so 2 is the
-// most it supports). The rules are constellation.js?v=r1503-f310c724dd69's (makeRoomForSkill, activeSkill, settleDoubleMajor).
+// most it supports). The rules are constellation.js?v=r1510-4d078b5a1f97's (makeRoomForSkill, activeSkill, settleDoubleMajor).
 export const DOUBLE_MAJOR = Object.freeze({ id: "double-major", field: "field:double-major", name: "Double Major", maxActive: 2,
   text: "Two skills can be active at once. Using a third ends the older of the two, and its ending goes off as if its time had run out; set Double Major aside and the newer one ends." });
 export const FIELD_PASSIVES = {
@@ -134,9 +135,19 @@ TOOL_FORMS.breach = { name: BREACH.name, text: `With the Driver's Whip: ${ARM} E
 // Technomancer's Broil (Tim, 2026-11-30; sentinel-rig.ts BROIL): the Sentinel Rig's art, held like the Cyclone Heel.
 TOOL_FORMS.broil = { name: BROIL.name, text: `With the Sentinel Rig: Attack ${WEAPON_ARTS.arm.presses} times to arm it (one charge is kept); then hold Attack: the arms stab into the ground and you stand still while you hold (up to ${BROIL.maxHold} s; longer while Essence Walk runs, burning ${BROIL.essence.staminaPerSec} stamina a second). Eruptions burst beneath up to ${BROIL.eruptions} foes within ${BROIL.reach} tiles every ${BROIL.tick} s (all of them under one foe if it stands alone); letting go ends it in a final burst ${BROIL.final.radius} tiles round you. Scales with Might and Finesse.` };
 // Titan's Hunger (Tim, 2026-12-03; atlas-stone.ts ATLAS.hunger): the Atlas Stone's art, armed by its hunger and held.
+// Supple Wrist and Wrecking Ball (Tim, 2026-12-29; atlas-stone.ts ATLAS.wrist, ATLAS.wreck): the Atlas Stone's pinball passives.
+// Getters, as Tenet's.
+TOOL_FORMS[ATLAS.wrist.id] = { name: "Supple Wrist", get text() { const C = ATLAS.wrist, R = ATLAS.rehit;
+  return `With the Atlas Stone: each time you strike the rolling stone again (Attack within about ${R.reach} tiles of it, or the Storm Winder's throw) its moon and rings are jostled and strike every foe within ${C.jostle.radius} tiles of it. Strike it just as it touches you, or as it turns at the far end of a roll, for a perfect hit: a burst ${C.burst.radius} tiles round the stone (${C.burst.share}× a hit) and a wider, harder jostle. Scales with Might.`; } };
+TOOL_FORMS[ATLAS.wreck.id] = { name: "Wrecking Ball", get text() { const C = ATLAS.wreck;
+  return `With the Atlas Stone: once you strike the rolling stone again it rolls through walls (never breaking them), up to ${C.reach} tiles from you, never off the map, into a fizzle zone or through a sealed gate; and a Storm Winder tap on the ground with the stone out knocks it straight to that spot.`; } };
 { const H = ATLAS.hunger; TOOL_FORMS["titans-hunger"] = { name: "Titan's Hunger", text: `With the Atlas Stone: the stone's hits fill a hunger (not Attack presses). Full, hold Attack: you lift the stone overhead and it swells with light for ${H.windup} s (let go and it is called off, the hunger kept), then bursts in a blast ${H.nuke.radius} tiles round you (${H.nuke.share}× a hit); its three rings weave round you for ${H.weave.seconds} s, striking and icing, and its moon shatters into ${H.meteors.count} meteors on your foes; then stone, rings and moon come back. Scales with Might.` }; }
 // Riptide Counter (Tim, 2026-12-08; benders-gourd.ts BENDERS_GOURD.riptide): the Bender's Gourd's passive (it has no armed art).
 { const R = BENDERS_GOURD.riptide; TOOL_FORMS["riptide-counter"] = { name: "Riptide Counter", text: `With the Bender's Gourd: a perfect parry with its ward fills your charge at once (the Tide Fist is ready, or the vortex when it is off cooldown), and Riptide lasts ${R.counterMs / 1000} s longer (${(R.ms + R.counterMs) / 1000} s in all). Nothing with any other weapon. Grows with Focus, as the gourd does.` }; }
+// Conduit (Tim, 2026-12-29; gourd-static.ts GOURD_STATIC.conduit): the Bender's Gourd's second passive, for Static Tide (Movement
+// Mastery's gourd affinity). A getter, as Tenet's.
+TOOL_FORMS[GOURD_STATIC.conduitId] = { name: "Conduit", get text() { const C = GOURD_STATIC.conduit, L = C.life;
+  return `With the Bender's Gourd and Movement Mastery (Static Tide): every foe a discharge strikes keeps a crackling static field that strikes it again and again, ${Math.round(C.share / C.tick / GOURD_STATIC.discharge.share * 100)}% of the discharge's first strike a second. The field lasts longer the fewer foes the discharge reached: ${L[0]} s on a lone foe, ${L[1]} s on two, down to ${L[L.length - 1]} s on ${L.length} or more${C.thin ? ", and spread over more foes it strikes more lightly by the same measure" : ""}. Nothing with any other weapon. Grows with Focus, as the gourd does.`; } };
 // Predator's Eye (Tim, 2026-12-09; greatbow.ts GREATBOW.predator): the Greatbow's passive (it has no armed art).
 // Earth Mother (Tim, 2026-12-12; architects-compass.ts ARCHITECTS_COMPASS.earthMother): the Architect's Compass's passive, a reliquary's.
 { const E = ARCHITECTS_COMPASS.earthMother; TOOL_FORMS["earth-mother"] = { name: "Earth Mother", text: `With the ${ARCHITECTS_COMPASS.name}: the Great Spire grows as a great tree that rains bursting seeds for ${E.seeds.seconds} s; the awakened spinning tiles fling rocks in a ring; and the Engine Worm takes root, bursting thorned roots with its cables that leave briar patches (slowing foes and hurting them for ${E.briars.life} s). Tile Volley is unchanged. Nothing with any other weapon.`, rules: E }; }
@@ -182,6 +193,9 @@ export const FIELD_KEYS = Object.keys(FIELD_PASSIVES).map((id) => `field:${id}`)
 export const GENERAL_FIELD_KEYS = Object.keys(FIELD_PASSIVES).filter((id) => FIELD_PASSIVES[id].general === true).map((id) => `field:${id}`);
 // Guiding Moonlight (Tim, 2026-12-09): the id `rephrase` is historical (the working name), kept because saves and lists store `field:rephrase`.
 TOOL_FORMS.rephrase = { name: "Guiding Moonlight", text: "With Moon Phase: rapier hits gather three piercing light daggers; charged moves release extra daggers, the counter calls six falling light swords, and the auger hunts longer. As Moonbeam, weaker copies of your crescents return. Copies generate no new copies or moon charge. Nothing with another weapon." };
+
+// Eclipse (Tim, 2026-12-28; moonfall.ts ECLIPSE, moonbeam.ts tickMoonbeam): the Moon Phase stays in its great form.
+TOOL_FORMS.eclipse = { name: "Eclipse", text: "With Moon Phase: it takes its great form at once and keeps it. Its blows spend no uses, so it never turns back to the rapier until you unset Eclipse or put the Moon Phase away. The Moonfall builds and falls as ever; no new homing spirals form (those already out keep their power until they fade). Nothing with another weapon." };
 
 // Extinction (Tim, 2026-12-12; extinction.ts EXTINCTION): the Driver's Whip's necromancer passive. A getter, as Mage Master's.
 TOOL_FORMS.extinction = { name: "Extinction", get text() { const E = EXTINCTION, B = E.bands, L = E.lunge, W = E.wraiths;
