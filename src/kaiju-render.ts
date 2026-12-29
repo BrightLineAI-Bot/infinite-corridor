@@ -39,6 +39,7 @@ export const KAIJU_LOOK = Object.freeze({
   tine: Object.freeze({ back: .68, tail: .44, base: .44, rows: .14 }), horn: Object.freeze({ base: .2 }), barb: .66, spear: Object.freeze({ root: .42, socket: .34, glow: .3 }),
   belly: Object.freeze({ off: .42, width: .62, seams: 15 }),
   eye: Object.freeze([0, .8, 1]), // the eye's direction in the world (y toward the viewer, z up): a face turned along it is seen
+  jawFront: .35, eyeR: .075, // the jaw drawn over the throat when the face is turned to the eye this much; the ember eyes' radius
   front: .55, // a tine or spear root is drawn over the hide when its face is turned to the eye at least this much
   // the walk's and the blows' weight (tiles): the hips' sway over the planted foot, the chest's roll into a shoulder charge and its
   // counter-turn against the tail's swing, the head's share of each and how much of the walk's bob it soaks up, the hop's full tuck
@@ -262,8 +263,8 @@ function headDetail(ctx, facingAway) {
   const f = J.headF, z = J.headZ, jw = J.jaw;
   if (jw > .12) for (let i = 0; i < 3; i++) dot(ctx, f + .25 + i * .1, (i % 2 ? .08 : -.08), z - .3, .035, A.bone); // the upper teeth
   if (!facingAway) for (const s of SIDES) { if (seen(.35, s * .9, .25) < -.05) continue; // a brow over each ember eye
-    dot(ctx, f + .12, s * .22, z + .05, .085, L.ink); dot(ctx, f + .13, s * .22, z + .05, .055, A.eye);
-    seg(ctx, f - .08, s * .25, z + .16, f + .22, s * .2, z + .13, .08, A.hideLit); }
+    dot(ctx, f + .12, s * .22, z + .05, L.eyeR * 1.5, L.ink); dot(ctx, f + .13, s * .22, z + .05, L.eyeR, A.eye); dot(ctx, f + .14, s * .21, z + .07, L.eyeR * .4, A.fireCore);
+    seg(ctx, f + .02, s * .33, z + .16, f + .22, s * .13, z + .14, .08, A.hideLit); }
   if (!facingAway) for (const s of SIDES) dot(ctx, f + .52, s * .08, z - .02, .03, L.ink); // nostrils
 }
 // The ploughshare: a broad flat blade hooked forward, a notched front edge; its keratin base laid along the snout's ridge.
@@ -279,7 +280,7 @@ function horn(ctx) {
   ctx.strokeStyle = A.fireCore; const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * .55; ctx.lineWidth = Math.max(1, k * .03); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx0, cy0, xt, yt); ctx.stroke(); ctx.globalAlpha = a0;
   // turned to the eye, the blade's leading face: a wedge broad at the snout, narrowing to the tip
   if (seen(1, 0, .2) > .5) { const a = at(f + .66, -H.base * .45, z + .12), ax = a.x, ay = a.y, b = at(f + .66, H.base * .45, z + .12), bx = b.x, by = b.y, c = at(f + .6, 0, z + .86);
-    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(c.x, c.y); ctx.lineTo(bx, by); ctx.closePath(); ctx.fillStyle = A.hornDark; ctx.fill(); ctx.strokeStyle = L.ink; ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(c.x, c.y); ctx.lineTo(bx, by); ctx.closePath(); ctx.fillStyle = A.horn; ctx.fill(); ctx.strokeStyle = L.ink; ctx.stroke(); }
 }
 // The arc between its spear tips: a jagged line that crackles.
 function conduit(ctx, k, t, quiet) {
@@ -324,7 +325,8 @@ export function drawKaiju(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   rake(ctx);
   slide(J.chestR); for (const sd of SIDES) if (!spearRoot(sd)) spear(ctx, sd, arc, false); slide(-J.chestR);
   tines(ctx, false);
-  slide(J.headR); jaw(ctx, glow); slide(-J.headR);
+  const jawFront = seen(1, 0, -.2) > L.jawFront; // face-on, the lower jaw hangs in front of the throat: drawn over it, its ink the chin's line
+  if (!jawFront) { slide(J.headR); jaw(ctx, glow); slide(-J.headR); }
   // the one silhouette (split at the hip only when it walks away: then its tail lies over its legs)
   bodyPath(ctx, true, !facingAway); hide(ctx, 0, true, bodyPath, true, !facingAway);
   ctx.save(); ctx.clip(); bodyDetail(ctx, glow, facingAway ? SPI.hip : 0); ctx.restore();
@@ -332,7 +334,7 @@ export function drawKaiju(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
     bodyPath(ctx, false, true); hide(ctx, 0, true, bodyPath, false, true); ctx.save(); ctx.clip(); bodyDetail(ctx, glow, 0); ctx.restore(); }
   tines(ctx, true);
   slide(J.chestR); for (const sd of SIDES) if (spearRoot(sd)) spear(ctx, sd, arc, true); slide(-J.chestR);
-  slide(J.headR); headDetail(ctx, facingAway); horn(ctx); slide(-J.headR);
+  slide(J.headR); if (jawFront) jaw(ctx, glow); headDetail(ctx, facingAway); horn(ctx); slide(-J.headR);
   if (!facingAway) { leg(ctx, nearSide, 0); arm(ctx, nearSide, nearSide === grabSide ? reach : 0, nearSide === grabSide ? lift : 0, 0); }
   if (arc > .05) conduit(ctx, arc, t, quiet);
   slide(J.headR); beam(ctx, e, t, quiet); slide(-J.headR);
