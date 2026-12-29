@@ -1040,7 +1040,7 @@ export const ROUND_KINDS = Object.freeze({
   //   conduit    (the Joka's Forge-Iron) every hit arcs `share` of what it took on to the `chain` nearest others within `reach` tiles of the
   //              foe struck (plain blows), and sets the foe struck smouldering (`burn`, the game's burning).
   lightspike: Object.freeze({ id: "lightspike", name: "Lightspike Rounds", glyph: "✦", damage: 1, lightspike: Object.freeze({ share: .35, foes: 2, length: 2.2, half: .6, stagger: .15 }) }),
-  conduit: Object.freeze({ id: "conduit", name: "Conduit Rounds", glyph: "↯", damage: 1, conduit: Object.freeze({ share: .25, chain: 2, reach: 3.5, burn: Object.freeze({ ms: 1500, share: .15 }) }) }),
+  conduit: Object.freeze({ id: "conduit", name: "Arc Rounds", glyph: "↯", damage: 1, conduit: Object.freeze({ share: .25, chain: 2, reach: 3.5, burn: Object.freeze({ ms: 1500, share: .15 }) }) }),
 });
 export const ROUND_KIND_IDS = Object.freeze(Object.keys(ROUND_KINDS));
 export const ROUND_DAMAGE_MAX = 1.15; // the guardrail: a special round never deals more than this (under an empowered round's 1.5)

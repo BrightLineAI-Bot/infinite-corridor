@@ -6,7 +6,7 @@
   - **Joiners pay:** a joiner she fells pays its Echo once, its material and half its bounty.
   - **Boss Forge:** each of the three beasts leaves a Forge material, and so do the Stalker and the Questing Beast. Each beast makes an armour look, a trophy and a round or coating:
     - Gnashmane: Quillmane armour, Quill Clasp, Rot Coating.
-    - The Joka: Forgeback armour, Tread Stone, Conduit Rounds.
+    - The Joka: Forgeback armour, Tread Stone, Arc Rounds.
     - Lumenlynx: Lumenpelt armour, Moon Claw, Lightspike Rounds.
   - **Titan Tread:** the Joka's Echo is now Titan Tread. Walking sends tremors through nearby foes, building Momentum up to ×1.9, with a Quake every 4th tremor at full. A dodge negates the Joka's own walking tremor.
   - **Lynx Engine:** a forged robot-lynx mount, built from Lumenlynx, Gnashmane, Stalker and Questing Beast parts. Its moves are Lightspike Volley, Silver Dash, Quill Shake and Horn Pounce.

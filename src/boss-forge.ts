@@ -66,7 +66,7 @@ export const BOSS_FORGE = f({
       journal: 'You have gone more than 250 sections out from the Ember Refuge. Sela can work what the great beasts leave into trophies, special rounds, blade coatings and their cosmetics: Pack → Boss Forge, or her own forge at the Refuge. Her deeper recipes wait past ring 500.' }),
     f({ ring: 500, key: 'deep', recordId: 'boss-forge-deep', journalTitle: 'The Boss Forge: the deeper recipes',
       notice: 'Past ring 500: Sela\'s deeper recipes are open. The Hod Mortar, the forged mounts, and heavier rounds and coatings: Pack → Boss Forge.',
-      journal: 'You have gone more than 500 sections out from the Ember Refuge. Sela will work her deeper recipes now: the Hod Mortar and its shells, the Hodback, the Little Keel and the Lynx Engine, the Ballast, Sunglass, Rime, Leafcut, Void, Lightspike and Conduit Rounds, the Sinew Wrap, the Ember Coating and the Rot Coating.' }),
+      journal: 'You have gone more than 500 sections out from the Ember Refuge. Sela will work her deeper recipes now: the Hod Mortar and its shells, the Hodback, the Little Keel and the Lynx Engine, the Ballast, Sunglass, Rime, Leafcut, Void, Lightspike and Arc Rounds, the Sinew Wrap, the Ember Coating and the Rot Coating.' }),
   ]),
   maxMade: 1e6,
   bossNames: f({ unfolder: 'Unfolder', belfry: 'Wandering Belfry', hoopwarden: 'Hoopwarden', wallwright: 'Wallwright', kitefather: 'Kitefather', hitchcrown: 'Hitchcrown', voidWalker: 'Void Walker', ashenMoth: 'Ashen Moth', gnomon: 'Gnomon', lodestarKeel: 'Lodestar Keel', errata: 'Errata', stormwheel: 'Stormwheel', sidelong: 'Sidelong', gnashmane: 'Gnashmane', kaiju: 'Joka', lumenLynx: 'Lumenlynx', stalker: 'Stalker', questingBeast: 'Questing Beast' }),
