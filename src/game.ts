@@ -248,7 +248,7 @@ import { SKY_HAMMER, isSkyHammer, raiseSpears, startSlam, tickSkyHammer, clearSk
 import { ASCETIC, isAscetic, asceticBonus, asceticWorn, asceticWave, tickAscetic, clearAscetic, savedAscetic, restoreAscetic, asceticBuff, groundOn, asceticReadiness, layAsceticFinds, asceticScent, openHermitShrine, gaugeFillSeconds, asceticOwnHit, asceticImbueHit, asceticPop, smiteMode, asceticChargeBegin, asceticMoveScale, headdressGlyphs } from "./ascetic-headdress.ts"; // the Ascetic's Headdress (2026-11-30): a primary with no basic attack
 import { STORM_WINDER, isStormWinder, winderPress, tickStormWinder, clearStormWinder, savedStormWinder, restoreStormWinder, layStormWinderFinds, stormWinderScent, openStormCairn, mysticArmorBonus, mysticArmorLeft, winderLabel } from "./storm-winder.ts"; // the Storm Winder (2026-11-30): a Might + Focus tool
 import { SENTINEL_RIG, BROIL, EDGE, isSentinelRig, rigArmShare, nextRigStep, rigChop, rigChopHits, rigArmsFor, noteRigChop, noteRigHit, fireRigPulse, spawnEdgeSlash, broilBegin, broilCancel, broilOn, tickSentinel, clearSentinel, savedBroil, restoreBroil, sentinelPool, laySentinelFinds, sentinelScent, openSentinelHarness } from "./sentinel-rig.ts"; // the Sentinel Rig (2026-11-30): arms on her back, Technomancer's Broil and Edge
-import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
+import { ATLAS, ATLAS_VIEW, isAtlasStone, pressStone, shieldStone, consumeStone, hungerFull, tickAtlas, clearAtlas, savedAtlas, restoreAtlas, layAtlasFinds, atlasScent, openTitanPlinth, rollSeconds, pulseProc } from "./atlas-stone.ts"; // the Atlas Stone (2026-12-03): a rolling stone, its moon, rings and Titan's Hunger
 import { CLOUDFRONT, soakFoe, soaked, shockFoe, isCloudfront, cloudPress, tickCloudfront, clearCloudfront, savedCloudfront, restoreCloudfront, layCloudFinds, cloudScent, openStormBell, cloudProc, cloudLabel, strikeTempo } from "./cloudfront.ts"; // the Cloudfront (2026-12-04): a storm cloud that strikes on its own, splits, rains and sends a wave
 import { ZIPCASTER, isZipcaster, zipPress, tickZipcaster, clearZipcaster, layZipFinds, zipScent, openZipCache } from "./zipcaster.ts"; // the Zipcaster (2026-11-30): homing rockets and Rocket Rain
 import { NIMBUS_FALL_KINDS, noteNimbusFall, nimbusArrive, openNimbusRest } from "./nimbus-find.ts"; // the Nimbus's cloud-rest and its lead (2026-12-19)
@@ -6959,13 +6959,37 @@ export class Game {
   // profile's range by characterStats attackReach and the glyphs' range. A send arms nothing (Titan's Hunger is fed by hits).
   atlasPress(now, dir = null) {
     const p = this.player; if (!(p.hp > 0)) return "none";
-    const glyphs = this.glyphLoadout("melee"), d = this.artAim(dir), range = primaryProfile(this.save.equipment.primary).range * (1 + characterStats(this.save).attackReach) * glyphs.mods.range;
-    const did = pressStone(this, now, d, this.atlasAuraPower(now), range, this.atlasStrikeReach(now), this.atlasTarget(now)); if (did !== "launch" && did !== "perfect" && did !== "relaunch") return did;
+    const d = this.artAim(dir), range = this.atlasRange(), cue = this.atlas?.perfectHits || 0;
+    const did = pressStone(this, now, d, this.atlasAuraPower(now), range, this.atlasStrikeReach(now), this.atlasTarget(now)); if (did !== "launch" && did !== "perfect" && did !== "relaunch" && did !== "rehit") return did;
     clampWeaponNote(this, now); noteArtPress(this); tesseractHarm(this.save, p, armorGlyphBonus(this.save).selfHarm); // a Tesseract glyph's cost, as every swing
     this.cancelConsumeVisual("attack"); p.meleeAim = { x: d.x, y: d.y }; p.meleeUntil = 0; p.meleeStrike = null; // from rest: lifted over her head (atlasPoseTick), thrown as it leaves her hands
     if (did !== "launch") this.atlasPose(now, d, "atlas-push", ATLAS.push.poseMs); // as it comes home: a one-handed push, the palm driven out (close-view-hero.ts ART_POSE)
     if (did === "perfect") { const n = Math.min(ATLAS.perfect.cap, this.atlas?.perfect || 0); this.message = `Perfect strike! +${Math.round(n * ATLAS.perfect.per * 100)}%`; } // no sound: the game keeps combat silent (battle-sfx.ts: the dino duel alone)
+    if (did === "rehit" && (this.atlas?.perfectHits || 0) !== cue) this.message = "Perfect clack!"; // Supple Wrist's perfect re-hit
     return did;
+  }
+  // The roll's reach (a melee reach): the profile's range by characterStats attackReach and the glyphs' range.
+  atlasRange() { return primaryProfile(this.save.equipment.primary).range * (1 + characterStats(this.save).attackReach) * this.glyphLoadout("melee").mods.range; }
+  atlasWristOn() { return fieldOn(this.save, ATLAS.wrist.id); } // Supple Wrist set in the Lattice (atlas-stone.ts ATLAS.wrist)
+  atlasWreckOn() { return fieldOn(this.save, ATLAS.wreck.id); } // Wrecking Ball set in the Lattice (atlas-stone.ts ATLAS.wreck)
+  // The wrecking ball's way (atlas-stone.ts ghostOk; Wrecking Ball): inside the map, outside every fizzle zone (the drone's and
+  // the glider's forbidden fields) and off a sealed gate. Walls are not asked: the stone passes them and never changes them.
+  atlasGhostOpen(x, y) {
+    const m = this.map; if (!m || !Number.isFinite(x) || !Number.isFinite(y)) return false; const w = mapWidth(this.map, this.area), h = mapHeight(this.map, this.area);
+    if (x < .5 || y < .5 || x > w - .5 || y > h - .5) return false;
+    const tx = x - .5, ty = y - .45; if (droneForbiddenAt(m, w, tx, ty) || gliderForbiddenAt(m, w, tx, ty)) return false;
+    const t = m.tiles?.[Math.floor(y) * w + Math.floor(x)]; if (t && t.kind === "sealedGate") return false;
+    for (const o of m.objects || []) if (o.kind === "sealedGate" && o.state !== "open" && Math.floor(o.x) === Math.floor(x) && Math.floor(o.y) === Math.floor(y)) return false;
+    return true;
+  }
+  // The Storm Winder's tap with the stone out (storm-winder.ts tap; atlas-stone.ts shieldStone): its throw from (x0, y0) to (x1, y1)
+  // at `foe`, or a tapped ground aim on the stone (or, with Wrecking Ball, anywhere), knocks the stone on. A tapped aim used is
+  // consumed. Returns where it struck the stone, or null (the tap goes on as ever).
+  winderStone(now, x0, y0, x1, y1, foe = null) {
+    if (!this.atlasOn() || !this.atlas || !(this.player?.hp > 0)) return null;
+    const tap = this.freshPendingAim(), hit = shieldStone(this, now, x0, y0, x1, y1, tap, this.atlasAuraPower(now), this.atlasRange(), foe, STORM_WINDER.throw.radius, STORM_WINDER.tap.range);
+    if (hit && tap && (hit.aimed || hit.steered)) { this.save.pendingAim = null; this._pendingAimTaken = true; }
+    return hit;
   }
   // Her pose for the stone (an attack record wearing `weaponArt`, profile "atlas": no clip of its own; close-view-hero.ts
   // weaponArtPose; atlas-stone.ts draws Standard View's arms from the same record).
@@ -7006,7 +7030,7 @@ export class Game {
     this.message = "Titan's Hunger!"; return true;
   }
   atlasArtReady() { noteArtPress(this); } // Titan's Hunger: weapon-arts.ts's state, so a hold is seen (its presses are never counted)
-  atlasShake(now = this.lastUpdateNow || 0) { if (this.presentation?.reduceMotion || this.presentation?.safeMode) return; const was = this.spinoShake && now < this.spinoShake.until ? this.spinoShake.power : 0; this.spinoShake = { at: now, until: now + ATLAS_VIEW.shake.ms, power: Math.max(ATLAS_VIEW.shake.power, was) }; }
+  atlasShake(now = this.lastUpdateNow || 0, power = ATLAS_VIEW.shake.power, ms = ATLAS_VIEW.shake.ms) { if (this.presentation?.reduceMotion || this.presentation?.safeMode) return; const live = this.spinoShake && now < this.spinoShake.until, was = live ? this.spinoShake.power : 0; this.spinoShake = { at: now, until: Math.max(now + ms, live && ms < ATLAS_VIEW.shake.ms ? this.spinoShake.until : 0), power: Math.max(power, was) }; } // the nuke's, or a re-hit's small clack (ATLAS.rehit.shake)
   // A blow of the stone's: "roll" (the stone itself) and "nuke" (Titan's Hunger's blast) are artBlow, melee (the nuke a charged
   // release; a roll never is); "ring" the rings' ice: physical, the full hit route but not melee (glyphs, on-hit Echoes), the
   // freeze laid by atlas-stone.ts; "plain" the moon, its shards and meteors: a plain physical blow (no on-hit, nothing chains).
@@ -12638,7 +12662,7 @@ export class Game {
     if (!echo && this.cursed("attack", now)) return []; // release 737: NO ATTACK (the Iron Fists too)
     if (!committed&&this.fistsEquipped()) { if (!echo) this.fistPress(now, _direction, this.attackAction || null); return []; } // release 493: the Iron Fists punch instead of swinging
     if (!committed&&this.asceticOn()) { if (!echo) this._pressTaken = !!this.asceticPress(now, _direction); return []; }
-    if (!committed&&this.atlasOn()) { if (!echo) { const did = this.atlasPress(now, _direction); this._pressTaken = did === "launch" || did === "perfect" || did === "relaunch"; } return []; } // atlas-stone.ts: one stone, sent, recalled or caught and relaunched; its own clock, no swing // ascetic-headdress.ts: no basic attack, no art; Attack fires the Viscera Wave once the gauge is full
+    if (!committed&&this.atlasOn()) { if (!echo) { const did = this.atlasPress(now, _direction); this._pressTaken = did === "launch" || did === "perfect" || did === "relaunch" || did === "rehit"; } return []; } // atlas-stone.ts: one stone, sent, recalled or caught and relaunched; its own clock, no swing // ascetic-headdress.ts: no basic attack, no art; Attack fires the Viscera Wave once the gauge is full
     if (!committed && this.compassEquipped()) { if (!echo) this._pressTaken = !!compassPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Architect's Compass: Raise and its ladder (architects-compass.ts)
     if (!committed && this.greatbowEquipped()) { if (!echo) this._pressTaken = !!greatbowPress(this, now, _direction || this.heldAimNow(), this.attackAction || null); return []; } // the Greatbow: volleys and the tiered draw (greatbow.ts)
     if (!committed && this.moonbeamEquipped()) { if (!echo) this._pressTaken = !!moonbeamPress(this, now, _direction || this.moonbeamAimNow(), this.attackAction || null); return []; } // not player.meleeAim: the Moon Phase never sets it, so it held another weapon's (or a plunge's) last swing and beat the stick (Tim, 2026-12-11)
