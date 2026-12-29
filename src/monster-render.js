@@ -1,36 +1,37 @@
 // High-fidelity drawing for the Dungeon Monster Pack: layered gradients, rim light, animated
 // limbs and emissive details, plus every pack telegraph and ground effect. Pure canvas calls;
 // no images, so it scales cleanly with the device pixel ratio.
-import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy, drawLinesman, drawFinisher, drawHalfThrall, drawTollwarden, drawAssayer, drawSinterKestrel } from "./calcine-render.js?v=r1510-4d078b5a1f97"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
-import { drawBreaker, drawHookwing, drawDistributor, drawWallGate } from "./crown-render.js?v=r1510-4d078b5a1f97";
-import { drawGlazier, drawConcord, drawLigature, drawLigatureAnchor } from "./mitre-render.js?v=r1510-4d078b5a1f97"; // the White Mitre's generals (phase 4a) // the Crown's Breakers, Hookwings, distributors and wall gates // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
-import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1510-4d078b5a1f97"; // seed realms
-import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1510-4d078b5a1f97"; // adventure creatures
-import { ANGEL_BODIES, ANGEL_TELE, drawAngelTele, drawAngelEffect, noteAngelQuiet } from "./sky-angel-render.js?v=r1510-4d078b5a1f97"; import { ANGEL_EFFECT_KINDS } from "./sky-angels.js?v=r1510-4d078b5a1f97"; // the Skylands' angels
-import { DUELIST_BODIES } from "./duelist-render.js?v=r1510-4d078b5a1f97"; // the Gaunt (duelists.ts)
-import { MONSTER_PACK, ATTACK_MODULES, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, FORCE_CUE, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1510-4d078b5a1f97";
-import { MORPH_FORM, beamAngle } from "./listener-morph.js?v=r1510-4d078b5a1f97";
-import { drawWatcherBody } from "./watcher-fight-render.js?v=r1510-4d078b5a1f97"; // the Watcher's arc, step 7: the Watcher, drawn as an eye
+import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy, drawLinesman, drawFinisher, drawHalfThrall, drawTollwarden, drawAssayer, drawSinterKestrel } from "./calcine-render.js?v=r1518-1772243309d6"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
+import { drawBreaker, drawHookwing, drawDistributor, drawWallGate } from "./crown-render.js?v=r1518-1772243309d6";
+import { drawGlazier, drawConcord, drawLigature, drawLigatureAnchor } from "./mitre-render.js?v=r1518-1772243309d6"; // the White Mitre's generals (phase 4a) // the Crown's Breakers, Hookwings, distributors and wall gates // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
+import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1518-1772243309d6"; // seed realms
+import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1518-1772243309d6"; // adventure creatures
+import { ANGEL_BODIES, ANGEL_TELE, drawAngelTele, drawAngelEffect, noteAngelQuiet } from "./sky-angel-render.js?v=r1518-1772243309d6"; import { ANGEL_EFFECT_KINDS } from "./sky-angels.js?v=r1518-1772243309d6"; // the Skylands' angels
+import { DUELIST_BODIES } from "./duelist-render.js?v=r1518-1772243309d6"; // the Gaunt (duelists.ts)
+import { MONSTER_PACK, ATTACK_MODULES, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, FORCE_CUE, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1518-1772243309d6";
+import { MORPH_FORM, beamAngle, morphClock, emitterAngle, emitterAt } from "./listener-morph.js?v=r1518-1772243309d6";
+import { MIRROR_FORM, MIRROR_BUILDS, mirrorClock } from "./listener-mirror.js?v=r1518-1772243309d6";
+import { drawWatcherBody } from "./watcher-fight-render.js?v=r1518-1772243309d6"; // the Watcher's arc, step 7: the Watcher, drawn as an eye
 
-import { drawAstralWorm } from "./astral-worm-render.js?v=r1510-4d078b5a1f97"; // release 719: the Ink Wastes' kin
-import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1510-4d078b5a1f97";
+import { drawAstralWorm } from "./astral-worm-render.js?v=r1518-1772243309d6"; // release 719: the Ink Wastes' kin
+import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1518-1772243309d6";
 
-import { astralMountPresentation } from "./astral-worm-mount.js?v=r1510-4d078b5a1f97";
-import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1510-4d078b5a1f97";
-import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1510-4d078b5a1f97";
-import { drawWildStego } from "./wild-stego-render.js?v=r1510-4d078b5a1f97"; // the Wild Stegosaurus (Tim, 2026-11-12)
-import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1510-4d078b5a1f97"; // the Earth Apatosaurus (Tim, 2026-11-18)
-import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1510-4d078b5a1f97"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { drawTriceratopsBody } from "./triceratops-render.js?v=r1510-4d078b5a1f97"; // the Triceratops (2026-11-18)
-import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1510-4d078b5a1f97";
-import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1510-4d078b5a1f97";
-import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1510-4d078b5a1f97";
-import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1510-4d078b5a1f97";
-import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1510-4d078b5a1f97";
+import { astralMountPresentation } from "./astral-worm-mount.js?v=r1518-1772243309d6";
+import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1518-1772243309d6";
+import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1518-1772243309d6";
+import { drawWildStego } from "./wild-stego-render.js?v=r1518-1772243309d6"; // the Wild Stegosaurus (Tim, 2026-11-12)
+import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1518-1772243309d6"; // the Earth Apatosaurus (Tim, 2026-11-18)
+import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1518-1772243309d6"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { drawTriceratopsBody } from "./triceratops-render.js?v=r1518-1772243309d6"; // the Triceratops (2026-11-18)
+import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1518-1772243309d6";
+import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1518-1772243309d6";
+import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1518-1772243309d6";
+import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1518-1772243309d6";
+import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1518-1772243309d6";
 
-import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1510-4d078b5a1f97";
-import { drawLemurBody } from "./lemur-render.js?v=r1510-4d078b5a1f97"; // the lemurs (2026-12-16): their pack portrait and generic body
-import { ACTION_MOTION } from "./action-motion.js?v=r1510-4d078b5a1f97"; // the ordinary strike's length, for the core bestiary's Standard View motion
+import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1518-1772243309d6";
+import { drawLemurBody } from "./lemur-render.js?v=r1518-1772243309d6"; // the lemurs (2026-12-16): their pack portrait and generic body
+import { ACTION_MOTION } from "./action-motion.js?v=r1518-1772243309d6"; // the ordinary strike's length, for the core bestiary's Standard View motion
 
 const TAU = Math.PI * 2;
 
@@ -932,14 +933,21 @@ const BODY = {
     if (q.e.morphWorm) return drawMorphWorm(ctx, q); // release 385
     if (q.e.listenerPhase === "walled" && q.e.morphScaled) return drawMorphling(ctx, q); // release 385: the Morphling
     const { k, b, u, t, p, flip, state, e } = q, sway = Math.sin(t * 3) * u * .03, walled = e.listenerPhase === "walled";
-    if (e.untargetable) ctx.globalAlpha *= .25;
-    glow(ctx, k, b - u * .55, u * .9, p[2], .22 + .08 * Math.sin(t * 5));
+    if (e.untargetable) ctx.globalAlpha *= e.mirrorDodge ? .45 : .25;
+    const field = e.mirrorField ? MIRROR_BUILDS.fields[e.mirrorField] : null; // a reflection's build (listener-mirror.ts MIRROR_BUILDS): its field's glow
+    glow(ctx, k, b - u * .55, u * .9, field && e.mirrorField !== "none" ? field.tint : p[2], .22 + .08 * Math.sin(t * 5));
+    if (e.mirrorDodge && t > 0) { ctx.strokeStyle = p[2] + "66"; ctx.lineWidth = Math.max(1, u * .05); for (let i = 0; i < 4; i++) { const yy = b - u * (.2 + i * .2); ctx.beginPath(); ctx.moveTo(k - flip * u * .25, yy); ctx.lineTo(k - flip * u * (.9 + i * .12), yy); ctx.stroke(); } } // the Dodge Pop's streak
     shadowAt(ctx, k, b, u * .38, u * .1);
     ctx.beginPath(); ctx.moveTo(k - u * (walled ? .42 : .3), b - u * .02); ctx.lineTo(k - u * .2, b - u * .85 + sway); ctx.lineTo(k + u * .2, b - u * .85 + sway); ctx.lineTo(k + u * (walled ? .42 : .3), b - u * .02); ctx.closePath();
     ctx.fillStyle = shade(ctx, k, b - u * .45, u * .45, p[0], p[1]); ctx.fill(); outline(ctx, Math.max(1.5, u * .035));
     ctx.beginPath(); ctx.arc(k, b - u * .95 + sway, u * .19, 0, TAU); ctx.fillStyle = p[1]; ctx.fill(); outline(ctx, Math.max(1, u * .03), p[2] + "aa");
     ctx.fillStyle = p[2]; ctx.beginPath(); ctx.ellipse(k + flip * u * .03, b - u * .94 + sway, u * .1, u * .06, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = p[3]; ctx.lineWidth = Math.max(2, u * .05); ctx.beginPath(); ctx.moveTo(k + flip * u * .22, b - u * .55); ctx.lineTo(k + flip * u * (state === "windup" ? .2 : .55), b - u * (state === "windup" ? 1.15 : .7)); ctx.stroke();
+    if (e.mirrorBuild) { // a reflection's build, legible at a glance: its field's sash and ring, its lean in its width (Might broad, Finesse lean)
+      const tint = field?.tint || p[2], wide = e.mirrorLean === "might" ? 1.18 : e.mirrorLean === "finesse" ? .85 : 1;
+      ctx.strokeStyle = tint + "99"; ctx.lineWidth = Math.max(1, u * .04); ctx.beginPath(); ctx.ellipse(k, b, u * .42 * wide, u * .12, 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = tint; ctx.beginPath(); ctx.moveTo(k - u * .27 * wide, b - u * .5); ctx.lineTo(k + u * .27 * wide, b - u * .62); ctx.lineTo(k + u * .27 * wide, b - u * .52); ctx.lineTo(k - u * .27 * wide, b - u * .4); ctx.closePath(); ctx.fill(); outline(ctx, Math.max(1, u * .015));
+      if (e.mirrorLean === "focus") { ctx.fillStyle = tint; ctx.beginPath(); ctx.arc(k, b - u * .95 + sway - u * .26, u * .05, 0, TAU); ctx.fill(); } } // Focus: a mote over its hood
+    drawMirrorWeapon(ctx, e.mirrorWeapon ? MIRROR_BUILDS.weapons[e.mirrorWeapon]?.look : "blade", k, b, u * (e.mirrorBuild ? 1.25 : 1), flip, state === "windup", p[3], field?.tint || p[2]);
     if (walled) { ctx.strokeStyle = "#0d0b14"; ctx.lineWidth = Math.max(1, u * .03); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(k - u * .3, b - u * (.15 + i * .18)); ctx.lineTo(k + u * .3, b - u * (.15 + i * .18)); ctx.stroke(); } }
   },
   // The Questing Beast (release 116): a hunched, horned, winged brute. Spines are pale when fresh, black when it is
@@ -1738,10 +1746,10 @@ function drawMorphWorm(ctx, q) {
 }
 // The Morphling's reach in world space (drawn with the pack effects): cables and their pulses, the stretching jaw arm,
 // the lunge's warning band and where it will rise from the floor.
-export function drawMorphEffects(ctx, enemies, s, now) {
+export function drawMorphEffects(ctx, enemies, s, drawNow, quiet = false) {
   const C = MORPH_INK;
   for (const e of enemies || []) {
-    const m = e.morph; if (!m || e.dead) continue;
+    const m = e.morph; if (!m || e.dead || e.farArrayBoss !== "listener") continue; const now = m.clock != null ? morphClock(e) : drawNow; // version 2: the fight's own clock
     ctx.save(); ctx.lineCap = "round";
     for (const c of m.cables || []) {
       if (now >= c.until) continue; const live = now >= c.liveAt, ax = c.a.x * s, ay = c.a.y * s, bx = c.b.x * s, by = c.b.y * s;
@@ -1752,7 +1760,7 @@ export function drawMorphEffects(ctx, enemies, s, now) {
     if (m.move === "jaw" && m.jaw) { // the arm stretches out, and a dragon's head opens at its end
       const j = m.jaw, reach = Math.min(1, (now - m.t0) / 650), fx = j.from.x * s, fy = (j.from.y - .3) * s, tx = (j.from.x + (j.to.x - j.from.x) * reach) * s, ty = (j.from.y - .3 + (j.to.y - j.from.y + .3) * reach) * s, ang = Math.atan2(ty - fy, tx - fx), open = j.bit ? 0 : Math.min(1, Math.max(0, (now - m.t0 - 650) / 450)) * .7;
       ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.arc(j.to.x * s, j.to.y * s, 1.15 * s, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = C.flesh; ctx.lineWidth = Math.max(3, s * .22); ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo((fx + tx) / 2 + Math.sin(now / 80) * s * .3, (fy + ty) / 2 - s * .6, tx, ty); ctx.stroke(); ctx.strokeStyle = C.sheen + "88"; ctx.lineWidth = Math.max(1, s * .06); ctx.stroke();
+      ctx.strokeStyle = C.flesh; ctx.lineWidth = Math.max(3, s * .22); ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo((fx + tx) / 2 + (quiet ? 0 : Math.sin(drawNow / 80)) * s * .3, (fy + ty) / 2 - s * .6, tx, ty); ctx.stroke(); ctx.strokeStyle = C.sheen + "88"; ctx.lineWidth = Math.max(1, s * .06); ctx.stroke();
       ctx.translate(tx, ty); ctx.rotate(ang); const L = s * .9;
       for (const sg of [-1, 1]) { ctx.save(); ctx.rotate(sg * open); ctx.fillStyle = C.flesh; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, sg * s * .08); ctx.lineTo(L * .85, sg * s * .3); ctx.lineTo(0, sg * s * .32); ctx.closePath(); ctx.fill(); outline(ctx, Math.max(1, s * .03)); ctx.fillStyle = C.bone; for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(L * i / 6, sg * s * .06); ctx.lineTo(L * i / 6 + s * .05, -sg * s * .06); ctx.lineTo(L * i / 6 + s * .1, sg * s * .06); ctx.fill(); } if (sg < 0) eye(ctx, L * .35, -s * .2, Math.max(1, s * .05), C.eye); ctx.restore(); }
       ctx.rotate(-ang); ctx.translate(-tx, -ty);
@@ -1765,9 +1773,78 @@ export function drawMorphEffects(ctx, enemies, s, now) {
         glow(ctx, cx, cy, s * .8, "#ff7be6", .5); }
     }
     if (m.move === "lunge" && m.lunge && now < m.lunge.goAt) { const l = m.lunge, x = l.from.x * s, y = l.from.y * s, ang = Math.atan2(l.dir.y, l.dir.x); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = Math.floor(now / 90) % 2 ? DANGER.fillStrong : DANGER.fill; ctx.fillRect(0, -s * .75, s * 9, s * 1.5); ctx.rotate(-ang); ctx.translate(-x, -y); }
+    drawMorphV2(ctx, e, m, s, now, drawNow, quiet);
     if (m.move === "sink" && m.sink) { const x = (m.sink.to.x + .5) * s, y = (m.sink.to.y + .82) * s, k2 = Math.min(1, (now - m.t0) / 1300); ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.ellipse(x, y, s * 2.3, s * .7, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x, y, s * 2.3 * k2, s * .7 * k2, 0, 0, TAU); ctx.stroke(); ctx.fillStyle = C.deep + "aa"; ctx.beginPath(); ctx.ellipse(x, y, s * .5 * k2, s * .15 * k2, 0, 0, TAU); ctx.fill(); }
     ctx.restore();
   }
+}
+
+// The Morphling's version-2 moves (listener-morph.ts): tentacles (a marked ring, then a tentacle bursting up), the slam (a marked circle,
+// then a ripple), the thrown emitters (in flight, landed with a thin cross, then spinning live beams, fading). Reduced motion: no
+// wriggle or flicker. Nothing allocated (module scratch).
+const EM = { x: 0, y: 0, z: 0 };
+function drawMorphV2(ctx, e, m, s, now, drawNow, quiet) {
+  const C = MORPH_INK, T = MORPH_FORM.tentacles, t = quiet ? 0 : drawNow / 1000;
+  for (const q of m.tent || []) { if (!q.on) continue; const x = q.x * s, y = q.y * s;
+    if (now < q.riseAt) { const k = Math.max(0, 1 - (q.riseAt - now) / (T.telegraph * 1000)); ctx.fillStyle = k > .7 ? DANGER.fillStrong : DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .05);
+      ctx.beginPath(); ctx.ellipse(x, y, T.radius * s, T.radius * s * .55, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x, y, T.radius * s * k, T.radius * s * .55 * k, 0, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = C.deep; for (let i = 0; i < 4; i++) { const a = i * 1.57 + q.x; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * T.radius * s * k, y + Math.sin(a) * T.radius * s * .55 * k); ctx.stroke(); } continue; }
+    const up = Math.min(1, (now - q.riseAt) / (T.rise * 1000)), down = Math.max(0, Math.min(1, (q.downAt - now) / 250)), h = 1.5 * s * up * down, sway = Math.sin(t * 6 + q.x * 3) * s * .12;
+    ctx.fillStyle = C.deep + "cc"; ctx.beginPath(); ctx.ellipse(x, y, s * .55, s * .22, 0, 0, TAU); ctx.fill(); // the torn floor
+    for (let i = 7; i >= 0; i--) { const f = i / 7, yy = y - h * f, xx = x + sway * f * f, r = s * (.26 - f * .19); ctx.fillStyle = i % 2 ? C.flesh : C.sheen; ctx.beginPath(); ctx.arc(xx, yy, Math.max(1, r), 0, TAU); ctx.fill(); outline(ctx, Math.max(1, s * .025)); if (i % 2 === 0 && i < 7) { ctx.fillStyle = C.bone; ctx.beginPath(); ctx.arc(xx + r * .5, yy, Math.max(1, r * .25), 0, TAU); ctx.fill(); } }
+    if (up < 1 && !quiet) { ctx.strokeStyle = C.bone + "aa"; ctx.lineWidth = Math.max(1, s * .04); for (let i = 0; i < 5; i++) { const a = i * 1.26; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * s * .7 * up, y + Math.sin(a) * s * .3 * up - s * .3 * up); ctx.stroke(); } } }
+  const S = m.slam; if (m.move === "slam" && S) { const R = MORPH_FORM.slam, x = S.x * s, y = S.y * s;
+    if (!S.hit) { const k = Math.min(1, (now - m.t0) / (R.telegraph * 1000)); ctx.fillStyle = Math.floor(drawNow / 90) % 2 && k > .6 && !quiet ? DANGER.fillStrong : DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .06);
+      ctx.beginPath(); ctx.ellipse(x, y, R.radius * s, R.radius * s * .6, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x, y, R.radius * s * k, R.radius * s * .6 * k, 0, 0, TAU); ctx.stroke(); }
+    else { const age = (now - S.hitAt) / 1000, a = Math.max(0, 1 - age * 2); if (a > 0) { ctx.fillStyle = `rgba(255,170,230,${.35 * a})`; ctx.beginPath(); ctx.ellipse(x, y, R.radius * s, R.radius * s * .6, 0, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = C.deep; ctx.lineWidth = Math.max(1, s * .05); for (let i = 0; i < 8; i++) { const ang = i * .785 + .3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ang) * R.radius * s * 1.1, y + Math.sin(ang) * R.radius * s * .66); ctx.stroke(); } // cracks
+      if (S.ripple > R.radius && S.ripple <= R.ripple.outer) { ctx.strokeStyle = "#ffd2f4"; ctx.lineWidth = Math.max(2, s * .12); ctx.beginPath(); ctx.ellipse(x, y, S.ripple * s, S.ripple * s * .6, 0, 0, TAU); ctx.stroke(); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .04); ctx.stroke(); } } }
+  for (const q of m.emit || []) { if (!q.on) continue; const E = MORPH_FORM.emitters, fade = now >= q.until ? Math.max(0, 1 - (now - q.until) / (E.fade * 1000)) : 1; emitterAt(q, now, EM); const x = EM.x * s, y = EM.y * s, L = E.length * s;
+    ctx.save(); ctx.globalAlpha *= fade;
+    if (now < q.landAt) { ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(q.x * s, q.y * s, s * .3, s * .12, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.ellipse(q.x * s, q.y * s, s * .5, s * .22, 0, 0, TAU); ctx.stroke(); }
+    else if (now < q.until) for (let i = 0; i < 4; i++) { const a = emitterAngle(q, i, now), ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L;
+      if (now < q.liveAt) { ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .07); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke(); continue; }
+      for (const [w, c] of [[s * .8, "#c45cff22"], [s * .45, "#e08cff55"], [s * .2, "#ff9bf0cc"], [s * .07, "#fff2fd"]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke(); } }
+    const hy = y - EM.z * s; glow(ctx, x, hy - s * .2, s * .7, "#ff7be6", .45); ctx.fillStyle = "#1a0f22"; ctx.beginPath(); ctx.ellipse(x, hy - s * .1, s * .26, s * .16, 0, 0, TAU); ctx.fill(); outline(ctx, Math.max(1, s * .03));
+    ctx.fillStyle = C.flesh; for (let i = 0; i < 4; i++) { const a = emitterAngle(q, i, Math.max(q.liveAt, now)); ctx.beginPath(); ctx.arc(x + Math.cos(a) * s * .26, hy - s * .1 + Math.sin(a) * s * .14, s * .07, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = "#ffd6fa"; ctx.beginPath(); ctx.arc(x, hy - s * .16, s * (.09 + (quiet ? 0 : .02 * Math.sin(drawNow / 60))), 0, TAU); ctx.fill();
+    ctx.restore(); }
+}
+// The mirror form's moves (listener-mirror.ts MIRROR_FORM: the Fissure, the Lance, Returning Blades, the counter cut) and its lava, in
+// world space with the pack effects. Fight clock for timing, the draw clock for flicker; reduced motion: no flicker.
+export function drawMirrorEffects(ctx, enemies, s, drawNow, quiet = false) {
+  const M = MIRROR_FORM;
+  for (const e of enemies || []) {
+    const st = e.mirror; if (!st || e.dead || e.farArrayBoss !== "listener" || st.v !== M.version) continue; const now = mirrorClock(e), t = quiet ? 0 : drawNow / 1000;
+    ctx.save(); ctx.lineCap = "round";
+    for (const L of st.lava) { if (!L.on || now >= L.until) continue; const a = Math.min(1, (L.until - now) / 600), fl = quiet ? 0 : Math.sin(t * 9 + L.x0) * .08;
+      for (const [w, c] of [[M.lava.radius * 2.2, `rgba(90,20,6,${.55 * a})`], [M.lava.radius * 1.5, `rgba(255,90,20,${.55 * a})`], [M.lava.radius * .6 + fl, `rgba(255,214,120,${.8 * a})`]]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, w * s); ctx.beginPath(); ctx.moveTo(L.x0 * s, L.y0 * s); ctx.lineTo(L.x1 * s, L.y1 * s); ctx.stroke(); } }
+    const mv = st.mv;
+    if ((st.move === "fissure" || st.move === "lance") && mv && !mv.hit) { const R = st.move === "fissure" ? M.fissure : M.lance, k = Math.min(1, 1 - (mv.hitAt - now) / (R.telegraph * 1000)), ax = mv.a.x * s, ay = mv.a.y * s, bx = mv.b.x * s, by = mv.b.y * s;
+      ctx.strokeStyle = k > .7 && Math.floor(drawNow / 90) % 2 && !quiet ? DANGER.fillStrong : DANGER.fill; ctx.lineWidth = R.width * s; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + (bx - ax) * k, ay + (by - ay) * k); ctx.stroke();
+      if (st.move === "fissure") { ctx.strokeStyle = "rgba(255,120,40,.6)"; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.moveTo(ax, ay); for (let i = 1; i <= 8; i++) { const f = i / 8 * k; ctx.lineTo(ax + (bx - ax) * f + (i % 2 ? 1 : -1) * s * .12, ay + (by - ay) * f); } ctx.stroke(); } }
+    if ((st.move === "fissure" || st.move === "lance") && mv && mv.hit && now < mv.hitAt + 260) { const k = 1 - (now - mv.hitAt) / 260; if (st.move === "lance") { for (const [w, c] of [[.5, `rgba(255,170,90,${.5 * k})`], [.16, `rgba(255,250,230,${k})`]]) { ctx.strokeStyle = c; ctx.lineWidth = w * s; ctx.beginPath(); ctx.moveTo(mv.a.x * s, mv.a.y * s); ctx.lineTo(mv.b.x * s, mv.b.y * s); ctx.stroke(); } }
+      else for (let i = 0; i < 6; i++) { const f = (i + .5) / 6, x = (mv.a.x + (mv.b.x - mv.a.x) * f) * s, y = (mv.a.y + (mv.b.y - mv.a.y) * f) * s; glow(ctx, x, y - s * .3 * k, s * .6, "#ff6a1e", .6 * k); } }
+    if (st.move === "dodge" && mv && !mv.cut && now >= mv.landAt) { const C2 = M.dodge.counter, cx = (e.x + .5) * s, cy = (e.y + .45) * s, a = Math.atan2(mv.aim.y, mv.aim.x), half = C2.arc * Math.PI / 360;
+      ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, C2.radius * s, a - half, a + half); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    if (st.move === "dodge" && mv && now < mv.landAt) { ctx.fillStyle = "rgba(190,160,255,.25)"; ctx.beginPath(); ctx.ellipse((mv.from.x + .5) * s, (mv.from.y + .3) * s, s * .25, s * .45, 0, 0, TAU); ctx.fill(); } // where it stood: an afterimage
+    if (st.move === "blades" && mv && !mv.thrown) { const B = M.blades, cx = (e.x + .5) * s, cy = (e.y + .45) * s; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .04); for (let i = 0; i < B.count; i++) { const a = mv.aim + (i - (B.count - 1) / 2) * B.spread / Math.max(1, B.count - 1); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * B.out * s, cy + Math.sin(a) * B.out * s); ctx.stroke(); } }
+    for (const b of st.blades) { if (!b.on) continue; const x = b.x * s, y = (b.y - .35) * s, a = quiet ? 0 : b.spin; ctx.fillStyle = "#e8e2ff"; ctx.strokeStyle = "#2a1f44"; ctx.lineWidth = Math.max(1, s * .02);
+      ctx.beginPath(); for (let i = 0; i < 4; i++) { const r = i % 2 ? .12 : .34, an = a + i * Math.PI / 2; ctx.lineTo(x + Math.cos(an) * r * s, y + Math.sin(an) * r * s * .7); const an2 = an + Math.PI / 4; ctx.lineTo(x + Math.cos(an2) * .08 * s, y + Math.sin(an2) * .08 * s * .7); } ctx.closePath(); ctx.fill(); ctx.stroke(); glow(ctx, x, y, s * .4, "#b9a4ff", .3); }
+    ctx.restore();
+  }
+}
+// A reflection's weapon (MIRROR_BUILDS.weapons[...].look), held as the Listener holds its blade; `blade` the Listener's own.
+function drawMirrorWeapon(ctx, look, k, b, u, flip, up, steel, tint) {
+  const hx = k + flip * u * .22, hy = b - u * .55, tx = k + flip * u * (up ? .2 : .55), ty = b - u * (up ? 1.15 : .7), dx = tx - hx, dy = ty - hy, m = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / m, ny = dx / m;
+  ctx.lineCap = "round"; ctx.strokeStyle = steel;
+  if (look === "cleaver") { ctx.lineWidth = Math.max(2, u * .04); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.fillStyle = steel; ctx.beginPath(); ctx.moveTo(hx + dx * .45, hy + dy * .45); ctx.lineTo(tx, ty); ctx.lineTo(tx + nx * u * .2, ty + ny * u * .2); ctx.lineTo(hx + dx * .45 + nx * u * .22, hy + dy * .45 + ny * u * .22); ctx.closePath(); ctx.fill(); outline(ctx, Math.max(1, u * .02)); ctx.strokeStyle = tint; ctx.lineWidth = Math.max(1, u * .025); ctx.beginPath(); ctx.moveTo(hx + dx * .5 + nx * u * .2, hy + dy * .5 + ny * u * .2); ctx.lineTo(tx + nx * u * .18, ty + ny * u * .18); ctx.stroke(); }
+  else if (look === "pike") { ctx.lineWidth = Math.max(1.5, u * .03); ctx.beginPath(); ctx.moveTo(hx - dx * .5, hy - dy * .5); ctx.lineTo(tx + dx * .45, ty + dy * .45); ctx.stroke(); ctx.fillStyle = tint; ctx.beginPath(); ctx.moveTo(tx + dx * .45 + dx / m * u * .18, ty + dy * .45 + dy / m * u * .18); ctx.lineTo(tx + dx * .45 + nx * u * .07, ty + dy * .45 + ny * u * .07); ctx.lineTo(tx + dx * .45 - nx * u * .07, ty + dy * .45 - ny * u * .07); ctx.closePath(); ctx.fill(); }
+  else if (look === "daggers") { ctx.lineWidth = Math.max(1.5, u * .035); for (const sg of [1, -1]) { const ox = sg < 0 ? -flip * u * .4 : 0; ctx.beginPath(); ctx.moveTo(hx + ox, hy); ctx.lineTo(hx + ox + dx * .55, hy + dy * .55); ctx.stroke(); } }
+  else if (look === "fists") { ctx.fillStyle = steel; for (const sg of [1, -1]) { ctx.beginPath(); ctx.arc(k + flip * sg * u * .28, b - u * (up ? .8 : .58), u * .09, 0, TAU); ctx.fill(); outline(ctx, Math.max(1, u * .02)); } }
+  else if (look === "staff") { ctx.lineWidth = Math.max(1.5, u * .03); ctx.strokeStyle = "#6a5a8a"; ctx.beginPath(); ctx.moveTo(hx, b - u * .05); ctx.lineTo(hx, b - u * 1.2); ctx.stroke(); glow(ctx, hx, b - u * 1.25, u * .25, tint, .6); ctx.fillStyle = tint; ctx.beginPath(); ctx.arc(hx, b - u * 1.25, u * .07, 0, TAU); ctx.fill(); }
+  else { ctx.lineWidth = Math.max(2, u * .05); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke(); }
 }
 
 export function drawPackMonster(ctx, e, s, now, facing = "down") {

@@ -5,7 +5,7 @@
 //
 // The creature is the True Page: e.x, e.y are the page's (what blows, Target lock and homing shots meet), set every frame from the
 // mass's centre (e.errCX, e.errCY, saved in its run record as r.cx, r.cy) and the page's offset from it (on the far side from her, the
-// mass between). Its share of every blow (e.foldTaken: the shared damage-taken multiple game.js?v=r1510-4d078b5a1f97's melee path and hit-cast-passives.ts
+// mass between). Its share of every blow (e.foldTaken: the shared damage-taken multiple game.js?v=r1518-1772243309d6's melee path and hit-cast-passives.ts
 // vulnScale read) is ERRATA.taken.page when her blow reaches the page (within her reach, e.errReach, or her lock on it, e.errLocked:
 // both set by errata-hooks.ts each frame), else ERRATA.taken.swarm (times taken.fire while it burns). A blow on the swarm scatters it
 // (errataStruck, from errata-hooks.ts errataLandHit): its next shape waits a little longer.
@@ -21,9 +21,9 @@
 // Page's light), e.errOnPage (her blows reach the page now), e.errBurn; the second wave's e.errPaste (0..1 the paste left on her),
 // e.errLeafK (the leaves' or the face's features' kindling), e.errBladeA, e.errSpinA, e.errWhirlR, e.errFaceA, and the cards' grain
 // (e.errAlign*, alignPose); the swarm's cards (errataSwarm(e): page-swarm.ts arrays).
-import { hashSeed } from "./random.js?v=r1510-4d078b5a1f97";
-import { ERRATA, ERRATA_SWARM, ERRATA_ATTACKS, ERRATA_CAPS, ERRATA_WEIGHTS, ERRATA_PICKED, isErrata } from "./errata.js?v=r1510-4d078b5a1f97";
-import { createSwarm, defineShape, strideOrder, placeSwarm, aimShape, aimLine, aimRing, aimBlob, shedCards, releaseCards, heldCount, kickSwarm, stepSwarm, aimCard, followCards, followCard } from "./page-swarm.js?v=r1510-4d078b5a1f97";
+import { hashSeed } from "./random.js?v=r1518-1772243309d6";
+import { ERRATA, ERRATA_SWARM, ERRATA_ATTACKS, ERRATA_CAPS, ERRATA_WEIGHTS, ERRATA_PICKED, isErrata } from "./errata.js?v=r1518-1772243309d6";
+import { createSwarm, defineShape, strideOrder, placeSwarm, aimShape, aimLine, aimRing, aimBlob, shedCards, releaseCards, heldCount, kickSwarm, stepSwarm, aimCard, followCards, followCard } from "./page-swarm.js?v=r1518-1772243309d6";
 
 const TAU = Math.PI * 2, U = ERRATA, SW = ERRATA_SWARM, N = SW.cards, A_ = (id) => ERRATA_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -157,7 +157,7 @@ export function errataStruck(e, onPage, x, y, say = null) {
 }
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat: then monster-pack.js?v=r1510-4d078b5a1f97's fleeStep fades it out where it stands: it scatters).
+// True when its frame is spent (always, but for a retreat: then monster-pack.js?v=r1518-1772243309d6's fleeStep fades it out where it stands: it scatters).
 export function errataFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = errataPools(e), r = errataRunOf(e), now = Number(w.now) || 0; Fx.clock += dt;

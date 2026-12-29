@@ -16,12 +16,12 @@
 // seamless; actors and `rise`/`fall` envelopes follow a story clock (the time within a shot, or the loop time).
 //
 // Sequences (renderSequence) are story scenes in the shape of scenes.ts definitions: shots with a scene (in place of
-// scenes.js?v=r1510-4d078b5a1f97's atlas `panel`), a duration in ms, a camera (scenes.ts presets "still" | "pan" | "push" | "shake", or an
+// scenes.js?v=r1518-1772243309d6's atlas `panel`), a duration in ms, a camera (scenes.ts presets "still" | "pan" | "push" | "shake", or an
 // explicit integer pan/zoom over a larger painted canvas), a caption or timed captions, choreography cues that walk
 // the scene's actor slots, and transitions (cut, fade through black, dither dissolve). Reduced motion shows one still
 // keyframe per shot with its captions. Deterministic; pure TypeScript; no DOM at import. Scenes: pixel-scenes.ts;
 // generated scenes: pixel-compose.ts; figure sprites: pixel-figures.ts.
-import { TAU, clamp, seeded, hex, makeCanvas } from "./glimpse-paint.js?v=r1510-4d078b5a1f97";
+import { TAU, clamp, seeded, hex, makeCanvas } from "./glimpse-paint.js?v=r1518-1772243309d6";
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);
 const BAYER8 = (() => {
@@ -34,7 +34,7 @@ const BAYER8 = (() => {
   return Float32Array.from(m.flat(), (v) => (v + .5) / 64);
 })();
 const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
-const MAX_LAYERS = 250, MAX_PARTICLES = 400, MAX_STARS = 600, MAX_BLOBS = 64, MAX_BLADES = 900, MAX_ACTORS = 6, MAX_SHOTS = 24;
+const MAX_LAYERS = 250, MAX_PARTICLES = 400, MAX_STARS = 600, MAX_BLOBS = 64, MAX_BLADES = 900, MAX_ACTORS = 6, MAX_SHOTS = 24, MAX_SHAPES = 96, MAX_POINTS = 64, MAX_STREAKS = 24;
 
 // ------------------------------------------------------------------ noise (integer hash, value noise, periodic axes)
 function hash3(x, y, s) {
@@ -606,6 +606,111 @@ const PREP = {
           } }
       } };
   },
+  // Line art on the story clock (2026-12-29, Omnividence): shapes laid in a plane and seen through a view that can tilt,
+  // so a flat world can be watched from straight above and then from the side, and a square can rise into a cube. The
+  // view `view: { x, y, scale, squash, up }` puts the plane's origin at (x, y); `squash` foreshortens the plane (1: seen
+  // from straight above, where height cannot be seen), `up` is how many pixels a unit of height rises. Shapes, drawn in
+  // order, each at plane x, y and height z, turned `rot` radians, `scale`d and dithered to `alpha`:
+  //   { shape: "poly", points: [[x, y], ...] (about the shape's place), open?, stroke?, fill? }
+  //   { shape: "circle", r, stroke?, fill?, dots?: n, spin? } a circle lying in the plane (an ellipse once it tilts); with
+  //     `dots` only n points of it are drawn, turned by `spin` (turns)
+  //   { shape: "ball", r, ramp, light?: [x, y] } a shaded sphere standing at height z
+  //   { shape: "box", s, h, ramp: [dark, mid, light], stroke? } a square of side s extruded h units up: a cube when h = s
+  // Any number in a shape or the view can be keyed: `keys: [{ t, ...values }]` (story seconds), eased smoothly between
+  // keys and held past the ends; the shape's own value counts as a key at t = 0. Bounded: at most MAX_SHAPES shapes,
+  // MAX_POINTS points a polygon; projected into fixed scratch arrays, so a frame allocates nothing.
+  vector(L, S) {
+    const VIEW = ["x", "y", "scale", "squash", "up"], NUM = ["x", "y", "z", "rot", "scale", "alpha", "r", "s", "h", "spin"];
+    const track = (base, keys, names, defs) => { const T = {}; for (const n of names) {
+      const pts = [[0, base[n] ?? defs[n]]]; for (const k of keys || []) if (typeof k[n] === "number") { if (k.t <= 0) pts[0] = [0, k[n]]; else pts.push([k.t, k[n]]); }
+      pts.sort((a, b) => a[0] - b[0]); T[n] = Float64Array.from(pts.flat()); } return T; };
+    const at = (A, tau) => { const n = A.length; if (n === 2 || tau <= A[0]) return A[1]; if (tau >= A[n - 2]) return A[n - 1];
+      let i = 0; while (A[i + 2] <= tau) i += 2; return A[i + 1] + (A[i + 3] - A[i + 1]) * smooth01(A[i], A[i + 2], tau); };
+    const view = track(L.view || {}, L.keys, VIEW, { x: S.w / 2, y: S.h / 2, scale: 1, squash: 1, up: 0 });
+    const shapes = (L.shapes || []).slice(0, MAX_SHAPES).map((q) => ({ q, kind: q.shape, T: track(q, q.keys, NUM, { x: 0, y: 0, z: 0, rot: 0, scale: 1, alpha: 1, r: 4, s: 8, h: 0, spin: 0 }),
+      pts: q.points ? Float64Array.from(q.points.slice(0, MAX_POINTS).flat()) : null, stroke: q.stroke ? S.col(q.stroke) : -1, fill: q.fill ? S.col(q.fill) : -1,
+      ramp: q.ramp ? q.ramp.map(S.col) : null, light: q.light || [-.55, -.75] }));
+    const sx = new Float64Array(MAX_POINTS * 2), sy = new Float64Array(MAX_POINTS * 2), xs = new Float64Array(MAX_POINTS * 2 + 8), V = { x: 0, y: 0, scale: 1, squash: 1, up: 0 };
+    let dep, own, buf, li, w, h, ops;
+    const put = (x, y, c, a) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h) return; const p = y * w + x; if (dep[p] > li) return;
+      if (a < 1 && BAYER[(y & 3) * 4 + (x & 3)] >= a) return; buf[p] = c; own[p] = li; ops++; };
+    const seg = (ax, ay, bx, by, c, a) => { const n = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)))); for (let s = 0; s <= n; s++) put(ax + (bx - ax) * s / n, ay + (by - ay) * s / n, c, a); };
+    const ring = (n, c, a, closed = true) => { for (let i = 0; i + (closed ? 0 : 1) < n; i++) { const j = (i + 1) % n; seg(sx[i], sy[i], sx[j], sy[j], c, a); } };
+    // Even-odd scanline fill of the first n projected points.
+    const fill = (n, c, a) => {
+      let ya = Infinity, yb = -Infinity; for (let i = 0; i < n; i++) { ya = Math.min(ya, sy[i]); yb = Math.max(yb, sy[i]); }
+      for (let y = Math.max(0, Math.floor(ya)); y < Math.min(h, Math.ceil(yb) + 1); y++) {
+        const cy = y + .5; let m = 0;
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n, ay = sy[i], by = sy[j]; if ((ay <= cy) !== (by <= cy)) xs[m++] = sx[i] + (cy - ay) / (by - ay) * (sx[j] - sx[i]); }
+        for (let i = 1; i < m; i++) { const v = xs[i]; let k = i - 1; while (k >= 0 && xs[k] > v) { xs[k + 1] = xs[k]; k--; } xs[k + 1] = v; }
+        for (let k = 0; k + 1 < m; k += 2) for (let x = Math.max(0, Math.ceil(xs[k] - .5)); x <= Math.min(w - 1, Math.floor(xs[k + 1] - .5)); x++) put(x, y, c, a);
+      }
+    };
+    // Plane point (X, Y) at height Z -> the scratch arrays at index i.
+    const proj = (i, X, Y, Z) => { sx[i] = V.x + X * V.scale; sy[i] = V.y + (Y * V.squash - Z * V.up) * V.scale; };
+    return { anim: true, bounds: L.area ? [L.area[0], L.area[1], L.area[0] + L.area[2], L.area[1] + L.area[3]] : [0, 0, S.w, S.h], draw(S, C, B, anim, u, ta, clk) {
+      const tau = clk.tau; dep = S.depth; own = S.own; buf = B; li = C.li; w = S.w; h = S.h; ops = 0;
+      for (const n of VIEW) V[n] = at(view[n], tau);
+      for (const P of shapes) {
+        const T = P.T, a = clamp(at(T.alpha, tau)); if (a <= 0) continue;
+        const X = at(T.x, tau), Y = at(T.y, tau), Z = at(T.z, tau), k = at(T.scale, tau), rot = at(T.rot, tau), cr = Math.cos(rot), sr = Math.sin(rot);
+        if (P.kind === "poly") {
+          const n = P.pts.length / 2; for (let i = 0; i < n; i++) { const px = P.pts[i * 2] * k, py = P.pts[i * 2 + 1] * k; proj(i, X + px * cr - py * sr, Y + px * sr + py * cr, Z); }
+          if (P.fill >= 0 && !P.q.open) fill(n, P.fill, a); if (P.stroke >= 0) ring(n, P.stroke, a, !P.q.open);
+        } else if (P.kind === "circle") {
+          const r = at(T.r, tau) * k; if (r <= 0) continue;
+          const dots = P.q.dots | 0, n = dots > 0 ? Math.min(dots, MAX_POINTS) : Math.max(8, Math.min(MAX_POINTS, Math.round(r * V.scale * 1.2))), ph = at(T.spin, tau) * TAU;
+          for (let i = 0; i < n; i++) { const t = ph + i / n * TAU; proj(i, X + Math.cos(t) * r, Y + Math.sin(t) * r, Z); }
+          if (dots > 0) { if (P.stroke >= 0) for (let i = 0; i < n; i++) put(sx[i], sy[i], P.stroke, a); continue; }
+          if (P.fill >= 0) fill(n, P.fill, a); if (P.stroke >= 0) ring(n, P.stroke, a);
+        } else if (P.kind === "ball") {
+          const r = at(T.r, tau) * k * V.scale; if (r <= 0 || !P.ramp) continue; proj(0, X, Y, Z);
+          const cx = sx[0], cy = sy[0], m = P.ramp.length, [lx0, ly0] = P.light, ln = Math.hypot(lx0, ly0) || 1, lx = lx0 / ln, ly = ly0 / ln;
+          for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(h - 1, Math.ceil(cy + r)); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(w - 1, Math.ceil(cx + r)); x++) {
+            const dx = (x + .5 - cx) / r, dy = (y + .5 - cy) / r, d2 = dx * dx + dy * dy; if (d2 > 1) continue;
+            const v = clamp(.38 + .62 * (dx * lx + dy * ly + Math.sqrt(1 - d2) * .55)); put(x, y, P.ramp[clamp(level(v, m - 1, bay4(x, y), .8), 0, m - 1)], a);
+          }
+        } else if (P.kind === "box") {
+          const s = at(T.s, tau) * k / 2, hh = at(T.h, tau); if (s <= 0) continue;
+          const R = P.ramp || [P.fill, P.fill, P.fill], top = R[R.length - 1], cx = [-s, s, s, -s], cy = [-s, -s, s, s];
+          // Sides first, those facing the viewer (their outward normal points down the screen), shaded by which way they turn.
+          if (hh > 0 && V.up > 0) for (let i = 0; i < 4; i++) {
+            const j = (i + 1) % 4, ax = cx[i] * cr - cy[i] * sr, ay = cx[i] * sr + cy[i] * cr, bx = cx[j] * cr - cy[j] * sr, by = cx[j] * sr + cy[j] * cr;
+            const nx = by - ay, ny = -(bx - ax); if (ny * V.squash <= 0) continue;
+            proj(0, X + ax, Y + ay, Z); proj(1, X + bx, Y + by, Z); proj(2, X + bx, Y + by, Z + hh); proj(3, X + ax, Y + ay, Z + hh);
+            const c = R[nx < 0 ? Math.min(1, R.length - 1) : 0]; if (c >= 0) fill(4, c, a); if (P.stroke >= 0) ring(4, P.stroke, a);
+          }
+          for (let i = 0; i < 4; i++) proj(i, X + cx[i] * cr - cy[i] * sr, Y + cx[i] * sr + cy[i] * cr, Z + hh);
+          if (top >= 0) fill(4, top, a); if (P.stroke >= 0) ring(4, P.stroke, a);
+        }
+      }
+      S.ops += ops;
+    } };
+  },
+  // Lines torn across the frame and bands of it slipped sideways, on the story clock (2026-12-29, Omnividence).
+  // `lines`: [{ at, dur, y, dir?: 1 | -1, slope?, len?, color, tail? }] a bright head crossing the whole width in `dur`
+  // seconds from `at`, trailing `len` pixels of `tail`; `tears`: [{ at, dur, y, h, dx }] rows y..y+h of everything painted
+  // so far shifted dx pixels (wrapping) for `dur` seconds. Costs nothing outside those windows.
+  streaks(L, S) {
+    const lines = (L.lines || []).slice(0, MAX_STREAKS).map((q) => ({ ...q, c: S.col(q.color), tc: S.col(q.tail || q.color), dir: q.dir === -1 ? -1 : 1, slope: q.slope || 0, len: q.len ?? 40 }));
+    const tears = (L.tears || []).slice(0, MAX_STREAKS), row = new Uint8Array(S.w);
+    return { anim: true, bounds: [0, 0, S.w, S.h], draw(S, C, buf, anim, u, ta, clk) {
+      const tau = clk.tau, { w, h } = S, dep = S.depth, li = C.li;
+      for (const q of tears) {
+        if (tau < q.at || tau >= q.at + q.dur) continue;
+        const dx = Math.round(q.dx); if (!dx) continue;
+        for (let y = Math.max(0, q.y); y < Math.min(h, q.y + q.h); y++) { const o = y * w; row.set(buf.subarray(o, o + w)); for (let x = 0; x < w; x++) buf[o + x] = row[wrap(x - dx, w)]; S.ops += w; }
+      }
+      for (const q of lines) {
+        if (tau < q.at || tau >= q.at + q.dur) continue;
+        const k = (tau - q.at) / q.dur, head = q.dir > 0 ? -q.len + (w + 2 * q.len) * k : w + q.len - (w + 2 * q.len) * k;
+        for (let i = 0; i <= q.len; i++) {
+          const x = Math.round(head - q.dir * i), y = Math.round(q.y + q.slope * (x - w / 2)); if (x < 0 || y < 0 || x >= w || y >= h) continue;
+          const p = y * w + x; if (dep[p] > li) continue; if (i > 2 && BAYER[(y & 3) * 4 + (x & 3)] < i / q.len) continue; buf[p] = i < q.len * .35 ? q.c : q.tc; S.ops++;
+        }
+      }
+    } };
+  },
   // A caption in a 3x5 pixel font with a dark shadow, dissolving in and out by dither. Times are seconds within the
   // loop, or on the story clock when `once` (a story caption shown a single time).
   // The Atlas grid: lines every `cell` pixels over `area` (default the whole scene), in `color`, with brighter `node`
@@ -664,32 +769,37 @@ const FONT = (() => { const f = {}; for (const g of FONT_SRC.split(" ")) { const
 const FONT_ALIAS = { "’": "'", "‘": "'", "“": "\"", "”": "\"", "—": "-", "–": "-", "…": "." };
 export const LINE_H = 9, SPACE_W = 3;
 const glyphOf = (ch) => FONT[FONT_ALIAS[ch] ?? ch.toUpperCase()] || null;
-// Width in pixels of one line of caption text.
-export function textWidth(line) { let x = 0, n = 0; for (const ch of line) { const g = glyphOf(ch); x += (g ? g.w : SPACE_W) + 1; n++; } return n ? x - 1 : 0; }
+// Width in pixels of one line of caption text, with `track` extra pixels between letters, at a whole-number `size`.
+export function textWidth(line, track = 0, size = 1) { let x = 0, n = 0; for (const ch of line) { const g = glyphOf(ch); x += (g ? g.w : SPACE_W) + 1 + track; n++; } return n ? (x - 1 - track) * size : 0; }
 // Break text into lines no wider than maxW (explicit "\n" kept); a word wider than the line stands on its own.
-export function wrapText(text, maxW) {
+export function wrapText(text, maxW, track = 0, size = 1) {
   const out = [];
   for (const para of String(text).split("\n")) {
     let line = "";
-    for (const word of para.split(/\s+/).filter(Boolean)) { const next = line ? `${line} ${word}` : word; if (line && textWidth(next) > maxW) { out.push(line); line = word; } else line = next; }
+    for (const word of para.split(/\s+/).filter(Boolean)) { const next = line ? `${line} ${word}` : word; if (line && textWidth(next, track, size) > maxW) { out.push(line); line = word; } else line = next; }
     out.push(line);
   }
   return out;
 }
 // Draw lines of text (each centred on cx) with a 1-pixel drop shadow, dissolved in by Bayer threshold `vis` 0..1.
-// Returns the pixels written.
-function drawText(buf, w, h, lines, cx, y0, c, sh, vis) {
-  let ops = 0;
+// Style (sequence captions): `size` a whole-number scale of the glyphs, `track` extra pixels between letters, `lead`
+// extra pixels between lines, `count` how many letters show (a reveal: the rest are not drawn yet). Returns the pixels
+// written.
+function drawText(buf, w, h, lines, cx, y0, c, sh, vis, size = 1, track = 0, lead = 0, count = Infinity) {
+  let ops = 0, shown = 0;
   (Array.isArray(lines) ? lines : String(lines).split("\n")).forEach((line, li) => {
-    const y = y0 + li * LINE_H; let x = Math.round(cx - textWidth(line) / 2);
+    const y = y0 + li * (LINE_H * size + lead); let x = Math.round(cx - textWidth(line, track, size) / 2);
     for (const ch of line) {
-      const g = glyphOf(ch); if (!g) { x += SPACE_W + 1; continue; }
+      if (shown++ >= count) return;
+      const g = glyphOf(ch); if (!g) { x += (SPACE_W + 1 + track) * size; continue; }
       for (let pass = sh >= 0 ? 0 : 1; pass < 2; pass++) for (let j = 0; j < g.rows.length; j++) for (let i = 0; i < g.w; i++) {
         if (g.rows[j][i] !== "#") continue;
-        const px = x + i + (pass ? 0 : 1), py = y + j + (pass ? 0 : 1); if (px < 0 || py < 0 || px >= w || py >= h) continue;
-        if (BAYER[(py & 3) * 4 + (px & 3)] > vis) continue; ops++; buf[py * w + px] = pass ? c : sh;
+        for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) {
+          const px = x + i * size + a + (pass ? 0 : 1), py = y + j * size + b + (pass ? 0 : 1); if (px < 0 || py < 0 || px >= w || py >= h) continue;
+          if (BAYER[(py & 3) * 4 + (px & 3)] > vis) continue; ops++; buf[py * w + px] = pass ? c : sh;
+        }
       }
-      x += g.w + 1;
+      x += (g.w + 1 + track) * size;
     }
   });
   return ops;
@@ -754,12 +864,24 @@ export function clearSceneCache(scene) { COMPILED.delete(scene); }
 
 // ------------------------------------------------------------------ sequences (story scenes)
 // A sequence: { id, title, w, h (the viewport), scenes?: { id: scene }, caption?: { color, shadow, y, band },
-//   end?: "fade" | { kind: "fade", duration (ms) }, shots: [shot ...] }
+//   end?: "fade" | { kind: "fade" | "lids" | "iris", duration (ms), hold? (ms shut before the end), on? (iris: an actor id),
+//   at? (iris: [x, y]), reduced?: "fade" (under reduced motion, close as a plain slow fade; otherwise the still holds) },
+//   shots: [shot ...] }
 // A shot (the scenes.ts shot shape, with `scene` in place of `panel`): { scene (object or id), duration (ms),
 //   camera?: "still" | "pan" | "push" | "shake" | { from: [x, y, zoom?], to: [x, y, zoom?], at?: [ms, ms], ease? },
 //   caption?: text (the whole shot), captions?: [{ text, at: [ms, ms], y?, color? }], choreography?: [cue ...],
 //   transition?: "cut" | "fade" | "dissolve" | { kind, duration (ms) } (into this shot), effect?: "fade" (on the
-//   last shot: fade out, as scenes.ts uses it), key?: ms (the reduced-motion keyframe) }
+//   last shot: fade out, as scenes.ts uses it), key?: ms (the reduced-motion keyframe), inserts?, flashes? }
+// Caption styles (2026-12-29, Omnividence: two voices told apart by look and place alone): a caption may name a
+//   `style` from the sequence's `captionStyles: { name: { ... } }`, and either may set color, shadow, x, y, band, maxWidth
+//   (pixels), size (a whole-number glyph scale), track (pixels between letters), lead (pixels between lines), reveal (ms
+//   over which the letters come in, in order) and rise (pixels the words rise from as they come in).
+// Inserts (an intercut): `inserts: [{ scene, at: [ms, ms], camera?, sceneAt? (ms) }]` show another painting in place of
+//   the shot's for a moment, without its captions; never under reduced motion.
+// Flashes: `flashes: [{ at: ms, duration: ms, peak: 0..1 }]` brighten the frame toward the palette's lightest colour and
+//   fade at once; never under reduced motion. A sequence holds at most FLASH_LIMITS.count, each at most
+//   FLASH_LIMITS.ms long and below FLASH_LIMITS.peak, and never more than FLASH_LIMITS.perSecond in any second: one
+//   that asks for more does not compile.
 // A choreography cue (the scenes.ts shape): { actor, cue, to: [x%, y%?], from?: [x%, y%?], at?: [ms, ms], face?,
 //   pose?, speed? (px/s) }. Coordinates are percentages of the shot's scene, as in scenes.ts (`units: "px"` on the
 //   sequence for pixels); a missing y stands the actor on its slot's ground line.
@@ -786,7 +908,17 @@ const CAMERA_PRESETS = {
   shake: (S, vw, vh) => ({ from: [(S.w - vw) >> 1, (S.h - vh) >> 1], to: [(S.w - vw) >> 1, (S.h - vh) >> 1], shake: 1 }),
 };
 const TRANSITION_MS = { cut: 0, fade: 1000, dissolve: 900 };
-const END_KINDS = ["fade", "lids"];
+// Photosensitivity: the most a sequence may flash (see the sequence notes above).
+export const FLASH_LIMITS = Object.freeze({ count: 3, perSecond: 2, ms: 250, peak: .85 });
+const MAX_INSERTS = 4;
+// The shared look-up tables a shot paints through: darkening (fades) and brightening (flashes).
+function shotLuts(S) {
+  if (S.fadeLuts) return;
+  let lightest = 0, ll = -1; S.rgb.forEach(([r, g, b], i) => { const l = r * .3 + g * .59 + b * .11; if (l > ll) { ll = l; lightest = i; } });
+  S.fadeLuts = [.3, .55, .8].map((a) => tintLut(S, S.darkest, a)).concat([new Uint8Array(256).fill(S.darkest)]);
+  S.flashLuts = [.3, .55, .8].map((a) => tintLut(S, lightest, a));
+}
+const END_KINDS = ["fade", "lids", "iris"];
 const SEQS = new WeakMap();
 function compileSequence(seq) {
   let Q = SEQS.get(seq); if (Q) return Q;
@@ -797,26 +929,43 @@ function compileSequence(seq) {
   const shots = seq.shots.map((sh, i) => {
     const scene = typeof sh.scene === "string" ? seq.scenes?.[sh.scene] : sh.scene; if (!scene) throw new Error(`pixel sequence: shot ${i} has no scene`);
     const S = compile(scene); if (S.w < vw || S.h < vh) throw new Error(`pixel sequence: shot ${i}'s scene is smaller than the viewport`);
-    if (!S.fadeLuts) S.fadeLuts = [.3, .55, .8].map((a) => tintLut(S, S.darkest, a)).concat([new Uint8Array(256).fill(S.darkest)]);
+    shotLuts(S);
     const tr = typeof sh.transition === "string" ? { kind: sh.transition } : sh.transition || { kind: i === 0 ? "cut" : "cut" };
     if (!(tr.kind in TRANSITION_MS)) throw new Error(`pixel sequence: unknown transition "${tr.kind}"`);
     const dur = sh.duration / 1000; if (!(dur > 0)) throw new Error(`pixel sequence: shot ${i} needs a duration`);
     const camSpec = typeof sh.camera === "string" ? (CAMERA_PRESETS[sh.camera] || CAMERA_PRESETS.still)(S, vw, vh) : sh.camera || null;
     const cap = { ...(seq.caption || {}) };
-    const captions = (sh.captions || (sh.caption ? [{ text: sh.caption, at: [250, sh.duration - 250] }] : [])).map((c) => {
-      const lines = wrapText(c.text, vw - 12), y = c.y ?? cap.y ?? vh - 10 - lines.length * LINE_H;
-      return { text: c.text, lines, at: [(c.at?.[0] ?? 0) / 1000, (c.at?.[1] ?? sh.duration) / 1000], y, x: c.x ?? vw / 2,
+    const captions = (sh.captions || (sh.caption ? [{ text: sh.caption, at: [250, sh.duration - 250] }] : [])).map((c0) => {
+      const c = { ...(c0.style ? seq.captionStyles?.[c0.style] : null), ...c0 };
+      if (c0.style && !seq.captionStyles?.[c0.style]) throw new Error(`pixel sequence: no caption style "${c0.style}"`);
+      const size = Math.max(1, Math.min(3, c.size | 0 || 1)), track = Math.max(0, c.track | 0), lead = Math.max(0, c.lead | 0);
+      const lines = wrapText(c.text, c.maxWidth ?? cap.maxWidth ?? vw - 12, track, size), lh = LINE_H * size + lead, y = c.y ?? cap.y ?? vh - 10 - lines.length * lh;
+      return { text: c.text, lines, at: [(c.at?.[0] ?? 0) / 1000, (c.at?.[1] ?? sh.duration) / 1000], y, x: c.x ?? vw / 2, size, track, lead, lh,
+        letters: lines.reduce((q, l) => q + [...l].length, 0), reveal: (c.reveal ?? cap.reveal ?? 0) / 1000, rise: c.rise ?? cap.rise ?? 0,
         color: S.col(c.color || cap.color), shadow: S.col(c.shadow || cap.shadow || S.scene.palette && Object.keys(S.scene.palette)[S.darkest]), band: c.band ?? cap.band ?? .55 };
     });
-    const shot = { i, sh, scene, S, start, dur, trans: { kind: tr.kind, d: (tr.duration ?? TRANSITION_MS[tr.kind]) / 1000 }, cam: camSpec, captions, key: (sh.key ?? sh.duration * .6) / 1000, view: new Uint8Array(vw * vh), paths: null, sceneAt: (sh.sceneAt || 0) / 1000 };
+    const inserts = (sh.inserts || []).slice(0, MAX_INSERTS).map((q, k) => {
+      const isc = typeof q.scene === "string" ? seq.scenes?.[q.scene] : q.scene; if (!isc) throw new Error(`pixel sequence: shot ${i} insert ${k} has no scene`);
+      const IS = compile(isc); if (IS.w < vw || IS.h < vh) throw new Error(`pixel sequence: shot ${i} insert ${k}'s scene is smaller than the viewport`); shotLuts(IS);
+      const a = (q.at?.[0] ?? 0) / 1000, b = (q.at?.[1] ?? sh.duration) / 1000;
+      return { S: IS, scene: isc, a, b, dur: b - a, cam: typeof q.camera === "string" ? (CAMERA_PRESETS[q.camera] || CAMERA_PRESETS.still)(IS, vw, vh) : q.camera || null, sceneAt: (q.sceneAt || 0) / 1000, paths: null };
+    });
+    const flashes = (sh.flashes || []).map((f) => ({ at: (f.at || 0) / 1000, d: (f.duration ?? 110) / 1000, peak: f.peak ?? .8 }));
+    const shot = { i, sh, scene, S, start, dur, trans: { kind: tr.kind, d: (tr.duration ?? TRANSITION_MS[tr.kind]) / 1000 }, cam: camSpec, captions, inserts, flashes, painted: S, key: (sh.key ?? sh.duration * .6) / 1000, view: new Uint8Array(vw * vh), paths: null, sceneAt: (sh.sceneAt || 0) / 1000 };
     shot.paths = choreograph(seq, shot);
     start += dur; return shot;
   });
+  const onsets = shots.flatMap((s) => s.flashes.map((f) => { if (!(f.d > 0 && f.d * 1000 <= FLASH_LIMITS.ms && f.peak > 0 && f.peak < FLASH_LIMITS.peak)) throw new Error("pixel sequence: a flash must be brief and below full brightness"); return s.start + f.at; })).sort((a, b) => a - b);
+  if (onsets.length > FLASH_LIMITS.count) throw new Error(`pixel sequence: at most ${FLASH_LIMITS.count} flashes`);
+  for (let k = FLASH_LIMITS.perSecond; k < onsets.length; k++) if (onsets[k] - onsets[k - FLASH_LIMITS.perSecond] <= 1) throw new Error(`pixel sequence: at most ${FLASH_LIMITS.perSecond} flashes in a second`);
   const last = shots[shots.length - 1], endSpec = seq.end ?? (last.sh.effect === "fade" ? "fade" : null);
   const endKind = endSpec ? (typeof endSpec === "string" ? endSpec : endSpec.kind || "fade") : null;
   if (endKind && !END_KINDS.includes(endKind)) throw new Error(`pixel sequence: unknown end "${endKind}"`);
-  const end = endSpec ? { kind: endKind, d: ((typeof endSpec === "string" ? null : endSpec.duration) ?? 1200) / 1000 } : null;
-  Q = { seq, vw, vh, shots, total: start, end, ops: 0 }; SEQS.set(seq, Q); return Q;
+  const es = typeof endSpec === "string" ? {} : endSpec || {};
+  const end = endSpec ? { kind: endKind, d: (es.duration ?? 1200) / 1000, hold: Math.max(0, es.hold ?? 0) / 1000, on: es.on || null, at: es.at || null, reducedFade: es.reduced === "fade" } : null;
+  if (end && end.d + end.hold > last.dur + 1e-9) throw new Error("pixel sequence: the end must fit in the last shot");
+  if (end && end.on) { const C = last.S.layers[(last.S.ids.get(end.on) || 0) - 1]; if (!C || C.kind !== "actor") throw new Error(`pixel sequence: the end closes on no actor "${end.on}"`); end.actor = C; }
+  Q = { seq, vw, vh, shots, total: start, end, onsets, ops: 0 }; SEQS.set(seq, Q); return Q;
 }
 // Choreography cues -> actor paths for one shot (the actor slots live in the shot's scene).
 function choreograph(seq, shot) {
@@ -857,28 +1006,40 @@ function cameraAt(Q, shot, t) {
   return [clamp(Math.round(cx - cw / 2), 0, S.w - cw), clamp(Math.round(cy - ch / 2), 0, S.h - ch), cw, ch];
 }
 // Paint one shot at shot time t into its view buffer (camera crop, captions, darkening 0..1). Returns the shot.
+// An insert showing at shot time t takes the shot's place (its own painting, clock and camera, none of the captions).
+// The shot remembers which painting its view was painted from (`painted`), whose palette the view's indices are in.
 function shotView(Q, shot, t, dark, reduced) {
-  const S = shot.S, { vw, vh } = Q, V = shot.view;
-  const st = t + shot.sceneAt, clk = { u: loopPhase(st, S.period), ta: st, tau: st, paths: shot.paths };
+  let src = shot, ts = t;
+  if (!reduced) for (const I of shot.inserts) if (t >= I.a && t < I.b) { src = I; ts = t - I.a; break; }
+  const S = src.S, { vw, vh } = Q, V = shot.view;
+  const st = ts + src.sceneAt, clk = { u: loopPhase(st, S.period), ta: st, tau: st, paths: src.paths };
   paint(S, clk, reduced);
   let ops = S.ops;
-  const [cl, ct, cw, ch] = cameraAt(Q, shot, t), F = S.frame;
+  const [cl, ct, cw, ch] = cameraAt(Q, src, ts), F = S.frame;
   if (cw === vw && ch === vh) for (let y = 0; y < vh; y++) V.set(F.subarray((ct + y) * S.w + cl, (ct + y) * S.w + cl + vw), y * vw);
   else for (let y = 0; y < vh; y++) { const sy = ct + Math.floor(y * ch / vh); for (let x = 0; x < vw; x++) V[y * vw + x] = F[sy * S.w + cl + Math.floor(x * cw / vw)]; }
   ops += vw * vh;
   const L = S.fadeLuts;
-  for (const c of shot.captions) {
+  if (src === shot) for (const c of shot.captions) {
     const vis = reduced ? 1 : Math.min(1, (t - c.at[0]) / .5, (c.at[1] - t) / .5); if (vis <= 0) continue;
-    if (c.band > 0) { const y0 = Math.max(0, c.y - 3), y1 = Math.min(vh, c.y + c.lines.length * LINE_H + 1);
-      for (let y = y0; y < y1; y++) { const edge = y === y0 || y === y1 - 1 ? .5 : 1; for (let x = 0; x < vw; x++) { if (BAYER8[(y & 7) * 8 + (x & 7)] > vis * edge) continue; const p = y * vw + x; V[p] = L[c.band > .7 ? 2 : 1][V[p]]; } }
+    const into = reduced ? 1 : clamp((t - c.at[0]) / (c.reveal || 1.2)), count = reduced || !c.reveal ? Infinity : Math.floor(c.letters * into);
+    const y = c.y + (c.rise && !reduced ? Math.round(c.rise * (1 - smooth01(0, 1, into))) : 0);
+    if (c.band > 0) { const y0 = Math.max(0, y - 3), y1 = Math.min(vh, y + c.lines.length * c.lh + 1);
+      for (let yy = y0; yy < y1; yy++) { const edge = yy === y0 || yy === y1 - 1 ? .5 : 1; for (let x = 0; x < vw; x++) { if (BAYER8[(yy & 7) * 8 + (x & 7)] > vis * edge) continue; const p = yy * vw + x; V[p] = L[c.band > .7 ? 2 : 1][V[p]]; } }
       ops += (y1 - y0) * vw; }
-    ops += drawText(V, vw, vh, c.lines, c.x, c.y, c.color, c.shadow, vis);
+    ops += drawText(V, vw, vh, c.lines, c.x, y, c.color, c.shadow, vis, c.size, c.track, c.lead, count);
+  }
+  if (!reduced) for (const f of shot.flashes) {
+    const d = t - f.at; if (d < 0 || d >= f.d) continue;
+    const I = f.peak * (1 - d / f.d), FL = S.flashLuts;
+    for (let y = 0; y < vh; y++) for (let x = 0; x < vw; x++) { const p = y * vw + x, lv = level(I, 3, BAYER8[(y & 7) * 8 + (x & 7)], 1); if (lv > 0) V[p] = FL[Math.min(lv, 3) - 1][V[p]]; }
+    ops += vw * vh;
   }
   if (dark > 0) {
     for (let y = 0; y < vh; y++) for (let x = 0; x < vw; x++) { const p = y * vw + x, lv = level(dark, 4, BAYER8[(y & 7) * 8 + (x & 7)], 1); if (lv > 0) V[p] = L[Math.min(lv, 4) - 1][V[p]]; }
     ops += vw * vh;
   }
-  Q.ops += ops; return shot;
+  shot.painted = S; Q.ops += ops; return shot;
 }
 // Which shots show at time t, with what darkening and dissolve: [{ shot, t, dark }, second?, mix]
 function arrange(Q, t) {
@@ -898,15 +1059,33 @@ function arrange(Q, t) {
   dark = Math.max(dark, endDark(Q, t));
   return { a: A, ta: la, darkA: dark, b: null, tb: 0, darkB: 0, mix: 0 };
 }
-const endDark = (Q, t) => (Q.end && Q.end.kind === "fade" ? clamp(1 - (Q.total - t) / Q.end.d) : 0);
+// How far the end has closed at t (0..1): it closes over `duration` and then holds shut for `hold` before the sequence ends.
+const endK = (Q, t) => (Q.end ? clamp(1 - (Q.total - Q.end.hold - t) / Q.end.d) : 0);
+const endDark = (Q, t) => (Q.end && Q.end.kind === "fade" ? endK(Q, t) : 0);
 // Eyes closing: dark lids from the top and bottom meet in the middle, curved like a lid, over the end's duration.
 function closeLids(Q, t, out, P) {
-  const k = Q.end && Q.end.kind === "lids" ? smooth01(0, 1, 1 - (Q.total - t) / Q.end.d) : 0; if (k <= 0) return;
+  const k = Q.end && Q.end.kind === "lids" ? smooth01(0, 1, endK(Q, t)) : 0; if (k <= 0) return;
   const { vw, vh } = Q, half = vh / 2;
   for (let x = 0; x < vw; x++) {
     const e = (2 * x / vw - 1), bow = (1 - e * e) * vh * .08 * (1 - k), lid = k * (half + vh * .1) - bow;
     for (let y = 0; y < vh; y++) { const d = Math.min(y, vh - 1 - y) - lid; if (d < 0 || (d < 2 && BAYER[(y & 3) * 4 + (x & 3)] > d / 2)) out[y * vw + x] = P; }
   }
+  Q.ops += vw * vh;
+}
+// An iris closing (2026-12-29, Omnividence; the Viewport's close): a circle of picture shrinking to a point, with a dithered
+// soft edge, onto `end.on` (an actor of the last shot: the light it holds, or its middle) or `end.at` ([x, y] in the frame),
+// so whatever is there is the last thing seen; then black.
+function closeIris(Q, shot, ta, t, out, P) {
+  const E = Q.end, k = E && E.kind === "iris" ? smooth01(0, 1, endK(Q, t)) : 0; if (k <= 0) return;
+  const { vw, vh } = Q; let cx = vw / 2, cy = vh / 2;
+  if (E.at) { cx = E.at[0]; cy = E.at[1]; }
+  if (E.actor && shot === Q.shots[Q.shots.length - 1]) {
+    const st = ta + shot.sceneAt, a = E.actor.state({ u: loopPhase(st, shot.S.period), ta: st, tau: st, paths: shot.paths });
+    if (a) { const [cl, ct, cw, ch] = cameraAt(Q, shot, ta), hx = a.hold ? a.x + a.face * a.hold[0] : a.x, hy = a.hold ? a.y + a.hold[1] : a.y - (E.actor.size[1] >> 1);
+      cx = (hx + .5 - cl) * vw / cw; cy = (hy + .5 - ct) * vh / ch; }
+  }
+  const far = Math.max(Math.hypot(cx, cy), Math.hypot(vw - cx, cy), Math.hypot(cx, vh - cy), Math.hypot(vw - cx, vh - cy)) + 10, r = far * (1 - k), soft = 10;
+  for (let y = 0; y < vh; y++) for (let x = 0; x < vw; x++) { const d = Math.hypot(x + .5 - cx, y + .5 - cy) - r; if (d > -soft && (d >= 0 || BAYER[(y & 3) * 4 + (x & 3)] < (d + soft) / soft)) out[y * vw + x] = P; }
   Q.ops += vw * vh;
 }
 // Paint a sequence at time t (seconds from its start) into `target` ({ width, height, data } at the viewport size).
@@ -917,22 +1096,26 @@ export function renderSequence(seq, t, target, opts = {}) {
   if (!target || target.width !== vw || target.height !== vh) throw new Error(`pixel sequence: target must be ${vw}x${vh}`);
   const out = outView(target, vw * vh).out; Q.ops = 0;
   if (opts.reducedMotion) {
-    const shot = Q.shots[sequenceShotAt(seq, t)]; shotView(Q, shot, shot.key, 0, true);
-    const V = shot.view, P = shot.S.P; for (let p = 0; p < vw * vh; p++) out[p] = P[V[p]]; Q.ops += vw * vh;
+    // Each shot's still; an end with `reduced: "fade"` closes as a plain slow fade, whatever its kind, and stays black.
+    const rf = !!(Q.end && Q.end.reducedFade);
+    if (rf && t >= Q.total) { const S = Q.shots[Q.shots.length - 1].S; out.fill(S.P[S.darkest]); return target; }
+    const shot = Q.shots[sequenceShotAt(seq, t)]; shotView(Q, shot, shot.key, rf ? endK(Q, t) : 0, true);
+    const V = shot.view, P = shot.painted.P; for (let p = 0; p < vw * vh; p++) out[p] = P[V[p]]; Q.ops += vw * vh;
     return target;
   }
   const tt = Math.min(Math.max(0, t), Q.total - 1e-6), arr = arrange(Q, tt);
   if (t >= Q.total && Q.end) { const S = Q.shots[Q.shots.length - 1].S; out.fill(S.P[S.darkest]); return target; }
   shotView(Q, arr.a, arr.ta, arr.darkA, false);
-  const VA = arr.a.view, PA = arr.a.S.P;
+  const VA = arr.a.view, PA = arr.a.painted.P;
   if (!arr.b) { for (let p = 0; p < vw * vh; p++) out[p] = PA[VA[p]]; }
   else {
     shotView(Q, arr.b, arr.tb, arr.darkB, false);
-    const VB = arr.b.view, PB = arr.b.S.P, k = arr.mix;
+    const VB = arr.b.view, PB = arr.b.painted.P, k = arr.mix;
     for (let y = 0; y < vh; y++) for (let x = 0; x < vw; x++) { const p = y * vw + x; out[p] = BAYER8[(y & 7) * 8 + (x & 7)] < k ? PB[VB[p]] : PA[VA[p]]; }
   }
   Q.ops += vw * vh;
-  closeLids(Q, tt, out, PA[arr.a.S.darkest]);
+  closeLids(Q, tt, out, PA[arr.a.painted.darkest]);
+  closeIris(Q, arr.a, arr.ta, tt, out, PA[arr.a.painted.darkest]);
   return target;
 }
 // The shot index showing at time t.
@@ -941,9 +1124,16 @@ export function sequenceShotAt(seq, t) { const Q = compileSequence(seq); let i =
 // and the pixel work of the last frame.
 export function sequenceStats(seq) {
   const Q = compileSequence(seq);
-  return { w: Q.vw, h: Q.vh, total: Q.total, lastOps: Q.ops, shots: Q.shots.map((s) => ({ start: s.start, duration: s.dur, key: s.key, transition: s.trans.kind, transitionSeconds: s.trans.d, paths: s.paths, camera: !!s.cam, captions: s.captions.length })) };
+  return { w: Q.vw, h: Q.vh, total: Q.total, lastOps: Q.ops, flashes: Q.onsets.slice(), end: Q.end ? { kind: Q.end.kind, start: Q.total - Q.end.hold - Q.end.d, shut: Q.total - Q.end.hold } : null,
+    shots: Q.shots.map((s) => ({ start: s.start, duration: s.dur, key: s.key, transition: s.trans.kind, transitionSeconds: s.trans.d, paths: s.paths, camera: !!s.cam, captions: s.captions.length,
+      inserts: s.inserts.map((I) => [s.start + I.a, s.start + I.b]), flashes: s.flashes.map((f) => [s.start + f.at, f.d, f.peak]) })) };
 }
-export function clearSequenceCache(seq) { const Q = SEQS.get(seq); if (Q) for (const s of Q.shots) clearSceneCache(s.scene); SEQS.delete(seq); }
+export function clearSequenceCache(seq) { const Q = SEQS.get(seq); if (Q) for (const s of Q.shots) { clearSceneCache(s.scene); for (const I of s.inserts) clearSceneCache(I.scene); } SEQS.delete(seq); }
+// The words a sequence puts on screen, shot by shot (for tests and the screen reader): [{ shot, text, at, style }].
+export function sequenceCaptions(seq) { const Q = compileSequence(seq); return Q.shots.flatMap((s) => s.captions.map((c, k) => ({ shot: s.i, text: c.text, at: [s.start + c.at[0], s.start + c.at[1]], style: s.sh.captions?.[k]?.style ?? null }))); }
+
+// Under reduced motion a sequence is redrawn once a shot, and through an end's reduced fade a few times a second (-1 outside it).
+export function endStep(seq, t) { const Q = compileSequence(seq); if (!Q.end || !Q.end.reducedFade) return -1; const a = Q.total - Q.end.hold - Q.end.d; return t >= a && t < Q.total ? Math.floor((t - a) * 6) : -1; }
 
 // ------------------------------------------------------------------ player
 // Play a scene or a sequence on a canvas: paints at native size into an offscreen buffer and scales it up by a whole
@@ -977,7 +1167,7 @@ export function createScenePlayer(canvas, sceneOrSeq, opts = {}) {
     if (stopped) return; if (t0 === null) t0 = ms - startAt * 1000;
     const tt = (ms - t0) / 1000, step = Math.floor(tt * fps);
     if (isSeq && tt >= total) { renderAt(total); stopped = true; if (opts.onEnd) opts.onEnd(); return; }
-    if (isSeq && reduced) { const i = sequenceShotAt(sceneOrSeq, tt); if (i !== lastShot) { lastShot = i; renderAt(tt); } }
+    if (isSeq && reduced) { const i = sequenceShotAt(sceneOrSeq, tt), e = endStep(sceneOrSeq, tt), key = e < 0 ? i : `e${e}`; if (key !== lastShot) { lastShot = key; renderAt(tt); } }
     else if (step !== last) { last = step; renderAt(step / fps); }
     raf = raff(tick);
   }

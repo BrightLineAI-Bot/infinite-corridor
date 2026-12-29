@@ -25,7 +25,7 @@
 // state: nothing allocated per frame); the hold is frame time, so a pause stops it and a reload drops it.
 // The Hodback's Mortar Lob (forge-mounts.ts) fires from the same shell pool through lobShell: no shell spent, its own power.
 // A leaf: imports nothing from the game but the shared charge ring (charge-ring.ts, a leaf).
-import { chargeRingSpec, drawChargeRing, CHARGE_RING } from "./charge-ring.js?v=r1510-4d078b5a1f97";
+import { chargeRingSpec, drawChargeRing, CHARGE_RING } from "./charge-ring.js?v=r1518-1772243309d6";
 
 export const HOD_MORTAR = Object.freeze({
   v: 1, item: "hodMortar", name: "Hod Mortar", shell: "Hod Mortar shell",
@@ -64,7 +64,7 @@ export function ensureMortarShells(save) { if (plain(save?.consumables) && save.
 
 // ---------------------------------------------------------------- runtime
 const EPS = 1e-6;
-const newShell = () => ({ on: false, ox: 0, oy: 0, tx: 0, ty: 0, x: 0, y: 0, z: 0, t: 0, T: 1, power: 0, age: 0, radius: 1.6, stun: 0, knock: 0, mount: false });
+const newShell = () => ({ on: false, ox: 0, oy: 0, oz: 0, tx: 0, ty: 0, x: 0, y: 0, z: 0, t: 0, T: 1, power: 0, age: 0, radius: 1.6, stun: 0, knock: 0, mount: false });
 const newBoom = () => ({ on: false, x: 0, y: 0, age: 0, radius: 1.6 });
 export function mortarState(game) {
   return (game.hodMortar ||= { where: "", hold: { on: false, slot: "", action: "", elapsed: 0 }, latch: "", shells: Array.from({ length: HOD_MORTAR.pools.shells }, newShell), booms: Array.from({ length: HOD_MORTAR.pools.booms }, newBoom) });
@@ -93,14 +93,17 @@ export function mortarLanding(game, cx, cy, dx, dy, out) {
 }
 const AT = { x: 0, y: 0 };
 // One shell into the air along the aim from her centre: `power` its blow, `radius`, `stun` and `knock` its burst; `mount` a Hodback
-// lob (its own blow, never a shell spent). False when every shell of the pool is in the air.
-export function lobShell(game, now, power, radius = HOD_MORTAR.blast.radius, stun = HOD_MORTAR.blast.stun, knock = HOD_MORTAR.blast.knock, mount = false) {
+// lob (its own blow, never a shell spent); `from` ({ forward, height } tiles) where it leaves, along the aim and up (the Hodback
+// turret's muzzle, forge-mounts.ts): the arc starts there and settles onto the landing (a muzzle in a wall leaves from her centre).
+// False when every shell of the pool is in the air.
+export function lobShell(game, now, power, radius = HOD_MORTAR.blast.radius, stun = HOD_MORTAR.blast.stun, knock = HOD_MORTAR.blast.knock, mount = false, from = null) {
   const K = mortarState(game), M = HOD_MORTAR, d = typeof game.artAim === "function" ? game.artAim(null) : null, dx = Number(d?.x) || 0, dy = Number(d?.y) || 0, m = Math.hypot(dx, dy) || 1;
   const S = K.shells.find((q) => !q.on); if (!S) return false; // every shell in the air: wait, nothing spent
   const cx = game.player.x + .5, cy = game.player.y + .45; mortarLanding(game, cx, cy, dx / m, dy / m, AT);
   if (!K.where && typeof game.orreryWhere === "function") K.where = game.orreryWhere();
   const dist = Math.hypot(AT.x - cx, AT.y - cy);
-  S.on = true; S.ox = cx; S.oy = cy; S.tx = AT.x; S.ty = AT.y; S.x = cx; S.y = cy; S.z = 0; S.t = 0; S.T = M.flight.base + dist / M.flight.speed; S.age = 0;
+  const fw = Math.max(0, Number(from?.forward) || 0), mx = cx + dx / m * fw, my = cy + dy / m * fw, out = fw > 0 && (typeof game.artOpen !== "function" || game.artOpen(mx, my));
+  S.on = true; S.ox = out ? mx : cx; S.oy = out ? my : cy; S.oz = Math.max(0, Number(from?.height) || 0); S.tx = AT.x; S.ty = AT.y; S.x = S.ox; S.y = S.oy; S.z = S.oz; S.t = 0; S.T = M.flight.base + dist / M.flight.speed; S.age = 0;
   S.power = Math.max(1, Number(power) || 1); S.radius = Math.max(.5, Math.min(TOP.radius, Number(radius) || M.blast.radius)); S.stun = Math.max(0, Number(stun) || 0); S.knock = Math.max(0, Number(knock) || 0); S.mount = !!mount;
   game.artVisual?.(now, { x: dx / m, y: dy / m }, "ki-blast", 380); // the push of both hands (the Ki Blast's pose)
   return true;
@@ -159,7 +162,7 @@ export function tickHodMortar(game, dt, now, input = null) {
   }
   for (const S of K.shells) {
     if (!S.on) continue; S.age += dt; S.t = Math.min(S.T, S.t + dt);
-    const u = S.T > 0 ? S.t / S.T : 1; S.x = S.ox + (S.tx - S.ox) * u; S.y = S.oy + (S.ty - S.oy) * u; S.z = HOD_MORTAR.flight.height * 4 * u * (1 - u);
+    const u = S.T > 0 ? S.t / S.T : 1; S.x = S.ox + (S.tx - S.ox) * u; S.y = S.oy + (S.ty - S.oy) * u; S.z = HOD_MORTAR.flight.height * 4 * u * (1 - u) + (Number(S.oz) || 0) * (1 - u); // (oz: the muzzle's height, settling to the ground)
     if (S.t >= S.T - EPS) { S.on = false; burst(game, S, now); }
   }
   for (const b of K.booms) if (b.on && (b.age += dt) >= HOD_MORTAR.boomLife) b.on = false;

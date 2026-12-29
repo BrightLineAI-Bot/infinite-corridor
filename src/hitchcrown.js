@@ -29,8 +29,8 @@
 // e.hitchAir (tiles over its seat in a leap), e.hitchSeat (its seat's height over the ground, tiles: the host's head), e.hitchHostScale,
 // e.hitchFace { x, y }, e.hitchCrouch (0 .. 1, a windup's coil), e.hitchLash (0 .. 1, the ribbons' whip), e.hitchLone, e.hitchDecree,
 // e.hitchFx (its pools).
-import { hashSeed } from "./random.js?v=r1510-4d078b5a1f97";
-import { crocGround, LESSER_BEASTS } from "./croc-burrow.js?v=r1510-4d078b5a1f97";
+import { hashSeed } from "./random.js?v=r1518-1772243309d6";
+import { crocGround, LESSER_BEASTS } from "./croc-burrow.js?v=r1518-1772243309d6";
 
 const TAU = Math.PI * 2;
 export const HITCH_KIND = "hitchcrown";

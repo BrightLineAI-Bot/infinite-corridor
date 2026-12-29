@@ -5,9 +5,9 @@
 // Tim's decisions (2026-11-04): a catch pays nothing (no marks, materials, spoils, XP or reward flags; its hunt still ends as a
 // fall does); the Questing Beast, the Psychic Crystal, the Void Walker, the Lightning Giant and the Nanobot Knight can never be caught.
 // Data and save rules only; game.ts calls in, renderer.ts draws.
-import { hashSeed } from "./random.js?v=r1510-4d078b5a1f97";
-import { trapChance } from "./building.js?v=r1510-4d078b5a1f97";
-import { ensureHatchling } from "./hatchling.js?v=r1510-4d078b5a1f97";
+import { hashSeed } from "./random.js?v=r1518-1772243309d6";
+import { trapChance } from "./building.js?v=r1518-1772243309d6";
+import { ensureHatchling } from "./hatchling.js?v=r1518-1772243309d6";
 
 // One row per catchable beast. `pen`: the pen's side in tiles it takes (scaled to its footprint); `scale`: its renderer's scale as a
 // mount, its real size as met in the world (Tim, 2026-11-04: "so you can be riding a pretty huge beast"; the pack form's scale x the
@@ -40,16 +40,18 @@ export const MOUNT_IDS = Object.keys(MOUNT_BEASTS);
 MOUNT_BEASTS.triceratops = { name: "The Triceratops", pen: 4, scale: 2.1, seat: 1.86, seatX: -.02, saddle: "strap", tack: "barrel", belly: .78, speed: 1.65, jump: 1.5 };
 export const PERSISTENT_MOUNT_IDS = ["triceratops"];
 // The Boss Forge's mounts (phase 3, 2026-12-29; Tim approved: the Wallwright's after 5 kills, the Keel's later): made by Sela, never
-// caught (no world beast carries these ids, so mountIdFor never names them). Sidegrades: walking and jump at the low end of the
+// caught (no world beast carries these ids, so mountIdFor never names them). `seat` (2026-12-29): her feet down inside the Keel and
+// the Hodback's turret, so she is drawn sitting in it (forge-mounts.ts FORGE_MOUNTS rider; the seat is also where blows find her). Sidegrades: walking and jump at the low end of the
 // caught mounts' range (1.4 to 1.85, 1.45 to 1.75); their worth is their moves (forge-mounts.ts FORGE_MOUNTS). `forged`: kept for good
-// (FORGED_MOUNT_IDS: no riding clock, no section count, never let go, never counted in the stable's three), outdoors only, as every
-// caught mount; drawn by forge-mounts-render.ts (Standard View) and forge-mounts-view.ts (Close View).
-MOUNT_BEASTS.hodback = { name: "The Hodback", pen: 2, scale: 1, seat: .78, saddle: "hod", speed: 1.45, jump: 1.25, forged: true };
-MOUNT_BEASTS.littleKeel = { name: "The Little Keel", pen: 2, scale: 1, seat: .92, saddle: "keel", speed: 1.4, jump: 1.35, forged: true };
+// (FORGED_MOUNT_IDS: no riding clock, no section count, never let go, never counted in the stable's three); indoors where there is
+// room, as the Triceratops (INDOOR_MOUNT_IDS, 2026-12-29); drawn by forge-mounts-render.ts (Standard View) and forge-mounts-view.ts (Close View).
+MOUNT_BEASTS.hodback = { name: "The Hodback", pen: 2, scale: 1.12, seat: .78, saddle: "hod", speed: 1.45, jump: 1.25, forged: true };
+MOUNT_BEASTS.littleKeel = { name: "The Little Keel", pen: 2, scale: 1, seat: .82, saddle: "keel", speed: 1.4, jump: 1.35, forged: true };
 export const FORGED_MOUNT_IDS = Object.freeze(["hodback", "littleKeel"]);
 export const forgedMount = (m) => FORGED_MOUNT_IDS.includes(m?.beast);
-// A mount kept for good: the persistent Triceratops or a forged mount (PERSISTENT_RIDE, generalised: never spent, never let go).
-export const keptMount = (m) => persistentMount(m) || forgedMount(m);
+// A mount kept for good: the persistent Triceratops, a forged mount, or (given the save) a caught kind Beastmaster keeps (BEASTMASTER.keep,
+// caughtKept below): never spent, never let go, outside the stable's three.
+export const keptMount = (m, save = null) => persistentMount(m) || forgedMount(m) || (!!save && caughtKept(save, m?.beast));
 // Dedicated attacks reuse accepted Dodge and Jump; the rider retains ordinary Attack and spells.
 export const TRICERATOPS_ATTACKS = {
   dash: { range: 1.8, arc: 85, damage: 24, stun: .2 },
@@ -152,11 +154,15 @@ export const persistentMount = (m) => PERSISTENT_MOUNT_IDS.includes(m?.beast);
 // Tim, 2026-11-20: the persistent Triceratops may be called and ridden indoors too (Pentagons, arcologies, keeps, dungeons), only where
 // there is room for her. Roomy: of the floor tiles whose centres lie within `radius` tiles of the Wayfarer's footing (her length with
 // the tail is about four and a half tiles), at least `minOpen` are open floor, and every one within `body` (her trunk) is open, with no
-// doorway. A three-wide corridor (15 of 21 open) or a doorway is cramped; a room five tiles across or more is roomy. Other mounts stay
+// doorway. A three-wide corridor (15 of 21 open) or a doorway is cramped; a room five tiles across or more is roomy. Caught mounts stay
 // outdoors. game.ts mountRoomy judges it (on a call, and when her footing moves into a new tile); `cramped` / `climbDown`: the messages.
+// Tim, 2026-12-29 ("they should work similar to the Triceratops, pretty much identically in their rules where they can go"): the Boss
+// Forge's mounts go where she goes, by the same rule paths (INDOOR_MOUNT_IDS: the room check, the Beast Hotel, the area load, the hold of
+// Act indoors). Terraces, falls and a mount's leap were already one rule for every mount (game.ts FALL_MODES.mount, mountLeap).
 export const TRICERATOPS_INDOOR = Object.freeze({ radius: 2.25, minOpen: .85, body: 1.5,
   cramped: "Too cramped in here for her: find a bigger room.", climbDown: "Too cramped here: you climb down." });
-export const indoorMount = (m) => persistentMount(m);
+export const INDOOR_MOUNT_IDS = Object.freeze([...PERSISTENT_MOUNT_IDS, ...FORGED_MOUNT_IDS]);
+export const indoorMount = (m) => INDOOR_MOUNT_IDS.includes(m?.beast);
 export const triceratopsVariant = (actor) => actor?.triceratopsDisposition === "silly" || actor?.variant === "silly" ? "silly" : "normal";
 export const SADDLE_NAMES = { strap: "Saddled", harness: "Harnessed", frame: "Riding frame", bowl: "Riding bowl", girth: "Girth-strapped", hod: "Hod saddle", keel: "Keel howdah" };
 // Never penned or caught (Tim, 2026-11-04; the Nanobot Knight the same day: "not rideable").
@@ -224,9 +230,11 @@ function cleanMount(m) {
 export function ensureMounts(save) {
   const q = save.mounts && typeof save.mounts === "object" && !Array.isArray(save.mounts) ? save.mounts : {};
   const all = removeFreeTriceratops(q, (Array.isArray(q.stable) ? q.stable : []).map(cleanMount).filter(Boolean).filter((m, i, a) => a.findIndex((o) => o.id === m.id) === i)); // before the one-of-each-variant rule, so a caught one is never shadowed by the gift
-  const temporary = all.filter(m => !keptMount(m)).slice(-MOUNT_RIDE.cap);
+  const bonded = all.filter(m => !keptMount(m, save) && keepEarned(save, m.beast)); // earned for Beastmaster (catches and research): never trimmed away while it is unset
+  const temporary = all.filter(m => !keptMount(m, save) && !bonded.includes(m)).slice(-MOUNT_RIDE.cap).concat(bonded);
   const permanent = all.filter(persistentMount).filter((m, i, a) => a.findIndex(o => o.beast === m.beast && o.variant === m.variant) === i)
-    .concat(all.filter(forgedMount).filter((m, i, a) => a.findIndex(o => o.beast === m.beast) === i)); // one of each forged mount
+    .concat(all.filter(forgedMount).filter((m, i, a) => a.findIndex(o => o.beast === m.beast) === i)) // one of each forged mount
+    .concat(all.filter(m => !persistentMount(m) && !forgedMount(m) && keptMount(m, save))); // a caught kind Beastmaster keeps (BEASTMASTER.keep)
   const stable = all.filter(m => temporary.includes(m) || permanent.includes(m));
   const caught = q.caught && typeof q.caught === "object" ? Object.fromEntries(Object.entries(q.caught).map(([k, v]) => [k, Math.max(0, Math.floor(Number(v) || 0))])) : {};
   save.mounts = Object.assign(q, { stable, riding: stable.some((m) => m.id === q.riding && !m.recovery && (!persistentMount(m) || m.hp > 0)) ? q.riding : null, seq: Math.max(0, Math.floor(Number(q.seq) || 0)), caught });
@@ -255,26 +263,28 @@ export const ridingMount = (save) => { const q = save.mounts; return q?.riding ?
 export const mountName = (m) => persistentMount(m) && m.variant === "silly" ? "The Silly Goose Triceratops" : MOUNT_BEASTS[m?.beast]?.name || "Your mount";
 export const mountSectionsLeft = (m) => MOUNT_RIDE.sections - (m?.seen?.length || 0);
 // "12:00 · 35 sections" style remaining-life text.
-export function mountLifeText(m) { if (forgedMount(m)) return "forged at the Boss Forge · yours for good"; if (persistentMount(m)) return m.recovery ? `Beast Hotel · ${m.recovery.progress}/${TRICERATOPS_RIDE.recoveryTransitions} recovery` : `permanent companion · ${Math.ceil(m.hp)}/${TRICERATOPS_RIDE.health} health · ${m.defeats}/${TRICERATOPS_RIDE.defeats} defeats`; const s = Math.ceil(m.left), mm = Math.floor(s / 60), ss = String(s % 60).padStart(2, "0"); const n = mountSectionsLeft(m); return `${mm}:${ss} of riding · ${n} section${n === 1 ? "" : "s"}`; }
+export function mountLifeText(m, save = null) { if (forgedMount(m)) return "forged at the Boss Forge · yours for good"; if (save && caughtKept(save, m?.beast)) return "yours for good (Beastmaster)"; if (persistentMount(m)) return m.recovery ? `Beast Hotel · ${m.recovery.progress}/${TRICERATOPS_RIDE.recoveryTransitions} recovery` : `permanent companion · ${Math.ceil(m.hp)}/${TRICERATOPS_RIDE.health} health · ${m.defeats}/${TRICERATOPS_RIDE.defeats} defeats`; const s = Math.ceil(m.left), mm = Math.floor(s / 60), ss = String(s % 60).padStart(2, "0"); const n = mountSectionsLeft(m); return `${mm}:${ss} of riding · ${n} section${n === 1 ? "" : "s"}`; }
 
 // A catch goes into the stable. Full, the oldest is let go. Returns { mount, released }.
 export function stableMount(save, beast, actor = null) {
   const q = ensureMounts(save); if (!MOUNT_BEASTS[beast]) return { mount: null, released: null };
-  if (!FORGED_MOUNT_IDS.includes(beast)) q.caught[beast] = (q.caught[beast] || 0) + 1; // a forged mount is made, never caught
-  const forged = FORGED_MOUNT_IDS.includes(beast), permanent = PERSISTENT_MOUNT_IDS.includes(beast) || forged, variant = triceratopsVariant(actor);
-  const owned = permanent && q.stable.find(m => m.beast === beast && (forged || m.variant === variant));
-  if (owned) return { mount: owned, released: null };
+  const keptBefore = caughtKept(save, beast);
+  if (!FORGED_MOUNT_IDS.includes(beast)) q.caught[beast] = (q.caught[beast] || 0) + 1; // a forged mount is made, never caught (save.mounts.caught: the catches Beastmaster counts)
+  const kept = caughtKept(save, beast), bonded = kept && !keptBefore; // `bonded`: this catch made the kind hers for good (BEASTMASTER.keep)
+  const forged = FORGED_MOUNT_IDS.includes(beast), permanent = PERSISTENT_MOUNT_IDS.includes(beast) || forged || kept, variant = triceratopsVariant(actor);
+  const owned = permanent && q.stable.find(m => m.beast === beast && (forged || kept || m.variant === variant));
+  if (owned) return { mount: owned, released: null, bonded };
   let released = null;
-  while (!permanent && q.stable.filter(m => !keptMount(m)).length >= MOUNT_RIDE.cap) { let i = q.stable.findIndex((m) => !keptMount(m) && m.id !== q.riding); if (i < 0) i = q.stable.findIndex(m => !keptMount(m)); released = q.stable.splice(i, 1)[0]; if (released.id === q.riding) q.riding = null; }
+  while (!permanent && q.stable.filter(m => !keptMount(m, save)).length >= MOUNT_RIDE.cap) { let i = q.stable.findIndex((m) => !keptMount(m, save) && m.id !== q.riding); if (i < 0) i = q.stable.findIndex(m => !keptMount(m, save)); released = q.stable.splice(i, 1)[0]; if (released.id === q.riding) q.riding = null; }
   const mount = { id: `mount-${(q.seq += 1)}`, beast, caughtAt: Number(save.playSeconds) || 0, left: MOUNT_RIDE.seconds, seen: [] };
   if (forged) mount.forged = true;
-  else if (permanent) Object.assign(mount, { variant, hp: TRICERATOPS_RIDE.health, defeats: 0, recovery: null });
+  else if (PERSISTENT_MOUNT_IDS.includes(beast)) Object.assign(mount, { variant, hp: TRICERATOPS_RIDE.health, defeats: 0, recovery: null });
   q.stable.push(mount);
-  return { mount, released };
+  return { mount, released, bonded };
 }
 export function releaseMount(save, id) {
   const q = ensureMounts(save), i = q.stable.findIndex((m) => m.id === id); if (i < 0) return null;
-  if (keptMount(q.stable[i])) return null; // an earned permanent unlock (or a forged mount) cannot be discarded
+  if (keptMount(q.stable[i], save)) return null; // an earned permanent unlock (a forged mount, a kind Beastmaster keeps) cannot be discarded
   const [m] = q.stable.splice(i, 1); if (q.riding === id) q.riding = null; return m;
 }
 // Mounting in section `key`: it counts as ridden. Returns the mount, or null.
@@ -287,13 +297,13 @@ export function stopRide(save) { const q = ensureMounts(save), m = ridingMount(s
 function spend(save, m, why) { releaseMount(save, m.id); return `${mountName(m)} has carried you as far as it will ${why}: it leaves you, and is gone from your stable.`; }
 // Riding time runs while mounted (never while paused). Returns a message when the mount is spent, else null.
 export function tickRide(save, dt) {
-  const m = ridingMount(save); if (!m || keptMount(m) || !(dt > 0)) return null;
+  const m = ridingMount(save); if (!m || keptMount(m, save) || !(dt > 0)) return null;
   m.left = Math.max(0, m.left - dt);
   return m.left <= 0 ? spend(save, m, "in time") : null;
 }
 // A section ridden into. Returns a message when that spends the mount, else null.
 export function noteRideSection(save, key) {
-  const m = ridingMount(save); if (!m || keptMount(m) || typeof key !== "string") return null;
+  const m = ridingMount(save); if (!m || keptMount(m, save) || typeof key !== "string") return null;
   if (!m.seen.includes(key)) m.seen.push(key);
   return m.seen.length >= MOUNT_RIDE.sections ? spend(save, m, "across the land") : null;
 }
@@ -363,22 +373,54 @@ export function retrieveBeast(save, id) {
 //              resumes the count). Climbing down herself (hold Act), calling the hatchling, or clearing the passive forgets it.
 // Its attacks, their damage and stamina costs are unchanged. One already at the Beast Hotel stays there until retrieved.
 // `burst`: the rally's ring at the rider (presentation; game.ts glyphVisuals "burst", rgb as a Boss Echo pop's).
+// Tim, 2026-12-29 ("with the Beastmaster skill these mounts won't despawn... they'll just stay with you, and you can use their powers
+// until you put them away; the Beastmaster skill makes it so that your mounts don't die"): `mounts` are the beasts it keeps, the
+// persistent Triceratops and the Boss Forge's mounts (kept mounts: never spent, never let go). A forged mount has no health to lose, so it
+// never falls already; with Beastmaster set it is also never thrown from by a heavy blow (MOUNT_RIDE.knockoff), it is remembered and
+// comes back for her as the Triceratops does, and it is offered once one is in the stable. The caught mounts (a riding clock, a
+// section count, a stable of three) are not kept by it: their riding life is their whole contract.
 export const BEASTMASTER = Object.freeze({ id: "beastmaster", key: "field:beastmaster", name: "Beastmaster", share: .6, rally: .5, returnSeconds: 1.5,
+  mounts: Object.freeze([...PERSISTENT_MOUNT_IDS, ...FORGED_MOUNT_IDS]),
+  // Tim, 2026-12-29 (later): "Beastmaster can work on all the mounts... you have to catch the monster three times before Beastmaster lets
+  // it stick, and its research has to be fully ranked." A caught kind is kept for good (caughtKept) while Beastmaster is set, once
+  // save.mounts.caught[kind] reaches `catches` (or its own `catchesBy` count) and its Bestiary research rank is at `research` ("max":
+  // bestiary-lore.ts RESEARCH.max). Unset, it rides on its clock again, its catches kept. `catchesBy.questingBeast`: Tim's rule (ten)
+  // for the Questing Beast, which can never be caught (MOUNT_NEVER), so it never applies.
+  keep: Object.freeze({ catches: 3, research: "max", catchesBy: Object.freeze({ questingBeast: 10 }) }),
   burst: Object.freeze({ radius: 1.6, life: .45, rgb: "150,230,140" }) });
-export const beastmasterOffered = (save) => (Array.isArray(save?.mounts?.stable) && save.mounts.stable.some(persistentMount)) || (Array.isArray(save?.lattice?.passives) && save.lattice.passives.includes(BEASTMASTER.key));
+export const beastmasterMount = (m, save = null) => BEASTMASTER.mounts.includes(m?.beast) || (!!save && caughtKept(save, m?.beast));
+// Beastmaster's keep of the caught kinds reads the game (game.ts setMountGates, once loaded: this module may not import the Bestiary or
+// the Lattice, which reach back here): `on(save)` whether the passive is set, `research(save, kind)` → { rank, max }.
+const GATES = { on: (save) => false, research: (save, kind) => ({ rank: 0, max: 1 }) };
+export function setMountGates(g) { if (typeof g?.on === "function") GATES.on = g.on; if (typeof g?.research === "function") GATES.research = g.research; }
+const safe = (f, d) => { try { return f(); } catch { return d; } };
+// A caught kind's progress toward Beastmaster's keep (null for a kind it already keeps or no mount): { catches, need, rank, max, on, earned, kept }.
+export function beastmasterProgress(save, beast) {
+  if (!MOUNT_IDS.includes(beast) || !save) return null; const K = BEASTMASTER.keep;
+  const catches = Math.max(0, Math.floor(Number(save.mounts?.caught?.[beast]) || 0)), need = Number(K.catchesBy[beast]) || K.catches;
+  const r = safe(() => GATES.research(save, beast), null) || { rank: 0, max: 1 }, rank = Math.max(0, Number(r.rank) || 0), max = Math.max(1, Number(r.max) || 1);
+  const on = !!safe(() => GATES.on(save), false), earned = catches >= need && (K.research !== "max" || rank >= max);
+  return { catches, need, rank, max, on, earned, kept: on && earned };
+}
+const keepEarned = (save, beast) => !!beastmasterProgress(save, beast)?.earned;
+export const caughtKept = (save, beast) => !!beastmasterProgress(save, beast)?.kept;
+// "Beastmaster: 2/3 catches · research 4/4" for the stable's row (null for a kind it keeps already).
+export function beastmasterProgressText(save, beast) { const p = beastmasterProgress(save, beast); return p ? `Beastmaster: ${Math.min(p.catches, p.need)}/${p.need} catches · research ${Math.min(p.rank, p.max)}/${p.max}${p.kept ? " · kept" : p.earned ? " · set Beastmaster to keep it" : ""}` : null; }
+export const beastmasterOffered = (save) => (Array.isArray(save?.mounts?.stable) && save.mounts.stable.some((m) => beastmasterMount(m) || keepEarned(save, m.beast))) || (Array.isArray(save?.lattice?.passives) && save.lattice.passives.includes(BEASTMASTER.key));
 // save.mounts.beastmaster = { with: mount id | null, wait: s } (additive at schema 14; only once Beastmaster has been ridden with;
 // normalised in place, unknown fields kept).
 function ensureBeastmaster(q) {
   if (!("beastmaster" in q)) return;
   const r = q.beastmaster; if (!r || typeof r !== "object" || Array.isArray(r)) { delete q.beastmaster; return; }
-  if (typeof r.with !== "string" || !r.with || !q.stable.some(m => m.id === r.with && persistentMount(m))) r.with = null;
+  if (typeof r.with !== "string" || !r.with || !q.stable.some(m => m.id === r.with)) r.with = null; // (whether it may come back is asked when it would: beastmasterReturning)
   r.wait = Math.max(0, Math.min(BEASTMASTER.returnSeconds, Number.isFinite(Number(r.wait)) ? Number(r.wait) : 0));
 }
 export function beastmasterRecord(save) { const q = ensureMounts(save); if (!q.beastmaster) q.beastmaster = { with: null, wait: 0 }; return q.beastmaster; }
 export function forgetBeastmaster(save) { const r = save?.mounts?.beastmaster; if (r) { r.with = null; r.wait = 0; } }
-// The Triceratops that should come back for her now, or null: the remembered one, still in the stable, not recovering, not ridden.
+// The mount that should come back for her now, or null: the remembered one, still in the stable, not recovering, not ridden (a
+// Triceratops with health left; a forged mount has none to lose).
 export function beastmasterReturning(save) {
   const q = save?.mounts, r = q?.beastmaster; if (!r?.with || q.riding) return null;
-  const m = q.stable.find(o => o.id === r.with); return m && persistentMount(m) && !m.recovery && m.hp > 0 ? m : null;
+  const m = q.stable.find(o => o.id === r.with); return m && beastmasterMount(m, save) && !m.recovery && (!persistentMount(m) || m.hp > 0) ? m : null;
 }
 

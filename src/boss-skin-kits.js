@@ -1,13 +1,13 @@
 // The boss armour skins' Close View kits (boss-skin-looks.ts): what each look adds off the body, drawn in place of the standard kit
-// by close-view-hero.js?v=r1510-4d078b5a1f97's overlay loop, at no more triangles than the standard kit (BOSS_KIT_MAX_TRIANGLES, the relic armour's
-// RELIC_KIT_MAX_TRIANGLES: the kit buffer and close-view-models.js?v=r1510-4d078b5a1f97's kit reservation are unchanged). The same frozen form as
-// relic-armor-kits.js?v=r1510-4d078b5a1f97's RELIC_KITS ({ list, colors, glows, shade, triangles }), which merges these in, so the overlay loop, her
+// by close-view-hero.js?v=r1518-1772243309d6's overlay loop, at no more triangles than the standard kit (BOSS_KIT_MAX_TRIANGLES, the relic armour's
+// RELIC_KIT_MAX_TRIANGLES: the kit buffer and close-view-models.js?v=r1518-1772243309d6's kit reservation are unchanged). The same frozen form as
+// relic-armor-kits.js?v=r1518-1772243309d6's RELIC_KITS ({ list, colors, glows, shade, triangles }), which merges these in, so the overlay loop, her
 // re-fit (sculptOverlays) and the kit writer draw them as they draw the relic armour's. Bind space as the standard kit is authored
 // (the male fit; her body re-fits every part once). One bone a piece: nothing needs a clock or state, so every frame resumes exactly.
 // Every number is in BOSS_KIT; the builders below only lay them out. Each kit has a bare-headed variant (`Bare`: the helm group left
 // out) for a head piece worn over it (suit-looks.ts frameHeadLook).
-import { BOSS_SKIN_IDS, bossKitName } from './boss-skin-looks.js?v=r1510-4d078b5a1f97';
-import { CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_MASK_PARTS } from './close-view-player-forms.js?v=r1510-4d078b5a1f97'; import { skullRing } from './head-pieces.js?v=r1510-4d078b5a1f97'; // a ring round the skull (2026-12-27) // the Headdress's mask, on the harness under it
+import { BOSS_SKIN_IDS, bossKitName } from './boss-skin-looks.js?v=r1518-1772243309d6';
+import { CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_MASK_PARTS } from './close-view-player-forms.js?v=r1518-1772243309d6'; import { skullRing } from './head-pieces.js?v=r1518-1772243309d6'; // a ring round the skull (2026-12-27) // the Headdress's mask, on the harness under it
 const BOSS_KIT_ASCETIC_BAND = 4; // the mask group's band round the brow (close-view-player-forms.ts asceticKit order: shell, eyes, mouth, mark, band, rays), left out
 
 export const BOSS_KIT_MAX_TRIANGLES = 132; // the standard kit's (relic-armor-kits.ts RELIC_KIT_MAX_TRIANGLES; a test keeps them equal)

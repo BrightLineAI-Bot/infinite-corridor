@@ -10,9 +10,9 @@
 // The pose contract the art reads (bruiser-rig.ts; never timing): e.bruPose (the move's pose or null), e.bruK (0 .. 1 through it),
 // e.bruHeading { x, y }, e.bruWalk (tiles walked), e.bruAim (0 .. 1: its gun raised), e.bruAir (tiles up: the cleave's leap),
 // e.bruHolding, e.bruLift (0 .. 1: the Wayfarer lifted), e.bruFx (pools; its clock drives the lights).
-import { hashSeed } from "./random.js?v=r1510-4d078b5a1f97";
-import { BRUISER, BRUISERS, BRUISER_ATTACKS, BRUISER_GRABS, TURRET_KIND, TURRET_MOVES, isBruiser, isBruiserTurret, tuneTurret } from "./bruisers.js?v=r1510-4d078b5a1f97";
-import { boardOf, squadFrame, squadAllows, squadGapScale, grenadeSpot, allyInLine, roleOf } from "./bruiser-squad.js?v=r1510-4d078b5a1f97";
+import { hashSeed } from "./random.js?v=r1518-1772243309d6";
+import { BRUISER, BRUISERS, BRUISER_ATTACKS, BRUISER_GRABS, BRUISER_EMPOWERED, TURRET_KIND, TURRET_MOVES, isBruiser, isBruiserTurret, tuneTurret } from "./bruisers.js?v=r1518-1772243309d6";
+import { boardOf, squadFrame, squadAllows, squadGapScale, grenadeSpot, allyInLine, roleOf } from "./bruiser-squad.js?v=r1518-1772243309d6";
 
 const TAU = Math.PI * 2;
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -70,10 +70,11 @@ export function resetBruiserRuntime(e) {
   const walk = Number(e.bruWalk) || 0; Object.assign(e, bruPoseDefaults(), { bruWalk: walk }); clearMoveMarks(e);
   if (e.bruFx) { e.bruFx.lx = Number(e.x) || 0; e.bruFx.ly = Number(e.y) || 0; }
   if (Number(e.bruBaseSpeed) >= 0 && Number.isFinite(Number(e.bruBaseSpeed))) e.speedMultiplier = Number(e.bruBaseSpeed);
+  if (e.bruEmp?.ball?.stage === "charge") e.bruEmp.ball.stage = ""; e.bruRocket = 0; // the empowered: a charge under way does not resume; a ball held, aimed or thrown carries on
   e.untargetable = false; return e;
 }
 // A move broken off (monster-pack.ts endAttack): its pose, air and marks end with it; a hold is let go on its next frame.
-export function bruEndAttack(e, s) { e.bruPose = null; e.bruK = 0; e.bruAir = 0; e.bruAim = 0; if (s) s.windupTotal = 0; clearMoveMarks(e); }
+export function bruEndAttack(e, s) { e.bruPose = null; e.bruK = 0; e.bruAir = 0; e.bruAim = 0; if (s) s.windupTotal = 0; clearMoveMarks(e); if (e.bruEmp?.ball?.stage === "charge") e.bruEmp.ball.stage = ""; e.bruRocket = 0; }
 
 // ---------------------------------------------------------------- every frame (before the shared brain)
 // The board, the hold's guard, pools, its walk, the sentry's clock, the relay. True when its frame is spent.
@@ -88,7 +89,7 @@ export function bruiserFrame(e, s, w) {
   if (b.holder === e && !grabbing) b.holder = null;
   if (e.dead) { if (e.bruHolding) letGo(e, s, w); if (b.relay && (b.relay.holder === e || b.relay.swatter === e || b.relay.catchers.includes(e))) relayEnd(b, w, "death"); clearBruPools(e); e.bruAir = 0; return true; }
   if (b.relayTick !== w.now) { b.relayTick = w.now; if (b.relay) relayTick(b, w); }
-  tickWalk(e, F); tickPools(e, w, F, b);
+  tickWalk(e, F); tickPools(e, w, F, b); if (e.bruEmpowered) empTick(e, s, w); // the empowered Bailiffs: their trail, their ball
   if (!grabbing && e.bruHolding) e.bruHolding = false;
   if (!e.bruHeading) bruFace(e, w.player.x - e.x, w.player.y - e.y);
   if (!(Number(e.bruBaseSpeed) > 0)) e.bruBaseSpeed = Number(e.speedMultiplier) > 0 ? Number(e.speedMultiplier) : 1;
@@ -149,6 +150,9 @@ export function bruCan(e, s, w, id) {
   if (id === "bruGrab" && (!(p?.hp > 0) || w.held?.(e) || (Number(p?.heldUntil) > (Number(w.now) || 0) && p?.heldBy != null))) return false;
   if (id === "bruGrenade") { if (bruLive(e, "nades") >= BRUISER.grenade.perRobot) return false; if (!grenadeSpot(e, w, NADE_AT)) return false; }
   if (id === "bruTurret" && !w.spawnMinion) return false;
+  if (A.empowered && !e.bruEmpowered) return false; // the empowered moves: only the Listener's Bailiffs
+  if (id === "bruOrb" && empState(e).ball.stage) return false; // one ball at a time
+  if (id === "bruTurret" && e.bruEmpowered) return empTurretRoom(e, w); // its own sentry, on its own clock (not the trio's one)
   if (id === "bruLodestone" && !w.pull) return false;
   if (id === "bruSwat" && b && b.relay) return false;
   return squadAllows(e, w, id);
@@ -205,6 +209,9 @@ export const BRUISER_START = {
   bruPierce(e, s, w) { const d = s.data, L = BRUISER.pierce; bruFace(e, d.aim.x, d.aim.y); d.len = Math.min(L.dist, ray(w, e, d.aim, L.dist)); d.hit = false; d.k = 0; s.windupTotal = s.t; lane(e, s, d.aim, d.len, L.width); pose(e, "pierceWind", 0); },
   bruLodestone(e, s) { const d = s.data, L = BRUISER.lodestone, h = bruHeading(e); bruFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; d.k = 0;
     s.tele = { type: "arc", aim: { x: h.x, y: h.y }, radius: bruRadius(e) + L.range, arc: L.cone }; pose(e, "lodeWind", 0); },
+  // the empowered Bailiffs' (BRUISER_EMPOWERED)
+  bruRocket(e, s, w) { const d = s.data; bruFace(e, d.aim.x, d.aim.y); d.n = 0; d.step = "wind"; d.left = 0; d.hit = false; d.k = 0; aimRocket(e, s, w); s.windupTotal = s.t; pose(e, "lungeWind", 0); e.bruRocket = 0; },
+  bruOrb(e, s) { s.windupTotal = s.t; const B = empState(e).ball; B.stage = "charge"; B.t = 0; B.held = 0; pose(e, "aim", 0); },
   // the sentry's
   bruTurretBurst(e, s) { const d = s.data, T = BRUISER.turret; bruFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; d.n = 0; d.k = 0; bruHazard(e, "lane", e.x, e.y, { ax: d.aim.x, ay: d.aim.y, len: T.range, w: BRUISER.shotLane, warn: s.t, life: T.gap * T.rounds + .2, src: "bruTurretBurst" }); pose(e, "aim", 0); },
 };
@@ -284,6 +291,13 @@ export const BRUISER_RUN = {
       if (s.t <= 0) { pose(e, null, 0); toPhase(s, "recover", A.recover); } return; }
     if (s.t <= 0) pose(e, null, 0);
   },
+  bruRocket(e, s, w) { rocketRun(e, s, w); },
+  bruOrb(e, s, w) { const B = empState(e).ball, E = BRUISER_EMPOWERED.ball;
+    if (s.phase === "windup") { wind(e, s, "aim"); B.t = 1 - Math.max(0, s.t) / (s.windupTotal || 1);
+      if (s.t <= 0) { const p = w.player, d = hyp(p.x - e.x, p.y - e.y), b = boardOf(e), cadence = !b || pinned(w) || b.clock - (Number.isFinite(b.ballAt) ? b.ballAt : -1e9) >= E.gap;
+        if (cadence && !b?.relay && frac(`${e.id}:orb:${s.seq}`) < E.launchNow && d >= E.range[0] && d <= E.range[1]) ballAim(e, w); else { B.stage = "carry"; B.held = 0; B.contactAt = 0; }
+        w.cue?.("bruOrbCharged", e.x, e.y); pose(e, null, 0); toPhase(s, "active", A_("bruOrb").active); } return; }
+    simpleEnd(e, s, "bruOrb"); },
   bruTurretBurst(e, s, w) { const d = s.data, T = BRUISER.turret, G = { speed: T.speed, r: T.r, life: T.roundLife };
     if (s.phase === "windup") { wind(e, s, "aim"); if (s.t <= 0) { d.k = 0; toPhase(s, "active", A_("bruTurretBurst").active); } return; }
     if (s.phase === "active") { d.k += w.dt; while (d.n < Math.min(T.rounds, 1 + Math.floor(d.k / T.gap))) { fireRound(e, w, Math.atan2(d.aim.y, d.aim.x), G, bruDmg(e, "bruTurretBurst"), "bruTurretBurst"); d.n++; } pose(e, "fire", (d.k % T.gap) / T.gap); }
@@ -327,10 +341,11 @@ function grabRun(e, s, w) {
     letGo(e, s, w, .5); bruHit(e, w, bruDmg(e, "bruGrab", G.end), "bruGrab", { piercing: true, grab: true }); w.stun?.(G.knock); w.shake?.(.12, .2); bruBurst(e, p.x, p.y, .8, 0, .4); w.say?.(BRUISER.text.thrown); pose(e, "toss", 0); toPhase(s, "recover", A.recover); }
 }
 function deployTurret(e, s, w, spot) {
-  const b = boardOf(e); if (!w.spawnMinion || (b && b.turret)) return null;
+  const b = boardOf(e); if (!w.spawnMinion || (b && b.turret && !e.bruEmpowered) || (e.bruEmpowered && !empTurretRoom(e, w))) return null;
   const x = spot && (!w.open || w.open(spot.x, spot.y)) ? spot.x : e.x, y = spot && (!w.open || w.open(spot.x, spot.y)) ? spot.y : e.y, n = b ? (b.turretSeq = (Number(b.turretSeq) || 0) + 1) : 1;
   const c = w.spawnMinion(e, TURRET_KIND, x, y, n); if (!c) return null;
   tuneTurret(c, e); Object.assign(c, { id: `${e.bruTrio || e.id}:turret:${Math.round(Number(w.now) || 0)}:${n}`, bruTrio: e.bruTrio || "", bruLife: BRUISER.turret.life, packAttacks: [...TURRET_MOVES], packBossAttacks: [], brain: "trio" });
+  if (e.bruEmpowered) { Object.assign(c, { bruOwner: e.id, bruEmpowered: e.bruEmpowered, id: `${e.id}:turret:${n}:${Math.round((Number(empState(e).clock) || 0) * 1000)}` }); e.bruTurretAt = (Number(empState(e).clock) || 0) + BRUISER_EMPOWERED.turret.gap; }
   bruPools(c); bruFace(c, w.player.x - x, w.player.y - y); if (b) b.turret = c; bruBurst(e, x, y, .6, 1, .35); w.say?.(BRUISER.text.turret); return c;
 }
 
@@ -433,3 +448,74 @@ function catchRun(e, s, w) {
 // The Wayfarer's lift in the air while she is swatted along (both views read it; 0 otherwise), and whether she is held by the trio.
 export function relayLift(e) { const b = boardOf(e); return b?.relay && b.relay.holder === e ? b.relay.lift : 0; }
 export { roleOf };
+
+// ---------------------------------------------------------------- the empowered Bailiffs (bruisers.ts BRUISER_EMPOWERED)
+// Their own state (e.bruEmp, made once: a fixed trail pool and the ball) is saved with the robot, so a reload resumes the burning ground
+// and a ball held or in flight exactly (dt-counted; no move resumes, as for every Bailiff). Nothing allocated a frame.
+const freshTrail = () => ({ on: false, x0: 0, y0: 0, x1: 0, y1: 0, left: 0, hitAt: 0, born: 0 });
+export function empState(e) {
+  const E = BRUISER_EMPOWERED; if (e.bruEmp && e.bruEmp.v === E.version && Array.isArray(e.bruEmp.trail)) return e.bruEmp;
+  e.bruEmp = { v: E.version, clock: 0, trail: poolOf(E.trail.perRobot, freshTrail), ball: { stage: "", t: 0, held: 0, x: 0, y: 0, vx: 0, vy: 0, life: 0, contactAt: 0, aimX: 1, aimY: 0 } };
+  return e.bruEmp;
+}
+// Sentries standing: its own (owner given) or every empowered one in play, against BRUISER_EMPOWERED.turret.
+export function empTurrets(enemies, owner = null) { let n = 0; for (const q of enemies || []) if (isBruiserTurret(q) && q.bruEmpowered && !q.dead && q.hp > 0 && (!owner || q.bruOwner === owner.id)) n++; return n; }
+function empTurretRoom(e, w) { const T = BRUISER_EMPOWERED.turret; return (Number(empState(e).clock) || 0) >= (Number(e.bruTurretAt) || 0) && empTurrets(w.enemies, e) < T.perRobot && empTurrets(w.enemies) < T.cap; }
+function layTrail(e, x0, y0) { const st = empState(e); let q = null, old = null; for (const t of st.trail) { if (!t.on) { q = t; break; } if (!old || t.born < old.born) old = t; } q ||= old;
+  q.on = true; q.x0 = q.x1 = x0; q.y0 = q.y1 = y0; q.left = BRUISER_EMPOWERED.trail.life; q.hitAt = 0; q.born = st.clock; return q; }
+// The pair's coordinator (the squad board, bruiser-squad.ts: one record a trio, runtime only): when a carried ball should go.
+export const pinned = (w) => { const p = w.player, now = Number(w.now) || 0; return (Number(p?.heldUntil) > now && p?.heldBy != null) || Number(p?.stunnedUntil) > now; };
+function relayCount(b) { if (b._ballRelay !== (b.relay || null)) { b._ballRelay = b.relay || null; b.relayBalls = 0; } return Number(b.relayBalls) || 0; }
+export function ballWanted(e, s, w, B, R = BRUISER_EMPOWERED.ball) {
+  if (B.held < R.minHold || (s?.attack && s.phase === "windup")) return false;
+  const p = w.player, d = hyp(p.x - e.x, p.y - e.y), b = boardOf(e); if (d > R.range[1] + 1.5) return false;
+  if (b) {
+    if (b.relay) return relayCount(b) < R.relayBalls && b.relay.holder !== e && b.relay.swatter !== e && !(b.relay.catchers || []).includes(e); // into the combo, from one not in it
+    if (!pinned(w) && b.clock - (Number.isFinite(b.ballAt) ? b.ballAt : -1e9) < R.gap) return false; // the pair's cadence
+    if (pinned(w)) return true; // she is held or down: now
+    for (const m of b.members) if (m && m !== e && !m.dead && m.pack?.attack && m.pack.phase !== "recover" && hyp(p.x - m.x, p.y - m.y) <= R.cover) return true; // cover the one engaging her
+    if (b.alive >= 2 && b.relayAt - b.clock <= R.saveFor && b.relayAt - b.clock > -1) return false; // the relay is coming: save it
+  }
+  return d >= R.range[0] && d <= R.range[1];
+}
+function ballDmg(e, w) { const base = bruDmg(e, "bruOrb"), par = Number(w.bruPar?.()) || 0; return par > 0 ? Math.min(base, Math.max(1, Math.ceil(BRUISER_EMPOWERED.ball.parCap * par / (Number(K?.bossPace?.(e)) || 1)))) : base; }
+function ballAim(e, w) { const R = BRUISER_EMPOWERED.ball, B = empState(e).ball, p = w.player, dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy) || 1, b = boardOf(e); B.stage = "aim"; B.t = 0; B.aimX = dx / m; B.aimY = dy / m;
+  if (b) { b.ballAt = b.clock; if (b.relay) { relayCount(b); b.relayBalls = (Number(b.relayBalls) || 0) + 1; } }
+  bruHazard(e, "lane", e.x, e.y, { ax: B.aimX, ay: B.aimY, len: R.speed * R.life * .6, w: R.radius, warn: R.aim, life: .1, src: "bruOrb" }); }
+function empTick(e, s, w) {
+  const E = BRUISER_EMPOWERED, st = empState(e), dt = w.dt, p = w.player, alive = p.hp > 0; st.clock += dt;
+  for (const q of st.trail) { if (!q.on) continue; q.left -= dt; if (q.left <= 0) { q.on = false; continue; }
+    if (alive && st.clock >= q.hitAt && segDist(p.x, p.y, q.x0, q.y0, q.x1, q.y1) <= E.trail.width + .2 && bruHit(e, w, bruDmg(e, "bruRocket", E.trail.damage), "bruTrail")) q.hitAt = st.clock + E.trail.every; }
+  const B = st.ball, R = E.ball;
+  if (B.stage === "carry") { B.held += dt; B.x = e.x; B.y = e.y;
+    if (alive && st.clock >= B.contactAt && hyp(p.x - e.x, p.y - e.y) <= bruRadius(e) + R.contact.reach + .3 && bruHit(e, w, bruDmg(e, "bruOrb", R.contact.share), "bruOrbTouch")) B.contactAt = st.clock + R.contact.every;
+    if (B.held >= R.hold || ballWanted(e, s, w, B, R)) ballAim(e, w); return; }
+  if (B.stage === "aim") { B.t += dt; B.x = e.x; B.y = e.y; if (B.t >= R.aim) { B.stage = "fly"; B.t = 0; B.life = R.life; B.vx = B.aimX * R.speed; B.vy = B.aimY * R.speed; w.cue?.("bruOrbThrow", e.x, e.y); } return; }
+  if (B.stage === "fly") { B.life -= dt; const nx = B.x + B.vx * dt, ny = B.y + B.vy * dt;
+    if (B.life <= 0 || (w.projectileOpen && !w.projectileOpen(nx + .5, ny + .5) && !(w.open && w.open(nx, ny)))) { B.stage = ""; bruBurst(e, B.x, B.y, R.radius * 2, 2, .45); return; }
+    if (alive && segDist(p.x, p.y, B.x, B.y, nx, ny) <= R.radius + .3) { B.stage = ""; bruHit(e, w, ballDmg(e, w), "bruOrb"); bruBurst(e, p.x, p.y, R.radius * 2.2, 2, .5); w.shake?.(.14, .22); return; }
+    B.x = nx; B.y = ny; }
+}
+// The ball's spot for the art: { stage, x, y, z (tiles up), r, k (0..1 charged) } into `out`, or null when it has none.
+export function empBall(e, out) { const B = e?.bruEmp?.ball; if (!B || !B.stage || e.dead) return null; const R = BRUISER_EMPOWERED.ball, k = Math.max(.15, Math.min(1, B.stage === "charge" ? B.t : 1)), sc = Number(e.scale) || 1.15;
+  out.stage = B.stage; out.x = B.stage === "fly" ? B.x : e.x; out.y = B.stage === "fly" ? B.y : e.y; out.z = B.stage === "fly" ? .6 : R.lift * sc / 1.15; out.r = R.radius * k; out.k = k; return out; }
+// Rocket Burst: aim each burst at her (its lane marked), burst, lay fire; after the last, a marked cut.
+function aimRocket(e, s, w) { const d = s.data, R = BRUISER_EMPOWERED.rocket, p = w.player, dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy) || 1; d.aim = { x: dx / m, y: dy / m }; bruFace(e, d.aim.x, d.aim.y);
+  d.len = Math.min(R.dist, ray(w, e, d.aim, R.dist)); clearMoveMarks(e); bruHazard(e, "lane", e.x, e.y, { ax: d.aim.x, ay: d.aim.y, len: d.len + bruRadius(e) * .5, w: R.width, warn: d.step === "wind" ? Math.max(.05, s.t) : R.aim, life: .05, src: "bruRocket" }); }
+function rocketRun(e, s, w) { const d = s.data, R = BRUISER_EMPOWERED.rocket, S = BRUISER_EMPOWERED.slash, p = w.player, A = A_("bruRocket");
+  if (s.phase === "windup") { wind(e, s, "lungeWind"); e.bruRocket = .3; if (s.t <= 0) { d.step = "dash"; d.left = R.dash; d.hit = false; d.trail = layTrail(e, e.x, e.y); e.bruRocket = 1; w.cue?.("bruRocket", e.x, e.y); pose(e, "lunge", 0); toPhase(s, "active", A.active); } return; }
+  if (s.phase === "recover") { e.bruRocket = 0; if (s.t <= 0) pose(e, null, 0); return; }
+  if (d.step === "dash") { d.left -= w.dt; const step = d.len / R.dash * w.dt, ok = !kinAhead(e, d.aim.x, d.aim.y, step) && lurch(e, w, d.aim.x, d.aim.y, step); e.bruRocket = 1; pose(e, "lunge", 1 - Math.max(0, d.left) / R.dash);
+    if (d.trail) { d.trail.x1 = e.x; d.trail.y1 = e.y; }
+    if (!d.hit && p.hp > 0 && hyp(p.x - e.x, p.y - e.y) <= bruRadius(e) + R.hitR + .35) { d.hit = true; if (bruHit(e, w, bruDmg(e, "bruRocket"), "bruRocket")) bruBurst(e, p.x, p.y, .45, 0, .25); }
+    if (d.left <= 0 || !ok) { d.n++; d.trail = null; e.bruRocket = .3;
+      if (d.n >= R.dashes) { d.step = "slash"; d.k = 0; const dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy) || 1; bruFace(e, dx / m, dy / m); const h = bruHeading(e); s.tele = { type: "arc", aim: { x: h.x, y: h.y }, radius: bruRadius(e) + S.radius, arc: S.arc }; pose(e, "slashWind", 0); }
+      else { d.step = "aim"; d.k = 0; aimRocket(e, s, w); pose(e, "lungeWind", 0); } }
+    return; }
+  if (d.step === "aim") { d.k += w.dt; pose(e, "lungeWind", Math.min(1, d.k / R.aim)); if (d.k >= R.aim) { d.step = "dash"; d.left = R.dash; d.hit = false; d.trail = layTrail(e, e.x, e.y); w.cue?.("bruRocket", e.x, e.y); } return; }
+  if (d.step === "slash") { d.k += w.dt; e.bruRocket = 0; pose(e, "slashWind", Math.min(1, d.k / S.telegraph));
+    if (d.k >= S.telegraph) { d.step = "done"; s.tele = null; const h = bruHeading(e); if (p.hp > 0 && inArc(e, p.x, p.y, h.x, h.y, bruRadius(e) + S.radius + .2, S.arc)) bruHit(e, w, bruDmg(e, "bruRocket", S.share), "bruRocketCut");
+      bruBurst(e, e.x + h.x * 1.2, e.y + h.y * 1.2, .9, 0, .3); w.cue?.("bruRocketCut", e.x, e.y); pose(e, "slash", 0); toPhase(s, "recover", A.recover); }
+    return; }
+  toPhase(s, "recover", A.recover);
+}

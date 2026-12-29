@@ -34,11 +34,16 @@
 //    spec plus any extra layers) and name it as the shot's `scene` in SCENE_DEFINITIONS; keep the shot's `panel`, which
 //    the old painted renderer still uses. The shot's effect may be "embers", "fog" or "signal" (pixel-story.ts
 //    STORY_EFFECTS draws them).
+//    A painting made whole rather than composed is a `build` entry (Omnividence's omniFlatland, omniBehold, omniCliff); a
+//    shot can then carry the sequence's own timed `captions` (styled by the definition's `captionStyles`), `transition`,
+//    `key`, `inserts` (an intercut) and `flashes` (at most three, never under reduced motion), as scenes.ts trio-behold does.
+//    The `vector` layer draws flat figures, circles, shaded balls and boxes in a plane seen through a tilting view, all
+//    keyed on the story clock; `streaks` tears lines and bands across the frame.
 //
 // Captions are drawn in the pixel font (capitals, 7 pixels tall) and wrap to the frame. Every scene, story and
 // Glimpse here is listed in the Scene Theatre, so a new one can be watched in the game as soon as it is added.
-import { TOMB, wayfarerSprite, strangerSprite, SIGIL } from "./pixel-figures.js?v=r1510-4d078b5a1f97";
-import { timePalette, composeScene } from "./pixel-compose.js?v=r1510-4d078b5a1f97";
+import { TOMB, wayfarerSprite, strangerSprite, SIGIL } from "./pixel-figures.js?v=r1518-1772243309d6";
+import { timePalette, composeScene } from "./pixel-compose.js?v=r1518-1772243309d6";
 
 // One palette for the night scenes: sky, aurora, slate, moss, pale shrine stone, water, lantern amber.
 export const NIGHT_PALETTE = {
@@ -612,6 +617,103 @@ function watchedLampExtras(sc, lit) {
     { id: "watchedWindow", kind: "rects", rects: [[x0, y0, x1 - x0, y1 - y0, "ink"]] },
   ] };
 }
+// ------------------------------------------------------------------ Omnividence (Tim, 2026-12-29)
+// The Infinite Trio's eighth Flatland passage as a story scene (scenes.ts "trio-behold"): three paintings in one palette.
+// omniFlatland: the flat world from straight above, then tilting, as the Square rises out of it into a cube.
+// omniBehold: the view pulled back and up over the Corridor's rings, lines tearing across.
+// omniCliff: the Wayfarer at the lip of a cliff at the mouth of a cave, in silhouette, lantern lit, cloak in the wind,
+// looking out into the void; the void's words come out of the dark beyond the edge, hers sit low on the rock near her.
+export const OMNI_PALETTE = {
+  ink: "#030407", vd0: "#07070f", vd1: "#0c0b1a", vd2: "#141130", vd3: "#201a46", vd4: "#30275f",
+  gr0: "#081610", gr1: "#123628", gr2: "#2a8a60", gr3: "#62d49e", gr4: "#c4fbe0",
+  sp0: "#2a2352", sp1: "#4a3f8a", sp2: "#8f84d8", sp3: "#cec6ff", sp4: "#efecff",
+  rk0: "#050509", rk1: "#0a0a12", rk2: "#12111d", rk3: "#1c192b", rim: "#3b3566",
+  am0: "#2c1810", am1: "#5e2e18", am2: "#a9531f", am3: "#e8963a", am4: "#ffd77a",
+  wm: "#f2d9ae", pa3: "#e3e6ee",
+};
+const ngon = (n, r, turn = 0) => Array.from({ length: n }, (_, i) => { const t = turn + i / n * Math.PI * 2; return [+(Math.cos(t) * r).toFixed(2), +(Math.sin(t) * r).toFixed(2)]; });
+// The flat world's inhabitants: [sides (2 is a Line), size, x, y, turn, x and y drift over the scene].
+const FLATLANDERS = [[3, 9, -62, -48, .2, 10, 4], [5, 10, 58, -62, .5, -8, 6], [6, 11, -78, 26, 0, 6, -5], [2, 12, 70, 34, .7, -9, -3], [3, 8, 22, 70, 1.1, 5, -8],
+  [4, 9, -30, 78, .3, -4, -6], [6, 8, 84, -12, .9, -6, 3], [2, 10, -40, -84, 1.4, 7, 5], [5, 8, -92, -30, .1, 5, 4], [3, 10, 40, -92, .6, -5, 7]];
+function omniPlane(span, cell) { // the sheet the flat world lies on, as lines in the plane
+  const L = []; for (let v = -span; v <= span; v += cell) { L.push({ shape: "poly", open: true, points: [[v, -span], [v, span]], stroke: "gr1" }, { shape: "poly", open: true, points: [[-span, v], [span, v]], stroke: "gr1" }); }
+  return L;
+}
+function omniFlatlandScene(w = 196, h = 340) {
+  const figs = FLATLANDERS.map(([n, r, x, y, turn, dx, dy]) => ({ shape: "poly", points: ngon(n, r, turn), x, y, rot: 0, stroke: "gr4", fill: n === 2 ? null : "gr1",
+    keys: [{ t: 9.5, x: x + dx, y: y + dy, rot: (dx > 0 ? .25 : -.25) }, { t: 4.2, alpha: 1 }, { t: 6.4, alpha: .55 }] }));
+  return {
+    id: "omniFlatland", title: "Flatland", w, h, period: 60, still: 0, seed: 1884, palette: OMNI_PALETTE,
+    layers: [
+      { id: "sky", kind: "sky", stops: [[0, "ink"], [120, "vd0"], [230, "gr0"], [h, "ink"]] },
+      { kind: "stars", area: [0, 0, w, 140], count: 50, ramp: ["vd2", "vd3", "sp1", "sp2"], twinkle: .4, dim: 2.5, seed: 3, rise: [4.6, 6.6] },
+      { id: "flat", kind: "vector", view: { x: w / 2, y: 170, scale: 1, squash: 1, up: 0 },
+        keys: [{ t: 4.2, squash: 1, up: 0, y: 170, scale: 1 }, { t: 6.6, squash: .42, up: .85, y: 214, scale: .86 }],
+        shapes: [
+          ...omniPlane(120, 24),
+          ...figs,
+          // the Sphere's section: a circle that grows and shrinks as the Sphere passes through the plane
+          { shape: "circle", x: 34, y: -6, r: 0, stroke: "sp3", fill: "sp1", keys: [{ t: .4, r: 0 }, { t: 1.2, r: 12 }, { t: 2.1, r: 21 }, { t: 2.6, r: 23 }, { t: 3.3, r: 15 }, { t: 3.9, r: 0 }] },
+          // the Square, and the Square become a cube, rising out of the plane
+          { shape: "box", s: 24, h: 0, rot: .12, ramp: ["gr1", "gr2", "gr3"], stroke: "gr4", keys: [{ t: 5, h: 0, z: 0, rot: .12 }, { t: 6.9, h: 24 }, { t: 7.1, z: 0 }, { t: 9.5, z: 46, rot: .5 }] },
+          // the Sphere itself, pale, rising with it
+          { shape: "ball", x: 34, y: -6, z: 16, r: 12, alpha: 0, ramp: ["sp0", "sp1", "sp2", "sp3", "sp4"], keys: [{ t: 4.6, alpha: 0, z: 16 }, { t: 5.4, alpha: 1 }, { t: 9.5, z: 70, x: 38 }] },
+        ] },
+    ],
+  };
+}
+function omniBeholdScene(w = 196, h = 340) {
+  const rings = [], spokes = [];
+  for (let k = 0; k < 13; k++) { const r = Math.round(14 * 1.32 ** k), c = k < 3 ? "gr3" : k < 7 ? "gr2" : "gr1";
+    rings.push({ shape: "circle", r, stroke: c }, { shape: "circle", r: r + 3, dots: Math.min(64, 6 + k * 4), spin: k * .137, stroke: k % 3 ? "am3" : "am4", keys: [{ t: 9, spin: k * .137 + (k % 2 ? .02 : -.02) }] }); }
+  for (let i = 0; i < 12; i++) { const t = i / 12 * Math.PI * 2 + .13; spokes.push({ shape: "poly", open: true, points: [[Math.cos(t) * 14, Math.sin(t) * 14], [Math.cos(t) * 520, Math.sin(t) * 520]], stroke: "gr1" }); }
+  const line = (at, y, dir, color, tail, dur = .45, slope = 0, len = 46) => ({ at, dur, y, dir, slope, len, color, tail });
+  return {
+    id: "omniBehold", title: "Behold", w, h, period: 60, still: 0, seed: 1885, palette: OMNI_PALETTE,
+    layers: [
+      { id: "sky", kind: "sky", stops: [[0, "ink"], [70, "vd1"], [150, "vd2"], [190, "vd1"], [260, "gr0"], [h, "ink"]] },
+      { kind: "stars", area: [0, 0, w, 170], count: 90, ramp: ["vd3", "vd4", "sp1", "sp2", "sp3"], twinkle: .45, dim: 2.2, bias: 1.3, seed: 5 },
+      { id: "corridor", kind: "vector", view: { x: w / 2, y: 250, scale: 3, squash: .36, up: .9 },
+        keys: [{ t: .2, scale: 3, y: 250 }, { t: 4.4, scale: 1, y: 206 }],
+        shapes: [
+          ...spokes, ...rings,
+          { shape: "box", s: 20, h: 20, z: 64, rot: .5, ramp: ["gr1", "gr2", "gr3"], stroke: "gr4", keys: [{ t: 9, rot: 1.3 }] },
+          { shape: "ball", x: 26, y: -8, z: 80, r: 10, ramp: ["sp0", "sp1", "sp2", "sp3", "sp4"], keys: [{ t: 9, x: 24, z: 84 }] },
+        ] },
+      { kind: "streaks",
+        lines: [line(1.3, 96, 1, "gr4", "gr2", .5, .04), line(1.7, 212, -1, "sp3", "sp1", .42, -.03), line(2.05, 150, 1, "pa3", "sp2", .38), line(2.4, 268, -1, "gr4", "gr1", .5, .06, 60),
+          line(2.8, 60, 1, "sp4", "sp2", .36, -.05), line(3.15, 182, 1, "gr4", "gr2", .4, .02, 70), line(3.5, 120, -1, "pa3", "sp1", .4, .03), line(3.9, 236, 1, "sp3", "sp2", .44, -.02, 58),
+          line(5.05, 140, -1, "gr4", "gr2", .3, .02, 70), line(5.35, 222, 1, "sp4", "sp2", .3, -.04, 60)],
+        tears: [{ at: 2.6, dur: .12, y: 188, h: 16, dx: 9 }, { at: 3.35, dur: .1, y: 120, h: 10, dx: -7 }, { at: 4.25, dur: .12, y: 238, h: 22, dx: 12 }, { at: 5.2, dur: .1, y: 160, h: 14, dx: -10 }] },
+    ],
+  };
+}
+// The lip of the cliff (feet stand at OMNI_LIP - 1), and where it is in the frame for a camera top `cy`.
+export const OMNI_LIP = 262;
+function omniCliffScene(w = 196, h = 360) {
+  const lip = OMNI_LIP, wind = { wind: 4, windFps: 2.2 };
+  return {
+    id: "omniCliff", title: "The Edge", w, h, period: 60, still: 0, seed: 1886, palette: OMNI_PALETTE,
+    layers: [
+      { id: "void", kind: "sky", stops: [[0, "ink"], [70, "vd0"], [150, "vd1"], [215, "vd2"], [290, "vd1"], [h, "ink"]] },
+      { kind: "glow", x: 150, y: 150, r: 120, squash: 1.3, tint: "vd3", amounts: [.12, .24], into: ["ink", "vd0", "vd1", "vd2", "vd3"], only: ["void"], falloff: 1.4, dither: 1 },
+      { kind: "stars", area: [40, 0, w - 40, 300], count: 46, ramp: ["vd3", "vd4", "sp0", "sp1"], twinkle: .5, dim: 2.6, speed: 2, seed: 7 },
+      // the wind out of the void: motes drifting in past her toward the cave
+      { kind: "particles", area: [40, 120, w - 30, 160], count: 16, drift: [-90, 8], wobble: 2, bob: 1, ramp: ["vd4", "sp1", "sp2"], cycles: 1, spread: 2, seed: 8 },
+      { id: "cliff", kind: "mass", points: [[-8, lip - 3], [26, lip - 5], [58, lip - 2], [86, lip], [104, lip], [112, lip + 3], [109, lip + 18], [102, lip + 40], [99, lip + 70], [94, h + 8], [-8, h + 8]],
+        ramp: ["rk0", "rk1", "rk2", "rk3"], rim: "rim", value: .3, texture: .3, texScale: [7, 4], lit: .4, light: [.8, -.6], jag: .8, jagStep: 5, strata: .6, fade: [lip + 10, h, .3], seed: 61 },
+      { id: "mouth", kind: "mass", shapes: [[[-8, -8], [84, -8], [70, 6], [46, 16], [26, 38], [12, 80], [2, 132], [-8, 150]], [[w + 8, -8], [w - 24, -8], [w - 14, 10], [w - 6, 40], [w + 8, 62]]],
+        ramp: ["rk0", "rk1", "rk2"], rim: "rim", value: .3, texture: .3, lit: .3, light: [.6, .7], jag: 1.6, seed: 62 },
+      { id: "wayfarer", kind: "actor", sprite: wayfarerSprite(38, wind), key: { "#": "ink", d: "rk1", r: "rim", f: "am1", L: "am4", l: "am3" }, ground: [[-10, lip - 1], [w + 10, lip - 1]], choreographed: true },
+      // the lantern: the one warm point, a small pool on the rock, a warm edge on her near side
+      { kind: "glow", follow: "wayfarer", feet: 1, r: 26, squash: 2.6, tint: "am2", amounts: [.12, .24, .36], into: ["rk0", "rk1", "rk2", "rk3", "rim", "am0", "am1", "am2"], only: ["cliff"], falloff: 1.6, rim: 1, flicker: .15, flickerK: [17, 29] },
+      { kind: "glow", follow: "wayfarer", r: 9, tint: "am3", amounts: [.25, .5], into: ["ink", "rk1", "rim", "am0", "am1", "am2"], only: ["wayfarer"], edgeOnly: true, falloff: 1, flicker: .15, flickerK: [17, 29] },
+      { kind: "glow", follow: "wayfarer", r: 7, tint: "am4", amounts: [.2, .45], into: ["ink", "vd0", "vd1", "vd2", "rk0", "rk1", "rk2", "am1", "am2", "am3", "am4"], falloff: 1.3, flicker: .2, flickerK: [17, 29] },
+    ],
+  };
+}
+const OMNI_SCENES = { omniFlatland: omniFlatlandScene(), omniBehold: omniBeholdScene(), omniCliff: omniCliffScene() };
+
 export const GAME_STORY_SCENES = {
   riftBreach: { title: "The Breach", spec: { setting: "gorge", time: "storm", sky: "rain", landmark: "none", mood: "cold", figures: [{ id: "wayfarer", who: "wayfarer", action: "cue", to: "left" }] }, extras: riftExtras },
   memorialGrove: { title: "The Memorial Grove", spec: { setting: "forest", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "kneel", to: "left" }] } },
@@ -660,6 +762,10 @@ export const GAME_STORY_SCENES = {
   watchedShore: { title: "The Tideline", spec: { setting: "shore", time: "dawn", sky: "clouds", landmark: "none", mood: "cold", figures: [{ id: "watcher", who: "stranger", action: "kneel", to: "left" }, { id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] }, extras: (sc) => watchedHorizon(sc, 1, .515, "sea") },
   watchedLamp: { title: "The Lamp Put Out", spec: { setting: "town", time: "night", sky: "moon", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "walk", from: "offLeft", to: "right" }] }, extras: (sc) => watchedLampExtras(sc, true) },
   watchedLampOut: { title: "The Lamp Put Out", spec: { setting: "town", time: "night", sky: "moon", landmark: "none", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "walk", from: "offLeft", to: "right" }] }, extras: (sc) => watchedLampExtras(sc, false) },
+  // Omnividence (2026-12-29; scenes.ts trio-behold): three paintings built whole (`build`), the same for every variant.
+  omniFlatland: { title: "Flatland", build: () => OMNI_SCENES.omniFlatland },
+  omniBehold: { title: "Behold", build: () => OMNI_SCENES.omniBehold },
+  omniCliff: { title: "The Edge", build: () => OMNI_SCENES.omniCliff },
   insideLid: { title: "Inside the Lid", spec: { setting: "ruin", time: "night", sky: "stars", landmark: "watcherTomb", mood: "eerie", figures: [{ id: "wayfarer", who: "wayfarer", action: "stand", to: "right" }] } },
 };
 const STORY_CACHE = new Map();
@@ -668,6 +774,7 @@ export function storyScene(name, variant = 0) {
   const def = GAME_STORY_SCENES[name]; if (!def) return null;
   const v = ((Number(variant) || 0) % 3 + 3) % 3, key = `${name}:${v}`;
   let sc = STORY_CACHE.get(key); if (sc) return sc;
+  if (def.build) { sc = def.build(v); STORY_CACHE.set(key, sc); return sc; }
   sc = composeScene({ ...def.spec, id: `${name}-${v}`, ...STORY_SIZE }, v + 1);
   if (def.extras) { const ex = def.extras(sc), at = sc.layers.findIndex((L) => L.id === ex.after); sc.layers.splice(at < 0 ? 1 : at + 1, 0, ...ex.layers); }
   sc.title = def.title; STORY_CACHE.set(key, sc); return sc;

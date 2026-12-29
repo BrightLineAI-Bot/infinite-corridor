@@ -15,12 +15,13 @@
 // The two bodies share the bone hierarchy; each has its own bind fit (CLOAK_FIT, MORPH_FIT: the same names and parents with
 // each body's joint positions), and the pose switches fit with the form. The reflections and the worms keep their billboards
 // (close-view-beasts.ts). Nothing here changes timing, damage, reach or targeting.
-import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1510-4d078b5a1f97";
-import { MORPH_FORM } from "./listener-morph.js?v=r1510-4d078b5a1f97";
+import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1518-1772243309d6";
+import { MORPH_FORM, morphClock, emitterAngle, emitterAt } from "./listener-morph.js?v=r1518-1772243309d6";
+import { MIRROR_FORM, mirrorClock } from "./listener-mirror.js?v=r1518-1772243309d6";
 import {
   blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone,
   createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1510-4d078b5a1f97";
+} from "./close-view-beast-rig.js?v=r1518-1772243309d6";
 
 export const LISTENER_RIG = Object.freeze({
   closeViewScale: 1.25, // as every Close View beast (presentation only)
@@ -377,6 +378,7 @@ function aimData(e, s, target) {
 // The robed figure: its blade on the pack's clocks
 function actCloak(e, target) {
   const s = e.pack, id = s?.attack, ph = s?.phase, x = id ? phaseOf(s, id) : 0;
+  if (actMirrorKit(e, target)) return;
   if (!id) { setVec('idle'); ACT.watch = true; return; }
   ACT.still = true; ACT.phase = `${id}:${ph}`; aimData(e, s, target);
   if (id === 'clawSweep') blow(ph, x, 'sweepWind', 'sweepEnd', .72);
@@ -389,6 +391,18 @@ function actCloak(e, target) {
   } else if (id === 'shockwave' || id === 'groundRupture') blow(ph, x, id === 'shockwave' ? 'raise' : 'point', id === 'shockwave' ? 'slam' : 'point', id === 'shockwave' ? .7 : .9);
   else if (id === 'devourPull') { if (ph === 'windup') lerpVec('idle', 'open', smooth(x)); else if (ph === 'active') setVec('open'); else { setVec('open'); lerpInto('idle', smooth(x)); } ACT.glow = ph === 'recover' ? 1 - x : 1; }
   else blow(ph, x, 'raise', 'slash', .7);
+}
+// The mirror's own kit (LISTENER_FIGHT v2, listener-mirror.ts e.mirror.move on its fight clock): the Fissure (raised, then driven down),
+// the Lance (drawn back, then thrust), Returning Blades (a sweep that throws) and the Dodge Pop (low and gathered, then the counter cut).
+function actMirrorKit(e, target) {
+  const st = e.mirror, move = st?.v === MIRROR_FORM.version ? st.move : null, mv = st?.mv; if (!move || !mv) return false;
+  const now = mirrorClock(e), M = MIRROR_FORM; ACT.still = true; ACT.phase = `mirror:${move}`; aimData(e, null, target);
+  if (move === 'fissure' || move === 'lance') { const R = move === 'fissure' ? M.fissure : M.lance, x = clamp01(1 - (mv.hitAt - now) / (R.telegraph * 1000)), a = move === 'fissure' ? 'raise' : 'stabWind', b = move === 'fissure' ? 'slam' : 'stabEnd';
+    if (!mv.hit) { lerpVec('idle', a, smooth(x)); ACT.glow = x; } else { setVec(b); ACT.glow = 1; ACT.contact = now - mv.hitAt < 120 ? 1 : 0; } }
+  else if (move === 'blades') { const x = clamp01(1 - (mv.throwAt - now) / (M.blades.telegraph * 1000)); lerpVec('sweepWind', 'sweepEnd', easeIn(x)); ACT.glow = x; }
+  else if (move === 'dodge') { if (now < mv.landAt) { setVec('gather'); ACT.shimmer = 1; } else if (!mv.cut) { lerpVec('gather', 'sweepWind', smooth(clamp01((now - mv.landAt) / (M.dodge.counter.telegraph * 1000)))); ACT.glow = 1; } else { setVec('sweepEnd'); ACT.contact = 1; } }
+  else setVec('idle');
+  return true;
 }
 // The Morphling: its own moves (e.morph, listener-morph.ts) first, then its pack kit
 function actMorph(e, tr, now, target, env) {
@@ -413,6 +427,10 @@ function actMorph(e, tr, now, target, env) {
       const b = m.beams, tele = MORPH_FORM.beams.telegraph * 1000, live = Math.max(0, el - tele) / 1000;
       lerpVec('idle', 'spread', smooth(el / (tele * .6))); V[M_.gape] = 1; V[M_.fan] = .4; ACT.yawLock = b.a0 + b.turn * MORPH_FORM.beams.turn * live; ACT.glow = el >= tele ? 1 : el / tele; ACT.contact = el >= tele ? 1 : 0;
     } else if (move === 'orbs' && m.orbs) { setVec('open'); ACT.yawLock = m.orbs.a; ACT.glow = 1; }
+    else if (move === 'slam' && m.slam) { const tele = MORPH_FORM.slam.telegraph * 1000; if (!m.slam.hit) { lerpVec('idle', 'rear', smooth(clamp01(el / tele))); ACT.glow = clamp01(el / tele); } else { setVec('slam'); ACT.glow = 1; ACT.slam = 1; ACT.contact = 1; } aimAt(e, m.slam.x - .5, m.slam.y - .45); }
+    else if (move === 'tentacles') { const x = clamp01(el / (MORPH_FORM.tentacles.hold * 1000)); lerpVec('rear', 'slam', easeIn(x)); ACT.writhe = .6; ACT.glow = x; ACT.slam = x > .9 ? 1 : 0; }
+    else if (move === 'emitters') { setVec(tr.throwSide > 0 ? 'throwR' : 'throwL'); lerpInto('open', 1 - clamp01(el / (MORPH_FORM.emitters.hold * 1000))); ACT.glow = .9; aimData(e, null, target); }
+    else if (move === 'call') { lerpVec('idle', 'open', smooth(clamp01(el / (MORPH_FORM.call.telegraph * 1000)))); V[M_.gape] = 1; ACT.glow = 1; ACT.writhe = .4; }
     else if (move === 'barbs' && m.barbs) { setVec(tr.throwSide > 0 ? 'throwR' : 'throwL'); lerpInto('open', 1 - clamp01(1 - (now - tr.throwAt) / R.throwMs)); ACT.glow = .8; aimData(e, null, target); }
     else { setVec('idle'); aimData(e, null, target); }
     return;
@@ -661,3 +679,30 @@ export function sampleListener(tr, e, env) {
   return F;
 }
 export const listenerBone = (tr, name) => { const i = BI[name]; return [tr.pose.wp[i * 3], tr.pose.wp[i * 3 + 1], tr.pose.wp[i * 3 + 2]]; };
+
+// ------------------------------------------------------------------------------------------------ the fight's effects (LISTENER_FIGHT v2)
+// Glow cards standing up from the floor (their marks, lava and ripples are on the floor: the ground capture): the Morphling's tentacles
+// (a column of flesh, rising and sinking), its thrown emitters (the device in flight and landed, its cross of beams as cards along each
+// arm while live) and the slam's flash; the mirror's returning blades and the fissure's eruption. A fixed number a Listener: at most
+// 10 tentacles × `tentacle` cards, 3 emitters × (1 + 4 × `beam`) cards, 4 blades, 6 eruption columns. Reduced motion: no wriggle or pulse.
+export const LISTENER_CARDS = Object.freeze({ tentacle: 6, tentacleH: 1.5, tentacleW: .22, beam: 5, beamW: .16, beamZ: .5, device: .26, bladeZ: .45, blade: .16, erupt: 6, eruptH: 1.1,
+  flesh: 0x5a2048, sheen: 0xb04a8a, beam1: 0xe08cff, beam2: 0xfff2fd, lava: 0xff6a1e, lavaHot: 0xffd27a, blades: 0xe8e2ff });
+const EP = { x: 0, y: 0, z: 0 };
+export function drawListenerCloseFx(enemies, card, reduce = false, drawNow = 0) {
+  const Cd = LISTENER_CARDS, t = reduce ? 0 : drawNow / 1000;
+  for (const e of enemies || []) {
+    if (e?.farArrayBoss !== 'listener' || e.dead) continue;
+    const m = e.morph; if (m && m.v === MORPH_FORM.version) { const now = morphClock(e), T = MORPH_FORM.tentacles, E = MORPH_FORM.emitters;
+      for (const q of m.tent) { if (!q.on || now < q.riseAt) continue; const up = Math.min(1, (now - q.riseAt) / (T.rise * 1000)), down = Math.max(0, Math.min(1, (q.downAt - now) / 250)), h = Cd.tentacleH * up * down;
+        for (let i = 0; i < Cd.tentacle; i++) { const f = i / Cd.tentacle, sway = reduce ? 0 : Math.sin(t * 6 + q.x * 3) * .12 * f * f, w = Cd.tentacleW * (1 - f * .7); card(q.x + sway, q.y, h * f, h * (f + 1 / Cd.tentacle) + .02, w, 11, .9, i % 2 ? Cd.sheen : Cd.flesh, 0); } }
+      for (const q of m.emit) { if (!q.on) continue; const fade = now >= q.until ? Math.max(0, 1 - (now - q.until) / (E.fade * 1000)) : 1; if (!(fade > 0)) continue; emitterAt(q, now, EP);
+        card(EP.x, EP.y, EP.z + .1, EP.z + .1 + Cd.device * 2, Cd.device, 11, .9 * fade, Cd.beam1, 0);
+        if (now >= q.liveAt && now < q.until) for (let i = 0; i < 4; i++) { const a = emitterAngle(q, i, now); for (let k = 1; k <= Cd.beam; k++) { const r = E.length * k / Cd.beam, x = EP.x + Math.cos(a) * r, y = EP.y + Math.sin(a) * r;
+          card(x, y, Cd.beamZ - Cd.beamW, Cd.beamZ + Cd.beamW, E.length / Cd.beam * .6, 11, .55 * fade, Cd.beam1, 0); card(x, y, Cd.beamZ - Cd.beamW * .4, Cd.beamZ + Cd.beamW * .4, E.length / Cd.beam * .45, 11, .9 * fade, Cd.beam2, 0); } } }
+      const S = m.slam; if (m.move === 'slam' && S?.hit && now < S.hitAt + 300) { const k = 1 - (now - S.hitAt) / 300; card(S.x, S.y, 0, 1.2 * k, MORPH_FORM.slam.radius * .6, 11, .5 * k, Cd.beam1, 0); } }
+    const st = e.mirror; if (st && st.v === MIRROR_FORM.version) { const now = mirrorClock(e);
+      for (const b of st.blades) { if (!b.on) continue; const r = Cd.blade * (reduce ? 1 : .85 + .15 * Math.sin(b.spin * 2)); card(b.x, b.y, Cd.bladeZ - r, Cd.bladeZ + r, r * 1.6, 11, .95, Cd.blades, 0); }
+      const mv = st.mv; if (st.move === 'fissure' && mv?.hit && now < mv.hitAt + 260) { const k = 1 - (now - mv.hitAt) / 260; for (let i = 0; i < Cd.erupt; i++) { const f = (i + .5) / Cd.erupt, x = mv.a.x + (mv.b.x - mv.a.x) * f, y = mv.a.y + (mv.b.y - mv.a.y) * f; card(x, y, 0, Cd.eruptH * k, .3, 11, .8 * k, Cd.lava, 0); card(x, y, 0, Cd.eruptH * .5 * k, .14, 11, .95 * k, Cd.lavaHot, 0); } }
+      for (const L of st.lava) { if (!L.on || now >= L.until) continue; const a = Math.min(1, (L.until - now) / 600); for (let i = 0; i < 3; i++) { const f = (i + .5) / 3, x = L.x0 + (L.x1 - L.x0) * f, y = L.y0 + (L.y1 - L.y0) * f, h = .3 * a * (reduce ? 1 : .7 + .3 * Math.abs(Math.sin(t * 8 + i + L.x0))); card(x, y, 0, h, .2, 11, .55 * a, Cd.lava, 0); } } }
+  }
+}

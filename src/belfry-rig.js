@@ -14,7 +14,7 @@
 // The gait: a four-beat walk (the quadruped planted-foot gait, slowed): each foot swings forward a quarter of the cycle and is planted
 // the rest, sliding back under the body as it walks, so a planted foot keeps its place on the ground. The Kneeling Tower drops the nave
 // and folds one leg under it. Pure; one scratch pose.
-import { BELFRY, BELFRY_PARTS, BELFRY_YOKE } from "./belfry.js?v=r1510-4d078b5a1f97";
+import { BELFRY, BELFRY_PARTS, BELFRY_YOKE } from "./belfry.js?v=r1518-1772243309d6";
 
 const TAU = Math.PI * 2;
 const clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;

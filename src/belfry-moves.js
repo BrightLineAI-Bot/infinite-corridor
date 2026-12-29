@@ -9,13 +9,13 @@
 // its parts (e.parts) are kept, and the Kneeling Tower is read from its health and its broken legs, so it is the same after a load.
 //
 // The pose contract the art reads (belfry-rig.ts; never timing): e.belYaw (its heading), e.belGait (the gait's cycles), e.belWalk (0..1),
-// e.belKneel (0..1) and e.belKneelLeg, e.belBroken (part-break.js?v=r1510-4d078b5a1f97's mask: legs 0..3, the yoke 4), e.belExposed (the leg under strain,
+// e.belKneel (0..1) and e.belKneelLeg, e.belBroken (part-break.js?v=r1518-1772243309d6's mask: legs 0..3, the yoke 4), e.belExposed (the leg under strain,
 // -1 none) and e.belExposeK (0..1 its glow coming up), e.belStampLeg / e.belStampK (0..1 its
 // lift) / e.belStampReach (0..1) / e.belStampX / e.belStampY, e.belSwing (the bell's pendulum angle), e.belLoose (0..1 the bell torn
 // loose) with e.belFlailA / e.belFlailR, e.belDoor (0..1), e.belGlow (0..1 the windows), e.belShake (0..1), e.belMove, e.belHolding.
-import { hashSeed } from "./random.js?v=r1510-4d078b5a1f97";
-import { BELFRY, BELFRY_ATTACKS, BELFRY_CAPS, BELFRY_WEIGHTS, BELFRY_MOVES, BELFRY_PARTS, BELFRY_YOKE, isBelfry } from "./belfry.js?v=r1510-4d078b5a1f97";
-import { partsOf, partStruck, brokenPartStruck, partDamage, partBroken, partAt } from "./part-break.js?v=r1510-4d078b5a1f97";
+import { hashSeed } from "./random.js?v=r1518-1772243309d6";
+import { BELFRY, BELFRY_ATTACKS, BELFRY_CAPS, BELFRY_WEIGHTS, BELFRY_MOVES, BELFRY_PARTS, BELFRY_YOKE, isBelfry } from "./belfry.js?v=r1518-1772243309d6";
+import { partsOf, partStruck, brokenPartStruck, partDamage, partBroken, partAt } from "./part-break.js?v=r1518-1772243309d6";
 
 const TAU = Math.PI * 2, U = BELFRY, A_ = (id) => BELFRY_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -53,7 +53,7 @@ export const belfryPoseDefaults = () => ({ belYaw: Math.PI / 2, belGait: 0, belW
 const freshRun = () => ({ v: 1, move: null, phase: null, mt: 0, total: 0, seq: 0, cd: {}, gap: U.first, last: null, fight: 0, stagger: 0, kneel: false, hpLast: NaN, broke: 0, exp: -2, expT: 0, expN: 0,
   d: { tx: 0, ty: 0, a: 0, dir: 1, prev: 0, k: 0, n: 0, hit: false, ring: -1, leg: -1, caught: false, tolls: 0, next: 0, swung: false } });
 export function belfryRunOf(e) { if (!e.belRun || e.belRun.v !== 1 || !e.belRun.d) e.belRun = freshRun(); return e.belRun; }
-// A reload (monster-pack.ts resetPackRuntime): no move resumes (a hold is let go: game.js?v=r1510-4d078b5a1f97's own hold ends with the load); its rings,
+// A reload (monster-pack.ts resetPackRuntime): no move resumes (a hold is let go: game.js?v=r1518-1772243309d6's own hold ends with the load); its rings,
 // bolts, marks and stones go; its parts and its health are kept, so its breaks and the Kneeling Tower stand as they were.
 export function resetBelfryRuntime(e) {
   const r = belfryRunOf(e); if (r.move) endMove(e, r, null); r.stagger = 0; r.gap = Math.max(r.gap, U.first); r.hpLast = Number(e.hp) || 0; clearBelfryPools(e);
@@ -102,7 +102,7 @@ export function onStone(e, x, y) { const Fx = e?.belFx; if (!Fx) return false; f
 const herHigh = (e, p) => !!e.belHerAir || onStone(e, p.x, p.y);
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1510-4d078b5a1f97's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1518-1772243309d6's fleeStep carries it home).
 export function belfryFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = belfryPools(e), r = belfryRunOf(e); Fx.clock += dt;

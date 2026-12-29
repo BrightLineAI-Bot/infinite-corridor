@@ -11,10 +11,10 @@
 // (lanes, rings, the Arc Link's lines, the Lodestone's cone), the relay's catch spots (amber), rounds in flight, grenades in the air
 // with their landing ring and fuse, bursts; and the sentry. Reads only the pose contract; nothing allocated per frame beyond canvas
 // calls (scratch at module scope).
-import { BRUISER, BRUISERS, isBruiser, isBruiserTurret } from "./bruisers.js?v=r1510-4d078b5a1f97";
-import { bruHeading } from "./bruiser-moves.js?v=r1510-4d078b5a1f97";
-import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, SPINDLE_POINTS } from "./bruiser-rig.js?v=r1510-4d078b5a1f97";
-import { boardOf } from "./bruiser-squad.js?v=r1510-4d078b5a1f97";
+import { BRUISER, BRUISERS, BRUISER_EMPOWERED, isBruiser, isBruiserTurret } from "./bruisers.js?v=r1518-1772243309d6";
+import { bruHeading, empBall } from "./bruiser-moves.js?v=r1518-1772243309d6";
+import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, SPINDLE_POINTS } from "./bruiser-rig.js?v=r1518-1772243309d6";
+import { boardOf } from "./bruiser-squad.js?v=r1518-1772243309d6";
 
 const TAU = Math.PI * 2;
 export const BRUISER_ART = Object.freeze({
@@ -25,7 +25,10 @@ export const BRUISER_ART = Object.freeze({
   gun: "#2a2f3e", gunLight: "#5a6378", muzzle: "#ffb35a", flash: "#fff2c0",
   turret: "#2a55e0", turretDark: "#16226e", turretEye: "#ff5a3c",
 });
-const C = BRUISER_ART;
+// The empowered Bailiffs (bruisers.ts BRUISER_EMPOWERED.palette, Tim: "black with red accents"): the same art, the palette swapped while
+// one is drawn (setPalette), restored after.
+export const BRUISER_ART_EMPOWERED = Object.freeze({ ...BRUISER_ART, ...BRUISER_EMPOWERED.palette });
+let C = BRUISER_ART;
 export const BRUISER_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)" });
 const D = BRUISER_DANGER;
 export const BRUISER_CATCH = Object.freeze({ edge: "rgba(255,196,80,.85)", fill: "rgba(255,196,80,.14)" });
@@ -88,6 +91,9 @@ let NPART = 0;
 function putPart(d, id) { ORDER[NPART * 2] = d; ORDER[NPART * 2 + 1] = id; NPART++; }
 // ---------------------------------------------------------------- a robot
 export function drawBruiser(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
+  setPalette(!!e?.bruEmpowered); try { drawBruiserBody(ctx, e, s, now, ox, oy, pres); } finally { setPalette(false); }
+}
+function drawBruiserBody(ctx, e, s, now, ox, oy, pres) {
   if (isBruiserTurret(e)) { drawTurret(ctx, e, s, now, ox, oy, pres); return; }
   if (!isBruiser(e)) return;
   const reduce = !!(pres?.reduceMotion || pres?.safeMode), q = settle(e, now, reduce), deathK = q[3], t = reduce ? 0 : now / 1000;
@@ -108,8 +114,22 @@ export function drawBruiser(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
     else if (id === 5) { drawArm(ctx, 7, u, line, R.look, 1); drawWeapon(ctx, e, R.weapon, u, line, t, reduce); }
     else drawHead(ctx, e, R.look, u, line, frontness, t, reduce); }
   if (e.bruPose === "shock" && !e.dead) drawShock(ctx, e, u, t, reduce);
+  if (e.bruEmpowered && !e.dead) drawEmpowered(ctx, e, s, u, ox, oy, t, reduce);
   if (e.dead && deathK < .9 && !reduce) drawDeathSparks(ctx, e, u, deathK, t);
   ctx.restore();
+}
+// The empowered Bailiff's rocket pack (a red jet out of its back while it bursts) and the ball it charges or carries over its head.
+const BALL = { stage: "", x: 0, y: 0, z: 0, r: 0, k: 0 };
+function drawEmpowered(ctx, e, s, u, ox, oy, t, reduce) {
+  const h = bruHeading(e), bx = SX[1], by = SY[1], A = C, fl = Number(e.bruRocket) || 0;
+  if (fl > 0) { const L = (.35 + .55 * fl) * u * (reduce ? 1 : .85 + .15 * Math.sin(t * 40)); for (const sg of [-1, 1]) { const px = bx - h.y * sg * .1 * u, py = by + h.x * sg * .06 * u, ex = px - h.x * L, ey = py - h.y * L * .55 + .1 * u;
+      ctx.lineCap = "round"; for (const [w, c] of [[.16, A.flame], [.08, A.flameHot]]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, w * u * (.6 + .4 * fl)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ex, ey); ctx.stroke(); }
+      disc(ctx, px, py, .07 * u, A.trim, A.outline, 1); } }
+  const B = empBall(e, BALL); if (B && B.stage !== "fly") { const x = (B.x + .5) * s + ox, y = (B.y + .72) * s + oy - B.z * u, r = Math.max(2, B.r * s * (reduce ? 1 : 1 + .06 * Math.sin(t * 14)));
+    ctx.fillStyle = A.glow + ".25)"; ctx.beginPath(); ctx.arc(x, y, r * 1.8, 0, TAU); ctx.fill(); disc(ctx, x, y, r, A.ball); disc(ctx, x - r * .2, y - r * .25, r * .45, A.ballHot);
+    if (!reduce) { ctx.strokeStyle = A.ballHot; ctx.lineWidth = Math.max(1, s * .02); for (let i = 0; i < 3; i++) { const a = t * 9 + i * 2.1; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.lineTo(x + Math.cos(a + .5) * r * 1.5, y + Math.sin(a + .5) * r * 1.5); ctx.stroke(); } }
+    if (B.stage === "carry") { ctx.strokeStyle = A.glow + ".55)"; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.ellipse((e.x + .5) * s + ox, (e.y + .72) * s + oy, (BRUISER.radius + BRUISER_EMPOWERED.ball.contact.reach) * (Number(e.scale) || 1) * s, (BRUISER.radius + BRUISER_EMPOWERED.ball.contact.reach) * (Number(e.scale) || 1) * s * .45, 0, 0, TAU); ctx.stroke(); } // touching it burns: its reach, marked
+  }
 }
 // How square its chest faces the viewer (1 toward, -1 away), after its twist.
 function frontOf(e) { const h = bruHeading(e), tw = bruPosture(e)[1] * Math.PI / 180; return h.x * Math.sin(tw) + h.y * Math.cos(tw); }
@@ -153,7 +173,10 @@ const QP = { x: 0, y: 0 };
 function quadAt(q, u, v) { const ax = q[0] + (q[2] - q[0]) * u, ay = q[1] + (q[3] - q[1]) * u, bx = q[6] + (q[4] - q[6]) * u, by = q[7] + (q[5] - q[7]) * u; QP.x = ax + (bx - ax) * v; QP.y = ay + (by - ay) * v; return QP; }
 function quadFill(ctx, q, u0, v0, u1, v1, fill) { ctx.beginPath(); let p = quadAt(q, u0, v0); ctx.moveTo(p.x, p.y); p = quadAt(q, u1, v0); ctx.lineTo(p.x, p.y); p = quadAt(q, u1, v1); ctx.lineTo(p.x, p.y); p = quadAt(q, u0, v1); ctx.lineTo(p.x, p.y); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
 function quadLine(ctx, q, u0, v0, u1, v1, color, lw) { ctx.strokeStyle = color; ctx.lineWidth = Math.max(1, lw); ctx.beginPath(); let p = quadAt(q, u0, v0); ctx.moveTo(p.x, p.y); p = quadAt(q, u1, v1); ctx.lineTo(p.x, p.y); ctx.stroke(); }
-const PLATE = Object.freeze({ top: C.plateHi, lit: C.plate, side: C.plateDark }), DARKP = Object.freeze({ top: C.plate, lit: C.plateDark, side: C.plateDeep }), LIGHTP = Object.freeze({ top: C.coneLight, lit: C.plateLight, side: C.plate });
+const plates = (A) => Object.freeze({ PLATE: Object.freeze({ top: A.plateHi, lit: A.plate, side: A.plateDark }), DARKP: Object.freeze({ top: A.plate, lit: A.plateDark, side: A.plateDeep }), LIGHTP: Object.freeze({ top: A.coneLight, lit: A.plateLight, side: A.plate }) });
+const PLATES = plates(BRUISER_ART), PLATES_EMP = plates(BRUISER_ART_EMPOWERED);
+let PLATE = PLATES.PLATE, DARKP = PLATES.DARKP, LIGHTP = PLATES.LIGHTP;
+function setPalette(empowered) { const P = empowered ? PLATES_EMP : PLATES; C = empowered ? BRUISER_ART_EMPOWERED : BRUISER_ART; PLATE = P.PLATE; DARKP = P.DARKP; LIGHTP = P.LIGHTP; }
 const DECO_BELLY = 1, DECO_SCREEN_CHEST = 2, DECO_V_CHEST = 3, DECO_SLEEK_CHEST = 4, DECO_SCREEN_HEAD = 5, DECO_PACK = 6;
 function decorate(ctx, deco, axis, sign, q, v) {
   const e = DECO_E, u = DECO_U, t = DECO_T, reduce = DECO_REDUCE, line = DECO_LINE, front = axis === 0 && sign > 0, back = axis === 0 && sign < 0, side = axis === 1;
@@ -309,7 +332,7 @@ function drawDeathSparks(ctx, e, u, k, t) {
   for (let i = 0; i < 6; i++) { const j = [1, 4, 7, 2, 10, 13][i], a = t * 5 + i * 1.9, r = (.1 + .2 * ((t * 3 + i * .37) % 1)) * u; ctx.beginPath(); ctx.moveTo(SX[j], SY[j]); ctx.lineTo(SX[j] + Math.cos(a) * r, SY[j] + Math.sin(a) * r - r * .5); ctx.stroke(); }
 }
 // ---------------------------------------------------------------- the sentry
-export function drawTurret(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
+export function drawTurret(ctx, e, s, now, ox = 0, oy = 0, pres = null) { const was = C; if (e?.bruEmpowered && C !== BRUISER_ART_EMPOWERED) { setPalette(true); try { drawTurret(ctx, e, s, now, ox, oy, pres); } finally { setPalette(was === BRUISER_ART_EMPOWERED); } return; }
   const reduce = !!(pres?.reduceMotion || pres?.safeMode), q = settle(e, now, reduce), alpha = e.dead ? Math.max(0, 1 - q[3] * 2) : 1; if (!(alpha > .01)) return;
   const h = bruHeading(e), k = Math.max(.4, Number(e.scale) || 1.3), u = k * s, x = (e.x + .5) * s + ox, y = (e.y + .72) * s + oy, line = Math.max(1, s * .02), t = reduce ? 0 : now / 1000;
   ctx.save(); ctx.globalAlpha *= alpha;
@@ -326,7 +349,11 @@ export function drawTurret(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
 const DASH = [0, 0], NO_DASH = []; // (reused: no allocation a frame)
 let GS = 1; const gx = (x) => (x + .5) * GS, gy = (y) => (y + .62) * GS;
 export function drawBruiserGround(ctx, e, s, now, opts = {}) {
+  setPalette(!!e?.bruEmpowered); try { drawGround(ctx, e, s, now, opts); } finally { setPalette(false); }
+}
+function drawGround(ctx, e, s, now, opts) {
   const F2 = e.bruFx; if (!F2 || (!isBruiser(e) && !isBruiserTurret(e))) return; const quiet = !!opts.quiet, t = quiet ? 0 : now / 1000, lw = Math.max(1, s * .03); GS = s;
+  if (e.bruEmp) drawEmpGround(ctx, e, s, t, quiet);
   for (const q of F2.hz) { if (!q.on) continue;
     if (q.kind === "catch") { DASH[0] = s * .12; DASH[1] = s * .08; ctx.strokeStyle = BRUISER_CATCH.edge; ctx.fillStyle = BRUISER_CATCH.fill; ctx.lineWidth = lw; ctx.setLineDash?.(DASH); ctx.beginPath(); ctx.arc(gx(q.x), gy(q.y), q.r * s, 0, TAU); ctx.fill(); ctx.stroke(); ctx.setLineDash?.(NO_DASH);
       ctx.beginPath(); ctx.moveTo(gx(q.x) - q.r * s * .4, gy(q.y)); ctx.lineTo(gx(q.x) + q.r * s * .4, gy(q.y)); ctx.moveTo(gx(q.x), gy(q.y) - q.r * s * .4); ctx.lineTo(gx(q.x), gy(q.y) + q.r * s * .4); ctx.stroke(); continue; } // a crosshair: a robot will stand here
@@ -360,4 +387,16 @@ export function drawBruiserGround(ctx, e, s, now, opts = {}) {
   // the Swat Relay's trail: while she flies, a fading streak from where she was struck to where she is
   const b = isBruiser(e) ? boardOf(e) : null, r = b?.relay; if (r && r.holder === e && r.stage === "fly" && !quiet) { const p = r.from, u = Math.min(1, r.t / (BRUISER.relay.flight || 1)), x = p.x + (r.to.x - p.x) * u, y = p.y + (r.to.y - p.y) * u;
     ctx.strokeStyle = "rgba(255,240,210,.45)"; ctx.lineWidth = Math.max(2, s * .12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(gx(p.x), gy(p.y) - .4 * s); ctx.quadraticCurveTo(gx((p.x + x) / 2), gy((p.y + y) / 2) - (.4 + r.lift * .8) * s, gx(x), gy(y) - (.4 + r.lift) * s); ctx.stroke(); }
+}
+
+// The empowered Bailiff's burning trail (a scorch with flames along it, dying in its last second) and its ball in flight.
+function drawEmpGround(ctx, e, s, t, quiet) {
+  const E = BRUISER_EMPOWERED, A = C; ctx.lineCap = "round";
+  for (const q of e.bruEmp.trail || []) { if (!q.on) continue; const a = Math.min(1, q.left), x0 = gx(q.x0), y0 = gy(q.y0) + .1 * s, x1 = gx(q.x1), y1 = gy(q.y1) + .1 * s;
+    ctx.strokeStyle = `rgba(30,6,4,${.55 * a})`; ctx.lineWidth = E.trail.width * 2.2 * s; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.strokeStyle = `rgba(255,58,30,${.5 * a})`; ctx.lineWidth = E.trail.width * 1.2 * s; ctx.stroke();
+    const n = 6; for (let i = 0; i <= n; i++) { const f = i / n, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f, hgt = (.25 + .15 * (quiet ? .5 : Math.abs(Math.sin(t * 11 + i * 1.7 + q.x0)))) * s * a;
+      ctx.fillStyle = A.flame; ctx.beginPath(); ctx.moveTo(x - .1 * s, y); ctx.quadraticCurveTo(x, y - hgt * 1.4, x + .1 * s, y); ctx.fill(); ctx.fillStyle = A.flameHot; ctx.beginPath(); ctx.moveTo(x - .04 * s, y); ctx.quadraticCurveTo(x, y - hgt * .7, x + .04 * s, y); ctx.fill(); } }
+  const B = e.bruEmp.ball; if (B?.stage === "fly" && !e.dead) { const x = gx(B.x), y = gy(B.y) - .6 * s, r = E.ball.radius * s; ctx.fillStyle = A.glow + ".25)"; ctx.beginPath(); ctx.arc(x, y, r * 1.8, 0, TAU); ctx.fill(); disc(ctx, x, y, r, A.ball); disc(ctx, x - r * .2, y - r * .25, r * .45, A.ballHot);
+    const m = Math.sqrt(B.vx * B.vx + B.vy * B.vy) || 1; ctx.strokeStyle = A.glow + ".45)"; ctx.lineWidth = r * 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - B.vx / m * r * 2.5, y - B.vy / m * r * 2.5); ctx.stroke(); oval(ctx, x, gy(B.y), r * .7, r * .3, 0, "rgba(0,0,0,.25)"); }
 }

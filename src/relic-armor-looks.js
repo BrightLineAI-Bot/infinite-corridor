@@ -13,8 +13,8 @@
 // Original designs throughout: Tim's references were for mood only.
 // Pure data and strings: no DOM, no GL, no allocation after load (relicBodyLook returns frozen objects made once).
 
-import { relicArmorShown } from "./relic-armor.js?v=r1510-4d078b5a1f97";
-import { drawBossSkinStd } from "./boss-skin-looks.js?v=r1510-4d078b5a1f97"; // the boss armour skins ride the relic armour's Standard View branch (2026-12-27)
+import { relicArmorShown } from "./relic-armor.js?v=r1518-1772243309d6";
+import { drawBossSkinStd } from "./boss-skin-looks.js?v=r1518-1772243309d6"; // the boss armour skins ride the relic armour's Standard View branch (2026-12-27)
 export const RELIC_ARMOR_IDS = Object.freeze(['spiderSilkCloak', 'adamantPlate', 'berserkerEmblem', 'apothecaryCoat', 'pressureSuit', 'tacticalBodyArmor', 'spellshaperVestments', 'marathonGambeson', 'trickShotMantle', 'timemastersGarb', 'soldiersUniform']);
 export const RELIC_ARMOR_SHADE_FROM = 7; // u_body 7..17, in RELIC_ARMOR_IDS order (0-6 are the existing body looks)
 const F = (o) => Object.freeze(o), A = (...v) => Object.freeze(v);

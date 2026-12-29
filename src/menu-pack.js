@@ -1,42 +1,43 @@
 // The Pack (moved out of main.ts, code only): its tabs (PACK_TABS: Gear, Wardrobe, Supplies and the rest), the salvage pick
 // (gearPick, which main.ts clears on Resume and Back through packState) and the Wardrobe's live preview. Equip, the preset swap,
 // the forge and the shop stay in main.ts, shared with the panels that talk, shop and forge.
-import { RELIC_ARMOR, GOLDEN_NEEDLE, needleOwned, relicArmorGuard, relicArmorLines, relicArmorLooks, relicArmorOf, relicArmorShown, setRelicArmorLook } from "./relic-armor.js?v=r1510-4d078b5a1f97"; // relic armour (2026-12-24)
-import { BOAT, forgeSubmersible } from "./boats.js?v=r1510-4d078b5a1f97";
-import { subGate, MECH_POWER, droneGate, setMechMode } from "./vehicle-gates.js?v=r1510-4d078b5a1f97";
-import { mountWardrobe } from "./wardrobe.js?v=r1510-4d078b5a1f97";
-import { closeViewPlayerForm } from "./close-view-player-presentation.js?v=r1510-4d078b5a1f97";
-import { ensureSling, SLING, fromSling, toSling } from "./sling.js?v=r1510-4d078b5a1f97";
-import { SMITHY, salvageYieldText, salvagePaidText } from "./smithy.js?v=r1510-4d078b5a1f97";
-import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady, potionBrewOpen, potionBrewable, potionCostText, potionHealText, unlockHint, SUPPLY_RECIPES, supplyRecipeOpen, supplyCraftable, supplyCostText, craftSupply } from "./potions.js?v=r1510-4d078b5a1f97";
-import { ensureBuild, activeBuildKind, BUILD, BUILD_KINDS, setBuildKind, setContinuousBuild, PEN_COST, costText } from "./building.js?v=r1510-4d078b5a1f97";
-import { ensureMounts, persistentMount, keptMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText } from "./beast-mounts.js?v=r1510-4d078b5a1f97";
-import { closeViewLookSet } from "./close-view.js?v=r1510-4d078b5a1f97";
-import { gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem, keepMarked, toggleKeepMark, autoSalvageOn, autoSalvagePlan, autoSalvageNow, autoSalvageText } from "./game.js?v=r1510-4d078b5a1f97";
-import { AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, setAutoSalvage, autoSalvageRowVerdict } from "./smithy.js?v=r1510-4d078b5a1f97"; // auto-salvage (2026-12-26)
-import { ALL_SEED_KINDS, seedCount, SEEDS, VISCERA_GUIDE, visceraGuide } from "./skylands.js?v=r1510-4d078b5a1f97";
-import { hunterProgress } from "./relic-hunter.js?v=r1510-4d078b5a1f97";
-import { momentsRow } from "./hunter-watch.js?v=r1510-4d078b5a1f97";
-import { HATCHLING, growthProgress, formUnlocked } from "./hatchling.js?v=r1510-4d078b5a1f97";
-import { STEGO } from "./monster-pack.js?v=r1510-4d078b5a1f97";
-import { STEGO_BAIT } from "./stego-bait.js?v=r1510-4d078b5a1f97";
-import { SCALING_LABELS, scalingOf, describeAffixes, itemTier, visceraHeld, explorationGateOpen, APERTURE_BANDS, ITEM_TIERS, itemScore, compareItemStats } from "./items.js?v=r1510-4d078b5a1f97";
-import { isAscetic, asceticBonus, ASCETIC } from "./ascetic-headdress.js?v=r1510-4d078b5a1f97";
-import { MITE, miteRecipeOpen, MITE_RECIPE, mitesCarried, craftInfectorMite } from "./infector-mite.js?v=r1510-4d078b5a1f97";
-import { STRIDER_RIG, striderRiding, striderRecipeOpen, STRIDER_RECIPE, rigsKept } from "./strider-rig.js?v=r1510-4d078b5a1f97";
-import { KI_BLAST_ITEM, kiBlastsCarried, kiBlastOpen } from "./ki-blast.js?v=r1510-4d078b5a1f97";
-import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.js?v=r1510-4d078b5a1f97"; // the Boss Forge's Hod Mortar (2026-12-28)
-import { CRIPPLE } from "./cripple.js?v=r1510-4d078b5a1f97";
-import { EXPLORATION } from "./journey-start.js?v=r1510-4d078b5a1f97";
-import { DIG } from "./digging.js?v=r1510-4d078b5a1f97";
-import { mantleHeld, mantleOn, mantleResting, WATCHER_MANTLE } from "./watcher-mantle.js?v=r1510-4d078b5a1f97";
-import { WATCHER_ARC } from "./watcher-arc.js?v=r1510-4d078b5a1f97";
-import { BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.js?v=r1510-4d078b5a1f97";
-import { lensHeld, CROWN } from "./crown-finale.js?v=r1510-4d078b5a1f97";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS, menuAt, newMark, seenNow, listSearch } from "./menu-shell.js?v=r1510-4d078b5a1f97";
-import { menuNew, gearSeenKey } from "./atlas-view.js?v=r1510-4d078b5a1f97";
-import { bossForgeTab, bossForgeRemembered, openBossForge } from "./menu-boss-forge.js?v=r1510-4d078b5a1f97"; // the Boss Forge (2026-12-28)
-// main.js?v=r1510-4d078b5a1f97's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
+import { RELIC_ARMOR, GOLDEN_NEEDLE, needleOwned, relicArmorGuard, relicArmorLines, relicArmorLooks, relicArmorOf, relicArmorShown, setRelicArmorLook } from "./relic-armor.js?v=r1518-1772243309d6"; // relic armour (2026-12-24)
+import { BOAT, forgeSubmersible } from "./boats.js?v=r1518-1772243309d6";
+import { subGate, MECH_POWER, droneGate, setMechMode } from "./vehicle-gates.js?v=r1518-1772243309d6";
+import { mountWardrobe } from "./wardrobe.js?v=r1518-1772243309d6";
+import { closeViewPlayerForm } from "./close-view-player-presentation.js?v=r1518-1772243309d6";
+import { ensureSling, SLING, fromSling, toSling } from "./sling.js?v=r1518-1772243309d6";
+import { SMITHY, salvageYieldText, salvagePaidText } from "./smithy.js?v=r1518-1772243309d6";
+import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady, potionBrewOpen, potionBrewable, potionCostText, potionHealText, unlockHint, SUPPLY_RECIPES, supplyRecipeOpen, supplyCraftable, supplyCostText, craftSupply } from "./potions.js?v=r1518-1772243309d6";
+import { ensureBuild, activeBuildKind, BUILD, BUILD_KINDS, setBuildKind, setContinuousBuild, PEN_COST, costText } from "./building.js?v=r1518-1772243309d6";
+import { ensureMounts, persistentMount, keptMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText, beastmasterProgressText, BEASTMASTER } from "./beast-mounts.js?v=r1518-1772243309d6";
+import { closeViewLookSet } from "./close-view.js?v=r1518-1772243309d6";
+import { gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem, keepMarked, toggleKeepMark, autoSalvageOn, autoSalvagePlan, autoSalvageNow, autoSalvageText } from "./game.js?v=r1518-1772243309d6";
+import { AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, setAutoSalvage, autoSalvageRowVerdict } from "./smithy.js?v=r1518-1772243309d6"; // auto-salvage (2026-12-26)
+import { ALL_SEED_KINDS, seedCount, SEEDS, VISCERA_GUIDE, visceraGuide } from "./skylands.js?v=r1518-1772243309d6";
+import { hunterProgress } from "./relic-hunter.js?v=r1518-1772243309d6";
+import { momentsRow } from "./hunter-watch.js?v=r1518-1772243309d6";
+import { HATCHLING, growthProgress, formUnlocked } from "./hatchling.js?v=r1518-1772243309d6";
+import { STEGO } from "./monster-pack.js?v=r1518-1772243309d6";
+import { STEGO_BAIT } from "./stego-bait.js?v=r1518-1772243309d6";
+import { SCALING_LABELS, scalingOf, describeAffixes, itemTier, visceraHeld, explorationGateOpen, APERTURE_BANDS, ITEM_TIERS, itemScore, compareItemStats } from "./items.js?v=r1518-1772243309d6";
+import { isAscetic, asceticBonus, ASCETIC } from "./ascetic-headdress.js?v=r1518-1772243309d6";
+import { MITE, miteRecipeOpen, MITE_RECIPE, mitesCarried, craftInfectorMite } from "./infector-mite.js?v=r1518-1772243309d6";
+import { STRIDER_RIG, striderRiding, striderRecipeOpen, STRIDER_RECIPE, rigsKept } from "./strider-rig.js?v=r1518-1772243309d6";
+import { KI_BLAST_ITEM, kiBlastsCarried, kiBlastOpen } from "./ki-blast.js?v=r1518-1772243309d6";
+import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.js?v=r1518-1772243309d6"; // the Boss Forge's Hod Mortar (2026-12-28)
+import { CRIPPLE } from "./cripple.js?v=r1518-1772243309d6";
+import { EXPLORATION } from "./journey-start.js?v=r1518-1772243309d6";
+import { DIG } from "./digging.js?v=r1518-1772243309d6";
+import { mantleHeld, mantleOn, mantleResting, WATCHER_MANTLE } from "./watcher-mantle.js?v=r1518-1772243309d6";
+import { WATCHER_ARC } from "./watcher-arc.js?v=r1518-1772243309d6";
+import { BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.js?v=r1518-1772243309d6";
+import { TWIN_ARMS, twinArmsOwned, twinWeapon, twinActive, twinMove, setTwinWeapon, clearTwinWeapon } from "./twin-arms.js?v=r1518-1772243309d6"; // Two Infinities (2026-12-29): the second weapon's card and its Set buttons
+import { lensHeld, CROWN } from "./crown-finale.js?v=r1518-1772243309d6";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS, menuAt, newMark, seenNow, listSearch } from "./menu-shell.js?v=r1518-1772243309d6";
+import { menuNew, gearSeenKey } from "./atlas-view.js?v=r1518-1772243309d6";
+import { bossForgeTab, bossForgeRemembered, openBossForge } from "./menu-boss-forge.js?v=r1518-1772243309d6"; // the Boss Forge (2026-12-28)
+// main.js?v=r1518-1772243309d6's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, ctl, fixedWidth, gearIcon, equipCarried, equipSlung, swapPresetNow, compareChips, ITEM_ICONS, body, panel, game,
   pausePanel, save, settings, inventoryView, persist, persistSoon, pauseForOverlay, noteError, openSigilAtlas, gearStatList,
@@ -47,6 +48,17 @@ export function bindMenuPack(h) {
   openForge, el, openArcanum, openJournal} = h);
 }
 
+// Two Infinities (twin-arms.ts): the second weapon's card on the Gear tab: what is set, the move it releases and how often, what it
+// scales with (Eight Minds noted when set), and Take off. A carried weapon's "Second" button sets one.
+function twinCard() {
+  const w = twinWeapon(save), on = twinActive(save), card = document.createElement("div"); card.className = "gear-card twin-arms-card"; card.dataset.slot = "twin";
+  const label = el("small", "", `${TWIN_ARMS.slot.toUpperCase()} · ${TWIN_ARMS.name}`), name = el("strong", "", w ? `${w.name} +${w.upgradeRank || 0}` : "Empty: tap Second on a carried weapon");
+  const sc = w ? scalingOf(w) : null, eight = Array.isArray(save.echoes?.equipped) && save.echoes.equipped.includes("greatOctopus");
+  const detail = el("span", "", w ? (on ? `Releases ${twinMove(w).move} at your target every ${TWIN_ARMS.every} s (a foe within ${TWIN_ARMS.range} tiles), by itself. Power ${w.power || 0}${sc ? ` · scales with ${SCALING_LABELS[sc]}${eight ? " (Eight Minds: or your best stat)" : ""}` : ""}.` : TWIN_ARMS.messages.same) : TWIN_ARMS.text);
+  card.append(gearIcon(w, "primary"), label, name, detail);
+  if (w) card.append(uiButton("Take off", () => { const r = clearTwinWeapon(save, EQUIPMENT_CAPACITY); game.message = r.message; persist(); openPack(); }));
+  return card;
+}
 // Release 151: each part of the Pack is built separately, so a fault in one (seen on a player's save, cause still
 // unknown) shows a note naming the part and its error instead of stopping the whole Pack from opening.
 function packSectionFailed(name,error){noteError(error);console.error(`Pack section ${name} failed`,error);const note=document.createElement("p");note.className="options-note options-danger";note.textContent=`${name} could not be shown (${error?.message||error}). Options → System → Copy diagnostics, then paste it to Claude.`;body.append(note)}
@@ -100,7 +112,7 @@ export function closeWardrobe(){wardrobe?.dispose();wardrobe=null}
 export function packTabBar(current){closeWardrobe();const bar=document.createElement('nav');bar.className='codex-tabs pack-tabs section-tabs';bar.setAttribute('aria-label','Pack');
  const newGear=current!=='gear'&&menuNew(save,'gear').length>0; // menus phase 7: a piece carried and not yet looked at
  for(const[id,label]of PACK_TABS){const b=uiButton(label,()=>id==='forge'?openForge():openPack(id));if(id===current)b.setAttribute('aria-current','page');else if(id==='gear')newMark(b,newGear);bar.append(b)}
- bossForgeTab(bar,current); // the Boss Forge (menu-boss-forge.ts): greyed out until past ring 500
+ bossForgeTab(bar,current); // the Boss Forge (menu-boss-forge.ts): greyed out until past ring 250
  tabRowHints(bar); // menu phase 1: scrolls sideways when the labels do not fit (large text)
  markSection(panel,'pack',current);rememberMenuTab('pack',current); // menus phase 4: the Pack section, its tab kept on this device
  return bar}
@@ -199,6 +211,7 @@ export function openPack(tab) {
     const other=1-(save.magicSkills?.preset||0),held=save.presetGear?.[other]||{},names=[["primary","Weapon"],["secondary","Tool"]].map(/* release 553: armor stays with you */([k,l])=>`${l}: ${held[k]?`${held[k].name} +${held[k].upgradeRank||0}`:"shares this preset's"}`);
     const note=document.createElement("p");note.className="arc-hint";note.textContent=`Preset ${other+1} keeps — ${names.join(" · ")}. Switch presets to use or change them; they cannot be sold or salvaged while kept.`;body.append(note);
   }
+  if (twinArmsOwned(save)) body.append(twinCard()); // Two Infinities (twin-arms.ts): shown only once the Infinite Trio has granted it
   }catch(error){packSectionFailed("Equipped gear",error)}
   if (packTab === "supplies") try{
   // Menus phase 2: what you hold none of folds away under "Not carried" (its rows, buttons and recipes kept inside), so the
@@ -296,14 +309,14 @@ export function openPack(tab) {
     if (save.relicHunt?.spider?.owned) body.append(momentsRow(save, { game, kinds: REGION_BANNER.kinds })); // the spider's shared-moments book and its Talk button (hunter-watch.ts)
     { // Release 748 (Tim, 2026-11-04): the stable, up to MOUNT_RIDE.cap caught beasts. Ride calls one beside you (as Act with nothing near does).
       const q = ensureMounts(save), sr = document.createElement("div"), stt = document.createElement("strong"), sp = document.createElement("p"); sr.className = "item consumable stable";
-      const temporaryCount = q.stable.filter(m => !keptMount(m)).length;
+      const temporaryCount = q.stable.filter(m => !keptMount(m, save)).length;
       stt.textContent = `Stable · ${temporaryCount} of ${MOUNT_RIDE.cap} temporary mounts`;
-      sp.textContent = q.stable.length ? `Ride one in the open world: faster, longer jumps that carry over chasms, and your own attacks, spells and tools from its back. A temporary mount gives about ${Math.round(MOUNT_RIDE.seconds / 60)} minutes of riding or ${MOUNT_RIDE.sections} sections before leaving. A Triceratops stays unlocked and recovers at your hometown’s Beast Hotel. A ${MOUNT_RIDE.cap + 1}th catch lets the oldest go.` : "Empty. Close a pen on a hurt beast to catch it (the Questing Beast, the Psychic Crystal, the Void Walker, the Lightning Giant and the Nanobot Knight cannot be penned).";
+      sp.textContent = q.stable.length ? `Ride one in the open world: faster, longer jumps that carry over chasms, and your own attacks, spells and tools from its back. A temporary mount gives about ${Math.round(MOUNT_RIDE.seconds / 60)} minutes of riding or ${MOUNT_RIDE.sections} sections before leaving. A Triceratops stays unlocked and recovers at your hometown’s Beast Hotel. With Beastmaster set, a kind you have caught ${BEASTMASTER.keep.catches} times and fully researched is yours for good. A ${MOUNT_RIDE.cap + 1}th catch lets the oldest go.` : "Empty. Close a pen on a hurt beast to catch it (the Questing Beast, the Psychic Crystal, the Void Walker, the Lightning Giant and the Nanobot Knight cannot be penned).";
       sr.append(stt, sp);
-      for (const m of q.stable) { const line = document.createElement("div"), riding = q.riding === m.id; line.className = "stable-mount"; line.append(el("small", "", `${mountName(m)} · ${SADDLE_NAMES[MOUNT_BEASTS[m.beast]?.saddle] || "Saddled"} · ${mountLifeText(m)}${keptMount(m) ? "" : " left"}${riding ? " · riding" : ""}`));
+      for (const m of q.stable) { const line = document.createElement("div"), riding = q.riding === m.id; line.className = "stable-mount"; line.append(el("small", "", `${mountName(m)} · ${SADDLE_NAMES[MOUNT_BEASTS[m.beast]?.saddle] || "Saddled"} · ${mountLifeText(m, save)}${keptMount(m, save) ? "" : " left"}${riding ? " · riding" : ""}${beastmasterProgressText(save, m.beast) ? ` · ${beastmasterProgressText(save, m.beast)}` : ""}`)); // Beastmaster's keep: its catches and research (BEASTMASTER.keep)
         const ride = uiButton(riding ? "Dismount" : "Ride", () => { const r = riding ? game.dismount() : game.summonMount(m.id); game.message = r.message; persist(); panel.close(); }); const blocked = !riding && (m.recovery ? "Recover this companion at the Beast Hotel." : game.mountBlock(m));
         if (blocked) { ride.disabled = true; ride.title = blocked; }
-        const let_ = uiButton("Release", () => { game.releaseStabled(m.id); persist(); openPack("supplies"); }); line.append(ride); if (!keptMount(m)) line.append(let_); sr.append(line); }
+        const let_ = uiButton("Release", () => { game.releaseStabled(m.id); persist(); openPack("supplies"); }); line.append(ride); if (!keptMount(m, save)) line.append(let_); sr.append(line); }
       body.append(sr); }
   }
   }catch(error){packSectionFailed("Consumables",error)}
@@ -389,6 +402,7 @@ export function openPack(tab) {
         openPack();
       }), "danger"),
       uiButton("To sling", () => { const r = toSling(save, i); game.message = r.message; persist(); openPack(); }), // release 543
+      ...(twinArmsOwned(save) && item.slot === "primary" ? [uiButton("Second", () => { const r = setTwinWeapon(save, i); game.message = r.message; persist(); openPack(); })] : []), // Two Infinities: set it as the second weapon
       fixedWidth(ctl(uiButton("Equip", () => {
         equipCarried(i); // the shared Equip (also the Wardrobe's quick swap)
         openPack();

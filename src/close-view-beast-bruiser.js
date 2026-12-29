@@ -6,17 +6,21 @@
 // orange trim, Spindle's smooth seamed cone its sensor band, a ring of slit lights that turns, and its glowing tip. The claw's piston
 // rod telescopes (one bone, uniformly scaled between the hand and the claw) and its three talons open. The sentry is a small body in
 // the minion allowance. Meshes are built once per look and tier and cached; a frame writes only the bones. No allocation per frame.
-import { BRUISERS, isBruiserTurret } from "./bruisers.js?v=r1510-4d078b5a1f97";
-import { bruHeading } from "./bruiser-moves.js?v=r1510-4d078b5a1f97";
-import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, BRUISER_PISTON, SPINDLE_POINTS } from "./bruiser-rig.js?v=r1510-4d078b5a1f97";
-import { BRUISER_ART } from "./bruiser-render.js?v=r1510-4d078b5a1f97";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, kick, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1510-4d078b5a1f97";
+import { BRUISERS, isBruiserTurret } from "./bruisers.js?v=r1518-1772243309d6";
+import { bruHeading, empBall } from "./bruiser-moves.js?v=r1518-1772243309d6";
+import { BRUISER_EMPOWERED } from "./bruisers.js?v=r1518-1772243309d6";
+import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, BRUISER_PISTON, SPINDLE_POINTS } from "./bruiser-rig.js?v=r1518-1772243309d6";
+import { BRUISER_ART, BRUISER_ART_EMPOWERED } from "./bruiser-render.js?v=r1518-1772243309d6";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, kick, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1518-1772243309d6";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const A = BRUISER_ART;
-const COL = Object.freeze({ plate: hex(A.plate), plateLight: hex(A.plateLight), plateDark: hex(A.plateDark), plateDeep: hex(A.plateDeep), plateHi: hex(A.plateHi), blued: hex(A.blued), chrome: hex(A.chrome), chromeDark: hex(A.chromeDark), seam: hex(A.seam), joint: hex(A.joint), core: hex(A.core),
+// The palette as vertex colours; the empowered Bailiffs' (bruisers.ts BRUISER_EMPOWERED.palette: black plate, red trim and glow) beside it.
+const cols = (A) => Object.freeze({ plate: hex(A.plate), plateLight: hex(A.plateLight), plateDark: hex(A.plateDark), plateDeep: hex(A.plateDeep), plateHi: hex(A.plateHi), blued: hex(A.blued), chrome: hex(A.chrome), chromeDark: hex(A.chromeDark), seam: hex(A.seam), joint: hex(A.joint), core: hex(A.core),
   steel: hex(A.steel), steelDark: hex(A.steelDark), edge: hex(A.edge), haft: hex(A.haft), trim: hex(A.trim), eye: hex(A.eye), screen: hex(A.screen), bezel: hex(A.bezel), cone: hex(A.cone), coneLight: hex(A.coneLight), band: hex(A.band), slit: hex(A.slit), tip: hex(A.tip),
-  gun: hex(A.gun), gunLight: hex(A.gunLight), muzzle: hex(A.muzzle), bars: Object.freeze(A.bars.map(hex)) });
+  gun: hex(A.gun), gunLight: hex(A.gunLight), muzzle: hex(A.muzzle), turretEye: hex(A.turretEye), bars: Object.freeze(A.bars.map(hex)) });
+const COL = cols(BRUISER_ART), COL_EMP = cols(BRUISER_ART_EMPOWERED);
+let LC = COL; // the palette of the body being built
 // Emissive channels: 1 the core and seams, 2 the face (the screen's bands, the skull's eyes, the cone's slits), 3 the cone's tip and the
 // claw's hum, 4 the muzzle's flash.
 const E_CORE = 1, E_FACE = 2, E_TIP = 3, E_FLASH = 4;
@@ -42,9 +46,9 @@ const LOOK_OF = Object.freeze({ bruiserScreen: "screen", bruiserSkull: "skull", 
 // A limb along its bone's +f: a sculpted plate shell (a raised band near each end, a lighter ridge on top) over a blued core.
 function limbShell(M, bone, len, r0, r1, col, seg, ridge = true) {
   if (seg <= 6) { M.bone(bone).color(col).lathe({ at: [0, 0, 0], F: [1, 0, 0], rings: [[-r0 * .2, 0], [0, r0], [len * .5, (r0 + r1) * .55], [len, r1], [len + r1 * .3, 0]], seg, minSeg: 5 }); return; } // the low tier: the shell alone
-  M.bone(bone).color(COL.blued).lathe({ at: [0, 0, 0], F: [1, 0, 0], rings: [[-r0 * .3, 0], [-r0 * .2, r0 * .8], [0, r0 * .9], [len, r1 * .9], [len + r1 * .2, r1 * .75], [len + r1 * .3, 0]], seg, minSeg: 5 });
+  M.bone(bone).color(LC.blued).lathe({ at: [0, 0, 0], F: [1, 0, 0], rings: [[-r0 * .3, 0], [-r0 * .2, r0 * .8], [0, r0 * .9], [len, r1 * .9], [len + r1 * .2, r1 * .75], [len + r1 * .3, 0]], seg, minSeg: 5 });
   M.color(col).lathe({ at: [0, 0, 0], F: [1, 0, 0], rings: [[len * .08, r0 * .95], [len * .14, r0 * 1.1], [len * .5, (r0 + r1) * .55], [len * .86, r1 * 1.1], [len * .92, r1 * .95]], seg, minSeg: 5, caps: false });
-  if (ridge && seg >= 8) M.color(COL.plateLight).box({ at: [len * .5, 0, (r0 + r1) * .55], size: [len * .3, .016, .012], bevel: .4 });
+  if (ridge && seg >= 8) M.color(LC.plateLight).box({ at: [len * .5, 0, (r0 + r1) * .55], size: [len * .3, .016, .012], bevel: .4 });
 }
 // The metal bake (presentation, once a mesh): the shared beast shader has one specular for every beast, so polished blue steel is
 // painted into the vertex colours the way the other machine beasts paint their plates' light (close-view-beast-knight.ts `tone`): faces
@@ -59,8 +63,11 @@ function metalBake(mesh) {
     for (let k = 0; k < 3; k++) { let c = C[o + k]; c = c * (1 - dn * T.down) + T.shade[k] * dn * T.down; c = c + (T.sheen[k] - c) * Math.min(.7, lift * .55) + c * lift * .25; C[o + k] = Math.max(0, Math.min(1, c)); } }
   return mesh;
 }
-function buildBody(look, tier) {
-  const M = meshBuilder(BRUISER_SKELETON, TIER_DETAIL[tier]), C = COL, low = tier === "low", full = tier === "full", seg = low ? 6 : full ? 10 : 8, R = BRUISERS[Object.keys(LOOK_OF).find((k) => LOOK_OF[k] === look)], Bd = BRU_BODY;
+function buildBody(look, tier, C = COL) {
+  LC = C; try { return buildBodyIn(look, tier, C); } finally { LC = COL; }
+}
+function buildBodyIn(look, tier, C) {
+  const M = meshBuilder(BRUISER_SKELETON, TIER_DETAIL[tier]), low = tier === "low", full = tier === "full", seg = low ? 6 : full ? 10 : 8, R = BRUISERS[Object.keys(LOOK_OF).find((k) => LOOK_OF[k] === look)], Bd = BRU_BODY;
   const sh = Bd.shoulderZ - Bd.chest; // the shoulders' height over the chest joint
   // pelvis: a bevelled plate, its belt, a hip skirt plate each side
   M.bone("pelvis").color(C.plateDark).box({ at: [0, 0, -.02], size: [.14, .18, .07], bevel: .3 }); M.color(C.chromeDark).box({ at: [.02, 0, .045], size: [.13, .17, .018], bevel: .3 });
@@ -150,18 +157,18 @@ function buildBody(look, tier) {
     if (!low) M.color(look === "skull" ? C.trim : C.plateHi).box({ at: [.1, 0, .03], size: [.05, .07, .012], bevel: .4 }); }
   return metalBake(M.done());
 }
-function buildTurret(tier) {
-  const M = meshBuilder(TURRET_SKELETON, TIER_DETAIL[tier]), C = COL, low = tier === "low";
+function buildTurret(tier, C = COL) {
+  const M = meshBuilder(TURRET_SKELETON, TIER_DETAIL[tier]), low = tier === "low";
   M.bone("base").color(C.chromeDark); for (let i = 0; i < 3; i++) { const a = i * 2.0944 + .5; M.box({ at: [Math.cos(a) * .15, Math.sin(a) * .15, .08], size: [.15, .02, .02], F: [Math.cos(a), Math.sin(a), -.55] }); }
   M.color(C.plateDark).lathe({ at: [0, 0, .12], F: [0, 0, 1], rings: [[0, .08], [.06, .07]], seg: low ? 6 : 9 });
   M.bone("dome").color(C.plate).ellipsoid({ at: [0, 0, 0], radius: [.2, .18, .13], rings: low ? 3 : 5, seg: low ? 7 : 11 }); M.color(C.plateLight).ellipsoid({ at: [-.03, 0, .07], radius: [.1, .08, .05], rings: 2, seg: 6 });
   for (const s of [-1, 1]) M.color(C.gunLight).lathe({ at: [.1, s * .05, -.01], F: [1, 0, 0], rings: [[0, .025], [.25, .022]], seg: low ? 5 : 7 });
-  M.color(hex(A.turretEye), E_FACE).ellipsoid({ at: [.17, 0, .04], radius: [.025, .025, .025], rings: 2, seg: 5 }); M.color(C.seam, E_CORE).ellipsoid({ at: [0, 0, .13], radius: [.02, .02, .02], rings: 2, seg: 5 });
+  M.color(C.turretEye, E_FACE).ellipsoid({ at: [.17, 0, .04], radius: [.025, .025, .025], rings: 2, seg: 5 }); M.color(C.seam, E_CORE).ellipsoid({ at: [0, 0, .13], radius: [.02, .02, .02], rings: 2, seg: 5 });
   M.color(C.muzzle, E_FLASH).ellipsoid({ at: [.38, 0, -.01], radius: [.04, .06, .04], rings: 2, seg: 5 });
   return metalBake(M.done());
 }
 export const TURRET_SKELETON = defineSkeleton([{ name: "base", parent: null, at: [0, 0, 0] }, { name: "dome", parent: null, at: [0, 0, .26] }]); // both roots, laid each frame
-export function bruiserMesh(tier = "full", look = "screen") { const key = `${look}:${tier}`; let m = MESHES.get(key); if (!m) { m = look === "turret" ? buildTurret(tier) : buildBody(look, tier); MESHES.set(key, m); } return m; }
+export function bruiserMesh(tier = "full", look = "screen", empowered = false) { const key = `${look}:${tier}${empowered ? ":emp" : ""}`, C = empowered ? COL_EMP : COL; let m = MESHES.get(key); if (!m) { m = look === "turret" ? buildTurret(tier, C) : buildBody(look, tier, C); MESHES.set(key, m); } return m; }
 export const bruiserLook = (e) => isBruiserTurret(e) ? "turret" : LOOK_OF[e?.kind] || "screen";
 
 // ---------------------------------------------------------------- a frame
@@ -221,8 +228,27 @@ export function sampleBruiser(tr, e, env) {
   return finish(F, e, env, P, yaw, S, dead, death, look);
 }
 function finish(F, e, env, P, yaw, S, dead, death, look) {
-  F.kind = e.kind; F.tier = env.tier || "full"; F.mesh = bruiserMesh(F.tier, look); F.skin = P.skin; F.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - clamp01((death - .65) / .35) : 1); F.hit = clamp01(Number(e.hitFlash) || 0) * .8;
+  F.kind = e.kind; F.tier = env.tier || "full"; F.mesh = bruiserMesh(F.tier, look, !!e.bruEmpowered); F.skin = P.skin; F.alpha = (e.fleeFade != null ? clamp01(e.fleeFade) : 1) * (dead ? 1 - clamp01((death - .65) / .35) : 1); F.hit = clamp01(Number(e.hitFlash) || 0) * .8;
   F.x = env.x; F.y = env.y; F.z = env.z; F.yaw = yaw; F.scale = S; F.shadow = 1; F.phase = e.bruPose || "rest"; F.contact = 0; F.cloud = false; return F;
 }
 // For the tests: a track's world joints (the rig's joints laid into the world this frame).
 export const bruiserTrackJoints = (tr) => tr.world;
+
+// The empowered Bailiffs in Close View (bruisers.ts BRUISER_EMPOWERED): the rocket pack's red jets while it bursts, the ball it charges,
+// carries over its head or throws, and the flames standing along its burning trail (the trail's scorch is on the floor: the ground
+// capture). Glow cards only, a fixed number a robot (at most 2 jets, 1 ball, 6 trails × 4 flames); reduced motion holds them still.
+const EB = { stage: "", x: 0, y: 0, z: 0, r: 0, k: 0 };
+export const BRUISER_EMP_CARDS = Object.freeze({ flames: 4, flameH: .45, flameW: .12 });
+export function drawBruiserEmpCloseFx(enemies, card, reduce = false, now = 0) {
+  const P = BRUISER_EMPOWERED.palette, flame = hex(P.flame), hot = hex(P.flameHot), ball = hex(P.ball), ballHot = hex(P.ballHot), t = reduce ? 0 : now / 1000, Cd = BRUISER_EMP_CARDS;
+  for (const e of enemies || []) {
+    if (!e?.bruEmpowered || e.dead || !e.bruEmp) continue; const sc = Number(e.scale) || 1.15, x = e.x + .5, y = e.y + .72;
+    const fl = Number(e.bruRocket) || 0; if (fl > 0) { const h = bruHeading(e), L = (.3 + .5 * fl) * sc * (reduce ? 1 : .85 + .15 * Math.sin(t * 40));
+      for (const sg of [-1, 1]) { const bx = x - h.x * .25 * sc - h.y * sg * .12 * sc, by = y - h.y * .25 * sc + h.x * sg * .12 * sc; card(bx - h.x * L * .5, by - h.y * L * .5, .55 * sc, .55 * sc + .22 * sc, L * .5, 11, .75, flame, 0); card(bx - h.x * L * .25, by - h.y * L * .25, .6 * sc, .6 * sc + .12 * sc, L * .25, 11, .9, hot, 0); } }
+    const B = empBall(e, EB); if (B) { const bx = B.x + .5, by = B.y + .72, z = (B.stage === "fly" ? .6 : B.z + .4) * (B.stage === "fly" ? 1 : 1), r = B.r * (reduce ? 1 : 1 + .06 * Math.sin(t * 14));
+      card(bx, by, z - r * 1.6, z + r * 1.6, r * 1.6, 11, .35, ball, 0); card(bx, by, z - r, z + r, r, 11, .85, ball, 0); card(bx, by, z - r * .45, z + r * .45, r * .45, 11, 1, ballHot, 0); }
+    for (const q of e.bruEmp.trail || []) { if (!q.on) continue; const a = Math.min(1, q.left);
+      for (let i = 0; i < Cd.flames; i++) { const f = (i + .5) / Cd.flames, fx = q.x0 + (q.x1 - q.x0) * f + .5, fy = q.y0 + (q.y1 - q.y0) * f + .72, hgt = Cd.flameH * a * (reduce ? .8 : .7 + .3 * Math.abs(Math.sin(t * 11 + i * 1.7 + q.x0)));
+        card(fx, fy, 0, hgt, Cd.flameW, 11, .7 * a, flame, 0); card(fx, fy, 0, hgt * .55, Cd.flameW * .5, 11, .85 * a, hot, 0); } }
+  }
+}

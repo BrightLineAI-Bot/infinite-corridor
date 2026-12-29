@@ -25,48 +25,48 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1510-4d078b5a1f97";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1510-4d078b5a1f97";
-import { freshViewportState } from "./foundry.js?v=r1510-4d078b5a1f97";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1510-4d078b5a1f97";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1510-4d078b5a1f97";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1510-4d078b5a1f97";
-import { wardOwned } from "./wards.js?v=r1510-4d078b5a1f97"; // the ward passives (2026-12-28)
-import { NIMBUS } from "./nimbus.js?v=r1510-4d078b5a1f97"; // the Nimbus (2026-12-19): a Lattice passive found in the world
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1510-4d078b5a1f97";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1510-4d078b5a1f97";
-import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1510-4d078b5a1f97"; // the Driver's Whip's find (2026-11-29)
-import { GREATBOW } from "./greatbow.js?v=r1510-4d078b5a1f97"; // the Greatbow (2026-12-09)
-import { GREATBOW_FIND } from "./greatbow-find.js?v=r1510-4d078b5a1f97";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1510-4d078b5a1f97"; // the Architect's Compass (2026-12-12)
-import { COMPASS_FIND } from "./architects-compass-find.js?v=r1510-4d078b5a1f97";
-import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1510-4d078b5a1f97";
-import { RAMPART_STAFF, RAMPART_CURVE } from "./rampart-staff.js?v=r1510-4d078b5a1f97"; import { RAMPART_FIND } from "./rampart-staff-find.js?v=r1510-4d078b5a1f97"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1510-4d078b5a1f97"; import { CLAMP_FIND } from "./skull-clamp-find.js?v=r1510-4d078b5a1f97"; /* the Skull Clamp (2026-12-19) */ // the Rampart Staff (2026-12-18) // the Trephining Blade and the Injector (2026-12-17)
-import { BLADE_FIND } from "./trephining-blade-find.js?v=r1510-4d078b5a1f97"; import { INJECTOR_FIND } from "./injector-find.js?v=r1510-4d078b5a1f97";
-import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1510-4d078b5a1f97"; // the Bender's Gourd (2026-12-08)
-import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1510-4d078b5a1f97"; // Plague Mines' find (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1510-4d078b5a1f97"; // the Sky Crash (2026-11-30)
-import { STORM_WINDER } from "./storm-winder.js?v=r1510-4d078b5a1f97"; // the Storm Winder (2026-11-30)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1510-4d078b5a1f97"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1510-4d078b5a1f97"; // the Zipcaster's find (2026-11-30)
-import { CLOUDFRONT } from "./cloudfront.js?v=r1510-4d078b5a1f97"; // the Cloudfront's find and awakening (2026-12-04)
-import { ATLAS } from "./atlas-stone.js?v=r1510-4d078b5a1f97"; // the Atlas Stone (2026-12-03)
-import { ASCETIC } from "./ascetic-headdress.js?v=r1510-4d078b5a1f97"; // the Ascetic's Headdress (2026-11-30)
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1510-4d078b5a1f97";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1510-4d078b5a1f97";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1510-4d078b5a1f97";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1510-4d078b5a1f97";
-import { PAIRINGS } from "./spell-slots.js?v=r1510-4d078b5a1f97";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1510-4d078b5a1f97";
-import { MARGINALIA } from "./marginalia.js?v=r1510-4d078b5a1f97";
-import { POTIONS, potionKnown, potionHealText } from "./potions.js?v=r1510-4d078b5a1f97";
-import { INGREDIENTS } from "./meals.js?v=r1510-4d078b5a1f97";
-import { MOUNT_BEASTS, BEASTMASTER } from "./beast-mounts.js?v=r1510-4d078b5a1f97";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1510-4d078b5a1f97";
-import { SEEDS } from "./skylands.js?v=r1510-4d078b5a1f97";
-import { tierCap } from "./stages.js?v=r1510-4d078b5a1f97"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1510-4d078b5a1f97"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1510-4d078b5a1f97"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1518-1772243309d6";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1518-1772243309d6";
+import { freshViewportState } from "./foundry.js?v=r1518-1772243309d6";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1518-1772243309d6";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1518-1772243309d6";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1518-1772243309d6";
+import { wardOwned } from "./wards.js?v=r1518-1772243309d6"; // the ward passives (2026-12-28)
+import { NIMBUS } from "./nimbus.js?v=r1518-1772243309d6"; // the Nimbus (2026-12-19): a Lattice passive found in the world
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1518-1772243309d6";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1518-1772243309d6";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1518-1772243309d6"; // the Driver's Whip's find (2026-11-29)
+import { GREATBOW } from "./greatbow.js?v=r1518-1772243309d6"; // the Greatbow (2026-12-09)
+import { GREATBOW_FIND } from "./greatbow-find.js?v=r1518-1772243309d6";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1518-1772243309d6"; // the Architect's Compass (2026-12-12)
+import { COMPASS_FIND } from "./architects-compass-find.js?v=r1518-1772243309d6";
+import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1518-1772243309d6";
+import { RAMPART_STAFF, RAMPART_CURVE } from "./rampart-staff.js?v=r1518-1772243309d6"; import { RAMPART_FIND } from "./rampart-staff-find.js?v=r1518-1772243309d6"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1518-1772243309d6"; import { CLAMP_FIND } from "./skull-clamp-find.js?v=r1518-1772243309d6"; /* the Skull Clamp (2026-12-19) */ // the Rampart Staff (2026-12-18) // the Trephining Blade and the Injector (2026-12-17)
+import { BLADE_FIND } from "./trephining-blade-find.js?v=r1518-1772243309d6"; import { INJECTOR_FIND } from "./injector-find.js?v=r1518-1772243309d6";
+import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1518-1772243309d6"; // the Bender's Gourd (2026-12-08)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1518-1772243309d6"; // Plague Mines' find (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1518-1772243309d6"; // the Sky Crash (2026-11-30)
+import { STORM_WINDER } from "./storm-winder.js?v=r1518-1772243309d6"; // the Storm Winder (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1518-1772243309d6"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1518-1772243309d6"; // the Zipcaster's find (2026-11-30)
+import { CLOUDFRONT } from "./cloudfront.js?v=r1518-1772243309d6"; // the Cloudfront's find and awakening (2026-12-04)
+import { ATLAS } from "./atlas-stone.js?v=r1518-1772243309d6"; // the Atlas Stone (2026-12-03)
+import { ASCETIC } from "./ascetic-headdress.js?v=r1518-1772243309d6"; // the Ascetic's Headdress (2026-11-30)
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1518-1772243309d6";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1518-1772243309d6";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1518-1772243309d6";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1518-1772243309d6";
+import { PAIRINGS } from "./spell-slots.js?v=r1518-1772243309d6";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1518-1772243309d6";
+import { MARGINALIA } from "./marginalia.js?v=r1518-1772243309d6";
+import { POTIONS, potionKnown, potionHealText } from "./potions.js?v=r1518-1772243309d6";
+import { INGREDIENTS } from "./meals.js?v=r1518-1772243309d6";
+import { MOUNT_BEASTS, BEASTMASTER } from "./beast-mounts.js?v=r1518-1772243309d6";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1518-1772243309d6";
+import { SEEDS } from "./skylands.js?v=r1518-1772243309d6";
+import { tierCap } from "./stages.js?v=r1518-1772243309d6"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1518-1772243309d6"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1518-1772243309d6"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
@@ -220,7 +220,7 @@ field("double-major", ["brawler", "spellblade", "warden"], W("R", null, "X", "A 
 add("lattice", NIMBUS.key, NIMBUS.name, [], ["F", "Found once a world at a cloud-rest: a lead comes once you have travelled far and high enough (the Relic Hunter tells it, and hunts it)"], W("F", null, "H", "A cloud-rest a lead you earn points to"), "The Nimbus: ride a low cloud. You move faster, and your dodges go quicker and farther.", "Before the Transit Lattice opens: Arcanum → Wayfarer → Found passive, Equip. After: set it in a Transit Lattice passive slot (Menu → Arcanum → Lattice).", "Found at its cloud-rest.", ["nimbus"]);
 // Beastmaster (Tim, 2026-12-27; beast-mounts.ts BEASTMASTER): the persistent Triceratops never falls. Offered once one is in the
 // stable (caught from a herd, or grown from the hatchling); owned with it (own kind "mount").
-add("lattice", BEASTMASTER.key, BEASTMASTER.name, ["beastcaller"], ["F", "Drawn into the Transit Lattice once a Triceratops of your own is in the stable"], W("F", null, "D", "Once a Triceratops is yours: caught from a herd, or grown from the hatchling"), "Beastmaster: your Triceratops never falls. It gets back up, and comes back for you.", "Set it in a Transit Lattice passive slot (Menu → Arcanum → Lattice), then ride your Triceratops (hold Act).", "Offered once a Triceratops of your own was in the stable.", ["mount", "triceratops"]);
+add("lattice", BEASTMASTER.key, BEASTMASTER.name, ["beastcaller"], ["F", "Drawn into the Transit Lattice once a Triceratops of your own (or a forged mount) is in the stable"], W("F", null, "D", "Once a Triceratops is yours: caught from a herd, or grown from the hatchling"), "Beastmaster: your Triceratops never falls. It gets back up, and comes back for you.", "Set it in a Transit Lattice passive slot (Menu → Arcanum → Lattice), then ride your Triceratops (hold Act).", "Offered once a Triceratops of your own was in the stable.", ["mount", "triceratops"]);
 const arcana = (key, from, hint, tier = "R1", where = `${from}, unchanged`) => add("arcana", key, ARCANA_UNLOCKS[key]?.name, [], ["d", `Completing ${from}`], W("d", tier, "D", where), hint, "Always on once opened; nothing to press.", `Opened by completing ${from}.`, ["arcana", key]);
 arcana("passive:bell-toll", "the Seven Bells", "Bell Toll: a heavy blow tolls like a cracked bell, and foes near it reel.");
 arcana("passive:lamplight", "the Lamplighter's Round", "Lamplighter's Light: whatever light you see by reaches farther.");

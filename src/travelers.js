@@ -4,13 +4,14 @@
 // Travellers: groups of people (some mounted) walk the trails or wander a section, stop when the Wayfarer comes near,
 // and talk. Peddlers trade. Old Quillon, a wandering cartographer, gives one errand at a time; finish it and the next
 // time you meet him he pays and hands you the next.
-import { hashSeed, rng, pick, byHash } from "./random.js?v=r1510-4d078b5a1f97";
-import { LETHAL_KINDS } from "./landscape.js?v=r1510-4d078b5a1f97";
-import { hamletRoll } from "./settlements.js?v=r1510-4d078b5a1f97";
-import { RECITERS, RECITATIONS } from "./recitations.js?v=r1510-4d078b5a1f97";
-import { ELDERS, ELDER_NAME, elderPlan } from "./elders.js?v=r1510-4d078b5a1f97";
-import { saveFrame, frameFor } from "./journey-start.js?v=r1510-4d078b5a1f97";
-import { READINGS, readingAt, nextReadingLine, hearLine, heardLine, bookPieces, ensureLore, discoverReading, readingKnown } from "./lore.js?v=r1510-4d078b5a1f97";
+import { hashSeed, rng, pick, byHash } from "./random.js?v=r1518-1772243309d6";
+import { LETHAL_KINDS } from "./landscape.js?v=r1518-1772243309d6";
+import { hamletRoll } from "./settlements.js?v=r1518-1772243309d6";
+import { RECITERS, RECITATIONS } from "./recitations.js?v=r1518-1772243309d6";
+import { ELDERS, ELDER_NAME, elderPlan } from "./elders.js?v=r1518-1772243309d6";
+import { INFINITE_TRIO, TRIO_KIND, trioPlan, trioCrystalObject } from "./infinite-trio.js?v=r1518-1772243309d6";
+import { saveFrame, frameFor } from "./journey-start.js?v=r1518-1772243309d6";
+import { READINGS, readingAt, nextReadingLine, hearLine, heardLine, bookPieces, ensureLore, discoverReading, readingKnown } from "./lore.js?v=r1518-1772243309d6";
 
 export const TRAVEL_VERSION = 1;
 export const TRAVEL = { reciterChance: 0.12, trailChance: 0.08, trailNearTown: 0.6, groupChance: 0.2, groupChanceOnTrail: 0.42, minDepth: 1, speed: 1.15, pauseRadius: 2.4, spacing: 0.9, wandererChance: 0.07, wandererChanceReady: 0.22 };
@@ -221,6 +222,7 @@ export function addTravelers(map, seed, rx, ry) {
 export function tickTravelers(map, player, dt) {
   const face = (o, x, y) => { o.facing = Math.abs(x - o.x) > Math.abs(y - o.y) ? (x > o.x ? "right" : "left") : (y > o.y ? "down" : "up"); };
   tickElder(map, player, dt, face);
+  tickTrio(map, player, dt);
   const wanderer = map?.objects?.find((o) => o.kind === "traveler" && o.wanderer);
   if (wanderer && Math.hypot(wanderer.x - player.x, wanderer.y - player.y) < TRAVEL.pauseRadius * 2) face(wanderer, player.x, player.y);
   const reciter = map?.objects?.find((o) => o.kind === "traveler" && o.reciter), walk = map?.reciterWalk;
@@ -475,6 +477,37 @@ function tickElder(map, player, dt, face) {
   elder.state = "walking"; face(elder, goal.x, goal.y);
   if (d <= step) { elder.x = goal.x; elder.y = goal.y; if (walk.index + walk.dir >= walk.path.length || walk.index + walk.dir < 0) walk.dir = -walk.dir; walk.index += walk.dir; }
   else { elder.x += (goal.x - elder.x) / d * step; elder.y += (goal.y - elder.y) / d * step; }
+}
+// ------------------------------------------------------------------ the Infinite Trio (2026-12-29)
+// A floating crystal (infinite-trio.ts) drifts as an Elder walks: along the section's road when it has one (from the
+// road's far end, so an Elder on the same road is met first from the other side), otherwise a stitched stroll. Only on
+// ground pinned with a trioVersion (game.ts); every roll is seeded, so the same section always holds the same crystal.
+export function addTrioCrystal(map, save, rx, ry, version) {
+  if (!map || map.trioWalk || map.skirmish || map.tiles?.length !== 1024 || !version) return null;
+  const roads = (map.trails || []).filter((p) => p.length > 6), plan = trioPlan(save?.seed, rx, ry, version, save, roads.length > 0);
+  if (!plan) return null;
+  let path = null, region = null;
+  if (roads.length) { path = roads[plan.seed % roads.length].filter((p) => walkable(map.tiles[p.y * 32 + p.x])).reverse(); region = path; }
+  else {
+    const r = rng(`${plan.seed}:trio-walk`), open = map.tiles.filter((t) => t.x > 4 && t.y > 4 && t.x < 27 && t.y < 27 && walkable(t));
+    if (!open.length) return null;
+    const start = open[Math.floor(r() * open.length)]; region = groundRegion(map, 32, start, 900);
+    if (region.length < 6) return null;
+    path = stitch(map, 32, [start, ...[0, 1, 2, 3].map(() => region[Math.floor(r() * region.length)])]);
+  }
+  if (!path || path.length < 2) return null;
+  const o = trioCrystalObject(plan, `trio:${rx},${ry}`, path[0]);
+  map.objects.push(o); map.trioWalk = { path, index: 1, dir: 1, width: 32 };
+  return o;
+}
+function tickTrio(map, player, dt) {
+  const walk = map?.trioWalk; if (!walk) return;
+  const o = map.objects.find((q) => q.kind === TRIO_KIND); if (!o) return;
+  if (Math.hypot(o.x - player.x, o.y - player.y) < INFINITE_TRIO.pauseRadius) { o.state = "listening"; return; } // it stops turning and waits
+  const goal = walk.path[walk.index], d = Math.hypot(goal.x - o.x, goal.y - o.y), step = TRAVEL.speed * INFINITE_TRIO.speed * dt;
+  o.state = "drifting";
+  if (d <= step) { o.x = goal.x; o.y = goal.y; if (walk.index + walk.dir >= walk.path.length || walk.index + walk.dir < 0) walk.dir = -walk.dir; walk.index += walk.dir; }
+  else { o.x += (goal.x - o.x) / d * step; o.y += (goal.y - o.y) / d * step; }
 }
 // In a dungeon level: a reciter strolls near the entrance.
 export function addDungeonReciter(map, areaId, save, width) {
