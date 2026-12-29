@@ -109,7 +109,7 @@ export function mireDiveRefusal(game, now) {
 export function mireWalkDive(game, now) {
   if (!passiveOn(game.save, "mireCroc")) return false;
   const why = mireDiveRefusal(game, now);
-  if (why) { game.message = `Mire Walk: ${why === "air" ? "no ground under you to sink into" : why === "riding" ? "not while riding" : why === "held" ? "you cannot break free to sink" : "this ground will not take you"}. The Aegis rises instead.`; return false; }
+  if (why) { game.message = `Mire Walk: ${why === "air" ? "no ground under you to sink into" : why === "riding" ? "not while riding" : why === "held" ? "not while held" : "this ground will not take you"}. The Aegis rises instead.`; return false; }
   const R = beastRun(game), p = game.player, m = game.map, w = mapWidth(m, game.area);
   const level = MIRE_GROUND.elev(m, w, p.x, p.y);
   flood(m, w, p.x, p.y);

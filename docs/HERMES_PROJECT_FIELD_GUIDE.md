@@ -8,6 +8,37 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1507 — Boss Forge, phase 2
+
+**CODE:**
+- **Coatings:** `boss-forge.ts` gains `COATINGS`, stored as `save.bossForge.coat {kind, hits}`. `applyCoat` runs from game.ts `landHit` on `isMeleeSource` hits only and spends one hit each time.
+- **Recipes:** `FORGE_RECIPES` adds 7 round kinds, 4 coatings, `hod-mortar`/`hod-shells` and the `sunglass:<type>` skins. Only `hodback` and `little-keel` stay `later`.
+- **Trophies:** six trophies with an `adds` map are summed into `trophyStats`'s one reused object, capped at `TROPHY_MAX_ADD`.
+- **Round effects:** `applyRoundStatus` takes game.ts `forgeWorld()`, and its per-foe cooldowns live in WeakMaps.
+- **Rounds:** `tool-forms.ts ROUND_KINDS` adds crease, sinew, ballast, sunglass, rime, leafcut and void. Crease's pierce and Ballast's ×1.15 are applied when the shot is fired, in `tagRound`. Void works through `enemy-behaviour.ts readBlows`'s `e.guardPierce`. `ROUND_DAMAGE_MAX` is 1.15.
+- **Hod Mortar:** the new module `src/hod-mortar.ts` holds HOD_MORTAR and `fireHodMortar`/`tickHodMortar`/`drawHodMortar`, with fixed pools of 3 shells and 3 bursts. game.ts adds `hodMortarPower`, `mortarBlow` and `mortarHittable`. Shells are `save.consumables.hodMortar`, and `hodMortar` is in `BUTTON_ITEMS`.
+- **Skins:** `cosmetics.ts COSMETIC_FORGED` uses the sunglass palette in close-view-skins.ts.
+- **Forge table:** `layForgeTable` lays it beside Sela at the end of the Refuge load (kind `bossForgeTable`). `interactions.ts` gives it inspect, plus bossforge past the unlock. `townSpot` ignores it.
+- **Test:** tests/boss-forge-2.test.ts.
+
+**BOUNDARY:**
+- **Save:** additive at schema 14. `coat` and `mortar` are written only once used, and `consumables.hodMortar` is clamped to 99.
+- **Generation:** no generator changed. The Refuge's region digest and every other object's loaded position are byte-identical, and the table is never saved.
+- **Combat caps:** rounds stay at or below ×1.15. Roots and freezes have per-foe cooldowns. Bosses are only slowed, and never pushed by Ballast or the mortar. Coatings are never spent by tools, spells or the mortar.
+- **Trophies:** at most +2 in all, and `save.stats` is never written.
+- **Runtime:** no Math.random and no per-frame allocation.
+
+## Release 1505 — No struggle prompts; a smaller Unfolder
+
+**CODE:** Player-facing messages and move text that told her to struggle, mash, or press attack/dodge to escape a hold are gone. The affected text is in game.ts (the Psychic Crystal grab), monster-pack, crown-hookwing, belfry, earth-apato, bruisers, great-octopus, mire-croc, iron-croc, land-crab, mimic-eye, lodestar-keel (and the "DODGE TO BREAK OUT" banner in lodestar-keel-render) and beast-passive-run. The Unfolder's size data in unfolder.ts is ×0.9: face 3.5 → 3.15, radius 1.44, crown half 1.575, Theorem grid 8.1, bounce reach 1.17, fly standoff 3.78, and move ranges ×0.9. Both views draw from `face`.
+
+**BOUNDARY:** Text and size data only. Every hold, mash count and escape works as before, and the Unfolder's health, damage and altitudes are unchanged. No save, generation or schema change.
+## Release 1504 — the great hands' Close View lift
+
+**CODE:** `quandrix-staff.ts giantPresentation` sets `q.lift = .25 + .3 * kc` on its own line; in 1502 it sat after a `//` comment, so the lift was never written and the hands stood on the ground's surface. `mastery-great-hands.test.ts` asserts the lift.
+
+**BOUNDARY:** presentation only.
+
 ## Release 1503 — Stormwheel hailstones become glass; the Sidelong's struggle prompt removed
 
 **CODE (hailstones):** `close-view-beast-stormwheel.ts STORMWHEEL_CV.hailGem` (cut and cutLow as z/radius of the stone's size, rows and rowsLow, seg full 6 / balanced 6 / low 5, tip .34, phase .4, edges {z [0, .7], w .11, lift 1.04}, glint .36). Each hailstone's lit edges (girdle rim; table rim on full and balanced; channel 1, `heartLight`) and, on full and balanced, an eight-faced white glint (`glint`) are opaque; its glass facets are laid past the core mark with the Hailheart's (`gemFacets`, now taking rows, a turn `xf` and a phase; `gemStrip` takes the cut's radius and `xf`; `cutRadius`, `hailTurn`), so the beast renderer's glass pass (`close-view-beast-gl.ts`) draws them blended at the frame's `glass`, far faces first. Standard View: `stormwheel-render.ts STORMWHEEL_VIEW.hail` {body .18, glass .55, table .3, edge .6, rim .9}: `drawHail` paints a faint body, half-clear facets, a clearest table, white cut lines and a pale rim, and keeps its glint.
