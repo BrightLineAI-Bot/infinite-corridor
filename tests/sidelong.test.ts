@@ -12,7 +12,7 @@ import { sidelongRunOf, resetSidelongRuntime, seenAt, lookOf, sidelongArmNear, s
 import { sidelongSwing, sidelongTick, sidelongGrabInput, sidelongEngaged, cornerEyeTick, SIDELONG_FELT } from '../src/sidelong-hooks.ts';
 import { drawSidelong, drawSidelongGround, drawSidelongView } from '../src/sidelong-render.ts';
 import { MONSTER_PACK, ATTACK_MODULES } from '../src/monster-pack.ts';
-import { joinedSweep } from './world-bosses-helpers.ts';
+import { joinedSweep, atOld } from './world-bosses-helpers.ts';
 import { WORLD_BEASTS, WORLD_BEAST_IDS, BEAST_APERTURE, BEAST_HOMES, PASSING, POOL, POOL_JOIN, POOL_JOIN_IDS, ensureWorldBeasts, ensureBeastRotation, poolEligible, poolClaim, poolJoinGround, beastClaimChance, tuneWorldBeast } from '../src/world-beasts.ts';
 import { biomeFor } from '../src/landscape.ts';
 import { HUNTS } from '../src/hunts.ts';
@@ -36,7 +36,7 @@ const quiet = (e) => { const r = sidelongRunOf(e); for (const id of SIDELONG_CHO
 
 // ------------------------------------------------------------------------------------------------ the catalogue
 test('the catalogue: last world-beast row at chance 0, ring 8+, Aperture 7, home the Blight Mire, never passing or called by a lair; a unique pack entry on the weeping brain; the hunt board can call it', () => {
-  assert.equal(WORLD_BEAST_IDS.at(-1), SIDELONG_ID); assert.equal(WORLD_BEASTS.sidelong, SIDELONG_PROFILE); assert.equal(SIDELONG_PROFILE.chance, 0); assert.equal(SIDELONG_PROFILE.minDepth, 8);
+  assert.equal(atOld(-1), SIDELONG_ID); assert.equal(WORLD_BEASTS.sidelong, SIDELONG_PROFILE); assert.equal(SIDELONG_PROFILE.chance, 0); assert.equal(SIDELONG_PROFILE.minDepth, 8);
   assert.equal(BEAST_APERTURE.sidelong, SIDELONG_APERTURE); assert.equal(SIDELONG_APERTURE, 7); assert.ok(BEAST_HOMES[SIDELONG_PROFILE.home]); assert.equal(SIDELONG_PROFILE.home, 'mire');
   assert.ok(PASSING.not.includes(SIDELONG_ID)); assert.ok(WAYMARK_GUIDES.lairSkip.includes(SIDELONG_ID)); assert.ok(HUNTS.major.includes(SIDELONG_ID));
   const P = MONSTER_PACK.sidelong; assert.ok(P && P.unique && P.prototypeOnly && P.noEcho); assert.equal(P.brain, 'weeping'); assert.deepEqual(P.attacks, [...SIDELONG_MOVES]);
@@ -59,7 +59,7 @@ test('the pool at version 3 (pinned) claims exactly as main did before the Sidel
   assert.deepEqual({ n, digest: hashSeed(out.join('|')) }, { n: 1816, digest: 2183794973 });
 });
 test('version 4 (the world bosses, tests/world-bosses-pool.test.ts): the same sections are claimed; the Sidelong met everywhere, several times as often on and near its home ground (the Blight Mire, the Sunken Fen and the deep woods); every other claim keeps its beast (met boosts too)', () => {
-  const J = POOL_JOIN[SIDELONG_ID]; assert.equal(POOL.version, 4); assert.equal(J.from, 4); assert.equal(J.ground, SIDELONG_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
+  const J = POOL_JOIN[SIDELONG_ID]; assert.ok(POOL.version >= 4 /* the current version: 5 since the new beasts (2026-12-29; tests/lumen-lynx.test.ts) */); assert.equal(J.from, 4); assert.equal(J.ground, SIDELONG_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
   for (const met of [false, true]) { const r = joinedSweep('SDL-SHARE', { met }), b = r.by[SIDELONG_ID]; assert.ok(r.same, 'the total is untouched'); assert.equal(r.moved, 0, 'every other claim keeps its beast');
     assert.ok(b.home > 5 && b.away > 5, `met at home (${b.home} of ${b.homeClaims} claims there) and elsewhere (${b.away} of ${b.awayClaims})`); assert.ok(b.home / b.homeClaims > 3 * b.away / b.awayClaims, 'several times as often at home'); }
   const s = opened('SDL-SHARE'); for (let i = 0; i < 4000; i++) { const x = 10 + (i % 200), y = Math.floor(i / 200); assert.notEqual(poolClaim(s, x, y, () => true, undefined, 3), SIDELONG_ID, 'never on version 3'); }
@@ -71,7 +71,7 @@ test('a journey on version 2 or 3 moves to version 4 on load; its claims, retrea
   for (const v of [2, 3]) { const s: any = opened(`SDL-MIG-${v}`); s.beastRotation = { v, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' };
     s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 2, engagedAt: 850 }, cycle: 3, slain: 1 }; s.worldBeasts.belfry = { ...s.worldBeasts.belfry, cooldown: 7, slain: 2, cycle: 2 };
     delete s.worldBeasts[SIDELONG_ID]; const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
-    assert.equal(m.beastRotation.v, 4); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
+    assert.equal(m.beastRotation.v, POOL.version /* the current version: 5 since the new beasts (2026-12-29; tests/lumen-lynx.test.ts) */); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
     for (const id of ['voidWalker', 'belfry']) for (const k of ['active', 'cycle', 'slain', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
     assert.ok(m.worldBeasts[SIDELONG_ID] && m.worldBeasts[SIDELONG_ID].active === null, 'its own record, empty'); }
 });
@@ -206,7 +206,7 @@ test('Corner of the Eye: an unaware foe takes 25% more of her first blow (the sh
   assert.equal(CORNER_EYE_ECHO.cost, 1); assert.equal(CORNER_EYE.bonus, .25);
 });
 test('the save: additive at schema 14 (its hunt is save.worldBeasts.sidelong; Sidelong Sinew a material; unknown fields kept)', () => {
-  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.sidelong).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 4 /* POOL version 4, the world bosses (2026-12-28) */);
+  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.sidelong).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, POOL.version /* the current version: 5 since the new beasts (2026-12-29; tests/lumen-lynx.test.ts) */ /* POOL version 4, the world bosses (2026-12-28) */);
   const m: any = migrateSave({ ...freshSave(), materials: { ...freshSave().materials, sidelongSinew: 2 }, worldBeasts: { sidelong: { cycle: 1, slain: 1, keepMe: 'x', active: { rx: 30, ry: 4, tries: 0, later: 3 } } } });
   assert.equal(m.version, 14); assert.equal(m.worldBeasts.sidelong.keepMe, 'x'); assert.equal(m.worldBeasts.sidelong.active.later, 3); assert.equal(m.materials.sidelongSinew, 2);
   const back: any = deserializeSave(serializeSave(m)); assert.equal(back.worldBeasts.sidelong.slain, 1); assert.equal(back.materials.sidelongSinew, 2);

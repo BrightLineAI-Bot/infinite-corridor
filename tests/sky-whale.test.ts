@@ -26,6 +26,7 @@ import { beastThreatReference, statPointTotal } from '../src/stages.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
 import { BRUISER_KINDS, tuneBruiser, BRUISER_POWER } from '../src/bruisers.ts';
 import { tuneQuestingBeast } from '../src/questing-beast.ts';
+import { atOld } from './world-bosses-helpers.ts'; // the older beasts' places, before the beasts of POOL version 5 (2026-12-29)
 
 const noRandom = (fn) => { const r = Math.random; Math.random = () => { throw new Error('Math.random in the whale'); }; try { return fn(); } finally { Math.random = r; } };
 function world(o: any = {}) { const w: any = arena({ size: 32, player: o.player || { x: 16, y: 18 }, dodge: o.dodge }); w.whaleSize = 32; return w; }
@@ -39,7 +40,7 @@ function fire(id, o: any = {}) { const w = world(o), e = whaleIn(w, { moves: [id
 test('the catalogue: a world-beast pool member at chance 0, a unique pack entry outside the ordinary roster; every move readable; original words', () => {
   const d = MONSTER_PACK[SKY_WHALE_KIND]; assert.ok(d.unique && d.prototypeOnly && d.noEcho && !PACK_KINDS.includes(SKY_WHALE_KIND)); assert.equal(d.movement, 'fly');
   assert.equal(Object.keys(MONSTER_PACK).at(-1), 'pachy', 'the Pachydomus stays last');
-  assert.equal(WORLD_BEASTS[SKY_WHALE_ID], SKY_WHALE_PROFILE); assert.equal(WORLD_BEAST_IDS.at(-9) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, SKY_WHALE_ID, 'listed last but for the Aeromantle: no older beast loses a claim'); assert.ok(POOL_LATE.includes(SKY_WHALE_ID), 'a late pool member: it takes a section only on its own roll');
+  assert.equal(WORLD_BEASTS[SKY_WHALE_ID], SKY_WHALE_PROFILE); assert.equal(atOld(-9) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, SKY_WHALE_ID, 'listed last but for the Aeromantle: no older beast loses a claim'); assert.ok(POOL_LATE.includes(SKY_WHALE_ID), 'a late pool member: it takes a section only on its own roll');
   assert.equal(SKY_WHALE_PROFILE.chance, 0, 'adds nothing to any section\'s claim total'); assert.ok(PASSING.not.includes(SKY_WHALE_ID), 'never seen passing (every passer a journey saw is the one it saw)');
   assert.ok(PLACEMENT.bigBeasts.includes(SKY_WHALE_ID)); assert.ok(BEAST_APERTURE[SKY_WHALE_ID] > 0); assert.equal(SKY_WHALE_PROFILE.retreatMoves, 'through');
   for (const at of [[9, 3], [400, 3]]) { const total = WORLD_BEAST_IDS.reduce((n, id) => n + beastClaimChance(id, ...at) * ENCOUNTER.chanceScale, 0); assert.ok(total < .2700001, `${at}: ${total}`); }

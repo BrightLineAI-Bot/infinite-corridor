@@ -27,12 +27,13 @@ import { DUEL_CAPSULES } from '../src/close-view-duel.ts';
 import { DUEL as MUSIC_DUEL } from '../src/soundtrack-director.ts';
 import { PACHY } from '../src/pachy.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
+import { atOld } from './world-bosses-helpers.ts'; // the older beasts' places, before the beasts of POOL version 5 (2026-12-29)
 
 const sectionMap = (kind = 'grass') => ({ tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind, blocked: kind !== 'grass' })), objects: [] });
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
 
 test('the row: listed last, land only, minDepth 6, home in the canyons, its numbers from ANKYLO_PROFILE, the Apatosaurus\'s .009', () => {
-  const B = WORLD_BEASTS.ankylo; assert.equal(WORLD_BEAST_IDS.at(-14) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'ankylo', 'listed after every older beast (the Machine Queen and the King Cobra after it)');
+  const B = WORLD_BEASTS.ankylo; assert.equal(atOld(-14) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'ankylo', 'listed after every older beast (the Machine Queen and the King Cobra after it)');
   assert.equal(B.kind, 'ankylo'); assert.equal(B.name, 'The Ancient Ankylosaurus'); assert.equal(B.minDepth, 6); assert.equal(B.home, 'canyon'); assert.equal(B.retreatMoves, 'walk');
   assert.equal(B.chance, WORLD_BEASTS.earthApato.chance); assert.equal(B.chance, .009);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], ANKYLO_PROFILE[k], k);

@@ -32,3 +32,9 @@ export function joinedSweep(seed, { met = false, count = 24000, x0 = 10 } = {}) 
     for (const id of Object.keys(POOL_JOIN)) { const home = poolJoinHome(s, id, x, y), b = by[id]; if (home) b.homeClaims++; else b.awayClaims++; if (a === id) { if (home) b.home++; else b.away++; } } }
   return { s, claims, moved, same, by };
 }
+
+// The beasts that joined after the Sidelong (the last of POOL version 4's world bosses): from POOL version 5 (2026-12-29) the new beasts,
+// listed last in joining order. `atOld(n)`: WORLD_BEAST_IDS.at(n) as it was before them, so a row's place among the older beasts is checked
+// without counting the newer ones (each new beast need not renumber every older beast's test).
+export const NEWER = WORLD_BEAST_IDS.length - 1 - WORLD_BEAST_IDS.indexOf('sidelong');
+export const atOld = (n) => WORLD_BEAST_IDS.at(n - NEWER);

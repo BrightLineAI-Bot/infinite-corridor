@@ -1413,6 +1413,29 @@ BOSS_SONGS.eyeOfTheWheel = {
   dark: { shade: .3, sub: .7, lurch: "X.....X.........", drop: 1, shadow: [2] },
   mix: { bed: .8, groove: .95, motion: .85, lead: .9 }, echo: .3, reverb: .75,
 };
+// Lumenlynx (2026-12-29): the Questing Beast's outrider, white and fast, darting round her. E Dorian at a running 84 (the album's top speed): a harpsichord
+// races in sixteenths that keep changing direction, a celesta flicks a figure that scatters and comes back together on one note (its
+// quills converging), a horn calls the hunt over it and the strings drive underneath. Overt: a lurch that knocks the pulse sideways, a
+// drop, a shadow a step over the chords.
+BOSS_SONGS.starlitOutrider = {
+  id: "starlitOutrider", name: "The Outrider's Starlight", mood: "something white and too fast circling you, light gathering in its fur",
+  bpm: 84, swing: 0, root: 52, mode: "dorian", leadOct: 0, pedal: true, boss: true, intensityFloor: .5,
+  pad: "strings", arp: "harpsichord", leads: ["celesta", "horn", "celesta", "strings"], arpOct: 1,
+  chords: ["1", "4", "7", "1", "3", "4", "5", "1"],
+  bass: { calm: [[0, "R", 8], [8, "5", 8]], combat: [[0, "R", 4], [4, "5", 4], [8, "R", 4], [12, "7", 4]] },
+  drums: { calm: { timp: "X...............", frame: "x...x...x...x..." }, combat: { timp: "X.......X.......", frame: "x.x.x.x.x.x.x.x.", tom: "......o.......o." }, drive: { timp: "X...X...X...X...", tom: "o.....o.o.....o.", frame: "x.x.x.x.x.x.x.x." } },
+  arps: { calm: "0.......2.......", busy: "0.2.1...3.1.2..." },
+  motifs: {
+    a: [[0, 4, 2], [2, 2, 2], [4, 5, 2], [6, 1, 2], [8, 2, 4], [12, 2, 4], [16, 3, 16]],
+    a2: [[0, 1, 2], [2, 5, 2], [4, 2, 2], [6, 4, 2], [8, 6, 4], [12, 1, 4], [16, 4, 16]],
+    b: [[0, 2, 4], [4, 4, 4], [8, 6, 8], [16, 5, 4], [20, 3, 4], [24, 0, 8]],
+    c: [[0, 6, 2], [2, 4, 2], [4, 1, 2], [6, 4, 2], [8, 4, 8], [16, 2, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dark: { shade: .3, sub: .65, lurch: "X.......X.......", drop: 1, shadow: [2] },
+  mix: { bed: .75, groove: 1, motion: .95, lead: .9 }, echo: .3, reverb: .7,
+};
 // The Sidelong (2026-12-28; the catalogue's W5): the thing at the edge of your sight. D Aeolian at a stalking 76: a dulcimer picks a
 // figure that keeps stopping a beat short, a frame drum answers each tom one step late (its footfalls echoing hers), the cello creeps a
 // four-note line and the celesta glints high and thin over it, never resolving. Understated: a shadow a half-step over the chords, two
@@ -1855,6 +1878,8 @@ export const LINER_NOTES = [
     story: "A mountain hangs upside down over you and the ground is no longer level. A dulcimer swings back and forth across each chord like a pendulum looking for down, the strings lean on a long line that slides a step and slides back, and a cello and a horn answer with slow falling figures. The drums land like the whole mountain coming down, and just before each phrase closes the music holds its breath, the way you do before the slope tips." },
   { id: "unreadPages", beast: "The Errata", title: "Corrections", moment: "Torn pages blowing against the wind, gathering into a hand", feel: "urgent", menace: "understated",
     story: "A book being read too fast. A harpsichord riffles like pages flicking past, and a celesta plays a little phrase, then plays it again with one note corrected, and again, never quite satisfied. Strings and a soft choir hold the chord underneath like the spine of the book. The drums are only brushes on paper, and under every chord one low note is held a moment too long, the one true page hiding somewhere in the storm." },
+  { id: "starlitOutrider", beast: "Lumenlynx", title: "The Outrider's Starlight", moment: "Something white circling you too fast to follow, violet light gathering in its fur", feel: "urgent", menace: "overt",
+    story: "The hunt arriving before the hunter. A harpsichord runs in quick figures that keep turning back on themselves, the way Lumenlynx darts and doubles back, and a celesta throws a handful of notes out in every direction that all land together on one, like its quills coming home. A horn calls the Questing Beast's hunt over the top. Every so often the beat lurches sideways and drops out from under you, as if it had just gone into the ground." },
   { id: "edgeOfSight", beast: "The Sidelong", title: "The Edge of Your Sight", moment: "Something standing just where you are not looking", feel: "awe", menace: "understated",
     story: "Music that is always a step behind. A dulcimer picks out a figure that stops a beat too soon, and every time the tom falls a frame drum answers it a moment late, like footsteps that are not yours. A cello creeps along four notes and a celesta glints high over it, and nothing ever quite comes home. Under it a voice hums a half step wrong, and now and then a beat you were sure you heard is not there." },
   { id: "farAboveTheTide", beast: "The Aeromantle", title: "Ink and Ether", moment: "The great octopus crawling up out of the unknown", feel: "awe", menace: "understated",

@@ -18,6 +18,7 @@ import { createCombatant } from '../src/combat.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
 import { Game, PLAYER_CLOCKS, RESUME_PLAYER_CLOCKS, settlementSanctuary } from '../src/game.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
+import { atOld } from './world-bosses-helpers.ts'; // the older beasts' places, before the beasts of POOL version 5 (2026-12-29)
 
 const sectionMap = (kind = 'grass') => ({ tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind, blocked: kind !== 'grass' })), objects: [] });
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
@@ -26,7 +27,7 @@ const POOL_KEYS = Object.keys(SUN.caps);
 
 // ------------------------------------------------------------------------------------------------ the row and the pool
 test('the row: last, chance 0 (the pacing sum unchanged), minDepth 6, Aperture 8, home in the firelands, numbers from SUN_PROFILE, never passing or called by a lair', () => {
-  const B = WORLD_BEASTS.sunTitan; assert.equal(WORLD_BEAST_IDS.at(-11) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'sunTitan', 'after every older beast (the Mimic Eye after it)');
+  const B = WORLD_BEASTS.sunTitan; assert.equal(atOld(-11) /* the five world bosses of POOL version 4 joined last (2026-12-28) */, 'sunTitan', 'after every older beast (the Mimic Eye after it)');
   assert.equal(B.kind, SUN_KIND); assert.equal(B.chance, 0); assert.equal(B.minDepth, 6); assert.equal(B.home, 'firelands'); assert.equal(B.name, 'The Sun Titan');
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], SUN_PROFILE[k], k);
   for (const at of [[9, 3], [FAR_REALMS.start + 5, 3]]) { const total = WORLD_BEAST_IDS.reduce((n, id) => n + beastClaimChance(id, ...at) * ENCOUNTER.chanceScale, 0); assert.ok(total < .27, `${at}: ${total}`); assert.equal(beastClaimChance('sunTitan', ...at), 0); }

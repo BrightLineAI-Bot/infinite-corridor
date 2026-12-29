@@ -135,6 +135,7 @@ import { LANTERN, LANTERN_STOPS, lanternShines, lanternGlows as lanternIsLit, la
 import { HOLE_DROPS, holeDrops, LAB_FOG, labFogOf, labFogLook, labFogTile, labFogAt, labFogState, ROOM_VIEW, roomViewBelow, creatureInSight, creatureSightLevel, drawSightSilhouette, sightFrame, helmetReveals } from "./labyrinths.ts"; // sight lines (2026-11-18): creatures out of the Wayfarer's sight are faint neutral silhouettes
 import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.ts"; // Close View townsfolk: what a captured person's card keeps (folkCapture)
 import { closeViewYawNow } from "./close-view.ts"; // the Sidelong's edge arrows in Close View (sidelong-render.ts drawSidelongView)
+import { drawLynx, drawLynxGround, drawStarquill } from "./lumen-lynx-render.ts"; // Lumenlynx (2026-12-29): its body, its ground, its Echo's quills
 import { drawSidelong, drawSidelongGround, drawSidelongView } from "./sidelong-render.ts"; // the Sidelong (2026-12-28): its body, its ground, its arrows and Lights Out over the view
 import { placeLabelDrawn, closeViewFrame, closeViewCapturing, closeViewCreatureSight, closeViewSightFade, closeViewTake, closeViewBareFloor, closeViewWorldCapture, CLOSE_VIEW_HOOKS, closeViewDoorTorchPosition, drawCloseViewLightsStd, INTERIOR_LIGHT, roomLightField, outdoorNight, closeViewLeaving, AERIAL_RINGS, aerialRingState } from "./close-view.ts"; // Close View: three hooks below, marked CLOSE VIEW
 import { drawCrownDoor, drawVisceraReliquary, drawCrownRest } from "./crown-relics-render.ts"; // a great tree's crown relics in the standard view (2026-12-24)
@@ -3793,6 +3794,8 @@ export function render(ctx, g, w, h, now) {
   if (g._eyewall?.left > 0) drawEyewall(ctx, g._eyewall, g.player, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Eyewall, its Echo
   for (const e of g.enemies) if (e.kind === "gnomon" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 26)) drawGnomonGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), capture: closeViewCapturing(), player: g.player, size: g.map?.width, map: g.map, lift: groundLift }); // the Gnomon (gnomon-render.ts): its dial, shadows, marks, bolts, stones and her Umbra
   if (g._hourStone?.on) drawHourStone(ctx, g._hourStone, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Hour Stone, its Echo
+  for (const e of g.enemies) if (e.kind === "lumenLynx" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 16)) drawLynxGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // Lumenlynx (lumen-lynx-render.ts): its lanes, rings, arcs, quills, meteors and streak
+  if (g._starquill?.t > 0) drawStarquill(ctx, g._starquill, s, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Starquill, its Echo
   for (const e of g.enemies) if (e.kind === "sidelong" && shownInDungeon(g, e)) drawSidelongGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Sidelong (sidelong-render.ts): its lanes, the grasp's band, the shriek, its footfalls (its lanes reach far past it: no camera cull)
   if (g._fold) drawFoldFaces(ctx, g._fold.faces, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Fold's stone faces (its Echo)
   if (g._payloadBay) drawPayloadRockets(ctx, g._payloadBay.rockets, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Payload Bay's mini-rockets
@@ -4149,6 +4152,7 @@ export function render(ctx, g, w, h, now) {
           if (e.kind === "gnomon") { drawGnomon(ctx, e, s, now, ox, oy, g.presentation); return; } // the Gnomon, its blade and suns (gnomon-render.ts)
           if (e.kind === "errata") { drawErrata(ctx, e, s, now, ox, oy, g.presentation); return; } // the Errata, its swarm of pages and the True Page (errata-render.ts)
           if (e.kind === "lodestarKeel" || e.kind === "keelFlyer") { drawKeel(ctx, e, s, now, ox, oy, g.presentation, g.player); return; } // the Lodestar Keel, the citadel on its legs, and its jetpack flyers (lodestar-keel-render.ts)
+          if (e.kind === "lumenLynx") { drawLynx(ctx, e, s, now, ox, oy, g.presentation); return; } // Lumenlynx, its afterimages, drill and beams (lumen-lynx-render.ts)
           if (e.kind === "sidelong") { drawSidelong(ctx, e, s, now, ox, oy, g.presentation); return; } // the Sidelong, faint unless seen (sidelong-render.ts)
           if (e.kind === "belfry") { drawBelfry(ctx, e, s, now, ox, oy, g.presentation); return; } // the Wandering Belfry, its blocks back to front (belfry-render.ts)
           if (e.kind === "unfolder") { drawUnfolder(ctx, e, s, now, ox, oy, g.presentation); return; } // the Unfolder, its faces back to front (unfolder-render.ts)

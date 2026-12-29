@@ -17,9 +17,9 @@ const ROAMERS = ['unfolder', 'belfry'];
 const opened = (seed) => { const s: any = freshSave(); s.seed = seed; s.perception.aperture = 1e6; ensureWorldBeasts(s); return s; };
 
 test('1. the table: version 3 roams the former fresh-ground members at the others\' weight, a mild home boost; version 2 saves move up', () => {
-  assert.equal(POOL.version, 4 /* the world bosses joined at 4 (2026-12-28; tests/world-bosses-pool.test.ts); version 3 is the roam */); assert.deepEqual(POOL_FRESH_IDS, ROAMERS);
+  assert.ok(POOL.version >= 4 /* the world bosses joined at 4 (2026-12-28; tests/world-bosses-pool.test.ts); version 3 is the roam */ /* the current version: 5 since the new beasts (2026-12-29; tests/lumen-lynx.test.ts) */); assert.deepEqual(POOL_FRESH_IDS, ROAMERS);
   assert.deepEqual(POOL.roam, { from: 3, weight: 1, home: { unfolder: 1.5, belfry: 1.5 } }); assert.deepEqual(POOL.upgrade, { from: 2 });
-  const s = opened('ROAM-T'); assert.equal(poolVersion(s), 4, 'a new journey (version 4: the world bosses, 2026-12-28)');
+  const s = opened('ROAM-T'); assert.equal(poolVersion(s), POOL.version /* the current version: 5 since the new beasts (2026-12-29; tests/lumen-lynx.test.ts) */, 'a new journey (version 4: the world bosses, 2026-12-28)');
   let home = null, away = null; for (let x = 10; x < 400 && !(home && away); x++) { const h = poolFreshHome(s, 'unfolder', x, 3); if (h) home ??= x; else away ??= x; }
   assert.equal(poolRoamWeight(s, 'unfolder', home, 3), 1.5); assert.equal(poolRoamWeight(s, 'unfolder', away, 3), 1);
   for (const id of ROAMERS) assert.ok(poolEligible(s, id, 40, 9), id);
@@ -65,7 +65,7 @@ test('1. a journey on version 2 moves to version 3 on load; its claims, retreats
   s.worldBeasts.tremorWorm = { ...s.worldBeasts.tremorWorm, active: { rx: 12, ry: -9, tries: 1, engagedAt: 600, retreat: { home: { rx: 40, ry: -30, found: true }, side: null, legs: 2, movedAt: 880 } }, cycle: 1, escaped: 1 };
   s.worldBeasts.briarStag = { ...s.worldBeasts.briarStag, cooldown: 9, slain: 2, cycle: 2 };
   const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
-  assert.equal(m.beastRotation.v, 4 /* to the current version (4 since the world bosses, 2026-12-28) */); assert.equal(m.beastRotation.sections, 812); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 700, tremorWorm: 400 }); assert.equal(m.beastRotation.later, 'kept');
+  assert.equal(m.beastRotation.v, POOL.version /* the current version: 5 since the new beasts (2026-12-29; tests/lumen-lynx.test.ts) */ /* to the current version (4 since the world bosses, 2026-12-28) */); assert.equal(m.beastRotation.sections, 812); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 700, tremorWorm: 400 }); assert.equal(m.beastRotation.later, 'kept');
   for (const id of ['voidWalker', 'tremorWorm', 'briarStag']) for (const k of ['active', 'cycle', 'slain', 'escaped', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
   assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(m))).beastRotation, m.beastRotation, 'stable');
   const one: any = opened('ROAM-V1'); one.beastRotation = { v: 1, sections: 5, lastMet: {} }; ensureBeastRotation(one); assert.equal(one.beastRotation.v, 1, 'version 1 (pinned by tests) stays');

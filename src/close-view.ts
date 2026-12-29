@@ -70,7 +70,8 @@ import { drawWallCloseFx } from "./close-view-beast-wall.ts"; // the Wallwright:
 import { drawKiteCloseFx } from "./close-view-beast-kite.ts"; // the Kitefather: its tethers and the Tether Echo's lines as cards
 import { drawHingeCloseFx } from "./close-view-beast-hinge.ts"; // the Hinge Pair: its beam and tears as cards
 import { drawCrocCloseFx } from "./close-view-beast-croc.ts"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
-import { drawSunCloseFx } from "./close-view-beast-sun.ts"; // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
+import { drawSunCloseFx } from "./close-view-beast-sun.ts";
+import { drawLynxCloseFx } from "./close-view-beast-lynx.ts"; // Lumenlynx: its afterimages, quills, beams, meteors and streak as cards // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
 import { novaFlameNow } from "./sun-titan-hooks.ts";
 import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.ts";
 import { createBelfryHulkTrack, sampleBelfryHulk, belfryHulkMesh, belfryHulkDoor } from "./close-view-beast-belfry.ts"; // the fallen Belfry's hulk: its own body, kneeling and dark, its door at the front
@@ -6082,6 +6083,7 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
   drawCrabCloseFx(g.enemies, card, reduce, now); drawCrocCloseFx(g.enemies, card, reduce, now); drawHoopCloseFx(g.enemies, card, reduce, now); drawHingeCloseFx(g.enemies, card, reduce, now); drawKiteCloseFx(g.enemies, card, reduce, now, g); // the Land Crab (close-view-beast-crab.ts)
   drawWallCloseFx(g.enemies, card, reduce, now); // the Wallwright (close-view-beast-wall.ts)
   drawSunCloseFx(g.enemies, card, reduce, now, novaFlameNow(g, now)); // the Sun Titan (close-view-beast-sun.ts)
+  drawLynxCloseFx(g.enemies, card, reduce, now); // Lumenlynx (close-view-beast-lynx.ts)
   if (g.moonbeam?.moonfall) { const rib = (x0, y0, z0, x1, y1, z1, w, a, c) => { room(6); const b0 = surfaceZ(g.map, x0, y0), b1 = surfaceZ(g.map, x1, y1), wx = RX * w, wy = RY * w;
       DV(x0 - wx, y0 - wy, z0 + b0, -1, -1, 11, a, c, 1, true); DV(x1 - wx, y1 - wy, z1 + b1, 1, -1, 11, a, c, 1, true); DV(x1 + wx, y1 + wy, z1 + b1, 1, 1, 11, a, c, 1, true);
       DV(x0 - wx, y0 - wy, z0 + b0, -1, -1, 11, a, c, 1, true); DV(x1 + wx, y1 + wy, z1 + b1, 1, 1, 11, a, c, 1, true); DV(x0 + wx, y0 + wy, z0 + b0, -1, 1, 11, a, c, 1, true); };

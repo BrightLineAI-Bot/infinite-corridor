@@ -28,6 +28,7 @@ import { HOUR_STONE_ECHO_ID, HOUR_STONE_ECHO } from "./gnomon.ts"; // the Gnomon
 import { LODESTONE_ECHO_ID, LODESTONE_ECHO } from "./lodestar-keel.ts"; // the Lodestar Keel's Echo, Lodestone (2026-12-28)
 import { ERRATUM_ECHO_ID, ERRATUM_ECHO } from "./errata.ts"; // the Errata's Echo, Erratum (2026-12-28)
 import { CORNER_EYE_ECHO_ID, CORNER_EYE_ECHO } from "./sidelong.ts"; // the Sidelong's Echo, Corner of the Eye (2026-12-28)
+import { STARQUILL_ECHO_ID, STARQUILL_ECHO } from "./lumen-lynx.ts"; // Lumenlynx's Echo, Starquill (2026-12-29)
 import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.ts"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
@@ -88,10 +89,10 @@ export function grantSlainEchoes(save) {
 // stegoRoomSpawn) to the beast; a journey that killed one before this release is caught up once from the lasting per-kill flag the
 // Game wrote for every rewarded kill (worldFlags `drop:v1:<area>:<enemy id>`, kept in the kill ledger now). A dino duel's eaten loser is never the Wayfarer's
 // (game.ts dinoEaten: noRewards), so it is never counted.
-export const ROOM_BEAST_KILL = { spinoRex: /:(spino-rex|spino)$/, wildStego: /:wild-stego$/, earthApato: /:earth-apato$/, pachy: /:pachy$/ };
+export const ROOM_BEAST_KILL = { spinoRex: /:(spino-rex|spino)$/, wildStego: /:wild-stego$/, earthApato: /:earth-apato$/, pachy: /:pachy$/, lumenLynx: /:kin-lumenLynx$/ /* Lumenlynx come into another fight (beast-kin.ts) */ };
 export const ROOM_BEAST_IDS = Object.keys(ROOM_BEAST_KILL);
 const ROOM_BEAST_FIRST = ["spinoRex", "wildStego"]; // the record's first two ids, always written
-const roomBeastOf = (e) => e?.spinoRoom || e?.spinoInterloper ? "spinoRex" : e?.stegoRoom ? "wildStego" : e?.apatoRoom ? "earthApato" : e?.pachyRoom || e?.pachyAmbush ? "pachy" : null;
+const roomBeastOf = (e) => e?.kinJoin && ROOM_BEAST_KILL[e.kind] ? e.kind /* a new beast come into another fight (beast-kin.ts) */ : e?.spinoRoom || e?.spinoInterloper ? "spinoRex" : e?.stegoRoom ? "wildStego" : e?.apatoRoom ? "earthApato" : e?.pachyRoom || e?.pachyAmbush ? "pachy" : null;
 // `catchUp` false (freshSave) leaves the scan to the first load: a fresh save's defaults are merged under every loaded one, so a mark
 // set there would stand in for an old journey that never scanned.
 export function ensureRoomBeastSlain(save, catchUp = true) {
@@ -333,6 +334,10 @@ ECHOES[EYEWALL_ECHO_ID] = { ...EYEWALL_ECHO };
 // her are marked at the view's edge, and her first blow on an unaware foe deals 25% more. A passive with no trigger of its own. Its id is
 // the Sidelong's world-beast id, so it is certain on its first fall (echoDrop) and caught up on load (grantSlainEchoes).
 ECHOES[CORNER_EYE_ECHO_ID] = { ...CORNER_EYE_ECHO };
+// Lumenlynx (2026-12-29; lumen-lynx.ts STARQUILL, lumen-lynx-hooks.ts lynxDodge): every 3rd dodge looses quills of light that converge
+// on the nearest foe. Its id is Lumenlynx's world-beast id, so it is certain on its first fall (echoDrop; one come into another fight
+// too, ROOM_BEAST_KILL) and caught up on load (grantSlainEchoes).
+ECHOES[STARQUILL_ECHO_ID] = { ...STARQUILL_ECHO };
 // The Aeromantle (Tim, 2026-12-18; great-octopus.ts EIGHT_MINDS): a passive Echo with no trigger of its own: while set, items.ts
 // scalingRanks reads it (eightMindsRanks). Its id is the world beast's (and the pack kind's), so it is taken as every world beast's is:
 // certain on the first fall (`certain`, echoDrop; a hatch-born one too), or on load for an octopus slain before (grantSlainEchoes).

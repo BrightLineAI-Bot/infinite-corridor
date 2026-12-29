@@ -20,7 +20,7 @@ export function worldStewardReport(s){ensureCorridorSystems(s);const w=s.worldSt
 // was); here they are cleaned (whole positive counts, capped; lists of distinct ids, capped) and backfilled from what an older save
 // already holds: the world beasts', the Questing Beast's, the Stalker's and the Listeners' kills, the big rooms' beasts, and the
 // Echoes held (met). Only ever adds: a kind met stays met, a count never falls. Unknown fields are kept.
-export const CODEX_RESEARCH=Object.freeze({kills:1e6,moves:32,rooms:Object.freeze(['spinoRex','wildStego','earthApato','pachy']),bailiffs:Object.freeze(['bruiserScreen','bruiserSkull','bruiserCone'])});
+export const CODEX_RESEARCH=Object.freeze({kills:1e6,moves:32,rooms:Object.freeze(['spinoRex','wildStego','earthApato','pachy','lumenLynx'/* Lumenlynx come into another fight (beast-kin.ts; echoes.ts ROOM_BEAST_KILL, 2026-12-29) */]),bailiffs:Object.freeze(['bruiserScreen','bruiserSkull','bruiserCone'])});
 export function ensureCodexResearch(s){
  const c=s?.codex;if(!c||typeof c!=='object'||Array.isArray(c))return s;const R=CODEX_RESEARCH,plain=(o)=>o&&typeof o==='object'&&!Array.isArray(o);
  if('kills' in c){const k={};if(plain(c.kills))for(const[id,v]of Object.entries(c.kills)){const n=Math.floor(Number(v));if(n>0)k[id]=Math.min(R.kills,n)}c.kills=k}

@@ -29,6 +29,7 @@ import { beastThreatReference, statPointTotal } from '../src/stages.ts';
 import { BRUISER_KINDS, tuneBruiser } from '../src/bruisers.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
 import { FAR_REALMS } from '../src/far-realms.ts';
+import { atOld } from './world-bosses-helpers.ts'; // the older beasts' places, before the beasts of POOL version 5 (2026-12-29)
 
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false, reset() {} };
 const noRandom = (fn) => { const r = Math.random; Math.random = () => { throw new Error('Math.random in the octopus'); }; try { return fn(); } finally { Math.random = r; } };
@@ -57,7 +58,7 @@ const marked = (e) => !!e.pack?.tele || (e.octoFx?.hz || []).some((q) => q.on &&
 
 // ------------------------------------------------------------------------------------------------ the catalogue
 test('a world beast of the pool at chance 0 (as rare as any other), Bailiff-class, never passing; original names; every move named, marked and in its media', () => {
-  const B = WORLD_BEASTS.greatOctopus; assert.ok(B && WORLD_BEAST_IDS.at(-8) /* the five world bosses of POOL version 4 joined last (2026-12-28) */ === 'greatOctopus', 'listed last but for the Unfolder (a fresh-ground member): every older beast rolls as it did');
+  const B = WORLD_BEASTS.greatOctopus; assert.ok(B && atOld(-8) /* the five world bosses of POOL version 4 joined last (2026-12-28) */ === 'greatOctopus', 'listed last but for the Unfolder (a fresh-ground member): every older beast rolls as it did');
   assert.equal(B.kind, OCTO_KIND); assert.equal(B.name, OCTO_NAME); assert.equal(B.chance, 0, 'adds nothing to the per-section total'); assert.equal(beastClaimChance('greatOctopus', 20, 3), 0); assert.equal(B.home, 'water');
   assert.equal(BEAST_APERTURE.greatOctopus, 3, 'the Stalker\'s tier, as the Bailiffs'); assert.ok(PASSING.not.includes('greatOctopus'), 'never seen passing (every older passer unchanged)');
   const d = MONSTER_PACK[OCTO_KIND]; assert.ok(d.unique && d.prototypeOnly && d.noEcho && !PACK_KINDS.includes(OCTO_KIND)); assert.deepEqual(d.attacks, OCTO_MOVES); assert.equal(d.brain, 'tides'); assert.ok(BOSS_POISE[OCTO_KIND]);
