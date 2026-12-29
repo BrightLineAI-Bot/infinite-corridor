@@ -2719,6 +2719,36 @@ export function treeShadowSurface(map, mw, x, y, height, stood = null, hold = TR
 // The last tree shadow drawn (for tests and the diagnostics probe; one object, changed in place): the Wayfarer's drawn height, the
 // surface's and the frame's clock. `frame` is -1 until one is drawn.
 export const TREE_SHADOW_LAST = { height: 0, surface: 0, ground: 0, frame: -1 };
+// The front-of-shelter redraw (Tim, 2026-12-29: "when I'm wearing the robot and the character goes near the entrance to a building
+// the suit kind of disappears, and you just see the standard Wayfarer's character model"). Standing in front of a shack or a great
+// building (its door row and the ground below it), the Wayfarer is drawn a second time over the facade, which is painted after
+// her. That second draw was always the bare Wayfarer sprite, so in the robot or the power suit the frame vanished there (its
+// abilities stayed: mechUp() was still true). The figure here follows the main draw's own choice: the suit (or her own suit skin's
+// body, the Headdress's gaunt body), the robot's pod round her, its capsule on the Strider Rig, else the Wayfarer as before.
+// FRONT_SHELTER_LAST: the last redraw's figure and frame, for tests.
+export const FRONT_SHELTER_LAST = { figure: "", frame: -1 };
+export function frontShelterFigure(g) {
+  if (!g?.mechUp?.()) return "wayfarer";
+  const ember = !!activeSkill(g.save, "ember-form");
+  if (g.save.mech?.empowered === true) { const L = frameHeadLook(g.save, "suit"); return (L.ascetic || L.ownSuit) && !ember ? "gauntSuit" : "suit"; }
+  return striderRiding(g.save) && !g.mountRide?.() ? "dome" : "robot";
+}
+function drawFrontShelterFrame(ctx, g, p, s, now, lift, figure) {
+  const still = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), walk = Math.floor(p.walkPhase || 0), hit = now < (p.attackUntil || 0);
+  const active = g.save.magicSkills?.active, ember = activeSkill(g.save, "ember-form"), scale = (active?.id === "ember-form" ? 1.25 + .05 * (active.rank || 1) : ember ? 1.25 + .05 * (ember.rank || 1) : 1) * golemScale(p, now, still);
+  const rig = striderRiding(g.save) && !g.mountRide?.(), seat = rig ? s * striderStdRaise(g, now) : 0, mechLift = g.mechBoosting ? s * .22 : 0, y = p.y - (lift + mechLift + seat) / s;
+  if (figure === "dome") { drawStriderDomeStd(ctx, (p.x + .5) * s, (p.y + .82) * s - lift, s, p.facing, now, still, striderStdGait(g, now), striderBoost(g)); return; }
+  const L = frameHeadLook(g.save, figure === "robot" ? "robot" : "suit");
+  STD_BODY = wayfarerBody(g.save); STD_TONE = skinTone(g.save); STD_ARMOUR = ember ? null : L.std; STD_HEAD = ember || L.head === "clamp" ? "" : L.head; STD_HEAD_LOOK = STD_HEAD ? L.headStd || headPieceStdOf(g.save) : null; STD_HEAD_DODGE = now < (p.dodgeUntil || 0);
+  try {
+    if (figure === "suit") { if (rig) { ctx.save(); ctx.beginPath(); ctx.rect(-1e6, -1e6, 2e6, 1e6 + striderStdSaddleY(g, (p.y + .82) * s - lift, s, now)); ctx.clip(); }
+      drawPowerSuit(ctx, p.x, y, s, p.facing, now, walk, hit, g.mechBoosting); if (STD_HEAD && STD_HEAD !== "helmet") drawCrystalOverSuitStd(ctx, p.x, y, s, p.facing, now, walk, STD_HEAD_LOOK || CRYSTAL_HEAD_STD, STD_HEAD, still, STD_HEAD_DODGE);
+      if (rig) ctx.restore(); }
+    else { if (figure === "robot") drawSubmersible(ctx, p.x, y, s, p.facing, now, "back", 0, false, g.mechBoosting);
+      actor(ctx, p.x, y, s, "player", p.facing, walk, hit ? "attack" : "walk", false, scale);
+      if (figure === "robot") drawSubmersible(ctx, p.x, y, s, p.facing, now, "front", 0, false, g.mechBoosting); }
+  } finally { STD_BODY = "male"; STD_ARMOUR = null; STD_HEAD = ""; STD_HEAD_LOOK = null; STD_TONE = null; STD_HEAD_DODGE = false; }
+}
 export function roofCutawayFor(g, mw = 32) { return g.area === "overworld" && g.standingDeck?.() ? null : structureOccupancy(g.map.tiles, mw, g.player.x, g.player.y); }
 // Roof decks (roof-decks.ts): while the Wayfarer stands on a roof, no house is "inside": every roof stays drawn (set each frame).
 let onRoofDeck = false;
@@ -4557,10 +4587,11 @@ export function render(ctx, g, w, h, now) {
     if(o.kind==="tallTower"&&!worldCapture&&!closeViewCapturing())towerStepsOver(ctx,g,o,s,mw,p,playerDraw,groundLift); // tall towers: the raised door's steps (and the Wayfarer on them) over the face
   }
   if(skyA>0)ctx.restore()}
-  const frontShelter=objectLists.shelters.find(o=>!worldCapture&&!roofUnder&&renderableObject(g,o)&&seenInDungeon(g,o)&&p.x>=o.bounds.x-.6&&p.x<=o.bounds.x+o.bounds.w-.4&&p.y>=o.bounds.y+o.bounds.h-1&&p.y<=o.bounds.y+o.bounds.h+1.35);
+  const frontShelter=objectLists.shelters.find(o=>!worldCapture&&!closeViewCapturing()/* never into a Close View floor texture (its hero is a model) */&&!roofUnder&&renderableObject(g,o)&&seenInDungeon(g,o)&&p.x>=o.bounds.x-.6&&p.x<=o.bounds.x+o.bounds.w-.4&&p.y>=o.bounds.y+o.bounds.h-1&&p.y<=o.bounds.y+o.bounds.h+1.35);
   // roof report 2026-11-04: not from a roof's front row (it drew a second Wayfarer on the ground below), and at the ground's own height
   const shelterRaise=frontShelter?groundLift(p.x,p.y):0;if(shelterRaise){ctx.save();ctx.translate(0,-shelterRaise*s)}
-  if(frontShelter)actor(ctx,p.x,p.y-lift/s,s,"player",p.facing,Math.floor(p.walkPhase||0),now<(p.attackUntil||0)?"attack":"walk",false,(g.save.magicSkills?.active?.id==='ember-form'?1.25+.05*(g.save.magicSkills.active.rank||1):activeSkill(g.save,'ember-form')?1.25+.05*(activeSkill(g.save,'ember-form').rank||1):1)*golemScale(p,now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode)));
+  const shelterFigure=frontShelter?frontShelterFigure(g):"";if(frontShelter){FRONT_SHELTER_LAST.figure=shelterFigure;FRONT_SHELTER_LAST.frame=now;} // the figure the main draw chose (the robot, the suit), not always the bare Wayfarer (Tim, 2026-12-29)
+  if(frontShelter&&shelterFigure!=="wayfarer")drawFrontShelterFrame(ctx,g,p,s,now,lift,shelterFigure);else if(frontShelter)actor(ctx,p.x,p.y-lift/s,s,"player",p.facing,Math.floor(p.walkPhase||0),now<(p.attackUntil||0)?"attack":"walk",false,(g.save.magicSkills?.active?.id==='ember-form'?1.25+.05*(g.save.magicSkills.active.rank||1):activeSkill(g.save,'ember-form')?1.25+.05*(activeSkill(g.save,'ember-form').rank||1):1)*golemScale(p,now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode)));
   if(shelterRaise)ctx.restore();
   if(roofUnder){ // roof report 2026-11-04: on a roof, the Wayfarer stands over it, at the roof's height (the one draw), and the roof's lethal edges near them are marked over it
     if(roofDeckDrawn)drawRoofDeckCue(ctx,g,mw,s); else drawTraversalCues(ctx,g.map,mw,p,s,now,null,(x,y)=>g.map.tiles[y*mw+x]?.structure==="buildingRoof");
