@@ -70,14 +70,16 @@ test('every attack of both dragons plays without a broken frame', () => {
   }
 });
 
-test('flight lifts it with wings spread; the spins turn it; the slam lands', () => {
+test('flight lifts it with wings spread; the spins keep its heading; the slam lands', () => {
   let high = 0, spread = 0, folded = Infinity;
   fight('crimsonTyrant', 'dragonStrafe', 5, (f, e, tr) => { high = Math.max(high, dragonBone(tr, 'pelvis')[2]); if (e.dragonAir > .5) { const c = dragonBone(tr, 'chest'), w = dragonBone(tr, 'wingTipR'); spread = Math.max(spread, Math.hypot(w[0] - c[0], w[1] - c[1], w[2] - c[2])); } else if (!(e.dragonAir > 0)) { const c = dragonBone(tr, 'chest'), w = dragonBone(tr, 'wingTipR'); folded = Math.min(folded, Math.hypot(w[0] - c[0], w[1] - c[1], w[2] - c[2])); } });
   const S = scaleOf(createCombatant('crimsonTyrant', 0, 0, true, []));
   assert.ok(high > 1.3 * S, `airborne (${(high / S).toFixed(2)})`); assert.ok(spread > 1.5 * folded && spread > .6 * S, `wings open (${(spread / S).toFixed(2)} vs folded ${(folded / S).toFixed(2)})`);
-  let turned = 0, last = null;
-  fight('crimsonTyrant', 'dragonTailSpin', 4, (f, e, tr) => { if (!(e.dragonSpin > 0)) return; const r = tr.pose.wr, a = Math.atan2(r[1], r[0]); if (last != null) turned += Math.abs(Math.atan2(Math.sin(a - last), Math.cos(a - last))); last = a; });
-  assert.ok(turned > Math.PI * 2, `it spins (${turned.toFixed(1)})`);
+  // 2026-12-29 (Tim: the whole-body spin "looks weird"): the whirls no longer turn the body; it keeps its heading and a whirlwind is
+  // drawn round it (tests/dragon-whirlwind.test.ts)
+  let turned = 0, last = null, frames = 0;
+  fight('crimsonTyrant', 'dragonTailSpin', 4, (f, e, tr) => { if (!(e.dragonSpin > 0)) return; frames++; const r = tr.pose.wr, a = Math.atan2(r[1], r[0]); if (last != null) turned += Math.abs(Math.atan2(Math.sin(a - last), Math.cos(a - last))); last = a; });
+  assert.ok(frames > 20 && turned < .6, `it whirls without turning round (${turned.toFixed(2)} over ${frames} frames)`);
   let contact = false; fight('crimsonTyrant', 'dragonSlam', 3, (f) => { if (f.contact) contact = true; }); assert.ok(contact, 'the slam lands');
 });
 

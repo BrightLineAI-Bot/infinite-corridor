@@ -8,7 +8,9 @@ const TAU = Math.PI * 2;
 export const DOOM_ART = {
   hide: "#1d1a26", hideDark: "#0a090f", hideLight: "#3a3450", belly: "#2a2436", bellyDark: "#120f19", horn: "#07060a", hornLight: "#4c3c66",
   membrane: "#130f1c", membraneLight: "#33264a", bone: "#040307", eye: "#d27aff", fire: "#8a3aff", fireCore: "#f2e2ff", ember: "#b070ff",
-  glow: "150,70,255", aura: "130,60,230", teeth: "#d8cce8", cracks: "180,100,255", horns: [[-.07, .52], [-.02, .46], [.03, .38], [.07, .3]], scallop: .48,
+  glow: "150,70,255", aura: "130,60,230", teeth: "#d8cce8", cracks: "180,100,255",
+  // its whirlwind (crimson-dragon-render.ts DRAGON_WHIRL): black smoke and violet fire
+  whirl: { band: "140,70,255", hot: "236,212,255", smoke: "10,6,18", ember: "184,108,255" }, horns: [[-.07, .52], [-.02, .46], [.03, .38], [.07, .3]], scallop: .48,
 };
 export const DOOM_EFFECT_KINDS = new Set(["doomErupt", "doomScale", "darkPool", "doomWave", "doomTar", "doomOrb", "doomBurst"]);
 

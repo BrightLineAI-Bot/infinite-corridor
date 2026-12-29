@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1522: the Crimson Tyrant's Claw Whirl, Tail Whirl and Rolling Crush no longer spin or tumble the whole dragon. It stays upright on its heading while a whirlwind of flame turns around it: swept fire ribbons, smoke, a scorched ground ring, flung embers and speed lines behind the roll. This applies in both views. Reduced motion shows a still swirl, and the moves play exactly as before.
+
 - Release 1521: A fallen boss now takes its marks, lanes, ink, hail, rounds, grenades and burning trails with it (Tim, 2026-12-29: the Errata, the Foundry Bailiffs and the Hailheart left things on the field): nothing it laid stays on the ground or lands a blow after it dies; the Errata's pages fall and fade, and an empowered Bailiff's sentry powers down with it.
 - Release 1520: the forged mounts' Close View models go back to their release-1517 look. Tim preferred the earlier beetle and keep.
 
