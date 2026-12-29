@@ -38,7 +38,7 @@ export const GNASH_MANE_3D = Object.freeze({
     [.53, .8, .28, .3, 'mane'], [.6, .81, .22, .24, 'mane', 'head', .4], [.66, .81, .16, .155, 'head', 'mane', .25]],
   rows: [[.2, Object.freeze({ full: 9, balanced: 6, low: 4 }), .2, .28], [.32, Object.freeze({ full: 11, balanced: 8, low: 5 }), .24, .3], [.44, Object.freeze({ full: 11, balanced: 8, low: 5 }), .23, .34],
     [.54, Object.freeze({ full: 10, balanced: 7, low: 4 }), .2, .4], [.63, Object.freeze({ full: 11, balanced: 8, low: 0 }), .14, .62]],
-  lock: Object.freeze({ root: .085, mid: .066, tip: .018, flat: .38 }),
+  lock: Object.freeze({ root: .085, mid: .066, tip: .018, flat: .38 }), shade: .3,
   quills: Object.freeze({ at: Object.freeze([.38, .9]), from: .22, to: .6, a0: .3, a1: 2.85, depth: .7, len: Object.freeze([.25, .14]) }),
 });
 const G0 = GNASH_RIG;
@@ -87,14 +87,14 @@ const A = GNASH_ART;
 const lerpHex = (a, b, t) => { t = Math.max(0, Math.min(1, t)); const ch = (sh) => Math.round(((a >> sh) & 255) + ((((b >> sh) & 255) - ((a >> sh) & 255)) * t)); return (ch(16) << 16) | (ch(8) << 8) | ch(0); };
 const at = (bone, p) => { const i = BI[bone] * 3, w = GNASH_SKELETON.bindWorld; return [p[0] - w[i], p[1] - w[i + 1], p[2] - w[i + 2]]; };
 const C = { fur: hex(A.fur), light: hex(A.furLight), deep: hex(A.furDeep), far: hex(A.furFar), belly: hex(A.belly), mane: hex(A.mane), maneDeep: hex(A.maneDeep), maneTip: hex(A.maneTip),
-  quill: hex(A.quill), bone: hex(A.bone), boneShade: hex(A.boneShade), boneDeep: hex(A.boneDeep), gum: hex(A.gum), tooth: hex(A.tooth), eye: hex(A.eye), claw: hex(A.claw), scute: hex(A.scute) };
+  quill: hex(A.quill), quillDeep: hex(A.quillDeep), bone: hex(A.bone), boneShade: hex(A.boneShade), boneDeep: hex(A.boneDeep), gum: hex(A.gum), tooth: hex(A.tooth), eye: hex(A.eye), claw: hex(A.claw), scute: hex(A.scute) };
 // The head (relative to its bone, f forward, u up): the skull's sections from the back of the cranium to the snout's tip [f, u, half width,
 // half height]; the lower jaw's from its hinge; the brow [f, radii], the eye [f, radii], the nostril (f), the teeth's span along each.
 export const GNASH_SKULL = Object.freeze({
   skull: [[-.15, .03, 0, 0], [-.12, .03, .09, .09], [-.06, .035, .14, .13], [.02, .035, .15, .14], [.09, .025, .135, .12], [.16, .005, .11, .09], [.26, -.012, .09, .07],
     [.38, -.022, .075, .058], [.48, -.028, .064, .048], [.55, -.032, .055, .038], [.585, -.036, 0, 0]],
   jaw: [[-.05, .005, .075, .05], [.06, -.012, .085, .042], [.22, -.03, .072, .033], [.38, -.038, .06, .027], [.5, -.04, .047, .021], [.55, -.04, 0, 0]],
-  brow: [.07, .075, .05, .03], eye: [.075, .022, .018, .016], nostril: .53, teeth: [.12, .5], jawTeeth: [.1, .45],
+  brow: [.07, .065, .042, .026], eye: [.075, .022, .018, .016], nostril: .53, teeth: [.12, .5], jawTeeth: [.1, .45],
 });
 // The hide's half height at f along the body (for the scutes' footing).
 const hideTop = (f) => { for (let i = 1; i < HIDE.length; i++) if (HIDE[i][0] >= f) { const a = HIDE[i - 1], b = HIDE[i], k = (f - a[0]) / ((b[0] - a[0]) || 1); return a[1] + (b[1] - a[1]) * k + a[3] + (b[3] - a[3]) * k; } return HIDE[HIDE.length - 1][1]; };
@@ -109,7 +109,7 @@ function buildMesh(tier) {
   B.color(C.fur).loft({ seg: G0.seg.hide[tier], sections: HIDE.map(([f, u, rx, rz, a, b, w]) => ({ at: [f, 0, u], rx, rz, bones: [a, b ?? a, w || 0] })), tone });
   // the mane: a collar of dark-red fur wrapped round the neck and over the shoulders (lofted over the hide, its front edge closing on the
   // skull, so the head grows out of it), rows of locks lying on it swept back, and the face ring of locks round the skull
-  const M3 = GNASH_MANE_3D, maneTone = (st) => st > 0 ? lerpHex(C.mane, C.maneTip, st * .7) : lerpHex(C.mane, C.maneDeep, -st * .8);
+  const M3 = GNASH_MANE_3D, maneTone = (st) => st > 0 ? lerpHex(lerpHex(C.mane, C.maneDeep, M3.shade), C.maneTip, st * .55) : lerpHex(C.mane, C.maneDeep, M3.shade + (1 - M3.shade) * -st * .8);
   B.color(C.mane).loft({ seg: G0.seg.hide[tier], caps: false, sections: M3.collar.map(([f, u, rx, rz, a, b, w]) => ({ at: [f, 0, u], rx, rz, bones: [a, b ?? a, w || 0] })),
     tone: (i, k, st) => !low && (i + k) % 3 === 0 ? lerpHex(maneTone(st), C.maneDeep, .25) : maneTone(st) });
   const collarAt = (f) => { const Cl = M3.collar; for (let i = 1; i < Cl.length; i++) if (Cl[i][0] >= f) { const a = Cl[i - 1], b = Cl[i], k = (f - a[0]) / ((b[0] - a[0]) || 1); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k]; } const l = Cl[Cl.length - 1]; return [l[1], l[2], l[3]]; };
@@ -120,14 +120,14 @@ function buildMesh(tier) {
   // the quills: on their own bone inside the collar, rooted under the fur along the crest and the shoulders, swept back and up
   { const n = G0.quills[tier], Q = M3.quills; for (let i = 0; i < n; i++) { const k = (i + .5) / n, f = Q.from + (Q.to - Q.from) * ((i * 7) % n) / n, th = Q.a0 + (Q.a1 - Q.a0) * k, c = Math.cos(th), sn = Math.sin(th), [cu, rx, rz] = collarAt(f);
       const root = [f, c * rx * Q.depth, cu + sn * rz * Q.depth], d = [-1, c * .65, sn * .75 + .25], m = Math.hypot(d[0], d[1], d[2]), dir = [d[0] / m, d[1] / m, d[2] / m], len = Q.len[0] + Q.len[1] * ((i * 5) % 4) / 3;
-      B.bone('quills').color(i % 5 === 0 ? C.maneTip : C.quill).lathe({ at: at('quills', root), F: dir, rings: [[0, .019], [len * .55, .012], [len, .0015]], seg: 3, caps: false }); } }
+      B.bone('quills').color(i % 3 === 0 ? lerpHex(C.quill, C.quillDeep, .6) : C.quill).lathe({ at: at('quills', root), F: dir, rings: [[0, .019], [len * .55, .012], [len, .0015]], seg: 3, caps: false }); } }
   // the head: one bony skull from the domed cranium (inside the collar) over the brow and down the long flat snout, lit from above;
   // brows and small amber eyes; the gum line and the upper teeth; the lower jaw on its own bone, its teeth up outside the upper jaw
   const SK = GNASH_SKULL, H0 = SPINE_AT.head, J0 = SPINE_AT.jaw, boneTone = (st) => st > 0 ? lerpHex(C.boneShade, C.bone, Math.min(1, st * 1.4)) : lerpHex(C.boneShade, C.boneDeep, -st * .9);
   B.bone('head').color(C.bone).loft({ seg: low ? 6 : 10, minSeg: 6, sections: SK.skull.map(([f, u, rx, rz]) => ({ at: [H0[0] + f, 0, H0[1] + u], rx, rz, bones: ['head', 'head', 0] })), tone: (i, k, st) => boneTone(st) });
   const skullAt = (f) => { const L = SK.skull; for (let i = 1; i < L.length; i++) if (L[i][0] >= f) { const a = L[i - 1], b = L[i], k = (f - a[0]) / ((b[0] - a[0]) || 1); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k]; } return [0, 0, 0]; };
   if (!low) for (const s of [-1, 1]) {
-    { const [u, rx, rz] = skullAt(SK.brow[0]); B.color(C.boneDeep).ellipsoid({ at: [SK.brow[0], s * rx * .74, u + rz * .66], radius: SK.brow.slice(1), rings: 2, seg: 6 }); }
+    { const [u, rx, rz] = skullAt(SK.brow[0]); B.color(lerpHex(C.boneShade, C.boneDeep, .4)).ellipsoid({ at: [SK.brow[0], s * rx * .74, u + rz * .66], radius: SK.brow.slice(1), rings: 2, seg: 6 }); }
     { const [u, rx, rz] = skullAt(SK.eye[0]); B.color(C.eye, E_EYE).ellipsoid({ at: [SK.eye[0], s * rx * .93, u + rz * .34], radius: SK.eye.slice(1), rings: 2, seg: 5 }); }
     { const [u, rx] = skullAt(SK.nostril); B.color(C.boneDeep).ellipsoid({ at: [SK.nostril, s * rx * .5, u + .01], radius: [.025, .014, .012], rings: 2, seg: 4 }); }
   }
@@ -147,8 +147,8 @@ function buildMesh(tier) {
       const u = f > -.6 ? hideTop(f) : .62 - (-.6 - f) * .4 + .08, h = .08 - k * .035;
       B.bone(bone).color(i % 2 ? C.scute : C.boneShade).lathe({ at: at(bone, [f, 0, u - .01]), F: [-.25, 0, 1], rings: [[0, .045], [h * .6, .03], [h, .004]], seg: low ? 3 : 4, caps: false }); } }
   // legs: long, heavily muscled at the top, black claws
-  const HIND = [[.08, .14, .15, 'p'], [0, .13, .14, 'p', 't', .5], [-.1, .1, .11, 't'], [-.2, .075, .08, 't', 'm', .5], [-.3, .06, .065, 'm'], [-.42, .055, .058, 'm', 'l', .5], [-.53, .055, .055, 'l'], [-.58, .06, .058, 'l']];
-  const FORE = [[.06, .13, .14, 'p'], [0, .125, .135, 'p', 't', .5], [-.1, .1, .1, 't'], [-.22, .078, .08, 't', 'm', .5], [-.34, .068, .068, 'm'], [-.45, .064, .064, 'm', 'l', .5], [-.53, .066, .064, 'l']];
+  const HIND = [[.08, .17, .19, 'p'], [0, .16, .175, 'p', 't', .5], [-.1, .12, .13, 't'], [-.2, .075, .08, 't', 'm', .5], [-.3, .06, .065, 'm'], [-.42, .055, .058, 'm', 'l', .5], [-.53, .055, .055, 'l'], [-.58, .06, .058, 'l']];
+  const FORE = [[.06, .15, .16, 'p'], [0, .145, .155, 'p', 't', .5], [-.1, .11, .115, 't'], [-.22, .078, .08, 't', 'm', .5], [-.34, .068, .068, 'm'], [-.45, .064, .064, 'm', 'l', .5], [-.53, .066, .064, 'l']];
   for (const L of LEGS) {
     const W = GNASH_SKELETON.bindWorld, t = BI[L.top] * 3, x = W[t], y = W[t + 1], z = W[t + 2], parent = L.hind ? 'pelvis' : 'chest', rows0 = L.hind ? HIND : FORE;
     const rows = rows0.filter((_, i) => !low || i % 2 === 0 || i === rows0.length - 1), bn = (a) => a === 'p' ? parent : a === 't' ? L.top : a === 'm' ? L.mid : L.low;
