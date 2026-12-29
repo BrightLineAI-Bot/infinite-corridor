@@ -61,7 +61,7 @@ test('save.feats: additive at schema 14, normalised by freshSave and migrateSave
 test('Exploration withholds exactly the milestone (c) and reliquary (R) abilities, and nothing else', () => {
   const cR = PROGRESSION_ROWS.filter((r) => ['c', 'R'].includes(r.v1.route)).map((r) => r.id).sort();
   assert.deepEqual([...WORLD_WITHHELD].sort(), cR, 'the withheld set is the design\'s c and R rows');
-  assert.equal(cR.length, 25); assert.equal(MILESTONES.length, 10); assert.equal(RELIQUARY.pool.length, 15); // Earth Mother joins last (25 and 15); 2026-12-12: then Night Hawk (23 and 13 before it); Pyromancer, then Mage Master, then Aura Shards, then Double Major, then Extinction (22 and 12 before it), join the Reliquary's pool (18 and 8 before; 19 and 9 with Pyromancer alone; 20 and 10 with Mage Master; 21 and 11 with Aura Shards)
+  assert.equal(cR.length, 26); assert.equal(MILESTONES.length, 11); // 2026-12-28: Eclipse (the Sidelong felled five times) joins the milestones (25 and 10 before) assert.equal(RELIQUARY.pool.length, 15); // Earth Mother joins last (25 and 15); 2026-12-12: then Night Hawk (23 and 13 before it); Pyromancer, then Mage Master, then Aura Shards, then Double Major, then Extinction (22 and 12 before it), join the Reliquary's pool (18 and 8 before; 19 and 9 with Pyromancer alone; 20 and 10 with Mage Master; 21 and 11 with Aura Shards)
   for (const id of RELIQUARY.pool) assert.equal(ROW_BY_ID[id].v1.route, 'R', id);
   for (const m of MILESTONES) assert.equal(ROW_BY_ID[m.ability].v1.route, 'c', m.ability);
   assert.ok(EXPLORATION.table >= 3); // Phase 7 moved it to 4 (quests and threads: tests/progression-phase7.test.ts)
@@ -100,7 +100,8 @@ test('milestones: counted, shown from the first count, and each threshold grants
   // every milestone's threshold grants its own ability
   const t = rich(v1Save('MILES-ALL'));
   for (const m of MILESTONES) {
-    if (m.derived) { t.worldBeasts = { a: { slain: 6 }, b: { slain: m.need - 6 } }; } else countFeat(t, m.key, m.need - 1);
+    if (m.key === 'sidelongKills') t.codex = { ...(t.codex || {}), kills: { sidelong: m.need } }; // Eclipse: derived from the bestiary's count (2026-12-28)
+    else if (m.derived) { t.worldBeasts = { a: { slain: 6 }, b: { slain: m.need - 6 } }; } else countFeat(t, m.key, m.need - 1);
     const notes = countFeat(t, m.key, m.derived ? 0 : 1); assert.equal(notes.length, 1, m.key); assert.equal(notes[0].id, m.ability);
   }
   for (const id of WORLD_WITHHELD.filter((q) => WORLD_ROUTE_OF[q] === 'c')) assert.equal(ownership(t)[id], id === 'casting-wind' ? 'open' : 'owned', id);
@@ -257,7 +258,7 @@ test('reachability: every c and R ability has a working route', () => {
   for (const kind of [...RELIQUARY.certain, ...Object.keys(RELIQUARY.chance)]) assert.match(game, new RegExp(`reliquaryHere\\("${kind}"`), kind);
   // and each threshold, and the pool, reach every ability from a fresh Exploration journey
   const s = rich(v1Save('REACH')), map = generateDungeon('REACH');
-  for (const m of MILESTONES) { if (m.derived) s.worldBeasts = { x: { slain: m.need } }; countFeat(s, m.key, m.derived ? 0 : m.need); }
+  for (const m of MILESTONES) { if (m.key === 'sidelongKills') s.codex = { ...(s.codex || {}), kills: { sidelong: m.need } }; else if (m.derived) s.worldBeasts = { x: { slain: m.need } }; countFeat(s, m.key, m.derived ? 0 : m.need); } // Eclipse reads the bestiary (2026-12-28)
   for (let i = 0; i < RELIQUARY.pool.length; i++) openReliquary(s, reliquaryEnd(s, map, RELIQUARY.certain[i % 4] === 'horde' && i ? 'deep' : RELIQUARY.certain[i % 4], `r${i}`, 'a', { x: 5, y: 5 }) || (s.feats.reliquary.sites[`r${i}`] = { kind: 'deep', area: 'a', x: 1, y: 1, state: 'waiting' }, { kind: 'reliquary', site: `r${i}` }));
   for (const id of WORLD_WITHHELD) { assert.ok(!worldWithheld(s, id), id); assert.equal(ownership(s)[id], id === 'casting-wind' ? 'open' : 'owned', id); }
   assert.ok(learnExtra(s, 'motion', 'casting-wind').ok); assert.equal(ownership(s)['casting-wind'], 'owned');

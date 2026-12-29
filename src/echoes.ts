@@ -689,21 +689,24 @@ export function echoEvent(game, event, now, data = {}) {
     // the dodge pops and the pop Echoes below; never what changes the dodge itself (a charge, a pounce, the golem's arming, stamina
     // back, a web, a longer guard, the mist).
     const phantom = data.phantom === true;
-    for (const id of BOSS_POP_IDS) if (eq.includes(id)) { bossDodge(game, now, game.dodgePopScale?.(now)); break; } // the Boss Echoes' dodge pops and the Tithe's collection (BOSS_ECHO)
+    // MOON_DASH_POPS (game.ts moonbeamDashPop, 2026-12-28): a real dodge inside the gap after a Moon Phase charge popped (`quiet`)
+    // lays none of the pops below; everything else a dodge does here still happens.
+    const quiet = data.quiet === true;
+    if (!quiet) for (const id of BOSS_POP_IDS) if (eq.includes(id)) { bossDodge(game, now, game.dodgePopScale?.(now)); break; } // the Boss Echoes' dodge pops and the Tithe's collection (BOSS_ECHO)
     if (!phantom) {
     if (eq.includes("thunderhorn")) p.echoCharge = { until: p.dodgeUntil || now + 300, hit: {} };
     if (eq.includes("riftLynx")) p.echoPounceUntil = now + 1200;
     if (eq.includes("pachy")) golemArm(p, now); // Dome Rush: arms the Earth Golem
     }
-    if (eq.includes("briarStag")) { layBramble(game, me, now, dmg); const foe = nearest(game, me.x, me.y, BRAMBLE_WAKE.range)[0]; if (foe) { world.arc(p, foe, "#9cff6a"); const P = game.dodgePopScale?.(now), c = centre(foe); if (P?.bramblePop && game.dodgeBurst) { const pop = (game._bramblePop ||= { amount: 0, radius: 0, ember: false, stagger: 0 }); pop.amount = P.bramblePop; pop.radius = P.brambleRadius; game.dodgeBurst(c.x, c.y, 0, 0, now, pop); } else world.damage(foe, Math.round(dmg * BRAMBLE_WAKE.share)); } } // release 705; 2026-12-27 a dodge pop under the nearest foe (game.ts DODGE_BURST)
+    if (!quiet && eq.includes("briarStag")) { layBramble(game, me, now, dmg); const foe = nearest(game, me.x, me.y, BRAMBLE_WAKE.range)[0]; if (foe) { world.arc(p, foe, "#9cff6a"); const P = game.dodgePopScale?.(now), c = centre(foe); if (P?.bramblePop && game.dodgeBurst) { const pop = (game._bramblePop ||= { amount: 0, radius: 0, ember: false, stagger: 0 }); pop.amount = P.bramblePop; pop.radius = P.brambleRadius; game.dodgeBurst(c.x, c.y, 0, 0, now, pop); } else world.damage(foe, Math.round(dmg * BRAMBLE_WAKE.share)); } } // release 705; 2026-12-27 a dodge pop under the nearest foe (game.ts DODGE_BURST)
     if (!phantom && eq.includes("pallidCrawler")) p.stamina = Math.min(save.maxStamina, p.stamina + 5);
     if (!phantom && eq.includes("veilSpinner")) (game.echoPatches ||= []).push({ kind: "web", x: me.x, y: me.y, radius: 1.4, until: now + 3000, slow: .5 });
-    if (eq.includes("tremorWorm")) { // release 237 (restored: one puddle a dodge, each bursting on its own)
+    if (!quiet && eq.includes("tremorWorm")) { // release 237 (restored: one puddle a dodge, each bursting on its own)
       const U = UPHEAVAL, marked = (e) => (game.echoPatches || []).some((q) => q.upheaval && now < q.until && q.foe === e.id), foes = nearest(game, me.x, me.y, U.range), foe = foes.find((e) => !marked(e)) || foes[0];
       let waiting = 0; for (const q of game.echoPatches || []) if (q.upheaval && now < q.until) waiting++;
       if (foe && waiting < U.max) { const c = centre(foe), P = game.dodgePopScale?.(now), k = Number(P?.damage) || 1, r = Math.min(Number(P?.maxRadius) || Infinity, U.radius * (Number(P?.radius) || 1)); (game.echoPatches ||= []).push({ kind: "mortar", upheaval: true, foe: foe.id, x: c.x, y: c.y, radius: r, until: now + U.delay, detonate: Math.round(dmg * U.damage * k) }); }
     }
-    if (eq.includes("voidWalker") && now >= (p.echoVoidReadyAt || 0)) {
+    if (!quiet && eq.includes("voidWalker") && now >= (p.echoVoidReadyAt || 0)) {
       const foe = nearest(game, me.x, me.y, VOID_ECHO.range)[0];
       if (foe) {
         const c = centre(foe); game.echoPatches ||= [];

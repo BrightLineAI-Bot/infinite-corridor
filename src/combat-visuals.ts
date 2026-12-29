@@ -1,4 +1,5 @@
 import { drawMoonbeamEffects } from './moonbeam-view.ts';
+import { drawMoonfallEffects } from './moonfall-view.ts'; // Moonfall (2026-12-28)
 import { drawGreatbowEffects } from './greatbow-view.ts';
 import { drawCompassEffects, drawCompassRing } from './architects-compass-view.ts';
 import { drawRampartEffects, drawRampartRing } from './rampart-staff-view.ts'; // the Rampart Staff (2026-12-18)
@@ -67,7 +68,7 @@ export const TRICERATOPS_HORN_TRAIL = Object.freeze({ length: .95, width: .07, f
 // A horn shot is drawn where it leaves the horns, settling onto its path (its visual launch); other shots where they are.
 export const shotDrawPoint = (p) => p?.triceratopsHorn && p.visualLaunch ? projectileVisualPoint(p, 0) : p;
 export const hornScreenLift = (p) => p?.triceratopsHorn ? Math.max(0, (Number(p.visualHeight) || 0) - TRICERATOPS_HORN_TRAIL.feet) : 0;
-export const standardProjectile = (p) => !p.knife && !p.arcWave && !p.fireBomb && !p.shard && !p.orrery && !p.kneecap && !p.injector; // the Injector's bolts and ampoules: drawn by trephining-blade-view.ts // Kneecapper: drawn by drawCrippleSpells
+export const standardProjectile = (p) => !p.knife && !p.arcWave && !p.fireBomb && !p.shard && !p.orrery && !p.kneecap && !p.injector && !p.killShot /* the Kill Shot: drawn by tool-forms.ts drawKillShot (close-view.ts lifts it) */; // the Injector's bolts and ampoules: drawn by trephining-blade-view.ts // Kneecapper: drawn by drawCrippleSpells
 export const standardProjectileColor = (p) => p.aegisReflected ? "#ffd36b" /* Power Aegis: a blow sent back (brawler-spells.ts PARRY_LOOK.spark) */ : p.hostile ? (p.morphOrb?"#ff7be6":p.morphBarb?"#9a62b0":p.path==="grenade"?"#e36b4f":p.path==="arc"?"#f0c66e":p.homingTurnRate?"#b7ce83":p.splitAfter!=null?"#ef9b70":"#d28af0") : p.triceratopsHorn ? TRICERATOPS_HORN_VISUAL.color : p.droneRocket ? "#ff8a3d" : p.carbine ? (p.shadow ? "#b48cff" : "#7fe7ff") /* the Carbine's beam (tool-forms.ts CARBINE.colors.beam; the Shadow Clone's in CLONE_CARBINE.colors.beam) */ : p.damageType === "magic" ? "#9fe8db" : "#d6b276";
 // Both views' effects pass. Every charge ring is drawn last, over every effect (CHARGE_RING_PASS: the modules leave their rings to
 // drawChargeRings while it is set), so a charge reads however busy the fight (2026-12-16).
@@ -149,6 +150,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   drawOrrery(ctx, game, toScreen, s, t, projectedShots); // the Aether Orrery
   drawQuandrix(ctx, game, toScreen, s, t, projectedShots); // the Quandrix Staff: hands, the fist, the slam, suction and the ring
   drawMoonbeamEffects(ctx, game, toScreen, s, projectedShots);
+  if (!projectedShots) drawMoonfallEffects(ctx, game, toScreen, s, !!(game.presentation?.reduceMotion || game.presentation?.safeMode), Number(game.lastUpdateNow) || 0); // Moonfall (moonfall-view.ts): moonlit glows, the moon, meteorites, the crater; Close View draws its own
   drawGreatbowEffects(ctx, game, toScreen, s, projectedShots);
   drawClampEffects(ctx, game, toScreen, s, t, projectedShots); // the Skull Clamp: its moves, Codas and the Litany's motes (Close View: its overlay pass)
   drawRampartEffects(ctx, game, toScreen, s, t, projectedShots); // the Rampart Staff: the Psionic Shield's bubble, Ballast's marks, the Riposte, the arts' rings

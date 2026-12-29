@@ -149,8 +149,9 @@ test('Lava (the Verge Cleaver): a molten splash burns the foe, and a dodge leave
   masteryPopHit(g, g.enemies[1], 40, 10.5, 10.45, 1100); assert.equal(rings(), 1, 'one a gap'); assert.equal(p.masteryBurstAt, 1000 + M.lava.gapMs);
 });
 
-test('Moon (Moon Phase): a dodge throws moon blades from the pop and pulls foes in', () => {
-  const { g } = arena({ primary: ITEMS.moon, foes: [[11.8, 10], [12.4, 10.4]] }); g.update(.05, idle, 900); const e = g.enemies[0], x0 = e.x;
+test('Moon (Moon Phase): in the great form a dodge throws moon blades from the pop and pulls foes in', () => {
+  // Moonfall (2026-12-28): the rapier form's pops release homing spirals instead (tests/moonfall.test.ts); the great form keeps the blades.
+  const { g } = arena({ primary: ITEMS.moon, foes: [[11.8, 10], [12.4, 10.4]] }); g.save.moonbeam = { v: 1, gauge: 0, uses: 10, daggers: 0 }; g.update(.05, idle, 900); const e = g.enemies[0], x0 = e.x;
   masteryPopHit(g, e, 40, 10.5, 10.45, 1000);
   assert.equal(g.moonbeam.shots.filter((q) => q.on && q.kind === 'dagger').length, M.moon.count, 'moon blades in the air'); assert.ok(e.x < x0, 'drawn in');
   run(g, 900, 1000); assert.ok(g.enemies.some((q) => q.hp < q.maxHp), 'the blades struck');
