@@ -9,7 +9,7 @@ import { INFINITE_TRIO, TRIO_TEXT, trioCrystalObject, hearTrioCrystal, trioTomeB
 import { SCENE_DEFINITIONS, sceneDefinition, scenePlaybackPlan, commitScene, queueScene, recoverInterruptedScene, replayableScenes, sceneFinalState } from '../src/scenes.ts';
 import { hasPixelStory, storySequence, storyShotStart, createStoryPainter, storyMenuTitle, theatreEntries, theatreSubject } from '../src/pixel-story.ts';
 import { GAME_STORY_SCENES, OMNI_LIP, storyScene } from '../src/pixel-scenes.ts';
-import { renderSequence, renderScene, sequenceStats, sequenceCaptions, FLASH_LIMITS } from '../src/pixel-scene.ts';
+import { renderSequence, renderScene, sequenceStats, sequenceCaptions, FLASH_LIMITS, endStep } from '../src/pixel-scene.ts';
 import { wayfarerSprite } from '../src/pixel-figures.ts';
 
 const src = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -114,7 +114,8 @@ test('the Wayfarer at the cliff\'s edge, in silhouette, lantern lit, her cloak i
   const seq = seqOf(), st = sequenceStats(seq).shots[5], a = view(), b = view();
   renderSequence(seq, st.start + 2, a); renderSequence(seq, st.start + 2.45, b); assert.notDeepEqual(a.data, b.data);
   const r = seqOf({ reduceMotion: true }), rs = sequenceStats(r).shots;
-  for (const s of rs) { const k = view(); renderSequence(r, s.start + .01, k, { reducedMotion: true }); for (const f of [.3, .6, .97]) { const o = view(); renderSequence(r, s.start + s.duration * f, o, { reducedMotion: true }); assert.deepEqual(o.data, k.data, 'held'); } }
+  const close = sequenceStats(r).end.start, same = (x, y) => x.data.every((v, i) => v === y.data[i]);
+  for (const s of rs) { const k = view(); renderSequence(r, s.start + .01, k, { reducedMotion: true }); for (const f of [.3, .6, .97]) { const t = Math.min(s.start + s.duration * f, close - .01), o = view(); renderSequence(r, t, o, { reducedMotion: true }); assert.ok(same(o, k), `held (shot at ${s.start})`); } }
   assert.ok(lip > 0);
 });
 
@@ -216,9 +217,9 @@ test('the flash cap: three brief sub-white flashes at the cut, never two in unde
   assert.doesNotThrow(() => sequenceStats(base([F(0), F(800), F(1600)])));
 });
 
-test('it runs about fifty-three seconds, within budget on a phone', () => {
+test('it runs about fifty-six seconds, the close included, within budget on a phone', () => {
   const d = SCENE_DEFINITIONS[ID], secs = d.shots.reduce((q, x) => q + x.duration, 0) / 1000;
-  assert.ok(secs >= 50 && secs <= 55, `${secs} s`); assert.equal(sequenceStats(seqOf()).total, secs);
+  assert.ok(secs >= 55 && secs <= 57, `${secs} s`); assert.equal(sequenceStats(seqOf()).total, secs);
   const seq = seqOf(), img = view(); let most = 0;
   for (let k = 0; k <= secs * 15; k++) { renderSequence(seq, k / 15, img); most = Math.max(most, sequenceStats(seq).lastOps); }
   assert.ok(most < 400000, `at most ${most} pixel operations a frame`);
@@ -238,3 +239,34 @@ test('engine: the vector layer tilts a plane and raises a square into a cube; st
   assert.notDeepEqual(bt(2.65), bt(2.55), 'a tear slips the frame');
 });
 
+
+test('the close: after the last words, an iris onto her lantern, the lantern the last light, then a second of black', () => {
+  const d = SCENE_DEFINITIONS[ID]; assert.deepEqual(d.end, { kind: 'iris', duration: 3500, hold: 1000, on: 'wayfarer', reduced: 'fade' });
+  const seq = seqOf(), st = sequenceStats(seq), last = spoken(seq).at(-1);
+  assert.equal(st.end.kind, 'iris'); assert.ok(st.end.start >= last.at[1] + 1, 'the last line has gone and the picture holds a moment first');
+  assert.ok(Math.abs(st.end.shut - st.end.start - 3.5) < 1e-9 && Math.abs(st.total - st.end.shut - 1) < 1e-9, 'closes over 3.5 s, then holds black 1 s');
+  const img = view(), px = (x, y) => { const p = (y * 180 + x) * 4; return img.data[p] * .3 + img.data[p + 1] * .59 + img.data[p + 2] * .11; };
+  const black = () => { let lit = 0; for (let p = 0; p < img.data.length; p += 4) if (img.data[p] + img.data[p + 1] + img.data[p + 2] > 30) lit++; return lit; };
+  // The last frames are black, at both motion settings, and past the end it stays black.
+  for (const reducedMotion of [false, true]) for (const t of [st.end.shut + .02, st.total - .5, st.total - .01, st.total + 1]) { renderSequence(seq, t, img, { reducedMotion }); assert.equal(black(), 0, `black at ${t} (${reducedMotion ? 'reduced' : 'normal'})`); }
+  // Closing: the frame darkens from the edges in; near the end only a little light is left, and it is the lantern's.
+  renderSequence(seq, st.end.start - .1, img); const open = black();
+  renderSequence(seq, st.end.start + 1.6, img); const half = black();
+  renderSequence(seq, st.end.shut - .25, img); const nearly = black();
+  assert.ok(open > half && half > nearly && nearly > 0, `${open} > ${half} > ${nearly} lit pixels`);
+  let warm = 0, cold = 0; for (let p = 0; p < img.data.length; p += 4) { if (img.data[p] + img.data[p + 1] + img.data[p + 2] <= 30) continue; if (img.data[p] > img.data[p + 2]) warm++; else cold++; }
+  assert.ok(warm > 0 && warm >= cold, `the last light is the lantern's (${warm} warm, ${cold} cold)`);
+  renderSequence(seq, st.end.start + .8, img); assert.ok(px(0, 0) < 12 && px(179, 319) < 12, 'the corners go first');
+  // Reduced motion: a plain fade, the whole frame darkening evenly (the same still, dimmer), redrawn a few times a second.
+  const r = seqOf({ reduceMotion: true }), a = view(), b = view(), rs = sequenceStats(r);
+  renderSequence(r, rs.end.start - .2, a, { reducedMotion: true }); renderSequence(r, rs.end.start + 1.75, b, { reducedMotion: true });
+  const la = luma(a), lb = luma(b); assert.ok(lb < la && lb > 0, `fading (${la.toFixed(1)} -> ${lb.toFixed(1)})`);
+  let center = 0; for (let y = 140; y < 180; y++) for (let x = 0; x < 180; x++) { const p = (y * 180 + x) * 4; if (b.data[p] + b.data[p + 1] + b.data[p + 2] > 30) center++; }
+  assert.equal(endStep(r, rs.end.start - .1), -1); assert.ok(endStep(r, rs.end.start + .5) >= 0, 'the painter steps through the fade');
+  // Back to play: the black panel fades away as the game resumes under it, instead of popping.
+  const main = src('src/main.ts'), css = src('styles.css');
+  assert.match(main, /function finishScene\(\)\{[^}]*pixelSceneStop\(\);sceneFadeUpStart\(\)/);
+  assert.match(main, /function startScene\(id,\{replay=false\}=\{\}\)\{[^\n]*if\(!plan\)return false;sceneFadeUpCancel\(\)/);
+  assert.match(css, /\.story-scene\.scene-closing\{pointer-events:none;animation:scene-fade-up/);
+  assert.ok(center >= 0);
+});

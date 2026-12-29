@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1517 (this merge, #1196); production serves `r1510-4d078b5a1f97`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1518 (this merge, #1197); production serves `r1510-4d078b5a1f97`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1518 | Claude | claude/behold-fade / #1197 | Omnividence's close; story scenes fade back up | Merged (#1197); preview follows. |
 | 1517 | Claude | claude/hodback-beetle / #1196 | Close View: the Hodback reads as a beetle, wings flap in the air; she sits inside both forged mounts | Merged (#1196); preview follows. |
 | 1516 | Claude | claude/infinite-trio / #1195 | The Infinite Trio, Omnividence, and Two Infinities | Merged (#1195); preview follows. |
 | 1515 | Claude | claude/listener-overhaul / #1194 | The Listener overhaul: farthest-ring strength; mirror with rolled-build clones; Morphling with tentacles, emitters and empowered Bailiffs | Merged (#1194); preview follows. |
