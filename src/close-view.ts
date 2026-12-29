@@ -5412,7 +5412,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
   // the Strider Rig), at her feet, heading the way she goes (else her facing); its card then keeps only the rider (MOUNT_DRAW.skipForged).
   { const ride = g.mountRide?.(), k = state.forgeMount, kind = ride ? forgeMountKind(ride.beast, Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low') : ''; k.drawn = false;
     if (kind) { const x = player.x + .5, y = player.y + .82; k.kind = kind; k.reduceMotion = reduce; k.alpha = 1;
-      if (Number.isFinite(k.lx) && (x - k.lx) ** 2 + (y - k.ly) ** 2 > .0004) { k.yaw = Math.atan2(y - k.ly, x - k.lx); k.pace = Math.min(1, Math.hypot(x - k.lx, y - k.ly) * 20); k.phase += .35; } else { if (!Number.isFinite(k.lx)) k.yaw = RIDDEN_FACING_YAW[player.facing] ?? 0; k.pace = 0; }
+      if (Number.isFinite(k.lx) && (x - k.lx) ** 2 + (y - k.ly) ** 2 > .0004) { k.yaw = Math.atan2(y - k.ly, x - k.lx); k.pace = Math.min(1, hypot2(x - k.lx, y - k.ly) * 20); k.phase += .35; } else { if (!Number.isFinite(k.lx)) k.yaw = RIDDEN_FACING_YAW[player.facing] ?? 0; k.pace = 0; }
       k.lx = x; k.ly = y; k.pose = k.pace > .01 ? 'walk' : 'idle'; k.x = x; k.y = y; k.z = surfaceZ(g.map, footX(player), footY(player)) + closeViewActorLift(capturedPlayer || {}, true);
       const k0 = offset; offset = writeCloseViewModel(state.vertices, offset, k); k.drawn = offset > k0; markSil(k0, offset); } else { k.lx = NaN; k.ly = NaN; } }
   // The Sentinel Rig (sentinel-rig.ts): the harness on her back and its arms, each an authored frame of its pose (sentinelPose,
