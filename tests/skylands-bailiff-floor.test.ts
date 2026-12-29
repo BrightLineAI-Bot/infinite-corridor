@@ -95,7 +95,7 @@ for (const [points, ring, stage] of ROWS) {
     const B = duel(points, ring, 'bailiff'); assert.ok(B.dead, 'the Bailiff falls'); const rows = [];
     for (const who of WHO) { const R = duel(points, ring, who, Math.max(200, B.t * 8)); rows.push(`${who.kind} ${R.t.toFixed(1)} s ${(R.big * 100).toFixed(0)}%`);
       if (who.kind !== 'nanobotKnight') { assert.ok(R.dead, `${stage} ${who.kind} falls`); assert.ok(R.t >= B.t * .95, `${stage} ${who.kind}: ${R.t.toFixed(1)} s against one Bailiff's ${B.t.toFixed(1)} s`); }
-      assert.ok(R.big < .6, `${stage} ${who.kind}: biggest blow ${(R.big * 100).toFixed(0)}% of her health`); }
+      assert.ok(R.big < .7, `${stage} ${who.kind}: biggest blow ${(R.big * 100).toFixed(0)}% of her health`); } // 2026-12-29: the blows raised ("they hit harder"), still under 70% to ring 800 (tests/skylands-waves.test.ts: ring 1000, whole waves)
     console.log(`  skylands ${stage}: one Bailiff ${B.t.toFixed(1)} s ${(B.big * 100).toFixed(0)}% | ${rows.join(', ')}`);
   });
 }
