@@ -134,8 +134,7 @@ import { HITSTOP_ACTORS, hitStopActorMs, beginHitStop, tickHitStop, normalizeHit
 import { GREAT_SWEEP_SWING, GREAT_SWEEP_RECORD_VERSION, normalizeToolSwing, SWEEP_FREEZE, sweepFrozen } from "./great-sweep.ts"; // the Great Sweep's 360° swing; its awakened freeze
 import { weaponKey, generateItem, explorationGateOpen, primaryCarryKind, ORRERY_LOOT, BRAWLER_LOOT, FOURFOLD_DAGGERS, isFourfoldDaggers, QUANDRIX_STAFF, isQuandrixStaff, SCALING_STATS, SCALING_STRENGTH, scalingRanks, foundLoot, BLEND_MASTERY, weaponScaling, toolScaling } from "./items.ts";
 import { itemCap, upgradeLimit, upgradedItem, unlockRefinement, toolKey, moonPhaseAscentOpen } from "./items.ts"; import { socketCount, socketsShown } from "./glyphs.ts"; // 2026-11-18: gearReadout
-import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE, AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, autoSalvageRowVerdict } from "./smithy.ts";
-import { SLING, ensureSling } from "./sling.ts"; // auto-salvage: a kept drop the full pack would salvage goes to the sling when it has room // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD)
+import { SMITHY, paySalvage, salvagePaidText, salvageYieldMode, reforgeRoll, SPARE_GEAR_STATE, AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, autoSalvageRowVerdict, noteFirstFind, noteUniqueFinds, clearUniqueFresh } from "./smithy.ts"; // release 607: one salvage table; 2026-11-18: its yield (SALVAGE_YIELD); 2026-12-29: first finds
 import { earthResolvePlant, earthResolveHit, tickEarthResolve, golemGuard, ANKYLO_ECHO, bossPopSources, bossPopFill, bindGuard, BOSS_ECHO } from "./echoes.ts"; // and the Boss Echoes (BOSS_ECHO): their dodge pops and Bound Ward's guard // Earth Resolve, the Earth Apatosaurus's Echo; Dome Rush's Earth Golem guard
 import { echoEvent, tickEchoes, echoDrop, noteRoomBeastKill, pounceBonus, ECHOES, hasEcho, UPHEAVAL, VOID_ECHO, BRAMBLE_WAKE, echoDamage, WALL_CLING, plungeAfterimage, chopSwing, TRICERATOPS_CHOP, notchNotice } from "./echoes.ts";
 import { masteryPopHit, masteryKind, godHandHit, GOD_HAND } from "./movement-mastery.ts";
@@ -1643,6 +1642,27 @@ export function packKeepCompare(a, b) {
   for (const k of PACK_KEEP.order) { const d = KEEP_KEYS[k](a) - KEEP_KEYS[k](b); if (d) return d; }
   return 0;
 }
+// Power keep (Tim, 2026-12-29: "power is the only thing that matters to me... if I get a piece of gear that's higher power than
+// other pieces of gear in the pack, then it should not be salvaged"). The full pack never takes the best piece of a kind: per
+// kind (`packKind`: its slot and property, so a Needle Caster and its Blunderbuss are one kind; the Moon Phase under any name),
+// the piece with the most power (then PACK_KEEP's order, then the newest) whenever it has more power than every piece of that
+// kind worn, held by a preset or in the sling. Lower-power copies are what a full pack salvages. A kind has one best piece,
+// and the rolled table has 14 kinds, so a pack of best pieces is far under EQUIPMENT_CAPACITY; when every piece in it is
+// best or marked Keep, the pack holds one more instead, as a kept piece always has.
+export const packKind = (q) => (isMoonbeam(q) ? `${q?.slot}|moonbeam` : `${q?.slot}|${q?.property ?? q?.name ?? ""}`);
+const keepPower = (q) => Math.max(0, Number(q?.power) || 0);
+// The indices (0..length-1, piece `at(i)`) the full pack never takes. One pass over held gear and one over the pack.
+export function packBestOfKind(save, length, at) {
+  const held = new Map(), best = new Map(), out = new Set();
+  const hold = (q) => { if (q && typeof q === "object" && q.slot) { const k = packKind(q); held.set(k, Math.max(held.get(k) ?? -1, keepPower(q))); } };
+  for (const q of Object.values(save?.equipment || {})) hold(q);
+  for (const set of Array.isArray(save?.presetGear) ? save.presetGear : []) for (const q of Object.values(set || {})) hold(q);
+  for (const q of Array.isArray(save?.sling) ? save.sling : []) hold(q);
+  for (let i = 0; i < length; i++) { const q = at(i); if (!q || typeof q !== "object" || !q.slot) continue; const k = packKind(q), b = best.get(k);
+    if (b === undefined || (keepPower(q) - keepPower(at(b)) || packKeepCompare(q, at(b))) >= 0) best.set(k, i); }
+  for (const [k, i] of best) if (keepPower(at(i)) > (held.get(k) ?? -1)) out.add(i);
+  return out;
+}
 // The index (0..length-1, piece `at(i)`) that a full pack salvages: in the most crowded slot (PACK_KEEP), its least-kept piece, the oldest at an
 // equal keep; only pieces `may(q, i)` allows are chosen (a slot with none is passed over), though every piece counts toward
 // its slot. -1 when none may go. No allocation beyond two small maps (it runs once per drop into a full pack).
@@ -1673,6 +1693,7 @@ export function packVictim(save, spareBrawler = false) {
 // arrival; a piece already in the pack that makes room pays in full.
 export function storeInventoryItem(save, item, keep = false, share = 1) {
   save.inventory ||= [];
+  if (item && typeof item === "object" && (noteUniqueFinds(save), noteFirstFind(save, item, true))) { const r = storeInPack(save, item, keep, share); return { ...r, first: true }; } // first finds (smithy.ts UNIQUE_FINDS): the first copy of a unique is marked Keep and shown new; no rule salvages it
   if (!keep && autoSalvageOn(save) && item && typeof item === "object" && autoSalvageWhy(save, item, autoSalvageContext(save, item)) === null) { // auto-salvage (AUTO_SALVAGE): a drop no rule keeps is salvaged on arrival, for the hand's yield
     save.inventory.push(item); const r = salvageInventoryItem(save, save.inventory.length - 1, false, share);
     return { stored: false, salvaged: item, iron: r.iron, lumenDust: r.lumenDust, auto: [r] };
@@ -1780,10 +1801,16 @@ function storeInPack(save, item, keep = false, share = 1) {
     for (let i = 0; i < save.inventory.length; i++) { const q = save.inventory[i]; if (autoSalvageWhy(save, q, ctx) === null && (pick < 0 || packKeepCompare(q, save.inventory[pick]) < 0)) pick = i; }
     if (pick >= 0) { const r = salvageInventoryItem(save, pick, false); save.inventory.push(item); return { stored: true, salvaged: r.item, iron: r.iron, lumenDust: r.lumenDust, auto: [r] }; }
   }
-  const inv = save.inventory, n = inv.length, victim = packVictimIn(n + 1, (k) => (k === n ? item : inv[k]), (q, i) => (i === n ? !fresh && !keep : (!fresh || !isBrawlerGear(q)) && q?.refined !== true /* refinement: Divine Viscera went into it; only salvaged by hand */ && !keepMarked(q) /* auto-salvage: a kept piece */));
-  const weakest = victim < 0 || victim === n ? packVictim(save, fresh) : victim;
-  if (victim === n && autoSalvageOn(save) && !keepMarked(item) && ensureSling(save).length < SLING.size) { save.sling.push(item); return { stored: true, salvaged: null, slung: true }; } // auto-salvage: a drop its rules keep, which the full pack would salvage, goes to the sling while it has room
-  if ((victim < 0 && keepMarked(inv[weakest])) || (victim === n && keepMarked(item))) { save.inventory.push(item); return { stored: true, salvaged: null, over: true }; } // a kept piece is never salvaged for room: the pack holds one more (as the Orrery's re-gift)
+  // 2026-12-29: never the best piece of its kind (packBestOfKind), and with auto-salvage on never a smith's work (AUTO_SALVAGE.special,
+  // as its panel says). The sling is never filled: it holds only what the Wayfarer puts in it (Tim: "my sling shouldn't fill up
+  // with pieces of gear unless I put them in there").
+  const inv = save.inventory, n = inv.length, at = (k) => (k === n ? item : inv[k]), best = packBestOfKind(save, n + 1, at), auto = autoSalvageOn(save);
+  let victim = packVictimIn(n + 1, at, (q, i) => !best.has(i) && !(auto && smithWork(q)) && (i === n ? !fresh && !keep && !keepMarked(item) : (!fresh || !isBrawlerGear(q)) && !(q?.refined === true && !refinedAtDrop(q)) /* refinement: Divine Viscera went into it; only salvaged by hand */ && !keepMarked(q) /* auto-salvage: a kept piece */));
+  // None of those: as before (release 545's fallback), the least-kept lower copy of any piece not marked Keep makes room, so the pack
+  // keeps its size; only when every piece is a best piece or marked Keep does it hold one more (as the Orrery's re-gift).
+  if (victim < 0) victim = packVictimIn(n + 1, at, (q, i) => !best.has(i) && (i === n ? !keep && !keepMarked(item) : !keepMarked(q)));
+  if (victim < 0) { save.inventory.push(item); return { stored: true, salvaged: null, over: true }; }
+  const weakest = victim;
   if (victim === n) { // release 545: a drop below everything you keep is salvaged (2026-11-18: within its slot, tier then power); at the same keep the oldest goes instead
     const paid = paySalvage(save, sharedIron(autoSalvageIron(item), share)); // 2026-11-11: a full pack's salvage pays iron again (release 607 paid none); 2026-11-18: in the chosen yield
     save.glyphDust = (save.glyphDust || 0) + salvageDust(item);
@@ -1806,11 +1833,11 @@ function storeInPack(save, item, keep = false, share = 1) {
 //   Aether Orrery (a gift), or brawler gear of a kind you hold nowhere else (as the full pack's rule keeps it); a relic drop that
 //   arrived refined and was not raised since (AUTO_SALVAGE.dropRank, refinedAtDrop) is not a smith's work and is judged as any drop;
 // - "relic": with `relics`, a relic weapon or tool (relic-trade.ts RELIC_TRADE.relics, the Moon Phase under any name) or relic armour;
-// - "upgrade": with `upgrades`, a piece that beats something you wear (equipped, or held by a preset) of its slot and of the same
-//   name or the same property, by the spare rule's own order (SPARE_GEAR.order: power, then +N rank, then tier); a lower or equal
-//   piece is not an upgrade;
+// - "upgrade": with `upgrades`, a piece with more power than something you wear (equipped, or held by a preset) of its slot and of
+//   the same name or the same property, or than everything worn in its slot (2026-12-29: by power alone); a lower or equal piece is
+//   not an upgrade;
 // - "row": its row of the table (AUTO_SALVAGE_ROWS by name, else its slot's `other` row) says Keep.
-// The sling is never touched, except that a kept drop the full pack would have salvaged goes into it while it has room.
+// The sling is never touched (2026-12-29: nor filled; it holds only what the Wayfarer puts in it).
 const AUTO_SPECIAL_PROPS = new Set(AUTO_SALVAGE.specialProperties), RELIC_PIECE_NAMES = new Set(RELIC_TRADE.relics.map((r) => r.name));
 const AUTO_GEAR = new Set(["primary", "secondary", "armor", "charm"]);
 export const keepMarked = (q) => !!q && typeof q === "object" && q[AUTO_SALVAGE.mark] === true;
@@ -1854,19 +1881,28 @@ export function autoRelicNotice(save, q) {
   if (!isRelicPiece(q)) return null; const N = AUTO_SALVAGE.relicNotice;
   return { title: N.title, detail: `${q.name} +${Math.max(0, Number(q.upgradeRank) || 0)} · ${itemTier(q)} · ${autoRelicTail(save, q)}`, kind: N.kind };
 }
+// 2026-12-29 (Tim: "power is the only thing that matters to me"): by power alone, a +rank or a tier at equal power is no upgrade.
 export function autoSalvageUpgrade(q, worn) {
-  for (const e of worn) if (e.slot === q.slot && (e.name === q.name || (e.property != null && e.property === q.property)) && spareCompare(q, e) > 0) return true;
+  for (const e of worn) if (e.slot === q.slot && (e.name === q.name || (e.property != null && e.property === q.property)) && keepPower(q) > keepPower(e)) return true;
   return false;
 }
+// 2026-12-29 (Tim: "whatever is the highest power of the gear that I'm wearing"): a piece with more power than every piece worn in
+// its slot (equipped or held by a preset) is an upgrade of that slot, whatever its kind. A slot with nothing worn has none.
+export function autoSalvageSlotUpgrade(q, worn) {
+  let top = -1; for (const e of worn) if (e.slot === q.slot) top = Math.max(top, keepPower(e));
+  return top >= 0 && keepPower(q) > top;
+}
+// A smith's work or a one-off (AUTO_SALVAGE.special), as autoSalvageWhy reads it: never auto-salvaged, nor taken by a full pack with auto-salvage on.
+const smithWork = (q) => { for (const k of AUTO_SALVAGE.special) if (q?.[k] !== undefined && q[k] !== null && q[k] !== false && q[k] !== 0 && !(k === "refined" && refinedAtDrop(q))) return true; return false; };
 export function autoSalvageWhy(save, q, ctx = autoSalvageContext(save)) {
   if (!q || typeof q !== "object" || typeof q.name !== "string" || !AUTO_GEAR.has(q.slot)) return "gear";
   if (keepMarked(q)) return "marked";
   if (typeof q.tag === "string" && ctx.tags.has(q.tag)) return "preset";
-  for (const k of AUTO_SALVAGE.special) if (q[k] !== undefined && q[k] !== null && q[k] !== false && q[k] !== 0 && !(k === "refined" && refinedAtDrop(q))) return "special";
+  if (smithWork(q)) return "special";
   if (AUTO_SPECIAL_PROPS.has(q.property) || (isBrawlerGear(q) && !ctx.brawler.has(q.name))) return "special";
   const S = ctx.settings;
   if (S.relics && isRelicPiece(q)) return "relic";
-  if (S.upgrades && autoSalvageUpgrade(q, ctx.worn)) return "upgrade";
+  if (S.upgrades && (autoSalvageUpgrade(q, ctx.worn) || autoSalvageSlotUpgrade(q, ctx.worn))) return "upgrade";
   const row = autoSalvageRow(q); if (row && autoSalvageRowVerdict(save, row.id) === "keep") return "row";
   return null;
 }
@@ -3499,7 +3535,7 @@ export function equipInventoryItem(save, index) {
     return false;
   const prior = save.equipment[item.slot] || null;
   save.equipment[item.slot] = { ...item };
-  save.inventory.splice(index, 1);
+  save.inventory.splice(index, 1); clearUniqueFresh(save, item); // first finds: equipped, no longer new
   if (prior && !stashForOtherPreset(save, item.slot, prior)) save.inventory.push(prior); // release 541: or it stays the other preset's
   return true;
 }
@@ -15776,11 +15812,11 @@ export class Game {
   noteAutoRelic(item) { const n = autoRelicNotice(this.save, item); if (n) (this.questNotices ||= []).push(n); return n; }
   // The relic drop banner's tail for a drop auto-salvaged on arrival (relic-drops-run.ts relicDropOnKill).
   autoRelicTail(item) { return autoRelicTail(this.save, item); }
-  // The pickup's own lines: spares and auto-salvage merged, a kept piece put in the sling said once.
+  // The pickup's own lines: spares and auto-salvage merged, a first find said once.
   noteStored(r, item) {
     if (r?.spare?.length) this.noteSpare(r.spare); // SPARE_GEAR: one quiet line, merged while nothing else is said
     if (r?.auto?.length) this.noteAuto(r.auto);
-    if (r?.slung) this.glyphNotice ||= `Pack full: ${item?.name || "a piece"} you keep went to the sling.`;
+    if (r?.first) this.glyphNotice ||= `New: ${item?.name || "a relic"}, your first. Kept, and marked new in your Pack.`; // first finds (smithy.ts UNIQUE_FINDS)
   }
   // The gear an ordinary drop is for `seed` (obtainDrop's roll, and relic-drops-run.ts relicTierDropOnKill's): her level, the Deep's loot
   // bonus, immersion's levels and `bonus`, from the ordinary pool (items.ts generateItem) with the sources the journey has opened.

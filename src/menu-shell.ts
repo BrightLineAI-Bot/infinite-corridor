@@ -100,10 +100,11 @@ export function refreshHub(){
 }
 // ---------------------------------------------------------------- menus phase 7: the finishing pass (Tim, 2026-12-17)
 // A "new" dot: on a tab or a row, a small gold dot after its label (span.new-dot); on a hub tile, its class (has-new).
-export function newMark(el,on,cls=null){
+// `dot`: an extra class for the dot (first finds: "unique-new", orange; smithy.ts UNIQUE_FINDS).
+export function newMark(el,on,cls=null,dot=null){
   if(!el)return el;if(cls){el.classList.toggle(cls,!!on);return el}
   const had=el.querySelector(":scope > .new-dot");if(!on){had?.remove();return el}
-  if(!had){const d=document.createElement("span");d.className="new-dot";d.setAttribute("role","img");d.setAttribute("aria-label","new");el.append(d)}
+  if(!had){const d=document.createElement("span");d.className=dot?`new-dot ${dot}`:"new-dot";d.setAttribute("role","img");d.setAttribute("aria-label",dot?"new find":"new");el.append(d)}
   return el;
 }
 // Marks a kind as seen as its tab is shown (atlas-view.ts markMenuSeen) and saves soon when that changed the record.
