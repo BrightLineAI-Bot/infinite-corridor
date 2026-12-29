@@ -1033,6 +1033,14 @@ export const ROUND_KINDS = Object.freeze({
     rime: Object.freeze({ slow: Object.freeze({ factor: .75, ms: 1500 }), freeze: Object.freeze({ ms: 400, factor: .02, cooldownMs: 4000 }) }) }),
   leafcut: Object.freeze({ id: "leafcut", name: "Leafcut Rounds", glyph: "❦", damage: 1, leafcut: Object.freeze({ arc: Object.freeze({ share: .3, reach: 3 }) }) }),
   void: Object.freeze({ id: "void", name: "Void Rounds", glyph: "◌", damage: 1, void: Object.freeze({ guard: Object.freeze({ pierce: .2 }), fracture: Object.freeze({ taken: .04, max: 3, ms: 4000, bossShare: .5 }) }) }),
+  // the new world beasts (2026-12-29; boss-forge.ts applyRoundStatus):
+  //   lightspike (Lumenlynx's Lumen Fur) every hit drives a spike of light on through the foe: `share` of what it took to the first `foes`
+  //              others within `length` tiles behind it along the shot and `half` either side (plain blows: they never spike again), and
+  //              a `stagger` s on the foe struck (never a boss).
+  //   conduit    (the Joka's Forge-Iron) every hit arcs `share` of what it took on to the `chain` nearest others within `reach` tiles of the
+  //              foe struck (plain blows), and sets the foe struck smouldering (`burn`, the game's burning).
+  lightspike: Object.freeze({ id: "lightspike", name: "Lightspike Rounds", glyph: "✦", damage: 1, lightspike: Object.freeze({ share: .35, foes: 2, length: 2.2, half: .6, stagger: .15 }) }),
+  conduit: Object.freeze({ id: "conduit", name: "Conduit Rounds", glyph: "↯", damage: 1, conduit: Object.freeze({ share: .25, chain: 2, reach: 3.5, burn: Object.freeze({ ms: 1500, share: .15 }) }) }),
 });
 export const ROUND_KIND_IDS = Object.freeze(Object.keys(ROUND_KINDS));
 export const ROUND_DAMAGE_MAX = 1.15; // the guardrail: a special round never deals more than this (under an empowered round's 1.5)

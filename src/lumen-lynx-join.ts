@@ -6,7 +6,7 @@
 // fight; no Math.random), only from its Aperture tier, never while one is already here, and only while the area holds fewer than
 // `maxKin` kin joiners (a kin's fight) or `maxOutrider` (a Stalker or Questing Beast fight). It comes in from off screen with a message, a
 // shake and its arrival roar (`kinArriving`: it starts nothing for that long). It is tuned as its roaming beast is, at `hpShare` of its
-// health, with no hunt, bounty or Echo (`noRewards`: the hunt pays once, by the beast's own hunt). When its prey is gone it gives up after
+// health, with no hunt, bounty or Echo (`noRewards`; felled, game.ts kinJoinerReward pays it as its own hunt's fall would, once a body: its Echo once, its material, half the bounty). When its prey is gone it gives up after
 // `linger` s and streaks off, fading over `fade` s. Kept by the area's snapshot while it lives (lynxRestore: exact resume); the fights
 // it came to are save.lynxJoined (prey ids, the newest `keep`; additive at schema 14, written only once it has come). Overworld only, never
 // in a town, an arena or a far domain. Nothing allocated per frame: the fight record is reused.

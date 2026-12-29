@@ -58,10 +58,25 @@ export const BOSS_MATERIALS = Object.freeze({
   // a later cosmetics pass adds its recipe to BOSS_SKIN_RECIPES); it waits in save.materials for one
   sidelongSinew: Object.freeze({ boss: 'sidelong', name: 'Sidelong Sinew', word: 'sidelong sinew', every: 1, first: 1, pending: true,
     text: 'A Sidelong Sinew: a long grey cord from one of its arms, still drawing tight when you are not looking at it.' }),
+  // The three new world beasts (Tim, 2026-12-29: "all these bosses get cosmetic rewards... at the boss forge"): each leaves its material on
+  // every kill, the first too, and so does one she fells when it came into another fight (`joiner`, game.ts kinJoinerReward). The Boss
+  // Forge works them (boss-forge.ts FORGE_RECIPES: each beast's armour, trophy and round or coating; the Lynx Engine from all four cats').
+  gnashQuill: Object.freeze({ boss: 'gnashmane', name: 'Gnash Quill', forge: true, word: 'gnash quill', every: 1, first: 1,
+    text: 'A Gnash Quill: a bone-white spine from its red mane, barbed at the tip and still faintly sour with rot.' }),
+  jokaIron: Object.freeze({ boss: 'kaiju', name: 'Joka Forge-Iron', forge: true, word: 'joka forge-iron', every: 1, first: 1,
+    text: 'Joka Forge-Iron: a hammered splinter from one of its shoulder spears, still warm at the root where it met the hide.' }),
+  lumenFur: Object.freeze({ boss: 'lumenLynx', name: 'Lumen Fur', forge: true, word: 'lumen fur', every: 1, first: 1,
+    text: 'Lumen Fur: a tuft of violet fur that glows faintly in your hand, and brighter when you move.' }),
+  // The Stalker and the Questing Beast (2026-12-29, for the Lynx Engine): theirs on every kill as well (each had none in the forge's list).
+  stalkerSilver: Object.freeze({ boss: 'stalker', name: 'Stalker Silver', forge: true, word: 'stalker silver', every: 1, first: 1,
+    text: 'Stalker Silver: a curl of its silver pelt, cold as a coin, that will not keep one shape in your hand.' }),
+  questingHorn: Object.freeze({ boss: 'questingBeast', name: 'Questing Horn', forge: true, word: 'questing horn', every: 1, first: 1,
+    text: 'A Questing Horn: a chip of its horn, ringed like a tree, humming when you face the way it ran.' }),
 });
-const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['wallwright', (e) => !!e?.wallwright || isWall(e)], ['kitefather', (e) => !!e?.kitefather || isKite(e)], ['gnomon', isGnomon], ['lodestarKeel', isKeel], ['errata', isErrata], ['stormwheel', isStormwheel], ['sidelong', isSidelong]]);
+const BOSS_OF = Object.freeze([['unfolder', isUnfolder], ['belfry', isBelfry], ['hoopwarden', (e) => !!e?.hoopwarden || isHoop(e)], ['wallwright', (e) => !!e?.wallwright || isWall(e)], ['kitefather', (e) => !!e?.kitefather || isKite(e)], ['gnomon', isGnomon], ['lodestarKeel', isKeel], ['errata', isErrata], ['stormwheel', isStormwheel], ['sidelong', isSidelong],
+  ['gnashmane', (e) => e?.kind === 'gnashmane'], ['kaiju', (e) => e?.kind === 'kaiju'], ['lumenLynx', (e) => e?.kind === 'lumenLynx'], ['stalker', (e) => !!e?.stalker && !e.stalkerOf], ['questingBeast', (e) => !!e?.questingBeast]]); // the new beasts by kind (a joiner too), the Stalker and the Questing Beast by their own marks
 const MATERIAL_OF = Object.freeze(Object.fromEntries(Object.entries(BOSS_MATERIALS).map(([k, m]) => [m.boss, k])));
-const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', wallwright: 'THE WALLWRIGHT IS LEVELLED', kitefather: 'THE KITEFATHER IS GROUNDED', gnomon: 'THE GNOMON\'S SUN GOES OUT', lodestarKeel: 'THE LODESTAR KEEL COMES TO REST', errata: 'THE ERRATA IS STRUCK OUT', stormwheel: 'THE HAILHEART SHATTERS', sidelong: 'THE SIDELONG IS CAUGHT AT LAST' });
+const TITLES = Object.freeze({ unfolder: 'THE UNFOLDER LIES OPEN', belfry: 'THE BELFRY FALLS SILENT', hoopwarden: 'THE HOOPWARDEN IS BROKEN', wallwright: 'THE WALLWRIGHT IS LEVELLED', kitefather: 'THE KITEFATHER IS GROUNDED', gnomon: 'THE GNOMON\'S SUN GOES OUT', lodestarKeel: 'THE LODESTAR KEEL COMES TO REST', errata: 'THE ERRATA IS STRUCK OUT', stormwheel: 'THE HAILHEART SHATTERS', sidelong: 'THE SIDELONG IS CAUGHT AT LAST', gnashmane: 'GNASHMANE FALLS', kaiju: 'THE JOKA FALLS', lumenLynx: 'LUMENLYNX GOES DARK', stalker: 'THE STALKER LEAVES ITS SILVER', questingBeast: 'THE QUESTING BEAST\'S HORN' });
 
 // The recipes: the boss's own material (`boss`) and the common ones beside it, by save.materials key.
 export const GLASS_RECIPE = Object.freeze({ gnomonGlass: 5, lumenDust: 4 }); // five kills a skin, as the armour skins
@@ -84,15 +99,16 @@ const have = (save, k) => Math.max(0, Math.floor(Number(save?.materials?.[k]) ||
 export function bossOf(e) { for (const [id, is] of BOSS_OF) if (is(e)) return id; return ''; }
 // A boss felled (game.ts defeatEnemy, after its own hook; `first`: the world beast pool's first spoils, game.ts takeFirstSpoils).
 // Adds its material to save.materials and returns { material, count, title, detail } for the notice, or null (not one of these
-// bosses, no rewards, a summon, already paid, or nothing to leave).
-export function bossMaterialDrop(save, e, first = false) {
-  const boss = bossOf(e); if (!boss || !save || e.noRewards || e.summonedBy || e.bossMatPaid) return null;
+// bosses, no rewards, a summon, already paid, or nothing to leave). `joiner`: a kin joiner she felled (game.ts kinJoinerReward), which
+// pays as its own hunt's fall would though it carries `noRewards` (its marker for every other reward); only one of the kin.
+export function bossMaterialDrop(save, e, first = false, joiner = false) {
+  const boss = bossOf(e); if (!boss || !save || (e.noRewards && !(joiner && e.kinJoinOf)) || e.summonedBy || e.bossMatPaid) return null;
   const k = MATERIAL_OF[boss], M = BOSS_MATERIALS[k], n = first ? M.first : M.every; if (!(n > 0)) return null;
   e.bossMatPaid = true; const m = (save.materials ||= {}); m[k] = have(save, k) + n;
   return { material: k, count: n, title: TITLES[boss], detail: `${n === 1 ? M.text : `${n} ${M.word}s.`} You have ${m[k]} (${craftHint(k)})` };
 }
 const craftHint = (k) => { const id = Object.keys(BOSS_SKIN_RECIPES).find((r) => BOSS_SKIN_RECIPES[r][k]); const s = id ? cosmetic(id) : null; if (s) return `${BOSS_SKIN_RECIPES[id][k]} make the ${s.name}: Pack → Wardrobe, ${cosmeticType(s.type)?.slot === 'primary' ? 'Weapons' : 'Armour'}`;
-  const hid = Object.keys(BOSS_HELMET_RECIPES).find((r) => BOSS_HELMET_RECIPES[r][k]), h = hid ? cosmetic(hid) : null; return h ? `${BOSS_HELMET_RECIPES[hid][k]} make the ${h.name}: Pack → Wardrobe, Head` : 'a crafting material'; };
+  const hid = Object.keys(BOSS_HELMET_RECIPES).find((r) => BOSS_HELMET_RECIPES[r][k]), h = hid ? cosmetic(hid) : null; return h ? `${BOSS_HELMET_RECIPES[hid][k]} make the ${h.name}: Pack → Wardrobe, Head` : BOSS_MATERIALS[k]?.forge ? 'Sela works it at the Boss Forge' : 'a crafting material'; };
 
 // What a recipe needs, as words ("5 net fragment, 12 cinder iron, 6 lumen dust"), and what is still missing.
 export const recipeText = (id) => Object.entries(BOSS_SKIN_RECIPES[id] || {}).map(([k, n]) => `${n} ${wordOf(k)}`).join(', ');

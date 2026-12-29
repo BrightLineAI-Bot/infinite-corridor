@@ -47,7 +47,10 @@ export const PERSISTENT_MOUNT_IDS = ["triceratops"];
 // room, as the Triceratops (INDOOR_MOUNT_IDS, 2026-12-29); drawn by forge-mounts-render.ts (Standard View) and forge-mounts-view.ts (Close View).
 MOUNT_BEASTS.hodback = { name: "The Hodback", pen: 2, scale: 1.12, seat: .78, saddle: "hod", speed: 1.45, jump: 1.25, forged: true };
 MOUNT_BEASTS.littleKeel = { name: "The Little Keel", pen: 2, scale: 1, seat: .82, saddle: "keel", speed: 1.4, jump: 1.35, forged: true };
-export const FORGED_MOUNT_IDS = Object.freeze(["hodback", "littleKeel"]);
+// The Lynx Engine (2026-12-29; Tim: "a mechanical quadruped... a robot lynx type thing that you can ride"): a lean clockwork cat from the
+// four cats' parts, her feet down in its armoured cradle; the quickest of the three forged mounts and still at the low end of the caught.
+MOUNT_BEASTS.lynxEngine = { name: "The Lynx Engine", pen: 2, scale: 1.1, seat: .74, saddle: "cradle", speed: 1.45, jump: 1.4, forged: true };
+export const FORGED_MOUNT_IDS = Object.freeze(["hodback", "littleKeel", "lynxEngine"]);
 export const forgedMount = (m) => FORGED_MOUNT_IDS.includes(m?.beast);
 // A mount kept for good: the persistent Triceratops, a forged mount, or (given the save) a caught kind Beastmaster keeps (BEASTMASTER.keep,
 // caughtKept below): never spent, never let go, outside the stable's three.
@@ -164,7 +167,7 @@ export const TRICERATOPS_INDOOR = Object.freeze({ radius: 2.25, minOpen: .85, bo
 export const INDOOR_MOUNT_IDS = Object.freeze([...PERSISTENT_MOUNT_IDS, ...FORGED_MOUNT_IDS]);
 export const indoorMount = (m) => INDOOR_MOUNT_IDS.includes(m?.beast);
 export const triceratopsVariant = (actor) => actor?.triceratopsDisposition === "silly" || actor?.variant === "silly" ? "silly" : "normal";
-export const SADDLE_NAMES = { strap: "Saddled", harness: "Harnessed", frame: "Riding frame", bowl: "Riding bowl", girth: "Girth-strapped", hod: "Hod saddle", keel: "Keel howdah" };
+export const SADDLE_NAMES = { strap: "Saddled", harness: "Harnessed", frame: "Riding frame", bowl: "Riding bowl", girth: "Girth-strapped", hod: "Hod saddle", keel: "Keel howdah", cradle: "Engine cradle" };
 // Never penned or caught (Tim, 2026-11-04; the Nanobot Knight the same day: "not rideable").
 export const MOUNT_NEVER = ["questingBeast", "psychicCrystal", "voidWalker", "lightningGiant", "nanobotKnight"];
 // `cap` mounts in the stable; a catch beyond it lets the oldest go. `seconds` / `sections`: a mount's riding life (Tim: "10–15

@@ -499,6 +499,24 @@ export const POOL_JOIN = Object.freeze({
 export const NEW_BEAST_KIN = Object.freeze(["lumenLynx", "gnashmane", "kaiju"]);
 // The two cats, the Questing Beast's outriders (Lumenlynx's join, lumen-lynx-join.ts, reads it; Gnashmane's keeps its own rule).
 export const NEW_BEAST_OUTRIDERS = Object.freeze(["lumenLynx", "gnashmane"]);
+// A kin joiner she fells (Tim, 2026-12-29: "a joiner that she kills now gives a reward"): the same credit as its own hunt's fall, once a
+// body. The kill is counted as any (bestiary-lore.ts noteCodexKill: research, Beastmaster, the Forge's kill gates); game.ts kinJoinerReward
+// adds its Echo (once, as a first fall's) and its boss material (boss-skins.ts bossMaterialDrop `joiner`); this pays `bounty` of its
+// world-beast bounty (half: the fight was another beast's hunt) and keeps the ledger. Its own hunt is untouched (no cycle, no cooldown,
+// no slain count): it was never on it. The ledger (save.worldBeasts[id].kinPaid, the last `ledger` joiner ids, and `kinSlain`, a count;
+// additive, written only once one falls, normalised in ensureWorldBeasts) and the body's own `kinPaid` mean a body is never paid twice,
+// whatever reload or rejoin follows.
+export const KIN_REWARD = Object.freeze({ bounty: .5, ledger: 8 });
+export function kinJoinerSpoils(save, e) {
+  const id = e?.kind; if (!save || !e?.kinJoinOf || !NEW_BEAST_KIN.includes(id) || !WORLD_BEASTS[id] || e.summonedBy || e.illusion || e.caught || e.kinPaid) return null;
+  ensureWorldBeasts(save, false); const q = save.worldBeasts[id], key = String(e.id || ""); if (!q || !key) return null;
+  if (Array.isArray(q.kinPaid) && q.kinPaid.includes(key)) { e.kinPaid = true; return null; }
+  e.kinPaid = true; const paid = Array.isArray(q.kinPaid) ? q.kinPaid : (q.kinPaid = []); paid.push(key); while (paid.length > KIN_REWARD.ledger) paid.shift();
+  q.kinSlain = Math.max(0, Math.floor(Number(q.kinSlain) || 0)) + 1;
+  const B = WORLD_BEASTS[id], marks = Math.max(0, Math.round((B.rewardMarks + B.rewardPerLevel * (Number(save.level) || 1)) * KIN_REWARD.bounty));
+  save.currency = (Number(save.currency) || 0) + marks;
+  return { id, name: B.name, marks };
+}
 export const POOL_JOIN_IDS = Object.freeze(Object.keys(POOL_JOIN));
 export function poolJoinRoll(save, id, rx, ry) { return (hashSeed(`${save.seed}:world-beast:pool-join:v${POOL_JOIN[id].ground.version}:${id}:${poolCycle(save)}:${rx}:${ry}`) % POOL.resolution) / POOL.resolution; }
 // Its weight at section (rx, ry): `home` on or near its home ground, else `elsewhere`. Pure.
@@ -990,6 +1008,8 @@ export function ensureWorldBeasts(save, normalizeScarHistory = true) {
     if (a && foughtUnengaged(a)) a.engagedAt = Math.max(0, Number(save.playSeconds) || 0); // unstuck (2026-12-26): a hunt fought before its window began starts it now
     all[id] = { ...q, cycle: Math.max(0, Math.floor(Number(q.cycle) || 0)), cooldown: Math.max(0, Math.floor(Number(q.cooldown) || 0)), active: a, slain: Math.max(0, Math.floor(Number(q.slain) || 0)), escaped: Math.max(0, Math.floor(Number(q.escaped) || 0)), ...(q.spoils === true ? { spoils: true } : {}) }; // spoils (release 263): its first-kill Sigil and Echo were given
     if (all[id].spoils !== true) delete all[id].spoils; // release 736 (review S7): the entry keeps fields from a newer release
+    { const r = all[id]; if (r.kinPaid !== undefined) { const k = Array.isArray(r.kinPaid) ? r.kinPaid.filter((v) => typeof v === "string" && v.length > 0 && v.length <= 160).slice(-KIN_REWARD.ledger) : []; if (k.length) r.kinPaid = k; else delete r.kinPaid; }
+      if (r.kinSlain !== undefined) { const n = Math.max(0, Math.floor(Number(r.kinSlain) || 0)); if (n) r.kinSlain = n; else delete r.kinSlain; } } // the kin joiners she felled (kinJoinerSpoils): written only once one is
     { const c = q.woundsCarry, f = Number(c?.share), u = Number(c?.until); if (c !== undefined) { if (f > 0 && f < 1 && Number.isFinite(u)) all[id].woundsCarry = { share: f, until: u }; else delete all[id].woundsCarry; } } // kept wounds (2026-11-30): a claim's carried wounds
   }
   save.worldBeasts = all; ensureBeastGap(save); ensureBeastRotation(save); // the rotation (POOL version 2)
