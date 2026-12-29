@@ -50,7 +50,7 @@ test('POOL version 4 (pinned) claims byte-identically to origin/main 254ae30015 
   const s = opened('GN-POOL'); let home = 0, homeSec = 0, away = 0, awaySec = 0, claims = 0;
   for (let i = 0; i < 16000; i++) { const x = 20 + (i % 400), y = -20 + Math.floor(i / 400);
     const a = poolClaim(s, x, y, () => true, undefined, 5), was = poolClaim(s, x, y, () => true, undefined, 4); assert.equal(!!a, !!was, `${x},${y}`);
-    assert.notEqual(was, 'gnashmane', 'never below version 5'); if (!a) continue; claims++; if (a !== 'gnashmane') assert.equal(a, was);
+    assert.notEqual(was, 'gnashmane', 'never below version 5'); if (!a) continue; claims++; if (!NEW_BEAST_KIN.includes(a)) assert.equal(a, was); /* the new kin of version 5 take sections by their own rolls (Lumenlynx too, 2026-12-29) */
     const h = poolJoinHome(s, 'gnashmane', x, y); if (h) homeSec++; else awaySec++; if (a === 'gnashmane') { if (h) home++; else away++; } }
   assert.ok(home > 3 && away > 3, `met at home ${home} and elsewhere ${away}`); assert.ok(home / homeSec > 2 * away / awaySec, 'more often at home');
   for (const v of [3, 4]) { const m = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), beastRotation: { v, sections: 40, lastMet: { voidWalker: 30 } } }); assert.equal(m.beastRotation.v, 5); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 30 }); assert.ok(m.worldBeasts.gnashmane && m.worldBeasts.gnashmane.active === null); }
