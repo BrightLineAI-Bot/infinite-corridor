@@ -4,7 +4,7 @@
 // View reads are unchanged.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SUN_ART, SUN_POSES, SUN_LOOK, SUN_MANE, SUN_FACE, SUN_DETAIL, SUN_JAW, SUN_FRAME, drawSunTitan } from '../src/sun-titan-render.ts';
+import { SUN_ART, SUN_POSES, SUN_LOOK, SUN_MANE, SUN_FACE, SUN_DETAIL, SUN_FRAME, drawSunTitan } from '../src/sun-titan-render.ts';
 import { sunPools } from '../src/sun-titan.ts';
 
 // A recording 2D context: counts canvas calls and gradients, flags non-finite numbers and any colour stop that is not a string.
@@ -18,10 +18,9 @@ function recorder() {
 const titan = (extra = {}) => { const e = { id: 7, kind: 'sunTitan', x: 10, y: 10, scale: 1.89, facingX: 1, hp: 100, maxHp: 100, sunHeading: { x: 1, y: 0 }, sunGlow: .5, ...extra }; sunPools(e); return e; };
 const deepFrozen = (o) => { if (o && typeof o === 'object') { assert.ok(Object.isFrozen(o)); for (const v of Object.values(o)) deepFrozen(v); } };
 
-test('the look is data: frozen tables, finite numbers, jaw poses that exist, a ramp for every face and mane layer', () => {
-  for (const t of [SUN_LOOK, SUN_MANE, SUN_FACE, SUN_DETAIL, SUN_JAW]) deepFrozen(t);
-  for (const k of Object.keys(SUN_JAW)) { assert.ok(k in SUN_POSES, k); assert.ok(SUN_JAW[k] >= 0 && SUN_JAW[k] <= 1, k); }
-  assert.equal(SUN_LOOK.hide.length, 5); assert.equal(SUN_LOOK.face.length, SUN_LOOK.faceAt.length); assert.equal(SUN_LOOK.dead.length, SUN_LOOK.face.length);
+test('the look is data: frozen tables, finite numbers, a ramp for the glare and every mane layer', () => {
+  for (const t of [SUN_LOOK, SUN_MANE, SUN_FACE, SUN_DETAIL]) deepFrozen(t);
+  assert.equal(SUN_LOOK.hide.length, 5); assert.equal(SUN_LOOK.glare.length, SUN_LOOK.glareAt.length); assert.equal(SUN_LOOK.dead.length, SUN_LOOK.glare.length);
   for (const k of ['maneBack', 'maneMid', 'maneFront', 'deadMane']) assert.equal(SUN_LOOK[k].length, 3, k);
   for (const v of [...SUN_FACE.skull, ...SUN_FACE.jaw, ...SUN_MANE.mass, ...SUN_MANE.len]) assert.ok(Number.isFinite(v));
   assert.equal(SUN_FACE.skull.length % 2, 0); assert.equal(SUN_FACE.jaw.length % 2, 0); assert.equal(SUN_MANE.mass.length % 2, 0);
@@ -63,11 +62,22 @@ test('drawing is presentation only: it never writes to the creature, and the pos
     ['#eab53a', '#f8d36e', '#c9861f', '#fbe3a2', '#c4261c', '#8e1410', '#fffdf0', '#ffe680', '#ffcf3a', '#e8401c', '#ffb02e', '#ff7a1c', '#3b1606']);
 });
 
-test('its face: a jaw that opens in the striking poses, shut at rest; the breath pours from in front of its head', () => {
-  assert.equal(SUN_JAW.rest, undefined); assert.ok(SUN_JAW.bite >= .9 && SUN_JAW.breath >= .9); assert.ok(SUN_JAW.biteWind < SUN_JAW.bite);
+test('its face is too bright to see (Tim, 2026-12-29): a lion-head shape of light, no features, no mouth even as it strikes; the breath pours from in front of its head', () => {
+  for (const k of ['eye', 'socket', 'nose', 'lip', 'snarl', 'fangUp', 'fangLow', 'hinge', 'open', 'brow']) assert.equal(k in SUN_FACE, false, k);
+  // the head draws the same whatever the pose asks of its jaw: only its pose's place and the glow change it, never a mouth
+  const head = (pose) => { const r = recorder(); drawSunTitan(r.ctx, titan({ sunPose: pose, sunGlow: .5 }), 32, 0, 0, 0, { reduceMotion: true }); return r.calls; };
+  assert.equal(head('orbsWind'), head('orbs'), 'no jaw or teeth drawn as it roars'); assert.equal(head('eruptWind'), head('rest'), 'nor as it calls the eruptions');
   // the flame stream's first billows sit ahead of the head on the side it faces
   for (const facingX of [1, -1]) { const arcs = []; const ctx = new Proxy({}, { get: (_, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'arc' ? (x, y, rr) => arcs.push(x) : () => {}, set: () => true });
     const e = titan({ sunPose: 'breath', facingX, sunHeading: { x: facingX, y: 0 } }), s = 32, u = s * .8, gx = (e.x + .5) * s, headX = gx + facingX * SUN_FRAME.lion.head[0] * u;
     drawSunTitan(ctx, e, s, 0, 0, 0, { reduceMotion: true }); assert.ok(arcs.length > 0);
     assert.ok(arcs.some((x) => (x - headX) * facingX > .3 * u), 'billows ahead of the head'); }
+});
+
+test('Close View matches (Tim, 2026-12-29): a heavier body within the beast budget at every tier, a head of light, a flame mane, the tail rooted in the haunch', async () => {
+  const { sunMesh, SUN_CV_LOOK } = await import('../src/close-view-beast-sun.ts'); const { BEAST_SLOT } = await import('../src/close-view-beast-rig.ts');
+  deepFrozen(SUN_CV_LOOK.muscle); deepFrozen(SUN_CV_LOOK.tail);
+  for (const tier of ['full', 'balanced', 'low']) { const m = sunMesh(tier); assert.ok(m.triangles <= BEAST_SLOT.triangles[tier], `${tier} ${m.triangles}`);
+    let orb = 0, flare = 0; for (let i = 1; i < m.skin.length; i += 4) { if (m.skin[i] === 1) orb++; else if (m.skin[i] === 2) flare++; } assert.ok(orb > 20 && flare > orb, `${tier}: head ${orb}, mane ${flare}`); }
+  assert.equal(SUN_CV_LOOK.tail[0][3], 'pelvis', 'the tail grows out of the haunch'); assert.ok(SUN_CV_LOOK.tail[0][2] > SUN_CV_LOOK.tail[3][2] * 2, 'a thick root tapering away');
 });

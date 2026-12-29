@@ -1,13 +1,15 @@
-// The Sun Titan in Close View (Tim, 2026-12-06): the same lion as its standard-view art (sun-titan-render.ts) as a solid skinned body on the
-// shared beast rig (close-view-beast-rig.ts). One continuous golden hide lofted from the rump to the neck (a deep chest, a tucked waist, a
-// round haunch), long lion legs on the shared animal-leg solver, a long tail ending in a tuft of flame, and in place of a head the solar orb:
-// a white-hot sphere (its own emissive channel, brighter as it charges) ringed by a corona of flares that is its mane (a second channel,
-// on its own bone so the corona swells as it charges). No face. Void-touched it takes a second mesh, the gold shaded black. It follows the
+// The Sun Titan in Close View (Tim, 2026-12-06; reworked 2026-12-29 to the Standard View's body): the same lion as its standard-view art
+// (sun-titan-render.ts) as a solid skinned body on the shared beast rig (close-view-beast-rig.ts). One continuous golden hide lofted from the
+// rump to the neck (a deep chest under heavy shoulders, a tucked waist, a round haunch) in the Standard View's ramp, muscle proud of it on
+// the bones that move it, heavy lion legs on the shared animal-leg solver, a tail grown out of the haunch in one taper to its tuft of
+// flame, and for a head a lion's head shape made wholly of light (the orb channel, brighter as it charges: "the face of God", no eyes,
+// nose or mouth), ringed by a mane of flame (the flare channel, on its own bone so it swells as it charges) round the face, back over the
+// head and down the neck over the shoulders. Void-touched it takes a second mesh, the gold shaded black. It follows the
 // pose contract the standard view reads (e.sunPose, sunAir, sunTail, sunGlow, sunComet) through the standard view's own pose table
 // (SUN_POSES), crossfading with the shared blendActs; nothing here reads attack timing or changes the game. Its lionesses have a small body
 // of their own in the minion allowance (an ember for a head, the void on them always). Its suns, fang marks, crescents, flames, eruptions,
 // the dark and the Nova Lion's flame stand up as cards (drawSunCloseFx). No per-frame closures or allocation: scratch at module scope.
-import { SUN_ART, SUN_POSES } from "./sun-titan-render.ts";
+import { SUN_ART, SUN_POSES, SUN_LOOK } from "./sun-titan-render.ts";
 import { SUN, SUN_ECHO, sunHeading, sunDarkLevel } from "./sun-titan.ts";
 import {
   blendActs, ACT_BLEND, defineSkeleton, solveTwoBone, aimWorld, createPose, resetPose, setEuler, setOffset, resolveBone, boneLocalToWorld, writeSkin, poseAnimalLeg,
@@ -23,8 +25,8 @@ export const SUN_RIG = Object.freeze({
   blendMs: 140, deathMs: 2600, hitMs: 300, landMs: 480,
   breathe: Object.freeze({ rate: 1.4, chest: .012 }),
   seg: Object.freeze({ hide: Object.freeze({ full: 22, balanced: 14, low: 8 }), leg: Object.freeze({ full: 10, balanced: 8, low: 5 }) }),
-  flares: Object.freeze({ full: 40, balanced: 22, low: 9 }), orb: .23, reach: .27,
-  emit: Object.freeze({ orb: .7, orbCharge: .8, flare: .35, flareCharge: .45 }), // the glow of the orb and of its corona, at rest and fully charged (sunGlow 1)
+  flares: Object.freeze({ full: 54, balanced: 30, low: 12 }), orb: .23, reach: .27,
+  emit: Object.freeze({ orb: .9, orbCharge: .8, flare: .6, flareCharge: .5 }), // the glow of the orb and of its corona, at rest and fully charged (sunGlow 1)
   // its lionesses (the minion allowance)
   lioness: Object.freeze({ closeViewScale: 1.15 }),
 });
@@ -37,10 +39,11 @@ const POSE_VEC = Object.freeze(Object.fromEntries(Object.entries(SUN_POSES).map(
 const SPINE_AT = { pelvis: [-.38, .7], spine: [-.05, .72], chest: [.28, .7], neck: [.5, .86], head: [.66, 1.08],
   tail1: [-.62, .72], tail2: [-.84, .62], tail3: [-1.02, .5], tail4: [-1.18, .44], tail5: [-1.32, .5], tuft: [-1.4, .58] };
 // The hide's sections, rump to the neck's top: [f, u (centre), half width, half height, bone a, bone b, weight on b].
+// (2026-12-29, the Standard View's heavy lion: a deep chest under heavy shoulders, a tucked waist, a round haunch, a thick neck.)
 const HIDE = [
-  [-.66, .74, 0, 0, 'pelvis'], [-.64, .74, .1, .12, 'pelvis'], [-.58, .73, .18, .2, 'pelvis'], [-.47, .72, .21, .23, 'pelvis'], [-.34, .73, .2, .2, 'pelvis', 'spine', .4],
-  [-.2, .76, .17, .16, 'spine', 'pelvis', .3], [-.06, .77, .175, .17, 'spine'], [.08, .76, .2, .22, 'spine', 'chest', .5], [.2, .74, .23, .29, 'chest'], [.32, .76, .23, .3, 'chest'],
-  [.42, .83, .19, .24, 'chest', 'neck', .5], [.5, .91, .15, .17, 'neck'], [.57, .99, .11, .12, 'neck', 'head', .4], [.62, 1.04, .07, .07, 'head'], [.64, 1.06, 0, 0, 'head'],
+  [-.7, .77, 0, 0, 'pelvis'], [-.68, .77, .13, .15, 'pelvis'], [-.62, .76, .22, .24, 'pelvis'], [-.5, .75, .26, .28, 'pelvis'], [-.36, .75, .23, .24, 'pelvis', 'spine', .4],
+  [-.22, .76, .2, .2, 'spine', 'pelvis', .3], [-.08, .76, .21, .22, 'spine'], [.06, .75, .25, .29, 'spine', 'chest', .5], [.18, .73, .28, .35, 'chest'], [.3, .75, .28, .36, 'chest'],
+  [.4, .81, .25, .31, 'chest', 'neck', .5], [.49, .89, .21, .23, 'neck'], [.56, .97, .17, .17, 'neck', 'head', .4], [.61, 1.03, .12, .11, 'head'], [.63, 1.06, 0, 0, 'head'],
 ];
 const BONES = (() => {
   const W = {}, out = [], add = (name, parent, w) => { W[name] = w; const p = parent ? W[parent] : [0, 0, 0]; out.push({ name, parent, at: [w[0] - p[0], w[1] - p[1], w[2] - p[2]] }); };
@@ -74,44 +77,70 @@ const A = SUN_ART;
 const lerpHex = (a, b, t) => { t = Math.max(0, Math.min(1, t)); const ch = (sh) => Math.round(((a >> sh) & 255) + ((((b >> sh) & 255) - ((a >> sh) & 255)) * t)); return (ch(16) << 16) | (ch(8) << 8) | ch(0); };
 const at = (bone, p) => { const i = BI[bone] * 3, w = SUN_SKELETON.bindWorld; return [p[0] - w[i], p[1] - w[i + 1], p[2] - w[i + 2]]; };
 const C0 = { gold: hex(A.gold), light: hex(A.goldLight), deep: hex(A.goldDeep), belly: hex(A.belly), red: hex(A.red), redDeep: hex(A.redDeep), core: hex(A.core), orb: hex(A.orb), cg: hex(A.coronaGold), cr: hex(A.coronaRed), flame: hex(A.flame), ember: hex(A.ember), outline: hex(A.outline), ink: 0x120818 };
+// The look (Tim, 2026-12-29: the Standard View's body in Close View): one continuous skinned hide in the Standard View's ramp (SUN_LOOK.hide),
+// muscle proud of it on the bones that move it (the shoulder blades, the upper arms and forearms, the chest, the glutes, the thighs and
+// the gaskins, the neck's cords), heavy legs on big paws; the head a lion's head shape made wholly of light (the orb channel: no eyes,
+// no nose, no mouth), ringed by a mane of flame (the flare channel) that wraps the head, runs down the neck over the shoulders and swells
+// as it charges; the tail grown out of the haunch in one taper to its burning tuft.
+const frz = (a) => Object.freeze(a.map((x) => Array.isArray(x) ? frz(x) : x));
+export const SUN_CV_LOOK = Object.freeze({
+  hide: frz(SUN_LOOK.hide.map(hex)), belly: hex("#f6d79a"),
+  // muscle: [bone, model point f r u (r mirrored), radius f r u, F, U]
+  muscle: frz([
+    ['chest', [.3, .2, .9], [.2, .07, .15], [.5, 0, -.86], [.86, 0, .5]], ['chest', [.47, .1, .52], [.13, .1, .14], [.3, 0, -1], [1, 0, .3]],
+    ['arm', [.27, .2, .5], [.17, .09, .12], [.2, 0, -1], [1, 0, .2]], ['fore', [.32, .16, .24], [.12, .065, .075], [0, 0, -1], [1, 0, 0]],
+    ['pelvis', [-.55, .18, .88], [.22, .08, .16], [1, 0, -.3], [.3, 0, 1]], ['thigh', [-.37, .21, .54], [.2, .1, .15], [-.3, 0, -1], [1, 0, -.3]],
+    ['shin', [-.47, .16, .3], [.11, .06, .07], [.35, 0, -1], [1, 0, .35]], ['neck', [.48, .13, .93], [.16, .06, .09], [.8, 0, .6], [-.6, 0, .8]],
+  ]),
+  head: Object.freeze([[.56, 1.1, .12, .14], [.64, 1.13, .145, .15], [.72, 1.13, .135, .13], [.79, 1.1, .105, .1], [.86, 1.065, .085, .08], [.91, 1.045, .062, .058], [.94, 1.035, 0, 0]]),
+  chin: Object.freeze([.8, 1.0, .09, .06, .045]),
+  tail: frz([[-.5, .8, .11, 'pelvis', 'tail1', .2], [-.62, .74, .08, 'tail1'], [-.84, .63, .058, 'tail2'], [-1.02, .51, .047, 'tail3'], [-1.18, .45, .041, 'tail4'], [-1.32, .5, .036, 'tail5'], [-1.38, .56, .028, 'tuft'], [-1.41, .59, 0, 'tuft']]),
+  maneLen: Object.freeze([.28, .5]), maneBack: Object.freeze([-.12, 0, .02]), neckMane: Object.freeze({ full: 22, balanced: 12, low: 5 }), ruff: Object.freeze({ full: 16, balanced: 11, low: 6 }),
+});
+const CL = SUN_CV_LOOK;
 function buildMesh(tier, voided) {
-  const C = C0, B = meshBuilder(SUN_SKELETON, TIER_DETAIL[tier]), low = tier === 'low', full = tier === 'full', vk = voided ? .78 : 0;
+  const C = C0, B = meshBuilder(SUN_SKELETON, TIER_DETAIL[tier]), low = tier === 'low', full = tier === 'full', vk = voided ? .78 : 0, H = CL.hide;
   const shade = (c, k = 1) => vk ? lerpHex(c, C.ink, vk * k) : c;
-  // the hide: gold, a pale belly, a red line down the spine; void-touched, black shading from the top down
-  const tone = (i, k, st) => { const f = HIDE[i][0]; let c = C.gold;
-    if (st > .55) c = lerpHex(c, C.deep, .35); if (st > .9 && f > -.55 && f < .45) c = C.red;
-    c = lerpHex(c, C.belly, smooth(clamp01((-.1 - st) / .6)));
-    if (!low && st > .2 && st < .7 && ((i + k) % 5 === 0) && f > -.3 && f < .2) c = lerpHex(c, C.red, .45); // flame marks on the flank
-    { const sh = Math.exp(-((f - .26) ** 2) / .012), hu = Math.exp(-((f + .48) ** 2) / .012), side = 1 - Math.abs(st); // the shoulder's and haunch's muscle catch the light
-      if (st > -.4 && st < .75) c = lerpHex(c, C.light, (sh + hu) * side * .45); }
+  // the hide: the Standard View's tawny gold, darker along the back, a cream belly, its red down the spine; void-touched, black from the top
+  const tone = (i, k, st) => { const f = HIDE[i][0]; let c = st > 0 ? lerpHex(H[1], H[2], st * .45) : lerpHex(H[1], H[2], -st * .3);
+    if (st < -.35) c = lerpHex(c, CL.belly, smooth(clamp01((-.35 - st) / .5)) * .8);
+    if (st > .9 && f > -.6 && f < .46) c = lerpHex(c, C.redDeep, .55);
     return shade(c, .4 + .6 * clamp01(st + .3)); };
-  B.color(C.gold).loft({ seg: G0.seg.hide[tier], sections: HIDE.map(([f, u, rx, rz, a, b, w]) => ({ at: [f, 0, u], rx, rz, bones: [a, b ?? a, w || 0] })), tone });
-  // the neck's ruff: red-gold flares down the back of the neck
-  for (let i = 0; i < (low ? 2 : full ? 6 : 4); i++) { const n = low ? 2 : full ? 6 : 4, k = i / (n - 1), f = .32 + k * .28, u = .9 + k * .18, len = .16 + .1 * k; for (const s of low ? [0] : [-1, 1]) B.bone(k < .5 ? 'chest' : 'neck').color(i % 2 ? C.cr : C.cg, E_FLARE).lathe({ at: at(k < .5 ? 'chest' : 'neck', [f, s * .06, u]), F: [-.55, s * .45, .75], rings: [[0, .055], [len * .5, .035], [len, .003]], seg: low ? 3 : 4, caps: false }); }
-  // the orb: a white-hot sphere (its own channel) backed by a molten shell set behind it (red from behind, the flare channel)
-  B.bone('head').color(C.cr, E_FLARE).ellipsoid({ at: [-.07, 0, 0], radius: [G0.orb * .95, G0.orb * .96, G0.orb * .96], rings: low ? 4 : 6, seg: low ? 7 : 11 });
-  B.color(C.core, E_ORB).ellipsoid({ at: [.03, 0, 0], radius: [G0.orb, G0.orb, G0.orb], rings: low ? 5 : full ? 9 : 7, seg: low ? 8 : full ? 14 : 11 });
-  // the corona (its mane): a sunburst of flares out of the orb in every direction but its face (a golden-angle spiral about the forward
-  // axis, from sideways to swept back), longer round the rim, alternately red, gold and flame; on its own bone so it swells as it charges
-  { const n = G0.flares[tier]; B.bone('corona');
-    for (let i = 0; i < n; i++) { const k = (i + .5) / n, f = -.08 - .8 * k * k, rr = Math.sqrt(Math.max(0, 1 - f * f)), a = i * 2.39996, d = [f, rr * Math.cos(a), rr * Math.sin(a)];
-      const rim = 1 - Math.abs(f + .1), len = G0.reach * (.55 + .6 * rim) * (.85 + .3 * ((i * 5) % 3) / 2), w = .055 + .02 * rim;
-      B.color(i % 3 === 0 ? C.cr : i % 3 === 1 ? C.cg : C.flame, E_FLARE).lathe({ at: [d[0] * G0.orb * .8, d[1] * G0.orb * .8, d[2] * G0.orb * .8], F: d, rings: [[0, w], [len * .5, w * .7], [len, .003]], seg: low ? 3 : 4, caps: false }); } }
-  // the tail: a long gold tail, red near its end, and its tuft of flame (the flare channel)
-  B.color(C.gold).loft({ seg: low ? 4 : 6, sections: [[-.62, .72, .045, 'tail1'], [-.84, .62, .04, 'tail2'], [-1.02, .5, .035, 'tail3'], [-1.18, .44, .032, 'tail4'], [-1.32, .5, .03, 'tail5'], [-1.38, .56, .022, 'tuft'], [-1.4, .58, 0, 'tuft']].map(([f, u, r, b]) => ({ at: [f, 0, u], rx: r, rz: r, bones: [b, b, 0] })),
-    tone: (i) => shade(i > 3 ? C.red : C.gold, .5) });
+  B.color(H[1]).loft({ seg: G0.seg.hide[tier], sections: HIDE.map(([f, u, rx, rz, a, b, w]) => ({ at: [f, 0, u], rx, rz, bones: [a, b ?? a, w || 0] })), tone });
+  // muscle on the bones that move it (mirrored; the low tier keeps the shoulder, the glute and the thigh)
+  for (let m = 0; m < CL.muscle.length; m++) { const [bone, p, r, F, U] = CL.muscle[m]; if (low && m !== 0 && m !== 4 && m !== 5) continue;
+    for (const sd of [-1, 1]) { const bn = bone === 'arm' || bone === 'fore' || bone === 'thigh' || bone === 'shin' ? bone + (sd < 0 ? 'L' : 'R') : bone;
+      B.bone(bn).color(shade(m === 1 ? H[2] : H[1], .5)).ellipsoid({ at: at(bn, [p[0], p[1] * sd * .92, p[2]]), radius: [r[0], r[1] * .85, r[2]], F, U, rings: low ? 3 : 4, seg: low ? 6 : 8, minSeg: 4 }); } }
+  // the head: a lion's head shape made wholly of light (the orb channel), no features
+  B.color(C.core, E_ORB).loft({ seg: low ? 6 : full ? 12 : 9, minSeg: 5, sections: CL.head.map(([f, u, rx, rz], i) => ({ at: [f, 0, u], rx, rz, bones: ['head', i ? 'head' : 'neck', i ? 0 : .2] })) });
+  { const c = CL.chin; B.bone('head').color(C.core, E_ORB).ellipsoid({ at: at('head', [c[0], 0, c[1]]), radius: [c[2], c[3], c[4]], rings: low ? 3 : 4, seg: low ? 6 : 8 }); }
+  // the mane: flame-locks out of the back of the head in every direction but forward, swept back, longest down the neck (the corona bone,
+  // so it swells as it charges), and more down the neck's crest and sides over the shoulders
+  { const n = G0.flares[tier], mb = CL.maneBack; B.bone('corona');
+    for (let i = 0; i < n; i++) { const k = (i + .5) / n, a = i * 2.39996, f = -.15 - .75 * k, rr = Math.sqrt(Math.max(0, 1 - f * f)), d0 = [f, rr * Math.cos(a), rr * Math.sin(a)];
+      const low2 = clamp01(-d0[2] * .8 + .3), len = CL.maneLen[0] + (CL.maneLen[1] - CL.maneLen[0]) * low2, sw = [d0[0] - .45, d0[1], d0[2] - .15 * low2], m = Math.hypot(sw[0], sw[1], sw[2]), d = [sw[0] / m, sw[1] / m, sw[2] / m], w = .06 + .025 * low2;
+      B.color(i % 3 === 0 ? C.cr : i % 3 === 1 ? C.cg : C.flame, E_FLARE).lathe({ at: [mb[0] + d0[0] * .12, mb[1] + d0[1] * .13, mb[2] + d0[2] * .13], F: d, rings: [[0, w], [len * .45, w * .75], [len, .003]], seg: low ? 3 : 4, caps: false }); }
+    // the ruff: a ring of flame round the back rim of the face, out to every side (up, down and both flanks), leaning back
+    const nr = CL.ruff[tier]; for (let i = 0; i < nr; i++) { const a = (i + .5) / nr * Math.PI * 2, cr = Math.cos(a), sr = Math.sin(a), len = .2 + .08 * Math.max(0, -sr) + .04 * (i % 2);
+      B.color(i % 3 === 0 ? C.cr : i % 3 === 1 ? C.flame : C.cg, E_FLARE).lathe({ at: [mb[0] + .05, cr * .1, sr * .11], F: [-.45, cr, sr], rings: [[0, .055], [len * .5, .04], [len, .003]], seg: low ? 3 : 4, caps: false }); }
+    const nn = CL.neckMane[tier];
+    for (let i = 0; i < nn; i++) { const k = i / Math.max(1, nn - 1), f = .58 - k * .36, u = 1.02 - k * .16, sd = i % 2 ? 1 : -1, bone = f > .44 ? 'neck' : 'chest', len = .24 + .14 * Math.sin(k * Math.PI);
+      const ring = (i % 4) / 3 - .5; B.bone(bone).color(i % 3 === 0 ? C.cr : i % 3 === 1 ? C.cg : C.flame, E_FLARE).lathe({ at: at(bone, [f, sd * (.06 + .1 * Math.abs(ring)), u - .05 * Math.abs(ring)]), F: [-.7, sd * (.35 + .5 * Math.abs(ring)), .55 - .5 * Math.abs(ring)], rings: [[0, .07], [len * .5, .05], [len, .003]], seg: low ? 3 : 4, caps: false }); } }
+  // the tail: one taper out of the haunch, the hide's gold reddening toward its end, and its tuft of flame
+  B.color(H[1]).loft({ seg: low ? 4 : 7, minSeg: 4, sections: CL.tail.map(([f, u, r, a, b, w]) => ({ at: [f, 0, u], rx: r, rz: r, bones: [a, b ?? a, w || 0] })),
+    tone: (i, k, st) => shade(i > 4 ? C.red : i > 3 ? lerpHex(H[2], C.red, .5) : lerpHex(H[1], H[2], .3 + .3 * Math.max(0, st)), .5) });
   for (let i = 0; i < (low ? 3 : 6); i++) { const a = i / (low ? 3 : 6) * Math.PI * 2, dir = [-.4 + Math.cos(a) * .3, Math.sin(a) * .5, .9];
-    B.bone('tuft').color(i % 2 ? C.flame : C.red, E_FLARE).lathe({ at: [0, 0, .01], F: dir, rings: [[0, .06], [.1, .045], [.2, .004]], seg: low ? 3 : 5, caps: false }); }
-  // legs: long lion legs, a red tip at each paw
-  const HIND = [[.08, .13, .15, 'p'], [0, .125, .14, 'p', 't', .5], [-.1, .1, .11, 't'], [-.2, .07, .075, 't', 'm', .5], [-.3, .055, .06, 'm'], [-.42, .05, .055, 'm', 'l', .5], [-.55, .05, .052, 'l'], [-.62, .055, .055, 'l']];
-  const FORE = [[.06, .12, .13, 'p'], [0, .115, .13, 'p', 't', .5], [-.1, .095, .1, 't'], [-.22, .075, .078, 't', 'm', .5], [-.34, .065, .066, 'm'], [-.46, .06, .06, 'm', 'l', .5], [-.55, .062, .06, 'l']];
+    B.bone('tuft').color(i % 2 ? C.flame : C.red, E_FLARE).lathe({ at: [0, 0, .01], F: dir, rings: [[0, .075], [.12, .055], [.26, .004]], seg: low ? 3 : 5, caps: false }); }
+  if (!low) B.bone('tuft').color(C.core, E_FLARE).lathe({ at: [0, 0, .01], F: [-.2, 0, 1], rings: [[0, .04], [.08, .03], [.16, .002]], seg: 4, caps: false });
+  // legs: heavy lion legs into big paws, darkening toward the ground
+  const HIND = [[.08, .17, .2, 'p'], [0, .17, .19, 'p', 't', .5], [-.1, .14, .15, 't'], [-.2, .1, .1, 't', 'm', .5], [-.3, .078, .08, 'm'], [-.42, .07, .072, 'm', 'l', .5], [-.55, .07, .07, 'l'], [-.62, .078, .075, 'l']];
+  const FORE = [[.06, .17, .18, 'p'], [0, .165, .18, 'p', 't', .5], [-.1, .135, .14, 't'], [-.22, .105, .108, 't', 'm', .5], [-.34, .09, .09, 'm'], [-.46, .082, .08, 'm', 'l', .5], [-.55, .085, .082, 'l']];
   for (const L of LEGS) {
     const W = SUN_SKELETON.bindWorld, t = BI[L.top] * 3, x = W[t], y = W[t + 1], z = W[t + 2], parent = L.hind ? 'pelvis' : 'chest', rows0 = L.hind ? HIND : FORE;
     const rows = rows0.filter((_, i) => !low || i % 2 === 0 || i === rows0.length - 1), bn = (a) => a === 'p' ? parent : a === 't' ? L.top : a === 'm' ? L.mid : L.low;
-    B.color(C.gold).loft({ seg: G0.seg.leg[tier], up: [1, 0, 0], sections: rows.map(([u, rx, rz, a, b, w]) => ({ at: [x, y, z + u], rx, rz, bones: [bn(a), bn(b ?? a), w || 0] })),
-      tone: (i, k, st) => shade(lerpHex(C.gold, L.side * (L.hind ? 1 : -1) > 0 ? C.deep : C.gold, .3 + i * .03), .6) });
-    B.bone(L.foot).color(shade(C.light, .5)).ellipsoid({ at: [.03, 0, .02], radius: [.09, .07, .035], rings: low ? 2 : 3, seg: low ? 5 : 8 });
-    if (!low) B.color(C.red).ellipsoid({ at: [.085, 0, .015], radius: [.025, .045, .015], rings: 2, seg: 5 });
+    B.color(H[1]).loft({ seg: G0.seg.leg[tier], up: [1, 0, 0], sections: rows.map(([u, rx, rz, a, b, w]) => ({ at: [x, y, z + u], rx, rz, bones: [bn(a), bn(b ?? a), w || 0] })),
+      tone: (i) => shade(lerpHex(H[1], H[3], i / (rows.length - 1) * .7), .6) });
+    B.bone(L.foot).color(shade(H[2], .5)).ellipsoid({ at: [.035, 0, .025], radius: [.12, .095, .045], rings: low ? 2 : 3, seg: low ? 5 : 8 });
   }
   return B.done();
 }
@@ -147,7 +176,7 @@ function poseBody(tr, e, x, y, z, yaw, S, t, reduce, dead, death, hit, land, glo
   // the neck reaches forward (hx) and down (hy) for the bite and the plunge, back and up for the charge
   setEuler(P, BI.neck, look * .45, V[KI.hy] * .55 - V[KI.hx] * .1 + .25 * hit, 0); setOffset(P, BI.neck, V[KI.hx] * .12, 0, 0); resolveBone(P, BI.neck);
   setEuler(P, BI.head, look * .3 + (reduce ? 0 : .02 * wobble(t * .7, 5)), V[KI.hy] * .3, -hit * .2 * tr.hitSide); setOffset(P, BI.head, V[KI.hx] * .1, 0, -V[KI.hy] * .08); resolveBone(P, BI.head);
-  const swell = (dead ? .45 : (.8 + .35 * glow) * V[KI.head]) * (reduce ? 1 : 1 + .04 * Math.sin(t * 6)); setEuler(P, BI.corona, reduce ? 0 : t * .3, 0, 0); P.scl[BI.corona] = swell; resolveBone(P, BI.corona);
+  const swell = (dead ? .45 : (.8 + .35 * glow) * V[KI.head]) * (reduce ? 1 : 1 + .04 * Math.sin(t * 6)); setEuler(P, BI.corona, 0, 0, reduce ? 0 : .04 * Math.sin(t * 2.3)); P.scl[BI.corona] = swell; resolveBone(P, BI.corona);
   // the tail: raised high (coiled) or swept low and forward (the lash), a slow sway at rest
   const lift = V[KI.tail];
   for (let i = 0; i < TAIL_I.length; i++) { const w = (i + 1) / TAIL_I.length, sw = (reduce ? 0 : .08 * Math.sin(t * 1.6 - i * .7) * w + moving * .06 * Math.sin(cyc + i * .5)) + tr.tailSwing * (i < 2 ? .5 : 1);
