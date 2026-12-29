@@ -371,6 +371,52 @@ export const CONTINUOUS_ASSAULT = {
 // Whether a release held `held` s calls a volley.
 export const assaultCharged = (held) => carbineCharged(held) && carbineFill(held) >= CONTINUOUS_ASSAULT.threshold;
 
+// The Kill Shot (Tim, 2026-12-28: "I'm missing a beam, a kill shot, from a distance... there's no finishing blow... I want the
+// Carbine to be: you can charge it and just kill something... a kill button"). The Carbine's tier past its full charge.
+// - Input: hold the Tool button `hold` s (real time from the press: Gathered Breath quickens the full charge, not this). Taps and
+//   every hold up to the full charge are unchanged; from `sight` s (just past the full charge and its cap) the Kill Shot's sight
+//   comes up while it is ready: a thin line from the muzzle to the foe it has taken (her lock, else the nearest foe she can see
+//   within `range`), or to the first wall along her aim, thickening as the charge fills; the screen's edges darken and the
+//   frame narrows (two bars, `look.bars` of the height when full). Let go
+//   before `hold` s and the full charge fires as always; let go after and the Kill Shot fires instead. On cooldown the hold is
+//   the Carbine's as before (no sight, no Kill Shot).
+// - The shot: one piercing beam of light, `speed` tiles/s out to `range` tiles, `width` tiles either side of its line. Walls
+//   stop it (as every Carbine beam). It strikes at most `maxTargets` foes, and costs no rounds (its price is the cooldown).
+// - Ordinary foes and elites: killed outright.
+// - Bosses (monster-pack.ts staggerClass "boss" or "revenant", and the arena bosses below): `boss.share` of their maximum health
+//   plus `beam` × a full-charge beam of her own Carbine (Finesse, glyph damage, armour, as carbineFire), never lethal; a boss at
+//   or under `boss.execute` of its health when the beam lands is executed. World beasts (monster-pack.ts worldBossPaced: the
+//   roaming world bosses and the great rooms' beasts) take `beast` instead: their fights are the long hunts, so a smaller bite.
+//   Measured (a Carbine build, Finesse, Echo Echo Volatile Chain Heavy, full-charge loop, the Kill Shot fired as it comes ready):
+//   a boss tuned to 60 / 90 / 120 s falls in 55 / 74 / 94 s (was proposed at 10% and 12%: 50 / 74 / 84 s, a third off the
+//   two-minute fights); a world beast in 60 / 84 / 105 s. The execute is most of it: once under the line the boss waits for the
+//   next Kill Shot, so the cooldown sets the pace of the finish, not a damage race.
+// - Phase gates are never skipped (tool-carbine.ts killShotGate): a boss with a phase still to come takes the chunk only down to
+//   that phase's threshold, and is never executed until every phase has run.
+// - No glyph procs, Echo copies, awakened fan, clone beam, Continuous Assault volley or on-hit window extras ride on it (it is
+//   the one blow, not a rotation piece); its kills are ordinary kills (loot, experience and no-loot rules as any blow).
+// - Cooldown `cooldown` s, shown on the Tool button (a bar along its top) and on the TOOL line; game.killShotReadyAt is a game
+//   clock (GAME_CLOCKS: a pause shifts it; RESUME_GAME_CLOCKS: saved as time left and restored, as the tool's other cooldowns).
+// - Drawn (drawKillShot, both views; close-view.ts lifts the sight and the beam to chest height): a white-red glow and ring at the
+//   muzzle, the sight, then a bright beam (glow, body and white core), a brief white flash over the screen (never with reduced
+//   motion or safe mode), an impact burst on each foe struck and a scorched streak on the floor that fades over `look.scorch` s.
+//   Fixed records (game.carbine.kill): nothing is allocated a frame.
+export const KILL_SHOT = Object.freeze({
+  hold: 2.5, sight: 1.45, cooldown: 20, range: 22, speed: 330, width: .3, maxTargets: 8,
+  boss: Object.freeze({ share: .08, execute: .1, beam: 1 }),
+  beast: Object.freeze({ share: .05, execute: .07, beam: 1 }),
+  // Boss flags past staggerClass that also take the boss rule (never killed outright).
+  bossFlags: Object.freeze(["pentBoss", "pentFinaleBeast", "buildingGuardian", "stalker", "worldBoss", "domainBoss"]),
+  sightEvery: .1, // s between the sight's traces (its target and wall)
+  look: Object.freeze({ beam: .32, scorch: 2.6, flash: .14, impact: .42, vignette: .55, bars: .055, sight: Object.freeze([.018, .09]), width: Object.freeze({ glow: .62, body: .26, core: .09 }),
+    colors: Object.freeze({ sight: "#ff5d73", sightCore: "#ffd9de", glow: "#6fe3ff", body: "#c9f8ff", core: "#ffffff", scorch: "#1c1410", ember: "#ffb35c", impact: "#ffffff", ring: "#ff8a9a", vignette: "8,6,14",
+      glowGL: 0x6fe3ff, bodyGL: 0xc9f8ff, coreGL: 0xffffff, sightGL: 0xff5d73, ringGL: 0xff8a9a }) }),
+  messages: Object.freeze({ ready: "Kill Shot ready.", sight: "Kill Shot: let go to fire.", fire: "Kill Shot!", execute: "Kill Shot: executed!", gate: "Kill Shot: it holds at the edge of its next phase." }),
+});
+// How far into the Kill Shot's charge a hold of `long` s is: 0 until the sight, 1 once it is ready to fire.
+export const killShotFill = (long) => { const K = KILL_SHOT, h = Number(long) || 0; return h <= K.sight ? 0 : Math.min(1, (h - K.sight) / (K.hold - K.sight)); };
+export const killShotHeld = (long) => (Number(long) || 0) >= KILL_SHOT.hold - 1e-9;
+
 // Release 643 (Tim: "I like the great sword, the shuriken and the great axe better"): the blades, by `blade`; 649: in Tim's order.
 export const SWEEP_BLADES = ["greatsword", "greataxe", "shuriken"];
 function sweepBlade(ctx, x, y, a, s, i, spinAt) {
@@ -478,7 +524,7 @@ export function drawCarbine(ctx, game, toScreen, s, t, capture = null) {
   const C = CARBINE, K = game.carbine, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode); let any = false;
   ctx.save(); try {
     ctx.lineCap = "round"; ctx.strokeStyle = C.colors.beam; ctx.globalAlpha = .55; ctx.lineWidth = Math.max(3, s * C.trace.width * 2.2); ctx.beginPath();
-    for (const p of game.projectiles) if (p.carbine && !p.shadow && !p.dead && Number.isFinite(p.bx)) { const [ax, ay] = toScreen({ x: p.bx, y: p.by }), [bx, by] = toScreen(p); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); any = true; }
+    for (const p of game.projectiles) if (p.carbine && !p.shadow && !p.killShot && !p.dead && Number.isFinite(p.bx)) { const [ax, ay] = toScreen({ x: p.bx, y: p.by }), [bx, by] = toScreen(p); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); any = true; }
     if (any) { ctx.stroke(); ctx.globalAlpha = 1; ctx.strokeStyle = C.colors.core; ctx.lineWidth = Math.max(1.5, s * C.trace.width); ctx.stroke(); }
     // The clone's beams, in its violet.
     any = false; ctx.strokeStyle = CLONE_CARBINE.colors.beam; ctx.globalAlpha = .55; ctx.lineWidth = Math.max(3, s * C.trace.width * 2.2); ctx.beginPath();
@@ -499,6 +545,51 @@ export function drawCarbine(ctx, game, toScreen, s, t, capture = null) {
       ctx.globalAlpha = 1; ctx.fillStyle = V.core; ctx.beginPath(); ctx.arc(x, y, R * .6, 0, 7); ctx.fill();
       const [cx, cy] = toScreen({ x: q.cx, y: q.cy }); ctx.strokeStyle = q.k >= 1 ? V.core : V.beam; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, s * .58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q.k); ctx.stroke(); }
     drawAssault(ctx, game, toScreen, s, capture);
+    drawKillShot(ctx, game, toScreen, s, t, capture);
+  } finally { ctx.restore(); }
+}
+// The Kill Shot (KILL_SHOT; tool-carbine.ts game.carbine.kill): its scorched streak and impact bursts on the floor; then, in the
+// standard view only (Close View lifts them to chest height, close-view.ts), its charge glow and ring, the sight and the beam.
+// `capture`: Close View's floor pass. A few strokes; one scratch point; no allocation.
+const KS_PT = { x: 0, y: 0 };
+const ksAt = (toScreen, x, y) => { KS_PT.x = x; KS_PT.y = y; return toScreen(KS_PT); };
+export function drawKillShot(ctx, game, toScreen, s, t, capture = null) {
+  const X = game.carbine?.kill; if (!X) return; const L = KILL_SHOT.look, C = L.colors, B = X.beam, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  ctx.lineCap = "round"; const fy = capture ? .3 : 0; // Close View's floor: along the bodies' line (close-view.ts footY, .3 below the game's centre line)
+  if (B.scorch > 0) { const a = B.scorch / L.scorch, [ax, ay] = ksAt(toScreen, B.x0, B.y0 + fy), [bx, by] = ksAt(toScreen, B.x1, B.y1 + fy);
+    ctx.globalAlpha = .75 * Math.min(1, a * 1.8); ctx.strokeStyle = C.scorch; ctx.lineWidth = Math.max(3, s * .28); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    if (a > .4) { ctx.globalAlpha = .9 * (a - .4) / .6; ctx.strokeStyle = C.ember; ctx.lineWidth = Math.max(1, s * .06); ctx.stroke(); } } // the streak still glowing
+  for (const H of X.hits) if (H.life > 0) { const k = H.life / L.impact, [x, y] = ksAt(toScreen, H.x, H.y + fy), R = s * (H.boss ? .9 : .6) * (1.25 - .8 * k);
+    ctx.globalAlpha = k; ctx.strokeStyle = C.ring; ctx.lineWidth = Math.max(2, s * .08 * k); ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
+    if (!capture) { ctx.globalAlpha = .9 * k; ctx.fillStyle = C.impact; ctx.beginPath(); ctx.arc(x, y, s * .3 * k, 0, 7); ctx.fill(); } }
+  if (capture) { ctx.globalAlpha = 1; return; }
+  const S = X.sight, c = game.carbine?.charge;
+  if (S.on && c) { const k = S.k, P = game.player, [px, py] = ksAt(toScreen, P.x + .5, P.y + .45), [mx, my] = ksAt(toScreen, S.x0, S.y0), [ex, ey] = ksAt(toScreen, S.x1, S.y1), ready = k >= 1, pulse = still ? 1 : 1 + .15 * Math.sin(t * 22);
+    ctx.globalAlpha = .4 + .5 * k; ctx.strokeStyle = C.sight; ctx.lineWidth = Math.max(1, s * (L.sight[0] + (L.sight[1] - L.sight[0]) * k)); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(ex, ey); ctx.stroke(); // the sight, thickening
+    if (ready) { ctx.globalAlpha = .9; ctx.strokeStyle = C.sightCore; ctx.lineWidth = Math.max(1, s * L.sight[0]); ctx.stroke(); }
+    if (S.foe) { const R = s * (.5 - .18 * k) * pulse; ctx.globalAlpha = .9; ctx.strokeStyle = ready ? C.sightCore : C.sight; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex, ey, R, 0, 7); ctx.moveTo(ex - R * 1.4, ey); ctx.lineTo(ex - R * .5, ey); ctx.moveTo(ex + R * .5, ey); ctx.lineTo(ex + R * 1.4, ey); ctx.moveTo(ex, ey - R * 1.4); ctx.lineTo(ex, ey - R * .5); ctx.moveTo(ex, ey + R * .5); ctx.lineTo(ex, ey + R * 1.4); ctx.stroke(); } // the reticle on its foe
+    ctx.globalAlpha = .3 + .4 * k; ctx.fillStyle = C.sight; ctx.beginPath(); ctx.arc(mx, my, s * (.14 + .14 * k) * pulse, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = C.core; ctx.beginPath(); ctx.arc(mx, my, s * (.08 + .08 * k), 0, 7); ctx.fill(); // the charge glow, white-hot
+    ctx.strokeStyle = ready ? C.core : C.ring; ctx.lineWidth = ready ? 3 : 2; ctx.beginPath(); ctx.arc(px, py, s * .78, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); } // its ring, outside the full charge's
+  if (B.life > 0) { const a = B.shot ? 1 : B.life / L.beam, [ax, ay] = ksAt(toScreen, B.x0, B.y0), [bx, by] = ksAt(toScreen, B.x1, B.y1), W = L.width, grow = .6 + .4 * a;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+    ctx.globalAlpha = .45 * a; ctx.strokeStyle = C.glow; ctx.lineWidth = Math.max(4, s * W.glow * grow); ctx.stroke();
+    ctx.globalAlpha = .85 * a; ctx.strokeStyle = C.body; ctx.lineWidth = Math.max(2.5, s * W.body * grow); ctx.stroke();
+    ctx.globalAlpha = a; ctx.strokeStyle = C.core; ctx.lineWidth = Math.max(1.5, s * W.core * grow); ctx.stroke();
+    ctx.fillStyle = C.core; ctx.beginPath(); ctx.arc(ax, ay, s * .2 * a, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+// The Kill Shot over the whole screen (renderer.ts, both views, after the world): while its sight is up the screen's edges close
+// in (a steady vignette, deeper as it fills), and as it fires a brief white flash (none with reduced motion or safe mode).
+const KS_VIG = { ctx: null, w: 0, h: 0, step: -1, g: null };
+export function drawKillShotScreen(ctx, game, w, h) {
+  const X = game?.carbine?.kill; if (!X || !(w > 0) || !(h > 0)) return; const L = KILL_SHOT.look, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  const k = X.sight.on && game.carbine?.charge ? Math.max(.25, X.sight.k) : 0, f = still ? 0 : X.flash / L.flash; if (!(k > 0) && !(f > 0)) return;
+  ctx.save(); try {
+    if (k > 0) { const step = Math.round(k * 10), V = KS_VIG; // made again only when the screen's size or the step (tenths) changes
+      if (V.ctx !== ctx || V.w !== w || V.h !== h || V.step !== step) { const q = step / 10, r0 = Math.min(w, h) / 2 * (.62 - .3 * q), r1 = Math.max(w, h) / 2 * .92, g = ctx.createRadialGradient(w / 2, h / 2, r0, w / 2, h / 2, r1); g.addColorStop(0, `rgba(${L.colors.vignette},0)`); g.addColorStop(1, `rgba(${L.colors.vignette},${(L.vignette * q).toFixed(3)})`); V.ctx = ctx; V.w = w; V.h = h; V.step = step; V.g = g; }
+      ctx.fillStyle = V.g; ctx.fillRect(0, 0, w, h);
+      const bar = h * L.bars * k; ctx.globalAlpha = .6; ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, bar); ctx.fillRect(0, h - bar, w, bar); ctx.globalAlpha = 1; } // and the frame narrows, top and bottom
+    if (f > 0) { ctx.globalAlpha = .5 * Math.min(1, f); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); }
   } finally { ctx.restore(); }
 }
 // Continuous Assault's lasers (effects of kind "assault-lance"; game.ts assaultVolley). Hammerfall's pattern, in cyan: a dashed
