@@ -8,7 +8,8 @@
 // Effects: "embers", "fog" and "signal" are drawn as overlay layers when the plan allows two or more layers (medium and
 // high quality); "fade" on the last shot is the closing fade every story scene has. STORY_EFFECTS_UNDRAWN lists the
 // effects that draw nothing in pixels yet. Pure data and functions; DOM only when a player is created.
-import { SCENE_DEFINITIONS } from "./scenes.ts";
+import { SCENE_DEFINITIONS, sceneDefinition } from "./scenes.ts";
+import { createBeholdState, drawBehold, BEHOLD } from "./trio-behold.ts";
 import { createScenePlayer, sequenceStats } from "./pixel-scene.ts";
 import { PIXEL_SCENES, PIXEL_SEQUENCES, GAME_STORY_SCENES, storyScene } from "./pixel-scenes.ts";
 
@@ -93,6 +94,25 @@ export function createStoryPainter(canvas, seq, { reducedMotion = false } = {}) 
   };
 }
 
+// Drawn stories (2026-12-29; scenes.ts DRAWN_SCENE_DEFINITIONS): painted by code at the canvas's own resolution, not in
+// pixels, on the same clock and with the same interface as createStoryPainter, so main.ts's runtime (shot clock, pause,
+// background, resume at pending.shot, skip, replay) plays them unchanged. `create` builds a scene's state once per
+// painter; `draw(ctx, t, w, h, state, { reducedMotion })` paints scene second t; `fps` / `reducedFps` throttle it.
+export const DRAWN_STORIES = { behold: { create: createBeholdState, draw: drawBehold, fps: BEHOLD.fps, reducedFps: BEHOLD.reducedFps } };
+export function hasDrawnStory(plan) { return !!plan && Object.hasOwn(DRAWN_STORIES, plan.drawn || "") && Array.isArray(plan.shots) && plan.shots.length > 0; }
+export function createDrawnPainter(canvas, plan, { reducedMotion = false } = {}) {
+  const D = DRAWN_STORIES[plan.drawn], starts = []; let s = 0; for (const q of plan.shots) { starts.push(s); s += q.duration / 1000; }
+  fitCanvas(canvas);
+  const ctx = canvas.getContext("2d"), state = D.create(), fps = reducedMotion ? D.reducedFps : D.fps; let last = null;
+  return {
+    seq: null, total: s,
+    shotStart: (i) => starts[Math.max(0, Math.min(starts.length - 1, i | 0))],
+    draw(t) { const step = Math.floor(Math.max(0, Math.min(s, t)) * fps); if (step === last) return false; last = step; D.draw(ctx, step / fps, canvas.width, canvas.height, state, { reducedMotion }); return true; },
+    refit() { fitCanvas(canvas); last = null; },
+    stop() { last = null; },
+  };
+}
+
 // A Glimpse drawn by the engine (glimpses.ts `pixel`: the PIXEL_SEQUENCES id). Plays once, then onEnd. Returns { stop }.
 export function startPixelGlimpse(canvas, seqId, { reduceMotion = false, onEnd = () => {}, frame } = {}) {
   const seq = PIXEL_SEQUENCES[seqId]; if (!seq) { onEnd(); return { stop() {} }; }
@@ -114,7 +134,7 @@ export function theatreEntries() {
 // ("watcher-lid-crypt": "The Lid · the crypt"). Pure; read by the Theatre and the Journal's replay lists.
 const SHARED_TITLES = new Map(); for (const d of Object.values(SCENE_DEFINITIONS)) SHARED_TITLES.set(d.title, (SHARED_TITLES.get(d.title) || 0) + 1);
 export function storyMenuTitle(id) {
-  const d = SCENE_DEFINITIONS[id]; if (!d) return String(id || "");
+  const d = sceneDefinition(id); if (!d) return String(id || "");
   return SHARED_TITLES.get(d.title) > 1 ? `${d.title} · the ${String(d.id).split("-").pop()}` : d.title;
 }
 // The Theatre's list for a journey: only what the player has witnessed, so nothing unseen is spoiled. `witnessed.stories`: story

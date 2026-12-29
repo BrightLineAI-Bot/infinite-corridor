@@ -98,7 +98,7 @@ test('hearing every passage of all three calls the completion hook exactly once,
   const g = nearGame('trio-done'); let calls = 0; g.infiniteTrioComplete = () => { calls++; };
   takeCompletedReading();
   let last = null;
-  for (const w of TRIO_WORKS) for (let i = 0; i < w.passages.length; i++) { last = listen(g, w.id, i); assert.ok(last.ok && last.message.includes(w.passages[i]), `${w.id} ${i}`); assert.equal(calls, w.id === 'pascal' && i === w.passages.length - 1 ? 1 : 0); }
+  for (const w of TRIO_WORKS) for (let i = 0; i < w.passages.length; i++) { last = listen(g, w.id, i); assert.ok(last.ok && (last.message.includes(w.passages[i]) || last.scene === 'trio-behold'), `${w.id} ${i}`); /* Flatland's eighth plays as a scene instead (trio-behold.ts) */ assert.equal(calls, w.id === 'pascal' && i === w.passages.length - 1 ? 1 : 0); }
   assert.ok(last.completed && last.message.includes(TRIO_TEXT.complete));
   assert.equal(takeCompletedReading(), 'trio');
   assert.deepEqual({ complete: g.save.infiniteTrio.complete, granted: g.save.infiniteTrio.granted }, { complete: true, granted: true });

@@ -16,6 +16,8 @@
 import { hashSeed } from "./random.ts";
 import { TRIO_WORKS } from "./trio-texts.ts";
 import { noteCompletionOf } from "./lore.ts";
+import { queueOrWaitScene } from "./scenes.ts";
+import { BEHOLD_SCENE_ID, BEHOLD } from "./trio-behold.ts";
 
 export { TRIO_WORKS };
 export const TRIO_KIND = "trioCrystal";
@@ -48,6 +50,8 @@ export const TRIO_TEXT = Object.freeze({
     flatland: "The green crystal has said Flatland to its end: a square who was shown one way more, and could not make anyone believe him.",
     pascal: "The violet crystal has said Pascal's fragments to their end: the two infinities, and a thinking reed between them.",
   }),
+  // Omnividence (trio-behold.ts): the passage a crystal plays as a scene rather than says, and what is said instead.
+  scene: Object.freeze({ work: "flatland", index: 7, id: BEHOLD_SCENE_ID, line: "The green crystal brightens until there is nothing to see but lines." }),
   complete: "All three crystals have been heard to the end. For a moment after the last word the air keeps their colours, amber, green and violet, one behind another, like pages held up to a lamp.",
 });
 const WORK = Object.fromEntries(TRIO_WORKS.map((w) => [w.id, w]));
@@ -108,13 +112,18 @@ export function hearTrioCrystal(save, o) {
   if (workDone) journal.push({ id: `trio:${W.id}:end`, text: TRIO_TEXT.ends[W.id] });
   if (completed) { st.complete = true; noteCompletionOf("trio"); journal.push({ id: "trio:complete", text: TRIO_TEXT.complete }); }
   const tail = completed ? ` ${TRIO_TEXT.complete}` : workDone ? ` ${TRIO_TEXT.ends[W.id]}` : at === 0 ? ` ${TRIO_TEXT.heard}` : "";
+  // One passage is played as a scene in place of its words (they are kept in the Tome all the same); queued once, the first
+  // time it is heard, and never again (scenes.ts: a witnessed scene is not queued; it replays from the Tome).
+  const SC = TRIO_TEXT.scene, scene = W.id === SC.work && at === SC.index && queueOrWaitScene(save, SC.id, "trio") ? SC.id : null;
+  if (scene) return { ok: true, message: `${SC.line} ${TRIO_TEXT.heard}${tail}`, first: true, work: W.id, index: at, workDone, completed, journal, scene };
   return { ok: true, message: `${o.name}: “${W.passages[at]}”${tail}`, first: true, work: W.id, index: at, workDone, completed, journal };
 }
 // The Tome's section: each text begun, its passages heard so far in order, and an end line once it is whole.
 export function trioTomeBook(save) {
   const p = trioProgress(save); if (!p.heard) return null;
   return { title: TRIO_TITLE, note: `${p.heard} of ${p.total} passages${p.done ? " · Mastered" : ""}`, done: p.done, ending: p.done ? TRIO_TEXT.complete : null,
-    works: p.works.filter((w) => w.heard).map((w) => ({ ...w, heading: `${w.title}, ${w.author} (${w.heard} of ${w.total})`, lines: WORK[w.id].passages.slice(0, w.heard), ending: w.done ? TRIO_TEXT.ends[w.id] : null })) };
+    works: p.works.filter((w) => w.heard).map((w) => ({ ...w, heading: `${w.title}, ${w.author} (${w.heard} of ${w.total})`, lines: WORK[w.id].passages.slice(0, w.heard), ending: w.done ? TRIO_TEXT.ends[w.id] : null,
+      scene: w.id === TRIO_TEXT.scene.work && w.heard > TRIO_TEXT.scene.index ? { id: TRIO_TEXT.scene.id, title: BEHOLD.title } : null })) };
 }
 
 // ------------------------------------------------------------------ how they look
