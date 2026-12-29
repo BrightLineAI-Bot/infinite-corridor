@@ -8,6 +8,24 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1525 — Lumenlynx's dragon look; the Sun Titan's Standard View
+
+**CODE:**
+- **Lumenlynx, Close View** (`close-view-beast-lynx.ts`): Lumenlynx is one skinned hide (`TRUNK`/`SKULL`/`JAWS` lofts plus the leg and tail lofts) on 22 bones. Each bone is bound at its rest joint (`LYNX_CV.rest`, `REST_AX`, `REST_LEN`), so the rest pose is the bind pose.
+- **Lumenlynx, Standard View** (`lumen-lynx-render.ts`): it draws the same creature from `LYNX_SV`, with two-bone legs, a hinged jaw, fangs and claws. The frill is drawn behind the body fill.
+- **The Sun Titan, Standard View** (`sun-titan-render.ts`):
+  - New tables: `SUN_LOOK`, `SUN_JAW`, `SUN_MANE`, `SUN_FACE`, `SUN_DETAIL`.
+  - `drawSolarHead` replaces `drawOrb`.
+  - The breath starts at `MOUTH`.
+  - `SUN_ART`, `SUN_SHAPE` and `SUN_POSES` are unchanged.
+- **Tests:** the `lumen-lynx` tests gain "the dragon look"; new test `sun-titan-look`.
+
+**BOUNDARY:**
+- **Presentation only.** No gameplay, timing, hitbox or pool changes.
+- **Budgets.** Lumenlynx stays within 5000/3000/1200 triangles and 22/40 bones.
+- **Sun Titan Close View.** Unchanged.
+- **Runtime.** No per-frame allocation beyond canvas gradients. Reduced motion is honoured.
+
 ## Release 1524 — Beast rewards, Titan Tread, the Lynx Engine
 
 **CODE:**

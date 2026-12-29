@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Release 1525:
+  - **Lumenlynx** has a dragon's face and a muscular body in both views:
+    - an angular skull with a heavy brow, slit eyes, nostrils, scale, and fangs in both jaws;
+    - its frill as a crown of rays from the back of the skull;
+    - a deep chest, heavy shoulders and haunch;
+    - muscled digitigrade legs with dark claws.
+  - **The Sun Titan's** Standard View is reworked into a heavy, muscled lion lit by its own sun. It has a face of white-hot light and a jaw that opens on a furnace, inside a flowing flame mane, and its breath pours from its mouth.
+  - Both changes are look only.
+
 - Release 1524: rewards for the three new world beasts.
   - **Joiners pay:** a joiner she fells pays its Echo once, its material and half its bounty.
   - **Boss Forge:** each of the three beasts leaves a Forge material, and so do the Stalker and the Questing Beast. Each beast makes an armour look, a trophy and a round or coating:
