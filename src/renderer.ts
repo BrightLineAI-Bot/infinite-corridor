@@ -124,14 +124,14 @@ import { drawStalkerCloseViewFloor } from "./close-view-beast-stalker.ts";
 import { CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.ts"; // Close View: a beast in your section is captured wherever it stands in it
 import { drawStillworksTile, drawStillworksObject, drawStillworksBeyond, drawStillworksLight } from "./pentagon-arena-render.ts"; // the Pentagon's finale arena, the Stillworks
 import { penSide } from "./building.ts"; // release 748: pens sized for the beast
-import { triceratopsHornPose, TRICERATOPS_HORN_POSE, triceratopsDrillPose, triceratopsDrillFacing, TRICERATOPS_DRILL_POSE, TRICERATOPS_COMPOSITE } from "./beast-mounts.ts";
+import { triceratopsHornPose, TRICERATOPS_HORN_POSE, triceratopsDrillPose, triceratopsDrillFacing, TRICERATOPS_DRILL_POSE, TRICERATOPS_COMPOSITE, mountAnimNow, MOUNT_LOOK } from "./beast-mounts.ts";
 import { drawMount, drawMountFront, drawMountShadow, MOUNT_DRAW } from "./beast-mounts-render.ts"; // release 748: the Wayfarer riding
 import { GATE_REVENANT, DANGER, BOSS_PACE, bossPaced, MONSTER_PACK, gateWarnLane } from "./monster-pack.ts";
 import { drawRelayNode } from "./relay-network.ts";
 import { structureOccupancy } from "./world.ts";
 import { roofDeckById, roofDecksOfTile, roofDeckAt } from "./roof-decks.ts";
 import { LANDFORM_DECKS, landDeckKind } from "./landform-decks.ts"; // landscape 46: the land decks (drawLandDeckRow) // roof decks: the roof stood on keeps its roof drawn
-import { dungeonPointDiscovered, dungeonTileVisibility, DUNGEON_CHUNK_SIZE, foesAlwaysShown, foeFogAlpha } from "./dungeon-framework.ts";
+import { dungeonPointDiscovered, dungeonTileVisibility, DUNGEON_CHUNK_SIZE } from "./dungeon-framework.ts";
 import { LANTERN, LANTERN_STOPS, lanternShines, lanternGlows as lanternIsLit, lanternScale } from "./spell-slots.ts"; // the Lantern: its light over the dark (below, marked LANTERN)
 import { HOLE_DROPS, holeDrops, LAB_FOG, labFogOf, labFogLook, labFogTile, labFogAt, labFogState, ROOM_VIEW, roomViewBelow, creatureInSight, creatureSightLevel, drawSightSilhouette, sightFrame, helmetReveals } from "./labyrinths.ts"; // sight lines (2026-11-18): creatures out of the Wayfarer's sight are faint neutral silhouettes
 import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.ts"; // Close View townsfolk: what a captured person's card keeps (folkCapture)
@@ -588,8 +588,9 @@ const discoveredInDungeon=(g,point)=>g.area!=="dungeon"||!!point?.worldBeast||sc
 export const seenInDungeon=(g,o)=>discoveredInDungeon(g,o)&&(g.area!=="dungeon"||!!o?.worldBeast||labFogState(g.map,o?.x,o?.y)>0);
 // LAB_FOG (labyrinths.ts): in a labyrinth chamber a creature shows only while its tile is in sight (objects on any tile seen,
 // above; in sight is always seen); everywhere else this is discoveredInDungeon.
-// DUNGEON_FOE_SIGHT (dungeon-framework.ts, 2026-12-29): in a standard dungeon every creature of the floor is shown, fog or not.
-export const shownInDungeon=(g,e)=>!!e&&foesAlwaysShown(g)||discoveredInDungeon(g,e)&&(g.area!=="dungeon"||!!e?.worldBeast||labFogState(g.map,e?.x,e?.y)===2)||g?.area==="dungeon"&&!!e&&!!g.player&&helmetReveals(g,Math.hypot((Number(e.x)||0)-g.player.x,(Number(e.y)||0)-g.player.y)); // the Spinner's Lantern helmet: a creature near her in unseen dark is drawn too (out of sight: the silhouette; labyrinths.ts helmetReveals)
+// DUNGEON_FOE_SIGHT (dungeon-framework.ts): in a standard dungeon a creature on discovered ground is shown whatever the walls or
+// reach (labyrinths.ts creatureInSight); in the black fog of ground not yet discovered it stays hidden, as everywhere.
+export const shownInDungeon=(g,e)=>discoveredInDungeon(g,e)&&(g.area!=="dungeon"||!!e?.worldBeast||labFogState(g.map,e?.x,e?.y)===2)||g?.area==="dungeon"&&!!e&&!!g.player&&helmetReveals(g,Math.hypot((Number(e.x)||0)-g.player.x,(Number(e.y)||0)-g.player.y)); // the Spinner's Lantern helmet: a creature near her in unseen dark is drawn too (out of sight: the silhouette; labyrinths.ts helmetReveals)
 
 const structureRenderCache = new WeakMap();
 const mapObjectCache = new WeakMap();
@@ -2797,10 +2798,14 @@ export const TREE_SHADOW_LAST = { height: 0, surface: 0, ground: 0, frame: -1 };
 //   suit      the power suit (and its head piece); gauntSuit: her own suit skin's body or the Headdress's gaunt body in the suit
 // Held weapons, effects and the gauges are not drawn again (as before). FRONT_SHELTER_LAST: the last redraw's figure, and the clock
 // as it began and as it ended (for tests: what is painted between the two is the redraw).
+// Close View's camera frames a ridden caught mount's card no wider or taller than this (tiles): the Triceratops' framing, so the camera stays
+// close on the dragons and the Turtle (their tails and wings may run off the sides; the rider and the saddle never do).
+export const MOUNT_CARD_FRAME = Object.freeze({ halfWidth: 3.2, height: 3.6 });
+let MOUNT_ANIM_DRAW = null; // the mount animation this frame's draws share (set where the player is drawn; beast-mounts.ts mountAnimNow)
 export const FRONT_SHELTER_LAST = { figure: "", frame: -1, drawn: -1 }; // frame: set as the redraw begins; drawn: as it ends
 export function frontShelterFigure(g) {
   const rig = striderRiding(g?.save) && !(g?.area === "overworld" && g?.save?.boat?.aboard);
-  if (!g?.mechUp?.()) return g?.mountRide?.() ? "mount" : rig ? "rig" : "wayfarer";
+  if (!g?.mechUp?.()) return g?.mountRide?.() || MOUNT_ANIM_DRAW ? "mount" : rig ? "rig" : "wayfarer";
   if (g.save.mech?.empowered === true) { const L = frameHeadLook(g.save, "suit"); return (L.ascetic || L.ownSuit) && !activeSkill(g.save, "ember-form") ? "gauntSuit" : "suit"; }
   return rig && !g.mountRide?.() ? "dome" : "robot";
 }
@@ -2822,7 +2827,7 @@ function drawFrontShelterFrame(ctx, g, p, s, now, lift, figure, ride, mountPose,
   try {
     if (figure === "mount") {
       if (drillPose) { const w = (Number(drillPose.bank) || 0) * .35, fx = (p.x + .5) * s, fy = (p.y + .82) * s - lift; ctx.save(); ctx.translate(fx, fy); ctx.rotate(w); ctx.translate(-fx, -fy); } // the drill's upright group, as the main draw tilts it
-      const seatInfo = drawMount(ctx, ride, p, s, g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, lift, still, mountPose, mountFacing, drillPose), cut = Number.isFinite(seatInfo.clip);
+      const seatInfo = drawMount(ctx, ride, p, s, g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, lift, still, mountPose, mountFacing, drillPose, MOUNT_ANIM_DRAW), cut = Number.isFinite(seatInfo.clip);
       if (cut) { ctx.save(); ctx.beginPath(); ctx.rect(-1e6, -1e6, 2e6, 1e6 + seatInfo.clip); ctx.clip(); } // a forged mount: she sits down in it
       actor(ctx, p.x + seatInfo.dx / s, p.y - (lift + seatInfo.up) / s, s, "player", p.facing, walk, hit ? "attack" : "walk", false, scale);
       if (cut) ctx.restore(); drawMountFront(ctx); if (drillPose) ctx.restore(); return;
@@ -4230,7 +4235,7 @@ export function render(ctx, g, w, h, now) {
       else draws.push({
         y: e.y + (astralMountPresentation(e) ? .001 : 0) + (e.hitchcrown && e.hitchState !== "skitter" ? .002 : 0) /* the Hitchcrown: over its host */ + (e.kind === "lodestarKeel" && !e.dead && !closeViewCapturing() ? 64 : 0) /* the Lodestar Keel hangs three levels up, over everything (its hull goes see-through over her: lodestar-keel-render.ts) */, x: e.x, ...(e.canopyActor ? canopyActorDraw(e, groundLift) : null), // CANOPY_LIFE: on its deck, sorted with the layer
         enemy: e, sightFade, // < 1: coming into or leaving Close View's sight (the polish pass)
-        alpha: e.canopyActor && STD_BANDS.on ? stdCanopyAlpha(canopyActorLift(e) / (LIFT_PER_LEVEL * (e.landDeck ? 1 : CANOPY_LIFT))) /* STD_CANOPY_BANDS: a canopy creature with its deck's band */ : foeFogAlpha(g, e, phaseShielded(e) ? PHASE_SHIELD.alpha : undefined), // a linked-invulnerable creature the Wayfarer can walk through is ghosted (Close View reads it too); DUNGEON_FOE_SIGHT: one on fogged ground in a standard dungeon is dimmed
+        alpha: e.canopyActor && STD_BANDS.on ? stdCanopyAlpha(canopyActorLift(e) / (LIFT_PER_LEVEL * (e.landDeck ? 1 : CANOPY_LIFT))) /* STD_CANOPY_BANDS: a canopy creature with its deck's band */ : phaseShielded(e) ? PHASE_SHIELD.alpha : undefined, // a linked-invulnerable creature the Wayfarer can walk through is ghosted (Close View reads it too)
         nativeWindup: nativeWindupDuration(e),
         nativeActionShape: nativeActionShape(e),
         // (the Stalker's skinned body in Close View: its marks, eruptions and shots lie on the floor)
@@ -4341,11 +4346,14 @@ export function render(ctx, g, w, h, now) {
     else draws.push({ y: d.y - .75 + d.r, fn: () => drawSkyDisc(ctx, d, s, now) });
   }
   const captureDrone=closeViewCapturing()&&(closeViewBareFloor()||closeViewWorldCapture())&&!!g.droneUp?.()&&!!g.droneAt; // Close View play-through of 926 (bug 7): the open world's scene (world capture) places the drone model too, not only interiors
-  const mountRide = g.mountRide?.(), mountPose = triceratopsHornPose(g, mountRide, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode));
+  const mountAnim = mountAnimNow(g, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // mount polish: the mount or dismount under way (beast-mounts.ts MOUNT_ANIM)
+  const mountRide = g.mountRide?.() || (mountAnim?.kind === "down" ? mountAnim.mount : null), mountPose = mountAnim ? null : triceratopsHornPose(g, mountRide, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // getting down, the mount is still drawn under her until she is off
+  MOUNT_ANIM_DRAW = mountAnim && mountRide?.id === mountAnim.mount.id ? mountAnim : null;
   const drillPose = triceratopsDrillPose(g, mountRide, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)), mountBounds = drillPose ? TRICERATOPS_DRILL_POSE : TRICERATOPS_HORN_POSE;
   // Reserve the whole rotating portrait, including its support clearance, in the
   // atlas. The fixed camera envelope also prevents zoom pulses during a drill.
-  const mountComposite = mountRide?.beast === "triceratops" ? { halfWidth: drillPose ? TRICERATOPS_COMPOSITE.halfWidth : mountBounds.halfWidth, height: (drillPose ? TRICERATOPS_COMPOSITE.drillHeight : mountBounds.height) + Math.max(0, lift / s), below: 0, frameHalfWidth: TRICERATOPS_COMPOSITE.halfWidth, frameHeight: mountRide.variant === "silly" ? TRICERATOPS_COMPOSITE.frameHeight : TRICERATOPS_COMPOSITE.normalHeight, aim: drillPose || mountPose, viewFacing: null, viewAim: null } : null;
+  const mountCard = MOUNT_LOOK[mountRide?.beast]?.card; // Close View: a caught mount is drawn whole on the rider's card (the composite), as the Triceratops' lowest tier is (2026-12-30: it had not been drawn at all)
+  const mountComposite = mountCard ? { halfWidth: mountCard[0], height: mountCard[1] + Math.max(0, lift / s), below: 0, frameHalfWidth: Math.min(mountCard[0], MOUNT_CARD_FRAME.halfWidth), frameHeight: Math.min(mountCard[1], MOUNT_CARD_FRAME.height), aim: null, viewFacing: null, viewAim: null } : mountRide?.beast === "triceratops" ? { halfWidth: drillPose ? TRICERATOPS_COMPOSITE.halfWidth : mountBounds.halfWidth, height: (drillPose ? TRICERATOPS_COMPOSITE.drillHeight : mountBounds.height) + Math.max(0, lift / s), below: 0, frameHalfWidth: TRICERATOPS_COMPOSITE.halfWidth, frameHeight: mountRide.variant === "silly" ? TRICERATOPS_COMPOSITE.frameHeight : TRICERATOPS_COMPOSITE.normalHeight, aim: drillPose || mountPose, viewFacing: null, viewAim: null } : null;
   const playerDraw = {
     mountComposite,
     nativeLift: playerFormPresentation(g)?.lift || 0,
@@ -4410,7 +4418,7 @@ export function render(ctx, g, w, h, now) {
         const w = (Number(drillPose.bank) || 0) * .35, fx = (p.x + .5) * s, fy = (p.y + .82) * s - lift;
         ctx.save(); ctx.translate(fx, fy); ctx.rotate(w); ctx.scale(1, 1); ctx.translate(-fx, -fy); // one upright group (unit scale: never flipped)
       }
-      const ride = mountRide, mountFacing = drillPose ? triceratopsDrillFacing(mountComposite?.viewFacing, drillPose) : mountComposite?.viewFacing || (mountPose ? Math.abs(mountPose.x) >= Math.abs(mountPose.y) ? mountPose.x < 0 ? "left" : "right" : mountPose.y < 0 ? "up" : "down" : p.facing), seatInfo = ride ? drawMount(ctx, ride, p, s, g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, lift, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), mountPose, mountFacing, drillPose) : null, seat = seatInfo ? seatInfo.up : striderRiding(g.save) && !(g.area === "overworld" && g.save.boat?.aboard) ? s * striderStdRaise(g, now) /* on the saddle at the rig's Standard View size, lifted on a burst */ : 0, rigOn = !seatInfo && striderRiding(g.save) && !(g.area === "overworld" && g.save.boat?.aboard); // the Strider Rig (strider-rig.ts): the rider sits up on its legs // release 748: riding
+      const ride = mountRide, mountFacing = drillPose ? triceratopsDrillFacing(mountComposite?.viewFacing, drillPose) : mountComposite?.viewFacing || (mountPose ? Math.abs(mountPose.x) >= Math.abs(mountPose.y) ? mountPose.x < 0 ? "left" : "right" : mountPose.y < 0 ? "up" : "down" : p.facing), seatInfo = ride ? drawMount(ctx, ride, p, s, g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, lift, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), mountPose, mountFacing, drillPose, MOUNT_ANIM_DRAW) : null, seat = seatInfo ? seatInfo.up : striderRiding(g.save) && !(g.area === "overworld" && g.save.boat?.aboard) ? s * striderStdRaise(g, now) /* on the saddle at the rig's Standard View size, lifted on a burst */ : 0, rigOn = !seatInfo && striderRiding(g.save) && !(g.area === "overworld" && g.save.boat?.aboard); // the Strider Rig (strider-rig.ts): the rider sits up on its legs // release 748: riding
       // Release 257: knocked flat by the Lightning Giant's shock, the Wayfarer tips over, shakes, and gets back up.
       const knocked = now < (p.stunnedUntil || 0) && !(pachyDazeLeft(p, now) > 0) /* dazed by the Pachycephalosaurus she stays on her feet, stars over her head */, kd = knocked ? knockdownPose(now - (p.stunnedAt || now), (p.stunnedUntil || now) - (p.stunnedAt || now), !!(g.presentation?.reduceMotion || g.presentation?.safeMode)) : null;
       if (kd) { const fx = (p.x + .5) * s + kd.shake, fy = (p.y + .9) * s - lift; ctx.save(); ctx.translate(fx, fy); ctx.rotate(kd.angle * (p.facing === "left" ? -1 : 1)); ctx.translate(-(p.x + .5) * s, -(p.y + .9) * s + lift); }
@@ -4428,10 +4436,10 @@ export function render(ctx, g, w, h, now) {
       const compassStd = !kd && !suited && !mech && !seatInfo && STD_COMPASS ? compassStdPose(g, p.facing, now) : null; // the Architect's Compass: the raise, the heave, the crouch
       const bodyDx = gourdStd ? gourdStd.dx : 0, bodyDy = gourdStd ? gourdStd.dy : 0, bodySquash = (gourdStd ? gourdStd.squash : 0) + (danceStd ? danceStd.squash : 0) + (compassStd ? compassStd.crouch * COMPASS_LOOK.std.crouch : 0); // the compass's crouches
       const ridePose = kd || suited || mech || seatInfo ? null : nimbusPose(g, now); STD_RIDE = !!ridePose; // the Nimbus: a balanced stance leaning into her travel
-      const rushLean = (ridePose ? ridePose.std : 0) + (kd || suited || mech || seatInfo ? 0 : cleaverRushLean(g) + (handsFree ? 0 : nunchakuStdLeanOf(g, now)) /* the Nunchaku's strike: into the blow (tool-nunchaku.ts) */) + (aerialK > 0 ? AERIAL_STD_ARMS.lean * aerialK * (p.facing === "right" ? 1 : p.facing === "left" ? -1 : 0) : 0) + (gourdStd ? gourdStd.tilt : 0) + (danceStd ? danceStd.tilt : 0) + (compassStd ? compassStd.lean : 0); // the Verge Cleaver's Lava Slash rush (2026-11-14): tipped into the charge
+      const rushLean = (ridePose ? ridePose.std : 0) + (kd || suited || mech || seatInfo ? 0 : cleaverRushLean(g) + (handsFree ? 0 : nunchakuStdLeanOf(g, now)) /* the Nunchaku's strike: into the blow (tool-nunchaku.ts) */) + (aerialK > 0 ? AERIAL_STD_ARMS.lean * aerialK * (p.facing === "right" ? 1 : p.facing === "left" ? -1 : 0) : 0) + (gourdStd ? gourdStd.tilt : 0) + (danceStd ? danceStd.tilt : 0) + (compassStd ? compassStd.lean : 0) + (seatInfo ? seatInfo.lean || 0 : 0) /* mount polish: her lean as she climbs on or down (about the seat) */; // the Verge Cleaver's Lava Slash rush (2026-11-14): tipped into the charge
       const cardCutEarly = !!seatInfo && Number.isFinite(seatInfo.clip) && MOUNT_DRAW.skipForged; if (cardCutEarly) { ctx.save(); ctx.beginPath(); ctx.rect(-1e6, -1e6, 2e6, 1e6 + seatInfo.clip); ctx.clip(); } // the Close View card: the cut holds over all she carries too, front and back (restored before the mount's front)
       if (aerialK > 0 && p.facing === "down") drawAerialArmsStd(ctx, p.x, p.y - (lift + seat) / s, s, p.facing, aerialK); // facing the camera, the arms go behind the body
-      const bodyMoved = !!(rushLean || bodyDx || bodyDy || bodySquash); if (bodyMoved) { const fx = (p.x + .5) * s, fy = (p.y + .9) * s - lift; ctx.save(); ctx.translate(fx + bodyDx, fy + bodyDy); ctx.rotate(rushLean); if (bodySquash) ctx.scale(1 + bodySquash * .5, 1 - bodySquash); ctx.translate(-fx, -fy); } // squash and stretch about her feet
+      const bodyMoved = !!(rushLean || bodyDx || bodyDy || bodySquash), leanY = seatInfo ? seat : 0; if (bodyMoved) { const fx = (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, fy = (p.y + .9) * s - lift - leanY; ctx.save(); ctx.translate(fx + bodyDx, fy + bodyDy); ctx.rotate(rushLean); if (bodySquash) ctx.scale(1 + bodySquash * .5, 1 - bodySquash); ctx.translate(-fx, -fy); } // squash and stretch about her feet
       if (!suited && !mech) drawAerialRingsStd(ctx, g, (p.x + .5) * s, (p.y + .82) * s - lift - seat, s, now, 0); // Aerial Step: the rings' far halves, behind the legs
       if (rigOnBack && !kd) drawSentinelRigStd(ctx, g, rigX, rigY, s, p.facing, now, "back", rigArmsNow, rigStill); // the Sentinel Rig: the harness and the arms behind her
       const gourdOnBack = !suited && !mech && !kd && isBendersGourd(g.save.equipment?.primary), gourdWater = gourdOnBack && g.gourd && (g.gourd.press.on || g.gourd.vortex.on) ? 1 : 0; // the Bender's Gourd: slung across her back whenever it is her primary
@@ -4462,7 +4470,7 @@ export function render(ctx, g, w, h, now) {
       if (bladeInHandStd && !(g.pendingMeleeContact?.v === 3 && g.pendingMeleeContact.weapon === 'trephining-blade')) drawBladeHeld(ctx, rigX, heldY, s, p.facing, g, now); // the Trephining Blade carried (on a swing, its swing draws it below)
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot === "secondary" && isInjector(g.save.equipment?.secondary)) { const av = p.attackVisual, firing = now < (p.attackUntil || 0), dur = Number(av?.durationMs) || 0; drawInjectorHeld(ctx, rigX, rigY, s, p.facing, firing, firing && dur > 0 ? Math.max(0, Math.min(1, 1 - (p.attackUntil - now) / dur)) : -1, Number(g.blade?.shots) === Math.max(1, TREPHINING_BLADE.injector.ampouleEvery) - 1, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); } // the Injector in hand: its kick, string and load (trephining-blade-view.ts)
       if (bowInHand && !(mech && !suited && !rigDome)) drawGreatbowHeld(ctx, rigX, heldY, s, p.facing, g, now); // the Greatbow: slung, or upright on the aim and drawn (raised with the robot or the suit; the robot's pod: over its glass below)
-      if (gourdOnBack) { if (bodyMoved) { const fx = (p.x + .5) * s, fy = (p.y + .9) * s - lift; ctx.save(); ctx.translate(fx + bodyDx, fy + bodyDy); ctx.rotate(rushLean); if (bodySquash) ctx.scale(1 + bodySquash * .5, 1 - bodySquash); ctx.translate(-fx, -fy); } drawGourdBack(ctx, rigX, rigY, s, p.facing, "front", rigStill, now / 1000, gourdWater); if (bodyMoved) ctx.restore(); } // the chest sling (or the whole gourd, her back to us), moving with her body
+      if (gourdOnBack) { if (bodyMoved) { const fx = (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, fy = (p.y + .9) * s - lift - leanY; ctx.save(); ctx.translate(fx + bodyDx, fy + bodyDy); ctx.rotate(rushLean); if (bodySquash) ctx.scale(1 + bodySquash * .5, 1 - bodySquash); ctx.translate(-fx, -fy); } drawGourdBack(ctx, rigX, rigY, s, p.facing, "front", rigStill, now / 1000, gourdWater); if (bodyMoved) ctx.restore(); } // the chest sling (or the whole gourd, her back to us), moving with her body
       if (!suited && !mech && !kd && !handsFree && g.save.activeWeaponSlot === "secondary" && isZipcaster(g.save.equipment?.secondary)) drawZipcasterStd(ctx, rigX, rigY, s, p.facing, now < (p.attackUntil || 0)); // the Zipcaster's pod on her forearm
       if (pikeInHand) drawCinderPikeStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.attackUntil || 0), p.attackVisual?.aim || g.save.lastAim, stdWeaponLook(g.save).pike);
       if (whipInHand) drawDriversWhipStd(ctx, (p.x + .5 + (seatInfo ? seatInfo.dx / s : 0)) * s, (p.y + .45) * s - lift - seat, s, p.facing, now < (p.meleeUntil || 0) && p.meleeStrike?.shape === "lash", p.meleeStrike || g.save.lastAim, lashOut(g), !!(g.presentation?.reduceMotion || g.presentation?.safeMode), p.walkPhase || 0, g.weaponArts?.art === "breach" ? weaponArtCharge(g) : 0, now / 1000); // the Driver's Whip in hand: a grip and a coil; while it lashes the lash is drawn as its S on the floor (drivers-whip.ts drawWhipLashes) // the Cinder Pike in hand (cosmetics step 2): a spear in the staff's style

@@ -15,7 +15,7 @@
 // with the labyrinth's guardian, its treasure and a door that lets you out at the front. Dead ends sometimes hold a cache.
 // Everything is a hash of the seed and the section (`atlas.labVersion`, sections first seen from this release).
 import { hashSeed, rng, byHash } from "./random.ts";
-import { foesAlwaysShown } from "./dungeon-framework.ts"; // (2026-12-29) DUNGEON_FOE_SIGHT: in a standard dungeon every creature is in sight
+import { foesAlwaysShown, dungeonPointDiscovered } from "./dungeon-framework.ts"; // DUNGEON_FOE_SIGHT: in a standard dungeon every creature on discovered ground is in sight
 import { HELMET_SIGHT, spinnerLanternWorn } from "./boss-helmet-looks.ts"; // (data only) the Spinner's Lantern helmet's reveal
 import { BUILDINGS, layFloor, layFloorV3, layFloorV4, addInteriorTerrain, farthest, guardianBeside } from "./great-buildings.ts";
 
@@ -960,7 +960,8 @@ export function sightLineTo(g, x, y, beast = false) {
 }
 // Is the creature in the Wayfarer's sight (cached and bounded, see above)?
 export function creatureInSight(g, e) {
-  if (!e || !g?.player || !g.map) return true; if (sightExempt(g, e) || foesAlwaysShown(g)) return true; // a standard dungeon (dungeon-framework.ts DUNGEON_FOE_SIGHT): no line walked
+  if (!e || !g?.player || !g.map) return true; if (sightExempt(g, e)) return true;
+  if (foesAlwaysShown(g)) return dungeonPointDiscovered(g.map, e); // a standard dungeon (dungeon-framework.ts DUNGEON_FOE_SIGHT): discovered ground, no line walked; the black fog hides
   const map = g.map, p = g.player, W = Math.max(1, Number(map.width) || 32);
   const pt = Math.floor(p.y + .75) * W + Math.floor(p.x + .5), ex = Number(e.x) + .5, ey = Number(e.y) + .75, ct = Math.floor(ey) * W + Math.floor(ex);
   let m = MEMO.get(e);
@@ -975,7 +976,7 @@ export function creatureInSight(g, e) {
 // `hideNear` (the faint silhouette: a hint of where to go), 0 out of sight and near (not drawn: it can ambush). Bounded as
 // creatureInSight (the distance is one hypot).
 export function creatureSightLevel(g, e) {
-  if (creatureInSight(g, e)) return 2; const p = g?.player; if (!p || !e) return 1;
+  if (creatureInSight(g, e)) return 2; const p = g?.player; if (!p || !e) return 1; if (foesAlwaysShown(g)) return 0; // a standard dungeon: in the black fog, nothing (not even the silhouette)
   const r = sightRule(g), near = Math.min(r.hideNear, r.range), d = Math.hypot(Number(e.x) - p.x, Number(e.y) - p.y); return near > 0 && d <= near && !helmetReveals(g, d) ? 0 : 1;
 }
 // The Spinner's Lantern helmet (boss-helmet-looks.ts HELMET_SIGHT): worn, a creature out of sight within `reveal` tiles is the

@@ -8,6 +8,20 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1533 — dungeon sight v2: hidden in the black fog, shown on cleared ground; mounts: open world only again, and polished
+
+**CODE:** `dungeon-framework.ts DUNGEON_FOE_SIGHT` v2 `{version 2, on}` (no `fogAlpha`/`foeFogAlpha`); `foesAlwaysShown(g)` unchanged. `labyrinths.ts creatureInSight` returns `dungeonPointDiscovered` in a standard dungeon (no line walked, no reach limit) and `creatureSightLevel` returns 0 in the black fog; `close-view.ts closeViewCreatureSight` follows it. `renderer.ts shownInDungeon` and `combat-visuals.ts`'s shot pass keep the chunk-discovery gate.
+
+**BOUNDARY:** visibility only; map fog, discovery, aggro, spawning, auto-aim and the Close View lock line unchanged; special places and deep dungeons keep `SIGHT_LINES` v2.
+
+**CODE (mount places):** `beast-mounts.ts MOUNT_PLACES {hotel: [triceratops], indoors: []}`; `INDOOR_MOUNT_IDS` is `MOUNT_PLACES.indoors`; `hotelMount`. `game.ts mountRide()` returns the ride in the overworld, in `mountHotel(m)` (area `"dungeon"`, a Beast Hotel id, `hotelMount`) or for an `indoorMount`; `mountBlock` and `mountArea` gate on `!mountHotel(m)` with the release-748 messages. `TRICERATOPS_INDOOR`/`mountRoomy` stay for any id later put back into `MOUNT_PLACES.indoors`.
+
+**BOUNDARY (mount places):** only where mounts may be ridden changed (back to before 1513); catching, the stable, Beastmaster (`mounts`, `keep`, `catchesBy`), the forged mounts' models and moves, the Lynx Engine and progression rows unchanged; an older save holding a ride indoors resumes on foot with the mount in the stable.
+
+**CODE (mount polish):** `beast-mounts.ts MOUNT_LOOK` (per rideable kind: world scale, tack, colours, width, belly, stride hop, animation style, Close View card) and `MOUNT_ANIM` (per style: up/down seconds, arc, kneel, side, fade, lean); pure `mountAnimPose`, `mountAnimNow` on the logical clock from `Game.mountAnim`; `startMountAnim`/`tickMountAnim` (any move, attack, jump, dodge or cast ends it). `beast-mounts-render.ts drawMount(…, anim)` and `drawMountFront`; saddle styles `barrel@kind`, `flap@kind`, `frame@kind`, `paintHowdah`, all cached. `renderer.ts` builds a Close View card for caught mounts (`MOUNT_CARD_FRAME` caps the framing); `close-view.ts` fades the skinned Triceratops and forged models through the animation.
+
+**BOUNDARY (mount polish):** presentation only; riding state changes on the frame she asks, nothing is saved, the animation never blocks input; none with reduced motion, swimming, aboard, fallen or death. `MOUNT_BEASTS.seat` is still `riderLiftOf`, so blows land where she is drawn on the smaller mounts. Caught mounts in Close View are one card (no added triangles).
+
 ## Release 1532 — great trees in standard view: bands, the wood-hop fall, the drawn climb
 
 **CODE:** `renderer.ts STD_CANOPY_BANDS`/`stdCanopyBands`/`stdCanopyAlpha`: ground, climbing and top bands by her height (`stdTreeHeight`), eased by `tau`, applied to the canopy layer cells, crown dressing, boughs, crown veil, objects on the tree and canopy creatures (band-hidden draws skipped); the sky height reads the deck she stands on. `treeWoodHop`: `canopyHopDrawn` covers a deck hop launched from great-tree wood; `game.ts holdDeckJump` takes the launch tile's `tileLiftScale`; a jump pressed in the air keeps `canopyLaunch`. `UP_GUARD` (`riseWatch`/`riseCheck` around `update`): a standing frame on a tree's map rising more than 2 levels with no cause is refused; `riseLog` keeps rises with their cause. `TREE_STEER` (`treeSteer`, `steerTake`, `treeEntryPress`): standard-view steering by the drawn direction of the climb on open-world great trees, with a 160 ms hold to hop onto the first ledge. `renderer.ts CLIMB_CUE`; `trees.ts treeClimbRoute` (cached per tile array).
