@@ -8,6 +8,19 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1530 — Rite beasts fight solo
+
+**CODE:**
+- **Join prey:** `gnashJoinPrey` (gnashmane.ts) and `lynxJoinPrey` (lumen-lynx-join.ts) return null while any live enemy carries `riteBeast`.
+- **The Joka:** kaiju-kin.ts `isKaijuKinHost` rejects a rite beast, and `kaijuMayJoin` is false while one stands.
+- **Pattern:** this mirrors spino-rex.ts `interloperPrey` (1528).
+- **Tests:** tests/rite-solo.test.ts.
+
+**BOUNDARY:**
+- **Scope:** a runtime rule only. Generation, saves and versions are unchanged.
+- **Open world:** kin joins and outrider tie-ins keep their rolls, delays and caps.
+- **Earlier joiners:** a joiner that arrived before the rite beast was summoned is not removed; it lingers and leaves as usual.
+
 ## Release 1529 — the Moon Phase gift opens Moon Phase drops
 
 **CODE:** `relic-drops.ts relicDropPool` adds `moonbeam` when `save.moonbeam.unlocked` or the gift flag (`items.ts MOONBEAM_GIFT.flag`) is set (`giftedMoon`). The pool's other fields still need their own finds.

@@ -180,6 +180,7 @@ const PREY_PICK = { prey: null, kind: "" };
 export function gnashJoinPrey(enemies, player, kin) {
   let best = null, kind = "", bd = GNASH_JOIN.range;
   for (const q of enemies || []) {
+    if (q && !q.dead && q.riteBeast) return null; // Tim, 2026-12-29: a Rite of Ascendancy's beast is a solo fight: no joiner comes while one stands (riteSolo)
     if (!q || q.dead || !q.aggro || q.retreating || q.passingBeast || q.fleeTo || q.illusion || !q.id || q.kinJoinOf) continue;
     const k = q.kind !== GNASH_KIND && q.worldBeast && kin.includes(q.worldBeast) ? "kin" : q.stalker && !q.stalkerKin && !q.stalkerDecoy ? "stalker" : q.questingBeast ? "questing" : "";
     if (!k) continue;

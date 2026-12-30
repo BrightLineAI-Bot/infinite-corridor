@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1530: Rites of Ascendancy: a rite's world beast is now a solo fight. Gnashmane, Lumenlynx and the Joka never join it, and the cats' Stalker and Questing Beast tie-ins don't happen during a rite. Joins in the open world are unchanged.
+
 - Release 1529: The Moon Phase gift now opens Moon Phase relic drops (Tim, 2026-12-29: "unlock Moon Phase drops"): a journey given it draws Moon Phase copies from strong foes before its shrine is found; the shrine is still the way to its forge recipe.
 - Release 1528:
   - **Rite of Ascendancy:** a rite begun now can call every world beast except the Gnomon, the Crimson Tyrant, the Doom Chaser, the Psychic Crystal and the Void Walker. That now includes Gnashmane, the dinosaurs, the Sky Whale, the Great Octopus, the Belfry, the Unfolder and more. A rite already under way keeps its old list.
