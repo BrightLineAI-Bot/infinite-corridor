@@ -77,7 +77,7 @@ import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, triceratops
 import { MOUNT_DRAW } from "./beast-mounts-render.ts";
 import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.ts"; // the Triceratops hatchling's skinned body
 import { RELIC_SPIDER_TRIANGLES, relicSpiderCloseFrame, writeRelicSpiderModel, relicSpiderDecals } from './relic-spider-view.ts';
-import { BLOOD_BUS_TRIANGLES, bloodBusCloseFrame, writeBloodBusModel, bloodBusDecalsBlend, bloodBusDecalsGlow } from './blood-bus-view.ts'; // the Blood Bus (2026-12-30) // the Relic Hunter's small model (2026-12-12)
+import { BLOOD_BUS_TRIANGLES, bloodBusCloseFrame, writeBloodBusModel, bloodBusDecalsBlend, bloodBusDecalsGlow, bloodstormDecalsBlend, bloodstormDecalsGlow } from './blood-bus-view.ts'; // the Blood Bus (2026-12-30) // the Relic Hunter's small model (2026-12-12)
 import { drawQueenCloseFx } from "./close-view-beast-queen.ts"; // the Machine Queen: her streaks, acid, shards, and her thralls' change, as cards
 import { drawCrabCloseFx } from "./close-view-beast-crab.ts"; // the Land Crab: its jet, spout, spore clouds and eruptions as cards
 import { drawHoopCloseFx } from "./close-view-beast-hoop.ts"; // the Hoopwarden: its fireballs and beams as cards
@@ -6037,9 +6037,11 @@ function glScene(ctx, g, w, h, now, Q, n, draws, geo, reduce, lightR, fogNear, f
     for (const o of g.map.objects || []) { if (o.kind !== "trap" || o.gas || (o.trapType && o.trapType !== "spikes") || (o.phase !== "active" && o.phase !== "warning")) continue;
       const ox = Number(o.x), oy = Number(o.y); if (hypot2(ox + .5 - px, oy + .5 - py) > P.reach || (vseen && !vseen(Math.floor(ox), Math.floor(oy)))) continue; const hgt = o.phase === "active" ? .26 : .07, li = Math.max(.3, lightLevel(F, ox + .5, oy + .5, .1));
       for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) card(ox + .2 + i * .3, oy + .2 + j * .3, 0, hgt, .035, 7, 1, 0, li); } }
-  if (g.area === 'overworld' && g._bloodBus) bloodBusDecalsBlend(g, room, DV, surfaceZ, now); // the Blood Bus: the red water, its wake, its path and the eruptions' marks (blood-bus-view.ts)
+  if (g.area === 'overworld' && g._bloodBus) bloodBusDecalsBlend(g, room, DV, surfaceZ, now);
+  if (g._bloodstorm) bloodstormDecalsBlend(g, room, DV, surfaceZ, footX(g.player), footY(g.player)); // the Bloodstorm: her dash's puddles and her wake's ripples (blood-bus-view.ts) // the Blood Bus: the red water, its wake, its path and the eruptions' marks (blood-bus-view.ts)
   GLB.nGlowStart = dv;
-  if (g.area === 'overworld' && g._bloodBus) bloodBusDecalsGlow(g, room, DV, surfaceZ, now, reduce); // the Blood Bus: headlights, blood shields, bursts (added in light)
+  if (g.area === 'overworld' && g._bloodBus) bloodBusDecalsGlow(g, room, DV, surfaceZ, now, reduce);
+  if (g._bloodstorm) bloodstormDecalsGlow(g, room, DV, surfaceZ, footX(g.player), footY(g.player)); // the Bloodstorm: her blood dash, the blade's sprays // the Blood Bus: headlights, blood shields, bursts (added in light)
   // added in light: wind-up glows, the flames of the lights in reach, their halos, and dust drifting near them (full tier)
   if (g.playerFire?.left > 0) for (let oi = 0; oi < n; oi++) {
     const it = order[oi], draw = draws[itemRef[it]];

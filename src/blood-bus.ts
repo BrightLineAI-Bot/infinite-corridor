@@ -13,7 +13,8 @@
 // - It never attacks. Its cab runs the Wayfarer down: standing in its way while it moves is an instant kill (the game's own death).
 //   It is slow (slower than a walk), lit, horned on arrival, and its path ahead is drawn; a step to the side is always enough.
 // - It drives over everything: water (a red wake, the section's water slowly reddening from the side it came in), mountains and
-//   obstacles (it comes apart into segments on legs and climbs like a centipede, then folds back into a bus), and chasms (a bridge
+//   obstacles (one stretchy body: it inches over them like an inchworm, reaching out and drawing in with an arch, centipede legs
+//   rippling under it, then is a bus again; BLOOD_BUS.inch), and chasms (a bridge
 //   on the way if one is near, else insect wings unfold from its roof and it hops over like a fly; the body never changes).
 // - While it is in the Wayfarer's section a blood rain falls there and the creatures in it are blood-empowered (BLOOD_EMPOWER):
 //   harder blows, a blood shield, a periodic heal, blood eruptions under her, and a blood burst when they die that makes her bleed
@@ -24,7 +25,8 @@
 // `gx`/`gy` are world coordinates in tiles (section rx covers gx in [rx*32, rx*32+32)), of the point under the cab's front axle.
 // Pure: no DOM, no game import. Numbers live in the tables below.
 import { hashSeed } from "./random.ts";
-import { hypot2 } from "./close-view-mesh.ts"; // Math.hypot boxes its arguments (phone-perf-audit)
+import { hypot2 } from "./close-view-mesh.ts";
+import { ensureBloodstorm } from "./bloodstorm.ts"; // the Bloodstorm's owned and on flags live on save.bloodBus.storm // Math.hypot boxes its arguments (phone-perf-audit)
 
 const f = Object.freeze;
 export const SECTION = 32;
@@ -40,9 +42,14 @@ export const BLOOD_BUS = f({
   lose: 3, // sections (the larger of |drx|, |dry|) from the Wayfarer at which it is gone
   speed: f({ drive: 1.9, wander: 1.2, climb: 1.05, fly: 2.4, turn: 2.6 }), // tiles a second (a walk is 2.4); turn: radians a second
   wander: f({ chance: .4, min: 2, span: 2, pause: 1.6, margin: 6 }), // chance a section, legs min..min+span-1, the pause (s) before each turn
-  body: f({ segments: 4, seg: .86, width: 1.32, height: 1.5, gap: .42 /* added between segments climbing */, trail: 64, step: .2 }),
+  body: f({ stations: 9 /* points along its one body, cab to tail */, length: 3.44, seg: .86 /* the cab's share at the front (run-over) */, width: 1.32, height: 1.5, trail: 64, step: .2 }),
+  // Climbing it moves like an inchworm (Tim, 2026-12-30: "one long worm... extends and then contracts to go over mountains... a
+  // continuous bus"): its body grows `stretch` longer; each `period` s the front reaches out over `extend` of it (the head drives
+  // `fast` times its speed, the tail holds), then the tail catches up (the head `slow`), the ends `minSpan` of the body apart and the
+  // slack thrown up in an arch between them (a sine arch whose length is the body's). Centipede legs ripple under it all the while.
+  inch: f({ stretch: .5, period: 1.7, extend: .55, fast: 1.7, slow: .35, minSpan: .78 }),
   kill: f({ front: .45 /* the cab's front reach, past its axle, tiles */, back: .55, half: .62 /* half its width, plus her own */, foot: .22 }),
-  climb: f({ rise: 1 /* levels difference under the body that segments it */, obstacle: .9 /* levels a blocked tile or rock is climbed over */, ease: 2.2 }),
+  climb: f({ rise: 1 /* levels difference under the body that sets it inching */, obstacle: .9 /* levels a blocked tile or rock is climbed over */, ease: 2.2 }),
   wings: f({ ahead: 1.3 /* tiles ahead a chasm unfolds them */, lift: .55 /* levels over the chasm's lip */, flap: 22 /* Hz (still under reduced motion) */, ease: 3.2 }),
   bridge: f({ reach: 4 /* lanes to each side a bridge is looked for */ }),
   haze: f({ in: 2, linger: 22 }), // seconds the rain takes to come on, and lingers after it leaves the section
@@ -70,6 +77,11 @@ export const BLOOD_EMPOWER = f({
   erupt: f({ every: 5.5, first: 2.2, stagger: .9, range: 8, warn: 1.1, radius: 1.15, share: .6, max: 3 }),
   burst: f({ fuse: .6, radius: 1.8, share: .8, max: 6 }),
   gem: f({ chance: .35, cap: 5 }),
+  // never empowered: any foe the game tunes to the Wayfarer (game.ts wayfarerTuned: world beasts, the Questing Beast, the Stalker,
+  // gate predators...), bosses, and these marks of a tuned fight or its company (a Hitchcrown and its hosts, a lair's or arena's
+  // champions, elites of a hunt): the bus changes ordinary packs only, never a fight a boss's numbers were measured for
+  never: f(["boss", "hitchcrown", "hitchHostOf", "eliteId", "elite", "domainBoss", "domainManifestation", "pentBoss", "farArrayBoss", "farArraySummon", "gatePredator", "fracWarden", "marginWarden",
+    "mireHeart", "deepLair", "riteBeast", "hordeOf", "packGuardian", "apertureEncounter", "buildingGuardian", "keyKeeper", "objectiveId", "viewportHuntId", "huntInstanceId", "arenaId", "skyEcho", "dungeonRole", "kinJoinOf", "thrallReinforce"]),
 });
 // Blood gems (save.materials.bloodGem): Sela's forge quenches `gems` of them into one weapon sphere and one armor sphere.
 export const BLOOD_GEM = f({ key: "bloodGem", word: "blood gem", quench: f({ gems: 2, makes: f({ weaponSphere: 1, armorSphere: 1 }) }) });
@@ -105,6 +117,7 @@ export function ensureBloodBus(save) {
   if (!save || typeof save !== "object") return null;
   const raw = plain(save.bloodBus) ? save.bloodBus : {};
   save.bloodBus = { ...raw, v: 1, pass: Math.floor(num(raw.pass, 0, 1e9)), cooldown: Math.floor(num(raw.cooldown, 0, 1e6)), seen: Math.floor(num(raw.seen, 0, 1e9)), bus: cleanBus(raw.bus), stain: cleanStain(raw.stain) };
+  ensureBloodstorm(save.bloodBus);
   if (save.materials && typeof save.materials === "object" && save.materials.bloodGem != null) save.materials.bloodGem = Math.floor(num(save.materials.bloodGem, 0, 1e9));
   return save.bloodBus;
 }
@@ -212,11 +225,11 @@ export function bloodBusFar(save, rx, ry) { const b = state(save)?.bus; return !
 export const bloodBusIn = (save, rx, ry) => { const b = state(save)?.bus; return !!b && sectionOf(b.gx) === rx && sectionOf(b.gy) === ry; };
 
 // ------------------------------------------------------------------------------------------------ the run-over
-// Is a point (world tiles: her feet) under the cab? The cab is the front segment: from `kill.back` behind its front axle to
+// Is a point (world tiles: her feet) under the cab? The cab is its front `body.seg` tiles: from `kill.back` behind its front axle to
 // `kill.front` past it, `kill.half` to each side (her own footprint included). `fx`, `fy`, `yaw`: the cab's front axle and heading.
 export function underCab(px, py, fx, fy, yaw, K = BLOOD_BUS.kill) {
   const c = Math.cos(yaw), s = Math.sin(yaw), dx = px - fx, dy = py - fy, u = dx * c + dy * s, v = -dx * s + dy * c;
-  return u <= K.front && u >= -K.back - BLOOD_BUS.body.seg && Math.abs(v) <= K.half;
+  return u <= K.front && u >= -K.back - BLOOD_BUS.body.seg && Math.abs(v) <= K.half; // (the cab: its first `seg` tiles)
 }
 
 // ------------------------------------------------------------------------------------------------ blood gems
@@ -232,4 +245,18 @@ export function bloodQuench(save) {
   if (have < Q.gems) return { ok: false, message: BLOOD_BUS.text.quenchNeed(Q.gems, have) };
   m.bloodGem = have - Q.gems; for (const [k, n] of Object.entries(Q.makes)) m[k] = (Number(m[k]) || 0) + n;
   return { ok: true, message: BLOOD_BUS.text.quenched(Q.gems) };
+}
+
+// The Atlas (Tim, 2026-12-30: show "a red haze... similar to how the Hailheart storm shows... just localized, one section"): the
+// section the bus is in, at full strength, so it can be chased; and the section it reddened, fainter as its stain fades. Only
+// sections she has explored. Returns up to two { rx, ry, k } in a reused list.
+export const BLOOD_ATLAS = f({ faint: .45, label: "The Blood Bus" });
+const MARKS = [{ rx: 0, ry: 0, k: 0, bus: true }, { rx: 0, ry: 0, k: 0, bus: false }], MARK_OUT = [];
+export function bloodAtlasMarks(save) {
+  MARK_OUT.length = 0; const B = save?.bloodBus, ex = save?.explored || {}; if (!B) return MARK_OUT;
+  const b = B.bus; if (b) { const rx = sectionOf(b.gx), ry = sectionOf(b.gy); if (ex[`${rx},${ry}`]) { Object.assign(MARKS[0], { rx, ry, k: 1 }); MARK_OUT.push(MARKS[0]); } }
+  const S = B.stain; if (S && ex[`${S.rx},${S.ry}`] && !(b && sectionOf(b.gx) === S.rx && sectionOf(b.gy) === S.ry)) {
+    const W = BLOOD_BUS.water, ps = Number(save.playSeconds) || 0, fade = S.left < 0 ? 1 : Math.max(0, Math.min(1, 1 - (ps - S.left - W.linger) / W.fade));
+    if (fade > .02) { Object.assign(MARKS[1], { rx: S.rx, ry: S.ry, k: fade * BLOOD_ATLAS.faint }); MARK_OUT.push(MARKS[1]); } }
+  return MARK_OUT;
 }

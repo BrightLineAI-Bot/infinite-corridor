@@ -1,7 +1,8 @@
 // The Blood Bus's hooks into the game (blood-bus.ts holds its rules and numbers). game.ts calls only these, one line each; this
 // module never imports game.ts.
 //   bloodBusArrive(game, fresh)   loadArea, an overworld section: the roll on ground entered for the first time (`fresh`).
-//   bloodBusTick(game, dt, now)   each frame (updateFrame, overworld only): the bus drives; its body (segments, climb, wings) and
+//   bloodBusTick(game, dt, now, tuned) each frame (updateFrame, overworld only): the bus drives; its one body (its stations cab to
+//                                 tail, the inchworm's stretch and arch climbing, wings over a chasm) and
 //                                 its run-over; the blood rain, the water's red and the wake; the empowered foes, their shields,
 //                                 heals, eruptions and death bursts (bleed), and blood gems.
 //   bloodBusDealt(source)         packHurt: a blood-empowered foe's blows are ×BLOOD_EMPOWER.dealt.
@@ -13,13 +14,15 @@ import { BLOOD_BUS, BLOOD_EMPOWER, SECTION, ensureBloodBus, bloodBusRoll, bloodB
 import { applyBleed, BLEED } from "./bleed.ts";
 import { hypot2 } from "./close-view-mesh.ts";
 
-const TR = BLOOD_BUS.body.trail, NSEG = BLOOD_BUS.body.segments;
+const TR = BLOOD_BUS.body.trail, NST = BLOOD_BUS.body.stations;
 function runtime(game) {
   let R = game._bloodBus;
   if (!R) R = game._bloodBus = { dbl: false,
     on: false, here: false, id: "", rx: NaN, ry: NaN, ox: 0, oy: 0, moving: false, wait: 0, climb: 0, wings: 0, flap: 0, horn: 99, lights: 1, haze: 0, yaw: 0, terrain: 0,
     trail: new Float64Array(TR * 2), nTrail: 0, headTrail: 0, ground: 0,
-    segs: new Float64Array(NSEG * 4), base: new Float64Array(NSEG), // base: each segment's height before the wings' lift // local x, y (the segment's centre), level (its height in levels, wings' lift included), yaw
+    // the body's stations, cab (0) to tail: local x, y, level (its ground's height in levels, the wings' lift in), yaw; `base` the
+    // ground's height eased; `arch` the inchworm's arch over it (tiles); `len` how far apart its ends are, `span` its body's length
+    st: new Float64Array(NST * 4), base: new Float64Array(NST), arch: new Float64Array(NST), len: 0, span: 0, inch: 0, pace: 1,
     head: new Float64Array(2), path: new Float32Array(32 * 2), nPath: 0,
     erupt: Array.from({ length: BLOOD_EMPOWER.erupt.max }, () => ({ on: false, x: 0, y: 0, t: 0, warn: 0, burst: 0, src: null, damage: 0 })),
     bursts: Array.from({ length: BLOOD_EMPOWER.burst.max }, () => ({ on: false, x: 0, y: 0, t: 0, burst: 0, src: null, damage: 0 })),
@@ -28,9 +31,10 @@ function runtime(game) {
   if (!R.dbl) { R.dbl = true; for (const k of DOUBLES) { const v = R[k]; R[k] = .5; R[k] = v; } } // these fields hold doubles from the start (no boxed number a frame)
   return R;
 }
-const DOUBLES = Object.freeze(["ox", "oy", "wait", "climb", "wings", "flap", "horn", "lights", "haze", "yaw", "ground", "wakeAt"]);
+const DOUBLES = Object.freeze(["ox", "oy", "wait", "climb", "wings", "flap", "horn", "lights", "haze", "yaw", "ground", "wakeAt", "len", "span", "inch", "pace"]);
 export const bloodBusView = (game) => game?._bloodBus || null;
-const elig = (e) => !!e && !e.dead && e.hp > 0 && e.maxHp > 0 && e.kind !== "npc" && !e.boss && !e.worldBeast && !e.questingBeast && !e.stalker && !e.ambient && !e.passiveBehavior && !e.illusion
+const special = (e) => { for (const k of BLOOD_EMPOWER.never) if (e[k]) return true; return false; };
+const elig = (e, tuned) => !!e && !e.dead && !special(e) && !(tuned && tuned(e)) && e.hp > 0 && e.maxHp > 0 && e.kind !== "npc" && !e.boss && !e.worldBeast && !e.questingBeast && !e.stalker && !e.ambient && !e.passiveBehavior && !e.illusion
   && !e.summonedBy && !e.astralCompanionOf && !e.astralAllyOf && !e.passingBeast && !e.retreating && !e.fleeTo && !e.friendly && !e.playerAlly && !e.ally && !e.untargetable && !e.mount && !e.townsfolk && !(e.skirmishId && !e.skirmishProvoked);
 export const bloodBusDealt = (e) => e && e.bloodEmpowered && !e.dead ? BLOOD_EMPOWER.dealt : 1;
 
@@ -67,7 +71,7 @@ function pushTrail(R, gx, gy) {
   else { T[i * 2] = gx; T[i * 2 + 1] = gy; } // the head point rides with the bus until a step is made
 }
 
-export function bloodBusTick(game, dt, now) {
+export function bloodBusTick(game, dt, now, tuned = null) { // tuned: game.ts wayfarerTuned (a foe tuned to her is never empowered)
   const save = game?.save; if (!save || !(dt > 0)) return;
   const R = runtime(game), B = save.bloodBus && save.bloodBus.v === 1 ? save.bloodBus : ensureBloodBus(save);
   if (R.killNote && game.player?.hp > 0 && !game.fallen) { R.killNote = false; game.message = `${BLOOD_BUS.text.dead} ${game.message || ""}`.trim(); } // said again over the recovery's own line
@@ -87,24 +91,30 @@ export function bloodBusTick(game, dt, now) {
     if (bloodChasmTile(t)) terrain = 2; else if (bloodWaterTile(t)) terrain = 1; else if (t) R.ground = levelOf(t, R);
     chasmAhead = bloodChasmTile(ta) || bloodChasmTile(tileI(map, Math.floor(hx + c * A * .5), Math.floor(hy + s * A * .5)));
   }
-  const speed = R.wings > .5 ? BLOOD_BUS.speed.fly : R.climb > .3 ? BLOOD_BUS.speed.climb : 0;
+  const speed = R.wings > .5 ? BLOOD_BUS.speed.fly : R.climb > .3 ? BLOOD_BUS.speed.climb * R.pace : 0;
   const ST = bloodBusStep(save, dt, map, rx, ry, speed);
   if (!B.bus) { R.on = false; R.here = false; R.moving = false; clearEmpowered(game, R); if (ST.gone && inMine) game.message = BLOOD_BUS.text.gone; return; }
   R.moving = ST.moving; R.wait = bus.wait; R.yaw = bus.yaw; R.terrain = terrain;
   pushTrail(R, bus.gx, bus.gy);
-  // the body: four segments along the trail; climbing it comes apart (gaps, legs), flying it lifts on wings
-  const Bd = BLOOD_BUS.body, pitch = Bd.seg + Bd.gap * R.climb; let lo = Infinity, hi = -Infinity, obstacle = false, overChasm = terrain === 2;
-  for (let i = 0; i < NSEG; i++) {
-    PT[0] = i * pitch + Bd.seg * .5; const p = along(R), lx = p[0] - ox, ly = p[1] - oy, o = i * 4;
-    R.segs[o] = lx; R.segs[o + 1] = ly; R.segs[o + 3] = p[2];
+  // the body: one body along the trail, its stations cab to tail; climbing it inches (BLOOD_BUS.inch), flying it lifts on wings
+  const Bd = BLOOD_BUS.body, I = BLOOD_BUS.inch, L0 = Bd.length, k = R.climb, S = L0 * (1 + I.stretch * k), Dmin = S - (S - S * I.minSpan) * k;
+  if (k > .02) { R.inch += dt / I.period; if (R.inch >= 1) R.inch -= 1; } else R.inch = 0;
+  const ph = R.inch, ext = ph < I.extend, e = ext ? ph / I.extend : (ph - I.extend) / (1 - I.extend), sm = e * e * (3 - 2 * e);
+  const D = ext ? Dmin + (S - Dmin) * sm : S + (Dmin - S) * sm; // reaching out, then drawing in
+  R.len = D; R.span = S; R.pace = 1 + ((ext ? I.fast : I.slow) - 1) * k;
+  const h = .6366 * Math.sqrt(Math.max(0, D * (S - D))); // a sine arch over D whose length is S: about (2/pi) sqrt(D (S - D))
+  let lo = Infinity, hi = -Infinity, obstacle = false, overChasm = terrain === 2;
+  for (let i = 0; i < NST; i++) {
+    const u = i / (NST - 1); PT[0] = D * u; const p = along(R), lx = p[0] - ox, ly = p[1] - oy, o = i * 4;
+    R.st[o] = lx; R.st[o + 1] = ly; R.st[o + 3] = p[2]; R.arch[i] = h * Math.sin(Math.PI * u);
     let lv = R.base[i];
     if (inMine) { const t = tileI(map, Math.floor(lx), Math.floor(ly)); if (bloodChasmTile(t)) { overChasm = true; lv = R.ground; } else { lv = levelOf(t, R); if (bloodObstacleTile(t) && !t.slope) obstacle = true; } }
     else lv = 0;
-    lo = Math.min(lo, lv); hi = Math.max(hi, lv); R.base[i] += (lv - R.base[i]) * Math.min(1, 6 * dt); R.segs[o + 2] = R.base[i];
+    lo = Math.min(lo, lv); hi = Math.max(hi, lv); R.base[i] += (lv - R.base[i]) * Math.min(1, 6 * dt); R.st[o + 2] = R.base[i];
   }
   R.climb += (((hi - lo >= BLOOD_BUS.climb.rise || obstacle) ? 1 : 0) - R.climb) * Math.min(1, BLOOD_BUS.climb.ease * dt);
   R.wings += ((overChasm || chasmAhead ? 1 : 0) - R.wings) * Math.min(1, BLOOD_BUS.wings.ease * dt);
-  if (R.wings > .01) { R.flap += dt * BLOOD_BUS.wings.flap * Math.PI * 2; if (R.flap > 1e4) R.flap -= 2e3 * Math.PI; const lift = BLOOD_BUS.wings.lift * R.wings; for (let i = 0; i < NSEG; i++) R.segs[i * 4 + 2] = Math.max(R.base[i], R.ground) + lift; }
+  if (R.wings > .01) { R.flap += dt * BLOOD_BUS.wings.flap * Math.PI * 2; if (R.flap > 1e4) R.flap -= 2e3 * Math.PI; const lift = BLOOD_BUS.wings.lift * R.wings; for (let i = 0; i < NST; i++) R.st[i * 4 + 2] = Math.max(R.base[i], R.ground) + lift; }
   R.head[0] = bus.gx - ox; R.head[1] = bus.gy - oy;
   R.on = R.head[0] > -16 && R.head[0] < SECTION + 16 && R.head[1] > -16 && R.head[1] < SECTION + 16;
   R.horn = Math.min(99, R.horn + dt);
@@ -120,7 +130,7 @@ export function bloodBusTick(game, dt, now) {
   if (wanderPausing(bus) && R.horn > 2.4 && bus.wait > 1.2) R.horn = 0; // a horn before each turn
   R.here = inMine;
   R.haze = inMine ? Math.min(1, R.haze + dt / BLOOD_BUS.haze.in) : Math.max(0, R.haze - dt / BLOOD_BUS.haze.linger);
-  if (inMine) empower(game, R, dt, now); else clearEmpowered(game, R);
+  if (inMine) empower(game, R, dt, now, tuned); else clearEmpowered(game, R);
   runOver(game, R, bus, now);
 }
 const wanderPausing = (bus) => bus.wait > 0;
@@ -141,17 +151,17 @@ function runOver(game, R, bus, now) {
   if (now < (p.invulnerableUntil || 0)) return; // a dodge through its bumper is a dodge
   const fx = R.ox + p.x + .5, fy = R.oy + p.y + .75, K = BLOOD_BUS.kill;
   if (!underCab(fx, fy, bus.gx, bus.gy, bus.yaw, { front: K.front + K.foot, back: K.back, half: K.half })) return;
-  const pl = Number(game.elevationHere?.(p.x, p.y)) || 0; if (Math.abs(pl - R.segs[2]) > 1.6) return; // far above or below it (a cliff top it passes under)
+  const pl = Number(game.elevationHere?.(p.x, p.y)) || 0; if (Math.abs(pl - R.st[2]) > 1.6) return; // far above or below it (a cliff top it passes under)
   p.hp = 0; game.message = BLOOD_BUS.text.dead; game.bloodBusKill = (game.bloodBusKill || 0) + 1; R.killNote = true;
 }
 
 // ------------------------------------------------------------------------------------------------ the empowered foes
-function empower(game, R, dt, now) {
+function empower(game, R, dt, now, tuned) {
   const E = BLOOD_EMPOWER, p = game.player, px = p.x + .5, py = p.y + .75; let n = 0, i = 0;
   for (const e of game.enemies || []) {
     i++;
     if (e.bloodEmpowered && e.dead && !e._bloodBurst) deathBurst(game, R, e);
-    if (!elig(e)) continue;
+    if (!elig(e, tuned)) { if (e.bloodEmpowered && !e.dead) { e.bloodEmpowered = 0; e.bloodShield = 0; } continue; }
     if (!e.bloodEmpowered) { e.bloodEmpowered = 1; e.bloodShield = Math.round(e.maxHp * E.shield); e.bloodShieldMax = e.bloodShield; e.bloodHealIn = E.heal.every; e.bloodEruptIn = E.erupt.first + (i % 5) * E.erupt.stagger; e._bloodHp = e.hp; }
     n++;
     // the shield soaks what its health lost since the last frame (any blow, any source); a killing blow goes through

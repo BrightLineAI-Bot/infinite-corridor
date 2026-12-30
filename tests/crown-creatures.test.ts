@@ -276,7 +276,7 @@ test('the drawings: every body, pose and arm draws from paths alone (no gradient
 });
 
 test('the Proving Ground: three scenarios on the Standard Test Tile (no new laboratory), scratch only, each creature scaled by the one helper and on open ground', () => {
-  assert.equal(LABORATORIES.length, 25); assert.deepEqual(scenariosForLab('test-tile').slice(-3).map((q) => q.id), CROWN_LAB.map((q) => q.id));
+  assert.equal(LABORATORIES.length, 25); assert.deepEqual(scenariosForLab('test-tile').map((q) => q.id).filter((id) => id.startsWith('crown-')), CROWN_LAB.map((q) => q.id));
   for (const spec of CROWN_LAB) {
     const f: any = createLabFixture({ lab: 'test-tile', scenario: spec.id, now: 1000 }), g = f.game, Wd = g.map.width || 32;
     assert.equal(f.scenario, spec.id); assert.equal(f.lab, 'test-tile'); assert.equal(g.enemies.length, spec.foes.length);

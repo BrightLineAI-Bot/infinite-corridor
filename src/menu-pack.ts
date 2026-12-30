@@ -3,6 +3,7 @@
 // the forge and the shop stay in main.ts, shared with the panels that talk, shop and forge.
 import { RELIC_ARMOR, GOLDEN_NEEDLE, needleOwned, relicArmorGuard, relicArmorLines, relicArmorLooks, relicArmorOf, relicArmorShown, setRelicArmorLook } from "./relic-armor.ts"; // relic armour (2026-12-24)
 import { BOAT, forgeSubmersible } from "./boats.ts";
+import { bloodstormOwned, bloodstormOn, toggleBloodstorm } from "./bloodstorm.ts"; // the Bloodstorm's switch
 import { subGate, MECH_POWER, droneGate, setMechMode } from "./vehicle-gates.ts";
 import { mountWardrobe } from "./wardrobe.ts";
 import { closeViewPlayerForm } from "./close-view-player-presentation.ts";
@@ -145,6 +146,7 @@ export function openPack(tab) {
   if (packTab === "supplies") try{
   for(const [kind,label] of [['weapon','Weapon sphere'],['armor','Armor sphere']]){const row=document.createElement('div'),key=kind+'Sphere';row.className='item sphere-row';row.textContent=`${label} ×${save.materials[key]||0} · strengthens fitted equipment at the Forge.`;body.append(row)}
   }catch(error){packSectionFailed("Spheres",error)}
+  if (packTab === "supplies" && bloodstormOwned(save)) try{ const row = document.createElement("div"); row.className = "item"; row.textContent = "Bloodstorm · a small blood rain that follows you"; row.append(uiButton(bloodstormOn(save) ? "On" : "Off", () => { game.message = toggleBloodstorm(save) || ""; persist(); openPack("supplies"); })); body.append(row); }catch(error){packSectionFailed("Bloodstorm",error)} // the Bloodstorm (bloodstorm.ts): its switch
   if (packTab === "supplies") try{ // travel seeds (skylands.ts SEEDS): rare, found lying in the open, in crossing chests and in the Skylands
   const held = ALL_SEED_KINDS.filter((k) => seedCount(save, k) > 0), row = document.createElement('div'); row.className = 'item seed-row';
   if (!held.length) row.textContent = 'Seeds: none yet. They are rare: some lie in the open, some in crossing chests and the Skylands.';

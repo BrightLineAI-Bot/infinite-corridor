@@ -238,7 +238,7 @@ import { helmetMaterialDrop } from "./boss-helmets.ts"; // the boss helmets' mat
 import { bossMaterialDrop } from "./boss-skins.ts"; // boss materials on every kill, for the crafted armour skins (2026-12-27)
 import { stormwheelSwing, stormwheelTick, stormwheelDodge, stormwheelWard } from "./stormwheel-hooks.ts"; // the Stormwheel (2026-12-28): its hooks, thin, one line each
 import { gnomonSwing, gnomonTick, gnomonBoost } from "./gnomon-hooks.ts";
-import { bloodBusArrive, bloodBusTick, bloodBusDealt } from "./blood-bus-hooks.ts"; // the Blood Bus (Tim, 2026-12-30): its hooks, one line each // the Gnomon (2026-12-28): its hooks, thin, one line each
+import { bloodBusArrive, bloodBusTick, bloodBusDealt } from "./blood-bus-hooks.ts"; import { bloodstormTick } from "./bloodstorm.ts"; // the Blood Bus (Tim, 2026-12-30): its hooks, one line each // the Gnomon (2026-12-28): its hooks, thin, one line each
 import { lynxDodge, lynxTick } from "./lumen-lynx-hooks.ts"; // Lumenlynx (2026-12-29): its hooks, thin, one line each
 import { lynxJoinTick, lynxJoinersTick, lynxRestore } from "./lumen-lynx-join.ts"; // Lumenlynx's kin join (2026-12-29): it may come into a kin's, the Questing Beast's or the Stalker's fight
 import { sidelongSwing, sidelongTick, sidelongGrabInput } from "./sidelong-hooks.ts"; // the Sidelong (2026-12-28): its hooks, thin, one line each
@@ -16879,7 +16879,8 @@ export class Game {
     this.riderDown(); // the ground under the mount from here: elite trails, ooze pools and root eruptions lie at the mount's feet, as on foot (a hazard skip at the rider's drawn height, fixed 2026-11-04)
     if (!(now < (p.heldUntil || 0))) p.heldFirm = false;
     { const b = tickBleed(this.save, dt, Math.hypot(x, y) > .15 || now < (p.dodgeUntil || 0) || now < (p.attackUntil || 0) || now < (this.jumpUntil || 0), Number(this.save.maxHp) || p.maxHp || 100); if (b.damage > 0 && p.hp > 0) p.hp -= b.damage; if (b.cured) this.message = BLEED.text.cured; } // the Spinosaurus's bleed (bleed.ts): only moving hurts; standing still cures it
-    bloodBusTick(this, dt, now); // the Blood Bus: it drives, climbs, flies and runs down; its rain, red water, empowered foes and their bursts (blood-bus-hooks.ts)
+    bloodstormTick(this, dt, now, Math.hypot(x, y) > .15); // the Bloodstorm: its little rain's tick on the foes near her, and its blood dash and wake (bloodstorm.ts)
+    bloodBusTick(this, dt, now, wayfarerTuned); // the Blood Bus: it drives, climbs, flies and runs down; its rain, red water, empowered foes and their bursts (blood-bus-hooks.ts)
     cobraVenomTick(this, dt); // the King Cobra's venom (king-cobra.ts COBRA_VENOM): 5% a tick, and it can kill
     gnashFesterTick(this, dt); // Gnashmane's festering bite spreads (gnashmane.ts GNASH_ROT: save.rot, capped; it never kills)
     sunVoidTick(this, dt); // the Sun Titan's void (sun-titan.ts SUN.void: Cripple stacks on save.sunTitan), and it can kill

@@ -3,6 +3,7 @@ import { MACHINE_HOMEWORLD, homeworldCentre, homeworldZone, wallSides } from "./
 import { ensureTreasureAnnexes, TREASURE_ANNEX, TURNING, EYE_WALL, turningField } from "./treasure-annex.ts"; // the Treasure Annex Lab
 import { RELIC_HUNTER, ensureRelicHunt, hunterLevel } from "./relic-hunter.ts"; // the Relic Hunter lab scenarios (on the Standard Test Tile)
 import { bloodBusBegin, ensureBloodBus } from "./blood-bus.ts"; // the Blood Bus lab scenarios (on the Standard Test Tile)
+import { bladeItem } from "./trephining-blade-find.ts"; // the Bloodstorm scenario's Trephining Blade
 import { breakerEnrage } from "./crown-breaker.ts"; // the Crown's creatures lab scenarios (on the Standard Test Tile)
 import { setWayfarerBody } from "./journey-start.ts"; // the lab Wayfarer's body (?wayfarer=female)
 import { stableMount, startRide, damagePersistentMount } from "./beast-mounts.ts";
@@ -1065,17 +1066,19 @@ function crownFixture(scenario, now) {
 // The Blood Bus (blood-bus.ts; Tim, 2026-12-30), summoned on the Standard Test Tile: it comes in `back` tiles outside an edge on a
 // fixed lane and drives straight through (no wander), over the pond and the plateau, across the chasm on wings or by a bridge laid for
 // the scenario, or through a few foes made by the game (createEnemyFromSpawn, scaleToRegion) round the Wayfarer to be empowered.
+// The Bloodstorm scenario owns the Bloodstorm (switched on) with the Trephining Blade in hand among a few foes, and no bus.
 // Only the scratch save in memory is written: its bloodBus record and the stamped tiles.
 export const BLOOD_BUS_LAB = Object.freeze([
   { id: "blood-bus", label: "Blood Bus · over the pond and the plateau", side: "west", lane: 4.5 },
   { id: "blood-bus-chasm", label: "Blood Bus · over the chasm on wings", side: "north", lane: 26, wide: true },
   { id: "blood-bus-bridge", label: "Blood Bus · the chasm by a bridge", side: "north", lane: 26, wide: true, bridge: 28 },
   { id: "blood-bus-empowered", label: "Blood Bus · empowered foes and their bursts", side: "west", lane: 21, foes: ["ashling", "ashling", "rootBrute", "ashenHound"] },
+  { id: "blood-bus-storm", label: "Bloodstorm · its rain, the Trephining Blade, the blood dash and wake", storm: true, foes: ["ashling", "ashling", "rootBrute"] },
 ]);
 function bloodBusFixture(scenario, now) {
   const spec = BLOOD_BUS_LAB.find((q) => q.id === scenario) || BLOOD_BUS_LAB[0], base = testTileFixture(now), { save, game } = base, W = game.map.width || 32, p = game.player;
   if (spec.wide) for (let y = 16; y <= 17; y++) for (let x = 18; x <= 31; x++) { const i = y * W + x; game.map.tiles[i] = x === spec.bridge ? { x, y, detail: 0, kind: "bridge", blocked: false, elev: 0 } : { x, y, detail: 0, kind: "canyon", blocked: true, environment: "canyon" }; }
-  ensureBloodBus(save); bloodBusBegin(save, TEST_TILE.rx, TEST_TILE.ry, { side: spec.side, lane: spec.lane, back: 5, sections: 1, straight: true });
+  ensureBloodBus(save); if (spec.storm) { save.bloodBus.storm = { owned: true, on: true }; save.equipment.primary = bladeItem(save); save.activeWeaponSlot = "primary"; } else bloodBusBegin(save, TEST_TILE.rx, TEST_TILE.ry, { side: spec.side, lane: spec.lane, back: 5, sections: 1, straight: true });
   if (spec.foes) spec.foes.forEach((kind, i) => { const a = i * 1.7, x = Math.round(p.x + Math.cos(a) * 4), y = Math.round(p.y + 4 + Math.sin(a) * 3); const e = game.scaleToRegion(game.createEnemyFromSpawn({ id: `proving:blood:${kind}:${i}`, kind, x, y }, "overworld")); e.aggro = true; game.enemies.push(e); });
   game.sync();
   return { ...base, lab: "test-tile", scenario: spec.id, label: spec.label, bloodBus: { side: spec.side, lane: spec.lane, foes: game.enemies.length } };

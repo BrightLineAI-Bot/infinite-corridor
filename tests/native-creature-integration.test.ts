@@ -174,7 +174,7 @@ test('actual GPU frames submit bounded raised Echo ribbons without a floor dupli
 test('kind-11 packed RGB crosses the production decal shader as a flat highp uint', () => {
   const source = readFileSync(new URL('../src/close-view-gl.ts', import.meta.url), 'utf8');
   assert.match(source, /flat out highp uint v_rgb;/);
-  assert.match(source, /a_meta\.x > 10\.5 && a_meta\.x < 11\.5 \? uint\(a_meta\.z\) : 0u/);
+  assert.match(source, /a_meta\.x > 10\.5 && a_meta\.x < 11\.5 (?:\|\| a_meta\.x > 15\.5 && a_meta\.x < 16\.5 )?\? uint\(a_meta\.z\) : 0u/);
   assert.match(source, /flat in highp uint v_rgb;/);
   assert.match(source, /uint rgb = v_rgb;/);
   assert.doesNotMatch(source, /uint\(floor\(v_meta\.z \+ 0\.5\)\)/);

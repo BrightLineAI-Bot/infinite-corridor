@@ -73,13 +73,17 @@ test("the run-over: standing in its lane is an instant kill (the game's own deat
   const dodge: any = lab("blood-bus-empowered"); dodge.game.enemies = []; dodge.game.player.x = 14; dodge.game.player.y = 20.25; dodge.game.player.invulnerableUntil = 1e15; run(dodge.game, 700); assert.ok(dodge.game.player.hp > 0);
 });
 
-test("climbing: over the plateau it comes apart into segments on legs, then folds back into a bus", () => {
-  const f: any = lab("blood-bus"); f.game.player.invulnerableUntil = 1e15; let maxClimb = 0, maxGap = 0, after = 1, onPlateau = false;
-  run(f.game, 900, () => { const R = bloodBusView(f.game), b = f.save.bloodBus.bus; if (!b) return false; const lx = b.gx; if (lx > 24 && lx < 29) { onPlateau = true; maxClimb = Math.max(maxClimb, R.climb);
-      for (let i = 0; i + 1 < 4; i++) maxGap = Math.max(maxGap, Math.hypot(R.segs[i * 4] - R.segs[i * 4 + 4], R.segs[i * 4 + 1] - R.segs[i * 4 + 5])); }
-    if (lx > 4 && lx < 12) after = Math.min(after, R.climb); });
-  assert.ok(onPlateau); assert.ok(maxClimb > .8, `segmented over the plateau (${maxClimb.toFixed(2)})`); assert.ok(maxGap > BLOOD_BUS.body.seg + BLOOD_BUS.body.gap * .6, `elongated: segments ${maxGap.toFixed(2)} apart`);
-  assert.ok(after < .1, "a rigid bus on the flat");
+test("climbing: over the plateau one continuous body inches like an inchworm (reaches out, draws in with an arch), then is a bus again", () => {
+  const f: any = lab("blood-bus"); f.game.player.invulnerableUntil = 1e15; let maxClimb = 0, maxSpan = 0, minLen = Infinity, maxLen = 0, maxArch = 0, maxGap = 0, flatLen = Infinity, flatArch = 1, onPlateau = false;
+  const N = BLOOD_BUS.body.stations, L0 = BLOOD_BUS.body.length;
+  run(f.game, 900, () => { const R = bloodBusView(f.game), b = f.save.bloodBus.bus; if (!b) return false; const lx = b.gx;
+    for (let i = 0; i + 1 < N; i++) maxGap = Math.max(maxGap, Math.hypot(R.st[i * 4] - R.st[i * 4 + 4], R.st[i * 4 + 1] - R.st[i * 4 + 5]) - R.len / (N - 1));
+    if (lx > 25 && lx < 29) { onPlateau = true; maxClimb = Math.max(maxClimb, R.climb); if (R.climb > .8) { maxSpan = Math.max(maxSpan, R.span); minLen = Math.min(minLen, R.len); maxLen = Math.max(maxLen, R.len); for (let i = 0; i < N; i++) maxArch = Math.max(maxArch, R.arch[i]); } }
+    if (lx > 4 && lx < 12 && R.climb < .02) { flatLen = Math.min(flatLen, Math.abs(R.len - L0)); flatArch = Math.min(flatArch, Math.max(...R.arch)); } });
+  assert.ok(onPlateau); assert.ok(maxClimb > .8, `inching over the plateau (${maxClimb.toFixed(2)})`);
+  assert.ok(maxSpan > L0 * 1.35, `its body stretches (${maxSpan.toFixed(2)} against ${L0})`); assert.ok(maxLen > maxSpan * .95 && minLen < maxSpan * .8, `it reaches out (${maxLen.toFixed(2)}) and draws in (${minLen.toFixed(2)})`);
+  assert.ok(maxArch > .4, `the arch (${maxArch.toFixed(2)} tiles)`); assert.ok(maxGap < .02, "one body: its stations evenly along it, never parted");
+  assert.ok(flatLen < .05 && flatArch < .05, `a rigid bus on the flat (${flatLen}, ${flatArch})`);
 });
 
 test("water: it drives over the pond, leaves a red wake, and the water reddens from the side it came in, then fades", () => {

@@ -1058,9 +1058,9 @@ void main() { float r = length(v_loc), a, k = v_meta.x, fogK = clamp((v_depth - 
       vec2 q = p - c0; q = vec2(cos(an) * q.x - sin(an) * q.y, sin(an) * q.x + cos(an) * q.y); float bone = 1.0 - smoothstep(0.05, 0.08, length(vec2(max(abs(q.x) - 0.22, 0.0), q.y))); float knob = 1.0 - smoothstep(0.06, 0.09, length(vec2(abs(q.x) - 0.22, abs(q.y) - 0.04))); m = max(m, max(bone, knob)); }
     float skull = 1.0 - smoothstep(0.16, 0.2, length(p - vec2(0.25, -0.2))); m = max(m, skull); float eye = (1.0 - smoothstep(0.03, 0.05, length(p - vec2(0.2, -0.24)))) + (1.0 - smoothstep(0.03, 0.05, length(p - vec2(0.31, -0.24))));
     vec3 c = vec3(0.55, 0.51, 0.42) * lit * (1.0 - 0.8 * clamp(eye, 0.0, 1.0) * skull); a = m * v_meta.y * keep; outColor = vec4(c * a, a); return; }
-  if (k > 15.5 && k < 16.5) { // a blended tint (blood-bus-view.ts: the Blood Bus's reddened water and its wake): v_meta.z its colour packed, v_meta.w 1 a square (soft edged), 0 a soft disc
+  if (k > 15.5 && k < 16.5) { // a blended tint (blood-bus-view.ts: the Blood Bus's reddened water and its wake, the Bloodstorm's puddles): v_meta.z its colour packed, v_meta.w 2 a ring, 1 a square (soft edged), 0 a soft disc
     uint rgb16 = v_rgb; vec3 tint16 = vec3(float(rgb16 >> 16u), float((rgb16 >> 8u) & 255u), float(rgb16 & 255u)) / 255.0;
-    float sh16 = v_meta.w > 0.5 ? 1.0 - smoothstep(0.86, 1.0, max(abs(v_loc.x), abs(v_loc.y))) * 0.35 : 1.0 - smoothstep(0.2, 1.0, r);
+    float sh16 = v_meta.w > 1.5 ? (1.0 - smoothstep(0.0, 0.16, abs(r - 0.82))) /* a ring (the Bloodstorm's wake) */ : v_meta.w > 0.5 ? 1.0 - smoothstep(0.86, 1.0, max(abs(v_loc.x), abs(v_loc.y))) * 0.35 : 1.0 - smoothstep(0.2, 1.0, r);
     a = v_meta.y * sh16 * keep; if (a < 0.004) discard; outColor = vec4(tint16 * a, a); return; }
   if (k > 14.5 && k < 15.5) { // the landing and danger mark (close-view.ts MOVE_CAMERA.mark): a ring, a faint fill and a dot; v_meta.z 0 neutral, 1 red (the landing would kill)
     float f = max(fwidth(r), 1e-3), ring = 1.0 - smoothstep(0.11 - f, 0.11 + f, abs(r - 0.82)), fill = (1.0 - smoothstep(0.76 - f, 0.76 + f, r)) * 0.2, dotm = (1.0 - smoothstep(0.17 - f, 0.17 + f, r)) * 0.85;
