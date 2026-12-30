@@ -96,10 +96,10 @@ export function remainsEffectPlan(game, reduce = false, tier = 'balanced', nowMs
   for (const m of K.marks) { if (!m.on) continue; const u = 1 - m.left / m.max; if (u < .45) continue; const k = (u - .45) / .55, z = -.18 + .24 * k, sway = reduce ? 0 : Math.sin(t * 9 + m.seed) * .15;
     remainsCvPut('hand', m.x - .1, m.y, z, m.seed + sway, 1.3, 1.3, 1.3, 1, -.2 + sway); remainsCvPut('hand', m.x + .12, m.y + .05, z - .03, m.seed + 2.6 - sway, 1.2, 1.2, 1.2, 1, .2 - sway); }
   // the heaps standing on their decals: bones and a skull (a husk a ribcage); a Grave Bomb a mass of bone that swells with its weight and pulses
-  for (const h of K.heaps) { if (!h.on) continue; const fade = Math.max(0, Math.min(1, (R.heap.life - h.age) / R.heap.fade));
+  for (const h of K.heaps) { if (!h.on) continue; const fade = Math.max(0, Math.min(1, (R.heap.life - h.age) / R.heap.fade)), grow = Math.min(1, .35 + h.age / .2 * .65); // it settles in (no pop)
     if (h.kind === KIND.bomb) { const w = Math.max(1, h.weight), sz = .8 + .22 * w, pulse = reduce ? 1 : 1 + .06 * w * (.5 + .5 * Math.sin(t * (4 + w) + h.seed));
-      remainsCvPut('bombKnot', h.x, h.y + .2, .12 * sz, h.seed, sz * pulse, sz * pulse, sz * .8 * pulse, fade); remainsCvPut('cord', h.x, h.y + .2, .1, t * (reduce ? 0 : .6), .3 * sz * pulse, .3 * sz * pulse, 1, fade); }
-    else remainsCvPut(h.kind === KIND.husk ? 'husk3' : 'heap', h.x, h.y + .2, 0, h.seed, 1.6, 1.6, 1.6, fade); }
+      remainsCvPut('bombKnot', h.x, h.y + .2, .12 * sz, h.seed, sz * pulse * grow, sz * pulse * grow, sz * .8 * pulse * grow, fade); remainsCvPut('cord', h.x, h.y + .2, .1, t * (reduce ? 0 : .6), .3 * sz * pulse, .3 * sz * pulse, 1, fade); }
+    else remainsCvPut(h.kind === KIND.husk ? 'husk3' : 'heap', h.x, h.y + .2, 0, h.seed, 1.6 * grow, 1.6 * grow, 1.6 * grow, fade); }
   return PLAN.n;
 }
 const clamp = (x) => Math.max(0, Math.min(1, x));

@@ -65,7 +65,7 @@ function blobForm(col, w = 1, h = .7) { const o = [], N = 6, P = (a, r, z) => [M
 const BODY = thuribleBody(), GLOW = thuribleGlow();
 export const CENSER_MODEL_TRIANGLES = f({ body: BODY.length / 27, glow: GLOW.length / 27, link: linkForm(COL.chain).length / 27, grip: CENSER_HERO_GEAR.reduce((n, m) => n + m.mesh.length / 27, 0) });
 registerRemainsForm('thurible', BODY, 0); registerRemainsForm('thuribleGlow', GLOW, 1); registerRemainsForm('link', linkForm(COL.chain), 0); registerRemainsForm('linkLit', linkForm(COL.chainLit), 0);
-registerRemainsForm('puff', blobForm(rgb('#bcb39b')), 0); registerRemainsForm('puffCore', blobForm(rgb('#e6dcc0'), .7, .6), 1); registerRemainsForm('puffGold', blobForm(rgb('#d6b66e')), 1);
+registerRemainsForm('puff', blobForm(rgb('#c4baa0')), 0); registerRemainsForm('puffCore', blobForm(rgb('#e9dfc6'), .7, .6), 1); registerRemainsForm('puffGold', blobForm(rgb('#d6b66e')), 1); // the views' smoke colours (CHARNEL_CENSER.look)
 registerRemainsForm('haze', blobForm(rgb('#cdbe96'), 1, .5), 0); registerRemainsForm('ember', blobForm(rgb(C.look.ember), 1, 1), 1);
 
 // ---------------------------------------------------------------- the Sexton's Lychgate (+x across the gate, +z up; tile units)
@@ -97,12 +97,13 @@ export function censerChainPlan(game, reduce = false, tier = 'balanced', nowMs =
 // The smoke, the Incense haze and Requiem's embers, appended to the frame's plan (after the remains).
 export function censerEffectPlan(game, reduce = false, nowMs = NaN) {
   const K = game?.censer; if (!K) return 0; const now = Number.isFinite(nowMs) ? nowMs : Number(game.lastUpdateNow) || 0, t = now / 1000; let n = 0;
-  for (const q of K.puffs) { if (!(q.life > 0)) continue; const u = 1 - q.life / q.max; if (u > .75 || (!q.gold && u > .5)) continue; const r = q.r * (q.gold ? .38 : .26) * (1 + u * .9), a = .55 * (1 - u) * (1 - u); // a close camera: smaller, younger puffs only (the dithered blend reads heavy)
-    if (remainsCvPut(q.gold ? 'puffGold' : 'puff', q.x, q.y, .5 + q.z, q.spin * u, r, r, r * .8, a)) n++;
-    if (u < .5 && remainsCvPut('puffCore', q.x, q.y, .52 + q.z, 0, r * .55, r * .55, r * .5, .6 * (1 - u * 2))) n++; } // a lit core in its first half
+  const R = game.remains; let busy = 0; if (R) { for (const q of R.lances) if (q.on) busy++; for (const q of R.flashes) if (q.life > 0) busy++; } const calm = busy < 6; // much in the air: the smoke thins so the blows read
+  for (const q of K.puffs) { if (!(q.life > 0)) continue; const u = 1 - q.life / q.max; if (u > (calm ? .7 : .35) || (!q.gold && u > (calm ? .5 : .2))) continue; const shrink = Math.sqrt(Math.max(0, 1 - u / .7)), r = q.r * (q.gold ? .38 : .26) * (1 + u * .5) * shrink; // a close camera: near-opaque puffs that shrink away (the dither turns thin alpha to grain)
+    if (remainsCvPut(q.gold ? 'puffGold' : 'puff', q.x, q.y, .5 + q.z, q.spin * u, r, r, r * .8, .82)) n++;
+    if (u < .4 && remainsCvPut('puffCore', q.x, q.y, .52 + q.z, 0, r * .55, r * .55, r * .5, .9)) n++; } // a lit core in its first part
   for (const q of K.incense) { if (!q.on || !q.foe || q.foe.dead || !(q.left > 0)) continue; const e = q.foe, k = q.stacks / C.incense.max, x = e.x + .5, y = e.y + .45, fade = Math.min(1, q.left / .6);
-    const wisps = reduce ? 1 : Math.min(3, q.stacks); // the haze thickens with the stacks: one wisp a stack (the count, read at a glance)
-    for (let i = 0; i < wisps; i++) { const a = (reduce ? 0 : t * .9) + i * 2.1 + e.x, r = .07 + .04 * k; if (remainsCvPut('haze', x + Math.cos(a) * .34, y + Math.sin(a) * .34, .45 + .2 * i + (reduce ? 0 : ((t * .5 + i * .3) % 1) * .3), 0, r, r, r, (.22 + .3 * k) * fade)) n++; } }
+    const wisps = reduce || !calm ? 1 : Math.min(3, q.stacks); // the haze thickens with the stacks: one wisp a stack (the count, read at a glance)
+    for (let i = 0; i < wisps; i++) { const a = (reduce ? 0 : t * .9) + i * 2.1 + e.x, r = .07 + .04 * k; const life = reduce ? .4 : ((t * .5 + i * .3) % 1), rr = r * fade * (1 - life * .6); if (remainsCvPut('haze', x + Math.cos(a) * .34, y + Math.sin(a) * .34, .45 + .2 * i + life * .3, 0, rr, rr, rr, .55 + .3 * k)) n++; } } // a wisp rises and shrinks (opaque enough to read through the dither)
   for (const q of K.flashes) { if (!(q.life > 0) || q.kind !== 'hit') continue; const u = 1 - q.life / q.max; for (let i = 0; i < (reduce ? 2 : 4); i++) { const a = q.a + i * Math.PI / 2; if (remainsCvPut('ember', q.x + Math.cos(a) * .12 * (1 + u * 2), q.y + Math.sin(a) * .12 * (1 + u * 2), .5 + u * .2, 0, .03, .03, .03, 1 - u)) n++; } } // the impact: sparks off the struck foe
   if (K.requiem > 0 && game.player) { const p = game.player, cx = p.x + .5, cy = p.y + .45, fade = Math.min(1, K.requiem / 1.5); // Requiem: embers circling her
     for (let i = 0; i < (reduce ? 3 : 6); i++) { const a = (reduce ? 0 : t * 1.6) + i * Math.PI / 3, rise = reduce ? .4 : (t * .6 + i / 6) % 1; if (remainsCvPut('ember', cx + Math.cos(a) * .55, cy + Math.sin(a) * .55, .2 + rise * 1.1, 0, .035, .035, .035, fade * (1 - rise * .6))) n++; } }

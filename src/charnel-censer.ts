@@ -58,7 +58,7 @@ export const CHARNEL_CENSER = f({
   // so the trail follows the arc; each rises, swells, curls (`curl` rad/s about its own drift) and fades. Reduced motion: `still`.
   smoke: f({ every: .04, idleEvery: .32, life: 1.1, rise: .5, drift: .35, curl: 2.4, swell: .16, still: f({ every: .12, idleEvery: .6 }), size: f({ min: .12, max: .28 }) }),
   chain: f({ length: 1.05, ball: .2 }), // presentation: the chain from her hand and the thurible's radius (tiles), both views
-  look: f({ brass: '#b8893a', brassLit: '#f0cf7a', bone: '#e9dfc6', boneShade: '#a8987a', chain: '#7c6a4a', ember: '#ffb34a', smoke: 'rgba(196,186,160,1)', smokeGold: 'rgba(214,182,110,1)', haze: 'rgba(205,190,150,1)', hazeGold: 'rgba(222,186,96,1)' }),
+  look: f({ brass: '#b8893a', brassLit: '#f2d27e', bone: '#e9dfc6', boneShade: '#b9a989', chain: '#7c6a4a', ember: '#ffb34a', smoke: 'rgba(196,186,160,1)', smokeGold: 'rgba(214,182,110,1)', haze: 'rgba(205,190,150,1)', hazeGold: 'rgba(222,186,96,1)' }), // one palette with remains.ts REMAINS.look: bone, brass-gold, ember, ash
   messages: f({ mark: 'A Grave Mark is sown.', fizzle: 'Charnel Burst: no corpse in reach.', cooldown: 'Not ready yet.', small: 'Charnel Burst!', medium: 'Ossein Lances!', full: 'Requiem Slam!', requiem: 'Requiem: the dead answer you.' }),
   pools: f({ incense: 24, puffs: 16, flashes: 10 }),
 });

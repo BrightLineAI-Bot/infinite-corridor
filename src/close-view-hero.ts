@@ -1,3 +1,4 @@
+import { PRIMARY_SWINGS } from './melee-swing.ts'; // the Charnel Censer's drop timing (censerPose)
 import { hypot2, hypot3, hypot4 } from './close-view-mesh.ts'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
 import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, moonbeamTail, MOONBEAM_AIM_HAND, MOONBEAM_STANCE, MOONBEAM_HANDOVER, MOONBEAM_TAIL } from './moonbeam-view.ts';
 import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.ts';
@@ -712,17 +713,18 @@ export const CENSER_POSES = Object.freeze({
   cone: Object.freeze({ h: .04, bob: .05, r: .76, tw: .42, lean: .08, knee: .1 }),
   sweep: Object.freeze({ h: -.12, bob: 0, r: .72, tw: .5, lean: .14, knee: .35 }),
 });
+const CENSER_DROP_WIND = (() => { const d = PRIMARY_SWINGS['charnel-censer'].steps[2]; return d.windupMs / (d.windupMs + d.activeMs); })(); // the drop's wind-up over its wind-up and strike (melee-swing.ts)
 function censerPose(state,pose,mode,along,commit,angle,reduce=false){
   const k=clamp(commit),u=clamp(along);if(!(k>0)||!mode){state.primaryGripResidual=0;return false;}
   const o=state.other;o.set(pose);const P=BLADE_POSE,two=mode==='slam';
   let th=Number.isFinite(angle)?angle:0,h=0,r=.6,tw=0,lean=0,knee=0;const row=CENSER_POSES[mode];
   if(row){h=row.h+(reduce?0:row.bob*Math.sin(u*Math.PI*4));r=row.r;tw=th*row.tw;lean=row.lean;knee=row.knee;}
-  else if(mode==='drop'){const up=u<.42,a=smoothstep(up?u/.42:(u-.42)/.22);th=0;if(up){h=-.1+.72*a;r=.24;lean=-.18*a;}else{h=.62-1.1*a;r=.24+.42*a;lean=-.18+.46*a;knee=a;}}
+  else if(mode==='drop'){const W=CENSER_DROP_WIND,up=u<W,a=smoothstep(up?u/W:(u-W)/(1-W));th=0;if(up){h=-.1+.72*a;r=.24;lean=-.18*a;}else{h=.62-1.1*a;r=.24+.42*a;lean=-.18+.46*a;knee=a;}} // raised through the wind-up, down through the strike: it lands on the hit (along 1 at contact)
   else if(mode==='charge-small'){th=-1.1+.25*Math.sin(angle);h=-.38;r=.5;tw=-.25;lean=.05;knee=.25;}
   else if(mode==='charge-medium'){th=-2.2;h=.12;r=.46;tw=-.55;lean=-.04;knee=.3;}
   else if(mode==='charge-full'){h=.66;r=.22;tw=.15*Math.sin(angle);lean=-.14;knee=.2;}
-  else if(mode==='slam'){th=0;if(u<.35){const a=smoothstep(u/.35);h=-.1+.78*a;r=.16;lean=-.24*a;}else{const a=smoothstep((u-.35)/.2);h=.68-1.16*a;r=.16+.48*a;lean=-.24+.6*a;knee=1.2*a;}}
-  else if(mode==='burst'){th=0;if(u<.3){h=.42;r=.26;lean=-.1;}else{const a=smoothstep((u-.3)/.2);h=.42-.92*a;r=.26+.3*a;lean=.3*a;knee=.8*a;}}
+  else if(mode==='slam'){th=0;if(u<.1){const a=smoothstep(u/.1);h=.5+.18*a;r=.16;lean=-.2-.04*a;}else{const a=smoothstep((u-.1)/.16);h=.68-1.16*a;r=.16+.48*a;lean=-.24+.6*a;knee=1.2*a;}} // from the full charge's lift: a short gather, then the smash on the blow
+  else if(mode==='burst'){th=0;if(u<.1){h=.3;r=.26;lean=-.08;}else{const a=smoothstep((u-.1)/.16);h=.3-.8*a;r=.26+.3*a;lean=.3*a;knee=.8*a;}}
   const turn=Math.max(-.9,Math.min(.9,tw))*P.sideSign;if(turn){rotateY(o,28,turn*.35);rotateY(o,27,turn*.45);rotateY(o,24,turn*.3);}
   if(lean){rotateX(o,27,lean*.5);rotateX(o,24,lean*.5);}
   if(knee>0)lungeStance(state,o,Math.min(1.2,knee)*.8);

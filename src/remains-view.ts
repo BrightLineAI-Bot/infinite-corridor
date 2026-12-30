@@ -56,13 +56,14 @@ export function drawHeapShape(ctx, x, y, size, kind, weight, alpha, seed, pulse 
 export function drawRemainsGround(ctx, game, s, now = 0) {
   const K = game?.remains; if (!K || !(s > 0)) return 0; let n = 0; const still = quiet(game), lo = low(game), t = now / 1000;
   ctx.save(); try {
-    // burst and rising marks on the ground (under the heaps)
+    // burst and rising marks on the ground (under the heaps); several at once: one ring each, lighter, so the field stays legible
+    let many = 0; for (const q of K.flashes) if (q.life > 0 && (q.kind === 'burst' || q.kind === 'bomb')) many++; const crowd = many > 3, lite = crowd ? .6 : 1;
     for (const q of K.flashes) { if (!(q.life > 0)) continue; const u = 1 - q.life / q.max, x = q.x * s, y = (q.y + V.feet) * s, r = q.r * s, k = still ? .8 : u;
       if (q.kind === 'burst' || q.kind === 'bomb') { const big = q.kind === 'bomb';
-        ctx.globalAlpha = .45 * (1 - u); ctx.fillStyle = L.ash; ctx.beginPath(); ctx.ellipse(x, y, r * .8, r * .8 * V.squash, 0, 0, TAU); ctx.fill();
-        if (!lo) { ctx.fillStyle = '#7a7266'; for (let i = 0; i < (big ? 8 : 5); i++) { const a = i * 2.399 + q.x * 3, d = r * (.3 + .6 * k); ctx.globalAlpha = .4 * (1 - u); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * V.squash, s * (.12 + .1 * k) * (big ? 1.3 : 1), 0, TAU); ctx.fill(); } } // the ash cloud rolling out
+        ctx.globalAlpha = .45 * (1 - u) * lite; ctx.fillStyle = L.ash; ctx.beginPath(); ctx.ellipse(x, y, r * .8, r * .8 * V.squash, 0, 0, TAU); ctx.fill();
+        if (!lo && !crowd) { ctx.fillStyle = '#7a7266'; for (let i = 0; i < (big ? 8 : 5); i++) { const a = i * 2.399 + q.x * 3, d = r * (.3 + .6 * k); ctx.globalAlpha = .4 * (1 - u); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * V.squash, s * (.12 + .1 * k) * (big ? 1.3 : 1), 0, TAU); ctx.fill(); } } // the ash cloud rolling out
         ctx.globalAlpha = .95 * (1 - u); ctx.strokeStyle = big ? L.goldLit : L.burst; ctx.lineWidth = Math.max(2, s * (big ? .16 : .1) * (1 - u * .6)); ctx.beginPath(); ctx.ellipse(x, y, r * (.3 + .7 * k), r * (.3 + .7 * k) * V.squash, 0, 0, TAU); ctx.stroke();
-        if (!lo) { ctx.globalAlpha = .5 * (1 - u); ctx.strokeStyle = L.burstDeep; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.ellipse(x, y, r * (.15 + .55 * k), r * (.15 + .55 * k) * V.squash, 0, 0, TAU); ctx.stroke(); } n++; }
+        if (!lo && !crowd) { ctx.globalAlpha = .5 * (1 - u); ctx.strokeStyle = L.burstDeep; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.ellipse(x, y, r * (.15 + .55 * k), r * (.15 + .55 * k) * V.squash, 0, 0, TAU); ctx.stroke(); } n++; }
       else if (q.kind === 'rise' || q.kind === 'merge') { ctx.globalAlpha = .7 * (1 - u); ctx.strokeStyle = q.kind === 'merge' ? L.gold : L.boneShade; ctx.lineWidth = Math.max(1.5, s * .06); ctx.beginPath(); ctx.ellipse(x, y, r * (.5 + .6 * k), r * (.5 + .6 * k) * V.squash, 0, 0, TAU); ctx.stroke(); n++; }
     }
     // Grave Marks: a ring of runes closing on its sigil
@@ -79,7 +80,7 @@ export function drawRemainsGround(ctx, game, s, now = 0) {
         ctx.globalAlpha = .5 * k; ctx.fillStyle = L.ash; ctx.beginPath(); ctx.ellipse(x, y + s * .03, s * .3 * k, s * .12 * k, 0, 0, TAU); ctx.fill(); } // the earth heaving
     }
     // the heaps
-    for (const h of K.heaps) { if (!h.on) continue; n++; const fade = clamp((R.heap.life - h.age) / R.heap.fade), size = s * (h.kind === KIND.bomb ? V.heap.bomb + V.heap.perWeight * h.weight : h.kind === KIND.husk ? V.heap.husk : V.heap.full) * 2;
+    for (const h of K.heaps) { if (!h.on) continue; n++; const fade = clamp((R.heap.life - h.age) / R.heap.fade) * clamp(.3 + h.age / .15), /* it settles in (no pop) */ size = s * (h.kind === KIND.bomb ? V.heap.bomb + V.heap.perWeight * h.weight : h.kind === KIND.husk ? V.heap.husk : V.heap.full) * 2;
       const pulse = still ? 1 : .6 + .4 * Math.sin(t * (4 + h.weight) + h.seed), grow = h.kind === KIND.bomb ? 1 + .04 * h.weight * pulse : 1; drawHeapShape(ctx, h.x * s, (h.y + V.feet) * s, size * grow, h.kind, h.weight, fade, h.seed, pulse, lo); } // a Grave Bomb swells and beats faster as it grows
   } finally { ctx.restore(); }
   return n;

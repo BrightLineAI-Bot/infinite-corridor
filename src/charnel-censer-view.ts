@@ -90,8 +90,9 @@ export function drawCenserGround(ctx, game, s, now = 0) {
 const FOE = { x: 0, y: 0 };
 export function drawCenserEffects(ctx, game, toScreen, s, t, capture = null) {
   const K = game?.censer; if (!K || capture) return 0; const lo = low(game), still = quiet(game); let n = 0;
+  let busy = 0; if (game.remains) { for (const q of game.remains.lances) if (q.on) busy++; for (const q of game.remains.flashes) if (q.life > 0) busy++; } const thin = busy >= 6 ? .55 : 1; // much in the air: the smoke thins so the blows read
   ctx.save(); try {
-    for (const q of K.puffs) { if (!(q.life > 0)) continue; n++; const u = 1 - q.life / q.max, [x, y0] = toScreen(q), y = y0 - q.z * s, r = q.r * s * (1 + u * .9), fade = (1 - u) * (1 - u);
+    for (const q of K.puffs) { if (!(q.life > 0)) continue; n++; const u = 1 - q.life / q.max, [x, y0] = toScreen(q), y = y0 - q.z * s, r = q.r * s * (1 + u * .9), fade = (1 - u) * (1 - u) * thin;
       ctx.fillStyle = q.gold ? L.smokeGold : L.smoke; // a puff: a dim shell, a brighter core high in it, a curl of its edge; fading as it swells
       ctx.globalAlpha = .22 * fade; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
       ctx.globalAlpha = .3 * fade; ctx.beginPath(); ctx.arc(x - r * .2, y - r * .25, r * .62, 0, TAU); ctx.fill();

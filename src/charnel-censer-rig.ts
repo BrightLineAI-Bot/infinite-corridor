@@ -16,12 +16,14 @@ import { swingIndicator } from './melee-swing.ts';
 
 const f = Object.freeze;
 export const CENSER_RIG = f({
-  nodes: 6, gravity: 6, damp: .985, passes: 4, floor: .03,
+  nodes: 6, gravity: 6, damp: .985, passes: 4, floor: .03, endFloor: .3, // endFloor: the thurible's ring never lower than this, so its bowl clears the ground
   length: f({ rest: .32, min: .32, max: 2.05, reel: 9 }), // the rope's length (tiles): at rest, and how fast it reels to a move's reach
   pull: f({ swing: 16, spin: 12, charge: 10, art: 18 }), // the spring toward the target (1/s)
   heavy: .7, // the thurible's share of a constraint's correction it does not take (it is heavier than a link)
   handFresh: 120, // ms: Close View's grip socket is used while this fresh
   artMs: 420, // a ladder release's motion (game.ts censerVisual)
+  art: f({ raise: .1, strike: .16 }), // its share of the motion gathering, then striking (the blow lands at the release: the strike follows at once)
+  blend: f({ in: 18, out: 14, angle: 20, dip: .12 }), // pose blending (1/s): into a move, out of one, the arm's angle; a change of family dips to this before it switches
   spinRate: f({ small: 9, medium: 11, full: 7.5 }), // rad/s of the charge's own whirl, by band
 });
 const RG = CENSER_RIG, N = RG.nodes;
@@ -58,9 +60,9 @@ export function censerMotion(game, now, out = {}) {
   const v = p.attackVisual, art = v?.weaponKind === 'charnel-censer' ? String(v.censerArt || '') : '';
   if (art && now < (Number(p.attackUntil) || 0)) {
     const u = clamp(1 - ((Number(p.attackUntil) || 0) - now) / RG.artMs); out.along = u; out.commit = clamp(Math.min(u / .1, (1 - u) / .15)); out.mode = art === 'small' ? 'burst' : art;
-    if (art === 'slam') { if (u < .35) { const k = ease(u / .35); hand(out, A + Math.PI, .05 * k, .9 + .75 * k); aimAt(out, A + Math.PI, .5 + .3 * k, 1.2 + .9 * k); } else { const k = ease((u - .35) / .25); hand(out, A, .1 + .35 * k, 1.65 - 1.2 * k); aimAt(out, A, .8 + .5 * k, 2.1 - 2.05 * k); } }
+    if (art === 'slam') { if (u < RG.art.raise) { const k = ease(u / RG.art.raise); hand(out, A + Math.PI, .05 * k, 1.45 + .2 * k); aimAt(out, A + Math.PI, .6 + .2 * k, 1.75 + .35 * k); } else { const k = ease((u - RG.art.raise) / RG.art.strike); hand(out, A, .1 + .35 * k, 1.65 - 1.2 * k); aimAt(out, A, .8 + .5 * k, 2.1 - 2.05 * k); } } // the charge already lifted it: a short gather, then down on the blow (the damage lands on release)
     else if (art === 'sweep') { const a = A - 1.4 + 2.8 * ease(u); out.angle = a; hand(out, a, .35, .8); aimAt(out, a, 2, .5); }
-    else { if (u < .3) { hand(out, A, .15, 1.3); aimAt(out, A, .4, 1.8); } else { const k = ease((u - .3) / .2); hand(out, A, .2 + .3 * k, 1.3 - .8 * k); aimAt(out, A, .5 + .4 * k, 1.8 - 1.77 * k); } }
+    else { if (u < RG.art.raise) { hand(out, A, .15, 1.1); aimAt(out, A, .4, 1.5); } else { const k = ease((u - RG.art.raise) / RG.art.strike); hand(out, A, .2 + .3 * k, 1.1 - .6 * k); aimAt(out, A, .5 + .4 * k, 1.5 - 1.47 * k); } }
     return out;
   }
   const H = game.weaponArts?.hold;
@@ -74,7 +76,7 @@ export function censerMotion(game, now, out = {}) {
   const q = game.pendingMeleeContact?.v === 3 && game.pendingMeleeContact.weapon === 'charnel-censer' ? swingIndicator(game, now, SI) : null;
   if (q) {
     const step = q.step || 1, a = q.phase === 'active' && Number.isFinite(q.trail) ? q.trail : q.angle; out.angle = a; out.commit = clamp(q.weight);
-    out.along = clamp(q.elapsedMs / Math.max(1, q.activeEnd * 1.6)); out.mode = step === 3 ? 'drop' : step === 2 ? 'backwhirl' : 'whirl';
+    out.along = step === 3 ? clamp(q.elapsedMs / Math.max(1, q.activeEnd)) : clamp(q.elapsedMs / Math.max(1, q.activeEnd * 1.6)); out.mode = step === 3 ? 'drop' : step === 2 ? 'backwhirl' : 'whirl'; // the drop's `along` is 1 at its contact, so the pose lands on the hit
     if (step === 3) { const pre = q.phase === 'windup' || q.phase === 'hold'; if (pre) { const k = ease(q.windup); hand(out, A, .05, .9 + .55 * k); aimAt(out, A + Math.PI, .2 + .5 * k, 1.2 + .7 * k); } else { hand(out, A, .38, .6); aimAt(out, A, q.tip * .95, .08); } }
     else { const lift = q.phase === 'windup' || q.phase === 'hold' ? .25 * q.windup : 0; hand(out, a, .32, .8 + lift); aimAt(out, a, q.tip * (q.phase === 'windup' || q.phase === 'hold' ? .75 : .95), .5 + lift); }
     return out;
@@ -90,11 +92,26 @@ export function censerMotion(game, now, out = {}) {
 // The rope's frame (charnel-censer.ts tickCenser calls it while the Censer is in hand).
 const M = typedRecord(['cx', 'cy', 'along', 'commit', 'angle', 'phase', 'tx', 'ty', 'tz', 'hx', 'hy', 'hz']); M.mode = ''; M.target = false;
 export const CENSER_MOTION = M; // the frame's motion (read by the views)
+// The pose as shown (close-view.ts reads it for close-view-hero.ts censerPose): the motion blended over time, so a move eases in and out
+// and a change of family (the chain, the charge, the spin, a release, rest) dips the pose before the next takes it; within a family the
+// mode switches at once (whirl to backwhirl to drop flow on). The arm's angle eases the shorter way round, except in a spin or a charge,
+// where the orbit is followed as it is.
+export const CENSER_POSE = typedRecord(['commit', 'angle', 'along']); CENSER_POSE.mode = 'rest';
+const family = (m) => (m === 'whirl' || m === 'backwhirl' || m === 'drop' ? 'chain' : m === 'charge-small' || m === 'charge-medium' || m === 'charge-full' ? 'charge' : m === 'spin' || m === 'cone' ? 'spin' : m);
+function blendPose(m, dt) {
+  const D = CENSER_POSE, B = RG.blend, same = family(D.mode) === family(m.mode);
+  if (!same && D.mode !== 'rest' && D.commit > B.dip) { D.commit = Math.max(0, D.commit - dt * B.out); return; } // easing out of the last move first
+  if (!same || D.mode !== m.mode) { if (D.mode === 'rest' || !same) D.angle = m.angle; D.mode = m.mode; }
+  const want = m.mode === 'rest' ? 0 : m.commit; D.commit += (want - D.commit) * Math.min(1, dt * (want > D.commit ? B.in : B.out));
+  D.along = m.along;
+  if (family(m.mode) === 'spin' || family(m.mode) === 'charge') D.angle = m.angle;
+  else { let d = m.angle - D.angle; d = Math.atan2(Math.sin(d), Math.cos(d)); D.angle += d * Math.min(1, dt * B.angle); }
+}
 export function tickCenserRig(game, dt, now) {
-  const R = censerRig(game), P = R.p, O = R.o, F = R.$; // F: 0 len, 1 phase, 2-4 hand, 5-7 Close View's grip, 8 its time if (!(dt > 0) || !Number.isFinite(dt)) return R; dt = Math.min(dt, .05);
+  const R = censerRig(game), P = R.p, O = R.o, F = R.$; if (!(dt > 0) || !Number.isFinite(dt)) return R; dt = Math.min(dt, .05); // F: 0 len, 1 phase, 2-4 hand, 5-7 Close View's grip, 8 its time
   // the phase: the Orbit Spin's own (a turn every two ticks), else the charge's whirl by band, else it drifts
   const S = game.censer?.spin, band = game.censer?.band; F[1] = S?.on ? S.phase : (F[1] + dt * (game.weaponArts?.hold?.on ? RG.spinRate[band] || RG.spinRate.small : 1.2)) % (Math.PI * 2);
-  const m = censerMotion(game, now, M); R.mode = m.mode;
+  const m = censerMotion(game, now, M); R.mode = m.mode; blendPose(m, dt);
   const fresh = Math.abs(now - F[8]) <= RG.handFresh, hx = fresh ? F[5] : m.hx, hy = fresh ? F[6] : m.hy, hz = fresh ? F[7] : m.hz; F[2] = hx; F[3] = hy; F[4] = hz;
   const want = m.target ? clamp(Math.sqrt((m.tx - hx) ** 2 + (m.ty - hy) ** 2 + (m.tz - hz) ** 2), RG.length.min, RG.length.max) : RG.length.rest;
   F[0] += (want - F[0]) * Math.min(1, dt * RG.length.reel);
@@ -110,7 +127,7 @@ export function tickCenserRig(game, dt, now) {
     const over = (d - seg) / d, wa = i === 0 ? 0 : i + 1 === N - 1 ? 1 - RG.heavy * .5 : .5, wb = i === 0 ? 1 : i + 1 === N - 1 ? RG.heavy * .5 : .5;
     P[a] += dx * over * wa; P[a + 1] += dy * over * wa; P[a + 2] += dz * over * wa; P[b] -= dx * over * wb; P[b + 1] -= dy * over * wb; P[b + 2] -= dz * over * wb; }
   for (let i = 1; i < N; i++) { const a = i * 3 - 3, b = i * 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d > seg) { const k = seg / d; P[b] = P[a] + dx * k; P[b + 1] = P[a + 1] + dy * k; P[b + 2] = P[a + 2] + dz * k; } } // last, from the hand out: the rope is never longer than itself
-  for (let i = 1; i < N; i++) { const o = i * 3 + 2; if (P[o] < RG.floor) { P[o] = RG.floor; O[o] = RG.floor + (O[o] - RG.floor) * .5; } }
+  for (let i = 1; i < N; i++) { const o = i * 3 + 2, fl = i === N - 1 ? RG.endFloor : RG.floor; if (P[o] < fl) { P[o] = fl; O[o] = fl + (O[o] - fl) * .5; } }
   for (let i = 0; i < N * 3; i++) if (!Number.isFinite(P[i])) { R.init = false; break; }
   return R;
 }

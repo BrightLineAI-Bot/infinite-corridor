@@ -49,7 +49,7 @@ export const REMAINS = f({
   bomb: f({ share: 1, exp: .85, perWeight: .25, maxRadius: 3, maxWeight: 6 }),
   boss: f({ tenth: .1, gap: 3, offset: .9 }),
   flash: f({ burst: .45, rise: .5, crack: .35, kick: .3, merge: .5 }),
-  look: f({ bone: '#e9dfc6', boneShade: '#b9a989', husk: '#9c917c', huskShade: '#6e6656', gold: '#d9b45a', goldLit: '#ffe6a0', ash: '#5a5448',
+  look: f({ bone: '#e9dfc6', boneShade: '#b9a989', husk: '#9c917c', huskShade: '#6e6656', gold: '#c9a048', goldLit: '#f2d27e', ash: '#5a5448', // one palette with charnel-censer.ts's look: bone, brass-gold, ember, ash
     mark: '#cdb36d', markDeep: '#5e4a22', lance: '#f2ead4', lanceTrail: 'rgba(217,180,90,.55)', burst: '#ffe6a0', burstDeep: '#a8743a' }),
 });
 const R = REMAINS;
