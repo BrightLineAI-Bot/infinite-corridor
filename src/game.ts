@@ -116,7 +116,7 @@ import { MAGE_MASTER, MAGE_GLYPH_LIMITS, mageOn, mageSwing, mageHoldTick, mageRe
 import { trophyStats, applyRoundStatus, applyCoat, bossForgeReached, layForgeTable, isForgeTable } from "./boss-forge.ts"; // the Boss Forge (2026-12-28)
 import { HOD_MORTAR, fireHodMortar, tickHodMortar, mortarChargePress } from "./hod-mortar.ts";
 import { FORGE_MOUNTS, forgeControls, forgeMountPress, tickForgeMount, beginForgeHop, keelLiftOk, keelFuelRecord, keelLevels, keelBoostHeld, forgeStepUp, forgeMountDeath, forgeReadiness, courseBetween, courseStrike } from "./forge-mounts.ts"; // the Boss Forge's mounts (phase 3, 2026-12-29): the Hodback and the Little Keel // the Boss Forge's Hod Mortar (phase 2, 2026-12-28)
-import { carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, ORRERY_STARS, savedStars, restoreStars, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio, ROUND_KINDS, specialRounds, KILL_SHOT } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
+import { TRICK_SHOT, steerTrickShard, shardCap, carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, ORRERY_STARS, savedStars, restoreStars, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio, ROUND_KINDS, specialRounds, KILL_SHOT } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
 import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
 import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
 import { stalkerCaught, stalkerTrapAttempt, STALKER, ensureStalker, stalkerUnlocked, stalkerTrack, stalkerWarning, stalkerNewSection, stalkerEngaged, stalkerLost, stalkerWaitAtDoor, stalkerDoorHere, stalkerPlayerFell, stalkerSlain, stalkerVitals, stalkerLair, stalkerEscaped, ambushSpots, updateStalker } from "./stalker.ts"; // release 678: the Stalker
@@ -3108,7 +3108,9 @@ export function updateProjectiles(
   onRicochet = null,
   landed = (n) => n, // the health a hit of `dealt` takes (the Game passes wayfarerDamage); onHit still gets `dealt`
   occluded = null, // Close View terrain occlusion (tool-forms.ts RANGED_OCCLUSION): (shot, x, y) → true when raised ground stops it there
+  trick = null, // Trick Shot (tool-forms.ts TRICK_SHOT): { on, target } (the Game's one reused record), or null
 ) {
+  const trickOn = !!trick?.on, trickFoe = trickOn ? trick.target : null;
   for (const p of projectiles) {
     if (p.dead) continue;
     const stepDt=p.toolUseNewborn===true?0:dt;
@@ -3123,6 +3125,7 @@ export function updateProjectiles(
       p.dx *= -1;
       p.dy *= -1;
     }
+    if (trickFoe && p.shard && !p.hostile) steerTrickShard(p, trickFoe, stepDt); // Trick Shot: the shards home on your target
     if (p.seekId && !p.hostile) { const t = enemies.find((e) => e.id === p.seekId && !e.dead && !unharmablePerson(e)); if (t) { const ax = t.x + .5 - p.x, ay = t.y + .5 - p.y, d = Math.hypot(ax, ay) || 1, k = Math.min(1, (p.seekTurn || 6) * stepDt); p.dx += (ax / d - p.dx) * k; p.dy += (ay / d - p.dy) * k; const n = Math.hypot(p.dx, p.dy) || 1; p.dx /= n; p.dy /= n; } } // release 321: the drone's rockets home
     const distance = p.speed * stepDt,
       steps = Math.max(1, Math.ceil(distance / 0.2)),
@@ -3185,7 +3188,7 @@ export function updateProjectiles(
           (p.hostile || !e.farBelow || strikesBelow(p)) && // VERTICAL_SEPARATION: the Wayfarer's shots pass over a creature far below, but a full Carbine charge
           (!p.triceratopsHorn || triceratopsAttackTarget(e)) &&
           !p.hits?.[e.id] &&
-          !(p.burst && (p.burst.hits[e.id] || 0) >= p.burst.cap) &&
+          !(p.burst && (p.burst.hits[e.id] || 0) >= shardCap(p, e)) && // Trick Shot: more on the foe a shard homes on
           (p.waveHalf > 0 ? arcWaveTouches(p, e.x + 0.5, e.y + 0.45, enemyBodyRadius(e)) /* across the great wave's width */ :
           Math.hypot(e.x + 0.5 - p.x, e.y + 0.45 - p.y) <
             0.1 + (p.grow || 0) + enemyBodyRadius(e))
@@ -3213,7 +3216,7 @@ export function updateProjectiles(
           if (p.path === "boomerang" || p.pierce > 0 || p.knife) { // 643: thrown blades fly on through (649: Mirage of Blades)
             (p.hits ||= {})[e.id] = true;
             if (p.path !== "boomerang" && !p.knife) p.pierce -= 1;
-            if (p.path === "boomerang" && p.legRange > 0 && !p.returning) { p.returning = true; p.dx *= -1; p.dy *= -1; p.legDist = 0; } // 2026-11-14: a hit turns the Spindle back, for a leg as long as the cast
+            if (p.path === "boomerang" && p.legRange > 0 && !p.returning && !(trickOn && TRICK_SHOT.passThrough && p.sunburst && p.ricochet > 0)) { p.returning = true; p.dx *= -1; p.dy *= -1; p.legDist = 0; } // 2026-11-14: a hit turns the Spindle back, for a leg as long as the cast
           } else p.dead = true;
           if (p.burst) p.burst.hits[e.id] = (p.burst.hits[e.id] || 0) + 1; // Sunburst Ricochet: one burst's shards share a per-foe limit
           p.impact = { x: p.x, y: p.y };
@@ -3402,6 +3405,19 @@ export function selectRangedAim(player, enemies, map, width, range = Infinity, r
     .filter((q) => q.distance <= range && hasLineOfSight(q.e, player, map, width, true))
     .sort((a, b) => a.distance - b.distance || String(a.e.id).localeCompare(String(b.e.id)))
     .map((q) => projectileDirection(q.e.x - player.x, q.e.y - player.y, player.facing))[0] || null;
+}
+// The foe selectRangedAim would aim at (the nearest auto-aimable foe in range and sight, ties by id), without its arrays: Trick
+// Shot re-picks it while its shards fly (tool-forms.ts TRICK_SHOT). Null when none.
+export function nearestRangedFoe(player, enemies, map, width, range = Infinity, reachBelow = false) {
+  let best = null, bd = Infinity; const px = player.x + .5, py = player.y + .45;
+  for (const e of enemies) {
+    if (!autoAimable(e) || (!reachBelow && e.farBelow)) continue;
+    const d = Math.max(0, Math.hypot(e.x + .5 - px, e.y + .45 - py) - autoAimBody(e));
+    if (d > range || d > bd || (d === bd && best && String(e.id).localeCompare(String(best.id)) >= 0)) continue;
+    if (!hasLineOfSight(e, player, map, width, true)) continue;
+    best = e; bd = d;
+  }
+  return best;
 }
 // `ring`: the trap's ring (TRAP_REGION; a dungeon's entrance section's); `sigil`: the Threat Sigil's damage factor (1 + THREAT_SIGIL.damage ×
 // step), as on a creature's blow, with the hit kept under TRAP_REGION.hardCap of maximum health.
@@ -13104,6 +13120,22 @@ export class Game {
     if (this.isOrrery()) { const accepted=orreryPress(this, now, direction, action); if(accepted)this.cancelConsumeVisual('tool'); return accepted; } // tool-forms.ts: the Aether Orrery's own tap, halo and charge
     return fireSimpleShot(this, now, direction, action); // tool-shots.ts: Spark Coil, Needle Caster, Blunderbuss, Lumen Spindle, Rift Bombard
   }
+  // Trick Shot (tool-forms.ts TRICK_SHOT): on only with Sunburst Ricochet set too. Once a frame, the record updateProjectiles
+  // reads: { on, target }, target the foe the shards home on (your lock, else the foe auto aim picks for the tool, re-picked
+  // every TRICK_SHOT.retarget s or when it falls). Runtime only (never saved); one reused record.
+  trickShotOn() { return fieldOn(this.save, TRICK_SHOT.id) && fieldOn(this.save, TRICK_SHOT.needs); }
+  trickShotFrame(now = this.lastUpdateNow || 0) {
+    const r = (this._trickShot ||= { on: false, target: null, pickId: null, pickAt: -Infinity });
+    r.on = this.trickShotOn(); r.target = null; if (!r.on) return r;
+    let live = false; for (const q of this.projectiles) if (q.shard && !q.dead) { live = true; break; } if (!live) return r;
+    const lock = this.lockedTarget(); if (lock && autoAimable(lock) && !lock.farBelow) { r.target = lock; return r; }
+    let pick = r.pickId ? this.enemies.find((e) => e.id === r.pickId) : null;
+    if (!pick || !autoAimable(pick) || pick.farBelow || now - r.pickAt >= TRICK_SHOT.retarget * 1000 || now < r.pickAt) {
+      const w = rangedWeapon(this.save.equipment?.secondary), range = w ? (Number(w.speed) || 0) * (Number(w.lifetime) || 0) * AUTO_AIM.rangedScale * (1 + (characterStats(this.save).attackReach || 0)) : 0;
+      pick = range > 0 ? nearestRangedFoe(this.player, this.enemies, this.map, mapWidth(this.map, this.area), range) : null; r.pickId = pick?.id ?? null; r.pickAt = now;
+    }
+    r.target = pick; return r;
+  }
   // Sunburst Ricochet (tool-forms.ts SUNBURST; tool-shots.ts): a Spindle shot off a wall breaks into shards; returns how many.
   sunburst(shot, nx, ny) { return sunburst(this, shot, nx, ny); }
   // The Quandrix Staff (quandrix-staff.ts QUANDRIX): the hooks its rules call. Runtime game.quandrix; only the held or let-go hand is saved (playerRuntime.quandrixHold).
@@ -16797,6 +16829,7 @@ export class Game {
       (shot, nx, ny) => this.sunburst(shot, nx, ny), // Sunburst Ricochet
       wayfarerDamage, // Tim 2026-11-11: the Wayfarer's shots land at WAYFARER_DAMAGE.scale (hostile shots never reach foes)
       this.shotOccluder(), // Close View only: raised ground stops the Wayfarer's shots (tool-forms.ts RANGED_OCCLUSION)
+      this.trickShotFrame(now), // Trick Shot: whether it is on, and the foe its shards home on
     );
     for (let i = 0; i < amps.length; i++) { const q = amps[i]; if (q.dead || !this.projectiles.includes(q)) injectorBurst(this, q); } amps.length = 0; // an ampoule ended: its puddle where it stopped
     for(const fx of this.effects)if(fx.hostile&&!fx.hitPlayer&&Math.hypot(p.x+.5-fx.x,p.y+.52-fx.y)<=fx.radius){fx.hitPlayer=true;const safe=sanctuary&&Math.hypot(p.x-sanctuary.x,p.y-sanctuary.y)<sanctuary.radius;if(!safe&&!this.statueCalm&&now>(p.invulnerableUntil||0)){const owner=fx.ownerId?this.enemies.find(q=>q.id===fx.ownerId)||null:null;p.hp-=Math.max(1,Math.ceil(fx.damage*damageTakenScale(this.save,this.guardRemaining>0,characterStats(this.save),this.vortexCut(owner))));this.noteHurtVisualImpact();this.parryBlow(owner,now,fx.damage);p.invulnerableUntil=now+700}} // Power Aegis: a blast goes back to whoever loosed it

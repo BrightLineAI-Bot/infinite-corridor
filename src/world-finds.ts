@@ -95,7 +95,9 @@ export function layReliquaries(map, save, area) {
 // Classic the first not yet earned. Null when none is left.
 export function nextFromPool(save) {
   const order = reliquaryOrder(save?.seed), v1 = exploring(save);
-  return order.find((id) => !earnedWorld(save, id) && !(v1 && progressionKept(save, id))) || null;
+  const has = (id) => earnedWorld(save, id) || progressionKept(save, id), after = RELIQUARY.after || {};
+  // RELIQUARY.after: in Exploration, Trick Shot waits until Sunburst Ricochet is yours (Sunburst is in the pool, so one is always left)
+  return order.find((id) => !earnedWorld(save, id) && !(v1 && progressionKept(save, id)) && !(v1 && after[id] && !has(after[id]))) || null;
 }
 // Opening one. Returns { ok, first, notice?, message }.
 export function openReliquary(save, o) {
