@@ -38,7 +38,7 @@ export const KIT_MOVE_IDS = Object.keys(KIT_MOVES);
 const GUARDIAN_ROLES = ["gateWarden", "objectiveGuardian", "wingMiniboss", "finalBoss"];
 
 export function kitRole(e) {
-  if (!e || e.worldBeast || e.questingBeast || e.farArrayBoss || e.farArraySummon || e.gatePredator || e.fracWarden || e.summonedBy || e.illusion || e.mirrorClone || e.ambient || e.passiveBehavior || e.astralCompanionOf || e.seaKind) return null;
+  if (!e || e.worldBeast || e.questingBeast || e.farArrayBoss || e.farArraySummon || e.gatePredator || e.fracWarden || e.summonedBy || e.illusion || e.mirrorClone || e.ambient || e.passiveBehavior || e.astralCompanionOf || e.seaKind || e.watcherBoss || e.watcherReflection) return null; // the Watcher (Tim, 2026-12-30): its own moves and reflections only, never a guardian's calls (watcher-fight.ts caps)
   if (GUARDIAN_ROLES.includes(e.dungeonRole) || e.packGuardian) return "guardian";
   if (e.eliteId || e.marginWarden || ((e.fracRank === "champion" || e.fracRank === "rare") && e.affixes?.length && !e.fracReinforcement)) return "elite"; // a champion pack's leader, not every member
   return null;
