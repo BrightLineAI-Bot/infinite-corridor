@@ -18,11 +18,11 @@ import { clearKaijuPools } from "./kaiju-moves.ts";
 
 const frac = (key) => (hashSeed(key) % 100000) / 100000;
 // A host the Joka answers: one of its kin (not itself) on its own hunt (not a joiner), alive and roused.
-export const isKaijuKinHost = (e) => !!e && !e.dead && !e.kinJoinOf && e.worldBeast !== KAIJU_ID && NEW_BEAST_KIN.includes(e.worldBeast) && !!WORLD_BEASTS[e.worldBeast];
+export const isKaijuKinHost = (e) => !!e && !e.dead && !e.kinJoinOf && !e.riteBeast /* Tim, 2026-12-29: a rite's beast is a solo fight */ && e.worldBeast !== KAIJU_ID && NEW_BEAST_KIN.includes(e.worldBeast) && !!WORLD_BEASTS[e.worldBeast];
 // Whether the Joka may come now: known, open to her Aperture, not abroad on a hunt of its own, not already in the area.
 export function kaijuMayJoin(save, enemies = []) {
   if (!WORLD_BEASTS[KAIJU_ID] || !beastUnlocked(save, KAIJU_ID) || save?.worldBeasts?.[KAIJU_ID]?.active) return false;
-  for (const q of enemies || []) if (!q.dead && q.kind === KAIJU_KIND) return false; return true;
+  for (const q of enemies || []) if (!q.dead && (q.kind === KAIJU_KIND || q.riteBeast /* a rite's beast stands: a solo fight (Tim, 2026-12-29) */)) return false; return true;
 }
 // The roll (pure): whether the Joka comes to host `hostKey` on hunt cycle `cycle`, and when (s into the fight): { at } or null.
 export function kaijuJoinRoll(seed, hostKey, cycle) {

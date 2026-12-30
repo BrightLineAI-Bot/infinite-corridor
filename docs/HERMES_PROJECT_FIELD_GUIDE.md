@@ -17,6 +17,24 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 **CODE (dungeon sight):** `dungeon-framework.ts DUNGEON_FOE_SIGHT {version 1, on, fogAlpha .62}`; `foesAlwaysShown(g)` (area `dungeon`, id `dungeon:` without `:deep-v`, no `map.building`, no `map.groveAscent`; answer kept per map); `foeFogAlpha`. `renderer.ts shownInDungeon`, `labyrinths.ts creatureInSight` and `close-view.ts closeViewCreatureSight` treat every foe there as in sight; `combat-visuals.ts` draws hostile shots on fogged ground there at `fogAlpha`.
 
 **BOUNDARY (dungeon sight):** visibility only: map fog, discovery, aggro, spawning, auto-aim and the Close View lock-on line unchanged; labyrinths, great buildings, compounds, castles, Pentagons, towers, watch-keeps, the Deep, deep dungeons (deep-v1/v2, the Threefold Deep), Grove Ascent, Belfry Grove and the Watcher places keep `SIGHT_LINES` v2 and chunk discovery. Her own shots keep the fog rule.
+## Release 1530 — Rite beasts fight solo
+
+**CODE:**
+- **Join prey:** `gnashJoinPrey` (gnashmane.ts) and `lynxJoinPrey` (lumen-lynx-join.ts) return null while any live enemy carries `riteBeast`.
+- **The Joka:** kaiju-kin.ts `isKaijuKinHost` rejects a rite beast, and `kaijuMayJoin` is false while one stands.
+- **Pattern:** this mirrors spino-rex.ts `interloperPrey` (1528).
+- **Tests:** tests/rite-solo.test.ts.
+
+**BOUNDARY:**
+- **Scope:** a runtime rule only. Generation, saves and versions are unchanged.
+- **Open world:** kin joins and outrider tie-ins keep their rolls, delays and caps.
+- **Earlier joiners:** a joiner that arrived before the rite beast was summoned is not removed; it lingers and leaves as usual.
+
+## Release 1529 — the Moon Phase gift opens Moon Phase drops
+
+**CODE:** `relic-drops.ts relicDropPool` adds `moonbeam` when `save.moonbeam.unlocked` or the gift flag (`items.ts MOONBEAM_GIFT.flag`) is set (`giftedMoon`). The pool's other fields still need their own finds.
+
+**BOUNDARY:** drop chances, ranks and power unchanged; the gift still never sets `moonbeam.unlocked`, so the shrine stays the way to the Moon Phase's forge recipe and anything else gated on it. No save or generator change.
 
 ## Release 1528 — Rite beasts v5; the Joka joiner's restore
 
