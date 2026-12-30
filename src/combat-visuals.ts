@@ -15,7 +15,7 @@ import { drawHatchVisuals } from "./hatchling-render.ts"; // the Triceratops hat
 import { dungeonPointDiscovered } from "./dungeon-framework.ts";
 import { projectileVisualPoint } from "./actor-presentation.ts";
 import { SHADOW_CLONE } from "./late-spells.ts";
-import { drawBrawler, drawBrawlerAuras } from "./brawler-spells.ts";
+import { drawBrawler, drawBrawlerAuras, drawPactOffering } from "./brawler-spells.ts";
 import { drawOrbit } from "./orbit-volley.ts";
 import { drawToolForms, drawOrrery, drawOrreryRing, shotFade } from "./tool-forms.ts";
 import { drawQuandrix } from "./quandrix-staff.ts"; // the Quandrix Staff (2026-11-13)
@@ -281,6 +281,7 @@ export function drawChargeRings(ctx, game, width, height) {
   const s = RV.s, t = performance.now() / 1000;
   drawArtRing(ctx, game, ringToScreen, s, t); drawMageRing(ctx, game, ringToScreen, s, t); drawHawkRing(ctx, game, ringToScreen, s, t); drawExtinctionRing(ctx, game, ringToScreen, s, t);
   drawCompassRing(ctx, game, ringToScreen, s); drawOrreryRing(ctx, game, ringToScreen, s, t); drawMoonRing(ctx, game, ringToScreen, s, t); drawBowRing(ctx, game, ringToScreen, s, t); drawBladeRing(ctx, game, ringToScreen, s, t); drawRampartRing(ctx, game, ringToScreen, s, t); drawClampRing(ctx, game, ringToScreen, s, t); drawKiRing(ctx, game, ringToScreen, s, t); drawMortarRing(ctx, game, ringToScreen, s, t); drawAsceticRing(ctx, game, ringToScreen, s, t); /* the charged Smite Pop (ascetic-headdress.ts) */
+  drawPactOffering(ctx, game, ringToScreen, s, t, CHARGE_RING.look.radius); /* Burnt Offering: the Pact's banked strikes as gold pips on the ring, and the release's burst (brawler-spells.ts) */
 }
 
 // The Rite of Ascendancy (ascendancy.ts): a band of flame along the section's four edges while the rite burns. Only the flames on
