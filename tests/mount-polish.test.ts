@@ -20,7 +20,7 @@ const FIT = {
   stalker: { top: .5, left: 1.18, right: .81, height: .63 },
   morphingBlob: { top: .853, left: .72, right: .71, height: .9 },
   tremorWorm: { top: 1.962, left: .66, right: .86, height: 1.97 },
-  mountainTurtle: { top: .86, left: .55, right: 1.03, height: .91 },
+  mountainTurtle: { top: .67, left: .55, right: 1.03, height: .91 }, // top: the summit's ledge (2026-12-30: the crag stands back from her seat)
   astralWorm: { top: .393, left: 1.54, right: 1.19, height: .42 },
   briarStag: { top: .947, left: .62, right: 1.49, height: 1.92 },
   ashenMoth: { top: .983, left: .96, right: .94, height: 1.24 },
@@ -43,7 +43,7 @@ test('every rideable kind has its saddle, seat, rideable scale and mount animati
   for (const k of KINDS) {
     const B = MOUNT_BEASTS[k], L = MOUNT_LOOK[k];
     assert.ok(Object.isFrozen(L), k);
-    assert.ok(['blanket', 'howdah', 'frame', 'girth', 'bowl', 'forged'].includes(L.tack), `${k}: a tack (${L.tack})`);
+    assert.ok(['blanket', 'summit', 'frame', 'girth', 'bowl', 'forged'].includes(L.tack), `${k}: a tack (${L.tack})`);
     assert.equal(L.tack === 'forged', !!B.forged, `${k}: forged mounts keep their own seat`);
     assert.ok(MOUNT_ANIM[L.anim], `${k}: a mount animation style (${L.anim})`);
     assert.ok(B.seat > 0 && Number.isFinite(B.seat), `${k}: a seat`); assert.equal(riderLiftOf({ beast: k }), B.seat, 'blows still find the rider at the seat');
@@ -64,7 +64,7 @@ test('the rider sits on the drawn back in Standard View: never floating over it,
     const B = MOUNT_BEASTS[k], F = FIT[k], top = F.top * B.scale, sx = Number(B.seatX) || 0;
     assert.ok(B.seat <= top + .06, `${k}: not floating (${B.seat} over a back at ${top.toFixed(2)})`);
     if (MOUNT_LOOK[k].tack === 'girth') assert.ok(B.seat < top && B.seat > top * .35, `${k}: astride the neck under the head`);
-    else assert.ok(B.seat >= top - (MOUNT_LOOK[k].tack === 'bowl' ? .6 : MOUNT_LOOK[k].tack === 'howdah' ? .7 : .45), `${k}: not sunk (${B.seat} under ${top.toFixed(2)})`);
+    else assert.ok(B.seat >= top - (MOUNT_LOOK[k].tack === 'bowl' ? .6 : MOUNT_LOOK[k].tack === 'summit' ? .1 : .45), `${k}: not sunk (${B.seat} under ${top.toFixed(2)})`);
     assert.ok(sx > -F.left * B.scale + .3 && sx < F.right * B.scale - .3, `${k}: over the body, not beside it (seatX ${sx})`);
   }
   // drawMount returns that seat, in pixels, with no animation running
@@ -76,12 +76,12 @@ test('the rider sits on the drawn back in Standard View: never floating over it,
   }
 });
 
-test('the rider sits on the body in Close View: the card holds the whole mount, saddle and rider, and the camera stays close', () => {
+test('the Close View fallback card (another form, the model not yet loaded) holds the whole mount, saddle and rider, and the camera stays close', () => {
   for (const k of CAUGHT) {
     const B = MOUNT_BEASTS[k], F = FIT[k], [hw, h] = MOUNT_LOOK[k].card, side = MOUNT_ANIM[MOUNT_LOOK[k].anim].side;
     assert.ok(h >= B.seat + RIDER && h >= F.height * B.scale - .05, `${k}: tall enough for the rider and the body (${h})`);
     assert.ok(hw >= Math.max(F.left * B.scale + side, F.right * B.scale) - .05, `${k}: wide enough for the body as it comes in (${hw})`);
-    assert.equal(forgeMountKind(k, 'full'), '', `${k}: no 3D model of its own: no triangles added`);
+    assert.equal(forgeMountKind(k, 'full'), '', `${k}: not a forged model (its 3D ride is its own body: close-view-mount-ride.ts)`);
   }
   assert.ok(MOUNT_CARD_FRAME.halfWidth <= 3.7 && MOUNT_CARD_FRAME.height <= 3.7, 'framed no wider than the Triceratops');
   // the card's rider is drawn at the same seat (the card is the Standard View drawing); the forged mounts keep their model and its seat
@@ -102,7 +102,7 @@ test('every saddle paints from a cached sprite and its near layer goes over the 
       draw(); const n = made.length; draw(); draw(); assert.equal(made.length, n, `${k}: drawn again from the cache`); }
     assert.equal(grads, 0, 'no gradients in any saddle');
     assert.equal(ops.save, ops.restore, 'balanced');
-    for (const st of ['barrel@stalker', 'barrel@stalkerFront', 'howdah@mountainTurtle', 'howdah@mountainTurtleFront', 'frame@crimsonTyrant', 'flap@doomChaser', 'girth', 'girthSeat', 'bowl', 'bowlFront']) assert.doesNotThrow(() => drawSaddle(ctx, st, 100, 100, 40, 50, -1), st);
+    for (const st of ['barrel@stalker', 'barrel@stalkerFront', 'harness', 'flap@mountainTurtle', 'frame@crimsonTyrant', 'flap@doomChaser', 'girth', 'girthSeat', 'bowl', 'bowlFront']) assert.doesNotThrow(() => drawSaddle(ctx, st, 100, 100, 40, 50, -1), st);
   } finally { (globalThis as any).document = saved; }
 });
 
@@ -157,4 +157,121 @@ test('the pose is pure, bounded and allocation-free', () => {
   }
   assert.deepEqual(mountAnimPose('briarStag', -3), mountAnimPose('briarStag', 0)); assert.deepEqual(mountAnimPose('briarStag', 9), mountAnimPose('briarStag', 1));
   assert.equal(MOUNT_DRAW.skipBody, false);
+});
+
+// ------------------------------------------------------------------------------------------------ Close View: the 3D ride (2026-12-30)
+// Tim: "we need to get the 3 dimensional views of each one so that all the mounts are 3 dimensional... how the saddles are positioned and
+// how the Wayfarer is positioned on each mount. She shouldn't just be randomly positioned in the middle of the creature." Each caught kind
+// rides as its own skinned Close View body with a 3D saddle and the 3D hero astride it (close-view-mount-ride.ts); the seat is behind the
+// shoulders unless the body says otherwise, in both views.
+import { sampleRiddenMount, rideBodyMesh, rideMeshTier, saddleMesh, rideTransform, poseSaddle, rideScale, MOUNT_RIDE_CV, MOUNT_RIDE_KINDS, SADDLE_TRIS, RIDE_HIP } from '../src/close-view-mount-ride.ts';
+import { CLOSE_VIEW_BEASTS } from '../src/close-view-beasts.ts';
+import { BEAST_SLOT } from '../src/close-view-beast-rig.ts';
+import { turtleRiddenMesh, turtleMesh, RIDDEN_SUMMIT } from '../src/close-view-beast-turtle.ts';
+import { TURTLE_SUMMIT } from '../src/monster-render.ts';
+import { HERO_SEAT, decodeCloseViewHero, createHeroPoseState, createHeroFrame, sampleCloseViewHero } from '../src/close-view-hero.ts';
+import { readFileSync } from 'node:fs';
+
+const rideEnv = (o: any = {}) => ({ x: 10.5, y: 10.82, z: 0, now: 1000, reduce: true, tier: 'full', yaw: 0, dx: 0, dy: 0, sq: 1, alpha: 1, ...o });
+function ride(kind: string, o: any = {}, frames = 30) { const out: any = { seat: [0, 0, 0] }, env: any = rideEnv(o); let r: any = null; for (let i = 0; i < frames; i++) { env.now = 1000 + i * 16; r = sampleRiddenMount(kind, env, out); } return r; }
+// the body's world vertices (core faces only), in its own frame: [forward, right, up] over its feet, in its body units (tiles / scale)
+function bodyPoints(r: any) {
+  const m = r.body.mesh, sk = r.body.skin, P = m.positions, SK = m.skin, used = new Uint8Array(m.vertexCount), S = rideScale(r.kind), c = Math.cos(r.yaw), s = Math.sin(r.yaw), pts: number[][] = [];
+  for (let i = 0; i < m.coreIndices; i++) used[m.indices[i]] = 1;
+  for (let i = 0; i < m.vertexCount; i++) { if (!used[i]) continue; const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], w = SK[i * 4 + 3], T = (o: number) => [0, 4, 8].map((k) => sk[o + k] * x + sk[o + k + 1] * y + sk[o + k + 2] * z + sk[o + k + 3]);
+    const A = T((SK[i * 4] | 0) * 12), B = T((SK[i * 4 + 2] | 0) * 12), wx = A[0] + (B[0] - A[0]) * w - r.body.x, wy = A[1] + (B[1] - A[1]) * w - r.body.y, wz = A[2] + (B[2] - A[2]) * w;
+    pts.push([(wx * c + wy * s) / S, (-wx * s + wy * c) / S, wz / S]); }
+  return pts;
+}
+const seatLocal = (r: any) => { const S = rideScale(r.kind), dx = r.seat[0] - r.body.x, dy = r.seat[1] - r.body.y, c = Math.cos(r.yaw), s = Math.sin(r.yaw); return [(dx * c + dy * s) / S, (-dx * s + dy * c) / S, r.seat[2] / S]; };
+// the bones that carry the shoulders and the hips of each four-limbed kind (fore, hind)
+const GIRDLES: Record<string, [string, string]> = { stalker: ['cChest', 'cBody'], briarStag: ['chest', 'pelvis'], crimsonTyrant: ['chest', 'pelvis'], doomChaser: ['chest', 'pelvis'], astralWorm: ['fuL', 'huL'], ashenMoth: ['foreL', 'hindL'] };
+
+test('each caught kind rides in Close View as its own 3D body, with a 3D saddle and the 3D hero astride it, not a card', () => {
+  assert.deepEqual([...MOUNT_RIDE_KINDS].sort(), [...CAUGHT].sort(), 'every caught kind');
+  for (const k of CAUGHT) for (const tier of ['full', 'balanced', 'low']) {
+    const r = ride(k, { tier }); assert.ok(r?.on, `${k} ${tier}: drawn`);
+    const mt = rideMeshTier(k, tier); assert.equal(r.body.mesh, rideBodyMesh(k, mt), `${k} ${tier}: its body mesh`);
+    assert.equal(r.body.mesh, k === 'mountainTurtle' ? turtleRiddenMesh(mt) : (CLOSE_VIEW_BEASTS as any)[k].mesh(mt, { kind: k, worldBeast: k }), `${k}: the wild beast's own Close View model (the Turtle's with its summit)`);
+    assert.ok(r.body.skin instanceof Float32Array && r.body.boneCount > 1, `${k}: skinned`); assert.equal(r.saddle.mesh, saddleMesh(k, tier)); assert.equal(r.saddle.boneCount, 1);
+    assert.ok(r.saddle.mesh.triangles > 0 && r.saddle.shadow === 0, `${k}: a saddle`); assert.equal(r.wide, MOUNT_RIDE_CV[k].wide);
+  }
+  const src = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8');
+  assert.match(src, /if \(!capturedPlayer\.mountComposite \|\| RIDE3D\.on\) admit\(it, player, "player"\)/, 'she is the 3D hero on it, not the card');
+  assert.match(src, /if \(RIDE3D\.on && RIDE3D\.seated\) \{ B\.items\[B\.count\+\+\] = RIDE3D\.out\.body; B\.items\[B\.count\+\+\] = RIDE3D\.out\.saddle; \}/, 'the body and the saddle drawn with the beasts');
+  assert.match(src, /input\.seat = w >= \.5 \? 1 : 0; input\.seatWide = RIDE3D\.wide; input\.yaw = RIDE3D\.yaw;/, 'seated astride, facing its way');
+  assert.match(src, /prepareRiddenMount\(g, Q, now, reduce, !!body && prepareCloseViewHeroGL\(body\)\)/, 'only when she can be the 3D hero (else the card)');
+  // the hero astride: her ankles drawn out to either side, over the flanks
+  const meta = JSON.parse(readFileSync(new URL('../assets/wayfarer/rogue-v2.json', import.meta.url), 'utf8')), raw = readFileSync(new URL('../assets/wayfarer/rogue-v2.bin', import.meta.url));
+  const hero = decodeCloseViewHero(meta, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+  const spread = (wide: number) => { const st = createHeroPoseState(hero), f = createHeroFrame(hero), inp: any = { nowMs: 2000, reducedMotion: true, x: 0, y: 0, groundZ: 0, liftZ: 1, yaw: 0, height: 1.3776, speed: 0, gaitPhase: 0, heldProfile: null, handProfile: null, action: null, alpha: 1, tint: [1, 1, 1], hitFlash: 0, seat: 1, seatWide: wide };
+    sampleCloseViewHero(hero, st, inp, f); const v = f.positionsNormals; let lo = Infinity; for (let i = 0; i < v.length; i += 6) lo = Math.min(lo, v[i + 2]); let w = 0; for (let i = 0; i < v.length; i += 6) if (v[i + 2] < lo + .15) w = Math.max(w, Math.abs(v[i + 1])); return w; };
+  const chair = spread(0), astride = spread(.14); assert.ok(astride > chair + .1, `astride: her feet out over its flanks (${chair.toFixed(2)} -> ${astride.toFixed(2)} tiles from her midline)`);
+  assert.ok(HERO_SEAT.astride.up < HERO_SEAT.up && HERO_SEAT.astride.fwd < HERO_SEAT.fwd, 'legs down its sides, not out in front');
+});
+
+test('the seat is on the back, behind the shoulders, within the body, in both views (the Turtle on its summit, the Worm at its nape, the Blob in its bowl)', () => {
+  for (const k of CAUGHT) {
+    const r = ride(k), [sf, sr, sz] = seatLocal(r), pts = bodyPoints(r), S = rideScale(k), B = MOUNT_BEASTS[k];
+    const fs = pts.map((p) => p[0]); assert.ok(sf > Math.min(...fs) + .1 && sf < Math.max(...fs) - .1 && Math.abs(sr) < 1e-6, `${k}: over the body, on its midline (f ${sf.toFixed(2)})`);
+    const near = pts.filter((p) => Math.abs(p[0] - sf) < .06 && Math.abs(p[1]) < .1 && (k !== 'mountainTurtle' || p[2] < .72)), top = near.map((p) => p[2]).sort((a, b) => b - a)[Math.min(7, near.length - 1)]; // the hide's top (past a spine's tip: its six faces meet in one point)
+    const lift = (sz - top) * S; assert.ok(lift > -.12 && lift < .2, `${k}: on its back, neither sunk in nor floating (${lift.toFixed(2)} tiles over the back)`);
+    // both views agree which end of it she sits toward (forward of the middle, behind it, or on it)
+    const std = Number(B.seatX) || 0; assert.ok(Math.sign(Math.round(std * 10)) === Math.sign(Math.round(sf * 10)) || Math.abs(std) < .15 && Math.abs(sf) < .08, `${k}: the same place in both views (Standard seatX ${std}, Close View f ${sf.toFixed(2)})`);
+    // Close View draws its bodies a quarter larger; the seat follows (within a third)
+    const ratio = sz * S / (B.seat * 1.25); if (k !== 'astralWorm') assert.ok(ratio > .75 && ratio < 1.35, `${k}: the seat's height agrees with the Standard View's (${ratio.toFixed(2)})`);
+  }
+  // four-limbed kinds: between the shoulders and the hips, in the forward half (just behind the shoulders); the Moth between its wing roots
+  for (const [k, [fore, hind]] of Object.entries(GIRDLES)) {
+    const r = ride(k), [sf] = seatLocal(r);
+    const f = boneF(k, fore), h = boneF(k, hind);
+    assert.ok(sf < f && sf > h && (k === 'ashenMoth' || sf > (f + h) / 2), `${k}: ${k === 'ashenMoth' ? 'between the wing roots (its wings spread from her)' : 'just behind the shoulders'} (${h.toFixed(2)} < ${sf.toFixed(2)} < ${f.toFixed(2)})`);
+    assert.ok(k === 'ashenMoth' ? !MOUNT_BEASTS[k].seatX : Number(MOUNT_BEASTS[k].seatX) > 0, `${k}: ${k === 'ashenMoth' ? 'on the thorax' : 'forward of the middle'} in Standard View too`);
+  }
+  // the Worm: behind its head, at the nape; the Blob: in the crown
+  { const r = ride('tremorWorm'), [sf] = seatLocal(r); assert.ok(sf < boneF('tremorWorm', 'head') - .2, 'the Worm: behind the head'); assert.ok(MOUNT_BEASTS.tremorWorm.seatX < 0, 'behind it in Standard View'); }
+  { const r = ride('morphingBlob'), [sf] = seatLocal(r); assert.ok(Math.abs(sf) < .05 && !MOUNT_BEASTS.morphingBlob.seatX, 'the Blob: in its crown'); }
+});
+// a bone's place along the body (body units, from its feet), as sampled for the ride
+function boneF(kind: string, name: string) {
+  const spec = (CLOSE_VIEW_BEASTS as any)[kind], tr = spec.createTrack(), S = rideScale(kind), a = { kind, worldBeast: kind, hp: 1, maxHp: 1, x: 10, y: 10, scale: 1, facingX: 1, pack: null, ridden: true, ...(kind === 'stalker' ? { stalker: true, stalkForm: 'cat', stalkAct: { kind: 'prowl', t: 0, total: 0 } } : {}) };
+  let f: any; for (let i = 0; i < 30; i++) f = spec.sample(tr, a, { x: 10.5, y: 10.82, z: 0, scale: S, now: 1000 + i * 16, reduce: true, tier: 'full', target: null, dead: false, map: null, seat: NaN });
+  const i = tr.pose.skeleton.index[name], dx = tr.pose.wp[i * 3] - f.x, dy = tr.pose.wp[i * 3 + 1] - f.y; return (dx * Math.cos(f.yaw) + dy * Math.sin(f.yaw)) / S;
+}
+
+test('the Mountain Turtle: a ziggurat that is obviously a turtle, ridden from its summit, the crag at her back, in both views', () => {
+  assert.equal(MOUNT_LOOK.mountainTurtle.tack, 'summit'); assert.equal(MOUNT_RIDE_CV.mountainTurtle.tack, 'summit');
+  assert.ok(MOUNT_BEASTS.mountainTurtle.scale === 2.5, 'at the smaller ridden size');
+  // Standard View: on the summit's ledge (.67 of its scale over its feet), forward of the crag, which stands back
+  const B = MOUNT_BEASTS.mountainTurtle; assert.ok(Math.abs(B.seat - .67 * B.scale) < .1, `on the summit (${B.seat})`); assert.ok(TURTLE_SUMMIT.back > 0 && B.seatX > 0, 'the crag behind her');
+  // Close View: on the top terrace's ledge, forward of the crag
+  const r = ride('mountainTurtle'), [sf, , sz] = seatLocal(r); assert.ok(sz > .7 && sz < .82, `on the summit ledge (${sz.toFixed(2)} body units; the ledge is at .7)`); assert.ok(RIDDEN_SUMMIT.back < 0 && sf > RIDDEN_SUMMIT.back + .1, 'the crag at her back');
+  for (const t of ['full', 'balanced', 'low']) assert.ok(Math.abs(turtleRiddenMesh(t).triangles - turtleMesh(t).triangles) < 40, `${t}: the same body, its crag moved`);
+});
+
+test('triangle budgets: the ridden body and its saddle fit the beast slot at every tier; the hero is the one she always has', () => {
+  const rows: string[] = [];
+  for (const tier of ['full', 'balanced', 'low']) for (const k of CAUGHT) {
+    const s = saddleMesh(k, tier).triangles, mt = rideMeshTier(k, tier), b = rideBodyMesh(k, mt).coreTriangles;
+    assert.ok(s <= SADDLE_TRIS[tier], `${k} ${tier}: saddle ${s} <= ${SADDLE_TRIS[tier]}`);
+    assert.ok(b + s <= BEAST_SLOT.triangles[tier], `${k} ${tier}: ${b} + ${s} <= ${BEAST_SLOT.triangles[tier]}`);
+    assert.equal(mt, tier, `${k} ${tier}: its own tier's body (no step down needed)`); rows.push(`${k} ${tier} ${b}+${s}`);
+  }
+  assert.equal(rows.length, CAUGHT.length * 3);
+});
+
+test('the ride is turned, slid, kneeled and faded in one pass, the seat with it; nothing allocated per frame', () => {
+  const skin = new Float32Array(24); for (const o of [0, 12]) { skin[o] = 1; skin[o + 5] = 1; skin[o + 10] = 1; } skin[3] = 2; skin[7] = 3; skin[11] = 1;
+  const p = [2, 3, 1]; rideTransform(skin, 2, 2, 3, 0, Math.PI / 2, 1, 0, .5, p);
+  assert.ok(Math.abs(skin[0]) < 1e-6 && Math.abs(skin[4] - 1) < 1e-6 && Math.abs(skin[10] - .5) < 1e-6, 'turned a quarter, heights halved');
+  assert.ok(Math.abs(skin[3] - 3) < 1e-6 && Math.abs(skin[7] - 3) < 1e-6 && Math.abs(skin[11] - .5) < 1e-6, 'moved, lowered at its feet'); assert.deepEqual(p.map((v) => +v.toFixed(6)), [3, 3, .5]);
+  const sk = new Float32Array(12); poseSaddle(sk, 1, 2, 3, 0, 1); assert.deepEqual([...sk], [1, -0, 0, 1, 0, 1, 0, 2, 0, 0, 1, 3]);
+  // the mount animation: lowered (the kneel) and faded, the seat and the saddle with it
+  const seated = ride('briarStag'), z0 = seated.seat[2], low = ride('briarStag', { sq: .7, alpha: .4, dx: -.5 });
+  assert.ok(Math.abs(low.seat[2] - z0 * .7) < .05 && Math.abs(low.saddle.z - low.seat[2]) < 1e-6, 'her seat kneels with it'); assert.ok(Math.abs(low.body.alpha - .4) < 1e-6 && low.saddle.alpha === low.body.alpha, 'fading as one');
+  // her heading: the body is turned to it
+  const turned = ride('briarStag', { yaw: Math.PI / 2 }); assert.ok(Math.abs(turned.yaw - Math.PI / 2) < 1e-9 && Math.abs(turned.body.yaw - Math.PI / 2) < 1e-9);
+  // the same records every frame
+  const a = ride('stalker'), b = ride('stalker'); assert.equal(a.body, b.body); assert.equal(a.saddle, b.saddle); assert.equal(a.saddle.skin, b.saddle.skin);
+  assert.ok(RIDE_HIP > 0 && RIDE_HIP < .15);
 });

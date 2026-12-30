@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1533 (this merge, #1212); production serves `r1529-bc25eb0a0139`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1534 (this merge, #1213); production serves `r1529-bc25eb0a0139`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1534 | Claude | claude/mount-3d / #1213 | Caught mounts ridden in 3D in Close View; the summit Turtle back | Merged (#1213); preview follows. |
 | 1533 | Claude | claude/dungeon-sight-2 / #1212 | Dungeon sight corrected; mounts open world only; every mount polished | Merged (#1212); preview follows. |
 | 1532 | Claude | claude/tree-standard / #1211 | Great trees in standard view: bands, the wood-hop fall, the drawn climb | Merged (#1211); preview follows. |
 | 1531 | Claude | claude/robot-suit / #1210 | The Wayfarer's look at building doors; foes always shown in standard dungeons | Merged (#1210); preview follows. |

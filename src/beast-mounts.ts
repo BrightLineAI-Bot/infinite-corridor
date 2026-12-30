@@ -17,15 +17,15 @@ import { ensureHatchling } from "./hatchling.ts";
 // right round the worm's body, the seat on its back behind the head); `seatX`: tiles along its facing from the middle of its feet
 // (+ toward the head); `band` / `bandX`: the body's width where a girth goes round it, and its axis from the seat (tiles along facing); `bob`: how far a seat bobs with the body, in tiles; `speed`: walking speed multiplier while riding; `jump`: jump time multiplier (dodges unchanged).
 export const MOUNT_BEASTS = {
-  stalker: { name: "The Stalker", pen: 2, scale: 1.4, seat: .62, saddle: "strap", speed: 1.75, jump: 1.6 },
+  stalker: { name: "The Stalker", pen: 2, scale: 1.4, seat: .64, seatX: .3, saddle: "strap", speed: 1.75, jump: 1.6 },
   morphingBlob: { name: "The Morphing Blob", pen: 2, scale: 1.7, seat: .9, saddle: "bowl", bob: .07, speed: 1.45, jump: 1.5 },
-  tremorWorm: { name: "The Tremor Worm", pen: 3, scale: 1.85, seat: 2.05, seatX: .3, band: 1.05, bandX: 0, saddle: "girth", speed: 1.6, jump: 1.5 },
-  mountainTurtle: { name: "The Mountain Turtle", pen: 4, scale: 2.5, seat: 1.5, seatX: -.1, saddle: "harness", speed: 1.4, jump: 1.45 },
-  astralWorm: { name: "The Astral Worm", pen: 3, scale: 1.35, seat: .42, saddle: "harness", speed: 1.7, jump: 1.6 },
-  briarStag: { name: "The Briar Stag", pen: 3, scale: 1.9, seat: 1.4, seatX: .12, saddle: "strap", speed: 1.85, jump: 1.7 },
+  tremorWorm: { name: "The Tremor Worm", pen: 3, scale: 1.85, seat: 2.95, seatX: -.4, band: .9, bandX: .1, saddle: "girth", speed: 1.6, jump: 1.5 },
+  mountainTurtle: { name: "The Mountain Turtle", pen: 4, scale: 2.5, seat: 1.66, seatX: .1, saddle: "harness", speed: 1.4, jump: 1.45 },
+  astralWorm: { name: "The Astral Worm", pen: 3, scale: 1.35, seat: .44, seatX: .35, saddle: "harness", speed: 1.7, jump: 1.6 },
+  briarStag: { name: "The Briar Stag", pen: 3, scale: 1.9, seat: 1.44, seatX: .34, saddle: "strap", speed: 1.85, jump: 1.7 },
   ashenMoth: { name: "The Ashen Moth", pen: 3, scale: 1.8, seat: 1.32, saddle: "frame", speed: 1.7, jump: 1.75 },
-  crimsonTyrant: { name: "The Crimson Tyrant", pen: 4, scale: 2.3, seat: 1.8, seatX: .5, saddle: "frame", speed: 1.7, jump: 1.75 },
-  doomChaser: { name: "The Doom Chaser", pen: 4, scale: 2.3, seat: 1.78, seatX: .5, saddle: "frame", speed: 1.75, jump: 1.75 },
+  crimsonTyrant: { name: "The Crimson Tyrant", pen: 4, scale: 2.3, seat: 1.8, seatX: .3, saddle: "frame", speed: 1.7, jump: 1.75 },
+  doomChaser: { name: "The Doom Chaser", pen: 4, scale: 2.3, seat: 1.78, seatX: .3, saddle: "frame", speed: 1.75, jump: 1.75 },
 };
 // 2026-12-30 (Tim: "they can be smaller versions of the beasts so riding them makes more sense... some of these beasts are large"): each
 // caught beast is ridden at its rideable scale, MOUNT_LOOK.worldScale is the size it is met at. The big five shrink (the Turtle 3.92 to
@@ -186,8 +186,8 @@ export const SADDLE_NAMES = { strap: "Saddled", harness: "Harnessed", frame: "Ri
 // creature and beast work well." One row per rideable kind, presentation only (both views read it; nothing is saved):
 //   worldScale  the size it is met at in the world (MOUNT_BEASTS.scale is the rideable size it is drawn at under her)
 //   tack        how its saddle is built (beast-mounts-render.ts): "blanket" a cloth and a deep seat, the girth round the barrel down to
-//               `belly` and a near flap over her leg (the Triceratops' tack, release 988, in the beast's own colours); "howdah" a railed
-//               seat box on a padded board roped to the shell's rim; "frame" a riding frame braced over the shoulders, a slung seat
+//               `belly` and a near flap over her leg (the Triceratops' tack, release 988, in the beast's own colours); "summit" the
+//               Turtle's harness on its summit (its old look, restored 2026-12-30), ropes down its top courses to `belly`; "frame" a riding frame braced over the shoulders, a slung seat
 //               and its chains down to `belly`; "girth" a band round the body and a seat on it; "bowl" a riveted cup; "forged" its own
 //               seat (forge-mounts-render.ts). Every tack but the forged has a near layer drawn over the rider's leg, so she sits astride.
 //   cloth / clothDark / trim  the tack's colours; `width` the saddle's size against the body (its unit is u, as before)
@@ -202,8 +202,8 @@ export const SADDLE_NAMES = { strap: "Saddled", harness: "Harnessed", frame: "Ri
 export const MOUNT_LOOK = Object.freeze({
   stalker: Object.freeze({ worldScale: 1.4, tack: "blanket", cloth: "#34465f", clothDark: "#1f2a3a", trim: "#c8ccd4", width: .85, belly: .32, hop: .2, anim: "vault", card: Object.freeze([2.6, 2.05]) }),
   morphingBlob: Object.freeze({ worldScale: 1.96, tack: "bowl", cloth: "#8a5a2e", clothDark: "#5a3418", trim: "#e0a868", width: 1.35, belly: .5, hop: .2, anim: "hop", card: Object.freeze([1.8, 2.6]) }),
-  tremorWorm: Object.freeze({ worldScale: 2.3, tack: "girth", cloth: "#6b4a2a", clothDark: "#3a2112", trim: "#c9a05a", width: 1, belly: 1.6, hop: .2, anim: "climb", card: Object.freeze([2, 4.1]) }),
-  mountainTurtle: Object.freeze({ worldScale: 3.92, tack: "howdah", cloth: "#5b6b3a", clothDark: "#36401f", trim: "#c9a05a", width: 1.25, belly: .62, hop: .2, anim: "kneel", card: Object.freeze([2.9, 3.05]) }),
+  tremorWorm: Object.freeze({ worldScale: 2.3, tack: "girth", cloth: "#6b4a2a", clothDark: "#3a2112", trim: "#c9a05a", width: 1, belly: 1.6, hop: .2, anim: "climb", card: Object.freeze([2, 5.2]) }),
+  mountainTurtle: Object.freeze({ worldScale: 3.92, tack: "summit", cloth: "#5b6b3a", clothDark: "#36401f", trim: "#c9a05a", width: 1.1, belly: 1.05, hop: .2, anim: "kneel", card: Object.freeze([2.9, 3.05]) }),
   astralWorm: Object.freeze({ worldScale: 1.35, tack: "blanket", cloth: "#2c2550", clothDark: "#17122e", trim: "#b9a8ff", width: .8, belly: .12, hop: 0, anim: "vault", card: Object.freeze([3, 1.9]) }),
   briarStag: Object.freeze({ worldScale: 2.36, tack: "blanket", cloth: "#3d5f34", clothDark: "#233a1d", trim: "#d6b46a", width: 1, belly: .86, hop: .2, anim: "vault", card: Object.freeze([3, 3.9]) }),
   ashenMoth: Object.freeze({ worldScale: 2.16, tack: "frame", cloth: "#5a4a3a", clothDark: "#2e241a", trim: "#d0a060", width: .9, belly: .95, hop: .2, anim: "kneel", card: Object.freeze([2.4, 2.7]) }),

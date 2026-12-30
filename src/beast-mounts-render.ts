@@ -27,7 +27,7 @@ export function drawMount(ctx, m, p, s, now, liftPx = 0, reduceMotion = false, h
   const pose = anim?.pose || null, bodyOff = barrel && MOUNT_DRAW.skipBody, sq = pose && !bodyOff ? pose.squash : 1, ox = pose && !bodyOff ? pose.dx * face * s : 0, alpha = pose && !bodyOff ? pose.alpha : 1, riderK = pose ? pose.rider : 1; // Close View's skinned Triceratops stays where it stands: only she climbs
   const fx = (p.x + .5) * s, fy = (p.y + .82) * s - liftPx, xform = !!pose && (sq !== 1 || ox !== 0 || alpha < 1);
   if (xform) { ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(fx + ox, fy); ctx.scale(1, sq); ctx.translate(-fx, -fy); } // the body and its saddle, as one
-  Object.assign(actor, { id: `mount:${m.id}`, kind: m.beast, packKind: m.beast, x: p.x, y: p.y - liftPx / s, scale: B.scale, facingX: face, mountHornPose: m.beast === "triceratops" ? hornPose : null, triceratopsDisposition: m.variant === "silly" ? "silly" : "good", hopLift: reduceMotion || barrel ? 0 : Math.abs(Math.sin(moving * Math.PI)) * .5, mountAir: barrel ? Math.max(0, liftPx / s) : 0, reduceMotion, mountDrill: barrel && !!drillPose, noShadow: barrel && !!drillPose }); // the drill's shadow is drawn at the feet, outside its roll (drawMountShadow)
+  Object.assign(actor, { id: `mount:${m.id}`, kind: m.beast, packKind: m.beast, x: p.x, y: p.y - liftPx / s, scale: B.scale, facingX: face, mountHornPose: m.beast === "triceratops" ? hornPose : null, triceratopsDisposition: m.variant === "silly" ? "silly" : "good", hopLift: reduceMotion || barrel ? 0 : Math.abs(Math.sin(moving * Math.PI)) * .5, mountAir: barrel ? Math.max(0, liftPx / s) : 0, reduceMotion, mountDrill: barrel && !!drillPose, noShadow: barrel && !!drillPose, mountSummit: L?.tack === "summit" }); // mountSummit: the Turtle's crag stands back from her seat (monster-render.ts TURTLE_SUMMIT) // the drill's shadow is drawn at the feet, outside its roll (drawMountShadow)
   try {
     if (MOUNT_DRAW.skipBody && m.beast === "triceratops") { /* Close View draws its skinned body (TRICERATOPS_CLOSE_VIEW.riddenBody) */ }
     else if (B.forged) { if (!MOUNT_DRAW.skipForged) { seatOut.clip = drawForgeMount(ctx, m.beast, p.x, p.y - liftPx / s, s, now, face, Number(p.walkPhase) || 0, reduceMotion); front.style = "forge"; } else seatOut.clip = forgeRiderCutY(m.beast, p.x, p.y - liftPx / s, s, MOUNT_DRAW.forgeBob); } // Close View draws its model (forge-mounts-view.ts) and keeps only the rider on the card, cut at the rim (the model's near rim stands in front of the card)
@@ -43,7 +43,7 @@ export function drawMount(ctx, m, p, s, now, liftPx = 0, reduceMotion = false, h
   else if (barrel) { const style = m.variant === "silly" ? "barrelSilly" : "barrel", d = Math.max(0, B.seat - (Number(B.belly) || 0)) * s; // the girth round the barrel, never below the belly
     drawSaddle(ctx, style, sx, sy, u, d, face); front.style = style + "Front"; }
   else if (L?.tack === "blanket") { drawSaddle(ctx, "barrel@" + m.beast, sx, sy, u, drop, face); front.style = "barrel@" + m.beast + "Front"; } // the Triceratops' tack in the beast's colours: blanket, seat, girth to the belly
-  else if (L?.tack === "howdah") { drawSaddle(ctx, "howdah@" + m.beast, sx, sy, u, drop, face); front.style = "howdah@" + m.beast + "Front"; }
+  else if (L?.tack === "summit") { drawSaddle(ctx, "harness", sx, sy, u, drop, face); front.style = "flap@" + m.beast; } // the Turtle (2026-12-30, its old look restored): the harness on its summit, ropes down its top courses, the crag at her back
   else if (L?.tack === "frame") { drawSaddle(ctx, "frame@" + m.beast, sx, sy, u, drop, face); front.style = "flap@" + m.beast; }
   else drawSaddle(ctx, B.saddle, sx, sy, u, B.seat * s, face); // the drop without the bob: one cached image
   if (B.saddle === "bowl") front.style = "bowlFront";
@@ -71,7 +71,7 @@ export function drawMountFront(ctx) {
 }
 
 // ---- Saddles (original designs; visual only) ----
-const SADDLE_CACHE = new Map(), SADDLE_CACHE_MAX = 24, TALL_TACK = /^(barrel|flap|howdah)/;
+const SADDLE_CACHE = new Map(), SADDLE_CACHE_MAX = 24, TALL_TACK = /^(barrel|flap)/;
 const makeCanvas = (w, h) => { try { if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(w, h); if (typeof document !== "undefined") { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; } } catch { /* none */ } return null; };
 // The saddle's seat sits at (x, y), `u` pixels to a unit, its straps hanging `drop` pixels down the beast's side.
 export function drawSaddle(ctx, style, x, y, u, drop, face = 1) {
@@ -100,7 +100,6 @@ function paintSaddle(g, style, x, y, u, drop, face) {
     return;
   }
   if (style.startsWith("barrel") || style.startsWith("flap@")) { paintBarrel(g, style, x, y, u, drop, face); return; }
-  if (style.startsWith("howdah@")) { paintHowdah(g, style, x, y, u, drop, face); return; }
   if (style === "bowl" || style === "bowlFront") { // a shallow cup of riveted copper the rider sits in; its near rim is drawn over them
     const rim = (a0, a1) => { g.beginPath(); g.ellipse(x, y + u * .02, u * .5, u * .16, 0, a0, a1); g.stroke(); };
     if (style === "bowl") { g.fillStyle = "#8a5a2e"; g.beginPath(); g.ellipse(x, y + u * .02, u * .5, u * .16, 0, Math.PI, Math.PI * 2); g.fill(); g.strokeStyle = "#e0a868"; g.lineWidth = u * .05; rim(Math.PI, Math.PI * 2); return; }
@@ -190,34 +189,4 @@ function paintBarrel(g, style, x, y, u, drop, face) {
   g.strokeStyle = dark; g.lineWidth = u * .025; g.stroke();
   g.fillStyle = brass; g.beginPath(); g.arc(F(.3 * u), y - u * .11, u * .045, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(F(-.33 * u), y - u * .19, u * .03, 0, Math.PI * 2); g.fill();
   }
-}
-
-// The Mountain Turtle's howdah (2026-12-30): a padded board on the shell, its cloth hanging in a scalloped hem, ropes from its corners
-// down to the shell's rim (`drop`: to MOUNT_LOOK.belly) with brass rings, a cushioned seat in a railed box (the back rail and posts behind
-// her). "…Front", drawn after the rider: the box's near panel and rail over her legs, and her hand on the rail.
-function paintHowdah(g, style, x, y, u, drop, face) {
-  const P = MOUNT_LOOK[style.slice(7).replace(/Front$/, "")] || MOUNT_LOOK.mountainTurtle, F = (dx) => x + dx * face, wood = "#7a5530", woodDark = "#3e2914", rope = "#b8a070", brass = P.trim;
-  g.lineCap = "round"; g.lineJoin = "round";
-  if (style.endsWith("Front")) {
-    g.fillStyle = wood; g.beginPath(); g.moveTo(F(-.46 * u), y - u * .06); g.lineTo(F(.46 * u), y - u * .06); g.lineTo(F(.42 * u), y + u * .2); g.lineTo(F(-.42 * u), y + u * .2); g.closePath(); g.fill();
-    g.strokeStyle = woodDark; g.lineWidth = u * .025; g.stroke();
-    g.strokeStyle = woodDark; g.lineWidth = u * .015; for (const k of [-.2, 0, .2]) { g.beginPath(); g.moveTo(F(k * u), y - u * .04); g.lineTo(F(k * u), y + u * .18); g.stroke(); } // the panel's boards
-    strap(g, F(-.5 * u), y - u * .14, F(.5 * u), y - u * .14, u * .045, woodDark); strap(g, F(-.5 * u), y - u * .14, F(.5 * u), y - u * .14, u * .025, wood); // the near rail
-    for (const k of [-.5, .5]) { strap(g, F(k * u), y - u * .2, F(k * u), y + u * .2, u * .05, woodDark); g.fillStyle = brass; g.beginPath(); g.arc(F(k * u), y - u * .22, u * .045, 0, Math.PI * 2); g.fill(); } // the near posts and their caps
-    g.fillStyle = "#d9b48a"; g.beginPath(); g.arc(F(.3 * u), y - u * .15, u * .045, 0, Math.PI * 2); g.fill(); g.strokeStyle = woodDark; g.lineWidth = u * .015; g.stroke(); // her hand on the rail
-    return;
-  }
-  const d = Math.max(u * .4, drop);
-  for (const k of [-.62, .62]) { strap(g, F(k * u), y + u * .14, F(k * u * 1.18), y + d, u * .05, rope); g.strokeStyle = brass; g.lineWidth = u * .035; g.beginPath(); g.arc(F(k * u * 1.1), y + u * .14 + (d - u * .14) * .55, u * .06, 0, Math.PI * 2); g.stroke(); } // the ropes to the rim
-  // the cloth under the board, its hem scalloped and trimmed
-  const hem = u * .42; g.fillStyle = P.cloth; g.beginPath(); g.moveTo(F(-.72 * u), y + u * .12); g.lineTo(F(.72 * u), y + u * .12); g.lineTo(F(.68 * u), y + hem);
-  for (let i = 0; i < 8; i++) { const a = .68 - (i + .5) * .17, b2 = .68 - (i + 1) * .17; g.quadraticCurveTo(F(a * u), y + hem + u * .08, F(b2 * u), y + hem); }
-  g.closePath(); g.fill(); g.strokeStyle = P.clothDark; g.lineWidth = u * .025; g.stroke();
-  g.strokeStyle = brass; g.lineWidth = u * .03; g.beginPath(); g.moveTo(F(-.66 * u), y + hem - u * .05); g.lineTo(F(.66 * u), y + hem - u * .05); g.stroke();
-  g.fillStyle = "#8a6a44"; g.fillRect(x - u * .7, y + u * .04, u * 1.4, u * .12); g.strokeStyle = woodDark; g.lineWidth = u * .025; g.strokeRect(x - u * .7, y + u * .04, u * 1.4, u * .12); // the padded board
-  for (const k of [-.5, .5]) strap(g, F(k * u), y + u * .06, F(k * u), y - u * .42, u * .055, woodDark); // the back posts
-  strap(g, F(-.5 * u), y - u * .38, F(.5 * u), y - u * .38, u * .05, woodDark); strap(g, F(-.5 * u), y - u * .38, F(.5 * u), y - u * .38, u * .028, wood); // the back rail
-  g.fillStyle = "#6b2830"; g.beginPath(); g.moveTo(F(-.42 * u), y + u * .06); g.lineTo(F(.42 * u), y + u * .06); g.lineTo(F(.4 * u), y - u * .02); g.lineTo(F(-.4 * u), y - u * .02); g.closePath(); g.fill(); // the cushion
-  g.fillStyle = "#6b3f22"; g.beginPath(); g.moveTo(F(-.46 * u), y - u * .02); g.lineTo(F(-.34 * u), y - u * .34); g.lineTo(F(-.26 * u), y - u * .34); g.lineTo(F(-.3 * u), y - u * .02); g.closePath(); g.fill(); // the backrest
-  for (const k of [-.5, .5]) { g.fillStyle = brass; g.beginPath(); g.arc(F(k * u), y - u * .44, u * .045, 0, Math.PI * 2); g.fill(); }
 }

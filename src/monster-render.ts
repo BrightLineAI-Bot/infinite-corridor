@@ -648,6 +648,8 @@ function drawPodSpitter(ctx, q) {
   if (act) { ctx.fillStyle = pale; ctx.globalAlpha = .7; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(X(hx + R * 1.3 + i * .09), Y(hy + (i - 1) * .05), u * (.035 - i * .008), 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
   ctx.restore();
 }
+// The ridden Mountain Turtle's summit (beast-mounts-render.ts sets mountSummit): its crag moved back this share of its own half width.
+export const TURTLE_SUMMIT = Object.freeze({ back: .75 });
 const BODY = {
   ...ANGEL_BODIES, // the Skylands' angels (sky-angel-render.ts): drawn once a pose and wing beat, then stamped; eyes live
   ...SEED_REALM_BODIES, // seed realms (seed-realm-render.ts)
@@ -1335,13 +1337,16 @@ const BODY = {
       poly([-dw * .5, dy - dh * .12, dw * .5, dy - dh * .12, dw * .45, dy - dh * .75, -dw * .45, dy - dh * .75], "#5f8fa266");
       poly([-dw * 1.15, dy - dh, dw * 1.15, dy - dh, dw * .9, dy - dh * 1.15, -dw * .9, dy - dh * 1.15], C.lit, C.line); // the lintel
     }
-    // The summit: a broken crag with snow, crystals at its foot.
-    const sw = W * .3, sy = y0;
+    // The summit: a broken crag with snow, crystals at its foot. Ridden (e.mountSummit, 2026-12-30: Tim, "like a mountain that you're riding
+    // on top of"), the crag stands at the summit's back (TURTLE_SUMMIT.back of its width behind), leaving the front of the top ledge for her seat.
+    const sw = W * .3, sy = y0, cragX = e.mountSummit ? -flip * sw * TURTLE_SUMMIT.back : 0;
+    if (cragX) { ctx.save(); ctx.translate(cragX, 0); }
     poly([-sw, sy, -sw * .55, sy - H * .22, -sw * .2, sy - H * .16, sw * .05, sy - H * .36, sw * .35, sy - H * .2, sw * .7, sy - H * .26, sw, sy], C.mid, C.line);
     poly([sw * .05, sy - H * .36, sw * .35, sy - H * .2, sw * .7, sy - H * .26, sw, sy, sw * .2, sy], C.dark);
     poly([-sw * .55, sy - H * .22, -sw * .38, sy - H * .17, -sw * .2, sy - H * .16, sw * .05, sy - H * .36, sw * .2, sy - H * .27, sw * .02, sy - H * .24, -sw * .25, sy - H * .12, -sw * .42, sy - H * .16], "#e9eef0"); // snow
+    if (cragX) ctx.restore();
     for (const q2 of ice) crystal(...q2); // ice on the ledges, drawn over the terraces above them
-    crystal(-sw * .9, sy, H * .14, -.3); crystal(sw * .85, sy, H * .11, .4);
+    crystal(-sw * .9 + cragX, sy, H * .14, -.3); crystal(sw * .85 + cragX * .3, sy, H * .11, .4);
     poly([-W * 1.08, H * .06, W * 1.08, H * .06, W * 1.0, H * .13, -W * 1.0, H * .13], C.deep, C.line); // the worn plinth it all stands on
     ctx.restore();
     if (tucked) { for (const x of [-.72, -.25, .25, .72]) poly([k + x * W - u * .06, b, k + x * W - u * .045, b - u * .05, k + x * W + u * .045, b - u * .05, k + x * W + u * .06, b], C.skinDark, C.line); } // drawn in

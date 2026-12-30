@@ -30,6 +30,7 @@ import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-swee
 import { nimbusPose } from './nimbus.ts'; // the Nimbus's riding pose (2026-12-19)
 import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIANGLES, GOURD_WATER_SLOTS, gourdWaterPlan, gourdWaterBudget, gourdWaterTriangles, writeGourdWaterSlot, gourdBodyAction } from './benders-gourd-view.ts'; // the Bender's Gourd (2026-12-08): slung on her back (its models and their reserved room)
 import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.ts'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
+import { sampleRiddenMount, resetRiddenTrack, MOUNT_RIDE_CV, RIDE_HIP } from './close-view-mount-ride.ts'; // the caught mounts ridden in 3D (2026-12-30)
 import { forgeMountKind, forgeMountFrame } from './forge-mounts-view.ts'; import { FORGE_POSE, FORGE_POSE_S, FORGE_MOUNTS } from './forge-mounts.ts';
 // The Close View hero's seated hip height on a forged mount (FORGE_MOUNTS rider.hip x 0; 0: not riding one). Pure.
 // Mount polish (beast-mounts.ts MOUNT_ANIM): stepping in or out of a forged mount, her hips go from standing to down in it (the anim's `rider`).
@@ -4807,6 +4808,7 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
   // 2026-11-14 (CLOSE_VIEW_BEAST_SIGHT): two passes, nearest first in each: the beasts of your section, then every other body,
   // so a nearer creature of a roster kind (a pen's stag, the Stalker's copies) never takes a section beast's slot.
   admitRiddenTriceratops(g, Q, now, reduce, tier);
+  if (RIDE3D.on && RIDE3D.seated) { B.items[B.count++] = RIDE3D.out.body; B.items[B.count++] = RIDE3D.out.saddle; } // the caught mount ridden in 3D, and its saddle (outside the beast slots, as the ridden Triceratops)
   admitHatchling(g, now, reduce, tier);
   admitAnkyloStatue(g, now, tier);
   admitHulks(g, now, reduce, tier);
@@ -4840,6 +4842,23 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
     }
     if (foe.dead || now - (track.seen ?? -Infinity) > 120) B.tracks.delete(foe);
   }
+}
+// The caught mounts ridden in 3D (2026-12-30, close-view-mount-ride.ts): the body and its saddle, and the seat the 3D Wayfarer sits astride
+// (her heading, the mount animation's slide, kneel and fade, her hips rising to the seat on its `rider`). Sampled before she is posed (her
+// input reads the seat; her heading is last frame's, so body and rider turn together), drawn with the beasts (admitBeasts) only once she
+// is seated on it as the 3D hero; otherwise (another form, the model not loaded) the composite card holds the whole mount as before.
+const RIDE3D = { on: false, seated: false, mount: '', rider: 1, offX: 0, offY: 0, seatZ: 0, yaw: 0, wide: 0, side: 0, out: { body: null, saddle: null, seat: [0, 0, 0], yaw: 0, wide: 0, side: 0, kind: '', tier: 'full', on: false },
+  env: { x: 0, y: 0, z: 0, now: 0, reduce: false, tier: 'full', yaw: 0, dx: 0, dy: 0, sq: 1, alpha: 1, map: null }, anim: { mount: null, kind: '', k: 1, pose: {} } };
+function prepareRiddenMount(g, Q, now, reduce, heroOk) {
+  RIDE3D.on = RIDE3D.seated = false; const d = capturedPlayer;
+  const anim = mountAnimNow(g, now, reduce, RIDE3D.anim), ride = g.mountRide?.() || (anim?.kind === 'down' ? anim.mount : null);
+  if (!heroOk || !ride || !MOUNT_RIDE_CV[ride.beast] || !d?.mountComposite) { if (!ride) RIDE3D.mount = ''; return; }
+  if (RIDE3D.mount !== ride.id) { resetRiddenTrack(ride.beast); RIDE3D.mount = ride.id; }
+  const p = g.player, E = RIDE3D.env, x = p.x + .5, y = p.y + .82, yaw = Number.isFinite(CAM.bodyYaw) ? CAM.bodyYaw : RIDDEN_FACING_YAW[p.facing] ?? 0, pose = anim && anim.mount.id === ride.id ? anim.pose : null;
+  E.x = x; E.y = y; E.z = surfaceZ(g.map, x, y - .07) + Math.max(0, Number(d.lift) || 0) + Math.max(0, Number(d.jumpLift) || 0); E.now = now; E.reduce = reduce; E.tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low'; E.yaw = yaw; E.map = g.map;
+  E.dx = pose ? Math.cos(yaw) * pose.dx : 0; E.dy = pose ? Math.sin(yaw) * pose.dx : 0; E.sq = pose ? pose.squash : 1; E.alpha = pose ? pose.alpha : 1; // comes in from behind her, lowered, fading in (out as it goes back to the stable)
+  const r = sampleRiddenMount(ride.beast, E, RIDE3D.out); if (!r || !prepareCloseViewBeastMesh(r.body.mesh) || !prepareCloseViewBeastMesh(r.saddle.mesh)) return; // (uploaded once per context; a failure keeps the card)
+  RIDE3D.on = true; RIDE3D.rider = pose ? Math.max(0, Math.min(1, pose.rider)) : 1; RIDE3D.offX = r.seat[0] - x; RIDE3D.offY = r.seat[1] - y; RIDE3D.seatZ = r.seat[2]; RIDE3D.yaw = r.yaw; RIDE3D.wide = r.wide; RIDE3D.side = r.side;
 }
 // The ridden Triceratops's skinned body (2026-11-18, beast-mounts.ts TRICERATOPS_CLOSE_VIEW.riddenBody): drawn under the mounted card,
 // whose saddle and rider stay on it (MOUNT_DRAW.skipBody leaves only the mount's body off the card). It stands where the card stands,
@@ -4996,6 +5015,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     state.heroRequested = true;
     loadCloseViewHero().catch(() => null); // Existing model remains until data and GPU texture are ready.
   }
+  { const hero = importedPlayer ? getCloseViewHeroAsset() : null, body = hero && closeViewHeroBodyAsset(hero, wayfarerBody(g.save)); prepareRiddenMount(g, Q, now, reduce, !!body && prepareCloseViewHeroGL(body)); } // the caught mount ridden in 3D: only when she can be the 3D hero on it
   closeViewGLStats.modelFallbacks = Object.create(null);
   if (state.map !== g.map) { state.map = g.map; state.tracks.clear(); state.lastMeleeHit = -Infinity; state.heroPose = null; state.cleaverTrail.count = 0; resetShadowDash(state.shadowDash); }
   if (!reduce && player.meleeUntil > now) {
@@ -5260,7 +5280,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         input.x = actor.x; input.y = actor.y;
         input.groundZ = surfaceZ(g.map, who.x + .5 + dashDX, who.y + .75 + dashDY); input.charge = state.shadowDash.charge; input.rushGrip = state.shadowDash.kind === 'cleaver' ? state.shadowDash.charge : 0; /* the Lava Slash rush: the blade low and trailing */
         input.liftZ = closeViewActorLift(d, true) + waterZ; input.yaw = actor.yaw;
-        input.seat = closeViewStriding(g) ? 1 : 0; /* the Strider Rig: seated (close-view-hero.ts seatPose) */ { const fr = forgeHeroHip(g); if (fr > 0) { input.liftZ += fr + MOUNT_DRAW.forgeBob; input.seat = 1; } input.seatTuck = fr > 0; } /* a forged mount (FORGE_MOUNTS rider.hip): seated and tucked, her hips down inside it, riding its bob */ input.height = 1.68 * .82; input.speed = carried || afloat?.pose === 'swim' || closeViewStriding(g) || forgeHeroHip(g) > 0 /* the rig or the mount walks for her */ ? 0 : track.pace * MODEL_TIMING.strideSpeed; input.gaitPhase = track.phase;
+        input.seat = closeViewStriding(g) ? 1 : 0; /* the Strider Rig: seated (close-view-hero.ts seatPose) */ { const fr = forgeHeroHip(g); if (fr > 0) { input.liftZ += fr + MOUNT_DRAW.forgeBob; input.seat = 1; } input.seatTuck = fr > 0; } /* a forged mount (FORGE_MOUNTS rider.hip): seated and tucked, her hips down inside it, riding its bob */ input.seatWide = 0; if (RIDE3D.on) { const w = RIDE3D.rider, k = Math.min(1, w), out = w < .5 ? RIDE3D.side * (1 - w * 2) : 0; input.x += RIDE3D.offX * k - Math.sin(RIDE3D.yaw) * out; input.y += RIDE3D.offY * k + Math.cos(RIDE3D.yaw) * out; input.liftZ = Math.max(0, RIDE3D.seatZ + RIDE_HIP - input.groundZ) * k; input.seat = w >= .5 ? 1 : 0; input.seatWide = RIDE3D.wide; input.yaw = RIDE3D.yaw; RIDE3D.seated = true; } /* a caught mount ridden in 3D (close-view-mount-ride.ts): astride its back at the seat, facing its way; mounting, she stands beside its flank (RIDE_STEP) and her hips rise to it */ input.height = 1.68 * .82; input.speed = carried || RIDE3D.on || afloat?.pose === 'swim' || closeViewStriding(g) || forgeHeroHip(g) > 0 /* the rig or the mount walks for her */ ? 0 : track.pace * MODEL_TIMING.strideSpeed; input.gaitPhase = track.phase;
         input.swim = null;
         if (afloat?.pose === 'swim') { const sw = state.heroSwim, ph = closeViewSwimPhases(track.phase, input.nowMs, reduce, state.swimPhases); sw.stroke = ph[0]; sw.tread = ph[1]; sw.move = swimMove; sw.weight = 1; input.swim = sw; }
         input.powerSuit = form?.kind === 'playerPowerSuit'; // (setHeroHeadInput below clears it for the Headdress's gaunt body in the suit)
@@ -5395,7 +5415,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const it = order[oi];
     if (itemKind[it] === 1 && draws[itemRef[it]] === capturedPlayer) {
       // This candidate already contains the mount, its saddle and the seated rider.
-      if (!capturedPlayer.mountComposite) admit(it, player, "player");
+      if (!capturedPlayer.mountComposite || RIDE3D.on) admit(it, player, "player"); // (a caught mount ridden in 3D: she is the 3D hero on it)
       break;
     }
   }

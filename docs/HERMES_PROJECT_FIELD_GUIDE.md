@@ -8,6 +8,12 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1534 — caught mounts ridden in 3D in Close View; the summit Turtle back
+
+**CODE:** `close-view-mount-ride.ts` (new) draws each caught mount as its own skinned Close View body (`CLOSE_VIEW_BEASTS`; the Turtle's `turtleRiddenMesh`) at `MOUNT_BEASTS.scale` × its Close View factor, plus a one-bone saddle (`saddleMesh`, `SADDLE_TRIS`); the seat is a point on a bone (`MOUNT_RIDE_CV`, reason per kind), carried with the body through `rideTransform` (heading, `MOUNT_ANIM` slide, kneel and fade). `close-view.ts prepareRiddenMount` runs before the hero is posed; the hero sits astride (`close-view-hero.ts HERO_SEAT.astride`, `input.seatWide`), her hips rising on the animation. Standard View seats refit in `MOUNT_BEASTS` (`seatX` forward of the middle); the Turtle's tack is `summit` (`TURTLE_SUMMIT`, `RIDDEN_SUMMIT`), the howdah gone. `renderer.ts MOUNT_CARD_FRAME.closeSeat` keeps her head in frame.
+
+**BOUNDARY:** presentation only: no save, place-rule or generator change; blows still find her at `MOUNT_BEASTS.seat`. The 3D ride needs the 3D hero (other forms and the loading wait keep the card). Body plus saddle fit `BEAST_SLOT.triangles` at every tier (max 4972 / 2994 / 1194). The Triceratops and forged mounts are unchanged. Reduced motion shows her seated at once.
+
 ## Release 1533 — dungeon sight v2: hidden in the black fog, shown on cleared ground; mounts: open world only again, and polished
 
 **CODE:** `dungeon-framework.ts DUNGEON_FOE_SIGHT` v2 `{version 2, on}` (no `fogAlpha`/`foeFogAlpha`); `foesAlwaysShown(g)` unchanged. `labyrinths.ts creatureInSight` returns `dungeonPointDiscovered` in a standard dungeon (no line walked, no reach limit) and `creatureSightLevel` returns 0 in the black fog; `close-view.ts closeViewCreatureSight` follows it. `renderer.ts shownInDungeon` and `combat-visuals.ts`'s shot pass keep the chunk-discovery gate.

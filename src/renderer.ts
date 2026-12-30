@@ -124,7 +124,7 @@ import { drawStalkerCloseViewFloor } from "./close-view-beast-stalker.ts";
 import { CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.ts"; // Close View: a beast in your section is captured wherever it stands in it
 import { drawStillworksTile, drawStillworksObject, drawStillworksBeyond, drawStillworksLight } from "./pentagon-arena-render.ts"; // the Pentagon's finale arena, the Stillworks
 import { penSide } from "./building.ts"; // release 748: pens sized for the beast
-import { triceratopsHornPose, TRICERATOPS_HORN_POSE, triceratopsDrillPose, triceratopsDrillFacing, TRICERATOPS_DRILL_POSE, TRICERATOPS_COMPOSITE, mountAnimNow, MOUNT_LOOK } from "./beast-mounts.ts";
+import { triceratopsHornPose, TRICERATOPS_HORN_POSE, triceratopsDrillPose, triceratopsDrillFacing, TRICERATOPS_DRILL_POSE, TRICERATOPS_COMPOSITE, mountAnimNow, MOUNT_LOOK, MOUNT_BEASTS } from "./beast-mounts.ts";
 import { drawMount, drawMountFront, drawMountShadow, MOUNT_DRAW } from "./beast-mounts-render.ts"; // release 748: the Wayfarer riding
 import { GATE_REVENANT, DANGER, BOSS_PACE, bossPaced, MONSTER_PACK, gateWarnLane } from "./monster-pack.ts";
 import { drawRelayNode } from "./relay-network.ts";
@@ -2800,7 +2800,9 @@ export const TREE_SHADOW_LAST = { height: 0, surface: 0, ground: 0, frame: -1 };
 // as it began and as it ended (for tests: what is painted between the two is the redraw).
 // Close View's camera frames a ridden caught mount's card no wider or taller than this (tiles): the Triceratops' framing, so the camera stays
 // close on the dragons and the Turtle (their tails and wings may run off the sides; the rider and the saddle never do).
-export const MOUNT_CARD_FRAME = Object.freeze({ halfWidth: 3.2, height: 3.6 });
+// 2026-12-30: never lower than her head seated on it (`closeSeat`: Close View's bodies are drawn a quarter larger, so is the seat; `rider`: her
+// height over the seat and a margin), so the tall Worm's rider stays in frame.
+export const MOUNT_CARD_FRAME = Object.freeze({ halfWidth: 3.2, height: 3.6, closeSeat: 1.25, rider: 1.4 });
 let MOUNT_ANIM_DRAW = null; // the mount animation this frame's draws share (set where the player is drawn; beast-mounts.ts mountAnimNow)
 export const FRONT_SHELTER_LAST = { figure: "", frame: -1, drawn: -1 }; // frame: set as the redraw begins; drawn: as it ends
 export function frontShelterFigure(g) {
@@ -4353,7 +4355,7 @@ export function render(ctx, g, w, h, now) {
   // Reserve the whole rotating portrait, including its support clearance, in the
   // atlas. The fixed camera envelope also prevents zoom pulses during a drill.
   const mountCard = MOUNT_LOOK[mountRide?.beast]?.card; // Close View: a caught mount is drawn whole on the rider's card (the composite), as the Triceratops' lowest tier is (2026-12-30: it had not been drawn at all)
-  const mountComposite = mountCard ? { halfWidth: mountCard[0], height: mountCard[1] + Math.max(0, lift / s), below: 0, frameHalfWidth: Math.min(mountCard[0], MOUNT_CARD_FRAME.halfWidth), frameHeight: Math.min(mountCard[1], MOUNT_CARD_FRAME.height), aim: null, viewFacing: null, viewAim: null } : mountRide?.beast === "triceratops" ? { halfWidth: drillPose ? TRICERATOPS_COMPOSITE.halfWidth : mountBounds.halfWidth, height: (drillPose ? TRICERATOPS_COMPOSITE.drillHeight : mountBounds.height) + Math.max(0, lift / s), below: 0, frameHalfWidth: TRICERATOPS_COMPOSITE.halfWidth, frameHeight: mountRide.variant === "silly" ? TRICERATOPS_COMPOSITE.frameHeight : TRICERATOPS_COMPOSITE.normalHeight, aim: drillPose || mountPose, viewFacing: null, viewAim: null } : null;
+  const mountComposite = mountCard ? { halfWidth: mountCard[0], height: mountCard[1] + Math.max(0, lift / s), below: 0, frameHalfWidth: Math.min(mountCard[0], MOUNT_CARD_FRAME.halfWidth), frameHeight: Math.min(mountCard[1], Math.max(MOUNT_CARD_FRAME.height, (Number(MOUNT_BEASTS[mountRide.beast]?.seat) || 0) * MOUNT_CARD_FRAME.closeSeat + MOUNT_CARD_FRAME.rider)), aim: null, viewFacing: null, viewAim: null } : mountRide?.beast === "triceratops" ? { halfWidth: drillPose ? TRICERATOPS_COMPOSITE.halfWidth : mountBounds.halfWidth, height: (drillPose ? TRICERATOPS_COMPOSITE.drillHeight : mountBounds.height) + Math.max(0, lift / s), below: 0, frameHalfWidth: TRICERATOPS_COMPOSITE.halfWidth, frameHeight: mountRide.variant === "silly" ? TRICERATOPS_COMPOSITE.frameHeight : TRICERATOPS_COMPOSITE.normalHeight, aim: drillPose || mountPose, viewFacing: null, viewAim: null } : null;
   const playerDraw = {
     mountComposite,
     nativeLift: playerFormPresentation(g)?.lift || 0,
