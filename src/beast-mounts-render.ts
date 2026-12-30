@@ -43,14 +43,14 @@ export function drawMount(ctx, m, p, s, now, liftPx = 0, reduceMotion = false, h
   else if (barrel) { const style = m.variant === "silly" ? "barrelSilly" : "barrel", d = Math.max(0, B.seat - (Number(B.belly) || 0)) * s; // the girth round the barrel, never below the belly
     drawSaddle(ctx, style, sx, sy, u, d, face); front.style = style + "Front"; }
   else if (L?.tack === "blanket") { drawSaddle(ctx, "barrel@" + m.beast, sx, sy, u, drop, face); front.style = "barrel@" + m.beast + "Front"; } // the Triceratops' tack in the beast's colours: blanket, seat, girth to the belly
-  else if (L?.tack === "summit") { drawSaddle(ctx, "harness", sx, sy, u, drop, face); front.style = "flap@" + m.beast; } // the Turtle (2026-12-30, its old look restored): the harness on its summit, ropes down its top courses, the crag at her back
+  else if (L?.tack === "summit") { drawSaddle(ctx, "summitChair", sx, sy, s, s * MOUNT_SUMMIT_STD.legs, face); front.style = "summitLap"; } // the Turtle (2026-12-30, Tim: "just like a chair right on top of the turtle"): a small chair on its summit, the crag at her back; she sits cross-legged on it (the lap goes over her)
   else if (L?.tack === "frame") { drawSaddle(ctx, "frame@" + m.beast, sx, sy, u, drop, face); front.style = "flap@" + m.beast; }
   else drawSaddle(ctx, B.saddle, sx, sy, u, B.seat * s, face); // the drop without the bob: one cached image
   if (B.saddle === "bowl") front.style = "bowlFront";
-  if (front.style && front.style !== "forge") Object.assign(front, { x: sx, y: sy, u, face, drop: B.saddle === "bowl" ? B.seat * s : barrel ? Math.max(0, B.seat - (Number(B.belly) || 0)) * s : drop });
+  if (front.style && front.style !== "forge") Object.assign(front, { x: sx, y: sy, u: L?.tack === "summit" ? s : u, face, drop: B.saddle === "bowl" ? B.seat * s : barrel ? Math.max(0, B.seat - (Number(B.belly) || 0)) * s : L?.tack === "summit" ? s * MOUNT_SUMMIT_STD.legs : drop });
   Object.assign(front, { fx, fy, squash: sq, alpha, ox });
   if (xform) ctx.restore();
-  if (pose && riderK < .85 && front.style) { drawMountFront(ctx); } // still climbing on (or down): the near flap is behind her, not over her legs
+  if (pose && riderK < .85 && front.style) { if (front.style === "summitLap") front.style = null; else drawMountFront(ctx); } // still climbing on (or down): the near flap is behind her, not over her legs (on her feet, no cross-legged lap)
   seatOut.up = seat * sq * riderK; seatOut.dx = dx * Math.min(1, riderK); seatOut.lean = pose ? pose.lean * face : 0;
   if (B.forged && pose && riderK < .95) seatOut.clip = NaN; // stepping in: not cut at the rim until she is down in it
   return seatOut;
@@ -71,7 +71,11 @@ export function drawMountFront(ctx) {
 }
 
 // ---- Saddles (original designs; visual only) ----
-const SADDLE_CACHE = new Map(), SADDLE_CACHE_MAX = 24, TALL_TACK = /^(barrel|flap)/;
+const SADDLE_CACHE = new Map(), SADDLE_CACHE_MAX = 24, TALL_TACK = /^(barrel|flap|summit)/;
+// The Turtle's summit chair and her cross-legged lap in Standard View (tiles, 2026-12-30; Close View: close-view-mount-ride.ts SUMMIT_CHAIR):
+// `half` the seat's half width, `legs` its runners down to the summit, `back` the back rail's height behind her; `knee` her knees out
+// from her middle, `lap` the folded legs' height, `shin` a shin's thickness; trousers a shade lighter than her coat so the lap reads, boots the plain sprite's, soles leather.
+export const MOUNT_SUMMIT_STD = Object.freeze({ half: .3, legs: .07, back: .36, knee: .36, lap: .11, shin: .08, trousers: "#57534a", boot: "#24231f", sole: "#4a3626", wood: "#8a6a44", woodDark: "#4e3820", cushion: "#6b2830" });
 const makeCanvas = (w, h) => { try { if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(w, h); if (typeof document !== "undefined") { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; } } catch { /* none */ } return null; };
 // The saddle's seat sits at (x, y), `u` pixels to a unit, its straps hanging `drop` pixels down the beast's side.
 export function drawSaddle(ctx, style, x, y, u, drop, face = 1) {
@@ -120,6 +124,26 @@ function paintSaddle(g, style, x, y, u, drop, face) {
   if (style === "girthSeat") {
     g.fillStyle = leather; g.beginPath(); g.ellipse(x, y + u * .06, u * .36, u * .13, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = dark; g.lineWidth = u * .03; g.stroke();
     strap(g, x - u * .25 * face, y + u * .04, x - u * .32 * face, y - u * .2, u * .05, iron); // a cantle bar
+    return;
+  }
+  if (style === "summitChair") { // a small wooden chair: a cushioned seat on two runners down to the summit, a low back rail behind her
+    const C = MOUNT_SUMMIT_STD, P = MOUNT_LOOK.mountainTurtle, h = C.half * u, bx = x - face * h * .92;
+    strap(g, bx, y + u * .04, bx, y - C.back * u, u * .05, C.woodDark); strap(g, bx - face * u * .02, y - C.back * u, bx + face * u * .1, y - C.back * u * .92, u * .05, C.woodDark); // the back post and its cap
+    g.fillStyle = P.cloth; g.fillRect(Math.min(bx, bx + face * u * .07), y - C.back * u * .82, u * .07, C.back * u * .5); // the turtle's cloth hung on it
+    for (const sx of [-1, 1]) strap(g, x + sx * h * .8, y + u * .05, x + sx * h * .86, y + drop, u * .05, C.woodDark); // the runners
+    g.fillStyle = C.wood; g.fillRect(x - h, y, h * 2, u * .07); g.strokeStyle = C.woodDark; g.lineWidth = u * .02; g.strokeRect(x - h, y, h * 2, u * .07);
+    g.fillStyle = C.cushion; g.beginPath(); g.ellipse(x, y, h * .8, u * .045, 0, 0, Math.PI * 2); g.fill();
+    return;
+  }
+  if (style === "summitLap") { // sat cross-legged: her knees out past her sides, her shins crossed in front, the chair's front rail and legs under them
+    const C = MOUNT_SUMMIT_STD, k = C.knee * u, t = C.shin * u, yb = y - u * .005, yk = yb - C.lap * u;
+    g.fillStyle = C.wood; g.fillRect(x - C.half * u, y + u * .02, C.half * u * 2, u * .05); g.strokeStyle = C.woodDark; g.lineWidth = u * .018; g.strokeRect(x - C.half * u, y + u * .02, C.half * u * 2, u * .05); // the seat's front rail
+    for (const sx of [-1, 1]) strap(g, x + sx * C.half * u * .85, y + u * .07, x + sx * C.half * u * .88, y + drop, u * .045, C.woodDark); // its front legs down to the summit
+    g.lineCap = "round"; g.lineWidth = t * 1.15; g.strokeStyle = C.trousers;
+    g.beginPath(); g.moveTo(x - u * .08, yk + u * .03); g.lineTo(x - k, yk); g.moveTo(x + u * .08, yk + u * .03); g.lineTo(x + k, yk); g.stroke(); // the thighs out to the knees
+    g.fillStyle = C.trousers; for (const sx of [-1, 1]) { g.beginPath(); g.arc(x + sx * k, yk, t * .62, 0, Math.PI * 2); g.fill(); } // the knees
+    g.lineWidth = t; g.strokeStyle = C.boot; for (const sx of face > 0 ? [-1, 1] : [1, -1]) { g.beginPath(); g.moveTo(x + sx * k, yk + t * .3); g.lineTo(x - sx * u * .13, yb - t * .2); g.stroke(); } // the shins crossed, the near one over
+    g.fillStyle = C.sole; for (const sx of [-1, 1]) { g.beginPath(); g.ellipse(x - sx * u * .17, yb - t * .15, t * .7, t * .45, 0, 0, Math.PI * 2); g.fill(); } // the boots tucked under the opposite knees
     return;
   }
   if (style === "harness") { // a seat frame on a padded board, lashed round the body with broad bands and brass rings

@@ -260,16 +260,16 @@ test('the Lynx Engine: save (additive, normalised, unknown fields kept), exact r
   W.g.setPaused(true, W.t.now); W.t.now += 30000; W.g.setPaused(false, W.t.now); assert.equal(W.m.cd.shake, left, 'a pause stops it');
   W.g.player.hp = 0; W.g.resolveDeath(W.t.now + 20, W.input); assert.ok(Object.values(mountById(W.save, W.m.id).cd).every((v) => v === 0));
 });
-test('the Lynx Engine in both views: Standard View art under the cut rider and its cradle\'s near lip over her; Close View models within budget, its gait and its moves\' poses and effects', () => {
+test('the Lynx Engine in both views: Standard View art under the rider astride (nothing cut) and its saddle\'s near flap over her leg; Close View models within budget, its gait and its moves\' poses and effects', () => {
   const { ops, ctx } = mockCtx(), seat = drawMount(ctx, { id: 'x', beast: 'lynxEngine' }, { x: 5, y: 5, facing: 'right', walkPhase: 0 }, 32, 0, 0, true);
-  assert.ok(ops.length > 40, `drawn (${ops.length} ops)`); assert.equal(seat.up, MOUNT_BEASTS.lynxEngine.seat * 32); const R: any = FORGE_MOUNTS.lynxEngine.rider; assert.ok(Math.abs(seat.clip - (5.8 * 32 - R.clip * 32)) < 1e-6);
-  const n = ops.length; drawMountFront(ctx); assert.ok(ops.length > n + 4, 'the cradle\'s near lip');
+  assert.ok(ops.length > 40, `drawn (${ops.length} ops)`); assert.equal(seat.up, MOUNT_BEASTS.lynxEngine.seat * 32); const R: any = FORGE_MOUNTS.lynxEngine.rider; assert.ok(R.astride && !Number.isFinite(seat.clip), 'astride: all of her drawn'); // (2026-12-30: astride, was cut at the cradle's rim)
+  const n = ops.length; drawMountFront(ctx); assert.ok(ops.length > n + 4, 'the saddle\'s near flap and stirrup');
   for (const mv of ['volley', 'silverDash', 'shake', 'pounce']) { FORGE_POSE.move = mv; FORGE_POSE.t = .1; const c = mockCtx(); drawMount(c.ctx, { id: 'x', beast: 'lynxEngine' }, { x: 5, y: 5, facing: 'left', walkPhase: 0 }, 32, 0, 0, true); assert.ok(c.ops.length > 40, mv); } FORGE_POSE.move = '';
   assert.ok(FORGE_MOUNT_TRIANGLES.lynxEngine <= 256 && FORGE_MOUNT_TRIANGLES.lynxEngineLo < FORGE_MOUNT_TRIANGLES.lynxEngine * .6, `${FORGE_MOUNT_TRIANGLES.lynxEngine} / ${FORGE_MOUNT_TRIANGLES.lynxEngineLo}`);
   for (const k of ['lynxEngine', 'lynxEngineLo', 'forgeSpike', 'forgeQuills']) assert.equal(modelTriangleCount(k), FORGE_MOUNT_TRIANGLES[k], `${k} registered`);
   assert.equal(forgeMountKind('lynxEngine', 'full'), 'lynxEngine'); assert.equal(forgeMountKind('lynxEngine', 'low'), 'lynxEngineLo');
   for (const [k, v] of Object.entries(FORGE_VIEW_COLOURS.lynxEngine)) assert.equal(v, parseInt((FORGE_MOUNTS.lynxEngine.view as any)[k].slice(1), 16), k);
-  const legs = (FORGE_MOUNT_MODELS as any).lynxEngine.filter((p: any) => Math.abs(p.swing) === 1); assert.equal(legs.length, 4, 'four legs on the diagonal gait'); assert.equal(legs.filter((p: any) => p.swing === 1).length, 2);
+  const legs = (FORGE_MOUNT_MODELS as any).lynxEngine.filter((p: any) => Math.abs(p.swing) === 1); assert.equal(new Set(legs.map((p: any) => `${p.px},${Math.sign(p.mesh[1])}`)).size, 4, 'four legs (each an upper and a lower on one hip)'); assert.ok(legs.every((p: any) => (p.swing === 1) === (p.px > 0)), 'the bound: the fore pair swings together, the hind pair against it'); // (2026-12-30: the bound, was the diagonal trot)
   const k: any = { kind: 'lynxEngine', x: 0, y: 0, z: 0, yaw: 0, phase: 0, pace: 0, pose: 'idle', amount: 0, turn: 0, scale: 1, alpha: 1, reduceMotion: false, lx: NaN, ly: NaN, dx: 0, dy: 0, dz: 0 };
   const fx = [0, 1, 2].map(() => ({ on: false, kind: '', x: 0, y: 0, z: 0, zo: 0, yaw: 0, scale: 1, alpha: 1 })), I = (o: any = {}) => ({ beast: 'lynxEngine', x: 5, y: 5, dt: 1 / 60, move: '', t: 0, dur: 0, ax: 1, ay: 0, air: -1, fly: false, lift: false, reduce: false, size: 1.1, facing: 0, ...o });
   forgeMountFrame(k, fx, I()); let x = 5; for (let i = 0; i < 30; i++) { x += 3 / 60; forgeMountFrame(k, fx, I({ x })); } assert.equal(k.pose, 'walk');

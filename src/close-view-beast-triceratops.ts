@@ -474,6 +474,8 @@ export function sampleTriceratops(tr, e, env) {
   F.ridden = ridden; F.neckPitch = hornPitch; F.roll = rollAngle;
   return F;
 }
+// A point `u` body units over a bone (the ridden seat over the 'saddle' bone: close-view-mount-ride.ts TRICERATOPS_RIDE_CV), world tiles, into `out`.
+export const triceratopsBonePoint = (tr, name, u, out) => boneLocalToWorld(tr.pose, name, 0, 0, u, out);
 export const triceratopsBone = (tr, name) => { const i = BI[name]; return [tr.pose.wp[i * 3], tr.pose.wp[i * 3 + 1], tr.pose.wp[i * 3 + 2]]; };
 // The brow horns' tips this frame (world), between the two horns: where the Horn Shot leaves them (beast-mounts.ts TRICERATOPS_HORN_SHOT).
 export const TRICERATOPS_HORN_TIP = Object.freeze([.45, 0, .33]); // head-local, in the standard view's head units (x the head's scale)

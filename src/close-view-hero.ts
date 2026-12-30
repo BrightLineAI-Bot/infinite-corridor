@@ -321,6 +321,7 @@ function alignJointPoint(state,pose,node,point,tx,ty,tz){
   const ux=ax/al,uy=ay/al,uz=az/al,vx=bx/bl,vy=by/bl,vz=bz/bl,cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx,cl=hypot3(cx,cy,cz),dot=clamp(ux*vx+uy*vy+uz*vz,-1,1);if(cl<1e-8)return;
   const parent=state.asset.meta.nodes[node].parent,pm=parent*16,wx=cx/cl,wy=cy/cl,wz=cz/cl,c0=hypot3(state.global[pm],state.global[pm+1],state.global[pm+2])||1,c1=hypot3(state.global[pm+4],state.global[pm+5],state.global[pm+6])||1,c2=hypot3(state.global[pm+8],state.global[pm+9],state.global[pm+10])||1,lx=(wx*state.global[pm]+wy*state.global[pm+1]+wz*state.global[pm+2])/c0,ly=(wx*state.global[pm+4]+wy*state.global[pm+5]+wz*state.global[pm+6])/c1,lz=(wx*state.global[pm+8]+wy*state.global[pm+9]+wz*state.global[pm+10])/c2,ll=hypot3(lx,ly,lz)||1,angle=Math.acos(dot),s=Math.sin(angle/2)/ll,dw=Math.cos(angle/2),dx=lx*s,dy=ly*s,dz=lz*s,o=node*10+3,x=pose[o],y=pose[o+1],z=pose[o+2],w=pose[o+3];pose[o]=dw*x+dx*w+dy*z-dz*y;pose[o+1]=dw*y-dx*z+dy*w+dz*x;pose[o+2]=dw*z+dx*y-dy*x+dz*w;pose[o+3]=dw*w-dx*x-dy*y-dz*z;
 }
+const LEG_POLE=new Float64Array(2); // the knee pole's outward and upward lean at full weight (0 0: straight ahead, as every pose but the cross-legged seat)
 function solveLeg(state,pose,left,target,weight,data) {
   const upper=left?30:32,lower=left?29:31,foot=left?1:36,g=state.global,ho=upper*16,ko=lower*16,ankle=state.anklePoint;
   build(state.asset,state,pose);anklePoint(state,left,ankle);
@@ -328,7 +329,7 @@ function solveLeg(state,pose,left,target,weight,data) {
   const a=hypot3(kx-hx,ky-hy,kz-hz),b=hypot3(ankle[0]-kx,ankle[1]-ky,ankle[2]-kz),rx=target[0]-hx,ry=target[1]-hy,rz=target[2]-hz;
   const raw=hypot3(rx,ry,rz)||1,d=clamp(raw,Math.abs(a-b)+1e-5,a+b-1e-5),dx=rx/raw,dy=ry/raw,dz=rz/raw;
   // Approach the source knee plane continuously, then use a forward knee pole at full weight.
-  let px=(kx-hx)*(1-weight),py=(ky-hy)*(1-weight),pz=(kz-hz)*(1-weight)+weight;
+  let px=(kx-hx)*(1-weight)+(left?1:-1)*LEG_POLE[0]*weight,py=(ky-hy)*(1-weight)+LEG_POLE[1]*weight,pz=(kz-hz)*(1-weight)+weight; // LEG_POLE: the knee turned out and up (sat cross-legged, HERO_SEAT.crossed)
   const dot=px*dx+py*dy+pz*dz;px-=dot*dx;py-=dot*dy;pz-=dot*dz;
   const plen=hypot3(px,py,pz)||1;px/=plen;py/=plen;pz/=plen;
   const along=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-along*along));
@@ -2213,11 +2214,18 @@ function swimTread(asset,state,pose,S,tp,calm){
 // bent and the ankles drawn up `up`, a touch forward `fwd`, and out to either side by input.seatWide (a share of her height: the body's
 // half width under the saddle, close-view-mount-ride.ts MOUNT_RIDE_CV), so her legs straddle the back down its flanks instead of
 // reaching out in front of her or into it.
-export const HERO_SEAT = Object.freeze({ up: .2, fwd: .27, tilt: .1, lean: .15, tuck: Object.freeze({ up: .1, fwd: -.02 }), astride: Object.freeze({ up: .13, fwd: .07, tilt: .06, lean: .1 }) });
-function seatPose(asset,state,pose,w,tuck=false,wide=0){
-  if(!(w>0))return false;const S=HERO_SEAT,A=wide>0&&!tuck?S.astride:null,up=A?A.up:tuck?S.tuck.up:S.up,fwd=A?A.fwd:tuck?S.tuck.fwd:S.fwd;
-  for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=foot*10+3;for(let k=0;k<4;k++)SWIM_FOOT[side*4+k]=pose[o+k];kickLeg(asset,state,pose,left,up*w,fwd*w,1,A?wide*w:0);for(let k=0;k<4;k++)pose[o+k]=SWIM_FOOT[side*4+k];}
-  rotateX(pose,38,(A?A.tilt:S.tilt)*w);rotateX(pose,27,(A?A.lean:S.lean)*w);return true;
+// `crossed` (2026-12-30, the Mountain Turtle's summit seat, input.seatCross; Tim: "seated cross-legged sitting on top of a ziggurat"):
+// both ankles drawn up `up` almost to her hips, forward `fwd`, and across her midline `cross` (each to the other side, the left a
+// touch higher, `over`, so its shin lies over the right one), the knees turned out and up (`pole`, `poleUp`: the knee pole's lean), the
+// back upright (`tilt`, `lean`). input.seatLean (radians, + forward): her spine's lean on top (the Triceratops' charge and drill).
+export const HERO_SEAT = Object.freeze({ up: .2, fwd: .27, tilt: .1, lean: .15, tuck: Object.freeze({ up: .1, fwd: -.02 }), astride: Object.freeze({ up: .13, fwd: .07, tilt: .06, lean: .1 }),
+  crossed: Object.freeze({ up: .4, fwd: .15, cross: .07, over: .025, pole: .9, poleUp: .45, tilt: .02, lean: .04 }) });
+function seatPose(asset,state,pose,w,tuck=false,wide=0,cross=false,lean=0){
+  if(!(w>0))return false;const S=HERO_SEAT,C=cross&&!tuck?S.crossed:null,A=!C&&wide>0&&!tuck?S.astride:null,up=C?C.up:A?A.up:tuck?S.tuck.up:S.up,fwd=C?C.fwd:A?A.fwd:tuck?S.tuck.fwd:S.fwd;
+  if(C){LEG_POLE[0]=C.pole;LEG_POLE[1]=C.poleUp;}
+  for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=foot*10+3;for(let k=0;k<4;k++)SWIM_FOOT[side*4+k]=pose[o+k];kickLeg(asset,state,pose,left,(up+(C&&left?C.over:0))*w,(fwd+(C&&left?C.over:0))*w,1,C?-C.cross*w:A?wide*w:0);for(let k=0;k<4;k++)pose[o+k]=SWIM_FOOT[side*4+k];}
+  LEG_POLE[0]=LEG_POLE[1]=0;
+  rotateX(pose,38,(C?C.tilt:A?A.tilt:S.tilt)*w);rotateX(pose,27,((C?C.lean:A?A.lean:S.lean)+(Number.isFinite(lean)?lean:0))*w);return true;
 }
 const CYCLONE_SAMPLE={stage:'',turn:0,chamber:0,extend:0,weight:0};
 function awakenedArtPose(asset,state,pose,art,p,reducedMotion,contact=.24,chained=false,cycloneWindup=NaN,cycloneRecover=NaN,cycloneEnter=0){
@@ -2455,7 +2463,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   }
   fallRelease(asset,state,action?.kind||'',action?.profile,input.nowMs,input.heldProfile==='cinder-pike');
   const swimming=!action&&!knocked&&input.swim?swimPose(asset,state,state.pose,input.swim,input.reducedMotion):false; // CLOSE_VIEW_WATER: treading or the crawl
-  const seated=!swimming&&!knocked&&action?.kind!=='death'&&Number(input.seat)>0&&seatPose(asset,state,state.pose,clamp(Number(input.seat)),input.seatTuck===true,Math.max(0,Number(input.seatWide)||0)); // the Strider Rig: seated (HERO_SEAT), the upper body left to the action
+  const seated=!swimming&&!knocked&&action?.kind!=='death'&&Number(input.seat)>0&&seatPose(asset,state,state.pose,clamp(Number(input.seat)),input.seatTuck===true,Math.max(0,Number(input.seatWide)||0),input.seatCross===true,Number(input.seatLean)||0); // the Strider Rig: seated (HERO_SEAT), the upper body left to the action
   // The Great Sweep stays drawn between uses (input.heldTool): the carry rides over walking, running,
   // dodging, jumping and flinching. A knockdown or defeat keeps the hand where the body throws it.
   if(action?.kind==='melee'&&action.weaponArt)weaponArtPose(state,state.pose,action.weaponArt,p,input.reducedMotion);
