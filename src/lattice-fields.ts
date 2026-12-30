@@ -11,7 +11,7 @@ import { latticePassives } from "./transit-lattice.ts";
 import { WARDS, CLOUDWARD_TEXT, UNBOWED_TEXT } from "./wards.ts"; // the wards (2026-12-28)
 import { SPELLS } from "./items.ts"; // Aura Shards' text names the auras; read lazily (a getter)
 import { CRIPPLE_VORTEX } from "./cripple-spells.ts"; // the Cripple Vortex aura's radius (Aura Shards)
-import { SUNBURST, CONTINUOUS_ASSAULT, ORRERY, ORRERY_STARS } from "./tool-forms.ts"; // ORRERY_STARS: Wandering Stars, the Orrery's passive (2026-12-22); read lazily (a getter)
+import { SUNBURST, TRICK_SHOT, CONTINUOUS_ASSAULT, ORRERY, ORRERY_STARS } from "./tool-forms.ts"; // ORRERY_STARS: Wandering Stars, the Orrery's passive (2026-12-22); read lazily (a getter)
 import { QUANDRIX } from "./quandrix-staff.ts";
 import { WEAPON_ARTS } from "./weapon-arts.ts";
 import { CYCLONE_HOLD } from "./brawler-spells.ts"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
@@ -112,6 +112,8 @@ export const TOOL_FORMS = {
   "cluster-shell": { name: "Cluster Shell", text: "When a Rift Bombard shell bursts, two bomblets fly off a short way and burst again. Still physical (Might)." }, // release 537
   "corridor-golem": { name: "Corridor Golem", text: "A Hammerfall blow raises two stone golems side by side where it lands: each dashes to the nearest foe (another than its twin's when it can) and punches up to three times, turning to the next when one falls, then sinks back into the floor. One pair at a time, at most every 6 s (less with faster tool recovery). Still physical (Might)." }, // release 535; twin golems 2026-12-06
   "lumen-sunburst": { name: "Sunburst Ricochet", text: `A Lumen Spindle shot that strikes a wall ricochets off it, cutting on through foes, and breaks into a sunburst of ${SUNBURST.shards} small shards, each striking a foe once for ${Math.round(SUNBURST.share * 100)}% of the shot. Up to ${SUNBURST.ricochets} ricochets a shot; one that ricocheted on its way out comes back the same way and bursts again. Still magic (Focus).` }, // tool-forms.ts SUNBURST
+  // Trick Shot (Tim, 2026-12-30; tool-forms.ts TRICK_SHOT): Sunburst Ricochet's shards home on your target. Nothing without it.
+  "trick-shot": { name: "Trick Shot", text: `Needs Sunburst Ricochet set too; without it, nothing. With both: a Lumen Spindle shot passes through the foes in its way to the wall behind them, and the sunburst's shards streak back and home on the foe you are targeting (your lock, else the foe auto aim picks); if it falls first, on your next target. They curve in, never snap, and fly on as before when no foe is near. Each shard still strikes a foe once for ${Math.round(SUNBURST.share * 100)}% of the shot, at most ${SUNBURST.perEnemy} of one burst on the same foe. Still magic (Focus).` },
   "continuous-assault": { name: "Continuous Assault", text: `With the Carbine: a charged beam released at least ${Math.round(CONTINUOUS_ASSAULT.threshold * 100)}% full calls ${CONTINUOUS_ASSAULT.count} lasers down from the sky, ${CONTINUOUS_ASSAULT.gap} s apart, onto the foe it strikes (or the one nearest where it ends). Each tracks its foe and strikes everything within ${CONTINUOUS_ASSAULT.radius} tile for ${Math.round(CONTINUOUS_ASSAULT.share * 100)}% of the beam. Nothing with any other tool. Grows with Finesse, as the Carbine does.` }, // tool-forms.ts CONTINUOUS_ASSAULT; 2026-11-12 replaces the Lumen Carbine (now the Carbine tool)
 
   "mages-hand": { name: "Mage's Hand", text: `With the Quandrix Staff: a tap still casts a hand; hold Attack and the hand you cast last clenches into a fist. It grabs every foe it touches (up to ${QUANDRIX.fist.maxGrab}) and drags them toward you, then bursts after ${QUANDRIX.fist.time} s wherever it is (let go early and it keeps dragging until then while you fight on), for ${Math.round(QUANDRIX.fist.burst.share * 100)}% of the staff within ${QUANDRIX.fist.burst.radius} tiles. Bosses, world beasts and elites hold their ground but take the burst. Awakened, the slammed hand becomes a suction cup instead: it yanks the foes about it in hard, then keeps drawing them in, while every other hand out flies to your target. Nothing with any other weapon. Grows with Focus, as the staff does.` }, // quandrix-staff.ts QUANDRIX.fist (2026-11-13)
@@ -213,4 +215,9 @@ export const fieldOn = (save, id) => latticePassives(save).includes(`field:${id}
 // and the slot's word when it is set but idle (menu-arcanum.ts; '' while it works).
 export const spikesSlotted = (save) => fieldOn(save, ASCETIC.spikes.id);
 export const spikesOn = (save) => asceticWorn(save) && spikesSlotted(save);
+// Trick Shot (tool-forms.ts TRICK_SHOT): set but idle without Sunburst Ricochet; the slot's word then ('' while it works).
+export const TRICK_SHOT_KEY = `field:${TRICK_SHOT.id}`;
+export const trickShotIdle = (save) => (fieldOn(save, TRICK_SHOT.id) && !fieldOn(save, TRICK_SHOT.needs) ? `Inactive: set ${TOOL_FORMS[TRICK_SHOT.needs].name} too` : "");
+// The idle word for any Lattice passive key that has one (Viscera Spikes, Trick Shot), else ''.
+export const passiveIdle = (save, key) => (key === ASCETIC.spikes.key ? spikesIdle(save) : key === TRICK_SHOT_KEY ? trickShotIdle(save) : "");
 export const spikesIdle = (save) => (spikesSlotted(save) && !asceticWorn(save) ? `Inactive: wear the ${ASCETIC.name}` : "");

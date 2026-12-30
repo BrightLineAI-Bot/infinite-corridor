@@ -251,6 +251,9 @@ art("arc-wave", FORM("Blunderbuss"), ["gunner"], W("b", "Sea", "D", "Salvage thr
 art("cluster-shell", FORM("Rift Bombard"), ["gunner"], W("R", null, "X", "A reliquary, from the seeded pool"), "Cluster Shell: Rift Bombard shells throw bomblets as they burst.");
 art("corridor-golem", FORM("Hammerfall"), ["brawler", "beastcaller"], W("b", "Under", "D", "Defeat five Earth Golems in canyon craters, collect their hearts, and give them to the quarry keeper"), "Corridor Golem: a Hammerfall blow raises two stone golems that fight.");
 art("lumen-sunburst", FORM("Lumen Spindle"), ["gunner"], W("R", null, "X", "A reliquary, from the seeded pool"), "Sunburst Ricochet: Spindle shots ricochet off walls and burst into shards.");
+// Trick Shot (Tim, 2026-12-30; tool-forms.ts TRICK_SHOT): found as Sunburst Ricochet is (a reliquary's; Classic: a Lattice pick),
+// and never from a reliquary before Sunburst Ricochet is yours (world-routes.ts RELIQUARY.after).
+art("trick-shot", "Set it in a Transit Lattice passive slot with Sunburst Ricochet and equip the Lumen Spindle: the shards of a ricochet home on your target. Without Sunburst Ricochet it does nothing.", ["gunner"], W("R", null, "X", "A reliquary, from the seeded pool, once Sunburst Ricochet is yours"), "Trick Shot: with Sunburst Ricochet, the Spindle's shards home on your target.");
 art("continuous-assault", FORM("Carbine"), ["gunner"], W("d", "R5", "X", "The Tinker's Tags: tag 7, burnt into the copper by the robots, and their sky lasers with it"), "Continuous Assault: a charged Carbine beam calls lasers from the sky.");
 art("nanoknives", FORM("Great Sweep"), ["brawler"], W("R", null, "X", "A reliquary, from the seeded pool"), "Mirage of Blades: each Great Sweep throws a spinning blade that comes home.");
 // Pyromancer (Tim, 2026-12-12; pyromancer.ts): the Verge Cleaver's fire passive. Exploration: a reliquary's, from the seeded pool
