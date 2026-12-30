@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Unreleased: Blood Bus: the run-over is now a fatal blow that the robot's plating, the Strider Rig and the Trephining ward can't turn back (before, she could live inside the robot at almost zero health while the cab kept hitting her), and under the ground (Mire Walk) the bus passes over her.
+- Release 1544: in the Ink Wastes, special foes (the Hoopwarden, elites, arena and quest foes) keep their own fights and no longer take the Astral Worm ink kit or its 1.5× damage.
+
 - Release 1543: Burnt Offering: under the Heavenly Pact, holding an armed charge pays a swing every 0.43 s and banks its strike (up to 6). The release lands the bank on its first foe and 35% of it on up to 4 more; a whiff, a dodge or a stun gives the stamina back. The Pact no longer applies to the Ascetic's Headdress: its taps and Pops cost no stamina under it (they paid before and gained nothing).
 - Release 1542: The Bloodstorm, while it rains: the Trephining Blade cuts 5% deeper; blood-soaked foes felled while they burn with its Searing Bleed leave viscera piles that bank up to three blood-flame swings (+10% and a ring of flame each); a burning foe struck again throws a small ring of blood flame. The rain half-soaks foes and lengthens a real Soak, and with the Bender's Gourd they tingle with faint sparks. Your water, puddles and Soaked turn blood red and your lightning black with gold; the Greatbow's fire burns in larger gouts. The skies clear inside towns.
 - Release 1541: every creature in the Ink Wastes now fights with the Astral Worm's moves, each in its own way.
