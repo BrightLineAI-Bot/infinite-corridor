@@ -45,11 +45,11 @@
 // are saved for exact resume (savedMageMaster, in the area they stand), orbs, rings, pending Echo copies and flashes in flight are not (a reload ends
 // them; so does a Drift Field dodge's formation, MAGE_MASTER.drift). A pause stops it all (update time). A new area clears it. Reduced motion and safe mode hold the mages still; the low
 // quality tier drops the motes and trails.
-import { unharmablePerson } from "./townsfolk.js?v=r1535-338a66239580";
-import { weaponKey } from "./items.js?v=r1535-338a66239580";
-import { latticePassives } from "./transit-lattice.js?v=r1535-338a66239580";
-import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.js?v=r1535-338a66239580";
-import { ladderPerfect, windowOf, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1535-338a66239580"; // the shared charge ring and perfect window (2026-12-16)
+import { unharmablePerson } from "./townsfolk.js?v=r1537-d323da700e80";
+import { weaponKey } from "./items.js?v=r1537-d323da700e80";
+import { latticePassives } from "./transit-lattice.js?v=r1537-d323da700e80";
+import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.js?v=r1537-d323da700e80";
+import { ladderPerfect, windowOf, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1537-d323da700e80"; // the shared charge ring and perfect window (2026-12-16)
 
 const f = Object.freeze;
 export const MAGE_MASTER = f({
@@ -178,7 +178,16 @@ const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38);
 const extra = (e) => Math.max(0, enemyBodyRadius(e) - .38);
 const hittable = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Number(e.hp) > 0;
 const fx = (e) => e.x + .5, fy = (e) => e.y + .45;
-function makeMage(i) { return { i, on: false, x: 0, y: 0, left: 0, age: 0, cool: 0, cast: 0, dx: 1, dy: 0, glow: 0, emp: false, sublime: false, seq: 0, spec: null, drift: false, ox: 0, oy: 0 }; }
+// `gl`: the Salvage Blade's glyphs as the mage was summoned (Tim, 2026-12-30: "mages should keep your Salvage Blade glyphs... if
+// you had Echoes, it'll add more shots to them"), filled by game.mageGlyphSnap: `ids` the glyph ids, `damage` their melee damage
+// multiple, `copies` (the first `n`) the blade's Echo copies (glyphs.ts echoPlan). A preset swap to another primary changes
+// nothing for a mage already out. `set` false (a game without the hook, an old saved mage): it reads the primary in hand, as before.
+const GL_IDS = 8, GL_COPIES = 3; // at most a snapshot's glyph ids, its Echo copies (echoPlan makes one or two)
+function makeGl() { return { set: false, ids: [], damage: 1, n: 0, copies: Array.from({ length: GL_COPIES }, () => ({ delay: 0, share: 0 })) }; }
+export const MAGE_GLYPH_LIMITS = Object.freeze({ ids: GL_IDS, copies: GL_COPIES });
+function makeMage(i) { return { i, on: false, x: 0, y: 0, left: 0, age: 0, cool: 0, cast: 0, dx: 1, dy: 0, glow: 0, emp: false, sublime: false, seq: 0, spec: null, drift: false, ox: 0, oy: 0, gl: makeGl() }; }
+// A mage's glyph snapshot from the blade in hand (ids null) or from saved ids. False when the game has no hook (the mage reads the hand).
+function snapGlyphs(game, m, ids = null) { m.gl.set = false; if (typeof game?.mageGlyphSnap !== "function") return false; game.mageGlyphSnap(m.gl, ids); return m.gl.set === true; }
 function makeOrb() { return { on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, emp: false, mx: 0, my: 0, foe: null, age: 0, echo: false, spec: null }; }
 function makeBig() { return { on: false, x0: 0, y0: 0, x1: 0, y1: 0, x: 0, y: 0, lift: 0, t: 0, dur: 1, power: 0, emp: false, mx: 0, my: 0, echo: false, spec: null }; }
 function makeWave() { return { on: false, x: 0, y: 0, age: 0, power: 0, emp: false, mx: 0, my: 0, echo: false, n: 0, hit: Array.from({ length: M.wave.hits }, () => null) }; }
@@ -223,7 +232,7 @@ function setBonus(save, sd, dt) {
 export const mageBuffLeft = (game) => Math.max(0, Number(game?.mageMaster?.buff) || 0);
 
 // ---------------------------------------------------------------- power and blows
-const power = (game) => Math.max(0, Number(typeof game.magePower === "function" ? game.magePower() : 0) || 0);
+const power = (game, m = null) => Math.max(0, Number(typeof game.magePower === "function" ? game.magePower(m?.gl?.set ? m.gl : null) : 0) || 0); // a mage's own blade snapshot (m.gl), else the primary in hand
 // A mage's multiple: the Mage buff, the seal (empowered), sublime (a perfect summon's). Echo copies carry their first orb's power.
 const mageScale = (K, m) => (K.buff > 0 ? 1 + M.buff.mages : 1) * (m.emp ? M.empowered.damage : 1) * (m.sublime ? 1 + M.sublime.damage : 1);
 function blow(game, e, amount, now, stun, emp, mx, my) {
@@ -277,10 +286,10 @@ export function mageForestroke(game, now) {
 }
 const anyMage = (K) => { for (const m of K.mages) if (m.on) return true; return false; };
 // One mage at (x, y) facing d: a free slot, else the oldest gives way. True if one gave way.
-function placeMage(K, x, y, d, sublime = false) {
+function placeMage(game, K, x, y, d, sublime = false) {
   let m = null, oldest = null; for (const q of K.mages) { if (!q.on) { m = q; break; } if (!oldest || q.age > oldest.age) oldest = q; }
   const replaced = !m; if (!m) m = oldest;
-  m.on = true; m.x = x; m.y = y; m.left = M.mages.life; m.age = 0; m.cool = M.mages.first; m.cast = 0; m.dx = Number(d.x) || 1; m.dy = Number(d.y) || 0; m.glow = 0; m.emp = false; m.sublime = !!sublime; m.seq = ++K.seq; m.drift = false;
+  m.on = true; m.x = x; m.y = y; m.left = M.mages.life; m.age = 0; m.cool = M.mages.first; m.cast = 0; m.dx = Number(d.x) || 1; m.dy = Number(d.y) || 0; m.glow = 0; m.emp = false; m.sublime = !!sublime; m.seq = ++K.seq; m.drift = false; snapGlyphs(game, m);
   K.stats.summons++; if (m.sublime) K.stats.sublimes++; return replaced;
 }
 // Sublime: a perfect release, else the banked sublime (spent here; a perfect summon leaves the bank for the next).
@@ -290,7 +299,7 @@ function summon(game, K, now, perfect = false) {
   if (!(m0.pips > 0)) { flash(K, "fizzle", cx, cy, .9); game.message = M.messages.fizzle; K.stats.fizzles++; return false; }
   const sublime = !!perfect || takeBank(save);
   m0.pips = Math.max(0, m0.pips - 1);
-  const d = game.artAim?.(null) || { x: 1, y: 0 }, replaced = placeMage(K, cx, cy, d, sublime);
+  const d = game.artAim?.(null) || { x: 1, y: 0 }, replaced = placeMage(game, K, cx, cy, d, sublime);
   flash(K, "summon", cx, cy, 1.1); game.message = perfect ? `${perfectMessage(M.name)} ${M.messages.sublime}` : sublime ? M.messages.sublimeSummon : replaced ? M.messages.replace : M.messages.summon;
   game.artVisual?.(now, d, "transpose", T.poseMs);
   return true;
@@ -310,7 +319,7 @@ function noMageFull(game, K, now, mode, perfect = false) {
   const d = game.artAim?.(null) || { x: 1, y: 0 }, dx = Number(d.x) || 1, dy = Number(d.y) || 0, dl = Math.hypot(dx, dy) || 1, ox = -dy / dl, oy = dx / dl;
   for (let i = 0; i < N.mages; i++) { const off = (i - (N.mages - 1) / 2) * N.spread; let x = cx + ox * off, y = cy + oy * off;
     if (typeof game.artOpen === "function" && !game.artOpen(x, y)) { x = cx; y = cy; } // a wall beside her: it stands where she does
-    placeMage(K, x, y, d, sublime); flash(K, "summon", x, y, 1.1); }
+    placeMage(game, K, x, y, d, sublime); flash(K, "summon", x, y, 1.1); }
   game.message = perfect ? `${perfectMessage(M.name)} ${M.messages.sublime}` : M.messages.summonTwo; game.artVisual?.(now, d, "transpose", T.poseMs);
   return true;
 }
@@ -323,7 +332,7 @@ function launchBig(game, K, m, share, copy = null) {
   if (e) { x1 = fx(e); y1 = fy(e); } else if (copy) { x1 = copy.tx; y1 = copy.ty; } else { const a = game.artAim?.(null) || { x: m.dx, y: m.dy }; x1 = m.x + (Number(a.x) || 0) * M.big.ahead; y1 = m.y + (Number(a.y) || 0) * M.big.ahead; }
   const d = Math.hypot(x1 - m.x, y1 - m.y); if (d > 1e-3) { m.dx = (x1 - m.x) / d; m.dy = (y1 - m.y) / d; }
   b.on = true; b.x0 = m.x; b.y0 = m.y; b.x1 = x1; b.y1 = y1; b.x = m.x; b.y = m.y; b.lift = 0; b.t = 0; b.dur = Math.max(.25, d / M.big.speed);
-  b.power = copy ? copy.power : power(game) * share * mageScale(K, m); b.emp = m.emp; b.mx = m.x; b.my = m.y; b.echo = !!copy; m.cast = M.mages.castPose; K.stats.bigs++;
+  b.power = copy ? copy.power : power(game, m) * share * mageScale(K, m); b.emp = m.emp; b.mx = m.x; b.my = m.y; b.echo = !!copy; m.cast = M.mages.castPose; K.stats.bigs++;
   if (!copy) queueEchoes(game, K, true, m, e, x1, y1, b.power);
   return true;
 }
@@ -331,14 +340,16 @@ function castOrb(game, K, m, e, copy = null) {
   let o = null; for (const q of K.orbs) { if (!q.on) { o = q; break; } if (!o || q.age > o.age) o = q; } // full: the oldest gives way
   const d = Math.hypot(fx(e) - m.x, fy(e) - m.y) || 1; m.dx = (fx(e) - m.x) / d; m.dy = (fy(e) - m.y) / d;
   o.on = true; o.x = m.x + m.dx * .3; o.y = m.y + m.dy * .3; o.dx = m.dx; o.dy = m.dy; o.left = M.orb.range; o.age = 0; o.foe = e;
-  o.power = copy ? copy.power : power(game) * M.orb.share * mageScale(K, m); o.emp = m.emp; o.mx = m.x; o.my = m.y; o.echo = !!copy; m.cast = M.mages.castPose; K.stats.orbs++;
+  o.power = copy ? copy.power : power(game, m) * M.orb.share * mageScale(K, m); o.emp = m.emp; o.mx = m.x; o.my = m.y; o.echo = !!copy; m.cast = M.mages.castPose; K.stats.orbs++;
   if (!copy) queueEchoes(game, K, false, m, e, fx(e), fy(e), o.power);
 }
 // ---------------------------------------------------------------- Echo copies (glyphs.ts echoPlan via game.mageEchoPlan)
 const ECHO = { x: 0, y: 0, dx: 1, dy: 0, emp: false, sublime: false, cast: 0 }; // the caster of a copy (one object, reused)
 function queueEchoes(game, K, big, m, foe, tx, ty, pw) {
-  const plan = typeof game.mageEchoPlan === "function" ? game.mageEchoPlan() : null; if (!plan || !plan.copies) return;
-  for (const c of plan.copies) {
+  const G = m.gl?.set ? m.gl : null; // a mage's own blade snapshot (no allocation), else the primary in hand (SELF, an old saved mage)
+  const plan = G ? null : typeof game.mageEchoPlan === "function" ? game.mageEchoPlan() : null; if (!G && (!plan || !plan.copies)) return;
+  const list = G ? G.copies : plan.copies, len = G ? Math.min(G.n, list.length) : list.length;
+  for (let i = 0; i < len; i++) { const c = list[i];
     let q = null; for (const z of K.echoes) if (!z.on) { q = z; break; } if (!q) { K.stats.echoDrops++; continue; } // bounded: no slot, no copy
     q.on = true; q.big = big; q.left = Math.max(0, Number(c.delay) || 0) / 1000; // echoPlan's delays are in milliseconds
     q.x = m.x; q.y = m.y; q.dx = m.dx; q.dy = m.dy; q.foe = foe || null; q.tx = tx; q.ty = ty; q.power = pw * Math.max(0, Number(c.share) || 0); q.emp = !!m.emp;
@@ -439,8 +450,8 @@ export function tickMageMaster(game, dt, now) {
   K.empowered = emp;
   // the medium band's touch: a foe touching a charging mage
   if (K.charging) {
-    if ((K.touch -= dt) <= 0) { K.touch += M.touch.tick; const pw = power(game) * M.touch.share;
-      for (const m of K.mages) { if (!m.on || m.age < M.mages.rise) continue; const amt = pw * mageScale(K, m);
+    if ((K.touch -= dt) <= 0) { K.touch += M.touch.tick;
+      for (const m of K.mages) { if (!m.on || m.age < M.mages.rise) continue; const amt = power(game, m) * M.touch.share * mageScale(K, m);
         for (const e of game.enemies || []) if (hittable(e) && Math.hypot(fx(e) - m.x, fy(e) - m.y) <= M.touch.radius + extra(e)) { blow(game, e, amt, now, 0, m.emp, m.x, m.y); K.stats.touches++; } } }
   } else K.touch = M.touch.tick;
   for (const o of K.orbs) if (o.on) tickOrb(game, K, o, dt, now);
@@ -463,7 +474,7 @@ const SUBLIME_REC = Object.freeze({ sublime: true }); // additive (2026-12-17): 
 const r3 = (v) => Math.round(Number(v) * 1000) / 1000;
 export function savedMageMaster(game) {
   const K = game?.mageMaster; if (!K) return null;
-  const mages = []; for (const m of K.mages) if (m.on && m.left > 0) mages.push({ x: r3(m.x), y: r3(m.y), left: r3(m.left), age: r3(m.age), cool: r3(m.cool), dx: r3(m.dx), dy: r3(m.dy), seq: m.seq | 0, ...(m.sublime ? SUBLIME_REC : null) });
+  const mages = []; for (const m of K.mages) if (m.on && m.left > 0) mages.push({ x: r3(m.x), y: r3(m.y), left: r3(m.left), age: r3(m.age), cool: r3(m.cool), dx: r3(m.dx), dy: r3(m.dy), seq: m.seq | 0, ...(m.sublime ? SUBLIME_REC : null), ...(m.gl.set ? { glyphs: m.gl.ids.slice(0, GL_IDS) } : null) }); // additive (2026-12-30): its blade snapshot's glyph ids
   if (!mages.length && !(K.buff > 0)) return null;
   return { v: MAGE_RECORD, where: K.where, buff: r3(K.buff), buffAmt: r3(K.buffAmt), seq: K.seq | 0, mages };
 }
@@ -477,7 +488,9 @@ export function restoreMageMaster(game, rec) {
   for (let i = 0, j = 0; i < list.length && j < K.mages.length; i++) {
     const q = list[i]; if (!q || typeof q !== "object") continue; const x = Number(q.x), y = Number(q.y); if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     const m = K.mages[j++]; m.on = true; m.x = x; m.y = y; m.left = num(q.left, 0, M.mages.life); m.age = num(q.age, 0, M.mages.life); m.cool = num(q.cool, 0, M.mages.cadence);
-    m.dx = num(q.dx, -1, 1, 1); m.dy = num(q.dy, -1, 1, 0); m.seq = num(q.seq, 0, 1e9) | 0; m.cast = 0; m.glow = 0; m.emp = false; m.drift = false; m.sublime = q.sublime === true; if (!(m.left > 0)) m.on = false;
+    m.dx = num(q.dx, -1, 1, 1); m.dy = num(q.dy, -1, 1, 0); m.seq = num(q.seq, 0, 1e9) | 0; m.cast = 0; m.glow = 0; m.emp = false; m.drift = false; m.sublime = q.sublime === true; m.gl.set = false;
+    if (Array.isArray(q.glyphs)) snapGlyphs(game, m, q.glyphs.slice(0, GL_IDS)); // its blade snapshot (none saved: an older record reads the hand, as before)
+    if (!(m.left > 0)) m.on = false;
   }
   return true;
 }

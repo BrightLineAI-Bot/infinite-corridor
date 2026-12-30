@@ -1,8 +1,9 @@
-import { unharmablePerson } from "./townsfolk.js?v=r1535-338a66239580"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { stampAttackVisual } from "./action-motion.js?v=r1535-338a66239580";
-import { hashSeed } from "./random.js?v=r1535-338a66239580";
-import { ladderPerfect, ladderWindow, perfectMul, perfectMessage, windowOf, chargeRingSpec, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1535-338a66239580"; // the shared charge ring and perfect window (2026-12-16)
-import { drawStarWave } from "./sky-hammer.js?v=r1535-338a66239580"; // the Sky Crash's Starfall wave (its crest of light; lifted in Close View)
+import { unharmablePerson } from "./townsfolk.js?v=r1537-d323da700e80"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { stampAttackVisual } from "./action-motion.js?v=r1537-d323da700e80";
+import { hashSeed } from "./random.js?v=r1537-d323da700e80";
+import { hypot2 } from "./close-view-mesh.js?v=r1537-d323da700e80"; // Trick Shot's steering (allocation-free)
+import { ladderPerfect, ladderWindow, perfectMul, perfectMessage, windowOf, chargeRingSpec, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1537-d323da700e80"; // the shared charge ring and perfect window (2026-12-16)
+import { drawStarWave } from "./sky-hammer.js?v=r1537-d323da700e80"; // the Sky Crash's Starfall wave (its crest of light; lifted in Close View)
 // Tool forms (release 533; Tim, 2026-10-28: "passive abilities... one can turn the blunderbuss's 3 shot cone spread into an
 // arc... another can turn the great sweep... like 3 swords that float with you... they shoot at the nearest enemy... nanobot
 // daggers... with a yellow sigil, so we can show that they are... physical").
@@ -144,6 +145,43 @@ export const MIRAGE = { share: .7, speed: 11, backSpeed: 13, out: 5, back: 2.5, 
 // Because a reflection retraces under the Spindle's own turn, a shot that ricocheted on its way out comes back the way it went
 // and ricochets again at the same wall.
 export const SUNBURST = { ricochets: 2, shards: 6, share: .3, spread: 2.4, speed: 8, life: .32, pierce: 3, perEnemy: 2, maxLive: 24, lift: .06 };
+
+// Trick Shot (Tim, 2026-12-30: "a passive for the Lumen Spindle... it only works when you have this other passive... when it
+// hits the wall and they break into a bunch of pieces, those pieces will... home in on whatever enemy you're targeting... if
+// the enemy dies... the next enemy you're targeting... they'll pass through, and then hit the wall, and then bounce, and then
+// the streaks will come back and zoom in on the enemy"). A Lattice tool form (lattice-fields.ts TOOL_FORMS["trick-shot"]) that
+// does nothing without Sunburst Ricochet (`needs`). With both set:
+//   - a Sunburst Spindle shot with ricochets left passes through the foes on its way out (`passThrough`: it still strikes
+//     them) instead of turning at the first, so it reaches the wall behind them and bursts;
+//   - each shard, `delay` s after it breaks off, homes on the foe you are targeting (game.ts trickShotTarget: your lock, else
+//     the foe auto aim picks, re-picked every `retarget` s or when it falls), turning at most `turn` rad/s (a streak curving
+//     back, never a snap). The first time it homes it speeds to `speed` tiles/s and gains `extra` s of life, once (so a shard
+//     lives at most SUNBURST.life + extra: it cannot orbit for ever). It homes only on a foe within `reach` tiles of it, and
+//     only while it can still strike that foe (it has not struck it, and its burst's SUNBURST.perEnemy is not spent); else it
+//     flies straight on, as before. With no foe at all the shards fly exactly as Sunburst's do.
+// Shards keep SUNBURST's share, pierce and maxLive. `perTarget` (Tim, 2026-12-30: "all the shards should fly in at the target"):
+// on the foe a shard is homing on (p.homeId), up to `perTarget` shards of one burst may strike it (SUNBURST.perEnemy, 2, everywhere
+// else, and for every Sunburst shard without Trick Shot). A shard still strikes each foe at most once (its own hits). `trail`: the drawn streak (a
+// curve `len` tiles long in `segs` pieces, bent by the shard's own turn) while it homes.
+export const TRICK_SHOT = Object.freeze({ id: "trick-shot", needs: "lumen-sunburst", passThrough: true, delay: .05, turn: 14, speed: 11, extra: .6, reach: 9, retarget: .1, perTarget: 6,
+  trail: Object.freeze({ len: .55, segs: 4, width: .07, head: .16 }) });
+// Steers a homing Trick Shot shard `p` toward foe `e` over `dt` s (TRICK_SHOT): a bounded turn, deterministic, no allocation.
+// Returns true when it homed this step. The caller has checked Trick Shot is on.
+export function steerTrickShard(p, e, dt) {
+  const T = TRICK_SHOT;
+  if (!p?.shard || !e || e.dead || !(dt > 0) || (Number(p.age) || 0) < T.delay) return false;
+  if (p.hits?.[e.id] || (p.burst && (p.burst.hits?.[e.id] || 0) >= Math.max(p.burst.cap || 0, T.perTarget))) return false; // it can no longer strike this foe (homing, the perTarget cap is its): fly on
+  const ax = e.x + .5 - p.x, ay = e.y + .45 - p.y, d = hypot2(ax, ay);
+  if (!(d > 1e-6) || d > T.reach) return false;
+  if (p.trick !== 2) { p.trick = 2; p.speed = T.speed; p.life = (Number(p.life) || 0) + T.extra; } // once
+  const dx = Number(p.dx) || 0, dy = Number(p.dy) || 0, ang = Math.atan2(dx * ay - dy * ax, dx * ax + dy * ay), max = T.turn * dt;
+  const a = ang > max ? max : ang < -max ? -max : ang, c = Math.cos(a), s = Math.sin(a);
+  let nx = dx * c - dy * s, ny = dx * s + dy * c; const m = hypot2(nx, ny) || 1; nx /= m; ny /= m;
+  p.dx = nx; p.dy = ny; p.bend = a / dt; p.homeId = e.id; return true;
+}
+// How many shards of `p`'s burst may strike foe `e`: TRICK_SHOT.perTarget on the foe a Trick Shot shard is homing on, else the
+// burst's own cap (SUNBURST.perEnemy). game.ts updateProjectiles asks it before each shard strike.
+export const shardCap = (p, e) => (p.trick === 2 && p.homeId === e.id ? Math.max(p.burst?.cap || 0, TRICK_SHOT.perTarget) : p.burst?.cap || 0);
 
 // The Carbine (Tim, 2026-11-12: "make another tool called the Carbine... it'll take that passive we put on the Lumen
 // Spindle... the Carbine will just function that way... this will be a stamina weapon"; release 916's Lumen Carbine passive,
@@ -485,6 +523,20 @@ export function drawToolForms(ctx, game, toScreen, s, t, capture = null) {
       if (still) { const r = Math.max(1.5, s * .07); ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); }
       else { const k = s * .22 * Math.min(1, (p.age || 0) * 12 + .4); ctx.moveTo(x, y); ctx.lineTo(x - p.dx * k, y - p.dy * k); } }
     if (any) { if (still) ctx.fill(); else ctx.stroke(); }
+    // Trick Shot (TRICK_SHOT.trail): a homing shard draws as a short white-hot head over a fading curved trail, bent by its own
+    // turn (p.bend), back along where it came. Two paths for all of them; no allocation. Still: the dots above only.
+    if (any && !still) { const T = TRICK_SHOT.trail; let homing = false;
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.beginPath();
+        for (const p of game.projectiles) if (p.shard && !p.dead && p.trick === 2) { homing = true; const [x, y] = toScreen(p);
+          if (pass === 1) { const k = s * T.head; ctx.moveTo(x + p.dx * s * .03, y + p.dy * s * .03); ctx.lineTo(x - p.dx * k, y - p.dy * k); continue; }
+          const seg = T.len / T.segs, bend = Number(p.bend) || 0, sp = Math.max(1, Number(p.speed) || 1); let a = Math.atan2(p.dy, p.dx), px = x, py = y; ctx.moveTo(px, py);
+          for (let i = 0; i < T.segs; i++) { a -= bend * seg / sp; px -= Math.cos(a) * seg * s; py -= Math.sin(a) * seg * s; ctx.lineTo(px, py); } }
+        if (!homing) break;
+        if (pass === 0) { ctx.strokeStyle = "rgba(255,196,84,.5)"; ctx.lineWidth = Math.max(2, s * T.width * 1.6); }
+        else { ctx.strokeStyle = "#fffbe8"; ctx.lineWidth = Math.max(1.5, s * T.width); }
+        ctx.stroke();
+      } }
   }
   drawCarbine(ctx, game, toScreen, s, t, capture);
   for (const fx of game.effects) if (fx.kind === "golem-punch" && fx.life > 0) { const [x, y] = toScreen(fx); ctx.strokeStyle = "#e8d3a2"; ctx.lineWidth = 3; ctx.globalAlpha = Math.min(1, fx.life * 5); ctx.beginPath(); ctx.arc(x, y, fx.radius * s * (1.1 - fx.life * 2), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }

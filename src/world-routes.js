@@ -22,9 +22,9 @@
 //
 // Pity (G3): a lead, never an ability. After PITY.sections new sections explored with nothing gained, the next rumour is a strong
 // one (world-finds.ts pityLead): a directed lead to the nearest place that holds a world ability within PITY.radius sections.
-import { hashSeed, rng } from "./random.js?v=r1535-338a66239580";
-import { exploring, progressionKept, ensureFeats, FEAT_RECORD } from "./journey-start.js?v=r1535-338a66239580";
-import { storyWithheld } from "./quests.js?v=r1535-338a66239580"; // Phase 7: the quest (b) and thread (d) abilities built then
+import { hashSeed, rng } from "./random.js?v=r1537-d323da700e80";
+import { exploring, progressionKept, ensureFeats, FEAT_RECORD } from "./journey-start.js?v=r1537-d323da700e80";
+import { storyWithheld } from "./quests.js?v=r1537-d323da700e80"; // Phase 7: the quest (b) and thread (d) abilities built then
 
 // ---------------------------------------------------------------- milestones (route c): design section 3
 //   key      the counter (save.feats.counts), or `derived` (read from the save)
@@ -69,8 +69,10 @@ export const MILESTONE_FOR = Object.freeze(Object.fromEntries(MILESTONES.map((m)
 export const RELIQUARY = Object.freeze({
   version: 1,
   stream: "progression:v3:reliquary", // the pool's order: hash(seed : progression : v3 : reliquary : id)
-  pool: Object.freeze(["cinder-heart:alt", "slipstream:alt", "sanctuary:alt", "rift-wake:alt", "field:shatterpoint", "field:cluster-shell", "field:lumen-sunburst", "field:nanoknives",
+  pool: Object.freeze(["cinder-heart:alt", "slipstream:alt", "sanctuary:alt", "rift-wake:alt", "field:shatterpoint", "field:cluster-shell", "field:lumen-sunburst", "field:trick-shot", "field:nanoknives",
     "field:pyromancer", "field:mage-master", "field:aura-shards", "field:double-major", "field:extinction", "field:night-hawk", "field:earth-mother"]), // 2026-12-12: Pyromancer, then Mage Master, then Aura Shards, then Double Major, then Extinction, then Night Hawk, join (each id's place is its own hash, so the others keep their order for every seed) // then Earth Mother (the Architect's Compass's) joins last
+  // 2026-12-30: Trick Shot (tool-forms.ts TRICK_SHOT) joins; its place in a journey's order is its own hash, so the others keep theirs.
+  after: Object.freeze({ "field:trick-shot": "field:lumen-sunburst" }), // a reliquary passes over these until the one named is yours (world-finds.ts nextFromPool)
   certain: Object.freeze(["horde", "pentagon", "seedRealm", "shellVault"]), // the first of each kind is certain
   chance: Object.freeze({ deep: .1, labyrinth: .1, keep: .1, castle: .1 }), // any other end: a seeded roll per site
   later: Object.freeze({ shellVault: "labyrinth" }), // after the first, a Shell-Labyrinth's vault is a labyrinth vault

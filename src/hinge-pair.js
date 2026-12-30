@@ -55,7 +55,7 @@
 // face changed), e.hingeExprAmt / e.hingeExprAmtWas (its strength), e.hingeGlow (0 .. 1), e.hingeJoin (0 .. 1), e.hingeSpin (radians),
 // e.hingeTorn, e.hingeAlone, e.hingeTing / e.hingeBoth (s since the last lone or paired hit), e.hingeCrack (0 .. 1), e.hingeArmed (s left
 // on its window), e.hingeFx (pools); hingeFaceParams blends a face for both views.
-import { hashSeed } from "./random.js?v=r1535-338a66239580";
+import { hashSeed } from "./random.js?v=r1537-d323da700e80";
 
 const TAU = Math.PI * 2;
 export const HINGE_KIND = "hingePair";

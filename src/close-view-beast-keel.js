@@ -12,9 +12,9 @@
 // 2 the citadel's cyan, 3 the underworks' amber, 4 the lances. Capsized, the hull rolls over in its girdle (about the girdle's height), so
 // the point rises and the citadel hangs beneath. Meshes are built once per tier and cached; a frame writes only the bones. No allocation
 // per frame.
-import { KEEL } from "./lodestar-keel.js?v=r1535-338a66239580";
-import { KEEL_FORM } from "./lodestar-keel-render.js?v=r1535-338a66239580";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, aimWorld, resolveBone, writeSkin, meshBuilder, clamp01, solveTwoBone, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1535-338a66239580";
+import { KEEL } from "./lodestar-keel.js?v=r1537-d323da700e80";
+import { KEEL_FORM } from "./lodestar-keel-render.js?v=r1537-d323da700e80";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, aimWorld, resolveBone, writeSkin, meshBuilder, clamp01, solveTwoBone, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1537-d323da700e80";
 
 const hex = (s) => parseInt(s.slice(1), 16), FO = KEEL_FORM, LG = KEEL.legs;
 // a shade brighter and warmer than the Standard View's, so the scene's fog and light do not grey it out

@@ -7,10 +7,10 @@
 //
 // Everything balance-related is data in GLYPHS and RESONANCES. The Game calls hostLoadout() when it attacks and
 // glyphHit() after each hit lands; world-side effects go through a small adapter so this file stays testable.
-import { relicToolScale, relicMeleeScale } from "./relic-armor.js?v=r1535-338a66239580"; // relic armour (2026-12-24)
-import { unharmablePerson } from "./townsfolk.js?v=r1535-338a66239580"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { hashSeed } from "./random.js?v=r1535-338a66239580";
-import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1535-338a66239580";
+import { relicToolScale, relicMeleeScale } from "./relic-armor.js?v=r1537-d323da700e80"; // relic armour (2026-12-24)
+import { unharmablePerson } from "./townsfolk.js?v=r1537-d323da700e80"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { hashSeed } from "./random.js?v=r1537-d323da700e80";
+import { tesseractBonus, TESSERACT_LINES } from "./tesseracts.js?v=r1537-d323da700e80";
 
 export const GLYPH_VERSION = 1;
 export const HOSTS = ["melee", "tool", "spell"];
@@ -328,7 +328,12 @@ export function resonancesOf(glyphs) {
 }
 export function hostLoadout(save, host, spellId = null) {
   // Release 297: a weapon or tool also carries the glyphs infused by an active Aperture skill (skillInfusion).
-  const glyphs = [...socketsFor(save, host, spellId).filter(Boolean), ...(host === "melee" || host === "tool" ? skillInfusion(save) : [])], resonances = resonancesOf(glyphs), mods = { damage: host === "tool" ? relicToolScale(save) /* relic-armor.ts: the Trick Shot Mantle, every tool attack */ : host === "melee" ? relicMeleeScale(save) /* the Soldier's Uniform, every weapon attack */ : 1, cooldown: 1, range: 1, radius: 1, pierce: 0 };
+  return loadoutOf(save, host, [...socketsFor(save, host, spellId).filter(Boolean), ...(host === "melee" || host === "tool" ? skillInfusion(save) : [])]);
+}
+// A loadout from a list of glyph ids already gathered (hostLoadout's sockets and infusion, or a black mage's saved snapshot of the
+// Salvage Blade's: mage-master.ts). Unknown ids are dropped.
+export function loadoutOf(save, host, list) {
+  const glyphs = (Array.isArray(list) ? list : []).filter((id) => typeof id === "string" && Object.prototype.hasOwnProperty.call(GLYPHS, id)), resonances = resonancesOf(glyphs), mods = { damage: host === "tool" ? relicToolScale(save) /* relic-armor.ts: the Trick Shot Mantle, every tool attack */ : host === "melee" ? relicMeleeScale(save) /* the Soldier's Uniform, every weapon attack */ : 1, cooldown: 1, range: 1, radius: 1, pierce: 0 };
   for (const id of glyphs) { const m = GLYPHS[id].mods?.[host]; if (!m) continue; for (const [k, v] of Object.entries(m)) mods[k] = k === "pierce" ? mods[k] + v : mods[k] * v; }
   return { host, glyphs, has: (id) => glyphs.includes(id), count: (id) => glyphs.filter((q) => q === id).length, resonances, resonant: (id) => resonances.includes(id), mods };
 }

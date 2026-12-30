@@ -4,8 +4,8 @@
 // that holds its captive sun (or two) out from the blade; the master's hand coming down out of the sky; its twelve hour stones; and its
 // clockwork. In tiles: x and y on the ground (tile centres), z up. Presentation only: no timing, damage or reach is read here.
 // One record per caller, made once (createGnomonPose); a frame writes into it and allocates nothing.
-import { GNOMON, GNOMON_CAPS, HOURS } from "./gnomon.js?v=r1535-338a66239580";
-import { stoneAt, stoneBroken } from "./gnomon-moves.js?v=r1535-338a66239580";
+import { GNOMON, GNOMON_CAPS, HOURS } from "./gnomon.js?v=r1537-d323da700e80";
+import { stoneAt, stoneBroken } from "./gnomon-moves.js?v=r1537-d323da700e80";
 
 const TAU = Math.PI * 2, U = GNOMON;
 // The form (tiles): the shaft is `shaft` of the length, its foot `foot` across; the blade tapers to `tip`; the upper blade bends

@@ -17,10 +17,10 @@
 // Triangle budget: the body and its saddle together stay inside the beast slot's budget at the tier drawn (BEAST_SLOT.triangles): each
 // tier has its own saddle (SADDLE_TRIS), and where the body's own mesh would leave no room for it, the next tier's body is drawn
 // (rideMeshTier). The hero's mesh is the one she always has.
-import { BEAST_SLOT, defineSkeleton, meshBuilder, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1535-338a66239580";
-import { CLOSE_VIEW_BEASTS } from "./close-view-beasts.js?v=r1535-338a66239580";
-import { turtleRiddenMesh } from "./close-view-beast-turtle.js?v=r1535-338a66239580";
-import { MOUNT_BEASTS, MOUNT_LOOK } from "./beast-mounts.js?v=r1535-338a66239580";
+import { BEAST_SLOT, defineSkeleton, meshBuilder, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1537-d323da700e80";
+import { CLOSE_VIEW_BEASTS } from "./close-view-beasts.js?v=r1537-d323da700e80";
+import { turtleRiddenMesh } from "./close-view-beast-turtle.js?v=r1537-d323da700e80";
+import { MOUNT_BEASTS, MOUNT_LOOK } from "./beast-mounts.js?v=r1537-d323da700e80";
 
 // One row per caught kind (presentation data; body units are the Close View body's own, a tile at scale 1):
 //   bone, f, u  the seat: `f` forward along the body's heading and `u` up from that bone's place (body units x the drawn scale), where

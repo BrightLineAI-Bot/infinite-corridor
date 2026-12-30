@@ -23,8 +23,8 @@
 // waist. In the Close View the model's rim stands in front of the card, so only the cut is used there (MOUNT_DRAW.skipForged).
 // Feet at (x + .5, y + .8) tiles, facing `face` (1 right, -1 left); the rider's feet at MOUNT_BEASTS[beast].seat tiles over the feet.
 // Reduced motion and safe mode: no gait bob, no flicker. Pure drawing: nothing kept, nothing allocated but the canvas's own paths.
-import { FORGE_MOUNTS, FORGE_POSE } from "./forge-mounts.js?v=r1535-338a66239580";
-import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1535-338a66239580";
+import { FORGE_MOUNTS, FORGE_POSE } from "./forge-mounts.js?v=r1537-d323da700e80";
+import { MOUNT_BEASTS } from "./beast-mounts.js?v=r1537-d323da700e80";
 
 const TAU = Math.PI * 2;
 function ell(ctx, x, y, rx, ry, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x, y, Math.max(.5, rx), Math.max(.5, ry), 0, 0, TAU); ctx.fill(); }

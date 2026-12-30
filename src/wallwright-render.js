@@ -19,7 +19,7 @@
 // the legs, wings, trowel, window and smoke are a few strokes a frame. No gradient a frame, nothing allocated a frame. Reduced motion: no
 // bob, no flicker, the legs hold, the smoke stands.
 // Reads only the pose contract (wallwright.ts); pure drawing.
-import { WALL, WALL_KIND, WORKS_KIND, MITE_KIND, wallHeading, workOwner, workOf } from "./wallwright.js?v=r1535-338a66239580";
+import { WALL, WALL_KIND, WORKS_KIND, MITE_KIND, wallHeading, workOwner, workOf } from "./wallwright.js?v=r1537-d323da700e80";
 
 const TAU = Math.PI * 2;
 export const WALL_ART = Object.freeze({ shell: "#4a3d31", shellLight: "#6d5b48", shellDark: "#271f18", seam: "#1c1611", mortar: "#d8d0bd", mortarWet: "#9a917f", outline: "#140f0b",

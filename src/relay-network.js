@@ -7,9 +7,9 @@
 //
 // DRAFT NARRATIVE: the fragment texts below are placeholders written to fit the existing lore. The operator owns the
 // relay story; rewrite FRAGMENTS freely. The mechanics never depend on their wording.
-import { hashSeed } from "./random.js?v=r1535-338a66239580";
-import { WENDING } from "./deep-annex.js?v=r1535-338a66239580";
-import { listenerReturns, ensureFarArray, MOUTH_RULE } from "./far-array.js?v=r1535-338a66239580";
+import { hashSeed } from "./random.js?v=r1537-d323da700e80";
+import { WENDING } from "./deep-annex.js?v=r1537-d323da700e80";
+import { listenerReturns, ensureFarArray, MOUTH_RULE } from "./far-array.js?v=r1537-d323da700e80";
 
 export const RELAY_VERSION = 1;
 // Relay placement v2 (release 142): Wolfram's Rule 110, a class IV ("complex") cellular automaton. Each row of sections

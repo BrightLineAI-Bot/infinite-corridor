@@ -11,9 +11,9 @@
 // markers for foes behind her. Drawing only; nothing here feeds back into the game. Colour strings are precomputed; the pose is one record
 // written each draw; Lights Out's gradient is kept while the view's size and strength step are unchanged; nothing allocated per frame
 // otherwise.
-import { SIDELONG, SIDELONG_VIEW, CORNER_EYE, CORNER_EYE_ECHO_ID, isSidelong } from "./sidelong.js?v=r1535-338a66239580";
-import { createSidelongPose, sidelongPose, SIDELONG_SEGS } from "./sidelong-rig.js?v=r1535-338a66239580";
-import { hasEcho } from "./echoes.js?v=r1535-338a66239580";
+import { SIDELONG, SIDELONG_VIEW, CORNER_EYE, CORNER_EYE_ECHO_ID, isSidelong } from "./sidelong.js?v=r1537-d323da700e80";
+import { createSidelongPose, sidelongPose, SIDELONG_SEGS } from "./sidelong-rig.js?v=r1537-d323da700e80";
+import { hasEcho } from "./echoes.js?v=r1537-d323da700e80";
 
 const TAU = Math.PI * 2, U = SIDELONG, V = SIDELONG_VIEW;
 // An original palette: wet bark greys and lichen for the body, a cold bone-white rim when caught, a dusk violet for its false image.

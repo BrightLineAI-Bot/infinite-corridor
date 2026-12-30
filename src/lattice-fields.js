@@ -7,34 +7,34 @@
 // least FIELD.minLife s: Ember Ring, Grave Sun, Gravity Well, Stillpoint, the perfect Orbit Volley's vortex) and you are in
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
-import { latticePassives } from "./transit-lattice.js?v=r1535-338a66239580";
-import { WARDS, CLOUDWARD_TEXT, UNBOWED_TEXT } from "./wards.js?v=r1535-338a66239580"; // the wards (2026-12-28)
-import { SPELLS } from "./items.js?v=r1535-338a66239580"; // Aura Shards' text names the auras; read lazily (a getter)
-import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1535-338a66239580"; // the Cripple Vortex aura's radius (Aura Shards)
-import { SUNBURST, CONTINUOUS_ASSAULT, ORRERY, ORRERY_STARS } from "./tool-forms.js?v=r1535-338a66239580"; // ORRERY_STARS: Wandering Stars, the Orrery's passive (2026-12-22); read lazily (a getter)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1535-338a66239580";
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1535-338a66239580";
-import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1535-338a66239580"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
-import { BREACH } from "./drivers-whip.js?v=r1535-338a66239580"; // the Driver's Whip's art (2026-11-29)
-import { EXTINCTION } from "./extinction.js?v=r1535-338a66239580"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
-import { CRIPPLE } from "./cripple.js?v=r1535-338a66239580"; // the Cripple stack cap Extinction doubles
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1535-338a66239580"; // the Sky Crash's art (2026-11-30)
-import { BROIL } from "./sentinel-rig.js?v=r1535-338a66239580";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1535-338a66239580"; // Earth Mother (2026-12-12): the Compass's passive
-import { GREATBOW } from "./greatbow.js?v=r1535-338a66239580";
-import { RAMPART_STAFF } from "./rampart-staff.js?v=r1535-338a66239580"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1535-338a66239580"; /* Fault Line and Afterthought (2026-12-19): read lazily (getters) */ // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
-import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1535-338a66239580"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1535-338a66239580"; // the Bender's Gourd's passive (2026-12-08)
-import { GOURD_STATIC } from "./gourd-static.js?v=r1535-338a66239580"; // Conduit, the gourd's Static Tide passive (2026-12-29); read lazily (a getter)
-import { PYROMANCER } from "./pyromancer.js?v=r1535-338a66239580";
-import { NIGHT_HAWK } from "./night-hawk.js?v=r1535-338a66239580"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
-import { MAGE_MASTER } from "./mage-master.js?v=r1535-338a66239580"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
-import { ATLAS } from "./atlas-stone.js?v=r1535-338a66239580"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
-import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1535-338a66239580"; // Tim's on-hit and charge passives (2026-11-19)
-import { ASCETIC, asceticWorn } from "./ascetic-headdress.js?v=r1535-338a66239580"; // Viscera Spikes, the Ascetic's Headdress's passive (2026-12-24); read lazily (a getter)
-import { BEASTMASTER } from "./beast-mounts.js?v=r1535-338a66239580"; // Beastmaster (Tim, 2026-12-27): the persistent Triceratops never falls; read lazily (a getter)
-import { MASTERY_TEXT } from "./movement-mastery.js?v=r1535-338a66239580"; // Movement Mastery and God Hand (2026-12-27); read lazily (getters)
-import { NIMBUS, nimbusText } from "./nimbus.js?v=r1535-338a66239580"; // the Nimbus (Tim, 2026-12-18): ride a low cloud; read lazily (a getter)
+import { latticePassives } from "./transit-lattice.js?v=r1537-d323da700e80";
+import { WARDS, CLOUDWARD_TEXT, UNBOWED_TEXT } from "./wards.js?v=r1537-d323da700e80"; // the wards (2026-12-28)
+import { SPELLS } from "./items.js?v=r1537-d323da700e80"; // Aura Shards' text names the auras; read lazily (a getter)
+import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1537-d323da700e80"; // the Cripple Vortex aura's radius (Aura Shards)
+import { SUNBURST, TRICK_SHOT, CONTINUOUS_ASSAULT, ORRERY, ORRERY_STARS } from "./tool-forms.js?v=r1537-d323da700e80"; // ORRERY_STARS: Wandering Stars, the Orrery's passive (2026-12-22); read lazily (a getter)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1537-d323da700e80";
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1537-d323da700e80";
+import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1537-d323da700e80"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
+import { BREACH } from "./drivers-whip.js?v=r1537-d323da700e80"; // the Driver's Whip's art (2026-11-29)
+import { EXTINCTION } from "./extinction.js?v=r1537-d323da700e80"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
+import { CRIPPLE } from "./cripple.js?v=r1537-d323da700e80"; // the Cripple stack cap Extinction doubles
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1537-d323da700e80"; // the Sky Crash's art (2026-11-30)
+import { BROIL } from "./sentinel-rig.js?v=r1537-d323da700e80";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1537-d323da700e80"; // Earth Mother (2026-12-12): the Compass's passive
+import { GREATBOW } from "./greatbow.js?v=r1537-d323da700e80";
+import { RAMPART_STAFF } from "./rampart-staff.js?v=r1537-d323da700e80"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1537-d323da700e80"; /* Fault Line and Afterthought (2026-12-19): read lazily (getters) */ // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
+import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1537-d323da700e80"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1537-d323da700e80"; // the Bender's Gourd's passive (2026-12-08)
+import { GOURD_STATIC } from "./gourd-static.js?v=r1537-d323da700e80"; // Conduit, the gourd's Static Tide passive (2026-12-29); read lazily (a getter)
+import { PYROMANCER } from "./pyromancer.js?v=r1537-d323da700e80";
+import { NIGHT_HAWK } from "./night-hawk.js?v=r1537-d323da700e80"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
+import { MAGE_MASTER } from "./mage-master.js?v=r1537-d323da700e80"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
+import { ATLAS } from "./atlas-stone.js?v=r1537-d323da700e80"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
+import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1537-d323da700e80"; // Tim's on-hit and charge passives (2026-11-19)
+import { ASCETIC, asceticWorn } from "./ascetic-headdress.js?v=r1537-d323da700e80"; // Viscera Spikes, the Ascetic's Headdress's passive (2026-12-24); read lazily (a getter)
+import { BEASTMASTER } from "./beast-mounts.js?v=r1537-d323da700e80"; // Beastmaster (Tim, 2026-12-27): the persistent Triceratops never falls; read lazily (a getter)
+import { MASTERY_TEXT } from "./movement-mastery.js?v=r1537-d323da700e80"; // Movement Mastery and God Hand (2026-12-27); read lazily (getters)
+import { NIMBUS, nimbusText } from "./nimbus.js?v=r1537-d323da700e80"; // the Nimbus (Tim, 2026-12-18): ride a low cloud; read lazily (a getter)
 
 export const FIELD = { minLife: 1 };
 // Aura Shards (Tim, 2026-12-12: "Aura spells, the ones that live on you and work over time... linger, but they don't count as
@@ -71,7 +71,7 @@ export const LINGERING_NOTE = "(Ember Ring, Grave Sun, Gravity Well, Stillpoint,
 // Double Major (Tim, 2026-12-12: "If you have Double Major as a passive, you can have two skills active at the same time"): a
 // general Lattice passive (key field:double-major). Without it one Aperture skill holds at a time and a new one replaces it; with
 // it `maxActive` hold (the save keeps two slots: magicSkills.active, the newer, and magicSkills.active2, the older, so 2 is the
-// most it supports). The rules are constellation.js?v=r1535-338a66239580's (makeRoomForSkill, activeSkill, settleDoubleMajor).
+// most it supports). The rules are constellation.js?v=r1537-d323da700e80's (makeRoomForSkill, activeSkill, settleDoubleMajor).
 export const DOUBLE_MAJOR = Object.freeze({ id: "double-major", field: "field:double-major", name: "Double Major", maxActive: 2,
   text: "Two skills can be active at once. Using a third ends the older of the two, and its ending goes off as if its time had run out; set Double Major aside and the newer one ends." });
 export const FIELD_PASSIVES = {
@@ -112,6 +112,8 @@ export const TOOL_FORMS = {
   "cluster-shell": { name: "Cluster Shell", text: "When a Rift Bombard shell bursts, two bomblets fly off a short way and burst again. Still physical (Might)." }, // release 537
   "corridor-golem": { name: "Corridor Golem", text: "A Hammerfall blow raises two stone golems side by side where it lands: each dashes to the nearest foe (another than its twin's when it can) and punches up to three times, turning to the next when one falls, then sinks back into the floor. One pair at a time, at most every 6 s (less with faster tool recovery). Still physical (Might)." }, // release 535; twin golems 2026-12-06
   "lumen-sunburst": { name: "Sunburst Ricochet", text: `A Lumen Spindle shot that strikes a wall ricochets off it, cutting on through foes, and breaks into a sunburst of ${SUNBURST.shards} small shards, each striking a foe once for ${Math.round(SUNBURST.share * 100)}% of the shot. Up to ${SUNBURST.ricochets} ricochets a shot; one that ricocheted on its way out comes back the same way and bursts again. Still magic (Focus).` }, // tool-forms.ts SUNBURST
+  // Trick Shot (Tim, 2026-12-30; tool-forms.ts TRICK_SHOT): Sunburst Ricochet's shards home on your target. Nothing without it.
+  "trick-shot": { name: "Trick Shot", text: `Needs Sunburst Ricochet set too; without it, nothing. With both: a Lumen Spindle shot passes through the foes in its way to the wall behind them, and the sunburst's shards streak back and home on the foe you are targeting (your lock, else the foe auto aim picks); if it falls first, on your next target. They curve in, never snap, and fly on as before when no foe is near. Each shard still strikes a foe once for ${Math.round(SUNBURST.share * 100)}% of the shot; up to ${TRICK_SHOT.perTarget} of one burst can strike the foe they home on (${SUNBURST.perEnemy} on any other). Still magic (Focus).` },
   "continuous-assault": { name: "Continuous Assault", text: `With the Carbine: a charged beam released at least ${Math.round(CONTINUOUS_ASSAULT.threshold * 100)}% full calls ${CONTINUOUS_ASSAULT.count} lasers down from the sky, ${CONTINUOUS_ASSAULT.gap} s apart, onto the foe it strikes (or the one nearest where it ends). Each tracks its foe and strikes everything within ${CONTINUOUS_ASSAULT.radius} tile for ${Math.round(CONTINUOUS_ASSAULT.share * 100)}% of the beam. Nothing with any other tool. Grows with Finesse, as the Carbine does.` }, // tool-forms.ts CONTINUOUS_ASSAULT; 2026-11-12 replaces the Lumen Carbine (now the Carbine tool)
 
   "mages-hand": { name: "Mage's Hand", text: `With the Quandrix Staff: a tap still casts a hand; hold Attack and the hand you cast last clenches into a fist. It grabs every foe it touches (up to ${QUANDRIX.fist.maxGrab}) and drags them toward you, then bursts after ${QUANDRIX.fist.time} s wherever it is (let go early and it keeps dragging until then while you fight on), for ${Math.round(QUANDRIX.fist.burst.share * 100)}% of the staff within ${QUANDRIX.fist.burst.radius} tiles. Bosses, world beasts and elites hold their ground but take the burst. Awakened, the slammed hand becomes a suction cup instead: it yanks the foes about it in hard, then keeps drawing them in, while every other hand out flies to your target. Nothing with any other weapon. Grows with Focus, as the staff does.` }, // quandrix-staff.ts QUANDRIX.fist (2026-11-13)
@@ -213,4 +215,9 @@ export const fieldOn = (save, id) => latticePassives(save).includes(`field:${id}
 // and the slot's word when it is set but idle (menu-arcanum.ts; '' while it works).
 export const spikesSlotted = (save) => fieldOn(save, ASCETIC.spikes.id);
 export const spikesOn = (save) => asceticWorn(save) && spikesSlotted(save);
+// Trick Shot (tool-forms.ts TRICK_SHOT): set but idle without Sunburst Ricochet; the slot's word then ('' while it works).
+export const TRICK_SHOT_KEY = `field:${TRICK_SHOT.id}`;
+export const trickShotIdle = (save) => (fieldOn(save, TRICK_SHOT.id) && !fieldOn(save, TRICK_SHOT.needs) ? `Inactive: set ${TOOL_FORMS[TRICK_SHOT.needs].name} too` : "");
+// The idle word for any Lattice passive key that has one (Viscera Spikes, Trick Shot), else ''.
+export const passiveIdle = (save, key) => (key === ASCETIC.spikes.key ? spikesIdle(save) : key === TRICK_SHOT_KEY ? trickShotIdle(save) : "");
 export const spikesIdle = (save) => (spikesSlotted(save) && !asceticWorn(save) ? `Inactive: wear the ${ASCETIC.name}` : "");

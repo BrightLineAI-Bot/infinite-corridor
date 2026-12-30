@@ -7,31 +7,31 @@
 // Release 263: guardians and world beasts leave their creature's Echo by chance (ECHO_DROPS); ordinary kills do not.
 //
 // Data lives in ECHOES; the Game calls echoEvent() at its trigger points and tickEchoes() every frame.
-import { relicStatusDuration } from "./relic-armor.js?v=r1535-338a66239580"; // the Timemaster's Garb: the Echoes' marks on foes run longer
-import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1535-338a66239580"; // the Machine Queen's Echo (Tim, 2026-12-04)
-import { COBRA_ECHO } from "./king-cobra.js?v=r1535-338a66239580"; // the King Cobra's Echo (Tim, 2026-12-05)
-import { SUN_ECHO } from "./sun-titan.js?v=r1535-338a66239580"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
-import { MIMIC_ECHO } from "./mimic-eye.js?v=r1535-338a66239580";
-import { GNASH_ECHO, gnashEchoHurt } from "./gnashmane.js?v=r1535-338a66239580"; // Gnashmane's Echo, the Bristling Mane (2026-12-29) // the Mimic Eye's Echo (Tim, 2026-12-06)
-import { unharmablePerson } from "./townsfolk.js?v=r1535-338a66239580"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { rng } from "./random.js?v=r1535-338a66239580";
-import { crippleStrength, crippleStacks } from "./cripple.js?v=r1535-338a66239580"; // Shear Line's Cripple, at the Finesse bonus (BOSS_ECHO.shear)
-import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1535-338a66239580";
-import { ENCUMBERED } from "./hit-cast-passives.js?v=r1535-338a66239580"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
-import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1535-338a66239580"; // the lesser beasts' passives (Tim, 2026-12-12)
-import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1535-338a66239580"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
-import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1535-338a66239580"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
-import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1535-338a66239580"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
-import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.js?v=r1535-338a66239580"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
-import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.js?v=r1535-338a66239580"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
-import { EYEWALL_ECHO_ID, EYEWALL_ECHO } from "./stormwheel.js?v=r1535-338a66239580"; // the Stormwheel's Echo, Eyewall (2026-12-28)
-import { HOUR_STONE_ECHO_ID, HOUR_STONE_ECHO } from "./gnomon.js?v=r1535-338a66239580"; // the Gnomon's Echo, Hour Stone (2026-12-28)
-import { LODESTONE_ECHO_ID, LODESTONE_ECHO } from "./lodestar-keel.js?v=r1535-338a66239580"; // the Lodestar Keel's Echo, Lodestone (2026-12-28)
-import { ERRATUM_ECHO_ID, ERRATUM_ECHO } from "./errata.js?v=r1535-338a66239580"; // the Errata's Echo, Erratum (2026-12-28)
-import { CORNER_EYE_ECHO_ID, CORNER_EYE_ECHO } from "./sidelong.js?v=r1535-338a66239580"; // the Sidelong's Echo, Corner of the Eye (2026-12-28)
-import { STARQUILL_ECHO_ID, STARQUILL_ECHO } from "./lumen-lynx.js?v=r1535-338a66239580"; // Lumenlynx's Echo, Starquill (2026-12-29)
-import { TITAN_TREAD_ECHO_ID, TITAN_TREAD_ECHO } from "./kaiju.js?v=r1535-338a66239580"; // the Joka's Echo, Titan Tread (2026-12-29; it replaces Conduit Arc)
-import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1535-338a66239580"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
+import { relicStatusDuration } from "./relic-armor.js?v=r1537-d323da700e80"; // the Timemaster's Garb: the Echoes' marks on foes run longer
+import { QUEEN_ECHO, queenEtch } from "./machine-queen.js?v=r1537-d323da700e80"; // the Machine Queen's Echo (Tim, 2026-12-04)
+import { COBRA_ECHO } from "./king-cobra.js?v=r1537-d323da700e80"; // the King Cobra's Echo (Tim, 2026-12-05)
+import { SUN_ECHO } from "./sun-titan.js?v=r1537-d323da700e80"; // the Sun Titan's Echo, the Nova Lion (Tim, 2026-12-06)
+import { MIMIC_ECHO } from "./mimic-eye.js?v=r1537-d323da700e80";
+import { GNASH_ECHO, gnashEchoHurt } from "./gnashmane.js?v=r1537-d323da700e80"; // Gnashmane's Echo, the Bristling Mane (2026-12-29) // the Mimic Eye's Echo (Tim, 2026-12-06)
+import { unharmablePerson } from "./townsfolk.js?v=r1537-d323da700e80"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { rng } from "./random.js?v=r1537-d323da700e80";
+import { crippleStrength, crippleStacks } from "./cripple.js?v=r1537-d323da700e80"; // Shear Line's Cripple, at the Finesse bonus (BOSS_ECHO.shear)
+import { latticeEchoes, toggleLatticeSlot } from "./transit-lattice.js?v=r1537-d323da700e80";
+import { ENCUMBERED } from "./hit-cast-passives.js?v=r1537-d323da700e80"; // Maw's Hunger: a pull with no damage of its own (Tim, 2026-11-19)
+import { BEAST_PASSIVES, BEAST_PASSIVE_TEXT, BEAST_SLAIN_KEYS } from "./beast-passives.js?v=r1537-d323da700e80"; // the lesser beasts' passives (Tim, 2026-12-12)
+import { CIRCUIT_ECHO_ID, CIRCUIT_ECHO } from "./bruisers.js?v=r1537-d323da700e80"; // the Foundry Bailiffs' Echo, Closed Circuit (Tim, 2026-12-12)
+import { LIMBS_ECHO_ID, LIMBS_ECHO } from "./lemurs.js?v=r1537-d323da700e80"; // the lemurs' Echo, Borrowed Limbs (2026-12-16)
+import { PAYLOAD_ECHO_ID, PAYLOAD_ECHO } from "./sky-whale.js?v=r1537-d323da700e80"; // Thunderbelly's Echo, Payload Bay (Tim, 2026-12-18)
+import { FOLD_ECHO_ID, FOLD_ECHO } from "./unfolder.js?v=r1537-d323da700e80"; // the Unfolder's Echo, Fold (Tim, 2026-12-26)
+import { VESPER_ECHO_ID, VESPER_ECHO } from "./belfry.js?v=r1537-d323da700e80"; // the Wandering Belfry's Echo, Vesper (2026-12-27)
+import { EYEWALL_ECHO_ID, EYEWALL_ECHO } from "./stormwheel.js?v=r1537-d323da700e80"; // the Stormwheel's Echo, Eyewall (2026-12-28)
+import { HOUR_STONE_ECHO_ID, HOUR_STONE_ECHO } from "./gnomon.js?v=r1537-d323da700e80"; // the Gnomon's Echo, Hour Stone (2026-12-28)
+import { LODESTONE_ECHO_ID, LODESTONE_ECHO } from "./lodestar-keel.js?v=r1537-d323da700e80"; // the Lodestar Keel's Echo, Lodestone (2026-12-28)
+import { ERRATUM_ECHO_ID, ERRATUM_ECHO } from "./errata.js?v=r1537-d323da700e80"; // the Errata's Echo, Erratum (2026-12-28)
+import { CORNER_EYE_ECHO_ID, CORNER_EYE_ECHO } from "./sidelong.js?v=r1537-d323da700e80"; // the Sidelong's Echo, Corner of the Eye (2026-12-28)
+import { STARQUILL_ECHO_ID, STARQUILL_ECHO } from "./lumen-lynx.js?v=r1537-d323da700e80"; // Lumenlynx's Echo, Starquill (2026-12-29)
+import { TITAN_TREAD_ECHO_ID, TITAN_TREAD_ECHO } from "./kaiju.js?v=r1537-d323da700e80"; // the Joka's Echo, Titan Tread (2026-12-29; it replaces Conduit Arc)
+import { EIGHT_MINDS, EIGHT_MINDS_ECHO } from "./great-octopus.js?v=r1537-d323da700e80"; // the Aeromantle's Echo, Eight Minds (Tim, 2026-12-18)
 
 export const ECHO_VERSION = 1;
 export const NOTCHES = 3; // the notches every Wayfarer starts with; notchesFor(save) adds NOTCH_UNLOCKS on top

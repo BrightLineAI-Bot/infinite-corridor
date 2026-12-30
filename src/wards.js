@@ -17,9 +17,9 @@
 // (save.wards.n, additive at schema 14, normalised by ensureWards in freshSave and migrateSave); the Cloudward's and Unbowed's clocks
 // are player clocks (game.ts PLAYER_CLOCKS / RESUME_PLAYER_CLOCKS: a pause shifts them, a reload keeps them as time left).
 // No allocation per frame: the rules below read and write numbers only.
-import { hashSeed } from "./random.js?v=r1535-338a66239580";
-import { WARD_GLYPH, wardGlyphCount } from "./glyphs.js?v=r1535-338a66239580";
-import { latticePassives } from "./transit-lattice.js?v=r1535-338a66239580";
+import { hashSeed } from "./random.js?v=r1537-d323da700e80";
+import { WARD_GLYPH, wardGlyphCount } from "./glyphs.js?v=r1537-d323da700e80";
+import { latticePassives } from "./transit-lattice.js?v=r1537-d323da700e80";
 // Neither passive is free (Tim, 2026-12-28: "they shouldn't just be free"): see wardOwned below.
 
 export const WARDS = Object.freeze({
@@ -65,7 +65,7 @@ export function attacking(game, now) {
   const p = game.player, g = WARDS.unbowed.grace;
   return now < (Number(p.attackUntil) || 0) + g || now < (Number(p.meleeUntil) || 0) + g || now < (Number(p.castUntil) || 0) || !!game.fistCharge || !!game.weaponArts?.hold?.on;
 }
-// Unbowed's charge, taken by a knock-down (game.js?v=r1535-338a66239580's stun hook) or a felling blow (wardBlow). True when it stood her up. A knock-down
+// Unbowed's charge, taken by a knock-down (game.js?v=r1537-d323da700e80's stun hook) or a felling blow (wardBlow). True when it stood her up. A knock-down
 // and a felling blow in the same frame are one blow: the charge taken this frame covers both.
 export function unbowedTake(game, now) {
   const p = game.player, U = WARDS.unbowed;

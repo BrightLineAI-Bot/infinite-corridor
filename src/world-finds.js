@@ -3,11 +3,11 @@
 // (through world-leads.ts) tells the horde rumours and the strong (pity) lead. Nothing here changes a generator: a reliquary is an object laid over a place
 // as it loads, from save.feats.reliquary (like the Second Wayfarer's traces and the seed hunts), so every floor generated before
 // is byte for byte what it was.
-import { exploring, ensureFeats, ensureProgression, progressionKept, PROGRESSION_RECORD, FEAT_RECORD, ensureLeads, LEAD_RECORD } from "./journey-start.js?v=r1535-338a66239580";
-import { MILESTONE_FOR, RELIQUARY, earnedWorld, worldWithheld, addCount, reliquaryOrder, reliquaryDue, WORLD_WITHHELD, MILESTONES } from "./world-routes.js?v=r1535-338a66239580";
-import { ROW_BY_ID, stateV0, ownership, progressionState } from "./progression.js?v=r1535-338a66239580";
-import { QUESTS, QUEST_FOR, threadReward, carrierOf, storyWithheld, STORY_WITHHELD, STORY_ROUTE_OF, VISCERA_SHOP, boughtRumour, paidRumourView } from "./quests.js?v=r1535-338a66239580"; // Phase 7: quests (b) and thread endings (d) grant here too; Phase 8: Viscera (V)
-import { nearestHorde, nearestShaft } from "./world-leads.js?v=r1535-338a66239580";
+import { exploring, ensureFeats, ensureProgression, progressionKept, PROGRESSION_RECORD, FEAT_RECORD, ensureLeads, LEAD_RECORD } from "./journey-start.js?v=r1537-d323da700e80";
+import { MILESTONE_FOR, RELIQUARY, earnedWorld, worldWithheld, addCount, reliquaryOrder, reliquaryDue, WORLD_WITHHELD, MILESTONES } from "./world-routes.js?v=r1537-d323da700e80";
+import { ROW_BY_ID, stateV0, ownership, progressionState } from "./progression.js?v=r1537-d323da700e80";
+import { QUESTS, QUEST_FOR, threadReward, carrierOf, storyWithheld, STORY_WITHHELD, STORY_ROUTE_OF, VISCERA_SHOP, boughtRumour, paidRumourView } from "./quests.js?v=r1537-d323da700e80"; // Phase 7: quests (b) and thread endings (d) grant here too; Phase 8: Viscera (V)
+import { nearestHorde, nearestShaft } from "./world-leads.js?v=r1537-d323da700e80";
 
 const feats = (save) => (save?.feats?.counts && save.feats.reliquary?.sites && save.feats.earned && save.feats.pity ? save.feats : ensureFeats(save));
 const exploredCount = (save) => Object.keys(save?.explored && typeof save.explored === "object" ? save.explored : {}).length;
@@ -95,7 +95,9 @@ export function layReliquaries(map, save, area) {
 // Classic the first not yet earned. Null when none is left.
 export function nextFromPool(save) {
   const order = reliquaryOrder(save?.seed), v1 = exploring(save);
-  return order.find((id) => !earnedWorld(save, id) && !(v1 && progressionKept(save, id))) || null;
+  const has = (id) => earnedWorld(save, id) || progressionKept(save, id), after = RELIQUARY.after || {};
+  // RELIQUARY.after: in Exploration, Trick Shot waits until Sunburst Ricochet is yours (Sunburst is in the pool, so one is always left)
+  return order.find((id) => !earnedWorld(save, id) && !(v1 && progressionKept(save, id)) && !(v1 && after[id] && !has(after[id]))) || null;
 }
 // Opening one. Returns { ok, first, notice?, message }.
 export function openReliquary(save, o) {
