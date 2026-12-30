@@ -114,10 +114,9 @@ test('the tattoo: deterministic, bounded, black on white only, no outlines and n
   assert.deepEqual([...colours].sort(), ['#000000', '#ffffff']);
   assert.ok(!a.log.some((l) => /^globalAlpha=0\./.test(l)), 'no translucency');
   assert.ok(!a.log.some((l) => /^(fillText|strokeText)/.test(l)), 'no text');
-  // no octagon is outlined: the tattoo never closes an eight-sided path (the colour mural does, for its panes)
+  // every read cell is outlined (an octagon closed and stroked), in the tattoo as in the mural
   const closedOctagons = (r) => { let run = 0, n = 0, pending = 0; for (const l of r.log) { if (l === 'beginPath()') pending = 0; else if (l.startsWith('moveTo(')) run = 0; else if (l.startsWith('lineTo(')) run++; else if (l === 'closePath()') { if (run === 7) pending++; run = 0; } else if (l === 'stroke()' || l === 'fill()') { n += pending; pending = 0; } else if (l === 'clip()') pending = 0; } return n; };   // drawn, not clip paths
-  assert.equal(closedOctagons(a), 0);
-  assert.ok(closedOctagons(draw(cells)) > 0);
+  assert.ok(closedOctagons(a) >= a.n, `${closedOctagons(a)} outlines for ${a.n} pages`);
   // bounded: draw calls constant, path work per page bounded, over sizes
   for (const r of [draw(disc(2), { tattoo: true }), a, draw(walk(400), { tattoo: true, cell: 10 }, 1000, 1000)]) { assert.ok(r.counts.draw <= 80, `draw calls ${r.counts.draw}`); assert.ok(r.counts.path / Math.max(1, r.n) <= 260); }
   // and safe on the same broken and absurd input as the mural
@@ -126,16 +125,34 @@ test('the tattoo: deterministic, bounded, black on white only, no outlines and n
   assert.equal(still1.log.join('\n'), still2.log.join('\n'));
 });
 
-test('landmarks are few, symmetric, and thin out with distance; every read page is on a path', () => {
+test('landmarks are real places only; regions tint; the paths join every walked page', () => {
   assert.equal(muralLandmark(0, 0), true); assert.equal(muralLandmark(5, 7, 'refuge'), true);
-  for (const [x, y] of [[2, 1], [3, 0], [4, 4], [9, 5], [17, 11]]) for (const [u, v] of [[-x, y], [x, -y], [y, x], [-y, -x]]) assert.equal(muralLandmark(u, v), muralLandmark(x, y));
-  const share = (r0, r1) => { let n = 0, m = 0; for (let x = -r1; x <= r1; x++) for (let y = -r1; y <= r1; y++) { const d = Math.hypot(x, y); if (d < r0 || d >= r1) continue; n++; m += muralLandmark(x, y); } return m / n; };
-  assert.ok(share(3, 8) < .3, `near ${share(3, 8)}`);
-  assert.ok(share(40, 70) < .03, `far ${share(40, 70)}`);
-  assert.ok(share(40, 70) < share(3, 8));
-  // the paths: one stroke-class pass per flow class at most, and a disc of n pages draws n - 1 joins
-  // (at a size below the emblems' level of detail, the curves drawn are the joins, less those straight into the Refuge, and the sigil's few)
+  assert.equal(muralLandmark(3, 0), false); assert.equal(muralLandmark(4, 4), false); assert.equal(muralLandmark(12, 5), false);
+  assert.equal(muralLandmark(12, 5, undefined, 'watcher'), true);
+  assert.equal(muralMotifAt(12, 5, undefined, 'watcher'), 'lid'); assert.equal(muralMotifAt(-40, 9, undefined, 'beast:ink'), 'shell');
+  for (const k of Object.keys(MURAL.landmarkMotifs)) assert.ok(MURAL_MOTIFS.includes(MURAL.landmarkMotifs[k]), k);
+  // an unknown landmark still gets an emblem, from the page
+  assert.ok(MURAL_MOTIFS.includes(muralMotifAt(6, 2, undefined, 'something-new')));
+  // a landmark adds emblem work; a region adds a tint pass and borders, nothing more
+  const plain = disc(3), marked = disc(3).map((c) => (c.px === 2 && c.py === 1 ? { ...c, landmark: 'beast:mire' } : c));
+  assert.ok(draw(marked).counts.path > draw(plain).counts.path);
+  const tinted = disc(3).map((c) => ({ ...c, region: c.px < 0 ? 'pathAlone' : 'transparentEye' }));
+  assert.ok(draw(tinted).log.includes(`fillStyle=${MURAL.regionTints.colours[MURAL.regionTints.keys.pathAlone]}`));
+  // the paths: at a size below the emblems' level of detail, the curves drawn are the joins (less those straight into the Refuge) and the sigil's few
   const r = draw(disc(3), { tattoo: true, cell: 10 }), d3 = disc(3).length;
   const joins = r.log.filter((l) => l.startsWith('quadraticCurveTo(')).length;
   assert.ok(joins >= d3 - 1 - 4 && joins <= d3 + 12, `joins ${joins} for ${d3} pages`);
+});
+
+test('a sling hop is a lit node with an unwalked dotted way home, gone once walked ground joins it', () => {
+  const home = disc(2), hop = { px: 9, py: -4, explored: 1 };
+  const goldDots = (r) => { let on = false, n = 0; for (const l of r.log) { if (l.startsWith('fillStyle=')) on = l === `fillStyle=${MURAL.palette.path}`; else if (on && l.startsWith('arc(')) n++; } return n; };
+  const lone = draw([...home, hop], { cx: 4, cy: -2 }), none = draw(home, { cx: 4, cy: -2 });
+  assert.ok(goldDots(lone) >= goldDots(none) + MURAL.hop.dots - 2, 'the dotted way home');
+  // walk the gap: a line of pages joining the hop to home, and the dotted way is gone
+  const bridge = []; for (let x = 3; x <= 8; x++) bridge.push({ px: x, py: -4 }); for (let y = -3; y <= -1; y++) bridge.push({ px: 3, py: y });
+  const joined = draw([...home, hop, ...bridge.map((c) => ({ ...c, explored: 1 }))], { cx: 4, cy: -2 });
+  assert.ok(goldDots(joined) < goldDots(lone), `${goldDots(joined)} < ${goldDots(lone)}`);
+  // and it holds in the tattoo
+  const t1 = draw([...home, hop], { cx: 4, cy: -2, tattoo: true }); assert.ok(t1.n > 0);
 });
