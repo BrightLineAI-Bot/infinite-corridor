@@ -26,7 +26,7 @@
 //    meter (save.mageMeter.sublime, additive) for the next mage summoned.
 //    Gathered Breath (game.chargeQuicken(`breath.span`) = k ≤ 1) brings both thresholds to k × and holds the full band open
 //    min(`breath.longCap`, 1 / k) × as long, so the maximum hold is longer.
-// 3. THE BLACK MAGES. Up to `mages.cap`; a new one takes the oldest's place. Each stands where it was summoned (a Drift Field dodge brings it along: `drift`) for `mages.life`
+// 3. THE BLACK MAGES. Up to `mages.cap`; a new one takes the oldest's place. Each stands where it was summoned (with Drift Field it moves with her: `drift`) for `mages.life`
 //    s (never extended), rising for `mages.rise` s, and every `mages.cadence` s casts a magic orb at the Wayfarer's lock if in
 //    its `range`, else the nearest foe. Each is a small Transpose pylon: standing within `pylon.radius` of N mages gives
 //    +N × `pylon.spellDamage` Spell Damage (at most `pylon.cap`) and +`pylon.damageTaken` damage taken; N follows her each frame,
@@ -43,13 +43,14 @@
 // Bounded: fixed pools made once (`mages.cap` mages, `orb.pool` orbs, `big.pool` great orbs, `wave.pool` rings each with a
 // `wave.hits` hit list, `echo.pool` pending Echo copies, `view.flashes` flashes); nothing is allocated per frame. Runtime game.mageMaster; the mages and the buff
 // are saved for exact resume (savedMageMaster, in the area they stand), orbs, rings, pending Echo copies and flashes in flight are not (a reload ends
-// them; so does a Drift Field dodge's formation, MAGE_MASTER.drift). A pause stops it all (update time). A new area clears it. Reduced motion and safe mode hold the mages still; the low
+// them; nothing else does: a dodge, Drift Field's or any, leaves every shot in flight to land, Tim 2026-12-30). A pause stops it all (update time). A new area clears it. Reduced motion and safe mode hold the mages still; the low
 // quality tier drops the motes and trails.
-import { unharmablePerson } from "./townsfolk.js?v=r1538-5658822c326e";
-import { weaponKey } from "./items.js?v=r1538-5658822c326e";
-import { latticePassives } from "./transit-lattice.js?v=r1538-5658822c326e";
-import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.js?v=r1538-5658822c326e";
-import { ladderPerfect, windowOf, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1538-5658822c326e"; // the shared charge ring and perfect window (2026-12-16)
+import { unharmablePerson } from "./townsfolk.js?v=r1539-57cfaf88e06f";
+import { weaponKey } from "./items.js?v=r1539-57cfaf88e06f";
+import { latticePassives } from "./transit-lattice.js?v=r1539-57cfaf88e06f";
+import { hypot2 } from "./close-view-mesh.js?v=r1539-57cfaf88e06f";
+import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.js?v=r1539-57cfaf88e06f";
+import { ladderPerfect, windowOf, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1539-57cfaf88e06f"; // the shared charge ring and perfect window (2026-12-16)
 
 const f = Object.freeze;
 export const MAGE_MASTER = f({
@@ -91,16 +92,20 @@ export const MAGE_MASTER = f({
   //   needed). Any other value reads as "pips".
   noMageFull: "pips",
   noMage: f({ pips: 2, mages: 2, cost: 1, spread: .8 }),
-  // Drift Field (Tim, 2026-12-27: "as you dodge... they'll still shoot, just repositioned around you"). With the Transit Lattice's
-  // Drift Field passive, a dodge brings every mage along in formation: each keeps the offset from her it had as the dodge began
-  // (at most `radius` tiles, the Drift Field's own reach, so a formation never spreads further than the field drags), moved each
-  // frame of the dodge and once more as she lands. Walking leaves them where they stand. A spot that is a wall, unwalkable or
-  // lethal ground (game.mageFooting, else artOpen) holds the mage at its last good spot. Only its place changes: casting, its
-  // cooldown, target, lifetime, the seal and the pylon are as ever.
-  // Then ("if the mages are super far away, they'll get pulled in when I dodge and reset in a standard formation; otherwise they stay
-  // within the same distance of me"): a mage further than `radius` takes its `formation` slot instead: `ring` tiles out, slot k at
-  // `start` + k x `step` radians (the slot of its place among the live mages), so far mages close up round her in one shape.
-  drift: f({ radius: 6, formation: f({ ring: 1.8, start: -Math.PI / 2, step: 2 * Math.PI / 3 }) }),
+  // Drift Field (Tim, 2026-12-27: "as you dodge... they'll still shoot, just repositioned around you"; 2026-12-30: "the mages
+  // shouldn't disappear. They should become fixed points around you. As you move, they move too; as you dodge, they move with
+  // you... They only pop in if they're a farther distance away", and "that rule for the Drift Field orbs should not be in place").
+  // With the Transit Lattice's Drift Field passive (`field`) every live mage holds a fixed offset from her and glides with her,
+  // walking and dodging alike: a new mage takes its `formation` slot `summon` tiles out (slot i at `start` + i x `step` radians, i
+  // its pool place, so three mages never share one; close, so a foe she stands on is in their touch); a mage already out when
+  // the field is first read keeps the offset it has, or, further than `radius`, takes its slot `ring` tiles out. Each frame it closes `follow` (per second, an exponential approach: 1 - e^(-follow dt)
+  // of the gap) toward her place plus its offset, so it keeps up with a dodge with no vanish or reappearance. Only a mage further
+  // than `snap` tiles from its place (a teleport, a long fall) snaps there, with the vanish and summon flashes. It may hover over
+  // a wall or lethal ground (it never sticks; its orbs fly free until they leave the wall). Casting, its cooldown, target, the
+  // charge glow, the touch, lifetimes and every shot in flight are as ever. Without the field they stand where they are.
+  // Holding the Salvage Blade's charge (Tim, 2026-12-30: "you can hold the charge while dodge bursting around"): with Mage Master
+  // and Drift Field both held, a dodge no longer cancels the charge (weapon-arts.ts through game.artDodgeHold: mageDriftHold).
+  drift: f({ field: "field:drift-field", radius: 6, follow: 18, snap: 6, snapFlash: .7, summon: .6, formation: f({ ring: 1.8, start: -Math.PI / 2, step: 2 * Math.PI / 3 }) }),
   // Forestroke (brawler-spells.ts FORESTROKE; Tim, 2026-12-27: "Forestroke is not casting the mages in Mage Master"): the spell
   // releases the ladder's small band (the seal with Transpose, else the burst, and the Mage buff) and then, with `summon`, the
   // full band's summoning as a full charge makes it (never perfect): a mage for a pip (`mages.cap` at most, the oldest giving
@@ -118,16 +123,20 @@ export const MAGE_MASTER = f({
 const M = MAGE_MASTER, T = WEAPON_ARTS.arts.transpose;
 
 // ---------------------------------------------------------------- who holds it (memoised by the item and the passives: no allocation a frame)
-const HELD = { item: undefined, list: undefined, len: -1, salvage: false, mm: false, tr: false };
+const HELD = { item: undefined, list: undefined, len: -1, salvage: false, mm: false, tr: false, drift: false };
 function held(save) {
   const item = save?.equipment?.primary || null, list = latticePassives(save);
   if (HELD.item !== item || HELD.list !== list || HELD.len !== list.length) { HELD.item = item; HELD.list = list; HELD.len = list.length;
-    HELD.salvage = !!item && weaponKey(item) === M.weapon; HELD.mm = list.includes(M.field); HELD.tr = list.includes(M.transpose); }
+    HELD.salvage = !!item && weaponKey(item) === M.weapon; HELD.mm = list.includes(M.field); HELD.tr = list.includes(M.transpose); HELD.drift = list.includes(M.drift.field); }
   return HELD;
 }
 export const mageMasterHeld = (save) => held(save).mm;
 // On: Mage Master held and the Salvage Blade in hand. The charge ladder is this.
 export const mageOn = (save) => { const h = held(save); return h.mm && h.salvage; };
+// Drift Field held: the mages move with her (MAGE_MASTER.drift).
+export const mageDriftHeld = (save) => held(save).drift;
+// The charge ladder held through a dodge: Mage Master on (the blade in hand) with Drift Field (game.ts artDodgeHold, weapon-arts.ts).
+export const mageDriftHold = (save) => { const h = held(save); return h.mm && h.salvage && h.drift; };
 export const mageTransposeHeld = (save) => held(save).tr;
 
 // ---------------------------------------------------------------- the meter (save.mageMeter)
@@ -188,7 +197,7 @@ export const MAGE_GLYPH_LIMITS = Object.freeze({ ids: GL_IDS, copies: GL_COPIES 
 function makeMage(i) { return { i, on: false, x: 0, y: 0, left: 0, age: 0, cool: 0, cast: 0, dx: 1, dy: 0, glow: 0, emp: false, sublime: false, seq: 0, spec: null, drift: false, ox: 0, oy: 0, gl: makeGl() }; }
 // A mage's glyph snapshot from the blade in hand (ids null) or from saved ids. False when the game has no hook (the mage reads the hand).
 function snapGlyphs(game, m, ids = null) { m.gl.set = false; if (typeof game?.mageGlyphSnap !== "function") return false; game.mageGlyphSnap(m.gl, ids); return m.gl.set === true; }
-function makeOrb() { return { on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, emp: false, mx: 0, my: 0, foe: null, age: 0, echo: false, spec: null }; }
+function makeOrb() { return { on: false, x: 0, y: 0, dx: 1, dy: 0, left: 0, power: 0, emp: false, mx: 0, my: 0, foe: null, age: 0, echo: false, spec: null, free: false }; } // `free`: cast from over a wall (a Drift Field mage hovering there), it flies on until it leaves the wall
 function makeBig() { return { on: false, x0: 0, y0: 0, x1: 0, y1: 0, x: 0, y: 0, lift: 0, t: 0, dur: 1, power: 0, emp: false, mx: 0, my: 0, echo: false, spec: null }; }
 function makeWave() { return { on: false, x: 0, y: 0, age: 0, power: 0, emp: false, mx: 0, my: 0, echo: false, n: 0, hit: Array.from({ length: M.wave.hits }, () => null) }; }
 // A pending Echo copy: `big` a great orb (else an orb), `left` s until it fires from (x, y) (where its caster stood) at `foe`
@@ -203,8 +212,8 @@ export function mageState(game) {
     waves: Array.from({ length: M.wave.pool }, makeWave),
     echoes: Array.from({ length: M.echo.pool }, makeEcho),
     flashes: Array.from({ length: M.view.flashes }, () => ({ life: 0, max: 1, kind: "", x: 0, y: 0, r: 0 })),
-    driftUntil: 0, buff: 0, buffAmt: 0, pylon: 0, pylonN: 0, touch: M.touch.tick, charging: false, chargeK: 0, band: "", seq: 0, pipFlash: 0, empowered: 0, bandFlash: 0, growFlash: 0,
-    stats: { orbs: 0, orbHits: 0, bigs: 0, waveHits: 0, touches: 0, summons: 0, fizzles: 0, gathers: 0, echoes: 0, echoDrops: 0, perfects: 0, sublimes: 0 }, // running counts (tests; never saved)
+    buff: 0, buffAmt: 0, pylon: 0, pylonN: 0, touch: M.touch.tick, charging: false, chargeK: 0, band: "", seq: 0, pipFlash: 0, empowered: 0, bandFlash: 0, growFlash: 0,
+    stats: { snaps: 0, orbs: 0, orbHits: 0, bigs: 0, waveHits: 0, touches: 0, summons: 0, fizzles: 0, gathers: 0, echoes: 0, echoDrops: 0, perfects: 0, sublimes: 0 }, // running counts (tests; never saved)
   });
 }
 export function clearMageMaster(game) {
@@ -212,7 +221,7 @@ export function clearMageMaster(game) {
   for (const m of K.mages) m.on = false; for (const o of K.orbs) { o.on = false; o.foe = null; } for (const b of K.bigs) b.on = false;
   for (const w of K.waves) { w.on = false; w.n = 0; for (let i = 0; i < w.hit.length; i++) w.hit[i] = null; } for (const q of K.flashes) q.life = 0;
   for (const c of K.echoes) { c.on = false; c.foe = null; }
-  K.charging = false; K.chargeK = 0; K.pylon = 0; K.pylonN = 0; K.empowered = 0; K.driftUntil = 0; for (const m of K.mages) m.drift = false;
+  K.charging = false; K.chargeK = 0; K.pylon = 0; K.pylonN = 0; K.empowered = 0; for (const m of K.mages) m.drift = false;
 }
 function flash(K, kind, x, y, r) { let q = K.flashes[0]; for (const z of K.flashes) { if (!(z.life > 0)) { q = z; break; } if (z.life < q.life) q = z; } const life = M.view.lives[kind] || M.view.flashLife; q.life = life; q.max = life; q.kind = kind; q.x = x; q.y = y; q.r = r; }
 export function liveMages(game) {
@@ -290,6 +299,7 @@ function placeMage(game, K, x, y, d, sublime = false) {
   let m = null, oldest = null; for (const q of K.mages) { if (!q.on) { m = q; break; } if (!oldest || q.age > oldest.age) oldest = q; }
   const replaced = !m; if (!m) m = oldest;
   m.on = true; m.x = x; m.y = y; m.left = M.mages.life; m.age = 0; m.cool = M.mages.first; m.cast = 0; m.dx = Number(d.x) || 1; m.dy = Number(d.y) || 0; m.glow = 0; m.emp = false; m.sublime = !!sublime; m.seq = ++K.seq; m.drift = false; snapGlyphs(game, m);
+  if (mageDriftHeld(game.save)) slot(m, M.drift.summon); // Drift Field: it glides out to its formation slot round her and keeps it
   K.stats.summons++; if (m.sublime) K.stats.sublimes++; return replaced;
 }
 // Sublime: a perfect release, else the banked sublime (spent here; a perfect summon leaves the bank for the next).
@@ -340,6 +350,7 @@ function castOrb(game, K, m, e, copy = null) {
   let o = null; for (const q of K.orbs) { if (!q.on) { o = q; break; } if (!o || q.age > o.age) o = q; } // full: the oldest gives way
   const d = Math.hypot(fx(e) - m.x, fy(e) - m.y) || 1; m.dx = (fx(e) - m.x) / d; m.dy = (fy(e) - m.y) / d;
   o.on = true; o.x = m.x + m.dx * .3; o.y = m.y + m.dy * .3; o.dx = m.dx; o.dy = m.dy; o.left = M.orb.range; o.age = 0; o.foe = e;
+  o.free = typeof game.artOpen === "function" && (!game.artOpen(m.x, m.y) || !game.artOpen(o.x, o.y));
   o.power = copy ? copy.power : power(game, m) * M.orb.share * mageScale(K, m); o.emp = m.emp; o.mx = m.x; o.my = m.y; o.echo = !!copy; m.cast = M.mages.castPose; K.stats.orbs++;
   if (!copy) queueEchoes(game, K, false, m, e, fx(e), fy(e), o.power);
 }
@@ -372,7 +383,7 @@ function tickOrb(game, K, o, dt, now) {
   const dist = Math.min(o.left, M.orb.speed * dt), n = Math.max(1, Math.ceil(dist / .2)), step = dist / n;
   for (let i = 0; i < n; i++) {
     const nx = o.x + o.dx * step, ny = o.y + o.dy * step;
-    if (typeof game.artOpen === "function" && !game.artOpen(nx, ny)) { o.on = false; o.foe = null; flash(K, "spark", o.x, o.y, .35); return; }
+    if (typeof game.artOpen === "function") { if (game.artOpen(nx, ny)) o.free = false; else if (!o.free) { o.on = false; o.foe = null; flash(K, "spark", o.x, o.y, .35); return; } } // a wall ends it, unless it was cast from over one and has not yet left it
     o.x = nx; o.y = ny; o.left -= step;
     for (const e of game.enemies || []) {
       if (!hittable(e) || Math.hypot(fx(e) - o.x, fy(e) - o.y) >= M.orb.radius + enemyBodyRadius(e)) continue;
@@ -399,22 +410,25 @@ function tickWave(game, K, w, dt, now) {
   }
   if (w.age >= M.wave.time + M.wave.tail) { w.on = false; w.n = 0; for (let i = 0; i < w.hit.length; i++) w.hit[i] = null; }
 }
-// Drift Field (MAGE_MASTER.drift): a dodge begins (game.ts, with fieldOn(save, "drift-field")); `until` when she lands (the
-// dodge's dodgeUntil, in `now`'s units). Each live mage takes its offset from her now, clamped to `drift.radius`. No allocation.
+// Drift Field (MAGE_MASTER.drift). A mage's formation slot: `ring` tiles out at its pool place's angle.
+function slot(m, ring) { const F = M.drift.formation, a = F.start + m.i * F.step; m.ox = Math.cos(a) * ring; m.oy = Math.sin(a) * ring; m.drift = true; }
+// Each live mage not yet following takes its offset from her now: its own within `radius`, else its slot. No allocation.
+// game.ts calls it as a Drift Field dodge begins (the frame does the same); `now` and `until` are kept for that call. Returns how many follow.
 export function mageDrift(game, now, until) {
-  const K = game?.mageMaster; if (!K) return 0; const p = game.player; if (!p) return 0;
-  const px = p.x + .5, py = p.y + .45, R = M.drift.radius; let n = 0;
-  const F = M.drift.formation; let k = -1;
-  for (const m of K.mages) { if (!m.on) { m.drift = false; continue; } k++; let ox = m.x - px, oy = m.y - py; const d = Math.hypot(ox, oy);
-    if (!Number.isFinite(d)) { m.drift = false; continue; } if (d > R) { const a = F.start + k * F.step; ox = Math.cos(a) * F.ring; oy = Math.sin(a) * F.ring; } m.ox = ox; m.oy = oy; m.drift = true; n++; }
-  K.driftUntil = n ? Math.max(Number(now) || 0, Number(until) || 0) : 0; return n;
+  void now; void until; const K = game?.mageMaster; if (!K) return 0; const p = game.player; if (!p) return 0;
+  const px = p.x + .5, py = p.y + .45; let n = 0;
+  for (const m of K.mages) { if (!m.on) { m.drift = false; continue; } if (m.drift) { n++; continue; }
+    const ox = m.x - px, oy = m.y - py, d = hypot2(ox, oy); if (!Number.isFinite(d)) continue;
+    if (d > M.drift.radius) slot(m, M.drift.formation.ring); else { m.ox = ox; m.oy = oy; m.drift = true; } n++; }
+  return n;
 }
-// Through the dodge and once as she lands: each drifting mage to her place plus its offset, if it can stand there.
-function driftStep(game, K, now) {
-  const p = game.player, px = p.x + .5, py = p.y + .45, ok = typeof game.mageFooting === "function" ? game.mageFooting : typeof game.artOpen === "function" ? game.artOpen : null, last = !(now < K.driftUntil);
-  for (const m of K.mages) { if (!m.on || !m.drift) continue; const x = px + m.ox, y = py + m.oy;
-    if (Number.isFinite(x) && Number.isFinite(y) && (!ok || ok.call(game, x, y))) { m.x = x; m.y = y; } if (last) m.drift = false; } // a wall or lethal ground there: it holds its last good spot
-  if (last) K.driftUntil = 0;
+// Every frame with Drift Field held: each following mage closes on her place plus its offset; past `snap` it snaps (flashes).
+function driftFollow(game, K, dt) {
+  const p = game.player, px = p.x + .5, py = p.y + .45, D = M.drift, k = 1 - Math.exp(-D.follow * dt);
+  for (const m of K.mages) { if (!m.on || !m.drift) continue; const tx = px + m.ox, ty = py + m.oy; if (!Number.isFinite(tx) || !Number.isFinite(ty)) continue;
+    const gx = tx - m.x, gy = ty - m.y;
+    if (hypot2(gx, gy) > D.snap) { flash(K, "vanish", m.x, m.y, D.snapFlash); m.x = tx; m.y = ty; flash(K, "summon", tx, ty, D.snapFlash); K.stats.snaps++; continue; }
+    m.x += gx * k; m.y += gy * k; }
 }
 export function tickMageMaster(game, dt, now) {
   const K = game.mageMaster; if (!K) return;
@@ -431,7 +445,7 @@ export function tickMageMaster(game, dt, now) {
   const k = breathK(game), holding = on && !!H?.on, band = holding ? mageBand(H.held, k) : "";
   if (band && band !== K.band && K.band) K.bandFlash = 1; // a band crossed: the ring flashes (presentation)
   K.band = band; K.charging = band === "medium"; K.chargeK = K.charging ? mediumFrac(H.held, k) : 0;
-  if (K.driftUntil > 0) driftStep(game, K, now); // Drift Field: her dodge brings them along (before the seal and pylon read their places)
+  if (mageDriftHeld(save)) { mageDrift(game, now, now); driftFollow(game, K, dt); } else for (const m of K.mages) m.drift = false; // Drift Field: they move with her (before the seal, pylon and touch read their places); without it they stand
   // the mages
   const sealOn = !!S?.on; let emp = 0, nearN = 0;
   for (const m of K.mages) {
@@ -474,7 +488,7 @@ const SUBLIME_REC = Object.freeze({ sublime: true }); // additive (2026-12-17): 
 const r3 = (v) => Math.round(Number(v) * 1000) / 1000;
 export function savedMageMaster(game) {
   const K = game?.mageMaster; if (!K) return null;
-  const mages = []; for (const m of K.mages) if (m.on && m.left > 0) mages.push({ x: r3(m.x), y: r3(m.y), left: r3(m.left), age: r3(m.age), cool: r3(m.cool), dx: r3(m.dx), dy: r3(m.dy), seq: m.seq | 0, ...(m.sublime ? SUBLIME_REC : null), ...(m.gl.set ? { glyphs: m.gl.ids.slice(0, GL_IDS) } : null) }); // additive (2026-12-30): its blade snapshot's glyph ids
+  const mages = []; for (const m of K.mages) if (m.on && m.left > 0) mages.push({ x: r3(m.x), y: r3(m.y), left: r3(m.left), age: r3(m.age), cool: r3(m.cool), dx: r3(m.dx), dy: r3(m.dy), seq: m.seq | 0, ...(m.sublime ? SUBLIME_REC : null), ...(m.gl.set ? { glyphs: m.gl.ids.slice(0, GL_IDS) } : null), ...(m.drift ? { ox: r3(m.ox), oy: r3(m.oy) } : null) }); // additive (2026-12-30): its blade snapshot's glyph ids; its Drift Field offset
   if (!mages.length && !(K.buff > 0)) return null;
   return { v: MAGE_RECORD, where: K.where, buff: r3(K.buff), buffAmt: r3(K.buffAmt), seq: K.seq | 0, mages };
 }
@@ -490,6 +504,7 @@ export function restoreMageMaster(game, rec) {
     const m = K.mages[j++]; m.on = true; m.x = x; m.y = y; m.left = num(q.left, 0, M.mages.life); m.age = num(q.age, 0, M.mages.life); m.cool = num(q.cool, 0, M.mages.cadence);
     m.dx = num(q.dx, -1, 1, 1); m.dy = num(q.dy, -1, 1, 0); m.seq = num(q.seq, 0, 1e9) | 0; m.cast = 0; m.glow = 0; m.emp = false; m.drift = false; m.sublime = q.sublime === true; m.gl.set = false;
     if (Array.isArray(q.glyphs)) snapGlyphs(game, m, q.glyphs.slice(0, GL_IDS)); // its blade snapshot (none saved: an older record reads the hand, as before)
+    { const ox = Number(q.ox), oy = Number(q.oy); if (Number.isFinite(ox) && Number.isFinite(oy) && hypot2(ox, oy) <= M.drift.radius) { m.ox = ox; m.oy = oy; m.drift = true; } } // its Drift Field offset (none: the frame takes it afresh)
     if (!(m.left > 0)) m.on = false;
   }
   return true;

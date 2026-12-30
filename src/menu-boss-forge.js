@@ -2,12 +2,12 @@
 // Before the unlock (ring 250) the tab shows greyed out, and its page says only where it opens and how far she has been. After it: the
 // loaded-round picker, the worn trophy, then one card a boss material (count, kills, recipes grouped Cosmetic / Rounds / Trophy; a deeper recipe greyed out, "Opens past ring 500", before ring 500).
 // Every button changes the save through boss-forge.ts or tool-forms.ts and redraws the page.
-import { BOSS_FORGE, BOSS_TROPHIES, COATINGS, ROUND_TEXT, bossName, TROPHY_IDS, bossForgeOpen, bossForgeReach, bossKills, bladeCoat, cardRecipes, costText, killsByText, craftForge, forgeCardMaterials, forgeMissing, materialInfo, trophyOwned, trophyWords, wearTrophy, wornTrophy } from "./boss-forge.js?v=r1538-5658822c326e";
-import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.js?v=r1538-5658822c326e";
-import { ROUND_KINDS, ROUND_KIND_IDS, loadedRound, setLoadedRound, specialRounds } from "./tool-forms.js?v=r1538-5658822c326e";
-import { syncCharacterStats } from "./game.js?v=r1538-5658822c326e";
-import { sectionHeadEl, menuTabs } from "./menu-shell.js?v=r1538-5658822c326e";
-import { packTabBar } from "./menu-pack.js?v=r1538-5658822c326e";
+import { BOSS_FORGE, BOSS_TROPHIES, COATINGS, ROUND_TEXT, bossName, TROPHY_IDS, bossForgeOpen, bossForgeReach, bossKills, bladeCoat, cardRecipes, costText, killsByText, craftForge, forgeCardMaterials, forgeMissing, materialInfo, trophyOwned, trophyWords, wearTrophy, wornTrophy } from "./boss-forge.js?v=r1539-57cfaf88e06f";
+import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.js?v=r1539-57cfaf88e06f";
+import { ROUND_KINDS, ROUND_KIND_IDS, loadedRound, setLoadedRound, specialRounds } from "./tool-forms.js?v=r1539-57cfaf88e06f";
+import { syncCharacterStats } from "./game.js?v=r1539-57cfaf88e06f";
+import { sectionHeadEl, menuTabs } from "./menu-shell.js?v=r1539-57cfaf88e06f";
+import { packTabBar } from "./menu-pack.js?v=r1539-57cfaf88e06f";
 
 let uiButton, body, panel, game, pausePanel, save, persist, pauseForOverlay, resume;
 export function bindMenuBossForge(h) { ({ uiButton, body, panel, game, pausePanel, save, persist, pauseForOverlay, resume } = h); }

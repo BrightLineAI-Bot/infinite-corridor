@@ -16,7 +16,7 @@
 //   first time a floor is cleared (`payoffOnce`).
 // - The record: your deepest floor in any shaft (`save.theDeep.record`), on the Wayfarer's page and in the journal.
 // Save: additive at schema 14 (`save.theDeep`: { embers, record, shafts: { [key]: { floor, best } } }).
-import { hashSeed } from "./random.js?v=r1538-5658822c326e";
+import { hashSeed } from "./random.js?v=r1539-57cfaf88e06f";
 
 export const THE_DEEP = {
   version: 1,

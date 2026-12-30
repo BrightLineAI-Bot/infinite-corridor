@@ -1,10 +1,10 @@
 // The Boss Forge's mounts in the Close View (phase 3, 2026-12-29): native rigid models, data only, drawn under the rider's card by
 // close-view.ts (as the Strider Rig is drawn under her), at the Wayfarer's feet and heading. Model +X heading, +Z up, in tiles; the
 // rider's feet at MOUNT_BEASTS[beast].seat, down inside the keep or the turret (the card's rider stands there, cut at the rim:
-// forge-mounts-render.ts forgeRiderCutY; the models' near rims stand in front of the card, which the depth test hides under them). Legs swing on ±1 (close-view-models.js?v=r1538-5658822c326e's ordinary gait,
+// forge-mounts-render.ts forgeRiderCutY; the models' near rims stand in front of the card, which the depth test hides under them). Legs swing on ±1 (close-view-models.js?v=r1539-57cfaf88e06f's ordinary gait,
 // diagonal pairs). Each `full` model stays inside the 256-triangle model budget (close-view-models.ts MODEL_MAX_VERTICES); the `Lo`
 // models (fewer sides, no trim) are drawn on the low quality tier (forgeMountKind). Original designs (forge-mounts-render.ts).
-import { ellipsoid, curvedTube, verticalLoft, ringLoft, part, block, prism, hypot2, membrane } from './close-view-mesh.js?v=r1538-5658822c326e';
+import { ellipsoid, curvedTube, verticalLoft, ringLoft, part, block, prism, hypot2, membrane } from './close-view-mesh.js?v=r1539-57cfaf88e06f';
 
 const E6 = ellipsoid(6, 2), E4 = ellipsoid(4, 1);
 const hex = (s) => parseInt(String(s).slice(1), 16);
@@ -177,7 +177,7 @@ export { hex as forgeViewHex };
 
 // ---------------------------------------------------------------- the Close View's animation (2026-12-29, Tim: "animation reworks... that AAA feel")
 // Data: `gait` radians of the walk cycle per tile walked (the Hodback trots quick and stocky, the Keel's buttresses stomp slow and
-// heavy), `idle` radians a second while still (its breathing, close-view-models.js?v=r1538-5658822c326e's idle bob), `speed` tiles a second at full pace,
+// heavy), `idle` radians a second while still (its breathing, close-view-models.js?v=r1539-57cfaf88e06f's idle bob), `speed` tiles a second at full pace,
 // `lean` how far a turn leans (close-view-models.ts actor.turn), `stomp` the Keel's extra drop as each foot lands (tiles), `kick` the
 // Mortar Lob's recoil (tiles back along its heading), `flash` the muzzle flash's life (s), `dust` the landing ring's life and its
 // radii (tiles, x the mount's size), `flicker` the booster flame's length swing.
@@ -221,7 +221,7 @@ export function forgeMountFrame(k, fx, I) {
   const kick = I.move === 'lob' && A.kick ? A.kick * Math.sin(u * Math.PI) * (u < .5 ? 1 : 1 - (u - .5) * 2) : 0;
   const lunge = I.move === 'silverDash' && A.dash ? Math.sin(u * Math.PI) : 0; if (I.move === 'silverDash' && I.ax * I.ax + I.ay * I.ay > 0) k.yaw = Math.atan2(I.ay, I.ax); // the Silver Dash: turned to its aim, stretched forward and low
   k.dz = (stomp - (A.dash ? A.dash.crouch * lunge : 0)) * size; k.dx = (-Math.cos(k.yaw) * kick + Math.cos(k.yaw) * (A.dash ? A.dash.reach * lunge : 0)) * size; k.dy = (-Math.sin(k.yaw) * kick + Math.sin(k.yaw) * (A.dash ? A.dash.reach * lunge : 0)) * size;
-  // close-view-models.js?v=r1538-5658822c326e's own bob (its `base`: the idle breath, the gait's rise, a landing's sink), restated so the card rides it
+  // close-view-models.js?v=r1539-57cfaf88e06f's own bob (its `base`: the idle breath, the gait's rise, a landing's sink), restated so the card rides it
   const base = sec * (.012 * Math.sin(k.phase * 2) * (1 - m) + .052 * Math.abs(beat) - .014 * Math.cos(k.phase * 2) * m) - .075 * (k.pose === 'jump' && k.amount > .72 ? Math.sin((k.amount - .72) / .28 * Math.PI) : 0);
   // the effects
   const D = FORGE_CV_ANIM.dust; let n = 0;

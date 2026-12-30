@@ -1,10 +1,10 @@
 // The Architect's Compass's acquisition (as the Greatbow's): one deterministic cairn find on unvisited ground, then forged copies.
 // Its own key (architects-compass-cairn-find:v1): placing it never moves or changes any other find, and ground already seen is never laid.
 // This module appends one object after terrain generation; it never edits tiles, regenerates a section or grants gear on load.
-import { homePass, registerFindObject } from './relic-hunter.js?v=r1538-5658822c326e'; // re-homing's pass-on (2026-12-21)
-import { hashSeed } from './random.js?v=r1538-5658822c326e';
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1538-5658822c326e'; // where a find may stand (reachable ground)
-import { ensureArchitectsCompass, COMPASS_ITEM } from './items.js?v=r1538-5658822c326e';
+import { homePass, registerFindObject } from './relic-hunter.js?v=r1539-57cfaf88e06f'; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from './random.js?v=r1539-57cfaf88e06f';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1539-57cfaf88e06f'; // where a find may stand (reachable ground)
+import { ensureArchitectsCompass, COMPASS_ITEM } from './items.js?v=r1539-57cfaf88e06f';
 
 export const COMPASS_FIND = Object.freeze({
   v: 1,

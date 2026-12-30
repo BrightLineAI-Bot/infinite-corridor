@@ -25,7 +25,7 @@
 // state: nothing allocated per frame); the hold is frame time, so a pause stops it and a reload drops it.
 // The Hodback's Mortar Lob (forge-mounts.ts) fires from the same shell pool through lobShell: no shell spent, its own power.
 // A leaf: imports nothing from the game but the shared charge ring (charge-ring.ts, a leaf).
-import { chargeRingSpec, drawChargeRing, CHARGE_RING } from "./charge-ring.js?v=r1538-5658822c326e";
+import { chargeRingSpec, drawChargeRing, CHARGE_RING } from "./charge-ring.js?v=r1539-57cfaf88e06f";
 
 export const HOD_MORTAR = Object.freeze({
   v: 1, item: "hodMortar", name: "Hod Mortar", shell: "Hod Mortar shell",

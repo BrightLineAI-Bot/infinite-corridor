@@ -6,7 +6,7 @@
 //   standard palette turns green) is laid in the look's `lo`..`hi` by its own light and shade, with a thin `accent` seam band in the
 //   texture's own space (faded out far off, as Callow's band); leather and bronze are warmed a little toward the accent; the
 //   lenses take `lens`; the mask and her hair keep their own paint. No triangle added.
-// - Standard View (`std`, renderer.js?v=r1538-5658822c326e's suit drawing through cosmetics.ts std.armour.suit): the body's rects in `body`/`side`, the
+// - Standard View (`std`, renderer.js?v=r1539-57cfaf88e06f's suit drawing through cosmetics.ts std.armour.suit): the body's rects in `body`/`side`, the
 //   `band` accent at the yoke, chevrons and belt, the hood, the plain silver `mask` with its `mark` stripe, the `eye` slit, the boots.
 // Original designs. Pure data and strings: no DOM, no GL.
 const F = Object.freeze;

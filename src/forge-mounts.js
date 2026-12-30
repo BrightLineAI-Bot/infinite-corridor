@@ -62,11 +62,11 @@
 // `cells` and `hp` together; a record with no `hp` reads as whole).
 // The lift itself is the drone's (game.droneLift with `keel: true`), saved in playerRuntime.droneLift as every lift. A death clears
 // every clock, refills the fuel and takes the course down. The clocks run on frame time: a pause stops them exactly.
-import { MOUNT_BEASTS, FORGED_MOUNT_IDS, forgedMount, ridingMount, ensureMounts, stableMount, TRICERATOPS_ATTACKS } from "./beast-mounts.js?v=r1538-5658822c326e";
-import { wallBuildOk } from "./wallwright.js?v=r1538-5658822c326e";
-import { wallWorld } from "./wallwright-hooks.js?v=r1538-5658822c326e";
-import { touchBuildVisuals } from "./building.js?v=r1538-5658822c326e";
-import { lobShell } from "./hod-mortar.js?v=r1538-5658822c326e";
+import { MOUNT_BEASTS, FORGED_MOUNT_IDS, forgedMount, ridingMount, ensureMounts, stableMount, TRICERATOPS_ATTACKS } from "./beast-mounts.js?v=r1539-57cfaf88e06f";
+import { wallBuildOk } from "./wallwright.js?v=r1539-57cfaf88e06f";
+import { wallWorld } from "./wallwright-hooks.js?v=r1539-57cfaf88e06f";
+import { touchBuildVisuals } from "./building.js?v=r1539-57cfaf88e06f";
+import { lobShell } from "./hod-mortar.js?v=r1539-57cfaf88e06f";
 
 const f = Object.freeze;
 export const FORGE_MOUNTS = f({

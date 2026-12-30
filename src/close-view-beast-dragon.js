@@ -9,12 +9,12 @@
 // Second pass (Tim, 2026-11-12): one skin from tail tip to nose with the haunch, thighs and tail root grown out of it; big
 // five-fingered wings with scalloped edges, spread and beating whenever it is aloft, half open as a threat on the move; the roar
 // rears with them outspread; the aerial slam (Skyfall, dragonDive; the Doom Chaser's doomFall) hangs, dives and lands wings up.
-import { DRAGON_ART } from "./crimson-dragon-render.js?v=r1538-5658822c326e";
-import { DOOM_ART } from "./doom-chaser-render.js?v=r1538-5658822c326e";
+import { DRAGON_ART } from "./crimson-dragon-render.js?v=r1539-57cfaf88e06f";
+import { DOOM_ART } from "./doom-chaser-render.js?v=r1539-57cfaf88e06f";
 import {
   blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, setWorldAxes, boneLocalToWorld, writeSkin, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1538-5658822c326e";
+} from "./close-view-beast-rig.js?v=r1539-57cfaf88e06f";
 
 export const DRAGON_RIG = Object.freeze({
   closeViewScale: 1.25, // the beasts share the Giant's Close View size (Tim, 2026-11-11)
@@ -466,7 +466,7 @@ function whirlInk(variant) {
   I = Object.freeze({ band: int(w.band), hot: int(w.hot), ember: int(w.ember) }); WHIRL_INK.set(variant, I); return I;
 }
 // quad(x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, l0, l1, a, rgb): a glow strip from its tail edge (0-3, streak coordinate l0) to its
-// head edge (1-2, l1); card(x, y, z0, z1, halfWidth, kind, a, rgb, light, absolute): close-view.js?v=r1538-5658822c326e's. Returns the strips and cards drawn.
+// head edge (1-2, l1); card(x, y, z0, z1, halfWidth, kind, a, rgb, light, absolute): close-view.js?v=r1539-57cfaf88e06f's. Returns the strips and cards drawn.
 export function drawDragonCloseFx(enemies, tracks, now, quad, card) {
   let n = 0; if (!tracks) return 0;
   for (const e of enemies || []) {
