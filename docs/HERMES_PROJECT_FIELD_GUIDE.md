@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — caught mounts ridden in 3D in Close View; the summit Turtle back
+## Release 1534 — caught mounts ridden in 3D in Close View; the summit Turtle back
 
 **CODE:** `close-view-mount-ride.ts` (new) draws each caught mount as its own skinned Close View body (`CLOSE_VIEW_BEASTS`; the Turtle's `turtleRiddenMesh`) at `MOUNT_BEASTS.scale` × its Close View factor, plus a one-bone saddle (`saddleMesh`, `SADDLE_TRIS`); the seat is a point on a bone (`MOUNT_RIDE_CV`, reason per kind), carried with the body through `rideTransform` (heading, `MOUNT_ANIM` slide, kneel and fade). `close-view.ts prepareRiddenMount` runs before the hero is posed; the hero sits astride (`close-view-hero.ts HERO_SEAT.astride`, `input.seatWide`), her hips rising on the animation. Standard View seats refit in `MOUNT_BEASTS` (`seatX` forward of the middle); the Turtle's tack is `summit` (`TURTLE_SUMMIT`, `RIDDEN_SUMMIT`), the howdah gone. `renderer.ts MOUNT_CARD_FRAME.closeSeat` keeps her head in frame.
 
