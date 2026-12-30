@@ -45,6 +45,7 @@ const PICK = { prey: null, kind: "" };
 export function lynxJoinPrey(enemies, player) {
   let best = null, kind = "", bd = LYNX_JOIN.range;
   for (const q of enemies || []) {
+    if (q && !q.dead && q.riteBeast) return null; // Tim, 2026-12-29: a Rite of Ascendancy's beast is a solo fight: no joiner comes while one stands
     if (!q || q.dead || !q.aggro || q.retreating || q.passingBeast || q.fleeTo || q.illusion || !q.id || q.kinJoinOf) continue;
     const k = q.kind !== LYNX_KIND && q.worldBeast && NEW_BEAST_KIN.includes(q.worldBeast) ? "kin" : q.stalker && !q.stalkerKin && !q.stalkerDecoy ? "stalker" : q.questingBeast ? "questing" : "";
     if (!k) continue;

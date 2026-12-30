@@ -17,13 +17,11 @@ function drops(s: any, cls: string, ring = 100, floor = 0, n = 4000, tag = 'k') 
 }
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
-test('nothing drops before a piece is found; the Moon Phase gift alone does not unlock it', () => {
+test('nothing drops before a piece is found; the Moon Phase gift opens Moon Phase drops (Tim, 2026-12-29)', () => {
   const s = base('LOCKED', []); assert.equal(drops(s, 'worldBeast').length, 0);
   assert.deepEqual(relicDropPool(s, RELIC_DROP_MAKERS), []);
-  giftMoonPhase(s); assert.equal(s[MOONBEAM_GIFT.flag], 'given'); assert.notEqual(s.moonbeam.unlocked, true);
-  assert.equal(drops(s, 'worldBeast').length, 0, 'the gift does not unlock Moon Phase drops');
-  s.moonbeam.unlocked = true; // its shrine opened
-  const got = drops(s, 'worldBeast'); assert.ok(got.length > 0); assert.ok(got.every((d) => d.field === 'moonbeam' && isMoonbeam(d.item)));
+  giftMoonPhase(s); assert.equal(s[MOONBEAM_GIFT.flag], 'given'); assert.notEqual(s.moonbeam.unlocked, true, 'the gift still does not open the shrine');
+  const got = drops(s, 'worldBeast'); assert.ok(got.length > 0, 'the gift opens Moon Phase drops'); assert.ok(got.every((d) => d.field === 'moonbeam' && isMoonbeam(d.item)));
 });
 
 test('only qualifying classes drop, at the table\'s rare chances', () => {
