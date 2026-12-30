@@ -150,7 +150,7 @@ import { wardBlow, unbowedTake } from "./wards.ts"; // the wards (Tim, 2026-12-2
 import { meterFillScale /* Brimming (METER_GLYPH): game.meterFill() */, chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
 import { hashSeed, rng, byHash } from "./random.ts";
 import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, keptMount, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.ts"; // release 748: penning catches, the stable and riding
-import { persistentMount, indoorMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId, shareMountHeal as mountHealShare, BEASTMASTER, beastmasterMount, forgetBeastmaster, beastmasterReturning, setMountGates } from "./beast-mounts.ts";
+import { persistentMount, indoorMount, hotelMount, TRICERATOPS_INDOOR, TRICERATOPS_RIDE, TRICERATOPS_ATTACKS, TRICERATOPS_CONTROLS, TRICERATOPS_HORN_SHOT, normalizeTriceratopsDrill, damagePersistentMount, noteBeastRecoveryTransition, retrieveBeast, beastHotelId, isBeastHotelId, shareMountHeal as mountHealShare, BEASTMASTER, beastmasterMount, forgetBeastmaster, beastmasterReturning, setMountGates } from "./beast-mounts.ts";
 // Beastmaster's keep of a caught kind (beast-mounts.ts BEASTMASTER.keep): whether the passive is set, and the kind's Bestiary research rank
 setMountGates({ on: (save) => fieldOn(save, BEASTMASTER.id), research: (save, kind) => ({ rank: researchRank(researchKills(save, kind), researchGreat(kind)), max: RESEARCH.max }) });
 import { ensureBuild, activeBuildKind, setBuildKind, placeBuild, buildSpot, tickBuilds, buildBetween, strikeBuild, buildOn, tapTarget, tallBuildAt, enclosureAt, enclosuresStanding, playerEnclosure, enclosureShields, breakBuild, ENCLOSURE } from "./building.ts";
@@ -10562,10 +10562,11 @@ export class Game {
   mountRide() {
     if (!(this.player?.hp > 0)) return null;
     const mount = ridingMount(this.save);
-    // indoors (TRICERATOPS_INDOOR): a mount that may come in (indoorMount: the Triceratops, the forged mounts) is ridden there as outside;
-    // tickMount gets her down the frame a room turns cramped (2026-12-29: it had been ridden in the save but drawn, moved and fought as on foot)
-    return this.area === "overworld" || indoorMount(mount) ? mount : null;
+    // where it may be ridden (beast-mounts.ts MOUNT_PLACES): the open world, the Triceratops in her Beast Hotel, and indoors a mount that
+    // may come in (indoorMount; none now); mountArea and tickMount set any other ride down, so the save never holds one this hides
+    return this.area === "overworld" || this.mountHotel(mount) || indoorMount(mount) ? mount : null;
   }
+  mountHotel(m) { return this.area === "dungeon" && isBeastHotelId(this.save.session.activeDungeonId) && hotelMount(m); } // MOUNT_PLACES.hotel
   // Release 748: while mounted, the hostile part of the frame sees the Wayfarer where the rider is drawn (`seat` tiles up); moveAxis
   // takes the lift off again, so a knock still moves the mount's feet. Terrain, water, mire and lethal ground stay at the feet.
   riderUp() { const p = this.player, m = this.mountRide(); if (!m || p.riderShift) return; const h = riderLiftOf(m); if (h > 0) { p.y -= h; p.riderShift = h; } }
@@ -10721,7 +10722,7 @@ export class Game {
   mountLeap(now) { return !!this.mountRide() && now < (this.jumpUntil || 0); } // airborne on a mount: chasms and water pass under
   mountBlock(m = ridingMount(this.save)) {
     const p = this.player;
-    if (this.area !== "overworld" && !(isBeastHotelId(this.save.session.activeDungeonId) && indoorMount(m))) { // indoors: the Triceratops and the forged mounts where there is room (TRICERATOPS_INDOOR)
+    if (this.area !== "overworld" && !this.mountHotel(m)) { // indoors: only where MOUNT_PLACES allows (the room check for an indoor mount: TRICERATOPS_INDOOR)
       if (!indoorMount(m)) return "Mounts cannot be ridden in here: call one in the open world.";
       if (!this.mountRoomy()) return TRICERATOPS_INDOOR.cramped; }
     if (!(p.hp > 0)) return "You cannot ride now.";
@@ -10761,7 +10762,7 @@ export class Game {
     return { ok: true, message: (this.message = message || `You climb down from ${mountName(m).replace(/^The /, "the ")}, and it is gone back to your stable. ${mountLifeText(m, this.save)} left.`) };
   }
   // Act with nothing near in the open world: get down, or call the mount ridden last.
-  mountCallable() { const q = ensureMounts(this.save); return (this.area === "overworld" || isBeastHotelId(this.save.session.activeDungeonId)) ? q.stable.length > 0 : !!ridingMount(this.save) || q.stable.some((m) => indoorMount(m) && !m.recovery); } // indoors: the Triceratops (TRICERATOPS_INDOOR)
+  mountCallable() { const q = ensureMounts(this.save); return (this.area === "overworld" || isBeastHotelId(this.save.session.activeDungeonId)) ? q.stable.length > 0 : !!ridingMount(this.save) || q.stable.some((m) => indoorMount(m) && !m.recovery); } // indoors: only a ride to get down from, or a mount MOUNT_PLACES.indoors lets in (none now)
   // The hatchling (hatchling.ts): with his baby or young form chosen the hold calls him out or sends him back (anywhere); with the big
   // form it calls the normal Triceratops he grew into. Without him, as before.
   hatchlingCallable() { const h = this.save.mounts?.hatchling; return !!h?.owned && h.form !== "big"; }
@@ -10772,7 +10773,7 @@ export class Game {
     const h = this.save.mounts?.hatchling, big = h?.owned && h.form === "big" && !ridingMount(this.save) ? this.save.mounts.stable.find(m => m.beast === "triceratops" && m.variant === "normal") : null;
     if (big) return this.summonMount(big.id);
     if (ridingMount(this.save)) { forgetBeastmaster(this.save); return this.dismount(); } // her own choice: Beastmaster's Triceratops waits in the stable
-    if (this.area !== "overworld" && !isBeastHotelId(this.save.session.activeDungeonId)) { const q = ensureMounts(this.save).stable, last = this.save.mounts.last, t = q.find((m) => m.id === last && indoorMount(m) && !m.recovery) || q.find((m) => indoorMount(m) && !m.recovery && m.variant === "normal") || q.find((m) => indoorMount(m) && !m.recovery); if (t) return this.summonMount(t.id); } // indoors only a mount that may come in: the one ridden last, else the Triceratops
+    if (this.area !== "overworld" && !isBeastHotelId(this.save.session.activeDungeonId)) { const q = ensureMounts(this.save).stable, last = this.save.mounts.last, t = q.find((m) => m.id === last && indoorMount(m) && !m.recovery) || q.find((m) => indoorMount(m) && !m.recovery && m.variant === "normal") || q.find((m) => indoorMount(m) && !m.recovery); if (t) return this.summonMount(t.id); } // indoors only a mount that may come in (MOUNT_PLACES.indoors): the one ridden last, else the Triceratops
     return this.summonMount();
   }
   // Tim, 2026-11-18: hold Act (an Act press with nothing near) for MOUNT_RIDE.callHold seconds to call the mount or get down. While it
@@ -10820,7 +10821,7 @@ export class Game {
   mountArea() {
     noteBeastRecoveryTransition(this.save, this.beastRecoveryLocation());
     const m = ridingMount(this.save); if (!m) return;
-    if (this.area !== "overworld" && !(isBeastHotelId(this.save.session.activeDungeonId) && indoorMount(m))) { // the Triceratops and the forged mounts may come in where there is room (TRICERATOPS_INDOOR)
+    if (this.area !== "overworld" && !this.mountHotel(m)) { // MOUNT_PLACES: indoors a ride is set down at the door; it waits in the stable
       if (!indoorMount(m)) { this.dismount(`${mountName(m)} cannot follow you in there: it waits in your stable.`); return; }
       if (!this.mountRoomy()) { this.dismount(TRICERATOPS_INDOOR.climbDown); return; } }
     const spent = noteRideSection(this.save, `${this.rx},${this.ry}`); if (spent) { this._mountHp = null; this.message = spent; }
