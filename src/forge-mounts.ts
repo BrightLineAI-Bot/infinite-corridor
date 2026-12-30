@@ -1,8 +1,8 @@
 // The Boss Forge's mounts (phase 3, 2026-12-29; Tim approved the pair: the Wallwright's mount from the Forge after 5 kills, the
 // Lodestar Keel's after 4). Sela builds them at the Boss Forge (boss-forge.ts FORGE_RECIPES 'hodback', 'little-keel'); each goes into
 // the stable for good (beast-mounts.ts FORGED_MOUNT_IDS: no riding clock, never let go, outside the stable's three) and is called and
-// ridden as every caught mount is (hold Act). Where it may go is the Triceratops's rule (2026-12-29, Tim: "pretty much identically in
-// their rules where they can go"; beast-mounts.ts INDOOR_MOUNT_IDS: indoors where there is room), and Beastmaster keeps it (BEASTMASTER.mounts). Both are sidegrades: they walk and jump at the low end of the caught
+// ridden as every caught mount is (hold Act). Where it may go: the open world only (beast-mounts.ts MOUNT_PLACES; Tim,
+// 2026-12-29: no mounts in the dungeon), and Beastmaster keeps it (BEASTMASTER.mounts). Both are sidegrades: they walk and jump at the low end of the caught
 // mounts (MOUNT_BEASTS speed / jump) and every blow is at or under the Triceratops's (tests/boss-forge-3.test.ts holds it; the Lynx
 // Engine, tests/beast-rewards.test.ts).
 //

@@ -1,6 +1,6 @@
 // The Boss Forge's mounts, reworked (Tim, 2026-12-29): the Little Keel carries her sitting down inside it and the Hodback is a little
 // mortar tank she rides with only her head and shoulders out of the hatch (both views: the rider cut at the rim, the near rim drawn
-// over her); both go where the Triceratops goes (indoors where there is room, by the same rule paths); Beastmaster keeps them; foes can
+// over her); both are ridden in the open world only (2026-12-29: no mounts in the dungeon, beast-mounts.ts MOUNT_PLACES); Beastmaster keeps them; foes can
 // break the Hodback's Lay Course (each block has health, the save drops a broken block); Mortar Lob leaves the turret's muzzle.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,39 +44,30 @@ function outdoors(beast: string, map: any = flat()) {
 }
 const run = (W: any, ms: number) => { for (let i = 0; i < ms; i += 50) { W.t.now += 50; W.g.update(.05, W.input, W.t.now); } };
 
-// ------------------------------------------------------------------------------------------------ where they may go: the Triceratops's rules
-test('one rule path: the forged mounts are indoor mounts beside the Triceratops; the caught mounts stay outdoors', () => {
-  assert.deepEqual([...INDOOR_MOUNT_IDS], [...PERSISTENT_MOUNT_IDS, ...FORGED_MOUNT_IDS]);
-  for (const b of ['triceratops', 'hodback', 'littleKeel']) assert.equal(indoorMount({ beast: b }), true, b);
-  for (const b of ['briarStag', 'stalker', 'crimsonTyrant']) assert.equal(indoorMount({ beast: b }), false, b);
-  const src = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8');
-  assert.ok(!/isBeastHotelId\(this\.save\.session\.activeDungeonId\) && persistentMount/.test(src), 'the Beast Hotel reads indoorMount, not the Triceratops alone');
+// ------------------------------------------------------------------------------------------------ where they may go: the caught mounts' rule
+// Tim, 2026-12-29: "we shouldn't be able to use mounts in the dungeon" (beast-mounts.ts MOUNT_PLACES): the forged mounts are ridden in the
+// open world only, as before release 1513; no mount comes indoors but the Triceratops in her Beast Hotel.
+test('one rule: no mount is an indoor mount; the Beast Hotel holds the Triceratops alone', () => {
+  assert.deepEqual([...INDOOR_MOUNT_IDS], []);
+  for (const b of ['triceratops', 'hodback', 'littleKeel', 'lynxEngine', 'briarStag', 'stalker', 'crimsonTyrant']) assert.equal(indoorMount({ beast: b }), false, b);
+  const g = indoors(), m = stableMount(g.save, 'hodback').mount; ensureForgedRecord(m); g.save.session.activeDungeonId = 'beast-hotel:v1:0,0';
+  assert.equal(g.summonMount(m.id).ok, false, 'a forged mount does not come into the Beast Hotel'); void PERSISTENT_MOUNT_IDS; void readFileSync;
 });
 
-test('indoors: a forged mount answers in the hall, refuses the corridor and the doorway (the Triceratops\'s messages), and is ridden there for real', () => {
+test('indoors: a forged mount is refused even in a big hall, and a ride carried in is set down at the door (it waits in the stable)', () => {
   for (const beast of FORGED_MOUNT_IDS) {
     const g = indoors(), m = stableMount(g.save, beast).mount; ensureForgedRecord(m);
-    g.player.x = 15; let r = g.summonMount(m.id); assert.equal(r.ok, false); assert.equal(r.message, TRICERATOPS_INDOOR.cramped, `${beast}: the corridor`);
-    g.player.x = 11; r = g.summonMount(m.id); assert.equal(r.message, TRICERATOPS_INDOOR.cramped, `${beast}: the doorway`);
-    g.player.x = 5; r = g.summonMount(m.id); assert.ok(r.ok, r.message); assert.equal(g.save.mounts.riding, m.id);
-    assert.equal(g.mountRide()?.id, m.id, 'ridden indoors: drawn, moved and fought as outside'); assert.equal(forgeRiding(g)?.id, m.id, 'its moves are hers');
-    for (let i = 0; i < 10; i++) g.tickMount(.05); assert.equal(g.save.mounts.riding, m.id, 'the hall is roomy');
-    g.player.x = 14; g.tickMount(.05); assert.equal(g.save.mounts.riding, null, 'into the corridor: she climbs down'); assert.equal(g.message, TRICERATOPS_INDOOR.climbDown);
-    // a hold of Act indoors calls the one she rode last
-    g.player.x = 5; assert.ok(g.mountCallable()); r = g.actMount(); assert.ok(r?.ok, r?.message); assert.equal(g.save.mounts.riding, m.id);
+    for (const x of [15, 11, 5]) { g.player.x = x; const r = g.summonMount(m.id); assert.equal(r.ok, false, `${beast} at ${x}`); assert.match(r.message, /Mounts cannot be ridden in here/); assert.equal(g.save.mounts.riding, null); }
+    assert.equal(g.mountCallable(), false, 'Act indoors reads as it does without mounts');
+    startRide(g.save, m.id); assert.equal(g.mountRide(), null, 'never drawn or moved as ridden indoors'); assert.equal(forgeRiding(g), null, 'its moves are not hers');
+    g.tickMount(.05); assert.equal(g.save.mounts.riding, null, 'set down'); assert.ok(mountById(g.save, m.id), 'kept in the stable'); void TRICERATOPS_INDOOR;
   }
-  // the Triceratops is ridden indoors for real too now (it had been in the save but drawn and moved as on foot); a caught mount still waits outside
-  const g = indoors(), t = stableMount(g.save, 'triceratops').mount; assert.ok(g.summonMount(t.id).ok); assert.equal(g.mountRide()?.id, t.id);
-  const h = indoors(), stag = stableMount(h.save, 'briarStag').mount; const r = h.summonMount(stag.id); assert.equal(r.ok, false); assert.match(r.message, /Mounts cannot be ridden in here/);
 });
 
-test('indoors its moves work: Trowel Smack strikes, a course is laid and keyed to the floor it stands on', () => {
-  const g = indoors(), m = stableMount(g.save, 'hodback').mount; ensureForgedRecord(m); assert.ok(g.summonMount(m.id).ok);
-  const e = foe(g, 'imp', 6.3, 6); const W: any = { g, ...pad(), t: { now: 1000 } }; run(W, 50); W.pressed.add('spell'); run(W, 50);
-  assert.ok(e.hp < 5000, 'the smack struck indoors'); g.enemies = []; m.cd = {};
-  g.player.x = 4; g.player.y = 6; W.pressed.add('spell2'); run(W, 50);
-  assert.ok(m.course, 'a course stands'); assert.match(m.course.at, /^in:/, 'keyed to this floor'); assert.equal(m.course.hp.length, m.course.cells.length);
-  assert.equal(migrateSave(JSON.parse(JSON.stringify(g.save))).mounts.stable.find((q: any) => q.beast === 'hodback').course.at, m.course.at, 'the indoor key survives normalising');
+test('indoors its moves are not hers: the spell buttons stay her own, no course is laid', () => {
+  const g = indoors(), m = stableMount(g.save, 'hodback').mount; ensureForgedRecord(m); assert.equal(g.summonMount(m.id).ok, false);
+  const W: any = { g, ...pad(), t: { now: 1000 } }; run(W, 50); W.pressed.add('spell2'); run(W, 50);
+  assert.ok(!m.course, 'no course indoors'); assert.equal(migrateSave(JSON.parse(JSON.stringify(g.save))).mounts.stable.find((q: any) => q.beast === 'hodback').id, m.id);
 });
 
 test('terraces and falls: a forged mount costs what a walker does on the same steps (the riders\' rule, game.ts FALL_MODES.mount)', () => {

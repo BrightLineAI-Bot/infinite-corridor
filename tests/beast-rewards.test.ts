@@ -223,15 +223,15 @@ test('Titan Tread\'s payoff: walking, it out-hits Starquill and the Bristling Ma
 });
 
 // ------------------------------------------------------------------------------------------------ the Lynx Engine
-test('the Lynx Engine: a forged mount like the Hodback and the Little Keel (kept for good, indoors where there is room, Beastmaster keeps it), a sidegrade by its walk and jump, every blow at or under the Triceratops\'s', () => {
-  assert.ok(FORGED_MOUNT_IDS.includes('lynxEngine') && INDOOR_MOUNT_IDS.includes('lynxEngine') && BEASTMASTER.mounts.includes('lynxEngine')); assert.equal(indoorMount({ beast: 'lynxEngine' }), true); assert.equal(beastmasterMount({ beast: 'lynxEngine' }), true);
+test('the Lynx Engine: a forged mount like the Hodback and the Little Keel (kept for good, ridden in the open world only, Beastmaster keeps it), a sidegrade by its walk and jump, every blow at or under the Triceratops\'s', () => {
+  assert.ok(FORGED_MOUNT_IDS.includes('lynxEngine') && !INDOOR_MOUNT_IDS.includes('lynxEngine') && BEASTMASTER.mounts.includes('lynxEngine')); assert.equal(indoorMount({ beast: 'lynxEngine' }), false); assert.equal(beastmasterMount({ beast: 'lynxEngine' }), true);
   assert.ok(!MOUNT_IDS.includes('lynxEngine'), 'never caught'); const B = MOUNT_BEASTS.lynxEngine, caught = MOUNT_IDS.map((id) => MOUNT_BEASTS[id]);
   assert.ok(B.forged && B.speed <= Math.min(...caught.map((q) => q.speed)) + .05 && B.jump <= Math.min(...caught.map((q) => q.jump)));
   for (const M of Object.values(FORGE_MOUNTS.lynxEngine.moves) as any[]) if (M.damage) { assert.ok(M.damage <= TRICERATOPS_ATTACKS.bash.damage && M.damage <= FORGE_MOUNTS.sidegrade.blow, `${M.id} ≤ the Bash`); if (M.radius || M.range > 1.9 || M.dist) assert.ok(M.damage <= FORGE_MOUNTS.sidegrade.area, `${M.id} ≤ the Stomp`); }
-  // indoors: the hall yes, the corridor and the doorway no (the Triceratops's own messages)
+  // indoors: refused even in a big hall (2026-12-29: no mounts in the dungeon; beast-mounts.ts MOUNT_PLACES)
   const width = 24, tiles: any[] = []; for (let y = 0; y < 16; y++) for (let x = 0; x < width; x++) { const hall = x >= 1 && x <= 10 && y >= 1 && y <= 12, door = x === 11 && y === 6, way = x >= 12 && x <= 22 && y >= 5 && y <= 7; tiles.push({ x, y, kind: hall || door || way ? 'dungeonFloor' : 'dungeonWall', elev: 0, blocked: !(hall || door || way), ...(door ? { doorway: true } : {}) }); }
   const s = journey('LYNX-IN'), g: any = new Game(s, 0); g.area = 'dungeon'; g.map = { width, height: 16, tiles, objects: [], enemySpawns: [], exits: {} }; g.enemies = []; s.session.activeDungeonId = 'keep-test'; Object.assign(g.player, { x: 5, y: 6, facing: 'right', hp: s.maxHp });
-  const m = stableMount(s, 'lynxEngine').mount; ensureForgedRecord(m); g.player.x = 15; assert.equal(g.summonMount(m.id).message, TRICERATOPS_INDOOR.cramped); g.player.x = 5; assert.ok(g.summonMount(m.id).ok); assert.equal(forgeRiding(g)?.id, m.id);
+  const m = stableMount(s, 'lynxEngine').mount; ensureForgedRecord(m); g.player.x = 15; assert.match(g.summonMount(m.id).message, /Mounts cannot be ridden in here/); g.player.x = 5; assert.equal(g.summonMount(m.id).ok, false); assert.equal(s.mounts.riding, null); assert.equal(forgeRiding(g), null); void TRICERATOPS_INDOOR;
 });
 test('the Lynx Engine\'s moves: Lightspike Volley fans along the aim (never behind, cut by a wall); Silver Dash carries her through foes, each struck once, a wall stops it; Quill Shake rings her (a boss never knocked); Horn Pounce lands; the HUD shows them', () => {
   const W = riding(), { g, m } = W; const front = foe(g, 'front', 14, 10), fan = foe(g, 'fan', 14, 11), behind = foe(g, 'behind', 7, 10);
