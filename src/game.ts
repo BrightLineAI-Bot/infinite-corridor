@@ -331,7 +331,7 @@ import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
 import { forestrokeBypass } from "./brawler-spells.ts"; // Forestroke's cooldown-bypass states (2026-12-26)
 import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource, pactOfferTick, pactOfferHit, pactReaches } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
@@ -12383,7 +12383,8 @@ export class Game {
       keelLandHit(this, e, actual, now); /* Lodestone, the Lodestar Keel's Echo: every 5th hit pulls the foes round the one struck (lodestar-keel-hooks.ts) */
       skyWhaleLandHit(this, e, actual, now, src); /* Payload Bay, Thunderbelly's Echo: weapon and tool hits launch the loaded rockets and hurry the spells (sky-whale-echo.ts) */ }
     finally { if (rf) this._reflecting = false; }
-    if (this.pactArmed && pactWeaponSource(src)) this.pactStrike(e, now); } // Heavenly Pact: the paid swing's strike lands with its first blow
+    if (this.pactArmed && pactWeaponSource(src)) this.pactStrike(e, now);
+    if (this.pactOffer && pactWeaponSource(src)) pactOfferHit(this, e, now); } // Heavenly Pact: the paid swing's strike lands with its first blow; Burnt Offering: a released bank with the release's
   // hit-cast-passives.ts hooks: a foe's damage multiple now (Tempo), a new charged release's id (Rapid Reload), a spell cast.
   vulnScale(e, now = this.lastUpdateNow || 0) { return vulnScale(e, now); }
   chargedRelease(cost = 0) { return chargedRelease(this, cost); }
@@ -12846,7 +12847,7 @@ export class Game {
     if (!echo) gnomonSwing(this, now); // the Gnomon: a swing in reach of its sun or an hour stone strikes it (gnomon-hooks.ts)
     if (!echo) sidelongSwing(this, now); // the Sidelong: a swing in reach of an arm lying out strikes it; in reach of its false image, bursts it (sidelong-hooks.ts)
     if (!echo && !this.greatbowEquipped() && !this.moonbeamEquipped()) unfolderBounce(this, now); // the Unfolder shut: a melee blow rings off it and staggers her (unfolder-hooks.ts)
-    if (echo || this._shadowArrive || !this.pactOn(now)) return this.primaryAttackCore(now, _direction, echo);
+    if (echo || this._shadowArrive || !this.pactOn(now) || !pactReaches(weaponKey(this.save.equipment.primary))) return this.primaryAttackCore(now, _direction, echo); // HEAVENLY_PACT.exempt: the Headdress presses as without the Pact
     if (!this.pactAfford(now)) return [];
     if (this.fistsEquipped()) return this.primaryAttackCore(now, _direction, echo); // the Iron Fists pay as a punch or its charge begins (fistPress), so a press held over by the gate is paid once, when it is thrown
     this.releasePendingToolUse(now); this.releasePendingMeleeContact(now); // as the swing itself does first, so their changes are not read as the press's
@@ -13419,6 +13420,7 @@ export class Game {
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual);
     if (actual > 0 && proc) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x: context.x ?? e.x + .5, y: context.y ?? e.y + .45 } }); this.landHit(e, actual, now, (this._bladeSrc ||= { melee: true, glyphHost: "melee", rr: 0 })); }
+    if (actual > 0 && this.pactOffer) pactOfferHit(this, e, now); // Burnt Offering (brawler-spells.ts): a released bank lands with the blade's blow
     return actual;
   }
   injectorOn() { return isInjector(this.save.equipment?.secondary); }
@@ -13485,6 +13487,7 @@ export class Game {
     this.astralPlayerHit(e, actual);
     if (actual > 0 && proc) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x: context.x ?? e.x + .5, y: context.y ?? e.y + .45 } });
       const src = (this._compassSrc ||= { melee: true, compass: true, glyphHost: "melee", rr: 0 }); this.landHit(e, actual, now, src); }
+    if (actual > 0 && this.pactOffer) pactOfferHit(this, e, now); // Burnt Offering (brawler-spells.ts): a released bank lands with the Compass's blow
     return actual;
   }
   // The drawn presentation: "charge" while a hold gathers, then "tap-a" / "tap-b" (the figure-eight's two backhands), "volley", "spire", "full".
@@ -16309,6 +16312,7 @@ export class Game {
     if (this.gourd || this.gourdEquipped()) { gourdState(this); tickGourd(this, dt, now, input); } // the Bender's Gourd: its fists, ward, tiers, vortex, clap and Slipstream (benders-gourd.ts)
     if (this.quandrix) tickQuandrix(this, dt, now, !!input.held?.((this.quandrix.hold.on ? this.quandrix.hold.action : this.quandrix.press.action) || "attack")); // the Quandrix Staff: its hands, the Mage's Hand fist and the awakened slam
     if (this.weaponArts) tickWeaponArts(this, dt, now, !!input.held?.(this.weaponArts.fist.on ? this.weaponArts.fist.action : "attack")); // weapon-arts.ts: arming, the charge, and what each art leaves in play
+    if (this.pactOffer || this.pactOn(now)) pactOfferTick(this, dt, now); // Burnt Offering (brawler-spells.ts HEAVENLY_PACT.offering): the Pact pays and banks while an armed hold charges
     if (this.twinArms || this.save.twinArms?.weapon) tickTwinArms(this, dt, now); // twin-arms.ts: Two Infinities' second weapon, its clock and its moves in play
     if (this.awakenedArts) tickAwakenedArts(this, dt, now); // awakened-arts.ts: fissures, blades, lances, runes, the axe kick and the seal's pulse
     if (this.pyromancer) tickPyromancer(this, dt, now); // pyromancer.ts: the burning swathes, their burn and the fire clones
