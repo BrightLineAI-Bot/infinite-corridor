@@ -8,6 +8,12 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — The Blood Bus
+
+**CODE:** `src/blood-bus.ts` holds the rules and tables (`BLOOD_BUS`, `BLOOD_EMPOWER`, `BLOOD_GEM`) and the save record `save.bloodBus` = { v, pass, cooldown, seen, bus, stain }, additive at schema 14 and normalised by `ensureBloodBus` in `freshSave`/`migrateSave`. The bus lives in world tiles with a heading, a section plan of up to 16 points, a pause and a wander-leg count; a plan made on the loaded map detours to a ground lane across a chasm (`bridgeLane`), otherwise it flies on wings. `src/blood-bus-hooks.ts` hooks into game.ts: `bloodBusArrive` (loadArea, fresh ground only), `bloodBusTick` (updateFrame, after the pause check) and `bloodBusDealt` (packHurt ×1.3 while empowered). Runtime state is `game._bloodBus` with preallocated trail, segments, path, wake and fixed pools of 3 eruptions and 6 bursts. Drawing: `src/blood-bus-render.ts` (standard view) and `src/blood-bus-view.ts` (Close View, 510 triangles); decal kind 16 in close-view-gl.ts is a blended colour tint for the red water and wake. The Proving Ground Standard Test Tile has four `BLOOD_BUS_LAB` scenarios.
+
+**BOUNDARY:** The bus rolls (seeded, `blood-bus:v1`) only on sections entered for the first time, at ring 6+, never in settlements or far domains, and never writes a tile, so existing journeys generate identically. It never attacks; only its moving, grounded cab kills, through the game's own death, and dodge i-frames pass through it. Empowerment exists only while the bus is in the Wayfarer's section and never touches bosses, world beasts, summons, illusions or people. The red stain is one record and fades. Gems cap at 5 a pass and pay once per foe. Exact resume keeps place, heading, plan and pause; the segment trail is redrawn straight after a reload (presentation only).
+
 ## Release 1538 — Mire Walk's longer dive
 
 **CODE:**

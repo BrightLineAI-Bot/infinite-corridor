@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: The Blood Bus: rarely, on new ground, a yellow bus marked BLOOD in blood red drives through the sections (over water with a red wake, climbing like a centipede, hopping chasms on insect wings), running down anyone in its path, raining blood and empowering the creatures it passes, whose blood gems Sela quenches into spheres.
 - Release 1538, Mire Walk: the longer dive.
   - **Free allowance:** the first 4 tiles and 4 s under the ground are free.
   - **Costs:** each tile past them costs stamina (30, 45, 60, 75, then 15 more a tile), and each second past them costs 20, standing still too, shown as it is paid.
