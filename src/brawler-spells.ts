@@ -655,7 +655,7 @@ export const HEAVENLY_PACT = {
   masterySkips: ["Finesse"], // the stamina stat: a Finesse build's pact strength is its bigger pool, not a mastery too
   weapons: { // items.ts weaponKey -> class
     "iron-fists": "light", "fourfold-daggers": "light", "salvage-blade": "light", "benders-gourd": "light", "drivers-whip": "light",
-    "cinder-pike": "medium", "trephining-blade": "medium", "quandrix-staff": "medium", "rampart-staff": "medium", "sentinel-rig": "medium",
+    "cinder-pike": "medium", "trephining-blade": "medium", "quandrix-staff": "medium", "rampart-staff": "medium", "charnel-censer": "medium" /* the Charnel Censer (charnel-censer.ts CHARNEL_CENSER.pact) */, "sentinel-rig": "medium",
     "greatbow": "medium", "architects-compass": "medium", "ascetic-headdress": "medium",
     "verge-cleaver": "heavy", "sky-hammer": "heavy", "atlas-stone": "heavy", "moonbeam": "heavy",
   },

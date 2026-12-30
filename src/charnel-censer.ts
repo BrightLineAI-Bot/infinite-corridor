@@ -1,0 +1,154 @@
+// The Charnel Censer (Tim, 2026-12-30): a bone-and-brass thurible spun on a chain. Its job is to smoke foes, make corpses and spend
+// them. A primary that scales with Focus and, at a half, Vigor (items.ts SCALING_BLENDS['magic+vigor'], read through game.ts
+// weaponBonus as every primary is); Heavenly Pact class medium (brawler-spells.ts HEAVENLY_PACT.weapons). Every number of the weapon
+// is in CHARNEL_CENSER below; the chain's timings and shares are melee-swing.ts PRIMARY_SWINGS['charnel-censer']; the heaps, marks,
+// bursts, lances, kicks and Grave Bombs are remains.ts (REMAINS), of which the Censer is the first source. The item's identity is
+// items.ts CENSER_ITEM; charnel-censer-view.ts draws it in Standard View, charnel-censer-cv.ts in Close View; charnel-censer-find.ts
+// finds and forges it.
+//
+// 1. THE THURIBLE CHAIN (Attack): WHIRL (two hits), BACKWHIRL (two hits), DROP (one heavy hit). Single-target damage at heart: a
+//    narrow-ish front arc. Every hit of hers (never an Echo copy's) lays a stack of INCENSE on the foe.
+// 2. INCENSE: 0 to `incense.max` stacks a foe, lasting `incense.seconds` s, refreshed by each new stack. Each stack is +`perStack`
+//    to her CORPSE damage only (bursts, lances, risings, kicked heaps, the Slam: remains.ts reads corpseScale), never to the chain
+//    itself. A foe killed while smoked always leaves a full heap; a smoked foe near a heap widens its burst (remains.ts). Drawn as a
+//    grey-gold haze on the foe; the thurible trails smoke from a pool of `pools.puffs` puffs.
+// 3. THE DROP sows a Grave Mark under the first foe it strikes, or at the tip if it strikes none (remains.ts remainsSowMark), at most
+//    one every `drop.gap` s. The mark rises into a full heap.
+// 4. CORPSES: while the Censer is her weapon, kills leave heaps, bosses shed husks and a dodge through a heap kicks it (remains.ts).
+//    Phase 2 adds the Orbit Spin and the charge ladder (the Charnel Burst, Ossein Lances, the Requiem Slam), which spend them.
+//
+// Bounded: the Incense records and the smoke puffs are fixed pools made once (game.censer); nothing allocates per frame. Saved for
+// exact resume at playerRuntime.charnelCenser (savedCenser / restoreCenser, additive at schema 14): the Drop's mark clock and the
+// Incense on foes in this area (by foe id). Puffs are presentation and end on a reload.
+import { CENSER_ITEM, isCharnelCenser } from './items.ts';
+import { remainsSowMark } from './remains.ts';
+import { unharmablePerson } from './townsfolk.ts';
+import { swingIndicator } from './melee-swing.ts';
+
+const f = Object.freeze;
+export const CHARNEL_CENSER = f({
+  key: CENSER_ITEM.key, name: CENSER_ITEM.name, property: CENSER_ITEM.property, weapon: 'charnel-censer', version: 1,
+  profile: CENSER_ITEM.profile, // items.ts (its identity table)
+  scaling: 'magic+vigor', // items.ts SCALING_BLENDS: Focus whole, Vigor at a half
+  pact: 'medium', // brawler-spells.ts HEAVENLY_PACT.weapons
+  incense: f({ max: 5, seconds: 5, perStack: .06 }),
+  drop: f({ step: 3, gap: 3 }),
+  // PHASE 2 (the hold; numbers revised by the benchmark, 2026-12-30, scratch write-up censer-passives-echoes.md): read by the ladder
+  // phase 2 adds through weapon-arts.ts. Nothing in phase 1 reads them but Requiem's hooks (openRequiem, requiemOn).
+  spin: f({ tick: .25, share: .35, stacks: 1, ring: f({ from: 1.2, to: 2.4, grow: 1.5 }), cone: f({ degrees: 100, length: 2.6, share: .6 }), move: .6, whileCharging: true }),
+  ladder: f({
+    presses: 3, grace: .2, bands: f({ small: .6, full: 2 }), auto: 2.8,
+    small: f({ name: 'Charnel Burst', reach: 4.5, cooldown: 3 }), // each heap bursts at remains.ts REMAINS.burst (full 1.2, husk .6), × Incense; fizzles (charge kept) with no heap
+    medium: f({ name: 'Ossein Lances', reach: 5.5, cooldown: 2, own: 3, sweep: f({ degrees: 160, share: 1.5 }) }), // `own` lances from the thurible itself: never fizzles
+    full: f({ name: 'Requiem Slam', radius: 2.5, share: 1.8, stacks: 5, husks: 3, rise: .5, riseRadius: 1, reach: 5, heaps: .75, cooldown: 8 }),
+  }),
+  // REQUIEM (opened by the full charge, phase 2): `seconds` s; her corpse damage × `corpse`; Drops sow with no gap (still at most
+  // remains.ts REMAINS.pools.marks marks). Saved additively in playerRuntime.charnelCenser (`requiem`), as Extinction's mode is.
+  requiem: f({ seconds: 10, corpse: 1.2, gapless: true }),
+  smoke: f({ every: .045, idleEvery: .4, life: .9, rise: .55, drift: .25, size: f({ min: .12, max: .3 }) }),
+  pools: f({ incense: 24, puffs: 12 }),
+  chain: f({ length: 1.05, ball: .2 }), // presentation: the chain from her hand and the thurible's radius (tiles), both views
+  look: f({ brass: '#b8893a', brassLit: '#f0cf7a', bone: '#e9dfc6', boneShade: '#a8987a', chain: '#7c6a4a', ember: '#ffb34a', smoke: 'rgba(196,186,160,1)', smokeGold: 'rgba(214,182,110,1)', haze: 'rgba(205,190,150,1)', hazeGold: 'rgba(222,186,96,1)' }),
+  messages: f({ mark: 'A Grave Mark is sown.' }),
+});
+const C = CHARNEL_CENSER;
+export const censerKit = (save) => isCharnelCenser(save?.equipment?.primary);
+export const censerInHand = (save) => censerKit(save) && save?.activeWeaponSlot !== 'secondary';
+
+// ---------------------------------------------------------------- state (fixed pools)
+const newIncense = () => ({ on: false, id: '', foe: null, stacks: 0, left: 0 });
+const newPuff = () => ({ life: 0, max: 1, x: 0, y: 0, z: 0, r: .2, gold: 0 });
+export function censerState(game) {
+  return (game.censer ||= {
+    where: whereOf(game), clock: 0, markAt: -1e9, puffAt: 0, lx: NaN, ly: NaN, requiem: 0,
+    incense: Array.from({ length: C.pools.incense }, newIncense), puffs: Array.from({ length: C.pools.puffs }, newPuff),
+    stats: { stacks: 0, marks: 0, refused: 0, hits: 0 },
+  });
+}
+export function clearCenserField(game) { const K = game.censer; if (!K) return; for (const q of K.incense) { q.on = false; q.foe = null; q.id = ''; } for (const q of K.puffs) q.life = 0; }
+export function clearCenser(game) { const K = game.censer; if (!K) return; clearCenserField(game); K.markAt = -1e9; K.requiem = 0; }
+// Requiem (phase 2's full charge opens it; the hook is here so its rules live with the weapon's): `seconds` s, refreshed, never stacked.
+export function openRequiem(game, seconds = C.requiem.seconds) { const K = censerState(game); K.requiem = Math.max(K.requiem, Math.max(0, Math.min(C.requiem.seconds, Number(seconds) || 0))); return K.requiem; }
+export const requiemOn = (game) => (Number(game?.censer?.requiem) || 0) > 0;
+const whereOf = (game) => (typeof game?.orreryWhere === 'function' ? game.orreryWhere() : '');
+const hittable = (e) => !!e && !e.dead && !e.untargetable && !unharmablePerson(e) && Number(e.hp) > 0;
+function record(K, e) { const id = String(e.id); for (const q of K.incense) if (q.on && (q.foe === e || q.id === id)) return q; return null; }
+
+// ---------------------------------------------------------------- Incense
+// The Incense stacks on foe `e` (0 when none).
+export function incenseOn(game, e) { const K = game?.censer; if (!K || !e) return 0; const q = record(K, e); return q && q.left > 0 ? q.stacks : 0; }
+export const foeSmoked = (game, e) => incenseOn(game, e) > 0;
+// Her corpse damage on `e`: × (1 + perStack × stacks). Only remains.ts's corpse blows read it, never the chain.
+export const corpseScale = (game, e) => (1 + C.incense.perStack * Math.min(C.incense.max, incenseOn(game, e))) * (requiemOn(game) ? C.requiem.corpse : 1); // and Requiem's
+// Lays `n` stacks on `e` (capped; refreshes the time). The pool is fixed: a full pool replaces the record nearest its end.
+export function addIncense(game, e, n = 1) {
+  if (!hittable(e) || !(n > 0)) return 0; const K = censerState(game);
+  let q = record(K, e); if (!q) { q = K.incense[0]; for (const r of K.incense) { if (!r.on) { q = r; break; } if (r.left < q.left) q = r; } q.on = true; q.foe = e; q.id = String(e.id); q.stacks = 0; }
+  q.stacks = Math.min(C.incense.max, q.stacks + Math.floor(n)); q.left = C.incense.seconds; K.stats.stacks += n; return q.stacks;
+}
+// One landed hit of the chain (game.ts meleeHitFoe; never an Echo copy): a stack of Incense; the Drop's first struck foe gets its mark.
+export function censerHit(game, e, now, committed = null) {
+  const K = censerState(game); void now; K.stats.hits++;
+  if (!e.dead) addIncense(game, e, 1);
+  if (committed && Number(committed.primaryStep) === C.drop.step && !committed.sown) { committed.sown = 1; sowDrop(game, K, e.x + .5, e.y + .45); }
+}
+// The Drop's active window ended (game.ts tickMeleeSwing): one that struck nothing sows its mark at the tip.
+export function censerSwingDone(game, q, now) {
+  void now; const P = q?.payload; if (!P || Number(q.step) !== C.drop.step || P.sown) return false; P.sown = 1;
+  const K = censerState(game), p = game.player, r = Number(P.profile?.range) || C.profile.range;
+  return sowDrop(game, K, p.x + .5 + q.aim.x * r, p.y + .45 + q.aim.y * r);
+}
+function sowDrop(game, K, x, y) {
+  if (!(K.requiem > 0 && C.requiem.gapless) && K.clock - K.markAt < C.drop.gap) { K.stats.refused++; return false; } // Requiem: no gap
+  if (!remainsSowMark(game, x, y)) return false;
+  K.markAt = K.clock; K.stats.marks++; return true;
+}
+export const markReadyIn = (game) => { const K = game?.censer; return K ? Math.max(0, C.drop.gap - (K.clock - K.markAt)) : 0; };
+
+// ---------------------------------------------------------------- the frame
+export function tickCenser(game, dt, now) {
+  const K = game.censer; if (!K) return;
+  if (!(dt >= 0) || !Number.isFinite(dt)) dt = 0; dt = Math.min(dt, .25);
+  if (K.map !== game.map || K.area !== game.area) { K.map = game.map; K.area = game.area; const where = whereOf(game); if (K.where !== where) { clearCenserField(game); K.where = where; } } // the area's key only when the map changes (no string a frame)
+  K.clock += dt; if (K.requiem > 0) K.requiem = Math.max(0, K.requiem - dt);
+  for (const q of K.incense) { if (!q.on) continue; if (!q.foe && q.id) q.foe = findFoe(game, q.id); q.left -= dt; if (q.left <= 0 || (q.foe && !hittable(q.foe))) { q.on = false; q.foe = null; q.id = ''; q.stacks = 0; } }
+  // smoke: the thurible trails a puff every `every` s while it swings (`idleEvery` at rest), from a fixed pool (presentation)
+  for (const q of K.puffs) if (q.life > 0) { q.life = Math.max(0, q.life - dt); q.z += C.smoke.rise * dt; q.r += dt * .12; }
+  if (!censerInHand(game.save) || !game.player) return;
+  const swinging = game.pendingMeleeContact?.v === 3 && game.pendingMeleeContact.weapon === C.weapon, at = thuribleAt(game, now, THURIBLE, swinging ? swingIndicator(game, now, SI) : null);
+  K.puffAt -= dt; if (K.puffAt <= 0) { K.puffAt = swinging ? C.smoke.every : C.smoke.idleEvery; puff(K, at.x, at.y, at.z, swinging); }
+}
+function puff(K, x, y, z, gold) {
+  let s = K.puffs[0]; for (const q of K.puffs) { if (!(q.life > 0)) { s = q; break; } if (q.life < s.life) s = q; }
+  const Sm = C.smoke; s.life = Sm.life; s.max = Sm.life; s.x = x; s.y = y; s.z = z; s.r = Sm.size.min + (Sm.size.max - Sm.size.min) * ((K.clock * 7.3) % 1); s.gold = gold ? 1 : 0;
+}
+const findFoe = (game, id) => { const E = game.enemies || []; for (let i = 0; i < E.length; i++) if (String(E[i].id) === id) return E[i]; return null; };
+// Where the thurible hangs now (rules' coordinates: x, y the tile plane, z its height), written into `out`: at rest, swaying below
+// her hand on its chain; in a swing, out at the swing's own angle and reach (melee-swing.ts swingIndicator). Both views read it.
+const THURIBLE = { x: 0, y: 0, z: 0, a: 0, swinging: false }, SI = {};
+export function thuribleAt(game, now, out = {}, swing = null) {
+  const p = game.player, cx = p.x + .5, cy = p.y + .45, q = swing || null;
+  if (q && q.weapon === C.weapon) { const a = q.phase === 'active' && Number.isFinite(q.trail) ? q.trail : q.angle, r = q.tip * (q.phase === 'windup' || q.phase === 'hold' ? .7 : 1);
+    out.x = cx + Math.cos(a) * r; out.y = cy + Math.sin(a) * r; out.z = q.step === C.drop.step && (q.phase === 'windup' || q.phase === 'hold') ? .9 + .5 * q.windup : .45; out.a = a; out.swinging = true; return out; }
+  const aim = game.save?.lastAim, ax = Number(aim?.x) || 0, ay = Number(aim?.y) || 1, sway = Math.sin((Number(now) || 0) / 380) * .18;
+  out.x = cx + ax * .32 - ay * .28; out.y = cy + ay * .32 + ax * .28 + sway * .2; out.z = .35; out.a = Math.atan2(ay, ax) + sway; out.swinging = false; return out;
+}
+
+// ---------------------------------------------------------------- exact resume (playerRuntime.charnelCenser)
+const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
+const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(Number(v)) ? Number(v) : lo));
+export function savedCenser(game) {
+  const K = game?.censer; if (!K) return null; const incense = [];
+  for (const q of K.incense) if (q.on && q.left > 0) incense.push([q.foe ? String(q.foe.id) : q.id, q.stacks, r3(q.left)]);
+  const mark = Math.max(0, C.drop.gap - (K.clock - K.markAt));
+  if (!incense.length && !(mark > 0) && !(K.requiem > 0)) return null;
+  return { v: 1, where: K.where, mark: r3(mark), incense, ...(K.requiem > 0 ? { requiem: r3(K.requiem) } : {}) }; // requiem: additive (phase 2's state)
+}
+export function restoreCenser(game, raw) {
+  if (game.censer) clearCenser(game);
+  if (!raw || typeof raw !== 'object' || raw.v !== 1) return null;
+  const K = censerState(game); K.clock = 0; K.markAt = num(raw.mark, 0, C.drop.gap) - C.drop.gap; K.where = typeof raw.where === 'string' ? raw.where : whereOf(game); K.requiem = num(raw.requiem, 0, C.requiem.seconds);
+  if (K.where === whereOf(game)) { let i = 0; for (const a of Array.isArray(raw.incense) ? raw.incense.slice(0, C.pools.incense) : []) { if (!Array.isArray(a) || typeof a[0] !== 'string' || !a[0]) continue;
+    Object.assign(K.incense[i++], { on: true, id: a[0].slice(0, 160), foe: null, stacks: Math.floor(num(a[1], 1, C.incense.max)), left: num(a[2], 0, C.incense.seconds) }); } }
+  return K;
+}

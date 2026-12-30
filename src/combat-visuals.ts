@@ -3,6 +3,7 @@ import { drawMoonfallEffects } from './moonfall-view.ts'; // Moonfall (2026-12-2
 import { drawGreatbowEffects } from './greatbow-view.ts';
 import { drawCompassEffects, drawCompassRing } from './architects-compass-view.ts';
 import { drawRampartEffects, drawRampartRing } from './rampart-staff-view.ts'; // the Rampart Staff (2026-12-18)
+import { drawCenserEffects } from './charnel-censer-view.ts'; import { drawRemainsEffects } from './remains-view.ts'; // the Charnel Censer and its remains (2026-12-30)
 import { drawClampEffects, drawClampRing } from './skull-clamp-view.ts'; // the Skull Clamp (2026-12-19)
 import { drawBladeEffects, drawBladeRing } from './trephining-blade-view.ts'; // the Trephining Blade and the Injector (2026-12-17) // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
 // Body only: capture can lift the same silhouette while rings, targeting and attack geometry retain their owners.
@@ -155,6 +156,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   if (!projectedShots) drawMoonfallEffects(ctx, game, toScreen, s, !!(game.presentation?.reduceMotion || game.presentation?.safeMode), Number(game.lastUpdateNow) || 0); // Moonfall (moonfall-view.ts): moonlit glows, the moon, meteorites, the crater; Close View draws its own
   drawGreatbowEffects(ctx, game, toScreen, s, projectedShots);
   drawClampEffects(ctx, game, toScreen, s, t, projectedShots); // the Skull Clamp: its moves, Codas and the Litany's motes (Close View: its overlay pass)
+  drawRemainsEffects(ctx, game, toScreen, s, t, projectedShots); drawCenserEffects(ctx, game, toScreen, s, t, projectedShots); // the remains in the air (lances, kicked heaps, bones) and the Censer's smoke and Incense haze
   drawRampartEffects(ctx, game, toScreen, s, t, projectedShots); // the Rampart Staff: the Psionic Shield's bubble, Ballast's marks, the Riposte, the arts' rings
   drawBladeEffects(ctx, game, toScreen, s, t, projectedShots); // the Trephining Blade: crescents, the Ward, the Undertow's veins, Kindled Blood, Heartstring, bleeds, ampoules, its ring
   drawCompassEffects(ctx, game, toScreen, s, projectedShots); // the Architect's Compass: tiles, the upheaval, the beam, cables and roots, briars, seeds, rocks, its ring // the Greatbow: arrows, rain, fire, marks, bleeding
