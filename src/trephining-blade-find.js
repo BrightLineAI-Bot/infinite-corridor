@@ -2,10 +2,10 @@
 // Blade and opens its forge recipe. (Tim, 2026-12-18: the Injector has its own find, injector-find.ts; a journey whose reliquary
 // gave both before the split keeps both.)
 // This module appends one object after terrain generation; it never edits tiles, regenerates a section or grants gear on load.
-import { homePass, registerFindObject } from './relic-hunter.js?v=r1537-d323da700e80'; // re-homing's pass-on (2026-12-21)
-import { hashSeed } from './random.js?v=r1537-d323da700e80';
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1537-d323da700e80'; // where a find may stand (reachable ground)
-import { ensureTrephiningBlade, TREPHINING_ITEM, INJECTOR_ITEM } from './items.js?v=r1537-d323da700e80';
+import { homePass, registerFindObject } from './relic-hunter.js?v=r1538-5658822c326e'; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from './random.js?v=r1538-5658822c326e';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1538-5658822c326e'; // where a find may stand (reachable ground)
+import { ensureTrephiningBlade, TREPHINING_ITEM, INJECTOR_ITEM } from './items.js?v=r1538-5658822c326e';
 
 export const BLADE_FIND = Object.freeze({
   v: 1,

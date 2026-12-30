@@ -15,7 +15,7 @@
 //                                 cloud's bolt leaves it (cloudfront.ts soaked, shockFoe): the same statuses, never a second set.
 //   Mire Walk (the Loamwake)      casting the Aegis sends the Wayfarer under the ground instead of raising it (the Aegis's own
 //                                 cooldown starts as usual). Underground she is untouchable and unseen, cannot attack or cast, and
-//                                 only a moving V-wake shows (the Loamwake's own). She moves up to MIRE_WALK.tiles tiles in all and
+//                                 only a moving V-wake shows (the Loamwake's own). She moves MIRE_WALK.long.free tiles free, then pays stamina a tile (and a second past the free time), and
 //                                 may pass under ordinary walls (MIRE_WALK.pass), never beyond the map's edge, never under a gate,
 //                                 seal or barrier of any kind, never under lava, the void or deep water, and she surfaces only on
 //                                 ground she could have walked to from where she went down (a sealed arena, a locked room, a boss
@@ -57,21 +57,44 @@ export const ELECTROSHOCK_VIEW = Object.freeze({ bolts: 3, ring: "#9fd8ff", core
   floorLift: 1.7, floorLine: 1.4 }); // Close View's floor texture is lit and filtered: its glow `floorLift` brighter, its lines `floorLine` wider
 
 // MIRE WALK. Underground for `seconds` s; standing still does not run that clock, for up to `still` s in all (so at most
-// seconds + still); the Aegis pressed again surfaces her at once; `tiles` tiles moved in all surfaces her. She moves at `speed`
+// seconds + still); the Aegis pressed again surfaces her at once unless it can recast (below); `tiles` is the free distance the text
+// names (long.free). She moves at `speed`
 // tiles a second. `pass`: the blocked tile kinds she may pass under (ordinary walls: a dungeon's walls, the old overworld's rock;
 // every other blocked kind, a gate, seal, barrier, door, castle or tower wall, the Pentagon's walls, is never passed), and never
 // a tile of a building, structure or enclosure. Surfacing: the nearest tile she could walk to from where she went down (a full flood of
 // the floor, once, at the dive), on her own level, within `surface` tiles; with none, where she went down. `guardMs` ms of i-frames on
 // surfacing; the wake: a V every `wakeEvery` s, `wakeLife` s each, in a pool of `wakes`.
+// THE LONGER DIVE (Tim, 2026-12-30: "test the longer dive... see how the stamina increases with steps"; "your stamina investment
+// should pay off"): `tiles` is no longer a cap. Free: the first `long.free` tiles moved and the first `long.freeTime` s under.
+// Tiles: each further whole tile costs stamina as she crosses into it, from the flat ladder (mireStepCost) `long.step` (30, 45, 60,
+// 75) and `long.stepAfter` more for each tile past it (90, 105, ...). Time: every second under past `freeTime` costs `drainPerSec`
+// stamina, taken frame by frame, standing still too. When she cannot pay a tile or the frame's drain she surfaces where she stands
+// (the usual surface spot). The clock (`seconds`, and `still` once) still ends every dive whatever her stamina. The Aegis pressed below
+// recasts only when it has recovered or Essence Walk can pay for it (ESSENCE_WALK.costs.aegis): the recast restarts the `seconds`
+// clock (never the `still` hold, never the free time) and keeps the ladder where it stood (no new free tiles); otherwise the press
+// surfaces her. Surfacing ends the dive, and the next dive starts at rung 0. `maxUnder`: seconds under the ground in all, across
+// every recast and the stand-still hold; then she surfaces whatever recasts or stamina remain (so cooldown gear that makes recasts
+// free never keeps her under for good). A dive is never saved (release 1273). `drainCue`: a drain cue ("-20") each this many s.
 export const MIRE_WALK = Object.freeze({ seconds: 4, still: 2, tiles: 4, speed: 3.2, surface: 6, guardMs: 300, wakeEvery: .12, wakeLife: .7, wakes: 8,
+  long: Object.freeze({ free: 4, freeTime: 4, step: Object.freeze([30, 45, 60, 75]), stepAfter: 15, drainPerSec: 20, drainCue: 1, maxUnder: 12 }),
   pass: Object.freeze(["wall", "deepWall", "blocked", "ember", "glass", "ash", "crag", "moorStone", "rock", "stone", "boulder"]) });
+// The stamina the paid tile `rung` costs (0: the first tile past the free ones): 30, 45, 60, 75, 90, 105, ... (a flat ladder: Tim,
+// 2026-12-30, a bigger pool buys more tiles and time).
+export function mireStepCost(rung) {
+  const L = MIRE_WALK.long, k = Math.max(0, Math.floor(Number(rung) || 0)), n = L.step.length;
+  return k < n ? L.step[k] : L.step[n - 1] + (k - n + 1) * L.stepAfter;
+}
 
 // Mire Walk's look (presentation only, 2026-12-12 polish): the dive's puff and the surfacing's burst (`burst` s each, a pool of
 // `bursts`): a dust ring from `ring0` to `ring1` tiles and `clods` clods (`lowClods` on the low tier, none under reduced motion) thrown
 // `throw` tiles out and `hop` tiles high; the dive's puff is `dive` of the burst's size. Surfacing, the standard view's sprite rises
 // `rise` tiles out of the ground and fades in over `emerge` s, and diving it sinks the same way over `sink` s (Reduced Motion: the fade alone). The ridge's earth and the wake's colours.
+// The longer dive's cues (2026-12-30): each paid tile lifts its cost ("-15") off the ridge in stamina green, rising `costRise` tiles over
+// `costLife` s (a pool of `costs`; reduced motion: it fades in place); when she cannot pay, "SURFACING" in amber where she comes up.
+// The text is `costSize` of a tile tall (at least `costMin` px). Standard View only (Close View's floor texture cannot hold a word).
 export const MIRE_WALK_VIEW = Object.freeze({ sink: .14, emerge: .2, rise: .3, burst: .5, bursts: 3, ring0: .25, ring1: .95, clods: 7, lowClods: 4, throw: .85, hop: .45, dive: .7, squash: .6,
-  dust: "rgb(206,184,140)", earth: "rgb(70,52,32)", turned: "rgb(150,124,86)", clod: "rgb(150,124,86)", clodEdge: "rgb(52,38,22)", wake: "rgb(206,184,140)" });
+  dust: "rgb(206,184,140)", earth: "rgb(70,52,32)", turned: "rgb(150,124,86)", clod: "rgb(150,124,86)", clodEdge: "rgb(52,38,22)", wake: "rgb(206,184,140)",
+  costs: 3, costLife: .75, costRise: .55, costSize: .34, costMin: 11, costColor: "#a8d77a", shortColor: "#ffb35a", costEdge: "rgba(0,0,0,.85)", shortText: "SURFACING" });
 
 // AUGER LEAP. The second jump lasts as a fresh jump does (game.ts JUMP), from where she is in the air; its arc starts from her
 // height then (game.ts jumpLift `airJump`). The boots' spark-burst: `sparks` short arcs (`still` under reduced motion), `life` s.
@@ -85,7 +108,7 @@ export const REBOUND = Object.freeze({ bounces: 1 });
 
 // USURPER (the Hitchcrown). While it is set, felling a foe while it is staggered (hitchcrown.ts hitchStaggered: a poise break, a stun past a
 // flinch, a boss's broken poise) gives `seconds` s in which every blow she lands deals `damage` more (game.ts landHit) and she moves `speed`
-// faster (game.js?v=r1537-d323da700e80's walk), as a crown takes a new host. A fresh kill restarts it; it never stacks. Runtime only (game.usurperUntil).
+// faster (game.js?v=r1538-5658822c326e's walk), as a crown takes a new host. A fresh kill restarts it; it never stacks. Runtime only (game.usurperUntil).
 export const USURPER = Object.freeze({ seconds: 3, damage: .15, speed: .15 });
 
 // PAIRING (the Hinge Pair). While it is set, a blow that lands on a foe other than the last one she struck, within `window` s of that
@@ -105,7 +128,7 @@ export const TETHER = Object.freeze({ seconds: 3, share: .3, lines: 4, watch: 6,
 // What each passive says (the Echoes screen, the progression table's "What it does", the spider). Built from the numbers above.
 export const BEAST_PASSIVE_TEXT = Object.freeze({
   landCrab: `Every dodge or dash leaves up to ${ELECTROSHOCK.perDash} crackling discharge patches along its path for ${ELECTROSHOCK.life} s (${ELECTROSHOCK.max} at most). Each pulses lightning into the foes standing in it every ${ELECTROSHOCK.pulse} s, growing with Focus. A Soaked foe takes the Soaked bonus and is Shocked and Electrified, as by the Cloudfront's lightning.`,
-  mireCroc: `Casting the Aegis sends you under the ground instead (its cooldown as usual): untouchable and unseen for ${MIRE_WALK.seconds} s (standing still holds the clock, up to ${MIRE_WALK.still} s more), only a wake showing. Move up to ${MIRE_WALK.tiles} tiles, under ordinary walls but never past a gate, seal, barrier, deep water, lava or the void, and surface on the nearest ground you could have walked to. No attacks or casts below; press the Aegis again to surface early. Leave it out of your notches to parry with the Aegis.`,
+  mireCroc: `Casting the Aegis sends you under the ground instead (its cooldown as usual): untouchable and unseen for ${MIRE_WALK.seconds} s (standing still holds the clock, up to ${MIRE_WALK.still} s more), only a wake showing. The first ${MIRE_WALK.long.free} tiles and ${MIRE_WALK.long.freeTime} s are free; each tile past them costs stamina (${MIRE_WALK.long.step.join(", ")}, then ${MIRE_WALK.long.stepAfter} more a tile) and each second past them ${MIRE_WALK.long.drainPerSec}, standing still too, and when you cannot pay you surface. Pass under ordinary walls but never a gate, seal, barrier, deep water, lava or the void, and surface on the nearest ground you could have walked to. No attacks or casts below. Press the Aegis again: recovered, or paid through Essence Walk, it renews the ${MIRE_WALK.seconds} s (the tile costs carry on); otherwise you surface. At most ${MIRE_WALK.long.maxUnder} s under in all. Leave it out of your notches to parry with the Aegis.`,
   ironCroc: `With Aerial Step slotted on your bar, Jump again in the air for a second jump: it spends one Aerial Step charge (Aerial Step need not be cast). One a jump; with no charge left there is none until they refill.`,
   hitchcrown: `Fell a staggered foe and take its crown: for ${USURPER.seconds} s your blows deal ${Math.round(USURPER.damage * 100)}% more and you move ${Math.round(USURPER.speed * 100)}% faster. A fresh kill renews it.`,
   hingePair: `Strike two different foes within ${PAIRING.window} s of each other and the second blow deals ${Math.round(PAIRING.bonus * 100)}% more, as the Hinge Pair's masks wound only together.`,

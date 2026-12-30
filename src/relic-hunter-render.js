@@ -7,7 +7,7 @@
 // four-beat gait. When it senses something its eye (the antenna's tip, resting) brightens and a faint ring ticks out, stronger
 // as the target nears. Reduced Motion: no gait, no ring's tick, a steady eye. No allocation per frame beyond the draw record
 // itself (one reused object).
-import { RELIC_HUNTER } from "./relic-hunter.js?v=r1537-d323da700e80";
+import { RELIC_HUNTER } from "./relic-hunter.js?v=r1538-5658822c326e";
 
 const TAU = Math.PI * 2;
 export const RELIC_SPIDER_ART = Object.freeze({

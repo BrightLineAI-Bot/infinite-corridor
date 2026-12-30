@@ -29,11 +29,11 @@
 // when full), `pools.fields`, the arcs' drawing records (`pools.arcs`), the chain's pick list (`discharge.arcs` + 1). Nothing is
 // allocated a frame; every timer runs on the update's dt (a pause stops them). Runtime only, never saved: a reload starts every
 // foe's charge, field and arc afresh (as the gourd's live water is dropped). The drawing is gourd-static-view.ts.
-import { soaked, soakFoe, drySoak } from "./cloudfront.js?v=r1537-d323da700e80";
-import { relicStatusDuration } from "./relic-armor.js?v=r1537-d323da700e80";
-import { unharmablePerson } from "./townsfolk.js?v=r1537-d323da700e80";
-import { hypot2 } from "./close-view-mesh.js?v=r1537-d323da700e80"; // Math.hypot without its argument array (bit for bit)
-import { liftedRecord } from "./sky-hammer.js?v=r1537-d323da700e80"; // the arcs' Close View records (lifted as the Cloudfront's chain arcs)
+import { soaked, soakFoe, drySoak } from "./cloudfront.js?v=r1538-5658822c326e";
+import { relicStatusDuration } from "./relic-armor.js?v=r1538-5658822c326e";
+import { unharmablePerson } from "./townsfolk.js?v=r1538-5658822c326e";
+import { hypot2 } from "./close-view-mesh.js?v=r1538-5658822c326e"; // Math.hypot without its argument array (bit for bit)
+import { liftedRecord } from "./sky-hammer.js?v=r1538-5658822c326e"; // the arcs' Close View records (lifted as the Cloudfront's chain arcs)
 
 export const GOURD_STATIC = Object.freeze({
   id: "static", name: "Static Tide", conduitKey: "field:conduit", conduitId: "conduit",

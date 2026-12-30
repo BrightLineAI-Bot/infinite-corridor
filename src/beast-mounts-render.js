@@ -2,10 +2,10 @@
 // or riding frame on its back (MOUNT_BEASTS.saddle), and the Wayfarer drawn last, on top, so even the biggest never hides them.
 // The pack beasts reuse monster-render's cached sprites (one per mount id); the Stalker is drawn as its cat; each saddle is painted
 // once into a small cached canvas per style, size and facing.
-import { MOUNT_BEASTS, MOUNT_LOOK } from "./beast-mounts.js?v=r1537-d323da700e80";
-import { drawPackMonster } from "./monster-render.js?v=r1537-d323da700e80";
-import { drawStalker } from "./stalker-render.js?v=r1537-d323da700e80";
-import { drawForgeMount, drawForgeMountFront, forgeRiderCutY, forgeCardSeat, forgeStdBob, forgeStdSquash } from "./forge-mounts-render.js?v=r1537-d323da700e80"; // the Boss Forge's mounts (2026-12-29): their own art, their own seat
+import { MOUNT_BEASTS, MOUNT_LOOK } from "./beast-mounts.js?v=r1538-5658822c326e";
+import { drawPackMonster } from "./monster-render.js?v=r1538-5658822c326e";
+import { drawStalker } from "./stalker-render.js?v=r1538-5658822c326e";
+import { drawForgeMount, drawForgeMountFront, forgeRiderCutY, forgeCardSeat, forgeStdBob, forgeStdSquash } from "./forge-mounts-render.js?v=r1538-5658822c326e"; // the Boss Forge's mounts (2026-12-29): their own art, their own seat
 
 // One reused actor per frame (no per-frame allocation beyond it).
 const actor = { id: "", kind: "", packKind: "", x: 0, y: 0, scale: 1, facingX: 1, boss: false, hopLift: 0, stalkForm: "cat", stalkAct: { kind: "prowl", t: 0, total: 0 }, pack: null, mountView: true };

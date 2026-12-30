@@ -7,9 +7,9 @@
 // false image channel 2 (its own fade). Unseen it is drawn thin (`unseen`), but a reaching arm is solid; near Close View's camera (which
 // rides behind her, where it keeps) its body is not drawn, so it never fills the lens, and its arms still reach in from behind. Meshes are built once per tier and cached; a frame writes only the bones. No
 // allocation per frame.
-import { SIDELONG_VIEW } from "./sidelong.js?v=r1537-d323da700e80";
-import { createSidelongPose, sidelongPose, SIDELONG_FORM, SIDELONG_SEGS } from "./sidelong-rig.js?v=r1537-d323da700e80";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1537-d323da700e80";
+import { SIDELONG_VIEW } from "./sidelong.js?v=r1538-5658822c326e";
+import { createSidelongPose, sidelongPose, SIDELONG_FORM, SIDELONG_SEGS } from "./sidelong-rig.js?v=r1538-5658822c326e";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1538-5658822c326e";
 
 const hex = (s) => parseInt(s.slice(1), 16), FO = SIDELONG_FORM;
 // a shade lighter than the Standard View's (the scene's fog and light grey a dark body to nothing)

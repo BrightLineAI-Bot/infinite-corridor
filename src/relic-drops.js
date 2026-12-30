@@ -16,11 +16,11 @@
 //   unchanged, and a reload rolls the same kill the same way.
 // Save: save.relicDrops = { v, dropped } (additive at schema 14; ensureRelicDrops from freshSave and migrateSave). `dropped`
 // numbers the dropped pieces' ids; a later version is kept as it is and drops nothing here.
-import { rng } from './random.js?v=r1537-d323da700e80';
-import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1537-d323da700e80';
-import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.js?v=r1537-d323da700e80'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
-import { normalizeSockets } from './glyphs.js?v=r1537-d323da700e80';
-import { MOONBEAM_GIFT, AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1537-d323da700e80';
+import { rng } from './random.js?v=r1538-5658822c326e';
+import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1538-5658822c326e';
+import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.js?v=r1538-5658822c326e'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
+import { normalizeSockets } from './glyphs.js?v=r1538-5658822c326e';
+import { MOONBEAM_GIFT, AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1538-5658822c326e';
 
 const f = Object.freeze;
 // All the numbers. The reasoning (Tim's framing: "most drops are lower than my upgraded weapons; world bosses can drop near my

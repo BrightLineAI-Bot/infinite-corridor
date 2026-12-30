@@ -15,13 +15,13 @@
 // The two bodies share the bone hierarchy; each has its own bind fit (CLOAK_FIT, MORPH_FIT: the same names and parents with
 // each body's joint positions), and the pose switches fit with the form. The reflections and the worms keep their billboards
 // (close-view-beasts.ts). Nothing here changes timing, damage, reach or targeting.
-import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1537-d323da700e80";
-import { MORPH_FORM, morphClock, emitterAngle, emitterAt } from "./listener-morph.js?v=r1537-d323da700e80";
-import { MIRROR_FORM, mirrorClock } from "./listener-mirror.js?v=r1537-d323da700e80";
+import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1538-5658822c326e";
+import { MORPH_FORM, morphClock, emitterAngle, emitterAt } from "./listener-morph.js?v=r1538-5658822c326e";
+import { MIRROR_FORM, mirrorClock } from "./listener-mirror.js?v=r1538-5658822c326e";
 import {
   blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, writeSkin, solveTwoBone,
   createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1537-d323da700e80";
+} from "./close-view-beast-rig.js?v=r1538-5658822c326e";
 
 export const LISTENER_RIG = Object.freeze({
   closeViewScale: 1.25, // as every Close View beast (presentation only)

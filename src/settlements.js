@@ -2,11 +2,11 @@
 // The world is split into HAMLET.cell × HAMLET.cell blocks of sections; each block nominates one section, and most
 // nominated sections that have a flat, dry patch of ground grow a hamlet there. A section explored before release 109
 // keeps no hamlet (its atlas entry carries no hamletVersion), so existing journeys only find hamlets in new ground.
-import { hashSeed, rng, pick, byHash } from "./random.js?v=r1537-d323da700e80";
-import { LETHAL_KINDS, openSeaSection } from "./landscape.js?v=r1537-d323da700e80";
-import { frameFor, placeTurned, turnSection } from "./journey-start.js?v=r1537-d323da700e80";
-import { relayCoordinate } from "./relay-network.js?v=r1537-d323da700e80";
-import { MACHINE_HOMEWORLD, homeworldHamletKept } from "./machine-homeworld.js?v=r1537-d323da700e80";
+import { hashSeed, rng, pick, byHash } from "./random.js?v=r1538-5658822c326e";
+import { LETHAL_KINDS, openSeaSection } from "./landscape.js?v=r1538-5658822c326e";
+import { frameFor, placeTurned, turnSection } from "./journey-start.js?v=r1538-5658822c326e";
+import { relayCoordinate } from "./relay-network.js?v=r1538-5658822c326e";
+import { MACHINE_HOMEWORLD, homeworldHamletKept } from "./machine-homeworld.js?v=r1538-5658822c326e";
 
 // Version 1 (release 111) built plain huts; version 2 (release 112) builds from the world's own shelter families and
 // ruin-district styles. A section keeps the version its atlas entry was pinned to; placement and names are shared.

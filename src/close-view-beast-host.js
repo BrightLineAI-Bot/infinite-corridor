@@ -13,8 +13,8 @@
 // Polish (2026-12-26): light baked into the vertex colours (bakeTone), keeled pointed blades gold inside, the Threadwright's shears on
 // their own hinges (open on the wind-up, shut on the cut), the Totem's hands planting and shoving, the Strider's clappers flung across.
 // Meshes are built once per kind and tier and cached (bounded); a frame writes only the bones. No allocation per frame.
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1537-d323da700e80";
-import { SKY_HOST_KINDS } from "./sky-angels.js?v=r1537-d323da700e80";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1538-5658822c326e";
+import { SKY_HOST_KINDS } from "./sky-angels.js?v=r1538-5658822c326e";
 
 const TAU = Math.PI * 2;
 // Emissive channels: 1 the eyes and lenses, 2 fire, white cores and the light in a bell's mouth, 3 glow cards and threads (dithered through), 4 the Orrery's square.

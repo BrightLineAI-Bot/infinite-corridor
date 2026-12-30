@@ -17,8 +17,8 @@
 // e.sdlMove; the rework's e.sdlExposed (0..1 its body lying open), e.sdlExKind (1 Overreach: sprawled after its hands; 2 the Stoop: its
 // head in the mud), e.sdlStoop (0..1 the Stoop's wind-up: it steps in and rears), e.sdlStoopX / e.sdlStoopY (where its head comes down),
 // e.sdlFaceA / e.sdlFakeFaceA (which way each image faces, world angles). sidelong-rig.ts turns these into joints for both views.
-import { hashSeed } from "./random.js?v=r1537-d323da700e80";
-import { SIDELONG, SIDELONG_ATTACKS, SIDELONG_CAPS, SIDELONG_WEIGHTS, SIDELONG_CHOSEN, SIDELONG_ARM, SIDELONG_VIEW, isSidelong } from "./sidelong.js?v=r1537-d323da700e80";
+import { hashSeed } from "./random.js?v=r1538-5658822c326e";
+import { SIDELONG, SIDELONG_ATTACKS, SIDELONG_CAPS, SIDELONG_WEIGHTS, SIDELONG_CHOSEN, SIDELONG_ARM, SIDELONG_VIEW, isSidelong } from "./sidelong.js?v=r1538-5658822c326e";
 
 const TAU = Math.PI * 2, U = SIDELONG, A_ = (id) => SIDELONG_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -119,7 +119,7 @@ export function sidelongFakeBurst(e, say = null) {
 export const sidelongFakeOn = (e) => !!e?.sdlRun?.fake?.on;
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1537-d323da700e80's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1538-5658822c326e's fleeStep carries it home).
 export function sidelongFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = sidelongPools(e), r = sidelongRunOf(e), p = w.player, W = Number(w.width) || 32, H = Number(w.height) || W; Fx.clock += dt;
@@ -158,7 +158,7 @@ export function sidelongFrame(e, s, w) {
   else if (seen && r.rest <= 0) { if (r.stag <= 0) r.seenT += dt; if (r.seenT >= U.caught.window) startShriek(e, r, w); }
   else if (!seen) { r.seenT = Math.max(0, r.seenT - U.caught.decay * dt); if (r.seenT <= 0) r.hit = false; }
   if (r.flee) tickFlee(e, r, w, p, dt, look, W, H);
-  // the damage gate: caught three times over, unseen a fifth, in flight nothing (hit-cast-passives.ts vulnScale and game.js?v=r1537-d323da700e80's melee path)
+  // the damage gate: caught three times over, unseen a fifth, in flight nothing (hit-cast-passives.ts vulnScale and game.js?v=r1538-5658822c326e's melee path)
   e.foldTaken = r.flee ? U.taken.fleeing : seen ? (r.rest > 0 && !committed ? 1 : U.taken.caught) : r.ex.left > 0 ? U.taken.exposed : U.taken.unseen;
   e.untargetable = r.flee === 2; e.sdlSeen = seen; e.sdlCaught = clamp(r.seenT / U.caught.window, 0, 1); e.sdlStag = r.stag; e.sdlHolding = r.hold.on;
   // the glide: unseen, round her to the band behind (not while it reels, flies, holds her or is mid-move); seen, it freezes

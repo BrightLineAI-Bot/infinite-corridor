@@ -17,8 +17,8 @@
 // e.swSpin (the ring's turn), e.swHailA (the hailstones' orbit angle), e.swBroken (a bit a broken hailstone), e.swOut (a bit a hailstone
 // thrown), e.swClose (0..1 The Eye Closes), e.swShearA with e.swShearK (0..1 the lurch's wind-up and drive), e.swStun (s the heart
 // reels), e.swSoak (s her Soak lasts), e.swStorm (she stands in the storm), e.swPX / e.swPY (her place, so the art thins the cloud over her), e.swMove.
-import { hashSeed } from "./random.js?v=r1537-d323da700e80";
-import { STORMWHEEL, STORMWHEEL_ATTACKS, STORMWHEEL_CAPS, STORMWHEEL_WEIGHTS, STORMWHEEL_CHOSEN, isStormwheel } from "./stormwheel.js?v=r1537-d323da700e80";
+import { hashSeed } from "./random.js?v=r1538-5658822c326e";
+import { STORMWHEEL, STORMWHEEL_ATTACKS, STORMWHEEL_CAPS, STORMWHEEL_WEIGHTS, STORMWHEEL_CHOSEN, isStormwheel } from "./stormwheel.js?v=r1538-5658822c326e";
 
 const TAU = Math.PI * 2, U = STORMWHEEL, A_ = (id) => STORMWHEEL_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -99,7 +99,7 @@ export function stormwheelStoneStruck(e, i, say = null) {
 }
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1537-d323da700e80's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1538-5658822c326e's fleeStep carries it home).
 export function stormwheelFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = stormwheelPools(e), r = stormwheelRunOf(e); Fx.clock += dt;

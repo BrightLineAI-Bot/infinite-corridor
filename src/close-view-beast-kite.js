@@ -11,8 +11,8 @@
 // threads, the web patches, her web and the Tether Echo's lines stand up as cards (drawKiteCloseFx); its marks are on the floor the
 // standard view's ground pass paints. It reads only the pose contract: nothing here changes timing, damage, reach or targeting.
 // Reduced motion: no sway, no tumble, no flicker, the legs' thrash held small.
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, kick, span, aimWorld } from "./close-view-beast-rig.js?v=r1537-d323da700e80";
-import { KITE_KIND, kiteHeading, kiteTetherPoints, KITE } from "./kitefather.js?v=r1537-d323da700e80";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, kick, span, aimWorld } from "./close-view-beast-rig.js?v=r1538-5658822c326e";
+import { KITE_KIND, kiteHeading, kiteTetherPoints, KITE } from "./kitefather.js?v=r1538-5658822c326e";
 
 const f = Object.freeze;
 export const KITE_CV = f({

@@ -20,9 +20,9 @@
 //   cloth `wraps` round each wrist (arm x from `x0` to `x1`) and ankle (y from `y0` to `y1`), wound in `turns`; the toes; and
 //   `spine.groove`: the hollow either side of the spine (kept at any distance, so her back reads from the camera behind her);
 //   three pale `scars` ([x, y, z side, angle, length], one on a forearm, one over the ribs, one across a shoulder blade).
-import { relicArmorGlsl } from './relic-armor-looks.js?v=r1537-d323da700e80'; // the relic armour's body looks (u_body 7..16)
-import { bossSkinGlsl } from './boss-skin-looks.js?v=r1537-d323da700e80'; // the boss armour skins' body looks (u_body 18..20, 2026-12-27)
-import { forgeSkinGlsl } from './forge-skin-looks.js?v=r1537-d323da700e80'; // the Boss Forge's armour skins (u_body 21..26, 2026-12-29: palette and accent)
+import { relicArmorGlsl } from './relic-armor-looks.js?v=r1538-5658822c326e'; // the relic armour's body looks (u_body 7..16)
+import { bossSkinGlsl } from './boss-skin-looks.js?v=r1538-5658822c326e'; // the boss armour skins' body looks (u_body 18..20, 2026-12-27)
+import { forgeSkinGlsl } from './forge-skin-looks.js?v=r1538-5658822c326e'; // the Boss Forge's armour skins (u_body 21..26, 2026-12-29: palette and accent)
 export const HERO_ASCETIC_SKIN = Object.freeze({
   far: Object.freeze([.006, .018]),
   wrap: Object.freeze({ top: 1.17, base: .955, rise: .12, r0: .1, r1: .3, back: .045, x: .38, folds: 24, slant: 8, edge: .016,

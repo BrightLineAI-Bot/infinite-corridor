@@ -1,5 +1,5 @@
-import { Game } from "./game.js?v=r1537-d323da700e80";
-import { freshSave } from "./types.js?v=r1537-d323da700e80";
+import { Game } from "./game.js?v=r1538-5658822c326e";
+import { freshSave } from "./types.js?v=r1538-5658822c326e";
 
 export const PROVING_GROUND_SEED = "CINDER-VERGE-47";
 
