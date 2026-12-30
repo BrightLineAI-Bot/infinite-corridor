@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: The Charnel Censer: a once-a-world thurible on a chain (Focus + Vigor), found at the Sexton's Lychgate. Its whirl, backwhirl and drop lay Incense, and the drop sows Grave Marks that claw up into corpse heaps; hold to whirl it round you in the Orbit Spin (a ring standing, a cone walking); three landed hits arm a charge: Charnel Burst bursts your heaps, Ossein Lances cracks them into homing bone spears, and the Requiem Slam raises husks, detonates every heap and opens Requiem. Kills leave heaps and bosses shed husks; dodge through a heap to kick it homing into the boss, and kicked heaps merge into a Grave Bomb. The censer swings on a live chain with its own animations in both views.
 - Release 1540: The Blood Bus: rarely, on new ground, a yellow school bus marked BLOOD in blood red drives through the sections. It drives over water, inches over mountains like an inchworm on centipede legs, and flies chasms on insect wings. It runs down anyone in its path, rains blood and empowers the ordinary creatures it passes, and shows on the Atlas as a red haze. Its blood gems quench into spheres or, 75 of them, become the Bloodstorm: a small blood rain that follows you, nicks nearby foes, lets the Trephining Blade burn with blood, and turns your dodge and footsteps to blood.
 - Release 1539, Mage Master with Drift Field:
   - **Following:** your black mages now hold their places around you and glide with you while walking and dodging. They pop in only from more than 6 tiles away.
