@@ -132,7 +132,7 @@ test('Close View preserves the posed Triceratops composite and falls back withou
   h.gl.fault='draw';frame(h,g);
   assert.equal(closeViewShowing(g),false);assert.equal(g.player.facing,playerFacing);
   assert.ok(h.log.some(q=>q[0]==='screen'&&q[1]==='rotate'&&Math.abs(Math.abs(q[2])-pose.pitch)<1e-9));
-  h.gl.fault='';g.dismount();frame(h,g);
+  h.gl.fault='';g.dismount();g.lastUpdateNow+=1000;frame(h,g); // past the dismount animation (beast-mounts.ts MOUNT_ANIM: the composite stays on the card while she climbs down)
   assert.equal(closeViewShowing(g),true);
   assert.ok(closeViewRenderDiagnostics().nativeActors>0,'unmounted hero returns to ordinary native admission');
 }));

@@ -32,7 +32,11 @@ import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIAN
 import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.ts'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
 import { forgeMountKind, forgeMountFrame } from './forge-mounts-view.ts'; import { FORGE_POSE, FORGE_POSE_S, FORGE_MOUNTS } from './forge-mounts.ts';
 // The Close View hero's seated hip height on a forged mount (FORGE_MOUNTS rider.hip x 0; 0: not riding one). Pure.
-const forgeHeroHip = (g) => { const r = g.mountRide?.(); return Number(FORGE_MOUNTS[r?.beast]?.rider?.hip) || 0; };
+// Mount polish (beast-mounts.ts MOUNT_ANIM): stepping in or out of a forged mount, her hips go from standing to down in it (the anim's `rider`).
+const FORGE_ANIM_OUT = { mount: null, kind: '', k: 1, pose: {} }; // its own result: never shares the renderer's (beast-mounts.ts mountAnimNow)
+const forgeAnim = (g, now) => { const a = mountAnimNow(g, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), FORGE_ANIM_OUT); return a && FORGE_MOUNTS[a.mount.beast] ? a : null; };
+const forgeRideShown = (g, now) => g.mountRide?.() || (forgeAnim(g, now)?.kind === 'down' ? FORGE_ANIM_OUT.mount : null);
+const forgeHeroHip = (g, now = g.lastUpdateNow || 0) => { const r = forgeRideShown(g, now), hip = Number(FORGE_MOUNTS[r?.beast]?.rider?.hip) || 0, a = hip > 0 ? forgeAnim(g, now) : null; return a ? (a.pose.rider >= .5 ? hip * Math.min(1, a.pose.rider) : 0) : hip; };
 const FORGE_FRAME = { beast: '', x: 0, y: 0, dt: 0, move: '', t: 0, dur: 0, ax: 1, ay: 0, air: -1, fly: false, lift: false, reduce: false, size: 1, facing: 0 }; // forge-mounts-view.ts forgeMountFrame's input, reused // the Boss Forge's mounts (2026-12-29): their models under the rider's card
 import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.ts'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
 import { shieldOut } from './storm-winder.ts'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
@@ -46,7 +50,7 @@ import { dronePos, phaseShielded } from "./affixes.ts";
 import { PENTAGON_BACKDROPS } from "./pentagon-halls.ts";
 import { standardProjectile, standardProjectileColor, triceratopsHornVertices, TRICERATOPS_HORN_TRAIL } from "./combat-visuals.ts";
 const HORN_TRAIL_COLOR = 0xfff7dc, HORN_FLASH_COLOR = 0xfffbe8; // the horn shot's trail and muzzle flash (distinct from its body colour)
-import { TRICERATOPS_COMPOSITE, TRICERATOPS_CLOSE_VIEW, MOUNT_BEASTS, TRICERATOPS_DRILL_POSE, triceratopsHornPose, triceratopsDrillPose, triceratopsWhirlAngle } from "./beast-mounts.ts";
+import { TRICERATOPS_COMPOSITE, TRICERATOPS_CLOSE_VIEW, MOUNT_BEASTS, TRICERATOPS_DRILL_POSE, triceratopsHornPose, triceratopsDrillPose, triceratopsWhirlAngle, mountAnimNow } from "./beast-mounts.ts";
 import { CARBINE, CONTINUOUS_ASSAULT, CLONE_CARBINE, KILL_SHOT, carbineCharged, carbineFill, shotFade } from "./tool-forms.ts"; // the Carbine's beam and charge glow; Continuous Assault's sky lasers
 import { ATTACK_MODULES, BOSS_PACE } from "./monster-pack.ts";
 import { behaviourProfile } from "./enemy-behaviour.ts"; // a heavy blow's real recovery (creature motion, 2026-11-15)
@@ -4843,10 +4847,11 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
 // turn about its middle, kept above its support) and the leap's lift. The lowest quality setting keeps the whole card.
 const RIDDEN = { track: null, mount: '', actor: { id: '', kind: 'triceratops', mountView: true, mountDrill: false, triceratopsDisposition: 'good', hp: 1, mountHornPose: null, pack: null, facingX: 1 },
   env: { x: 0, y: 0, z: 0, scale: 1, now: 0, reduce: false, tier: 'full', target: null, dead: false, yaw: NaN, air: 0, horn: null, drill: null }, drill: { angle: 0, pivot: 1 }, yaw: NaN, x: NaN, y: NaN, pitch: null, seatX: 0, seatY: 0 };
+const RIDDEN_ANIM = { mount: null, kind: '', k: 1, pose: {} }; // its own mountAnimNow result
 const RIDDEN_FACING_YAW = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
 function admitRiddenTriceratops(g, Q, now, reduce, tier) {
   MODEL_STATE.beasts.ridden = false; RIDDEN.pitch = null; RIDDEN.seatX = RIDDEN.seatY = 0;
-  const ride = g.mountRide?.(), d = capturedPlayer;
+  const anim = mountAnimNow(g, now, reduce, RIDDEN_ANIM), ride = g.mountRide?.() || (anim?.kind === 'down' ? anim.mount : null), d = capturedPlayer; // getting down, the body stays under her (and fades as it goes back to the stable)
   if (!TRICERATOPS_CLOSE_VIEW.riddenBody || tier === 'low' || ride?.beast !== 'triceratops' || !d?.mountComposite) { RIDDEN.track = null; return; }
   const p = g.player, a = RIDDEN.actor, E = RIDDEN.env, mesh = triceratopsMesh(tier, Object.assign(a, { triceratopsDisposition: ride.variant === 'silly' ? 'silly' : 'good' }));
   if (!prepareCloseViewBeastMesh(mesh)) { RIDDEN.track = null; return; }
@@ -4865,6 +4870,7 @@ function admitRiddenTriceratops(g, Q, now, reduce, tier) {
   E.x = x; E.y = y; E.air = Math.max(0, Number(d.jumpLift) || 0); E.z = surfaceZ(g.map, x, y - .07) + Math.max(0, Number(d.lift) || 0) + E.air; E.scale = Number(MOUNT_BEASTS.triceratops.scale) || 1;
   E.now = now; E.reduce = reduce; E.tier = tier; E.yaw = RIDDEN.yaw; E.horn = horn; E.drill = drill ? RIDDEN.drill : null; E.target = null; E.dead = false;
   const frame = sampleTriceratops(RIDDEN.track, a, E); if (!frame) return;
+  if (anim) frame.alpha = (Number(frame.alpha) || 1) * anim.pose.alpha; // the mount animation: it fades in as it comes under her, out as it goes back to the stable
   const B = MODEL_STATE.beasts; B.items[B.count++] = frame; B.ridden = true; RIDDEN.pitch = frame.neckPitch;
   // the rider's card stands over the saddle, just behind the shoulders (TRICERATOPS_RIG.seatF along the body's heading as drawn)
   const seat = TRICERATOPS_RIG.seatF * E.scale; RIDDEN.seatX = Math.cos(frame.yaw) * seat; RIDDEN.seatY = Math.sin(frame.yaw) * seat;
@@ -5419,9 +5425,9 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         const q0 = offset; offset = writeCloseViewModel(state.vertices, offset, q); markSil(q0, offset); } } }
   // The Boss Forge's mounts (forge-mounts-view.ts): the ridden Hodback or Little Keel under the rider's card (outside the actor cap, as
   // the Strider Rig), at her feet, heading the way she goes (else her facing); its card then keeps only the rider (MOUNT_DRAW.skipForged).
-  { const ride = g.mountRide?.(), k = state.forgeMount, kind = ride ? forgeMountKind(ride.beast, Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low') : ''; k.drawn = false; MOUNT_DRAW.forgeBob = 0;
+  { const ride = forgeRideShown(g, now), fa = forgeAnim(g, now), k = state.forgeMount, kind = ride ? forgeMountKind(ride.beast, Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low') : ''; k.drawn = false; MOUNT_DRAW.forgeBob = 0;
     if (kind) { const x = player.x + .5, y = player.y + .82, F = FORGE_FRAME, clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, j = g.jumpUntil > clock && g.jumpUntil > g.jumpStart ? (clock - g.jumpStart) / (g.jumpUntil - g.jumpStart) : -1;
-      k.kind = kind; k.reduceMotion = reduce; k.alpha = 1; k.scale = Number(FORGE_MOUNTS[ride.beast]?.size) || 1;
+      k.kind = kind; k.reduceMotion = reduce; k.alpha = fa ? fa.pose.alpha : 1; k.scale = Number(FORGE_MOUNTS[ride.beast]?.size) || 1; // (fading in as it comes under her, out as it goes back to the stable)
       F.beast = ride.beast; F.x = x; F.y = y; F.dt = Number.isFinite(k.at) ? (now - k.at) / 1000 : 0; k.at = now; F.move = FORGE_POSE.move; F.t = FORGE_POSE.t; F.dur = FORGE_POSE_S[FORGE_POSE.move] || 0;
       F.ax = FORGE_POSE.ax; F.ay = FORGE_POSE.ay; F.air = j; F.fly = j >= 0 || !!g.fall; F.lift = !!g.droneLift?.keel; F.reduce = reduce; F.size = k.scale; F.facing = RIDDEN_FACING_YAW[player.facing] ?? 0;
       const bob = forgeMountFrame(k, state.forgeFx, F); // the gait, the idle breath, a turn's lean, each move's pose and effect, the Hodback's wings (forge-mounts-view.ts)
