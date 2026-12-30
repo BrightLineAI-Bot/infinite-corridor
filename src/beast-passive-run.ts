@@ -118,7 +118,7 @@ export function mireWalkDive(game, now) {
   const R = beastRun(game), p = game.player, m = game.map, w = mapWidth(m, game.area);
   const level = MIRE_GROUND.elev(m, w, p.x, p.y);
   flood(m, w, p.x, p.y);
-  R.dive = { ox: p.x, oy: p.y, level, left: MIRE_WALK.seconds, still: MIRE_WALK.still, moved: 0, rung: 0, recasts: 0, area: game.area, areaId: game.areaId?.() ?? "", at: R.clock }; // rung: the paid tiles so far (the next costs mireStepCost(rung))
+  R.dive = { ox: p.x, oy: p.y, level, left: MIRE_WALK.seconds, still: MIRE_WALK.still, moved: 0, rung: 0, recasts: 0, under: 0, area: game.area, areaId: game.areaId?.() ?? "", at: R.clock }; // rung: the paid tiles so far (the next costs mireStepCost(rung))
   R.wakeT = 0; addBurst(R, p.x, p.y, true);
   p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 120);
   game.targetId = null;
@@ -186,6 +186,7 @@ function tickDive(game, R, dt, now, x, y) {
   if (!m?.tiles || D.area !== game.area) { R.dive = null; return; }
   const w = mapWidth(m, game.area), h = Math.floor(m.tiles.length / w), mag = hypot2(x, y);
   p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 120);
+  D.under = (D.under || 0) + dt; if (D.under >= L.maxUnder - 1e-9) { surfaceMire(game, now); return; } // the whole dive's cap, recasts and the stand-still hold included
   if (mag > .15) {
     const k = Math.min(1, mag), step = M.speed * dt * k, dx = x / mag * step, dy = y / mag * step;
     const bx = p.x, by = p.y;
@@ -299,21 +300,16 @@ export function tickBeastPassives(game, dt, now, x = 0, y = 0) {
 export function beastPassivesLeave(game, quiet = true) { const R = game?.beastPass; if (!R) return; if (R.dive) surfaceMire(game, game.lastUpdateNow || 0, quiet); for (const q of R.patches) q.on = false; for (const q of R.wakes) q.on = false; if (R.bursts) for (const q of R.bursts) q.on = false; if (R.costs) for (const q of R.costs) q.on = false; if (R.leapRing) R.leapRing.on = false; R.trail.on = false; }
 
 // ---------------------------------------------------------------- exact resume (save.session.playerRuntime.beastPassives)
-// { v: 1, area, areaId, airJumped, patches: [{ x, y, life, pulse }], dive? }. The save's own place for her under the ground is still
-// where she would surface (game.ts exportSnapshot writes mireSurfaceSpot), so a build that does not read `dive`, or a `dive` that no
-// longer holds, wakes her on open ground, never inside a wall. `dive` (additive, 2026-12-30, the longer dive): { x, y, ox, oy, left,
-// still, moved, rung, recasts }: where she is below, where she went down, the clocks, the distance, the ladder's rung. It is taken
-// back only with Mire Walk still set, in the same area, and where she is below is still ground she may be under (the reach flooded
-// again from where she went down); then she resumes under the ground there, on the same rung. A `dive` with no `rung` (written
-// before the ladder) starts at rung 0.
+// { v: 1, area, areaId, airJumped, patches: [{ x, y, life, pulse }] }. A dive is never saved: the save holds where she would surface
+// (game.ts exportSnapshot writes mireSurfaceSpot as her place), so a reload can never leave her inside a wall. The longer dive's
+// ladder lives on the dive, so a reload (a surfacing) starts the next dive at rung 0; the Aegis cooldown is saved as ever.
 export const BEAST_RUN_RECORD = 1;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 export function savedBeastPassives(game) {
   const R = game?.beastPass; if (!R) return null;
   const patches = []; for (const q of R.patches) if (q.on && q.life > 0) patches.push({ x: r3(q.x), y: r3(q.y), life: r3(q.life), pulse: r3(Math.max(0, q.pulse)) });
-  const D = R.dive, dive = D && D.area === game.area ? { x: r3(game.player.x), y: r3(game.player.y), ox: r3(D.ox), oy: r3(D.oy), left: r3(D.left), still: r3(D.still), moved: r3(D.moved), rung: D.rung || 0, recasts: D.recasts || 0 } : null;
-  if (!patches.length && !R.airJumped && !dive) return null;
-  return { v: BEAST_RUN_RECORD, area: game.area, areaId: String(game.areaId?.() ?? ""), airJumped: R.airJumped === true, patches, ...(dive ? { dive } : {}) };
+  if (!patches.length && !R.airJumped) return null;
+  return { v: BEAST_RUN_RECORD, area: game.area, areaId: String(game.areaId?.() ?? ""), airJumped: R.airJumped === true, patches };
 }
 const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
 export function restoreBeastPassives(game, rec) {
@@ -323,23 +319,6 @@ export function restoreBeastPassives(game, rec) {
   const list = Array.isArray(rec.patches) ? rec.patches : [];
   for (let i = 0; i < list.length && i < R.patches.length; i++) { const s = list[i], q = R.patches[i]; if (!s || typeof s !== "object") continue; const x = Number(s.x), y = Number(s.y); if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     q.on = true; q.x = x; q.y = y; q.life = num(s.life, 0, ELECTROSHOCK.life * RELIC_STATUS_STRETCH_MAX); q.max = Math.max(ELECTROSHOCK.life, q.life); q.pulse = num(s.pulse, 0, ELECTROSHOCK.pulse); if (!(q.life > 0)) q.on = false; }
-  restoreDive(game, R, rec.dive);
-  return true;
-}
-
-// A saved dive (savedBeastPassives `dive`): she goes back under where she was, or (any doubt) stays where the save put her, on open ground.
-function restoreDive(game, R, d) {
-  if (!d || typeof d !== "object" || !passiveOn(game.save, "mireCroc") || !(game.player?.hp > 0)) return false;
-  const m = game.map; if (!m?.tiles || (game.area !== "overworld" && game.area !== "dungeon")) return false;
-  const x = Number(d.x), y = Number(d.y), ox = Number(d.ox), oy = Number(d.oy), left = Number(d.left);
-  if (![x, y, ox, oy, left].every(Number.isFinite) || !(left > 0)) return false;
-  const w = mapWidth(m, game.area), h = Math.floor(m.tiles.length / w), G = MIRE_GROUND;
-  if (!G.open || !G.open(m, w, ox, oy) || G.hazard(m, w, ox, oy)) return false; // where she went down must still be ground
-  const level = G.elev(m, w, ox, oy); flood(m, w, ox, oy);
-  if (!underOk(game, m, w, h, Math.floor(x + .5), Math.floor(y + .75), level) || G.hazard(m, w, x, y)) return false;
-  const p = game.player; p.x = x; p.y = y;
-  R.dive = { ox, oy, level, left: Math.min(MIRE_WALK.seconds, left), still: num(d.still, 0, MIRE_WALK.still), moved: num(d.moved, 0, 1e6), rung: Math.floor(num(d.rung, 0, MIRE_WALK.long.maxRung)), recasts: Math.floor(num(d.recasts, 0, 1e6)), area: game.area, areaId: game.areaId?.() ?? "", at: null };
-  R.wakeT = 0; game.targetId = null; game.sync?.();
   return true;
 }
 
