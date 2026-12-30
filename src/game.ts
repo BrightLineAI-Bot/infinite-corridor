@@ -1,3 +1,4 @@
+import { voidWormRider } from "./void-worms.ts"; // the Ink Wastes' older creatures' ink casts (Tim, 2026-12-30)
 import { playerDroneVisualAnchor, projectileLaunchMetadata, actorPresentation, PLAYER_DRONE_VISUAL } from './actor-presentation.ts';
 import { playerFormPresentation } from './close-view-player-presentation.ts'; // Close View occlusion: the drawn height of the robot, the suit or the Ember Form
 import { canopyGateDestination } from './trees.ts';
@@ -334,7 +335,7 @@ import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
 import { forestrokeBypass } from "./brawler-spells.ts"; // Forestroke's cooldown-bypass states (2026-12-26)
 import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource, pactOfferTick, pactOfferHit, pactReaches } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
@@ -10376,7 +10377,7 @@ export class Game {
       },
       spawnIllusion(owner, x, y, index) {
         const c = createCombatant(owner.kind, x, y, false, []);
-        Object.assign(c, { id: `${owner.id}:illusion:${Math.round(now)}:${index}`, illusion: true, noRewards: true, summonedBy: owner.id, bornAt: now, hp: 1, maxHp: 1, aggro: true, scale: owner.scale, bodyRadius: owner.bodyRadius, packAttacks: (owner.packAttacks || []).filter((a) => !['mirrorClones', 'mirrorSwap'].includes(a)), packBossAttacks: [] });
+        Object.assign(c, { id: `${owner.id}:illusion:${Math.round(now)}:${index}`, illusion: true, noRewards: true, summonedBy: owner.id, bornAt: now, hp: 1, maxHp: 1, aggro: true, ...(owner.farInk ? { farInk: true } : {}) /* void-worms.ts: an inky maker's copies are ink too, and only bite */, scale: owner.scale, bodyRadius: owner.bodyRadius, packAttacks: (owner.packAttacks || []).filter((a) => !['mirrorClones', 'mirrorSwap'].includes(a)), packBossAttacks: [] });
         ensureAI(c); game.enemies.push(c); return c;
       },
     };
@@ -12393,7 +12394,8 @@ export class Game {
       keelLandHit(this, e, actual, now); /* Lodestone, the Lodestar Keel's Echo: every 5th hit pulls the foes round the one struck (lodestar-keel-hooks.ts) */
       skyWhaleLandHit(this, e, actual, now, src); /* Payload Bay, Thunderbelly's Echo: weapon and tool hits launch the loaded rockets and hurry the spells (sky-whale-echo.ts) */ }
     finally { if (rf) this._reflecting = false; }
-    if (this.pactArmed && pactWeaponSource(src)) this.pactStrike(e, now); } // Heavenly Pact: the paid swing's strike lands with its first blow
+    if (this.pactArmed && pactWeaponSource(src)) this.pactStrike(e, now);
+    if (this.pactOffer && pactWeaponSource(src)) pactOfferHit(this, e, now); } // Heavenly Pact: the paid swing's strike lands with its first blow; Burnt Offering: a released bank with the release's
   // hit-cast-passives.ts hooks: a foe's damage multiple now (Tempo), a new charged release's id (Rapid Reload), a spell cast.
   vulnScale(e, now = this.lastUpdateNow || 0) { return vulnScale(e, now); }
   chargedRelease(cost = 0) { return chargedRelease(this, cost); }
@@ -12864,7 +12866,7 @@ export class Game {
     if (!echo) gnomonSwing(this, now); // the Gnomon: a swing in reach of its sun or an hour stone strikes it (gnomon-hooks.ts)
     if (!echo) sidelongSwing(this, now); // the Sidelong: a swing in reach of an arm lying out strikes it; in reach of its false image, bursts it (sidelong-hooks.ts)
     if (!echo && !this.greatbowEquipped() && !this.moonbeamEquipped()) unfolderBounce(this, now); // the Unfolder shut: a melee blow rings off it and staggers her (unfolder-hooks.ts)
-    if (echo || this._shadowArrive || !this.pactOn(now)) return this.primaryAttackCore(now, _direction, echo);
+    if (echo || this._shadowArrive || !this.pactOn(now) || !pactReaches(weaponKey(this.save.equipment.primary))) return this.primaryAttackCore(now, _direction, echo); // HEAVENLY_PACT.exempt: the Headdress presses as without the Pact
     if (!this.pactAfford(now)) return [];
     if (this.fistsEquipped()) return this.primaryAttackCore(now, _direction, echo); // the Iron Fists pay as a punch or its charge begins (fistPress), so a press held over by the gate is paid once, when it is thrown
     this.releasePendingToolUse(now); this.releasePendingMeleeContact(now); // as the swing itself does first, so their changes are not read as the press's
@@ -13438,6 +13440,7 @@ export class Game {
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual);
     if (actual > 0 && proc) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x: context.x ?? e.x + .5, y: context.y ?? e.y + .45 } }); this.landHit(e, actual, now, (this._bladeSrc ||= { melee: true, glyphHost: "melee", rr: 0 })); }
+    if (actual > 0 && this.pactOffer) pactOfferHit(this, e, now); // Burnt Offering (brawler-spells.ts): a released bank lands with the blade's blow
     return actual;
   }
   injectorOn() { return isInjector(this.save.equipment?.secondary); }
@@ -13516,6 +13519,7 @@ export class Game {
     this.astralPlayerHit(e, actual);
     if (actual > 0 && proc) { glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x: context.x ?? e.x + .5, y: context.y ?? e.y + .45 } });
       const src = (this._compassSrc ||= { melee: true, compass: true, glyphHost: "melee", rr: 0 }); this.landHit(e, actual, now, src); }
+    if (actual > 0 && this.pactOffer) pactOfferHit(this, e, now); // Burnt Offering (brawler-spells.ts): a released bank lands with the Compass's blow
     return actual;
   }
   // The drawn presentation: "charge" while a hold gathers, then "tap-a" / "tap-b" (the figure-eight's two backhands), "volley", "spire", "full".
@@ -16343,6 +16347,7 @@ export class Game {
     if (this.gourd || this.gourdEquipped()) { gourdState(this); tickGourd(this, dt, now, input); } // the Bender's Gourd: its fists, ward, tiers, vortex, clap and Slipstream (benders-gourd.ts)
     if (this.quandrix) tickQuandrix(this, dt, now, !!input.held?.((this.quandrix.hold.on ? this.quandrix.hold.action : this.quandrix.press.action) || "attack")); // the Quandrix Staff: its hands, the Mage's Hand fist and the awakened slam
     if (this.weaponArts) tickWeaponArts(this, dt, now, !!input.held?.(this.weaponArts.fist.on ? this.weaponArts.fist.action : "attack")); // weapon-arts.ts: arming, the charge, and what each art leaves in play
+    if (this.pactOffer || this.pactOn(now)) pactOfferTick(this, dt, now); // Burnt Offering (brawler-spells.ts HEAVENLY_PACT.offering): the Pact pays and banks while an armed hold charges
     if (this.twinArms || this.save.twinArms?.weapon) tickTwinArms(this, dt, now); // twin-arms.ts: Two Infinities' second weapon, its clock and its moves in play
     if (this.awakenedArts) tickAwakenedArts(this, dt, now); // awakened-arts.ts: fissures, blades, lances, runes, the axe kick and the seal's pulse
     if (this.pyromancer) tickPyromancer(this, dt, now); // pyromancer.ts: the burning swathes, their burn and the fire clones
@@ -16627,7 +16632,7 @@ export class Game {
     if(terrainHazard==="lava"&&this.mechUp())terrainHazard=null;/* release 475: the robot wades through lava; the heat is settled at the frame's end */
     if(terrainHazard==="lava"&&this.mountRide())terrainHazard=null;/* mounted lava (Tim, 2026-11-04): "if you go into lava, it's not an instant kill, it's like a two-second kill"; the burn is settled at the frame's end (MOUNT_RIDE.lavaSeconds) */
     if(sailing){terrainHazard=null;this.swimming=false}else if(this.robotPutsToSea(nx,ny,width,terrainHazard))terrainHazard=null;else if(this.swimsHere(terrainHazard)&&!(this.map?.toolsMere&&thinWaterAt(this.map,nx,ny))/* the Watcher's arc, step 6: thin water holds up nothing that swims (watcher-tools.ts) */){this.swimKind=terrainHazard;if(!this.swimming){this.swimming=true;if(now>(this.swimMessageAt||0)){this.swimMessageAt=now+8000;this.message=this.mechUp()?"The robot seals and wades on through the water.":"The Tidemantle holds you up. Swimming drains stamina.";}}terrainHazard=null}else this.swimming=false;
-    const fellIntoHazard=!!terrainHazard&&!aerial;if(fellIntoHazard&&this.area==="dungeon"&&this.map?.building?.roomMaze&&!this.save.session.holeDeath){this.noteFloorEntry();const e=this.save.session.floorEntry;this.save.session.holeDeath={id:e.id,x:e.x,y:e.y};}/* ROOM_MAZES: lava in a room maze wakes you where you came onto the floor, as a hole does */this._fatalFall=!!this._fatalFallPending;this._fatalFallPending=false;/* release 609; 615: a raft drop */
+    const fellIntoHazard=!!terrainHazard&&!aerial;if(fellIntoHazard&&this.area==="dungeon"&&this.map?.building?.roomMaze&&!this.save.session.holeDeath){this.noteFloorEntry();const e=this.save.session.floorEntry;this.save.session.holeDeath={id:e.id,x:e.x,y:e.y};}/* ROOM_MAZES: lava in a room maze wakes you where you came onto the floor, as a hole does */this._fatalFall=!!this._fatalFallPending;this._fatalFallPending=false;/* release 609; 615: a raft drop */this._fatalBlow=false;/* the Blood Bus's run-over (blood-bus-hooks.ts runOver) sets it this frame */
     if (this.glideHome && !gliding && !this.glide && !this.fall && p.hp > 0 && !fellIntoHazard && !this._fatalFall) this.glideHome = null; // TREE_FALL: nor in a fall off the tree // TREE_GLIDE.home: the first frame stood on (or swum in) alive after a glide from the crown ends it
     if(fellIntoHazard){p.hp=0;this.message=this.map?.toolsMere&&thinWaterAt(this.map,nx,ny)?WATCHER_TOOLS.text.drown:terrainHazard==="lava"?"The caldera swallows the Wayfarer.":terrainHazard==="abyss"?"The Wayfarer falls into the sunless chasm.":DEEP_WATER.includes(terrainHazard)?"The deep water drags the Wayfarer under.":HOMEWORLD_LETHAL.includes(terrainHazard)?SLIP_PITS.text.death:terrainHazard==="canyon"?(tileUnder(this.map,width,nx,ny)?.chasm?(this.fellStars=true,"The Wayfarer steps off the edge and falls away into the stars."):"The ledge gives way beneath the Wayfarer."):"The water closes over the Wayfarer."}
     else if (sailing) this.sail(p, dx, dy, width, now);
@@ -17041,6 +17046,7 @@ export class Game {
       if(e.ambient){e.ambientAccumulator=(e.ambientAccumulator||0)+dt;if(e.ambientAccumulator<.125){this.performanceStats.dormantEnemies++;continue}simulationDt=Math.min(.25,e.ambientAccumulator);e.ambientAccumulator=0;this.performanceStats.ambientTicks++}
       this.performanceStats.activeEnemies++;
       const pathRetryBefore=e.ai?.pathRetryAt||0,lured=!!lure?.has(e); // the Stego Bait: a lured creature chases, strikes and shoots the bait
+      if(e.farInk&&!lured&&!fellIntoHazard&&!e.dead)voidWormRider(e,packWorld); // void-worms.ts: an older inky foe casts the Astral Worm's ink beside its own blows
       if (
         !fellIntoHazard&&
         !e.dead &&
@@ -17172,7 +17178,7 @@ export class Game {
       else if (now > (this.voidMessageAt || 0)) { this.voidMessageAt = now + 5000; this.message = `The robot holds in the void, barely: its plating is coming apart (${Math.ceil(this.save.mech.plate)}). Get out.`; } }
     // Release 609 (Codex play-test, issue 1): a fatal fall or a step into a lethal drop stays fatal; the robot's plating, a hull,
     // Ink Shield or any guard settled above must not turn it back into an ordinary blow.
-    if (fellIntoHazard || this._fatalFall) p.hp = 0;
+    if (fellIntoHazard || this._fatalFall || this._fatalBlow) p.hp = 0; // the Blood Bus's run-over too: a fatal blow past every absorber
     if (p.hp < hpBeforeBypassHazards) this.cancelConsumeVisual('hurt');
     if (persistentMount(ridingMount(this.save))) this.tickMount(0); // settle its wounds before death recovery can clear the active ride
     this.gloomMend(); // the Gloomvast's decoys keep only GLOOM_FINALE.darkness.decoyTake of each blow (before the damage numbers read health)

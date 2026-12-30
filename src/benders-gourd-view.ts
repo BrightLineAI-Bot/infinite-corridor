@@ -12,6 +12,7 @@ import { BENDERS_GOURD, GOURD_FIND, GOURD_STORM, gourdStormOn } from "./benders-
 import { soaked, shocked, electrified } from "./cloudfront.ts"; // Soaked foes in Close View (drops and a puddle; the crackle when Shocked or Electrified)
 import { GOURD_STATIC, staticCharge, staticField } from "./gourd-static.ts"; // Static Tide: the charge's sparks and Conduit's field (soakToSlots)
 import { ellipsoid, curvedTube, part } from "./close-view-mesh.ts"; // Close View: the gourd slung on her back (GOURD_MODELS)
+import { bloodWater, BLOOD_WATER } from "./bloodstorm.ts"; // the Bloodstorm (1541): her water blood red, her lightning black and gold (presentation only)
 
 export const GOURD_LOOK = Object.freeze({
   // The slung gourd in sprite units (a tile = 1; from her body centre, x + .5, y + .45 tiles). `u` runs to HER left, `v` down.
@@ -186,7 +187,12 @@ export const GOURD_LOOK = Object.freeze({
       bow: .45, crests: 5, heights: Object.freeze([.5, .35, .45, .3, .4]), crestW: .22, ring: .5, ringH: .28, ringSpin: 3 }),
   }),
 });
-const L = GOURD_LOOK, C = L.colors, G = BENDERS_GOURD;
+const L = GOURD_LOOK, G = BENDERS_GOURD;
+// The Standard View colours this frame: the gourd's own, or (the Bloodstorm on) its water in blood (bloodstorm.ts BLOOD_WATER.gourd).
+// Set by drawGourd each frame (the slung gourd's spout and the arms' water ring read the last frame's: presentation only).
+const GOURD_BLOOD_COLORS = Object.freeze({ ...L.colors, ...BLOOD_WATER.gourd });
+let C = L.colors;
+export function gourdWaterColors(game) { C = bloodWater(game) ? GOURD_BLOOD_COLORS : L.colors; return C; }
 // The characters' brush strokes, hand-authored: each stroke a polyline of points (x, y) in a unit box, x right and y down, in
 // stroke order. Kept to the strokes' shapes and proportions so they read at a large size.
 const P = (...pts) => Object.freeze(pts);
@@ -692,8 +698,12 @@ export const gourdWaterBudget = (tier) => L.water.budget[tier] ?? L.water.budget
 const rgbOf = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 const WATER_PALETTES = Object.freeze([false, true].flatMap((steam) => [false, true].map((gold) => { const P = L.water.palette, base = steam ? P.steam : P.water;
   return Float32Array.from(base.flatMap((h, m) => rgbOf(gold && (m === WL || m === WF) ? P.gold[m === WF ? 0 : 1] : h))); }))
-  .concat([Float32Array.from([0, 1, 2, 3, 4].flatMap((m) => rgbOf(m === WL || m === WF ? GOURD_STORM.look.core : GOURD_STORM.look.glow))), Float32Array.from(L.water.palette.flash.flatMap(rgbOf)), Float32Array.from(L.water.palette.echo.flatMap(rgbOf))])); // [water, water gold, steam, steam gold, Storm Hands' lightning, the ward's flash, the copies]
-const STORM_PALETTE = 4, FLASH_PALETTE = 5, ECHO_PALETTE = 6;
+  .concat([Float32Array.from([0, 1, 2, 3, 4].flatMap((m) => rgbOf(m === WL || m === WF ? GOURD_STORM.look.core : GOURD_STORM.look.glow))), Float32Array.from(L.water.palette.flash.flatMap(rgbOf)), Float32Array.from(L.water.palette.echo.flatMap(rgbOf))])
+  // the Bloodstorm (1541, bloodstorm.ts BLOOD_WATER): blood water, blood gold, blood flash, blood copies, black-and-gold lightning
+  .concat([false, true].map((gold) => Float32Array.from(BLOOD_WATER.close.water.flatMap((h, m) => rgbOf(gold && (m === WL || m === WF) ? L.water.palette.gold[m === WF ? 0 : 1] : h)))),
+    [Float32Array.from(BLOOD_WATER.close.flash.flatMap(rgbOf)), Float32Array.from(BLOOD_WATER.close.echo.flatMap(rgbOf)), Float32Array.from([0, 1, 2, 3, 4].flatMap((m) => rgbOf(m === WL || m === WF ? BLOOD_WATER.lightning.spark : BLOOD_WATER.lightning.glow)))])); // [water, water gold, steam, steam gold, Storm Hands' lightning, the ward's flash, the copies]
+const STORM_PALETTE = 4, FLASH_PALETTE = 5, ECHO_PALETTE = 6, BLOOD_PALETTE = 7, BLOOD_FLASH = 9, BLOOD_ECHO = 10, BLACK_STORM = 11;
+export const GOURD_PALETTES = Object.freeze({ count: WATER_PALETTES.length, water: 0, steam: 2, blood: BLOOD_PALETTE, bloodGold: BLOOD_PALETTE + 1, storm: STORM_PALETTE, blackStorm: BLACK_STORM, flash: FLASH_PALETTE, bloodFlash: BLOOD_FLASH, echo: ECHO_PALETTE, bloodEcho: BLOOD_ECHO });
 const solidOf = (a) => { const k = L.water.solid; return a >= k ? 1 : Math.max(0, a) / k; }; // drawn solid down to L.water.solid
 // Below L.water.solid a model settles (flattening fully, narrowing by half) into its centre, still solid, instead of thinning into the Close View dither (a "mesh")
 const shrinkOf = (a) => { const k = L.water.solid; return a >= k ? 1 : Math.sqrt(Math.max(0, a) / k); };
@@ -757,7 +767,7 @@ export function gourdWardPhase(game, now, still = false, out = WARD_PHASE) {
 }
 // The plan: game.gourd -> the first n slots, in priority order (what is left out on a small budget comes last). Nothing is
 // allocated. (hx, hy, hz, hyaw): her feet in Close View's world and her body's yaw.
-const PLAN = { n: 0, palette: 0, storm: false, low: false, still: false, beat: 0, wv: 0, tw: 0 }; // storm: Storm Hands is on (its crackle on the fists)
+const PLAN = { n: 0, palette: 0, water: 0, flash: FLASH_PALETTE, echo: ECHO_PALETTE, spark: STORM_PALETTE, storm: false, low: false, still: false, beat: 0, wv: 0, tw: 0 }; // storm: Storm Hands is on (its crackle on the fists)
 function take(kind, x, y, lift = 0) {
   if (PLAN.n >= GOURD_WATER_SLOTS.length) return null;
   const S = GOURD_WATER_SLOTS[PLAN.n++]; S.kind = kind; S.x = x; S.y = y; S.z = 0; S.lift = lift; S.ground = true; S.yaw = 0; S.pitch = 0; S.roll = 0; S.sx = S.sy = S.sz = 1; S.alpha = 1; S.wave = 0; S.t = 0; S.palette = PLAN.palette; return S;
@@ -792,14 +802,14 @@ function ripplesToSlots(pool, extras) {
   for (const r of pool) { if (!r.on || r.phase === "run") continue;
     const rise = r.phase === "rise" ? Math.min(1, r.t / G.fist.contact) : 1, fade = r.phase === "fade" ? 1 - r.t / G.fist.fade : 1, sc = Number(r.scale) || 1, al = (r.kind === "own" ? 1 : E.alpha) * Math.max(0, fade);
     const aim = Math.atan2(r.dy, r.dx), hand = r.hand < 0 ? -1 : 1, ix = extras && r.kind === "echo" ? (r.ix | 0) : -1, sink = PLAN.still ? 1 : Math.max(0, fade) ** .6, pal = PLAN.palette;
-    if (r.kind !== "own" && pal === 0) PLAN.palette = ECHO_PALETTE; // the copies paler
+    if (r.kind !== "own" && pal === PLAN.water) PLAN.palette = PLAN.echo; // the copies paler
     let f = null;
     if (ix >= 1) f = fistFromAbove(r.x, r.y, aim, F.size * sc * E.aboveScale, PLAN.still ? 1 : Math.min(1, (r.phase === "rise" ? rise : 1)), al);
     else { const side = (r.crash ? 0 : hand * (ix === 0 ? E.side : F.side)) * sc, fwd = (r.crash ? 0 : hand * F.stagger) * sc, x = r.x + Math.cos(aim) * fwd - Math.sin(aim) * side, y = r.y + Math.sin(aim) * fwd + Math.cos(aim) * side;
       f = fistOnColumn(x, y, aim, r.crash ? aim : aim - hand * F.turn, (r.crash ? Cr.size : F.size) * sc * (.55 + .45 * sink), (r.crash ? Cr.w : F.w) * sc, (r.crash ? Cr.h : F.h) * sc * (.35 + .65 * rise) * sink, /* leaving: it sinks back down its column, shrinking */ r.crash ? Cr.pitch : F.pitch, r.crash ? F.roll : -hand * F.roll, hand, al, r.crash); }
     PLAN.palette = pal;
     if (f && PLAN.storm) { const k = take(PLAN.low ? "waterCrackleLow" : "waterCrackle", f.x, f.y, f.lift); if (k) { const b = PLAN.beat + (r.seq | 0) * 7; // Storm Hands: the crackle on this fist, re-struck each beat
-      k.sx = k.sy = k.sz = GOURD_STORM.look.r * sc * (r.crash ? 1.9 : 1.6); k.yaw = b * 2.39; k.pitch = (b % 5) * .5 - 1; k.roll = b * 1.31; k.alpha = GOURD_STORM.look.alpha * (PLAN.still ? .6 : 1) * Math.max(.3, al); k.palette = STORM_PALETTE; } } }
+      k.sx = k.sy = k.sz = GOURD_STORM.look.r * sc * (r.crash ? 1.9 : 1.6); k.yaw = b * 2.39; k.pitch = (b % 5) * .5 - 1; k.roll = b * 1.31; k.alpha = GOURD_STORM.look.alpha * (PLAN.still ? .6 : 1) * Math.max(.3, al); k.palette = PLAN.spark; } } }
 }
 // Slipstream: a ribbon of water streaming back along her footprints that widens and rises with the stacks, crest flicks curling out
 // at its edges (more with more stacks), spray where she turns; at the cap brighter and fuller, a bow wave at her feet and the
@@ -815,7 +825,7 @@ function slipToSlots(game, K, hx, hy, hz, now, tier) {
   // keep the ribbon behind her heels: its first point pulled back from her feet
   const hx0 = TRAIL.pts[0], hy0 = TRAIL.pts[1], bx = TRAIL.pts[3] - hx0, by = TRAIL.pts[4] - hy0, bm = Math.hypot(bx, by) || 1; TRAIL.pts[0] = hx0 + bx / bm * S.heel; TRAIL.pts[1] = hy0 + by / bm * S.heel;
   TRAIL.n = n; TRAIL.lift = S.rise * (.4 + .6 * k) * (cap ? 1.4 : 1); TRAIL.k = k;
-  const pal = cap ? (PLAN.palette === 0 ? FLASH_PALETTE : PLAN.palette) : PLAN.palette;
+  const pal = cap ? (PLAN.palette === PLAN.water ? PLAN.flash : PLAN.palette) : PLAN.palette;
   const tr = take("waterTrail", hx, hy); TRAIL.y0 = hy; if (tr) { tr.ground = false; tr.z = hz; tr.alpha = S.alpha[0] + (S.alpha[1] - S.alpha[0]) * k; tr.palette = PLAN.palette; tr.wave = PLAN.wv * .25; tr.t = PLAN.tw; }
   const yaw = Math.atan2(-by, -bx); // her heading (from the next footprint toward her feet)
   // crest flicks at the ribbon's edges, alternating sides, more with the stacks (none on the low tier but at the cap)
@@ -840,7 +850,7 @@ function soakToSlots(game, now, still, pal) {
       const f = take("waterDrips", x, y); if (f) { const ph = still ? .3 : (now / 1000 * S.fall + (e.x * .37 + e.y * .61)) % 1; f.lift = -ph * S.top / 3; f.sx = f.sy = 1; f.sz = S.top; f.alpha = S.alpha; f.palette = pal; f.yaw = e.x + e.y; } } // the drops slide one step down and wrap
     const lit = PLAN.storm || shocked(e, now) || electrified(e, now); if (!lit && !(charge > 0) && !(field > 0)) continue;
     const k = take(PLAN.low ? "waterCrackleLow" : "waterCrackle", x, y, S.top * .5); if (k) { const b = PLAN.beat + (e.x * 13 + e.y * 7 | 0), q = lit || field > 0 ? 1 : S.staticSpark[0] + (S.staticSpark[1] - S.staticSpark[0]) * Math.min(1, charge / GOURD_STATIC.charge.max);
-      k.sx = k.sy = k.sz = GOURD_STORM.look.r * S.crackle * q; k.yaw = b * 2.39; k.pitch = (b % 5) * .5 - 1; k.roll = b * 1.31; k.alpha = GOURD_STORM.look.alpha * (lit ? 1 : field > 0 ? S.staticField : .55 + .45 * q) * (still ? .6 : 1); k.palette = STORM_PALETTE; } }
+      k.sx = k.sy = k.sz = GOURD_STORM.look.r * S.crackle * q; k.yaw = b * 2.39; k.pitch = (b % 5) * .5 - 1; k.roll = b * 1.31; k.alpha = GOURD_STORM.look.alpha * (lit ? 1 : field > 0 ? S.staticField : .55 + .45 * q) * (still ? .6 : 1); k.palette = PLAN.spark; } }
 }
 // A ring of waveArc arcs (one body of water) at (x, y): radius r, h tall, turned yaw.
 function ringOf(kind, x, y, r, h, yaw, alpha, wave, t, pal) {
@@ -855,13 +865,14 @@ function vortexAt(x, y, r, h, yaw, alpha, pal) {
 const W_WAVES = L.water.waves;
 export function gourdWaterPlan(game, hx, hy, hz, hyaw, now, reduce = false, tier = "balanced") {
   PLAN.n = 0; TRAIL.n = 0; const K = game?.gourd; if (!K || !Number.isFinite(hx + hy + hz + hyaw + now)) return 0;
-  const W = L.water, still = !!reduce || stillOf(game), sec = now / 1000, steam = typeof game.emberScale === "function" && game.emberScale() > 1, base = steam ? 2 : 0;
+  const W = L.water, still = !!reduce || stillOf(game), sec = now / 1000, steam = typeof game.emberScale === "function" && game.emberScale() > 1, blood = bloodWater(game), base = steam ? 2 : blood ? BLOOD_PALETTE : 0;
+  PLAN.water = steam ? -1 : base; PLAN.flash = blood ? BLOOD_FLASH : FLASH_PALETTE; PLAN.echo = blood ? BLOOD_ECHO : ECHO_PALETTE; PLAN.spark = blood ? BLACK_STORM : STORM_PALETTE;
   const tw = still ? 0 : sec * W.wave.speed, wv = still ? 0 : W.wave.amount; PLAN.palette = base; PLAN.tw = tw; PLAN.wv = wv;
   PLAN.storm = gourdStormOn(game, now); PLAN.low = tier === "low"; PLAN.still = still; PLAN.beat = still ? 0 : Math.floor(sec * GOURD_STORM.look.rate);
   // the ward: a hollow wall of water round her feet, its top a ring of curling crests; it surges up, stands, then crashes down
   // into a splash ring. A perfect parry flashes its foam white and pale cyan.
   const WP = gourdWardPhase(game, now, still);
-  if (WP.on) { const Wd = W.ward, pal = WP.flash > 0 && base === 0 ? FLASH_PALETTE : base, sink = WP.fall, h = Wd.h * WP.grow * (1 - sink) ** 1.5, r = Wd.r * (.88 + .12 * Math.min(1, WP.grow)) * (1 + sink * Wd.sink);
+  if (WP.on) { const Wd = W.ward, pal = WP.flash > 0 && !steam ? PLAN.flash : base, sink = WP.fall, h = Wd.h * WP.grow * (1 - sink) ** 1.5, r = Wd.r * (.88 + .12 * Math.min(1, WP.grow)) * (1 + sink * Wd.sink);
     if (h > .02) ringOf(PLAN.low ? "waterWardLow" : "waterWard", hx, hy, r, h, still ? 0 : sec * Wd.spin, 1 - sink * sink, wv * .5, tw, pal); } // one body: it rises, turns, sinks as one
   // the Tide Fist: a big fist (Tim: 2.5-3x a tap fist) driving in down-forward (the slam) or level (the punch, dragged) with its
   // surge behind it, and its splash crown where it lands; else the fist gathering over her left shoulder while held
@@ -879,7 +890,7 @@ export function gourdWaterPlan(game, hx, hy, hz, hyaw, now, reduce = false, tier
     const c = Math.max(0, P.held - G.hold.grace), full = K.times.full || 1, f = Math.max(0, Math.min(1, (c - K.times.medium) / Math.max(.05, full - K.times.medium))), A = T.gather.at, cy = Math.cos(hyaw), sy = Math.sin(hyaw);
     const s = take("waterFist", hx + A[0] * cy - A[1] * sy, hy + A[0] * sy + A[1] * cy); if (s) { s.ground = false; s.z = hz + A[2]; s.yaw = hyaw; s.pitch = T.gather.pitch; s.wave = wv * .6; s.t = tw; s.sx = s.sy = s.sz = T.gather.size[0] + (T.gather.size[1] - T.gather.size[0]) * f; s.alpha = 1; } } }
   // her own fists on their columns (in Riptide's white and pale cyan while it runs)
-  const rip = now < (Number(game.gourdRiptideUntil) || 0); if (rip && base === 0) PLAN.palette = FLASH_PALETTE;
+  const rip = now < (Number(game.gourdRiptideUntil) || 0); if (rip && !steam) PLAN.palette = PLAN.flash;
   ripplesToSlots(K.ripples, false); PLAN.palette = base;
   // the clap: two palms rising out of their walls of water and slamming together across the aim
   const CL = K.clap; if (CL.life > 0) { const f = CL.life / G.clap.life, close = still ? 0 : Math.max(0, (f - .5) * 2), nx = -CL.ay, ny = CL.ax, up = still ? 1 : Math.min(1, (1 - f) / W.palm.rise), yaw = Math.atan2(CL.ay, CL.ax);
@@ -900,7 +911,7 @@ export function gourdWaterPlan(game, hx, hy, hz, hyaw, now, reduce = false, tier
   // the echo and clone fists (fainter)
   if (W.echoes[tier] !== false) ripplesToSlots(K.extras, true);
   // Riptide's current round her feet
-  if (rip) { const Rp = W.riptide, left = ((Number(game.gourdRiptideUntil) || 0) - now) / 1000, r = take("waterSlipRing", hx, hy); if (r) { r.sx = r.sy = Rp.ring; r.sz = Rp.h; r.yaw = still ? 0 : sec * Rp.spin; r.alpha = Rp.alpha * Math.min(1, left * 2); r.palette = base === 0 ? FLASH_PALETTE : base; r.wave = wv; r.t = tw; } }
+  if (rip) { const Rp = W.riptide, left = ((Number(game.gourdRiptideUntil) || 0) - now) / 1000, r = take("waterSlipRing", hx, hy); if (r) { r.sx = r.sy = Rp.ring; r.sz = Rp.h; r.yaw = still ? 0 : sec * Rp.spin; r.alpha = Rp.alpha * Math.min(1, left * 2); r.palette = !steam ? PLAN.flash : base; r.wave = wv; r.t = tw; } }
   // Soaked foes: drops streaming off them and a puddle at their feet; Shocked or Electrified as well, the crackle on them
   soakToSlots(game, now, still, base);
   // Slipstream
@@ -1164,7 +1175,7 @@ function drawSlip(ctx, K, toScreen, s, t, still, steam, cv) {
 const CVP = { x: 0, y: 0 }; let CV_TS = null, CV_DY = 0;
 function atRule(q) { CVP.x = q.x; CVP.y = q.y + CV_DY; return CV_TS(CVP); }
 export function drawGourd(ctx, game, toScreen, s, t, capture = null) {
-  const K = game?.gourd; if (!K) return;
+  gourdWaterColors(game); const K = game?.gourd; if (!K) return;
   const still = stillOf(game), cv = typeof capture?.captureActor === "function", p = game.player, now = Number(game.lastUpdateNow) || 0, steam = typeof game.emberScale === "function" && game.emberScale() > 1; // Ember Form: scalding steam
   CV_TS = toScreen; CV_DY = cv ? L.water.closeDy : 0; // Close View's floor: what stands at a rule position moves onto the actors (closeDy), as its models do
   ctx.save(); try {

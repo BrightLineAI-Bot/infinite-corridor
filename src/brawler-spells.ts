@@ -639,6 +639,16 @@ export const essenceLockout = (id) => ESSENCE_WALK.lockout.includes(id);
 //     this layer on its floor).
 export const HEAVENLY_PACT = {
   seconds: 8,
+  // Burnt Offering (Tim, 2026-12-30: a rule of the Pact for every charge weapon; pactOfferTick below): an armed hold pays a swing
+  // every `every` s while it charges (the tap chain's press cadence), banking a strike each, at most `max`; the release lands the
+  // bank in full on its first foe and `splash` of it on up to `splashFoes` others struck in the same moment. `grace`: s a hold of
+  // the Headdress or the Compass is held before it counts as a charge (WEAPON_ARTS.hold.grace). `landMs`: how long after the
+  // release its first blow may come (a lunge or a thrown art lands late); none by then, the bank's stamina is given back.
+  offering: { every: .43, max: 6, splash: .35, splashFoes: 4, grace: .2, landMs: 900, burstLife: .45, pip: .1 },
+  // Weapons the Pact does not reach (items.ts weaponKey; Tim, 2026-12-30: "it only works for stamina weapons"): the Ascetic's
+  // Headdress (its Wave, Smite Pops and Viscera Spikes are already very strong). Its presses pay nothing and carry no strike, and
+  // Burnt Offering ignores its charged Pop; under the Pact it plays exactly as without it.
+  exempt: ["ascetic-headdress"],
   minCost: 1, max: 120, windowMs: 2500, // a swing costs at least 1; a strike is at most `max` normal hits; unspent after `windowMs`
   classes: {
     light: { cost: .05, perPoint: 1.5 },  // quick hands: a little stamina a swing, a light strike (a little more a point: the fists stay on top)
@@ -710,6 +720,8 @@ export function forestrokeBypass(game, now) {
 }
 export const PACT_COLORS = { glow: "#ffe3a02e", rim: "#fff2c8", edge: "#3a2a06", flare: "#ffd36a", core: "#fffbe8" };
 // The class of a weapon (its items.ts weaponKey), or the fallback for one not listed.
+// Whether the Pact reaches the weapon `key` (items.ts weaponKey): every weapon but HEAVENLY_PACT.exempt.
+export const pactReaches = (key) => !HEAVENLY_PACT.exempt.includes(key);
 export const pactClassOf = (key) => { const P = HEAVENLY_PACT, c = P.weapons[key]; return c && P.classes[c] ? c : P.fallback; };
 const pactSpec = (cls) => HEAVENLY_PACT.classes[cls] || HEAVENLY_PACT.classes[HEAVENLY_PACT.fallback];
 // The stamina one swing of class `cls` costs under Heavenly Pact, from maximum stamina. Never NaN, never below `minCost`.
@@ -731,6 +743,110 @@ export function pactWeaponSource(src) {
 export function pactFlare(game, x, y, now) {
   const r = (game.pactFlares ||= Array.from({ length: HEAVENLY_PACT.flares }, () => ({ x: 0, y: 0, at: -1e9 }))), i = (game.pactFlareAt = ((game.pactFlareAt || 0) + 1) % r.length);
   r[i].x = x; r[i].y = y; r[i].at = now;
+}
+// ---------------------------------------------------------------- Burnt Offering (HEAVENLY_PACT.offering)
+// Tim, 2026-12-30 (a rule of the Pact, not a passive): under the Pact a held charge made no presses, so it paid nothing and every
+// ladder weapon lost about a quarter of its damage by charging. Now, while the Pact is open and an ARMED hold charges (the weapon
+// arts' hold, which every ladder hands over through: Mage Master, Extinction, Night Hawk, the Trephining Blade, the Rampart Staff,
+// the Herald and the Lattice arts; the Architect's Compass armed; never the Ascetic's Headdress, HEAVENLY_PACT.exempt), the Pact pays one
+// swing of the weapon's class every `every` s from the stamina (game.pactPay, never arming pactArmed: a banked strike is no press
+// and arms no ladder) and banks its strike (game.pactStrikePower), up to `max`. Short of the stamina, it banks nothing more.
+// The hold's end is read where it happens (pactOfferHit, the first blow of the release; else pactOfferTick, the next frame):
+//   - a release: the bank waits up to `landMs` for the release's first blow of the weapon (game.ts landHit's weapon sources, the
+//     Trephining Blade's and the Compass's own blows). That foe takes the whole bank as one Pact strike
+//     (game.pactLand: kill credit, its flare, nothing chains from it); up to `splashFoes` other foes struck in that same moment take
+//     `splash` of it. No blow in time: the bank's stamina is given back, the strikes are gone.
+//   - a dodge, a stun or a grab (the weapons' own cancels): the stamina is given back (the Pact's cost is plain stamina, so a
+//     refund is exact), the strikes are gone. Death, a new area or a weapon swap: the bank is lost with the hold.
+// Runtime only, never saved: one record on the Game (game.pactOffer), made once and rewritten, bound to the hold record it rides;
+// a reload or resume drops it with the hold. Bounded: at most `max` strikes, `splashFoes` remembered foes, one burst.
+const OFFER = HEAVENLY_PACT.offering;
+function offerState(game) {
+  return (game.pactOffer ||= { hold: null, where: "", weapon: null, t: 0, n: 0, paid: 0, amount: 0,
+    land: { on: false, until: 0, amount: 0, paid: 0, n: 0, first: null, at: 0, splashN: 0, ids: Array.from({ length: OFFER.splashFoes }, () => null) },
+    burst: { at: -1e9, x: 0, y: 0, n: 0 } });
+}
+const offerWhere = (game) => (typeof game.orreryWhere === "function" ? game.orreryWhere() : "");
+// The armed hold charging now (a record of the weapon in hand), or null.
+export function pactOfferHold(game) {
+  const K = game?.weaponArts; if (K?.hold?.on && K.armed) return K.hold;
+  const C = game?.compass; if (C?.hold && C.armed && (Number(C.hold.elapsed) || 0) >= OFFER.grace) return C.hold;
+  return null;
+}
+function offerClear(O) { O.hold = null; O.t = 0; O.n = 0; O.paid = 0; O.amount = 0; O.weapon = null; }
+function landClear(L) { L.on = false; L.first = null; L.splashN = 0; for (let i = 0; i < L.ids.length; i++) L.ids[i] = null; }
+function offerRefund(game, paid) { const p = game.player; if (p && paid > 0) p.stamina = Math.min(Math.max(0, Number(game.save?.maxStamina) || 0), (Number(p.stamina) || 0) + paid); }
+// The hold the bank rode has ended (now): released, cancelled or lost (see above).
+function offerEnd(game, O, now) {
+  const p = game.player, n = O.n, paid = O.paid, amount = O.amount;
+  const lost = !p || !(p.hp > 0) || O.where !== offerWhere(game) || O.weapon !== (game.save?.equipment?.primary || null);
+  const cancelled = !lost && (now < (p.dodgeUntil || 0) || now < (p.stunnedUntil || 0) || now < (p.heldUntil || 0));
+  offerClear(O); if (!(n > 0) || lost) return "lost";
+  if (cancelled) { offerRefund(game, paid); return "refund"; }
+  const L = O.land; if (L.on && !L.first) offerRefund(game, L.paid); // an older bank still waiting gives way (its stamina back)
+  landClear(L); L.on = true; L.until = now + OFFER.landMs; L.amount = amount; L.paid = paid; L.n = n;
+  const B = O.burst; B.at = now; B.x = p.x + .5; B.y = p.y + .45; B.n = n;
+  return "release";
+}
+// Every frame (game.ts update, after the weapons' own ticks): the bank fills while an armed hold charges; a hold that ended is
+// settled; a landing nobody took is refunded. Returns the strikes banked.
+export function pactOfferTick(game, dt, now) {
+  const rec = pactOfferHold(game); let O = game.pactOffer;
+  if (!O) { if (!rec || !game.pactOn?.(now)) return 0; O = offerState(game); }
+  if (O.hold && rec !== O.hold) offerEnd(game, O, now);
+  const L = O.land; if (L.on && (L.first ? now > L.at : now >= L.until)) { if (!L.first) offerRefund(game, L.paid); landClear(L); }
+  if (!rec || !game.pactOn?.(now)) return O.n;
+  if (O.hold !== rec) { O.hold = rec; O.t = 0; O.n = 0; O.paid = 0; O.amount = 0; O.where = offerWhere(game); O.weapon = game.save?.equipment?.primary || null; }
+  if (O.n >= OFFER.max) return O.n;
+  O.t = Math.min(OFFER.every, O.t + (Number.isFinite(dt) && dt > 0 ? dt : 0));
+  if (O.t + 1e-9 < OFFER.every) return O.n;
+  const cost = pactCost(game.save?.maxStamina, game.pactClass?.()); if ((Number(game.player?.stamina) || 0) < cost) return O.n; // short: nothing more banked (the time waits, full)
+  const amount = Math.max(0, Number(game.pactStrikePower?.(now)) || 0);
+  if (!game.pactPay?.(now, false)) return O.n;
+  O.t = 0; O.n++; O.paid += cost; O.amount += Number.isFinite(amount) ? amount : 0;
+  return O.n;
+}
+// A blow of the weapon in hand landed on `e` (game.ts landHit's weapon sources and the weapons' own blows): the release's first
+// takes the bank; others in that same moment take the splash. Returns the health the offering took.
+export function pactOfferHit(game, e, now) {
+  const O = game?.pactOffer; if (!O || !e) return 0;
+  if (O.hold && pactOfferHold(game) !== O.hold) offerEnd(game, O, now); // the release's own first blow: settled before it is read
+  const L = O.land; if (!L.on || e.dead || !(e.hp > 0)) return 0;
+  if (!L.first) { if (now >= L.until) return 0; L.first = e; L.at = now; return Number(game.pactLand?.(e, L.amount, now)) || 0; }
+  if (e === L.first || now !== L.at || L.splashN >= L.ids.length) return 0;
+  for (let i = 0; i < L.splashN; i++) if (L.ids[i] === e) return 0;
+  L.ids[L.splashN++] = e; return Number(game.pactLand?.(e, L.amount * OFFER.splash, now)) || 0;
+}
+// The bank now (0 with none): the pips' count.
+export const pactOfferBanked = (game) => (game?.pactOffer?.hold ? game.pactOffer.n : 0);
+// The bank's pips round the charge ring and the gold burst of a release (combat-visuals.ts drawChargeRings: both views, over every
+// effect). `toScreen` maps a world point; `s` px a tile; `ringR` the charge ring's radius in tiles. No allocation.
+const OFFER_AT = { x: 0, y: 0 };
+export function drawPactOffering(ctx, game, toScreen, s, t, ringR = .66) {
+  const O = game?.pactOffer, p = game?.player; if (!O || !p) return 0;
+  const C = PACT_COLORS, pr = game.presentation || {}, still = !!(pr.reduceMotion || pr.safeMode || pr.effectiveQuality === "low"), now = Number(game.lastUpdateNow) || 0;
+  let drawn = 0; ctx.save();
+  try {
+    if (O.hold && game.pactOn?.(now)) {
+      OFFER_AT.x = p.x + .5; OFFER_AT.y = p.y + .45; const [x, y] = toScreen(OFFER_AT), R = s * ringR * 1.42, r = Math.max(2.5, s * OFFER.pip), span = .26;
+      for (let i = 0; i < OFFER.max; i++) {
+        const a = -Math.PI / 2 + (i - (OFFER.max - 1) / 2) * span, px = x + Math.cos(a) * R, py = y + Math.sin(a) * R, on = i < O.n;
+        ctx.globalAlpha = on ? 1 : .45; ctx.fillStyle = C.edge; ctx.beginPath(); ctx.arc(px, py, r * 1.35, 0, 7); ctx.fill();
+        if (on) { ctx.fillStyle = C.flare; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); ctx.fillStyle = C.core; ctx.beginPath(); ctx.arc(px - r * .25, py - r * .25, r * .4, 0, 7); ctx.fill(); drawn++; }
+        else { ctx.strokeStyle = C.rim; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, r * .8, 0, 7); ctx.stroke(); }
+      }
+    }
+    const B = O.burst, age = (now - B.at) / 1000;
+    if (age >= 0 && age < OFFER.burstLife && B.n > 0) {
+      const f = 1 - age / OFFER.burstLife, [x, y] = toScreen(B), R = s * (.5 + (still ? .4 : 1.1 * (1 - f))) * (1 + .08 * B.n);
+      ctx.globalAlpha = .35 * f; ctx.fillStyle = C.flare; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+      ctx.globalAlpha = f; ctx.strokeStyle = C.edge; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
+      ctx.strokeStyle = C.flare; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
+      if (!still) { ctx.strokeStyle = C.core; ctx.lineWidth = 1.6; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * .6283 + t * 2, r0 = R * .45, r1 = R * 1.25; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); } ctx.stroke(); }
+      drawn++;
+    }
+  } finally { ctx.restore(); }
+  return drawn;
 }
 // The glow round the Wayfarer's weapon hand and the flares of the paid swings. Reduced motion, safe mode and low quality keep the
 // glow and draw each flare as a still ring (no rays). No allocation once the ring of flares is made.
