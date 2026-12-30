@@ -44,7 +44,9 @@ export const forgeRiderCut = (beast, card = false) => { const R = FORGE_MOUNTS[b
 
 // Draws the forged mount `beast` with its feet at tile (x + .5, y + .8). `step`: the walk's phase (tiles walked). Returns the screen y
 // above which the rider is drawn (the cut), or NaN.
+let FA = 1; // the alpha the mount is drawn at (a mount animation fades it: beast-mounts-render.ts drawMount); its glows are shares of it
 export function drawForgeMount(ctx, beast, x, y, s, now, face = 1, step = 0, reduce = false, card = false) {
+  FA = ctx.globalAlpha;
   let cut = NaN;
   ctx.save(); try {
     const fx = (x + .5) * s, fy = (y + .8) * s, u = s * (Number(FORGE_MOUNTS[beast]?.size) || 1); // u: px a tile of the mount (the Hodback drawn at its `size`)
@@ -190,8 +192,8 @@ function drawLynxEngine(ctx, fx, fy, u, now, f, step, reduce, bob) {
   // the flank vents: three slits, its lumen core glowing through (brighter on a volley; still under reduced motion)
   const glow = vol >= 0 ? 1 : reduce ? .6 : .5 + .2 * Math.sin(now / 300);
   for (let i = 0; i < 3; i++) { const vx = -.18 + i * .14; poly(ctx, V.steelDark, pts(X(vx), Y(.6 - low), X(vx + .08), Y(.6 - low), X(vx + .06), Y(.52 - low), X(vx - .02), Y(.52 - low)));
-    ctx.globalAlpha = glow; poly(ctx, V.core, pts(X(vx + .01), Y(.585 - low), X(vx + .07), Y(.585 - low), X(vx + .055), Y(.535 - low), X(vx - .005), Y(.535 - low))); ctx.globalAlpha = 1; }
-  if (vol >= 0 && vol < .6) { ctx.globalAlpha = .35 * (1 - vol / .6); ell(ctx, X(-.04), Y(.56 - low), u * .34, u * .14, V.coreHot); ctx.globalAlpha = 1; }
+    ctx.globalAlpha = FA * (glow); poly(ctx, V.core, pts(X(vx + .01), Y(.585 - low), X(vx + .07), Y(.585 - low), X(vx + .055), Y(.535 - low), X(vx - .005), Y(.535 - low))); ctx.globalAlpha = FA; }
+  if (vol >= 0 && vol < .6) { ctx.globalAlpha = FA * (.35 * (1 - vol / .6)); ell(ctx, X(-.04), Y(.56 - low), u * .34, u * .14, V.coreHot); ctx.globalAlpha = FA; }
   leg(-.3, -1, V.steel, false); leg(.5, 1, V.steel, true); // the near pair
   // the quill crest down its neck: white spines raked back, stood up on a Quill Shake
   const up = shk >= 0 ? Math.sin(shk * Math.PI) : 0;
@@ -206,12 +208,12 @@ function drawLynxEngine(ctx, fx, fy, u, now, f, step, reduce, bob) {
   ell(ctx, ...H(-.06, .23), u * .025, u * .035, V.quill); ell(ctx, ...H(.03, .23), u * .025, u * .035, V.quill); // their tufts
   poly(ctx, V.brass, P2(-.13, .06, .08, .07, .19, -.04, .17, -.09, .02, -.12, -.12, -.05), V.steelDark, Math.max(1, u * .02)); // the wedge head
   poly(ctx, V.brassDark, P2(-.04, -.06, .08, -.1, .02, -.12, -.08, -.09)); // the cheek plate
-  poly(ctx, V.visor, P2(.02, .03, .16, -.02, .13, -.05, 0, -.01)); ctx.globalAlpha = .35; ell(ctx, ...H(.09, -.01), u * .09, u * .05, V.coreHot); ctx.globalAlpha = 1; // the visor, glowing
+  poly(ctx, V.visor, P2(.02, .03, .16, -.02, .13, -.05, 0, -.01)); ctx.globalAlpha = FA * (.35); ell(ctx, ...H(.09, -.01), u * .09, u * .05, V.coreHot); ctx.globalAlpha = FA; // the visor, glowing
   ctx.strokeStyle = V.horn; ctx.lineCap = "round"; ctx.lineWidth = Math.max(1.5, u * .05);
   for (const k of [0, 1]) { const [a0, b0] = H(.04 + k * .03, .07), [a1, b1] = H(.14 + k * .03, .17), [a2, b2] = H(.26 + k * .02, .15 - k * .03); ctx.beginPath(); ctx.moveTo(a0, b0); ctx.quadraticCurveTo(a1, b1, a2, b2); ctx.stroke(); }
   ctx.lineCap = "butt"; ctx.strokeStyle = V.hornDark; ctx.lineWidth = Math.max(1, u * .015); { const [a, b] = H(.13, .12), [c, d] = H(.15, .16); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); } // a ring on the horn
   // Silver Dash: a streak behind it
-  if (dash >= 0) { const k = 1 - dash; ctx.globalAlpha = .55 * k; ctx.strokeStyle = V.silver; ctx.lineWidth = Math.max(1, u * .04); ctx.beginPath(); for (const dy of [.4, .58, .76]) { ctx.moveTo(X(-.7), Y(dy - low)); ctx.lineTo(X(-.7 - .7 * k), Y(dy - low)); } ctx.stroke(); ctx.globalAlpha = 1; }
+  if (dash >= 0) { const k = 1 - dash; ctx.globalAlpha = FA * (.55 * k); ctx.strokeStyle = V.silver; ctx.lineWidth = Math.max(1, u * .04); ctx.beginPath(); for (const dy of [.4, .58, .76]) { ctx.moveTo(X(-.7), Y(dy - low)); ctx.lineTo(X(-.7 - .7 * k), Y(dy - low)); } ctx.stroke(); ctx.globalAlpha = FA; }
   // the cradle's far half and its dark well (she sits down in it; drawForgeMountFront draws the near lip over her)
   const top = Y(HT), cx = X(-.06), base = Y(.74 - low);
   poly(ctx, V.cradle, pts(cx - u * .25, top, cx + u * .25, top, cx + u * .23, base, cx - u * .23, base), V.steelDark, Math.max(1, u * .02));
