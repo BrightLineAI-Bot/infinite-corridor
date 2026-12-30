@@ -8,6 +8,17 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1544 — Ink Wastes specials keep their own fights
+
+**CODE:**
+- `void-worms.ts` adds `VOID_WORM_NEVER`, the flags that make a foe special: the Hoopwarden, the Wayfarer-tuned, and the `BLOOD_EMPOWER.never` list.
+- `inkyFoe` is false for any foe carrying one of these flags, so `voidWormKit`, `voidWormDamage`, the rider and ink sight skip them.
+- Test: `tests/void-worms.test.ts`, "specials keep their own fights".
+
+**BOUNDARY:**
+- Runtime only.
+- Ordinary Ink Wastes foes are unchanged from 1541.
+
 ## Release 1543 — Burnt Offering (the Pact pays while you charge)
 
 **CODE:** `brawler-spells.ts HEAVENLY_PACT.offering` holds every number (every .43, max 6, splash .35, splashFoes 4, grace .2, landMs 900, burstLife .45, pip .1). `pactOfferTick` runs from `game.ts update` after `tickWeaponArts`: while `pactOn` and `pactOfferHold` finds an armed charge (`weaponArts.hold` on and armed, or the armed `compass.hold` past `grace`), it calls `game.pactPay(now, false)` every `every` s and adds `pactStrikePower` to the bank. `offerEnd` settles the hold at the release's first blow (`pactOfferHit`, from `landHit` for `pactWeaponSource` hits, `bladeBlow` and `compassBlow`) or on the next tick: a dodge, stun or grab refunds the paid stamina; death, a new area or a primary swap lose the bank; otherwise it waits `landMs` for a blow. The first foe takes the bank through `pactLand`, others struck at the same `now` take `splash`, up to `splashFoes`; with no blow in time the stamina is refunded. `drawPactOffering` draws the gold pips and the release burst from `combat-visuals.ts drawChargeRings`. `HEAVENLY_PACT.exempt` (["ascetic-headdress"]) and `pactReaches(key)` keep the Pact off the Headdress: `primaryAttack` sends its presses straight through. Tests: `tests/pact-offering.test.ts`.
