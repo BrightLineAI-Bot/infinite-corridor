@@ -54,7 +54,7 @@ test('the Close View hero uses the astride pose on it (HERO_SEAT.astride: seatWi
   assert.match(src, /const forgeHeroAstride = \(g, now = g\.lastUpdateNow \|\| 0\) => \{ const R = FORGE_MOUNTS\[forgeRideShown\(g, now\)\?\.beast\]\?\.rider; return R\?\.astride \? Number\(R\.wide\) \|\| 0 : 0; \};/);
   assert.match(src, /input\.seatTuck = fr > 0 && !A; input\.seatWide = fr > 0 && A \? A : 0; forgeHeroStep\(g, input\);/);
   assert.match(src, /function forgeHeroStep\(g, input/); assert.match(src, /if \(!\(r < \.5\)\) \{ input\.yaw = yaw; return; \}/, 'seated, she faces its way');
-  const hero = readFileSync(new URL('../src/close-view-hero.ts', import.meta.url), 'utf8'); assert.match(hero, /A=wide>0&&!tuck\?S\.astride:null/, 'seatPose: astride when wide and not tucked');
+  const hero = readFileSync(new URL('../src/close-view-hero.ts', import.meta.url), 'utf8'); assert.match(hero, /A=(?:!C&&)?wide>0&&!tuck\?S\.astride:null/, 'seatPose: astride when wide and not tucked');
 });
 
 test('the Standard View: the saddle on its back between shoulder and haunch, her hips on it, her whole figure drawn, the near flap over her leg; the mount animation lowers her onto it', () => {
