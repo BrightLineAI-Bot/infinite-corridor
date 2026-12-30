@@ -1,0 +1,158 @@
+// The Atlas mural (Tim, 2026-12-30): one growing ornamental image drawn from the explored pages. atlas-mural.ts. Drawn into a
+// recording context: deterministic, batched (draw calls do not grow with the pages), bounded path work per page, safe on empty,
+// negative and absurd coordinates, and static under reduced motion.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { drawAtlasMural, muralMotifAt, muralLandmark, MURAL, MURAL_MOTIFS } from '../src/atlas-mural.ts';
+
+const DRAW = new Set(['stroke', 'fill', 'fillRect', 'strokeRect']);
+const PATH = new Set(['moveTo', 'lineTo', 'arc', 'ellipse', 'quadraticCurveTo', 'bezierCurveTo', 'rect', 'closePath']);
+function recorder() {
+  const log = [], counts = { draw: 0, path: 0, other: 0 };
+  const round = (v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
+  const ctx = new Proxy({}, {
+    get(t, k) {
+      if (k in t) return t[k];
+      return (...args) => {
+        if (typeof k === 'string') { if (DRAW.has(k)) counts.draw++; else if (PATH.has(k)) counts.path++; else counts.other++; }
+        for (const a of args) if (typeof a === 'number' && !Number.isFinite(a)) throw new Error(`${String(k)} got ${a}`);
+        if (k === 'arc' && args[2] < 0) throw new Error('negative radius');
+        log.push(`${String(k)}(${args.map(round).join(',')})`);
+      };
+    },
+    set(t, k, v) { t[k] = v; log.push(`${String(k)}=${round(v)}`); return true; },
+  });
+  return { ctx, log, counts };
+}
+function disc(r, explored = 1) { const out = []; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.hypot(x, y) <= r + .3) out.push({ px: x, py: y, explored }); return out; }
+function walk(n, seed = 7) { let s = seed; const rnd = () => (s = (s * 1103515245 + 12345) >>> 0) / 4294967296; const on = new Map([['0,0', { px: 0, py: 0, explored: 1 }]]), list = [[0, 0]];
+  while (on.size < n) { const [x, y] = list[Math.floor(rnd() * list.length)], d = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(rnd() * 4)], k = `${x + d[0]},${y + d[1]}`; if (!on.has(k)) { on.set(k, { px: x + d[0], py: y + d[1], explored: rnd() < .8 ? 1 : rnd(), kind: rnd() < .1 ? 'sea' : rnd() < .1 ? 'deep' : rnd() < .2 ? 'longCampaign' : undefined }); list.push([x + d[0], y + d[1]]); } }
+  return [...on.values()]; }
+const draw = (cells, opts = {}, w = 800, h = 800) => { const r = recorder(); const n = drawAtlasMural(r.ctx, 0, 0, w, h, cells, { cell: 40, quality: 'full', ...opts }); return { ...r, n }; };
+
+test('the same pages draw the same mural, call for call', () => {
+  const cells = walk(60);
+  const a = draw(cells, { t: 3 }), b = draw(cells.map((c) => ({ ...c })), { t: 3 });
+  assert.equal(a.log.join('\n'), b.log.join('\n'));
+  assert.equal(a.n, 60);
+  const ink = draw(cells, { ink: true }), ink2 = draw(cells, { ink: true });
+  assert.equal(ink.log.join('\n'), ink2.log.join('\n'));
+  // the order the pages come in does not matter
+  const rev = draw([...cells].reverse(), { t: 3 });
+  assert.equal(rev.counts.draw, a.counts.draw);
+});
+
+test('draw calls are batched: they do not grow with the pages; path work is bounded per page', () => {
+  const small = draw(disc(2)), big = draw(disc(9), { cell: 18 }, 800, 800), huge = draw(walk(400), { cell: 8 }, 1000, 1000);
+  for (const r of [small, big, huge]) assert.ok(r.counts.draw <= 80, `draw calls ${r.counts.draw}`);
+  for (const r of [small, big, huge]) assert.ok(r.counts.path / Math.max(1, r.n) <= 260, `path ops per page ${r.counts.path / r.n}`);
+  assert.ok(big.n > 200);
+  // emblems stay bounded on their own
+  const ops = draw([{ px: 3, py: 2, explored: 1 }]);
+  assert.ok(ops.counts.path < 400);
+});
+
+test('no throws, and only finite numbers drawn, for empty, negative, absurd and broken input', () => {
+  const r0 = draw([]); assert.equal(r0.n, 0);
+  draw(null); draw(undefined, {}); draw([null, {}, { px: 'x' }, { px: NaN, py: 1, explored: 1 }, { px: 1, py: 1, explored: -4 }]);
+  draw([{ px: -50, py: -73, explored: 1 }, { px: -51, py: -73, explored: .5 }], { cx: -50, cy: -73 });
+  for (const big of [1e6, 1e9, 2 ** 40, 1e300]) { const r = draw([{ px: big, py: -big, explored: 1, kind: 'sea' }, { px: big + 1, py: -big, explored: 1 }], { cx: big, cy: -big }); assert.ok(r.n >= 0); }
+  draw(walk(30), { cell: 0 }); draw(walk(30), { cell: 2 }); draw(walk(30), { cell: 400, quality: 'low' }); draw(walk(30), {}, 0, 0);
+  assert.equal(drawAtlasMural(null, 0, 0, 10, 10, []), 0);
+  // the context is always left as it was found: every save restored
+  const r = draw(walk(40)); assert.equal(r.log.filter((l) => l.startsWith('save(')).length, r.log.filter((l) => l.startsWith('restore(')).length);
+});
+
+test('under reduced motion the mural is still: time changes nothing', () => {
+  const cells = walk(40);
+  const a = draw(cells, { still: true, t: 0, here: { px: 2, py: 1 } }), b = draw(cells, { still: true, t: 97.3, here: { px: 2, py: 1 } });
+  assert.equal(a.log.join('\n'), b.log.join('\n'));
+  // with motion, only the motion layer changes; the static layer never reads the time
+  const m1 = draw(cells, { t: 1, layer: 'motion' }), m2 = draw(cells, { t: 2, layer: 'motion' });
+  assert.notEqual(m1.log.join('\n'), m2.log.join('\n'));
+  const s1 = draw(cells, { t: 1, layer: 'static' }), s2 = draw(cells, { t: 2, layer: 'static' });
+  assert.equal(s1.log.join('\n'), s2.log.join('\n'));
+  assert.ok(m1.counts.draw <= 8, 'the per-frame layer is a handful of calls');
+});
+
+test('the Refuge is the centrepiece; the roads and diagonals keep their emblems; the rose is symmetric', () => {
+  assert.equal(muralMotifAt(0, 0), 'centre');
+  assert.equal(muralMotifAt(0, -3), 'door'); assert.equal(muralMotifAt(4, 0), 'corridor');
+  assert.equal(muralMotifAt(2, -2), 'chain'); assert.equal(muralMotifAt(-2, 2), 'bell');
+  assert.equal(muralMotifAt(-3, -3), 'moon'); assert.equal(muralMotifAt(3, 3), 'lantern');
+  for (const [x, y] of [[2, 1], [5, 3], [7, 2], [40, 11], [3, 90]]) for (const [u, v] of [[x, y], [-x, y], [x, -y], [-x, -y], [y, x], [-y, x], [y, -x], [-y, -x]]) assert.equal(muralMotifAt(u, v), muralMotifAt(x, y));
+  assert.equal(muralMotifAt(5, 3, 'sea'), 'wave'); assert.equal(muralMotifAt(5, 3, 'deep'), 'roots');
+  for (let x = -30; x <= 30; x++) for (let y = -30; y <= 30; y++) assert.ok(MURAL_MOTIFS.includes(muralMotifAt(x, y)) || muralMotifAt(x, y) === 'centre');
+  // the drift: near home the emblems are human things; past the far realms they are not
+  const human = new Set(MURAL.pools.human), far = new Set(MURAL.pools.far);
+  let nearHuman = 0, farFar = 0, nearN = 0, farN = 0;
+  for (let x = 1; x <= 40; x++) for (let y = 1; y < x; y++) { const d = Math.hypot(x, y), m = muralMotifAt(x, y); if (d < 2.4) { nearN++; nearHuman += human.has(m); } }
+  for (let x = 140; x < 180; x++) for (let y = 1; y < 30; y++) { farN++; farFar += far.has(muralMotifAt(x, y)); }
+  assert.equal(nearHuman, nearN); assert.equal(farFar, farN);
+});
+
+test('the presence shows more of itself as more is read; nothing is written', () => {
+  // the same visible pages, alone and with much more of the world read far off screen: the deep order's work grows
+  const deepWork = (r) => { let on = false, n = 0; for (const l of r.log) { if (l.startsWith('strokeStyle=')) on = l === `strokeStyle=${MURAL.palette.deep}`; else if (on && /^(quadraticCurveTo|lineTo)\(/.test(l)) n++; } return n; };
+  const home = disc(3), far = []; for (let i = 0; i < 200; i++) far.push({ px: 500 + (i % 20), py: 500 + Math.floor(i / 20), explored: 1 });
+  const few = draw(home), many = draw([...home, ...far]);
+  assert.equal(few.n, many.n);
+  assert.ok(deepWork(many) > deepWork(few), `${deepWork(many)} > ${deepWork(few)}`);
+  for (const r of [few, many, draw(walk(60), { ink: true })]) assert.ok(!r.log.some((l) => /^(fillText|strokeText)/.test(l)), 'no text');
+  // ink is pure black on white
+  const ink = draw(walk(60), { ink: true });
+  const colours = new Set(ink.log.filter((l) => /^(strokeStyle|fillStyle)=/.test(l)).map((l) => l.split('=')[1]));
+  assert.deepEqual([...colours].sort(), ['#000000', '#ffffff']);
+  assert.ok(!ink.log.some((l) => /^globalAlpha=0\./.test(l)), 'no translucency in ink');
+});
+
+test('the tattoo: deterministic, bounded, black on white only, no outlines and no text', () => {
+  const cells = walk(120);
+  const a = draw(cells, { tattoo: true }), b = draw(cells.map((c) => ({ ...c })), { tattoo: true });
+  assert.equal(a.log.join('\n'), b.log.join('\n'));
+  const colours = new Set(a.log.filter((l) => /^(strokeStyle|fillStyle)=/.test(l)).map((l) => l.split('=')[1]));
+  assert.deepEqual([...colours].sort(), ['#000000', '#ffffff']);
+  assert.ok(!a.log.some((l) => /^globalAlpha=0\./.test(l)), 'no translucency');
+  assert.ok(!a.log.some((l) => /^(fillText|strokeText)/.test(l)), 'no text');
+  // every read cell is outlined (an octagon closed and stroked), in the tattoo as in the mural
+  const closedOctagons = (r) => { let run = 0, n = 0, pending = 0; for (const l of r.log) { if (l === 'beginPath()') pending = 0; else if (l.startsWith('moveTo(')) run = 0; else if (l.startsWith('lineTo(')) run++; else if (l === 'closePath()') { if (run === 7) pending++; run = 0; } else if (l === 'stroke()' || l === 'fill()') { n += pending; pending = 0; } else if (l === 'clip()') pending = 0; } return n; };   // drawn, not clip paths
+  assert.ok(closedOctagons(a) >= a.n, `${closedOctagons(a)} outlines for ${a.n} pages`);
+  // bounded: draw calls constant, path work per page bounded, over sizes
+  for (const r of [draw(disc(2), { tattoo: true }), a, draw(walk(400), { tattoo: true, cell: 10 }, 1000, 1000)]) { assert.ok(r.counts.draw <= 80, `draw calls ${r.counts.draw}`); assert.ok(r.counts.path / Math.max(1, r.n) <= 260); }
+  // and safe on the same broken and absurd input as the mural
+  draw([], { tattoo: true }); draw([{ px: 1e300, py: -1e300, explored: 1 }, { px: 'x' }], { tattoo: true, cx: 1e300, cy: -1e300 });
+  const still1 = draw(cells, { tattoo: true, still: true, t: 1, here: { px: 3, py: 0 } }), still2 = draw(cells, { tattoo: true, still: true, t: 50, here: { px: 3, py: 0 } });
+  assert.equal(still1.log.join('\n'), still2.log.join('\n'));
+});
+
+test('landmarks are real places only; regions tint; the paths join every walked page', () => {
+  assert.equal(muralLandmark(0, 0), true); assert.equal(muralLandmark(5, 7, 'refuge'), true);
+  assert.equal(muralLandmark(3, 0), false); assert.equal(muralLandmark(4, 4), false); assert.equal(muralLandmark(12, 5), false);
+  assert.equal(muralLandmark(12, 5, undefined, 'watcher'), true);
+  assert.equal(muralMotifAt(12, 5, undefined, 'watcher'), 'lid'); assert.equal(muralMotifAt(-40, 9, undefined, 'beast:ink'), 'shell');
+  for (const k of Object.keys(MURAL.landmarkMotifs)) assert.ok(MURAL_MOTIFS.includes(MURAL.landmarkMotifs[k]), k);
+  // an unknown landmark still gets an emblem, from the page
+  assert.ok(MURAL_MOTIFS.includes(muralMotifAt(6, 2, undefined, 'something-new')));
+  // a landmark adds emblem work; a region adds a tint pass and borders, nothing more
+  const plain = disc(3), marked = disc(3).map((c) => (c.px === 2 && c.py === 1 ? { ...c, landmark: 'beast:mire' } : c));
+  assert.ok(draw(marked).counts.path > draw(plain).counts.path);
+  const tinted = disc(3).map((c) => ({ ...c, region: c.px < 0 ? 'pathAlone' : 'transparentEye' }));
+  assert.ok(draw(tinted).log.includes(`fillStyle=${MURAL.regionTints.colours[MURAL.regionTints.keys.pathAlone]}`));
+  // the paths: at a size below the emblems' level of detail, the curves drawn are the joins (less those straight into the Refuge) and the sigil's few
+  const r = draw(disc(3), { tattoo: true, cell: 10 }), d3 = disc(3).length;
+  const joins = r.log.filter((l) => l.startsWith('quadraticCurveTo(')).length;
+  assert.ok(joins >= d3 - 1 - 4 && joins <= d3 + 12, `joins ${joins} for ${d3} pages`);
+});
+
+test('a sling hop is a lit node with an unwalked dotted way home, gone once walked ground joins it', () => {
+  const home = disc(2), hop = { px: 9, py: -4, explored: 1 };
+  const goldDots = (r) => { let on = false, n = 0; for (const l of r.log) { if (l.startsWith('fillStyle=')) on = l === `fillStyle=${MURAL.palette.path}`; else if (on && l.startsWith('arc(')) n++; } return n; };
+  const lone = draw([...home, hop], { cx: 4, cy: -2 }), none = draw(home, { cx: 4, cy: -2 });
+  assert.ok(goldDots(lone) >= goldDots(none) + MURAL.hop.dots - 2, 'the dotted way home');
+  // walk the gap: a line of pages joining the hop to home, and the dotted way is gone
+  const bridge = []; for (let x = 3; x <= 8; x++) bridge.push({ px: x, py: -4 }); for (let y = -3; y <= -1; y++) bridge.push({ px: 3, py: y });
+  const joined = draw([...home, hop, ...bridge.map((c) => ({ ...c, explored: 1 }))], { cx: 4, cy: -2 });
+  assert.ok(goldDots(joined) < goldDots(lone), `${goldDots(joined)} < ${goldDots(lone)}`);
+  // and it holds in the tattoo
+  const t1 = draw([...home, hop], { cx: 4, cy: -2, tattoo: true }); assert.ok(t1.n > 0);
+});
