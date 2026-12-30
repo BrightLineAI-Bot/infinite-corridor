@@ -23,7 +23,7 @@ import { passWatcherSlash } from '../src/watcher-slash.ts';
 import { passWatcherTools } from '../src/watcher-tools.ts';
 import { wayToEye, bearingWord } from '../src/watcher-lid.ts';
 import { watcherQuestTarget, watcherLead } from '../src/watcher-gate.ts';
-import { WATCHER_FIGHT, watcherEyeOpen, watcherArenaFor, tuneWatcher } from '../src/watcher-fight.ts';
+import { WATCHER_FIGHT, WATCHER_LIVES, watcherEyeOpen, watcherArenaFor, tuneWatcher, generateWatcherArena } from '../src/watcher-fight.ts';
 import { WATCHER_MANTLE, grantMantle, takeUpMantle, tickMantle, mantleOn, mantleHeld, mantleResting, mantleFoldTo } from '../src/watcher-mantle.ts';
 import { WATCHER_REOPEN, watcherReopenDue, chooseReopen, settleReopen, reopenKeepSite, reopenScale } from '../src/watcher-reopen.ts';
 
@@ -49,11 +49,14 @@ const hidden = (s) => { s.lore.pages = Object.fromEntries(READING_ORDER.map((id)
 function walkTo(s, T) { const k = load(s, T.rx - 1, T.ry); k.enemies = []; k.player.x = 31; k.player.y = 16; k.transitionSection(1, 0); return k; }
 const boss = (g) => g.enemies.find((q) => q.watcherBoss);
 function run(g, seconds, now = { t: 5000 }, at = { x: 16, y: 25 }) {
-  for (let i = 0; i < Math.round(seconds * 30); i++) { now.t += 1000 / 30; if (at) { g.player.x = at.x; g.player.y = at.y; } g.update(1 / 30, idle, now.t); g.player.hp = 1e7; g.player.invulnerableUntil = 0; }
+  for (let i = 0; i < Math.round(seconds * 30); i++) { now.t += 1000 / 30; if (at) { g.player.x = at.x; g.player.y = at.y; } g.player.invulnerableUntil = now.t + 1e6; /* the Watcher at the Questing Beast's strength (Tim, 2026-12-30) fells a fresh Wayfarer this far out with one blow */ g.update(1 / 30, idle, now.t); g.player.hp = 1e7; g.player.invulnerableUntil = 0; }
   return now;
 }
-// Fell the eye open now (struck) and wake at the Refuge.
-function fell(s) { const g = walkTo(s, watcherEyeTarget(s)); assert.equal(g.area, 'dungeon'); s.scenes.pending = null; s.scenes.waiting = []; const e = boss(g); e.hp = 0; e.dead = true; g.defeatEnemy(e); run(g, 2 / 30, { t: 9000 }, null); assert.equal(g.area, 'overworld'); s.scenes.pending = null; s.scenes.waiting = []; return g; }
+// Struck down on every life (Tim, 2026-12-30: three lives; a blow that would end life I or II is held, watcher-fight.ts watcherLifeHold).
+const fellAll = (g, e) => { for (let k = 0; k < WATCHER_LIVES; k++) { e.hp = 0; e.dead = true; g.defeatEnemy(e); } };
+// Fell the eye open now (struck) and wake at the Refuge; then Immersion one deeper, so the next eye opens (Tim, 2026-12-30: "if you
+// want to kill him again, you have to at least raise the immersion level by one"; watcher-depth.ts).
+function fell(s) { const g = walkTo(s, watcherEyeTarget(s)); assert.equal(g.area, 'dungeon'); s.scenes.pending = null; s.scenes.waiting = []; const e = boss(g); fellAll(g, e); run(g, 2 / 30, { t: 9000 }, null); assert.equal(g.area, 'overworld'); s.scenes.pending = null; s.scenes.waiting = []; const n = s.watcher.felled; s.immersion = { unlocked: n, level: n }; return g; }
 // A Wayfarer with the Mantle, standing at (x, y) with nothing round them (the pure tick's world).
 function bench(save, { at = { x: 10, y: 10 } } = {}) {
   const w = { dt: 1 / 30, player: { x: at.x, y: at.y }, projectiles: [], enemies: [], objects: [], marks: Object.assign([], { n: 0 }) };
@@ -74,7 +77,7 @@ test('the tables: the Mantle is the bible\'s first draft; the eye reopens at 250
 test('Through the Gate gives the Mantle and its skin; it joins the Wardrobe; struck, the Lid gives neither', () => {
   const lid = atEye('W10-LID'); fell(lid); assert.equal(mantleHeld(lid), false); assert.equal(ownsSkin(lid, MANTLE_SKIN), false);
   const s = hidden(atEye('W10-GIFT')), g = walkTo(s, s.watcher.target), e = boss(g); s.scenes.pending = null;
-  e.hp = 0; e.dead = true; g.defeatEnemy(e); const t = g.map.objects.find((o) => o.kind === 'watcherTouch'); g.player.x = t.x; g.player.y = t.y; assert.equal(g.interact(null, t.id).gate, true);
+  fellAll(g, e); const t = g.map.objects.find((o) => o.kind === 'watcherTouch'); /* its last breath comes on its last life (Tim, 2026-12-30) */ g.player.x = t.x; g.player.y = t.y; assert.equal(g.interact(null, t.id).gate, true);
   assert.equal(mantleHeld(s), true); assert.deepEqual(s.watcher.mantle, { ready: true, left: 0, rest: 0, frozen: [], throwIn: 0, foldIn: 0, seq: 0 }); assert.equal(ownsSkin(s, MANTLE_SKIN), true);
   assert.ok(g.questNotices.some((n) => n.title === Wm.text.name.toUpperCase())); assert.equal(grantMantle(s), false, 'once');
   const c = cosmetic(MANTLE_SKIN); assert.ok(giftSkin(MANTLE_SKIN) && COSMETIC_GIFTS.includes(c)); assert.equal(c.from, 'watcher'); assert.equal(c.type, 'armour');
@@ -167,8 +170,11 @@ test('the eye reopens at 2500, then 4000, on unexplored ground with new keeps, o
   g = walkTo(s, R1.target); assert.equal(g.areaId(), watcherArenaFor(s)); assert.equal(g.map.watcherArena.n, 1); assert.ok(boss(g).maxHp > hp0, `${boss(g).maxHp} > ${hp0}`);
   const st = stageOf(s); fell(s); assert.equal(stageOf(s), st + STAGES.watched); const R2 = s.watcher.reopened[1]; assert.equal(R2.at, 4000); assert.ok(out(R2.target) >= 4000);
   assert.deepEqual(watcherQuestTarget(s), R2.target); assert.ok(s.narrative.journal.some((j) => j.recordId === 'watcher-reopen:2'));
-  fell(s); assert.equal(s.watcher.felled, 3); assert.equal(watcherReopenDue(s), false); assert.equal(watcherReopenedCount(s), 2); assert.equal(watcherEyeOpen(s), false); assert.equal(watcherQuestTarget(s), null); assert.equal(watcherLead(s), null);
-  assert.equal(walkTo(s, R2.target).area, 'overworld');
+  fell(s); assert.equal(s.watcher.felled, 3); assert.equal(watcherReopenDue(s), false); assert.equal(watcherReopenedCount(s), 2);
+  // Tim, 2026-12-30: past the reopenings it stands again where the last eye was, open only at a deeper Immersion than it last fell at
+  // (watcher-depth.ts); before, it stayed shut for good after the third.
+  assert.deepEqual(watcherQuestTarget(s), R2.target); s.immersion.level = 2; assert.equal(watcherEyeOpen(s), false); assert.ok(watcherLead(s).detail.includes('Immersion'));
+  assert.equal(walkTo(s, R2.target).area, 'overworld'); s.immersion.level = 3; assert.equal(watcherEyeOpen(s), true); assert.equal(watcherArenaFor(s).endsWith(':3'), true);
   // tuned from its arena's count
   const t0 = tuneWatcher({}, s, {}, 0), t2 = tuneWatcher({}, s, {}, 2); assert.ok(t2.maxHp > t0.maxHp && t2.damage >= t0.damage);
 });
@@ -183,12 +189,14 @@ test('a journey that ended before this step reopens on its next section; the cho
   assert.notDeepEqual(walked, first); assert.ok(out(walked) > out(first));
 });
 
-test('mid-fight at a reopened eye, a save resumes exactly', () => {
+// Tim, 2026-12-30 ("you can't save mid-fight, you have to complete the full fight"): a save made mid-fight no longer resumes it; it
+// loads a fresh fight at the same eye, its own stage, on the floor as laid (tests/watcher-three.test.ts covers every life).
+test('mid-fight at a reopened eye, a save loads a fresh fight at that eye, one stage higher', () => {
   const s = atEye('W10-MID'); fell(s); const R = s.watcher.reopened[0].target, g = walkTo(s, R), e = boss(g); s.scenes.pending = null;
-  run(g, 2); e.hp = Math.round(e.maxHp * .45); const now = run(g, WATCHER_FIGHT.turn + 3, { t: 20000 }, { x: 12, y: 22 });
-  const F = copy(e.watcherFight), hp = e.hp; g.snapshotArea(false); const s2 = migrateSave(copy(s)), g2 = new Game(s2, 0); g2.rx = g.rx; g2.ry = g.ry; g2.loadArea('dungeon', false);
-  const e2 = boss(g2); assert.equal(g2.map.watcherArena.n, 1); assert.equal(e2.hp, hp); assert.equal(e2.maxHp, e.maxHp); assert.equal(e2.damage, e.damage); assert.deepEqual(e2.watcherFight, F);
-  void now;
+  run(g, 2); e.hp = Math.round(e.maxHp * .45); run(g, WATCHER_FIGHT.turn + 3, { t: 20000 }, { x: 12, y: 22 });
+  g.snapshotArea(false); const s2 = migrateSave(copy(s)), g2 = new Game(s2, 0); g2.rx = g.rx; g2.ry = g.ry; g2.loadArea('dungeon', false);
+  const e2 = boss(g2); assert.equal(g2.map.watcherArena.n, 1); assert.equal(e2.hp, e2.maxHp); assert.equal(e2.watcherFight.life, 1); assert.equal(e2.watcherFight.total, e.watcherFight.total, 'its health as the eye was tuned'); assert.equal(e2.watcherRing, e.watcherRing);
+  assert.equal(JSON.stringify(g2.map.tiles), JSON.stringify(generateWatcherArena(s2.seed, g2.areaId()).tiles));
 });
 
 test('migration: the reopenings normalised (a broken one cuts the list there), absent stays absent, unknown fields kept', () => {
