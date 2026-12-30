@@ -1,4 +1,4 @@
-// The Flesh Golem in the Censer's role matrix (Tim, 2026-12-30; src/corpse-golem.ts): the full rotation with Charnel Colossus set
+// The Flesh Giant in the Censer's role matrix (Tim, 2026-12-30; src/corpse-golem.ts): the full rotation with Charnel Colossus set
 // against the same rotation without it, by the survey method of tests/charnel-censer-roles.test.ts (copied here, so that file's pinned
 // numbers stay its own). The golem should pay mainly on packs and a boss with adds, modestly on one foe, and keep the rotation's
 // geometric mean over one / pack / boss + 4 at about 1.45 or below.
@@ -85,15 +85,16 @@ test('the golem in the role matrix: measured in a real arena', () => {
 test('the golem pays mainly on packs and on a boss with adds, modestly on one foe', () => {
   const gain = (sc) => M.golemSeeded[sc] / M.seeded[sc]; // a fight under way (four corpses down), the golem formed by the first Slam
   console.log(`# gain with the golem: ${SC.map((sc) => `${sc} x${gain(sc).toFixed(2)}`).join(', ')}; from a cold start: ${SC.map((sc) => `${sc} x${(M.golem[sc] / M.rotation[sc]).toFixed(2)}`).join(', ')}`);
-  assert.ok(gain('one') <= 1.2, `one foe: x${gain('one').toFixed(2)}`);
+  assert.ok(gain('one') <= 1.2, `one foe: x${gain('one').toFixed(2)}`); assert.ok(gain('pack') >= gain('one') && gain('boss4') >= gain('one'), 'more on crowds than on one foe');
   assert.ok(Math.max(gain('pack'), gain('boss4'), gain('flow')) >= gain('one'), 'the crowds gain most');
-  assert.ok(gain('pack') >= .95 && gain('boss4') >= .95 && gain('flow') >= .95, 'never a loss on a crowd');
+  assert.ok(gain('pack') >= .95 && gain('boss4') >= .95 && gain('flow') >= .9, 'never much of a loss on a crowd (kill flow: he eats some of her heaps)');
 });
-test("the rotation with the golem keeps the geometric mean at about 1.45 or below (the cold start and a fight under way)", () => {
-  // "about 1.45": the same rotation without its Ossein Lances (which would detonate him) is 1.417 by itself, so most of the room is the
-  // rotation's own; the golem adds about 2.5% over it (tuned 2026-12-30)
-  for (const k of ['golem', 'golemSeeded']) { const gm = Math.cbrt(M[k].one * M[k].pack * M[k].boss4); assert.ok(gm <= 1.46, `${k}: geometric mean ${gm.toFixed(3)}`); }
-  assert.ok(Math.cbrt(M.golemSeeded.one * M.golemSeeded.pack * M.golemSeeded.boss4) <= 1.04 * Math.cbrt(M.policy.one * M.policy.pack * M.policy.boss4), 'over the same rotation without him, at most 4%');
+test("the ceiling: the rotation with the Giant at a geometric mean of about 1.6 at most; without him the rotation is unchanged (about 1.33)", () => {
+  // Raised for this passive (Tim, 2026-12-30: "make him a real damage dealer"): up to about 1.6 with him; the same rotation without him
+  // stays where the Censer's role matrix put it. The rotation without its Ossein Lances (which would detonate him) is 1.417 by itself.
+  for (const k of ['golem', 'golemSeeded']) { const gm = Math.cbrt(M[k].one * M[k].pack * M[k].boss4); assert.ok(gm <= 1.62, `${k}: geometric mean ${gm.toFixed(3)} (ceiling about 1.6)`); }
+  const base = Math.cbrt(M.rotation.one * M.rotation.pack * M.rotation.boss4); assert.ok(base >= 1.28 && base <= 1.38, `without him: ${base.toFixed(3)}`);
+  for (const sc of ['pack+', 'boss4+']) assert.ok(GS[sc].share >= .1, `his own share of her damage in ${sc}: ${(GS[sc].share * 100).toFixed(0)}%`);
 });
 test('one golem at most through every run, and its pools bounded', () => {
   assert.ok(bounds.finite, 'no NaN'); assert.ok(gb.most <= 1 && gb.wisps <= G0.pools.wisps && gb.bile <= G0.pools.bile, JSON.stringify(gb)); assert.ok(gb.up > 0, 'he stood');

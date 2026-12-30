@@ -1,4 +1,4 @@
-// The Flesh Golem (Tim, 2026-12-30; src/corpse-golem.ts): the Charnel Censer's Charnel Colossus passive. A Requiem Slam on four heaps
+// The Flesh Giant (Tim, 2026-12-30; src/corpse-golem.ts): the Charnel Censer's Charnel Colossus passive. A Requiem Slam on four heaps
 // raises a four-armed golem that eats corpses to live on, fights beside her, sheds husks, is smoked into Wraith form, and bursts or
 // falls back into heaps.
 import test from 'node:test';
@@ -43,7 +43,7 @@ function formed(o: any = {}) { const A = arena(o); heaps(A.g, o.n ?? 4, o.kind ?
 test('the table, the passive and its row', () => {
   assert.ok(Object.isFrozen(G0) && Object.isFrozen(G0.wraith) && Object.isFrozen(G0.wraith.tonfa));
   assert.equal(G0.id, 'charnel-colossus'); assert.ok(TOOL_FORMS[G0.id] && TOOL_FORM_KEYS.includes(G0.field)); assert.equal(fieldForm(G0.field).name, G0.name);
-  assert.match(TOOL_FORMS[G0.id].text, /Flesh Golem/); assert.equal(TOOL_FORM_KEYS[TOOL_FORM_KEYS.length - 1], 'field:extinction', 'Extinction stays last');
+  assert.match(TOOL_FORMS[G0.id].text, /Flesh Giant/); assert.equal(TOOL_FORM_KEYS[TOOL_FORM_KEYS.length - 1], 'field:extinction', 'Extinction stays last');
   const row = PROGRESSION_ROWS.find((r) => r.id === G0.field); assert.ok(row && row.v1.route === 'F', 'drawn in once the Lattice opens, as the Blade\'s passives');
   assert.deepEqual([golemLifeFor(4), golemLifeFor(6), golemLifeFor(8), golemLifeFor(10)], [20, 40, 60, 60], '20 s from 4 heaps, 60 s from 8');
   assert.ok(G0.view.upper >= .8 && G0.view.upper <= .9, 'the upper arms a little finer');
@@ -179,4 +179,13 @@ test('Close View: the four-armed model inside the summon budget; Standard View d
   const { g, clock } = formed(); remainsCvBegin(false, 'low'); golemPlan(g, false, 'low', clock.now, false); assert.ok(remainsCvCount() >= 14, 'his parts planned');
   const calls = { n: 0 }; const ctx: any = new Proxy({}, { get: (t, k) => (k in t ? t[k] : typeof k === 'string' && /^(fill|stroke|line|move|arc|ellipse|begin|close|save|restore|translate|rotate|scale|quadratic|bezier|set|rect|fillRect|clip|createLinearGradient|createRadialGradient)/.test(k) ? (...a) => { calls.n++; return k.startsWith('create') ? { addColorStop() {} } : undefined; } : undefined), set: (t, k, v) => { t[k] = v; return true; } });
   drawCorpseGolem(ctx, g, (q) => [q.x * 32, q.y * 32], 32, clock.now / 1000, null); assert.ok(calls.n > 40, 'drawn');
+});
+
+test("Close View's skinned body: each tier inside the beast budget, posed to finite bones from the shared pose", async () => {
+  const { giantTriangles, createGiantTrack, sampleGiant, GIANT_SKELETON } = await import('../src/corpse-golem-beast.ts');
+  const { BEAST_SLOT } = await import('../src/close-view-beast-rig.ts');
+  const T = { full: giantTriangles('full'), balanced: giantTriangles('balanced'), low: giantTriangles('low') }; console.log(`# the Flesh Giant's skinned body: ${JSON.stringify(T)} triangles, ${GIANT_SKELETON.count} bones`);
+  for (const k of ['full', 'balanced', 'low']) assert.ok(T[k] <= BEAST_SLOT.triangles[k], `${k}: ${T[k]}`); assert.ok(GIANT_SKELETON.count <= BEAST_SLOT.maxBones);
+  const { g, clock } = formed({ n: 6 }); const G = g.corpseGolem, tr = createGiantTrack(); foe(g, 1.5, 0);
+  for (let i = 0; i < 400; i++) { step(g, clock); if (i === 200) for (let k = 0; k < 5; k++) golemSmoke(g, 1); const F = sampleGiant(tr, G, { x: G.x, y: G.y + .37, z: 0, now: clock.now, reduce: false, tier: 'low' }); for (let j = 0; j < GIANT_SKELETON.count * 12; j++) assert.ok(Number.isFinite(F.skin[j])); }
 });

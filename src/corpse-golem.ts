@@ -1,4 +1,4 @@
-// The Flesh Golem (Tim, 2026-12-30: "collect corpses and make a corpse golem... long lived, big and hulking, he'll follow you around
+// The Flesh Giant (Tim, 2026-12-30: "collect corpses and make a corpse golem... long lived, big and hulking, he'll follow you around
 // and he'll do damage... you can explode him... when he dies, he leaves corpses... he consumes corpses to stay alive... smoke him and
 // he's empowered, a wraith... four fucking arms... left left, then right right... spews bile... a really good companion... tonfas").
 // The Charnel Censer's Transit Lattice passive CHARNEL COLOSSUS (`field:charnel-colossus`, lattice-fields.ts TOOL_FORMS) raises him;
@@ -34,8 +34,8 @@
 //    SHEDDING: every `shed.every` s he sheds a husk at his feet (his own: he never eats it back; she may burst it).
 //    TANK: up to `taunt.max` ordinary foes within `taunt.radius` of him go for him instead of her (the Stego Bait's lure rule: never a
 //    dungeon boss or a set piece).
-// 4. HIS BOND (the aura): while she stands within `aura.radius` tiles of him her corpse damage is × `aura.corpse` and the Incense she
-//    lays lasts `aura.incense` s longer (charnel-censer.ts reads golemAuraMul / golemIncenseBonus). An ember tether joins them.
+// 4. HIS BOND (the aura): while she stands within `aura.radius` tiles of him her corpse damage is × `aura.corpse`, her other blows
+//    (her swings, the Orbit Spin, the sweep) × `aura.attacks`, and the Incense she lays lasts `aura.incense` s longer (charnel-censer.ts reads golemAuraMul / golemIncenseBonus). An ember tether joins them.
 // 5. WRAITH FORM. Her Incense lands on him and smokes him, never hurts him: an Orbit Spin tick whose reach takes him in, or a chain
 //    swing whose arc does. `wraith.stacks` stacks (each refresh lasting `wraith.stackLife` s) and he becomes a wraith for
 //    `wraith.seconds` s: more smoke refreshes it, but one form lasts `wraith.most` s at most, and after it ends smoke slides off him for
@@ -65,7 +65,7 @@ const f = Object.freeze;
 // Records are made with fractional numbers so their fields hold doubles in place (no box a write), then zeroed.
 const zeroed = (o) => { for (const k in o) if (typeof o[k] === 'number') o[k] = 0; return o; };
 export const CORPSE_GOLEM = f({
-  id: 'charnel-colossus', field: 'field:charnel-colossus', name: 'Charnel Colossus', golem: 'Flesh Golem', weapon: 'charnel-censer', version: 1,
+  id: 'charnel-colossus', field: 'field:charnel-colossus', name: 'Charnel Colossus', golem: 'Flesh Giant', weapon: 'charnel-censer', version: 1,
   summons: 8, // the friendly-summon budget he counts against (drivers-whip.ts CRIPPLE_CLONE.summons; game.ts friendlySummonCount)
   form: f({ need: 4, reach: 5, maxWeight: 10, seconds: .9, side: 1.3 }),
   life: f({ min: 20, perWeight: 10, max: 60 }),
@@ -73,19 +73,19 @@ export const CORPSE_GOLEM = f({
   hp: f({ base: .5, perWeight: .1, armor: .6 }),
   move: f({ speed: 1.9, hunt: 6, guard: 1.8, follow: 1.3, leash: 10, stand: .9 }),
   stuck: f({ side: .7, hop: 2 }),
-  punch: f({ beat: .9, gap: .16, reach: 1.25, radius: .8, ahead: .75, share: .05, perWeight: .008, stun: .08, knock: .08, pose: .3 }),
-  slam: f({ every: 6, windup: .55, recover: .4, radius: 1.3, ahead: .6, share: .15, perWeight: .02, stun: .25, knock: .25 }),
-  bile: f({ every: 9, force: 14, cluster: 3, windup: .7, spray: .5, reach: 3, degrees: 110, share: .12, pools: 2, life: 3, tick: f({ every: .5, share: .035, radius: 1 }) }),
+  punch: f({ beat: .9, gap: .16, reach: 1.25, radius: .8, ahead: .75, share: .1, perWeight: .015, stun: .08, knock: .08, pose: .3 }),
+  slam: f({ every: 6, windup: .55, recover: .4, radius: 1.3, ahead: .6, share: .6, perWeight: .05, stun: .25, knock: .25 }),
+  bile: f({ every: 9, force: 14, cluster: 3, windup: .7, spray: .5, reach: 3, degrees: 110, share: .42, pools: 2, life: 3, tick: f({ every: .5, share: .11, radius: 1 }) }),
   shed: f({ every: 8 }),
   groom: f({ every: 5, jitter: 2.5, seconds: 1.4, kinds: 3 }),
   taunt: f({ radius: 3.5, max: 4 }),
-  aura: f({ radius: 5, corpse: 1.03, incense: 1 }),
+  aura: f({ radius: 5, corpse: 1.1, attacks: 1.04, incense: 1.5 }), // the bond: her corpse damage, her other blows (her swings, the Orbit Spin, the sweep) and her Incense's time, within `radius` of him
   wraith: f({ stacks: 5, stackLife: 5, seconds: 9, most: 15, cooldown: 6, speed: 1.35, arc: 140,
-    tonfa: f({ beat: .7, gap: .14, reach: 1.45, degrees: 150, share: .055, stun: .08, pose: .26 }),
-    grab: f({ every: 4.5, reach: 1.4, hold: .45, share: .14, stun: .7, knock: .5 }),
-    wisp: f({ speed: 7, range: 3.2, width: .8, share: .04, hits: 6, stun: .05 }),
-    dash: f({ every: 3.2, min: 1.5, range: 5, length: 3.4, time: .26, width: .7, share: .14, hits: 8, stun: .2, burst: 1.8, burstFor: .7 }) }),
-  detonate: f({ min: 2, maxWeight: 8, share: .45, exp: .85, radius: 1.6, perWeight: .25, maxRadius: 3.4, heaps: 3, more: 6, ring: .9, stun: .4, knock: .5 }),
+    tonfa: f({ beat: .7, gap: .14, reach: 1.45, degrees: 150, share: .13, stun: .08, pose: .26 }),
+    grab: f({ every: 4.5, reach: 1.4, hold: .45, share: .28, stun: .7, knock: .5 }),
+    wisp: f({ speed: 7, range: 3.2, width: .8, share: .13, hits: 6, stun: .05 }),
+    dash: f({ every: 3.2, min: 1.5, range: 5, length: 3.4, time: .26, width: .7, share: .34, hits: 8, stun: .2, burst: 1.8, burstFor: .7 }) }),
+  detonate: f({ min: 2, maxWeight: 8, share: .8, exp: .85, radius: 1.6, perWeight: .25, maxRadius: 3.4, heaps: 3, more: 6, ring: .9, stun: .4, knock: .5 }),
   death: f({ heaps: 3, ring: .8 }),
   pools: f({ gathers: 10, streams: 4, flashes: 8, wisps: 6, bile: 4, lure: 4 }),
   view: f({ height: 1.8 /* × her height */, upper: .85 /* the upper arms' length and girth over the lower (Tim: a little finer, still brutal) */, flash: f({ form: .9, blast: .8, fall: .7, slam: .4, punch: .18, swing: .22, grab: .35, flick: .7, wraith: .6, bile: .5, hop: .5 }) }),
@@ -93,7 +93,7 @@ export const CORPSE_GOLEM = f({
   look: f({ skinA: '#7e5a50', skinB: '#76694c', skinC: '#5a3e4c', skinLit: '#a8806e', meat: '#7a2622', meatDark: '#4e1416', organ: '#7a2a44', gut: '#c47a7a', wet: '#fff0e8', crevice: '#1c0d0c', staple: '#a8a49a',
     flesh: '#8c5a52', fleshDark: '#5a3330', fleshLit: '#b07a6c', stitch: '#2a1712', bone: '#e9dfc6', boneShade: '#b9a989', ash: '#4a443b', ember: '#ffb34a', emberHot: '#fff1b8',
     smoke: '#3c3a3f', smokeLit: '#6a666c', wraith: '#2a2830', wraithEdge: '#ff8a2a', wraithWhite: '#fff4e6', steel: '#2d2b33', steelEdge: '#ff9a3c', bile: '#9fbf3a', bileDark: '#5c7a1c', tether: '#ffb34a' }),
-  messages: f({ formed: 'The dead stand up: a Flesh Golem rises from the heaps.', fell: 'The Flesh Golem falls apart into heaps.', faded: 'The Flesh Golem crumbles, starved.', blast: 'The Flesh Golem bursts!', town: 'The Flesh Golem will not enter the town: it falls to ash.', wraith: 'Smoke takes the golem: Wraith form!', full: 'No room for another summon.' }),
+  messages: f({ formed: 'The dead stand up: a Flesh Giant rises from the heaps.', fell: 'The Flesh Giant falls apart into heaps.', faded: 'The Flesh Giant crumbles, starved.', blast: 'The Flesh Giant bursts!', town: 'The Flesh Giant will not enter the town: it falls to ash.', wraith: 'Smoke takes the giant: Wraith form!', full: 'No room for another summon.' }),
 });
 const G0 = CORPSE_GOLEM;
 
@@ -138,6 +138,8 @@ const auraOn = (game) => { const G = game?.corpseGolem; return !!G?.on && !(G.fo
 // Her corpse damage multiple from the bond (charnel-censer.ts corpseScale), and the Incense time it adds (addIncense).
 export const golemAuraMul = (game) => (auraOn(game) ? G0.aura.corpse : 1);
 export const golemIncenseBonus = (game) => (auraOn(game) ? G0.aura.incense : 0);
+// Her other blows near him (game.ts melee strikes, charnel-censer.ts spin and sweep): × `aura.attacks`.
+export const golemAttackMul = (game) => (auraOn(game) ? G0.aura.attacks : 1);
 // His own blows: corpse damage at her Incense and Requiem, never at the bond's multiple (he does not boost himself).
 const ownScale = (game, e) => { const k = typeof game.corpseScale === 'function' ? Number(game.corpseScale(e)) : 1; return (Number.isFinite(k) && k > 0 ? k : 1) / golemAuraMul(game); };
 // One hit of the source, read at most every `baseEvery` ms (game.ts plungeBase allocates; it changes slowly).
@@ -286,7 +288,7 @@ function golemMove(game, G) { const dt = G.dt;
   if (hyp(G.x - cx, G.y - cy) > G0.move.leash) { hop(game, G, cx, cy); return true; }
   const speed = G0.move.speed * (wraith ? W.speed : 1) * (G.burst > 0 ? W.dash.burst : 1);
   let gx = G.x, gy = G.y, want = false;
-  if (e || G.moving) G.groomT = 0;
+  if (e) G.groomT = 0; // a foe breaks it off (a step or two while grooming does not)
   if (e) { const ex = fx(e), ey = fy(e), vx = ex - cx, vy = ey - cy, vm = hyp(vx, vy) || 1, stop = bodyR(e) * .6 + (wraith ? W.tonfa.reach : G0.punch.reach) * .8; // between her and it: on her side of it
     gx = ex - vx / vm * stop; gy = ey - vy / vm * stop; want = hyp(gx - G.x, gy - G.y) > .15; G.gx = ex; G.gy = ey; face(G); }
   else { const food = nearestFood(game, G);
@@ -411,7 +413,7 @@ const HUD = { on: false, left: 0, life: 0, cap: G0.feed.cap, fed: 0, fedAmt: 0, 
 export function golemHud(game) {
   const G = game?.corpseGolem; HUD.on = !!G?.on; if (!HUD.on) { HUD.text = ''; return HUD; }
   HUD.left = G.left; HUD.life = G.life; HUD.fed = G.fed; HUD.fedAmt = G.fedAmt; HUD.hp = G.maxHp > 0 ? G.hp / G.maxHp : 0; HUD.wraith = Math.max(0, G.wraith); HUD.smoke = G.smoke; HUD.cd = G.wraithCd; HUD.forming = G.forming > 0;
-  HUD.text = ` · GOLEM ${Math.ceil(G.left)}s${G.fed > 0 ? ` +${Math.round(G.fedAmt)}s` : ''}${G.wraith > 0 ? ` · WRAITH ${Math.ceil(G.wraith)}s` : G.smoke > 0 ? ` · smoke ${G.smoke}/${G0.wraith.stacks}` : ''}`;
+  HUD.text = ` · GIANT ${Math.ceil(G.left)}s${G.fed > 0 ? ` +${Math.round(G.fedAmt)}s` : ''}${G.wraith > 0 ? ` · WRAITH ${Math.ceil(G.wraith)}s` : G.smoke > 0 ? ` · smoke ${G.smoke}/${G0.wraith.stacks}` : ''}`;
   return HUD;
 }
 

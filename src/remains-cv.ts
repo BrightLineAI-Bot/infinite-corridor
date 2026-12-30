@@ -13,7 +13,7 @@ export const REMAINS_CV = f({
   closeViewDy: .37, // actors stand at y + .82 in Close View, the rules' centre is y + .45 (as rampart-staff-cv.ts)
   slots: 80, reduced: 44,
   budget: f({ full: 1500, balanced: 1000, low: 420 }), // the low tier keeps the chain and thurible (planned first) and what fits after
-  // The Flesh Golem's own allowance (corpse-golem-view.ts golemPlan through remainsCvPutGolem): slots and triangles of their own, so
+  // The Flesh Giant's own allowance (corpse-golem-view.ts golemPlan through remainsCvPutGolem): slots and triangles of their own, so
   // the remains never crowd him out and he never crowds them (his body is one summon model's 256 at most; Wraith form and his wisps fit after).
   golem: f({ full: 600, balanced: 540, low: 500, slots: 48 }),
 });
@@ -77,7 +77,7 @@ export function remainsCvPut(kind, x, y, z, yaw, scale, sx, sz, alpha, pitch = 0
   if (PLAN.rn >= PLAN.max) return false; const t = remainsEffectTriangles(kind); if (!(t > 0) || PLAN.tri + t > PLAN.budget) return false;
   putSlot(kind, x, y, z, yaw, scale, sx, sz, alpha, pitch); PLAN.rn++; PLAN.tri += t; return true;
 }
-// The Flesh Golem's parts (corpse-golem-view.ts), on his own slots and triangles (REMAINS_CV.golem).
+// The Flesh Giant's parts (corpse-golem-view.ts), on his own slots and triangles (REMAINS_CV.golem).
 export function remainsCvPutGolem(kind, x, y, z, yaw, scale, sx, sz, alpha, pitch = 0) {
   if (PLAN.gn >= REMAINS_CV.golem.slots) return false; const t = remainsEffectTriangles(kind); if (!(t > 0) || PLAN.gtri + t > PLAN.gbudget) return false;
   putSlot(kind, x, y, z, yaw, scale, sx, sz, alpha, pitch); PLAN.gn++; PLAN.gtri += t; return true;

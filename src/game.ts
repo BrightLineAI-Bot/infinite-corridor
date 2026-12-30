@@ -98,7 +98,7 @@ import { censerSpinning, censerHoldTick as censerLadderTick, censerRelease as ce
 import { CHARNEL_CENSER, censerState, tickCenser, clearCenser, censerHit, censerSwingDone, corpseScale as censerCorpseScale, foeSmoked as censerSmoked, savedCenser, restoreCenser } from "./charnel-censer.ts"; // the Charnel Censer (2026-12-30)
 import { layCenserFind, censerScent, openLychgate, forgeCenser } from "./charnel-censer-find.ts";
 import { remainsState, tickRemains, clearRemains, remainsFoeFell, savedRemains, restoreRemains } from "./remains.ts";
-import { tickCorpseGolem, clearGolem, savedGolem, restoreGolem, golemLurePick, golemBite } from "./corpse-golem.ts"; // the Flesh Golem (the Censer's Charnel Colossus, 2026-12-30) // corpse heaps, Grave Marks, bursts, lances, kicks and Grave Bombs (2026-12-30)
+import { tickCorpseGolem, clearGolem, savedGolem, restoreGolem, golemLurePick, golemBite, golemAttackMul } from "./corpse-golem.ts"; // the Flesh Giant (the Censer's Charnel Colossus, 2026-12-30) // corpse heaps, Grave Marks, bursts, lances, kicks and Grave Bombs (2026-12-30)
 import { clampState, tickClamp, clearClamp, clearClampField, clampPress, clampLandHit, clampWeaponNote, clampSpellNote, clampBuff, clampWorn, savedClamp, restoreClamp, SKULL_CLAMP } from "./skull-clamp.ts"; // the Skull Clamp (2026-12-19)
 import { layClampFind, clampScent, openClampChair, forgeClamp, leadAfterStaff, leadAfterClamp } from "./skull-clamp-find.ts";
 import { ARCHITECTS_COMPASS, compassState, compassPress, tickCompass, clearCompass, compassStepBlocked, compassFooting, isCompassItem } from "./architects-compass.ts"; // the Architect's Compass (2026-12-12)
@@ -4434,7 +4434,7 @@ export class Game {
     if (s.playerRuntime.rampartStaff || this.rampart) restoreRampart(this, this.player.hp > 0 ? s.playerRuntime.rampartStaff : null); // rampart-staff.ts: Ballast, the Psionic Shield and its break, the stance, Rebound, cooldowns
     if (s.playerRuntime.charnelCenser || this.censer) restoreCenser(this, this.player.hp > 0 ? s.playerRuntime.charnelCenser : null); // charnel-censer.ts: the Drop's mark clock, Incense
     if (s.playerRuntime.remains || this.remains) restoreRemains(this, this.player.hp > 0 ? s.playerRuntime.remains : null);
-    if (s.playerRuntime.corpseGolem || this.corpseGolem) restoreGolem(this, this.player.hp > 0 ? s.playerRuntime.corpseGolem : null); // corpse-golem.ts: the Flesh Golem and his bile, in his area // remains.ts: heaps, marks, lances, kicks and the chain, in their area
+    if (s.playerRuntime.corpseGolem || this.corpseGolem) restoreGolem(this, this.player.hp > 0 ? s.playerRuntime.corpseGolem : null); // corpse-golem.ts: the Flesh Giant and his bile, in his area // remains.ts: heaps, marks, lances, kicks and the chain, in their area
     if (s.playerRuntime.trephiningBlade || this.blade) restoreBlade(this, this.player.hp > 0 ? s.playerRuntime.trephiningBlade : null); // trephining-blade.ts: Owed and its clocks, the Ward, Kindled Blood, cooldowns, Frenzy, Overflow, the puddles
     if (s.playerRuntime.greatbow || this.greatbow) restoreGreatbow(this, this.player.hp > 0 ? s.playerRuntime.greatbow : null); // the Greatbow: arrows, rain, fire, marks and bleeds resume in their area
     restoreQuandrixHold(this, s.playerRuntime.quandrixHold); // the Quandrix Staff's held or let-go hand resumes as let go, on its clock (quandrix-staff.ts)
@@ -5780,7 +5780,7 @@ export class Game {
         rampartStaff:savedRampart(this) ?? (Number(this.save.session?.playerRuntime?.rampartStaff?.v) > 1 ? structuredClone(this.save.session.playerRuntime.rampartStaff) : null), // rampart-staff.ts: Ballast, the shield, the stance, Rebound and cooldowns
         charnelCenser:savedCenser(this) ?? (Number(this.save.session?.playerRuntime?.charnelCenser?.v) > 1 ? structuredClone(this.save.session.playerRuntime.charnelCenser) : null), // charnel-censer.ts: the Drop's mark clock and the Incense on foes
         remains:savedRemains(this) ?? (Number(this.save.session?.playerRuntime?.remains?.v) > 1 ? structuredClone(this.save.session.playerRuntime.remains) : null),
-        corpseGolem:savedGolem(this) ?? (Number(this.save.session?.playerRuntime?.corpseGolem?.v) > 1 ? structuredClone(this.save.session.playerRuntime.corpseGolem) : null), // corpse-golem.ts: the Flesh Golem (additive) // remains.ts: heaps, marks, lances, kicked heaps, the chain queue, the burst window, boss trackers
+        corpseGolem:savedGolem(this) ?? (Number(this.save.session?.playerRuntime?.corpseGolem?.v) > 1 ? structuredClone(this.save.session.playerRuntime.corpseGolem) : null), // corpse-golem.ts: the Flesh Giant (additive) // remains.ts: heaps, marks, lances, kicked heaps, the chain queue, the burst window, boss trackers
         trephiningBlade:savedBlade(this) ?? (Number(this.save.session?.playerRuntime?.trephiningBlade?.v) > 1 ? structuredClone(this.save.session.playerRuntime.trephiningBlade) : null), // trephining-blade.ts: Owed, the Ward, Kindled Blood, cooldowns, Frenzy, Overflow and the puddles in their area
         greatbow:savedGreatbow(this) ?? (Number(this.save.session?.playerRuntime?.greatbow?.v) > 1 ? structuredClone(this.save.session.playerRuntime.greatbow) : null), // the Greatbow (greatbow.ts): the draw, arrows, rain, fire, marks, bleeds; a newer record kept as it is // the Greatbow (greatbow.ts): the draw, arrows, rain, fire, marks, bleeds
         orreryStars:savedStars(this) ?? (Number(this.save.session?.playerRuntime?.orreryStars?.v) > ORRERY_STARS.record ? structuredClone(this.save.session.playerRuntime.orreryStars) : null), // Wandering Stars (tool-forms.ts): Swell and its clock (a newer record kept opaque)
@@ -9363,7 +9363,7 @@ export class Game {
   // One bite on the placed bait from `source` (a lured creature's blow, shot or ground effect). True when it landed.
   biteStegoBait(source, amount) {
     if (source?.illusion) return false;
-    if (this._golemLureOn) return golemBite(this, source, (Number(amount) || 0) * (bossPaced(source) ? BOSS_PACE.damage : 1)); // the Flesh Golem's lure this frame
+    if (this._golemLureOn) return golemBite(this, source, (Number(amount) || 0) * (bossPaced(source) ? BOSS_PACE.damage : 1)); // the Flesh Giant's lure this frame
     return biteStegoBait(this.save, (Number(amount) || 0) * (bossPaced(source) ? BOSS_PACE.damage : 1));
   }
   // The Stalker's world (stalkerWorld) with the bait as its Wayfarer: its blows and its mist land on the bait.
@@ -13051,7 +13051,7 @@ export class Game {
     // Wayfarer's damage scale; Triceratops Chop's spikes take their share of it (echoes.ts TRICERATOPS_CHOP).
     const swingBoxing = committed?committed.boxing:(now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null), swingBase = (profile.damage + (committed?Number(committed.meleeBonus)||0:this.swingBonus(glyphs))) * (1 + (committed?Number(committed.attackDamage)||0:armorGlyphBonus(this.save).attackDamage)) * (isEcho ? echo.share : 1) * cutShare * pounce * (1 + (swingBoxing?.damage || 0)) * ((committed?committed.spellblade:this.spellbladeOn(now)) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * this.primaryMight() * this.emberScale() * bladeK * (committed && Number(committed.thrust) > 1 ? Math.min(HERALD.thrust.max, Number(committed.thrust)) : 1) /* the Herald's landing thrust (HERALD.thrust): that swing only, never its Echo copies */; /* the Trephining Blade: blood or plain, Kindled Blood, Martyr's Edge, Frenzy */ /* release 515: Spellblade */ /* release 485: Shadow Boxing */ /* release 335: armor Volatile */ /* 2026-11-29: Might Mastery, Ember Form's share */
     // One record of the swing's hit, read by meleeHitFoe for each foe it strikes (the whip's lingering S keeps it to strike later).
-    const strike = { glyphs, isEcho, echoShare: isEcho ? echo.share : 1, cutShare, base: swingBase, boxing: swingBoxing, committed, imbue: null, at: now, daggerKind, lash, rig, blade: bladeSwing && !isEcho && committed?.blood === 1, censer: !isEcho && (swingCall?.kind === "charnel-censer" || (!swingCall && !committed && isCharnelCenser(this.save.equipment.primary))) };
+    const strike = { glyphs, isEcho, echoShare: isEcho ? echo.share : 1, cutShare, base: swingBase, boxing: swingBoxing, committed, imbue: null, at: now, daggerKind, lash, rig, blade: bladeSwing && !isEcho && committed?.blood === 1, censer: !isEcho && (swingCall?.kind === "charnel-censer" || (!swingCall && !committed && isCharnelCenser(this.save.equipment.primary))) }; if (this.corpseGolem?.on) strike.base *= golemAttackMul(this); // the Flesh Giant's bond: her swings near him (corpse-golem.ts aura.attacks)
     if (rig && !isEcho) { // sentinel-rig.ts: the chop's look, the cannon's pulse (a whole hit, its own share), the awakened slash
       if (chop) { noteRigChop(this, rigStep, now, geometry.dx, geometry.dy); for (const e of hits) noteRigHit(this, e, geometry.dx, geometry.dy); } else fireRigPulse(this, now, geometry.dx, geometry.dy, swingBase);
       if (chop && this.save.equipment.primary?.awakened) spawnEdgeSlash(this, geometry.x, geometry.y, geometry.dx, geometry.dy, chop, swingBase / Math.max(1e-6, chop.share));
@@ -13480,7 +13480,7 @@ export class Game {
   remainsBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) { return this.artBlow(e, amount, now, stun, x, y, knock); }
   corpseScale(e) { return this.censer ? censerCorpseScale(this, e) : 1; } // the Censer's Incense: corpse damage only
   foeSmoked(e) { return !!this.censer && censerSmoked(this, e); }
-  // The Flesh Golem (corpse-golem.ts): the summon budget he counts in, and his lure (the Stego Bait's, with him as the bait: up to
+  // The Flesh Giant (corpse-golem.ts): the summon budget he counts in, and his lure (the Stego Bait's, with him as the bait: up to
   // CORPSE_GOLEM.taunt.max ordinary foes near him go for him; their blows land on him through biteStegoBait). A Stego Bait wins.
   friendlySummonCount(now = this.lastUpdateNow || 0) { return friendlySummons(this, now); }
   golemLure() {
@@ -16351,7 +16351,7 @@ export class Game {
     if (this.clamp || clampWorn(this.save)) { clampState(this); tickClamp(this, dt, now, !!input.held?.(this.clamp.press.on ? this.clamp.press.action : "tool")); } // skull-clamp.ts: the hold, the notes, the Litany, a beam, burns and the tide's drag
     if (this.censer || this.censerEquipped()) { censerState(this); tickCenser(this, dt, now, !!input.held?.("attack")); } // charnel-censer.ts: Incense on foes, the thurible's smoke
     if (this.remains || this.censerEquipped()) { remainsState(this); tickRemains(this, dt, now); }
-    if (this.corpseGolem) tickCorpseGolem(this, dt, now); // corpse-golem.ts: the Flesh Golem walks, fights, eats and sheds // remains.ts: heaps age and are kicked, marks rise, chains, lances, kicked heaps, boss husks
+    if (this.corpseGolem) tickCorpseGolem(this, dt, now); // corpse-golem.ts: the Flesh Giant walks, fights, eats and sheds // remains.ts: heaps age and are kicked, marks rise, chains, lances, kicked heaps, boss husks
     if (this.rampart || shieldStrength(this.save) > 0) { rampartState(this); tickRampart(this, dt, now); } // rampart-staff.ts: Ballast, the Psionic Shield, the Ironwood Guard, cracks and fissures
     if (this.blade || this.bladeEquipped() || this.injectorOn()) { bladeState(this); tickBlade(this, dt, now); } // trephining-blade.ts: Owed blood, the Ward, Kindled Blood, crescents, veins, threads, bleeds, ampoules and puddles
     if (this.greatbow || this.greatbowEquipped()) { greatbowState(this); tickGreatbow(this, dt, now, input); } // the Greatbow: its world runs on (marks, rain, fire) even when swapped away

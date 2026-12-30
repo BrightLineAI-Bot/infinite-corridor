@@ -1,4 +1,4 @@
-// The Flesh Golem's allocation (src/corpse-golem.ts, src/corpse-golem-view.ts), in a process of its own (other tests' shapes would
+// The Flesh Giant's allocation (src/corpse-golem.ts, src/corpse-golem-view.ts), in a process of its own (other tests' shapes would
 // make the measure noisy): the calm frame and the Close View plan allocate next to nothing; a fight allocates only what each blow
 // hands the game.
 import test from 'node:test';

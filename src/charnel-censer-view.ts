@@ -9,7 +9,7 @@
 import { CHARNEL_CENSER as C, markReadyIn, requiemOn, censerBand, censerBands } from './charnel-censer.ts';
 import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf } from './charge-ring.ts';
 import { liveRemains } from './remains.ts';
-import { golemHud } from './corpse-golem.ts'; // the Flesh Golem's time on the HUD
+import { golemHud } from './corpse-golem.ts'; // the Flesh Giant's time on the HUD
 import { CENSER_RIG } from './charnel-censer-rig.ts';
 
 const L = C.look, TAU = Math.PI * 2;

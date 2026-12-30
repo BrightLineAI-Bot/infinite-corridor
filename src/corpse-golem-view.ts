@@ -1,8 +1,10 @@
-// The Flesh Golem's presentation (corpse-golem.ts holds the rules). Presentation only: the Standard View's canvas drawing of him and his
-// effects, his floor layer in both views (bile pools, the feet ring that shows his time, the bond's tether), and his Close View model,
-// planned as rigid parts into the remains' slot pool (remains-cv.ts) under its golem allowance. Nothing here allocates per frame.
+// The Flesh Giant's presentation (corpse-golem.ts holds the rules; code names keep "golem"). Presentation only: the Standard View's canvas
+// drawing of him and his effects, his floor layer in both views (bile pools, the feet ring that shows his time, the bond's tether), the
+// shared pose (golemPose) that both views read, and in Close View his effects (wisps, bile, blasts) as models in the remains' slot pool
+// (remains-cv.ts, its golem allowance). His Close View body is a skinned beast (corpse-golem-beast.ts); the rigid parts planned here
+// (planBody) are only its fallback when the GPU's beast program is not ready. Nothing here allocates per frame.
 //
-// THE FLESH GOLEM (original; reworked 2026-12-30 in six visual passes: Tim, "more a sloppy flesh creature of parts and viscera"): a
+// THE FLESH GIANT (original; reworked 2026-12-30 in six visual passes: Tim, "more a sloppy flesh creature of parts and viscera"): a
 // hulking, lopsided heap of stitched-together masses about 1.8 times her height. A sallow hunch over his back with two broken bones
 // jutting from it; a rose-grey chest, split where a few ribs show; a great belly that sags low and swings with his weight, torn open
 // on one side over a glistening organ with a loop of entrails hanging out; mismatched patches of skin (rose-grey, sallow, bruised),
@@ -33,12 +35,12 @@ const at = (toScreen, x, y) => { P.x = x; P.y = y; return toScreen(P); };
 // For each of the four arms (0 upper-near, 1 lower-near, 2 upper-far, 3 lower-far): the shoulder's swing `a` (0 hanging, + forward,
 // π overhead) and the elbow's bend `b`; the body's lean, bob and the legs' stride; whether a tonfa is held and swinging.
 const POSE = { lean: .5, bob: .5, stride: .5, rear: .5, a: new Float64Array(4), b: new Float64Array(4), swing: .5, swingArm: -1, groom: .5, groomKind: 0, rise: .5, wraith: .5, near: 1,
-  squash: .5, jig: .5, feed: .5, jaw: .5, reach: .5 }; // fractions: double fields in place
+  squash: .5, jig: .5, feed: .5, jaw: .5, reach: .5, tilt: .5 }; // fractions: double fields in place
 // A blow's arc through its pose time `p` (0..1): anticipation (drawn back), a hard drive past the mark, then the follow-through settling.
 const drive = (p) => (p < .28 ? -.55 * Math.sin(p / .28 * Math.PI / 2) : p < .55 ? -.55 + 1.75 * (1 - Math.pow(1 - (p - .28) / .27, 3)) : 1.2 - .25 * Math.sin((p - .55) / .45 * Math.PI / 2));
 export function golemPose(G, t, still) {
   const Q = POSE, step = still ? 0 : G.walk * 2.1; Q.stride = Math.sin(step); Q.bob = G.moving ? Math.abs(Math.sin(step)) : 0; Q.lean = .18; Q.rear = 0;
-  Q.rise = G.forming > 0 ? clamp(1 - G.forming / G0.form.seconds) : 1; Q.wraith = G.wraith > 0 ? clamp(G.wraith / 1.2) : 0; Q.groom = 0; Q.groomKind = 0; Q.swing = 0; Q.swingArm = -1;
+  Q.rise = G.forming > 0 ? clamp(1 - G.forming / G0.form.seconds) : 1; Q.wraith = G.wraith > 0 ? clamp(G.wraith / 1.2) : 0; Q.groom = 0; Q.groomKind = 0; Q.swing = 0; Q.swingArm = -1; Q.tilt = 0;
   // weight: each footfall squashes him and sets the belly swinging; a blow jolts it too
   const fall = G.moving ? Math.pow(1 - Math.abs(Math.sin(step)), 3) : 0; Q.squash = still ? 0 : fall * .07; Q.jig = still ? 0 : (G.moving ? Math.sin(step * 2 - .9) * .7 : Math.sin(t * 2.1 + G.seq) * .15);
   Q.feed = 0; for (let i = 0; i < G.streams.length; i++) Q.feed = Math.max(Q.feed, G.streams[i].life / G0.feed.gulp); Q.jaw = .15 + .25 * Q.feed; Q.reach = Q.feed;
@@ -54,10 +56,12 @@ export function golemPose(G, t, still) {
   if (G.bileT > 0) { const B = G0.bile, w = G.bileT > B.spray ? 1 - (G.bileT - B.spray) / B.windup : 1, spew = G.bileT <= B.spray; Q.rear = spew ? 0 : w; Q.lean = spew ? .6 : -.4 * w; Q.jaw = spew ? 1 : .3 + .3 * w; Q.squash = spew ? .05 : -.05 * w; // rears back, the gut heaving, then lurches forward and spews
     for (let i = 0; i < 4; i++) { Q.a[i] = spew ? .9 + (i % 2 ? .2 : 0) : -.5 * w; Q.b[i] = .8; } if (!still) Q.jig = spew ? Math.sin(t * 20) * .5 : Math.sin(t * 9) * .3 * w; }
   if (G.grabT > 0) { const k = clamp(1 - G.grabT / G0.wraith.grab.hold), i = G.side * Math.sign(G.dx || 1) >= 0 ? 0 : 2; Q.a[i] = 1.4 + 1.2 * k; Q.b[i] = .6; Q.a[(i + 2) % 4] = 1.4 + 1.2 * k; Q.b[(i + 2) % 4] = .6; }
-  if (G.groomT > 0 && !(G.punchT > 0)) { const u = 1 - G.groomT / G0.groom.seconds, k = Math.sin(Math.PI * u), w = still ? 0 : Math.sin(t * 14); Q.groom = k; Q.groomKind = G.groomKind;
-    if (G.groomKind === 1) { Q.a[0] = 2.2 * k; Q.b[0] = 2.2 * k + .3 * w * k; } // a hand wipes his face
-    else if (G.groomKind === 2) { Q.a[2] = 1.4 * k; Q.b[2] = 2.4 * k + .35 * w * k; } // scratching at the far shoulder's stitching
-    else { Q.a[0] = 1.2 * k + (u > .6 ? .8 * (u - .6) / .4 : 0); Q.b[0] = 1.8 * k; Q.a[2] = .9 * k; Q.b[2] = 1.6 * k; } } // a bone picked off and flicked
+  // grooming (idle): plain animal habit, heavy and unselfconscious, with the upper (personal) arms
+  if (G.groomT > 0 && !(G.punchT > 0)) { const u = 1 - G.groomT / G0.groom.seconds, k = Math.sin(Math.PI * Math.min(1, u * 1.15)), w = still ? 0 : Math.sin(t * 9); Q.groom = k; Q.groomKind = G.groomKind;
+    const n = (G.dx || 1) < -.05 ? 0 : 2; // the upper arm on the near side (in Standard View's three-quarter view, the one in front)
+    if (G.groomKind === 1) { Q.a[n] = 1.9 * k; Q.b[n] = (2.2 + .35 * w) * k; Q.tilt = .9 * k * (.6 + .4 * w); Q.lean -= .1 * k; } // the back of a forearm dragged across his face, the head pushed into it
+    else if (G.groomKind === 2) { const f = 2 - n; Q.a[f] = .9 * k; Q.b[f] = (1.7 + .35 * Math.sin(t * 24)) * k; Q.tilt = -.3 * k; } // a hard scratch at the gut, the head tipped away
+    else { Q.a[n] = (1.25 + (u > .65 ? .9 * (u - .65) / .35 : .12 * w)) * k; Q.b[n] = 1.85 * k; Q.tilt = .5 * k; Q.jaw = .35; } } // picking at a seam on his chest, head down to it, then a scrap flicked off
   return Q;
 }
 
@@ -75,8 +79,7 @@ function mass(ctx, x, y, rx, ry, seed, lump = .14, sag = 0, jig = 0, n = 11) {
 // Fills a mass with its skin, a darker underside (volume), a wet highlight on top and a crevice line round it.
 function fleshMass(ctx, x, y, rx, ry, seed, skin, lump, sag, jig, lo) {
   ctx.fillStyle = L.crevice; mass(ctx, x, y + ry * .04, rx * 1.06, ry * 1.06, seed, lump, sag, jig); ctx.fill(); // the dark crease round it
-  ctx.fillStyle = skin; mass(ctx, x, y, rx, ry, seed, lump, sag, jig); ctx.fill();
-  if (lo) return;
+  ctx.fillStyle = skin; mass(ctx, x, y, rx, ry, seed, lump, sag, jig); ctx.fill(); void lo; // (every tier: the shading is what gives it volume)
   ctx.save(); ctx.clip(); ctx.globalAlpha = .35; ctx.fillStyle = L.meatDark; ctx.beginPath(); ctx.ellipse(x + rx * .1, y + ry * (.75 + sag * .5), rx * 1.1, ry * .6, 0, 0, TAU); ctx.fill(); // its shadowed underside
   ctx.globalAlpha = .5; ctx.fillStyle = L.skinLit; ctx.beginPath(); ctx.ellipse(x - rx * .25, y - ry * .45, rx * .45, ry * .28, -.3, 0, TAU); ctx.fill(); ctx.restore(); // the light on its top
   ctx.globalAlpha = .55; ctx.strokeStyle = L.wet; ctx.lineWidth = Math.max(1, rx * .06); ctx.beginPath(); ctx.arc(x - rx * .3, y - ry * .35, rx * .32, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke(); ctx.globalAlpha = 1; // a wet glint
@@ -94,12 +97,12 @@ function seam(ctx, x0, y0, x1, y1, u, n = 5) {
 function arm(ctx, x, y, sd, a, b, len, w, dir, tonfa, hot, wraith, still, t, i) {
   const out = .35 * sd, a1 = out + a * dir * (sd === dir ? 1 : .85), ex = x + Math.sin(a1) * len, ey = y + Math.cos(a1) * len, a2 = a1 + b * dir * .9, fx = ex + Math.sin(a2) * len * .95, fy = ey + Math.cos(a2) * len * .95;
   const skinU = i % 2 ? L.skinB : L.skinA, skinF = i === 0 || i === 3 ? L.skinC : L.skinA;
-  limb(ctx, x, y, ex, ey, w * 1.12, skinU, L.crevice); limb(ctx, ex, ey, fx, fy, w * .9, skinF, L.crevice);
-  ctx.fillStyle = skinU; ctx.beginPath(); ctx.ellipse(x + (ex - x) * .4, y + (ey - y) * .4, w * .72, w * .58, a1, 0, TAU); ctx.fill(); // the swollen meat of the upper arm
+  limb(ctx, x, y, ex, ey, w * .95, skinU, L.crevice); limb(ctx, ex, ey, fx, fy, w * 1.18, skinF, L.crevice); // a butcher's arm: the forearm the heavier
+  ctx.fillStyle = L.crevice; ctx.beginPath(); ctx.ellipse(ex + (fx - ex) * .35, ey + (fy - ey) * .35, w * .82, w * .7, a2, 0, TAU); ctx.fill(); ctx.fillStyle = skinF; ctx.beginPath(); ctx.ellipse(ex + (fx - ex) * .35, ey + (fy - ey) * .35, w * .74, w * .62, a2, 0, TAU); ctx.fill(); // the forearm's great slab of muscle
   ctx.globalAlpha = .45; ctx.strokeStyle = L.wet; ctx.lineWidth = Math.max(1, w * .12); ctx.beginPath(); ctx.moveTo(x + (ex - x) * .25 - w * .3, y + (ey - y) * .25); ctx.lineTo(x + (ex - x) * .6 - w * .3, y + (ey - y) * .6); ctx.stroke(); ctx.globalAlpha = 1; // a wet sheen
   ctx.fillStyle = L.meatDark; ctx.beginPath(); ctx.arc(ex, ey, w * .42, 0, TAU); ctx.fill(); ctx.strokeStyle = L.staple; ctx.lineWidth = Math.max(1, w * .1); ctx.beginPath(); ctx.moveTo(ex - w * .4, ey - w * .05); ctx.lineTo(ex + w * .4, ey + w * .08); ctx.stroke(); // the stitched elbow, a staple across the join
-  ctx.fillStyle = L.crevice; mass(ctx, fx, fy, w * .86, w * .78, i + 2, .2); ctx.fill(); ctx.fillStyle = skinF; mass(ctx, fx, fy, w * .72, w * .64, i + 2, .2); ctx.fill(); ctx.fillStyle = L.meat; ctx.beginPath(); ctx.arc(fx + Math.sin(a2) * w * .2, fy + Math.cos(a2) * w * .2, w * .36, 0, TAU); ctx.fill(); // a lumpy fist, raw where the knuckles burst through
-  ctx.fillStyle = L.boneShade; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.arc(fx + Math.sin(a2) * w * .38 + Math.cos(a2) * k * w * .3, fy + Math.cos(a2) * w * .38 - Math.sin(a2) * k * w * .3, w * .2, 0, TAU); ctx.fill(); } // knuckle bones through it
+  ctx.fillStyle = L.crevice; mass(ctx, fx, fy, w * 1.0, w * .9, i + 2, .15); ctx.fill(); ctx.fillStyle = skinF; mass(ctx, fx, fy, w * .86, w * .76, i + 2, .15); ctx.fill(); ctx.fillStyle = L.meat; ctx.beginPath(); ctx.arc(fx + Math.sin(a2) * w * .26, fy + Math.cos(a2) * w * .26, w * .34, 0, TAU); ctx.fill(); // a big meaty hand, raw at the knuckles
+  ctx.fillStyle = L.boneShade; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.arc(fx + Math.sin(a2) * w * .5 + Math.cos(a2) * k * w * .32, fy + Math.cos(a2) * w * .5 - Math.sin(a2) * k * w * .32, w * .17, 0, TAU); ctx.fill(); } // knuckle bones through it
   if (tonfa) { const ux = Math.sin(a2), uy = Math.cos(a2), bx = fx - ux * w * 1.3, by = fy - uy * w * 1.3, tx = fx + ux * w * 2.8, ty = fy + uy * w * 2.8; // the shaft along the forearm and past the fist
     ctx.strokeStyle = '#0c0b10'; ctx.lineWidth = w * .6 + 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke(); ctx.strokeStyle = L.steel; ctx.lineWidth = w * .6; ctx.stroke();
     ctx.globalAlpha = .5 + .5 * hot; ctx.strokeStyle = L.steelEdge; ctx.lineWidth = Math.max(1.5, w * (.16 + .14 * hot)); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke(); ctx.globalAlpha = 1; // ember-orange edges, hot as it swings
@@ -161,61 +164,78 @@ function drawFx(ctx, G, q, toScreen, s, t, still, cv) {
   if (q.kind === 'bile') { if (cv) return; const cosA = q.a, R = q.r * s; ctx.globalAlpha = .55 * k; ctx.fillStyle = L.bile; for (let i = 0; i < 12; i++) { const a = cosA + (i / 11 - .5) * G0.bile.degrees * Math.PI / 180, d = R * (.2 + .8 * clamp(u * 1.6 - (i % 3) * .1)); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y - s * .9 * (1 - u) + Math.sin(a) * d * .55, s * (.12 + .1 * (i % 2)), 0, TAU); ctx.fill(); } return; }
   if (q.kind === 'flick') { if (cv) return; const h = Math.sin(u * Math.PI) * s * .9; ctx.globalAlpha = k; ctx.save(); ctx.translate(x + q.a * u * s * 1.2, y - s * 1.2 - h + u * s * .8); ctx.rotate(u * 9); ctx.fillStyle = L.bone; ctx.fillRect(-s * .1, -s * .025, s * .2, s * .05); ctx.beginPath(); ctx.arc(-s * .1, 0, s * .04, 0, TAU); ctx.arc(s * .1, 0, s * .04, 0, TAU); ctx.fill(); ctx.restore(); }
 }
-// His body (Standard View): a three-quarter front view so all four arms read at a glance. A sloppy hulk of stitched-together masses:
-// a hunch of sallow back-meat, a chest of rose-grey skin, a great belly sagging low and swinging as he walks, torn open on one side
-// over a glistening organ, a loop of entrails hanging out; mismatched patches, crude seams and staples, two broken bones jutting from
-// the hunch, ribs showing only where the skin has split; a small head sunk between the shoulder masses, jaw hanging and dripping bile,
-// ember eyes deep in their sockets. Upper (personal) arms from the shoulders, lower (work) arms from the flanks.
+// His trunk's outline (Standard View): one barrel of a body, a hunch rising behind the head, thick shoulders, flanks, and a heavy gut
+// hanging low as part of it (`sag` its drop, `jig` its swing). Points in his units off (cx, shY); x is toward his facing (× dir).
+const TRUNK = [[-.14, -.2], [-.64, .02], [-.6, .44], [-.42, .9], [.02, .98], [.46, .86], [.57, .42], [.64, .04], [.14, -.07]];
+function trunkPath(ctx, cx, shY, u, dir, sag, jig) {
+  const n = TRUNK.length, px = (i) => cx + TRUNK[i % n][0] * dir * u + (TRUNK[i % n][1] > .6 ? jig * u * .03 : 0), py = (i) => shY + TRUNK[i % n][1] * u + (TRUNK[i % n][1] > .6 ? sag * u + Math.abs(jig) * u * .02 : 0);
+  ctx.beginPath(); ctx.moveTo((px(0) + px(1)) / 2, (py(0) + py(1)) / 2);
+  for (let i = 1; i <= n; i++) ctx.quadraticCurveTo(px(i), py(i), (px(i) + px(i + 1)) / 2, (py(i) + py(i + 1)) / 2);
+  ctx.closePath();
+}
+// An ellipse filled at `a` alpha (the trunk's shading, inside its clip).
+function shade(ctx, x, y, rx, ry, col, a, rot = 0) { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, TAU); ctx.fill(); }
+// His body (Standard View): a three-quarter front view so all four arms read at a glance. One coherent brute, built like a heavyweight
+// slaughterhouse labourer: a barrel trunk with a deep chest, thick shoulders and a heavy gut hanging low, a hunch rising behind the head;
+// massive forearms and meaty hands. Stitched flesh in the detail: a sallow hide sewn over the hunch, a bruised patch on the gut, a crude
+// seam down the breastbone and across the gut, ribs through a split, the gut torn open on one side over an organ, entrails hanging out,
+// one broken bone jutting from the hunch; the head sunk between the shoulders, jaw hanging and dripping bile, ember eyes deep in their
+// sockets under a heavy brow. Upper (personal) arms from the shoulders, lower (work) arms from the flanks.
 function drawBody(ctx, game, G, toScreen, s, t, still, lo) {
-  const Q = golemPose(G, t, still), [x, y0] = at(toScreen, G.x, G.y), dir = (G.dx || 1) < -.05 ? -1 : 1, rise = Q.rise, wr = Q.wraith, sd0 = G.seq * 1.3;
+  const Q = golemPose(G, t, still), [x, y0] = at(toScreen, G.x, G.y), dir = (G.dx || 1) < -.05 ? -1 : 1, rise = Q.rise, wr = Q.wraith;
   const u = s * G0.view.height * .62 * (.3 + .7 * rise), sq = Q.squash, y = y0 + s * .3, jig = Q.jig; // u: his model unit (his height about 1.7 of them)
-  ctx.globalAlpha = .5; ctx.fillStyle = '#0c0806'; ctx.beginPath(); ctx.ellipse(x, y, u * .7 * (1 + sq), u * .22, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; // his shadow
+  ctx.globalAlpha = .5; ctx.fillStyle = '#0c0806'; ctx.beginPath(); ctx.ellipse(x, y, u * .72 * (1 + sq), u * .22, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; // his shadow
   ctx.save(); ctx.translate(x, y); ctx.scale(1 + sq, 1 - sq); ctx.translate(-x, -y); // the squash of a footfall or a blow
-  const lean = Q.lean * dir, hipY = y - u * .5, shY = y - u * 1.25 + Q.rear * u * .1, cx = x + lean * u * .16;
+  const lean = Q.lean * dir, shY = y - u * 1.3 + Q.rear * u * .1, cx = x + lean * u * .14, sag = .08 + .04 * Q.bob;
   if (wr > 0) drawShroud(ctx, cx, shY, y, u, t, still, lo, wr, true); // Wraith form: the smoke cape behind him
-  // the hunch: a great sallow mass over his back, higher on the far side, two broken bones jutting from it
-  fleshMass(ctx, cx - dir * u * .14, shY - u * .02, u * .5, u * .34, sd0 + 1, L.skinB, .18, 0, jig * .3, lo);
-  ctx.strokeStyle = L.crevice; ctx.lineWidth = Math.max(2, u * .07); ctx.lineCap = 'round';
-  for (let k = 0; k < 2; k++) { const bx = cx - dir * u * (.34 - k * .22), by = shY - u * (.18 + k * .06), tx = bx - dir * u * (.26 - k * .08), ty = by - u * (.16 + k * .04); ctx.strokeStyle = L.crevice; ctx.lineWidth = Math.max(2.5, u * .08); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke(); ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(1.5, u * .05); ctx.stroke(); ctx.fillStyle = L.meatDark; ctx.beginPath(); ctx.arc(bx, by, u * .05, 0, TAU); ctx.fill(); } // broken bones, the meat torn round them
+  // the legs: short thick columns under the gut, a heavy stride
+  const hipY = y - u * .42;
+  for (let si = 0; si < 2; si++) { const sd = si ? 1 : -1, st = Q.stride * sd * u * .1, kx = x + sd * u * .24 + st * .4, ky = hipY + u * .2 - Math.max(0, Q.stride * sd) * u * .05, fx2 = x + sd * u * .26 + st, fy2 = y - u * .03, th = u * .3;
+    limb(ctx, x + sd * u * .2, hipY - u * .1, kx, ky, th, L.skinB, L.crevice); limb(ctx, kx, ky, fx2, fy2, th * .88, L.skinA, L.crevice);
+    ctx.fillStyle = L.crevice; ctx.beginPath(); ctx.ellipse(fx2, fy2, u * .18, u * .06, 0, 0, TAU); ctx.fill(); }
   // the far arms (behind the trunk)
   const upW = u * .19 * UP, upL = u * .38 * UP, loW = u * .21, loL = u * .38, tonfa = wr > 0;
-  { const i = sideOf(0, dir) < 0 ? 1 : 3, sd = sideOf(i, dir); arm(ctx, cx + sd * u * .38, shY + u * .42, sd, Q.a[i], Q.b[i], loL, loW, dir, tonfa, Q.swingArm === i ? Q.swing : 0, wr > 0, still, t, i); }
-  { const i = sideOf(0, dir) < 0 ? 0 : 2, sd = sideOf(i, dir); arm(ctx, cx + sd * u * .44, shY + u * .06, sd, Q.a[i], Q.b[i], upL, upW, dir, false, 0, wr > 0, still, t, i); }
-  // the legs: short, thick, mismatched columns and a heavy stride
-  for (let si = 0; si < 2; si++) { const sd = si ? 1 : -1, st = Q.stride * sd * u * .1, kx = x + sd * u * .22 + st * .4, ky = hipY + u * .26 - Math.max(0, Q.stride * sd) * u * .05, fx2 = x + sd * u * .24 + st, fy2 = y - u * .03, th = si ? u * .3 : u * .26;
-    limb(ctx, x + sd * u * .18, hipY, kx, ky, th, si ? L.skinA : L.skinC, L.crevice); limb(ctx, kx, ky, fx2, fy2, th * .85, L.skinB, L.crevice);
-    ctx.fillStyle = L.meat; ctx.beginPath(); ctx.arc(kx, ky, u * .07, 0, TAU); ctx.fill(); ctx.fillStyle = L.crevice; ctx.beginPath(); ctx.ellipse(fx2, fy2, u * .17, u * .06, 0, 0, TAU); ctx.fill(); }
-  // the chest: rose-grey, the ribs showing only where the skin has split
-  const chY = shY + u * .26;
-  fleshMass(ctx, cx + dir * u * .05, chY, u * .42, u * .3, sd0 + 2, L.skinA, .12, 0, jig * .4, lo);
-  if (!lo) { const rx = cx + dir * u * .2, ry = chY - u * .02; ctx.fillStyle = L.meatDark; ctx.beginPath(); ctx.ellipse(rx, ry, u * .12, u * .09, .2 * dir, 0, TAU); ctx.fill();
-    ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(1.2, u * .03); for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(rx - u * .09, ry - u * .05 + k * u * .045); ctx.quadraticCurveTo(rx, ry - u * .07 + k * u * .045, rx + u * .09, ry - u * .03 + k * u * .045); ctx.stroke(); } } // the split, ribs through it
-  // the belly: a great sagging mass, swinging with his weight, torn open on one side
-  const bY = hipY - u * .1, bj = jig * u * .04;
-  fleshMass(ctx, cx + bj * .5, bY + bj, u * .46, u * .3, sd0 + 3, L.skinA, .1, .55, jig, lo);
-  { const ox = cx - dir * u * .14 + bj * .6, oy = bY + u * .05 + bj; ctx.fillStyle = L.crevice; mass(ctx, ox, oy, u * .15, u * .11, sd0 + 4, .25); ctx.fill(); ctx.fillStyle = L.meatDark; mass(ctx, ox, oy, u * .12, u * .085, sd0 + 4, .25); ctx.fill(); // the tear
-    ctx.fillStyle = L.organ; ctx.beginPath(); ctx.ellipse(ox + u * .01, oy, u * .075, u * .055, .4, 0, TAU); ctx.fill(); ctx.globalAlpha = .7; ctx.fillStyle = L.wet; ctx.beginPath(); ctx.arc(ox - u * .02, oy - u * .02, u * .018, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; // a glistening organ
-    const sw = still ? 0 : Math.sin(t * 2.3 + G.seq) * u * .05 + bj * 1.5; ctx.strokeStyle = L.crevice; ctx.lineWidth = Math.max(2.5, u * .065); ctx.beginPath(); ctx.moveTo(ox + u * .04, oy + u * .05); ctx.bezierCurveTo(ox + u * .1 + sw, oy + u * .3, ox - u * .12 + sw, oy + u * .34, ox - u * .06 + sw * .5, oy + u * .14); ctx.stroke();
-    ctx.strokeStyle = L.gut; ctx.lineWidth = Math.max(1.5, u * .045); ctx.stroke(); ctx.globalAlpha = .6; ctx.strokeStyle = L.wet; ctx.lineWidth = Math.max(1, u * .012); ctx.stroke(); ctx.globalAlpha = 1; } // a loop of entrails hanging out
-  // patches and seams: mismatched skin sewn on, crude stitches, staples
-  if (!lo) { ctx.fillStyle = L.skinC; mass(ctx, cx + dir * u * .2, bY - u * .06 + bj, u * .13, u * .09, sd0 + 5, .3); ctx.fill(); seam(ctx, cx + dir * u * .08, bY - u * .14 + bj, cx + dir * u * .33, bY + bj, u, 4);
-    seam(ctx, cx - dir * u * .32, chY - u * .14, cx - dir * u * .05, bY - u * .2, u, 6); seam(ctx, cx + dir * u * .3, shY + u * .02, cx + dir * u * .38, chY + u * .14, u, 4); }
-  // the shoulders: lumpy masses, the near one larger
-  fleshMass(ctx, cx - dir * u * .36, shY + u * .02, u * .18, u * .14, sd0 + 6, L.skinC, .2, 0, 0, lo);
-  // the head: small, sunk low between the shoulders, jaw hanging and dripping bile, ember eyes deep in their sockets
-  const hx = cx + dir * u * .1, hy = shY - u * .02 + Q.rear * u * .02;
-  fleshMass(ctx, hx, hy, u * .15, u * .13, sd0 + 7, L.skinB, .16, 0, 0, lo);
+  { const i = sideOf(0, dir) < 0 ? 1 : 3, sd = sideOf(i, dir); arm(ctx, cx + sd * u * .44, shY + u * .46, sd, Q.a[i], Q.b[i], loL, loW, dir, tonfa, Q.swingArm === i ? Q.swing : 0, wr > 0, still, t, i); }
+  { const i = sideOf(0, dir) < 0 ? 0 : 2, sd = sideOf(i, dir); arm(ctx, cx + sd * u * .46, shY + u * .1, sd, Q.a[i], Q.b[i], upL, upW, dir, false, 0, wr > 0, still, t, i); }
+  // the broken bone jutting from the hunch (behind the outline, so it rises out of him)
+  { const bx = cx - dir * u * .22, by = shY - u * .08, tx = bx - dir * u * .2, ty = by - u * .2; ctx.lineCap = 'round'; ctx.strokeStyle = L.crevice; ctx.lineWidth = Math.max(3, u * .09); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke(); ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(2, u * .055); ctx.stroke(); }
+  // the trunk: one barrel of flesh, outlined dark, shaded for volume, the stitched detail inside it
+  ctx.fillStyle = L.crevice; trunkPath(ctx, cx, shY - u * .02, u * 1.05, dir, sag, jig); ctx.fill(); // its dark edge
+  trunkPath(ctx, cx, shY, u, dir, sag, jig); ctx.fillStyle = L.skinA; ctx.fill();
+  { ctx.save(); trunkPath(ctx, cx, shY, u, dir, sag, jig); ctx.clip(); // (every tier: a few fills, and the body reads as one)
+    shade(ctx, cx - dir * u * .3, shY + u * .05, u * .4, u * .3, L.skinB, 1, -.3 * dir); // a sallow hide sewn over the hunch and the far shoulder
+    shade(ctx, cx - dir * u * .45, shY + u * .55, u * .22, u * .6, L.meatDark, .35); // the far flank in shadow
+    shade(ctx, cx + dir * u * .02, shY + u * (1.02 + sag), u * .6, u * .3, L.meatDark, .4); // the gut's shadowed underside
+    shade(ctx, cx + dir * u * .22, shY + u * .24, u * .2, u * .14, L.skinLit, .55); shade(ctx, cx - dir * u * .08, shY + u * .26, u * .16, u * .12, L.skinLit, .35); // the deep chest's two slabs in the light
+    shade(ctx, cx + dir * u * .34, shY + u * .04, u * .17, u * .11, L.skinLit, .6); // the near shoulder's thick cap
+    shade(ctx, cx + dir * u * .14, shY + u * .72 + jig * u * .02, u * .26, u * .17, L.skinLit, .3); // the gut's front in the light
+    shade(ctx, cx + dir * u * .3, shY + u * .66, u * .15, u * .12, L.skinC, 1, .4); // a bruised patch sewn on the gut
+    ctx.globalAlpha = 1; ctx.strokeStyle = L.crevice; ctx.lineWidth = Math.max(1.5, u * .035); ctx.beginPath(); ctx.moveTo(cx - dir * u * .44, shY + u * .5); ctx.quadraticCurveTo(cx + dir * u * .02, shY + u * .62, cx + dir * u * .48, shY + u * .46); ctx.stroke(); // the fold where the chest hangs over the gut
+    ctx.lineWidth = Math.max(1, u * .025); ctx.beginPath(); ctx.moveTo(cx + dir * u * .2, shY + u * .1); ctx.quadraticCurveTo(cx + dir * u * .3, shY + u * .16, cx + dir * u * .46, shY + u * .1); ctx.stroke(); // under the shoulder
+    ctx.restore(); }
+  { seam(ctx, cx + dir * u * .04, shY + u * .04, cx + dir * u * .02, shY + u * .5, u, 6); seam(ctx, cx - dir * u * .3, shY + u * .74 + jig * u * .02, cx + dir * u * .16, shY + u * .86 + jig * u * .03, u, 5); seam(ctx, cx + dir * u * .18, shY + u * .58, cx + dir * u * .42, shY + u * .74, u, 4);
+    const rx = cx - dir * u * .22, ry = shY + u * .3; ctx.fillStyle = L.meatDark; ctx.beginPath(); ctx.ellipse(rx, ry, u * .1, u * .075, .2 * dir, 0, TAU); ctx.fill(); // a split, the ribs through it
+    ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(1.2, u * .026); for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(rx - u * .075, ry - u * .04 + k * u * .035); ctx.quadraticCurveTo(rx, ry - u * .055 + k * u * .035, rx + u * .075, ry - u * .025 + k * u * .035); ctx.stroke(); }
+    ctx.globalAlpha = .55; ctx.strokeStyle = L.wet; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); ctx.arc(cx + dir * u * .18, shY + u * .22, u * .12, Math.PI * 1.15, Math.PI * 1.5); ctx.stroke(); ctx.beginPath(); ctx.arc(cx + dir * u * .1, shY + u * .7, u * .16, Math.PI * 1.1, Math.PI * 1.4); ctx.stroke(); ctx.globalAlpha = 1; } // wet sheen
+  // the gut torn open on one side over a glistening organ, a loop of entrails hanging out
+  { const ox = cx - dir * u * .12 + jig * u * .02, oy = shY + u * .76 + jig * u * .03; ctx.fillStyle = L.crevice; mass(ctx, ox, oy, u * .13, u * .09, G.seq + 4, .25); ctx.fill(); ctx.fillStyle = L.meatDark; mass(ctx, ox, oy, u * .1, u * .07, G.seq + 4, .25); ctx.fill();
+    ctx.fillStyle = L.organ; ctx.beginPath(); ctx.ellipse(ox + u * .01, oy, u * .06, u * .045, .4, 0, TAU); ctx.fill(); ctx.globalAlpha = .7; ctx.fillStyle = L.wet; ctx.beginPath(); ctx.arc(ox - u * .015, oy - u * .015, u * .015, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    const sw = still ? 0 : Math.sin(t * 2.3 + G.seq) * u * .05 + jig * u * .05; ctx.strokeStyle = L.crevice; ctx.lineWidth = Math.max(2.5, u * .06); ctx.beginPath(); ctx.moveTo(ox + u * .03, oy + u * .04); ctx.bezierCurveTo(ox + u * .09 + sw, oy + u * .28, ox - u * .11 + sw, oy + u * .31, ox - u * .05 + sw * .5, oy + u * .12); ctx.stroke();
+    ctx.strokeStyle = L.gut; ctx.lineWidth = Math.max(1.5, u * .04); ctx.stroke(); ctx.globalAlpha = .6; ctx.strokeStyle = L.wet; ctx.lineWidth = Math.max(1, u * .012); ctx.stroke(); ctx.globalAlpha = 1; }
+  // the head: sunk between the shoulders, jaw hanging and dripping bile, ember eyes deep in their sockets under a heavy brow
+  const hx = cx + dir * u * .1 + Q.tilt * dir * u * .2, hy = shY - u * .01 + Q.rear * u * .02 - Math.abs(Q.tilt) * u * .08; // (grooming: the head pushed into the wiping forearm)
+  fleshMass(ctx, hx, hy, u * .15, u * .13, G.seq + 7, L.skinB, .14, 0, 0, lo);
   const jaw = Q.jaw; ctx.fillStyle = L.crevice; ctx.beginPath(); ctx.ellipse(hx + dir * u * .03, hy + u * .08 + jaw * u * .05, u * .08, u * .03 + jaw * u * .04, 0, 0, TAU); ctx.fill(); // the hanging mouth
   ctx.fillStyle = L.boneShade; ctx.fillRect(hx + dir * u * .03 - u * .06, hy + u * .06, u * .12, u * .02); ctx.fillRect(hx + dir * u * .03 - u * .05, hy + u * .11 + jaw * u * .07, u * .1, u * .018); // teeth
   if (!still) { ctx.fillStyle = L.bile; for (let k = 0; k < 2; k++) { const q = (t * .8 + k * .5 + G.seq * .2) % 1; ctx.globalAlpha = .9 * (1 - q); ctx.beginPath(); ctx.ellipse(hx + dir * u * (.02 + k * .04), hy + u * .14 + jaw * u * .07 + q * u * .25, u * .014, u * (.02 + .03 * q), 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; } // bile dripping
   const eye = wr > 0 ? L.wraithWhite : L.emberHot, glow = (still ? .7 : .6 + .4 * Math.sin(t * 6 + G.seq)) * (wr > 0 ? 1.5 : 1);
   ctx.fillStyle = L.crevice; for (let k = -1; k <= 1; k += 2) { ctx.beginPath(); ctx.ellipse(hx + dir * u * .04 + k * u * .055, hy - u * .03, u * .04, u * .032, 0, 0, TAU); ctx.fill(); } // deep sockets
+  ctx.fillStyle = L.skinB; ctx.fillRect(hx + dir * u * .04 - u * .11, hy - u * .085, u * .22, u * .035); // the heavy brow
   ctx.globalAlpha = .45 * glow; ctx.fillStyle = wr > 0 ? L.wraithEdge : L.ember; ctx.beginPath(); ctx.arc(hx + dir * u * .04, hy - u * .03, u * (wr > 0 ? .17 : .1), 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
   ctx.fillStyle = eye; for (let k = -1; k <= 1; k += 2) { ctx.beginPath(); ctx.arc(hx + dir * u * .045 + k * u * .055, hy - u * .028, u * .018, 0, TAU); ctx.fill(); } // ember eyes
-  fleshMass(ctx, cx + dir * u * .4, shY + u * .04, u * .22, u * .17, sd0 + 8, L.skinA, .2, 0, jig * .2, lo); // the near shoulder mass, the bigger
   // the near arms: the lower (work) arm from the flank, then the upper (personal) arm from the shoulder over it
-  { const i = sideOf(0, dir) > 0 ? 1 : 3, sd = sideOf(i, dir); arm(ctx, cx + sd * u * .38, shY + u * .42, sd, Q.a[i], Q.b[i], loL, loW, dir, tonfa, Q.swingArm === i ? Q.swing : 0, wr > 0, still, t, i); }
-  { const i = sideOf(0, dir) > 0 ? 0 : 2, sd = sideOf(i, dir); arm(ctx, cx + sd * u * .44, shY + u * .06, sd, Q.a[i], Q.b[i], upL, upW, dir, false, 0, wr > 0, still, t, i); }
+  { const i = sideOf(0, dir) > 0 ? 1 : 3, sd = sideOf(i, dir); arm(ctx, cx + sd * u * .44, shY + u * .46, sd, Q.a[i], Q.b[i], loL, loW, dir, tonfa, Q.swingArm === i ? Q.swing : 0, wr > 0, still, t, i); }
+  { const i = sideOf(0, dir) > 0 ? 0 : 2, sd = sideOf(i, dir); arm(ctx, cx + sd * u * .46, shY + u * .1, sd, Q.a[i], Q.b[i], upL, upW, dir, false, 0, wr > 0, still, t, i); }
   ctx.restore();
   if (wr > 0) drawShroud(ctx, cx, shY, y, u, t, still, lo, wr, false); // Wraith form: smoke over his shoulders and the ember-lit tatters
   else if (!lo) { ctx.fillStyle = L.smoke; for (let i = 0; i < 3; i++) { const q = still ? .4 : (t * .45 + i / 3 + G.seq * .1) % 1; ctx.globalAlpha = .3 * (1 - q); ctx.beginPath(); ctx.arc(cx + (i - 1) * u * .3 + Math.sin(q * 5 + i) * u * .05, shY - u * .15 - q * u * .6, u * (.06 + .09 * q), 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; } // a little ash-smoke off him
@@ -230,7 +250,7 @@ function drawShroud(ctx, cx, shY, y, u, t, still, lo, wr, back) {
     ctx.globalAlpha = 1; return; }
   for (let i = 0; i < n; i++) { const q = still ? .5 : (t * .55 + i / n) % 1, side = i % 2 ? 1 : -1, sx = cx + side * u * (.3 + .25 * q) + (still ? 0 : Math.sin(t * 2 + i) * u * .06), sy = shY - u * .05 - q * u * .85;
     ctx.globalAlpha = .75 * wr * (1 - q * .7); ctx.fillStyle = i % 3 ? L.smoke : L.smokeLit; ctx.beginPath(); ctx.arc(sx, sy, u * (.13 + .2 * q), 0, TAU); ctx.fill();
-    if (!lo && i % 2 === 0) { ctx.globalAlpha = .8 * wr * (1 - q); ctx.fillStyle = i % 4 ? L.wraithEdge : L.wraithWhite; ctx.beginPath(); ctx.arc(sx + u * .03, sy + u * .02, u * (.018 + .015 * (1 - q)), 0, TAU); ctx.fill(); } } // the ember and white glow inside it
+    if (i % 2 === 0) { ctx.globalAlpha = .8 * wr * (1 - q); ctx.fillStyle = i % 4 ? L.wraithEdge : L.wraithWhite; ctx.beginPath(); ctx.arc(sx + u * .03, sy + u * .02, u * (.018 + .015 * (1 - q)), 0, TAU); ctx.fill(); } } // the ember and white glow inside it
   ctx.globalAlpha = 1;
 }
 const LOWER = [1, 3], UPPER = [0, 2];
@@ -303,9 +323,9 @@ const PUT = { n: 0 };
 const PW = { x: .5, y: .5, z: .5, yaw: .5, s: .5, sx: .5, sz: .5, a: .5, pitch: .5 };
 function putW(k) { const S = remainsCvGolemSlot(k); if (!S) return; S.x = PW.x; S.y = PW.y; S.z = PW.z; S.yaw = PW.yaw; S.pitch = PW.pitch; S.scale = PW.s; S.sx = PW.sx; S.sz = PW.sz; S.alpha = PW.a; PUT.n++; }
 function put(k, x, y, z, yaw, s, sx, sz, a, pitch = 0) { const S = remainsCvGolemSlot(k); if (!S) return; S.x = x; S.y = y; S.z = z; S.yaw = yaw; S.pitch = pitch; S.scale = s; S.sx = sx; S.sz = sz; S.alpha = a; PUT.n++; } // small: inlined, so its numbers are stored straight into the slot
-export function golemPlan(game, reduce = false, tier = 'balanced', nowMs = NaN, begin = false) {
+export function golemPlan(game, reduce = false, tier = 'balanced', nowMs = NaN, begin = false, skipBody = false) { // skipBody: his skinned body is drawn (corpse-golem-beast.ts), so only his effects here
   const G = game?.corpseGolem; if (!G) return 0; const now = Number.isFinite(nowMs) ? nowMs : Number(game.lastUpdateNow) || 0, t = now / 1000; PUT.n = 0; void tier; void begin;
-  if (G.on) planBody(G, t, reduce);
+  if (G.on && !skipBody) planBody(G, t, reduce);
   planAir(G, t, reduce);
   return PUT.n;
 }

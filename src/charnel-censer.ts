@@ -25,7 +25,7 @@ import { remainsSowMark, remainsBurstAll, remainsCrackAll, remainsLances, remain
 import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.ts';
 import { unharmablePerson } from './townsfolk.ts';
 import { swingIndicator } from './melee-swing.ts';
-import { golemTryForm, golemDetonate, golemSmoke, golemInReach, golemAuraMul, golemIncenseBonus, CORPSE_GOLEM } from './corpse-golem.ts'; // the Flesh Golem (Charnel Colossus): formed by the Slam, detonated by the Lances, smoked into Wraith form
+import { golemTryForm, golemDetonate, golemSmoke, golemInReach, golemAuraMul, golemIncenseBonus, golemAttackMul, CORPSE_GOLEM } from './corpse-golem.ts'; // the Flesh Giant (Charnel Colossus): formed by the Slam, detonated by the Lances, smoked into Wraith form
 import { tickCenserRig, censerEnd, typedRecord } from './charnel-censer-rig.ts'; // presentation: the chain and the motion both views draw
 
 const f = Object.freeze;
@@ -95,12 +95,12 @@ function record(K, e) { const id = String(e.id); for (const q of K.incense) if (
 export function incenseOn(game, e) { const K = game?.censer; if (!K || !e) return 0; const q = record(K, e); return q && q.left > 0 ? q.stacks : 0; }
 export const foeSmoked = (game, e) => incenseOn(game, e) > 0;
 // Her corpse damage on `e`: × (1 + perStack × stacks). Only remains.ts's corpse blows read it, never the chain.
-export const corpseScale = (game, e) => (1 + C.incense.perStack * Math.min(C.incense.max, incenseOn(game, e))) * (requiemOn(game) ? C.requiem.corpse : 1) * golemAuraMul(game); // and Requiem's, and the Flesh Golem's bond (corpse-golem.ts)
+export const corpseScale = (game, e) => (1 + C.incense.perStack * Math.min(C.incense.max, incenseOn(game, e))) * (requiemOn(game) ? C.requiem.corpse : 1) * golemAuraMul(game); // and Requiem's, and the Flesh Giant's bond (corpse-golem.ts)
 // Lays `n` stacks on `e` (capped; refreshes the time). The pool is fixed: a full pool replaces the record nearest its end.
 export function addIncense(game, e, n = 1) {
   if (!hittable(e) || !(n > 0)) return 0; const K = censerState(game);
   let q = record(K, e); if (!q) { q = K.incense[0]; for (const r of K.incense) { if (!r.on) { q = r; break; } if (r.left < q.left) q = r; } q.on = true; q.foe = e; q.id = String(e.id); q.stacks = 0; }
-  q.stacks = Math.min(C.incense.max, q.stacks + Math.floor(n)); q.left = C.incense.seconds + golemIncenseBonus(game); K.stats.stacks += n; // the Flesh Golem's bond lengthens it return q.stacks;
+  q.stacks = Math.min(C.incense.max, q.stacks + Math.floor(n)); q.left = C.incense.seconds + golemIncenseBonus(game); K.stats.stacks += n; // the Flesh Giant's bond lengthens it return q.stacks;
 }
 // One landed hit of the chain (game.ts meleeHitFoe; never an Echo copy): a stack of Incense; the Drop's first struck foe gets its mark.
 export function censerHit(game, e, now, committed = null) {
@@ -112,7 +112,7 @@ export function censerHit(game, e, now, committed = null) {
 // The Drop's active window ended (game.ts tickMeleeSwing): one that struck nothing sows its mark at the tip.
 export function censerSwingDone(game, q, now) {
   void now; const P = q?.payload;
-  if (P && !P.smoked && game.corpseGolem?.on && q.aim) { P.smoked = 1; const pl = game.player, rr = Number(P.profile?.range) || C.profile.range; // the Flesh Golem: a swing whose arc takes him in smokes him (Wraith form), never hurts him
+  if (P && !P.smoked && game.corpseGolem?.on && q.aim) { P.smoked = 1; const pl = game.player, rr = Number(P.profile?.range) || C.profile.range; // the Flesh Giant: a swing whose arc takes him in smokes him (Wraith form), never hurts him
     if (golemInReach(game, pl.x + .5, pl.y + .45, rr, q.aim.x, q.aim.y, Math.cos(CORPSE_GOLEM.wraith.arc / 2 * Math.PI / 180))) golemSmoke(game, 1); }
   if (!P || Number(q.step) !== C.drop.step || P.sown) return false; P.sown = 1;
   const K = censerState(game), p = game.player, r = Number(P.profile?.range) || C.profile.range;
@@ -211,8 +211,8 @@ function spinTick(game, K, now, cx, cy) {
   const share = S.walking ? Sp.cone.share : Sp.share, E = game.enemies || [], len = E.length;
   for (let i = 0; i < len && i < E.length; i++) { const e = E[i]; if (!hittable(e)) continue; const dx = e.x + .5 - cx, dy = e.y + .45 - cy, d = Math.hypot(dx, dy), pad = Math.max(0, (Number(e.bodyRadius) || .38) - .38);
     if (d > S.reach + pad) continue; if (S.walking && d > .3 && (dx * ax + dy * ay) / (d * am) < cosH) continue;
-    if (base > 0) blow(game, e, base * share, now, Sp.stun, cx, cy); if (!e.dead) addIncense(game, e, Sp.stacks); }
-  if (game.corpseGolem?.on && golemInReach(game, cx, cy, S.reach, ax, ay, S.walking ? cosH : -2)) golemSmoke(game, Sp.stacks); // the Flesh Golem in her reach: smoked, never struck
+    if (base > 0) blow(game, e, base * share * golemAttackMul(game), now, Sp.stun, cx, cy); if (!e.dead) addIncense(game, e, Sp.stacks); } // (the Flesh Giant's bond: her blows near him)
+  if (game.corpseGolem?.on && golemInReach(game, cx, cy, S.reach, ax, ay, S.walking ? cosH : -2)) golemSmoke(game, Sp.stacks); // the Flesh Giant in her reach: smoked, never struck
 }
 const blow = (game, e, amount, now, stun, x, y) => Number(typeof game.remainsBlow === 'function' ? game.remainsBlow(e, amount, now, stun, x, y, 0) : 0) || 0;
 function flashAt(K, kind, x, y, r, life, a = 0) { let s = K.flashes[0]; for (const q of K.flashes) { if (!(q.life > 0)) { s = q; break; } if (q.life < s.life) s = q; } s.life = life; s.max = life; s.kind = kind; s.x = x; s.y = y; s.r = r; s.a = a; }
@@ -253,9 +253,9 @@ function castLances(game, K, now) {
   remainsCrackAll(game, x, y, L.reach, 1, now); remainsLances(game, x + ax / am * .6, y + ay / am * .6, L.own, 1); // the thurible's own three: never a fizzle
   const base = Number(typeof game.remainsHitBase === 'function' ? game.remainsHitBase(now) : 0) || 0, cosH = Math.cos(L.sweep.degrees / 2 * Math.PI / 180), E = game.enemies || [], len = E.length;
   for (let i = 0; i < len && i < E.length; i++) { const e = E[i]; if (!hittable(e)) continue; const dx = e.x + .5 - x, dy = e.y + .45 - y, dd = Math.hypot(dx, dy), pad = Math.max(0, (Number(e.bodyRadius) || .38) - .38);
-    if (dd > L.sweep.reach + pad || (dd > .3 && (dx * ax + dy * ay) / (dd * am) < cosH)) continue; if (base > 0) blow(game, e, base * L.sweep.share, now, L.sweep.stun, x, y); }
+    if (dd > L.sweep.reach + pad || (dd > .3 && (dx * ax + dy * ay) / (dd * am) < cosH)) continue; if (base > 0) blow(game, e, base * L.sweep.share * golemAttackMul(game), now, L.sweep.stun, x, y); }
   K.cd.medium = L.cooldown; K.stats.medium++;
-  const blast = golemDetonate(game, now); // the Flesh Golem bursts as a giant Grave Bomb (after the lances, so the heaps he leaves stay for her)
+  const blast = golemDetonate(game, now); // the Flesh Giant bursts as a giant Grave Bomb (after the lances, so the heaps he leaves stay for her)
   flashAt(K, 'sweep', x, y, L.sweep.reach, .4, Math.atan2(ay, ax)); if (!blast) game.message = C.messages.medium; game.censerVisual?.('sweep', now); return true;
 }
 function castSlam(game, K, now, perfect) {
@@ -263,7 +263,7 @@ function castSlam(game, K, now, perfect) {
   const [x, y] = centre(game), base = Number(typeof game.remainsHitBase === 'function' ? game.remainsHitBase(now) : 0) || 0, E = game.enemies || [], len = E.length, mul = perfect ? PERFECT_BONUS : 1;
   for (let i = 0; i < len && i < E.length; i++) { const e = E[i]; if (!hittable(e)) continue; const pad = Math.max(0, (Number(e.bodyRadius) || .38) - .38); if (Math.hypot(e.x + .5 - x, e.y + .45 - y) > L.radius + pad) continue;
     if (base > 0) blow(game, e, base * L.share * mul * corpseScale(game, e), now, L.stun, x, y); if (!e.dead) addIncense(game, e, L.stacks); } // the Slam is corpse damage (Incense reads it); its foes go to full Incense
-  const golem = golemTryForm(game, x, y); // Charnel Colossus: the heaps in reach stand up as the Flesh Golem instead of bursting
+  const golem = golemTryForm(game, x, y); // Charnel Colossus: the heaps in reach stand up as the Flesh Giant instead of bursting
   for (let i = 0; i < L.husks; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / L.husks; remainsRise(game, x + Math.cos(a) * L.ring, y + Math.sin(a) * L.ring, L.rise, 'husk', now); }
   remainsBurstCrackAll(game, x, y, L.reach, L.heaps, now);
   openRequiem(game); K.cd.full = L.cooldown; K.stats.full++; if (perfect) K.stats.perfects++;

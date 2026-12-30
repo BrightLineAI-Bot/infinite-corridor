@@ -28,7 +28,7 @@ import { BENDERS_GOURD } from "./benders-gourd.ts"; // the Bender's Gourd's pass
 import { GOURD_STATIC } from "./gourd-static.ts"; // Conduit, the gourd's Static Tide passive (2026-12-29); read lazily (a getter)
 import { PYROMANCER } from "./pyromancer.ts";
 import { NIGHT_HAWK } from "./night-hawk.ts"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
-import { CORPSE_GOLEM } from "./corpse-golem.ts"; // Charnel Colossus, the Charnel Censer's Flesh Golem passive (2026-12-30); read lazily (a getter)
+import { CORPSE_GOLEM } from "./corpse-golem.ts"; // Charnel Colossus, the Charnel Censer's Flesh Giant passive (2026-12-30); read lazily (a getter)
 import { MAGE_MASTER } from "./mage-master.ts"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
 import { ATLAS } from "./atlas-stone.ts"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
 import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.ts"; // Tim's on-hit and charge passives (2026-11-19)
@@ -202,7 +202,7 @@ TOOL_FORMS.rephrase = { name: "Guiding Moonlight", text: "With Moon Phase: rapie
 // Eclipse (Tim, 2026-12-28; moonfall.ts ECLIPSE, moonbeam.ts tickMoonbeam): the Moon Phase stays in its great form.
 TOOL_FORMS.eclipse = { name: "Eclipse", text: "With Moon Phase: it takes its great form at once and keeps it. Its blows spend no uses, so it never turns back to the rapier until you unset Eclipse or put the Moon Phase away. The Moonfall builds and falls as ever; no new homing spirals form (those already out keep their power until they fade). Nothing with another weapon." };
 
-// Charnel Colossus (Tim, 2026-12-30; corpse-golem.ts CORPSE_GOLEM): the Charnel Censer's Flesh Golem. A getter, as Mage Master's.
+// Charnel Colossus (Tim, 2026-12-30; corpse-golem.ts CORPSE_GOLEM): the Charnel Censer's Flesh Giant. A getter, as Mage Master's.
 // (Set before Extinction so Extinction stays the last key, as tests/extinction.test.ts pins.)
 TOOL_FORMS[CORPSE_GOLEM_ID] = { name: "Charnel Colossus", get text() { const G = CORPSE_GOLEM, F = G.feed, W = G.wraith;
   return `With the Charnel Censer: a Requiem Slam (the full charge) with at least ${G.form.need} heaps within ${G.form.reach} tiles (a Grave Bomb counts its weight) pulls them together into a ${G.golem} instead of bursting them. He lives ${G.life.min} s, ${G.life.perWeight} s more for each heap past ${G.form.need} (at most ${G.life.max} s), and eats the heaps near him to live on: ${F.full} s a corpse, ${F.husk} s a husk, never past ${F.cap} s left. He follows you, stands between you and your foes and fights with four arms (left, left, then right, right), spews bile on a crowd, and draws foes off you. Near him your corpse damage is ${Math.round((G.aura.corpse - 1) * 100)}% greater and your Incense lasts ${G.aura.incense} s longer. Smoke him with ${W.stacks} stacks of Incense (your spin or your chain) and he becomes a wraith for ${W.seconds} s: tonfas in his lower hands that throw smoke, smoke dashes, grabs. Ossein Lances (the medium charge) detonates him as a giant Grave Bomb; he leaves corpses when he bursts or falls. One at a time, as one of your summons; never in a town. Corpse damage (Incense scales it). Nothing with any other weapon.`; } };
