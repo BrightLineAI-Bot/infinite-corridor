@@ -12,7 +12,7 @@ import { BLOOD_BUS_TRIANGLES, bloodBusTriangles, bloodBusCloseFrame, writeBloodB
 import { BEAST_SLOT } from "../src/close-view-beast-rig.ts";
 import { BLEED } from "../src/bleed.ts";
 import { bladeState } from "../src/trephining-blade.ts";
-import { beastRun, mireUnder } from "../src/beast-passive-run.ts";
+import { beastRun } from "../src/beast-passive-run.ts";
 
 const idle = { state: { x: 0, y: 0 }, consume: () => false, held: () => false };
 const lab = (scenario) => createLabFixture({ lab: "test-tile", scenario });
@@ -188,7 +188,7 @@ test("budgets: the Close View model's triangles, the bounded pools, and no alloc
 });
 
 // Review fixes (2026-12-30): the run-over is a fatal blow past every absorber; under the ground (Mire Walk) she is out of its way.
-test("the run-over kills through the robot suit, the Strider Rig plating and the Trephining ward; a dodge and being underground still pass", () => {
+test("the run-over kills through the robot suit, the Strider Rig plating and the Trephining ward, and under the ground; a dodge still passes", () => {
   const lane = (setup, each = null) => { const L: any = lab("blood-bus-empowered"); L.game.enemies = []; L.game.player.x = 14; L.game.player.y = 21 - .75; setup?.(L.game, L.save); let hitAt = -1, frame = 0;
     run(L.game, 700, (_i, t) => { frame++; each?.(L.game, t); const b = L.save.bloodBus.bus; if (b && b.gx > 18) L.passed = true; if (L.game.bloodBusKill && hitAt < 0) hitAt = frame; if (hitAt >= 0 && frame > hitAt + 3) return false; }); return L; };
   const guards = {
@@ -203,9 +203,7 @@ test("the run-over kills through the robot suit, the Strider Rig plating and the
     assert.ok(L.game.fallen || L.game.player.hp <= 0 || L.game.rx !== 0 || L.game.ry !== -1, `${name}: the game's own death, nothing handed back`);
   }
   const dodge = lane((g) => { g.player.invulnerableUntil = 1e15; }); assert.ok(dodge.passed, "it went by"); assert.ok(!dodge.game.bloodBusKill && dodge.game.player.hp > 0, "a dodge's i-frames pass through it");
-  const under = lane((g) => { const p = g.player; beastRun(g).dive = { ox: p.x, oy: p.y, level: 0, left: 1e9, still: 1e9, moved: 0, rung: 0, recasts: 0, under: 0, drained: 0, cueT: 0, area: g.area, areaId: g.areaId?.() ?? "", at: 0 }; }, (g, t) => { const D = g.beastPass.dive; if (D) { D.under = 0; D.left = 1e9; } g.player.invulnerableUntil = 0; bloodBusTick(g, 1e-6, t); });
-  // kept under (the dive's own clocks held); the extra tick reads the run-over with no i-frames at all (a dive's own short guard lapsed), so only the ground keeps her
-  assert.ok(under.passed, "it went over her");
-  assert.ok(!under.game.bloodBusKill && under.game.player.hp > 0, "under the ground (Mire Walk) the bus passes over her");
-  assert.ok(mireUnder(under.game), "still under the ground as it passed");
+  const under = lane((g) => { const p = g.player; beastRun(g).dive = { ox: p.x, oy: p.y, level: 0, left: 1e9, still: 1e9, moved: 0, rung: 0, recasts: 0, under: 0, drained: 0, cueT: 0, area: g.area, areaId: g.areaId?.() ?? "", at: 0 }; }, (g, t) => { const D = g.beastPass.dive; if (D) { D.under = 0; D.left = 1e9; } g.player.invulnerableUntil = t + 1e6; bloodBusTick(g, 1e-6, t); });
+  // kept under (the dive's own clocks held) and with i-frames running: under the ground the cab still kills her (Tim, 2026-12-30)
+  assert.equal(under.game.bloodBusKill, 1, "under the ground (Mire Walk) the bus runs her over, once");
 });
