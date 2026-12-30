@@ -2167,10 +2167,10 @@ const AWAKENED_POSE = Object.freeze({
 });
 const AWAKENED_KICKS = new Set(['roundhouse', 'axe-kick', 'cyclone-heel']), AWAKENED_CLIP = Object.freeze(Object.fromEntries(Object.keys(AWAKENED_POSE).map((k) => [k, `derived-${k}`])));
 // One leg's ankle lifted `up` and carried `fwd` (heights of the hero), weighted by w; the other sole stays put.
-function kickLeg(asset,state,pose,left,up,fwd,w){
+function kickLeg(asset,state,pose,left,up,fwd,w,out=0){ // out: the ankle moved out from her midline (a share of her height: astride a mount)
   if(!(w>0))return;const data=state.hammerLegData,g=state.global,target=state.primaryTarget,side=left?0:1,o=side*10,foot=left?1:36,H=state.referenceHeight;
   build(asset,state,pose);anklePoint(state,left,target);for(let q=0;q<3;q++){data[o+q]=target[q];data[o+3+q]=g[foot*16+12+q]-target[q];}matrixQuat(data,o+6,g,foot*16);
-  target[0]=data[o];target[1]=data[o+1]+up*H*w;target[2]=data[o+2]+fwd*H*w;solveLeg(state,pose,left,target,w,state.hammerLegSides[side]);
+  target[0]=data[o]+(out?(data[o]-g[33*16+12]>=0?1:-1)*out*H*w:0);target[1]=data[o+1]+up*H*w;target[2]=data[o+2]+fwd*H*w;solveLeg(state,pose,left,target,w,state.hammerLegSides[side]);
 }
 // Swimming (close-view-player-presentation.ts CLOSE_VIEW_WATER.stroke; input.swim { stroke, tread, move, weight }): the
 // Wayfarer treading water upright, or, moving, laid out along the surface in a front crawl. The tread (in `pose`) and the
@@ -2209,11 +2209,15 @@ function swimTread(asset,state,pose,S,tp,calm){
 // whatever an attack, a cast or the aim gives them. The hips are then the floor the body is placed by (its saddle height).
 // `tuck` (2026-12-29, the Boss Forge's mounts, input.seatTuck): sat down inside the mount's shell, her legs hanging straight under her
 // hips (knees barely bent, the feet a touch back), so nothing of them reaches out past its hatch or rim.
-export const HERO_SEAT = Object.freeze({ up: .2, fwd: .27, tilt: .1, lean: .15, tuck: Object.freeze({ up: .1, fwd: -.02 }) });
-function seatPose(asset,state,pose,w,tuck=false){
-  if(!(w>0))return false;const S=HERO_SEAT,up=tuck?S.tuck.up:S.up,fwd=tuck?S.tuck.fwd:S.fwd;
-  for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=foot*10+3;for(let k=0;k<4;k++)SWIM_FOOT[side*4+k]=pose[o+k];kickLeg(asset,state,pose,left,up*w,fwd*w,1);for(let k=0;k<4;k++)pose[o+k]=SWIM_FOOT[side*4+k];}
-  rotateX(pose,38,S.tilt*w);rotateX(pose,27,S.lean*w);return true;
+// `astride` (2026-12-30, the caught mounts in Close View, input.seatWide): sat astride a beast's back, like a rider on a horse: the knees
+// bent and the ankles drawn up `up`, a touch forward `fwd`, and out to either side by input.seatWide (a share of her height: the body's
+// half width under the saddle, close-view-mount-ride.ts MOUNT_RIDE_CV), so her legs straddle the back down its flanks instead of
+// reaching out in front of her or into it.
+export const HERO_SEAT = Object.freeze({ up: .2, fwd: .27, tilt: .1, lean: .15, tuck: Object.freeze({ up: .1, fwd: -.02 }), astride: Object.freeze({ up: .13, fwd: .07, tilt: .06, lean: .1 }) });
+function seatPose(asset,state,pose,w,tuck=false,wide=0){
+  if(!(w>0))return false;const S=HERO_SEAT,A=wide>0&&!tuck?S.astride:null,up=A?A.up:tuck?S.tuck.up:S.up,fwd=A?A.fwd:tuck?S.tuck.fwd:S.fwd;
+  for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=foot*10+3;for(let k=0;k<4;k++)SWIM_FOOT[side*4+k]=pose[o+k];kickLeg(asset,state,pose,left,up*w,fwd*w,1,A?wide*w:0);for(let k=0;k<4;k++)pose[o+k]=SWIM_FOOT[side*4+k];}
+  rotateX(pose,38,(A?A.tilt:S.tilt)*w);rotateX(pose,27,(A?A.lean:S.lean)*w);return true;
 }
 const CYCLONE_SAMPLE={stage:'',turn:0,chamber:0,extend:0,weight:0};
 function awakenedArtPose(asset,state,pose,art,p,reducedMotion,contact=.24,chained=false,cycloneWindup=NaN,cycloneRecover=NaN,cycloneEnter=0){
@@ -2451,7 +2455,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   }
   fallRelease(asset,state,action?.kind||'',action?.profile,input.nowMs,input.heldProfile==='cinder-pike');
   const swimming=!action&&!knocked&&input.swim?swimPose(asset,state,state.pose,input.swim,input.reducedMotion):false; // CLOSE_VIEW_WATER: treading or the crawl
-  const seated=!swimming&&!knocked&&action?.kind!=='death'&&Number(input.seat)>0&&seatPose(asset,state,state.pose,clamp(Number(input.seat)),input.seatTuck===true); // the Strider Rig: seated (HERO_SEAT), the upper body left to the action
+  const seated=!swimming&&!knocked&&action?.kind!=='death'&&Number(input.seat)>0&&seatPose(asset,state,state.pose,clamp(Number(input.seat)),input.seatTuck===true,Math.max(0,Number(input.seatWide)||0)); // the Strider Rig: seated (HERO_SEAT), the upper body left to the action
   // The Great Sweep stays drawn between uses (input.heldTool): the carry rides over walking, running,
   // dodging, jumping and flinching. A knockdown or defeat keeps the hand where the body throws it.
   if(action?.kind==='melee'&&action.weaponArt)weaponArtPose(state,state.pose,action.weaponArt,p,input.reducedMotion);
