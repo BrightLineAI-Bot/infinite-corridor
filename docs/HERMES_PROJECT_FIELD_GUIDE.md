@@ -8,6 +8,23 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1538 — Mire Walk's longer dive
+
+**CODE:**
+- **Table:** beast-passives.ts `MIRE_WALK.long` (`free` 4, `freeTime` 4, `step` [30,45,60,75], `stepAfter` 15, `drainPerSec` 20, `maxUnder` 12) and `mireStepCost`. The cost cues live in `MIRE_WALK_VIEW`.
+- **Charging:** beast-passive-run.ts `tickDive` charges the next rung as she crosses into a tile past `free + rung`, and drains `drainPerSec` past `freeTime` under in total. Short of either, it puts her back on the line and calls `surfaceMire`, with the SURFACING cue.
+- **Recast:** `mireRecastOk` and `mireRecast` renew only the 4 s clock. spell-cast.ts `castSpellEffect` and spell-skills.ts `castSlot`/`castKey` let only that Aegis recast through, via the normal cooldown and Essence Walk payment. The recast fires no `echoEvent` and sets `aegisPaid` to 0.
+- **Tests:** tests/mire-long.test.ts.
+
+**BOUNDARY:**
+- **Saves:** a dive is still never saved (release 1273), so a reload surfaces her and the next dive starts at rung 0.
+- **No refunds:** no Casting Wind or Power Aegis return on a recast.
+- **Cap:** at most 12 s under per dive.
+- **Bounds:** fixed pools and `hypot2`; the cost cue is Standard View only.
+- **Measured:**
+  - an 86 pool pays for about 2 tiles;
+  - a 452 pool pays for about 6 tiles at full stick, and reaches 12 s with a slow walk, 2 recasts and a brief stand.
+
 ## Release 1537 — Mage glyph snapshots; Titan Tread and the Storm Winder below ground
 
 **CODE:**

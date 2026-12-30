@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Release 1538, Mire Walk: the longer dive.
+  - **Free allowance:** the first 4 tiles and 4 s under the ground are free.
+  - **Costs:** each tile past them costs stamina (30, 45, 60, 75, then 15 more a tile), and each second past them costs 20, standing still too, shown as it is paid.
+  - **Surfacing:** when she can't pay, she surfaces.
+  - **Recast:** casting the Aegis below, once it has recovered or through Essence Walk (40 stamina), renews the 4 s clock without resetting the costs or the free time.
+  - **Cap:** a dive lasts at most 12 s in all.
+
 - Release 1537:
   - **Mage Master:** black mages keep the Salvage Blade's glyphs (damage and Echo copies) from the moment they are summoned, so swapping to another weapon no longer changes them.
   - **Titan Tread:** its tremors keep firing, and Momentum keeps building, while you walk underground with Mire Walk.
