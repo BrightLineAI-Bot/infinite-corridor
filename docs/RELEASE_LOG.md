@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1538 (this merge, #PR); production serves `r1537-d323da700e80`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1538 (this merge, #1217); production serves `r1537-d323da700e80`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1538 | Claude | claude/mire-long / #PR | Mire Walk longer dives: stamina per tile and per second past the free 4/4 s, Aegis recast below, 12 s cap | Merged (#PR); preview follows. |
+| 1538 | Claude | claude/mire-long / #1217 | Mire Walk longer dives: stamina per tile and per second past the free 4/4 s, Aegis recast below, 12 s cap | Merged (#1217); preview follows. |
 | 1537 | Claude | claude/mage-tread / #1216 | Mages keep the Salvage Blade's glyphs; Titan Tread under Mire Walk; Storm Winder clacks the Atlas Stone below ground | Merged (#1216); preview follows. |
 | 1536 | Claude | claude/trick-shot / #1215 | Trick Shot: Lumen Spindle passive (needs Sunburst Ricochet), shards home on the target | Merged (#1215); preview follows. |
 | 1535 | Claude | claude/mount-seats / #1214 | Mount seats: the Triceratops in 3D, the cross-legged Turtle; the Lynx Engine ridden astride and rebuilt | Merged (#1214); preview follows. |
