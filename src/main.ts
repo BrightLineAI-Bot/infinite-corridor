@@ -1,5 +1,6 @@
 import { createSoundtrack } from "./soundtrack.ts";
-import { MusicDirector, sampleMusic, DUEL, NOW_PLAYING, nowPlayingCue, nowPlayingSeconds } from "./soundtrack-director.ts";
+import { SONGS } from "./soundtrack-songs.ts"; // the playlist's track names (Options -> Audio -> Now playing)
+import { MusicDirector, sampleMusic, DUEL, NOW_PLAYING, nowPlayingCue, nowPlayingSeconds, PLAYLIST, readPlaylistState } from "./soundtrack-director.ts";
 import { createBackgroundMusic } from "./background-music.ts"; // 2026-11-19: Music in background
 import { createBattleSfx } from "./battle-sfx.ts"; import { BLOOD_GEM, bloodQuench } from "./blood-bus.ts"; import { BLOODSTORM, bloodstormOwned, bloodstormOn, craftBloodstorm, toggleBloodstorm } from "./bloodstorm.ts"; // the Bloodstorm: crafted at her forge from blood gems, switched there or in the Pack // the Blood Bus's blood gems at Sela's forge (2026-12-30) // the dino duel's sounds of battle (Tim, 2026-11-14)
 import { drawStormAtlas } from "./stormwheel-render.ts"; import { drawBloodAtlas } from "./blood-bus-render.ts"; // the Blood Bus on the Atlas // the Stormwheel's storm cloud on the Atlas (2026-12-28 rework)
@@ -1292,6 +1293,17 @@ function followPlaceBox() {
   if (w !== B.w) nowPlayingEl.style.setProperty("--np-room", `${nowPlayingText.parentElement.clientWidth}px`);
 }
 function nowPlayingState() { return { muted: muted || backgroundMusic.musicPaused, level: masterLevel() * settings.musicVolume, enabled: settings.trackTitles !== false, duel: musicDuel, paused: game.paused || document.hidden }; }
+// Options -> Audio -> Now playing (2026-12-30): the playlist's track (or the theme holding the music) and a Next track button,
+// which moves the playlist on within a bar (MusicDirector.skip); it does nothing while a boss, beast or troupe theme plays.
+function musicNowTitle() { const id = director?.songId; return !director ? "No soundtrack" : muted ? "Muted" : id ? SONGS[id]?.name || id : "Not started"; }
+function musicNowRow() {
+  const wrap = document.createElement("span"), name = document.createElement("span"); wrap.className = "setting-value"; name.textContent = musicNowTitle();
+  const next = uiButton("Next track", (e) => { e.preventDefault(); if (director && audio && !muted && director.skip(audio.currentTime)) directMusic(); name.textContent = musicNowTitle(); });
+  next.disabled = !director || muted || director.holding(); wrap.append(name, " ", next);
+  // a div, not settingRow's <label>: a tap on the row's text must not press Next track
+  const row = settingRow("Now playing", wrap, "The soundtrack plays every song in a shuffled order. Boss, beast and troupe themes play their own music, then the playlist goes on."), div = document.createElement("div");
+  div.className = row.className; div.append(...row.childNodes); return div;
+}
 function nowPlaying(event = null) { try { const cue = nowPlayingCue(nowPlayingMemo, nowPlayingState(), event); if (cue) showNowPlaying(cue.title); } catch (error) { console.warn("Now playing failed", error); } }
 function showNowPlaying(title) {
   if (!nowPlayingEl || !nowPlayingText) return;
@@ -1353,7 +1365,9 @@ function startAmbience() {
   delay.connect(echo).connect(compressor);
   try {
     soundtrack = createSoundtrack(audio, { out: musicBus, echo: delay, quality: currentQuality(), seed: hashSeed(`${save.seed}:soundtrack`), onEvent: (e) => { if (e.type === "start" || e.type === "switch") nowPlaying(e); } });
-    director = new MusicDirector({ seed: hashSeed(`${save.seed}:director`), calmOnly: settings.soundtrack === "calm" });
+    // The playlist (soundtrack-director.ts PLAYLIST, 2026-12-30): its shuffle is kept on this device, so a reload goes on with the next track.
+    let storedPlaylist = null; try { storedPlaylist = readPlaylistState(localStorage.getItem(PLAYLIST.storeKey)); } catch { /* none */ }
+    director = new MusicDirector({ seed: hashSeed(`${save.seed}:director`), calmOnly: settings.soundtrack === "calm", playlist: storedPlaylist, onPlaylist: (record) => { try { localStorage.setItem(PLAYLIST.storeKey, JSON.stringify(record)); } catch { /* storing is a nicety */ } } });
     // the battle's own bus into the master (mute and the master volume hold; Effects volume sets it; "Calm only" leaves it be)
     try { battleSfx = createBattleSfx(audio, { out: audioGain, musicOut: musicBus, noise: soundtrack.noise, seed: hashSeed(`${save.seed}:battle`), quality: currentQuality(), volume: settings.effectsVolume }); battleSfx.setMuted(muted); }
     catch (error) { console.warn("Battle sounds unavailable", error); battleSfx = null; }
@@ -1911,7 +1925,7 @@ async function renderSettings(category){const grid=document.createElement("div")
   if(category==="Accessibility")grid.append(settingRow("Damage numbers (what you deal, in gold; what you take, in red)",toggleSetting("damageNumbers")),settingRow("Status markers (icons over foes you have marked: Tempo, gas, Encumbered, Dusk, Cripple)",toggleSetting("foeMarks")),settingRow("Child-safe Glimpses (no horror or violence scenes; creatures stay)",toggleSetting("familySafe")),settingRow("Reduce motion",toggleSetting("reduceMotion")),settingRow("Screen shake (a heavy blow or a roar shakes the view; always off with Reduce motion or Safe mode)",toggleSetting("screenShake")),settingRow("High contrast",toggleSetting("highContrast")),settingRow("Interface scale",rangeSetting("uiScale",.85,1.3,.05)),settingRow("Text scale",rangeSetting("textScale",.9,1.35,.05)));
   // Progression Phase 4 (4A.2): Options → Hints, per device. Turning hints back on never replays one already seen.
   if(category==="Hints")grid.append(settingRow("Hints",selectSetting("hints",HINT_MODES),"One short line the first time you get or use something new, once each, never in a fight. Only new abilities leaves out statuses. The how-to pages under World → Lore stay readable either way."));
-  if(category==="Audio")grid.append(settingRow("Master volume",rangeSetting("masterVolume",0,1,.05)),settingRow("Music volume",rangeSetting("musicVolume",0,1,.05)),settingRow("Effects volume",rangeSetting("effectsVolume",0,1,.05)),settingRow("Soundtrack",selectSetting("soundtrack",[["adaptive","Adaptive"],["calm","Calm only"]]),"Adaptive: the music grows urgent in a fight and settles after. Calm only: no combat lift."),settingRow("Show track titles",toggleSetting("trackTitles"),"When a new song begins, its title scrolls in under the HUD for a few seconds."),settingRow("Music in background",toggleSetting("backgroundMusic"),"Keeps the music playing when you switch apps or lock the screen. The game stays paused and effects are silent. Lock-screen play and pause control the music only."));
+  if(category==="Audio")grid.append(settingRow("Master volume",rangeSetting("masterVolume",0,1,.05)),settingRow("Music volume",rangeSetting("musicVolume",0,1,.05)),settingRow("Effects volume",rangeSetting("effectsVolume",0,1,.05)),settingRow("Soundtrack",selectSetting("soundtrack",[["adaptive","Adaptive"],["calm","Calm only"]]),"Adaptive: the music grows urgent in a fight and settles after. Calm only: no combat lift."),musicNowRow(),settingRow("Show track titles",toggleSetting("trackTitles"),"When a new song begins, its title scrolls in under the HUD for a few seconds."),settingRow("Music in background",toggleSetting("backgroundMusic"),"Keeps the music playing when you switch apps or lock the screen. The game stays paused and effects are silent. Lock-screen play and pause control the music only."));
   if(category==="Companion")grid.append(leadViewRow(()=>renderOptions("Companion")));/* (2026-12-27) the relic leads view: All or Unfound only (relic-hunter.ts LEAD_VIEW; menu-journal.ts leadViewRow) */
   if(category==="Companion")grid.append(...companionRows(game,REGION_BANNER.kinds)); // the brass spider: its friendship and what it knows (hunter-watch.ts)
   // Release 149: Copy diagnostics always works (performance recording is a separate, optional part) and carries what a

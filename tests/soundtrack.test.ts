@@ -191,6 +191,7 @@ test('the director: intensity rises with enemies and damage, decays over about t
   const d = new MusicDirector({ seed: 1 }), base = { context: 'day', chapter: 1, engaged: 0, near: 0, foeHp: 0, playerHp: 100, dead: false, boss: null, bossDefeated: false, checkpoint: null, region: null, atHome: false };
   let t = 0, out;
   for (; t < 5; t += .25) out = d.update({ ...base, engaged: 1, foeHp: 20 }, t);
+  const first = out.songId;
   const one = out.intensity;
   for (; t < 10; t += .25) out = d.update({ ...base, engaged: 4, foeHp: 80 - (t - 5) * 4, playerHp: 100 - (t - 5) * 2 }, t);
   assert.ok(out.intensity > one && out.intensity > .8, `${one} -> ${out.intensity}`);
@@ -199,14 +200,15 @@ test('the director: intensity rises with enemies and damage, decays over about t
   assert.ok(out.intensity > .5 && out.intensity <= peak, 'it holds and eases');
   for (; t < 26; t += .25) out = d.update(base, t);
   assert.ok(out.intensity < .05, `settled to ${out.intensity}`);
-  assert.equal(out.songId, 'roadOut', 'the fight did not change the song, only its urgency');
+  assert.equal(out.songId, first, 'the fight did not change the song, only its urgency');
   const calm = new MusicDirector({ calmOnly: true });
   for (t = 0; t < 5; t += .25) out = calm.update({ ...base, engaged: 5 }, t);
   assert.equal(out.intensity, 0, 'Calm only: no combat lift');
 });
 
-test('the director rotates songs every 2-4 minutes, never the same twice running', () => {
-  const d = new MusicDirector({ seed: 9 }), snap = { context: 'day', chapter: 2, engaged: 0, near: 0, foeHp: 0, playerHp: 100, dead: false, boss: null, checkpoint: null, region: null, atHome: false };
+// The older story ordering, kept behind PLAYLIST.story (2026-12-30): the same rotation as before when asked for.
+test('story mode: the director rotates songs every 2-4 minutes, never the same twice running', () => {
+  const d = new MusicDirector({ seed: 9, story: true }), snap = { context: 'day', chapter: 2, engaged: 0, near: 0, foeHp: 0, playerHp: 100, dead: false, boss: null, checkpoint: null, region: null, atHome: false };
   const plays = []; let since = 0;
   for (let t = 0; t < 3600; t += .5) {
     const out = d.update(snap, t);
@@ -218,7 +220,7 @@ test('the director rotates songs every 2-4 minutes, never the same twice running
   for (const p of plays) assert.ok(songsFor('day', 2).some((s) => s.id === p.id));
 });
 
-test('bosses: the shared boss track, BOSS_THEMES per beast, the beast and victory beats, then the song from before', () => {
+test('bosses: the shared boss track, BOSS_THEMES per beast, the beast and victory beats, then the playlist\'s next track', () => {
   assert.equal(BOSS_THEMES.briarStag, 'briarHunt', 'Phase 2: each world boss has its own theme');
   assert.equal(bossSongFor('briarStag'), 'briarHunt');
   assert.equal(bossSongFor('briarStag', {}), 'boss', 'no theme: the shared track');
@@ -228,7 +230,7 @@ test('bosses: the shared boss track, BOSS_THEMES per beast, the beast and victor
   const base = { context: 'dungeon', chapter: 1, engaged: 0, near: 0, foeHp: 0, playerHp: 100, dead: false, boss: null, bossDefeated: false, checkpoint: null, region: null, atHome: false };
   for (const [themes, want] of [[{}, 'boss'], [undefined, 'briarHunt'], [{ briarStag: 'briarTheme' }, 'briarTheme']]) {
     const d = new MusicDirector({ songs, bossThemes: themes });
-    let out = d.update(base, 0); const before = out.songId;
+    let out = d.update(base, 0); const before = out.songId, nextUp = d.general.order[d.general.at + 1];
     out = d.update({ ...base, boss: { id: 'b1', kind: 'briarStag' }, engaged: 1, foeHp: 900 }, 1);
     assert.equal(out.songId, want); assert.equal(out.change, 'boss'); assert.deepEqual(out.stingers, ['beast']);
     out = d.update({ ...base, boss: { id: 'b1', kind: 'briarStag' }, engaged: 1, foeHp: 800 }, 2);
@@ -236,7 +238,8 @@ test('bosses: the shared boss track, BOSS_THEMES per beast, the beast and victor
     out = d.update({ ...base, bossDefeated: true }, 3);
     assert.deepEqual(out.stingers, ['victory']);
     out = d.update(base, 3 + DIRECTOR.bossLinger + .5);
-    assert.equal(out.songId, before, 'the song from before picks up again');
+    assert.equal(out.songId, nextUp, 'the playlist goes on with its next track');
+    assert.notEqual(out.songId, before, 'not the one it left');
   }
 });
 
@@ -323,11 +326,11 @@ test('boss themes in the engine: the shape-shifter turns its mode each phrase, t
   assert.equal(made.length, 7, 'three notes of two saws, and one LFO');
 });
 
-test('a fight with each world boss switches to its theme, plays its beats, and goes back to the song from before', () => {
+test('a fight with each world boss switches to its theme, plays its beats, and the playlist goes on with its next track', () => {
   for (const key of LISTED) {
     const foe = { ...BOSS_FOES[key], hp: 400, maxHp: 400, x: 6, y: 0 }, d = new MusicDirector({ seed: 4 }), memo = {}, beats = [];
     let out = d.update(sampleMusic(bossWorld([]), memo), 0);
-    const before = out.songId;
+    const before = out.songId, nextUp = d.general.order[d.general.at + 1];
     for (let t = .5; t <= 20; t += .5) { out = d.update(sampleMusic(bossWorld([foe]), memo), t); beats.push(...out.stingers); if (t === 10) foe.hp = 200; }
     assert.equal(out.songId, BOSS_THEMES[key], key);
     assert.equal(out.change, 'boss');
@@ -336,7 +339,7 @@ test('a fight with each world boss switches to its theme, plays its beats, and g
     out = d.update(sampleMusic(bossWorld([foe]), memo), 20.5);
     assert.deepEqual(out.stingers, ['mothChrysalis', 'gateRevenant'].includes(key) ? [] : ['victory'], `${key}: a fall (a hatching, or one Revenant of the hunt, is not)`);
     for (let t = 21; t < 21 + DIRECTOR.bossLinger + 2; t += .5) out = d.update(sampleMusic(bossWorld([foe]), memo), t);
-    assert.equal(out.songId, before, `${key}: the song from before picks up again`);
+    assert.equal(out.songId, nextUp, `${key}: the playlist's next track`); assert.notEqual(out.songId, before);
   }
   // A boss with no theme of its own still gets the shared track.
   const d = new MusicDirector(), memo = {};
