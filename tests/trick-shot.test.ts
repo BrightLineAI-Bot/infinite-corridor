@@ -83,7 +83,19 @@ test('shards landed per Spindle shot on a target by the wall: with Trick Shot ag
   const on = [[14.5, 9.1]], c = oneShot([SUN], on, aim, true), d = oneShot([SUN, KEY], on, aim, true);
   console.log(`# shards landed per shot (off the line): Sunburst ${a.hit}/${a.shards}, with Trick Shot ${b.hit}/${b.shards}; (on the line, locked): Sunburst ${c.hit}/${c.shards}, with Trick Shot ${d.hit}/${d.shards}`);
   assert.ok(b.hit > a.hit, `more land with Trick Shot (${a.hit} → ${b.hit})`); assert.ok(d.hit > c.hit, `on the line too (${c.hit} → ${d.hit})`);
-  assert.ok(b.hit <= SUNBURST.perEnemy * SUNBURST.ricochets && d.hit <= SUNBURST.perEnemy * SUNBURST.ricochets, 'within the per-foe cap of each burst');
+  assert.ok(b.hit <= TRICK_SHOT.perTarget * SUNBURST.ricochets && d.hit <= TRICK_SHOT.perTarget * SUNBURST.ricochets, 'within TRICK_SHOT.perTarget a burst'); assert.ok(a.hit <= SUNBURST.perEnemy * SUNBURST.ricochets && c.hit <= SUNBURST.perEnemy * SUNBURST.ricochets, 'Sunburst alone keeps its cap');
+});
+
+test('every shard of a burst flies in and strikes the homed target, once each; Sunburst alone keeps its cap of 2', () => {
+  assert.equal(TRICK_SHOT.perTarget, SUNBURST.shards);
+  const run = (passives) => { const { g } = arena({ passives, foes: [[13.2, 9.0]] }); g.lockTarget('foe0'); burst(g); const shards = [...g.projectiles]; step(g, 24, 1000);
+    const struck = shards.filter((p) => p.hits?.foe0).length; return { struck, counted: shards[0].burst.hits.foe0 || 0, other: shards.every((p) => Object.keys(p.hits).length <= SUNBURST.pierce) }; };
+  const both = run([SUN, KEY]), sun = run([SUN]);
+  assert.equal(both.struck, SUNBURST.shards, `all ${SUNBURST.shards} struck (${both.struck})`); assert.equal(both.counted, both.struck, 'no shard struck the foe twice');
+  assert.ok(sun.struck <= SUNBURST.perEnemy && sun.counted === sun.struck, `Sunburst alone: ${sun.struck}`);
+  // the raised cap is for the homed foe only: a foe a shard is not homing on keeps SUNBURST.perEnemy
+  const { g } = arena({ foes: [[13.2, 9.0], [13.2, 11.0]] }); g.lockTarget('foe0'); burst(g); const shards = [...g.projectiles]; step(g, 24, 1000);
+  assert.ok((shards[0].burst.hits.foe1 || 0) <= SUNBURST.perEnemy, 'the other foe: at most perEnemy');
 });
 
 test('re-target: when the target falls, the shards home on the next foe auto aim picks', () => {
@@ -113,7 +125,7 @@ test('caps hold: casting every frame for 60 s with both passives stays bounded a
     g.player.attackReadyAt = 0; g.fireSecondary(t, { x: Math.cos(i * .37), y: Math.sin(i * .37) * .8 });
     t += 50; g.update(.05, idle, t); g.player.x = 10; g.player.y = 9.55; if (i === 600) g.enemies[1].dead = true;
     const shards = g.projectiles.filter((p) => p.shard); maxShards = Math.max(maxShards, shards.length);
-    for (const p of shards) { assert.ok([p.x, p.y, p.dx, p.dy, p.life, p.speed].every(Number.isFinite)); assert.ok(p.life <= SUNBURST.life + TRICK_SHOT.extra + 1e-9); assert.ok(p.burst.cap === SUNBURST.perEnemy && Object.values(p.burst.hits).every((n: any) => n <= SUNBURST.perEnemy)); assert.ok(p.pierce >= 0 && p.pierce <= SUNBURST.pierce); }
+    for (const p of shards) { assert.ok([p.x, p.y, p.dx, p.dy, p.life, p.speed].every(Number.isFinite)); assert.ok(p.life <= SUNBURST.life + TRICK_SHOT.extra + 1e-9); assert.ok(p.burst.cap === SUNBURST.perEnemy && Object.values(p.burst.hits).every((n: any) => n <= TRICK_SHOT.perTarget)); assert.ok(p.pierce >= 0 && p.pierce <= SUNBURST.pierce); }
   }
   assert.ok(maxShards > 0 && maxShards <= SUNBURST.maxLive, `shards ${maxShards}`); assert.ok(g.projectiles.length <= 32 + 4 + SUNBURST.maxLive);
 });

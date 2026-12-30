@@ -159,24 +159,29 @@ export const SUNBURST = { ricochets: 2, shards: 6, share: .3, spread: 2.4, speed
 //     lives at most SUNBURST.life + extra: it cannot orbit for ever). It homes only on a foe within `reach` tiles of it, and
 //     only while it can still strike that foe (it has not struck it, and its burst's SUNBURST.perEnemy is not spent); else it
 //     flies straight on, as before. With no foe at all the shards fly exactly as Sunburst's do.
-// Shards keep SUNBURST's share, pierce, perEnemy and maxLive: the gain is accuracy, not damage. `trail`: the drawn streak (a
+// Shards keep SUNBURST's share, pierce and maxLive. `perTarget` (Tim, 2026-12-30: "all the shards should fly in at the target"):
+// on the foe a shard is homing on (p.homeId), up to `perTarget` shards of one burst may strike it (SUNBURST.perEnemy, 2, everywhere
+// else, and for every Sunburst shard without Trick Shot). A shard still strikes each foe at most once (its own hits). `trail`: the drawn streak (a
 // curve `len` tiles long in `segs` pieces, bent by the shard's own turn) while it homes.
-export const TRICK_SHOT = Object.freeze({ id: "trick-shot", needs: "lumen-sunburst", passThrough: true, delay: .05, turn: 14, speed: 11, extra: .6, reach: 9, retarget: .1,
+export const TRICK_SHOT = Object.freeze({ id: "trick-shot", needs: "lumen-sunburst", passThrough: true, delay: .05, turn: 14, speed: 11, extra: .6, reach: 9, retarget: .1, perTarget: 6,
   trail: Object.freeze({ len: .55, segs: 4, width: .07, head: .16 }) });
 // Steers a homing Trick Shot shard `p` toward foe `e` over `dt` s (TRICK_SHOT): a bounded turn, deterministic, no allocation.
 // Returns true when it homed this step. The caller has checked Trick Shot is on.
 export function steerTrickShard(p, e, dt) {
   const T = TRICK_SHOT;
   if (!p?.shard || !e || e.dead || !(dt > 0) || (Number(p.age) || 0) < T.delay) return false;
-  if (p.hits?.[e.id] || (p.burst && (p.burst.hits?.[e.id] || 0) >= p.burst.cap)) return false; // it can no longer strike this foe: fly on
+  if (p.hits?.[e.id] || (p.burst && (p.burst.hits?.[e.id] || 0) >= Math.max(p.burst.cap || 0, T.perTarget))) return false; // it can no longer strike this foe (homing, the perTarget cap is its): fly on
   const ax = e.x + .5 - p.x, ay = e.y + .45 - p.y, d = hypot2(ax, ay);
   if (!(d > 1e-6) || d > T.reach) return false;
   if (p.trick !== 2) { p.trick = 2; p.speed = T.speed; p.life = (Number(p.life) || 0) + T.extra; } // once
   const dx = Number(p.dx) || 0, dy = Number(p.dy) || 0, ang = Math.atan2(dx * ay - dy * ax, dx * ax + dy * ay), max = T.turn * dt;
   const a = ang > max ? max : ang < -max ? -max : ang, c = Math.cos(a), s = Math.sin(a);
   let nx = dx * c - dy * s, ny = dx * s + dy * c; const m = hypot2(nx, ny) || 1; nx /= m; ny /= m;
-  p.dx = nx; p.dy = ny; p.bend = a / dt; return true;
+  p.dx = nx; p.dy = ny; p.bend = a / dt; p.homeId = e.id; return true;
 }
+// How many shards of `p`'s burst may strike foe `e`: TRICK_SHOT.perTarget on the foe a Trick Shot shard is homing on, else the
+// burst's own cap (SUNBURST.perEnemy). game.ts updateProjectiles asks it before each shard strike.
+export const shardCap = (p, e) => (p.trick === 2 && p.homeId === e.id ? Math.max(p.burst?.cap || 0, TRICK_SHOT.perTarget) : p.burst?.cap || 0);
 
 // The Carbine (Tim, 2026-11-12: "make another tool called the Carbine... it'll take that passive we put on the Lumen
 // Spindle... the Carbine will just function that way... this will be a stamina weapon"; release 916's Lumen Carbine passive,
