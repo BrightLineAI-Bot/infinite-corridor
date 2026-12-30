@@ -172,3 +172,13 @@ test('its ink draws flat (no gradients); a ball\'s and a beam\'s footprint is it
   assert.ok(!calls.includes('gradient')); assert.ok(calls.filter((c) => c === 'ellipse').length > 8);
   assert.equal(effectFootprint({ kind: 'inkBall', radius: .55, life: .3, damage: 5 }), .55 + VOID_WORM.volley.pad); assert.equal(effectFootprint({ kind: 'inkBeam', radius: .7, life: .3, damage: 5 }), .7 + VOID_WORM.beam.pad); assert.equal(effectFootprint({ kind: 'inkRing', radius: 1.8, life: .3, damage: 5 }), 0);
 });
+
+test('specials keep their own fights: a Hoopwarden or any flagged special in the Ink Wastes takes no ink kit and no ink damage (release 1543 review)', async () => {
+  const V = await import('../src/void-worms.ts');
+  for (const flag of ['hoopwarden', 'wayfarerTuned', 'elite', 'arenaId', 'watcherBoss']) {
+    const e: any = { kind: 'graveLantern', farInk: true, packAttacks: ['bite'], [flag]: true };
+    assert.equal(V.inkyFoe(e), false, flag); assert.equal(V.voidWormKit(e), false, flag); assert.deepEqual(e.packAttacks, ['bite'], flag); assert.equal(V.voidWormDamage(e), 1, flag);
+  }
+  const plain: any = { kind: 'graveLantern', farInk: true, packAttacks: ['bite'] };
+  assert.equal(V.inkyFoe(plain), true); assert.equal(V.voidWormKit(plain), true); assert.ok(plain.packAttacks.length > 1);
+});
