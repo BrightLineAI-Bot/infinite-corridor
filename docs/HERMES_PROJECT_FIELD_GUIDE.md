@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — the Wayfarer's look at building doors; foes always shown in standard dungeons
+## Release 1531 — the Wayfarer's look at building doors; foes always shown in standard dungeons
 
 **CODE (doors):** `renderer.ts` draws the Wayfarer a second time over a shelter's front in its door row or the ground in front (`frontShelter`); `frontShelterFigure(g)` picks the main draw's figure (wayfarer, mount, rig, robot, dome, suit, gauntSuit). On foot the original `actor` call is wrapped in `setFrontShelterLook`/`clearFrontShelterLook` (body, tone, armour look, head, Skull Clamp from `frameHeadLook`); everything else goes through `drawFrontShelterFrame` (the mount with `drawMount`/`drawMountFront`, the rig's saddle, the robot's pod, the suit and head piece). `FRONT_SHELTER_LAST` brackets it for tests; it never runs during a Close View capture.
 
