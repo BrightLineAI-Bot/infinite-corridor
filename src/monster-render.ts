@@ -2269,7 +2269,7 @@ export function drawPackEffects(ctx, effects, s, now, visible = () => true, lift
     if (f.kind === "gloomfall" || f.kind === "gloomMote") { drawGloomEffect(ctx, f, s, now); continue; } // the Gloomvast's
     if (ANGEL_EFFECT_KINDS.has(f.kind)) { drawAngelEffect(ctx, f, s, now, presentation); continue; } // the Skylands' angels' lances and rings
     if (ADVENTURE_EFFECT_KINDS.has(f.kind)) { drawAdventureEffect(ctx, f, s, now, presentation); continue; } // the adventure creatures' pots, smoke, darts and glass
-    if (f.kind === "inkBall" || f.kind === "inkRing") { drawVoidWormEffect(ctx, f, s, now, presentation); continue; } // the Ink Wastes' kin (void-worms.ts)
+    if (f.kind === "inkBall" || f.kind === "inkRing" || f.kind === "inkBeam") { drawVoidWormEffect(ctx, f, s, now, presentation); continue; } // the Ink Wastes' kin (void-worms.ts)
     const x = (f.x + .5) * s, y = (f.y + .62 - (ON_GROUND.has(f.kind) ? Number(lift(f)) || 0 : 0)) * s, r = (f.radius || 1) * s, pulse = .6 + Math.sin(now / 80) * .25;
     ctx.save();
     if (f.kind === "gateBreath") {

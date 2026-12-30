@@ -102,7 +102,7 @@ export const PACK_ACTION_FAMILIES = Object.freeze({
   bite: 'bite', clawSweep: 'sweep', longStab: 'stab', sweepBeam: 'beam', groundRupture: 'slam',
   burrowAmbush: 'burrow', sigilScatter: 'curse', blinkStrike: 'teleport', mortarVolley: 'ranged', spikeVolley: 'ranged',
   webSpit: 'ranged', leapSlam: 'leap', phaseCharge: 'charge', ramCharge: 'charge', shockwave: 'slam',
-  mirrorClones: 'summon', mirrorSwap: 'teleport', diveBomb: 'dive', firefall: 'ranged', inkVolley: 'ranged', inkRings: 'slam', // void-worms.ts
+  mirrorClones: 'summon', mirrorSwap: 'teleport', diveBomb: 'dive', firefall: 'ranged', inkVolley: 'ranged', inkRings: 'slam', inkBeam: 'beam', inkMirage: 'summon', // void-worms.ts
   devourPull: 'inhale', broodBirth: 'summon', fleshBloom: 'ranged', wispBewilder: 'howl', gorgeHowl: 'howl',
   // Adventure creatures' own modules (adventure-creatures.ts).
   ledgeDrop: 'leap', ledgeClimb: 'leap', vineVault: 'leap', vineRetreat: 'leap', censerLob: 'ranged', thornDarts: 'ranged', sinkFunnel: 'inhale', glassStrafe: 'dive',
