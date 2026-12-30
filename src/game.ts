@@ -330,7 +330,7 @@ import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
 import { forestrokeBypass } from "./brawler-spells.ts"; // Forestroke's cooldown-bypass states (2026-12-26)
 import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource, pactOfferTick, pactOfferHit } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource, pactOfferTick, pactOfferHit, pactReaches } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
@@ -7101,7 +7101,7 @@ export class Game {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= amount; const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .15);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
-    this.astralPlayerHit(e, actual); if (actual > 0 && this.pactOffer) pactOfferHit(this, e, now); /* Burnt Offering: the Headdress's own blow takes a released bank */ return actual;
+    this.astralPlayerHit(e, actual); return actual;
   }
   // The Atlas Stone (atlas-stone.ts ATLAS): the hooks its rules call. Runtime game.atlas; saved playerRuntime.atlasStone.
   atlasOn() { return isAtlasStone(this.save.equipment?.primary); }
@@ -12846,7 +12846,7 @@ export class Game {
     if (!echo) gnomonSwing(this, now); // the Gnomon: a swing in reach of its sun or an hour stone strikes it (gnomon-hooks.ts)
     if (!echo) sidelongSwing(this, now); // the Sidelong: a swing in reach of an arm lying out strikes it; in reach of its false image, bursts it (sidelong-hooks.ts)
     if (!echo && !this.greatbowEquipped() && !this.moonbeamEquipped()) unfolderBounce(this, now); // the Unfolder shut: a melee blow rings off it and staggers her (unfolder-hooks.ts)
-    if (echo || this._shadowArrive || !this.pactOn(now)) return this.primaryAttackCore(now, _direction, echo);
+    if (echo || this._shadowArrive || !this.pactOn(now) || !pactReaches(weaponKey(this.save.equipment.primary))) return this.primaryAttackCore(now, _direction, echo); // HEAVENLY_PACT.exempt: the Headdress presses as without the Pact
     if (!this.pactAfford(now)) return [];
     if (this.fistsEquipped()) return this.primaryAttackCore(now, _direction, echo); // the Iron Fists pay as a punch or its charge begins (fistPress), so a press held over by the gate is paid once, when it is thrown
     this.releasePendingToolUse(now); this.releasePendingMeleeContact(now); // as the swing itself does first, so their changes are not read as the press's

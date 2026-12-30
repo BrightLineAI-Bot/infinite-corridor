@@ -10,6 +10,10 @@ import { HEAVENLY_PACT, pactCost, pactOfferTick, pactOfferHit, pactOfferHold, pa
 import { TREPHINING_ITEM } from '../src/items.ts';
 import { bladeBands } from '../src/trephining-blade.ts';
 import { drawChargeRings } from '../src/combat-visuals.ts';
+import { ASCETIC, asceticItem, restoreAscetic } from '../src/ascetic-headdress.ts';
+import { ensureLattice } from '../src/transit-lattice.ts';
+import { createCombatant } from '../src/combat.ts';
+import { pactReaches } from '../src/brawler-spells.ts';
 
 const O = HEAVENLY_PACT.offering, DT = 1 / 30;
 
@@ -70,10 +74,10 @@ test('a release that strikes nothing gives the stamina back; a dodge or stun ref
   }
 });
 
-test('the holds it reads: the arts\' armed hold, the Headdress past its grace, the armed Compass past its grace', () => {
+test('the holds it reads: the arts\' armed hold and the armed Compass past its grace; never the Headdress\'s charged Pop', () => {
   assert.equal(pactOfferHold({ weaponArts: { armed: false, hold: { on: true } } }), null);
   const H = { on: true }; assert.equal(pactOfferHold({ weaponArts: { armed: true, hold: H } }), H);
-  const A = { on: true, t: .1 }; assert.equal(pactOfferHold({ ascetic: { hold: A } }), null, 'a tap of the Pop is no charge'); A.t = .3; assert.equal(pactOfferHold({ ascetic: { hold: A } }), A);
+  assert.equal(pactOfferHold({ ascetic: { hold: { on: true, t: 1.5, level: 3 } } }), null, 'the Headdress is outside the Pact (HEAVENLY_PACT.exempt)');
   const C = { elapsed: .5 }; assert.equal(pactOfferHold({ compass: { armed: false, hold: C } }), null, 'unarmed: never its full band'); assert.equal(pactOfferHold({ compass: { armed: true, hold: C } }), C);
 });
 
@@ -154,4 +158,34 @@ test('drawn in both views\' charge-ring pass: gold pips while banked, a burst on
   const A = armed(true); foe(A.g, 1.4); step(A.g, A.clock, Math.round(1.3 / DT), { held: true }); calls.length = 0;
   const c2: any = new Proxy({ canvas: { width: 800, height: 600 } }, { get: (t: any, k: any) => (k in t ? t[k] : (...a: any[]) => { calls.push(String(k)); }), set: (t: any, k, v) => { t[k] = v; return true; } });
   drawChargeRings(c2, A.g, 800, 600); assert.ok(calls.filter((k) => k === 'arc').length >= O.max, 'the ring and its pips');
+});
+
+// ---------------------------------------------------------------- the Ascetic's Headdress is outside the Pact (Tim, 2026-12-30)
+function headdress(pact: boolean) {
+  const s: any = freshSave(); s.seed = 'PACT-HEADDRESS'; s.level = 30; s.stats = { Might: 6, Finesse: 4, Focus: 16, Vigor: 4, Resolve: 2 };
+  s.equipment.primary = { ...asceticItem(s, 0), glyphs: [null, null, null] };
+  s.perception.aperture = 3255; s.farArray = { listeners: 1 }; ensureLattice(s); s.lattice.extra = { passive: 3, echo: 0 };
+  s.asceticHeaddress = { v: 1, unlocked: true, finds: [] }; s.lattice.passives = [ASCETIC.spikes.key];
+  const st = characterStats(s); s.maxHp = st.maxHp; s.maxStamina = st.maxStamina;
+  const g: any = new Game(s, 0); g.paused = false; s.session.paused = false;
+  g.map = { ...g.map, width: 32, height: 32, exits: null, objects: [], enemySpawns: [], tiles: Array.from({ length: 1024 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32), kind: 'ash', blocked: false })) };
+  g.area = 'dungeon'; Object.assign(g.player, { x: 10, y: 10, facing: 'right', invulnerableUntil: 1e15, stamina: s.maxStamina, hp: s.maxHp }); s.lastAim = { x: 1, y: 0 };
+  g.enemies = [[1.4, 0], [1.6, .9], [.9, -1.2]].map(([fx, fy], i) => Object.assign(createCombatant('rootBrute', 10 + fx, 10 + fy), { id: `foe-${i}`, hp: 1e9, maxHp: 1e5, speedMultiplier: 1e-6, damage: 0, cooldown: 99, meleePatterns: [], aggro: true, unique: true }));
+  if (pact) g.pactUntil = 1e12;
+  const landed: number[] = [], land = g.pactLand.bind(g); g.pactLand = (e: any, a: number, n: number) => { landed.push(a); return land(e, a, n); };
+  let t = 1000; const frame = (o: any = {}) => { let tap = !!o.tap; g.update(DT, { state: { x: 0, y: 0 }, consume: (k: string) => (k === 'attack' && tap ? !(tap = false) : false), held: (k: string) => !!o.held && k === 'attack', reset() {} }, t += DT * 1000); g.player.invulnerableUntil = t + 1e6; };
+  const fill = () => restoreAscetic(g, { v: 1, gauge: 1, rate: 1000, rateW: 1, calm: 0, fighting: true, waves: 0, zone: null });
+  // taps at a full gauge (Smite Pops), then a charged Pop held to its top level
+  for (let k = 0; k < 4; k++) { fill(); frame({ tap: true }); for (let i = 0; i < 20; i++) frame(); }
+  fill(); frame({ tap: true, held: true }); for (let i = 0; i < Math.round(2 / DT); i++) frame({ held: true }); for (let i = 0; i < 20; i++) frame();
+  return { g, landed, dealt: g.enemies.map((e: any) => 1e9 - e.hp), stamina: g.player.stamina };
+}
+
+test('the Headdress under the Pact: no stamina paid, no strike, no bank, and the same damage as without the Pact', () => {
+  assert.equal(pactReaches('ascetic-headdress'), false); assert.equal(pactReaches('trephining-blade'), true); assert.deepEqual(HEAVENLY_PACT.exempt, ['ascetic-headdress']);
+  const on = headdress(true), off = headdress(false);
+  assert.ok(off.dealt.some((d: number) => d > 0), 'the Pops struck'); assert.ok(off.g.ascetic.charged >= 1 && on.g.ascetic.charged >= 1, 'a charged Pop went off');
+  assert.equal(on.g.pactSwings || 0, 0, 'no press paid'); assert.equal(on.landed.length, 0, 'no strike'); assert.equal(on.g.pactArmed || null, null);
+  assert.equal(on.stamina, off.stamina, 'the stamina is as without the Pact'); assert.equal(pactOfferBanked(on.g), 0); assert.ok(!on.g.pactOffer || on.g.pactOffer.burst.n === 0, 'Burnt Offering ignores its charged Pop');
+  for (let i = 0; i < off.dealt.length; i++) assert.ok(Math.abs(on.dealt[i] - off.dealt[i]) < 1e-6, `foe ${i}: ${on.dealt[i]} vs ${off.dealt[i]}`);
 });

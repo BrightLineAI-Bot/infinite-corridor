@@ -645,6 +645,10 @@ export const HEAVENLY_PACT = {
   // the Headdress or the Compass is held before it counts as a charge (WEAPON_ARTS.hold.grace). `landMs`: how long after the
   // release its first blow may come (a lunge or a thrown art lands late); none by then, the bank's stamina is given back.
   offering: { every: .43, max: 6, splash: .35, splashFoes: 4, grace: .2, landMs: 900, burstLife: .45, pip: .1 },
+  // Weapons the Pact does not reach (items.ts weaponKey; Tim, 2026-12-30: "it only works for stamina weapons"): the Ascetic's
+  // Headdress (its Wave, Smite Pops and Viscera Spikes are already very strong). Its presses pay nothing and carry no strike, and
+  // Burnt Offering ignores its charged Pop; under the Pact it plays exactly as without it.
+  exempt: ["ascetic-headdress"],
   minCost: 1, max: 120, windowMs: 2500, // a swing costs at least 1; a strike is at most `max` normal hits; unspent after `windowMs`
   classes: {
     light: { cost: .05, perPoint: 1.5 },  // quick hands: a little stamina a swing, a light strike (a little more a point: the fists stay on top)
@@ -716,6 +720,8 @@ export function forestrokeBypass(game, now) {
 }
 export const PACT_COLORS = { glow: "#ffe3a02e", rim: "#fff2c8", edge: "#3a2a06", flare: "#ffd36a", core: "#fffbe8" };
 // The class of a weapon (its items.ts weaponKey), or the fallback for one not listed.
+// Whether the Pact reaches the weapon `key` (items.ts weaponKey): every weapon but HEAVENLY_PACT.exempt.
+export const pactReaches = (key) => !HEAVENLY_PACT.exempt.includes(key);
 export const pactClassOf = (key) => { const P = HEAVENLY_PACT, c = P.weapons[key]; return c && P.classes[c] ? c : P.fallback; };
 const pactSpec = (cls) => HEAVENLY_PACT.classes[cls] || HEAVENLY_PACT.classes[HEAVENLY_PACT.fallback];
 // The stamina one swing of class `cls` costs under Heavenly Pact, from maximum stamina. Never NaN, never below `minCost`.
@@ -742,12 +748,12 @@ export function pactFlare(game, x, y, now) {
 // Tim, 2026-12-30 (a rule of the Pact, not a passive): under the Pact a held charge made no presses, so it paid nothing and every
 // ladder weapon lost about a quarter of its damage by charging. Now, while the Pact is open and an ARMED hold charges (the weapon
 // arts' hold, which every ladder hands over through: Mage Master, Extinction, Night Hawk, the Trephining Blade, the Rampart Staff,
-// the Herald and the Lattice arts; the Ascetic's Headdress's charged Smite Pop; the Architect's Compass armed), the Pact pays one
+// the Herald and the Lattice arts; the Architect's Compass armed; never the Ascetic's Headdress, HEAVENLY_PACT.exempt), the Pact pays one
 // swing of the weapon's class every `every` s from the stamina (game.pactPay, never arming pactArmed: a banked strike is no press
 // and arms no ladder) and banks its strike (game.pactStrikePower), up to `max`. Short of the stamina, it banks nothing more.
 // The hold's end is read where it happens (pactOfferHit, the first blow of the release; else pactOfferTick, the next frame):
 //   - a release: the bank waits up to `landMs` for the release's first blow of the weapon (game.ts landHit's weapon sources, the
-//     Trephining Blade's, the Compass's and the Headdress's own blows). That foe takes the whole bank as one Pact strike
+//     Trephining Blade's and the Compass's own blows). That foe takes the whole bank as one Pact strike
 //     (game.pactLand: kill credit, its flare, nothing chains from it); up to `splashFoes` other foes struck in that same moment take
 //     `splash` of it. No blow in time: the bank's stamina is given back, the strikes are gone.
 //   - a dodge, a stun or a grab (the weapons' own cancels): the stamina is given back (the Pact's cost is plain stamina, so a
@@ -764,7 +770,6 @@ const offerWhere = (game) => (typeof game.orreryWhere === "function" ? game.orre
 // The armed hold charging now (a record of the weapon in hand), or null.
 export function pactOfferHold(game) {
   const K = game?.weaponArts; if (K?.hold?.on && K.armed) return K.hold;
-  const A = game?.ascetic?.hold; if (A?.on && (Number(A.t) || 0) >= OFFER.grace) return A;
   const C = game?.compass; if (C?.hold && C.armed && (Number(C.hold.elapsed) || 0) >= OFFER.grace) return C.hold;
   return null;
 }
