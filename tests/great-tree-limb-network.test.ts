@@ -15,7 +15,7 @@ import { wonderAt } from '../src/wonders.ts';
 import { roofDeckIndex } from '../src/roof-decks.ts';
 import { ASCENDANCY, saplingHere } from '../src/ascendancy.ts';
 import { outdoorRelief, outdoorMesh, outdoorSky, outdoorRoofZ, canopyLimbSurface, outdoorTreeDressQuality, greatTreeDressBound, canopyLimbCells, canopyLayerLevels, OUTDOOR, OUTDOOR_FLOATS } from '../src/close-view-outdoor.ts';
-import { render, CANOPY_LAYER_DRAW } from '../src/renderer.ts';
+import { render, CANOPY_LAYER_DRAW, STD_CANOPY_BANDS } from '../src/renderer.ts';
 
 const W = 32, HZ = 30, K = OUTDOOR.terrain.canopyLevel, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const loadAt = (seed: string, x: number, y: number, pin = 40) => // ground first seen at landscape 40 (the network's own version; 41 sizes it and adds tiers: great-tree-tiers.test.ts)
@@ -187,8 +187,11 @@ test('Close View\'s footing on a limb ramps a one-level step over its cells, con
 function ctx2d(log: any) { return new Proxy({ canvas: null as any, globalAlpha: 1, measureText: () => ({ width: 10 }), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }), createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), createPattern: () => ({}) },
   { get: (o: any, k: any) => k in o ? o[k] : () => {}, set: (o: any, k: any, v: any) => { o[k] = v; if (k === 'fillStyle' || k === 'strokeStyle') log.fill.push(v); if (k === 'globalAlpha') log.alpha.push(v); return true; } }); }
 test('the standard view: limbs as bark with a worn way; the layer over her faint while she climbs beneath it', () => {
-  const { seed, x, y, m } = trees().find((q: any) => { const lv = levels(q.m); return [...lv.keys()].some((k) => q.m.tiles[k].canopy && q.m.tiles[k].kind !== 'canopyTrunk' && q.m.tiles[k].elev > 2); })!;
-  const lv = levels(m), i = [...lv.keys()].find((k) => m.tiles[k].canopy && m.tiles[k].kind !== 'canopyTrunk' && m.tiles[k].elev > 2)!;
+  // TREE_STANDARD (STD_CANOPY_BANDS): the layer is drawn over her only within her climbing band, so the wood she stands on is one the
+  // layer passes over within `climb.full` levels (it was any wood over two levels up, the layer far over it included)
+  const under = (q: any, k: number, lv: Map<number, number>) => q.tiles[k].canopy && q.tiles[k].kind !== 'canopyTrunk' && q.tiles[k].elev > 2 && lv.get(k)! - q.tiles[k].elev >= CANOPY_LAYER_DRAW.gap && lv.get(k)! - q.tiles[k].elev <= STD_CANOPY_BANDS.climb.full;
+  const { seed, x, y, m } = trees().find((q: any) => { const lv = levels(q.m); return [...lv.keys()].some((k) => under(q.m, k, lv)); })!;
+  const lv = levels(m), i = [...lv.keys()].find((k) => under(m, k, lv))!;
   const frame = (setup: (g: any) => void) => { const g = loadAt(seed, x, y), log: any = { fill: [], alpha: [] }, screen = ctx2d(log); screen.canvas = { width: 390, height: 844 }; g.save.overworldCloseView = false; g.save.closeView = false; setup(g); drive(g).go(0, 0, 2); let T = 90000; for (let k = 0; k < 2; k++) { render(screen, g, 390, 844, T); T += 33; } return log; };
   const below = frame((g) => { g.player.x = i % W; g.player.y = Math.floor(i / W) - .25; g.setRoofDeck(null); });
   assert.ok(below.fill.some((f: string) => CANOPY_LAYER_DRAW.limb.includes(f)), 'limbs drawn as bands of bark'); assert.ok(below.fill.includes(CANOPY_LAYER_DRAW.worn) && below.fill.includes(CANOPY_LAYER_DRAW.limbEdge), 'with an edge and a worn way along them'); assert.ok(below.alpha.includes(CANOPY_LAYER_DRAW.above), 'the layer over her drawn faint');

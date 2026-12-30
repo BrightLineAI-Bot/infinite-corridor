@@ -110,7 +110,7 @@ import { setTreeSeason, setTreeLook, bizarroWash, CANOPY_RIM } from "./landscape
 import { drawLandscapeTile, drawSkyDecor, setSkyLook, setLandscapeClock, drawTraversalCues, drawHazardBrinks, levelName, setLandscapeStaticPass, landscapeTileAnimated, animateLandscapeTiles, landscapeTileLift, landscapeTileReach, watcherSigil, drawCanopyBehindTrunk, drawCanopyAboveCrown, drawKarstBehind } from "./landscape-render.ts";
 import { elevationAt, LETHAL_KINDS } from "./landscape.ts";
 import { interiorTerrain, interiorSurfaceLevel, liftAt, tileUnder, LIFT_PER_LEVEL, CANOPY_LIFT, tileLiftScale } from "./landscape.ts";
-import { TREES } from "./trees.ts";
+import { TREES, treeClimbRoute } from "./trees.ts";
 import { AFFIXES, dronePos, affixNames, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
 import { actorPresentation, playerDroneVisualAnchor } from "./actor-presentation.ts";
 import { KIT_MOVES } from "./boss-kit.ts";
@@ -1624,13 +1624,22 @@ export function hudLevelOf(g, mw) { return g.aerialHeld?.() ? Math.floor(g.fall.
 // TREE_SHADOW: a jump from a canopy deck (game.ts canopyLaunch: deckHop, skyAir the deck's level) on a map drawn as a tree's. Before,
 // the standard view drew the whole jump at the ground's height under the deck (hopLift left every deck hop to `canopyUp`, which reads
 // the deck stood on, and there is none in the air), so she and the camera dropped to the ground for the jump and popped back up.
-export const canopyHopDrawn = (g) => treeViewOf(g) && g.deckHop === true && g.canopyLaunch === true && Number.isFinite(g.skyAir) && (g.jumpUntil || 0) > 0;
+// TREE_STANDARD (Tim, 2026-12-29: "I was just walking... it teleported me above the screen or above the tree, and then I just fell to
+// my death"): a jump from a great tree's WOOD beside its canopy layer is a deck hop too (game.ts holdDeckJump: a deck within a level
+// near the launch holds the jump's height, skyAir the wood's level, `skyAirScale` the tree's), but not a canopy launch. Its height was
+// left to the ordinary jump's draw, which reads the ground under her: the moment she left the wood she and the camera were drawn on the
+// forest floor (19 tiles down, the HUD saying GROUND), for as long as the jump held her at the wood's height, and when it ended the
+// view snapped back up to the true height and she fell from there. A hop launched at a great tree's scale (`skyAirScale` over 1: only
+// its wood has it) is drawn at its height now, as a canopy launch is.
+export const treeWoodHop = (g) => g.deckHop === true && g.canopyLaunch !== true && (Number(g.skyAirScale) || 1) > 1;
+export const canopyHopDrawn = (g) => treeViewOf(g) && g.deckHop === true && (g.canopyLaunch === true || treeWoodHop(g)) && Number.isFinite(g.skyAir) && (g.jumpUntil || 0) > 0;
 // The drawn scale of a canopy hop's height: a land deck's (landform-decks.ts) is the ground's; a great tree's is CANOPY_LIFT.
 export function canopyHopScale(map, x, y, level) { const d = roofDeckAt(map, x + .5, y + .75, level); return d?.canopy ? (d.land ? 1 : CANOPY_LIFT) : map?.canopy ? CANOPY_LIFT : 1; }
 function drawCanopyDressing(ctx, c, s, now, tiles = null, mw = 32, box = null, layer = false) { // layer: the tree has a canopy layer (CANOPY_LAYER_DRAW): it is the crown up there, so no trunk rising over it and no leaf crown far above
   const look = STD_GROVE.look || (c.look != null ? TREES.looks[c.look] : null), C0 = look ? { ...CANOPY_LOOK, bark: look.bark, leaf: look.leaf, rise: c.low ? 0 : CANOPY_LOOK.rise } : CANOPY_LOOK, C = SEASON && SEASONS.canopy[SEASON] ? { ...C0, leaf: SEASONS.canopy[SEASON] } : C0 /* release 679 */, x0 = c.x0 * s, w = c.size * s, cx = x0 + w / 2, topY = c.y0 * s - discLift(c.top) * CANOPY_LIFT * s, sway = Math.sin(now / 1700) * s * .05, end = topY - C.rise * s;
   ctx.save();
   if (c.boughs) drawTreeBoughs(ctx, c, C, s, sway, tiles, mw, box); // release 645: the decorative boughs down the trunk (twigs now, kept off the platforms)
+  { const A = stdCanopyAlpha(c.top); if (!(A > 0)) { ctx.restore(); return; } if (A < 1) ctx.globalAlpha *= A; } // STD_CANOPY_BANDS: the crown and what rises over it, by her band (the trunk and its twigs stay)
   if (c.low) { // release 645: a grove's lesser tree: its crown is a level of the canopy, ringed with leaves, with vines below
     for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, r = w * .62; ctx.fillStyle = groveLeaf(look, C.leaf, k); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r + sway, topY + s * .5 + Math.sin(a) * r * .6 + (Math.sin(a) < 0 ? 0 : s * .4), s * (.55 + (k % 3) * .12), 0, Math.PI * 2); ctx.fill(); }
     ctx.restore(); return;
@@ -1665,6 +1674,58 @@ export const CANOPY_LAYER_DRAW = { top: ["#3d6b2c", "#46783a", "#365f28"], under
   // along the path through each cell with a worn way `wornWidth` wide down the middle; and, with the Wayfarer off the layer
   // on wood at least `gap` levels under a cell, the cell drawn at `above` opacity, so the climb it crosses over shows through it
   limb: ["#6e5232", "#735637"], limbEdge: "#3b2814", worn: "#a3875c", wornWidth: .22, band: { under: .9, edge: 1, bark: .86 }, gap: 2, overhead: 3, above: .38 }; // overhead: on the layer, a cell this many levels over her (an upper tier, TREES_V25) is drawn faint
+// STD_CANOPY_BANDS (Tim, 2026-12-29, standard view: "you can still see the tops of the canopies while you're on the floor... it makes a
+// lot of visual clutter... I just get out of those sections immediately"). Close View has shown a great tree's levels apart since
+// close-view-outdoor.ts CANOPY_BANDS; this is the standard view's own, with the same three bands and the same blend:
+// - ground (her height under `ground.to`): the canopy layer, its limbs, the crowns and what stands up there are not drawn more than
+//   `ground.above` levels over her (faded between its two numbers). The trunk and the climb's wood (the path up) stay as they are;
+// - climbing: what is within `climb.full` levels over her is drawn whole, the next stretch (to `climb.hint`) as a hint at `hint`
+//   opacity, and nothing past `climb.out`;
+// - top (from `top.from` levels under the lowest deck of the canopy): the whole canopy, and the ground far below lost in the sky
+//   (at least `top.sky` of it).
+// The bands are blended by her height (smoothstep) and eased in time (`tau`; at once with reduced motion), once a frame into
+// STD_BANDS (numbers only: nothing allocated); every great-tree draw reads its opacity from stdCanopyAlpha(level). Presentation only,
+// the standard view only (Close View's capture and the world capture draw everything): what she stands on and collides with is the game's.
+export const STD_CANOPY_BANDS = Object.freeze({ version: 1, tau: .45, min: .02,
+  ground: Object.freeze({ to: Object.freeze([1.2, 4]), above: Object.freeze([3, 6]) }),
+  climb: Object.freeze({ full: 4, hint: Object.freeze([6, 9]), out: Object.freeze([11, 15]), hintAlpha: .3 }),
+  top: Object.freeze({ from: Object.freeze([3, .5]), sky: .85 }) });
+export const STD_BANDS = { on: false, map: null, lo: NaN, w0: 0, w1: 0, w2: 0, t: NaN, H: 0 };
+export const STD_BANDS_SWITCH = { on: true }; // the bands' switch (as TREE_KEEL.on): a test reads the tree's art as laid with it off
+const bandStep = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / ((b - a) || 1e-6))); return k * k * (3 - 2 * k); };
+// Her height in levels as the bands read it: the canopy deck stood on, held air, a fall, a glide, the drone, a hop's held height, else the ground.
+export function stdTreeHeight(g, now) { const lv = Number(g.playerLevel?.(true)), air = now < (g.jumpUntil || 0) && Number.isFinite(g.skyAir) ? g.skyAir : -Infinity; return Math.max(Number.isFinite(lv) ? lv : 0, air); }
+// Once a frame: the band weights for this map and height (off on a map without a great tree's canopy layer, or in a capture).
+export function stdCanopyBands(g, now, still = false, capture = false) {
+  const B = STD_CANOPY_BANDS, map = g?.map, decks = Array.isArray(map?.canopyDecks) ? map.canopyDecks : null;
+  if (capture || !STD_BANDS_SWITCH.on || !treeViewOf(g) || !map?.canopy?.top || !decks?.length) { STD_BANDS.on = false; STD_BANDS.map = null; return STD_BANDS; }
+  if (STD_BANDS.map !== map) { let lo = Infinity; for (const d of decks) if (!d?.land && (Number(d?.tier) || 0) === 0 && Number(d?.level) < lo) lo = Number(d.level); STD_BANDS.lo = Number.isFinite(lo) ? lo : Number(map.canopy.top); }
+  const H = stdTreeHeight(g, now), top = bandStep(STD_BANDS.lo - B.top.from[0], STD_BANDS.lo - B.top.from[1], H), up = bandStep(B.ground.to[0], B.ground.to[1], H), ground = (1 - up) * (1 - top), climb = Math.max(0, up - top);
+  const fresh = STD_BANDS.map !== map || !STD_BANDS.on, dt = Number.isFinite(STD_BANDS.t) ? Math.max(0, Math.min(.25, (now - STD_BANDS.t) / 1000)) : 0, e = fresh || still ? 1 : 1 - Math.exp(-dt / B.tau);
+  STD_BANDS.w0 += (ground - STD_BANDS.w0) * e; STD_BANDS.w1 += (climb - STD_BANDS.w1) * e; STD_BANDS.w2 += (top - STD_BANDS.w2) * e; STD_BANDS.H = H; STD_BANDS.t = now; STD_BANDS.map = map; STD_BANDS.on = true; return STD_BANDS;
+}
+// How much of a great tree's art at `level` the standard view draws (0 none, 1 whole). Pure given STD_BANDS; 1 when the bands are off.
+export function stdCanopyAlpha(level, S = STD_BANDS) {
+  if (!S.on || !Number.isFinite(level)) return 1; const B = STD_CANOPY_BANDS, d = level - S.H, C = B.climb;
+  const g = 1 - bandStep(B.ground.above[0], B.ground.above[1], d), c = d <= C.full ? 1 : 1 - (1 - C.hintAlpha) * bandStep(C.full, C.hint[0], d) - C.hintAlpha * bandStep(C.out[0], C.out[1], d);
+  const a = S.w0 * g + S.w1 * Math.max(0, c) + S.w2, k = a / Math.max(1e-6, S.w0 + S.w1 + S.w2); return k < B.min ? 0 : Math.min(1, k);
+}
+// CLIMB_CUE (TREE_STANDARD, with game.ts TREE_STEER): the way up a great tree, drawn in the standard view. On the ground within `near`
+// tiles of where the climb begins, a ring pulses on its first ledge; on the climb, a chevron on each of the next `ahead` steps of the
+// route (trees.ts treeClimbRoute), pointing the way the screen draws the step, fainter each step on. A handful of strokes a frame,
+// none in a capture or with the robot or a glide; still under reduced motion.
+export const CLIMB_CUE = Object.freeze({ near: 4, ahead: 3, color: "#ffe08a", edge: "rgba(20,12,4,.75)", ring: .34, chevron: .27, width: .09, alpha: .9, fade: .22, pulse: 900 });
+function drawClimbCue(ctx, g, s, now, mw, still) {
+  const R = treeClimbRoute(g.map); if (!R || !R.route.length) return; const K = CLIMB_CUE, p = g.player, T = g.map.tiles, fx = p.x + .5, fy = p.y + .75, here = Math.floor(fy) * mw + Math.floor(fx), k = R.at[here] ?? -1, U = LIFT_PER_LEVEL * CANOPY_LIFT;
+  const beat = still ? 1 : .75 + .25 * Math.sin(now / K.pulse * Math.PI * 2), lw = Math.max(1.5, s * K.width);
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (k < 0) { const e = R.route[0]; if (Math.hypot(e % mw + .5 - fx, Math.floor(e / mw) + .5 - fy) <= K.near) { ctx.globalAlpha = K.alpha * beat; ctx.beginPath(); ctx.ellipse((e % mw + .5) * s, (Math.floor(e / mw) + .5 - (Number(T[e].elev) || 0) * U) * s, s * K.ring, s * K.ring * .6, 0, 0, Math.PI * 2); climbCueStroke(ctx, K, lw); } }
+  else for (let n = 1; n <= K.ahead && k + n < R.route.length; n++) { const a = R.route[k + n - 1], b = R.route[k + n], ax = (a % mw + .5) * s, ay = (Math.floor(a / mw) + .5 - (Number(T[a].elev) || 0) * U) * s, bx = (b % mw + .5) * s, by = (Math.floor(b / mw) + .5 - (Number(T[b].elev) || 0) * U) * s;
+    const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, c = s * K.chevron, X = bx + ux * c * .5, Y = by + uy * c * .5;
+    ctx.globalAlpha = K.alpha * beat * Math.max(0, 1 - (n - 1) * K.fade); ctx.beginPath(); ctx.moveTo(X - ux * c - uy * c, Y - uy * c + ux * c); ctx.lineTo(X, Y); ctx.lineTo(X - ux * c + uy * c, Y - uy * c - ux * c); climbCueStroke(ctx, K, lw); }
+  ctx.restore();
+}
+function climbCueStroke(ctx, K, lw) { ctx.strokeStyle = K.edge; ctx.lineWidth = lw * 2; ctx.stroke(); ctx.strokeStyle = K.color; ctx.lineWidth = lw; ctx.stroke(); } // a dark edge under the gold, so it reads on the planks' own gold
 const CANOPY_LIMB_CELLS = new WeakMap(); // map.canopyPaths -> Set of limb cells (once a section)
 function canopyLimbSet(map) { const P = map.canopyPaths; if (!Array.isArray(P)) return null; let set = CANOPY_LIMB_CELLS.get(P); if (set) return set; set = new Map();
   for (const p of P) { if (!["limb", "fork", "loop", "rejoin", "stair", "bridge"].includes(p?.kind) || !Array.isArray(p.cells)) continue; const C = p.cells, last = p.kind === "loop" || p.kind === "bridge" ? C.length - 2 : p.kind === "stair" ? C.length - 2 : C.length - 1, T = (Number(p.tier) || 0) * 4096; for (let k = p.cont ? 0 : 1; k <= last; k++) if (!set.has(T + C[k])) set.set(T + C[k], [C[k - 1], C[k + 1]]); } // keyed tier × 4096 + tile (TREES_V25's tiers)
@@ -1674,8 +1735,8 @@ function canopyLayerRows(map, mw) { let rows = CANOPY_LAYER_ROWS.get(map.canopyD
   for (const d of map.canopyDecks || []) if (!landDeckKind(d)) for (const i of d.cells || []) { const y = Math.floor(i / mw); if (!by.has(y)) by.set(y, []); by.get(y).push([i % mw, d.level, Number(d.tier) || 0]); }
   for (const r of by.values()) r.sort((a, b) => a[1] - b[1] || a[0] - b[0]); rows = [...by.entries()].sort((a, b) => a[0] - b[0]); CANOPY_LAYER_ROWS.set(map.canopyDecks, rows); return rows; } // a row's lower tier first
 function drawCanopyLayerCell(ctx, map, mw, x, y, level, s, from = 0, pass = 0, tier = 0, on = false) { // tier: the cell's (TREES_V25); on: she stands on the layer (a cell `overhead` levels over her drawn faint) // pass 1: a limb's shadow and edge only (a row's are all laid before its bark, so no seam crosses a band) // from: the level the Wayfarer stands at (hudLevelOf), on wood when above 0
-  const C = STD_GROVE.layer || CANOPY_LAYER_DRAW, GW = STD_GROVE.wood, R = CANOPY_RIM, lift = level * LIFT_PER_LEVEL * CANOPY_LIFT, px = x * s, py = (y - lift) * s, th = Math.max(1.5, s * R.width), limb = canopyLimbSet(map)?.get(tier * 4096 + y * mw + x), faint = from > 0 && level - from >= (on ? C.overhead : C.gap);
-  if (faint) { ctx.save(); ctx.globalAlpha = C.above; }
+  const C = STD_GROVE.layer || CANOPY_LAYER_DRAW, GW = STD_GROVE.wood, R = CANOPY_RIM, lift = level * LIFT_PER_LEVEL * CANOPY_LIFT, px = x * s, py = (y - lift) * s, th = Math.max(1.5, s * R.width), limb = canopyLimbSet(map)?.get(tier * 4096 + y * mw + x), band = stdCanopyAlpha(level), faint = band < 1 || from > 0 && level - from >= (on ? C.overhead : C.gap); // STD_CANOPY_BANDS: her band's opacity
+  if (!(band > 0)) return; if (faint) { ctx.save(); ctx.globalAlpha = band * (from > 0 && level - from >= (on ? C.overhead : C.gap) ? C.above : 1); }
   let lv = CANOPY_LAYER_LEVELS.get(map.canopyDecks); if (!lv) { lv = new Map(); for (const d of map.canopyDecks || []) if (!landDeckKind(d)) for (const i of d.cells || []) { if (!lv.has(i)) lv.set(i, []); lv.get(i).push(d.level); } CANOPY_LAYER_LEVELS.set(map.canopyDecks, lv); } // once a section: a tile's levels, every tier
   const near = (j) => { const L = lv.get(j); if (L) for (const q of L) if (Math.abs(q - level) <= 1) return q; return NaN; }; // a cell of any tier within a level
   const walks = (dx, dy) => { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= mw) return false; const j = Y * mw + X; if (Number.isFinite(near(j))) return true; const t = map.tiles[j]; return !!t?.canopy && !t.blocked && Math.abs((t.elev || 0) - level) <= 1; };
@@ -1830,13 +1891,15 @@ export function boughsClear(c, tiles, w, box) {
 }
 function drawTreeBoughs(ctx, c, C, s, sway, tiles, w, box) {
   const x0 = c.x0 * s, wd = c.size * s, foot = (c.y0 + c.size) * s;
-  ctx.lineCap = "round";
+  ctx.lineCap = "round"; const base = ctx.globalAlpha;
   for (const b of boughsClear(c, tiles, w, box)) {
+    const A = stdCanopyAlpha(Math.max(2, b.at * c.top)); if (!(A > 0)) continue; ctx.globalAlpha = base * A; // STD_CANOPY_BANDS: a bough far over her band is not drawn
     const y = foot - discLift(Math.max(2, b.at * c.top)) * CANOPY_LIFT * s, bx = b.side > 0 ? x0 + wd : x0, len = b.len * s, ex = bx + b.side * len + sway, ey = y - s * (.4 + b.lift);
     ctx.strokeStyle = C.bark[1]; ctx.lineWidth = Math.max(1.5, s * TREE_LIMBS.bough); ctx.beginPath(); ctx.moveTo(bx, y); ctx.quadraticCurveTo(bx + b.side * len * .55, y + s * .15, ex, ey); ctx.stroke();
     ctx.strokeStyle = C.bark[0]; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.moveTo(bx + b.side * len * .45, y + s * .05); ctx.lineTo(bx + b.side * len * .7, y - s * .45); ctx.stroke(); // a twig
     for (let k = 0; k < b.leaves + 2; k++) { ctx.fillStyle = C.leaf[k % C.leaf.length]; ctx.beginPath(); ctx.arc(ex + (k - (b.leaves + 1) / 2) * s * .32, ey - s * (.1 + (k % 2) * .28), s * (.42 - k * .03), 0, Math.PI * 2); ctx.fill(); }
   }
+  ctx.globalAlpha = base;
 }
 // The crown veil (Tim, 2026-11-05: "the skyway door at the top should not be visible from the ground... once you're high enough
 // that the ground beneath starts to become obscured, the gate starts to become visible"). From the ground the door tree's crown,
@@ -3778,7 +3841,8 @@ export function render(ctx, g, w, h, now) {
   // Release 635: high up, the ground gives way to sky: blue fading in with height, drifting cloud, the great tree drawn again
   // over it so its branches stay in sight. Height in levels: a glide's, or the tile underfoot's on a great tree's section.
   let skyA = 0, heightNow = 0; // the Wayfarer's height in levels on a great tree's section (the crown veil reads it)
-  if (g.area === "overworld" && !worldCapture) { const H = g.glide ? g.glide.z : g.map?.canopy?.top ? Math.max(g.skyAir != null && jumping ? Math.max(g.skyAir, tileUnder(g.map, mw, p.x, p.y)?.elev || 0) : (tileUnder(g.map, mw, p.x, p.y)?.elev || 0), g.aerialHeld?.() ? g.fall.z : 0) : 0, /* Aerial Step: the held air's height */ floor = g.glide ? 0 : canopyFloorReveal(g.map?.canopy, H), a = Math.max(floor, Math.min(1, (H - SKY.from) / (SKY.full - SKY.from))); skyA = a; heightNow = H; // a hop over a gap keeps its height; a canopy grove's floor is gone up among its crowns (CANOPY_FLOOR)
+  const bands = stdCanopyBands(g, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), worldCapture || closeViewCapturing()); // STD_CANOPY_BANDS: once a frame, before anything up on the tree is drawn
+  if (g.area === "overworld" && !worldCapture) { const H = g.glide ? g.glide.z : g.map?.canopy?.top ? Math.max(g.skyAir != null && jumping ? Math.max(g.skyAir, tileUnder(g.map, mw, p.x, p.y)?.elev || 0) : (tileUnder(g.map, mw, p.x, p.y)?.elev || 0), g.aerialHeld?.() ? g.fall.z : 0, bands.on && g.onCanopyLayer?.() ? g.standingDeck().level : 0 /* STD_CANOPY_BANDS: up on the canopy layer, its height (it read the ground under the deck: no sky, and the crown veil drawn over the deck she stood on) */) : 0, /* Aerial Step: the held air's height */ floor = g.glide ? 0 : canopyFloorReveal(g.map?.canopy, H), a = Math.max(floor, Math.min(1, (H - SKY.from) / (SKY.full - SKY.from)), bands.on ? bands.w2 * STD_CANOPY_BANDS.top.sky : 0 /* the top band: the ground far below lost in the sky */); skyA = a; heightNow = H; // a hop over a gap keeps its height; a canopy grove's floor is gone up among its crowns (CANOPY_FLOOR)
     if (a > 0) { drawSkyAbove(ctx, p.x * s - w / 2, (p.y - viewLift) * s - h / 2, w, h, a, now, s); if (floor > 0) drawCanopyFloor(ctx, g.map.canopy, s, floor); const c = g.map?.canopy?.box; if (c) { for (let y = Math.max(0, c.y); y < Math.min(mh, c.y + c.n); y++) for (let x = Math.max(0, c.x); x < Math.min(mw, c.x + c.n); x++) { const q = g.map.tiles[y * mw + x]; if (q?.canopy) tile(ctx, q, x, y, s, g.map.tiles, mw); } drawCanopyBehindTrunk(ctx, g.map.tiles, mw, s, c, (q, x, y) => tile(ctx, q, x, y, s, g.map.tiles, mw)); } } }
   const t1 = timed ? performance.now() : 0;
   for(const h of g.eliteHazards||[])if(visibleInCamera(h,l,t,r,b,h.radius||2)){const root=h.kind==='root-eruption',arming=h.arming>0;ctx.fillStyle=root?(arming?'#d1a75d22':'#758f3f66'):"#81994a55";ctx.strokeStyle=root?(arming?'#efd389cc':'#b7ce68dd'):"#b7ce6877";ctx.lineWidth=arming?3:2;ctx.beginPath();ctx.ellipse((h.x+.5)*s,(h.y+.65)*s,h.radius*s,h.radius*s*.55,0,0,7);ctx.fill();ctx.stroke();if(root){ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx.moveTo((h.x+.5)*s,(h.y+.65)*s);ctx.lineTo((h.x+.5+Math.cos(a)*h.radius)*s,(h.y+.65+Math.sin(a)*h.radius*.55)*s)}ctx.stroke()}}
@@ -3970,7 +4034,7 @@ export function render(ctx, g, w, h, now) {
           nativeFloor:()=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse((o.x+.5)*s,(o.y+.82)*s,s*(o.elder?.45:.3),s*.12,0,0,7);ctx.fill();}}:{}),
         ...(closeViewCapturing()&&closeViewFolkKind(o,g)?folkCapture(ctx,o,s,g,now):{}), // Close View townsfolk (close-view-folk.ts): what their card still owes beside the body
         y: o.disc ? o.y + SKY_DISCS.radius + .002 : o.kind === "crownRest" ? o.y - .001 /* under a reliquary on its tile (2026-12-24) */ : o.y, x: o.x, lift: o.disc ? discLift(o.elev || 0) : 0, ...(o.deckLevel != null ? canopyFeatureDraw(o, groundLift) : {}), // release 587: a skyway door stands on its disc; TREES_V27: a canopy feature on its deck, drawn after its row of the layer
-        alpha: o.kind === "tree" && g.area === "overworld" && g.map?.canopy?.top && behindGreatTrunk(g.map.canopy, o) ? GIANT_TREE.ghost : undefined, // great-tree review: a wood's tree standing where the trunk is drawn shows faint, behind it (version 18 ground grows none there)
+        alpha: STD_BANDS.on && (o.deckLevel != null || g.map.tiles[Math.floor(o.y) * mw + Math.floor(o.x)]?.canopy) ? stdCanopyAlpha(o.deckLevel != null ? Number(o.deckLevel) : Number(g.map.tiles[Math.floor(o.y) * mw + Math.floor(o.x)]?.elev) || 0) /* STD_CANOPY_BANDS: what stands up on the tree, with its band */ : o.kind === "tree" && g.area === "overworld" && g.map?.canopy?.top && behindGreatTrunk(g.map.canopy, o) ? GIANT_TREE.ghost : undefined, // great-tree review: a wood's tree standing where the trunk is drawn shows faint, behind it (version 18 ground grows none there)
         fn: () => {
           if (o.skyDecor) drawSkyDecor(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Skylands v3 (landscape-render.ts)
           else if (o.canopyFeature) drawCanopyFeature(ctx, o, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // TREES_V27
@@ -4167,7 +4231,7 @@ export function render(ctx, g, w, h, now) {
       else draws.push({
         y: e.y + (astralMountPresentation(e) ? .001 : 0) + (e.hitchcrown && e.hitchState !== "skitter" ? .002 : 0) /* the Hitchcrown: over its host */ + (e.kind === "lodestarKeel" && !e.dead && !closeViewCapturing() ? 64 : 0) /* the Lodestar Keel hangs three levels up, over everything (its hull goes see-through over her: lodestar-keel-render.ts) */, x: e.x, ...(e.canopyActor ? canopyActorDraw(e, groundLift) : null), // CANOPY_LIFE: on its deck, sorted with the layer
         enemy: e, sightFade, // < 1: coming into or leaving Close View's sight (the polish pass)
-        alpha: phaseShielded(e) ? PHASE_SHIELD.alpha : undefined, // a linked-invulnerable creature the Wayfarer can walk through is ghosted (Close View reads it too)
+        alpha: e.canopyActor && STD_BANDS.on ? stdCanopyAlpha(canopyActorLift(e) / (LIFT_PER_LEVEL * (e.landDeck ? 1 : CANOPY_LIFT))) /* STD_CANOPY_BANDS: a canopy creature with its deck's band */ : phaseShielded(e) ? PHASE_SHIELD.alpha : undefined, // a linked-invulnerable creature the Wayfarer can walk through is ghosted (Close View reads it too)
         nativeWindup: nativeWindupDuration(e),
         nativeActionShape: nativeActionShape(e),
         // (the Stalker's skinned body in Close View: its marks, eruptions and shots lie on the floor)
@@ -4471,10 +4535,12 @@ export function render(ctx, g, w, h, now) {
   if (cn && Array.isArray(g.map.canopyDecks)) for (const [cy, row] of canopyLayerRows(g.map, mw)) draws.push({ y: cy + .98, inSky: true, fn: () => { for (const [cx, lv, tr] of row) drawCanopyLayerCell(ctx, g.map, mw, cx, cy, lv, s, layerFrom, 1, tr, layerOn); for (const [cx, lv, tr] of row) drawCanopyLayerCell(ctx, g.map, mw, cx, cy, lv, s, layerFrom, 0, tr, layerOn); } }); // CANOPY_LAYER_DRAW: a draw a row (a dozen at most)
   { const LR = g.area === "overworld" ? landDeckRows(g.map, mw) : null; if (LR) { const from = hudLevelOf(g, mw), on = !!g.onCanopyLayer?.(); for (const [cy, row] of LR.rows) draws.push({ y: cy + .98, inSky: true, fn: () => drawLandDeckRow(ctx, g.map, mw, cy, row, LR.at, s, from, on) }); } } // LANDFORM_DECKS: the land decks, a draw a row
   if ((cn || (g.area === "overworld" && landDeckRows(g.map, mw))) && g.packEffects?.length) for (const f of g.packEffects) if (f.deck != null && visibleInCamera(f, l, t, r, b, 3) && !(closeViewCapturing() && !(Math.abs(Number(f.vx) || 0) + Math.abs(Number(f.vy) || 0) > 0)) /* Close View lays a flat one (its dust, a dive's crash) on the deck itself (close-view.ts CLOSE_VIEW_DECK_TELL); a card would stand it upright */) { const fy = Math.floor(f.y + .75) + CANOPY_FEATURE_DRAW.row + .002; draws.push({ x: f.x, y: fy, lift: f.deck * LIFT_PER_LEVEL * (cn ? CANOPY_LIFT : 1) /* LANDFORM_DECKS: a land deck's at the ground's scale */ - groundLift(f.x, fy), inSky: true, fn: () => { ONE_FX[0] = f; drawPackEffects(ctx, ONE_FX, s, now, () => true, () => 0, g.presentation); ONE_FX[0] = null; } }); } // CANOPY_LIFE: a canopy creature's darts and dust, on its deck
+  if (cn && g.area === "overworld" && !worldCapture && !closeViewCapturing() && !g.glide && !g.mechUp?.() && !g.onCanopyLayer?.()) { const at = treeClimbRoute(g.map); if (at?.route.length) draws.push({ y: p.y + .76, inSky: true, fn: () => drawClimbCue(ctx, g, s, now, mw, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)) }); } // CLIMB_CUE: the way up, over her row
   if (cn) for (const tr of cn.trees || [cn]) if (Math.abs(tr.x0 + 1.5 - p.x) < w / s + 4) {
     draws.push({ y: tr.y0 - .5, inSky: true, fn: () => { drawCanopyDressing(ctx, tr, s, now, g.map.tiles, mw, cn.box, !!g.map.canopyDecks?.length); if (!tr.low) drawCanopyAboveCrown(ctx, g.map.tiles, mw, s, tr, (q, x, y) => tile(ctx, q, x, y, s, g.map.tiles, mw)); } }); // release 645: every tree of a grove; the platforms the rising trunk would cover, painted again
     const reveal = tr.low || tr.grove ? 1 : crownReveal(heightNow, tr.top); // a grove's companion (trees.ts TREES_V26) has no door to veil // the crown veil: the door tree's crown, door and rest hidden from the ground, shown as you climb
-    if (reveal < 1) draws.push({ y: tr.y0 + tr.size + .6, inSky: true, fn: () => drawCrownVeil(ctx, tr, s, now, 1 - reveal, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)) });
+    const veil = (1 - reveal) * stdCanopyAlpha(tr.top); // STD_CANOPY_BANDS: the veil is the crown's, drawn with it
+    if (veil > 0) draws.push({ y: tr.y0 + tr.size + .6, inSky: true, fn: () => drawCrownVeil(ctx, tr, s, now, veil, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)) });
   }
   if (g.glide && g.area === "overworld" && !treeShadow) { const gl = groundLift(p.x, p.y) * s, sz = Math.max(.25, 1 - g.glide.z / 40); ctx.fillStyle = "#00000040"; ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .82) * s - gl, s * .45 * sz, s * .14 * sz, 0, 0, Math.PI * 2); ctx.fill(); } // release 635: the glide's shadow far below
   // Tim's roof report (2026-11-04: "two versions of the character... it looked like it stood at an edge"): standing on a great
@@ -4501,6 +4567,7 @@ export function render(ctx, g, w, h, now) {
   if (!worldCapture && !closeViewCapturing() && g.cloudfront) { ASC_S = s; drawCloudGround(ctx, g, ASC_AT, s, now / 1000); } // the Cloudfront: puddles, the clouds' shadows and the wave's wake under the actors (cloudfront-view.ts)
   draws.sort((a, b) => a.y - b.y);
   for (const d of draws) {
+    if (d.alpha === 0 && STD_BANDS.on && d !== playerDraw) continue; // STD_CANOPY_BANDS: out of her band, not drawn at all
     const raise = (Number.isFinite(d.x) ? groundLift(d.x, d === playerDraw ? p.y : d.y) : 0) + (d.lift || 0);
     // Release 635: high above, what stands on the ground fades with it into the sky; the Wayfarer, the great tree and what is on it stay.
     if (skyA > 0 && d !== playerDraw && !d.inSky && !(Number.isFinite(d.x) && tileUnder(g.map, mw, d.x, d.y)?.canopy)) { if (skyA >= .98) continue; ctx.save(); if (raise) ctx.translate(0, -raise * s); ctx.globalAlpha = (d.alpha ?? 1) * (1 - skyA); d.fn(); ctx.restore(); continue; }

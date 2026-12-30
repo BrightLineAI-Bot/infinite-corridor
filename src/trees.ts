@@ -1086,3 +1086,24 @@ export function growTrees(map, seed, rx, ry, { ground, reachable, trapped, versi
   }
   return null;
 }
+
+// TREE_STANDARD (Tim, 2026-12-29: "it's still pretty much impossible to climb a great tree in standard view"): the climb as a route,
+// for the standard view's way up (game.ts treeSteer, renderer.ts drawClimbCue). Read off the tiles as laid, never written: nothing
+// generated changes. `entries`: the tree's wood (a `canopy` tile, not blocked, not the trunk) one level or less over open ground beside
+// it, where the climb is begun; `route`: tile indices from the entry the climb starts at to the highest wood the walk reaches (each a
+// step of one level at most from the one before: a breadth-first walk over the wood); `at`: each tile's place on the route, or -1.
+// Worked out once per laid map (a WeakMap on its tile array) and kept; a few hundred tiles at most.
+const CLIMB_ROUTES = new WeakMap();
+const climbWood = (t) => !!t && t.canopy === true && !t.blocked && t.kind !== "canopyTrunk";
+export function treeClimbRoute(map) {
+  const T = map?.tiles; if (!Array.isArray(T) || !T.length || !map.canopy) return null; const known = CLIMB_ROUTES.get(T); if (known) return known;
+  const w = Math.max(1, Number(map.width) || 32), h = Math.floor(T.length / w), N = [1, 0, -1, 0, 0, 1, 0, -1], prev = new Int32Array(T.length).fill(-2), q = [], entries = [];
+  const ground = (x, y) => { if (x < 0 || y < 0 || x >= w || y >= h) return null; const u = T[y * w + x]; return u && !u.blocked && !u.canopy ? u : null; };
+  for (let i = 0; i < T.length; i++) { const t = T[i]; if (!climbWood(t)) continue; const x = i % w, y = (i / w) | 0, e = Number(t.elev) || 0;
+    for (let k = 0; k < 8; k += 2) { const u = ground(x + N[k], y + N[k + 1]); if (u && e - (Number(u.elev) || 0) <= 1 && e > (Number(u.elev) || 0)) { entries.push(i); prev[i] = -1; q.push(i); break; } } }
+  let best = -1; for (let k = 0; k < q.length; k++) { const i = q[k], x = i % w, y = (i / w) | 0, e = Number(T[i].elev) || 0; if (best < 0 || e > (Number(T[best].elev) || 0)) best = i;
+    for (let n = 0; n < 8; n += 2) { const X = x + N[n], Y = y + N[n + 1]; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = Y * w + X; if (prev[j] !== -2 || !climbWood(T[j]) || Math.abs((Number(T[j].elev) || 0) - e) > 1) continue; prev[j] = i; q.push(j); } }
+  const path = []; for (let i = best; i >= 0; i = prev[i]) path.push(i); path.reverse();
+  const at = new Int16Array(T.length).fill(-1); path.forEach((i, k) => { at[i] = k; });
+  const R = Object.freeze({ entries: Object.freeze(entries), route: Int32Array.from(path), at }); CLIMB_ROUTES.set(T, R); return R;
+}
