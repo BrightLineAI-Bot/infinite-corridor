@@ -41,10 +41,10 @@ export const REMAINS = f({
   pools: f({ heaps: 8, marks: 3, lances: 16, flashes: 8, chain: 12, kicked: 4 /* stays 4: later passives and Echoes reuse it */, bosses: 4 }),
   heap: f({ life: 12, fade: 2 }),
   mark: f({ rise: 1, hit: .5, radius: 1, stun: .2 }),
-  burst: f({ full: 1.2, husk: .6, radius: 1.6, // full and husk: the benchmark's revision (2026-12-30; the spec had 1.0 and .5)
+  burst: f({ full: 1, husk: .5, radius: 1.6, // tuned by the role matrix (tests/charnel-censer-roles.test.ts; the benchmark's model had 1.2 and .6)
     smokedReach: 1.5, smokedRadius: 1.2, stun: .15, knock: .2, window: f({ n: 12, seconds: 2 }) }),
   chain: f({ delay: .35, depth: 2 }),
-  lance: f({ full: 3, husk: 1, share: .5 /* the benchmark's revision (the spec had .45) */, speed: 11, turn: 10, life: 1.4, contact: .5, lift: .6, stun: .05 }),
+  lance: f({ full: 3, husk: 1, share: .2 /* tuned by the role matrix: a lance is single-target corpse damage (the spec had .45, the benchmark's model .5) */, speed: 11, turn: 10, life: 1.4, contact: .5, lift: .6, stun: .05 }),
   kick: f({ reach: .7, speed: 9, seek: 6, turn: 9, life: 1.3, contact: .6, share: .8, merge: 1.2, drag: 2.2 }),
   bomb: f({ share: 1, exp: .85, perWeight: .25, maxRadius: 3, maxWeight: 6 }),
   boss: f({ tenth: .1, gap: 3, offset: .9 }),
@@ -177,6 +177,20 @@ export function remainsBurstAll(game, x, y, r, scale = 1, now = Number(game?.las
   for (const h of K.heaps) { if (!h.on || Math.hypot(h.x - x, h.y - y) > r) continue; if (burstHeap(game, K, h, scale, now) < 0) break; n++; }
   return n;
 }
+// Every heap within `r` of (x, y) cracks into its lances and bursts, both at `scale` (phase 2: the Requiem Slam). Returns the heaps.
+export function remainsBurstCrackAll(game, x, y, r, scale = 1, now = Number(game?.lastUpdateNow) || 0) {
+  const K = game?.remains; if (!K) return 0; let n = 0;
+  const lock = typeof game.lockedTarget === 'function' ? game.lockedTarget() : null, locked = hittable(lock) ? lock : null; ASSIGNED.length = 0;
+  for (const h of K.heaps) { if (!h.on || Math.hypot(h.x - x, h.y - y) > r) continue;
+    const count = h.kind === KIND.husk ? R.lance.husk : R.lance.full * (h.kind === KIND.bomb ? h.weight : 1);
+    for (let k = 0; k < count; k++) { let target = locked; if (!target) { target = nearestUnassigned(game, h.x, h.y); if (!target && ASSIGNED.length) { ASSIGNED.length = 0; target = nearestUnassigned(game, h.x, h.y); } if (target && ASSIGNED.length < R.pools.lances) ASSIGNED.push(target); }
+      if (!fireLance(K, h.x, h.y, k, count, target, R.lance.share * scale)) break; K.stats.lances++; }
+    if (burstHeap(game, K, h, scale, now) < 0) { h.on = false; dropChain(K, h.serial); } n++; }
+  ASSIGNED.length = 0; return n;
+}
+// A rising at (x, y) now (phase 2: the Requiem Slam's husks): `share` of a hit to every foe within the mark's radius, then a heap of
+// `kind` where it rose. Returns the heap.
+export function remainsRise(game, x, y, share = R.mark.hit, kind = 'full', now = Number(game?.lastUpdateNow) || 0) { const K = remainsState(game); syncWhere(game, K); return rise(game, K, x, y, now, share, kind); }
 // The heaps within `r` of (x, y), for a ladder's fizzle test (no heap in reach keeps the charge).
 export function remainsInReach(game, x, y, r) { const K = game?.remains; if (!K) return 0; let n = 0; for (const h of K.heaps) if (h.on && Math.hypot(h.x - x, h.y - y) <= r) n++; return n; }
 const ASSIGNED = []; // scratch: the foes already given a lance by this crack (reused, never grown past the lance pool)
@@ -253,11 +267,11 @@ export function tickRemains(game, dt, now) {
   if (on) shedBosses(game, K);
 }
 function segDist(px, py, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy, t = l2 > 1e-12 ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2)) : 0; return Math.hypot(px - ax - vx * t, py - ay - vy * t); }
-function rise(game, K, x, y, now) {
+function rise(game, K, x, y, now, share = R.mark.hit, kind = 'full') {
   K.stats.rises++; flash(K, 'rise', x, y, R.mark.radius, R.flash.rise);
   const base = hitBase(game, now);
-  if (base > 0) { const E = game.enemies || [], len = E.length; for (let i = 0; i < len && i < E.length; i++) { const e = E[i]; if (!hittable(e) || Math.hypot(fx(e) - x, fy(e) - y) > R.mark.radius + bodyR(e) * .5) continue; blow(game, e, base * R.mark.hit * corpseScale(game, e), now, R.mark.stun, x, y, 0); } }
-  remainsLay(game, x, y, 'full');
+  if (base > 0) { const E = game.enemies || [], len = E.length; for (let i = 0; i < len && i < E.length; i++) { const e = E[i]; if (!hittable(e) || Math.hypot(fx(e) - x, fy(e) - y) > R.mark.radius + bodyR(e) * .5) continue; blow(game, e, base * share * corpseScale(game, e), now, R.mark.stun, x, y, 0); } }
+  return remainsLay(game, x, y, kind);
 }
 const STEER = [0, 0];
 function turnToward(ax, ay, tx, ty, x, y, turn, dt) { const a = Math.atan2(ay, ax), want = Math.atan2(ty - y, tx - x); let d = want - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; const b = a + Math.max(-turn * dt, Math.min(turn * dt, d)); STEER[0] = Math.cos(b); STEER[1] = Math.sin(b); return STEER; }

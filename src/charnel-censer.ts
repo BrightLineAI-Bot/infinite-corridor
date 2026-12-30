@@ -21,7 +21,8 @@
 // exact resume at playerRuntime.charnelCenser (savedCenser / restoreCenser, additive at schema 14): the Drop's mark clock and the
 // Incense on foes in this area (by foe id). Puffs are presentation and end on a reload.
 import { CENSER_ITEM, isCharnelCenser } from './items.ts';
-import { remainsSowMark } from './remains.ts';
+import { remainsSowMark, remainsBurstAll, remainsCrackAll, remainsLances, remainsInReach, remainsBurstCrackAll, remainsRise } from './remains.ts';
+import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.ts';
 import { unharmablePerson } from './townsfolk.ts';
 import { swingIndicator } from './melee-swing.ts';
 
@@ -33,23 +34,30 @@ export const CHARNEL_CENSER = f({
   pact: 'medium', // brawler-spells.ts HEAVENLY_PACT.weapons
   incense: f({ max: 5, seconds: 5, perStack: .06 }),
   drop: f({ step: 3, gap: 3 }),
-  // PHASE 2 (the hold; numbers revised by the benchmark, 2026-12-30, scratch write-up censer-passives-echoes.md): read by the ladder
-  // phase 2 adds through weapon-arts.ts. Nothing in phase 1 reads them but Requiem's hooks (openRequiem, requiemOn).
-  spin: f({ tick: .25, share: .35, stacks: 1, ring: f({ from: 1.2, to: 2.4, grow: 1.5 }), cone: f({ degrees: 100, length: 2.6, share: .6 }), move: .6, whileCharging: true }),
+  // THE HOLD. The shares were tuned in a real Game arena by the role matrix (tests/charnel-censer-roles.test.ts, 2026-12-30): the spin
+  // .35 -> .65 a tick (the cone .6 -> .75); medium sweep 1.5 -> 1.3; full Slam 1.8 -> 1.1, risings .5 -> .4, heaps .75 -> .4;
+  // Requiem's corpse multiple 1.2 -> 1.1; tap shares .9/2.1 -> .76/1.78 (melee-swing.ts). THE ORBIT SPIN: holding Attack past the grace (armed or not; an armed hold
+  // charges while it spins) whirls the thurible round her: a tick every `tick` s deals `share` of a hit to each foe in reach and lays
+  // `stacks` Incense. Standing, a ring whose radius grows `ring.from` to `ring.to` over `ring.grow` s; walking (`walk` tiles/s or
+  // faster), a `cone.degrees` cone `cone.length` long ahead at `cone.share`. She moves at × `move`; a dodge cancels it until let go.
+  spin: f({ tick: .25, share: .65, stacks: 1, ring: f({ from: 1.2, to: 2.4, grow: 1.5 }), cone: f({ degrees: 100, length: 2.6, share: .75 }), move: .6, walk: .5, stun: .04, whileCharging: true }),
+  // THE LADDER (weapon-arts.ts hands the charge here as it does Extinction's and Mage Master's: `presses` landed presses arm it, the hold
+  // charges past `grace`; let go before `bands.small` SMALL, before `bands.full` MEDIUM, after it FULL; the full releases itself at `auto`;
+  // the perfect window is charge-ring.ts's at the full band). `breath`: Gathered Breath's span and its longest stretch (as the staff's).
   ladder: f({
-    presses: 3, grace: .2, bands: f({ small: .6, full: 2 }), auto: 2.8,
+    presses: 3, grace: .2, bands: f({ small: .6, full: 2 }), auto: 2.8, breath: f({ span: 2, longCap: 1.6 }),
     small: f({ name: 'Charnel Burst', reach: 4.5, cooldown: 3 }), // each heap bursts at remains.ts REMAINS.burst (full 1.2, husk .6), × Incense; fizzles (charge kept) with no heap
-    medium: f({ name: 'Ossein Lances', reach: 5.5, cooldown: 2, own: 3, sweep: f({ degrees: 160, share: 1.5 }) }), // `own` lances from the thurible itself: never fizzles
-    full: f({ name: 'Requiem Slam', radius: 2.5, share: 1.8, stacks: 5, husks: 3, rise: .5, riseRadius: 1, reach: 5, heaps: .75, cooldown: 8 }),
+    medium: f({ name: 'Ossein Lances', reach: 5.5, cooldown: 2, own: 3, sweep: f({ degrees: 160, share: 1.3, reach: 2.4, stun: .12 }) }), // `own` lances from the thurible itself: never fizzles
+    full: f({ name: 'Requiem Slam', radius: 2.5, share: 1.1, stacks: 5, husks: 3, rise: .4, ring: 1.6, reach: 5, heaps: .4, cooldown: 8, stun: .3 }),
   }),
   // REQUIEM (opened by the full charge, phase 2): `seconds` s; her corpse damage × `corpse`; Drops sow with no gap (still at most
   // remains.ts REMAINS.pools.marks marks). Saved additively in playerRuntime.charnelCenser (`requiem`), as Extinction's mode is.
-  requiem: f({ seconds: 10, corpse: 1.2, gapless: true }),
+  requiem: f({ seconds: 10, corpse: 1.1, gapless: true }),
   smoke: f({ every: .045, idleEvery: .4, life: .9, rise: .55, drift: .25, size: f({ min: .12, max: .3 }) }),
-  pools: f({ incense: 24, puffs: 12 }),
   chain: f({ length: 1.05, ball: .2 }), // presentation: the chain from her hand and the thurible's radius (tiles), both views
   look: f({ brass: '#b8893a', brassLit: '#f0cf7a', bone: '#e9dfc6', boneShade: '#a8987a', chain: '#7c6a4a', ember: '#ffb34a', smoke: 'rgba(196,186,160,1)', smokeGold: 'rgba(214,182,110,1)', haze: 'rgba(205,190,150,1)', hazeGold: 'rgba(222,186,96,1)' }),
-  messages: f({ mark: 'A Grave Mark is sown.' }),
+  messages: f({ mark: 'A Grave Mark is sown.', fizzle: 'Charnel Burst: no corpse in reach.', cooldown: 'Not ready yet.', small: 'Charnel Burst!', medium: 'Ossein Lances!', full: 'Requiem Slam!', requiem: 'Requiem: the dead answer you.' }),
+  pools: f({ incense: 24, puffs: 12, flashes: 6 }),
 });
 const C = CHARNEL_CENSER;
 export const censerKit = (save) => isCharnelCenser(save?.equipment?.primary);
@@ -58,15 +66,19 @@ export const censerInHand = (save) => censerKit(save) && save?.activeWeaponSlot 
 // ---------------------------------------------------------------- state (fixed pools)
 const newIncense = () => ({ on: false, id: '', foe: null, stacks: 0, left: 0 });
 const newPuff = () => ({ life: 0, max: 1, x: 0, y: 0, z: 0, r: .2, gold: 0 });
+const newFlash = () => ({ life: 0, max: 1, kind: '', x: 0, y: 0, r: 0, a: 0 });
 export function censerState(game) {
   return (game.censer ||= {
     where: whereOf(game), clock: 0, markAt: -1e9, puffAt: 0, lx: NaN, ly: NaN, requiem: 0,
+    cd: { small: 0, medium: 0, full: 0 }, band: '', bandFlash: 0, flashes: Array.from({ length: C.pools.flashes }, newFlash),
+    spin: { on: false, held: 0, still: 0, tick: 0, phase: 0, walking: false, latch: false, reach: 0, ticks: 0 },
     incense: Array.from({ length: C.pools.incense }, newIncense), puffs: Array.from({ length: C.pools.puffs }, newPuff),
-    stats: { stacks: 0, marks: 0, refused: 0, hits: 0 },
+    stats: { stacks: 0, marks: 0, refused: 0, hits: 0, spinTicks: 0, small: 0, medium: 0, full: 0, fizzles: 0, perfects: 0 },
   });
 }
-export function clearCenserField(game) { const K = game.censer; if (!K) return; for (const q of K.incense) { q.on = false; q.foe = null; q.id = ''; } for (const q of K.puffs) q.life = 0; }
-export function clearCenser(game) { const K = game.censer; if (!K) return; clearCenserField(game); K.markAt = -1e9; K.requiem = 0; }
+export function clearCenserField(game) { const K = game.censer; if (!K) return; for (const q of K.incense) { q.on = false; q.foe = null; q.id = ''; } for (const q of K.puffs) q.life = 0; for (const q of K.flashes) q.life = 0; endSpin(K); }
+export function clearCenser(game) { const K = game.censer; if (!K) return; clearCenserField(game); K.markAt = -1e9; K.requiem = 0; K.cd.small = K.cd.medium = K.cd.full = 0; K.band = ''; }
+const endSpin = (K) => { const S = K.spin; S.on = false; S.still = 0; S.tick = 0; S.reach = 0; };
 // Requiem (phase 2's full charge opens it; the hook is here so its rules live with the weapon's): `seconds` s, refreshed, never stacked.
 export function openRequiem(game, seconds = C.requiem.seconds) { const K = censerState(game); K.requiem = Math.max(K.requiem, Math.max(0, Math.min(C.requiem.seconds, Number(seconds) || 0))); return K.requiem; }
 export const requiemOn = (game) => (Number(game?.censer?.requiem) || 0) > 0;
@@ -106,16 +118,19 @@ function sowDrop(game, K, x, y) {
 export const markReadyIn = (game) => { const K = game?.censer; return K ? Math.max(0, C.drop.gap - (K.clock - K.markAt)) : 0; };
 
 // ---------------------------------------------------------------- the frame
-export function tickCenser(game, dt, now) {
+export function tickCenser(game, dt, now, held = false) {
   const K = game.censer; if (!K) return;
   if (!(dt >= 0) || !Number.isFinite(dt)) dt = 0; dt = Math.min(dt, .25);
   if (K.map !== game.map || K.area !== game.area) { K.map = game.map; K.area = game.area; const where = whereOf(game); if (K.where !== where) { clearCenserField(game); K.where = where; } } // the area's key only when the map changes (no string a frame)
   K.clock += dt; if (K.requiem > 0) K.requiem = Math.max(0, K.requiem - dt);
+  for (const k in K.cd) if (K.cd[k] > 0) K.cd[k] = Math.max(0, K.cd[k] - dt); if (K.bandFlash > 0) K.bandFlash = Math.max(0, K.bandFlash - dt);
+  for (const q of K.flashes) if (q.life > 0) q.life = Math.max(0, q.life - dt);
+  tickSpin(game, K, dt, now, held);
   for (const q of K.incense) { if (!q.on) continue; if (!q.foe && q.id) q.foe = findFoe(game, q.id); q.left -= dt; if (q.left <= 0 || (q.foe && !hittable(q.foe))) { q.on = false; q.foe = null; q.id = ''; q.stacks = 0; } }
   // smoke: the thurible trails a puff every `every` s while it swings (`idleEvery` at rest), from a fixed pool (presentation)
   for (const q of K.puffs) if (q.life > 0) { q.life = Math.max(0, q.life - dt); q.z += C.smoke.rise * dt; q.r += dt * .12; }
   if (!censerInHand(game.save) || !game.player) return;
-  const swinging = game.pendingMeleeContact?.v === 3 && game.pendingMeleeContact.weapon === C.weapon, at = thuribleAt(game, now, THURIBLE, swinging ? swingIndicator(game, now, SI) : null);
+  const swinging = K.spin.on || game.pendingMeleeContact?.v === 3 && game.pendingMeleeContact.weapon === C.weapon, at = thuribleAt(game, now, THURIBLE, swinging ? swingIndicator(game, now, SI) : null);
   K.puffAt -= dt; if (K.puffAt <= 0) { K.puffAt = swinging ? C.smoke.every : C.smoke.idleEvery; puff(K, at.x, at.y, at.z, swinging); }
 }
 function puff(K, x, y, z, gold) {
@@ -127,7 +142,8 @@ const findFoe = (game, id) => { const E = game.enemies || []; for (let i = 0; i 
 // her hand on its chain; in a swing, out at the swing's own angle and reach (melee-swing.ts swingIndicator). Both views read it.
 const THURIBLE = { x: 0, y: 0, z: 0, a: 0, swinging: false }, SI = {};
 export function thuribleAt(game, now, out = {}, swing = null) {
-  const p = game.player, cx = p.x + .5, cy = p.y + .45, q = swing || null;
+  const p = game.player, cx = p.x + .5, cy = p.y + .45, q = swing || null, S = game.censer?.spin;
+  if (S?.on) { const r = Math.max(.9, S.reach * .72); out.x = cx + Math.cos(S.phase) * r; out.y = cy + Math.sin(S.phase) * r; out.z = .75; out.a = S.phase; out.swinging = true; return out; } // the Orbit Spin: whirling round her
   if (q && q.weapon === C.weapon) { const a = q.phase === 'active' && Number.isFinite(q.trail) ? q.trail : q.angle, r = q.tip * (q.phase === 'windup' || q.phase === 'hold' ? .7 : 1);
     out.x = cx + Math.cos(a) * r; out.y = cy + Math.sin(a) * r; out.z = q.step === C.drop.step && (q.phase === 'windup' || q.phase === 'hold') ? .9 + .5 * q.windup : .45; out.a = a; out.swinging = true; return out; }
   const aim = game.save?.lastAim, ax = Number(aim?.x) || 0, ay = Number(aim?.y) || 1, sway = Math.sin((Number(now) || 0) / 380) * .18;
@@ -141,14 +157,99 @@ export function savedCenser(game) {
   const K = game?.censer; if (!K) return null; const incense = [];
   for (const q of K.incense) if (q.on && q.left > 0) incense.push([q.foe ? String(q.foe.id) : q.id, q.stacks, r3(q.left)]);
   const mark = Math.max(0, C.drop.gap - (K.clock - K.markAt));
-  if (!incense.length && !(mark > 0) && !(K.requiem > 0)) return null;
-  return { v: 1, where: K.where, mark: r3(mark), incense, ...(K.requiem > 0 ? { requiem: r3(K.requiem) } : {}) }; // requiem: additive (phase 2's state)
+  const cd = K.cd.small > 0 || K.cd.medium > 0 || K.cd.full > 0;
+  if (!incense.length && !(mark > 0) && !(K.requiem > 0) && !cd) return null;
+  return { v: 1, where: K.where, mark: r3(mark), incense, ...(K.requiem > 0 ? { requiem: r3(K.requiem) } : {}), ...(cd ? { cd: { small: r3(K.cd.small), medium: r3(K.cd.medium), full: r3(K.cd.full) } } : {}) }; // requiem, cd: additive (phase 2)
 }
 export function restoreCenser(game, raw) {
   if (game.censer) clearCenser(game);
   if (!raw || typeof raw !== 'object' || raw.v !== 1) return null;
   const K = censerState(game); K.clock = 0; K.markAt = num(raw.mark, 0, C.drop.gap) - C.drop.gap; K.where = typeof raw.where === 'string' ? raw.where : whereOf(game); K.requiem = num(raw.requiem, 0, C.requiem.seconds);
+  { const cd = raw.cd || {}, L = C.ladder; K.cd.small = num(cd.small, 0, L.small.cooldown); K.cd.medium = num(cd.medium, 0, L.medium.cooldown); K.cd.full = num(cd.full, 0, L.full.cooldown); }
   if (K.where === whereOf(game)) { let i = 0; for (const a of Array.isArray(raw.incense) ? raw.incense.slice(0, C.pools.incense) : []) { if (!Array.isArray(a) || typeof a[0] !== 'string' || !a[0]) continue;
     Object.assign(K.incense[i++], { on: true, id: a[0].slice(0, 160), foe: null, stacks: Math.floor(num(a[1], 1, C.incense.max)), left: num(a[2], 0, C.incense.seconds) }); } }
   return K;
+}
+
+// ---------------------------------------------------------------- the Orbit Spin
+// Spinning now (game.ts slows her by `spin.move` while it is).
+export const censerSpinning = (game) => !!game?.censer?.spin?.on;
+function tickSpin(game, K, dt, now, held) {
+  const S = K.spin, Sp = C.spin, p = game.player;
+  if (!held) { S.held = 0; S.latch = false; } else S.held += dt;
+  const dodging = !!p && now < (Number(p.dodgeUntil) || 0);
+  if (dodging && S.on) { S.latch = true; } // a dodge cancels it until the button is let go
+  const swing = game.pendingMeleeContact?.v === 3 && game.pendingMeleeContact.weapon === C.weapon;
+  const want = held && !S.latch && !dodging && !swing && S.held >= C.ladder.grace && censerInHand(game.save) && !!p && p.hp > 0;
+  if (!want) { if (S.on) endSpin(K); K.lx = NaN; return; }
+  if (!S.on) { S.on = true; S.tick = 0; S.still = 0; }
+  const cx = p.x + .5, cy = p.y + .45, moved = Number.isFinite(K.lx) && dt > 0 ? Math.hypot(cx - K.lx, cy - K.ly) / dt : 0; K.lx = cx; K.ly = cy;
+  S.walking = moved >= Sp.walk; S.still = S.walking ? 0 : Math.min(Sp.ring.grow, S.still + dt);
+  S.reach = S.walking ? Sp.cone.length : Sp.ring.from + (Sp.ring.to - Sp.ring.from) * (S.still / Sp.ring.grow);
+  S.phase = (S.phase + dt * (Math.PI * 2) / (Sp.tick * 2)) % (Math.PI * 2); // a turn every two ticks (presentation)
+  S.tick += dt; let n = 0;
+  while (S.tick >= Sp.tick && n < 2) { S.tick -= Sp.tick; n++; spinTick(game, K, now, cx, cy); }
+  if (S.tick >= Sp.tick) S.tick = 0; // a long frame: the rest are dropped
+}
+function spinTick(game, K, now, cx, cy) {
+  const S = K.spin, Sp = C.spin, base = Number(typeof game.remainsHitBase === 'function' ? game.remainsHitBase(now) : 0) || 0; S.ticks++; K.stats.spinTicks++;
+  const aim = game.save?.lastAim, ax = Number(aim?.x) || 0, ay = Number(aim?.y) || 1, am = Math.hypot(ax, ay) || 1, half = Sp.cone.degrees / 2 * Math.PI / 180, cosH = Math.cos(half);
+  const share = S.walking ? Sp.cone.share : Sp.share, E = game.enemies || [], len = E.length;
+  flashAt(K, S.walking ? 'cone' : 'ring', cx, cy, S.reach, .22, Math.atan2(ay, ax));
+  for (let i = 0; i < len && i < E.length; i++) { const e = E[i]; if (!hittable(e)) continue; const dx = e.x + .5 - cx, dy = e.y + .45 - cy, d = Math.hypot(dx, dy), pad = Math.max(0, (Number(e.bodyRadius) || .38) - .38);
+    if (d > S.reach + pad) continue; if (S.walking && d > .3 && (dx * ax + dy * ay) / (d * am) < cosH) continue;
+    if (base > 0) blow(game, e, base * share, now, Sp.stun, cx, cy); if (!e.dead) addIncense(game, e, Sp.stacks); }
+}
+const blow = (game, e, amount, now, stun, x, y) => Number(typeof game.remainsBlow === 'function' ? game.remainsBlow(e, amount, now, stun, x, y, 0) : 0) || 0;
+function flashAt(K, kind, x, y, r, life, a = 0) { let s = K.flashes[0]; for (const q of K.flashes) { if (!(q.life > 0)) { s = q; break; } if (q.life < s.life) s = q; } s.life = life; s.max = life; s.kind = kind; s.x = x; s.y = y; s.r = r; s.a = a; }
+
+// ---------------------------------------------------------------- the ladder (weapon-arts.ts hands the charge here)
+const BANDS = { small: 0, full: 0, max: 0 };
+export function censerBands(k = 1) {
+  const q = Math.max(.05, Math.min(1, Number(k) || 1)), L = C.ladder;
+  BANDS.small = L.bands.small * q; BANDS.full = L.bands.full * q; BANDS.max = BANDS.full + (L.auto - L.bands.full) * Math.min(L.breath.longCap, 1 / q);
+  return BANDS;
+}
+const breathK = (game) => (typeof game?.chargeQuicken === 'function' ? Number(game.chargeQuicken(C.ladder.breath.span)) || 1 : 1);
+export const censerBand = (held, k = 1) => { const b = censerBands(k), h = Number(held) || 0; return h >= b.full ? 'full' : h >= b.small ? 'medium' : 'small'; };
+export function censerHoldTick(game, dt, now, held) {
+  const K = censerState(game), k = breathK(game), band = censerBand(held, k); void dt; void now;
+  if (band !== K.band) { if (K.band) K.bandFlash = .35; K.band = band; }
+  return held >= censerBands(k).max;
+}
+// Let go (weapon-arts.ts release): true spends the charge; false keeps it (a band on cooldown, or a Charnel Burst with no heap).
+export function censerRelease(game, now, held) {
+  const K = censerState(game), k = breathK(game), b = censerBands(k), band = censerBand(held, k); K.band = '';
+  if (!(game.player?.hp > 0)) return false;
+  if (band === 'small') return castBurst(game, K, now);
+  if (band === 'medium') return castLances(game, K, now);
+  return castSlam(game, K, now, ladderPerfect(held, b.full, b.max, k, windowOf(game)));
+}
+function refuse(game) { game.message = C.messages.cooldown; return false; }
+const centre = (game) => [game.player.x + .5, game.player.y + .45];
+function castBurst(game, K, now) {
+  const L = C.ladder.small; if (K.cd.small > 0) return refuse(game);
+  const [x, y] = centre(game); if (!remainsInReach(game, x, y, L.reach)) { K.stats.fizzles++; game.message = C.messages.fizzle; return false; }
+  remainsBurstAll(game, x, y, L.reach, 1, now); K.cd.small = L.cooldown; K.stats.small++;
+  flashAt(K, 'small', x, y, L.reach, .5); game.message = C.messages.small; game.censerVisual?.('small', now); return true;
+}
+function castLances(game, K, now) {
+  const L = C.ladder.medium; if (K.cd.medium > 0) return refuse(game);
+  const [x, y] = centre(game), d = typeof game.artAim === 'function' ? game.artAim(null) : game.save?.lastAim, ax = Number(d?.x) || 1, ay = Number(d?.y) || 0, am = Math.hypot(ax, ay) || 1;
+  remainsCrackAll(game, x, y, L.reach, 1, now); remainsLances(game, x + ax / am * .6, y + ay / am * .6, L.own, 1); // the thurible's own three: never a fizzle
+  const base = Number(typeof game.remainsHitBase === 'function' ? game.remainsHitBase(now) : 0) || 0, cosH = Math.cos(L.sweep.degrees / 2 * Math.PI / 180), E = game.enemies || [], len = E.length;
+  for (let i = 0; i < len && i < E.length; i++) { const e = E[i]; if (!hittable(e)) continue; const dx = e.x + .5 - x, dy = e.y + .45 - y, dd = Math.hypot(dx, dy), pad = Math.max(0, (Number(e.bodyRadius) || .38) - .38);
+    if (dd > L.sweep.reach + pad || (dd > .3 && (dx * ax + dy * ay) / (dd * am) < cosH)) continue; if (base > 0) blow(game, e, base * L.sweep.share, now, L.sweep.stun, x, y); }
+  K.cd.medium = L.cooldown; K.stats.medium++;
+  flashAt(K, 'sweep', x, y, L.sweep.reach, .4, Math.atan2(ay, ax)); game.message = C.messages.medium; game.censerVisual?.('sweep', now); return true;
+}
+function castSlam(game, K, now, perfect) {
+  const L = C.ladder.full; if (K.cd.full > 0) return refuse(game);
+  const [x, y] = centre(game), base = Number(typeof game.remainsHitBase === 'function' ? game.remainsHitBase(now) : 0) || 0, E = game.enemies || [], len = E.length, mul = perfect ? PERFECT_BONUS : 1;
+  for (let i = 0; i < len && i < E.length; i++) { const e = E[i]; if (!hittable(e)) continue; const pad = Math.max(0, (Number(e.bodyRadius) || .38) - .38); if (Math.hypot(e.x + .5 - x, e.y + .45 - y) > L.radius + pad) continue;
+    if (base > 0) blow(game, e, base * L.share * mul * corpseScale(game, e), now, L.stun, x, y); if (!e.dead) addIncense(game, e, L.stacks); } // the Slam is corpse damage (Incense reads it); its foes go to full Incense
+  for (let i = 0; i < L.husks; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / L.husks; remainsRise(game, x + Math.cos(a) * L.ring, y + Math.sin(a) * L.ring, L.rise, 'husk', now); }
+  remainsBurstCrackAll(game, x, y, L.reach, L.heaps, now);
+  openRequiem(game); K.cd.full = L.cooldown; K.stats.full++; if (perfect) K.stats.perfects++;
+  flashAt(K, 'slam', x, y, L.radius, .7); game.message = perfect ? perfectMessage(C.messages.full) : `${C.messages.full} ${C.messages.requiem}`; game.censerVisual?.('slam', now); return true;
 }

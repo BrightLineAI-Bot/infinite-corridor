@@ -62,8 +62,9 @@ test('identity: one frozen table, the item, the Focus + Vigor blend, the Pact cl
 
 test("the tap chain's shares and timings come from the table (Whirl ×2, Backwhirl ×2, Drop)", () => {
   const S = PRIMARY_SWINGS['charnel-censer'].steps;
-  assert.deepEqual(S.map((q) => [q.name, stepHits(q), q.share, q.windupMs, q.chainMs]), [['whirl', 2, .9, 140, 320], ['backwhirl', 2, .9, 120, 300], ['drop', 1, 2.1, 260, 520]]);
-  const mean = S.reduce((n, q) => n + q.share * stepHits(q), 0) / S.length; assert.ok(near(PRIMARY_SWINGS['charnel-censer'].extraShare, mean, 1e-9), 'extraShare is the mean whole step');
+  assert.deepEqual(S.map((q) => [q.name, stepHits(q), q.windupMs, q.chainMs]), [['whirl', 2, 140, 320], ['backwhirl', 2, 120, 300], ['drop', 1, 260, 520]]);
+  assert.equal(S[0].share, S[1].share, 'both whirls alike'); assert.ok(S[2].share > 2 * S[0].share, 'the drop is the heavy hit'); // the shares: tests/charnel-censer-roles.test.ts tunes them
+  const mean = S.reduce((n, q) => n + q.share * stepHits(q), 0) / S.length; assert.ok(near(PRIMARY_SWINGS['charnel-censer'].extraShare, mean, 1e-3), 'extraShare is the mean whole step');
   const T = swingTimes(S[0], 1), W0 = hitWindow(S[0], T, T.windEnd + 1), W1 = hitWindow(S[0], T, T.activeEnd - 1);
   assert.equal(W0.i, 0); assert.equal(W1.i, 1); assert.ok(near(W0.activeEnd, W1.windEnd)); assert.ok(near(W1.activeEnd, T.activeEnd));
   for (const k of Object.keys(PRIMARY_SWINGS)) if (k !== 'charnel-censer') for (const q of PRIMARY_SWINGS[k].steps) assert.equal(stepHits(q), 1, `${k} keeps one hit a step`);
@@ -74,7 +75,7 @@ test('the chain lands five hits a cycle on one foe, each with its share, and lay
   const dealt: number[] = []; let last = e.hp; const watch = () => { if (e.hp < last) { dealt.push(last - e.hp); last = e.hp; } };
   for (let i = 0; i < 150 && dealt.length < 5; i++) { step(g, clock, { tap: true }); watch(); }
   assert.equal(dealt.length, 5, 'whirl ×2, backwhirl ×2, drop');
-  const r = dealt[4] / dealt[0]; assert.ok(near(r, 2.1 / .9, .02), `the drop is 2.1/.9 of a whirl hit (${r.toFixed(3)})`);
+  const r = dealt[4] / dealt[0]; const W = PRIMARY_SWINGS['charnel-censer'].steps; assert.ok(near(r / (W[2].share / W[0].share), 1, .03), `the drop is its share over a whirl hit's (${r.toFixed(3)})`);
   assert.equal(incenseOn(g, e), 5, 'five hits, five stacks');
   for (let i = 0; i < 60; i++) step(g, clock, { tap: true }); assert.equal(incenseOn(g, e), C.incense.max, 'capped');
   assert.ok(near(corpseScale(g, e), 1 + C.incense.perStack * C.incense.max), '+30% corpse damage');

@@ -94,6 +94,7 @@ import { layInjectorFind, injectorScent, openInjectorCart, leadAfterBlade, leadA
 import { isTrephiningBlade, isInjector, isRampartStaff, isCharnelCenser } from "./items.ts";
 import { RAMPART_STAFF, rampartState, tickRampart, clearRampart, rampartKit, shieldStrength, faultPressure, rampartTakenScale, rampartDamageScale, rampartContact, rampartAbsorb, rampartRiposte, rampartHoldTick as rampartLadderTick, rampartRelease as rampartLadderRelease, savedRampart, restoreRampart } from "./rampart-staff.ts"; // the Rampart Staff (2026-12-18)
 import { layRampartFind, rampartScent, openRampartWall, forgeRampart } from "./rampart-staff-find.ts";
+import { censerSpinning, censerHoldTick as censerLadderTick, censerRelease as censerLadderRelease } from "./charnel-censer.ts";
 import { CHARNEL_CENSER, censerState, tickCenser, clearCenser, censerHit, censerSwingDone, corpseScale as censerCorpseScale, foeSmoked as censerSmoked, savedCenser, restoreCenser } from "./charnel-censer.ts"; // the Charnel Censer (2026-12-30)
 import { layCenserFind, censerScent, openLychgate, forgeCenser } from "./charnel-censer-find.ts";
 import { remainsState, tickRemains, clearRemains, remainsFoeFell, savedRemains, restoreRemains } from "./remains.ts"; // corpse heaps, Grave Marks, bursts, lances, kicks and Grave Bombs (2026-12-30)
@@ -13466,6 +13467,10 @@ export class Game {
   // The Charnel Censer (charnel-censer.ts CHARNEL_CENSER) and the remains it spends (remains.ts REMAINS): the hooks their rules call.
   // Runtime game.censer and game.remains; saved playerRuntime.charnelCenser and playerRuntime.remains.
   censerEquipped() { return isCharnelCenser(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
+  censerLadder() { return this.censerEquipped(); } // weapon-arts.ts: the Censer's charge runs its own ladder
+  censerHoldTick(dt, now, held) { return censerLadderTick(this, dt, now, held); }
+  censerRelease(now, held) { return censerLadderRelease(this, now, held); }
+  censerVisual(kind, now) { const p = this.player; this.cancelConsumeVisual("attack"); p.attackUntil = Math.max(p.attackUntil || 0, now + 420); const v = stampAttackVisual(p, "melee", 420, this.save.lastAim); if (v) { v.weaponKind = "charnel-censer"; v.censerArt = String(kind || ""); } }
   remainsSource() { return this.censerEquipped(); } // remains.ts: heaps are laid and kicked only while a source is in hand
   remainsHitBase(now = this.lastUpdateNow || 0) { return this.plungeBase(now); } // one hit of the source (the Censer's: its weapon's normal hit)
   remainsBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) { return this.artBlow(e, amount, now, stun, x, y, knock); }
@@ -16330,7 +16335,7 @@ export class Game {
     if (this.moonbeam || this.moonbeamEquipped()) { moonbeamState(this); tickMoonbeam(this, dt, now, input); }
     if (this.compass || this.compassEquipped()) { compassState(this); tickCompass(this, dt, now, input); } // the Architect's Compass: its blocks, spires, worms and her footing on them
     if (this.clamp || clampWorn(this.save)) { clampState(this); tickClamp(this, dt, now, !!input.held?.(this.clamp.press.on ? this.clamp.press.action : "tool")); } // skull-clamp.ts: the hold, the notes, the Litany, a beam, burns and the tide's drag
-    if (this.censer || this.censerEquipped()) { censerState(this); tickCenser(this, dt, now); } // charnel-censer.ts: Incense on foes, the thurible's smoke
+    if (this.censer || this.censerEquipped()) { censerState(this); tickCenser(this, dt, now, !!input.held?.("attack")); } // charnel-censer.ts: Incense on foes, the thurible's smoke
     if (this.remains || this.censerEquipped()) { remainsState(this); tickRemains(this, dt, now); } // remains.ts: heaps age and are kicked, marks rise, chains, lances, kicked heaps, boss husks
     if (this.rampart || shieldStrength(this.save) > 0) { rampartState(this); tickRampart(this, dt, now); } // rampart-staff.ts: Ballast, the Psionic Shield, the Ironwood Guard, cracks and fissures
     if (this.blade || this.bladeEquipped() || this.injectorOn()) { bladeState(this); tickBlade(this, dt, now); } // trephining-blade.ts: Owed blood, the Ward, Kindled Blood, crescents, veins, threads, bleeds, ampoules and puddles
@@ -16522,6 +16527,7 @@ export class Game {
     kiteTick(this, dt, now, hasEcho(this.save, "kitefather")); // the Kitefather: shots across its tethers, the Tether Echo's lines, the Lamp Flash's dazzle (kitefather.ts)
     if (!dodging && broilOn(this)) { x = 0; y = 0; } // Technomancer's Broil: the arms are in the ground and she stands still while it is held
     if (!dodging && this.cycloneHeel) { const k = this.cycloneHeel.mode === "held" ? CYCLONE_HOLD.moveScale : 0; x *= k; y *= k; } this.cycloneSteer(dt, now); // the Cyclone Heel: held, she walks while spinning (CYCLONE_HOLD.moveScale); a saved one-shot spin travels on its own path
+    if (!dodging && censerSpinning(this)) { x *= CHARNEL_CENSER.spin.move; y *= CHARNEL_CENSER.spin.move; } // the Charnel Censer's Orbit Spin: she walks slower while it whirls
     if (!dodging && this.atlas?.stone?.mode === "carry") { x *= ATLAS.carry.move; y *= ATLAS.carry.move; } // the Atlas Stone carried overhead: a little slower (ATLAS.carry.move)
     if (TREE_FOOTING.straightHop && this.treeArea() && this.map?.canopy && !this.droneLift && this.skyAir != null && now < (this.jumpUntil || 0) && !this.onCanopyFloor()) { // release 759: never under the drone's booster (it flies where the stick points) // great-tree footing: a sky hop flies straight over the gap
       const u = tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y);

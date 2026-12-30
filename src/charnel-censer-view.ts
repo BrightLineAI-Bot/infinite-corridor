@@ -6,7 +6,8 @@
 // THE CENSER (original): a thurible of bone and brass: a brass bowl ringed with a cage of pale bone ribs under a domed lid, an ember
 // glowing through the gaps, hung on a dark chain from a short bone grip. At rest it sways below her hand; in the chain it whirls out
 // on its chain to the swing's reach and trails smoke, grey with gold in it. The Drop lifts it overhead and brings it down.
-import { CHARNEL_CENSER as C, thuribleAt, markReadyIn, requiemOn } from './charnel-censer.ts';
+import { CHARNEL_CENSER as C, thuribleAt, markReadyIn, requiemOn, censerBand, censerBands } from './charnel-censer.ts';
+import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf } from './charge-ring.ts';
 import { liveRemains } from './remains.ts';
 
 const L = C.look, TAU = Math.PI * 2;
@@ -80,11 +81,39 @@ export function drawCenserEffects(ctx, game, toScreen, s, t, capture = null) {
   } finally { ctx.restore(); }
   return n;
 }
+// The Censer's charge ring (combat-visuals.ts draws every ring last; Close View draws the same pass on its floor). A band on cooldown greys.
+const RING = chargeRingSpec({ small: '#cdb36d', medium: '#f2ead4', full: '#ffe6a0', track: '#3a3226' });
+export function drawCenserRing(ctx, game, toScreen, s, t) {
+  const H = game?.weaponArts?.hold, K = game?.censer, p = game?.player; if (!H?.on || !p || !game.censerLadder?.()) return null;
+  const k = typeof game.chargeQuicken === 'function' ? Number(game.chargeQuicken(C.ladder.breath.span)) || 1 : 1, b = censerBands(k);
+  ringFromBands(RING, b, H.held, k, windowOf(game), true); RING.flash = K ? K.bandFlash / .35 : 0; RING.fullOff = !!(K && K.cd.full > 0);
+  const [x, y] = toScreen({ x: p.x + .5, y: p.y + .45 });
+  ctx.save(); try { return drawChargeRing(ctx, x, y, .66 * s, RING, quiet(game), t); } finally { ctx.restore(); }
+}
+// The ladder's flashes and the Orbit Spin's reach, and Requiem's glow round her (Standard View; Close View: charnel-censer-cv.ts).
+const ME = { x: 0, y: 0 };
+export function drawCenserArts(ctx, game, toScreen, s, t, capture = null) {
+  const K = game?.censer, p = game?.player; if (!K || !p || capture) return 0; const still = quiet(game); let n = 0;
+  ctx.save(); try {
+    if (K.requiem > 0) { ME.x = p.x + .5; ME.y = p.y + .45; const [x, y] = toScreen(ME), pulse = still ? .8 : .65 + .35 * Math.sin(t * 5), fade = clamp(K.requiem / 1.5); n++;
+      ctx.globalAlpha = .22 * pulse * fade; ctx.fillStyle = L.ember; ctx.beginPath(); ctx.ellipse(x, y + s * .25, s * .75, s * .42, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = .8 * fade; ctx.strokeStyle = L.brassLit; ctx.lineWidth = Math.max(1.5, s * .05); ctx.setLineDash(DASH(s)); ctx.beginPath(); ctx.ellipse(x, y + s * .25, s * .8, s * .45, still ? 0 : t, 0, TAU); ctx.stroke(); ctx.setLineDash(NO_DASH); }
+    const S = K.spin; if (S.on) { ME.x = p.x + .5; ME.y = p.y + .45; const [x, y] = toScreen(ME), r = S.reach * s, a = Math.atan2(Number(game.save?.lastAim?.y) || 0, Number(game.save?.lastAim?.x) || 1), h = C.spin.cone.degrees / 2 * Math.PI / 180; n++;
+      ctx.globalAlpha = .28; ctx.fillStyle = L.smokeGold; ctx.beginPath(); if (S.walking) { ctx.moveTo(x, y); ctx.arc(x, y, r, a - h, a + h); ctx.closePath(); } else ctx.ellipse(x, y, r, r * .62, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = .7; ctx.strokeStyle = L.brassLit; ctx.lineWidth = Math.max(1.5, s * .045); ctx.beginPath(); if (S.walking) { ctx.moveTo(x, y); ctx.arc(x, y, r, a - h, a + h); ctx.closePath(); } else ctx.ellipse(x, y, r, r * .62, 0, 0, TAU); ctx.stroke(); }
+    for (const q of K.flashes) { if (!(q.life > 0) || q.kind === 'ring' || q.kind === 'cone') continue; n++; const u = 1 - q.life / q.max, [x, y] = toScreen(q), r = q.r * s * (q.kind === 'slam' ? (.3 + .7 * (still ? 1 : u)) : 1);
+      ctx.globalAlpha = .9 * (1 - u); ctx.strokeStyle = q.kind === 'slam' ? L.ember : L.brassLit; ctx.lineWidth = Math.max(2, s * (q.kind === 'slam' ? .16 : .08) * (1 - u * .6));
+      ctx.beginPath(); if (q.kind === 'sweep') { const h = C.ladder.medium.sweep.degrees / 2 * Math.PI / 180; ctx.arc(x, y, r, q.a - h, q.a + h); } else ctx.ellipse(x, y, r, r * .62, 0, 0, TAU); ctx.stroke(); }
+  } finally { ctx.restore(); }
+  return n;
+}
 // The HUD readout (main.ts updateHud's #weaponMeter).
 export function censerHud(game) {
-  const R = liveRemains(game), mark = markReadyIn(game), req = Number(game?.censer?.requiem) || 0;
-  return { heaps: R.heaps, bombs: R.bomb, marks: R.marks, markIn: mark, requiem: req,
-    text: `${C.name} · heaps ${R.heaps}${R.bomb ? ` (${R.bomb} bomb${R.bomb === 1 ? '' : 's'})` : ''}${R.marks ? ` · ${R.marks} rising` : ''}${req > 0 ? ` · REQUIEM ${req.toFixed(1)}s` : mark > 0 ? ` · mark ${mark.toFixed(1)}s` : ' · mark ready'}` };
+  const R = liveRemains(game), mark = markReadyIn(game), req = Number(game?.censer?.requiem) || 0, H = game?.weaponArts?.hold, k = typeof game?.chargeQuicken === 'function' ? Number(game.chargeQuicken(C.ladder.breath.span)) || 1 : 1;
+  const band = H?.on && game?.censerLadder?.() ? censerBand(H.held, k) : '', L = C.ladder;
+  if (band) return { heaps: R.heaps, bombs: R.bomb, marks: R.marks, markIn: mark, requiem: req, band, text: `${C.name} · ${band === 'small' ? L.small.name : band === 'medium' ? L.medium.name : L.full.name}` };
+  return { heaps: R.heaps, bombs: R.bomb, marks: R.marks, markIn: mark, requiem: req, band: '', armed: !!game?.weaponArts?.armed, presses: Number(game?.weaponArts?.presses) || 0,
+    text: `${C.name}${game?.weaponArts?.armed ? ' · armed' : ''} · heaps ${R.heaps}${R.bomb ? ` (${R.bomb} bomb${R.bomb === 1 ? '' : 's'})` : ''}${R.marks ? ` · ${R.marks} rising` : ''}${req > 0 ? ` · REQUIEM ${req.toFixed(1)}s` : mark > 0 ? ` · mark ${mark.toFixed(1)}s` : ' · mark ready'}` };
 }
 
 // ---------------------------------------------------------------- the Sexton's Lychgate and the icon

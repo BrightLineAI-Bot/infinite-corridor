@@ -109,14 +109,14 @@ export const PRIMARY_SWINGS = Object.freeze({
   // The Charnel Censer (Tim, 2026-12-30; charnel-censer.ts): a thurible spun on its chain. WHIRL and BACKWHIRL each swing it round
   // twice across the front (`hits` 2: the active window is cut into that many equal passes, each sweeping from `from` to `to` with its
   // own hit-once list, so a foe in the arc is struck once a pass); the DROP brings it down on what is in front and sows a Grave Mark
-  // (charnel-censer.ts). `share` is each hit's share of a plain hit (Tim's design table, 2026-12-30: .90 a whirl hit, 2.10 the
-  // drop); `windupMs` and `chainMs` are the table's wind-up and chain. extraShare: the mean of the steps' whole shares (1.8, 1.8, 2.1).
+  // (charnel-censer.ts). `share` is each hit's share of a plain hit (Tim's design table, 2026-12-30, .90 a whirl hit and 2.10 the drop, tuned
+  // to .76 and 1.78 by the role matrix, tests/charnel-censer-roles.test.ts); `windupMs` and `chainMs` are the table's wind-up and chain. extraShare: the mean of the steps' whole shares (1.8, 1.8, 2.1).
   'charnel-censer': Object.freeze({
-    hilt: .35, bubble: .46, foePad: .1, bufferMs: 150, lungeFrom: .4, lungeStop: .85, lungeCone: .5, knockback: .12, extraShare: 1.9,
+    hilt: .35, bubble: .46, foePad: .1, bufferMs: 150, lungeFrom: .4, lungeStop: .85, lungeCone: .5, knockback: .12, extraShare: 1.6067,
     steps: Object.freeze([
-      Object.freeze({ name: 'whirl', hits: 2, windupMs: 140, holdMs: 20, activeMs: 120, hitStopMs: 30, followEndMs: 300, chainMs: 320, recoveryMs: 480, lunge: .15, from: -70, to: 70, cock: -25, overshoot: 25, share: .9 }),
-      Object.freeze({ name: 'backwhirl', hits: 2, windupMs: 120, holdMs: 0, activeMs: 110, hitStopMs: 30, followEndMs: 280, chainMs: 300, recoveryMs: 460, lunge: .15, from: 70, to: -70, cock: 25, overshoot: -25, share: .9 }),
-      Object.freeze({ name: 'drop', hits: 1, windupMs: 260, holdMs: 60, activeMs: 90, hitStopMs: 90, followEndMs: 480, chainMs: 520, recoveryMs: 760, lunge: .3, from: -30, to: 30, cock: -45, overshoot: 20, share: 2.1 }),
+      Object.freeze({ name: 'whirl', hits: 2, windupMs: 140, holdMs: 20, activeMs: 120, hitStopMs: 30, followEndMs: 300, chainMs: 320, recoveryMs: 480, lunge: .15, from: -70, to: 70, cock: -25, overshoot: 25, share: .76 }),
+      Object.freeze({ name: 'backwhirl', hits: 2, windupMs: 120, holdMs: 0, activeMs: 110, hitStopMs: 30, followEndMs: 280, chainMs: 300, recoveryMs: 460, lunge: .15, from: 70, to: -70, cock: 25, overshoot: -25, share: .76 }),
+      Object.freeze({ name: 'drop', hits: 1, windupMs: 260, holdMs: 60, activeMs: 90, hitStopMs: 90, followEndMs: 480, chainMs: 520, recoveryMs: 760, lunge: .3, from: -30, to: 30, cock: -45, overshoot: 20, share: 1.78 }),
     ]),
   }),
 });
