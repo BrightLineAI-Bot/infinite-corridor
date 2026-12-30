@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: Great trees in standard view (Tim, 2026-12-29): the canopy is hidden from the ground and fades in as you climb, with sky beneath you at the top; jumping off the tree's wood no longer flashes you to the forest floor and back up before a fatal fall; and the climb follows the drawn steps, with a hold to hop onto the first ledge and gold markers showing the way up.
 - Release 1528:
   - **Rite of Ascendancy:** a rite begun now can call every world beast except the Gnomon, the Crimson Tyrant, the Doom Chaser, the Psychic Crystal and the Void Walker. That now includes Gnashmane, the dinosaurs, the Sky Whale, the Great Octopus, the Belfry, the Unfolder and more. A rite already under way keeps its old list.
   - **Joka joiner:** a Joka that joined a fight now survives a reload.
