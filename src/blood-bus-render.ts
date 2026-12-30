@@ -214,6 +214,20 @@ export function drawBloodstormGround(ctx, g, s, now, quiet) {
   ctx.lineWidth = Math.max(1.5, s * .05);
   for (let i = 0; i < K.ripples.length; i += 3) { const k = 1 - (ps - K.ripples[i + 2]) / Wk.life; if (!(k > 0) || k > 1.01) continue; const x = K.ripples[i] * s, y = K.ripples[i + 1] * s, r = s * (.3 + (1 - k) * .9);
     ctx.strokeStyle = `rgba(170,14,30,${(.6 * k).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x, y, r, r * .5, 0, 0, 6.2832); ctx.stroke(); }
+  // viscera piles (1541): a dark heap of gore with a wet sheen, fading its last seconds; a fresh one bursts as it falls
+  const Vs = BLOODSTORM.viscera;
+  for (let i = 0; i < K.piles.length; i += 3) { const age = ps - K.piles[i + 2]; if (!(age >= 0) || age > Vs.life) continue; const x = K.piles[i] * s, y = K.piles[i + 1] * s, f = Math.min(1, (Vs.life - age) / Vs.fade), r = s * .3;
+    ctx.fillStyle = `rgba(70,0,8,${(.85 * f).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x, y, r * 1.25, r * .6, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = `rgba(128,6,20,${(.95 * f).toFixed(3)})`; for (let j = 0; j < 4; j++) { const ox = (j - 1.5) * r * .45, oy = -r * (.15 + .12 * (j % 2)); ctx.beginPath(); ctx.ellipse(x + ox, y + oy, r * .32, r * .26, j * .7, 0, 6.2832); ctx.fill(); }
+    ctx.fillStyle = `rgba(232,222,203,${(.7 * f).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x + r * .35, y - r * .35, r * .14, r * .06, -.5, 0, 6.2832); ctx.fill(); // a shard of bone
+    ctx.fillStyle = `rgba(255,150,150,${(.5 * f * (quiet ? .6 : .7 + .3 * Math.sin(now / 300 + i))).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x - r * .25, y - r * .32, r * .2, r * .07, 0, 0, 6.2832); ctx.fill(); // its wet sheen
+    if (age < Vs.burst && !quiet) { const k = age / Vs.burst; ctx.fillStyle = `rgba(160,0,16,${(1 - k).toFixed(3)})`; for (let j = 0; j < 8; j++) { const a = j * .785 + i, d = s * (.2 + k * .9); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * .6 - s * .5 * Math.sin(Math.PI * k), s * .06 * (1 - k * .5), 0, 6.2832); ctx.fill(); } } }
+  // the volatile blood flame's rings (1541): a red ring racing out with tongues of flame riding it
+  const Vo = BLOODSTORM.volatile;
+  for (let i = 0; i < K.waves.length; i += 3) { const k = (ps - K.waves[i + 2]) / Vo.life; if (!(k >= 0) || k > 1) continue; const x = K.waves[i] * s, y = K.waves[i + 1] * s, r = s * Vo.radius * (quiet ? .8 : .25 + .75 * Math.sqrt(k)), a = 1 - k * k;
+    ctx.lineWidth = Math.max(2, s * .09 * (1 - k * .5)); ctx.strokeStyle = `rgba(200,16,24,${(.85 * a).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x, y, r, r * .55, 0, 0, 6.2832); ctx.stroke();
+    for (let j = 0; j < Vo.tongues; j++) { const q = j * 6.2832 / Vo.tongues + (quiet ? 0 : k * 1.4), tx = x + Math.cos(q) * r, ty = y + Math.sin(q) * r * .55, h = s * (.3 + .25 * ((j * 5) % 3) / 2) * (1 - k * .6), w = s * .075;
+      ctx.fillStyle = `rgba(255,${60 + (j % 3) * 30},30,${(.9 * a).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(tx - w, ty); ctx.quadraticCurveTo(tx, ty - h * .5, tx, ty - h); ctx.quadraticCurveTo(tx, ty - h * .5, tx + w, ty); ctx.fill(); } }
   ctx.restore();
 }
 export function drawBloodstormWorld(ctx, g, s, now, quiet) {
@@ -223,6 +237,19 @@ export function drawBloodstormWorld(ctx, g, s, now, quiet) {
     ctx.fillStyle = `rgba(110,0,12,${(.8 * K.smear).toFixed(3)})`; for (let k = 0; k < 4; k++) { const dx = (k - 1.5) * s * .2, len = s * (.25 + .12 * ((k * 5) % 3)); ctx.beginPath(); ctx.ellipse(x + dx, y + s * .55 + len * .5, s * .06, len * .5, 0, 0, 6.2832); ctx.fill(); } }
   for (let i = 0; i < K.sprays.length; i += 3) { const t = (ps - K.sprays[i + 2]) / BLOODSTORM.blade.sprayLife; if (!(t >= 0) || t > 1) continue; const x = K.sprays[i] * s, y = K.sprays[i + 1] * s;
     ctx.fillStyle = `rgba(190,8,24,${(1 - t).toFixed(3)})`; for (let k = 0; k < 7; k++) { const a = k * .9 + i, d = s * (.15 + t * .7) * (.6 + .4 * ((k * 3) % 2)); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * .7 - s * t * .2, s * (.07 - t * .04), 0, 6.2832); ctx.fill(); } }
+  // the banked blood-flame charges (1541): pips over her blade hand, lit while banked, a flash as she coats the blade
+  if (K.charges > 0) { const Vs = BLOODSTORM.viscera, hx = (p.x + .5) * s + s * .34, hy = (p.y + .05) * s, pulse = quiet ? 1 : .8 + .2 * Math.sin(now / 160);
+    for (let j = 0; j < Vs.bank; j++) { const x = hx, y = hy - j * s * .16, lit = j < K.charges; ctx.fillStyle = lit ? `rgba(255,60,40,${(.95 * pulse).toFixed(3)})` : "rgba(60,0,8,.55)"; ctx.beginPath(); ctx.arc(x, y, s * (lit ? .06 : .045), 0, 6.2832); ctx.fill();
+      if (lit) { ctx.fillStyle = "rgba(255,210,170,.9)"; ctx.beginPath(); ctx.arc(x - s * .015, y - s * .015, s * .022, 0, 6.2832); ctx.fill(); } }
+    const c = ps - K.coatAt; if (c >= 0 && c < .4) { const k = c / .4; ctx.strokeStyle = `rgba(255,70,40,${(1 - k).toFixed(3)})`; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.ellipse((p.x + .5) * s, (p.y + .5) * s, s * (.3 + k * .5), s * (.2 + k * .3), 0, 0, 6.2832); ctx.stroke(); } }
+  // blood-soaked foes (1541): a thin red sheen and drops as it builds (never Soaked's full sheen), the gourd's faint gold tingle
+  const Sk = BLOODSTORM.soak, T = now / 1000;
+  for (let i = 0; i < K.soakFoes.length; i++) { const e = K.soakFoes[i], lv = K.soakLv[i]; if (!e || e.dead || !(lv > 0)) continue; const k = lv / Sk.cap, x = (e.x + .5) * s, y = (e.y + .3) * s, body = Math.max(1, (Number(e.bodyRadius) || .38) / .38);
+    ctx.fillStyle = `rgba(176,10,26,${(.45 * k).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x, y, s * .32 * body, s * .22 * body, 0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = `rgba(255,120,120,${(.5 * k).toFixed(3)})`; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.ellipse(x - s * .06, y - s * .05, s * .18 * body, s * .08 * body, 0, 3.4, 5.3); ctx.stroke();
+    ctx.fillStyle = `rgba(150,4,18,${(.85 * k).toFixed(3)})`; const n = 1 + Math.round(2 * k); for (let j = 0; j < n; j++) { const ph = quiet ? .3 : (T * 1.4 + j / n + i * .37) % 1; ctx.beginPath(); ctx.ellipse(x + (j - (n - 1) / 2) * s * .15, y - s * .1 + ph * s * .45, s * .04, s * .06, 0, 0, 6.2832); ctx.fill(); }
+    const sp = ps - K.soakSpark[i]; if (sp >= 0 && sp < Sk.tingle.life) { const f = 1 - sp / Sk.tingle.life; ctx.lineCap = "round";
+      for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? `rgba(255,208,74,${(.95 * f).toFixed(3)})` : `rgba(18,13,8,${(.6 * f).toFixed(3)})`; ctx.lineWidth = Math.max(1, s * (pass ? .02 : .05)); ctx.beginPath();
+        for (let j = 0; j < 3; j++) { const a = j * 2.1 + i + (quiet ? 0 : Math.floor(T * 14)), r0 = s * .12, r1 = s * .28; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0 * .7); ctx.lineTo(x + Math.cos(a + .4) * (r0 + r1) / 2, y + Math.sin(a + .4) * (r0 + r1) * .3); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1 * .7); } ctx.stroke(); } } }
   ctx.restore();
 }
 
