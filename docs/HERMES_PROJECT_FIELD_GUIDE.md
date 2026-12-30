@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — dungeon sight v2: hidden in the black fog, shown on cleared ground; mounts: open world only again, and polished
+## Release 1533 — dungeon sight v2: hidden in the black fog, shown on cleared ground; mounts: open world only again, and polished
 
 **CODE:** `dungeon-framework.ts DUNGEON_FOE_SIGHT` v2 `{version 2, on}` (no `fogAlpha`/`foeFogAlpha`); `foesAlwaysShown(g)` unchanged. `labyrinths.ts creatureInSight` returns `dungeonPointDiscovered` in a standard dungeon (no line walked, no reach limit) and `creatureSightLevel` returns 0 in the black fog; `close-view.ts closeViewCreatureSight` follows it. `renderer.ts shownInDungeon` and `combat-visuals.ts`'s shot pass keep the chunk-discovery gate.
 
