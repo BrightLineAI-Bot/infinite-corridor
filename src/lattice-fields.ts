@@ -79,7 +79,7 @@ export const FIELD_PASSIVES = {
   wellspring: { name: "Wellspring Ground", text: `Standing inside one of your lingering spells ${LINGERING_NOTE}, your spells, Aperture skills and tools recover 30% faster.`, rate: .3 },
   "charged-air": { name: "Charged Air", text: "While one of your spells is running, tool shots fly 50% bigger, deal 25% more and burst 30% wider; the Great Sweep deals 25% more and spreads 30% wider.", scale: 1.5, damage: .25, blast: 1.3, grow: .18 },
   spellblade: { name: "Spellblade", text: "While one of your spells is running, melee strikes (the Iron Fists, Hammerfall, the Great Sweep and your Shadow Clone's swings too) deal 20% more and reach 0.4 tiles farther.", damage: .2, reach: .4 },
-  "drift-field": { name: "Drift Field", text: "A dodge drags your nearest lingering spell (within 6 tiles) along: it settles where you land. With Mage Master, a dodge brings your mages along too: they keep their places around you, and keep casting.", reach: 6 },
+  "drift-field": { name: "Drift Field", text: "A dodge drags your nearest lingering spell (within 6 tiles) along: it settles where you land. With Mage Master, your mages move with you, walking or dodging: they keep their places around you, keep casting, and a dodge no longer breaks your Salvage Blade charge.", reach: 6 },
   // On-hit (Tim, 2026-11-19; hit-cast-passives.ts): they need no spell in play, and work in every fight.
   tempo: { name: "Tempo", text: PASSIVE_TEXT.tempo, rules: TEMPO },
   shatterpoint: { name: "Shatterpoint", text: PASSIVE_TEXT.shatterpoint, rules: SHATTERPOINT },

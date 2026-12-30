@@ -8,6 +8,22 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1539 — Drift Field mages follow; the charge survives a dodge
+
+**CODE:**
+- **Table:** mage-master.ts `MAGE_MASTER.drift` (field, radius 6, follow 18/s, snap 6, snapFlash .7, summon .6, formation ring 1.8).
+- **Following:** `driftFollow` runs every frame while `mageDriftHeld`. `mageDrift` adopts mages not yet following: their own offset within the radius, else a formation slot. Snaps are counted in `stats.snaps`, and orbs carry `free` when cast from over a wall.
+- **Save:** the mage record adds `ox`/`oy`.
+- **Dodge:** weapon-arts.ts `tickWeaponArts` skips the dodge cancel when `game.artDodgeHold()` is true (mage-master `mageDriftHold`: Mage Master + Salvage Blade + Drift Field).
+- **Tests:** tests/drift-mages.test.ts.
+
+**BOUNDARY:**
+- **Without Drift Field:** mages and the dodge cancel are unchanged.
+- **Other cancels:** every other weapon and art, and fist holds, still cancel on a dodge; stun and death always cancel.
+- **Orbs:** nothing ends orbs, great orbs, rings or Echo copies on a dodge (the old header comment was wrong).
+- **Bounds:** fixed pools, nothing allocated per frame.
+- **Saves:** schema 14, additive.
+
 ## Release 1538 — Mire Walk's longer dive
 
 **CODE:**

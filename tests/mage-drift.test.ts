@@ -1,6 +1,7 @@
 // Mage Master with Drift Field (Tim, 2026-12-27; mage-master.ts MAGE_MASTER.drift, mageDrift): with the Transit Lattice's Drift
 // Field passive, a dodge brings the black mages along in formation, each keeping its offset from the Wayfarer as the dodge began.
-// Walking leaves them where they stand; a wall or lethal ground holds a mage at its last good spot; only their places change
+// Tim, 2026-12-30 changed this (tests/drift-mages.test.ts): they now move with her walking too, hover over walls rather than
+// stopping at them, and keep following after a dodge; the edits below are marked. Only their places change
 // (casting, cooldowns, targets, lifetimes, shots in flight are as ever). Integration tests on a full Game, as mage-master.test.ts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,23 +38,20 @@ const near = (a: number, b: number, eps = .02) => Math.abs(a - b) <= eps;
 
 test('the table: Drift Field\'s radius in MAGE_MASTER, and both texts', () => {
   assert.ok(Object.isFrozen(M.drift)); assert.equal(M.drift.radius, FIELD_PASSIVES['drift-field'].reach, 'the formation reaches as far as the field drags');
-  assert.match(FIELD_PASSIVES['drift-field'].text, /Mage Master, a dodge brings your mages along/);
+  assert.match(FIELD_PASSIVES['drift-field'].text, /With Mage Master, your mages move with you/); // Tim 2026-12-30: walking or dodging (was: a dodge brings your mages along)
 });
 
-test('walking leaves the mages put; a dodge brings them along in formation, each at its own offset', () => {
+// Tim 2026-12-30: walking no longer leaves them put; each keeps its offset (its formation slot from the summon) walking and dodging.
+test('walking and dodging: each mage keeps its own offset from her (was: walking left them put)', () => {
   const { g, clock } = arena(); idle(g, clock, .1);
-  const a = summonAt(g, clock, 8, 10), b = summonAt(g, clock, 10, 12); idle(g, clock, .1);
+  const a = summonAt(g, clock, 8, 10), b = summonAt(g, clock, 10, 12); idle(g, clock, 1);
   const oa = offset(g, a), ob = offset(g, b);
-  walk(g, clock, 1, 0, .6); assert.ok(g.player.x > 10.5, 'she walked');
-  assert.ok(near(a.x, 8.5) && near(a.y, 10.45) && near(b.x, 10.5) && near(b.y, 12.45), 'walking: they stand where they were summoned');
-  const oa2 = offset(g, a), ob2 = offset(g, b), start = { ...her(g) };
-  dodge(g, clock, 0, -1); const end = her(g);
+  walk(g, clock, 1, 0, .6); idle(g, clock, .4); assert.ok(g.player.x > 10.5, 'she walked');
+  for (const [m, o] of [[a, oa], [b, ob]] as any) { const now = offset(g, m); assert.ok(near(now.x, o.x) && near(now.y, o.y), 'walking: kept its offset'); }
+  const start = { ...her(g) }; dodge(g, clock, 0, -1); idle(g, clock, .3); const end = her(g);
   assert.ok(Math.hypot(end.x - start.x, end.y - start.y) > 1, 'she dodged');
-  for (const [m, o] of [[a, oa2], [b, ob2]] as any) { const now = offset(g, m); assert.ok(near(now.x, o.x) && near(now.y, o.y), `kept its offset (${now.x.toFixed(2)},${now.y.toFixed(2)} vs ${o.x.toFixed(2)},${o.y.toFixed(2)})`); }
-  assert.ok(!near(oa.x, oa2.x, .2), 'the offset is the one at the dodge, not at the summon');
-  const at = { ax: a.x, ay: a.y }; walk(g, clock, 0, 1, .5); assert.ok(near(a.x, at.ax) && near(a.y, at.ay), 'after the dodge, walking leaves them again');
-  for (const m of g.mageMaster.mages) assert.equal(m.drift, false, 'nothing drifting once she has landed');
-  assert.equal(g.mageMaster.driftUntil, 0);
+  for (const [m, o] of [[a, oa], [b, ob]] as any) { const now = offset(g, m); assert.ok(near(now.x, o.x) && near(now.y, o.y), `kept its offset (${now.x.toFixed(2)},${now.y.toFixed(2)} vs ${o.x.toFixed(2)},${o.y.toFixed(2)})`); }
+  for (const m of g.mageMaster.mages) if (m.on) assert.equal(m.drift, true, 'still following once she has landed');
 });
 
 test('without Drift Field a dodge leaves the mages where they stand', () => {
@@ -61,15 +59,15 @@ test('without Drift Field a dodge leaves the mages where they stand', () => {
   const x = a.x, y = a.y; dodge(g, clock, 0, -1); assert.ok(g.player.y < 9.5, 'she dodged'); assert.deepEqual([a.x, a.y], [x, y]);
 });
 
-test('a wall: the mage holds its last good spot and never enters it', () => {
-  // the mage 3 tiles below her; she dodges right, which would carry it through a wall column at x = 11..12, y = 13
+// Tim 2026-12-30: "pick the gentler option: keep following, and never get stuck" (was: it held its last good spot short of the wall).
+test('a wall: the mage hovers over it and keeps following, never stuck', () => {
   const walls = [[11, 13], [12, 13], [13, 13], [14, 13]];
-  const { g, clock } = arena(WITH, [], walls); idle(g, clock, .1); const m = summonAt(g, clock, 10, 13); // at (10.5, 13.45); she stands at 10, 10
+  const { g, clock } = arena(WITH, [], walls); idle(g, clock, .1); const m = summonAt(g, clock, 10, 13); m.ox = 0; m.oy = 3; idle(g, clock, .5); // 3 tiles below her
   assert.equal(g.mageFooting(10.5, 13.45), true); assert.equal(g.mageFooting(12.5, 13.45), false, 'the wall is no footing');
-  frame(g, clock, { state: { x: 1, y: 0 }, consume: (k: string) => k === 'dodge', held: () => false });
-  for (let i = 0; i < 40; i++) { frame(g, clock); assert.equal(g.mageFooting(m.x, m.y), true, `never in the wall (${m.x.toFixed(2)},${m.y.toFixed(2)})`); }
-  assert.ok(g.player.x > 11, 'she dodged past the wall\'s start'); assert.ok(m.x < 11.5 && m.x > 10.5, `it came along, then stopped short of the wall (${m.x.toFixed(2)}, she at ${g.player.x.toFixed(2)})`); assert.ok(near(m.y, 13.45), 'on its row');
-  // lethal ground is no footing either
+  frame(g, clock, { state: { x: 1, y: 0 }, consume: (k: string) => k === 'dodge', held: () => false }); idle(g, clock, .8);
+  assert.ok(g.player.x > 11, 'she dodged past the wall\'s start'); const p = her(g);
+  assert.ok(near(m.x, p.x) && near(m.y, p.y + 3), `it kept its place, over the wall (${m.x.toFixed(2)},${m.y.toFixed(2)})`);
+  // lethal ground is no footing either (mageFooting stays for other callers)
   g.map.tiles[10 * 32 + 20].kind = 'lava'; assert.equal(g.mageFooting(20.5, 10.45), false);
 });
 
@@ -103,16 +101,16 @@ test('a dodge changes nothing but their places: the shots, their rate, a shot in
 
 test('a mage past the drift radius takes its standard formation slot (2026-12-27); pause and resume keep it', () => {
   const { g, clock } = arena(); idle(g, clock, .1); const a = summonAt(g, clock, 10, 10); idle(g, clock, .1);
-  Object.assign(a, { x: 10.5 + 9, y: 10.45 }); mageDrift(g, clock.t, clock.t + 200);
+  Object.assign(a, { x: 10.5 + 9, y: 10.45, drift: false }); mageDrift(g, clock.t, clock.t + 200); // Tim 2026-12-30: a summon now takes its slot at once; drift false stands for a mage out before the field was set
   const F = M.drift.formation, slot = F.start + 0 * F.step;
   assert.ok(near(a.ox, Math.cos(slot) * F.ring, 1e-9) && near(a.oy, Math.sin(slot) * F.ring, 1e-9), `pulled into its formation slot (${a.ox}, ${a.oy})`);
   // a pause mid-dodge: no update time passes, so nothing moves; the next frames carry on
   const x = a.x; assert.equal(a.drift, true); assert.equal(a.x, x);
   frame(g, clock); assert.ok(near(a.x - her(g).x, Math.cos(slot) * F.ring) && near(a.y - her(g).y, Math.sin(slot) * F.ring), 'it takes its formation place');
-  idle(g, clock, .3); assert.equal(a.drift, false);
+  idle(g, clock, .3); assert.equal(a.drift, true); // Tim 2026-12-30: it keeps following (was: false once she landed)
   // a reload: the mages come back where they stood, nothing drifting
   mageDrift(g, clock.t, clock.t + 200); const rec = JSON.parse(JSON.stringify(savedMageMaster(g)));
-  assert.ok(restoreMageMaster(g, rec)); for (const m of g.mageMaster.mages) assert.equal(m.drift, false);
+  assert.ok(restoreMageMaster(g, rec)); for (const m of g.mageMaster.mages) if (m.on) assert.equal(m.drift, true); // Tim 2026-12-30: the saved offset (additive) resumes following (was: nothing drifting)
 });
 
 test('60 s of dodging with Drift Field: no NaN, the pools stay bounded', () => {
@@ -130,7 +128,7 @@ test('60 s of dodging with Drift Field: no NaN, the pools stay bounded', () => {
 
 test('within the radius a mage keeps its own place; far ones close up in distinct slots', () => {
   const { g, clock } = arena(); idle(g, clock, .1); const a = summonAt(g, clock, 10, 10); idle(g, clock, .1);
-  Object.assign(a, { x: 10.5 + 3, y: 10.45 + 1 }); mageDrift(g, clock.t, clock.t + 200); assert.ok(near(a.ox, 3, .2) && near(a.oy, 1, .2), 'near: its own offset');
+  Object.assign(a, { x: 10.5 + 3, y: 10.45 + 1, drift: false }); mageDrift(g, clock.t, clock.t + 200); // Tim 2026-12-30: a summon now takes its slot at once; drift false stands for a mage out before the field was set assert.ok(near(a.ox, 3, .2) && near(a.oy, 1, .2), 'near: its own offset');
   const F = M.drift.formation, slots = [0, 1, 2].map((k) => F.start + k * F.step);
   assert.ok(new Set(slots.map((t) => `${Math.cos(t).toFixed(3)},${Math.sin(t).toFixed(3)}`)).size === 3, 'three distinct slots'); assert.ok(F.ring < M.drift.radius);
 });

@@ -16,7 +16,8 @@
 //   next punch as ever); held past it, the held Cyclone Heel begins (game.ts cycloneHoldBegin) and spins until Attack is let
 //   go; the stored charge is spent as it begins (2026-11-29; before, the charge fired Ki Blast with the punch).
 // - A dodge, a knockdown or death cancels a charge in progress (the stored charge is kept); Attack must be let go before a
-//   new charge begins. Foes that hold their ground (QUANDRIX.anchored: bosses, world beasts, elites...) are never knocked but
+//   new charge begins. One exception (Tim, 2026-12-30): with Mage Master and Drift Field held and the Salvage Blade in hand
+//   (game.artDodgeHold), a dodge keeps the hold, and it counts on through the dodge. Foes that hold their ground (QUANDRIX.anchored: bosses, world beasts, elites...) are never knocked but
 //   take every blow.
 // - Bounded: shots, streams, flashes, the wind-up and the seal are fixed pools made once (game.weaponArts), reused, never
 //   grown; nothing is allocated per frame. Everything runs on frame time (dt). Runtime only, never saved: a reload drops the
@@ -646,7 +647,7 @@ export function tickWeaponArts(game, dt, now, held) {
   if (id !== K.art) { K.art = id; K.presses = 0; K.armed = false; K.full = false; cancelCharge(K); }
   for (const f of K.flashes) if (f.life > 0) f.life = Math.max(0, f.life - dt);
   const H = K.hold, F = K.fist;
-  if (!(p.hp > 0) || now < (p.stunnedUntil || 0) || now < (p.dodgeUntil || 0)) { if (H.on || F.on || K.heldFor > 0) cancelCharge(K); }
+  if (!(p.hp > 0) || now < (p.stunnedUntil || 0) || (now < (p.dodgeUntil || 0) && (F.on || typeof game.artDodgeHold !== "function" || !game.artDodgeHold()))) { if (H.on || F.on || K.heldFor > 0) cancelCharge(K); } // a dodge keeps a charge only where game.artDodgeHold says (mage-master.ts mageDriftHold: Mage Master with Drift Field, Tim 2026-12-30)
   else if (!held) {
     K.heldFor = 0; K.latch = false;
     if (F.on) { F.on = false; game.artFistTap(now, { x: F.dx, y: F.dy }, F.step); } // a tap: the punch it would always have been
