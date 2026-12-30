@@ -8,6 +8,12 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — dungeon sight v2: hidden in the black fog, shown on cleared ground
+
+**CODE:** `dungeon-framework.ts DUNGEON_FOE_SIGHT` v2 `{version 2, on}` (no `fogAlpha`/`foeFogAlpha`); `foesAlwaysShown(g)` unchanged. `labyrinths.ts creatureInSight` returns `dungeonPointDiscovered` in a standard dungeon (no line walked, no reach limit) and `creatureSightLevel` returns 0 in the black fog; `close-view.ts closeViewCreatureSight` follows it. `renderer.ts shownInDungeon` and `combat-visuals.ts`'s shot pass keep the chunk-discovery gate.
+
+**BOUNDARY:** visibility only; map fog, discovery, aggro, spawning, auto-aim and the Close View lock line unchanged; special places and deep dungeons keep `SIGHT_LINES` v2.
+
 ## Release 1531 — the Wayfarer's look at building doors; foes always shown in standard dungeons
 
 **CODE (doors):** `renderer.ts` draws the Wayfarer a second time over a shelter's front in its door row or the ground in front (`frontShelter`); `frontShelterFigure(g)` picks the main draw's figure (wayfarer, mount, rig, robot, dome, suit, gauntSuit). On foot the original `actor` call is wrapped in `setFrontShelterLook`/`clearFrontShelterLook` (body, tone, armour look, head, Skull Clamp from `frameHeadLook`); everything else goes through `drawFrontShelterFrame` (the mount with `drawMount`/`drawMountFront`, the rig's saddle, the robot's pod, the suit and head piece). `FRONT_SHELTER_LAST` brackets it for tests; it never runs during a Close View capture.
