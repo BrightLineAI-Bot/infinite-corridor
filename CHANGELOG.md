@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Release 1540: The Blood Bus: rarely, on new ground, a yellow bus marked BLOOD in blood red drives through the sections (over water with a red wake, climbing like a centipede, hopping chasms on insect wings), running down anyone in its path, raining blood and empowering the creatures it passes, whose blood gems Sela quenches into spheres.
+- Release 1540: The Blood Bus: rarely, on new ground, a yellow school bus marked BLOOD in blood red drives through the sections. It drives over water, inches over mountains like an inchworm on centipede legs, and flies chasms on insect wings. It runs down anyone in its path, rains blood and empowers the ordinary creatures it passes, and shows on the Atlas as a red haze. Its blood gems quench into spheres or, 75 of them, become the Bloodstorm: a small blood rain that follows you, nicks nearby foes, lets the Trephining Blade burn with blood, and turns your dodge and footsteps to blood.
 - Release 1539, Mage Master with Drift Field:
   - **Following:** your black mages now hold their places around you and glide with you while walking and dodging. They pop in only from more than 6 tiles away.
   - **Walls:** they hover over walls, and every shot in flight still lands.
