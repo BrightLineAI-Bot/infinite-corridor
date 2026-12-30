@@ -1690,13 +1690,14 @@ export const STD_CANOPY_BANDS = Object.freeze({ version: 1, tau: .45, min: .02,
   climb: Object.freeze({ full: 4, hint: Object.freeze([6, 9]), out: Object.freeze([11, 15]), hintAlpha: .3 }),
   top: Object.freeze({ from: Object.freeze([3, .5]), sky: .85 }) });
 export const STD_BANDS = { on: false, map: null, lo: NaN, w0: 0, w1: 0, w2: 0, t: NaN, H: 0 };
+export const STD_BANDS_SWITCH = { on: true }; // the bands' switch (as TREE_KEEL.on): a test reads the tree's art as laid with it off
 const bandStep = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / ((b - a) || 1e-6))); return k * k * (3 - 2 * k); };
 // Her height in levels as the bands read it: the canopy deck stood on, held air, a fall, a glide, the drone, a hop's held height, else the ground.
 export function stdTreeHeight(g, now) { const lv = Number(g.playerLevel?.(true)), air = now < (g.jumpUntil || 0) && Number.isFinite(g.skyAir) ? g.skyAir : -Infinity; return Math.max(Number.isFinite(lv) ? lv : 0, air); }
 // Once a frame: the band weights for this map and height (off on a map without a great tree's canopy layer, or in a capture).
 export function stdCanopyBands(g, now, still = false, capture = false) {
   const B = STD_CANOPY_BANDS, map = g?.map, decks = Array.isArray(map?.canopyDecks) ? map.canopyDecks : null;
-  if (capture || !treeViewOf(g) || !map?.canopy?.top || !decks?.length) { STD_BANDS.on = false; STD_BANDS.map = null; return STD_BANDS; }
+  if (capture || !STD_BANDS_SWITCH.on || !treeViewOf(g) || !map?.canopy?.top || !decks?.length) { STD_BANDS.on = false; STD_BANDS.map = null; return STD_BANDS; }
   if (STD_BANDS.map !== map) { let lo = Infinity; for (const d of decks) if (!d?.land && (Number(d?.tier) || 0) === 0 && Number(d?.level) < lo) lo = Number(d.level); STD_BANDS.lo = Number.isFinite(lo) ? lo : Number(map.canopy.top); }
   const H = stdTreeHeight(g, now), top = bandStep(STD_BANDS.lo - B.top.from[0], STD_BANDS.lo - B.top.from[1], H), up = bandStep(B.ground.to[0], B.ground.to[1], H), ground = (1 - up) * (1 - top), climb = Math.max(0, up - top);
   const fresh = STD_BANDS.map !== map || !STD_BANDS.on, dt = Number.isFinite(STD_BANDS.t) ? Math.max(0, Math.min(.25, (now - STD_BANDS.t) / 1000)) : 0, e = fresh || still ? 1 : 1 - Math.exp(-dt / B.tau);

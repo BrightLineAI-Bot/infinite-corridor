@@ -12,7 +12,7 @@ import { Game } from '../src/game.ts';
 import { ASCENDANCY, riteKey, riteRecord } from '../src/ascendancy.ts';
 import { validActions } from '../src/interactions.ts';
 import { migrateSave } from '../src/types.ts';
-import { render } from '../src/renderer.ts';
+import { render, STD_BANDS, STD_BANDS_SWITCH } from '../src/renderer.ts';
 import { CLOSE_VIEW_CROWN_RELIC_MODELS, CROWN_RELICS, CROWN_RELIC_KINDS, crownRelicModels, crownRelicPose, crownRelicTriangles, crownDoorFacing } from '../src/close-view-crown-relics.ts';
 import { CROWN_RELIC_DRAW, drawCrownDoor, drawVisceraReliquary, drawCrownRest } from '../src/crown-relics-render.ts';
 import { modelSupported, modelTriangleCount, writeCloseViewModel, MODEL_MAX_VERTICES, MODEL_FLOATS, LIT_ALPHA } from '../src/close-view-models.ts';
@@ -207,8 +207,13 @@ test('standard view: a richer sprite for each, drawn at the crown\'s height; sti
     const r0 = pick(m0), ground = m0.tiles.find((t: any) => t.y === r0.y && !t.canopy && !t.elev && !t.blocked && Math.abs(t.x - r0.x) >= 3 && Math.abs(t.x - r0.x) <= 7);
     assert.ok(ground, `${key}: a ground tile on the relic's row`);
     const g = site(key, [ground.x, ground.y], false), m = g.map, relic = pick(m); frames(g, 2); m.objects.push({ ...relic, id: 'copy', x: ground.x });
-    const c = recorder(); g.presentation.reduceMotion = true; render(c, g, 390, 844, 3000);
-    const colour = key === 'sky' ? D.sky.bronze : D.reliquary.hi, hits = c.calls.filter((q: any) => q.op === 'rect' && q.fill === colour).sort((a: any, b: any) => a.x - b.x);
+    // TREE_STANDARD (STD_CANOPY_BANDS): from the ground the crown and what stands on it are not drawn, only the copy on the ground beside her
+    const colour = key === 'sky' ? D.sky.bronze : D.reliquary.hi, drawnFill = (calls: any[]) => calls.filter((q: any) => q.op === 'rect' && q.fill === colour).sort((a: any, b: any) => a.x - b.x);
+    g.presentation.reduceMotion = true; const banded = recorder(); render(banded, g, 390, 844, 3000); const bandsOn = STD_BANDS.on, seen = drawnFill(banded.calls);
+    STD_BANDS_SWITCH.on = false; const c = recorder(); try { render(c, g, 390, 844, 3000); } finally { STD_BANDS_SWITCH.on = true; } // the art as laid (bands off)
+    const hits = drawnFill(c.calls);
+    assert.ok(bandsOn && seen.length >= 1 && seen.length < hits.length, `${key}: from the ground only the copy beside her is drawn (${seen.length} of ${hits.length})`);
+    // laid as it is drawn, with the bands off: lifted to the crown
     assert.ok(hits.length >= 2, `${key}: both drawn (${hits.length})`);
     const onCrown = (relic.x < ground.x ? hits[0] : hits.at(-1)), onGround = (relic.x < ground.x ? hits.at(-1) : hits[0]), tile = key === 'sky' ? onCrown.w / (.17 * 1.2) : onCrown.w / .04;
     const lift = (onGround.y - onCrown.y) / tile; assert.ok(lift > 3, `${key}: drawn ${lift.toFixed(1)} tiles up, at the crown`); }

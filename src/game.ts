@@ -4207,10 +4207,11 @@ export const TREE_KEEL = { on: true, lean: .6, pull: 5, max: .8 };
 // no climb got past the first ledge, and pressing it a wandering thumb fell off the wood on the way. In the standard view only (Close
 // View turns the stick with its own camera), on the open world's great trees (a Grove Ascent is climbed in Close View, and its edges are
 // its puzzle), on the tree's wood or on the ground within `reach` tiles of where the climb begins, the stick is read as the screen shows
-// it: of the steps she can take from where she stands (wood or a canopy deck within a level, the climb's first ledge from the ground),
-// the one drawn nearest the stick's direction, within `cos` of it, is walked to, at the stick's own strength. Pushed nowhere near any
-// step (a jump off, a walk away), or straight (in the world, within `trust`) at wood or a deck beside her (a step, or a drop onto the
-// branch below), the stick is left alone. Held into the climb's first ledge for `entryMs` from the ground, she hops up onto it (the ledge
+// it: on the wood, of the steps she can take (wood or a canopy deck within a level), the one the stick points nearest, as the screen
+// draws it or as the world has it (a walker heading for a point), within `cos`, is walked to, at the stick's own strength. Pushed
+// nowhere near any step (a jump off, a walk away), or straight (in the world, within `trust`) at wood or a deck beside her (a step, or a
+// drop onto the branch below), the stick is left alone; on the ground it is never turned (a walk past the tree's foot goes where it is
+// pushed). Held into the climb's first ledge (within `reach`, within `cos`) for `entryMs` from the ground, she hops up onto it (the ledge
 // needs a jump; never with the robot or the drone up, whose Jump is theirs). Part of the keel's help (off with TREE_KEEL.on). Runtime
 // only: no save field, nothing generated changes.
 export const TREE_STEER = Object.freeze({ on: true, cos: .5, trust: .92, dead: .2, reach: 1.75, entryMs: 160, still: .004 });
@@ -5925,8 +5926,8 @@ export class Game {
     const R = treeClimbRoute(this.map); if (!R || !R.route.length) return null;
     const p = this.player, map = this.map, w = mapWidth(map, this.area), T = map.tiles, h = Math.floor(T.length / w), fx = p.x + .5, fy = p.y + .75, tx = Math.floor(fx), ty = Math.floor(fy), u = T[ty * w + tx]; if (!u) return null;
     const wood = u.canopy === true && !u.blocked && u.kind !== "canopyTrunk", e = Number(u.elev) || 0, ux = x / m, uy = y / m;
-    const S = this._steerPick ||= { bc: 0, bx: 0, by: 0, ledge: false, tx: 0, here: 0, ux: 0, uy: 0, fx: 0, fy: 0 }; // the best step so far (one reused record)
-    S.bc = K.cos; S.bx = S.by = 0; S.ledge = false; S.tx = tx; S.here = ty + .5 - e * (wood ? LIFT_PER_LEVEL * CANOPY_LIFT : LIFT_PER_LEVEL); S.ux = ux; S.uy = uy; S.fx = fx; S.fy = fy; // here: her tile's drawn centre: a step is read from it to the next tile's, as the screen draws the two
+    const S = this._steerPick ||= { bc: 0, bx: 0, by: 0, ledge: false, tx: 0, ty: 0, here: 0, ux: 0, uy: 0, fx: 0, fy: 0 }; // the best step so far (one reused record)
+    S.bc = K.cos; S.bx = S.by = 0; S.ledge = false; S.tx = tx; S.ty = ty + .5; S.here = ty + .5 - e * (wood ? LIFT_PER_LEVEL * CANOPY_LIFT : LIFT_PER_LEVEL); S.ux = ux; S.uy = uy; S.fx = fx; S.fy = fy; // here: her tile's drawn centre: a step is read from it to the next tile's, as the screen draws the two
     if (wood) for (let k = 0; k < 4; k++) { const dx = k === 0 ? 1 : k === 1 ? -1 : 0, dy = k === 2 ? 1 : k === 3 ? -1 : 0, X = tx + dx, Y = ty + dy; if (X < 0 || Y < 0 || X >= w || Y >= h || dx * ux + dy * uy < K.trust) continue; // pushed (in the world) straight at wood or a deck beside her, a step or a drop onto it: hers to take, as she aims it
       const t = T[Y * w + X], q = roofDeckAt(map, X + .5, Y + .5, e + 1); if ((t && !t.blocked && t.canopy && t.kind !== "canopyTrunk" && (Number(t.elev) || 0) <= e + 1) || (q?.canopy && q.level <= e + 1)) { this._entryHold = 0; return null; } }
     if (wood) for (let k = 0; k < 4; k++) { const X = tx + (k === 0 ? 1 : k === 1 ? -1 : 0), Y = ty + (k === 2 ? 1 : k === 3 ? -1 : 0); if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const t = T[Y * w + X];
@@ -5935,11 +5936,14 @@ export class Game {
     else if (!(e > 0) || !u.canopy) for (let n = 0; n < R.entries.length; n++) { const i = R.entries[n], X = i % w, Y = Math.floor(i / w); if (Math.hypot(X + .5 - fx, Y + .5 - fy) > K.reach) continue; const t = T[i], L = Number(t.elev) || 0; this.steerTake(S, X, Y, L, L - e >= 1 && !t.slope && !(Number(p.stepUp) >= L - e)); }
     if (S.bc <= K.cos) { this._entryHold = 0; return null; }
     const bx = S.bx, by = S.by, n = Math.hypot(bx, by) || 1, out = this._treeSteer ||= { x: 0, y: 0 }; out.x = bx / n * m; out.y = by / n * m;
-    if (S.ledge && !wood) { const moved = ((p.x - (this._steerAt?.x ?? NaN)) * bx + (p.y - (this._steerAt?.y ?? NaN)) * by) / n; /* her way into the ledge since the last frame */ this._entryHold = moved < K.still || !Number.isFinite(moved) ? (this._entryHold || 0) + dt * 1000 : 0; if (this._entryHold >= K.entryMs && !this.mechUp() && !this.droneUp()) { this.treeEntryPress = true; this._entryHold = 0; } } else this._entryHold = 0;
+    if (!wood) { // on the ground the stick is never turned (a walk past the tree's foot goes where it is pushed); held into the first ledge, she hops up
+      if (S.ledge) { const moved = ((p.x - (this._steerAt?.x ?? NaN)) * bx + (p.y - (this._steerAt?.y ?? NaN)) * by) / n; this._entryHold = moved < K.still || !Number.isFinite(moved) ? (this._entryHold || 0) + dt * 1000 : 0; if (this._entryHold >= K.entryMs && !this.mechUp() && !this.droneUp()) { this.treeEntryPress = true; this._entryHold = 0; } } else this._entryHold = 0;
+      const at0 = this._steerAt ||= { x: 0, y: 0 }; at0.x = p.x; at0.y = p.y; return null; }
+    this._entryHold = 0;
     const at = this._steerAt ||= { x: 0, y: 0 }; at.x = p.x; at.y = p.y; return out;
   }
   // TREE_STEER: tile (X, Y) at `level` as a step, kept in S when it is drawn nearer the stick's direction than the best so far.
-  steerTake(S, X, Y, level, needsJump) { const sx = X - S.tx, sy = Y + .5 - level * LIFT_PER_LEVEL * CANOPY_LIFT - S.here, n = Math.hypot(sx, sy); if (n < 1e-3) return; const c = (sx * S.ux + sy * S.uy) / n; if (c > S.bc) { S.bc = c; S.bx = X + .5 - S.fx; S.by = Y + .5 - S.fy; S.ledge = needsJump; } }
+  steerTake(S, X, Y, level, needsJump) { const sx = X - S.tx, sy = Y + .5 - level * LIFT_PER_LEVEL * CANOPY_LIFT - S.here, n = Math.hypot(sx, sy), wx = X - S.tx, wy = Y + .5 - S.ty, wn = Math.hypot(wx, wy); if (n < 1e-3) return; const c = Math.max((sx * S.ux + sy * S.uy) / n, wn > 1e-3 ? (wx * S.ux + wy * S.uy) / wn : -1); /* aimed at it as the screen draws it, or as the world has it, tile to tile (a walker heading for a point there): either way the step meant */ if (c > S.bc) { S.bc = c; S.bx = X + .5 - S.fx; S.by = Y + .5 - S.fy; S.ledge = needsJump; } }
   planGroundedPlayerMove(dx, dy, width, now, carrier = null) {
     const contacts = actorContactContext(this, this.player, dx, dy); if (!contacts) return null;
     const probe = contacts.probe, p = this.player, from = tileUnder(this.map, width, p.x, p.y), jumping = now < (this.jumpUntil || 0);
