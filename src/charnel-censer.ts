@@ -25,6 +25,7 @@ import { remainsSowMark, remainsBurstAll, remainsCrackAll, remainsLances, remain
 import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.ts';
 import { unharmablePerson } from './townsfolk.ts';
 import { swingIndicator } from './melee-swing.ts';
+import { tickCenserRig, censerEnd, typedRecord } from './charnel-censer-rig.ts'; // presentation: the chain and the motion both views draw
 
 const f = Object.freeze;
 export const CHARNEL_CENSER = f({
@@ -53,11 +54,13 @@ export const CHARNEL_CENSER = f({
   // REQUIEM (opened by the full charge, phase 2): `seconds` s; her corpse damage × `corpse`; Drops sow with no gap (still at most
   // remains.ts REMAINS.pools.marks marks). Saved additively in playerRuntime.charnelCenser (`requiem`), as Extinction's mode is.
   requiem: f({ seconds: 10, corpse: 1.1, gapless: true }),
-  smoke: f({ every: .045, idleEvery: .4, life: .9, rise: .55, drift: .25, size: f({ min: .12, max: .3 }) }),
+  // the smoke (presentation): a puff every `every` s while it swings (`idleEvery` at rest) from the thurible's real place on its chain,
+  // so the trail follows the arc; each rises, swells, curls (`curl` rad/s about its own drift) and fades. Reduced motion: `still`.
+  smoke: f({ every: .04, idleEvery: .32, life: 1.1, rise: .5, drift: .35, curl: 2.4, swell: .16, still: f({ every: .12, idleEvery: .6 }), size: f({ min: .12, max: .28 }) }),
   chain: f({ length: 1.05, ball: .2 }), // presentation: the chain from her hand and the thurible's radius (tiles), both views
   look: f({ brass: '#b8893a', brassLit: '#f0cf7a', bone: '#e9dfc6', boneShade: '#a8987a', chain: '#7c6a4a', ember: '#ffb34a', smoke: 'rgba(196,186,160,1)', smokeGold: 'rgba(214,182,110,1)', haze: 'rgba(205,190,150,1)', hazeGold: 'rgba(222,186,96,1)' }),
   messages: f({ mark: 'A Grave Mark is sown.', fizzle: 'Charnel Burst: no corpse in reach.', cooldown: 'Not ready yet.', small: 'Charnel Burst!', medium: 'Ossein Lances!', full: 'Requiem Slam!', requiem: 'Requiem: the dead answer you.' }),
-  pools: f({ incense: 24, puffs: 12, flashes: 6 }),
+  pools: f({ incense: 24, puffs: 16, flashes: 10 }),
 });
 const C = CHARNEL_CENSER;
 export const censerKit = (save) => isCharnelCenser(save?.equipment?.primary);
@@ -65,7 +68,7 @@ export const censerInHand = (save) => censerKit(save) && save?.activeWeaponSlot 
 
 // ---------------------------------------------------------------- state (fixed pools)
 const newIncense = () => ({ on: false, id: '', foe: null, stacks: 0, left: 0 });
-const newPuff = () => ({ life: 0, max: 1, x: 0, y: 0, z: 0, r: .2, gold: 0 });
+const newPuff = () => { const q = { life: .5, max: 1.5, x: .5, y: .5, z: .5, r: .2, gold: 0, vx: .5, vy: .5, spin: .5 }; q.life = 0; return q; }; // made with fractions, so its fields hold doubles in place (no box a write)
 const newFlash = () => ({ life: 0, max: 1, kind: '', x: 0, y: 0, r: 0, a: 0 });
 export function censerState(game) {
   return (game.censer ||= {
@@ -102,6 +105,7 @@ export function addIncense(game, e, n = 1) {
 export function censerHit(game, e, now, committed = null) {
   const K = censerState(game); void now; K.stats.hits++;
   if (!e.dead) addIncense(game, e, 1);
+  flashAt(K, 'hit', e.x + .5, e.y + .45, .3, .18, (K.clock * 2.7) % 6.283); // presentation: the impact's star
   if (committed && Number(committed.primaryStep) === C.drop.step && !committed.sown) { committed.sown = 1; sowDrop(game, K, e.x + .5, e.y + .45); }
 }
 // The Drop's active window ended (game.ts tickMeleeSwing): one that struck nothing sows its mark at the tip.
@@ -128,14 +132,20 @@ export function tickCenser(game, dt, now, held = false) {
   tickSpin(game, K, dt, now, held);
   for (const q of K.incense) { if (!q.on) continue; if (!q.foe && q.id) q.foe = findFoe(game, q.id); q.left -= dt; if (q.left <= 0 || (q.foe && !hittable(q.foe))) { q.on = false; q.foe = null; q.id = ''; q.stacks = 0; } }
   // smoke: the thurible trails a puff every `every` s while it swings (`idleEvery` at rest), from a fixed pool (presentation)
-  for (const q of K.puffs) if (q.life > 0) { q.life = Math.max(0, q.life - dt); q.z += C.smoke.rise * dt; q.r += dt * .12; }
+  const Sm = C.smoke, still = !!(game.presentation?.reduceMotion || game.presentation?.safeMode);
+  for (const q of K.puffs) if (q.life > 0) { q.life = Math.max(0, q.life - dt); q.z += Sm.rise * dt; q.r += dt * Sm.swell; if (!still) { const c = Math.cos(q.spin * dt), s2 = Math.sin(q.spin * dt), vx = q.vx * c - q.vy * s2; q.vy = q.vx * s2 + q.vy * c; q.vx = vx; } q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 1 - dt * 1.5; q.vy *= 1 - dt * 1.5; }
   if (!censerInHand(game.save) || !game.player) return;
-  const swinging = K.spin.on || game.pendingMeleeContact?.v === 3 && game.pendingMeleeContact.weapon === C.weapon, at = thuribleAt(game, now, THURIBLE, swinging ? swingIndicator(game, now, SI) : null);
-  K.puffAt -= dt; if (K.puffAt <= 0) { K.puffAt = swinging ? C.smoke.every : C.smoke.idleEvery; puff(K, at.x, at.y, at.z, swinging); }
+  tickCenserRig(game, dt, now); const end = censerEnd(game, END);
+  const swinging = K.spin.on || !!game.weaponArts?.hold?.on || game.pendingMeleeContact?.v === 3 && game.pendingMeleeContact.weapon === C.weapon, at = end || thuribleAt(game, now, THURIBLE, swinging ? swingIndicator(game, now, SI) : null);
+  const ex = Number.isFinite(K.lpx) ? (at.x - K.lpx) / Math.max(dt, 1e-3) : 0, ey = Number.isFinite(K.lpy) ? (at.y - K.lpy) / Math.max(dt, 1e-3) : 0; K.lpx = at.x; K.lpy = at.y;
+  K.puffAt -= dt; if (K.puffAt <= 0) { K.puffAt = swinging ? (still ? Sm.still.every : Sm.every) : (still ? Sm.still.idleEvery : Sm.idleEvery); puff(K, at.x, at.y, at.z, swinging, still ? 0 : -ex * .08, still ? 0 : -ey * .08); }
 }
-function puff(K, x, y, z, gold) {
+const END = typedRecord(['x', 'y', 'z', 'dx', 'dy', 'dz']);
+function puff(K, x, y, z, gold, vx = 0, vy = 0) {
   let s = K.puffs[0]; for (const q of K.puffs) { if (!(q.life > 0)) { s = q; break; } if (q.life < s.life) s = q; }
-  const Sm = C.smoke; s.life = Sm.life; s.max = Sm.life; s.x = x; s.y = y; s.z = z; s.r = Sm.size.min + (Sm.size.max - Sm.size.min) * ((K.clock * 7.3) % 1); s.gold = gold ? 1 : 0;
+  const Sm = C.smoke, u = (K.clock * 7.3) % 1, m = Math.hypot(vx, vy), cap = m > Sm.drift ? Sm.drift / m : 1;
+  s.life = Sm.life; s.max = Sm.life; s.x = x; s.y = y; s.z = z; s.r = Sm.size.min + (Sm.size.max - Sm.size.min) * u; s.gold = gold ? 1 : 0;
+  s.vx = vx * cap + (u - .5) * .1; s.vy = vy * cap + ((K.clock * 3.1) % 1 - .5) * .1; s.spin = (u < .5 ? -1 : 1) * Sm.curl; // it drifts back along the arc, curling
 }
 const findFoe = (game, id) => { const E = game.enemies || []; for (let i = 0; i < E.length; i++) if (String(E[i].id) === id) return E[i]; return null; };
 // Where the thurible hangs now (rules' coordinates: x, y the tile plane, z its height), written into `out`: at rest, swaying below
@@ -195,7 +205,6 @@ function spinTick(game, K, now, cx, cy) {
   const S = K.spin, Sp = C.spin, base = Number(typeof game.remainsHitBase === 'function' ? game.remainsHitBase(now) : 0) || 0; S.ticks++; K.stats.spinTicks++;
   const aim = game.save?.lastAim, ax = Number(aim?.x) || 0, ay = Number(aim?.y) || 1, am = Math.hypot(ax, ay) || 1, half = Sp.cone.degrees / 2 * Math.PI / 180, cosH = Math.cos(half);
   const share = S.walking ? Sp.cone.share : Sp.share, E = game.enemies || [], len = E.length;
-  flashAt(K, S.walking ? 'cone' : 'ring', cx, cy, S.reach, .22, Math.atan2(ay, ax));
   for (let i = 0; i < len && i < E.length; i++) { const e = E[i]; if (!hittable(e)) continue; const dx = e.x + .5 - cx, dy = e.y + .45 - cy, d = Math.hypot(dx, dy), pad = Math.max(0, (Number(e.bodyRadius) || .38) - .38);
     if (d > S.reach + pad) continue; if (S.walking && d > .3 && (dx * ax + dy * ay) / (d * am) < cosH) continue;
     if (base > 0) blow(game, e, base * share, now, Sp.stun, cx, cy); if (!e.dead) addIncense(game, e, Sp.stacks); }
@@ -251,5 +260,5 @@ function castSlam(game, K, now, perfect) {
   for (let i = 0; i < L.husks; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / L.husks; remainsRise(game, x + Math.cos(a) * L.ring, y + Math.sin(a) * L.ring, L.rise, 'husk', now); }
   remainsBurstCrackAll(game, x, y, L.reach, L.heaps, now);
   openRequiem(game); K.cd.full = L.cooldown; K.stats.full++; if (perfect) K.stats.perfects++;
-  flashAt(K, 'slam', x, y, L.radius, .7); game.message = perfect ? perfectMessage(C.messages.full) : `${C.messages.full} ${C.messages.requiem}`; game.censerVisual?.('slam', now); return true;
+  flashAt(K, 'slam', x, y, L.radius, .7); game.message = perfect ? `${perfectMessage(L.name)} ${C.messages.requiem}` : `${C.messages.full} ${C.messages.requiem}`; game.censerVisual?.('slam', now); return true;
 }

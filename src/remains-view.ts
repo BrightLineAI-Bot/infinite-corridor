@@ -37,6 +37,7 @@ export function drawHeapShape(ctx, x, y, size, kind, weight, alpha, seed, pulse 
   const husk = kind === KIND.husk, bomb = kind === KIND.bomb, col = husk ? L.husk : L.bone, shade = husk ? L.huskShade : L.boneShade, r = size / 2;
   ctx.globalAlpha = alpha * .5; ctx.fillStyle = '#1e1a14'; ctx.beginPath(); ctx.ellipse(x, y + r * .15, r * 1.15, r * 1.15 * V.squash, 0, 0, TAU); ctx.fill(); // the stain
   if (bomb) { ctx.globalAlpha = alpha * .35 * pulse; ctx.fillStyle = L.gold; ctx.beginPath(); ctx.ellipse(x, y, r * 1.35, r * 1.35 * V.squash, 0, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = alpha * .7; ctx.fillStyle = L.ash; for (let i = 0; i < (lo ? 4 : 9); i++) { const a = seed * 3 + i * 2.399, d = r * (.35 + .75 * ((i * 53 + 7) % 10) / 10); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * V.squash + r * .1, Math.max(1, size * (.025 + .02 * (i % 3))), 0, TAU); ctx.fill(); } // ash scattered round the pile
   ctx.globalAlpha = alpha; ctx.lineCap = 'round';
   const n = husk ? 2 : bomb ? 6 : 4, w = Math.max(1.6, size * (husk ? .07 : .085));
   for (let i = 0; i < n; i++) { const a = seed + i * 2.399, d = r * (.25 + .45 * ((i * 37 + 11) % 10) / 10); bone(ctx, x + Math.cos(a) * d * .7, y + Math.sin(a) * d * .45, a * 1.7, size * (husk ? .55 : .62), w, col, shade); }
@@ -59,6 +60,7 @@ export function drawRemainsGround(ctx, game, s, now = 0) {
     for (const q of K.flashes) { if (!(q.life > 0)) continue; const u = 1 - q.life / q.max, x = q.x * s, y = (q.y + V.feet) * s, r = q.r * s, k = still ? .8 : u;
       if (q.kind === 'burst' || q.kind === 'bomb') { const big = q.kind === 'bomb';
         ctx.globalAlpha = .45 * (1 - u); ctx.fillStyle = L.ash; ctx.beginPath(); ctx.ellipse(x, y, r * .8, r * .8 * V.squash, 0, 0, TAU); ctx.fill();
+        if (!lo) { ctx.fillStyle = '#7a7266'; for (let i = 0; i < (big ? 8 : 5); i++) { const a = i * 2.399 + q.x * 3, d = r * (.3 + .6 * k); ctx.globalAlpha = .4 * (1 - u); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * V.squash, s * (.12 + .1 * k) * (big ? 1.3 : 1), 0, TAU); ctx.fill(); } } // the ash cloud rolling out
         ctx.globalAlpha = .95 * (1 - u); ctx.strokeStyle = big ? L.goldLit : L.burst; ctx.lineWidth = Math.max(2, s * (big ? .16 : .1) * (1 - u * .6)); ctx.beginPath(); ctx.ellipse(x, y, r * (.3 + .7 * k), r * (.3 + .7 * k) * V.squash, 0, 0, TAU); ctx.stroke();
         if (!lo) { ctx.globalAlpha = .5 * (1 - u); ctx.strokeStyle = L.burstDeep; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.ellipse(x, y, r * (.15 + .55 * k), r * (.15 + .55 * k) * V.squash, 0, 0, TAU); ctx.stroke(); } n++; }
       else if (q.kind === 'rise' || q.kind === 'merge') { ctx.globalAlpha = .7 * (1 - u); ctx.strokeStyle = q.kind === 'merge' ? L.gold : L.boneShade; ctx.lineWidth = Math.max(1.5, s * .06); ctx.beginPath(); ctx.ellipse(x, y, r * (.5 + .6 * k), r * (.5 + .6 * k) * V.squash, 0, 0, TAU); ctx.stroke(); n++; }
@@ -70,10 +72,15 @@ export function drawRemainsGround(ctx, game, s, now = 0) {
       ctx.lineWidth = Math.max(1.2, s * .035); for (let i = 0; i < 8; i++) { const a = spin + m.seed + i * TAU / 8, cx = x + Math.cos(a) * r * .8, cy = y + Math.sin(a) * r * .8 * V.squash, h = s * .07;
         ctx.beginPath(); ctx.moveTo(cx, cy - h); ctx.lineTo(cx, cy + h * .6); if (i % 2) { ctx.moveTo(cx - h * .5, cy - h * .3); ctx.lineTo(cx + h * .5, cy - h * .3); } else { ctx.moveTo(cx - h * .45, cy + h * .2); ctx.lineTo(cx + h * .45, cy - h * .5); } ctx.stroke(); }
       ctx.strokeStyle = L.goldLit; ctx.lineWidth = Math.max(1.5, s * .045); const h = r * .32; ctx.beginPath(); ctx.moveTo(x, y - h * V.squash * 1.3); ctx.lineTo(x, y + h * V.squash); ctx.moveTo(x - h * .6, y - h * V.squash * .4); ctx.lineTo(x + h * .6, y - h * V.squash * .4); ctx.stroke(); // the sigil: a grave cross
+      if (u > .45) { const k = (u - .45) / .55, rise = s * .32 * k; // the corpse: two bony hands clawing up out of the sigil
+        for (const sd of [-1, 1]) { const hx = x + sd * s * .13, hy = y + s * .02, sway = still ? 0 : Math.sin(t * 9 + m.seed + sd) * s * .03, wx = hx + sway, wy = hy - rise;
+          ctx.globalAlpha = .95; ctx.strokeStyle = L.boneShade; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(wx, wy); ctx.stroke();
+          ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(1.2, s * .03); for (let f = 0; f < 4; f++) { const a = -Math.PI / 2 + sd * .2 + (f - 1.5) * .35; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * s * .08, wy + Math.sin(a) * s * .08); ctx.lineTo(wx + Math.cos(a + sd * .7) * s * .12, wy + Math.sin(a + sd * .7) * s * .1 + s * .02); ctx.stroke(); } }
+        ctx.globalAlpha = .5 * k; ctx.fillStyle = L.ash; ctx.beginPath(); ctx.ellipse(x, y + s * .03, s * .3 * k, s * .12 * k, 0, 0, TAU); ctx.fill(); } // the earth heaving
     }
     // the heaps
     for (const h of K.heaps) { if (!h.on) continue; n++; const fade = clamp((R.heap.life - h.age) / R.heap.fade), size = s * (h.kind === KIND.bomb ? V.heap.bomb + V.heap.perWeight * h.weight : h.kind === KIND.husk ? V.heap.husk : V.heap.full) * 2;
-      const pulse = still ? 1 : .6 + .4 * Math.sin(t * 5 + h.seed); drawHeapShape(ctx, h.x * s, (h.y + V.feet) * s, size, h.kind, h.weight, fade, h.seed, pulse, lo); }
+      const pulse = still ? 1 : .6 + .4 * Math.sin(t * (4 + h.weight) + h.seed), grow = h.kind === KIND.bomb ? 1 + .04 * h.weight * pulse : 1; drawHeapShape(ctx, h.x * s, (h.y + V.feet) * s, size * grow, h.kind, h.weight, fade, h.seed, pulse, lo); } // a Grave Bomb swells and beats faster as it grows
   } finally { ctx.restore(); }
   return n;
 }

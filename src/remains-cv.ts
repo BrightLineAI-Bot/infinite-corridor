@@ -11,8 +11,8 @@ const f = Object.freeze;
 const hexRgb = (h) => { const n = parseInt(String(h).slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 export const REMAINS_CV = f({
   closeViewDy: .37, // actors stand at y + .82 in Close View, the rules' centre is y + .45 (as rampart-staff-cv.ts)
-  slots: 48, reduced: 28,
-  budget: f({ full: 1100, balanced: 760, low: 420 }),
+  slots: 80, reduced: 44,
+  budget: f({ full: 1500, balanced: 1000, low: 420 }), // the low tier keeps the chain and thurible (planned first) and what fits after
 });
 
 // ---------------------------------------------------------------- mesh helpers (9 floats a vertex: position, normal, rgb)
@@ -35,11 +35,23 @@ function knotForm(bone, shade) { const o = []; for (let i = 0; i < 3; i++) { con
     for (let k = 0; k < b.length; k += 9) { const x = b[k], y = b[k + 1], nx = b[k + 3], ny = b[k + 4]; b[k] = x * c - y * s; b[k + 1] = x * s + y * c; b[k + 3] = nx * c - ny * s; b[k + 4] = nx * s + ny * c; } o.push(...b);
     gem(o, Math.cos(a) * .21, Math.sin(a) * .21, 0, .05, .04, bone); gem(o, -Math.cos(a) * .21, -Math.sin(a) * .21, 0, .05, .04, bone); }
   gem(o, .02, 0, .07, .1, .09, bone); return o; } // 3 × (8 + 16) + 8 = 80
+// A heap in Close View (over its floor decal): three bones crossed in a low pile and a skull, cranium and jaw (40).
+function heapForm(bone, shade, skull = true) { const o = []; const B = [[-.16, .12, 0, .7], [-.14, .14, .03, -.5], [-.12, .1, .06, 2.3]];
+  for (const [x0, x1, z, a] of B) { const b = []; rod(b, x0, x1, .022, 4, shade, 0, z + .025); const c = Math.cos(a), s = Math.sin(a); for (let k = 0; k < b.length; k += 9) { const x = b[k], y = b[k + 1], nx = b[k + 3], ny = b[k + 4]; b[k] = x * c - y * s; b[k + 1] = x * s + y * c; b[k + 3] = nx * c - ny * s; b[k + 4] = nx * s + ny * c; } o.push(...b); }
+  if (skull) { gem(o, .03, -.02, .1, .075, .07, bone); gem(o, .07, -.02, .045, .045, .03, shade); } return o; }
+// A husk: a spine and a cage of three ribs (20).
+function huskForm(bone, shade) { const o = []; rod(o, -.15, .15, .018, 4, shade, 0, .03); for (let i = 0; i < 3; i++) { const x = -.08 + i * .08; for (const sd of [-1, 1]) { tri(o, [x, 0, .03], [x + .02, sd * .1, .07], [x - .02, sd * .12, .02], bone); tri(o, [x, 0, .03], [x - .02, sd * .12, .02], [x + .02, sd * .1, .07], bone); } } return o; }
+// A skeletal hand clawing up (+z), palm and four bent fingers (32).
+function handForm(bone, shade) { const o = []; gem(o, 0, 0, .05, .045, .05, shade);
+  for (let i = 0; i < 4; i++) { const y = -.045 + i * .03, P = [[0, y, .09], [.02, y, .16], [.05, y * 1.1, .2]]; for (let k = 0; k < 2; k++) { const a = P[k], b = P[k + 1]; tri(o, [a[0] - .008, a[1], a[2]], [b[0] - .006, b[1], b[2]], [b[0] + .006, b[1] + .008, b[2]], bone); tri(o, [b[0] + .006, b[1] + .008, b[2]], [a[0] + .008, a[1] + .008, a[2]], [a[0] - .008, a[1], a[2]], bone); tri(o, [a[0] - .008, a[1], a[2]], [b[0] + .006, b[1] + .008, b[2]], [b[0] - .006, b[1], b[2]], shade); } } return o; }
+// A lance's trail: a tapered ribbon behind it (+x forward), both faces, lit (4).
+function trailForm(col) { const o = []; twoSided(o, [0, -.03, 0], [0, .03, 0], [-1, .005, 0], [-1, -.005, 0], col); return o; }
 function shardForm(col) { const o = []; tri(o, [0, -.03, 0], [0, .03, 0], [.12, 0, .02], col); tri(o, [0, .03, 0], [0, -.03, 0], [.12, 0, .02], col); return o; } // 2
 let MODELS = null, GLOWS = null;
 function bake() {
   const L = R.look, bone = hexRgb(L.bone), shade = hexRgb(L.boneShade), gold = hexRgb(L.gold), lit = hexRgb(L.goldLit), husk = hexRgb(L.husk);
   const FORMS = { lance: [lanceForm(bone, shade), 1], knot: [knotForm(bone, shade), 0], husk: [knotForm(husk, shade), 0], bombKnot: [knotForm(bone, gold), 1], cord: [ringForm(lit, .8), 1],
+    heap: [heapForm(bone, shade), 0], husk3: [huskForm(husk, shade), 0], hand: [handForm(bone, shade), 0], trail: [trailForm(lit), 1], ash: [(() => { const o = []; gem(o, 0, 0, 0, .1, .07, hexRgb(L.ash)); return o; })(), 0],
     shard: [shardForm(bone), 1], ring: [ringForm(lit, .86), 1], ringBone: [ringForm(shade, .84), 0], ember: [(() => { const o = []; gem(o, 0, 0, 0, .05, .06, lit); return o; })(), 1] };
   MODELS = f(Object.fromEntries(Object.entries(FORMS).map(([k, v]) => [k, Float32Array.from(v[0])]))); GLOWS = f(Object.fromEntries(Object.entries(FORMS).map(([k, v]) => [k, v[1]])));
 }
@@ -60,22 +72,34 @@ export function remainsCvPut(kind, x, y, z, yaw, scale, sx, sz, alpha, pitch = 0
   const S = REMAINS_EFFECT_SLOTS[PLAN.n++]; S.kind = kind; S.x = x; S.y = y; S.z = z; S.yaw = yaw; S.pitch = pitch; S.scale = scale; S.sx = sx; S.sz = sz; S.alpha = alpha; PLAN.tri += t; return true;
 }
 export const remainsCvCount = () => PLAN.n;
-// Starts the frame's plan and fills it with the remains (rules' coordinates: x, y the tile plane, z up from the floor); returns how many.
-export function remainsEffectPlan(game, reduce = false, tier = 'balanced', nowMs = NaN) {
-  bakeExtra(); PLAN.n = 0; PLAN.tri = 0; PLAN.max = reduce ? REMAINS_CV.reduced : REMAINS_CV.slots; PLAN.budget = remainsEffectBudget(tier);
-  const K = game?.remains; if (!K) return 0; const now = Number.isFinite(nowMs) ? nowMs : Number(game.lastUpdateNow) || 0, t = now / 1000;
+// Starts the frame's plan (what is put first is never dropped for what comes after).
+export function remainsCvBegin(reduce = false, tier = 'balanced') { bakeExtra(); PLAN.n = 0; PLAN.tri = 0; PLAN.max = reduce ? REMAINS_CV.reduced : REMAINS_CV.slots; PLAN.budget = remainsEffectBudget(tier); }
+// Fills the frame's plan with the remains (rules' coordinates: x, y the tile plane, z up from the floor), after a fresh start unless
+// `begin` is false (charnel-censer-cv.ts plans the chain first); returns how many slots the plan holds.
+export function remainsEffectPlan(game, reduce = false, tier = 'balanced', nowMs = NaN, begin = true) {
+  if (begin) remainsCvBegin(reduce, tier);
+  const K = game?.remains; if (!K) return PLAN.n; const now = Number.isFinite(nowMs) ? nowMs : Number(game.lastUpdateNow) || 0, t = now / 1000;
   for (const q of K.kicked) { if (!q.on) continue; const bomb = q.kind === KIND.bomb, sz = bomb ? 1.1 + .12 * q.weight : 1, spin = reduce ? 0 : q.spin;
     remainsCvPut(bomb ? 'bombKnot' : q.kind === KIND.husk ? 'husk' : 'knot', q.x, q.y, .3, spin, sz, sz, sz, 1, reduce ? 0 : q.spin * .7);
     if (bomb) remainsCvPut('cord', q.x, q.y, .3, 0, .36 * sz, .36 * sz, 1, .85); }
-  for (const L of K.lances) { if (!L.on) continue; remainsCvPut('lance', L.x, L.y, .35 + L.z, Math.atan2(L.dy, L.dx), 1.4, 1.4, 1.4, 1, L.z > .05 ? -.25 : 0); }
+  for (const L of K.lances) { if (!L.on) continue; const a = Math.atan2(L.dy, L.dx), tilt = L.z > .05 ? -.25 : 0; remainsCvPut('lance', L.x, L.y, .35 + L.z, a, 1.4, 1.4, 1.4, 1, tilt); remainsCvPut('trail', L.x, L.y, .35 + L.z, a, 1.2, .5 + .4 * Math.min(1, L.age * 3), 1, .7, tilt); }
   for (const q of K.flashes) { if (!(q.life > 0)) continue; const u = 1 - q.life / q.max, k = reduce ? .7 : u;
     if (q.kind === 'merge') { remainsCvPut('ring', q.x, q.y, .25 + .3 * k, 0, q.r * (.4 + .6 * k), q.r * (.4 + .6 * k), 1, 1 - u); continue; }
     if (q.kind !== 'burst' && q.kind !== 'bomb' && q.kind !== 'rise' && q.kind !== 'crack' && q.kind !== 'kick') continue;
     const m = q.kind === 'bomb' ? 12 : q.kind === 'kick' ? 3 : q.kind === 'crack' ? 5 : 8, up = q.kind === 'rise' ? 1.1 : .8;
     for (let i = 0; i < (reduce ? Math.ceil(m / 2) : m); i++) { const a = i * 2.399 + q.x, d = q.r * .7 * k, h = up * Math.sin(Math.min(1, u * 1.4) * Math.PI) * (.6 + .4 * ((i * 7) % 5) / 5);
       remainsCvPut('shard', q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, .1 + h, a + (reduce ? 0 : t * 3), 1.4, 1.4, 1.4, 1 - u); }
-    if (q.kind === 'bomb' || q.kind === 'burst') remainsCvPut(q.kind === 'bomb' ? 'ring' : 'ringBone', q.x, q.y, .06, 0, q.r * (.3 + .7 * k), q.r * (.3 + .7 * k), 1, .9 * (1 - u));
+    if (q.kind === 'bomb' || q.kind === 'burst') { remainsCvPut(q.kind === 'bomb' ? 'ring' : 'ringBone', q.x, q.y, .06, 0, q.r * (.3 + .7 * k), q.r * (.3 + .7 * k), 1, .9 * (1 - u));
+      for (let i = 0; i < (reduce ? 2 : q.kind === 'bomb' ? 6 : 4); i++) { const a = i * 2.1 + q.y, d = q.r * (.2 + .5 * k), s = (1.2 + .8 * k) * (q.kind === 'bomb' ? 1.6 : 1); remainsCvPut('ash', q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, .1 + .5 * k, a, s, s, s * .8, .75 * (1 - u)); } } // the ash blast
   }
+  // Grave Marks: in the last of their wait, two bony hands claw up out of the sigil (the sigil is the ground pass's)
+  for (const m of K.marks) { if (!m.on) continue; const u = 1 - m.left / m.max; if (u < .45) continue; const k = (u - .45) / .55, z = -.18 + .24 * k, sway = reduce ? 0 : Math.sin(t * 9 + m.seed) * .15;
+    remainsCvPut('hand', m.x - .1, m.y, z, m.seed + sway, 1.3, 1.3, 1.3, 1, -.2 + sway); remainsCvPut('hand', m.x + .12, m.y + .05, z - .03, m.seed + 2.6 - sway, 1.2, 1.2, 1.2, 1, .2 - sway); }
+  // the heaps standing on their decals: bones and a skull (a husk a ribcage); a Grave Bomb a mass of bone that swells with its weight and pulses
+  for (const h of K.heaps) { if (!h.on) continue; const fade = Math.max(0, Math.min(1, (R.heap.life - h.age) / R.heap.fade));
+    if (h.kind === KIND.bomb) { const w = Math.max(1, h.weight), sz = .8 + .22 * w, pulse = reduce ? 1 : 1 + .06 * w * (.5 + .5 * Math.sin(t * (4 + w) + h.seed));
+      remainsCvPut('bombKnot', h.x, h.y + .2, .12 * sz, h.seed, sz * pulse, sz * pulse, sz * .8 * pulse, fade); remainsCvPut('cord', h.x, h.y + .2, .1, t * (reduce ? 0 : .6), .3 * sz * pulse, .3 * sz * pulse, 1, fade); }
+    else remainsCvPut(h.kind === KIND.husk ? 'husk3' : 'heap', h.x, h.y + .2, 0, h.seed, 1.6, 1.6, 1.6, fade); }
   return PLAN.n;
 }
 const clamp = (x) => Math.max(0, Math.min(1, x));

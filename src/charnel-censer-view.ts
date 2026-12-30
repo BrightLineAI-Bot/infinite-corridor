@@ -6,9 +6,10 @@
 // THE CENSER (original): a thurible of bone and brass: a brass bowl ringed with a cage of pale bone ribs under a domed lid, an ember
 // glowing through the gaps, hung on a dark chain from a short bone grip. At rest it sways below her hand; in the chain it whirls out
 // on its chain to the swing's reach and trails smoke, grey with gold in it. The Drop lifts it overhead and brings it down.
-import { CHARNEL_CENSER as C, thuribleAt, markReadyIn, requiemOn, censerBand, censerBands } from './charnel-censer.ts';
+import { CHARNEL_CENSER as C, markReadyIn, requiemOn, censerBand, censerBands } from './charnel-censer.ts';
 import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf } from './charge-ring.ts';
 import { liveRemains } from './remains.ts';
+import { CENSER_RIG } from './charnel-censer-rig.ts';
 
 const L = C.look, TAU = Math.PI * 2;
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, Number.isFinite(x) ? x : lo));
@@ -43,41 +44,66 @@ function chain(ctx, ax, ay, bx, by, s, sag = .12) {
 }
 const DASH_A = [2, 1.5], NO_DASH = [];
 const DASH = (s) => { DASH_A[0] = Math.max(2, s * .05); DASH_A[1] = Math.max(1.5, s * .03); return DASH_A; };
-// Carried (x, y: her hand, px): the bone grip in her hand and the thurible swaying below it on its chain.
+// The censer in Standard View, wherever it is (carried, swung, spun, charged): the bone grip in her hand, the chain through the rope's
+// nodes (charnel-censer-rig.ts; its first node is set on her hand at (x, y) px, the rest drawn by the same offset, height lifting them
+// up the screen), and the thurible at its end, tilted along the last link. Before the rope exists: hanging below her hand.
+const PROJ = { ox: 0, oy: 0, s: 1 };
+const px = (x) => x * PROJ.s + PROJ.ox, py = (y, z) => (y - z * .62) * PROJ.s + PROJ.oy;
 export function drawCenserHeld(ctx, x, y, s, facing, game, now) {
-  const side = facing === 'left' ? -1 : 1, still = quiet(game), sway = still ? 0 : Math.sin((Number(now) || 0) / 380) * .35;
-  const gx = x + side * s * .24, gy = y + s * .02, bx = gx + Math.sin(sway) * s * V.std.hang, by = gy + Math.cos(sway) * s * V.std.hang;
+  const side = facing === 'left' ? -1 : 1, R = game?.censerRig, gx = x + side * s * .24, gy = y + s * .02;
   ctx.save(); try { ctx.lineCap = 'round';
     ctx.strokeStyle = L.boneShade; ctx.lineWidth = Math.max(2.5, s * .07); ctx.beginPath(); ctx.moveTo(gx - side * s * .06, gy - s * .04); ctx.lineTo(gx + side * s * .04, gy + s * .02); ctx.stroke(); // the grip
-    chain(ctx, gx, gy, bx, by - s * V.std.ball * .9, s, .02);
-    drawThurible(ctx, bx, by, s * V.std.ball, requiemOn(game) ? 1 : .8, -sway * .6);
+    if (!R?.init) { chain(ctx, gx, gy, gx, gy + s * V.std.hang - s * V.std.ball * .9, s, .02); drawThurible(ctx, gx, gy + s * V.std.hang, s * V.std.ball, .8, 0); return; }
+    const P = R.p, N = CENSER_RIG.nodes; PROJ.s = s; PROJ.ox = gx - P[0] * s; PROJ.oy = gy - (P[1] - P[2] * .62) * s;
+    ctx.strokeStyle = '#1e1810'; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.moveTo(px(P[0]), py(P[1], P[2])); for (let i = 1; i < N; i++) ctx.lineTo(px(P[i * 3]), py(P[i * 3 + 1], P[i * 3 + 2])); ctx.stroke();
+    ctx.strokeStyle = L.chain; ctx.lineWidth = Math.max(1, s * .028); ctx.setLineDash(DASH(s)); ctx.beginPath(); ctx.moveTo(px(P[0]), py(P[1], P[2])); for (let i = 1; i < N; i++) ctx.lineTo(px(P[i * 3]), py(P[i * 3 + 1], P[i * 3 + 2])); ctx.stroke(); ctx.setLineDash(NO_DASH);
+    const e = (N - 1) * 3, d = e - 3, ex = px(P[e]), ey = py(P[e + 1], P[e + 2]), tilt = Math.atan2(ex - px(P[d]), -(ey - py(P[d + 1], P[d + 2])));
+    const swing = !!game.pendingMeleeContact || !!game.censer?.spin?.on || !!game.weaponArts?.hold?.on; drawThurible(ctx, ex, ey + s * V.std.ball * .8, s * V.std.ball * (swing ? 1.1 : 1), swing || requiemOn(game) ? 1 : .8, tilt);
   } finally { ctx.restore(); }
 }
-// On a swing (melee-swing.ts swingIndicator `q`): the sweep in its colours, the chain from her hand out to the thurible at the swing's
-// drawn angle and reach, the thurible itself. `sweep` is melee-swing.ts drawSwingSweep.
-const AT = { x: 0, y: 0, z: 0, a: 0, swinging: false };
-export function drawCenserSwing(ctx, q, sx, sy, s, game, now, sweep) {
-  if (typeof sweep === 'function') sweep(ctx, q, sx, sy, s, V.swing);
-  if (!(q.weight > .02)) return;
-  const at = thuribleAt(game, now, AT, q), hx = sx(q.x + Math.cos(q.aim) * .18), hy = sy(q.y + Math.sin(q.aim) * .18), bx = sx(at.x), by = sy(at.y) - (at.z - .45) * s;
-  ctx.save(); try { ctx.lineCap = 'round'; ctx.globalAlpha = clamp(q.weight);
-    chain(ctx, hx, hy, bx, by, s, q.phase === 'active' ? 0 : .08);
-    drawThurible(ctx, bx, by, s * V.std.ball * 1.1, q.phase === 'active' ? 1 : .8, at.a + Math.PI / 2, clamp(q.weight));
+// On a swing (melee-swing.ts swingIndicator `q`): the sweep in its colours (the censer itself is drawn by drawCenserHeld on its rope).
+export function drawCenserSwing(ctx, q, sx, sy, s, game, now, sweep) { if (typeof sweep === 'function') sweep(ctx, q, sx, sy, s, V.swing); void game; void now; }
+// The ground (the renderer's ground pass, so Close View captures it into its floor): the Slam's crater (a scorched ring, cracks and
+// a molten rim), the Burst's and the Lances' marks, the Orbit Spin's reach (a dashed ring standing, a wedge walking) and Requiem's
+// glowing circle at her feet.
+const ME = { x: 0, y: 0 };
+export function drawCenserGround(ctx, game, s, now = 0) {
+  const K = game?.censer, p = game?.player; if (!K || !p || !(s > 0)) return 0; const still = quiet(game), t = now / 1000; let n = 0;
+  ctx.save(); try { ctx.lineCap = 'round';
+    for (const q of K.flashes) { if (!(q.life > 0)) continue; const u = 1 - q.life / q.max, x = q.x * s, y = (q.y + .2) * s, r = q.r * s;
+      if (q.kind === 'slam') { n++; const k = still ? 1 : Math.min(1, u * 3); ctx.globalAlpha = .55 * (1 - u * .7); ctx.fillStyle = '#1d1610'; ctx.beginPath(); ctx.ellipse(x, y, r * .7 * k, r * .45 * k, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = L.ember; ctx.lineWidth = Math.max(2, s * .09 * (1 - u)); ctx.globalAlpha = .95 * (1 - u); ctx.beginPath(); ctx.ellipse(x, y, r * k, r * .62 * k, 0, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = Math.max(1.5, s * .045); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + .3, l = r * (.5 + .4 * ((i * 7) % 5) / 5) * k; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l * .55, y + Math.sin(a + .25) * l * .34); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l * .62); ctx.stroke(); } }
+      else if (q.kind === 'small') { n++; ctx.globalAlpha = .5 * (1 - u); ctx.strokeStyle = L.brassLit; ctx.lineWidth = Math.max(1.5, s * .05); ctx.setLineDash(DASH(s)); ctx.beginPath(); ctx.ellipse(x, y, r * (.4 + .6 * (still ? 1 : u)), r * .62 * (.4 + .6 * (still ? 1 : u)), 0, 0, TAU); ctx.stroke(); ctx.setLineDash(NO_DASH); }
+      else if (q.kind === 'sweep') { n++; const h = C.ladder.medium.sweep.degrees / 2 * Math.PI / 180; ctx.globalAlpha = .35 * (1 - u); ctx.fillStyle = L.smokeGold; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, q.a - h, q.a + h); ctx.closePath(); ctx.fill(); } }
+    if (K.spin.on) { n++; const S = K.spin, a = Math.atan2(Number(game.save?.lastAim?.y) || 0, Number(game.save?.lastAim?.x) || 1), h = C.spin.cone.degrees / 2 * Math.PI / 180, x = (p.x + .5) * s, y = (p.y + .65) * s, r = S.reach * s;
+      ctx.globalAlpha = .16; ctx.fillStyle = L.smokeGold; ctx.beginPath(); if (S.walking) { ctx.moveTo(x, y); ctx.arc(x, y, r, a - h, a + h); ctx.closePath(); } else ctx.ellipse(x, y, r, r * .62, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = .75; ctx.strokeStyle = L.brassLit; ctx.lineWidth = Math.max(1.5, s * .04); ctx.setLineDash(DASH(s)); ctx.lineDashOffset = still ? 0 : -t * s * 2; ctx.beginPath(); if (S.walking) { ctx.moveTo(x, y); ctx.arc(x, y, r, a - h, a + h); ctx.closePath(); } else ctx.ellipse(x, y, r, r * .62, 0, 0, TAU); ctx.stroke(); ctx.setLineDash(NO_DASH); ctx.lineDashOffset = 0; }
+    if (K.requiem > 0) { n++; const x = (p.x + .5) * s, y = (p.y + .7) * s, fade = clamp(K.requiem / 1.5), pulse = still ? .8 : .7 + .3 * Math.sin(t * 5);
+      ctx.globalAlpha = .3 * pulse * fade; ctx.fillStyle = L.ember; ctx.beginPath(); ctx.ellipse(x, y, s * .72, s * .42, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = .9 * fade; ctx.strokeStyle = L.brassLit; ctx.lineWidth = Math.max(1.5, s * .04); ctx.beginPath(); ctx.ellipse(x, y, s * .8, s * .48, 0, 0, TAU); ctx.stroke();
+      for (let i = 0; i < 6; i++) { const a = (still ? 0 : t * .8) + i * TAU / 6; ctx.fillStyle = L.ember; ctx.beginPath(); ctx.arc(x + Math.cos(a) * s * .8, y + Math.sin(a) * s * .48, Math.max(1.5, s * .04), 0, TAU); ctx.fill(); } } // runes of ember round the circle
   } finally { ctx.restore(); }
+  return n;
 }
 // The smoke (K.puffs, rules' coordinates) and the Incense haze on smoked foes, in Standard View (Close View: charnel-censer-cv.ts).
 const FOE = { x: 0, y: 0 };
 export function drawCenserEffects(ctx, game, toScreen, s, t, capture = null) {
   const K = game?.censer; if (!K || capture) return 0; const lo = low(game), still = quiet(game); let n = 0;
   ctx.save(); try {
-    for (const q of K.puffs) { if (!(q.life > 0)) continue; n++; const u = 1 - q.life / q.max, [x, y] = toScreen(q), r = q.r * s * (1 + u * .8);
-      ctx.globalAlpha = .32 * (1 - u); ctx.fillStyle = q.gold ? L.smokeGold : L.smoke; ctx.beginPath(); ctx.arc(x, y - q.z * s, r, 0, TAU); ctx.fill();
-      if (!lo) { ctx.globalAlpha = .18 * (1 - u); ctx.beginPath(); ctx.arc(x + r * .4, y - q.z * s - r * .3, r * .6, 0, TAU); ctx.fill(); } }
+    for (const q of K.puffs) { if (!(q.life > 0)) continue; n++; const u = 1 - q.life / q.max, [x, y0] = toScreen(q), y = y0 - q.z * s, r = q.r * s * (1 + u * .9), fade = (1 - u) * (1 - u);
+      ctx.fillStyle = q.gold ? L.smokeGold : L.smoke; // a puff: a dim shell, a brighter core high in it, a curl of its edge; fading as it swells
+      ctx.globalAlpha = .22 * fade; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      ctx.globalAlpha = .3 * fade; ctx.beginPath(); ctx.arc(x - r * .2, y - r * .25, r * .62, 0, TAU); ctx.fill();
+      if (!lo) { ctx.globalAlpha = .22 * fade; ctx.fillStyle = '#efe6cc'; ctx.beginPath(); ctx.arc(x - r * .3, y - r * .35, r * .3, 0, TAU); ctx.fill();
+        ctx.globalAlpha = .25 * fade; ctx.strokeStyle = q.gold ? L.hazeGold : L.haze; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.arc(x, y, r * .8, q.spin * u, q.spin * u + 2.2); ctx.stroke(); } }
     for (const q of K.incense) { if (!q.on || !q.foe || q.foe.dead || !(q.left > 0)) continue; n++;
-      const e = q.foe; FOE.x = e.x + .5; FOE.y = e.y + .45; const [x, y] = toScreen(FOE), k = q.stacks / C.incense.max, fade = clamp(q.left / .6), r = s * (.42 + .1 * k), drift = still ? 0 : t * .9;
-      ctx.globalAlpha = (.12 + .16 * k) * fade; ctx.fillStyle = L.haze; ctx.beginPath(); ctx.ellipse(x, y - s * .1, r * 1.1, r * .9, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = L.hazeGold; for (let i = 0; i < (lo ? 2 : 4); i++) { const a = drift + i * TAU / 4 + e.x; ctx.globalAlpha = (.18 + .2 * k) * fade; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * .8, y - s * .15 + Math.sin(a) * r * .5 - (still ? 0 : ((t * .6 + i * .25) % 1) * s * .25), s * (.06 + .03 * k), 0, TAU); ctx.fill(); }
-      ctx.globalAlpha = .9 * fade; ctx.fillStyle = L.brassLit; for (let i = 0; i < q.stacks; i++) { ctx.beginPath(); ctx.arc(x + (i - (q.stacks - 1) / 2) * s * .11, y - s * .78, Math.max(1.5, s * .035), 0, TAU); ctx.fill(); } } // a gold pip a stack, over its head
+      const e = q.foe; FOE.x = e.x + .5; FOE.y = e.y + .45; const [x, y] = toScreen(FOE), k = q.stacks / C.incense.max, fade = clamp(q.left / .6), r = s * (.4 + .12 * k), drift = still ? 0 : t * .9;
+      ctx.globalAlpha = (.08 + .2 * k) * fade; ctx.fillStyle = L.haze; ctx.beginPath(); ctx.ellipse(x, y - s * .1, r * 1.1, r * .9, 0, 0, TAU); ctx.fill(); // the haze: denser with each stack (the count, read as its thickness)
+      ctx.fillStyle = L.hazeGold; for (let i = 0; i < Math.min(lo ? 2 : 5, q.stacks); i++) { const a = drift + i * TAU / 5 + e.x; ctx.globalAlpha = (.2 + .2 * k) * fade; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * .8, y - s * .15 + Math.sin(a) * r * .5 - (still ? 0 : ((t * .6 + i * .2) % 1) * s * .3), s * (.05 + .03 * k), 0, TAU); ctx.fill(); } } // a gold wisp a stack, rising
+    for (const q of K.flashes) { if (!(q.life > 0) || q.kind !== 'hit') continue; n++; const u = 1 - q.life / q.max, [x, y] = toScreen(q), r = s * (.18 + .25 * u); // the impact: a hot star where the thurible struck
+      ctx.globalAlpha = .95 * (1 - u); ctx.strokeStyle = L.brassLit; ctx.lineWidth = Math.max(1.5, s * .045 * (1 - u)); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + q.a; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * .3, y + Math.sin(a) * r * .3); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.stroke(); }
+      ctx.globalAlpha = .6 * (1 - u); ctx.fillStyle = L.ember; ctx.beginPath(); ctx.arc(x, y, r * .3, 0, TAU); ctx.fill(); }
   } finally { ctx.restore(); }
   return n;
 }
@@ -90,22 +116,13 @@ export function drawCenserRing(ctx, game, toScreen, s, t) {
   const [x, y] = toScreen({ x: p.x + .5, y: p.y + .45 });
   ctx.save(); try { return drawChargeRing(ctx, x, y, .66 * s, RING, quiet(game), t); } finally { ctx.restore(); }
 }
-// The ladder's flashes and the Orbit Spin's reach, and Requiem's glow round her (Standard View; Close View: charnel-censer-cv.ts).
-const ME = { x: 0, y: 0 };
+// Requiem in the air (Standard View; Close View: charnel-censer-cv.ts): embers rising round her while it lasts.
 export function drawCenserArts(ctx, game, toScreen, s, t, capture = null) {
-  const K = game?.censer, p = game?.player; if (!K || !p || capture) return 0; const still = quiet(game); let n = 0;
-  ctx.save(); try {
-    if (K.requiem > 0) { ME.x = p.x + .5; ME.y = p.y + .45; const [x, y] = toScreen(ME), pulse = still ? .8 : .65 + .35 * Math.sin(t * 5), fade = clamp(K.requiem / 1.5); n++;
-      ctx.globalAlpha = .22 * pulse * fade; ctx.fillStyle = L.ember; ctx.beginPath(); ctx.ellipse(x, y + s * .25, s * .75, s * .42, 0, 0, TAU); ctx.fill();
-      ctx.globalAlpha = .8 * fade; ctx.strokeStyle = L.brassLit; ctx.lineWidth = Math.max(1.5, s * .05); ctx.setLineDash(DASH(s)); ctx.beginPath(); ctx.ellipse(x, y + s * .25, s * .8, s * .45, still ? 0 : t, 0, TAU); ctx.stroke(); ctx.setLineDash(NO_DASH); }
-    const S = K.spin; if (S.on) { ME.x = p.x + .5; ME.y = p.y + .45; const [x, y] = toScreen(ME), r = S.reach * s, a = Math.atan2(Number(game.save?.lastAim?.y) || 0, Number(game.save?.lastAim?.x) || 1), h = C.spin.cone.degrees / 2 * Math.PI / 180; n++;
-      ctx.globalAlpha = .28; ctx.fillStyle = L.smokeGold; ctx.beginPath(); if (S.walking) { ctx.moveTo(x, y); ctx.arc(x, y, r, a - h, a + h); ctx.closePath(); } else ctx.ellipse(x, y, r, r * .62, 0, 0, TAU); ctx.fill();
-      ctx.globalAlpha = .7; ctx.strokeStyle = L.brassLit; ctx.lineWidth = Math.max(1.5, s * .045); ctx.beginPath(); if (S.walking) { ctx.moveTo(x, y); ctx.arc(x, y, r, a - h, a + h); ctx.closePath(); } else ctx.ellipse(x, y, r, r * .62, 0, 0, TAU); ctx.stroke(); }
-    for (const q of K.flashes) { if (!(q.life > 0) || q.kind === 'ring' || q.kind === 'cone') continue; n++; const u = 1 - q.life / q.max, [x, y] = toScreen(q), r = q.r * s * (q.kind === 'slam' ? (.3 + .7 * (still ? 1 : u)) : 1);
-      ctx.globalAlpha = .9 * (1 - u); ctx.strokeStyle = q.kind === 'slam' ? L.ember : L.brassLit; ctx.lineWidth = Math.max(2, s * (q.kind === 'slam' ? .16 : .08) * (1 - u * .6));
-      ctx.beginPath(); if (q.kind === 'sweep') { const h = C.ladder.medium.sweep.degrees / 2 * Math.PI / 180; ctx.arc(x, y, r, q.a - h, q.a + h); } else ctx.ellipse(x, y, r, r * .62, 0, 0, TAU); ctx.stroke(); }
+  const K = game?.censer, p = game?.player; if (!K || !p || capture || !(K.requiem > 0)) return 0; const still = quiet(game), fade = clamp(K.requiem / 1.5);
+  ctx.save(); try { ME.x = p.x + .5; ME.y = p.y + .45; const [x, y] = toScreen(ME);
+    for (let i = 0; i < 6; i++) { const a = (still ? 0 : t * 1.6) + i * TAU / 6, rise = still ? .4 : (t * .6 + i / 6) % 1; ctx.globalAlpha = fade * (1 - rise * .7); ctx.fillStyle = i % 2 ? L.ember : L.brassLit; ctx.beginPath(); ctx.arc(x + Math.cos(a) * s * .55, y + s * .2 - rise * s * 1.1, Math.max(1.5, s * .035), 0, TAU); ctx.fill(); }
   } finally { ctx.restore(); }
-  return n;
+  return 1;
 }
 // The HUD readout (main.ts updateHud's #weaponMeter).
 export function censerHud(game) {

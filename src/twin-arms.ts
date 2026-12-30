@@ -74,7 +74,7 @@ export const TWIN_ARMS = Object.freeze({
     "architects-compass": Object.freeze({ move: "Upheaval", shape: "line", share: 2.2, length: 5, width: .6, color: "#c9a46a", core: "#fff0d0", look: "compass" }),
     "trephining-blade": Object.freeze({ move: "Heartstring", shape: "line", share: 2.2, length: AW["lance"].length, width: .5, color: "#d0283a", core: "#ffd6dc", look: "blade" }),
     "rampart-staff": Object.freeze({ move: "Groundswell", shape: "burst", share: 2, radius: 2.4, color: "#a88a5a", core: "#fff0d6", look: "staff" }),
-    "charnel-censer": Object.freeze({ move: "Charnel Burst", shape: "burst", share: 2.2, radius: 1.6, color: "#d9b45a", core: "#f2ead4", look: "orb" }), // the Charnel Censer (phase 1: a plain burst; phase 4 gives it its own)
+    "charnel-censer": Object.freeze({ move: "Requiem Slam", shape: "burst", share: 2.2, radius: 2.5, color: "#ffb34a", core: "#f2ead4", look: "orb" }), // the Charnel Censer: its full band's Slam (charnel-censer.ts ladder.full)
   }),
   fallback: "salvage-blade", // a weapon with no row of its own (none today) releases the Salvage Blade's
   messages: Object.freeze({ granted: "Two Infinities: the Infinite Trio is complete. You may carry a second weapon (Pack → Gear); it releases its own move by itself.", same: "The same weapon in both hands does nothing more: choose a different second weapon." }),

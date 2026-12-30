@@ -14,7 +14,7 @@ import { CENSER_ITEM, isCharnelCenser, ensureCharnelCenser, isValidItem, weaponS
 import { PRIMARY_SWINGS, swingTimes, stepHits, hitWindow } from '../src/melee-swing.ts';
 import { HEAVENLY_PACT } from '../src/brawler-spells.ts';
 import { CENSER_FIND, CENSER_RECIPE, chooseCenserFind, layCenserFind, openLychgate, forgeCenser, censerItem, censerRecipeOpen } from '../src/charnel-censer-find.ts';
-import { remainsEffectPlan, REMAINS_EFFECT_SLOTS, writeRemainsEffectSlot, remainsCvCount } from '../src/remains-cv.ts';
+import { remainsEffectPlan, REMAINS_EFFECT_SLOTS, writeRemainsEffectSlot, remainsCvCount, REMAINS_CV } from '../src/remains-cv.ts';
 import { censerEffectPlan, CENSER_HERO_GEAR, LYCHGATE_MODEL } from '../src/charnel-censer-cv.ts';
 import { drawRemainsGround, drawRemainsEffects } from '../src/remains-view.ts';
 import { drawCenserEffects, drawCenserSwing, drawCenserHeld, drawLychgate, censerHud } from '../src/charnel-censer-view.ts';
@@ -256,7 +256,7 @@ test('60 s soak with every pool pushed each frame: bounded, finite, no growth; b
       drawRemainsGround(ctx, g, 32, t * 1000); drawRemainsEffects(ctx, g, toScreen, 32, t); drawCenserEffects(ctx, g, toScreen, 32, t);
       const q = swingIndicator(g, clock.now, {}); if (q && q.weapon === 'charnel-censer') drawCenserSwing(ctx, q, (x) => x * 32, (y) => y * 32, 32, g, clock.now, drawSwingSweep); else drawCenserHeld(ctx, 320, 320, 32, 'right', g, clock.now);
       remainsEffectPlan(g, false, 'full', clock.now); censerEffectPlan(g, false, clock.now); const n = remainsCvCount(); let o = 0; for (let i = 0; i < n; i++) o = writeRemainsEffectSlot(out, o, out.length, { ...REMAINS_EFFECT_SLOTS[i] });
-      assert.ok(o >= 0 && o <= out.length && n <= 48);
+      assert.ok(o >= 0 && o <= out.length && n <= REMAINS_CV.slots);
       assert.ok(censerHud(g).text.startsWith(C.name));
     }
   }

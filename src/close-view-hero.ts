@@ -695,6 +695,48 @@ function bladeCutPose(state,pose,angle,commit,along,step=1){
   state.clip='derived-blade-cut';state.clipTime=u;state.primaryStep=step;
 }
 
+// The Charnel Censer (charnel-censer.ts; Tim, 2026-12-30: the visual passes, "a AAA feel"): her own poses for each move, driven by
+// charnel-censer-rig.ts censerMotion through close-view.ts (input.censerMode, censerAlong, censerCommit, censerAngle: the move's
+// angle relative to her yaw, as the Blade's cut). The censer is held on the weapon socket (as every one-handed primary) and its chain
+// and thurible hang from that socket (charnel-censer-cv.ts), so the arm is the whole silhouette: WHIRL / BACKWHIRL a wrist-and-shoulder
+// circle out in front, the torso turning with it and the weight shifting; DROP raised high overhead (arched back), then slammed down with
+// a bent knee; SPIN the arm out and up, the chest turned with the orbit (CONE: swung side to side ahead); the CHARGE's wind-ups (small:
+// low at her side; medium: drawn back at the shoulder; full: lassoed over her head); SLAM two-handed, both fists high, then smashed
+// down with both knees bent; SWEEP across the front; BURST driven down. Each row: `h` the hand's height against the shoulder line, `r`
+// its distance out (both in arm reaches), `tw` the torso's turn as a share of the angle, `lean` the chest's bow, `knee` the lunge.
+// Presentation only.
+export const CENSER_POSES = Object.freeze({
+  whirl: Object.freeze({ h: -.04, bob: .12, r: .64, tw: .38, lean: .1, knee: .15 }),
+  backwhirl: Object.freeze({ h: -.04, bob: .12, r: .64, tw: .38, lean: .1, knee: .15 }),
+  spin: Object.freeze({ h: .34, bob: 0, r: .82, tw: .55, lean: -.04, knee: .2 }),
+  cone: Object.freeze({ h: .04, bob: .05, r: .76, tw: .42, lean: .08, knee: .1 }),
+  sweep: Object.freeze({ h: -.12, bob: 0, r: .72, tw: .5, lean: .14, knee: .35 }),
+});
+function censerPose(state,pose,mode,along,commit,angle,reduce=false){
+  const k=clamp(commit),u=clamp(along);if(!(k>0)||!mode){state.primaryGripResidual=0;return false;}
+  const o=state.other;o.set(pose);const P=BLADE_POSE,two=mode==='slam';
+  let th=Number.isFinite(angle)?angle:0,h=0,r=.6,tw=0,lean=0,knee=0;const row=CENSER_POSES[mode];
+  if(row){h=row.h+(reduce?0:row.bob*Math.sin(u*Math.PI*4));r=row.r;tw=th*row.tw;lean=row.lean;knee=row.knee;}
+  else if(mode==='drop'){const up=u<.42,a=smoothstep(up?u/.42:(u-.42)/.22);th=0;if(up){h=-.1+.72*a;r=.24;lean=-.18*a;}else{h=.62-1.1*a;r=.24+.42*a;lean=-.18+.46*a;knee=a;}}
+  else if(mode==='charge-small'){th=-1.1+.25*Math.sin(angle);h=-.38;r=.5;tw=-.25;lean=.05;knee=.25;}
+  else if(mode==='charge-medium'){th=-2.2;h=.12;r=.46;tw=-.55;lean=-.04;knee=.3;}
+  else if(mode==='charge-full'){h=.66;r=.22;tw=.15*Math.sin(angle);lean=-.14;knee=.2;}
+  else if(mode==='slam'){th=0;if(u<.35){const a=smoothstep(u/.35);h=-.1+.78*a;r=.16;lean=-.24*a;}else{const a=smoothstep((u-.35)/.2);h=.68-1.16*a;r=.16+.48*a;lean=-.24+.6*a;knee=1.2*a;}}
+  else if(mode==='burst'){th=0;if(u<.3){h=.42;r=.26;lean=-.1;}else{const a=smoothstep((u-.3)/.2);h=.42-.92*a;r=.26+.3*a;lean=.3*a;knee=.8*a;}}
+  const turn=Math.max(-.9,Math.min(.9,tw))*P.sideSign;if(turn){rotateY(o,28,turn*.35);rotateY(o,27,turn*.45);rotateY(o,24,turn*.3);}
+  if(lean){rotateX(o,27,lean*.5);rotateX(o,24,lean*.5);}
+  if(knee>0)lungeStance(state,o,Math.min(1.2,knee)*.8);
+  build(state.asset,state,o);
+  const g=state.global,ls=12*16,rs=22*16,re=21*16,rw=18*16,t=state.primaryTarget;
+  const reach=hypot3(g[re+12]-g[rs+12],g[re+13]-g[rs+13],g[re+14]-g[rs+14])+hypot3(g[rw+12]-g[re+12],g[rw+13]-g[re+13],g[rw+14]-g[re+14]);
+  const cx=(g[ls+12]+g[rs+12])/2,cy=(g[ls+13]+g[rs+13])/2,cz=(g[ls+14]+g[rs+14])/2,sx=Math.sin(th)*P.sideSign,sz=Math.cos(th);
+  t[0]=cx+sx*r*reach+(two?-.04:0);t[1]=cy+h*reach;t[2]=cz+sz*r*reach;
+  const pitch=Math.max(-1.2,Math.min(1.2,h*1.4));state.primaryGripResidual=solveArm(state,o,false,t,P.yawSign*th+P.yawOffset,P.pitchSign*pitch);
+  if(two){t[0]=cx+sx*r*reach+.08;solveArm(state,o,true,t,P.yawSign*th+P.yawOffset,P.pitchSign*pitch);} // the Slam: both hands on the grip
+  blend(pose,o,k);build(state.asset,state,pose);
+  state.clip='derived-censer';state.clipTime=u;return true;
+}
+
 // The Rampart Staff (rampart-staff.ts; Tim, 2026-12-18: "carried across his body with both hands... uses his staff for all the
 // things"): a Bo staff always in both hands, solved as the pike's shaft is (one line through both grips), never one-handed and
 // never on the back. Each pose is the shaft's yaw (radians, model space: ~a quarter turn lays it across the chest) and pitch, and
@@ -2368,7 +2410,8 @@ export function sampleCloseViewHero(asset, state, input, out) {
   else if(hammerHeld)skyHammerPose(asset,state,state.pose,action?.kind==='melee'?(action.weaponArt==='impact-crater'?.34+.66*p:action.weaponArt?-1:p):-1,clamp(Number(input.artCharge)||0),input.reducedMotion); // sky-hammer.ts: carried over the shoulder, slammed, raised by Impact Crater's charge
   else if(whipAction)whipLashPose(asset,state,state.pose,[1,2,3].includes(action.primaryStep)?action.primaryStep:1,p,input.reducedMotion);
   else if(primaryAction==='rampart-staff'||(!primaryAction&&heldPrimary==='rampart-staff'))staffPose(state,state.pose,primaryAction?String(action.staffMode||''):'',Number(action?.staffAlong)||0,primaryAction?clamp(Number(action.staffCommit)||0):0,input.staffOverhead===true?'overhead':input.staffGuard===true); // the Rampart Staff: both hands on the staff, always (STAFF_POSES)
-  else if((primaryAction==='trephining-blade'||primaryAction==='charnel-censer'/* the Charnel Censer: its arm follows the swing as the blade's cut (charnel-censer-cv.ts censerHeroSwing) */)&&Number.isFinite(action.bladeAngle))bladeCutPose(state,state.pose,action.bladeAngle,clamp(Number(action.bladeCommit)||0),clamp(Number(action.bladeAlong)||0),action.primaryStep);
+  else if((primaryAction==='charnel-censer'||heldPrimary==='charnel-censer')&&input.censerMode&&censerPose(state,state.pose,input.censerMode,Number(input.censerAlong)||0,Number(input.censerCommit)||0,Number(input.censerAngle)||0,input.reducedMotion===true)){} // the Charnel Censer: its own poses (CENSER_POSES), from charnel-censer-rig.ts censerMotion
+  else if(primaryAction==='trephining-blade'&&Number.isFinite(action.bladeAngle))bladeCutPose(state,state.pose,action.bladeAngle,clamp(Number(action.bladeCommit)||0),clamp(Number(action.bladeAlong)||0),action.primaryStep);
   else if(primaryAction)primaryPose(state,state.pose,primaryAction,p,action.primaryStep);
   else if(heldPrimary)primaryPose(state,state.pose,heldPrimary,0);
   else state.primaryGripResidual=0;
