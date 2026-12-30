@@ -8,6 +8,23 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1536 — Trick Shot
+
+**CODE:**
+- **Tables:** `TRICK_SHOT` and `steerTrickShard` live in tool-forms.ts.
+- **Steering:** `updateProjectiles` takes a last argument, `trick` (`{ on, target }`), one reused record that `Game.trickShotFrame` fills each frame. It steers shards (bounded `turn`, a one-time `speed`/`extra`) and skips "a hit turns the Spindle back" for Sunburst shots with ricochets left (`passThrough`).
+- **Targeting:** `nearestRangedFoe` is `selectRangedAim`'s pick without arrays.
+- **Lattice:** the text is `TOOL_FORMS["trick-shot"]`; `trickShotIdle` and `passiveIdle` feed the Arcanum.
+- **Reliquary:** the pool gains `field:trick-shot`, and `RELIQUARY.after` holds it back until Sunburst is owned (Exploration).
+- **Tests:** tests/trick-shot.test.ts.
+
+**BOUNDARY:**
+- **Needs Sunburst:** nothing without `field:lumen-sunburst`.
+- **No damage gain:** no added damage per shard. Sunburst's per-foe cap (2 per burst) and live cap (24) hold, and a shard lives at most 0.92 s.
+- **No foe:** byte-identical to Sunburst.
+- **Saves and pools:** no new save state, no new pool.
+- **Reliquary order:** unfinished Exploration pools take Trick Shot at a later reliquary, so those after it shift one place, as when Earth Mother and Night Hawk joined.
+
 ## Release 1535 — mount seats: the Triceratops in 3D, the cross-legged Turtle, the Lynx Engine astride
 
 **CODE:** `close-view.ts prepareRiddenTriceratops` samples the ridden Triceratops before the hero is posed and seats the 3D hero through `RIDE3D` (`tri`) on its `saddle` bone (`close-view-mount-ride.ts TRICERATOPS_RIDE_CV`, `close-view-beast-triceratops.ts triceratopsBonePoint`); her lean is `triceratopsRiderLean` (horn phase, drill, leap) through `input.seatLean`. `close-view-hero.ts HERO_SEAT.crossed` (`input.seatCross`, `LEG_POLE`) seats her cross-legged where `MOUNT_RIDE_CV.pose` is `crossed` (the Turtle), on `SUMMIT_CHAIR` in Close View and `beast-mounts-render.ts MOUNT_SUMMIT_STD` (`summitChair`/`summitLap`) in Standard View. Seats moved: Stalker (`MOUNT_RIDE_CV f` -.07, `seatX` .06), Briar Stag (.05, .16), Turtle `seat` 1.72. The Lynx Engine's rider row is astride (`FORGE_MOUNTS.lynxEngine.rider`: `hip`, `wide`, `step`, `card`, `cardSeat`): `forgeRiderCut` is NaN for it, `drawForgeMountFront` draws the near flap and stirrup over her leg, and Close View gives the hero `seatWide` through `forgeHeroAstride` with `forgeHeroStep` beside its flank while mounting. Its model is `forge-mounts-view.ts LYNX_BUILD` (×1.15, 254 triangles, low 150) and `forge-mounts-render.ts LYNX_STD`/`drawLynxEngine`.
