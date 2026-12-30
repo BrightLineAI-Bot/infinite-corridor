@@ -6,7 +6,8 @@
 // Bounded for the phone: the runtime (game.beastPass) is allocated once a Game: the patch pool (ELECTROSHOCK.max), the wake pool
 // (MIRE_WALK.wakes) and one reach buffer for the dive's flood (a Uint8Array and an Int32Array, grown only to the largest map seen).
 // Nothing is allocated per frame. Every clock runs on the update's dt, so a pause shifts nothing and nothing needs GAME_CLOCKS.
-import { ELECTROSHOCK, ELECTROSHOCK_VIEW, MIRE_WALK, MIRE_WALK_VIEW, AUGER_LEAP, BEAST_PASSIVES } from "./beast-passives.ts";
+import { ELECTROSHOCK, ELECTROSHOCK_VIEW, MIRE_WALK, MIRE_WALK_VIEW, AUGER_LEAP, BEAST_PASSIVES, mireStepCost } from "./beast-passives.ts";
+import { hypot2 } from "./close-view-mesh.ts"; // Math.hypot without its per-call argument array (the dive runs every frame)
 import { hasEcho, ECHOES } from "./echoes.ts";
 import { CLOUDFRONT, soaked, shockFoe } from "./cloudfront.ts";
 import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.ts"; // the Timemaster's Garb: the patches last longer and hit harder; their Shock too
@@ -27,12 +28,15 @@ const LAST_HIT = new WeakMap(); // foe -> the run clock of its last Electroshock
 const freshPatch = () => ({ on: false, x: 0, y: 0, life: 0, max: 0, pulse: 0, seed: 0 }); // max: the life it was laid with (the Garb's stretch)
 const freshWake = () => ({ on: false, x: 0, y: 0, a: 0, t: 0 });
 const freshBurst = () => ({ on: false, x: 0, y: 0, t: 0, dive: false, seed: 0 }); // presentation only: Mire Walk's dive puff and surfacing burst
+const freshCost = () => ({ on: false, x: 0, y: 0, t: 0, text: "", short: false }); // presentation only: the longer dive's "-15" (a paid tile) or SURFACING (could not pay)
 export function beastRun(game) {
   return (game.beastPass ||= { clock: 0, lastTrail: -1e9, trail: { on: false, n: 0, lx: 0, ly: 0 }, seq: 0, airJumped: false,
     patches: Array.from({ length: ELECTROSHOCK.max }, freshPatch), wakes: Array.from({ length: MIRE_WALK.wakes }, freshWake), wakeT: 0, dive: null,
-    bursts: Array.from({ length: MIRE_WALK_VIEW.bursts }, freshBurst), leapRing: { on: false, x: 0, y: 0, z: 0, t: 0 } });
+    bursts: Array.from({ length: MIRE_WALK_VIEW.bursts }, freshBurst), costs: Array.from({ length: MIRE_WALK_VIEW.costs }, freshCost), leapRing: { on: false, x: 0, y: 0, z: 0, t: 0 } });
 }
 // A dive's puff or a surfacing's burst (presentation only): a free one, or the oldest in the pool.
+// A paid tile's cost or the SURFACING word (presentation only): a free one, or the oldest. `text` is made once a tile, never a frame.
+function addCost(R, x, y, text, short) { const B = R.costs; if (!B) return; let q = B[0]; for (const c of B) { if (!c.on) { q = c; break; } if (c.t > q.t) q = c; } q.on = true; q.x = x; q.y = y; q.t = 0; q.text = text; q.short = short; }
 function addBurst(R, x, y, dive) { const B = R.bursts; if (!B) return; let q = B[0]; for (const c of B) { if (!c.on) { q = c; break; } if (c.t > q.t) q = c; } q.on = true; q.x = x; q.y = y; q.t = 0; q.dive = dive; q.seed = R.seq = (R.seq + 1) % 1e9; }
 export const passiveOn = (save, kind) => !!BEAST_PASSIVES[kind] && hasEcho(save, kind);
 const centreX = (p) => p.x + .5, centreY = (p) => p.y + .6;
@@ -108,12 +112,13 @@ export function mireDiveRefusal(game, now) {
 // The Aegis cast (spell-cast.ts castBrawler): with Mire Walk set, she dives instead. True when she went under.
 export function mireWalkDive(game, now) {
   if (!passiveOn(game.save, "mireCroc")) return false;
+  if (game.beastPass?.dive) return mireRecast(game, now); // the Aegis cast again below (mireRecastOk let it through): the clock starts over
   const why = mireDiveRefusal(game, now);
   if (why) { game.message = `Mire Walk: ${why === "air" ? "no ground under you to sink into" : why === "riding" ? "not while riding" : why === "held" ? "not while held" : "this ground will not take you"}. The Aegis rises instead.`; return false; }
   const R = beastRun(game), p = game.player, m = game.map, w = mapWidth(m, game.area);
   const level = MIRE_GROUND.elev(m, w, p.x, p.y);
   flood(m, w, p.x, p.y);
-  R.dive = { ox: p.x, oy: p.y, level, left: MIRE_WALK.seconds, still: MIRE_WALK.still, moved: 0, area: game.area, areaId: game.areaId?.() ?? "", at: R.clock };
+  R.dive = { ox: p.x, oy: p.y, level, left: MIRE_WALK.seconds, still: MIRE_WALK.still, moved: 0, rung: 0, recasts: 0, under: 0, drained: 0, cueT: 0, area: game.area, areaId: game.areaId?.() ?? "", at: R.clock }; // rung: the paid tiles so far (the next costs mireStepCost(rung))
   R.wakeT = 0; addBurst(R, p.x, p.y, true);
   p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 120);
   game.targetId = null;
@@ -121,6 +126,24 @@ export function mireWalkDive(game, now) {
   return true;
 }
 export const mireUnder = (game) => !!game?.beastPass?.dive;
+// The longer dive's recast (Tim, 2026-12-30). May this press of `id` below be the Aegis cast again? Only the Aegis, only with Mire
+// Walk set, and only when it has recovered or Essence Walk would take it for stamina she has (spell-cast.ts essenceCostFor: none while
+// the Aegis is locked out). spell-cast.ts castSpellEffect and spell-skills.ts castSlot / castKey let such a press through the usual
+// cast pipeline (its cooldown, Essence Walk's payment and lockout); every other press below is mirePress's.
+export function mireRecastOk(game, id, now = game?.lastUpdateNow || 0) {
+  if (id !== "aegis" || !game?.beastPass?.dive || !passiveOn(game.save, "mireCroc")) return false;
+  if (!((game.save.magicSkills?.cooldowns?.["spell:aegis"] || 0) > 0)) return true;
+  const cost = game.essenceCostFor ? game.essenceCostFor("aegis", now) : null;
+  return cost != null && (Number(game.player?.stamina) || 0) >= cost;
+}
+// The recast itself (castBrawler's Aegis, through mireWalkDive): the clock starts over; the stand-still hold, the tiles moved and the
+// ladder's rung stay as they were (no new free tiles). No stamina is given back here or anywhere in the dive.
+function mireRecast(game, now) {
+  const D = game.beastPass.dive; D.left = MIRE_WALK.seconds; D.recasts = (D.recasts || 0) + 1;
+  game.player.invulnerableUntil = Math.max(game.player.invulnerableUntil || 0, now + 120);
+  game.message = `Mire Walk: you stay under (${MIRE_WALK.seconds} s more).`;
+  return true;
+}
 // Surfacing (presentation only): 0 as she breaks the ground, 1 once she is fully up (renderer.ts fades and raises her sprite by it).
 // Diving (presentation only): 1 as she starts to sink, 0 once she is under (renderer.ts fades and lowers her sprite by it; the
 // rules have her under from the first frame).
@@ -156,25 +179,41 @@ function underOk(game, m, w, h, tx, ty, level) {
   if (t.blocked) return MIRE_WALK.pass.includes(t.kind) && !t.gateId && !t.structure && !t.buildingId && !t.encSides?.length && !t.perch; // a gate of any kind (arenas.ts gateTile) is never passed
   return reached(m, w, tx, ty) && Math.abs(MIRE_GROUND.elev(m, w, tx, ty) - level) < 1e-6;
 }
+const DRAIN_TEXT = `-${MIRE_WALK.long.drainPerSec * MIRE_WALK.long.drainCue}`; // the drain's cue, made once
 // One frame underground (game.ts update, in place of the walk): `x`, `y` the stick. Moves her, lays the wake, runs the clocks and
 // surfaces her when one runs out.
 function tickDive(game, R, dt, now, x, y) {
-  const D = R.dive, p = game.player, m = game.map, M = MIRE_WALK;
+  const D = R.dive, p = game.player, m = game.map, M = MIRE_WALK, L = M.long;
   if (!m?.tiles || D.area !== game.area) { R.dive = null; return; }
-  const w = mapWidth(m, game.area), h = Math.floor(m.tiles.length / w), mag = Math.hypot(x, y);
+  const w = mapWidth(m, game.area), h = Math.floor(m.tiles.length / w), mag = hypot2(x, y);
   p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 120);
-  if (mag > .15 && D.moved < M.tiles) {
-    const k = Math.min(1, mag), step = Math.min(M.speed * dt * k, M.tiles - D.moved), dx = x / mag * step, dy = y / mag * step;
+  const u0 = D.under || 0; D.under = u0 + dt; if (D.under >= L.maxUnder - 1e-9) { surfaceMire(game, now); return; } // the whole dive's cap, recasts and the stand-still hold included
+  // The longer dive's time drain: each second under past the free time costs drainPerSec, this frame's share taken now (moving or not).
+  const over = D.under - Math.max(L.freeTime, u0);
+  if (over > 0) { const due = over * L.drainPerSec;
+    if ((Number(p.stamina) || 0) < due) { D.short = "time"; surfaceMire(game, now); return; }
+    p.stamina -= due; D.drained = (D.drained || 0) + due; if ((D.cueT = (D.cueT || 0) + over) >= L.drainCue) { D.cueT -= L.drainCue; addCost(R, p.x, p.y, DRAIN_TEXT, false); } }
+  if (mag > .15) {
+    const k = Math.min(1, mag), step = M.speed * dt * k, dx = x / mag * step, dy = y / mag * step;
     const bx = p.x, by = p.y;
     // Never onto lethal ground by the footing the walk's hazard check reads (game.ts footprintHazard, its .72 row): the tile test
     // above reads the .75 row, and north of a canyon, river or lava edge the two can disagree (release review, 2026-12-12).
     if (underOk(game, m, w, h, Math.floor(p.x + dx + .5), Math.floor(p.y + .75), D.level) && !MIRE_GROUND.hazard(m, w, p.x + dx, p.y)) p.x += dx;
     if (underOk(game, m, w, h, Math.floor(p.x + .5), Math.floor(p.y + dy + .75), D.level) && !MIRE_GROUND.hazard(m, w, p.x, p.y + dy)) p.y += dy;
-    const moved = Math.hypot(p.x - bx, p.y - by); D.moved += moved;
+    let moved = hypot2(p.x - bx, p.y - by);
+    // The longer dive: crossing into a tile past the free ones and the tiles paid so far costs the ladder's next rung, now. With too
+    // little stamina she stops on the line (back along this frame's own straight step) and surfaces there.
+    const paidTo = L.free + (D.rung || 0);
+    if (moved > 1e-4 && D.moved + moved > paidTo + 1e-9) {
+      const cost = mireStepCost(D.rung || 0);
+      if ((Number(p.stamina) || 0) >= cost) { p.stamina -= cost; D.rung = (D.rung || 0) + 1; addCost(R, p.x, p.y, `-${cost}`, false); }
+      else { const f = Math.max(0, Math.min(1, (paidTo - D.moved) / moved)); p.x = bx + (p.x - bx) * f; p.y = by + (p.y - by) * f; moved *= f; D.moved += moved; D.short = "tile"; surfaceMire(game, now); return; }
+    }
+    D.moved += moved;
     if (moved > 1e-4) { const v = p.lastMoveVector; if (v) { v.x = (p.x - bx) / moved; v.y = (p.y - by) / moved; } D.left -= dt; R.wakeT -= dt; if (R.wakeT <= 0) { R.wakeT = M.wakeEvery; layWake(R, p, Math.atan2(p.y - by, p.x - bx)); } }
     else if (D.still > 0) D.still = Math.max(0, D.still - dt); else D.left -= dt;
   } else if (D.still > 0) D.still = Math.max(0, D.still - dt); else D.left -= dt;
-  if (D.left <= 0 || D.moved >= M.tiles - 1e-6) surfaceMire(game, now);
+  if (D.left <= 0) surfaceMire(game, now);
 }
 function layWake(R, p, a) { let q = R.wakes[0]; for (const c of R.wakes) { if (!c.on) { q = c; break; } if (c.t > q.t) q = c; } q.on = true; q.x = p.x; q.y = p.y; q.a = a; q.t = 0; }
 // Where she would come up now, without moving her: { x, y }. Her spot itself when she could stand there, else the nearest reachable
@@ -187,7 +226,7 @@ export function mireSurfaceSpot(game, out = { x: 0, y: 0 }) {
   for (let r = 1; r <= MIRE_WALK.surface && best === Infinity; r++)
     for (let ty = cy - r; ty <= cy + r; ty++) for (let tx = cx - r; tx <= cx + r; tx++) {
       if (Math.max(Math.abs(tx - cx), Math.abs(ty - cy)) !== r || !stand(tx, ty)) continue;
-      const d = Math.hypot(tx - p.x, ty - p.y); if (d < best) { best = d; bx = tx; by = ty; } }
+      const d = hypot2(tx - p.x, ty - p.y); if (d < best) { best = d; bx = tx; by = ty; } }
   out.x = bx; out.y = by; return out;
 }
 const SPOT = { x: 0, y: 0 };
@@ -197,7 +236,7 @@ export function surfaceMire(game, now = game.lastUpdateNow || 0, quiet = false) 
   const p = game.player, D = R.dive; R.dive = null;
   if (D.area === game.area && game.map?.tiles) { mireSurfaceSpotOf(game, D); p.x = SPOT.x; p.y = SPOT.y; }
   p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + MIRE_WALK.guardMs);
-  if (!quiet) { game.message = "Mire Walk: you burst up out of the ground."; addBurst(R, p.x, p.y, false); }
+  if (!quiet) { game.message = D.short === "tile" ? `Mire Walk: no stamina for the next tile (${mireStepCost(D.rung || 0)}): you burst up out of the ground.` : D.short === "time" ? `Mire Walk: no stamina to stay under (${MIRE_WALK.long.drainPerSec} a second): you burst up out of the ground.` : "Mire Walk: you burst up out of the ground."; addBurst(R, p.x, p.y, false); if (D.short) addCost(R, p.x, p.y, MIRE_WALK_VIEW.shortText, true); }
   game.sync?.();
   return true;
 }
@@ -205,7 +244,7 @@ function mireSurfaceSpotOf(game, D) { const R = game.beastPass; R.dive = D; try 
 // A press while underground (spell-skills.ts castSlot / castKey, spell-cast.ts castSpellEffect): the Aegis surfaces her; nothing
 // else is cast. Returns false (no cast answered: no cost, no gesture).
 export function mirePress(game, id, now = game.lastUpdateNow || 0) {
-  if (id === "aegis") surfaceMire(game, now); else game.message = "Mire Walk: nothing can be cast from under the ground. Press the Aegis to surface.";
+  if (id === "aegis") surfaceMire(game, now); /* not recastable now (mireRecastOk): the Aegis surfaces her, as before */ else game.message = "Mire Walk: nothing can be cast from under the ground. Press the Aegis to surface.";
   return false;
 }
 
@@ -256,6 +295,7 @@ export function tickBeastPassives(game, dt, now, x = 0, y = 0) {
   R.clock += dt;
   for (const q of R.wakes) if (q.on && (q.t += dt) >= MIRE_WALK.wakeLife) q.on = false;
   if (R.bursts) for (const q of R.bursts) if (q.on && (q.t += dt) >= MIRE_WALK_VIEW.burst) q.on = false; // presentation: the dive's puff, the surfacing's burst
+  if (R.costs) for (const q of R.costs) if (q.on && (q.t += dt) >= MIRE_WALK_VIEW.costLife) q.on = false; // presentation: the paid tiles' costs
   if (R.leapRing?.on && (R.leapRing.t += dt) >= AUGER_LEAP.ringLife) R.leapRing.on = false;
   tickPatches(game, R, dt, now);
   if (!R.dive) return false;
@@ -263,11 +303,12 @@ export function tickBeastPassives(game, dt, now, x = 0, y = 0) {
 }
 // A new area, a death or a pause: she surfaces (a pause where she went down is safe: mireSurfaceSpot) and the patches go with
 // the area they were laid in.
-export function beastPassivesLeave(game, quiet = true) { const R = game?.beastPass; if (!R) return; if (R.dive) surfaceMire(game, game.lastUpdateNow || 0, quiet); for (const q of R.patches) q.on = false; for (const q of R.wakes) q.on = false; if (R.bursts) for (const q of R.bursts) q.on = false; if (R.leapRing) R.leapRing.on = false; R.trail.on = false; }
+export function beastPassivesLeave(game, quiet = true) { const R = game?.beastPass; if (!R) return; if (R.dive) surfaceMire(game, game.lastUpdateNow || 0, quiet); for (const q of R.patches) q.on = false; for (const q of R.wakes) q.on = false; if (R.bursts) for (const q of R.bursts) q.on = false; if (R.costs) for (const q of R.costs) q.on = false; if (R.leapRing) R.leapRing.on = false; R.trail.on = false; }
 
 // ---------------------------------------------------------------- exact resume (save.session.playerRuntime.beastPassives)
 // { v: 1, area, areaId, airJumped, patches: [{ x, y, life, pulse }] }. A dive is never saved: the save holds where she would surface
-// (game.ts exportSnapshot writes mireSurfaceSpot as her place), so a reload can never leave her inside a wall.
+// (game.ts exportSnapshot writes mireSurfaceSpot as her place), so a reload can never leave her inside a wall. The longer dive's
+// ladder lives on the dive, so a reload (a surfacing) starts the next dive at rung 0; the Aegis cooldown is saved as ever.
 export const BEAST_RUN_RECORD = 1;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 export function savedBeastPassives(game) {
@@ -298,6 +339,7 @@ export function restoreBeastPassives(game, rec) {
 const TAU = Math.PI * 2;
 const easeOutBack = (k) => { const u = k - 1; return 1 + 2.70158 * u * u * u + 1.70158 * u * u; };
 const smooth = (k) => k * k * (3 - 2 * k);
+const COST_FONT = { px: 0, font: "" }; // the cost cue's font, rebuilt only when the tile size changes
 let GLOW = null, GLOW_TRIED = false;
 // The patches' glow: one radial gradient painted once into a small canvas, then stretched per patch (none where there is no canvas).
 export function electroGlowSprite() {
@@ -317,6 +359,7 @@ function anyLive(R) {
   for (const q of R.patches) if (q.on) return true;
   for (const q of R.wakes) if (q.on) return true;
   if (R.bursts) for (const q of R.bursts) if (q.on) return true;
+  if (R.costs) for (const q of R.costs) if (q.on) return true;
   return false;
 }
 export function drawBeastPassives(ctx, g, s, now, capture = false) {
@@ -367,6 +410,12 @@ export function drawBeastPassives(ctx, g, s, now, capture = false) {
     ctx.globalAlpha = .95 * grow; ctx.fillStyle = M.turned; ctx.beginPath(); ctx.ellipse(x, y - s * .04 + bob, s * .22 * grow, s * .08 * sy * grow, 0, 0, TAU); ctx.fill();
     ctx.globalAlpha = .9 * grow; ctx.fillStyle = M.dust;
     for (let k = 0; k < 3; k++) { const j = still ? 0 : Math.sin(now / 70 + k * 2.1) * s * .015; ctx.beginPath(); ctx.arc(x + (k - 1) * s * .15 * grow + j, y - s * .08 + bob - (k === 1 ? s * .03 : 0) - Math.abs(j), s * .04 * grow, 0, TAU); ctx.fill(); } }
+  // the longer dive: each paid tile's cost lifting off the ridge, and SURFACING when she could not pay (the standard view only)
+  if (R.costs && !capture) { const px = Math.max(M.costMin, Math.round(s * M.costSize)); if (px !== COST_FONT.px) { COST_FONT.px = px; COST_FONT.font = `bold ${px}px system-ui,sans-serif`; }
+    let set = false;
+    for (const q of R.costs) { if (!q.on) continue; if (!set) { set = true; ctx.font = COST_FONT.font; ctx.textAlign = "center"; ctx.lineWidth = 3; ctx.strokeStyle = M.costEdge; }
+      const u = Math.min(1, q.t / M.costLife), x = (q.x + .5) * s, y = (q.y + .2 - (still ? 0 : M.costRise * (1 - (1 - u) * (1 - u)))) * s;
+      ctx.globalAlpha = u < .6 ? 1 : 1 - (u - .6) / .4; ctx.strokeText(q.text, x, y); ctx.fillStyle = q.short ? M.shortColor : M.costColor; ctx.fillText(q.text, x, y); } }
   // Auger Leap: a thin ring opening at her boots in the air (the standard view only)
   const L = R.leapRing; if (L?.on && !capture) { const u = Math.min(1, L.t / AUGER_LEAP.ringLife), e = 1 - (1 - u) ** 3, rr = (.12 + AUGER_LEAP.ring * (still ? .5 : e)) * s;
     ctx.globalAlpha = .85 * (1 - u) * (1 - u); ctx.strokeStyle = AUGER_LEAP.ringColor; ctx.lineWidth = Math.max(1, s * .045 * (1 - u * .6));

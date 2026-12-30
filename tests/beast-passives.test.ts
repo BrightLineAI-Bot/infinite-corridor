@@ -118,8 +118,8 @@ test('Mire Walk: the Aegis sends her under instead (its cooldown starts), untouc
   const { g: g2, c: c2 } = dive([8, 16], (_g, s2) => { s2.echoes.equipped = []; }); assert.ok(!mireUnder(g2)); assert.ok(g2.aegisUntil > c2.t);
 });
 test('Mire Walk: 4 tiles at most; under a plain wall to ground she could walk to; the clock, standing still and its cap', () => {
-  const { g, c } = dive([8, 16]); under(g, c, 1, 0); // east, through the wall at x = 10
-  assert.ok(!mireUnder(g), 'the 4 tiles surfaced her'); assert.ok(g.player.x > 10.5 && g.player.x <= 8 + MIRE_WALK.tiles + 1e-6, `${g.player.x}`);
+  const { g, c } = dive([8, 16]); g.player.stamina = 0; under(g, c, 1, 0); // east, through the wall at x = 10 (no stamina: the longer dive's paid tiles, tests/mire-long.test.ts, are out of reach)
+  assert.ok(!mireUnder(g), 'the 4 free tiles surfaced her'); assert.ok(g.player.x > 10.5 && g.player.x <= 8 + MIRE_WALK.tiles + 1e-6, `${g.player.x}`);
   const w = 32, t = g.map.tiles[Math.floor(g.player.y + .75) * w + Math.floor(g.player.x + .5)]; assert.ok(!t.blocked, 'on open ground past the wall');
   // standing still holds the clock up to its cap; then it runs out
   const { g: g2, c: c2 } = dive([8, 16]); run(g2, c2, MIRE_WALK.seconds + MIRE_WALK.still - .2); assert.ok(mireUnder(g2), 'still under');

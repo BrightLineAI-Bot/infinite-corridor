@@ -8,7 +8,7 @@
 // holds no state: the runtime stays on the Game under the same names (`orbit`, `crippleVortex`, `imbueUntil`, `essenceUntil`,
 // `aegisUntil`, `boxingUntil`, `_essencePaying`, `_essencePower`, ...).
 import { relicSpellScale, relicSpellDuration } from "./relic-armor.ts"; // relic armour (2026-12-24): the Spellshaper's Vestments, spells only
-import { mireWalkDive, mireUnder, mirePress } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12)
+import { mireWalkDive, mireUnder, mirePress, mireRecastOk } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12; the recast below, 2026-12-30)
 import { ACTION_MOTION, stampCastVisual } from "./action-motion.ts";
 import { AIM_MARK, AUTO_AIM, echoShotTimers, mapWidth, projectileDirection } from "./tool-kit.ts";
 import { FORESTROKE, forestrokeCost, forestrokeBypass } from "./brawler-spells.ts"; // Forestroke (2026-12-26)
@@ -63,7 +63,7 @@ export function recordCastVisual(game, spellKind,before={},variant='cast',accept
 }
 export function castSpellEffect(game, spellId = null) {
   if (game.cursed("spells")) return false; // release 737: NO SPELLS
-  if (mireUnder(game)) return mirePress(game, spellId || game.save.equippedSpell); // Mire Walk: under the ground nothing is cast; the Aegis surfaces her
+  if (mireUnder(game) && !mireRecastOk(game, spellId || game.save.equippedSpell)) return mirePress(game, spellId || game.save.equippedSpell); // Mire Walk: under the ground nothing is cast; the Aegis surfaces her, unless it has recovered or Essence Walk pays for it (the recast: castBrawler, mireWalkDive)
   if(!spellId&&game.save.magicSkills?.selected&&skillRank(game.save,game.save.magicSkills.selected)>0)return game.activateApertureSkill(game.save.magicSkills.selected);
   if (spellId && SPELLS[spellId]) game.save.equippedSpell = spellId; // the readied spell is the glyph host
   const spell = SPELLS[game.save.equippedSpell] || SPELLS["ember-ring"], cds = (game.save.magicSkills ||= {}).cooldowns ||= {}, key = `spell:${spell.id}`, remaining = spellId ? cds[key] || 0 : game.spellCooldownRemaining; // slots use per-spell cooldowns; the legacy call keeps its single one
@@ -267,7 +267,7 @@ export function castBrawler(game, spell, cds, key, now = game.lastUpdateNow || 0
   if (spell.essence) { game.essenceUntil = now + ESSENCE_WALK.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); game.message = "Essence Walk: your spells need not wait; recovering ones cost stamina."; return true; } // Essence Walk (2026-11-05): a recast refreshes the window, never stacks
   if (spell.pact) { game.pactUntil = now + HEAVENLY_PACT.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); game.message = `Heavenly Pact: each swing costs ${pactCost(game.save.maxStamina, game.pactClass())} stamina and strikes ${+pactShare(game.save.maxStamina, game.pactClass()).toFixed(1)}× a hit more.`; return true; } // Heavenly Pact (2026-12-24): a recast refreshes the window, never stacks
   if (spell.id === "imbue-weapon") { game.imbueUntil = now + IMBUE.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); const n = wayfarerDamage(game.imbueBonus(now)); game.message = n > 0 ? `Imbue Weapon: your melee hits carry ${n} magic damage.` : "Imbue Weapon: with no Focus put in, your weapon carries no magic."; { const h = wayfarerDamage(game.imbueBonus(now) * ASCETIC.imbue.share); if (h > 0 && isAscetic(game.save.equipment?.primary)) game.message = `Imbued (Headdress): all your attacks carry ${h} magic damage.`; } return true; } // Imbue Weapon (2026-11-04)
-  if (spell.id === "aegis" && mireWalkDive(game, now)) { echoEvent(game, "spell", now); return true; } // Mire Walk (beast-passive-run.ts): set, the Aegis sends her under the ground instead (its cooldown as above)
+  if (spell.id === "aegis") { const below = mireUnder(game); if (mireWalkDive(game, now)) { if (!below) echoEvent(game, "spell", now); return true; } } // Mire Walk (beast-passive-run.ts): set, the Aegis sends her under the ground instead (its cooldown as above); cast again below, it renews the dive and is no new cast for the on-cast passives (no Casting Wind stamina back, Tim 2026-12-30: no refund)
   if (spell.id === "aegis") { game.aegisUntil = now + B.ms * relicSpellDuration(game.save); game.aegisPerfectUntil = powerAegisOn(game.save) ? now + Math.min(B.ms, POWER_AEGIS.windowMs) : 0; game.aegisPaid = 0; echoEvent(game, "spell", now); game.message = "Aegis: every blow is turned aside."; return true; } // release 485; Power Aegis opens its perfect window (hit-cast-passives.ts POWER_AEGIS)
   if (spell.id === "shadow-boxing") { game.boxingUntil = now + B.seconds * 1000 * relicSpellDuration(game.save); echoEvent(game, "spell", now); game.message = "Shadow Boxing: your swings follow your foe."; if (echoPlan(game.glyphLoadout("spell", spell.id)) && !game.shadowCloneActive(now)) { const o = cloneOffset(null, game.save.lastAim, SHADOW_CLONE.near); game.shadowClone = { ox: o.x, oy: o.y, until: now + BRAWLER_ECHO.echoClone * 1000, boxing: true }; game.message += " An echo of you boxes beside you."; } return true; } // release 485; 503: Echo spawns a short melee clone
   return false;
@@ -312,7 +312,7 @@ export function essenceCast(game, spell, cds, key, spellId, remaining, now = gam
   if (!ok) { settleCastWind(game, false); return false; }
   if (spell.id === "orbit-volley" && game.orbit && !game.orbit.flight) game.orbit.essence = true; // its launch leaves the cooldown alone, and takes the stamina cast's power (launchOrbit)
   p.stamina = Math.max(0, p.stamina - cost); settleCastWind(game, true);
-  if (spell.id === "aegis") game.aegisPaid = cost; // Power Aegis: a perfect parry gives back POWER_AEGIS.staminaShare of it
+  if (spell.id === "aegis") game.aegisPaid = mireUnder(game) ? 0 : cost; // Power Aegis: a perfect parry gives back POWER_AEGIS.staminaShare of it (a Mire Walk recast below raises no Aegis: nothing to give back)
   game.message = `${game.message} (Essence Walk: ${cost} stamina.)`;
   // ESSENCE_WALK.lockout: spent down too far for another, it is locked for its whole cooldown, Essence Walk or not.
   if (essenceLockout(spell.id) && spell.id === "aegis" && p.stamina < cost) { const full = game.spellCooldownFor(spell); cds[key] = Math.max(cds[key] || 0, full); game.aegisLockUntil = now + full * 1000; game.message += ` Your stamina is spent: ${spell.name} is locked for ${Math.ceil(full)}s.`; }
