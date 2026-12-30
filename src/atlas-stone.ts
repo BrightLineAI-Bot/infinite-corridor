@@ -291,7 +291,7 @@ export const consuming = (game) => !!game?.atlas?.consume?.on;
 export const stoneOut = (game) => { const m = game?.atlas?.stone?.mode; return m === "out" || m === "turn" || m === "back"; };
 export const liveAtlas = (game) => { const K = game?.atlas; let shards = 0, rings = 0, meteors = 0, flashes = 0; if (K) { for (const q of K.shards) if (q.on) shards++; for (const q of K.flying) if (q.on) rings++; for (const q of K.meteors) if (q.on) meteors++; for (const q of K.flashes) if (q.life > 0) flashes++; } return { shards, rings, meteors, flashes }; };
 
-const foeOk = (game, e) => !!e && !e.dead && !e.untargetable && !e.hidden && !e.friendly && Number(e.hp) > 0 && (typeof game.miteFoeOk !== "function" || game.miteFoeOk(e));
+const foeOk = (game, e) => !!e && !e.dead && !e.untargetable && !e.hidden && !e.friendly && Number(e.hp) > 0 && (typeof game.atlasFoeOk === "function" ? game.atlasFoeOk(e) : typeof game.miteFoeOk !== "function" || game.miteFoeOk(e)); // game.ts atlasFoeOk: the mites' rule, and under Mire Walk the foes above her too
 const bodyR = (e) => Math.max(.28, Number(e?.bodyRadius) || .38);
 const pad = (e) => Math.max(0, bodyR(e) - .38);
 const fx = (e) => e.x + .5, fy = (e) => e.y + .45;
