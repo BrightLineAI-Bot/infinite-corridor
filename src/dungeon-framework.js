@@ -1,4 +1,4 @@
-import { hashSeed } from "./random.js?v=r1529-bc25eb0a0139";
+import { hashSeed } from "./random.js?v=r1535-338a66239580";
 
 export const DUNGEON_CONTRACT_SCHEMA = "infinite-corridor-dungeon/1.0.0";
 export const DUNGEON_DISCOVERY_SCHEMA = 1;
@@ -281,4 +281,29 @@ export function ensureCharting(save) {
     h.charted = out;
   }
   return save;
+}
+
+// ------------------------------------------------------------------------------------------------ foes in sight (Unreleased)
+// Tim (2026-12-29): "monsters in dungeons seem to like the fog... I'm not seeing barely any monsters, because my dodge pops and
+// Smite are killing them before I get to see them... in standard dungeons let monsters be visible all the time again. We don't have
+// to change the archaeologies, the keeps, the Pentagons or anything." Since 2026-11-18 (labyrinths.ts SIGHT_LINES) a creature
+// indoors was drawn only along a clear line within the light's reach (7 tiles), as a faint silhouette farther off and as nothing
+// within 8 tiles (the ambush rule). Release 1531 drew every creature of a standard dungeon at all times, dimmed in the fog; Tim
+// (2026-12-30): "the monsters shouldn't be visible in the black fog, but once you clear the black fog... you should be able to see
+// the monsters... coming in waves [or] wandering around the dungeon." Version 2: in a standard dungeon a creature on discovered
+// ground is in sight at all times, whatever the walls or the light's reach (no line walked, no ambush, no silhouette); on ground
+// not yet discovered (the black fog) it and its shots stay hidden, as everywhere. Visibility only: the fog of the map, aggro,
+// spawning and combat are as they were.
+// A standard dungeon: an ordinary crossing (an id `dungeon:...`, world.ts dungeonId: the plain dungeon entrances, the hometown's
+// crossing, and their floors and annexes: Starfields, Deep Annex and Wending Deep floors, treasure and aperture annexes, Poison
+// Crypts, Sleeper's Halls, the Bonewild), never a deep dungeon (`:deep-v`), a Grove Ascent, or any map with a building (labyrinths,
+// keeps, great buildings, castles, Pentagons and their halls, towers: other ids too). Every other place keeps its rule.
+export const DUNGEON_FOE_SIGHT = Object.freeze({ version: 2, on: true });
+const FOE_SIGHT_MEMO = { map: null, v: false }; // the last map asked (one per frame in practice): no allocation, one regex a floor
+export function foesAlwaysShown(g) {
+  if (!DUNGEON_FOE_SIGHT.on || g?.area !== "dungeon") return false; const map = g.map; if (!map) return false;
+  if (FOE_SIGHT_MEMO.map === map) return FOE_SIGHT_MEMO.v;
+  const id = String(map.id || g.save?.session?.activeDungeonId || "");
+  const v = /^dungeon:/.test(id) && !id.includes(":deep-v") && !map.building && !map.groveAscent;
+  FOE_SIGHT_MEMO.map = map; FOE_SIGHT_MEMO.v = v; return v;
 }

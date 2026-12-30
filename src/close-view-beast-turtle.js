@@ -11,11 +11,11 @@
 //
 // Body units are the standard view's (a tile times the actor's scale). monster-pack.ts reaches close-view.ts, which loads this
 // module before monster-pack.ts has finished loading, so its tables are read lazily (never at module load).
-import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1529-bc25eb0a0139";
+import { ATTACK_MODULES, packWindupScale } from "./monster-pack.js?v=r1535-338a66239580";
 import {
   defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, aimWorld, boneLocalToWorld, writeSkin, solveTwoBone,
   blendActs, createGait, stepGait, meshBuilder, clamp01, smooth, easeIn, easeOut, span, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1529-bc25eb0a0139";
+} from "./close-view-beast-rig.js?v=r1535-338a66239580";
 
 export const TURTLE_RIG = Object.freeze({
   closeViewScale: 1.25, // drawn a quarter larger than the standard view, like every Close View beast (presentation only)
@@ -71,7 +71,7 @@ const COURSE = .1;
 // `shell` (turtle-shell.ts: the fallen Turtle's shell, TURTLE_SHELL_CV): the plinth, terraces, ice and crag alone in its dead colours
 // (no legs, neck, head or tail: dark holes where they were drawn in), its small tomb door closed up and the gateway built into its
 // side at ground level instead (shellGateway).
-function buildTurtleMesh(tier, shell = false) {
+function buildTurtleMesh(tier, shell = false, ridden = false) {
   const C = shell ? SHELL_C : LIVE_C;
   const d = TIER_DETAIL[tier], full = tier === 'full', low = tier === 'low', B = meshBuilder(TURTLE_SKELETON, d), bw = TURTLE_SKELETON.bindWorld;
   const at = (bone, p) => { const i = BI[bone] * 3; return [p[0] - bw[i], p[1] - bw[i + 1], p[2] - bw[i + 2]]; };
@@ -130,13 +130,15 @@ function buildTurtleMesh(tier, shell = false) {
     spots.forEach(([fx, fy], j) => { const x = fx * (nL + (L - nL) * .45), y = fy * (nW + (Wd - nW) * .45), hg = .07 + .06 * h(i, j);
       shard([x, y, top], [fx * .25, fy * .3], hg, j % 2 ? C.iceLit : C.ice); if (full) shard([x - fx * .03, y + fy * .02, top], [fx * .4, -fy * .1], hg * .6, C.iceDark); }); }
   // ---- the summit: a broken crag with snow on its peaks, crystals at its foot
-  { const top = TERRACES[3][2] + COURSE;
-    B.bone('body').color(C.mid).lathe({ at: at('body', [-.02, .01, top]), F: UP, U: [1, 0, 0], rings: [[0, .14], [.07, .11], [.14, .055], [.2, 0]], rs: .8, seg: 6, smooth: false, phase: .4 });
-    B.color(C.snow).lathe({ at: at('body', [-.02, .01, top + .118]), F: UP, U: [1, 0, 0], rings: [[0, .07], [.04, .045], [.085, 0]], rs: .8, seg: 6, smooth: false, phase: .4 });
-    B.color(C.dark).lathe({ at: at('body', [.07, -.05, top]), F: [.25, -.2, 1], U: [1, 0, 0], rings: [[0, .07], [.08, .04], [.13, 0]], seg: 5, smooth: false, phase: 1 });
-    if (!low) B.color(C.snow).lathe({ at: at('body', [.07 + .25 * .085, -.05 - .2 * .085, top + .085]), F: [.25, -.2, 1], U: [1, 0, 0], rings: [[0, .028], [.047, 0]], seg: 5, smooth: false, phase: 1 });
-    B.color(C.lit).lathe({ at: at('body', [-.1, .07, top]), F: [-.3, .2, 1], U: [1, 0, 0], rings: [[0, .06], [.1, 0]], seg: 5, smooth: false });
-    shard([-.13, -.12, top], [-.35, -.3], .1, C.iceLit); shard([.12, .1, top], [.4, .3], .08); }
+  // `ridden` (turtleRiddenMesh, 2026-12-30: Tim, "like a mountain that you're riding on top of... sitting on the top of a ziggurat"): the crag
+  // stands at the summit's back (RIDDEN_SUMMIT.back), so the front of the top ledge is a flat summit for her seat, the crag at her back
+  { const top = TERRACES[3][2] + COURSE, cx = ridden ? RIDDEN_SUMMIT.back : 0, k = ridden ? RIDDEN_SUMMIT.crag : 1;
+    B.bone('body').color(C.mid).lathe({ at: at('body', [-.02 + cx, .01, top]), F: UP, U: [1, 0, 0], rings: [[0, .14 * k], [.07 * k, .11 * k], [.14 * k, .055 * k], [.2 * k, 0]], rs: .8, seg: 6, smooth: false, phase: .4 });
+    B.color(C.snow).lathe({ at: at('body', [-.02 + cx, .01, top + .118 * k]), F: UP, U: [1, 0, 0], rings: [[0, .07 * k], [.04 * k, .045 * k], [.085 * k, 0]], rs: .8, seg: 6, smooth: false, phase: .4 });
+    B.color(C.dark).lathe({ at: at('body', [(ridden ? -.06 : .07) + cx, -.05, top]), F: [.25, -.2, 1], U: [1, 0, 0], rings: [[0, .07 * k], [.08 * k, .04 * k], [.13 * k, 0]], seg: 5, smooth: false, phase: 1 });
+    if (!low) B.color(C.snow).lathe({ at: at('body', [(ridden ? -.06 : .07) + cx + .25 * .085 * k, -.05 - .2 * .085 * k, top + .085 * k]), F: [.25, -.2, 1], U: [1, 0, 0], rings: [[0, .028 * k], [.047 * k, 0]], seg: 5, smooth: false, phase: 1 });
+    B.color(C.lit).lathe({ at: at('body', [-.1 + cx, .07, top]), F: [-.3, .2, 1], U: [1, 0, 0], rings: [[0, .06 * k], [.1 * k, 0]], seg: 5, smooth: false });
+    shard([-.13 + cx * .4, -.12, top], [-.35, -.3], .1, C.iceLit); shard([.12 + (ridden ? -.02 : 0), ridden ? .14 : .1, top], [.4, .3], .08); }
   if (shell) { shellGateway(B, tier, C, at); return B.done(); }
   // ---- the skin: legs, neck, head and tail, folded in plates (alternate courses lit and shaded, darker beneath)
   const fold = (i, k, st) => st < -.35 ? C.skinDark : i % 2 ? C.skinLit : C.skin;
@@ -218,6 +220,11 @@ function shellGateway(B, tier, C, at) {
 }
 const MESHES = { full: null, balanced: null, low: null };
 export function turtleMesh(tier = 'full') { return MESHES[tier] ||= buildTurtleMesh(tier); }
+// The ridden Turtle (close-view-mount-ride.ts): its crag moved `back` (body units along its heading) and scaled by `crag`, leaving the
+// front of the summit ledge flat for the seat. The same skeleton and triangles as the live body.
+export const RIDDEN_SUMMIT = Object.freeze({ back: -.1, crag: .85 });
+const RIDDEN_MESHES = { full: null, balanced: null, low: null };
+export function turtleRiddenMesh(tier = 'full') { return RIDDEN_MESHES[tier] ||= buildTurtleMesh(tier, false, true); }
 const SHELL_MESHES = { full: null, balanced: null, low: null };
 export function turtleShellMesh(tier = 'full') { return SHELL_MESHES[tier] ||= buildTurtleMesh(tier, true); }
 export function createTurtleShellTrack() {

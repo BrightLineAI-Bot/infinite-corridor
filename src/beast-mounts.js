@@ -5,9 +5,9 @@
 // Tim's decisions (2026-11-04): a catch pays nothing (no marks, materials, spoils, XP or reward flags; its hunt still ends as a
 // fall does); the Questing Beast, the Psychic Crystal, the Void Walker, the Lightning Giant and the Nanobot Knight can never be caught.
 // Data and save rules only; game.ts calls in, renderer.ts draws.
-import { hashSeed } from "./random.js?v=r1529-bc25eb0a0139";
-import { trapChance } from "./building.js?v=r1529-bc25eb0a0139";
-import { ensureHatchling } from "./hatchling.js?v=r1529-bc25eb0a0139";
+import { hashSeed } from "./random.js?v=r1535-338a66239580";
+import { trapChance } from "./building.js?v=r1535-338a66239580";
+import { ensureHatchling } from "./hatchling.js?v=r1535-338a66239580";
 
 // One row per catchable beast. `pen`: the pen's side in tiles it takes (scaled to its footprint); `scale`: its renderer's scale as a
 // mount, its real size as met in the world (Tim, 2026-11-04: "so you can be riding a pretty huge beast"; the pack form's scale x the
@@ -17,16 +17,24 @@ import { ensureHatchling } from "./hatchling.js?v=r1529-bc25eb0a0139";
 // right round the worm's body, the seat on its back behind the head); `seatX`: tiles along its facing from the middle of its feet
 // (+ toward the head); `band` / `bandX`: the body's width where a girth goes round it, and its axis from the seat (tiles along facing); `bob`: how far a seat bobs with the body, in tiles; `speed`: walking speed multiplier while riding; `jump`: jump time multiplier (dodges unchanged).
 export const MOUNT_BEASTS = {
-  stalker: { name: "The Stalker", pen: 2, scale: 1.4, seat: .62, saddle: "strap", speed: 1.75, jump: 1.6 },
-  morphingBlob: { name: "The Morphing Blob", pen: 2, scale: 1.96, seat: 1.05, saddle: "bowl", bob: .08, speed: 1.45, jump: 1.5 },
-  tremorWorm: { name: "The Tremor Worm", pen: 3, scale: 2.3, seat: 3, seatX: -.45, band: 2.1, bandX: .85, saddle: "girth", speed: 1.6, jump: 1.5 },
-  mountainTurtle: { name: "The Mountain Turtle", pen: 4, scale: 3.92, seat: 2.3, saddle: "harness", speed: 1.4, jump: 1.45 },
-  astralWorm: { name: "The Astral Worm", pen: 3, scale: 1.35, seat: .2, saddle: "harness", speed: 1.7, jump: 1.6 },
-  briarStag: { name: "The Briar Stag", pen: 3, scale: 2.36, seat: 1.75, saddle: "strap", speed: 1.85, jump: 1.7 },
-  ashenMoth: { name: "The Ashen Moth", pen: 3, scale: 2.16, seat: 1.2, saddle: "frame", speed: 1.7, jump: 1.75 },
-  crimsonTyrant: { name: "The Crimson Tyrant", pen: 4, scale: 3.51, seat: 2.75, seatX: .8, saddle: "frame", speed: 1.7, jump: 1.75 },
-  doomChaser: { name: "The Doom Chaser", pen: 4, scale: 3.38, seat: 2.65, seatX: .78, saddle: "frame", speed: 1.75, jump: 1.75 },
+  stalker: { name: "The Stalker", pen: 2, scale: 1.4, seat: .64, seatX: .06, saddle: "strap", speed: 1.75, jump: 1.6 },
+  morphingBlob: { name: "The Morphing Blob", pen: 2, scale: 1.7, seat: .9, saddle: "bowl", bob: .07, speed: 1.45, jump: 1.5 },
+  tremorWorm: { name: "The Tremor Worm", pen: 3, scale: 1.85, seat: 2.95, seatX: -.4, band: .9, bandX: .1, saddle: "girth", speed: 1.6, jump: 1.5 },
+  mountainTurtle: { name: "The Mountain Turtle", pen: 4, scale: 2.5, seat: 1.72, seatX: .1, saddle: "harness", speed: 1.4, jump: 1.45 },
+  astralWorm: { name: "The Astral Worm", pen: 3, scale: 1.35, seat: .44, seatX: .35, saddle: "harness", speed: 1.7, jump: 1.6 },
+  briarStag: { name: "The Briar Stag", pen: 3, scale: 1.9, seat: 1.44, seatX: .16, saddle: "strap", speed: 1.85, jump: 1.7 },
+  ashenMoth: { name: "The Ashen Moth", pen: 3, scale: 1.8, seat: 1.32, saddle: "frame", speed: 1.7, jump: 1.75 },
+  crimsonTyrant: { name: "The Crimson Tyrant", pen: 4, scale: 2.3, seat: 1.8, seatX: .3, saddle: "frame", speed: 1.7, jump: 1.75 },
+  doomChaser: { name: "The Doom Chaser", pen: 4, scale: 2.3, seat: 1.78, seatX: .3, saddle: "frame", speed: 1.75, jump: 1.75 },
 };
+// 2026-12-30 (Tim: "they can be smaller versions of the beasts so riding them makes more sense... some of these beasts are large"): each
+// caught beast is ridden at its rideable scale, MOUNT_LOOK.worldScale is the size it is met at. The big five shrink (the Turtle 3.92 to
+// 2.5, the Tyrant and the Chaser to 2.3, the Stag to 1.9, the Worm to 1.85, the Moth to 1.8, the Blob to 1.7), the Stalker and the
+// Astral Worm stay; `seat`, `seatX`, `band` and `bob` follow the drawing (measured from the drawn back at that scale), and the seat is
+// still where hostile blows find the rider (riderLiftOf). Presentation and the rider's lift only: speed, jump and the pen are unchanged.
+// 2026-12-30 (Tim: the seats): the Stalker's seat moves back to the middle of its back (seatX .3 to .06: her legs over the middle,
+// behind the shoulders), the Briar Stag's back a little (.34 to .16), and the Turtle's is a small chair on its summit (seat 1.66 to
+// 1.72, its seat a chair's height over the ledge) where she sits cross-legged (beast-mounts-render.ts MOUNT_SUMMIT_STD).
 // Legacy hunt mounts retain their capacity and expiry contract.
 export const MOUNT_IDS = Object.keys(MOUNT_BEASTS);
 // 2026-11-18 (Tim: "he should be smaller: 20–25% smaller", the saddle "on his back, not positioned inside him"): drawn at 2.1 (was
@@ -43,12 +51,13 @@ export const PERSISTENT_MOUNT_IDS = ["triceratops"];
 // caught (no world beast carries these ids, so mountIdFor never names them). `seat` (2026-12-29): her feet down inside the Keel and
 // the Hodback's turret, so she is drawn sitting in it (forge-mounts.ts FORGE_MOUNTS rider; the seat is also where blows find her). Sidegrades: walking and jump at the low end of the
 // caught mounts' range (1.4 to 1.85, 1.45 to 1.75); their worth is their moves (forge-mounts.ts FORGE_MOUNTS). `forged`: kept for good
-// (FORGED_MOUNT_IDS: no riding clock, no section count, never let go, never counted in the stable's three); indoors where there is
-// room, as the Triceratops (INDOOR_MOUNT_IDS, 2026-12-29); drawn by forge-mounts-render.ts (Standard View) and forge-mounts-view.ts (Close View).
+// (FORGED_MOUNT_IDS: no riding clock, no section count, never let go, never counted in the stable's three); ridden in the open world
+// only (MOUNT_PLACES); drawn by forge-mounts-render.ts (Standard View) and forge-mounts-view.ts (Close View).
 MOUNT_BEASTS.hodback = { name: "The Hodback", pen: 2, scale: 1.12, seat: .78, saddle: "hod", speed: 1.45, jump: 1.25, forged: true };
 MOUNT_BEASTS.littleKeel = { name: "The Little Keel", pen: 2, scale: 1, seat: .82, saddle: "keel", speed: 1.4, jump: 1.35, forged: true };
 // The Lynx Engine (2026-12-29; Tim: "a mechanical quadruped... a robot lynx type thing that you can ride"): a lean clockwork cat from the
-// four cats' parts, her feet down in its armoured cradle; the quickest of the three forged mounts and still at the low end of the caught.
+// four cats' parts, ridden astride on a saddle on its back (2026-12-30: "almost like a horse"; `seat` her feet in its stirrups, the
+// same as before, so blows find her where they did); the quickest of the three forged mounts and still at the low end of the caught.
 MOUNT_BEASTS.lynxEngine = { name: "The Lynx Engine", pen: 2, scale: 1.1, seat: .74, saddle: "cradle", speed: 1.45, jump: 1.4, forged: true };
 export const FORGED_MOUNT_IDS = Object.freeze(["hodback", "littleKeel", "lynxEngine"]);
 export const forgedMount = (m) => FORGED_MOUNT_IDS.includes(m?.beast);
@@ -154,7 +163,7 @@ export function triceratopsDrillPose(g, mount, now, reduced = false) {
 }
 export const TRICERATOPS_RIDE = { health: 180, defeats: 3, recoveryTransitions: 20, recentLocations: 6, hotelVersion: 1 };
 export const persistentMount = (m) => PERSISTENT_MOUNT_IDS.includes(m?.beast);
-// Tim, 2026-11-20: the persistent Triceratops may be called and ridden indoors too (Pentagons, arcologies, keeps, dungeons), only where
+// (Withdrawn 2026-12-29, MOUNT_PLACES below: the room check stays, used by no mount now.) Tim, 2026-11-20: the persistent Triceratops may be called and ridden indoors too (Pentagons, arcologies, keeps, dungeons), only where
 // there is room for her. Roomy: of the floor tiles whose centres lie within `radius` tiles of the Wayfarer's footing (her length with
 // the tail is about four and a half tiles), at least `minOpen` are open floor, and every one within `body` (her trunk) is open, with no
 // doorway. A three-wide corridor (15 of 21 open) or a doorway is cramped; a room five tiles across or more is roomy. Caught mounts stay
@@ -164,10 +173,94 @@ export const persistentMount = (m) => PERSISTENT_MOUNT_IDS.includes(m?.beast);
 // Act indoors). Terraces, falls and a mount's leap were already one rule for every mount (game.ts FALL_MODES.mount, mountLeap).
 export const TRICERATOPS_INDOOR = Object.freeze({ radius: 2.25, minOpen: .85, body: 1.5,
   cramped: "Too cramped in here for her: find a bigger room.", climbDown: "Too cramped here: you climb down." });
-export const INDOOR_MOUNT_IDS = Object.freeze([...PERSISTENT_MOUNT_IDS, ...FORGED_MOUNT_IDS]);
+// Where a mount may be ridden (Tim, 2026-12-29: "we shouldn't be able to use mounts in the dungeon. Let's just revert to the way the
+// mounts functioned previously, as far as where we can use them"). As before release 1513: every mount in the open world; indoors
+// (every area that is not the overworld: dungeons, Pentagons, buildings, keeps, castles, the Deep) none, but for the Triceratops in
+// her own Beast Hotel (`hotel`). The forged mounts (the Hodback, the Little Keel, the Lynx Engine) keep the caught mounts' rule.
+// `indoors`: mounts ridden in any interior where there is room (TRICERATOPS_INDOOR, game.ts mountRoomy); none now, so a call indoors is
+// refused and a ride is set down at the door (game.ts mountArea), the mount waiting in the stable.
+export const MOUNT_PLACES = Object.freeze({ hotel: Object.freeze([...PERSISTENT_MOUNT_IDS]), indoors: Object.freeze([]) });
+export const INDOOR_MOUNT_IDS = MOUNT_PLACES.indoors;
 export const indoorMount = (m) => INDOOR_MOUNT_IDS.includes(m?.beast);
+export const hotelMount = (m) => MOUNT_PLACES.hotel.includes(m?.beast);
 export const triceratopsVariant = (actor) => actor?.triceratopsDisposition === "silly" || actor?.variant === "silly" ? "silly" : "normal";
 export const SADDLE_NAMES = { strap: "Saddled", harness: "Harnessed", frame: "Riding frame", bowl: "Riding bowl", girth: "Girth-strapped", hod: "Hod saddle", keel: "Keel howdah", cradle: "Engine cradle" };
+// ---------------------------------------------------------------- Mount polish (Tim, 2026-12-29)
+// "Saddles, and the mounting animations for all the mounts you get from creatures... make sure all the mounting features for each
+// creature and beast work well." One row per rideable kind, presentation only (both views read it; nothing is saved):
+//   worldScale  the size it is met at in the world (MOUNT_BEASTS.scale is the rideable size it is drawn at under her)
+//   tack        how its saddle is built (beast-mounts-render.ts): "blanket" a cloth and a deep seat, the girth round the barrel down to
+//               `belly` and a near flap over her leg (the Triceratops' tack, release 988, in the beast's own colours); "summit" the
+//               Turtle's harness on its summit (its old look, restored 2026-12-30), ropes down its top courses to `belly`; "frame" a riding frame braced over the shoulders, a slung seat
+//               and its chains down to `belly`; "girth" a band round the body and a seat on it; "bowl" a riveted cup; "forged" its own
+//               seat (forge-mounts-render.ts). Every tack but the forged has a near layer drawn over the rider's leg, so she sits astride.
+//   cloth / clothDark / trim  the tack's colours; `width` the saddle's size against the body (its unit is u, as before)
+//   belly       tiles above the feet at the saddle where the girth or the chains end (never through the body, never to the ground)
+//   hop         share of the beast's own stride hop (monster-render.ts lifts a pack beast hopLift x .2 tiles) the seat rides with it
+//   anim        its mount and dismount (MOUNT_ANIM): "vault" she springs up as it comes under her; "kneel" a big beast lowers itself,
+//               she steps on, it stands; "hop" into the Blob's bowl, which squashes as she lands; "climb" the Worm rises out of the
+//               ground and she climbs its neck; "step" she steps down into a forged mount's seat
+//   card        Close View: the ridden composite's half width and height in tiles (mount, saddle and rider on one card; wide enough for its
+//               mount animation's `side` too), as the Triceratops
+//               has (TRICERATOPS_COMPOSITE); null for the Triceratops (its own bounds) and the forged mounts (drawn as models)
+export const MOUNT_LOOK = Object.freeze({
+  stalker: Object.freeze({ worldScale: 1.4, tack: "blanket", cloth: "#34465f", clothDark: "#1f2a3a", trim: "#c8ccd4", width: .85, belly: .32, hop: .2, anim: "vault", card: Object.freeze([2.6, 2.05]) }),
+  morphingBlob: Object.freeze({ worldScale: 1.96, tack: "bowl", cloth: "#8a5a2e", clothDark: "#5a3418", trim: "#e0a868", width: 1.35, belly: .5, hop: .2, anim: "hop", card: Object.freeze([1.8, 2.6]) }),
+  tremorWorm: Object.freeze({ worldScale: 2.3, tack: "girth", cloth: "#6b4a2a", clothDark: "#3a2112", trim: "#c9a05a", width: 1, belly: 1.6, hop: .2, anim: "climb", card: Object.freeze([2, 5.2]) }),
+  mountainTurtle: Object.freeze({ worldScale: 3.92, tack: "summit", cloth: "#5b6b3a", clothDark: "#36401f", trim: "#c9a05a", width: 1.1, belly: 1.05, hop: .2, anim: "kneel", card: Object.freeze([2.9, 3.05]) }),
+  astralWorm: Object.freeze({ worldScale: 1.35, tack: "blanket", cloth: "#2c2550", clothDark: "#17122e", trim: "#b9a8ff", width: .8, belly: .12, hop: 0, anim: "vault", card: Object.freeze([3, 1.9]) }),
+  briarStag: Object.freeze({ worldScale: 2.36, tack: "blanket", cloth: "#3d5f34", clothDark: "#233a1d", trim: "#d6b46a", width: 1, belly: .86, hop: .2, anim: "vault", card: Object.freeze([3, 3.9]) }),
+  ashenMoth: Object.freeze({ worldScale: 2.16, tack: "frame", cloth: "#5a4a3a", clothDark: "#2e241a", trim: "#d0a060", width: .9, belly: .95, hop: .2, anim: "kneel", card: Object.freeze([2.4, 2.7]) }),
+  crimsonTyrant: Object.freeze({ worldScale: 3.51, tack: "frame", cloth: "#2a2a30", clothDark: "#141418", trim: "#d8b060", width: 1.1, belly: 1, hop: .2, anim: "kneel", card: Object.freeze([6.1, 4.2]) }),
+  doomChaser: Object.freeze({ worldScale: 3.38, tack: "frame", cloth: "#6a1f28", clothDark: "#3a0f14", trim: "#c0c4cc", width: 1.1, belly: 1, hop: .2, anim: "kneel", card: Object.freeze([4.6, 4]) }),
+  triceratops: Object.freeze({ worldScale: 2.7, tack: "blanket", cloth: "#8a2c34", clothDark: "#5a1a20", trim: "#c9a05a", width: 1, belly: .78, hop: 0, anim: "vault", card: null }),
+  hodback: Object.freeze({ worldScale: 1.12, tack: "forged", cloth: "", clothDark: "", trim: "", width: 1, belly: 0, hop: 0, anim: "step", card: null }),
+  littleKeel: Object.freeze({ worldScale: 1, tack: "forged", cloth: "", clothDark: "", trim: "", width: 1, belly: 0, hop: 0, anim: "step", card: null }),
+  lynxEngine: Object.freeze({ worldScale: 1.1, tack: "forged", cloth: "", clothDark: "", trim: "", width: 1, belly: 0, hop: 0, anim: "step", card: null }),
+});
+// The mount and dismount (Tim: "a short animation... skippable by input; reduced motion means instant"). `up` / `down`: seconds. The
+// pose runs on k, 0 on the ground beside it to 1 seated (a dismount runs it backwards). `arc`: her spring over the seat (a share of
+// the seat's height); `kneel`: how far the body lowers (a share of its height, squashed at its feet, saddle and all); `side`: tiles
+// behind her the mount stands as it comes in (it walks under her); `fade`: the share of k over which it fades in (and out on a
+// dismount: gone back to the stable); `lean`: her lean into the move, radians. Presentation only: she is riding (or not) the frame she
+// asks; any move, attack, jump or dodge ends the animation there and then (Game.tickMountAnim).
+export const MOUNT_ANIM = Object.freeze({
+  vault: Object.freeze({ up: .55, down: .45, arc: .28, kneel: .1, side: .9, fade: .3, lean: .14 }),
+  kneel: Object.freeze({ up: .65, down: .5, arc: .12, kneel: .32, side: .6, fade: .3, lean: .1 }),
+  hop: Object.freeze({ up: .5, down: .4, arc: .55, kneel: .3, side: .5, fade: .3, lean: .08 }),
+  climb: Object.freeze({ up: .65, down: .5, arc: .08, kneel: .6, side: 0, fade: .25, lean: .12 }),
+  step: Object.freeze({ up: .45, down: .4, arc: .2, kneel: .08, side: .6, fade: .3, lean: .1 }),
+});
+export const mountLook = (beast) => MOUNT_LOOK[beast] || null;
+const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, smooth = (v) => { const x = clamp01(v); return x * x * (3 - 2 * x); };
+// The pose at k (0 on the ground, 1 seated), written into `out` (no allocation): `rider` her height as a share of the seat's (over 1
+// on her spring), `dx` the mount's offset in tiles along its facing (negative: behind her), `kneel` the body's lowering (0..1 of the
+// style's `kneel`), `squash` the body's height factor, `alpha` the mount's, `lean` hers. Pure.
+export function mountAnimPose(beast, k, out = {}) {
+  const A = MOUNT_ANIM[MOUNT_LOOK[beast]?.anim] || MOUNT_ANIM.vault, style = MOUNT_LOOK[beast]?.anim || "vault", t = clamp01(Number(k) || 0);
+  let r, kn;
+  if (style === "kneel") { kn = t < .55 ? 1 : 1 - smooth((t - .55) / .45); r = smooth((t - .15) / .45); }
+  else if (style === "hop") { r = smooth((t - .2) / .6); kn = Math.max(0, 1 - Math.abs(t - .82) / .18); }
+  else if (style === "climb") { kn = 1 - smooth(t / .45); const c = clamp01((t - .2) / .8) * 3, i = Math.min(2, Math.floor(c)); r = (i + smooth(c - i)) / 3; }
+  else { r = smooth((t - .2) / .7); kn = Math.sin(Math.PI * clamp01(t / .7)); }
+  out.rider = r + A.arc * Math.sin(Math.PI * r) * (r < 1 ? 1 : 0); out.dx = -A.side * (1 - smooth(t / .5)); out.kneel = kn;
+  out.squash = 1 - A.kneel * kn; out.alpha = smooth(t / A.fade); out.lean = A.lean * Math.sin(Math.PI * r); out.k = t; return out;
+}
+// The animation showing now, or null: { mount, kind: "up" | "down", k, pose }. `g.mountAnim` (Game: { kind, mount: { id, beast,
+// variant }, at, ms } on the logical clock) runs out on its own; reduced motion never shows one. One reused result (no allocation).
+const ANIM_NOW = { mount: null, kind: "", k: 1, pose: {} };
+export function mountAnimNow(g, now, reduced = false, out = ANIM_NOW) {
+  const q = g?.mountAnim; if (!q || reduced || !q.mount || !MOUNT_LOOK[q.mount.beast]) return null;
+  const clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, logical = clock - (Number(g.presentationPausedMs) || 0), e = (logical - q.at) / Math.max(1, q.ms);
+  if (!(e >= 0 && e < 1)) return null;
+  const k = q.kind === "down" ? 1 - e : e;
+  out.mount = q.mount; out.kind = q.kind; out.k = k; mountAnimPose(q.mount.beast, k, out.pose); return out;
+}
+// A new animation record (Game.summonMount / dismount), its length from MOUNT_ANIM.
+export function mountAnimRecord(kind, m, logicalNow) {
+  const A = MOUNT_ANIM[MOUNT_LOOK[m?.beast]?.anim]; if (!A || !m) return null;
+  return { kind, mount: { id: m.id, beast: m.beast, variant: m.variant === "silly" ? "silly" : "normal" }, at: Number(logicalNow) || 0, ms: Math.round((kind === "down" ? A.down : A.up) * 1000) };
+}
 // Never penned or caught (Tim, 2026-11-04; the Nanobot Knight the same day: "not rideable").
 export const MOUNT_NEVER = ["questingBeast", "psychicCrystal", "voidWalker", "lightningGiant", "nanobotKnight"];
 // `cap` mounts in the stable; a catch beyond it lets the oldest go. `seconds` / `sections`: a mount's riding life (Tim: "10–15

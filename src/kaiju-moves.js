@@ -13,8 +13,8 @@
 // the beam's charge), e.kjArc (0..1 the conduit between its spears), e.kjTail (-1..1 the tail's sweep, side to side), e.kjLean (-1 left
 // .. 1 right: the shoulder leading a charge), e.kjReach (0..1 its grabbing arm out), e.kjLift (0..1 the held Wayfarer raised),
 // e.kjHolding, e.kjBeamA (the beam's world angle), e.kjBeamOn (0..1), e.kjMove (the move's id or null), e.kjPhase.
-import { hashSeed } from "./random.js?v=r1529-bc25eb0a0139";
-import { KAIJU, KAIJU_ATTACKS, KAIJU_WEIGHTS, KAIJU_MOVES, isKaiju } from "./kaiju.js?v=r1529-bc25eb0a0139";
+import { hashSeed } from "./random.js?v=r1535-338a66239580";
+import { KAIJU, KAIJU_ATTACKS, KAIJU_WEIGHTS, KAIJU_MOVES, isKaiju } from "./kaiju.js?v=r1535-338a66239580";
 
 const TAU = Math.PI * 2, U = KAIJU, A_ = (id) => KAIJU_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -78,7 +78,7 @@ function turnTo(e, want, rate, dt) { const yaw = Number.isFinite(e.kjYaw) ? e.kj
 function step(e, w, sx, sy) { let moved = w.move ? w.move(e, sx, sy) : (e.x += sx, e.y += sy, true); if (!moved && w.move) moved = w.move(e, sx, 0) || w.move(e, 0, sy); e.x = clamp(e.x, lo(), hi(w)); e.y = clamp(e.y, lo(), hiY(w)); return moved; }
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1529-bc25eb0a0139's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1535-338a66239580's fleeStep carries it home).
 export function kaijuFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = kaijuPools(e), r = kaijuRunOf(e), p = w.player; Fx.clock += dt;

@@ -10,11 +10,11 @@
 // `linger` s and streaks off, fading over `fade` s. Kept by the area's snapshot while it lives (lynxRestore: exact resume); the fights
 // it came to are save.lynxJoined (prey ids, the newest `keep`; additive at schema 14, written only once it has come). Overworld only, never
 // in a town, an arena or a far domain. Nothing allocated per frame: the fight record is reused.
-import { hashSeed } from "./random.js?v=r1529-bc25eb0a0139";
-import { WORLD_BEASTS, NEW_BEAST_KIN, beastProfileVitals, beastUnlocked } from "./world-beasts.js?v=r1529-bc25eb0a0139";
-import { BEAST_THREAT } from "./stages.js?v=r1529-bc25eb0a0139";
-import { LYNX, LYNX_ID, LYNX_KIND } from "./lumen-lynx.js?v=r1529-bc25eb0a0139";
-import { lynxDeathSweep } from "./lumen-lynx-moves.js?v=r1529-bc25eb0a0139";
+import { hashSeed } from "./random.js?v=r1535-338a66239580";
+import { WORLD_BEASTS, NEW_BEAST_KIN, beastProfileVitals, beastUnlocked } from "./world-beasts.js?v=r1535-338a66239580";
+import { BEAST_THREAT } from "./stages.js?v=r1535-338a66239580";
+import { LYNX, LYNX_ID, LYNX_KIND } from "./lumen-lynx.js?v=r1535-338a66239580";
+import { lynxDeathSweep } from "./lumen-lynx-moves.js?v=r1535-338a66239580";
 
 export const LYNX_JOIN = Object.freeze({
   version: 1,
@@ -45,6 +45,7 @@ const PICK = { prey: null, kind: "" };
 export function lynxJoinPrey(enemies, player) {
   let best = null, kind = "", bd = LYNX_JOIN.range;
   for (const q of enemies || []) {
+    if (q && !q.dead && q.riteBeast) return null; // Tim, 2026-12-29: a Rite of Ascendancy's beast is a solo fight: no joiner comes while one stands
     if (!q || q.dead || !q.aggro || q.retreating || q.passingBeast || q.fleeTo || q.illusion || !q.id || q.kinJoinOf) continue;
     const k = q.kind !== LYNX_KIND && q.worldBeast && NEW_BEAST_KIN.includes(q.worldBeast) ? "kin" : q.stalker && !q.stalkerKin && !q.stalkerDecoy ? "stalker" : q.questingBeast ? "questing" : "";
     if (!k) continue;

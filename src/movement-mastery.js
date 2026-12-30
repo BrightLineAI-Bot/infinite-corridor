@@ -52,25 +52,25 @@
 // State: Movement Mastery's per-foe gap lives in a WeakMap (never on the foe, never saved: a resume lets one feed through early);
 // its two clocks (masteryGaugeAt, masteryBurstAt) and God Hand's are player clocks (game.ts PLAYER_CLOCKS / RESUME_PLAYER_CLOCKS: paused with the game, saved as
 // time remaining). The affinity is worked out once a frame into a fixed record. Nothing is allocated a frame.
-import { latticePassives } from "./transit-lattice.js?v=r1529-bc25eb0a0139";
-import { asceticWorn, smiteFeed, smiteHandOn, gaugeFeed } from "./ascetic-headdress.js?v=r1529-bc25eb0a0139";
-import { cloudWorn, soakFoe, stormPuddle, CLOUDFRONT } from "./cloudfront.js?v=r1529-bc25eb0a0139";
-import { crippleStrength, crippleStacks } from "./cripple.js?v=r1529-bc25eb0a0139";
-import { artAnchored } from "./weapon-arts.js?v=r1529-bc25eb0a0139";
-import { staggerClass } from "./monster-pack.js?v=r1529-bc25eb0a0139";
-import { relicStatusDuration } from "./relic-armor.js?v=r1529-bc25eb0a0139";
-import { greatbowPopFeed } from "./greatbow.js?v=r1529-bc25eb0a0139"; // Hunt: the Hunter's Mark and the Rain's bleed
-import { bladePopBleed } from "./trephining-blade.js?v=r1529-bc25eb0a0139"; // Blood: Searing Bleed
-import { lavaRing } from "./pyromancer.js?v=r1529-bc25eb0a0139"; // Lava: the Verge Cleaver's burning ground
-import { moonPopFeed } from "./moonbeam.js?v=r1529-bc25eb0a0139"; // Moon: Moon Phase's light daggers (great form) or homing spirals (rapier; Moonfall, 2026-12-28)
-import { moonlitPop } from "./moonfall.js?v=r1529-bc25eb0a0139"; // Moon: the pop lays moonlit stacks (Moonfall, 2026-12-28)
-import { fireRigPulse } from "./sentinel-rig.js?v=r1529-bc25eb0a0139"; // Cannon: the Sentinel Rig's cannon
-import { hawkPopDive } from "./night-hawk.js?v=r1529-bc25eb0a0139"; // Night Hawk's blackbirds
-import { clampLandHit } from "./skull-clamp.js?v=r1529-bc25eb0a0139"; // Refrain: the Skull Clamp's Litany
-import { rampartPopBallast } from "./rampart-staff.js?v=r1529-bc25eb0a0139"; // Ballast: the Rampart Staff
-import { QUANDRIX } from "./quandrix-staff.js?v=r1529-bc25eb0a0139"; // Pull: the great hands' numbers (the text only; the hands are made through game.ts masteryHand)
-import { HERALD } from "./herald.js?v=r1529-bc25eb0a0139"; // Herald: the Cinder Pike's flight, spears and feathers
-import { GOURD_STATIC, staticPop } from "./gourd-static.js?v=r1529-bc25eb0a0139"; // Static Tide: the Bender's Gourd's Soak, charge and discharge
+import { latticePassives } from "./transit-lattice.js?v=r1535-338a66239580";
+import { asceticWorn, smiteFeed, smiteHandOn, gaugeFeed } from "./ascetic-headdress.js?v=r1535-338a66239580";
+import { cloudWorn, soakFoe, stormPuddle, CLOUDFRONT } from "./cloudfront.js?v=r1535-338a66239580";
+import { crippleStrength, crippleStacks } from "./cripple.js?v=r1535-338a66239580";
+import { artAnchored } from "./weapon-arts.js?v=r1535-338a66239580";
+import { staggerClass } from "./monster-pack.js?v=r1535-338a66239580";
+import { relicStatusDuration } from "./relic-armor.js?v=r1535-338a66239580";
+import { greatbowPopFeed } from "./greatbow.js?v=r1535-338a66239580"; // Hunt: the Hunter's Mark and the Rain's bleed
+import { bladePopBleed } from "./trephining-blade.js?v=r1535-338a66239580"; // Blood: Searing Bleed
+import { lavaRing } from "./pyromancer.js?v=r1535-338a66239580"; // Lava: the Verge Cleaver's burning ground
+import { moonPopFeed } from "./moonbeam.js?v=r1535-338a66239580"; // Moon: Moon Phase's light daggers (great form) or homing spirals (rapier; Moonfall, 2026-12-28)
+import { moonlitPop } from "./moonfall.js?v=r1535-338a66239580"; // Moon: the pop lays moonlit stacks (Moonfall, 2026-12-28)
+import { fireRigPulse } from "./sentinel-rig.js?v=r1535-338a66239580"; // Cannon: the Sentinel Rig's cannon
+import { hawkPopDive } from "./night-hawk.js?v=r1535-338a66239580"; // Night Hawk's blackbirds
+import { clampLandHit } from "./skull-clamp.js?v=r1535-338a66239580"; // Refrain: the Skull Clamp's Litany
+import { rampartPopBallast } from "./rampart-staff.js?v=r1535-338a66239580"; // Ballast: the Rampart Staff
+import { QUANDRIX } from "./quandrix-staff.js?v=r1535-338a66239580"; // Pull: the great hands' numbers (the text only; the hands are made through game.ts masteryHand)
+import { HERALD } from "./herald.js?v=r1535-338a66239580"; // Herald: the Cinder Pike's flight, spears and feathers
+import { GOURD_STATIC, staticPop } from "./gourd-static.js?v=r1535-338a66239580"; // Static Tide: the Bender's Gourd's Soak, charge and discharge
 const CLAMP_POP = Object.freeze({ masteryPop: true }); // the Clamp's source for a pop's delivery (no melee, no shot: never God Hand, never the bow's mark bonus)
 
 export const MOVEMENT_MASTERY = Object.freeze({

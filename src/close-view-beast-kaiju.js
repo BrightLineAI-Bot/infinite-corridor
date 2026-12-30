@@ -9,8 +9,8 @@
 // feeds back into the game. Meshes are built once per tier and cached; a frame writes only the bones. No allocation per frame.
 // The cohesion passes (2026-12-29): leaned forward over its hips at full size (closeViewScale 1), legs and arms one blended loft each,
 // feet planted by a two-bone reach, the tail lagging a turn; see KAIJU_CV.pose.
-import { KAIJU_ART, KAIJU_VIEW } from "./kaiju.js?v=r1529-bc25eb0a0139";
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, easeIn, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1529-bc25eb0a0139";
+import { KAIJU_ART, KAIJU_VIEW } from "./kaiju.js?v=r1535-338a66239580";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, easeIn, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1535-338a66239580";
 
 const hex = (s) => parseInt(s.slice(1), 16), A = KAIJU_ART;
 // a shade lighter than the Standard View's (the scene's fog and light grey a dark body to nothing)

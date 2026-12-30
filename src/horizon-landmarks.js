@@ -9,8 +9,8 @@
 //   the Wayfarer's tile changes. The sky shader (close-view-gl.ts outdoorSky) draws them on the detailed tiers only; nothing moves, so
 //   reduced motion changes nothing.
 // Presentation only: no save field, no generation change. Pure but for the cache.
-import { sectionRegion, karstCell, rangesAt, rangeFlow, greatCanyonAt, greatCanyonCourse, GREAT_CANYONS, LANDSCAPE_VERSION, KARST_V33 } from "./landscape.js?v=r1529-bc25eb0a0139";
-import { wonderAt } from "./wonders.js?v=r1529-bc25eb0a0139";
+import { sectionRegion, karstCell, rangesAt, rangeFlow, greatCanyonAt, greatCanyonCourse, GREAT_CANYONS, LANDSCAPE_VERSION, KARST_V33 } from "./landscape.js?v=r1535-338a66239580";
+import { wonderAt } from "./wonders.js?v=r1535-338a66239580";
 
 export const HORIZON = Object.freeze({
   version: 1, radius: 2, cap: 6, cache: 24,

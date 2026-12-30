@@ -1,37 +1,37 @@
 // High-fidelity drawing for the Dungeon Monster Pack: layered gradients, rim light, animated
 // limbs and emissive details, plus every pack telegraph and ground effect. Pure canvas calls;
 // no images, so it scales cleanly with the device pixel ratio.
-import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy, drawLinesman, drawFinisher, drawHalfThrall, drawTollwarden, drawAssayer, drawSinterKestrel } from "./calcine-render.js?v=r1529-bc25eb0a0139"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
-import { drawBreaker, drawHookwing, drawDistributor, drawWallGate } from "./crown-render.js?v=r1529-bc25eb0a0139";
-import { drawGlazier, drawConcord, drawLigature, drawLigatureAnchor } from "./mitre-render.js?v=r1529-bc25eb0a0139"; // the White Mitre's generals (phase 4a) // the Crown's Breakers, Hookwings, distributors and wall gates // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
-import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1529-bc25eb0a0139"; // seed realms
-import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1529-bc25eb0a0139"; // adventure creatures
-import { ANGEL_BODIES, ANGEL_TELE, drawAngelTele, drawAngelEffect, noteAngelQuiet } from "./sky-angel-render.js?v=r1529-bc25eb0a0139"; import { ANGEL_EFFECT_KINDS } from "./sky-angels.js?v=r1529-bc25eb0a0139"; // the Skylands' angels
-import { DUELIST_BODIES } from "./duelist-render.js?v=r1529-bc25eb0a0139"; // the Gaunt (duelists.ts)
-import { MONSTER_PACK, ATTACK_MODULES, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, FORCE_CUE, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1529-bc25eb0a0139";
-import { MORPH_FORM, beamAngle, morphClock, emitterAngle, emitterAt } from "./listener-morph.js?v=r1529-bc25eb0a0139";
-import { MIRROR_FORM, MIRROR_BUILDS, mirrorClock } from "./listener-mirror.js?v=r1529-bc25eb0a0139";
-import { drawWatcherBody } from "./watcher-fight-render.js?v=r1529-bc25eb0a0139"; // the Watcher's arc, step 7: the Watcher, drawn as an eye
+import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy, drawLinesman, drawFinisher, drawHalfThrall, drawTollwarden, drawAssayer, drawSinterKestrel } from "./calcine-render.js?v=r1535-338a66239580"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
+import { drawBreaker, drawHookwing, drawDistributor, drawWallGate } from "./crown-render.js?v=r1535-338a66239580";
+import { drawGlazier, drawConcord, drawLigature, drawLigatureAnchor } from "./mitre-render.js?v=r1535-338a66239580"; // the White Mitre's generals (phase 4a) // the Crown's Breakers, Hookwings, distributors and wall gates // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
+import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1535-338a66239580"; // seed realms
+import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1535-338a66239580"; // adventure creatures
+import { ANGEL_BODIES, ANGEL_TELE, drawAngelTele, drawAngelEffect, noteAngelQuiet } from "./sky-angel-render.js?v=r1535-338a66239580"; import { ANGEL_EFFECT_KINDS } from "./sky-angels.js?v=r1535-338a66239580"; // the Skylands' angels
+import { DUELIST_BODIES } from "./duelist-render.js?v=r1535-338a66239580"; // the Gaunt (duelists.ts)
+import { MONSTER_PACK, ATTACK_MODULES, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, FORCE_CUE, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1535-338a66239580";
+import { MORPH_FORM, beamAngle, morphClock, emitterAngle, emitterAt } from "./listener-morph.js?v=r1535-338a66239580";
+import { MIRROR_FORM, MIRROR_BUILDS, mirrorClock } from "./listener-mirror.js?v=r1535-338a66239580";
+import { drawWatcherBody } from "./watcher-fight-render.js?v=r1535-338a66239580"; // the Watcher's arc, step 7: the Watcher, drawn as an eye
 
-import { drawAstralWorm } from "./astral-worm-render.js?v=r1529-bc25eb0a0139"; // release 719: the Ink Wastes' kin
-import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1529-bc25eb0a0139";
+import { drawAstralWorm } from "./astral-worm-render.js?v=r1535-338a66239580"; // release 719: the Ink Wastes' kin
+import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1535-338a66239580";
 
-import { astralMountPresentation } from "./astral-worm-mount.js?v=r1529-bc25eb0a0139";
-import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1529-bc25eb0a0139";
-import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1529-bc25eb0a0139";
-import { drawWildStego } from "./wild-stego-render.js?v=r1529-bc25eb0a0139"; // the Wild Stegosaurus (Tim, 2026-11-12)
-import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1529-bc25eb0a0139"; // the Earth Apatosaurus (Tim, 2026-11-18)
-import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1529-bc25eb0a0139"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { drawTriceratopsBody } from "./triceratops-render.js?v=r1529-bc25eb0a0139"; // the Triceratops (2026-11-18)
-import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1529-bc25eb0a0139";
-import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1529-bc25eb0a0139";
-import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1529-bc25eb0a0139";
-import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1529-bc25eb0a0139";
-import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1529-bc25eb0a0139";
+import { astralMountPresentation } from "./astral-worm-mount.js?v=r1535-338a66239580";
+import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1535-338a66239580";
+import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1535-338a66239580";
+import { drawWildStego } from "./wild-stego-render.js?v=r1535-338a66239580"; // the Wild Stegosaurus (Tim, 2026-11-12)
+import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1535-338a66239580"; // the Earth Apatosaurus (Tim, 2026-11-18)
+import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1535-338a66239580"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { drawTriceratopsBody } from "./triceratops-render.js?v=r1535-338a66239580"; // the Triceratops (2026-11-18)
+import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1535-338a66239580";
+import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1535-338a66239580";
+import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1535-338a66239580";
+import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1535-338a66239580";
+import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1535-338a66239580";
 
-import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1529-bc25eb0a0139";
-import { drawLemurBody } from "./lemur-render.js?v=r1529-bc25eb0a0139"; // the lemurs (2026-12-16): their pack portrait and generic body
-import { ACTION_MOTION } from "./action-motion.js?v=r1529-bc25eb0a0139"; // the ordinary strike's length, for the core bestiary's Standard View motion
+import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1535-338a66239580";
+import { drawLemurBody } from "./lemur-render.js?v=r1535-338a66239580"; // the lemurs (2026-12-16): their pack portrait and generic body
+import { ACTION_MOTION } from "./action-motion.js?v=r1535-338a66239580"; // the ordinary strike's length, for the core bestiary's Standard View motion
 
 const TAU = Math.PI * 2;
 
@@ -648,6 +648,8 @@ function drawPodSpitter(ctx, q) {
   if (act) { ctx.fillStyle = pale; ctx.globalAlpha = .7; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(X(hx + R * 1.3 + i * .09), Y(hy + (i - 1) * .05), u * (.035 - i * .008), 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
   ctx.restore();
 }
+// The ridden Mountain Turtle's summit (beast-mounts-render.ts sets mountSummit): its crag moved back this share of its own half width.
+export const TURTLE_SUMMIT = Object.freeze({ back: .75 });
 const BODY = {
   ...ANGEL_BODIES, // the Skylands' angels (sky-angel-render.ts): drawn once a pose and wing beat, then stamped; eyes live
   ...SEED_REALM_BODIES, // seed realms (seed-realm-render.ts)
@@ -1335,13 +1337,16 @@ const BODY = {
       poly([-dw * .5, dy - dh * .12, dw * .5, dy - dh * .12, dw * .45, dy - dh * .75, -dw * .45, dy - dh * .75], "#5f8fa266");
       poly([-dw * 1.15, dy - dh, dw * 1.15, dy - dh, dw * .9, dy - dh * 1.15, -dw * .9, dy - dh * 1.15], C.lit, C.line); // the lintel
     }
-    // The summit: a broken crag with snow, crystals at its foot.
-    const sw = W * .3, sy = y0;
+    // The summit: a broken crag with snow, crystals at its foot. Ridden (e.mountSummit, 2026-12-30: Tim, "like a mountain that you're riding
+    // on top of"), the crag stands at the summit's back (TURTLE_SUMMIT.back of its width behind), leaving the front of the top ledge for her seat.
+    const sw = W * .3, sy = y0, cragX = e.mountSummit ? -flip * sw * TURTLE_SUMMIT.back : 0;
+    if (cragX) { ctx.save(); ctx.translate(cragX, 0); }
     poly([-sw, sy, -sw * .55, sy - H * .22, -sw * .2, sy - H * .16, sw * .05, sy - H * .36, sw * .35, sy - H * .2, sw * .7, sy - H * .26, sw, sy], C.mid, C.line);
     poly([sw * .05, sy - H * .36, sw * .35, sy - H * .2, sw * .7, sy - H * .26, sw, sy, sw * .2, sy], C.dark);
     poly([-sw * .55, sy - H * .22, -sw * .38, sy - H * .17, -sw * .2, sy - H * .16, sw * .05, sy - H * .36, sw * .2, sy - H * .27, sw * .02, sy - H * .24, -sw * .25, sy - H * .12, -sw * .42, sy - H * .16], "#e9eef0"); // snow
+    if (cragX) ctx.restore();
     for (const q2 of ice) crystal(...q2); // ice on the ledges, drawn over the terraces above them
-    crystal(-sw * .9, sy, H * .14, -.3); crystal(sw * .85, sy, H * .11, .4);
+    crystal(-sw * .9 + cragX, sy, H * .14, -.3); crystal(sw * .85 + cragX * .3, sy, H * .11, .4);
     poly([-W * 1.08, H * .06, W * 1.08, H * .06, W * 1.0, H * .13, -W * 1.0, H * .13], C.deep, C.line); // the worn plinth it all stands on
     ctx.restore();
     if (tucked) { for (const x of [-.72, -.25, .25, .72]) poly([k + x * W - u * .06, b, k + x * W - u * .045, b - u * .05, k + x * W + u * .045, b - u * .05, k + x * W + u * .06, b], C.skinDark, C.line); } // drawn in

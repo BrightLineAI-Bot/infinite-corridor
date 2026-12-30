@@ -1,9 +1,9 @@
 // Gnashmane's hooks into the game (Tim, 2026-12-29): game.ts calls only these, each one line. Everything else lives in gnashmane.ts
 // (its moves, pools, the bleed, the join's numbers and rolls, its Echo). This module never imports game.ts: the game hands itself in, and
 // what only the game can do (make a creature, tune it, test the ground) it hands in as `make`.
-import { NEW_BEAST_KIN, WORLD_BEASTS, beastProfileVitals } from "./world-beasts.js?v=r1529-bc25eb0a0139";
-import { BEAST_THREAT } from "./stages.js?v=r1529-bc25eb0a0139";
-import { GNASH_ROT, festerBite, festerTick, gnashHealthCeiling, GNASH, GNASH_KIND, GNASH_JOIN, gnashJoinPrey, gnashJoinRoll, gnashJoinRoom, gnashJoinSpot, gnashJoinedFight, noteGnashJoin, clearGnashPools } from "./gnashmane.js?v=r1529-bc25eb0a0139";
+import { NEW_BEAST_KIN, WORLD_BEASTS, beastProfileVitals } from "./world-beasts.js?v=r1535-338a66239580";
+import { BEAST_THREAT } from "./stages.js?v=r1535-338a66239580";
+import { GNASH_ROT, festerBite, festerTick, gnashHealthCeiling, GNASH, GNASH_KIND, GNASH_JOIN, gnashJoinPrey, gnashJoinRoll, gnashJoinRoom, gnashJoinSpot, gnashJoinedFight, noteGnashJoin, clearGnashPools } from "./gnashmane.js?v=r1535-338a66239580";
 
 // A joiner's vitals: the roaming beast's (its WORLD_BEASTS row against the Wayfarer), at GNASH_JOIN.hpShare of its health; no hunt, no
 // bounty, no Echo. `prey`: the id of the fight it came to (the shared kin marker).

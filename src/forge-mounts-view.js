@@ -1,10 +1,10 @@
 // The Boss Forge's mounts in the Close View (phase 3, 2026-12-29): native rigid models, data only, drawn under the rider's card by
 // close-view.ts (as the Strider Rig is drawn under her), at the Wayfarer's feet and heading. Model +X heading, +Z up, in tiles; the
 // rider's feet at MOUNT_BEASTS[beast].seat, down inside the keep or the turret (the card's rider stands there, cut at the rim:
-// forge-mounts-render.ts forgeRiderCutY; the models' near rims stand in front of the card, which the depth test hides under them). Legs swing on ±1 (close-view-models.js?v=r1529-bc25eb0a0139's ordinary gait,
+// forge-mounts-render.ts forgeRiderCutY; the models' near rims stand in front of the card, which the depth test hides under them). Legs swing on ±1 (close-view-models.js?v=r1535-338a66239580's ordinary gait,
 // diagonal pairs). Each `full` model stays inside the 256-triangle model budget (close-view-models.ts MODEL_MAX_VERTICES); the `Lo`
 // models (fewer sides, no trim) are drawn on the low quality tier (forgeMountKind). Original designs (forge-mounts-render.ts).
-import { ellipsoid, curvedTube, verticalLoft, part, block, prism, hypot2, membrane } from './close-view-mesh.js?v=r1529-bc25eb0a0139';
+import { ellipsoid, curvedTube, verticalLoft, ringLoft, part, block, prism, hypot2, membrane } from './close-view-mesh.js?v=r1535-338a66239580';
 
 const E6 = ellipsoid(6, 2), E4 = ellipsoid(4, 1);
 const hex = (s) => parseInt(String(s).slice(1), 16);
@@ -96,37 +96,66 @@ function littleKeel(lo = false) {
     tube([[x * .8, y * .8, .34, .09], [x * 1.45, y * 1.45, .02, .075]], K.stoneDark, sw, x * .8, .34, lo ? 3 : 4)); // a heavy buttress leg, splayed (from under the floor)
   return out;
 }
-// The Lynx Engine (2026-12-29): a lean clockwork lynx, original (forge-mounts.ts). Model units (drawn at FORGE_MOUNTS.lynxEngine.size),
-// +X its heading. A long brass barrel of a body over a steel belly plate, its lumen core lit through a vent on each flank; four jointed
-// legs (hip, knee, paw) on the diagonal gait (swing ±1: the near fore with the far hind); a silver tail curling up (swing 3: it lifts and
-// sways with the walk and a strike); the neck, wedge head, violet visor (lit), tufted ears (swings 4 and 5: their sway) and two ringed
-// horn-prongs, all on the head's pivot (swing 6: the head bobs with the gait and dips on a move); a crest of white quills raked back down
-// its neck; on its back the armoured cradle she sits down in (its ring up to FORGE_MOUNTS.lynxEngine.rider.hatch at its size), a lit lip,
-// a dark well. Within 256 triangles; the Lo model (fewer sides, no crest, ears or tuft) under 0.6× of it.
-const LYNX_HEAD = Object.freeze([.6, .74]); // the head's pivot (x, z): the neck's root
+// The Lynx Engine (2026-12-29; reworked 2026-12-30, Tim: "seated astride the Lynx Engine... almost like a horse that he's riding",
+// "it doesn't really have a cohesive shape"): a lean clockwork lynx, original (forge-mounts.ts), built round the rider. Model units
+// (drawn at FORGE_MOUNTS.lynxEngine.size), +X its heading, the saddle over the origin (where the Close View hero stands: she sits there).
+// LYNX_BUILD holds the shape as data: one lofted brass body (`body`: rings of [x, radius, z], squeezed to `narrow` across, its six sides
+// set so a ridge runs along the back and a flat panel down each flank) with a deep chest, a tucked waist the saddle sits in and a
+// rounded haunch; a neck and a wedge head lofted the same way (swing 6: the head bobs with the stride and dips on a move), a violet
+// visor down each side of it (lit), tufted ears (swings 4 and 5) and the Questing Beast's two horn-prongs swept back from its brow; three
+// raked quills down the neck (Gnashmane's); the Stalker's silver tail (swing 3). Four legs, each a brass upper and a steel lower so the
+// joint reads where the colours meet (the fore elbow back, the hind knee forward and its hock back, the paw flat), swinging on the
+// bound (swing +1 the fore pair, -1 the hind pair: a running cat's reach and push). The engine is set into the body, not hung on it:
+// a steel armour plate over each shoulder blade and each haunch, and the lumen core glowing through a flank vent behind the shoulder
+// (Lumenlynx's, lit). On the back the saddle: a seat pad over the waist, a cantle behind her, a flap down each flank narrowing to
+// a stirrup at each of her feet (the hero's ankles astride: FORGE_MOUNTS.lynxEngine.rider.wide). Within 256 triangles;
+// the Lo model (fewer sides, no plates, quills, stirrups or hock) under 0.6x of it.
+export const LYNX_BUILD = Object.freeze({
+  scale: 1.15, // the whole build, over its authored units: a back as high as a pony's under her, so her feet hang down its flanks
+  body: Object.freeze([[-.57, .11, .65], [-.38, .19, .61], [-.04, .15, .61], [.26, .21, .58], [.47, .09, .66]]), narrow: .84,
+  seat: Object.freeze({ x: 0, z: .77, back: -.12, front: .11, half: .1 }), // the seat pad's top (z), its cantle and pommel (x), its half width
+  stirrup: Object.freeze({ x: .05, y: .17, z: .36 }), // at her feet: forward, out from the centre line and up
+  head: Object.freeze([.42, .68]), // the head's pivot (x, z): the neck's root
+});
+const LYNX_HEAD = LYNX_BUILD.head;
+// A loft along +X (rings of [x, radius, z]) squeezed to `narrow` across; `spin` turns its sides about its axis (radians), so a four-sided
+// body (the Lo model) still has a ridge along its back for the saddle, not a flat top under it.
+function loft(rings, sides, narrow, color, swing = 0, px = 0, pz = 0, spin = 0) {
+  let faces = ringLoft(rings, sides);
+  if (spin) { const c = Math.cos(spin), sn = Math.sin(spin), zc = (x) => rings.find((r) => r[0] === x)[2]; faces = faces.map((f) => f.map(([x, y, z]) => { const o = z - zc(x); return [x, y * c - o * sn, zc(x) + y * sn + o * c]; })); }
+  return part(faces, 0, 0, 0, 1, narrow, 1, color, swing, px, pz);
+}
+const skin = (pts, color, swing = 0, px = 0, pz = 0) => part(membrane(pts), 0, 0, 0, 1, 1, 1, color, swing, px, pz); // a flat plate, both faces
 function lynxEngine(lo = false) {
-  const R = 1.05 / 1.1, out = [], s3 = 3, s4 = lo ? 3 : 4, [hx, hz] = LYNX_HEAD;
-  // four legs: hip, knee (forward on the fore, back on the hind), the paw on the ground
-  for (const [x, fore, sw] of [[.4, 1, 1], [-.38, 0, -1]]) for (const side of [1, -1]) { const kx = x + (fore ? .07 : -.08), w = side * sw;
-    out.push(lo ? tube([[x, .16 * side, .5, .06], [kx, .18 * side, .25, .045], [x + .02, .18 * side, .02, .04]], LX.steel, w, x, .5, s3)
-      : tube([[x, .16 * side, .52, .065], [kx, .19 * side, .26, .045], [x + .05, .18 * side, .015, .045]], side > 0 ? LX.steel : LX.steelDark, w, x, .52, 4)); }
-  out.push(
-    part(lo ? E4 : ellipsoid(7, 2), 0, 0, .56, .6, .24, .2, LX.brass, 0, 0, .56, 0, true), // the body: a long brass barrel
-    lit(block(-.3, 0, .55, .05, .243, .022, LX.core)), // the core, lit through the flank vents behind the cradle (one bar through the body, seen at each flank)
-    tube([[-.56, 0, .62, .045], [-.82, 0, .68, .035], [-.9, 0, .92, .025]], LX.silver, 3, -.56, .62, s3), // the silver tail, curling up
-    tube([[.44, 0, .62, .1], [hx + .1, 0, .8, .075]], LX.brass, 6, hx, hz, s4), // the neck
-    part(E4, .78, 0, .84, .14, .11, .095, LX.brass, 6, hx, hz), // the wedge head
-    lit(block(.86, 0, .88, .035, .1, .02, LX.visor, 6, hx, hz)), // the visor, lit
-    band(.07, .26, .3, R - .3, LX.brassDark, lo ? 5 : 8), // the cradle: an armoured cockpit set down through its back, of a piece with the chassis (her legs inside it), wide enough for her shoulders and arms
-    block(.07, 0, R - .29, .2, .2, .02, LX.well)); // its dark well, at her seated feet
-  for (const side of [1, -1]) out.push(tube([[.84, .045 * side, .92, .022], [1.02, .07 * side, 1.0, .008]], LX.horn, 6, hx, hz, s3)); // two horn-prongs forward from the brow
+  const B = LYNX_BUILD, S = B.seat, T = B.stirrup, out = [], [hx, hz] = LYNX_HEAD, s3 = 3, s4 = lo ? 3 : 4;
+  // the legs, each a brass upper and a steel lower: fore (+1) the upper arm back to the elbow, the forearm down to the paw; hind (-1)
+  // the thigh forward to the knee, the shin back to the hock and the paw
+  for (const side of [1, -1]) { const y = .1 * side;
+    out.push(tube([[.3, y, .58, .09], [.24, y, .32, .05]], LX.brassDark, 1, .3, .58, lo ? 3 : 5),
+      tube([[.24, y, .32, .045], [.32, y, .03, .04]], LX.steel, 1, .3, .58, s4),
+      tube([[-.37, y, .6, .105], [-.24, y, .35, .052]], LX.brassDark, -1, -.37, .6, lo ? 3 : 5),
+      tube(lo ? [[-.24, y, .35, .045], [-.34, y, .03, .04]] : [[-.24, y, .35, .045], [-.42, y, .16, .04], [-.33, y, .03, .04]], LX.steel, -1, -.37, .6, s4)); }
+  out.push(loft(B.body, lo ? 4 : 6, B.narrow, LX.brass, 0, 0, 0, lo ? Math.PI / 4 : 0), // the body (the Lo's four sides turned so a ridge runs along its back)
+    tube([[.36, 0, .66, .1], [.58, 0, .82, .075]], LX.brass, 6, hx, hz, lo ? 4 : 5), // the neck
+    loft([[.52, .11, .88], [.68, .125, .88], [.86, .055, .84]], lo ? 4 : 5, .95, LX.brass, 6, hx, hz), // the wedge head
+    tube(lo ? [[-.55, 0, .7, .04], [-.64, 0, 1.0, .022]] : [[-.55, 0, .7, .05], [-.66, 0, .86, .035], [-.6, 0, 1.02, .02]], LX.silver, 3, -.55, .7, lo ? 3 : 4), // the silver tail, raised and curling forward
+    skin([[-.12 + S.x, S.half, S.z], [S.front, S.half * .8, S.z], [S.front, -S.half * .8, S.z], [-.12 + S.x, -S.half, S.z]], LX.cradle), // the seat pad over the waist
+    skin([[S.back, -S.half * .9, S.z], [S.back, S.half * .9, S.z], [S.back - .04, S.half * .8, S.z + .08], [S.back - .04, -S.half * .8, S.z + .08]], LX.cradleLit)); // the cantle behind her
+  for (const side of [1, -1]) out.push(
+    lo ? skin([[-.12, .13 * side, .7], [.09, .13 * side, .7], [.07, .14 * side, .52], [-.08, .14 * side, .52]], LX.brassDark) // a flap down the flank
+      : skin([[-.12, .13 * side, .7], [.09, .13 * side, .7], [.07, .14 * side, .52], [T.x + .008, T.y * side, T.z + .04], [-.08, .14 * side, .52]], LX.brassDark), // a flap down the flank, narrowing to the stirrup's strap
+    lit(skin([[.66, .12 * side, .91], [.78, .085 * side, .89], [.78, .085 * side, .86], [.66, .12 * side, .875]], LX.visor, 6, hx, hz)), // the visor, lit
+    skin([[.58, .06 * side, .96], [.67, .07 * side, .97], [.6, .085 * side, 1.11]], LX.steelLit, side > 0 ? 4 : 5, .62, .96), // a tufted ear
+    lo ? tube([[.7, .04 * side, .94, .02], [.55, .07 * side, 1.02, .007]], LX.horn, 6, hx, hz, s3) : skin([[.75, .03 * side, .96], [.7, .08 * side, .965], [.5, .11 * side, 1.1]], LX.horn, 6, hx, hz)); // a horn-prong swept back from the brow, up clear of the skull
   if (!lo) {
-    out.push(annulus(.21, .26, R, LX.brassLit, 8, .07)); // the cradle's lit lip
-    for (const side of [1, -1]) out.push(tube([[.72, .07 * side, .9, .03], [.7, .08 * side, 1.02, .008]], LX.steelLit, side > 0 ? 4 : 5, hx, hz, s3)); // the tufted ears
-    out.push(block(.91, 0, .8, .05, .055, .035, LX.steelLit, 6, hx, hz)); // the muzzle
-    for (let i = 0; i < 3; i++) { const x = .5 - i * .12; out.push(tube([[x, 0, .72 - i * .01, .022], [x - .12, 0, .86 - i * .02, .004]], i % 2 ? LX.quillDark : LX.quill, 0, x, .72, s3)); } // the quill crest down the neck
-    out.push(part(E4, -.9, 0, .96, .05, .05, .06, LX.silver, 3, -.56, .62)); // the tail's tuft
+    for (const side of [1, -1]) out.push(
+      skin([[.37, .15 * side, .68], [.18, .172 * side, .7], [.16, .174 * side, .5], [.35, .155 * side, .46]], LX.steel), // the shoulder plate
+      skin([[-.25, .152 * side, .72], [-.49, .135 * side, .7], [-.47, .145 * side, .52], [-.27, .156 * side, .48]], LX.steel), // the haunch plate
+      lit(skin([[.15, .152 * side, .65], [.07, .15 * side, .655], [.07, .15 * side, .54], [.15, .152 * side, .535]], LX.core)), // the lumen core through its flank vent, lit
+      skin([[T.x - .035, T.y * side, T.z + .04], [T.x + .035, T.y * side, T.z + .04], [T.x + .03, T.y * side, T.z - .01], [T.x - .03, T.y * side, T.z - .01]], LX.silver)); // a stirrup at her foot
+    for (let i = 0; i < 2; i++) { const x = .42 + i * .09, z = .75 + i * .06; out.push(skin([[x, 0, z], [x + .05, 0, z + .02], [x - .09, 0, z + .14]], i % 2 ? LX.quillDark : LX.quill)); } // the quills down the neck
   }
+  for (const p of out) { const m = p.mesh, k = B.scale; for (let i = 0; i < m.length; i += 9) { m[i] *= k; m[i + 1] *= k; m[i + 2] *= k; } p.px *= k; p.pz *= k; } // the whole build at its scale
   return out;
 }
 // The moves' effects (close-view.ts, each its own small model, lit, at its place for its moment; one of each drawn at most):
@@ -148,7 +177,7 @@ export { hex as forgeViewHex };
 
 // ---------------------------------------------------------------- the Close View's animation (2026-12-29, Tim: "animation reworks... that AAA feel")
 // Data: `gait` radians of the walk cycle per tile walked (the Hodback trots quick and stocky, the Keel's buttresses stomp slow and
-// heavy), `idle` radians a second while still (its breathing, close-view-models.js?v=r1529-bc25eb0a0139's idle bob), `speed` tiles a second at full pace,
+// heavy), `idle` radians a second while still (its breathing, close-view-models.js?v=r1535-338a66239580's idle bob), `speed` tiles a second at full pace,
 // `lean` how far a turn leans (close-view-models.ts actor.turn), `stomp` the Keel's extra drop as each foot lands (tiles), `kick` the
 // Mortar Lob's recoil (tiles back along its heading), `flash` the muzzle flash's life (s), `dust` the landing ring's life and its
 // radii (tiles, x the mount's size), `flicker` the booster flame's length swing.
@@ -157,7 +186,7 @@ export const FORGE_CV_ANIM = Object.freeze({
   littleKeel: Object.freeze({ gait: 2.3, idle: 1.1, speed: 3.2, lean: .35, stomp: .035, gate: Object.freeze([.47, 0, .5]), flame: Object.freeze([0, 0, .2]) }),
   // the Lynx Engine: a long, light cat's stride, the deepest lean into a turn; `spike` where the volley's light leaves (its brow), `dash`
   // how far the Silver Dash stretches it forward (tiles) and its crouch
-  lynxEngine: Object.freeze({ gait: 3.0, idle: 1.4, speed: 3.6, lean: .7, stomp: 0, spike: Object.freeze([.9, 0, .9]), dash: Object.freeze({ reach: .12, crouch: .05 }) }),
+  lynxEngine: Object.freeze({ gait: 3.0, idle: 1.4, speed: 3.6, lean: .7, stomp: 0, spike: Object.freeze([.97, 0, 1.1]), dash: Object.freeze({ reach: .12, crouch: .05 }) }),
   dust: Object.freeze({ life: .45, from: .45, to: 1.5 }), flicker: .18, turnEase: 10,
   // the moves' poses (close-view-models.ts poses: 'attack' a blow, 'cast' a rear back, 'jump' a hop and its landing's squash)
   poses: Object.freeze({ smack: "attack", course: "attack", lash: "attack", lob: "cast", tug: "cast", boost: "cast", ramp: "land", drop: "land", volley: "cast", silverDash: "attack", shake: "attack", pounce: "land" }),
@@ -192,7 +221,7 @@ export function forgeMountFrame(k, fx, I) {
   const kick = I.move === 'lob' && A.kick ? A.kick * Math.sin(u * Math.PI) * (u < .5 ? 1 : 1 - (u - .5) * 2) : 0;
   const lunge = I.move === 'silverDash' && A.dash ? Math.sin(u * Math.PI) : 0; if (I.move === 'silverDash' && I.ax * I.ax + I.ay * I.ay > 0) k.yaw = Math.atan2(I.ay, I.ax); // the Silver Dash: turned to its aim, stretched forward and low
   k.dz = (stomp - (A.dash ? A.dash.crouch * lunge : 0)) * size; k.dx = (-Math.cos(k.yaw) * kick + Math.cos(k.yaw) * (A.dash ? A.dash.reach * lunge : 0)) * size; k.dy = (-Math.sin(k.yaw) * kick + Math.sin(k.yaw) * (A.dash ? A.dash.reach * lunge : 0)) * size;
-  // close-view-models.js?v=r1529-bc25eb0a0139's own bob (its `base`: the idle breath, the gait's rise, a landing's sink), restated so the card rides it
+  // close-view-models.js?v=r1535-338a66239580's own bob (its `base`: the idle breath, the gait's rise, a landing's sink), restated so the card rides it
   const base = sec * (.012 * Math.sin(k.phase * 2) * (1 - m) + .052 * Math.abs(beat) - .014 * Math.cos(k.phase * 2) * m) - .075 * (k.pose === 'jump' && k.amount > .72 ? Math.sin((k.amount - .72) / .28 * Math.PI) : 0);
   // the effects
   const D = FORGE_CV_ANIM.dust; let n = 0;

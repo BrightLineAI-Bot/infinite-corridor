@@ -1,11 +1,11 @@
-import { hypot2, hypot3, hypot4 } from './close-view-mesh.js?v=r1529-bc25eb0a0139'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
-import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, moonbeamTail, MOONBEAM_AIM_HAND, MOONBEAM_STANCE, MOONBEAM_HANDOVER, MOONBEAM_TAIL } from './moonbeam-view.js?v=r1529-bc25eb0a0139';
-import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.js?v=r1529-bc25eb0a0139';
-import { compassPoseAt } from './architects-compass-view.js?v=r1529-bc25eb0a0139'; // the Architect's Compass's key poses (2026-12-12) // the Greatbow's draw (2026-12-09)
+import { hypot2, hypot3, hypot4 } from './close-view-mesh.js?v=r1535-338a66239580'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
+import { sampleMoonbeamPose, applyMoonbeamCut, moonbeamCloseCut, moonbeamTail, MOONBEAM_AIM_HAND, MOONBEAM_STANCE, MOONBEAM_HANDOVER, MOONBEAM_TAIL } from './moonbeam-view.js?v=r1535-338a66239580';
+import { GREATBOW_LOOK, GREATBOW_NOCK_RECIPE } from './greatbow-view.js?v=r1535-338a66239580';
+import { compassPoseAt } from './architects-compass-view.js?v=r1535-338a66239580'; // the Architect's Compass's key poses (2026-12-12) // the Greatbow's draw (2026-12-09)
 // Imported Wayfarer presentation only. No simulation, storage, or import-time I/O.
-import { CLOSE_VIEW_PACK_PERCH, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT, CLOSE_VIEW_MANTLE_KIT, CLOSE_VIEW_MANTLE_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1529-bc25eb0a0139';
-import { HEAD_PIECE_KITS, CLOSE_VIEW_ANTLER_HEAD, CLOSE_VIEW_BLOOM_HEAD } from './head-pieces.js?v=r1529-bc25eb0a0139'; // the crafted head pieces (2026-12-27)
-import { RELIC_KITS, RELIC_KIT_LISTS, RELIC_HOODED_KITS, RELIC_COAT_KITS, RELIC_KIT_PARTS } from './relic-armor-kits.js?v=r1529-bc25eb0a0139'; // the relic armour's kits (2026-12-24)
+import { CLOSE_VIEW_PACK_PERCH, CLOSE_VIEW_POWER_SUIT_ARMOR, CLOSE_VIEW_POWER_SUIT_ARMOR_TRIANGLES, CLOSE_VIEW_WAYFARER_KIT, CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_ARMOR, CLOSE_VIEW_ASCETIC_KIT, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_LIKENESS_KIT, CLOSE_VIEW_MANTLE_KIT, CLOSE_VIEW_MANTLE_KIT_TRIANGLES } from './close-view-player-forms.js?v=r1535-338a66239580';
+import { HEAD_PIECE_KITS, CLOSE_VIEW_ANTLER_HEAD, CLOSE_VIEW_BLOOM_HEAD } from './head-pieces.js?v=r1535-338a66239580'; // the crafted head pieces (2026-12-27)
+import { RELIC_KITS, RELIC_KIT_LISTS, RELIC_HOODED_KITS, RELIC_COAT_KITS, RELIC_KIT_PARTS } from './relic-armor-kits.js?v=r1535-338a66239580'; // the relic armour's kits (2026-12-24)
 const HEAD_PIECE_HEADS = new Set(['crystalMask', ...Object.keys(HEAD_PIECE_KITS)]); // the head pieces worn in place of her head or the suit's helmet (suit-looks.ts)
 const KIT_BUFFER_TRIANGLES = Math.max(...Object.values(RELIC_KITS).map((k) => k.triangles), CLOSE_VIEW_WAYFARER_KIT_TRIANGLES, CLOSE_VIEW_SUIT_KIT_TRIANGLES, CLOSE_VIEW_CRYSTAL_KIT_TRIANGLES, CLOSE_VIEW_WRAITH_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_TRIANGLES, CLOSE_VIEW_ASCETIC_KIT_F_TRIANGLES, CLOSE_VIEW_CALLOW_KIT_TRIANGLES, CLOSE_VIEW_MANTLE_KIT_TRIANGLES);
 // Body skins (cosmetics.ts bodyLook, cosmetics step 4): the kit a skin draws in place of the standard one (input.bodyKit names it).
@@ -17,16 +17,16 @@ const KIT_BUFFER_TRIANGLES = Math.max(...Object.values(RELIC_KITS).map((k) => k.
 export const CLOSE_VIEW_ASCETIC_BARE_KIT = CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BARE_KIT_F = CLOSE_VIEW_ASCETIC_BODY_KIT_F; // close-view-player-forms.ts: the kits without the mask group
 export const HERO_BODY_KITS = Object.freeze({ crystal: CLOSE_VIEW_CRYSTAL_KIT, wraith: CLOSE_VIEW_WRAITH_KIT, ascetic: CLOSE_VIEW_ASCETIC_KIT, asceticF: CLOSE_VIEW_ASCETIC_KIT_F, asceticBare: CLOSE_VIEW_ASCETIC_BARE_KIT, asceticFBare: CLOSE_VIEW_ASCETIC_BARE_KIT_F, callow: CLOSE_VIEW_CALLOW_KIT, likeness: CLOSE_VIEW_LIKENESS_KIT, mantle: CLOSE_VIEW_MANTLE_KIT, ...RELIC_KIT_LISTS }); // ascetic: the Ascetic's Headdress (his; asceticF hers, with the chest wrap); callow: Callow's suit (its own faceted mask)
 export const HERO_HOODED_KITS = Object.freeze(new Set(['wraith', ...RELIC_HOODED_KITS])); // relic: the Spider Silk Cloak's hood
-import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1529-bc25eb0a0139';
-import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F, CLOSE_VIEW_HEAD_KITS, HEAD_OVERLAY_TRIANGLES, CLOSE_VIEW_SUIT_PACK_KIT, CLOSE_VIEW_SUIT_HELMET } from './close-view-player-forms.js?v=r1529-bc25eb0a0139'; // the head overlays and the suit's pack (suit-looks.ts, 2026-12-24)
-import { CLOSE_VIEW_CRYSTAL_MASK_HEAD } from './crystal-mask-model.js?v=r1529-bc25eb0a0139';
-import { BOSS_HELMET_HEAD_KITS, BOSS_HELMET_HEAD_PARTS, isBossHelmetKit } from './boss-helmet-kits.js?v=r1529-bc25eb0a0139'; // the boss helmets' heads (2026-12-27)
-import { CLOSE_VIEW_CLAMP_HEAD, CLAMP_HEAD_TRIANGLES, CLAMP_EYE_PART, CLAMP_GLASS_PART } from './skull-clamp-model.js?v=r1529-bc25eb0a0139'; // the Skull Clamp's head (2026-12-19)
-import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1529-bc25eb0a0139'; // the Carbine's stock, for its shouldered hold
-import { sampleSweepPose } from './great-sweep.js?v=r1529-bc25eb0a0139'; // the Great Sweep's 360° swing clock (2026-11-14)
-import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1529-bc25eb0a0139';
-import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1529-bc25eb0a0139';
-import { sampleNunchakuStrike } from './close-view-player-presentation.js?v=r1529-bc25eb0a0139'; // the Nunchaku's strike (nunchakuStrikePose)
+import { CLOSE_VIEW_SHADOW_FORMS } from './close-view-shadow-forms.js?v=r1535-338a66239580';
+import { CLOSE_VIEW_ASCETIC_BODY_KIT, CLOSE_VIEW_ASCETIC_BODY_KIT_F, CLOSE_VIEW_HEAD_KITS, HEAD_OVERLAY_TRIANGLES, CLOSE_VIEW_SUIT_PACK_KIT, CLOSE_VIEW_SUIT_HELMET } from './close-view-player-forms.js?v=r1535-338a66239580'; // the head overlays and the suit's pack (suit-looks.ts, 2026-12-24)
+import { CLOSE_VIEW_CRYSTAL_MASK_HEAD } from './crystal-mask-model.js?v=r1535-338a66239580';
+import { BOSS_HELMET_HEAD_KITS, BOSS_HELMET_HEAD_PARTS, isBossHelmetKit } from './boss-helmet-kits.js?v=r1535-338a66239580'; // the boss helmets' heads (2026-12-27)
+import { CLOSE_VIEW_CLAMP_HEAD, CLAMP_HEAD_TRIANGLES, CLAMP_EYE_PART, CLAMP_GLASS_PART } from './skull-clamp-model.js?v=r1535-338a66239580'; // the Skull Clamp's head (2026-12-19)
+import { CLOSE_VIEW_HERO_WEAPON_FORM } from './close-view-models.js?v=r1535-338a66239580'; // the Carbine's stock, for its shouldered hold
+import { sampleSweepPose } from './great-sweep.js?v=r1535-338a66239580'; // the Great Sweep's 360° swing clock (2026-11-14)
+import { TOOL_ACTION_TIMING, sampleToolActionMotion, toolUsePoseTime, primaryVisualStage, cleaverCarryFrame, sampleCycloneMotion } from './action-motion.js?v=r1535-338a66239580';
+import { CARBINE_HOLD, sampleWhipThrow, CLOSE_VIEW_WHIP_THROWS, CLOSE_VIEW_RIFLE_GRIP, closeViewHeldHand, closeViewHeldScale, cleaverHandRoles, cleaverCutMotion, sampleMeleeActionPose, CLOSE_VIEW_CLEAVER_SLASHES, CLOSE_VIEW_CLEAVER_SLASH_TIMING, sampleCleaverSlash, CLOSE_VIEW_SWING_SLASHES, sampleSwingSlash, CLOSE_VIEW_DAGGER_CUTS, cleaverSlashBlade, cleaverSlashAngle, CLOSE_VIEW_GREAT_SWEEP, sampleGreatSweep, greatSweepBlade, sampleDrinkPose, sampleShovelDigPose, stonePlaceWeight, cacheReachWeight, chestOpenWeight, FALL_POSE, sampleFallPose, CLOSE_VIEW_WATER } from './close-view-player-presentation.js?v=r1535-338a66239580';
+import { sampleNunchakuStrike } from './close-view-player-presentation.js?v=r1535-338a66239580'; // the Nunchaku's strike (nunchakuStrikePose)
 export const HERO_BODY_TRIANGLES = 3328;
 export const HERO_PROPORTIONS = Object.freeze({width:.80,depth:.82,hands:.62});
 // The female Wayfarer (Tim, 2026-11-25): the same rig, clips, textures, palette and gear sockets, sculpted once per pose
@@ -321,6 +321,7 @@ function alignJointPoint(state,pose,node,point,tx,ty,tz){
   const ux=ax/al,uy=ay/al,uz=az/al,vx=bx/bl,vy=by/bl,vz=bz/bl,cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx,cl=hypot3(cx,cy,cz),dot=clamp(ux*vx+uy*vy+uz*vz,-1,1);if(cl<1e-8)return;
   const parent=state.asset.meta.nodes[node].parent,pm=parent*16,wx=cx/cl,wy=cy/cl,wz=cz/cl,c0=hypot3(state.global[pm],state.global[pm+1],state.global[pm+2])||1,c1=hypot3(state.global[pm+4],state.global[pm+5],state.global[pm+6])||1,c2=hypot3(state.global[pm+8],state.global[pm+9],state.global[pm+10])||1,lx=(wx*state.global[pm]+wy*state.global[pm+1]+wz*state.global[pm+2])/c0,ly=(wx*state.global[pm+4]+wy*state.global[pm+5]+wz*state.global[pm+6])/c1,lz=(wx*state.global[pm+8]+wy*state.global[pm+9]+wz*state.global[pm+10])/c2,ll=hypot3(lx,ly,lz)||1,angle=Math.acos(dot),s=Math.sin(angle/2)/ll,dw=Math.cos(angle/2),dx=lx*s,dy=ly*s,dz=lz*s,o=node*10+3,x=pose[o],y=pose[o+1],z=pose[o+2],w=pose[o+3];pose[o]=dw*x+dx*w+dy*z-dz*y;pose[o+1]=dw*y-dx*z+dy*w+dz*x;pose[o+2]=dw*z+dx*y-dy*x+dz*w;pose[o+3]=dw*w-dx*x-dy*y-dz*z;
 }
+const LEG_POLE=new Float64Array(2); // the knee pole's outward and upward lean at full weight (0 0: straight ahead, as every pose but the cross-legged seat)
 function solveLeg(state,pose,left,target,weight,data) {
   const upper=left?30:32,lower=left?29:31,foot=left?1:36,g=state.global,ho=upper*16,ko=lower*16,ankle=state.anklePoint;
   build(state.asset,state,pose);anklePoint(state,left,ankle);
@@ -328,7 +329,7 @@ function solveLeg(state,pose,left,target,weight,data) {
   const a=hypot3(kx-hx,ky-hy,kz-hz),b=hypot3(ankle[0]-kx,ankle[1]-ky,ankle[2]-kz),rx=target[0]-hx,ry=target[1]-hy,rz=target[2]-hz;
   const raw=hypot3(rx,ry,rz)||1,d=clamp(raw,Math.abs(a-b)+1e-5,a+b-1e-5),dx=rx/raw,dy=ry/raw,dz=rz/raw;
   // Approach the source knee plane continuously, then use a forward knee pole at full weight.
-  let px=(kx-hx)*(1-weight),py=(ky-hy)*(1-weight),pz=(kz-hz)*(1-weight)+weight;
+  let px=(kx-hx)*(1-weight)+(left?1:-1)*LEG_POLE[0]*weight,py=(ky-hy)*(1-weight)+LEG_POLE[1]*weight,pz=(kz-hz)*(1-weight)+weight; // LEG_POLE: the knee turned out and up (sat cross-legged, HERO_SEAT.crossed)
   const dot=px*dx+py*dy+pz*dz;px-=dot*dx;py-=dot*dy;pz-=dot*dz;
   const plen=hypot3(px,py,pz)||1;px/=plen;py/=plen;pz/=plen;
   const along=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-along*along));
@@ -2167,10 +2168,10 @@ const AWAKENED_POSE = Object.freeze({
 });
 const AWAKENED_KICKS = new Set(['roundhouse', 'axe-kick', 'cyclone-heel']), AWAKENED_CLIP = Object.freeze(Object.fromEntries(Object.keys(AWAKENED_POSE).map((k) => [k, `derived-${k}`])));
 // One leg's ankle lifted `up` and carried `fwd` (heights of the hero), weighted by w; the other sole stays put.
-function kickLeg(asset,state,pose,left,up,fwd,w){
+function kickLeg(asset,state,pose,left,up,fwd,w,out=0){ // out: the ankle moved out from her midline (a share of her height: astride a mount)
   if(!(w>0))return;const data=state.hammerLegData,g=state.global,target=state.primaryTarget,side=left?0:1,o=side*10,foot=left?1:36,H=state.referenceHeight;
   build(asset,state,pose);anklePoint(state,left,target);for(let q=0;q<3;q++){data[o+q]=target[q];data[o+3+q]=g[foot*16+12+q]-target[q];}matrixQuat(data,o+6,g,foot*16);
-  target[0]=data[o];target[1]=data[o+1]+up*H*w;target[2]=data[o+2]+fwd*H*w;solveLeg(state,pose,left,target,w,state.hammerLegSides[side]);
+  target[0]=data[o]+(out?(data[o]-g[33*16+12]>=0?1:-1)*out*H*w:0);target[1]=data[o+1]+up*H*w;target[2]=data[o+2]+fwd*H*w;solveLeg(state,pose,left,target,w,state.hammerLegSides[side]);
 }
 // Swimming (close-view-player-presentation.ts CLOSE_VIEW_WATER.stroke; input.swim { stroke, tread, move, weight }): the
 // Wayfarer treading water upright, or, moving, laid out along the surface in a front crawl. The tread (in `pose`) and the
@@ -2209,11 +2210,22 @@ function swimTread(asset,state,pose,S,tp,calm){
 // whatever an attack, a cast or the aim gives them. The hips are then the floor the body is placed by (its saddle height).
 // `tuck` (2026-12-29, the Boss Forge's mounts, input.seatTuck): sat down inside the mount's shell, her legs hanging straight under her
 // hips (knees barely bent, the feet a touch back), so nothing of them reaches out past its hatch or rim.
-export const HERO_SEAT = Object.freeze({ up: .2, fwd: .27, tilt: .1, lean: .15, tuck: Object.freeze({ up: .1, fwd: -.02 }) });
-function seatPose(asset,state,pose,w,tuck=false){
-  if(!(w>0))return false;const S=HERO_SEAT,up=tuck?S.tuck.up:S.up,fwd=tuck?S.tuck.fwd:S.fwd;
-  for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=foot*10+3;for(let k=0;k<4;k++)SWIM_FOOT[side*4+k]=pose[o+k];kickLeg(asset,state,pose,left,up*w,fwd*w,1);for(let k=0;k<4;k++)pose[o+k]=SWIM_FOOT[side*4+k];}
-  rotateX(pose,38,S.tilt*w);rotateX(pose,27,S.lean*w);return true;
+// `astride` (2026-12-30, the caught mounts in Close View, input.seatWide): sat astride a beast's back, like a rider on a horse: the knees
+// bent and the ankles drawn up `up`, a touch forward `fwd`, and out to either side by input.seatWide (a share of her height: the body's
+// half width under the saddle, close-view-mount-ride.ts MOUNT_RIDE_CV), so her legs straddle the back down its flanks instead of
+// reaching out in front of her or into it.
+// `crossed` (2026-12-30, the Mountain Turtle's summit seat, input.seatCross; Tim: "seated cross-legged sitting on top of a ziggurat"):
+// both ankles drawn up `up` almost to her hips, forward `fwd`, and across her midline `cross` (each to the other side, the left a
+// touch higher, `over`, so its shin lies over the right one), the knees turned out and up (`pole`, `poleUp`: the knee pole's lean), the
+// back upright (`tilt`, `lean`). input.seatLean (radians, + forward): her spine's lean on top (the Triceratops' charge and drill).
+export const HERO_SEAT = Object.freeze({ up: .2, fwd: .27, tilt: .1, lean: .15, tuck: Object.freeze({ up: .1, fwd: -.02 }), astride: Object.freeze({ up: .13, fwd: .07, tilt: .06, lean: .1 }),
+  crossed: Object.freeze({ up: .4, fwd: .15, cross: .07, over: .025, pole: .9, poleUp: .45, tilt: .02, lean: .04 }) });
+function seatPose(asset,state,pose,w,tuck=false,wide=0,cross=false,lean=0){
+  if(!(w>0))return false;const S=HERO_SEAT,C=cross&&!tuck?S.crossed:null,A=!C&&wide>0&&!tuck?S.astride:null,up=C?C.up:A?A.up:tuck?S.tuck.up:S.up,fwd=C?C.fwd:A?A.fwd:tuck?S.tuck.fwd:S.fwd;
+  if(C){LEG_POLE[0]=C.pole;LEG_POLE[1]=C.poleUp;}
+  for(let side=0;side<2;side++){const left=side===0,foot=left?1:36,o=foot*10+3;for(let k=0;k<4;k++)SWIM_FOOT[side*4+k]=pose[o+k];kickLeg(asset,state,pose,left,(up+(C&&left?C.over:0))*w,(fwd+(C&&left?C.over:0))*w,1,C?-C.cross*w:A?wide*w:0);for(let k=0;k<4;k++)pose[o+k]=SWIM_FOOT[side*4+k];}
+  LEG_POLE[0]=LEG_POLE[1]=0;
+  rotateX(pose,38,(C?C.tilt:A?A.tilt:S.tilt)*w);rotateX(pose,27,((C?C.lean:A?A.lean:S.lean)+(Number.isFinite(lean)?lean:0))*w);return true;
 }
 const CYCLONE_SAMPLE={stage:'',turn:0,chamber:0,extend:0,weight:0};
 function awakenedArtPose(asset,state,pose,art,p,reducedMotion,contact=.24,chained=false,cycloneWindup=NaN,cycloneRecover=NaN,cycloneEnter=0){
@@ -2451,7 +2463,7 @@ export function sampleCloseViewHero(asset, state, input, out) {
   }
   fallRelease(asset,state,action?.kind||'',action?.profile,input.nowMs,input.heldProfile==='cinder-pike');
   const swimming=!action&&!knocked&&input.swim?swimPose(asset,state,state.pose,input.swim,input.reducedMotion):false; // CLOSE_VIEW_WATER: treading or the crawl
-  const seated=!swimming&&!knocked&&action?.kind!=='death'&&Number(input.seat)>0&&seatPose(asset,state,state.pose,clamp(Number(input.seat)),input.seatTuck===true); // the Strider Rig: seated (HERO_SEAT), the upper body left to the action
+  const seated=!swimming&&!knocked&&action?.kind!=='death'&&Number(input.seat)>0&&seatPose(asset,state,state.pose,clamp(Number(input.seat)),input.seatTuck===true,Math.max(0,Number(input.seatWide)||0),input.seatCross===true,Number(input.seatLean)||0); // the Strider Rig: seated (HERO_SEAT), the upper body left to the action
   // The Great Sweep stays drawn between uses (input.heldTool): the carry rides over walking, running,
   // dodging, jumping and flinching. A knockdown or defeat keeps the hand where the body throws it.
   if(action?.kind==='melee'&&action.weaponArt)weaponArtPose(state,state.pose,action.weaponArt,p,input.reducedMotion);

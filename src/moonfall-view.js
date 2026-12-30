@@ -1,7 +1,7 @@
 // Moonfall's look (moonfall.ts; presentation only). Standard View draws flat on the canvas (drawMoonfallEffects, from
 // combat-visuals.ts); Close View writes two baked meshes, the cratered moon and a meteorite (writeMoonfallMeshes, into the model
 // buffer inside MOONFALL_TRIANGLES), and its glows, trails, tethers, shockwave, scorch and dust as decal cards
-// (drawMoonfallCloseFx, close-view.js?v=r1529-bc25eb0a0139's card/flat/ribbon helpers). Nothing allocates per frame: meshes are baked once at load,
+// (drawMoonfallCloseFx, close-view.js?v=r1535-338a66239580's card/flat/ribbon helpers). Nothing allocates per frame: meshes are baked once at load,
 // every frame reads the fixed pools in game.moonbeam.moonfall.
 //   moonlit foes  a fuchsia-violet glow under and round each, growing with its stacks and brighter at full (a pulsing ring), and
 //                 a faint tether to the anchor while it is drawn in.
@@ -10,7 +10,7 @@
 //   meteorites    small burning rocks on short trails, landing in a flash.
 // Reduced motion: no tumble, no pulse, no dust thrown, and (moonfall.ts) a shorter fall; the screen shake is the game's own,
 // which reduced motion already stills.
-import { MOONFALL } from './moonfall.js?v=r1529-bc25eb0a0139';
+import { MOONFALL } from './moonfall.js?v=r1535-338a66239580';
 export const MOONFALL_LOOK = Object.freeze({
   glow: 0xd14bff, glowFull: 0xf6b0ff, tether: 0xc070ff, fire: 0xff7a22, fireHot: 0xffe08a,
   css: Object.freeze({ glow: '209,75,255', glowFull: '246,176,255', fire: '255,122,34', fireHot: '255,224,138', moon: '#d9dde3', moonDark: '#8d939c', rim: '#f4f6f8', rock: '#4a3b31' }),

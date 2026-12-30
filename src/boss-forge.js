@@ -44,16 +44,16 @@
 // SAVE (additive at schema 14): save.bossForge = { v, unlocked (tier 1), deep (tier 2), made: { recipe: n }, trophies: { id: true }, worn, coat?, mortar?,
 // ...unknown } (coat { kind, hits } or null, mortar true/false: written only once used); save.consumables.hodMortar (shells).
 // Pure rules over the save and the foe: no DOM, no randomness.
-import { BOSS_MATERIALS, BOSS_SKIN_RECIPES, craftBossSkin, recipeMissing, skinGateOpen, skinGateLabel } from './boss-skins.js?v=r1529-bc25eb0a0139';
-import { BOSS_HELMET_RECIPES, HELMET_MATERIALS } from './boss-helmet-looks.js?v=r1529-bc25eb0a0139';
-import { craftHelmet, helmetRecipeMissing } from './boss-helmets.js?v=r1529-bc25eb0a0139';
-import { cosmetic, ownsSkin, grantSkin, wearSkin, equippedType, COSMETIC_FORGED, cosmeticType } from './cosmetics.js?v=r1529-bc25eb0a0139';
-import { ROUNDS, ROUND_KINDS, ensureRounds } from './tool-forms.js?v=r1529-bc25eb0a0139';
-import { farthest } from './quests.js?v=r1529-bc25eb0a0139';
-import { soakFoe, soaked } from './cloudfront.js?v=r1529-bc25eb0a0139';
-import { HOD_MORTAR, mortarShells, ensureMortarShells } from './hod-mortar.js?v=r1529-bc25eb0a0139';
-import { FORGE_MOUNTS, ensureForgedMounts, forgedOwned, grantForgeMount } from './forge-mounts.js?v=r1529-bc25eb0a0139'; // phase 3: the Hodback and the Little Keel
-import { COSMETIC_FORGED_ART, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS } from './cosmetics.js?v=r1529-bc25eb0a0139'; // phase 3: the art skins
+import { BOSS_MATERIALS, BOSS_SKIN_RECIPES, craftBossSkin, recipeMissing, skinGateOpen, skinGateLabel } from './boss-skins.js?v=r1535-338a66239580';
+import { BOSS_HELMET_RECIPES, HELMET_MATERIALS } from './boss-helmet-looks.js?v=r1535-338a66239580';
+import { craftHelmet, helmetRecipeMissing } from './boss-helmets.js?v=r1535-338a66239580';
+import { cosmetic, ownsSkin, grantSkin, wearSkin, equippedType, COSMETIC_FORGED, cosmeticType } from './cosmetics.js?v=r1535-338a66239580';
+import { ROUNDS, ROUND_KINDS, ensureRounds } from './tool-forms.js?v=r1535-338a66239580';
+import { farthest } from './quests.js?v=r1535-338a66239580';
+import { soakFoe, soaked } from './cloudfront.js?v=r1535-338a66239580';
+import { HOD_MORTAR, mortarShells, ensureMortarShells } from './hod-mortar.js?v=r1535-338a66239580';
+import { FORGE_MOUNTS, ensureForgedMounts, forgedOwned, grantForgeMount } from './forge-mounts.js?v=r1535-338a66239580'; // phase 3: the Hodback and the Little Keel
+import { COSMETIC_FORGED_ART, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS } from './cosmetics.js?v=r1535-338a66239580'; // phase 3: the art skins
 
 const f = Object.freeze;
 export const BOSS_FORGE = f({

@@ -3,20 +3,20 @@
 // unchanged: every function takes the Game first and calls the Game's own methods through `game.` (tests and the Proving Ground
 // replace some of them on the instance). The runtime stays on the Game (`game.carbine`, `game._cloneGlow`): no state here.
 // game.ts keeps a method of the same name for each function (the hooks its rules call, and the names tests and renderers use).
-import { KILL_SHOT, killShotFill, killShotHeld } from "./tool-forms.js?v=r1529-bc25eb0a0139"; // the Kill Shot: the tier past the full charge
-import { staggerClass, worldBossPaced } from "./monster-pack.js?v=r1529-bc25eb0a0139";
-import { wayfarerDamage } from "./combat.js?v=r1529-bc25eb0a0139";
-import { BOSS_KIT } from "./boss-kit.js?v=r1529-bc25eb0a0139"; import { HOOP } from "./hoopwarden.js?v=r1529-bc25eb0a0139"; import { WALL } from "./wallwright.js?v=r1529-bc25eb0a0139"; import { HITCH } from "./hitchcrown.js?v=r1529-bc25eb0a0139"; import { CALCINE, CALCINE_IDS } from "./calcine.js?v=r1529-bc25eb0a0139"; import { GLOOM_FINALE } from "./haunts.js?v=r1529-bc25eb0a0139"; import { STALKER } from "./stalker.js?v=r1529-bc25eb0a0139"; import { ensureFarArray, summonThresholds } from "./far-array.js?v=r1529-bc25eb0a0139"; // the phase gates a Kill Shot never skips (killShotGate)
-import { CARBINE, CLONE_CARBINE, CONTINUOUS_ASSAULT, ROUNDS, toolRange, sharedShotCount, canFireRound, roundIronCost, spendRound, roundDamage, tagRound, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, assaultCharged, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.js?v=r1529-bc25eb0a0139";
-import { rangedWeapon } from "./items.js?v=r1529-bc25eb0a0139";
-import { ACTION_MOTION, stampAttackVisual, attackVisualDeadline, normalizeAttackVisual } from "./action-motion.js?v=r1529-bc25eb0a0139";
-import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1529-bc25eb0a0139";
-import { chargedRelease } from "./hit-cast-passives.js?v=r1529-bc25eb0a0139"; // Rapid Reload
-import { echoEvent } from "./echoes.js?v=r1529-bc25eb0a0139";
-import { echoPlan } from "./glyphs.js?v=r1529-bc25eb0a0139";
-import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1529-bc25eb0a0139";
-import { unharmablePerson } from "./townsfolk.js?v=r1529-bc25eb0a0139"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { autoAimable, projectileDirection, awakenedFan, echoShotTimers, nextEffectId } from "./tool-kit.js?v=r1529-bc25eb0a0139";
+import { KILL_SHOT, killShotFill, killShotHeld } from "./tool-forms.js?v=r1535-338a66239580"; // the Kill Shot: the tier past the full charge
+import { staggerClass, worldBossPaced } from "./monster-pack.js?v=r1535-338a66239580";
+import { wayfarerDamage } from "./combat.js?v=r1535-338a66239580";
+import { BOSS_KIT } from "./boss-kit.js?v=r1535-338a66239580"; import { HOOP } from "./hoopwarden.js?v=r1535-338a66239580"; import { WALL } from "./wallwright.js?v=r1535-338a66239580"; import { HITCH } from "./hitchcrown.js?v=r1535-338a66239580"; import { CALCINE, CALCINE_IDS } from "./calcine.js?v=r1535-338a66239580"; import { GLOOM_FINALE } from "./haunts.js?v=r1535-338a66239580"; import { STALKER } from "./stalker.js?v=r1535-338a66239580"; import { ensureFarArray, summonThresholds } from "./far-array.js?v=r1535-338a66239580"; // the phase gates a Kill Shot never skips (killShotGate)
+import { CARBINE, CLONE_CARBINE, CONTINUOUS_ASSAULT, ROUNDS, toolRange, sharedShotCount, canFireRound, roundIronCost, spendRound, roundDamage, tagRound, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, assaultCharged, cloneCarbineBoost, cloneCarbineRatio } from "./tool-forms.js?v=r1535-338a66239580";
+import { rangedWeapon } from "./items.js?v=r1535-338a66239580";
+import { ACTION_MOTION, stampAttackVisual, attackVisualDeadline, normalizeAttackVisual } from "./action-motion.js?v=r1535-338a66239580";
+import { FIELD_PASSIVES, fieldOn } from "./lattice-fields.js?v=r1535-338a66239580";
+import { chargedRelease } from "./hit-cast-passives.js?v=r1535-338a66239580"; // Rapid Reload
+import { echoEvent } from "./echoes.js?v=r1535-338a66239580";
+import { echoPlan } from "./glyphs.js?v=r1535-338a66239580";
+import { SHADOW_CLONE, clonePosition } from "./late-spells.js?v=r1535-338a66239580";
+import { unharmablePerson } from "./townsfolk.js?v=r1535-338a66239580"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { autoAimable, projectileDirection, awakenedFan, echoShotTimers, nextEffectId } from "./tool-kit.js?v=r1535-338a66239580";
 
 // Runtime only, never saved: { charge: { held, action, dir } | null, traces: fixed slots of the afterglow (a trace also holds
 // a charged beam's pending Continuous Assault volley), lances: Continuous Assault's fixed pool of strike effects }.

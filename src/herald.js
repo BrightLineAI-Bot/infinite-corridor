@@ -5,7 +5,7 @@
 // your Dodge bursts launch feathers that shoot out in different directions... larger, and they pop into smaller feathers".
 // Light and feathers only: no wings and no halo on her (Tim's "heavenly" is the light).
 //
-// FLIGHT (HERALD.flight). Her dodge is a flying dash (heraldDash, from game.js?v=r1529-bc25eb0a0139's accepted dodge): `reach` tiles along the dodge, or
+// FLIGHT (HERALD.flight). Her dodge is a flying dash (heraldDash, from game.js?v=r1535-338a66239580's accepted dodge): `reach` tiles along the dodge, or
 // at a foe ahead of it (her lock, else the nearest within `seek` tiles and `arc` of the dodge's way), stopping `stop` short of it.
 // The way is walked in `step` samples before she leaves (game.heraldPath): a wall, a solid prop, ground more than `rise` levels up,
 // a fizzle zone (vehicle-gates.ts DRONE_FIZZLE: the Pentagon's walls, the Great Castle, a sealed tower's air) or the glider's
@@ -59,8 +59,8 @@
 // Bounds: spears, planted spears and feathers are fixed pools made once (game.herald, HERALD.pools), reused (the oldest gives way),
 // never grown; no per-frame allocation. Runtime only: a reload, a new area or a death clears them (only the flight in progress is
 // saved). Everything runs on frame time, so a pause holds them still.
-import { unharmablePerson } from "./townsfolk.js?v=r1529-bc25eb0a0139";
-import { liftedRecord, liftedView } from "./sky-hammer.js?v=r1529-bc25eb0a0139"; // Close View: lifted effects (close-view-companion-models.ts HERALD_MODELS)
+import { unharmablePerson } from "./townsfolk.js?v=r1535-338a66239580";
+import { liftedRecord, liftedView } from "./sky-hammer.js?v=r1535-338a66239580"; // Close View: lifted effects (close-view-companion-models.ts HERALD_MODELS)
 
 export const HERALD = Object.freeze({
   id: "herald", name: "Herald",

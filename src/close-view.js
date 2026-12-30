@@ -1,100 +1,114 @@
-import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, bladeHeroSwing, bladeEffectBudget, writeBladeEffectSlot } from './trephining-blade-cv.js?v=r1529-bc25eb0a0139'; // the Trephining Blade and the Injector (2026-12-17)
-import { TREPHINING_BLADE } from './trephining-blade.js?v=r1529-bc25eb0a0139'; // the Injector's cadence (close-view-hero.ts injectorPose's load)
-import { DINO_WILDS } from './dino-wilds.js?v=r1529-bc25eb0a0139'; // the Bonewild's skinned-body allowance (CLOSE_VIEW_PLACES version 4)
-import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.js?v=r1529-bc25eb0a0139'; import { headPiecePulse } from './head-pieces.js?v=r1529-bc25eb0a0139'; import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.js?v=r1529-bc25eb0a0139'; // the frame's looks (2026-12-24)
-import { drawPsionicDome } from './rampart-staff-view.js?v=r1529-bc25eb0a0139'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.js?v=r1529-bc25eb0a0139'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.js?v=r1529-bc25eb0a0139'; import { clampWorn } from './skull-clamp.js?v=r1529-bc25eb0a0139'; import { writeCloseViewClampHead } from './close-view-models.js?v=r1529-bc25eb0a0139'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
-import { SPIKE_CV, SPIKE_EFFECT_TRIANGLES, SPIKE_EFFECT_SLOTS, spikeEffectPlan, spikeEffectBudget, writeSpikeEffectSlot } from './ascetic-spikes-cv.js?v=r1529-bc25eb0a0139'; // Viscera Spikes (2026-12-24)
-import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.js?v=r1529-bc25eb0a0139'; // the Rampart Staff (2026-12-18)
-import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.js?v=r1529-bc25eb0a0139'; // the Architect's Compass (2026-12-12)
-import { compassLift } from './architects-compass.js?v=r1529-bc25eb0a0139';
-import { hypot2, hypot3 } from './close-view-mesh.js?v=r1529-bc25eb0a0139'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
-import { GREATBOW_LOOK, GREATBOW_EFFECT_TRIANGLES, GREATBOW_EFFECT_SLOTS, GREATBOW_NOCK_TRIANGLES, greatbowEffectPlan, greatbowEffectBudget, writeGreatbowEffectSlot, writeGreatbowNock, greatbowDrawState, greatbowHeldProfile } from './greatbow-view.js?v=r1529-bc25eb0a0139'; // the Greatbow (2026-12-09)
-import { mireUnder } from "./beast-passive-run.js?v=r1529-bc25eb0a0139"; // Mire Walk (Tim, 2026-12-12)
-import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, MOONBEAM_CLOSE_VIEW_DY, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.js?v=r1529-bc25eb0a0139';
-import { MOONFALL_TRIANGLES, moonfallMeshBudget, writeMoonfallMeshes, drawMoonfallCloseFx } from './moonfall-view.js?v=r1529-bc25eb0a0139'; // Moonfall (2026-12-28): the moon and meteorites (meshes), its glows, trails and crater (cards)
-import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.js?v=r1529-bc25eb0a0139"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
-import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd, activeSkill } from './items.js?v=r1529-bc25eb0a0139'; // activeSkill: Double Major's either slot
-import { biomechanicalKeep } from "./close-view-room-routing.js?v=r1529-bc25eb0a0139";
-import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from "./vehicle-gates.js?v=r1529-bc25eb0a0139";
-import { interiorTerrain, interiorSurfaceHeight, interiorSurfaceLevel, interiorTileLevel, interiorGeometryHeight, interiorTerrainSignature, legacyInteriorBuildLevel, LIFT_PER_LEVEL } from "./landscape.js?v=r1529-bc25eb0a0139";
-import { buildVisualRevision, hasStoneBuilds } from "./building.js?v=r1529-bc25eb0a0139";
-import { importedEmitterAppearance, heldToolKind, ACTION_MOTION, ATTACK_VISUAL_PROFILES, TOOL_VISUAL_KINDS, attackVisualDeadline, normalizeAttackVisual, normalizeMeleeActionVisual, recordHeroPresentation, toolUseReleaseAge, primaryVisualStage, primaryCarryStage, cleaverCarryFrame, sampleCleaverChoreography } from "./action-motion.js?v=r1529-bc25eb0a0139";
-import { swingVisualProgress } from "./melee-swing.js?v=r1529-bc25eb0a0139"; // the weighted swing's clock (2026-11-14)
-import { creaturePoseFamily, creatureFootprint, MODEL_FLOATS, MODEL_MAX_VERTICES, modelSupported, modelSupportsAttachments, writeCloseViewModel, writeCloseViewHeroEquipment, writeCloseViewHeroKit, HERO_SLOT_EXTRA_TRIANGLES, closeViewToolEmissionPoint, closeViewHeldMuzzlePoint } from "./close-view-models.js?v=r1529-bc25eb0a0139";
-import { CROWN_RELICS, crownRelicModels, crownRelicPose, crownDoorFacing } from './close-view-crown-relics.js?v=r1529-bc25eb0a0139'; // a great tree's crown relics: its doors and the reliquary of Divine Viscera (props on the crown's surface)
-import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, createHeroPoseState, createHeroFrame, sampleCloseViewHero, aerialHandsFree, closeViewHeroBodyAsset, HERO_GAUNT } from './close-view-hero.js?v=r1529-bc25eb0a0139';
-import { wayfarerBody } from './journey-start.js?v=r1529-bc25eb0a0139'; // the Wayfarer's body: which hero asset is drawn
-import { createFireClonePool, beginFireClones, admitFireClone, fireCloneDecals } from './fire-clone-hero.js?v=r1529-bc25eb0a0139'; // Fire Lord's flame clones on her own model (2026-12-12)
-import { actorPresentation, actorProfile, designedAlpha, actorModelKey, packActionPresentation, nativeCreatureCoverage, projectileVisualHeight, projectileVisualPoint, readProjectileVisualFlight, shotVisualHeight } from "./actor-presentation.js?v=r1529-bc25eb0a0139";
-import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1529-bc25eb0a0139'; import { heroGearSkin, equippedSkin, bodyLook } from './cosmetics.js?v=r1529-bc25eb0a0139'; // the Great Sweep and the Orrery held in the right hand (2026-11-14)
-import { nimbusPose } from './nimbus.js?v=r1529-bc25eb0a0139'; // the Nimbus's riding pose (2026-12-19)
-import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIANGLES, GOURD_WATER_SLOTS, gourdWaterPlan, gourdWaterBudget, gourdWaterTriangles, writeGourdWaterSlot, gourdBodyAction } from './benders-gourd-view.js?v=r1529-bc25eb0a0139'; // the Bender's Gourd (2026-12-08): slung on her back (its models and their reserved room)
-import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.js?v=r1529-bc25eb0a0139'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
-import { forgeMountKind, forgeMountFrame } from './forge-mounts-view.js?v=r1529-bc25eb0a0139'; import { FORGE_POSE, FORGE_POSE_S, FORGE_MOUNTS } from './forge-mounts.js?v=r1529-bc25eb0a0139';
+import { BLADE_CV, BLADE_EFFECT_TRIANGLES, BLADE_EFFECT_SLOTS, bladeEffectPlan, bladeHeroSwing, bladeEffectBudget, writeBladeEffectSlot } from './trephining-blade-cv.js?v=r1535-338a66239580'; // the Trephining Blade and the Injector (2026-12-17)
+import { TREPHINING_BLADE } from './trephining-blade.js?v=r1535-338a66239580'; // the Injector's cadence (close-view-hero.ts injectorPose's load)
+import { DINO_WILDS } from './dino-wilds.js?v=r1535-338a66239580'; // the Bonewild's skinned-body allowance (CLOSE_VIEW_PLACES version 4)
+import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.js?v=r1535-338a66239580'; import { headPiecePulse } from './head-pieces.js?v=r1535-338a66239580'; import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.js?v=r1535-338a66239580'; // the frame's looks (2026-12-24)
+import { drawPsionicDome } from './rampart-staff-view.js?v=r1535-338a66239580'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.js?v=r1535-338a66239580'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.js?v=r1535-338a66239580'; import { clampWorn } from './skull-clamp.js?v=r1535-338a66239580'; import { writeCloseViewClampHead } from './close-view-models.js?v=r1535-338a66239580'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
+import { SPIKE_CV, SPIKE_EFFECT_TRIANGLES, SPIKE_EFFECT_SLOTS, spikeEffectPlan, spikeEffectBudget, writeSpikeEffectSlot } from './ascetic-spikes-cv.js?v=r1535-338a66239580'; // Viscera Spikes (2026-12-24)
+import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.js?v=r1535-338a66239580'; // the Rampart Staff (2026-12-18)
+import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.js?v=r1535-338a66239580'; // the Architect's Compass (2026-12-12)
+import { compassLift } from './architects-compass.js?v=r1535-338a66239580';
+import { hypot2, hypot3 } from './close-view-mesh.js?v=r1535-338a66239580'; // Math.hypot without its per-call garbage, bit-identical (phone performance audit, 2026-12-12)
+import { GREATBOW_LOOK, GREATBOW_EFFECT_TRIANGLES, GREATBOW_EFFECT_SLOTS, GREATBOW_NOCK_TRIANGLES, greatbowEffectPlan, greatbowEffectBudget, writeGreatbowEffectSlot, writeGreatbowNock, greatbowDrawState, greatbowHeldProfile } from './greatbow-view.js?v=r1535-338a66239580'; // the Greatbow (2026-12-09)
+import { mireUnder } from "./beast-passive-run.js?v=r1535-338a66239580"; // Mire Walk (Tim, 2026-12-12)
+import { moonbeamHeldProfile, MOONBEAM_NATIVE_GEAR_TRIANGLES, MOONBEAM_EFFECT_TRIANGLES, MOONBEAM_EFFECT_SLOTS, moonbeamEffectPlan, moonbeamEffectBudget, writeMoonbeamEffectSlot, MOONBEAM_TRAIL_TRIANGLES, MOONBEAM_CLOSE_VIEW_DY, createMoonbeamTrail, moonbeamTrailActive, recordMoonbeamTrail, writeMoonbeamTrail } from './moonbeam-view.js?v=r1535-338a66239580';
+import { MOONFALL_TRIANGLES, moonfallMeshBudget, writeMoonfallMeshes, drawMoonfallCloseFx } from './moonfall-view.js?v=r1535-338a66239580'; // Moonfall (2026-12-28): the moon and meteorites (meshes), its glows, trails and crater (cards)
+import { weaponArtCharge, javelinInFlight, artWrath } from "./weapon-arts.js?v=r1535-338a66239580"; // weapon arts (2026-11-13): the Close View charge pose; the pike gone from her hands while the javelin flies
+import { rangedWeapon, PRIMARY_CARRY_MODEL, primaryCarryKind, isBendersGourd, activeSkill } from './items.js?v=r1535-338a66239580'; // activeSkill: Double Major's either slot
+import { biomechanicalKeep } from "./close-view-room-routing.js?v=r1535-338a66239580";
+import { interiorCeilingHeight, interiorArchAt, INTERIOR_TRAVERSAL } from "./vehicle-gates.js?v=r1535-338a66239580";
+import { interiorTerrain, interiorSurfaceHeight, interiorSurfaceLevel, interiorTileLevel, interiorGeometryHeight, interiorTerrainSignature, legacyInteriorBuildLevel, LIFT_PER_LEVEL } from "./landscape.js?v=r1535-338a66239580";
+import { buildVisualRevision, hasStoneBuilds } from "./building.js?v=r1535-338a66239580";
+import { importedEmitterAppearance, heldToolKind, ACTION_MOTION, ATTACK_VISUAL_PROFILES, TOOL_VISUAL_KINDS, attackVisualDeadline, normalizeAttackVisual, normalizeMeleeActionVisual, recordHeroPresentation, toolUseReleaseAge, primaryVisualStage, primaryCarryStage, cleaverCarryFrame, sampleCleaverChoreography } from "./action-motion.js?v=r1535-338a66239580";
+import { swingVisualProgress } from "./melee-swing.js?v=r1535-338a66239580"; // the weighted swing's clock (2026-11-14)
+import { creaturePoseFamily, creatureFootprint, MODEL_FLOATS, MODEL_MAX_VERTICES, modelSupported, modelSupportsAttachments, writeCloseViewModel, writeCloseViewHeroEquipment, writeCloseViewHeroKit, HERO_SLOT_EXTRA_TRIANGLES, closeViewToolEmissionPoint, closeViewHeldMuzzlePoint } from "./close-view-models.js?v=r1535-338a66239580";
+import { CROWN_RELICS, crownRelicModels, crownRelicPose, crownDoorFacing } from './close-view-crown-relics.js?v=r1535-338a66239580'; // a great tree's crown relics: its doors and the reliquary of Divine Viscera (props on the crown's surface)
+import { loadCloseViewHero, getCloseViewHeroAsset, closeViewHeroAssetStatus, createHeroPoseState, createHeroFrame, sampleCloseViewHero, aerialHandsFree, closeViewHeroBodyAsset, HERO_GAUNT } from './close-view-hero.js?v=r1535-338a66239580';
+import { wayfarerBody } from './journey-start.js?v=r1535-338a66239580'; // the Wayfarer's body: which hero asset is drawn
+import { createFireClonePool, beginFireClones, admitFireClone, fireCloneDecals } from './fire-clone-hero.js?v=r1535-338a66239580'; // Fire Lord's flame clones on her own model (2026-12-12)
+import { actorPresentation, actorProfile, designedAlpha, actorModelKey, packActionPresentation, nativeCreatureCoverage, projectileVisualHeight, projectileVisualPoint, readProjectileVisualFlight, shotVisualHeight } from "./actor-presentation.js?v=r1535-338a66239580";
+import { closeViewHeldToolKind, writeCloseViewHeldTool } from './close-view-sweep-gear.js?v=r1535-338a66239580'; import { heroGearSkin, equippedSkin, bodyLook } from './cosmetics.js?v=r1535-338a66239580'; // the Great Sweep and the Orrery held in the right hand (2026-11-14)
+import { nimbusPose } from './nimbus.js?v=r1535-338a66239580'; // the Nimbus's riding pose (2026-12-19)
+import { GOURD_LOOK, GOURD_CLOSE_KINDS, GOURD_CLOSE_TRIANGLES, GOURD_WATER_TRIANGLES, GOURD_WATER_SLOTS, gourdWaterPlan, gourdWaterBudget, gourdWaterTriangles, writeGourdWaterSlot, gourdBodyAction } from './benders-gourd-view.js?v=r1535-338a66239580'; // the Bender's Gourd (2026-12-08): slung on her back (its models and their reserved room)
+import { isSentinelRig, sentinelPose, closeArmKind } from './sentinel-rig.js?v=r1535-338a66239580'; // the Sentinel Rig (2026-11-30): its harness and arms on her back
+import { sampleRiddenMount, resetRiddenTrack, MOUNT_RIDE_CV, RIDE_HIP, TRICERATOPS_RIDE_CV, triceratopsRiderLean } from './close-view-mount-ride.js?v=r1535-338a66239580'; // the caught mounts ridden in 3D (2026-12-30)
+import { forgeMountKind, forgeMountFrame } from './forge-mounts-view.js?v=r1535-338a66239580'; import { FORGE_POSE, FORGE_POSE_S, FORGE_MOUNTS } from './forge-mounts.js?v=r1535-338a66239580';
 // The Close View hero's seated hip height on a forged mount (FORGE_MOUNTS rider.hip x 0; 0: not riding one). Pure.
-const forgeHeroHip = (g) => { const r = g.mountRide?.(); return Number(FORGE_MOUNTS[r?.beast]?.rider?.hip) || 0; };
+// Mount polish (beast-mounts.ts MOUNT_ANIM): stepping in or out of a forged mount, her hips go from standing to down in it (the anim's `rider`).
+const FORGE_ANIM_OUT = { mount: null, kind: '', k: 1, pose: {} }; // its own result: never shares the renderer's (beast-mounts.ts mountAnimNow)
+const forgeAnim = (g, now) => { const a = mountAnimNow(g, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), FORGE_ANIM_OUT); return a && FORGE_MOUNTS[a.mount.beast] ? a : null; };
+const forgeRideShown = (g, now) => g.mountRide?.() || (forgeAnim(g, now)?.kind === 'down' ? FORGE_ANIM_OUT.mount : null);
+const forgeHeroHip = (g, now = g.lastUpdateNow || 0) => { const r = forgeRideShown(g, now), hip = Number(FORGE_MOUNTS[r?.beast]?.rider?.hip) || 0, a = hip > 0 ? forgeAnim(g, now) : null; return a ? (a.pose.rider >= .5 ? hip * Math.min(1, a.pose.rider) : 0) : hip; };
+// Astride a forged mount (FORGE_MOUNTS rider.astride, the Lynx Engine): her ankles' spread (rider.wide, a share of her height), else 0.
+const forgeHeroAstride = (g, now = g.lastUpdateNow || 0) => { const R = FORGE_MOUNTS[forgeRideShown(g, now)?.beast]?.rider; return R?.astride ? Number(R.wide) || 0 : 0; };
+// Climbing on or down one ridden astride (the mount animation's `rider` under one half), she stands `step` tiles out from its flank, to
+// its left of its heading (the model's yaw), not inside its body; seated (rider at a half and over) she is over the saddle, facing its way.
+function forgeHeroStep(g, input, now = g.lastUpdateNow || 0) {
+  const R = FORGE_MOUNTS[forgeRideShown(g, now)?.beast]?.rider; if (!R?.astride) return; const a = forgeAnim(g, now), r = a ? a.pose.rider : 1, k = MODEL_STATE.forgeMount;
+  const yaw = k?.drawn && Number.isFinite(k.yaw) ? k.yaw : input.yaw; if (!(r < .5)) { input.yaw = yaw; return; }
+  const out = (Number(R.step) || 0) * (1 - r * 2); input.x -= Math.sin(yaw) * out; input.y += Math.cos(yaw) * out;
+}
 const FORGE_FRAME = { beast: '', x: 0, y: 0, dt: 0, move: '', t: 0, dur: 0, ax: 1, ay: 0, air: -1, fly: false, lift: false, reduce: false, size: 1, facing: 0 }; // forge-mounts-view.ts forgeMountFrame's input, reused // the Boss Forge's mounts (2026-12-29): their models under the rider's card
-import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.js?v=r1529-bc25eb0a0139'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
-import { shieldOut } from './storm-winder.js?v=r1529-bc25eb0a0139'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
-import { HORIZON, horizonLandmarks, horizonUniforms } from './horizon-landmarks.js?v=r1529-bc25eb0a0139'; // round 5b: horizon landmarks (horizonFrame)
-import { sampleShieldThrow } from './storm-winder.js?v=r1529-bc25eb0a0139'; import { skyHammerVeinGlow, SKY_HAMMER } from './sky-hammer.js?v=r1529-bc25eb0a0139'; // the visual passes (2026-12-02): the shield's throw pose, the hammer's veins' heat
-import { closeViewPlayerForm, closeViewWaterState, closeViewWaterLift, closeViewSwimPhases, CLOSE_VIEW_WATER, playerFormModelKey, cleaverHandRoles, closeViewHeldHand, CLOSE_VIEW_HELD_GEAR, carbineRecoil, ordinaryJumpPresentation, ordinaryFallPresentation, ordinaryDefeatPresentation, ordinaryLandingPresentation } from './close-view-player-presentation.js?v=r1529-bc25eb0a0139';
-import { HURT_VISUAL_MS, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from './consume-visual.js?v=r1529-bc25eb0a0139';
-import { fistCharge, fistHeld, shadowDashGhosts, shadowDashPose } from './brawler-spells.js?v=r1529-bc25eb0a0139';
-import { CLOSE_VIEW_SHADOW_FORMS, createShadowDash, resetShadowDash, stepShadowDash, shadowStrikePhase, shadowCloneAlpha, followShadowDash } from './close-view-shadow-forms.js?v=r1529-bc25eb0a0139';
-import { dronePos, phaseShielded } from "./affixes.js?v=r1529-bc25eb0a0139";
-import { PENTAGON_BACKDROPS } from "./pentagon-halls.js?v=r1529-bc25eb0a0139";
-import { standardProjectile, standardProjectileColor, triceratopsHornVertices, TRICERATOPS_HORN_TRAIL } from "./combat-visuals.js?v=r1529-bc25eb0a0139";
+import { STRIDER_RIG, striderRiding, striderGait, striderSettle, striderBoost, striderMorph, striderClimbLook } from './strider-rig.js?v=r1535-338a66239580'; // the Strider Rig (2026-11-30): the rider seated on its saddle, the rig walking under her
+import { shieldOut } from './storm-winder.js?v=r1535-338a66239580'; // the Storm Winder's shield leaves the arm while thrown (2026-11-30)
+import { HORIZON, horizonLandmarks, horizonUniforms } from './horizon-landmarks.js?v=r1535-338a66239580'; // round 5b: horizon landmarks (horizonFrame)
+import { sampleShieldThrow } from './storm-winder.js?v=r1535-338a66239580'; import { skyHammerVeinGlow, SKY_HAMMER } from './sky-hammer.js?v=r1535-338a66239580'; // the visual passes (2026-12-02): the shield's throw pose, the hammer's veins' heat
+import { closeViewPlayerForm, closeViewWaterState, closeViewWaterLift, closeViewSwimPhases, CLOSE_VIEW_WATER, playerFormModelKey, cleaverHandRoles, closeViewHeldHand, CLOSE_VIEW_HELD_GEAR, carbineRecoil, ordinaryJumpPresentation, ordinaryFallPresentation, ordinaryDefeatPresentation, ordinaryLandingPresentation } from './close-view-player-presentation.js?v=r1535-338a66239580';
+import { HURT_VISUAL_MS, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from './consume-visual.js?v=r1535-338a66239580';
+import { fistCharge, fistHeld, shadowDashGhosts, shadowDashPose } from './brawler-spells.js?v=r1535-338a66239580';
+import { CLOSE_VIEW_SHADOW_FORMS, createShadowDash, resetShadowDash, stepShadowDash, shadowStrikePhase, shadowCloneAlpha, followShadowDash } from './close-view-shadow-forms.js?v=r1535-338a66239580';
+import { dronePos, phaseShielded } from "./affixes.js?v=r1535-338a66239580";
+import { PENTAGON_BACKDROPS } from "./pentagon-halls.js?v=r1535-338a66239580";
+import { standardProjectile, standardProjectileColor, triceratopsHornVertices, TRICERATOPS_HORN_TRAIL } from "./combat-visuals.js?v=r1535-338a66239580";
 const HORN_TRAIL_COLOR = 0xfff7dc, HORN_FLASH_COLOR = 0xfffbe8; // the horn shot's trail and muzzle flash (distinct from its body colour)
-import { TRICERATOPS_COMPOSITE, TRICERATOPS_CLOSE_VIEW, MOUNT_BEASTS, TRICERATOPS_DRILL_POSE, triceratopsHornPose, triceratopsDrillPose, triceratopsWhirlAngle } from "./beast-mounts.js?v=r1529-bc25eb0a0139";
-import { CARBINE, CONTINUOUS_ASSAULT, CLONE_CARBINE, KILL_SHOT, carbineCharged, carbineFill, shotFade } from "./tool-forms.js?v=r1529-bc25eb0a0139"; // the Carbine's beam and charge glow; Continuous Assault's sky lasers
-import { ATTACK_MODULES, BOSS_PACE } from "./monster-pack.js?v=r1529-bc25eb0a0139";
-import { behaviourProfile } from "./enemy-behaviour.js?v=r1529-bc25eb0a0139"; // a heavy blow's real recovery (creature motion, 2026-11-15)
-import { CREATURE_MOTION, MOTION_STATE_FLOATS, swapStep, swapEase, deathAlpha } from "./creature-motion.js?v=r1529-bc25eb0a0139"; // the shared creature motion layers (2026-11-15)
-import { hashSeed } from "./random.js?v=r1529-bc25eb0a0139";
-import { FOE_MARKS, FOE_MARK_ROW, FOE_MARK_SEEN, foeMarksOf, foeLabelled, drawFoeMarks } from "./hit-cast-passives.js?v=r1529-bc25eb0a0139"; // the overhead marks (foeMarksOverlay)
-import { knockdownPose } from "./lightning-giant-render.js?v=r1529-bc25eb0a0139";
-import { dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.js?v=r1529-bc25eb0a0139";
-import { holeDrops, labFogState, HOLE_DROPS, sightLineTo, sightExempt, creatureInSight, creatureSightLevel, helmetReveals, sightField, sightFieldAt, SIGHT_LINES } from "./labyrinths.js?v=r1529-bc25eb0a0139"; // sight lines (2026-11-18): lock-on and threat framing see what the Wayfarer sees
-import { muralPattern, PENTAGON_MURALS } from "./pentagon-halls.js?v=r1529-bc25eb0a0139";
-import { SIGIL_CELLS } from "./watcher.js?v=r1529-bc25eb0a0139";
-import { CLOSE_VIEW_BEASTS, closeViewBeastSpec, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TRICERATOPS_SLOT, BRUISER_SLOT, PAIR_SLOT, LEMUR_SLOT, SKY_HOST_SLOT, CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.js?v=r1529-bc25eb0a0139";
-import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, TRICERATOPS_RIG } from "./close-view-beast-triceratops.js?v=r1529-bc25eb0a0139";
-import { MOUNT_DRAW } from "./beast-mounts-render.js?v=r1529-bc25eb0a0139";
-import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.js?v=r1529-bc25eb0a0139"; // the Triceratops hatchling's skinned body
-import { RELIC_SPIDER_TRIANGLES, relicSpiderCloseFrame, writeRelicSpiderModel, relicSpiderDecals } from './relic-spider-view.js?v=r1529-bc25eb0a0139'; // the Relic Hunter's small model (2026-12-12)
-import { drawQueenCloseFx } from "./close-view-beast-queen.js?v=r1529-bc25eb0a0139"; // the Machine Queen: her streaks, acid, shards, and her thralls' change, as cards
-import { drawCrabCloseFx } from "./close-view-beast-crab.js?v=r1529-bc25eb0a0139"; // the Land Crab: its jet, spout, spore clouds and eruptions as cards
-import { drawHoopCloseFx } from "./close-view-beast-hoop.js?v=r1529-bc25eb0a0139"; // the Hoopwarden: its fireballs and beams as cards
-import { drawWallCloseFx } from "./close-view-beast-wall.js?v=r1529-bc25eb0a0139"; // the Wallwright: its bolts, stones and mortar as cards
-import { drawKiteCloseFx } from "./close-view-beast-kite.js?v=r1529-bc25eb0a0139"; // the Kitefather: its tethers and the Tether Echo's lines as cards
-import { drawHingeCloseFx } from "./close-view-beast-hinge.js?v=r1529-bc25eb0a0139"; // the Hinge Pair: its beam and tears as cards
-import { drawCrocCloseFx } from "./close-view-beast-croc.js?v=r1529-bc25eb0a0139"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
-import { drawSunCloseFx } from "./close-view-beast-sun.js?v=r1529-bc25eb0a0139";
-import { drawLynxCloseFx } from "./close-view-beast-lynx.js?v=r1529-bc25eb0a0139"; // Lumenlynx: its afterimages, quills, beams, meteors and streak as cards // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
-import { drawGnashCloseFx } from "./close-view-beast-gnashmane.js?v=r1529-bc25eb0a0139"; // Gnashmane: its quills and rocks as cards // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
-import { novaFlameNow } from "./sun-titan-hooks.js?v=r1529-bc25eb0a0139";
-import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.js?v=r1529-bc25eb0a0139";
-import { createBelfryHulkTrack, sampleBelfryHulk, belfryHulkMesh, belfryHulkDoor } from "./close-view-beast-belfry.js?v=r1529-bc25eb0a0139"; // the fallen Belfry's hulk: its own body, kneeling and dark, its door at the front
-import { createTurtleShellTrack, sampleTurtleShell, turtleShellMesh, turtleShellDoor } from "./close-view-beast-turtle.js?v=r1529-bc25eb0a0139"; // the fallen Turtle's shell: its own, empty, its gateway in its side // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
-import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pachy.js?v=r1529-bc25eb0a0139"; // Dome Rush's Earth Golem (cards); the Pachycephalosaurus's daze (stars)
-import { pachyDazeLeft } from "./pachy-render.js?v=r1529-bc25eb0a0139"; // the daze: no knockdown tip
-import { golemScale } from "./echoes.js?v=r1529-bc25eb0a0139"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
-import { drawApatoCloseFx, admitApatoProps } from "./close-view-beast-apato.js?v=r1529-bc25eb0a0139"; // the Earth Apatosaurus's standing hazards (cards)
-import { drawMimicCloseFx } from "./close-view-beast-mimic.js?v=r1529-bc25eb0a0139"; import { drawDragonCloseFx } from "./close-view-beast-dragon.js?v=r1529-bc25eb0a0139"; // the dragons' whirlwinds (glow strips and cards) // the Mimic Eye's beams, flying pieces and copied bolts (cards)
-import { drawListenerCloseFx } from "./close-view-beast-listener.js?v=r1529-bc25eb0a0139"; import { drawBruiserEmpCloseFx } from "./close-view-beast-bruiser.js?v=r1529-bc25eb0a0139"; // LISTENER_FIGHT v2 (cards)
-import { stageDuel } from "./close-view-duel.js?v=r1529-bc25eb0a0139"; // the dino duel: the two bodies spaced and the held one in the other's jaws // release 891: world beasts' skinned bodies (and the Gaunt's)
-import { closeViewGLReady, closeViewGLFrameReady, closeViewGLDiagnostics, noteCloseViewGLFrameAbort, resetCloseViewGL, prepareCloseViewHeroGL, closeViewFireCloneGLReady, prepareCloseViewBeastMesh, closeViewGLCanvas, closeViewGLStats, drawSceneGL, glMask, glGrit, glEnsure, glStaticWalls, glOutdoor, glProps, closeViewPropsAvailable, glRelief, closeViewReliefAvailable, closeViewOutdoorAvailable, closeViewOccluderAvailable, closeViewMask, closeViewHazardCode, GLB, GLF, WALL_FLOATS, BOARD_FLOATS, DECAL_FLOATS } from "./close-view-gl.js?v=r1529-bc25eb0a0139"; // version 4: the GPU scene
-import { closeViewFolkKind, folkLookCached, folkHeightJitter, createFolkTrack, sampleFolk, createTurtleFolkTrack, sampleTurtleFolk, folkMesh, turtleFolkMesh, FOLK_SLOT, FOLK_MOTION } from "./close-view-folk.js?v=r1529-bc25eb0a0139"; // 2026-11-13: the townsfolk's skinned bodies
-import { lanternReach, lanternNightReach } from "./spell-slots.js?v=r1529-bc25eb0a0139"; // the Lantern lengthens the torch
-import { cloudLight, sampleCloudDance } from "./cloudfront.js?v=r1529-bc25eb0a0139"; // the Cloudfront (2026-12-04): a bolt briefly brightens the scene
-import { atlasCarryLight } from "./atlas-stone.js?v=r1529-bc25eb0a0139"; // the Atlas Stone carried overhead lights the way (round 2)
-import { groveLookFrame } from "./grove-ascent.js?v=r1529-bc25eb0a0139"; // the Grove Ascent's look passes
-import { OUTDOOR, greatTreeAir, canopyBands, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.js?v=r1529-bc25eb0a0139";
-import { CLOSE_VIEW_POLISH, CLOSE_VIEW_FEEL, feelRamp, landDip, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.js?v=r1529-bc25eb0a0139"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
-import { roofDeckAt, roofDeckById, roofDecksOfTile } from "./roof-decks.js?v=r1529-bc25eb0a0139"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
-import { CROSSING_VARIETY } from "./crossing-variety.js?v=r1529-bc25eb0a0139"; // crossing variety: the masonry palettes (CLOSE_VIEW_MASONRY)
-import { chopSpikePose, chopHornVerts, TRICERATOPS_CHOP } from "./echoes.js?v=r1529-bc25eb0a0139"; // Triceratops Chop's spikes (drawn with the floor's decals)
+import { TRICERATOPS_COMPOSITE, TRICERATOPS_CLOSE_VIEW, MOUNT_BEASTS, TRICERATOPS_DRILL_POSE, triceratopsHornPose, triceratopsDrillPose, triceratopsWhirlAngle, mountAnimNow } from "./beast-mounts.js?v=r1535-338a66239580";
+import { CARBINE, CONTINUOUS_ASSAULT, CLONE_CARBINE, KILL_SHOT, carbineCharged, carbineFill, shotFade } from "./tool-forms.js?v=r1535-338a66239580"; // the Carbine's beam and charge glow; Continuous Assault's sky lasers
+import { ATTACK_MODULES, BOSS_PACE } from "./monster-pack.js?v=r1535-338a66239580";
+import { behaviourProfile } from "./enemy-behaviour.js?v=r1535-338a66239580"; // a heavy blow's real recovery (creature motion, 2026-11-15)
+import { CREATURE_MOTION, MOTION_STATE_FLOATS, swapStep, swapEase, deathAlpha } from "./creature-motion.js?v=r1535-338a66239580"; // the shared creature motion layers (2026-11-15)
+import { hashSeed } from "./random.js?v=r1535-338a66239580";
+import { FOE_MARKS, FOE_MARK_ROW, FOE_MARK_SEEN, foeMarksOf, foeLabelled, drawFoeMarks } from "./hit-cast-passives.js?v=r1535-338a66239580"; // the overhead marks (foeMarksOverlay)
+import { knockdownPose } from "./lightning-giant-render.js?v=r1535-338a66239580";
+import { dungeonPointDiscovered, dungeonTileVisibility, foesAlwaysShown } from "./dungeon-framework.js?v=r1535-338a66239580";
+import { holeDrops, labFogState, HOLE_DROPS, sightLineTo, sightExempt, creatureInSight, creatureSightLevel, helmetReveals, sightField, sightFieldAt, SIGHT_LINES } from "./labyrinths.js?v=r1535-338a66239580"; // sight lines (2026-11-18): lock-on and threat framing see what the Wayfarer sees
+import { muralPattern, PENTAGON_MURALS } from "./pentagon-halls.js?v=r1535-338a66239580";
+import { SIGIL_CELLS } from "./watcher.js?v=r1535-338a66239580";
+import { CLOSE_VIEW_BEASTS, closeViewBeastSpec, closeViewBeastEligible, BEAST_SLOT, DUELIST_SLOT, TRICERATOPS_SLOT, BRUISER_SLOT, PAIR_SLOT, LEMUR_SLOT, SKY_HOST_SLOT, CLOSE_VIEW_BEAST_SIGHT, closeViewSectionBeast } from "./close-view-beasts.js?v=r1535-338a66239580";
+import { createTriceratopsTrack, sampleTriceratops, triceratopsMesh, triceratopsBonePoint, TRICERATOPS_RIG } from "./close-view-beast-triceratops.js?v=r1535-338a66239580";
+import { MOUNT_DRAW } from "./beast-mounts-render.js?v=r1535-338a66239580";
+import { HATCH_DRAW, hatchlingPresentation } from "./hatchling-render.js?v=r1535-338a66239580"; // the Triceratops hatchling's skinned body
+import { RELIC_SPIDER_TRIANGLES, relicSpiderCloseFrame, writeRelicSpiderModel, relicSpiderDecals } from './relic-spider-view.js?v=r1535-338a66239580'; // the Relic Hunter's small model (2026-12-12)
+import { drawQueenCloseFx } from "./close-view-beast-queen.js?v=r1535-338a66239580"; // the Machine Queen: her streaks, acid, shards, and her thralls' change, as cards
+import { drawCrabCloseFx } from "./close-view-beast-crab.js?v=r1535-338a66239580"; // the Land Crab: its jet, spout, spore clouds and eruptions as cards
+import { drawHoopCloseFx } from "./close-view-beast-hoop.js?v=r1535-338a66239580"; // the Hoopwarden: its fireballs and beams as cards
+import { drawWallCloseFx } from "./close-view-beast-wall.js?v=r1535-338a66239580"; // the Wallwright: its bolts, stones and mortar as cards
+import { drawKiteCloseFx } from "./close-view-beast-kite.js?v=r1535-338a66239580"; // the Kitefather: its tethers and the Tether Echo's lines as cards
+import { drawHingeCloseFx } from "./close-view-beast-hinge.js?v=r1535-338a66239580"; // the Hinge Pair: its beam and tears as cards
+import { drawCrocCloseFx } from "./close-view-beast-croc.js?v=r1535-338a66239580"; // the crocodiles: the Augerjaw's thrust and laser, rockets and bursts as cards
+import { drawSunCloseFx } from "./close-view-beast-sun.js?v=r1535-338a66239580";
+import { drawLynxCloseFx } from "./close-view-beast-lynx.js?v=r1535-338a66239580"; // Lumenlynx: its afterimages, quills, beams, meteors and streak as cards // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
+import { drawGnashCloseFx } from "./close-view-beast-gnashmane.js?v=r1535-338a66239580"; // Gnashmane: its quills and rocks as cards // the Sun Titan: its suns, fangs, crescents, eruptions, flames, its dark and the Nova Lion's flame as cards
+import { novaFlameNow } from "./sun-titan-hooks.js?v=r1535-338a66239580";
+import { drawAnkyloCloseFx, createAnkyloStatueTrack, sampleAnkyloStatue, ankyloStatueMesh, ANKYLO_RIG } from "./close-view-beast-ankylo.js?v=r1535-338a66239580";
+import { createBelfryHulkTrack, sampleBelfryHulk, belfryHulkMesh, belfryHulkDoor } from "./close-view-beast-belfry.js?v=r1535-338a66239580"; // the fallen Belfry's hulk: its own body, kneeling and dark, its door at the front
+import { createTurtleShellTrack, sampleTurtleShell, turtleShellMesh, turtleShellDoor } from "./close-view-beast-turtle.js?v=r1535-338a66239580"; // the fallen Turtle's shell: its own, empty, its gateway in its side // the Ancient Ankylosaurus: its stones as cards, its statue's stone body, its Echo's tell
+import { drawPachyGolemClose, drawPachyDazeClose } from "./close-view-beast-pachy.js?v=r1535-338a66239580"; // Dome Rush's Earth Golem (cards); the Pachycephalosaurus's daze (stars)
+import { pachyDazeLeft } from "./pachy-render.js?v=r1535-338a66239580"; // the daze: no knockdown tip
+import { golemScale } from "./echoes.js?v=r1535-338a66239580"; // Dome Rush's Earth Golem: the Wayfarer drawn larger
+import { drawApatoCloseFx, admitApatoProps } from "./close-view-beast-apato.js?v=r1535-338a66239580"; // the Earth Apatosaurus's standing hazards (cards)
+import { drawMimicCloseFx } from "./close-view-beast-mimic.js?v=r1535-338a66239580"; import { drawDragonCloseFx } from "./close-view-beast-dragon.js?v=r1535-338a66239580"; // the dragons' whirlwinds (glow strips and cards) // the Mimic Eye's beams, flying pieces and copied bolts (cards)
+import { drawListenerCloseFx } from "./close-view-beast-listener.js?v=r1535-338a66239580"; import { drawBruiserEmpCloseFx } from "./close-view-beast-bruiser.js?v=r1535-338a66239580"; // LISTENER_FIGHT v2 (cards)
+import { stageDuel } from "./close-view-duel.js?v=r1535-338a66239580"; // the dino duel: the two bodies spaced and the held one in the other's jaws // release 891: world beasts' skinned bodies (and the Gaunt's)
+import { closeViewGLReady, closeViewGLFrameReady, closeViewGLDiagnostics, noteCloseViewGLFrameAbort, resetCloseViewGL, prepareCloseViewHeroGL, closeViewFireCloneGLReady, prepareCloseViewBeastMesh, closeViewGLCanvas, closeViewGLStats, drawSceneGL, glMask, glGrit, glEnsure, glStaticWalls, glOutdoor, glProps, closeViewPropsAvailable, glRelief, closeViewReliefAvailable, closeViewOutdoorAvailable, closeViewOccluderAvailable, closeViewMask, closeViewHazardCode, GLB, GLF, WALL_FLOATS, BOARD_FLOATS, DECAL_FLOATS } from "./close-view-gl.js?v=r1535-338a66239580"; // version 4: the GPU scene
+import { closeViewFolkKind, folkLookCached, folkHeightJitter, createFolkTrack, sampleFolk, createTurtleFolkTrack, sampleTurtleFolk, folkMesh, turtleFolkMesh, FOLK_SLOT, FOLK_MOTION } from "./close-view-folk.js?v=r1535-338a66239580"; // 2026-11-13: the townsfolk's skinned bodies
+import { lanternReach, lanternNightReach } from "./spell-slots.js?v=r1535-338a66239580"; // the Lantern lengthens the torch
+import { cloudLight, sampleCloudDance } from "./cloudfront.js?v=r1535-338a66239580"; // the Cloudfront (2026-12-04): a bolt briefly brightens the scene
+import { atlasCarryLight } from "./atlas-stone.js?v=r1535-338a66239580"; // the Atlas Stone carried overhead lights the way (round 2)
+import { groveLookFrame } from "./grove-ascent.js?v=r1535-338a66239580"; // the Grove Ascent's look passes
+import { OUTDOOR, greatTreeAir, canopyBands, outdoorTreeDressQuality, outdoorScene, outdoorInsideHouse, outdoorTreeObject, outdoorPropObject, propScene, outdoorRelief, outdoorSurfaceZ, outdoorLightning, LIGHTNING, outdoorRoofZ, outdoorRoofTopAt, OUTDOOR_FLOATS, outdoorTowerAir, outdoorMoodId } from "./close-view-outdoor.js?v=r1535-338a66239580";
+import { CLOSE_VIEW_POLISH, CLOSE_VIEW_FEEL, feelRamp, landDip, smoothDamp, softTilt, recentreStep, fadeToward, smoothstep01, crossfadeAlpha, inertiaRelease, inertiaDecay, inertiaTravel } from "./close-view-polish.js?v=r1535-338a66239580"; // the polish pass (2026-11-19): smooth pitch, zoom, recentre, fades, cross-fades and hit-stop
+import { roofDeckAt, roofDeckById, roofDecksOfTile } from "./roof-decks.js?v=r1535-338a66239580"; // roof decks: the Wayfarer on a roof, the roof kept, the tap on a roof
+import { CROSSING_VARIETY } from "./crossing-variety.js?v=r1535-338a66239580"; // crossing variety: the masonry palettes (CLOSE_VIEW_MASONRY)
+import { chopSpikePose, chopHornVerts, TRICERATOPS_CHOP } from "./echoes.js?v=r1535-338a66239580"; // Triceratops Chop's spikes (drawn with the floor's decals)
 const CHOP_CV_POSE = {}, CHOP_CV_VERTS = new Float32Array(48), CHOP_CV_COLORS = Object.freeze({ horn: parseInt(TRICERATOPS_CHOP.draw.horn.slice(1), 16), flash: parseInt(TRICERATOPS_CHOP.draw.flash.slice(1), 16) });
 // The overworld's heightfield (OUTDOOR.terrain): while it is drawn, everything that stands on the ground (the Wayfarer, the
 // creatures, their shadows, shots, the camera's floor) stands at its height; elsewhere the interiors' own heights, as before.
@@ -728,7 +742,7 @@ export const CLOSE_VIEW = Object.freeze({
   // opacity follows CLOSE_VIEW.creatures, and `fade` eases only how far a wall hides it). `ghost`: seen through a wall that
   // stands between it and the camera, it is drawn again over the wall at this opacity (eased the same way), never lost.
   // `windup`: a creature winding up an attack glows (`glowRGB`, pulsing every `pulseMs` between `glow` and `glowPeak`; since
-  // 2026-11-30 without the old ring on the floor at its feet, which read as its sight: only a blow's own shape marks the floor); `flash`: a creature just struck flashes light for its hit flash (game.js?v=r1529-bc25eb0a0139's hitFlash,
+  // 2026-11-30 without the old ring on the floor at its feet, which read as its sight: only a blow's own shape marks the floor); `flash`: a creature just struck flashes light for its hit flash (game.js?v=r1535-338a66239580's hitFlash,
   // `flashSec` long) at up to this opacity. All tiers: these are what a fight needs to read.
   // Version 4: the GPU scene (close-view-gl.ts; quality.*.gl, glScale (of the screen's own resolution), mip, aniso). Without
   // WebGL2 the 2D view of version 3 draws instead. `maskMs`: how often the hazard mask (one texel a tile) follows what the fog of
@@ -908,7 +922,7 @@ export const CLOSE_VIEW = Object.freeze({
   maxItems: 4096,
 });
 
-// Hooks the hosts fill in: a canvas factory (tests give a recording one), extra ground layers (main.js?v=r1529-bc25eb0a0139's traps, aperture marks
+// Hooks the hosts fill in: a canvas factory (tests give a recording one), extra ground layers (main.js?v=r1535-338a66239580's traps, aperture marks
 // and ranged effects; the Proving Ground's ranged effects), drawn onto the ground texture after the renderer, and `art`, a map
 // from creature kind to a phase-2 close-view drawer.
 export const CLOSE_VIEW_HOOKS = { makeCanvas: null, groundLayers: [], art: Object.create(null), navigationDoors: null, gl: null, orbit: null, places: null }; // orbit: false runs the collision rig that the fixed-distance orbit replaced (2026-11-18; its own regression tests) // gl: false keeps the 2D view (the lab's ?cvGL=0)
@@ -1210,7 +1224,7 @@ function grow() { N *= 2; const re = (A, n) => { const b = new A.constructor(n);
   boardSX = re(boardSX, N); boardSY = re(boardSY, N); boardPW = re(boardPW, N); boardPH = re(boardPH, N); boardX = re(boardX, N); boardY = re(boardY, N); boardK = re(boardK, N); boardB = re(boardB, N); boardScale = re(boardScale, N); boardHalfWidth = re(boardHalfWidth, N); boardTop = re(boardTop, N); boardBelow = re(boardBelow, N); boardWX = re(boardWX, N); boardWY = re(boardWY, N); boardOcc = re(boardOcc, N); boardFade = re(boardFade, N); swapCard = re(swapCard, N); }
 
 // What the last frame cost (tests and the Proving Ground read it).
-// Per-stage milliseconds of the last frame, while `on` (the diagnostic probe's switch, as renderer.js?v=r1529-bc25eb0a0139's renderTimings).
+// Per-stage milliseconds of the last frame, while `on` (the diagnostic probe's switch, as renderer.js?v=r1535-338a66239580's renderTimings).
 export const closeViewTimings = { on: false, ground: 0, torch: 0, floor: 0, scene: 0, overlay: 0 };
 export const closeViewStats = { rigProbes: 0, rigSamples: 0, sightCuts: 0, terrainPulls: 0, snapshots: 0, frames: 0, faces: 0, facesCut: 0, boards: 0, bands: 0, wallBuilds: 0, culled: 0, detailed: 0, gl: 0, flat: 0 };
 // Last completed scene, not the most recent GPU attempt. Reuse existing fallback
@@ -2364,7 +2378,7 @@ export function closeViewScreenToWorld(g, w, h, x, y) {
   return { x: CAM.cx + CAM.rx * u + CAM.fx * v, y: CAM.cy + CAM.ry * u + CAM.fy * v };
 }
 const PROJ = { sx: 0, sy: 0, depth: 0 };
-// Version 4, for tests: the GPU floor's own sum (close-view-gl.js?v=r1529-bc25eb0a0139's ENV_FS), in JS. The world point on the floor (z 0) under a
+// Version 4, for tests: the GPU floor's own sum (close-view-gl.js?v=r1535-338a66239580's ENV_FS), in JS. The world point on the floor (z 0) under a
 // screen point of the last frame, or null above the horizon; exact, so project(closeViewFloorRay(x, y)) lands on (x, y).
 export function closeViewFloorRay(x, y) {
   if (CAM.valid && (interiorTerrain(CAM.map) || hasStoneBuilds(CAM.map))) return terrainFloorRay(CAM.map, x, y);
@@ -3900,7 +3914,7 @@ const VIS = { field: null, base: undefined, of: null, fn: null };
 // ambush rule (labyrinths.ts creatureSightLevel: nothing near, the silhouette far). Announced beasts (sightExempt) stay; a beast
 // of the section keeps its unlimited reach along a clear line. Elsewhere (Standard View, outdoors) labyrinths.ts decides.
 export function closeViewCreatureSight(g, e) {
-  const F = VIS.field; if (!capturing || !F || !e || sightExempt(g, e)) return creatureSightLevel(g, e);
+  const F = VIS.field; if (!capturing || !F || !e || sightExempt(g, e) || foesAlwaysShown(g)) return creatureSightLevel(g, e); // a standard dungeon (dungeon-framework.ts DUNGEON_FOE_SIGHT): every creature in sight, as in Standard View
   if (sightFieldAt(F, Math.floor(Number(e.x) + .5), Math.floor(Number(e.y) + .82))) return 2;
   if (closeViewSectionBeast(e) && creatureInSight(g, e)) return 2;
   const p = g.player, I = SIGHT_LINES.indoor, lr = Number(g.map?.lightRadius), near = Math.min(I.hideNear, lr > 0 ? Math.max(I.range, lr) : I.range); // the field is indoors only (sightRule's indoor rule, unallocated)
@@ -4593,7 +4607,7 @@ const MODEL_STATE = {
   folk: { count: 0, items: [], tracks: new Map(), map: null }, // 2026-11-13: the townsfolk's skinned bodies this frame (close-view-folk.ts), drawn with the beasts
   fire: createFireClonePool(), // Fire Lord's flame clones on the hero model this frame (fire-clone-hero.ts)
   playerRepresentation: 'absent', hero: null, heroAsset: null, heroPose: null, heroFrame: null, heroRequested: false, heroWaitFrom: NaN, heroFadeFrom: NaN,
-  heroInput: { seat: 0, seatTuck: false, tint: new Float32Array([1, 1, 1]), action: null, carbineHold: false, carbineRecoil: 0, swim: null, bodyKit: '', bodyShade: 0, bodyType: '', headKit: '', clampHead: '', clampHeadT: 0, staffOverhead: false, compassMove: '', compassU: 0, compassCharge: 0 },
+  heroInput: { seat: 0, seatTuck: false, seatWide: 0, seatCross: false, seatLean: 0, tint: new Float32Array([1, 1, 1]), action: null, carbineHold: false, carbineRecoil: 0, swim: null, bodyKit: '', bodyShade: 0, bodyType: '', headKit: '', clampHead: '', clampHeadT: 0, staffOverhead: false, compassMove: '', compassU: 0, compassCharge: 0 },
   // CLOSE_VIEW_WATER: the swimmer's clocks and pace (close-view-hero.ts swimPose), the swim's two phases, the waterline the body
   // is cut at this frame (x, y, the water's height, the radius squared; 0: none), the skiff drawn under the Wayfarer aboard
   heroSwim: { stroke: 0, tread: 0, move: 0, weight: 1 }, swimPhases: new Float64Array(2), waterline: new Float32Array(4), waterRing: new Float32Array(4),
@@ -4796,13 +4810,14 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
   const B = MODEL_STATE.beasts, tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', maxB = g.area === 'dungeon' && g.map?.dinoWilds ? DINO_WILDS.closeView.beasts[tier] ?? BEAST_SLOT.maxBeasts : BEAST_SLOT.maxBeasts, /* the Bonewild: a few more skinned dinosaurs (dino-wilds.ts DINO_WILDS.closeView) */ maxM = BEAST_SLOT.minion.tierMinions?.[tier] ?? BEAST_SLOT.minion.maxMinions;
   // (Tim 2026-11-12: on the lowest setting the field tentacles keep their billboards: tierMinions.low is 0)
   B.count = 0; if (B.map !== g.map) { B.map = g.map; B.tracks.clear(); }
-  BEAST_TARGET.x = g.player.x; BEAST_TARGET.y = g.player.y; BEAST_TARGET.camX = CAM.cx; BEAST_TARGET.camY = CAM.cy; BEAST_TARGET.cx = CAM.cx; BEAST_TARGET.cy = CAM.cy; BEAST_TARGET.cz = CAM.hc; // the camera's place on the ground (world units are tiles), for a body that fades only while it stands between the camera and her (the Lodestar Keel); cx, cy, cz the camera itself (close-view-beast-gl.js?v=r1529-bc25eb0a0139's glass pass)
+  BEAST_TARGET.x = g.player.x; BEAST_TARGET.y = g.player.y; BEAST_TARGET.camX = CAM.cx; BEAST_TARGET.camY = CAM.cy; BEAST_TARGET.cx = CAM.cx; BEAST_TARGET.cy = CAM.cy; BEAST_TARGET.cz = CAM.hc; // the camera's place on the ground (world units are tiles), for a body that fades only while it stands between the camera and her (the Lodestar Keel); cx, cy, cz the camera itself (close-view-beast-gl.js?v=r1535-338a66239580's glass pass)
   let big = 0, small = 0, dc = 0, tc = 0, rc = 0, lc = 0, hc = 0, pc = 0; const maxH = SKY_HOST_SLOT.maxBodies[tier] ?? 3; // (hc: the Skylands' host, SKY_HOST_SLOT) // (lc: a lemur troupe, LEMUR_SLOT) // world beasts, their minions, the Gaunt (close-view-beasts.ts DUELIST_SLOT), a Triceratops herd (TRICERATOPS_SLOT) and the Foundry Bailiffs (BRUISER_SLOT) each have their own slots
   const full = (spec) => spec.host ? hc >= maxH : spec.herd ? tc >= TRICERATOPS_SLOT.maxBodies || tier === 'low' : spec.trio ? rc >= BRUISER_SLOT.maxBodies : spec.pair ? pc >= PAIR_SLOT.maxBodies : spec.troupe ? lc >= LEMUR_SLOT.maxBodies : spec.duelist ? dc >= DUELIST_SLOT.maxDuelists : spec.minion ? small >= maxM : big >= maxB, count = (spec) => { if (spec.host) hc++; else if (spec.herd) tc++; else if (spec.trio) rc++; else if (spec.pair) pc++; else if (spec.troupe) lc++; else if (spec.duelist) dc++; else if (spec.minion) small++; else big++; };
   const S = CLOSE_VIEW_BEAST_SIGHT, lodAt = BEAST_SIGHT_FRAME.far + S.lod;
   // 2026-11-14 (CLOSE_VIEW_BEAST_SIGHT): two passes, nearest first in each: the beasts of your section, then every other body,
   // so a nearer creature of a roster kind (a pen's stag, the Stalker's copies) never takes a section beast's slot.
-  admitRiddenTriceratops(g, Q, now, reduce, tier);
+  if (RIDDEN.frame) { B.items[B.count++] = RIDDEN.frame; B.ridden = true; } // the ridden Triceratops (sampled before she is posed: prepareRiddenTriceratops)
+  if (RIDE3D.on && RIDE3D.seated && !RIDE3D.tri) { B.items[B.count++] = RIDE3D.out.body; B.items[B.count++] = RIDE3D.out.saddle; } // the caught mount ridden in 3D, and its saddle (outside the beast slots, as the ridden Triceratops)
   admitHatchling(g, now, reduce, tier);
   admitAnkyloStatue(g, now, tier);
   admitHulks(g, now, reduce, tier);
@@ -4837,16 +4852,39 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
     if (foe.dead || now - (track.seen ?? -Infinity) > 120) B.tracks.delete(foe);
   }
 }
-// The ridden Triceratops's skinned body (2026-11-18, beast-mounts.ts TRICERATOPS_CLOSE_VIEW.riddenBody): drawn under the mounted card,
-// whose saddle and rider stay on it (MOUNT_DRAW.skipBody leaves only the mount's body off the card). It stands where the card stands,
+// The caught mounts ridden in 3D (2026-12-30, close-view-mount-ride.ts): the body and its saddle, and the seat the 3D Wayfarer sits astride
+// (her heading, the mount animation's slide, kneel and fade, her hips rising to the seat on its `rider`). Sampled before she is posed (her
+// input reads the seat; her heading is last frame's, so body and rider turn together), drawn with the beasts (admitBeasts) only once she
+// is seated on it as the 3D hero; otherwise (another form, the model not loaded) the composite card holds the whole mount as before.
+const RIDE3D = { on: false, seated: false, tri: false, cross: false, lean: 0, mount: '', rider: 1, offX: 0, offY: 0, seatZ: 0, yaw: 0, wide: 0, side: 0, out: { body: null, saddle: null, seat: [0, 0, 0], yaw: 0, wide: 0, side: 0, cross: false, kind: '', tier: 'full', on: false },
+  env: { x: 0, y: 0, z: 0, now: 0, reduce: false, tier: 'full', yaw: 0, dx: 0, dy: 0, sq: 1, alpha: 1, map: null }, anim: { mount: null, kind: '', k: 1, pose: {} } };
+function prepareRiddenMount(g, Q, now, reduce, heroOk) {
+  RIDE3D.on = RIDE3D.seated = RIDE3D.tri = RIDE3D.cross = false; RIDE3D.lean = 0; const d = capturedPlayer;
+  prepareRiddenTriceratops(g, Q, now, reduce, heroOk); if (RIDE3D.on) return; // the Triceratops: its own skinned body, the 3D hero astride its saddle
+  const anim = mountAnimNow(g, now, reduce, RIDE3D.anim), ride = g.mountRide?.() || (anim?.kind === 'down' ? anim.mount : null);
+  if (!heroOk || !ride || !MOUNT_RIDE_CV[ride.beast] || !d?.mountComposite) { if (!ride) RIDE3D.mount = ''; return; }
+  if (RIDE3D.mount !== ride.id) { resetRiddenTrack(ride.beast); RIDE3D.mount = ride.id; }
+  const p = g.player, E = RIDE3D.env, x = p.x + .5, y = p.y + .82, yaw = Number.isFinite(CAM.bodyYaw) ? CAM.bodyYaw : RIDDEN_FACING_YAW[p.facing] ?? 0, pose = anim && anim.mount.id === ride.id ? anim.pose : null;
+  E.x = x; E.y = y; E.z = surfaceZ(g.map, x, y - .07) + Math.max(0, Number(d.lift) || 0) + Math.max(0, Number(d.jumpLift) || 0); E.now = now; E.reduce = reduce; E.tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low'; E.yaw = yaw; E.map = g.map;
+  E.dx = pose ? Math.cos(yaw) * pose.dx : 0; E.dy = pose ? Math.sin(yaw) * pose.dx : 0; E.sq = pose ? pose.squash : 1; E.alpha = pose ? pose.alpha : 1; // comes in from behind her, lowered, fading in (out as it goes back to the stable)
+  const r = sampleRiddenMount(ride.beast, E, RIDE3D.out); if (!r || !prepareCloseViewBeastMesh(r.body.mesh) || !prepareCloseViewBeastMesh(r.saddle.mesh)) return; // (uploaded once per context; a failure keeps the card)
+  RIDE3D.on = true; RIDE3D.rider = pose ? Math.max(0, Math.min(1, pose.rider)) : 1; RIDE3D.offX = r.seat[0] - x; RIDE3D.offY = r.seat[1] - y; RIDE3D.seatZ = r.seat[2]; RIDE3D.yaw = r.yaw; RIDE3D.wide = r.wide; RIDE3D.side = r.side; RIDE3D.cross = !!r.cross;
+}
+// The ridden Triceratops's skinned body (2026-11-18, beast-mounts.ts TRICERATOPS_CLOSE_VIEW.riddenBody). 2026-12-30: with the 3D hero
+// (heroOk) she sits astride its own barrel saddle (RIDE3D, TRICERATOPS_RIDE_CV: the seat over its 'saddle' bone, leaning with the charge,
+// the dash, the Horn Shot and the drill) and the card is not drawn; without her (another form, the model not loaded) it is drawn under
+// the mounted card, whose saddle and rider stay on it (MOUNT_DRAW.skipBody leaves only the mount's body off the card). Sampled before
+// she is posed (prepareRiddenMount), drawn with the beasts (admitBeasts). It stands where the card stands,
 // at the mount's own scale, and follows only the accepted pose fields: its heading, the horn pose, the Silly Goose's drill roll (an axial
 // turn about its middle, kept above its support) and the leap's lift. The lowest quality setting keeps the whole card.
-const RIDDEN = { track: null, mount: '', actor: { id: '', kind: 'triceratops', mountView: true, mountDrill: false, triceratopsDisposition: 'good', hp: 1, mountHornPose: null, pack: null, facingX: 1 },
+const RIDDEN = { track: null, mount: '', frame: null, seatP: [0, 0, 0], lean: 0, leanAt: NaN, actor: { id: '', kind: 'triceratops', mountView: true, mountDrill: false, triceratopsDisposition: 'good', hp: 1, mountHornPose: null, pack: null, facingX: 1 },
   env: { x: 0, y: 0, z: 0, scale: 1, now: 0, reduce: false, tier: 'full', target: null, dead: false, yaw: NaN, air: 0, horn: null, drill: null }, drill: { angle: 0, pivot: 1 }, yaw: NaN, x: NaN, y: NaN, pitch: null, seatX: 0, seatY: 0 };
+const RIDDEN_ANIM = { mount: null, kind: '', k: 1, pose: {} }; // its own mountAnimNow result
 const RIDDEN_FACING_YAW = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
-function admitRiddenTriceratops(g, Q, now, reduce, tier) {
-  MODEL_STATE.beasts.ridden = false; RIDDEN.pitch = null; RIDDEN.seatX = RIDDEN.seatY = 0;
-  const ride = g.mountRide?.(), d = capturedPlayer;
+function prepareRiddenTriceratops(g, Q, now, reduce, heroOk) {
+  const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low';
+  MODEL_STATE.beasts.ridden = false; RIDDEN.frame = null; RIDDEN.pitch = null; RIDDEN.seatX = RIDDEN.seatY = 0;
+  const anim = mountAnimNow(g, now, reduce, RIDDEN_ANIM), ride = g.mountRide?.() || (anim?.kind === 'down' ? anim.mount : null), d = capturedPlayer; // getting down, the body stays under her (and fades as it goes back to the stable)
   if (!TRICERATOPS_CLOSE_VIEW.riddenBody || tier === 'low' || ride?.beast !== 'triceratops' || !d?.mountComposite) { RIDDEN.track = null; return; }
   const p = g.player, a = RIDDEN.actor, E = RIDDEN.env, mesh = triceratopsMesh(tier, Object.assign(a, { triceratopsDisposition: ride.variant === 'silly' ? 'silly' : 'good' }));
   if (!prepareCloseViewBeastMesh(mesh)) { RIDDEN.track = null; return; }
@@ -4865,9 +4903,18 @@ function admitRiddenTriceratops(g, Q, now, reduce, tier) {
   E.x = x; E.y = y; E.air = Math.max(0, Number(d.jumpLift) || 0); E.z = surfaceZ(g.map, x, y - .07) + Math.max(0, Number(d.lift) || 0) + E.air; E.scale = Number(MOUNT_BEASTS.triceratops.scale) || 1;
   E.now = now; E.reduce = reduce; E.tier = tier; E.yaw = RIDDEN.yaw; E.horn = horn; E.drill = drill ? RIDDEN.drill : null; E.target = null; E.dead = false;
   const frame = sampleTriceratops(RIDDEN.track, a, E); if (!frame) return;
-  const B = MODEL_STATE.beasts; B.items[B.count++] = frame; B.ridden = true; RIDDEN.pitch = frame.neckPitch;
+  if (anim) frame.alpha = (Number(frame.alpha) || 1) * anim.pose.alpha; // the mount animation: it fades in as it comes under her, out as it goes back to the stable
+  RIDDEN.frame = frame; RIDDEN.pitch = frame.neckPitch;
   // the rider's card stands over the saddle, just behind the shoulders (TRICERATOPS_RIG.seatF along the body's heading as drawn)
   const seat = TRICERATOPS_RIG.seatF * E.scale; RIDDEN.seatX = Math.cos(frame.yaw) * seat; RIDDEN.seatY = Math.sin(frame.yaw) * seat;
+  if (!heroOk) return;
+  // the 3D hero astride the saddle: her hips on its leather, carried with its stride, its leap and its drill wobble, facing its way;
+  // her lean eased toward the accepted pose's (instant with reduced motion); mounting, she stands out past its flank and rises to it
+  const RT = TRICERATOPS_RIDE_CV, P = triceratopsBonePoint(RIDDEN.track, RT.bone, RT.u, RIDDEN.seatP), want = triceratopsRiderLean(horn, drill, E.air);
+  const dt = Number.isFinite(RIDDEN.leanAt) ? Math.max(0, Math.min(.1, (clock - RIDDEN.leanAt) / 1000)) : Infinity; RIDDEN.leanAt = clock;
+  RIDDEN.lean = reduce || !(dt < Infinity) ? want : RIDDEN.lean + (want - RIDDEN.lean) * Math.min(1, dt * RT.ease);
+  RIDE3D.on = RIDE3D.tri = true; RIDE3D.rider = anim ? Math.max(0, Math.min(1, anim.pose.rider)) : 1; RIDE3D.offX = P[0] - x; RIDE3D.offY = P[1] - y; RIDE3D.seatZ = P[2];
+  RIDE3D.yaw = frame.yaw; RIDE3D.wide = RT.wide; RIDE3D.side = RT.side; RIDE3D.cross = false; RIDE3D.lean = RIDDEN.lean;
 }
 // The seat (RIDDEN.seatX/Y from the Wayfarer, world tiles, at the seat's height) seen through the camera on the rider card's plane (the
 // card stands upright at the Wayfarer, across the view): MOUNT_DRAW.seatDx along the card, seatUp up it (tiles). The card's quad never
@@ -4990,6 +5037,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     state.heroRequested = true;
     loadCloseViewHero().catch(() => null); // Existing model remains until data and GPU texture are ready.
   }
+  { const hero = importedPlayer ? getCloseViewHeroAsset() : null, body = hero && closeViewHeroBodyAsset(hero, wayfarerBody(g.save)); prepareRiddenMount(g, Q, now, reduce, !!body && prepareCloseViewHeroGL(body)); } // the caught mount ridden in 3D: only when she can be the 3D hero on it
   closeViewGLStats.modelFallbacks = Object.create(null);
   if (state.map !== g.map) { state.map = g.map; state.tracks.clear(); state.lastMeleeHit = -Infinity; state.heroPose = null; state.cleaverTrail.count = 0; resetShadowDash(state.shadowDash); }
   if (!reduce && player.meleeUntil > now) {
@@ -5254,7 +5302,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         input.x = actor.x; input.y = actor.y;
         input.groundZ = surfaceZ(g.map, who.x + .5 + dashDX, who.y + .75 + dashDY); input.charge = state.shadowDash.charge; input.rushGrip = state.shadowDash.kind === 'cleaver' ? state.shadowDash.charge : 0; /* the Lava Slash rush: the blade low and trailing */
         input.liftZ = closeViewActorLift(d, true) + waterZ; input.yaw = actor.yaw;
-        input.seat = closeViewStriding(g) ? 1 : 0; /* the Strider Rig: seated (close-view-hero.ts seatPose) */ { const fr = forgeHeroHip(g); if (fr > 0) { input.liftZ += fr + MOUNT_DRAW.forgeBob; input.seat = 1; } input.seatTuck = fr > 0; } /* a forged mount (FORGE_MOUNTS rider.hip): seated and tucked, her hips down inside it, riding its bob */ input.height = 1.68 * .82; input.speed = carried || afloat?.pose === 'swim' || closeViewStriding(g) || forgeHeroHip(g) > 0 /* the rig or the mount walks for her */ ? 0 : track.pace * MODEL_TIMING.strideSpeed; input.gaitPhase = track.phase;
+        input.seat = closeViewStriding(g) ? 1 : 0; /* the Strider Rig: seated (close-view-hero.ts seatPose) */ { const fr = forgeHeroHip(g), A = forgeHeroAstride(g); if (fr > 0) { input.liftZ += fr + MOUNT_DRAW.forgeBob; input.seat = 1; } input.seatTuck = fr > 0 && !A; input.seatWide = fr > 0 && A ? A : 0; forgeHeroStep(g, input); } /* a forged mount (FORGE_MOUNTS rider.hip): seated and tucked, her hips down inside it, or astride its saddle (the Lynx Engine: rider.wide), riding its bob */ input.seatCross = false; input.seatLean = 0; if (RIDE3D.on) { const w = RIDE3D.rider, k = Math.min(1, w), out = w < .5 ? RIDE3D.side * (1 - w * 2) : 0; input.x += RIDE3D.offX * k - Math.sin(RIDE3D.yaw) * out; input.y += RIDE3D.offY * k + Math.cos(RIDE3D.yaw) * out; input.liftZ = Math.max(0, RIDE3D.seatZ + RIDE_HIP - input.groundZ) * k; input.seat = w >= .5 ? 1 : 0; input.seatWide = RIDE3D.wide; input.yaw = RIDE3D.yaw; input.seatCross = RIDE3D.cross; input.seatLean = RIDE3D.lean; RIDE3D.seated = true; } /* a caught mount ridden in 3D (close-view-mount-ride.ts): astride its back at the seat, facing its way; mounting, she stands beside its flank (RIDE_STEP) and her hips rise to it */ input.height = 1.68 * .82; input.speed = carried || RIDE3D.on || afloat?.pose === 'swim' || closeViewStriding(g) || forgeHeroHip(g) > 0 /* the rig or the mount walks for her */ ? 0 : track.pace * MODEL_TIMING.strideSpeed; input.gaitPhase = track.phase;
         input.swim = null;
         if (afloat?.pose === 'swim') { const sw = state.heroSwim, ph = closeViewSwimPhases(track.phase, input.nowMs, reduce, state.swimPhases); sw.stroke = ph[0]; sw.tread = ph[1]; sw.move = swimMove; sw.weight = 1; input.swim = sw; }
         input.powerSuit = form?.kind === 'playerPowerSuit'; // (setHeroHeadInput below clears it for the Headdress's gaunt body in the suit)
@@ -5389,7 +5437,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
     const it = order[oi];
     if (itemKind[it] === 1 && draws[itemRef[it]] === capturedPlayer) {
       // This candidate already contains the mount, its saddle and the seated rider.
-      if (!capturedPlayer.mountComposite) admit(it, player, "player");
+      if (!capturedPlayer.mountComposite || RIDE3D.on) admit(it, player, "player"); // (a caught mount ridden in 3D: she is the 3D hero on it)
       break;
     }
   }
@@ -5419,9 +5467,9 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
         const q0 = offset; offset = writeCloseViewModel(state.vertices, offset, q); markSil(q0, offset); } } }
   // The Boss Forge's mounts (forge-mounts-view.ts): the ridden Hodback or Little Keel under the rider's card (outside the actor cap, as
   // the Strider Rig), at her feet, heading the way she goes (else her facing); its card then keeps only the rider (MOUNT_DRAW.skipForged).
-  { const ride = g.mountRide?.(), k = state.forgeMount, kind = ride ? forgeMountKind(ride.beast, Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low') : ''; k.drawn = false; MOUNT_DRAW.forgeBob = 0;
+  { const ride = forgeRideShown(g, now), fa = forgeAnim(g, now), k = state.forgeMount, kind = ride ? forgeMountKind(ride.beast, Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low') : ''; k.drawn = false; MOUNT_DRAW.forgeBob = 0;
     if (kind) { const x = player.x + .5, y = player.y + .82, F = FORGE_FRAME, clock = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, j = g.jumpUntil > clock && g.jumpUntil > g.jumpStart ? (clock - g.jumpStart) / (g.jumpUntil - g.jumpStart) : -1;
-      k.kind = kind; k.reduceMotion = reduce; k.alpha = 1; k.scale = Number(FORGE_MOUNTS[ride.beast]?.size) || 1;
+      k.kind = kind; k.reduceMotion = reduce; k.alpha = fa ? fa.pose.alpha : 1; k.scale = Number(FORGE_MOUNTS[ride.beast]?.size) || 1; // (fading in as it comes under her, out as it goes back to the stable)
       F.beast = ride.beast; F.x = x; F.y = y; F.dt = Number.isFinite(k.at) ? (now - k.at) / 1000 : 0; k.at = now; F.move = FORGE_POSE.move; F.t = FORGE_POSE.t; F.dur = FORGE_POSE_S[FORGE_POSE.move] || 0;
       F.ax = FORGE_POSE.ax; F.ay = FORGE_POSE.ay; F.air = j; F.fly = j >= 0 || !!g.fall; F.lift = !!g.droneLift?.keel; F.reduce = reduce; F.size = k.scale; F.facing = RIDDEN_FACING_YAW[player.facing] ?? 0;
       const bob = forgeMountFrame(k, state.forgeFx, F); // the gait, the idle breath, a turn's lean, each move's pose and effect, the Hodback's wings (forge-mounts-view.ts)

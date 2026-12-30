@@ -1,4 +1,4 @@
-// The Errata in the Standard View: the swarm renderer (page-swarm.js?v=r1529-bc25eb0a0139's cards, aimed by errata-moves.ts). Each card is a small page, a
+// The Errata in the Standard View: the swarm renderer (page-swarm.js?v=r1535-338a66239580's cards, aimed by errata-moves.ts). Each card is a small page, a
 // rotated quad that flips as it spins (its width the cosine of its spin), drawn in three batched passes (one path a shade: the lit face,
 // the half-turned, the back), every card's corners written straight into the path: no allocation per frame. The quality tier draws a
 // share of the pool (ERRATA_SWARM.tier: 120, 84, 48; every shape's points are spread through the pool, so any share reads whole); on full
@@ -8,8 +8,8 @@
 // Hand's cone, the Blades' lanes, the Reading Face's gaze with its lines of text, the Folio Wall's ring and its gap), the ink (wet ink
 // thin and glossy, set ink black), the Scribbles' shadows, the bursts, and her Mark. Erratum's strike-through (its Echo: drawErratum).
 // Drawing only; nothing here feeds back into the game.
-import { ERRATA, ERRATA_SWARM, ERRATUM, isErrata } from "./errata.js?v=r1529-bc25eb0a0139";
-import { errataSwarm, ERRATA_SHAPES } from "./errata-moves.js?v=r1529-bc25eb0a0139";
+import { ERRATA, ERRATA_SWARM, ERRATUM, isErrata } from "./errata.js?v=r1535-338a66239580";
+import { errataSwarm, ERRATA_SHAPES } from "./errata-moves.js?v=r1535-338a66239580";
 
 const TAU = Math.PI * 2, U = ERRATA, SW = ERRATA_SWARM;
 // An original palette: old paper in three shades, ink, the True Page's gilt, a pale text-light for the gaze.

@@ -41,8 +41,8 @@
 //   e.gnashAir (tiles above the ground), e.gnashJaw (0 shut .. 1 wide), e.gnashMane (0 flat .. 1 bristling), e.gnashSplay (0 standing
 //   .. 1 low and splayed, the slither), e.gnashWeave (-1 .. 1: the slither's side to side), e.gnashSide (-1 left shoulder, 1 right),
 //   e.gnashRear (0 .. 1 reared up), e.gnashMove (0 .. 1: the gait), e.gnashHeading { x, y }, e.gnashFx (the pools).
-import { hashSeed } from "./random.js?v=r1529-bc25eb0a0139";
-import { ensureRot, healthCeiling } from "./water-traversal.js?v=r1529-bc25eb0a0139"; // the rot (save.rot: maximum health lost until she rests)
+import { hashSeed } from "./random.js?v=r1535-338a66239580";
+import { ensureRot, healthCeiling } from "./water-traversal.js?v=r1535-338a66239580"; // the rot (save.rot: maximum health lost until she rests)
 
 const TAU = Math.PI * 2;
 export const GNASH_KIND = "gnashmane";
@@ -180,6 +180,7 @@ const PREY_PICK = { prey: null, kind: "" };
 export function gnashJoinPrey(enemies, player, kin) {
   let best = null, kind = "", bd = GNASH_JOIN.range;
   for (const q of enemies || []) {
+    if (q && !q.dead && q.riteBeast) return null; // Tim, 2026-12-29: a Rite of Ascendancy's beast is a solo fight: no joiner comes while one stands (riteSolo)
     if (!q || q.dead || !q.aggro || q.retreating || q.passingBeast || q.fleeTo || q.illusion || !q.id || q.kinJoinOf) continue;
     const k = q.kind !== GNASH_KIND && q.worldBeast && kin.includes(q.worldBeast) ? "kin" : q.stalker && !q.stalkerKin && !q.stalkerDecoy ? "stalker" : q.questingBeast ? "questing" : "";
     if (!k) continue;

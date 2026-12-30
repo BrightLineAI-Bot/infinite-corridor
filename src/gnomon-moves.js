@@ -19,8 +19,8 @@
 // a broken stone), e.gnoHour (the stone the shadow points at), e.gnoTier, e.gnoRage (0..1 enraged), e.gnoHandK (0..1 the hand down) at
 // e.gnoHandX / e.gnoHandY with e.gnoHandUp (0..1 righting), e.gnoUmbra (her stacks), e.gnoStall (s the clock stands), e.gnoLight (she
 // stands in the light), e.gnoWalk (0..1 sliding), e.gnoMove.
-import { hashSeed } from "./random.js?v=r1529-bc25eb0a0139";
-import { GNOMON, GNOMON_ID, UMBRA, GNOMON_ATTACKS, GNOMON_CAPS, GNOMON_CHOSEN, GNOMON_TIERS, HOURS, HOUR_KINDS, HOUR_STRIKES, gnomonTierOf, isGnomon } from "./gnomon.js?v=r1529-bc25eb0a0139";
+import { hashSeed } from "./random.js?v=r1535-338a66239580";
+import { GNOMON, GNOMON_ID, UMBRA, GNOMON_ATTACKS, GNOMON_CAPS, GNOMON_CHOSEN, GNOMON_TIERS, HOURS, HOUR_KINDS, HOUR_STRIKES, gnomonTierOf, isGnomon } from "./gnomon.js?v=r1535-338a66239580";
 
 const TAU = Math.PI * 2, U = GNOMON, A_ = (id) => GNOMON_ATTACKS[id], HS = HOUR_STRIKES;
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -138,7 +138,7 @@ export function gnomonBotStruck(e, j) {
 }
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1529-bc25eb0a0139's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1535-338a66239580's fleeStep carries it home).
 export function gnomonFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = gnomonPools(e), r = gnomonRunOf(e); Fx.clock += dt; e.gnoSize = Number(w.width) || U.dial.size;
@@ -171,7 +171,7 @@ export function gnomonFrame(e, s, w) {
   if (roused) { r.fight += dt; for (const id in r.cd) if (r.cd[id] > 0) r.cd[id] = Math.max(0, r.cd[id] - dt); }
   // Umbra: built in its shadow, lost in the light; at its top the shadow bites
   const n = shadowsOver(e, p.x, p.y); e.gnoLight = n === 0;
-  e.foldTaken = n === 0 ? U.taken.light : U.taken.shadow; // her blows from the light land twice (hit-cast-passives.ts vulnScale and game.js?v=r1529-bc25eb0a0139's melee path read it)
+  e.foldTaken = n === 0 ? U.taken.light : U.taken.shadow; // her blows from the light land twice (hit-cast-passives.ts vulnScale and game.js?v=r1535-338a66239580's melee path read it)
   if (roused && p.hp > 0 && !stalled && !r.bite.on) { const rate = n === 3 ? UMBRA.midnight : n === 2 ? UMBRA.overlap : n === 1 ? UMBRA.shade : -UMBRA.clear;
     e.gnoUmbra = clamp((Number(e.gnoUmbra) || 0) + rate * dt, 0, UMBRA.max);
     if (e.gnoUmbra >= UMBRA.max) { e.gnoUmbra = 0; r.bite.on = true; r.bite.x = p.x; r.bite.y = p.y; r.bite.t = A_("gnoBite").windup; r.bites++; r.bite.mark = mark(Fx, "bite", p.x, p.y, { r: UMBRA.radius, warn: r.bite.t }); w.say?.(U.text.bite); } }

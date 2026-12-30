@@ -1,8 +1,8 @@
 // The Boss Forge's mounts (phase 3, 2026-12-29; Tim approved the pair: the Wallwright's mount from the Forge after 5 kills, the
 // Lodestar Keel's after 4). Sela builds them at the Boss Forge (boss-forge.ts FORGE_RECIPES 'hodback', 'little-keel'); each goes into
 // the stable for good (beast-mounts.ts FORGED_MOUNT_IDS: no riding clock, never let go, outside the stable's three) and is called and
-// ridden as every caught mount is (hold Act). Where it may go is the Triceratops's rule (2026-12-29, Tim: "pretty much identically in
-// their rules where they can go"; beast-mounts.ts INDOOR_MOUNT_IDS: indoors where there is room), and Beastmaster keeps it (BEASTMASTER.mounts). Both are sidegrades: they walk and jump at the low end of the caught
+// ridden as every caught mount is (hold Act). Where it may go: the open world only (beast-mounts.ts MOUNT_PLACES; Tim,
+// 2026-12-29: no mounts in the dungeon), and Beastmaster keeps it (BEASTMASTER.mounts). Both are sidegrades: they walk and jump at the low end of the caught
 // mounts (MOUNT_BEASTS speed / jump) and every blow is at or under the Triceratops's (tests/boss-forge-3.test.ts holds it; the Lynx
 // Engine, tests/beast-rewards.test.ts).
 //
@@ -29,7 +29,7 @@
 //   four, boss-forge.ts `killsBy`): a lean mechanical lynx, an original clockwork design: a long riveted brass-and-steel body on four
 //   jointed legs with paw pads, a tufted wedge head with a lit violet visor, a quill-crest of white spines down its neck (Gnashmane's), a
 //   pale lumen-violet core glowing through its flank vents (Lumenlynx's), a silver tail (the Stalker's) and two ringed horn-prongs on its
-//   brow (the Questing Beast's). She sits down in an armoured cradle on its back, her head, shoulders and arms over its rim. Slots B, C
+//   brow (the Questing Beast's). She sits astride it on a saddle on its back, like a rider on a horse (2026-12-30). Slots B, C
 //   and D while riding:
 //     B Lightspike Volley `spikes` spikes of light fanned `spread` radians about the aim, each a lane `length` tiles (stopped by walls),
 //                      `width` wide; each foe struck once a volley (at most `hits`), a short stagger.
@@ -62,11 +62,11 @@
 // `cells` and `hp` together; a record with no `hp` reads as whole).
 // The lift itself is the drone's (game.droneLift with `keel: true`), saved in playerRuntime.droneLift as every lift. A death clears
 // every clock, refills the fuel and takes the course down. The clocks run on frame time: a pause stops them exactly.
-import { MOUNT_BEASTS, FORGED_MOUNT_IDS, forgedMount, ridingMount, ensureMounts, stableMount, TRICERATOPS_ATTACKS } from "./beast-mounts.js?v=r1529-bc25eb0a0139";
-import { wallBuildOk } from "./wallwright.js?v=r1529-bc25eb0a0139";
-import { wallWorld } from "./wallwright-hooks.js?v=r1529-bc25eb0a0139";
-import { touchBuildVisuals } from "./building.js?v=r1529-bc25eb0a0139";
-import { lobShell } from "./hod-mortar.js?v=r1529-bc25eb0a0139";
+import { MOUNT_BEASTS, FORGED_MOUNT_IDS, forgedMount, ridingMount, ensureMounts, stableMount, TRICERATOPS_ATTACKS } from "./beast-mounts.js?v=r1535-338a66239580";
+import { wallBuildOk } from "./wallwright.js?v=r1535-338a66239580";
+import { wallWorld } from "./wallwright-hooks.js?v=r1535-338a66239580";
+import { touchBuildVisuals } from "./building.js?v=r1535-338a66239580";
+import { lobShell } from "./hod-mortar.js?v=r1535-338a66239580";
 
 const f = Object.freeze;
 export const FORGE_MOUNTS = f({
@@ -119,10 +119,15 @@ export const FORGE_MOUNTS = f({
     }),
     view: f({ brass: "#b08a4a", brassLit: "#e0c07a", brassDark: "#6a4e26", steel: "#5d6672", steelLit: "#9aa6b4", steelDark: "#2c3138", core: "#b994ff", coreHot: "#f0e6ff",
       quill: "#ece4d0", quillDark: "#b8a684", silver: "#d6dde6", horn: "#d8caa0", hornDark: "#8a7a58", visor: "#c8a6ff", pad: "#2a2228", cradle: "#3a3f48", cradleLit: "#7a8494", well: "#18161c" }),
-    // where she sits (both views; as the Hodback's hatch): her feet at MOUNT_BEASTS.lynxEngine.seat down in the cradle, drawn only above
-    // `clip` (her head, shoulders and arms over the rim, `hatch` its top); the Close View card cut at `card`, feet at `cardSeat`.
+    // where she sits (2026-12-30, Tim: "seated astride the Lynx Engine instead of riding inside of a tube... almost like a horse"): on
+    // a saddle on its back, astride (`astride`: nothing of her cut). Standard View: her feet at MOUNT_BEASTS.lynxEngine.seat, her hips on
+    // the seat pad (forge-mounts-render.ts LYNX_STD.seat), the near flap and stirrup drawn over her leg. Close View: the 3D hero's hips
+    // `hip` tiles over the feet, seated astride (close-view-hero.ts HERO_SEAT.astride), her ankles `wide` of her height out to either
+    // side (down its flanks, at the stirrups: forge-mounts-view.ts LYNX_BUILD), over the saddle at the model's origin; climbing on or
+    // down she stands `step` tiles out from its flank (as the caught mounts, close-view-mount-ride.ts RIDE_STEP). The Close View card
+    // (before the hero's model is ready): her feet at `cardSeat`, cut at `card` (the seat pad), at least `legs` over them.
     size: 1.1,
-    rider: f({ hatch: 1.05, clip: 1.02, card: 1.04, cardSeat: .74, legs: .3, wall: .36, hip: .62 }) }),
+    rider: f({ astride: true, hip: 1.04, wide: .13, step: .45, card: .97, cardSeat: .67, legs: .3 }) }),
   // the sidegrade's ceiling (the Triceratops's own blows, beast-mounts.ts TRICERATOPS_ATTACKS): a single blow at most `blow`, an area at most `area`
   sidegrade: f({ blow: TRICERATOPS_ATTACKS.horn.damage, area: TRICERATOPS_ATTACKS.landing.damage }),
   say: f({
