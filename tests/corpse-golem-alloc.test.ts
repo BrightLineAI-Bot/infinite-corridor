@@ -45,7 +45,7 @@ test('near-zero allocation: following, eating and the Close View plan allocate n
   const measure = (fr, warm = 20000, n = 4000) => { for (let i = 0; i < warm; i++) fr(); gc(); const a0 = process.memoryUsage().heapUsed; for (let i = 0; i < n; i++) fr(); return (process.memoryUsage().heapUsed - a0) / n; };
   // calm: he follows her about, grooms, walks to a corpse and eats it; Close View plans his parts every frame
   { const { g, clock, p } = formed({ n: 8 }); const G = g.corpseGolem; let k = 0;
-    const per = measure(() => { clock.now += 20; G.left = 40; G.hp = G.maxHp; if (++k % 200 === 0) { p.x = 10 + (k / 200 % 2) * 2; remainsLay(g, G.x + 1.5, G.y, 'full'); } tickRemains(g, .02, clock.now); tickCorpseGolem(g, .02, clock.now); remainsCvBegin(false, 'low'); golemPlan(g, false, 'low', clock.now); });
+    const per = measure(() => { clock.now += 20; G.left = 15; G.hp = G.maxHp; if (++k % 200 === 0) { p.x = 10 + (k / 200 % 2) * 2; remainsLay(g, G.x + 1.5, G.y, 'full'); } tickRemains(g, .02, clock.now); tickCorpseGolem(g, .02, clock.now); remainsCvBegin(false, 'low'); golemPlan(g, false, 'low', clock.now); });
     console.log(`# calm: ${per.toFixed(0)} bytes a frame`); assert.ok(per < 256, `calm: about ${per.toFixed(0)} bytes a frame`); assert.ok(G.stats.eaten > 10 && G.stats.grooms > 0, 'he ate and groomed'); }
   // fighting in Wraith form among six foes: his own work allocates only the numbers each blow hands the game (the hook's arguments)
   { const { g, clock } = formed({ n: 8 }); const G = g.corpseGolem; for (let i = 0; i < 6; i++) foe(g, 2 + i * .3, (i - 2.5) * .5);

@@ -81,16 +81,16 @@ test('his life: it runs out with no corpses; his own husks every 8 s never feed 
   const full = g.remains.heaps.filter((h) => h.on && h.kind === KIND.full); assert.equal(full.length, G0.death.heaps, 'three full heaps where he fell');
 });
 
-test('eating corpses adds time, the cap holds, eaten heaps are gone, and he walks to food when no foe is near', () => {
-  const { g, clock } = formed(); const G = g.corpseGolem; G.left = 30;
-  remainsLay(g, G.x + .8, G.y, 'full'); step(g, clock); assert.ok(Math.abs(G.left - (30 + G0.feed.full - .02)) < 1e-6, `a corpse adds ${G0.feed.full} s`); assert.equal(G.stats.eaten, 1); assert.ok(G.fed > 0, 'the HUD flashes');
+test('eating corpses adds time once he is hungry, the cap holds, eaten heaps are gone, and he walks to food when no foe is near', () => {
+  const { g, clock } = formed(); const G = g.corpseGolem; G.left = 10;
+  remainsLay(g, G.x + .8, G.y, 'full'); step(g, clock); assert.ok(Math.abs(G.left - (10 + G0.feed.full - .02)) < 1e-6, `a corpse adds ${G0.feed.full} s`); assert.equal(G.stats.eaten, 1); assert.ok(G.fed > 0, 'the HUD flashes');
   assert.equal(g.remains.heaps.filter((h) => h.on && !h.own).length, 0, 'the eaten heap is gone'); assert.match(golemHud(g).text, /\+6s/);
   remainsLay(g, G.x + .8, G.y, 'husk'); step(g, clock); assert.equal(G.stats.gained, G0.feed.full + G0.feed.husk, 'a husk adds 3 s');
-  G.left = G0.feed.cap - 2; remainsLay(g, G.x + .8, G.y, 'full'); step(g, clock); assert.equal(G.stats.eaten, 2, 'no room under the cap: he leaves it'); assert.ok(G.left <= G0.feed.cap);
-  for (const h of g.remains.heaps) h.on = false; G.left = 40; remainsLay(g, G.x + .3, G.y, 'bomb', 3); step(g, clock); assert.ok(Math.abs(G.left - Math.min(G0.feed.cap, 40 + 3 * G0.feed.perBomb - .02)) < 1e-6, 'a bomb: its weight × 6 s');
-  for (let i = 0; i < 20; i++) { G.left = 10; remainsLay(g, G.x + .5, G.y, 'full'); step(g, clock); } assert.ok(G.left <= G0.feed.cap);
-  // with no foe near he walks over to a corpse to eat it
-  G.left = 20; const n = G.stats.eaten; remainsLay(g, G.x + 3.3, G.y, 'full'); run(g, clock, 2.5); assert.equal(G.stats.eaten, n + 1, 'he went to it');
+  G.left = G0.feed.hungry + 5; remainsLay(g, G.x + .8, G.y, 'full'); step(g, clock); assert.equal(G.stats.eaten, 2, 'sated: he leaves it for her');
+  for (const h of g.remains.heaps) h.on = false; G.left = 15; remainsLay(g, G.x + .3, G.y, 'bomb', 3); step(g, clock); assert.ok(Math.abs(G.left - (15 + 3 * G0.feed.perBomb - .02)) < 1e-6, 'a bomb: its weight × 6 s');
+  for (let i = 0; i < 40; i++) { G.left = G0.feed.hungry; remainsLay(g, G.x + .5, G.y, i % 2 ? 'bomb' : 'full', 6); step(g, clock); assert.ok(G.left <= G0.feed.cap, 'never past the cap'); }
+  // with no foe near he walks over to a corpse to eat it when hungry
+  for (const h of g.remains.heaps) h.on = false; G.left = 12; const n = G.stats.eaten; remainsLay(g, G.x + 3.3, G.y, 'full'); run(g, clock, 2.5); assert.equal(G.stats.eaten, n + 1, 'he went to it');
 });
 
 test('without kills, nothing keeps him up for ever: an hour of his own husks starves him', () => {

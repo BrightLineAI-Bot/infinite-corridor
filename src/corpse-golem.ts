@@ -13,8 +13,8 @@
 // 2. HIS LIFE. `life.min` s from the least formation, `life.perWeight` s more a heap's weight past it, at most `life.max` (20 s from
 //    4, 60 s from 8). It runs down. Health: `hp.base` + `hp.perWeight` × weight of her maximum health; foes' blows on him take
 //    `hp.armor` of their damage. EATING keeps him up (as the Force Channeler's kills do): a heap within `feed.reach` tiles of him is
-//    pulled in and eaten (`feed.full` s a full heap, `feed.husk` a husk, `feed.perBomb` a bomb's weight), but only while its time fits
-//    under `feed.cap` s left (so a sated golem leaves her heaps to her). With no foe near he walks to a heap within `feed.seek` tiles
+//    pulled in and eaten (`feed.full` s a full heap, `feed.husk` a husk, `feed.perBomb` a bomb's weight) once he is hungry (at
+//    most `feed.hungry` s left; a sated golem leaves her heaps to her), and only while its time fits under `feed.cap` s left. With no foe near he walks to a heap within `feed.seek` tiles
 //    of him (and `feed.herRange` of her) to eat it. He never eats the husks he sheds himself (`own` heaps), so without kills he
 //    starves. No limit on his whole life: as long as corpses come, he stays.
 // 3. HIS FIGHTING (all corpse damage: game.corpseScale's Incense and Requiem scale it; never a hit, so no on-hit glyph or Echo).
@@ -69,23 +69,23 @@ export const CORPSE_GOLEM = f({
   summons: 8, // the friendly-summon budget he counts against (drivers-whip.ts CRIPPLE_CLONE.summons; game.ts friendlySummonCount)
   form: f({ need: 4, reach: 5, maxWeight: 10, seconds: .9, side: 1.3 }),
   life: f({ min: 20, perWeight: 10, max: 60 }),
-  feed: f({ reach: 2, full: 6, husk: 3, perBomb: 6, cap: 60, seek: 4, herRange: 7, gulp: .45, flash: 1.2 }),
+  feed: f({ reach: 2, full: 6, husk: 3, perBomb: 6, cap: 60, hungry: 20, seek: 4, herRange: 7, gulp: .45, flash: 1.2 }),
   hp: f({ base: .5, perWeight: .1, armor: .6 }),
   move: f({ speed: 1.9, hunt: 6, guard: 1.8, follow: 1.3, leash: 10, stand: .9 }),
   stuck: f({ side: .7, hop: 2 }),
-  punch: f({ beat: .9, gap: .16, reach: 1.25, radius: .8, ahead: .75, share: .2, perWeight: .02, stun: .08, knock: .08, pose: .3 }),
-  slam: f({ every: 6, windup: .55, recover: .4, radius: 1.3, ahead: .6, share: .55, perWeight: .05, stun: .25, knock: .25 }),
-  bile: f({ every: 9, force: 14, cluster: 3, windup: .7, spray: .5, reach: 3, degrees: 110, share: .3, pools: 2, life: 3, tick: f({ every: .5, share: .08, radius: 1 }) }),
+  punch: f({ beat: .9, gap: .16, reach: 1.25, radius: .8, ahead: .75, share: .05, perWeight: .008, stun: .08, knock: .08, pose: .3 }),
+  slam: f({ every: 6, windup: .55, recover: .4, radius: 1.3, ahead: .6, share: .15, perWeight: .02, stun: .25, knock: .25 }),
+  bile: f({ every: 9, force: 14, cluster: 3, windup: .7, spray: .5, reach: 3, degrees: 110, share: .12, pools: 2, life: 3, tick: f({ every: .5, share: .035, radius: 1 }) }),
   shed: f({ every: 8 }),
   groom: f({ every: 5, jitter: 2.5, seconds: 1.4, kinds: 3 }),
   taunt: f({ radius: 3.5, max: 4 }),
-  aura: f({ radius: 5, corpse: 1.15, incense: 3 }),
+  aura: f({ radius: 5, corpse: 1.03, incense: 1 }),
   wraith: f({ stacks: 5, stackLife: 5, seconds: 9, most: 15, cooldown: 6, speed: 1.35, arc: 140,
-    tonfa: f({ beat: .7, gap: .14, reach: 1.45, degrees: 150, share: .2, stun: .08, pose: .26 }),
-    grab: f({ every: 4.5, reach: 1.4, hold: .45, share: .35, stun: .7, knock: .5 }),
-    wisp: f({ speed: 7, range: 3.2, width: .8, share: .12, hits: 6, stun: .05 }),
-    dash: f({ every: 3.2, min: 1.5, range: 5, length: 3.4, time: .26, width: .7, share: .4, hits: 8, stun: .2, burst: 1.8, burstFor: .7 }) }),
-  detonate: f({ min: 2, maxWeight: 8, share: 1, exp: .85, radius: 1.6, perWeight: .25, maxRadius: 3.4, heaps: 3, more: 6, ring: .9, stun: .4, knock: .5 }),
+    tonfa: f({ beat: .7, gap: .14, reach: 1.45, degrees: 150, share: .055, stun: .08, pose: .26 }),
+    grab: f({ every: 4.5, reach: 1.4, hold: .45, share: .14, stun: .7, knock: .5 }),
+    wisp: f({ speed: 7, range: 3.2, width: .8, share: .04, hits: 6, stun: .05 }),
+    dash: f({ every: 3.2, min: 1.5, range: 5, length: 3.4, time: .26, width: .7, share: .14, hits: 8, stun: .2, burst: 1.8, burstFor: .7 }) }),
+  detonate: f({ min: 2, maxWeight: 8, share: .45, exp: .85, radius: 1.6, perWeight: .25, maxRadius: 3.4, heaps: 3, more: 6, ring: .9, stun: .4, knock: .5 }),
   death: f({ heaps: 3, ring: .8 }),
   pools: f({ gathers: 10, streams: 4, flashes: 8, wisps: 6, bile: 4, lure: 4 }),
   view: f({ height: 1.8 /* × her height */, upper: .85 /* the upper arms' length and girth over the lower (Tim: a little finer, still brutal) */, flash: f({ form: .9, blast: .8, fall: .7, slam: .4, punch: .18, swing: .22, grab: .35, flick: .7, wraith: .6, bile: .5, hop: .5 }) }),
@@ -229,7 +229,7 @@ function stepTo(game, G) { const gx = G.gx, gy = G.gy, dist = G.step; // the goa
 }
 function face(G) { const dx = G.gx - G.x, dy = G.gy - G.y, m = hyp(dx, dy); if (m > 1e-4) { G.dx = dx / m; G.dy = dy / m; } } // toward G.gx, G.gy
 function nearestFood(game, G) {
-  const cx = G.hx, cy = G.hy, K = game.remains; if (!K) return null; let best = null, bd = G0.feed.seek;
+  const cx = G.hx, cy = G.hy, K = game.remains; if (!K || G.left > G0.feed.hungry) return null; let best = null, bd = G0.feed.seek; // he goes looking only when hungry
   for (let i4 = 0, i4n = K.heaps.length; i4 < i4n; i4++) { const h = K.heaps[i4]; if (!h.on || h.own || G.left + golemHeapValue(h) > G0.feed.cap) continue; const d = hyp(h.x - G.x, h.y - G.y); if (d > bd || hyp(h.x - cx, h.y - cy) > G0.feed.herRange) continue; bd = d; best = h; }
   return best;
 }
@@ -264,6 +264,7 @@ export function tickCorpseGolem(game, dt, now) {
 }
 // He eats: one heap within his reach a frame, when its time fits under the cap.
 function golemEat(game, G) {
+  if (G.left > G0.feed.hungry) return; // sated: her heaps stay hers
   { const K = game.remains; if (K) for (let i5 = 0, i5n = K.heaps.length; i5 < i5n; i5++) { const h = K.heaps[i5]; if (!h.on || h.own || hyp(h.x - G.x, h.y - G.y) > G0.feed.reach) continue; const v = golemHeapValue(h); if (G.left + v > G0.feed.cap) continue;
     let s = G.streams[0]; for (let i6 = 0, i6n = G.streams.length; i6 < i6n; i6++) { const q = G.streams[i6]; if (!(q.life > 0)) { s = q; break; } if (q.life < s.life) s = q; } s.life = G0.feed.gulp; s.x = h.x; s.y = h.y;
     remainsTake(game, h); G.left = Math.min(G0.feed.cap, G.left + v); G.fed = G0.feed.flash; G.fedAmt = v; G.stats.eaten++; G.stats.gained += v; break; } }
@@ -288,7 +289,7 @@ function golemMove(game, G) { const dt = G.dt;
     gx = ex - vx / vm * stop; gy = ey - vy / vm * stop; want = hyp(gx - G.x, gy - G.y) > .15; G.gx = ex; G.gy = ey; face(G); }
   else { const food = nearestFood(game, G);
     if (food) { gx = food.x; gy = food.y; want = true; G.gx = gx; G.gy = gy; face(G); }
-    else { tickGroom(G); const aim = game.save?.lastAim, ax = Number(aim?.x) || 0, ay = Number(aim?.y) || 1, am = hyp(ax, ay) || 1, F = G0.move.follow; gx = cx - ax / am * F + ay / am * F * .7 * G.sideSign; gy = cy - ay / am * F - ax / am * F * .7 * G.sideSign; // behind her, a little to one side
+    else { tickGroom(G); const aim = game.save?.lastAim, ax = Number(aim?.x) || 0, ay = Number(aim?.y) || 1, am = hyp(ax, ay) || 1, F = G0.move.follow; gx = cx + ax / am * F * .25 + ay / am * F * G.sideSign; gy = cy + ay / am * F * .25 - ax / am * F * G.sideSign; // at her shoulder, a little ahead (in sight of Close View's camera behind her)
       want = hyp(gx - G.x, gy - G.y) > G0.move.stand; if (want) { G.gx = gx; G.gy = gy; face(G); } } }
   G.moving = false;
   if (want && !busy) { G.gx = gx; G.gy = gy; G.step = speed * dt; const moved = stepTo(game, G); G.walk += moved; G.moving = moved > 1e-4;
