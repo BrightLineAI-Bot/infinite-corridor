@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1536 (this merge, #1215); production serves `r1535-338a66239580`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1537 (this merge, #PR); production serves `r1535-338a66239580`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1537 | Claude | claude/mage-tread / #PR | Mages keep the Salvage Blade's glyphs; Titan Tread under Mire Walk; Storm Winder clacks the Atlas Stone below ground | Merged (#PR); preview follows. |
 | 1536 | Claude | claude/trick-shot / #1215 | Trick Shot: Lumen Spindle passive (needs Sunburst Ricochet), shards home on the target | Merged (#1215); preview follows. |
 | 1535 | Claude | claude/mount-seats / #1214 | Mount seats: the Triceratops in 3D, the cross-legged Turtle; the Lynx Engine ridden astride and rebuilt | Merged (#1214); preview follows. |
 | 1534 | Claude | claude/mount-3d / #1213 | Caught mounts ridden in 3D in Close View; the summit Turtle back | Merged (#1213); preview follows. |

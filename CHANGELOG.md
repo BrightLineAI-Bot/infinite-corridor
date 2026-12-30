@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Release 1537:
+  - **Mage Master:** black mages keep the Salvage Blade's glyphs (damage and Echo copies) from the moment they are summoned, so swapping to another weapon no longer changes them.
+  - **Titan Tread:** its tremors keep firing, and Momentum keeps building, while you walk underground with Mire Walk.
+  - **Storm Winder below ground:** it can still clack the Atlas Stone (no portal; Heavenly Pact pays for it), while attacks, dodges and other spells stay locked.
+
 - Release 1536: Trick Shot, a new Lumen Spindle passive (needs Sunburst Ricochet). The Spindle shot passes through foes to the wall, and all six of the sunburst's shards streak back and home on your target, re-homing on your next target if it falls. Found as Sunburst Ricochet is, never before it.
 
 - Release 1535: Mount seats (Tim, 2026-12-30): the Triceratops is ridden by the 3D Wayfarer in Close View, bracing into its charge and drill; on the Mountain Turtle she sits cross-legged on a small chair on the summit in both views; the Stalker and Briar Stag seats move back toward the middle of their backs. The Lynx Engine is now ridden astride on a saddle like a horse in both views, and its body has been rebuilt over six visual passes as one clockwork lynx: a strong back line, a deep chest, jointed legs that bound, armour and the lumen core set into its flanks.
