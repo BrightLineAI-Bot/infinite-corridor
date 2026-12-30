@@ -257,6 +257,9 @@ export function ensureWatcher(save) {
   const W = save.watcher, n0 = (v) => Math.max(0, Math.floor(Number(v) || 0)), known = (id) => typeof id === "string" && Object.hasOwn(WATCHER_ARC.boons, id);
   if (raw.felled !== undefined) W.felled = n0(raw.felled);
   if (raw.at !== undefined) W.at = (Array.isArray(raw.at) ? raw.at : []).map(n0).slice(0, Math.max(0, W.felled || 0));
+  // The Watcher fought again at a greater depth (Tim, 2026-12-30; watcher-depth.ts): `depths` the Immersion each eye fell at (whole,
+  // one each, cut to the fellings), only when present.
+  if (raw.depths !== undefined) W.depths = (Array.isArray(raw.depths) ? raw.depths : []).map(n0).slice(0, Math.max(0, W.felled || 0));
   if (raw.boons !== undefined) W.boons = (Array.isArray(raw.boons) ? raw.boons : []).filter(known).slice(0, Math.max(0, W.felled || 0));
   if (raw.offer !== undefined) W.offer = (W.felled || 0) > (W.boons?.length || 0) ? [...new Set((Array.isArray(raw.offer) ? raw.offer : []).filter(known))].slice(0, WATCHER_ARC.boonOffer) : [];
   // The boons still owed queue (2026-12-16, Tim): `offer` is the one shown, `offers` the ones waiting behind it, one for each eye
