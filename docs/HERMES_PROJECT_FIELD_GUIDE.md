@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — great trees in standard view: bands, the wood-hop fall, the drawn climb
+## Release 1532 — great trees in standard view: bands, the wood-hop fall, the drawn climb
 
 **CODE:** `renderer.ts STD_CANOPY_BANDS`/`stdCanopyBands`/`stdCanopyAlpha`: ground, climbing and top bands by her height (`stdTreeHeight`), eased by `tau`, applied to the canopy layer cells, crown dressing, boughs, crown veil, objects on the tree and canopy creatures (band-hidden draws skipped); the sky height reads the deck she stands on. `treeWoodHop`: `canopyHopDrawn` covers a deck hop launched from great-tree wood; `game.ts holdDeckJump` takes the launch tile's `tileLiftScale`; a jump pressed in the air keeps `canopyLaunch`. `UP_GUARD` (`riseWatch`/`riseCheck` around `update`): a standing frame on a tree's map rising more than 2 levels with no cause is refused; `riseLog` keeps rises with their cause. `TREE_STEER` (`treeSteer`, `steerTake`, `treeEntryPress`): standard-view steering by the drawn direction of the climb on open-world great trees, with a 160 ms hold to hop onto the first ledge. `renderer.ts CLIMB_CUE`; `trees.ts treeClimbRoute` (cached per tile array).
 
