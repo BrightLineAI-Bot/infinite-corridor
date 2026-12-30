@@ -105,7 +105,7 @@ export const MAGE_MASTER = f({
   // charge glow, the touch, lifetimes and every shot in flight are as ever. Without the field they stand where they are.
   // Holding the Salvage Blade's charge (Tim, 2026-12-30: "you can hold the charge while dodge bursting around"): with Mage Master
   // and Drift Field both held, a dodge no longer cancels the charge (weapon-arts.ts through game.artDodgeHold: mageDriftHold).
-  drift: f({ field: "field:drift-field", radius: 6, follow: 18, snap: 6, snapFlash: .7, summon: .25 /* Tim, 2026-12-30: stacked right next to her, as Forestroke spam leaves them (was .6) */, formation: f({ ring: 1.8, start: -Math.PI / 2, step: 2 * Math.PI / 3 }) }),
+  drift: f({ field: "field:drift-field", radius: 6, follow: 18, snap: 6, snapFlash: .7, summon: .6, formation: f({ ring: 1.8, start: -Math.PI / 2, step: 2 * Math.PI / 3 }) }),
   // Forestroke (brawler-spells.ts FORESTROKE; Tim, 2026-12-27: "Forestroke is not casting the mages in Mage Master"): the spell
   // releases the ladder's small band (the seal with Transpose, else the burst, and the Mage buff) and then, with `summon`, the
   // full band's summoning as a full charge makes it (never perfect): a mage for a pip (`mages.cap` at most, the oldest giving
