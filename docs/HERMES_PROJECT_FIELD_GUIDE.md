@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — mount seats: the Triceratops in 3D, the cross-legged Turtle, the Lynx Engine astride
+## Release 1535 — mount seats: the Triceratops in 3D, the cross-legged Turtle, the Lynx Engine astride
 
 **CODE:** `close-view.ts prepareRiddenTriceratops` samples the ridden Triceratops before the hero is posed and seats the 3D hero through `RIDE3D` (`tri`) on its `saddle` bone (`close-view-mount-ride.ts TRICERATOPS_RIDE_CV`, `close-view-beast-triceratops.ts triceratopsBonePoint`); her lean is `triceratopsRiderLean` (horn phase, drill, leap) through `input.seatLean`. `close-view-hero.ts HERO_SEAT.crossed` (`input.seatCross`, `LEG_POLE`) seats her cross-legged where `MOUNT_RIDE_CV.pose` is `crossed` (the Turtle), on `SUMMIT_CHAIR` in Close View and `beast-mounts-render.ts MOUNT_SUMMIT_STD` (`summitChair`/`summitLap`) in Standard View. Seats moved: Stalker (`MOUNT_RIDE_CV f` -.07, `seatX` .06), Briar Stag (.05, .16), Turtle `seat` 1.72. The Lynx Engine's rider row is astride (`FORGE_MOUNTS.lynxEngine.rider`: `hip`, `wide`, `step`, `card`, `cardSeat`): `forgeRiderCut` is NaN for it, `drawForgeMountFront` draws the near flap and stirrup over her leg, and Close View gives the hero `seatWide` through `forgeHeroAstride` with `forgeHeroStep` beside its flank while mounting. Its model is `forge-mounts-view.ts LYNX_BUILD` (×1.15, 254 triangles, low 150) and `forge-mounts-render.ts LYNX_STD`/`drawLynxEngine`.
 
