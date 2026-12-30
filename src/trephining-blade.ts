@@ -52,6 +52,7 @@
 // Overflow, the counters and the puddles in their area. Crescents, veins, threads and bleeds end on a reload.
 // A new area ends what is in flight and the puddles; what is hers (Owed, the Ward, Kindled Blood, Overflow) stays. Death ends all.
 import { unharmablePerson } from './townsfolk.ts';
+import { bloodstormBladeHit } from './bloodstorm.ts';
 import { latticePassives } from './transit-lattice.ts';
 import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade } from './items.ts';
 import { ladderPerfect, windowOf, perfectMessage } from './charge-ring.ts';
@@ -298,6 +299,7 @@ export function bladeHit(game, e, dealt, now, mul = 1) {
   const K = game.blade; if (!K || !(dealt > 0)) return;
   reclaim(game, dealt, mul);
   if (K.kindled > 0 && e && !e.dead) searingBleed(game, e, dealt * B.kindled.bleed.share);
+  { const burn = bloodstormBladeHit(game, e, dealt); if (burn > 0 && !e.dead) searingBleed(game, e, burn); } // the Bloodstorm (bloodstorm.ts): burning blood, and a spray off the foe
 }
 function throwCrescent(game, now, dx, dy, power) {
   const K = bladeState(game), C = B.crescent; K.crescents++; K.stats.crescents++;
