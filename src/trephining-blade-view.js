@@ -14,8 +14,9 @@
 // as tendrils; Kindled Blood, ember sparks off the blade and a warm halo; Heartstring, a fine rose thread drawn taut to its foe
 // that snaps; Searing Bleed, ember drops off the foe; ampoules in flight; puddles of wine on the ground. Reduced motion holds every
 // pulse, orbit and spark still; the low tier drops the second layers.
-import { TREPHINING_BLADE as B, bladeBand, bladeBands, bladeShield, inPuddle } from './trephining-blade.js?v=r1539-57cfaf88e06f';
-import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf, CHARGE_RING_PASS } from './charge-ring.js?v=r1539-57cfaf88e06f';
+import { TREPHINING_BLADE as B, bladeBand, bladeBands, bladeShield, inPuddle } from './trephining-blade.js?v=r1543-3958daee02a5';
+import { bloodFlameCharges, BLOODSTORM } from './bloodstorm.js?v=r1543-3958daee02a5'; // the Bloodstorm's blood-flame charges (1541): the blade coated, ember-hot
+import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf, CHARGE_RING_PASS } from './charge-ring.js?v=r1543-3958daee02a5';
 
 const f = Object.freeze, L = B.look;
 const TAU = Math.PI * 2;
@@ -67,7 +68,7 @@ export function drawBladeShape(ctx, hx, hy, a, s, len = V.std.length, hot = 0, g
 // The blade carried, or on its swing (the live weighted swing's angle), or raised for a ritual. (x, y) her centre in px.
 const SW = {};
 export function drawBladeHeld(ctx, x, y, s, facing, game, now, swing = null) {
-  const K = game?.blade, still = quiet(game), t = (Number(now) || 0) / 1000, hot = K?.kindled > 0 ? 1 : 0, glow = K && (K.owed > 0 || K.ward?.left > 0) ? .6 : .25;
+  const K = game?.blade, still = quiet(game), t = (Number(now) || 0) / 1000, coat = bloodFlameCharges(game), hot = K?.kindled > 0 || coat > 0 ? 1 : 0, glow = K && (K.owed > 0 || K.ward?.left > 0) ? .6 : .25;
   ctx.save(); try {
     if (swing && swing.weight > .02 && swing.phase !== 'recover') { // on the swing: the blade along its drawn angle from the hand
       const hx = x + Math.cos(swing.angle) * swing.hilt * s * .6, hy = y + Math.sin(swing.angle) * swing.hilt * s * .6;
@@ -240,7 +241,7 @@ export function bladeHud(game) {
     holding: !!H?.on, band: H?.on ? bladeBand(H.held, k) : '', armed: !!game?.weaponArts?.armed, presses: Number(game?.weaponArts?.presses) || 0,
     owed: K ? K.owed / max : 0, shield: bladeShield(game) / max, kindled: K ? K.kindled : 0, blood: !!game && (game.player?.hp || 0) > max * B.blood.floor,
     cost: Math.round(B.blood.slash * (K?.kindled > 0 ? B.kindled.costMul : 1) * 1000) / 10, frenzy: K ? K.frenzy.stacks : 0,
-    cd: K ? K.cd : null,
+    cd: K ? K.cd : null, flame: bloodFlameCharges(game), bank: BLOODSTORM.viscera.bank, // the Bloodstorm's banked blood-flame charges (1541)
   };
 }
 

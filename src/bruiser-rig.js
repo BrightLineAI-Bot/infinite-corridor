@@ -9,7 +9,7 @@
 // gun's muzzle (left hand), 18 the head's top. A posture is a short vector (POSTURE_KEYS), each move's two ends in BRU_POSES (degrees
 // and tiles), blended by e.bruK; the legs plant on the ground by two-bone IK (or dangle in the air). Reads only the pose contract
 // (bruiser-moves.ts); nothing here changes the game. No allocation: module scratch.
-import { BRUISERS, isBruiserTurret } from "./bruisers.js?v=r1539-57cfaf88e06f";
+import { BRUISERS, isBruiserTurret } from "./bruisers.js?v=r1543-3958daee02a5";
 
 const DEG = Math.PI / 180;
 export const BRU_BODY = Object.freeze({

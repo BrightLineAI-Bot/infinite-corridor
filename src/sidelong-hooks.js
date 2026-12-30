@@ -11,10 +11,10 @@
 // Its fall needs no hook of its own: the bounty, Sigil and its Echo are the pool's, its Sidelong Sinew boss-skins.ts bossMaterialDrop's.
 // Runtime only: game._sdlFelt (the section its presence was last felt from), game._sdlSwingAt (her last swing that struck an arm).
 // Nothing allocated per frame.
-import { SIDELONG, SIDELONG_ID, CORNER_EYE, CORNER_EYE_ECHO_ID, isSidelong } from "./sidelong.js?v=r1539-57cfaf88e06f";
-import { sidelongArmNear, sidelongFakeBurst, sidelongFakeOn, sidelongRunOf } from "./sidelong-moves.js?v=r1539-57cfaf88e06f";
-import { hasEcho } from "./echoes.js?v=r1539-57cfaf88e06f";
-import { wayfarerDamage } from "./combat.js?v=r1539-57cfaf88e06f";
+import { SIDELONG, SIDELONG_ID, CORNER_EYE, CORNER_EYE_ECHO_ID, isSidelong } from "./sidelong.js?v=r1543-3958daee02a5";
+import { sidelongArmNear, sidelongFakeBurst, sidelongFakeOn, sidelongRunOf } from "./sidelong-moves.js?v=r1543-3958daee02a5";
+import { hasEcho } from "./echoes.js?v=r1543-3958daee02a5";
+import { wayfarerDamage } from "./combat.js?v=r1543-3958daee02a5";
 
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
 export const liveSidelong = (game) => { for (const e of game?.enemies || []) if (isSidelong(e) && !e.dead && e.hp > 0) return e; return null; };

@@ -15,7 +15,7 @@
 // Its ground: the marked lanes (the rebound's too), the Coin Spin's ring, the Wobble Fall's shadow (DANGER pink while marked), the Fire
 // Wheel's glowing floor and fireballs, the beams' scorch, spokes in flight, dust and sparks. The beams themselves are drawn from the eye.
 // Reads only the pose contract (hoopwarden.ts); pure drawing.
-import { HOOP, HOOP_KIND, hoopHeading, hoopRingAt } from "./hoopwarden.js?v=r1539-57cfaf88e06f";
+import { HOOP, HOOP_KIND, hoopHeading, hoopRingAt } from "./hoopwarden.js?v=r1543-3958daee02a5";
 
 const TAU = Math.PI * 2;
 export const HOOP_ART = Object.freeze({ rim: "#b98a3e", rimLight: "#e6bd6a", rimDark: "#6e4a22", bone: "#e9dcc0", boneDark: "#a8987a", blade: "#d8dde2", outline: "#2a1a0c", hub: "#3a2412",

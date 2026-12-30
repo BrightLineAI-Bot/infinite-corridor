@@ -10,8 +10,9 @@
 // the sky arrow rising, the rain's falling arrows and its ring on the ground, the trail's arrows, its fire patches with their
 // flames, Hunter's Mark (a red-gold diamond over the foe and a ring at its feet), bleeding (dark drops) and hit flashes.
 // Reduced motion keeps every form, still: no flicker, no spin, the diamond does not bob.
-import { GREATBOW, greatbowSidePoint } from './greatbow.js?v=r1539-57cfaf88e06f';
-import { part, block } from './close-view-mesh.js?v=r1539-57cfaf88e06f';
+import { GREATBOW, greatbowSidePoint } from './greatbow.js?v=r1543-3958daee02a5';
+import { part, block } from './close-view-mesh.js?v=r1543-3958daee02a5';
+import { BLOODSTORM, bloodWater } from './bloodstorm.js?v=r1543-3958daee02a5'; // the Bloodstorm (1541): the trail's fire in larger gouts (presentation only)
 
 export const GREATBOW_LOOK = Object.freeze({
   wood: 0x3d2a1c, woodLight: 0x5c4129, iron: 0x6d6f70, horn: 0x2a2522, grip: 0x7a5236, string: 0xd9ceb2,
@@ -130,9 +131,11 @@ export function greatbowEffectPlan(game, reduce = false, tier = 'balanced', nowM
     const D = put('mark', x, y, top + bob); if (D) { D.yaw = reduce ? .6 : now * F.mark.spin; D.alpha = .95 * fade; }
     const C = put('markCore', x, y, top + bob); if (C) { C.yaw = D?.yaw || 0; C.alpha = fade; }
     const R = put('markRing', x, y, .03); if (R) { R.scale = F.mark.ring + Math.max(0, (Number(e.bodyRadius) || .38) - .38); R.alpha = .7 * fade; R.ground = true; } }
+  const gout = bloodWater(game) ? BLOODSTORM.bow : null; // the Bloodstorm: taller, wider flames; the patch's rules are untouched
   if (Array.isArray(K.fires)) for (const q of K.fires) { if (!q?.on) continue; const life = clamp(q.life / (q.max || M.fire.life)), G = put('scorch', q.x, q.y, .005); if (G) { G.scale = q.r * .85; G.sx = G.scale; G.yaw = q.x * 1.3; G.alpha = F.fire.scorch * life; G.ground = true; }
     const S = put('fire', q.x, q.y, 0); if (!S) break;
-    S.scale = q.r * (.7 + .3 * life); S.sx = S.scale; S.sz = (reduce ? .9 : .75 + .3 * Math.abs(Math.sin(now * F.fire.flicker + q.x * 3.1 + q.y * 1.7))) * (.5 + .5 * life); S.yaw = q.x * 2.3 + q.y; S.alpha = .55 + .45 * life; S.ground = true; }
+    S.scale = q.r * (.7 + .3 * life); S.sx = S.scale; S.sz = (reduce ? .9 : .75 + .3 * Math.abs(Math.sin(now * F.fire.flicker + q.x * 3.1 + q.y * 1.7))) * (.5 + .5 * life); S.yaw = q.x * 2.3 + q.y; S.alpha = .55 + .45 * life; S.ground = true;
+    if (gout) { S.scale *= gout.spread; S.sx = S.scale; S.sz *= gout.gout; } }
   if (Array.isArray(K.arrows)) for (const a of K.arrows) { if (!a?.on || !Number.isFinite(a.x + a.y)) continue; const yaw = Math.atan2(a.dy || 0, a.dx || 1);
     if (a.kind === 'sky') { const S = put('arrow', a.x, a.y, F.z + F.sky.rise * a.age * a.age / Math.max(.05, M.medium.up)); if (S) { S.pitch = Math.PI / 2 - .12; S.yaw = yaw; S.scale = F.sky.scale; S.sx = F.sky.scale; S.alpha = clamp(1 - a.age / M.medium.up * .4); } continue; }
     const great = a.kind === 'great' || a.kind === 'side' || a.kind === 'spiral', size = a.kind === 'side' ? F.side : great ? F.great : a.kind === 'light' ? F.light : 1, z = F.z + (a.kind === 'spiral' ? Math.sin(a.ang || 0) * M.awakened.radius * .8 : 0);

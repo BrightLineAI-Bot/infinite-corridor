@@ -4,9 +4,9 @@
 //   lynxEngaged(game)      for tests and the soundtrack: whether one is fighting her now, and how.
 // Its fall needs no hook of its own: the bounty and its Echo are the pool's (one come into another fight: game.ts kinJoinerReward).
 // Runtime only: game._starquill (Starquill's count and the quills drawn: lumen-lynx-render.ts drawStarquill). Nothing allocated per frame.
-import { STARQUILL, STARQUILL_ECHO_ID, isLynx } from "./lumen-lynx.js?v=r1539-57cfaf88e06f";
-import { hasEcho } from "./echoes.js?v=r1539-57cfaf88e06f";
-import { lynxDeathSweep } from "./lumen-lynx-moves.js?v=r1539-57cfaf88e06f";
+import { STARQUILL, STARQUILL_ECHO_ID, isLynx } from "./lumen-lynx.js?v=r1543-3958daee02a5";
+import { hasEcho } from "./echoes.js?v=r1543-3958daee02a5";
+import { lynxDeathSweep } from "./lumen-lynx-moves.js?v=r1543-3958daee02a5";
 
 export const liveLynx = (game) => { for (const e of game?.enemies || []) if (isLynx(e) && !e.dead && e.hp > 0) return e; return null; };
 

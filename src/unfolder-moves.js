@@ -3,7 +3,7 @@
 // opening and folding, its moves, the Hypercube at half health, and its pools. Every blow is marked first: a cross for the Net Stamp,
 // the swept arc for the Strip, the lane's footprints for the Edge Roll, the cage's square for the Crown, the grid for the Theorem.
 //
-// Closed it is untargetable and takes nothing (e.foldTaken 0: hit-cast-passives.ts vulnScale and game.js?v=r1539-57cfaf88e06f's melee path read it); open
+// Closed it is untargetable and takes nothing (e.foldTaken 0: hit-cast-passives.ts vulnScale and game.js?v=r1543-3958daee02a5's melee path read it); open
 // its core takes UNFOLDER.taken.open of every blow. Bounded for the phone: its pools are made once on the creature (e.unfFx,
 // UNFOLDER_CAPS: marks, the Theorem's lines, the cage's walls, bursts); a move's working record (e.unfRun.d) is made once and reused;
 // nothing is allocated per frame. Every choice is hashed from its id and its move count: no Math.random. A reload resumes no move
@@ -17,8 +17,8 @@
 // configurations pass, 2026-12-27) e.unfNet (the net a "cross" shape opens into: UNFOLDER_NETS), e.unfForm (the strip's, crown's or
 // theorem's form: UNFOLDER_FORMS), e.unfFl (0..1 a between-moves flourish's progress, 0 none) with e.unfFlK (its kind). The flourish
 // is presentation only: it runs only while it is shut and idle, never moves its body and never changes what it takes or deals.
-import { hashSeed } from "./random.js?v=r1539-57cfaf88e06f";
-import { UNFOLDER, UNFOLDER_ATTACKS, UNFOLDER_CAPS, UNFOLDER_WEIGHTS, UNFOLDER_MOVES, UNFOLDER_NETS, UNFOLDER_FORMS, UNFOLDER_MOTION, isUnfolder } from "./unfolder.js?v=r1539-57cfaf88e06f";
+import { hashSeed } from "./random.js?v=r1543-3958daee02a5";
+import { UNFOLDER, UNFOLDER_ATTACKS, UNFOLDER_CAPS, UNFOLDER_WEIGHTS, UNFOLDER_MOVES, UNFOLDER_NETS, UNFOLDER_FORMS, UNFOLDER_MOTION, isUnfolder } from "./unfolder.js?v=r1543-3958daee02a5";
 
 const TAU = Math.PI * 2, U = UNFOLDER, F = U.face, H = F / 2, A_ = (id) => UNFOLDER_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -93,7 +93,7 @@ function settleShell(e) {
 export const unfolderClosed = (e) => !!e && isUnfolder(e) && !!e.unfClosed && !e.dead;
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1539-57cfaf88e06f's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1543-3958daee02a5's fleeStep carries it home).
 export function unfolderFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = unfolderPools(e), r = unfolderRunOf(e); Fx.clock += dt;

@@ -9,11 +9,11 @@
 // knee). 26 bones. Emissive channels: 1 the windows, the sigil and the legs' binding (flare for Choir Windows), 2 the strain's cracks
 // (pulsing), 3 the bell (flashes as it tolls), 4 the door's throat (burns while it inhales). A broken leg's knee and foot are laid at
 // nothing and its stilt is laid in their place. Meshes are built once per tier and cached; a frame writes only the bones.
-import { BELFRY } from "./belfry.js?v=r1539-57cfaf88e06f";
-import { createBelfryPose, belfryPose, BEL_STRIDE, BELFRY_FORM, BEL_MAT } from "./belfry-rig.js?v=r1539-57cfaf88e06f";
-import { BELFRY_ART, BELFRY_WINDOWS, BELFRY_WINDOW } from "./belfry-render.js?v=r1539-57cfaf88e06f";
-import { BELFRY_PARTS } from "./belfry.js?v=r1539-57cfaf88e06f";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL, aimWorld } from "./close-view-beast-rig.js?v=r1539-57cfaf88e06f";
+import { BELFRY } from "./belfry.js?v=r1543-3958daee02a5";
+import { createBelfryPose, belfryPose, BEL_STRIDE, BELFRY_FORM, BEL_MAT } from "./belfry-rig.js?v=r1543-3958daee02a5";
+import { BELFRY_ART, BELFRY_WINDOWS, BELFRY_WINDOW } from "./belfry-render.js?v=r1543-3958daee02a5";
+import { BELFRY_PARTS } from "./belfry.js?v=r1543-3958daee02a5";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL, aimWorld } from "./close-view-beast-rig.js?v=r1543-3958daee02a5";
 
 const hex = (s) => parseInt(s.slice(1), 16), A = BELFRY_ART, FO = BELFRY_FORM, W = BELFRY_WINDOW;
 const LIVE_COL = Object.freeze({ stone: hex("#6f6b61"), stone2: hex("#5f5c53"), dark: hex("#45423b"), leg: hex("#545048"), grime: hex("#3f3c35"), course: hex("#3a3731"), wall: hex("#625e55"), seam: hex("#62c8f5"), sigil: hex("#e8e0ff"), sigilGlass: hex("#141a2c"), glass: hex("#9fb8cc"), moss: hex(A.moss), roof: hex(A.roof), timber: hex(A.timber), frame: hex("#7d5e40"), iron: hex(A.iron),

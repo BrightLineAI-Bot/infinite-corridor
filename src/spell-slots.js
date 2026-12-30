@@ -4,9 +4,9 @@
 // always-on bonus while both are in place, discovered the first time the pair is slotted. Spells now keep their own
 // cooldowns (`magicSkills.cooldowns["spell:<id>"]`), so two spells can share the buttons.
 // Data and pure rules; game.ts casts, main.ts draws the buttons and the Arcanum.
-import { SPELLS, APERTURE_SKILLS, skillRank, spellOpen, activeSkill } from "./items.js?v=r1539-57cfaf88e06f"; // activeSkill: Double Major's either slot
-import { aerialChargesNow } from "./constellation.js?v=r1539-57cfaf88e06f";
-import { spinnerLanternWorn, HELMET_SIGHT } from "./boss-helmet-looks.js?v=r1539-57cfaf88e06f"; // (data only) the Spinner's Lantern helmet carries the Lantern's light
+import { SPELLS, APERTURE_SKILLS, skillRank, spellOpen, activeSkill } from "./items.js?v=r1543-3958daee02a5"; // activeSkill: Double Major's either slot
+import { aerialChargesNow } from "./constellation.js?v=r1543-3958daee02a5";
+import { spinnerLanternWorn, HELMET_SIGHT } from "./boss-helmet-looks.js?v=r1543-3958daee02a5"; // (data only) the Spinner's Lantern helmet carries the Lantern's light
 
 export const ATTRIBUTES = {
   // icon (release 157): the element's mark beside every spell and discipline in the Arcanum.

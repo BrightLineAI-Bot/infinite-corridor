@@ -6,10 +6,11 @@
 // (benders-gourd-view.ts soakToSlots, inside the water's own slot budget); the field's ring and the burst stay on the floor here.
 // Reduced motion and safe mode: no flashes or flicker (the arcs and sparks held still, dimmer; the burst a thin ring), fewer sparks
 // on the low tier. Presentation only; no allocation a frame (one scratch path, the rule pools' own records).
-import { GOURD_STATIC } from "./gourd-static.js?v=r1539-57cfaf88e06f";
-import { soaked } from "./cloudfront.js?v=r1539-57cfaf88e06f";
-import { liftedView } from "./sky-hammer.js?v=r1539-57cfaf88e06f";
-import { hypot2 } from "./close-view-mesh.js?v=r1539-57cfaf88e06f";
+import { GOURD_STATIC } from "./gourd-static.js?v=r1543-3958daee02a5";
+import { soaked } from "./cloudfront.js?v=r1543-3958daee02a5";
+import { liftedView } from "./sky-hammer.js?v=r1543-3958daee02a5";
+import { hypot2 } from "./close-view-mesh.js?v=r1543-3958daee02a5";
+import { bloodWater, BLOOD_WATER } from "./bloodstorm.js?v=r1543-3958daee02a5"; // the Bloodstorm (1541): Soaked's sheen in blood, the charge black with gold accents
 
 export const GOURD_STATIC_VIEW = Object.freeze({
   sheen: "#9fd8ff", gloss: "#f2fbff", core: "#f4fbff", glow: "#8fd3ff", deep: "#3d7dff", field: "#a9dcff",
@@ -20,7 +21,11 @@ export const GOURD_STATIC_VIEW = Object.freeze({
   still: .6, // reduced motion: everything held at this alpha
   arcKinds: Object.freeze(["cloudfrontArc0", "cloudfrontArc1"]),
 });
-const V = GOURD_STATIC_VIEW, TAU = Math.PI * 2, PT = { x: 0, y: 0 };
+// The look this frame (drawGourdStatic sets it): Static Tide's own, or the Bloodstorm's (bloodstorm.ts BLOOD_WATER).
+const LG = BLOOD_WATER.lightning, STATIC_BLOOD_VIEW = Object.freeze({ ...GOURD_STATIC_VIEW, sheen: BLOOD_WATER.sheen, gloss: BLOOD_WATER.gloss, core: LG.spark, glow: LG.glow, deep: LG.deep, field: LG.field, deepA: .4, glowA: .95, arcKinds: Object.freeze(["cloudfrontArcBlack0", "cloudfrontArcBlack1"]) });
+let V = GOURD_STATIC_VIEW;
+export function staticLook(game) { V = bloodWater(game) ? STATIC_BLOOD_VIEW : GOURD_STATIC_VIEW; return V; }
+const TAU = Math.PI * 2, PT = { x: 0, y: 0 };
 const mix = (n) => { let h = (n | 0) ^ 0x9e3779b9; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const quiet = (game) => !!(game?.presentation?.reduceMotion || game?.presentation?.safeMode);
 const JAG = new Float64Array(2 * (V.arcJags + 1));
@@ -33,8 +38,8 @@ function strokeJag(ctx, n) { ctx.beginPath(); ctx.moveTo(JAG[0], JAG[1]); for (l
 function arcStroke(ctx, x0, y0, x1, y1, s, a, seed, w) {
   const n = V.arcJags; jag(x0, y0, x1, y1, n, Math.min(s * .5, hypot2(x1 - x0, y1 - y0) * V.arcAmp), seed);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.globalAlpha = .25 * a; ctx.strokeStyle = V.deep; ctx.lineWidth = Math.max(3, s * .18 * w); strokeJag(ctx, n);
-  ctx.globalAlpha = .6 * a; ctx.strokeStyle = V.glow; ctx.lineWidth = Math.max(2, s * .08 * w); strokeJag(ctx, n);
+  ctx.globalAlpha = (V.deepA || .25) * a; ctx.strokeStyle = V.deep; ctx.lineWidth = Math.max(3, s * .18 * w); strokeJag(ctx, n);
+  ctx.globalAlpha = (V.glowA || .6) * a; ctx.strokeStyle = V.glow; ctx.lineWidth = Math.max(2, s * .08 * w); strokeJag(ctx, n);
   ctx.globalAlpha = a; ctx.strokeStyle = V.core; ctx.lineWidth = Math.max(1.2, s * .03 * w); strokeJag(ctx, n);
 }
 // Small sparks round (x, y) px: `n` short jagged strokes out to radius r px, re-struck each beat.
@@ -47,7 +52,7 @@ function sparks(ctx, x, y, r, n, s, a, seed, beat) {
 }
 // Everything of Static Tide's (combat-visuals.ts, after the gourd's water). `floor`: Close View's capture (the arcs lifted).
 export function drawGourdStatic(ctx, game, toScreen, s, t, floor = null) {
-  const K = game?.gourdStatic; if (!K) return;
+  staticLook(game); const K = game?.gourdStatic; if (!K) return;
   const still = quiet(game), low = game?.presentation?.effectiveQuality === "low", cv = typeof floor?.captureActor === "function", now = Number(game.lastUpdateNow) || 0, max = GOURD_STATIC.charge.max;
   const beat = still ? 0 : Math.floor(t * V.rate);
   ctx.save(); try {

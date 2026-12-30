@@ -1,53 +1,55 @@
-import { ensureMoonbeam } from "./items.js?v=r1539-57cfaf88e06f";
-import { MACHINE_HOMEWORLD, homeworldCentre, homeworldZone, wallSides } from "./machine-homeworld.js?v=r1539-57cfaf88e06f"; // version 35: the Machine Homeworld scenarios
-import { ensureTreasureAnnexes, TREASURE_ANNEX, TURNING, EYE_WALL, turningField } from "./treasure-annex.js?v=r1539-57cfaf88e06f"; // the Treasure Annex Lab
-import { RELIC_HUNTER, ensureRelicHunt, hunterLevel } from "./relic-hunter.js?v=r1539-57cfaf88e06f"; // the Relic Hunter lab scenarios (on the Standard Test Tile)
-import { breakerEnrage } from "./crown-breaker.js?v=r1539-57cfaf88e06f"; // the Crown's creatures lab scenarios (on the Standard Test Tile)
-import { setWayfarerBody } from "./journey-start.js?v=r1539-57cfaf88e06f"; // the lab Wayfarer's body (?wayfarer=female)
-import { stableMount, startRide, damagePersistentMount } from "./beast-mounts.js?v=r1539-57cfaf88e06f";
-import { RECOVERY_CONTEXT } from './proving-ground-recovery.js?v=r1539-57cfaf88e06f';
-import { ordinaryContactEnemy } from './actor-contact.js?v=r1539-57cfaf88e06f';
-import { Game, footprintOpen, hasLineOfSight, skySummitLanding, generatePinnedDungeon } from "./game.js?v=r1539-57cfaf88e06f";
-import { PENTAGON, pentagonPlan, pentagonVaultId } from "./pentagon.js?v=r1539-57cfaf88e06f"; // the Close View lab
-import { PENTAGON_ARENA, pentagonArenaId } from "./pentagon-arena.js?v=r1539-57cfaf88e06f";
-import { ensureCloseView, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PLACES, closeViewThemeLivedIn } from "./close-view.js?v=r1539-57cfaf88e06f";
-import { BUILDINGS, buildingHere } from "./great-buildings.js?v=r1539-57cfaf88e06f";
-import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding, carveCloseViewCrawl } from "./close-view-room-routing.js?v=r1539-57cfaf88e06f";
-import { sectionRegion, LANDSCAPE_VERSION, interiorTileLevel, interiorSurfaceHeight, elevationAt } from "./landscape.js?v=r1539-57cfaf88e06f";
-import { BUILD, buildRefusal, setBuildKind, activeBuildKind } from "./building.js?v=r1539-57cfaf88e06f";
-import { DIG, planDig } from "./digging.js?v=r1539-57cfaf88e06f";
-import { freshSave, migrateSave, setCompassChoice } from "./types.js?v=r1539-57cfaf88e06f";
-import { TRAINING_YARD, yardRefusal, yardSetup, yardName, lendYardAbility } from "./training-yard.js?v=r1539-57cfaf88e06f"; // progression Phase 5
-import { generateRegion, generateDungeon, deepDungeonId, WAYGLASS_LATTICE_SIZE, wayglassLatticeAnchor } from "./world.js?v=r1539-57cfaf88e06f";
-import { generateVariedDungeon, generateUnifiedDungeon, generateBespokeArena, ARENA_FAMILIES } from "./arenas.js?v=r1539-57cfaf88e06f";
-import { DEEP_ARCHETYPE_IDS, deepV2Id, generateDeepV2Dungeon } from "./deep-dungeons.js?v=r1539-57cfaf88e06f";
-import { applyDungeonDiscovery, dungeonDiscoveryReport, revealDungeonAt } from "./dungeon-framework.js?v=r1539-57cfaf88e06f";
-import { createCombatant, CREATURE_FORMS, MELEE_PATTERNS } from "./combat.js?v=r1539-57cfaf88e06f";
-import { VIEWPORT_CLOSED } from "./combat-visuals.js?v=r1539-57cfaf88e06f";
-import { varyDungeonLayout } from "./dungeon-variation.js?v=r1539-57cfaf88e06f";
-import { ELITE_DEFINITIONS } from "./elites.js?v=r1539-57cfaf88e06f";
-import { PACK_KINDS, isPackKind, MONSTER_PACK } from "./monster-pack.js?v=r1539-57cfaf88e06f";
-import { isAdventureKind, adventureSpawnSpot } from "./adventure-creatures.js?v=r1539-57cfaf88e06f"; // adventure creatures: the combat lab places them by habitat
-import { LETHAL_KINDS } from "./landscape.js?v=r1539-57cfaf88e06f";
-import { BIOMES, biomeFor } from "./landscape.js?v=r1539-57cfaf88e06f";
-import { GLYPH_IDS, RESONANCES, GLYPHS, ensureGlyphState, normalizeSockets } from "./glyphs.js?v=r1539-57cfaf88e06f";
-import { ECHO_IDS, ensureEchoState } from "./echoes.js?v=r1539-57cfaf88e06f";
-import { ensureConstellation, learnRank, learnMod, chooseCap } from "./constellation.js?v=r1539-57cfaf88e06f";
-import { generateExpeditionDungeon, LAYOUTS, UNDER_THEMES } from "./underlands.js?v=r1539-57cfaf88e06f";
-import { placeRelayNode, ensureRelayNetwork } from "./relay-network.js?v=r1539-57cfaf88e06f";
-import { generateItem, ITEM_TIERS, APERTURE_SKILLS, APERTURE_BANDS, SPELLS, compareItemStats, upgradeEquipment, learnApertureSkill, apertureBand, normalizeItemUpgrade, primaryProfile, rangedWeapon } from "./items.js?v=r1539-57cfaf88e06f";
-import { ensureMech, setEmpowered, DRONE } from "./vehicle-gates.js?v=r1539-57cfaf88e06f";
-import { ensureLattice } from "./transit-lattice.js?v=r1539-57cfaf88e06f";
-import { ensureSlots, setSlot } from "./spell-slots.js?v=r1539-57cfaf88e06f";
-import { fieldOn } from "./lattice-fields.js?v=r1539-57cfaf88e06f";
-import { ensureNimbus, NIMBUS } from "./nimbus.js?v=r1539-57cfaf88e06f"; // the Nimbus's lab scenario (2026-12-19)
-import { foundryCandidate, admittedFoundrySpawn, validateFoundryCandidate } from "./foundry.js?v=r1539-57cfaf88e06f";
-import { AFFIXES, SHAMAN } from "./affixes.js?v=r1539-57cfaf88e06f";
-import { addDungeonReciter, addDungeonElder } from "./travelers.js?v=r1539-57cfaf88e06f";
-import { validActions } from "./interactions.js?v=r1539-57cfaf88e06f";
-import { openQuest } from "./quest-places.js?v=r1539-57cfaf88e06f";
-import { questState, stepCount } from "./quests.js?v=r1539-57cfaf88e06f";
-import { ensureSeeds } from "./skylands.js?v=r1539-57cfaf88e06f";
+import { ensureMoonbeam } from "./items.js?v=r1543-3958daee02a5";
+import { MACHINE_HOMEWORLD, homeworldCentre, homeworldZone, wallSides } from "./machine-homeworld.js?v=r1543-3958daee02a5"; // version 35: the Machine Homeworld scenarios
+import { ensureTreasureAnnexes, TREASURE_ANNEX, TURNING, EYE_WALL, turningField } from "./treasure-annex.js?v=r1543-3958daee02a5"; // the Treasure Annex Lab
+import { RELIC_HUNTER, ensureRelicHunt, hunterLevel } from "./relic-hunter.js?v=r1543-3958daee02a5"; // the Relic Hunter lab scenarios (on the Standard Test Tile)
+import { bloodBusBegin, ensureBloodBus } from "./blood-bus.js?v=r1543-3958daee02a5"; // the Blood Bus lab scenarios (on the Standard Test Tile)
+import { bladeItem } from "./trephining-blade-find.js?v=r1543-3958daee02a5"; // the Bloodstorm scenario's Trephining Blade
+import { breakerEnrage } from "./crown-breaker.js?v=r1543-3958daee02a5"; // the Crown's creatures lab scenarios (on the Standard Test Tile)
+import { setWayfarerBody } from "./journey-start.js?v=r1543-3958daee02a5"; // the lab Wayfarer's body (?wayfarer=female)
+import { stableMount, startRide, damagePersistentMount } from "./beast-mounts.js?v=r1543-3958daee02a5";
+import { RECOVERY_CONTEXT } from './proving-ground-recovery.js?v=r1543-3958daee02a5';
+import { ordinaryContactEnemy } from './actor-contact.js?v=r1543-3958daee02a5';
+import { Game, footprintOpen, hasLineOfSight, skySummitLanding, generatePinnedDungeon } from "./game.js?v=r1543-3958daee02a5";
+import { PENTAGON, pentagonPlan, pentagonVaultId } from "./pentagon.js?v=r1543-3958daee02a5"; // the Close View lab
+import { PENTAGON_ARENA, pentagonArenaId } from "./pentagon-arena.js?v=r1543-3958daee02a5";
+import { ensureCloseView, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PLACES, closeViewThemeLivedIn } from "./close-view.js?v=r1543-3958daee02a5";
+import { BUILDINGS, buildingHere } from "./great-buildings.js?v=r1543-3958daee02a5";
+import { CLOSE_VIEW_ROOM_ROUTING, routingKeepAppearance, roomPaddingFootprint, applyRoomPadding, carveCloseViewCrawl } from "./close-view-room-routing.js?v=r1543-3958daee02a5";
+import { sectionRegion, LANDSCAPE_VERSION, interiorTileLevel, interiorSurfaceHeight, elevationAt } from "./landscape.js?v=r1543-3958daee02a5";
+import { BUILD, buildRefusal, setBuildKind, activeBuildKind } from "./building.js?v=r1543-3958daee02a5";
+import { DIG, planDig } from "./digging.js?v=r1543-3958daee02a5";
+import { freshSave, migrateSave, setCompassChoice } from "./types.js?v=r1543-3958daee02a5";
+import { TRAINING_YARD, yardRefusal, yardSetup, yardName, lendYardAbility } from "./training-yard.js?v=r1543-3958daee02a5"; // progression Phase 5
+import { generateRegion, generateDungeon, deepDungeonId, WAYGLASS_LATTICE_SIZE, wayglassLatticeAnchor } from "./world.js?v=r1543-3958daee02a5";
+import { generateVariedDungeon, generateUnifiedDungeon, generateBespokeArena, ARENA_FAMILIES } from "./arenas.js?v=r1543-3958daee02a5";
+import { DEEP_ARCHETYPE_IDS, deepV2Id, generateDeepV2Dungeon } from "./deep-dungeons.js?v=r1543-3958daee02a5";
+import { applyDungeonDiscovery, dungeonDiscoveryReport, revealDungeonAt } from "./dungeon-framework.js?v=r1543-3958daee02a5";
+import { createCombatant, CREATURE_FORMS, MELEE_PATTERNS } from "./combat.js?v=r1543-3958daee02a5";
+import { VIEWPORT_CLOSED } from "./combat-visuals.js?v=r1543-3958daee02a5";
+import { varyDungeonLayout } from "./dungeon-variation.js?v=r1543-3958daee02a5";
+import { ELITE_DEFINITIONS } from "./elites.js?v=r1543-3958daee02a5";
+import { PACK_KINDS, isPackKind, MONSTER_PACK } from "./monster-pack.js?v=r1543-3958daee02a5";
+import { isAdventureKind, adventureSpawnSpot } from "./adventure-creatures.js?v=r1543-3958daee02a5"; // adventure creatures: the combat lab places them by habitat
+import { LETHAL_KINDS } from "./landscape.js?v=r1543-3958daee02a5";
+import { BIOMES, biomeFor } from "./landscape.js?v=r1543-3958daee02a5";
+import { GLYPH_IDS, RESONANCES, GLYPHS, ensureGlyphState, normalizeSockets } from "./glyphs.js?v=r1543-3958daee02a5";
+import { ECHO_IDS, ensureEchoState } from "./echoes.js?v=r1543-3958daee02a5";
+import { ensureConstellation, learnRank, learnMod, chooseCap } from "./constellation.js?v=r1543-3958daee02a5";
+import { generateExpeditionDungeon, LAYOUTS, UNDER_THEMES } from "./underlands.js?v=r1543-3958daee02a5";
+import { placeRelayNode, ensureRelayNetwork } from "./relay-network.js?v=r1543-3958daee02a5";
+import { generateItem, ITEM_TIERS, APERTURE_SKILLS, APERTURE_BANDS, SPELLS, compareItemStats, upgradeEquipment, learnApertureSkill, apertureBand, normalizeItemUpgrade, primaryProfile, rangedWeapon } from "./items.js?v=r1543-3958daee02a5";
+import { ensureMech, setEmpowered, DRONE } from "./vehicle-gates.js?v=r1543-3958daee02a5";
+import { ensureLattice } from "./transit-lattice.js?v=r1543-3958daee02a5";
+import { ensureSlots, setSlot } from "./spell-slots.js?v=r1543-3958daee02a5";
+import { fieldOn } from "./lattice-fields.js?v=r1543-3958daee02a5";
+import { ensureNimbus, NIMBUS } from "./nimbus.js?v=r1543-3958daee02a5"; // the Nimbus's lab scenario (2026-12-19)
+import { foundryCandidate, admittedFoundrySpawn, validateFoundryCandidate } from "./foundry.js?v=r1543-3958daee02a5";
+import { AFFIXES, SHAMAN } from "./affixes.js?v=r1543-3958daee02a5";
+import { addDungeonReciter, addDungeonElder } from "./travelers.js?v=r1543-3958daee02a5";
+import { validActions } from "./interactions.js?v=r1543-3958daee02a5";
+import { openQuest } from "./quest-places.js?v=r1543-3958daee02a5";
+import { questState, stepCount } from "./quests.js?v=r1543-3958daee02a5";
+import { ensureSeeds } from "./skylands.js?v=r1543-3958daee02a5";
 
 export const DEFAULT_PROVING_SEED = "CINDER-VERGE-47";
 
@@ -223,7 +225,7 @@ const MAGIC=[...Object.keys(APERTURE_SKILLS).flatMap(id=>Array.from({length:APER
 const SIMPLE={performance:["overworld-baseline","overworld-stress","dungeon-baseline","projectile-stress"],recovery:["natural-lantern-leap-reload","quest-token-recovery","active-rest-point","active-wayglass","overworld-death","dungeon-death","serialized","legacy-migration","corrupted-state"],scenes:["idle","exceptional-arrival","deep-resolution","relay-transformation","aperture-ritual","interrupted"],records:["dense-atlas","all-symbols","navigation-symbols","death-marker","dungeon-map","journal-features","bestiary-groups","elite-vocabulary","creature-image","place-records"]};
 
 export function scenariosForLab(lab) {
-  if (lab === "test-tile") return [{ id: "standard", label: "Standard test tile" }, ...RELIC_HUNTER_LAB, ...CROWN_LAB];
+  if (lab === "test-tile") return [{ id: "standard", label: "Standard test tile" }, ...RELIC_HUNTER_LAB, ...CROWN_LAB, ...BLOOD_BUS_LAB];
   if (lab === "shelters") return SHELTERS;
   if (lab === "ordinary-dungeon") return ORDINARY;
   if (lab === "forge") return FORGE;
@@ -1061,6 +1063,26 @@ function crownFixture(scenario, now) {
   game.sync();
   return { ...base, lab: "test-tile", scenario: spec.id, label: spec.label, crown: { foes: game.enemies.map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, hp: e.maxHp, damage: e.damage })) } };
 }
+// The Blood Bus (blood-bus.ts; Tim, 2026-12-30), summoned on the Standard Test Tile: it comes in `back` tiles outside an edge on a
+// fixed lane and drives straight through (no wander), over the pond and the plateau, across the chasm on wings or by a bridge laid for
+// the scenario, or through a few foes made by the game (createEnemyFromSpawn, scaleToRegion) round the Wayfarer to be empowered.
+// The Bloodstorm scenario owns the Bloodstorm (switched on) with the Trephining Blade in hand among a few foes, and no bus.
+// Only the scratch save in memory is written: its bloodBus record and the stamped tiles.
+export const BLOOD_BUS_LAB = Object.freeze([
+  { id: "blood-bus", label: "Blood Bus · over the pond and the plateau", side: "west", lane: 4.5 },
+  { id: "blood-bus-chasm", label: "Blood Bus · over the chasm on wings", side: "north", lane: 26, wide: true },
+  { id: "blood-bus-bridge", label: "Blood Bus · the chasm by a bridge", side: "north", lane: 26, wide: true, bridge: 28 },
+  { id: "blood-bus-empowered", label: "Blood Bus · empowered foes and their bursts", side: "west", lane: 21, foes: ["ashling", "ashling", "rootBrute", "ashenHound"] },
+  { id: "blood-bus-storm", label: "Bloodstorm · its rain, the Trephining Blade, the blood dash and wake", storm: true, foes: ["ashling", "ashling", "rootBrute"] },
+]);
+function bloodBusFixture(scenario, now) {
+  const spec = BLOOD_BUS_LAB.find((q) => q.id === scenario) || BLOOD_BUS_LAB[0], base = testTileFixture(now), { save, game } = base, W = game.map.width || 32, p = game.player;
+  if (spec.wide) for (let y = 16; y <= 17; y++) for (let x = 18; x <= 31; x++) { const i = y * W + x; game.map.tiles[i] = x === spec.bridge ? { x, y, detail: 0, kind: "bridge", blocked: false, elev: 0 } : { x, y, detail: 0, kind: "canyon", blocked: true, environment: "canyon" }; }
+  ensureBloodBus(save); if (spec.storm) { save.bloodBus.storm = { owned: true, on: true }; save.equipment.primary = bladeItem(save); save.activeWeaponSlot = "primary"; } else bloodBusBegin(save, TEST_TILE.rx, TEST_TILE.ry, { side: spec.side, lane: spec.lane, back: 5, sections: 1, straight: true });
+  if (spec.foes) spec.foes.forEach((kind, i) => { const a = i * 1.7, x = Math.round(p.x + Math.cos(a) * 4), y = Math.round(p.y + 4 + Math.sin(a) * 3); const e = game.scaleToRegion(game.createEnemyFromSpawn({ id: `proving:blood:${kind}:${i}`, kind, x, y }, "overworld")); e.aggro = true; game.enemies.push(e); });
+  game.sync();
+  return { ...base, lab: "test-tile", scenario: spec.id, label: spec.label, bloodBus: { side: spec.side, lane: spec.lane, foes: game.enemies.length } };
+}
 // Progression Phase 5 (docs/progression-design.md 4A.4): the Training Yard. A scratch copy of the handed-over journey (the
 // Wayfarer's own kit: level, gear, slots, Echoes, passives) stands on the Standard Test Tile with practice dummies and the foes
 // the ability's setup names (training-yard.ts). Only an owned ability is lent (readied in its slot, notch or hand), on the copy;
@@ -1377,7 +1399,7 @@ export function createLabFixture({lab="shelters",scenario="",seed=DEFAULT_PROVIN
   if(lab===RECOVERY_CONTEXT.lab&&scenario===RECOVERY_CONTEXT.scenario)return naturalLanternRecoveryFixture(now);
   if(lab==="recovery"&&scenario==="quest-token-recovery")return questTokenRecoveryFixture(cleanSeed,now);
   if(lab==="shelters")return shelterFixture(scenario,cleanSeed,now);
-  if(lab==="test-tile")return RELIC_HUNTER_LAB.some(q=>q.id===scenario)?relicHunterFixture(scenario,cleanSeed,now):CROWN_LAB.some(q=>q.id===scenario)?crownFixture(scenario,now):testTileFixture(now);
+  if(lab==="test-tile")return BLOOD_BUS_LAB.some(q=>q.id===scenario)?bloodBusFixture(scenario,now):RELIC_HUNTER_LAB.some(q=>q.id===scenario)?relicHunterFixture(scenario,cleanSeed,now):CROWN_LAB.some(q=>q.id===scenario)?crownFixture(scenario,now):testTileFixture(now);
   if(lab==="close-view")return closeViewFixture(scenario,cleanSeed,now);
   if(lab==="moonbeam")return combatAssetFixture(scenario,cleanSeed,now,true);
   if(lab==="greatbow")return combatAssetFixture(scenario,cleanSeed,now,"greatbow");

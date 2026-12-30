@@ -4,7 +4,7 @@
 // under Reduced Motion (`still`): the Void Mask's stars drift, the Hoop Halo's eyes turn, the Belfry's candles flicker, the ribbons
 // sway, the Facet Helm parts in a dodge, the moth's ash drifts (a longer trail while she moves). Under `fine` px of head height only
 // the shapes and one or two marks are drawn, so the small sprite reads clean.
-import { BOSS_HELMET_MOTION } from './boss-helmet-looks.js?v=r1539-57cfaf88e06f';
+import { BOSS_HELMET_MOTION } from './boss-helmet-looks.js?v=r1543-3958daee02a5';
 
 const TAU = Math.PI * 2;
 export const BOSS_HELMET_STD = Object.freeze({

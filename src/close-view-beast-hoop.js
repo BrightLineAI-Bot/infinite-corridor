@@ -10,8 +10,8 @@
 // rig when the game's rings do (e.hoopFx.rings): shuddering apart in a windup, a rolled ring stood on its edge rolling, a disc laid flat
 // and spinning at `discLift`, a lashed ring spinning like a saw at the end of its tether; drawHoopCloseFx adds a fiery glow to each disc,
 // the tether as a row of cards from the eye, and a card for each ring a coarser tier has no bone for.
-import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, kick } from "./close-view-beast-rig.js?v=r1539-57cfaf88e06f";
-import { HOOP, hoopHeading } from "./hoopwarden.js?v=r1539-57cfaf88e06f";
+import { defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, writeSkin, meshBuilder, clamp01, smooth, span, kick } from "./close-view-beast-rig.js?v=r1543-3958daee02a5";
+import { HOOP, hoopHeading } from "./hoopwarden.js?v=r1543-3958daee02a5";
 
 export const HOOP_RIG = Object.freeze({
   closeViewScale: 1, // the wheel is already its own size in tiles (HOOP.body.radius, about two tiles across)

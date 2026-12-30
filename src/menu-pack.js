@@ -1,43 +1,44 @@
 // The Pack (moved out of main.ts, code only): its tabs (PACK_TABS: Gear, Wardrobe, Supplies and the rest), the salvage pick
 // (gearPick, which main.ts clears on Resume and Back through packState) and the Wardrobe's live preview. Equip, the preset swap,
 // the forge and the shop stay in main.ts, shared with the panels that talk, shop and forge.
-import { RELIC_ARMOR, GOLDEN_NEEDLE, needleOwned, relicArmorGuard, relicArmorLines, relicArmorLooks, relicArmorOf, relicArmorShown, setRelicArmorLook } from "./relic-armor.js?v=r1539-57cfaf88e06f"; // relic armour (2026-12-24)
-import { BOAT, forgeSubmersible } from "./boats.js?v=r1539-57cfaf88e06f";
-import { subGate, MECH_POWER, droneGate, setMechMode } from "./vehicle-gates.js?v=r1539-57cfaf88e06f";
-import { mountWardrobe } from "./wardrobe.js?v=r1539-57cfaf88e06f";
-import { closeViewPlayerForm } from "./close-view-player-presentation.js?v=r1539-57cfaf88e06f";
-import { ensureSling, SLING, fromSling, toSling } from "./sling.js?v=r1539-57cfaf88e06f";
-import { SMITHY, salvageYieldText, salvagePaidText } from "./smithy.js?v=r1539-57cfaf88e06f";
-import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady, potionBrewOpen, potionBrewable, potionCostText, potionHealText, unlockHint, SUPPLY_RECIPES, supplyRecipeOpen, supplyCraftable, supplyCostText, craftSupply } from "./potions.js?v=r1539-57cfaf88e06f";
-import { ensureBuild, activeBuildKind, BUILD, BUILD_KINDS, setBuildKind, setContinuousBuild, PEN_COST, costText } from "./building.js?v=r1539-57cfaf88e06f";
-import { ensureMounts, persistentMount, keptMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText, beastmasterProgressText, BEASTMASTER } from "./beast-mounts.js?v=r1539-57cfaf88e06f";
-import { closeViewLookSet } from "./close-view.js?v=r1539-57cfaf88e06f";
-import { gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem, keepMarked, toggleKeepMark, autoSalvageOn, autoSalvagePlan, autoSalvageNow, autoSalvageText } from "./game.js?v=r1539-57cfaf88e06f";
-import { AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, setAutoSalvage, autoSalvageRowVerdict, noteUniqueFinds, clearUniqueFresh, uniqueKey } from "./smithy.js?v=r1539-57cfaf88e06f"; // auto-salvage (2026-12-26); first finds (2026-12-29)
-import { ALL_SEED_KINDS, seedCount, SEEDS, VISCERA_GUIDE, visceraGuide } from "./skylands.js?v=r1539-57cfaf88e06f";
-import { hunterProgress } from "./relic-hunter.js?v=r1539-57cfaf88e06f";
-import { momentsRow } from "./hunter-watch.js?v=r1539-57cfaf88e06f";
-import { HATCHLING, growthProgress, formUnlocked } from "./hatchling.js?v=r1539-57cfaf88e06f";
-import { STEGO } from "./monster-pack.js?v=r1539-57cfaf88e06f";
-import { STEGO_BAIT } from "./stego-bait.js?v=r1539-57cfaf88e06f";
-import { SCALING_LABELS, scalingOf, describeAffixes, itemTier, visceraHeld, explorationGateOpen, APERTURE_BANDS, ITEM_TIERS, itemScore, compareItemStats } from "./items.js?v=r1539-57cfaf88e06f";
-import { isAscetic, asceticBonus, ASCETIC } from "./ascetic-headdress.js?v=r1539-57cfaf88e06f";
-import { MITE, miteRecipeOpen, MITE_RECIPE, mitesCarried, craftInfectorMite } from "./infector-mite.js?v=r1539-57cfaf88e06f";
-import { STRIDER_RIG, striderRiding, striderRecipeOpen, STRIDER_RECIPE, rigsKept } from "./strider-rig.js?v=r1539-57cfaf88e06f";
-import { KI_BLAST_ITEM, kiBlastsCarried, kiBlastOpen } from "./ki-blast.js?v=r1539-57cfaf88e06f";
-import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.js?v=r1539-57cfaf88e06f"; // the Boss Forge's Hod Mortar (2026-12-28)
-import { CRIPPLE } from "./cripple.js?v=r1539-57cfaf88e06f";
-import { EXPLORATION } from "./journey-start.js?v=r1539-57cfaf88e06f";
-import { DIG } from "./digging.js?v=r1539-57cfaf88e06f";
-import { mantleHeld, mantleOn, mantleResting, WATCHER_MANTLE } from "./watcher-mantle.js?v=r1539-57cfaf88e06f";
-import { WATCHER_ARC } from "./watcher-arc.js?v=r1539-57cfaf88e06f";
-import { BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.js?v=r1539-57cfaf88e06f";
-import { TWIN_ARMS, twinArmsOwned, twinWeapon, twinActive, twinMove, setTwinWeapon, clearTwinWeapon } from "./twin-arms.js?v=r1539-57cfaf88e06f"; // Two Infinities (2026-12-29): the second weapon's card and its Set buttons
-import { lensHeld, CROWN } from "./crown-finale.js?v=r1539-57cfaf88e06f";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS, menuAt, newMark, seenNow, listSearch } from "./menu-shell.js?v=r1539-57cfaf88e06f";
-import { menuNew, gearSeenKey } from "./atlas-view.js?v=r1539-57cfaf88e06f";
-import { bossForgeTab, bossForgeRemembered, openBossForge } from "./menu-boss-forge.js?v=r1539-57cfaf88e06f"; // the Boss Forge (2026-12-28)
-// main.js?v=r1539-57cfaf88e06f's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
+import { RELIC_ARMOR, GOLDEN_NEEDLE, needleOwned, relicArmorGuard, relicArmorLines, relicArmorLooks, relicArmorOf, relicArmorShown, setRelicArmorLook } from "./relic-armor.js?v=r1543-3958daee02a5"; // relic armour (2026-12-24)
+import { BOAT, forgeSubmersible } from "./boats.js?v=r1543-3958daee02a5";
+import { bloodstormOwned, bloodstormOn, toggleBloodstorm } from "./bloodstorm.js?v=r1543-3958daee02a5"; // the Bloodstorm's switch
+import { subGate, MECH_POWER, droneGate, setMechMode } from "./vehicle-gates.js?v=r1543-3958daee02a5";
+import { mountWardrobe } from "./wardrobe.js?v=r1543-3958daee02a5";
+import { closeViewPlayerForm } from "./close-view-player-presentation.js?v=r1543-3958daee02a5";
+import { ensureSling, SLING, fromSling, toSling } from "./sling.js?v=r1543-3958daee02a5";
+import { SMITHY, salvageYieldText, salvagePaidText } from "./smithy.js?v=r1543-3958daee02a5";
+import { POTIONS, craftPotion, setPotionChoice, potionChoice, potionsReady, potionBrewOpen, potionBrewable, potionCostText, potionHealText, unlockHint, SUPPLY_RECIPES, supplyRecipeOpen, supplyCraftable, supplyCostText, craftSupply } from "./potions.js?v=r1543-3958daee02a5";
+import { ensureBuild, activeBuildKind, BUILD, BUILD_KINDS, setBuildKind, setContinuousBuild, PEN_COST, costText } from "./building.js?v=r1543-3958daee02a5";
+import { ensureMounts, persistentMount, keptMount, MOUNT_RIDE, mountName, SADDLE_NAMES, MOUNT_BEASTS, mountLifeText, beastmasterProgressText, BEASTMASTER } from "./beast-mounts.js?v=r1543-3958daee02a5";
+import { closeViewLookSet } from "./close-view.js?v=r1543-3958daee02a5";
+import { gearReadout, REGION_BANNER, EQUIPMENT_CAPACITY, salvageInventoryItems, salvageInventoryItem, keepMarked, toggleKeepMark, autoSalvageOn, autoSalvagePlan, autoSalvageNow, autoSalvageText } from "./game.js?v=r1543-3958daee02a5";
+import { AUTO_SALVAGE, AUTO_SALVAGE_ROWS, ensureAutoSalvage, setAutoSalvage, autoSalvageRowVerdict, noteUniqueFinds, clearUniqueFresh, uniqueKey } from "./smithy.js?v=r1543-3958daee02a5"; // auto-salvage (2026-12-26); first finds (2026-12-29)
+import { ALL_SEED_KINDS, seedCount, SEEDS, VISCERA_GUIDE, visceraGuide } from "./skylands.js?v=r1543-3958daee02a5";
+import { hunterProgress } from "./relic-hunter.js?v=r1543-3958daee02a5";
+import { momentsRow } from "./hunter-watch.js?v=r1543-3958daee02a5";
+import { HATCHLING, growthProgress, formUnlocked } from "./hatchling.js?v=r1543-3958daee02a5";
+import { STEGO } from "./monster-pack.js?v=r1543-3958daee02a5";
+import { STEGO_BAIT } from "./stego-bait.js?v=r1543-3958daee02a5";
+import { SCALING_LABELS, scalingOf, describeAffixes, itemTier, visceraHeld, explorationGateOpen, APERTURE_BANDS, ITEM_TIERS, itemScore, compareItemStats } from "./items.js?v=r1543-3958daee02a5";
+import { isAscetic, asceticBonus, ASCETIC } from "./ascetic-headdress.js?v=r1543-3958daee02a5";
+import { MITE, miteRecipeOpen, MITE_RECIPE, mitesCarried, craftInfectorMite } from "./infector-mite.js?v=r1543-3958daee02a5";
+import { STRIDER_RIG, striderRiding, striderRecipeOpen, STRIDER_RECIPE, rigsKept } from "./strider-rig.js?v=r1543-3958daee02a5";
+import { KI_BLAST_ITEM, kiBlastsCarried, kiBlastOpen } from "./ki-blast.js?v=r1543-3958daee02a5";
+import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.js?v=r1543-3958daee02a5"; // the Boss Forge's Hod Mortar (2026-12-28)
+import { CRIPPLE } from "./cripple.js?v=r1543-3958daee02a5";
+import { EXPLORATION } from "./journey-start.js?v=r1543-3958daee02a5";
+import { DIG } from "./digging.js?v=r1543-3958daee02a5";
+import { mantleHeld, mantleOn, mantleResting, WATCHER_MANTLE } from "./watcher-mantle.js?v=r1543-3958daee02a5";
+import { WATCHER_ARC } from "./watcher-arc.js?v=r1543-3958daee02a5";
+import { BUTTON_ITEMS, PRESETS, assignPresetItem, SLOTS } from "./spell-slots.js?v=r1543-3958daee02a5";
+import { TWIN_ARMS, twinArmsOwned, twinWeapon, twinActive, twinMove, setTwinWeapon, clearTwinWeapon } from "./twin-arms.js?v=r1543-3958daee02a5"; // Two Infinities (2026-12-29): the second weapon's card and its Set buttons
+import { lensHeld, CROWN } from "./crown-finale.js?v=r1543-3958daee02a5";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection, sectionHeadEl, SPIDER_NAME, MATERIAL_WORDS, menuAt, newMark, seenNow, listSearch } from "./menu-shell.js?v=r1543-3958daee02a5";
+import { menuNew, gearSeenKey } from "./atlas-view.js?v=r1543-3958daee02a5";
+import { bossForgeTab, bossForgeRemembered, openBossForge } from "./menu-boss-forge.js?v=r1543-3958daee02a5"; // the Boss Forge (2026-12-28)
+// main.js?v=r1543-3958daee02a5's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open; all are
 // constants and functions that never change after load.
 let uiButton, ctl, fixedWidth, gearIcon, equipCarried, equipSlung, swapPresetNow, compareChips, ITEM_ICONS, body, panel, game,
   pausePanel, save, settings, inventoryView, persist, persistSoon, pauseForOverlay, noteError, openSigilAtlas, gearStatList,
@@ -145,6 +146,7 @@ export function openPack(tab) {
   if (packTab === "supplies") try{
   for(const [kind,label] of [['weapon','Weapon sphere'],['armor','Armor sphere']]){const row=document.createElement('div'),key=kind+'Sphere';row.className='item sphere-row';row.textContent=`${label} ×${save.materials[key]||0} · strengthens fitted equipment at the Forge.`;body.append(row)}
   }catch(error){packSectionFailed("Spheres",error)}
+  if (packTab === "supplies" && bloodstormOwned(save)) try{ const row = document.createElement("div"); row.className = "item"; row.textContent = "Bloodstorm · a small blood rain that follows you"; row.append(uiButton(bloodstormOn(save) ? "On" : "Off", () => { game.message = toggleBloodstorm(save) || ""; persist(); openPack("supplies"); })); body.append(row); }catch(error){packSectionFailed("Bloodstorm",error)} // the Bloodstorm (bloodstorm.ts): its switch
   if (packTab === "supplies") try{ // travel seeds (skylands.ts SEEDS): rare, found lying in the open, in crossing chests and in the Skylands
   const held = ALL_SEED_KINDS.filter((k) => seedCount(save, k) > 0), row = document.createElement('div'); row.className = 'item seed-row';
   if (!held.length) row.textContent = 'Seeds: none yet. They are rare: some lie in the open, some in crossing chests and the Skylands.';

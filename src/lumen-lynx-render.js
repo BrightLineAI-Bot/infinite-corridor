@@ -7,8 +7,8 @@
 // On the ground (drawLynxGround): its lanes, rings and arcs (violet-pink, filling as the blow nears), the quills' trails curving in to
 // their ring, Starfall's meteors falling onto their marks, its bursts and its streak; and Starquill's quills (drawStarquill).
 // Drawing only; nothing here feeds back into the game. Colour strings are precomputed; nothing is allocated per frame.
-import { LYNX, LYNX_VIEW, isLynx } from "./lumen-lynx.js?v=r1539-57cfaf88e06f";
-import { quillAt } from "./lumen-lynx-moves.js?v=r1539-57cfaf88e06f";
+import { LYNX, LYNX_VIEW, isLynx } from "./lumen-lynx.js?v=r1543-3958daee02a5";
+import { quillAt } from "./lumen-lynx-moves.js?v=r1543-3958daee02a5";
 
 const TAU = Math.PI * 2, V = LYNX_VIEW;
 // An original palette: a white body with cool grey shading and pearl scale, violet fur, a pale violet glow.
