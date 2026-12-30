@@ -3,6 +3,11 @@
 ## Unreleased
 
 - Unreleased: The Bloodstorm, while it rains: the Trephining Blade cuts 5% deeper; blood-soaked foes felled while they burn with its Searing Bleed leave viscera piles that bank up to three blood-flame swings (+10% and a ring of flame each); a burning foe struck again throws a small ring of blood flame. The rain half-soaks foes and lengthens a real Soak, and with the Bender's Gourd they tingle with faint sparks. Your water, puddles and Soaked turn blood red and your lightning black with gold; the Greatbow's fire burns in larger gouts. The skies clear inside towns.
+- Release 1541: every creature in the Ink Wastes now fights with the Astral Worm's moves, each in its own way.
+  - **The roles:** ring-casters, a pouncer, beam-sweeping fliers, chargers, and clone-makers that conjure harmless ink copies.
+  - **Harder:** they attack faster, hit 1.5× harder and press you constantly.
+  - **Caps:** per-area caps keep a crowd deadly rather than instantly fatal.
+
 - Release 1540: The Blood Bus: rarely, on new ground, a yellow school bus marked BLOOD in blood red drives through the sections. It drives over water, inches over mountains like an inchworm on centipede legs, and flies chasms on insect wings. It runs down anyone in its path, rains blood and empowers the ordinary creatures it passes, and shows on the Atlas as a red haze. Its blood gems quench into spheres or, 75 of them, become the Bloodstorm: a small blood rain that follows you, nicks nearby foes, lets the Trephining Blade burn with blood, and turns your dodge and footsteps to blood.
 - Release 1539, Mage Master with Drift Field:
   - **Following:** your black mages now hold their places around you and glide with you while walking and dodging. They pop in only from more than 6 tiles away.
