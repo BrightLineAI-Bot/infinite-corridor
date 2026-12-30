@@ -15,12 +15,14 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1540 (this merge, #1219); production serves `r1538-5658822c326e`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1542 (this merge, #1221); production serves `r1539-57cfaf88e06f`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1542 | Claude | claude/bloodstorm-water / #1221 | Bloodstorm: blood and water | Merged (#1221); preview follows. |
+| 1541 | Claude | claude/void-worms / #1220 | Ink Wastes worm-kin fight like the Astral Worm: ink volleys and rings, more aggressive | Merged (#1220); preview follows. |
 | 1540 | Claude | claude/blood-bus / #1219 | The Blood Bus | Merged (#1219); preview follows. |
 | 1539 | Claude | claude/drift-mages / #1218 | Mage Master mages follow you under Drift Field; a dodge keeps the Salvage Blade charge | Merged (#1218); preview follows. |
 | 1538 | Claude | claude/mire-long / #1217 | Mire Walk longer dives: stamina per tile and per second past the free 4/4 s, Aegis recast below, 12 s cap | Merged (#1217); preview follows. |

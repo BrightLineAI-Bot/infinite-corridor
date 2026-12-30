@@ -1,3 +1,4 @@
+import { voidWormRider } from "./void-worms.ts"; // the Ink Wastes' older creatures' ink casts (Tim, 2026-12-30)
 import { playerDroneVisualAnchor, projectileLaunchMetadata, actorPresentation, PLAYER_DRONE_VISUAL } from './actor-presentation.ts';
 import { playerFormPresentation } from './close-view-player-presentation.ts'; // Close View occlusion: the drawn height of the robot, the suit or the Ember Form
 import { canopyGateDestination } from './trees.ts';
@@ -10365,7 +10366,7 @@ export class Game {
       },
       spawnIllusion(owner, x, y, index) {
         const c = createCombatant(owner.kind, x, y, false, []);
-        Object.assign(c, { id: `${owner.id}:illusion:${Math.round(now)}:${index}`, illusion: true, noRewards: true, summonedBy: owner.id, bornAt: now, hp: 1, maxHp: 1, aggro: true, scale: owner.scale, bodyRadius: owner.bodyRadius, packAttacks: (owner.packAttacks || []).filter((a) => !['mirrorClones', 'mirrorSwap'].includes(a)), packBossAttacks: [] });
+        Object.assign(c, { id: `${owner.id}:illusion:${Math.round(now)}:${index}`, illusion: true, noRewards: true, summonedBy: owner.id, bornAt: now, hp: 1, maxHp: 1, aggro: true, ...(owner.farInk ? { farInk: true } : {}) /* void-worms.ts: an inky maker's copies are ink too, and only bite */, scale: owner.scale, bodyRadius: owner.bodyRadius, packAttacks: (owner.packAttacks || []).filter((a) => !['mirrorClones', 'mirrorSwap'].includes(a)), packBossAttacks: [] });
         ensureAI(c); game.enemies.push(c); return c;
       },
     };
@@ -17009,6 +17010,7 @@ export class Game {
       if(e.ambient){e.ambientAccumulator=(e.ambientAccumulator||0)+dt;if(e.ambientAccumulator<.125){this.performanceStats.dormantEnemies++;continue}simulationDt=Math.min(.25,e.ambientAccumulator);e.ambientAccumulator=0;this.performanceStats.ambientTicks++}
       this.performanceStats.activeEnemies++;
       const pathRetryBefore=e.ai?.pathRetryAt||0,lured=!!lure?.has(e); // the Stego Bait: a lured creature chases, strikes and shoots the bait
+      if(e.farInk&&!lured&&!fellIntoHazard&&!e.dead)voidWormRider(e,packWorld); // void-worms.ts: an older inky foe casts the Astral Worm's ink beside its own blows
       if (
         !fellIntoHazard&&
         !e.dead &&

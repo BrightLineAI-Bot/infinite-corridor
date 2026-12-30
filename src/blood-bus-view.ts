@@ -280,6 +280,18 @@ export function bloodstormDecalsBlend(g, room, DV, surfaceZ, fx, fy) {
     flat(x - r, y - r * .8, x + r, y + r * .8, z, 16, .7 * Math.min(1, k * 2), 0x7a0010, 0); }
   for (let i = 0; i < K.ripples.length; i += 3) { const k = 1 - (ps - K.ripples[i + 2]) / Wk.life; if (!(k > 0) || k > 1.01) continue; const x = K.ripples[i], y = K.ripples[i + 1], r = .3 + (1 - k) * .9, z = (Number(surfaceZ(g.map, x, y)) || 0) + .04;
     flat(x - r, y - r, x + r, y + r, z, 16, .6 * k, 0xa0101e, 2); }
+  // blood-soaked foes (1541): a red stain at their feet as it builds
+  const Sk = BLOODSTORM.soak;
+  for (let i = 0; i < K.soakFoes.length; i++) { const e = K.soakFoes[i], lv = K.soakLv[i]; if (!e || e.dead || !(lv > 0)) continue; const x = e.x + .5, y = e.y + .75, r = .42 * Math.max(1, (Number(e.bodyRadius) || .38) / .38), z = (Number(surfaceZ(g.map, x, y)) || 0) + .035;
+    flat(x - r, y - r * .8, x + r, y + r * .8, z, 16, .55 * lv / Sk.cap, 0x8a0414, 0); }
+  // viscera piles: a dark heap of gore on the ground, fading its last seconds
+  const Vs = BLOODSTORM.viscera;
+  for (let i = 0; i < K.piles.length; i += 3) { const age = ps - K.piles[i + 2]; if (!(age >= 0) || age > Vs.life) continue; const x = K.piles[i], y = K.piles[i + 1], f = Math.min(1, (Vs.life - age) / Vs.fade), z = (Number(surfaceZ(g.map, x, y)) || 0) + .04;
+    flat(x - .42, y - .32, x + .42, y + .32, z, 16, .85 * f, 0x46000a, 0); flat(x - .24, y - .2, x + .24, y + .2, z + .01, 16, .9 * f, 0x80061a, 0); }
+  // the volatile blood flame's rings: a red ring racing out on the ground
+  const Vo = BLOODSTORM.volatile;
+  for (let i = 0; i < K.waves.length; i += 3) { const k = (ps - K.waves[i + 2]) / Vo.life; if (!(k >= 0) || k > 1) continue; const x = K.waves[i], y = K.waves[i + 1] + .3, r = Vo.radius * (.25 + .75 * Math.sqrt(k)), z = (Number(surfaceZ(g.map, x, y)) || 0) + .045;
+    flat(x - r, y - r, x + r, y + r, z, 16, .8 * (1 - k * k), 0xc01018, 2); }
   DQ.room = DQ.DV = null; return DQ.n;
 }
 export function bloodstormDecalsGlow(g, room, DV, surfaceZ, fx, fy) {
@@ -287,5 +299,21 @@ export function bloodstormDecalsGlow(g, room, DV, surfaceZ, fx, fy) {
   if (K.smear > .02) { const z = (Number(surfaceZ(g.map, fx, fy)) || 0) + .05, r = .7; flat(fx - r, fy - r, fx + r, fy + r, z, 11, .9 * K.smear, 0xc8101e, 0); strip(fx, fy, 1, 0, .25, .25, z + .9, 11, .8 * K.smear, 0xd01020, 0); }
   for (let i = 0; i < K.sprays.length; i += 3) { const t = (ps - K.sprays[i + 2]) / BLOODSTORM.blade.sprayLife; if (!(t >= 0) || t > 1) continue; const x = K.sprays[i], y = K.sprays[i + 1], z = (Number(surfaceZ(g.map, x, y)) || 0) + .1, r = .35 + t * .6;
     flat(x - r, y - r, x + r, y + r, z, 11, (1 - t) * 1.1, 0xe0101c, 0); }
+  // the volatile blood flame's tongues riding its ring, in light
+  const Vo = BLOODSTORM.volatile;
+  for (let i = 0; i < K.waves.length; i += 3) { const k = (ps - K.waves[i + 2]) / Vo.life; if (!(k >= 0) || k > 1) continue; const cx = K.waves[i], cy = K.waves[i + 1] + .3, r = Vo.radius * (.25 + .75 * Math.sqrt(k)), z0 = (Number(surfaceZ(g.map, cx, cy)) || 0) + .08, a = 1 - k * k;
+    for (let j = 0; j < Vo.tongues; j++) { const q = j * 6.2832 / Vo.tongues + k * 1.4, x = cx + Math.cos(q) * r, y = cy + Math.sin(q) * r, h = (.22 + .12 * ((j * 5) % 3) / 2) * (1 - k * .5);
+      strip(x, y, 0, 1, .07, .07, z0 + h * .5, 11, a, j % 2 ? 0xff5a1e : 0xff2a14, 1); flat(x - .16, y - .16, x + .16, y + .16, z0, 11, .7 * a, 0xff3018, 0); } }
+  // viscera: a fresh pile's burst; the piles' wet glint; the banked charges' pips over her blade hand and the coat's flash
+  const Vs = BLOODSTORM.viscera;
+  for (let i = 0; i < K.piles.length; i += 3) { const age = ps - K.piles[i + 2]; if (!(age >= 0) || age > Vs.life) continue; const x = K.piles[i], y = K.piles[i + 1], z = (Number(surfaceZ(g.map, x, y)) || 0) + .08, f = Math.min(1, (Vs.life - age) / Vs.fade);
+    flat(x - .16, y - .12, x + .06, y - .02, z, 11, .35 * f, 0xff5050, 0);
+    if (age < Vs.burst) { const k = age / Vs.burst, r = .4 + k * 1.1; flat(x - r, y - r, x + r, y + r, z + .02, 11, 1 - k, 0xd00818, 0); } }
+  if (K.charges > 0) { const z = (Number(surfaceZ(g.map, fx, fy)) || 0); for (let j = 0; j < Vs.bank; j++) { const lit = j < K.charges, x = fx + .42, y = fy - .1, h = z + 1.05 + j * .2, r = lit ? .1 : .07; flat(x - r, y - r, x + r, y + r, h, 11, lit ? 1 : .25, lit ? 0xff3a28 : 0x50000a, 0); }
+    const c = ps - K.coatAt; if (c >= 0 && c < .4) { const k = c / .4, r = .4 + k * .7; flat(fx - r, fy - r, fx + r, fy + r, z + .06, 11, 1 - k, 0xff4020, 0); } }
+  // the gourd's faint gold tingle on a blood-soaked foe
+  const Sk = BLOODSTORM.soak;
+  for (let i = 0; i < K.soakFoes.length; i++) { const e = K.soakFoes[i]; if (!e || e.dead) continue; const sp = ps - K.soakSpark[i]; if (!(sp >= 0 && sp < Sk.tingle.life)) continue; const f = 1 - sp / Sk.tingle.life, x = e.x + .5, y = e.y + .75, z = (Number(surfaceZ(g.map, x, y)) || 0) + .55;
+    flat(x - .22, y - .22, x + .22, y + .22, z, 11, .9 * f, 0xffc840, 0); }
   DQ.room = DQ.DV = null; return DQ.n;
 }
