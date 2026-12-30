@@ -378,6 +378,7 @@ import { bindMenuBossForge, openBossForge } from "./menu-boss-forge.ts"; import 
 import { bindMenuArcanum, el, openArcanum, openSkills, openPaths, openEchoes } from "./menu-arcanum.ts";
 import { bindMenuHunts, openHuntBoard } from "./menu-hunts.ts"; // the hunt board (hunts.ts), read at Viewport
 import { huntBoardOpen } from "./hunts.ts";
+import { CROWN_SLING, crownSlingPreview, looseCrownSling, seenRegionTypes, regionLabel, slingCost } from "./crown-sling.ts"; import { playSlingFlight } from "./crown-sling-render.ts"; // the Crown Sling (crown-sling.ts)
 const $ = (s) => document.querySelector(s),
   canvas = $("#game"),
   ctx = canvas.getContext("2d", { alpha: false }), // release 159: opaque; render() paints every pixel
@@ -436,6 +437,7 @@ setTimeout(() => {
     if (game.smithyRequested) { game.smithyRequested = null; openSmithy(game.message); } // release 441: Act at the town smith opens the forge
     if (game.area === "dungeon" && !panel.open && !game.paused && marginRun(save, game.areaId())?.offer?.length) { game.marginOfferRequested = false; openMarginOffer(); } // release 459: a page left on offer by an older release (473 applies pages at once)
     if (game.marginPasteRequested) { game.marginPasteRequested = false; openScrapbookPaste(); } // release 459
+    if (game.crownSlingRequested) { const id = game.crownSlingRequested; game.crownSlingRequested = null; openCrownSling(id); } // the Crown Sling: Act at an unbound sling opens its panel
     if (game.kitchenRequested) { const id = game.kitchenRequested; game.kitchenRequested = null; kitchenPick = []; openKitchen(id, game.message); } // release 447: Act at a cook opens the kitchen
     const tool = document.querySelector('[data-action="tool"]'),
       attack = document.querySelector('[data-action="attack"]'),
@@ -3262,6 +3264,31 @@ if(nunchakuRecipeOpen(save)){const row=document.createElement('div'),t=document.
  tesseractRefineShelf(body,'forge',()=>openForge()); // 2026-11-30: Tesseract refinement
  const iron=document.createElement('div');iron.className='item';iron.textContent=`Cinder Iron ${save.materials.cinderIron||0} · weapon +${save.weaponLevel||0}`;iron.append(uiButton('Reinforce weapon · 3 iron',()=>{game.upgrade();persist();openForge()}),uiButton(`Smelt weapon sphere · ${SMELT.cost} iron`,()=>{game.message=smeltSphere(save,'weaponSphere').message;persist();openForge()}),uiButton(`Smelt armor sphere · ${SMELT.cost} iron`,()=>{game.message=smeltSphere(save,'armorSphere').message;persist();openForge()}));body.append(iron,salvageYieldPicker(openForge));if((Number(save.materials.bloodGem)||0)>0||save.bloodBus?.seen>0){const blood=document.createElement('div');blood.className='item';blood.textContent=`Blood gems ${save.materials.bloodGem||0} · from foes the Blood Bus empowered`;blood.append(uiButton(`Quench in blood · ${BLOOD_GEM.quench.gems} gems → weapon + armor sphere`,()=>{game.message=bloodQuench(save).message;persist();openForge()}));blood.append(bloodstormOwned(save)?uiButton(`Bloodstorm · ${bloodstormOn(save)?'on':'off'}`,()=>{game.message=toggleBloodstorm(save)||'';persist();openForge()}):uiButton(`Bloodstorm · ${BLOODSTORM.cost.bloodGem} gems`,()=>{game.message=craftBloodstorm(save).message;persist();openForge()}));body.append(blood)} /* the Blood Bus (blood-bus.ts BLOOD_GEM) */ // release 259: moved here from the Pack; 383: smelting; 2026-11-18: what salvage yields
  body.append(uiButton('Resume',resume));if(!panel.open)panel.showModal()}
+// The Crown Sling's panel (crown-sling.ts): a 3x3 heading grid with Compass in its middle, or a Region (a country already walked) and a
+// heading; the distance chips; the cost; "Read the wind" plans the landing (nothing spent); "Loose the sling" commits it, and the
+// flight plays over the paused game (crown-sling-render.ts). Back closes it, spending nothing.
+function slingPick(b,on){b.setAttribute("aria-pressed",on?"true":"false");if(on)Object.assign(b.style,{borderColor:"#c8a046",color:"#f0d27a",boxShadow:"0 0 6px #c8a04666 inset"});return b} // the Crown Sling panel: the chosen heading, distance and region
+const slingUi={mode:"dir",dir:"N",steps:100,region:null,read:null,key:""};
+function slingReq(){const t=slingUi.mode==="compass"?navigationTargets().guidance:null;return{mode:slingUi.mode,dir:slingUi.dir,steps:slingUi.steps,region:slingUi.region,target:t&&t.area==="overworld"&&Number.isInteger(t.rx)?{rx:t.rx,ry:t.ry}:null}}
+function openCrownSling(id,note=''){pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren();const S=CROWN_SLING,h=document.createElement('h2'),intro=document.createElement('p'),seen=seenRegionTypes(save);
+ if(slingUi.mode==="region"&&!seen.includes(slingUi.region))slingUi.region=seen[0]||null;
+ h.textContent=S.name;intro.textContent=`${note?note+' ':''}A living bough, drawn back. Divine Viscera ${Number(save.skylands?.viscera)||0}.`;body.append(h,intro);
+ const redo=()=>{slingUi.read=null;openCrownSling(id)};
+ const modes=document.createElement('div');modes.className='crown-sling-modes';for(const [m,l] of [["dir","Heading"],["region","Region"]]){const b=uiButton(l,()=>{slingUi.mode=m==="dir"&&slingUi.mode==="compass"?"compass":m;if(m==="region"&&slingUi.dir==="compass")slingUi.dir="N";redo()});slingPick(b,(slingUi.mode==="region")===(m==="region"));modes.append(b)}body.append(modes);
+ if(slingUi.mode==="region"){const row=document.createElement('div');row.className='crown-sling-regions';if(!seen.length)row.textContent=S.text.regionUnseen;for(const t of seen){const b=uiButton(regionLabel(t),()=>{slingUi.region=t;redo()});slingPick(b,slingUi.region===t);row.append(b)}body.append(row)}
+ const grid=document.createElement('div');grid.className='crown-sling-grid';Object.assign(grid.style,{display:'grid',gridTemplateColumns:'repeat(3,6.2em)',gap:'.3em',margin:'.5em 0'});
+ for(const d of S.grid){if(d==="compass"){const b=uiButton('Compass',()=>{slingUi.mode="compass";redo()});b.disabled=slingUi.mode==="region";slingPick(b,slingUi.mode==="compass");grid.append(b);continue}const b=uiButton(d,()=>{slingUi.dir=d;if(slingUi.mode==="compass")slingUi.mode="dir";redo()});slingPick(b,slingUi.mode!=="compass"&&slingUi.dir===d);grid.append(b)}body.append(grid);
+ const req=slingReq(),cost=document.createElement('p');
+ if(slingUi.mode!=="compass"){const chips=document.createElement('div');chips.className='crown-sling-steps';for(const n of S.steps){const b=uiButton(String(n),()=>{slingUi.steps=n;redo()});slingPick(b,slingUi.steps===n);chips.append(b)}body.append(chips)}
+ if(slingUi.mode==="compass"){const t=req.target,d=t?Math.hypot(t.rx-game.rx,t.ry-game.ry):0;cost.textContent=t?`Toward the compass: ~${Math.round(Math.min(S.compassMax,d))} sections · ${slingCost(Math.min(S.compassMax,d))} Divine Viscera`:S.text.compassNone}
+ else if(slingUi.mode==="region")cost.textContent=`${slingUi.region?regionLabel(slingUi.region):'A region'} toward ${slingUi.dir}, from ${slingUi.steps} out · ${S.regionCostScale} Divine Viscera for every ${S.perStep} sections it really lies (read the wind for the price)`;
+ else cost.textContent=`${slingUi.dir} · ${slingUi.steps} sections · ${slingCost(slingUi.steps)} Divine Viscera`;
+ body.append(cost);
+ const key=JSON.stringify(req),readOk=slingUi.read&&slingUi.key===key&&slingUi.read.ok;
+ if(slingUi.read&&slingUi.key===key){const p=document.createElement('p');p.className='crown-sling-read';p.textContent=slingUi.read.message;body.append(p)}
+ body.append(ctl(uiButton('Read the wind',()=>{slingUi.read=crownSlingPreview(game,req);slingUi.key=key;openCrownSling(id)}),'go'));
+ const go=ctl(uiButton('Loose the sling',()=>{const r=looseCrownSling(game,req);slingUi.read=null;if(!r.ok){openCrownSling(id,r.message);return}persist();const fl=game.slingFlight;game.slingFlight=null;if(panel.open)panel.close();playSlingFlight({dir:fl?.dir,sections:fl?.sections,tree:!!fl?.tree,label:fl?.region?`${regionLabel(fl.region)} · ${fl.dir} · ${fl.sections}`:null,reduce:!!(settings.reduceMotion||settings.safeMode)},()=>resume())}),'go');go.disabled=!readOk;body.append(go);
+ body.append(uiButton('Back',resume));if(!panel.open)panel.showModal()}
 function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirmation any more
   const o = game.map.objects.find((q) => q.id === id);
   if (!o) return;

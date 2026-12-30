@@ -239,6 +239,7 @@ import { helmetMaterialDrop } from "./boss-helmets.ts"; // the boss helmets' mat
 import { bossMaterialDrop } from "./boss-skins.ts"; // boss materials on every kill, for the crafted armour skins (2026-12-27)
 import { stormwheelSwing, stormwheelTick, stormwheelDodge, stormwheelWard } from "./stormwheel-hooks.ts"; // the Stormwheel (2026-12-28): its hooks, thin, one line each
 import { gnomonSwing, gnomonTick, gnomonBoost } from "./gnomon-hooks.ts";
+import { installCrownSling, layCrownSling, crownSlingAct } from "./crown-sling.ts"; // the Crown Sling (crown-sling.ts): its hooks, one line each
 import { bloodBusArrive, bloodBusTick, bloodBusDealt } from "./blood-bus-hooks.ts"; import { bloodstormTick } from "./bloodstorm.ts"; // the Blood Bus (Tim, 2026-12-30): its hooks, one line each // the Gnomon (2026-12-28): its hooks, thin, one line each
 import { lynxDodge, lynxTick } from "./lumen-lynx-hooks.ts"; // Lumenlynx (2026-12-29): its hooks, thin, one line each
 import { lynxJoinTick, lynxJoinersTick, lynxRestore } from "./lumen-lynx-join.ts"; // Lumenlynx's kin join (2026-12-29): it may come into a kin's, the Questing Beast's or the Stalker's fight
@@ -2823,6 +2824,7 @@ export function greatTreeProbe(save, rx, ry) {
   greatTreeMemo.set(key, ok); return ok;
 }
 // A Pentagon whose centre section is (cx, cy), by the rule loadArea places it with (Game.pentagonHere). Cheap: hashes and the Atlas.
+export function sectionTerrainPreview(save, rx, ry) { return buildSectionTerrain(save.seed, rx, ry, save.worldGeneration ?? 1, senseCtx(save, rx, ry).sectionTerrainSteps(rx, ry)); } // the Crown Sling: a section's terrain, built as arrival builds it (no visit; the save untouched)
 setWonderTreeProbe(greatTreeProbe); // wonders.ts names a great tree (a traveller's rumour) only where one really stands
 export function pentagonSensed(save, cx, cy) { const c = pentagonCentre(cx, cy); return !!save && !!c && c.cx === cx && c.cy === cy && senseCtx(save, cx, cy).pentagonHere(cx, cy); }
 export const terrainCached = (seed, rx, ry, generation, steps) => terrainCache.has(JSON.stringify([seed, rx, ry, generation, steps]));
@@ -5588,6 +5590,7 @@ export class Game {
     if (area === "overworld") { layRelicArmorFinds(this.map, this.save, this.rx, this.ry, this._relicArmorFirstSeen === true); this._relicArmorFirstSeen = false; const ra = relicArmorScent(this.save, this.rx, this.ry); if (ra && !this.message) this.message = ra; } // relic armour's sites (relic-armor-find.ts): last of the finds, on new ground only, so nothing laid above moves
     relicAreaLoaded(this, area); // relic leads and the Relic Hunter's lock (relic-hunter-run.ts): after every find is laid
     deedArea(this, area); // Hidden Deeds (hidden-deeds-run.ts): a section first walked or sailed
+    layCrownSling(this, area); // the Crown Sling (crown-sling.ts): beside a great tree's Crown Rest, last of all, so nothing laid above moves
   }
   huntRelic() { return huntRelic(this); } // the "Let's hunt for it" card (relic-hunter-run.ts)
   // Release 269: the Gate Revenant horde (revenant-horde.ts). In a horde dungeon every other creature is gone, and up to
@@ -8280,6 +8283,7 @@ export class Game {
     }
     if (!action && o.roofHatch && o.kind === "dungeon") action = "enter"; // roof report (2026-11-04): a roof hatch is a ladder down, taken at the first press like the ladder up to it (no crossing chooser)
     if (o.skyway && (o.disc ? this.skyLevel || 0 : elevationAt(this.map, mapWidth(this.map, this.area), this.player.x, this.player.y)) < (o.elev || 0)) return { ok: false, message: (this.message = "The skyway door hangs above you. Climb the floating platforms to reach it: jump from one to the next.") }; // release 585
+    if (o.kind === "crownSling") return crownSlingAct(this, o); // the Crown Sling: bound until the Watcher is faced, else the panel (main.ts openCrownSling)
     if (o.kind === "canopyGate" && action === "plantFossil") return this.plantFossilSeed(o); // travel seeds: a sure way to another crown
     if (o.kind === "canopyGate" && !action && o.state === "open" && seedCount(this.save, "fossilized") > 0) { this.interactionRequested = o.id; return { ok: true, message: (this.message = `${o.name} — enter, or plant a ${SEEDS.fossilized.name}.`) }; }
     if (o.kind === "seedFind") return o.seedHunt ? this.takeHuntSeed(o) : this.takeSeedFind(o); // a seed hunt's seed (tall-towers.ts) or one lying in the open
@@ -16225,6 +16229,7 @@ export class Game {
     this.lastUpdateNow = now;
     this._hurtVisualWitness = null;
     if (this.paused) return;
+    if (this.slingGrace) { this.player.invulnerableUntil = Math.max(this.player.invulnerableUntil || 0, now + this.slingGrace); this.slingGrace = 0; } // the Crown Sling: the landing's grace, counted from the first frame after the flight
     if (this.mountAnim) this.tickMountAnim(input, now); // mount polish: input skips the mount or dismount animation
     if (this.area === "overworld" && this._pentOfferAt !== `${this.rx},${this.ry}` && (this._pentOfferWait = (this._pentOfferWait || 0) + Math.max(0, Number(dt) || 0)) >= PENTAGON_FINDING.hunts.settle) { this._pentOfferAt = `${this.rx},${this.ry}`; this._pentOfferWait = 0; this.warmPentagonCatchments(); this.offerPentagonHunt(); } // Pentagon finding: once a section has settled (never per frame), warm the catchments the next crossing may ask about and look for a hunt
     this.syncResonance(); // QA 926: a new Resonance tier's health, as a level-up's
@@ -17124,6 +17129,7 @@ export class Game {
     if (this.weaponArts?.hold?.on && !fellIntoHazard && !(now < (this.aegisUntil || 0))) noteArtHurt(this, Math.max(0, hpStart - p.hp) + soaked); // Impact Crater: damage taken while it charges (after mitigation) stores wrath
     if (this.blade && p.hp < hpStart && !fellIntoHazard) bladeStruck(this); // trephining-blade.ts: struck, the reclaim rises and the blow takes a third of the Owed pool
     if (p.hp < hpStart && !fellIntoHazard) wardBlow(this, hpStart, now); // wards.ts: the Cloudward, Benison, then Unbowed, after every older guard
+    if (p.hp < hpStart) this.slingHurtAt = now; // the Crown Sling waits CROWN_SLING.guard.hurtMs after a blow
     this.tickHotSprings(dt, p.hp < hpStart || !!fellIntoHazard, now); // the healing hot springs (HOT_SPRINGS): after every blow and guard of the frame
     const hurtVisualAccepted = !!this._hurtVisualWitness && p.hp > 0 && p.hp < hpStart && !fellIntoHazard && !this.fallen && !(now < (p.stunnedUntil || 0));
     this._hurtVisualWitness = null;
@@ -17197,3 +17203,4 @@ export class Game {
     this.save.spellCooldown = this.spellCooldownRemaining;
   }
 }
+installCrownSling({ Game, greatTreeCandidate, greatTreeProbe, crownSpot, footprintOpen, terrainPreview: sectionTerrainPreview }); // the Crown Sling (crown-sling.ts)
