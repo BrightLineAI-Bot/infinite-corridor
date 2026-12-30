@@ -16,7 +16,7 @@ import { DANGER } from "./monster-pack.ts";
 import { WATCHER_FIGHT, watcherHalves } from "./watcher-fight.ts";
 
 const TAU = Math.PI * 2;
-const INK = { lid: "#1c1530", lidEdge: "#8d7bd1", white: "#e9e2ff", iris: "#7a52c9", pupil: "#07040f", stroke: "#f3eaff", tool: "#b9a6e6", glow: "rgba(201,166,255,", ink: "#1b1530", page: "rgba(255,250,236,", crack: "#5b3f9e" };
+const INK = { lid: "#1c1530", lidEdge: "#8d7bd1", white: "#e9e2ff", iris: "#7a52c9", pupil: "#07040f", stroke: "#f3eaff", tool: "#b9a6e6", glow: "rgba(201,166,255,", ink: "#1b1530", reader: "#5e46a8", page: "rgba(255,250,236,", crack: "#5b3f9e" };
 function almond(ctx, x, y, rx, ry) { ctx.beginPath(); ctx.moveTo(x - rx, y); ctx.quadraticCurveTo(x, y - ry * 2, x + rx, y); ctx.quadraticCurveTo(x, y + ry * 2, x - rx, y); ctx.closePath(); }
 // Half an almond, cut along the stroke: `up` the upper half.
 function halfAlmond(ctx, x, y, rx, ry, up) { ctx.beginPath(); ctx.moveTo(x - rx, y); ctx.quadraticCurveTo(x, y + (up ? -ry * 2 : ry * 2), x + rx, y); ctx.closePath(); }
@@ -49,7 +49,7 @@ export function drawWatcherBody(ctx, q) {
   } else if (life === 3) { // the Reader: the eye wide, no lid, the tools hanging under it
     const R = rx * 1.2, Ry = ry * 1.55; ctx.fillStyle = INK.glow + ".3)"; ctx.beginPath(); ctx.ellipse(k, y, R * 1.35, Ry * 2.2, 0, 0, TAU); ctx.fill();
     openEye(ctx, k, y, R, Ry, look, u);
-    ctx.strokeStyle = INK.tool; ctx.lineWidth = Math.max(1, u * .02); const sway = quiet ? 0 : Math.sin(t * .9) * u * .03;
+    ctx.strokeStyle = INK.reader; ctx.lineWidth = Math.max(1.2, u * .025); const sway = quiet ? 0 : Math.sin(t * .9) * u * .03;
     for (let i = 0; i < 4; i++) { // threads, and on each a tool: the lid (an arc), the eye (a ring), the stroke (a line), the tools (a hook)
       const x = k + (i - 1.5) * R * .5, top = y + Ry * 1.6, bot = top + u * (.28 + (i % 2) * .1) + (i % 2 ? sway : -sway);
       ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bot); ctx.stroke(); ctx.beginPath();
