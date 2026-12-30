@@ -16,7 +16,7 @@ import { dungeonPointDiscovered } from "./dungeon-framework.ts";
 import { labFogOf, labFogState } from "./labyrinths.ts";
 import { TALL_TOWERS } from "./tall-towers.ts";
 import { sectionSignals } from "./world.ts"; import { wonderAt } from "./wonders.ts"; import { APERTURE_BANDS, apertureBand, compareSplit } from "./items.ts"; import { hashSeed, rng } from "./random.ts"; // the compass's nearby places (2026-11-25; 2026-11-26: only the five kinds Tim named)
-import { worldBeastsHeld } from "./world-beasts.ts"; import { guideHost } from "./waymark-guides.ts";
+import { worldBeastsHeld, WORLD_BEASTS, WORLD_BEAST_IDS } from "./world-beasts.ts"; import { guideHost } from "./waymark-guides.ts";
 
 const DUNGEON_ROUTE_TAGS = { exit: "OUT", deepReturn: "RETURN", buildingStair: "STAIR", deepTransition: "PASSAGE", deepStair: "DEEP STAIR", annexStair: "DOWN", warpDais: "DAIS", deepPortal: "PORTAL", deepShortcut: "SHORTCUT", emberDoor: "EMBER DOOR", labGate: "DOOR" };
 export const DUNGEON_DOOR_WAYPOINTS = { max: 3 };
@@ -1394,17 +1394,34 @@ export function pageOpenZoom(w, h) { const z = pageZoom(w, h); return z < ATLAS_
 
 const hexRgb = (c) => { const h = String(c || "").replace("#", ""), f = h.length === 3 ? h.replace(/./g, "$&$&") : h.slice(0, 6), n = parseInt(f, 16); return Number.isFinite(n) && f.length === 6 ? n : -1; };
 const blankPage = (px, py, fringe = false) => ({ px, py, key: pageKey(px, py), folio: folioNumber(px, py), n: 0, explored: 0, wayglasses: 0, unlit: 0, home: false, refuge: false, quests: 0, targets: null, landmark: null, landmarkName: null, region: null, regions: null, sampled: 0, fringe, far: false, color: null, r: 0, g: 0, b: 0, tinted: 0 });
-// The landmarks a page can carry, most telling first (a page keeps its first): the Refuge, home, a Listener town, a Watcher
-// site, a far domain or civilisation (a world beast's home country), a Watcher's shrine, a Sky Stair. Read from the save alone.
-export const PAGE_LANDMARKS = Object.freeze({ order: Object.freeze(["refuge", "home", "town", "watcher", "farDomain", "farCiv", "shrine", "skyStair"]), regionSample: 24 });
+// The landmarks a page can carry, most telling first (a page keeps its first), named as the mural names them (atlas-mural.ts
+// MURAL.landmarkMotifs): the Refuge, the hometown (home, when not the Refuge), a Watcher site or shrine, a world beast's home
+// ("beast:<home>", world-beasts.ts BEAST_HOMES keys, and "beast:ink" for the Ink Wastes), a far gate (a far domain or
+// civilisation the Wayfarer's compass was opened to), a Listener town, a Pentagon. Read from the save alone.
+// A beast's home is one page, the explored page with the most of its home ground (its region type, `beastRegions`: a page's
+// sampled region), and only for a beast the journey has met (slain, escaped from, or met in a hunt), so they stay few.
+export const PAGE_LANDMARKS = Object.freeze({
+  order: Object.freeze(["refuge", "hometown", "watcher", "beast", "gate", "town", "pentagon"]), regionSample: 24,
+  beastRegions: Object.freeze({ mire: Object.freeze(["swamp"]), dunes: Object.freeze(["desert"]), water: Object.freeze(["sea", "lakes", "isles"]), glass: Object.freeze(["glasslands"]),
+    firelands: Object.freeze(["ashfields", "emberlands", "volcanic"]), forest: Object.freeze(["forest"]), peaks: Object.freeze(["mountains"]), lumen: Object.freeze(["alien"]), ink: Object.freeze(["ink"]) }),
+});
+const landmarkRank = (kind) => PAGE_LANDMARKS.order.indexOf(String(kind).startsWith("beast:") ? "beast" : kind);
+// The world beasts' homes the journey knows: each beast's BEAST_HOMES key once it has been met, and the Ink Wastes (always: a
+// far realm the Wayfarer has stood in marks itself).
+export function knownBeastHomes(save) {
+  const out = new Set(["ink"]);
+  for (const id of WORLD_BEAST_IDS) { const q = save?.worldBeasts?.[id], home = WORLD_BEASTS[id]?.home; if (home && q && (Number(q.slain) > 0 || Number(q.escaped) > 0 || Number(q.cycle) > 0 || q.active)) out.add(home); }
+  return [...out].filter((h) => PAGE_LANDMARKS.beastRegions[h]);
+}
 export function pageLandmarks(save, { home = "0,0", farName = null } = {}) {
   const out = [], seen = (rx, ry) => !!save?.explored?.[`${rx},${ry}`], int = Number.isInteger;
   out.push({ kind: "refuge", name: "Ember Refuge", rx: 0, ry: 0 });
-  { const [hx, hy] = String(home || "").split(",").map(Number); if (int(hx) && int(hy) && (hx || hy)) out.push({ kind: "home", name: "Home", rx: hx, ry: hy }); }
+  { const [hx, hy] = String(home || "").split(",").map(Number); if (int(hx) && int(hy) && (hx || hy)) out.push({ kind: "hometown", name: "Home", rx: hx, ry: hy }); }
   for (const t of save?.hometowns?.towns || []) if (int(t?.rx) && int(t?.ry)) out.push({ kind: "town", name: t.name || "Listener town", rx: t.rx, ry: t.ry });
   for (const [k, w] of Object.entries(save?.watcher?.sites || {})) { const rx = int(w?.rx) ? w.rx : w?.X, ry = int(w?.ry) ? w.ry : w?.Y; if (int(rx) && int(ry) && seen(rx, ry)) out.push({ kind: "watcher", name: `The Watcher's ${k}`, rx, ry }); }
-  for (const [id, q] of Object.entries(save?.farQuests || {})) if (int(q?.rx) && int(q?.ry)) { const n = typeof farName === "function" ? farName(id) : null; out.push({ kind: n?.domain ? "farDomain" : "farCiv", name: n?.name || id, rx: q.rx, ry: q.ry }); }
-  for (const [k, rec] of Object.entries(save?.atlas || {})) { if (!save.explored?.[k] || !Array.isArray(rec?.sites)) continue; for (const st of rec.sites) { const kind = st?.kind === "watcherTomb" ? "shrine" : st?.kind === "skyStair" ? "skyStair" : null; if (!kind) continue; const [rx, ry] = k.split(",").map(Number); out.push({ kind, name: st.name && st.name !== st.kind ? st.name : kind === "shrine" ? "Watcher's Shrine" : "Sky Stair", rx, ry }); break; } }
+  for (const [id, q] of Object.entries(save?.farQuests || {})) if (int(q?.rx) && int(q?.ry)) { const n = typeof farName === "function" ? farName(id) : null; out.push({ kind: "gate", name: n?.name || id, rx: q.rx, ry: q.ry }); }
+  for (const [k, rec] of Object.entries(save?.atlas || {})) { if (!save.explored?.[k] || !Array.isArray(rec?.sites)) continue; const st = rec.sites.find((x) => x?.kind === "watcherTomb"); if (!st) continue; const [rx, ry] = k.split(",").map(Number); out.push({ kind: "watcher", name: st.name && st.name !== st.kind ? st.name : "Watcher's Shrine", rx, ry }); }
+  for (const q of knownPentagons(save)) out.push({ kind: "pentagon", name: PENTAGON.name, rx: q.cx, ry: q.cy });
   return out;
 }
 // Every page the journey has explored, built once from the save (O(explored sections + Wayglasses)):
@@ -1417,7 +1434,7 @@ export function pageLandmarks(save, { home = "0,0", farName = null } = {}) {
 // ones (those pages go to `farMap`, drawn lit over the mosaic but not part of it). `landmarks` (pageLandmarks) give each page its
 // first landmark; `regionOf(rx, ry, record)` names a section's region, sampled (at most `PAGE_LANDMARKS.regionSample` sections a
 // page) for the page's most common one. `key` names this build for the overview's image cache.
-export function atlasPageModel(save, { home = "0,0", quests = [], key = "", landmarks = null, regionOf = null } = {}) {
+export function atlasPageModel(save, { home = "0,0", quests = [], key = "", landmarks = null, regionOf = null, beastHomes = null } = {}) {
   const pages = new Map(), fringeMap = new Map(), farMap = new Map(), S2 = ATLAS_PAGES.size * ATLAS_PAGES.size, lit = save?.checkpoints || {}, atlas = save?.atlas || {};
   const at = (rx, ry) => { const px = pageCoord(rx), py = pageCoord(ry), k = pageKey(px, py); let p = pages.get(k); if (!p) pages.set(k, (p = blankPage(px, py))); return p; };
   let sections = 0;
@@ -1439,21 +1456,24 @@ export function atlasPageModel(save, { home = "0,0", quests = [], key = "", land
     if (p.px < minX) minX = p.px; if (p.px > maxX) maxX = p.px; if (p.py < minY) minY = p.py; if (p.py > maxY) maxY = p.py;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = pageKey(p.px + i, p.py + j); if ((i || j) && !pages.has(k) && !fringeMap.has(k)) fringeMap.set(k, blankPage(p.px + i, p.py + j, true)); }
   }
-  for (const p of pages.values()) if (p.regions) { let best = null, bn = 0; for (const [id, n] of Object.entries(p.regions)) if (n > bn) { bn = n; best = id; } p.region = best; p.regions = null; }
+  for (const p of pages.values()) if (p.regions) { let best = null, bn = 0; for (const [id, n] of Object.entries(p.regions)) if (n > bn) { bn = n; best = id; } p.region = best; p.regionN = bn; p.regions = null; }
+  const homes = []; // a known beast's home: the explored page holding the most of its home ground (ties: the lower folio)
+  for (const h of beastHomes || []) { const types = PAGE_LANDMARKS.beastRegions[h]; if (!types) continue; let best = null; for (const p of pages.values()) if (p.region && types.includes(p.region) && (!best || p.regionN > best.regionN || (p.regionN === best.regionN && p.folio < best.folio))) best = p; if (best) homes.push({ kind: `beast:${h}`, name: h, rx: best.px * ATLAS_PAGES.size, ry: best.py * ATLAS_PAGES.size }); }
   const targets = [];
   for (const q of quests || []) if (Number.isInteger(q?.rx) && Number.isInteger(q?.ry)) {
     const px = pageCoord(q.rx), py = pageCoord(q.ry), k = pageKey(px, py); let p = pages.get(k) || fringeMap.get(k) || farMap.get(k);
     if (!p) { p = blankPage(px, py); p.far = true; farMap.set(k, p); }
     p.quests++; (p.targets ||= []).push({ rx: q.rx, ry: q.ry, kind: q.kind || "quest", label: q.label || "", color: q.color || null }); if (p.targets.length === 1) targets.push(p);
   }
-  if (landmarks) { const rank = (kd) => PAGE_LANDMARKS.order.indexOf(kd); for (const l of landmarks) { if (!Number.isInteger(l?.rx) || !Number.isInteger(l?.ry)) continue; const p = pages.get(pageKey(pageCoord(l.rx), pageCoord(l.ry))); if (p && (!p.landmark || rank(l.kind) < rank(p.landmark))) { p.landmark = l.kind; p.landmarkName = l.name; } } }
+  if (landmarks || homes.length) { const rank = landmarkRank; for (const l of [...(landmarks || []), ...homes]) { if (!Number.isInteger(l?.rx) || !Number.isInteger(l?.ry)) continue; const p = pages.get(pageKey(pageCoord(l.rx), pageCoord(l.ry))); if (p && (!p.landmark || rank(l.kind) < rank(p.landmark))) { p.landmark = l.kind; p.landmarkName = l.name; } } }
   const list = [...pages.values()].sort((a, b) => a.folio - b.folio);
   return { key: key || `${sections}:${list.length}:${Object.keys(lit).length}:${home}`, pages, fringeMap, farMap, list, fringe: [...fringeMap.values()], targets, bounds: list.length ? { minX, minY, maxX, maxY } : null, sections };
 }
 export const modelPage = (model, px, py) => model?.pages.get(pageKey(px, py)) || model?.fringeMap.get(pageKey(px, py)) || model?.farMap?.get(pageKey(px, py)) || null;
 // The cells handed to the mural (src/atlas-mural.ts drawAtlasMural, when it ships): explored pages first, then the fringe at 0.
 // Each { px, py, explored (0..1), kind, landmark, landmarkName, region }: `kind` the page's most telling mark (refuge, home,
-// wayglass, quest; "fringe" for an unexplored neighbour), `landmark` its landmark kind (PAGE_LANDMARKS.order) or undefined,
+// wayglass, quest; "fringe" for an unexplored neighbour), `landmark` its landmark in the mural's names (refuge, hometown, watcher,
+// beast:<home>, gate, town, pentagon; PAGE_LANDMARKS) or undefined,
 // `region` its most common region (a landscape region type, a far realm's type, or "heartland") or undefined. Built from the
 // cached page model, so as read-only and as cached as it is.
 export function pageCells(model, out = []) {
@@ -1498,14 +1518,19 @@ export function octagonPath(ctx, cx, cy, r) {
   ctx.lineTo(cx + k, cy + r); ctx.lineTo(cx - k, cy + r); ctx.lineTo(cx - r, cy + k); ctx.lineTo(cx - r, cy - k); ctx.closePath();
 }
 // One page's cell, centred at (cx, cy), `cell` px across. `muralOn`: the mural is drawn beneath, so the fill lets it through.
+// `muralOn` (the mural drew the pane, outline and landmark): only the Atlas's own marks go on top (the explored arc, the folio
+// number and name, Wayglasses, quests).
 export function drawPageCell(ctx, p, cx, cy, cell, muralOn = false) {
   const C = ATLAS_PAGES.colors, Z = ATLAS_PAGES.cell, r = cell / 2 - Math.max(.5, cell * .02);
+  if (muralOn && p.fringe) return;
   ctx.beginPath(); octagonPath(ctx, cx, cy, r);
+  if (muralOn) { ctx.beginPath(); if (cell < Z.icons) { if (p.wayglasses) { ctx.fillStyle = C.wayglass; ctx.fillRect(cx - 1, cy - 1, 2, 2); } return; } }
+  else {
   if (p.fringe) { ctx.strokeStyle = C.fringe; ctx.lineWidth = 1; ctx.stroke(); if (p.quests && cell >= Z.icons) { ctx.fillStyle = C.quest; ctx.beginPath(); ctx.arc(cx, cy, Math.max(2, cell * .08), 0, 7); ctx.fill(); } return; }
-  ctx.globalAlpha = muralOn ? .78 : 1; ctx.fillStyle = C.empty; ctx.fill();
-  ctx.globalAlpha = (muralOn ? .7 : 1) * (.35 + .65 * Math.sqrt(p.explored)); ctx.fillStyle = p.color || C.edge; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = C.empty; ctx.fill();
+  ctx.globalAlpha = .35 + .65 * Math.sqrt(p.explored); ctx.fillStyle = p.color || C.edge; ctx.fill(); ctx.globalAlpha = 1;
   ctx.strokeStyle = p.home || p.refuge ? C.home : C.edge; ctx.lineWidth = p.home || p.refuge ? Math.max(1.5, cell * .05) : 1; ctx.stroke();
-  if (cell < Z.icons) { if (p.wayglasses) { ctx.fillStyle = C.wayglass; ctx.fillRect(cx - 1, cy - 1, 2, 2); } return; }
+  if (cell < Z.icons) { if (p.wayglasses) { ctx.fillStyle = C.wayglass; ctx.fillRect(cx - 1, cy - 1, 2, 2); } return; } }
   // How much of the page is explored: a gold arc round the inside, clockwise from the top.
   ctx.strokeStyle = C.arc; ctx.lineWidth = Math.max(1.5, cell * .045); ctx.beginPath(); ctx.arc(cx, cy, r * .8, -Math.PI / 2, -Math.PI / 2 + Math.max(.08, p.explored) * Math.PI * 2); ctx.stroke();
   const s = cell / 64, line = (text, y, px, bold = true) => { ctx.font = `${bold ? "bold " : ""}${Math.round(px)}px system-ui, sans-serif`; ctx.lineWidth = 3; ctx.strokeStyle = C.shade; ctx.strokeText(text, cx, y); ctx.fillStyle = C.text; ctx.fillText(text, cx, y); };
@@ -1515,7 +1540,7 @@ export function drawPageCell(ctx, p, cx, cy, cell, muralOn = false) {
   // The marks along the bottom: Wayglasses (with their count), home or the Refuge, quests.
   const y = cy + r * .62, dot = Math.max(2.5, cell * .065); let x = cx - r * .5;
   if (p.wayglasses) { ctx.fillStyle = C.wayglass; ctx.beginPath(); ctx.arc(x, y, dot, 0, 7); ctx.fill(); ctx.strokeStyle = C.shade; ctx.lineWidth = 1; ctx.stroke(); if (cell >= Z.labels && p.wayglasses > 1) { ctx.font = `bold ${Math.max(9, Math.round(8 * s))}px system-ui, sans-serif`; ctx.textAlign = "left"; ctx.lineWidth = 3; ctx.strokeStyle = C.shade; ctx.strokeText(String(p.wayglasses), x + dot + 1, y); ctx.fillStyle = C.wayglass; ctx.fillText(String(p.wayglasses), x + dot + 1, y); ctx.textAlign = "center"; } }
-  x = cx + r * .12; if (p.home || p.refuge) { drawAtlasGlyph(ctx, "town", x, y, dot * 1.5); x += dot * 3; }
+  x = cx + r * .12; if ((p.home || p.refuge) && !muralOn) { drawAtlasGlyph(ctx, "town", x, y, dot * 1.5); x += dot * 3; } // with the mural, its emblem marks them
   if (p.quests) { ctx.fillStyle = C.quest; ctx.beginPath(); ctx.moveTo(x, y - dot * 1.4); ctx.lineTo(x + dot, y); ctx.lineTo(x, y + dot * 1.4); ctx.lineTo(x - dot, y); ctx.closePath(); ctx.fill(); }
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
 }
@@ -1524,11 +1549,12 @@ export function drawPageCell(ctx, p, cx, cy, cell, muralOn = false) {
 // explored pages. `clip` (page coordinates, optional) skips the pages outside it. Its cost is a fixed number of path calls per
 // page drawn: the Atlas runs it when the cached image is rebuilt (pageOverviewImage) or, with large cells, for the few pages in
 // view (overviewClip); never each frame.
-export function renderPageOverview(ctx, model, { cell, ox, oy, width = 0, height = 0, mural = null, seed = "", clip = null, cells = null } = {}) {
+export function renderPageOverview(ctx, model, { cell, ox, oy, width = 0, height = 0, mural = null, seed = "", clip = null, cells = null, tattoo = false, quality = "balanced", here = null } = {}) {
   const C = ATLAS_PAGES.colors, X = (px) => ox + px * cell, Y = (py) => oy + py * cell, out = (p) => clip && (p.px < clip.minX || p.px > clip.maxX || p.py < clip.minY || p.py > clip.maxY);
   let muralOn = false;
-  if (typeof mural === "function") { try { ctx.save(); mural(ctx, 0, 0, width, height, cells || pageCells(model), { cell, ox, oy, seed }); muralOn = true; } catch (error) { console.warn?.("Atlas mural failed", error); } finally { ctx.restore(); } }
-  for (const p of model.fringe) if (!out(p)) drawPageCell(ctx, p, X(p.px), Y(p.py), cell, muralOn);
+  if (typeof mural === "function") { try { ctx.save(); mural(ctx, 0, 0, width, height, cells || pageCells(model), muralOpts(cell, ox, oy, width, height, { layer: "static", tattoo, quality, here, seed })); muralOn = true; } catch (error) { console.warn?.("Atlas mural failed", error); } finally { ctx.restore(); } }
+  if (muralOn) { if (!tattoo) for (const p of model.list) if (!out(p)) drawPageCell(ctx, p, X(p.px), Y(p.py), cell, true); return true; } // the tattoo is the mural alone
+  for (const p of model.fringe) if (!out(p)) drawPageCell(ctx, p, X(p.px), Y(p.py), cell, false);
   const gem = cell * (1 - OCT_K) / 2 * .72; ctx.fillStyle = C.gem;
   if (cell >= 8) for (const p of model.list) if (!out(p)) for (const [dx, dy] of GEM_CORNERS) { // the four corners; each quad of pages is drawn once
     const ax = p.px + dx, ay = p.py + dy; let n = 0, first = null;
@@ -1537,7 +1563,14 @@ export function renderPageOverview(ctx, model, { cell, ox, oy, width = 0, height
     const gx = X(ax) + cell / 2, gy = Y(ay) + cell / 2; ctx.globalAlpha = .35 + .16 * n; ctx.beginPath(); ctx.moveTo(gx, gy - gem); ctx.lineTo(gx + gem, gy); ctx.lineTo(gx, gy + gem); ctx.lineTo(gx - gem, gy); ctx.closePath(); ctx.fill();
   }
   ctx.globalAlpha = 1;
-  for (const p of model.list) if (!out(p)) drawPageCell(ctx, p, X(p.px), Y(p.py), cell, muralOn);
+  for (const p of model.list) if (!out(p)) drawPageCell(ctx, p, X(p.px), Y(p.py), cell, false);
+  return false;
+}
+// The mural's options (atlas-mural.ts drawAtlasMural) for a rect 0, 0, w, h in which page (px, py) is centred at
+// (ox + px × cell, oy + py × cell): `cx`, `cy` are the page coordinates at the rect's centre. `still`: the Atlas draws on events,
+// not every frame, so the motion layer is its still pose.
+export function muralOpts(cell, ox, oy, w, h, { layer = "all", tattoo = false, quality = "balanced", here = null, seed = "", background = true } = {}) {
+  return { cell, cx: (w / 2 - ox) / cell, cy: (h / 2 - oy) / cell, layer, tattoo: !!tattoo, ink: false, quality, still: true, here, seed, background };
 }
 // The pages a w × h view of the overview shows (with one page of margin), for drawing large cells directly.
 export function overviewClip(ov, w, h, panX = 0, panY = 0) {
@@ -1549,14 +1582,14 @@ const GEM_CORNERS = Object.freeze([[-1, -1], [0, -1], [-1, 0], [0, 0]]), GEM_QUA
 // change. `make(w, h)` returns a canvas. The image covers the explored pages and their fringe at the device's pixel ratio; when
 // that would pass `ATLAS_PAGES.cache` (large cells over a large journey) it returns null and the Atlas draws the pages in view
 // directly instead (overviewClip: only a few are, at that size). Returns the cache (the same object while nothing changed).
-export function pageOverviewImage(cache, model, cell, dpr, make, { mural = null, seed = "", cells = null } = {}) {
+export function pageOverviewImage(cache, model, cell, dpr, make, { mural = null, seed = "", cells = null, tattoo = false, quality = "balanced" } = {}) {
   if (!model?.bounds) return null;
-  const key = `${model.key}|${cell}|${dpr}|${mural ? 1 : 0}|${seed}`; if (cache?.key === key) return cache;
+  const key = `${model.key}|${cell}|${dpr}|${mural ? 1 : 0}|${seed}|${tattoo ? 1 : 0}|${quality}`; if (cache?.key === key) return cache;
   const b = model.bounds, minX = b.minX - 1.5, minY = b.minY - 1.5, W = (b.maxX - b.minX + 3) * cell, H = (b.maxY - b.minY + 3) * cell;
   const L = ATLAS_PAGES.cache, scale = dpr; if (W * scale > L.side || H * scale > L.side || W * H * scale * scale > L.area) return null;
   const canvas = make(Math.max(1, Math.ceil(W * scale)), Math.max(1, Math.ceil(H * scale))), ctx = canvas.getContext("2d");
   ctx.setTransform?.(scale, 0, 0, scale, 0, 0);
-  renderPageOverview(ctx, model, { cell, ox: -minX * cell, oy: -minY * cell, width: W, height: H, mural, seed, cells });
+  renderPageOverview(ctx, model, { cell, ox: -minX * cell, oy: -minY * cell, width: W, height: H, mural, seed, cells, tattoo, quality });
   return { key, canvas, cell, scale, minX, minY, width: W, height: H, builds: (cache?.builds || 0) + 1 };
 }
 

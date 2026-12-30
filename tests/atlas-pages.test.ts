@@ -9,8 +9,9 @@ import {
   ATLAS_PAGES, ATLAS_ZOOM, pageCoord, pageOf, pageKey, pageBounds, pageCentre, folioNumber, folioPage, pageName, pageCompass, pageTitle,
   pageZoom, pageOpenZoom, sectionPixels, atlasPageModel, modelPage, muralCells, overviewOpen, overviewZoom, overviewScreen, overviewPageAt,
   overviewClip, renderPageOverview, pageOverviewImage, wayglassFinder, pageSummaryText, fitsWorldView, exploredSections, pageLandmarks, pageCells,
-  drawOverviewTargets, pageOpenAt, PAGE_LANDMARKS,
+  drawOverviewTargets, pageOpenAt, PAGE_LANDMARKS, knownBeastHomes, muralOpts,
 } from '../src/atlas-view.ts';
+import { drawAtlasMural, MURAL } from '../src/atlas-mural.ts';
 
 const MAIN = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
 const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -181,16 +182,6 @@ test('the overview draws from a cached image at a bounded cost with 1500 section
   assert.match(lift(MAIN, 'atlasPages'), /if\(atlasPageCache\.key!==key\)atlasPageCache=\{key,model:atlasPageModel\(save,/);
 });
 
-test('the mural, when it ships, is drawn beneath the folios; until then, or if it fails, plain octagons', () => {
-  const m = atlasPageModel(bigSave(300)); let got: any = null;
-  const ctx = recorder(); renderPageOverview(ctx, m, { cell: 20, ox: 5, oy: 6, width: 300, height: 200, seed: 'x', mural: (...args: any[]) => { got = args; } });
-  assert.equal(got[0], ctx); assert.deepEqual(got.slice(1, 5), [0, 0, 300, 200]); assert.equal(got[5].length, m.list.length + m.fringe.length); assert.deepEqual(got[6], { cell: 20, ox: 5, oy: 6, seed: 'x' });
-  const bad = recorder(); assert.doesNotThrow(() => renderPageOverview(bad, m, { cell: 20, ox: 0, oy: 0, mural: () => { throw new Error('mural'); } }));
-  assert.ok(bad.calls > m.list.length, 'the octagons still drawn');
-  assert.match(MAIN, /import\("\.\/atlas-mural\.ts"\)\.then\(\(m\)=>\{if\(typeof m\?\.drawAtlasMural!=="function"\)return;atlasMural=m\.drawAtlasMural;/);
-  assert.match(MAIN, /\.catch\(\(\)=>\{\/\* not shipped: plain octagons \*\/\}\)/);
-});
-
 test('nothing about the pages is saved', () => {
   const s = bigSave(800), before = JSON.stringify(s);
   const m = atlasPageModel(s, { home: '0,0', quests: [{ rx: 3, ry: 3 }] }); wayglassFinder(s, { rx: 0, ry: 0 }, 'glass');
@@ -199,7 +190,9 @@ test('nothing about the pages is saved', () => {
   // The main.ts pages code writes no save field and never persists; the view lives on mapView (runtime only).
   const block = MAIN.slice(MAIN.indexOf('// ---------------------------------------------------------------- Atlas pages'), MAIN.indexOf('function drawDungeonDeathMarker(){'));
   assert.ok(block.length > 2000);
-  assert.doesNotMatch(block, /save(\.\w+)+\s*=[^=]|persist\(|localStorage/);
+  assert.doesNotMatch(block, /save(\.\w+)+\s*=[^=]|persist\(/);
+  assert.ok([...block.matchAll(/localStorage\.\w+\((\w+)/g)].every((m) => m[1] === 'ATLAS_INK_KEY'), 'the one UI pref: the tattoo view, per device');
+  assert.match(MAIN, /\$\("#mapInk"\)\.onclick=\(\)=>\{atlasInk=!atlasInk;try\{localStorage\.setItem\(ATLAS_INK_KEY,/);
   assert.doesNotMatch(lift(MAIN, 'openAtlasPage') + lift(MAIN, 'enterAtlasPages'), /persist/);
 });
 
@@ -234,25 +227,6 @@ test('a waypoint lights its page however far out, and a tap there opens the page
   assert.match(lift(MAIN, 'openAtlasPage'), /if\(at\.target&&save\.explored\[`\$\{at\.x\},\$\{at\.y\}`\]\)\{mapView\.chosen=true;showMapDetail\(at\.x,at\.y\);/);
 });
 
-test("page cells for the mural carry each page's landmark and its most common region, read-only", () => {
-  const s: any = bigSave(400); s.hometowns = { towns: [{ name: 'Wren Hollow', rx: 31, ry: 0 }] }; s.farQuests = { questingBeast: { status: 'open', rx: -30, ry: -30 } };
-  s.watcher = { sites: { lid: { rx: 2, ry: 31 } } }; s.explored['2,31'] = true; s.atlas['2,31'] = { terrain: 'ash', sites: [] };
-  s.explored['32,1'] = true; s.atlas['32,1'] = { terrain: 'ash', sites: [{ kind: 'skyStair', name: 'skyStair' }] };
-  s.explored['-30,-30'] = true; s.atlas['-30,-30'] = { terrain: 'ash', sites: [] };
-  const before = JSON.stringify(s), lm = pageLandmarks(s, { home: '31,0', farName: (id: string) => (id === 'questingBeast' ? { name: 'the Thornglass Caldera', domain: true } : null) });
-  assert.deepEqual(lm.map((l) => l.kind), ['refuge', 'home', 'town', 'watcher', 'farDomain', 'skyStair']);
-  let asked = 0; const m = atlasPageModel(s, { home: '31,0', landmarks: lm, regionOf: (rx: number) => { asked++; return rx < -20 ? 'desert' : 'heartland'; } });
-  const cells = pageCells(m), at = (px: number, py: number) => cells.find((c) => c.px === px && c.py === py)!;
-  assert.equal(at(0, 0).landmark, 'refuge'); assert.equal(at(2, 0).landmark, 'home', 'home outranks the town and the Sky Stair on its page'); assert.equal(at(2, 0).landmarkName, 'Home');
-  assert.equal(at(0, 2).landmark, 'watcher'); assert.equal(at(-2, -2).landmark, 'farDomain'); assert.equal(at(-2, -2).landmarkName, 'the Thornglass Caldera');
-  assert.equal(at(-2, -2).region, 'desert'); assert.equal(at(0, 0).region, 'heartland');
-  assert.ok(cells.every((c) => 'landmark' in c && 'region' in c && c.explored >= 0 && c.explored <= 1));
-  assert.ok(asked <= m.list.length * PAGE_LANDMARKS.regionSample, `regions sampled, ${asked} asked`);
-  assert.equal(JSON.stringify(s), before, 'nothing written');
-  assert.match(lift(MAIN, 'atlasPageCells'), /return atlasPageCache\.cells\|\|=pageCells\(m\)/, 'built once per page model');
-  assert.match(lift(MAIN, 'atlasRegionOf'), /farRealmAt\(save\.seed,rx,ry,rec\.farVersion\)[\s\S]*sectionRegion\(save\.seed,rx,ry,rec\.landscapeVersion\)\.type/);
-});
-
 test('a lone landing far from the rest (a canopy sling) is its own page; the pages between stay unexplored', () => {
   const s = bigSave(300); s.explored['-600,450'] = true; s.atlas['-600,450'] = { terrain: 'ash', color: '#315b62', sites: [] };
   const m = atlasPageModel(s), lone = modelPage(m, -40, 30)!;
@@ -264,4 +238,58 @@ test('a lone landing far from the rest (a canopy sling) is its own page; the pag
   assert.equal(overviewPageAt(m, ov, 427, 400, x, y), lone);
   const img = pageOverviewImage(null, m, ov.cell, 2, (w: number, h: number) => ({ width: w, height: h, getContext: () => recorder() }));
   assert.ok(img && img.canvas.width <= ATLAS_PAGES.cache.side, 'the cached image stays bounded across the gap');
+});
+
+test('the mural draws the folios (static layer cached, motion layer still), the Atlas only its marks over them; plain octagons without it', () => {
+  const m = atlasPageModel(bigSave(300)); let got: any = null;
+  // the adapter: page (px, py) centred at (ox + px·cell, oy + py·cell) in a w × h rect becomes the page at the rect's centre
+  assert.deepEqual(muralOpts(20, 5, 6, 300, 200, { layer: 'static', seed: 'x' }), { cell: 20, cx: (150 - 5) / 20, cy: (100 - 6) / 20, layer: 'static', tattoo: false, ink: false, quality: 'balanced', still: true, here: null, seed: 'x', background: true });
+  const ctx = recorder(); assert.equal(renderPageOverview(ctx, m, { cell: 20, ox: 5, oy: 6, width: 300, height: 200, seed: 'x', mural: (...args: any[]) => { got = args; } }), true);
+  assert.equal(got[0], ctx); assert.deepEqual(got.slice(1, 5), [0, 0, 300, 200]); assert.equal(got[5].length, m.list.length + m.fringe.length); assert.equal(got[6].layer, 'static'); assert.equal(got[6].cx, (150 - 5) / 20);
+  // with the real mural: it draws the cells; the Atlas adds only its overlays (no octagon fills of its own); the tattoo is the mural alone
+  const real = recorder(), plain = recorder(); renderPageOverview(real, m, { cell: 40, ox: 200, oy: 200, width: 400, height: 400, mural: drawAtlasMural }); renderPageOverview(plain, m, { cell: 40, ox: 200, oy: 200, width: 400, height: 400 });
+  assert.ok(real.calls > 0 && plain.calls > 0);
+  const ink = recorder(); let inkOpts: any = null; renderPageOverview(ink, m, { cell: 40, ox: 200, oy: 200, width: 400, height: 400, tattoo: true, mural: (_c: any, _x: any, _y: any, _w: any, _h: any, _cells: any, o: any) => { inkOpts = o; } });
+  assert.equal(inkOpts.tattoo, true); assert.equal(ink.calls - (ink.byName.save || 0) - (ink.byName.restore || 0), 0, 'the tattoo: nothing over the mural');
+  const motion = recorder(); assert.doesNotThrow(() => drawAtlasMural(motion, 0, 0, 400, 400, pageCells(m), muralOpts(40, 200, 200, 400, 400, { layer: 'motion', here: { px: 0, py: 0 }, background: false })));
+  assert.ok(motion.calls < 80, `the motion layer is a handful of calls (${motion.calls})`);
+  // a failing mural leaves the plain octagons
+  const bad = recorder(); assert.equal(renderPageOverview(bad, m, { cell: 20, ox: 0, oy: 0, mural: () => { throw new Error('mural'); } }), false); assert.ok(bad.calls > m.list.length);
+  assert.match(MAIN, /import\("\.\/atlas-mural\.ts"\)\.then\(\(m\)=>\{if\(typeof m\?\.drawAtlasMural!=="function"\)return;atlasMural=m\.drawAtlasMural;/);
+  assert.match(lift(MAIN, 'drawAtlasOverview'), /atlasMural\(mctx,0,0,w,h,cells,muralOpts\(ov\.cell,ox,oy,w,h,\{layer:"motion",tattoo,quality,here:yp/);
+  assert.match(lift(MAIN, 'drawAtlasOverview'), /pageOverviewImage\(atlasOverviewCache,m,ov\.cell,d,atlasCanvasOf,\{mural:atlasMural,seed:save\.seed,cells,tattoo,quality\}\)/);
+  // the build ships it and both workers precache it
+  const build = readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'), sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), pg = readFileSync(new URL('../proving-ground/sw.js', import.meta.url), 'utf8');
+  assert.match(build, /'movement-mastery','atlas-mural',/); assert.match(sw, /"\.\/src\/atlas-mural\.js\?v=\d+"/); assert.match(pg, /"\.\.\/src\/atlas-mural\.js\?v=\d+"/);
+  // Ink: a per-device toggle, shown in the overview once the mural is there
+  assert.match(HTML, /<button id="mapInk" type="button" aria-pressed="false"[^>]*hidden>Ink<\/button>/);
+  assert.match(lift(MAIN, 'updatePageBar'), /k\.hidden=!\(mapView\.overview&&atlasMural\)/);
+});
+
+test("page cells carry each page's landmark in the mural's names and its most common region, read-only", () => {
+  const s: any = bigSave(400); s.hometowns = { towns: [{ name: 'Wren Hollow', rx: 31, ry: 0 }] }; s.farQuests = { questingBeast: { status: 'open', rx: -30, ry: -30 } };
+  s.watcher = { sites: { lid: { rx: 2, ry: 31 } } }; s.explored['2,31'] = true; s.atlas['2,31'] = { terrain: 'ash', sites: [] };
+  s.explored['-30,-30'] = true; s.atlas['-30,-30'] = { terrain: 'ash', sites: [] };
+  s.explored['60,0'] = true; s.atlas['60,0'] = { terrain: 'ash', sites: [{ kind: 'watcherTomb', name: 'watcherTomb' }] };
+  s.worldBeasts = { tremorWorm: { slain: 1 } };
+  const before = JSON.stringify(s), lm = pageLandmarks(s, { home: '31,0', farName: (id: string) => (id === 'questingBeast' ? { name: 'the Thornglass Caldera', domain: true } : null) });
+  assert.deepEqual(lm.map((l) => l.kind), ['refuge', 'hometown', 'town', 'watcher', 'gate', 'watcher']);
+  const homes = knownBeastHomes(s); assert.ok(homes.includes('ink') && homes.includes('dunes') && !homes.includes('peaks'), homes.join());
+  // the region: deserts out west, sea to the east; a met beast's home (the dunes or the water) is the page with the most of it
+  const regionOf = (rx: number, ry: number) => (rx < -20 ? 'desert' : rx > 20 ? 'sea' : 'heartland');
+  const m = atlasPageModel(s, { home: '31,0', landmarks: lm, regionOf, beastHomes: ['dunes', 'water', 'peaks'] });
+  const cells = pageCells(m), at = (px: number, py: number) => cells.find((c) => c.px === px && c.py === py)!;
+  assert.equal(at(0, 0).landmark, 'refuge'); assert.equal(at(2, 0).landmark, 'hometown', 'home outranks the town on its page'); assert.equal(at(2, 0).landmarkName, 'Home');
+  assert.equal(at(0, 2).landmark, 'watcher'); assert.equal(at(4, 0).landmark, 'watcher', "a Watcher's shrine");
+  assert.equal(at(-2, -2).landmark, 'gate'); assert.equal(at(-2, -2).landmarkName, 'the Thornglass Caldera'); assert.equal(at(-2, -2).region, 'desert');
+  const dunes = cells.filter((c) => c.landmark === 'beast:dunes'), water = cells.filter((c) => c.landmark === 'beast:water');
+  assert.ok(dunes.length <= 1 && water.length <= 1, 'one page a home'); assert.equal(cells.filter((c) => c.landmark === 'beast:peaks').length, 0, 'no mountains, no peaks');
+  assert.ok(dunes.length + water.length >= 1);
+  for (const c of cells) if (c.landmark) assert.ok(c.landmark in MURAL.landmarkMotifs, `${c.landmark} has a mural emblem`);
+  for (const h of Object.keys(PAGE_LANDMARKS.beastRegions)) assert.ok(`beast:${h}` in MURAL.landmarkMotifs);
+  for (const k of PAGE_LANDMARKS.order.filter((k) => k !== 'beast')) assert.ok(k in MURAL.landmarkMotifs, k);
+  assert.equal(at(0, 0).region, 'heartland');
+  assert.equal(JSON.stringify(s), before, 'nothing written');
+  assert.match(lift(MAIN, 'atlasPageCells'), /return atlasPageCache\.cells\|\|=pageCells\(m\)/, 'built once per page model');
+  assert.match(lift(MAIN, 'atlasRegionOf'), /farRealmAt\(save\.seed,rx,ry,rec\.farVersion\)[\s\S]*sectionRegion\(save\.seed,rx,ry,rec\.landscapeVersion\)\.type/);
 });
