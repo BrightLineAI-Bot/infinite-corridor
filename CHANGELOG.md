@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Release 1539, Mage Master with Drift Field:
+  - **Following:** your black mages now hold their places around you and glide with you while walking and dodging. They pop in only from more than 6 tiles away.
+  - **Walls:** they hover over walls, and every shot in flight still lands.
+  - **Charge:** a dodge no longer breaks the Salvage Blade's charge, so you can dodge round a boss while charging and then release the great orbs.
+
 - Release 1538, Mire Walk: the longer dive.
   - **Free allowance:** the first 4 tiles and 4 s under the ground are free.
   - **Costs:** each tile past them costs stamina (30, 45, 60, 75, then 15 more a tile), and each second past them costs 20, standing still too, shown as it is paid.
