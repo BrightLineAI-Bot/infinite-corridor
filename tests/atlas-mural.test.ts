@@ -3,7 +3,7 @@
 // negative and absurd coordinates, and static under reduced motion.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawAtlasMural, muralMotifAt, MURAL, MURAL_MOTIFS } from '../src/atlas-mural.ts';
+import { drawAtlasMural, muralMotifAt, muralLandmark, MURAL, MURAL_MOTIFS } from '../src/atlas-mural.ts';
 
 const DRAW = new Set(['stroke', 'fill', 'fillRect', 'strokeRect']);
 const PATH = new Set(['moveTo', 'lineTo', 'arc', 'ellipse', 'quadraticCurveTo', 'bezierCurveTo', 'rect', 'closePath']);
@@ -104,4 +104,38 @@ test('the presence shows more of itself as more is read; nothing is written', ()
   const colours = new Set(ink.log.filter((l) => /^(strokeStyle|fillStyle)=/.test(l)).map((l) => l.split('=')[1]));
   assert.deepEqual([...colours].sort(), ['#000000', '#ffffff']);
   assert.ok(!ink.log.some((l) => /^globalAlpha=0\./.test(l)), 'no translucency in ink');
+});
+
+test('the tattoo: deterministic, bounded, black on white only, no outlines and no text', () => {
+  const cells = walk(120);
+  const a = draw(cells, { tattoo: true }), b = draw(cells.map((c) => ({ ...c })), { tattoo: true });
+  assert.equal(a.log.join('\n'), b.log.join('\n'));
+  const colours = new Set(a.log.filter((l) => /^(strokeStyle|fillStyle)=/.test(l)).map((l) => l.split('=')[1]));
+  assert.deepEqual([...colours].sort(), ['#000000', '#ffffff']);
+  assert.ok(!a.log.some((l) => /^globalAlpha=0\./.test(l)), 'no translucency');
+  assert.ok(!a.log.some((l) => /^(fillText|strokeText)/.test(l)), 'no text');
+  // no octagon is outlined: the tattoo never closes an eight-sided path (the colour mural does, for its panes)
+  const closedOctagons = (r) => { let run = 0, n = 0, pending = 0; for (const l of r.log) { if (l === 'beginPath()') pending = 0; else if (l.startsWith('moveTo(')) run = 0; else if (l.startsWith('lineTo(')) run++; else if (l === 'closePath()') { if (run === 7) pending++; run = 0; } else if (l === 'stroke()' || l === 'fill()') { n += pending; pending = 0; } else if (l === 'clip()') pending = 0; } return n; };   // drawn, not clip paths
+  assert.equal(closedOctagons(a), 0);
+  assert.ok(closedOctagons(draw(cells)) > 0);
+  // bounded: draw calls constant, path work per page bounded, over sizes
+  for (const r of [draw(disc(2), { tattoo: true }), a, draw(walk(400), { tattoo: true, cell: 10 }, 1000, 1000)]) { assert.ok(r.counts.draw <= 80, `draw calls ${r.counts.draw}`); assert.ok(r.counts.path / Math.max(1, r.n) <= 260); }
+  // and safe on the same broken and absurd input as the mural
+  draw([], { tattoo: true }); draw([{ px: 1e300, py: -1e300, explored: 1 }, { px: 'x' }], { tattoo: true, cx: 1e300, cy: -1e300 });
+  const still1 = draw(cells, { tattoo: true, still: true, t: 1, here: { px: 3, py: 0 } }), still2 = draw(cells, { tattoo: true, still: true, t: 50, here: { px: 3, py: 0 } });
+  assert.equal(still1.log.join('\n'), still2.log.join('\n'));
+});
+
+test('landmarks are few, symmetric, and thin out with distance; every read page is on a path', () => {
+  assert.equal(muralLandmark(0, 0), true); assert.equal(muralLandmark(5, 7, 'refuge'), true);
+  for (const [x, y] of [[2, 1], [3, 0], [4, 4], [9, 5], [17, 11]]) for (const [u, v] of [[-x, y], [x, -y], [y, x], [-y, -x]]) assert.equal(muralLandmark(u, v), muralLandmark(x, y));
+  const share = (r0, r1) => { let n = 0, m = 0; for (let x = -r1; x <= r1; x++) for (let y = -r1; y <= r1; y++) { const d = Math.hypot(x, y); if (d < r0 || d >= r1) continue; n++; m += muralLandmark(x, y); } return m / n; };
+  assert.ok(share(3, 8) < .3, `near ${share(3, 8)}`);
+  assert.ok(share(40, 70) < .03, `far ${share(40, 70)}`);
+  assert.ok(share(40, 70) < share(3, 8));
+  // the paths: one stroke-class pass per flow class at most, and a disc of n pages draws n - 1 joins
+  // (at a size below the emblems' level of detail, the curves drawn are the joins, less those straight into the Refuge, and the sigil's few)
+  const r = draw(disc(3), { tattoo: true, cell: 10 }), d3 = disc(3).length;
+  const joins = r.log.filter((l) => l.startsWith('quadraticCurveTo(')).length;
+  assert.ok(joins >= d3 - 1 - 4 && joins <= d3 + 12, `joins ${joins} for ${d3} pages`);
 });

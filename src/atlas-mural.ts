@@ -1,67 +1,75 @@
 // The Atlas mural (Tim, 2026-12-30: "some type of beautiful mural that captures the themes of the infinite corridor... it
-// can just grow and grow as you explore"; octagons; "no inscription, just beauty"). The Atlas page overview (each page about
+// can just grow and grow as you explore"; octagons; "no inscription, just beauty"; then: "too busy... the symbols are too
+// concrete... more subtle themes woven together in larger overarching patterns"). The Atlas page overview (each page about
 // 15×15 sections) draws every explored page as an octagon, and this module turns them into one growing ornamental image.
 //
-// THE READING (Tim, 2026-12-30): we are explorers of the further reaches; the holy and the terrible are one thing seen from two
-// sides; what is venerated may be vast and strange; something is coterminous with all of it. So the mural has two orders, and
-// the second is not hidden by the first: it is the first, seen whole.
-//  - THE SURFACE, close up: a rose window. Cathedral octagons in a heavy double frame; the game's own emblems turned outward
-//    from the Refuge (doors and the corridor on the four roads, the Surveyor's chain, the bells, the moon, lanterns on the
-//    diagonals, the Uncut Key, torn pages, the Tome, hourglass, compass, moth...); a ring in each page that closes as it is read;
-//    corridors joining neighbouring pages; gold knots where four meet.
-//  - THE PRESENCE, whole: great circles in page space (MURAL.spheres), drawn only inside the read ground, as knocked-out
-//    bands that pass under the emblems and over the lattice. Within one page an arc is just a curve of ornament. Across the explored ground they resolve into immense interlocking circles, each with
-//    an aperture at its centre: one body, coterminous with the map, watching. The Refuge's halo is its innermost ring; the
-//    concentric rings round it go on for ever. Exploring is uncovering it. Where its order shows through the surface (the
-//    diamonds between octagons, the corridors, the frame's edge) it is fine linework in another tone: apertures, tendrils under
-//    the corridors, roots reaching out into ground not yet read; the more pages are read the more of it shows (MURAL.deep).
-//  - THE STITCHING: the Dreamlands run through the whole Corridor, between forms of thought and of matter. In the mural they
-//    are the interstices: in every diamond between read pages a fine, pale four-point stitch, and a thread down the seam
-//    between any two read neighbours, so the solid octagons are sewn into one cloth (MURAL.stitch).
-//  - THE EXPLORER (opts.here, optional { px, py }): no figure, only a node in the pattern where fine threads converge on the
-//    page the Wayfarer stands in. The explorer is part of the image, not outside it.
-//  - DRIFT: the farther a page lies from the Refuge, the less its emblem is a human object (MURAL.drift: bells and lanterns near
-//    home, stars and shells in the Far Sleep, bare rule and crystal past the far realms), as the Corridor forgets it was ever
-//    human (narrative bible section 1: shown, never stated). Nothing is written anywhere in the mural.
-//  - THE CENTRE (page 0,0, the Refuge): the Watcher's sigil (watcher.ts: a shut lid, an open eye, a stroke through both that
-//    runs past the edge, the tools beneath) inside a Wayglass ring that is a halo from outside (rays out) and a maw from inside
-//    (teeth in); the pupil is the Refuge's ember, and inside it nested octagons go down. The stroke runs on along the
-//    north-east to south-west diagonal through every explored page on it, and a little past the last.
-//
-// The surface is a mandala: a page's emblem comes from its distance and its place up to the grid's eight symmetries (the same
-// rose is revealed whichever way you walk); its region or feature kind (sea, deep, a Reading) overrides that where it applies.
+// WHAT IT SAYS (never in words). We are explorers of the further reaches of experience, and experience is everything: a fight,
+// a craft, a long walk, the way you do a small thing every day. Going far still means going deep, and every traveller finds
+// their own way there. The holy and the vast are one thing seen at two distances. So:
+//  - THE PATHS (one structure for both versions). Every read page sends a thread through one neighbour toward the Refuge, the
+//    way it was most likely reached: a breadth-first reading of the explored ground from the Refuge, the neighbour chosen,
+//    where two would do, by a step of Wolfram's Rule 30 over hashed cells (organic, but lawful). The threads join as they come
+//    in and thicken with every page that feeds them (MURAL.flow), so the explored world becomes one branching, converging
+//    figure, like veins or a river's delta: many paths, one end. Each new page adds a twig, and the trunk it joins grows.
+//  - THE SURFACE (colour). A rose window, lightly drawn: faint panes, a thin double frame round the read ground, and full
+//    emblems only on landmark pages (muralLandmark: the Refuge; the four roads and the diagonals near home and then at
+//    milestone distances 3, 4, 6, 8, 12, 16, 24...; a few pages on those milestone rings; Refuge pages). The emblems face away
+//    from the Refuge, so the window always shows which way home lies. Every other page is only its thread and a quiet node:
+//    a twig's open tip, a junction's dot, a reading ring part drawn where the page is part read. Far out, the landmarks thin
+//    and the mural is threads, nodes and the great circles: sparse at any distance.
+//  - THE PRESENCE. Great circles in page space (MURAL.spheres: rings round the Refuge for ever, and one sphere in every block
+//    of pages, each centred on a diamond where an aperture opens), drawn only within the read ground: knocked-out bands in
+//    colour, fine continuous lines in the tattoo. In one page an arc is ornament; across many they are one vast body,
+//    coterminous with the map, under the window and through it.
+//  - THE DRIFT. Landmark emblems farther from the Refuge are less human things (MURAL.drift: bells and lanterns near home,
+//    stars and shells from the Far Sleep, bare rule and crystal past the far realms): the Corridor forgetting it was human.
+//  - THE CENTRE (page 0,0, the Refuge): the Watcher's sigil (watcher.ts: the shut lid, the open eye, the stroke through both that
+//    runs past the edge, the tools beneath) in a Wayglass ring that is a halo from outside and a maw from inside. Every path
+//    ends in it. The stroke runs on along the north-east to south-west diagonal through every read page on it.
+//  - THE TATTOO (opts.tattoo: black on white, a separate, simpler design). No outlines: the paths are the seams, weighted by
+//    their flow; every octagon is only implied, by short ticks on its other sides (which sides, by the same Rule 30 cells);
+//    the great circles are fine lines; landmark emblems are small and thin, beads on the seams; the sigil is pared down.
+//  - Nothing is written anywhere in the mural.
 //
 // drawAtlasMural(ctx, x, y, w, h, cells, opts): `cells` [{ px, py, explored 0..1, kind? }]; opts { cell (px per page), cx, cy
-// (page at the rect's centre), t (seconds), still (reduced motion), quality ("low" | "balanced" | "full"), ink (black on
-// white: the tattoo), background (default true: fill the rect), here (optional { px, py }: the explorer's page), layer ("all" default | "static" | "motion") }. Returns the
-// pages drawn. The caller caches layer "static" into an offscreen canvas when the cells change and draws layer "motion" (the
-// ember's breath, the Wayglass glow and the explorer's node: a handful of fills and strokes, no allocation) over it each frame; under `still` the motion
-// layer is fixed (t ignored). Draw calls are batched by style, so their number stays constant however many pages there are;
-// path work is bounded per page. Deterministic: no Math.random, no clock. Pure drawing; no DOM.
+// (page at the rect's centre), t (seconds), still (reduced motion), quality ("low" | "balanced" | "full"), ink (the colour
+// design in black on white), tattoo (the tattoo design), background (default true: fill the rect), here (optional { px, py }:
+// the explorer's page), layer ("all" default | "static" | "motion") }. Returns the pages drawn. The caller caches layer
+// "static" into an offscreen canvas when the cells change and draws layer "motion" (the ember's breath, the Wayglass glow and
+// the explorer's node: a handful of fills and strokes, no allocation) over it each frame; under `still` the motion layer is
+// fixed (t ignored). Draw calls are batched by style, so their number stays constant however many pages there are; path work
+// is bounded per page. Deterministic: no Math.random, no clock in the static layer. Pure drawing; no DOM.
 
 export const MURAL = Object.freeze({
   // geometry, as fractions of the page cell or of the octagon's apothem
   gap: .035,          // the octagon's inset from its cell (the leading between panes), of the cell
-  ring: .8,           // the reading ring's radius, of the apothem
-  veil: .52,
-  centre: .58,        // the centrepiece's unit, of the apothem          // the emblem's disc, which the presence passes under, of the apothem
-  motif: .56,         // the emblem's unit radius, of the apothem
-  passage: .16,       // half the width of a corridor between pages, of the apothem
-  frame: .12,         // the double frame's inner line inset, of the apothem
+  ring: .8,           // a landmark's reading ring, of the apothem
+  veil: .86,          // a landmark's disc, which the paths and the presence pass under, of the apothem
+  centre: .58,        // the centrepiece's unit, of the apothem
+  motif: .5,          // a landmark emblem's unit radius, of the apothem (the tattoo's: `tattooMotif`)
+  tattooMotif: .36,
+  frame: .1,          // the double frame's inner line inset, of the apothem
   // line widths, of the cell (clamped to px)
-  lw: { motif: .026, thin: .011, frame: .042, ring: .016, deep: .011, sphere: .016, inkSphere: .012, stitch: .008, min: .6, max: 6 },
-  stitch: { alpha: .5, star: .78 },   // the Dreamlands' stitching in the interstices: its glow, and the four-point star's reach
+  lw: { motif: .02, thin: .009, frame: .028, ring: .012, deep: .01, sphere: .016, inkSphere: .009, path: .014, tattooPath: .02, tick: .011, min: .6, max: 9 },
+  // the paths' weight: a path's flow is the pages that feed it; its class is floor(log2(flow) / `per`), up to `classes` - 1,
+  // and its width the path width × (1 + `grow` × class)
+  flow: { per: 1.4, classes: 6, grow: .7 },
+  // the tattoo's ticks: the share of an octagon's non-seam sides that carry one, and their length range, of the side
+  ticks: { share: .5, min: .24, max: .44 },
+  // landmarks: the roads and diagonals within `near` pages are all landmarks; past it, and on the rings, only at milestone
+  // distances (3·2^k and 2^k pages); on a milestone ring a page is one with chance min(`ringShare`, `ringFar` / distance)
+  landmarks: { near: 2, ringShare: .08, ringFar: .8 },
   here: { threads: 8, reach: .46, ring: .2 }, // the explorer's node: threads converging on the page they stand in
   // level of detail by cell size in px
-  lod: { motif: 12, lowMotif: 24, deep: 14, seed: 4, iris: 40 },
-  alphas: [.38, .62, .85, 1],          // partly explored pages, by band; ink draws them thinner instead
+  lod: { motif: 12, lowMotif: 24, deep: 14, seed: 4, iris: 40, node: 8, tick: 14 },
+  alphas: [.38, .62, .85, 1],          // partly explored landmarks, by band; ink draws them thinner instead
   inkWidths: [.55, .7, .85, 1],
-  // the deep order: how much shows through, by the count of explored pages (none at `none`, all at `full`)
-  deep: { none: 3, full: 140, rootReach: .62, aperture: .5 },
+  // the deep order (roots reaching out of the frame): how much shows, by the count of explored pages (none at `none`, all at `full`)
+  deep: { none: 3, full: 140, rootReach: .5 },
   // the presence: concentric rings round the Refuge every `ringStep` pages (from `ringFirst`), and one sphere in each block of
-  // `block`×`block` pages, its centre (always a diamond) and radius (`rMin`..`rMax` pages) from the block's hash; each is a
-  // knocked-out band `band` cells wide, at most `maxRings` rings and `maxSpheres` spheres a draw
-  spheres: { ringFirst: 1.5, ringStep: 3, block: 10, rMin: 2.5, rMax: 8, band: .07, eye: 1.15, maxRings: 400, maxSpheres: 900 },
+  // `block`×`block` pages, its centre (always a diamond) and radius (`rMin`..`rMax` pages) from the block's hash; a band
+  // `band` cells wide in colour; at most `maxRings` rings and `maxSpheres` spheres a draw
+  spheres: { ringFirst: 1.5, ringStep: 3, block: 10, rMin: 2.5, rMax: 8, band: .06, eye: 1.15, maxRings: 400, maxSpheres: 900 },
   // the drift outward, in pages from the Refuge (a page is about 15 sections): dream emblems mix in from `dream` (the Far
   // Sleep, 36 sections) and own `dreamFull`; the inhuman mix in from `far` (the far realms, 1000 sections) and own `farFull`
   drift: { dream: 2.4, dreamFull: 6, far: 67, farFull: 130 },
@@ -70,7 +78,7 @@ export const MURAL = Object.freeze({
     dream: ["star", "shell", "moon", "eye", "key", "moth", "halo", "lid", "enso", "star", "shell", "pentagon"],
     far: ["rule", "trio", "pentagon", "halo", "lid", "star", "rule", "trio"],
   }),
-  // a Reading's own emblems (lore.ts READINGS keys), used on about half its pages; sea, deep and refuge always take theirs
+  // a Reading's own emblems (lore.ts READINGS keys), used on about half its landmarks; sea, deep and refuge always take theirs
   regions: Object.freeze({
     longCampaign: ["bell", "lantern", "door"], riverThatRemembers: ["wave", "moon", "lantern"], transparentEye: ["eye", "seed", "star"],
     yellowCity: ["stair", "key", "door"], pathAlone: ["enso", "moon", "seed"], threeBrothers: ["lantern", "key", "book"],
@@ -80,7 +88,7 @@ export const MURAL = Object.freeze({
   kinds: Object.freeze({ sea: "wave", deep: "roots", refuge: "lantern" }),
   regionShare: .5,
   palette: Object.freeze({
-    ground: "#0b1016", pane: "#111a23", line: "#dccaa0", gold: "#dba744", glass: "#7fc6c4", deep: "#a0708e", sphere: "#b0798f",
+    ground: "#0b1016", pane: "#10181f", line: "#dccaa0", path: "#cdbb92", gold: "#dba744", glass: "#7fc6c4", deep: "#a0708e", sphere: "#a8768c",
     stitch: "#cbc2f2", sea: "#8fb6cb", earth: "#b98f61", dream: "#bdb2dd", far: "#b4c1cf",
   }),
   ink: Object.freeze({ ground: "#ffffff", line: "#000000" }),
@@ -231,12 +239,56 @@ function toneOf(px, py, kind) {      // 0 line, 1 sea, 2 earth, 3 dream, 4 far
 let SX = 0, SY = 0, SR = 0;
 function blockSphere(bx, by) { const S = MURAL.spheres, h = mix(bx, by, 91), h2 = mix(by, bx, 92); SX = Math.floor((bx + .15 + .7 * unit(h)) * S.block) + .5; SY = Math.floor((by + .15 + .7 * unit(h2)) * S.block) + .5; SR = S.rMin + (S.rMax - S.rMin) * unit((h ^ h2) >>> 0); }
 
+// ---- landmarks and paths ----
+function milestone(n) { if (n < 3) return false; while (n % 2 === 0) n /= 2; return n === 1 || n === 3; }   // 3, 4, 6, 8, 12, 16, 24...
+// Does this page carry a full emblem? The Refuge; Refuge pages; the roads and diagonals near home and then at milestone
+// distances; a few pages on the milestone rings, fewer the farther out. Symmetric, like the emblems themselves.
+export function muralLandmark(px, py, kind) {
+  px = sane(px) || 0; py = sane(py) || 0;
+  if (!px && !py) return true;
+  if (kind === "refuge") return true;
+  const a = Math.abs(px), b = Math.abs(py), L = MURAL.landmarks, d = Math.hypot(px, py);
+  if (a > 1e12 || b > 1e12) return false;
+  if (a === 0 || b === 0 || a === b) return Math.max(a, b) <= L.near || milestone(Math.max(a, b));
+  if (!milestone(Math.round(d))) return false;
+  return unit(mix(Math.min(a, b), Math.max(a, b), 61)) < Math.min(L.ringShare, L.ringFar / d);
+}
+// One step of Wolfram's Rule 30 over hashed cells: left XOR (centre OR right), along the row and down the column, as two bits.
+function rule30(px, py) {
+  const l = mix(px - 1, py, 5) & 1, c = mix(px, py, 5) & 1, r = mix(px + 1, py, 5) & 1, u = mix(px, py - 1, 6) & 1, c2 = mix(px, py, 6) & 1, dn = mix(px, py + 1, 6) & 1;
+  return (l ^ (c | r)) | ((u ^ (c2 | dn)) << 1);
+}
+const CAND = [null, null, null, null];
+// The paths: a breadth-first reading of the read ground from the Refuge (and, for ground not joined to it, from each piece's
+// page nearest the Refuge); each page's parent is a neighbour one step nearer, chosen by Rule 30 where several are; each
+// page's flow is itself and every page that feeds through it.
+function buildPaths(all) {
+  for (const r of all) { r.dist = -1; r.parent = null; r.kids = 0; r.flow = 0; }
+  const order = [];
+  const reach = (root) => { root.dist = 0; order.push(root); for (let i = order.length - 1; i < order.length; i++) { const c = order[i]; for (let j = 0; j < 8; j += 2) { const n = KEYS.get(key(c.px + DX[j], c.py + DY[j])); if (n && n.dist < 0) { n.dist = c.dist + 1; order.push(n); } } } };
+  const origin = KEYS.get("0,0"); if (origin) reach(origin);
+  if (order.length < all.length) {
+    const rest = all.filter((r) => r.dist < 0).sort((p, q) => (Math.hypot(p.px, p.py) - Math.hypot(q.px, q.py)) || (p.px - q.px) || (p.py - q.py));
+    for (const r of rest) if (r.dist < 0) reach(r);
+  }
+  for (const c of order) {
+    if (c.dist === 0) continue; let n = 0;
+    for (let j = 0; j < 8; j += 2) { const o = KEYS.get(key(c.px + DX[j], c.py + DY[j])); if (o && o.dist === c.dist - 1) CAND[n++] = o; }
+    c.parent = CAND[n === 1 ? 0 : rule30(c.px, c.py) % n]; c.parent.kids++;
+  }
+  for (let i = order.length - 1; i >= 0; i--) { const c = order[i]; c.flow += 1; if (c.parent) c.parent.flow += c.flow; }
+  CAND.fill(null);
+}
+const flowClass = (f) => Math.min(MURAL.flow.classes - 1, Math.floor(Math.log2(Math.max(1, f)) / MURAL.flow.per));
+const linked = (a, b) => !!b && (a.parent === b || b.parent === a);
+
 // ---- the drawing ----
 let KEYS = null;
 const key = (px, py) => px + "," + py;
 const isOn = (px, py) => KEYS.has(key(px, py));
 function octPath(cx, cy, apo) { const r = apo / C225; CX.moveTo(cx + VC[0] * r, cy + VS[0] * r); for (let k = 1; k < 8; k++) CX.lineTo(cx + VC[k] * r, cy + VS[k] * r); CX.closePath(); }
 function side(cx, cy, apo, j) { const r = apo / C225; CX.moveTo(cx + VC[j] * r, cy + VS[j] * r); CX.lineTo(cx + VC[j + 1] * r, cy + VS[j + 1] * r); }
+function sideTick(cx, cy, apo, j, f) { const r = apo / C225, ax = cx + VC[j] * r, ay = cy + VS[j] * r, bx = cx + VC[j + 1] * r, by = cy + VS[j + 1] * r, t0 = .5 - f / 2, t1 = .5 + f / 2; CX.moveTo(ax + (bx - ax) * t0, ay + (by - ay) * t0); CX.lineTo(ax + (bx - ax) * t1, ay + (by - ay) * t1); }
 function outerSide(px, py, j) { if (!(j & 1)) return !isOn(px + DX[j], py + DY[j]); return !isOn(px + DX[j], py) && !isOn(px, py + DY[j]) && !isOn(px + DX[j], py + DY[j]); }
 const clampW = (v) => Math.max(MURAL.lw.min, Math.min(MURAL.lw.max, v));
 const band = (e) => e >= 1 ? 3 : e >= .67 ? 2 : e >= .34 ? 1 : 0;
@@ -245,7 +297,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
   if (!ctx || !(w > 0) || !(h > 0)) return 0;
   opts = opts || {};
   const s = Number(opts.cell) > 0 ? Number(opts.cell) : 32, ccx = Number(opts.cx) || 0, ccy = Number(opts.cy) || 0;
-  const ink = !!opts.ink, still = !!opts.still, q = opts.quality === "low" ? 0 : opts.quality === "full" ? 2 : 1;
+  const tattoo = !!opts.tattoo, ink = tattoo || !!opts.ink, still = !!opts.still, q = opts.quality === "low" ? 0 : opts.quality === "full" ? 2 : 1;
   const layer = opts.layer === "static" || opts.layer === "motion" ? opts.layer : "all";
   const P = MURAL.palette, LINE = ink ? MURAL.ink.line : P.line, GROUND = ink ? MURAL.ink.ground : P.ground;
   // page (px, py) is drawn at (x + w/2 + (px - cx)·s, y + h/2 + (py - cy)·s); offsets kept relative so huge pages stay exact
@@ -262,196 +314,173 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
   function drawStatic() {
     if (opts.background !== false) { ctx.fillStyle = GROUND; ctx.fillRect(x, y, w, h); }
     KEYS = new Map();
-    const mx = hw / s + 1.5, my = hh / s + 1.5, vis = [];
+    const mx = hw / s + 2.5, my = hh / s + 2.5, vis = [], all = [];
     for (const c of list) {
       if (!c) continue; const px = sane(c.px), py = sane(c.py), e = Math.max(0, Math.min(1, Number(c.explored) || 0));
       if (!Number.isFinite(px) || !Number.isFinite(py) || !(e > 0)) continue;
       const k = key(px, py); if (KEYS.has(k)) continue;
       const rx = px - ccx, ry = py - ccy;
-      const rec = { px, py, e, kind: typeof c.kind === "string" ? c.kind : "", sx: x + hw + rx * s, sy: y + hh + ry * s, motif: "", tone: -1 };
-      KEYS.set(k, rec); if (Math.abs(rx) <= mx && Math.abs(ry) <= my) vis.push(rec);
+      const rec = { px, py, e, kind: typeof c.kind === "string" ? c.kind : "", sx: x + hw + rx * s, sy: y + hh + ry * s, motif: "", tone: -1, mark: false, dist: -1, parent: null, kids: 0, flow: 0 };
+      KEYS.set(k, rec); all.push(rec); if (Math.abs(rx) <= mx && Math.abs(ry) <= my) vis.push(rec);
     }
-    const total = KEYS.size, reveal = ramp(total, MURAL.deep.none, MURAL.deep.full);
+    const reveal = ramp(all.length, MURAL.deep.none, MURAL.deep.full);
     const lwThin = clampW(s * MURAL.lw.thin), lwFrame = clampW(s * MURAL.lw.frame), lwMotif = clampW(s * MURAL.lw.motif), lwRing = clampW(s * MURAL.lw.ring), lwDeep = clampW(s * MURAL.lw.deep);
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     if (!ink) { ctx.fillStyle = P.pane; ctx.beginPath(); for (const c of vis) octPath(c.sx, c.sy, apo); ctx.fill(); }
     if (s < MURAL.lod.seed) { ctx.fillStyle = LINE; ctx.beginPath(); for (const c of vis) { ctx.moveTo(c.sx + s * .3, c.sy); ctx.arc(c.sx, c.sy, s * .3, 0, TAU); } ctx.fill(); return vis.length; }
-    for (const c of vis) { c.motif = muralMotifAt(c.px, c.py, c.kind); c.tone = toneOf(c.px, c.py, c.kind); }
+    buildPaths(all);
+    for (const c of vis) { c.mark = muralLandmark(c.px, c.py, c.kind); if (c.mark) { c.motif = muralMotifAt(c.px, c.py, c.kind); c.tone = toneOf(c.px, c.py, c.kind); } }
+    const centre = KEYS.get("0,0"), centreOn = !!centre && vis.includes(centre);
 
-    // seeds: ground not yet read, faint, where it touches the read (and any page listed with nothing read)
-    const seeds = [], seen = new Set();
-    const addSeed = (px, py) => { const k = key(px, py); if (KEYS.has(k) || seen.has(k)) return; if (Math.abs(px - ccx) > mx || Math.abs(py - ccy) > my) return; seen.add(k); seeds.push(px, py); };
-    for (const c of list) if (c && !(Number(c.explored) > 0)) { const px = sane(c.px), py = sane(c.py); if (Number.isFinite(px) && Number.isFinite(py)) addSeed(px, py); }
-    for (const c of vis) for (let j = 0; j < 8; j++) addSeed(c.px + DX[j], c.py + DY[j]);
-    const seedX = (i) => x + hw + (seeds[i] - ccx) * s, seedY = (i) => y + hh + (seeds[i + 1] - ccy) * s;
-    if (!ink) { ctx.globalAlpha = .24; ctx.strokeStyle = LINE; ctx.lineWidth = lwThin; ctx.beginPath(); for (let i = 0; i < seeds.length; i += 2) octPath(seedX(i), seedY(i), apo * .94); ctx.stroke(); }
-    ctx.globalAlpha = ink ? 1 : .5; ctx.fillStyle = LINE; ctx.beginPath();
-    for (let i = 0; i < seeds.length; i += 2) { const sx = seedX(i), sy = seedY(i), r = Math.max(.7, s * .022);
-      ctx.moveTo(sx + r * 1.6, sy); ctx.arc(sx, sy, r * 1.6, 0, TAU);
+    if (!tattoo) {
+      // faint leading, and the seeds of ground not yet read
+      ctx.strokeStyle = LINE; ctx.lineWidth = lwThin; ctx.globalAlpha = ink ? 1 : .16; ctx.beginPath(); for (const c of vis) octPath(c.sx, c.sy, apo); ctx.stroke();
+      const seeds = [], seen = new Set();
+      const addSeed = (px, py) => { const k = key(px, py); if (KEYS.has(k) || seen.has(k)) return; if (Math.abs(px - ccx) > mx || Math.abs(py - ccy) > my) return; seen.add(k); seeds.push(px, py); };
+      for (const c of list) if (c && !(Number(c.explored) > 0)) { const px = sane(c.px), py = sane(c.py); if (Number.isFinite(px) && Number.isFinite(py)) addSeed(px, py); }
+      for (const c of vis) for (let j = 0; j < 8; j += 2) addSeed(c.px + DX[j], c.py + DY[j]);
+      ctx.globalAlpha = ink ? 1 : .35; ctx.fillStyle = LINE; ctx.beginPath();
+      for (let i = 0; i < seeds.length; i += 2) { const sx = x + hw + (seeds[i] - ccx) * s, sy = y + hh + (seeds[i + 1] - ccy) * s, r = Math.max(.7, s * .022); ctx.moveTo(sx + r, sy); ctx.arc(sx, sy, r, 0, TAU); }
+      ctx.fill(); ctx.globalAlpha = 1;
     }
-    ctx.fill(); ctx.globalAlpha = 1;
-
-    // every pane's thin leading
-    ctx.strokeStyle = LINE; ctx.lineWidth = lwThin; ctx.globalAlpha = ink ? 1 : .55; ctx.beginPath(); for (const c of vis) octPath(c.sx, c.sy, apo); ctx.stroke(); ctx.globalAlpha = 1;
-    const ringR = apo * MURAL.ring, pw = apo * MURAL.passage, wallIn = Math.sqrt(Math.max(0, ringR * ringR - pw * pw)), gapW = s - 2 * apo;
-    // corridors between neighbouring pages: the leading is opened, two walls run ring to ring
-    ctx.fillStyle = ink ? GROUND : P.pane; ctx.beginPath();
-    for (const c of vis) { if (isOn(c.px + 1, c.py)) ctx.rect(c.sx + apo - s * .06, c.sy - pw, s * .12 + gapW, pw * 2); if (isOn(c.px, c.py + 1)) ctx.rect(c.sx - pw, c.sy + apo - s * .06, pw * 2, s * .12 + gapW); }
-    ctx.fill();
-    ctx.strokeStyle = LINE; ctx.lineWidth = lwThin * 1.3; ctx.beginPath();
-    for (const c of vis) {
-      if (isOn(c.px + 1, c.py)) { ctx.moveTo(c.sx + wallIn, c.sy - pw); ctx.lineTo(c.sx + s - wallIn, c.sy - pw); ctx.moveTo(c.sx + wallIn, c.sy + pw); ctx.lineTo(c.sx + s - wallIn, c.sy + pw); }
-      if (isOn(c.px, c.py + 1)) { ctx.moveTo(c.sx - pw, c.sy + wallIn); ctx.lineTo(c.sx - pw, c.sy + s - wallIn); ctx.moveTo(c.sx + pw, c.sy + wallIn); ctx.lineTo(c.sx + pw, c.sy + s - wallIn); }
-    }
-    ctx.stroke();
-
-    // the deep order showing through: tendrils under the corridors, apertures in the diamonds, roots out of the frame
-    if (s >= MURAL.lod.deep && q > 0 && reveal > 0) {
-      ctx.strokeStyle = ink ? LINE : P.deep; ctx.lineWidth = lwDeep; ctx.globalAlpha = ink ? 1 : .85; ctx.beginPath();
-      for (const c of vis) for (let j = 0; j < 4; j += 2) {
-        const nx = c.px + DX[j], ny = c.py + DY[j]; if (!isOn(nx, ny) || unit(mix(c.px * 2 + j, c.py, 31)) >= reveal) continue;
-        if ((j === 0 && c.py === 0) || (j === 2 && c.px === 0)) continue;   // the roads keep their gold thread
-        const ax = DX[j], ay = DY[j], bx = -ay, by = ax, a0 = c.sx + ax * wallIn, b0 = c.sy + ay * wallIn, len = s - 2 * wallIn, amp = pw * .62, f = (mix(c.px, c.py, 33 + j) & 1) ? 1 : -1;
-        ctx.moveTo(a0, b0);
-        for (let i = 1; i <= 3; i++) { const t0 = (i - .5) / 3, t1 = i / 3, sg = (i & 1 ? 1 : -1) * f; ctx.quadraticCurveTo(a0 + ax * len * t0 + bx * amp * sg, b0 + ay * len * t0 + by * amp * sg, a0 + ax * len * t1, b0 + ay * len * t1); }
-      }
-      // the diamond south-east of each page, where all four round it are read
-      const hs = gapW / 2 + apo * Math.tan(Math.PI / 8);
-      for (const c of vis) {
-        if (!(isOn(c.px + 1, c.py) && isOn(c.px, c.py + 1) && isOn(c.px + 1, c.py + 1))) continue;
-        const hq = mix(c.px, c.py, 41); if (unit(hq) >= reveal * MURAL.deep.aperture) continue;
-        const dx = c.sx + s / 2, dy = c.sy + s / 2, rx = hs * .62, ry = hs * .22;
-        if (hq & 1) { ctx.moveTo(dx - rx, dy); ctx.quadraticCurveTo(dx, dy - ry * 2, dx + rx, dy); ctx.quadraticCurveTo(dx, dy + ry * 2, dx - rx, dy); ctx.moveTo(dx, dy - ry * 1.2); ctx.lineTo(dx, dy + ry * 1.2); }
-        else { ctx.moveTo(dx, dy - rx); ctx.quadraticCurveTo(dx - ry * 2, dy, dx, dy + rx); ctx.quadraticCurveTo(dx + ry * 2, dy, dx, dy - rx); ctx.moveTo(dx - ry * 1.2, dy); ctx.lineTo(dx + ry * 1.2, dy); }
-      }
-      for (const c of vis) for (let j = 1; j < 8; j += 2) {
-        if (!outerSide(c.px, c.py, j) || unit(mix(c.px + j * 7, c.py, 53)) >= reveal * MURAL.deep.rootReach) continue;
-        const ux = DX[j] * R2, uy = DY[j] * R2, bx = -uy, by = ux, x0 = c.sx + ux * apo, y0 = c.sy + uy * apo, len = s * (.2 + .18 * unit(mix(c.px, c.py, 54 + j))), f = (mix(c.px, c.py, 55 + j) & 1) ? 1 : -1;
-        ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + ux * len * .5 + bx * len * .3 * f, y0 + uy * len * .5 + by * len * .3 * f, x0 + ux * len, y0 + uy * len);
-        ctx.moveTo(x0 + ux * len * .45 + bx * len * .12 * f, y0 + uy * len * .45 + by * len * .12 * f); ctx.quadraticCurveTo(x0 + ux * len * .6 - bx * len * .25 * f, y0 + uy * len * .6 - by * len * .25 * f, x0 + ux * len * .72 - bx * len * .32 * f, y0 + uy * len * .72 - by * len * .32 * f);
-      }
-      ctx.stroke(); ctx.globalAlpha = 1;
-    }
-
-    // the Dreamlands' stitching: a pale star in each diamond with two or more read pages round it, a thread down each seam
-    if (s >= MURAL.lod.deep && q > 0) {
-      const tan = Math.tan(Math.PI / 8), hs = gapW / 2 + apo * tan, tip = s / 2 - hs, st = hs * MURAL.stitch.star;
-      ctx.strokeStyle = ink ? LINE : P.stitch; ctx.lineWidth = clampW(s * MURAL.lw.stitch); ctx.globalAlpha = ink ? 1 : MURAL.stitch.alpha; ctx.beginPath();
-      for (const c of vis) {
-        for (let corner = 0; corner < 4; corner++) {          // the diamond at this corner, drawn by its first read page in reading order
-          const nwx = c.px - (corner & 1 ? 0 : 1), nwy = c.py - (corner & 2 ? 0 : 1); let n = 0, first = null;
-          for (let k = 0; k < 4; k++) { const o = KEYS.get(key(nwx + (k & 1), nwy + (k >> 1))); if (o) { n++; if (!first) first = o; } }
-          if (first !== c || n < 2) continue;
-          const dx = c.sx + (nwx + .5 - c.px) * s, dy = c.sy + (nwy + .5 - c.py) * s;
-          ctx.moveTo(dx, dy - st); ctx.quadraticCurveTo(dx, dy, dx + st, dy); ctx.quadraticCurveTo(dx, dy, dx, dy + st); ctx.quadraticCurveTo(dx, dy, dx - st, dy); ctx.quadraticCurveTo(dx, dy, dx, dy - st);
+    presence(lwThin);
+    if (!tattoo) {
+      // the roots of the deep order reach out of the frame into ground not yet read
+      if (s >= MURAL.lod.deep && q > 0 && reveal > 0) {
+        ctx.strokeStyle = ink ? LINE : P.deep; ctx.lineWidth = lwDeep; ctx.globalAlpha = ink ? 1 : .8; ctx.beginPath();
+        for (const c of vis) for (let j = 1; j < 8; j += 2) {
+          if (!outerSide(c.px, c.py, j) || unit(mix(c.px + j * 7, c.py, 53)) >= reveal * MURAL.deep.rootReach) continue;
+          const ux = DX[j] * R2, uy = DY[j] * R2, bx = -uy, by = ux, x0 = c.sx + ux * apo, y0 = c.sy + uy * apo, len = s * (.2 + .18 * unit(mix(c.px, c.py, 54 + j))), f = (mix(c.px, c.py, 55 + j) & 1) ? 1 : -1;
+          ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + ux * len * .5 + bx * len * .3 * f, y0 + uy * len * .5 + by * len * .3 * f, x0 + ux * len, y0 + uy * len);
+          ctx.moveTo(x0 + ux * len * .45 + bx * len * .12 * f, y0 + uy * len * .45 + by * len * .12 * f); ctx.quadraticCurveTo(x0 + ux * len * .6 - bx * len * .25 * f, y0 + uy * len * .6 - by * len * .25 * f, x0 + ux * len * .72 - bx * len * .32 * f, y0 + uy * len * .72 - by * len * .32 * f);
         }
-        if (isOn(c.px + 1, c.py)) { const sx = c.sx + s / 2; ctx.moveTo(sx, c.sy - tip); ctx.lineTo(sx, c.sy - pw); ctx.moveTo(sx, c.sy + pw); ctx.lineTo(sx, c.sy + tip); }
-        if (isOn(c.px, c.py + 1)) { const sy = c.sy + s / 2; ctx.moveTo(c.sx - tip, sy); ctx.lineTo(c.sx - pw, sy); ctx.moveTo(c.sx + pw, sy); ctx.lineTo(c.sx + tip, sy); }
+        ctx.stroke(); ctx.globalAlpha = 1;
       }
-      ctx.stroke(); ctx.globalAlpha = 1;
+      // the stitching: a pale point where four read pages meet
+      if (s >= MURAL.lod.deep && q > 0) {
+        ctx.fillStyle = ink ? LINE : P.stitch; ctx.globalAlpha = ink ? 1 : .55; ctx.beginPath(); let any = false;
+        for (const c of vis) if (isOn(c.px + 1, c.py) && isOn(c.px, c.py + 1) && isOn(c.px + 1, c.py + 1)) { any = true; const dx = c.sx + s / 2, dy = c.sy + s / 2, r = Math.max(.7, s * .016); ctx.moveTo(dx + r, dy); ctx.arc(dx, dy, r, 0, TAU); }
+        if (any) ctx.fill(); ctx.globalAlpha = 1;
+      }
+      // the frame round all the read ground: thin, doubled
+      ctx.strokeStyle = LINE; ctx.lineWidth = lwFrame; ctx.beginPath();
+      for (const c of vis) for (let j = 0; j < 8; j++) if (outerSide(c.px, c.py, j)) side(c.sx, c.sy, apo, j);
+      ctx.stroke();
+      ctx.lineWidth = lwThin; ctx.beginPath();
+      for (const c of vis) for (let j = 0; j < 8; j++) if (outerSide(c.px, c.py, j)) side(c.sx, c.sy, apo * (1 - MURAL.frame), j);
+      ctx.stroke();
+    } else if (s >= MURAL.lod.tick) {
+      // the tattoo's ticks: every octagon only implied, by short strokes on some of its sides (never where a seam crosses)
+      ctx.strokeStyle = LINE; ctx.lineWidth = clampW(s * MURAL.lw.tick); ctx.beginPath(); const T = MURAL.ticks;
+      for (const c of vis) for (let j = 0; j < 8; j++) {
+        if (!(j & 1) && linked(c, KEYS.get(key(c.px + DX[j], c.py + DY[j])))) continue;
+        if (j < 4 && KEYS.has(key(c.px + DX[j], c.py + DY[j])) && !(j & 1)) continue;   // a shared side is ticked once, from its west or north page
+        const hsh = mix(c.px * 8 + j, c.py, 81); if (unit(hsh) >= T.share && !outerSide(c.px, c.py, j)) continue;
+        sideTick(c.sx, c.sy, apo, j, T.min + (T.max - T.min) * unit(hsh >>> 7));
+      }
+      ctx.stroke();
     }
-
-    // the roads' gold thread, and the Watcher's stroke along the north-east to south-west diagonal, on past the edge
-    ctx.strokeStyle = ink ? LINE : P.gold; ctx.lineWidth = lwThin * 1.2; ctx.beginPath();
-    for (const c of vis) { if (c.py === 0 && isOn(c.px + 1, 0)) { ctx.moveTo(c.sx + ringR, c.sy); ctx.lineTo(c.sx + s - ringR, c.sy); } if (c.px === 0 && isOn(0, c.py + 1)) { ctx.moveTo(c.sx, c.sy + ringR); ctx.lineTo(c.sx, c.sy + s - ringR); } }
-    ctx.stroke();
-    ctx.strokeStyle = ink ? LINE : P.glass; ctx.lineWidth = lwThin * 1.4; ctx.beginPath();
+    // the Watcher's stroke along the north-east to south-west diagonal, and on past the last page
+    const ringR = apo * MURAL.ring;
+    ctx.strokeStyle = ink ? LINE : P.glass; ctx.lineWidth = lwThin * (tattoo ? 1.4 : 1.2); ctx.beginPath();
     for (const c of vis) { if (c.px !== -c.py) continue;
-      for (let dir = -1; dir <= 1; dir += 2) { const ux = dir * R2, uy = -dir * R2;
-        if (isOn(c.px + dir, c.py - dir)) { if (dir === 1) { ctx.moveTo(c.sx + ux * ringR, c.sy + uy * ringR); ctx.lineTo(c.sx + ux * (s * Math.SQRT2 - ringR), c.sy + uy * (s * Math.SQRT2 - ringR)); } }
-        else if (Math.sign(c.px) === dir || c.px === 0) { ctx.moveTo(c.sx + ux * ringR, c.sy + uy * ringR); ctx.lineTo(c.sx + ux * s * 1.1, c.sy + uy * s * 1.1); } } }
+      for (let dir = -1; dir <= 1; dir += 2) { const ux = dir * R2, uy = -dir * R2, r0 = c.mark ? ringR : apo * .2;
+        if (isOn(c.px + dir, c.py - dir)) { if (dir === 1) { const n = KEYS.get(key(c.px + 1, c.py - 1)), r1 = n.mark ? ringR : apo * .2; ctx.moveTo(c.sx + ux * r0, c.sy + uy * r0); ctx.lineTo(c.sx + ux * (s * Math.SQRT2 - r1), c.sy + uy * (s * Math.SQRT2 - r1)); } }
+        else if (Math.sign(c.px) === dir || c.px === 0) { ctx.moveTo(c.sx + ux * r0, c.sy + uy * r0); ctx.lineTo(c.sx + ux * s * 1.1, c.sy + uy * s * 1.1); } } }
     ctx.stroke();
-
-    // gold knots where four pages meet
-    if (q > 0 && s >= MURAL.lod.deep) {
-      ctx.fillStyle = ink ? LINE : P.gold; ctx.beginPath(); let any = false;
-      for (const c of vis) if (isOn(c.px + 1, c.py) && isOn(c.px, c.py + 1) && isOn(c.px + 1, c.py + 1) && unit(mix(c.px, c.py, 41)) >= reveal * MURAL.deep.aperture) { any = true; const dx = c.sx + s / 2, dy = c.sy + s / 2, r = Math.max(.8, s * .024); ctx.moveTo(dx + r, dy); ctx.arc(dx, dy, r, 0, TAU); }
-      if (any) ctx.fill();
+    // the paths, by flow: thin twigs first, the trunks last
+    const base = clampW(s * (tattoo ? MURAL.lw.tattooPath : MURAL.lw.path));
+    ctx.strokeStyle = ink ? LINE : P.path;
+    for (let cls = 0; cls < MURAL.flow.classes; cls++) {
+      let any = false; ctx.beginPath();
+      for (const c of vis) {
+        const p = c.parent; if (!p || flowClass(c.flow) !== cls) continue; any = true;
+        const m1x = (c.sx + p.sx) / 2, m1y = (c.sy + p.sy) / 2;
+        if (c.kids === 0) { ctx.moveTo(c.sx, c.sy); ctx.lineTo(m1x, m1y); } else ctx.moveTo(m1x, m1y);
+        if (p.parent) ctx.quadraticCurveTo(p.sx, p.sy, (p.sx + p.parent.sx) / 2, (p.sy + p.parent.sy) / 2); else ctx.lineTo(p.sx, p.sy);
+      }
+      if (!any) continue; ctx.lineWidth = Math.min(MURAL.lw.max * 1.5, base * (1 + MURAL.flow.grow * cls)); ctx.stroke();
     }
+    // the landmarks' discs: the paths and the presence pass under them
+    const veil = apo * (tattoo ? MURAL.tattooMotif * 1.15 : MURAL.veil), showMotifs = s >= (q === 0 ? MURAL.lod.lowMotif : MURAL.lod.motif);
+    if (showMotifs) { ctx.fillStyle = ink ? GROUND : P.pane; ctx.beginPath(); for (const c of vis) { if (!c.mark) continue; const r = !c.px && !c.py ? apo * .9 : veil; ctx.moveTo(c.sx + r, c.sy); ctx.arc(c.sx, c.sy, r, 0, TAU); } ctx.fill(); }
+    // the quiet nodes: a twig's open tip, a junction's point, a part-read page's ring part drawn
+    if (s >= MURAL.lod.node) {
+      const rTip = apo * .09, rDot = Math.max(.8, apo * .065), rRead = apo * .17;
+      ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(MURAL.lw.min, base * .8); ctx.globalAlpha = ink ? 1 : .85; ctx.fillStyle = ink ? GROUND : P.pane;
+      ctx.beginPath(); for (const c of vis) if (!c.mark && c.kids === 0) { ctx.moveTo(c.sx + rTip, c.sy); ctx.arc(c.sx, c.sy, rTip, 0, TAU); } ctx.fill(); ctx.stroke();
+      ctx.beginPath(); for (const c of vis) if (!c.mark && c.e < 1) { const a0 = Math.atan2(c.py, c.px); ctx.moveTo(c.sx + Math.cos(a0) * rRead, c.sy + Math.sin(a0) * rRead); ctx.arc(c.sx, c.sy, rRead, a0, a0 + Math.max(.3, c.e * TAU)); } ctx.lineWidth = lwThin; ctx.stroke();
+      ctx.fillStyle = LINE; ctx.beginPath(); for (const c of vis) if (!c.mark && c.kids >= 2) { ctx.moveTo(c.sx + rDot, c.sy); ctx.arc(c.sx, c.sy, rDot, 0, TAU); } ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // the landmarks: a reading ring and the emblem (the tattoo: the emblem alone, small and thin)
+    if (showMotifs) {
+      if (!tattoo) {
+        ctx.strokeStyle = LINE;
+        for (let b = 0; b < 4; b++) {
+          let any = false; ctx.beginPath();
+          for (const c of vis) { if (!c.mark || band(c.e) !== b || (!c.px && !c.py)) continue; any = true; const a0 = Math.atan2(c.py, c.px), sweep = c.e >= 1 ? TAU : Math.max(.15, c.e * TAU);
+            ctx.moveTo(c.sx + Math.cos(a0) * ringR, c.sy + Math.sin(a0) * ringR); ctx.arc(c.sx, c.sy, ringR, a0, a0 + sweep); }
+          if (!any) continue; ctx.globalAlpha = ink ? 1 : MURAL.alphas[b]; ctx.lineWidth = lwRing * (ink ? MURAL.inkWidths[b] : 1); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      const mk = apo * (tattoo ? MURAL.tattooMotif : MURAL.motif), lwM = tattoo ? lwThin * 1.5 : lwMotif;
+      for (let tone = 0; tone < TONES.length; tone++) for (let b = 0; b < 4; b++) {
+        const col = ink ? LINE : P[TONES[tone]];
+        for (let mode = 0; mode < 2; mode++) {
+          let any = false; ctx.beginPath();
+          for (const c of vis) { if (!c.mark || (!c.px && !c.py) || band(c.e) !== b || c.tone !== tone) continue; any = true; placePen(c, mk); MOTIFS[c.motif](mode); }
+          if (!any) continue;
+          ctx.globalAlpha = ink ? 1 : MURAL.alphas[b];
+          if (mode === 0) { ctx.strokeStyle = col; ctx.lineWidth = lwM * (ink ? MURAL.inkWidths[b] : 1); ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); }
+        }
+      }
+      ctx.globalAlpha = 1;
+      if (!tattoo) { ctx.fillStyle = ink ? LINE : P.gold; ctx.beginPath(); let lit = false;
+        for (const c of vis) { if (!c.mark || c.e < 1 || (!c.px && !c.py) || !LIT.has(c.motif)) continue; lit = true; placePen(c, mk); MOTIFS[c.motif](2); }
+        if (lit) ctx.fill(); }
+    }
+    if (centreOn && s >= MURAL.lod.node) (tattoo ? drawTattooCentre : drawCentre)(centre, apo, lwMotif, lwThin, lwDeep, reveal);
+    return vis.length;
 
-    // the frame round all the read ground: heavy, doubled
-    ctx.strokeStyle = LINE; ctx.lineWidth = lwFrame; ctx.beginPath();
-    for (const c of vis) for (let j = 0; j < 8; j++) if (outerSide(c.px, c.py, j)) side(c.sx, c.sy, apo, j);
-    ctx.stroke();
-    ctx.lineWidth = lwThin * 1.2; ctx.beginPath();
-    for (const c of vis) for (let j = 0; j < 8; j++) if (outerSide(c.px, c.py, j)) side(c.sx, c.sy, apo * (1 - MURAL.frame), j);
-    ctx.stroke();
-
-    // the presence: great circles in page space, whole, clipped to the read ground (and later masked out of the medallions,
-    // so they show only in the panes' corners and the gaps). Each sphere is centred on a diamond, where an aperture opens.
-    const S = MURAL.spheres, sphereOn = s >= MURAL.lod.deep * .6 && vis.length > 0;
-    if (sphereOn) {
+    // The presence: great circles in page space, whole, clipped to the read ground. In colour a knocked-out band (one path,
+    // stroked wide in its colour and then a little less wide in the ground's); in the tattoo a fine line. Each sphere's heart
+    // is a diamond, and an aperture opens there once the ground round it is read.
+    function presence() {
+      const S = MURAL.spheres; if (!(s >= MURAL.lod.deep * .6) || !vis.length) return;
       ctx.save(); ctx.beginPath();
-      const sideLen = 2 * apo * Math.tan(Math.PI / 8), inner = apo * (1 - MURAL.frame);
-      for (const c of vis) {   // the read ground, inside the frame: each pane, the seams to its read neighbours, the diamonds between four
+      const sideLen = 2 * apo * Math.tan(Math.PI / 8), inner = tattoo ? s / 2 + .5 : apo * (1 - MURAL.frame);
+      for (const c of vis) {
         octPath(c.sx, c.sy, inner);
         if (isOn(c.px + 1, c.py)) ctx.rect(c.sx + inner - 1, c.sy - sideLen / 2, s - 2 * inner + 2, sideLen);
         if (isOn(c.px, c.py + 1)) ctx.rect(c.sx - sideLen / 2, c.sy + inner - 1, sideLen, s - 2 * inner + 2);
-        if (isOn(c.px + 1, c.py) && isOn(c.px, c.py + 1) && isOn(c.px + 1, c.py + 1)) { const dx = c.sx + s / 2, dy = c.sy + s / 2, hd = s / 2 * Math.tan(Math.PI / 8) + 2; ctx.moveTo(dx, dy - hd); ctx.lineTo(dx + hd, dy); ctx.lineTo(dx, dy + hd); ctx.lineTo(dx - hd, dy); ctx.closePath(); }
+        if (isOn(c.px + 1, c.py) && isOn(c.px, c.py + 1) && isOn(c.px + 1, c.py + 1)) { const dx = c.sx + s / 2, dy = c.sy + s / 2, hd = s * Math.tan(Math.PI / 8) * R2 + 1; ctx.moveTo(dx, dy - hd); ctx.lineTo(dx + hd, dy); ctx.lineTo(dx, dy + hd); ctx.lineTo(dx - hd, dy); ctx.closePath(); }
       }
       ctx.clip();
-      ctx.strokeStyle = ink ? LINE : P.sphere; ctx.lineWidth = clampW(s * (ink ? MURAL.lw.inkSphere : MURAL.lw.sphere)); ctx.beginPath();
+      ctx.strokeStyle = ink ? LINE : P.sphere; ctx.beginPath();
       const ox0 = x + hw - ccx * s, oy0 = y + hh - ccy * s;           // the Refuge on screen (may be far away)
       const dNear = Math.hypot(Math.max(0, Math.abs(ccx) - mx), Math.max(0, Math.abs(ccy) - my)), dFar = Math.hypot(Math.abs(ccx) + mx, Math.abs(ccy) + my);
       const n0 = Math.max(0, Math.ceil((dNear - S.ringFirst) / S.ringStep)), n1 = Math.floor((dFar - S.ringFirst) / S.ringStep);
-      // each circle is a band: one path, stroked wide in the line's colour and then a little less wide in the ground's, so its
-      // two edges are left and the lattice under it is knocked out
-      const bw = s * S.band;
       // counted, not stepped: far out, n0 may be too large for n0 + 1 to differ from it
       for (let i = 0, last = Math.min(S.maxRings, n1 - n0); i <= last; i++) { const R = (S.ringFirst + (n0 + i) * S.ringStep) * s; ctx.moveTo(ox0 + R, oy0); ctx.arc(ox0, oy0, R, 0, TAU); }
       const bxa = Math.floor((ccx - mx) / S.block) - 1, bxb = Math.floor((ccx + mx) / S.block) + 1, bya = Math.floor((ccy - my) / S.block) - 1, byb = Math.floor((ccy + my) / S.block) + 1;
       let count = 0;
-      for (let j = 0; j <= byb - bya && count < S.maxSpheres; j++) for (let i = 0; i <= bxb - bxa && count < S.maxSpheres; i++, count++) { const bx = bxa + i, by = bya + j;
-        blockSphere(bx, by); const ex = x + hw + (SX - ccx) * s, ey = y + hh + (SY - ccy) * s, R = SR * s; ctx.moveTo(ex + R, ey); ctx.arc(ex, ey, R, 0, TAU); }
-      const edge = ctx.lineWidth; ctx.lineWidth = 2 * bw + edge; ctx.stroke();
-      ctx.strokeStyle = ink ? GROUND : P.pane; ctx.lineWidth = Math.max(.5, 2 * bw - edge);
-      ctx.stroke(); ctx.restore();
-      // the apertures at the spheres' hearts, where the ground round them has been read
+      for (let j = 0; j <= byb - bya && count < S.maxSpheres; j++) for (let i = 0; i <= bxb - bxa && count < S.maxSpheres; i++, count++) { blockSphere(bxa + i, bya + j); const ex = x + hw + (SX - ccx) * s, ey = y + hh + (SY - ccy) * s, R = SR * s; ctx.moveTo(ex + R, ey); ctx.arc(ex, ey, R, 0, TAU); }
+      if (tattoo) { ctx.lineWidth = clampW(s * MURAL.lw.inkSphere); ctx.stroke(); }
+      else { const edge = clampW(s * (ink ? MURAL.lw.inkSphere : MURAL.lw.sphere)), bw = s * S.band; ctx.lineWidth = 2 * bw + edge; ctx.stroke(); ctx.strokeStyle = ink ? GROUND : P.pane; ctx.lineWidth = Math.max(.5, 2 * bw - edge); ctx.stroke(); }
+      ctx.restore();
       if (s >= MURAL.lod.motif) {
         ctx.strokeStyle = ink ? LINE : P.sphere; ctx.lineWidth = lwThin * 1.3; ctx.beginPath(); let any = false; count = 0;
-        for (let j = 0; j <= byb - bya && count < S.maxSpheres; j++) for (let i = 0; i <= bxb - bxa && count < S.maxSpheres; i++, count++) { const bx = bxa + i, by = bya + j;
-          blockSphere(bx, by); const fx = SX - .5, fy = SY - .5; let n = 0; for (let k = 0; k < 4; k++) if (isOn(fx + (k & 1), fy + (k >> 1))) n++;
+        for (let j = 0; j <= byb - bya && count < S.maxSpheres; j++) for (let i = 0; i <= bxb - bxa && count < S.maxSpheres; i++, count++) {
+          blockSphere(bxa + i, bya + j); const fx = SX - .5, fy = SY - .5; let n = 0; for (let k = 0; k < 4; k++) if (isOn(fx + (k & 1), fy + (k >> 1))) n++;
           if (n < 3) continue; any = true;
-          const ex = x + hw + (SX - ccx) * s, ey = y + hh + (SY - ccy) * s, r = (s / 2 - apo + apo * Math.tan(Math.PI / 8)) * S.eye;
+          const ex = x + hw + (SX - ccx) * s, ey = y + hh + (SY - ccy) * s, r = (s / 2 - apo + apo * Math.tan(Math.PI / 8)) * S.eye * (tattoo ? .7 : 1);
           pen(ex, ey, Math.atan2(SY, SX), r); almond(0, 0, 1, .36); O(0, 0, .3); M(0, -.22); L(0, .22);
         }
         if (any) ctx.stroke();
       }
     }
-
-    // the emblems' own discs: the presence passes under them, and over everything else
-    if (sphereOn) { ctx.fillStyle = ink ? GROUND : P.pane; ctx.beginPath(); const mr = apo * MURAL.veil; for (const c of vis) { const r = !c.px && !c.py ? apo * .9 : mr; ctx.moveTo(c.sx + r, c.sy); ctx.arc(c.sx, c.sy, r, 0, TAU); } ctx.fill(); }
-    // the reading rings: each closes as its page is read, beginning from the side facing out
-    ctx.strokeStyle = LINE;
-    for (let b = 0; b < 4; b++) {
-      let any = false; ctx.beginPath();
-      for (const c of vis) { if (band(c.e) !== b || (!c.px && !c.py)) continue; any = true; const a0 = Math.atan2(c.py, c.px), sweep = c.e >= 1 ? TAU : Math.max(.15, c.e * TAU);
-        ctx.moveTo(c.sx + Math.cos(a0) * ringR, c.sy + Math.sin(a0) * ringR); ctx.arc(c.sx, c.sy, ringR, a0, a0 + sweep); }
-      if (!any) continue; ctx.globalAlpha = ink ? 1 : MURAL.alphas[b]; ctx.lineWidth = lwRing * (ink ? MURAL.inkWidths[b] : 1); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-
-    // the emblems, batched by tone and by how far read
-    const mk = apo * MURAL.motif;
-    if (s >= (q === 0 ? MURAL.lod.lowMotif : MURAL.lod.motif)) {
-      for (let tone = 0; tone < TONES.length; tone++) for (let b = 0; b < 4; b++) {
-        const col = ink ? LINE : P[TONES[tone]];
-        for (let mode = 0; mode < 2; mode++) {
-          let any = false; ctx.beginPath();
-          for (const c of vis) { if ((!c.px && !c.py) || band(c.e) !== b || c.tone !== tone) continue; any = true; placePen(c, mk); MOTIFS[c.motif](mode); }
-          if (!any) continue;
-          ctx.globalAlpha = ink ? 1 : MURAL.alphas[b];
-          if (mode === 0) { ctx.strokeStyle = col; ctx.lineWidth = lwMotif * (ink ? MURAL.inkWidths[b] : 1); ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); }
-        }
-      }
-      ctx.globalAlpha = 1; ctx.fillStyle = ink ? LINE : P.gold; ctx.beginPath(); let lit = false;
-      for (const c of vis) { if (c.e < 1 || (!c.px && !c.py) || !LIT.has(c.motif)) continue; lit = true; placePen(c, mk); MOTIFS[c.motif](2); }
-      if (lit) ctx.fill();
-    } else {   // too small for emblems: a dot at each page's heart
-      ctx.fillStyle = LINE; ctx.beginPath(); const r = Math.max(.7, s * .07); for (const c of vis) { if (!c.px && !c.py) continue; ctx.moveTo(c.sx + r, c.sy); ctx.arc(c.sx, c.sy, r, 0, TAU); } ctx.fill();
-    }
-    const centre = KEYS.get("0,0"); if (centre && vis.includes(centre)) drawCentre(centre, apo, lwMotif, lwThin, lwDeep, reveal);
-    return vis.length;
   }
 
   function placePen(c, mk) { const th = Math.atan2(c.py, c.px), qa = Math.round(th / (Math.PI / 4)) * (Math.PI / 4); pen(c.sx, c.sy, qa + Math.PI / 2, mk); }
@@ -461,7 +490,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     pen(c.sx, c.sy, 0, apo * MURAL.centre);
     // a second octagon inside the first, and eight points for the eight ways out
     ctx.strokeStyle = LINE; ctx.lineWidth = lwThin * 1.2; ctx.beginPath(); octPath(c.sx, c.sy, apo * .92); ctx.stroke();
-    ctx.fillStyle = gold; ctx.beginPath(); const vr = apo * .92 / C225, dr = Math.max(.8, s * .018);
+    ctx.fillStyle = gold; ctx.beginPath(); const vr = apo * .92 / C225, dr = Math.max(.8, s * .016);
     for (let i = 0; i < 8; i++) { const vx = c.sx + VC[i] * vr, vy = c.sy + VS[i] * vr; ctx.moveTo(vx + dr, vy); ctx.arc(vx, vy, dr, 0, TAU); } ctx.fill();
     // beneath the ring: roots go down, more of them the more is read; and a fine second ring that does not line up with the first
     ctx.strokeStyle = deep; ctx.lineWidth = lwDeep * 1.1; ctx.beginPath();
@@ -476,18 +505,28 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
       M(ca * 1.26, sa * 1.26); L(ca * rl, sa * rl);
       const b0 = a - .09, b1 = a + .09; M(Math.cos(b0) * 1.04, Math.sin(b0) * 1.04); L(ca * (i % 2 ? .9 : .95), sa * (i % 2 ? .9 : .95)); L(Math.cos(b1) * 1.04, Math.sin(b1) * 1.04); }
     ctx.stroke();
-    // the sigil: the shut lid, the open eye, the tools beneath
+    sigil(lwMotif, lwDeep, glass, gold, deep, true);
+  }
+  // The sigil itself: the shut lid, the open eye, the tools beneath, the stroke through both and on past the edge of the stone.
+  function sigil(lwMotif, lwDeep, glass, gold, deep, iris) {
     ctx.strokeStyle = LINE; ctx.lineWidth = lwMotif * 1.1; ctx.beginPath();
     M(-.52, -.62); Q(0, -.3, .52, -.62); M(-.3, -.5); L(-.36, -.36); M(0, -.46); L(0, -.32); M(.3, -.5); L(.36, -.36);
     almond(0, 0, .66, .26); O(0, 0, .22);
     M(-.16, .54); L(.14, .66); L(0, .86); M(.22, .45); L(.26, .47);
     ctx.stroke();
-    // the stroke through both, on past the edge of the stone
     ctx.strokeStyle = glass; ctx.lineWidth = lwMotif * .9; ctx.beginPath(); M(-1.6, 1.6); L(-.3, .3); M(.3, -.3); L(1.6, -1.6); M(-.2, .2); L(-.11, .11); M(.11, -.11); L(.2, -.2); ctx.stroke();
-    // inside the iris, round the ember: nested octagons going down
-    if (q > 0 && s >= MURAL.lod.iris) { ctx.strokeStyle = deep; ctx.lineWidth = lwDeep * .8; ctx.beginPath();
+    if (iris && q > 0 && s >= MURAL.lod.iris) { ctx.strokeStyle = deep; ctx.lineWidth = lwDeep * .8; ctx.beginPath();
       for (let j = 0; j < 2; j++) { const r = j ? .12 : .17, off = j ? 0 : Math.PI / 8; M(Math.cos(off) * r, Math.sin(off) * r); for (let i = 1; i <= 8; i++) { const a = off + i * Math.PI / 4; L(Math.cos(a) * r, Math.sin(a) * r); } } ctx.stroke(); }
     ctx.fillStyle = gold; ctx.beginPath(); M(0, -.1); Q(.085, .02, 0, .085); Q(-.085, .02, 0, -.1); Z(); ctx.fill();   // the ember
+  }
+  // The tattoo's centre, pared down: one halo-and-maw ring and the sigil.
+  function drawTattooCentre(c, apo, lwMotif, lwThin, lwDeep) {
+    pen(c.sx, c.sy, 0, apo * MURAL.centre);
+    ctx.strokeStyle = LINE; ctx.lineWidth = lwThin * 1.6; ctx.beginPath();
+    A(0, 0, 1.12, -Math.PI / 2 + .3, -Math.PI / 2 - .3 + TAU);
+    for (let i = 1; i < 16; i++) { const a = -Math.PI / 2 + i * TAU / 16, ca = Math.cos(a), sa = Math.sin(a); M(ca * 1.2, sa * 1.2); L(ca * (i % 2 ? 1.42 : 1.32), sa * (i % 2 ? 1.42 : 1.32)); M(ca * 1.04, sa * 1.04); L(ca * .94, sa * .94); }
+    ctx.stroke();
+    sigil(lwThin * 1.5, lwDeep, LINE, LINE, LINE, false);
   }
 
   function drawMotion() {
@@ -499,7 +538,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
       const ex = x + hw + (hx - ccx) * s, ey = y + hh + (hy - ccy) * s, H = MURAL.here;
       if (ex > x - s && ex < x + w + s && ey > y - s && ey < y + h + s) {
         const pulse = .5 + .5 * Math.sin(t * 1.7), r0 = apo * H.ring * (1 + .12 * pulse), r1 = apo * (H.ring + H.reach);
-        ctx.strokeStyle = ink ? LINE : P.stitch; ctx.lineWidth = clampW(s * MURAL.lw.stitch) * 1.2; ctx.globalAlpha = ink ? 1 : .7 + .3 * pulse; ctx.beginPath();
+        ctx.strokeStyle = ink ? LINE : P.stitch; ctx.lineWidth = clampW(s * MURAL.lw.thin) * 1.1; ctx.globalAlpha = ink ? 1 : .7 + .3 * pulse; ctx.beginPath();
         for (let i = 0; i < H.threads; i++) { const a = i * TAU / H.threads + Math.PI / H.threads, ca = Math.cos(a), sa = Math.sin(a), b = a + .35, cb = Math.cos(b), sb = Math.sin(b);
           ctx.moveTo(ex + cb * r1, ey + sb * r1); ctx.quadraticCurveTo(ex + Math.cos(a + .18) * (r0 + r1) * .5, ey + Math.sin(a + .18) * (r0 + r1) * .5, ex + ca * r0, ey + sa * r0); }
         ctx.moveTo(ex + r0, ey); ctx.arc(ex, ey, r0, 0, TAU); ctx.stroke();
