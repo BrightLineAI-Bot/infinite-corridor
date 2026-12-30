@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — The Blood Bus run-over is final
+## Release 1545 — The Blood Bus run-over is final
 
 **CODE:** `blood-bus-hooks.ts runOver` sets hp 0 and `game._fatalBlow = true`; a dodge's i-frames are ignored while `game.beastPass?.dive` is set (Mire Walk: Tim, 2026-12-30, "you die even if you're underground"). `game.ts` clears `_fatalBlow` each frame beside `_fatalFall` (before `bloodBusTick`) and, after the Strider Rig plating, `mechAbsorb` and `bladeAbsorb` have settled, the line that makes a fatal fall final also reads `_fatalBlow`, so the absorbers hand nothing back. `_fatalFall` itself is not reused because it records a death by falling for the Nimbus quest. Test: `tests/blood-bus.test.ts` (absorbers, dodge, underground kills).
 
