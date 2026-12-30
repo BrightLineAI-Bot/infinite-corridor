@@ -16,14 +16,17 @@ import { inlaySigil } from '../src/watcher.ts';
 import { regionalThreat } from '../src/world.ts';
 import { createCombatant } from '../src/combat.ts';
 import { tuneQuestingBeast } from '../src/questing-beast.ts';
-import { beastHealthTier, beastTorment, beastThreatReference, statPointTotal } from '../src/stages.ts';
+import { beastHealthTier, beastTorment, beastThreatReference, statPointTotal, stageOf, STAGES } from '../src/stages.ts';
+import { farthest } from '../src/quests.ts';
+import { watcherReopenDue } from '../src/watcher-reopen.ts';
+import { immersionMax } from '../src/immersion.ts';
 import { immersionRings } from '../src/immersion.ts';
-import { uncutKey, WATCHER_ARC } from '../src/watcher-arc.ts';
+import { uncutKey, WATCHER_ARC, watcherBoonAdd, ensureWatcher } from '../src/watcher-arc.ts';
 import { eyeWayMessage } from '../src/watcher-eye.ts';
 import { passWatcherSlash } from '../src/watcher-slash.ts';
 import { passWatcherTools } from '../src/watcher-tools.ts';
 import { watcherQuestTarget, watcherLead } from '../src/watcher-gate.ts';
-import { WATCHER_DEPTH, watcherEyeStands, watcherDepthShut, watcherDepthNeeded, watcherLastDepth } from '../src/watcher-depth.ts';
+import { WATCHER_DEPTH, watcherBoonScale, watcherBoonLine, watcherEyeStands, watcherDepthShut, watcherDepthNeeded, watcherLastDepth } from '../src/watcher-depth.ts';
 import { floorBase, brokenFloor, sunderKeeps, pageFloor, floorWhole } from '../src/watcher-floor.ts';
 import { WATCHER_FIGHT, WATCHER_LIVES, watcherArenaId, generateWatcherArena, tuneWatcher, watcherV1Vitals, tickWatcher, tickWatcherReflection, watcherLifeHold, watcherLivesBegin, watcherFightOf, watcherEyeOpen, watcherEyeAt, watcherShutAt, watcherArenaFor, watcherFelled, watcherMeterOf, watcherDarkness } from '../src/watcher-fight.ts';
 import { RECITATIONS } from '../src/recitations.ts';
@@ -79,7 +82,7 @@ function bench({ life = 1, share = 1, save = { seed: 'B', farArray: {} }, player
 
 // ------------------------------------------------------------------------------------------------ vitals
 test('vitals at the Questing Beast\'s (Tim, 2026-12-30): health hpScale times its health at the farther of her farthest ring and the eye\'s, its blow a share of the Beast\'s, the v1 tuning the floor; at rings 1100, 1678, 2500 and 4000', () => {
-  assert.equal(X.version, 2); assert.equal(A.version, 1); assert.equal(V.reference.hpScale, 6); assert.equal(V.reference.damageShare, .24);
+  assert.equal(X.version, 2); assert.equal(A.version, 1); assert.equal(V.reference.hpScale, 3); /* Tim, 2026-12-30: 3, after 6 */ assert.equal(V.reference.damageShare, .24);
   for (const points of [460, 900]) for (const ring of [1100, 1678, 2500, 4000]) for (const n of [0, 1, 2]) {
     const s = wayfarer(points), st = characterStats(s), where = at(ring), R = regionalThreat(where.rx, where.ry).ring, q = tuneQuestingBeast(createCombatant('questingBeast', 0, 0, true, []), s, st);
     const ref = watcherReference(s, st, where); assert.equal(ref.ring, R); assert.ok(Math.abs(ref.hp - q.maxHp * beastHealthTier(R)) < 1e-6 && Math.abs(ref.damage - q.damage * beastTorment(R)) < 1e-6, 'the Beast at that ring');
@@ -289,8 +292,8 @@ test('a last breath is never lost to a load: a v1 save on its last breath (any p
 });
 
 // ------------------------------------------------------------------------------------------------ fighting it again
-test('fighting it again (Tim, 2026-12-30): each eye after the first opens only at a deeper Immersion than the last fell at; the reopenings still say where; past them it stands again where the last was; a felling from before the rule asks nothing', () => {
-  const s = atEye('W3-DEPTH'); assert.equal(watcherEyeOpen(s), true); assert.equal(watcherDepthNeeded(s), 0);
+test('fighting it again (Tim, 2026-12-30): each eye after the first opens only at a deeper Immersion than the last fell at; the reopenings still say where; past them each re-fight\'s eye moves beyond her farthest ground; a felling from before the rule asks nothing', () => {
+  const s = atEye('W3-DEPTH'), stage0 = stageOf(s); assert.equal(watcherEyeOpen(s), true); assert.equal(watcherDepthNeeded(s), 0);
   const fell = () => { const g = walkIn(s), e = boss(g); s.scenes.pending = null; s.scenes.waiting = []; for (let k = 0; k < 3; k++) { strike(g, e); if (k < 2) run(g, V.shift + .2); } run(g, 1 / 15); s.scenes.pending = null; s.scenes.waiting = []; return g; };
   const g1 = fell(); assert.equal(s.watcher.felled, 1); assert.deepEqual(s.watcher.depths, [0]); assert.equal(watcherLastDepth(s), 0);
   const R1 = s.watcher.reopened[0].target; assert.ok(Math.hypot(R1.rx, R1.ry) >= 2500, 'the reopening still says where');
@@ -301,9 +304,16 @@ test('fighting it again (Tim, 2026-12-30): each eye after the first opens only a
   { const g = walkIn(s, R1); assert.equal(g.area, 'dungeon'); assert.equal(g.map.watcherArena.n, 1); const e = boss(g); const base = tuneWatcher(createCombatant('listener', 0, 0, true, []), copy({ ...s, immersion: { unlocked: 0, level: 0 } }), characterStats(s), 1, g.map.watcherArena); assert.ok(e.watcherFight.total > base.maxHp, 'deeper, harder'); }
   fell(); assert.equal(s.watcher.felled, 2); assert.deepEqual(s.watcher.depths, [0, 1]); assert.equal(watcherDepthShut(s), true); assert.equal(watcherDepthNeeded(s), 2);
   s.immersion = { unlocked: 3, level: 2 }; assert.equal(watcherEyeOpen(s), true); fell(); assert.equal(s.watcher.felled, 3); assert.deepEqual(s.watcher.depths, [0, 1, 2]);
-  const R2 = s.watcher.reopened[1].target; assert.equal(s.watcher.reopened.length, 2, 'the reopenings are used');
-  assert.equal(watcherEyeStands(s), true, 'it stands again where the last eye was'); assert.equal(watcherDepthShut(s), true); s.immersion.level = 3; assert.equal(watcherEyeAt(s, R2.rx, R2.ry), true); assert.equal(watcherArenaFor(s), watcherArenaId(s.seed, R2.rx, R2.ry, 3));
-  fell(); assert.equal(s.watcher.felled, 4); assert.deepEqual(s.watcher.depths, [0, 1, 2, 3]); assert.equal((s.watcher.boons?.length || 0) + 1 + (s.watcher.offers?.length || 0), 4, 'a boon owed each felling'); assert.equal(watcherDepthNeeded(s), 4);
+  const R2 = s.watcher.reopened[1].target; assert.equal(s.watcher.reopened.length, 2, 'the reopenings are used'); assert.equal(stageOf(s), stage0 + 3 * STAGES.watched, 'the first eye and the two reopened ones each add the Watched stage');
+  // Tim, 2026-12-30: past the reopenings no eye stands until Immersion is deeper; then it is settled once, moved, beyond her farthest ground
+  assert.equal(watcherEyeStands(s), false); assert.equal(watcherReopenDue(s), false); assert.equal(watcherQuestTarget(s), null);
+  s.immersion.level = 3; assert.equal(watcherReopenDue(s), true); const far = farthest(s); load(s, 2, 2); assert.equal(s.watcher.reopened.length, 3, 'settled on the next section');
+  const R3 = s.watcher.reopened[2]; assert.notDeepEqual(R3.target, R2); const out3 = Math.hypot(R3.target.rx, R3.target.ry);
+  assert.ok(out3 >= far + WATCHER_DEPTH.move.min - 2 && out3 <= far + WATCHER_DEPTH.move.min + WATCHER_DEPTH.move.span + 200, `${out3.toFixed(0)} beyond ${far.toFixed(0)}`); assert.equal(R3.sites.length, 2, 'its own shrines'); assert.ok(R3.sites.every((q) => !s.explored?.[`${q.rx},${q.ry}`]), 'on unexplored ground');
+  assert.ok(s.narrative.journal.some((j) => j.recordId === 'watcher-reopen:3' && j.text === WATCHER_DEPTH.text.again)); load(s, 3, 2); assert.deepEqual(s.watcher.reopened[2], R3, 'never re-rolled');
+  assert.equal(watcherEyeOpen(s), true); assert.deepEqual(watcherQuestTarget(s), R3.target); assert.equal(watcherArenaFor(s), watcherArenaId(s.seed, R3.target.rx, R3.target.ry, 3));
+  fell(); assert.equal(s.watcher.felled, 4); assert.deepEqual(s.watcher.depths, [0, 1, 2, 3]); assert.equal((s.watcher.boons?.length || 0) + 1 + (s.watcher.offers?.length || 0), 4, 'a boon owed each felling');
+  assert.equal(stageOf(s), stage0 + 3 * STAGES.watched, 'a re-fight adds no Watched stage'); assert.equal(watcherDepthNeeded(s), 4); assert.equal(watcherReopenDue(s), false, 'the next waits on a deeper Immersion');
   s.immersion.level = 1; assert.equal(watcherEyeOpen(s), false, 'a shallower depth never opens it');
   // a felling from before the rule: no depth kept, nothing asked
   const old = copy(s); old.watcher.felled = 1; old.watcher.at = [1500]; delete old.watcher.depths; old.watcher.reopened = old.watcher.reopened.slice(0, 1); old.immersion = { unlocked: 0, level: 0 };
@@ -311,6 +321,20 @@ test('fighting it again (Tim, 2026-12-30): each eye after the first opens only a
   // migration: kept when sound, mended when not
   const bad = copy(s); bad.watcher.depths = [1.7, 'x', -3, 2, 9, 9]; assert.deepEqual(migrateSave(bad).watcher.depths, [1, 0, 0, 2]);
   void g1;
+});
+
+test('what each felling pays (Tim, 2026-12-30: no pile of boons and stages from repeat kills): the first eye and the two reopened ones a whole boon and the Watched stage; each re-fight a lesser boon and no stage; all the re-fights together well under one full set', () => {
+  assert.equal(WATCHER_DEPTH.full, 1 + WATCHER_ARC.reopen.at.length); assert.deepEqual([...WATCHER_DEPTH.boonScale], [.5, .35, .25]); assert.equal(STAGES.watchedEyes, WATCHER_DEPTH.full); assert.equal(WATCHER_DEPTH.refights, immersionMax());
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 9].map(watcherBoonScale), [1, 1, 1, .5, .35, .25, .25, .25]);
+  const zero = () => ({ melee: 0, magic: 0, hp: 0, guard: 0, speed: 0, stamina: 0 }), s = fresh('W3-BOONS'); s.watcher = { ...s.watcher, felled: 6, boons: Array(6).fill('lid-weight') };
+  assert.equal(watcherBoonAdd(zero(), s).melee, 9 * (3 + .5 + .35 + .25), 'three whole, then lesser'); s.watcher.felled = 3; ensureWatcher(s); assert.equal(watcherBoonAdd(zero(), s).melee, 27);
+  // every re-fight Immersion allows (its top level), together: well under one full set of the six boons
+  let sum = 0; for (let i = WATCHER_DEPTH.full; i < WATCHER_DEPTH.full + WATCHER_DEPTH.refights; i++) sum += watcherBoonScale(i); assert.ok(sum < Object.keys(WATCHER_ARC.boons).length / 2, `${sum} boons' worth`);
+  // stages: the Watched stage for the first three fellings only
+  const t = fresh('W3-STAGE'), base = stageOf(t); for (const [n, add] of [[1, 1], [3, 3], [4, 3], [11, 3]]) { t.watcher = { ...t.watcher, felled: n }; assert.equal(stageOf(t), base + add * STAGES.watched, `${n} fellings`); }
+  // the Journal says so
+  assert.equal(watcherBoonLine('+9 melee damage.', 2), '+9 melee damage.'); assert.equal(watcherBoonLine('+9 melee damage.', 3), '+4.5 melee damage.' + WATCHER_DEPTH.text.lesser(.5)); assert.equal(watcherBoonLine('+9% damage resistance.', 5), '+2.3% damage resistance.' + WATCHER_DEPTH.text.lesser(.25));
+  assert.ok(/watcherBoonLine\(b\.text,kept\.length\)/.test(src('src/menu-journal.ts')));
 });
 
 test('the meter and the drawing: its bar with I, II and III; each life drawn; the white fade only without reduced motion', () => {
@@ -342,7 +366,7 @@ test('a duel at four builds: every heavy blow telegraphed and about as hard as t
 // Tim's own save (2026-12-30, never in the repository): read from WATCHER_TIM_SAVE (a diagnostics file, its `.save`) when it is given,
 // so the duel the tuning was set by can be run again.
 const TIM = process.env.WATCHER_TIM_SAVE || '';
-test('a duel on Tim\'s save (when it is given): his whole kit takes about 45 to 60 s for the whole fight, standing; every life fought', { timeout: 600000, skip: !(TIM && existsSync(TIM)) && 'WATCHER_TIM_SAVE is not set' }, () => {
+test('a duel on Tim\'s save (when it is given): his whole kit takes about 35 s for the whole fight at hpScale 3, standing; every life fought', { timeout: 600000, skip: !(TIM && existsSync(TIM)) && 'WATCHER_TIM_SAVE is not set' }, () => {
   const s = migrateSave(JSON.parse(readFileSync(TIM, 'utf8')).save); s.session.paused = false; s.scenes.pending = null; s.scenes.waiting = [];
   const T = s.watcher.target, id = watcherArenaId(s.seed, T.rx, T.ry, 0); s.session.activeDungeonId = id; s.session.dungeonReturn = { rx: T.rx - 1, ry: T.ry, x: 30, y: 16 };
   const g = new Game(s, 0); g.rx = T.rx; g.ry = T.ry; g.loadArea('dungeon', false); const e = boss(g), p = g.player, keys = ['attack', 'spell', 'spell2', 'spell3', 'tool', 'utility'];
@@ -350,5 +374,5 @@ test('a duel on Tim\'s save (when it is given): his whole kit takes about 45 to 
   for (; t < 200 && g.area === 'dungeon'; t += 1 / 30) { now += 1000 / 30; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); s.lastAim = { x: dx / d, y: dy / d }; p.hp = s.maxHp; p.invulnerableUntil = 0; p.stunnedUntil = 0;
     g.update(1 / 30, { state: d > 1.8 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => keys.includes(k), held: () => false, reset() {} }, now); const L = e.watcherFight?.life; if (L && !(L in lives)) lives[L] = +t.toFixed(1); }
   console.log(`  Tim's save: the whole fight ${t.toFixed(1)} s (lives at ${JSON.stringify(lives)}), biggest blow ${(big / s.maxHp * 100).toFixed(0)}% of his health`);
-  assert.equal(s.watcher.felled, 1); assert.deepEqual(Object.keys(lives), ['1', '2', '3']); assert.ok(t >= 40 && t <= 70, `${t.toFixed(1)} s`);
+  assert.equal(s.watcher.felled, 1); assert.deepEqual(Object.keys(lives), ['1', '2', '3']); assert.ok(t >= 25 && t <= 50, `${t.toFixed(1)} s`); /* hpScale 3 (Tim, 2026-12-30): about 35 s; at 6 it was about 54 */
 });

@@ -93,10 +93,10 @@ export const WATCHER_FIGHT = f({
   breath: f({ grace: 1.2, hp: 1, touch: f({ dx: 0, dy: 1 }) }),
   // v2 (Tim, 2026-12-30). Every blow is `damage` times the Watcher's blow; seconds unless named.
   v2: f({
-    // `hpScale`: health, times the Questing Beast's at that ring (set by duels on Tim's save: his whole kit about 45 to 60 s for the
-    // fight); `damageShare`: its blow, of the Beast's, so a heavy move (x2) lands as the Beast's heaviest blow does (measured on the
+    // `hpScale`: health, times the Questing Beast's at that ring (Tim, 2026-12-30: 3, after duels on his save at 6 gave his whole
+    // kit about 54 s for the fight); `damageShare`: its blow, of the Beast's, so a heavy move (x2) lands as the Beast's heaviest blow does (measured on the
     // same save: the Beast's biggest blow lands at about 0.12 of its blow, the Watcher's x2 move at about 0.5 of its own).
-    reference: f({ hpScale: 6, damageShare: .24 }),
+    reference: f({ hpScale: 3, damageShare: .24 }),
     bars: f([.5, .45, .55]), // its three lives' bars, shares of the scaled health
     shift: 3, // the transform between lives: untouchable, everything laid cleared
     one: f({

@@ -187,8 +187,8 @@ const toolsWay = (save) => wayOf(save, "tools", ["dig", "skiff", "annex"]); // s
 const sec = (s) => (s && int(s.rx) && int(s.ry) ? { rx: s.rx, ry: s.ry } : null);
 // Step 7 (watcher-fight.ts): once the Watcher has been felled the quest is done, and the compass rests; step 10 (watcher-reopen.ts): while
 // a reopened eye stands open, it leads straight to it.
-// A reopened eye stands (step 10), or, every reopening used, the last eye stands again for a deeper Immersion (watcher-depth.ts).
-const reopenedOpen = (save) => { const k = watcherReopenedCount(save), n = Number(save.watcher.felled) || 0; return k > 0 && (n === k || k >= WATCHER_ARC.reopen.at.length && n > k) && !!toolsWay(save); };
+// A reopened eye stands (step 10), or a re-fight's moved eye (watcher-depth.ts, watcher-reopen.ts).
+const reopenedOpen = (save) => { const k = watcherReopenedCount(save), n = Number(save.watcher.felled) || 0; return k > 0 && n === k && !!toolsWay(save); };
 export function watcherQuestTarget(save) {
   if (watcherBegun(save) && reopenedOpen(save)) return sec(watcherEyeTarget(save));
   if (!watcherBegun(save) || (Number(save.watcher.felled) || 0) > 0) return null; const S = save.watcher.sites || {};

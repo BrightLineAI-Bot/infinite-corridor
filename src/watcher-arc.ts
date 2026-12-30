@@ -35,12 +35,13 @@ import { threadsDone, threadsStarted } from "./threads.ts";
 import { THREAT_SIGIL, watcherFellings } from "./stages.ts";
 import { MANTLE_SKIN, grantSkin, ownsSkin } from "./cosmetics.ts"; // step 10: the Watcher's Mantle, a story skin in the Wardrobe
 import { hashSeed } from "./random.ts";
+import { watcherBoonScale } from "./watcher-depth.ts"; // a re-fight's lesser boon (Tim, 2026-12-30)
 
 // Step 10 (watcher-reopen.ts): how many times the eye has opened again (save.watcher.reopened), and the eye open (or last open) now:
 // the last reopened eye's section, else the first (save.watcher.target).
 export const watcherReopenedCount = (save) => (Array.isArray(save?.watcher?.reopened) ? Math.min(save.watcher.reopened.length, WATCHER_REOPEN_MAX) : 0);
 export function watcherEyeTarget(save) { const k = watcherReopenedCount(save); return k ? save.watcher.reopened[k - 1].target : save?.watcher?.target; }
-const WATCHER_REOPEN_MAX = 2; // WATCHER_ARC.reopen.at.length (a test keeps them equal)
+const WATCHER_REOPEN_MAX = 12; // WATCHER_ARC.reopen.at.length (2) + immersion.ts's top level (10): the reopened eyes, then one moved eye a re-fight at each deeper Immersion (watcher-depth.ts; a test keeps them equal)
 // How many of the eyes ended were Through the Gate (step 9; save.watcher.gates, never more than the eyes ended).
 export const watcherGates = (save) => Math.min(watcherFellings(save), Math.max(0, Math.floor(Number(save?.watcher?.gates) || 0)));
 // Read-only views of save.scenes (the spider's tools must never write the save).
@@ -298,8 +299,10 @@ export function watcherBoonOffer(seed, count) {
   return Object.keys(WATCHER_ARC.boons).map((id) => ({ id, k: hashSeed(`${seed}:watcher:boons:v1:${count}:${id}`) })).sort((a, b) => a.k - b.k || (a.id < b.id ? -1 : 1)).slice(0, WATCHER_ARC.boonOffer).map((o) => o.id);
 }
 // The Watcher boons chosen, added into the Far Gate's totals (game.ts characterStats, beside the Queen's: crown-finale.ts crownBoonAdd).
+// A re-fight's boon is a lesser one (Tim, 2026-12-30; watcher-depth.ts watcherBoonScale, by the order the eyes fell in).
 export function watcherBoonAdd(t, save) {
-  for (const id of Array.isArray(save?.watcher?.boons) ? save.watcher.boons : []) { const b = typeof id === "string" && Object.hasOwn(WATCHER_ARC.boons, id) ? WATCHER_ARC.boons[id] : null; if (b) for (const k of Object.keys(t)) t[k] += Number(b[k]) || 0; }
+  const list = Array.isArray(save?.watcher?.boons) ? save.watcher.boons : [];
+  for (let i = 0; i < list.length; i++) { const id = list[i], b = typeof id === "string" && Object.hasOwn(WATCHER_ARC.boons, id) ? WATCHER_ARC.boons[id] : null, s = watcherBoonScale(i); if (b) for (const k of Object.keys(t)) t[k] += (Number(b[k]) || 0) * s; }
   return t;
 }
 // The four thresholds, in the order they are passed (docs/narrative-bible.md section 9).

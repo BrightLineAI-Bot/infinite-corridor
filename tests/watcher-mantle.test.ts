@@ -23,6 +23,7 @@ import { passWatcherSlash } from '../src/watcher-slash.ts';
 import { passWatcherTools } from '../src/watcher-tools.ts';
 import { wayToEye, bearingWord } from '../src/watcher-lid.ts';
 import { watcherQuestTarget, watcherLead } from '../src/watcher-gate.ts';
+import { immersionMax } from '../src/immersion.ts';
 import { WATCHER_FIGHT, WATCHER_LIVES, watcherEyeOpen, watcherArenaFor, tuneWatcher, generateWatcherArena } from '../src/watcher-fight.ts';
 import { WATCHER_MANTLE, grantMantle, takeUpMantle, tickMantle, mantleOn, mantleHeld, mantleResting, mantleFoldTo } from '../src/watcher-mantle.ts';
 import { WATCHER_REOPEN, watcherReopenDue, chooseReopen, settleReopen, reopenKeepSite, reopenScale } from '../src/watcher-reopen.ts';
@@ -68,7 +69,9 @@ const shot = (x, y, damage = 20) => ({ id: `h${x},${y}`, x, y, dx: 0, dy: 0, spe
 test('the tables: the Mantle is the bible\'s first draft; the eye reopens at 2500 and 4000; the record\'s cap matches', () => {
   assert.deepEqual({ ...A }, { duration: 20, cooldown: 120, sight: 6, freeze: 10, fold: 4, foldEvery: 6 });
   assert.deepEqual([...WATCHER_ARC.reopen.at], [2500, 4000]); assert.ok(WATCHER_ARC.reopen.stage.health > 0 && WATCHER_ARC.reopen.stage.damage > 0);
-  assert.equal(watcherReopenedCount({ watcher: { reopened: [1, 2, 3] } }), WATCHER_ARC.reopen.at.length, 'the count is capped at the table\'s length');
+  // Tim, 2026-12-30: past the two reopenings, each re-fight at a deeper Immersion settles its own moved eye (watcher-depth.ts), so the
+  // count is capped at the reopenings plus Immersion's top level, no longer at the reopenings alone.
+  assert.equal(watcherReopenedCount({ watcher: { reopened: Array(20).fill(1) } }), WATCHER_ARC.reopen.at.length + immersionMax(), 'the count is capped');
   assert.deepEqual(reopenScale(0), { health: 1, damage: 1 }); assert.ok(reopenScale(1).health > 1 && reopenScale(2).health > reopenScale(1).health);
   assert.equal(Wm.caps.marks >= 8 && Wm.caps.marks <= 32, true); assert.ok(A.freeze === WATCHER_FIGHT.caps.frozen, 'the Listener\'s mirror\'s 10');
   for (const f of ['src/watcher-mantle.ts', 'src/watcher-reopen.ts', 'src/watcher-fight-render.ts']) assert.equal(/Math\.hypot\(|Math\.random\(/.test(src(f)), false, f);
@@ -170,11 +173,11 @@ test('the eye reopens at 2500, then 4000, on unexplored ground with new keeps, o
   g = walkTo(s, R1.target); assert.equal(g.areaId(), watcherArenaFor(s)); assert.equal(g.map.watcherArena.n, 1); assert.ok(boss(g).maxHp > hp0, `${boss(g).maxHp} > ${hp0}`);
   const st = stageOf(s); fell(s); assert.equal(stageOf(s), st + STAGES.watched); const R2 = s.watcher.reopened[1]; assert.equal(R2.at, 4000); assert.ok(out(R2.target) >= 4000);
   assert.deepEqual(watcherQuestTarget(s), R2.target); assert.ok(s.narrative.journal.some((j) => j.recordId === 'watcher-reopen:2'));
-  fell(s); assert.equal(s.watcher.felled, 3); assert.equal(watcherReopenDue(s), false); assert.equal(watcherReopenedCount(s), 2);
-  // Tim, 2026-12-30: past the reopenings it stands again where the last eye was, open only at a deeper Immersion than it last fell at
-  // (watcher-depth.ts); before, it stayed shut for good after the third.
-  assert.deepEqual(watcherQuestTarget(s), R2.target); s.immersion.level = 2; assert.equal(watcherEyeOpen(s), false); assert.ok(watcherLead(s).detail.includes('Immersion'));
-  assert.equal(walkTo(s, R2.target).area, 'overworld'); s.immersion.level = 3; assert.equal(watcherEyeOpen(s), true); assert.equal(watcherArenaFor(s).endsWith(':3'), true);
+  fell(s); assert.equal(s.watcher.felled, 3); assert.equal(watcherReopenedCount(s), 2); assert.equal(watcherReopenDue(s), true, 'Tim, 2026-12-30: fell() went one Immersion deeper, so the next eye, a re-fight\'s, is due'); s.immersion.level = 2; assert.equal(watcherReopenDue(s), false);
+  // Tim, 2026-12-30: past the reopenings the next eye is a re-fight's: settled only at a deeper Immersion than the last fell at, and moved
+  // beyond her farthest ground (watcher-depth.ts, tests/watcher-three.test.ts); before, it stayed shut for good after the third.
+  s.immersion.level = 2; assert.equal(watcherEyeOpen(s), false); assert.equal(watcherQuestTarget(s), null); assert.equal(walkTo(s, R2.target).area, 'overworld');
+  s.immersion.level = 3; load(s, 5, 5); assert.equal(watcherReopenedCount(s), 3); assert.equal(watcherEyeOpen(s), true); assert.notDeepEqual(watcherQuestTarget(s), R2.target); assert.equal(watcherArenaFor(s).endsWith(':3'), true);
   // tuned from its arena's count
   const t0 = tuneWatcher({}, s, {}, 0), t2 = tuneWatcher({}, s, {}, 2); assert.ok(t2.maxHp > t0.maxHp && t2.damage >= t0.damage);
 });
