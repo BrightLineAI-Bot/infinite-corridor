@@ -162,9 +162,10 @@ test('the course\'s health in the save: additive, normalised (a broken block dro
 
 // ------------------------------------------------------------------------------------------------ the look: the rider sits down in it
 function recorder() { const ops: string[] = []; const ctx: any = new Proxy({}, { get: (o: any, k: string) => (k in o ? o[k] : typeof k === 'string' ? (...a: any[]) => { ops.push(k); } : undefined), set: (o: any, k, v) => { o[k] = v; return true; } }); return { ops, ctx }; }
+const SIT_IN = FORGED_MOUNT_IDS.filter((b) => !(FORGE_MOUNTS as any)[b].rider.astride); // sat down inside it (the Hodback, the Keel); the Lynx Engine is ridden astride (2026-12-30)
 test('the rider cut: she is drawn only above the rim (Standard View), the near rim drawn over her after, and the Close View card cut the same way with no rim of its own', () => {
   const s = 32, p = { x: 5, y: 5, facing: 'right', walkPhase: 0 };
-  for (const b of FORGED_MOUNT_IDS) {
+  for (const b of SIT_IN) {
     const R = (FORGE_MOUNTS as any)[b].rider, seat = MOUNT_BEASTS[b].seat;
     // her feet are down inside it, the cut a little over them: her lower half hidden, her upper body (the Keel) or head and shoulders (the Hodback) shown
     assert.ok(seat < R.clip && R.clip - seat <= .35, `${b}: the cut ${R.clip} over her feet at ${seat}`); assert.ok(R.card <= (R.rim ?? R.hatch) + 1e-9 && R.card > seat, `${b}: the card's cut, never over the rim or hatch`); // (2026-12-29 beetle pass: the Hodback's card cut raised to its hatch top)
@@ -217,7 +218,7 @@ import { forgeCardLowest, forgeCardSeat } from '../src/forge-mounts-render.ts';
 import { forgeMountFrame, FORGE_CV_ANIM, FORGE_MOUNT_TRIANGLES as TRI } from '../src/forge-mounts-view.ts';
 import { writeCloseViewModel, modelTriangleCount } from '../src/close-view-models.ts';
 test('seated in Close View: from every camera pitch the card\'s lowest seen row is over her legs and hips, and never a gap under the rim', () => {
-  for (const b of FORGED_MOUNT_IDS) {
+  for (const b of SIT_IN) {
     const R = (FORGE_MOUNTS as any)[b].rider, rim = R.rim ?? R.hatch;
     assert.equal(forgeCardSeat(b), R.cardSeat); assert.ok(R.card - R.cardSeat >= R.legs - 1e-9, `${b}: the cut ${R.card} at least her legs over her feet ${R.cardSeat}`); assert.ok(R.card <= rim + 1e-9, `${b}: the cut never over the rim`);
     for (let deg = 0; deg <= 80; deg += 5) { const low = forgeCardLowest(b, deg * Math.PI / 180); // behind, three-quarter, side, low: the rim is round, so the yaw changes nothing
@@ -307,9 +308,9 @@ test('the wings: open and flapping in the air, folded on the ground, a still spr
 
 test('the Close View hero sits down in a forged mount: seated (tucked), her hips at FORGE_MOUNTS rider.hip, riding its bob, not walking', () => {
   assert.ok(HERO_SEAT.tuck && HERO_SEAT.tuck.up < HERO_SEAT.up, 'her legs hang under her, not out in front');
-  for (const b of FORGED_MOUNT_IDS) { const R = (FORGE_MOUNTS as any)[b].rider; assert.ok(R.hip > 0 && R.hip < (R.rim ?? R.hatch), `${b}: her hips down inside it`); }
+  for (const b of SIT_IN) { const R = (FORGE_MOUNTS as any)[b].rider; assert.ok(R.hip > 0 && R.hip < (R.rim ?? R.hatch), `${b}: her hips down inside it`); }
   const src = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8');
-  assert.match(src, /if \(fr > 0\) \{ input\.liftZ \+= fr \+ MOUNT_DRAW\.forgeBob; input\.seat = 1; \} input\.seatTuck = fr > 0;/);
+  assert.match(src, /if \(fr > 0\) \{ input\.liftZ \+= fr \+ MOUNT_DRAW\.forgeBob; input\.seat = 1; \} input\.seatTuck = fr > 0 && !A; input\.seatWide = fr > 0 && A \? A : 0;/); // (2026-12-30: tucked unless ridden astride)
   assert.match(src, /closeViewStriding\(g\) \|\| forgeHeroHip\(g\) > 0 \/\* the rig or the mount walks for her \*\/ \? 0/);
   assert.ok((FORGE_MOUNTS.hodback as any).rider.wall >= .34, 'the hatch wide enough for her shoulders and arms');
 });
