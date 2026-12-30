@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1545 (this merge, #PRNUM); production serves `r1543-3958daee02a5`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1545 (this merge, #1224); production serves `r1543-3958daee02a5`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1545 | Claude | claude/bus-runover-fix / #PRNUM | Blood Bus run-over is final | Merged (#PRNUM); preview follows. |
+| 1545 | Claude | claude/bus-runover-fix / #1224 | Blood Bus run-over is final | Merged (#1224); preview follows. |
 | 1544 | Claude | claude/void-worms-specials / #1223 | Ink Wastes specials (the Hoopwarden and other flagged foes) keep their own fights, out of the ink kit | Merged (#1223); preview follows. |
 | 1543 | Claude | claude/pact-offering / #1222 | Burnt Offering: the Pact pays while you charge | Merged (#1222); preview follows. |
 | 1542 | Claude | claude/bloodstorm-water / #1221 | Bloodstorm: blood and water | Merged (#1221); preview follows. |
