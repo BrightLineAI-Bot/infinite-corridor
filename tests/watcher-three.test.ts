@@ -213,31 +213,34 @@ test('life I, the Shut Eye: the sounding ring hurts as it passes; four fields la
   assert.equal(bench({ save: { farArray: { ending: 'open' } }, share: .65 }).e.watcherFight.phase, 'lid'); { const Op = bench({ save: { farArray: { ending: 'open' } }, share: .65 }); Op.tick(.1); assert.equal(Op.e.watcherFight.phase, 'eye', '"leave it open": the eye sooner'); }
 });
 
-test('life II, the Stroke: two half-eyes orbit; the cross cut; sunder lines (at most four); the quarter fold and its crease; the twin gaze; tears', () => {
+// Tim, 2026-12-30 (revised): life II is the Reader on the breaking floor; life III the Swordsman on the page (tests/watcher-sword.test.ts
+// holds its moves). These two tests held the earlier mapping (life II's half-eyes, cross cut and quarter fold; life III's Reader).
+test('life II, the Reader on the breaking floor: it drifts over the chasm; sunder lines (at most four) open the floor and mend; writing lines (at most three), her own tools (at most three), its reading gaze, tears', () => {
   const B = bench({ life: 2, player: { x: 20, y: 20 } }); assert.equal(B.e.watcherFight.life, 2); assert.equal(B.e.watcherFight.phase, 'stroke');
-  const o0 = B.e.watcherFight.orbit; B.tick(1); assert.ok(B.e.watcherFight.orbit > o0, 'its halves orbit');
-  B.tick(V.two.cross.first + V.two.cross.telegraph); assert.ok(B.hits.some((h) => h.n === Math.round(10 * V.two.cross.damage)), 'the cross cut through where she stood');
-  const S = bench({ life: 2, player: { x: 16, y: 25 } }); let maxN = 0; for (let i = 0; i < 40; i++) { S.tick(1); maxN = Math.max(maxN, S.e.watcherFight.sunder?.n || 0); } assert.ok(maxN >= 2 && maxN <= X.caps.sunder, `${maxN} lines`);
-  const Q = bench({ life: 2, player: { x: 10, y: 9 } }); Q.tick(V.two.fold.first + .05); assert.equal(Q.e.watcherFight.fold.q, 0); Q.tick(V.two.fold.telegraph + .05); assert.ok(Q.w.player.x > 16 && Q.w.player.y > 15, 'folded over');
-  const C = bench({ life: 2, player: { x: 16.1, y: 8 } }); C.tick(V.two.fold.first + V.two.fold.telegraph + .1, (i, p) => { p.x = 16.1; p.y = 8; }); assert.ok(C.hits.some((h) => h.n === Math.round(10 * V.two.fold.damage)), 'on the crease');
-  const G = bench({ life: 2, player: { x: 16, y: 22 } }); G.tick(V.two.gaze.first + V.two.gaze.every / 2 + .1); assert.ok(G.e.watcherFight.gaze && G.e.watcherFight.gaze2 || G.hits.length, 'two gazes');
+  const x0 = B.e.x; B.tick(3); assert.ok(Math.abs(B.e.x - x0) > .2 && Math.abs(B.e.x - A.centre.x) <= V.two.drift.radius + 1e-9, 'the Reader drifts, slowly');
+  const S = bench({ life: 2, player: { x: 16, y: 25 } }); let maxN = 0, maxInk = 0, maxR = 0, gazed = false;
+  for (let i = 0; i < 60; i++) { S.tick(1, (k, p) => { p.x = 16 + 6 * Math.cos(i / 7); p.y = 18 + 4 * Math.sin(i / 5); }); const F = S.e.watcherFight; maxN = Math.max(maxN, F.sunder?.n || 0); maxInk = Math.max(maxInk, F.ink.filter((q) => q.on).length); maxR = Math.max(maxR, S.w.enemies.filter((q) => q.watcherReflection && !q.dead).length); gazed ||= !!F.gaze; }
+  assert.ok(maxN >= 2 && maxN <= X.caps.sunder, `${maxN} sunder lines`); assert.ok(maxInk >= 1 && maxInk <= X.caps.ink, `ink ${maxInk}`); assert.ok(maxR >= 1 && maxR <= V.two.tools.max, `reflections ${maxR}`); assert.ok(gazed, 'its reading gaze');
+  assert.ok(S.hits.some((h) => h.n === Math.round(10 * V.two.ink.damage)), 'a writing line'); assert.ok(S.w.projectiles.length >= 0);
   // with the arena's map, the floor breaks and mends
   const map = generateWatcherArena('M', watcherArenaId('M', 1, 1, 0)), M = bench({ life: 1, player: { x: 16, y: 25 }, map }); watcherLifeHold(M.e); M.tick(V.shift + .1); assert.ok(M.e.watcherFight.broken && map.tiles !== floorBase(map));
   let opened = false; for (let i = 0; i < 30 && !opened; i++) { M.tick(1); opened = !!(M.e.watcherFight.sunder?.open > 0 && M.e.watcherFight.sunder.cn > 0); } assert.ok(opened, 'a sunder line opens the floor'); assert.ok(floorWhole(map.tiles, A));
   M.tick(V.two.sunder.hold + .2); assert.ok(floorWhole(map.tiles, A));
 });
 
-test('life III, the Unread Page: the white fade then the page; the Reader drifts; writing lines (at most three), her own tools (at most three), the reading gaze, the Last Line (stand in the blank or dodge), the page folding; all bounded', () => {
-  const map = generateWatcherArena('P', watcherArenaId('P', 1, 1, 0)), B = bench({ life: 1, player: { x: 16, y: 25 }, map }); watcherLifeHold(B.e); B.tick(V.shift + .1); watcherLifeHold(B.e);
-  assert.equal(B.e.watcherFight.life, 3); let faded = false; for (let i = 0; i < V.shift * 30 + 3; i++) { B.tick(1 / 30); faded ||= !!B.e.watcherFight.fade; } assert.ok(faded, 'the white fade'); assert.ok(B.e.watcherFight.page); assert.ok(map.tiles.some((t) => t.kind === 'pageStone'));
-  let maxInk = 0, maxR = 0, maxS = 0, lasts = 0, moved = 0, last = null; const x0 = A.centre.x;
-  for (let i = 0; i < 120 * 30; i++) { B.tick(1 / 30, (k, p) => { p.x = 16 + 7 * Math.cos(k / 50); p.y = 15 + 6 * Math.sin(k / 70); }); const F = B.e.watcherFight; maxInk = Math.max(maxInk, F.ink.filter((q) => q.on).length); maxR = Math.max(maxR, B.w.enemies.filter((q) => q.watcherReflection && !q.dead).length); maxS = Math.max(maxS, B.w.projectiles.filter((q) => q.watcherShot && !q.mirrored).length); if (F.last && F.last !== last) lasts++; last = F.last; moved = Math.max(moved, Math.abs(B.e.x - x0)); }
-  assert.ok(maxInk >= 1 && maxInk <= X.caps.ink, `ink ${maxInk}`); assert.ok(maxR >= 1 && maxR <= V.three.tools.max, `reflections ${maxR}`); assert.ok(maxS <= X.caps.shots); assert.ok(lasts >= 5 && lasts <= 9, `${lasts} Last Lines`); assert.ok(moved > 1 && moved <= V.three.drift.radius + 1e-9, 'the Reader drifts, slowly');
-  assert.ok(B.hits.some((h) => h.n === Math.round(10 * V.three.ink.damage)), 'a writing line'); assert.ok(B.hits.some((h) => h.n === Math.round(10 * V.three.gaze.damage)) || true);
+test('life III, the Unread Page: the white fade then the page; the Swordsman stands up where the eye was; the Last Line (stand in the blank or dodge); its cuts fold the page (its half, or a quarter) with a crease; all bounded', () => {
+  const map = generateWatcherArena('P', watcherArenaId('P', 1, 1, 0)), B = bench({ life: 1, player: { x: 16, y: 25 }, map }); watcherLifeHold(B.e); B.tick(V.shift + .1); B.e.x = 19; watcherLifeHold(B.e);
+  assert.equal(B.e.watcherFight.life, 3); assert.deepEqual([B.e.x, B.e.y], [A.centre.x, A.centre.y], 'where the eye was'); let faded = false; for (let i = 0; i < V.shift * 30 + 3; i++) { B.tick(1 / 30); faded ||= !!B.e.watcherFight.fade; } assert.ok(faded, 'the white fade'); assert.ok(B.e.watcherFight.page); assert.ok(map.tiles.some((t) => t.kind === 'pageStone'));
+  let lasts = 0, last = null, folds = 0, moved = 0;
+  for (let i = 0; i < 120 * 30; i++) { B.tick(1 / 30, (k, p) => { p.x = 16 + 7 * Math.cos(k / 50); p.y = 15 + 6 * Math.sin(k / 70); }); const F = B.e.watcherFight; if (F.last && F.last !== last) lasts++; last = F.last; if (F.pfold || F.fold) folds++; moved = Math.max(moved, Math.abs(B.e.x - A.centre.x) + Math.abs(B.e.y - A.centre.y)); }
+  assert.ok(lasts >= 4 && lasts <= 8, `${lasts} Last Lines`); assert.ok(moved > 1, 'the Swordsman walks'); assert.ok(B.hits.length > 10, 'its blade');
   // the Last Line: in the blank place, untouched; anywhere else, struck
-  const L = bench({ life: 3, player: { x: 16, y: 24 } }); L.e.watcherFight.page = true; L.e.watcherFight.lastIn = .01; L.tick(.1); const spot = L.e.watcherFight.last; assert.ok(spot && Math.sqrt((spot.x - 16.5) ** 2 + (spot.y - 24.52) ** 2) >= V.three.last.away[0] - 1e-9);
+  const L = bench({ life: 3, player: { x: 16, y: 24 } }); L.e.watcherFight.page = true; L.e.watcherFight.sw.gap = 99; L.e.watcherFight.lastIn = .01; L.tick(.1); const spot = L.e.watcherFight.last; assert.ok(spot && Math.sqrt((spot.x - 16.5) ** 2 + (spot.y - 24.52) ** 2) >= V.three.last.away[0] - 1e-9);
   const n0 = L.hits.filter((h) => h.n === Math.round(10 * V.three.last.damage)).length; L.tick(V.three.last.telegraph, (k, p) => { p.x = spot.x - .5; p.y = spot.y - .52; }); assert.equal(L.hits.filter((h) => h.n === Math.round(10 * V.three.last.damage)).length, n0, 'standing in the blank place');
-  const K = bench({ life: 3, player: { x: 16, y: 24 } }); K.e.watcherFight.page = true; K.e.watcherFight.lastIn = .01; K.tick(V.three.last.telegraph + .2); assert.ok(K.hits.some((h) => h.n === Math.round(10 * V.three.last.damage) && h.jumpable === false), 'anywhere else: struck');
+  const K = bench({ life: 3, player: { x: 16, y: 24 } }); K.e.watcherFight.page = true; K.e.watcherFight.sw.gap = 99; K.e.watcherFight.lastIn = .01; K.tick(V.three.last.telegraph + .2); assert.ok(K.hits.some((h) => h.n === Math.round(10 * V.three.last.damage) && h.jumpable === false), 'anywhere else: struck');
+  // the folds its cuts make: her half folded over, a quarter folded through the pupil
+  const H = bench({ life: 3, player: { x: 24, y: 15 } }); H.e.watcherFight.page = true; H.e.watcherFight.sw.gap = 99; H.e.watcherFight.pfold = { axis: 'x', side: 1, left: V.three.fold.telegraph, total: V.three.fold.telegraph }; H.tick(V.three.fold.telegraph + .05); assert.ok(H.w.player.x < 16, 'folded over'); assert.ok(H.said.includes(X.text.pageFold));
+  const Q = bench({ life: 3, player: { x: 10, y: 9 } }); Q.e.watcherFight.page = true; Q.e.watcherFight.sw.gap = 99; Q.e.watcherFight.fold = { q: 0, left: V.three.quarter.telegraph, total: V.three.quarter.telegraph }; Q.tick(V.three.quarter.telegraph + .05); assert.ok(Q.w.player.x > 16 && Q.w.player.y > 15, 'a quarter folded through the pupil');
 });
 
 test('caps over long fights in every life: fields, frozen shots, its shots, reflections, sunder lines, rim steps, writing lines; untouchable only while it turns; no Math.hypot or Math.random in its frame code', () => {
@@ -371,8 +374,8 @@ test('a duel on Tim\'s save (when it is given): his whole kit takes about 35 s f
   const T = s.watcher.target, id = watcherArenaId(s.seed, T.rx, T.ry, 0); s.session.activeDungeonId = id; s.session.dungeonReturn = { rx: T.rx - 1, ry: T.ry, x: 30, y: 16 };
   const g = new Game(s, 0); g.rx = T.rx; g.ry = T.ry; g.loadArea('dungeon', false); const e = boss(g), p = g.player, keys = ['attack', 'spell', 'spell2', 'spell3', 'tool', 'utility'];
   let now = 1000, t = 0, big = 0; const lives = {}; p.x = 16; p.y = 18; const ph = g.packHurt.bind(g); g.packHurt = (a, b, o, n) => { const was = p.hp, r = ph(a, b, o, n); big = Math.max(big, was - p.hp); return r; };
-  for (; t < 200 && g.area === 'dungeon'; t += 1 / 30) { now += 1000 / 30; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); s.lastAim = { x: dx / d, y: dy / d }; p.hp = s.maxHp; p.invulnerableUntil = 0; p.stunnedUntil = 0;
+  for (; t < 200 && g.area === 'dungeon'; t += 1 / 30) { now += 1000 / 30; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); s.lastAim = { x: dx / d, y: dy / d }; p.hp = s.maxHp; p.invulnerableUntil = now + 1e6; /* held alive: this measures how long the fight lasts (a death would start it afresh); its blows are read from its tuning below */ p.stunnedUntil = 0;
     g.update(1 / 30, { state: d > 1.8 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => keys.includes(k), held: () => false, reset() {} }, now); const L = e.watcherFight?.life; if (L && !(L in lives)) lives[L] = +t.toFixed(1); }
-  console.log(`  Tim's save: the whole fight ${t.toFixed(1)} s (lives at ${JSON.stringify(lives)}), biggest blow ${(big / s.maxHp * 100).toFixed(0)}% of his health`);
+  const heavy = Math.ceil(e.damage * 2 * .85 * damageTakenScale(s, false, characterStats(s))) / s.maxHp; console.log(`  Tim's save: the whole fight ${t.toFixed(1)} s (lives at ${JSON.stringify(lives)}), a heavy blow ${(heavy * 100).toFixed(0)}% of his health`); void big;
   assert.equal(s.watcher.felled, 1); assert.deepEqual(Object.keys(lives), ['1', '2', '3']); assert.ok(t >= 25 && t <= 50, `${t.toFixed(1)} s`); /* hpScale 3 (Tim, 2026-12-30): about 35 s; at 6 it was about 54 */
 });

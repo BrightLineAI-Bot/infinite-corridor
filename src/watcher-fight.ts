@@ -70,6 +70,7 @@ import { reopenScale } from "./watcher-reopen.ts";
 import { watcherGateAsked } from "./watcher-hidden.ts";
 import { watcherEyeStands, watcherDepthShut, watcherDepthNow } from "./watcher-depth.ts";
 import { floorBase, brokenFloor, sunderKeeps, pageFloor } from "./watcher-floor.ts";
+import { swordState, swordTick, swordClear } from "./watcher-sword.ts";
 
 const f = Object.freeze;
 export const WATCHER_FIGHT = f({
@@ -107,23 +108,25 @@ export const WATCHER_FIGHT = f({
       gaze: f({ every: 5.2, first: 1.8, track: 1.25, lock: .45, width: .85, length: 22, damage: 2, follow: 3.5, sweep: f({ arc: .9, time: .55, damage: 1.2 }) }),
       tears: f({ every: 3.4, count: 12, speed: 4.2, life: 3.4, damage: .5 }),
     }),
+    // Life II (Tim, 2026-12-30, revised): the Reader, the eye with the four tools hanging under it, on the breaking floor. The tools
+    // score the floor (sunder: the floor opens along them a while), it writes lines across the floor, her own tools step out of it, its
+    // reading gaze, tears.
     two: f({
-      orbit: f({ radius: 1.15, speed: 1.3 }), // the two half-eyes round the pupil
       at: f([.8, .6, .4, .2]), crack: 2, fall: .6, // the rim crumbles a step at each share of the bar, cracking `crack` s first; a fall's blow
-      cross: f({ every: 5.6, first: 3, telegraph: 1.1, width: 1, length: 26, damage: 2 }),
       sunder: f({ every: 8, first: 5, telegraph: 1.4, lines: f([2, 4]), reach: 15, width: 1, damage: 1.6, hold: 4 }),
-      fold: f({ every: 9.5, first: 7, telegraph: 1.3, crease: .7, damage: 1.4 }),
-      gaze: f({ every: 6.5, first: 2, lead: .5, width: .85, length: 22, damage: 1.8, track: 1.25, lock: .45, follow: 3.5 }), // the twin gaze, one leading her
+      drift: f({ radius: 3, speed: .23 }), // the Reader's slow drift (radians a second on its figure)
+      ink: f({ every: 3.6, first: 2.5, telegraph: .9, speed: 7, width: .9, damage: .8, linger: 1.4, x0: 4, x1: 29, rows: f([5, 29]) }), // writing lines (on the floor between `rows`, the page's rules on the page)
+      tools: f({ every: 5, first: 3, max: 3 }), // her own tools: reflections
+      gaze: f({ every: 6, first: 3.5, track: 2, lock: .5, width: 1.25, length: 26, damage: 2.2, follow: 2.8 }), // the reading gaze
       tears: f({ every: 4.6, count: 10, speed: 4.2, life: 3.4, damage: .5 }),
     }),
+    // Life III: the Swordsman on the Unread Page (watcher-sword.ts WATCHER_SWORD, its moves and combos); here only the page's own: the
+    // white fade, the Last Line (one blank place) on its own beat, and the folds its cuts make (the page's half, the quarter).
     three: f({
       fade: 1.2, fadeEnd: .6, // the white fade (ending `fadeEnd` s before the shift does); the page laid at its middle
-      drift: f({ radius: 3, speed: .23 }), // the Reader's slow drift (radians a second on its figure)
-      ink: f({ every: 3.6, first: 2.5, telegraph: .9, speed: 7, width: .9, damage: .8, linger: 1.4 }), // writing lines along the rules
-      tools: f({ every: 5, first: 3, max: 3 }), // her own tools: reflections
-      gaze: f({ every: 6, first: 4, track: 2, lock: .5, width: 1.25, length: 26, damage: 2.2, follow: 2.8 }), // the reading gaze
-      last: f({ every: 16, first: 9, telegraph: 2.6, blank: 1.6, away: f([5, 8]), damage: 3 }), // the Last Line: one blank place
-      fold: f({ every: 11, first: 6.5, telegraph: 1.4, crease: .7, damage: 1.4 }), // the page folding over
+      last: f({ every: 18, first: 10, telegraph: 2.6, blank: 1.6, away: f([5, 8]), damage: 3 }), // the Last Line: one blank place
+      fold: f({ telegraph: 1.4, crease: .7, damage: 1.4 }), // the page folding over along its middle, after the cut
+      quarter: f({ telegraph: 1.3, crease: .7, damage: 1.4 }), // or a quarter of it over to the opposite one
     }),
     // The broken floor (watcher-floor.ts): the sigil's stroke (watcher.ts SIGIL_CELLS "orbit", (-5, 3) to (5, -3)), the chasm's half
     // width, the iris left whole, the rim's steps, the way back's stones (within `keep.half` of the entry's column, `keep.back` rows up).
@@ -239,8 +242,8 @@ const fresh = () => ({ v: WATCHER_FIGHT.version, life: 1, phase: "lid", bars: nu
   sound: O1.sounding.every, ping: 0, ring: { on: false, r: 0, hit: false },
   fieldsIn: O1.fields.every, fields: [], fallIn: O1.fall.first, fall: null, fallK: 0,
   gazeIn: O1.gaze.first, gaze: null, gaze2In: 0, gaze2: null, tearsIn: O1.tears.every, frozen: [], throwIn: 0, throwing: false,
-  orbit: 0, broken: false, rim: 0, rimCrack: null, crossIn: O2.cross.first, cut: null, sunderIn: O2.sunder.first, sunder: null, foldIn: O2.fold.first, fold: null,
-  fade: null, page: false, drift: 0, inkIn: O3.ink.first, ink: [ink(), ink(), ink()], reflectIn: O3.tools.first, reflected: 0, lastIn: O3.last.first, last: null, pfoldIn: O3.fold.first, pfold: null });
+  broken: false, rim: 0, rimCrack: null, cut: null, sunderIn: O2.sunder.first, sunder: null, fold: null,
+  fade: null, page: false, drift: 0, inkIn: O2.ink.first, ink: [ink(), ink(), ink()], reflectIn: O2.tools.first, reflected: 0, lastIn: O3.last.first, last: null, pfold: null, sw: swordState() });
 // The fight's state on the actor (made once; a state from another version, or none, starts afresh). A last breath, saved under any
 // version, is kept as it is: Through the Gate is never lost to a load (it is its last life).
 export function watcherFightOf(e) {
@@ -262,14 +265,16 @@ export function watcherLifeHold(e) {
   if (!e?.watcherBoss) return 0; const F = watcherFightOf(e); if (F.breath || !(F.life < WATCHER_LIVES)) return 0;
   if (!Array.isArray(F.bars)) watcherLivesBegin(e);
   F.life++; F.phase = watcherPhaseFor(1, null, F.life); F.shift = { left: V.shift, total: V.shift, to: F.life }; clearLaid(F);
-  if (F.life === 2) { F.gazeIn = O2.gaze.first; F.gaze2In = O2.gaze.first + O2.gaze.every / 2; F.tearsIn = O2.tears.every; } else F.gazeIn = O3.gaze.first; // its moves' first beats in the new life
+  if (F.life === 2) { F.gazeIn = O2.gaze.first; F.tearsIn = O2.tears.every; } // its moves' first beats in the new life
   e.dead = false; e.maxHp = e.hp = F.bars[F.life - 1]; e.untargetable = true; e.hitFlash = 0;
+  if (F.life === 3) { e.x = CX; e.y = CY; } // the Swordsman stands up where the eye was
   return F.life;
 }
 function clearLaid(F) {
   F.turn = 0; F.fields = []; F.fall = null; F.gaze = null; F.gaze2 = null; F.cut = null; F.fold = null; F.blink = null; F.frozen = []; F.throwing = false; F.throwIn = 0;
   F.ring.on = false; F.rimCrack = null; F.last = null; F.pfold = null; for (const q of F.ink) q.on = false;
   F.sunder = null; // a sunder line left open goes with the next floor laid (life III's page)
+  if (F.sw) swordClear(F.sw); // the Swordsman's beams, rings, after-images and waves
 }
 // What the renderer darkens while the lid is down: { level, light } (one object per state, reused), or null.
 export function watcherDarkness(e, save) {
@@ -283,7 +288,7 @@ const DARK_OPEN = f({ level: 1, light: WATCHER_FIGHT.lid.light }), DARK_CLOSED =
 //   reflect(owner, x, y, i, fields) (makes a reflection: game.ts), fold(x, y) (sets the Wayfarer down on the open tile nearest),
 //   and in the game map, lay(tiles) (the arena's tiles replaced: the floor broken, or the page), moveOut(x, y) (the way back moved) }.
 // Moves itself every frame (the pack AI never runs for it). Allocates only when something is laid.
-const C = { x: 0, y: 0 }, P = { x: 0, y: 0 }, H1 = { x: 0, y: 0 }, H2 = { x: 0, y: 0 }, AIM = { x: 0, y: 0 };
+const C = { x: 0, y: 0 }, P = { x: 0, y: 0 }, AIM = { x: 0, y: 0 };
 const centreOf = (e, o) => { o.x = e.x + .5; o.y = e.y + .45; return o; };
 const playerAt = (p, o) => { o.x = p.x + .5; o.y = p.y + .52; return o; };
 const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
@@ -291,8 +296,6 @@ const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 function segD2(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)); return d2(px, py, ax + dx * t, ay + dy * t); }
 const blow = (e, k) => Math.max(1, Math.round((Number(e.damage) || 10) * k));
 const shotsUp = (w) => { let n = 0; for (const q of w.projectiles) if (q.watcherShot && !q.dead) n++; return n; };
-// The two half-eyes of life II (where its twin gaze looks from), round the pupil.
-export function watcherHalves(F, c, a = H1, b = H2) { const r = O2.orbit.radius, o = Number(F?.orbit) || 0, x = Math.cos(o) * r, y = Math.sin(o) * r * .6; a.x = c.x + x; a.y = c.y + y; b.x = c.x - x; b.y = c.y - y; return a; }
 
 export function tickWatcher(e, w) {
   const dt = Math.max(0, Number(w.dt) || 0); if (!(dt > 0) || e.dead) return true;
@@ -300,7 +303,7 @@ export function tickWatcher(e, w) {
   F.t += dt;
   if (F.breath) { F.breath.t = (Number(F.breath.t) || 0) + dt; e.untargetable = false; return true; } // step 9: on its last breath it does nothing at all
   if (!Array.isArray(F.bars)) watcherLivesBegin(e);
-  if (F.life >= 3) driftTick(e, F, dt);
+  if (F.life === 2 && !F.shift) driftTick(e, F, dt); // the Reader floats over the breaking floor; the Swordsman (life III) walks itself
   const c = centreOf(e, C), p = playerAt(w.player, P); F.cx = c.x; F.cy = c.y;
   // her pace, so the fields are laid where she is going (a fold's jump is not a pace: it is capped)
   if (F.px == null) { F.px = p.x; F.py = p.y; } else { const k = Math.min(1, dt * 6), cap = 8; let vx = (p.x - F.px) / dt, vy = (p.y - F.py) / dt; if (vx * vx + vy * vy > cap * cap) vx = vy = 0; F.vx += (vx - F.vx) * k; F.vy += (vy - F.vy) * k; F.px = p.x; F.py = p.y; }
@@ -311,7 +314,7 @@ export function tickWatcher(e, w) {
   if (F.turn > 0) { F.turn = Math.max(0, F.turn - dt); e.untargetable = F.turn > 0; if (F.turn > 0) return true; }
   e.untargetable = false;
   { const fc = e.facing && typeof e.facing === "object" ? e.facing : (e.facing = { x: 0, y: 0 }); fc.x = Math.sign(p.x - c.x) || 0; fc.y = Math.sign(p.y - c.y) || 0; } // turned toward the Wayfarer, in place
-  blinkTick(e, w, F, c, p, dt);
+  if (F.life < 3) blinkTick(e, w, F, c, p, dt); // the lid's blink; the Swordsman answers closeness with its stance and its circles
   if (F.life === 1) { if (F.phase === "lid") lidTick(e, w, F, c, p, dt); else { mirrorTick(e, w, F, c, p, dt); gazeTick(e, w, F, "gaze", c, p, dt, O1.gaze, 0); tearsTick(e, w, F, c, dt, O1.tears); } }
   else if (F.life === 2) strokeTick(e, w, F, c, p, dt);
   else pageTick(e, w, F, c, p, dt);
@@ -431,39 +434,20 @@ function mirrorTick(e, w, F, c, p, dt) {
   F.throwIn = F.frozen.length ? M.every : 0; if (!F.frozen.length) F.throwing = false;
 }
 
-// ------------------------------------------------------------------------------------------------ life II: the Stroke
+// ------------------------------------------------------------------------------------------------ life II: the Stroke (the Reader)
 // The quarter of the floor (x, y) stands in: 0 north-west, 1 north-east, 2 south-west, 3 south-east of the pupil.
 export const quarterOf = (x, y) => (x >= CX + .5 ? 1 : 0) + (y >= CY + .5 ? 2 : 0);
 function strokeTick(e, w, F, c, p, dt) {
-  F.orbit = (Number(F.orbit) || 0) + O2.orbit.speed * dt;
   // the rim, a step at each share of the bar, cracking first
   const share = (Number(e.hp) || 0) / (Number(e.maxHp) || 1);
   if (!F.rimCrack && F.rim < Math.min(O2.at.length, WATCHER_FIGHT.caps.rim) && share <= O2.at[F.rim]) { F.rimCrack = { left: O2.crack, total: O2.crack, k: F.rim + 1 }; w.say?.(WATCHER_FIGHT.text.crack); }
   if (F.rimCrack && (F.rimCrack.left -= dt) <= 0) { F.rim = F.rimCrack.k; F.rimCrack = null; lay(e, w, F, true); }
-  // the cross cut: two cuts through where she stands, square to each other
-  const X2 = O2.cross;
-  if (!F.cut && (F.crossIn -= dt) <= 0) { F.crossIn = X2.every; const a = rand(F, 4) * Math.PI; F.cut = { x: p.x, y: p.y, dx: Math.cos(a), dy: Math.sin(a), left: X2.telegraph, total: X2.telegraph, cross: true }; }
-  if (F.cut && (F.cut.left -= dt) <= 0) {
-    const k = F.cut, L = X2.length / 2, r = X2.width / 2 + .3;
-    if (segD2(p.x, p.y, k.x - k.dx * L, k.y - k.dy * L, k.x + k.dx * L, k.y + k.dy * L) <= r * r || segD2(p.x, p.y, k.x + k.dy * L, k.y - k.dx * L, k.x - k.dy * L, k.y + k.dx * L) <= r * r) w.hurt(e, blow(e, X2.damage), { jumpable: false });
-    F.cut = null;
-  }
   sunderTick(e, w, F, c, p, dt);
-  // the quarter fold, and its crease
-  const Q = O2.fold;
-  if (!F.fold && (F.foldIn -= dt) <= 0) { F.foldIn = Q.every; F.fold = { q: quarterOf(p.x, p.y), left: Q.telegraph, total: Q.telegraph }; }
-  if (F.fold && (F.fold.left -= dt) <= 0) {
-    if (Math.abs(p.x - (CX + .5)) < Q.crease || Math.abs(p.y - (CY + .5)) < Q.crease) w.hurt(e, blow(e, Q.damage), { jumpable: false });
-    if (quarterOf(p.x, p.y) === F.fold.q && w.fold(2 * (CX + .5) - p.x - .5, 2 * (CY + .5) - p.y - .52)) w.say?.(WATCHER_FIGHT.text.fold);
-    F.fold = null;
-  }
-  // the twin gaze from the two half-eyes, the second leading her; tears
-  watcherHalves(F, c); gazeTick(e, w, F, "gaze", H1, p, dt, O2.gaze, 0);
-  gazeTick(e, w, F, "gaze2", H2, p, dt, O2.gaze, O2.gaze.lead);
+  readerTick(e, w, F, c, p, dt);
   tearsTick(e, w, F, c, dt, O2.tears);
 }
-// Sunder: lines out from the iris, telegraphed, then cut; each opens the floor along it for `hold` s, unless opening it would strand
-// floor (one reachability pass a line, watcher-floor.ts sunderKeeps). At most `caps.sunder` lines.
+// Sunder: its tools score lines out from the iris, telegraphed, then cut; each opens the floor along it for `hold` s, unless opening
+// it would strand floor (one reachability pass a line, watcher-floor.ts sunderKeeps). At most `caps.sunder` lines.
 function sunderTick(e, w, F, c, p, dt) {
   const S = O2.sunder;
   if (!F.sunder && (F.sunderIn -= dt) <= 0) {
@@ -472,10 +456,11 @@ function sunderTick(e, w, F, c, p, dt) {
     F.sunder = { a, n, left: S.telegraph, total: S.telegraph, open: 0, cut: [0, 0, 0, 0], cn: 0 };
   }
   const s = F.sunder; if (!s) return;
+  const ax = CX + .5, ay = CY + .45; // from the iris, wherever the Reader drifts
   if (s.left > 0) {
     if ((s.left -= dt) > 0) return;
     const r = S.width / 2 + .3, inner = V.floor.sunder.inner; let hit = false;
-    for (let i = 0; i < s.n; i++) { const ux = Math.cos(s.a[i]), uy = Math.sin(s.a[i]); if (segD2(p.x, p.y, c.x + ux * inner, c.y + uy * inner, c.x + ux * S.reach, c.y + uy * S.reach) <= r * r) hit = true; }
+    for (let i = 0; i < s.n; i++) { const ux = Math.cos(s.a[i]), uy = Math.sin(s.a[i]); if (segD2(p.x, p.y, ax + ux * inner, ay + uy * inner, ax + ux * S.reach, ay + uy * S.reach) <= r * r) hit = true; }
     if (hit) w.hurt(e, blow(e, S.damage), { jumpable: false });
     const base = w.map ? floorBase(w.map) : null; s.cn = 0;
     if (base && typeof w.lay === "function") { const st = floorState(F); for (let i = 0; i < s.n; i++) if (sunderKeeps(base, A, V.floor, st, s.a[i])) { s.cut[s.cn++] = s.a[i]; st.cuts[st.n++] = s.a[i]; } }
@@ -483,19 +468,19 @@ function sunderTick(e, w, F, c, p, dt) {
   }
   if ((s.open -= dt) <= 0) { const had = s.cn > 0; F.sunder = null; if (had) lay(e, w, F, false); }
 }
-
-// ------------------------------------------------------------------------------------------------ life III: the Unread Page
-// The Reader drifts slowly over the page, on a figure round the pupil (from it: the figure starts there).
+// The Reader drifts slowly over the broken floor, on a figure round the pupil (from it: the figure starts there). It floats: the
+// chasm is nothing to it.
 function driftTick(e, F, dt) {
-  if (!F.page || F.shift) return; const D = O3.drift; F.drift = (Number(F.drift) || 0) + D.speed * dt;
+  const D = O2.drift; F.drift = (Number(F.drift) || 0) + D.speed * dt;
   e.x = CX + Math.sin(F.drift) * D.radius; e.y = CY + Math.sin(F.drift * 2) * D.radius * .5;
 }
-function pageTick(e, w, F, c, p, dt) {
-  const P3 = V.page, I = O3.ink;
-  // writing lines: along the rule nearest her, from the margin across the page; the written line hurts while it is fresh (once a line)
+// The Reader's own: writing lines across the floor, her own tools (reflections), its reading gaze.
+function readerTick(e, w, F, c, p, dt) {
+  const I = O2.ink;
+  // writing lines: along the row nearest her, from one side across; the written line hurts while it is fresh (once a line)
   if ((F.inkIn -= dt) <= 0) {
     F.inkIn = I.every; let q = null; for (const k of F.ink) if (!k.on) { q = k; break; }
-    if (q) { const dir = rand(F, 10) < .5 ? 1 : -1, y = Math.max(P3.y0 + 1, Math.min(P3.y1 - P3.foot, Math.round(p.y - .5))) + .5; Object.assign(q, { on: true, y, dir, x0: dir > 0 ? P3.x0 + P3.margin : P3.x1 + 1, x1: dir > 0 ? P3.x1 + 1 : P3.x0 + P3.margin, head: dir > 0 ? P3.x0 + P3.margin : P3.x1 + 1, left: I.telegraph, total: I.telegraph, linger: I.linger, hit: false }); }
+    if (q) { const dir = rand(F, 10) < .5 ? 1 : -1, y = Math.max(I.rows[0], Math.min(I.rows[1], Math.round(p.y - .5))) + .5; Object.assign(q, { on: true, y, dir, x0: dir > 0 ? I.x0 : I.x1, x1: dir > 0 ? I.x1 : I.x0, head: dir > 0 ? I.x0 : I.x1, left: I.telegraph, total: I.telegraph, linger: I.linger, hit: false }); }
   }
   for (const q of F.ink) {
     if (!q.on) continue;
@@ -506,7 +491,7 @@ function pageTick(e, w, F, c, p, dt) {
     if (!q.hit && Math.abs(p.y - q.y) < r && p.x >= lo - .3 && p.x <= hi + .3) { q.hit = true; w.hurt(e, blow(e, I.damage), { jumpable: true }); }
   }
   // her own tools: reflections of her step out of it
-  const R = WATCHER_FIGHT.tools.reflections, T = O3.tools;
+  const R = WATCHER_FIGHT.tools.reflections, T = O2.tools;
   if ((F.reflectIn -= dt) <= 0) {
     F.reflectIn = T.every; let mine = 0; for (const q of w.enemies) if (q.watcherReflection && !q.dead && q.summonedBy === e.id) mine++;
     if (mine < Math.min(T.max, WATCHER_FIGHT.caps.reflections)) {
@@ -514,23 +499,43 @@ function pageTick(e, w, F, c, p, dt) {
       w.reflect(e, e.x, e.y, i, { hpShare: R.hp, life: R.life, spread: { x: Math.cos(a), y: Math.sin(a), left: R.spread }, packAttacks: ["clawSweep", "longStab", ...(w.kit?.spell ? ["shockwave"] : [])], archer: !!w.kit?.tool && rand(F, 6) < .5, shotIn: R.shotEvery[0] });
     }
   }
-  gazeTick(e, w, F, "gaze", c, p, dt, O3.gaze, 0); // the reading gaze
-  // the Last Line: the whole page struck but one blank place, away from her
+  gazeTick(e, w, F, "gaze", c, p, dt, O2.gaze, 0); // the reading gaze
+}
+
+// ------------------------------------------------------------------------------------------------ life III: the Unread Page (the Swordsman)
+// Is y within `band` of one of the page's ruled lines (the plant's waves run along them)?
+const P3 = V.page;
+const onRule = (y, band) => { const ry = y - (P3.y0 + P3.rule - 1) - .82; const k = Math.round(ry / P3.rule); return Math.abs(ry - k * P3.rule) <= band && y > P3.y0 && y < P3.y1 - P3.foot + 1; };
+// The folds its cuts make: the page's half she stands in over onto the other (its crease the page's middle), or her quarter.
+function startFold(F, p) {
+  if (F.pfold || F.fold) return; const ax = Math.abs(p.x - (CX + .5)) >= Math.abs(p.y - (CY + .5));
+  if (rand(F, 13) < .5) { const Q = O3.quarter; F.fold = { q: quarterOf(p.x, p.y), left: Q.telegraph, total: Q.telegraph }; return; }
+  const Fo = O3.fold; F.pfold = { axis: ax ? "x" : "y", side: ax ? Math.sign(p.x - (CX + .5)) || 1 : Math.sign(p.y - (CY + .5)) || 1, left: Fo.telegraph, total: Fo.telegraph };
+}
+function pageTick(e, w, F, c, p, dt) {
+  swordTick(e, w, F, p, dt, (Number(e.hp) || 0) / (Number(e.maxHp) || 1), startFold, onRule);
+  // the Last Line: the whole page struck but one blank place, away from her (on its own beat, between its moves)
   const L = O3.last;
-  if (!F.last && (F.lastIn -= dt) <= 0) {
+  if (!F.last && (F.lastIn -= dt) <= 0 && F.sw.phase === "gap") {
     F.lastIn = L.every; let bx = p.x, by = p.y;
     for (let k = 0; k < 8; k++) { const a = rand(F, 11) * Math.PI * 2, r = L.away[0] + rand(F, 12) * (L.away[1] - L.away[0]), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (w.open(x - .5, y - .52)) { bx = x; by = y; break; } }
-    F.last = { x: bx, y: by, left: L.telegraph, total: L.telegraph }; w.say?.(WATCHER_FIGHT.text.last);
+    F.last = { x: bx, y: by, left: L.telegraph, total: L.telegraph }; F.sw.gap = Math.max(F.sw.gap, L.telegraph); w.say?.(WATCHER_FIGHT.text.last);
   }
   if (F.last && (F.last.left -= dt) <= 0) { if (d2(p.x, p.y, F.last.x, F.last.y) > L.blank * L.blank) w.hurt(e, blow(e, L.damage), { jumpable: false }); F.last = null; }
-  // the page folds over: the half she stands in, onto the other, and its crease
+  // the page folds over along its middle: the half she stands in, onto the other, and its crease
   const Fo = O3.fold;
-  if (!F.pfold && (F.pfoldIn -= dt) <= 0) { F.pfoldIn = Fo.every; const ax = Math.abs(p.x - (CX + .5)) >= Math.abs(p.y - (CY + .5)); F.pfold = { axis: ax ? "x" : "y", side: ax ? Math.sign(p.x - (CX + .5)) || 1 : Math.sign(p.y - (CY + .5)) || 1, left: Fo.telegraph, total: Fo.telegraph }; }
   if (F.pfold && (F.pfold.left -= dt) <= 0) {
     const q = F.pfold, off = q.axis === "x" ? p.x - (CX + .5) : p.y - (CY + .5);
     if (Math.abs(off) < Fo.crease) w.hurt(e, blow(e, Fo.damage), { jumpable: false });
     if (Math.sign(off) === q.side && w.fold(q.axis === "x" ? 2 * (CX + .5) - p.x - .5 : p.x - .5, q.axis === "y" ? 2 * (CY + .5) - p.y - .52 : p.y - .52)) w.say?.(WATCHER_FIGHT.text.pageFold);
     F.pfold = null;
+  }
+  // or a quarter of it over to the opposite one, through the pupil, with its crease
+  const Q = O3.quarter;
+  if (F.fold && (F.fold.left -= dt) <= 0) {
+    if (Math.abs(p.x - (CX + .5)) < Q.crease || Math.abs(p.y - (CY + .5)) < Q.crease) w.hurt(e, blow(e, Q.damage), { jumpable: false });
+    if (quarterOf(p.x, p.y) === F.fold.q && w.fold(2 * (CX + .5) - p.x - .5, 2 * (CY + .5) - p.y - .52)) w.say?.(WATCHER_FIGHT.text.pageFold);
+    F.fold = null;
   }
 }
 // A reflection's own turn (the mirror's reflections, counted down by dt). Returns true when it moved itself (the pack AI is skipped);
