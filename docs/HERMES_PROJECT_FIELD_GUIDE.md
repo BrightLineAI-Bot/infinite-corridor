@@ -8,6 +8,11 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1542 — Blood and water
+
+**CODE:** `src/bloodstorm.ts` `BLOODSTORM` gains `blade.damage` (.05), `viscera`, `volatile`, `soak` and `bow`. `bloodstormActive(game)` is owned, on and not `bloodstormClear` (a hamlet's square from settlements.ts `HAMLET` round `map.settlement`, or the whole section of any other town: Ember Refuge, a non-hamlet settlement, a hometown via `townAt`). The runtime `game._bloodstorm` adds fixed pools `waves` (4), `piles` (8) and blood-soak marks (6), plus `charges` and `armedUntil`. The blade hooks in trephining-blade.ts: `bloodstormBladeScale` (`bladeDamageScale`), `bloodstormArmFlame` (`bladeContact`), `bloodstormSpendFlame` and `bloodstormVolatile` (`bladeHit`) and `bloodstormFoeFell` (`bladeFoeFell`, with `bleedingFoe`). The tick builds blood-soak and spends it to stretch a Soaked (cloudfront.ts `soakLeft`/`soakFoe`); with the Bender's Gourd it adds a tingle. One colour switch, `bloodWater(game)` with `BLOOD_WATER`, drives benders-gourd-view.ts `gourdWaterColors` and Close View palettes 7-11, cloudfront-view.ts `cloudLook`/`cloudKinds` (baked blood and black-gold models) and gourd-static-view.ts `staticLook`; greatbow-view.ts scales its fire by `BLOODSTORM.bow`. blood-bus-render.ts and blood-bus-view.ts draw piles, rings, pips, blood-soak and tingle; `bladeHud` returns `flame` and `bank`.
+
+**BOUNDARY:** Nothing applies unless the Bloodstorm is owned, on and outside a town's footprint. The blade's edge is +5%; a banked charge makes one swing +10% instead, never both. The volatile ring (5% of a hit to at most 3 foes, one ring per .35 s) and the tingle (2%) are not hits and never stun, slow or move a foe. Blood-soak never makes a foe Soaked by itself (cap .6) and only lengthens an existing Soaked, never past one full Soak. Red water, black-and-gold lightning and the Greatbow's gouts are presentation only (greatbow.ts untouched); Ember Form's steam, Electroshock and the Nimbus keep their colours. Viscera piles belong to the Trephining Blade alone. Piles, charges, blood-soak and rings are runtime only; only the storm's owned and on flags are saved.
 ## Release 1541 — The Ink Wastes' worm-kin fight like the Astral Worm
 
 **CODE:**
