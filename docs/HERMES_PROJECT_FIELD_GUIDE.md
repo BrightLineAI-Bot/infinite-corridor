@@ -20,7 +20,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 **BOUNDARY:**
 - **Needs Sunburst:** nothing without `field:lumen-sunburst`.
-- **No damage gain:** no added damage per shard. Sunburst's per-foe cap (2 per burst) and live cap (24) hold, and a shard lives at most 0.92 s.
+- **Damage:** no added damage per shard. On the foe it homes on, a burst may land up to `TRICK_SHOT.perTarget` (6) hits; everywhere else, and for Sunburst alone, `SUNBURST.perEnemy` (2). Each shard strikes each foe once; the live cap (24) holds, and a shard lives at most 0.92 s.
 - **No foe:** byte-identical to Sunburst.
 - **Saves and pools:** no new save state, no new pool.
 - **Reliquary order:** unfinished Exploration pools take Trick Shot at a later reliquary, so those after it shift one place, as when Earth Mother and Night Hawk joined.
