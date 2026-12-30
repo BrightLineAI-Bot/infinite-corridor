@@ -278,7 +278,7 @@ useRoof({ roofAt: pentagonRoofAt, roofSpots: pentagonRoofSpots }); // release 75
 import { THE_DEEP, DEEP_FLOOR_GEN, deepFloorGen, ensureTheDeep, deepIdFor, isDeepId, deepShaft, shaftHere, startFloors, floorPlan, floorScale, floorAffixShare, guardianAffixes, lootBonus, floorSpecial, deepSpecialRow, lairScale, DEEP_SPECIALS } from "./the-deep.ts";
 import { DEEP_ANNEX, annexRecord, annexFloorId, annexThird, annexScale, annexExit, WENDING, wendingRoll, wendingPlan, wendingCoffinId, annexEligible as annexOverworldId, annexBaseOf, annexFloorOf } from "./deep-annex.ts";
 import { trackSeason, noteSeasonDiscovery } from "./seasons.ts";
-import { mendCanopyLayer, TREES_V27 } from "./trees.ts";
+import { mendCanopyLayer, TREES_V27, treeClimbRoute } from "./trees.ts";
 import { CANOPY_LIFE, CANOPY_EDGE, canopyGraph, canopyNodeAt, canopyFootOk, canopyNodeX, canopyNodeY, canopyRoute, canopyNodeNear, canopySight } from "./canopy-life.ts"; // life up in the canopy (TREES_V28)
 import { growRiteTree, riteTreeFits, COHERENCE, bridgeLanes, cohereSection, joinToLand, joinsCore, coherenceCore, creatureSpot, creatureRegions, settleSpawns, slideCarry, tickRockslides } from "./landscape.ts";
 import { GREAT_MUSHROOMS } from "./great-mushrooms.ts";
@@ -4200,6 +4200,27 @@ export const SETTLED_MESSAGE = "The changed Corridor settles you onto the neares
 // a pull to the middle, `pull` per tile off it, at most `max` of the stick. A jump keeps the line of the tile it left from.
 // Push clearly sideways and you still step off (falls stay lethal; no brink guard). The crown's inside is left free.
 export const TREE_KEEL = { on: true, lean: .6, pull: 5, max: .8 };
+// TREE_STEER (Tim, 2026-12-29: "it's still pretty much impossible to climb a great tree in standard view"). The standard view draws each
+// of a great tree's levels LIFT_PER_LEVEL x CANOPY_LIFT tiles up the screen, so the next step of the climb is drawn up and to the side of
+// where the world has it: a step east and one level up is drawn up and to the right, and a thumb pushed at it walked her north-east, off
+// the side of the wood. Measured with a scripted thumb that pushes at the next step as drawn, with a thumb's wander: never pressing Jump
+// no climb got past the first ledge, and pressing it a wandering thumb fell off the wood on the way. In the standard view only (Close
+// View turns the stick with its own camera), on the open world's great trees (a Grove Ascent is climbed in Close View, and its edges are
+// its puzzle), on the tree's wood or on the ground within `reach` tiles of where the climb begins, the stick is read as the screen shows
+// it: on the wood, of the steps she can take (wood or a canopy deck within a level), the one the stick points nearest, as the screen
+// draws it or as the world has it (a walker heading for a point), within `cos`, is walked to, at the stick's own strength. Pushed
+// nowhere near any step (a jump off, a walk away), or straight (in the world, within `trust`) at wood or a deck beside her (a step, or a
+// drop onto the branch below), the stick is left alone; on the ground it is never turned (a walk past the tree's foot goes where it is
+// pushed). Held into the climb's first ledge (within `reach`, within `cos`) for `entryMs` from the ground, she hops up onto it (the ledge
+// needs a jump; never with the robot or the drone up, whose Jump is theirs). Part of the keel's help (off with TREE_KEEL.on). Runtime
+// only: no save field, nothing generated changes.
+export const TREE_STEER = Object.freeze({ on: true, cos: .5, trust: .92, dead: .2, reach: 1.75, entryMs: 160, still: .004 });
+// UP_GUARD (Tim, 2026-12-29: "it teleported me above the screen or above the tree, and then I just fell to my death"). On a great tree's
+// map, a frame that begins with her standing (no jump, fall, glide, lift, hold, climb, mount or flight) and ends with her standing more
+// than `rise` levels higher has no cause the game knows: it is refused (her place and footing put back as they were) and noted. A rise
+// over `log` levels is noted with its cause either way (`riseLog`, the last `keep`, runtime only): jump, lift, climb, blink, step, ... .
+// Two levels in a frame is a walk: the feet cross a ramp's corner from one tile to the next but one.
+export const UP_GUARD = Object.freeze({ on: true, rise: 2, log: 1.25, keep: 8, settleMs: 100 }); // settleMs: a jump that ended this recently, or a held height (skyAir), is still the air's: not a standing frame
 // Fall physics (Tim, 2026-11-12: "falls need real physics... a fall speed, airtime that depends on where you are and how high, and
 // fall damage that follows from it"; "Rift Step up into the air and, while falling, use the drone (or glider) to catch himself").
 // In the open world, on foot, whenever the Wayfarer is more than `minDrop` levels over the ground below them (a ledge or roof walked
@@ -5896,6 +5917,33 @@ export class Game {
     const speed = (dodging ? 4.8 : 2.4) * (1 + (characterStats(this.save).moveSpeed || 0)), most = Math.abs(off) / Math.max(1e-6, speed * Math.max(dt, 1e-3));
     return Math.sign(off) * Math.min(Math.abs(off) * TREE_KEEL.pull, TREE_KEEL.max, most) * major;
   }
+  // TREE_STEER: is the stick read as the standard view shows it (no Close View camera turning it, no test's camera)?
+  standardStick() { return !this.stickYaw && !Number.isFinite(closeViewStickYaw()) && !closeViewShowing(this); }
+  // TREE_STEER: the stick (x, y) walked to the step of the climb drawn nearest its direction, or null to leave it alone. One reused
+  // record; no allocation a frame. `dt`: the frame (the first ledge's hold).
+  treeSteer(x, y, dt) {
+    const K = TREE_STEER, m = Math.hypot(x, y); if (!(m > K.dead)) { this._entryHold = 0; return null; }
+    const R = treeClimbRoute(this.map); if (!R || !R.route.length) return null;
+    const p = this.player, map = this.map, w = mapWidth(map, this.area), T = map.tiles, h = Math.floor(T.length / w), fx = p.x + .5, fy = p.y + .75, tx = Math.floor(fx), ty = Math.floor(fy), u = T[ty * w + tx]; if (!u) return null;
+    const wood = u.canopy === true && !u.blocked && u.kind !== "canopyTrunk", e = Number(u.elev) || 0, ux = x / m, uy = y / m;
+    const S = this._steerPick ||= { bc: 0, bx: 0, by: 0, ledge: false, tx: 0, ty: 0, here: 0, ux: 0, uy: 0, fx: 0, fy: 0 }; // the best step so far (one reused record)
+    S.bc = K.cos; S.bx = S.by = 0; S.ledge = false; S.tx = tx; S.ty = ty + .5; S.here = ty + .5 - e * (wood ? LIFT_PER_LEVEL * CANOPY_LIFT : LIFT_PER_LEVEL); S.ux = ux; S.uy = uy; S.fx = fx; S.fy = fy; // here: her tile's drawn centre: a step is read from it to the next tile's, as the screen draws the two
+    if (wood) for (let k = 0; k < 4; k++) { const dx = k === 0 ? 1 : k === 1 ? -1 : 0, dy = k === 2 ? 1 : k === 3 ? -1 : 0, X = tx + dx, Y = ty + dy; if (X < 0 || Y < 0 || X >= w || Y >= h || dx * ux + dy * uy < K.trust) continue; // pushed (in the world) straight at wood or a deck beside her, a step or a drop onto it: hers to take, as she aims it
+      const t = T[Y * w + X], q = roofDeckAt(map, X + .5, Y + .5, e + 1); if ((t && !t.blocked && t.canopy && t.kind !== "canopyTrunk" && (Number(t.elev) || 0) <= e + 1) || (q?.canopy && q.level <= e + 1)) { this._entryHold = 0; return null; } }
+    if (wood) for (let k = 0; k < 4; k++) { const X = tx + (k === 0 ? 1 : k === 1 ? -1 : 0), Y = ty + (k === 2 ? 1 : k === 3 ? -1 : 0); if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const t = T[Y * w + X];
+      if (t && !t.blocked && t.canopy && t.kind !== "canopyTrunk") { const d = (Number(t.elev) || 0) - e; if (d === 0 || (Math.abs(d) === 1 && (t.slope || u.slope)) || d === -1) this.steerTake(S, X, Y, Number(t.elev) || 0, false); }
+      const q = roofDeckAt(map, X + .5, Y + .5, e + 1); if (q?.canopy && !q.land && Math.abs(q.level - e) <= 1) this.steerTake(S, X, Y, q.level, false); } // onto the canopy layer from the wood at its height (roofDeckAt: the tier within her reach; no array a frame)
+    else if (!(e > 0) || !u.canopy) for (let n = 0; n < R.entries.length; n++) { const i = R.entries[n], X = i % w, Y = Math.floor(i / w); if (Math.hypot(X + .5 - fx, Y + .5 - fy) > K.reach) continue; const t = T[i], L = Number(t.elev) || 0; this.steerTake(S, X, Y, L, L - e >= 1 && !t.slope && !(Number(p.stepUp) >= L - e)); }
+    if (S.bc <= K.cos) { this._entryHold = 0; return null; }
+    const bx = S.bx, by = S.by, n = Math.hypot(bx, by) || 1, out = this._treeSteer ||= { x: 0, y: 0 }; out.x = bx / n * m; out.y = by / n * m;
+    if (!wood) { // on the ground the stick is never turned (a walk past the tree's foot goes where it is pushed); held into the first ledge, she hops up
+      if (S.ledge) { const moved = ((p.x - (this._steerAt?.x ?? NaN)) * bx + (p.y - (this._steerAt?.y ?? NaN)) * by) / n; this._entryHold = moved < K.still || !Number.isFinite(moved) ? (this._entryHold || 0) + dt * 1000 : 0; if (this._entryHold >= K.entryMs && !this.mechUp() && !this.droneUp()) { this.treeEntryPress = true; this._entryHold = 0; } } else this._entryHold = 0;
+      const at0 = this._steerAt ||= { x: 0, y: 0 }; at0.x = p.x; at0.y = p.y; return null; }
+    this._entryHold = 0;
+    const at = this._steerAt ||= { x: 0, y: 0 }; at.x = p.x; at.y = p.y; return out;
+  }
+  // TREE_STEER: tile (X, Y) at `level` as a step, kept in S when it is drawn nearer the stick's direction than the best so far.
+  steerTake(S, X, Y, level, needsJump) { const sx = X - S.tx, sy = Y + .5 - level * LIFT_PER_LEVEL * CANOPY_LIFT - S.here, n = Math.hypot(sx, sy), wx = X - S.tx, wy = Y + .5 - S.ty, wn = Math.hypot(wx, wy); if (n < 1e-3) return; const c = Math.max((sx * S.ux + sy * S.uy) / n, wn > 1e-3 ? (wx * S.ux + wy * S.uy) / wn : -1); /* aimed at it as the screen draws it, or as the world has it, tile to tile (a walker heading for a point there): either way the step meant */ if (c > S.bc) { S.bc = c; S.bx = X + .5 - S.fx; S.by = Y + .5 - S.fy; S.ledge = needsJump; } }
   planGroundedPlayerMove(dx, dy, width, now, carrier = null) {
     const contacts = actorContactContext(this, this.player, dx, dy); if (!contacts) return null;
     const probe = contacts.probe, p = this.player, from = tileUnder(this.map, width, p.x, p.y), jumping = now < (this.jumpUntil || 0);
@@ -6547,7 +6595,7 @@ export class Game {
   holdDeckJump(now) {
     if (!(now < (this.jumpUntil || 0)) || this.skyAir != null || this.droneLift || this.glide || !this.decksApply()) return;
     const p = this.player, launch = Number.isFinite(this.jumpFrom) ? this.jumpFrom : this.elevationHere(p.x, p.y);
-    if (roofDeckNear(this.map, p.x + .5, p.y + .75, launch + 1, 1)) { this.skyAir = launch; this.skyAirScale = 1; this.deckHop = true; }
+    if (roofDeckNear(this.map, p.x + .5, p.y + .75, launch + 1, 1)) { this.skyAir = launch; this.skyAirScale = tileLiftScale(tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)) || 1; this.deckHop = true; } // TREE_STANDARD: the launch's own scale (a great tree's wood is drawn CANOPY_LIFT a level: the hop's height was taken at half of it, and the standard view drew it on the ground)
   }
   // Is the straight way from (ax, ay) to (bx, by) (positions) clear for a blink: no wall (a blocked tile that is not open water, lava or
   // a drop, which a blink crosses) and no forbidden air (vehicle-gates.ts droneForbiddenAt)? At most `samples` points. Pure.
@@ -6911,6 +6959,7 @@ export class Game {
   // A blink's arrival from fromLevel: stand on the footing, and fall by the ordinary rule (fallDamage; a long fall with the glider
   // is a freefall only when the step leaves a great tree: treeLaunch). Tim (2026-11-12): every Rift Step falls.
   landBlink(footing, fromLevel, now) {
+    if (this._rise) this._rise.cause = "blink"; // UP_GUARD: a blink may stand her higher
     const p = this.player, was = this.fall, from = was ? Math.max(was.from, fromLevel) : fromLevel, drop = from - footing.level; this.setRoofDeck(footing.deck); this.skyAir = null; this.deckHop = false;
     // FALL_RESCUE.rift: a step taken in a fall (not from Aerial Step's held air), or in a great tree's closed freefall, steps out of it:
     // it stands on its footing with nothing charged (the fall's speed and height do not go with it).
@@ -8121,6 +8170,7 @@ export class Game {
     this.loadArea("dungeon");this.player.x=this.map.entry?.x??4;this.player.y=this.map.entry?.y??5;this.settleArrival();/* release 439 */this.message=hidden?'The floor opens without warning. Space folds around you.':'The threshold folds the room into somewhere else.';this.sync();return true;
   }
   interact(action, objectId = null) {
+    if (this._rise) this._rise.cause = "act"; // UP_GUARD: what she acts on may move her (a door, a lift, a vine)
     if (mireUnder(this)) { this.message = "Nothing can be reached from under the ground."; return { ok: false, message: this.message }; } // Mire Walk: no reaching through a wall from below
     this.sync();
     // Release 641 (Tim: "if you're in open sea, you're swimming, I think you should be able to hit action and get the boat or deploy
@@ -16060,7 +16110,22 @@ export class Game {
 
   // Perfect Rhythm (brawler-spells.ts PERFECT_RHYTHM): its all-damage share rides every blow of this frame (combat.ts
   // wayfarerDamage) and is put back after it, so nothing outside the frame takes it.
-  update(dt, input, now) { setWayfarerBoost((1 + rhythmAllBonus(rhythmStacks(this))) * gnomonBoost(this)); /* Hour Stone (gnomon-hooks.ts) */ try { const r = this.updateFrame(dt, input, now); const red = !!(this.landMark?.on && this.landMark.deadly), L = this.tickLandMark(dt, now); if (!red && L?.on && L.deadly && !this.paused) this.rumbleCue("danger"); return r; } finally { setWayfarerBoost(1); this.mechNoteTick(now); } } // LAND_MARK: after the step; PAD_RUMBLE: the red mark appearing
+  // UP_GUARD: before the frame, whether it is watched (a great tree's map, standing, alive, nothing carrying her) and from where; after
+  // it, the rise and its cause. Numbers on the game only (no allocation but a rare log entry).
+  riseWatch(now) {
+    const p = this.player, R = this._rise ||= { on: false, x: 0, y: 0, h: 0, deck: null, map: null, rx: 0, ry: 0, area: "", cause: null, hp: 0 }; R.cause = null;
+    R.on = UP_GUARD.on && !this.paused && !this.fallen && p.hp > 0 && this.treeArea() && !!(this.map?.canopy || this.map?.groveAscent) && !(now < (this.jumpUntil || 0) + UP_GUARD.settleMs) && this.skyAir == null && !this.fall && !this.glide && !this.droneLift && !this.wallCling && !this.wallKick && !this.mechBoosting && !this.traversal && !this.heraldFlight && !this.mountRide() && !aboard(this.save) && !this.aerialHeld();
+    if (!R.on) return; R.x = p.x; R.y = p.y; R.h = Number(this.playerLevel(true)) || 0; R.deck = this.roofDeck; R.map = this.map; R.rx = this.rx; R.ry = this.ry; R.area = this.area; R.hp = p.hp;
+  }
+  riseCause(now) { const p = this.player, R = this._rise; return R.cause || (this.fallen || !(p.hp > 0) ? "death" : now < (this.jumpUntil || 0) ? "jump" : this.droneLift ? "lift" : this.wallCling || this.wallKick ? "climb" : this.glide ? "glide" : this.mechBoosting ? "boost" : this.traversal ? "traversal" : this.heraldFlight ? "flight" : this.mountRide() ? "mount" : this.aerialHeld() ? "aerial" : null); }
+  riseCheck(now) {
+    const R = this._rise; if (!R?.on) return; R.on = false; if (this.map !== R.map || this.rx !== R.rx || this.ry !== R.ry || this.area !== R.area) return; // a crossing: its own arrival rules
+    const h = Number(this.playerLevel(true)) || 0, rise = h - R.h; if (!(rise > UP_GUARD.log)) return;
+    let cause = this.riseCause(now); if (!cause && rise <= UP_GUARD.rise + 1e-6) cause = "step"; if (!cause && Number(this.player.stepUp) > 0 && rise <= Number(this.player.stepUp) + 1 + 1e-6) cause = "stepUp";
+    const log = this.riseLog ||= [], at = { cause: cause || "refused", from: R.h, to: h, x: this.player.x, y: this.player.y, at: now }; if (log.length >= UP_GUARD.keep) log.shift(); log.push(at);
+    if (cause) return; const p = this.player; p.x = R.x; p.y = R.y; this.roofDeck = R.deck; this._deckMap = R.deck ? this.map : null; this.skyAir = null; this.deckHop = false; // refused: put back where she stood
+  }
+  update(dt, input, now) { setWayfarerBoost((1 + rhythmAllBonus(rhythmStacks(this))) * gnomonBoost(this)); /* Hour Stone (gnomon-hooks.ts) */ try { this.riseWatch(now); const r = this.updateFrame(dt, input, now); this.riseCheck(now); const red = !!(this.landMark?.on && this.landMark.deadly), L = this.tickLandMark(dt, now); if (!red && L?.on && L.deadly && !this.paused) this.rumbleCue("danger"); return r; } finally { setWayfarerBoost(1); this.mechNoteTick(now); } } // LAND_MARK: after the step; PAD_RUMBLE: the red mark appearing
   // The suit's changes keep the message line (vehicle-gates.ts MECH_NOTES.hold): a change of save.mech (mechCode) since the last
   // frame, whatever made it (a button, the Pack, a frame's events), holds the note it came with, or mechChangeNote's when it came
   // with none, in front of anything else said for MECH_NOTES.hold seconds (messageLine, read by main.ts; `message` is untouched). Not while the Wayfarer is down: the respawn line says
@@ -16260,7 +16325,7 @@ export class Game {
     }
     this.tickPresetHold(input, now, dodgePressed && !mountPress); // MOVE_FEEL.presetHold: Dodge held swaps the preset (the press dodged already)
     if (this.plunge || now < (this.plungeRecoverUntil || 0) || this.cycloneHeel || mireUnder(this)) { input.consume("jump"); this.jumpBufferAt = null; } // Mire Walk: no jump from under the ground // the Cyclone Heel too // jump attacks: no jump (nor glider) while plunging or recovering
-    let jumpPress = input.consume("jump"); if (this.forgeJumpPress) { this.forgeJumpPress = false; if (!(now < (this.jumpUntil || 0)) && !this.fall && !this.glide && !this.droneLift) jumpPress = true; } // forge-mounts.ts: the Keel Booster's press from the ground hops first
+    let jumpPress = input.consume("jump"); if (this.treeEntryPress) { this.treeEntryPress = false; if (!(now < (this.jumpUntil || 0)) && !this.fall && !this.glide && !this.droneLift) jumpPress = true; } /* TREE_STEER: held into the climb's first ledge */ if (this.forgeJumpPress) { this.forgeJumpPress = false; if (!(now < (this.jumpUntil || 0)) && !this.fall && !this.glide && !this.droneLift) jumpPress = true; } // forge-mounts.ts: the Keel Booster's press from the ground hops first
     if (!jumpPress && this.jumpBufferAt != null) { if (!(now - this.jumpBufferAt <= MOVE_FEEL.jump.bufferMs + dt * 1000 + 1e-6)) this.jumpBufferAt = null; /* the feet come down within bufferMs; the jump is made the frame after */ else if (this.feetDown === true && !(now < (this.jumpUntil || 0)) && !this.fall && !this.glide && !this.wallCling && !this.droneLift) { jumpPress = true; this.jumpBufferAt = null; } } // the frame after the feet come down (one step stood on the ground: the landing is settled by the movement step first) // MOVE_FEEL.jump.bufferMs: a Jump kept from the air is made the first frame the feet are down
     if (jumpPress) {
       // Release 641 (Tim: "you should be able to deploy, and I guess stow, the glider in the air by hitting the jump button"):
@@ -16304,7 +16369,7 @@ export class Game {
         beginForgeHop(this, now); // forge-mounts.ts: the Hodback's Ramp Hop, the Little Keel's Keel Drop (its landing)
         this.resolveToolSwing(now); // great-sweep.ts: a jump cancels the swing; the rest of its blow lands at once
         this.jumpHold = true; // JUMP.liftAt: Jump held from the ground hands over to the drone at the jump's peak
-        this.canopyLaunch = deckFrom != null && !!roofDeckById(this.map, this.standingDeck()?.id)?.canopy; // canopy-steady: a jump from a canopy deck (onCanopyFloor)
+        this.canopyLaunch = deckFrom != null ? !!roofDeckById(this.map, this.standingDeck()?.id)?.canopy : this.canopyLaunch === true && this.deckHop === true && this.skyAir != null; // canopy-steady: a jump from a canopy deck (onCanopyFloor); TREE_STANDARD: a jump pressed again in that hop's air (an air jump) is still that hop, held at the deck's height (it was taken for a jump from the ground, and the standard view drew it there)
         if (deckFrom != null) { this.skyAir = deckFrom; this.skyAirScale = 1; this.deckHop = true; this.setRoofDeck(null); } // held over the roof (and over its edge) until it lands
         { const u = TREE_KEEL.on && this.treeArea() && this.map?.canopy && deckFrom == null ? tileUnder(this.map, width0, p.x, p.y) : null; this.keelLine = u?.canopy && !u.blocked ? { x: u.x, y: u.y } : null; } // TREE_KEEL: a jump from a branch keeps to that branch's line
         this.cancelConsumeVisual('jump');
@@ -16362,6 +16427,7 @@ export class Game {
       const u = tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y);
       if (u && !u.canopy && (u.elev || 0) <= this.skyAir - TREE_FOOTING.gapBelow) { if (Math.abs(x) >= Math.abs(y)) y = 0; else x = 0; }
     }
+    if (TREE_STEER.on && TREE_KEEL.on /* the keel's own help: off with it */ && this.area === "overworld" /* the open world's great trees (a Grove Ascent is climbed in Close View, and its edges are its puzzle) */ && this.map?.canopy && !dodging && !this.droneLift && !this.glide && !this.wallCling && !this.wallKick && !this.fall && !(now < (this.jumpUntil || 0)) && !this.mountRide() && !aboard(this.save) && !this.onCanopyLayer() && this.standardStick()) { const st = this.treeSteer(x, y, dt); if (st) { x = st.x; y = st.y; } } else this._entryHold = 0; // TREE_STEER: the standard view's way up the tree
     if (TREE_KEEL.on && this.treeArea() && this.map?.canopy && !this.droneLift && !this.glide && (Math.abs(x) > .15 || Math.abs(y) > .15) && !this.onCanopyFloor()) { const k = this.treeKeel(x, y, dodging, dt, now); if (k !== null) { if (Math.abs(x) >= Math.abs(y)) y = k; else x = k; } }
     // MOVE_FEEL.mantle: the pull-up is steered straight at the face; a jump that has just ended may begin one (tryMantle).
     if (this.mantle) { if (!(now < (this.jumpUntil || 0))) this.mantle = null; else if (!dodging) { x = this.mantle.dx * MOVE_FEEL.mantle.pull; y = this.mantle.dy * MOVE_FEEL.mantle.pull; } }

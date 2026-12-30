@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Release 1532: Great trees in standard view (Tim, 2026-12-29): the canopy is hidden from the ground and fades in as you climb, with sky beneath you at the top; jumping off the tree's wood no longer flashes you to the forest floor and back up before a fatal fall; and the climb follows the drawn steps, with a hold to hop onto the first ledge and gold markers showing the way up.
 - Release 1531: At building entrances the Wayfarer keeps her look (Tim, 2026-12-29: the robot suit vanished at doors): the robot, the power suit, her body, skin tone, armour skin and head piece, and her mount or the Strider Rig under her, instead of the plain default sprite. Standard dungeons: every monster on the floor is visible at all times again, dimmed where the fog still lies, and their shots stay visible over the fog too, so dodge pops and Smite no longer kill foes you never saw and you can still dodge their bolts; labyrinths, keeps, great buildings, castles, Pentagons, towers, deep dungeons, the Deep and groves keep their fog and sight rules.
 - Release 1530: Rites of Ascendancy: a rite's world beast is now a solo fight. Gnashmane, Lumenlynx and the Joka never join it, and the cats' Stalker and Questing Beast tie-ins don't happen during a rite. Joins in the open world are unchanged.
 

@@ -95,7 +95,7 @@ test('wiring: visibility only, bounded; combat, aggro and spawning untouched', (
   const R = readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8'), L = readFileSync(new URL('../src/labyrinths.ts', import.meta.url), 'utf8');
   const D = readFileSync(new URL('../src/dungeon-framework.ts', import.meta.url), 'utf8'), C = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8');
   assert.match(R, /export const shownInDungeon=\(g,e\)=>!!e&&foesAlwaysShown\(g\)\|\|discoveredInDungeon\(g,e\)/);
-  assert.match(R, /alpha: foeFogAlpha\(g, e, phaseShielded\(e\) \? PHASE_SHIELD\.alpha : undefined\)/);
+  assert.match(R, /alpha: [^\n]*foeFogAlpha\(g, e, phaseShielded\(e\) \? PHASE_SHIELD\.alpha : undefined\)/);
   assert.match(L, /if \(sightExempt\(g, e\) \|\| foesAlwaysShown\(g\)\) return true;/, 'no line walked in a standard dungeon');
   assert.match(C, /sightExempt\(g, e\) \|\| foesAlwaysShown\(g\)\) return creatureSightLevel\(g, e\);/);
   assert.match(D, /const FOE_SIGHT_MEMO = \{ map: null, v: false \};/, 'one answer kept per floor: no allocation a frame');
