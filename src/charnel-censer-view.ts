@@ -9,6 +9,7 @@
 import { CHARNEL_CENSER as C, markReadyIn, requiemOn, censerBand, censerBands } from './charnel-censer.ts';
 import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf } from './charge-ring.ts';
 import { liveRemains } from './remains.ts';
+import { golemHud } from './corpse-golem.ts'; // the Flesh Golem's time on the HUD
 import { CENSER_RIG } from './charnel-censer-rig.ts';
 
 const L = C.look, TAU = Math.PI * 2;
@@ -129,9 +130,9 @@ export function drawCenserArts(ctx, game, toScreen, s, t, capture = null) {
 export function censerHud(game) {
   const R = liveRemains(game), mark = markReadyIn(game), req = Number(game?.censer?.requiem) || 0, H = game?.weaponArts?.hold, k = typeof game?.chargeQuicken === 'function' ? Number(game.chargeQuicken(C.ladder.breath.span)) || 1 : 1;
   const band = H?.on && game?.censerLadder?.() ? censerBand(H.held, k) : '', L = C.ladder;
-  if (band) return { heaps: R.heaps, bombs: R.bomb, marks: R.marks, markIn: mark, requiem: req, band, text: `${C.name} · ${band === 'small' ? L.small.name : band === 'medium' ? L.medium.name : L.full.name}` };
+  if (band) return { heaps: R.heaps, bombs: R.bomb, marks: R.marks, markIn: mark, requiem: req, band, text: `${C.name} · ${band === 'small' ? L.small.name : band === 'medium' ? `${L.medium.name}${game?.corpseGolem?.on ? ' · DETONATE' : ''}` : L.full.name}${golemHud(game).text}` };
   return { heaps: R.heaps, bombs: R.bomb, marks: R.marks, markIn: mark, requiem: req, band: '', armed: !!game?.weaponArts?.armed, presses: Number(game?.weaponArts?.presses) || 0,
-    text: `${C.name}${game?.weaponArts?.armed ? ' · armed' : ''} · heaps ${R.heaps}${R.bomb ? ` (${R.bomb} bomb${R.bomb === 1 ? '' : 's'})` : ''}${R.marks ? ` · ${R.marks} rising` : ''}${req > 0 ? ` · REQUIEM ${req.toFixed(1)}s` : mark > 0 ? ` · mark ${mark.toFixed(1)}s` : ' · mark ready'}` };
+    text: `${C.name}${game?.weaponArts?.armed ? ' · armed' : ''} · heaps ${R.heaps}${R.bomb ? ` (${R.bomb} bomb${R.bomb === 1 ? '' : 's'})` : ''}${R.marks ? ` · ${R.marks} rising` : ''}${req > 0 ? ` · REQUIEM ${req.toFixed(1)}s` : mark > 0 ? ` · mark ${mark.toFixed(1)}s` : ' · mark ready'}${golemHud(game).text}` };
 }
 
 // ---------------------------------------------------------------- the Sexton's Lychgate and the icon

@@ -97,7 +97,8 @@ import { layRampartFind, rampartScent, openRampartWall, forgeRampart } from "./r
 import { censerSpinning, censerHoldTick as censerLadderTick, censerRelease as censerLadderRelease } from "./charnel-censer.ts";
 import { CHARNEL_CENSER, censerState, tickCenser, clearCenser, censerHit, censerSwingDone, corpseScale as censerCorpseScale, foeSmoked as censerSmoked, savedCenser, restoreCenser } from "./charnel-censer.ts"; // the Charnel Censer (2026-12-30)
 import { layCenserFind, censerScent, openLychgate, forgeCenser } from "./charnel-censer-find.ts";
-import { remainsState, tickRemains, clearRemains, remainsFoeFell, savedRemains, restoreRemains } from "./remains.ts"; // corpse heaps, Grave Marks, bursts, lances, kicks and Grave Bombs (2026-12-30)
+import { remainsState, tickRemains, clearRemains, remainsFoeFell, savedRemains, restoreRemains } from "./remains.ts";
+import { tickCorpseGolem, clearGolem, savedGolem, restoreGolem, golemLurePick, golemBite } from "./corpse-golem.ts"; // the Flesh Golem (the Censer's Charnel Colossus, 2026-12-30) // corpse heaps, Grave Marks, bursts, lances, kicks and Grave Bombs (2026-12-30)
 import { clampState, tickClamp, clearClamp, clearClampField, clampPress, clampLandHit, clampWeaponNote, clampSpellNote, clampBuff, clampWorn, savedClamp, restoreClamp, SKULL_CLAMP } from "./skull-clamp.ts"; // the Skull Clamp (2026-12-19)
 import { layClampFind, clampScent, openClampChair, forgeClamp, leadAfterStaff, leadAfterClamp } from "./skull-clamp-find.ts";
 import { ARCHITECTS_COMPASS, compassState, compassPress, tickCompass, clearCompass, compassStepBlocked, compassFooting, isCompassItem } from "./architects-compass.ts"; // the Architect's Compass (2026-12-12)
@@ -273,7 +274,7 @@ import { NIMBUS_FALL_KINDS, noteNimbusFall, nimbusArrive, openNimbusRest } from 
 import { NIMBUS, NIMBUS_WORDS, nimbusHeld, nimbusSpeed, nimbusAfterFind, nimbusRiding, nimbusStepUp, nimbusStepNot, nimbusDodgeMs, nimbusDodgeScale, nimbusDodgePuff, tickNimbus } from "./nimbus.ts"; // the Nimbus (Tim, 2026-12-18): a Lattice passive, ride a low cloud
 import { STRIDER_RIG, toggleStrider, tickStrider, clearStrider, savedStrider, restoreStrider, dismountStrider, striderTicks, striderDodge, striderDodgeScale, striderRiding, striderNoteOwn, striderAbsorb, layStriderFind, striderScent, openStriderWreck } from "./strider-rig.ts"; // the Strider Rig (2026-11-30): an item you ride
 import { MITE, releaseMite, tickMites, clearMites, savedMites, restoreMites, layMiteFind, miteScent, openMiteHive } from "./infector-mite.ts"; // the Infector Mite (an item)
-import { DRIVERS_WHIP, CRIPPLE_CLONE, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
+import { DRIVERS_WHIP, CRIPPLE_CLONE, friendlySummons, isDriversWhip, whipStep, nextWhipStep, tickCrippleClones, clearCrippleClones, castLash, lashFirstHits, tickWhipLashes, clearWhipLashes, cloneLashAmount, cloneEmberScale, layWhipFind, whipScent, openWhipPost, forgeDriversWhip } from "./drivers-whip.ts"; // the Driver's Whip, Cripple clones and Breach (the Cripple kit, step 3)
 import { PLAGUE_MINES, PLAGUE_SPIKES, isPlagueMines, minesPress, tickPlagueMines, clearPlagueMines, savedPlagueMines, restorePlagueMines, layMinesFind, minesScent, openMinesCairn, forgePlagueMines, minesLabel, PLAGUE_GAS } from "./plague-mines.ts"; // Plague Mines (the Cripple kit, step 4)
 import { CRIPPLE_VORTEX, normalizeVortex, savedVortex } from "./cripple-spells.ts"; // the Cripple kit's two spells
 import { STEGO_BAIT, ensureStegoBait, recordStegoTail, stegoTailObject, takeStegoTail, placeStegoBait, stegoBaitIn, tickStegoBait, biteStegoBait, stegoBaitLures } from "./stego-bait.ts"; // the Stego Bait: the severed tail, the item and its lure
@@ -4432,7 +4433,8 @@ export class Game {
     if (s.playerRuntime.skullClamp || this.clamp) restoreClamp(this, this.player.hp > 0 ? s.playerRuntime.skullClamp : null); // skull-clamp.ts: the notes, the Litany and the Codas' cooldowns
     if (s.playerRuntime.rampartStaff || this.rampart) restoreRampart(this, this.player.hp > 0 ? s.playerRuntime.rampartStaff : null); // rampart-staff.ts: Ballast, the Psionic Shield and its break, the stance, Rebound, cooldowns
     if (s.playerRuntime.charnelCenser || this.censer) restoreCenser(this, this.player.hp > 0 ? s.playerRuntime.charnelCenser : null); // charnel-censer.ts: the Drop's mark clock, Incense
-    if (s.playerRuntime.remains || this.remains) restoreRemains(this, this.player.hp > 0 ? s.playerRuntime.remains : null); // remains.ts: heaps, marks, lances, kicks and the chain, in their area
+    if (s.playerRuntime.remains || this.remains) restoreRemains(this, this.player.hp > 0 ? s.playerRuntime.remains : null);
+    if (s.playerRuntime.corpseGolem || this.corpseGolem) restoreGolem(this, this.player.hp > 0 ? s.playerRuntime.corpseGolem : null); // corpse-golem.ts: the Flesh Golem and his bile, in his area // remains.ts: heaps, marks, lances, kicks and the chain, in their area
     if (s.playerRuntime.trephiningBlade || this.blade) restoreBlade(this, this.player.hp > 0 ? s.playerRuntime.trephiningBlade : null); // trephining-blade.ts: Owed and its clocks, the Ward, Kindled Blood, cooldowns, Frenzy, Overflow, the puddles
     if (s.playerRuntime.greatbow || this.greatbow) restoreGreatbow(this, this.player.hp > 0 ? s.playerRuntime.greatbow : null); // the Greatbow: arrows, rain, fire, marks and bleeds resume in their area
     restoreQuandrixHold(this, s.playerRuntime.quandrixHold); // the Quandrix Staff's held or let-go hand resumes as let go, on its clock (quandrix-staff.ts)
@@ -5777,7 +5779,8 @@ export class Game {
         skullClamp:savedClamp(this) ?? (Number(this.save.session?.playerRuntime?.skullClamp?.v) > 1 ? structuredClone(this.save.session.playerRuntime.skullClamp) : null), // skull-clamp.ts: the notes, the Litany and cooldowns
         rampartStaff:savedRampart(this) ?? (Number(this.save.session?.playerRuntime?.rampartStaff?.v) > 1 ? structuredClone(this.save.session.playerRuntime.rampartStaff) : null), // rampart-staff.ts: Ballast, the shield, the stance, Rebound and cooldowns
         charnelCenser:savedCenser(this) ?? (Number(this.save.session?.playerRuntime?.charnelCenser?.v) > 1 ? structuredClone(this.save.session.playerRuntime.charnelCenser) : null), // charnel-censer.ts: the Drop's mark clock and the Incense on foes
-        remains:savedRemains(this) ?? (Number(this.save.session?.playerRuntime?.remains?.v) > 1 ? structuredClone(this.save.session.playerRuntime.remains) : null), // remains.ts: heaps, marks, lances, kicked heaps, the chain queue, the burst window, boss trackers
+        remains:savedRemains(this) ?? (Number(this.save.session?.playerRuntime?.remains?.v) > 1 ? structuredClone(this.save.session.playerRuntime.remains) : null),
+        corpseGolem:savedGolem(this) ?? (Number(this.save.session?.playerRuntime?.corpseGolem?.v) > 1 ? structuredClone(this.save.session.playerRuntime.corpseGolem) : null), // corpse-golem.ts: the Flesh Golem (additive) // remains.ts: heaps, marks, lances, kicked heaps, the chain queue, the burst window, boss trackers
         trephiningBlade:savedBlade(this) ?? (Number(this.save.session?.playerRuntime?.trephiningBlade?.v) > 1 ? structuredClone(this.save.session.playerRuntime.trephiningBlade) : null), // trephining-blade.ts: Owed, the Ward, Kindled Blood, cooldowns, Frenzy, Overflow and the puddles in their area
         greatbow:savedGreatbow(this) ?? (Number(this.save.session?.playerRuntime?.greatbow?.v) > 1 ? structuredClone(this.save.session.playerRuntime.greatbow) : null), // the Greatbow (greatbow.ts): the draw, arrows, rain, fire, marks, bleeds; a newer record kept as it is // the Greatbow (greatbow.ts): the draw, arrows, rain, fire, marks, bleeds
         orreryStars:savedStars(this) ?? (Number(this.save.session?.playerRuntime?.orreryStars?.v) > ORRERY_STARS.record ? structuredClone(this.save.session.playerRuntime.orreryStars) : null), // Wandering Stars (tool-forms.ts): Swell and its clock (a newer record kept opaque)
@@ -9184,7 +9187,7 @@ export class Game {
     clearBlade(this); // trephining-blade.ts: death ends Owed, the Ward, Kindled Blood and all in flight
     clearClamp(this); // skull-clamp.ts: death ends the notes, the Litany and a beam
     clearRampart(this); // rampart-staff.ts: death ends Ballast, the shield, the stance and all in flight
-    clearCenser(this); clearRemains(this); // charnel-censer.ts, remains.ts: death ends Incense, the heaps, marks and all in flight
+    clearCenser(this); clearRemains(this); clearGolem(this); // charnel-censer.ts, remains.ts: death ends Incense, the heaps, marks and all in flight
     clearGreatbow(this); // death lets the draw down and clears the arrows, rain, fire, marks and bleeds
     clearMoonbeam(this); // death cancels Moonbeam actions and effects, retaining its durable gauge and uses
     clearAtlas(this); // the Atlas Stone: a death ends the roll and all in flight (the hunger is kept)
@@ -9360,6 +9363,7 @@ export class Game {
   // One bite on the placed bait from `source` (a lured creature's blow, shot or ground effect). True when it landed.
   biteStegoBait(source, amount) {
     if (source?.illusion) return false;
+    if (this._golemLureOn) return golemBite(this, source, (Number(amount) || 0) * (bossPaced(source) ? BOSS_PACE.damage : 1)); // the Flesh Golem's lure this frame
     return biteStegoBait(this.save, (Number(amount) || 0) * (bossPaced(source) ? BOSS_PACE.damage : 1));
   }
   // The Stalker's world (stalkerWorld) with the bait as its Wayfarer: its blows and its mist land on the bait.
@@ -13476,6 +13480,16 @@ export class Game {
   remainsBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) { return this.artBlow(e, amount, now, stun, x, y, knock); }
   corpseScale(e) { return this.censer ? censerCorpseScale(this, e) : 1; } // the Censer's Incense: corpse damage only
   foeSmoked(e) { return !!this.censer && censerSmoked(this, e); }
+  // The Flesh Golem (corpse-golem.ts): the summon budget he counts in, and his lure (the Stego Bait's, with him as the bait: up to
+  // CORPSE_GOLEM.taunt.max ordinary foes near him go for him; their blows land on him through biteStegoBait). A Stego Bait wins.
+  friendlySummonCount(now = this.lastUpdateNow || 0) { return friendlySummons(this, now); }
+  golemLure() {
+    const G = this.corpseGolem; if (!G?.on || G.forming > 0) return null;
+    const L = this._golemLureRec ||= { at: -1e9, target: { x: .5, y: .5, isBait: true, golem: true, facing: "down", hp: .5, maxHp: .5 }, ids: new Set(), has(e) { return this.ids.has(e.id); } };
+    const t = this.lastUpdateNow || 0; if (!(Math.abs(t - (L.at ?? -1e9)) < 250)) { L.at = t; golemLurePick(this, L.ids, stegoBaitLures); } // chosen afresh four times a second
+    if (!L.ids.size) return null;
+    L.target.x = G.x - .5; L.target.y = G.y - .45; L.target.hp = G.hp; L.target.maxHp = G.maxHp; this._golemLureOn = true; return L;
+  }
   // The Rampart Staff (rampart-staff.ts RAMPART_STAFF): the hooks its rules call. Runtime game.rampart; saved playerRuntime.rampartStaff.
   rampartEquipped() { return isRampartStaff(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
   rampartLadder() { return this.rampartEquipped(); } // weapon-arts.ts: the staff's charge runs its own ladder
@@ -16336,7 +16350,8 @@ export class Game {
     if (this.compass || this.compassEquipped()) { compassState(this); tickCompass(this, dt, now, input); } // the Architect's Compass: its blocks, spires, worms and her footing on them
     if (this.clamp || clampWorn(this.save)) { clampState(this); tickClamp(this, dt, now, !!input.held?.(this.clamp.press.on ? this.clamp.press.action : "tool")); } // skull-clamp.ts: the hold, the notes, the Litany, a beam, burns and the tide's drag
     if (this.censer || this.censerEquipped()) { censerState(this); tickCenser(this, dt, now, !!input.held?.("attack")); } // charnel-censer.ts: Incense on foes, the thurible's smoke
-    if (this.remains || this.censerEquipped()) { remainsState(this); tickRemains(this, dt, now); } // remains.ts: heaps age and are kicked, marks rise, chains, lances, kicked heaps, boss husks
+    if (this.remains || this.censerEquipped()) { remainsState(this); tickRemains(this, dt, now); }
+    if (this.corpseGolem) tickCorpseGolem(this, dt, now); // corpse-golem.ts: the Flesh Golem walks, fights, eats and sheds // remains.ts: heaps age and are kicked, marks rise, chains, lances, kicked heaps, boss husks
     if (this.rampart || shieldStrength(this.save) > 0) { rampartState(this); tickRampart(this, dt, now); } // rampart-staff.ts: Ballast, the Psionic Shield, the Ironwood Guard, cracks and fissures
     if (this.blade || this.bladeEquipped() || this.injectorOn()) { bladeState(this); tickBlade(this, dt, now); } // trephining-blade.ts: Owed blood, the Ward, Kindled Blood, crescents, veins, threads, bleeds, ampoules and puddles
     if (this.greatbow || this.greatbowEquipped()) { greatbowState(this); tickGreatbow(this, dt, now, input); } // the Greatbow: its world runs on (marks, rain, fire) even when swapped away
@@ -16979,7 +16994,7 @@ export class Game {
     squad.wayfarerDread=dreadLive(this.wayfarerDreadHere())?(this._dreadBoard||={level:1,next:0,watched:false}):null;if(squad.wayfarerDread){squad.wayfarerDread.level=Number(this.save.level)||1;squad.wayfarerDread.watched=this.wayfarerDreadHere()>=WAYFARER_DREAD.watched.version;/* step 8 */} // the Wayfarer's dread (lore.ts WAYFARER_DREAD): only on ground first seen from its version on
     // The Stego Bait (stego-bait.ts): while one is down here, every creature it lures sees it as the Wayfarer (lureWorld), and
     // their ground effects strike it, not you (monster-pack.ts tickPackEffects asks lureWorldFor).
-    const lure=this.stegoBaitTick(dt),lureWorld=lure?this.stegoLureWorld(packWorld,lure,now):null;let stalkLure=null;
+    const baitLure=this.stegoBaitTick(dt);this._golemLureOn=false;const lure=baitLure||this.golemLure(),lureWorld=lure?this.stegoLureWorld(packWorld,lure,now):null;let stalkLure=null;
     if(lureWorld)lureWorld.squad=null; // a lured creature goes for the bait the old way
     packWorld.lureWorldFor=lure?(owner)=>lure.ids.has(owner)?lureWorld:null:null;
     // World adapter for sea creatures: habitat water under a footprint, a telegraphed hit, and the Bog Lurker's drag.

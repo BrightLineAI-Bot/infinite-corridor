@@ -56,7 +56,7 @@ const R = REMAINS;
 const KIND = f({ full: 1, husk: 2, bomb: 3 }), KIND_NAME = f(['', 'full', 'husk', 'bomb']);
 
 // ---------------------------------------------------------------- state (fixed pools)
-const newHeap = () => ({ on: false, x: 0, y: 0, kind: 1, weight: 1, age: 0, serial: 0, depth: 0, rested: false, seed: 0 });
+const newHeap = () => ({ on: false, x: 0, y: 0, kind: 1, weight: 1, age: 0, serial: 0, depth: 0, rested: false, seed: 0, own: false }); // own: a husk the Corpse Golem shed (corpse-golem.ts: he never eats his own)
 const newMark = () => ({ on: false, x: 0, y: 0, left: 0, max: 1, seed: 0 });
 const newLance = () => ({ on: false, x: 0, y: 0, z: 0, dx: 0, dy: 0, life: 0, share: 0, targetId: '', target: null, age: 0 });
 const newKicked = () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, kind: 1, weight: 1, life: 0, targetId: '', target: null, spin: 0, age: 0 });
@@ -124,11 +124,13 @@ export function remainsLay(game, x, y, kind = 'full', weight = 1, depth = 0) {
   const K = remainsState(game); syncWhere(game, K);
   let h = K.heaps[0]; for (const q of K.heaps) { if (!q.on) { h = q; break; } if (q.age > h.age) h = q; }
   if (h.on) dropChain(K, h.serial);
-  h.on = true; h.x = x; h.y = y; h.kind = KIND[kind] || KIND.full; h.weight = h.kind === KIND.bomb ? Math.max(1, Math.min(R.bomb.maxWeight, Math.round(weight))) : 1; h.age = 0; h.depth = depth; h.rested = false;
+  h.on = true; h.x = x; h.y = y; h.kind = KIND[kind] || KIND.full; h.weight = h.kind === KIND.bomb ? Math.max(1, Math.min(R.bomb.maxWeight, Math.round(weight))) : 1; h.age = 0; h.depth = depth; h.rested = false; h.own = false;
   h.serial = ++K.serial; h.seed = (++K.seq * 2.399) % 6.283; K.stats.laid++; if (h.kind === KIND.husk) K.stats.husks++;
   return h;
 }
 const dropChain = (K, serial) => { for (const c of K.chain) if (c.on && c.serial === serial) c.on = false; };
+// Takes heap `h` off the ground with no burst (corpse-golem.ts: the heaps that form the Corpse Golem, and those he eats). Its chain goes.
+export function remainsTake(game, h) { const K = game?.remains; if (!K || !h?.on) return false; h.on = false; dropChain(K, h.serial); return true; }
 // Sows a Grave Mark at (x, y) (the oldest replaced when full). Returns the mark, or null (a town).
 export function remainsSowMark(game, x, y) {
   if (!game || !Number.isFinite(x) || !Number.isFinite(y) || remainsTown(game, x, y)) return null;
@@ -317,7 +319,7 @@ function mergeInto(K, q, o) {
 function remainsLayRaw(K, x, y, kind, weight) {
   let h = K.heaps[0]; for (const q of K.heaps) { if (!q.on) { h = q; break; } if (q.age > h.age) h = q; }
   if (h.on) dropChain(K, h.serial);
-  h.on = true; h.x = x; h.y = y; h.kind = kind; h.weight = kind === KIND.bomb ? weight : 1; h.age = 0; h.depth = 0; h.rested = false; h.serial = ++K.serial; h.seed = (++K.seq * 2.399) % 6.283; return h;
+  h.on = true; h.x = x; h.y = y; h.kind = kind; h.weight = kind === KIND.bomb ? weight : 1; h.age = 0; h.depth = 0; h.rested = false; h.own = false; h.serial = ++K.serial; h.seed = (++K.seq * 2.399) % 6.283; return h;
 }
 // A kicked heap at rest becomes a heap again; one that comes to rest within the merge reach of another kicked one at rest joins it.
 function rest(game, K, q) {
@@ -345,7 +347,7 @@ const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(Number(v)) 
 export function savedRemains(game) {
   const K = game?.remains; if (!K) return null;
   const heaps = [], marks = [], lances = [], kicked = [], chain = [], bosses = [], win = [];
-  for (const h of K.heaps) if (h.on) heaps.push([r3(h.x), r3(h.y), h.kind, h.weight, r3(h.age), h.depth, h.serial, h.rested ? 1 : 0]);
+  for (const h of K.heaps) if (h.on) heaps.push([r3(h.x), r3(h.y), h.kind, h.weight, r3(h.age), h.depth, h.serial, h.rested ? 1 : 0, h.own ? 1 : 0]);
   for (const m of K.marks) if (m.on) marks.push([r3(m.x), r3(m.y), r3(m.left)]);
   for (const L of K.lances) if (L.on) lances.push([r3(L.x), r3(L.y), r3(L.dx), r3(L.dy), r3(L.life), r3(L.share), L.target ? String(L.target.id) : L.targetId, r3(L.age)]);
   for (const q of K.kicked) if (q.on) kicked.push([r3(q.x), r3(q.y), r3(q.vx), r3(q.vy), q.kind, q.weight, r3(q.life), q.target ? String(q.target.id) : q.targetId]);
@@ -363,7 +365,7 @@ export function restoreRemains(game, raw) {
   const list = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []), ok = (a) => Array.isArray(a) && Number.isFinite(Number(a[0])) && Number.isFinite(Number(a[1]));
   let i = 0, top = 0;
   for (const a of list(raw.heaps, R.pools.heaps)) { if (!ok(a)) continue; const h = K.heaps[i++], kind = Math.floor(num(a[2], 1, 3));
-    Object.assign(h, { on: true, x: Number(a[0]), y: Number(a[1]), kind, weight: kind === KIND.bomb ? Math.floor(num(a[3], 1, R.bomb.maxWeight)) : 1, age: num(a[4], 0, R.heap.life), depth: Math.floor(num(a[5], 0, R.chain.depth)), serial: Math.floor(num(a[6], 0, 1e9)), rested: a[7] === 1, seed: (i * 2.399) % 6.283 });
+    Object.assign(h, { on: true, x: Number(a[0]), y: Number(a[1]), kind, weight: kind === KIND.bomb ? Math.floor(num(a[3], 1, R.bomb.maxWeight)) : 1, age: num(a[4], 0, R.heap.life), depth: Math.floor(num(a[5], 0, R.chain.depth)), serial: Math.floor(num(a[6], 0, 1e9)), rested: a[7] === 1, own: a[8] === 1, seed: (i * 2.399) % 6.283 });
     top = Math.max(top, h.serial); }
   K.serial = top; i = 0;
   for (const a of list(raw.marks, R.pools.marks)) { if (!ok(a)) continue; Object.assign(K.marks[i++], { on: true, x: Number(a[0]), y: Number(a[1]), left: num(a[2], 0, R.mark.rise), max: R.mark.rise }); }
