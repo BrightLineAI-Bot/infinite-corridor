@@ -191,7 +191,7 @@ export const LYNX_STD = Object.freeze({
   hind: Object.freeze({ hip: Object.freeze([-.38, .72]), knee: Object.freeze([-.25, .46]), ankle: Object.freeze([-.46, .18]), paw: Object.freeze([-.36, .02]), w: Object.freeze([.21, .1, .085, .06, .055]) }),
   swing: .42, lift: .09, // radians a leg turns at full stride; a swinging paw's lift (units)
 });
-const LEGPT = new Float64Array(8); // one reused leg's points (hip, knee, ankle, paw)
+const LEGPT = new Float64Array(8); // one reused leg's screen points (hip, knee, ankle, paw): nothing allocated per leg
 // A tapered limb segment from (x0, y0) to (x1, y1), w0 and w1 wide (px), filled and inked.
 function limb(ctx, x0, y0, x1, y1, w0, w1, fill, ink, lw) {
   const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
@@ -201,10 +201,10 @@ function limb(ctx, x0, y0, x1, y1, w0, w1, fill, ink, lw) {
 }
 function lynxLeg(ctx, X, Y, fy, u, L, ph, w, c, col, colUp, V, low) {
   const a = ph * w * LYNX_STD.swing, ca = Math.cos(a), sa = Math.sin(a), [hx, hy] = L.hip, up = Math.max(0, ph * c) * LYNX_STD.lift; // c: the stride's velocity (cos): forward-swinging legs lift
-  const pts = [L.knee, L.ankle, L.paw]; LEGPT[0] = hx; LEGPT[1] = hy - low;
-  for (let i = 0; i < 3; i++) { const dx = pts[i][0] - hx, dy = pts[i][1] - hy, k = (i + 1) / 3; LEGPT[2 + i * 2] = hx + dx * ca - dy * sa + (i ? up * .5 : 0); LEGPT[3 + i * 2] = Math.max(i === 2 ? .02 : .06, hy - low + dy * ca + dx * sa + up * k * (i ? 1.1 : .6)); }
-  const P2 = (i) => [X(LEGPT[i * 2]), i === 3 ? fy - LEGPT[7] * u : Y(LEGPT[i * 2 + 1])];
-  const [x0, y0] = P2(0), [x1, y1] = P2(1), [x2, y2] = P2(2), [x3, y3] = P2(3), W = L.w, lw = Math.max(1, u * .018);
+  LEGPT[0] = X(hx); LEGPT[1] = Y(hy - low);
+  for (let i = 0; i < 3; i++) { const q = i === 0 ? L.knee : i === 1 ? L.ankle : L.paw, dx = q[0] - hx, dy = q[1] - hy, k = (i + 1) / 3, y = Math.max(i === 2 ? .02 : .06, hy - low + dy * ca + dx * sa + up * k * (i ? 1.1 : .6));
+    LEGPT[2 + i * 2] = X(hx + dx * ca - dy * sa + (i ? up * .5 : 0)); LEGPT[3 + i * 2] = i === 2 ? fy - y * u : Y(y); } // screen points (the paw on the ground, never riding the bob)
+  const x0 = LEGPT[0], y0 = LEGPT[1], x1 = LEGPT[2], y1 = LEGPT[3], x2 = LEGPT[4], y2 = LEGPT[5], x3 = LEGPT[6], y3 = LEGPT[7], W = L.w, lw = Math.max(1, u * .018);
   limb(ctx, x2, y2, x3, y3, W[3] * u, W[4] * u, col, V.steelDark, lw); // the paw's reach
   limb(ctx, x1, y1, x2, y2, W[2] * u, W[3] * u, col, V.steelDark, lw); // the lower
   limb(ctx, x0, y0, x1, y1, W[0] * u, W[1] * u, colUp, V.steelDark, lw); // the brass upper
