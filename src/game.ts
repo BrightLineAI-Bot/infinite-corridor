@@ -112,7 +112,7 @@ import { artFor, noteArtHurt, noteArtPress, artFistIntercept, artMeleeHit, artAn
 import { awakenedSwing, awakenedArtRelease, runeStruck, tickAwakenedArts } from "./awakened-arts.ts";
 import { pyroSwing, pyroSlam, tickPyromancer, savedPyromancer, restorePyromancer } from "./pyromancer.ts";
 import { nightHawkOn, nightHawkCut, hawkFirstStrike, nightHawkHurt, nightHawkHoldTick, nightHawkRelease, tickNightHawk, savedNightHawk, restoreNightHawk } from "./night-hawk.ts"; // Night Hawk (2026-12-12): the Fourfold Daggers' blackbirds, the Wind Vortex, the volley and the tornado flock
-import { MAGE_MASTER, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster, mageDrift } from "./mage-master.ts"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
+import { MAGE_MASTER, MAGE_GLYPH_LIMITS, mageOn, mageSwing, mageHoldTick, mageRelease, mageBonus, tickMageMaster, savedMageMaster, restoreMageMaster, mageDrift } from "./mage-master.ts"; // Mage Master (2026-12-12): the Salvage Blade's black mages, the Mage meter and its charge ladder // Pyromancer (2026-12-12): the Verge Cleaver's burning swathes, the slam's eruption and the fire clones // awakened arts (2026-11-13): one move per weapon in place of the crescent
 import { trophyStats, applyRoundStatus, applyCoat, bossForgeReached, layForgeTable, isForgeTable } from "./boss-forge.ts"; // the Boss Forge (2026-12-28)
 import { HOD_MORTAR, fireHodMortar, tickHodMortar, mortarChargePress } from "./hod-mortar.ts";
 import { FORGE_MOUNTS, forgeControls, forgeMountPress, tickForgeMount, beginForgeHop, keelLiftOk, keelFuelRecord, keelLevels, keelBoostHeld, forgeStepUp, forgeMountDeath, forgeReadiness, courseBetween, courseStrike } from "./forge-mounts.ts"; // the Boss Forge's mounts (phase 3, 2026-12-29): the Hodback and the Little Keel // the Boss Forge's Hod Mortar (phase 2, 2026-12-28)
@@ -147,7 +147,7 @@ import { skillMeleeBonus, skillReachBonus, RIFT_AIM_PLAY, riftReachOf, RIFT_AIM,
 import { activeMealBonus, eatMeal, tickMeal, mealName } from "./meals.ts";
 import { RULES as MARGIN_RULES, MARGINALIA, EMBER_WAKE, RED_MARGIN, SECOND_WIND, SHADOW_STEP, HOURGLASS, INK_SHIELD, GILDED, marginBonus, marginRun, beginMarginRun, endMarginRun, runHas, wardenSpawns, wardenOffer, wardenPage, chooseMarginalia, pasteMarginalia, marginaliaOpen, marginCrossing, ensureMarginalia } from "./marginalia.ts";
 import { wardBlow, unbowedTake } from "./wards.ts"; // the wards (Tim, 2026-12-28)
-import { meterFillScale /* Brimming (METER_GLYPH): game.meterFill() */, chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
+import { meterFillScale /* Brimming (METER_GLYPH): game.meterFill() */, chargeScale, chargeGlyphCount, chargeWindowScale, giftResonances, giftTriads, hostLoadout, loadoutOf, glyphHit, glyphDamage, echoPlan, tickGlyphStatus, discoverResonances, glyphDrop, salvageDust, GLYPHS, RESONANCES, resonanceInfo, armorGlyphBonus as armorGlyphBase, normalizeSockets } from "./glyphs.ts";
 import { hashSeed, rng, byHash } from "./random.ts";
 import { riderLiftOf, MOUNT_BEASTS, MOUNT_RIDE, keptMount, mountIdFor, catchableActor, neverCaught, catchRefusal, catchRoll, stableMount, ridingMount, mountById, mountName, mountLifeText, startRide, stopRide, tickRide, noteRideSection, defaultMount, releaseMount, ensureMounts } from "./beast-mounts.ts"; // release 748: penning catches, the stable and riding
 import { mountAnimRecord } from "./beast-mounts.ts"; // mount polish (2026-12-30): the mount and dismount animation
@@ -7153,6 +7153,7 @@ export class Game {
     if (!this.atlasOn() || !this.atlas || !(this.player?.hp > 0)) return null;
     const tap = this.freshPendingAim(), hit = shieldStone(this, now, x0, y0, x1, y1, tap, this.atlasAuraPower(now), this.atlasRange(), foe, STORM_WINDER.throw.radius, STORM_WINDER.tap.range);
     if (hit && tap && (hit.aimed || hit.steered)) { this.save.pendingAim = null; this._pendingAimTaken = true; }
+    if (hit && this.pactOn(now) && this.winderBelow()) this.pactPay(now, true); // under Mire Walk the clack is the stone's attack (Tim, 2026-12-30): Heavenly Pact pays for it and arms its strike, as an Attack press on the stone does above ground (unpaid when the stamina falls short: the clack still goes)
     return hit;
   }
   // Her pose for the stone (an attack record wearing `weaponArt`, profile "atlas": no clip of its own; close-view-hero.ts
@@ -7338,6 +7339,14 @@ export class Game {
   // The Infector Mite (infector-mite.ts): the hooks its rules call. Runtime game.mites; live mites are saved (playerRuntime.infectorMites).
   miteBonus() { return scaledBonus(this.save, "stamina", "melee"); } // Finesse, as a Finesse tool's hit takes it (items.ts SCALING_LABELS.stamina)
   miteFoeOk(e) { return this.hatchFoeOk(e) && !e.farBelow; }
+  // Under Mire Walk with the Atlas Stone and the Storm Winder (Tim, 2026-12-30: "if you're underground, you can stay there for like
+  // four seconds and walk around, and still use the Storm Winder to clack"): the Winder's tap is let through from below, but only as a
+  // stone clack (storm-winder.ts tap: no portal, no shield blow; a throw off the stone knocks it on as above ground). Attack, the
+  // hold's step, the dodge and every other cast stay refused (penned).
+  winderBelow() { return mireUnder(this) && this.atlasOn() && !!this.atlas && isStormWinder(this.save.equipment?.secondary); }
+  // The Atlas Stone's foes (atlas-stone.ts foeOk): as the mites', and under Mire Walk also a foe out of her world only because she is
+  // under the ground (e.mireBelow, markFarBelow), so the stone she keeps clacking strikes as it does above ground.
+  atlasFoeOk(e) { return this.miteFoeOk(e) || e?.mireBelow === true && mireUnder(this) && this.hatchFoeOk(e); }
   miteCanStand(x, y) { const w = mapWidth(this.map, this.area); return !!this.map?.tiles?.length && footprintOpen(this.map, w, x, y) && !footprintHazard(this.map, w, x, y); }
   miteBite(m, e, now) {
     if (!this.miteFoeOk(e)) return 0; alertEnemy(e); const before = Math.max(0, e.hp);
@@ -13100,7 +13109,7 @@ export class Game {
   }
   fireSecondary(now = 0, direction = null, action = null) {
     if(!this._toolInputUpdate)this.releasePendingToolUse(now);this.reconcileHammerfallStartup();if(this.toolUseBlocksPrimary())return false;
-    if (this.penned(now)) return false;
+    if (this.penned(now) && !this.winderBelow()) return false; // Mire Walk: only the Storm Winder's stone clack is let through from under the ground (winderBelow)
     { const bt = rangedWeapon(this.save.equipment.secondary)?.brawlerTool; if (bt) return this.brawlerTool(bt, now, direction); } // release 493: a tap uses Hammerfall or Great Sweep
     if (this.cursed("shoot", now)) return false; // release 737: NO SHOOT
     if (this.carbineOn()) { const accepted=this.carbinePress(now, direction, action); if(accepted)this.cancelConsumeVisual('tool'); return accepted; } // tool-forms.ts CARBINE: the Spark Coil at +CARBINE_RANK, a beam carbine
@@ -13625,8 +13634,17 @@ export class Game {
   }
   mageHoldTick(dt, now, held) { return mageHoldTick(this, dt, now, held); }
   mageRelease(now, held) { return mageRelease(this, now, held); }
-  mageEchoPlan() { return echoPlan(this.glyphLoadout("melee")); } // Echo glyphs in the Salvage Blade: each orb's copies (delays in ms; mage-master.ts converts)
-  magePower() { const P = MAGE_MASTER.power, S = SPELL_POWER; return (P.base * S.base + (Number(scaledBonus(this.save, "magic", "magic")) || 0) + P.focus * S.focus * (statRank(this.save, "Focus") - 1)) * S.scale * this.glyphLoadout("melee").mods.damage * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
+  mageEchoPlan() { return echoPlan(this.glyphLoadout("melee")); } // Echo glyphs in the Salvage Blade: each orb's copies (delays in ms; mage-master.ts converts). A mage summoned with a snapshot (mageGlyphSnap) reads its own instead
+  // A black mage's snapshot of the Salvage Blade's glyphs (Tim, 2026-12-30), filled into its reused record `gl` (mage-master.ts makeGl):
+  // from the blade in hand as it is summoned (`ids` null: mage-master.ts summons only with it in hand), or from the ids a save kept.
+  mageGlyphSnap(gl, ids = null) {
+    if (!gl || typeof gl !== "object") return; const l = Array.isArray(ids) ? loadoutOf(this.save, "melee", ids) : this.glyphLoadout("melee"), plan = echoPlan(l), L = MAGE_GLYPH_LIMITS;
+    gl.ids.length = 0; for (const id of l.glyphs) if (gl.ids.length < L.ids) gl.ids.push(id);
+    gl.damage = Number(l.mods.damage) > 0 ? Number(l.mods.damage) : 1; gl.n = 0;
+    if (plan?.copies) for (const c of plan.copies) { if (gl.n >= L.copies || gl.n >= gl.copies.length) break; const q = gl.copies[gl.n++]; q.delay = Math.max(0, Number(c.delay) || 0); q.share = Math.max(0, Number(c.share) || 0); }
+    gl.set = true;
+  }
+  magePower(gl = null) { const P = MAGE_MASTER.power, S = SPELL_POWER; return (P.base * S.base + (Number(scaledBonus(this.save, "magic", "magic")) || 0) + P.focus * S.focus * (statRank(this.save, "Focus") - 1)) * S.scale * (gl?.set ? gl.damage /* the mage's own Salvage Blade snapshot */ : this.glyphLoadout("melee").mods.damage) * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
   mageBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
     alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
@@ -15822,7 +15840,7 @@ export class Game {
   markFarBelow() {
     const map = this.map, w = mapWidth(map, this.area), level = map?.landscape && this.player ? this.playerLevel() : NaN;
     const under = mireUnder(this); // Mire Walk: under the ground she is out of every creature's world, as one far above is
-    for (const e of this.enemies) { const f = under || farBelow(map, w, e, level); if (f !== (e.farBelow === true)) e.farBelow = f; }
+    for (const e of this.enemies) { const deep = farBelow(map, w, e, level), f = under || deep, mb = under && !deep; if (f !== (e.farBelow === true)) e.farBelow = f; if (mb !== (e.mireBelow === true)) { if (mb) e.mireBelow = true; else delete e.mireBelow; } } // mireBelow: out of her world only by Mire Walk (atlasFoeOk)
   }
   // Release 469: where a swing goes. Release 471 (Tim: "I like the lock targets... we can keep them the way it is... just
   // moving past targets, the auto lock... has been a little bit wonky"): a target you locked by tapping wins as far as it did

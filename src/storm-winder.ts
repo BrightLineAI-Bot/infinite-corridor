@@ -133,7 +133,7 @@ export const winderLabel = (game, now = game?.lastUpdateNow || 0) => {
   return cd > 0 ? `⟲${Math.ceil(cd)}s` : `${portalsLive(game, "tap")}/${STORM_WINDER.tap.cap}`;
 };
 
-const foeOk = (game, e) => !!e && !e.dead && !e.untargetable && !e.hidden && Number(e.hp) > 0 && (typeof game.miteFoeOk !== "function" || game.miteFoeOk(e));
+const foeOk = (game, e) => !!e && !e.dead && !e.untargetable && !e.hidden && Number(e.hp) > 0 && (typeof game.winderBelow === "function" && game.winderBelow() ? game.atlasFoeOk(e) /* under Mire Walk: the clack's target, as the stone's foes */ : typeof game.miteFoeOk !== "function" || game.miteFoeOk(e));
 const pad = (e) => Math.max(0, (Math.max(.28, Number(e?.bodyRadius) || .38)) - .38);
 const bodyR = (e) => Math.max(.28, Number(e?.bodyRadius) || .38);
 const fx = (e) => e.x + .5, fy = (e) => e.y + .45;
@@ -186,6 +186,12 @@ export function tap(game, now) {
   let x = p.x + .5 + K.aim.x / m * T.empty, y = p.y + .45 + K.aim.y / m * T.empty;
   if (foe) { x = fx(foe); y = fy(foe); } else if (typeof game.artOpen === "function" && !game.artOpen(x, y)) { x = p.x + .5 + K.aim.x / m; y = p.y + .45 + K.aim.y / m; }
   const st = typeof game.winderStone === "function" ? game.winderStone(now, p.x + .5, p.y + .45, x, y, foe) : null; // the Atlas Stone out: a throw that crosses it, or a tap on it, knocks it on (atlas-stone.ts ATLAS.rehit)
+  if (typeof game.winderBelow === "function" && game.winderBelow()) { // under Mire Walk (game.ts winderBelow, Tim 2026-12-30): only the clack. No portal, no Echo portals: a throw that misses the stone deals nothing
+    throwShield(K, p.x + .5, p.y + .45, st ? st.x : x, st ? st.y : y, false);
+    const m2 = Math.hypot(K.aim.x, K.aim.y) || 1, d0 = { x: K.aim.x / m2, y: K.aim.y / m2 }; if (game.save) game.save.lastAim = d0;
+    if (typeof game.winderUsed === "function") game.winderUsed(now, d0);
+    return true;
+  }
   openPortal(game, "tap", x, y, foe, power * T.share, pace); throwShield(K, p.x + .5, p.y + .45, st ? st.x : x, st ? st.y : y, false); // the shield hurled to where the portal opens (off the stone, it clacks there; the portal still opens: Tim, 2026-12-29)
   if (foe) { const E = STORM_WINDER.echo, n = Math.min(E.max, Math.max(0, Math.floor(Number(typeof game.winderEchoes === "function" ? game.winderEchoes() : 0) || 0)));
     for (let i = 0; i < n; i++) { const e = tapTarget(game, true) || foe; openPortal(game, "tap", fx(e), fy(e), e, power * T.share * E.shares[Math.min(i, E.shares.length - 1)], pace); } } // Echo glyphs: more portals, under other foes

@@ -47,14 +47,19 @@ function cue(game, x, y, sound = "footApato") { const q = (game.stormCues ||= []
 // row) and the Quake count (`full`, tremors at full Momentum) reset on a dodge, a dash (a jump of more than `jump` tiles in a frame: a Rift
 // Step, a dash skill), a hard hit, or `idle` s without walking. One state object and one ring pool, made once; nothing allocated per frame
 // but the tremor's blow itself (game.glyphWorld, once a tremor, as every Echo's blow).
+// Under Mire Walk (Tim, 2026-12-30: "Titan Tread's tremor works with Mire Walk... go underground and pop back up"): moving under
+// the ground counts as walking (game.ts zeroes the stick once the dive has moved her, so the distance the dive moved her is the
+// walk), the tremors keep their cadence round where she is below, and neither the dive nor the surfacing (which may set her a few
+// tiles off, beast-passive-run.ts mireSurfaceSpot) is a dash: Momentum carries through. Still below, the idle clock runs as ever.
+const underground = (game) => !!game?.beastPass?.dive; // beast-passive-run.ts mireUnder (read here: this module imports no runtime)
 const T = TITAN_TREAD, JUMP = 1.5;
 export function treadState(game) {
-  return (game._titanTread ||= { walk: 0, n: 0, full: 0, idle: 0, hp: NaN, x: NaN, y: NaN, fired: 0, quakes: 0, last: 0, mult: 1, rings: Array.from({ length: T.rings }, () => ({ on: false, x: 0, y: 0, r: 0, at: -1e9, quake: false })) });
+  return (game._titanTread ||= { walk: 0, n: 0, full: 0, idle: 0, hp: NaN, x: NaN, y: NaN, fired: 0, quakes: 0, last: 0, mult: 1, under: false, rings: Array.from({ length: T.rings }, () => ({ on: false, x: 0, y: 0, r: 0, at: -1e9, quake: false })) });
 }
 // Whether her feet are on a real walk this frame (the stick held, not in any move that carries her or any ride).
-function treadWalking(game, move, now, moved, dt) {
+function treadWalking(game, move, now, moved, dt, under = false) {
   const p = game.player, m = Math.sqrt((Number(move?.x) || 0) ** 2 + (Number(move?.y) || 0) ** 2);
-  if (!(m > .15) || !(dt > 0) || moved / dt < T.minStep) return false;
+  if (!(under || m > .15) || !(dt > 0) || moved / dt < T.minStep) return false; // under the ground the dive moves her only while the stick is held
   if (now < (p.dodgeUntil || 0) || now < (game.jumpUntil || 0) || now < (p.landRollUntil || 0) || now < (p.stunnedUntil || 0) || now < (p.heldUntil || 0)) return false;
   if (game.shadowDash || game.artRush || game.fall || game.glide || game.droneLift || game.wallCling || game.swimming || game.save?.boat?.aboard || game.plunge || game.cycloneHeel) return false;
   return !(typeof game.mountRide === "function" && game.mountRide());
@@ -66,10 +71,12 @@ export function titanTreadTick(game, dt, now, move) {
   const p = game?.player; if (!p || !(dt > 0)) return 0;
   if (!hasEcho(game.save, TITAN_TREAD_ECHO_ID) || !(p.hp > 0)) { if (game._titanTread) treadReset(game._titanTread); return 0; }
   const S = treadState(game), max = Number(game.save?.maxHp) || Number(p.maxHp) || 100;
-  const moved = Number.isFinite(S.x) ? Math.sqrt((p.x - S.x) ** 2 + (p.y - S.y) ** 2) : 0; S.x = p.x; S.y = p.y;
+  const under = underground(game), rose = S.under && !under; S.under = under; // rose: she surfaced this frame (set on mireSurfaceSpot)
+  const moved = Number.isFinite(S.x) && !rose ? Math.sqrt((p.x - S.x) ** 2 + (p.y - S.y) ** 2) : 0; S.x = p.x; S.y = p.y;
   const hard = Number.isFinite(S.hp) && S.hp - p.hp > max * T.hard; S.hp = p.hp;
   if (hard || moved > JUMP || now < (p.dodgeUntil || 0) || game.shadowDash || game.artRush) { treadReset(S); return 0; }
-  if (!treadWalking(game, move, now, moved, dt)) { S.idle += dt; if (S.idle >= T.idle) treadReset(S); return 0; }
+  if (rose) { S.idle += dt; if (S.idle >= T.idle) treadReset(S); return 0; } // the surfacing's own step is no walk and no dash: Momentum holds
+  if (!treadWalking(game, move, now, moved, dt, under)) { S.idle += dt; if (S.idle >= T.idle) treadReset(S); return 0; }
   S.idle = 0; S.walk += dt; if (S.walk < T.cadence) return 0; S.walk -= T.cadence;
   return treadTremor(game, S, now);
 }

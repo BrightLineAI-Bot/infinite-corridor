@@ -8,6 +8,23 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1537 — Mage glyph snapshots; Titan Tread and the Storm Winder below ground
+
+**CODE:**
+- **Mage glyphs:** mage-master.ts gives each mage a reused snapshot record, filled by `game.mageGlyphSnap` and read by `power(game, m)` and `queueEchoes`. It is saved as an additive `glyphs` list on each mage record. glyphs.ts adds `loadoutOf`.
+- **Titan Tread:** kaiju-hooks.ts `titanTreadTick` counts the dive's own movement as walking (`underground`) and ignores the surfacing frame's jump (`rose`).
+- **Storm Winder below ground:**
+  - game.ts `winderBelow()` gates the tool press under Mire Walk.
+  - storm-winder.ts `tap` throws only the shield there.
+  - `atlasFoeOk` with `e.mireBelow` (set in `markFarBelow`) lets the stone strike foes above her.
+  - `winderStone` pays Heavenly Pact for a clack below.
+- **Tests:** tests/mage-glyphs-tread.test.ts.
+
+**BOUNDARY:**
+- **Bounds and saves:** no per-frame allocation (three snapshot records per Game, filled at summon or restore). Saves stay additive at schema 14, and older mage records fall back to the weapon in hand.
+- **Below ground:** only the Winder's clack is let through, with no portal or Winder damage. Attack, dodge, the Winder hold and other casts stay refused.
+- **Unchanged:** mounted Titan Tread and everything above ground. No generation change.
+
 ## Release 1536 — Trick Shot
 
 **CODE:**
