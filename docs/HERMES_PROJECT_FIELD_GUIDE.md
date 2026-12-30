@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — Blood and water
+## Release 1542 — Blood and water
 
 **CODE:** `src/bloodstorm.ts` `BLOODSTORM` gains `blade.damage` (.05), `viscera`, `volatile`, `soak` and `bow`. `bloodstormActive(game)` is owned, on and not `bloodstormClear` (a hamlet's square from settlements.ts `HAMLET` round `map.settlement`, or the whole section of any other town: Ember Refuge, a non-hamlet settlement, a hometown via `townAt`). The runtime `game._bloodstorm` adds fixed pools `waves` (4), `piles` (8) and blood-soak marks (6), plus `charges` and `armedUntil`. The blade hooks in trephining-blade.ts: `bloodstormBladeScale` (`bladeDamageScale`), `bloodstormArmFlame` (`bladeContact`), `bloodstormSpendFlame` and `bloodstormVolatile` (`bladeHit`) and `bloodstormFoeFell` (`bladeFoeFell`, with `bleedingFoe`). The tick builds blood-soak and spends it to stretch a Soaked (cloudfront.ts `soakLeft`/`soakFoe`); with the Bender's Gourd it adds a tingle. One colour switch, `bloodWater(game)` with `BLOOD_WATER`, drives benders-gourd-view.ts `gourdWaterColors` and Close View palettes 7-11, cloudfront-view.ts `cloudLook`/`cloudKinds` (baked blood and black-gold models) and gourd-static-view.ts `staticLook`; greatbow-view.ts scales its fire by `BLOODSTORM.bow`. blood-bus-render.ts and blood-bus-view.ts draw piles, rings, pips, blood-soak and tingle; `bladeHud` returns `flame` and `bank`.
 
