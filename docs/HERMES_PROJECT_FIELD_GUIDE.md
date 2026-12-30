@@ -8,6 +8,22 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1541 — The Ink Wastes' worm-kin fight like the Astral Worm
+
+**CODE:**
+- **The table:** `src/void-worms.ts` `VOID_WORM` holds each Ink Wastes kin's kit (`MONSTER_PACK[kind].attacks` reads it). It also holds the cooldown scale, the attack gap, sight, and the volley and ring geometry.
+- **The moves:** `ATTACK_MODULES.inkVolley` and `inkRings` in `monster-pack.ts` carry the damage shares, cooldowns and `inkCap`.
+- **The effects:** pack effects of kind `inkBall` and `inkRing`, ticked by `tickVoidWormEffect` and drawn by `drawVoidWormEffect`.
+- **Older saves:** `voidWormKit` upgrades an older saved kin once (`e.inkKit`).
+- **Tests:** tests/void-worms.test.ts.
+
+**BOUNDARY:**
+- **Scope:** runtime AI only. No spawn, section or save-schema change.
+- **Damage:** the kin's own regionally scaled damage times the module share.
+- **Caps:** the air cap (6 balls and 6 bands per area, counting kin still winding up) sits on top of the ranged-token limit and `PACK_EFFECT_CAP`.
+- **Ownership:** ink belongs to its owner; a dead or missing kin's balls and rings are removed at once.
+- **Performance:** no `Math.random`, no per-frame allocation, flat drawing.
+
 ## Release 1540 — The Blood Bus
 
 **CODE:** `src/blood-bus.ts` holds the rules and tables (`BLOOD_BUS` with `body.stations` and `inch`, `BLOOD_EMPOWER` with its `never` list, `BLOOD_GEM`, `BLOOD_ATLAS`) and the save record `save.bloodBus` = { v, pass, cooldown, seen, bus, stain, storm? }, additive at schema 14 and normalised by `ensureBloodBus` (which also calls `ensureBloodstorm`); `bloodAtlasMarks` lists the Atlas marks. `src/blood-bus-hooks.ts`: `bloodBusArrive` (loadArea, fresh ground only), `bloodBusTick(game, dt, now, wayfarerTuned)` (one body of 9 stations along the trail, with the inchworm stretch and arch, the run-over, rain, stain and empowerment) and `bloodBusDealt` (packHurt). `src/blood-bus-render.ts` draws the standard view, the rain, the Bloodstorm's marks and `drawBloodAtlas`; `src/blood-bus-view.ts` is the Close View school-bus mesh, baked once and bent per vertex along the stations (756 triangles reserved), plus the bus and storm decals; decal kind 16 in close-view-gl.ts is a blended tint (disc, square or ring). `src/bloodstorm.ts` holds `BLOODSTORM` (cost 75 gems), crafting and the switch, a tick on up to 3 foes a second, the Trephining Blade hook (`bloodstormBladeHit` lays the blade's own Searing Bleed) and fixed pools of puddles, ripples and sprays on `game._bloodstorm`. The Proving Ground Standard Test Tile has five `blood-bus*` scenarios.
