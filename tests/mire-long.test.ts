@@ -1,7 +1,7 @@
 // The longer Mire Walk dive (Tim, 2026-12-30: "test the longer dive... see how the stamina increases with steps"; beast-passives.ts
 // MIRE_WALK.long, beast-passive-run.ts tickDive / mireRecastOk / mireRecast). The first `free` tiles below cost nothing; each further
-// whole tile costs stamina as she crosses into it (15, 20, 25, 30, then 5 more a tile); with too little she surfaces where she
-// stands. The 4 s clock still ends every dive. The Aegis cast again below renews the clock only when it has recovered or Essence
+// whole tile costs stamina as she crosses into it (30, 45, 60, 75, then 15 more a tile), and each second under past the first 4 costs
+// 20 (Tim, 2026-12-30: "your stamina investment should pay off"); with too little for either she surfaces where she stands. The 4 s clock still ends every dive. The Aegis cast again below renews the clock only when it has recovered or Essence
 // Walk pays for it, and the ladder carries on; surfacing resets it. A dive is never saved: a reload surfaces her and the ladder starts again. At most 12 s under in all.
 // Integration tests on a full Game (the real update, the real cast pipeline), on flattened open ash.
 import test from 'node:test';
@@ -39,51 +39,69 @@ const dive = (g: any, c: { t: number }) => { g.save.magicSkills.cooldowns ||= {}
 // stamina just before and just after that frame.
 function walk(g: any, c: { t: number }, x: number, y = 0, stop = (_g: any) => false, max = 20) {
   const paid: { rung: number, before: number, after: number, moved: number }[] = [];
-  for (let i = 0; i < max / DT && mireUnder(g) && !stop(g); i++) { const r0 = g.beastPass.dive.rung, st = g.player.stamina; run(g, c, DT, x, y); const D = g.beastPass.dive; if (D && D.rung > r0) paid.push({ rung: r0, before: st, after: g.player.stamina, moved: D.moved }); }
+  for (let i = 0; i < max / DT && mireUnder(g) && !stop(g); i++) { const D0 = g.beastPass.dive, r0 = D0.rung, d0 = D0.drained, st = g.player.stamina; run(g, c, DT, x, y); const D = g.beastPass.dive; if (D && D.rung > r0) paid.push({ rung: r0, before: st - (D.drained - d0) /* the frame's time drain, past the free 4 s */, after: g.player.stamina, moved: D.moved }); }
   return paid;
 }
 const regen = 9 * DT; // the frame's own regen (game.ts: 9 a second with no gear), added after the tile's cost is taken
 
-test('the table: the ladder lives in data and grows by 5 past it; the text names the free tiles and the costs', () => {
-  assert.deepEqual({ free: L.free, step: [...L.step], stepAfter: L.stepAfter }, { free: 4, step: [15, 20, 25, 30], stepAfter: 5 });
+test('the table: the flat ladder and the drain live in data; the text names the free tiles and time and the costs', () => {
+  assert.deepEqual({ free: L.free, freeTime: L.freeTime, step: [...L.step], stepAfter: L.stepAfter, drainPerSec: L.drainPerSec, maxUnder: L.maxUnder }, { free: 4, freeTime: 4, step: [30, 45, 60, 75], stepAfter: 15, drainPerSec: 20, maxUnder: 12 });
   assert.ok(Object.isFrozen(L) && Object.isFrozen(L.step));
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 9].map(mireStepCost), [15, 20, 25, 30, 35, 40, 45, 60]);
-  for (const bad of [-3, NaN, undefined, null, 'x']) assert.equal(mireStepCost(bad as any), 15, String(bad));
-  assert.match(BEAST_PASSIVE_TEXT.mireCroc, /first 4 tiles are free/); assert.match(BEAST_PASSIVE_TEXT.mireCroc, /15, 20, 25, 30, then 5 more a tile/); assert.match(BEAST_PASSIVE_TEXT.mireCroc, /Essence Walk/); assert.equal(L.maxUnder, 12); assert.match(BEAST_PASSIVE_TEXT.mireCroc, /At most 12 s under in all/);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 9].map((k) => mireStepCost(k)), [30, 45, 60, 75, 90, 105, 120, 165]);
+  for (const bad of [-3, NaN, undefined, null, 'x']) assert.equal(mireStepCost(bad as any), 30, String(bad));
+  // a bigger pool buys more: from a full pool (no regen), 86 pays 2 tiles, 452 pays 6
+  const tiles = (pool: number) => { let sum = 0, n = 0; while (sum + mireStepCost(n) <= pool) sum += mireStepCost(n++); return n; }; assert.equal(tiles(86), 2); assert.equal(tiles(452), 6);
+  assert.match(BEAST_PASSIVE_TEXT.mireCroc, /first 4 tiles and 4 s are free/); assert.match(BEAST_PASSIVE_TEXT.mireCroc, /30, 45, 60, 75, then 15 more a tile\) and each second past them 20, standing still too/);
+  assert.match(BEAST_PASSIVE_TEXT.mireCroc, /Essence Walk/); assert.match(BEAST_PASSIVE_TEXT.mireCroc, /At most 12 s under in all/);
 });
 
-test('the first 4 tiles below cost nothing; then each whole tile costs 15, 20, 25, 30, 35 as she crosses into it, with a cue each', () => {
-  const { g, c } = world(); const D = dive(g, c), x0 = g.player.x;
+test('the first 4 tiles below cost nothing; then each whole tile costs 30, 45, 60, 75, 90 as she crosses into it, with a cue each', () => {
+  const { g, c } = world({ pool: 452 }); const D = dive(g, c), x0 = g.player.x;
   const free = walk(g, c, 1, 0, (gg) => gg.beastPass.dive.moved >= L.free - .06);
-  assert.equal(free.length, 0); assert.equal(g.player.stamina, 1000, 'nothing spent in the free tiles'); assert.equal(D.rung, 0);
+  assert.equal(free.length, 0); assert.equal(g.player.stamina, 452, 'nothing spent in the free tiles'); assert.equal(D.rung, 0);
   const paid = walk(g, c, 1, 0, (gg) => gg.beastPass.dive.rung >= 5);
   assert.deepEqual(paid.map((q) => q.rung), [0, 1, 2, 3, 4]);
-  paid.forEach((q, i) => { const spent = q.before - q.after + regen; assert.ok(Math.abs(spent - [15, 20, 25, 30, 35][i]) < 1e-6, `tile ${L.free + 1 + i}: ${spent}`);
+  paid.forEach((q, i) => { const spent = q.before - q.after + regen; assert.ok(Math.abs(spent - [30, 45, 60, 75, 90][i]) < 1e-6, `tile ${L.free + 1 + i}: ${spent}`);
     assert.ok(q.moved > L.free + i && q.moved < L.free + i + .06, `charged as she crosses into tile ${L.free + 1 + i} (moved ${q.moved.toFixed(3)})`); });
   assert.ok(mireUnder(g)); assert.ok(Math.abs(g.player.x - x0 - D.moved) < 1e-6, 'moved straight east');
-  const cues = beastRun(g).costs.filter((q: any) => q.on && !q.short).map((q: any) => q.text); assert.ok(cues.includes('-35') && cues.length <= MIRE_WALK_VIEW.costs, cues.join(' '));
+  const cues = beastRun(g).costs.filter((q: any) => q.on && !q.short).map((q: any) => q.text); assert.ok(cues.includes('-90') && cues.length <= MIRE_WALK_VIEW.costs, cues.join(' '));
 });
 
 test('with too little stamina for the next tile she surfaces on its line, with SURFACING; with none past the free tiles, at 4', () => {
-  // 20 stamina: tile 5 (15) is paid, tile 6 (20) is not
-  const { g, c } = world({ pool: 20 }); dive(g, c); const x0 = g.player.x; walk(g, c, 1, 0);
+  // 40 stamina: tile 5 (30) is paid, tile 6 (45) is not
+  const { g, c } = world({ pool: 40 }); dive(g, c); const x0 = g.player.x; walk(g, c, 1, 0);
   assert.ok(!mireUnder(g), 'surfaced'); assert.ok(Math.abs(g.player.x - x0 - (L.free + 1)) < 1e-6, `on the line of tile 6: ${(g.player.x - x0).toFixed(4)}`);
-  assert.match(g.message, /no stamina for the next tile \(20\)/); assert.ok(beastRun(g).costs.some((q: any) => q.on && q.short && q.text === MIRE_WALK_VIEW.shortText), 'the SURFACING cue');
-  assert.ok(g.player.stamina < 20 && g.player.stamina >= 0, 'nothing given back');
+  assert.match(g.message, /no stamina for the next tile \(45\)/); assert.ok(beastRun(g).costs.some((q: any) => q.on && q.short && q.text === MIRE_WALK_VIEW.shortText), 'the SURFACING cue');
+  assert.ok(g.player.stamina < 40 - 30 + 9 * .5 && g.player.stamina >= 0, 'nothing given back but her regen');
   const t = g.map.tiles[Math.floor(g.player.y + .75) * W + Math.floor(g.player.x + .5)]; assert.ok(t && !t.blocked, 'on open ground');
-  // 10 stamina: the free tiles, then up
-  const B = world({ pool: 10 }); dive(B.g, B.c); const bx = B.g.player.x; walk(B.g, B.c, 1, 0);
+  // 25 stamina: the free tiles, then up
+  const B = world({ pool: 25 }); dive(B.g, B.c); const bx = B.g.player.x; walk(B.g, B.c, 1, 0);
   assert.ok(!mireUnder(B.g)); assert.ok(Math.abs(B.g.player.x - bx - L.free) < 1e-6, `${B.g.player.x - bx}`);
   // short under a plain wall: she still comes up on the nearest open ground (the usual surface spot)
   const C = world({ pool: 0, wall: (x, y) => (x === 7 && y >= 3 && y <= 30) ? 'wall' : null }); C.g.player.stamina = 0; dive(C.g, C.c); walk(C.g, C.c, 1, 0);
   assert.ok(!mireUnder(C.g)); const ct = C.g.map.tiles[Math.floor(C.g.player.y + .75) * W + Math.floor(C.g.player.x + .5)]; assert.ok(ct && !ct.blocked, `open ground: ${C.g.player.x}`);
 });
 
-test('the 4 s clock still ends the dive however much stamina she has (full stick: about 12.8 tiles, 9 of them paid)', () => {
-  const { g, c } = world({ pool: 1000 }); dive(g, c); const x0 = g.player.x, t0 = c.t; const paid = walk(g, c, 1, 0);
+test('time under past the first 4 s costs 20 a second, frame by frame, standing still too; short of a frame\'s share she surfaces', () => {
+  const { g, c } = world(); const D = dive(g, c); let first = -1, cue = false;
+  for (let i = 0; i < 6 / DT && mireUnder(g); i++) { const st = g.player.stamina, d0 = D.drained; run(g, c, DT); const due = D.drained - d0; cue ||= beastRun(g).costs.some((q: any) => q.on && q.text === `-${L.drainPerSec}`);
+    if (D.under <= L.freeTime - 1e-9) assert.equal(due, 0, `free at ${D.under.toFixed(3)} s`);
+    else { if (first < 0) first = D.under; if (D.under - DT >= L.freeTime) assert.ok(Math.abs(due - L.drainPerSec * DT) < 1e-9 && Math.abs(st - g.player.stamina - (due - regen)) < 1e-9, `the frame's share at ${D.under.toFixed(3)} s`); } }
+  assert.ok(first > L.freeTime - 1e-9 && first < L.freeTime + DT + 1e-9, `the drain starts at 4 s (${first})`);
+  assert.ok(Math.abs(D.drained - (Math.min(D.under, MIRE_WALK.seconds + MIRE_WALK.still) - L.freeTime) * L.drainPerSec) < 1e-6, `${D.drained} drained`);
+  assert.ok(cue, 'the drain\'s cue');
+  // a recast renews the clock but not the free time: the drain goes on, and stops her when she cannot pay
+  const E = world(); assert.ok(cast(E.g, E.c, 'essence-walk')); E.g.player.stamina = 1000; const DE = dive(E.g, E.c); run(E.g, E.c, 3.5);
+  assert.equal(cast(E.g, E.c), true, E.g.message); run(E.g, E.c, 1); assert.ok(mireUnder(E.g) && DE.drained > 0 && DE.drained < 20, `draining past 4 s: ${DE.drained}`);
+  E.g.player.stamina = .1; run(E.g, E.c, DT); assert.ok(!mireUnder(E.g), 'surfaced'); assert.match(E.g.message, /no stamina to stay under \(20 a second\)/);
+  assert.ok(beastRun(E.g).costs.some((q: any) => q.on && q.short), 'the SURFACING cue');
+});
+
+test('the 4 s clock still ends the dive however much stamina she has (a .55 stick: about 7 tiles, 4 of them paid)', () => {
+  const { g, c } = world({ pool: 1000 }); dive(g, c); const x0 = g.player.x, t0 = c.t; const paid = walk(g, c, .55, 0);
   const secs = (c.t - t0) / 1000; assert.ok(!mireUnder(g)); assert.ok(Math.abs(secs - MIRE_WALK.seconds) <= 2 * DT + 1e-9, `${secs} s`);
-  assert.ok(Math.abs(g.player.x - x0 - MIRE_WALK.speed * MIRE_WALK.seconds) < .1, `${g.player.x - x0} tiles`); assert.equal(paid.length, 9, 'tiles 5 to 13: she crosses into the 13th at 12 tiles');
-  assert.ok(g.player.stamina > 700, 'plenty left: the clock, not the stamina, ended it'); assert.doesNotMatch(g.message, /no stamina/);
+  assert.ok(Math.abs(g.player.x - x0 - MIRE_WALK.speed * .55 * MIRE_WALK.seconds) < .1, `${g.player.x - x0} tiles`); assert.equal(paid.length, 4, 'tiles 5 to 8 (she crosses into the 8th at 7)');
+  assert.ok(g.player.stamina > 500, 'plenty left: the clock, not the stamina, ended it'); assert.doesNotMatch(g.message, /no stamina/);
 });
 
 test('Essence Walk: the Aegis cast again below pays 40, restarts the 4 s clock and keeps the ladder (the next tile costs the next rung); slots too', () => {
@@ -96,7 +114,7 @@ test('Essence Walk: the Aegis cast again below pays 40, restarts the 4 s clock a
   assert.ok(mireUnder(g) && g.beastPass.dive === D, 'still under, the same dive'); assert.equal(g.player.stamina, st - ESSENCE_WALK.costs.aegis, 'exactly 40, nothing given back');
   assert.equal(D.left, MIRE_WALK.seconds, 'the clock restarted'); assert.equal(D.rung, rung0, 'the ladder carries on'); assert.equal(D.moved, moved0, 'no new free tiles'); assert.equal(D.still, still0, 'the stand-still hold is not renewed');
   assert.equal(s.magicSkills.cooldowns['spell:aegis'], cdBefore, 'Essence Walk leaves the cooldown running as it was'); assert.equal(g.aegisPaid, 0, 'no Power Aegis stamina to give back'); assert.ok(!(g.aegisUntil > c.t), 'no Aegis raised');
-  const next = walk(g, c, 1, 0, (gg) => gg.beastPass.dive.rung >= 3); assert.equal(next.length, 1); assert.ok(Math.abs(next[0].before - next[0].after + regen - mireStepCost(2)) < 1e-6, 'the next tile costs 25');
+  const next = walk(g, c, 1, 0, (gg) => gg.beastPass.dive.rung >= 3); assert.equal(next.length, 1); assert.ok(Math.abs(next[0].before - next[0].after + regen - mireStepCost(2)) < 1e-6, 'the next tile costs the third rung');
   // the slot press takes the same path (castSlot): pays, renews, keeps the rung
   s.perception.aperture = 17900; const sl = setSlot(s, 'a', 'spell:aegis'); assert.ok(sl.ok, sl.message); const st2 = g.player.stamina; g.lastUpdateNow = c.t; assert.equal(g.castSlot('a', c.t), true, g.message);
   assert.ok(mireUnder(g)); assert.equal(g.player.stamina, st2 - ESSENCE_WALK.costs.aegis); assert.equal(D.left, MIRE_WALK.seconds); assert.equal(D.rung, 3);
@@ -115,10 +133,10 @@ test('no recast without Essence Walk while the Aegis recovers (the press surface
   assert.equal(D.left, MIRE_WALK.seconds); assert.equal(D.rung, 1); assert.ok(F.s.magicSkills.cooldowns['spell:aegis'] > 0, 'its cooldown starts again');
 });
 
-test('surfacing ends the dive; the next dive starts the ladder again at rung 0 (15 for its first paid tile)', () => {
+test('surfacing ends the dive; the next dive starts the ladder again at rung 0 (30 for its first paid tile)', () => {
   const { g, c } = world(); dive(g, c); walk(g, c, 1, 0, (gg) => gg.beastPass.dive.rung >= 3); cast(g, c); assert.ok(!mireUnder(g));
   g.player.x = 3; const D2 = dive(g, c); assert.equal(D2.rung, 0); assert.equal(D2.moved, 0);
-  const paid = walk(g, c, 1, 0, (gg) => gg.beastPass.dive.rung >= 1); assert.ok(Math.abs(paid[0].before - paid[0].after + regen - 15) < 1e-6);
+  const paid = walk(g, c, 1, 0, (gg) => gg.beastPass.dive.rung >= 1); assert.ok(Math.abs(paid[0].before - paid[0].after + regen - mireStepCost(0)) < 1e-6);
   // a death ends it too
   g.player.hp = 0; g.handlePlayerDeath?.(c.t); if (mireUnder(g)) g.setPaused(true, c.t); assert.ok(!mireUnder(g));
 });
@@ -140,7 +158,7 @@ test('the Storm Winder still clacks the Atlas Stone on the paid stretch of a lon
   assert.equal(clacked, true, 'the tap is taken from below'); assert.equal(K.rehits, r0 + 1, 'the clack');
   assert.ok(Math.abs(1000 - g.player.stamina - pactCost(s.maxStamina, g.pactClass())) < 1e-9, 'the Pact paid for it'); assert.equal(g.pactSwings, 1);
   run(g, c, 1); assert.ok(e.hp < hp, 'the stone strikes the foe above'); assert.ok(mireUnder(g), 'still under (standing)');
-  const st = g.player.stamina, paid = walk(g, c, -1, 0, (gg) => gg.beastPass.dive.rung >= 1); assert.equal(paid.length, 1); assert.ok(Math.abs(paid[0].before - paid[0].after + regen - 15) < 1e-6, 'then the first paid tile, 15'); assert.ok(g.player.stamina < st);
+  const st = g.player.stamina, paid = walk(g, c, -1, 0, (gg) => gg.beastPass.dive.rung >= 1); assert.equal(paid.length, 1); assert.ok(Math.abs(paid[0].before - paid[0].after + regen - mireStepCost(0)) < 1e-6, 'then the first paid tile'); assert.ok(g.player.stamina < st);
 });
 
 test('a dive is never saved (release 1273): a reload mid-dive surfaces her on open ground, and her next dive starts at rung 0', () => {
@@ -150,17 +168,17 @@ test('a dive is never saved (release 1273): a reload mid-dive surfaces her on op
   const t = r.map.tiles[Math.floor(r.player.y + .75) * W + Math.floor(r.player.x + .5)]; assert.ok(t && !t.blocked, `on open ground: ${r.player.x}, ${r.player.y}`);
   for (const q of r.map.tiles) { for (const f of FLAT) delete q[f]; Object.assign(q, { kind: 'ash', blocked: false, elev: 0 }); } r.map.objects = []; r.enemies = [];
   r.player.x = 3; r.player.y = 16; r.player.stamina = 1000; r.player.maxStamina = 1000; r.save.maxStamina = 1000; const c2 = { t: c.t + 10 }; run(r, c2, DT);
-  const D = dive(r, c2); assert.equal(D.rung, 0, 'the ladder starts again'); const paid = walk(r, c2, 1, 0, (gg) => gg.beastPass.dive.rung >= 1); assert.ok(Math.abs(paid[0].before - paid[0].after + regen - 15) < 1e-6, 'its first paid tile costs 15');
+  const D = dive(r, c2); assert.equal(D.rung, 0, 'the ladder starts again'); const paid = walk(r, c2, 1, 0, (gg) => gg.beastPass.dive.rung >= 1); assert.ok(Math.abs(paid[0].before - paid[0].after + regen - mireStepCost(0)) < 1e-6, 'its first paid tile costs 15');
 });
 
 test(`at most ${MIRE_WALK.long.maxUnder} s under in all: standing still and recasting with the Aegis cooldown forced to 0 surfaces her at the cap`, () => {
   const { g, s, c } = world(); const D = dive(g, c), t0 = c.t; let recasts = 0;
   for (let i = 0; i < 30 / DT && mireUnder(g); i++) { if (D.left < 1) { s.magicSkills.cooldowns['spell:aegis'] = 0; assert.equal(cast(g, c), true, g.message); recasts++; } run(g, c, DT); }
   const secs = (c.t - t0) / 1000; assert.ok(!mireUnder(g)); assert.ok(Math.abs(secs - MIRE_WALK.long.maxUnder) <= 2 * DT + 1e-9, `${secs} s`); assert.ok(recasts >= 2, `${recasts} recasts`);
-  assert.equal(g.player.stamina, 1000, 'standing still paid nothing; the cap, not the stamina, ended it');
+  const drain = (MIRE_WALK.long.maxUnder - L.freeTime) * L.drainPerSec; assert.ok(g.player.stamina > 1000 - drain && g.player.stamina < 1000 - drain / 2, `the time past the free 4 s was paid (${g.player.stamina.toFixed(1)}), no tile`); assert.doesNotMatch(g.message, /no stamina/);
   // moving with plenty of stamina and free recasts: the same cap
   const M = world({ pool: 1e5, at: [2, 16] }); const DM = dive(M.g, M.c), m0 = M.c.t;
-  for (let i = 0; i < 30 / DT && mireUnder(M.g); i++) { if (DM.left < 1) { M.s.magicSkills.cooldowns['spell:aegis'] = 0; cast(M.g, M.c); } run(M.g, M.c, DT, (Math.floor(i / 60) % 2) ? -1 : 1, 0); }
+  for (let i = 0; i < 30 / DT && mireUnder(M.g); i++) { if (DM.left < 1) { M.s.magicSkills.cooldowns['spell:aegis'] = 0; cast(M.g, M.c); } run(M.g, M.c, DT, (Math.floor(i / 60) % 2) ? -.25 : .25, 0); }
   assert.ok(Math.abs((M.c.t - m0) / 1000 - MIRE_WALK.long.maxUnder) <= 2 * DT + 1e-9);
 });
 

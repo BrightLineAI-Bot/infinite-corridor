@@ -118,7 +118,7 @@ export function mireWalkDive(game, now) {
   const R = beastRun(game), p = game.player, m = game.map, w = mapWidth(m, game.area);
   const level = MIRE_GROUND.elev(m, w, p.x, p.y);
   flood(m, w, p.x, p.y);
-  R.dive = { ox: p.x, oy: p.y, level, left: MIRE_WALK.seconds, still: MIRE_WALK.still, moved: 0, rung: 0, recasts: 0, under: 0, area: game.area, areaId: game.areaId?.() ?? "", at: R.clock }; // rung: the paid tiles so far (the next costs mireStepCost(rung))
+  R.dive = { ox: p.x, oy: p.y, level, left: MIRE_WALK.seconds, still: MIRE_WALK.still, moved: 0, rung: 0, recasts: 0, under: 0, drained: 0, cueT: 0, area: game.area, areaId: game.areaId?.() ?? "", at: R.clock }; // rung: the paid tiles so far (the next costs mireStepCost(rung))
   R.wakeT = 0; addBurst(R, p.x, p.y, true);
   p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 120);
   game.targetId = null;
@@ -179,6 +179,7 @@ function underOk(game, m, w, h, tx, ty, level) {
   if (t.blocked) return MIRE_WALK.pass.includes(t.kind) && !t.gateId && !t.structure && !t.buildingId && !t.encSides?.length && !t.perch; // a gate of any kind (arenas.ts gateTile) is never passed
   return reached(m, w, tx, ty) && Math.abs(MIRE_GROUND.elev(m, w, tx, ty) - level) < 1e-6;
 }
+const DRAIN_TEXT = `-${MIRE_WALK.long.drainPerSec * MIRE_WALK.long.drainCue}`; // the drain's cue, made once
 // One frame underground (game.ts update, in place of the walk): `x`, `y` the stick. Moves her, lays the wake, runs the clocks and
 // surfaces her when one runs out.
 function tickDive(game, R, dt, now, x, y) {
@@ -186,7 +187,12 @@ function tickDive(game, R, dt, now, x, y) {
   if (!m?.tiles || D.area !== game.area) { R.dive = null; return; }
   const w = mapWidth(m, game.area), h = Math.floor(m.tiles.length / w), mag = hypot2(x, y);
   p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + 120);
-  D.under = (D.under || 0) + dt; if (D.under >= L.maxUnder - 1e-9) { surfaceMire(game, now); return; } // the whole dive's cap, recasts and the stand-still hold included
+  const u0 = D.under || 0; D.under = u0 + dt; if (D.under >= L.maxUnder - 1e-9) { surfaceMire(game, now); return; } // the whole dive's cap, recasts and the stand-still hold included
+  // The longer dive's time drain: each second under past the free time costs drainPerSec, this frame's share taken now (moving or not).
+  const over = D.under - Math.max(L.freeTime, u0);
+  if (over > 0) { const due = over * L.drainPerSec;
+    if ((Number(p.stamina) || 0) < due) { D.short = "time"; surfaceMire(game, now); return; }
+    p.stamina -= due; D.drained = (D.drained || 0) + due; if ((D.cueT = (D.cueT || 0) + over) >= L.drainCue) { D.cueT -= L.drainCue; addCost(R, p.x, p.y, DRAIN_TEXT, false); } }
   if (mag > .15) {
     const k = Math.min(1, mag), step = M.speed * dt * k, dx = x / mag * step, dy = y / mag * step;
     const bx = p.x, by = p.y;
@@ -201,7 +207,7 @@ function tickDive(game, R, dt, now, x, y) {
     if (moved > 1e-4 && D.moved + moved > paidTo + 1e-9) {
       const cost = mireStepCost(D.rung || 0);
       if ((Number(p.stamina) || 0) >= cost) { p.stamina -= cost; D.rung = (D.rung || 0) + 1; addCost(R, p.x, p.y, `-${cost}`, false); }
-      else { const f = Math.max(0, Math.min(1, (paidTo - D.moved) / moved)); p.x = bx + (p.x - bx) * f; p.y = by + (p.y - by) * f; moved *= f; D.moved += moved; D.short = true; surfaceMire(game, now); return; }
+      else { const f = Math.max(0, Math.min(1, (paidTo - D.moved) / moved)); p.x = bx + (p.x - bx) * f; p.y = by + (p.y - by) * f; moved *= f; D.moved += moved; D.short = "tile"; surfaceMire(game, now); return; }
     }
     D.moved += moved;
     if (moved > 1e-4) { const v = p.lastMoveVector; if (v) { v.x = (p.x - bx) / moved; v.y = (p.y - by) / moved; } D.left -= dt; R.wakeT -= dt; if (R.wakeT <= 0) { R.wakeT = M.wakeEvery; layWake(R, p, Math.atan2(p.y - by, p.x - bx)); } }
@@ -230,7 +236,7 @@ export function surfaceMire(game, now = game.lastUpdateNow || 0, quiet = false) 
   const p = game.player, D = R.dive; R.dive = null;
   if (D.area === game.area && game.map?.tiles) { mireSurfaceSpotOf(game, D); p.x = SPOT.x; p.y = SPOT.y; }
   p.invulnerableUntil = Math.max(p.invulnerableUntil || 0, now + MIRE_WALK.guardMs);
-  if (!quiet) { game.message = D.short ? `Mire Walk: no stamina for the next tile (${mireStepCost(D.rung || 0)}): you burst up out of the ground.` : "Mire Walk: you burst up out of the ground."; addBurst(R, p.x, p.y, false); if (D.short) addCost(R, p.x, p.y, MIRE_WALK_VIEW.shortText, true); }
+  if (!quiet) { game.message = D.short === "tile" ? `Mire Walk: no stamina for the next tile (${mireStepCost(D.rung || 0)}): you burst up out of the ground.` : D.short === "time" ? `Mire Walk: no stamina to stay under (${MIRE_WALK.long.drainPerSec} a second): you burst up out of the ground.` : "Mire Walk: you burst up out of the ground."; addBurst(R, p.x, p.y, false); if (D.short) addCost(R, p.x, p.y, MIRE_WALK_VIEW.shortText, true); }
   game.sync?.();
   return true;
 }
