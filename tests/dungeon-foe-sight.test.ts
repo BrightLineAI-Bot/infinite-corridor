@@ -3,6 +3,8 @@
 // visible all the time again. We don't have to change the archaeologies, the keeps, the Pentagons or anything."
 // Before: a creature in a crossing was drawn only on a discovered chunk (dungeon-framework.ts), along a clear line within the
 // light's reach (labyrinths.ts SIGHT_LINES, 2026-11-18), as a silhouette farther off and as nothing within 8 tiles behind a wall.
+// Version 2 (Tim, 2026-12-30): "the monsters shouldn't be visible in the black fog, but once you clear the black fog... you should be
+// able to see the monsters": on discovered ground every creature is in sight; in the black fog it and its shots stay hidden.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,7 +18,7 @@ import { drawRangedEffects } from '../src/combat-visuals.ts';
 
 // Read through the module so that, run against the code before this change, each test fails on what it checks.
 const foesAlwaysShown = (g: any) => DF.foesAlwaysShown?.(g) ?? false;
-const FOE = (DF as any).DUNGEON_FOE_SIGHT || { fogAlpha: 1 };
+const FOE = (DF as any).DUNGEON_FOE_SIGHT || { version: 0 };
 const W = 360, H = 640, BAR = '#9b4d50'; // a wounded foe's health bar (renderer.ts drawEnemyHealthBars), drawn only when it is seen
 function logCtx() {
   const rects: string[] = [];
@@ -42,16 +44,27 @@ function fogFoe(g: any) {
   g.enemies.push(e); return e;
 }
 
-test('a standard dungeon: a foe in the fog, out of sight, is shown, drawn with its health bar and dimmed', () => {
+// A live foe moved to open discovered ground out of her line of sight: past the light's reach, inside the screen.
+function farFoe(g: any, e: any) {
+  const m = g.map, w = m.width, h = Math.floor(m.tiles.length / w), p = g.player; let best: any = null;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = m.tiles[y * w + x]; if (!t || t.blocked) continue;
+    const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy); if (d < SIGHT_LINES.indoor.range + 1.5 || Math.abs(dx) > 5 || Math.abs(dy) > 9 || !DF.dungeonPointDiscovered(m, { x, y })) continue; if (!best || d < best.d) best = { x, y, d }; }
+  assert.ok(best, 'discovered open ground past her sight, on screen');
+  e.x = best.x; e.y = best.y; return e;
+}
+
+test('a standard dungeon: on discovered ground a foe out of her line of sight is shown with its health bar; in the black fog it stays hidden', () => {
   const g = enter('dungeon:SIGHTF:g1:3:2:room'); assert.equal(foesAlwaysShown(g), true, 'an ordinary crossing is a standard dungeon');
+  assert.equal(FOE.version, 2); assert.ok(!('foeFogAlpha' in DF), 'no dimmed draw in the fog');
+  // the black fog: hidden, as before 1531 (no silhouette either)
   const e = fogFoe(g); sightFrame();
-  assert.equal(shownInDungeon(g, e), true, 'shown on fogged ground'); assert.equal(creatureInSight(g, e), true, 'in sight, whatever the walls and reach');
-  assert.equal(creatureSightLevel(g, e), 2, 'drawn fully, never the silhouette or nothing'); assert.equal(closeViewCreatureSight(g, e), 2, 'Close View asks the same rule');
-  const L = frame(g, 3); assert.ok(L.rects.includes(BAR), 'its health bar is drawn (it is seen)');
-  assert.ok(FOE.fogAlpha > .3 && FOE.fogAlpha < 1, 'dimmed, not ghosted'); assert.equal(DF.foeFogAlpha(g, e), FOE.fogAlpha, 'on fogged ground: dimmed');
-  assert.equal(DF.foeFogAlpha(g, e, .4), .4, 'a fainter alpha asked already (a phase shield) is kept');
-  g.updateDungeonDiscovery?.(true); const m = g.map, k = m.tiles.findIndex((t: any, i: number) => !t.blocked && DF.dungeonPointDiscovered(m, { x: i % m.width, y: (i / m.width) | 0 }));
-  assert.ok(k >= 0, 'charted ground'); assert.equal(DF.foeFogAlpha(g, { ...e, x: k % m.width, y: (k / m.width) | 0 }), undefined, 'on charted ground: as drawn before');
+  assert.equal(shownInDungeon(g, e), false, 'in the black fog: not shown'); assert.equal(creatureInSight(g, e), false); assert.equal(creatureSightLevel(g, e), 0, 'not even the silhouette');
+  assert.equal(closeViewCreatureSight(g, e), 0, 'Close View asks the same rule'); assert.ok(!frame(g, 3).rects.includes(BAR), 'no health bar in the black fog');
+  // the fog cleared: shown fully past the light's reach (the old rule: the silhouette, no bar)
+  g.map._dungeonRevealMode = 'full'; const f = farFoe(g, e); sightFrame();
+  assert.equal(shownInDungeon(g, f), true); assert.equal(creatureInSight(g, f), true, 'in sight, whatever the walls and reach');
+  assert.equal(creatureSightLevel(g, f), 2); assert.equal(closeViewCreatureSight(g, f), 2);
+  assert.ok(frame(g, 3).rects.includes(BAR), 'its health bar is drawn (it is seen)');
   // the hometown's crossing and a floor of a Starfield Deep Annex count too
   assert.equal(foesAlwaysShown({ area: 'dungeon', map: { id: 'dungeon:S:g1' } }), true);
   assert.equal(foesAlwaysShown({ area: 'dungeon', map: { id: 'dungeon:S:g1:4:5:dungeon-g1-4-5-1234:annex2' } }), true);
@@ -94,31 +107,25 @@ test('a labyrinth keep, played: a foe in its fog stays hidden as before', () => 
 test('wiring: visibility only, bounded; combat, aggro and spawning untouched', () => {
   const R = readFileSync(new URL('../src/renderer.ts', import.meta.url), 'utf8'), L = readFileSync(new URL('../src/labyrinths.ts', import.meta.url), 'utf8');
   const D = readFileSync(new URL('../src/dungeon-framework.ts', import.meta.url), 'utf8'), C = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8');
-  assert.match(R, /export const shownInDungeon=\(g,e\)=>!!e&&foesAlwaysShown\(g\)\|\|discoveredInDungeon\(g,e\)/);
-  assert.match(R, /alpha: foeFogAlpha\(g, e, phaseShielded\(e\) \? PHASE_SHIELD\.alpha : undefined\)/);
-  assert.match(L, /if \(sightExempt\(g, e\) \|\| foesAlwaysShown\(g\)\) return true;/, 'no line walked in a standard dungeon');
+  assert.match(R, /export const shownInDungeon=\(g,e\)=>discoveredInDungeon\(g,e\)&&/, 'the black fog gates every creature, as before 1531');
+  assert.doesNotMatch(R, /foeFogAlpha/); assert.match(R, /alpha: [^\n]*phaseShielded\(e\) \? PHASE_SHIELD\.alpha : undefined/);
+  assert.doesNotMatch(readFileSync(new URL('../src/combat-visuals.ts', import.meta.url), 'utf8'), /foesAlwaysShown|fogGroups/, 'shots keep the fog rule');
+  assert.match(L, /if \(foesAlwaysShown\(g\)\) return dungeonPointDiscovered\(g\.map, e\);/, 'no line walked in a standard dungeon: discovered ground is in sight');
   assert.match(C, /sightExempt\(g, e\) \|\| foesAlwaysShown\(g\)\) return creatureSightLevel\(g, e\);/);
   assert.match(D, /const FOE_SIGHT_MEMO = \{ map: null, v: false \};/, 'one answer kept per floor: no allocation a frame');
   assert.ok(Object.isFrozen(FOE));
   const G = readFileSync(new URL('../src/game.ts', import.meta.url), 'utf8'); assert.doesNotMatch(G, /foesAlwaysShown|DUNGEON_FOE_SIGHT/, 'the game\'s rules never ask it');
 });
 
-// The coordinator's follow-up: a foe's shot on fogged ground is drawn too (dimmed), so it can be dodged; the Wayfarer's own shots and
-// every other place keep the old rule.
-test('a standard dungeon: a foe\'s shot on fogged ground is drawn, dimmed; her own shot and a special place\'s are not', () => {
+// Shots follow the ground: over the black fog a foe's bolt is hidden (as before 1531); over discovered ground it is drawn as ever.
+test('a standard dungeon: a foe\'s shot over the black fog is hidden; over discovered ground it is drawn', () => {
   const shots = (g: any) => { const fills: number[] = []; const ctx: any = new Proxy({ canvas: { width: W, height: H }, globalAlpha: 1, fillStyle: '', measureText: () => ({ width: 10 }),
     createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), fill() { fills.push(ctx.globalAlpha); } },
     { get: (o: any, k: any) => k in o ? o[k] : () => {}, set: (o: any, k: any, v: any) => { o[k] = v; return true; } });
-    drawRangedEffects(ctx, g, W, H); return { fills, alpha: ctx.globalAlpha }; };
+    drawRangedEffects(ctx, g, W, H); return fills; };
   const g = enter('dungeon:SIGHTF:g1:3:2:room'), e = fogFoe(g); g.effects = [];
   const bolt = { id: 'b', x: e.x, y: e.y, dx: 1, dy: 0, hostile: true, damageType: 'magic', age: .1 };
-  g.projectiles = [bolt]; let r = shots(g);
-  assert.ok(r.fills.includes(FOE.fogAlpha), `the foe's bolt in the fog is drawn at fogAlpha (${r.fills})`); assert.equal(r.alpha, 1, 'the alpha is put back');
-  g.projectiles = [{ ...bolt, hostile: false }]; r = shots(g); assert.equal(r.fills.length, 0, 'her own shot in the fog: as before, not drawn');
+  g.projectiles = [bolt]; assert.equal(shots(g).length, 0, 'over the black fog: hidden');
   g.updateDungeonDiscovery?.(true); const k = g.map.tiles.findIndex((t: any, i: number) => !t.blocked && DF.dungeonPointDiscovered(g.map, { x: i % g.map.width, y: (i / g.map.width) | 0 })); assert.ok(k >= 0, 'charted ground');
-  g.projectiles = [{ ...bolt, x: k % g.map.width, y: (k / g.map.width) | 0 }]; r = shots(g); assert.ok(r.fills.includes(1) && !r.fills.includes(FOE.fogAlpha), `on charted ground: full strength, as before (${r.fills})`);
-  // a deep dungeon keeps the old rule (the fog hides the bolt)
-  const d = enter('dungeon:SIGHTF:g1:4:2:deep-v1', 'SIGHTF', 4, 2); d.effects = []; assert.equal(foesAlwaysShown(d), false);
-  const w = d.map.width, f = d.map.tiles.findIndex((t: any, i: number) => !t.blocked && !DF.dungeonPointDiscovered(d.map, { x: i % w, y: (i / w) | 0 }));
-  assert.ok(f >= 0); d.projectiles = [{ ...bolt, x: f % w, y: (f / w) | 0 }]; assert.equal(shots(d).fills.length, 0, 'a deep dungeon: hidden in the fog as before');
+  g.projectiles = [{ ...bolt, x: k % g.map.width, y: (k / g.map.width) | 0 }]; const r = shots(g); assert.ok(r.length > 0 && r.every((a) => a === 1 || a === .28), `over discovered ground: drawn at full strength (${r})`);
 });

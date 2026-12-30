@@ -12,7 +12,7 @@ function drawShadowBody(ctx,x,y,s){
     ctx.fillStyle = "#b48cff"; ctx.fillRect(x - s * .07, y - s * .34, s * .04, s * .03); ctx.fillRect(x + s * .03, y - s * .34, s * .04, s * .03); // eyes
 }
 import { drawHatchVisuals } from "./hatchling-render.ts"; // the Triceratops hatchling
-import { dungeonPointDiscovered, foesAlwaysShown, DUNGEON_FOE_SIGHT } from "./dungeon-framework.ts";
+import { dungeonPointDiscovered } from "./dungeon-framework.ts";
 import { projectileVisualPoint } from "./actor-presentation.ts";
 import { SHADOW_CLONE } from "./late-spells.ts";
 import { drawBrawler, drawBrawlerAuras } from "./brawler-spells.ts";
@@ -89,22 +89,18 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   // two alpha changes per projectile. An awakened Lumen Spindle with Echo keeps thirty or more in the air, and on
   // Firefox each separate fill is costly.
   const groups = new Map();
-  // DUNGEON_FOE_SIGHT (dungeon-framework.ts, 2026-12-29): in a standard dungeon a foe's shot on fogged ground is drawn too (dimmed to
-  // fogAlpha, in its own groups, made only when there is one), so a bolt from a foe in view never vanishes into the fog.
-  const foeFog = foesAlwaysShown(game); let fogGroups = null;
   for (const p of game.projectiles) {
-    let fogged = false; if(!dungeonPointDiscovered(game.map,p)){ if(!(foeFog&&p.hostile))continue; fogged = true; }
+    if(!dungeonPointDiscovered(game.map,p))continue;
     if(!standardProjectile(p)||projectedShots?.has(p))continue; // release 533: drawn by drawToolForms; 547: Fire Burst shells; Sunburst Ricochet shards; the Aether Orrery's by drawOrrery
     const color = standardProjectileColor(p); // release 321: the drone's rockets burn orange
-    const into = fogged ? (fogGroups ||= new Map()) : groups;
-    let list = into.get(color); if (!list) into.set(color, list = []); list.push(p);
+    let list = groups.get(color); if (!list) groups.set(color, list = []); list.push(p);
   }
-  for (let pass = 0; pass < 2; pass++) { const into = pass ? fogGroups : groups, k = pass ? DUNGEON_FOE_SIGHT.fogAlpha : 1; if (!into) continue; for (const [color, list] of into) {
+  for (const [color, list] of groups) {
     ctx.fillStyle = color;
     // A translucent halo instead of shadowBlur (release 159), which Firefox renders as a separate blur per projectile.
-    ctx.globalAlpha = .28 * k; ctx.beginPath();
+    ctx.globalAlpha = .28; ctx.beginPath();
     for (const p of list) { const [x, y0] = toScreen(p), y = y0 - hornScreenLift(p) * s, r = (p.damageType === "magic" ? 10 : 8) * (p.scale || 1); /* release 515: Charged Air */ ctx.moveTo(x + r, y); ctx.ellipse(x, y, r, r, 0, 0, 7); }
-    ctx.fill(); ctx.globalAlpha = k; ctx.beginPath();
+    ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath();
     for (const p of list) {
       const [x, y0] = toScreen(p), y = y0 - hornScreenLift(p) * s;
       if (p.triceratopsHorn) {
@@ -120,7 +116,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
       } else if(p.path==="grenade"){const gr=p.bomblet?4:7;/* release 537: Cluster Shell bomblets */ctx.moveTo(x+gr,y);ctx.arc(x,y,gr,0,7);ctx.moveTo(x,y-gr);ctx.lineTo(x+gr*.57,y-gr*1.57)}else if(p.path==="arc"){const a=Math.atan2(p.dy,p.dx);ctx.moveTo(x+Math.cos(a)*8,y+Math.sin(a)*8);ctx.ellipse(x,y,8,3,a,0,7)}else{const r=(p.damageType === "magic" ? 5 : 3)*(p.scale||1);ctx.moveTo(x+r,y);ctx.arc(x, y, r, 0, 7)}
     }
     ctx.fill();
-  } } ctx.globalAlpha = 1;
+  }
   // the horn shots' trails (a tapering streak back along their flight) and the flash they leave the horns with
   for (const p of game.projectiles) { if (!p.triceratopsHorn || projectedShots?.has(p) || !dungeonPointDiscovered(game.map, p)) continue;
     const T = TRICERATOPS_HORN_TRAIL, f = triceratopsHornFrame(p), [x, y0] = toScreen(p), y = y0 - hornScreenLift(p) * s, L = T.length * s * Math.min(1, (Number(p.age) || 0) / T.flashAge + .25);
