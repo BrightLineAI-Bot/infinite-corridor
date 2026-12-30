@@ -9,7 +9,7 @@
 // `riftAimMark`, `riftFlashAt`, `_riftArm`, `_riftTarget`, `_riftAhead`, `castAction`, `aerialCasts`, `fall` and `glide` stay
 // on the Game. game.ts locals reach it as Game methods: armorBonus (armorGlyphBonus), tesseractHarm.
 import { relicSpellDuration } from "./relic-armor.ts"; // relic armour (2026-12-24)
-import { mireUnder, mirePress } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12)
+import { mireUnder, mirePress, mireRecastOk } from "./beast-passive-run.ts"; // Mire Walk (Tim, 2026-12-12)
 import { ACTION_MOTION } from "./action-motion.ts";
 import { ALT_PASSIVES, makeRoomForSkill, RIFT_AIM, RIFT_AIM_PLAY, RIFT_AIM_SURFACE, aerialChargesNow, aerialStepBlocked, altChosen, riftAimResolve, riftStep, riftStepAimed, riftStepReady, skillDurationScale } from "./constellation.ts";
 import { APERTURE_SKILLS, skillRank } from "./items.ts";
@@ -135,16 +135,18 @@ export function castSlot(game, slot, now = game.lastUpdateNow || 0, moving = fal
   if (t) return t.tool === "build" ? game.pressBuild(moving) : game.useButtonItem(t.item, now);
   const c = slotted(game.save, slot);
   if (!c) { game.message = `Slot ${slotLabel(slot)} is empty — fill it in the Arcanum.`; return false; }
-  if (mireUnder(game)) return mirePress(game, c.id, now); // Mire Walk (beast-passive-run.ts): under the ground the Aegis surfaces her; nothing else is cast
-  if (c.kind !== "skill" && game.penned(now)) return false; // release 697 (Tim: "you should be able to use items" in a pen): only spells are refused there
+  const recast = mireRecastOk(game, c.kind === "skill" ? "" : c.id, now); // Mire Walk's recast below (beast-passive-run.ts): the Aegis, recovered or paid through Essence Walk
+  if (mireUnder(game) && !recast) return mirePress(game, c.id, now); // Mire Walk (beast-passive-run.ts): under the ground the Aegis surfaces her; nothing else is cast
+  if (c.kind !== "skill" && !recast && game.penned(now)) return false; // release 697 (Tim: "you should be able to use items" in a pen): only spells are refused there
   game.castAction = SLOT_ACTIONS[slot] || "spell"; try { return castNote(game, c, game.castCost(c.kind === "skill" ? game.activateApertureSkill(c.id) : game.castSpell(c.id)), now); } finally { game.castAction = null; } // release 417: the button a held Shadow Clone listens to
 }
 // A Tesseract's castHarm: health lost with each cast that answers (never below TESSERACTS.harmFloor). Returns the cast's result.
 export function castCost(game, ok) { if (ok) game.tesseractHarm(game.armorBonus().castHarm); return ok; }
 export function castKey(game, key) {
   const c = CASTABLES[key]; if (!c || !availableCastables(game.save).includes(key)) { game.message = "Not learned yet."; return false; }
-  if (mireUnder(game)) return mirePress(game, c.id); // Mire Walk
-  if (c.kind !== "skill" && game.penned(game.lastUpdateNow || 0)) return false; // release 697
+  const recast = mireRecastOk(game, c.kind === "skill" ? "" : c.id); // Mire Walk's recast below
+  if (mireUnder(game) && !recast) return mirePress(game, c.id); // Mire Walk
+  if (c.kind !== "skill" && !recast && game.penned(game.lastUpdateNow || 0)) return false; // release 697
   return castNote(game, c, game.castCost(c.kind === "skill" ? game.activateApertureSkill(c.id) : game.castSpell(c.id)));
 }
 // The Skull Clamp (skull-clamp.ts): with the Ascetic's Headdress as her primary, a spell she casts from her own press is a ◆ note

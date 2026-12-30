@@ -118,8 +118,8 @@ test('Mire Walk: the Aegis sends her under instead (its cooldown starts), untouc
   const { g: g2, c: c2 } = dive([8, 16], (_g, s2) => { s2.echoes.equipped = []; }); assert.ok(!mireUnder(g2)); assert.ok(g2.aegisUntil > c2.t);
 });
 test('Mire Walk: 4 tiles at most; under a plain wall to ground she could walk to; the clock, standing still and its cap', () => {
-  const { g, c } = dive([8, 16]); under(g, c, 1, 0); // east, through the wall at x = 10
-  assert.ok(!mireUnder(g), 'the 4 tiles surfaced her'); assert.ok(g.player.x > 10.5 && g.player.x <= 8 + MIRE_WALK.tiles + 1e-6, `${g.player.x}`);
+  const { g, c } = dive([8, 16]); g.player.stamina = 0; under(g, c, 1, 0); // east, through the wall at x = 10 (no stamina: the longer dive's paid tiles, tests/mire-long.test.ts, are out of reach)
+  assert.ok(!mireUnder(g), 'the 4 free tiles surfaced her'); assert.ok(g.player.x > 10.5 && g.player.x <= 8 + MIRE_WALK.tiles + 1e-6, `${g.player.x}`);
   const w = 32, t = g.map.tiles[Math.floor(g.player.y + .75) * w + Math.floor(g.player.x + .5)]; assert.ok(!t.blocked, 'on open ground past the wall');
   // standing still holds the clock up to its cap; then it runs out
   const { g: g2, c: c2 } = dive([8, 16]); run(g2, c2, MIRE_WALK.seconds + MIRE_WALK.still - .2); assert.ok(mireUnder(g2), 'still under');
@@ -141,11 +141,15 @@ test('Mire Walk: never into a sealed room or past a gate, a castle wall, or the 
   // deep water and lava are never passed under
   const { g: g5, c: c5 } = dive([4, 8], (gg) => { for (const t of gg.map.tiles) if (t.x === 6 && t.y >= 4 && t.y <= 12) Object.assign(t, { kind: 'lava', blocked: false }); }); under(g5, c5, 1, 0); assert.ok(g5.player.x < 5.6, `${g5.player.x}`);
 });
-test('Mire Walk: a pause or a save mid-dive surfaces her safely; a reload never wakes her inside a wall', () => {
+test('Mire Walk: a pause mid-dive surfaces her safely; a save keeps open ground as her place and a reload never leaves her standing inside a wall', () => {
   const { g, c } = dive([8, 16]); run(g, c, .55, 1, 0); assert.ok(mireUnder(g)); assert.ok(g.map.tiles[Math.floor(g.player.y + .75) * 32 + Math.floor(g.player.x + .5)].blocked, 'under the wall now');
   const snap = g.exportSnapshot(c.t); assert.ok(mireUnder(g), 'a save does not end the dive');
-  const r: any = new Game(deserializeSave(serializeSave(snap)), c.t + 10); assert.ok(!mireUnder(r));
-  const t = r.map.tiles[Math.floor(r.player.y + .75) * 32 + Math.floor(r.player.x + .5)]; assert.ok(t && !t.blocked, `reloaded on open ground: ${r.player.x}, ${r.player.y}`);
+  const st = g.map.tiles[Math.floor(snap.session.y + .75) * 32 + Math.floor(snap.session.x + .5)]; assert.ok(st && !st.blocked, `the save's own place is open ground: ${snap.session.x}, ${snap.session.y}`);
+  // 2026-12-30 (the longer dive, tests/mire-long.test.ts): the dive is now saved beside it and resumes under the ground when that still
+  // holds on the reloaded map; she then surfaces on open ground as any dive does (a reload never leaves her standing inside a wall)
+  const r: any = new Game(deserializeSave(serializeSave(snap)), c.t + 10); const rc = { t: c.t + 10 };
+  for (let i = 0; i < 8 / DT && mireUnder(r); i++) run(r, rc, DT);
+  assert.ok(!mireUnder(r)); const t = r.map.tiles[Math.floor(r.player.y + .75) * 32 + Math.floor(r.player.x + .5)]; assert.ok(t && !t.blocked, `reloaded, then up on open ground: ${r.player.x}, ${r.player.y}`);
   g.setPaused(true, c.t); assert.ok(!mireUnder(g), 'a pause surfaces her'); const t2 = g.map.tiles[Math.floor(g.player.y + .75) * 32 + Math.floor(g.player.x + .5)]; assert.ok(!t2.blocked);
   g.setPaused(false, c.t + 500);
   const { g: g2 } = dive([8, 16]); surfaceMire(g2); assert.ok(!mireUnder(g2));
