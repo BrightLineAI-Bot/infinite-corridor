@@ -2,6 +2,7 @@ import { ensureMoonbeam } from "./items.ts";
 import { MACHINE_HOMEWORLD, homeworldCentre, homeworldZone, wallSides } from "./machine-homeworld.ts"; // version 35: the Machine Homeworld scenarios
 import { ensureTreasureAnnexes, TREASURE_ANNEX, TURNING, EYE_WALL, turningField } from "./treasure-annex.ts"; // the Treasure Annex Lab
 import { RELIC_HUNTER, ensureRelicHunt, hunterLevel } from "./relic-hunter.ts"; // the Relic Hunter lab scenarios (on the Standard Test Tile)
+import { bloodBusBegin, ensureBloodBus } from "./blood-bus.ts"; // the Blood Bus lab scenarios (on the Standard Test Tile)
 import { breakerEnrage } from "./crown-breaker.ts"; // the Crown's creatures lab scenarios (on the Standard Test Tile)
 import { setWayfarerBody } from "./journey-start.ts"; // the lab Wayfarer's body (?wayfarer=female)
 import { stableMount, startRide, damagePersistentMount } from "./beast-mounts.ts";
@@ -223,7 +224,7 @@ const MAGIC=[...Object.keys(APERTURE_SKILLS).flatMap(id=>Array.from({length:APER
 const SIMPLE={performance:["overworld-baseline","overworld-stress","dungeon-baseline","projectile-stress"],recovery:["natural-lantern-leap-reload","quest-token-recovery","active-rest-point","active-wayglass","overworld-death","dungeon-death","serialized","legacy-migration","corrupted-state"],scenes:["idle","exceptional-arrival","deep-resolution","relay-transformation","aperture-ritual","interrupted"],records:["dense-atlas","all-symbols","navigation-symbols","death-marker","dungeon-map","journal-features","bestiary-groups","elite-vocabulary","creature-image","place-records"]};
 
 export function scenariosForLab(lab) {
-  if (lab === "test-tile") return [{ id: "standard", label: "Standard test tile" }, ...RELIC_HUNTER_LAB, ...CROWN_LAB];
+  if (lab === "test-tile") return [{ id: "standard", label: "Standard test tile" }, ...RELIC_HUNTER_LAB, ...CROWN_LAB, ...BLOOD_BUS_LAB];
   if (lab === "shelters") return SHELTERS;
   if (lab === "ordinary-dungeon") return ORDINARY;
   if (lab === "forge") return FORGE;
@@ -1061,6 +1062,24 @@ function crownFixture(scenario, now) {
   game.sync();
   return { ...base, lab: "test-tile", scenario: spec.id, label: spec.label, crown: { foes: game.enemies.map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, hp: e.maxHp, damage: e.damage })) } };
 }
+// The Blood Bus (blood-bus.ts; Tim, 2026-12-30), summoned on the Standard Test Tile: it comes in `back` tiles outside an edge on a
+// fixed lane and drives straight through (no wander), over the pond and the plateau, across the chasm on wings or by a bridge laid for
+// the scenario, or through a few foes made by the game (createEnemyFromSpawn, scaleToRegion) round the Wayfarer to be empowered.
+// Only the scratch save in memory is written: its bloodBus record and the stamped tiles.
+export const BLOOD_BUS_LAB = Object.freeze([
+  { id: "blood-bus", label: "Blood Bus · over the pond and the plateau", side: "west", lane: 4.5 },
+  { id: "blood-bus-chasm", label: "Blood Bus · over the chasm on wings", side: "north", lane: 26, wide: true },
+  { id: "blood-bus-bridge", label: "Blood Bus · the chasm by a bridge", side: "north", lane: 26, wide: true, bridge: 28 },
+  { id: "blood-bus-empowered", label: "Blood Bus · empowered foes and their bursts", side: "west", lane: 21, foes: ["ashling", "ashling", "rootBrute", "ashenHound"] },
+]);
+function bloodBusFixture(scenario, now) {
+  const spec = BLOOD_BUS_LAB.find((q) => q.id === scenario) || BLOOD_BUS_LAB[0], base = testTileFixture(now), { save, game } = base, W = game.map.width || 32, p = game.player;
+  if (spec.wide) for (let y = 16; y <= 17; y++) for (let x = 18; x <= 31; x++) { const i = y * W + x; game.map.tiles[i] = x === spec.bridge ? { x, y, detail: 0, kind: "bridge", blocked: false, elev: 0 } : { x, y, detail: 0, kind: "canyon", blocked: true, environment: "canyon" }; }
+  ensureBloodBus(save); bloodBusBegin(save, TEST_TILE.rx, TEST_TILE.ry, { side: spec.side, lane: spec.lane, back: 5, sections: 1, straight: true });
+  if (spec.foes) spec.foes.forEach((kind, i) => { const a = i * 1.7, x = Math.round(p.x + Math.cos(a) * 4), y = Math.round(p.y + 4 + Math.sin(a) * 3); const e = game.scaleToRegion(game.createEnemyFromSpawn({ id: `proving:blood:${kind}:${i}`, kind, x, y }, "overworld")); e.aggro = true; game.enemies.push(e); });
+  game.sync();
+  return { ...base, lab: "test-tile", scenario: spec.id, label: spec.label, bloodBus: { side: spec.side, lane: spec.lane, foes: game.enemies.length } };
+}
 // Progression Phase 5 (docs/progression-design.md 4A.4): the Training Yard. A scratch copy of the handed-over journey (the
 // Wayfarer's own kit: level, gear, slots, Echoes, passives) stands on the Standard Test Tile with practice dummies and the foes
 // the ability's setup names (training-yard.ts). Only an owned ability is lent (readied in its slot, notch or hand), on the copy;
@@ -1377,7 +1396,7 @@ export function createLabFixture({lab="shelters",scenario="",seed=DEFAULT_PROVIN
   if(lab===RECOVERY_CONTEXT.lab&&scenario===RECOVERY_CONTEXT.scenario)return naturalLanternRecoveryFixture(now);
   if(lab==="recovery"&&scenario==="quest-token-recovery")return questTokenRecoveryFixture(cleanSeed,now);
   if(lab==="shelters")return shelterFixture(scenario,cleanSeed,now);
-  if(lab==="test-tile")return RELIC_HUNTER_LAB.some(q=>q.id===scenario)?relicHunterFixture(scenario,cleanSeed,now):CROWN_LAB.some(q=>q.id===scenario)?crownFixture(scenario,now):testTileFixture(now);
+  if(lab==="test-tile")return BLOOD_BUS_LAB.some(q=>q.id===scenario)?bloodBusFixture(scenario,now):RELIC_HUNTER_LAB.some(q=>q.id===scenario)?relicHunterFixture(scenario,cleanSeed,now):CROWN_LAB.some(q=>q.id===scenario)?crownFixture(scenario,now):testTileFixture(now);
   if(lab==="close-view")return closeViewFixture(scenario,cleanSeed,now);
   if(lab==="moonbeam")return combatAssetFixture(scenario,cleanSeed,now,true);
   if(lab==="greatbow")return combatAssetFixture(scenario,cleanSeed,now,"greatbow");

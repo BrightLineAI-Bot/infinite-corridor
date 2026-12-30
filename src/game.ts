@@ -237,7 +237,8 @@ import { unfolderBounce, unfolderTick, unfolderRiftStep, unfolderSlain } from ".
 import { helmetMaterialDrop } from "./boss-helmets.ts"; // the boss helmets' materials on every kill (2026-12-27)
 import { bossMaterialDrop } from "./boss-skins.ts"; // boss materials on every kill, for the crafted armour skins (2026-12-27)
 import { stormwheelSwing, stormwheelTick, stormwheelDodge, stormwheelWard } from "./stormwheel-hooks.ts"; // the Stormwheel (2026-12-28): its hooks, thin, one line each
-import { gnomonSwing, gnomonTick, gnomonBoost } from "./gnomon-hooks.ts"; // the Gnomon (2026-12-28): its hooks, thin, one line each
+import { gnomonSwing, gnomonTick, gnomonBoost } from "./gnomon-hooks.ts";
+import { bloodBusArrive, bloodBusTick, bloodBusDealt } from "./blood-bus-hooks.ts"; // the Blood Bus (Tim, 2026-12-30): its hooks, one line each // the Gnomon (2026-12-28): its hooks, thin, one line each
 import { lynxDodge, lynxTick } from "./lumen-lynx-hooks.ts"; // Lumenlynx (2026-12-29): its hooks, thin, one line each
 import { lynxJoinTick, lynxJoinersTick, lynxRestore } from "./lumen-lynx-join.ts"; // Lumenlynx's kin join (2026-12-29): it may come into a kin's, the Questing Beast's or the Stalker's fight
 import { sidelongSwing, sidelongTick, sidelongGrabInput } from "./sidelong-hooks.ts"; // the Sidelong (2026-12-28): its hooks, thin, one line each
@@ -5551,7 +5552,7 @@ export class Game {
           );
     }
     { const key = `${this.rx},${this.ry}`, first = area === "overworld" && (!this.save.explored[key] || this.save.worldSteward?.lastSection == null); // the steward counts a section's systems on its first visit only (QA soak, 2026-12-11: a reload or launch counted them again); the explored record is the visit record
-      if (area === "overworld") { if (!this.save.explored[key]) beastRotationSection(this.save); /* the rotation (world-beasts.ts POOL.rotation) counts new sections */ this.save.explored[key] = true; { const u = bossForgeReached(this.save, this.rx, this.ry); if (u) (this.questNotices ||= []).push(u); } /* the Boss Forge opens past ring 250, its deeper recipes past 500 (boss-forge.ts BOSS_FORGE.tiers) */ } recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
+      if (area === "overworld") { bloodBusArrive(this, !this.save.explored[key]); /* the Blood Bus: its rare roll on ground entered for the first time (blood-bus-hooks.ts) */ if (!this.save.explored[key]) beastRotationSection(this.save); /* the rotation (world-beasts.ts POOL.rotation) counts new sections */ this.save.explored[key] = true; { const u = bossForgeReached(this.save, this.rx, this.ry); if (u) (this.questNotices ||= []).push(u); } /* the Boss Forge opens past ring 250, its deeper recipes past 500 (boss-forge.ts BOSS_FORGE.tiers) */ } recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
     this.placeCaches(); // world caches (world.ts WORLD_CACHES): last, over the place as loaded; new ground and new crossings only
     if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.trioVersion; if (v && addTrioCrystal(this.map, this.save, this.rx, this.ry, v) && !this.message) this.message = TRIO_TEXT.arrive; } // the Infinite Trio (after the caches, so a crystal never moves one): a crystal drifts only on ground pinned with its version
     this.placeHatchRescue(); // the hatchling's rescue site (hatchling.ts): the pen and its guards, over the place as loaded
@@ -9911,7 +9912,7 @@ export class Game {
     if (bossPaced(source) && options.source !== "astralDrain") amount *= BOSS_PACE.damage; // release 421 (the Astral Worm's drain keeps its release-307 size: it is also its heal)
     if (this.frenzy?.active) amount *= 1 + FRENZY.extra; // release 710: the frenzy takes more out of you
     amount *= stormwheelWard(this, source, options, now); // Eyewall, the Stormwheel's Echo: a ranged blow through its calm ring is cut (stormwheel-hooks.ts)
-    amount *= weakenScale(source, now) * foeDealtScale(source); // Arcane Edge's Dusk: a weakened foe's blows take less; an Encumbered one's too (ENCUMBERED.dealtMul)
+    amount *= weakenScale(source, now) * foeDealtScale(source) * bloodBusDealt(source); /* the Blood Bus: a blood-empowered foe hits harder (BLOOD_EMPOWER.dealt) */ // Arcane Edge's Dusk: a weakened foe's blows take less; an Encumbered one's too (ENCUMBERED.dealtMul)
     p.hp -= Math.max(1, Math.ceil(amount * damageTakenScale(this.save, this.guardRemaining > 0, characterStats(this.save), this.vortexCut(source)))); // defence pack: DAMAGE_LAYERS; Cripple Vortex: a crippled foe inside it
     this.parryBlow(source, now, amount, null, options.source || null, PARRY_PACK); // Power Aegis: `amount` is what the blow carried
     if (options.source === "ramCharge" || options.source === "phaseCharge" ||
@@ -16877,6 +16878,7 @@ export class Game {
     this.riderDown(); // the ground under the mount from here: elite trails, ooze pools and root eruptions lie at the mount's feet, as on foot (a hazard skip at the rider's drawn height, fixed 2026-11-04)
     if (!(now < (p.heldUntil || 0))) p.heldFirm = false;
     { const b = tickBleed(this.save, dt, Math.hypot(x, y) > .15 || now < (p.dodgeUntil || 0) || now < (p.attackUntil || 0) || now < (this.jumpUntil || 0), Number(this.save.maxHp) || p.maxHp || 100); if (b.damage > 0 && p.hp > 0) p.hp -= b.damage; if (b.cured) this.message = BLEED.text.cured; } // the Spinosaurus's bleed (bleed.ts): only moving hurts; standing still cures it
+    bloodBusTick(this, dt, now); // the Blood Bus: it drives, climbs, flies and runs down; its rain, red water, empowered foes and their bursts (blood-bus-hooks.ts)
     cobraVenomTick(this, dt); // the King Cobra's venom (king-cobra.ts COBRA_VENOM): 5% a tick, and it can kill
     gnashFesterTick(this, dt); // Gnashmane's festering bite spreads (gnashmane.ts GNASH_ROT: save.rot, capped; it never kills)
     sunVoidTick(this, dt); // the Sun Titan's void (sun-titan.ts SUN.void: Cripple stacks on save.sunTitan), and it can kill
