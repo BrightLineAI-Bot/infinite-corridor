@@ -54,7 +54,7 @@ import { CREATURE_MOTION, MOTION_STATE_FLOATS, swapStep, swapEase, deathAlpha } 
 import { hashSeed } from "./random.ts";
 import { FOE_MARKS, FOE_MARK_ROW, FOE_MARK_SEEN, foeMarksOf, foeLabelled, drawFoeMarks } from "./hit-cast-passives.ts"; // the overhead marks (foeMarksOverlay)
 import { knockdownPose } from "./lightning-giant-render.ts";
-import { dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.ts";
+import { dungeonPointDiscovered, dungeonTileVisibility, foesAlwaysShown } from "./dungeon-framework.ts";
 import { holeDrops, labFogState, HOLE_DROPS, sightLineTo, sightExempt, creatureInSight, creatureSightLevel, helmetReveals, sightField, sightFieldAt, SIGHT_LINES } from "./labyrinths.ts"; // sight lines (2026-11-18): lock-on and threat framing see what the Wayfarer sees
 import { muralPattern, PENTAGON_MURALS } from "./pentagon-halls.ts";
 import { SIGIL_CELLS } from "./watcher.ts";
@@ -3900,7 +3900,7 @@ const VIS = { field: null, base: undefined, of: null, fn: null };
 // ambush rule (labyrinths.ts creatureSightLevel: nothing near, the silhouette far). Announced beasts (sightExempt) stay; a beast
 // of the section keeps its unlimited reach along a clear line. Elsewhere (Standard View, outdoors) labyrinths.ts decides.
 export function closeViewCreatureSight(g, e) {
-  const F = VIS.field; if (!capturing || !F || !e || sightExempt(g, e)) return creatureSightLevel(g, e);
+  const F = VIS.field; if (!capturing || !F || !e || sightExempt(g, e) || foesAlwaysShown(g)) return creatureSightLevel(g, e); // a standard dungeon (dungeon-framework.ts DUNGEON_FOE_SIGHT): every creature in sight, as in Standard View
   if (sightFieldAt(F, Math.floor(Number(e.x) + .5), Math.floor(Number(e.y) + .82))) return 2;
   if (closeViewSectionBeast(e) && creatureInSight(g, e)) return 2;
   const p = g.player, I = SIGHT_LINES.indoor, lr = Number(g.map?.lightRadius), near = Math.min(I.hideNear, lr > 0 ? Math.max(I.range, lr) : I.range); // the field is indoors only (sightRule's indoor rule, unallocated)

@@ -131,7 +131,7 @@ import { drawRelayNode } from "./relay-network.ts";
 import { structureOccupancy } from "./world.ts";
 import { roofDeckById, roofDecksOfTile, roofDeckAt } from "./roof-decks.ts";
 import { LANDFORM_DECKS, landDeckKind } from "./landform-decks.ts"; // landscape 46: the land decks (drawLandDeckRow) // roof decks: the roof stood on keeps its roof drawn
-import { dungeonPointDiscovered, dungeonTileVisibility, DUNGEON_CHUNK_SIZE } from "./dungeon-framework.ts";
+import { dungeonPointDiscovered, dungeonTileVisibility, DUNGEON_CHUNK_SIZE, foesAlwaysShown, foeFogAlpha } from "./dungeon-framework.ts";
 import { LANTERN, LANTERN_STOPS, lanternShines, lanternGlows as lanternIsLit, lanternScale } from "./spell-slots.ts"; // the Lantern: its light over the dark (below, marked LANTERN)
 import { HOLE_DROPS, holeDrops, LAB_FOG, labFogOf, labFogLook, labFogTile, labFogAt, labFogState, ROOM_VIEW, roomViewBelow, creatureInSight, creatureSightLevel, drawSightSilhouette, sightFrame, helmetReveals } from "./labyrinths.ts"; // sight lines (2026-11-18): creatures out of the Wayfarer's sight are faint neutral silhouettes
 import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.ts"; // Close View townsfolk: what a captured person's card keeps (folkCapture)
@@ -588,7 +588,8 @@ const discoveredInDungeon=(g,point)=>g.area!=="dungeon"||!!point?.worldBeast||sc
 export const seenInDungeon=(g,o)=>discoveredInDungeon(g,o)&&(g.area!=="dungeon"||!!o?.worldBeast||labFogState(g.map,o?.x,o?.y)>0);
 // LAB_FOG (labyrinths.ts): in a labyrinth chamber a creature shows only while its tile is in sight (objects on any tile seen,
 // above; in sight is always seen); everywhere else this is discoveredInDungeon.
-export const shownInDungeon=(g,e)=>discoveredInDungeon(g,e)&&(g.area!=="dungeon"||!!e?.worldBeast||labFogState(g.map,e?.x,e?.y)===2)||g?.area==="dungeon"&&!!e&&!!g.player&&helmetReveals(g,Math.hypot((Number(e.x)||0)-g.player.x,(Number(e.y)||0)-g.player.y)); // the Spinner's Lantern helmet: a creature near her in unseen dark is drawn too (out of sight: the silhouette; labyrinths.ts helmetReveals)
+// DUNGEON_FOE_SIGHT (dungeon-framework.ts, 2026-12-29): in a standard dungeon every creature of the floor is shown, fog or not.
+export const shownInDungeon=(g,e)=>!!e&&foesAlwaysShown(g)||discoveredInDungeon(g,e)&&(g.area!=="dungeon"||!!e?.worldBeast||labFogState(g.map,e?.x,e?.y)===2)||g?.area==="dungeon"&&!!e&&!!g.player&&helmetReveals(g,Math.hypot((Number(e.x)||0)-g.player.x,(Number(e.y)||0)-g.player.y)); // the Spinner's Lantern helmet: a creature near her in unseen dark is drawn too (out of sight: the silhouette; labyrinths.ts helmetReveals)
 
 const structureRenderCache = new WeakMap();
 const mapObjectCache = new WeakMap();
@@ -2719,6 +2720,59 @@ export function treeShadowSurface(map, mw, x, y, height, stood = null, hold = TR
 // The last tree shadow drawn (for tests and the diagnostics probe; one object, changed in place): the Wayfarer's drawn height, the
 // surface's and the frame's clock. `frame` is -1 until one is drawn.
 export const TREE_SHADOW_LAST = { height: 0, surface: 0, ground: 0, frame: -1 };
+// The front-of-shelter redraw (Tim, 2026-12-29: "when I'm wearing the robot and the character goes near the entrance to a building
+// the suit kind of disappears, and you just see the standard Wayfarer's character model"). Standing in front of a shack or a great
+// building (its door row and the ground below it), the Wayfarer is drawn a second time over the facade, which is painted after
+// her. That second draw was always the bare default Wayfarer sprite: in the robot or the power suit the frame vanished there (its
+// abilities stayed: mechUp() was still true), a mount vanished from under her (she floated at her seat's height... or stood on the
+// ground over it), and on foot her own body, skin tone, armour skin and head piece fell back to the plain male sprite (the main
+// draw resets them after its own draw). The figure here follows the main draw's own choice:
+//   wayfarer  on foot: her own look (setFrontShelterLook, as the main draw sets it from frameHeadLook)
+//   mount     riding: the mount (drawMount, the drill's upright tilt included), her on its seat, its near rim (drawMountFront)
+//   rig       on the Strider Rig: her on its saddle and the seat's front (its legs stay behind the facade, as they are drawn behind her)
+//   robot     the robot's pod round her; dome: its capsule on the Strider Rig
+//   suit      the power suit (and its head piece); gauntSuit: her own suit skin's body or the Headdress's gaunt body in the suit
+// Held weapons, effects and the gauges are not drawn again (as before). FRONT_SHELTER_LAST: the last redraw's figure, and the clock
+// as it began and as it ended (for tests: what is painted between the two is the redraw).
+export const FRONT_SHELTER_LAST = { figure: "", frame: -1, drawn: -1 }; // frame: set as the redraw begins; drawn: as it ends
+export function frontShelterFigure(g) {
+  const rig = striderRiding(g?.save) && !(g?.area === "overworld" && g?.save?.boat?.aboard);
+  if (!g?.mechUp?.()) return g?.mountRide?.() ? "mount" : rig ? "rig" : "wayfarer";
+  if (g.save.mech?.empowered === true) { const L = frameHeadLook(g.save, "suit"); return (L.ascetic || L.ownSuit) && !activeSkill(g.save, "ember-form") ? "gauntSuit" : "suit"; }
+  return rig && !g.mountRide?.() ? "dome" : "robot";
+}
+// Her own look for a draw of the Wayfarer's sprite, set as the main player draw sets it (frame: "" on foot, "robot" or "suit").
+export function setFrontShelterLook(g, p, now, frame = "") {
+  const ember = !!activeSkill(g.save, "ember-form"), L = frameHeadLook(g.save, frame);
+  STD_BODY = wayfarerBody(g.save); STD_TONE = skinTone(g.save); STD_ARMOUR = ember ? null : L.std;
+  STD_HEAD = ember || L.head === "clamp" ? "" : L.head; STD_HEAD_LOOK = STD_HEAD ? L.headStd || headPieceStdOf(g.save) : null; STD_HEAD_DODGE = now < (p.dodgeUntil || 0);
+  STD_CLAMP = !frame && isSkullClamp(g.save.equipment?.secondary) && !(STD_HEAD && STD_HEAD !== "helmet") ? 1 + clampGlow(g) : 0; STD_CLAMP_T = now / 1000;
+}
+export function clearFrontShelterLook() { STD_BODY = "male"; STD_ARMOUR = null; STD_HEAD = ""; STD_HEAD_LOOK = null; STD_TONE = null; STD_HEAD_DODGE = false; STD_CLAMP = 0; }
+export const frontShelterLookNow = () => ({ body: STD_BODY, armour: STD_ARMOUR, head: STD_HEAD, tone: STD_TONE }); // for tests
+function drawFrontShelterFrame(ctx, g, p, s, now, lift, figure, ride, mountPose, drillPose, mountFacing) {
+  const still = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), walk = Math.floor(p.walkPhase || 0), hit = now < (p.attackUntil || 0);
+  const active = g.save.magicSkills?.active, ember = activeSkill(g.save, "ember-form"), scale = (active?.id === "ember-form" ? 1.25 + .05 * (active.rank || 1) : ember ? 1.25 + .05 * (ember.rank || 1) : 1) * golemScale(p, now, still);
+  if (figure === "dome") { drawStriderDomeStd(ctx, (p.x + .5) * s, (p.y + .82) * s - lift, s, p.facing, now, still, striderStdGait(g, now), striderBoost(g)); return; }
+  const rig = figure !== "mount" && striderRiding(g.save) && !g.mountRide?.(), seat = rig ? s * striderStdRaise(g, now) : 0, mechLift = figure !== "mount" && figure !== "rig" && g.mechBoosting ? s * .22 : 0, y = p.y - (lift + mechLift + seat) / s;
+  setFrontShelterLook(g, p, now, figure === "robot" ? "robot" : figure === "suit" || figure === "gauntSuit" ? "suit" : "");
+  try {
+    if (figure === "mount") {
+      if (drillPose) { const w = (Number(drillPose.bank) || 0) * .35, fx = (p.x + .5) * s, fy = (p.y + .82) * s - lift; ctx.save(); ctx.translate(fx, fy); ctx.rotate(w); ctx.translate(-fx, -fy); } // the drill's upright group, as the main draw tilts it
+      const seatInfo = drawMount(ctx, ride, p, s, g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now, lift, still, mountPose, mountFacing, drillPose), cut = Number.isFinite(seatInfo.clip);
+      if (cut) { ctx.save(); ctx.beginPath(); ctx.rect(-1e6, -1e6, 2e6, 1e6 + seatInfo.clip); ctx.clip(); } // a forged mount: she sits down in it
+      actor(ctx, p.x + seatInfo.dx / s, p.y - (lift + seatInfo.up) / s, s, "player", p.facing, walk, hit ? "attack" : "walk", false, scale);
+      if (cut) ctx.restore(); drawMountFront(ctx); if (drillPose) ctx.restore(); return;
+    }
+    if (figure === "suit") { if (rig) { ctx.save(); ctx.beginPath(); ctx.rect(-1e6, -1e6, 2e6, 1e6 + striderStdSaddleY(g, (p.y + .82) * s - lift, s, now)); ctx.clip(); }
+      drawPowerSuit(ctx, p.x, y, s, p.facing, now, walk, hit, g.mechBoosting); if (STD_HEAD && STD_HEAD !== "helmet") drawCrystalOverSuitStd(ctx, p.x, y, s, p.facing, now, walk, STD_HEAD_LOOK || CRYSTAL_HEAD_STD, STD_HEAD, still, STD_HEAD_DODGE);
+      if (rig) ctx.restore(); }
+    else { if (figure === "robot") drawSubmersible(ctx, p.x, y, s, p.facing, now, "back", 0, false, g.mechBoosting);
+      actor(ctx, p.x, y, s, "player", p.facing, walk, hit ? "attack" : "walk", false, scale);
+      if (figure === "robot") drawSubmersible(ctx, p.x, y, s, p.facing, now, "front", 0, false, g.mechBoosting); }
+    if (rig) drawStriderSeatStd(ctx, (p.x + .5) * s, (p.y + .82) * s - lift, s, p.facing, hit, figure === "suit" || figure === "gauntSuit" ? "suit" : "wayfarer", striderStdGait(g, now), striderBoost(g), striderMorph(g), ember ? emberScale(g.save) : 1);
+  } finally { clearFrontShelterLook(); }
+}
 export function roofCutawayFor(g, mw = 32) { return g.area === "overworld" && g.standingDeck?.() ? null : structureOccupancy(g.map.tiles, mw, g.player.x, g.player.y); }
 // Roof decks (roof-decks.ts): while the Wayfarer stands on a roof, no house is "inside": every roof stays drawn (set each frame).
 let onRoofDeck = false;
@@ -4112,7 +4166,7 @@ export function render(ctx, g, w, h, now) {
       else draws.push({
         y: e.y + (astralMountPresentation(e) ? .001 : 0) + (e.hitchcrown && e.hitchState !== "skitter" ? .002 : 0) /* the Hitchcrown: over its host */ + (e.kind === "lodestarKeel" && !e.dead && !closeViewCapturing() ? 64 : 0) /* the Lodestar Keel hangs three levels up, over everything (its hull goes see-through over her: lodestar-keel-render.ts) */, x: e.x, ...(e.canopyActor ? canopyActorDraw(e, groundLift) : null), // CANOPY_LIFE: on its deck, sorted with the layer
         enemy: e, sightFade, // < 1: coming into or leaving Close View's sight (the polish pass)
-        alpha: phaseShielded(e) ? PHASE_SHIELD.alpha : undefined, // a linked-invulnerable creature the Wayfarer can walk through is ghosted (Close View reads it too)
+        alpha: foeFogAlpha(g, e, phaseShielded(e) ? PHASE_SHIELD.alpha : undefined), // a linked-invulnerable creature the Wayfarer can walk through is ghosted (Close View reads it too); DUNGEON_FOE_SIGHT: one on fogged ground in a standard dungeon is dimmed
         nativeWindup: nativeWindupDuration(e),
         nativeActionShape: nativeActionShape(e),
         // (the Stalker's skinned body in Close View: its marks, eruptions and shots lie on the floor)
@@ -4557,10 +4611,15 @@ export function render(ctx, g, w, h, now) {
     if(o.kind==="tallTower"&&!worldCapture&&!closeViewCapturing())towerStepsOver(ctx,g,o,s,mw,p,playerDraw,groundLift); // tall towers: the raised door's steps (and the Wayfarer on them) over the face
   }
   if(skyA>0)ctx.restore()}
-  const frontShelter=objectLists.shelters.find(o=>!worldCapture&&!roofUnder&&renderableObject(g,o)&&seenInDungeon(g,o)&&p.x>=o.bounds.x-.6&&p.x<=o.bounds.x+o.bounds.w-.4&&p.y>=o.bounds.y+o.bounds.h-1&&p.y<=o.bounds.y+o.bounds.h+1.35);
+  const frontShelter=objectLists.shelters.find(o=>!worldCapture&&!closeViewCapturing()/* never into a Close View floor texture (its hero is a model) */&&!roofUnder&&renderableObject(g,o)&&seenInDungeon(g,o)&&p.x>=o.bounds.x-.6&&p.x<=o.bounds.x+o.bounds.w-.4&&p.y>=o.bounds.y+o.bounds.h-1&&p.y<=o.bounds.y+o.bounds.h+1.35);
   // roof report 2026-11-04: not from a roof's front row (it drew a second Wayfarer on the ground below), and at the ground's own height
   const shelterRaise=frontShelter?groundLift(p.x,p.y):0;if(shelterRaise){ctx.save();ctx.translate(0,-shelterRaise*s)}
+  const shelterFigure=frontShelter?frontShelterFigure(g):"";if(frontShelter){FRONT_SHELTER_LAST.figure=shelterFigure;FRONT_SHELTER_LAST.frame=now;} // the figure the main draw chose (the robot, the suit, the mount, her own look), not the bare default Wayfarer (Tim, 2026-12-29)
+  if(frontShelter&&shelterFigure!=="wayfarer")drawFrontShelterFrame(ctx,g,p,s,now,lift,shelterFigure,mountRide,mountPose,drillPose,drillPose?triceratopsDrillFacing(mountComposite?.viewFacing,drillPose):mountComposite?.viewFacing||(mountPose?Math.abs(mountPose.x)>=Math.abs(mountPose.y)?mountPose.x<0?"left":"right":mountPose.y<0?"up":"down":p.facing));
+  else if(frontShelter){setFrontShelterLook(g,p,now,"");try{ // on foot: her own body, tone, armour skin and head, as the main draw sets them
   if(frontShelter)actor(ctx,p.x,p.y-lift/s,s,"player",p.facing,Math.floor(p.walkPhase||0),now<(p.attackUntil||0)?"attack":"walk",false,(g.save.magicSkills?.active?.id==='ember-form'?1.25+.05*(g.save.magicSkills.active.rank||1):activeSkill(g.save,'ember-form')?1.25+.05*(activeSkill(g.save,'ember-form').rank||1):1)*golemScale(p,now,!!(g.presentation?.reduceMotion||g.presentation?.safeMode)));
+  }finally{clearFrontShelterLook();}}
+  if(frontShelter)FRONT_SHELTER_LAST.drawn=now;
   if(shelterRaise)ctx.restore();
   if(roofUnder){ // roof report 2026-11-04: on a roof, the Wayfarer stands over it, at the roof's height (the one draw), and the roof's lethal edges near them are marked over it
     if(roofDeckDrawn)drawRoofDeckCue(ctx,g,mw,s); else drawTraversalCues(ctx,g.map,mw,p,s,now,null,(x,y)=>g.map.tiles[y*mw+x]?.structure==="buildingRoof");

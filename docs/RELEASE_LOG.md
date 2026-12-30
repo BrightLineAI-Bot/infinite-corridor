@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1530 (this merge, #1209); production serves `r1529-bc25eb0a0139`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1531 (this merge, #1210); production serves `r1529-bc25eb0a0139`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1531 | Claude | claude/robot-suit / #1210 | The Wayfarer's look at building doors; foes always shown in standard dungeons | Merged (#1210); preview follows. |
 | 1530 | Claude | claude/rite-solo / #1209 | Rite beasts fight solo: no kin joiners while a rite beast stands | Merged (#1209); preview follows. |
 | 1529 | Claude | claude/moon-gift-drops / #1208 | The Moon Phase gift opens Moon Phase drops | Merged (#1208); preview follows. |
 | 1528 | Claude | claude/rite-beasts / #1207 | Rite of Ascendancy calls every world beast but five (v5, per rite); Joka joiner survives a reload | Merged (#1207); preview follows. |
