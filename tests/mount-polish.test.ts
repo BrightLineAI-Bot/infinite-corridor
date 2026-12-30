@@ -198,7 +198,7 @@ test('each caught kind rides in Close View as its own 3D body, with a 3D saddle 
   }
   const src = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8');
   assert.match(src, /if \(!capturedPlayer\.mountComposite \|\| RIDE3D\.on\) admit\(it, player, "player"\)/, 'she is the 3D hero on it, not the card');
-  assert.match(src, /if \(RIDE3D\.on && RIDE3D\.seated\) \{ B\.items\[B\.count\+\+\] = RIDE3D\.out\.body; B\.items\[B\.count\+\+\] = RIDE3D\.out\.saddle; \}/, 'the body and the saddle drawn with the beasts');
+  assert.match(src, /if \(RIDE3D\.on && RIDE3D\.seated && !RIDE3D\.tri\) \{ B\.items\[B\.count\+\+\] = RIDE3D\.out\.body; B\.items\[B\.count\+\+\] = RIDE3D\.out\.saddle; \}/, 'the body and the saddle drawn with the beasts');
   assert.match(src, /input\.seat = w >= \.5 \? 1 : 0; input\.seatWide = RIDE3D\.wide; input\.yaw = RIDE3D\.yaw;/, 'seated astride, facing its way');
   assert.match(src, /prepareRiddenMount\(g, Q, now, reduce, !!body && prepareCloseViewHeroGL\(body\)\)/, 'only when she can be the 3D hero (else the card)');
   // the hero astride: her ankles drawn out to either side, over the flanks
@@ -222,10 +222,12 @@ test('the seat is on the back, behind the shoulders, within the body, in both vi
     const ratio = sz * S / (B.seat * 1.25); if (k !== 'astralWorm') assert.ok(ratio > .75 && ratio < 1.35, `${k}: the seat's height agrees with the Standard View's (${ratio.toFixed(2)})`);
   }
   // four-limbed kinds: between the shoulders and the hips, in the forward half (just behind the shoulders); the Moth between its wing roots
+  // (2026-12-30: the Stalker's seat is on the middle of its back, her legs over the middle or just in front of it: SEAT_BANDS)
   for (const [k, [fore, hind]] of Object.entries(GIRDLES)) {
     const r = ride(k), [sf] = seatLocal(r);
-    const f = boneF(k, fore), h = boneF(k, hind);
-    assert.ok(sf < f && sf > h && (k === 'ashenMoth' || sf > (f + h) / 2), `${k}: ${k === 'ashenMoth' ? 'between the wing roots (its wings spread from her)' : 'just behind the shoulders'} (${h.toFixed(2)} < ${sf.toFixed(2)} < ${f.toFixed(2)})`);
+    const f = boneF(k, fore), h = boneF(k, hind), mid = (f + h) / 2;
+    const ok = k === 'stalker' ? sf > mid - .1 && sf < mid + .02 : sf < f && sf > h && (k === 'ashenMoth' || sf > mid);
+    assert.ok(ok, `${k}: ${k === 'ashenMoth' ? 'between the wing roots (its wings spread from her)' : k === 'stalker' ? 'on the middle of its back' : 'just behind the shoulders'} (${h.toFixed(2)} < ${sf.toFixed(2)} < ${f.toFixed(2)})`);
     assert.ok(k === 'ashenMoth' ? !MOUNT_BEASTS[k].seatX : Number(MOUNT_BEASTS[k].seatX) > 0, `${k}: ${k === 'ashenMoth' ? 'on the thorax' : 'forward of the middle'} in Standard View too`);
   }
   // the Worm: behind its head, at the nape; the Blob: in the crown
@@ -274,4 +276,104 @@ test('the ride is turned, slid, kneeled and faded in one pass, the seat with it;
   // the same records every frame
   const a = ride('stalker'), b = ride('stalker'); assert.equal(a.body, b.body); assert.equal(a.saddle, b.saddle); assert.equal(a.saddle.skin, b.saddle.skin);
   assert.ok(RIDE_HIP > 0 && RIDE_HIP < .15);
+});
+
+// ------------------------------------------------------------------------------------------------ the seats (2026-12-30)
+// Tim: the Triceratops gets the 3D rider in Close View; on the Mountain Turtle she sits cross-legged on a small chair on the summit, in
+// both views; the Stalker's seat moves back to the middle of its back (her legs over the middle or just in front of it, behind the
+// shoulders); the Briar Stag's moves back a little.
+import { TRICERATOPS_RIDE_CV, triceratopsRiderLean, SUMMIT_CHAIR } from '../src/close-view-mount-ride.ts';
+import { createTriceratopsTrack, sampleTriceratops, triceratopsBonePoint, triceratopsMesh, TRICERATOPS_RIG, TRICERATOPS_SEAT } from '../src/close-view-beast-triceratops.ts';
+import { MOUNT_SUMMIT_STD } from '../src/beast-mounts-render.ts';
+import { TRICERATOPS_DRILL_POSE } from '../src/beast-mounts.ts';
+
+const heroAsset = (() => { const meta = JSON.parse(readFileSync(new URL('../assets/wayfarer/rogue-v2.json', import.meta.url), 'utf8')), raw = readFileSync(new URL('../assets/wayfarer/rogue-v2.bin', import.meta.url)); return decodeCloseViewHero(meta, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)); })();
+// the hero seated (hips at 1 tile, the ground at 0): her lowest point, the legs' spread under her hips and her head's lean forward
+function seatedHero(o: any) {
+  const st = createHeroPoseState(heroAsset), f = createHeroFrame(heroAsset), inp: any = { nowMs: 2000, reducedMotion: true, x: 0, y: 0, groundZ: 0, liftZ: 1, yaw: 0, height: 1.3776, speed: 0, gaitPhase: 0, heldProfile: null, handProfile: null, action: null, alpha: 1, tint: [1, 1, 1], hitFlash: 0, seat: 1, ...o };
+  sampleCloseViewHero(heroAsset, st, inp, f); const v = f.positionsNormals; let lo = Infinity, hi = -Infinity; for (let i = 0; i < v.length; i += 6) { lo = Math.min(lo, v[i + 2]); hi = Math.max(hi, v[i + 2]); }
+  let legs = 0, head = 0, n = 0; for (let i = 0; i < v.length; i += 6) { if (v[i + 2] < 1.12) legs = Math.max(legs, Math.abs(v[i + 1])); if (v[i + 2] > hi - .15) { head += v[i]; n++; } }
+  return { lo, legs, head: head / n };
+}
+// a ridden Triceratops sampled as Close View samples it (its own track, at its mount scale), optionally drilling or in a horn pose
+function riddenTri(env: any = {}, frames = 20) {
+  const tr = createTriceratopsTrack(), a: any = { id: 'mount:t', kind: 'triceratops', mountView: true, mountDrill: !!env.drill, triceratopsDisposition: env.drill ? 'silly' : 'good', hp: 1, mountHornPose: env.horn || null, pack: null, facingX: 1 };
+  const E: any = { x: 10.5, y: 10.82, z: 0, scale: MOUNT_BEASTS.triceratops.scale, now: 1000, reduce: true, tier: 'full', target: null, dead: false, yaw: 0, air: 0, horn: null, drill: null, ...env };
+  let f: any = null; for (let i = 0; i < frames; i++) { E.now = 1000 + i * 16; f = sampleTriceratops(tr, a, E); }
+  return { tr, f, seat: triceratopsBonePoint(tr, TRICERATOPS_RIDE_CV.bone, TRICERATOPS_RIDE_CV.u, [0, 0, 0]) };
+}
+
+test('the Triceratops: the 3D hero astride its barrel saddle in Close View, behind the frill, leaning with the charge and the drill', () => {
+  const src = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8');
+  // sampled before she is posed, so her seat is known when she is: the body, its seat and her lean; drawn with the beasts
+  assert.match(src, /prepareRiddenTriceratops\(g, Q, now, reduce, heroOk\); if \(RIDE3D\.on\) return;/, 'prepared with the caught mounts, before the hero');
+  assert.match(src, /RIDE3D\.on = RIDE3D\.tri = true;/, 'the 3D ride: she is the 3D hero on it (the card is not drawn)');
+  assert.match(src, /if \(!heroOk\) return;/, 'without the 3D hero, the card keeps its saddle and rider (as before)');
+  assert.match(src, /if \(RIDDEN\.frame\) \{ B\.items\[B\.count\+\+\] = RIDDEN\.frame; B\.ridden = true; \}/, 'its skinned body still drawn with the beasts');
+  assert.match(src, /input\.seatCross = RIDE3D\.cross; input\.seatLean = RIDE3D\.lean;/, 'her lean reaches the hero');
+  assert.match(src, /triceratopsRiderLean\(horn, drill, E\.air\)/, 'the lean follows the accepted horn and drill poses');
+  // the seat: on the saddle bone, behind the frill and the shoulders, in front of the hips, on top of the barrel (the saddle's leather)
+  const { tr, f, seat } = riddenTri(), S = MOUNT_BEASTS.triceratops.scale, fwd = (p: number[]) => ((p[0] - f.x) * Math.cos(f.yaw) + (p[1] - f.y) * Math.sin(f.yaw)) / S;
+  const head = tr.pose.wp.slice(tr.pose.skeleton.index.frill * 3, tr.pose.skeleton.index.frill * 3 + 3), pelvis = tr.pose.wp.slice(tr.pose.skeleton.index.pelvis * 3, tr.pose.skeleton.index.pelvis * 3 + 3);
+  const sf = fwd(seat); assert.ok(sf < fwd(head as any) - .2 && sf > fwd(pelvis as any) && Math.abs(sf - TRICERATOPS_RIG.seatF) < .03, `behind the frill, at the barrel saddle (f ${sf.toFixed(2)})`);
+  assert.ok(Math.abs(seat[2] / S - TRICERATOPS_SEAT - TRICERATOPS_RIDE_CV.u) < .03, `on the saddle's leather (${(seat[2] / S).toFixed(2)} body units over its feet)`);
+  assert.equal(f.mesh, triceratopsMesh('full', { mountView: true, triceratopsDisposition: 'good' }), 'its own ridden mesh with the barrel saddle built in');
+  // the drill still rolls (the whirlwind) and the seat rides with it; the horn pose still pitches the neck; the seat stays on the saddle
+  const d = riddenTri({ drill: { angle: 1.2, pivot: TRICERATOPS_DRILL_POSE.pivot }, yaw: Math.PI });
+  assert.ok(d.f.cloud && d.f.ridden, 'the drill: the whirlwind drawn'); assert.ok(Math.abs(d.seat[2] - seat[2]) < .15, 'her seat still on the saddle through the drill');
+  const h = riddenTri({ horn: { phase: 'windup', pitch: .25, reach: -.08, lower: .06, x: 1, y: 0 } });
+  assert.ok(Math.abs(h.f.neckPitch - .25) < 1e-9, 'the horn pose still pitches the neck (the Horn Shot leaves the horns)'); const onBack = (q: any) => q.seat[2] - q.tr.pose.wp[q.tr.pose.skeleton.index.spine * 3 + 2];
+  assert.ok(Math.abs(h.seat[2] - seat[2]) < .3 && Math.abs(onBack(h) - onBack({ tr, seat })) < .03, `her seat rides its crouch, still on its back (${(h.seat[2] - seat[2]).toFixed(3)})`);
+  // her lean: braced forward through the charge, the dash and the drill, rocked back by the shot's recoil, upright at rest
+  const L = TRICERATOPS_RIDE_CV.lean;
+  assert.equal(triceratopsRiderLean(null, null, 0), 0); assert.equal(triceratopsRiderLean(null, { angle: 0 }, 0), L.drill); assert.equal(triceratopsRiderLean({ phase: 'hold' }, null), L.hold);
+  assert.equal(triceratopsRiderLean({ phase: 'dash' }, null), L.dash); assert.equal(triceratopsRiderLean({ phase: 'horn' }, null), L.horn); assert.equal(triceratopsRiderLean(null, null, .5), L.leap);
+  assert.ok(L.drill > L.windup && L.windup > L.hold && L.hold > 0 && L.dash > 0 && L.horn < 0, 'forward into the charge and the drill, back with the recoil');
+  const upright = seatedHero({ seatWide: TRICERATOPS_RIDE_CV.wide }), braced = seatedHero({ seatWide: TRICERATOPS_RIDE_CV.wide, seatLean: L.drill });
+  assert.ok(braced.head > upright.head + .1, `her head over the neck as she braces (${upright.head.toFixed(2)} -> ${braced.head.toFixed(2)})`);
+  // astride the broad barrel: her legs wider than on the slimmer mounts, down its sides (not out in front)
+  const slim = seatedHero({ seatWide: .14 }); assert.ok(upright.legs > slim.legs + .1 && upright.legs < TRICERATOPS_RIDE_CV.side + .3, `her legs down the barrel's sides (${upright.legs.toFixed(2)} tiles out)`);
+  assert.ok(TRICERATOPS_RIDE_CV.side > .3 && TRICERATOPS_RIDE_CV.ease > 0, 'mounting, she stands out past its flank');
+});
+
+test('the Mountain Turtle: cross-legged on a small chair on its summit, in both views', () => {
+  assert.equal(MOUNT_RIDE_CV.mountainTurtle.pose, 'crossed'); for (const k of CAUGHT) if (k !== 'mountainTurtle') assert.equal(MOUNT_RIDE_CV[k].pose, 'astride', `${k}: astride`);
+  // the hero cross-legged: her legs folded up under her (her lowest point just under her hips), her knees out past her sides
+  const crossed = seatedHero({ seatCross: true }), astride = seatedHero({ seatWide: .14 }), chair = seatedHero({});
+  assert.ok(crossed.lo > .8 && astride.lo < .6 && chair.lo < .65, `folded under her, not hanging (lowest ${crossed.lo.toFixed(2)} vs astride ${astride.lo.toFixed(2)}; hips at 1)`);
+  assert.ok(crossed.legs > chair.legs + .04 && crossed.legs < .45, `her knees out to either side (${crossed.legs.toFixed(2)} tiles from her midline)`);
+  assert.ok(Math.abs(crossed.head) < .1, 'sat upright'); assert.ok(HERO_SEAT.crossed.cross > 0 && HERO_SEAT.crossed.pole > 0 && HERO_SEAT.crossed.up > HERO_SEAT.astride.up * 2, 'ankles across, knees out');
+  const r = ride('mountainTurtle'); assert.equal(r.cross, true, 'Close View seats her cross-legged');
+  const src = readFileSync(new URL('../src/close-view.ts', import.meta.url), 'utf8'); assert.match(src, /RIDE3D\.cross = !!r\.cross;/);
+  // Close View: a small chair right under her, on the summit ledge (the seat its height over the ledge), inside the old board's footprint
+  const C = SUMMIT_CHAIR, [, , sz] = seatLocal(r), S = rideScale('mountainTurtle');
+  assert.ok(C.half <= .16 && C.height <= .12 && C.back <= .2, 'small: a chair, not a platform');
+  assert.ok(sz > .72 && sz < .8, `on the summit ledge, a chair's height over it (${sz.toFixed(3)} body units; the ledge at .7, ${(C.height / S).toFixed(3)} up)`);
+  for (const t of ['full', 'balanced', 'low']) { const m = saddleMesh('mountainTurtle', t); let lo = Infinity, hi = -Infinity, w = 0; for (let i = 0; i < m.vertexCount; i++) { lo = Math.min(lo, m.positions[i * 3 + 2]); hi = Math.max(hi, m.positions[i * 3 + 2]); w = Math.max(w, Math.abs(m.positions[i * 3]), Math.abs(m.positions[i * 3 + 1])); }
+    assert.ok(w <= C.half + .01, `${t}: no wider than the chair (${w.toFixed(3)})`); assert.ok(lo >= -C.height - .005 && lo <= -C.height * .5, `${t}: standing on the summit (${lo.toFixed(3)})`); assert.ok(hi <= (t === 'full' ? C.back + .005 : .005), `${t}: the back rail only at full`); }
+  // Standard View: the harness board gone; a small chair (no wider than her and her knees) and her cross-legged lap over her feet
+  const D = MOUNT_SUMMIT_STD, B = MOUNT_BEASTS.mountainTurtle;
+  assert.ok(D.half <= .32 && D.legs <= .1 && D.back <= .4, 'a small chair'); assert.ok(D.knee > .22 && D.knee <= D.half + .08, 'her knees out past her sides (her body is .44 wide), over the chair');
+  assert.ok(Math.abs(B.seat - (.67 * B.scale + D.legs)) < .03, `her seat a chair's height over the summit's ledge (${B.seat})`);
+  const ops: string[] = []; let grads = 0; const rec: any = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => (grads++, { addColorStop() {} }) : (...a: any[]) => { ops.push(String(k)); }), set: (o, k, v) => (o[k] = v, true) });
+  for (const face of [1, -1]) { drawSaddle(rec, 'summitChair', 100, 100, 32, 32 * D.legs, face); drawSaddle(rec, 'summitLap', 100, 100, 32, 32 * D.legs, face); }
+  assert.ok(ops.includes('ellipse') && ops.includes('stroke') && grads === 0, 'painted, no gradients');
+  const { ctx } = mockCtx(), p = { x: 5, y: 5, facing: 'right', walkPhase: 0 }, seat = drawMount(ctx, { id: 'tt', beast: 'mountainTurtle' }, p, 32, 0, 0, true, null, 'right');
+  assert.ok(Math.abs(seat.up - B.seat * 32) < 1e-6); drawMountFront(ctx);
+  const src2 = readFileSync(new URL('../src/beast-mounts-render.ts', import.meta.url), 'utf8');
+  assert.match(src2, /drawSaddle\(ctx, "summitChair", sx, sy, s, s \* MOUNT_SUMMIT_STD\.legs, face\); front\.style = "summitLap";/, 'the chair under her, the lap over her');
+  assert.match(src2, /if \(front\.style === "summitLap"\) front\.style = null;/, 'climbing on, she is on her feet (no lap until she is seated)');
+});
+
+test('the Stalker and the Briar Stag: the seats moved back, the same in both views', () => {
+  // Stalker: her hips on the middle of its back, so her legs hang over the middle or just in front of it, behind the shoulders
+  { const r = ride('stalker'), [sf] = seatLocal(r), f = boneF('stalker', 'cChest'), h = boneF('stalker', 'cBody'), mid = (f + h) / 2, legs = sf + HERO_SEAT.astride.fwd * 1.3776 / rideScale('stalker');
+    assert.ok(sf <= mid && sf > mid - .1, `Close View: on the middle of its back (hips ${sf.toFixed(2)}, middle ${mid.toFixed(2)})`);
+    assert.ok(legs >= mid - .02 && legs < mid + (f - mid) * .4, `her legs over the middle or just in front of it, well behind the shoulders (${legs.toFixed(2)}; shoulders ${f.toFixed(2)})`);
+    const B = MOUNT_BEASTS.stalker, F = FIT.stalker; assert.ok(B.seatX >= 0 && B.seatX <= .1, `Standard View: over the middle of its body (seatX ${B.seatX}, was .3)`);
+    assert.ok(B.seatX < (F.right * B.scale) * .2, 'well behind its shoulders'); }
+  // Briar Stag: back a little from the withers, still in the forward half, behind the shoulders
+  { const r = ride('briarStag'), [sf] = seatLocal(r), f = boneF('briarStag', 'chest'), h = boneF('briarStag', 'pelvis'), mid = (f + h) / 2;
+    assert.ok(sf > mid && sf <= .08 && sf < f - .2, `Close View: set back from the withers (f ${sf.toFixed(2)}, was .19; shoulders ${f.toFixed(2)})`);
+    assert.ok(MOUNT_BEASTS.briarStag.seatX > .1 && MOUNT_BEASTS.briarStag.seatX <= .2, `Standard View: set back too (seatX ${MOUNT_BEASTS.briarStag.seatX}, was .34)`); }
 });

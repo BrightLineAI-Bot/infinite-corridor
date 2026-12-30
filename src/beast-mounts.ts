@@ -17,12 +17,12 @@ import { ensureHatchling } from "./hatchling.ts";
 // right round the worm's body, the seat on its back behind the head); `seatX`: tiles along its facing from the middle of its feet
 // (+ toward the head); `band` / `bandX`: the body's width where a girth goes round it, and its axis from the seat (tiles along facing); `bob`: how far a seat bobs with the body, in tiles; `speed`: walking speed multiplier while riding; `jump`: jump time multiplier (dodges unchanged).
 export const MOUNT_BEASTS = {
-  stalker: { name: "The Stalker", pen: 2, scale: 1.4, seat: .64, seatX: .3, saddle: "strap", speed: 1.75, jump: 1.6 },
+  stalker: { name: "The Stalker", pen: 2, scale: 1.4, seat: .64, seatX: .06, saddle: "strap", speed: 1.75, jump: 1.6 },
   morphingBlob: { name: "The Morphing Blob", pen: 2, scale: 1.7, seat: .9, saddle: "bowl", bob: .07, speed: 1.45, jump: 1.5 },
   tremorWorm: { name: "The Tremor Worm", pen: 3, scale: 1.85, seat: 2.95, seatX: -.4, band: .9, bandX: .1, saddle: "girth", speed: 1.6, jump: 1.5 },
-  mountainTurtle: { name: "The Mountain Turtle", pen: 4, scale: 2.5, seat: 1.66, seatX: .1, saddle: "harness", speed: 1.4, jump: 1.45 },
+  mountainTurtle: { name: "The Mountain Turtle", pen: 4, scale: 2.5, seat: 1.72, seatX: .1, saddle: "harness", speed: 1.4, jump: 1.45 },
   astralWorm: { name: "The Astral Worm", pen: 3, scale: 1.35, seat: .44, seatX: .35, saddle: "harness", speed: 1.7, jump: 1.6 },
-  briarStag: { name: "The Briar Stag", pen: 3, scale: 1.9, seat: 1.44, seatX: .34, saddle: "strap", speed: 1.85, jump: 1.7 },
+  briarStag: { name: "The Briar Stag", pen: 3, scale: 1.9, seat: 1.44, seatX: .16, saddle: "strap", speed: 1.85, jump: 1.7 },
   ashenMoth: { name: "The Ashen Moth", pen: 3, scale: 1.8, seat: 1.32, saddle: "frame", speed: 1.7, jump: 1.75 },
   crimsonTyrant: { name: "The Crimson Tyrant", pen: 4, scale: 2.3, seat: 1.8, seatX: .3, saddle: "frame", speed: 1.7, jump: 1.75 },
   doomChaser: { name: "The Doom Chaser", pen: 4, scale: 2.3, seat: 1.78, seatX: .3, saddle: "frame", speed: 1.75, jump: 1.75 },
@@ -32,6 +32,9 @@ export const MOUNT_BEASTS = {
 // 2.5, the Tyrant and the Chaser to 2.3, the Stag to 1.9, the Worm to 1.85, the Moth to 1.8, the Blob to 1.7), the Stalker and the
 // Astral Worm stay; `seat`, `seatX`, `band` and `bob` follow the drawing (measured from the drawn back at that scale), and the seat is
 // still where hostile blows find the rider (riderLiftOf). Presentation and the rider's lift only: speed, jump and the pen are unchanged.
+// 2026-12-30 (Tim: the seats): the Stalker's seat moves back to the middle of its back (seatX .3 to .06: her legs over the middle,
+// behind the shoulders), the Briar Stag's back a little (.34 to .16), and the Turtle's is a small chair on its summit (seat 1.66 to
+// 1.72, its seat a chair's height over the ledge) where she sits cross-legged (beast-mounts-render.ts MOUNT_SUMMIT_STD).
 // Legacy hunt mounts retain their capacity and expiry contract.
 export const MOUNT_IDS = Object.keys(MOUNT_BEASTS);
 // 2026-11-18 (Tim: "he should be smaller: 20–25% smaller", the saddle "on his back, not positioned inside him"): drawn at 2.1 (was

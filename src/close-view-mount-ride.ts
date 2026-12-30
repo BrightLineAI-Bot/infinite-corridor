@@ -28,25 +28,43 @@ import { MOUNT_BEASTS, MOUNT_LOOK } from "./beast-mounts.ts";
 //   wide        her ankles out to either side (a share of her height, HERO_SEAT.astride): the body's half width under her
 //   tack        the saddle's build: "blanket" (a cloth over the back, a seat with cantle and pommel, a girth to the belly), "frame" (the
 //               same with an iron frame braced across the shoulders), "bowl" (a riveted cup), "girth" (a band round the neck and a seat on
-//               it), "summit" (a padded board on the Turtle's summit, a cushion and a back rail against the crag)
+//               it), "summit" (a small chair on the Turtle's summit, 2026-12-30: a cushioned seat on two runners, a low back rail)
 //   hw, hv      the back's cross-section under the saddle (tiles at the ridden scale): half width, and how far its side curves down
 //   drop        the girth's (or the frame's chains') reach down the flank, tiles
+//   pose        how she sits: "astride" (her legs down its flanks, HERO_SEAT.astride) or "crossed" (cross-legged on the seat,
+//               HERO_SEAT.crossed: the Turtle's summit chair)
 //   why         the reason for the seat (shown in the field guide; tests read only the numbers)
 export const MOUNT_RIDE_CV = Object.freeze({
-  stalker: Object.freeze({ bone: 'cSpine', f: .17, u: .17, wide: .12, tack: 'blanket', hw: .25, hv: .2, drop: .4, why: 'a big cat: on the back just behind the shoulder blades' }),
-  morphingBlob: Object.freeze({ bone: 'core', f: 0, u: .7, wide: 0, tack: 'bowl', hw: .34, hv: .1, drop: 0, why: 'no shoulders: in a bowl set into the crown of the jelly' }),
-  tremorWorm: Object.freeze({ bone: 'head', f: -.4, u: .03, wide: .1, tack: 'girth', hw: .3, hv: .3, drop: 0, why: 'a rearing worm: astride the nape, behind the head, a girth round the neck' }),
-  mountainTurtle: Object.freeze({ bone: 'body', f: .05, u: .47, wide: .1, tack: 'summit', hw: .4, hv: .05, drop: .35, why: 'a walking ziggurat: on its summit, the crag at her back' }),
-  astralWorm: Object.freeze({ bone: 'body', f: .1, u: .12, wide: .14, tack: 'blanket', hw: .3, hv: .22, drop: .5, why: 'a long serpent: on the back behind its foremost limbs' }),
-  briarStag: Object.freeze({ bone: 'spine', f: .19, u: .3, wide: .14, tack: 'blanket', hw: .3, hv: .26, drop: .7, why: 'a deer: on the back just behind the withers, as on a horse' }),
-  ashenMoth: Object.freeze({ bone: 'body', f: -.02, u: .185, wide: .12, tack: 'frame', hw: .26, hv: .18, drop: .35, why: 'a moth: on the thorax between the wing roots, so its wings spread from her' }),
-  crimsonTyrant: Object.freeze({ bone: 'spine', f: .2, u: .41, wide: .16, tack: 'frame', hw: .42, hv: .34, drop: .8, why: 'a dragon: on the back just behind the shoulders, the wings beside her' }),
-  doomChaser: Object.freeze({ bone: 'spine', f: .2, u: .44, wide: .16, tack: 'frame', hw: .42, hv: .34, drop: .8, why: 'a dragon: on the back just behind the shoulders, the wings beside her' }),
+  stalker: Object.freeze({ bone: 'cSpine', f: -.07, u: .1, wide: .12, tack: 'blanket', hw: .25, hv: .2, drop: .4, pose: 'astride', why: 'a big cat: on the middle of the back, her legs over it just in front of the middle, behind the shoulders (2026-12-30: moved back from the shoulder blades)' }),
+  morphingBlob: Object.freeze({ bone: 'core', f: 0, u: .7, wide: 0, tack: 'bowl', hw: .34, hv: .1, drop: 0, pose: 'astride', why: 'no shoulders: in a bowl set into the crown of the jelly' }),
+  tremorWorm: Object.freeze({ bone: 'head', f: -.4, u: .03, wide: .1, tack: 'girth', hw: .3, hv: .3, drop: 0, pose: 'astride', why: 'a rearing worm: astride the nape, behind the head, a girth round the neck' }),
+  mountainTurtle: Object.freeze({ bone: 'body', f: .05, u: .49, wide: 0, tack: 'summit', hw: .4, hv: .05, drop: .35, pose: 'crossed', why: 'a walking ziggurat: cross-legged on a small chair on its summit, the crag at her back' }),
+  astralWorm: Object.freeze({ bone: 'body', f: .1, u: .12, wide: .14, tack: 'blanket', hw: .3, hv: .22, drop: .5, pose: 'astride', why: 'a long serpent: on the back behind its foremost limbs' }),
+  briarStag: Object.freeze({ bone: 'spine', f: .05, u: .3, wide: .14, tack: 'blanket', hw: .3, hv: .26, drop: .7, pose: 'astride', why: 'a deer: on the back behind the withers, as on a horse (2026-12-30: set back a little)' }),
+  ashenMoth: Object.freeze({ bone: 'body', f: -.02, u: .185, wide: .12, tack: 'frame', hw: .26, hv: .18, drop: .35, pose: 'astride', why: 'a moth: on the thorax between the wing roots, so its wings spread from her' }),
+  crimsonTyrant: Object.freeze({ bone: 'spine', f: .2, u: .41, wide: .16, tack: 'frame', hw: .42, hv: .34, drop: .8, pose: 'astride', why: 'a dragon: on the back just behind the shoulders, the wings beside her' }),
+  doomChaser: Object.freeze({ bone: 'spine', f: .2, u: .44, wide: .16, tack: 'frame', hw: .42, hv: .34, drop: .8, pose: 'astride', why: 'a dragon: on the back just behind the shoulders, the wings beside her' }),
 });
 export const MOUNT_RIDE_KINDS = Object.freeze(Object.keys(MOUNT_RIDE_CV));
 // The saddles' triangle allowance per tier (each fits inside every body's spare room at that tier: rideMeshTier); `hip`: her hip joint
 // over the saddle's seat (tiles).
 export const SADDLE_TRIS = Object.freeze({ full: 76, balanced: 24, low: 12 });
+// The Turtle's summit chair (tiles; Tim, 2026-12-30: "just like a chair right on top of the turtle that he's sitting on"): `half` its
+// seat's half width, `height` from the summit to the cushion's top, `cushion` and `board` half thicknesses, `back` the rail's height.
+export const SUMMIT_CHAIR = Object.freeze({ half: .14, height: .09, cushion: .012, board: .01, back: .16 });
+// The ridden Triceratops in Close View (2026-12-30, Tim: the 3D rider on it, as on the caught mounts): the seat on its 'saddle' bone (its
+// built-in barrel saddle, behind the frill: close-view-beast-triceratops.ts TRICERATOPS_RIG.seatF), `u` up from it to the leather's
+// top (body units), `wide` her ankles out over the barrel (a share of her height), `side` how far out past its flank she stands to
+// mount (tiles), and `lean` her spine's lean (radians, + forward) per accepted pose: braced low over the neck through the charge's hold
+// and windup, thrown into the dash and the bash, rocked back by the Horn Shot's recoil, hugging the saddle through the drill, a little
+// forward in the leap. `ease`: how fast she settles into a new lean (per second; reduced motion: at once).
+export const TRICERATOPS_RIDE_CV = Object.freeze({ bone: 'saddle', u: .05, wide: .3, side: .55, ease: 12,
+  lean: Object.freeze({ hold: .24, windup: .32, dash: .3, bash: .2, horn: -.14, drill: .42, leap: .12 }),
+  why: 'a broad barrel: astride the saddle just behind the shoulders and the frill, her legs down its sides to the stirrups' });
+// Her lean target for the accepted horn pose, drill pose and leap (pure).
+export function triceratopsRiderLean(horn, drill, air = 0) {
+  const L = TRICERATOPS_RIDE_CV.lean; if (drill) return L.drill; if (horn) return L[horn.phase] ?? 0; return air > .05 ? L.leap : 0;
+}
 export const RIDE_HIP = .07;
 // Mounting and getting down (the animation's `rider` under one half), she stands beside it, this far out past its flank (tiles), not in it.
 export const RIDE_STEP = .35;
@@ -81,12 +99,16 @@ function buildSaddle(kind, tier) {
     if (!low) B.color(trim).lathe({ at: [0, 0, .055], F: [0, 0, 1], U: [1, 0, 0], rings: [[0, .31], [.02, .3]], seg: full ? 8 : 6, smooth: false, caps: false });
     return B.done();
   }
-  if (low) { B.color(LEATHER).box({ at: [0, 0, .02], size: [.2, R.tack === 'summit' ? .26 : .16, .035], bevel: 0 }); return B.done(); } // a seat block (12)
-  if (R.tack === 'summit') { // a padded board on the summit, a cushion on it and a back rail against the crag
-    B.color(WOOD).box({ at: [0, 0, -.015], size: [.3, .26, .018], bevel: 0 });
-    B.color(CUSHION).box({ at: [0, 0, .015], size: [.17, .15, .015], bevel: 0 });
-    if (full) { B.color(WOOD_DARK).box({ at: [-.24, 0, .13], size: [.018, .24, .018], bevel: 0 }); for (const s of [-1, 1]) B.color(WOOD_DARK).box({ at: [-.24, s * .22, .06], size: [.016, .016, .07], bevel: 0 });
-      B.color(cloth).box({ at: [0, 0, -.045], size: [.33, .29, .012], bevel: 0 }); }
+  if (low) { const C = SUMMIT_CHAIR, chair = R.tack === 'summit'; B.color(chair ? WOOD : LEATHER).box({ at: [0, 0, chair ? -C.height / 2 : .02], size: chair ? [C.half, C.half, C.height / 2] : [.2, .16, .035], bevel: 0 }); return B.done(); } // a seat block (12; the Turtle's chair as one block down to the summit)
+  if (R.tack === 'summit') { // a small chair right on the summit, just under her (SUMMIT_CHAIR): a cushioned wooden seat on two runners, a low back rail
+    const C = SUMMIT_CHAIR, top = -C.cushion * 2; // (the seat point is the cushion's top; box sizes are half extents)
+    B.color(CUSHION).box({ at: [0, 0, top + C.cushion], size: [C.half * .85, C.half * .85, C.cushion], bevel: 0 });
+    if (full) B.color(WOOD).box({ at: [0, 0, top - C.board], size: [C.half, C.half, C.board], bevel: 0 });
+    else B.color(WOOD).box({ at: [0, 0, (top - C.height) / 2], size: [C.half, C.half, (C.height + top) / 2], bevel: 0 }); // (balanced: the seat a block down to the summit)
+    if (full) { const z0 = top - C.board * 2, h = C.height - C.board * 2 - C.cushion * 2; // the runners down to the summit, the back rail behind her
+      for (const s of [-1, 1]) B.color(WOOD_DARK).box({ at: [0, s * (C.half - .012), z0 - h / 2], size: [C.half, .012, h / 2], bevel: 0 });
+      B.color(WOOD_DARK).box({ at: [-C.half + .012, 0, top + C.back / 2], size: [.012, C.half * .9, C.back / 2], bevel: 0 });
+      B.color(cloth).box({ at: [-C.half + .03, 0, top + C.back * .45], size: [.008, C.half * .7, C.back * .3], bevel: 0 }); } // the turtle's cloth on the back rail
     return B.done();
   }
   if (R.tack === 'girth') { // a broad band right round the neck, a seat on it
@@ -161,7 +183,7 @@ export function sampleRiddenMount(kind, env, out) {
   f.x += Number(env.dx) || 0; f.y += Number(env.dy) || 0; f.yaw = yaw; f.alpha = (Number(f.alpha) || 1) * (Number.isFinite(env.alpha) ? env.alpha : 1); f.noSil = true; f.fogCap = 1;
   const sd = saddleFrame(kind); sd.tier = env.tier; sd.mesh = saddleMesh(kind, env.tier); poseSaddle(sd.skin, SEAT_P[0], SEAT_P[1], SEAT_P[2], yaw, sq);
   sd.alpha = f.alpha; sd.x = SEAT_P[0]; sd.y = SEAT_P[1]; sd.z = SEAT_P[2]; sd.yaw = yaw;
-  out.body = f; out.saddle = sd; out.seat[0] = SEAT_P[0]; out.seat[1] = SEAT_P[1]; out.seat[2] = SEAT_P[2]; out.yaw = yaw; out.wide = R.wide; out.side = R.hw + RIDE_STEP; out.kind = kind; out.tier = tier; out.on = true;
+  out.body = f; out.saddle = sd; out.seat[0] = SEAT_P[0]; out.seat[1] = SEAT_P[1]; out.seat[2] = SEAT_P[2]; out.yaw = yaw; out.wide = R.wide; out.cross = R.pose === 'crossed'; out.side = R.hw + RIDE_STEP; out.kind = kind; out.tier = tier; out.on = true;
   return out;
 }
 // Drop a kind's track (a new ride starts its own gait from rest).
