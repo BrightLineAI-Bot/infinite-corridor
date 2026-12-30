@@ -8,6 +8,12 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — The Blood Bus run-over is final
+
+**CODE:** `blood-bus-hooks.ts runOver` sets hp 0 and `game._fatalBlow = true`; it returns early while `game.beastPass?.dive` is set (Mire Walk, the state `mireUnder` reads). `game.ts` clears `_fatalBlow` each frame beside `_fatalFall` (before `bloodBusTick`) and, after the Strider Rig plating, `mechAbsorb` and `bladeAbsorb` have settled, the line that makes a fatal fall final also reads `_fatalBlow`, so the absorbers hand nothing back. `_fatalFall` itself is not reused because it records a death by falling for the Nimbus quest. Test: `tests/blood-bus.test.ts` (absorbers, dodge, underground).
+
+**BOUNDARY:** Dodge i-frames still protect her. The Erratum echo still turns the killing blow into 1 HP once per 20 s, as for any other killing blow. No save or generator change.
+
 ## Release 1543 — Burnt Offering (the Pact pays while you charge)
 
 **CODE:** `brawler-spells.ts HEAVENLY_PACT.offering` holds every number (every .43, max 6, splash .35, splashFoes 4, grace .2, landMs 900, burstLife .45, pip .1). `pactOfferTick` runs from `game.ts update` after `tickWeaponArts`: while `pactOn` and `pactOfferHold` finds an armed charge (`weaponArts.hold` on and armed, or the armed `compass.hold` past `grace`), it calls `game.pactPay(now, false)` every `every` s and adds `pactStrikePower` to the bank. `offerEnd` settles the hold at the release's first blow (`pactOfferHit`, from `landHit` for `pactWeaponSource` hits, `bladeBlow` and `compassBlow`) or on the next tick: a dodge, stun or grab refunds the paid stamina; death, a new area or a primary swap lose the bank; otherwise it waits `landMs` for a blow. The first foe takes the bank through `pactLand`, others struck at the same `now` take `splash`, up to `splashFoes`; with no blow in time the stamina is refunded. `drawPactOffering` draws the gold pips and the release burst from `combat-visuals.ts drawChargeRings`. `HEAVENLY_PACT.exempt` (["ascetic-headdress"]) and `pactReaches(key)` keep the Pact off the Headdress: `primaryAttack` sends its presses straight through. Tests: `tests/pact-offering.test.ts`.
