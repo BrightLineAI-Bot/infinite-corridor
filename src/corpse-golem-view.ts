@@ -2,18 +2,22 @@
 // effects, his floor layer in both views (bile pools, the feet ring that shows his time, the bond's tether), and his Close View model,
 // planned as rigid parts into the remains' slot pool (remains-cv.ts) under its golem allowance. Nothing here allocates per frame.
 //
-// THE FLESH GOLEM (original): a hunched, hulking mass of stitched grey-rose flesh and packed ash, about 1.8 times her height. Bone plates
-// ride his shoulders and forearms, a ridge of vertebrae runs over his back, ribs show pale across his chest, and his small skull-like
-// head sits low and forward between his shoulders with two ember eyes; smoke curls off his shoulders. FOUR ARMS: a heavy lower (work)
-// pair from mid-trunk and an upper (personal) pair from the shoulders, `view.upper` of the lower's length and girth (a little finer,
-// still brutal), each ending in a fist of fused knuckle bones. He walks slow and heavy (a sway and a drop on each footfall), punches
-// side by side (upper then lower fist), raises all four for the heavy, rears and spews bile, and grooms when idle with his upper hands
-// (wiping his face, scratching his stitching, picking a bone off himself and flicking it away).
-// WRAITH FORM: a tattered shroud of grave smoke hangs from his shoulders, vapour tatters stream up from them like wings, smoke trails
-// his limbs, his eyes burn white-hot, and his lower hands hold tonfas of dark wraith steel whose edges glow ember-orange as they swing;
-// each swing throws a wisp of dark grave smoke with orange and white sparks inside it.
-// The forming: the heaps' bones fly in along arcs and he rises out of them. The detonation: a great bone blast. His fall: he slumps
-// into his heaps.
+// THE FLESH GOLEM (original; reworked 2026-12-30 in six visual passes: Tim, "more a sloppy flesh creature of parts and viscera"): a
+// hulking, lopsided heap of stitched-together masses about 1.8 times her height. A sallow hunch over his back with two broken bones
+// jutting from it; a rose-grey chest, split where a few ribs show; a great belly that sags low and swings with his weight, torn open
+// on one side over a glistening organ with a loop of entrails hanging out; mismatched patches of skin (rose-grey, sallow, bruised),
+// crude seams, cross-stitches and staples, raw meat in the joins, wet highlights and dark crevices for volume. A small lumpy head sunk
+// between the shoulder masses, jaw hanging and dripping bile, ember eyes deep in their sockets. One palette (CORPSE_GOLEM.look) in
+// both views. FOUR ARMS: a heavy lower (work) pair from the flanks and an upper (personal) pair from the shoulders, `view.upper` of the
+// lower's length and girth; swollen meat, stitched elbows, lumpy fists with the knuckle bones burst through.
+// MOTION (golemPose, both views): a slow, heavy gait that squashes him on each footfall and swings his belly; blows with anticipation,
+// a hard drive and a settling follow-through; the heavy raised overhead and crashing down with a shudder; the bile rear-back, the gut
+// heaving, then the lurch and spew; the hands raking a corpse in as he eats it; grooming with the upper hands.
+// WRAITH FORM: a cape of layered, drifting grave smoke with an ember-lit tattered hem, smoke boiling off his shoulders with orange and
+// white glowing in it, smoke trailing his limbs, eyes burning white-hot; tonfas of dark wraith steel in his lower hands, their edges
+// ember-orange as they swing; each swing throws a wisp of dark smoke with orange and white sparks inside it.
+// The forming: the heaps' flesh and bones fly in and he rises out of them. The detonation: a red burst flinging bones and lumps of
+// him. His fall: he slumps into his heaps.
 import { CORPSE_GOLEM as G0 } from './corpse-golem.ts';
 import { registerRemainsForm, remainsCvGolemSlot } from './remains-cv.ts';
 
@@ -28,18 +32,27 @@ const at = (toScreen, x, y) => { P.x = x; P.y = y; return toScreen(P); };
 // ---------------------------------------------------------------- the pose (both views read it; written into one record, no allocation)
 // For each of the four arms (0 upper-near, 1 lower-near, 2 upper-far, 3 lower-far): the shoulder's swing `a` (0 hanging, + forward,
 // π overhead) and the elbow's bend `b`; the body's lean, bob and the legs' stride; whether a tonfa is held and swinging.
-const POSE = { lean: .5, bob: .5, stride: .5, rear: .5, a: new Float64Array(4), b: new Float64Array(4), swing: .5, swingArm: -1, groom: .5, groomKind: 0, rise: .5, wraith: .5, near: 1 }; // fractions: double fields in place
+const POSE = { lean: .5, bob: .5, stride: .5, rear: .5, a: new Float64Array(4), b: new Float64Array(4), swing: .5, swingArm: -1, groom: .5, groomKind: 0, rise: .5, wraith: .5, near: 1,
+  squash: .5, jig: .5, feed: .5, jaw: .5, reach: .5 }; // fractions: double fields in place
+// A blow's arc through its pose time `p` (0..1): anticipation (drawn back), a hard drive past the mark, then the follow-through settling.
+const drive = (p) => (p < .28 ? -.55 * Math.sin(p / .28 * Math.PI / 2) : p < .55 ? -.55 + 1.75 * (1 - Math.pow(1 - (p - .28) / .27, 3)) : 1.2 - .25 * Math.sin((p - .55) / .45 * Math.PI / 2));
 export function golemPose(G, t, still) {
-  const Q = POSE, step = still ? 0 : G.walk * 2.4; Q.stride = Math.sin(step); Q.bob = G.moving ? Math.abs(Math.sin(step)) : 0; Q.lean = .18; Q.rear = 0;
+  const Q = POSE, step = still ? 0 : G.walk * 2.1; Q.stride = Math.sin(step); Q.bob = G.moving ? Math.abs(Math.sin(step)) : 0; Q.lean = .18; Q.rear = 0;
   Q.rise = G.forming > 0 ? clamp(1 - G.forming / G0.form.seconds) : 1; Q.wraith = G.wraith > 0 ? clamp(G.wraith / 1.2) : 0; Q.groom = 0; Q.groomKind = 0; Q.swing = 0; Q.swingArm = -1;
+  // weight: each footfall squashes him and sets the belly swinging; a blow jolts it too
+  const fall = G.moving ? Math.pow(1 - Math.abs(Math.sin(step)), 3) : 0; Q.squash = still ? 0 : fall * .07; Q.jig = still ? 0 : (G.moving ? Math.sin(step * 2 - .9) * .7 : Math.sin(t * 2.1 + G.seq) * .15);
+  Q.feed = 0; for (let i = 0; i < G.streams.length; i++) Q.feed = Math.max(Q.feed, G.streams[i].life / G0.feed.gulp); Q.jaw = .15 + .25 * Q.feed; Q.reach = Q.feed;
   const sway = still ? 0 : Math.sin(t * 1.3 + G.seq) * .08;
-  for (let i = 0; i < 4; i++) { Q.a[i] = .25 + (i % 2 ? .05 : 0) + (G.moving ? (i < 2 ? 1 : -1) * Q.stride * .35 : sway); Q.b[i] = .5; }
+  for (let i = 0; i < 4; i++) { Q.a[i] = .25 + (i % 2 ? .05 : 0) + (G.moving ? (i < 2 ? 1 : -1) * Q.stride * .3 : sway) + Q.feed * (i % 2 ? .9 : 1.3); Q.b[i] = .5 + Q.feed * .6; } // feeding: the hands rake the corpse in
   // a blow: the side whose beat it is; outside Wraith form arm 0 the upper fist, 1 the lower; in it 0 the lower tonfa, 1 the upper fist
-  if (G.punchT > 0) { const k = Math.sin(Math.PI * clamp(1 - G.punchT / (G.punchMax || .3))), near = G.side * Math.sign(G.dx || 1) >= 0 ? 0 : 2, lowerArm = G.wraith > 0 ? G.punchArm === 0 : G.punchArm === 1, i = near + (lowerArm ? 1 : 0);
-    if (G.wraith > 0 && lowerArm) { Q.a[i] = .4 + 1.6 * k; Q.b[i] = .2; Q.swing = k; Q.swingArm = i; } else { Q.a[i] = .3 + 1.3 * k; Q.b[i] = .9 * (1 - k); } }
-  if (G.slamT > 0) { const S = G0.slam, u = G.slamT > S.recover ? 1 - (G.slamT - S.recover) / S.windup : 0, down = G.slamT <= S.recover ? G.slamT / S.recover : 1; // up through the wind-up, down at the blow
-    const up = G.slamT > S.recover ? 2.7 * u : 1.1 + 1.6 * (1 - down) * 0; for (let i = 0; i < 4; i++) { if (G.wraith > 0 && i % 2) continue; Q.a[i] = G.slamT > S.recover ? up * (i % 2 ? .9 : 1) : 1.2; Q.b[i] = G.slamT > S.recover ? .3 : .1; } Q.lean = G.slamT > S.recover ? -.1 * u : .45; }
-  if (G.bileT > 0) { const B = G0.bile, w = G.bileT > B.spray ? 1 - (G.bileT - B.spray) / B.windup : 1; Q.rear = G.bileT > B.spray ? w : 0; Q.lean = G.bileT > B.spray ? -.35 * w : .55; for (let i = 0; i < 4; i++) { Q.a[i] = G.bileT > B.spray ? -.4 * w : .9; Q.b[i] = .8; } }
+  if (G.punchT > 0) { const p = clamp(1 - G.punchT / (G.punchMax || .3)), d = drive(p), near = G.side * Math.sign(G.dx || 1) >= 0 ? 0 : 2, lowerArm = G.wraith > 0 ? G.punchArm === 0 : G.punchArm === 1, i = near + (lowerArm ? 1 : 0);
+    if (G.wraith > 0 && lowerArm) { Q.a[i] = .5 + 1.4 * d; Q.b[i] = .25 - .2 * d; Q.swing = clamp(d); Q.swingArm = i; } else { Q.a[i] = .35 + 1.25 * d; Q.b[i] = 1.1 * (1 - clamp(d)); }
+    Q.lean += .12 * d; if (!still) Q.jig += .5 * Math.sin(p * Math.PI * 3); }
+  if (G.slamT > 0) { const S = G0.slam, u = G.slamT > S.recover ? 1 - (G.slamT - S.recover) / S.windup : 0, down = G.slamT <= S.recover ? 1 - G.slamT / S.recover : 0; // up through the wind-up, crashing down, then the shudder
+    for (let i = 0; i < 4; i++) { if (G.wraith > 0 && i % 2) continue; Q.a[i] = G.slamT > S.recover ? 2.8 * Math.sin(u * Math.PI / 2) * (i % 2 ? .9 : 1) : 2.8 - 1.9 * Math.min(1, down * 3); Q.b[i] = G.slamT > S.recover ? .35 : .1; }
+    Q.lean = G.slamT > S.recover ? -.15 * u : .5; Q.squash = G.slamT > S.recover ? -.04 * u : .12 * Math.max(0, 1 - down * 2.5); if (!still && down > 0) Q.jig = Math.sin(down * 14) * (1 - down) * 1.4; }
+  if (G.bileT > 0) { const B = G0.bile, w = G.bileT > B.spray ? 1 - (G.bileT - B.spray) / B.windup : 1, spew = G.bileT <= B.spray; Q.rear = spew ? 0 : w; Q.lean = spew ? .6 : -.4 * w; Q.jaw = spew ? 1 : .3 + .3 * w; Q.squash = spew ? .05 : -.05 * w; // rears back, the gut heaving, then lurches forward and spews
+    for (let i = 0; i < 4; i++) { Q.a[i] = spew ? .9 + (i % 2 ? .2 : 0) : -.5 * w; Q.b[i] = .8; } if (!still) Q.jig = spew ? Math.sin(t * 20) * .5 : Math.sin(t * 9) * .3 * w; }
   if (G.grabT > 0) { const k = clamp(1 - G.grabT / G0.wraith.grab.hold), i = G.side * Math.sign(G.dx || 1) >= 0 ? 0 : 2; Q.a[i] = 1.4 + 1.2 * k; Q.b[i] = .6; Q.a[(i + 2) % 4] = 1.4 + 1.2 * k; Q.b[(i + 2) % 4] = .6; }
   if (G.groomT > 0 && !(G.punchT > 0)) { const u = 1 - G.groomT / G0.groom.seconds, k = Math.sin(Math.PI * u), w = still ? 0 : Math.sin(t * 14); Q.groom = k; Q.groomKind = G.groomKind;
     if (G.groomKind === 1) { Q.a[0] = 2.2 * k; Q.b[0] = 2.2 * k + .3 * w * k; } // a hand wipes his face
@@ -51,20 +64,48 @@ export function golemPose(G, t, still) {
 // ---------------------------------------------------------------- Standard View
 function limb(ctx, x0, y0, x1, y1, w, col, edge) { ctx.strokeStyle = edge; ctx.lineWidth = w + 3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
 // One arm from a shoulder at (x, y) px: swing `a`, bend `b` (radians), `len` px a segment, `w` px thick, `dir` ±1 facing; the fist (and a tonfa).
+// A lumpy mass: a closed blob of `n` points round (x, y) with radii rx, ry, each point pushed out or in by a fixed seeded wobble (`lump`)
+// and a little by `jig` (the flesh's swing), its bottom sagging by `sag`. Traced only (the caller fills or strokes). No allocation.
+function mass(ctx, x, y, rx, ry, seed, lump = .14, sag = 0, jig = 0, n = 11) {
+  ctx.beginPath();
+  for (let i = 0; i <= n; i++) { const a = (i % n) / n * TAU, w = 1 + lump * Math.sin(a * 3 + seed) * Math.cos(a * 2 - seed * 1.7) + jig * .05 * Math.sin(a * 2 + 1), down = Math.max(0, Math.sin(a)), px = x + Math.cos(a) * rx * w * (1 - .12 * sag * down), py = y + Math.sin(a) * ry * w + sag * ry * down * down;
+    if (i === 0) ctx.moveTo(px, py); else ctx.quadraticCurveTo(x + Math.cos(a - TAU / n / 2) * rx * w * 1.04, y + Math.sin(a - TAU / n / 2) * ry * w * 1.04 + sag * ry * Math.max(0, Math.sin(a - TAU / n / 2)) ** 2, px, py); }
+  ctx.closePath();
+}
+// Fills a mass with its skin, a darker underside (volume), a wet highlight on top and a crevice line round it.
+function fleshMass(ctx, x, y, rx, ry, seed, skin, lump, sag, jig, lo) {
+  ctx.fillStyle = L.crevice; mass(ctx, x, y + ry * .04, rx * 1.06, ry * 1.06, seed, lump, sag, jig); ctx.fill(); // the dark crease round it
+  ctx.fillStyle = skin; mass(ctx, x, y, rx, ry, seed, lump, sag, jig); ctx.fill();
+  if (lo) return;
+  ctx.save(); ctx.clip(); ctx.globalAlpha = .35; ctx.fillStyle = L.meatDark; ctx.beginPath(); ctx.ellipse(x + rx * .1, y + ry * (.75 + sag * .5), rx * 1.1, ry * .6, 0, 0, TAU); ctx.fill(); // its shadowed underside
+  ctx.globalAlpha = .5; ctx.fillStyle = L.skinLit; ctx.beginPath(); ctx.ellipse(x - rx * .25, y - ry * .45, rx * .45, ry * .28, -.3, 0, TAU); ctx.fill(); ctx.restore(); // the light on its top
+  ctx.globalAlpha = .55; ctx.strokeStyle = L.wet; ctx.lineWidth = Math.max(1, rx * .06); ctx.beginPath(); ctx.arc(x - rx * .3, y - ry * .35, rx * .32, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke(); ctx.globalAlpha = 1; // a wet glint
+}
+// A crude stitched seam from (x0, y0) to (x1, y1): the cut, cross-stitches and a staple or two.
+function seam(ctx, x0, y0, x1, y1, u, n = 5) {
+  ctx.strokeStyle = L.meat; ctx.lineWidth = Math.max(1.2, u * .03); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  const dx = x1 - x0, dy = y1 - y0, l = hyp(dx, dy) || 1, nx = -dy / l, ny = dx / l; ctx.strokeStyle = L.stitch; ctx.lineWidth = Math.max(1, u * .018);
+  for (let i = 1; i < n; i++) { const v = i / n, x = x0 + dx * v, y = y0 + dy * v, w = u * .035; ctx.beginPath(); ctx.moveTo(x - nx * w - dx / l * w * .4, y - ny * w - dy / l * w * .4); ctx.lineTo(x + nx * w + dx / l * w * .4, y + ny * w + dy / l * w * .4); ctx.stroke(); }
+  ctx.fillStyle = L.staple; const sx = x0 + dx * .5, sy = y0 + dy * .5; ctx.fillRect(sx - u * .025, sy - u * .012, u * .05, u * .024); // a staple
+}
 // One arm from a shoulder at (x, y) px on screen side `sd` (-1 left, +1 right): swing `a` (0 hanging a little out, + toward his facing
-// `dir`, π overhead), elbow bend `b`; `len` px a segment, `w` px thick; the fist of knuckle bones (and a tonfa, hot as it swings).
-function arm(ctx, x, y, sd, a, b, len, w, dir, tonfa, hot, wraith, still, t) {
+// `dir`, π overhead), elbow bend `b`; `len` px a segment, `w` px thick. Mismatched meat: a swollen upper arm, a stitched elbow, a
+// forearm of another skin, a fist of knuckle bones knotted in raw meat (and a tonfa, hot as it swings).
+function arm(ctx, x, y, sd, a, b, len, w, dir, tonfa, hot, wraith, still, t, i) {
   const out = .35 * sd, a1 = out + a * dir * (sd === dir ? 1 : .85), ex = x + Math.sin(a1) * len, ey = y + Math.cos(a1) * len, a2 = a1 + b * dir * .9, fx = ex + Math.sin(a2) * len * .95, fy = ey + Math.cos(a2) * len * .95;
-  limb(ctx, x, y, ex, ey, w, L.flesh, L.stitch); limb(ctx, ex, ey, fx, fy, w * .88, L.fleshDark, L.stitch);
-  ctx.fillStyle = L.boneShade; ctx.beginPath(); ctx.arc(ex, ey, w * .42, 0, TAU); ctx.fill(); // the elbow's knob of bone
-  ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(1.5, w * .3); ctx.beginPath(); ctx.moveTo(ex + (fx - ex) * .25, ey + (fy - ey) * .25); ctx.lineTo(ex + (fx - ex) * .7, ey + (fy - ey) * .7); ctx.stroke(); // the forearm's bone plate
-  ctx.fillStyle = L.stitch; ctx.beginPath(); ctx.arc(fx, fy, w * .82, 0, TAU); ctx.fill(); ctx.fillStyle = L.boneShade; ctx.beginPath(); ctx.arc(fx, fy, w * .66, 0, TAU); ctx.fill(); // a fist of fused knuckle bones
-  ctx.fillStyle = L.bone; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.arc(fx + Math.sin(a2) * w * .35 + Math.cos(a2) * k * w * .3, fy + Math.cos(a2) * w * .35 - Math.sin(a2) * k * w * .3, w * .17, 0, TAU); ctx.fill(); }
+  const skinU = i % 2 ? L.skinB : L.skinA, skinF = i === 0 || i === 3 ? L.skinC : L.skinA;
+  limb(ctx, x, y, ex, ey, w * 1.12, skinU, L.crevice); limb(ctx, ex, ey, fx, fy, w * .9, skinF, L.crevice);
+  ctx.fillStyle = skinU; ctx.beginPath(); ctx.ellipse(x + (ex - x) * .4, y + (ey - y) * .4, w * .72, w * .58, a1, 0, TAU); ctx.fill(); // the swollen meat of the upper arm
+  ctx.globalAlpha = .45; ctx.strokeStyle = L.wet; ctx.lineWidth = Math.max(1, w * .12); ctx.beginPath(); ctx.moveTo(x + (ex - x) * .25 - w * .3, y + (ey - y) * .25); ctx.lineTo(x + (ex - x) * .6 - w * .3, y + (ey - y) * .6); ctx.stroke(); ctx.globalAlpha = 1; // a wet sheen
+  ctx.fillStyle = L.meatDark; ctx.beginPath(); ctx.arc(ex, ey, w * .42, 0, TAU); ctx.fill(); ctx.strokeStyle = L.staple; ctx.lineWidth = Math.max(1, w * .1); ctx.beginPath(); ctx.moveTo(ex - w * .4, ey - w * .05); ctx.lineTo(ex + w * .4, ey + w * .08); ctx.stroke(); // the stitched elbow, a staple across the join
+  ctx.fillStyle = L.crevice; mass(ctx, fx, fy, w * .86, w * .78, i + 2, .2); ctx.fill(); ctx.fillStyle = skinF; mass(ctx, fx, fy, w * .72, w * .64, i + 2, .2); ctx.fill(); ctx.fillStyle = L.meat; ctx.beginPath(); ctx.arc(fx + Math.sin(a2) * w * .2, fy + Math.cos(a2) * w * .2, w * .36, 0, TAU); ctx.fill(); // a lumpy fist, raw where the knuckles burst through
+  ctx.fillStyle = L.boneShade; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.arc(fx + Math.sin(a2) * w * .38 + Math.cos(a2) * k * w * .3, fy + Math.cos(a2) * w * .38 - Math.sin(a2) * k * w * .3, w * .2, 0, TAU); ctx.fill(); } // knuckle bones through it
   if (tonfa) { const ux = Math.sin(a2), uy = Math.cos(a2), bx = fx - ux * w * 1.3, by = fy - uy * w * 1.3, tx = fx + ux * w * 2.8, ty = fy + uy * w * 2.8; // the shaft along the forearm and past the fist
     ctx.strokeStyle = '#0c0b10'; ctx.lineWidth = w * .6 + 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke(); ctx.strokeStyle = L.steel; ctx.lineWidth = w * .6; ctx.stroke();
     ctx.globalAlpha = .5 + .5 * hot; ctx.strokeStyle = L.steelEdge; ctx.lineWidth = Math.max(1.5, w * (.16 + .14 * hot)); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke(); ctx.globalAlpha = 1; // ember-orange edges, hot as it swings
     ctx.fillStyle = L.steel; ctx.beginPath(); ctx.arc(fx + uy * w * .5, fy - ux * w * .5, w * .25, 0, TAU); ctx.fill(); } // the side grip
-  if (wraith && !still) { ctx.fillStyle = L.smoke; for (let k = 0; k < 3; k++) { const q = (t * 1.4 + k / 3 + sd) % 1; ctx.globalAlpha = .45 * (1 - q); ctx.beginPath(); ctx.arc(fx - dir * q * w * 2, fy - q * w * 2.6, w * (.35 + .45 * q), 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; } // smoke trailing the limb
+  if (wraith && !still) for (let k = 0; k < 3; k++) { const q = (t * 1.2 + k / 3 + sd * .3 + i * .17) % 1; ctx.globalAlpha = .5 * (1 - q); ctx.fillStyle = k ? L.smoke : L.smokeLit; ctx.beginPath(); ctx.arc(fx - dir * q * w * 2.2 + Math.sin(q * 6 + k) * w * .4, fy - q * w * 3, w * (.4 + .55 * q), 0, TAU); ctx.fill(); } // smoke trailing the limb
+  ctx.globalAlpha = 1;
 }
 export function drawCorpseGolem(ctx, game, toScreen, s, t, capture = null) {
   const G = game?.corpseGolem; if (!G) return 0; const still = quiet(game), lo = low(game), p = game.player; let n = 0;
@@ -94,7 +135,7 @@ export function drawCorpseGolem(ctx, game, toScreen, s, t, capture = null) {
         for (let i = 0; i < 5; i++) { const v = clamp(u * 1.3 - i * .08), x = sx + (gx - sx) * v, y = sy + (gy - s * .9 - sy) * v - Math.sin(v * Math.PI) * s * .5; ctx.globalAlpha = 1 - v * .5; ctx.fillStyle = i % 2 ? L.bone : L.fleshLit; ctx.beginPath(); ctx.arc(x, y, s * (.07 - i * .008), 0, TAU); ctx.fill(); } }
       ctx.globalAlpha = 1; }
     if (G.on && G.forming > 0) { const u = clamp(1 - G.forming / G0.form.seconds), [gx, gy] = at(toScreen, G.x, G.y); // the heaps' bones flying in
-      for (let i3 = 0, i3n = G.gathers.length; i3 < i3n; i3++) { const q = G.gathers[i3]; if (!q.on) continue; const [sx, sy] = at(toScreen, q.x, q.y); for (let i = 0; i < 4; i++) { const v = clamp(u * 1.5 - i * .1), x = sx + (gx - sx) * v, y = sy + (gy - s * .8 - sy) * v - Math.sin(v * Math.PI) * s * .9; ctx.globalAlpha = 1; ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.moveTo(x - s * .08, y); ctx.lineTo(x + s * .08, y - s * .05); ctx.stroke(); } } }
+      for (let i3 = 0, i3n = G.gathers.length; i3 < i3n; i3++) { const q = G.gathers[i3]; if (!q.on) continue; const [sx, sy] = at(toScreen, q.x, q.y); for (let i = 0; i < 4; i++) { const v = clamp(u * 1.5 - i * .1), x = sx + (gx - sx) * v, y = sy + (gy - s * .8 - sy) * v - Math.sin(v * Math.PI) * s * .9; ctx.globalAlpha = 1; if (i % 2) { ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(2, s * .06); ctx.beginPath(); ctx.moveTo(x - s * .08, y); ctx.lineTo(x + s * .08, y - s * .05); ctx.stroke(); } else { ctx.fillStyle = L.crevice; mass(ctx, x, y, s * .11, s * .09, i3 + i, .3); ctx.fill(); ctx.fillStyle = i3 % 3 ? L.skinA : L.meat; mass(ctx, x, y, s * .09, s * .07, i3 + i, .3); ctx.fill(); } } } } // the heaps' flesh and bones fly in
     // the wisps (grave smoke with orange and white in it)
     for (let i4 = 0, i4n = G.wisps.length; i4 < i4n; i4++) { const w = G.wisps[i4]; if (!w.on) continue; n++; const [x, y0] = at(toScreen, w.x, w.y), y = y0 - s * .7, k = 1 - w.dist / G0.wraith.wisp.range, a = Math.atan2(w.dy, w.dx);
       if (capture) continue; // Close View: models
@@ -108,8 +149,8 @@ export function drawCorpseGolem(ctx, game, toScreen, s, t, capture = null) {
 }
 function drawFx(ctx, G, q, toScreen, s, t, still, cv) {
   const u = 1 - q.life / q.max, [x, y] = at(toScreen, q.x, q.y), k = 1 - u;
-  if (q.kind === 'blast') { ctx.globalAlpha = .9 * k; ctx.fillStyle = '#ffe6a0'; ctx.beginPath(); ctx.arc(x, y - s * .4, q.r * s * (.3 + .5 * u), 0, TAU); ctx.fill(); ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(3, s * .14 * k); ctx.beginPath(); ctx.ellipse(x, y, q.r * s * (.4 + .7 * u), q.r * s * (.4 + .7 * u) * .45, 0, 0, TAU); ctx.stroke();
-    if (!cv) { ctx.fillStyle = L.bone; for (let i = 0; i < 16; i++) { const a = i * TAU / 16 + q.w, d = q.r * s * (.2 + 1.1 * u), h = Math.sin(clamp(u * 1.3) * Math.PI) * s * (1 + (i % 3) * .3); ctx.save(); ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d * .5 - h); ctx.rotate(a + t * 8); ctx.fillRect(-s * .12, -s * .03, s * .24, s * .06); ctx.restore(); }
+  if (q.kind === 'blast') { ctx.globalAlpha = .7 * k; ctx.fillStyle = L.meat; ctx.beginPath(); ctx.arc(x, y - s * .4, q.r * s * (.45 + .6 * u), 0, TAU); ctx.fill(); ctx.globalAlpha = .9 * k; ctx.fillStyle = '#ffe6a0'; ctx.beginPath(); ctx.arc(x, y - s * .4, q.r * s * (.3 + .5 * u), 0, TAU); ctx.fill(); ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(3, s * .14 * k); ctx.beginPath(); ctx.ellipse(x, y, q.r * s * (.4 + .7 * u), q.r * s * (.4 + .7 * u) * .45, 0, 0, TAU); ctx.stroke();
+    if (!cv) { ctx.fillStyle = L.bone; for (let i = 0; i < 16; i++) { const a = i * TAU / 16 + q.w, d = q.r * s * (.2 + 1.1 * u), h = Math.sin(clamp(u * 1.3) * Math.PI) * s * (1 + (i % 3) * .3); ctx.save(); ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d * .5 - h); ctx.rotate(a + t * 8); if (i % 2) ctx.fillRect(-s * .12, -s * .03, s * .24, s * .06); else { ctx.fillStyle = i % 4 ? L.skinA : L.meat; mass(ctx, 0, 0, s * .12, s * .09, i, .3); ctx.fill(); ctx.fillStyle = L.bone; } ctx.restore(); } // bones and lumps of meat flung out
       ctx.globalAlpha = .5 * k; ctx.fillStyle = L.ash; for (let i = 0; i < 7; i++) { const a = i * 2.3; ctx.beginPath(); ctx.arc(x + Math.cos(a) * q.r * s * .5 * u, y - s * (.3 + u) + Math.sin(a) * s * .3, s * (.3 + .4 * u), 0, TAU); ctx.fill(); } } return; }
   if (q.kind === 'form' || q.kind === 'wraith') { ctx.globalAlpha = .7 * k; ctx.strokeStyle = q.kind === 'form' ? L.ember : L.wraithEdge; ctx.lineWidth = Math.max(2, s * .08 * k); ctx.beginPath(); ctx.ellipse(x, y + s * .2, s * q.r * (.4 + .8 * u), s * q.r * (.4 + .8 * u) * .4, 0, 0, TAU); ctx.stroke(); return; }
   if (q.kind === 'fall' || q.kind === 'hop') { ctx.globalAlpha = .5 * k; ctx.fillStyle = L.ash; for (let i = 0; i < 6; i++) { const a = i * TAU / 6; ctx.beginPath(); ctx.arc(x + Math.cos(a) * s * q.r * .6 * (.4 + u), y + s * .2 + Math.sin(a) * s * .2, s * .2 * (.6 + u), 0, TAU); ctx.fill(); } return; }
@@ -120,48 +161,77 @@ function drawFx(ctx, G, q, toScreen, s, t, still, cv) {
   if (q.kind === 'bile') { if (cv) return; const cosA = q.a, R = q.r * s; ctx.globalAlpha = .55 * k; ctx.fillStyle = L.bile; for (let i = 0; i < 12; i++) { const a = cosA + (i / 11 - .5) * G0.bile.degrees * Math.PI / 180, d = R * (.2 + .8 * clamp(u * 1.6 - (i % 3) * .1)); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y - s * .9 * (1 - u) + Math.sin(a) * d * .55, s * (.12 + .1 * (i % 2)), 0, TAU); ctx.fill(); } return; }
   if (q.kind === 'flick') { if (cv) return; const h = Math.sin(u * Math.PI) * s * .9; ctx.globalAlpha = k; ctx.save(); ctx.translate(x + q.a * u * s * 1.2, y - s * 1.2 - h + u * s * .8); ctx.rotate(u * 9); ctx.fillStyle = L.bone; ctx.fillRect(-s * .1, -s * .025, s * .2, s * .05); ctx.beginPath(); ctx.arc(-s * .1, 0, s * .04, 0, TAU); ctx.arc(s * .1, 0, s * .04, 0, TAU); ctx.fill(); ctx.restore(); }
 }
-// His body (Standard View): a three-quarter front view so all four arms read at a glance, two a side: the upper (personal) pair from the
-// shoulders, a little finer (`view.upper`), the lower (work) pair from the flanks; the head hunched forward toward his facing.
+// His body (Standard View): a three-quarter front view so all four arms read at a glance. A sloppy hulk of stitched-together masses:
+// a hunch of sallow back-meat, a chest of rose-grey skin, a great belly sagging low and swinging as he walks, torn open on one side
+// over a glistening organ, a loop of entrails hanging out; mismatched patches, crude seams and staples, two broken bones jutting from
+// the hunch, ribs showing only where the skin has split; a small head sunk between the shoulder masses, jaw hanging and dripping bile,
+// ember eyes deep in their sockets. Upper (personal) arms from the shoulders, lower (work) arms from the flanks.
 function drawBody(ctx, game, G, toScreen, s, t, still, lo) {
-  const Q = golemPose(G, t, still), [x, y0] = at(toScreen, G.x, G.y), dir = (G.dx || 1) < -.05 ? -1 : 1, rise = Q.rise, wr = Q.wraith;
-  const u = s * G0.view.height * .62 * (.3 + .7 * rise), y = y0 + s * .3 + Q.bob * u * .04; // u: his model unit (his height about 1.7 of them)
-  ctx.globalAlpha = .45; ctx.fillStyle = '#0c0806'; ctx.beginPath(); ctx.ellipse(x, y, u * .62, u * .2, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; // his shadow
-  const lean = Q.lean * dir, hipY = y - u * .55, shY = y - u * 1.32 + Q.rear * u * .1, cx = x + lean * u * .18;
-  // Wraith form: the tattered shroud behind him and the vapour tatters off his shoulders
-  if (wr > 0) { ctx.globalAlpha = .9 * wr; ctx.fillStyle = L.smoke; ctx.beginPath(); ctx.moveTo(cx - u * .55, shY - u * .05); for (let i = 0; i <= 9; i++) { const v = i / 9, fl = still ? 0 : Math.sin(t * 5 + i * 1.7) * u * .07; ctx.lineTo(cx - u * .78 + v * u * 1.56 + fl, y + u * .02 + (i % 2 ? -u * .24 : 0)); } ctx.lineTo(cx + u * .55, shY - u * .05); ctx.closePath(); ctx.fill(); // the tattered shroud of grave smoke, hem to the ground
-    ctx.strokeStyle = L.wraithEdge; ctx.globalAlpha = .35 * wr; ctx.lineWidth = 1; ctx.stroke();
-    for (let si = 0; si < 2; si++) { const sd = si ? 1 : -1; for (let i = 0; i < (lo ? 2 : 4); i++) { const f = still ? 0 : Math.sin(t * 4 + i + sd) * u * .08, bx = cx + sd * u * .4, by = shY - u * .04; ctx.globalAlpha = (.92 - i * .12) * wr; ctx.fillStyle = i % 2 ? L.smokeLit : L.smoke;
-      ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + sd * u * (.55 + i * .14) + f, by - u * (.45 + i * .12), bx + sd * u * (.35 + i * .25), by - u * (.95 + i * .1) + f); ctx.quadraticCurveTo(bx + sd * u * (.22 + i * .1), by - u * .42, bx + sd * u * .06, by + u * .05); ctx.fill();
-      ctx.globalAlpha = .8 * wr; ctx.strokeStyle = i ? L.wraithEdge : L.wraithWhite; ctx.lineWidth = Math.max(1, u * .02); ctx.stroke(); } }
-    ctx.globalAlpha = 1; }
-  // the legs: two thick columns and a heavy stride
-  for (let si = 0; si < 2; si++) { const sd = si ? 1 : -1, st = Q.stride * sd * u * .1, kx = x + sd * u * .2 + st * .4, ky = hipY + u * .3 - Math.max(0, Q.stride * sd) * u * .05, fx2 = x + sd * u * .22 + st, fy2 = y - u * .03;
-    limb(ctx, x + sd * u * .17, hipY, kx, ky, u * .25, L.fleshDark, L.stitch); limb(ctx, kx, ky, fx2, fy2, u * .22, L.fleshDark, L.stitch);
-    ctx.fillStyle = L.boneShade; ctx.beginPath(); ctx.arc(kx, ky, u * .08, 0, TAU); ctx.fill(); ctx.fillStyle = L.stitch; ctx.fillRect(fx2 - u * .15, fy2 - u * .04, u * .3, u * .08); }
-  // arms behind the trunk when raised overhead are drawn after; otherwise the lower arms come first (they hang from the flanks, behind the gut)
-  const upW = u * .17 * UP, upL = u * .38 * UP, loW = u * .19, loL = u * .38, tonfa = wr > 0;
-  for (let k = 0; k < 2; k++) { const i = LOWER[k], sd = sideOf(i, dir); arm(ctx, cx + sd * u * .37, shY + u * .4, sd, Q.a[i], Q.b[i], loL, loW, dir, tonfa, Q.swingArm === i ? Q.swing : 0, wr > 0, still, t); }
-  // the trunk: a hunched barrel of stitched flesh and packed ash, pale ribs on the chest, vertebrae up the middle of the back
-  ctx.fillStyle = L.stitch; ctx.beginPath(); ctx.ellipse(cx, (shY + hipY) / 2, u * .47, u * .45, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = L.flesh; ctx.beginPath(); ctx.ellipse(cx, (shY + hipY) / 2, u * .43, u * .41, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = L.fleshLit; ctx.beginPath(); ctx.ellipse(cx + dir * u * .1, (shY + hipY) / 2 - u * .12, u * .22, u * .17, 0, 0, TAU); ctx.fill();
-  ctx.globalAlpha = .85; ctx.fillStyle = L.ash; ctx.beginPath(); ctx.ellipse(cx - dir * u * .05, hipY - u * .06, u * .28, u * .13, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; // packed ash at the gut
-  ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(1.5, u * .045); for (let i = 0; i < 3; i++) { const ry = shY + u * (.26 + i * .11); ctx.beginPath(); ctx.ellipse(cx + dir * u * .05, ry, u * .24, u * .06, 0, .2, Math.PI - .2); ctx.stroke(); } // ribs
-  ctx.strokeStyle = L.stitch; ctx.lineWidth = Math.max(1, u * .025); ctx.beginPath(); ctx.moveTo(cx - dir * u * .28, shY + u * .2); ctx.lineTo(cx - dir * u * .02, hipY - u * .02); ctx.stroke();
-  for (let i = 0; i < 5; i++) { const v = i / 4, sx = cx - dir * u * .28 + dir * v * u * .26, sy = shY + u * .2 + v * (hipY - u * .02 - shY - u * .2); ctx.beginPath(); ctx.moveTo(sx - u * .04, sy - u * .02); ctx.lineTo(sx + u * .04, sy + u * .02); ctx.stroke(); } // a seam of stitches
-  ctx.fillStyle = L.boneShade; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(cx - dir * u * .02, shY - u * .02 - i * u * .06, u * (.06 - i * .01), 0, TAU); ctx.fill(); } // the spine's ridge over the hunch
-  for (let si = 0; si < 2; si++) { const sd = si ? 1 : -1; ctx.fillStyle = L.stitch; ctx.beginPath(); ctx.ellipse(cx + sd * u * .36, shY + u * .02, u * .19, u * .12, 0, 0, TAU); ctx.fill(); ctx.fillStyle = L.bone; ctx.beginPath(); ctx.ellipse(cx + sd * u * .36, shY, u * .17, u * .1, 0, 0, TAU); ctx.fill(); ctx.fillStyle = L.boneShade; ctx.fillRect(cx + sd * u * .36 - u * .1, shY + u * .02, u * .2, u * .03); } // shoulder plates of bone
-  // the head: low and forward between the shoulders, a skull-like lump with a heavy jaw and two ember eyes
-  const hx = cx + dir * u * .13, hy = shY - u * .1 + Q.rear * u * .02;
-  ctx.fillStyle = L.stitch; ctx.beginPath(); ctx.arc(hx, hy, u * .18, 0, TAU); ctx.fill(); ctx.fillStyle = L.boneShade; ctx.beginPath(); ctx.arc(hx, hy, u * .16, 0, TAU); ctx.fill();
-  ctx.fillStyle = L.bone; ctx.beginPath(); ctx.arc(hx - u * .03, hy - u * .05, u * .1, 0, TAU); ctx.fill(); ctx.fillRect(hx - u * .1, hy + u * .07 + Q.rear * u * .07, u * .2, u * .07); // the brow and the jaw (dropped as he spews)
+  const Q = golemPose(G, t, still), [x, y0] = at(toScreen, G.x, G.y), dir = (G.dx || 1) < -.05 ? -1 : 1, rise = Q.rise, wr = Q.wraith, sd0 = G.seq * 1.3;
+  const u = s * G0.view.height * .62 * (.3 + .7 * rise), sq = Q.squash, y = y0 + s * .3, jig = Q.jig; // u: his model unit (his height about 1.7 of them)
+  ctx.globalAlpha = .5; ctx.fillStyle = '#0c0806'; ctx.beginPath(); ctx.ellipse(x, y, u * .7 * (1 + sq), u * .22, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; // his shadow
+  ctx.save(); ctx.translate(x, y); ctx.scale(1 + sq, 1 - sq); ctx.translate(-x, -y); // the squash of a footfall or a blow
+  const lean = Q.lean * dir, hipY = y - u * .5, shY = y - u * 1.25 + Q.rear * u * .1, cx = x + lean * u * .16;
+  if (wr > 0) drawShroud(ctx, cx, shY, y, u, t, still, lo, wr, true); // Wraith form: the smoke cape behind him
+  // the hunch: a great sallow mass over his back, higher on the far side, two broken bones jutting from it
+  fleshMass(ctx, cx - dir * u * .14, shY - u * .02, u * .5, u * .34, sd0 + 1, L.skinB, .18, 0, jig * .3, lo);
+  ctx.strokeStyle = L.crevice; ctx.lineWidth = Math.max(2, u * .07); ctx.lineCap = 'round';
+  for (let k = 0; k < 2; k++) { const bx = cx - dir * u * (.34 - k * .22), by = shY - u * (.18 + k * .06), tx = bx - dir * u * (.26 - k * .08), ty = by - u * (.16 + k * .04); ctx.strokeStyle = L.crevice; ctx.lineWidth = Math.max(2.5, u * .08); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke(); ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(1.5, u * .05); ctx.stroke(); ctx.fillStyle = L.meatDark; ctx.beginPath(); ctx.arc(bx, by, u * .05, 0, TAU); ctx.fill(); } // broken bones, the meat torn round them
+  // the far arms (behind the trunk)
+  const upW = u * .19 * UP, upL = u * .38 * UP, loW = u * .21, loL = u * .38, tonfa = wr > 0;
+  { const i = sideOf(0, dir) < 0 ? 1 : 3, sd = sideOf(i, dir); arm(ctx, cx + sd * u * .38, shY + u * .42, sd, Q.a[i], Q.b[i], loL, loW, dir, tonfa, Q.swingArm === i ? Q.swing : 0, wr > 0, still, t, i); }
+  { const i = sideOf(0, dir) < 0 ? 0 : 2, sd = sideOf(i, dir); arm(ctx, cx + sd * u * .44, shY + u * .06, sd, Q.a[i], Q.b[i], upL, upW, dir, false, 0, wr > 0, still, t, i); }
+  // the legs: short, thick, mismatched columns and a heavy stride
+  for (let si = 0; si < 2; si++) { const sd = si ? 1 : -1, st = Q.stride * sd * u * .1, kx = x + sd * u * .22 + st * .4, ky = hipY + u * .26 - Math.max(0, Q.stride * sd) * u * .05, fx2 = x + sd * u * .24 + st, fy2 = y - u * .03, th = si ? u * .3 : u * .26;
+    limb(ctx, x + sd * u * .18, hipY, kx, ky, th, si ? L.skinA : L.skinC, L.crevice); limb(ctx, kx, ky, fx2, fy2, th * .85, L.skinB, L.crevice);
+    ctx.fillStyle = L.meat; ctx.beginPath(); ctx.arc(kx, ky, u * .07, 0, TAU); ctx.fill(); ctx.fillStyle = L.crevice; ctx.beginPath(); ctx.ellipse(fx2, fy2, u * .17, u * .06, 0, 0, TAU); ctx.fill(); }
+  // the chest: rose-grey, the ribs showing only where the skin has split
+  const chY = shY + u * .26;
+  fleshMass(ctx, cx + dir * u * .05, chY, u * .42, u * .3, sd0 + 2, L.skinA, .12, 0, jig * .4, lo);
+  if (!lo) { const rx = cx + dir * u * .2, ry = chY - u * .02; ctx.fillStyle = L.meatDark; ctx.beginPath(); ctx.ellipse(rx, ry, u * .12, u * .09, .2 * dir, 0, TAU); ctx.fill();
+    ctx.strokeStyle = L.bone; ctx.lineWidth = Math.max(1.2, u * .03); for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(rx - u * .09, ry - u * .05 + k * u * .045); ctx.quadraticCurveTo(rx, ry - u * .07 + k * u * .045, rx + u * .09, ry - u * .03 + k * u * .045); ctx.stroke(); } } // the split, ribs through it
+  // the belly: a great sagging mass, swinging with his weight, torn open on one side
+  const bY = hipY - u * .1, bj = jig * u * .04;
+  fleshMass(ctx, cx + bj * .5, bY + bj, u * .46, u * .3, sd0 + 3, L.skinA, .1, .55, jig, lo);
+  { const ox = cx - dir * u * .14 + bj * .6, oy = bY + u * .05 + bj; ctx.fillStyle = L.crevice; mass(ctx, ox, oy, u * .15, u * .11, sd0 + 4, .25); ctx.fill(); ctx.fillStyle = L.meatDark; mass(ctx, ox, oy, u * .12, u * .085, sd0 + 4, .25); ctx.fill(); // the tear
+    ctx.fillStyle = L.organ; ctx.beginPath(); ctx.ellipse(ox + u * .01, oy, u * .075, u * .055, .4, 0, TAU); ctx.fill(); ctx.globalAlpha = .7; ctx.fillStyle = L.wet; ctx.beginPath(); ctx.arc(ox - u * .02, oy - u * .02, u * .018, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; // a glistening organ
+    const sw = still ? 0 : Math.sin(t * 2.3 + G.seq) * u * .05 + bj * 1.5; ctx.strokeStyle = L.crevice; ctx.lineWidth = Math.max(2.5, u * .065); ctx.beginPath(); ctx.moveTo(ox + u * .04, oy + u * .05); ctx.bezierCurveTo(ox + u * .1 + sw, oy + u * .3, ox - u * .12 + sw, oy + u * .34, ox - u * .06 + sw * .5, oy + u * .14); ctx.stroke();
+    ctx.strokeStyle = L.gut; ctx.lineWidth = Math.max(1.5, u * .045); ctx.stroke(); ctx.globalAlpha = .6; ctx.strokeStyle = L.wet; ctx.lineWidth = Math.max(1, u * .012); ctx.stroke(); ctx.globalAlpha = 1; } // a loop of entrails hanging out
+  // patches and seams: mismatched skin sewn on, crude stitches, staples
+  if (!lo) { ctx.fillStyle = L.skinC; mass(ctx, cx + dir * u * .2, bY - u * .06 + bj, u * .13, u * .09, sd0 + 5, .3); ctx.fill(); seam(ctx, cx + dir * u * .08, bY - u * .14 + bj, cx + dir * u * .33, bY + bj, u, 4);
+    seam(ctx, cx - dir * u * .32, chY - u * .14, cx - dir * u * .05, bY - u * .2, u, 6); seam(ctx, cx + dir * u * .3, shY + u * .02, cx + dir * u * .38, chY + u * .14, u, 4); }
+  // the shoulders: lumpy masses, the near one larger
+  fleshMass(ctx, cx - dir * u * .36, shY + u * .02, u * .18, u * .14, sd0 + 6, L.skinC, .2, 0, 0, lo);
+  // the head: small, sunk low between the shoulders, jaw hanging and dripping bile, ember eyes deep in their sockets
+  const hx = cx + dir * u * .1, hy = shY - u * .02 + Q.rear * u * .02;
+  fleshMass(ctx, hx, hy, u * .15, u * .13, sd0 + 7, L.skinB, .16, 0, 0, lo);
+  const jaw = Q.jaw; ctx.fillStyle = L.crevice; ctx.beginPath(); ctx.ellipse(hx + dir * u * .03, hy + u * .08 + jaw * u * .05, u * .08, u * .03 + jaw * u * .04, 0, 0, TAU); ctx.fill(); // the hanging mouth
+  ctx.fillStyle = L.boneShade; ctx.fillRect(hx + dir * u * .03 - u * .06, hy + u * .06, u * .12, u * .02); ctx.fillRect(hx + dir * u * .03 - u * .05, hy + u * .11 + jaw * u * .07, u * .1, u * .018); // teeth
+  if (!still) { ctx.fillStyle = L.bile; for (let k = 0; k < 2; k++) { const q = (t * .8 + k * .5 + G.seq * .2) % 1; ctx.globalAlpha = .9 * (1 - q); ctx.beginPath(); ctx.ellipse(hx + dir * u * (.02 + k * .04), hy + u * .14 + jaw * u * .07 + q * u * .25, u * .014, u * (.02 + .03 * q), 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; } // bile dripping
   const eye = wr > 0 ? L.wraithWhite : L.emberHot, glow = (still ? .7 : .6 + .4 * Math.sin(t * 6 + G.seq)) * (wr > 0 ? 1.5 : 1);
-  ctx.globalAlpha = .4 * glow; ctx.fillStyle = wr > 0 ? L.wraithEdge : L.ember; ctx.beginPath(); ctx.arc(hx + dir * u * .03, hy, u * (wr > 0 ? .2 : .13), 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
-  ctx.fillStyle = L.stitch; for (let k = -1; k <= 1; k += 2) { ctx.beginPath(); ctx.arc(hx + dir * u * .03 + k * u * .065, hy, u * .045, 0, TAU); ctx.fill(); } ctx.fillStyle = eye; for (let k = -1; k <= 1; k += 2) { ctx.beginPath(); ctx.arc(hx + dir * u * .03 + k * u * .065, hy, u * .03, 0, TAU); ctx.fill(); } // ember eyes in dark sockets
-  // the upper (personal) arms from the shoulders, over the trunk
-  for (let k = 0; k < 2; k++) { const i = UPPER[k], sd = sideOf(i, dir); arm(ctx, cx + sd * u * .42, shY + u * .04, sd, Q.a[i], Q.b[i], upL, upW, dir, false, 0, wr > 0, still, t); }
-  // smoke curling off his shoulders (the more so a wraith)
-  if (!lo) { ctx.fillStyle = L.smoke; for (let i = 0; i < (wr > 0 ? 6 : 3); i++) { const q = still ? .4 : (t * .5 + i / 4 + G.seq * .1) % 1; ctx.globalAlpha = .4 * (1 - q); ctx.beginPath(); ctx.arc(cx + (i % 2 ? 1 : -1) * u * .36 + Math.sin(q * 5 + i) * u * .05, shY - u * .08 - q * u * .7, u * (.07 + .1 * q), 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
+  ctx.fillStyle = L.crevice; for (let k = -1; k <= 1; k += 2) { ctx.beginPath(); ctx.ellipse(hx + dir * u * .04 + k * u * .055, hy - u * .03, u * .04, u * .032, 0, 0, TAU); ctx.fill(); } // deep sockets
+  ctx.globalAlpha = .45 * glow; ctx.fillStyle = wr > 0 ? L.wraithEdge : L.ember; ctx.beginPath(); ctx.arc(hx + dir * u * .04, hy - u * .03, u * (wr > 0 ? .17 : .1), 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = eye; for (let k = -1; k <= 1; k += 2) { ctx.beginPath(); ctx.arc(hx + dir * u * .045 + k * u * .055, hy - u * .028, u * .018, 0, TAU); ctx.fill(); } // ember eyes
+  fleshMass(ctx, cx + dir * u * .4, shY + u * .04, u * .22, u * .17, sd0 + 8, L.skinA, .2, 0, jig * .2, lo); // the near shoulder mass, the bigger
+  // the near arms: the lower (work) arm from the flank, then the upper (personal) arm from the shoulder over it
+  { const i = sideOf(0, dir) > 0 ? 1 : 3, sd = sideOf(i, dir); arm(ctx, cx + sd * u * .38, shY + u * .42, sd, Q.a[i], Q.b[i], loL, loW, dir, tonfa, Q.swingArm === i ? Q.swing : 0, wr > 0, still, t, i); }
+  { const i = sideOf(0, dir) > 0 ? 0 : 2, sd = sideOf(i, dir); arm(ctx, cx + sd * u * .44, shY + u * .06, sd, Q.a[i], Q.b[i], upL, upW, dir, false, 0, wr > 0, still, t, i); }
+  ctx.restore();
+  if (wr > 0) drawShroud(ctx, cx, shY, y, u, t, still, lo, wr, false); // Wraith form: smoke over his shoulders and the ember-lit tatters
+  else if (!lo) { ctx.fillStyle = L.smoke; for (let i = 0; i < 3; i++) { const q = still ? .4 : (t * .45 + i / 3 + G.seq * .1) % 1; ctx.globalAlpha = .3 * (1 - q); ctx.beginPath(); ctx.arc(cx + (i - 1) * u * .3 + Math.sin(q * 5 + i) * u * .05, shY - u * .15 - q * u * .6, u * (.06 + .09 * q), 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; } // a little ash-smoke off him
+}
+// Wraith form's shroud (Standard View): layered, drifting smoke (dark grave smoke, orange and white glowing in it), a tattered
+// ember-lit cape behind him (`back`), and smoke boiling off his shoulders over him.
+function drawShroud(ctx, cx, shY, y, u, t, still, lo, wr, back) {
+  const n = lo ? 5 : 9;
+  if (back) { for (let i = 0; i < n; i++) { const v = i / (n - 1), q = still ? .5 : (t * .35 + i * .13) % 1, sx = cx - u * .6 + v * u * 1.2 + (still ? 0 : Math.sin(t * 1.7 + i) * u * .05), sy = shY + u * (.25 + .55 * Math.abs(v - .5) * 0) + (y - shY) * (.35 + .5 * ((i * 7) % 5) / 5);
+      ctx.globalAlpha = .92 * wr; ctx.fillStyle = i % 2 ? L.smoke : L.wraith; ctx.beginPath(); ctx.arc(sx, sy - q * u * .12, u * (.24 + .09 * ((i * 3) % 4)), 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = wr; ctx.strokeStyle = L.wraithEdge; ctx.lineWidth = Math.max(1.5, u * .035); ctx.beginPath(); for (let i = 0; i <= 8; i++) { const v = i / 8, px = cx - u * .62 + v * u * 1.24, py = y - u * .05 - (i % 2 ? u * .16 : 0) + (still ? 0 : Math.sin(t * 4 + i) * u * .03); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke(); // the cape's ember-lit tattered hem
+    ctx.globalAlpha = 1; return; }
+  for (let i = 0; i < n; i++) { const q = still ? .5 : (t * .55 + i / n) % 1, side = i % 2 ? 1 : -1, sx = cx + side * u * (.3 + .25 * q) + (still ? 0 : Math.sin(t * 2 + i) * u * .06), sy = shY - u * .05 - q * u * .85;
+    ctx.globalAlpha = .75 * wr * (1 - q * .7); ctx.fillStyle = i % 3 ? L.smoke : L.smokeLit; ctx.beginPath(); ctx.arc(sx, sy, u * (.13 + .2 * q), 0, TAU); ctx.fill();
+    if (!lo && i % 2 === 0) { ctx.globalAlpha = .8 * wr * (1 - q); ctx.fillStyle = i % 4 ? L.wraithEdge : L.wraithWhite; ctx.beginPath(); ctx.arc(sx + u * .03, sy + u * .02, u * (.018 + .015 * (1 - q)), 0, TAU); ctx.fill(); } } // the ember and white glow inside it
+  ctx.globalAlpha = 1;
 }
 const LOWER = [1, 3], UPPER = [0, 2];
 const sideOf = (i, dir) => (i < 2 ? -1 : 1) * dir; // arms 0 and 1 (his left) on the screen side behind his facing, 2 and 3 ahead
@@ -178,35 +248,50 @@ function limbForm(o, r0, r1, len, n, col, cap = null) { for (let i = 0; i < n; i
 function blob(o, cx, cy, cz, rx, ry, rz, n, col, col2 = col, top = 1) { const rings = [-1, -.5, .5, 1].map((v) => [Math.cos(v * Math.PI / 2 * .999), Math.sin(v * Math.PI / 2 * .999)]);
   for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const a0 = i * TAU / n, a1 = (i + 1) * TAU / n, [c0, s0] = rings[j], [c1, s1] = rings[j + 1], Q = (a, c, s2) => [cx + Math.cos(a) * rx * c, cy + Math.sin(a) * ry * c, cz + s2 * rz * (s2 > 0 ? top : 1)];
     if (j === 0) tri(o, Q(a0, c0, s0), Q(a1, c1, s1), Q(a0, c1, s1), col2); else if (j === 2) tri(o, Q(a0, c0, s0), Q(a1, c0, s0), Q(a0, c1, s1), col); else quad(o, Q(a0, c0, s0), Q(a1, c0, s0), Q(a1, c1, s1), Q(a0, c1, s1), j === 1 ? col : col2); } return o; }
-const COL = { flesh: hexRgb(L.flesh), dark: hexRgb(L.fleshDark), lit: hexRgb(L.fleshLit), stitch: hexRgb(L.stitch), bone: hexRgb(L.bone), shade: hexRgb(L.boneShade), ash: hexRgb(L.ash), ember: hexRgb(L.ember), hot: hexRgb(L.emberHot), wraith: hexRgb(L.wraith), edge: hexRgb(L.wraithEdge), white: hexRgb(L.wraithWhite), steel: hexRgb(L.steel), steelEdge: hexRgb(L.steelEdge), smoke: hexRgb(L.smoke), smokeLit: hexRgb(L.smokeLit) };
-// The parts (model units: his whole height about 1.7; +x forward, +y his left, +z up). The trunk and head as one, hips as one.
-function trunkForm() { const o = []; blob(o, 0, 0, 0, .34, .4, .36, 8, COL.flesh, COL.dark, .9); // the hunched barrel (48)
-  for (let i = 0; i < 3; i++) { const z = .06 - i * .1, y = .22; quad(o, [.31, -y, z], [.31, y, z], [.33, y, z - .035], [.33, -y, z - .035], COL.bone); } // ribs across the chest (6)
-  for (let i = 0; i < 4; i++) { const x = -.3 + i * .05, z = .32 - i * .08; tri(o, [x - .05, -.05, z], [x + .05, 0, z + .07], [x - .05, .05, z], COL.shade); tri(o, [x - .05, .05, z], [x + .05, 0, z + .07], [x - .05, -.05, z], COL.shade); } // the vertebrae (8)
-  for (const sd of [-1, 1]) blob(o, 0, sd * .36, .3, .15, .13, .08, 3, COL.bone, COL.shade); // shoulder plates (2 × 18)
+const COL = { flesh: hexRgb(L.flesh), dark: hexRgb(L.fleshDark), lit: hexRgb(L.fleshLit), stitch: hexRgb(L.stitch), bone: hexRgb(L.bone), shade: hexRgb(L.boneShade), ash: hexRgb(L.ash), ember: hexRgb(L.ember), hot: hexRgb(L.emberHot), wraith: hexRgb(L.wraith), edge: hexRgb(L.wraithEdge), white: hexRgb(L.wraithWhite), steel: hexRgb(L.steel), steelEdge: hexRgb(L.steelEdge), smoke: hexRgb(L.smoke), smokeLit: hexRgb(L.smokeLit),
+  skinA: hexRgb(L.skinA), skinB: hexRgb(L.skinB), skinC: hexRgb(L.skinC), skinLit: hexRgb(L.skinLit), meat: hexRgb(L.meat), meatDark: hexRgb(L.meatDark), organ: hexRgb(L.organ), gut: hexRgb(L.gut), crevice: hexRgb(L.crevice) };
+// A lumpy, mottled mass (Close View): an ellipsoid of `n` around and 3 rings, each vertex pushed by a seeded lump, each face's colour
+// chosen from `pal` by a fixed hash, darkened toward the bottom (the crevices and underside) and lightened on top (6n triangles).
+function lumpy(o, cx, cy, cz, rx, ry, rz, n, pal, seed, lump = .18, sag = 0) {
+  const R = (a, v) => 1 + lump * Math.sin(a * 3 + seed + v * 2) * Math.cos(a * 2 - seed * 1.3), rings = [-1, -.45, .45, 1].map((v) => [Math.cos(v * Math.PI / 2 * .999), Math.sin(v * Math.PI / 2 * .999), v]);
+  const Q = (a, ring) => { const [c, s2, v] = ring, r = R(a, v), z = s2 * rz * (s2 < 0 ? 1 + sag : 1); return [cx + Math.cos(a) * rx * c * r, cy + Math.sin(a) * ry * c * r, cz + z]; };
+  const tone = (col, k) => [col[0] * k, col[1] * k, col[2] * k];
+  for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const a0 = i * TAU / n + seed * .1, a1 = (i + 1) * TAU / n + seed * .1, h = Math.abs(Math.sin(i * 12.9898 + j * 78.233 + seed * 3.7)) * 43758.5453 % 1, col = tone(pal[Math.floor(h * pal.length)], j === 0 ? .74 : j === 2 ? 1.18 : .98 + .16 * h);
+    if (j === 0) tri(o, Q(a0, rings[0]), Q(a1, rings[1]), Q(a0, rings[1]), col); else if (j === 2) tri(o, Q(a0, rings[2]), Q(a1, rings[2]), Q(a0, rings[3]), col); else quad(o, Q(a0, rings[1]), Q(a1, rings[1]), Q(a1, rings[2]), Q(a0, rings[2]), col); }
+  return o;
+}
+const SKIN = [COL.skinA, COL.skinA, COL.skinB, COL.skinC, COL.meat], BACK = [COL.skinB, COL.skinB, COL.skinC, COL.skinA], LIMB = [COL.skinA, COL.skinB, COL.skinC];
+// The trunk (+x forward, +z up, his feet at z -1.08 from here): a sallow hunch over the back, a rose-grey chest, a great belly sagging
+// low and forward, torn open over a glistening organ; two broken bones jutting from the hunch.
+function trunkForm() { const o = [];
+  lumpy(o, -.12, .04, .2, .3, .36, .24, 5, BACK, 1.3, .22); // the hunch, higher on one side (30)
+  lumpy(o, .06, 0, .1, .3, .34, .2, 4, SKIN, 2.1, .16); // the chest (24)
+  lumpy(o, .12, 0, -.22, .32, .36, .26, 5, SKIN, 3.7, .12, .5); // the belly, sagging (30)
+  quad(o, [.4, -.13, -.16], [.4, -.02, -.12], [.38, -.03, -.3], [.38, -.15, -.32], COL.meatDark); // the tear (2)
+  { const c = [.42, -.08, -.22], w = .055, P0 = [[c[0] + w, c[1], c[2]], [c[0], c[1] + w, c[2]], [c[0] - w * .5, c[1], c[2]], [c[0], c[1] - w, c[2]]], top = [c[0], c[1], c[2] + w], bot = [c[0], c[1], c[2] - w]; for (let i = 0; i < 4; i++) { tri(o, P0[i], P0[(i + 1) % 4], top, COL.organ); tri(o, P0[(i + 1) % 4], P0[i], bot, COL.organ); } } // a glistening organ (8)
+  for (const [y, h] of [[.16, .34], [-.06, .24]]) { tri(o, [-.18, y - .03, .34], [-.3, y, .34 + h], [-.18, y + .03, .34], COL.bone); tri(o, [-.18, y + .03, .34], [-.3, y, .34 + h], [-.18, y - .03, .34], COL.shade); } // broken bones (4)
   return o; } // 98
-function headForm() { const o = []; blob(o, 0, 0, 0, .14, .13, .13, 4, COL.shade, COL.bone); quad(o, [.1, -.08, -.08], [.1, .08, -.08], [.15, .07, -.13], [.15, -.07, -.13], COL.bone); return o; } // 26 (the jaw 2)
-function eyesForm() { const o = []; for (const sd of [-1, 1]) { const y = sd * .055; tri(o, [.14, y - .025, .02], [.14, y + .025, .02], [.145, y, .05], COL.hot); tri(o, [.14, y + .025, .02], [.14, y - .025, .02], [.145, y, -.005], COL.hot); } return o; } // 4
-function hipForm() { const o = []; blob(o, 0, 0, 0, .22, .28, .12, 4, COL.dark, COL.ash); return o; } // 24
-const thighForm = () => limbForm([], .1, .085, .34, 4, COL.flesh); // 8
-const shinForm = () => { const o = limbForm([], .085, .075, .34, 4, COL.dark); quad(o, [.15, -.08, -.34], [.15, .08, -.34], [-.07, .08, -.34], [-.07, -.08, -.34], COL.stitch); return o; }; // 10 (a flat foot)
-const upperArmForm = (k) => limbForm([], .085 * k, .075 * k, .4 * k, 4, COL.flesh); // 8
-const foreArmForm = (k) => { const o = limbForm([], .075 * k, .07 * k, .38 * k, 4, COL.dark); quad(o, [.06 * k, -.04 * k, -.05 * k], [.06 * k, .04 * k, -.05 * k], [.08 * k, .03 * k, -.3 * k], [.08 * k, -.03 * k, -.3 * k], COL.shade); return o; }; // 10 (its bone plate)
-const fistForm = (k) => { const o = [], P0 = [[.1 * k, 0, 0], [0, .09 * k, 0], [-.07 * k, 0, 0], [0, -.09 * k, 0]], top = [.02 * k, 0, .09 * k], bot = [.02 * k, 0, -.09 * k]; for (let i = 0; i < 4; i++) { tri(o, P0[i], P0[(i + 1) % 4], top, i % 2 ? COL.bone : COL.shade); tri(o, P0[(i + 1) % 4], P0[i], bot, COL.shade); } return o; }; // 8: a knot of fused knuckle bones
-// Wraith trappings: the shroud (a tattered drape from the shoulders), the vapour tatters, the tonfa, the smoke puffs and the wisp.
-function shroudForm() { const o = [], N = 6; for (let i = 0; i < N; i++) { const a0 = Math.PI * .5 + i * Math.PI / N, a1 = Math.PI * .5 + (i + 1) * Math.PI / N, P0 = (a, r, z) => [Math.cos(a) * r, Math.sin(a) * r, z], drop = i % 2 ? -.42 : -.32; // a short cape of smoke from the shoulders, ragged at the hem (the arms stay clear)
-  quad(o, P0(a0, .22, 0), P0(a0, .34, drop), P0(a1, .34, drop), P0(a1, .22, 0), COL.wraith); quad(o, P0(a1, .21, 0), P0(a1, .33, drop), P0(a0, .33, drop), P0(a0, .21, 0), COL.smokeLit); } return o; } // 24
-function tatterForm() { const o = []; for (let i = 0; i < 2; i++) { const y = i * .12; quad(o, [0, y, 0], [-.1, y + .12, .32 - i * .06], [-.26, y + .2, .46 - i * .08], [-.12, y + .06, .04], i ? COL.smokeLit : COL.smoke); quad(o, [-.12, y + .06, .04], [-.26, y + .2, .46 - i * .08], [-.1, y + .12, .32 - i * .06], [0, y, 0], i ? COL.edge : COL.white); } return o; } // 8: two vapour tatters swept up and out, lit edges behind
+// A loop of entrails hanging from the tear (+z up from its root; it sways by its pitch): three strips, both faces (12).
+function gutForm() { const o = [], P = [[0, 0, 0], [.05, .02, -.12], [-.02, .04, -.24], [-.08, .01, -.12]], w = .028;
+  for (let i = 0; i < 3; i++) { const a = P[i], b = P[i + 1], col = i % 2 ? COL.gut : COL.meat; quad(o, [a[0], a[1] - w, a[2]], [b[0], b[1] - w, b[2]], [b[0], b[1] + w, b[2]], [a[0], a[1] + w, a[2]], col); quad(o, [a[0], a[1] + w, a[2]], [b[0], b[1] + w, b[2]], [b[0], b[1] - w, b[2]], [a[0], a[1] - w, a[2]], col); } return o; }
+function headForm() { const o = []; lumpy(o, 0, 0, 0, .13, .12, .11, 3, [COL.skinB, COL.skinC, COL.skinA], 5.1, .2); quad(o, [.08, -.07, -.06], [.08, .07, -.06], [.14, .06, -.14], [.14, -.06, -.14], COL.meatDark); return o; } // 20: a sunk lump of a head, the jaw hanging
+function eyesForm() { const o = []; for (const sd of [-1, 1]) { const y = sd * .05; tri(o, [.12, y - .022, .02], [.12, y + .022, .02], [.125, y, .045], COL.hot); tri(o, [.12, y + .022, .02], [.12, y - .022, .02], [.125, y, 0], COL.hot); } return o; } // 4: ember eyes deep in the skull
+const thighForm = () => { const o = []; for (let i = 0; i < 4; i++) { const a0 = i * TAU / 4, a1 = (i + 1) * TAU / 4, P0 = (a, r, z) => [Math.cos(a) * r, Math.sin(a) * r, z], c = LIMB[i % 3]; quad(o, P0(a0, .12, 0), P0(a0, .095, -.34), P0(a1, .095, -.34), P0(a1, .12, 0), c); } return o; }; // 8
+const shinForm = () => { const o = limbForm([], .095, .085, .32, 4, COL.skinB); quad(o, [.16, -.09, -.32], [.16, .09, -.32], [-.07, .09, -.32], [-.07, -.09, -.32], COL.crevice); return o; }; // 10: a flat, heavy foot
+const upperArmForm = (k) => { const o = []; for (let i = 0; i < 4; i++) { const a0 = i * TAU / 4, a1 = (i + 1) * TAU / 4, P0 = (a, r, z) => [Math.cos(a) * r, Math.sin(a) * r, z], c = LIMB[(i + (k < 1 ? 1 : 0)) % 3]; quad(o, P0(a0, .1 * k, 0), P0(a0, .085 * k, -.4 * k), P0(a1, .085 * k, -.4 * k), P0(a1, .1 * k, 0), c); } return o; }; // 8: swollen meat
+const foreArmForm = (k) => limbForm([], .08 * k, .07 * k, .38 * k, 4, k < 1 ? COL.skinC : COL.skinA); // 8
+const fistForm = (k) => { const o = [], P0 = [[.1 * k, 0, 0], [0, .1 * k, 0], [-.07 * k, 0, 0], [0, -.1 * k, 0]], top = [.03 * k, 0, .09 * k], bot = [.02 * k, 0, -.1 * k]; for (let i = 0; i < 4; i++) { tri(o, P0[i], P0[(i + 1) % 4], top, i % 2 ? COL.shade : COL.meat); tri(o, P0[(i + 1) % 4], P0[i], bot, COL.meatDark); } return o; }; // 8: knuckle bones knotted in meat
+// Wraith trappings: the smoke cape (drifting puffs, planned; its ember-lit hem a glowing puff), the tonfas, the smoke and the wisp.
 function tonfaForm() { const o = []; const s = .025; for (const [x0, x1, y0, y1, z0, z1, c] of [[-.12, .3, -s, s, -s, s, COL.steel], [0, .03, -s, s, s, .1, COL.steel]]) { quad(o, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], c); quad(o, [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0], c); quad(o, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], c); quad(o, [x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], c); } return o; } // 16
 function tonfaEdgeForm() { const o = []; quad(o, [-.12, -.028, 0], [.3, -.028, 0], [.3, .028, 0], [-.12, .028, 0], COL.steelEdge); quad(o, [-.12, .028, 0], [.3, .028, 0], [.3, -.028, 0], [-.12, -.028, 0], COL.steelEdge); return o; } // 4 (lit)
 function puffForm(col, h = .7, N = 5) { const o = [], P0 = (a, r, z) => [Math.cos(a) * r, Math.sin(a) * r, z]; for (let i = 0; i < N; i++) { const a0 = i * TAU / N, a1 = (i + 1) * TAU / N; tri(o, P0(a0, 1, 0), P0(a1, 1, 0), [0, 0, h], col); tri(o, P0(a1, 1, 0), P0(a0, 1, 0), [0, 0, -h * .6], col); } return o; } // 10
-const FORMS = { gTrunk: [trunkForm(), 0], gHead: [headForm(), 0], gEyes: [eyesForm(), 1], gHip: [hipForm(), 0], gThigh: [thighForm(), 0], gShin: [shinForm(), 0],
+const FORMS = { gTrunk: [trunkForm(), 0], gGut: [gutForm(), 0], gHead: [headForm(), 0], gEyes: [eyesForm(), 1], gThigh: [thighForm(), 0], gShin: [shinForm(), 0],
   gUpperArm: [upperArmForm(1), 0], gForeArm: [foreArmForm(1), 0], gFist: [fistForm(1), 0], gUpperArmU: [upperArmForm(UP), 0], gForeArmU: [foreArmForm(UP), 0], gFistU: [fistForm(UP), 0],
-  gShroud: [shroudForm(), 0], gTatter: [tatterForm(), 1], gTonfa: [tonfaForm(), 0], gTonfaEdge: [tonfaEdgeForm(), 1], gSmoke: [puffForm(COL.smoke), 0], gSmokeLit: [puffForm(COL.edge, .5, 3), 1], gSpark: [puffForm(COL.white, .5, 3), 1], gBile: [puffForm(hexRgb(L.bile), .5), 1] };
+  gTonfa: [tonfaForm(), 0], gTonfaEdge: [tonfaEdgeForm(), 1], gSmoke: [puffForm(COL.smoke), 0], gSmokeDark: [puffForm(COL.wraith, .6), 0], gSmokeLit: [puffForm(COL.edge, .5, 3), 1], gSpark: [puffForm(COL.white, .5, 3), 1], gBile: [puffForm(hexRgb(L.bile), .5), 1] };
 for (const k in FORMS) registerRemainsForm(k, FORMS[k][0], FORMS[k][1]);
 const triOf = (k) => FORMS[k][0].length / 27;
-const BODY_KEYS = ['gTrunk', 'gHead', 'gEyes', 'gHip', 'gThigh', 'gThigh', 'gShin', 'gShin', 'gUpperArm', 'gUpperArm', 'gForeArm', 'gForeArm', 'gFist', 'gFist', 'gUpperArmU', 'gUpperArmU', 'gForeArmU', 'gForeArmU', 'gFistU', 'gFistU'];
-const WRAITH_KEYS = ['gShroud', 'gTatter', 'gTatter', 'gTonfa', 'gTonfa', 'gTonfaEdge', 'gTonfaEdge', 'gSmoke', 'gSmoke', 'gSmoke'];
+const BODY_KEYS = ['gTrunk', 'gGut', 'gHead', 'gEyes', 'gThigh', 'gThigh', 'gShin', 'gShin', 'gUpperArm', 'gUpperArm', 'gForeArm', 'gForeArm', 'gFist', 'gFist', 'gUpperArmU', 'gUpperArmU', 'gForeArmU', 'gForeArmU', 'gFistU', 'gFistU'];
+const WRAITH_KEYS = ['gSmokeDark', 'gSmokeDark', 'gSmoke', 'gSmoke', 'gSmokeLit', 'gSmokeLit', 'gTonfa', 'gTonfa', 'gTonfaEdge', 'gTonfaEdge', 'gSmoke', 'gSmokeLit'];
 export const GOLEM_CV_TRIANGLES = Object.freeze({ body: BODY_KEYS.reduce((n, k) => n + triOf(k), 0), wraith: [...BODY_KEYS, ...WRAITH_KEYS].reduce((n, k) => n + triOf(k), 0), wisp: triOf('gSmoke') + triOf('gSmokeLit') + triOf('gSpark'), wisps: G0.pools.wisps * (triOf('gSmoke') + triOf('gSmokeLit') + triOf('gSpark')) });
 const SC = 1.45; // model units to tiles in Close View (his hunched height about 1.75 of hers: she stands about 1.38 tall)
 const J = { x: .5, y: .5, z: .5, cy: .5, sy: .5, f: .5, sd: .5, z0: .5 };
@@ -225,25 +310,28 @@ export function golemPlan(game, reduce = false, tier = 'balanced', nowMs = NaN, 
   return PUT.n;
 }
 function planBody(G, t, reduce) {
-  { const Q = golemPose(G, t, reduce), yaw = Math.atan2(G.dy, G.dx), cy = Math.cos(yaw), sy = Math.sin(yaw), rise = Q.rise, wr = Q.wraith, k = SC * (.3 + .7 * rise), bob = -Q.bob * .05;
-    // legs
-    for (let si = 0; si < 2; si++) { const sd = si ? 1 : -1, st = Q.stride * sd * .45; const h = (J.cy = cy, J.sy = sy, J.f = 0, J.sd = sd * .17, J.z0 = (.7 + bob) * rise, joint(G)); (PW.x = h.x, PW.y = h.y, PW.z = h.z, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = st, putW('gThigh')); const kx = h.x + Math.sin(st) * .34 * cy * k, ky = h.y + Math.sin(st) * .34 * sy * k, kz = h.z - Math.cos(st) * .34 * k; (PW.x = kx, PW.y = ky, PW.z = kz, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = -st * .4, putW('gShin')); }
-    const hip = (J.cy = cy, J.sy = sy, J.f = 0, J.sd = 0, J.z0 = (.72 + bob) * rise, joint(G)); (PW.x = hip.x, PW.y = hip.y, PW.z = hip.z, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = 0, putW('gHip'));
-    const tr = (J.cy = cy, J.sy = sy, J.f = Q.lean * .3, J.sd = 0, J.z0 = (1.08 + bob) * rise, joint(G)); (PW.x = tr.x, PW.y = tr.y, PW.z = tr.z, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = Q.lean * .6, putW('gTrunk'));
-    const hd = (J.cy = cy, J.sy = sy, J.f = .3 + Q.lean * .3, J.sd = 0, J.z0 = (1.38 + bob - Q.rear * .03) * rise, joint(G)); (PW.x = hd.x, PW.y = hd.y, PW.z = hd.z, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = -Q.rear * .4, putW('gHead')); (PW.x = hd.x, PW.y = hd.y, PW.z = hd.z, PW.yaw = yaw, PW.s = k * (wr > 0 ? 1.3 : 1), PW.sx = k, PW.sz = k * (wr > 0 ? 1.3 : 1), PW.a = 1, PW.pitch = -Q.rear * .4, putW('gEyes'));
+  { const Q = golemPose(G, t, reduce), yaw = Math.atan2(G.dy, G.dx), cy = Math.cos(yaw), sy = Math.sin(yaw), rise = Q.rise, wr = Q.wraith, k = SC * (.3 + .7 * rise), bob = -Q.bob * .05 - Q.squash * .4, kz = k * (1 - Q.squash), kx = k * (1 + Q.squash);
+    // legs: short heavy columns
+    for (let si = 0; si < 2; si++) { const sd = si ? 1 : -1, st = Q.stride * sd * .4; const h = (J.cy = cy, J.sy = sy, J.f = 0, J.sd = sd * .19, J.z0 = (.66 + bob) * rise, joint(G)); (PW.x = h.x, PW.y = h.y, PW.z = h.z, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = st, putW('gThigh')); const kx2 = h.x + Math.sin(st) * .34 * cy * k, ky = h.y + Math.sin(st) * .34 * sy * k, kz2 = h.z - Math.cos(st) * .34 * k; (PW.x = kx2, PW.y = ky, PW.z = kz2, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = -st * .4, putW('gShin')); }
+    // the trunk: hunch, chest and sagging belly in one, squashed on a footfall, the belly swinging (its entrails sway with it)
+    const tr = (J.cy = cy, J.sy = sy, J.f = Q.lean * .3, J.sd = 0, J.z0 = (1.08 + bob) * rise, joint(G)); (PW.x = tr.x, PW.y = tr.y, PW.z = tr.z, PW.yaw = yaw + Q.jig * .04, PW.s = kx, PW.sx = kx, PW.sz = kz, PW.a = 1, PW.pitch = Q.lean * .5, putW('gTrunk'));
+    const gt = (J.cy = cy, J.sy = sy, J.f = .4 + Q.lean * .3, J.sd = -.1, J.z0 = (.84 + bob) * rise, joint(G)); (PW.x = gt.x, PW.y = gt.y, PW.z = gt.z, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = (reduce ? 0 : Math.sin(t * 2.3 + G.seq) * .25) + Q.jig * .3, putW('gGut'));
+    const hd = (J.cy = cy, J.sy = sy, J.f = .3 + Q.lean * .35, J.sd = .02, J.z0 = (1.34 + bob - Q.rear * .03) * rise, joint(G)); (PW.x = hd.x, PW.y = hd.y, PW.z = hd.z, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = -Q.rear * .4 + Q.jaw * .2, putW('gHead')); (PW.x = hd.x, PW.y = hd.y, PW.z = hd.z, PW.yaw = yaw, PW.s = k * (wr > 0 ? 1.3 : 1), PW.sx = k, PW.sz = k * (wr > 0 ? 1.3 : 1), PW.a = 1, PW.pitch = -Q.rear * .4, putW('gEyes'));
     // four arms: 0 upper-left, 1 lower-left, 2 upper-right, 3 lower-right (side +1 his left); the near side follows the rules' side
-    for (let i = 0; i < 4; i++) { const upper = i % 2 === 0, sd = i < 2 ? 1 : -1, kk = upper ? UP : 1, sh = (J.cy = cy, J.sy = sy, J.f = Q.lean * .3 + .02, J.sd = sd * (upper ? .4 : .36), J.z0 = (upper ? 1.36 : 1.08) * rise + bob, joint(G)), a = Q.a[i], b = Q.b[i];
+    for (let i = 0; i < 4; i++) { const upper = i % 2 === 0, sd = i < 2 ? 1 : -1, kk = upper ? UP : 1, sh = (J.cy = cy, J.sy = sy, J.f = Q.lean * .3 + .02, J.sd = sd * (upper ? .42 : .38), J.z0 = (upper ? 1.32 : 1.02) * rise + bob, joint(G)), a = Q.a[i], b = Q.b[i];
       const L1 = .4 * kk * k, L2 = .38 * kk * k; (PW.x = sh.x, PW.y = sh.y, PW.z = sh.z, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = a, putW(upper ? 'gUpperArmU' : 'gUpperArm'));
       const ex = sh.x + Math.sin(a) * L1 * cy, ey = sh.y + Math.sin(a) * L1 * sy, ez = sh.z - Math.cos(a) * L1; (PW.x = ex, PW.y = ey, PW.z = ez, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = a + b, putW(upper ? 'gForeArmU' : 'gForeArm'));
       const fx = ex + Math.sin(a + b) * L2 * cy, fy = ey + Math.sin(a + b) * L2 * sy, fz = ez - Math.cos(a + b) * L2; (PW.x = fx, PW.y = fy, PW.z = fz, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = a + b, putW(upper ? 'gFistU' : 'gFist'));
       if (wr > 0 && !upper) { (PW.x = fx, PW.y = fy, PW.z = fz, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = a + b - Math.PI / 2, putW('gTonfa')); if (Q.swingArm >= 0 && (Q.swingArm % 2 === 1)) (PW.x = fx, PW.y = fy, PW.z = fz, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = Q.swing, PW.pitch = a + b - Math.PI / 2, putW('gTonfaEdge')); } }
-    if (wr > 0) { const sh = (J.cy = cy, J.sy = sy, J.f = -.05, J.sd = 0, J.z0 = 1.36 * rise, joint(G)); (PW.x = sh.x, PW.y = sh.y, PW.z = sh.z, PW.yaw = yaw, PW.s = k, PW.sx = k, PW.sz = k, PW.a = 1, PW.pitch = 0, putW('gShroud')); const fl = reduce ? 0 : Math.sin(t * 4) * .15;
-      for (let si = 0; si < 2; si++) { const sd = si ? 1 : -1, w = (J.cy = cy, J.sy = sy, J.f = -.1, J.sd = sd * .38, J.z0 = 1.38 * rise, joint(G)); (PW.x = w.x, PW.y = w.y, PW.z = w.z, PW.yaw = yaw + sd * (.5 + fl), PW.s = k * 1.3, PW.sx = k * 1.3, PW.sz = k * 1.3, PW.a = 1, PW.pitch = 0, putW('gTatter')); }
-      for (let i = 0; i < 3; i++) { const q = reduce ? .4 : (t * .7 + i / 3) % 1, w = (J.cy = cy, J.sy = sy, J.f = -.1 - q * .3, J.sd = (i - 1) * .3, J.z0 = (1.0 + q * .8) * rise, joint(G)), r = (.08 + .1 * q) * SC; (PW.x = w.x, PW.y = w.y, PW.z = w.z, PW.yaw = 0, PW.s = r, PW.sx = r, PW.sz = r * .8, PW.a = .9 * (1 - q), PW.pitch = 0, putW('gSmoke')); } } }
+    // Wraith form: a cape of drifting grave smoke behind him, its ember-lit hem, smoke boiling off the shoulders with a glow inside
+    if (wr > 0) { for (let i = 0; i < 4; i++) { const q = reduce ? .5 : (t * .3 + i * .25) % 1, w = (J.cy = cy, J.sy = sy, J.f = -.3 - q * .08, J.sd = (i - 1.5) * .24, J.z0 = (1.25 - (i === 1 || i === 2 ? .3 : .12) - q * .12) * rise, joint(G)), r = (.13 + .04 * (i % 2)) * SC; (PW.x = w.x, PW.y = w.y, PW.z = w.z, PW.yaw = q * 2 + i, PW.s = r, PW.sx = r, PW.sz = r * 1.3, PW.a = 1, PW.pitch = 0, putW(i < 2 ? 'gSmokeDark' : 'gSmoke')); }
+      for (let si = 0; si < 2; si++) { const sd = si ? 1 : -1, w = (J.cy = cy, J.sy = sy, J.f = -.32, J.sd = sd * .26, J.z0 = (.82 + (reduce ? 0 : Math.sin(t * 4 + si) * .04)) * rise, joint(G)), r = .07 * SC; (PW.x = w.x, PW.y = w.y, PW.z = w.z, PW.yaw = t, PW.s = r, PW.sx = r, PW.sz = r, PW.a = 1, PW.pitch = 0, putW('gSmokeLit')); } // the cape's ember-lit hem glowing through the smoke
+      for (let i = 0; i < 2; i++) { const q = reduce ? .4 : (t * .6 + i / 2) % 1, w = (J.cy = cy, J.sy = sy, J.f = -.1, J.sd = (i ? 1 : -1) * (.3 + .1 * q), J.z0 = (1.4 + q * .6) * rise, joint(G)), r = (.1 + .12 * q) * SC; (PW.x = w.x, PW.y = w.y, PW.z = w.z, PW.yaw = 0, PW.s = r, PW.sx = r, PW.sz = r * .8, PW.a = 1 - q * .6, PW.pitch = 0, putW(i ? 'gSmoke' : 'gSmokeLit')); } } }
 }
 function planAir(G, t, reduce) {
   for (let i5 = 0, i5n = G.wisps.length; i5 < i5n; i5++) { const w = G.wisps[i5]; if (!w.on) continue; const k2 = 1 - w.dist / G0.wraith.wisp.range, r = .16 * SC, z = .75; (PW.x = w.x, PW.y = w.y, PW.z = z, PW.yaw = w.seed, PW.s = r, PW.sx = r * 1.4, PW.sz = r * .8, PW.a = .95, PW.pitch = 0, putW('gSmoke')); (PW.x = w.x + w.dx * .04, PW.y = w.y + w.dy * .04, PW.z = z + .03, PW.yaw = w.seed, PW.s = r * .45, PW.sx = r * .45, PW.sz = r * .4, PW.a = k2, PW.pitch = 0, putW('gSmokeLit')); (PW.x = w.x - w.dx * .05, PW.y = w.y - w.dy * .05, PW.z = z + .05, PW.yaw = 0, PW.s = r * .22, PW.sx = r * .22, PW.sz = r * .22, PW.a = k2, PW.pitch = 0, putW('gSpark')); }
   for (let i6 = 0, i6n = G.fx.length; i6 < i6n; i6++) { const q = G.fx[i6]; if (!(q.life > 0)) continue; const u = 1 - q.life / q.max;
     if (q.kind === 'bile') { for (let i = 0; i < (reduce ? 3 : 6); i++) { const a = q.a + (i / 5 - .5) * G0.bile.degrees * Math.PI / 180, d = q.r * (.2 + .8 * clamp(u * 1.6 - (i % 3) * .1)), r = .1 * SC; (PW.x = q.x + Math.cos(a) * d, PW.y = q.y + Math.sin(a) * d, PW.z = 1.1 * (1 - u) + .1, PW.yaw = a, PW.s = r, PW.sx = r, PW.sz = r, PW.a = 1 - u, PW.pitch = 0, putW('gBile')); } }
+    else if (q.kind === 'blast') { for (let i = 0; i < (reduce ? 5 : 10); i++) { const a = i * TAU / 10 + q.w, d = q.r * (.15 + .9 * u), h = Math.sin(clamp(u * 1.3) * Math.PI) * (.6 + (i % 3) * .3) + .1, r = (.6 + .3 * (i % 2)) * SC; (PW.x = q.x + Math.cos(a) * d, PW.y = q.y + Math.sin(a) * d, PW.z = h, PW.yaw = a + u * 6, PW.s = r, PW.sx = r, PW.sz = r, PW.a = 1 - u * .5, PW.pitch = u * 5, putW(i % 2 ? 'gFist' : 'gFistU')); } } // lumps of him flung out
     else if (q.kind === 'flick') { const h = Math.sin(u * Math.PI) * .9 + 1.3 * (1 - u); (PW.x = q.x + q.a * u * 1.2, PW.y = q.y, PW.z = h, PW.yaw = u * 9, PW.s = .05, PW.sx = .14, PW.sz = .05, PW.a = 1 - u, PW.pitch = 0, putW('gSpark')); } }
 }

@@ -89,7 +89,9 @@ export const CORPSE_GOLEM = f({
   death: f({ heaps: 3, ring: .8 }),
   pools: f({ gathers: 10, streams: 4, flashes: 8, wisps: 6, bile: 4, lure: 4 }),
   view: f({ height: 1.8 /* × her height */, upper: .85 /* the upper arms' length and girth over the lower (Tim: a little finer, still brutal) */, flash: f({ form: .9, blast: .8, fall: .7, slam: .4, punch: .18, swing: .22, grab: .35, flick: .7, wraith: .6, bile: .5, hop: .5 }) }),
-  look: f({ flesh: '#8c5a52', fleshDark: '#5a3330', fleshLit: '#b07a6c', stitch: '#2a1712', bone: '#e9dfc6', boneShade: '#b9a989', ash: '#4a443b', ember: '#ffb34a', emberHot: '#fff1b8',
+  // one material language for both views: mismatched skins (rose-grey, sallow, bruised), raw meat in the seams, wet highlights, dark crevices
+  look: f({ skinA: '#7e5a50', skinB: '#76694c', skinC: '#5a3e4c', skinLit: '#a8806e', meat: '#7a2622', meatDark: '#4e1416', organ: '#7a2a44', gut: '#c47a7a', wet: '#fff0e8', crevice: '#1c0d0c', staple: '#a8a49a',
+    flesh: '#8c5a52', fleshDark: '#5a3330', fleshLit: '#b07a6c', stitch: '#2a1712', bone: '#e9dfc6', boneShade: '#b9a989', ash: '#4a443b', ember: '#ffb34a', emberHot: '#fff1b8',
     smoke: '#3c3a3f', smokeLit: '#6a666c', wraith: '#2a2830', wraithEdge: '#ff8a2a', wraithWhite: '#fff4e6', steel: '#2d2b33', steelEdge: '#ff9a3c', bile: '#9fbf3a', bileDark: '#5c7a1c', tether: '#ffb34a' }),
   messages: f({ formed: 'The dead stand up: a Flesh Golem rises from the heaps.', fell: 'The Flesh Golem falls apart into heaps.', faded: 'The Flesh Golem crumbles, starved.', blast: 'The Flesh Golem bursts!', town: 'The Flesh Golem will not enter the town: it falls to ash.', wraith: 'Smoke takes the golem: Wraith form!', full: 'No room for another summon.' }),
 });
