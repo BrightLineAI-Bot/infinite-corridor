@@ -1346,13 +1346,14 @@ export const atlasLegendEntries = () => MAP_KEY_GROUPS.flatMap((g) => MAP_KEY.fi
 // growing truncated-square mosaic, coloured by the land it holds; a gem sits where explored pages meet. Tap one to open it.
 // Nothing here is saved: the pages are read from save.explored, save.atlas and save.checkpoints, and the view is runtime only.
 export const ATLAS_PAGES = Object.freeze({
-  size: 15, // sections a side: 225 sections a page
+  size: 51, // sections a side: 2,601 sections a page (Tim, 2026-12-31: 15 × 15 was too small to ever see the mosaic; odd, so the Refuge is the exact centre)
   word: "Folio",
   // Overview cell sizes in CSS px. It opens fitted to the whole journey, no smaller than `open` (about the widest world view's
   // reach: 14 px a page is about one px a section) and no larger than `fitMax`; − zooms the mosaic down to the whole journey
   // (never under `min`), + up to `max` (the folio numbers from `labels`, names from `names`) and from there into the page.
   cell: Object.freeze({ min: 4, open: 14, fitMax: 64, max: 112, labels: 30, names: 64, icons: 18, tapPx: 16 }),
   grid: Object.freeze({ minPx: 36, line: "rgba(201,185,138,.32)", here: "rgba(240,213,138,.85)", dash: Object.freeze([4, 4]) }),
+  openView: 21, // sections across a page view opens on (the old 15-section page and a margin)
   detailSnap: .8, // a page opens in the detail view (sections, sites, names) when it nearly fits it (a sixth cropped at most)
   cache: Object.freeze({ side: 4096, area: 12e6 }), // device px: the cached overview never grows past these
   colors: Object.freeze({ empty: "#1a2a31", edge: "#c9b98a", fringe: "rgba(201,185,138,.28)", gem: "#e3c777", arc: "#f0d58a", text: "#f4ead2", shade: "rgba(9,16,24,.85)", wayglass: "#5fe7ee", home: "#f0c070", quest: "#ffd34d", here: "#fff4a8" }),
@@ -1364,22 +1365,25 @@ export const ATLAS_PAGES = Object.freeze({
     tail: Object.freeze(["Margin", "Leaf", "Verso", "Recto", "Quire", "Gloss", "Rubric", "Colophon", "Fold", "Gutter", "Catchword", "Palimpsest", "Signature", "Headpiece", "Blot", "Hand"]),
   }),
 });
-// Page scales (Tim, 2026-12-31: on a long journey "I'll never be able to see the mosaic"): the 15-section page is tier 0, and
-// each larger tier is exactly `factor` × `factor` of the one below, centred on the Refuge the same way (a page of S = 15·3^t
-// sections holds −(S−1)/2 … (S−1)/2 at index 0), so a tier's page holds whole pages of every smaller tier. The overview picks
-// the smallest tier at which the explored world fits with cells of at least `minCell` CSS px and at most `maxPages` pages
-// (atlasAutoTier); − past the whole journey steps up a tier, + past the largest cells steps down one, keeping the scale.
+// Page scales, three layers (Tim, 2026-12-31): pages of 51 × 51 sections, then 153 and 459, each layer exactly `factor` ×
+// `factor` pages of the one below. Odd sizes, so a page of S sections at index k holds S·k − (S−1)/2 … S·k + (S−1)/2 and the
+// Ember Refuge (section 0) is the exact centre of page 0 at every layer; the layers nest exactly (the 153-page k is the
+// 51-pages 3k − 1 … 3k + 1). Each layer has its own look (`looks`): the 51-section pages the tattoo, the 153 the colour
+// mosaic, the 459 the organic pattern. Landmarks belong to the first layer only: the larger ones are the same pages seen from
+// farther off. The overview picks the smallest layer at which the explored world fits with cells of at least `minCell` CSS px
+// and at most `maxPages` pages (atlasAutoTier); − past the whole journey steps up a layer, + past the largest cells (or a tap
+// on a larger layer's page) steps down one.
 export const ATLAS_TIERS = Object.freeze({
-  factor: 3, max: 3, minCell: 16, maxPages: 220,
-  words: Object.freeze(["Folio", "Quire", "Volume", "Codex"]),
-  first: Object.freeze(["the First Leaf", "the First Quire", "the First Volume", "the First Codex"]),
-  features: Object.freeze([null /* tier 0: PAGE_LANDMARKS.featureEvery, featureSpacing */, Object.freeze({ every: 6, spacing: 2 }), Object.freeze({ every: 5, spacing: 1 }), Object.freeze({ every: 4, spacing: 1 })]),
+  factor: 3, max: 2, minCell: 16, maxPages: 220,
+  words: Object.freeze(["Folio", "Quire", "Volume"]),
+  first: Object.freeze(["the First Leaf", "the First Quire", "the First Volume"]),
+  looks: Object.freeze(["tattoo", "mosaic", "organic"]),
 });
 export const tierOf = (tier) => Math.max(0, Math.min(ATLAS_TIERS.max, Math.floor(Number(tier) || 0)));
 export const tierSize = (tier = 0) => ATLAS_PAGES.size * ATLAS_TIERS.factor ** tierOf(tier);   // sections a side
-export const tierSpan = (tier = 0) => ATLAS_TIERS.factor ** tierOf(tier);                       // base pages a side
-const PAGE_HALF = ATLAS_PAGES.size >> 1;
-export const pageCoord = (s, tier = 0) => { const S = tierSize(tier); return Math.floor((Math.floor(Number(s) || 0) + (S - 1) / 2) / S); }; // page 0 holds −7…7 (tier 0)
+export const tierSpan = (tier = 0) => ATLAS_TIERS.factor ** tierOf(tier);                       // first-layer pages a side
+export const tierLook = (tier = 0) => ATLAS_TIERS.looks[tierOf(tier)];
+export const pageCoord = (s, tier = 0) => { const S = tierSize(tier); return Math.floor((Math.floor(Number(s) || 0) + (S - 1) / 2) / S); }; // page 0 holds −25…25
 export function pageOf(rx, ry, tier = 0) { return { px: pageCoord(rx, tier), py: pageCoord(ry, tier) }; }
 export const pageKey = (px, py) => `${px},${py}`;
 export function pageBounds(px, py, tier = 0) { const S = tierSize(tier), H = (S - 1) / 2, x = px * S - H, y = py * S - H; return { minX: x, minY: y, maxX: x + S - 1, maxY: y + S - 1 }; }
@@ -1418,9 +1422,10 @@ export const pageTitle = (px, py, tier = 0) => `${tierOf(tier) ? ATLAS_TIERS.wor
 export const pageLabel = (px, py, tier = 0) => { const c = pageCompass(px, py, tier); return c.length > PAGE_MARKS.tight ? c.replace(" ", "") : c; };
 // The zoom that shows one page whole in a w × h view, with half a section of margin each side.
 export function pageZoom(w, h, tier = 0) { return clampZoom(Math.min(w, h) / (tierSize(tier) + 1) / ATLAS_ZOOM.base); }
-// The zoom a page opens at: pageZoom, or the detail view's threshold when the page nearly fits it (a phone's map is about 320 px
-// tall, a page then 351 px: about half a section cropped top and bottom, for every section's sites and names).
-export function pageOpenZoom(w, h, tier = 0) { const z = pageZoom(w, h, tier); return z < ATLAS_ZOOM.detail && z >= ATLAS_ZOOM.detail * ATLAS_PAGES.detailSnap ? ATLAS_ZOOM.detail : z; }
+// The zoom a page opens at: no smaller than shows `ATLAS_PAGES.openView` sections across the map's smaller side (a 51-section
+// page whole on a phone is under 7 px a section: too small to read, so it opens on the part that matters, its waypoint, its
+// landmark or its centre, with its edges drawn round it), or the detail view's threshold when it nearly reaches it.
+export function pageOpenZoom(w, h, tier = 0) { const z = Math.max(pageZoom(w, h, tier), clampZoom(Math.min(w, h) / (ATLAS_PAGES.openView + 1) / ATLAS_ZOOM.base)); return z < ATLAS_ZOOM.detail && z >= ATLAS_ZOOM.detail * ATLAS_PAGES.detailSnap ? ATLAS_ZOOM.detail : z; }
 
 const hexRgb = (c) => { const h = String(c || "").replace("#", ""), f = h.length === 3 ? h.replace(/./g, "$&$&") : h.slice(0, 6), n = parseInt(f, 16); return Number.isFinite(n) && f.length === 6 ? n : -1; };
 const blankPage = (px, py, fringe = false) => ({ px, py, key: pageKey(px, py), folio: folioNumber(px, py), n: 0, explored: 0, wayglasses: 0, unlit: 0, home: false, refuge: false, quests: 0, targets: null, landmark: null, landmarkName: null, landmarkSection: null, landmarkWayglass: null, important: null, features: null, regionAt: null, region: null, regionN: 0, regions: null, sampled: 0, fringe, far: false, color: null, r: 0, g: 0, b: 0, tinted: 0 });
@@ -1441,7 +1446,7 @@ const blankPage = (px, py, fringe = false) => ({ px, py, key: pageKey(px, py), f
 // journey has met, so they stay few. A tapped landmark opens on its section and picks the nearest lit Wayglass within
 // `wayglassReach` sections of it for Travel.
 export const PAGE_LANDMARKS = Object.freeze({
-  important: Object.freeze(["refuge", "hometown", "watcher", "beast", "arena"]), regionSample: 24, wayglassReach: 8, featureEvery: 8, featureSpacing: 2,
+  important: Object.freeze(["refuge", "hometown", "watcher", "beast", "arena"]), regionSample: 24, wayglassReach: 8, featureEvery: 4, featureSpacing: 1,
   features: Object.freeze({ pentagon: 6, deep: 5, skyStair: 4, gate: 4, listener: 4, district: 3, bayou: 2, dive: 2, shrine: 1.5, crossing: 1 }),
   sites: Object.freeze({ arenaEntrance: "arena", watcherTomb: "watcher", deepShaft: "deep", dungeon: "crossing", shrine: "shrine", skyStair: "skyStair", architecturalDistrict: "district", diveSite: "dive" }),
   regionFeatures: Object.freeze({ swamp: "bayou" }),
@@ -1474,7 +1479,7 @@ export function pageLandmarks(save, { home = "0,0", farName = null } = {}) {
   return out;
 }
 // Every page the journey has explored, built once from the save (O(explored sections + Wayglasses)):
-//   pages   Map key → { px, py, folio, n (sections explored), explored (n / 225), wayglasses (lit), unlit (seen, not lit), home,
+//   pages   Map key → { px, py, folio, n (sections explored), explored (n / 2,601), wayglasses (lit), unlit (seen, not lit), home,
 //           refuge, quests, color (the mean colour of its sections' Atlas colours) }
 //   fringe  the unexplored pages touching an explored one (drawn faintly), with any quest that lies in them
 //   bounds  the explored pages' extent, in page coordinates
@@ -1492,12 +1497,16 @@ export function atlasPageModel(save, { home = "0,0", quests = [], key = "", land
     if (!save.explored[k]) continue; const c = k.indexOf(","), rx = Number(k.slice(0, c)), ry = Number(k.slice(c + 1));
     if (c < 0 || !Number.isInteger(rx) || !Number.isInteger(ry)) continue;
     const p = at(rx, ry), rec = atlas[k]; p.n++; sections++;
-    if (regionOf && p.sampled < PAGE_LANDMARKS.regionSample) { p.sampled++; let id = null; try { id = regionOf(rx, ry, rec); } catch { id = null; }
-      if (id) { p.regions ||= {}; p.regions[id] = (p.regions[id] || 0) + 1; const h = unitHash(`page-region|${rx},${ry}`), r = (p.regionAt ||= {})[id]; if (!r || h < r.h) p.regionAt[id] = { h, rx, ry }; } } // the region's section: the lowest hash, whatever order the save lists them in
+    if (regionOf) { const h = unitHash(`page-region|${rx},${ry}`), q = (p.samples ||= []);   // the `regionSample` sections of lowest hash: an even sample, whatever order the save lists them in
+      if (q.length < PAGE_LANDMARKS.regionSample) q.push({ h, rx, ry, rec }); else { let m = 0; for (let i = 1; i < q.length; i++) if (q[i].h > q[m].h) m = i; if (h < q[m].h) q[m] = { h, rx, ry, rec }; } }
     const rgb = hexRgb(rec?.color); if (rgb >= 0) { p.r += rgb >> 16; p.g += (rgb >> 8) & 255; p.b += rgb & 255; p.tinted++; }
     if (Array.isArray(rec?.sites)) for (const s of rec.sites) if (s?.kind === "checkpoint" && !lit[k]) { p.unlit++; break; }
     if (rx === 0 && ry === 0) p.refuge = true;
   }
+  if (regionOf) for (const p of pages.values()) if (p.samples) {
+    for (const { h, rx, ry, rec } of p.samples) { let id = null; try { id = regionOf(rx, ry, rec); } catch { id = null; } p.sampled++;
+      if (id) { p.regions ||= {}; p.regions[id] = (p.regions[id] || 0) + 1; const r = (p.regionAt ||= {})[id]; if (!r || h < r.h) p.regionAt[id] = { h, rx, ry }; } } // the region's section: the lowest hash
+    p.samples = null; }
   for (const c of Object.values(lit)) if (Number.isInteger(c?.rx) && Number.isInteger(c?.ry)) { const p = pages.get(pageKey(pc(c.rx), pc(c.ry))); if (p) p.wayglasses++; }
   { const [hx, hy] = String(home || "").split(",").map(Number); if (Number.isInteger(hx) && Number.isInteger(hy)) { const p = pages.get(pageKey(pc(hx), pc(hy))); if (p) p.home = true; } }
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -1520,7 +1529,7 @@ export function atlasPageModel(save, { home = "0,0", quests = [], key = "", land
   // The landmarks: an important place by rank; else a feature, its kind by a weighted hash of the page and its section the
   // lowest hash of that kind's sections on the page (so neither depends on the order the save lists them in).
   const F = PAGE_LANDMARKS.features;
-  for (const l of [...(landmarks || []), ...homes]) {
+  for (const l of T ? [] : [...(landmarks || []), ...homes]) {   // landmarks are the first layer's alone: the larger ones are the same pages from farther off
     if (!Number.isInteger(l?.rx) || !Number.isInteger(l?.ry)) continue; const p = pages.get(pageKey(pc(l.rx), pc(l.ry))); if (!p) continue;
     const r = landmarkRank(l.kind), h = unitHash(`page-mark|${l.kind}|${l.rx},${l.ry}`);
     if (r < 99) { if (!p.important || r < p.important.r || (r === p.important.r && h < p.important.h)) p.important = { r, h, kind: l.kind, name: l.name, rx: l.rx, ry: l.ry }; }
@@ -1528,7 +1537,7 @@ export function atlasPageModel(save, { home = "0,0", quests = [], key = "", land
   }
   const litByPage = new Map(); for (const c of Object.values(lit)) if (Number.isInteger(c?.rx) && Number.isInteger(c?.ry)) { const k = pageKey(pc(c.rx), pc(c.ry)); let a = litByPage.get(k); if (!a) litByPage.set(k, (a = [])); a.push(c); }
   // The sparse features: candidates in hash order, each kept if no landmark lies within the spacing, up to the count.
-  const L = PAGE_LANDMARKS, TF = T ? ATLAS_TIERS.features[T] : { every: L.featureEvery, spacing: L.featureSpacing }, held = new Set(), picks = new Map(), near = (px, py) => { for (let j = -TF.spacing; j <= TF.spacing; j++) for (let i = -TF.spacing; i <= TF.spacing; i++) if (held.has(pageKey(px + i, py + j))) return true; return false; };
+  const L = PAGE_LANDMARKS, TF = { every: L.featureEvery, spacing: L.featureSpacing }, held = new Set(), picks = new Map(), near = (px, py) => { for (let j = -TF.spacing; j <= TF.spacing; j++) for (let i = -TF.spacing; i <= TF.spacing; i++) if (held.has(pageKey(px + i, py + j))) return true; return false; };
   for (const p of pages.values()) if (p.important) { held.add(p.key); picks.set(p.key, p.important); }
   const want = Math.round(pages.size / TF.every), cands = [];
   for (const p of pages.values()) if (!p.important && p.features) cands.push({ p, h: unitHash(`page-sparse|${p.px},${p.py}`) });
@@ -1666,10 +1675,10 @@ export function drawPageLabel(ctx, px, py, cx, cy, cell, r = cell / 2, color = A
 // explored pages. `clip` (page coordinates, optional) skips the pages outside it. Its cost is a fixed number of path calls per
 // page drawn: the Atlas runs it when the cached image is rebuilt (pageOverviewImage) or, with large cells, for the few pages in
 // view (overviewClip); never each frame.
-export function renderPageOverview(ctx, model, { cell, ox, oy, width = 0, height = 0, mural = null, seed = "", clip = null, cells = null, tattoo = false, quality = "balanced", here = null, marks = true } = {}) {
+export function renderPageOverview(ctx, model, { cell, ox, oy, width = 0, height = 0, mural = null, seed = "", clip = null, cells = null, tattoo = false, organic = false, quality = "balanced", here = null, marks = true } = {}) {
   const C = ATLAS_PAGES.colors, X = (px) => ox + px * cell, Y = (py) => oy + py * cell, out = (p) => clip && (p.px < clip.minX || p.px > clip.maxX || p.py < clip.minY || p.py > clip.maxY);
   let muralOn = false;
-  if (typeof mural === "function") { try { ctx.save(); mural(ctx, 0, 0, width, height, cells || pageCells(model), muralOpts(cell, ox, oy, width, height, { layer: "static", tattoo, quality, here, seed })); muralOn = true; } catch (error) { console.warn?.("Atlas mural failed", error); } finally { ctx.restore(); } }
+  if (typeof mural === "function") { try { ctx.save(); mural(ctx, 0, 0, width, height, cells || pageCells(model), muralOpts(cell, ox, oy, width, height, { layer: "static", tattoo, organic, quality, here, seed })); muralOn = true; } catch (error) { console.warn?.("Atlas mural failed", error); } finally { ctx.restore(); } }
   if (muralOn) { if (!tattoo && marks) for (const p of model.list) if (!out(p)) drawPageCell(ctx, p, X(p.px), Y(p.py), cell, true); return true; } // the tattoo is the mural alone
   for (const p of model.fringe) if (!out(p)) drawPageCell(ctx, p, X(p.px), Y(p.py), cell, false);
   const gem = cell * (1 - OCT_K) / 2 * .72; ctx.fillStyle = C.gem;
@@ -1686,8 +1695,8 @@ export function renderPageOverview(ctx, model, { cell, ox, oy, width = 0, height
 // The mural's options (atlas-mural.ts drawAtlasMural) for a rect 0, 0, w, h in which page (px, py) is centred at
 // (ox + px × cell, oy + py × cell): `cx`, `cy` are the page coordinates at the rect's centre. `still`: the Atlas draws on events,
 // not every frame, so the motion layer is its still pose.
-export function muralOpts(cell, ox, oy, w, h, { layer = "all", tattoo = false, quality = "balanced", here = null, seed = "", background = true } = {}) {
-  return { cell, cx: (w / 2 - ox) / cell, cy: (h / 2 - oy) / cell, layer, tattoo: !!tattoo, ink: false, quality, still: true, here, seed, background };
+export function muralOpts(cell, ox, oy, w, h, { layer = "all", tattoo = false, organic = false, quality = "balanced", here = null, seed = "", background = true } = {}) {
+  return { cell, cx: (w / 2 - ox) / cell, cy: (h / 2 - oy) / cell, layer, tattoo: !!tattoo && !organic, ink: false, quality, still: true, here, seed, background, ...(organic ? { organic: true } : {}) };
 }
 // The pages a w × h view of the overview shows (with one page of margin), for drawing large cells directly.
 export function overviewClip(ov, w, h, panX = 0, panY = 0) {
@@ -1699,14 +1708,14 @@ const GEM_CORNERS = Object.freeze([[-1, -1], [0, -1], [-1, 0], [0, 0]]), GEM_QUA
 // change. `make(w, h)` returns a canvas. The image covers the explored pages and their fringe at the device's pixel ratio; when
 // that would pass `ATLAS_PAGES.cache` (large cells over a large journey) it returns null and the Atlas draws the pages in view
 // directly instead (overviewClip: only a few are, at that size). Returns the cache (the same object while nothing changed).
-export function pageOverviewImage(cache, model, cell, dpr, make, { mural = null, seed = "", cells = null, tattoo = false, quality = "balanced", marks = true } = {}) {
+export function pageOverviewImage(cache, model, cell, dpr, make, { mural = null, seed = "", cells = null, tattoo = false, organic = false, quality = "balanced", marks = true } = {}) {
   if (!model?.bounds) return null;
-  const key = `${model.key}|${cell}|${dpr}|${mural ? 1 : 0}|${seed}|${tattoo ? 1 : 0}|${quality}|${marks ? 1 : 0}`; if (cache?.key === key) return cache;
+  const key = `${model.key}|${cell}|${dpr}|${mural ? 1 : 0}|${seed}|${tattoo ? 1 : 0}${organic ? "o" : ""}|${quality}|${marks ? 1 : 0}`; if (cache?.key === key) return cache;
   const b = model.bounds, minX = b.minX - 1.5, minY = b.minY - 1.5, W = (b.maxX - b.minX + 3) * cell, H = (b.maxY - b.minY + 3) * cell;
   const L = ATLAS_PAGES.cache, scale = dpr; if (W * scale > L.side || H * scale > L.side || W * H * scale * scale > L.area) return null;
   const canvas = make(Math.max(1, Math.ceil(W * scale)), Math.max(1, Math.ceil(H * scale))), ctx = canvas.getContext("2d");
   ctx.setTransform?.(scale, 0, 0, scale, 0, 0);
-  renderPageOverview(ctx, model, { cell, ox: -minX * cell, oy: -minY * cell, width: W, height: H, mural, seed, cells, tattoo, quality, marks });
+  renderPageOverview(ctx, model, { cell, ox: -minX * cell, oy: -minY * cell, width: W, height: H, mural, seed, cells, tattoo, organic, quality, marks });
   return { key, canvas, cell, scale, minX, minY, width: W, height: H, builds: (cache?.builds || 0) + 1 };
 }
 

@@ -644,6 +644,7 @@ const band = (e) => e >= 1 ? 3 : e >= .67 ? 2 : e >= .34 ? 1 : 0;
 export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
   if (!ctx || !(w > 0) || !(h > 0)) return 0;
   opts = opts || {};
+  if (opts.organic) return drawAtlasOrganic(ctx, x, y, w, h, cells, opts);   // the third layer's own look
   const s = Number(opts.cell) > 0 ? Number(opts.cell) : 32, ccx = Number(opts.cx) || 0, ccy = Number(opts.cy) || 0;
   const tattoo = !!opts.tattoo, ink = tattoo || !!opts.ink, still = !!opts.still, q = opts.quality === "low" ? 0 : opts.quality === "full" ? 2 : 1;
   const layer = opts.layer === "static" || opts.layer === "motion" ? opts.layer : "all";
@@ -926,4 +927,164 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     ctx.strokeStyle = P.glass; ctx.lineWidth = clampW(s * MURAL.lw.motif) * 2.2; ctx.globalAlpha = .1 + .14 * glow; ctx.beginPath(); A(0, 0, 1.15, -Math.PI / 2 + .3, -Math.PI / 2 - .3 + TAU); ctx.stroke();
     ctx.globalAlpha = 1;
   }
+}
+
+
+// ================================================================ the organic layer
+// The Atlas's third layer (pages of 459 sections, atlas-view.ts ATLAS_TIERS.looks): no cells, no emblems, a living pattern grown
+// from the explored pages alone, built once per page set (cached like the froth) and drawn as a few batched strokes. Three
+// candidates (MURAL.organic.style, or opts.organicStyle):
+//  "venation"  a leaf's veins: space colonisation from the Ember Refuge (and from the page of each island nearest it) toward
+//              points scattered through every read page; each vein as thick as the tissue it feeds (√ of what lies beyond it)
+//  "turing"    a skin of Turing spots and stripes: a Gray-Scott reaction-diffusion on a grid laid over the read pages, its feed and
+//              kill tuned page by page from a hash of the page's region, drawn as the contours of the pattern
+//  "tissue"    cells like a dragonfly's wing: sites scattered through the read pages, each the Voronoi cell of its site,
+//              inset so the walls between read as channels, a few with a lit nucleus
+// Everything is deterministic (hashes of the page coordinates), bounded (`maxPoints`, `maxNodes`, `maxGrid`, `steps`, `agents`)
+// and never per frame: the overview draws it into its cached image.
+const ORGANIC = {
+  styles: ["venation", "turing", "tissue"], style: "venation",
+  venation: { perPage: 22, maxPoints: 5000, step: .085, influence: .7, kill: .07, maxNodes: 14000, iterations: 700, width: [.004, .03], power: .42 },
+  turing: { grid: 22, maxGrid: 36000, steps: 1800, du: 1, dv: .5, modes: [[.029, .057], [.03, .0565], [.0285, .0575]], seed: .006, level: [.18, .3] },
+  tissue: { perPage: 4, ghosts: 3, maxSites: 4000, reach: .9, neighbours: 16, inset: .78, nucleus: .25 },
+  palette: { vein: "#d9c48f", glow: "#7fc6c4", deep: "#a8768c", refuge: "#e6b45a" },
+};
+let ORGANIC_CACHE = { ref: null, sig: "", out: null };
+function organicDomain(list) {
+  const on = new Map(); let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const c of list) { if (!c || !(Number(c.explored) > 0)) continue; const px = sane(c.px), py = sane(c.py); if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+    on.set(px + "," + py, c); if (px < minX) minX = px; if (py < minY) minY = py; if (px > maxX) maxX = px; if (py > maxY) maxY = py; }
+  return { on, minX, minY, maxX, maxY, n: on.size };
+}
+// marching squares over a grid `f` (gw × gh, cell size `cs` in page units, origin u0, v0) at `level`: segments [u1, v1, u2, v2...]
+function contourSegments(f, gw, gh, u0, v0, cs, level, out) {
+  for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) {
+    const a = f[j * gw + i], b = f[j * gw + i + 1], c = f[(j + 1) * gw + i + 1], d = f[(j + 1) * gw + i];
+    const k = (a > level ? 8 : 0) | (b > level ? 4 : 0) | (c > level ? 2 : 0) | (d > level ? 1 : 0); if (k === 0 || k === 15) continue;
+    const x = u0 + i * cs, y = v0 + j * cs, t = (p, q) => (level - p) / ((q - p) || 1e-9);
+    const T = [x + cs * t(a, b), y], R = [x + cs, y + cs * t(b, c)], B = [x + cs * t(d, c), y + cs], L = [x, y + cs * t(a, d)];
+    const seg = (p, q) => out.push(p[0], p[1], q[0], q[1]);
+    switch (k) { case 1: case 14: seg(L, B); break; case 2: case 13: seg(B, R); break; case 3: case 12: seg(L, R); break; case 4: case 11: seg(T, R); break;
+      case 5: seg(L, T); seg(B, R); break; case 6: case 9: seg(T, B); break; case 7: case 8: seg(L, T); break; case 10: seg(T, R); seg(L, B); break; }
+  }
+  return out;
+}
+function organicGrid(D, G, maxGrid) {
+  let g = G; const span = () => D.n * g * g; while (g > 4 && span() > maxGrid) g--;   // the budget counts the read ground's cells
+  const u0 = D.minX - 1, v0 = D.minY - 1, gw = (D.maxX - D.minX + 2) * g + 1, gh = (D.maxY - D.minY + 2) * g + 1, cs = 1 / g;
+  const on = (u, v) => D.on.has(Math.round(u) + "," + Math.round(v)) ? 1 : 0, mask = new Uint8Array(gw * gh);   // the read ground, its corners rounded (5 of 9 samples)
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const u = u0 + i * cs, v = v0 + j * cs; let k = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) k += on(u + a * .3, v + b * .3); if (k >= 5) mask[j * gw + i] = 1; }
+  return { g, u0, v0, gw, gh, cs, mask };
+}
+function organicVenation(D) {
+  const O = ORGANIC.venation, pts = [];
+  for (const [k, c] of D.on) { const [px, py] = k.split(",").map(Number); for (let i = 0; i < O.perPage && pts.length / 2 < O.maxPoints; i++) { const h = mix(px * 977 + i, py, 701); pts.push(px - .5 + unit(h), py - .5 + unit(h >>> 11 ^ mix(i, px, 703))); } }
+  // roots: the Refuge, and for each island (4-connected pages) the page nearest it
+  const seen = new Set(), roots = [];
+  for (const [k] of D.on) { if (seen.has(k)) continue; const stack = [k], isl = []; seen.add(k); while (stack.length) { const q = stack.pop(); isl.push(q); const [a, b] = q.split(",").map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (a + dx) + "," + (b + dy); if (D.on.has(n) && !seen.has(n)) { seen.add(n); stack.push(n); } } }
+    let best = null, bd = Infinity; for (const q of isl) { const [a, b] = q.split(",").map(Number), d = Math.hypot(a, b) + (a * 1e-6 + b * 1e-9); if (d < bd) { bd = d; best = [a, b]; } } roots.push(best); }
+  const NX = [], NY = [], PAR = [], alive = new Uint8Array(pts.length / 2).fill(1); let left = pts.length / 2;
+  for (const [a, b] of roots) { NX.push(a); NY.push(b); PAR.push(-1); }
+  const cellOf = (u, v) => Math.floor(u / O.influence) + "," + Math.floor(v / O.influence), grid = new Map(), addNode = (i) => { const k = cellOf(NX[i], NY[i]); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(i); };
+  for (let i = 0; i < NX.length; i++) addNode(i);
+  for (let it = 0; it < O.iterations && left > 0 && NX.length < O.maxNodes; it++) {
+    const sx = new Map(), sy = new Map(), cnt = new Map(); let grew = false;
+    for (let a = 0; a < alive.length; a++) { if (!alive[a]) continue; const u = pts[a * 2], v = pts[a * 2 + 1], gx = Math.floor(u / O.influence), gy = Math.floor(v / O.influence); let best = -1, bd = O.influence;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) for (const n of grid.get((gx + di) + "," + (gy + dj)) || []) { const d = Math.hypot(NX[n] - u, NY[n] - v); if (d < bd) { bd = d; best = n; } }
+      if (best < 0) continue; if (bd < O.kill) { alive[a] = 0; left--; continue; }
+      sx.set(best, (sx.get(best) || 0) + (u - NX[best]) / bd); sy.set(best, (sy.get(best) || 0) + (v - NY[best]) / bd); cnt.set(best, (cnt.get(best) || 0) + 1); }
+    for (const [n, c] of cnt) { let dx = sx.get(n), dy = sy.get(n); const l = Math.hypot(dx, dy); if (l < 1e-9) continue; dx /= l; dy /= l; const ux = NX[n] + dx * O.step, uy = NY[n] + dy * O.step, gx = Math.floor(ux / O.influence), gy = Math.floor(uy / O.influence); let dup = false;
+      for (let dj = -1; dj <= 1 && !dup; dj++) for (let di = -1; di <= 1 && !dup; di++) for (const m2 of grid.get((gx + di) + "," + (gy + dj)) || []) if (Math.hypot(NX[m2] - ux, NY[m2] - uy) < O.step * .5) { dup = true; break; }
+      if (dup) continue; const i = NX.length; NX.push(ux); NY.push(uy); PAR.push(n); addNode(i); grew = true; if (NX.length >= O.maxNodes) break; }
+    if (!grew) break;
+  }
+  const load = new Float64Array(NX.length).fill(1); for (let i = NX.length - 1; i >= 0; i--) if (PAR[i] >= 0) load[PAR[i]] += load[i];
+  return { kind: "venation", NX, NY, PAR, load, roots };
+}
+function organicTuring(D) {
+  const O = ORGANIC.turing, G = organicGrid(D, O.grid, O.maxGrid), { gw, gh, mask } = G, n = gw * gh;
+  let U = new Float32Array(n).fill(1), V = new Float32Array(n), U2 = new Float32Array(n), V2 = new Float32Array(n);
+  const F = new Float32Array(n), K = new Float32Array(n);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const q = j * gw + i; if (!mask[q]) continue; const u = G.u0 + i * G.cs, v = G.v0 + j * G.cs, px = Math.round(u), py = Math.round(v), h = mix(px, py, 711), t = unit(h), t2 = unit(mix(py, px, 713));
+    const md = O.modes[Math.floor(t * O.modes.length) % O.modes.length]; F[q] = md[0] + (t2 - .5) * .002; K[q] = md[1]; /* each page its own mode: spots, worms, coral */ } /* the seeds: small blobs, by a hash of the grid cell */
+  for (let j = 2; j < gh - 2; j++) for (let i = 2; i < gw - 2; i++) if (mask[j * gw + i] && unit(mix(i, j, 717)) < O.seed) for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const q = (j + b) * gw + i + a; V[q] = .5; U[q] = .5; }
+  const cellsOn = []; for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) if (mask[j * gw + i]) cellsOn.push(j * gw + i);
+  for (let s = 0; s < O.steps; s++) {
+    for (const q of cellsOn) {
+      const u = U[q], v = V[q], a = mask[q - 1] ? q - 1 : q, b = mask[q + 1] ? q + 1 : q, c = mask[q - gw] ? q - gw : q, e = mask[q + gw] ? q + gw : q;   /* no flux across the edge of the read ground */
+      const d1 = mask[q - gw - 1] ? q - gw - 1 : q, d2 = mask[q - gw + 1] ? q - gw + 1 : q, d3 = mask[q + gw - 1] ? q + gw - 1 : q, d4 = mask[q + gw + 1] ? q + gw + 1 : q;   /* the nine-point Laplacian: no grain */
+      const lu = (U[a] + U[b] + U[c] + U[e]) * .2 + (U[d1] + U[d2] + U[d3] + U[d4]) * .05 - u, lv = (V[a] + V[b] + V[c] + V[e]) * .2 + (V[d1] + V[d2] + V[d3] + V[d4]) * .05 - v, r = u * v * v;
+      U2[q] = u + O.du * lu - r + F[q] * (1 - u); V2[q] = v + O.dv * lv + r - (F[q] + K[q]) * v; }
+    let t = U; U = U2; U2 = t; t = V; V = V2; V2 = t;
+  }
+  const segs = []; for (const lv of O.level) segs.push(contourSegments(V, gw, gh, G.u0, G.v0, G.cs, lv, []));
+  return { kind: "turing", segs };
+}
+function organicTissue(D) {
+  // cells like a dragonfly's wing: sites scattered through the read pages (denser near the Refuge's threads: a page's sites
+  // shrink with its distance), each cell the Voronoi region of its site, clipped by the bisectors with its nearest neighbours
+  const O = ORGANIC.tissue, SX = [], SY = [];
+  for (const [k] of D.on) { const [px, py] = k.split(",").map(Number); for (let i = 0; i < O.perPage && SX.length < O.maxSites; i++) { const h = mix(px * 613 + i, py, 731); SX.push(px - .5 + unit(h)); SY.push(py - .5 + unit(mix(h, i, 733))); } }
+  const real = SX.length;   // ghosts in the unread pages round them close the edge cells, and are not drawn
+  for (const [k] of D.on) { const [px, py] = k.split(",").map(Number); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (D.on.has((px + i) + "," + (py + j))) continue;
+    for (let g = 0; g < O.ghosts; g++) { const h = mix((px + i) * 619 + g, py + j, 737); SX.push(px + i - .5 + unit(h)); SY.push(py + j - .5 + unit(mix(h, g, 739))); } } }
+  const B = O.reach, grid = new Map(), key = (u, v) => Math.floor(u / B) + "," + Math.floor(v / B);
+  for (let i = 0; i < SX.length; i++) { const k = key(SX[i], SY[i]); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(i); }
+  const polys = [];
+  for (let i = 0; i < real; i++) {
+    const u = SX[i], v = SY[i], gx = Math.floor(u / B), gy = Math.floor(v / B), near = [];
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) for (const n of grid.get((gx + di) + "," + (gy + dj)) || []) if (n !== i) near.push(n);
+    near.sort((a, b) => Math.hypot(SX[a] - u, SY[a] - v) - Math.hypot(SX[b] - u, SY[b] - v) || a - b);
+    let P = []; for (let k = 0; k < 8; k++) { const a = k * TAU / 8; P.push([u + Math.cos(a) * B * .5, v + Math.sin(a) * B * .5]); /* no farther than half a bucket: every neighbour that can clip it is in the 3 × 3 buckets */ }
+    for (const n of near.slice(0, O.neighbours)) {   // clip by the half-plane nearer i than n
+      const mx = (u + SX[n]) / 2, my = (v + SY[n]) / 2, nx = SX[n] - u, ny = SY[n] - v, side = (p) => (p[0] - mx) * nx + (p[1] - my) * ny, out = [];
+      for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length], sa = side(a), sb = side(b); if (sa <= 0) out.push(a); if ((sa <= 0) !== (sb <= 0)) { const t = sa / (sa - sb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } }
+      P = out; if (P.length < 3) break; }
+    if (P.length < 3) continue;
+    // keep only cells whose site's page is read, and shrink each toward its site (the walls between become channels)
+    const shrink = O.inset; polys.push(P.map(([x, y]) => [u + (x - u) * shrink, v + (y - v) * shrink]), i);
+  }
+  return { kind: "tissue", polys, SX, SY };
+}
+// The organic pattern for a set of cells (cached by the array and a signature of the pages and the style).
+export function muralOrganicGrowth(cells, style = ORGANIC.style) {
+  const list = Array.isArray(cells) ? cells : [], st = ORGANIC.styles.includes(style) ? style : ORGANIC.style;
+  let sig = st + ":" + list.length; for (const c of list) if (c && Number(c.explored) > 0) sig += "," + c.px + ":" + c.py;
+  if (ORGANIC_CACHE.ref === list && ORGANIC_CACHE.sig === sig) return ORGANIC_CACHE.out;
+  const D = organicDomain(list); let out = { kind: st, empty: true };
+  if (D.n) out = st === "turing" ? organicTuring(D) : st === "tissue" ? organicTissue(D) : organicVenation(D);
+  ORGANIC_CACHE = { ref: list, sig, out }; return out;
+}
+export const MURAL_ORGANIC = ORGANIC;
+function drawAtlasOrganic(ctx, x, y, w, h, cells, opts) {
+  const s = Number(opts.cell) > 0 ? Number(opts.cell) : 32, ccx = Number(opts.cx) || 0, ccy = Number(opts.cy) || 0, P = MURAL.palette, C = ORGANIC.palette;
+  const X = (u) => x + w / 2 + (u - ccx) * s, Y = (v) => y + h / 2 + (v - ccy) * s, lw = (k) => Math.max(MURAL.strokes.minPx, k * s);
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  if (opts.background !== false && opts.layer !== "motion") { ctx.fillStyle = P.ground; ctx.fillRect(x, y, w, h); }
+  if (opts.layer === "motion") { ctx.restore(); return 0; }
+  const list = Array.isArray(cells) ? cells : [], G = muralOrganicGrowth(list, opts.organicStyle); let n = 0;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (G.kind === "venation" && !G.empty) {
+    const O = ORGANIC.venation, max = Math.max(...G.roots.map(() => 1), ...G.load), classes = 6;
+    for (let k = 0; k < classes; k++) { ctx.beginPath(); let any = false;
+      for (let i = 0; i < G.NX.length; i++) { const p = G.PAR[i]; if (p < 0) continue; const t = Math.pow(G.load[i] / max, O.power), c = Math.min(classes - 1, Math.floor(t * classes)); if (c !== k) continue; any = true; ctx.moveTo(X(G.NX[p]), Y(G.NY[p])); ctx.lineTo(X(G.NX[i]), Y(G.NY[i])); }
+      if (!any) continue; ctx.strokeStyle = k >= classes - 2 ? C.vein : k >= 2 ? C.vein : C.glow; ctx.globalAlpha = .55 + .45 * k / (classes - 1); ctx.lineWidth = lw(O.width[0] + (O.width[1] - O.width[0]) * (k / (classes - 1)) ** 1.5); ctx.stroke(); n++; }
+    ctx.globalAlpha = 1;
+  } else if (G.kind === "tissue" && !G.empty) {
+    const O = ORGANIC.tissue; ctx.beginPath();
+    for (let k = 0; k < G.polys.length; k += 2) { const P = G.polys[k]; ctx.moveTo(X(P[0][0]), Y(P[0][1])); for (let i = 1; i < P.length; i++) ctx.lineTo(X(P[i][0]), Y(P[i][1])); ctx.closePath(); }
+    ctx.strokeStyle = C.vein; ctx.lineWidth = lw(.01); ctx.stroke(); n++;
+    ctx.beginPath(); for (let k = 0; k < G.polys.length; k += 2) { const i = G.polys[k + 1]; if (unit(mix(i, 3, 741)) > O.nucleus) continue; const r = Math.max(.6, s * .018); ctx.moveTo(X(G.SX[i]) + r, Y(G.SY[i])); ctx.arc(X(G.SX[i]), Y(G.SY[i]), r, 0, TAU); }
+    ctx.fillStyle = C.glow; ctx.globalAlpha = .8; ctx.fill(); ctx.globalAlpha = 1; n++;
+  } else if (!G.empty) {
+    G.segs.forEach((seg, k) => { if (!seg.length) return; ctx.beginPath(); for (let i = 0; i < seg.length; i += 4) { ctx.moveTo(X(seg[i]), Y(seg[i + 1])); ctx.lineTo(X(seg[i + 2]), Y(seg[i + 3])); }
+      ctx.strokeStyle = k ? C.vein : (G.kind === "turing" ? C.glow : C.deep); ctx.globalAlpha = k ? 1 : .7; ctx.lineWidth = lw(k ? .012 : .008); ctx.stroke(); n++; });
+    ctx.globalAlpha = 1;
+  }
+  // the Ember Refuge: always marked, a small lit lantern-ring at its heart
+  if (list.some((c) => c && Number(c.explored) > 0 && !sane(c.px) && !sane(c.py))) { const rx = X(0), ry = Y(0), r = Math.max(4, s * .09);
+    ctx.fillStyle = P.ground; ctx.beginPath(); ctx.arc(rx, ry, r * 1.5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = C.refuge; ctx.lineWidth = Math.max(1.2, r * .22); ctx.beginPath(); ctx.arc(rx, ry, r, 0, TAU); ctx.moveTo(rx + r * .45, ry); ctx.arc(rx, ry, r * .45, 0, TAU); ctx.stroke();
+    ctx.fillStyle = C.refuge; ctx.beginPath(); ctx.arc(rx, ry, r * .18, 0, TAU); ctx.fill(); n++; }
+  ctx.restore(); return n;
 }
