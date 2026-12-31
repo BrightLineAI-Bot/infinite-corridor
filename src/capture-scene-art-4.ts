@@ -483,7 +483,7 @@ const ME_PAL = f({
   mg0: "#06180c", mg1: "#0e3a1a", mg2: "#1c6a2a", mg3: "#34a03a", mg4: "#6ad25a", mg5: "#b8f08a", ml: "#e0f8c8", pu: "#140804", ey: "#d8e070", tx: "#f0f8e8",
 });
 const ME_VIVID = f({
-  hide: { ramp: ["ink", "mg0", "mg1", "mg2", "mg3", "mg4"], tex: "stripescale", texK: 1, rim: "mg5" },
+  hide: { ramp: ["ink", "mg0", "mg1", "mg2", "mg3", "mg4"], tex: "stripescale", texK: 1.5, rim: "mg5" },
   band: { ramp: ["ink", "mg0", "mg0", "mg1", "mg2", "mg3"], tex: "scales" },
   line: { ramp: ["mg3", "mg4", "mg5", "ml"] },
   foot: { ramp: ["ink", "mg0", "mg1", "mg2", "mg3"], tex: "scales", rim: "mg4" },
@@ -492,32 +492,45 @@ const ME_VIVID = f({
   pupil: { ramp: ["ink", "pu", "ink"], spec: .25, glint: "ml" },
 });
 const ME_HID = f({ ...ME_VIVID,
-  hide: { ramp: ["ink", "br0", "br1", "lf2", "br2", "lf3"], tex: "stripescale", texK: 1.2, rim: "sk3" },
+  hide: { ramp: ["ink", "br0", "br1", "lf2", "br2", "lf3"], tex: "stripescale", texK: 1.5, rim: "sk3" },
   band: { ramp: ["ink", "br0", "lf1", "br1", "lf2"], tex: "scales" },
   line: { ramp: ["br1", "br2", "mo", "sk3"] },
   foot: { ramp: ["ink", "br0", "br1", "br2"], tex: "scales", rim: "sk3" },
   eye: { ramp: ["br0", "br1", "lf2", "br2", "lf3"], tex: "scales", texK: 1.3, rim: "sk3" },
 });
 function mimic4Parts(look = 0, rise = 0) {
-  const B = kit([92, 120], 2), { c, e, chain } = B, ry = -rise * 3;
-  const sp = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * 5, r = 9.5 - i * .66; return [-30 - Math.sin(a) * r - i * .5, -6 + Math.cos(a) * r - 5]; });
-  chain([[-22, -12], [-28, -10], ...sp], 4.8, .8, "hide", -2, 2);
-  for (const [x, y] of [[-14, -8], [16, -10]]) { c([x, y + ry, -6], [x - 3, 1, -6], [2.4, 1.7], "foot"); for (const d of [-1, 1]) c([x - 3, 1, -5], [x - 3 + d * 3, 4, -4], [1, .5], "foot"); }
-  // pass 5: a chameleon's body, flattened side to side and leaf-shaped, not a balloon: a high arched back, the hip and shoulder
-  // where the legs set, a keel of a belly. The bands are in the hide's colour (its stripe texture), not raised; a crest of
-  // small pointed tubercles runs along the spine
-  e([1, -17 + ry, 0], [24, 11, 6.5], "hide"); e([-3, -23 + ry, 1], [18, 7, 5.5], "hide", .05); e([-14, -13 + ry, 2], [8, 7, 6], "hide"); e([15, -16 + ry, 2], [8, 8, 6.4], "hide");
-  e([2, -9 + ry, 1], [17, 3, 5], "hide");
-  for (let i = 0; i < 5; i++) { const x = -18 + i * 9; c([x, -28.5 + Math.abs(x) * .06 + ry, 5.6], [x + 2.4, -10 + ry, 5.8], [1.8, 1.5], "band"); }
-  chain([[-22, -13 + ry], [-6, -12 + ry], [8, -13 + ry], [22, -16 + ry]], .8, .6, "line", 7, 7);
-  for (let i = 0; i < 14; i++) { const x = -20 + i * 3.2, y = -29.5 - Math.sin(i / 13 * Math.PI) * 2.6 + ry; c([x, y + 1.2, 1], [x - .4, y - .8 - ((i * 7) % 3) * .5, 1], [.9, .2], "hide"); }
-  e([29, -21 + ry * 1.3, 4], [11.5, 8.6, 7.4], "hide", -.15); e([38, -16 + ry * 1.3, 5], [7.4, 4.8, 5], "hide", .15);
-  c([24, -27 + ry * 1.3, 2], [30, -41 + ry * 1.4, 1], [5.6, 1.4], "hide"); c([26, -28 + ry * 1.3, 3], [34, -38 + ry * 1.4, 2], [3, 1], "line");
-  chain([[34, -12 + ry * 1.3], [43, -13 + ry * 1.3]], .8, .6, "line", 10, 10);
-  e([32, -22 + ry * 1.3, 10.5], [5.6, 5.4, 4.8], "eye");
-  const a = .4 + look * 2.2; e([32 + Math.cos(a) * 2.4, -22 + ry * 1.3 + Math.sin(a) * 2.2, 15], [1.9, 1.9, 1], "iris"); e([32 + Math.cos(a) * 2.6, -22 + ry * 1.3 + Math.sin(a) * 2.4, 15.8], [1, 1, .8], "pupil");
-  for (const [x, y] of [[-13, -8], [19, -10]]) { c([x, y + ry, 10], [x - 4, 1, 11], [2.8, 1.9], "foot"); for (const d of [-1, 1]) c([x - 4, 1, 11], [x - 4 + d * 3.4, 4, 12], [1.1, .5], "foot"); }
-  return B.P;
+  // pass 5 (Tim: "needs lots of help"): a real chameleon, slow, alien and regal. A body flattened side to side and leaf-shaped,
+  // swept as one smooth form (sweptTail), a serrated crest along the spine, its bands in the hide's colour, a pale side stripe;
+  // the prehensile tail curled in a tight spiral; a raised helmet casque; the cone turret eye with a slit pupil that swivels;
+  // thin angled limbs whose pincer feet grip the bough with the toes split in two bundles.
+  const B = kit([92, 120], 2), { c, e } = B, S = sculptRig([92, 120], 2), ry = -rise * 3;
+  const foot = (sh, el, wr, z, m) => { c([sh[0], sh[1], z], [el[0], el[1], z + 1], [2.2, 1.6], m); c([el[0], el[1], z + 1], [wr[0], wr[1], z], [1.6, 1.2], m);
+    for (const [dx, dz] of [[4.2, 1], [-4.2, -1]]) { c([wr[0], wr[1], z], [wr[0] + dx * .7, wr[1] + 2.4, z + dz], [1.2, 1], m); c([wr[0] + dx * .7, wr[1] + 2.4, z + dz], [wr[0] + dx, wr[1] + 4.6, z + dz * 1.4], [1, .5], m); } };
+  // the far legs, behind
+  foot([-12, -12 + ry], [-17, -6], [-13, -1], -6, "foot"); foot([15, -14 + ry], [19, -7], [17, -1], -6, "foot");
+  // the tail, rolled in a tight spiral below the bough
+  sweptTail(S, [[-18, -15 + ry], [-28, -13 + ry * .5], [-35, -7], [-37, 1], [-33, 7], [-27, 7.5], [-24.5, 3.5], [-26.5, 0], [-30, .8], [-30.5, 4], [-28.4, 5]], 4.6, .9, [[0, "hide"]], -2, 1, 40);
+  // the body: one smooth swept trunk deepest at mid-back, a keel of belly under it and a high ridge over it (leaf-shaped)
+  const prof = (k) => 4.6 + Math.sin(Math.PI * Math.min(1, k * 1.05)) * 6.4;
+  const T = sweptTail(S, [[-20, -15 + ry], [-10, -19 + ry], [2, -21 + ry], [14, -20 + ry], [22, -20 + ry * 1.2]], prof, 0, [[0, "hide"]], 0, 1, 24);
+  S.e([0, -28.5 + ry, 1], [17, 4.2, 3.2], "hide", .02); S.e([1, -12 + ry, 1], [15, 3.2, 3.4], "hide", 0);
+  // the pale lateral stripe, flush along the flank
+  for (let i = 2; i < T.n - 2; i++) { const [px, py] = T.pts[i]; S.c([px, py + 1.5], [T.pts[i + 1][0], T.pts[i + 1][1] + 1.5], .75, .75, "line", 0, T.rad[i] * .92 + .5, T.rad[i + 1] * .92 + .5); }
+  // the dark bands down the flanks, laid ON the curved surface (each a short arc of segments), so they colour it without bulging
+  for (const k of [.2, .38, .56, .74]) { const i = Math.round(k * T.n), [px, py] = T.pts[i], r = T.rad[i], arc = [-1.1, -.55, 0, .55, 1.1].map((t) => [px + t * .8, py - Math.sin(t) * r, Math.cos(t) * r + .1]);
+    for (let j = 0; j < 4; j++) S.c([arc[j][0], arc[j][1]], [arc[j + 1][0], arc[j + 1][1]], 2, 2, "band", 0, arc[j][2] - .9, arc[j + 1][2] - .9); }
+  // the serrated crest along the spine: small regular teeth leaning back
+  for (let i = 0; i < 17; i++) { const x = -19 + i * 2.5, y = -32 - Math.sin((i / 16) * Math.PI) * 1.6 + ry + (i < 2 ? 3 : 0), h = 1.6 + Math.sin((i / 16) * Math.PI) * 1.2; c([x, y + .8, 1], [x - .9, y - h, 1], [.85, .15], "hide"); }
+  // the head: a raised helmet casque swept up and back, the skull, a blunt snout, the mouth line
+  const hy = -20 + ry * 1.3;
+  c([25, hy - 4, 1], [20, hy - 17, 0], [5.6, 1.4], "hide"); c([26, hy - 6, 3.6], [21.5, hy - 16, 2.4], [1.4, .5], "line");
+  e([29, hy, 2], [9.5, 7.2, 5.8], "hide", -.1); e([38, hy + 3.6, 3], [5.6, 3.8, 4.2], "hide", .15); c([30, hy + 5.4, 6], [42, hy + 4.4, 5.6], [.5, .4], "band");
+  // the turret eye: a cone of fine scales, its slit pupil swivelling
+  const a = .4 + look * 2.2; e([32, hy - 1.4, 8], [5.6, 5.4, 4], "eye"); e([32, hy - 1.4, 11], [3.8, 3.6, 2.2], "eye");
+  const ex = 32 + Math.cos(a) * 1.8, ey = hy - 1.4 + Math.sin(a) * 1.6; e([ex, ey, 13.4], [1.7, 1.7, .8], "iris"); e([ex, ey, 14.2], [.5, 1.5, .4], "pupil");
+  // the near legs, elbows and knees angled out, the pincer feet closed round the bough
+  foot([-12, -12 + ry], [-18, -5], [-14, -1], 9, "foot"); foot([15, -14 + ry], [20, -6], [18, -1], 9, "foot");
+  return [...S.P, ...B.P];
 }
 // The turret eye, close: a cone of fine scales round a slit of iris, turning.
 function mimicEyeParts(look) {
