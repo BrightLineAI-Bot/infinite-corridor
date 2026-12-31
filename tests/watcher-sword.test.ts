@@ -108,7 +108,8 @@ test('caps, determinism, and everything cleared on a turn or its last breath', (
 });
 
 // A canvas that records nothing (the drawing's paths run; nothing is shown).
-const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+// (a canvas refuses a negative radius: the stub refuses it too, so a pose that would throw in the browser fails here)
+const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'ellipse' ? (x, y, rx, ry) => { if (!(rx >= 0 && ry >= 0)) throw new Error(`ellipse radius ${rx} ${ry}`); } : k === 'arc' ? (x, y, r) => { if (!(r >= 0)) throw new Error(`arc radius ${r}`); } : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
 test('the drawing: the Eye, the Reader and the Swordsman each their own (never the Listener\'s robe), in every pose of every move, its reflections as glass walkers; still under reduced motion', () => {
   const D = duel({ player: { x: 16, y: 20 } });
   for (let i = 0; i < 90 * 30; i += 7) { D.tick(7 / 30, () => { D.me.x = 16 + 5 * Math.cos(D.T.t / 3); D.me.y = 20 + 3 * Math.sin(D.T.t / 2); }); for (const quiet of [false, true]) { drawSwordsman(ctx, 100, 200, 40, D.F, D.T.t, quiet); drawSwordMarks(ctx, D.e, D.F, 32, D.T.t * 1000, quiet, X.v2.page); } }
