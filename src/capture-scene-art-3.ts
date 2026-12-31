@@ -2139,14 +2139,15 @@ const SUN4_MATS = f({
   mane0: { ramp: ["fl0", "fl0", "fl1", "fl2"], tex: "fur", texK: .4, emit: .25, rim: "fl2" },
   mane1: { ramp: ["fl1", "fl2", "fl3", "fl4"], tex: "fur", texK: .4, emit: .35, rim: "fl4" },
   mane2: { ramp: ["fl2", "fl3", "fl4", "fc"], tex: "fur", texK: .3, emit: .5, rim: "fc" },
-  face: { ramp: ["fl2", "fl3", "fl4", "fc", "fc"], emit: .45, tex: "fur", texK: .3, rim: "fc" },
+  face: { ramp: ["fl3", "fl4", "fl4", "fc"], emit: .7, tex: "soft", texK: .5, rim: "fc" },
+  core: { ramp: ["fl4", "fc", "fc"], emit: 1, rim: "fc" },
   nose: { ramp: ["fl1", "fl2", "fl3"], emit: .2 },
   claw: { ramp: ["ink", "l2", "l4"] },
   eye: { ramp: ["fl1", "fl1", "ink"], emit: .1 },
 });
 function sunSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, flick = 0, roar = 0 } = {}, o = [0, 0], K = 1) {
-  const R = sculptRig(o, K), g = gait(phase, walk, .42, 4.5), hipY = -36, shY = -38, hip = [-20, hipY], sh = [18, shY];
-  const foreJ = [[2, .5], [2, .9], [3, 1]], hindJ = [[5, .4], [-7, .74], [-3, 1]];
+  const R = sculptRig(o, K), g = gait(phase, walk, .42, 4.5), hipY = -40, shY = -41, hip = [-21, hipY], sh = [19, shY];
+  const foreJ = [[1.5, .5], [1.5, .9], [3, 1]], hindJ = [[4, .4], [-4.5, .76], [-1, 1]];
   limb(R, [sh[0] + 6, shY + 6], foreJ, [7, 5.4, 4.4, 4.6], [9, 12, 8, 0, 4, .1], [6, 2.8, 4.5, 2], g.sw(0), g.lf(0), "far", 2, -12);
   limb(R, [hip[0] + 6, hipY + 5], hindJ, [8, 5.2, 3.8, 4.2], [11, 14, 9, -1, 4, -.2], [6, 2.6, 4.5, 2], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
   // the tail: low from the croup, curving down and up to its flame
@@ -2154,12 +2155,12 @@ function sunSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, flick = 0, roar = 0
   R.tube(tail, "hide");
   const tf = [tb[0] - 27, tb[1] - 9 - flick * 3]; R.e([tf[0], tf[1], -2], [4, 6, 3], "mane1", .2 + flick * .3, 0); R.e([tf[0] + 1, tf[1] - 2, -1], [2.4, 4, 2], "face", .1, 0);
   const by = g.bob * .7;
-  R.e([hip[0], hipY - 4 + by, 0], [13, 13, 13], "hide", -.1); R.e([0, -40 + by, 1], [22, 10.5, 13], "hide", .05); R.e([sh[0], shY - 4 + by, 2], [14, 15, 14], "hide", .1);
-  R.e([sh[0] - 2, shY + 7 + by, 6], [12, 6, 10], "belly", .3);
+  R.e([hip[0], hipY - 5 + by, 0], [12, 11, 12], "hide", 0); R.e([0, -44 + by, 1], [24, 11.5, 12], "hide", 0); R.e([sh[0], shY - 5 + by, 2], [13.5, 13.5, 13], "hide", .1);
+  R.e([sh[0] - 3, shY + 4 + by, 6], [12, 5.5, 10], "belly", .25);
   limb(R, [hip[0] + 1, hipY + 3], hindJ, [9, 5.8, 4.2, 4.6], [12, 15, 9, -1, 4, -.2], [6.5, 2.8, 5, 2], g.sw(0), g.lf(0), "hide", 1, 8);
   limb(R, [sh[0] + 1, shY + 5], foreJ, [7.6, 6, 4.8, 5], [10, 13, 9, 0, 4, .1], [6.5, 3, 5, 2], g.sw(Math.PI), g.lf(Math.PI), "hide", 1, 8);
   // the neck and the head, held high; `head` lifts it to roar
-  const nk = [sh[0] + 6, shY - 8], a = head, Hd = (x, y) => turn([nk[0] + x, nk[1] + y], nk, a);
+  const nk = [sh[0] + 6, shY - 12], a = head, Hd = (x, y) => turn([nk[0] + x, nk[1] + y], nk, a);
   R.c([sh[0] + 2, shY - 2], Hd(8, -6), 12, 9, "hide", 1, 4, 6);
   const hc = Hd(12, -8); const mz = Hd(20, -4), jw = turn(Hd(18, 1), Hd(12, -2), jaw * .5);
   // the mane: tongues of flame round the face, licking out then back and up, longest over the crown and nape
@@ -2171,9 +2172,9 @@ function sunSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, flick = 0, roar = 0
   for (let i = 0; i < 16; i++) { const ang = i / 16 * Math.PI * 2 + a; tongue(ang, 15 * reach(ang) * amp + (i % 3) * 3, 7, -4, "mane0", i); }
   for (let i = 0; i < 13; i++) { const ang = (i + .5) / 13 * Math.PI * 2 + a; tongue(ang, 11 * reach(ang) * amp + (i % 2) * 3, 5.4, 2, "mane1", i + 20); }
   for (let i = 0; i < 10; i++) { const ang = Math.PI * .55 + i / 9 * Math.PI * 1.25 + a; tongue(ang, 7 * reach(ang) * amp + (i % 2) * 2, 3.6, 7, "mane2", i + 40); }
-  // the blazing face: a broad skull, the muzzle, the jaw dropping to roar, the eyes dark slits in the light
-  R.e([hc[0] + 1, hc[1], 10], [9, 8.5, 8], "face", a, 3); R.e([mz[0], mz[1], 12], [6, 4.6, 6], "face", a + .2, 3); R.e([jw[0], jw[1], 10], [5, 3, 5], "face", a + .3 + jaw * .5, 3);
-  const e1 = Hd(16, -10); R.e([e1[0], e1[1], 17], [1.6, .7, 1], "eye", a - .2, 0); const ns = Hd(25, -6); R.e([ns[0], ns[1], 18], [2, 1.4, 1], "nose", a, 0); const ml = Hd(21, -1 + jaw * 2); R.c(ml, Hd(16, 0 + jaw * 3), .8, .6, "nose", 0, 17, 17);
+  // the face: no features, only blaze (Tim): a radiant core in a burning halo, the muzzle and jaw a lion's outline in the light
+  R.e([hc[0] + 1, hc[1], 9], [11, 10.5, 6], "face", a, 3); R.e([mz[0], mz[1], 10], [6, 4.6, 5], "face", a + .2, 3); R.e([jw[0], jw[1], 9], [5, 3, 4], "face", a + .3 + jaw * .5, 3);
+  R.e([hc[0] + 3, hc[1] + 1, 15], [7.5, 7.2, 4], "core", a, 0); R.e([hc[0] + 3.5, hc[1] + 1, 18], [4, 3.8, 2], "core", a, 0);
   return R.P;
 }
 SCULPT_DEBUG.sun = { palette: f({ ink: "#120808", l0: "#3a1c10", l1: "#6e3a18", l2: "#a8642a", l3: "#d6943e", l4: "#f2c070", fl0: "#5a1008", fl1: "#a8240c", fl2: "#e05a14", fl3: "#f89a2a", fl4: "#ffd25a", fc: "#fff6d0" }),
@@ -2217,9 +2218,9 @@ function* sunTitanScene(seq, calm) {
 // quills swept back from the brow down the neck, a violet stripe down the spine and violet freckles, a long tail rising in an
 // S to a fan of violet quills.
 const LYNX4_MATS = f({
-  hide: { ramp: ["ink", "w0", "w1", "w2", "w3", "w4"], tex: "scales", texK: .35, bump: 1.4, rim: "v3" },
-  belly: { ramp: ["ink", "w0", "w1", "w3", "w4", "w4"], tex: "scales", texK: .25, bump: 1, rim: "v3" },
-  far: { ramp: ["ink", "ink", "w0", "w1", "w2"], tex: "scales", texK: .3, bump: 1, rim: "w2" },
+  hide: { ramp: ["ink", "w0", "w1", "w2", "w3", "w4"], tex: "soft", texK: .4, bump: .8, rim: "v3" },
+  belly: { ramp: ["ink", "w0", "w1", "w3", "w4", "w4"], tex: "soft", texK: .3, bump: .6, rim: "v3" },
+  far: { ramp: ["ink", "ink", "w0", "w1", "w2"], tex: "soft", texK: .3, bump: 1, rim: "w2" },
   stripe: { ramp: ["v0", "v0", "v1", "v2"], tex: "scales", texK: .3, rim: "v3" },
   crest: { ramp: ["v0", "v1", "v2", "v3", "v4"], tex: "fur", texK: .4, emit: .2, rim: "v4" },
   freckle: { ramp: ["v0", "v1", "v2"] },
@@ -2229,34 +2230,36 @@ const LYNX4_MATS = f({
   eye: { ramp: ["v2", "v3", "v4"], emit: .8, spec: .3, glint: "w4" },
 });
 function lynxSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, crouch = 0, fan = 1 } = {}, o = [0, 0], K = 1) {
-  const R = sculptRig(o, K), g = gait(phase, walk, .45, 4), cr = crouch * 6, hipY = -30 + cr, shY = -28 + cr * 1.3, hip = [-24, hipY], sh = [22, shY];
-  const foreJ = [[3, .5], [1, .88], [4, 1]], hindJ = [[6, .42], [-7, .76], [-1, 1]];
-  limb(R, [sh[0] + 6, shY + 5], foreJ, [6, 4.4, 3.4, 3.6], [8, 10, 7, 0, 3, .15], [5, 2.2, 4, 2], g.sw(0), g.lf(0), "far", 2, -12);
-  limb(R, [hip[0] + 6, hipY + 5], hindJ, [7, 4.4, 3.2, 3.4], [9, 12, 8, -1, 3, -.2], [5, 2.2, 4, 2], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
-  // the tail: out low from the hips, then rising in an S, the quill fan at its tip
-  const t0 = [hip[0] - 10, hipY - 4], tp = [[t0[0], t0[1], 6, -2], [t0[0] - 18, t0[1] + 4, 4.2, -3], [t0[0] - 32, t0[1] - 4, 3.2, -3], [t0[0] - 36, t0[1] - 22, 2.6, -3], [t0[0] - 30, t0[1] - 40, 2, -3], [t0[0] - 24, t0[1] - 50, 1.6, -3]];
+  // a panther's build (Tim): long, low and sleek, the shoulder blades riding high as it stalks, a deep narrow chest, a tucked
+  // waist, long strong legs on broad paws, a small round head with a short muzzle, a long tail sweeping low and up to the fan
+  const R = sculptRig(o, K), g = gait(phase, walk, .5, 4.5), cr = crouch * 5, hipY = -32 + cr * .6, shY = -31 + cr, hip = [-26, hipY], sh = [22, shY];
+  const foreJ = [[2, .5], [1, .88], [4, 1]], hindJ = [[5, .4], [-6, .74], [-1, 1]];
+  limb(R, [sh[0] + 6, shY + 5], foreJ, [6, 4.6, 3.6, 4], [8, 11, 7, 0, 3, .15], [5.4, 2.2, 4, 2], g.sw(0), g.lf(0), "far", 2, -12);
+  limb(R, [hip[0] + 6, hipY + 5], hindJ, [7, 4.4, 3.2, 3.6], [9, 12, 8, -1, 3, -.2], [5.2, 2.2, 4, 2], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
+  // the tail: long and low from the croup, dipping, then rising in a slow curve to the quill fan
+  const t0 = [hip[0] - 9, hipY - 6], tp = [[t0[0], t0[1], 4, -2], [t0[0] - 16, t0[1] + 8, 3.2, -3], [t0[0] - 32, t0[1] + 10, 2.7, -3], [t0[0] - 44, t0[1] + 2, 2.3, -3], [t0[0] - 50, t0[1] - 12, 2, -3], [t0[0] - 48, t0[1] - 26, 1.7, -3]];
   R.tube(tp, "hide");
-  const fc = [t0[0] - 23, t0[1] - 53];
-  for (let i = 0; i < 7; i++) { const ang = -Math.PI * .5 + (i - 3) * .28 * fan, L2 = 12 + (3 - Math.abs(i - 3)) * 2.5; R.c(fc, [fc[0] + Math.cos(ang) * L2, fc[1] + Math.sin(ang) * L2], 1.6, .4, "crest", 0, -2, -2); }
-  const by = g.bob * .6;
-  R.e([hip[0], hipY - 6 + by, 0], [13, 12, 12], "hide", 0); R.e([0, shY - 5 + by, 1], [27, 11.5, 12], "hide", .02); R.e([sh[0], shY - 6 + by, 2], [14, 14, 13], "hide", -.05);
-  R.e([2, shY + 1 + by, 3], [22, 6, 10], "belly", 0);
+  const fc = [t0[0] - 47, t0[1] - 29];
+  for (let i = 0; i < 7; i++) { const ang = -Math.PI * .5 + (i - 3) * .3 * fan, L2 = 11 + (3 - Math.abs(i - 3)) * 2.4; R.c(fc, [fc[0] + Math.cos(ang) * L2, fc[1] + Math.sin(ang) * L2], 1.6, .4, "crest", 0, -2, -2); }
+  const by = g.bob * .5;
+  R.e([hip[0], hipY - 6 + by, 0], [11, 10, 11], "hide", 0); R.e([-2, shY - 5 + by, 1], [28, 9, 11], "hide", .02); R.e([sh[0], shY - 5 + by, 2], [12, 12.5, 12], "hide", -.05);
+  R.e([sh[0] - 2, shY - 13 + by + cr * .3, 4], [7, 5, 8], "hide", -.3); R.e([2, shY + 2 + by, -1], [22, 5, 9], "belly", 0);
   // the stripe down the spine and the freckles over the flank
-  R.tube([[hip[0] - 6, hipY - 15 + by, 2.4, 9], [0, shY - 14.5 + by, 2.8, 10], [sh[0], shY - 18 + by, 2.6, 10]], "stripe", 0);
-  [[-14, -2], [-6, 2], [4, -1], [12, 3], [-20, 3], [8, -4], [-2, -5]].forEach(([x, y], i) => R.e([x, shY - 6 + y + by, 12 + (i % 2)], [1.2, 1, 1], "freckle", 0, 0));
-  limb(R, [hip[0] + 1, hipY + 3], hindJ, [8.6, 5.6, 4, 4.2], [11, 13, 8, -1, 3, -.2], [5.5, 2.4, 4.5, 2], g.sw(0), g.lf(0), "hide", 1, 8);
-  limb(R, [sh[0] + 1, shY + 4], foreJ, [7.8, 5.8, 4.4, 4.6], [10, 12, 8, 0, 3, .15], [5.5, 2.4, 4.5, 2], g.sw(Math.PI), g.lf(Math.PI), "hide", 1, 8);
-  // the neck, low and forward like a stalking cat's, and the wedge head
-  const nk = [sh[0] + 8, shY - 8 + by], a = head, Hd = (x, y) => turn([nk[0] + x, nk[1] + y], nk, a);
-  R.c([sh[0] + 2, shY - 4 + by], Hd(8, -1), 9.5, 7.5, "hide", 1, 4, 6);
-  const sk = Hd(12, -2); R.e([sk[0], sk[1], 8], [9, 7, 8], "hide", a, 3); const sn0 = Hd(16, 0), sn1 = Hd(28, 2); R.c(sn0, sn1, 5.6, 4, "hide", 3, 9, 9);
-  const jw0 = Hd(10, 4), jw1 = turn(Hd(26, 6), jw0, jaw * .4); R.c(jw0, jw1, 4.4, 3, "hide", 3, 7, 7);
-  if (jaw > .1) R.c(Hd(14, 4), along([jw0, jw1], .8), 2.2, 1.6, "mouth", 0, 8, 8);
-  for (let i = 0; i < 6; i++) { const k = .3 + i * .12, t1 = along([sn0, sn1], k); R.c([t1[0], t1[1] + 3.4], [t1[0] + .4, t1[1] + 5.4], .8, .2, "tooth", 0, 12, 12); const b1 = along([jw0, jw1], k); R.c([b1[0], b1[1] - 2.6], [b1[0] + .4, b1[1] - 4.4], .7, .2, "tooth", 0, 11, 11); }
-  const ey = Hd(15, -4); R.e([ey[0], ey[1], 15], [2, 1.1, 1], "eye", a - .15, 0);
-  // the crest: violet quills swept back from the brow down the neck to the shoulders
-  for (let i = 0; i < 14; i++) { const k = i / 13, b = along([Hd(14, -7), Hd(2, -7), [sh[0] + 2, shY - 18 + by], [sh[0] - 14, shY - 16 + by]], k), L2 = 21 - Math.abs(k - .3) * 14, ang = -2.55 - k * .45 + a * .6;
-    R.c(b, [b[0] + Math.cos(ang) * L2, b[1] + Math.sin(ang) * L2], 2.8, .3, "crest", 0, i % 2 ? 12 : 6, i % 2 ? 11 : 5); }
+  R.tube([[hip[0] - 6, hipY - 15 + by, 2.2, 9], [-2, shY - 13.5 + by, 2.6, 10], [sh[0] - 2, shY - 17.5 + by + cr * .3, 2.4, 11]], "stripe", 0);
+  [[-16, -2], [-8, 2], [2, -1], [10, 3], [-22, 3], [6, -4], [-4, -5]].forEach(([x, y], i) => R.e([x, shY - 5 + y + by, 11 + (i % 2)], [1.1, .9, 1], "freckle", 0, 0));
+  limb(R, [hip[0] + 1, hipY + 3], hindJ, [8, 5, 3.6, 4], [10, 13, 8, -1, 3, -.2], [5.8, 2.4, 4.5, 2], g.sw(0), g.lf(0), "hide", 1, 8);
+  limb(R, [sh[0] + 1, shY + 4], foreJ, [7, 5.2, 4, 4.4], [9, 12, 8, 0, 3, .15], [6, 2.5, 4.6, 2], g.sw(Math.PI), g.lf(Math.PI), "hide", 1, 8);
+  // the neck, long and low, and the small round panther head
+  const nk = [sh[0] + 8, shY - 9 + by + cr * .4], a = head, Hd = (x, y) => turn([nk[0] + x, nk[1] + y], nk, a);
+  R.c([sh[0] + 2, shY - 3 + by], Hd(8, 0), 8.5, 6.5, "hide", 1, 4, 6);
+  const sk = Hd(13, -2); R.e([sk[0], sk[1], 9], [8.6, 7.4, 8], "hide", a, 3); const mz = Hd(21, 1); R.e([mz[0], mz[1], 11], [5.2, 4, 6], "hide", a + .15, 3);
+  const er = Hd(8, -6.5); R.c(er, [er[0] - 2, er[1] - 3], 1.8, .8, "hide", 3, 7, 7);
+  const jw0 = Hd(12, 4), jw1 = turn(Hd(22, 5), jw0, jaw * .5); R.c(jw0, jw1, 3.6, 2.4, "hide", 3, 8, 8);
+  if (jaw > .1) { R.c(Hd(13, 3.6), along([jw0, jw1], .8), 1.8, 1.4, "mouth", 0, 8, 8); [.55, .9].forEach((k) => { const t1 = along([Hd(13, 3), Hd(21, 3.2)], k); R.c([t1[0], t1[1]], [t1[0] + .3, t1[1] + 2.6], .8, .2, "tooth", 0, 12, 12); const b1 = along([jw0, jw1], k); R.c([b1[0], b1[1] - 1.6], [b1[0] + .3, b1[1] - 3.6], .7, .2, "tooth", 0, 11, 11); }); }
+  const ey = Hd(17, -3); R.e([ey[0], ey[1], 17], [1.9, 1.1, 1], "eye", a - .2, 0);
+  // the crest: violet quills swept back from the brow down the nape to the shoulders
+  for (let i = 0; i < 12; i++) { const k = i / 11, b = along([Hd(8, -8), Hd(1, -6), [sh[0] + 2, shY - 15 + by], [sh[0] - 12, shY - 15 + by]], k), L2 = 16 - Math.abs(k - .25) * 10, ang = -2.25 - k * .35 + a * .6;
+    R.c(b, [b[0] + Math.cos(ang) * L2, b[1] + Math.sin(ang) * L2], 2.4, .3, "crest", 0, i % 2 ? 12 : 6, i % 2 ? 11 : 5); }
   return R.P;
 }
 SCULPT_DEBUG.hod = { palette: f({ ink: "#07060a", hd0: "#2e2822", hd1: "#4f453b", hd2: "#7d6f60", hd3: "#a89886", hb: "#6b4a2c", hbr: "#3c2a19", rv: "#c9b89a", te: "#e6ecf0", pl0: "#3a352f", pl1: "#6f665a", ey: "#ffd24a", su: "#fff0c0", sk4: "#e08a52", sk5: "#ffc070" }),
@@ -2270,12 +2273,12 @@ const LYNX_SCENE = f({ ink: "#06050c", w0: "#262040", w1: "#524c78", w2: "#928eb
 function* lumenScene(seq, calm) {
   const W = 180, H = 320, light = { key: [-.35, -.75, .55], keyK: .85, amb: .12, fill: .14, wrap: .35, gamma: 1.2, rim: [.2, -1], rimK: 2.2, outline: "ink", rough: .15 };
   const poses = calm ? { stand: [{ head: -.05 }] } : { walk: walkPoses({ crouch: .6 }), stand: [{ head: -.05 }], snarl: [{ head: -.22, jaw: 1 }] };
-  const lx = yield* sculptSprite((pose, o) => lynxSculpt(pose, o, 1.2), poses, { w: 200, h: 140, o: [108, 136], mats: LYNX4_MATS, light, seed: 8701, fps: 8 });
+  const lx = yield* sculptSprite((pose, o) => lynxSculpt(pose, o, 1.15), poses, { w: 220, h: 140, o: [130, 136], mats: LYNX4_MATS, light, seed: 8701, fps: 8 });
   const far = yield* rockLayer("far", W, H, [[[[-4, 226], [20, 214], [46, 220], [76, 204], [104, 212], [136, 198], [160, 208], [184, 202], [184, 250], [-4, 250]], { ramp: ["r1", "r2", "r3"], cell: 6, stretch: [1.4, .8], key: [-.3, -.8, .5], value: .2, gain: .4, lip: "m2", lipW: 1, lipMin: .55, seed: 701 }]]);
   const ridge = yield* rockLayer("ridge", W, H, [[[[-4, 270], [20, 262], [44, 254], [70, 248], [98, 244], [126, 246], [150, 252], [184, 262], [184, 330], [-4, 330]], { ramp: ["ink", "r0", "r1", "r2", "r3"], cell: 7, stretch: [1.4, .8], key: [-.3, -.8, .5], value: -.02, gain: .5, lip: "v2", lipW: 1, lipMin: .2, seed: 702, crack: .12, light: [{ x: 110, y: 236, r: 70, sx: 1.6, sy: .6, k: .25 }], fade: [250, 330, .6] }]]);
   const meteors = calm ? [] : [[30, 1.0, 150, -20], [120, 1.6, 40, -10], [90, 2.2, 110, 0], [160, 3.2, 60, 10]].flatMap(([x0, t, x1, y0]) => [{ shape: "poly", open: true, points: [[0, 0], [10, -14]], x: x0, y: y0, stroke: "v3", keys: [{ t: 0, alpha: 0 }, { t: t - .01, alpha: 0, x: x0, y: y0 }, { t, alpha: 1 }, { t: t + .7, x: x1, y: 236, alpha: 1 }, { t: t + .72, alpha: 0 }] },
     { shape: "poly", open: true, points: [[0, 0], [4, -6]], x: x0, y: y0, stroke: "v4", keys: [{ t: 0, alpha: 0 }, { t: t - .01, alpha: 0, x: x0, y: y0 }, { t, alpha: 1 }, { t: t + .7, x: x1, y: 236, alpha: 1 }, { t: t + .72, alpha: 0 }] }]);
-  const K = calm ? keysOf([[0, 96, 246, "stand"]]) : keysOf([[0, 110, 300, "walk"], [3.0, 110, 300], [4.4, 96, 246], [4.5, null, null, "stand"], [5.4, null, null, "snarl"], [7.2, null, null, "stand"]]);
+  const K = calm ? keysOf([[0, 108, 246, "stand"]]) : keysOf([[0, 118, 300, "walk"], [3.0, 118, 300], [4.4, 108, 246], [4.5, null, null, "stand"], [5.4, null, null, "snarl"], [7.2, null, null, "stand"]]);
   const bloom = calm ? {} : { rise: [2.9, 3.6] };
   const sc = { id: "lumenRidge", w: W, h: H, period: 8, still: .3, seed: 8710, palette: LYNX_SCENE,
     layers: [
