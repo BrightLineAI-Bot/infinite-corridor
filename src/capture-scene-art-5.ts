@@ -108,6 +108,7 @@ const KITE_MATS = f({
   glass: { ramp: ["lm1", "lm2", "lm3"], emit: .9 },
   lens: { ramp: ["ink", "ch0", "lm0"], spec: .2, glint: "lm3" },
   chitin: { ramp: ["ink", "ch0", "ch1", "ch2", "ch3"], tex: "hide", texK: 1, rim: "lm1" },
+  ridge: { ramp: ["ink", "ch1", "ch2", "ch3", "cr0"], tex: "hide", texK: .6, spec: .05, glint: "lm2", rim: "lm1" },
   leg: { ramp: ["ink", "ch0", "ch1", "ch2", "ch3"], tex: "metal", texK: .6, rim: "lm1" },
   legMini: { ramp: ["ink", "rk0", "rk1"] },
   legFar: { ramp: ["ink", "ch0", "ch1", "ch2"], tex: "metal", texK: .6, rim: "mn0" },
@@ -143,7 +144,15 @@ function kiteTower(cx, ly) {
 function kiteBody(cx, ly) {
   const P = [], c = (a, b, r, m) => P.push({ k: "cap", a, b, r, m }), e = (q, r, m, rot = 0) => P.push({ k: "ell", c: q, r, m, rot });
   // the carapace, low and broad, a ridge across its front; the leg bases (coxae) round it
-  e([cx, ly + 102, 4], [56, 26, 22], "chitin");
+  // pass 5: not a flat disc. The shell's rim, studded with pale knobs and short spines, overhangs a domed underside whose
+  // plates radiate from the sternum in ridges; the whole mass bulges down toward us under the tower
+  e([cx, ly + 100, 2], [57, 22, 16], "chitin");
+  for (let i = 0; i <= 18; i++) { const a = Math.PI * (.02 + .96 * i / 18), ex = cx - Math.cos(a) * 56, ey = ly + 100 + Math.sin(a) * 21;
+    e([ex, ey, 12], [2.6, 2.2, 2], i % 2 ? "knee" : "chitin");
+    if (i % 3 === 1) c([ex, ey + 1, 12], [ex - Math.cos(a) * 3.5, ey + Math.sin(a) * 5 + 2, 12], [1.4, .3], "leg"); }
+  e([cx, ly + 112, 12], [44, 19, 16], "chitin");
+  for (let i = 0; i < 9; i++) { const a = Math.PI * (.12 + .76 * i / 8); c([cx - Math.cos(a) * 10, ly + 114 + Math.sin(a) * 5, 26], [cx - Math.cos(a) * 40, ly + 114 + Math.sin(a) * 15, 20], [2.2, 1.4], "ridge"); }
+  e([cx, ly + 116, 22], [16, 9, 8], "chitin");
   for (const s of [-1, 1]) for (const [hx, hy] of [[30, -10], [44, -4], [48, 6], [34, 14]]) c([cx + s * 14, ly + 110, 14], [cx + s * hx, ly + 104 + hy, 10], [7, 5.6], "chitin");
   // the visor, lifted; its hinges; the face under it
   P.push({ k: "box", c: [cx, ly + 101, 28], s: [24, 5.5, 3], m: "stone", bev: 2.2 });
@@ -248,6 +257,8 @@ const CREW_MATS = f({
   skin: { ramp: ["ch1", "ch2", "ch3", "cr0"], rim: "mn2" },
   boot: { ramp: ["ink", "ch0"], rim: "mn0" },
   stripe: { ramp: ["hl1", "lm0", "lm1"], emit: .1 }, // the coat's reflective band
+  scarf: { ramp: ["ink", "rd0", "rd1", "rd2"], tex: "fur", texK: .5, rim: "mn1" },
+  belt: { ramp: ["ink", "ink", "ch1", "ch2"], spec: .1, glint: "mn1" },
 });
 const CREW_LIGHT = f({ key: [.6, -.5, .4], keyK: .45, amb: .03, fill: .05, wrap: .15, gamma: 1.5, rim: [-.6, -.8], rimK: 2.4, outline: "ink", rough: .15, line: 3 });
 // side on, facing right; `ph` the stride (-1..1), `lean` forward (radians-ish), `arm` out (0..1); 30 px tall, feet at y 38
@@ -266,6 +277,13 @@ function crewSide({ ph = 0, lean = 0, arm = 0 }, k = 1) {
   c([-.5, -26, -2], [ph * 3, -20, -2], [1.6, 1.4], "hood"); c([ph * 3, -20, -2], [ph * 4, -15, -2], [1.4, 1.2], "hood");
   // the head in its hood, the face turned to the bay (toward us a little)
   e([.6, -31, 1], [3.3, 3.5, 3], "hood"); e([2.4, -30.6, 3], [1.5, 2, 1.2], "skin");
+  // pass 5: the coat's hem flaring at the knee, a belt with a buckle, the collar turned up, the brow and nose catching
+  // the light, gloves, and a scarf streaming back in the wind (her one warm colour against the night)
+  e([-.3, -14.6, 1.5], [4.9, 1.8, 4.2], "coat"); P.push({ k: "box", c: [X(0, -21), Y(-21), 3.6 * k], s: [4.5 * k, .55 * k, 1.4 * k], m: "belt", bev: .2 * k });
+  e([1.4, -21, 5], [.7, .6, .5], "stripe"); e([.2, -27.4, 3], [3.4, 1.6, 3], "hood");
+  c([3.3, -31.8, 4], [3.9, -30.4, 4], [.5, .4], "skin"); c([2.4, -32.8, 4.4], [3.6, -32.6, 4.4], [.45, .35], "hood");
+  e([-ph * 4 + arm * 10, -14.5 - arm * 9, 3.5], [1.25, 1.25, 1.1], "boot");
+  c([-.5, -27.6, 3], [-4.5, -28.4 - arm * 2, 2], [1.5, 1.1], "scarf"); c([-4.5, -28.4 - arm * 2, 2], [-8, -27 - arm * 3 + ph, 2], [1.1, .6], "scarf");
   return P;
 }
 // from behind, walking up the frame; `ph` stride, `look` 0 ahead .. 1 head tilted right back, looking up; feet at y 38
@@ -279,7 +297,7 @@ function crewBack({ ph = 0, look = 0 }, k = 1) {
   e([0, -31.5 + look * .8, 0], [3.6, 3.6 - look * .4, 3.4], "hood");
   return P;
 }
-const paintCrew = (P, w = 26, h = 40) => paintBody(P, { w, h, mats: CREW_MATS, light: CREW_LIGHT, seed: 5311 });
+const paintCrew = (P, w = 26, h = 40, light = CREW_LIGHT) => paintBody(P, { w, h, mats: CREW_MATS, light, seed: 5311 });
 // Head and shoulders from behind, big, over the shoulder: the hood turned `turn` (-1 looking left .. 1 looking right).
 function crewBust(turn) {
   const P = [], cx = 60, e = (q, r, m, rot = 0) => P.push({ k: "ell", c: q, r, m, rot }), c = (a, b, r, m) => P.push({ k: "cap", a, b, r, m });
@@ -377,7 +395,7 @@ function* deckScene(calm) {
   // the island: a wall of grey steel at the right, plated and riveted, its lit edge toward the lamp, tiers of windows
   paintIsland(front, w, h, w - 46, 18);
   yield;
-  const K = 1.45, crew = (o) => paintCrew(crewSide(o, K), 38, 58);
+  const K = 2.1, crew = (o) => paintCrew(crewSide(o, K), 58, 84, { ...CREW_LIGHT, key: [-.7, -.4, .5], keyK: .75, amb: .06, fill: .1, rimK: 1.6 });
   const frames = { walk: [crew({ ph: .8 }), crew({ ph: -.8 })], brace: [crew({ ph: .9, lean: -.12, arm: .9 })] };
   yield;
   const dur = KITE_SCENE.shots.deck / 1000, hit = 1.05, fy = rail + 46;
@@ -396,7 +414,7 @@ function* deckScene(calm) {
       { id: "sea", kind: "sea", area: [0, 189, w, rail - 189], ramp: ["se0", "se1", "se2", "se3", "se4"], cycles: calm ? 0 : 2, streak: [22, 6], value: [.42, .3], chop: .7, glint: { x: DECK.moon[0], w0: 4, w1: 16, ramp: ["se4", "fl0", "fl1"] } },
       smokeOf(calm, "seaMist", [0, 180, w, 34], { scale: [40, 8], ramp: ["sk3", "sk4", "sk5"], threshold: .57, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [2, 0], warpSpeed: [-1, 0], seed: 5353 }),
       gridSprite("front", front, w, h),
-      { id: "crew", kind: "image", sprite: spriteOf(frames, [19, 56], 4), keys: crewKeys, area: [0, rail - 40, w - 46, 110] },
+      { id: "crew", kind: "image", sprite: spriteOf(frames, [27, 80], 4), keys: crewKeys, area: [0, rail - 60, w - 46, 130] },
       { kind: "glow", x: 60, y: rail + 10, r: 70, squash: 2.2, tint: "mn0", amounts: [.12, .24], into: ["hl1", "hl2", "hl3", "hl4", "mn0", "mn1"], only: ["front"], falloff: 1.4 },
       smokeOf(calm, "spray", [0, rail + 8, w, 40], { scale: [34, 8], ramp: ["hl2", "hl3", "se4"], threshold: .62, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [3, 0], warpSpeed: [-1, 1], seed: 5354 }),
       { kind: "particles", area: [0, rail - 30, w, 40], count: calm ? 10 : 34, drift: [14, -18], wobble: 3, bob: 1, ramp: ["se4", "fl0", "fl1"], cycles: 2, spread: 2, seed: 5355 },
@@ -471,20 +489,26 @@ function* bowScene(calm) {
 // The web: radial strands from a hub high over the channel out to the rocks and down over the bow, and a spiral laid across
 // them; drawn in the frame's coordinates (the layer's view slides it down from the dark above).
 function webShapes([hx, hy], deck, w) {
-  const S = [], spokes = [];
-  // spokes, fanned from the hub down to the rocks on either side and onto the bow
-  for (let i = 0; i < 13; i++) { const a = Math.PI * (.08 + .84 * i / 12), L = 360, ex = hx - Math.cos(a) * L * 1.1, ey = hy + Math.sin(a) * L; spokes.push([a, ex, ey]);
-    const pts = []; for (let k = 0; k <= 6; k++) { const t = k / 6, sag = Math.sin(Math.PI * t) * (6 + (i % 4) * 3) * (i % 2 ? 1 : -1); pts.push([+(hx + (ex - hx) * t + Math.sin(a) * sag).toFixed(1), +(hy + (ey - hy) * t + Math.cos(a) * sag * .4 + Math.sin(Math.PI * t) * 8).toFixed(1)]); }
-    S.push({ shape: "poly", points: pts, open: true, stroke: i % 3 === 0 ? "mn1" : "wb1", alpha: i % 3 === 0 ? .95 : .7 });
-    if (i % 3 === 0) S.push({ shape: "poly", points: pts.map(([x, y]) => [x + 1, y]), open: true, stroke: "wb0", alpha: .8 }); }
-  // the spiral: rings of short chords between neighbouring spokes, sagging a little
-  for (let r = 0; r < 9; r++) { const rad = 40 + r * 28 + r * r * 1.5, pts = [];
-    for (const [a] of spokes) pts.push([+(hx - Math.cos(a) * rad * 1.1).toFixed(1), +(hy + Math.sin(a) * rad).toFixed(1)]);
-    S.push({ shape: "poly", points: pts, open: true, stroke: r % 2 ? "wb1" : "wb0", alpha: r < 3 ? .5 : .75 }); }
+  // pass 5: hand-spun, not ruled. Spokes at uneven angles, each sagging its own way; the spiral laid as one wandering thread
+  // whose chords sag under their own weight and dew, its turns unevenly spaced, a few torn and hanging loose
+  const S = [], spokes = [], j = (i, s2 = 0) => { const v = Math.sin(i * 12.9898 + s2 * 78.233) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+  for (let i = 0; i < 14; i++) { const a = Math.PI * (.07 + .86 * (i + j(i, 1) * .32) / 13), L = 340 + j(i, 2) * 40, ex = hx - Math.cos(a) * L * 1.1, ey = hy + Math.sin(a) * L; spokes.push([a, ex, ey]);
+    const pts = [], bend = (6 + Math.abs(j(i, 3)) * 12) * (j(i, 4) > 0 ? 1 : -1); for (let k = 0; k <= 8; k++) { const t = k / 8, sag = Math.sin(Math.PI * t) * bend + Math.sin(t * 11 + i) * 1.2; pts.push([+(hx + (ex - hx) * t + Math.sin(a) * sag).toFixed(1), +(hy + (ey - hy) * t + Math.cos(a) * sag * .4 + Math.sin(Math.PI * t) * 10).toFixed(1)]); }
+    const main = i % 4 === 1 || i === 7; S.push({ shape: "poly", points: pts, open: true, stroke: main ? "mn1" : "wb1", alpha: main ? .95 : .55 + Math.abs(j(i, 5)) * .25 });
+    if (main) S.push({ shape: "poly", points: pts.map(([x, y]) => [x + 1, y]), open: true, stroke: "wb0", alpha: .8 }); }
+  // the spiral: one thread winding outward, each chord between neighbouring spokes sagging; some spans torn away
+  for (let r = 0; r < 10; r++) { let seg = []; const base = 34 + r * 27 + r * r * 1.4;
+    spokes.forEach(([a], i) => { const rad = base + j(r * 20 + i, 6) * 7 + i * 1.6, p = [hx - Math.cos(a) * rad * 1.1, hy + Math.sin(a) * rad];
+      if (seg.length) { const q = seg[seg.length - 1], sg = 3 + Math.abs(j(r * 20 + i, 7)) * 5 + r * .4; seg.push([+((q[0] + p[0]) / 2).toFixed(1), +((q[1] + p[1]) / 2 + sg).toFixed(1)]); }
+      seg.push([+p[0].toFixed(1), +p[1].toFixed(1)]);
+      const torn = j(r * 20 + i, 8) > .78 && r > 1;
+      if (torn || i === spokes.length - 1) { if (seg.length > 2) S.push({ shape: "poly", points: seg, open: true, stroke: r % 3 ? "wb1" : "wb0", alpha: r < 3 ? .5 : .72 });
+        if (torn) { const hl = 12 + Math.abs(j(r, i)) * 26; S.push({ shape: "poly", points: [p.map((v) => +v.toFixed(1)), [+(p[0] + 3).toFixed(1), +(p[1] + hl * .6).toFixed(1)], [+(p[0] + 1).toFixed(1), +(p[1] + hl).toFixed(1)]], open: true, stroke: "wb1", alpha: .6 }); }
+        seg = [[+p[0].toFixed(1), +p[1].toFixed(1)]]; } }); }
   // the strands the bow has pushed into: drawn tight from its point up into the web
-  for (const dx of [-30, -14, 0, 14, 30]) S.push({ shape: "poly", points: [[97 + dx * .2, deck + 1], [97 + dx * 1.6, deck - 90], [97 + dx * 2.6, deck - 200]], open: true, stroke: "mn1", alpha: .85 });
-  // a few dew-lit knots where the threads cross
-  for (let k = 0; k < 10; k++) { const [a] = spokes[(k * 5) % spokes.length], rad = 68 + ((k * 37) % 180); S.push({ shape: "circle", r: .6, x: +(hx - Math.cos(a) * rad * 1.1).toFixed(1), y: +(hy + Math.sin(a) * rad).toFixed(1), fill: "mn2" }); }
+  for (const dx of [-30, -14, 0, 14, 30]) S.push({ shape: "poly", points: [[97 + dx * .2, deck + 1], [97 + dx * 1.6 + j(dx, 9) * 4, deck - 90], [97 + dx * 2.6, deck - 200]], open: true, stroke: "mn1", alpha: .85 });
+  // dew-lit knots where the threads cross, more of them low where the spray reaches
+  for (let k = 0; k < 16; k++) { const [a] = spokes[(k * 5) % spokes.length], rad = 60 + ((k * 37) % 220); S.push({ shape: "circle", r: k % 3 ? .6 : .9, x: +(hx - Math.cos(a) * rad * 1.1).toFixed(1), y: +(hy + Math.sin(a) * rad).toFixed(1), fill: "mn2" }); }
   return S;
 }
 
@@ -492,19 +516,41 @@ function webShapes([hx, hy], deck, w) {
 const LINES = f({ w: 300, hcab: [[14, 334], [128, -6]] });
 const SILK_MATS = f({
   silk: { ramp: ["ink", "wb0", "wb0", "wb1", "mn1"], tex: "bark", texK: 1.4, spec: .06, glint: "mn2", rim: "mn2" },
+  silkB: { ramp: ["ink", "ink", "wb0", "wb0", "wb1"], tex: "bark", texK: 1, rim: "mn1" },
   dew: { ramp: ["wb1", "mn1", "mn2"], spec: .3, glint: "mn2", emit: .3 },
   rail: { ramp: ["ink", "hl0", "hl1", "hl2", "hl3"], tex: "metal", rim: "mn0" },
 });
 const SILK_LIGHT = f({ key: [.2, -.8, .5], keyK: .8, amb: .04, fill: .08, wrap: .3, gamma: 1.3, rim: [0, -1], rimK: 1.6, outline: "ink", rough: .05, line: 4 });
-// one cable of twisted silk from (ax, ay) to (bx, by), thick at the near end; strands wound round it and beads of dew
-function cableParts(ax, ay, bx, by, r0, r1) {
-  const P = [], n = 9;
-  for (let i = 0; i < n; i++) { const k0 = i / n, k1 = (i + 1) / n; P.push({ k: "cap", a: [ax + (bx - ax) * k0, ay + (by - ay) * k0, 0], b: [ax + (bx - ax) * k1, ay + (by - ay) * k1, 0], r: [r0 + (r1 - r0) * k0, r0 + (r1 - r0) * k1], m: "silk" }); }
-  // wound strands: short slanted capsules across the cable
-  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
-  for (let i = 1; i < 24; i++) { const k = i / 24, r = r0 + (r1 - r0) * k, cx = ax + dx * k, cy = ay + dy * k;
-    P.push({ k: "cap", a: [cx + nx * r * .9, cy + ny * r * .9 - r * .6, r * .7], b: [cx - nx * r * .9, cy - ny * r * .9 + r * .6, r * .7], r: [.6, .6].map((v) => v + r * .08), m: "silk" });
-    if (i % 5 === 2) P.push({ k: "ell", c: [cx + nx * r * .3, cy + ny * r * .3 + r * .9, r], r: [1 + r * .1, 1.2 + r * .12, 1], m: "dew" }); }
+// one cable of twisted silk from (ax, ay) to (bx, by), thick at the near end and bowed sideways by `bow`; strands wound round
+// it, beads of dew, loose threads trailing off it and tufts of torn web snagged on it (`seed` varies them, so no two match)
+function cableParts(ax, ay, bx, by, r0, r1, bow = 0, seed = 0) {
+  const P = [], n = 12, dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+  const at = (k) => { const b = Math.sin(Math.PI * k) * bow + Math.sin(k * 9 + seed) * 1.2; return [ax + dx * k + nx * b, ay + dy * k + ny * b]; };
+  const rad = (k) => (r0 + (r1 - r0) * k) * (1 + .1 * Math.sin(k * 23 + seed * 2));
+  for (let i = 0; i < n; i++) { const k0 = i / n, k1 = (i + 1) / n, a = at(k0), b = at(k1); P.push({ k: "cap", a: [a[0], a[1], 0], b: [b[0], b[1], 0], r: [rad(k0), rad(k1)], m: "silk" }); }
+  for (let i = 1; i < 26; i++) { const k = i / 26, r = rad(k), [cx, cy] = at(k), tw = .5 + .25 * Math.sin(i * 1.7 + seed);
+    P.push({ k: "cap", a: [cx + nx * r * .9, cy + ny * r * .9 - r * tw, r * .7], b: [cx - nx * r * .9, cy - ny * r * .9 + r * tw, r * .7], r: [.6, .6].map((v) => v + r * .1), m: i % 2 ? "silk" : "silkB" });
+    if ((i + seed) % 5 === 2) P.push({ k: "ell", c: [cx + nx * r * .3, cy + ny * r * .3 + r * .9, r], r: [1 + r * .1, 1.2 + r * .12, 1], m: "dew" });
+    // a loose thread hanging off the cable, swaying in a slight arc, a bead of dew at its end
+    if ((i * 7 + seed) % 6 === 0) { const hl = 10 + ((i * 13 + seed * 5) % 22), sx = cx - nx * r, sy = cy + r * .6;
+      P.push({ k: "cap", a: [sx, sy, 1], b: [sx + 2, sy + hl * .55, 1], r: [.7, .5], m: "silk" }, { k: "cap", a: [sx + 2, sy + hl * .55, 1], b: [sx + 1, sy + hl, 1], r: [.5, .4], m: "silk" }, { k: "ell", c: [sx + 1, sy + hl + .6, 1.5], r: [.9, 1.1, .8], m: "dew" }); }
+    // a tuft of torn web: a few short splayed threads
+    if ((i * 5 + seed) % 9 === 4) for (let t = 0; t < 4; t++) { const a2 = -1.9 + t * .55 + Math.sin(i + t) * .2, tl = r + 4 + t * 1.5; P.push({ k: "cap", a: [cx, cy, r * .8], b: [cx + Math.cos(a2) * tl * (nx > 0 ? 1 : -1), cy + Math.sin(a2) * tl * .8 + 3, r * .6], r: [.5, .35], m: "silk" }); }
+  }
+  return P;
+}
+// one of its legs planted on the rock: a thigh from off the top of the frame to a high knee, the long shin bristled down to
+// the foot, pale knee joints (scene coordinates)
+function plantedLeg(hp, k, ft, m) {
+  const P = [], j = [(k[0] * 2 + ft[0]) / 3, (k[1] * 2 + ft[1]) / 3];
+  chain(P, [[hp[0], hp[1], 8], [(hp[0] + k[0]) / 2, (hp[1] + k[1]) / 2, 7], [k[0], k[1], 4]], 7.5, 5, m);
+  P.push({ k: "ell", c: [k[0], k[1], 7], r: [6, 6, 5], m: "knee" });
+  chain(P, [[k[0], k[1], 4], [j[0], j[1], 3]], 5, 3.8, m);
+  P.push({ k: "ell", c: [j[0], j[1], 6], r: [4.2, 4.2, 3.6], m: "knee" });
+  chain(P, [[j[0], j[1], 3], [ft[0], ft[1], 2]], 3.8, 2, m);
+  const dx = ft[0] - k[0], dy = ft[1] - k[1], L2 = Math.hypot(dx, dy), ux = dx / L2, uy = dy / L2;
+  for (let d = 8; d < L2 - 6; d += 7) { const r = 4.8 - 2.8 * d / L2, px = k[0] + ux * d, py = k[1] + uy * d, sd = Math.round(d / 7) % 2 ? 1 : -1;
+    P.push({ k: "cap", a: [px - uy * r * sd, py + ux * r * sd, 4], b: [px - uy * (r + 4) * sd + ux * 4, py + ux * (r + 4) * sd + uy * 4, 4], r: [.8, .4], m }); }
   return P;
 }
 function* linesScene(calm) {
@@ -515,12 +561,17 @@ function* linesScene(calm) {
   paintRock(back, w, h, [[w + 4, -4], [244, -4], [234, 60], [226, 130], [220, 210], [216, 250], [w + 4, 250]], { ...wall, ramp: ["ink", "rk0", "rk1", "rk2", "rk3", "rk4"], key: [-.6, -.5, .4], slope: -.2, lip: "lm1", seed: 5382 });
   yield;
   // the two cables, from the bow's rails up into the dark, meeting high above her
-  const [[ax, ay], [bx, by]] = LINES.hcab, cab = cableParts(ax, ay, bx, by, 9, 3);
-  const half = blank(150, h), sopt = { mats: SILK_MATS, light: SILK_LIGHT, seed: 5383 };
-  paintInto(half, 150, h, cab, sopt, [0, 0, 150, 170]); yield;
-  paintInto(half, 150, h, cab, sopt, [0, 166, 150, h - 166]); yield;
-  const rgt = mirror(half, 150, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < 150; x++) { if (half[y * 150 + x]) front[y * w + x] = half[y * 150 + x]; if (rgt[y * 150 + x]) front[y * w + 150 + x] = rgt[y * 150 + x]; }
+  // its legs planted on the walls, the shins running down out of the dark onto the rock, rimmed by the lamp above
+  const kopt = { mats: KITE_MATS, light: { ...TOWER_LIGHT, key: [0, -.7, .6], rim: [0, -1], rimK: 2.2 }, seed: 5386 };
+  paintInto(back, w, h, plantedLeg([214, -40], [142, 26], [44, 128], "leg"), kopt, [30, 0, 160, 170]); yield;
+  paintInto(back, w, h, plantedLeg([90, -40], [160, 34], [262, 140], "leg"), kopt, [110, 0, 170, 170]); yield;
+  // the two cables, from the bow's rails up into the dark, meeting high above her; each its own twist and sag
+  const [[ax, ay], [bx, by]] = LINES.hcab, sopt = { mats: SILK_MATS, light: SILK_LIGHT, seed: 5383 };
+  const cabL = cableParts(ax, ay, bx, by, 9.5, 3, 7, 1), cabR = cableParts(w - ax, ay, w - bx, by, 8.5, 3.2, -10, 4);
+  paintInto(front, w, h, cabL, sopt, [0, 0, 150, 170]); yield;
+  paintInto(front, w, h, cabL, sopt, [0, 166, 150, h - 166]); yield;
+  paintInto(front, w, h, cabR, { ...sopt, seed: 5387 }, [150, 0, 150, 170]); yield;
+  paintInto(front, w, h, cabR, { ...sopt, seed: 5387 }, [150, 166, 150, h - 166]); yield;
   // the bow's rail along the bottom, where the cables are made fast
   paintInto(front, w, h, [{ k: "cap", a: [-4, 300, 0], b: [w + 4, 300, 0], r: [2.2, 2.2], m: "rail" }, ...Array.from({ length: 11 }, (_, i) => ({ k: "cap", a: [8 + i * 28, 300, 0], b: [8 + i * 28, h + 4, 0], r: [1.6, 1.6], m: "rail" }))],
     { ...sopt, seed: 5384 }, [0, 292, w, h - 292]);
@@ -530,12 +581,13 @@ function* linesScene(calm) {
   yield;
   // two scenes cut from the wide painting, one a side (each the frame and its shake margin wide: half the repaint of one wide scene)
   const sw = W0 + SH * 2, cut = (grid, x0) => { const o = blank(sw, h); for (let y = 0; y < h; y++) for (let x = 0; x < sw; x++) o[y * sw + x] = grid[y * w + x0 + x]; return o; };
-  const web = webShapes([150, -60], 330, w).filter((q) => q.shape === "poly").slice(0, 22).map((q) => ({ ...q, alpha: (q.alpha || 1) * .55, stroke: "wb0" }));
+  const web = webShapes([150, -60], 330, w).filter((q) => q.shape === "poly").slice(0, 22).map((q, i) => ({ ...q, alpha: (q.alpha || 1) * (i % 3 ? .5 : .8), stroke: i % 3 ? "wb0" : "wb1" }));
   const side = (x0, pose, id) => ({
     id, w: sw, h, period: 8, still: .3, seed: 5391, palette: KITE_SCENE_PALETTE,
     layers: [
       { id: "sky", kind: "sky", stops: [[0, "sk0"], [120, "sk1"], [200, "sk2"], [250, "sk3"]] },
       { id: "stars", kind: "stars", area: [0, 0, sw, 160], count: 26, ramp: ["sk3", "sk5", "mn1"], twinkle: calm ? 0 : .4, dim: 2.2, seed: 19 + x0 },
+      smokeOf(calm, "cloud", [0, 70, sw, 60], { scale: [60, 14], ramp: ["sk1", "sk2", "sk3", "sk4"], rim: "sk5", rimAt: .6, threshold: .55, profile: [0, .45, 1], light: [0, -1], lit: .55, speed: [-3, 0], warpSpeed: [1, -1], seed: 5395 + x0 }),
       { id: "web", kind: "vector", area: [0, 0, sw, 280], view: { x: -x0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: web },
       { id: "sea", kind: "sea", area: [0, 236, sw, h - 236], ramp: ["se0", "se1", "se2", "se3", "se4"], cycles: calm ? 0 : 2, streak: [24, 6], value: [.35, .3], chop: .7 },
       gridSprite("rocks", cut(back, x0), sw, h),
@@ -563,7 +615,7 @@ function* revealScene(calm) {
   const tw = blank(w, h); paintInto(tw, w, h, kiteTower(cx, lamp), { mats: KITE_MATS, light: TOWER_LIGHT, seed: 5402 }, [0, 0, w, 170]);
   for (let p = 0; p < w * 170; p++) if (tw[p]) top[p] = tw[p];
   yield;
-  const bd = blank(w, h); paintInto(bd, w, h, kiteBody(cx, lamp), { mats: KITE_MATS, light: KITE_LIGHT, seed: 5403 }, [0, 100, w, 160]);
+  const bd = blank(w, h); paintInto(bd, w, h, kiteBody(cx, lamp), { mats: KITE_MATS, light: { ...KITE_LIGHT, key: [.25, .45, .85], keyK: .7, amb: .05, gamma: 1.3 }, seed: 5403 }, [0, 100, w, 160]);
   for (let p = 0; p < w * h; p++) if (bd[p]) top[p] = bd[p];
   yield;
   // below: the rocks it stands on either side, its feet planted on them; the bow far down with her on it, looking up
