@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: The Flesh Giant. The Charnel Censer's Requiem Slam on three or more corpse heaps raises a four-armed butcher-brute stitched from the dead, which follows you, punches, grooms itself, spits bile and, in Wraith form, fights with an axe and a cleaver (about 15% of your damage, about 25% in Wraith form). Top-heavy in both views, with a hump over a sunk head, a butcher's apron, patchwork hide with stitched seams and bindings, a breathing idle, a heavy walk, blows that wind up and follow through, a splashing bile spray, flesh flying in as he forms and a slump into the floor when he falls.
 - Release 1558, capture scenes refined.
   - **Lumenlynx:** rebuilt as a wiry white beast with an indigo quill ridge.
   - **Smooth bodies:** tails and serpent bodies are one smooth form (Lumenlynx, Sun Titan, King Cobra, Mimic Eye, Stegosaurus, Tremor Worm).
