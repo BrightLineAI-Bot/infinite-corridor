@@ -1763,7 +1763,7 @@ function sweptTail(R, ctrl, r0, r1, mats, z0 = -2, z1 = -3, n = 30, sg = 1) {
   const C = [ctrl[0], ...ctrl, ctrl[ctrl.length - 1]], segs = ctrl.length - 1, pts = [], tan = [], rad = [];
   const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
   for (let i = 0; i <= n; i++) { const u = i / n * segs, j = Math.min(segs - 1, Math.floor(u)), t = u - j, P0 = C[j], P1 = C[j + 1], P2 = C[j + 2], P3 = C[j + 3];
-    pts.push([cr(P0[0], P1[0], P2[0], P3[0], t), cr(P0[1], P1[1], P2[1], P3[1], t)]); const k = i / n; rad.push(r1 + (r0 - r1) * Math.pow(1 - k, 1.15)); }
+    pts.push([cr(P0[0], P1[0], P2[0], P3[0], t), cr(P0[1], P1[1], P2[1], P3[1], t)]); const k = i / n; rad.push(typeof r0 === "function" ? r0(k) : r1 + (r0 - r1) * Math.pow(1 - k, 1.15)); }
   for (let i = 0; i <= n; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; tan.push([dx / l, dy / l]); }
   const matAt = (k) => { let m = mats[0][1]; for (const [from, mm] of mats) if (k >= from) m = mm; return m; };
   for (let i = 0; i < n; i++) { const k = (i + .5) / n; R.c(pts[i], pts[i + 1], rad[i], rad[i + 1], matAt(k), sg, z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n); }
@@ -1797,11 +1797,13 @@ function stegoSculpt({ phase = 0, walk = 0, head = 0, tail = 0 } = {}, o = [0, 0
   limb(R, [hip[0] + 8, hipY + 6], hindJ, [8, 6.4, 4.6, 4.8], [11, 14, 10, -1, 4, -.15], [6.5, 2.6, 4.5, 2], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
   limb(R, [sh[0] + 6, shY + 6], foreJ, [6, 5, 4, 4.2], [8, 9, 8, 0, 3, .2], [5.5, 2.4, 4, 2], g.sw(0), g.lf(0), "far", 2, -12);
   // the tail first (it passes behind the hip), then the arched trunk
-  const tl = [[hip[0] - 8, hipY - 2, 11, 0], [hip[0] - 28, hipY + 2 + tail * 2, 7.5, -2], [hip[0] - 48, hipY + 10 + tail * 4, 4, -3], [hip[0] - 64, hipY + 16 + tail * 6, 1.6, -4]];
-  R.tube(tl, "hide");
-  const by = g.bob * .8;
-  R.e([hip[0], hipY - 6 + by, 0], [17, 16, 16], "hide", .15); R.e([0, -36 + by, 2], [30, 14.5, 16], "hide", .22); R.e([sh[0] - 2, shY - 2 + by, 3], [12, 12, 13], "hide", .1);
+  // pass 5 (Tim: "his back looks broken"): ONE trunk swept along a smooth, symmetrical crescent from the neck over the high hip
+  // down the tail, its girth swelling to the hips and tapering both ways, so the back is a single unbroken arc
+  const by = g.bob * .8, prof = [[0, 7.5], [.14, 12], [.28, 15.5], [.42, 17], [.56, 12.5], [.74, 6], [1, 1.6]];
+  const radAt = (k) => { for (let i = 1; i < prof.length; i++) if (k <= prof[i][0]) { const [k0, r0] = prof[i - 1], [k1, r1] = prof[i], t = (k - k0) / (k1 - k0), u = t * t * (3 - 2 * t); return r0 + (r1 - r0) * u; } return 1.6; };
+  const TR = sweptTail(R, [[sh[0] + 8, shY + 2 + by], [sh[0] - 4, shY - 6 + by], [-2, -43 + by], [hip[0], hipY - 6 + by], [hip[0] - 22, hipY + 1 + tail * 2], [hip[0] - 44, hipY + 9 + tail * 4], [hip[0] - 64, hipY + 16 + tail * 6]], radAt, 0, [[0, "hide"]], 2, -3, 40);
   R.e([0, -26 + by, 7], [22, 7, 10], "belly", .2);
+  const dorsal = TR.pts.map(([x, y], i) => { const [tx, ty] = TR.tan[i]; return [x - ty * TR.rad[i] * .92, y + tx * TR.rad[i] * .92]; });
   limb(R, [hip[0] + 2, hipY + 4], hindJ, [9, 7, 5, 5.2], [12, 15, 10, -1, 4, -.15], [7, 2.8, 5, 2], g.sw(0), g.lf(0), "hide", 1, 8);
   limb(R, [sh[0] + 1, shY + 5], foreJ, [6.5, 5.4, 4.4, 4.6], [8.5, 10, 9, 0, 3, .2], [6, 2.6, 4.5, 2], g.sw(Math.PI), g.lf(Math.PI), "hide", 1, 8);
   // the neck held low and the small head
@@ -1810,12 +1812,11 @@ function stegoSculpt({ phase = 0, walk = 0, head = 0, tail = 0 } = {}, o = [0, 0
   const hc = Hd(25, 9); R.e([hc[0], hc[1], 8], [7, 4.6, 5], "hide", .2 + a, 3); const sn = Hd(31, 11); R.e([sn[0], sn[1], 8], [4.6, 3.2, 4], "hide", .3 + a, 3);
   const ey = Hd(25, 7.6); R.e([ey[0], ey[1], 13], [1.2, 1, 1], "eye", 0, 0);
   // the plates: two staggered rows along the spine, tallest over the hips, small at the neck and down the tail
-  const spine = [Hd(14, 0), [sh[0], shY - 12 + by], [0, -50 + by], [hip[0], hipY - 21 + by], [hip[0] - 18, hipY - 12], [hip[0] - 36, hipY - 4], [hip[0] - 50, hipY + 6]];
+  // the plates follow the arc in a regular progression: largest over the hips, smaller towards neck and tail, two rows alternating
+  const spine = dorsal.slice(2, Math.round(dorsal.length * .84));
   for (const row of [0, 1]) for (let i = 0; i < 9; i++) {
-    // pass 5: no two plates alike: each its own height, breadth and rake, the rows offset unevenly
-    const jv = (a, b2) => { const v = Math.sin(a * 12.9898 + b2 * 78.233) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
-    const k = (i + row * (.42 + jv(i, 3) * .1)) / 9, [x, y] = chainAt(spine, k), sz = (Math.sin(Math.min(1, k * 1.2) * Math.PI) * .85 + .3) * (1 + jv(i, row + 1) * .2), q = chainAt(spine, Math.min(1, k + .04)), ang = Math.atan2(q[1] - y, q[0] - x);
-    const nx = Math.sin(ang), ny = -Math.cos(ang), tx = Math.cos(ang), ty = Math.sin(ang), hgt = 21 * sz + 4, wid = (7 * sz + 2) * (1 + jv(i, row + 5) * .18), lean = -.2 + jv(i, row + 9) * .14;
+    const k = (i + .25 + row * .5) / 9.5, [x, y] = chainAt(spine, k), hk = .42 / .84 - 2 / 40, sz = .32 + .88 * Math.exp(-(((k - hk) / .3) ** 2)), q = chainAt(spine, Math.min(1, k + .03)), ang = Math.atan2(q[1] - y, q[0] - x);
+    const nx = Math.sin(ang), ny = -Math.cos(ang), tx = Math.cos(ang), ty = Math.sin(ang), hgt = 21 * sz + 4, wid = 7 * sz + 2, lean = -.2;
     const base0 = [x + tx * wid * .9, y + ty * wid * .9 + 2], base1 = [x - tx * wid * .9, y - ty * wid * .9 + 2], apex = [x - nx * hgt + tx * hgt * lean, y + ny * hgt * -1 + ty * hgt * lean], sideA = [x - nx * hgt * .45 + tx * wid * 1.1, y - ny * hgt * .45 + ty * wid * 1.1], sideB = [x - nx * hgt * .5 - tx * wid * 1.1, y - ny * hgt * .5 - ty * wid * 1.1];
     R.mem([base0, sideA, apex, sideB, base1], row ? 12 : -6, row ? "plate" : "plateFar", { veins: [[x, y, apex[0], apex[1]]], veinW: .8, tilt: [row ? .25 : .1, -.25] });
   }
