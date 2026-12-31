@@ -1406,20 +1406,24 @@ export function pageOpenZoom(w, h) { const z = pageZoom(w, h); return z < ATLAS_
 
 const hexRgb = (c) => { const h = String(c || "").replace("#", ""), f = h.length === 3 ? h.replace(/./g, "$&$&") : h.slice(0, 6), n = parseInt(f, 16); return Number.isFinite(n) && f.length === 6 ? n : -1; };
 const blankPage = (px, py, fringe = false) => ({ px, py, key: pageKey(px, py), folio: folioNumber(px, py), n: 0, explored: 0, wayglasses: 0, unlit: 0, home: false, refuge: false, quests: 0, targets: null, landmark: null, landmarkName: null, landmarkSection: null, landmarkWayglass: null, important: null, features: null, regionAt: null, region: null, regionN: 0, regions: null, sampled: 0, fringe, far: false, color: null, r: 0, g: 0, b: 0, tinted: 0 });
-// Each explored page shows at most one landmark (Tim, 2026-12-30), named as the mural names it (atlas-mural.ts
-// MURAL.landmarkMotifs):
-//  1. an important place, by `important` order: the Refuge, the hometown (home, when not the Refuge), a Watcher site or shrine,
-//     a world beast's home ("beast:<home>", world-beasts.ts BEAST_HOMES keys, and "beast:ink" for the Ink Wastes), a boss arena;
-//  2. otherwise one discovered feature on the page, its kind picked by a hash of the page (weighted by `features`, rarer kinds
-//     weigh more) and its section by a hash of the section, so neighbouring pages vary and the pattern looks composed;
-//  3. otherwise nothing: the page's quiet node.
+// The overview's landmarks are sparse (Tim, 2026-12-31: "not every page is gonna show something... the sparse view is much
+// better"), named as the mural names them (atlas-mural.ts MURAL.landmarkMotifs); a page shows at most one:
+//  1. an important place, always, by `important` order: the Refuge, the hometown (home, when not the Refuge), a Watcher site or
+//     shrine, a world beast's home ("beast:<home>", world-beasts.ts BEAST_HOMES keys, and "beast:ink" for the Ink Wastes), a boss
+//     arena;
+//  2. a discovered feature on only some pages: about one explored page in `featureEvery`, none within `featureSpacing` pages
+//     (the larger axis) of another landmark. Pages holding a feature are taken in the order of a hash of the page, each kept
+//     if nothing is that near, until the count is reached (a Poisson-disc-like scatter: even, organic, never clumped, and the
+//     same for the same pages). The kind on a page is picked by a weighted hash (rarer kinds weigh more), its section by the
+//     lowest hash of that kind's sections;
+//  3. otherwise nothing: the page's pane and thread. Every page can still be tapped.
 // Only what the Wayfarer has found counts: explored sections' Atlas sites, Pentagons the save records as found with explored
 // ground, Listener towns, far gates on explored ground, regions of explored sections. Nothing is generated.
 // A beast's home is one page, the explored page with the most of its home ground (`beastRegions`), and only for a beast the
 // journey has met, so they stay few. A tapped landmark opens on its section and picks the nearest lit Wayglass within
 // `wayglassReach` sections of it for Travel.
 export const PAGE_LANDMARKS = Object.freeze({
-  important: Object.freeze(["refuge", "hometown", "watcher", "beast", "arena"]), regionSample: 24, wayglassReach: 8,
+  important: Object.freeze(["refuge", "hometown", "watcher", "beast", "arena"]), regionSample: 24, wayglassReach: 8, featureEvery: 8, featureSpacing: 2,
   features: Object.freeze({ pentagon: 6, deep: 5, skyStair: 4, gate: 4, listener: 4, district: 3, bayou: 2, dive: 2, shrine: 1.5, crossing: 1 }),
   sites: Object.freeze({ arenaEntrance: "arena", watcherTomb: "watcher", deepShaft: "deep", dungeon: "crossing", shrine: "shrine", skyStair: "skyStair", architecturalDistrict: "district", diveSite: "dive" }),
   regionFeatures: Object.freeze({ swamp: "bayou" }),
@@ -1504,9 +1508,20 @@ export function atlasPageModel(save, { home = "0,0", quests = [], key = "", land
     else if (F[l.kind]) { const f = (p.features ||= {}), q = f[l.kind]; if (!q || h < q.h) f[l.kind] = { h, kind: l.kind, name: l.name, rx: l.rx, ry: l.ry }; }
   }
   const litByPage = new Map(); for (const c of Object.values(lit)) if (Number.isInteger(c?.rx) && Number.isInteger(c?.ry)) { const k = pageKey(pageCoord(c.rx), pageCoord(c.ry)); let a = litByPage.get(k); if (!a) litByPage.set(k, (a = [])); a.push(c); }
+  // The sparse features: candidates in hash order, each kept if no landmark lies within the spacing, up to the count.
+  const L = PAGE_LANDMARKS, held = new Set(), picks = new Map(), near = (px, py) => { for (let j = -L.featureSpacing; j <= L.featureSpacing; j++) for (let i = -L.featureSpacing; i <= L.featureSpacing; i++) if (held.has(pageKey(px + i, py + j))) return true; return false; };
+  for (const p of pages.values()) if (p.important) { held.add(p.key); picks.set(p.key, p.important); }
+  const want = Math.round(pages.size / L.featureEvery), cands = [];
+  for (const p of pages.values()) if (!p.important && p.features) cands.push({ p, h: unitHash(`page-sparse|${p.px},${p.py}`) });
+  cands.sort((a, b) => a.h - b.h || a.p.folio - b.p.folio);
+  let placed = 0;
+  for (const { p } of cands) {
+    if (placed >= want) break; if (near(p.px, p.py)) continue;
+    const kinds = Object.keys(p.features).sort(); let total = 0, pick = null; for (const k of kinds) total += F[k]; let roll = unitHash(`page-feature|${p.px},${p.py}`) * total; for (const k of kinds) { roll -= F[k]; if (roll < 0) { pick = p.features[k]; break; } } pick ||= p.features[kinds[kinds.length - 1]];
+    held.add(p.key); picks.set(p.key, pick); placed++;
+  }
   for (const p of pages.values()) {
-    let pick = p.important;
-    if (!pick && p.features) { const kinds = Object.keys(p.features).sort(); let total = 0; for (const k of kinds) total += F[k]; let roll = unitHash(`page-feature|${p.px},${p.py}`) * total; for (const k of kinds) { roll -= F[k]; if (roll < 0) { pick = p.features[k]; break; } } pick ||= p.features[kinds[kinds.length - 1]]; }
+    const pick = picks.get(p.key) || null;
     p.important = null; p.features = null; p.regionAt = null; if (!pick) continue;
     p.landmark = pick.kind; p.landmarkName = pick.name; p.landmarkSection = { rx: pick.rx, ry: pick.ry };
     let best = null, bd = Infinity; const R = PAGE_LANDMARKS.wayglassReach; // the nearest lit Wayglass within reach, for Travel

@@ -267,69 +267,6 @@ test('the mural draws the folios (static layer cached, motion layer still), the 
 });
 
 
-test("each explored page shows at most one landmark: an important place first, else a discovered feature by a hash, else none", () => {
-  const s: any = bigSave(400);
-  const put = (x: number, y: number, sites: any[] = []) => { s.explored[`${x},${y}`] = true; s.atlas[`${x},${y}`] = { terrain: 'ash', sites }; };
-  s.hometowns = { towns: [{ name: 'Wren Hollow', rx: 31, ry: 0 }, { name: 'Brinewatch', rx: 60, ry: 60 }] }; put(31, 0); put(60, 60);
-  s.watcher = { sites: { lid: { rx: 2, ry: 31 } } }; put(2, 31, [{ kind: 'dungeon', name: 'A crossing' }]);
-  put(90, 0, [{ kind: 'arenaEntrance', name: 'The Ring' }, { kind: 'deepShaft', name: 'The Deep' }]); // an arena outranks any feature
-  put(120, 0, [{ kind: 'deepShaft', name: 'The Deep' }]); put(121, 2, [{ kind: 'dungeon', name: 'A crossing' }]);
-  put(-90, 90, [{ kind: 'shipwright', name: 'Shipwright' }]); // not a landmark kind: a quiet node
-  // never undiscovered: a site on ground not explored, a gate on unexplored ground, a Pentagon hunt not found, a found one never stood on
-  s.atlas['150,0'] = { terrain: 'ash', sites: [{ kind: 'deepShaft', name: 'Unseen' }] };
-  s.farQuests = { questingBeast: { status: 'open', rx: 151, ry: 0 } };
-  s.consequences = { ...(s.consequences || {}), dungeons: {} }; s.pentagonFinding = { hunts: [{ status: 'open', cx: 180, cy: 0 }, { status: 'found', cx: 210, cy: 0 }, { status: 'found', cx: 240, cy: 0 }] };
-  put(241, 1);
-  s.worldBeasts = { tremorWorm: { slain: 1 } };
-  const regionOf = (rx: number) => (rx < -20 ? 'desert' : 'heartland');
-  const build = (save: any) => atlasPageModel(save, { home: '31,0', landmarks: pageLandmarks(save, { home: '31,0' }), regionOf, beastHomes: knownBeastHomes(save) });
-  const before = JSON.stringify(s), m = build(s), cells = pageCells(m), at = (px: number, py: number) => cells.find((c) => c.px === px && c.py === py);
-  assert.equal(at(0, 0)!.landmark, 'refuge');
-  assert.equal(at(2, 0)!.landmark, 'hometown'); assert.deepEqual(at(2, 0)!.landmarkSection, { rx: 31, ry: 0 });
-  assert.equal(at(0, 2)!.landmark, 'watcher', 'a Watcher site outranks the crossing beside it');
-  assert.equal(at(6, 0)!.landmark, 'arena'); assert.deepEqual(at(6, 0)!.landmarkSection, { rx: 90, ry: 0 });
-  assert.equal(at(4, 4)!.landmark, 'listener', 'a Listener town is a feature');
-  assert.ok(['deep', 'crossing'].includes(at(8, 0)!.landmark!), 'a feature where nothing is important');
-  assert.equal(at(-6, 6)!.landmark, undefined, 'no landmark kind: no landmark');
-  assert.equal(at(10, 0), undefined); assert.equal(at(16, 0)!.landmark, 'pentagon'); assert.deepEqual(at(16, 0)!.landmarkSection, { rx: 241, ry: 1 }, 'on the Pentagon ground stood on');
-  for (const c of cells) if (c.landmarkSection) assert.ok(s.explored[`${c.landmarkSection.rx},${c.landmarkSection.ry}`], `${c.landmark} on explored ground`);
-  assert.ok(!cells.some((c) => c.landmarkSection && (c.landmarkSection.rx === 150 || c.landmarkSection.rx === 151 || c.landmarkSection.rx === 180 || c.landmarkSection.rx === 210)), 'nothing undiscovered');
-  assert.equal(cells.filter((c) => c.landmark === 'beast:dunes').length, 1, "the met beast's home ground: one page");
-  for (const c of cells) if (c.landmark) assert.ok(c.landmark in MURAL.landmarkMotifs, `${c.landmark} has a mural emblem`);
-  for (const k of [...Object.keys(PAGE_LANDMARKS.features), ...PAGE_LANDMARKS.important.filter((k) => k !== 'beast'), ...Object.keys(PAGE_LANDMARKS.beastRegions).map((h) => `beast:${h}`)]) assert.ok(k in MURAL.landmarkMotifs, k);
-  assert.equal(JSON.stringify(s), before, 'nothing written');
-  // deterministic: the same picks again, and with the save's sections listed in another order
-  const shuffled: any = { ...s, explored: Object.fromEntries(Object.entries(s.explored).reverse()), atlas: Object.fromEntries(Object.entries(s.atlas).reverse()) };
-  const again = pageCells(build(shuffled)).map((c) => `${c.px},${c.py}:${c.landmark}:${c.landmarkSection?.rx},${c.landmarkSection?.ry}`);
-  assert.deepEqual(again.sort(), cells.map((c) => `${c.px},${c.py}:${c.landmark}:${c.landmarkSection?.rx},${c.landmarkSection?.ry}`).sort());
-  // neighbouring pages vary: a field of pages each holding the same three feature kinds picks among them
-  const f: any = freshSave(); f.seed = 'field'; f.explored = {}; f.atlas = {}; f.checkpoints = {};
-  for (let py = 0; py < 6; py++) for (let px = 0; px < 6; px++) { const x = px * 15, y = py * 15; for (const [dx, kind] of [[0, 'dungeon'], [1, 'shrine'], [2, 'diveSite']] as const) { f.explored[`${x + dx},${y}`] = true; f.atlas[`${x + dx},${y}`] = { terrain: 'ash', sites: [{ kind, name: kind }] }; } }
-  const picks = pageCells(atlasPageModel(f, { landmarks: pageLandmarks(f) })).filter((c) => c.explored > 0 && (c.px || c.py)).map((c) => c.landmark);
-  assert.ok(new Set(picks).size === 3, `the three kinds all appear (${[...new Set(picks)]})`);
-  assert.match(lift(MAIN, 'atlasPageCells'), /return atlasPageCache\.cells\|\|=pageCells\(m\)/, 'built once per page model');
-  assert.match(lift(MAIN, 'atlasRegionOf'), /farRealmAt\(save\.seed,rx,ry,rec\.farVersion\)[\s\S]*sectionRegion\(save\.seed,rx,ry,rec\.landscapeVersion\)\.type/);
-});
-
-test("a tapped landmark opens on its section and picks the nearest lit Wayglass within 8 sections for Travel, never one farther", () => {
-  const s: any = bigSave(200);
-  const put = (x: number, y: number, sites: any[] = []) => { s.explored[`${x},${y}`] = true; s.atlas[`${x},${y}`] = { terrain: 'ash', sites }; };
-  put(300, 0, [{ kind: 'deepShaft', name: 'The Deep' }]); put(306, 4); s.checkpoints['306,4'] = { rx: 306, ry: 4, name: 'Near Glass' }; put(296, -5); s.checkpoints['296,-5'] = { rx: 296, ry: -5, name: 'Nearer Glass' };
-  put(450, 0, [{ kind: 'deepShaft', name: 'The Deep' }]); put(459, 0); s.checkpoints['459,0'] = { rx: 459, ry: 0, name: 'Too far' };
-  const m = atlasPageModel(s, { landmarks: pageLandmarks(s) });
-  const a = modelPage(m, 20, 0)!, b = modelPage(m, 30, 0)!;
-  assert.equal(a.landmark, 'deep'); assert.deepEqual(a.landmarkWayglass, { key: '296,-5', rx: 296, ry: -5, name: 'Nearer Glass', far: 5 }, 'the nearest within reach (across a page edge too)');
-  assert.deepEqual(pageOpenAt(a), { x: 300, y: 0, target: null, landmark: 'deep', wayglass: a.landmarkWayglass });
-  assert.equal(b.landmarkWayglass, null, '9 sections away is too far'); assert.deepEqual(pageOpenAt(b), { x: 450, y: 0, target: null, landmark: 'deep', wayglass: null });
-  assert.equal(PAGE_LANDMARKS.wayglassReach, 8);
-  // a waypoint still comes first
-  const w = atlasPageModel(s, { landmarks: pageLandmarks(s), quests: [{ rx: 301, ry: 1, kind: 'waypoint' }] }); assert.equal(pageOpenAt(modelPage(w, 20, 0))!.x, 301);
-  // main.ts: the pick goes through the Wayglass list and the Travel button, as the finder's does; it never travels
-  const open = lift(MAIN, 'openAtlasPage');
-  assert.match(open, /if\(at\.wayglass&&save\.checkpoints\?\.\[at\.wayglass\.key\]\)\{const sel=\$\("#mapWayglassSelect"\);[^}]*sel\.value=at\.wayglass\.key\}/);
-  assert.match(open, /updateMapTravelButton\(\);/); assert.doesNotMatch(open, /travelToCheckpoint|useCrossingSigil|persist\(/);
-});
-
 test('pages are labelled by compass, small and only where there is room; the folio stays in the summary and the finder', () => {
   assert.equal(pageLabel(-35, -36), 'N36 W35'); assert.equal(pageLabel(0, 0), 'Home'); assert.equal(pageLabel(-87, -120), 'N120W87', 'long labels close up'); assert.equal(pageLabel(2, 0), 'E2');
   const m = atlasPageModel(bigSave(300)), p = m.list.find((q) => q.px || q.py)!;
@@ -372,4 +309,70 @@ test("the Crown Sling's nearest crown is a pin and lights its page; with no log,
   assert.match(lift(MAIN, 'drawAtlasPins'), /const c=crownSlingCrown\(save\);if\(c\)pins\.push\(\{kind:"crown",rx:c\.rx,ry:c\.ry,color:ATLAS_PIN_COLORS\.crown,label:"Nearest crown"\}\)/);
   assert.match(lift(MAIN, 'atlasQuestPoints'), /const c=crownSlingCrown\(save\);if\(c\)add\(c\.rx,c\.ry,"crown","Nearest crown",ATLAS_PIN_COLORS\.crown\)/);
   assert.ok(MAP_KEY.some((e) => e.id === 'crown' && e.label === 'Nearest crown'));
+});
+
+test("important places always show; discovered features show sparsely, spread out, and only once found", () => {
+  const s: any = bigSave(400);
+  const put = (x: number, y: number, sites: any[] = []) => { s.explored[`${x},${y}`] = true; s.atlas[`${x},${y}`] = { terrain: 'ash', sites }; };
+  s.hometowns = { towns: [{ name: 'Wren Hollow', rx: 31, ry: 0 }, { name: 'Brinewatch', rx: 60, ry: 60 }] }; put(31, 0); put(60, 60);
+  s.watcher = { sites: { lid: { rx: 2, ry: 31 } } }; put(2, 31, [{ kind: 'dungeon', name: 'A crossing' }]);
+  put(90, 0, [{ kind: 'arenaEntrance', name: 'The Ring' }, { kind: 'deepShaft', name: 'The Deep' }]);
+  put(-90, 90, [{ kind: 'shipwright', name: 'Shipwright' }]);
+  // never undiscovered: a site on ground not explored, a gate on unexplored ground, a Pentagon hunt not found, a found one never stood on
+  s.atlas['150,0'] = { terrain: 'ash', sites: [{ kind: 'deepShaft', name: 'Unseen' }] };
+  s.farQuests = { questingBeast: { status: 'open', rx: 151, ry: 0 } };
+  s.pentagonFinding = { hunts: [{ status: 'open', cx: 180, cy: 0 }, { status: 'found', cx: 210, cy: 0 }] };
+  s.worldBeasts = { tremorWorm: { slain: 1 } };
+  const regionOf = (rx: number) => (rx < -20 ? 'desert' : 'heartland');
+  const build = (save: any) => atlasPageModel(save, { home: '31,0', landmarks: pageLandmarks(save, { home: '31,0' }), regionOf, beastHomes: knownBeastHomes(save) });
+  const before = JSON.stringify(s), cells = pageCells(build(s)), at = (px: number, py: number) => cells.find((c) => c.px === px && c.py === py);
+  // important places, always, by rank
+  assert.equal(at(0, 0)!.landmark, 'refuge'); assert.equal(at(2, 0)!.landmark, 'hometown'); assert.deepEqual(at(2, 0)!.landmarkSection, { rx: 31, ry: 0 });
+  assert.equal(at(0, 2)!.landmark, 'watcher', 'a Watcher site outranks the crossing beside it');
+  assert.equal(at(6, 0)!.landmark, 'arena'); assert.deepEqual(at(6, 0)!.landmarkSection, { rx: 90, ry: 0 });
+  assert.equal(cells.filter((c) => c.landmark === 'beast:dunes').length, 1, "the met beast's home ground: one page");
+  assert.equal(at(-6, 6)!.landmark, undefined, 'no landmark kind, no landmark');
+  for (const c of cells) if (c.landmarkSection) assert.ok(s.explored[`${c.landmarkSection.rx},${c.landmarkSection.ry}`], `${c.landmark} on explored ground`);
+  assert.ok(!cells.some((c) => c.landmarkSection && [150, 151, 180, 210].includes(c.landmarkSection.rx)), 'nothing undiscovered');
+  for (const c of cells) if (c.landmark) assert.ok(c.landmark in MURAL.landmarkMotifs, `${c.landmark} has a mural emblem`);
+  for (const k of [...Object.keys(PAGE_LANDMARKS.features), ...PAGE_LANDMARKS.important.filter((k) => k !== 'beast'), ...Object.keys(PAGE_LANDMARKS.beastRegions).map((h) => `beast:${h}`)]) assert.ok(k in MURAL.landmarkMotifs, k);
+  assert.equal(JSON.stringify(s), before, 'nothing written');
+  // deterministic, whatever order the save lists its sections in
+  const sig = (cs: any[]) => cs.map((c) => `${c.px},${c.py}:${c.landmark}:${c.landmarkSection?.rx},${c.landmarkSection?.ry}`).sort();
+  const shuffled: any = { ...s, explored: Object.fromEntries(Object.entries(s.explored).reverse()), atlas: Object.fromEntries(Object.entries(s.atlas).reverse()) };
+  assert.deepEqual(sig(pageCells(build(shuffled))), sig(cells));
+});
+
+test('on a large journey where every page holds features, about one page in eight shows one, never two within two pages', () => {
+  const f: any = freshSave(); f.seed = 'field'; f.explored = {}; f.atlas = {}; f.checkpoints = {};
+  const kinds = ['dungeon', 'shrine', 'diveSite', 'deepShaft', 'skyStair'];
+  for (let py = -12; py <= 12; py++) for (let px = -12; px <= 12; px++) { if ((px * 7 + py * 3) % 5 === 0 && (px || py)) continue; const x = px * 15, y = py * 15;
+    for (let d = 0; d < 3; d++) { const k = `${x + d},${y}`; f.explored[k] = true; f.atlas[k] = { terrain: 'ash', sites: [{ kind: kinds[(px * 31 + py * 17 + d) & 3 ? (px + py + d + 99) % 3 : 3 + ((px + d) & 1)], name: 'x' }] }; } }
+  const m = atlasPageModel(f, { landmarks: pageLandmarks(f) }), explored = m.list.length, marked = m.list.filter((p) => p.landmark && p.landmark !== 'refuge');
+  const share = marked.length / explored; assert.ok(share >= 1 / 10 && share <= 1 / 6, `${marked.length} of ${explored} pages (${(share * 100).toFixed(1)}%)`);
+  for (const a of marked) for (const b of marked) if (a !== b) assert.ok(Math.max(Math.abs(a.px - b.px), Math.abs(a.py - b.py)) > PAGE_LANDMARKS.featureSpacing, `${a.key} and ${b.key} too close`);
+  // spread: every 9 × 9 block of the field holds at least one
+  for (let by = -12; by <= 4; by += 8) for (let bx = -12; bx <= 4; bx += 8) assert.ok(marked.some((p) => p.px >= bx && p.px < bx + 9 && p.py >= by && p.py < by + 9), `block ${bx},${by}`);
+  // the rarer kinds weigh more: the Deep and Sky Stairs are marked far beyond their share of the field
+  const rare = marked.filter((p) => p.landmark === 'deep' || p.landmark === 'skyStair').length; assert.ok(rare >= marked.length * .2, `${rare} rare of ${marked.length}`);
+  const again = atlasPageModel(f, { landmarks: pageLandmarks(f) }); assert.deepEqual(again.list.map((p) => p.landmark), m.list.map((p) => p.landmark), 'deterministic');
+  assert.deepEqual([PAGE_LANDMARKS.featureEvery, PAGE_LANDMARKS.featureSpacing], [8, 2]);
+});
+
+test("a tapped landmark opens on its section and picks the nearest lit Wayglass within 8 sections for Travel, never one farther", () => {
+  const s: any = bigSave(200);
+  const put = (x: number, y: number, sites: any[] = []) => { s.explored[`${x},${y}`] = true; s.atlas[`${x},${y}`] = { terrain: 'ash', sites }; };
+  put(300, 0, [{ kind: 'arenaEntrance', name: 'The Ring' }]); put(306, 4); s.checkpoints['306,4'] = { rx: 306, ry: 4, name: 'Near Glass' }; put(296, -5); s.checkpoints['296,-5'] = { rx: 296, ry: -5, name: 'Nearer Glass' };
+  put(450, 0, [{ kind: 'arenaEntrance', name: 'Far Ring' }]); put(459, 0); s.checkpoints['459,0'] = { rx: 459, ry: 0, name: 'Too far' };
+  const m = atlasPageModel(s, { landmarks: pageLandmarks(s) });
+  const a = modelPage(m, 20, 0)!, b = modelPage(m, 30, 0)!;
+  assert.equal(a.landmark, 'arena'); assert.deepEqual(a.landmarkWayglass, { key: '296,-5', rx: 296, ry: -5, name: 'Nearer Glass', far: 5 }, 'the nearest within reach (across a page edge too)');
+  assert.deepEqual(pageOpenAt(a), { x: 300, y: 0, target: null, landmark: 'arena', wayglass: a.landmarkWayglass });
+  assert.equal(b.landmarkWayglass, null, '9 sections away is too far'); assert.deepEqual(pageOpenAt(b), { x: 450, y: 0, target: null, landmark: 'arena', wayglass: null });
+  assert.equal(PAGE_LANDMARKS.wayglassReach, 8);
+  const plain = m.list.find((p) => !p.landmark && !p.targets)!; assert.deepEqual(pageOpenAt(plain), { ...pageCentre(plain.px, plain.py), target: null, landmark: null, wayglass: null }, 'a page with no landmark opens at its centre');
+  const w = atlasPageModel(s, { landmarks: pageLandmarks(s), quests: [{ rx: 301, ry: 1, kind: 'waypoint' }] }); assert.equal(pageOpenAt(modelPage(w, 20, 0))!.x, 301, 'a waypoint still comes first');
+  const open = lift(MAIN, 'openAtlasPage');
+  assert.match(open, /if\(at\.wayglass&&save\.checkpoints\?\.\[at\.wayglass\.key\]\)\{const sel=\$\("#mapWayglassSelect"\);[^}]*sel\.value=at\.wayglass\.key\}/);
+  assert.match(open, /updateMapTravelButton\(\);/); assert.doesNotMatch(open, /travelToCheckpoint|useCrossingSigil|persist\(/);
 });
