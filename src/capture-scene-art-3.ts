@@ -1086,7 +1086,7 @@ function legPts(top, joints, sw, lift = 0) {
 // Stage builds (all in the grown one's units): body length, trunk height, leg length, girth, head scale, frill, brow horn
 // length, horn rake upward (0 forward), tail length.
 const TRI4 = f({
-  0: f({ bl: .58, bh: .62, leg: .6, deep: 1.04, hs: 1, frill: .5, horn: .16, up: .5, tail: .5 }),
+  0: f({ bl: .56, bh: .6, leg: .62, deep: .96, hs: 1, frill: .5, horn: .16, up: .5, tail: .5 }),
   1: f({ bl: .84, bh: .8, leg: .9, deep: .86, hs: .92, frill: .78, horn: .5, up: .45, tail: .82 }),
   2: f({ bl: 1, bh: 1, leg: 1, deep: 1, hs: 1.15, frill: 1, horn: 1, up: 0, tail: 1 }),
 });
@@ -1173,7 +1173,7 @@ const TRI4_PAL = f({ ink: "#140c14", t0: "#3a2420", t1: "#6e4424", t2: "#a8702c"
 // to them"): even its shadow side stays a saturated ochre so the bright yellow hide and the orange frill read under backlight.
 const TRI_HIDE = f({ t0: "#5a3a0c", t1: "#9a6c12", t2: "#d39f1c", t3: "#f2cf35", t4: "#ffe680", be: "#fff0a0", rm: "#fff6c8",
   f0: "#6e2c10", f1: "#a9501c", f2: "#e88a2c", f3: "#f6b83e", f4: "#ffd27a", h0: "#8a7448", h1: "#d8bf86", h2: "#f4ead0", h3: "#fff6dc", bk: "#3e2a0e" });
-const triLight = (rim, key, rimK) => backlight(rim, key, { keyK: .8, amb: .1, fill: .12, wrap: .2, gamma: 1.3, rimK, rough: .05 });
+const triLight = (rim, key, rimK, x = {}) => backlight(rim, key, { keyK: .8, amb: .1, fill: .12, wrap: .2, gamma: 1.3, rimK, rough: .05, ...x });
 for (const k of [0, 1, 2]) SCULPT_DEBUG[`tri${k}`] = { palette: { ...TRI4_PAL, ...TRI_HIDE }, parts: (pose = {}) => triSculpt(k, pose, [110, 160], 1.5), paint: (pose = {}, light = triLight([.9, -.45], [.5, -.5, .45], 1.4)) => paintBody(triSculpt(k, pose, [110, 160], 1.5), { w: 240, h: 170, mats: TRI4_MATS, light, seed: 8410 }) };
 // ------------------------------------------------------------------ the pass 4 scene kit
 // Paint a creature's poses (a generator: it yields after each frame) into an image sprite anchored at its feet.
@@ -1275,7 +1275,8 @@ const TRI_DAWN = f({ s0: "#1a2038", s1: "#3a3a58", s2: "#7a5a6a", s3: "#c08470",
   g0: "#0e140e", g1: "#1c2818", g2: "#34442a", g3: "#5a6a3a", b0: "#121418", b1: "#22262c", b2: "#3a3a40" });
 const SIL_MATS = (names, ramp, rim) => f(Object.fromEntries(names.map((n) => [n, { ramp, rim }])));
 function* tricBabyScene(seq, calm) {
-  const W = 180, H = 320, light = triLight([-.95, -.3], [-.4, -.6, .55], 1.2);
+  // pass 5b (Tim: no sticker outline): the rim only on the edges facing the low sun, a soft partial rim
+  const W = 180, H = 320, light = triLight([.95, -.3], [.4, -.6, .55], 1.2, { edgeRim: false }); // painted facing right, shown flipped toward the sun
   const make = (pose, o) => triSculpt(0, pose, o, 1.2);
   const poses = calm ? { stand: [{ head: -.04 }] } : { walk: walkPoses({ head: .12 }), stand: [{ head: .05 }], sniff: [{ head: .26 }], call: [{ head: -.12, jaw: 1 }] };
   const baby = yield* sculptSprite(make, poses, { w: 140, h: 104, o: [56, 100], mats: TRI4_MATS, light, seed: 8412, fps: 8 });
@@ -1286,7 +1287,7 @@ function* tricBabyScene(seq, calm) {
   const ground = yield* rockLayer("ground", W, H, [
     [[[-4, 244], [30, 240], [70, 244], [110, 240], [150, 244], [184, 240], [184, 330], [-4, 330]], { ramp: ["ink", "g0", "g1", "g2", "g3"], cell: 6, stretch: [2, .5], key: [-.8, -.6, .3], value: .05, gain: .55, lip: "g2", lipW: 1, lipMin: .7, moss: "g3", mossK: .6, seed: 452, fade: [250, 320, .6] }]]);
   const ferns = blank(W, H); [[2, 328, 70, 1], [36, 334, 46, 5], [146, 334, 64, 9], [180, 326, 56, 13], [100, 346, 30, 17]].forEach(([x, y, sz, sd]) => paintFern(ferns, W, H, x, y, sz, ["ink", "ink", "g0", "g1"], sd)); yield;
-  const K = calm ? keysOf([[0, 92, 276, "stand"]]) : keysOf([[0, 210, 278, "walk", { flip: true }], [2.8, 96, 276], [2.9, null, null, "stand", { flip: true }], [3.4, null, null, "sniff"], [4.1, null, null, "call"], [4.9, null, null, "stand"]]);
+  const K = calm ? keysOf([[0, 92, 276, "stand", { flip: true }]]) : keysOf([[0, 210, 278, "walk", { flip: true }], [2.8, 96, 276], [2.9, null, null, "stand", { flip: true }], [3.4, null, null, "sniff"], [4.1, null, null, "call"], [4.9, null, null, "stand"]]);
   const MK = calm ? keysOf([[0, 70, 218, "stand"]]) : keysOf([[0, 30, 218, "walk"], [7, 116, 217]]);
   const sc = {
     id: "tricDawn", w: W, h: H, period: 8, still: .3, seed: 8432, palette: { ...TRI_DAWN, ...TRI4_PAL, ...TRI_HIDE, ink: "#080a0c", tx: "#fff4dc" },
@@ -1300,7 +1301,7 @@ function* tricBabyScene(seq, calm) {
       smokeOf(calm, "mistFar", [0, 206, W, 34], { scale: [46, 8], ramp: ["m1", "m2", "m3"], threshold: .5, profile: [0, .5, 1], light: [-.8, -1], lit: .6, speed: [1, 0], seed: 452 }),
       ground, gridSprite("trees", trees, W, H),
       { id: "baby", kind: "image", sprite: baby, keys: K, area: [0, 170, W, 112] },
-      rimGlow(["baby"], 40, 198, "s4", ["t1", "t2", "t3", "f1", "f2", "h1"], [.2, .4], 150),
+      rimGlow(["baby"], 40, 198, "s4", ["t1", "t2", "t3", "f1", "f2", "h1"], [.12, .24], 110),
       smokeOf(calm, "mistNear", [0, 262, W, 40], { scale: [32, 8], ramp: ["m0", "m1", "m2"], threshold: .62, profile: [0, .5, 1], light: [-.8, -1], lit: .6, speed: [3, 0], seed: 453 }),
       gridSprite("ferns", ferns, W, H),
       { kind: "particles", area: [0, 160, W, 120], count: calm ? 0 : 16, drift: [6, -4], wobble: 5, bob: 3, ramp: ["s4", "su"], cycles: 1, spread: 1, seed: 454 },
