@@ -1067,12 +1067,13 @@ const VW_PAL = f({
 });
 const VW = f({ W: 180, H: 600, x: 84, head: 124 }); // the pod runs down the frame: its cap at the top, the Walker's feet at the bottom
 const VW_MATS = f({
-  robe: { ramp: ["ink", "bd0", "bd1", "bd2", "bd3", "vi1", "vi2"], tex: "fur", texK: .5, rim: "gl2" },
+  robe: { ramp: ["ink", "bd0", "bd1", "bd2", "bd3", "vi1"], tex: "fur", texK: .5, rim: "gl2" },
   fold: { ramp: ["ink", "bd0", "bd1", "bd2", "bd3"], tex: "fur", rim: "vi1" },
   boot: { ramp: ["ink", "mt0", "mt1", "mt2", "mt3", "mt4"], tex: "metal", spec: 0, glint: "gl3", rim: "mt4" },
   trim: { ramp: ["vi0", "vi1", "vi2", "vi3"], emit: .55 },
   void: { ramp: ["vi1", "vi2", "vi3"], emit: .9 },
   steel: { ramp: ["ink", "mt0", "mt1", "mt2", "mt3", "mt4"], tex: "metal", texK: .8, spec: .012, glint: "mt5", rim: "gl2" },
+  capPlate: { ramp: ["ink", "mt0", "mt1", "mt2", "mt3"], tex: "stone", texK: .9, spec: .004, glint: "mt4", rim: "gl2" },
   bright: { ramp: ["mt2", "mt3", "mt4", "mt5"], spec: .03, glint: "gl3", rim: "gl3" },
   panel: { ramp: ["ink", "mt0", "mt1", "mt2"], tex: "metal" },
   bed: { ramp: ["ink", "gl0", "gl0", "gl1"], tex: "plate", texK: 1.2 },
@@ -1095,6 +1096,15 @@ function vwBodyParts(o) {
   for (const d of [-1, 1]) c([d * 11, 236, 10], [d * 10, 352, 10], [10.5, 9], "robe");
   for (let k = 0; k < 6; k++) c([-20 + k * 8, 166, 24], [-22 + k * 9, 254, 21], [.9, .7], "fold");
   c([0, 160, 25.4], [0, 262, 22.6], [.7, .7], "trim"); c([-24, 262, 14], [24, 262, 14], [.8, .8], "trim");
+  // pass 5: drapery. Long folds run down the robe from the shoulders and the belt, each a raised ridge meandering a little, so
+  // the troughs between them fall into shadow; folds bunch under the crossed arms and pool over the legs; the hem breaks over
+  // the boots
+  const surf = (x, y) => { const R2 = y < 250 ? (y < 140 ? 29 : 26) : 11; return Math.sqrt(Math.max(0, R2 * R2 - x * x)); };
+  for (let k = 0; k < 9; k++) { const x0 = -24 + k * 6, y0 = 56 + (k % 3) * 10, y1 = 236 + (k % 2) * 10, n = 7, pts = []; for (let i = 0; i <= n; i++) { const y = y0 + (y1 - y0) * i / n; pts.push([x0 * (1 - .12 * i / n) + Math.sin(i * 1.3 + k * 2.1) * 2, y]); }
+    for (let i = 0; i < n; i++) { const [xa, ya] = pts[i], [xb, yb] = pts[i + 1], env = (t) => Math.sin(Math.PI * Math.min(1, Math.max(0, t))) ** .6, ra = .4 + 2.6 * env(i / n), rb = .4 + 2.6 * env((i + 1) / n); if (ya > 100 && ya < 140 && Math.abs(xa) < 18) continue;
+      c([xa, ya, 4 + surf(xa, ya) - ra * .5], [xb, yb, 4 + surf(xb, yb) - rb * .5], [ra, rb], k % 2 ? "robe" : "fold"); } }
+  for (let k = 0; k < 2; k++) { const y = 126 + k * 9; c([-20, y, 4 + surf(20, y) - 1.4], [0, y + 4 + k, 31 - 1.4], [2, 2.4], "fold"); c([0, y + 4 + k, 31 - 1.4], [20, y, 4 + surf(20, y) - 1.4], [2.4, 2], "fold"); }
+  for (const d of [-1, 1]) for (const [dx, y0, y1] of [[-5, 246, 330], [1, 262, 348], [6, 250, 320]]) { const x = d * 11 + dx; c([x, y0, 4 + surf(dx, 300) - .6], [x + d * 1.5, (y0 + y1) / 2, 4 + surf(dx * .9, 300) - 1.2], [.5, 2], "fold"); c([x + d * 1.5, (y0 + y1) / 2, 4 + surf(dx * .9, 300) - 1.2], [x + d, y1, 4 + surf(dx, 300) - .6], [2, .5], "fold"); }
   for (const d of [-1, 1]) { e([d * 11, 364, 13], [9, 13, 10], "boot"); e([d * 12, 380, 18], [7.5, 8, 9], "boot"); c([d * 12, 374, 26], [d * 12, 386, 26], [1.6, 1], "bright"); }
   return B.P;
 }
@@ -1115,7 +1125,12 @@ function vwCapParts(o) {
   for (const [x0, z, r, pts] of [[-20, 6, 7, [[-40, -60], [-64, -100], [-70, -150]]], [-6, 10, 8.5, [[-6, -70], [6, -110], [0, -150]]], [10, 8, 6, [[22, -60], [44, -96], [52, -150]]], [26, 4, 5, [[48, -40], [80, -60], [100, -70]]]])
     chain([[x0, -20], ...pts], r, r * .9, "cable", z, z - 2);
   box([-46, -60, 2], [4, 70, 4], "steel", 0, 1); for (let k = 0; k < 4; k++) box([-46, -110 + k * 30, 5], [6, 2, 5], "bright", 0, .6);
-  e([0, 14, 26], [50, 40, 26], "steel");
+  e([0, 14, 26], [50, 40, 26], "capPlate");
+  // pass 5: the cap is plated, not one sheen: overlapping riveted plates, vent slots and a seam weld break up the dome
+  for (let k = 0; k < 6; k++) { const a = -2.6 + k * .9, px = Math.cos(a) * 30, py = 14 + Math.sin(a) * 24; box([px, py, 40 - Math.hypot(px, py - 14) * .25], [10, 7, 3], "steel", a + 1.57, 1.6);
+    for (const t of [-1, 1]) e([px + Math.cos(a + 1.57) * 7 * t, py + Math.sin(a + 1.57) * 7 * t, 43 - Math.hypot(px, py - 14) * .25], [1, 1, .8], "bright"); }
+  for (let k = 0; k < 5; k++) box([-20 + k * 4, 40, 34], [1, 4, 1.4], "panel", 0, .3);
+  c([-44, 14, 30], [44, 14, 30], [1.2, 1.2], "panel");
   for (const dy of [-18, 4, 26]) box([0, 14 + dy, 46 - Math.abs(dy - 4) * .35], [44 - Math.abs(dy - 4) * .6, 2.6, 4], "bright", 0, 1);
   for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; e([Math.cos(a) * 38, 14 + Math.sin(a) * 30, 40], [2, 2, 1.6], "bright"); }
   box([0, 54, 18], [52, 4, 10], "bright", 0, 1.4);
