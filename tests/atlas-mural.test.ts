@@ -389,5 +389,6 @@ test('plumes reach farther and spread wider than before; every plume, on every i
   assert.ok(G.raftCount >= G.peakCount && G.raftCount <= 2 * G.peakCount);
   const hops = muralMoldGrowth([{ px: 0, py: 0, explored: 1 }, { px: 12, py: 5, explored: 1 }, { px: -9, py: 7, explored: 1 }]);
   assert.ok(hops.peakCount >= 3 && hops.raftCount >= 3 && hops.trailCount >= 3, `islands: ${hops.peakCount} plumes, ${hops.raftCount} rafts, ${hops.trailCount} trails`);
-  const lone = muralMoldGrowth([{ px: 40, py: -12, explored: 1 }]); assert.ok(lone.raftCount >= 1, 'a lone page has a raft');
+  for (const g of [G, hops]) for (let k = 0; k < g.raftCount; k++) assert.ok(g.rafts[k * 4 + 1] >= 4, `raft ${k} has ${g.rafts[k * 4 + 1]} bubbles`);
+  const lone = muralMoldGrowth([{ px: 40, py: -12, explored: 1 }]); assert.ok(lone.raftCount >= 1 && lone.rafts[1] >= 4, 'a lone page has a raft');
 });

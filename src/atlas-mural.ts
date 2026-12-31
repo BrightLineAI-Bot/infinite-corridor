@@ -101,7 +101,7 @@ export const MURAL = Object.freeze({
       // joined by up to `raftLink` small bubbles; a strong, long plume (strength over `raftTwo`, length over `raftTwoLen`) sheds
       // a second, farther and aside; and from each plume a trail streams on past its rafts (below)
       peakBase: .1, peakLog: .62, peakIrreg: .8, peaksPerIsland: 5, maxPeaks: 6, maxPeaksAll: 30, peakAxis: 1.2, peakNoise: .25, peakSpread: .17, peakSoft: .45,
-      peakL0: .42, peakLK: .09, peakLMax: 1.4, peakW: 1.35, raftTwo: .85, raftTwoLen: .7, raftGap: [.08, .22], raftR: [.12, .2], raftTop: .8, raftLink: 2,
+      peakL0: .42, peakLK: .09, peakLMax: 1.4, peakW: 1.35, raftTwo: .85, raftTwoLen: .7, raftMin: 5, raftPush: .3, raftGap: [.08, .22], raftR: [.12, .2], raftTop: .8, raftLink: 2,
       flotsam: .025, flotsamR: [.008, .015], maxFlotsam: 60, stroke: "fine", maxCells: 9000,
       // trails: the thin tips of the peaks, one from each (at most `maxTrails`), of up to round(`trailK` × √n × strength)
       // bubbles (`trailMin`..`trailMax`). Each starts at `trailR0` × rMax, shrinks by `trailFall` a bubble,
@@ -529,17 +529,27 @@ export function muralMoldGrowth(cells) {
     const i = peaks[p], ii = peaks[p + 1], st = peaks[p + 2], two = st >= S.raftTwo && peaks[p + 3] >= S.raftTwoLen ? 2 : 1;
     for (let k = 0; k < two; k++) {
       const h = mix(i * 3 + k, ii, 491), R = (S.raftR[0] + (S.raftR[1] - S.raftR[0]) * unit(h)) * (.6 + .4 * st) * (k ? .75 : 1), gapOut = S.raftGap[0] + (S.raftGap[1] - S.raftGap[0]) * unit(h >>> 5);
-      let off = G0 + RD[i] * (k ? .95 : .55) + gapOut + R + (k ? R * 1.2 : 0); if (M.pad + off + R > M.pad + S.reach) off = S.reach - R - .02;
-      const side = k ? ((h & 1) ? 1 : -1) * (R * 1.6 + S.fan * st * off * .5) : 0;
-      const cx = RX[i] + NX[i] * off - NY[i] * side, cy = RY[i] + NY[i] * off + NX[i] * side, first = circles.length / 3;
-      for (let r = S.rMax * S.raftTop * (k ? .85 : 1); r >= S.rMin - 1e-9; r *= S.tierFall) for (let q = 0; q < 40; q++) {   // a sunflower spiral, larger at its heart, loosely
-        const rad = R * Math.sqrt((q + .5) / 40), a = q * 2.39996 + unit(h >>> 9) * TAU; if (r > S.rMax * S.raftTop * (1 - .75 * rad / R) * 1.02) continue;
-        if (unit(mix(q, Math.floor(r * 1e4) + k * 7, 497)) > .7) continue;
-        place(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, r);
-      }
+      let off0 = G0 + RD[i] * (k ? .95 : .55) + gapOut + R + (k ? R * 1.2 : 0); if (M.pad + off0 + R > M.pad + S.reach) off0 = S.reach - R - .02;
       const d0 = k ? raftAt.get(i) || G0 + RD[i] * .7 : G0 + RD[i] * .7;   // joined to the plume, or to the raft before it
-      for (let q = 1; q <= S.raftLink; q++) { const t = q / (S.raftLink + 1), dd = d0 + (off - R - d0) * t, X = RX[i] + NX[i] * dd - NY[i] * side * t, Y = RY[i] + NY[i] * dd + NX[i] * side * t; place(X, Y, S.rMin * 1.4); }
-      if (circles.length / 3 > first) { raftMeta.push(first, circles.length / 3 - first, cx, cy); rafts++; raftAt.set(i, off + R); }
+      // a raft too crowded to form (fewer than `raftMin`) is taken back and tried `raftPush` farther out; a second one that
+      // still cannot form is dropped (its trail then starts past the first); a first one keeps its best attempt
+      let best = null;
+      for (let tryN = 0; tryN < 2; tryN++) {
+        const off = Math.min(off0 + tryN * S.raftPush, S.reach - R - .02), side = k ? ((h & 1) ? 1 : -1) * (R * 1.6 + S.fan * st * off * .5) : 0;
+        const cx = RX[i] + NX[i] * off - NY[i] * side, cy = RY[i] + NY[i] * off + NX[i] * side, first = circles.length / 3, lich0 = lich.length / 4;
+        for (let r = S.rMax * S.raftTop * (k ? .85 : 1); r >= S.rMin - 1e-9; r *= S.tierFall) for (let q = 0; q < 40; q++) {   // a sunflower spiral, larger at its heart, loosely
+          const rad = R * Math.sqrt((q + .5) / 40), a = q * 2.39996 + unit(h >>> 9) * TAU; if (r > S.rMax * S.raftTop * (1 - .75 * rad / R) * 1.02) continue;
+          if (unit(mix(q, Math.floor(r * 1e4) + k * 7, 497)) > .7) continue;
+          place(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, r);
+        }
+        const body = circles.length / 3 - first;
+        if (body >= S.raftMin || (!k && tryN === 1 && body >= S.raftMin - 1)) { best = { off, side, cx, cy, first, R }; break; }
+        for (let q = lich.length / 4 - 1; q >= lich0; q--) { const kk = cellKey(lich[q * 4], lich[q * 4 + 1]), arr = grid.get(kk); if (arr && arr[arr.length - 1] === q) arr.pop(); }   // take it back
+        lich.length = lich0 * 4; circles.length = first * 3;
+      }
+      if (!best) continue;
+      for (let q = 1; q <= S.raftLink; q++) { const t = q / (S.raftLink + 1), dd = d0 + (best.off - R - d0) * t, X = RX[i] + NX[i] * dd - NY[i] * best.side * t, Y = RY[i] + NY[i] * dd + NX[i] * best.side * t; place(X, Y, S.rMin * 1.4); }
+      raftMeta.push(best.first, circles.length / 3 - best.first, best.cx, best.cy); rafts++; raftAt.set(i, best.off + R);
     }
   }
   // trails: a few tails of bubbles streaming off each island into the void, more and longer the more it holds
