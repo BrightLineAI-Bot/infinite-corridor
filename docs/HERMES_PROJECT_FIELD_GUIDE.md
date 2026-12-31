@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — The Flesh Giant
+## Release 1560 — The Flesh Giant
 
 Tim (2026-12-29/31): the Charnel Censer should raise a corpse golem: four arms, bile, smart AI, a Wraith form with an axe and a cleaver, grooming; "15% when he's up, 25% in wraith form"; renamed the Flesh Giant; then a polish pass to a readable, grotesque but beautiful body.
 
