@@ -19,7 +19,7 @@ function duel({ player = { x: 16, y: 24 }, share = 1 } = {}) {
   const me = { ...player, inv: 0, dodge: null };
   const w = { dt: 1 / 30, save: { farArray: {} }, player: me, enemies: [e], projectiles: [], kit: {}, open: () => true,
     hurt: (_, n, o) => { if (me.inv > 0) return false; hits.push({ n, t: T.t, ...o }); return true; }, say: (t) => said.push(t), reflect: () => null, fold: (x, y) => { me.x = x; me.y = y; return true; } };
-  watcherLivesBegin(e); watcherLifeHold(e); watcherLifeHold(e); const F = e.watcherFight; F.shift = null; F.page = true; F.lastIn = 1e9; e.untargetable = false; e.hp = Math.round(e.maxHp * share);
+  watcherLivesBegin(e); watcherLifeHold(e); watcherLifeHold(e); const F = e.watcherFight; F.shift = null; F.page = true; F.lastIn = 1e9; e.untargetable = false; e.hp = Math.round(e.maxHp * share); F.sw.half = share <= S.change.at; // (2026-12-31: below half its bar it has changed: its second half)
   const T = { t: 0 };
   const tick = (sec, each = null) => { for (let i = 0; i < Math.round(sec * 30); i++) { T.t += 1 / 30; if (me.dodge) { const d = me.dodge, k = Math.min(1 / 30, d.left); me.x += d.x * DODGE.far / DODGE.time * k; me.y += d.y * DODGE.far / DODGE.time * k; if ((d.left -= 1 / 30) <= 0) me.dodge = null; } me.inv = Math.max(0, me.inv - 1 / 30); each?.(); tickWatcher(e, w); } };
   const dodge = (x, y) => { const m = Math.hypot(x, y) || 1; me.dodge = { x: x / m, y: y / m, left: DODGE.time }; me.inv = GUARD; };
@@ -29,7 +29,7 @@ function duel({ player = { x: 16, y: 24 }, share = 1 } = {}) {
 }
 
 test('the table: every combo two or three of its own moves (one alone for the long ones), each move its windup and its recovery; the flurry\'s chains three; pools fixed', () => {
-  const moves = ['lunge', 'beams', 'clap', 'blades', 'cross', 'sunder', 'feint', 'stance', 'whirl', 'plant', 'fold'];
+  const moves = ['lunge', 'beams', 'clap', 'blades', 'cross', 'sunder', 'feint', 'stance', 'whirl', 'plant', 'fold', 'echo', 'float', 'great', 'knee', 'flyknee', 'kneedrop', 'roundhouse', 'flyhouse']; // (2026-12-31: the first half's own three and the five kicks added; the second half's in watcher-sword-halves.test.ts)
   for (const c of S.combos) { assert.ok(c.length >= 1 && c.length <= 3, c.join()); for (const id of c) assert.ok(moves.includes(id), id); }
   assert.ok(S.combos.filter((c) => c.length >= 2).length >= 6, 'it chains its moves into a duel');
   for (const id of moves) { const M = S[id]; assert.ok(M, id); assert.ok((M.windup ?? M.hold) > 0, `${id}: a windup`); assert.ok((M.recover ?? M.wait) > 0, `${id}: a recovery`); }
@@ -73,7 +73,7 @@ test('the raised blade: four to six after-images that hunt her, spin, thrust (st
   const D = duel({ player: { x: 16, y: 21 } }); D.start('blades'); D.tick(S.blades.windup + .05); const n = swordLoose(D.F.sw).blades; assert.ok(n >= 4 && n <= 6, `${n}`);
   const modes = new Set(); let stuck = 0, maxB = 0; D.tick(S.blades.life, () => { for (const q of D.F.sw.blades) { if (q.mode) modes.add(q.mode); if (q.stuck > 0) stuck++; } maxB = Math.max(maxB, swordLoose(D.F.sw).blades); D.me.x = 16 + 5 * Math.cos(D.T.t); D.me.y = 21 + 3 * Math.sin(D.T.t * 1.3); });
   assert.deepEqual([...modes].sort(), ['chop', 'spin', 'thrust']); assert.ok(stuck >= 25, 'a thrust sticks a second'); assert.ok(maxB <= S.caps.blades); D.tick(2); D.start('blades'); D.tick(S.blades.windup + .05); assert.ok(swordLoose(D.F.sw).blades <= S.caps.blades);
-  D.tick(S.blades.life + 1); assert.equal(swordLoose(D.F.sw).blades, 0, 'they fade');
+  D.tick(1); D.F.sw.gap = 1e9; /* (2026-12-31: its longer combo list; no new move while they fade) */ D.tick(S.blades.life); assert.equal(swordLoose(D.F.sw).blades, 0, 'they fade');
 });
 
 test('the stance: struck in its guard, it answers with a circle; left alone, it rises and nothing happens', () => {
@@ -101,14 +101,15 @@ test('combos: its moves chain, two or three at a time, a short link between; bel
 test('caps, determinism, and everything cleared on a turn or its last breath', () => {
   const runs = [0, 1].map(() => { const D = duel({ player: { x: 16, y: 20 } }); let m = { beams: 0, blades: 0, rings: 0 }; D.tick(120, () => { const l = swordLoose(D.F.sw); for (const k of Object.keys(m)) m[k] = Math.max(m[k], l[k]); D.me.x = 16 + 6 * Math.cos(D.T.t / 4); D.me.y = 18 + 4 * Math.sin(D.T.t / 3); }); return { m, F: JSON.stringify(D.F.sw), hits: D.hits.length }; });
   assert.equal(runs[0].F, runs[1].F, 'the same fight from the same state'); assert.equal(runs[0].hits, runs[1].hits);
-  assert.ok(runs[0].m.beams <= S.caps.beams && runs[0].m.blades <= S.caps.blades && runs[0].m.rings <= 2, JSON.stringify(runs[0].m)); assert.ok(runs[0].m.blades >= 4 && runs[0].m.beams >= 3);
+  assert.ok(runs[0].m.beams <= S.caps.beams && runs[0].m.blades <= S.caps.blades && runs[0].m.rings <= 2, JSON.stringify(runs[0].m)); assert.ok(runs[0].m.beams >= 3); // (2026-12-31: with its longer combo list a two-minute run need not raise the blades; their count is test 6's)
   const D = duel(); D.start('blades'); D.tick(S.blades.windup + .1); D.start('beams'); D.tick(S.beams.windup + .1); assert.ok(swordLoose(D.F.sw).blades > 0 && swordLoose(D.F.sw).beams > 0);
   D.F.life = 2; watcherLifeHold(D.e); assert.equal(D.F.life, 3); assert.equal(swordLoose(D.F.sw).blades + swordLoose(D.F.sw).beams + swordLoose(D.F.sw).rings, 0, 'a turn clears them'); assert.ok(/F\.breath = \{ t: 0 \}[^\n]*clearLaid\(F\)/.test(src('src/watcher-fight.ts')) && /if \(F\.sw\) swordClear\(F\.sw\)/.test(src('src/watcher-fight.ts')), 'and its last breath (clearLaid)');
   for (const f of ['src/watcher-sword.ts', 'src/watcher-sword-render.ts']) { const t = src(f).replace(/\/\/.*$/gm, ''); assert.ok(!/Math\.hypot\(/.test(t), `${f}: no Math.hypot`); assert.ok(!/Math\.random\(/.test(t), `${f}: nothing random`); }
 });
 
 // A canvas that records nothing (the drawing's paths run; nothing is shown).
-const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+// (a canvas refuses a negative radius: the stub refuses it too, so a pose that would throw in the browser fails here)
+const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'ellipse' ? (x, y, rx, ry) => { if (!(rx >= 0 && ry >= 0)) throw new Error(`ellipse radius ${rx} ${ry}`); } : k === 'arc' ? (x, y, r) => { if (!(r >= 0)) throw new Error(`arc radius ${r}`); } : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
 test('the drawing: the Eye, the Reader and the Swordsman each their own (never the Listener\'s robe), in every pose of every move, its reflections as glass walkers; still under reduced motion', () => {
   const D = duel({ player: { x: 16, y: 20 } });
   for (let i = 0; i < 90 * 30; i += 7) { D.tick(7 / 30, () => { D.me.x = 16 + 5 * Math.cos(D.T.t / 3); D.me.y = 20 + 3 * Math.sin(D.T.t / 2); }); for (const quiet of [false, true]) { drawSwordsman(ctx, 100, 200, 40, D.F, D.T.t, quiet); drawSwordMarks(ctx, D.e, D.F, 32, D.T.t * 1000, quiet, X.v2.page); } }

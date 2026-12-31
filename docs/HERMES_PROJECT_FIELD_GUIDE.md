@@ -15,6 +15,33 @@ Tim (2026-12-29/31): the Charnel Censer should raise a corpse golem: four arms, 
 **CODE:** `src/corpse-golem.ts` (behaviour, `GOLEM` data: raising from heaps on a Requiem Slam, following, target choice, punches, bile, grooming, Wraith form, damage shares of the Wayfarer's damage with a 1.87 ceiling, `look` colours, `view.flash`), `src/corpse-golem-view.ts` (standard view: top-heavy outline, hump, low head, apron, bindings, seams; `golemPose` maps blows by his own side, `G.side` +1 his right, arm 1 the axe and arm 3 the cleaver, timing from `GOLEM_POSE`; `golemFalling` drives the fall in both views; Close View effects `gBileDrop`, `gBileCrown`, `gLump`, `gShard` with numbers in `GOLEM_CV_FX`), `src/corpse-golem-beast.ts` (the skinned Close View body built from separate muscle masses; hide colours and crevice shading baked into vertex colours once per quality tier by `bakeHide`; 4604 / 2146 / 1198 triangles; `sampleGiant` writes bones from scratch arrays and allocates nothing; motion numbers in `GIANT_CV`). `close-view.ts` `admitGiant` keeps his body while the fall flash lasts. Hooks in `charnel-censer.ts`, `remains.ts` (heap `own` flag), `game.ts`, `progression.ts` (the Charnel Colossus tool form). Tests: `tests/corpse-golem*.test.ts`, `tests/golem-polish.test.ts`.
 
 **BOUNDARY:** One Giant at a time; his effects use the summon's existing slot allowance; the low tier stays within 1200 triangles; reduced motion holds his breath and sway still. Saves: additive at schema 14, normalised in `freshSave`/`migrateSave`. No generator change. Not checked on a device.
+## Release 1559 — The Watcher reworked
+
+**CODE:**
+- **The throne scene:**
+  - `watcher-throne.ts` `throneCue(e)` fires once per fight at life III, with the page laid and never on a breath. The flag lives on the fight state, so no save change.
+  - main.ts `playThrone()` pauses, plays `playThroneScene` (`watcher-throne-scene.ts`, a sliced build, a 3D depth-normal painter lit by the orb) and skips on a tap after `THRONE.skipAfter`.
+- **`watcher-sword.ts`:**
+  - **Halves and the change:** `sw.half`; `change` (the rise is untargetable, `e.untargetable`, then the wave ring, then the skin swap).
+  - **Pace:** `frenzy` and `swordPace`, with telegraphs floored at `minTele`.
+  - **Move tables:** echo, float, great, dive, burst, palm, throw, dual, streak, knee, flyknee, kneedrop (rubble or blast variants), roundhouse and flyhouse.
+  - **Pools:** ghosts, arcs, streaks and rubble.
+  - All damage is a share of `e.damage`.
+- **`watcher-sword-render.ts`:**
+  - `drawSwordsman` is used in both views: one silhouette outline; LIMB chains with joint caps; IK elbows.
+  - The beard and locks are grown on the head shell (`BEARD_K`, `BEARD_SIDE`, `RAG`).
+  - The wrap is a hip garment (`WRAP`), and the cleaver is silver (`STEEL`).
+  - Close View after-images are cards (`captureSwordGhosts`).
+  - `SWORDSMAN_CV.on` (false) keeps the 3D rig.
+- **`watcher-fight-render.ts`:** the Eye's veins, charge and lids.
+
+**BOUNDARY:**
+- Lives stay Eye, Reader, Swordsman.
+- No Watcher state is saved mid-fight.
+- The pools are fixed, with no per-frame allocation.
+- Reduced motion: no flash, shake or sway.
+- Spins are drawn pose sequences.
+- No nose and no mouth.
 
 ## Release 1558 — Capture scenes, review pass 5
 
