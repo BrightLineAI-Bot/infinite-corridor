@@ -68,9 +68,9 @@ test('one switch: either save field turns Close View on everywhere allowed; Tim\
 });
 
 test('the dungeons of the world are exactly crossings, the Deep, labyrinths and dive sites; everything else allows Close View', () => {
-  const P = CV.CLOSE_VIEW_PLACES; assert.equal(P.version, 5); assert.ok(Object.isFrozen(P.allowed)); // version 4: the Bonewild (dino-wilds.ts) allows it; version 5 (LISTENER_FIGHT v2, edited deliberately): the Listener's Hall
+  const P = CV.CLOSE_VIEW_PLACES; assert.equal(P.version, 6); assert.ok(Object.isFrozen(P.allowed)); // version 4: the Bonewild (dino-wilds.ts) allows it; version 5 (LISTENER_FIGHT v2, edited deliberately): the Listener's Hall; version 6 (2026-12-30, edited deliberately): the Watcher's arena
   assert.deepEqual(Object.keys(P.allowed).filter((k) => !P.allowed[k]).sort(), ['crossing', 'cube', 'deep', 'underwater']);
-  assert.deepEqual(Object.keys(P.allowed).filter((k) => P.allowed[k]).sort(), ['arcology', 'grove', 'hall', 'hive', 'keep', 'lab', 'overworld', 'pentagon', 'seedRealm', 'sky', 'stillworks', 'wilds']);
+  assert.deepEqual(Object.keys(P.allowed).filter((k) => P.allowed[k]).sort(), ['arcology', 'eye', 'grove', 'hall', 'hive', 'keep', 'lab', 'overworld', 'pentagon', 'seedRealm', 'sky', 'stillworks', 'wilds']);
   assert.equal(CV.CLOSE_VIEW_HOOKS.places, null, 'no override in play');
   // a real labyrinth floor (the Cube lab's) and a real floor of the Deep: Standard View with Close View on
   const cube: any = createLabFixture({ lab: 'close-view', scenario: 'cube-doors', now: 1000 }).game; tim(cube.save);

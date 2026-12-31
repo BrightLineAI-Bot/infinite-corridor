@@ -1125,14 +1125,17 @@ const indoorCloseViewTile = g => indoorCloseViewMap(g) && !openAirAt(g.map, g.pl
 // (grove-ascent.ts: a crossing that is a grove of great trees, `grove`) allows it; every other crossing still refuses.
 // Version 4 (Tim, 2026-12-25: "You can use Close View in this one, because the dinosaurs are pretty cool"): the Bonewild (dino-wilds.ts:
 // a crossing that is an open country of dinosaurs, `wilds`) allows it too; every other crossing still refuses.
-export const CLOSE_VIEW_PLACES = Object.freeze({ version: 5, occluded: "The view is occluded.",
-  allowed: Object.freeze({ overworld: true, keep: true, pentagon: true, cube: false, hive: true, arcology: true, stillworks: true, seedRealm: true, deep: false, sky: true, lab: true, underwater: false, crossing: false, grove: true, wilds: true, hall: true }) }); // version 5 (LISTENER_FIGHT v2, 2026-12-29): the Listener's Hall allows it (Tim asked for its fight in Close View)
+// Version 6 (2026-12-30: Tim plays the Watcher in Close View): the eye's arena (watcher-fight.ts, `eye`: its round floor over the dark, the
+// floor it breaks, the page it becomes) allows it, as the Listener's Hall does.
+export const CLOSE_VIEW_PLACES = Object.freeze({ version: 6, occluded: "The view is occluded.",
+  allowed: Object.freeze({ overworld: true, keep: true, pentagon: true, cube: false, hive: true, arcology: true, stillworks: true, seedRealm: true, deep: false, sky: true, lab: true, underwater: false, crossing: false, grove: true, wilds: true, hall: true, eye: true }) }); // version 5 (LISTENER_FIGHT v2, 2026-12-29): the Listener's Hall allows it (Tim asked for its fight in Close View)
 // What kind of place the Game stands in, for the table above. Pure.
 export function closeViewPlace(g) {
   if (!g || g.area !== "dungeon") return "overworld";
   const m = g.map && typeof g.map === "object" ? g.map : {}, b = m.building && typeof m.building === "object" ? m.building : null;
   if (m.groveAscent) return "grove"; // CLOSE_VIEW_PLACES version 3: a crossing that allows it
   if (m.listenerArena) return "hall"; // version 5: the Listener's Hall (listener-arena.ts), its round floor over the night
+  if (m.watcherArena) return "eye"; // version 6: the Watcher's arena (watcher-fight.ts)
   if (m.dinoWilds) return "wilds"; // version 4: the Bonewild allows it too
   if (m.stillworks) return "stillworks";
   if (m.seedRealm) return "seedRealm";
@@ -1475,7 +1478,7 @@ function boomReach(g) { const P = closeViewPreset(g); return (CAM.outdoorBoom &&
 export function closeViewThreatWant(g) {
   const T = CLOSE_VIEW.camera.threat, p = g?.player, list = g?.enemies; if (!p || !Array.isArray(list)) return 0; const px = footX(p), py = footY(p); let want = 0;
   for (let i = 0; i < list.length; i++) { const e = list[i]; if (!e || e.dead || !(e.hp > 0) || e.hidden || !e.aggro || e.ambient || e.astralAllyOf) continue;
-    const sc = Number(e.scale) || 0, known = Object.hasOwn(T.heads, e.kind) ? T.heads[e.kind] : 0; if (sc < T.minScale && !known) continue; const d = hypot2(e.x + .5 - px, e.y + .75 - py); if (d >= T.range || !creatureInSight(g, e)) continue; // a threat out of sight asks nothing (it would give it away)
+    const sc = Number(e.scale) || 0, known = Number(e.closeViewHead) > 0 ? Number(e.closeViewHead) /* a body taller than its kind (the Watcher's forms: watcher-fight.ts) */ : Object.hasOwn(T.heads, e.kind) ? T.heads[e.kind] : 0; if (sc < T.minScale && !known) continue; const d = hypot2(e.x + .5 - px, e.y + .75 - py); if (d >= T.range || !creatureInSight(g, e)) continue; // a threat out of sight asks nothing (it would give it away)
     const near = Math.min(1, (T.range - d) / Math.max(1e-3, T.band)), tall = Math.max(0, Math.min(1, (Math.max(known, sc * T.headPerScale) - T.fits) / Math.max(1e-3, T.tall - T.fits)));
     if (near * tall > want) want = near * tall; }
   return want;
@@ -2115,7 +2118,7 @@ const LM = { top: 1, rad: .35, mid: .5, face: .8, near: .75 };
 function lookMeasure(g, d, kind, foe, o) {
   const L = CLOSE_VIEW.camera.look, sc = Math.max(.25, Math.min(4, Number(o?.scale) || 1)); let T;
   if (kind === LOOK_FOLK) { const look = o && closeViewFolkKind(o, g) === "folk" ? folkLookCached(o) : null; T = L.folk; LM.top = (Number(d.nativeHeight) > 0 && !look ? Number(d.nativeHeight) * .85 : CLOSE_VIEW.camera.framing.bodyHeight * (look ? Number(look.height) || 1 : 1)) * (o?.folkGiant ? FOLK_MOTION.giant : 1); LM.rad = .35; LM.near = T.near; }
-  else if (kind === LOOK_CREATURE) { const s = Math.min(CLOSE_VIEW.actors.maxSprite * 2.5, actorScale(foe)); T = L.creature; LM.top = Math.max(.4, Math.min(6, Object.hasOwn(CLOSE_VIEW.camera.threat.heads, foe.kind) ? CLOSE_VIEW.camera.threat.heads[foe.kind] : nativeBoardTop(foe, s, d.nativeHeight) * .6)); LM.rad = Math.max(.35, Math.min(3, Math.max(Number(foe.bodyRadius) || 0, .3 * s))); LM.near = T.near + T.perScale * Math.max(0, s - 1); }
+  else if (kind === LOOK_CREATURE) { const s = Math.min(CLOSE_VIEW.actors.maxSprite * 2.5, actorScale(foe)); T = L.creature; LM.top = Math.max(.4, Math.min(6, Number(foe.closeViewHead) > 0 ? Number(foe.closeViewHead) : Object.hasOwn(CLOSE_VIEW.camera.threat.heads, foe.kind) ? CLOSE_VIEW.camera.threat.heads[foe.kind] : nativeBoardTop(foe, s, d.nativeHeight) * .6)); LM.rad = Math.max(.35, Math.min(3, Math.max(Number(foe.bodyRadius) || 0, .3 * s))); LM.near = T.near + T.perScale * Math.max(0, s - 1); }
   else if (kind === LOOK_THING) { T = L.thing; LM.top = (Object.hasOwn(L.heights, o.kind) ? L.heights[o.kind] : T.height) * sc; LM.rad = .4 * sc; LM.near = T.near; }
   else if (kind === LOOK_TREE) { T = L.tree; const F = OUTDOOR.trees[o.vegetationForm]; LM.top = (o.vegetationForm === "giant" ? T.giant : F ? (F.lift + F.h * 1.1) * 1.02 : T.height) * sc; LM.rad = o.vegetationForm === "giant" ? 1.2 : F ? F.r * sc : .5; LM.near = T.near; }
   else if (kind === LOOK_BODY) { T = L.body; LM.top = Number(d.nativeHeight) > 0 ? Number(d.nativeHeight) * .85 : T.height; LM.rad = .4; LM.near = T.near; }

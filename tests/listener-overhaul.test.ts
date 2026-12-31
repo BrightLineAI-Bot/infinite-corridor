@@ -279,6 +279,6 @@ test('a fight saved under the old rules restarts cleanly: version-2 rules, its w
 // ------------------------------------------------------------------------------------------------ the rest
 test('its sounds are the existing sounds; Close View opens in the Listener\'s Hall', () => {
   for (const [cue, name] of Object.entries(LISTENER_SOUNDS)) if (name) assert.ok(BATTLE_SFX.sounds[name], `${cue} → ${name}`);
-  assert.equal(CLOSE_VIEW_PLACES.version, 5); assert.equal(CLOSE_VIEW_PLACES.allowed.hall, true);
+  assert.equal(CLOSE_VIEW_PLACES.version, 6); /* version 6 (2026-12-30, edited deliberately): the Watcher's arena too */ assert.equal(CLOSE_VIEW_PLACES.allowed.hall, true);
   const { g } = hall(due(wayfarer(110, 'CV', 150))); assert.equal(closeViewPlace(g), 'hall');
 });

@@ -8,6 +8,29 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1548 — The Watcher in three lives
+
+**CODE:**
+- **`src/watcher-fight.ts`:**
+  - Versions: `WATCHER_FIGHT.version` 2 for the fight state; `arena.version` 1 pins the floor's hash key and history.
+  - `WATCHER_FIGHT.v2`: `reference { hpScale 3, damageShare .24 }`, `bars [.5, .45, .55]`, `shift 3`, per-life tables, `heads`, caps (sunder 4, rim 4, ink 3).
+  - Functions: `setWatcherReference`, `tuneWatcher`, `watcherLivesBegin`, `watcherLifeHold` (in `defeatEnemy` before `watcherBreath`), `watcherRestoreFloor`, `watcherMeterOf`.
+- **New modules:**
+  - `src/watcher-floor.ts`: the broken floor and the page, built at runtime from the v1 floor, with a reachability pass on every change. The page hash key is `watcher-page:v1`.
+  - `src/watcher-depth.ts`: Immersion re-fights. `boonScale [.5, .35, .25]`; each re-fight's eye moves 300–500 beyond the farthest point, stored once in `watcher.reopened` (cap 12).
+  - `src/watcher-sword.ts` and `watcher-sword-render.ts`: the Swordsman's `WATCHER_SWORD` duel (lunge-spin, beams with optional return, clap rings, ≤6 after-image blades, feint, stance, whirl, plant, 12 combos, the flurry below 25% with a 2.4 s rest).
+- **game.ts:** `watcherRing`/`watcherReference`; `loadArea` drops a mid-fight state, except on a last breath; the shut notice.
+- **close-view.ts:** `CLOSE_VIEW_PLACES` v6 adds `eye`, and the actor `closeViewHead` hook.
+- **Other files:** boss-kit.ts excludes the Watcher; landscape-render.ts gains the page painters.
+- **Tests:** watcher-three and watcher-sword.
+
+**BOUNDARY:**
+- **Saves:** additive at schema 14 (`watcher.depths` and the extra `reopened` entries).
+- **Generation:** no overworld generation change beyond a moved eye's own sites, which are first seen with it, as the reopenings already were. The arena floor is byte-identical to v1.
+- **Mid-fight saves:** the broken floor and the page are runtime only. A mid-fight save reloads a fresh fight at the entry; a last breath resumes exactly.
+- **Older kills:** kills from before this release ask for no depth.
+- **Bounds:** fixed pools, no `Math.random` or `Math.hypot`, and a reduced-motion cut for the fade.
+
 ## Release 1546 — The Charnel Censer
 
 **CODE:** `src/remains.ts` (`REMAINS`) holds the heaps, independent of any weapon: fixed pools on `game.remains` (heaps 8, marks 3, lances 16, flashes 10, chain 12, kicked 4, boss trackers 4); `remainsLay`/`remainsSowMark` lay them; `remainsFoeFell` runs from `game.ts defeatEnemy` after `bladeFoeFell` (a Trephining viscera-pile kill takes precedence); `remainsBurstAll`, `remainsCrackAll`, `remainsLances`, `remainsBurstCrackAll`, `remainsRise` and `kickTarget` spend them; `tickRemains` runs kicks along the dodge path, rising, chain bursts, lances, kicked heaps and their merge into a Grave Bomb, and boss husks; `remainsTown` keeps them out of towns; exact resume in `playerRuntime.remains`. `src/charnel-censer.ts` (`CHARNEL_CENSER`) holds Incense (`addIncense`, `corpseScale`: corpse damage only), the Drop's mark, the Orbit Spin (`tickSpin`), the ladder (`censerHoldTick`, `censerRelease` → `castBurst`, `castLances`, `castSlam`, handed over by `weapon-arts.ts CENSER_ART`) and Requiem (`openRequiem`), saved additively in `playerRuntime.charnelCenser`. `melee-swing.ts PRIMARY_SWINGS['charnel-censer']` adds multi-hit steps (`hits`, `stepHits`, `hitWindow`). `src/charnel-censer-rig.ts`: `censerMotion` (one motion model for both views and the hero pose, with blended transitions) and `tickCenserRig` (a 6-node Verlet rope in Float64Arrays, hung from the real grip in Close View). `close-view-hero.ts CENSER_POSES`/`censerPose`. Views: `charnel-censer-view.ts`, `charnel-censer-cv.ts` (thurible 94 + 32 glow triangles, 10 chain links, planned first), `remains-view.ts`, `remains-cv.ts` (80 slots). Items and find: `items.ts CENSER_ITEM` and the `'magic+vigor'` blend; `charnel-censer-find.ts` (`sexton-lychgate-find:v1`, rings 30–46). Tests: `charnel-censer`, `charnel-censer-ladder`, `charnel-censer-roles` (the role matrix).

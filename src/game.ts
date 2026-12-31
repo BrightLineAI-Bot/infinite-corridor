@@ -52,7 +52,7 @@ function applyFallenTreeCrossings(map) {
 import { ensureSlots, slotted, pairingMods, slotReadiness, frameForm, slotTool, CASTABLES, SLOTS, SLOT_ACTIONS } from "./spell-slots.ts";
 import { pressOculusButton, tickOculus } from "./oculus.ts"; // release 874: the Oculus; 2026-11-15: its own button
 import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.ts";
-import { immersionThreat, ordinaryRing, immersionLootLevels, immersionExtraDrop, immersionShrineObject, immersionAct, ensureImmersion, IMMERSION } from "./immersion.ts";
+import { immersionThreat, ordinaryRing, immersionLootLevels, immersionExtraDrop, immersionShrineObject, immersionAct, ensureImmersion, IMMERSION, immersionRings } from "./immersion.ts";
 import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier, beastThreatReference, statPointTotal } from "./stages.ts";
 export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil } from "./stages.ts"; // defence pack: the curve lives beside the beast references (stages.ts)
 import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion, SUPPLY_RECIPES, supplyCraftable, suppliesReady, craftSupply, ELIXIR_DROPS, rollElixirKill, grantElixir } from "./potions.ts";
@@ -176,7 +176,7 @@ import { holdLens } from "./crown-finale-run.ts"; // the Queen's Lens held up (a
 import { WATCHER_LID, lidCryptWanted, noteLidCrypt, lidKeyFresh, lidKeySpot, lidKeyObject, searchLidRemains, isLidTunnelId, lidTunnelId, generateLidTunnel, readLidBearing, isWatchKeepId, watchKeepShaftId, watchKeepPlan, watchKeepCandidate, noteWatchKeep, dressWatchKeep, dressWatchKeepInterior, readWatchFires, fireKeeperSpeech, lensLid, lidRumours, lidOpen, lidShrineLabel } from "./watcher-lid.ts"; // step 4 (2026-12-15): the Lid threshold
 import { WATCHER_EYE, isEyeCorner, eyeCastle, eyeOpen, eyePassed, pinEyeSite, eyeWayMessage, eyeRumours, EYE_CASTLE_OPTS, dressEyeQuarter, dressEyeFloor, isSewerId, generateEyeSewer, parseSewerId, sewerMouth, eyeKeyFresh, noteDeserter, eyeDeserterSpot, eyeDeserterObject, searchEyeDeserter, eyeSeal, eyeHamletCandidate, noteEyeHamlet, dressEyeHamlet, eyeHamletSpeech, readEyeShutter } from "./watcher-eye.ts"; // step 5 (2026-12-15): the Eye threshold
 import { WATCHER_SLASH, slashSealed, slashSite, slashFoldWay, slashArrival, slashRumours, pinSlashSite } from "./watcher-slash.ts"; import { WATCHER_TOOLS, toolsSiteAt, pinToolsSite, layToolsMere, mereFits, toolsWayMessage, toolsAnnexWay, toolsOpen, toolsPassed, thinWaterAt } from "./watcher-tools.ts"; // step 6 (2026-12-15): the Slash and the Tools
-import { watcherBeat, uncutKey, watcherMural, watcherKeyStatus, watcherPieces, watcherBoonAdd } from "./watcher-arc.ts"; import { watcherGateSpeech, chooseWatcherSites, beginWatcher, watcherSiteAt, watcherLidSeen, WATCHER_GATE, castleQuarters } from "./watcher-gate.ts"; // step 3 (2026-12-15): the gate, the target and the Lidwarden sites // the Watcher's arc, step 1 (2026-12-13): its beats' scenes and Journal lines; step 2 (2026-12-14): the Uncut Key
+import { watcherBeat, uncutKey, watcherMural, watcherKeyStatus, watcherPieces, watcherBoonAdd, watcherReopenedCount } from "./watcher-arc.ts"; import { watcherGateSpeech, chooseWatcherSites, beginWatcher, watcherSiteAt, watcherLidSeen, WATCHER_GATE, castleQuarters } from "./watcher-gate.ts"; // step 3 (2026-12-15): the gate, the target and the Lidwarden sites // the Watcher's arc, step 1 (2026-12-13): its beats' scenes and Journal lines; step 2 (2026-12-14): the Uncut Key
 import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.ts";
 import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from "./crossing-variety.ts"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings; version 2 (2026-12-25): the Foundry Bailiffs and the Augerjaw in crossings
@@ -341,10 +341,10 @@ import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markS
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
 import { passiveHit, passiveCast, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny, ENCUMBERED, encumberedStacks } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
 import { crownBoonAdd } from "./crown-finale.ts"; // the Queen's boon, in characterStats
-import { WATCHER_FIGHT, isWatcherArenaId, generateWatcherArena, watcherEyeAt, watcherArenaFor, watcherWakeDue, tuneWatcher, tickWatcher, tickWatcherReflection, watcherDarkness, watcherSeen, watcherFelled, watcherWoke, parseWatcherArenaId, watcherBreathHold, watcherTouchObject } from "./watcher-fight.ts"; // the Watcher's arc, step 7: the eye and the fight
+import { WATCHER_FIGHT, isWatcherArenaId, generateWatcherArena, watcherEyeAt, watcherArenaFor, watcherWakeDue, tuneWatcher, tickWatcher, tickWatcherReflection, watcherDarkness, watcherSeen, watcherFelled, watcherWoke, parseWatcherArenaId, watcherBreathHold, watcherTouchObject, watcherLifeHold, watcherLivesBegin, setWatcherReference, watcherShutAt, watcherMeterOf, watcherRestoreFloor } from "./watcher-fight.ts"; import { WATCHER_DEPTH, watcherDepthNeeded } from "./watcher-depth.ts"; // the Watcher's arc, step 7: the eye and the fight
 import { WATCHER_HIDDEN, watcherOddLines, secondSuitOffered, foldSecondSuit, laySecondShoreSuit } from "./watcher-hidden.ts"; // the Watcher's arc, step 9: the hidden conditions and their odd lines
 import { WATCHER_MANTLE, grantMantle, takeUpMantle, tickMantle, mantleOn, mantleFoldTo, spendMantleFold } from "./watcher-mantle.ts"; // the Watcher's arc, step 10: the Watcher's Mantle
-import { WATCHER_REOPEN, watcherReopenDue, settleReopen, reopenKeepSite, noteReopenKeep, reopenShrineAt, reopenShrineSeen } from "./watcher-reopen.ts"; // the Watcher's arc, step 10: the eye reopening farther out
+import { WATCHER_REOPEN, watcherReopenDue, reopenIsRefight, settleReopen, reopenKeepSite, noteReopenKeep, reopenShrineAt, reopenShrineSeen } from "./watcher-reopen.ts"; // the Watcher's arc, step 10: the eye reopening farther out
 import { LISTENER_FIGHT, listenerFightOf, bailiffCallSpawns, bailiffSummonVitals, listenerRef, arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE, LISTENER_THREAT, setListenerReference } from "./far-array.ts";
 import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.ts";
 import { unharmablePerson, keepPersonWhole } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
@@ -937,7 +937,7 @@ export function generatePinnedDungeon(save, id, options = {}) {
   if (isTowerId(id)) { const m = towerInterior(save, id); if (m) return m; } // tall towers: their own interior, nothing laid over it
   if (isBelfryGroveId(id)) { const h = dungeonHistory(save, id); if (h.belfryGrove === undefined) h.belfryGrove = BELFRY_GROVE.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; for (const k of ["treasureAnnex", "turningAnnex", "lidKey", "horde"]) if (h[k] === undefined) h[k] = 0; const m = parseBelfryGroveId(id).annex ? generateBelfryGroveAnnex(save.seed, id, h.belfryGrove) : parseBelfryGroveId(id).shrine ? groveShrineState(save, generateBelfryShrine(save.seed, id, h.belfryGrove), id) : generateBelfryGroveFloor(save.seed, id, h.belfryGrove); if (m) return m; } // the Hollow Grove (belfry-grove.ts): its tiers and shrine laid from the id alone, at the generation pinned on first entry
   if (isLidTunnelId(id)) { const h = dungeonHistory(save, id); if (h.lidTunnel === undefined) h.lidTunnel = WATCHER_LID.tunnel.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateLidTunnel(save.seed, id); if (m) return m; } // the Watcher's arc, step 4: the passage under the lid site's shrine, laid from its id alone
-  if (isWatcherArenaId(id)) { const h = dungeonHistory(save, id); if (h.watcherArena === undefined) h.watcherArena = WATCHER_FIGHT.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateWatcherArena(save.seed, id); if (m) return m; } // the Watcher's arc, step 7: the eye's arena, laid from its id alone
+  if (isWatcherArenaId(id)) { const h = dungeonHistory(save, id); if (h.watcherArena === undefined) h.watcherArena = WATCHER_FIGHT.arena.version; /* the floor's pin (1); the fight's own version is on the actor */ h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateWatcherArena(save.seed, id); if (m) return m; } // the Watcher's arc, step 7: the eye's arena, laid from its id alone
   if (isSewerId(id)) { const h = dungeonHistory(save, id); if (h.eyeSewer === undefined) h.eyeSewer = WATCHER_EYE.sewer.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateEyeSewer(save.seed, id); if (m) return m; } // the Watcher's arc, step 5: the drain under the gate's wing, laid from its id alone
   if (isWatchKeepId(id)) { const h = dungeonHistory(save, id); if (h.towerVersion === undefined) h.towerVersion = TALL_TOWERS.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = dressWatchKeepInterior(generateTowerInterior(save.seed, watchKeepShaftId(id)), id); if (m) return m; } // and the watch-keep: an Upwell's climb, quiet, the fire on its crown
   if (isSeedRealmId(id)) return generateSeedRealm(save.seed, id, { seedTable: save.session?.seedRealm?.id === id ? save.session.seedRealm.seedTable : undefined }) || seedRealmFallback(id); // seed realms: laid from the id alone (and the seed table its session recorded), never pinned or dressed
@@ -2018,6 +2018,15 @@ export function stalkerRingReference(save, stats = {}, ring = 0) { const v = sta
 export const listenerRing = (save, at = null) => Math.max(at ? regionalThreat(Number(at.rx) || 0, Number(at.ry) || 0).ring : 0, Math.floor(farthest(save)));
 export function listenerReference(save, stats = {}, at = null) { return stalkerRingReference(save, stats, listenerRing(save, at)); }
 setListenerReference(listenerReference);
+// The Watcher at the Questing Beast's strength (Tim, 2026-12-30; watcher-fight.ts tuneWatcher): the Beast tuned to the Wayfarer, its
+// health and Torment tiers at the ring of her farthest step or the eye's own, whichever is farther, plus Immersion's rings (the depth
+// she meets the Corridor at: immersion.ts; the Watcher takes no regional scaling, so its depth is laid on here).
+export const watcherRing = (save, at = null) => Math.max(at ? regionalThreat(Number(at.rx) || 0, Number(at.ry) || 0).ring : 0, Math.floor(farthest(save))) + immersionRings(save);
+export function watcherReference(save, stats = {}, at = null) {
+  const ring = watcherRing(save, at), q = tuneQuestingBeast(createCombatant("questingBeast", 0, 0, true, []), save, stats);
+  return { hp: q.maxHp * beastHealthTier(ring), damage: q.damage * beastTorment(ring), ring };
+}
+setWatcherReference(watcherReference);
 // LISTENER_FIGHT v2: a sound for one of the Listener's (or its empowered Bailiffs') moves (battle-sfx.ts LISTENER_SOUNDS); main.ts empties the
 // queue every frame, sound or not, so it never grows past LISTENER_CUES_KEPT.
 export const LISTENER_CUES_KEPT = 8;
@@ -5013,7 +5022,7 @@ export class Game {
   loadArea(area, capture = true) {
     this.mountAnim = null; // a mount or dismount animation never carries across a load (beast-mounts.ts MOUNT_ANIM)
     const nimbusMessageBefore = this.message; // the Nimbus's scent and rumour never cover a message this load already said (a dream's first section, a region's name)
-    if (area === "overworld" && watcherReopenDue(this.save)) this.settleWatcherReopen(false); // the Watcher's arc, step 10: the eye opens again farther out, settled once on unexplored ground (watcher-reopen.ts)
+    if (area === "overworld" && watcherReopenDue(this.save)) this.settleWatcherReopen(reopenIsRefight(watcherReopenedCount(this.save))); // the Watcher's arc, step 10: the eye opens again farther out, settled once on unexplored ground (watcher-reopen.ts)
     if (area === "overworld" && this.save?.watcher?.begun === true && !(Number(this.save.watcher.sites?.eye?.v) >= 1)) this.settleWatcherEye(); // the Watcher's arc, step 5: the eye site laid once, on unexplored ground (watcher-eye.ts pinEyeSite)
     if (area === "overworld" && this.save?.watcher?.begun === true && (!(Number(this.save.watcher.sites?.slash?.v) >= 1) || !(Number(this.save.watcher.sites?.tools?.v) >= 1))) this.settleWatcherSlashTools(); // step 6: the slash and tools sites settled once, on unexplored ground (watcher-slash.ts pinSectionSite)
     // Stegosaur's Grip: a hold belongs to the wall it was on (restoreWallCling puts a saved one back).
@@ -5320,7 +5329,7 @@ export class Game {
     if (area === 'overworld') { const areas = this.save.session?.areas || {}, hist = this.save.consequences?.dungeons || {}; for (const k of Object.keys(areas)) if (isSkyland(k)) delete areas[k]; for (const k of Object.keys(hist)) if (isSkyland(k)) delete hist[k]; } // release 571: a finished or abandoned Skyland run leaves nothing behind
     // Far Array bosses are tuned to the Wayfarer last, over the depth and boss-form scaling (release 138).
     if(area==="dungeon"&&isArrayRun(loadingId))for(const e of this.enemies)if(e.farArrayBoss)tuneArrayBoss(e,this.save,characterStats(this.save),e.farArrayBoss);
-    if(area==="dungeon"&&this.map?.watcherArena)for(const e of this.enemies)if(e.watcherBoss){tuneWatcher(e,this.save,characterStats(this.save),this.map.watcherArena.n);this.applyThreatSigil(e)} // the Watcher's arc, step 7: tuned to the Wayfarer last, the Threat Sigil's health over it (a save in place keeps its own, below)
+    if(area==="dungeon"&&this.map?.watcherArena)for(const e of this.enemies)if(e.watcherBoss){tuneWatcher(e,this.save,characterStats(this.save),this.map.watcherArena.n,this.map.watcherArena);this.applyThreatSigil(e);watcherLivesBegin(e)} // the Watcher's arc, step 7: tuned to the Wayfarer last, the Threat Sigil's health over it (a save in place keeps its own, below)
     // Surface sea creatures (water world W3): deterministic per section, only in landscape version 2+ water.
     if(area==="overworld"||this.map.underwater)for(const q of area==="overworld"?seaSpawns(this.map,this.save.seed,this.rx,this.ry):(this.map.seaSpawns||[])){const c=createCombatant("ashling",q.x,q.y,false,[]);Object.assign(c,{id:q.id,kind:q.kind,variantId:`${q.kind}:common`,meleePatterns:[],tentacles:0},seaCombatantFields(q.kind));this.enemies.push(c)}
     const intrusions = this.map.beastHotel || this.map.deepDungeon || this.map.recipe === "deep-v1" || this.map.seedRealm || this.map.watcherArena || this.map.belfryGrove?.shrine /* the Heartwood Shrine holds only its altar */ ? [] : apertureEncounterSpawns(
@@ -5360,6 +5369,7 @@ export class Game {
     { const into = this.areaStateId(), left = this._heldStateId, held = left && left !== into ? this.save.session.areas[left] : null, bare = held && compactArea(held, true); if (bare && bare !== held) this.save.session.areas[left] = bare; this._heldStateId = into; boundAreas(this.save, (k) => k === into || k === left); } // perf pack: shots frozen in flight in the area just left are dropped (replaced, not edited, for the save); cold areas (types.ts COLD_AREAS): past the most recent sections left, ordinary foes are no longer stored
     let s = this.save.session.areas[this.areaStateId()];
     { const whole = s && wholeArea(s); if (whole && whole !== s) this.save.session.areas[this.areaStateId()] = s = whole; } // slimmer foes: the area entered is whole again before it is restored (replaced, not edited)
+    if (s && this.map?.watcherArena && !(s.enemies || []).some((q) => q?.watcherBoss && !q.dead && q.watcherFight?.breath)) { delete this.save.session.areas[this.areaStateId()]; s = null; if (this.player) { this.player.x = this.map.entry.x; this.player.y = this.map.entry.y; } } // the Watcher, no mid-fight resume (Tim, 2026-12-30: "you have to complete the full fight"): a fight saved in place starts again whole, the Wayfarer at the entry; only its last breath is kept (watcher-fight.ts)
     if (s) {
       const by = new Map((s.enemies || []).map((e) => [e.id, e]));
       const refill = !!this.fracturedHere(area) && Number.isFinite(Number(s.leftAt)) && (Number(this.save.playSeconds) || 0) - Number(s.leftAt) >= FRACTURED.repopulate; // release 651: away long enough, it fills up again
@@ -5402,7 +5412,8 @@ export class Game {
       this.listenerRestore(s.enemies); // LISTENER_FIGHT v2: its reflections, worms and summons, made at run time, come back as they were (bounded; before the Bailiffs' sentries, which need their robots)
       bruiserRestore(this, s.enemies, (r) => ensureAI(r)); // the Foundry Bailiffs' sentry, made at run time, comes back as it was while its trio stands (bruiser-hooks.ts)
       if(this.map?.watcherArena)for(const saved of s.enemies||[])if(saved.watcherReflection&&!saved.dead&&!isTombstone(saved)&&this.enemies.filter(q=>q.watcherReflection&&!q.dead).length<WATCHER_FIGHT.caps.reflections&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai},...(saved.spread?{spread:{...saved.spread}}:{})};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // the Watcher's arc, step 7: its reflections, made at run time, come back as they were (bounded)
-      if(this.map?.watcherArena&&this.enemies.some(e=>e.watcherBoss&&!e.dead&&e.watcherFight?.breath)&&!this.map.objects.some(o=>o.kind==="watcherTouch"))this.map.objects.push(watcherTouchObject()); // the Watcher's arc, step 9: on its last breath, the Touch is laid again at the pupil
+      if(this.map?.watcherArena)for(const e of this.enemies)if(e.watcherBoss)watcherRestoreFloor(this.map,e); // the Watcher's three lives: a last breath saved on the page comes back on it
+      if(this.map?.watcherArena&&this.enemies.some(e=>e.watcherBoss&&!e.dead&&e.watcherFight?.breath)&&!this.map.objects.some(o=>o.kind==="watcherTouch"))this.map.objects.push(watcherTouchObject(this.enemies.find(e=>e.watcherBoss&&!e.dead))); // the Watcher's arc, step 9: on its last breath, the Touch is laid again beside it
       for(const saved of s.enemies||[])if(saved.gloomFinale&&!saved.dead&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai}};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // the Gloomvast, spawned by its arena at run time (spawnGloomFinale), comes back as it was
       this.hauntRestore(s.enemies);
       lynxRestore(this, s.enemies, (r) => { ensureAI(r); resetPackRuntime(r); }); // Lumenlynx come into another fight, while it lives (lumen-lynx-join.ts)
@@ -7739,6 +7750,7 @@ export class Game {
     if (this.rite && this.area === "overworld") return this.riteHoldEdge(); // the rite's fire bars every edge
     const from = { rx: this.rx, ry: this.ry, x: this.player.x, y: this.player.y }, wade = this.wading(), fromPent = !!this.map?.pentagon, fromCoherent = !!this._coherence;
     if (this.area === "overworld" && watcherEyeAt(this.save, this.rx + dx, this.ry + dy)) return this.enterWatcherArena(from); // the Watcher's arc, step 7 (watcher-fight.ts): walking into the eye's section, you come into its arena (before any refusal of the ground: the eye is entered from any side, even by water)
+    if (this.area === "overworld" && watcherShutAt(this.save, this.rx + dx, this.ry + dy)) { const n = watcherDepthNeeded(this.save); (this.questNotices ||= []).push({ title: WATCHER_DEPTH.text.notice, detail: WATCHER_DEPTH.text.detail(n), kind: "quest" }); this.passingNote = WATCHER_DEPTH.text.shut(n); } // the Watcher fought again at a greater depth (watcher-depth.ts): its section is the ground it always was, the eye shut until Immersion is raised (said after the section's own notes)
     // Open seas, refused before the crossing (20-hour playthrough I3/I11): a walker held into a lane that lands on open sea is
     // turned back from the kept terrain alone. Nothing loads (the old way loaded both sections on every frame the stick was
     // held) and the refused section is not explored. The same refusal stays below for any landing this preview cannot place.
@@ -10447,7 +10459,9 @@ export class Game {
   immersionAt(o, action) {
     const sky = ensureSkylands(this.save), r = immersionAct(this.save, action, { have: () => Math.max(0, Math.floor(Number(sky.viscera) || 0)), spend: (n) => { sky.viscera = Math.max(0, Math.floor(Number(sky.viscera) || 0) - n); } });
     if (!r) { this.interactionRequested = o.id; return { ok: true, message: (this.message = `${o.name} — choose a depth.`) }; }
-    o.state = immersionShrineObject(this.rx, this.ry, o, this.save).state; this.message = r.message; this.sync(); return r;
+    o.state = immersionShrineObject(this.rx, this.ry, o, this.save).state; this.message = r.message;
+    if (r.changed && watcherReopenDue(this.save)) this.settleWatcherReopen(true); // the Watcher fought again: deeper, its eye settles now, moved (watcher-reopen.ts)
+    this.sync(); return r;
   }
   raiseTownAmenities() {
     const t = townAt(this.save, this.rx, this.ry); if (!t) return;
@@ -12128,10 +12142,14 @@ export class Game {
         Object.assign(c, { id: `${owner.id}:reflection:${i}`, watcherReflection: true, summonedBy: owner.id, noRewards: true, aggro: true, hp, maxHp: hp, damage, baseDamage: damage, scale, baseScale: scale, bodyRadius: .5 * scale, packAttacks: f.packAttacks, packBossAttacks: [], evasive: true, life: f.life, spread: f.spread, archer: f.archer, shotIn: f.shotIn, foundryName: "A Reflection of You" });
         ensureAI(c); this.enemies.push(c); return c;
       },
-      fold: (x, y) => { const at = nearestOpenFootprint(this.map, mapWidth(this.map, this.area), { x, y }, 6); if (!at) return false; this.player.x = at.x; this.player.y = at.y; this.traversal = null; return true; } };
+      fold: (x, y) => { const at = nearestOpenFootprint(this.map, mapWidth(this.map, this.area), { x, y }, 6) || nearestOpenFootprint(this.map, mapWidth(this.map, this.area), { x, y }, 16); if (!at) return false; this.player.x = at.x; this.player.y = at.y; this.traversal = null; return true; },
+      // the Watcher's three lives (Tim, 2026-12-30): its floor broken or the page laid (watcher-floor.ts: a new tile array, so every
+      // cache keyed on the tiles rebuilds once), and the way back moved onto the page's foot
+      lay: (tiles) => { if (!this.map?.watcherArena || !Array.isArray(tiles) || tiles.length !== this.map.tiles.length) return false; this.map.tiles = tiles; this.traversal = null; return true; },
+      moveOut: (x, y) => { const o = (this.map?.objects || []).find((q) => q.watcherArenaOut); if (o) { o.x = x; o.y = y; } } };
     if (w.now === now) return w; // one record, its fields set once a frame (nothing allocated a frame)
     const s = this.save, slot = (q) => slotted(s, q)?.kind === "spell";
-    w.now = now; w.dt = dt; w.save = s; w.player = this.player; w.enemies = this.enemies; w.projectiles = this.projectiles;
+    w.now = now; w.dt = dt; w.save = s; w.player = this.player; w.enemies = this.enemies; w.projectiles = this.projectiles; w.map = this.map;
     w.kit.tool = !!rangedWeapon(s.equipment?.secondary); w.kit.spell = !!(slot("a") || slot("b") || slot("c") || slot("d"));
     return w;
   }
@@ -12146,6 +12164,17 @@ export class Game {
     this.projectiles = this.projectiles.filter((q) => !q.watcherShot);
     (this.questNotices ||= []).push({ title: gate ? WATCHER_FIGHT.text.gate : WATCHER_FIGHT.text.fell, detail: gate ? WATCHER_FIGHT.text.gateDetail : WATCHER_FIGHT.text.fellDetail, kind: "quest" });
   }
+  // The Watcher's three lives (Tim, 2026-12-30): a blow that would end life I or II is held (watcher-fight.ts watcherLifeHold): its
+  // reflections and shots go, and it is said; nothing is paid. True when held.
+  watcherLifeHold(e) {
+    if (!this.map?.watcherArena) return false; const life = watcherLifeHold(e); if (!life) return false;
+    for (const q of this.enemies) if (q.watcherReflection && !q.dead) { q.dead = true; q.faded = true; q.noRewards = true; q.rewarded = true; }
+    this.projectiles = this.projectiles.filter((q) => !q.watcherShot);
+    this.defeatNotice = { title: WATCHER_FIGHT.text.lives[life - 1], detail: WATCHER_FIGHT.text.lifeDetail[life - 1], kind: "danger" };
+    return true;
+  }
+  // What the Watcher's boss bar shows (renderer.ts: its bar and its three lives), or null.
+  watcherMeter() { if (!this.map?.watcherArena) return null; for (const e of this.enemies) if (e.watcherBoss && !e.dead) return watcherMeterOf(e); return null; }
   // The Watcher's arc, step 9: a blow that would fell it, on a journey whose last breath asks for Touch, is held (watcher-fight.ts
   // watcherBreathHold). The first time its reflections and shots go, the Touch is laid at the pupil, and it is said. True when held.
   watcherBreath(e) {
@@ -12153,7 +12182,7 @@ export class Game {
     if (r === "begun") {
       for (const q of this.enemies) if (q.watcherReflection && !q.dead) { q.dead = true; q.faded = true; q.noRewards = true; q.rewarded = true; }
       this.projectiles = this.projectiles.filter((q) => !q.watcherShot);
-      if (!this.map.objects.some((o) => o.kind === "watcherTouch")) this.map.objects.push(watcherTouchObject());
+      if (!this.map.objects.some((o) => o.kind === "watcherTouch")) this.map.objects.push(watcherTouchObject(e));
       this.message = WATCHER_FIGHT.text.breath; this.defeatNotice = { title: WATCHER_FIGHT.text.breathNotice, detail: WATCHER_FIGHT.text.breathDetail, kind: "danger" };
     }
     return true;
@@ -12162,7 +12191,7 @@ export class Game {
   // The eye opens again farther out (watcher-reopen.ts settleReopen), settled once with the world's predicates; the compass follows it.
   settleWatcherReopen(notify) {
     const atlas = this.save.atlas || {}, explored = this.save.explored || {}, seen = (rx, ry) => { const k = `${rx},${ry}`; return !!atlas[k] || !!explored[k]; };
-    const r = settleReopen(this.save, { explored: seen, section: (rx, ry) => this.watcherSectionOk(rx, ry) && !this.domainCentreAt(rx, ry) }); if (!r) return null;
+    const r = settleReopen(this.save, { explored: seen, section: (rx, ry) => this.watcherSectionOk(rx, ry) && !this.domainCentreAt(rx, ry), far: farthest(this.save) }); if (!r) return null; // a re-fight's eye: beyond the farthest she has walked (watcher-depth.ts move)
     setCompassChoice(this.save, { follow: { ...WATCHER_GATE.follow } });
     if (notify) (this.questNotices ||= []).push({ title: WATCHER_REOPEN.text.notice, detail: WATCHER_REOPEN.text.detail, kind: "quest" });
     return r;
@@ -12200,7 +12229,7 @@ export class Game {
     this.rx = c.rx; this.ry = c.ry; this.loadArea("overworld", false); p.x = c.x; p.y = c.y;
     p.hp = this.save.maxHp; p.stamina = this.save.maxStamina; p.invulnerableUntil = now + 2000;
     this.projectiles = []; this.effects = []; this.packEffects = []; this.traversal = null; this.clearCarriedStates();
-    watcherWoke(this.save); this.message = this.passingNote = WATCHER_FIGHT.text.wake; this.settleWatcherReopen(true); this.sync(); // said again the next frame, after anything the felling's own frame says; step 10: the eye opens again farther out
+    watcherWoke(this.save); this.message = this.passingNote = WATCHER_FIGHT.text.wake; if (!this.settleWatcherReopen(true) && reopenIsRefight(watcherReopenedCount(this.save))) (this.questNotices ||= []).push({ title: WATCHER_DEPTH.text.notice, detail: WATCHER_DEPTH.text.detail(watcherDepthNeeded(this.save)), kind: "quest" }); /* past the reopenings: it opens again, moved, once Immersion is deeper (watcher-depth.ts) */ this.sync(); // said again the next frame, after anything the felling's own frame says; step 10: the eye opens again farther out
   }
   // ------------------------------------------------------------------------------------ the Watcher's arc, step 6: the Slash and the Tools
   // The slash and tools sites settled once (watcher-slash.ts pinSectionSite): kept where unexplored, else moved once to new ground.
@@ -12432,6 +12461,7 @@ export class Game {
     if (unharmablePerson(e)) { keepPersonWhole(e); return; } // Tim (2026-11-20): a person is never felled by the Wayfarer's side (the skirmish's own kills never come here)
     if (hingeSpare(this, e)) return; // the Hinge Pair: while the hinge holds, its life is shared and a blow goes through the paired rule (hinge-pair.ts)
     if (wallWorkFell(this, e)) return; // the Wallwright's stonework: a stand-in that falls is stone, not a foe; its structure comes down, nothing paid or counted (wallwright-hooks.ts)
+    if (e.watcherBoss && this.watcherLifeHold(e)) return; // the Watcher's three lives (Tim, 2026-12-30): a blow that would end life I or II is held, and pays nothing (watcher-fight.ts watcherLifeHold)
     if (e.watcherBoss && this.watcherBreath(e)) return; // the Watcher's arc, step 9: its last breath asks for Touch (watcher-fight.ts watcherBreathHold)
     this.syncAstralClone(e);
     if (e.dinoHerder != null && !e.herdLoosed && this.area === "dungeon" && this.map?.dinoWilds) { e.herdLoosed = true; let n = 0; for (const q of this.enemies) if (q !== e && !q.dead && q.dinoWild && q.dinoArea === e.dinoHerder) { q.aggro = true; q.dinoHerded = false; n++; } if (n) this.message = DINO_WILDS.text.herdLoose; } // a Bonewild herder falls: its herd loses its squad (dinoHerded) and breaks loose, each alone (dino-wilds.ts DINO_WILDS.herders)
