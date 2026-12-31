@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Release 1552: The soundtrack plays as a playlist: ordinary play shuffles all 21 general songs, with no repeat until every one has played and never the same song twice running. Each track plays about 2.5 to 3.5 minutes. Boss, world-beast and lemur-troupe themes still take over, and the playlist then goes on with its next track. Towns keep their own four-song rotation. Options → Audio → Now playing shows the track and has a Next track button.
 - Release 1551, sea bosses: the Tyrant Mosasaur, Undertow Leviathan, Reef, Abyssal and Storm Krakens and the Elder Wyrm are now tuned to you.
   - **Health:** about twice a Margin Warden's.
   - **Blows:** about a warden's; each boss has its own share.

@@ -107,13 +107,13 @@ const play = (d, memo, foes, t0, t1, extra = (w) => w) => { let out; for (let t 
 test('the director: the whale\'s theme, the duet when the octopus joins, back to the whale\'s when it goes; the dino duel and the troupe keep their places', () => {
   const d = new MusicDirector({ seed: 2 }), memo = {}, whale = whaleFoe(), octo = octoFoe();
   let out = play(d, memo, [], 0, 1);
-  const before = out.songId;
+  const before = out.songId, nextUp = d.general.order[d.general.at + 1];
   out = play(d, memo, [whale], 1, 6); assert.equal(out.songId, WHALE); assert.equal(out.change, 'boss');
   out = play(d, memo, [whale, octo], 6, 12); assert.equal(out.songId, DUET, 'the duet takes over');
   // The octopus goes back into the bay (gone from the fight): the whale's own theme again.
   out = play(d, memo, [whale], 12, 18); assert.equal(out.songId, WHALE);
-  // Both gone: the boss linger, then the song from before.
-  out = play(d, memo, [], 18, 18 + DIRECTOR.bossLinger + 2); assert.equal(out.songId, before);
+  // Both gone: the boss linger, then the playlist's next track (2026-12-30: not the one it left).
+  out = play(d, memo, [], 18, 18 + DIRECTOR.bossLinger + 2); assert.equal(out.songId, nextUp); assert.notEqual(out.songId, before);
   // The dino duel's hush comes first: no duet theme starts while it runs.
   const e = new MusicDirector({ seed: 2 }), m2 = {};
   play(e, m2, [], 0, 1);
