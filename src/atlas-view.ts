@@ -1374,7 +1374,7 @@ export const ATLAS_PAGES = Object.freeze({
 // and at most `maxPages` pages (atlasAutoTier); − past the whole journey steps up a layer, + past the largest cells (or a tap
 // on a larger layer's page) steps down one.
 export const ATLAS_TIERS = Object.freeze({
-  factor: 3, max: 2, minCell: 16, maxPages: 220,
+  factor: 3, max: 2, minCell: 16, maxPages: 220, buildMs: 4, fadeMs: 450,   // the organic layer: built at most `buildMs` a frame, then faded in
   words: Object.freeze(["Folio", "Quire", "Volume"]),
   first: Object.freeze(["the First Leaf", "the First Quire", "the First Volume"]),
   looks: Object.freeze(["tattoo", "mosaic", "organic"]),
@@ -1675,10 +1675,10 @@ export function drawPageLabel(ctx, px, py, cx, cy, cell, r = cell / 2, color = A
 // explored pages. `clip` (page coordinates, optional) skips the pages outside it. Its cost is a fixed number of path calls per
 // page drawn: the Atlas runs it when the cached image is rebuilt (pageOverviewImage) or, with large cells, for the few pages in
 // view (overviewClip); never each frame.
-export function renderPageOverview(ctx, model, { cell, ox, oy, width = 0, height = 0, mural = null, seed = "", clip = null, cells = null, tattoo = false, organic = false, quality = "balanced", here = null, marks = true } = {}) {
+export function renderPageOverview(ctx, model, { cell, ox, oy, width = 0, height = 0, mural = null, seed = "", clip = null, cells = null, tattoo = false, organic = false, sliced = false, quality = "balanced", here = null, marks = true } = {}) {
   const C = ATLAS_PAGES.colors, X = (px) => ox + px * cell, Y = (py) => oy + py * cell, out = (p) => clip && (p.px < clip.minX || p.px > clip.maxX || p.py < clip.minY || p.py > clip.maxY);
   let muralOn = false;
-  if (typeof mural === "function") { try { ctx.save(); mural(ctx, 0, 0, width, height, cells || pageCells(model), muralOpts(cell, ox, oy, width, height, { layer: "static", tattoo, organic, quality, here, seed })); muralOn = true; } catch (error) { console.warn?.("Atlas mural failed", error); } finally { ctx.restore(); } }
+  if (typeof mural === "function") { try { ctx.save(); mural(ctx, 0, 0, width, height, cells || pageCells(model), muralOpts(cell, ox, oy, width, height, { layer: "static", tattoo, organic, sliced, quality, here, seed })); muralOn = true; } catch (error) { console.warn?.("Atlas mural failed", error); } finally { ctx.restore(); } }
   if (muralOn) { if (!tattoo && marks) for (const p of model.list) if (!out(p)) drawPageCell(ctx, p, X(p.px), Y(p.py), cell, true); return true; } // the tattoo is the mural alone
   for (const p of model.fringe) if (!out(p)) drawPageCell(ctx, p, X(p.px), Y(p.py), cell, false);
   const gem = cell * (1 - OCT_K) / 2 * .72; ctx.fillStyle = C.gem;
@@ -1695,8 +1695,8 @@ export function renderPageOverview(ctx, model, { cell, ox, oy, width = 0, height
 // The mural's options (atlas-mural.ts drawAtlasMural) for a rect 0, 0, w, h in which page (px, py) is centred at
 // (ox + px × cell, oy + py × cell): `cx`, `cy` are the page coordinates at the rect's centre. `still`: the Atlas draws on events,
 // not every frame, so the motion layer is its still pose.
-export function muralOpts(cell, ox, oy, w, h, { layer = "all", tattoo = false, organic = false, quality = "balanced", here = null, seed = "", background = true } = {}) {
-  return { cell, cx: (w / 2 - ox) / cell, cy: (h / 2 - oy) / cell, layer, tattoo: !!tattoo && !organic, ink: false, quality, still: true, here, seed, background, ...(organic ? { organic: true } : {}) };
+export function muralOpts(cell, ox, oy, w, h, { layer = "all", tattoo = false, organic = false, sliced = false, quality = "balanced", here = null, seed = "", background = true } = {}) {
+  return { cell, cx: (w / 2 - ox) / cell, cy: (h / 2 - oy) / cell, layer, tattoo: !!tattoo && !organic, ink: false, quality, still: true, here, seed, background, ...(organic ? { organic: true, sliced: !!sliced } : {}) };
 }
 // The pages a w × h view of the overview shows (with one page of margin), for drawing large cells directly.
 export function overviewClip(ov, w, h, panX = 0, panY = 0) {
@@ -1708,14 +1708,14 @@ const GEM_CORNERS = Object.freeze([[-1, -1], [0, -1], [-1, 0], [0, 0]]), GEM_QUA
 // change. `make(w, h)` returns a canvas. The image covers the explored pages and their fringe at the device's pixel ratio; when
 // that would pass `ATLAS_PAGES.cache` (large cells over a large journey) it returns null and the Atlas draws the pages in view
 // directly instead (overviewClip: only a few are, at that size). Returns the cache (the same object while nothing changed).
-export function pageOverviewImage(cache, model, cell, dpr, make, { mural = null, seed = "", cells = null, tattoo = false, organic = false, quality = "balanced", marks = true } = {}) {
+export function pageOverviewImage(cache, model, cell, dpr, make, { mural = null, seed = "", cells = null, tattoo = false, organic = false, sliced = false, quality = "balanced", marks = true } = {}) {
   if (!model?.bounds) return null;
   const key = `${model.key}|${cell}|${dpr}|${mural ? 1 : 0}|${seed}|${tattoo ? 1 : 0}${organic ? "o" : ""}|${quality}|${marks ? 1 : 0}`; if (cache?.key === key) return cache;
   const b = model.bounds, minX = b.minX - 1.5, minY = b.minY - 1.5, W = (b.maxX - b.minX + 3) * cell, H = (b.maxY - b.minY + 3) * cell;
   const L = ATLAS_PAGES.cache, scale = dpr; if (W * scale > L.side || H * scale > L.side || W * H * scale * scale > L.area) return null;
   const canvas = make(Math.max(1, Math.ceil(W * scale)), Math.max(1, Math.ceil(H * scale))), ctx = canvas.getContext("2d");
   ctx.setTransform?.(scale, 0, 0, scale, 0, 0);
-  renderPageOverview(ctx, model, { cell, ox: -minX * cell, oy: -minY * cell, width: W, height: H, mural, seed, cells, tattoo, organic, quality, marks });
+  renderPageOverview(ctx, model, { cell, ox: -minX * cell, oy: -minY * cell, width: W, height: H, mural, seed, cells, tattoo, organic, sliced, quality, marks });
   return { key, canvas, cell, scale, minX, minY, width: W, height: H, builds: (cache?.builds || 0) + 1 };
 }
 

@@ -2318,7 +2318,7 @@ function drawAtlasWorld(w,h,cell,signals){
 // only when the explored pages, the cell size or the mural change. A tap opens a page at the zoom that fits it. The page bar
 // steps to the next page, back to your own, and opens the Wayglass finder (every Wayglass by page, nearest first). Nothing here
 // is saved: the view is runtime only, like the rest of mapView.
-let atlasOv=null,atlasPageCaches=[],atlasTier=0,atlasTierAuto={key:null,tier:0},atlasOverviewCache=null,atlasMural=null,atlasMuralTried=false;
+let atlasMuralMod=null,atlasFade=null,atlasOv=null,atlasPageCaches=[],atlasTier=0,atlasTierAuto={key:null,tier:0},atlasOverviewCache=null,atlasMural=null,atlasMuralTried=false;
 // The tattoo view (Ink, in the overview): the mural's black-on-white tattoo design of this journey; a per-device choice.
 const ATLAS_INK_KEY="corridor-atlas-ink";let atlasInk=(()=>{try{return localStorage.getItem(ATLAS_INK_KEY)==="1"}catch{return false}})();
 // The mural is drawn into the cached overview image, so it can afford its full detail (the device's play quality, "low" on a phone,
@@ -2351,7 +2351,7 @@ function atlasPages(tier=atlasTier){const quests=atlasQuestPoints(),home=homeKey
 function atlasPageCells(){const m=atlasPages();return atlasPageCaches[atlasTier].cells||=pageCells(m)}
 // The mural (src/atlas-mural.ts drawAtlasMural, built on its own branch) is drawn beneath the octagons when that module ships;
 // until then, or if it fails to load, the octagons stand alone. Asked for once, the first time the pages open.
-function loadAtlasMural(){if(atlasMuralTried)return;atlasMuralTried=true;import("./atlas-mural.ts").then((m)=>{if(typeof m?.drawAtlasMural!=="function")return;atlasMural=m.drawAtlasMural;atlasOverviewCache=null;updatePageBar();if(atlas.open&&mapView.overview)drawMap()}).catch(()=>{/* not shipped: plain octagons */})}
+function loadAtlasMural(){if(atlasMuralTried)return;atlasMuralTried=true;import("./atlas-mural.ts").then((m)=>{if(typeof m?.drawAtlasMural!=="function")return;atlasMural=m.drawAtlasMural;atlasMuralMod=m;atlasOverviewCache=null;updatePageBar();if(atlas.open&&mapView.overview)drawMap()}).catch(()=>{/* not shipped: plain octagons */})}
 const atlasViewSize=()=>[mapCanvas.clientWidth||600,mapCanvas.clientHeight||400];
 // The overview's page scale (atlas-view.ts ATLAS_TIERS): chosen when the pages open, the smallest at which the journey reads
 // (cells at least ATLAS_TIERS.minCell px); cached by the explored count and the view's size. − and + step it by hand.
@@ -2385,10 +2385,13 @@ function drawAtlasOverview(w,h,d){
   const m=atlasPages();if(!atlasOv)atlasOv=overviewOpen(m,w,h,pageOf(mapView.x,mapView.y,atlasTier));const ov=atlasOv;
   const tattoo=atlasTattoo(),organic=atlasOrganic(),quality=atlasMuralQuality(),cells=atlasMural?atlasPageCells():null,yp=pageOf(game.rx,game.ry,atlasTier),marks=atlasMarks;
   if(tattoo){mctx.fillStyle="#ffffff";mctx.fillRect(0,0,w,h)}
-  if(!atlasPinch||!atlasOverviewCache)atlasOverviewCache=pageOverviewImage(atlasOverviewCache,m,ov.cell,d,atlasCanvasOf,{mural:atlasMural,seed:save.seed,cells,tattoo,quality,marks,organic}); // mid-pinch the last image is drawn scaled
+  // the organic layer is built a few ms a frame (atlas-mural.ts muralOrganicJob, ATLAS_TIERS.buildMs), the venation shown meanwhile,
+  // then the finished pattern cross-fades in over ATLAS_TIERS.fadeMs
+  if(organic&&atlasMuralMod?.muralOrganicJob){const job=atlasMuralMod.muralOrganicJob(cells);if(!job.done){job.step(Infinity,performance.now()+ATLAS_TIERS.buildMs);if(job.done){atlasFade={prev:atlasOverviewCache,t0:performance.now()};atlasOverviewCache=null}else requestAnimationFrame(()=>{if(atlas.open&&mapView.overview)drawMap()})}}
+  if(!atlasPinch||!atlasOverviewCache)atlasOverviewCache=pageOverviewImage(atlasOverviewCache,m,ov.cell,d,atlasCanvasOf,{mural:atlasMural,seed:save.seed,cells,tattoo,quality,marks,organic,sliced:organic}); // mid-pinch the last image is drawn scaled
   const C=atlasOverviewCache,P=ATLAS_PAGES.colors,S=tierSize(atlasTier);
-  if(C){const k=ov.cell/C.cell,[x,y]=overviewScreen(ov,w,h,C.minX,C.minY,mapView.panX,mapView.panY);mctx.imageSmoothingEnabled=true;mctx.drawImage(C.canvas,x,y,C.width*k,C.height*k);mctx.imageSmoothingEnabled=false}
-  else{const[ox,oy]=overviewScreen(ov,w,h,0,0,mapView.panX,mapView.panY);mctx.save();renderPageOverview(mctx,m,{cell:ov.cell,ox,oy,width:w,height:h,mural:atlasMural,seed:save.seed,cells,tattoo,organic,quality,marks,clip:overviewClip(ov,w,h,mapView.panX,mapView.panY)});mctx.restore()} // large cells: only the few pages in view, drawn directly
+  if(C){const k=ov.cell/C.cell,[x,y]=overviewScreen(ov,w,h,C.minX,C.minY,mapView.panX,mapView.panY);mctx.imageSmoothingEnabled=true;const F=atlasFade,P0=F?.prev;if(P0&&P0.cell===C.cell){const f=Math.min(1,(performance.now()-F.t0)/ATLAS_TIERS.fadeMs);mctx.drawImage(P0.canvas,x,y,C.width*k,C.height*k);mctx.globalAlpha=f;mctx.drawImage(C.canvas,x,y,C.width*k,C.height*k);mctx.globalAlpha=1;if(f<1)requestAnimationFrame(()=>{if(atlas.open&&mapView.overview)drawMap()});else atlasFade=null}else{atlasFade=null;mctx.drawImage(C.canvas,x,y,C.width*k,C.height*k)}mctx.imageSmoothingEnabled=false}
+  else{const[ox,oy]=overviewScreen(ov,w,h,0,0,mapView.panX,mapView.panY);mctx.save();renderPageOverview(mctx,m,{cell:ov.cell,ox,oy,width:w,height:h,mural:atlasMural,seed:save.seed,cells,tattoo,organic,sliced:organic,quality,marks,clip:overviewClip(ov,w,h,mapView.panX,mapView.panY)});mctx.restore()} // large cells: only the few pages in view, drawn directly
   if(atlasMural){const[ox,oy]=overviewScreen(ov,w,h,0,0,mapView.panX,mapView.panY);try{atlasMural(mctx,0,0,w,h,cells,muralOpts(ov.cell,ox,oy,w,h,{layer:"motion",tattoo,quality,here:yp,seed:save.seed,background:false,organic}))}catch(error){console.warn("Atlas mural failed",error)}} // its still motion layer: the Refuge's glow and your node
   { const [cx,cy]=overviewScreen(ov,w,h,yp.px,yp.py,mapView.panX,mapView.panY),[yx,yy]=overviewScreen(ov,w,h,game.rx/S,game.ry/S,mapView.panX,mapView.panY); // your page ringed, you where you stand in it
     mctx.beginPath();octagonPath(mctx,cx,cy,ov.cell/2+1.5);mctx.strokeStyle=P.here;mctx.globalAlpha=marks?1:.75;mctx.lineWidth=marks?2:1.5;mctx.stroke();mctx.globalAlpha=1;if(marks&&ov.cell>=PAGE_MARKS.chosen&&ov.cell<PAGE_MARKS.label)drawPageLabel(mctx,yp.px,yp.py,cx,cy,ov.cell,ov.cell/2,tattoo?"#000000":P.here,atlasTier); /* your page's compass label, where the others are hidden */drawOverviewTargets(mctx,m,ov,w,h,mapView.panX,mapView.panY,yp,!marks);drawYouMark(mctx,yx,yy,"world") } // the waypoints' pages lit, however far

@@ -943,13 +943,21 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
 // Everything is deterministic (hashes of the page coordinates), bounded (`maxPoints`, `maxNodes`, `maxGrid`, `steps`, `agents`)
 // and never per frame: the overview draws it into its cached image.
 const ORGANIC = {
-  styles: ["venation", "turing", "tissue"], style: "venation",
+  styles: ["venation", "turing", "tissue", "morpho", "symmetry"], style: "morpho", sliced: ["morpho", "symmetry"], fallback: "venation",
   venation: { perPage: 22, maxPoints: 5000, step: .085, influence: .7, kill: .07, maxNodes: 14000, iterations: 700, width: [.004, .03], power: .42 },
   turing: { grid: 22, maxGrid: 36000, steps: 1800, du: 1, dv: .5, modes: [[.029, .057], [.03, .0565], [.0285, .0575]], seed: .006, level: [.18, .3] },
   tissue: { perPage: 4, ghosts: 3, maxSites: 4000, reach: .9, neighbours: 16, inset: .78, nucleus: .25 },
+  // D "morpho": a reaction-diffusion whose (feed, kill) glides through Pearson's map with distance from the Refuge (in pages of
+  // the layer): sparse spots at home, worms, a coral labyrinth, holes, a dense splitting skin, then bubbles at the far frontier; blended smoothly
+  // (smoothstep between the `zones`), nudged a little per page by `nudge`. Built in slices of at most `slice` cell updates.
+  morpho: { grid: 20, maxGrid: 22000, steps: 1100, du: .5, dv: .25, nudge: .0012, noise: .006, slice: 40000,
+    zones: [[0, .0367, .0649], [2.5, .0290, .0570], [5, .0545, .0620], [7.5, .0390, .0580], [10, .0620, .0610], [13, .0980, .0570]], level: [.2, .32] },
+  // E "symmetry": a quasi-crystal of `n` plane waves (n-fold symmetric), its order rising with distance from the Refuge: four-fold
+  // at home, five (Penrose-like), six, seven, eight-fold rosettes far out (`zones`, blended by smoothstep), `waves` crests a
+  // page, gently domain-warped (`warp` pages, over a lattice of `warpCell` pages). Built in slices of `slice` grid cells.
+  symmetry: { grid: 18, maxGrid: 40000, waves: 2.1, warp: .12, warpCell: 1.6, slice: 6000, zones: [[0, 4], [2.5, 5], [5, 6], [7.5, 7], [10, 8]], level: [.45, -.05] },
   palette: { vein: "#d9c48f", glow: "#7fc6c4", deep: "#a8768c", refuge: "#e6b45a" },
 };
-let ORGANIC_CACHE = { ref: null, sig: "", out: null };
 function organicDomain(list) {
   const on = new Map(); let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const c of list) { if (!c || !(Number(c.explored) > 0)) continue; const px = sane(c.px), py = sane(c.py); if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
@@ -957,8 +965,9 @@ function organicDomain(list) {
   return { on, minX, minY, maxX, maxY, n: on.size };
 }
 // marching squares over a grid `f` (gw × gh, cell size `cs` in page units, origin u0, v0) at `level`: segments [u1, v1, u2, v2...]
-function contourSegments(f, gw, gh, u0, v0, cs, level, out) {
-  for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) {
+function contourSegments(f, gw, gh, u0, v0, cs, level, out, inner = null, j0 = 0, j1 = gh - 1) {
+  for (let j = j0; j < Math.min(j1, gh - 1); j++) for (let i = 0; i < gw - 1; i++) {
+    if (inner && !(inner[j * gw + i] && inner[j * gw + i + 1] && inner[(j + 1) * gw + i] && inner[(j + 1) * gw + i + 1])) continue;   // (inside the read ground only: no outline)
     const a = f[j * gw + i], b = f[j * gw + i + 1], c = f[(j + 1) * gw + i + 1], d = f[(j + 1) * gw + i];
     const k = (a > level ? 8 : 0) | (b > level ? 4 : 0) | (c > level ? 2 : 0) | (d > level ? 1 : 0); if (k === 0 || k === 15) continue;
     const x = u0 + i * cs, y = v0 + j * cs, t = (p, q) => (level - p) / ((q - p) || 1e-9);
@@ -970,7 +979,7 @@ function contourSegments(f, gw, gh, u0, v0, cs, level, out) {
   return out;
 }
 function organicGrid(D, G, maxGrid) {
-  let g = G; const span = () => D.n * g * g; while (g > 4 && span() > maxGrid) g--;   // the budget counts the read ground's cells
+  let g = G; const span = () => D.n * g * g; while (g > 2 && span() > maxGrid) g--;   // the budget counts the read ground's cells
   const u0 = D.minX - 1, v0 = D.minY - 1, gw = (D.maxX - D.minX + 2) * g + 1, gh = (D.maxY - D.minY + 2) * g + 1, cs = 1 / g;
   const on = (u, v) => D.on.has(Math.round(u) + "," + Math.round(v)) ? 1 : 0, mask = new Uint8Array(gw * gh);   // the read ground, its corners rounded (5 of 9 samples)
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const u = u0 + i * cs, v = v0 + j * cs; let k = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) k += on(u + a * .3, v + b * .3); if (k >= 5) mask[j * gw + i] = 1; }
@@ -1046,14 +1055,99 @@ function organicTissue(D) {
   }
   return { kind: "tissue", polys, SX, SY };
 }
-// The organic pattern for a set of cells (cached by the array and a signature of the pages and the style).
+// The regime at a distance: smoothstep between the zones of a table [[distance, ...values]].
+function zoneAt(zones, d) { if (d <= zones[0][0]) return zones[0].slice(1); for (let i = 1; i < zones.length; i++) if (d <= zones[i][0]) { const a = zones[i - 1], b = zones[i], t0 = (d - a[0]) / (b[0] - a[0]), t = t0 * t0 * (3 - 2 * t0); return a.slice(1).map((v, k) => v + (b[k + 1] - v) * t); } return zones[zones.length - 1].slice(1); }
+export const muralOrganicZone = (style, d) => zoneAt(ORGANIC[style].zones, d);
+// a quasi-crystal of n plane waves at p (page units), crests `waves` a page: n-fold symmetric about the Refuge
+export function muralQuasi(n, u, v, waves = ORGANIC.symmetry.waves) { const k = TAU * waves; let f = 0; for (let i = 0; i < n; i++) { const a = Math.PI * i / n; f += Math.cos(k * (u * Math.cos(a) + v * Math.sin(a))); } return f / n; }
+function warpNoise(u, v, cell, salt) { const x = u / cell, y = v / cell, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), h = (a, b) => unit(mix(a, b, salt)) * 2 - 1;
+  return (h(i, j) * (1 - sx) + h(i + 1, j) * sx) * (1 - sy) + (h(i, j + 1) * (1 - sx) + h(i + 1, j + 1) * sx) * sy; }
+// A sliced build: step(maxUpdates, deadline) does at most `maxUpdates` units of work (cell updates; and stops early, between
+// units, once performance.now() passes `deadline` if one is given) and returns whether it is done; `result` is then set.
+// The grid of a sliced build, laid out at once (cheap: its size only); its mask is filled in slices (`maskRows`).
+function gridLayout(D, G, maxGrid) {
+  let g = G; while (g > 2 && D.n * g * g > maxGrid) g--;
+  const u0 = D.minX - 1, v0 = D.minY - 1, gw = (D.maxX - D.minX + 2) * g + 1, gh = (D.maxY - D.minY + 2) * g + 1, cs = 1 / g;
+  return { g, u0, v0, gw, gh, cs, mask: new Uint8Array(gw * gh) };
+}
+function maskRow(D, G, j) { const on = (u, v) => D.on.has(Math.round(u) + "," + Math.round(v)) ? 1 : 0, v = G.v0 + j * G.cs;
+  for (let i = 0; i < G.gw; i++) { const u = G.u0 + i * G.cs; let k = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) k += on(u + a * .3, v + b * .3); if (k >= 5) G.mask[j * G.gw + i] = 1; } }
+// A sliced build: phases of small units (grid rows, cell updates, contour rows); step(maxUnits, deadline) does at most
+// `maxUnits` units (a row counts as its cells) and stops early, between units, once performance.now() passes `deadline`.
+const SLICE_CHUNK = 1024;   // units between deadline checks (a chunk is well under a millisecond)
+function slicedJob(job, phases) {
+  let p = 0;
+  job.step = (maxUnits = Infinity, deadline = 0) => {
+    if (job.result) return true; let did = 0;
+    while (p < phases.length && did < maxUnits) {
+      const b = Math.min(SLICE_CHUNK, maxUnits - did), n = Math.max(1, Math.min(b, phases[p](b))); did += n; job.work += n;   // (a unit of setup counts as at most its share)
+      if (phases[p].over) p++;
+      if (deadline && performance.now() > deadline) break;
+    }
+    return !!job.result;
+  };
+  Object.defineProperty(job, "done", { get: () => !!job.result, enumerable: true });
+  return job;
+}
+function contourPhases(job, getField, levels, inner, out) {
+  return levels.map((lv, k) => { let j = 0; const f = (budget) => { const G = job.G, rows = Math.max(1, Math.floor(budget / G.gw)), j1 = Math.min(G.gh - 1, j + rows); contourSegments(getField(), G.gw, G.gh, G.u0, G.v0, G.cs, lv, out[k], inner ? G.mask : null, j, j1); const n = (j1 - j) * G.gw; j = j1; f.over = j >= G.gh - 1; return n || (f.over = true, 0); }; return f; });
+}
+function maskPhase(job, D) { let j = 0; const f = (budget) => { const G = job.G, rows = Math.max(1, Math.floor(budget / G.gw)), j1 = Math.min(G.gh, j + rows); for (; j < j1; j++) maskRow(D, G, j); f.over = j >= G.gh; return rows * G.gw; }; return f; }
+function morphoJob(D) {
+  const O = ORGANIC.morpho; let U, V, U2, V2, F, K, cellsOn, s = 0, idx = 0; const segs = O.level.map(() => []);
+  const job = { kind: "morpho", work: 0, total: 0, result: null, G: gridLayout(D, O.grid, O.maxGrid) }, phases = [];
+  phases.push(maskPhase(job, D));
+  { const f = () => { const n = job.G.gw * job.G.gh; U = new Float32Array(n).fill(1); V = new Float32Array(n); U2 = new Float32Array(n).fill(1); V2 = new Float32Array(n); F = new Float32Array(n); K = new Float32Array(n); cellsOn = []; f.over = true; return Math.max(1, n >> 4); }; phases.push(f); }
+  { let j = 1; const f = (budget) => { const G = job.G, { gw, gh, mask } = G, rows = Math.max(1, Math.floor(budget / gw)), j1 = Math.min(gh - 1, j + rows);   // each read cell's regime, row by row
+      for (; j < j1; j++) for (let i = 1; i < gw - 1; i++) { const q = j * gw + i; if (!mask[q]) continue; cellsOn.push(q); const u = G.u0 + i * G.cs, v = G.v0 + j * G.cs, [fe, k] = zoneAt(O.zones, Math.hypot(u, v)), h = unit(mix(Math.round(u), Math.round(v), 751)) - .5; F[q] = fe + h * O.nudge; K[q] = k; }
+      f.over = j >= gh - 1; return rows * gw; }; phases.push(f); }
+  { let c = 0; const f = (budget) => { const { gw, gh, mask } = job.G, n = gw * gh, end = Math.min(cellsOn.length, c + Math.max(1, budget >> 3));   // seeds: small blobs, by hash
+      for (; c < end; c++) { const q = cellsOn[c]; if (unit(mix(q, 7, 753)) < O.noise) for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const r = q + b * gw + a; if (r >= 0 && r < n && mask[r]) { V[r] = .5; U[r] = .5; } } }
+      f.over = c >= cellsOn.length; if (f.over) { job.cellsOn = cellsOn; job.total = cellsOn.length * O.steps; } return budget; }; phases.push(f); }
+  { const f = (budget) => { const { gw, mask } = job.G; let did = 0;
+      while (s < O.steps && did < budget) {
+        const take = Math.min(cellsOn.length - idx, budget - did), end = idx + take;
+        for (; idx < end; idx++) { const q = cellsOn[idx], u = U[q], v = V[q];
+          const a = mask[q - 1] ? q - 1 : q, b = mask[q + 1] ? q + 1 : q, c = mask[q - gw] ? q - gw : q, e = mask[q + gw] ? q + gw : q, d1 = mask[q - gw - 1] ? q - gw - 1 : q, d2 = mask[q - gw + 1] ? q - gw + 1 : q, d3 = mask[q + gw - 1] ? q + gw - 1 : q, d4 = mask[q + gw + 1] ? q + gw + 1 : q;
+          const lu = (U[a] + U[b] + U[c] + U[e]) * .2 + (U[d1] + U[d2] + U[d3] + U[d4]) * .05 - u, lv = (V[a] + V[b] + V[c] + V[e]) * .2 + (V[d1] + V[d2] + V[d3] + V[d4]) * .05 - v, r = u * v * v;
+          U2[q] = u + O.du * lu - r + F[q] * (1 - u); V2[q] = v + O.dv * lv + r - (F[q] + K[q]) * v; }
+        did += take; if (idx >= cellsOn.length) { idx = 0; s++; let t = U; U = U2; U2 = t; t = V; V = V2; V2 = t; }
+        if (!cellsOn.length) s = O.steps;
+      }
+      f.over = s >= O.steps; return did || (f.over = true, 0); }; phases.push(f); }
+  phases.push(...contourPhases(job, () => V, O.level, true, segs));
+  { const f = () => { job.field = V; job.result = { kind: "morpho", segs }; f.over = true; return 1; }; phases.push(f); }
+  return slicedJob(job, phases);
+}
+function symmetryJob(D) {
+  const O = ORGANIC.symmetry, segs = O.level.map(() => []); let fld = null, q = 0;
+  const job = { kind: "symmetry", work: 0, total: 0, result: null, G: gridLayout(D, O.grid, O.maxGrid) }, phases = [maskPhase(job, D)];
+  { const f = (budget) => { const G = job.G, { gw, gh, mask } = G; if (!fld) { fld = new Float32Array(gw * gh).fill(-2); job.total = gw * gh; } const end = Math.min(gw * gh, q + budget), n0 = q;
+      for (; q < end; q++) { if (!mask[q]) continue; const i = q % gw, j = (q - i) / gw, u = G.u0 + i * G.cs, v = G.v0 + j * G.cs, d = Math.hypot(u, v);
+        const wu = u + O.warp * warpNoise(u, v, O.warpCell, 761), wv = v + O.warp * warpNoise(u, v, O.warpCell, 763), nz = zoneAt(O.zones, d)[0], m0 = Math.floor(nz), t = nz - m0;
+        fld[q] = t < 1e-6 ? muralQuasi(m0, wu, wv) : muralQuasi(m0, wu, wv) * (1 - t) + muralQuasi(m0 + 1, wu, wv) * t; }
+      f.over = q >= gw * gh; return q - n0 || (f.over = true, 0); }; phases.push(f); }
+  phases.push(...contourPhases(job, () => fld, O.level, true, segs));
+  { const f = () => { job.field = fld; job.result = { kind: "symmetry", segs }; f.over = true; return 1; }; phases.push(f); }
+  return slicedJob(job, phases);
+}
+const ORGANIC_SLOTS = new Map();   // style -> { ref, sig, out | job }: one per style, so the fallback never evicts the build
+const organicSig = (list, st) => { let sig = st + ":" + list.length; for (const c of list) if (c && Number(c.explored) > 0) sig += "," + c.px + ":" + c.py; return sig; };
+// The build of a sliced style for a set of cells (made once per page set; advance it with job.step).
+export function muralOrganicJob(cells, style = ORGANIC.style) {
+  const list = Array.isArray(cells) ? cells : [], st = ORGANIC.sliced.includes(style) ? style : ORGANIC.sliced[0], sig = organicSig(list, st);
+  let e = ORGANIC_SLOTS.get(st); if (e && e.sig === sig) return e.job;
+  const D = organicDomain(list), job = D.n ? (st === "symmetry" ? symmetryJob(D) : morphoJob(D)) : { kind: st, done: true, work: 0, total: 0, result: { kind: st, empty: true }, step: () => true };
+  ORGANIC_SLOTS.set(st, { sig, job }); return job;
+}
+// The organic pattern for a set of cells (cached per style by a signature of the pages): a sliced style is finished here at once.
 export function muralOrganicGrowth(cells, style = ORGANIC.style) {
   const list = Array.isArray(cells) ? cells : [], st = ORGANIC.styles.includes(style) ? style : ORGANIC.style;
-  let sig = st + ":" + list.length; for (const c of list) if (c && Number(c.explored) > 0) sig += "," + c.px + ":" + c.py;
-  if (ORGANIC_CACHE.ref === list && ORGANIC_CACHE.sig === sig) return ORGANIC_CACHE.out;
+  if (ORGANIC.sliced.includes(st)) { const job = muralOrganicJob(list, st); job.step(); return job.result; }
+  const sig = organicSig(list, st), e = ORGANIC_SLOTS.get(st); if (e && e.sig === sig) return e.out;
   const D = organicDomain(list); let out = { kind: st, empty: true };
   if (D.n) out = st === "turing" ? organicTuring(D) : st === "tissue" ? organicTissue(D) : organicVenation(D);
-  ORGANIC_CACHE = { ref: list, sig, out }; return out;
+  ORGANIC_SLOTS.set(st, { sig, out }); return out;
 }
 export const MURAL_ORGANIC = ORGANIC;
 function drawAtlasOrganic(ctx, x, y, w, h, cells, opts) {
@@ -1062,7 +1156,9 @@ function drawAtlasOrganic(ctx, x, y, w, h, cells, opts) {
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   if (opts.background !== false && opts.layer !== "motion") { ctx.fillStyle = P.ground; ctx.fillRect(x, y, w, h); }
   if (opts.layer === "motion") { ctx.restore(); return 0; }
-  const list = Array.isArray(cells) ? cells : [], G = muralOrganicGrowth(list, opts.organicStyle); let n = 0;
+  const list = Array.isArray(cells) ? cells : [], want = ORGANIC.styles.includes(opts.organicStyle) ? opts.organicStyle : ORGANIC.style;
+  // a sliced style still building (opts.sliced: the Atlas advances it a few ms a frame) shows the venation meanwhile
+  const pending = opts.sliced && ORGANIC.sliced.includes(want) && !muralOrganicJob(list, want).done, G = muralOrganicGrowth(list, pending ? ORGANIC.fallback : want); let n = 0;
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   if (G.kind === "venation" && !G.empty) {
     const O = ORGANIC.venation, max = Math.max(...G.roots.map(() => 1), ...G.load), classes = 6;
@@ -1076,6 +1172,10 @@ function drawAtlasOrganic(ctx, x, y, w, h, cells, opts) {
     ctx.strokeStyle = C.vein; ctx.lineWidth = lw(.01); ctx.stroke(); n++;
     ctx.beginPath(); for (let k = 0; k < G.polys.length; k += 2) { const i = G.polys[k + 1]; if (unit(mix(i, 3, 741)) > O.nucleus) continue; const r = Math.max(.6, s * .018); ctx.moveTo(X(G.SX[i]) + r, Y(G.SY[i])); ctx.arc(X(G.SX[i]), Y(G.SY[i]), r, 0, TAU); }
     ctx.fillStyle = C.glow; ctx.globalAlpha = .8; ctx.fill(); ctx.globalAlpha = 1; n++;
+  } else if ((G.kind === "morpho" || G.kind === "symmetry") && !G.empty) {
+    G.segs.forEach((seg, k) => { if (!seg.length) return; ctx.beginPath(); for (let i = 0; i < seg.length; i += 4) { ctx.moveTo(X(seg[i]), Y(seg[i + 1])); ctx.lineTo(X(seg[i + 2]), Y(seg[i + 3])); }
+      ctx.strokeStyle = k ? (G.kind === "morpho" ? C.deep : C.glow) : C.vein; ctx.globalAlpha = k ? .75 : 1; ctx.lineWidth = lw(k ? .007 : .011); ctx.stroke(); n++; });
+    ctx.globalAlpha = 1;
   } else if (!G.empty) {
     G.segs.forEach((seg, k) => { if (!seg.length) return; ctx.beginPath(); for (let i = 0; i < seg.length; i += 4) { ctx.moveTo(X(seg[i]), Y(seg[i + 1])); ctx.lineTo(X(seg[i + 2]), Y(seg[i + 3])); }
       ctx.strokeStyle = k ? C.vein : (G.kind === "turing" ? C.glow : C.deep); ctx.globalAlpha = k ? 1 : .7; ctx.lineWidth = lw(k ? .012 : .008); ctx.stroke(); n++; });
