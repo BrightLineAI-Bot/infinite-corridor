@@ -221,7 +221,36 @@ test('the tattoo: no great circles; at its edge a slime mould, deterministic, bo
   const isl = muralMoldGrowth([{ px: 0, py: 0, explored: 1 }, { px: 12, py: 5, explored: 1 }]);
   let nearHop = 0; for (let i = 0; i < isl.count; i++) if (Math.hypot(isl.segs[i * 7 + 4] - 12, isl.segs[i * 7 + 5] - 5) < 3) nearHop++;
   assert.ok(nearHop > 3, `growth round the island ${nearHop}`);
+  // fewer than the first mould for the same pages (that drew 1906 round the disc and hit its 2800 cap on the strip)
+  const d6 = []; for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (Math.hypot(x, y) <= 6.6) d6.push({ px: x, py: y, explored: 1 });
+  assert.ok(muralMoldGrowth(d6).count < 1906 * .6, `disc ${muralMoldGrowth(d6).count}`); assert.ok(G.count < 2800 * .6, `strip ${G.count}`);
+  // hollow: drawn as outlines (each tube stroked in ink, then narrower in the ground's colour), never filled
+  const tl = draw(d6, { tattoo: true, cell: 40 }, 800, 800).log; let cur = '', inkW = [], hollowW = [];
+  for (let i = 0; i < tl.length; i++) { const l = tl[i]; if (l.startsWith('strokeStyle=')) cur = l.split('=')[1]; if (l.startsWith('lineWidth=')) { const wv = +l.split('=')[1]; if (cur === '#ffffff') hollowW.push(wv); else if (cur === '#000000') inkW.push(wv); } }
+  assert.ok(hollowW.length >= 2, 'the tubes are hollowed');
+  for (const hv of hollowW) assert.ok(inkW.some((iv) => Math.abs(iv - hv - 2 * Math.max(MURAL.minPx, 40 * MURAL.strokes[MURAL.mold.wall])) < 1e-6), `hollow ${hv} pairs with an ink stroke`);
 });
+
+test('the tattoo\'s hard border lies exactly on the edge of the read ground, straight across a notch, and closes', () => {
+  const cell = 40, cells = disc(3).concat([{ px: 4, py: 0, explored: 1 }]), r = draw(cells, { tattoo: true, cell }, 600, 600), bold = Math.max(MURAL.minPx, cell * MURAL.strokes[MURAL.hardBorder]);
+  const on = new Set(cells.map((c) => c.px + ',' + c.py)); let cur = 0, pts = [], segs = 0, pend = [];
+  for (const l of r.log) {
+    if (l.startsWith('lineWidth=')) cur = +l.split('=')[1];
+    else if (l === 'beginPath()') pend = [];
+    else if (/^(moveTo|lineTo)\(/.test(l)) pend.push(l.slice(l.indexOf('(') + 1, -1).split(',').map(Number));
+    else if (l === 'stroke()') { if (Math.abs(cur - bold) < 1e-6 && pend.length > 40) { pts = pts.concat(pend); segs++; } pend = []; }
+  }
+  assert.equal(segs, 1, 'one border stroke'); assert.ok(pts.length > 40);
+  for (const [X, Y] of pts) {
+    const u = (X - 300) / cell, v = (Y - 300) / cell; let inRead = false, inOut = false;
+    for (let j = Math.floor(v) - 1; j <= Math.ceil(v) + 1; j++) for (let i = Math.floor(u) - 1; i <= Math.ceil(u) + 1; i++) { if (Math.max(Math.abs(u - i), Math.abs(v - j)) > .5 + 1e-6) continue; if (on.has(i + ',' + j)) inRead = true; else inOut = true; }
+    assert.ok(inRead && inOut, `border point ${u.toFixed(3)},${v.toFixed(3)} is on the edge between read and unread`);
+  }
+  // closed: every endpoint is shared by exactly two pieces (counting the ends of each piece)
+  const ends = new Map(); for (let i = 0; i < pts.length; i += 2) for (const q of [pts[i], pts[i + 1]]) { const k = q[0].toFixed(4) + ',' + q[1].toFixed(4); ends.set(k, (ends.get(k) || 0) + 1); }
+  for (const [k, n] of ends) assert.equal(n % 2, 0, `open end at ${k}`);
+});
+
 
 test('the drawing rules: threads run exactly straight between cell centres and edge midpoints and turn on fillets of one radius; strokes from the fixed set', () => {
   const cell = 40, r = draw(disc(4), { cell }, 400, 400), P = MURAL.palette, R = cell * MURAL.fillet;

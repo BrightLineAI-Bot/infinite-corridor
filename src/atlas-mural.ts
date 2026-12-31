@@ -71,10 +71,12 @@ export const MURAL = Object.freeze({
   // across its main axis, out to `reach` + `along` × (σ1 − σ2) along it (σ: the cells' spread on the axis and across it, by
   // principal components), never past `maxReach`; roots on about `rootShare` of the island's outer edges (at least one). Each step is `step` cells, turned by up to `turn` radians; a node takes
   // attractors within `influence` and eats those within `kill`. Tubes are `wMin` + `wGrow` × √(the growth they feed) cells
-  // wide, up to `wMax`, in `classes` stroke weights; up to `loops` fused loops an island, between tips within `fuse` cells.
+  // across, up to `wMax`, in `classes` widths, drawn hollow: an outline of `wall` weight round the union of all the tubes
+  // (rounded ends and junctions); up to `loops` fused loops an island, between tips `fuseMin`..`fuse` cells apart.
   // Caps: `maxAttract` attractors an island, `maxIter` rounds, `maxSegments` segments in all.
-  mold: { spacing: .3, reach: 1.9, along: .5, maxReach: 6, step: .14, turn: .2, influence: 1.3, kill: .2, wMin: .005, wGrow: .009, wMax: .065,
-    classes: 6, loops: 40, fuse: .42, maxAttract: 2400, maxIter: 90, maxSegments: 2800, maxRoots: 600, rootShare: .3 },
+  mold: { spacing: .44, reach: 1.9, along: .55, maxReach: 6, step: .18, turn: .18, influence: 1.4, kill: .32, wMin: .06, wGrow: .014, wMax: .17,
+    classes: 9, loops: 8, fuse: .5, fuseMin: .32, maxAttract: 1200, maxIter: 70, maxSegments: 1300, maxRoots: 600, rootShare: .14, wall: "fine" },
+  hardBorder: "bold",   // the tattoo's rigid outline round the area of clarity, one of the strokes
   // emblem units (outward is up): a beast home's inverted hollow triangle, its apex at `beastAt` (pointing in, toward the
   // Refuge), its base `beastLen` farther out, `beastHalf` wide;
   // the tattoo's disc under an emblem
@@ -399,7 +401,7 @@ export function muralMoldGrowth(cells) {
         if (segs >= budget) break;
         let dx = sumX.get(ni), dy = sumY.get(ni); const l = Math.hypot(dx, dy); if (l < 1e-6) continue; dx /= l; dy /= l;
         const h = mix(ni * 7 + it, Math.floor(nX[ni] * 97), 151), t = (unit(h) - .5) * 2 * M.turn, c = Math.cos(t), sn = Math.sin(t), ux = dx * c - dy * sn, uy = dx * sn + dy * c;
-        const X = nX[ni] + ux * M.step, Y = nY[ni] + uy * M.step; if (has(Math.round(X), Math.round(Y))) continue;
+        const X = nX[ni] + ux * M.step, Y = nY[ni] + uy * M.step; if (has(Math.round(X), Math.round(Y)) || has(Math.round((X + nX[ni]) / 2), Math.round((Y + nY[ni]) / 2))) continue;   // never into the read ground, nor across a corner of it
         nX.push(X); nY.push(Y); par.push(ni); addNode(nX.length - 1); segs++;
       }
     }
@@ -413,11 +415,12 @@ export function muralMoldGrowth(cells) {
       if (!kids[i]) { out.push(ex, ey, (ex + nX[i]) / 2, (ey + nY[i]) / 2, nX[i], nY[i], w); total++; }   // and on to the tip
       total++;
     }
-    // a few fused loops: a tip joined to a nearby node of another branch
+    // a few fused loops: a tip joined to a nearby node of another branch (not one of its own last few forebears or theirs)
+    const anc = (a, b) => { for (let k = 0, q = a; k < 5 && q >= 0; k++, q = par[q]) if (q === b) return true; return false; }, near3 = (a, b) => anc(a, b) || anc(b, a) || (par[a] >= 0 && anc(b, par[par[a]] ?? -1));
     let loops = 0;
     for (let i = roots; i < nX.length && loops < M.loops && total < M.maxSegments; i++) {
       if (kids[i]) continue; const k = cellOf(nX[i], nY[i]), arr = grid.get(k); if (!arr) continue;
-      for (const j of arr) { if (j === i || j === par[i] || par[j] === i || par[j] === par[i] || (par[i] >= 0 && par[par[i]] === j)) continue; const d = Math.hypot(nX[i] - nX[j], nY[i] - nY[j]); if (d < M.fuse && d > M.step * 1.5 && (mix(i, j, 171) & 3) === 0) { out.push(nX[i], nY[i], (nX[i] + nX[j]) / 2, (nY[i] + nY[j]) / 2, nX[j], nY[j], M.wMin * 1.4); total++; loops++; break; } }
+      for (const j of arr) { if (j === i || j === par[i] || par[j] === i || par[j] === par[i] || (par[i] >= 0 && par[par[i]] === j)) continue; const d = Math.hypot(nX[i] - nX[j], nY[i] - nY[j]); if (d < M.fuse && d > M.fuseMin && !near3(i, j) && !has(Math.round((nX[i] + nX[j]) / 2), Math.round((nY[i] + nY[j]) / 2)) && (mix(i, j, 171) & 3) === 0) { out.push(nX[i], nY[i], (nX[i] + nX[j]) / 2, (nY[i] + nY[j]) / 2, nX[j], nY[j], M.wMin); total++; loops++; break; } }
     }
   }
   const res = { segs: Float32Array.from(out), count: out.length / 7 };
@@ -523,9 +526,8 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     ctx.globalAlpha = ink ? 1 : .8; ctx.lineWidth = strokeW(tattoo ? "bold" : "regular"); ctx.beginPath(); let borders = false;
     for (const c of vis) for (let j = 0; j < 4; j += 2) { const n = KEYS.get(key(c.px + DX[j], c.py + DY[j])); if (n && n.region !== c.region) { borders = true; side(c.sx, c.sy, apo, j); side(n.sx, n.sy, apo, j + 4); } }
     if (borders) ctx.stroke(); ctx.globalAlpha = 1;
-    ctx.lineWidth = strokeW(tattoo ? "regular" : "bold"); ctx.beginPath();
-    for (const c of vis) for (let j = 0; j < 8; j++) if (outerSide(c.px, c.py, j)) side(c.sx, c.sy, apo, j);
-    ctx.stroke();
+    if (tattoo) hardBorder();
+    else { ctx.lineWidth = strokeW("bold"); ctx.beginPath(); for (const c of vis) for (let j = 0; j < 8; j++) if (outerSide(c.px, c.py, j)) side(c.sx, c.sy, apo, j); ctx.stroke(); }
     // the Watcher's stroke along the north-east to south-west diagonal, and on past the last page
     const ringR = apo * MURAL.ring;
     ctx.strokeStyle = ink ? LINE : P.glass; ctx.lineWidth = strokeW("regular"); ctx.beginPath();
@@ -614,18 +616,50 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     // stroke weights, thickest at the roots; only the segments in view.
     function mold() {
       if (s < MURAL.lod.node) return; const G = muralMoldGrowth(list), M = MURAL.mold, seg = G.segs; if (!G.count) return;
-      ctx.strokeStyle = LINE;
-      const vx0 = ccx - hw / s - 1, vx1 = ccx + hw / s + 1, vy0 = ccy - hh / s - 1, vy1 = ccy + hh / s + 1;
-      for (let k = 0; k < M.classes; k++) {
-        let any = false; ctx.beginPath();
-        for (let i = 0; i < G.count; i++) {
-          const o = i * 7, wdt = seg[o + 6], cls = Math.min(M.classes - 1, Math.floor((wdt - M.wMin) / (M.wMax - M.wMin) * M.classes)); if (cls !== k) continue;
-          const ax = seg[o], ay = seg[o + 1], qx = seg[o + 2], qy = seg[o + 3], bx = seg[o + 4], by = seg[o + 5];
-          if (Math.max(ax, bx) < vx0 || Math.min(ax, bx) > vx1 || Math.max(ay, by) < vy0 || Math.min(ay, by) > vy1) continue;
-          any = true; ctx.moveTo(x + hw + (ax - ccx) * s, y + hh + (ay - ccy) * s); ctx.quadraticCurveTo(x + hw + (qx - ccx) * s, y + hh + (qy - ccy) * s, x + hw + (bx - ccx) * s, y + hh + (by - ccy) * s);
+      const vx0 = ccx - hw / s - 1, vx1 = ccx + hw / s + 1, vy0 = ccy - hh / s - 1, vy1 = ccy + hh / s + 1, wall = strokeW(M.wall);
+      // hollow: every tube stroked at its width plus the wall in ink, then all of them at their width less the wall in the
+      // ground's colour, so only the outline of the whole network is left, merged at every junction (rounded caps and joins)
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.strokeStyle = pass ? GROUND : LINE;
+        for (let k = M.classes - 1; k >= 0; k--) {
+          let any = false; ctx.beginPath();
+          for (let i = 0; i < G.count; i++) {
+            const o = i * 7, wdt = seg[o + 6], cls = Math.min(M.classes - 1, Math.floor((wdt - M.wMin) / (M.wMax - M.wMin + 1e-9) * M.classes)); if (cls !== k) continue;
+            const ax = seg[o], ay = seg[o + 1], qx = seg[o + 2], qy = seg[o + 3], bx = seg[o + 4], by = seg[o + 5];
+            if (Math.max(ax, bx) < vx0 || Math.min(ax, bx) > vx1 || Math.max(ay, by) < vy0 || Math.min(ay, by) > vy1) continue;
+            any = true; ctx.moveTo(x + hw + (ax - ccx) * s, y + hh + (ay - ccy) * s); ctx.quadraticCurveTo(x + hw + (qx - ccx) * s, y + hh + (qy - ccy) * s, x + hw + (bx - ccx) * s, y + hh + (by - ccy) * s);
+          }
+          if (!any) continue; const tube = s * (M.wMin + (k + .5) / M.classes * (M.wMax - M.wMin));
+          ctx.lineWidth = pass ? Math.max(.5, tube - wall) : tube + wall; ctx.stroke();
         }
-        if (!any) continue; ctx.lineWidth = Math.max(MURAL.minPx, s * (M.wMin + (k + .5) / M.classes * (M.wMax - M.wMin))); ctx.stroke();
       }
+    }
+
+    // The tattoo's hard border round the area of clarity: the exact outline of the read ground as whole-cell octagons (half
+    // a cell each way) and the diamonds between them. A straight side is drawn where its neighbour is unread. At each diamond:
+    // two read pages side by side (or one above the other) carry the edge straight on across it (their sides are collinear
+    // through its centre); three read bevel it along its edge toward the unread one; one read (or two across) leave their own
+    // corner sides. Bold, on the vector rules; it closes exactly.
+    function hardBorder() {
+      const H = s / 2; ctx.strokeStyle = LINE; ctx.lineWidth = strokeW(MURAL.hardBorder); ctx.beginPath(); let any = false;
+      for (const c of vis) {
+        for (let j = 0; j < 8; j += 2) if (!isOn(c.px + DX[j], c.py + DY[j])) { side(c.sx, c.sy, H, j); any = true; }   // straight sides
+        for (let corner = 0; corner < 4; corner++) {   // each diamond once, by its first read page in reading order
+          const i0 = c.px - (corner & 1 ? 0 : 1), j0 = c.py - (corner & 2 ? 0 : 1); let first = null, n = 0;
+          for (let k = 0; k < 4; k++) { const o = KEYS.get(key(i0 + (k & 1), j0 + (k >> 1))); if (o) { n++; if (!first) first = o; } }
+          if (first !== c) continue;
+          const dx = c.sx + (i0 + .5 - c.px) * s, dy = c.sy + (j0 + .5 - c.py) * s, hd = s * Math.tan(Math.PI / 8) * R2;   // the diamond's centre and half-diagonal
+          const rd = [isOn(i0, j0), isOn(i0 + 1, j0), isOn(i0, j0 + 1), isOn(i0 + 1, j0 + 1)];
+          if (n === 2 && rd[0] === rd[1]) { ctx.moveTo(dx - hd, dy); ctx.lineTo(dx + hd, dy); any = true; continue; }   // two side by side, above or below: straight on across
+          if (n === 2 && rd[0] === rd[2]) { ctx.moveTo(dx, dy - hd); ctx.lineTo(dx, dy + hd); any = true; continue; }   // two one above the other: straight down across
+          const inside = n >= 3;   // three read: the border bevels along the edge toward the unread one; one (or two across): their own corners
+          for (let k = 0; k < 4; k++) {
+            if (inside === rd[k]) continue; const px = i0 + (k & 1), py = j0 + (k >> 1), sj = k === 0 ? 1 : k === 1 ? 3 : k === 2 ? 7 : 5;
+            side(c.sx + (px - c.px) * s, c.sy + (py - c.py) * s, H, sj); any = true;
+          }
+        }
+      }
+      if (any) ctx.stroke();
     }
 
     // The presence: great circles in page space, whole, clipped to the read ground. In colour a knocked-out band (one path,
