@@ -42,6 +42,12 @@ export const WATCHER_SWORD = f({
   plant: f({ windup: .7, ring: 1.8, ringDamage: 1, speed: 7, reach: 28, band: .55, damage: .9, recover: .6 }),
   fold: f({ windup: .4, wait: 1.9, recover: .3 }),
   caps: f({ beams: 6, blades: 6 }),
+  // Its animation (Tim, 2026-12-31: "a real character animation of a spin... everything tight"): a spin's full turn of the body (`spin`
+  // s, hips leading, shoulders and blade after), how fast the chest's twist, the stepping foot and the roar settle back (a second's
+  // share each frame), and its look: `mouth` a lipless mouth too wide for the face, open on its heavy blows and in the flurry (off by
+  // default: Tim was unsure; watcher-sword-render.ts).
+  anim: f({ spin: .46, whirl: .38, counter: .36, twistBack: 4, stepBack: 3.5, roarBack: 1.6 }),
+  look: f({ mouth: false }),
   text: f({ flurry: "It is quicker now. It does not stop to breathe.", rest: "It stops, and breathes.", stance: "It waits, low, the blade along its leg." }),
 });
 const S = WATCHER_SWORD;
@@ -50,7 +56,7 @@ const blade = () => ({ on: false, x: 0, y: 0, life: 0, act: 0, mode: "", t: 0, a
 // The Swordsman's state, made once with the fight (watcher-fight.ts fresh).
 export function swordState() {
   return { id: "", phase: "gap", t: 0, gap: S.first, combo: -1, step: 0, flurry: false, chained: false, rest: 0, ax: 0, ay: 0, bx: 0, by: 0, n: 0, k: false, h1: false, h2: false, hpAt: 0, a: 0, said: "",
-    pose: { blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0 },
+    pose: { blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0, turn: -1, turnT: 0, turnLen: .46, twist: 0, step: 0, roar: 0 },
     beams: Array.from({ length: S.caps.beams }, beam), rings: [{ on: false, r: 0, x: 0, y: 0, dir: 1, hit: false }, { on: false, r: 0, x: 0, y: 0, dir: 1, hit: false }], burst: { on: false, r: 0, x: 0, y: 0, left: 0, hit: false }, clap: false, launchedB: 0,
     vB: 0, blades: Array.from({ length: S.caps.blades }, blade), waves: { on: false, x: 0, r: 0, hit: false }, lines: [0, 0, 0, 0], ln: 0 };
 }
@@ -71,7 +77,11 @@ function stepTo(e, w, tx, ty, step) {
   const x = cxOf(e), y = cyOf(e), dx = tx - x, dy = ty - y, m = Math.sqrt(dx * dx + dy * dy); if (m <= step || m < 1e-6) { if (m >= 1e-6 && w.open(tx - .5, ty - .45)) { e.x = tx - .5; e.y = ty - .45; } return true; }
   const nx = x + dx / m * step, ny = y + dy / m * step; if (!w.open(nx - .5, ny - .45)) return true; e.x = nx - .5; e.y = ny - .45; return false;
 }
-function begin(sw, id) { sw.id = id; sw.phase = "windup"; sw.t = 0; sw.h1 = false; sw.h2 = false; sw.k = false; sw.n = 0; }
+// A full turn of the body begins (the drawing: hips first, then shoulders, then the blade), `len` s long.
+function spinTurn(P, len) { P.turn = 0; P.turnT = 0; P.turnLen = len; }
+// A blow struck: the arm thrown through, the chest twisted after it, the front foot stepped in; `heavy` opens its mouth (if it has one).
+function strike(P, heavy) { P.swing = 1; P.trail = 1; P.twist = 1; P.step = 1; if (heavy) P.roar = 1; }
+function begin(sw, id) { sw.id = id; sw.phase = "windup"; sw.t = 0; sw.h1 = false; sw.h2 = false; sw.h3 = false; sw.k = false; sw.k2 = false; sw.n = 0; }
 function face(sw, x, y, p) { sw.pose.dir = p.x >= x ? 1 : -1; }
 
 // One frame of the Swordsman (watcher-fight.ts pageTick). `F` the fight, `w` its world, `p` her centre, `share` its last bar's share,
@@ -80,6 +90,8 @@ export function swordTick(e, w, F, p, dt, share, fold, rule) {
   const sw = F.sw, P = sw.pose; let x = cxOf(e), y = cyOf(e);
   // the pose eases back toward rest each frame; the moves set it below
   P.lift += (0 - P.lift) * Math.min(1, dt * 6); P.swing = Math.max(0, P.swing - dt * 3); P.spin = Math.max(0, P.spin - dt * 2); P.crouch += (0 - P.crouch) * Math.min(1, dt * 5); P.lean += (0 - P.lean) * Math.min(1, dt * 5); P.trail = Math.max(0, P.trail - dt * 4);
+  const A = S.anim; P.twist += (0 - P.twist) * Math.min(1, dt * A.twistBack); P.step = Math.max(0, P.step - dt * A.stepBack); P.roar = Math.max(sw.flurry ? .35 : 0, P.roar - dt * A.roarBack);
+  if (P.turn >= 0) { P.turnT += dt; P.turn = P.turnT / P.turnLen; if (P.turn >= 1) P.turn = -1; } // a full turn of the body, under way
   if (!sw.flurry && share <= S.flurry.at) { sw.flurry = true; sw.combo = -1; sw.step = 0; sw.chained = false; w.say?.(S.text.flurry); } // its own chains from here (the move under way finishes)
   poolsTick(e, w, sw, p, dt, rule);
   if (sw.rest > 0) { sw.rest -= dt; P.crouch = 1; P.lift = 0; if (sw.rest <= 0) sw.rest = 0; return; }
@@ -104,20 +116,23 @@ function moveTick(e, w, F, sw, p, dt, fold) {
       if (sw.phase === "windup") { face(sw, x, y, p); P.lift = .6; P.lean = -.6 * P.dir; sw.ax = p.x; sw.ay = p.y; if (t >= L.windup) { sw.phase = "dash"; sw.t = 0; } break; }
       if (sw.phase === "dash") { P.lean = .8 * P.dir; P.lift = .3; const dx = sw.ax - x, dy = sw.ay - y, m = Math.sqrt(dx * dx + dy * dy) || 1, arrived = m <= L.stop || stepTo(e, w, x + dx / m * Math.max(0, m - L.stop), y + dy / m * Math.max(0, m - L.stop), L.speed * dt);
         if (!sw.k && d2(p.x, p.y, cxOf(e), cyOf(e)) <= L.touch * L.touch) { sw.k = true; hurt(e, w, L.touchDamage); } if (arrived || t >= L.dash) { sw.phase = "beat"; sw.t = 0; } break; }
-      if (sw.phase === "beat") { P.lift = .9; P.crouch = .5; if (!sw.h1 && t >= L.beat) { sw.h1 = true; P.spin = 1; P.trail = 1; if (d2(p.x, p.y, x, y) <= L.r1 * L.r1) hurt(e, w, L.d1); }
-        if (!sw.h2 && t >= L.beat + L.gap2) { sw.h2 = true; P.spin = 1; P.trail = 1; if (d2(p.x, p.y, x, y) <= L.r2 * L.r2) hurt(e, w, L.d2); }
+      if (sw.phase === "beat") { P.lift = .2; P.crouch = .6; P.twist = Math.min(P.twist, -.9); // the blade drawn back low, the body wound against the turn
+        if (!sw.k2) { sw.k2 = true; spinTurn(P, S.anim.spin); } // the turn begins with the beat: the blade comes round as the first circle lands
+        if (!sw.h1 && t >= L.beat) { sw.h1 = true; P.spin = 1; P.trail = 1; P.roar = 1; if (d2(p.x, p.y, x, y) <= L.r1 * L.r1) hurt(e, w, L.d1); }
+        if (!sw.h3 && t >= L.beat + L.gap2 - S.anim.spin * .6) { sw.h3 = true; spinTurn(P, S.anim.spin); }
+        if (!sw.h2 && t >= L.beat + L.gap2) { sw.h2 = true; P.spin = 1; P.trail = 1; P.roar = 1; if (d2(p.x, p.y, x, y) <= L.r2 * L.r2) hurt(e, w, L.d2); }
         if (t >= L.beat + L.gap2 + L.recover) sw.phase = "done"; } break; }
     case "beams": { const B = S.beams;
-      if (sw.phase === "windup") { face(sw, x, y, p); P.lift = .8; sw.ax = p.x; sw.ay = p.y; if (t >= B.windup) { // thrown at where she stands now: no homing
+      if (sw.phase === "windup") { face(sw, x, y, p); P.lift = .8; P.twist = -Math.min(1, t / B.windup); sw.ax = p.x; sw.ay = p.y; if (t >= B.windup) { // thrown at where she stands now: no homing
         const n = Math.min(S.caps.beams, B.count[0] + Math.floor(rand(F, 23) * (B.count[1] - B.count[0] + 1))), a0 = Math.atan2(p.y - y, p.x - x), back = rand(F, 24) < B.back; let k = 0;
         for (const q of sw.beams) { if (k >= n) break; if (q.on) continue; const a = a0 + (k - (n - 1) / 2) * B.spread; Object.assign(q, { on: true, x, y, dx: Math.cos(a), dy: Math.sin(a), t: 0, back, hang: 0, ret: false, hit: false }); k++; }
-        sw.phase = "recover"; sw.t = 0; P.swing = 1; P.trail = 1; } break; }
+        sw.phase = "recover"; sw.t = 0; strike(P, false); } break; }
       if (t >= B.recover) sw.phase = "done"; break; }
     case "clap": { const Cl = S.clap;
-      if (sw.phase === "windup") { P.lift = .5; P.crouch = .6; if (t >= Cl.windup) { const A = sw.rings[0]; Object.assign(A, { on: true, r: .6, x, y, dir: 1, hit: false }); sw.clap = rand(F, 25) < Cl.chance; sw.launchedB = Cl.after;
+      if (sw.phase === "windup") { P.lift = .5; P.crouch = .6; P.twist = -.5; if (t >= Cl.windup) { const A = sw.rings[0]; Object.assign(A, { on: true, r: .6, x, y, dir: 1, hit: false }); sw.clap = rand(F, 25) < Cl.chance; sw.launchedB = Cl.after;
         // the second ring's pace, so the two meet where she stands now (between `near` and the first's reach): they clap on her
         const dist = Math.max(Cl.near, Math.min(Cl.reach - 1, Math.sqrt(d2(p.x, p.y, x, y)))), tA = (Cl.reach - .6) / Cl.speedA, tau = (Cl.reach - dist) / Cl.speedA; sw.vB = sw.clap ? Math.max(.5, (dist - .6) / Math.max(.2, tA + tau - Cl.after)) : Cl.speedB;
-        sw.phase = "recover"; sw.t = 0; P.swing = 1; } break; }
+        sw.phase = "recover"; sw.t = 0; strike(P, false); } break; }
       if (t >= Cl.recover) sw.phase = "done"; break; }
     case "blades": { const Bl = S.blades;
       if (sw.phase === "windup") { P.lift = 1; if (t >= Bl.windup) { const n = Math.min(S.caps.blades, Bl.count[0] + Math.floor(rand(F, 26) * (Bl.count[1] - Bl.count[0] + 1))); let k = 0;
@@ -126,36 +141,36 @@ function moveTick(e, w, F, sw, p, dt, fold) {
       if (t >= Bl.recover) sw.phase = "done"; break; }
     case "cross": { const X = S.cross;
       if (sw.phase === "windup") { P.lift = .7; if (t >= X.windup) { sw.ax = p.x; sw.ay = p.y; sw.a = rand(F, 28) * Math.PI; sw.phase = "tele"; sw.t = 0; } break; }
-      if (sw.phase === "tele") { P.lift = .9; if (t >= X.telegraph) { const L = X.length / 2, r = X.width / 2 + .3, ux = Math.cos(sw.a), uy = Math.sin(sw.a);
+      if (sw.phase === "tele") { P.lift = .9 + .1 * Math.min(1, t / X.telegraph); P.twist = -Math.min(1, t / X.telegraph) * .8; if (t >= X.telegraph) { const L = X.length / 2, r = X.width / 2 + .3, ux = Math.cos(sw.a), uy = Math.sin(sw.a);
         if (segD2(p.x, p.y, sw.ax - ux * L, sw.ay - uy * L, sw.ax + ux * L, sw.ay + uy * L) <= r * r || segD2(p.x, p.y, sw.ax + uy * L, sw.ay - ux * L, sw.ax - uy * L, sw.ay + ux * L) <= r * r) hurt(e, w, X.damage);
-        P.swing = 1; P.trail = 1; sw.phase = "recover"; sw.t = 0; } break; }
+        strike(P, true); sw.phase = "recover"; sw.t = 0; } break; }
       if (t >= X.recover) sw.phase = "done"; break; }
     case "sunder": { const U = S.sunder;
       if (sw.phase === "windup") { P.lift = .8; if (t >= U.windup) { const n = U.lines[0] + Math.floor(rand(F, 29) * (U.lines[1] - U.lines[0] + 1)), a0 = Math.atan2(p.y - y, p.x - x); sw.ln = Math.min(4, n); for (let i = 0; i < sw.ln; i++) sw.lines[i] = a0 + i * Math.PI * 2 / sw.ln; sw.bx = x; sw.by = y; sw.phase = "tele"; sw.t = 0; } break; }
       if (sw.phase === "tele") { P.lift = 1; if (t >= U.telegraph) { const r = U.width / 2 + .3; let hit = false; for (let i = 0; i < sw.ln; i++) { const ux = Math.cos(sw.lines[i]), uy = Math.sin(sw.lines[i]); if (segD2(p.x, p.y, sw.bx + ux * U.inner, sw.by + uy * U.inner, sw.bx + ux * U.reach, sw.by + uy * U.reach) <= r * r) hit = true; }
-        if (hit) hurt(e, w, U.damage); sw.ln = 0; P.swing = 1; P.trail = 1; sw.phase = "recover"; sw.t = 0; } break; }
+        if (hit) hurt(e, w, U.damage); sw.ln = 0; strike(P, true); sw.phase = "recover"; sw.t = 0; } break; }
       if (t >= U.recover) sw.phase = "done"; break; }
     case "feint": { const Fe = S.feint;
       if (sw.phase === "windup") { face(sw, x, y, p); P.lift = 1; P.lean = -.4 * P.dir; if (t >= Fe.stop) { sw.ax = p.x; sw.ay = p.y; sw.phase = "thrust"; sw.t = 0; } break; } // the overhead shown, then stopped short
-      if (sw.phase === "thrust") { P.lift = .2; P.lean = .9 * P.dir; if (t >= Fe.thrust) { const dx = sw.ax - x, dy = sw.ay - y, m = Math.sqrt(dx * dx + dy * dy) || 1, r = Fe.width / 2 + .3; if (segD2(p.x, p.y, x, y, x + dx / m * Fe.len, y + dy / m * Fe.len) <= r * r) hurt(e, w, Fe.damage); P.swing = 1; P.trail = 1; sw.phase = "recover"; sw.t = 0; } break; }
+      if (sw.phase === "thrust") { P.lift = .1; P.lean = .9 * P.dir; P.step = Math.max(P.step, Math.min(1, t / Fe.thrust)); P.twist = -.3; if (t >= Fe.thrust) { const dx = sw.ax - x, dy = sw.ay - y, m = Math.sqrt(dx * dx + dy * dy) || 1, r = Fe.width / 2 + .3; if (segD2(p.x, p.y, x, y, x + dx / m * Fe.len, y + dy / m * Fe.len) <= r * r) hurt(e, w, Fe.damage); strike(P, true); P.lift = -.1; sw.phase = "recover"; sw.t = 0; } break; }
       if (t >= Fe.recover) sw.phase = "done"; break; }
     case "stance": { const St = S.stance;
       if (sw.phase === "windup") { sw.hpAt = Number(e.hp) || 0; sw.phase = "hold"; sw.t = 0; }
       if (sw.phase === "hold") { P.crouch = 1; P.lift = -.4; if ((Number(e.hp) || 0) < sw.hpAt) { sw.phase = "tell"; sw.t = 0; } else if (t >= St.hold) { sw.phase = "recover"; sw.t = 0; } break; } // struck in its guard: it answers
-      if (sw.phase === "tell") { P.lift = .9; if (t >= St.tell) { if (d2(p.x, p.y, x, y) <= St.r * St.r) hurt(e, w, St.damage); P.spin = 1; P.trail = 1; sw.phase = "counter"; sw.t = 0; } break; }
+      if (sw.phase === "tell") { P.lift = .3; P.crouch = .8; if (!sw.k2) { sw.k2 = true; spinTurn(P, S.anim.counter); } if (t >= St.tell) { if (d2(p.x, p.y, x, y) <= St.r * St.r) hurt(e, w, St.damage); P.spin = 1; P.trail = 1; P.roar = 1; sw.phase = "counter"; sw.t = 0; } break; }
       if (sw.phase === "counter" && t >= St.counterRecover) sw.phase = "done";
       if (sw.phase === "recover" && t >= St.recover) sw.phase = "done"; break; }
     case "whirl": { const Wh = S.whirl;
       if (sw.phase === "windup") { P.crouch = .8; if (t >= Wh.windup) { const dx = p.x - x, dy = p.y - y, m = Math.sqrt(dx * dx + dy * dy) || 1; sw.ax = p.x + dx / m * Wh.behind; sw.ay = p.y + dy / m * Wh.behind; sw.phase = "dash"; sw.t = 0; } break; }
-      if (sw.phase === "dash") { P.lean = P.dir; P.spin = .6; const arrived = stepTo(e, w, sw.ax, sw.ay, Wh.speed * dt); if (arrived || t >= Wh.dash) { face(sw, cxOf(e), cyOf(e), p); sw.a = Math.atan2(p.y - cyOf(e), p.x - cxOf(e)); sw.phase = "tell"; sw.t = 0; } break; }
-      if (sw.phase === "tell") { P.lift = .5; if (t >= Wh.tell) { const cx = cxOf(e), cy = cyOf(e), dx = p.x - cx, dy = p.y - cy; let da = Math.atan2(dy, dx) - sw.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-        if (dx * dx + dy * dy <= Wh.r * Wh.r && Math.abs(da) <= Wh.arc / 2) hurt(e, w, Wh.damage); P.swing = 1; P.trail = 1; sw.phase = "recover"; sw.t = 0; } break; }
+      if (sw.phase === "dash") { P.lean = P.dir; P.crouch = .4; if (!sw.k2) { sw.k2 = true; spinTurn(P, S.anim.whirl); } const arrived = stepTo(e, w, sw.ax, sw.ay, Wh.speed * dt); if (arrived || t >= Wh.dash) { face(sw, cxOf(e), cyOf(e), p); sw.a = Math.atan2(p.y - cyOf(e), p.x - cxOf(e)); sw.phase = "tell"; sw.t = 0; } break; }
+      if (sw.phase === "tell") { P.lift = .5; P.twist = -Math.min(1, t / Wh.tell); if (t >= Wh.tell) { const cx = cxOf(e), cy = cyOf(e), dx = p.x - cx, dy = p.y - cy; let da = Math.atan2(dy, dx) - sw.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        if (dx * dx + dy * dy <= Wh.r * Wh.r && Math.abs(da) <= Wh.arc / 2) hurt(e, w, Wh.damage); strike(P, false); sw.phase = "recover"; sw.t = 0; } break; }
       if (t >= Wh.recover) sw.phase = "done"; break; }
     case "plant": { const Pl = S.plant;
-      if (sw.phase === "windup") { P.lift = 1; if (t >= Pl.windup) { if (d2(p.x, p.y, x, y) <= Pl.ring * Pl.ring) hurt(e, w, Pl.ringDamage); Object.assign(sw.waves, { on: true, x, r: 0, hit: false }); P.crouch = 1; P.lift = -1; sw.phase = "recover"; sw.t = 0; } break; }
+      if (sw.phase === "windup") { P.lift = 1; P.crouch = -.15 * Math.min(1, t / Pl.windup); if (t >= Pl.windup) { if (d2(p.x, p.y, x, y) <= Pl.ring * Pl.ring) hurt(e, w, Pl.ringDamage); P.roar = 1; P.step = 1; Object.assign(sw.waves, { on: true, x, r: 0, hit: false }); P.crouch = 1; P.lift = -1; sw.phase = "recover"; sw.t = 0; } break; }
       P.crouch = 1; P.lift = -1; if (t >= Pl.recover) sw.phase = "done"; break; }
     case "fold": { const Fo = S.fold;
-      if (sw.phase === "windup") { P.lift = .8; if (t >= Fo.windup) { fold?.(F, p); P.swing = 1; P.trail = 1; sw.phase = "recover"; sw.t = 0; } break; }
+      if (sw.phase === "windup") { P.lift = .8; P.twist = -Math.min(1, t / Fo.windup); if (t >= Fo.windup) { fold?.(F, p); strike(P, false); sw.phase = "recover"; sw.t = 0; } break; }
       if (t >= Fo.wait) sw.phase = "done"; break; }
     default: sw.phase = "done";
   }

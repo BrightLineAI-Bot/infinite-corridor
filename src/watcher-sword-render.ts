@@ -26,66 +26,187 @@ function cleaver(ctx, L, u, quiet, ghost = 0) {
   if (!ghost) { ctx.fillStyle = SWORD_INK.rust; ctx.globalAlpha *= .6; ctx.fillRect(L * .5, -w0 * .6, L * .12, w0 * .5); ctx.fillRect(L * .2, w0 * .1, L * .08, w0 * .5); ctx.globalAlpha /= .6; }
 }
 
-// A limb from (ax, ay) to (bx, by) through a joint bent out by `bend` (pixels, to its left), `w0` thick at its root and `w1` at its end:
-// a filled, tapered shape (two quads), so the figure has mass, not sticks.
-function limb(ctx, ax, ay, bx, by, bend, w0, w1, fill, edge, lw) {
-  const mx = (ax + bx) / 2, my = (ay + by) / 2, dx = bx - ax, dy = by - ay, m = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / m, ny = dx / m, jx = mx + nx * bend, jy = my + ny * bend, wj = (w0 + w1) / 2;
-  ctx.beginPath(); ctx.moveTo(ax + nx * w0, ay + ny * w0); ctx.lineTo(jx + nx * wj, jy + ny * wj); ctx.lineTo(bx + nx * w1, by + ny * w1); ctx.lineTo(bx - nx * w1, by - ny * w1); ctx.lineTo(jx - nx * wj, jy - ny * wj); ctx.lineTo(ax - nx * w0, ay - ny * w0); ctx.closePath();
-  ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke(); JOINT.x = jx; JOINT.y = jy;
+// ------------------------------------------------------------------------------------------------ the rig (Tim, 2026-12-31: "his humanoid
+// skeleton and frame convincing and realistic"; "not that weird spin move"). A small skeleton posed in three dimensions every frame (no
+// state: everything from the pose and the clock), each segment turned about the vertical by its own yaw, so a spin turns the hips first,
+// the shoulders after them and the blade last, then projected (x across, height up, depth tilting it down a little for the overhead
+// views) and drawn back to front as solid, shaded limbs. Standard View draws it; Close View shows the same drawing on its card.
+// Units: RIG lengths in the figure's own units (its height `height`), `u` pixels each.
+export const RIG = Object.freeze({ height: 2.5, pelvis: 1.18, chest: 1.96, neck: 2.1, head: 2.29, headR: .15, hipW: .12, shoulderW: .25, chestD: .13, waistD: .1, hipD: .11, thigh: .62, shin: .6, upperArm: .4, foreArm: .37, blade: 1.55, tilt: .16,
+  baseYaw: .72, chestLag: .7, armLag: 1.05, stoop: .08, footW: .17, stride: .2, step: .38, kneel: .52, crouchDrop: .26, light: Object.freeze({ x: -.6, z: .8 }) });
+// Solid: weathered flesh, undyed linen, black iron (Tim, 2026-12-31: "less spectral"; the after-images alone stay ghostly).
+export const SWORD_SKIN = Object.freeze({ skin: "#a68a70", lit: "#c7ab90", shade: "#7c624d", deep: "#5a4536", sinew: "#4a382b", hair: "#d8d4cc", hairDark: "#9d978c" });
+const PT = () => ({ x: 0, y: 0, d: 0 }); // a projected point: screen x, y and its depth (nearer the camera, larger)
+const J = { pel: PT(), hipL: PT(), hipR: PT(), kneeL: PT(), kneeR: PT(), footL: PT(), footR: PT(), chest: PT(), shL: PT(), shR: PT(), neck: PT(), head: PT(), elR: PT(), handR: PT(), elL: PT(), handL: PT(), tip: PT(), cloF: PT(), cloB: PT(), toeL: PT(), toeR: PT(), cloFe: PT(), cloBe: PT(), tmp: PT() };
+const POSE = { hips: 0, chest: 0, arm: 0, el: 0, az: 0, bel: 0, baz: 0, crouch: 0, kneel: 0, lean: 0, stepR: 0, strideL: 0, strideR: 0, two: 0, spin: -1 };
+const ORDER = new Int8Array(9), DEPTH = new Float32Array(9);
+let K = 0, B = 0, U = 1; // the frame's feet on screen and its unit
+// A point in a segment's frame (x its right, y up, z its forward) turned by `yaw` and projected.
+function put(o, x, y, z, yaw) { const c = Math.cos(yaw), s = Math.sin(yaw), wx = x * c + z * s, wz = -x * s + z * c; o.x = K + wx * U; o.y = B - y * U + wz * U * RIG.tilt; o.d = wz; return o; }
+const ease = (t) => t * t * (3 - 2 * t), lerp = (a, b, k) => a + (b - a) * k;
+// The pose's angles from the fight's pose (`sw.pose`) and the clock: where the arm points (`el` up from level, `az` round from its front
+// toward its sword side), where the blade points from the hand, the three yaws, the knees and the feet.
+function posed(P, t, quiet, rest) {
+  const lift = Math.max(-1, Math.min(1, Number(P.lift) || 0)), swing = Math.max(0, Math.min(1, Number(P.swing) || 0)), twist = Math.max(-1, Math.min(1, Number(P.twist) || 0)), dir = P.dir < 0 ? -1 : 1;
+  let el, az, bel, baz;
+  if (lift >= 0) { el = lerp(-.75, 1.25, lift); az = lerp(.55, .35, lift); bel = lerp(-.35, 1.05, lift); baz = lerp(.25, 2.65, lift); }
+  else { el = lerp(-.75, -1.2, -lift); az = lerp(.55, .12, -lift); bel = lerp(-.35, -1.52, -lift); baz = lerp(.25, 0, -lift); }
+  if (twist < 0) { az += -twist * 1.05; baz += -twist * .6; } // wound back: the arm drawn round behind it (anticipation)
+  if (swing > 0) { const k = ease(swing); az = lerp(az, -1.05, k); el = lerp(el, -.3, k); bel = lerp(bel, -.12, k); baz = lerp(baz, -1.25, k); } // carried through, across the body (follow-through)
+  const base = dir * RIG.baseYaw; let hips = base + twist * .18, chest = base + twist * .55, arm = chest; POSE.spin = -1;
+  const turn = Number(P.turn); if (turn >= 0 && turn < 1) { // a full turn of the body: hips lead, the shoulders a beat behind, the blade last
+    const k = ease(turn), lag = Math.sin(Math.PI * turn); hips = base + dir * TAU * k; chest = hips - dir * RIG.chestLag * lag; arm = chest - dir * RIG.armLag * lag;
+    el = -.12; az = 1.4; bel = -.06; baz = .15; POSE.spin = turn; }
+  const crouch = Math.max(-.2, Math.min(1, Number(P.crouch) || 0)) + (POSE.spin >= 0 ? .45 * Math.sin(Math.PI * POSE.spin) : 0); // the weight sinks through a turn
+  POSE.hips = hips; POSE.chest = chest; POSE.arm = arm; POSE.el = el; POSE.az = az; POSE.bel = bel; POSE.baz = baz; POSE.crouch = Math.max(0, Math.min(1, crouch)); POSE.kneel = rest ? 1 : 0;
+  POSE.lean = Math.max(-1, Math.min(1, Number(P.lean) || 0)) * dir; // its lean toward where it faces
+  const walk = quiet || rest ? 0 : Math.sin((Number(P.walk) || 0) * TAU); POSE.strideL = walk * RIG.stride; POSE.strideR = -walk * RIG.stride; POSE.stepR = Math.max(0, Math.min(1, Number(P.step) || 0)) * RIG.step;
+  POSE.two = lift > .45 || swing > .5 || rest ? 1 : 0; // two hands on the grip for the big cuts and leaning on it
 }
-const JOINT = { x: 0, y: 0 };
-// The Swordsman's body at (k, b) (its feet), `u` its size in pixels; `F` the fight, `t` seconds, `quiet` reduced motion, `rest` on one
-// knee (its long rest in the flurry, or its last breath).
+// The skeleton for the pose (into J, projected).
+function skeleton(t, quiet) {
+  const Rg = RIG, p = POSE, breathe = quiet ? 0 : Math.sin(t * (p.kneel ? 3 : 1.5)) * .012, py = Rg.pelvis - p.crouch * Rg.crouchDrop - p.kneel * Rg.kneel, lean = p.lean * .32 + Rg.stoop;
+  put(J.pel, 0, py, 0, p.hips); put(J.hipL, -Rg.hipW, py, 0, p.hips); put(J.hipR, Rg.hipW, py, 0, p.hips);
+  // the feet: planted wide, half-turned with the hips (they pivot); stepping in on a blow; kneeling, one knee down
+  const fy = p.hips * .5 + (p.spin >= 0 ? 0 : 0), feetYaw = p.spin >= 0 ? p.hips - .35 : p.hips;
+  if (p.kneel) { put(J.footL, -Rg.footW, 0, -.35, feetYaw); put(J.kneeL, -Rg.footW, .02, .05, feetYaw); put(J.footR, Rg.footW, 0, .2, feetYaw); put(J.kneeR, Rg.footW, py * .55, .34, feetYaw); put(J.toeL, -Rg.footW, 0, -.5, feetYaw); put(J.toeR, Rg.footW, 0, .34, feetYaw); }
+  else {
+    put(J.footL, -Rg.footW, 0, -.04 + p.strideL - p.stepR * .25, feetYaw); put(J.footR, Rg.footW, 0, .06 + p.strideR + p.stepR, feetYaw);
+    put(J.toeL, -Rg.footW, 0, .1 + p.strideL - p.stepR * .25, feetYaw); put(J.toeR, Rg.footW, 0, .2 + p.strideR + p.stepR, feetYaw); // the toes, ahead of the heels
+    knee(J.kneeL, -Rg.hipW, py, 0, -Rg.footW, -.04 + p.strideL - p.stepR * .25, feetYaw, p.hips); knee(J.kneeR, Rg.hipW, py, 0, Rg.footW, .06 + p.strideR + p.stepR, feetYaw, p.hips);
+  }
+  void fy;
+  const cy = Rg.chest - p.crouch * Rg.crouchDrop - p.kneel * Rg.kneel + breathe;
+  put(J.chest, 0, cy, lean, p.chest); put(J.shL, -Rg.shoulderW, cy, lean, p.chest); put(J.shR, Rg.shoulderW, cy, lean, p.chest);
+  put(J.neck, 0, cy + (Rg.neck - Rg.chest), lean + .06, p.chest); put(J.head, 0, cy + (Rg.head - Rg.chest), lean + .1, p.chest * .6 + p.hips * .4 + (p.spin >= 0 ? p.arm - p.hips : 0) * .2);
+  // the sword arm: shoulder, elbow, hand; the blade from the hand
+  const ce = Math.cos(p.el), ax = ce * Math.sin(p.az), ay = Math.sin(p.el), az = ce * Math.cos(p.az), A = Rg.upperArm, Fa = Rg.foreArm;
+  put(J.elR, Rg.shoulderW + ax * A + .05, cy + ay * A - .04, lean + az * A, p.arm); put(J.handR, Rg.shoulderW + ax * (A + Fa), cy + ay * (A + Fa), lean + az * (A + Fa), p.arm);
+  const hx = Rg.shoulderW + ax * (A + Fa), hy = cy + ay * (A + Fa), hz = lean + az * (A + Fa), cb = Math.cos(p.bel), bx = cb * Math.sin(p.baz), by = Math.sin(p.bel), bz = cb * Math.cos(p.baz);
+  put(J.tip, hx + bx * Rg.blade, hy + by * Rg.blade, hz + bz * Rg.blade, p.arm);
+  // the other arm: on the grip for the big cuts, else hanging, swaying a little
+  if (p.two) { put(J.handL, hx - bx * .12, hy - by * .12, hz - bz * .12, p.arm); put(J.elL, -Rg.shoulderW * .4 + hx * .4, cy - .22, lean + hz * .5 + .1, p.arm); }
+  else { const sway = quiet ? 0 : Math.sin(t * 1.3) * .04; put(J.elL, -Rg.shoulderW - .04, cy - .38, lean + .02 + sway, p.chest); put(J.handL, -Rg.shoulderW - .02, cy - .74, lean + .08 + sway * 2, p.chest); }
+  // the loincloth's two falls, from the front and the back of the hips, lagging the body (the drawing adds the wind)
+  put(J.cloF, 0, py - .02, .11, p.hips); put(J.cloB, 0, py - .02, -.11, p.hips);
+}
+// A knee: between hip (in the hips' frame) and foot (in the feet's frame), pushed forward (its own front) so the thigh and shin keep length.
+function knee(o, hx, hy, hz, fx, fz, feetYaw, hipYaw) {
+  const T = RIG.thigh, h = put(J.tmp, hx, hy, hz, hipYaw), hX = (h.x - K) / U, hD = h.d, hY = (B - h.y) / U; void hX; void hD;
+  const c = Math.cos(feetYaw), s = Math.sin(feetYaw), fwx = fx * c + fz * s, fwz = -fx * s + fz * c, ch = Math.cos(hipYaw), sh = Math.sin(hipYaw), hwx = hx * ch + hz * sh, hwz = -hx * sh + hz * ch;
+  const mx = (hwx + fwx) / 2, mz = (hwz + fwz) / 2, my = hy / 2, dx = fwx - hwx, dz = fwz - hwz, dy = -hy, d = Math.sqrt(dx * dx + dy * dy + dz * dz), out = Math.sqrt(Math.max(0, T * T - d * d / 4));
+  const kx = mx + Math.sin(hipYaw) * out, kz = mz + Math.cos(hipYaw) * out; o.x = K + kx * U; o.y = B - my * U + kz * U * RIG.tilt; o.d = kz; void hY;
+}
+// A limb from a to b, `w0` thick at a and `w1` at b (units), in `fill`, its lit edge `lit`.
+function bone(ctx, a, b, w0, w1, fill, lit, edge, belly = 1.25, at = .35) {
+  const dx = b.x - a.x, dy = b.y - a.y, m = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / m, ny = dx / m, p0 = w0 * U, p1 = w1 * U, pm = (w0 + (w1 - w0) * at) * belly * U, mx = a.x + dx * at, my = a.y + dy * at; // its muscle's belly a third down
+  ctx.beginPath(); ctx.moveTo(a.x + nx * p0, a.y + ny * p0); ctx.quadraticCurveTo(mx + nx * pm * 1.1, my + ny * pm * 1.1, b.x + nx * p1, b.y + ny * p1); ctx.lineTo(b.x - nx * p1, b.y - ny * p1); ctx.quadraticCurveTo(mx - nx * pm * 1.1, my - ny * pm * 1.1, a.x - nx * p0, a.y - ny * p0); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = Math.max(.6, U * .012); ctx.stroke();
+  const ls = nx * RIG.light.x < 0 ? -1 : 1; ctx.strokeStyle = lit; ctx.lineWidth = Math.max(.8, U * .022); ctx.beginPath(); ctx.moveTo(a.x + ls * nx * p0 * .55, a.y + ls * ny * p0 * .55); ctx.lineTo(b.x + ls * nx * p1 * .55, b.y + ls * ny * p1 * .55); ctx.stroke(); // its lit side
+  ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(b.x, b.y, p1 * 1.05, 0, TAU); ctx.fill(); // the joint, rounded
+}
+// The Swordsman's body at (k, b) (its feet), `u` its size in pixels (`RIG` units); `F` the fight, `t` seconds, `quiet` reduced motion,
+// `rest` on one knee (its long rest in the flurry, or its last breath).
 export function drawSwordsman(ctx, k, b, u, F, t, quiet, rest = false) {
-  const sw = F?.sw, P = sw?.pose || REST_POSE, dir = P.dir < 0 ? -1 : 1, kneel = rest || (sw?.rest > 0) ? 1 : 0, crouch = Math.max(0, Math.min(1, P.crouch)) * .8, H = u * 2.5 * (1 - crouch * .12 - kneel * .22), lean = Math.max(-1, Math.min(1, P.lean)) * .22;
-  const breathe = quiet ? 0 : Math.sin(t * (kneel ? 3.2 : 1.6)) * u * (kneel ? .03 : .012), stride = quiet || kneel ? 0 : Math.sin((P.walk || 0) * Math.PI * 2) * u * .1, lw = Math.max(.8, u * .02);
-  ctx.save(); ctx.translate(k, b); ctx.scale(dir, 1); ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(0, 0, u * .55, u * .13, 0, 0, TAU); ctx.fill(); // its shadow
-  const hipY = -H * .47, hipX = lean * H * .18, neckY = -H * .85 + breathe, neckX = hipX + lean * H * .55 + u * .07 /* an old man's stoop: the neck carried forward */, knee = u * (.1 + crouch * .16);
-  // the legs: long, bare, sinew; the far leg in shadow; the knees out as it crouches; feet wrapped in strips of the same cloth
-  const farFoot = kneel ? -u * .38 : -u * .17 + stride * 1.4, nearFoot = kneel ? u * .3 : u * .2 - stride * 1.4;
-  limb(ctx, hipX - u * .08, hipY, farFoot, kneel ? -u * .02 : 0, -(knee + u * .04), u * .075, u * .05, SWORD_INK.skinDark, SWORD_INK.sinew, lw);
-  ctx.fillStyle = SWORD_INK.clothDark; ctx.fillRect(farFoot - u * .08, -u * .06, u * .16, u * .06);
-  if (kneel) limb(ctx, hipX + u * .08, hipY, u * .05, -u * .02, u * .25, u * .085, u * .055, SWORD_INK.skin, SWORD_INK.sinew, lw); // the knee down
-  else limb(ctx, hipX + u * .08, hipY, nearFoot, 0, knee, u * .085, u * .055, SWORD_INK.skin, SWORD_INK.sinew, lw);
-  ctx.fillStyle = SWORD_INK.cloth; ctx.fillRect((kneel ? u * .05 : nearFoot) - u * .08, -u * .06, u * .16, u * .06);
-  // the torso: a long, narrow trunk, broad at the bone of the shoulders, the belly drawn in; ribs, and the shade down its far side
-  const shX = neckX, shY = neckY + u * .1, sW = u * .26, wW = u * .14;
-  ctx.beginPath(); ctx.moveTo(shX - sW, shY); ctx.quadraticCurveTo(shX - sW * .9, (shY + hipY) * .5 + u * .05, hipX - wW, hipY); ctx.lineTo(hipX + wW, hipY); ctx.quadraticCurveTo(shX + sW * .8, (shY + hipY) * .5, shX + sW, shY); ctx.quadraticCurveTo(shX, shY - u * .07, shX - sW, shY); ctx.closePath();
-  ctx.fillStyle = SWORD_INK.skin; ctx.fill(); ctx.strokeStyle = SWORD_INK.sinew; ctx.lineWidth = lw; ctx.stroke();
-  ctx.save(); ctx.clip(); ctx.fillStyle = SWORD_INK.skinDark; ctx.globalAlpha *= .55; ctx.fillRect(shX - sW * 1.2, shY - u * .1, sW * .55, hipY - shY + u * .2); ctx.restore();
-  ctx.strokeStyle = SWORD_INK.sinew; ctx.lineWidth = Math.max(.6, u * .014); for (let i = 0; i < 4; i++) { const f = .18 + i * .11, y = shY + (hipY - shY) * f, x = shX + (hipX - shX) * f, half = sW * (1 - f * .5) * .7; ctx.beginPath(); ctx.moveTo(x - half, y - u * .01); ctx.quadraticCurveTo(x, y + u * .035, x + half, y - u * .01); ctx.stroke(); }
-  ctx.beginPath(); ctx.moveTo(shX - sW * .2, shY + u * .02); ctx.lineTo(shX, shY + u * .1); ctx.lineTo(shX + sW * .2, shY + u * .02); ctx.stroke(); // the collarbones
-  // the loincloth: a rope at the hips, the wrap, and a long fall of undyed cloth that lags its lean and lifts in the blade's wind
-  const wind = quiet ? 0 : Math.sin(t * 3.1) * .25 + (P.swing + P.spin) * .7, flap = -lean * H * .35 - (wind + stride * 3 / u) * u * .14;
-  ctx.fillStyle = SWORD_INK.cloth; ctx.beginPath(); ctx.moveTo(hipX - wW * 1.15, hipY - u * .05); ctx.lineTo(hipX + wW * 1.15, hipY - u * .05); ctx.lineTo(hipX + wW * 1.05, hipY + u * .07); ctx.lineTo(hipX - wW * 1.05, hipY + u * .07); ctx.closePath(); ctx.fill(); ctx.strokeStyle = SWORD_INK.clothEdge; ctx.lineWidth = lw; ctx.stroke();
-  ctx.strokeStyle = SWORD_INK.rust; ctx.lineWidth = Math.max(1, u * .025); ctx.beginPath(); ctx.moveTo(hipX - wW * 1.15, hipY - u * .03); ctx.lineTo(hipX + wW * 1.15, hipY - u * .03); ctx.moveTo(hipX + wW * .7, hipY - u * .03); ctx.lineTo(hipX + wW * .9 + flap * .3, hipY + u * .18); ctx.stroke(); // its rope, and the knot's end
-  ctx.beginPath(); ctx.moveTo(hipX - u * .1, hipY + u * .06); ctx.lineTo(hipX + u * .1, hipY + u * .06); ctx.quadraticCurveTo(hipX + u * .09 + flap * .5, hipY + u * .34, hipX + u * .04 + flap, hipY + u * .52); ctx.lineTo(hipX - u * .07 + flap, hipY + u * .47); ctx.quadraticCurveTo(hipX - u * .1 + flap * .4, hipY + u * .25, hipX - u * .1, hipY + u * .06); ctx.closePath();
-  ctx.fillStyle = SWORD_INK.clothDark; ctx.fill(); ctx.strokeStyle = SWORD_INK.clothEdge; ctx.lineWidth = lw; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(hipX - u * .02, hipY + u * .1); ctx.quadraticCurveTo(hipX + flap * .5, hipY + u * .3, hipX - u * .01 + flap * .8, hipY + u * .45); ctx.stroke(); // a fold down it
-  // the head: long and bowed, bald on its crown, grey hair to the shoulders and a long beard that moves; its face one lidless eye
-  const hx = neckX + lean * u * .22, hy = neckY - u * .17; ctx.fillStyle = SWORD_INK.skin; ctx.beginPath(); ctx.ellipse(hx, hy, u * .12, u * .16, lean * .8, 0, TAU); ctx.fill(); ctx.strokeStyle = SWORD_INK.sinew; ctx.lineWidth = lw; ctx.stroke();
-  ctx.strokeStyle = "#d8d2de"; ctx.lineWidth = Math.max(.7, u * .016); for (let i = 0; i < 5; i++) { const sx = hx - u * .1 + i * u * .025; ctx.beginPath(); ctx.moveTo(sx, hy - u * .06); ctx.quadraticCurveTo(sx - u * .08 - flap * .2, hy + u * .1, sx - u * .12 - flap * .25, hy + u * .26 + i * u * .02); ctx.stroke(); }
-  ctx.fillStyle = "#cfc8d6"; ctx.beginPath(); ctx.moveTo(hx - u * .06, hy + u * .08); ctx.quadraticCurveTo(hx + u * .02 - flap * .15, hy + u * .42, hx + u * .04 - flap * .3, hy + u * .5); ctx.quadraticCurveTo(hx + u * .08, hy + u * .3, hx + u * .1, hy + u * .07); ctx.closePath(); ctx.fill(); // the beard
-  ctx.fillStyle = SWORD_INK.eye; ctx.beginPath(); ctx.ellipse(hx + u * .04, hy - u * .02, u * .065, u * .045, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = SWORD_INK.iris; ctx.lineWidth = lw; ctx.stroke();
-  ctx.fillStyle = SWORD_INK.iris; ctx.beginPath(); ctx.arc(hx + u * .05, hy - u * .02, u * .028, 0, TAU); ctx.fill(); ctx.fillStyle = SWORD_INK.pupil; ctx.beginPath(); ctx.arc(hx + u * .05, hy - u * .02, u * .012, 0, TAU); ctx.fill();
-  // the arms: the far one loose (it steadies the blade on a two-handed cut), the sword arm by the pose; the blade from its hand
-  const lift = Math.max(-1, Math.min(1, P.lift)), swing = Math.max(0, Math.min(1, P.swing)), armL = u * .62;
-  const armA = kneel ? 1.15 : -Math.PI / 2 * lift + (swing > 0 ? (1 - swing) * .4 - swing * 1.1 : .55), hand = HAND; hand.x = shX + sW * .8 + Math.cos(armA) * armL; hand.y = shY + Math.sin(armA) * armL;
-  limb(ctx, shX - sW * .8, shY, shX - sW * .9 - u * .05 + flap * .08, shY + u * .62, -u * .08, u * .05, u * .04, SWORD_INK.skinDark, SWORD_INK.sinew, lw);
-  if (!quiet && (P.trail > 0 || P.spin > 0)) { const a = Math.max(P.trail, P.spin); ctx.strokeStyle = SWORD_INK.trail + (.5 * a).toFixed(3) + ")"; ctx.lineWidth = Math.max(3, u * .2 * a); ctx.beginPath(); // the blade's trail
-    if (P.spin > 0) ctx.ellipse(hipX, hipY, u * 1.6, u * .55, 0, 0, TAU); else ctx.arc(shX + sW * .8, shY, armL + u * 1.3, armA - 2, armA); ctx.stroke();
-    ctx.strokeStyle = SWORD_INK.trail + (.85 * a).toFixed(3) + ")"; ctx.lineWidth = Math.max(1, u * .04); ctx.stroke(); }
-  const bladeA = lift < -.5 ? Math.PI * .5 : kneel ? armA + .7 : armA - .25, L = u * 1.55; // driven down into the page when planted; leaning on it, kneeling
-  ctx.save(); ctx.translate(hand.x, hand.y); ctx.rotate(bladeA); cleaver(ctx, L, u * 1.35, quiet);
-  if (P.swing > .82 || P.spin > .9) { const k = Math.max(P.swing, P.spin); ctx.strokeStyle = "rgba(255,248,236," + (quiet ? .7 : k).toFixed(3) + ")"; ctx.lineWidth = Math.max(1.5, u * .05); ctx.beginPath(); // the impact frame: a starburst where the edge struck
-    for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .3, r0 = u * .12, r1 = u * (.3 + (i % 2) * .15) * k; ctx.moveTo(L + Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(L + Math.cos(a) * r1, Math.sin(a) * r1); } ctx.stroke(); }
-  ctx.restore();
-  limb(ctx, shX + sW * .8, shY, hand.x, hand.y, u * .06, u * .06, u * .045, SWORD_INK.skin, SWORD_INK.sinew, lw);
+  const sw = F?.sw, P = sw?.pose || REST_POSE, kneel = rest || sw?.rest > 0; K = k; B = b; U = u;
+  posed(P, t, quiet, kneel); skeleton(t, quiet); const C = SWORD_SKIN, lw = Math.max(.8, u * .018);
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(k, b, u * .55, u * .13, 0, 0, TAU); ctx.fill(); // its shadow
+  // the blade's trail first (it is in the air behind the cut): the arc its tip has just swept, sampled back along the turn or the swing
+  trail(ctx, P, t, quiet); posed(P, t, quiet, kneel); skeleton(t, quiet); // (the trail re-posed it back in time: the body as it is now)
+  // back to front: the legs, the far arm, the back cloth, the torso, the front cloth, the head, the sword arm and blade (by depth)
+  DEPTH[0] = (J.hipL.d + J.footL.d) / 2; DEPTH[1] = (J.hipR.d + J.footR.d) / 2; DEPTH[2] = J.shL.d - .02; DEPTH[3] = J.cloB.d - .01; DEPTH[4] = 0; DEPTH[5] = J.cloF.d + .01; DEPTH[6] = J.head.d + .05; DEPTH[7] = J.shR.d + .01; DEPTH[8] = (J.handR.d + J.tip.d) / 2 + .015;
+  for (let i = 0; i < 9; i++) ORDER[i] = i;
+  for (let i = 1; i < 9; i++) { const v = ORDER[i]; let j = i - 1; while (j >= 0 && DEPTH[ORDER[j]] > DEPTH[v]) { ORDER[j + 1] = ORDER[j]; j--; } ORDER[j + 1] = v; }
+  for (let i = 0; i < 9; i++) part(ctx, ORDER[i], P, t, quiet, kneel, lw);
   ctx.restore();
 }
-const HAND = { x: 0, y: 0 };
-const REST_POSE = Object.freeze({ blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0 });
+// The trunk's outline at one level: the widest it shows from here, its width (`w`) and depth (`d`) turned by `yaw` (so in profile it is
+// its chest's depth, not a line). `sumX`: the two joints' x summed (their middle); `y`: the level's height on screen.
+const TS = { l: PT(), r: PT() }, TH = { l: PT(), r: PT() }, WAIST = { l: PT(), r: PT() };
+function trunk(ctx, u, wy) { ctx.beginPath(); ctx.moveTo(TS.l.x, TS.l.y + u * .03); ctx.quadraticCurveTo(TS.l.x - u * .015, (TS.l.y + wy) / 2, WAIST.l.x, wy); ctx.quadraticCurveTo(WAIST.l.x - u * .01, (wy + TH.l.y) / 2, TH.l.x, TH.l.y); ctx.lineTo(TH.r.x, TH.r.y);
+      ctx.quadraticCurveTo(WAIST.r.x + u * .01, (wy + TH.r.y) / 2, WAIST.r.x, wy); ctx.quadraticCurveTo(TS.r.x + u * .015, (TS.r.y + wy) / 2, TS.r.x, TS.r.y + u * .03); ctx.quadraticCurveTo((TS.l.x + TS.r.x) / 2, TS.l.y - u * .07, TS.l.x, TS.l.y + u * .03); ctx.closePath(); }
+function outline(yaw, w, d, o, y, sumX) { const c = Math.cos(yaw), s = Math.sin(yaw), half = Math.abs(w * c) + Math.abs(d * s), mid = sumX / 2; o.l.x = mid - half * U; o.r.x = mid + half * U; o.l.y = o.r.y = y; }
+function part(ctx, i, P, t, quiet, kneel, lw) {
+  const C = SWORD_SKIN, u = U;
+  if (i === 0 || i === 1) { const hip = i ? J.hipR : J.hipL, kn = i ? J.kneeR : J.kneeL, ft = i ? J.footR : J.footL, far = (i ? J.footR.d : J.footL.d) < 0;
+    bone(ctx, hip, kn, .1, .062, far ? C.shade : C.skin, far ? C.skin : C.lit, C.sinew, 1.18, .3); bone(ctx, kn, ft, .062, .04, far ? C.shade : C.skin, far ? C.skin : C.lit, C.sinew, 1.3, .3);
+    const toe = i ? J.toeR : J.toeL; bone(ctx, ft, toe, .045, .035, SWORD_INK.clothDark, SWORD_INK.cloth, SWORD_INK.clothEdge, 1.1, .4); return; } // its feet, wrapped in linen, heel to toe
+  if (i === 2) { bone(ctx, J.shL, J.elL, .065, .048, C.shade, C.skin, C.sinew); bone(ctx, J.elL, J.handL, .05, .036, C.shade, C.skin, C.sinew, 1.2, .25); return; }
+  if (i === 3 || i === 5) { const top = i === 5 ? J.cloF : J.cloB, wind = (quiet ? 0 : Math.sin(t * 3.1 + i) * .05) + (Number(P.swing) || 0) * .1 + (P.turn >= 0 ? .2 * Math.sin(Math.PI * P.turn) : 0) - POSE.lean * .12;
+    const L = (i === 5 ? .44 : .36) * (1 - POSE.kneel * .3), bx = top.x - wind * u * POSE_DIR(), by = top.y + L * u, w = u * (i === 5 ? .1 : .12);
+    ctx.beginPath(); ctx.moveTo(top.x - w, top.y); ctx.lineTo(top.x + w, top.y); ctx.quadraticCurveTo(top.x + w * .8 - wind * u * .5, top.y + L * u * .6, bx + w * .6, by); ctx.lineTo(bx - w * .7, by - u * .03); ctx.quadraticCurveTo(top.x - w - wind * u * .4, top.y + L * u * .5, top.x - w, top.y); ctx.closePath();
+    ctx.fillStyle = i === 5 ? SWORD_INK.cloth : SWORD_INK.clothDark; ctx.fill(); ctx.strokeStyle = SWORD_INK.clothEdge; ctx.lineWidth = lw; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(top.x - w * .1, top.y + u * .03); ctx.quadraticCurveTo(top.x - wind * u * .3, top.y + L * u * .5, bx, by - u * .04); ctx.stroke(); return; } // a fold down it
+  if (i === 4) { // the torso: shoulders, a narrow old man's waist, the hips (each level the widest it shows from here, so it turns with
+    // depth); soft shade down its far side; the chest and belly lines (or the spine from behind); a neck, the slope to the shoulders
+    const front = Math.cos(POSE.chest) > -.15; outline(POSE.chest, RIG.shoulderW, RIG.chestD, TS, J.shL.y, J.shL.x + J.shR.x); outline(POSE.hips, RIG.hipW * 1.25, RIG.hipD, TH, J.hipL.y, J.hipL.x + J.hipR.x);
+    const wy = TS.l.y + (TH.l.y - TS.l.y) * .62, wm = (TS.l.x + TS.r.x) * .4 + (TH.l.x + TH.r.x) * .1, ww = Math.max(Math.abs(TH.r.x - TH.l.x) * .4, Math.abs(TS.r.x - TS.l.x) * .3);
+    WAIST.l.x = wm - ww; WAIST.r.x = wm + ww; WAIST.l.y = WAIST.r.y = wy;
+    // the neck, under the trunk's top
+    bone(ctx, J.chest, J.neck, .055, .05, C.skin, C.lit, C.sinew, 1, .5);
+    trunk(ctx, u, wy); ctx.fillStyle = C.skin; ctx.fill(); ctx.strokeStyle = C.sinew; ctx.lineWidth = lw * .8; ctx.stroke();
+    ctx.save(); trunk(ctx, u, wy); ctx.clip(); const shadeRight = J.shR.x >= J.shL.x, sx = shadeRight ? 1 : -1, wd = Math.abs(TS.r.x - TS.l.x);
+    ctx.fillStyle = C.shade; ctx.globalAlpha *= .55; ctx.beginPath(); ctx.ellipse((shadeRight ? TS.r.x : TS.l.x) + sx * wd * .18, (TS.l.y + TH.l.y) / 2, wd * .42, (TH.l.y - TS.l.y) * .75, 0, 0, TAU); ctx.fill(); // the far side, in shade
+    ctx.fillStyle = C.lit; ctx.globalAlpha /= .55; ctx.globalAlpha *= .3; ctx.beginPath(); ctx.ellipse((shadeRight ? TS.l.x : TS.r.x) + sx * wd * .12, TS.l.y + (TH.l.y - TS.l.y) * .3, wd * .2, (TH.l.y - TS.l.y) * .32, 0, 0, TAU); ctx.fill(); ctx.restore(); // the lit shoulder
+    ctx.strokeStyle = C.sinew; ctx.lineWidth = Math.max(.6, u * .012); const cx = (TS.l.x + TS.r.x) / 2, cy = TS.l.y, hx = (TH.l.x + TH.r.x) / 2, hy = TH.l.y, half = wd * .3;
+    if (front) { ctx.beginPath(); ctx.moveTo(cx - half * 1.3, cy + u * .1); ctx.quadraticCurveTo(cx - half * .6, cy + u * .17, cx, cy + u * .12); ctx.quadraticCurveTo(cx + half * .6, cy + u * .17, cx + half * 1.3, cy + u * .1); ctx.stroke(); // the chest's lower edge
+      for (let r = 0; r < 3; r++) { const f = .38 + r * .09, x = cx + (hx - cx) * f, y = cy + (hy - cy) * f, h2 = half * (.9 - f * .4); ctx.beginPath(); ctx.moveTo(x - h2 * 1.2, y - u * .015); ctx.quadraticCurveTo(x - h2 * .6, y + u * .01, x - h2 * .1, y); ctx.moveTo(x + h2 * .1, y); ctx.quadraticCurveTo(x + h2 * .6, y + u * .01, x + h2 * 1.2, y - u * .015); ctx.stroke(); } // the ribs, either side
+      ctx.beginPath(); ctx.moveTo(cx, cy + u * .14); ctx.lineTo(hx, hy - u * .1); ctx.stroke(); // the line down the belly
+      ctx.beginPath(); ctx.moveTo(cx - half * .9, cy + u * .015); ctx.quadraticCurveTo(cx - half * .3, cy + u * .05, cx, cy + u * .03); ctx.quadraticCurveTo(cx + half * .3, cy + u * .05, cx + half * .9, cy + u * .015); ctx.stroke(); } // the collarbones
+    else { ctx.beginPath(); ctx.moveTo(cx, cy + u * .04); ctx.lineTo(hx, hy - u * .04); ctx.stroke(); for (let r = 0; r < 4; r++) { const y = cy + (hy - cy) * (.15 + r * .2), x = cx + (hx - cx) * (.15 + r * .2); ctx.beginPath(); ctx.moveTo(x - u * .018, y); ctx.lineTo(x + u * .018, y); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(cx - half * 1.1, cy + u * .12); ctx.quadraticCurveTo(cx - half * .5, cy + u * .26, cx - half * .2, cy + u * .1); ctx.moveTo(cx + half * 1.1, cy + u * .12); ctx.quadraticCurveTo(cx + half * .5, cy + u * .26, cx + half * .2, cy + u * .1); ctx.stroke(); } // the spine and its knuckles; the shoulder blades
+    ctx.beginPath(); ctx.moveTo(J.neck.x - u * .05, J.neck.y + u * .04); ctx.quadraticCurveTo(TS.l.x + u * .05, TS.l.y - u * .02, TS.l.x, TS.l.y + u * .03); ctx.moveTo(J.neck.x + u * .05, J.neck.y + u * .04); ctx.quadraticCurveTo(TS.r.x - u * .05, TS.r.y - u * .02, TS.r.x, TS.r.y + u * .03); ctx.stroke(); // the slope of the shoulders
+    ctx.fillStyle = SWORD_INK.cloth; ctx.beginPath(); ctx.moveTo(TH.l.x - u * .015, TH.l.y - u * .05); ctx.lineTo(TH.r.x + u * .015, TH.r.y - u * .05); ctx.lineTo(TH.r.x + u * .02, TH.r.y + u * .06); ctx.lineTo(TH.l.x - u * .02, TH.l.y + u * .06); ctx.closePath(); ctx.fill(); ctx.strokeStyle = SWORD_INK.clothEdge; ctx.lineWidth = lw; ctx.stroke(); // the wrap
+    ctx.strokeStyle = SWORD_INK.rust; ctx.lineWidth = Math.max(1, u * .025); ctx.beginPath(); ctx.moveTo(TH.l.x - u * .015, TH.l.y - u * .03); ctx.lineTo(TH.r.x + u * .015, TH.r.y - u * .03); ctx.stroke(); return; } // its rope
+  if (i === 6) return head(ctx, P, t, quiet, lw);
+  if (i === 7) { bone(ctx, J.shR, J.elR, .07, .052, C.skin, C.lit, C.sinew); bone(ctx, J.elR, J.handR, .054, .04, C.skin, C.lit, C.sinew, 1.2, .25); return; }
+  if (i === 8) { const dx = J.tip.x - J.handR.x, dy = J.tip.y - J.handR.y, L = Math.sqrt(dx * dx + dy * dy); ctx.save(); ctx.translate(J.handR.x, J.handR.y); ctx.rotate(Math.atan2(dy, dx)); cleaver(ctx, Math.max(u * .25, L), u * 1.35, quiet);
+    const hit = Math.max(Number(P.swing) || 0, Number(P.spin) || 0); if (hit > .82) { ctx.strokeStyle = "rgba(255,248,236," + (quiet ? .7 : hit).toFixed(3) + ")"; ctx.lineWidth = Math.max(1.5, u * .05); ctx.beginPath(); // the impact frame: a starburst where the edge struck
+      for (let q = 0; q < 6; q++) { const a = q * TAU / 6 + .3, r0 = u * .12, r1 = u * (.3 + (q % 2) * .15) * hit; ctx.moveTo(L + Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(L + Math.cos(a) * r1, Math.sin(a) * r1); } ctx.stroke(); }
+    ctx.restore(); ctx.fillStyle = SWORD_SKIN.skin; ctx.beginPath(); ctx.arc(J.handR.x, J.handR.y, u * .045, 0, TAU); ctx.fill(); if (POSE.two) { ctx.beginPath(); ctx.arc(J.handL.x, J.handL.y, u * .042, 0, TAU); ctx.fill(); } }
+}
+const POSE_DIR = () => (Math.sin(POSE.hips) >= 0 ? 1 : -1);
+// The head: long, bowed, a bald crown, grey hair to the shoulders behind it, a long beard before it; its face one lidless eye, and (with
+// `look.mouth`) a lipless mouth too wide for the face, a line until it opens on a heavy blow or in the flurry.
+function head(ctx, P, t, quiet, lw) {
+  const C = SWORD_SKIN, u = U, h = J.head, yaw = POSE.chest * .6 + POSE.hips * .4, fz = Math.cos(yaw), fx = Math.sin(yaw), hr = RIG.headR * u, wind = (quiet ? 0 : Math.sin(t * 2.4) * .03) + (Number(P.swing) || 0) * .08 + (P.turn >= 0 ? .15 * Math.sin(Math.PI * P.turn) : 0);
+  ctx.strokeStyle = C.hairDark; ctx.lineWidth = Math.max(.8, u * .018); // the hair behind (drawn first: it hangs at the back of the head)
+  for (let i = 0; i < 6; i++) { const sx = h.x - fx * hr * .6 + (i - 2.5) * hr * .22, sy = h.y - hr * .4; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx - fx * hr * .5 - wind * u, sy + hr * 1.3, sx - fx * hr * .7 - wind * u * 1.4, sy + hr * 2.4 + i * hr * .08); ctx.stroke(); }
+  // the skull: tall, a bald dome, the jaw narrowing under it (toward the way the face turns)
+  const hw = hr * (.82 + .18 * Math.abs(fx)), jx = h.x + fx * hr * .3; ctx.fillStyle = C.skin; ctx.beginPath(); ctx.moveTo(h.x - hw, h.y - hr * .1); ctx.quadraticCurveTo(h.x - hw, h.y - hr * 1.25, h.x, h.y - hr * 1.25); ctx.quadraticCurveTo(h.x + hw, h.y - hr * 1.25, h.x + hw, h.y - hr * .1);
+  ctx.quadraticCurveTo(h.x + hw * .95, h.y + hr * .7, jx + hw * .35, h.y + hr * 1.05); ctx.quadraticCurveTo(jx, h.y + hr * 1.2, jx - hw * .35, h.y + hr * 1.05); ctx.quadraticCurveTo(h.x - hw * .95, h.y + hr * .7, h.x - hw, h.y - hr * .1); ctx.closePath(); ctx.fill(); ctx.strokeStyle = C.sinew; ctx.lineWidth = lw; ctx.stroke();
+  ctx.fillStyle = C.lit; ctx.globalAlpha *= .45; ctx.beginPath(); ctx.ellipse(h.x - hw * .3, h.y - hr * .85, hw * .4, hr * .22, -.3, 0, TAU); ctx.fill(); ctx.globalAlpha /= .45; // the light on its crown
+  ctx.fillStyle = C.shade; ctx.globalAlpha *= .5; ctx.beginPath(); ctx.ellipse(h.x + hw * .45, h.y + hr * .15, hw * .45, hr * .85, 0, 0, TAU); ctx.fill(); ctx.globalAlpha /= .5; // the far side in shade
+  if (fz < -.25) return; // turned away: the back of its head
+  const fxo = h.x + fx * hr * .55, wide = Math.max(.25, fz);
+  // the beard: long, grey, from the jaw, moving with it
+  ctx.fillStyle = C.hair; ctx.beginPath(); ctx.moveTo(fxo - hr * .55 * wide, h.y + hr * .45); ctx.quadraticCurveTo(fxo - wind * u * .5, h.y + hr * 2.6, fxo + fx * hr * .3 - wind * u, h.y + hr * 3.3); ctx.quadraticCurveTo(fxo + hr * .4 * wide, h.y + hr * 2, fxo + hr * .55 * wide, h.y + hr * .45); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = C.hairDark; ctx.lineWidth = Math.max(.6, u * .012); ctx.beginPath(); ctx.moveTo(fxo, h.y + hr * .6); ctx.quadraticCurveTo(fxo - wind * u * .3, h.y + hr * 2, fxo + fx * hr * .2 - wind * u * .8, h.y + hr * 3); ctx.stroke();
+  // the eye: one, lidless, set where a face's two would be
+  const ey = h.y - hr * .12;
+  ctx.fillStyle = C.deep; ctx.globalAlpha *= .55; ctx.beginPath(); ctx.ellipse(fxo, ey + hr * .05, hr * .62 * wide, hr * .45, 0, 0, TAU); ctx.fill(); ctx.globalAlpha /= .55; // the socket, deep under the brow
+  ctx.fillStyle = C.shade; ctx.globalAlpha *= .5; for (const sd of SIDES) { ctx.beginPath(); ctx.ellipse(fxo + sd * hr * .5 * wide, h.y + hr * .45, hr * .14 * wide, hr * .28, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha /= .5; // the hollow cheeks
+  ctx.fillStyle = SWORD_INK.eye; ctx.beginPath(); ctx.ellipse(fxo, ey, hr * .48 * wide, hr * .32, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = C.deep; ctx.lineWidth = lw; ctx.stroke();
+  ctx.fillStyle = SWORD_INK.iris; ctx.beginPath(); ctx.ellipse(fxo + fx * hr * .1, ey, hr * .2 * wide, hr * .2, 0, 0, TAU); ctx.fill(); ctx.fillStyle = SWORD_INK.pupil; ctx.beginPath(); ctx.ellipse(fxo + fx * hr * .12, ey, hr * .08 * wide, hr * .15, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.arc(fxo - hr * .08, ey - hr * .1, hr * .05, 0, TAU); ctx.fill();
+  ctx.strokeStyle = C.deep; ctx.lineWidth = Math.max(1.2, u * .03); ctx.beginPath(); ctx.moveTo(fxo - hr * .62 * wide, ey - hr * .3); ctx.quadraticCurveTo(fxo, ey - hr * .52 - (Number(P.roar) || 0) * hr * .12, fxo + hr * .62 * wide, ey - hr * .3); ctx.stroke(); // the brow, heavy, lowered further in a heavy blow
+  if (WATCHER_SWORD.look.mouth) { // the mouth (A/B, off by default): lipless, too wide, ear to ear under the beard's top; open, black, and its teeth
+    const roar = Math.max(0, Math.min(1, Number(P.roar) || 0)), my = h.y + hr * .5, mL = Math.max(fxo - hr * (.7 + .5 * wide), h.x - hw * .9), mR = Math.min(fxo + hr * (.7 + .5 * wide), h.x + hw * .9), mc = (mL + mR) / 2, mw = (mR - mL) / 2, open = hr * (.06 + roar * .55);
+    ctx.fillStyle = "#1a0e0c"; ctx.beginPath(); ctx.moveTo(mL, my - hr * .05); ctx.quadraticCurveTo(mc, my - open * .35, mR, my - hr * .05); ctx.quadraticCurveTo(mc, my + open, mL, my - hr * .05); ctx.closePath(); ctx.fill();
+    if (roar > .15) { ctx.fillStyle = "#e9e1cf"; for (let q = 0; q < 7; q++) { const tx = mc - mw * .8 + q * mw * .27, ty = my - open * .22; ctx.beginPath(); ctx.moveTo(tx - hr * .05, ty); ctx.lineTo(tx + hr * .05, ty); ctx.lineTo(tx, ty + hr * .12 * roar); ctx.closePath(); ctx.fill();
+      const by = my + open * .7; ctx.beginPath(); ctx.moveTo(tx - hr * .045, by); ctx.lineTo(tx + hr * .045, by); ctx.lineTo(tx, by - hr * .1 * roar); ctx.closePath(); ctx.fill(); } } }
+}
+// The blade's trail: its tip's arc over the last part of the turn or the swing (the same rig, re-posed a little back in time, its tip only).
+function trail(ctx, P, t, quiet) {
+  if (quiet) return; const turn = Number(P.turn), swing = Number(P.swing) || 0; if (!(turn >= 0 && turn < 1) && !(swing > .05)) return;
+  const k = turn >= 0 && turn < 1 ? Math.sin(Math.PI * turn) : swing; ctx.strokeStyle = SWORD_INK.trail + (.5 * k).toFixed(3) + ")"; ctx.lineWidth = Math.max(3, U * .2 * k); ctx.beginPath();
+  const t0 = P.turn, s0 = P.swing; // (restored below: the pose is the fight's)
+  for (let i = 0; i <= 6; i++) { if (turn >= 0 && turn < 1) P.turn = Math.max(0, turn - i * .045); else P.swing = Math.min(1, swing + i * .09); posed(P, t, quiet, false); skeleton(t, quiet); if (i) ctx.lineTo(J.tip.x, J.tip.y); else ctx.moveTo(J.tip.x, J.tip.y); }
+  P.turn = t0; P.swing = s0; ctx.stroke(); ctx.strokeStyle = SWORD_INK.trail + (.85 * k).toFixed(3) + ")"; ctx.lineWidth = Math.max(1, U * .04); ctx.stroke();
+}
+
+const REST_POSE = Object.freeze({ blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0, turn: -1, twist: 0, step: 0, roar: 0 });
 
 // Its marks in world space (s pixels a tile): every telegraph, then what it set loose. `e` the Watcher, `F` its fight.
 export function drawSwordMarks(ctx, e, F, s, now, quiet, page) {

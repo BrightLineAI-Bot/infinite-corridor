@@ -18,6 +18,7 @@ import { drawSwordsman, drawSwordMarks } from "./watcher-sword-render.ts";
 
 const TAU = Math.PI * 2;
 const INK = { lid: "#1c1530", lidEdge: "#8d7bd1", white: "#e9e2ff", iris: "#7a52c9", pupil: "#07040f", stroke: "#f3eaff", tool: "#b9a6e6", glow: "rgba(201,166,255,", ink: "#1b1530", reader: "#5e46a8", page: "rgba(255,250,236,", crack: "#5b3f9e" };
+const ease = (k) => k * k * (3 - 2 * k);
 function almond(ctx, x, y, rx, ry) { ctx.beginPath(); ctx.moveTo(x - rx, y); ctx.quadraticCurveTo(x, y - ry * 2, x + rx, y); ctx.quadraticCurveTo(x, y + ry * 2, x - rx, y); ctx.closePath(); }
 // Half an almond, cut along the stroke: `up` the upper half.
 function halfAlmond(ctx, x, y, rx, ry, up) { ctx.beginPath(); ctx.moveTo(x - rx, y); ctx.quadraticCurveTo(x, y + (up ? -ry * 2 : ry * 2), x + rx, y); ctx.closePath(); }
@@ -41,8 +42,8 @@ function lidRing(ctx, x, y, R, u, t, open, quiet) {
 }
 // The four tools of the sigil hung under the eye like a mobile (the Reader): a bar, four threads, on each a tool (the lid, an arc; the
 // eye, a ring with its pupil; the stroke, a rod; the tools, a hook), swaying out of step.
-function mobile(ctx, x, y, R, u, t, quiet) {
-  const top = y + R * 1.35, sway = quiet ? 0 : Math.sin(t * .9) * u * .04; ctx.strokeStyle = INK.reader; ctx.lineWidth = Math.max(1.2, u * .03);
+function mobile(ctx, x, y, R, u, t, quiet, drift = 0) {
+  const top = y + R * 1.35, sway = quiet ? 0 : (Math.sin(t * .9) * .04 - Math.cos(drift) * .1) * u; // the tools hang back against its drift, then swing through (a pendulum's lag) ctx.strokeStyle = INK.reader; ctx.lineWidth = Math.max(1.2, u * .03);
   ctx.beginPath(); ctx.moveTo(x - R * .9, top); ctx.quadraticCurveTo(x, top - u * .08, x + R * .9, top); ctx.stroke();
   for (let i = 0; i < 4; i++) { const tx = x + (i - 1.5) * R * .58, len = u * (.32 + (i % 2) * .12), sw = (i % 2 ? sway : -sway) * (1 + i * .2), bot = top + len;
     ctx.strokeStyle = INK.reader; ctx.lineWidth = Math.max(1, u * .018); ctx.beginPath(); ctx.moveTo(tx, top); ctx.lineTo(tx + sw, bot); ctx.stroke();
@@ -74,7 +75,11 @@ export function drawWatcherBody(ctx, q) {
   const F = e.watcherFight || null, life = F?.breath ? Number(F.life) || 1 : Number(F?.life) || 1, phase = F?.phase || "lid", quiet = !!e.reduceMotion, shift = F?.shift || null;
   // life III: the Swordsman (watcher-sword-render.ts); its last breath, on one knee; as it turns into it, the eye shut over a body forming
   if (life >= 3 && !(shift && shift.left > shift.total * .45)) { drawSwordsman(ctx, k, b, u, F, t, quiet, !!F?.breath); if (shift) { const a = Math.max(0, shift.left / (shift.total * .45)); ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = INK.page + ".9)"; ctx.beginPath(); ctx.ellipse(k, b - u, u * .6, u * 1.1, 0, 0, TAU); ctx.fill(); ctx.restore(); } return; }
-  const shut = !F?.breath && (!!shift || life === 1 && (phase === "lid" || F?.turn > 0)), reader = life === 2 || shift?.to === 2;
+  // how far open the eye is (Tim, 2026-12-31: every animation tight): shut while the lid is down and between lives; opening as the lid's
+  // turn runs out (not a pop); closing through the blink's telegraph (the warning in the eye itself); a slit of a pupil once a gaze locks
+  const reader = life === 2 || shift?.to === 2, turnK = F?.turn > 0 ? 1 - Math.max(0, Math.min(1, F.turn / WATCHER_FIGHT.turn)) : 1;
+  let open = F?.breath ? 1 : shift || life === 1 && phase === "lid" ? 0 : ease(turnK); if (F?.blink && F.blink.total > 0) open = Math.min(open, ease(Math.max(0, F.blink.left / F.blink.total)));
+  const shut = open < .06, locked = !!(F?.gaze && !(F.gaze.track > 0));
   const y = b - u * (1.05 + (reader ? .35 : 0) + (quiet ? 0 : Math.sin(t * 1.3) * .04)), R = u * (reader ? .6 : .55), rx = R, ry = R * .42; // (kept inside its Close View card: the fanned lids and the glow stay within it)
   ctx.save(); ctx.lineCap = "round";
   ctx.fillStyle = INK.glow + (shut ? ".12)" : ".24)"); ctx.beginPath(); ctx.ellipse(k, y, R * 1.6, R * 1.2, 0, 0, TAU); ctx.fill();
@@ -92,13 +97,15 @@ export function drawWatcherBody(ctx, q) {
     ctx.save(); almond(ctx, k, y, rx, ry); ctx.clip();
     ctx.fillStyle = INK.iris; ctx.beginPath(); ctx.arc(k + look, y + lookY, ry * (reader ? 1.05 : .95), 0, TAU); ctx.fill();
     ctx.strokeStyle = "#9e7be0"; ctx.lineWidth = Math.max(.8, u * .012); ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10; ctx.moveTo(k + look + Math.cos(a) * ry * .35, y + lookY + Math.sin(a) * ry * .35); ctx.lineTo(k + look + Math.cos(a) * ry * .9, y + lookY + Math.sin(a) * ry * .9); } ctx.stroke(); // the iris's grain
-    ctx.fillStyle = INK.pupil; ctx.beginPath(); ctx.ellipse(k + look, y + lookY, ry * .26, ry * .72, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = INK.pupil; ctx.beginPath(); ctx.ellipse(k + look, y + lookY, ry * (locked ? .12 : .26), ry * (locked ? .82 : .72), 0, 0, TAU); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.arc(k + look - ry * .3, y + lookY - ry * .35, ry * .12, 0, TAU); ctx.fill();
     ctx.restore();
     almond(ctx, k, y, rx, ry); ctx.strokeStyle = INK.lidEdge; ctx.lineWidth = Math.max(1.5, u * .05); ctx.stroke();
+    if (open < 1) { const c = y - ry * 2 + ry * 2.05 * (1 - open) * 1.05; ctx.save(); almond(ctx, k, y, rx, ry); ctx.clip(); ctx.fillStyle = INK.lid; ctx.beginPath(); ctx.moveTo(k - rx * 1.1, y - ry * 2.2); ctx.lineTo(k + rx * 1.1, y - ry * 2.2); ctx.lineTo(k + rx * 1.1, y - ry * .2 + (c - y) * .3); ctx.quadraticCurveTo(k, c + ry * .6, k - rx * 1.1, y - ry * .2 + (c - y) * .3); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = INK.lidEdge; ctx.lineWidth = Math.max(1.5, u * .045); ctx.beginPath(); ctx.moveTo(k - rx * 1.1, y - ry * .2 + (c - y) * .3); ctx.quadraticCurveTo(k, c + ry * .6, k + rx * 1.1, y - ry * .2 + (c - y) * .3); ctx.stroke(); ctx.restore(); } // the lid coming down (or lifting)
     if (!reader) { ctx.fillStyle = INK.lid; ctx.beginPath(); ctx.moveTo(k - rx, y); ctx.quadraticCurveTo(k, y - ry * 2.1, k + rx, y); ctx.quadraticCurveTo(k, y - ry * 1.55, k - rx, y); ctx.fill(); } // its heavy upper lid, half down
   }
-  if (reader) mobile(ctx, k, y, R, u, t, quiet);
+  if (reader) mobile(ctx, k, y, R, u, t, quiet, Number(F?.drift) || 0);
   ctx.restore();
 }
 
