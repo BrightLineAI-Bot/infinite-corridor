@@ -25,6 +25,8 @@ import { drawErrataGround } from '../src/errata-render.ts';
 import { drawStormwheelGround } from '../src/stormwheel-render.ts';
 import { drawSidelongGround } from '../src/sidelong-render.ts';
 import { drawKaijuGround } from '../src/kaiju-render.ts';
+import { REND, REND_MOVES, REND_KIND } from '../src/rendhorn.ts'; // the Rendhorn (2026-12-31)
+import { drawRendhornGround } from '../src/rendhorn-render.ts';
 
 const F = BEAST_TELLS.floor;
 // the eight: their kind, moves, run record, effects record, pool table row, caps and ground drawing
@@ -37,6 +39,7 @@ const BEASTS = [
   { id: 'stormwheel', kind: STORMWHEEL_KIND, moves: STORMWHEEL_MOVES, run: 'swRun', fx: 'swFx', caps: STORMWHEEL_CAPS, ground: drawStormwheelGround },
   { id: 'sidelong', kind: SIDELONG_KIND, moves: SIDELONG_MOVES, run: 'sdlRun', fx: 'sdlFx', caps: SIDELONG_CAPS, ground: drawSidelongGround },
   { id: 'kaiju', kind: KAIJU_KIND, moves: KAIJU_MOVES, run: 'kjRun', fx: 'kjFx', caps: KAIJU.caps, ground: drawKaijuGround },
+  { id: 'rendhorn', kind: REND_KIND, moves: REND_MOVES, run: 'rhRun', fx: 'rhFx', caps: REND.caps, ground: drawRendhornGround }, // the Rendhorn (2026-12-31)
 ];
 const noRandom = (fn) => { const r = Math.random; Math.random = () => { throw new Error('Math.random in a beast tell'); }; try { return fn(); } finally { Math.random = r; } };
 function world(player = { x: 16, y: 19 }) { const w: any = arena({ size: 32, player }); w.width = 32; w.height = 32; return w; }
@@ -57,7 +60,7 @@ test('the contract: one frozen table; the floor is the ordinary monsters\' (tune
   for (const B of BEASTS) { const row = BEAST_TELL_KINDS[B.id]; assert.ok(row, B.id); assert.ok(row.cap > 0 && row.cap <= 32 && row.life > 0 && row.life <= 12, `${B.id}: bounded`);
     assert.equal(B.caps.marks, row.cap, `${B.id}: its caps read the tell table`);
     for (const [k, K] of Object.entries(row.kinds) as any) { assert.ok(TELL_SHAPES.includes(K.shape), `${B.id} ${k} shape`); assert.ok(TELL_SEV.includes(K.sev), `${B.id} ${k} severity`); } }
-  assert.equal(Object.keys(BEAST_TELL_KINDS).length, 8, 'stage 1: the eight newest beasts');
+  assert.equal(Object.keys(BEAST_TELL_KINDS).length, 9, 'stage 1: the eight newest beasts, and the Rendhorn (2026-12-31)');
 });
 
 test('the pool: made once, a stale or resized pool made again empty; lay, age, clear (with kept kinds); a full pool drops a tell, or reuses its oldest for the Joka; an unknown kind throws', () => {
@@ -118,7 +121,7 @@ test('the floor: every move of the eight winds up at least the floor, and every 
 test('the floor in the data: every fixed lead the eight give a tell (a stone, a line, an hour, a seed, a shot, wet ink, a zap) is at least the floor', () => {
   const leads = { theorem: UNFOLDER.theorem.tell, umbra: UMBRA.tell, lightning: HOUR_STRIKES.lightning.warn, fire: HOUR_STRIKES.fire.warn, lava: HOUR_STRIKES.lava.warn, ice: HOUR_STRIKES.ice.warn, wind: HOUR_STRIKES.wind.warn,
     fuse: HOUR_STRIKES.grenades.flight + HOUR_STRIKES.grenades.fuse, cog: HOUR_STRIKES.clockwork.windup, guard: HOUR_STRIKES.guardian.windup, seed: KEEL.capsize.seedWarn, lance: KEEL.laser.between, flyLaser: KEEL.flyer.laserWarn, flyRocket: KEEL.flyer.rocketWarn,
-    hop: KEEL.hop.air, ink: ERRATA.marginalia.wet, strike: STORMWHEEL.strike.arm, cloud: STORMWHEEL.cloud.arm, zap: KAIJU.zap.warn, aim: KAIJU.conduit.aim };
+    hop: KEEL.hop.air, ink: ERRATA.marginalia.wet, strike: STORMWHEEL.strike.arm, cloud: STORMWHEEL.cloud.arm, zap: KAIJU.zap.warn, aim: KAIJU.conduit.aim, rendRush: REND.rend.charge, rendBackhand: REND.cleave.between };
   for (const [k, v] of Object.entries(leads)) assert.ok(v >= F - 1e-9, `${k}: ${v}`); // (a falling stone's or boulder's lead adds its wind-up: the fights above read those)
   // the raised ones (2026-12-31), and the Theorem's last line still fires inside its active phase
   assert.equal(UNFOLDER.theorem.tell, .62); assert.equal(HOUR_STRIKES.fire.warn, .62); assert.equal(HOUR_STRIKES.wind.warn, .62); assert.equal(HOUR_STRIKES.clockwork.windup, .62); assert.equal(KEEL.laser.between, .62); assert.equal(ERRATA.marginalia.wet, .62); assert.equal(KAIJU.conduit.aim, .62);
@@ -130,7 +133,7 @@ test('the floor in the data: every fixed lead the eight give a tell (a stone, a 
 // sample point and stands still. Just inside a damage tell the blow lands; outside every tell of the move by more than the hit's own
 // allowance for her body (its pad) nothing from it lands.
 const SKIP = new Set(['gnoStones' /* its hours lay their own tells */, 'gnoMidnight', 'gnoHand', 'gnoToll', 'keelDoors', 'keelTilt', 'keelSlash', 'keelThorn', 'keelHop' /* its tells are laid leap by leap */, 'keelShed' /* boulders roll on after */,
-  'keelPull' /* a pull drags her in */, 'keelClamp', 'errFace', 'errRewrite', 'errInk', 'errWall' /* a wall: tested below */, 'swShear', 'swCloud', 'swWhirl' /* it stalks her */, 'sdlDark', 'kjConduit', 'kjZap', 'belInhale', 'belToll' /* rings: jumped by height */, 'belChoir' /* bolts: stopped by its stones */, 'keelLaser' /* its second volley aims afresh */]);
+  'keelPull' /* a pull drags her in */, 'keelClamp', 'errFace', 'errRewrite', 'errInk', 'errWall' /* a wall: tested below */, 'swShear', 'swCloud', 'swWhirl' /* it stalks her */, 'sdlDark', 'kjConduit', 'kjZap', 'belInhale', 'belToll' /* rings: jumped by height */, 'belChoir' /* bolts: stopped by its stones */, 'keelLaser' /* its second volley aims afresh */, 'rhCleave' /* its backhand aims afresh, under its own tell (tests/rendhorn.test.ts) */]);
 const PAD = .5; // the largest allowance any of the eight's hit tests adds for her body (the Stormwheel's debris .6 behind its start aside)
 function insidePoint(q) { const c = Math.cos(q.a), s = Math.sin(q.a), at = (u, v) => [q.x + u * c - v * s, q.y + u * s + v * c];
   switch (q.shape) { case 'circle': return [q.x + q.r * .5, q.y]; case 'ring': return [q.x + (q.r + q.r0) / 2, q.y]; case 'band': return [q.x + q.r, q.y];

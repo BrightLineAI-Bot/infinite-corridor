@@ -156,7 +156,11 @@ test('the overworld spawner: version-pinned, any biome from ring 8, at its odds,
 // hunts at rows 1184 and 3188 are cycles earlier); every other row is as on main (diffed row by row). Was '1931ac45a114fcba'.
 // Release 1551 (deliberate, tests/sea-bosses.test.ts): sea bosses are tuned to the Wayfarer, so the four sea-boss rows here (two Tyrant
 // Mosasaurs, a Reef Kraken, a Stormkraken) change health and damage; every other row is as on main bc419893ea (diffed row by row). Was 'ab48f8556e29599f'.
-const MAIN_FIELD = '5926fdaaf710ba32';
+// Release 1565 (deliberate, tests/rendhorn.test.ts): the Rendhorn, a new world beast rolled after the pool on sections no pool beast
+// claimed, takes three of the 400 sections here (rows 155, 206, 382), and with its hunts holding the shared buffer, 17 later world-beast
+// picks shift (lodestarKeel, briarStag, machineQueen, kaiju, stormwheel, belfry, astralWorm, gnomon, psychicCrystal, voidWalker, mimicEye);
+// every changed row is a world beast's, every other creature as on main 88c45a92c2 (diffed row by row). Was '5926fdaaf710ba32'.
+const MAIN_FIELD = 'f6f7b933f093f2d2';
 test('in the game, new ground: every other creature as on main; the pair on about 1 in 70 fresh sections; seen-before ground never gains it', { timeout: 300000 }, () => {
   const s: any = freshSave(); s.seed = 'HF'; s.perception.aperture = 3255; s.level = 25; const g: any = new Game(s, 0); let pairs = 0, n = 0, seen: any = null; const list: any[] = [];
   for (let i = 0; i < 400; i++) { const a = i * 2.399, r = 9 + (i % 60) * 6, rx = Math.round(Math.cos(a) * r), ry = Math.round(Math.sin(a) * r); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); n++;

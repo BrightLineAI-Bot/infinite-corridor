@@ -16,7 +16,7 @@ import { opened, goldenSweep, GOLDEN, joinedSweep } from './world-bosses-helpers
 const BOSSES = ['gnomon', 'lodestarKeel', 'errata', 'stormwheel', 'sidelong'];
 
 test('the table: one POOL_JOIN, all five from version 4, each clearly heavier at home than elsewhere, its ground its own module\'s row; POOL version 4', () => {
-  assert.equal(POOL.version, 5 /* POOL version 5: the new kin (2026-12-29); the world bosses joined at 4 */); assert.deepEqual(POOL_JOIN_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin join from version 5 (2026-12-29) */), BOSSES); assert.deepEqual(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).slice(-5), BOSSES, 'listed last, in joining order');
+  assert.equal(POOL.version, 5 /* POOL version 5: the new kin (2026-12-29); the world bosses joined at 4 */); assert.deepEqual(POOL_JOIN_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin join from version 5 (2026-12-29) */), BOSSES); assert.deepEqual(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */ && id !== 'rendhorn' /* the Rendhorn (2026-12-31): never a pool member */).slice(-5), BOSSES, 'listed last, in joining order');
   assert.deepEqual(BOSSES.map((id) => POOL_JOIN[id].ground), [GNOMON_POOL, KEEL_POOL, ERRATA_POOL, STORMWHEEL_POOL, SIDELONG_POOL]);
   for (const id of BOSSES) { const J = POOL_JOIN[id]; assert.equal(J.from, 4, id); assert.ok(J.elsewhere > 0 && J.home >= 4 * J.elsewhere, id); assert.ok(Number.isInteger(J.reach) && J.reach >= 0 && J.reach <= 1, id);
     assert.equal(WORLD_BEASTS[id].chance, 0, `${id} adds nothing to a section's total`); assert.equal(beastClaimChance(id, 40, 5), 0);

@@ -30,7 +30,7 @@ const sectionMap = () => ({ tiles: Array.from({ length: 1024 }, (_, i) => ({ x: 
 
 // ------------------------------------------------------------------------------------------------ the row and the pool
 test('the row: a full world beast (Sun Titan class), chance 0, Aperture 6, home a canyon, never passing, no lair or rite; a POOL_JOIN member from version 5; NEW_BEAST_KIN', () => {
-  const B = WORLD_BEASTS.gnashmane; assert.equal(WORLD_BEAST_IDS.at(-NEW_BEAST_KIN.filter((id) => WORLD_BEASTS[id]).length), WORLD_BEAST_IDS.find((id) => NEW_BEAST_KIN.includes(id)), 'the new kin listed last');
+  const B = WORLD_BEASTS.gnashmane; assert.equal(WORLD_BEAST_IDS.filter((id) => id !== 'rendhorn' /* the Rendhorn (2026-12-31): listed after them, never a pool member */).at(-NEW_BEAST_KIN.filter((id) => WORLD_BEASTS[id]).length), WORLD_BEAST_IDS.find((id) => NEW_BEAST_KIN.includes(id)), 'the new kin listed last');
   assert.equal(B.kind, GNASH_KIND); assert.equal(B.name, 'Gnashmane'); assert.equal(B.chance, 0); assert.equal(B.home, 'canyon'); assert.equal(beastClaimChance('gnashmane', 40, 3), 0);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], GNASH_PROFILE[k], k);
   assert.ok(B.hitsToKill >= 60 && B.hitsToKill <= WORLD_BEASTS.mountainTurtle.hitsToKill && B.damageShare <= WORLD_BEASTS.mountainTurtle.damageShare, 'below the Mountain Turtle');

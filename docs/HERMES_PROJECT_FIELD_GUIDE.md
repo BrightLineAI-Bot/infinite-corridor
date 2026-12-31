@@ -22,6 +22,35 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 - No save change.
 - `SCENE_PACE` is unchanged.
 - Every scene stays within the build budget, held by the budget test.
+## Release 1565 — The Rendhorn, and the Questing Beast shift
+
+**CODE:**
+- **`rendhorn.ts`:** the world-beast row, with health and damage from the Questing Beast's tuning, read through getters from `questing-tables.ts` (which `questing-beast.ts` re-exports). Also `REND_SPAWN`, `REND`, `REND_ATTACKS`, `REND_LOOK`, `REND_INK`, the lore, and `BEAST_SHIFT`:
+  - at .5, chance .3, `perFight` 2;
+  - a 1.4 s rise, then a ring (3.4 tiles, .3 share, 2.6 knock), then .35 s before it acts.
+- **`rendhorn-moves.ts`:** its own frame with ten moves, bounded pools on `e.rhFx`, and every warning through `beast-tells.ts` (`BEAST_TELL_KINDS.rendhorn`, including `shift`).
+- **`rendhorn-hooks.ts`:**
+  - the Rend's mash;
+  - `beastShiftCheck` (in `tickWorldBeasts`): each form-instance asks once when it reaches half health (`shiftAsked`);
+  - `beginBeastShift`: ends the old hunt as beaten (cycle +1, slain cooldown, `shiftedAway`, nothing paid) and opens the other form's hunt with `shifts + 1` at full health;
+  - `beastShiftFrame`.
+  - The roll is `beastShiftRolls(seed, from, cycle, rx, ry, shifts)`.
+- **`rendhorn-render.ts`:** a posed rig drawn in two passes (ink, then fill), plus `drawBeastShift`.
+- **`capture-scene-rendhorn.ts`:** the felling scene.
+- **`world-beasts.ts` `rendhornClaim`:** rolled after the pool.
+
+**BOUNDARY:**
+- **Spawning:** the Rendhorn is never a pool member, never passing, pursuing, lair-called or rite-called. It never shares a section with the Questing Beast, and it is never caught.
+- **Tuning:** its vitals stay equal to `tuneQuestingBeast`'s. Keep it last in `WORLD_BEASTS`, because the golden sweeps index `WORLD_BEAST_IDS`.
+- **The shift** happens only for a hunt's own beast on its own open-world section, at most twice a fight. A killing blow never shifts. Each fight pays exactly one bounty and records one codex kill, both to the form felled.
+- **Saves and pools:** saves are additive (`worldBeasts.rendhorn`, plus fields on the hunt records). Pools are fixed. Reduced motion turns the shift into a cross-fade.
+## Release 1564 — Atlas layers
+
+Tim (2026-12-31), from his real journey: 15 × 15-section pages are too small; along long corridors the World overview is hundreds of specks and the mosaic can never be seen. Pages become 51 × 51 with the Ember Refuge at the exact centre, and there are three layers, each its own look: the first is the only one that corresponds to markers on the map; the second a star mural ("you're losing perspective on your world" from the god's-eye view); the third a Wolfram pattern that goes on forever, changing as it goes outward.
+
+**CODE:** `src/atlas-view.ts`: `ATLAS_PAGES.size` 51, `openView` 21 (a page view opens at no fewer than 21 sections across the map's smaller side); `ATLAS_TIERS` (factor 3, `max` 2, words Folio / Quire / Volume, `looks` `['tattoo','stars','wolfram']`, `minCell` 16 CSS px, `maxPages` 220, `buildMs` 4, `fadeMs`); a page index is `floor((s + (S−1)/2) / S)`, so page 0 spans −25…25 and every layer nests exactly 3 × 3 around the Refuge. Page helpers take an optional `tier`; `tierSize`, `tierSpan`, `tierPage`, `tierLook`, `atlasAutoTier(save, w, h)`; `atlasPageModel(save, { tier })` (landmarks at tier 0 only; region samples are the 24 lowest-hash sections a page; `PAGE_LANDMARKS.featureEvery` 4, `featureSpacing` 1). `src/atlas-mural.ts`: `MURAL_ORGANIC` with `stars` (`starsBuild`: a star per read page sized and lit by its read share, clusters on well-read pages, hue from the region tint, constellation lines along a breadth-first tree home, haze and fading dust, capped at 3000 stars and 6000 specks), `nebula` (unused variant) and `wolfram` (four light cones of elementary cellular automata from one lit cell at the Refuge, ring r = row r, mirrored rule on alternate sides, rule by zone in layer pages 90 → 30 → 110 → 150 → 45 → 73 → 105 → 54, seed carried across zones; built by `muralOrganicJob` in ≤ 4 ms slices with a wash shown meanwhile and a fade-in). `src/main.ts`: `atlasTier`, `atlasChooseTier`, `atlasStepTier`, `atlasOpenOrDescend` (a tap on layer 2 or 3 zooms in a layer), per-tier page caches, Ink on layer 1 only. Tests: `tests/atlas-scale.test.ts`, `tests/atlas-organic.test.ts`.
+
+**BOUNDARY:** No save fields: pages are computed from sections, and waypoints are stored as sections. Landmarks, the Wayglass pick and travel exist on layer 1 and in the page view only. The layer is chosen at runtime. Model cost is one pass over the explored sections per layer, cached per layer; star and automaton builds are cached per page set, bounded and never per frame. Not checked on a device.
 
 ## Release 1563 — Capture scenes batch 1 (Corridor hunters), pacing, build budget
 

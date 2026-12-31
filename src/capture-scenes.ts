@@ -88,6 +88,7 @@ export const CAPTURE_SCENES = f({
   sidelong: row2("The Sidelong", "fell", "sidelong", "Through her own eyes in a dusk marsh: a long grey arm at the edge of sight; she looks, nothing; she looks back, and it is standing there."),
   nanobotKnight: row2("The Nanobot Knight", "fell", "nanobotKnight", "On a ruined battlefield a silver-black swarm gathers into a knight, plate by plate, until its red eyes light."),
   psychicCrystal: row2("The Psychic Crystal", "fell", "psychicCrystal", "In a dark cave a pale crystal thrums; rings roll out and the world splits into ghost crystals that slide back into one."),
+  rendhorn: row2("The Rendhorn", "fell", "rendhorn", "A lava field under a forge-red sky: out of the smoke a horned brute on goat's legs walks toward you, a black blade taller than itself dragging behind it; it raises the blade and cuts the air, and a rent of red light opens beside it."),
   voidWalker: row2("The Void Walker", "fell", "voidWalker", "In a dim chamber a body lies in a glass-topped pod, its head shut in a metal cap that cables and vapour rise from; the console's lights blink softly."),
   // Pass 3 (Tim, 2026-12-31: "the lighthouse spider... like an angler"): the Kitefather, a mid-boss that is no mount (beast-mounts.ts
   // mountIdFor never names it), so on its fifth felling (the Bestiary's count, save.codex.kills.kitefather).

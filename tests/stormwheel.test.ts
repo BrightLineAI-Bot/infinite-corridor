@@ -40,7 +40,7 @@ const hold = (e, x, y) => { e.x = x; e.y = y; }; // pin the eye (its drift is it
 
 // ------------------------------------------------------------------------------------------------ the catalogue
 test('the catalogue: last world-beast row at chance 0, ring 8+, Aperture 7, home the high peaks, never passing or called by a lair; a unique pack entry; the hunt board can call it', () => {
-  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-2), STORMWHEEL_ID); /* the fourth of the five world bosses of POOL version 4 (2026-12-28) */ assert.equal(WORLD_BEASTS.stormwheel, STORMWHEEL_PROFILE); assert.equal(STORMWHEEL_PROFILE.chance, 0); assert.equal(STORMWHEEL_PROFILE.minDepth, 8);
+  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */ && id !== 'rendhorn' /* the Rendhorn (2026-12-31): listed after them, never a pool member */).at(-2), STORMWHEEL_ID); /* the fourth of the five world bosses of POOL version 4 (2026-12-28) */ assert.equal(WORLD_BEASTS.stormwheel, STORMWHEEL_PROFILE); assert.equal(STORMWHEEL_PROFILE.chance, 0); assert.equal(STORMWHEEL_PROFILE.minDepth, 8);
   assert.equal(BEAST_APERTURE.stormwheel, STORMWHEEL_APERTURE); assert.equal(STORMWHEEL_APERTURE, 7); assert.equal(STORMWHEEL_PROFILE.home, 'peaks'); assert.ok(BEAST_HOMES.peaks.section({ biome: 'mountains' }));
   assert.equal(STORMWHEEL_PROFILE.retreatMoves, 'through', 'it flies home over everything');
   assert.ok(PASSING.not.includes(STORMWHEEL_ID)); assert.ok(WAYMARK_GUIDES.lairSkip.includes(STORMWHEEL_ID)); assert.ok(PLACEMENT.bigBeasts.includes(STORMWHEEL_ID)); assert.ok(HUNTS.major.includes(STORMWHEEL_ID));
