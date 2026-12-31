@@ -361,8 +361,7 @@ test('the froth is sparse and diffuse, with a few plumes reaching farther out wh
   const counts = [1, 2, 4, 6, 9].map((R) => muralMoldGrowth(disc(R)).peakCount);
   for (const c of counts) assert.ok(c >= 1 && c <= Math.min(6, H.maxPeaks), `peaks ${counts.join(',')}`);
   assert.ok(counts[4] > counts[1], `peaks grow with area: ${counts.join(',')}`);
-  const ang = []; for (let i = 0; i < G.peakCount; i++) ang.push(Math.atan2(G.peaks[i * 4 + 1], G.peaks[i * 4]));
-  for (let i = 0; i < ang.length; i++) for (let j = i + 1; j < ang.length; j++) assert.ok(Math.abs(Math.atan2(Math.sin(ang[i] - ang[j]), Math.cos(ang[i] - ang[j]))) >= H.peakSpread * 2 * Math.PI - 1e-6, 'peaks too close');
+  for (let i = 0; i < G.peakCount; i++) for (let j = i + 1; j < G.peakCount; j++) assert.ok(Math.hypot(G.peaks[i * 4] - G.peaks[j * 4], G.peaks[i * 4 + 1] - G.peaks[j * 4 + 1]) >= H.peakGap - 1e-6, 'peaks too close');   // kept apart along the coast
   // a plume reaches farther than the base band, and its density decays outward along it
   const near = (X, Y, px, py) => Math.hypot(X - px, Y - py) < H.peakW * .8 + dist(X, Y);
   let plumeReach = 0, baseReach = 0;
@@ -426,4 +425,22 @@ test('plumes are spread along the coast, not crowded by angle: a long strip gets
   xs.sort((a, b) => a - b);
   assert.ok(xs[xs.length - 1] - xs[0] >= 30 * .75, `peaks span ${xs.map((v) => v.toFixed(1)).join(', ')}`);
   for (let k = 1; k < xs.length; k++) assert.ok(xs[k] - xs[k - 1] < 30 * .5, `no long bare coast: ${xs.map((v) => v.toFixed(1)).join(', ')}`);   // evenly spread, not all at the ends
+});
+
+test('final polish: the presence shows only through the pages\' windows, and no two froth bubbles nearly touch', () => {
+  const H = MURAL.mold.mesh;
+  // colour: the great circles are clipped to the pages' own windows alone (no connecting strips), so every piece of band ends
+  // cleanly on a page's edge; the only rectangle drawn is the frame's own clip
+  const disc = (R) => { const o = []; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (Math.hypot(x, y) <= R + .3) o.push({ px: x, py: y, explored: 1 }); return o; };
+  const c = draw(disc(5), { cell: 40 });
+  assert.equal(c.log.filter((l) => l.startsWith('rect(')).length, 1, 'only the frame clip is a rectangle');
+  // the tattoo's froth: every pair at least the size-scaled gap apart, and that gap never under gapMin (clear at a glance,
+  // never a near tangent)
+  assert.ok(H.gapMin >= .012, `gapMin ${H.gapMin}`);
+  const G = muralMoldGrowth(disc(6));
+  for (let i = 0; i < G.cellCount; i++) for (let j = i + 1; j < G.cellCount; j++) {
+    const dx = G.cells[i * 3] - G.cells[j * 3], dy = G.cells[i * 3 + 1] - G.cells[j * 3 + 1]; if (Math.abs(dx) > .3 || Math.abs(dy) > .3) continue;
+    const gap = Math.hypot(dx, dy) - G.cells[i * 3 + 2] - G.cells[j * 3 + 2]; assert.ok(gap >= H.gapMin * .5 - 1e-6, `bubbles ${i} and ${j} ${gap.toFixed(4)} apart`); }
+  // the table carries no dead settings
+  for (const k of ['peakSpread', 'raftLink', 'peakLog', 'elongated', 'raftAt']) assert.equal(H[k], undefined, `stale setting ${k}`);
 });
