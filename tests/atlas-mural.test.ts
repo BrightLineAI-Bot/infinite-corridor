@@ -3,7 +3,7 @@
 // negative and absurd coordinates, and static under reduced motion.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawAtlasMural, muralMotifAt, muralLandmark, MURAL, MURAL_MOTIFS } from '../src/atlas-mural.ts';
+import { drawAtlasMural, muralMotifAt, muralLandmark, muralEmblemAngle, muralBearing, MURAL, MURAL_MOTIFS } from '../src/atlas-mural.ts';
 
 const DRAW = new Set(['stroke', 'fill', 'fillRect', 'strokeRect']);
 const PATH = new Set(['moveTo', 'lineTo', 'arc', 'ellipse', 'quadraticCurveTo', 'bezierCurveTo', 'rect', 'closePath']);
@@ -155,4 +155,32 @@ test('a sling hop is a lit node with an unwalked dotted way home, gone once walk
   assert.ok(goldDots(joined) < goldDots(lone), `${goldDots(joined)} < ${goldDots(lone)}`);
   // and it holds in the tattoo
   const t1 = draw([...home, hop], { cx: 4, cy: -2, tattoo: true }); assert.ok(t1.n > 0);
+});
+
+test('every emblem points along its page\'s exact bearing from the Refuge, with its tip (or a beast home\'s triangle) outward', () => {
+  // the angle: local up points straight away from the Refuge (north is up, y down on screen)
+  const close = (a, b, tol = 1e-9) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < tol;
+  assert.ok(close(muralEmblemAngle(0, -5), 0)); assert.ok(close(muralEmblemAngle(4, 0), Math.PI / 2)); assert.ok(close(muralEmblemAngle(0, 3), Math.PI)); assert.ok(close(muralEmblemAngle(-2, 0), -Math.PI / 2));
+  assert.ok(close(muralEmblemAngle(3, -3), Math.PI / 4)); assert.ok(close(muralEmblemAngle(7, -2), Math.atan2(-2, 7) + Math.PI / 2));   // not quantised
+  assert.equal(muralBearing(0, -1), 0); assert.equal(muralBearing(1, 0), 90); assert.equal(muralBearing(0, 1), 180); assert.equal(muralBearing(-1, 0), 270); assert.equal(Math.round(muralBearing(1, -1)), 45);
+  // drawn: the chevron's point lies exactly outward along the bearing, at the pointer's distance, in colour, ink and tattoo
+  const cell = 120, apo = cell * (.5 - MURAL.gap), T = MURAL.pointer;
+  for (const [px, py] of [[3, -1], [-2, 5], [6, 6], [0, -4], [-7, 2]]) for (const mode of [{}, { ink: true }, { tattoo: true }]) {
+    const mk = apo * (mode.tattoo ? MURAL.tattooMotif : MURAL.motif), d = Math.hypot(px, py);
+    const r = draw([{ px: 0, py: 0, explored: 1 }, { px, py, explored: 1, landmark: 'watcher' }], { cell, cx: px, cy: py, ...mode }, 400, 400);
+    const tx = 200 + px / d * mk * (T.at + T.len), ty = 200 + py / d * mk * (T.at + T.len);
+    const hit = r.log.some((l) => { const m = /^lineTo\(([-\d.e]+),([-\d.e]+)\)$/.exec(l); return m && Math.abs(+m[1] - tx) < .01 && Math.abs(+m[2] - ty) < .01; });
+    assert.ok(hit, `tip of (${px},${py}) ${JSON.stringify(mode)} at ${tx.toFixed(2)},${ty.toFixed(2)}`);
+  }
+  // a beast home: its hollow triangle is the pointer, apex outward on the bearing, the same placement on every cell
+  for (const [px, py] of [[4, -3], [-5, -1], [2, 6]]) {
+    const mk = apo * MURAL.motif, d = Math.hypot(px, py), r = draw([{ px, py, explored: 1, landmark: 'beast:ink' }], { cell, cx: px, cy: py }, 400, 400);
+    const ax = 200 + px / d * mk * (T.beastAt + T.beastLen), ay = 200 + py / d * mk * (T.beastAt + T.beastLen);
+    assert.ok(r.log.some((l) => { const m = /^moveTo\(([-\d.e]+),([-\d.e]+)\)$/.exec(l); return m && Math.abs(+m[1] - ax) < .01 && Math.abs(+m[2] - ay) < .01; }), `beast triangle apex of (${px},${py})`);
+    // no chevron as well: the triangle stands in for it
+    const tx = 200 + px / d * mk * (T.at + T.len), ty = 200 + py / d * mk * (T.at + T.len);
+    assert.ok(!r.log.some((l) => { const m = /^lineTo\(([-\d.e]+),([-\d.e]+)\)$/.exec(l); return m && Math.abs(+m[1] - tx) < .01 && Math.abs(+m[2] - ty) < .01; }));
+    const again = draw([{ px, py, explored: 1, landmark: 'beast:ink' }], { cell, cx: px, cy: py }, 400, 400);
+    assert.equal(again.log.join('\n'), r.log.join('\n'));
+  }
 });
