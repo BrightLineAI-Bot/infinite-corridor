@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: Imbue Weapon now works on every melee weapon's own attacks: arts, charge releases, awakened moves and the shots they make (the Moon Phase's thrusts and moonbeams, the Trephining crescents, the Compass, the Quandrix Staff, the whip's crack, the Sky Hammer's spears). A full hit carries one whole Imbue, and a lesser hit or an Echo carries its share. The Greatbow, spells, Pact strikes and tool shots are still left out.
 - Release 1541: every creature in the Ink Wastes now fights with the Astral Worm's moves, each in its own way.
   - **The roles:** ring-casters, a pouncer, beam-sweeping fliers, chargers, and clone-makers that conjure harmless ink copies.
   - **Harder:** they attack faster, hit 1.5× harder and press you constantly.
