@@ -384,11 +384,11 @@ const KC_MATS = f({
   crown: { ramp: ["ink", "cb0", "cb1", "cb2", "cb3"], tex: "scales", texK: .8, rim: "sk4" },
   eye: { ramp: ["sp", "sp", "eg"], spec: .08 },
   eyeHi: { ramp: ["cb5", "cb5"], emit: 1 },
-  maw: { ramp: ["ink", "ink", "mw", "mw"], tex: "soft", texK: .2 },
-  lining: { ramp: ["mp0", "mp1", "mp1", "mp2"], tex: "soft", texK: .3 },
+  maw: { ramp: ["ink", "ink", "sp", "sp"] },
+  tongue: { ramp: ["ink", "ink", "sp", "mw"], spec: .3, glint: "sk3" },
   fang: { ramp: ["cb3", "cb4", "cb5"], spec: .2, glint: "cb5" },
 });
-function cobra4Parts(sway = 0, gape = 0) {
+function cobra4Parts(sway = 0, gape = 0, tongue = 0, flick = 0) {
   // pass 5 (Tim: "needs lots of help", "made of jointed segments"): a real king cobra. Heavy coils on the ground and out of
   // them ONE body, swept along a dense smooth spline in one sculpt group (sweptTail): no joints or kinks, thick at the base
   // and tapering up the S to the neck, pale scutes up its front; the hood a ribbed membrane stretched from the neck, widest
@@ -420,11 +420,18 @@ function cobra4Parts(sway = 0, gape = 0) {
   // crown scales in the head's own dark grey (no pale specks on the head that read as teeth); heavy brows over the eyes
   for (const d of [-1, 1]) { e([hx + d * 1.8, hy - 2.6, hz + 2], [2, 2.6, .8], "crown", d * .1); e([hx + d * 4, hy - .9, hz + 2.6], [2.4, 1.1, 1], "head", d * -.4); e([hx + d * 1.2, hy + 10, hz + 3.2], [.45, .4, .4], "spot"); }
   e([hx, hy + 2.4, hz + 2.4], [1.8, 2.4, .7], "crown");
-  if (gape > 0) { // the strike: the lower jaw drops on its hinge; the open mouth a dark throat inside a thin pale pink lining (no
-    // tongue: a snake's is thin and stays sheathed), and two long fangs fold forward from the upper jaw
-    e([hx, hy + 9.5 + gape * 3, hz + 3], [3.8, 2.6 + gape * 2.4, 1.4], "lining"); e([hx, hy + 9.7 + gape * 3, hz + 4.2], [2.9, 1.9 + gape * 2, .3], "maw"); for (const d of [-1, 1]) c([hx + d * 2.2, hy + 7.2, hz + 7], [hx + d * 1.9, hy + 13 + gape * 1.8, hz + 8], [.85, .2], "fang");
-    c([hx - 3.6, hy + 4, hz], [hx, hy + 14 + gape * 5, hz + 3], [2, 1.6], "head"); c([hx + 3.6, hy + 4, hz], [hx, hy + 14 + gape * 5, hz + 3], [2, 1.6], "head"); }
-  else c([hx - 3.4, hy + 7.4, hz + 2.4], [hx + 3.4, hy + 7.4, hz + 2.4], [.35, .35], "spot");
+  // the forked tongue (Tim): thin, dark, two tines, slithering out between the jaws toward us; `tongue` 0..1 how far, `flick`
+  // which way the tines whip
+  const tongueOut = (y0, z0) => { if (!(tongue > 0)) return; const L = 5 + tongue * 5, fx = flick * 1.2, mid = [hx + fx * .5, y0 + L, z0 + 2 + L * .4];
+    c([hx, y0, z0], mid, [.75, .6], "tongue"); for (const d of [-1, 1]) c(mid, [mid[0] + d * (1.8 + tongue * .7) + fx, mid[1] + 3.4 + d * flick * .8, mid[2] + 1], [.6, .3], "tongue"); };
+  if (gape > 0) { // the strike (Tim): the head lunges at us, the jaws only slightly parted - no gaping cavity - the two long fangs and a
+    // row of small teeth bared and pointed at the viewer, the forked tongue slithering out between them
+    c([hx - 3.6, hy + 4, hz], [hx, hy + 12.4 + gape * 1.2, hz + 2.4], [2, 1.5], "head"); c([hx + 3.6, hy + 4, hz], [hx, hy + 12.4 + gape * 1.2, hz + 2.4], [2, 1.5], "head");
+    e([hx, hy + 10.8 + gape * .6, hz + 5.2], [3.6, .7 + gape * .4, .3], "maw");
+    for (let i = 0; i < 4; i++) { const tx = hx + (i < 2 ? -1 : 1) * (1.2 + (i % 2) * .9); c([tx, hy + 10, hz + 5.6], [tx, hy + 11.6, hz + 6.2], [.45, .15], "fang"); }
+    for (const d of [-1, 1]) c([hx + d * 2.3, hy + 8.4, hz + 5], [hx + d * 1.7, hy + 13.4 + gape * .8, hz + 9.5], [.8, .15], "fang");
+    tongueOut(hy + 11.2, hz + 6); }
+  else { c([hx - 3.4, hy + 7.4, hz + 2.4], [hx + 3.4, hy + 7.4, hz + 2.4], [.35, .35], "spot"); tongueOut(hy + 9.6, hz + 3.6); }
   // the eyes: small, dark and glossy, set under the brows on the sides of the head, each with one sharp highlight
   for (const d of [-1, 1]) { e([hx + d * 4.3, hy + .8, hz + 2.4], [1.2, 1, .8], "eye", d * -.3); e([hx + d * 4.0, hy + .4, hz + 3.4], [.4, .4, .2], "eyeHi", 0); }
   return [...S.P, ...B.P];
@@ -450,12 +457,12 @@ function* cobraStory(seq, calm) {
   paintRock(n, W, H, [[132, H + 4], [136, 296], [160, 288], [184, 294], [184, H + 4]], { ...st, seed: 4514 });
   yield;
   const light = backlight([0, -1], [.2, -.4, .7], { keyK: .5, rimK: 2.6, rough: .2, line: 4 });
-  const poses = calm ? { strike: [[0, 1]] } : { sway: [[-1, 0], [1, 0]], strike: [[0, 1]] }, fr = {};
-  for (const [nm, list] of Object.entries(poses)) { fr[nm] = []; for (const [sw, ga] of list) { fr[nm].push(paintBody(cobra4Parts(sw, ga), { w: 150, h: 290, mats: KC_MATS, light, seed: 4520 })); yield; } }
+  const poses = calm ? { strike: [[0, 1, .8, 0]] } : { sway: [[-1, 0], [1, 0]], flick: [[0, 0, .7, -1], [0, 0, .9, 1]], strike: [[0, 1, .8, -1], [0, 1, 1, 1]] }, fr = {};
+  for (const [nm, list] of Object.entries(poses)) { fr[nm] = []; for (const [sw, ga, tg = 0, fl = 0] of list) { fr[nm].push(paintBody(cobra4Parts(sw, ga, tg, fl), { w: 150, h: 290, mats: KC_MATS, light, seed: 4520 })); yield; } }
   const spr = bodyActor((b) => b, fr, [75, 286]);
   const gl = { glide: [] }; for (let k = 0; k < (calm ? 1 : 3); k++) { gl.glide.push(paintBody(cobraGlideParts(k / 3), { w: 210, h: 44, mats: KC_MATS, light, seed: 4521 })); yield; }
   const glide = bodyActor((b) => b, gl, [100, 30]), T1 = 3.6;
-  const cobraKeys = calm ? [{ t: 0, x: 92, y: gy + 40, pose: "strike" }] : [{ t: 0, x: 92, y: gy + 230, pose: "sway" }, { t: T1 + .2, y: gy + 230 }, { t: T1 + 1.5, y: gy + 42 }, { t: T1 + 3.6, y: gy + 40 }, { t: T1 + 3.7, pose: "strike", y: gy + 52 }, { t: T1 + 3.85, y: gy + 46 }];
+  const cobraKeys = calm ? [{ t: 0, x: 92, y: gy + 40, pose: "strike" }] : [{ t: 0, x: 92, y: gy + 230, pose: "sway" }, { t: T1 + .2, y: gy + 230 }, { t: T1 + 1.5, y: gy + 42 }, { t: T1 + 2.3, pose: "flick" }, { t: T1 + 2.8, pose: "sway" }, { t: T1 + 3.0, pose: "flick" }, { t: T1 + 3.4, pose: "sway" }, { t: T1 + 3.6, y: gy + 40 }, { t: T1 + 3.7, pose: "strike", y: gy + 52 }, { t: T1 + 3.85, y: gy + 46 }];
   const sc = { id: "kcGrass", w: 188, h: 328, period: 8, still: .3, seed: 4530, palette: KC_PAL, layers: [
     { id: "sky", kind: "sky", stops: [[0, "sk0"], [70, "sk1"], [130, "sk2"], [180, "sk3"], [210, "sk4"], [230, "sk5"]] },
     { id: "sun", kind: "disc", x: 96, y: 196, r: 46, ramp: ["sk4", "sn0", "sn1", "sn2"], light: [0, -1], texture: .05 },
