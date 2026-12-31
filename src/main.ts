@@ -651,7 +651,7 @@ function updateWorldNotices() {
     announcedThreats.add(e.id);
     // Release 527 (Tim: "when you're in a dungeon, [it] should only say major threat when there's a world boss... there
     // shouldn't be any announcement when you get into the dungeon"): in a crossing only a world beast is announced.
-    if (game.area !== "dungeon" || e.worldBeast || e.worldBoss) showEventBanner(e.boss ? "MAJOR THREAT" : "CORRIDOR BREACH", ((n) => n && n !== e.kind ? n : e.kind.replace(/([A-Z])/g," $1").trim())(researchName(e.kind)) + " has entered this section", "danger"); // its display name (bestiary-lore.ts researchName), else the kind spaced
+    if ((game.area !== "dungeon" || e.worldBeast || e.worldBoss) && !e.shifted /* a beast the shift raised (rendhorn-hooks.ts): its own banner said so */) showEventBanner(e.boss ? "MAJOR THREAT" : "CORRIDOR BREACH", ((n) => n && n !== e.kind ? n : e.kind.replace(/([A-Z])/g," $1").trim())(researchName(e.kind)) + " has entered this section", "danger"); // its display name (bestiary-lore.ts researchName), else the kind spaced
     if(e.boss&&(e.eliteId||e.worldBoss||e.kind==="riftColossus"))queueScene(save,"rift-arrival",e.id);
   }
   const activatedHere=!!save.checkpoints?.[`${game.rx},${game.ry}`];let o=null,nearest=Infinity;for(const q of game.map.objects||[]){if(!["checkpoint","dungeon","shrine","ruinMarker","bossCue"].includes(q.kind)||(q.kind==="checkpoint"&&activatedHere))continue;const distance=Math.hypot(q.x-game.player.x,q.y-game.player.y);if(distance<nearest){nearest=distance;o=q}}const key=o&&nearest<2.4?game.areaId()+":"+o.id:"";

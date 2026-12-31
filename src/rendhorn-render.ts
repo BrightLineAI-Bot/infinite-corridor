@@ -530,48 +530,61 @@ export function drawRendhornGround(ctx, e, s, now, opts = null) {
 // mode: no shudder, flash or flying shards; the old form fades as the new one fades in, the cracks held still. Nothing allocated a frame:
 // the cracks and shards are fixed angles hashed from their index, drawn from the clock.
 export const SHIFT_LOOK = f_({
-  cracks: 9, shards: 12, height: 1.55 /* tiles: the body's drawn height its cracks span */, crackW: .05, shardR: .085, flash: .55, quake: .05, rise0: .58, ground: 6,
+  cracks: 11, shards: 16, height: 1.55 /* tiles: the body's drawn height its cracks span */, crackW: .035, shardR: .1, flash: .55, quake: .05, rise0: .58, ground: 6, under: .55,
+  box: f_([3.6, 2.2]) /* the scratch's box round a form (of `height`: its wings, horns and blade) */, scratch: 1024 /* px a side at most */,
   // the fire that splits it: the colours of the form it is becoming (to the Rendhorn: lava and blood-flame; to the Questing Beast: its
   // furnace red and pale bone)
   fire: f_({ rendhorn: f_({ glow: "rgba(255,106,30,.42)", core: "#ffd27a", hot: "#ff6a1e", shard: "#2a1b1b" }), questingBeast: f_({ glow: "rgba(255,74,58,.4)", core: "#f2ece0", hot: "#ff4a3a", shard: "#4a4650" }) }),
 });
-const SL = SHIFT_LOOK, crackA = (i) => i * 2.39996 + .4 * Math.sin(i * 7.31), crackL = (i) => .55 + .4 * ((i * 0.618034) % 1);
-function cracks(ctx, gx, gy, H, k, F, quiet, t, w) { // seams from the body's core outward, each with two kinks, grown to `k` of their length
-  if (!(k > .01)) return; const cx = gx, cy = gy - H * .52, ga = ctx.globalAlpha, fl = quiet ? .9 : .78 + .22 * Math.sin(t * 17);
-  for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? F.core : F.hot; ctx.globalAlpha = ga * (pass ? .95 : .75) * fl; ctx.lineWidth = Math.max(1, H * SL.crackW * (pass ? .35 : 1) * w); ctx.beginPath();
-    for (let i = 0; i < SL.cracks; i++) { const a = crackA(i), L = crackL(i) * k, ex = Math.cos(a) * H * .3, ey = Math.sin(a) * H * .46, j = ((i * 0.381966) % 1) - .5;
-      ctx.moveTo(cx + ex * .08, cy + ey * .08); const m = Math.min(1, k * 2.2); ctx.lineTo(cx + ex * .4 * m + j * H * .06, cy + ey * .4 * m); if (k > .45) ctx.lineTo(cx + ex * L - j * H * .05, cy + ey * L); }
+const SL = SHIFT_LOOK, crackA = (i) => i * 2.39996 + .4 * Math.sin(i * 7.31), fr = (v) => v - Math.floor(v);
+// Seams across the body (not out of one point): each starts at its own place in the body's ellipse and runs three jagged steps its own way,
+// grown to `k` of its length; drawn source-atop on the form's own scratch, so they lie on the body only (their glow the colour of the new form).
+function cracks(ctx, gx, gy, H, k, F, quiet, t, w, long) {
+  if (!(k > .01)) return; const cx = gx, cy = gy - H * .5, ga = ctx.globalAlpha, fl = quiet ? .9 : .8 + .2 * Math.sin(t * 17), RX = H * (long ? .62 : .36), RY = H * .38;
+  for (let pass = 0; pass < 3; pass++) { ctx.strokeStyle = pass === 2 ? F.core : pass ? F.hot : F.glow; ctx.globalAlpha = ga * (pass === 2 ? .95 : pass ? .9 : .8) * fl; ctx.lineWidth = Math.max(1, H * SL.crackW * (pass === 2 ? .3 : pass ? .75 : 2.4) * w); ctx.beginPath();
+    for (let i = 0; i < SL.cracks; i++) { const u = fr(i * .618034 + .13) * 2 - 1, v = fr(i * .381966 + .41) * 2 - 1, sx = cx + u * RX * .8, sy = cy + v * RY * .8, a = crackA(i), L = H * (.16 + .14 * fr(i * .7548)) * Math.min(1, k * (1 + fr(i * .5698)));
+      let x = sx, y = sy; ctx.moveTo(x, y); for (let q = 0; q < 3; q++) { const aq = a + (q % 2 ? .7 : -.55) * (fr(i * 1.3 + q * .77) + .3); x += Math.cos(aq) * L / 3; y += Math.sin(aq) * L / 3 * .8; ctx.lineTo(x, y); if (q === 1 && k > .5) { ctx.lineTo(x + Math.cos(aq + 1.4) * L * .22 * k, y + Math.sin(aq + 1.4) * L * .18 * k); ctx.moveTo(x, y); } } }
     ctx.stroke(); }
   ctx.globalAlpha = ga; }
+// One reused scratch canvas (made on first use, grown only to need and never past SHIFT_LOOK.scratch px a side): a form is drawn whole into
+// it, its seams laid over it source-atop, then it is put down at its alpha and scale, so a fading form never shows its own parts through
+// each other. Without a canvas to make (a test's stand-in), the form and its seams are drawn straight.
+let SC = null, SCX = null;
+function scratch(w, h) { if (SC === false) return null; if (!SC) { try { SC = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(8, 8) : typeof document !== "undefined" ? document.createElement("canvas") : false; SCX = SC ? SC.getContext("2d") : null; if (!SCX) SC = false; } catch { SC = false; } if (!SC) return null; }
+  const W_ = Math.min(SL.scratch, Math.ceil(w)), H_ = Math.min(SL.scratch, Math.ceil(h)); if (SC.width < W_) SC.width = W_; if (SC.height < H_) SC.height = H_; return SCX; }
+function formLayer(ctx, q, s, now, ox, oy, pres, facing, gx, gy, H, alpha, sx_, sy_, crack, F, quiet, t, w) {
+  const bw = H * SL.box[0], bh = H * SL.box[1], x0 = gx - bw / 2, y0 = gy - bh * .88, X = scratch(bw, bh), long = q.kind === "questingBeast";
+  if (!X) { ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(gx, gy); ctx.scale(sx_, sy_); ctx.translate(-gx, -gy); drawForm(ctx, q, s, now, ox, oy, pres, facing); cracks(ctx, gx, gy, H, crack, F, quiet, t, w, long); ctx.restore(); return; }
+  const cw = Math.min(SC.width, Math.ceil(bw)), ch = Math.min(SC.height, Math.ceil(bh)); X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.globalCompositeOperation = "source-over"; X.clearRect(0, 0, cw, ch);
+  X.save(); X.translate(-x0, -y0); drawForm(X, q, s, now, ox, oy, pres, facing); X.globalCompositeOperation = "source-atop"; cracks(X, gx, gy, H, crack, F, quiet, t, w, long); X.restore(); X.globalCompositeOperation = "source-over";
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(gx, gy); ctx.scale(sx_, sy_); ctx.translate(-gx, -gy); ctx.drawImage(SC, 0, 0, cw, ch, x0, y0, cw, ch); ctx.restore(); }
 export function drawBeastShift(ctx, e, s, now, ox = 0, oy = 0, pres = null, facing = "down") {
   const S = e?.beastShift; if (!S || e.dead) return false;
   const B_ = BEAST_SHIFT, quiet = !!(pres?.reduceMotion || pres?.safeMode), t = quiet ? 0 : now / 1000, k = Math.min(1, (Number(S.t) || 0) / B_.time);
   const F = SL.fire[e.kind === "questingBeast" ? "questingBeast" : "rendhorn"], H = SL.height * s, gx = (e.x + .5) * s + ox, gy = (e.y + .6) * s + oy, old = e.shiftGhost, ga = ctx.globalAlpha;
   const kc = Math.min(1, k / B_.crack), kb = k < B_.crack ? 0 : Math.min(1, (k - B_.crack) / (B_.burst - B_.crack)), kr = k < B_.burst ? 0 : (k - B_.burst) / (1 - B_.burst);
   ctx.save();
-  // the glow welling up under it
-  ctx.fillStyle = F.glow; ctx.globalAlpha = ga * Math.min(1, kc * 1.4) * (1 - kr * .6); ctx.beginPath(); ctx.ellipse(gx, gy - H * .3, H * (.45 + .25 * kb), H * (.6 + .2 * kb), 0, 0, TAU); ctx.fill(); ctx.globalAlpha = ga;
-  // the old form: shuddering as it splits, then gone in the burst (quiet: it fades)
-  if (old && kb < 1) { const q = quiet ? 0 : Math.sin(t * 61) * SL.quake * s * kc, fade = quiet ? 1 - Math.max(kb, kr) : 1 - kb, grow = quiet ? 1 : 1 + kb * .12;
-    ctx.save(); ctx.globalAlpha = ga * fade; ctx.translate(gx, gy); ctx.scale(grow, grow); ctx.translate(-gx, -gy);
-    drawForm(ctx, old, s, now, ox + q, oy, pres, facing); ctx.restore();
-    cracks(ctx, gx + q, gy, H, kc, F, quiet, t, 1 + kb); }
-  // the burst: one short flash and the shards of its hide flying out (never under reduced motion)
-  if (!quiet && kb > 0 && kb < 1) { const fl = SL.flash * Math.sin(kb * Math.PI), cy = gy - H * .5; const g = ctx.createRadialGradient(gx, cy, 0, gx, cy, H * .9); g.addColorStop(0, F.core); g.addColorStop(.35, F.hot); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.globalAlpha = ga * fl; ctx.fillStyle = g; ctx.fillRect(gx - H, cy - H, H * 2, H * 2); ctx.globalAlpha = ga; }
+  // (the glow welling up under it is the ground's (drawBeastShiftGround): Close View draws a creature on a card of its own size, and a glow
+  // past the card's edge would show the card's square)
+  // the old form: shuddering as the seams split it, then breaking up in the burst (quiet: it fades)
+  if (old && kb < 1) { const q = quiet ? 0 : Math.sin(t * 61) * SL.quake * s * kc, fade = quiet ? 1 - Math.max(kb, kr) : 1 - kb * kb, grow = quiet ? 1 : 1 + kb * .1;
+    formLayer(ctx, old, s, now, ox + q, oy, pres, facing, gx + q, gy, H, fade, grow, grow, kc, F, quiet, t, 1 + kb * 1.5); }
+  // the burst: one short flash and the shards of its hide flying out over the body (never under reduced motion)
+  if (!quiet && kb > 0 && kb < 1) { const fl = SL.flash * Math.sin(kb * Math.PI), cy = gy - H * .5; const g = ctx.createRadialGradient(gx, cy, 0, gx, cy, H * .6); g.addColorStop(0, F.core); g.addColorStop(.3, F.hot); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.globalAlpha = ga * fl; ctx.fillStyle = g; ctx.fillRect(gx - H * .6, cy - H * .6, H * 1.2, H * 1.2); ctx.globalAlpha = ga; }
   if (!quiet && k > B_.crack && k < 1) { const kk = Math.min(1, (k - B_.crack) / (1 - B_.crack)), cy = gy - H * .5;
-    for (let i = 0; i < SL.shards; i++) { const a = crackA(i * 3 + 1), sp = .6 + .5 * ((i * .618) % 1), d = kk * H * sp, x = gx + Math.cos(a) * d, y = cy + Math.sin(a) * d * .7 + kk * kk * H * .9, r = SL.shardR * s * (1.2 - kk * .6);
-      ctx.globalAlpha = ga * (1 - kk); ctx.fillStyle = F.shard; ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x, y - r * 1.4); ctx.lineTo(x + r, y + r * .3); ctx.closePath(); ctx.fill(); ctx.strokeStyle = F.hot; ctx.lineWidth = Math.max(.8, r * .35); ctx.stroke(); }
+    for (let i = 0; i < SL.shards; i++) { const u = fr(i * .618034 + .2) * 2 - 1, v = fr(i * .381966 + .7) * 2 - 1, a = Math.atan2(v, u) + .3 * Math.sin(i * 3.1), sp = .5 + .6 * fr(i * .7548), ox_ = gx + u * H * .4, oy_ = cy + v * H * .3, d = kk * H * sp, x = ox_ + Math.cos(a) * d, y = oy_ + Math.sin(a) * d * .6 + kk * kk * H * .8, r = SL.shardR * s * (1.3 - kk * .6) * (.7 + .6 * fr(i * .33)), rot = a + kk * 5 * (i % 2 ? 1 : -1);
+      ctx.globalAlpha = ga * (1 - kk * kk); ctx.fillStyle = F.shard; ctx.beginPath(); ctx.moveTo(x + Math.cos(rot) * r * 1.4, y + Math.sin(rot) * r * 1.4); ctx.lineTo(x + Math.cos(rot + 2.3) * r, y + Math.sin(rot + 2.3) * r); ctx.lineTo(x + Math.cos(rot + 4) * r * .8, y + Math.sin(rot + 4) * r * .8); ctx.closePath(); ctx.fill(); ctx.strokeStyle = F.hot; ctx.lineWidth = Math.max(.8, r * .3); ctx.stroke(); }
     ctx.globalAlpha = ga; }
-  // the new form rising out of it, its cracks closing (quiet: it fades in, standing)
-  if (k >= B_.burst || !old) { const rise = old ? kr : k, sy = quiet ? 1 : lerp(SL.rise0, 1, 1 - (1 - rise) * (1 - rise)), a = quiet ? Math.max(.15, rise) : Math.min(1, .3 + rise * 1.4);
-    ctx.save(); ctx.globalAlpha = ga * a; ctx.translate(gx, gy); ctx.scale(1 + (1 - sy) * .25, sy); ctx.translate(-gx, -gy); drawForm(ctx, e, s, now, ox, oy, pres, facing); ctx.restore();
-    cracks(ctx, gx, gy - H * (1 - sy) * .2, H * sy, 1 - rise, F, quiet, t, 1.3 - rise); }
+  // the new form rising out of it, its own seams closing as it stands (quiet: it fades in, standing)
+  if (k >= B_.burst || !old) { const rise = old ? kr : k, sy = quiet ? 1 : lerp(SL.rise0, 1, 1 - (1 - rise) * (1 - rise)), a = quiet ? Math.max(.15, rise) : Math.min(1, .35 + rise * 1.3);
+    formLayer(ctx, e, s, now, ox, oy, pres, facing, gx, gy, H, a, 1 + (1 - sy) * .2, sy, 1 - rise, F, quiet, t, 1.4 - rise * .6); }
   ctx.restore(); return true;
 }
 // One form, as the field draws it: the Rendhorn by its own figure, the Questing Beast by the pack's (monster-render.ts), shifted by ox, oy.
 function drawForm(ctx, q, s, now, ox, oy, pres, facing) {
-  if (isRendhorn(q)) return drawRendhorn(ctx, q, s, now, ox, oy, pres);
-  const x = q.x, y = q.y; q.x = x + ox / s; q.y = y + oy / s; try { return drawPackMonster(ctx, q, s, now, q.ai?.facing || facing); } finally { q.x = x; q.y = y; }
+  const dead = q.dead; q.dead = false; // the old form is drawn as it stood (the game has already let it go)
+  try { if (isRendhorn(q)) return drawRendhorn(ctx, q, s, now, ox, oy, pres);
+    const x = q.x, y = q.y; q.x = x + ox / s; q.y = y + oy / s; try { return drawPackMonster(ctx, q, s, now, q.ai?.facing || facing); } finally { q.x = x; q.y = y; } } finally { q.dead = dead; }
 }
 // Its ground while it shifts: the web of fissures opening under it, the ring marked (beast-tells.ts), then the ring heaving out.
 export function drawBeastShiftGround(ctx, e, s, now, opts = null) {
@@ -579,6 +592,7 @@ export function drawBeastShiftGround(ctx, e, s, now, opts = null) {
   const B_ = BEAST_SHIFT, quiet = !!opts?.quiet, t = quiet ? 0 : now / 1000, k = Math.min(1, (Number(S.t) || 0) / B_.time), F = SL.fire[e.kind === "questingBeast" ? "questingBeast" : "rendhorn"];
   S_ = s; OX = 0; OY = 0; const c = scr(e.x, e.y, 0), cx = c.x, cy = c.y, R = B_.ring.r * s, ga = ctx.globalAlpha; ctx.save(); ctx.lineCap = "round";
   if (e.rhShiftFx?.marks) drawBeastTells(ctx, e.rhShiftFx.marks, "rendhorn", s, now, quiet);
+  { const kc = Math.min(1, k / B_.crack), kr = k < B_.burst ? 0 : (k - B_.burst) / (1 - B_.burst); ctx.fillStyle = F.glow; ctx.globalAlpha = ga * SL.under * Math.min(1, kc * 1.4) * (1 - kr * .7) * (S.t > B_.time ? 0 : 1); ctx.beginPath(); ctx.ellipse(cx, cy, s * 1.1, s * .5, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = ga; } // the glow welling up under it
   const open = Math.min(1, k * 1.6) * (S.t > B_.time ? Math.max(0, 1 - (S.t - B_.time) / B_.after) : 1), fl = quiet ? .85 : .75 + .25 * Math.sin(t * 9);
   for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? F.core : F.hot; ctx.globalAlpha = ga * open * fl * (pass ? .8 : .6); ctx.lineWidth = Math.max(1, s * (pass ? .025 : .07)); ctx.beginPath();
     for (let i = 0; i < SL.ground; i++) { const a = i * TAU / SL.ground + .35 * Math.sin(i * 3.7), L = R * (.45 + .35 * ((i * .618) % 1)) * open, j = .25 * Math.sin(i * 5.1);
