@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — Quieter relic notices
+## Release 1562 — Quieter relic notices
 
 Tim (2026-12-31): relic drop and salvage banners were too noisy; only a relic drop better than the gear he wears should be announced, following his auto-salvage settings, and the rest belongs on the small HUD line where the Wardrobe cache notice shows.
 
