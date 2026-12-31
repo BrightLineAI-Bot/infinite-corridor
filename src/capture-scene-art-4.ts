@@ -528,53 +528,87 @@ function* mimicStory(seq, calm) {
   ]);
 }
 
-// ------------------------------------------------------------------ the Unfolder
-// As the game draws it (unfolder.ts): a floating cube of pale stone, gold seams along every edge, each face cut with a
-// square-in-a-diamond engraving. Painted turning (frames of a quarter turn), light leaking along its seams.
-const UNF_COLS = f({ gd0: "#8a5a1a", ps4: "#fffaf0" });
-const UNF_MATS = f({
-  stone: { ramp: ["ink", "ps0", "ps1", "ps2", "ps3", "ps4"], tex: "stone", texK: .7, vein: "ps0" },
-  gold: { ramp: ["gd0", "gd", "gd2", "gd2"], emit: .5, spec: .1, glint: "ps4" },
+// ------------------------------------------------------------------ the Unfolder (pass 4, Tim 2026-12-31: redone)
+// As the game draws it (unfolder-render.ts): a floating cube of pale stone, gold along every edge, each face cut with a square in a
+// diamond. A salt flat at night under a sky of stars; the cube hangs over a low dais, its seams breathing gold. Its lid lifts away
+// and hangs above it; its four sides fall open, hinged on their lower edges, until it lies unfolded in a cross; the light at its
+// heart stands up out of it in a column, and the engravings on its open faces burn gold.
+const UF_PAL = f({
+  ink: "#040408", sk0: "#04050c", sk1: "#0a0e1e", sk2: "#151c38", sk3: "#283458", sk4: "#4a5a84", st: "#d8e0ff",
+  gr0: "#09090e", gr1: "#16151c", gr2: "#2a2830", gr3: "#4a4652",
+  ps0: "#24201c", ps1: "#46403a", ps2: "#766e60", ps3: "#aaa08c", ps4: "#ddd4bc", ps5: "#fffaf0",
+  gd0: "#5a3a10", gd1: "#a8781e", gd2: "#f0c040", gd3: "#fff0a0", tx: "#fff8e8",
 });
-// A cube of side F turned θ about its vertical axis, seen as the game's tilted plane sees it (squash `sq`, a unit of
-// height a unit up), its base centre at the origin: its visible faces as tilted membranes, its edges in gold.
-function unfParts(theta, F = 18, sq = .42, K = 2.2, O = [55, 92]) {
-  const B = kit(O, K), P = B.P, h = F / 2, cs = Math.sqrt(1 - sq * sq);
-  const pr = (X, Y, Z) => [X, Y * sq - Z, Y * cs + Z * sq];
-  const rot = (u, v) => [u * Math.cos(theta) - v * Math.sin(theta), u * Math.sin(theta) + v * Math.cos(theta)];
-  const V = (u, v, Z) => { const [X, Y] = rot(u, v); return pr(X, Y, Z); };
-  // a world normal in the view (x right, y down, z toward the viewer)
-  const view = (nx, ny, nz) => [nx, ny * sq - nz * cs, ny * cs + nz * sq];
-  const faces = [];
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, nu = Math.cos(a), nv = Math.sin(a), [nX, nY] = rot(nu, nv), n = view(nX, nY, 0);
-    if (n[2] <= .02) continue; const tu = -nv, tv = nu;
-    faces.push({ n, corner: (s, t) => V(nu * h + tu * s * h, nv * h + tv * s * h, h - t * h) }); }
-  faces.push({ n: view(0, 0, 1), corner: (s, t) => V(s * h, t * h, F) });
-  const px = (A, dz) => [A[0] * K + O[0], A[1] * K + O[1], A[2] * K + dz];
-  for (const fc of faces) {
-    const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => fc.corner(s, t)), tilt = [Math.max(-3, Math.min(3, fc.n[0] / fc.n[2])), Math.max(-3, Math.min(3, fc.n[1] / fc.n[2]))];
-    const zc = Math.max(...q.map((p) => p[2]));
-    // the engraving (a square in a diamond) cut into the face as its veins
-    const veins = [], dia = [[0, -.72], [.72, 0], [0, .72], [-.72, 0]], sqr = [[-.36, -.36], [.36, -.36], [.36, .36], [-.36, .36]];
-    for (const pts of [dia, sqr]) for (let i = 0; i < 4; i++) { const A = fc.corner(...pts[i]), Bq = fc.corner(...pts[(i + 1) % 4]); veins.push([A[0], A[1], Bq[0], Bq[1]]); }
-    B.face(q.map(([x, y]) => [x, y]), zc, "stone", tilt, { veins, veinW: .8 });
-    for (let i = 0; i < 4; i++) P.push({ k: "cap", a: px(q[i], 2), b: px(q[(i + 1) % 4], 2), r: [1.4, 1.4], m: "gold" });
+const UF_MATS = f({
+  stone: { ramp: ["ink", "ps0", "ps1", "ps2", "ps3", "ps4"], tex: "stone", texK: .8, vein: "ps0", rim: "sk4" },
+  inner: { ramp: ["ps1", "ps2", "ps3", "gd1", "ps4"], tex: "stone", texK: .6, vein: "gd2", emit: .25 },
+  gold: { ramp: ["gd0", "gd1", "gd2", "gd3"], emit: .45, spec: .1, glint: "ps5" },
+  core: { ramp: ["gd2", "gd3", "ps5"], emit: .95 },
+});
+const UF = f({ S: 34, yaw: .62, pitch: .42, stages: [[0, 0], [.35, 0], [1, 0], [1, .3], [1, .62], [1, 1]] }); // [lid, sides] at each painted stage
+// Rotate p about the axis through a with direction d (unit) by t radians.
+function rotAbout(p, a, d, t) {
+  const v = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], c = Math.cos(t), s = Math.sin(t), k = d[0] * v[0] + d[1] * v[1] + d[2] * v[2];
+  const x = [d[1] * v[2] - d[2] * v[1], d[2] * v[0] - d[0] * v[2], d[0] * v[1] - d[1] * v[0]];
+  return [0, 1, 2].map((i) => a[i] + v[i] * c + x[i] * s + d[i] * k * (1 - c));
+}
+function unfParts(lid, sides, O = [100, 120]) {
+  const { S, yaw, pitch } = UF, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const view = ([X, Y, Z]) => { const x1 = X * cy + Z * sy, z1 = -X * sy + Z * cy; return [x1, Y * cp - z1 * sp, z1 * cp + Y * sp]; };
+  const scr = (p) => { const [x, y, z] = view(p); return [O[0] + x * S, O[1] - y * S, z * S]; };
+  const P = [], fall = sides * Math.PI / 2, lift = lid * 2.2;
+  const faces = [ // corners (counter-clockwise from outside), outward normal, hinge [point, axis] and angle
+    { c: [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], n: [0, 0, 1], h: [[0, -1, 1], [1, 0, 0]], t: fall },
+    { c: [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]], n: [1, 0, 0], h: [[1, -1, 0], [0, 0, -1]], t: fall },
+    { c: [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]], n: [0, 0, -1], h: [[0, -1, -1], [-1, 0, 0]], t: fall },
+    { c: [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]], n: [-1, 0, 0], h: [[-1, -1, 0], [0, 0, 1]], t: fall },
+    { c: [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]], n: [0, 1, 0], lid: true },
+    { c: [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], n: [0, -1, 0] },
+  ];
+  // the heart of it, once it opens
+  if (lid > .2) { const [x, y, z] = scr([0, -.2 + lid * .3, 0]); P.push({ k: "ell", c: [x, y, z], r: [S * .46, S * .46, S * .46], m: "core" }); }
+  for (const F of faces) {
+    let C = F.c.map((p) => p.slice()), n = F.n.slice();
+    if (F.lid) { C = C.map(([x, y, z]) => rotAbout([x, y + lift, z], [0, 1 + lift, 0], [0, 1, 0], lid * .5)); }
+    else if (F.h && F.t) { C = C.map((p) => rotAbout(p, F.h[0], F.h[1], F.t)); n = rotAbout(n, [0, 0, 0], F.h[1], F.t); }
+    const vn = view(n), out = vn[2] >= 0, pts = C.map(scr), z = pts.reduce((q, p) => q + p[2], 0) / 4 + (out ? 0 : -1);
+    if (!out && !(F.h && sides > .05) && !(F.n[1] < 0 && lid > .2)) continue; // a closed face seen from behind is hidden; an opening side shows its inside
+    const L = (u, v) => { const a = C[0], b = C[1], c = C[2], d = C[3], f = (i) => (a[i] * (1 - u) * (1 - v) + b[i] * u * (1 - v) + c[i] * u * v + d[i] * (1 - u) * v); return scr([f(0), f(1), f(2)]); };
+    const seg = (u0, v0, u1, v1) => { const a = L(u0, v0), b = L(u1, v1); return [a[0], a[1], b[0], b[1]]; };
+    const veins = [];
+    for (const r of [.12, .88]) veins.push(seg(.12, r, .88, r), seg(r, .12, r, .88));
+    veins.push(seg(.5, .2, .8, .5), seg(.8, .5, .5, .8), seg(.5, .8, .2, .5), seg(.2, .5, .5, .2));
+    for (const r of [.38, .62]) veins.push(seg(.38, r, .62, r), seg(r, .38, r, .62));
+    const sx = (vn[0] || 0) * (out ? 1 : -1), syy = -(vn[1] || 0) * (out ? 1 : -1);
+    P.push({ k: "mem", pts: pts.map(([x, y]) => [x, y]), z, m: out ? "stone" : "inner", tilt: [sx * 1.3, syy * 1.3], veins, veinW: .7 });
+    for (let i = 0; i < 4; i++) { const a = pts[i], b = pts[(i + 1) % 4]; P.push({ k: "cap", a: [a[0], a[1], z + 1.2], b: [b[0], b[1], z + 1.2], r: [1.1, 1.1], m: "gold" }); }
   }
   return P;
 }
-function* unfUpgrade(seq, calm) {
-  const light = backlight([0, -1], [-.5, -.7, .5], { keyK: .75, amb: .06, fill: .12, rough: 0, outline: null, line: 30 });
-  const N = calm ? 1 : 9, frames = { spin: [] };
-  for (let i = 0; i < N; i++) { frames.spin.push(paintBody(unfParts(.35 + i / N * Math.PI / 2), { w: 110, h: 110, mats: UNF_MATS, light, seed: 4701 })); yield; }
-  const spr = bodyActor((q) => q, frames, [55, 92]);
-  return yield* upgrade(seq, { wilds: function* (sc) {
-    const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...UNF_COLS } }, calm, { haze: { area: [0, 214, 180, 40], ramp: ["sk2", "sk3", "mo2"], after: "spires" } });
-    const L = layerOf(sc, "cube"), Z = (z) => +(262 - z * 1.6 + 8).toFixed(1);
-    const K = calm ? [{ t: 0, x: 90, y: Z(8), alpha: 0 }] : [{ t: 0, x: 90, y: Z(40), alpha: 1 }, { t: 3, y: Z(34) }, { t: 3.58, y: Z(8), alpha: 1 }, { t: 3.62, alpha: 0 }, { t: 6.18, alpha: 0 }, { t: 6.22, alpha: 1, y: Z(8) }, { t: 7.2, y: Z(40) }, { t: 9, y: Z(42) }];
-    const vec = { ...L, shapes: L.shapes.filter((q) => q.shape !== "box") };
-    return edit(s2, { replace: { cube: [vec, { id: "cubeP", kind: "image", sprite: spr, fps: 3, keys: K, area: [30, 120, 120, 150] }] },
-      after: { ground: [smokeOf(calm, "moss", [0, 232, 180, 50], { scale: [36, 9], ramp: ["mo1", "mo2", "mo3"], threshold: .6, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [2, 0], seed: 471 })] } });
-  } });
+function* unfStory(seq, calm) {
+  const W = 180, H = 320, gy = 250, g = blank(W, H);
+  paintBand(g, W, H, [[0, 236], [20, 230], [34, 220], [46, 222], [52, 232], [100, 234], [126, 222], [140, 214], [156, 216], [166, 228], [180, 230], [180, gy], [0, gy]], ["sk2", "sk3", "gr2", "gr1"], 214, gy, { grain: .12 });
+  paintRock(g, W, H, [[-4, gy - 2], [W + 4, gy - 2], [W + 4, H + 4], [-4, H + 4]], { ramp: ["ink", "gr0", "gr1", "gr2", "gr3"], cell: 7, stretch: [2.4, .5], key: [0, -.9, .4], value: 0, gain: .5, seed: 4710, light: [{ x: 90, y: 272, r: 80, sx: 1.6, sy: .5, k: .35 }] });
+  paintRock(g, W, H, [[46, 286], [56, 270], [124, 270], [134, 286], [124, 296], [56, 296]], { ramp: ["ink", "ps0", "ps1", "ps2", "ps3"], cell: 6, stretch: [1.4, .7], key: [0, -.8, .5], value: 0, gain: .55, seed: 4711, lip: "gd1", lipW: 1, lipMin: .3 });
+  yield;
+  const light = { key: [.15, -.6, .75], keyK: .75, amb: .22, fill: .12, wrap: .35, gamma: 1.1, rim: [0, -1], rimK: 1, outline: "ink", line: 3 };
+  const stages = calm ? [UF.stages[UF.stages.length - 1]] : UF.stages, fr = {};
+  for (let i = 0; i < stages.length; i++) { fr[`u${i}`] = [paintBody(unfParts(...stages[i], [110, 120]), { w: 220, h: 220, mats: UF_MATS, light, seed: 4720 })]; yield; }
+  const spr = bodyActor((b) => b, fr, [110, 120]), T = [0, 3.2, 4.0, 4.6, 5.1, 5.6];
+  const keys = calm ? [{ t: 0, x: 90, y: 200, pose: `u0` }] : [{ t: 0, x: 90, y: 196, pose: "u0" }, { t: 1.5, y: 200 }, { t: 3, y: 196 }, ...T.slice(1).map((t, i) => ({ t, pose: `u${i + 1}` })), { t: 6.2, y: 208 }];
+  const sc = { id: "ufFlat", w: W, h: H, period: 8, still: .3, seed: 4730, palette: UF_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [90, "sk1"], [170, "sk2"], [220, "sk3"], [240, "sk4"]] },
+    { id: "stars", kind: "stars", area: [0, 0, W, 220], count: 120, ramp: ["sk2", "sk4", "st"], twinkle: calm ? 0 : .5, seed: 4731 },
+    smokeOf(calm, "clouds", [0, 90, W, 90], { scale: [70, 12], ramp: ["sk1", "sk2", "sk3"], threshold: .58, profile: [0, .4, 1], light: [0, -1], lit: .5, speed: [-2, 0], seed: 4732 }),
+    gridSprite("flat", g, W, H),
+    { kind: "glow", x: 90, y: 180, r: 70, squash: .4, tint: "gd2", amounts: [.15, .3, .45], into: ["sk1", "sk2", "sk3", "sk4", "gd1", "gd2", "gd3"], only: ["sky", "clouds"], falloff: 1, ...(calm ? {} : { rise: [4.2, 6.2] }) },
+    { kind: "glow", x: 90, y: 282, r: 70, squash: 2.2, tint: "gd2", amounts: [.15, .3], into: ["gr0", "gr1", "gr2", "gr3", "ps1", "ps2", "ps3", "gd1", "gd2"], only: ["flat"], falloff: 1.2, ...(calm ? {} : { rise: [3.6, 5.6] }) },
+    smokeOf(calm, "mist", [0, 236, W, 50], { scale: [44, 9], ramp: ["sk2", "sk3", "gr3"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [3, 0], seed: 4733 }),
+    { id: "cube", kind: "image", sprite: spr, area: [0, 40, W, 240], fps: 1, keys },
+    { kind: "particles", area: [50, 100, 80, 160], count: calm ? 0 : 36, drift: [0, -70], wobble: 3, ramp: ["gd1", "gd2", "gd3"], cycles: 1, spread: 2, seed: 4734 },
+  ] };
+  const title = seq.title;
+  return seqOf("unfolder", title, { flat: sc }, [{ scene: "flat", duration: 9400, transition: { kind: "fade", duration: 900 }, key: calm ? 2000 : 7000, captions: [nameCaption(title, [6400, 9400], 300)] }]);
 }
 
 // ------------------------------------------------------------------ the Wandering Belfry
@@ -1234,5 +1268,5 @@ const finish = (id, make) => function* (seq, calm) {
     const layers = sc.layers.slice(); layers.splice(at + 1, 0, smokeOf(calm, `breath${k}`, area, { ramp, profile: [0, .5, 1], light: [0, -1], lit: .5, seed: 600 + k, fps: 8, ...o })); scenes[name] = { ...sc, layers }; });
   return { ...out, scenes };
 };
-const PASS2 = { machineQueen: queenStory, kingCobra: cobraStory, mimicEye: mimicStory, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideStory, nanobotKnight: knightStory, psychicCrystal: crystalUpgrade, voidWalker: voidStory, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
+const PASS2 = { machineQueen: queenStory, kingCobra: cobraStory, mimicEye: mimicStory, unfolder: unfStory, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideStory, nanobotKnight: knightStory, psychicCrystal: crystalUpgrade, voidWalker: voidStory, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
 export const CAPTURE_UPGRADES_4 = f(Object.fromEntries([...new Set([...Object.keys(PASS2), ...Object.keys(FINISH), ...Object.keys(FINISH_PALETTE)])].map((id) => { const make = PASS2[id] || UPGRADES_3[id]; return [id, FINISH[id] || FINISH_PALETTE[id] ? finish(id, make) : make]; })));
