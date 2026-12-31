@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1549 (this merge, #PR); production serves `r1543-3958daee02a5`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1549 (this merge, #1228); production serves `r1543-3958daee02a5`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1549 | Claude | claude/crown-sling / #PR | The Crown Sling: a launcher on every great tree's crown, bound until the Watcher falls; flight scene; region aim | Merged (#PR); preview follows. |
+| 1549 | Claude | claude/crown-sling / #1228 | The Crown Sling: a launcher on every great tree's crown, bound until the Watcher falls; flight scene; region aim | Merged (#1228); preview follows. |
 | 1548 | Claude | claude/watcher-three / #1226 | The Watcher in three lives with its own body: the Eye, the Reader, the Swordsman; Questing-Beast-scale ×3 health; Immersion re-fights | Merged (#1226); preview follows. |
 | 1546 | Claude | claude/charnel-censer / #1225 | The Charnel Censer | Merged (#1225); preview follows. |
 | 1545 | Claude | claude/bus-runover-fix / #1224 | Blood Bus run-over is final | Merged (#1224); preview follows. |
