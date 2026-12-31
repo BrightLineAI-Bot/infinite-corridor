@@ -702,67 +702,141 @@ export const MIRE_PALETTE = f({
   ink: "#030605", gn0: "#06201a", gn1: "#0c3a22", gn2: "#1c6128", gn3: "#46982a", gn4: "#9ed238", gn5: "#e4f472", ew0: "#c4e6a0", ew1: "#f6ffe0", pu: "#020403",
   cr0: "#060a0a", cr1: "#0c1414", cr2: "#152020", cr3: "#20302a", cr4: "#304438", cr5: "#4a5e4c",
   mw0: "#030c09", mw1: "#081a12", mw2: "#0f2c1c", tx: "#e4f8d8",
+  bo0: "#3e6a3a", bo1: "#7ea86a", bo2: "#bcd89a",
 });
-export const MIRE_SCENE = f({ dur: 8600, title: "The Mire Heart" });
+export const MIRE_SCENE = f({ dur: 10400, title: "The Mire Heart" });
 // Refinement (2026-12-31: "still blobby"): a gathered mass of ooze rising out of the mire and leaning over it, lobed and
-// overhanging, glossy (hard glints on its lit lobes), its body half-clear (paler toward its silhouette, the painter's `fres`)
-// with darker masses and strands held inside it, pseudopods reaching out into the mire, slit-eyed stalks turned on you.
+// overhanging, its body half-clear (paler toward its silhouette, the painter's `fres`), pseudopods reaching out into the mire,
+// slit-eyed stalks turned on you.
+// Batch 1 notes (Tim: "it's fine, it's a little blob", keep working on it, your own take; a thing that splits): the mire heaves
+// and the ooze gathers itself; a lobe of it bulges, pinches and tears free, and the torn lobe is a smaller one of it, slit-eyed,
+// that rises out of the mire beside it; then the other side; then each young one splits again, until the parent looms over a
+// brood in the water before it. Through its clear body you see what it has taken in: a skull, a ribcage, a long bone, and its
+// own dark heart beating among them. Its gloss is broad wet highlights lying along each lobe toward the light, a hot core in
+// each, not pale dots.
 const MIRE_MATS = f({
-  ooze: { ramp: ["ink", "gn0", "gn1", "gn2", "gn3", "gn4"], tex: "skin", texK: .2, fres: .3, spec: .003, glint: "gn5", rim: "gn5", rimDither: false, dither: .12 },
-  slime: { ramp: ["ink", "mw1", "gn0", "gn1", "gn2", "gn3"], tex: "skin", texK: .2, fres: .35, rim: "gn4", rimDither: false, dither: .12 },
-  core: { ramp: ["mw1", "gn0", "gn1"], tex: "soft", texK: .3, dither: .3 },
+  ooze: { ramp: ["ink", "gn0", "gn1", "gn2", "gn3", "gn4"], tex: "skin", texK: .15, fres: .3, spec: 0, glint: "gn5", rim: "gn4", rimDither: false, dither: .12 },
+  slime: { ramp: ["ink", "mw1", "gn0", "gn1", "gn2", "gn3"], tex: "skin", texK: .15, fres: .35, spec: 0, glint: "gn4", rim: "gn3", rimDither: false, dither: .12 },
   strand: { ramp: ["mw0", "gn0", "gn1"], dither: .1 },
-  bubble: { ramp: ["gn0", "gn1", "gn2", "gn3"], emit: .1, spec: .08, glint: "gn5", dither: .1 },
+  bubble: { ramp: ["gn0", "gn1", "gn2", "gn3"], emit: .1, spec: .08, glint: "gn4", dither: .1 },
   eye: { ramp: ["gn2", "gn4", "gn5", "gn5"], emit: .35, spec: .14, glint: "ew1", rim: "ew0", dither: .1 },
   pupil: { ramp: ["pu", "pu", "ink"] },
 });
 const ihm = (i, s) => ((Math.imul(i + 3, 2246822519) ^ Math.imul(s + 11, 3266489917)) >>> 0) % 1000 / 1000;
-// rise 0..1: the mass heaving up out of the mire; eyes 0..1: the stalks swelling up; wob: a heave phase.
-function mireHeartParts({ rise = 1, eyes = 1, wob = 0 }, o) {
+// rise 0..1: the mass heaving up out of the mire; eyes 0..1: the stalks swelling up; wob: a heave phase; tear [left, right]:
+// 0 a lobe as it is, 1 bulging out and pinched at its neck, 2 torn away (a stump left).
+function mireHeartParts({ rise = 1, eyes = 1, wob = 0, tear = [0, 0], stalks = 4, sunk = 3, fine = true }, o) {
   const P = [], X = (x) => o[0] + x, Y = (y) => o[1] + y, w = Math.sin(wob * Math.PI * 2);
   const e = (c, r, m, z = 0, sg = 0, rot = 0) => P.push({ k: "ell", c: [X(c[0]), Y(c[1]), z], r, m, rot, ...(sg ? { sg, blend: 6 } : {}) });
   const c = (a, b, r, m, za = 0, zb = za, sg = 0) => P.push({ k: "cap", a: [X(a[0]), Y(a[1]), za], b: [X(b[0]), Y(b[1]), zb], r, m, ...(sg ? { sg, blend: 6 } : {}) });
   const H = 112 * rise, k = .55 + .45 * rise;
   // ONE mass: a spreading foot in the mire, a heaving column leaning over toward us, a crest still rising, lobes sagging off it
   e([0, -4], [84, 12, 14], "slime", 0, 1);
-  e([-4 + w * 2, -H * .34], [54 * k, H * .36 + 4, 30], "slime", 4, 1); e([4 - w * 2, -H * .66], [40 * k, H * .26 + 3, 26], "ooze", 8, 1);
-  e([12 - w * 3, -H * .9], [24 * k, H * .16 + 3, 20], "ooze", 10, 1, -.35); c([16 - w * 3, -H * .98], [24 - w * 4, -H * 1.08], [8 * k + 2, 2], "ooze", 12, 10, 1);
-  e([-22, -H * .6], [28 * k, H * .15 + 3, 18], "ooze", 22, 1, .2); // the overhang leaning at us
-  e([-48, -H * .2], [28, H * .2 + 4, 18], "slime", 2, 1, .3); e([48, -H * .18], [30, H * .18 + 4, 16], "slime", 2, 1, -.25);
+  const gl = () => { P[P.length - 1].gl = 1; }; // the lobes whose wet gloss is laid along them (mireInside)
+  e([-4 + w * 2, -H * .34], [54 * k, H * .36 + 4, 30], "slime", 4, 1); gl(); e([4 - w * 2, -H * .66], [40 * k, H * .26 + 3, 26], "ooze", 8, 1); gl();
+  e([12 - w * 3, -H * .9], [24 * k, H * .16 + 3, 20], "ooze", 10, 1, -.35); gl(); c([16 - w * 3, -H * .98], [24 - w * 4, -H * 1.08], [8 * k + 2, 2], "ooze", 12, 10, 1);
+  e([-22, -H * .6], [28 * k, H * .15 + 3, 18], "ooze", 22, 1, .2); gl(); // the overhang leaning at us
+  // the side lobes: whole, bulging out on a pinched neck (not blended in, so the pinch shows), or torn away to a stump
+  for (const [d, t] of [[-1, tear[0]], [1, tear[1]]]) {
+    const lx = d * 48, ly = -H * (d < 0 ? .2 : .18), rx = d < 0 ? 28 : 30, rot = d < 0 ? .3 : -.25;
+    if (t === 0) { e([lx, ly], [rx, H * .2 + 4, d < 0 ? 18 : 16], "slime", 2, 1, rot); gl(); }
+    else if (t === 1) { c([d * 30, ly], [d * 52, ly + 2], [9, 4], "slime", 4, 6, 1); e([d * 64, ly + 4], [26, H * .19 + 4, 18], "ooze", 8, 0, rot * 1.6); gl(); }
+    else { e([d * 38, ly * .6], [14, H * .1 + 3, 12], "slime", 2, 1, rot); c([d * 46, ly * .4], [d * 54, ly * .1], [3, 1.4], "ooze", 10, 8, 1); }
+  }
   // pseudopods reaching out into the mire
   for (const [a, b, r] of [[[-56, -10], [-84, -1], [9, 4]], [[54, -8], [86, 0], [8, 3.5]], [[-20, -6], [-34, 6], [7, 3]]]) c(a, b, r, "slime", 10, 6, 1);
   // drips off the overhang and the lobes
-  for (const [x, y, len] of [[-38, -H * .52, 14], [-10, -H * .5, 9], [34, -H * .3, 12], [-60, -H * .12, 8], [8, -H * .74, 7]]) if (len < H) c([x, y], [x + 1, y + len], [3.2, 1], "ooze", 26, 26, 1);
-  // held inside it: darker masses half-seen through the ooze, strands, bubbles rising
-  for (const [x, y, rx, ry] of [[-14, -.36, 15, 10], [16, -.56, 11, 8], [-30, -.2, 9, 6], [26, -.24, 8, 6]]) if (-y * H < H - 6) e([x, y * H], [rx * k, ry * k, 2], "core", 31);
-  for (let i = 0; i < 5; i++) { const x0 = -36 + i * 17, y0 = -H * (.12 + ihm(i, 1) * .4), x1 = x0 + (ihm(i, 2) - .5) * 30, y1 = y0 - 10 - ihm(i, 3) * 20; if (-y1 < H - 4) c([x0, y0], [x1, y1], [.8, .5], "strand", 33, 33); }
-  for (let i = 0; i < 6; i++) { const x = -44 + ihm(i, 4) * 88, y = -H * (.08 + ihm(i, 5) * .62), r = 1.4 + ihm(i, 6) * 2; if (-y < H - 4) e([x, y], [r, r * .9, r], "bubble", 33 + r); }
+  if (fine) for (const [x, y, len] of [[-38, -H * .52, 14], [-10, -H * .5, 9], [34, -H * .3, 12], [8, -H * .74, 7]]) if (len < H) c([x, y], [x + 1, y + len], [3.2, 1], "ooze", 26, 26, 1);
+  // strands and a few bubbles held inside it
+  if (fine) for (let i = 0; i < 4; i++) { const x0 = -36 + i * 22, y0 = -H * (.12 + ihm(i, 1) * .4), x1 = x0 + (ihm(i, 2) - .5) * 30, y1 = y0 - 10 - ihm(i, 3) * 20; if (-y1 < H - 4) c([x0, y0], [x1, y1], [.8, .5], "strand", 33, 33); }
+  if (fine) for (let i = 0; i < 3; i++) { const x = -40 + ihm(i, 4) * 80, y = -H * (.1 + ihm(i, 5) * .55), r = 1.6 + ihm(i, 6) * 1.6; if (-y < H - 4) e([x, y], [r, r * .9, r], "bubble", 33 + r); }
   // sunk eyes under heavy lobes, slit-pupilled
-  for (const [x, y, r] of [[-26, -.42, 4.6], [20, -.34, 4], [-50, -.16, 3.4]]) if (-y * H < H - 4) { e([x, y * H], [r, r * .8, r], "eye", 31); e([x + .4, y * H], [r * .18, r * .72, r * .3], "pupil", 31 + r * .9); }
+  for (const [x, y, r] of [[-26, -.42, 4.6], [20, -.34, 4], [-50, -.16, 3.4]].slice(0, sunk)) if (-y * H < H - 4 && !(x < -40 && tear[0])) { e([x, y * H], [r, r * .8, r], "eye", 31); e([x + .4, y * H], [r * .18, r * .72, r * .3], "pupil", 31 + r * .9); }
   // the stalks: swelling up off the crest and curving over toward the viewer, a slit-pupilled eye at each tip
-  if (eyes > 0) for (const [x, base, hgt, bend, kk] of [[-18, -H * .78, 40, -10, .95], [10, -H * .96, 48, 6, 1.1], [34, -H * .6, 34, 12, .85], [-40, -H * .44, 28, -14, .8]]) {
+  if (eyes > 0) for (const [x, base, hgt, bend, kk] of [[-18, -H * .78, 40, -10, .95], [10, -H * .96, 48, 6, 1.1], [34, -H * .6, 34, 12, .85], [-40, -H * .44, 28, -14, .8]].slice(0, stalks)) {
     const hh = hgt * eyes, r = 7.6 * kk * (.4 + .6 * eyes), mid = [x + bend * .3 + w * 2, base - hh * .55], tip = [x + bend + w * 2, base - hh];
     c([x, base], mid, [5.2 * kk, 3.4 * kk], "ooze", 16, 20); c(mid, tip, [3.4 * kk, 2.8 * kk], "ooze", 20, 26);
     e(tip, [r, r * .86, r], "eye", 26); e([tip[0] + .5, tip[1] + .3], [r * .17, r * .74, r * .3], "pupil", 26 + r * .9);
   }
   return P;
 }
-function seeplingParts({ step = 0 }, o) {
-  const s = step ? 1 : 0, P = [];
-  P.push({ k: "ell", c: [o[0], o[1] - 4 - s, 0], r: [7 - s, 4.5 + s, 5], m: "ooze", sg: 1, blend: 3 }, { k: "ell", c: [o[0] - 5, o[1] - 2, 0], r: [4, 2, 3], m: "slime", sg: 1, blend: 3 });
-  P.push({ k: "ell", c: [o[0] + 3, o[1] - 6 - s, 5], r: [2.2, 2.2, 2], m: "eye" }, { k: "ell", c: [o[0] + 3.6, o[1] - 6 - s, 7], r: [.5, 1.6, 1], m: "pupil" });
-  return P;
+// What it holds, seen through its clear body (a pass over the painted body, in the parent's units about its base; sz its
+// scale): its dark heart (beat 0..1 swelling it) with veins running out of it, and what it has swallowed, pale bone dulled
+// green by the ooze over it. Only the body's own greens are touched, so its gloss and eyes lie over all of it.
+const MIRE_INSIDE = f({
+  heart: f({ c: f([2, -.52]), r: f([15, 17]), core: .6, veins: 5 }),
+  skull: f({ c: f([-8, -.24]), k: 1.2 }), ribs: f({ c: f([26, -.62]), n: 3 }), bone: f([f([-46, -.1]), f([-30, -.22])]),
+  dark: f({ gn5: "gn4", gn4: "gn3", gn3: "gn2", gn2: "gn1", gn1: "gn0", gn0: "mw1", mw1: "mw0", mw0: "ink", ink: "ink" }),
+  boneOf: f({ ink: "gn0", mw0: "gn0", mw1: "gn0", gn0: "gn1", gn1: "bo0", gn2: "bo0", gn3: "bo1", gn4: "bo2" }),
+  lite: f({ ink: "mw1", mw0: "mw1", mw1: "gn0", gn0: "gn1", gn1: "gn2", gn2: "gn3", gn3: "gn4", gn4: "gn4" }),
+  // the gloss: a band laid along each lobe on the side toward the key light (angle in the lobe's frame), `band` px in from its
+  // edge, its hot core narrower
+  gloss: f({ at: -2.2, spread: .62, coreSpread: .34, band: f([1.6, 5.5]), core: f([2.6, 4.2]) }),
+});
+function mireInside(b, o, rise, sz = 1, beat = 0, bones = true, P = []) {
+  if (rise < .55) return b;
+  const H = 112 * rise, I = MIRE_INSIDE, at = (nm) => { let i = b.names.indexOf(nm); if (i < 0) { i = b.names.length; b.names.push(nm); } return i; };
+  const DK = b.names.map((nm) => (I.dark[nm] ? at(I.dark[nm]) : -1)), BN = b.names.map((nm) => (I.boneOf[nm] ? at(I.boneOf[nm]) : -1)), DK2 = DK.map((v) => (v < 0 ? -1 : DK[v] ?? -1)), LT = b.names.map((nm) => (I.lite[nm] ? at(I.lite[nm]) : -1));
+  const seg = (u, v, a, c) => { const dx = c[0] - a[0], dy = c[1] - a[1], L = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((u - a[0]) * dx + (v - a[1]) * dy) / (L || 1))); return Math.hypot(u - a[0] - dx * t, v - a[1] - dy * t); };
+  const hc = [I.heart.c[0], I.heart.c[1] * H], hr = I.heart.r.map((r) => r * (1 + .1 * beat)), sk = [I.skull.c[0], I.skull.c[1] * H], rb = [I.ribs.c[0], I.ribs.c[1] * H];
+  const b0 = [I.bone[0][0], I.bone[0][1] * H], b1 = [I.bone[1][0], I.bone[1][1] * H];
+  const ribs = Array.from({ length: I.ribs.n }, (_, i) => { const y0 = rb[1] - 9 + i * 8; return [[rb[0] - 2, y0], ...quad([rb[0] - 2, y0], [rb[0] + 16, y0 - 3], [rb[0] + 13, y0 + 11], 5)]; });
+  // what each point is: 2 deep dark, 1 dark, 3 bone, 0 nothing; and whether it lies on that shape's edge (dithered there)
+  const kind = (u, v) => {
+    const ha = Math.atan2(v - hc[1], u - hc[0]), hd = Math.hypot((u - hc[0]) / hr[0], (v - hc[1]) / hr[1]) / (1 + .14 * Math.sin(3 * ha + 1) + .08 * Math.sin(5 * ha + beat * 2));
+    if (hd < I.heart.core) return [2, false]; if (hd < 1) return [1, hd > .9]; if (hd < 1.3) return [4, true]; // a paler halo, the light scattered round it
+    for (let i = 0; i < I.heart.veins; i++) { const a = -2.4 + i * 1.1, len = 14 + (i % 2) * 6, e = [hc[0] + Math.cos(a) * (hr[0] + len), hc[1] + Math.sin(a) * (hr[1] + len) * .8 + (i - 2) * 2]; if (seg(u, v, hc, e) < .7 + .5 * (1 - Math.hypot(u - hc[0], v - hc[1]) / (hr[0] + len))) return [1, false]; }
+    if (!bones) return [0, false];
+    // a skull turned a little away, tilted: the cranium and the jaw, the sockets dark in it
+    const K = I.skull.k, su = (u - sk[0]) / K, sv = (v - sk[1]) / K, ru = su * .94 - sv * .34, rv = su * .34 + sv * .94;
+    const cr = Math.hypot(ru / 8.5, (rv + 2) / 7.5), jw = Math.hypot((ru - 1.5) / 5.5, (rv - 5) / 3);
+    if (cr < 1 || jw < 1) { for (const [sx, sr] of [[-3.6, 2.1], [2.4, 1.7]]) if (Math.hypot((ru - sx) / sr, (rv + .3) / 1.9) < 1) return [2, false]; return [3, cr > .7 && jw > .55]; }
+    // ribs, half a cage, curving down and in, no spine showing
+    if (u > rb[0] - 4 && u < rb[0] + 18 && v > rb[1] - 14 && v < rb[1] + 16) for (const p of ribs) for (let i = 0; i + 1 < p.length; i++) if (seg(u, v, p[i], p[i + 1]) < 1.1) return [3, false];
+    // a long bone, knobbed at both ends
+    if (seg(u, v, b0, b1) < 1.4 || Math.hypot(u - b0[0], v - b0[1]) < 2.6 || Math.hypot(u - b1[0], v - b1[1]) < 2.6) return [3, seg(u, v, b0, b1) > 1];
+    return [0, false];
+  };
+  const g = b.grid, w = b.w;
+  for (let y = 0; y < b.h; y++) for (let x = 0; x < w; x++) {
+    const p = y * w + x, v0 = g[p]; if (v0 < 0 || DK[v0] < 0) continue;
+    const nm = b.names[v0]; if (nm === "gn5" || nm === "ew0" || nm === "ew1" || nm === "pu") continue;
+    const [kd, edge] = kind((x - o[0]) / sz, (y - o[1]) / sz); if (!kd) continue;
+    if (edge && B4R[(y & 3) * 4 + (x & 3)] < (kd === 4 ? 11 : 8)) continue;
+    const to = kd === 2 ? DK2[v0] : kd === 1 ? DK[v0] : kd === 4 ? LT[v0] : BN[v0]; if (to >= 0) g[p] = to;
+  }
+  // the gloss: on the frontmost glossed lobe under each pixel, a band along its lit side
+  const G = I.gloss, lobes = P.filter((q) => q.gl).map((q) => ({ cx: q.c[0], cy: q.c[1], rx: q.r[0], ry: q.r[1], front: q.c[2] + q.r[2], co: Math.cos(q.rot || 0), si: Math.sin(q.rot || 0) })).sort((p, q) => q.front - p.front);
+  const g4 = at("gn4"), g5 = at("gn5"), dA = (a) => { let d = a - G.at; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return Math.abs(d); };
+  if (lobes.length) for (let y = 0; y < b.h; y++) for (let x = 0; x < w; x++) {
+    const p = y * w + x, v0 = g[p]; if (v0 < 0 || DK[v0] < 0) continue; const nm = b.names[v0]; if (nm === "ew0" || nm === "ew1" || nm === "pu" || nm.startsWith("bo")) continue;
+    for (const L of lobes) { const dx = x + .5 - L.cx, dy = y + .5 - L.cy, eu = (dx * L.co + dy * L.si) / L.rx, ev = (-dx * L.si + dy * L.co) / L.ry, rho = Math.hypot(eu, ev); if (rho >= 1) continue;
+      const inset = (1 - rho) * Math.min(L.rx, L.ry), da = dA(Math.atan2(ev, eu));
+      if (inset > G.core[0] && inset < G.core[1] && da < G.coreSpread) g[p] = g5; else if (inset > G.band[0] && inset < G.band[1] && da < G.spread && (da < G.spread * .7 || B4R[(y & 3) * 4 + (x & 3)] < 8)) g[p] = g4;
+      break; }
+  }
+  // the gloss's hot core: a highlight pixel inside a highlight takes the brightest
+  const hi = b.names.indexOf("gn5"); if (hi >= 0) { const core = at("ew1"), mark = [];
+    for (let y = 1; y < b.h - 1; y++) for (let x = 1; x < w - 1; x++) { const p = y * w + x; if (g[p] === hi && g[p - 1] === hi && g[p + 1] === hi && g[p - w] === hi && g[p + w] === hi) mark.push(p); }
+    for (const p of mark) g[p] = core; }
+  return b;
+}
+// A young one: the parent's own body, smaller (its eyes kept larger, as a young thing's are), and its own lobe to tear.
+function broodParts(p, sz, o) {
+  return mireHeartParts(p, [0, 0]).map((q) => { const s = q.m === "eye" || q.m === "pupil" ? sz * 1.6 : sz, v = (a) => a && [o[0] + a[0] * sz, o[1] + a[1] * sz, (a[2] ?? 0) * sz];
+    return { ...q, ...(q.a ? { a: v(q.a), b: v(q.b), r: q.r.map((r) => r * sz) } : {}), ...(q.c ? { c: v(q.c), r: q.r.map((r) => r * s) } : {}), ...(q.blend ? { blend: q.blend * sz } : {}) }; });
 }
 const CRYPT = ["cr0", "cr1", "cr2", "cr3", "cr4"];
+// the story (seconds): it heaves up; a lobe tears off each side in turn, and each young one splits again; it looms.
+const MIRE_STORY = f({ broodA: .42, broodB: .26, tearR: f([3.3, 3.8]), tearL: f([4.6, 5.1]), splitA: f([6.0, 6.4]), splitB: f([6.6, 7.0]), loom: f([7.6, 9.4]) });
 function* mireScene(calm) {
-  const W = W0, H = H0, g = blank(W, H), D = MIRE_SCENE.dur / 1000, surf = 236;
-  // the drowned crypt in cut stone: a low vault, arches receding, the green light of the pools on the stone
+  const W = W0, H = H0, g = blank(W, H), D = MIRE_SCENE.dur / 1000, surf = 236, S = MIRE_STORY;
+  // the drowned crypt in cut stone: a low vault, an arch receding, the green light of the pools on the stone
   const glowPools = { ramp: ["mw0", "mw1", "gn0", "gn1", "gn2"], pools: [{ x: 90, y: 236, r: 90, k: .6, sy: .7 }] };
   paintAshlar(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, surf + 8], [-4, surf + 8]], CRYPT, { bh: 11, bw: 22, value: .2, gain: .22, seed: 6511, light: [{ x: 90, y: -40, r: 160, k: -.12 }], warm: glowPools }); yield;
   const inner0 = archPts(90, 110, surf + 8, 40, 12);
   paintBand(g, W, H, inner0, ["ink", "mw0", "mw1", "mw2"], 110, surf, { tx: 8, ty: 5, grain: .12, dither: .4, seed: 6512 });
-  archStones(g, W, H, 90, 110, surf + 8, 40, 10, { ramp: CRYPT, seed: 6513, n: 8, bh: 10, warm: glowPools });
-  archStones(g, W, H, 90, 70, surf + 8, 66, 12, { ramp: CRYPT, seed: 6514, n: 9, bh: 11, value: .3, warm: glowPools }); yield;
+  archStones(g, W, H, 90, 110, surf + 8, 40, 10, { ramp: CRYPT, seed: 6513, n: 8, bh: 10, warm: glowPools }); yield;
   // the mire: dark water whose surface runs in an uneven line, ripples ringing out from the heart, seep pools glowing with
   // dark lips, scum drifting
   const shore = Array.from({ length: 19 }, (_, i) => { const x = -4 + i * 10.5; return [x, surf - 2 + Math.sin(i * 1.3) * 2 + (ihm(i, 21) - .5) * 4]; });
@@ -777,23 +851,45 @@ function* mireScene(calm) {
   paintAshlar(fg, W, H, [[W + 4, -4], [166, -4], [166, H + 4], [W + 4, H + 4]], ["ink", "ink", "cr0", "cr1"], { bh: 14, bw: 30, value: .35, gain: .3, seed: 6517 });
   for (let y = 0; y < H; y++) { fg[y * W + 15] = y % 14 === 13 ? "ink" : "gn1"; fg[y * W + 166] = y % 14 === 13 ? "ink" : "gn1"; } yield;
   const light = { key: [-.45, -.55, .7], keyK: .62, amb: .03, fill: .03, wrap: .2, gamma: 1.5, rim: [.3, -1], rimK: 1.3, outline: "ink", edgeRim: false, rough: 0, line: 6 };
-  const ho = [90, 136], poses = calm ? { heart: [{ rise: 1, eyes: 1, wob: .2 }] } : { low: [{ rise: .25, eyes: 0 }], mid: [{ rise: .6, eyes: 0, wob: .3 }], heart: [{ rise: 1, eyes: 1, wob: 0 }, { rise: 1, eyes: 1, wob: .5 }], swell: [{ rise: 1, eyes: .5, wob: .25 }] };
-  const heart = yield* poseSprite((p) => paintBody(mireHeartParts(p, ho), { w: W, h: 140, mats: MIRE_MATS, light, seed: 6518 }), poses, ho, 2);
-  const HK = calm ? [{ t: 0, x: 90, y: 246, pose: "heart" }] : keysOf([[0, 90, 262, { pose: "low" }], [2.6, 90, 252, { pose: "low" }], [3.6, null, null, { pose: "mid" }], [4.4, 90, 246, { pose: "swell" }], [5.0, null, null, { pose: "heart" }]]);
-  const seep = yield* poseSprite((p) => paintBody(seeplingParts(p, [10, 12]), { w: 20, h: 14, mats: MIRE_MATS, light, seed: 6519 }), { crawl: [{ step: 0 }, { step: 1 }] }, [10, 12], 4);
-  const seepKeys = (x0, y0, t0, flip) => calm ? [{ t: 0, x: x0 + (90 - x0) * .5, y: y0 + (246 - y0) * .5, pose: "crawl", flip }] : keysOf([[0, x0, y0, { pose: "crawl", flip, alpha: 0 }], [t0, x0, y0, { alpha: 1 }], [t0 + 2.6, 90 + (x0 < 90 ? -20 : 20), 248, { alpha: 1 }], [t0 + 3.0, 90 + (x0 < 90 ? -14 : 14), 247, { alpha: 0 }]]);
+  // the parent
+  const ho = [96, 136], T2 = [2, 2];
+  const poses = calm ? { loom: [{ rise: 1, eyes: 1, wob: .2, tear: T2, beat: .5 }] } : {
+    low: [{ rise: .25, eyes: 0 }], mid: [{ rise: .6, eyes: 0, wob: .3 }], swell: [{ rise: 1, eyes: .5, wob: .25 }], heart: [{ rise: 1, eyes: 1, wob: 0 }, { rise: 1, eyes: 1, wob: .5, beat: 1 }],
+    bulgeR: [{ rise: 1, eyes: 1, wob: .15, tear: [0, 1], beat: 1 }], tornR: [{ rise: 1, eyes: 1, wob: .3, tear: [0, 2], beat: .5 }],
+    bulgeL: [{ rise: 1, eyes: 1, wob: .45, tear: [1, 2], beat: 1 }], loom: [{ rise: 1, eyes: 1, wob: .1, tear: T2 }, { rise: 1, eyes: 1, wob: .6, tear: T2, beat: 1 }] };
+  const heart = yield* poseSprite((p) => { const P = mireHeartParts(p, ho); return mireInside(paintBody(P, { w: 192, h: 140, mats: MIRE_MATS, light, seed: 6518 }), ho, p.rise, 1, p.beat || 0, true, P); }, poses, ho, 2);
+  const HK = calm ? [{ t: 0, x: 90, y: 248, scale: 1.04, pose: "loom" }] : keysOf([[0, 90, 262, { pose: "low" }], [1.2, 90, 254, { pose: "mid" }], [2.0, 90, 248, { pose: "swell" }], [2.5, null, null, { pose: "heart" }],
+    [S.tearR[0], null, null, { pose: "bulgeR" }], [S.tearR[1], null, null, { pose: "tornR" }], [S.tearL[0], null, null, { pose: "bulgeL" }], [S.tearL[1], null, null, { pose: "loom" }], [S.loom[0], 90, 248, { scale: 1 }], [S.loom[1], 90, 252, { scale: 1.06 }]]);
+  // the young: the parent's body smaller; each bulges on its inner side and tears again
+  const bo = [44, 64], ga = S.broodA, gb = S.broodB;
+  const young = yield* poseSprite((p) => { const P = broodParts({ ...p, stalks: 2, sunk: 2, fine: false }, ga, bo); return mireInside(paintBody(P, { w: 88, h: 70, mats: MIRE_MATS, light, seed: 6531 }), bo, 1, ga, p.beat || 0, false, P); },
+    calm ? { torn: [{ wob: .4, tear: [2, 0] }] } : { idle: [{ wob: 0 }, { wob: .5, beat: 1 }], bulge: [{ wob: .2, tear: [1, 0], beat: 1 }], torn: [{ wob: .4, tear: [2, 0] }, { wob: .9, tear: [2, 0], beat: 1 }] }, bo, 3);
+  const go = [30, 44];
+  const least = yield* poseSprite((p) => { const P = broodParts({ ...p, stalks: 1, sunk: 1, fine: false }, gb, go); return mireInside(paintBody(P, { w: 60, h: 48, mats: MIRE_MATS, light, seed: 6532 }), go, 1, gb, p.beat || 0, false, P); }, calm ? { idle: [{ wob: .3 }] } : { idle: [{ wob: 0 }, { wob: .5, beat: 1 }] }, go, 3);
+  // where each comes away from, and where it rises: [tear t0, t1], from [x, y], to [x, y], flipped
+  const lobeOff = 48 * ga;
+  const kids = [
+    { sp: young, tear: S.tearR, from: [90 + 64, 238], to: [146, 274], flip: false, split: S.splitA },
+    { sp: young, tear: S.tearL, from: [90 - 64, 240], to: [36, 278], flip: true, split: S.splitB },
+    { sp: least, tear: S.splitA, from: [146 - lobeOff - 6, 266], to: [114, 298], flip: false },
+    { sp: least, tear: S.splitB, from: [36 + lobeOff + 6, 270], to: [64, 301], flip: true },
+  ];
+  const kidKeys = (q, i) => {
+    if (calm) return [{ t: 0, x: q.to[0], y: q.to[1], pose: i < 2 ? "torn" : "idle", flip: q.flip }];
+    const [t0, t1] = q.tear, idle = "idle";
+    return keysOf([[0, q.from[0], q.from[1], { pose: idle, flip: q.flip, alpha: 0 }], [t1 - .02, null, null, { alpha: 0 }], [t1, q.from[0], q.from[1], { alpha: 1 }],
+      [t1 + 1.1, q.to[0], q.to[1]], ...(q.split ? [[q.split[0], null, null, { pose: "bulge" }], [q.split[1], null, null, { pose: "torn" }]] : []), [D, q.to[0], q.to[1] + 1]]);
+  };
   const sc = { id: "mireCrypt", w: W, h: H, period: 8, still: .3, seed: 6510, palette: MIRE_PALETTE, layers: [
     gridSprite("crypt", g, W, H),
     smokeOf(calm, "vapour", [0, 150, W, 100], { scale: [34, 14], ramp: ["mw1", "gn0", "mw2", "gn1"], dither: .15, threshold: .56, profile: [0, .7, 1], light: [0, 1], lit: .6, speed: [1, -1], warpSpeed: [1, -1], seed: 6520 }),
-    { id: "heart", kind: "image", sprite: heart, keys: HK, area: [0, 100, W, surf + 12 - 100] },
-    { id: "s1", kind: "image", sprite: seep, keys: seepKeys(24, 266, .3, false), area: [0, 230, W, 50] },
-    { id: "s2", kind: "image", sprite: seep, keys: seepKeys(156, 258, .9, true), area: [0, 230, W, 50] },
-    { id: "s3", kind: "image", sprite: seep, keys: seepKeys(42, 298, 1.6, false), area: [0, 230, W, 80] },
+    { id: "heart", kind: "image", sprite: heart, keys: HK, area: [0, 96, W, surf + 14 - 96] },
+    ...kids.map((q, i) => ({ id: "brood" + i, kind: "image", sprite: q.sp, keys: kidKeys(q, i), area: [0, 190, W, H - 190] })),
     smokeOf(calm, "mist", [0, 236, W, 84], { scale: [40, 9], ramp: ["mw1", "mw2", "gn0", "gn1"], dither: .15, threshold: .58, profile: [0, .6, 1], light: [0, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 6521 }),
     gridSprite("near", fg, W, H),
     { kind: "particles", area: [20, 200, 140, 90], count: calm ? 8 : 26, drift: [0, -30], wobble: 3, bob: 1, ramp: ["gn2", "gn3", "gn4"], cycles: 2, spread: 2, seed: 6522 },
   ] };
-  return seqOf("mireHeart", MIRE_SCENE.title, { sc }, [{ scene: "sc", duration: MIRE_SCENE.dur, transition: { kind: "fade", duration: 800 }, key: calm ? 6200 : 6600, captions: [nameCaption(MIRE_SCENE.title, [D * 1000 - 3000, D * 1000], 300)] }], { color: "tx", shadow: "ink" });
+  return seqOf("mireHeart", MIRE_SCENE.title, { sc }, [{ scene: "sc", duration: MIRE_SCENE.dur, transition: { kind: "fade", duration: 800 }, key: calm ? 8600 : 9000, captions: [nameCaption(MIRE_SCENE.title, [D * 1000 - 3000, D * 1000], 300)] }], { color: "tx", shadow: "ink" });
 }
 export const mireHeartSequenceGen = mireScene;
 
