@@ -1868,6 +1868,8 @@ let theatreRun=null;
 // first catch, a forged mount, the Triceratops's growth or a first felling; skippable, seen once (save.captureScenes).
 const captureScenes=createCaptureSceneRunner({save:()=>save,reduced:()=>!!(settings.reduceMotion||settings.safeMode),pause:()=>pauseForOverlay(),resume:()=>resume(),persist:()=>persistSoon(),
   ready:()=>!game.paused&&!glimpseRun&&!theatreRun&&!sceneRuntime.active&&!save.scenes?.pending&&!viewportSeq&&!game.fallen&&game.player?.hp>0&&!document.hidden&&!compassMenuOpen});
+// Its replay from the Bestiary (presentation only): the menus close for it, and the Journal opens again where it was when it ends.
+function playCaptureReplay(id,back){if(theatreRun||glimpseRun||sceneRuntime.active||captureScenes.running)return;for(const d of [pausePanel,atlas,panel,journal,optionsPanel])if(d.open)d.close();pauseForOverlay();if(!captureScenes.replay(id,()=>openJournal(back||"world:bestiary")))openJournal(back||"world:bestiary")}
 function playTheatre(entry){
   if(theatreRun||glimpseRun||sceneRuntime.active)return;
   for(const d of [pausePanel,atlas,panel,journal,optionsPanel])if(d.open)d.close();
@@ -3159,7 +3161,7 @@ bindMenuPack({ uiButton, ctl, fixedWidth, gearIcon, equipCarried, equipSlung, sw
   panel, game, pausePanel, save, settings, inventoryView, persist, persistSoon, pauseForOverlay, noteError, openSigilAtlas,
   gearStatList, openForge, el, openArcanum, openJournal });
 bindMenuBossForge({ uiButton, body, panel, game, pausePanel, save, persist, pauseForOverlay, resume });
-bindMenuJournal({ uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
+bindMenuJournal({ playCaptureReplay, uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
   playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
   settingRow, openHuntBoard, openSpiderTalk, glyphs: (t) => input.glyphs(t) }); // (2026-12-23) Relic hunts' "Talk to the spider"

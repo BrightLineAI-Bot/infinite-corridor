@@ -28,7 +28,7 @@ import { HATCHLING } from "./hatchling.ts";
 const f = Object.freeze;
 
 export const CAPTURE_SCENE = f({
-  version: 1, // CAPTURE_SCENES rows carry `since` <= version
+  version: 2, // CAPTURE_SCENES rows carry `since` <= version (2: phase 2, every remaining world beast)
   queueMax: 4, // a burst of moments queues at most this many (the rest are marked when they would have played: never a backlog)
   delay: 1.4, // s of calm play after the moment before the scene starts (the catch message and its notice show first)
   sweepEvery: .5, // s between sweeps while playing
@@ -37,7 +37,8 @@ export const CAPTURE_SCENE = f({
 
 // id -> { title (the caption on the last shot), line (what the scene shows, for the screen reader), trigger: { kind, beast, stage? },
 // since }. Ids are the scene's own, stable forever.
-const row = (title, kind, beast, line, extra = {}) => f({ title, line, trigger: f({ kind, beast, ...extra }), since: 1 });
+const row = (title, kind, beast, line, extra = {}, since = 1) => f({ title, line, trigger: f({ kind, beast, ...extra }), since });
+const row2 = (title, kind, beast, line) => row(title, kind, beast, line, {}, 2);
 export const CAPTURE_SCENES = f({
   doomChaser: row("The Doom Chaser", "catch", "doomChaser", "The mouth of a great cave far off, rubble strewn before it. The ground shakes; at the back of the dark, violet dragon eyes open."),
   crimsonTyrant: row("The Crimson Tyrant", "catch", "crimsonTyrant", "From the air: a red dragon curled round the rim of an erupting volcano, lifting its wings in the glare of the lava."),
@@ -55,6 +56,34 @@ export const CAPTURE_SCENES = f({
   lumenLynx: row("Lumenlynx", "fell", "lumenLynx", "Violet meteors fall over a starry ridge; one lands behind it in a violet glow, and Lumenlynx rises over the ridge, white and glowing."),
   skyWhale: row("Thunderbelly", "fell", "skyWhale", "On a bright afternoon the sky whale sails slowly through the clouds."),
   greatOctopus: row("The Aeromantle", "fell", "greatOctopus", "On a windy prairie the great octopus gathers its arms, fills its mantle, lifts off and floats away on the wind."),
+  // Phase 2 (Tim, 2026-12-31: "the remaining world beasts"): the rest of the catchable mounts, on their capture, and every other world
+  // beast, the Void Walker included, on its fifth felling.
+  tremorWorm: row2("The Tremor Worm", "catch", "tremorWorm", "A desert at sundown: a furrow runs at you through the sand, and the worm bursts up black against the sun, maw open, arcs over and dives."),
+  mountainTurtle: row2("The Mountain Turtle", "catch", "mountainTurtle", "In dawn fog a snowy hill crowned with ice shards rises on its legs, puts out its head and walks slowly away."),
+  astralWorm: row2("The Astral Worm", "catch", "astralWorm", "A worm of ink, edged in starlight, coils through the stars; it takes a falling star and glows pale along its length."),
+  briarStag: row2("The Briar Stag", "catch", "briarStag", "An old glade at dusk: birds settle in the stag's bramble antlers, blossoms open on the thorns, green fire wakes in its eyes and it walks into the trees."),
+  ashenMoth: row2("The Ashen Moth", "catch", "ashenMoth", "On an ash field under the moon a chrysalis splits; the moth unfolds its ember-veined wings and rises toward the moon."),
+  triceratops: row2("The Triceratops", "catch", "triceratops", "Trail-camera footage in a fern valley: a herd walks past, one comes up to the lens, snorts against it, and wanders off."),
+  kaiju: row2("The Joka", "fell", "kaiju", "A storm coast at night: the sea heaves and the Joka rises out of it, water streaming off it, its bone tines catching the moon, and roars."),
+  wildStego: row2("The Wild Stegosaurus", "fell", "wildStego", "In a misty river at blue dawn the stegosaurus wades across, its plates against the pale water, and climbs out up the far bank."),
+  spinoRex: row2("The Spinosaurus", "fell", "spinoRex", "A storm-dark river: a sail cuts toward a shoal, and the Spinosaurus lunges up with a fish in its jaws."),
+  earthApato: row2("The Earth Apatosaurus", "fell", "earthApato", "At dawn ripples ring a puddle with each far footfall, and a long neck rises over the trees against the rising sun."),
+  pachy: row2("The Pachydomus", "fell", "pachy", "Two of them on a sunset ridge charge; their domes meet with a crack, and one stands alone."),
+  ankylo: row2("The Ancient Ankylosaurus", "fell", "ankylo", "A boulder in a gorge stirs and uncurls into the armoured beast, which swings its club through a rock."),
+  machineQueen: row2("The Machine Queen", "fell", "machineQueen", "In a hall of machines her thralls creep in and bow, and her porcelain crest unfolds over the eyeless face."),
+  kingCobra: row2("The King Cobra", "fell", "kingCobra", "Out of the tall grass at sundown a broad hood rises, sways, and strikes at you."),
+  sunTitan: row2("The Sun Titan", "fell", "sunTitan", "A dawn comes up behind the dunes, but the light is a head: a golden lion whose head is a burning sun walks over the crest."),
+  mimicEye: row2("The Mimic Eye", "fell", "mimicEye", "An empty branch shimmers into a great chameleon, its turret eyes swivelling on their own until both fix on you."),
+  unfolder: row2("The Unfolder", "fell", "unfolder", "Over the Lumen Wilds a cube of pale stone with gold seams turns, falls open into a cross of light on the ground, and folds shut."),
+  belfry: row2("The Wandering Belfry", "fell", "belfry", "In an old castle's fog a bell-tower rises on legs of stacked masonry and walks away, its bell swinging."),
+  gnomon: row2("The Gnomon", "fell", "gnomon", "A colossal leaning blade of black stone stands in a ring of hour stones; a small sun circles it and its shadow sweeps round like a clock's hand."),
+  lodestarKeel: row2("The Lodestar Keel", "fell", "lodestarKeel", "At dusk an island turned upside down walks across a valley on six spindly legs, its citadel lit, flyers looping round it."),
+  errata: row2("The Errata", "fell", "errata", "In a dark library torn pages whirl together around one gilt-edged page, the true one, then break into a storm."),
+  stormwheel: row2("The Stormwheel", "fell", "stormwheel", "Over the peaks a ring of black cloud turns; in its calm eye a heart of blue ice floats with hailstones circling it."),
+  sidelong: row2("The Sidelong", "fell", "sidelong", "Through her own eyes in a dusk marsh: a long grey arm at the edge of sight; she looks, nothing; she looks back, and it is standing there."),
+  nanobotKnight: row2("The Nanobot Knight", "fell", "nanobotKnight", "On a ruined battlefield a silver-black swarm gathers into a knight, plate by plate, until its red eyes light."),
+  psychicCrystal: row2("The Psychic Crystal", "fell", "psychicCrystal", "In a dark cave a pale crystal thrums; rings roll out and the world splits into ghost crystals that slide back into one."),
+  voidWalker: row2("The Void Walker", "fell", "voidWalker", "In a dim chamber a body lies in a glass-topped pod, its head shut in a metal cap that cables and vapour rise from; the console's lights blink softly."),
 });
 export const CAPTURE_SCENE_IDS = f(Object.keys(CAPTURE_SCENES));
 // The hatchling's experience for each stage: his forms' own thresholds (hatchling.ts HATCHLING.growth).
@@ -102,6 +131,9 @@ export function sweepCaptureScenes(save) {
   return n;
 }
 export const nextCaptureScene = (save) => (isObj(save?.captureScenes) && Array.isArray(save.captureScenes.queue) && save.captureScenes.queue[0]) || null;
+// The scenes of a beast (its Bestiary id), and the scenes a journey has seen, in the table's order (the Bestiary's replay; presentation only).
+export const captureScenesOf = (beast) => CAPTURE_SCENE_IDS.filter((id) => CAPTURE_SCENES[id].trigger.beast === beast);
+export const seenCaptureScenes = (save) => CAPTURE_SCENE_IDS.filter((id) => captureSceneSeen(save, id));
 export const captureSceneSeen = (save, id) => !!save?.captureScenes?.seen?.includes?.(id);
 // The scene played (to its end, or skipped): seen for good, out of the queue. True when it was not seen before.
 export function finishCaptureScene(save, id) {

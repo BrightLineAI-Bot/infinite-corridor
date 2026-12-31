@@ -19,19 +19,20 @@ export function createCaptureSceneRunner(deps) {
   function end(done) {
     const r = run; if (!r) return; run = null; calmSince = -1;
     doc.removeEventListener("visibilitychange", r.onHide); r.player?.stop(); r.root.remove();
+    if (r.replay) { r.replay(); return; } // a replay from the Bestiary writes nothing
     if (done) finishCaptureScene(deps.save(), r.id);
     deps.persist(); deps.resume();
   }
-  function start(id) {
+  function start(id, replay = null) {
     const calm = !!deps.reduced(), seq = captureSequence(id, { calm }), R = CAPTURE_SCENES[id];
-    if (!seq || !R) { finishCaptureScene(deps.save(), id); return false; }
-    deps.pause();
+    if (!seq || !R) { if (!replay) finishCaptureScene(deps.save(), id); return false; }
+    if (!replay) deps.pause();
     const root = doc.createElement("section"), canvas = doc.createElement("canvas"), hint = doc.createElement("p");
     root.className = "glimpse"; root.id = CAPTURE_RUN.id; root.setAttribute("aria-label", R.title);
     canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", `${R.title}: ${R.line}`); canvas.style.imageRendering = "pixelated";
     hint.className = "glimpse-hint shown"; hint.textContent = CAPTURE_RUN.hint; root.append(canvas, hint); doc.body.append(root); fitCanvas(canvas);
     const onHide = () => { if (doc.hidden) end(false); };
-    run = { id, root, player: null, started: performance.now(), onHide };
+    run = { id, root, player: null, started: performance.now(), onHide, replay };
     doc.addEventListener("visibilitychange", onHide);
     run.player = createScenePlayer(canvas, seq, { reducedMotion: calm, onEnd: () => end(true) });
     root.onclick = () => { if (run && performance.now() - run.started > CAPTURE_RUN.skipAfter) end(true); };
@@ -42,6 +43,9 @@ export function createCaptureSceneRunner(deps) {
     get playing() { return run?.id || null; },
     root: () => run?.root || null,
     skip() { if (run) end(true); },
+    // Play a scene already seen again (the Bestiary): over whatever is paused, writing nothing; `onEnd` when it ends, is skipped or
+    // goes to the background. False when it cannot (unknown, unseen, or a scene already on screen).
+    replay(id, onEnd = () => {}) { const save = deps.save(); if (run || !CAPTURE_SCENES[id] || !save?.captureScenes?.seen?.includes(id)) return false; return start(id, onEnd); },
     stop() { if (run) end(false); },
     // Once a frame while the game runs. True while a scene is on screen (the caller then does nothing else).
     frame(now) {
