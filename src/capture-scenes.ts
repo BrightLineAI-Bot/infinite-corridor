@@ -28,7 +28,7 @@ import { HATCHLING } from "./hatchling.ts";
 const f = Object.freeze;
 
 export const CAPTURE_SCENE = f({
-  version: 3, // CAPTURE_SCENES rows carry `since` <= version (2: phase 2, every remaining world beast; 3: the Kitefather)
+  version: 4, // CAPTURE_SCENES rows carry `since` <= version (2: phase 2, every remaining world beast; 3: the Kitefather; 4: the Corridor hunters)
   queueMax: 4, // a burst of moments queues at most this many (the rest are marked when they would have played: never a backlog)
   delay: 1.4, // s of calm play after the moment before the scene starts (the catch message and its notice show first)
   sweepEvery: .5, // s between sweeps while playing
@@ -40,6 +40,7 @@ export const CAPTURE_SCENE = f({
 const row = (title, kind, beast, line, extra = {}, since = 1) => f({ title, line, trigger: f({ kind, beast, ...extra }), since });
 const row2 = (title, kind, beast, line) => row(title, kind, beast, line, {}, 2);
 const row3 = (title, kind, beast, line) => row(title, kind, beast, line, {}, 3);
+const row4 = (title, beast, line) => row(title, "fell", beast, line, {}, 4);
 export const CAPTURE_SCENES = f({
   doomChaser: row("The Doom Chaser", "catch", "doomChaser", "The mouth of a great cave far off, rubble strewn before it. The ground shakes; at the back of the dark, violet dragon eyes open."),
   crimsonTyrant: row("The Crimson Tyrant", "catch", "crimsonTyrant", "From the air: a red dragon curled round the rim of an erupting volcano, lifting its wings in the glare of the lava."),
@@ -88,6 +89,11 @@ export const CAPTURE_SCENES = f({
   // Pass 3 (Tim, 2026-12-31: "the lighthouse spider... like an angler"): the Kitefather, a mid-boss that is no mount (beast-mounts.ts
   // mountIdFor never names it), so on its fifth felling (the Bestiary's count, save.codex.kills.kitefather).
   kitefather: row3("The Kitefather", "fell", "kitefather", "Moonlight over a bay with one narrow way in: a carrier steams toward the lighthouse. On deck the ship shudders and stops; at the bow a web as wide as the channel has come down over it. Silk cables run up on either side, and up them, over the tower's lamp, a spider's eight red eyes and fangs."),
+  // Batch 1 of the named foes (Tim, 2026-12-31: "Gate Revenant level and above... get their own cutscene"): the Corridor's hunters,
+  // none of them a mount, each on its fifth felling. The Gate Revenant, the Hollow Marshal, the Rift Colossus and the Gloomvast by
+  // the Bestiary's count (save.codex.kills); a Fracture Warden by the areas it has sealed (save.fractureSeals, any body); the Mire
+  // Heart by its own tally (save.captureScenes.tally.mireHeart: its kills are the Morphing Blob's in the Bestiary).
+  gateRevenant: row4("The Gate Revenant", "gateRevenant", "A dungeon chamber, the gate the Wayfarer came in by dark behind her. The torches gutter and lean toward it; a hooded wraith drifts through the gate, half there, without hurry, and looms over her: its cape flings back into wings and its chest splits into one fanged maw, lava in its throat."),
 });
 export const CAPTURE_SCENE_IDS = f(Object.keys(CAPTURE_SCENES));
 // The hatchling's experience for each stage: his forms' own thresholds (hatchling.ts HATCHLING.growth).
