@@ -310,7 +310,7 @@ const SENT_MATS = f({
   pupil: { ramp: ["ink", "ink", "v0", "v1"], spec: .12, glint: "l4", dither: .05 },
   lid: { ramp: ["ink", "v0", "v1", "v2", "v3", "v4"], tex: "soft", texK: .1, rim: "l1", rimDither: false, dither: .12 },
 });
-const SENT_LIGHT = f({ key: [.55, -.35, .7], keyK: .55, amb: .04, fill: .04, wrap: .2, gamma: 1.5, rim: [-.4, -1], rimK: 1.5, outline: "ink", edgeRim: false, rough: 0, line: 5 });
+const SENT_LIGHT = f({ key: [.55, -.35, .7], keyK: .72, amb: .04, fill: .04, wrap: .2, gamma: 1.5, rim: [-.4, -1], rimK: 1.5, outline: "ink", edgeRim: false, rough: 0, line: 5 });
 // The Sentinel about o (its shell's middle): `lid` 0..1 (shut to open), `look` [x, y] the pupil's turn (-1..1), `ph` the
 // tentacles' curl phase.
 function sentinelParts({ lid = .5, look = [0, 0], ph = 0 }, o) {
@@ -374,7 +374,7 @@ function* sentinelScene(calm) {
     return [{ shape: "poly", points: [[0, -3.4 * k], [1.4 * k, -.6 * k], [0, 1 * k], [-1.4 * k, -.6 * k]], x, y, fill: "a2", keys: kk, scale: calm ? .45 : 1 }, { shape: "poly", points: [[0, -2 * k], [.7 * k, -.3 * k], [0, .6 * k], [-.7 * k, -.3 * k]], x, y, fill: "a4", keys: kk, scale: calm ? .45 : 1 }]; }); });
   const sc = { id: "lampHall", w: W, h: H, period: 8, still: .3, seed: 7310, palette: SENT_PALETTE, layers: [
     gridSprite("hall", g, W, H),
-    { kind: "glow", x: vx, y: vy, r: 96, squash: .8, tint: "f2", amounts: [.12, .24, .36], into: ["h1", "h2", "h3", "h4", "h5", "f0", "f1", "f2"], only: ["hall"], falloff: 1.3, dither: .6 },
+    { kind: "glow", x: vx, y: vy, r: 110, squash: .8, tint: "f2", amounts: [.18, .36, .54], into: ["h1", "h2", "h3", "h4", "h5", "f0", "f1", "f2"], only: ["hall"], falloff: 1.3, dither: .6 },
     ...lamps,
     { id: "flames", kind: "vector", area: [0, 60, W, 200], view: V0, shapes: flames },
     smokeOf(calm, "hallMist", [0, 130, W, 110], { scale: [36, 12], ramp: ["h3", "f0", "f1", "h4"], threshold: .63, dither: .2, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [1, 0], warpSpeed: [1, -1], seed: 7317 }),
