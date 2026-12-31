@@ -671,55 +671,90 @@ function* stormUpgrade(seq, calm) {
   } });
 }
 
-// ------------------------------------------------------------------ the Sidelong
-// As the game draws it (sidelong.ts): a thin, tall body folded over like a wading bird asleep, grey as wet bark, a
-// blind bulb of a head, six long jointed arms; no eyes. Seen at dusk over the marsh, its arms raised.
-const SIDE_COLS = f({ sl4: "#f0ecd4", sm: "#4a5a2a" });
-const SIDE_MATS = f({
-  bark: { ramp: ["ink", "sl0", "sl0", "sl1", "sl2", "sl3"], tex: "bark", texK: .9, rim: "sk4" },
-  limb: { ramp: ["ink", "sl0", "sl1", "sl2", "sl3"], tex: "bark", texK: .7, rim: "sk4" },
-  knob: { ramp: ["sl1", "sl2", "sl3", "sl4"], spec: .1, glint: "sl4", rim: "sk4" },
-  moss: { ramp: ["ink", "rd1", "sm"], tex: "fur" },
+// ------------------------------------------------------------------ the Sidelong (pass 4, Tim 2026-12-31: redone)
+// As the game draws it (sidelong-render.ts): a thin, tall body of wet bark folded over like a wading bird asleep, one long wading leg
+// and one tucked up, a hunched back ridged with pale bone plates and hung with lichen, a long eyeless head hanging, six arms of five
+// jointed segments with long three-fingered hands folded like a mantis's at its sides; seen at the edge of your sight. A drowned
+// marsh at dusk in fog: something stands at the corner of the frame, faint, wavering. We turn to look, and it is there, whole and
+// towering over the water, and its six arms open.
+const SD_PAL = f({
+  ink: "#040506", sk0: "#090b0e", sk1: "#141a1e", sk2: "#26302f", sk3: "#46524a", sk4: "#82927a", sk5: "#d4d8ae",
+  cl0: "#0e1214", cl1: "#1a2224", cl2: "#2c3836",
+  wt0: "#080c0e", wt1: "#162022", wt2: "#344440", wt3: "#80927a",
+  sl0: "#141310", sl1: "#2a2822", sl2: "#4a463c", sl3: "#6e695c", sl4: "#948e7c",
+  bn0: "#6e6858", bn1: "#bdb6a0", bn2: "#ece6d2", mo0: "#34401f", mo1: "#83945c", rim: "#eef3ff", tx: "#f4f4e8",
 });
-const SIDE_ARMS = f([[-6, -112, [[0, 0], [-16, -12], [-30, -2], [-44, -18], [-52, -40]]], [10, -116, [[0, 0], [16, -14], [30, -4], [44, -20], [50, -44]]], [-6, -100, [[0, 0], [-20, 4], [-34, -10], [-48, 2], [-60, -12]]],
-  [8, -102, [[0, 0], [20, 2], [36, -10], [50, 0], [62, -16]]], [-4, -90, [[0, 0], [-14, 10], [-28, 4], [-38, 18]]], [6, -92, [[0, 0], [14, 12], [28, 6], [40, 20]]]]);
-function sideParts(sway = 0) {
-  const B = kit([80, 216], 1.25), { c, e, chain } = B;
-  const arm = ([x, y, segs], i, z) => { const a = sway * (i % 2 ? 1 : -1) * .06, ca = Math.cos(a), sa = Math.sin(a), pts = segs.map(([u, v]) => [x + u * ca - v * sa, y + u * sa + v * ca]);
-    for (let k = 0; k < pts.length - 1; k++) { c([...pts[k], z], [...pts[k + 1], z], [1.9 - k * .25, 1.7 - k * .25], "limb"); e([...pts[k + 1], z + 1], [2 - k * .2, 2 - k * .2, 1.6], "knob"); }
-    const tip = pts[pts.length - 1], pr = pts[pts.length - 2]; c([...tip, z], [tip[0] + (tip[0] - pr[0]) * .4, tip[1] + (tip[1] - pr[1]) * .4, z], [1, .2], "knob");
-    c([pts[1][0], pts[1][1], z - 1], [pts[1][0] + 1, pts[1][1] + 9, z - 1], [.6, .2], "moss"); };
-  SIDE_ARMS.forEach((A, i) => { if (i % 2) arm(A, i, -8); });
-  // the stilt legs
-  c([-4, 0, 0], [-2, -40, 0], [2.6, 2.2], "bark"); c([-2, -40, 0], [-6, -80, 0], [2.2, 1.8], "bark"); e([-2, -40, 2], [2.6, 2.6, 2], "knob");
-  c([4, 0, 4], [6, -40, 4], [2.6, 2.2], "bark"); c([6, -40, 4], [4, -80, 4], [2.2, 1.8], "bark"); e([6, -40, 6], [2.6, 2.6, 2], "knob");
-  // the folded body, ridged, hung with moss; the blind head bowed over
-  chain([[0, -80], [-6, -96], [-6, -112], [2, -126], [14, -132]], 9, 6, "bark", 0, 2);
-  [-120, -110, -100, -90].forEach((y, k) => c([-12, y + 4, 8], [10, y + 2, 8], [.9, .9], "limb"));
-  [[-2, -126], [4, -116], [6, -106], [6, -96], [4, -86]].forEach(([x, y]) => e([x + 6, y, 8], [1.6, 1.6, 1.4], "knob"));
-  [[-10, -98], [-8, -110], [-12, -88]].forEach(([x, y]) => c([x, y, 6], [x - 1, y + 12, 6], [1, .3], "moss"));
-  e([22, -136, 4], [9, 8, 7], "bark"); e([20, -139, 7], [5, 4, 4], "knob");
-  SIDE_ARMS.forEach((A, i) => { if (!(i % 2)) arm(A, i, 10); });
+const SD_MATS = f({
+  bark: { ramp: ["ink", "sl0", "sl1", "sl2", "sl3", "sl4"], tex: "bark", texK: 1, rim: "sk5" },
+  limb: { ramp: ["ink", "sl0", "sl1", "sl2", "sl3"], tex: "bark", texK: .8, rim: "sk5" },
+  joint: { ramp: ["sl1", "sl2", "bn0", "bn1"], spec: .04, glint: "bn2", rim: "rim" },
+  plate: { ramp: ["sl1", "bn0", "bn1", "bn2"], tex: "plate", spec: .04, glint: "rim", rim: "rim" },
+  claw: { ramp: ["bn0", "bn1", "bn2"], spec: .08, glint: "rim", rim: "rim" },
+  moss: { ramp: ["ink", "mo0", "mo1"], tex: "fur" },
+});
+// Its arm: five segments from the shoulder s, the joints at the given offsets, a long three-fingered hand at the end.
+function sdArm(B, s, joints, z, w = 2.4) {
+  const pts = [s, ...joints.map(([u, v]) => [s[0] + u, s[1] + v])];
+  for (let k = 0; k < pts.length - 1; k++) { B.c([...pts[k], z], [...pts[k + 1], z], [w - k * .3, w - k * .3 - .2], "limb"); B.e([...pts[k + 1], z + 1], [w - k * .25, w - k * .25, 1.8], "joint"); }
+  const t = pts[pts.length - 1], p = pts[pts.length - 2], dx = t[0] - p[0], dy = t[1] - p[1], L = Math.hypot(dx, dy) || 1;
+  for (const a of [-.35, 0, .35]) { const ca = Math.cos(a), sa = Math.sin(a), ux = (dx * ca - dy * sa) / L, uy = (dx * sa + dy * ca) / L; B.c([...t, z + 1], [t[0] + ux * 16, t[1] + uy * 16, z + 1], [1.1, .25], "claw"); }
+}
+const SD_ARMS = f({ // [shoulder, folded joints, open joints], near-side arms first (z +), then the far side
+  fold: [[[-14, 16], [-4, 34], [-16, 52], [-8, 70], [-14, 84]], [[12, 14], [2, 32], [14, 50], [6, 68], [12, 80]], [[-6, 22], [-14, 40], [-4, 56], [-10, 72], [-6, 86]]],
+  open: [[[-26, -26], [-54, -14], [-70, 14], [-80, 40], [-84, 62]], [[28, -30], [56, -24], [72, 2], [80, 30], [86, 52]], [[-30, -6], [-60, 4], [-76, 30], [-82, 56], [-80, 76]]],
+});
+function sidelongParts(open = 0) {
+  const B = kit([86, 262], 1), { c, e, chain } = B, arms = open ? SD_ARMS.open : SD_ARMS.fold, sh = [[18, -226], [30, -232], [24, -214]];
+  arms.forEach((J, i) => sdArm(B, [sh[i][0] - 4, sh[i][1] + 2], J.map(([u, v]) => [u * (open ? 1 : .9), v]), -10, 2.2));
+  // the wading leg, long and jointed down into the water; the other tucked up under the body
+  c([-4, -168, 0], [-12, -90, 0], [3.6, 2.8], "limb"); c([-12, -90, 0], [-6, -6, 0], [2.8, 2], "limb"); e([-12, -90, 2], [3.6, 3.6, 2.6], "joint");
+  for (const a of [-.6, 0, .6]) c([-6, -6, 1], [-6 + Math.sin(a) * 12, -1, 2], [1.2, .4], "claw");
+  c([6, -168, 4], [26, -142, 4], [3.4, 2.8], "limb"); c([26, -142, 4], [10, -124, 4], [2.8, 2.2], "limb"); e([26, -142, 6], [3.4, 3.4, 2.6], "joint");
+  // the folded body: a hunched spine curling up and over, ridged with bone plates, lichen hanging from its belly
+  const spine = [[0, -168], [-8, -186], [0, -204], [16, -216], [36, -220], [52, -214], [60, -204]];
+  chain(spine, 10, 6, "bark", 0, 2);
+  spine.slice(1, -1).forEach(([x, y], i) => { e([x - 3 + i, y - 9 + i * .6, 8], [5, 3.6, 3], "plate", .3 + i * .25); });
+  [[-12, -182], [-14, -200], [-6, -214], [14, -236], [30, -238]].forEach(([x, y], i) => c([x + 6, y + 8, 6], [x + 5 + (i % 2), y + 26 + (i % 3) * 6, 6], [1.1, .3], "moss"));
+  // the long eyeless head hanging from the end of its neck
+  chain([[60, -204], [68, -192], [70, -176]], 5, 4, "bark", 2, 4); e([71, -160, 5], [6, 16, 6], "bark", -.08); e([72, -147, 8], [3.2, 5, 3.2], "joint"); c([69, -172, 10], [71, -152, 10], [.8, .6], "plate");
+  arms.forEach((J, i) => sdArm(B, sh[i], J, 10 + i, 2.5));
   return B.P;
 }
-function sideArmParts() {
-  const B = kit([150, 30], 1), { c, e } = B, pts = [[0, 0], [30, -16], [60, -4], [90, -22], [120, -6]].map(([x, y]) => [x - 120, y]);
-  for (let k = 0; k < pts.length - 1; k++) { c([...pts[k], 0], [...pts[k + 1], 0], [3 - k * .3, 2.7 - k * .3], "limb"); e([...pts[k + 1], 1], [3.2 - k * .3, 3.2 - k * .3, 2.4], "knob"); }
-  c([0, -6, 0], [8, -10, 0], [1.6, .3], "knob"); c([0, -6, 0], [7, -1, 0], [1.4, .3], "knob");
-  return B.P;
-}
-function* sideUpgrade(seq, calm) {
-  const light = backlight([0, -1], [-.3, -.6, .5], { keyK: .5, rough: .25, line: 4 });
-  const fr = yield* paintPoses(calm ? { stand: [0] } : { stand: [-1, 1] }, (sw) => paintBody(sideParts(sw), { w: 170, h: 230, mats: SIDE_MATS, light, seed: 5301 }));
-  const armB = paintBody(sideArmParts(), { w: 160, h: 50, mats: SIDE_MATS, light, seed: 5302 }); yield;
-  return yield* upgrade(seq, { marsh: function* (sc) {
-    const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...SIDE_COLS } }, calm);
-    const L = layerOf(sc, "thing"), A = layerOf(sc, "arm"), ak = A.shapes[0].keys || [];
-    const stand = calm ? [{ t: 0, pose: "stand" }] : [{ t: 0, pose: "stand", alpha: 0 }, { t: 5.89, alpha: 0 }, { t: 5.9, alpha: 1 }];
-    return edit(s2, { replace: {
-      thing: imageFor(L, bodyActor((q) => q, fr, [80, 216]), 1.25, stand, { fps: calm ? 1 : .5 }),
-      arm: { id: "arm", kind: "image", sprite: still1(armB, [150, 30]), keys: ak.length ? ak.map((k) => ({ ...k })) : [{ t: 0, alpha: 0 }], area: A.area } } });
-  } });
+function* sideStory(seq, calm) {
+  const W = 290, H = 328, wl = 248, g = blank(W, H);
+  // the far treeline, the drowned dead trees, the water's edge
+  paintBand(g, W, H, [[0, 236], [16, 226], [30, 232], [52, 218], [70, 230], [96, 222], [120, 230], [150, 214], [176, 226], [210, 220], [240, 230], [268, 216], [W, 226], [W, wl], [0, wl]], ["cl1", "cl2", "sk3", "cl2"], 214, wl, { grain: .2 });
+  yield;
+  const TREES = [[30, 120, -6], [96, 150, 5], [150, 190, -3], [270, 160, 4]], lt = backlight([0, -1], [-.3, -.4, .6], { keyK: .35, rough: .3, line: 3 });
+  const tb = (x0, top, lean) => { const B = kit([30, 230], 1), { c, chain } = B, hg = 230 - top, at = (k) => [lean * k * 1.4, -hg * k];
+    chain([at(0), at(.3), at(.65), at(1)], 5, 1.4, "bark", 0, 0);
+    for (let k = 0; k < 4; k++) { const q = .4 + k * .15, [bx, by] = at(q), d = k % 2 ? 1 : -1, l = 16 - k * 2; c([bx, by, 1], [bx + d * l, by - l * .8, 1], [2 - k * .2, .4], "limb"); c([bx + d * l, by - l * .8, 1], [bx + d * (l + 6), by - l * .8 - 9, 1], [.8, .3], "limb"); } return B.P; };
+  for (const [x, top, lean] of TREES) { stampBody(g, W, H, paintBody(tb(x, top, lean), { w: 60, h: 234, mats: SD_MATS, light: lt, seed: 5300 + x }), x - 30, wl - 230); yield; }
+  const n = blank(W, H);
+  for (let i = 0; i < 90; i++) { const x = Math.floor(vnoise(i * 1.7, 3.1, 5311) * W * 1.2 - W * .1), h = 14 + Math.floor(vnoise(i * 2.3, 7.7, 5312) * 40), lean = (vnoise(i * 3.1, 1.3, 5313) - .5) * .8; for (let y = 0; y < h; y++) { const xx = Math.round(x + y * lean); if (xx >= 0 && xx < W) n[(H - 1 - y) * W + xx] = y > h - 4 ? "sk4" : y > h * .6 ? "mo0" : "ink"; } }
+  paintRock(n, W, H, [[-4, 318], [40, 306], [80, 312], [130, 316], [180, 308], [230, 314], [W + 4, 306], [W + 4, H + 4], [-4, H + 4]], { ramp: ["ink", "sl0", "mo0", "sl1"], cell: 6, stretch: [1.8, .6], key: [0, -.8, .5], value: 0, gain: .4, seed: 5310, lip: "mo1", lipW: 1, lipMin: .3 });
+  yield;
+  const light = backlight([.2, -1], [-.4, -.3, .7], { keyK: .45, amb: .05, rimK: 2.2, rough: .25, line: 4 });
+  const fr = yield* paintPoses(calm ? { open: [1] } : { fold: [0], open: [1] }, (o) => paintBody(sidelongParts(o), { w: 180, h: 268, mats: SD_MATS, light, seed: 5320 }));
+  const spr = bodyActor((b) => b, fr, [86, 262]), SX = 214;
+  const T1 = 4400;
+  const keys = calm ? [{ t: 0, x: SX, y: wl + 18, pose: "open" }] : [{ t: 0, x: 168, y: wl + 18, pose: "fold", alpha: .35 }, { t: 2, alpha: .5 }, { t: 3.2, alpha: .3 }, { t: 4.4, x: 168, alpha: .35 }, { t: 4.45, x: SX, alpha: .6 }, { t: 5.2, alpha: 1 }, { t: 6.4, pose: "open" }, { t: 8, y: wl + 16 }];
+  const sc = { id: "sdMarsh", w: W, h: H, period: 8, still: .3, seed: 5330, palette: SD_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [70, "sk1"], [140, "sk2"], [190, "sk3"], [222, "sk4"], [240, "sk5"]] },
+    smokeOf(calm, "clouds", [0, 40, W, 130], { scale: [70, 16], ramp: ["sk1", "cl1", "cl2", "sk3"], threshold: .55, profile: [0, .4, 1], light: [0, 1], lit: .6, speed: [-2, 0], seed: 5331 }),
+    gridSprite("trees", g, W, H),
+    { id: "water", kind: "sea", area: [0, wl, W, 70], ramp: ["wt0", "wt1", "wt2", "wt3"], cycles: calm ? 0 : 1, streak: [24, 4], value: [.55, .2], chop: .4 },
+    smokeOf(calm, "fogFar", [0, 200, W, 60], { scale: [60, 10], ramp: ["sk2", "sk3", "sk4"], threshold: .52, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [3, 0], seed: 5332 }),
+    { id: "sidelong", kind: "image", sprite: spr, area: [100, 0, 190, 300], fps: 1, keys },
+    smokeOf(calm, "fogNear", [0, 250, W, 60], { scale: [50, 10], ramp: ["cl2", "sk3", "sk4"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [5, 0], seed: 5333 }),
+    gridSprite("reeds", n, W, H),
+    { kind: "particles", area: [0, 120, W, 160], count: calm ? 0 : 24, drift: [10, -6], wobble: 3, ramp: ["sk3", "sk4", "sk5"], cycles: 1, spread: 2, seed: 5334 },
+  ] };
+  const title = seq.title;
+  return seqOf("sidelong", title, { marsh: sc }, [
+    { scene: "marsh", duration: T1, transition: { kind: "fade", duration: 900 }, camera: calm ? { from: [0, 4], to: [0, 4] } : { from: [0, 4], to: [14, 4] }, key: 3000 },
+    { scene: "marsh", duration: 5400, sceneAt: T1, camera: calm ? { from: [110, 4], to: [110, 4] } : { from: [14, 4], to: [110, 4], at: [0, 1600], ease: "out" }, key: calm ? 2000 : 3400, captions: [nameCaption(title, [2400, 5400], 300)] },
+  ]);
 }
 
 // ------------------------------------------------------------------ the Nanobot Knight (pass 4, Tim 2026-12-31: redone)
@@ -1079,7 +1114,6 @@ function* hodWall(seq, calm) {
 // only one low haze get a second, higher layer: clouds crossing the sky, steam in a hall, mist under a canopy.
 // [scene, after layer, area, ramp, { scale, threshold, speed }]
 const FINISH = f({
-  sidelong: [["marsh", "sky", [0, 76, 300, 64], ["sk1", "sk2", "sk3"], { scale: [70, 14], threshold: .58, speed: [2, 0] }]],
   gnomon: [["plain", "sky", [0, 40, 180, 110], ["sk1", "sk2", "sk3", "sk4"], { scale: [60, 12], threshold: .6, speed: [2, 0] }]],
   lodestarKeel: [["valley", "sky", [0, 44, 180, 64], ["sk1", "sk2", "sk3"], { scale: [60, 12], threshold: .58, speed: [1, 0] }]],
   ankylo: [["gorge", "walls", [0, 60, 180, 120], ["sk1", "sk2", "sk3"], { scale: [50, 18], threshold: .6, speed: [1, 0] }]],
@@ -1102,5 +1136,5 @@ const finish = (id, make) => function* (seq, calm) {
     const layers = sc.layers.slice(); layers.splice(at + 1, 0, smokeOf(calm, `breath${k}`, area, { ramp, profile: [0, .5, 1], light: [0, -1], lit: .5, seed: 600 + k, fps: 8, ...o })); scenes[name] = { ...sc, layers }; });
   return { ...out, scenes };
 };
-const PASS2 = { machineQueen: queenStory, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideUpgrade, nanobotKnight: knightStory, psychicCrystal: crystalUpgrade, voidWalker: voidStory, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
+const PASS2 = { machineQueen: queenStory, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideStory, nanobotKnight: knightStory, psychicCrystal: crystalUpgrade, voidWalker: voidStory, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
 export const CAPTURE_UPGRADES_4 = f(Object.fromEntries([...new Set([...Object.keys(PASS2), ...Object.keys(FINISH), ...Object.keys(FINISH_PALETTE)])].map((id) => { const make = PASS2[id] || UPGRADES_3[id]; return [id, FINISH[id] || FINISH_PALETTE[id] ? finish(id, make) : make]; })));
