@@ -1494,12 +1494,14 @@ const PACHY4_MATS = f({
 function pachySculpt({ phase = 0, walk = 0, butt = 0, run = 0 } = {}, o = [0, 0], K = 1) {
   const R = sculptRig(o, K), g = gait(phase, walk, .55 * (1 + run * .4), 5 + run * 3), hipY = -38, hip = [-6, hipY], lean = butt * .35 + run * .15;
   const legJ = [[5, .44], [-6, .8], [3, 1]];
-  limb(R, [hip[0] + 5, hipY + 5], legJ, [7.5, 5.4, 3.6, 3.4], [10, 13, 9, 2, 5, .2], [6, 2.4, 4, 3], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -10);
+  // lean, muscled legs (Tim, after pass 5: "chunky legs"): a shaped thigh, a sinewy shank tapering to a narrow ankle, clawed toes
+  const toes = (P, z, m) => { const f = P[P.length - 1]; for (let i = 0; i < 3; i++) R.c([f[0] + 1, f[1] - .8], [f[0] + 5 + i * .6, f[1] + .6 - i * .5], .9, .3, i === 1 ? m : "claw", 0, z + 1 + i * .3, z + 1 + i * .3); };
+  toes(limb(R, [hip[0] + 5, hipY + 5], legJ, [6.6, 4, 2.3, 2], [8.5, 12, 7.5, 2, 4.5, .25], [4.4, 1.6, 3, 2.5], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -10), -10, "far");
   R.tube([[hip[0] - 6, hipY - 2, 9, 0], [hip[0] - 26, hipY - 2 + lean * 4, 5.6, -2], [hip[0] - 46, hipY + lean * 8, 2.6, -3], [hip[0] - 62, hipY + 2 + lean * 12, .8, -3]], "hide");
   const ch = turn([hip[0] + 22, hipY - 4], hip, lean);
   R.e([hip[0], hipY - 2, 0], [13, 12, 13], "hide", .1); R.e([(hip[0] + ch[0]) / 2, (hipY + ch[1]) / 2, 2], [17, 11, 13], "hide", -.1 + lean); R.e([ch[0], ch[1] + 2, 3], [9.5, 10, 11], "hide", lean);
   R.e([(hip[0] + ch[0]) / 2 + 3, (hipY + ch[1]) / 2 + 7, 7], [13, 5, 9], "belly", lean);
-  limb(R, [hip[0] + 1, hipY + 4], legJ, [8, 6, 4, 3.6], [11, 14, 9, 2, 5, .2], [6.5, 2.6, 4.5, 3], g.sw(0), g.lf(0), "hide", 1, 8);
+  toes(limb(R, [hip[0] + 1, hipY + 4], legJ, [7, 4.4, 2.5, 2.2], [9, 12.5, 8, 2, 4.5, .25], [4.8, 1.7, 3.2, 2.5], g.sw(0), g.lf(0), "hide", 1, 8), 8, "hide");
   const arm = (z, m) => { const a0 = [ch[0] + 3, ch[1] + 6], a1 = [a0[0] + 5, a0[1] + 6], a2 = [a1[0] + 4, a1[1] - 1]; R.tube([[a0[0], a0[1], 3, z], [a1[0], a1[1], 2.2, z], [a2[0], a2[1], 1.6, z]], m, m === "far" ? 2 : 1); R.c(a2, [a2[0] + 2.5, a2[1] + 1.5], .8, .2, "claw", 0, z, z); };
   arm(-6, "far"); arm(10, "hide");
   // the neck, bowed for the charge, and the domed head
