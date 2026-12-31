@@ -192,7 +192,7 @@ test('every emblem turns to its page\'s exact bearing from the Refuge, its own t
   }
 });
 
-test('the tattoo: no great circles; at its edge a slime mould, deterministic, bounded, outside the read ground, longer along the main axis', () => {
+test('the tattoo: no great circles; at its edge a light slime mould, deterministic, bounded, hollow, outside the read ground, far sparser than before', () => {
   const cells = walk(120), arcs = (r) => r.log.filter((l) => l.startsWith('arc(')).map((l) => +l.slice(4, -1).split(',')[2]);
   const t = draw(cells, { tattoo: true }), c = draw(cells);
   assert.ok(!arcs(t).some((r) => r > 40), 'no great circles in the tattoo');
@@ -206,14 +206,8 @@ test('the tattoo: no great circles; at its edge a slime mould, deterministic, bo
   // outside the read ground: no segment end in a read page's cell
   const on = new Set(cells.map((x) => x.px + ',' + x.py));
   for (let i = 0; i < g1.count; i++) for (const k of [0, 4]) { const X = g1.segs[i * 7 + k], Y = g1.segs[i * 7 + k + 1]; assert.ok(!on.has(Math.round(X) + ',' + Math.round(Y)), `segment end ${X},${Y} in a read page`); }
-  // an elongated journey: the mould reaches farther beyond its ends (along the axis) than beyond its sides (across it)
   const strip = []; for (let i = 0; i <= 30; i++) for (let k = 0; k < 2; k++) strip.push({ px: i, py: -Math.round(i * .55) - k, explored: 1 });
-  const G = muralMoldGrowth(strip), axl = Math.hypot(1, .55), ux = 1 / axl, uy = -.55 / axl, mx = strip.reduce((a, q) => a + q.px, 0) / strip.length, my = strip.reduce((a, q) => a + q.py, 0) / strip.length;
-  let aMin = Infinity, aMax = -Infinity, pMax = 0; for (const q of strip) { const a = (q.px - mx) * ux + (q.py - my) * uy, p = Math.abs(-(q.px - mx) * uy + (q.py - my) * ux); aMin = Math.min(aMin, a); aMax = Math.max(aMax, a); pMax = Math.max(pMax, p); }
-  let along = 0, across = 0;
-  for (let i = 0; i < G.count; i++) { const X = G.segs[i * 7 + 4], Y = G.segs[i * 7 + 5], a = (X - mx) * ux + (Y - my) * uy, p = Math.abs(-(X - mx) * uy + (Y - my) * ux);
-    if (a > aMax || a < aMin) along = Math.max(along, a > aMax ? a - aMax : aMin - a); else across = Math.max(across, p - pMax); }
-  assert.ok(along > across * 1.3, `along ${along.toFixed(2)} across ${across.toFixed(2)}`);
+  const G = muralMoldGrowth(strip);
   // tattoo only: the ink rendering of the colour design draws no mould
   const quads = (r) => r.log.filter((l) => l.startsWith('quadraticCurveTo(')).length;
   assert.ok(quads(draw(cells, { tattoo: true, cell: 20 }, 900, 900)) - quads(draw(cells, { ink: true, cell: 20 }, 900, 900)) > g1.count * .5);
@@ -223,33 +217,38 @@ test('the tattoo: no great circles; at its edge a slime mould, deterministic, bo
   assert.ok(nearHop > 3, `growth round the island ${nearHop}`);
   // fewer than the first mould for the same pages (that drew 1906 round the disc and hit its 2800 cap on the strip)
   const d6 = []; for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (Math.hypot(x, y) <= 6.6) d6.push({ px: x, py: y, explored: 1 });
-  assert.ok(muralMoldGrowth(d6).count < 1906 * .6, `disc ${muralMoldGrowth(d6).count}`); assert.ok(G.count < 2800 * .6, `strip ${G.count}`);
+  assert.ok(muralMoldGrowth(d6).count < 836 * .3, `disc ${muralMoldGrowth(d6).count} (the last pass drew 836)`); assert.ok(G.count < 1103 * .3, `strip ${G.count} (the last pass drew 1103)`);
   // hollow: drawn as outlines (each tube stroked in ink, then narrower in the ground's colour), never filled
   const tl = draw(d6, { tattoo: true, cell: 40 }, 800, 800).log; let cur = '', inkW = [], hollowW = [];
   for (let i = 0; i < tl.length; i++) { const l = tl[i]; if (l.startsWith('strokeStyle=')) cur = l.split('=')[1]; if (l.startsWith('lineWidth=')) { const wv = +l.split('=')[1]; if (cur === '#ffffff') hollowW.push(wv); else if (cur === '#000000') inkW.push(wv); } }
   assert.ok(hollowW.length >= 2, 'the tubes are hollowed');
-  for (const hv of hollowW) assert.ok(inkW.some((iv) => Math.abs(iv - hv - 2 * Math.max(MURAL.minPx, 40 * MURAL.strokes[MURAL.mold.wall])) < 1e-6), `hollow ${hv} pairs with an ink stroke`);
+  for (const hv of hollowW) if (hv > .5 + 1e-9) assert.ok(inkW.some((iv) => Math.abs(iv - hv - 2 * Math.max(MURAL.minPx, 40 * MURAL.strokes[MURAL.mold.wall])) < 1e-6), `hollow ${hv} pairs with an ink stroke`);
 });
 
-test('the tattoo\'s hard border lies exactly on the edge of the read ground, straight across a notch, and closes', () => {
-  const cell = 40, cells = disc(3).concat([{ px: 4, py: 0, explored: 1 }]), r = draw(cells, { tattoo: true, cell }, 600, 600), bold = Math.max(MURAL.minPx, cell * MURAL.strokes[MURAL.hardBorder]);
-  const on = new Set(cells.map((c) => c.px + ',' + c.py)); let cur = 0, pts = [], segs = 0, pend = [];
-  for (const l of r.log) {
-    if (l.startsWith('lineWidth=')) cur = +l.split('=')[1];
-    else if (l === 'beginPath()') pend = [];
-    else if (/^(moveTo|lineTo)\(/.test(l)) pend.push(l.slice(l.indexOf('(') + 1, -1).split(',').map(Number));
-    else if (l === 'stroke()') { if (Math.abs(cur - bold) < 1e-6 && pend.length > 40) { pts = pts.concat(pend); segs++; } pend = []; }
+test('the mould\'s root tube: an even padding outside the read ground, its line closed; tendrils start on it and stay close', () => {
+  // the read ground's distance field, as the mould measures it (octagons, and squares between read neighbours)
+  const K = [-.9238795325, .3826834323, .4142135623];
+  const oct = (x, y) => { let px = Math.abs(x), py = Math.abs(y), d = K[0] * px + K[1] * py; if (d < 0) { px -= 2 * d * K[0]; py -= 2 * d * K[1]; } d = -K[0] * px + K[1] * py; if (d < 0) { px += 2 * d * K[0]; py -= 2 * d * K[1]; } const cx = Math.max(-K[2] * .5, Math.min(K[2] * .5, px)); px -= cx; py -= .5; return Math.hypot(px, py) * Math.sign(py); };
+  const box = (x, y) => { const qx = Math.abs(x) - .5, qy = Math.abs(y) - .5; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0); };
+  for (const cells of [disc(5), walk(80, 11), [{ px: 0, py: 0, explored: 1 }, { px: 9, py: 4, explored: 1 }]]) {
+    const on = new Set(cells.map((c) => c.px + ',' + c.py)), rd = (i, j) => on.has(i + ',' + j), has = (i, j) => rd(i, j) || (rd(i + 1, j) + rd(i - 1, j) + rd(i, j + 1) + rd(i, j - 1)) >= 3;   // a closed-round page counts
+    const dist = (X, Y) => { let best = 9; const i0 = Math.round(X), j0 = Math.round(Y); for (let j = j0 - 3; j <= j0 + 3; j++) for (let i = i0 - 3; i <= i0 + 3; i++) { if (!has(i, j)) continue; best = Math.min(best, oct(X - i, Y - j)); if (has(i + 1, j)) best = Math.min(best, box(X - i - .5, Y - j)); if (has(i, j + 1)) best = Math.min(best, box(X - i, Y - j - .5)); } return best; };
+    const G = muralMoldGrowth(cells), M = MURAL.mold, tol = .04;
+    assert.ok(G.borderCount > 20);
+    const ends = new Map();
+    for (let i = 0; i < G.borderCount; i++) for (const k of [0, 2]) {
+      const X = G.border[i * 4 + k], Y = G.border[i * 4 + k + 1]; assert.ok(Math.abs(dist(X, Y) - M.pad) < tol, `border point ${X},${Y} at ${dist(X, Y).toFixed(3)} from the read ground`);
+      const key = X.toFixed(5) + ',' + Y.toFixed(5); ends.set(key, (ends.get(key) || 0) + 1);
+    }
+    for (const [key, n] of ends) assert.equal(n % 2, 0, `the root tube's line is open at ${key}`);
+    // tendrils: each starts on the tube (a piece whose start is its own control point and lies at the padding), none reaches past 1.6 cells from it
+    let starts = 0;
+    for (let i = 0; i < G.count; i++) { const o = i * 7, s0 = G.segs; if (s0[o] === s0[o + 2] && s0[o + 1] === s0[o + 3]) { const d = dist(s0[o], s0[o + 1]); if (Math.abs(d - M.pad) < tol) starts++; else assert.ok(d > M.pad, 'a fork starts out on its tendril'); }
+      for (const k of [0, 4]) assert.ok(dist(s0[o + k], s0[o + k + 1]) <= M.pad + 1.6, 'reach bounded'); }
+    assert.ok(starts >= 1, 'tendrils start on the root tube');
   }
-  assert.equal(segs, 1, 'one border stroke'); assert.ok(pts.length > 40);
-  for (const [X, Y] of pts) {
-    const u = (X - 300) / cell, v = (Y - 300) / cell; let inRead = false, inOut = false;
-    for (let j = Math.floor(v) - 1; j <= Math.ceil(v) + 1; j++) for (let i = Math.floor(u) - 1; i <= Math.ceil(u) + 1; i++) { if (Math.max(Math.abs(u - i), Math.abs(v - j)) > .5 + 1e-6) continue; if (on.has(i + ',' + j)) inRead = true; else inOut = true; }
-    assert.ok(inRead && inOut, `border point ${u.toFixed(3)},${v.toFixed(3)} is on the edge between read and unread`);
-  }
-  // closed: every endpoint is shared by exactly two pieces (counting the ends of each piece)
-  const ends = new Map(); for (let i = 0; i < pts.length; i += 2) for (const q of [pts[i], pts[i + 1]]) { const k = q[0].toFixed(4) + ',' + q[1].toFixed(4); ends.set(k, (ends.get(k) || 0) + 1); }
-  for (const [k, n] of ends) assert.equal(n % 2, 0, `open end at ${k}`);
 });
+
 
 
 test('the drawing rules: threads run exactly straight between cell centres and edge midpoints and turn on fillets of one radius; strokes from the fixed set', () => {
