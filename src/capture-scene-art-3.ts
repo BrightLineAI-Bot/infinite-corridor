@@ -1515,6 +1515,7 @@ const TRI4_MATS = f({
   horn: { ramp: ["h0", "h1", "h2", "h3"], tex: "bark", texK: .5, spec: .05, glint: "rm", rim: "rm" },
   beak: { ramp: ["ink", "bk", "bk", "h1"], spec: .05, glint: "h2", rim: "h1" },
   eye: { ramp: ["ink", "ink", "bk", "ey"], spec: .25, glint: "rm" },
+  mouth: { ramp: ["ink", "ink", "ink", "bk"] },
 });
 function triSculpt(k, { head = 0, phase = 0, walk = 0, jaw = 0, breath = 0 } = {}, o = [0, 0], K = 1) {
   const T = TRI4[k], R = sculptRig(o, K), L = 36 * T.leg * T.hip, hipY = -L, D = 13 * T.deep, len = 30 * T.len;
@@ -1552,7 +1553,11 @@ function triSculpt(k, { head = 0, phase = 0, walk = 0, jaw = 0, breath = 0 } = {
   // the skull (its own group: a crisp jaw line against the neck), the long snout, the hooked beak and the lower jaw
   he([13, 1], [13, 10.5, 9], "hide", 12, .12, 3); he([9, 8], [8, 6.5, 7], "hide", 14, 0, 3); hc([18, 3], [31, 8], 8.6, 5.4, "hide", 14, 14, 3);
   hc([30, 7], [37, 15], 5.2, 1.4, "beak", 15, 15, 0);
-  hc([14, 12 + jaw * 2], [30, 15 + jaw * 5], 5.6, 3.4, "hide", 11, 12, 3); hc([29, 15 + jaw * 5], [34, 16 + jaw * 5], 3.2, 1.2, "beak", 12, 12, 0);
+  // pass 5: the jaw hinges from the back of the skull and swings down, short and deep, its beak tip turned up under the
+  // hooked upper beak; the mouth dark between (no flat duck's bill)
+  const jE = turn([26, 14.5], [13, 11], jaw * .38), jB = turn([30, 13.4], [13, 11], jaw * .38);
+  if (jaw > .1) hc([16, 11.5], [(jE[0] + 29) / 2, (jE[1] + 10) / 2], 3.4, 2.4, "mouth", 10, 10, 0);
+  hc([14, 12], [jE[0], jE[1]], 6, 3.4, "hide", 11, 12, 3); hc([jE[0] - 1, jE[1]], [jB[0], jB[1]], 3, 1.1, "beak", 12, 12, 0);
   // horns: the nose horn, then the brow horns (the far one first, in shadow)
   hc([28, 3], [30 + 2 * T.horn, -2 - 5 * T.horn], 3, .6, "horn", 19, 19, 0);
   const brow = (z, dz, dx) => { const b0 = [15 + dx, -5], up = T.curl, L1 = 17 * T.horn + 3;
@@ -1588,9 +1593,9 @@ const rimGlow = (only, x, y, tint, into, amounts = [.35, .6], r = 200) => ({ kin
 // high and bellows; the wind combs the grass, cloud boils overhead, haze crawls through the valley below.
 const TRI_SKY = f({ s0: "#120c24", s1: "#2a1838", s2: "#5a2440", s3: "#9a3a3a", s4: "#d8663a", s5: "#f6a44a", su: "#fff0c0", c0: "#1e1428", c1: "#3a2034", c2: "#6a3038", c3: "#b4503a", r0: "#1a1018", r1: "#2c1c22", r2: "#4a2c2a", r3: "#7a4430", r4: "#b46a3a", g0: "#1a140e", g1: "#3a2a14", g2: "#7a5a24", g3: "#c49a40", fz0: "#3a2440", fz1: "#5a3448", fz2: "#8a4a4a" });
 function* tricBigScene(seq, calm) {
-  const W = 180, H = 320, light = backlight([.9, -.45], [.5, -.5, .45], { keyK: .42, amb: .03, rimK: 2.4, rough: .25 });
+  const W = 180, H = 320, light = backlight([.9, -.45], [.5, -.5, .45], { keyK: .42, amb: .03, rimK: 1.5, rough: .25 });
   const make = (pose, o) => triSculpt(2, pose, o, .98);
-  const poses = calm ? { bellow: [{ head: -.42, jaw: .7 }] } : { walk: walkPoses({ head: .06 }), stand: [{ head: -.05 }], lift: [{ head: -.28 }], bellow: [{ head: -.5, jaw: 1, breath: 1 }] };
+  const poses = calm ? { bellow: [{ head: -.6, jaw: .7 }] } : { walk: walkPoses({ head: .06 }), stand: [{ head: -.05 }], lift: [{ head: -.45 }], bellow: [{ head: -.72, jaw: 1, breath: 1 }] };
   const tri = yield* sculptSprite(make, poses, { w: 176, h: 118, o: [80, 113], mats: TRI4_MATS, light, seed: 8410, fps: 7 });
   const far = yield* rockLayer("far", W, H, [
     [[[-4, 214], [20, 204], [44, 208], [70, 196], [96, 204], [118, 200], [150, 190], [184, 198], [184, 240], [-4, 240]], { ramp: ["fz0", "fz1", "fz2", "c3"], cell: 6, stretch: [1.6, .7], key: [.6, -.5, .5], value: .25, gain: .45, lip: "s4", lipW: 1, lipMin: .45, seed: 401 }]]);
@@ -1666,7 +1671,7 @@ const TRI_DAWN = f({ s0: "#1a2038", s1: "#3a3a58", s2: "#7a5a6a", s3: "#c08470",
   g0: "#0e140e", g1: "#1c2818", g2: "#34442a", g3: "#5a6a3a", b0: "#121418", b1: "#22262c", b2: "#3a3a40" });
 const SIL_MATS = (names, ramp, rim) => f(Object.fromEntries(names.map((n) => [n, { ramp, rim }])));
 function* tricBabyScene(seq, calm) {
-  const W = 180, H = 320, light = backlight([-.95, -.3], [-.4, -.6, .55], { keyK: .5, amb: .06, rimK: 2.2, rough: .2 });
+  const W = 180, H = 320, light = backlight([-.95, -.3], [-.4, -.6, .55], { keyK: .55, amb: .07, rimK: 1.25, rough: .2 });
   const make = (pose, o) => triSculpt(0, pose, o, 1.05);
   const poses = calm ? { stand: [{ head: -.1 }] } : { walk: walkPoses({ head: .12 }), stand: [{ head: .05 }], sniff: [{ head: .3 }], call: [{ head: -.3, jaw: 1 }] };
   const baby = yield* sculptSprite(make, poses, { w: 140, h: 104, o: [56, 100], mats: TRI4_MATS, light, seed: 8412, fps: 8 });
@@ -2126,8 +2131,8 @@ function* ankyScene(seq, calm) {
   const poses = calm ? { stand: [{}] } : { curl: [{ curl: 1 }], half: [{ curl: .5 }], stand: [{}], swing: [{ swing: 1 }], back: [{ swing: -.4 }] };
   const an = yield* sculptSprite((pose, o) => ankySculpt(pose, o, 1.5), poses, { w: 214, h: 100, o: [124, 96], mats: ANKY4_MATS, light, seed: 8505, fps: 3 });
   const walls = yield* rockLayer("walls", W, H, [
-    [[[-4, -4], [44, -4], [50, 40], [42, 90], [54, 140], [48, 190], [60, 230], [70, 262], [-4, 262]], { ramp: ["ink", "g0", "g1", "g2", "g3", "g4", "g5"], cell: 9, stretch: [.6, 1.6], slope: .2, key: [.7, -.4, .5], value: -.12, gain: .5, fade: [120, 262, .4], lip: "s4", lipW: 1, lipMin: .45, crack: .14, seed: 551, light: [{ x: 120, y: 140, r: 90, sx: .6, sy: 1.4, k: .25 }] }],
-    [[[184, -4], [136, -4], [130, 50], [140, 100], [126, 150], [134, 200], [120, 240], [112, 262], [184, 262]], { ramp: ["ink", "g0", "g1", "g2", "g3"], cell: 9, stretch: [.6, 1.6], slope: -.2, key: [-.6, -.4, .5], value: -.1, gain: .4, lip: "g4", lipW: 1, lipMin: .5, crack: .14, seed: 552 }]]);
+    [[[-4, -24], [44, -24], [46, -4], [50, 40], [42, 90], [54, 140], [48, 190], [60, 230], [70, 262], [-4, 262]], { ramp: ["ink", "g0", "g1", "g2", "g3", "g4", "g5"], cell: 9, stretch: [.6, 1.6], slope: .2, key: [.7, -.4, .5], value: -.12, gain: .5, fade: [120, 262, .4], lip: "s4", lipW: 1, lipMin: .62, crack: .14, seed: 551, light: [{ x: 120, y: 140, r: 90, sx: .6, sy: 1.4, k: .25 }] }],
+    [[[184, -24], [136, -24], [135, -4], [130, 50], [140, 100], [126, 150], [134, 200], [120, 240], [112, 262], [184, 262]], { ramp: ["ink", "g0", "g1", "g2", "g3"], cell: 9, stretch: [.6, 1.6], slope: -.2, key: [-.6, -.4, .5], value: -.1, gain: .4, lip: "g4", lipW: 1, lipMin: .5, crack: .14, seed: 552 }]]);
   const floor = yield* rockLayer("floor", W, H, [[[[-4, 250], [184, 246], [184, 330], [-4, 330]], { ramp: ["ink", "g0", "g1", "g2", "g3", "g4"], cell: 7, stretch: [2, .5], key: [.4, -.8, .4], value: .05, gain: .55, lip: null, seed: 553, light: [{ x: 96, y: 262, r: 60, sx: 1.6, sy: .5, k: .3 }], fade: [256, 330, .5] }]]);
   const pillar = gridImage((() => { const g = blank(40, 52); paintRock(g, 40, 52, [[6, 52], [4, 30], [10, 10], [20, 2], [30, 8], [36, 30], [34, 52]], { ramp: ["ink", "g1", "g2", "g3", "g4", "g5"], cell: 6, key: [-.5, -.6, .6], value: .05, gain: .7, lip: "s4", lipW: 1, lipMin: .4, seed: 554 }); return g; })(), 40, 52, 20, 52); yield;
   const near = yield* rockLayer("near", W, H, [[[[-4, 292], [30, 296], [60, 306], [100, 312], [140, 304], [184, 296], [184, 330], [-4, 330]], { ramp: ["ink", "ink", "g0"], cell: 6, key: [.4, -.8, .5], value: 0, gain: .35, lip: null, seed: 555 }]]);

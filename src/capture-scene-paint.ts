@@ -288,9 +288,12 @@ export function paintRock(out, W, H, pts, o) {
   // the mask by scanlines, and each pixel's depth below the mass's top edge (in its column)
   const mask = new Uint8Array(W * H), top = new Uint8Array(W * H);
   let y0 = 1e9, y1 = -1e9; for (const [, y] of pts) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  // a mass that runs on above the canvas has its top edge out of frame: no lip or ledge along row 0 (pass 5, the stray lines)
+  const above = y0 < 0 ? new Uint8Array(W) : null;
+  if (above) { const c = spans(pts, -.5); for (let s = 0; s + 1 < c; s += 2) for (let x = Math.max(0, Math.ceil(XS[s] - .5)); x <= Math.min(W - 1, Math.floor(XS[s + 1] - .5)); x++) above[x] = 1; }
   y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(H - 1, Math.ceil(y1)); if (y1 < y0) return;
   for (let y = y0; y <= y1; y++) { const c = spans(pts, y + .5); for (let s = 0; s + 1 < c; s += 2) for (let x = Math.max(0, Math.ceil(XS[s] - .5)); x <= Math.min(W - 1, Math.floor(XS[s + 1] - .5)); x++) mask[y * W + x] = 1; }
-  for (let x = 0; x < W; x++) { let run = 0; for (let y = y0; y <= y1; y++) { const p = y * W + x; run = mask[p] ? Math.min(250, run + 1) : 0; top[p] = run; } }
+  for (let x = 0; x < W; x++) { let run = above && above[x] ? 240 : 0; for (let y = y0; y <= y1; y++) { const p = y * W + x; run = mask[p] ? Math.min(250, run + 1) : 0; top[p] = run; } }
   // the jittered cell centres and each cell's plane, on a lattice
   const gx0 = -1, gy0 = Math.floor(y0 / csy) - 1, gw = Math.ceil(W / csx) + 3, gh = Math.ceil((y1 + 1) / csy) - gy0 + 3, CX = new Float32Array(gw * gh), CY = new Float32Array(gw * gh), NS = new Float32Array(gw * gh * 2);
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const gi = gx0 + i, gj = gy0 + j, k = j * gw + i;
