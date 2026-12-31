@@ -619,10 +619,15 @@ function unfParts(lid, sides, O = [100, 120]) {
   return P;
 }
 function* unfStory(seq, calm) {
-  const W = 180, H = 320, gy = 250, g = blank(W, H);
-  paintBand(g, W, H, [[0, 236], [20, 230], [34, 220], [46, 222], [52, 232], [100, 234], [126, 222], [140, 214], [156, 216], [166, 228], [180, 230], [180, gy], [0, gy]], ["sk2", "sk3", "gr2", "gr1"], 214, gy, { grain: .12 });
+  // pass 5: painted taller and a little wider than the frame, so the camera can move: it starts low and to the right on the
+  // stone it hovers over, then tilts up and drifts in with the lid as the cube unfolds
+  const W = 196, H = 380, gy = 250, g = blank(W, H);
+  paintBand(g, W, H, [[0, 236], [20, 230], [34, 220], [46, 222], [52, 232], [100, 234], [126, 222], [140, 214], [156, 216], [166, 228], [180, 230], [W + 4, 232], [W + 4, gy], [0, gy]], ["sk2", "sk3", "gr2", "gr1"], 214, gy, { grain: .12 });
   paintRock(g, W, H, [[-4, gy - 2], [W + 4, gy - 2], [W + 4, H + 4], [-4, H + 4]], { ramp: ["ink", "gr0", "gr1", "gr2", "gr3"], cell: 7, stretch: [2.4, .5], key: [0, -.9, .4], value: 0, gain: .5, seed: 4710, light: [{ x: 90, y: 272, r: 80, sx: 1.6, sy: .5, k: .35 }] });
   paintRock(g, W, H, [[46, 286], [56, 270], [124, 270], [134, 286], [124, 296], [56, 296]], { ramp: ["ink", "ps0", "ps1", "ps2", "ps3"], cell: 6, stretch: [1.4, .7], key: [0, -.8, .5], value: 0, gain: .55, seed: 4711, lip: "gd1", lipW: 1, lipMin: .3 });
+  // dark foreground stones framing the low start of the tilt
+  paintRock(g, W, H, [[-4, 340], [20, 326], [44, 334], [60, 352], [66, H + 4], [-4, H + 4]], { ramp: ["ink", "ink", "gr0", "gr1", "gr2"], cell: 6, stretch: [1.4, .8], key: [0, -.9, .4], value: -.05, gain: .5, seed: 4712, lip: "gd1", lipW: 1, lipMin: .4 });
+  paintRock(g, W, H, [[W + 4, 330], [176, 322], [152, 334], [138, 356], [132, H + 4], [W + 4, H + 4]], { ramp: ["ink", "ink", "gr0", "gr1", "gr2"], cell: 6, stretch: [1.4, .8], key: [0, -.9, .4], value: -.05, gain: .5, seed: 4713, lip: "gd1", lipW: 1, lipMin: .4 });
   yield;
   const light = { key: [.15, -.6, .75], keyK: .75, amb: .22, fill: .12, wrap: .35, gamma: 1.1, rim: [0, -1], rimK: 1, outline: "ink", line: 3 };
   const stages = calm ? [UF.stages[UF.stages.length - 1]] : UF.stages, fr = {};
@@ -641,7 +646,7 @@ function* unfStory(seq, calm) {
     { kind: "particles", area: [50, 100, 80, 160], count: calm ? 0 : 36, drift: [0, -70], wobble: 3, ramp: ["gd1", "gd2", "gd3"], cycles: 1, spread: 2, seed: 4734 },
   ] };
   const title = seq.title;
-  return seqOf("unfolder", title, { flat: sc }, [{ scene: "flat", duration: 9400, transition: { kind: "fade", duration: 900 }, key: calm ? 2000 : 7000, captions: [nameCaption(title, [6400, 9400], 300)] }]);
+  return seqOf("unfolder", title, { flat: sc }, [{ scene: "flat", duration: 9400, transition: { kind: "fade", duration: 900 }, key: calm ? 2000 : 7000, camera: calm ? { from: [8, 30], to: [8, 30] } : { from: [16, 60], to: [8, 10], at: [1200, 6800], ease: "inout" }, captions: [nameCaption(title, [6400, 9400], 300)] }]);
 }
 
 // ------------------------------------------------------------------ the Wandering Belfry
