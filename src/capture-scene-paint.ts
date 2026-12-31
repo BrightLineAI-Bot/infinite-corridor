@@ -27,6 +27,7 @@ const CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$
 //   { k: "mem", pts: [[x, y], ...], z, m, veins?: [[x0, y0, x1, y1]], tilt?: [nx, ny] }   a membrane (a wing, a frill)
 //   { k: "cyl", c: [x, y0, y1], r, z?, m }                              an upright cylinder (a tower, a post)
 //   { k: "box", c: [x, y, z], s: [hx, hy, hz], rot?, bev?, m }           a bevelled plate or block
+//   { k: "lathe", cx, prof: [[y, r], ...], z?, dz?, m }                  a surface of revolution (a bell, an urn, a column)
 // with x right, y down, z toward the viewer (pixels). A part paints only where it stands in front of what is there.
 // The painter's work (2026-12-31, Tim: "all scenes have to fit within that budget... no stuttering, no lag"): a deterministic count
 // of the pixels each painting scans (weighted by what is done there), so a scene's build can be held to the calm wait's painting
@@ -75,6 +76,21 @@ function rasterBox(Fd, q, m, g) {
     if (eu < bev) nu = Math.sign(u) * (1 - eu / bev) * .8; if (ev < bev) nv = Math.sign(v) * (1 - ev / bev) * .8;
     const nx = nu * ca - nv * sa, ny = nu * sa + nv * ca, l = Math.sqrt(nx * nx + ny * ny + 1);
     put(Fd, y * Fd.w + x, cz + hz - (Math.max(Math.abs(nu), Math.abs(nv))) * bev * .5, nx / l, ny / l, 1 / l, m, 0, g);
+  }
+}
+// A surface of revolution about an upright axis (2026-12-31, the Gravitant Bell; additive): `prof` [[y, r], ...] its radius down
+// the axis (y ascending, frame pixels), at x `cx`, depth z (its axis) and `dz` (depth per pixel of radius: 1 round, less flatter);
+// each pixel's normal from the profile's own slope, so a bell or an urn shades smoothly from crown to lip with no slices.
+function rasterLathe(Fd, q, m, g) {
+  // `lean` (additive, the Gravitant Bell's swing): the axis sheared by `lean` pixels of x per pixel down from the profile's top
+  const P = q.prof, cx0 = q.cx, lean = q.lean || 0, z0 = q.z || 0, dz = q.dz ?? 1, ya = Math.max(0, Math.floor(P[0][0])), yb = Math.min(Fd.h - 1, Math.ceil(P[P.length - 1][0]));
+  const rAt = (y) => { if (y <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (y <= P[i][0]) { const [a, ra] = P[i - 1], [b, rb] = P[i]; return ra + (rb - ra) * (y - a) / (b - a || 1); } return P[P.length - 1][1]; };
+  for (let y = ya; y <= yb; y++) {
+    const py = y + .5, R = rAt(py), cx = cx0 + lean * (py - P[0][0]); if (!(R > 0)) continue; const sl = (rAt(py + 1) - rAt(py - 1)) / 2; work("raster", 2 * R + 2);
+    for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(Fd.w - 1, Math.ceil(cx + R)); x++) {
+      const u = (x + .5 - cx) / R; if (u * u >= 1) continue; const nz = Math.sqrt(1 - u * u), l = Math.hypot(u, -sl, nz * dz) || 1;
+      put(Fd, y * Fd.w + x, z0 + nz * R * dz, u / l, -sl / l, nz * dz / l, m, 0, g);
+    }
   }
 }
 function inPoly(pts, x, y) {
@@ -176,7 +192,7 @@ export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null })
   const sculpt = new Map();
   parts.forEach((q) => { const m = names.indexOf(q.m) + 1; if (!m) throw new Error(`paint: no material ${q.m}`); const g = q.g ?? 0;
     if (q.sg && (q.k === "cap" || q.k === "ell")) { if (!sculpt.has(q.sg)) sculpt.set(q.sg, []); sculpt.get(q.sg).push(q); return; }
-    if (q.k === "cap") rasterCap(Fd, q, m, g); else if (q.k === "ell") rasterEll(Fd, q, m, g); else if (q.k === "mem") rasterMem(Fd, q, m, g, seed + 7); else if (q.k === "cyl") rasterCyl(Fd, q, m, g); else if (q.k === "box") rasterBox(Fd, q, m, g); });
+    if (q.k === "cap") rasterCap(Fd, q, m, g); else if (q.k === "ell") rasterEll(Fd, q, m, g); else if (q.k === "mem") rasterMem(Fd, q, m, g, seed + 7); else if (q.k === "cyl") rasterCyl(Fd, q, m, g); else if (q.k === "box") rasterBox(Fd, q, m, g); else if (q.k === "lathe") rasterLathe(Fd, q, m, g); });
   for (const list of sculpt.values()) rasterSculpt(Fd, list, names, mats, seed);
   // cut planes (2026-12-31, the Rift Colossus; additive): a material's `facet` (pixels) flattens its surface into big flat
   // planes, each jittered cell taking the mean normal under it (tilted a little at random), so stone reads as hewn slabs,
@@ -309,6 +325,12 @@ function texture(kind, x, y, nx, ny, seed) {
     return (fold - .5) * .22 + crease + peb * .07 + (vnoise(x / 18, y / 12, seed + 74) - .5) * .14;
   }
   if (kind === "skin") return n * .1 + ((vnoise(x / 7, y / 7, seed + 15) - .5) * .14);
+  // weathered masonry (2026-12-31, the Mire Apostle's chapel; additive): courses of small blocks, each its own value, dark joints,
+  // and stains of damp running down it
+  if (kind === "ashlar") {
+    const row = Math.floor(y / 3.5), off = (row & 1) * 3.2 + vnoise(row * 1.3, .5, seed + 55) * 2, X = x + off, bx = Math.floor(X / 6.5), fx = X - bx * 6.5, fy = y - row * 3.5;
+    return (vnoise(bx * 2.3, row * 1.9, seed + 57) - .5) * .24 + (fx < 1 || fy < 1 ? -.2 : 0) + n * .05 + (vnoise(x / 3, y / 9, seed + 59) > .7 ? -.12 : 0);
+  }
   return 0;
 }
 

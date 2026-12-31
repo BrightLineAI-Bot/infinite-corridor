@@ -423,6 +423,34 @@ const PREP = {
         }
       } };
   },
+  // Ripples of bent light (2026-12-31, the Gravitant Bell; additive): rings spreading from (x, y), each a lens that pushes what
+  // lies under it out and back as it passes, so the frame below visibly bends (its pixels resampled from a copy of `area`,
+  // `amp` pixels at most across a band `width` wide), its crest lit toward `tint` (`amounts`, like a glow) and fading as it
+  // spreads. `rings: [[t0, t1, r0, r1], ...]` in story seconds; `squash` lays them in a plane. Layers above it are not bent.
+  // Bounded: costs nothing between rings, the area at most while one runs; the copy allocated once.
+  ripple(L, S) {
+    const T = L.tint ? luts(S, L) : null, nl = T ? T.length : 0, [ax, ay, aw, ah] = L.area, sq = L.squash ?? 1, wd = L.width ?? 6, amp = L.amp ?? 2.5, rings = L.rings || [];
+    const tmp = new Uint8Array(aw * ah), live = (tau) => { for (const R of rings) if (tau >= R[0] && tau <= R[1]) return true; return false; };
+    return { anim: true, dyn: true, filter: true, bounds: [ax, ay, ax + aw, ay + ah], reach: [ax, ay, ax + aw, ay + ah],
+      box(S, C, clk) { return live(clk.tau) ? [ax, ay, ax + aw, ay + ah] : null; },
+      draw(S, C, buf, anim, u, ta, clk) {
+        const tau = clk.tau; if (!live(tau)) return;
+        const { w } = S, dep = S.depth, li = C.li, [x0, y0, x1, y1] = C.bounds;
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) tmp[(y - ay) * aw + (x - ax)] = buf[y * w + x];
+        for (const [t0, t1, r0, r1] of rings) {
+          if (tau < t0 || tau > t1) continue; const k = (tau - t0) / (t1 - t0), R = r0 + (r1 - r0) * (1 - (1 - k) * (1 - k)), A = amp * (1 - k * .7), I = (L.strength ?? 1) * (1 - k);
+          for (let y = y0; y < y1; y++) { const dy = (y + .5 - L.y) * sq; if (dy > R + wd || -dy > R + wd) continue;
+            for (let x = x0; x < x1; x++) {
+              const dx = x + .5 - L.x, d = Math.sqrt(dx * dx + dy * dy), f = (d - R) / wd; if (f <= -1 || f >= 1) continue; S.ops++;
+              const p = y * w + x; if (dep[p] > li) continue;
+              const s = Math.sin(f * Math.PI) * A, id = 1 / (d || 1), sx = Math.round(x - dx * id * s), sy = Math.round(y - dy * id * s / sq);
+              if (sx < x0 || sy < y0 || sx >= x1 || sy >= y1) continue;
+              let c = tmp[(sy - ay) * aw + (sx - ax)];
+              if (T && f > -.4 && f < .25) { const lv = level(I * (1 - Math.abs(f + .08) / .33), nl, BAYER[(y & 3) * 4 + (x & 3)], .9); if (lv > 0) c = T[Math.min(lv, nl) - 1][c]; }
+              buf[p] = c;
+            } } }
+      } };
+  },
   // Lightning: at given loop phases [[start, length], ...] the `area` flashes (a tint, on `only` layers) twice and a
   // jagged bolt with a branch strikes from `bolt.y0` to `bolt.y1`. Dynamic: costs nothing between strikes.
   flash(L, S) {

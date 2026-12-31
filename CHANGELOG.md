@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Release 1566: capture scenes batch 2.** Each plays on the 5th felling, paced as before.
+  - **The Gravitant Bell** swings in a Deep's lowest camp, ringing without a sound while rock shards tumble up into its mouth.
+  - **The Choir of Knives** circles its blades like singers, then fans them out.
+  - **The Void Sentinel** dims a hall's lamps and opens its one great eye.
+  - **The Vesperwing** rises against the sun and erases the stones' shadows.
+  - **The Mire Apostle** lifts its barnacled shell and lit chapel out of the fen.
+
 - **Release 1565: the Rendhorn.**
   - **What it is:** a new world beast at the Questing Beast's tier. It is the horned, goat-legged, bat-winged brute from the Questing Beast's scene, carrying a black slab greatsword.
   - **How it fights:** the Questing Beast's moves done with its fists, plus great cleaves.

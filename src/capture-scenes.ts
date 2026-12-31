@@ -28,7 +28,7 @@ import { HATCHLING } from "./hatchling.ts";
 const f = Object.freeze;
 
 export const CAPTURE_SCENE = f({
-  version: 4, // CAPTURE_SCENES rows carry `since` <= version (2: phase 2, every remaining world beast; 3: the Kitefather; 4: the Corridor hunters)
+  version: 5, // CAPTURE_SCENES rows carry `since` <= version (2: phase 2, every remaining world beast; 3: the Kitefather; 4: the Corridor hunters; 5: the Deep bosses and Margin Wardens)
   queueMax: 4, // a burst of moments queues at most this many (the rest are marked when they would have played: never a backlog)
   delay: 1.4, // s of calm play after the moment before the scene starts (the catch message and its notice show first)
   sweepEvery: .5, // s between sweeps while playing
@@ -41,6 +41,7 @@ const row = (title, kind, beast, line, extra = {}, since = 1) => f({ title, line
 const row2 = (title, kind, beast, line) => row(title, kind, beast, line, {}, 2);
 const row3 = (title, kind, beast, line) => row(title, kind, beast, line, {}, 3);
 const row4 = (title, beast, line) => row(title, "fell", beast, line, {}, 4);
+const row5 = (title, beast, line) => row(title, "fell", beast, line, {}, 5);
 export const CAPTURE_SCENES = f({
   doomChaser: row("The Doom Chaser", "catch", "doomChaser", "The mouth of a great cave far off, rubble strewn before it. The ground shakes; at the back of the dark, violet dragon eyes open."),
   crimsonTyrant: row("The Crimson Tyrant", "catch", "crimsonTyrant", "From the air: a red dragon curled round the rim of an erupting volcano, lifting its wings in the glare of the lava."),
@@ -102,6 +103,14 @@ export const CAPTURE_SCENES = f({
   fractureWarden: row4("The Fracture Warden", "fractureWarden", "A shattered plain at dusk, shards lifting off the broken ground. The air tears open in a seam of white light, and a thunderhorn grown huge steps through and lowers its great curled horns, its thunder mark blazing gold."),
   mireHeart: row4("The Mire Heart", "mireHeart", "A crypt sunk in a green mire, its arches standing in the water, seep pools glowing. Small seeplings crawl out of the pools toward the middle; the mire heaves up there into one vast ooze, and eyes swell up out of it on stalks and turn to you."),
   gloomvast: row4("The Gloomvast", "gloomvast", "The room below the last room, one lamp burning on a plinth. The lamp goes out; cold blue lights come up in the dark, one by one; and the Gloomvast is there, larger than the room, its veils ribbed with light and its grin lit from the throat."),
+  // Batch 2 of the named foes (Tim, 2026-12-31): the Deep bosses and the Margin Wardens, none of them a mount, each on its fifth
+  // felling by the Bestiary's count (save.codex.kills): every felling of them, a Deep's last boss, an elite's own fight or a
+  // Margin warden (marginalia.ts: the elite's own kind), passes Game.defeatEnemy's noteCodexKill, so no tally of their own.
+  gravitantBell: row5("The Gravitant Bell", "gravitantBell", "The lowest camp of a Deep, far under a shaft of cold light. A great bronze bell hangs in the dark with nothing holding it. It rings, and there is no sound: the loose stones lift off the floor and drift up into its mouth, the air bends round it in rings, and its brass rim glows."),
+  knifeChoir: row5("The Choir of Knives", "knifeChoir", "A forbidden reading room under a violet vault. A segmented column stands where the lectern was, and six knives circle it like singers round a cantor, ringing in a key no instrument uses; then they turn as one and fan out toward you."),
+  voidSentinel: row5("The Void Sentinel", "voidSentinel", "A long hall of lamps at night. A dark shell drifts down it on curling tentacles, and each lamp it passes burns lower. It stops; its one great eye opens under the heavy lid, and looks past you, at something behind the room."),
+  vesperwing: row5("The Vesperwing", "vesperwing", "An ash plain at the end of the day, standing stones throwing long shadows toward you. The light goes grey; a winged hunter rises against the last of the sun on ruined rust-red wings, an ember burning in its chest, and where its shadow passes, the stones' shadows are gone."),
+  mireApostle: row5("The Mire Apostle", "mireApostle", "A fen at dusk, dead reeds standing in still water and fog on it. The water bulges, and a mossy mound rises out of it with a drowned chapel on its back, a lime light in its window; it moves on, and the reeds behind it grow back green."),
 });
 export const CAPTURE_SCENE_IDS = f(Object.keys(CAPTURE_SCENES));
 // The hatchling's experience for each stage: his forms' own thresholds (hatchling.ts HATCHLING.growth).

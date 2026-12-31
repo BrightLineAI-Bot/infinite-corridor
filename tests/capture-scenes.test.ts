@@ -320,7 +320,7 @@ test('table version 3, the Kitefather (Tim: the lighthouse spider): no mount, so
 test('table version 4, the Corridor hunters: each plays once on its fifth felling (the Fracture Warden on its fifth sealed area, the Mire Heart on its own tally); an old journey past them never replays them', async () => {
   const { tallyCaptureFelling } = rules;
   const HUNTERS = ['gateRevenant', 'hollowMarshal', 'riftColossus', 'fractureWarden', 'mireHeart', 'gloomvast'];
-  assert.equal(CAPTURE_SCENE.version, 4);
+  assert.ok(CAPTURE_SCENE.version >= 4);
   for (const id of HUNTERS) { assert.equal(CAPTURE_SCENES[id].since, 4, id); assert.equal(CAPTURE_SCENES[id].trigger.kind, 'fell', id); assert.deepEqual(captureScenesOf(id), [id]); }
   // the Bestiary's count for four of them
   const s = save0(); s.codex = { ...s.codex, kills: { gateRevenant: 4, hollowMarshal: 4, riftColossus: 4, gloomvast: 4, morphingBlob: 40 } };
@@ -346,10 +346,38 @@ test('table version 4, the Corridor hunters: each plays once on its fifth fellin
   o.captureScenes = { v: 3, seen: [], queue: [], tally: { mireHeart: 7 } };
   const u = roundTrip(o);
   for (const k of ['gateRevenant', 'fractureWarden', 'mireHeart']) assert.ok(u.captureScenes.seen.includes(k), k);
-  assert.ok(!u.captureScenes.seen.includes('gloomvast')); assert.deepEqual(u.captureScenes.queue, []); assert.equal(u.captureScenes.v, 4); assert.equal(sweepCaptureScenes(u), 0);
+  assert.ok(!u.captureScenes.seen.includes('gloomvast')); assert.deepEqual(u.captureScenes.queue, []); assert.equal(u.captureScenes.v, CAPTURE_SCENE.version); assert.equal(sweepCaptureScenes(u), 0);
   u.codex.kills.gloomvast = 5; assert.equal(sweepCaptureScenes(u), 1, 'the Gloomvast on its own fifth felling, later');
   // its module is built and cached offline
   assert.ok(src('scripts/build.mjs').includes("'capture-scene-art-6'")); assert.ok(src('sw.js').includes('./src/capture-scene-art-6.js')); assert.ok(src('proving-ground/sw.js').includes('../src/capture-scene-art-6.js'));
+});
+
+test('table version 5, the Deep bosses and Margin Wardens: each plays once on its fifth felling by the Bestiary\'s count (every felling path files the elite\'s own kind); an old journey past them never replays them', async () => {
+  const { mountIdFor } = await import('../src/beast-mounts.ts');
+  const WARDENS = ['gravitantBell', 'knifeChoir', 'voidSentinel', 'vesperwing', 'mireApostle'];
+  assert.equal(CAPTURE_SCENE.version, 5);
+  for (const id of WARDENS) { assert.equal(CAPTURE_SCENES[id].since, 5, id); assert.deepEqual(CAPTURE_SCENES[id].trigger, { kind: 'fell', beast: id }, id); assert.deepEqual(captureScenesOf(id), [id]); assert.equal(mountIdFor({ kind: id }), null, `${id} can never be penned`); }
+  // a Margin warden is the elite's own kind, so its fellings count in the Bestiary like the elite's own fight and a Deep's last boss
+  assert.match(src('src/marginalia.ts'), /kind: E\[\(h0 >>> 8\) % E\.length\], x: at\.x, y: at\.y, marginWarden: true/);
+  const { noteCodexKill } = await import('../src/bestiary-lore.ts'), c = save0();
+  for (const id of WARDENS) for (const e of [{ kind: id, boss: true, deepDungeon: true }, { kind: id, elite: true, eliteId: id }, { kind: id, marginWarden: true }]) noteCodexKill(c, e);
+  for (const id of WARDENS) assert.equal(c.codex.kills[id], 3, `${id}: a Deep's boss, the elite's own fight and a Margin warden each count`);
+  const s = save0(); s.codex = { ...s.codex, kills: Object.fromEntries(WARDENS.map((k) => [k, 4])) };
+  assert.equal(sweepCaptureScenes(s), 0, 'not on the fourth');
+  for (const k of ['gravitantBell', 'knifeChoir', 'voidSentinel']) s.codex.kills[k] = 5;
+  assert.equal(sweepCaptureScenes(s), 3); for (const k of ['gravitantBell', 'knifeChoir', 'voidSentinel']) assert.equal(finishCaptureScene(s, k), true);
+  for (const k of ['vesperwing', 'mireApostle']) s.codex.kills[k] = 5;
+  const r = roundTrip(s); assert.equal(sweepCaptureScenes(r), 2); assert.deepEqual(new Set(r.captureScenes.queue), new Set(['vesperwing', 'mireApostle']));
+  for (const k of ['vesperwing', 'mireApostle']) finishCaptureScene(r, k);
+  for (const k of WARDENS) r.codex.kills[k] = 30; assert.equal(sweepCaptureScenes(r), 0, 'each once');
+  // a record at version 4 whose journey is already past them: marked seen, never queued; one short of it plays later
+  const o = save0(); o.codex = { ...o.codex, kills: { gravitantBell: 7, knifeChoir: 5, voidSentinel: 12, vesperwing: 2 } }; o.captureScenes = { v: 4, seen: [], queue: [] };
+  const u = roundTrip(o);
+  for (const k of ['gravitantBell', 'knifeChoir', 'voidSentinel']) assert.ok(u.captureScenes.seen.includes(k), k);
+  assert.ok(!u.captureScenes.seen.includes('vesperwing') && !u.captureScenes.seen.includes('mireApostle')); assert.deepEqual(u.captureScenes.queue, []); assert.equal(u.captureScenes.v, 5); assert.equal(sweepCaptureScenes(u), 0);
+  u.codex.kills.vesperwing = 5; assert.equal(sweepCaptureScenes(u), 1, 'the Vesperwing on its own fifth felling, later'); assert.equal(nextCaptureScene(u), 'vesperwing');
+  // its module is built and cached offline
+  assert.ok(src('scripts/build.mjs').includes("'capture-scene-art-7'")); assert.ok(src('sw.js').includes('./src/capture-scene-art-7.js')); assert.ok(src('proving-ground/sw.js').includes('../src/capture-scene-art-7.js'));
 });
 
 test('a felling\'s scene (Tim, option two; batch 1: no banner of its own, the kill keeps the game\'s): the scene loads behind the calm wait and plays once, then the viewport opens again; catch scenes keep their flow; calm mode fades', async () => {
