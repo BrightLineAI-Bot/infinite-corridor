@@ -22,8 +22,8 @@
 //    lantern's ring, the moon's horns, the stair's highest step...), and the top always points away from the Refuge, so each
 //    shows at a glance which way its page lies. A world beast's home adds the Atlas's hollow triangle at the outer edge.
 //  - THE PRESENCE. Great circles in page space (MURAL.spheres: rings round the Refuge for ever, and one sphere in every block
-//    of pages, each centred on a diamond where an aperture opens), drawn only within the read ground: knocked-out bands in
-//    colour, fine continuous lines in the tattoo. In one page an arc is ornament; across many they are one vast body,
+//    of pages, each centred on a diamond where an aperture opens), seen only through the read pages' windows: knocked-out bands,
+//    every piece ending on a page's edge (the tattoo leaves them out: its border carries the edge). In one page an arc is ornament; across many they are one vast body,
 //    coterminous with the map, under the window and through it.
 //  - THE DRIFT. An unknown landmark's emblem is chosen from the page (muralMotifAt): less human the farther out (MURAL.drift).
 //  - THE CENTRE (page 0,0, the Refuge): the Watcher's sigil (watcher.ts: the shut lid, the open eye, the stroke through both that
@@ -62,7 +62,7 @@ export const MURAL = Object.freeze({
   minPx: .75,
   fillet: .5,
   // line widths, of the cell (clamped to px), each one of the strokes above
-  lw: { motif: .022, thin: .009, frame: .032, ring: .009, deep: .009, sphere: .014, inkSphere: .006, path: .014, tattooPath: .022, cellInk: .009, min: .75, max: 9 },
+  lw: { motif: .022, thin: .009, frame: .032, ring: .009, deep: .009, sphere: .014, path: .014, min: .75, max: 9 },
   // the paths' weight: a path's flow is the pages that feed it; its class is floor(log2(flow) / `per`), up to `classes` - 1,
   // and its width the path width × (1 + `grow` × class)
   flow: { per: 1.4, classes: 6, steps: ["fine", "regular", "regular", "bold", "bold", "heavy"], tattooSteps: ["regular", "regular", "bold", "bold", "heavy", "heavy"] },
@@ -80,39 +80,45 @@ export const MURAL = Object.freeze({
   // `sparse` of them are left open. Beyond, a little flotsam: at most `maxFlotsam` tiny bubbles (`flotsamR` cells) drifting
   // out to `reach`, about `flotsam` a rim point (more where stressed). Drawn in the `stroke` weight; at most `maxCells`.
   mold: { pad: .3, tube: .09, borderStep: .06, maxSamples: 120000, wall: "fine",
-    mesh: { gap: .02, gapMin: .008, gapK: .3, rMin: .01, rMax: .072, straight: .4, corner: .22, reach: 3.3,
+    mesh: { gap: .02, gapMin: .012, gapK: .3, rMin: .01, rMax: .072, straight: .4, corner: .22, reach: 3.3,
       // the froth's depth: a light base band of `depth0` + `depthK` × √n cells (never past `depthMax`), swelling a little with a
       // smooth noise along the rim (`lumpNoise`, `lumpScale` cells across) and the corner stress (`lumpStress`)
       depth0: .075, depthK: .009, depthMax: .32, lumpNoise: .5, lumpStress: .3, lumpScale: 1.7,
       // packing like foam: radii in tiers from `rMax` down by `tierFall` to `rMin`, largest first, each tier filling the gaps
       // the larger left; d cells out a bubble is at most rMax × e^(-d / `sizeLen`) (× (1 + `sizePeak` × the peak), so plumes keep
       // bigger bubbles farther), and is kept with chance `density` × (1 + `densityPeak` × the peak) × e^(-d / (`decay` × (1 +
-      // `decayPeak` × the peak))): a soft
-      // gradient, not a crust (the row against the tube always kept); at most `maxTries` placements tried
+      // `decayPeak` × the peak))): a soft gradient, not a crust; a plume's bubbles hold on to the froth more loosely
+      // (`plumeHold`); at most `maxTries` placements tried
       tierFall: .78, sizeLen: .2, sizePeak: 4.6, density: .36, decay: .1, decayPeak: 5, densityPeak: .6, plumeHold: .2, fan: .06, maxTries: 260000,
-      // peaks: a few plumes where the froth reaches farther out. An island picks round(`peakBase` + `peakLog` × ln n +
-      // `peakIrreg` × its mean corner stress) of them (1..`peaksPerIsland`, at most `maxPeaks` in all) from its rim by a score of
-      // convexity (corner stress) + `peakAxis` × facing along its main axis (when elongated) + `peakNoise` × a hash, at least
-      // `peakSpread` of a turn apart; strength 1 - `peakSoft` × (1 - score / best). A plume runs `peakL0` + `peakLK` × √n cells
-      // deep (never past `peakLMax`), × its strength, its influence falling off along the rim as a Gaussian `peakW` cells wide
-      // (so it tapers along the rim) and fanning sideways as it goes out (`fan` × its strength × distance). Every island has at
-      // least one plume (the first `maxPeaks` take their full share, then one each, at most `maxPeaksAll`). Every plume sheds a
-      // raft beyond its tip, `raftGap` cells out, `raftR` across (× 0.6 + 0.4 × its strength), packed from `raftTop` × rMax,
-      // drifting up to `raftDrift` off the plume's line, with a loose spray of `scatter` small bubbles (more for a stronger plume)
-      // round it and up to `scatterTail` past it, thinning unevenly (`scatterThin`), `scatterSide` astray; a strong, long plume (strength over `raftTwo`, length over `raftTwoLen`) sheds
-      // a second, farther and aside; and from each plume a trail streams on past its rafts (below)
-      peakBase: .1, peakLog: .62, peakIrreg: .8, peaksPerIsland: 8, maxPeaks: 12, maxPeaksAll: 30, peakAxis: 1.2, peakNoise: .25, peakSpread: .11, peakGap: 3, peakGapK: 1, peakEven: 1.5, peakSoft: .45,
-      peakL0: .2, peakLK: .137, peakLMax: 1.8, peakW: .9, peakWMin: .35, peakStMin: .45, peakRim: 13, sizeRef: 90, densMin: .4, frontMin: .35, peakPages: 20, peakSharp: 2.5, raftTwo: .85, raftTwoLen: .7, raftMin: 5, raftPush: .3,
-      // the border kept light: the row against the tube has gaps on half of a `rowGapLen` checkerboard's squares (chance `rowGap`), never two side by
-      // side (outside plumes, weight under `rowPlume`), and small fillers (under `fillR` × rMax, within `fillDepth`) keep `fillKeep`
-      rowGap: .5, rowGapLen: .3, rowGapDepth: .2, rowPlume: .35, fillR: .5, fillDepth: .32, fillKeep: .35, raftGap: [.08, .22], raftR: [.12, .2], raftTop: .8, raftLink: 2, raftDrift: .4, scatter: [5, 12], scatterTail: .9, scatterThin: .55, scatterSide: .3, scatterR: 1.4,
+      // peaks, scaled to each island (more read ground, more froth): its size sz = √(n / `sizeRef`), at most 1. It picks
+      // round(`peakBase` + rim length / `peakRim` + `peakIrreg` × its mean corner stress) plumes (1..`peaksPerIsland`, at most
+      // 1 + n / `peakPages`; `maxPeaks` in all, the largest islands first, then one for each other island up to `maxPeaksAll`)
+      // by a score of convexity + `peakAxis` × facing along its main axis + `peakNoise` × a hash, spread along the coast: no
+      // two within `peakGap` + `peakGapK` × sz cells, and each next one trading its score against its distance from those
+      // chosen (`peakEven`). Strength (1 - `peakSoft` × (1 - score / best)) × (`peakStMin` .. 1 by sz). A plume runs `peakL0` +
+      // `peakLK` × √n cells (never past `peakLMax`) × its strength, falling off along the rim as a Gaussian `peakW` × (`peakWMin`
+      // .. 1 by sz) cells wide raised to `peakSharp` (a peak, not a mound), fanning a little (`fan`) as it goes out. An island's
+      // froth density runs `densMin` .. 1 by sz, and its row against the tube keeps `frontMin` .. 1 of itself.
+      peakBase: .1, peakIrreg: .8, peaksPerIsland: 8, maxPeaks: 12, maxPeaksAll: 30, peakAxis: 1.2, peakNoise: .25, peakGap: 3, peakGapK: 1, peakEven: 1.5, peakSoft: .45,
+      peakL0: .2, peakLK: .137, peakLMax: 1.8, peakW: .9, peakWMin: .35, peakStMin: .45, peakRim: 13, peakPages: 20, peakSharp: 2.5, sizeRef: 90, densMin: .4, frontMin: .35,
+      // rafts: every plume sheds one beyond its tip, `raftGap` cells out, `raftR` across (× 0.6 + 0.4 × its strength), packed
+      // from `raftTop` × rMax, drifting up to `raftDrift` off the plume's line, with a loose spray of `scatter` small bubbles
+      // (more for a stronger plume, `scatterR` at most × rMin) round it and up to `scatterTail` past it, thinning unevenly
+      // (`scatterThin`), `scatterSide` astray. A strong, long plume (over `raftTwo`, `raftTwoLen`) sheds a second, farther and
+      // aside. A raft that cannot form `raftMin` bubbles is tried `raftPush` farther out; a second that still cannot is dropped.
+      raftGap: [.08, .22], raftR: [.12, .2], raftTop: .8, raftDrift: .4, raftTwo: .85, raftTwoLen: .7, raftMin: 5, raftPush: .3,
+      scatter: [5, 12], scatterTail: .9, scatterThin: .55, scatterSide: .3, scatterR: 1.4,
+      // the border kept light: outside plumes (weight under `rowPlume`) the row against the tube gaps on half the squares of a
+      // `rowGapLen` checkerboard (chance `rowGap`, within `rowGapDepth`), never two side by side, and small fillers (under
+      // `fillR` × rMax, within `fillDepth`) keep `fillKeep`
+      rowGap: .5, rowGapLen: .3, rowGapDepth: .2, rowPlume: .35, fillR: .5, fillDepth: .32, fillKeep: .35,
       flotsam: .025, flotsamR: [.008, .015], maxFlotsam: 60, stroke: "fine", maxCells: 9000,
       // trails: the thin tips of the peaks, one from each (at most `maxTrails`), of up to round(`trailK` × √n × strength)
       // bubbles (`trailMin`..`trailMax`). Each starts at `trailR0` × rMax, shrinks by `trailFall` a bubble,
       // with a gap of `trailGap` × its radius widening by `trailOpen` along the tail, wanders by up to `trailWander` radians
       // a bubble and curls by `trailCurl`, and on `trailSplit` of the tails divides halfway into two thinner ones `trailFork`
       // apart.
-      maxTrails: 30, trailVeer: .75, trailK: 1.4, trailMin: 4, trailMax: 20, elongated: .45,
+      maxTrails: 30, trailVeer: .75, trailK: 1.4, trailMin: 4, trailMax: 20,
       trailR0: .85, trailFall: .87, trailGap: .35, trailOpen: 1.2, trailWander: .22, trailCurl: .05, trailSplit: .45, trailFork: .38 } },
   // emblem units (outward is up): a beast home's inverted hollow triangle, its apex at `beastAt` (pointing in, toward the
   // Refuge), its base `beastLen` farther out, `beastHalf` wide;
@@ -669,7 +675,8 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     for (const c of vis) for (let j = 0; j < 8; j++) addSeed(c.px + DX[j], c.py + DY[j]);
     ctx.strokeStyle = LINE; ctx.lineWidth = strokeW(ink ? "hair" : "fine"); ctx.globalAlpha = ink ? 1 : .2; ctx.beginPath();
     if (!ink) { for (let i = 0; i < seeds.length; i += 2) octPath(x + hw + (seeds[i] - ccx) * s, y + hh + (seeds[i + 1] - ccy) * s, apo); ctx.stroke(); }
-    else {   // ink: ground not yet read is only a point, so read cells are the only outlines
+    else if (!tattoo) {   // ink: ground not yet read is only a point, so read cells are the only outlines (the tattoo: not even
+      // that; its froth lies there, and a point among bubbles is only a speck)
       ctx.fillStyle = LINE; const r = Math.max(.6, s * .014); for (let i = 0; i < seeds.length; i += 2) { const sx = x + hw + (seeds[i] - ccx) * s, sy = y + hh + (seeds[i + 1] - ccy) * s; ctx.moveTo(sx + r, sy); ctx.arc(sx, sy, r, 0, TAU); } ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -809,19 +816,14 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
       }
     }
 
-    // The presence: great circles in page space, whole, clipped to the read ground. In colour a knocked-out band (one path,
-    // stroked wide in its colour and then a little less wide in the ground's); in the tattoo a fine line. Each sphere's heart
-    // is a diamond, and an aperture opens there once the ground round it is read.
+    // The presence (colour only): great circles in page space, whole, seen through the read pages' windows: a knocked-out band
+    // (one path, stroked wide in its colour and then a little less wide in the ground's), every piece ending on a page's
+    // edge. Each sphere's heart is a diamond, and an aperture opens there once the ground round it is read.
     function presence() {
       const S = MURAL.spheres; if (!(s >= MURAL.lod.deep * .6) || !vis.length) return;
       ctx.save(); ctx.beginPath();
-      const sideLen = 2 * apo * Math.tan(Math.PI / 8), inner = tattoo ? s / 2 + .5 : apo * (1 - MURAL.frame);
-      for (const c of vis) {
-        octPath(c.sx, c.sy, inner);
-        if (isOn(c.px + 1, c.py)) ctx.rect(c.sx + inner - 1, c.sy - sideLen / 2, s - 2 * inner + 2, sideLen);
-        if (isOn(c.px, c.py + 1)) ctx.rect(c.sx - sideLen / 2, c.sy + inner - 1, sideLen, s - 2 * inner + 2);
-        if (isOn(c.px + 1, c.py) && isOn(c.px, c.py + 1) && isOn(c.px + 1, c.py + 1)) { const dx = c.sx + s / 2, dy = c.sy + s / 2, hd = s * Math.tan(Math.PI / 8) * R2 + 1; ctx.moveTo(dx, dy - hd); ctx.lineTo(dx + hd, dy); ctx.lineTo(dx, dy + hd); ctx.lineTo(dx - hd, dy); ctx.closePath(); }
-      }
+      const inner = apo * (1 - MURAL.frame);
+      for (const c of vis) octPath(c.sx, c.sy, inner);
       ctx.clip();
       ctx.strokeStyle = ink ? LINE : P.sphere; ctx.beginPath();
       const ox0 = x + hw - ccx * s, oy0 = y + hh - ccy * s;           // the Refuge on screen (may be far away)
@@ -832,8 +834,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
       const bxa = Math.floor((ccx - mx) / S.block) - 1, bxb = Math.floor((ccx + mx) / S.block) + 1, bya = Math.floor((ccy - my) / S.block) - 1, byb = Math.floor((ccy + my) / S.block) + 1;
       let count = 0;
       for (let j = 0; j <= byb - bya && count < S.maxSpheres; j++) for (let i = 0; i <= bxb - bxa && count < S.maxSpheres; i++, count++) { blockSphere(bxa + i, bya + j); const ex = x + hw + (SX - ccx) * s, ey = y + hh + (SY - ccy) * s, R = SR * s; ctx.moveTo(ex + R, ey); ctx.arc(ex, ey, R, 0, TAU); }
-      if (tattoo) { ctx.lineWidth = strokeW("hair"); ctx.stroke(); }
-      else { const edge = strokeW(ink ? "hair" : "regular"), bw = s * S.band; ctx.lineWidth = 2 * bw + edge; ctx.stroke(); ctx.strokeStyle = ink ? GROUND : P.lit; ctx.lineWidth = Math.max(.5, 2 * bw - edge); ctx.stroke(); }
+      { const edge = strokeW(ink ? "hair" : "regular"), bw = s * S.band; ctx.lineWidth = 2 * bw + edge; ctx.stroke(); ctx.strokeStyle = ink ? GROUND : P.lit; ctx.lineWidth = Math.max(.5, 2 * bw - edge); ctx.stroke(); }
       ctx.restore();
       if (s >= MURAL.lod.motif) {
         ctx.strokeStyle = ink ? LINE : P.sphere; ctx.lineWidth = strokeW("regular"); ctx.beginPath(); let any = false; count = 0;
