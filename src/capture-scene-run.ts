@@ -10,13 +10,16 @@ import { createScenePlayer } from "./pixel-scene.ts";
 import { fitCanvas } from "./pixel-story.ts";
 
 // `prepMs`: how long a frame may spend painting the next scene while play is calm (painted scenes build in steps).
-export const CAPTURE_RUN = Object.freeze({ id: "captureScene", skipAfter: 400, hint: "Tap to skip", prepMs: 5 });
+// `buildOver`: s the wait may run on past its end while the scene is still painting, a slice a frame (so a slow phone never stalls
+// on one long finish); past it, what is left is finished at once (a bound, so it never hangs).
+export const CAPTURE_RUN = Object.freeze({ id: "captureScene", skipAfter: 400, hint: "Tap to skip", prepMs: 5, buildOver: 1.5 });
 
 // deps: { save: () => the save, ready: () => true when play is calm (nothing else on screen, alive, unpaused), reduced: () => Reduced
 // Motion or Safe Mode, pause(), resume(), persist(), doc? (the document), reopen?(id) (a felling's scene has ended: open the viewport
 // again), place?() ({ dungeon: id } or { section: "rx,ry" }: where the Wayfarer is; with it scenes are paced, capture-scenes.ts
 // SCENE_PACE), foesNear?(r) (a hostile within r tiles, or a fight on: not a calm moment), recall?(notice) (a held-back scene is about
-// to play away from its moment: show the MEMORY RECALLED banner) }.
+// to play away from its moment: show the MEMORY RECALLED banner), prepare?(id, { calm }) (the stepped build: capture-scene-art.ts
+// prepareCaptureSequence) }.
 export function createCaptureSceneRunner(deps) {
   const doc = deps.doc || globalThis.document;
   let sweepAt = 0, calmSince = -1, run = null, prep = null, recalled = null, recalledAt = -1e9;
@@ -65,11 +68,12 @@ export function createCaptureSceneRunner(deps) {
       const recall = !!place && captureRecalled(save, id);
       if (recall && recalled !== id) { recalled = id; recalledAt = now; deps.recall?.({ title: CAPTURE_RECALL.title, detail: CAPTURE_SCENES[id].title, kind: CAPTURE_RECALL.kind }); }
       // paint the scene a few milliseconds a frame while waiting, so starting it never stalls
-      const calm = !!deps.reduced(); if (!prep || prep.id !== id || prep.calm !== calm) prep = { id, calm, job: prepareCaptureSequence(id, { calm }), done: false };
-      const due = now - calmSince >= Math.max(CAPTURE_SCENE.delay, recall ? SCENE_PACE.recallHold : 0) * 1000;
-      // (stepped while waiting; once the wait is over, whatever is left is finished at once)
-      if (!prep.done) prep.done = prep.job.step(due ? Infinity : CAPTURE_RUN.prepMs);
-      if (!due) return false;
+      const calm = !!deps.reduced(); if (!prep || prep.id !== id || prep.calm !== calm) prep = { id, calm, job: (deps.prepare || prepareCaptureSequence)(id, { calm }), done: false };
+      const wait = Math.max(CAPTURE_SCENE.delay, recall ? SCENE_PACE.recallHold : 0) * 1000, due = now - calmSince >= wait;
+      // (stepped a slice a frame while waiting; a wait that ends before the scene is built runs on, still a slice a frame, for at
+      // most `buildOver`; only past that is what is left finished at once)
+      if (!prep.done) prep.done = prep.job.step(now - calmSince >= wait + CAPTURE_RUN.buildOver * 1000 ? Infinity : CAPTURE_RUN.prepMs);
+      if (!due || !prep.done) return false;
       prep = null; recalled = null; return start(id, null, place);
     },
   };

@@ -195,7 +195,7 @@ function harness(save, { ready = true, reduced = false, extra = {} } = {}) {
 
 test('the runner: waits for calm play and its delay, pauses under the scene, a tap skips it (seen), it ends by itself (seen), the background keeps it queued', () => {
   const s = save0(); stableMount(s, 'doomChaser'); stableMount(s, 'stalker');
-  const H = harness(s, { ready: false });
+  const H = harness(s, { ready: false, extra: { prepare: () => ({ step: () => true }) } }); // built at once: this test times the wait, not the build (see the build test)
   try {
     assert.equal(H.runner.frame(0), false); assert.deepEqual(s.captureScenes.queue, ['doomChaser', 'stalker'], 'swept');
     assert.equal(H.runner.frame(5000), false, 'not while play is not calm');
@@ -227,7 +227,7 @@ test('the runner: waits for calm play and its delay, pauses under the scene, a t
 
 test('Reduced Motion or Safe Mode plays the calm sequence; a scene still plays once after a reload in its middle', () => {
   const s = save0(); stableMount(s, 'crimsonTyrant');
-  const H = harness(s, { reduced: true });
+  const H = harness(s, { reduced: true, extra: { prepare: () => ({ step: () => true }) } }); // built at once (see the build test)
   try {
     H.runner.frame(0); H.runner.frame(CAPTURE_SCENE.delay * 1000 + 1); assert.equal(H.runner.playing, 'crimsonTyrant');
     const reload = roundTrip(s); assert.deepEqual(reload.captureScenes.queue, ['crimsonTyrant'], 'interrupted by a reload: still queued');
@@ -417,4 +417,23 @@ test('pacing (Tim, batch 1): one scene a dungeon visit, eight sections between s
   const m = migrateSave(JSON.parse(JSON.stringify(o)));
   assert.deepEqual(m.captureScenes.pace, { sections: 3, lastSection: 0, lastDungeon: null, inDungeon: 0, at: null, held: ['gateRevenant'], keep: 1 });
   const main = src('src/main.ts'); assert.match(main, /recall:\(n\)=>\{game\.defeatNotice=n;\}/); assert.match(main, /foesNear:\(r\)=>/); assert.match(main, /place:\(\)=>game\.area==="overworld"/);
+});
+
+test('the build never finishes in one blocking go: past the wait it keeps stepping a slice a frame and starts the scene only once built; capped', () => {
+  const s = save0(); stableMount(s, 'doomChaser');
+  const mk = (slices) => { const asked = []; let left = slices; return { asked, prepare: () => ({ step(ms) { asked.push(ms); if (ms === Infinity) left = 0; else left--; return left <= 0; } }) }; };
+  let A = mk(40); const H = harness(s, { extra: { prepare: (...a) => A.prepare(...a) } });
+  try {
+    let t = 0, startedAt = -1; H.runner.frame(t);
+    while (t < 5000 && !H.runner.running) { t += 16; H.runner.frame(t); }
+    startedAt = t; assert.ok(H.runner.running, 'it starts');
+    assert.ok(A.asked.every((ms) => ms === CAPTURE_RUN.prepMs), 'every slice within the budget, also past the wait');
+    assert.equal(A.asked.length, 40, 'started only once built'); assert.ok(startedAt > CAPTURE_SCENE.delay * 1000, 'the wait ran on while it built');
+    H.runner.skip();
+    // a build slower than the cap: past the wait plus buildOver, finished at once (never hangs)
+    stableMount(s, 'stalker'); A = mk(100000); t += 100; H.runner.frame(t); const t0 = t;
+    while (t < t0 + 10000 && !H.runner.running) { t += 16; H.runner.frame(t); }
+    assert.ok(H.runner.running); assert.ok(t - t0 <= (CAPTURE_SCENE.delay + CAPTURE_RUN.buildOver) * 1000 + 100, 'capped'); assert.equal(A.asked.filter((ms) => ms === Infinity).length, 1);
+    H.runner.skip();
+  } finally { H.done(); }
 });
