@@ -1102,11 +1102,13 @@ const TRI_BODY = f({
   neck: f([30, 5]),
 });
 const TRI4_MATS = f({
-  hide: { ramp: ["ink", "t0", "t1", "t2", "t3", "t4"], tex: "beast", texK: .45, bump: 2.4, rim: "t4" },
-  belly: { ramp: ["ink", "t0", "t1", "t2", "t3", "be"], tex: "beast", texK: .35, bump: 2, rim: "rm" },
-  far: { ramp: ["ink", "ink", "t0", "t1", "t2"], tex: "beast", texK: .3, bump: 1.6, rim: "t1" },
-  stripe: { ramp: ["t0", "t1", "t2", "t2", "t3"], tex: "beast", texK: .3 },
-  frill: { ramp: ["f0", "f1", "f2", "f3", "f4"], tex: "skin", texK: .6, bump: 1.4, rim: "rm" },
+  // pass 5b (Tim: "smooth it out", the texture "weird" beside the other dinosaurs): smooth hide in broad clustered planes,
+  // the pebbling faint and the relief shallow, the dither kept to the seams
+  hide: { ramp: ["ink", "t0", "t1", "t2", "t3", "t4"], tex: "beast", texK: .14, bump: .5, dither: .3, rim: "rm" },
+  belly: { ramp: ["ink", "t0", "t1", "t2", "t3", "be"], tex: "beast", texK: .12, bump: .4, dither: .3, rim: "rm" },
+  far: { ramp: ["ink", "ink", "t0", "t1", "t2"], tex: "beast", texK: .1, bump: .3, dither: .3, rim: "t1" },
+  stripe: { ramp: ["t1", "t1", "t2", "t3", "t3"], dither: .3 },
+  frill: { ramp: ["f0", "f1", "f2", "f3", "f4"], tex: "skin", texK: .2, bump: .4, dither: .3, rim: "rm" },
   spot: { ramp: ["f0", "f1", "f2"], tex: "skin", texK: .4 },
   knob: { ramp: ["t1", "h1", "h2", "be"], spec: .06, glint: "rm", rim: "rm" },
   horn: { ramp: ["h0", "h1", "h2", "h3"], tex: "bark", texK: .5, spec: .05, glint: "rm", rim: "rm" },
@@ -1127,7 +1129,7 @@ function triSculpt(k, { head = 0, phase = 0, walk = 0, jaw = 0, breath = 0 } = {
   // the far legs first, in shadow
   legOf(B0.hind, 1, g.sw(Math.PI), g.lf(Math.PI)); legOf(B0.fore, 1, g.sw(0), g.lf(0));
   // the trunk: overlapping masses in one sculpt group, the hips high and heaviest, the belly slung low and deep
-  B0.trunk.forEach(([x, y, rx, ry, rz, rot]) => R.e([X(x), Y(y) + breath * .3, 2], [rx * T.bl * (.5 + .5 * D), ry * T.bh * D, rz * D], "hide", rot, 1));
+  B0.trunk.forEach(([x, y, rx, ry, rz, rot]) => R.e([X(x), Y(y) + breath * .3, 2], [rx * T.bl * (.5 + .5 * D), ry * T.bh * D, rz * D], "hide", rot, 1, { blend: 7 }));
   { const [x, y, rx, ry, rz, rot] = B0.belly; R.e([X(x), Y(y), 6 + 2 * D], [rx * T.bl, ry * T.bh * D, rz * D], "belly", rot, 1); }
   // the short thick tail, swept from the hip and tapering fast
   sweptTail(R, B0.tail.map(([x, y]) => [X(-22) + (x + 22) * T.tail, Y(y)]), B0.tailR[0] * D * T.bh, B0.tailR[1], [[0, "hide"]], 0, -3, 14);
@@ -1171,7 +1173,7 @@ const TRI4_PAL = f({ ink: "#140c14", t0: "#3a2420", t1: "#6e4424", t2: "#a8702c"
 // to them"): even its shadow side stays a saturated ochre so the bright yellow hide and the orange frill read under backlight.
 const TRI_HIDE = f({ t0: "#5a3a0c", t1: "#9a6c12", t2: "#d39f1c", t3: "#f2cf35", t4: "#ffe680", be: "#fff0a0", rm: "#fff6c8",
   f0: "#6e2c10", f1: "#a9501c", f2: "#e88a2c", f3: "#f6b83e", f4: "#ffd27a", h0: "#8a7448", h1: "#d8bf86", h2: "#f4ead0", h3: "#fff6dc", bk: "#3e2a0e" });
-const triLight = (rim, key, rimK) => backlight(rim, key, { keyK: .78, amb: .14, fill: .1, wrap: .3, gamma: 1.25, rimK, rough: .2 });
+const triLight = (rim, key, rimK) => backlight(rim, key, { keyK: .8, amb: .1, fill: .12, wrap: .2, gamma: 1.3, rimK, rough: .05 });
 for (const k of [0, 1, 2]) SCULPT_DEBUG[`tri${k}`] = { palette: { ...TRI4_PAL, ...TRI_HIDE }, parts: (pose = {}) => triSculpt(k, pose, [110, 160], 1.5), paint: (pose = {}, light = triLight([.9, -.45], [.5, -.5, .45], 1.4)) => paintBody(triSculpt(k, pose, [110, 160], 1.5), { w: 240, h: 170, mats: TRI4_MATS, light, seed: 8410 }) };
 // ------------------------------------------------------------------ the pass 4 scene kit
 // Paint a creature's poses (a generator: it yields after each frame) into an image sprite anchored at its feet.
