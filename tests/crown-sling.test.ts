@@ -8,7 +8,7 @@ import { freshSave, migrateSave } from '../src/types.ts';
 import { CROWN_SLING, ensureCrownSling, crownSlingUnlocked, crownSlingAct, crownSlingPreview, crownSlingReady, looseCrownSling, planCrownSling, slingGuard,
   seenRegionTypes, regionTypeAt, findRegion, slingCost, aimPoint, compassWord, layCrownSling } from '../src/crown-sling.ts';
 import { drawCrownSling, drawSlingFlightFrame, flightTotalMs } from '../src/crown-sling-render.ts';
-import { SLING_SCENE, crownSlingSequence, crownSlingSceneMs } from '../src/crown-sling-scene.ts';
+import { SLING_SCENE, SLING_ARC, crownSlingSequence, crownSlingSceneMs, armTheta, wayfarerAt, slingRelease, slingArcPath } from '../src/crown-sling-scene.ts';
 import { renderSequence, sequenceStats } from '../src/pixel-scene.ts';
 import { readFileSync } from 'node:fs';
 import { DEEP_WATER, LETHAL_KINDS } from '../src/landscape.ts';
@@ -208,8 +208,9 @@ test('the flight: a short pixel scene (the bough loosed from the canopy, then th
   assert.equal(st.shots.length, 2); assert.equal(st.total, (SLING_SCENE.looseMs + SLING_SCENE.beyondMs) / 1000); assert.ok(st.total <= 4, 'a few seconds');
   assert.deepEqual(Object.keys(seq.scenes), ['loose', 'beyond']); assert.equal(st.end, null, 'no dark end: main.ts cuts to white');
   const loose = seq.scenes.loose.layers, actors = Object.fromEntries(loose.filter((L) => L.kind === 'actor').map((L) => [L.id, L]));
-  assert.ok(actors.bough && actors.wayfarer, 'the bough and the Wayfarer');
-  assert.equal(actors.bough.path.at(-1).pose, 'loosed', 'the bough snaps forward'); assert.equal(actors.wayfarer.path.at(-1).pose, 'fly'); assert.ok(actors.wayfarer.path.at(-1).y < actors.wayfarer.path[0].y, 'flung up');
+  const flyers = Object.values(actors).filter((L) => String(L.id).startsWith('wayfarer'));
+  assert.ok(actors.bough && flyers.length >= 2, 'the bough and the Wayfarer (one actor per drawn size)');
+  assert.ok(flyers.every((L) => L.path[0].pose === 'crouch' || L.path[0].pose === 'hidden'), 'crouched in the leaf at the start');
   assert.ok(seq.scenes.beyond.layers.some((L) => L.kind === 'clouds'), 'clouds in the beyond');
   const frame = (t) => { const tg = { width: st.w, height: st.h, data: new Uint8ClampedArray(st.w * st.h * 4) }; renderSequence(seq, t, tg); return Buffer.from(tg.data).toString('base64'); };
   for (const t of [.2, .6, 1.2, 1.8, 3.0]) assert.equal(frame(t), frame(t), `t ${t}: the same frame twice`);
@@ -262,4 +263,29 @@ test('the Nimbus rides through the hop; readiness is checked without building an
   assert.deepEqual([g.rx, g.ry], [START.rx, START.ry]); assert.equal(g.save.skylands.viscera, 100, 'readiness spends and moves nothing');
   const r = looseCrownSling(g, req); assert.equal(r.ok, true, r.message); assert.equal(nimbusHeld(g.save), true); assert.equal(nimbusRiding(g), true, 'still on the cloud after the hop');
   const r2 = reload(g); assert.equal(nimbusHeld(r2.save), true);
+});
+
+test('the throw is physical: a trebuchet arm, released tangent to its arc, a parabola carried on into the second shot', () => {
+  const A = SLING_ARC, rel = slingRelease(), deg = 180 / Math.PI, end = SLING_SCENE.looseMs / 1000;
+  // the arm: held loaded, swings through, overshoots past vertical toward the throw, settles near its rest (the follow-through of the start)
+  assert.equal(armTheta(0), A.theta.load); assert.equal(armTheta(A.t.swing), A.theta.load);
+  assert.ok(Math.abs(armTheta(A.t.release) - A.theta.release) < 1e-9);
+  let peak = -Infinity, prev = armTheta(0); for (let t = 0; t <= end; t += .01) { const th = armTheta(t); assert.ok(Math.abs(th - prev) < .2, `continuous at ${t.toFixed(2)}`); prev = th; peak = Math.max(peak, th); }
+  assert.ok(peak > 0 && Math.abs(peak - A.theta.over) < .02, `overshoots past vertical (${(peak * deg).toFixed(1)} deg)`);
+  assert.ok(Math.abs(armTheta(end) - A.theta.rest) < 3 / deg, 'and settles');
+  // she rides the leaf until the release, then leaves with the tip's own velocity (tangent to the arc)
+  const e = 1e-3, vBefore = wayfarerAt(rel.t).map((v, i) => (v - wayfarerAt(rel.t - e)[i]) / e), vAfter = wayfarerAt(rel.t + e).map((v, i) => (v - wayfarerAt(rel.t)[i]) / e);
+  for (let i = 0; i < 3; i++) assert.ok(Math.abs(vBefore[i] - vAfter[i]) < .05 * Math.hypot(...vAfter) + .05, `velocity continuous at the release (axis ${i}: ${vBefore[i].toFixed(2)} vs ${vAfter[i].toFixed(2)})`);
+  assert.ok(rel.V[1] > 0 && rel.V[2] > 0, 'thrown up and away');
+  // a parabola: a fast rise, slowing to its apex at apexAt, then falling
+  const y = (t) => wayfarerAt(t)[1], dy = (t) => (y(t + e) - y(t)) / e;
+  assert.ok(dy(rel.t + .01) > dy(rel.t + .3) && dy(rel.t + .3) > 0, 'the rise slows'); assert.ok(Math.abs(dy(A.apexAt)) < .1, 'the apex'); assert.ok(dy(A.apexAt + .2) < 0, 'then the fall');
+  // the screen: rightward in both shots (the same throw), shrinking with distance in shot 2, from shot 1's direction
+  const P = slingArcPath(), after = P.one.filter((q) => q.t > rel.t);
+  assert.ok(after.every((q, i) => i === 0 || q.x >= after[i - 1].x), 'shot 1: always toward the throw'); assert.ok(after.at(-1).px < after[0].px, 'and smaller as she goes');
+  assert.ok(P.two.every((q, i) => i === 0 || (q.x >= P.two[i - 1].x && q.px <= P.two[i - 1].px)), 'shot 2: on toward the throw, shrinking with distance');
+  // a steady spin: the spin step changes on a fixed beat
+  const loose = crownSlingSequence().scenes.loose.layers.filter((L) => L.kind === 'actor' && String(L.id).startsWith('wayfarer'));
+  const poses = loose.map((L) => L.path.map((q) => q.pose)); const spins = poses[0].map((_, k) => poses.map((p) => p[k]).find((v) => v !== 'hidden')).filter((v) => v && v.startsWith('r'));
+  assert.ok(spins.length > 5 && new Set(spins).size > 4, 'she tumbles through the spin steps');
 });

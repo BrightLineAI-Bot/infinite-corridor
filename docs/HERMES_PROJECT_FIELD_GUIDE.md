@@ -8,6 +8,20 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1557 — The Crown Sling's trebuchet throw
+
+**CODE:**
+- **`crown-sling-scene.ts`, `SLING_ARC` (frozen table):** the bough is an arm on a canopy pivot, swinging in a plane turned 70° toward the distance.
+  - It starts drawn back at −80°, swings at constant angular acceleration and releases at −35°.
+  - It follows through to +20°, then settles at +5° after one damped rebound.
+- **The Wayfarer:** leaves with the tip's velocity at release, then follows a sampled parabola. Shot 2's chase camera continues the same arc.
+- **Spin and size:** a steady spin step; the sprite is drawn at one copy per size.
+- **Tests:** crown-sling, including arm continuity, release velocity, parabola and shrinking.
+
+**BOUNDARY:**
+- Presentation only.
+- Unchanged: timings, the commit behind the first frame, skip and reduced motion.
+
 ## Release 1556 — Capture scenes
 
 **CODE:**
