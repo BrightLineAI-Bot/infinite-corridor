@@ -3212,7 +3212,8 @@ function padTargetCycle(now){
 }
 function padStandardFrame(lockPress,dt,now){
   padAtlasSettle();
-  if(game.paused||viewportSeq||glimpseRun||theatreRun||captureScenes.running||padMenuRoot()){padCursorHide();return}
+  if(captureScenes.running){padCursorHide();return} // a capture scene playing (capture-scene-run.ts)
+  if(game.paused||viewportSeq||glimpseRun||theatreRun||padMenuRoot()){padCursorHide();return}
   const pt=input.padPoint(),w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;
   if((pt.x||pt.y||padCur.on)&&padCursorStep(padCur,pt.x,pt.y,dt,w,h,now)){
     padCursorDraw();
