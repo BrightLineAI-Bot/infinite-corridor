@@ -139,7 +139,7 @@ export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null })
     for (let k = 0; k < 4; k++) {
       const qx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), qy = y + (k === 2 ? 1 : k === 3 ? -1 : 0), ox = qx - x, oy = qy - y;
       if (qx < 0 || qy < 0 || qx >= w || qy >= h || !M[qy * w + qx]) { const toward = (ox * kx + oy * ky) / kl; if (toward < .2) edgeShadow = true; else edgeLit = true; continue; }
-      const q = qy * w + qx; if (Z[q] - z > PAINT.line && G[q] === G[p]) behind = true; else if (Z[q] - z > PAINT.line) behind = true;
+      const q = qy * w + qx; if (Z[q] - z > (light.line ?? PAINT.line)) behind = true;
     }
     if (F[p] === 1 && mat.vein) { const vr = ramp.indexOf(mat.vein); v -= .18; void vr; }
     let lv = Math.floor(cl(v) * (n - 1) + .5 + (bay(x, y) - .5) * (mat.dither ?? PAINT.dither)); lv = Math.max(0, Math.min(n - 1, lv));
