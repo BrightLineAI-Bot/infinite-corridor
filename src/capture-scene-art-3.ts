@@ -1461,10 +1461,289 @@ function* lodestarKeelStrider(seq, calm) {
   } });
 }
 
+// ================================================================== pass 4: sculpted beasts (Tim, 2026-12-31)
+// Tim: the dinosaurs, the Triceratops forms, the Sun Titan, Lumenlynx, the Hodback and the Lynx Engine "look like shit":
+// choppy, lumpy, stacked tubes. Each is rebuilt as ONE sculpted body (capture-scene-paint.ts sculpt groups: the parts of a
+// group melt together with fillets, the light runs across them without seams, the hide raised in relief by `bump`), on a
+// real skeleton: hip and shoulder masses, thighs that flow into the flank, knees, ankles, feet, a neck carrying the head.
+// The far legs are their own group, a step darker and behind. Each scene is built whole: dusk, night or storm, three
+// depth planes, dark framing, mist and cloud always drifting.
+// A sculpt rig: parts laid out facing right with feet on y 0 at the origin, scaled by K, placed at `o` in the frame.
+function sculptRig(o, K = 1) {
+  const P = [], X = (x) => o[0] + x * K, Y = (y) => o[1] + y * K;
+  const R = {
+    P, K,
+    c: (a, b, r0, r1, m, sg = 1, z0 = a[2] ?? 0, z1 = b[2] ?? z0, x = {}) => P.push({ k: "cap", a: [X(a[0]), Y(a[1]), z0 * K], b: [X(b[0]), Y(b[1]), z1 * K], r: [r0 * K, r1 * K], m, sg, ...x }),
+    e: (c, r, m, rot = 0, sg = 1, x = {}) => P.push({ k: "ell", c: [X(c[0]), Y(c[1]), (c[2] ?? 0) * K], r: r.map((v) => v * K), m, rot, sg, ...x }),
+    // a tube through [x, y, r, z] points, each span a capsule (one smooth limb, neck or tail)
+    tube: (pts, m, sg = 1, x = {}) => { for (let i = 0; i + 1 < pts.length; i++) { const A = pts[i], B = pts[i + 1]; R.c([A[0], A[1]], [B[0], B[1]], A[2], B[2], m, sg, A[3] ?? 0, B[3] ?? 0, x); } },
+    mem: (pts, z, m, x = {}) => P.push({ k: "mem", pts: pts.map(([a, b]) => [X(a), Y(b)]), z: z * K, m, ...x }),
+    box: (c, s, m, rot = 0, bev = 1.2, x = {}) => P.push({ k: "box", c: [X(c[0]), Y(c[1]), (c[2] ?? 0) * K], s: s.map((v) => v * K), m, rot, bev: bev * K, ...x }),
+  };
+  return R;
+}
+// Turn a point about a pivot (radians, + is clockwise on screen: y is down).
+const turn = (p, q, a) => { const dx = p[0] - q[0], dy = p[1] - q[1], c = Math.cos(a), s = Math.sin(a); return [q[0] + dx * c - dy * s, q[1] + dx * s + dy * c, p[2]]; };
+// A walking leg: hip (or shoulder) at `top`, swinging by `sw` (radians) and lifting its foot by `lift`; joints [knee, ankle, foot]
+// as offsets from the hip, bending the knee as it lifts.
+function legPts(top, joints, sw, lift = 0) {
+  const pts = [top]; let prev = top;
+  joints.forEach(([dx, dy, r], i) => { const q = turn([top[0] + dx, top[1] + dy], top, sw); const k = (i + 1) / joints.length; pts.push([q[0] + lift * .4 * (i === 0 ? 1 : 0), q[1] - lift * k, r]); prev = q; });
+  void prev; return pts;
+}
+
+// ------------------------------------------------------------------ the Triceratops, sculpted (Beast Hotel forms and the trail cam)
+// Faithful to triceratops-render.ts: yellow hide with darker stripes over the back, a pale belly, the orange shield frill with
+// darker spots and pale rim knobs, ivory brow horns, a short nose horn, a dark hooked beak. Its forms differ in build, not only
+// in size: the hatchling all head and belly on short legs, its horns nubs; the adolescent long-legged and lean, its frill half
+// grown and its brow horns curving UP and back as a young one's do; the grown one massive, high-hipped, its frill a great
+// shield and its brow horns long and forward.
+const TRI4 = f({
+  // [body length, hip height, body depth, leg length, head scale, frill radius, brow horn, horn curl up, neck lift]
+  0: { len: .62, hip: .9, deep: .86, leg: 1, head: 1.5, frill: .5, horn: .14, curl: 0, lift: 9 },
+  1: { len: .92, hip: 1, deep: .78, leg: 1.22, head: 1.18, frill: .74, horn: .55, curl: 1, lift: 4 },
+  2: { len: 1, hip: 1, deep: 1, leg: 1, head: 1.25, frill: 1, horn: 1, curl: 0, lift: 0 },
+});
+const TRI4_MATS = f({
+  hide: { ramp: ["ink", "t0", "t1", "t2", "t3", "t4"], tex: "beast", texK: .45, bump: 2.4, rim: "t4" },
+  belly: { ramp: ["ink", "t0", "t1", "t2", "t3", "be"], tex: "beast", texK: .35, bump: 2, rim: "rm" },
+  far: { ramp: ["ink", "ink", "t0", "t1", "t2"], tex: "beast", texK: .3, bump: 1.6, rim: "t1" },
+  frill: { ramp: ["f0", "f1", "f2", "f3", "f4"], tex: "skin", texK: .6, bump: 1.4, rim: "rm" },
+  spot: { ramp: ["f0", "f1", "f2"], tex: "skin", texK: .4 },
+  knob: { ramp: ["t1", "h1", "h2", "be"], spec: .06, glint: "rm", rim: "rm" },
+  horn: { ramp: ["h0", "h1", "h2", "h3"], tex: "bark", texK: .5, spec: .05, glint: "rm", rim: "rm" },
+  beak: { ramp: ["ink", "bk", "bk", "h1"], spec: .05, glint: "h2", rim: "h1" },
+  eye: { ramp: ["ink", "ink", "bk", "ey"], spec: .25, glint: "rm" },
+});
+function triSculpt(k, { head = 0, phase = 0, walk = 0, jaw = 0, breath = 0 } = {}, o = [0, 0], K = 1) {
+  const T = TRI4[k], R = sculptRig(o, K), L = 36 * T.leg * T.hip, hipY = -L, D = 13 * T.deep, len = 30 * T.len;
+  const hip = [-len * .72, hipY], sh = [len * .62, hipY + 7 * T.hip], ph = phase * Math.PI * 2;
+  const sw = (p0) => Math.sin(ph + p0) * .38 * walk, lf = (p0) => Math.max(0, Math.cos(ph + p0)) * 4 * walk * T.leg;
+  // legs: hind thigh, shin, foot; fore upper arm, forearm, hand (columnar, a little sprawl at the elbow)
+  const limb = (top, s, l, m, sg, z, J, rr, mass, foot) => { const H = -top[1], P = legPts(top, J.map(([dx, fy], i) => [dx, H * fy, rr[i + 1]]), s, l);
+    R.e([top[0] + mass[3], top[1] + mass[4], z], [mass[0], mass[1], mass[2]], m, mass[5], sg);
+    R.tube(P.map((q, i) => [q[0], q[1], rr[i] * Math.max(.85, T.deep), z + 1]), m, sg);
+    const f2 = P[P.length - 1]; R.e([f2[0] + 2, -foot[1] * .9 - l * .3, z + 1], [foot[0], foot[1], foot[2]], m, 0, sg); };
+  const hind = (top, s, l, m, sg, z) => limb(top, s, l, m, sg, z, [[2.5 * T.leg, .5], [-1.5 * T.leg, .86], [1, 1]], [8, 6.4, 5, 5.2], [11 * T.deep, 14 * T.deep, 10, -1, 6, -.15], [7, 2.8, 5]);
+  const fore = (top, s, l, m, sg, z) => limb(top, s, l, m, sg, z, [[2, .5], [1, .86], [2.5, 1]], [7, 5.6, 4.6, 4.8], [9 * T.deep, 11 * T.deep, 9, 0, 5, .2], [6, 2.6, 4.5]);
+  // the far pair first (their own sculpt group, behind and darker)
+  hind([hip[0] + 9, hip[1] + 6, -12], sw(Math.PI), lf(Math.PI), "far", 2, -12); fore([sh[0] + 7, sh[1] + 6, -12], sw(0), lf(0), "far", 2, -12);
+  // the trunk: high hips, the back falling to the shoulders, a deep barrel, the belly slung low
+  const bob = Math.abs(Math.sin(ph)) * walk * .8, by = hipY + 7 + bob;
+  R.e([hip[0], hipY + 3 + bob, 0], [15 * T.deep, 13 * T.deep, 15], "hide", .1);
+  R.e([(hip[0] + sh[0]) / 2, by - 2 + breath * .4, 2], [len * .95 + 6, D, 16 * T.deep], "hide", .06);
+  R.e([sh[0] - 2, sh[1] + 4 + bob, 2], [13 * T.deep, 13 * T.deep, 14], "hide", -.1);
+  R.e([(hip[0] + sh[0]) / 2 + 4, by + D * .5, 6], [len * .8, D * .48, 11 * T.deep], "belly", .04);
+  // the tail: thick at the root, tapering, carried off the ground
+  R.tube([[hip[0] - 4, hipY + 4, 11 * T.deep, 0], [hip[0] - 20 * T.len, hipY + 8, 7 * T.deep, -2], [hip[0] - 36 * T.len, hipY + 15, 3.6, -3], [hip[0] - 48 * T.len, hipY + 22, 1.2, -4]], "hide");
+  hind([hip[0] + 1, hip[1] + 4, 8], sw(0), lf(0), "hide", 1, 8); fore([sh[0] + 1, sh[1] + 5, 8], sw(Math.PI), lf(Math.PI), "hide", 1, 8);
+  // the neck and the great head, turned by `head` about the neck's root (negative lifts it)
+  const nk = [sh[0] + 6, sh[1] - 2 - T.lift], hs = T.head, a = head - T.lift * .03, Hd = (x, y) => turn([nk[0] + x * hs, nk[1] + y * hs], nk, a);
+  const hc = (p, q, r0, r1, m, z0, z1 = z0, sg = 1) => { const A = Hd(...p), B = Hd(...q); R.c(A, B, r0 * hs, r1 * hs, m, sg, z0, z1); };
+  const he = (p, r, m, z, rot = 0, sg = 1) => { const A = Hd(...p); R.e([A[0], A[1], z], r.map((v) => v * hs), m, rot + a, sg); };
+  R.c([sh[0] - 2, sh[1] + 2], Hd(7, 2), 12 * T.deep, 9 * hs, "hide", 1, 4, 6);
+  // the frill: a domed shield rising up and back from the skull over the neck, its rim knobbed, spots on its face
+  const fr = 16.5 * T.frill * hs, fc = Hd(6 - 2 * T.frill, -4 - 8 * T.frill), fa = -.7 + a;
+  R.e([fc[0], fc[1], 5], [fr * .72, fr, 4], "frill", fa, 0);
+  for (let i = 0; i < 12; i++) { const t = -Math.PI * .92 + i / 11 * Math.PI * 1.25, cx = Math.cos(t) * fr * .72, cy = Math.sin(t) * fr, rx = cx * Math.cos(fa) - cy * Math.sin(fa), ry = cx * Math.sin(fa) + cy * Math.cos(fa);
+    const kr = 1.6 + 1.1 * T.frill; R.e([fc[0] + rx, fc[1] + ry, 6], [kr, kr, 2], "knob", 0, 0); }
+  [[-.25, -.4, .3], [.18, -.6, .2], [-.4, .1, .2], [.1, -.1, .14]].forEach(([u, v, r]) => { const cx = u * fr, cy = v * fr, rx = cx * Math.cos(fa) - cy * Math.sin(fa), ry = cx * Math.sin(fa) + cy * Math.cos(fa); R.e([fc[0] + rx, fc[1] + ry, 9], [r * fr, r * fr * .8, 1], "spot", fa, 0); });
+  // the skull (its own group: a crisp jaw line against the neck), the long snout, the hooked beak and the lower jaw
+  he([13, 1], [13, 10.5, 9], "hide", 12, .12, 3); he([9, 8], [8, 6.5, 7], "hide", 14, 0, 3); hc([18, 3], [31, 8], 8.6, 5.4, "hide", 14, 14, 3);
+  hc([30, 7], [37, 15], 5.2, 1.4, "beak", 15, 15, 0);
+  hc([14, 12 + jaw * 2], [30, 15 + jaw * 5], 5.6, 3.4, "hide", 11, 12, 3); hc([29, 15 + jaw * 5], [34, 16 + jaw * 5], 3.2, 1.2, "beak", 12, 12, 0);
+  // horns: the nose horn, then the brow horns (the far one first, in shadow)
+  hc([28, 3], [30 + 2 * T.horn, -2 - 5 * T.horn], 3, .6, "horn", 19, 19, 0);
+  const brow = (z, dz, dx) => { const b0 = [15 + dx, -5], up = T.curl, L1 = 17 * T.horn + 3;
+    const m1 = [b0[0] + L1 * (.5 - up * .4), b0[1] - L1 * (.62 + up * .3)], tip = [b0[0] + L1 * (1.2 - up * 1.05), b0[1] - L1 * (.88 + up * .3)];
+    hc(b0, m1, 3.6, 2.4, "horn", z, z + dz, 0); hc(m1, tip, 2.4, .4, "horn", z + dz, z + dz, 0); };
+  brow(7, 1, 3); brow(21, 1, 0);
+  he([19, -1], [1.9, 1.7, 1.6], "eye", 23, 0, 0); he([19, -3.4], [3.6, 1.3, 2], "hide", 22, -.2, 0);
+  return R.P;
+}
+// Debug hooks for the render tools (the scratchpad's body sandbox): name -> { paint(pose), palette }.
+export const SCULPT_DEBUG = {};
+const TRI4_PAL = f({ ink: "#140c14", t0: "#3a2420", t1: "#6e4424", t2: "#a8702c", t3: "#d8a436", t4: "#f4d258", be: "#f6e6a4", rm: "#fff0b8",
+  f0: "#4a1c18", f1: "#8c3418", f2: "#cc6224", f3: "#ee9038", f4: "#f8b858", h0: "#4e4238", h1: "#8e806a", h2: "#d2c6a4", h3: "#f4ecd2", bk: "#2e1c14", ey: "#ffd24a" });
+for (const k of [0, 1, 2]) SCULPT_DEBUG[`tri${k}`] = { palette: TRI4_PAL, parts: (pose = {}) => triSculpt(k, pose, [96, 150], 1.6), paint: (pose = {}, light = backlight([.8, -.5], [.4, -.6, .6], { keyK: .7, amb: .08, rough: .2 })) => paintBody(triSculpt(k, pose, [96, 150], 1.6), { w: 220, h: 170, mats: TRI4_MATS, light, seed: 8410 }) };
+// ------------------------------------------------------------------ the pass 4 scene kit
+// Paint a creature's poses (a generator: it yields after each frame) into an image sprite anchored at its feet.
+function* sculptSprite(make, poses, { w, h, o, mats, light, seed, fps = 6 }) {
+  const fr = {};
+  for (const [name, list] of Object.entries(poses)) { fr[name] = []; for (const pose of list) { fr[name].push(paintBody(make(pose, o), { w, h, mats, light, seed })); yield; } }
+  return bodyActor((q) => q, fr, o, { idleFps: fps });
+}
+// Rock painted into one static sprite layer: [[points, paintRock options], ...].
+function* rockLayer(id, W, H, list) { const g = blank(W, H); for (const [pts, o] of list) { paintRock(g, W, H, pts, o); yield; } return gridSprite(id, g, W, H); }
+// The walk cycle's four frames.
+const WALK4 = f([0, .25, .5, .75]);
+const walkPoses = (extra = {}) => WALK4.map((phase) => ({ phase, walk: 1, ...extra }));
+// The scene's keys for a creature that walks in and stops, then strikes poses: [t, x, y, pose?] rows.
+const keysOf = (rows) => rows.map(([t, x, y, pose, more]) => ({ t, ...(x == null ? {} : { x, y }), ...(pose ? { pose } : {}), ...(more || {}) }));
+// A soft rim of light on a creature from a light source (the glow filter on its edge pixels only).
+const rimGlow = (only, x, y, tint, into, amounts = [.35, .6], r = 200) => ({ kind: "glow", x, y, r, squash: 1, tint, amounts, into, only, edgeOnly: true, rim: 2, falloff: .5 });
+
+// The grown one on the headland at sunset, a storm gathering: he climbs into the light, stops on the crest, lifts his head
+// high and bellows; the wind combs the grass, cloud boils overhead, haze crawls through the valley below.
+const TRI_SKY = f({ s0: "#120c24", s1: "#2a1838", s2: "#5a2440", s3: "#9a3a3a", s4: "#d8663a", s5: "#f6a44a", su: "#fff0c0", c0: "#1e1428", c1: "#3a2034", c2: "#6a3038", c3: "#b4503a", r0: "#1a1018", r1: "#2c1c22", r2: "#4a2c2a", r3: "#7a4430", r4: "#b46a3a", g0: "#1a140e", g1: "#3a2a14", g2: "#7a5a24", g3: "#c49a40", fz0: "#3a2440", fz1: "#5a3448", fz2: "#8a4a4a" });
+function* tricBigScene(seq, calm) {
+  const W = 180, H = 320, light = backlight([.9, -.45], [.5, -.5, .45], { keyK: .42, amb: .03, rimK: 2.4, rough: .25 });
+  const make = (pose, o) => triSculpt(2, pose, o, .98);
+  const poses = calm ? { bellow: [{ head: -.42, jaw: .7 }] } : { walk: walkPoses({ head: .06 }), stand: [{ head: -.05 }], lift: [{ head: -.28 }], bellow: [{ head: -.5, jaw: 1, breath: 1 }] };
+  const tri = yield* sculptSprite(make, poses, { w: 176, h: 118, o: [80, 113], mats: TRI4_MATS, light, seed: 8410, fps: 7 });
+  const far = yield* rockLayer("far", W, H, [
+    [[[-4, 214], [20, 204], [44, 208], [70, 196], [96, 204], [118, 200], [150, 190], [184, 198], [184, 240], [-4, 240]], { ramp: ["fz0", "fz1", "fz2", "c3"], cell: 6, stretch: [1.6, .7], key: [.6, -.5, .5], value: .25, gain: .45, lip: "s4", lipW: 1, lipMin: .45, seed: 401 }]]);
+  const head = yield* rockLayer("headland", W, H, [
+    [[[-4, 262], [14, 252], [34, 240], [56, 228], [78, 220], [100, 216], [124, 217], [146, 222], [164, 230], [184, 236], [184, 330], [-4, 330]], { ramp: ["ink", "r0", "r1", "r2", "r3", "r4"], cell: 7, stretch: [1.8, .6], key: [.7, -.6, .4], value: -.08, gain: .5, lip: "s5", lipW: 1, lipMin: .3, crack: .12, seed: 402, fade: [222, 300, .7], light: [{ x: 146, y: 206, r: 70, sx: 1.4, sy: .5, k: .35 }] }]]);
+  const near = yield* rockLayer("near", W, H, [
+    [[[-4, 270], [10, 274], [22, 288], [34, 300], [52, 306], [70, 312], [96, 316], [120, 314], [150, 306], [184, 300], [184, 330], [-4, 330]], { ramp: ["ink", "ink", "r0", "r1"], cell: 6, stretch: [1.4, .8], key: [.6, -.6, .5], value: 0, gain: .35, lip: null, seed: 403 }],
+    [[[-4, 150], [3, 158], [5, 176], [9, 196], [7, 214], [12, 236], [10, 262], [18, 290], [-4, 330]], { ramp: ["ink", "ink", "r0", "r1", "r2"], cell: 5, stretch: [.6, 1.6], key: [.9, -.2, .4], value: 0, gain: .55, lip: "r3", lipW: 1, lipMin: .3, seed: 404 }]]);
+  const K = calm ? keysOf([[0, 80, 219, "bellow"]]) : keysOf([[0, 6, 250, "walk"], [3.0, 80, 219], [3.1, null, null, "stand"], [3.6, null, null, "lift"], [4.1, null, null, "bellow"], [6.2, null, null, "lift"]]);
+  const sc = {
+    id: "tricHeadland", w: W, h: H, period: 8, still: .3, seed: 8430, palette: { ...TRI_SKY, ...TRI4_PAL, tx: "#fff4dc" },
+    layers: [
+      { id: "sky", kind: "sky", stops: [[0, "s0"], [50, "s1"], [110, "s2"], [150, "s3"], [182, "s4"], [204, "s5"]] },
+      { kind: "disc", x: 146, y: 198, r: 20, ramp: ["s5", "su"], texture: 0, light: [0, -1] },
+      { kind: "glow", x: 146, y: 198, r: 150, squash: 1.1, tint: "su", amounts: [.15, .3, .45], into: ["s2", "s3", "s4", "s5", "c2", "c3"], only: ["sky", "storm"], falloff: 1.3 },
+      smokeOf(calm, "storm", [0, 0, W, 150], { scale: [64, 24], ramp: ["c0", "c1", "c2", "c3"], rim: "s5", rimAt: .5, threshold: .44, profile: [0, .35, 1.3], light: [.4, 1], lit: .75, speed: [2, 0], warpSpeed: [-1, 1], seed: 431 }),
+      smokeOf(calm, "cloudLow", [0, 150, W, 44], { scale: [56, 9], ramp: ["c1", "c2", "c3", "s4"], threshold: .55, profile: [0, .5, 1], light: [.5, 1], lit: .6, speed: [-1, 0], seed: 432 }),
+      far,
+      smokeOf(calm, "valley", [0, 200, W, 44], { scale: [44, 9], ramp: ["fz1", "fz2", "c3"], threshold: .5, profile: [0, .5, 1], light: [.6, -1], lit: .6, speed: [3, 0], seed: 433 }),
+      head,
+      { id: "grass", kind: "grass", line: [[-4, 260], [34, 240], [78, 221], [124, 218], [184, 236]], depth: 14, count: 220, h: [2, 8], ramp: ["g0", "g1", "g2"], near: ["ink", "g0", "g1"], bias: 1.4, wind: { k: 2, wave: 60, amp: calm ? 0 : 3 }, seed: 434 },
+      { id: "tri", kind: "image", sprite: tri, keys: K, area: [0, 100, W, 160] },
+      rimGlow(["tri", "grass"], 146, 198, "s5", ["t1", "t2", "t3", "f1", "f2", "h1", "g1", "g2", "r2", "r3"], [.3, .55], 160),
+      smokeOf(calm, "spume", [0, 236, W, 50], { scale: [34, 8], ramp: ["r1", "r2", "fz1"], threshold: .6, profile: [0, .5, 1], light: [.6, -1], lit: .5, speed: [4, 0], seed: 435 }),
+      near,
+      { kind: "particles", area: [0, 120, W, 160], count: calm ? 0 : 18, drift: [26, -6], wobble: 4, bob: 2, ramp: ["s4", "s5"], cycles: 1, spread: 2, seed: 436 },
+    ],
+  };
+  const dur = 7600;
+  return seqOf("tricBig", "Your Triceratops, Grown", { sc }, [{ scene: "sc", duration: dur, transition: { kind: "fade", duration: 800 }, camera: "still", key: calm ? 2000 : 4600,
+    ...(calm ? {} : { camera: { from: [0, 0], to: [0, 0], shake: .8, shakeAt: [4100, 4600] } }), captions: [nameCaption("Your Triceratops, Grown", [dur - 3000, dur], 296)] }]);
+}
+SCULPT_DEBUG.tricBig = tricBigScene;
+// The adolescent at dusk in a river's shallows: long in the leg and lean, frill half grown, brow horns still curling up.
+// He wades in against the low sun, stops mid-stream, tosses his head left and right and looks up the river; the water
+// breaks round his legs, mist crawls over the far bank, the reeds in front sway.
+const TRI_RIVER = f({ s0: "#141a30", s1: "#2a2a48", s2: "#5a3a5a", s3: "#a25a5a", s4: "#e8945a", s5: "#ffd08a", su: "#fff4d0", w0: "#0e1424", w1: "#1e2a40", w2: "#3e4a62", w3: "#8a7a80", w4: "#f0c08a",
+  b0: "#0c1018", b1: "#182030", b2: "#2a3448", b3: "#4a5468", m0: "#3a3a58", m1: "#6a5a70", m2: "#a07a80" });
+function* tricYoungScene(seq, calm) {
+  const W = 180, H = 320, light = backlight([.95, -.2], [.4, -.6, .5], { keyK: .45, amb: .04, rimK: 2.4, rough: .2 });
+  const make = (pose, o) => triSculpt(1, pose, o, .96);
+  const poses = calm ? { stand: [{ head: -.1 }] } : { walk: walkPoses({ head: .1 }), stand: [{ head: 0 }], tossL: [{ head: .25 }], tossR: [{ head: -.32, jaw: .4 }], up: [{ head: -.18 }] };
+  const tri = yield* sculptSprite(make, poses, { w: 168, h: 126, o: [78, 122], mats: TRI4_MATS, light, seed: 8411, fps: 9 });
+  const far = yield* rockLayer("far", W, H, [
+    [[[-4, 178], [12, 170], [30, 172], [46, 160], [64, 166], [84, 158], [110, 168], [132, 164], [156, 172], [184, 168], [184, 196], [-4, 196]], { ramp: ["b1", "b2", "b3", "m1"], cell: 5, stretch: [1, 1.2], key: [.8, -.4, .4], value: .2, gain: .4, lip: "s4", lipW: 1, lipMin: .5, seed: 411 }]]);
+  // conifer silhouettes on the far bank, and the near bank's black reeds
+  const reeds = blank(W, H); [[-2, 330, 70, 21], [16, 334, 54, 23], [150, 336, 64, 25], [176, 330, 74, 27], [128, 344, 40, 29]].forEach(([x, y, sz, sd]) => paintFern(reeds, W, H, x, y, sz, ["ink", "ink", "b0", "b1"], sd)); yield;
+  const K = calm ? keysOf([[0, 84, 276, "stand"]]) : keysOf([[0, -60, 282, "walk"], [2.6, 78, 276], [2.7, null, null, "stand"], [3.2, null, null, "tossL"], [3.55, null, null, "tossR"], [3.9, null, null, "tossL"], [4.2, null, null, "up"], [6.4, null, null, "stand"]]);
+  const sc = {
+    id: "tricRiver", w: W, h: H, period: 6, still: .3, seed: 8431, palette: { ...TRI_RIVER, ...TRI4_PAL, ink: "#0a0a12", tx: "#fff4dc" },
+    layers: [
+      { id: "sky", kind: "sky", stops: [[0, "s0"], [60, "s1"], [110, "s2"], [146, "s3"], [166, "s4"], [180, "s5"]] },
+      { kind: "disc", x: 132, y: 172, r: 13, ramp: ["s5", "su"], texture: 0, light: [0, -1] },
+      { kind: "glow", x: 132, y: 172, r: 140, squash: 1.2, tint: "su", amounts: [.15, .3, .45], into: ["s2", "s3", "s4", "s5", "m1", "m2"], only: ["sky", "clouds"], falloff: 1.3 },
+      smokeOf(calm, "clouds", [0, 20, W, 140], { scale: [70, 14], ramp: ["s1", "s2", "m1", "s3"], rim: "s4", rimAt: .5, threshold: .5, profile: [0, .4, 1], light: [.4, 1], lit: .6, speed: [1, 0], seed: 441 }),
+      far,
+      smokeOf(calm, "bankMist", [0, 170, W, 34], { scale: [44, 7], ramp: ["m0", "m1", "m2"], threshold: .5, profile: [0, .5, 1], light: [.8, -1], lit: .6, speed: [2, 0], seed: 442 }),
+      { id: "river", kind: "sea", area: [0, 194, W, 126], ramp: ["w0", "w1", "w2", "w3"], cycles: calm ? 0 : 2, streak: [20, 5], value: [.42, .3], chop: .6, glint: { x: 132, w0: 3, w1: 40, ramp: ["w3", "w4", "su"] } },
+      { id: "tri", kind: "image", sprite: tri, keys: K, area: [0, 140, W, 130] },
+      rimGlow(["tri"], 132, 172, "s5", ["t1", "t2", "t3", "f1", "f2", "h1", "h2"], [.35, .6], 170),
+      { id: "shallows", kind: "sea", area: [0, 268, W, 52], ramp: ["w0", "w1", "w2", "w3"], cycles: calm ? 0 : 2, streak: [16, 4], value: [.4, .3], chop: .7, glint: { x: 132, w0: 14, w1: 44, ramp: ["w3", "w4", "su"] } },
+      smokeOf(calm, "riverMist", [0, 250, W, 40], { scale: [40, 8], ramp: ["w2", "m0", "m1"], threshold: .58, profile: [0, .5, 1], light: [.8, -1], lit: .6, speed: [3, 0], seed: 443 }),
+      { kind: "particles", area: [40, 240, 100, 36], count: calm ? 0 : 14, drift: [6, -14], wobble: 3, bob: 2, ramp: ["w3", "w4"], cycles: 2, spread: 2, seed: 444 },
+      gridSprite("reeds", reeds, W, H),
+    ],
+  };
+  const dur = 6800;
+  return seqOf("tricYoung", "Your Triceratops Grows", { sc }, [{ scene: "sc", duration: dur, transition: { kind: "fade", duration: 800 }, camera: "still", key: calm ? 2000 : 3400, captions: [nameCaption("Your Triceratops Grows", [dur - 3000, dur], 296)] }]);
+}
+// The hatchling at dawn on the forest's edge: all head and belly, nub horns, a frill like a collar. It steps out of the
+// ferns into the first light, stops, sniffs the air and calls; far behind it in the mist its mother's great shape walks on.
+const TRI_DAWN = f({ s0: "#1a2038", s1: "#3a3a58", s2: "#7a5a6a", s3: "#c08470", s4: "#f0b880", su: "#fff2cc", m0: "#4a4a62", m1: "#7a6a7a", m2: "#b4948a", m3: "#e0c0a0",
+  g0: "#0e140e", g1: "#1c2818", g2: "#34442a", g3: "#5a6a3a", b0: "#121418", b1: "#22262c", b2: "#3a3a40" });
+const SIL_MATS = (names, ramp, rim) => f(Object.fromEntries(names.map((n) => [n, { ramp, rim }])));
+function* tricBabyScene(seq, calm) {
+  const W = 180, H = 320, light = backlight([-.95, -.3], [-.4, -.6, .55], { keyK: .5, amb: .06, rimK: 2.2, rough: .2 });
+  const make = (pose, o) => triSculpt(0, pose, o, 1.05);
+  const poses = calm ? { stand: [{ head: -.1 }] } : { walk: walkPoses({ head: .12 }), stand: [{ head: .05 }], sniff: [{ head: .3 }], call: [{ head: -.3, jaw: 1 }] };
+  const baby = yield* sculptSprite(make, poses, { w: 140, h: 104, o: [56, 100], mats: TRI4_MATS, light, seed: 8412, fps: 8 });
+  const mom = yield* sculptSprite((pose, o) => triSculpt(2, pose, o, .66), calm ? { stand: [{ head: .05 }] } : { walk: walkPoses({ head: .08 }) }, { w: 110, h: 76, o: [52, 72], mats: SIL_MATS(Object.keys(TRI4_MATS), ["b1", "b1", "b2", "m0"], "m1"), light: backlight([-.9, -.4], [-.4, -.6, .5], { keyK: .3, rough: .3 }), seed: 8413, fps: 5 });
+  const hills = yield* rockLayer("hills", W, H, [
+    [[[-4, 204], [24, 196], [52, 200], [80, 190], [110, 198], [140, 192], [184, 200], [184, 252], [-4, 252]], { ramp: ["m0", "m1", "m2"], cell: 6, stretch: [1.8, .6], key: [-.8, -.5, .4], value: .3, gain: .35, lip: "s4", lipW: 1, lipMin: .55, seed: 451 }]]);
+  const trees = blank(W, H); [[-6, 300, 250, .02, 22], [16, 290, 190, -.03, 16], [168, 298, 240, -.02, 22], [186, 300, 200, .03, 18]].forEach(([x, y, h2, lean, cr], i) => paintTree(trees, W, H, [x, y, h2, lean, cr], { bark: ["ink", "b0", "b1"], leaf: i < 4 ? ["ink", "g0", "g1"] : ["m0", "m1", "m1"], key: [-.8, -.4, .4], seed: 460 + i, leafLip: i < 4 ? "g2" : "m2" })); yield;
+  const ground = yield* rockLayer("ground", W, H, [
+    [[[-4, 244], [30, 240], [70, 244], [110, 240], [150, 244], [184, 240], [184, 330], [-4, 330]], { ramp: ["ink", "g0", "g1", "g2", "g3"], cell: 6, stretch: [2, .5], key: [-.8, -.6, .3], value: .05, gain: .55, lip: "g2", lipW: 1, lipMin: .7, moss: "g3", mossK: .6, seed: 452, fade: [250, 320, .6] }]]);
+  const ferns = blank(W, H); [[2, 328, 70, 1], [36, 334, 46, 5], [146, 334, 64, 9], [180, 326, 56, 13], [100, 346, 30, 17]].forEach(([x, y, sz, sd]) => paintFern(ferns, W, H, x, y, sz, ["ink", "ink", "g0", "g1"], sd)); yield;
+  const K = calm ? keysOf([[0, 92, 276, "stand"]]) : keysOf([[0, 210, 278, "walk", { flip: true }], [2.8, 96, 276], [2.9, null, null, "stand", { flip: true }], [3.4, null, null, "sniff"], [4.1, null, null, "call"], [4.9, null, null, "stand"]]);
+  const MK = calm ? keysOf([[0, 70, 218, "stand"]]) : keysOf([[0, 30, 218, "walk"], [7, 116, 217]]);
+  const sc = {
+    id: "tricDawn", w: W, h: H, period: 8, still: .3, seed: 8432, palette: { ...TRI_DAWN, ...TRI4_PAL, ink: "#080a0c", tx: "#fff4dc" },
+    layers: [
+      { id: "sky", kind: "sky", stops: [[0, "s0"], [70, "s1"], [130, "s2"], [176, "s3"], [200, "s4"]] },
+      { kind: "disc", x: 40, y: 198, r: 15, ramp: ["s4", "su"], texture: 0, light: [0, -1] },
+      { kind: "glow", x: 40, y: 198, r: 150, squash: 1.1, tint: "su", amounts: [.15, .3, .45], into: ["s1", "s2", "s3", "s4", "m1", "m2", "m3"], only: ["sky", "clouds", "hills"], falloff: 1.3 },
+      smokeOf(calm, "clouds", [0, 30, W, 130], { scale: [64, 14], ramp: ["s1", "s2", "m1", "s3"], rim: "s4", rimAt: .5, threshold: .5, profile: [0, .4, 1], light: [-.4, 1], lit: .6, speed: [1, 0], seed: 451 }),
+      hills,
+      { id: "mom", kind: "image", sprite: mom, keys: MK, area: [0, 150, W, 70] },
+      smokeOf(calm, "mistFar", [0, 206, W, 34], { scale: [46, 8], ramp: ["m1", "m2", "m3"], threshold: .5, profile: [0, .5, 1], light: [-.8, -1], lit: .6, speed: [1, 0], seed: 452 }),
+      ground, gridSprite("trees", trees, W, H),
+      { id: "baby", kind: "image", sprite: baby, keys: K, area: [0, 170, W, 112] },
+      rimGlow(["baby"], 40, 198, "s4", ["t1", "t2", "t3", "f1", "f2", "h1"], [.2, .4], 150),
+      smokeOf(calm, "mistNear", [0, 262, W, 40], { scale: [32, 8], ramp: ["m0", "m1", "m2"], threshold: .62, profile: [0, .5, 1], light: [-.8, -1], lit: .6, speed: [3, 0], seed: 453 }),
+      gridSprite("ferns", ferns, W, H),
+      { kind: "particles", area: [0, 160, W, 120], count: calm ? 0 : 16, drift: [6, -4], wobble: 5, bob: 3, ramp: ["s4", "su"], cycles: 1, spread: 1, seed: 454 },
+    ],
+  };
+  const dur = 7000;
+  return seqOf("tricBaby", "Your Triceratops", { sc }, [{ scene: "sc", duration: dur, transition: { kind: "fade", duration: 800 }, camera: "still", key: calm ? 2000 : 4300, captions: [nameCaption("Your Triceratops", [dur - 3000, dur], 296)] }]);
+}
+// The wild Triceratops: found footage from a trail camera in a fern valley at night, the world grey-green in its infrared
+// flash, fading to black with distance. A herd plods past in the dark; one comes up to the lens, its great head filling the
+// frame in its own colours, lit flat by the flash; it snorts, the picture jolts, it turns away. The camera's stamp.
+const CAM4 = f({ ink: "#020402", g0: "#050c06", g1: "#0a180c", g2: "#142a16", g3: "#22442a", g4: "#3a6e3c", g5: "#62a05a", g6: "#a6dc90", tx: "#c8f4b0" });
+function* triCamScene(seq, calm) {
+  const W = 180, H = 320, flash = { key: [-.15, -.25, .95], keyK: .85, amb: .1, fill: .1, wrap: .35, gamma: 1.25, rim: [0, -1], rimK: .4, outline: "ink" };
+  const herdMats = SIL_MATS(Object.keys(TRI4_MATS), ["g1", "g2", "g3", "g4"], "g5");
+  const herd = yield* sculptSprite((pose, o) => triSculpt(2, pose, o, .5), calm ? { stand: [{}] } : { walk: walkPoses() }, { w: 84, h: 56, o: [40, 54], mats: herdMats, light: { ...flash, keyK: .6, rim: [.3, -1], rimK: 1.2 }, seed: 8414, fps: 5 });
+  const nearPoses = calm ? { stand: [{ head: .1 }] } : { stand: [{ head: .1 }], sniff: [{ head: .24, jaw: .2 }], look: [{ head: -.04 }] };
+  const near = yield* sculptSprite((pose, o) => triSculpt(2, pose, o, 1.8), nearPoses, { w: 220, h: 196, o: [40, 192], mats: TRI4_MATS, light: flash, seed: 8415, fps: 4 });
+  const ground = yield* rockLayer("ground", W, H, [
+    [[[-4, 196], [30, 186], [60, 194], [96, 180], [130, 190], [184, 182], [184, 232], [-4, 232]], { ramp: ["g0", "g1", "g2"], cell: 5, key: [0, -.8, .5], value: .15, gain: .45, lip: null, seed: 471 }],
+    [[[-4, 230], [60, 226], [120, 232], [184, 226], [184, 330], [-4, 330]], { ramp: ["g1", "g2", "g3", "g4"], cell: 6, stretch: [2, .5], key: [0, -.8, .5], value: .2, gain: .55, lip: null, seed: 472, fade: [226, 330, -.6] }]]);
+  const ferns = blank(W, H); [[-4, 330, 90, 3], [30, 338, 60, 7], [150, 336, 80, 11], [184, 326, 70, 15], [110, 344, 44, 19]].forEach(([x, y, sz, sd]) => paintFern(ferns, W, H, x, y, sz, ["g2", "g3", "g4", "g5"], sd)); yield;
+  const trees = blank(W, H); [[14, 236, 210, .03, 18, 0], [168, 232, 230, -.02, 20, 1], [52, 200, 120, 0, 10, 2], [128, 196, 110, .02, 9, 3]].forEach(([x, y, h2, lean, cr, i]) => paintTree(trees, W, H, [x, y, h2, lean, cr], { bark: i < 2 ? ["g1", "g2", "g3"] : ["g0", "g1"], leaf: i < 2 ? ["g1", "g2", "g3", "g4"] : ["g0", "g1", "g2"], key: [0, -.4, .9], seed: 490 + i })); yield;
+  // the lens's dark corners
+  const vig = blank(W, H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = (x + .5 - W / 2) / (W * .62), v = (y + .5 - H / 2) / (H * .6), d = u * u + v * v; if (d > 1 || (d > .9 && vnoise(x / 1.5, y / 1.5, 481) < (d - .9) * 10)) vig[y * W + x] = "ink"; } yield;
+  const walker = (id, x0, x1, t0, t1, y) => ({ id, kind: "image", sprite: herd, keys: calm ? [{ t: 0, x: (x0 + x1) / 2, y, pose: "stand" }] : [{ t: 0, x: x0, y, pose: "walk" }, { t: t0, x: x0 }, { t: t1, x: x1 }], area: [0, 150, W, 100] });
+  const nk = calm ? [{ t: 0, x: -12, y: 300, pose: "stand" }] : [{ t: 0, x: -240, y: 300, pose: "stand" }, { t: 3.4, x: -240, y: 300 }, { t: 4.6, x: -24, y: 298 }, { t: 4.9, pose: "sniff" }, { t: 5.3, pose: "look" }, { t: 5.6, pose: "sniff" }, { t: 5.7, x: -12, y: 302 }, { t: 6.1, pose: "stand" }, { t: 7.4, x: 240, y: 300 }];
+  const fern = {
+    id: "camFern4", w: W, h: H, period: 4, still: .3, seed: 9602, palette: { ...CAM4, ...TRI4_PAL, ink: "#020402" },
+    layers: [
+      { id: "sky", kind: "sky", stops: [[0, "g0"], [150, "g1"], [196, "g2"]] },
+      smokeOf(calm, "fog", [0, 150, W, 60], { scale: [50, 10], ramp: ["g1", "g2", "g3"], threshold: .5, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [1, 0], seed: 473 }),
+      ground, gridSprite("trees", trees, W, H),
+      walker("far1", -60, 240, .3, 6.5, 214), walker("far2", -100, 230, 1.2, 7.8, 226),
+      smokeOf(calm, "mist", [0, 214, W, 40], { scale: [36, 8], ramp: ["g2", "g3", "g4"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [2, 0], seed: 474 }),
+      { id: "ferns", kind: "grass", line: [[-4, 262], [W + 4, 260]], depth: 50, count: 240, h: [6, 22], ramp: ["g2", "g3", "g4"], near: ["g1", "g2", "g3"], bias: 1.2, wind: { k: 2, wave: 60, amp: calm ? 0 : 2 }, seed: 475 },
+      { id: "near", kind: "image", sprite: near, keys: nk, area: [0, 100, W, 220] },
+      gridSprite("fernsNear", ferns, W, H),
+      { kind: "particles", area: [0, 0, W, H], count: calm ? 0 : 60, drift: [0, 0], wobble: 1, ramp: ["g3", "g5"], cycles: 6, spread: 4, seed: 476 },
+      gridSprite("vignette", vig, W, H),
+    ],
+  };
+  const stamp = { text: "CAM 03   02:47", at: [0, 7000], x: 52, y: 12, style: "stamp" };
+  const out = seqOf("triceratops", "The Triceratops", { fern }, [
+    { scene: "fern", duration: 7600, transition: { kind: "fade", duration: 600 }, camera: calm ? "still" : { from: [0, 0], to: [0, 0], shake: 2, shakeAt: [5400, 5900] }, key: calm ? 3000 : 5000, captions: [stamp, nameCaption("The Triceratops", [5000, 7600], 296)] },
+  ], { color: "tx", shadow: "ink" });
+  out.captionStyles.stamp = { color: "tx", shadow: "ink", band: 0, track: 1 };
+  return out;
+}
 // Painted scenes: whole new builders (generators, stepped by the runner while play is calm) ...
 export const CAPTURE_PAINTED = f({ crimsonTyrant: tyrantSequenceGen });
 // ... and upgrades: generators that take the flat scene's sequence (its story, shots and captions, which Tim approved) and
 // repaint it: rock as facets, soft volumes as smoke, the creature as a painted body.
-export const CAPTURE_UPGRADES = f({ ...AUTO, earthApato: apatoPainted, ankylo: ankyPainted, sunTitan: sunPainted, pachy: pachyPainted, doomChaser: doomUpgrade, lightningGiant: giantUpgrade, gnashmane: gnashUpgrade, questingBeast: questUpgrade, stalker: stalkerUpgrade, morphingBlob: blobUpgrade, greatOctopus: octoUpgrade, skyWhale: whaleUpgrade, tricBaby: triUpgrade0, tricYoung: triUpgrade1, tricBig: triUpgrade2, triceratops: triCamUpgrade, lumenLynx: lynxUpgrade, hodback: hodUpgrade, lynxEngine: engineUpgrade, littleKeel: littleKeelStrider, lodestarKeel: lodestarKeelStrider, briarStag: stagUpgrade, wildStego: stegoUpgrade, spinoRex: spinoUpgrade, ashenMoth: mothUpgrade, kaiju: jokaUpgrade, mountainTurtle: turtleUpgrade, tremorWorm: tremorUpgrade, astralWorm: astralUpgrade });
+export const CAPTURE_UPGRADES = f({ ...AUTO, earthApato: apatoPainted, ankylo: ankyPainted, sunTitan: sunPainted, pachy: pachyPainted, doomChaser: doomUpgrade, lightningGiant: giantUpgrade, gnashmane: gnashUpgrade, questingBeast: questUpgrade, stalker: stalkerUpgrade, morphingBlob: blobUpgrade, greatOctopus: octoUpgrade, skyWhale: whaleUpgrade, tricBaby: tricBabyScene, tricYoung: tricYoungScene, tricBig: tricBigScene, triceratops: triCamScene, lumenLynx: lynxUpgrade, hodback: hodUpgrade, lynxEngine: engineUpgrade, littleKeel: littleKeelStrider, lodestarKeel: lodestarKeelStrider, briarStag: stagUpgrade, wildStego: stegoUpgrade, spinoRex: spinoUpgrade, ashenMoth: mothUpgrade, kaiju: jokaUpgrade, mountainTurtle: turtleUpgrade, tremorWorm: tremorUpgrade, astralWorm: astralUpgrade });
 // The helpers pass 2 (capture-scene-art-4.ts) paints with.
 export { rig, edit, upgrade, autoScene, vecKeys, layerOf, smokeOf, still, BEAST_LIGHT, gridImage, paintTree, paintFern, littleKeelStrider };

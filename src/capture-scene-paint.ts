@@ -101,6 +101,57 @@ function rasterMem(Fd, q, m, g, seed) {
     }
   }
 }
+// ------------------------------------------------------------------ sculpted bodies (pass 4, 2026-12-31)
+// Parts that share a sculpt group `sg` (capsules and ellipsoids) are ONE continuous body, not stacked tubes: their
+// silhouettes melt together through a smooth union of signed distances (fillets of about `blend` pixels where a limb
+// meets the trunk), their surfaces meet in a smooth crease, and each pixel's normal is the weighted blend of the parts
+// near the front there, so the light runs across a shoulder into the neck without a seam. A material's `bump` (pixels)
+// raises its texture into relief: folds and pebbles that catch the key light from its side and shadow on the other.
+// Part options: sg (group), blend (fillet pixels, default 3.5; the largest in a group is used).
+const SC_BLEND = 3.5, SC_ZBLEND = 3;
+const smax = (a, b, k) => { const hh = k - Math.abs(a - b); return (a > b ? a : b) + (hh > 0 ? (hh * hh) / (4 * k) : 0); };
+function sculptPart(q, px, py, out) {
+  // out: [G (signed distance in, px), z (front height, extended below the rim outside), nx, ny, nz]
+  if (q.k === "cap") {
+    const [ax, ay, az] = q.a, [bx, by, bz] = q.b, [r0, r1] = q.r, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-6;
+    const t = cl(((px - ax) * dx + (py - ay) * dy) / L2), cx = ax + dx * t, cy = ay + dy * t, r = r0 + (r1 - r0) * t, ex = px - cx, ey = py - cy, d = Math.sqrt(ex * ex + ey * ey), c = az + (bz - az) * t;
+    const G = r - d; out[0] = G;
+    if (G >= 0) { const hz = Math.sqrt(Math.max(0, r * r - d * d)); out[1] = c + hz; out[2] = ex / r; out[3] = ey / r; out[4] = hz / r; }
+    else { out[1] = c + G * 1.5; out[2] = ex / (d || 1); out[3] = ey / (d || 1); out[4] = 0; }
+    return;
+  }
+  const [cx, cy, cz] = q.c, [rx, ry, rz] = q.r, a = q.rot || 0, ca = Math.cos(a), sa = Math.sin(a), ox = px - cx, oy = py - cy, u = ox * ca + oy * sa, v = -ox * sa + oy * ca;
+  const k = (u * u) / (rx * rx) + (v * v) / (ry * ry), sk = Math.sqrt(k), rm = Math.min(rx, ry), G = (1 - sk) * rm; out[0] = G;
+  const gu = u / (rx * rx), gv = v / (ry * ry);
+  if (k < 1) { const hz = rz * Math.sqrt(1 - k), gz = hz / (rz * rz) || 1e-6, nx = gu * ca - gv * sa, ny = gu * sa + gv * ca, l = Math.sqrt(nx * nx + ny * ny + gz * gz); out[1] = cz + hz; out[2] = nx / l; out[3] = ny / l; out[4] = gz / l; }
+  else { const nx = gu * ca - gv * sa, ny = gu * sa + gv * ca, l = Math.sqrt(nx * nx + ny * ny) || 1; out[1] = cz + G * 1.5; out[2] = nx / l; out[3] = ny / l; out[4] = 0; }
+}
+function partBox(q, pad) {
+  if (q.k === "cap") { const R = Math.max(q.r[0], q.r[1]) + pad; return [Math.min(q.a[0], q.b[0]) - R, Math.min(q.a[1], q.b[1]) - R, Math.max(q.a[0], q.b[0]) + R, Math.max(q.a[1], q.b[1]) + R]; }
+  const R = Math.max(q.r[0], q.r[1]) + pad; return [q.c[0] - R, q.c[1] - R, q.c[0] + R, q.c[1] + R];
+}
+function rasterSculpt(Fd, list, names, mats, seed) {
+  const blend = Math.max(...list.map((q) => q.blend ?? SC_BLEND)), W = Fd.w, H = Fd.h;
+  let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9; const boxes = list.map((q) => { const b = partBox(q, blend); X0 = Math.min(X0, b[0]); Y0 = Math.min(Y0, b[1]); X1 = Math.max(X1, b[2]); Y1 = Math.max(Y1, b[3]); return b; });
+  X0 = Math.max(0, Math.floor(X0)); Y0 = Math.max(0, Math.floor(Y0)); X1 = Math.min(W - 1, Math.ceil(X1)); Y1 = Math.min(H - 1, Math.ceil(Y1)); if (X1 < X0 || Y1 < Y0) return;
+  const bw = X1 - X0 + 1, bh = Y1 - Y0 + 1, n = bw * bh, GS = new Float32Array(n).fill(-1e9), ZM = new Float32Array(n).fill(-1e9), MM = new Uint8Array(n), WS = new Float32Array(n), NX = new Float32Array(n), NY = new Float32Array(n), NZ = new Float32Array(n), o = [0, 0, 0, 0, 0];
+  const mi = list.map((q) => names.indexOf(q.m) + 1);
+  for (let pass = 0; pass < 2; pass++) list.forEach((q, i) => {
+    const b = boxes[i], xa = Math.max(X0, Math.floor(b[0])), xb = Math.min(X1, Math.ceil(b[2])), ya = Math.max(Y0, Math.floor(b[1])), yb = Math.min(Y1, Math.ceil(b[3]));
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+      const p = (y - Y0) * bw + (x - X0); sculptPart(q, x + .5, y + .5, o); if (o[0] < -blend) continue;
+      if (pass === 0) { GS[p] = smax(GS[p], o[0], blend); if (o[1] > ZM[p]) { ZM[p] = o[1]; MM[p] = mi[i]; } continue; }
+      const wz = 1 - (ZM[p] - o[1]) / SC_ZBLEND; if (wz <= 0) continue; const wg = o[0] >= 0 ? 1 : Math.max(.05, 1 + o[0] / blend), w = wz * wz * wg;
+      WS[p] += w; NX[p] += o[2] * w; NY[p] += o[3] * w; NZ[p] += o[4] * w;
+    }
+  });
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+    const p = (y - Y0) * bw + (x - X0); if (!(GS[p] > 0) || !MM[p]) continue;
+    const mat = mats[names[MM[p] - 1]]; let nx = NX[p], ny = NY[p], nz = NZ[p] + .02;
+    if (mat.bump && mat.tex && mat.tex !== "none") { const T = texField(mat.tex, W, H, seed), q = y * W + x, tx = (x > 0 && x < W - 1) ? T[q + 1] - T[q - 1] : 0, ty = (y > 0 && y < H - 1) ? T[q + W] - T[q - W] : 0, l0 = Math.hypot(nx, ny, nz) || 1; nx = nx / l0 - tx * mat.bump; ny = ny / l0 - ty * mat.bump; nz = nz / l0; }
+    const l = Math.hypot(nx, ny, nz) || 1; put(Fd, y * W + x, ZM[p], nx / l, ny / l, nz / l, MM[p], 0, 0);
+  }
+}
 // Screen-space value noise, cached by size and scale (shared by every frame a scene paints).
 const NOISE = new Map();
 function noiseField(w, h, sx, sy, seed) {
@@ -117,8 +168,11 @@ function noiseField(w, h, sx, sy, seed) {
 export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null }) {
   if (!(w > 0 && h > 0 && w <= PAINT.maxSide && h <= PAINT.maxSide && w * h <= PAINT.maxArea)) throw new Error("paint: bad body size");
   const names = Object.keys(mats), Fd = field(w, h);
+  const sculpt = new Map();
   parts.forEach((q) => { const m = names.indexOf(q.m) + 1; if (!m) throw new Error(`paint: no material ${q.m}`); const g = q.g ?? 0;
+    if (q.sg && (q.k === "cap" || q.k === "ell")) { if (!sculpt.has(q.sg)) sculpt.set(q.sg, []); sculpt.get(q.sg).push(q); return; }
     if (q.k === "cap") rasterCap(Fd, q, m, g); else if (q.k === "ell") rasterEll(Fd, q, m, g); else if (q.k === "mem") rasterMem(Fd, q, m, g, seed + 7); else if (q.k === "cyl") rasterCyl(Fd, q, m, g); else if (q.k === "box") rasterBox(Fd, q, m, g); });
+  for (const list of sculpt.values()) rasterSculpt(Fd, list, names, mats, seed);
   const { Z, N, M, F, G } = Fd, K = norm3(light.key), keyK = light.keyK ?? .8, amb = light.amb ?? .12, fillK = light.fill ?? .18, wrap = light.wrap ?? PAINT.wrap;
   const [rx0, ry0] = light.rim || [0, 1], rl = Math.hypot(rx0, ry0) || 1, RX = rx0 / rl, RY = ry0 / rl, rimK = light.rimK ?? .9, H = norm3([K[0], K[1], K[2] + 1]);
   // cavity: the height blurred (a box, twice) minus the height; deep where a part meets another
@@ -209,6 +263,13 @@ function texture(kind, x, y, nx, ny, seed) {
   if (kind === "hide") {
     const sc = texture("scales", x * .8, y * .8, nx, ny, seed), fold = Math.abs(vnoise(x / 7 + vnoise(x / 13, y / 9, seed + 61) * 1.5, y / 2.6, seed + 62) - .5), crease = fold < .05 ? -.2 : fold < .09 ? -.08 : fold > .44 ? .05 : 0;
     return sc * 1.3 + crease + (vnoise(x / 11, y / 11, seed + 63) - .5) * .12;
+  }
+  // a great beast's hide, sculpted (pass 4): broad soft folds and creases running along the body, a fine pebble over them,
+  // meant to be raised in relief by a material's `bump` rather than speckled on
+  if (kind === "beast") {
+    const warp = vnoise(x / 14, y / 10, seed + 71) * 2.2, fold = vnoise(x / 3.6 + warp, y / 8, seed + 72), crease = Math.abs(fold - .5) < .05 ? -.16 : 0;
+    const peb = vnoise(x / 2.2, y / 2.2, seed + 73) - .5;
+    return (fold - .5) * .22 + crease + peb * .07 + (vnoise(x / 18, y / 12, seed + 74) - .5) * .14;
   }
   if (kind === "skin") return n * .1 + ((vnoise(x / 7, y / 7, seed + 15) - .5) * .14);
   return 0;
