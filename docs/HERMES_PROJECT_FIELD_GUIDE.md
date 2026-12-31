@@ -8,6 +8,14 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — Atlas page scales
+
+Tim (2026-12-31), from his real journey: 15 × 15-section pages are too small; along long corridors the World overview is hundreds of specks and the mosaic can never be seen.
+
+**CODE:** `src/atlas-view.ts`: `ATLAS_TIERS` (factor 3, four tiers of 15/45/135/405 sections a side named Folio, Quire, Volume, Codex; `minCell` 16 CSS px; `maxPages` 220; feature sparsity per tier) with `tierSize`, `tierSpan`, `tierOf`, `tierPage`; a page index is `floor((s + (S−1)/2) / S)`, so every tier is centred on the Refuge and nests exactly 3 × 3. Page helpers (`pageCoord`, `pageOf`, `pageBounds`, `pageCentre`, `pageName`, `pageCompass`, `pageTitle`, `pageLabel`, `pageZoom`, `pageOpenZoom`) take an optional `tier`; `atlasPageModel(save, { tier })` builds a model at any tier (cache key `:tN`); `atlasAutoTier(save, w, h)` picks the smallest tier whose fitted cell is at least `minCell` with at most `maxPages` pages. `src/main.ts`: `atlasTier`, `atlasChooseTier`, `atlasStepTier` (− past the whole journey steps up, + past the largest cells steps down, keeping centre and scale), per-tier `atlasPageCaches`, `openAtlasPage(px, py, { tier })`; World opens at the fitted size (bounded by `fitMax`). Test: `tests/atlas-scale.test.ts`.
+
+**BOUNDARY:** The tier is chosen at runtime and nothing is saved. Model cost is one pass over the explored sections per tier, cached per tier. The page views and the Wayglass finder stay on 15-section pages. Compass labels read in base pages at every scale. Not checked on a device.
+
 ## Release 1560 — The Flesh Giant
 
 Tim (2026-12-29/31): the Charnel Censer should raise a corpse golem: four arms, bile, smart AI, a Wraith form with an axe and a cleaver, grooming; "15% when he's up, 25% in wraith form"; renamed the Flesh Giant; then a polish pass to a readable, grotesque but beautiful body.

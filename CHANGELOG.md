@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: Atlas page scales. On a long journey the World overview picks a larger page scale so the mosaic and mural stay readable on a phone: Quires (45 × 45 sections, 3 × 3 folios), Volumes (135) and Codices (405), all centred on the Ember Refuge. − past the whole journey and + past the largest pages step between scales, and a tapped page opens at its scale.
 - Release 1560: The Flesh Giant. The Charnel Censer's Requiem Slam on three or more corpse heaps raises a four-armed butcher-brute stitched from the dead, which follows you, punches, grooms itself, spits bile and, in Wraith form, fights with an axe and a cleaver (about 15% of your damage, about 25% in Wraith form). Top-heavy in both views, with a hump over a sunk head, a butcher's apron, patchwork hide with stitched seams and bindings, a breathing idle, a heavy walk, blows that wind up and follow through, a splashing bile spray, flesh flying in as he forms and a slump into the floor when he falls.
 - Release 1559, the Watcher reworked.
   - **The Throne:** when its last floor gives way, a painted scene plays every fight. You fall, rise and find it seated on a rough stone throne under its orb, its silver sword held down. It stands and steps forward. Tap to skip.
