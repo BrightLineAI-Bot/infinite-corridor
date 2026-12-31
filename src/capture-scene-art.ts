@@ -18,6 +18,7 @@ import { wayfarerSprite } from "./pixel-figures.ts";
 import { CAPTURE_SEQUENCE_BUILDERS_2 } from "./capture-scene-art-2.ts";
 import { CAPTURE_PAINTED, CAPTURE_UPGRADES as UPGRADES_3 } from "./capture-scene-art-3.ts";
 import { CAPTURE_UPGRADES_4 } from "./capture-scene-art-4.ts";
+import { CAPTURE_PAINTED_5 } from "./capture-scene-art-5.ts"; // pass 3: the Kitefather (a whole painted builder)
 const CAPTURE_UPGRADES = Object.freeze({ ...UPGRADES_3, ...CAPTURE_UPGRADES_4 });
 import { CAPTURE_VIEW, bobY, showAt, showBetween, ell, almond, rock, keys, band, shift, wing, wingShapes, vol, plane, rockMass, NAME_STYLE, nameCaption, seqOf, triShapes, tone } from "./capture-scene-kit.ts";
 export { CAPTURE_VIEW };
@@ -1054,8 +1055,9 @@ const CAPTURE_SEQUENCE_BUILDERS_FLAT = f({
 // The painted scenes (capture-scene-art-3.ts): each a generator, yielding between paintings. A whole new builder, or an
 // upgrade of the flat builder's sequence. CAPTURE_SEQUENCE_BUILDERS hands out plain builders (run to the end).
 const FLAT = CAPTURE_SEQUENCE_BUILDERS_FLAT;
-export const CAPTURE_SEQUENCE_STEPS = f(Object.fromEntries(Object.keys(FLAT).map((id) => [id,
-  CAPTURE_PAINTED[id] || (CAPTURE_UPGRADES[id] ? function* (calm) { return yield* CAPTURE_UPGRADES[id](FLAT[id](calm), calm); } : FLAT[id])])));
+export const CAPTURE_SEQUENCE_STEPS = f({ ...Object.fromEntries(Object.keys(FLAT).map((id) => [id,
+  CAPTURE_PAINTED[id] || (CAPTURE_UPGRADES[id] ? function* (calm) { return yield* CAPTURE_UPGRADES[id](FLAT[id](calm), calm); } : FLAT[id])])),
+  ...CAPTURE_PAINTED_5 }); // whole painted builders with no flat scene (capture-scene-art-5.ts)
 const runAll = (make) => (calm) => { const it = make(calm); if (!it || typeof it.next !== "function") return it; let r = it.next(); while (!r.done) r = it.next(); return r.value; };
 export const CAPTURE_SEQUENCE_BUILDERS = f(Object.fromEntries(Object.entries(CAPTURE_SEQUENCE_STEPS).map(([id, g]) => [id, runAll(g)])));
 // Built sequences, the last few kept (a painted scene holds its creature's frames: a few hundred kilobytes).

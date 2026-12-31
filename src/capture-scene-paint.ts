@@ -150,7 +150,7 @@ export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null })
     if (mat.rim && rimT * rimK > .32 && !behind) name = mat.rim; else if (mat.rim && rimT * rimK > .2 && !behind && bay(x, y) < .5) name = mat.rim;
     if (mat.spec && nx * H[0] + ny * H[1] + nz * H[2] > 1 - mat.spec && !behind) name = mat.glint || ramp[n - 1];
     if (edgeShadow && outlineName && !(mat.emit > .5)) name = outlineName;
-    else if (edgeLit && mat.rim && diff > .3) name = mat.rim;
+    else if (edgeLit && mat.rim && diff > .3 && light.edgeRim !== false) name = mat.rim; // edgeRim: false keeps the rim to the grazing light alone
     out[p] = nameIndex(name);
   }
   // a ragged silhouette: edge pixels nibbled away by noise (no perfect ellipse outlines)

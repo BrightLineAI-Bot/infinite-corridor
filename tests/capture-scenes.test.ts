@@ -298,3 +298,21 @@ test('the game wires the runner in, and the new modules are built and cached off
     assert.ok(src('proving-ground/sw.js').includes(`../src/${m}.js`), `the Proving Ground caches ${m}`);
   }
 });
+
+test('table version 3, the Kitefather (Tim: the lighthouse spider): no mount, so its fifth felling queues its scene once; an old journey past it never replays it', async () => {
+  const { mountIdFor } = await import('../src/beast-mounts.ts');
+  assert.equal(CAPTURE_SCENE.version, 3); assert.equal(CAPTURE_SCENES.kitefather.since, 3);
+  assert.equal(mountIdFor({ kind: 'kitefather' }), null, 'it can never be penned');
+  assert.deepEqual(CAPTURE_SCENES.kitefather.trigger, { kind: 'fell', beast: 'kitefather' }); assert.deepEqual(captureScenesOf('kitefather'), ['kitefather']);
+  const s = save0(); s.codex = { ...s.codex, kills: { kitefather: 4 } };
+  assert.equal(sweepCaptureScenes(s), 0, 'not on the fourth');
+  s.codex.kills.kitefather = 5; assert.equal(sweepCaptureScenes(s), 1); assert.equal(nextCaptureScene(s), 'kitefather');
+  assert.equal(finishCaptureScene(s, 'kitefather'), true); s.codex.kills.kitefather = 9; assert.equal(sweepCaptureScenes(s), 0, 'once');
+  // a record at version 2 whose journey has already felled it five times: marked seen, never queued; one short of it plays later
+  const o = save0(); o.codex = { ...o.codex, kills: { kitefather: 6 } }; o.captureScenes = { v: 2, seen: [], queue: [] };
+  const t = roundTrip(o); assert.ok(t.captureScenes.seen.includes('kitefather')); assert.deepEqual(t.captureScenes.queue, []); assert.equal(t.captureScenes.v, 3); assert.equal(sweepCaptureScenes(t), 0);
+  const q = save0(); q.codex = { ...q.codex, kills: { kitefather: 2 } }; q.captureScenes = { v: 2, seen: [], queue: [] };
+  const u = roundTrip(q); assert.ok(!u.captureScenes.seen.includes('kitefather')); u.codex.kills.kitefather = 5; assert.equal(sweepCaptureScenes(u), 1);
+  // its module is built and cached offline
+  assert.ok(src('scripts/build.mjs').includes("'capture-scene-art-5'")); assert.ok(src('sw.js').includes('./src/capture-scene-art-5.js')); assert.ok(src('proving-ground/sw.js').includes('../src/capture-scene-art-5.js'));
+});

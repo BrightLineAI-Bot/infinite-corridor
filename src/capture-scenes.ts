@@ -28,7 +28,7 @@ import { HATCHLING } from "./hatchling.ts";
 const f = Object.freeze;
 
 export const CAPTURE_SCENE = f({
-  version: 2, // CAPTURE_SCENES rows carry `since` <= version (2: phase 2, every remaining world beast)
+  version: 3, // CAPTURE_SCENES rows carry `since` <= version (2: phase 2, every remaining world beast; 3: the Kitefather)
   queueMax: 4, // a burst of moments queues at most this many (the rest are marked when they would have played: never a backlog)
   delay: 1.4, // s of calm play after the moment before the scene starts (the catch message and its notice show first)
   sweepEvery: .5, // s between sweeps while playing
@@ -39,6 +39,7 @@ export const CAPTURE_SCENE = f({
 // since }. Ids are the scene's own, stable forever.
 const row = (title, kind, beast, line, extra = {}, since = 1) => f({ title, line, trigger: f({ kind, beast, ...extra }), since });
 const row2 = (title, kind, beast, line) => row(title, kind, beast, line, {}, 2);
+const row3 = (title, kind, beast, line) => row(title, kind, beast, line, {}, 3);
 export const CAPTURE_SCENES = f({
   doomChaser: row("The Doom Chaser", "catch", "doomChaser", "The mouth of a great cave far off, rubble strewn before it. The ground shakes; at the back of the dark, violet dragon eyes open."),
   crimsonTyrant: row("The Crimson Tyrant", "catch", "crimsonTyrant", "From the air: a red dragon curled round the rim of an erupting volcano, lifting its wings in the glare of the lava."),
@@ -84,6 +85,9 @@ export const CAPTURE_SCENES = f({
   nanobotKnight: row2("The Nanobot Knight", "fell", "nanobotKnight", "On a ruined battlefield a silver-black swarm gathers into a knight, plate by plate, until its red eyes light."),
   psychicCrystal: row2("The Psychic Crystal", "fell", "psychicCrystal", "In a dark cave a pale crystal thrums; rings roll out and the world splits into ghost crystals that slide back into one."),
   voidWalker: row2("The Void Walker", "fell", "voidWalker", "In a dim chamber a body lies in a glass-topped pod, its head shut in a metal cap that cables and vapour rise from; the console's lights blink softly."),
+  // Pass 3 (Tim, 2026-12-31: "the lighthouse spider... like an angler"): the Kitefather, a mid-boss that is no mount (beast-mounts.ts
+  // mountIdFor never names it), so on its fifth felling (the Bestiary's count, save.codex.kills.kitefather).
+  kitefather: row3("The Kitefather", "fell", "kitefather", "Moonlight over a bay with one narrow way in: a carrier steams toward the lighthouse. On deck the ship shudders and stops; at the bow a web as wide as the channel has come down over it. Silk cables run up on either side, and up them, over the tower's lamp, a spider's eight red eyes and fangs."),
 });
 export const CAPTURE_SCENE_IDS = f(Object.keys(CAPTURE_SCENES));
 // The hatchling's experience for each stage: his forms' own thresholds (hatchling.ts HATCHLING.growth).
