@@ -24,9 +24,10 @@ const DT = .02, SECS = 24;
 const item = (id, name, property) => ({ id, name, slot: 'primary', power: 30, basePower: 30, upgradeRank: 0, property, tier: 'rare', affixes: [] });
 const FORMS = { censer: item(CENSER_ITEM.key, CENSER_ITEM.name, CENSER_ITEM.property), cleaver: item('primary-verge-cleaver', 'Verge Cleaver', 'edge'), daggers: item('primary-fourfold-daggers', 'Fourfold Daggers', 'twin'), pike: item('primary-cinder-pike', 'Cinder Pike', 'ember'), salvage: item('salvage-blade', 'Salvage Blade', 'steady'), staff: item('primary-rampart-staff', 'Rampart Staff', 'ironwood'), fists: item('primary-iron-fists', 'Iron Fists', 'brawler') };
 const SCENES = { one: [[1.3, 0]], pack: [[1.6, 0], [2.3, .5], [2.3, -.5], [1.7, .9], [1.7, -.9]], boss4: [[2.2, 0, 'boss'], [1.4, 1.1], [1.4, -1.1], [3.1, 1], [3.1, -1]], flow: [[1.6, 0], [2.3, .5], [2.3, -.5], [1.7, .9], [1.7, -.9]] };
+const FS: any = {}; // his share of her damage while in a form (normal, wraith), by scene
 const gb: any = { most: 0, wisps: 0, bile: 0, up: 0, wraith: 0, formed: 0, eaten: 0 }, GS: any = {};
 const bounds: any = { heaps: 0, lances: 0, kicked: 0, chain: 0, flashes: 0, marks: 0, finite: true };
-function run(form, scene, policy, golem = false, seeded = false) {
+function run(form, scene, policy, golem = false, seeded = false, mode = '') { // mode: '' as played; 'normal' (Wraith form held off) or 'wraith' (held up, refreshed), each measuring his share while in it
   const s: any = freshSave(); s.seed = 'CENSER-ROLES'; if (golem) { s.perception.aperture = 3255; s.farArray = { listeners: 1 }; ensureLattice(s); s.lattice.passives = [G0.field]; } s.level = 30; s.stats = { Might: 1, Finesse: 1, Focus: 1, Vigor: 1, Resolve: 1 };
   s.equipment.primary = { ...FORMS[form] }; s.maxHp = 9999; s.hp = 9999; s.maxStamina = 300;
   const g: any = new Game(s, 0);
@@ -37,16 +38,21 @@ function run(form, scene, policy, golem = false, seeded = false) {
   g.enemies = SCENES[scene].map(([x, y, k]) => mk(x, y, k));
   if (seeded) { remainsState(g); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; remainsLay(g, 10.5 + Math.cos(a) * 1.4, 10.45 + Math.sin(a) * 1.4, 'full'); } } // the fight already under way: four corpses on the floor (both rotations alike)
   let dealt = 0, t = 1000; const respawn: any[] = [], ctl = { press: false, held: false }, pol = policy(g, ctl);
+  let upD = 0, upG = 0;
   for (let f = 0; f < SECS / DT; f++) {
+    const Gm = g.corpseGolem; if (mode && Gm?.on && !(Gm.forming > 0)) { if (mode === 'normal') { Gm.wraith = 0; Gm.wraithCd = 99; Gm.smoke = 0; } else { Gm.wraith = Math.max(Gm.wraith, 3); Gm.wraithTotal = 0; Gm.wraithCd = 0; } }
+    const inForm = !!mode && !!Gm?.on && !(Gm.forming > 0) && (mode === 'normal' ? !(Gm.wraith > 0) : Gm.wraith > 0), d0 = dealt, g0 = Gm?.stats?.dealt || 0;
     pol(f * DT); let press = ctl.press; g.player.invulnerableUntil = t + 1e6; g.player.stamina = 300;
     g.update(DT, { state: { x: 0, y: 0 }, consume: (k) => { if (k === 'attack' && press) { press = false; return true; } return false; }, held: (k) => k === 'attack' && ctl.held, aimDrag: () => null }, t); t += DT * 1000;
     for (const e of g.enemies) { e.x = 10 + e._spot[0]; e.y = 10 + e._spot[1]; const hp = e.dead ? 0 : Math.max(0, e.hp); if (!Number.isFinite(hp)) bounds.finite = false; if (hp < e._last) { dealt += e._last - hp; e._last = hp; }
       if (flow && (e.dead || e.hp <= 0) && !e._gone) { e._gone = true; respawn.push([t + 500, e._spot]); } }
     if (flow) { g.enemies = g.enemies.filter((e) => !e._gone); for (let i = respawn.length - 1; i >= 0; i--) if (t >= respawn[i][0]) { const [x, y, k] = respawn[i][1]; g.enemies.push(mk(x, y, k)); respawn.splice(i, 1); } }
+    if (inForm && g.corpseGolem?.on) { upD += dealt - d0; upG += g.corpseGolem.stats.dealt - g0; }
     if (golem && g.corpseGolem) { const L = liveGolem(g); gb.most = Math.max(gb.most, L.golem); gb.wisps = Math.max(gb.wisps, L.wisps); gb.bile = Math.max(gb.bile, L.bile); if (L.golem) gb.up++; if (g.corpseGolem.wraith > 0) gb.wraith++; gb.formed = g.corpseGolem.stats.formed; gb.eaten += 0; }
     if (form === 'censer' && g.remains) { const L = liveRemains(g); for (const k of ['heaps', 'lances', 'kicked', 'chain', 'flashes', 'marks']) bounds[k] = Math.max(bounds[k], L[k]); }
   }
-  if (golem && g.corpseGolem) GS[`${scene}${seeded ? '+' : ''}`] = { formed: g.corpseGolem.stats.formed, eaten: g.corpseGolem.stats.eaten, detonations: g.corpseGolem.stats.detonations, wraiths: g.corpseGolem.stats.wraiths, share: g.corpseGolem.stats.dealt / Math.max(1, dealt) };
+  if (golem && g.corpseGolem && !mode) GS[`${scene}${seeded ? '+' : ''}`] = { formed: g.corpseGolem.stats.formed, eaten: g.corpseGolem.stats.eaten, detonations: g.corpseGolem.stats.detonations, wraiths: g.corpseGolem.stats.wraiths, share: g.corpseGolem.stats.dealt / Math.max(1, dealt) };
+  if (mode) FS[`${scene}:${mode}`] = upD > 0 ? upG / upD : 0;
   return dealt / SECS / base;
 }
 const tap = () => (g, c) => () => { c.held = false; c.press = true; };
@@ -77,7 +83,7 @@ const SC = Object.keys(SCENES), median = {} as any, M = {} as any;
 test('the golem in the role matrix: measured in a real arena', () => {
   for (const sc of SC) { const v = ['cleaver', 'daggers', 'pike', 'salvage', 'staff', 'fists'].map((f) => run(f, sc, tap())).sort((a, b) => a - b); median[sc] = (v[2] + v[3]) / 2; assert.ok(median[sc] > 0, sc); }
   M.rotation = {}; M.golem = {}; M.seeded = {}; M.golemSeeded = {}; M.policy = {};
-  for (const sc of SC) { M.rotation[sc] = run('censer', sc, rotation()) / median[sc]; M.golem[sc] = run('censer', sc, golemRotation(), true) / median[sc]; M.seeded[sc] = run('censer', sc, rotation(), false, true) / median[sc]; M.golemSeeded[sc] = run('censer', sc, golemRotation(), true, true) / median[sc]; M.policy[sc] = run('censer', sc, golemRotation(true), false, true) / median[sc]; } // policy: the same rotation never using its medium, and no golem
+  for (const sc of SC) { M.rotation[sc] = run('censer', sc, rotation()) / median[sc]; M.golem[sc] = run('censer', sc, golemRotation(), true) / median[sc]; M.seeded[sc] = run('censer', sc, rotation(), false, true) / median[sc]; M.golemSeeded[sc] = run('censer', sc, golemRotation(), true, true) / median[sc]; M.policy[sc] = run('censer', sc, golemRotation(true), false, true) / median[sc]; if (sc !== 'flow') { run('censer', sc, golemRotation(true), true, true, 'normal'); run('censer', sc, golemRotation(true), true, true, 'wraith'); } } // policy: the same rotation never using its medium, and no golem
   const gm = (k) => Math.cbrt(M[k].one * M[k].pack * M[k].boss4);
   console.log(`# survey over the median weapon form (${SC.join(' / ')}; gm over one/pack/boss4)\n${['rotation', 'golem', 'seeded', 'golemSeeded', 'policy'].map((k) => `${k.padEnd(9)} ${SC.map((sc) => M[k][sc].toFixed(2)).join('  ')}  gm ${gm(k).toFixed(3)}`).join('\n')}\n# golem by scene ${JSON.stringify(GS)}\n# golem bounds ${JSON.stringify(gb)}`);
   for (const sc of SC) assert.ok(Number.isFinite(M.golem[sc]) && M.golem[sc] > 0, sc);
@@ -88,13 +94,14 @@ test('the Giant pays mainly on packs and on a boss with adds, at most ×1.25 on 
   assert.ok(gain('one') <= 1.25, `one foe: x${gain('one').toFixed(3)}`); assert.ok(gain('pack') >= gain('one') && gain('boss4') >= gain('one'), 'more on crowds than on one foe');
   assert.ok(gain('flow') >= .95, 'kill flow: never much of a loss (he eats some of her heaps)');
 });
-test("the ceiling: the rotation with the Giant at a geometric mean of 1.87 at most; without him unchanged (about 1.33); his share a quarter or more on crowds", () => {
-  // Raised for this passive (Tim, 2026-12-30/31: "make him a real damage dealer", then about 1.85): 25-35% of her damage on packs and a boss
-  // with adds while he stands; the same rotation without him stays where the Censer's role matrix put it.
+test("the ceiling: the rotation with the Giant at a geometric mean of 1.87 at most; without him unchanged (about 1.33); his share about 15% in normal form, about 25% in Wraith form", () => {
+  // Raised for this passive (Tim, 2026-12-30/31: "make him a real damage dealer", then about 1.85; then "15% when he's up, 25% in the wraith
+  // steel form"): his share of her damage measured in each form apart, on packs and a boss with adds; the same rotation without him stays where the Censer's role matrix put it.
   for (const k of ['golem', 'golemSeeded']) { const gm = Math.cbrt(M[k].one * M[k].pack * M[k].boss4); assert.ok(gm <= 1.87, `${k}: geometric mean ${gm.toFixed(3)} (ceiling 1.87)`); }
   const base = Math.cbrt(M.rotation.one * M.rotation.pack * M.rotation.boss4); assert.ok(base >= 1.28 && base <= 1.38, `without him: ${base.toFixed(3)}`);
-  for (const sc of ['pack+', 'boss4+']) assert.ok(GS[sc].share >= .25, `his own share of her damage in ${sc}: ${(GS[sc].share * 100).toFixed(1)}%`);
-  console.log(`# his share of her damage while he stands: ${Object.entries(GS).map(([k, v]: any) => `${k} ${(v.share * 100).toFixed(1)}%`).join(', ')}`);
+  console.log(`# his share of her damage while he stands (as played): ${Object.entries(GS).map(([k, v]: any) => `${k} ${(v.share * 100).toFixed(1)}%`).join(', ')}`);
+  console.log(`# his share by form (Tim: about 15% normal, about 25% in Wraith form): ${Object.entries(FS).map(([k, v]: any) => `${k} ${(v * 100).toFixed(1)}%`).join(', ')}`);
+  for (const sc of ['pack', 'boss4']) { assert.ok(FS[`${sc}:normal`] >= .12 && FS[`${sc}:normal`] <= .18, `normal form in ${sc}: ${(FS[`${sc}:normal`] * 100).toFixed(1)}%`); assert.ok(FS[`${sc}:wraith`] >= .22 && FS[`${sc}:wraith`] <= .28, `Wraith form in ${sc}: ${(FS[`${sc}:wraith`] * 100).toFixed(1)}%`); }
 });
 test('one golem at most through every run, and its pools bounded', () => {
   assert.ok(bounds.finite, 'no NaN'); assert.ok(gb.most <= 1 && gb.wisps <= G0.pools.wisps && gb.bile <= G0.pools.bile, JSON.stringify(gb)); assert.ok(gb.up > 0, 'he stood');
