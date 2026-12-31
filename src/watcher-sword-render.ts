@@ -205,7 +205,7 @@ export function drawSwordsman(ctx, k, b, u, F, t, quiet, rest = false, ghost = 0
   // flick once as a heavy blow lands (its brow's `roar` settling); none with reduced motion
   if (quiet) BEARD.lag = CLOTH.lag = 0; else { const Sn = SNAP, drive = (Number(P.swing) || 0) * Sn.swing + (P.turn >= 0 ? Sn.turn * Math.sin(Math.PI * P.turn) : 0) + POSE.kick * Sn.kick + POSE.fly * Sn.fly + (Number(P.air) || 0) * Sn.air, flick = (Number(P.roar) || 0) * Sn.flick * Math.sin(t * 19);
     BEARD.lag = drive + flick; CLOTH.lag = drive * .8 - flick * .5; }
-  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round"; if (ghost > 0) ctx.globalAlpha *= Math.min(1, ghost) * .62;
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round"; if (ghost > 0) { ctx.globalAlpha *= Math.min(1, ghost) * .62; ctx.fillStyle = SWORD_ENERGY.glow + ".22)"; ctx.beginPath(); ctx.ellipse(J.chest.x, (J.chest.y + J.pel.y) / 2, u * .6, u * 1.05, 0, 0, TAU); ctx.fill(); } // an after-image: translucent, in a violet glow (its rim, white, is its glowing edge)
   const shK = 1 / (1 + up / u * 1.4); ctx.fillStyle = `rgba(0,0,0,${((ghost > 0 ? .12 : .3) * shK).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(k, b, u * .55 * (POSE.cork >= 0 ? 1.4 : 1) * (.6 + .4 * shK), u * .13 * (.6 + .4 * shK), 0, 0, TAU); ctx.fill(); // its shadow, smaller the higher it is
   if (POSE.cork >= 0) { const dir = P.dir < 0 ? -1 : 1, cx = k, cy = B - u * 1.1; ctx.translate(cx, cy); ctx.rotate(dir * Math.PI * .44); ctx.translate(-cx, -cy); } // the dive: laid along its flight
   // the blade's trail first (it is in the air behind the cut): the arc its tip has just swept, sampled back along the turn or the swing
@@ -270,7 +270,8 @@ function part(ctx, i, P, t, quiet, kneel, lw) {
         if (lit) { ctx.fillStyle = C.hi; ctx.beginPath(); ctx.ellipse(fc + sd * half * .9, cy + u * .07, half * .35, u * .03, 0, 0, TAU); ctx.fill(); } }
       ctx.strokeStyle = C.deep; ctx.lineWidth = Math.max(.8, u * .016); ctx.beginPath(); ctx.moveTo(fc - half * 1.8, cy + u * .08); ctx.quadraticCurveTo(fc - half * .9, cy + u * .22, fc, cy + u * .17); ctx.quadraticCurveTo(fc + half * .9, cy + u * .22, fc + half * 1.8, cy + u * .08); ctx.stroke(); // under the chest
       const ay0 = cy + u * .2, ay1 = Math.max(ay0 + u * .08, hy - u * .1); ctx.fillStyle = C.shade; ctx.globalAlpha *= .6; ctx.beginPath(); ctx.ellipse((fc + hx) / 2, (ay0 + ay1) / 2, half * .8, (ay1 - ay0) * .5, 0, 0, TAU); ctx.fill(); ctx.globalAlpha /= .6;
-      for (let r = 0; r < 3; r++) for (const sd of SIDES) { const f = (r + .5) / 3, x = fc + (hx - fc) * f + sd * half * .42, y = ay0 + (ay1 - ay0) * f, lit = sd === -sx; ctx.fillStyle = lit ? C.lit : C.skin; ctx.beginPath(); ctx.ellipse(x, y, half * .27, (ay1 - ay0) * .1, 0, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = C.lit; for (let r = 0; r < 3; r++) { const f = (r + .5) / 3, x = fc + (hx - fc) * f + sx * -half * .4, y = ay0 + (ay1 - ay0) * f; ctx.beginPath(); ctx.ellipse(x, y, half * .27, (ay1 - ay0) * .1, 0, 0, TAU); ctx.fill(); } // the belly's lit side, in its blocks
+      ctx.strokeStyle = C.deep; ctx.lineWidth = Math.max(.7, u * .012); ctx.beginPath(); ctx.moveTo(fc, ay0 - u * .02); ctx.lineTo(hx, ay1 + u * .03); for (let r = 1; r < 3; r++) { const f = r / 3, x = fc + (hx - fc) * f, y = ay0 + (ay1 - ay0) * f; ctx.moveTo(x - half * .65, y); ctx.lineTo(x + half * .65, y); } ctx.stroke(); // its lines
       ctx.strokeStyle = C.deep; ctx.beginPath(); for (const sd of SIDES) for (let r = 0; r < 3; r++) { const y = cy + u * (.2 + r * .06), x = fc + sd * half * (1.5 - r * .08); ctx.moveTo(x, y); ctx.lineTo(x - sd * half * .35, y + u * .035); } ctx.stroke(); } // the ribs at its sides
     else { ctx.strokeStyle = C.deep; ctx.lineWidth = Math.max(1, u * .022); ctx.beginPath(); ctx.moveTo(fc, cy + u * .04); ctx.lineTo(hx, hy - u * .04); ctx.stroke(); // the spine's groove; the shoulder blades and the back's breadth
       for (const sd of SIDES) mass(ctx, fc + sd * half * 1.05, cy + u * .12, half * .7, u * .09, sd * .3, C, sd === sx); }
@@ -366,11 +367,14 @@ function head(ctx, P, t, quiet, lw) {
 // The blade's trail: its tip's arc over the last part of the turn or the swing (the same rig, re-posed a little back in time, its tip only).
 function trail(ctx, P, t, quiet) {
   if (quiet) return; const turn = Number(P.turn), swing = Number(P.swing) || 0; if (!(turn >= 0 && turn < 1) && !(swing > .05)) return;
-  const k = turn >= 0 && turn < 1 ? Math.sin(Math.PI * turn) : swing; ctx.strokeStyle = SWORD_INK.trail + (.5 * k).toFixed(3) + ")"; ctx.lineWidth = Math.max(3, U * .2 * k); ctx.beginPath();
-  const t0 = P.turn, s0 = P.swing; // (restored below: the pose is the fight's)
-  for (let i = 0; i <= 6; i++) { if (turn >= 0 && turn < 1) P.turn = Math.max(0, turn - i * .045); else P.swing = Math.min(1, swing + i * .09); posed(P, t, quiet, false); skeleton(t, quiet); if (i) ctx.lineTo(J.tip.x, J.tip.y); else ctx.moveTo(J.tip.x, J.tip.y); }
-  P.turn = t0; P.swing = s0; ctx.stroke(); ctx.strokeStyle = SWORD_INK.trail + (.85 * k).toFixed(3) + ")"; ctx.lineWidth = Math.max(1, U * .04); ctx.stroke();
+  // (pass 5) a tapered ribbon of the tip's arc: wide and bright where the edge is now, thinning and fading behind it; its hot core along the edge
+  const k = turn >= 0 && turn < 1 ? Math.sin(Math.PI * turn) : swing, n = TRAIL_N - 1; const t0 = P.turn, s0 = P.swing; // (restored below: the pose is the fight's)
+  for (let i = 0; i <= n; i++) { if (turn >= 0 && turn < 1) P.turn = Math.max(0, turn - i * .045); else P.swing = Math.min(1, swing + i * .09); posed(P, t, quiet, false); skeleton(t, quiet); TX[i] = J.tip.x; TY[i] = J.tip.y; HX[i] = J.handR.x + (J.tip.x - J.handR.x) * .55; HY[i] = J.handR.y + (J.tip.y - J.handR.y) * .55; }
+  P.turn = t0; P.swing = s0;
+  ctx.fillStyle = SWORD_INK.trail + (.32 * k).toFixed(3) + ")"; ctx.beginPath(); ctx.moveTo(TX[0], TY[0]); for (let i = 1; i <= n; i++) ctx.lineTo(TX[i], TY[i]); for (let i = n; i >= 0; i--) { const f = 1 - i / n; ctx.lineTo(TX[i] + (HX[i] - TX[i]) * f * .9, TY[i] + (HY[i] - TY[i]) * f * .9); } ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = SWORD_INK.trail + (.9 * k).toFixed(3) + ")"; ctx.lineWidth = Math.max(1.2, U * .035); ctx.beginPath(); ctx.moveTo(TX[0], TY[0]); for (let i = 1; i <= Math.min(n, 3); i++) ctx.lineTo(TX[i], TY[i]); ctx.stroke();
 }
+const TRAIL_N = 7, TX = new Float32Array(TRAIL_N), TY = new Float32Array(TRAIL_N), HX = new Float32Array(TRAIL_N), HY = new Float32Array(TRAIL_N);
 
 const REST_POSE = Object.freeze({ blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0, turn: -1, twist: 0, step: 0, roar: 0, hover: 0, great: 0, fours: 0, cork: -1, off: 0, offSwing: 0, air: 0, palm: 0, knee: 0, kick: 0 });
 // How high it goes (its own units, x `u`): life II's hover at 1, the float's and a leap's; its bob's pace (radians a second).
