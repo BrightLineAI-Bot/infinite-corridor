@@ -199,30 +199,23 @@ test('the tattoo: no great circles; at its edge a light slime mould, determinist
   assert.ok(arcs(c).some((r) => r > 40), 'the colour mural keeps them');
   // deterministic, and stable for the same pages
   const g1 = muralMoldGrowth(cells), g2 = muralMoldGrowth(cells.map((x) => ({ ...x })));
-  assert.ok(g1.count > 50); assert.equal(g1.count, g2.count); assert.deepEqual([...g1.segs], [...g2.segs]);
-  // bounded: segments capped, draw calls constant
-  const big = walk(400, 3); assert.ok(muralMoldGrowth(big).count <= MURAL.mold.maxSegments);
+  assert.ok(g1.bandCount > 20); assert.deepEqual([...g1.bands], [...g2.bands]); assert.deepEqual([...g1.fibres], [...g2.fibres]); assert.deepEqual([...g1.border], [...g2.border]);
+  // bounded: pieces capped, draw calls constant
+  const big = walk(400, 3), gb = muralMoldGrowth(big); assert.ok(gb.bandCount <= MURAL.mold.scar.maxPieces && gb.fibreCount <= MURAL.mold.scar.maxFibres);
   for (const r of [t, draw(big, { tattoo: true, cell: 10 }, 1000, 1000)]) assert.ok(r.counts.draw <= 80, `draw calls ${r.counts.draw}`);
-  // outside the read ground: no segment end in a read page's cell
-  const on = new Set(cells.map((x) => x.px + ',' + x.py));
-  for (let i = 0; i < g1.count; i++) for (const k of [0, 4]) { const X = g1.segs[i * 7 + k], Y = g1.segs[i * 7 + k + 1]; assert.ok(!on.has(Math.round(X) + ',' + Math.round(Y)), `segment end ${X},${Y} in a read page`); }
-  const strip = []; for (let i = 0; i <= 30; i++) for (let k = 0; k < 2; k++) strip.push({ px: i, py: -Math.round(i * .55) - k, explored: 1 });
-  const G = muralMoldGrowth(strip);
-  // tattoo only: the ink rendering of the colour design draws no mould
-  const quads = (r) => r.log.filter((l) => l.startsWith('quadraticCurveTo(')).length;
-  assert.ok(quads(draw(cells, { tattoo: true, cell: 20 }, 900, 900)) - quads(draw(cells, { ink: true, cell: 20 }, 900, 900)) > g1.count * .5);
-  // a lone sling island gets its own small growth
-  const isl = muralMoldGrowth([{ px: 0, py: 0, explored: 1 }, { px: 12, py: 5, explored: 1 }]);
-  let nearHop = 0; for (let i = 0; i < isl.count; i++) if (Math.hypot(isl.segs[i * 7 + 4] - 12, isl.segs[i * 7 + 5] - 5) < 3) nearHop++;
-  assert.ok(nearHop > 3, `growth round the island ${nearHop}`);
-  // fewer than the first mould for the same pages (that drew 1906 round the disc and hit its 2800 cap on the strip)
+  // hollow: the tissue is drawn as outlines (ink strokes paired with narrower knock-out strokes), never filled
   const d6 = []; for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (Math.hypot(x, y) <= 6.6) d6.push({ px: x, py: y, explored: 1 });
-  assert.ok(muralMoldGrowth(d6).count < 836 * .3, `disc ${muralMoldGrowth(d6).count} (the last pass drew 836)`); assert.ok(G.count < 1103 * .3, `strip ${G.count} (the last pass drew 1103)`);
-  // hollow: drawn as outlines (each tube stroked in ink, then narrower in the ground's colour), never filled
   const tl = draw(d6, { tattoo: true, cell: 40 }, 800, 800).log; let cur = '', inkW = [], hollowW = [];
-  for (let i = 0; i < tl.length; i++) { const l = tl[i]; if (l.startsWith('strokeStyle=')) cur = l.split('=')[1]; if (l.startsWith('lineWidth=')) { const wv = +l.split('=')[1]; if (cur === '#ffffff') hollowW.push(wv); else if (cur === '#000000') inkW.push(wv); } }
-  assert.ok(hollowW.length >= 2, 'the tubes are hollowed');
+  for (const l of tl) { if (l.startsWith('strokeStyle=')) cur = l.split('=')[1]; if (l.startsWith('lineWidth=')) { const wv = +l.split('=')[1]; if (cur === '#ffffff') hollowW.push(wv); else if (cur === '#000000') inkW.push(wv); } }
+  assert.ok(hollowW.length >= 2, 'hollow');
   for (const hv of hollowW) if (hv > .5 + 1e-9) assert.ok(inkW.some((iv) => Math.abs(iv - hv - 2 * Math.max(MURAL.minPx, 40 * MURAL.strokes[MURAL.mold.wall])) < 1e-6), `hollow ${hv} pairs with an ink stroke`);
+  // tattoo only: the ink rendering of the colour design draws no scar (no knock-out strokes of the tissue widths)
+  const inkLog = draw(d6, { ink: true, cell: 40 }, 800, 800).log; const tissueW = new Set(MURAL.mold.scar.widths.map((wd) => (40 * wd - Math.max(MURAL.minPx, 40 * MURAL.strokes[MURAL.mold.wall])).toFixed(6)));
+  assert.ok(!inkLog.some((l) => l.startsWith('lineWidth=') && tissueW.has((+l.split('=')[1]).toFixed(6))));
+  // each sling island scars too
+  const isl = muralMoldGrowth([{ px: 0, py: 0, explored: 1 }, { px: 12, py: 5, explored: 1 }]);
+  let near = 0; for (let i = 0; i < isl.borderCount; i++) if (Math.hypot(isl.border[i * 4] - 12, isl.border[i * 4 + 1] - 5) < 1.2) near++;
+  assert.ok(near > 10, 'the island has its own rim');
 });
 
 test('the mould\'s root tube: an even padding outside the read ground, its line closed; tendrils start on it and stay close', () => {
@@ -241,11 +234,10 @@ test('the mould\'s root tube: an even padding outside the read ground, its line 
       const key = X.toFixed(5) + ',' + Y.toFixed(5); ends.set(key, (ends.get(key) || 0) + 1);
     }
     for (const [key, n] of ends) assert.equal(n % 2, 0, `the root tube's line is open at ${key}`);
-    // tendrils: each starts on the tube (a piece whose start is its own control point and lies at the padding), none reaches past 1.6 cells from it
-    let starts = 0;
-    for (let i = 0; i < G.count; i++) { const o = i * 7, s0 = G.segs; if (s0[o] === s0[o + 2] && s0[o + 1] === s0[o + 3]) { const d = dist(s0[o], s0[o + 1]); if (Math.abs(d - M.pad) < tol) starts++; else assert.ok(d > M.pad, 'a fork starts out on its tendril'); }
-      for (const k of [0, 4]) assert.ok(dist(s0[o + k], s0[o + k + 1]) <= M.pad + 1.6, 'reach bounded'); }
-    assert.ok(starts >= 1, 'tendrils start on the root tube');
+    // the scar stays in its band: outside the rim tube, within the outermost band (and its wander) of the read ground
+    const S = M.scar, outer = M.pad + S.bands[S.bands.length - 1] + S.wander + .05, inner = M.pad + M.tube / 2;
+    for (let i = 0; i < G.bandCount; i++) for (const k of [0, 2]) { const d = dist(G.bands[i * 5 + k], G.bands[i * 5 + k + 1]); assert.ok(d > inner && d < outer, `tissue at ${d.toFixed(3)}, outside ${inner} and within ${outer.toFixed(3)}`); }
+    for (let i = 0; i < G.fibreCount; i++) { const d0 = dist(G.fibres[i * 6], G.fibres[i * 6 + 1]); assert.ok(d0 > M.pad && d0 < M.pad + .2, 'a fibre starts at the rim'); assert.ok(dist(G.fibres[i * 6 + 4], G.fibres[i * 6 + 5]) < M.pad + S.fibreLen[1] + .2, 'and stays close'); }
   }
 });
 
@@ -276,4 +268,16 @@ test('the drawing rules: threads run exactly straight between cell centres and e
   // opts.dpr snaps cell centres to the device half-pixel grid
   const snapped = draw([{ px: 0, py: 0, explored: 1 }, { px: 1, py: 0, explored: 1 }], { cell: 33.3, dpr: 2 }, 401, 301);
   const ln = snapped.log.find((l) => /^lineTo\(/.test(l) && true); assert.ok(ln);
+});
+
+test('the scar is heavier where the tear turns than along its straight runs', () => {
+  // a long rectangle of read ground: its four corners against the middles of its long sides
+  const rect = []; for (let x = 0; x < 14; x++) for (let y = 0; y < 4; y++) rect.push({ px: x, py: y, explored: 1 });
+  const G = muralMoldGrowth(rect); let corner = 0, straight = 0;
+  const len = (o) => Math.hypot(G.bands[o + 2] - G.bands[o], G.bands[o + 3] - G.bands[o + 1]);
+  for (let i = 0; i < G.bandCount; i++) { const o = i * 5, X = (G.bands[o] + G.bands[o + 2]) / 2, Y = (G.bands[o + 1] + G.bands[o + 3]) / 2;
+    if (Math.min(Math.hypot(X + .5, Y + .5), Math.hypot(X - 13.5, Y + .5), Math.hypot(X + .5, Y - 3.5), Math.hypot(X - 13.5, Y - 3.5)) < 1.3) corner += len(o);
+    else if (X > 4.5 && X < 8.5) straight += len(o); }
+  // per unit of rim: four corner regions (about 2 cells of rim each) against two straight stretches (4 cells each)
+  assert.ok(corner / 8 > 2 * (straight / 8), `corners ${corner.toFixed(2)} vs straight ${straight.toFixed(2)}`);
 });
