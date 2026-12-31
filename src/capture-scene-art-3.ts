@@ -1809,11 +1809,11 @@ SCULPT_DEBUG.sun = { palette: f({ ink: "#120808", l0: "#3a1c10", l1: "#6e3a18", 
 // Titan coming over it. Its firelight flickers over the sand ripples, the dry scrub on the crest and the palms of a small oasis
 // below, and glints in the pool. It stands on the crest and gazes round, unhurried, then ambles on along the ridge; its head
 // turns toward us, the light swells, and the screen goes white. Safe mode: a still on the crest that fades gently to pale.
-const SUN_SCENE = f({ ink: "#06040a", l0: "#36180e", l1: "#6a3618", l2: "#a4602a", l3: "#d4923e", l4: "#f2c070", fl0: "#5a1008", fl1: "#a8240c", fl2: "#e05a14", fl3: "#f89a2a", fl4: "#ffd25a", fc: "#fff6d0", claw: "#2a1810",
-  s0: "#03040c", s1: "#080a1e", s2: "#12122e", s3: "#22183a", s4: "#3a2040", st: "#d8dcff", c0: "#0c0c20", c1: "#181830", c2: "#2a2440", fd0: "#0a0a18", fd1: "#141428", fd2: "#22203a",
+const SUN_SCENE = f({ ink: "#06040a", l0: "#36180e", l1: "#6a3618", l2: "#a4602a", l3: "#d4923e", l4: "#f2c070", fl0: "#5a1008", fl1: "#a8240c", fl2: "#e05a14", fl3: "#f89a2a", fl4: "#ffd25a", fc: "#fff6d0",
+  s0: "#03040c", s1: "#080a1e", s2: "#12122e", s3: "#22183a", s4: "#3a2040", st: "#d8dcff", c1: "#181830", c2: "#2a2440", fd0: "#0a0a18", fd1: "#141428", fd2: "#22203a",
   d0: "#0c0a12", d1: "#181420", d2: "#2a2028", d3: "#4a3430", d4: "#7a5038", d5: "#b4783e", d6: "#e8a850",
-  sc0: "#120c0c", sc1: "#2a1a14", sc2: "#4e3220", sc3: "#8a5a2e", pb0: "#140e0e", pb1: "#2a1c16", pb2: "#4a3020", pl0: "#0a120e", pl1: "#16241a", pl2: "#2c3e24", pl3: "#5a6a30",
-  w0: "#04060e", w1: "#0a1224", w2: "#182640", w3: "#34405a", wp1: "#6a5048", wp2: "#b8987c", wp3: "#eee0cc", wh: "#ffffff", tx: "#fff4e0" });
+  sc0: "#120c0c", sc1: "#2a1a14", sc2: "#4e3220", sc3: "#8a5a2e", pb1: "#2a1c16", pb2: "#4a3020", pl0: "#0a120e", pl1: "#16241a", pl2: "#2c3e24", pl3: "#5a6a30",
+  w0: "#04060e", w1: "#0a1224", w2: "#182640", w3: "#34405a", wp2: "#b8987c", wp3: "#eee0cc", wh: "#ffffff", tx: "#fff4e0" });
 // Where things stand (frozen, so the light and the body agree): the ridge it walks, its two stops, the head's offset from them.
 const SUN_STAGE = f({ ridge: [[-4, 216], [30, 210], [60, 206], [90, 205], [120, 207], [150, 212], [184, 220]], A: [70, 206], B: [104, 206], head: [31, -50], K: .8,
   rise: [.6, 2.6], gazeAt: [2.7, 3.3, 4.1], walk: [4.8, 7.2], turn: 7.3, look: 7.7, white: [7.7, 8.5], dur: 8700, toWhite: 800, whiteDur: 1800, calmDur: 8000, calmPale: [5, 7.4] });
@@ -1853,10 +1853,11 @@ function* sunTitanScene(seq, calm) {
   paintRock(oasis, W, H, [[96, 262], [110, 255], [140, 252], [170, 256], [184, 260], [184, 268], [96, 268]], { ramp: ["ink", "d0", "d1", "d2", "d3"], cell: 6, stretch: [2.4, .5], key: [0, -.9, .4], value: .05, gain: .45, lip: "d3", lipW: 1, lipMin: .4, seed: 611 });
   paintRock(oasis, W, H, [[92, 280], [184, 280], [184, 330], [92, 330]], { ramp: ["ink", "d0", "d1", "d2"], cell: 6, stretch: [2.4, .5], key: [0, -.9, .4], value: 0, gain: .4, lip: "d2", lipW: 1, lipMin: .5, seed: 612 });
   yield;
-  [[150, 268, 64, .1, 621], [170, 266, 50, .22, 622], [118, 268, 44, -.18, 623]].forEach(([x, y, h, lean, sd]) => paintPalm(oasis, W, H, x, y, h, lean, sd, ["ink", "pb0", "pb1", "pb2"], ["ink", "pl0", "pl1", "pl2", "pl3"])); yield;
+  [[150, 268, 64, .1, 621], [170, 266, 50, .22, 622], [118, 268, 44, -.18, 623]].forEach(([x, y, h, lean, sd]) => paintPalm(oasis, W, H, x, y, h, lean, sd, ["ink", "sc0", "pb1", "pb2"], ["ink", "pl0", "pl1", "pl2", "pl3"])); yield;
   [[36, 226, 9, 631], [58, 224, 7, 632], [88, 228, 8, 633], [128, 230, 7, 634], [16, 240, 11, 635]].forEach(([x, y, len, sd]) => { for (const a of [-1.9, -1.35, -1.05]) paintTwig(oasis, W, H, x, y, len, a, 3, sd + Math.round(a * 10), ["ink", "sc0", "sc1", "sc2", "sc3"]); }); yield;
-  const near = yield* rockLayer("near", W, H, [[[[-4, 296], [30, 288], [70, 296], [96, 304], [-4, 304]], { ramp: ["ink", "ink", "d0"], cell: 8, stretch: [2.4, .5], key: [.1, -.9, .4], value: 0, gain: .35, lip: "d1", lipW: 1, lipMin: .5, seed: 603 }],
-    [[[-4, 300], [40, 294], [96, 300], [140, 312], [184, 306], [184, 330], [-4, 330]], { ramp: ["ink", "ink", "d0"], cell: 8, stretch: [2.4, .5], key: [.1, -.9, .4], value: 0, gain: .3, lip: null, seed: 604 }]]);
+  // the near dune's dark lip, in the same painting (out of the firelight's reach)
+  paintRock(oasis, W, H, [[-4, 296], [30, 288], [70, 296], [96, 304], [-4, 304]], { ramp: ["ink", "ink", "d0"], cell: 8, stretch: [2.4, .5], key: [.1, -.9, .4], value: 0, gain: .35, lip: "d1", lipW: 1, lipMin: .5, seed: 603 });
+  paintRock(oasis, W, H, [[-4, 300], [40, 294], [96, 300], [140, 312], [184, 306], [184, 330], [-4, 330]], { ramp: ["ink", "ink", "d0"], cell: 8, stretch: [2.4, .5], key: [.1, -.9, .4], value: 0, gain: .3, lip: null, seed: 604 }); yield;
   const hA = [G.A[0] + G.head[0], G.A[1] + G.head[1]], hB = [G.B[0] + G.head[0], G.B[1] + G.head[1]];
   const K = calm ? keysOf([[0, G.A[0], G.A[1], "stand"]])
     : keysOf([[0, G.A[0] - 24, G.A[1] + 38, "walk"], [G.rise[1], G.A[0], G.A[1]], [G.gazeAt[0], null, null, "stand"], [G.gazeAt[1], null, null, "gazeUp"], [G.gazeAt[2], null, null, "gazeDown"],
@@ -1868,12 +1869,12 @@ function* sunTitanScene(seq, calm) {
   const lights = (stop, h) => { const env = at(stop); if (!env) return { halo: [], fire: [] }; return {
     halo: [{ kind: "glow", x: h[0], y: h[1], r: 42, squash: 1, tint: "fl4", amounts: [.12, .24, .36, .5, .65], into: ["s2", "s3", "s4", "c1", "c2", "fd1", "fd2", "fl1", "fl2", "fl3", "fl4"], only: ["sky", "stars", "clouds", "farDunes"], falloff: 1.4, flicker: calm ? 0 : .08, flickerK: [9, 19], ...env }],
     fire: [{ kind: "glow", x: h[0], y: h[1] + 46, r: 82, squash: 1.5, tint: "fl3", amounts: [.14, .28, .42, .56], into: FIRE_INTO, only: ["titan", "crest", "oasis", "pool", "mist"], falloff: 1.3, flicker: calm ? 0 : .22, flickerK: [11, 23], ...env }] }; };
-  const LA = lights(0, hA), LB = lights(1, hB), WHITE_INTO = ["ink", "s1", "s2", "d1", "d2", "d3", "d4", "d5", "d6", "l2", "l3", "l4", "fl3", "fl4", "fc", "wp1", "wp2", "wp3", "wh"];
+  const LA = lights(0, hA), LB = lights(1, hB), WHITE_INTO = ["ink", "s1", "s2", "d1", "d2", "d3", "d4", "d5", "d6", "l2", "l3", "l4", "fl3", "fl4", "fc", "wp2", "wp3", "wh"];
   const sc = { id: "sunDunes", w: W, h: H, period: 8, still: .3, seed: 8610, palette: SUN_SCENE,
     layers: [
       { id: "sky", kind: "sky", stops: [[0, "s0"], [90, "s1"], [150, "s2"], [184, "s3"], [200, "s4"]] },
       { id: "stars", kind: "stars", area: [0, 0, W, 190], count: 130, ramp: ["s2", "s3", "st"], twinkle: calm ? 0 : 1, seed: 604 },
-      smokeOf(calm, "clouds", [0, 110, W, 70], { scale: [70, 10], ramp: ["c0", "c1", "c2"], threshold: .56, profile: [0, .4, 1], light: [0, 1], lit: .5, speed: [1, 0], seed: 605 }),
+      smokeOf(calm, "clouds", [0, 110, W, 70], { scale: [70, 10], ramp: ["fd0", "c1", "c2"], threshold: .56, profile: [0, .4, 1], light: [0, 1], lit: .5, speed: [1, 0], seed: 605 }),
       far, ...LA.halo, ...LB.halo,
       smokeOf(calm, "sandHaze", [0, 192, W, 30], { scale: [50, 8], ramp: ["fd1", "fd2", "d2"], threshold: .54, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [3, 0], seed: 606 }),
       { id: "titan", kind: "image", sprite: ln, keys: K, area: [0, 80, W, 150], fps: calm ? 1 : 6 },
@@ -1882,7 +1883,6 @@ function* sunTitanScene(seq, calm) {
       gridSprite("oasis", oasis, W, H),
       smokeOf(calm, "mist", [0, 226, W, 50], { scale: [40, 8], ramp: ["d1", "d2", "d3"], threshold: .6, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [4, 0], seed: 607 }),
       ...LA.fire, ...LB.fire,
-      near,
       { kind: "particles", area: [70, 110, 100, 90], count: calm ? 0 : 26, drift: [-10, -22], wobble: 4, bob: 2, ramp: ["fl2", "fl3", "fl4"], cycles: 2, spread: 2, seed: 608 },
       // it looks at us: the light swells from its head until the frame is white (a swell, not a flash); safe mode only fades to pale
       calm ? { kind: "glow", x: hA[0], y: hA[1], r: 420, squash: 1, tint: "wh", amounts: [.15, .3, .45], into: WHITE_INTO, falloff: .5, rise: G.calmPale }
