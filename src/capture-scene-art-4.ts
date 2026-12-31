@@ -661,10 +661,10 @@ function* hodWall(seq, calm) {
 const FINISH = f({
   sidelong: [["marsh", "sky", [0, 76, 300, 64], ["sk1", "sk2", "sk3"], { scale: [70, 14], threshold: .58, speed: [2, 0] }]],
   gnomon: [["plain", "sky", [0, 40, 180, 110], ["sk1", "sk2", "sk3", "sk4"], { scale: [60, 12], threshold: .6, speed: [2, 0] }]],
-  lodestarKeel: [["valley", "sky", [0, 30, 180, 110], ["sk1", "sk2", "sk3"], { scale: [60, 12], threshold: .58, speed: [1, 0] }]],
+  lodestarKeel: [["valley", "sky", [0, 44, 180, 64], ["sk1", "sk2", "sk3"], { scale: [60, 12], threshold: .58, speed: [1, 0] }]],
   ankylo: [["gorge", "walls", [0, 60, 180, 120], ["sk1", "sk2", "sk3"], { scale: [50, 18], threshold: .6, speed: [1, 0] }]],
   machineQueen: [["hall", "arch", [40, 60, 100, 130], ["bg1", "bg2", "bg3"], { scale: [30, 40], threshold: .6, speed: [0, -3] }]],
-  sunTitan: [["dunes", "stars", [0, 60, 180, 64], ["sk1", "sk2", "sk3"], { scale: [70, 12], threshold: .6, speed: [2, 0] }]],
+  sunTitan: [["dunes", "stars", [0, 64, 180, 44], ["sk1", "sk2", "sk3"], { scale: [70, 12], threshold: .6, speed: [2, 0] }]],
   earthApato: [["dawn", "glow", [0, 30, 180, 100], ["sk1", "sk2", "sk3", "sk4"], { scale: [60, 14], threshold: .58, speed: [2, 0] }]],
   pachy: [["ridge", "glow", [0, 40, 180, 100], ["sk1", "sk2", "sk3", "sk4"], { scale: [60, 14], threshold: .58, speed: [2, 0] }]],
   gnashmane: [["wood", "back", [0, 100, 180, 90], ["sk1", "sk2", "mi"], { scale: [44, 14], threshold: .58, speed: [2, 0] }], ["gullet", "gums", [0, 130, 180, 110], ["mo0", "mo1", "gm0"], { scale: [30, 20], threshold: .62, speed: [0, -4] }]],
