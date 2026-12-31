@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Release 1564: Atlas layers. Pages are now 51 × 51 sections with the Ember Refuge at the exact centre, and long journeys get two larger layers that the overview picks so the map always reads on a phone. Layer 1 (51) is the tattoo (Ink shows the colour mosaic) and the only layer with landmarks, Wayglasses and travel; layer 2 (153) is a star mural, every page a star tinted by its region and faint constellation lines running home to the Refuge, the brightest star; layer 3 (459) is a Wolfram pattern, cellular automata growing outward from the Refuge whose rule changes with distance (Sierpinski near home, then chaos, then Rule 110's structures and beyond). Tap a larger page to zoom in a layer; − and + step between layers.
 - **Release 1563: the Corridor hunters get scenes.**
   - **New scenes.** Each plays on the 5th felling:
     - **The Gate Revenant:** the torches gutter out, and it drifts through the gate you came in by. Its cape flings into wings and its chest splits into the lava maw.

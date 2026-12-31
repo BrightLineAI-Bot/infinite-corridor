@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1563 (this merge, #1247); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1564 (this merge, #1249); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1564 | Claude | claude/atlas-scale / #1249 | Atlas layers: 51-section pages, star mural, Wolfram pattern | Merged (#1249); preview follows. |
 | 1563 | Claude | claude/scenes-hunters / #1247 | Capture scenes batch 1: Gate Revenant, Hollow Marshal, Rift Colossus, Fracture Warden, Mire Heart, Gloomvast; scene pacing (one per dungeon, eight sections, MEMORY RECALLED); viewport reopens after a felling scene; build budget | Merged (#1247); preview follows. |
 | 1562 | Claude | claude/quiet-relics / #1246 | Quieter relic notices | Merged (#1246); preview follows. |
 | 1561 | Claude | claude/beast-tells / #1245 | Shared world-beast warnings (stage 1) | Merged (#1245); preview follows. |

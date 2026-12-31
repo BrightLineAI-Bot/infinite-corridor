@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#10151d" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./styles.css?v=1563" />
+    <link rel="stylesheet" href="./styles.css?v=1564" />
     <title>Infinite Corridor</title>
   </head>
   <body>
@@ -184,7 +184,7 @@
         <p id="mapDetail">Select an explored section for details.</p>
         <p id="mapInstructions">
           Pinch, scroll or use +/− to zoom; double-tap a section to zoom in. Zoom far out for the whole world,
-          and once more for the pages (folios of 15 × 15 sections): tap one to open it. Pages, the arrows and My page
+          and once more for the pages (folios of 51 × 51 sections, and larger quires and volumes on a long journey): tap one to open it. Pages, the arrows and My page
           step between pages; Wayglasses lists every Wayglass by page. Tap an explored section to select it, then Set waypoint.
         </p>
         <details id="mapLegendFold" class="atlas-legend-fold"><summary>Map symbols</summary>
@@ -194,7 +194,7 @@
       </dialog>
     </main>
     <script type="module">
-      const release = "1563";
+      const release = "1564";
       const params = new URLSearchParams(location.search);
       const entry = params.get("dev") === "proving-ground"
         ? "./src/proving-ground.js"
