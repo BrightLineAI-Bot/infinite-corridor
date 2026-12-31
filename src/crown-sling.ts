@@ -11,13 +11,15 @@
 //   aim, nearest first; `greatTreeProbe` on at most `landing.probes`; the first that answers is built in an isolated copy of the save,
 //   as the Fossilized Seed's crossing is, and must have an open crown). Else safe open ground near the aim: not sea, not lethal, and a
 //   flood fill from it reaches the section's edge (on a sea region's island: at least `ground.minIsland` tiles). On a ground landing
-//   the nearest great tree around it is marked (the Atlas waypoint, and the compass follows it): "blown off course".
+//   the nearest great tree around it is named ("blown off course: the nearest crown answers ~N NE") and kept in the log; the
+//   player's waypoint, compass and quests are never touched.
 // - Cost: Divine Viscera, `costPer` a `perStep` sections. Spent only when the landing is verified in the live game, so nothing is
 //   spent on a cancel, a refusal, a failure or a reload. No cooldown.
-// - The flight (crown-sling-render.ts) is drawn after the commit, with the game paused: she is already on the far crown.
+// - The flight (a pixel scene, crown-sling-scene.ts; a white fade under reduced motion, crown-sling-render.ts) plays after the
+//   commit, with the game paused: she is already on the far crown.
 //
 // SAVE (additive at schema 14; ensureCrownSling from freshSave and migrateSave; unknown fields kept):
-//   save.crownSling = { v: 1, launches, log: [{ from: [rx, ry], to: [rx, ry], aim, steps, cost, tree, region? }] (the last `log`) }.
+//   save.crownSling = { v: 1, launches, log: [{ from: [rx, ry], to: [rx, ry], aim, steps, cost, tree, region?, crown? }] (the last `log`) }.
 // The plan is runtime only (game.crownSlingPlan). No generator change: the sling object is laid at load, after everything else.
 import { watcherFellings } from "./stages.ts";
 import { sectionRegion, DEEP_WATER, LETHAL_KINDS, reachableFrom, LANDSCAPE_VERSION } from "./landscape.ts";
@@ -26,8 +28,6 @@ import { siteSections } from "./watcher-gate.ts";
 import { ridingMount } from "./beast-mounts.ts";
 import { aboard } from "./boats.ts";
 import { striderRiding } from "./strider-rig.ts";
-import { nimbusRiding } from "./nimbus.ts";
-import { setCompassChoice } from "./types.ts";
 
 const f = Object.freeze;
 export const CROWN_SLING = f({
@@ -54,7 +54,6 @@ export const CROWN_SLING = f({
     outside: "The Crown Sling looses only from a great tree's crown, out in the open world.",
     mounted: "Get down first: the sling takes the Wayfarer alone.",
     mech: "Fold the robot away first: the sling will not throw it.",
-    nimbus: "Let the Nimbus drift off first: the sling throws only what stands on the leaf.",
     boat: "You cannot loose the sling from aboard.",
     rite: "The Rite of Ascendancy holds you here: the sling will not loose.",
     displaced: "The Corridor has not found you since the displacement: the sling cannot either. Reach a physical Wayglass, or die, first.",
@@ -72,9 +71,8 @@ export const CROWN_SLING = f({
     shifted: "The wind turned as you loosed: the sling holds. Nothing was spent.",
     landedTree: (dir, n, rx, ry) => `The bough cracks forward. Cloud, wind, leaves: you come down on another crown, ${dir} · ${n} (${rx}, ${ry}). The Crown Rest takes you.`,
     landedGround: (dir, n, rx, ry) => `The bough cracks forward. Cloud, wind, and no crown to catch you: you come down on open ground, ${dir} · ${n} (${rx}, ${ry}).`,
-    blown: (n, dir) => `Blown off course: the nearest crown answers ~${n} ${dir}. It is marked.`,
+    blown: (n, dir) => `Blown off course: the nearest crown answers ~${n} ${dir}.`,
     noCrown: "Blown off course, and no crown answers near: you walk from here.",
-    markName: "Nearest crown (Crown Sling)",
   }),
 });
 const T = CROWN_SLING.text;
@@ -134,7 +132,6 @@ export function slingGuard(g, now = g?.lastUpdateNow || 0) {
   if (aboard(s) || g.swimming) return T.boat;
   if (g.beastPass?.dive) return T.mire;
   if (g.glide || g.fall) return T.glide;
-  if (nimbusRiding(g)) return T.nimbus;
   if (Number.isFinite(g.slingHurtAt) && now - g.slingHurtAt < G.hurtMs) return T.hurt;
   for (const e of g.enemies || []) {
     if (!e || e.dead || e.friendly || !(e.hp > 0)) continue;
@@ -310,6 +307,15 @@ export function crownSlingPreview(g, req) {
   const no = slingGuard(g); if (no) return { ok: false, message: no };
   const r = planCrownSling(g, req); g.crownSlingPlan = r.ok ? r.plan : null; return r;
 }
+// Can the sling be loosed now with this aim, without building anything: unlocked, no guard, a read plan for this aim, enough viscera.
+// main.ts asks this before it shows the flight, and commits (looseCrownSling) behind the flight's first frame.
+export function crownSlingReady(g, req) {
+  if (!crownSlingUnlocked(g.save)) return { ok: false, message: T.locked };
+  const no = slingGuard(g); if (no) return { ok: false, message: no };
+  const plan = g.crownSlingPlan; if (!plan || plan.key !== planKey(g, req)) return { ok: false, message: T.shifted };
+  if (visceraHeld(g.save) < plan.cost) return { ok: false, message: T.viscera(plan.cost, visceraHeld(g.save)) };
+  return { ok: true, plan };
+}
 // The commit: one synchronous step. The landing is built live and checked again; only then is anything spent.
 export function looseCrownSling(g, req) {
   const save = g.save, fail = (m) => ({ ok: false, message: (g.message = m) });
@@ -333,10 +339,10 @@ export function looseCrownSling(g, req) {
   // spend, and the record
   save.skylands.viscera = visceraHeld(save) - plan.cost;
   const S = ensureCrownSling(save); S.launches++;
-  S.log.push({ from: [back.rx, back.ry], to: [g.rx, g.ry], aim: plan.dir, steps: plan.sections, cost: plan.cost, tree: plan.tree, ...(plan.region ? { region: plan.region } : {}) }); S.log = S.log.slice(-CROWN_SLING.log);
+  S.log.push({ from: [back.rx, back.ry], to: [g.rx, g.ry], aim: plan.dir, steps: plan.sections, cost: plan.cost, tree: plan.tree, ...(plan.region ? { region: plan.region } : {}), ...(!plan.tree && plan.mark ? { crown: [plan.mark.rx, plan.mark.ry] } : {}) }); S.log = S.log.slice(-CROWN_SLING.log);
   let cue = "";
   if (!plan.tree) {
-    if (plan.mark) { save.manualWaypoint = { kind: "section", area: "overworld", rx: plan.mark.rx, ry: plan.mark.ry, label: T.markName }; setCompassChoice(save, { follow: { kind: "marker", id: "waypoint", name: T.markName } }); cue = T.blown(plan.mark.d, plan.mark.dir); }
+    if (plan.mark) cue = T.blown(plan.mark.d, plan.mark.dir); // Tim (2026-12-30): never his waypoint, compass or quest; the crown goes in the log (an Atlas marker waits for the Atlas pages)
     else cue = T.noCrown;
   }
   const F = CROWN_SLING.flight, now = g.lastUpdateNow || 0;

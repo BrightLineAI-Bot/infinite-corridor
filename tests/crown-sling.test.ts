@@ -5,9 +5,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, crownSpot, greatTreeCandidate, greatTreeProbe, footprintOpen } from '../src/game.ts';
 import { freshSave, migrateSave } from '../src/types.ts';
-import { CROWN_SLING, ensureCrownSling, crownSlingUnlocked, crownSlingAct, crownSlingPreview, looseCrownSling, planCrownSling, slingGuard,
+import { CROWN_SLING, ensureCrownSling, crownSlingUnlocked, crownSlingAct, crownSlingPreview, crownSlingReady, looseCrownSling, planCrownSling, slingGuard,
   seenRegionTypes, regionTypeAt, findRegion, slingCost, aimPoint, compassWord, layCrownSling } from '../src/crown-sling.ts';
 import { drawCrownSling, drawSlingFlightFrame, flightTotalMs } from '../src/crown-sling-render.ts';
+import { SLING_SCENE, crownSlingSequence, crownSlingSceneMs } from '../src/crown-sling-scene.ts';
+import { renderSequence, sequenceStats } from '../src/pixel-scene.ts';
+import { readFileSync } from 'node:fs';
 import { DEEP_WATER, LETHAL_KINDS } from '../src/landscape.ts';
 import { VISCERA_GUIDE } from '../src/skylands.ts';
 import { validActions } from '../src/interactions.ts';
@@ -106,15 +109,17 @@ test('a hop to another crown: deterministic, spent only on the commit, the Crown
   assert.ok(Math.hypot(r2.rx - START.rx, r2.ry - START.ry) <= 2 * CROWN_SLING.landing.treeRadius, 'back near the first tree');
 });
 
-test('blown off course: open safe ground, and the nearest crown is marked on the compass', () => {
+test('blown off course: open safe ground, the nearest crown named and logged, his waypoint, compass and quest untouched', () => {
   let g = null, req = null, plan = null;
   for (const dir of Object.keys(CROWN_SLING.dirs)) { for (const steps of CROWN_SLING.steps) { const t = crownGame(), p = planCrownSling(t, { mode: 'dir', dir, steps }); if (p.ok && !p.plan.tree && p.plan.mark) { g = t; req = { mode: 'dir', dir, steps }; plan = p.plan; break; } } if (g) break; }
   assert.ok(g, 'a heading that lands on the ground on this seed');
+  g.save.manualWaypoint = { kind: 'section', area: 'overworld', rx: 40, ry: 2, label: 'Mine' }; g.save.guidance = { pick: null, pin: null, follow: { kind: 'quest', id: 'watcher', name: 'The Watcher' } };
+  const wp = structuredClone(g.save.manualWaypoint), guidance = structuredClone(g.save.guidance);
   const r = looseCrownSling(g, req); assert.equal(r.ok, true, r.message); assert.equal(r.tree, false);
   const t = g.map.tiles[plan.y * 32 + plan.x]; assert.ok(t && !t.blocked && !LETHAL_KINDS.has(t.kind) && !DEEP_WATER.includes(t.kind)); assert.ok(footprintOpen(g.map, 32, g.player.x, g.player.y));
-  assert.match(g.message, /Blown off course: the nearest crown answers ~\d+ (N|NE|E|SE|S|SW|W|NW)\. It is marked\./);
-  assert.deepEqual([g.save.manualWaypoint.rx, g.save.manualWaypoint.ry], [plan.mark.rx, plan.mark.ry]);
-  assert.deepEqual(g.save.guidance.follow, { kind: 'marker', id: 'waypoint', name: CROWN_SLING.text.markName }, 'the compass follows the mark');
+  assert.match(g.message, /Blown off course: the nearest crown answers ~\d+ (N|NE|E|SE|S|SW|W|NW)\./);
+  assert.deepEqual(g.save.manualWaypoint, wp, 'Tim: his waypoint is never replaced'); assert.deepEqual(g.save.guidance, guidance, 'nor the compass or its quest');
+  assert.deepEqual(g.save.crownSling.log.at(-1).crown, [plan.mark.rx, plan.mark.ry], 'the crown is kept in the log');
   assert.equal(greatTreeProbe(g.save, plan.mark.rx, plan.mark.ry), true, 'the mark is a real great tree'); assert.ok(!g.save.explored[`${plan.mark.rx},${plan.mark.ry}`] && !g.save.atlas[`${plan.mark.rx},${plan.mark.ry}`], 'marked, not explored');
   assert.ok(plan.mark.d <= CROWN_SLING.mark.radius * Math.SQRT2 + 1);
   assert.equal(g.save.skylands.viscera, 100 - plan.cost);
@@ -197,12 +202,28 @@ test('Region aim: no section of the type out to the far bound refuses, spending 
   const r = looseCrownSling(g, { mode: 'region', region: 'no-such-country', dir: 'E', steps: 200 }); assert.equal(r.ok, false); assert.equal(g.save.skylands.viscera, 100); assert.deepEqual([g.rx, g.ry], [START.rx, START.ry]);
 });
 
-test('the flight overlay: reduced motion is a short white fade; the full flight ends at its total; drawn without allocating game state', () => {
-  const ctx = new Proxy({}, { get: (_t, k) => (k in { globalAlpha: 1, fillStyle: 1, strokeStyle: 1, font: 1, textAlign: 1, textBaseline: 1 } ? 1 : () => {}), set: () => true });
-  assert.equal(flightTotalMs(true), CROWN_SLING.flight.fadeMs); assert.equal(flightTotalMs(false), CROWN_SLING.flight.riseMs + CROWN_SLING.flight.cloudMs + CROWN_SLING.flight.fallMs);
-  for (const t of [0, 500, 1200, 2000, 3000, flightTotalMs(false)]) drawSlingFlightFrame(ctx, 800, 600, t, { dir: 'NE', sections: 300, tree: true });
-  assert.equal(drawSlingFlightFrame(ctx, 800, 600, flightTotalMs(false), { dir: 'NE', sections: 300, tree: false }), true);
-  drawSlingFlightFrame(ctx, 800, 600, 100, { reduce: true });
+test('the flight: a short pixel scene (the bough loosed from the canopy, then the sky beyond), deterministic, then white; reduced motion keeps the white fade', () => {
+  const seq = crownSlingSequence(), st = sequenceStats(seq);
+  assert.equal(crownSlingSequence(), seq, 'built once: one sequence object, so the engine caches hold one entry');
+  assert.equal(st.shots.length, 2); assert.equal(st.total, (SLING_SCENE.looseMs + SLING_SCENE.beyondMs) / 1000); assert.ok(st.total <= 4, 'a few seconds');
+  assert.deepEqual(Object.keys(seq.scenes), ['loose', 'beyond']); assert.equal(st.end, null, 'no dark end: main.ts cuts to white');
+  const loose = seq.scenes.loose.layers, actors = Object.fromEntries(loose.filter((L) => L.kind === 'actor').map((L) => [L.id, L]));
+  assert.ok(actors.bough && actors.wayfarer, 'the bough and the Wayfarer');
+  assert.equal(actors.bough.path.at(-1).pose, 'loosed', 'the bough snaps forward'); assert.equal(actors.wayfarer.path.at(-1).pose, 'fly'); assert.ok(actors.wayfarer.path.at(-1).y < actors.wayfarer.path[0].y, 'flung up');
+  assert.ok(seq.scenes.beyond.layers.some((L) => L.kind === 'clouds'), 'clouds in the beyond');
+  const frame = (t) => { const tg = { width: st.w, height: st.h, data: new Uint8ClampedArray(st.w * st.h * 4) }; renderSequence(seq, t, tg); return Buffer.from(tg.data).toString('base64'); };
+  for (const t of [.2, .6, 1.2, 1.8, 3.0]) assert.equal(frame(t), frame(t), `t ${t}: the same frame twice`);
+  assert.notEqual(frame(.2), frame(.6), 'the loose moves'); assert.notEqual(frame(1.2), frame(2.4), 'a cut to the sky');
+  assert.equal(crownSlingSceneMs(), SLING_SCENE.looseMs + SLING_SCENE.beyondMs + SLING_SCENE.whiteMs);
+  // reduced motion and safe mode: the 0.35 s white fade (crown-sling-render.ts), never the scene
+  assert.equal(flightTotalMs(true), CROWN_SLING.flight.fadeMs); assert.equal(CROWN_SLING.flight.fadeMs, 350);
+  const ctx = new Proxy({}, { get: (_t, k) => (k in { globalAlpha: 1, fillStyle: 1 } ? 1 : () => {}), set: () => true }); drawSlingFlightFrame(ctx, 800, 600, 100, { reduce: true });
+  const main = readFileSync('src/main.ts', 'utf8'), src = readFileSync('src/crown-sling-scene.ts', 'utf8');
+  assert.match(main, /if\(reduce\)playSlingFlight\(\{reduce:true,mid:work\}/, 'main.ts: reduced motion or safe mode play the white fade, the commit at its whitest');
+  assert.match(main, /playCrownSlingScene\(\{label,work\},\(\)=>resume\(\),failed\)/, 'main.ts: else the scene, the commit behind its first frame, then the game resumes');
+  assert.match(src, /requestAnimationFrame\(\(\) => requestAnimationFrame\(\(\) => \{ \/\/ the first frame is on screen/, 'the commit waits for the first painted frame'); assert.match(src, /player\.seek\(0\)/, 'and the clock restarts from it');
+  assert.match(src, /root\.onclick = \(\) => \{ if \(performance\.now\(\) - started > SLING_SCENE\.skipAfterMs\) toWhite\(\); \}/, 'a tap skips to the white');
+  assert.ok(!/Math\.random/.test(src), 'deterministic');
 });
 
 test('the plan costs a bounded amount of work', () => {
@@ -230,4 +251,15 @@ test('Close View: the sling stands as its own model on the crown, loosable or bo
   assert.deepEqual([...crownRelicModels(o, false, false)], ['crownSling']); assert.deepEqual([...crownRelicModels(o, false, true)], ['crownSlingBound']);
   for (const k of ['crownSling', 'crownSlingBound']) { assert.ok(CLOSE_VIEW_CROWN_RELIC_MODELS[k]); const n = crownRelicTriangles(k); assert.ok(n > 0 && n <= CROWN_RELICS.budget, `${k}: ${n} triangles`); assert.equal(crownRelicPose(k, o, 0, false, 1.25).yaw, 1.25, 'faces the crown'); }
   const before = JSON.stringify(o); crownRelicModels(o, false, true); assert.equal(JSON.stringify(o), before, 'presentation never writes the object');
+});
+
+test('the Nimbus rides through the hop; readiness is checked without building anything', async () => {
+  const { nimbusRiding, nimbusHeld } = await import('../src/nimbus.ts');
+  const g = crownGame({ setup: (s) => { s.nimbus = { ...(s.nimbus || {}), owned: true, worn: true }; } });
+  assert.equal(nimbusHeld(g.save), true); assert.equal(nimbusRiding(g), true, 'riding the cloud on the crown'); assert.equal(slingGuard(g), null, 'Tim: the Nimbus does not block the sling');
+  const req = { mode: 'dir', dir: 'N', steps: 100 };
+  assert.equal(crownSlingReady(g, req).ok, false, 'no read yet'); crownSlingPreview(g, req); const ready = crownSlingReady(g, req); assert.equal(ready.ok, true); assert.equal(ready.plan.cost, 1);
+  assert.deepEqual([g.rx, g.ry], [START.rx, START.ry]); assert.equal(g.save.skylands.viscera, 100, 'readiness spends and moves nothing');
+  const r = looseCrownSling(g, req); assert.equal(r.ok, true, r.message); assert.equal(nimbusHeld(g.save), true); assert.equal(nimbusRiding(g), true, 'still on the cloud after the hop');
+  const r2 = reload(g); assert.equal(nimbusHeld(r2.save), true);
 });

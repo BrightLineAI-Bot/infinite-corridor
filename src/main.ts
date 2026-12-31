@@ -378,7 +378,7 @@ import { bindMenuBossForge, openBossForge } from "./menu-boss-forge.ts"; import 
 import { bindMenuArcanum, el, openArcanum, openSkills, openPaths, openEchoes } from "./menu-arcanum.ts";
 import { bindMenuHunts, openHuntBoard } from "./menu-hunts.ts"; // the hunt board (hunts.ts), read at Viewport
 import { huntBoardOpen } from "./hunts.ts";
-import { CROWN_SLING, crownSlingPreview, looseCrownSling, seenRegionTypes, regionLabel, slingCost } from "./crown-sling.ts"; import { playSlingFlight } from "./crown-sling-render.ts"; // the Crown Sling (crown-sling.ts)
+import { CROWN_SLING, crownSlingPreview, crownSlingReady, looseCrownSling, seenRegionTypes, regionLabel, slingCost } from "./crown-sling.ts"; import { playSlingFlight } from "./crown-sling-render.ts"; import { playCrownSlingScene, warmCrownSlingScene } from "./crown-sling-scene.ts"; // the Crown Sling (crown-sling.ts)
 const $ = (s) => document.querySelector(s),
   canvas = $("#game"),
   ctx = canvas.getContext("2d", { alpha: false }), // release 159: opaque; render() paints every pixel
@@ -3286,8 +3286,14 @@ function openCrownSling(id,note=''){pauseForOverlay();if(pausePanel.open)pausePa
  body.append(cost);
  const key=JSON.stringify(req),readOk=slingUi.read&&slingUi.key===key&&slingUi.read.ok;
  if(slingUi.read&&slingUi.key===key){const p=document.createElement('p');p.className='crown-sling-read';p.textContent=slingUi.read.message;body.append(p)}
- body.append(ctl(uiButton('Read the wind',()=>{slingUi.read=crownSlingPreview(game,req);slingUi.key=key;openCrownSling(id)}),'go'));
- const go=ctl(uiButton('Loose the sling',()=>{const r=looseCrownSling(game,req);slingUi.read=null;if(!r.ok){openCrownSling(id,r.message);return}persist();const fl=game.slingFlight;game.slingFlight=null;if(panel.open)panel.close();playSlingFlight({dir:fl?.dir,sections:fl?.sections,tree:!!fl?.tree,label:fl?.region?`${regionLabel(fl.region)} · ${fl.dir} · ${fl.sections}`:null,reduce:!!(settings.reduceMotion||settings.safeMode)},()=>resume())}),'go');go.disabled=!readOk;body.append(go);
+ body.append(ctl(uiButton('Read the wind',()=>{slingUi.read=crownSlingPreview(game,req);slingUi.key=key;if(slingUi.read.ok&&!(settings.reduceMotion||settings.safeMode))try{warmCrownSlingScene()}catch{}/* the flight's first frame, ready */openCrownSling(id)}),'go'));
+ const go=ctl(uiButton('Loose the sling',()=>{const pre=crownSlingReady(game,req);if(!pre.ok){slingUi.read=null;openCrownSling(id,pre.message);return}
+  const P=pre.plan,label=P.region?`${regionLabel(P.region)} · ${P.dir} · ${P.sections}`:`${P.dir} · ${P.sections}`,reduce=!!(settings.reduceMotion||settings.safeMode);let r=null;
+  const work=()=>{r=looseCrownSling(game,req);slingUi.read=null;if(r.ok){game.slingFlight=null;persist()}return r.ok},failed=()=>openCrownSling(id,r?.message||'');
+  if(panel.open)panel.close();
+  if(reduce)playSlingFlight({reduce:true,mid:work},()=>r?.ok?resume():failed());/* reduced motion or safe mode: the white fade; the commit at its whitest */
+  else{try{playCrownSlingScene({label,work},()=>resume(),failed)}catch(error){console.warn('Crown Sling scene skipped',error);playSlingFlight({dir:P.dir,sections:P.sections,tree:!!P.tree,label,mid:work},()=>r?.ok?resume():failed())}}/* the flight: a pixel scene (crown-sling-scene.ts); the commit behind its first frame */
+ }),'go');go.disabled=!readOk;body.append(go);
  body.append(uiButton('Back',resume));if(!panel.open)panel.showModal()}
 function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirmation any more
   const o = game.map.objects.find((q) => q.id === id);

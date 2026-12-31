@@ -3,7 +3,8 @@
 // the bough pulled right down, the tether doubled and knotted, the leaf folded shut, the whole dimmed. The renderer lifts it to the
 // crown's height in its object draw, as the Crown Rest; this only paints round the tile's bottom middle. `still` (reduced motion or
 // safe mode): no sway, no glint.
-// The flight: a full-screen overlay played after the commit with the game paused (main.ts), in three beats: up through the canopy
+// The flight (2026-12-30) is a pixel scene now (crown-sling-scene.ts). This overlay is its reduced-motion and safe-mode white fade
+// (`reduce`), and the fallback should the scene fail to start: a full-screen canvas over the paused game, in three beats: up through the canopy
 // into cloud, a band of cloud scrolling past with the heading ("NE · 300"), down through leaves onto the crown (or the ground). Reduced
 // motion or safe mode: a white fade of `fadeMs`. Particles are placed from their index each frame: nothing is allocated per frame.
 // Presentation only: nothing here reads or writes the game.
@@ -58,7 +59,7 @@ export function drawCrownSling(ctx, o, s, now, locked = false, still = false) {
 }
 
 // ------------------------------------------------------------------------------------------------ the flight
-// Plays over the page; calls done() once it has gone. opts: { dir, sections, tree, reduce, label? }.
+// Plays over the page; calls done() once it has gone. opts: { dir, sections, tree, reduce, label?, mid? (run once at the middle) }.
 const hash = (k, n) => { let h = (k * 2654435761 + n * 40503) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h = (h ^ (h >>> 13)) >>> 0; return (h % 10000) / 10000; };
 export function flightTotalMs(reduce) { const F = CROWN_SLING.flight; return reduce ? F.fadeMs : F.riseMs + F.cloudMs + F.fallMs; }
 export function drawSlingFlightFrame(ctx, w, h, t, opts) { // t: ms since the start
@@ -99,8 +100,10 @@ export function playSlingFlight(opts, done) {
   c.id = "crownSlingFlight"; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); Object.assign(c.style, { position: "fixed", inset: "0", width: `${w}px`, height: `${h}px`, zIndex: "9999", pointerEvents: "auto" });
   document.body.append(c); const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   { const gr = ctx.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, CROWN_SLING_DRAW.sky.top); gr.addColorStop(1, CROWN_SLING_DRAW.sky.low); opts = { ...opts, skyFill: gr }; }
-  const t0 = performance.now(), total = flightTotalMs(!!opts.reduce); let raf = 0, over = false;
+  let t0 = performance.now(), mid = typeof opts.mid === "function" ? opts.mid : null; const total = flightTotalMs(!!opts.reduce); let raf = 0, over = false;
   const stop = () => { if (over) return; over = true; cancelAnimationFrame(raf); c.remove(); done?.(); };
-  const frame = (now) => { const t = Math.max(0, Math.min(total, now - t0)); drawSlingFlightFrame(ctx, w, h, t, opts); if (t >= total) stop(); else raf = requestAnimationFrame(frame); };
+  const frame = (now) => { const t = Math.max(0, Math.min(total, now - t0)); drawSlingFlightFrame(ctx, w, h, t, opts);
+    if (mid && t >= total / 2) { const b = performance.now(), m = mid; mid = null; m(); t0 += performance.now() - b; } // `mid` (the commit) runs at the fade's whitest frame; its time is not counted
+    if (now - t0 >= total) stop(); else raf = requestAnimationFrame(frame); };
   raf = requestAnimationFrame(frame); return stop;
 }
