@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Release 1551, sea bosses: the Tyrant Mosasaur, Undertow Leviathan, Reef, Abyssal and Storm Krakens and the Elder Wyrm are now tuned to you.
+  - **Health:** about twice a Margin Warden's.
+  - **Blows:** about a warden's; each boss has its own share.
+  - **Tentacles and grips:** tentacles and summons are tuned with them, and breaking a grip takes a share of the boss's health.
+  - **Ordinary sea creatures:** they strike with their own tuned damage.
+
 - Release 1550: Imbue Weapon now works on every melee weapon's own attacks: arts, charge releases, awakened moves and the shots they make (the Moon Phase's thrusts and moonbeams, the Trephining crescents, the Compass, the Quandrix Staff, the whip's crack, the Sky Hammer's spears). A full hit carries one whole Imbue, and a lesser hit or an Echo carries its share. The Greatbow, spells, Pact strikes and tool shots are still left out.
 - Release 1549, the Crown Sling: a living bough on every great tree's crown, bound until you have faced the Watcher.
   - **Where it throws you:** 100–500 sections to another crown, toward your compass, or to a region type you have walked (twice the Divine Viscera, on the real distance).

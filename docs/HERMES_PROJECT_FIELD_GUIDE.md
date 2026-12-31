@@ -8,6 +8,31 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1551 — Sea bosses tuned to the Wayfarer
+
+**CODE:**
+- **`SEA_BOSS_POWER`:** `seaRef {hpShare 1, blowShare .5}` of the tuned Gate Revenant (`tuneGatePredator`), so health is about twice a Margin Warden's and blows about a warden's.
+- **Per-kind hp/blow shares:**
+
+  | Boss | hp | blow |
+  |---|---|---|
+  | tyrantMosasaur | .8 | 1.15 |
+  | undertowLeviathan | .7 | 1.05 |
+  | reefKraken | 1 | .8 |
+  | abyssalKraken | 1 | .9 |
+  | stormkraken | 1 | .8 |
+  | elderWyrm | 1.2 | 1 |
+
+- **Tuning functions:** `tuneSeaBoss` and `tuneSeaSummon`. Tentacles get 1.5 strikes of health, and `gripBreak` is a share of HP. The risen Tyrant is tuned too.
+- **Blows:** blows read `seaBlow` (= `e.damage`), and ordinary sea creatures' blows use `e.damage`.
+- **Tests:** tests/sea-bosses.test.ts.
+
+**BOUNDARY:**
+- Runtime vitals only. Spawns, generation and moves are unchanged.
+- No extra ×1.3 on sea creatures.
+- Weaker player damage at sea stays a rule: no Strider Rig aboard.
+- Mages not appearing in water is unchanged.
+
 ## Release 1550 — Imbue Weapon on every melee weapon
 
 Tim (2026-12-30): "Imbue weapons should work on all of the weapons... all melee weapons"; not the Greatbow ("I don't think you can imbue your arrows"); Focus-scaled, so it needs Focus investment.
