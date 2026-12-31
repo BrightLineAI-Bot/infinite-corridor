@@ -17,6 +17,7 @@
 // e.swSpin (the ring's turn), e.swHailA (the hailstones' orbit angle), e.swBroken (a bit a broken hailstone), e.swOut (a bit a hailstone
 // thrown), e.swClose (0..1 The Eye Closes), e.swShearA with e.swShearK (0..1 the lurch's wind-up and drive), e.swStun (s the heart
 // reels), e.swSoak (s her Soak lasts), e.swStorm (she stands in the storm), e.swPX / e.swPY (her place, so the art thins the cloud over her), e.swMove.
+import { ensureTells, layTell, tickTells, beastWindup } from "./beast-tells.ts";
 import { hashSeed } from "./random.ts";
 import { STORMWHEEL, STORMWHEEL_ATTACKS, STORMWHEEL_CAPS, STORMWHEEL_WEIGHTS, STORMWHEEL_CHOSEN, isStormwheel } from "./stormwheel.ts";
 
@@ -31,7 +32,6 @@ export function installStormwheelKit(kit) { K = kit; }
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
 export const SW_FX_VERSION = 2; // 2: the rework's clouds, fires, debris and whirls
 function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
-const freshMark = () => ({ on: false, kind: "", x: 0, y: 0, a: 0, r: 0, warn: 0, total: 0, t: 0, n: 0 });
 const freshStrike = () => ({ on: false, kind: 0, x: 0, y: 0, t: 0, total: 0, mark: -1 }); // kind 0 a bolt, 1 a paired funnel
 const freshHail = () => ({ on: false, i: 0, x0: 0, y0: 0, z0: 0, x: 0, y: 0, z: 0, tx: 0, ty: 0, t: 0, total: 0, mark: -1 });
 const freshBurst = () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, a: 0, t: 0, total: 0 }); // kind 0 a bolt, 1 a funnel, 2 the eye closing, 3 a stone breaking, 4 a hail strike, 5 a thunderhead's bolt (a: its cloud's height), 6 the cage's column, 7 debris shattering, 8 a fire flaring
@@ -41,8 +41,8 @@ const freshFire = () => ({ on: false, x: 0, y: 0, r: 0, t: 0, life: 0, trail: fa
 const freshDebris = () => ({ on: false, kind: 0, x: 0, y: 0, x0: 0, y0: 0, lx: 0, ly: 0, len: 0, t: 0, delay: 0, spin: 0, hit: false, mark: -1 });
 const freshWhirl = () => ({ on: false, x: 0, y: 0, r: 0, t: 0, life: 0, trail: 0, rehit: 0, fed: 0 });
 export function stormwheelPools(e) {
-  if (e.swFx && e.swFx.v === SW_FX_VERSION && Array.isArray(e.swFx.whirls)) return e.swFx;
-  const C = STORMWHEEL_CAPS; e.swFx = { v: SW_FX_VERSION, clock: 0, marks: poolOf(C.marks, freshMark), strikes: poolOf(C.strikes, freshStrike), hail: poolOf(C.hail, freshHail), bursts: poolOf(C.bursts, freshBurst),
+  if (e.swFx && e.swFx.v === SW_FX_VERSION && Array.isArray(e.swFx.whirls)) { ensureTells(e.swFx, "stormwheel"); return e.swFx; } // a saved pool of older marks is made again (beast-tells.ts)
+  const C = STORMWHEEL_CAPS; e.swFx = { v: SW_FX_VERSION, clock: 0, marks: ensureTells({ marks: null }, "stormwheel"), strikes: poolOf(C.strikes, freshStrike), hail: poolOf(C.hail, freshHail), bursts: poolOf(C.bursts, freshBurst),
     clouds: poolOf(C.clouds, freshCloud), fires: poolOf(C.fires, freshFire), debris: poolOf(C.debris, freshDebris), whirls: poolOf(C.whirls, freshWhirl) };
   return e.swFx;
 }
@@ -50,7 +50,8 @@ const POOLS = Object.freeze(["marks", "strikes", "hail", "bursts", "clouds", "fi
 const takeIndex = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return i; return -1; };
 export function stormwheelLive(e, kind) { const L = e?.swFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on) n++; return n; }
 function burst(Fx, kind, x, y, r, total, a = 0) { const i = takeIndex(Fx.bursts); if (i < 0) return; const q = Fx.bursts[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.r = r; q.a = a; q.t = 0; q.total = total; }
-function mark(Fx, kind, x, y, o) { const i = takeIndex(Fx.marks); if (i < 0) return -1; const q = Fx.marks[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.a = o.a ?? 0; q.r = o.r ?? 0; q.warn = o.warn ?? 0; q.total = o.total ?? q.warn; q.t = 0; q.n = o.n ?? 0; return i; }
+// Its warnings are beast tells (beast-tells.ts: BEAST_TELL_KINDS.stormwheel gives each kind's shape and severity; the geometry is the hit's).
+const mark = (Fx, kind, x, y, o) => layTell(Fx.marks, "stormwheel", kind, x, y, o);
 function unmark(Fx, i) { if (i >= 0 && Fx.marks[i]) Fx.marks[i].on = false; }
 export function clearStormwheelPools(e) { const Fx = e.swFx; if (!Fx) return; for (const k of POOLS) if (Array.isArray(Fx[k])) for (const q of Fx[k]) q.on = false; }
 // a move's own marks go when it ends (the storm's strikes, a paired funnel, a bolt or a piece of debris already marked carry on)
@@ -73,7 +74,7 @@ export function resetStormwheelRuntime(e) {
 // ---------------------------------------------------------------- damage and pacing
 export function stormwheelDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
 const pace = (e, s) => Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
-const windup = (e, s, id) => A_(id).windup * pace(e, s);
+const windup = (e, s, id) => beastWindup(A_(id).windup * pace(e, s)); // never under the world-beast floor (beast-tells.ts)
 function hurt(e, w, id, share = 1, opts = null) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, stormwheelDmg(e, id, share), opts || { source: id }); }
 
 // ---------------------------------------------------------------- the geometry: the eye, the hailstones
@@ -188,7 +189,7 @@ const START = {
   swShear(e, r, w, T, d) { // the lurch: one of eight headings (hashed), the first whose end stays inside the section
     const base = hashSeed(`${e.id}:sw:shear:${r.seq}`) % 8, L = U.shear.lurch; d.a = base * TAU / 8;
     for (let k = 0; k < 8; k++) { const a = ((base + k * 3) % 8) * TAU / 8, x = e.x + Math.cos(a) * L, y = e.y + Math.sin(a) * L; if (x >= lo() && y >= lo() && x <= hi(w) && y <= hi(w)) { d.a = a; break; } }
-    d.lx = Math.cos(d.a); d.ly = Math.sin(d.a); e.swShearA = d.a; d.ring = mark(stormwheelPools(e), "arrow", e.x, e.y, { a: d.a, r: L, warn: r.total }); w.say?.(U.text.shear); },
+    d.lx = Math.cos(d.a); d.ly = Math.sin(d.a); e.swShearA = d.a; d.ring = mark(stormwheelPools(e), "arrow", e.x, e.y, { a: d.a, len: L, half: U.shear.wide, warn: r.total }); w.say?.(U.text.shear); }, // the lurch: a pull, no blow
   swFunnel(e, r, w, T, d) { const Fx = stormwheelPools(e); d.ring = mark(Fx, "funnel", T.x, T.y, { r: U.funnel.radius, warn: r.total });
     if (r.closed) { const a = frac(`${e.id}:sw:funnel2:${r.seq}`) * TAU, m = U.funnel.radius * 1.4; d.x2 = clamp(T.x + Math.cos(a) * m, lo(), hi(w)); d.y2 = clamp(T.y + Math.sin(a) * m, lo(), hi(w));
       d.ring2 = mark(Fx, "funnel", d.x2, d.y2, { r: U.funnel.radius, warn: r.total + U.funnel.pairDelay, n: 1 }); }
@@ -216,7 +217,7 @@ function layKindle(e, r, w, d, T, first) {
 function layLanes(e, r, w, d, T) {
   const Fx = stormwheelPools(e), D = U.debris, n = Math.min(r.closed ? D.closed : D.lanes, U.stones.count, STORMWHEEL_CAPS.debris), a = frac(`${e.id}:sw:debris:${r.seq}`) * TAU, own = hashSeed(`${e.id}:sw:lane:${r.seq}`) % n;
   d.a = a; d.lx = Math.cos(a); d.ly = Math.sin(a); d.n = n; d.tx = T.x; d.ty = T.y;
-  for (let i = 0; i < n; i++) { const o = (i - own) * D.gap, x = T.x - d.ly * o, y = T.y + d.lx * o; d.list[i] = mark(Fx, "lane", x, y, { a, r: D.length / 2, warn: r.total + D.stagger * i, n: i }); }
+  for (let i = 0; i < n; i++) { const o = (i - own) * D.gap, x = T.x - d.ly * o, y = T.y + d.lx * o; d.list[i] = mark(Fx, "lane", x, y, { a, from: -D.length / 2, len: D.length / 2, half: D.width, warn: r.total + D.stagger * i, n: i }); } // its piece's path, its reach either side
 }
 const RUN = {
   swHail(e, r, s, w, T, d, dt) { const a = A_("swHail"), Fx = stormwheelPools(e);
@@ -230,7 +231,7 @@ const RUN = {
     if (r.phase === "windup") { e.swShearK = clamp(1 - r.mt / (r.total || 1), 0, 1) * .6; if (r.mt <= 0) toPhase(r, "active", a.active); return; }
     if (r.phase === "active") { e.swShearK = 1; const step = Sh.lurch / a.active * dt; e.x = clamp(e.x + d.lx * step, lo(), hi(w)); e.y = clamp(e.y + d.ly * step, lo(), hi(w));
       const p = w.player; if (p.hp > 0 && hyp(p.x - e.x, p.y - e.y) <= U.ring + 1) { DIR.x = d.lx; DIR.y = d.ly; w.throwPlayer?.(e, DIR, Sh.pull * dt); }
-      const q = d.ring >= 0 ? stormwheelPools(e).marks[d.ring] : null; if (q) { q.x = e.x; q.y = e.y; q.r = Math.max(0, q.r - step); }
+      const q = d.ring >= 0 ? stormwheelPools(e).marks[d.ring] : null; if (q) { q.x = e.x; q.y = e.y; q.len = Math.max(0, q.len - step); }
       if (r.mt <= 0) { unmark(stormwheelPools(e), d.ring); d.ring = -1; toPhase(r, "recover", a.recover); } return; }
     e.swShearK = ease(e.swShearK, 0, dt * 3);
   },
@@ -285,7 +286,7 @@ function funnelStrike(e, w, Fx, x, y) {
 function tickPools(e, Fx, w, dt) {
   const p = w.player, alive = !e.dead && !!p;
   for (const q of Fx.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
-  for (const q of Fx.marks) { if (!q.on) continue; q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t > 12) q.on = false; } // a stray mark never lingers
+  tickTells(Fx.marks, "stormwheel", dt); // a stray tell never lingers
   for (const S of Fx.strikes) { if (!S.on) continue; S.t -= dt; if (S.t > 0) continue; S.on = false; unmark(Fx, S.mark); S.mark = -1; if (!alive) continue;
     if (S.kind === 1) { funnelStrike(e, w, Fx, S.x, S.y); continue; }
     if (S.kind === 2) { burst(Fx, 5, S.x, S.y, U.cloud.radius * 1.4, .4, U.cloud.z); if (p.hp > 0 && hyp(p.x - S.x, p.y - S.y) <= U.cloud.radius + .15) hurt(e, w, "swCloud"); continue; } // a thunderhead's bolt

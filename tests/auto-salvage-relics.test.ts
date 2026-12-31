@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshSave } from '../src/types.ts';
-import { Game, storeInventoryItem, autoSalvageWhy, autoSalvageUpgrade, autoRelicNotice, autoRelicTail, noteDropRank, refinedAtDrop, isRelicPiece } from '../src/game.ts';
+import { Game, storeInventoryItem, autoSalvageWhy, autoSalvageUpgrade, autoRelicNotice, autoRelicTail, autoRelicQuiet, noteDropRank, refinedAtDrop, isRelicPiece } from '../src/game.ts';
 import { AUTO_SALVAGE, setAutoSalvage } from '../src/smithy.ts';
 import { RELIC_TRADE } from '../src/relic-trade.ts';
 import { RELIC_ARMOR_IDS } from '../src/relic-armor.ts';
@@ -83,29 +83,30 @@ test('the relic banner: says it was salvaged and whether its forge recipe is ope
   assert.equal(relicDropDetail(bow, false), 'Greatbow +12 · relic · a spare: salvaged', 'the spare wording is unchanged');
 });
 
-test('a relic drop from a kill: kept says "in your Pack"; auto-salvaged says so, under its own title', () => {
+test('a relic drop from a kill: kept says "in your Pack"; auto-salvaged says so on the quiet line, with no banner (RELIC_NOTICE)', () => {
   const run = (relics) => {
     const s: any = bare(); s.level = 30; for (const f of RELIC_DROP_FIELDS) (s[f] ||= {}).unlocked = true;
     setAutoSalvage(s, 'on', true); setAutoSalvage(s, 'relics', relics); setAutoSalvage(s, 'upgrades', false);
-    const g: any = new Game(s, 0); g.questNotices = []; let hit = null;
+    const g: any = new Game(s, 0); g.questNotices = []; g.glyphNotice = null; let hit = null; // the journey's own first lines cleared
     for (let i = 0; i < 600 && !hit; i++) { const e: any = { id: `auto-relic-boss-${i}`, kind: 'rootBrute', boss: true, threatRing: 150, hp: 0, maxHp: 1, dead: true, x: 1, y: 1 };
-      hit = relicDropOnKill(g, e, (item) => storeInventoryItem(s, noteDropRank(item), false)); s.dropCounter++; }
+      hit = relicDropOnKill(g, e, (item) => { const r = storeInventoryItem(s, noteDropRank(item), false); if (r?.auto?.length) g.noteAuto(r.auto); return r; }); s.dropCounter++; } // as defeatEnemy's store
     assert.ok(hit, 'a boss drops within a few hundred kills'); return { s, g, hit };
   };
   const kept = run(true); assert.equal(kept.hit.stored, true); assert.equal(kept.g.questNotices.at(-1).title, RELIC_DROPS.banner); assert.match(kept.g.questNotices.at(-1).detail, /in your Pack/);
-  const gone = run(false); const n = gone.g.questNotices.at(-1);
-  assert.equal(gone.hit.stored, false); assert.equal(n.title, AUTO_SALVAGE.relicNotice.title); assert.equal(n.kind, 'discovery relic');
-  assert.match(n.detail, / auto-salvaged · /); assert.ok(n.detail.includes(autoRelicTail(gone.s, gone.hit.item)));
-  assert.equal(gone.g.questNotices.length, 1, 'one banner for the drop, never two');
+  // 2026-12-31 (RELIC_NOTICE): a drop auto-salvage takes never raises a banner; noteAuto's quiet line names it and its forge recipe
+  const gone = run(false), line = gone.g.glyphNotice || gone.g.message;
+  assert.equal(gone.hit.stored, false); assert.equal(gone.g.questNotices.length, 0, 'no banner for a salvaged drop');
+  assert.match(line, new RegExp(`^Auto-salvaged ${gone.hit.item.name} \\+\\d+: `)); assert.ok(line.endsWith(autoRelicQuiet(gone.s, gone.hit.item)));
 });
 
-test('a found relic from an ordinary drop (FOUND_LOOT), auto-salvaged, gets the banner; a plain drop does not', () => {
+test('a found relic from an ordinary drop (FOUND_LOOT), auto-salvaged, is named on the quiet line; nothing raises a banner (RELIC_NOTICE)', () => {
   const s: any = bare(); s.level = 30; s.equipment = freshSave().equipment; s.skyHammer = { ...(s.skyHammer || {}), unlocked: true };
   setAutoSalvage(s, 'on', true); setAutoSalvage(s, 'relics', false); setAutoSalvage(s, 'upgrades', false);
   const g: any = new Game(s, 0); g.questNotices = []; let found = 0, plain = 0;
-  for (let i = 0; i < 1500 && !found; i++) { const before = g.questNotices.length; const inv = s.inventory.length; g.obtainDrop(`found-relic:${i}`);
-    const added = g.questNotices.length - before; if (added) { found++; const n = g.questNotices.at(-1); assert.equal(n.title, 'RELIC SALVAGED'); assert.match(n.detail, new RegExp(`^${FOUND_LOOT['sky-hammer'].name} \\+\\d+ · \\w+ · auto-salvaged · `)); assert.equal(s.inventory.length, inv, 'it was salvaged'); }
+  for (let i = 0; i < 1500 && !found; i++) { const inv = s.inventory.length; g.glyphNotice = null; g.autoTally = null; g.obtainDrop(`found-relic:${i}`);
+    const line = g.glyphNotice || ''; if (line.startsWith(`Auto-salvaged ${FOUND_LOOT['sky-hammer'].name} +`)) { found++; assert.ok(line.endsWith(AUTO_SALVAGE.relicNotice.quiet.none), 'its forge words'); assert.equal(s.inventory.length, inv, 'it was salvaged'); }
     else plain++; }
+  assert.equal(g.questNotices.length, 0, 'no banner, relic or plain');
   assert.ok(found >= 1, 'a found Sky Crash drops as ordinary loot within the run'); assert.ok(plain > 0, 'and ordinary pieces were salvaged without a banner');
 });
 

@@ -82,7 +82,7 @@ test('Strip Sweep: a six-face clock hand swept through the marked arc; only its 
   let placed = false; const far = fire('unfStrip', { player: { x: 16, y: 16 }, each: (w, e) => { const R = e.unfRun; if (R.move === 'unfStrip' && R.phase === 'windup' && !placed) { placed = true; const d = Math.hypot(w.player.x - e.x, w.player.y - e.y) || 1, k = (UNFOLDER.strip.tipFrom * F + 1) / d; w.player.x = e.x + (w.player.x - e.x) * k; w.player.y = e.y + (w.player.y - e.y) * k; } } }); // at the tip, along the bearing it swings toward
   const f2 = by(far.w, 'unfStrip'); assert.ok(f2.length >= 1 && f2[0].jumpable, 'at the tip it is jumpable');
   const arc = []; const one = fire('unfStrip', { player: { x: 16, y: 16 }, seconds: 2, each: (w, e) => { const q = e.unfFx.marks.find((m) => m.on && m.kind === 'arc'); if (q) arc.push(q); } });
-  assert.ok(arc.length && Math.abs(Math.abs(arc[0].a2 - arc[0].a) - UNFOLDER.strip.sweep) < 1e-9 && arc[0].r === UNFOLDER.strip.faces * F, 'its arc and length are marked'); void one;
+  assert.ok(arc.length && Math.abs(arc[0].span * 2 - UNFOLDER.strip.sweep) < 1e-9 && arc[0].r === UNFOLDER.strip.faces * F, 'its arc and length are marked'); // a beast tell's sector: half-angle `span` (beast-tells.ts, 2026-12-31) void one;
 });
 test('Edge Roll: shut tight (sealed, untargetable), it tumbles four times down a marked lane, each landing 0.8 where it lands', () => {
   let open = 0, during = 0, squares = 0; const r = fire('unfRoll', { player: { x: 16, y: 13 + F * 2 }, each: (w, e) => { if (e.unfRun.move === 'unfRoll' && e.unfRun.phase === 'active') { during++; if (!e.untargetable) open++; } squares = Math.max(squares, e.unfFx.marks.filter((q) => q.on && q.kind === 'square').length); } });

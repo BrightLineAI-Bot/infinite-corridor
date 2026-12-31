@@ -392,11 +392,15 @@ const PREP = {
   glow(L, S) {
     const T = luts(S, L), nl = T.length, only = onlyMask(S, L.only), sq = L.squash ?? 1, r = L.r, ring = L.ring || 0, fl = L.flicker || 0, ks = L.flickerK || [7, 13], seed = S.seed + 313;
     const ry = (r + ring) / sq, follow = L.follow || null;
+    // `level: [[t, v], ...]` (2026-12-31, the torches that gutter out): the light's strength on the story clock, linear
+    // between points and held past the ends, so a light can follow its own flame down to dark.
+    const lvl = L.level ? Float64Array.from(L.level.flat()) : null, lvAt = (tau) => { const n = lvl.length; if (tau <= lvl[0]) return lvl[1]; if (tau >= lvl[n - 2]) return lvl[n - 1];
+      let i = 0; while (lvl[i + 2] <= tau) i += 2; return lvl[i + 1] + (lvl[i + 3] - lvl[i + 1]) * (tau - lvl[i]) / (lvl[i + 2] - lvl[i]); };
     // A followed light sits at the actor's held point (offset, the sprite's lantern hold, or above the feet); with
     // `feet` it is a pool on the ground under the held point instead (feet: true, or a number of pixels below the feet).
     const where = (C, clk) => { if (!follow) return [L.x, L.y]; const st = C.actor.state(clk); if (!st) return null; const o = L.offset || st.hold || [0, -8];
       return L.feet ? [st.x + st.face * Math.round(o[0] * .7), st.y + (L.feet === true ? 0 : L.feet)] : [st.x + st.face * o[0], st.y + o[1]]; };
-    return { anim: fl > 0 || !!L.pulse || !!follow || !!(L.rise || L.fall), dyn: !!follow, filter: true, follow, radius: r + ring + 1,
+    return { anim: fl > 0 || !!L.pulse || !!follow || !!lvl || !!(L.rise || L.fall), dyn: !!follow, filter: true, follow, radius: r + ring + 1,
       bounds: follow ? [0, 0, S.w, S.h] : [L.x - r - ring - 1, L.y - ry - 1, L.x + r + ring + 2, L.y + ry + 2],
       box(S, C, clk) { const c = where(C, clk); return c ? [c[0] - r - ring - 1, c[1] - ry - 1, c[0] + r + ring + 2, c[1] + ry + 2] : null; },
       draw(S, C, buf, anim, u, ta, clk) {
@@ -404,7 +408,7 @@ const PREP = {
         const [cx, cy] = c, { w, h } = S, dep = S.depth, own = S.own, li = C.li;
         const [x0, y0, x1, y1] = follow ? clipBox([cx - r - ring - 1, cy - ry - 1, cx + r + ring + 2, cy + ry + 2], w, h) : C.bounds;
         const flick = 1 - fl * (.5 + .3 * Math.sin(TAU * u * ks[0]) + .2 * Math.sin(TAU * (u * ks[1] + .3)) + .3 * (vnoise(u * 40, 0, seed, 40, 0) - .5)) + (L.pulse ? L.pulse * Math.sin(TAU * u * (L.pulseK || 1)) : 0);
-        const str = (L.strength ?? 1) * flick * envelope(L, clk.tau), fall = L.falloff ?? 1.6, rim = L.rim || 0, edgeOnly = !!L.edgeOnly, dth = L.dither ?? .9;
+        const str = (L.strength ?? 1) * flick * envelope(L, clk.tau) * (lvl ? lvAt(clk.tau) : 1), fall = L.falloff ?? 1.6, rim = L.rim || 0, edgeOnly = !!L.edgeOnly, dth = L.dither ?? .9;
         if (str <= 0) return;
         for (let y = y0; y < y1; y++) {
           const dy = (y - cy) * sq;

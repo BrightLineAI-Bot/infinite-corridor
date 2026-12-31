@@ -3,6 +3,20 @@
 ## Unreleased
 
 - Unreleased: Atlas layers. Pages are now 51 × 51 sections with the Ember Refuge at the exact centre, and long journeys get two larger layers that the overview picks so the map always reads on a phone. Layer 1 (51) is the tattoo (Ink shows the colour mosaic) and the only layer with landmarks, Wayglasses and travel; layer 2 (153) is a star mural, every page a star tinted by its region and faint constellation lines running home to the Refuge, the brightest star; layer 3 (459) is a Wolfram pattern, cellular automata growing outward from the Refuge whose rule changes with distance (Sierpinski near home, then chaos, then Rule 110's structures and beyond). Tap a larger page to zoom in a layer; − and + step between layers.
+- **Release 1563: the Corridor hunters get scenes.**
+  - **New scenes.** Each plays on the 5th felling:
+    - **The Gate Revenant:** the torches gutter out, and it drifts through the gate you came in by. Its cape flings into wings and its chest splits into the lava maw.
+    - **The Hollow Marshal:** under the moon, it swings its halberd down.
+    - **The Rift Colossus:** a stone giant against a cold window.
+    - **The Fracture Warden:** steps through a torn rift.
+    - **The Mire Heart:** tears itself into a brood of slit-eyed young.
+    - **The Gloomvast:** the lamp dies and it fills the room.
+  - **Pacing.** Scenes now come at most once per dungeon, and at most once every eight sections in the open world. A scene that has to wait plays at the next calm moment (no foe within 8 tiles) after a white "MEMORY RECALLED" banner. One-time foes and rare catches are never held back.
+  - **After a felling scene,** the view reopens into the game.
+  - **Every scene builds within the wait before it,** with no stutter.
+
+- Release 1562: Quieter relic notices. The RELIC DROP and RELIC-TIER GEAR banners appear only for a kept drop with more power than what you wear in its slot (an empty slot counts). Other drops and auto-salvaged relics go to the small HUD message line, merged ("Relic drops ×3 · latest …", "Auto-salvaged 3 items, 2 relics: +9 cinder iron"); RELIC SALVAGED no longer pops.
+- Release 1561: World-beast warnings are one shared system. The Unfolder, Wandering Belfry, Gnomon, Lodestar Keel, Errata, Stormwheel, Sidelong and Joka draw every warning in the same danger pink, covering exactly where the blow lands (several Joka, Belfry and Errata warnings were narrower than their hits), and no world-beast attack winds up in under 0.62 s.
 - Release 1560: The Flesh Giant. The Charnel Censer's Requiem Slam on three or more corpse heaps raises a four-armed butcher-brute stitched from the dead, which follows you, punches, grooms itself, spits bile and, in Wraith form, fights with an axe and a cleaver (about 15% of your damage, about 25% in Wraith form). Top-heavy in both views, with a hump over a sunk head, a butcher's apron, patchwork hide with stitched seams and bindings, a breathing idle, a heavy walk, blows that wind up and follow through, a splashing bile spray, flesh flying in as he forms and a slump into the floor when he falls.
 - Release 1559, the Watcher reworked.
   - **The Throne:** when its last floor gives way, a painted scene plays every fight. You fall, rise and find it seated on a rough stone throne under its orb, its silver sword held down. It stands and steps forward. Tap to skip.

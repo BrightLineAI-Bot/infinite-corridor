@@ -31,6 +31,7 @@
 // after). The runtime is sidelong-moves.ts, the game hooks sidelong-hooks.ts, the shared pose sidelong-rig.ts, the Standard View art
 // sidelong-render.ts and the Close View body close-view-beast-sidelong.ts (the roster's beast slot); its screen-edge arrows, its Lights
 // Out and Corner of the Eye's markers are drawn over the view in both (sidelong-render.ts drawSidelongView).
+import { BEAST_TELL_KINDS } from "./beast-tells.ts";
 
 export const SIDELONG_KIND = "sidelong";
 export const SIDELONG_ID = "sidelong"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id
@@ -151,7 +152,7 @@ export const SIDELONG_CHOSEN = Object.freeze(SIDELONG_MOVES.filter((id) => !SIDE
 export const SIDELONG_WEIGHTS = Object.freeze({ sdlReach: 5, sdlGrasp: 3, sdlFlank: 3, sdlStoop: 2, sdlDark: 2 });
 // Bounded pools on it (made once, e.sdlFx): ground marks (lanes, the grasp's band, the stoop's circle), bursts (the shriek, the false
 // image, the stoop's splash), footfalls; six arms (a fixed list, e.sdlArms: three pairs); at most two images; one actor.
-export const SIDELONG_CAPS = Object.freeze({ marks: 6, bursts: 8, steps: 4, arms: 6, images: 2, actors: 1 });
+export const SIDELONG_CAPS = Object.freeze({ marks: BEAST_TELL_KINDS.sidelong.cap /* its tells (beast-tells.ts; 6) */, bursts: 8, steps: 4, arms: 6, images: 2, actors: 1 });
 // Which arm each move takes (indices into e.sdlArms): the Grasp the front pair, Long Reach the middle right (and the false image's the
 // middle left), Flanking Hands the rear pair and the middle left.
 export const SIDELONG_ARM = Object.freeze({ grasp: Object.freeze([0, 1]), reach: 2, fake: 3, flank: Object.freeze([4, 5, 3]) });

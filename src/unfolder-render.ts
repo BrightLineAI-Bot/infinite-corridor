@@ -3,11 +3,13 @@
 // every edge that blaze while it is shut and dim as it opens; its core a glowing octahedron (only once it has opened); the Hypercube's
 // inner cube counter-rotating inside it. Shut, its faces stand a little apart and the core's light leaks through the seams (drawn
 // between its back and front faces); each face's lit edges catch a bright bevel, its shadowed ones a dark one. On the ground
-// (drawUnfolderGround): its shadow, and every mark before a blow: the Net Stamp's net (exactly the cells that land: UNFOLDER_NETS,
-// its hinges drawn between them; the pair's second turned 45 degrees), the Strip's swept arc, the Edge Roll's footprints, the Crown's cage, the Theorem's grid
-// and its lines arming one at a time, and the bursts where faces land. Fold's faces (its Echo) too (drawFoldFaces).
+// (drawUnfolderGround): its shadow, and every warning before a blow, as beast tells (beast-tells.ts drawBeastTells, the one drawing
+// path for world-beast warnings): the Net Stamp's net (exactly the cells that land: UNFOLDER_NETS; the pair's second turned 45
+// degrees), the Strip's swept arc and its hand where it starts and stops, the Edge Roll's footprints, the Crown's cage, the Theorem's
+// grid and each of its lines until it fires; then the lines firing and the bursts where faces land. Fold's faces (its Echo) too (drawFoldFaces).
 // Drawing only; nothing here feeds back into the game. Scratch records only: no allocation per frame (colour strings precomputed).
 import { UNFOLDER, UNFOLDER_NETS, isUnfolder } from "./unfolder.ts";
+import { drawBeastTells } from "./beast-tells.ts";
 import { createUnfolderPose, unfolderPose, faceCorner } from "./unfolder-rig.ts";
 
 const TAU = Math.PI * 2, F = UNFOLDER.face, H = F / 2;
@@ -17,9 +19,9 @@ export const UNFOLDER_ART = Object.freeze({
   core: "#fff6d6", coreHalo: "rgba(255,226,140,.38)", outline: "rgba(28,22,14,.55)", vein: "rgba(255,214,120,.55)", carve: "rgba(70,60,46,.35)",
   shadow: "rgba(14,8,20,.4)", dust: "rgba(214,200,170,.55)", beam: "#ffe7a0", beamHot: "#fffbe8",
 });
-// Its danger marks are the shared ones (monster-pack.ts DANGER), and a hot edge for a mark about to land.
+// Its danger colours: the shared ones (monster-pack.ts DANGER); its tells draw with beast-tells.ts BEAST_TELLS.style (the same pink).
 export const UNFOLDER_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)", hot: "rgba(255,230,245,.85)" });
-const A = UNFOLDER_ART, D = UNFOLDER_DANGER;
+const A = UNFOLDER_ART;
 const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const LV = 16, shades = (hex) => { const m = hexRgb(hex), out = []; for (let k = 0; k < LV; k++) { const l = .38 + .8 * k / (LV - 1); out.push(`rgb(${Math.min(255, Math.round(m[0] * l))},${Math.min(255, Math.round(m[1] * l))},${Math.min(255, Math.round(m[2] * l))})`); } return Object.freeze(out); };
 const OUTER = shades(A.stone), INNER = shades(A.inner);
@@ -191,24 +193,12 @@ export function drawUnfolderGround(ctx, e, s, now, opts = {}) {
     for (let i = 0; i < 6; i++) { const o = i * 12; if (Math.abs(POSE.f[o + 5]) < .2) continue; ctx.beginPath(); for (let k = 0; k < 4; k++) { faceCorner(POSE.f, i, CORNER[k * 2], CORNER[k * 2 + 1], POSE.half, Q); const X = gx(Q.x - .5), Y = gy(Q.y - .5); if (k === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y); } ctx.closePath(); ctx.fill(); }
     ctx.restore(); }
   if (!Fx) return;
-  for (const q of Fx.marks) { if (!q.on) continue; const k = q.total > 0 ? 1 - q.warn / q.total : 1, fill = k > .7 ? D.fillStrong : D.fill, x = gx(q.x), y = gy(q.y);
-    ctx.save(); ctx.translate(x, y);
-    if (q.kind === "cross") { ctx.rotate(q.a); const fs = F * s; netCells(ctx, q.net, fs); ctx.fillStyle = fill; ctx.fill(); netHinges(ctx, q.net, fs); ctx.strokeStyle = D.edge; ctx.lineWidth = lw * .5; ctx.stroke(); // its cells, the hinges between them
-      netOutline(ctx, q.net, fs); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw * (q.inner ? 1.4 : 1); ctx.stroke();
-      ctx.globalAlpha *= .5 + .5 * k; ctx.scale(Math.max(.05, k), Math.max(.05, k)); netCells(ctx, q.net, fs); ctx.fillStyle = D.fill; ctx.fill(); } // its shadow fills toward the slam
-    else if (q.kind === "arc") { const R = q.r * s; ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, Math.min(q.a, q.a2), Math.max(q.a, q.a2)); ctx.closePath(); ctx.fill(); ctx.strokeStyle = D.edge; ctx.lineWidth = lw; ctx.stroke();
-      ctx.strokeStyle = D.hot; ctx.lineWidth = lw * 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(q.a) * R, Math.sin(q.a) * R); ctx.stroke(); // the hand where it starts
-      ctx.setLineDash?.(DASH); ctx.strokeStyle = D.edge; ctx.beginPath(); ctx.arc(0, 0, R - F * s, Math.min(q.a, q.a2), Math.max(q.a, q.a2)); ctx.stroke(); ctx.setLineDash?.(NO_DASH); } // the tip's ring: jump it there
-    else if (q.kind === "square") { const r = q.r * s; ctx.rotate(q.a); ctx.fillStyle = fill; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw; ctx.strokeRect(-r, -r, r * 2, r * 2); }
-    else if (q.kind === "cage") { const r = q.r * s; ctx.fillStyle = fill; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.strokeStyle = D.hot; ctx.lineWidth = lw * 1.8; ctx.strokeRect(-r, -r, r * 2, r * 2); }
-    else if (q.kind === "grid") { const r = q.r * s; ctx.strokeStyle = D.edge; ctx.lineWidth = lw; ctx.setLineDash?.(DASH); ctx.strokeRect(-r, -r, r * 2, r * 2); ctx.setLineDash?.(NO_DASH); }
-    ctx.restore(); }
-  // the Theorem's lines: faint, brightening through each one's tell, a beam as it fires
+  // every warning before a blow: its tells (beast-tells.ts, the one drawing path), then the Theorem's lines as each fires
+  drawBeastTells(ctx, Fx.marks, "unfolder", s, now, quiet);
   const C = UNFOLDER.theorem;
-  for (const L of Fx.lines) { if (!L.on) continue; const tell = Math.max(0, Math.min(1, L.t / C.tell)), firing = L.t >= C.tell;
-    ctx.strokeStyle = firing ? A.beamHot : L.t > 0 ? D.edge : D.fill; ctx.lineWidth = firing ? Math.max(2, C.half * 2 * s) : lw * (L.t > 0 ? 1 + tell * 2.2 : .8);
-    ctx.beginPath(); ctx.moveTo(gx(L.x0), gy(L.y0)); ctx.lineTo(gx(L.x1), gy(L.y1)); ctx.stroke();
-    if (firing) { ctx.strokeStyle = A.beam; ctx.lineWidth = Math.max(1, C.half * s * .6); ctx.stroke(); } }
+  for (const L of Fx.lines) { if (!L.on || L.t < C.tell) continue;
+    ctx.strokeStyle = A.beamHot; ctx.lineWidth = Math.max(2, C.half * 2 * s); ctx.beginPath(); ctx.moveTo(gx(L.x0), gy(L.y0)); ctx.lineTo(gx(L.x1), gy(L.y1)); ctx.stroke();
+    ctx.strokeStyle = A.beam; ctx.lineWidth = Math.max(1, C.half * s * .6); ctx.stroke(); }
   // the cage's standing walls: their footing on the ground (the faces stand on them: the body)
   for (const W of Fx.walls) { if (!W.on || W.broken) continue; ctx.strokeStyle = A.goldDim; ctx.lineWidth = lw * 2.2; ctx.beginPath(); ctx.moveTo(gx(W.x0), gy(W.y0)); ctx.lineTo(gx(W.x1), gy(W.y1)); ctx.stroke(); }
   for (const b of Fx.bursts) { if (!b.on) continue; const k = b.t / (b.total || 1), x = gx(b.x), y = gy(b.y), r = b.r * s * (.6 + .6 * k);
@@ -217,8 +207,7 @@ export function drawUnfolderGround(ctx, e, s, now, opts = {}) {
     else { ctx.strokeStyle = b.kind === 3 ? A.gold : A.dust; ctx.lineWidth = lw * (3 - 2 * k); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); }
     ctx.restore(); }
 }
-const DASH = [6, 5], NO_DASH = [];
-// A net's cells (UNFOLDER_NETS; face side `f` pixels, the heading along +x, the hub at the origin), its outline (every cell edge with no
+// A net (UNFOLDER_NETS; face side `f` pixels, the heading along +x, the hub at the origin): its outline (every cell edge with no
 // cell beyond it) and its hinges (every edge two cells share), read once into flat segment lists (module load).
 const NET_LINES = Object.freeze(UNFOLDER_NETS.map((N) => {
   const has = (u, v) => N.cells.some((c) => c[0] === u && c[1] === v), outl = [], hin = [];
@@ -226,9 +215,8 @@ const NET_LINES = Object.freeze(UNFOLDER_NETS.map((N) => {
     if (!has(u + du, v + dv)) outl.push(x0, y0, x1, y1); else if (du + dv > 0) hin.push(x0, y0, x1, y1); }
   return Object.freeze({ outline: Float32Array.from(outl), hinges: Float32Array.from(hin) });
 }));
-function netCells(ctx, net, f) { const N = UNFOLDER_NETS[net] || UNFOLDER_NETS[0], h = f / 2; ctx.beginPath(); for (const c of N.cells) { const x = c[0] * f, y = c[1] * f; ctx.moveTo(x - h, y - h); ctx.lineTo(x + h, y - h); ctx.lineTo(x + h, y + h); ctx.lineTo(x - h, y + h); ctx.closePath(); } }
 function segs(ctx, L, f) { ctx.beginPath(); for (let i = 0; i < L.length; i += 4) { ctx.moveTo(L[i] * f, L[i + 1] * f); ctx.lineTo(L[i + 2] * f, L[i + 3] * f); } }
-const netOutline = (ctx, net, f) => segs(ctx, (NET_LINES[net] || NET_LINES[0]).outline, f), netHinges = (ctx, net, f) => segs(ctx, (NET_LINES[net] || NET_LINES[0]).hinges, f);
+const netOutline = (ctx, net, f) => segs(ctx, (NET_LINES[net] || NET_LINES[0]).outline, f);
 
 // ---------------------------------------------------------------- Fold (its Echo): a stone face hovering where she stepped, then down
 export function drawFoldFaces(ctx, faces, s, now, quiet = false) {

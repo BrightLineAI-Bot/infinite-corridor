@@ -15,12 +15,15 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1560 (this merge, #1244); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1563 (this merge, #1247); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1563 | Claude | claude/scenes-hunters / #1247 | Capture scenes batch 1: Gate Revenant, Hollow Marshal, Rift Colossus, Fracture Warden, Mire Heart, Gloomvast; scene pacing (one per dungeon, eight sections, MEMORY RECALLED); viewport reopens after a felling scene; build budget | Merged (#1247); preview follows. |
+| 1562 | Claude | claude/quiet-relics / #1246 | Quieter relic notices | Merged (#1246); preview follows. |
+| 1561 | Claude | claude/beast-tells / #1245 | Shared world-beast warnings (stage 1) | Merged (#1245); preview follows. |
 | 1560 | Claude | claude/corpse-golem / #1244 | The Flesh Giant | Merged (#1244); preview follows. |
 | 1559 | Claude | claude/watcher-polish / #1243 | The Watcher rework: the Swordsman as one painted figure in both views, two halves (red stately, purple frenzied), new kicks and knee drop, the throne cutscene every fight | Merged (#1243); preview follows. |
 | 1558 | Claude | claude/scenes-pass5 / #1241 | Capture scenes review pass 5: Lumenlynx to Tim's figure, smooth swept tails and bodies, Kitefather, Machine Queen, Cobra, Mimic, Stego, Void Walker, Knight, Unfolder, dinosaurs | Merged (#1241); preview follows. |

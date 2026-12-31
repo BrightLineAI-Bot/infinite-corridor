@@ -8,6 +8,7 @@
 // Hand's cone, the Blades' lanes, the Reading Face's gaze with its lines of text, the Folio Wall's ring and its gap), the ink (wet ink
 // thin and glossy, set ink black), the Scribbles' shadows, the bursts, and her Mark. Erratum's strike-through (its Echo: drawErratum).
 // Drawing only; nothing here feeds back into the game.
+import { drawBeastTells } from "./beast-tells.ts";
 import { ERRATA, ERRATA_SWARM, ERRATUM, isErrata } from "./errata.ts";
 import { errataSwarm, ERRATA_SHAPES } from "./errata-moves.ts";
 
@@ -28,7 +29,7 @@ export const ERRATA_FORM = Object.freeze({ cardW: .17, cardH: .23, low: .35, lif
   // the pasted page over her (Standard View): its half size (tiles), its tilt, its height up her body (tiles), the peel's curl at most
   backing: .2, // the paper backing's blob round each page of a held hand or blade (tiles)
   paste: Object.freeze({ w: .4, h: .5, tilt: -.22, at: .55, curl: .6 }) });
-const A = ERRATA_ART, D = ERRATA_DANGER, FO = ERRATA_FORM;
+const A = ERRATA_ART, FO = ERRATA_FORM;
 const GLOW_A = Object.freeze(Array.from({ length: 11 }, (_, i) => `rgba(255,214,110,${(i / 10 * .55).toFixed(2)})`));
 const SHADES = Object.freeze([A.paper, A.paperMid, A.paperBack]);
 
@@ -148,34 +149,7 @@ export function drawErrataGround(ctx, e, s, now, opts = {}) {
     for (const q of Fx.ink) { if (!q.on) continue; const wet = q.t < U.marginalia.wet, fade = Math.min(1, (q.life - q.t) / .5);
       ctx.save(); ctx.globalAlpha *= Math.max(0, fade); ctx.lineCap = "round"; ctx.strokeStyle = wet ? A.inkWet : A.ink; ctx.lineWidth = (wet ? .18 + .3 * q.t / U.marginalia.wet : U.marginalia.half * 2) * s;
       ctx.beginPath(); ctx.moveTo(gx(q.x0), gy(q.y0)); ctx.lineTo(gx(q.x1), gy(q.y1)); ctx.stroke(); ctx.strokeStyle = A.inkGloss; ctx.lineWidth = Math.max(1, s * .05); ctx.stroke(); ctx.restore(); }
-    for (const q of Fx.marks) { if (!q.on) continue; const k = q.total > 0 ? Math.max(0, Math.min(1, 1 - q.warn / q.total)) : 1;
-      ctx.save(); ctx.translate(gx(q.x), gy(q.y));
-      if (q.kind === "cone" || q.kind === "gaze") { const gaze = q.kind === "gaze", L = q.len * s; ctx.rotate(q.a); ctx.fillStyle = gaze ? A.gaze : k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, L, -q.half, q.half); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = gaze ? A.gazeEdge : k > .85 ? D.hot : D.edge; ctx.lineWidth = lw; ctx.stroke();
-        if (gaze) { ctx.strokeStyle = A.gazeText; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); const flow = (t * 2) % 1; // lines of text read down the gaze
-          for (let j = 1; j <= 7; j++) { const d = (j + flow) / 8 * L, hw = Math.tan(q.half) * d * .8; for (let m = -2; m <= 2; m++) { const y0 = m / 2.5 * hw; ctx.moveTo(d, y0 - hw * .12); ctx.lineTo(d, y0 + hw * .12); } } ctx.stroke(); }
-        else { ctx.fillStyle = D.fillStrong; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, L * k, -q.half, q.half); ctx.closePath(); ctx.fill(); } }
-      else if (q.kind === "lane") { ctx.rotate(q.a); const r = q.half * s, L = q.len * s; ctx.fillStyle = D.fill; ctx.fillRect(0, -r, L, r * 2); ctx.fillStyle = D.fillStrong; ctx.fillRect(0, -r, L * k, r * 2); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw; ctx.strokeRect(0, -r, L, r * 2); }
-      else if (q.kind === "whirl") { const R = q.r * s, spin = t * 3, band = .42 * s; ctx.fillStyle = D.fill; ctx.globalAlpha *= .6; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill(); ctx.globalAlpha /= .6; // the whirl's disc: a band at its edge, the time to its opening spreading out to it, its turning teeth
-        ctx.lineWidth = band; ctx.strokeStyle = k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(0, 0, R - band / 2, 0, TAU); ctx.stroke();
-        ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw * 1.4; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke(); ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(0, 0, Math.max(1, R * k), 0, TAU); ctx.stroke();
-        ctx.lineWidth = lw; ctx.beginPath(); for (let j = 0; j < 12; j++) { const a = spin + j / 12 * TAU, r0 = R - .28 * s, r1 = R - .05 * s; ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a + .2) * r1, Math.sin(a + .2) * r1); } ctx.stroke(); }
-      else if (q.kind === "leaf") { const R = q.r * s; ctx.fillStyle = k > .75 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill(); // a landing: its circle, a fuse ring closing on it
-        ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke(); ctx.strokeStyle = A.kindle; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.arc(0, 0, R * (1 + 1.2 * (1 - k)), 0, TAU); ctx.stroke();
-        ctx.fillStyle = A.kindle; ctx.beginPath(); ctx.arc(0, 0, s * (.06 + .08 * k), 0, TAU); ctx.fill(); }
-      else if (q.kind === "paste") { ctx.rotate(q.a); const r = q.half * s, L = q.len * s; ctx.fillStyle = D.fill; ctx.fillRect(0, -r, L, r * 2); ctx.fillStyle = D.fillStrong; ctx.fillRect(0, -r * .35, L * k, r * .7); // a narrow lane: a page down it
-        ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw; ctx.strokeRect(0, -r, L, r * 2); ctx.strokeStyle = A.gazeEdge; ctx.beginPath(); const flow = (t * 2) % 1; for (let j = 0; j < 6; j++) { const x = (j + flow) / 6 * L; ctx.moveTo(x - r * .5, -r * .6); ctx.lineTo(x, 0); ctx.lineTo(x - r * .5, r * .6); } ctx.stroke(); }
-      else if (q.kind === "arc") { const R = q.r * s, R0 = q.len * s, side = q.n < 0 ? -1 : 1, a0 = -side * q.half, a1 = side * q.half; ctx.rotate(q.a); // the great blade's arc: the swing's sector, its first edge (where the blade waits) bright, arrows the way it will cut
-        ctx.fillStyle = D.fill; ctx.beginPath(); ctx.arc(0, 0, R, -q.half, q.half); ctx.arc(0, 0, R0, q.half, -q.half, true); ctx.closePath(); ctx.fill(); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw; ctx.stroke();
-        { const b0 = Math.min(a0, a0 + side * (.15 + .35 * k)), b1 = Math.max(a0, a0 + side * (.15 + .35 * k)); ctx.fillStyle = D.fillStrong; ctx.beginPath(); ctx.arc(0, 0, R, b0, b1); ctx.arc(0, 0, R0, b1, b0, true); ctx.closePath(); ctx.fill(); } // the band where the blade waits, widening as the swing nears
-        ctx.strokeStyle = D.hot; ctx.lineWidth = lw * 2.2; ctx.beginPath(); ctx.moveTo(Math.cos(a0) * R0, Math.sin(a0) * R0); ctx.lineTo(Math.cos(a0) * R, Math.sin(a0) * R); ctx.stroke();
-        ctx.strokeStyle = D.edge; ctx.lineWidth = lw * 1.3; ctx.beginPath(); const rm = (R + R0) / 2; for (let j = 1; j <= 4; j++) { const a = a0 + (a1 - a0) * (j / 5) * (.4 + .6 * k), ex = Math.cos(a) * rm, ey = Math.sin(a) * rm, tx = -Math.sin(a) * side, ty = Math.cos(a) * side, nx = Math.cos(a), ny = Math.sin(a), hs = .22 * s;
-          ctx.moveTo(ex - tx * hs + nx * hs, ey - ty * hs + ny * hs); ctx.lineTo(ex, ey); ctx.lineTo(ex - tx * hs - nx * hs, ey - ty * hs - ny * hs); } ctx.stroke(); }
-      else if (q.kind === "ring") { const r = q.r * s, band = .45 * s; ctx.lineWidth = band; ctx.strokeStyle = k > .8 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(0, 0, r, q.a + q.half, q.a - q.half + TAU); ctx.stroke();
-        ctx.lineWidth = lw; ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.beginPath(); ctx.arc(0, 0, r - band / 2, q.a + q.half, q.a - q.half + TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, r * k, 0, TAU); ctx.stroke(); // the collapse to come, closing in
-        ctx.strokeStyle = A.gap; ctx.lineWidth = Math.max(2, s * .08); const ga = q.a, gr = r; ctx.beginPath(); ctx.moveTo(Math.cos(ga - q.half) * (gr - band), Math.sin(ga - q.half) * (gr - band)); ctx.lineTo(Math.cos(ga - q.half) * (gr + band), Math.sin(ga - q.half) * (gr + band));
-        ctx.moveTo(Math.cos(ga + q.half) * (gr - band), Math.sin(ga + q.half) * (gr - band)); ctx.lineTo(Math.cos(ga + q.half) * (gr + band), Math.sin(ga + q.half) * (gr + band)); ctx.stroke(); }
-      ctx.restore(); }
+    drawBeastTells(ctx, Fx.marks, "errata", s, now, quiet); // every warning before a blow (beast-tells.ts, the one drawing path)
   }
   // the great blade's swept air: a pale trail from where the swing began to the blade
   if (e.errShape === "greatblade" && e.errMove === "errGreat" && Fx) { const d = e.errRun?.d, C = U.great; if (d && d.prev > 0 && !Fx.marks.some((q) => q.on && q.kind === "arc" && q.warn > 0)) { const side = d.side < 0 ? -1 : 1; let s0 = d.a - side * C.span / 2, x = gx(cx), y = gy(cy), a1 = s0 + side * d.prev; s0 = a1 - side * Math.min(d.prev, U.great.trail); // only the last of the swing: a smear behind the blade
