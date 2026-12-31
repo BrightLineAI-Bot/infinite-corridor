@@ -8,6 +8,29 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1553 — The Deep bosses tuned to the Wayfarer
+
+**CODE:**
+- **`deep-dungeons.ts`:**
+  - `DEEP_TUNING`: version 1; `revenantShare` finalBoss 1, warden .5, ordinary .05; reference rootBrute. `THREEFOLD_TUNING` is kept as an alias.
+  - `isTunedDeep` covers deep-v1 and every deep-v2 archetype; Far Array runs are excluded.
+  - Also `threefoldRank` and `tuneDeepFoe`.
+- **`game.ts createEnemyFromSpawn`:**
+  - Tunes every Deep foe from `tuneGatePredator`, keeping the ladder's taste share, and stamps `threefoldTuning`.
+  - An ordinary or Fractured foe's floor scales with its kind's base vitals relative to the Root Brute's. Fractured ranks keep their multiplier (`fractured.ts rankVitals`).
+- **`wayfarerTuned`** includes the stamp, so `regionalScale` and `applyThreatSigil` treat these foes as a Gate Revenant.
+- **On load:** a foe saved without the stamp goes through `retuneRestored` once, keeping its wounds as a share.
+- **Tests:** tests/threefold-bosses.test.ts.
+
+**BOUNDARY:**
+- Runtime vitals only. Layout, spawns, generation and saves are unchanged (an additive enemy field, schema 14).
+- **Not changed:**
+  - Far Array runs;
+  - the endless Deep's floor guardians (Tim);
+  - Margin Wardens, Gate Revenants, Fracture Warden and boss-kit adds, summons;
+  - moves, speeds and poise.
+- The floor never lowers a foe.
+
 ## Release 1552 — The soundtrack plays as a playlist
 
 Tim (2026-12-30): the music was getting repetitive; the same general track kept playing, and the story-telling director "doesn't seem to be working". Bosses, beasts and specific scenes keep their own themes; everything else should rotate through all the songs we have made, as a playlist.
