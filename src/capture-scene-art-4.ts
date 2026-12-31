@@ -337,48 +337,92 @@ function* queenStory(seq, calm) {
   ]);
 }
 
-// ------------------------------------------------------------------ the King Cobra
-// As the game draws it (king-cobra.ts): a very long ash-grey snake scattered with black blotches, a broad hood with a pale
-// scaled face, a blunt pale head, green eyes. It rears out of the dusk grass against the low sun, hood spread, and strikes.
-const COBRA_COLS = f({ cb4: "#e4e0d2", fg: "#f4f2ea", mw: "#3a0e10" });
-const COBRA_MATS = f({
-  scale: { ramp: ["ink", "cb0", "cb1", "cb2", "cb3"], tex: "scales", rim: "su" },
-  hood: { ramp: ["ink", "cb0", "cb0", "cb1", "cb2", "cb3"], tex: "scales", texK: 1.2, trans: .2, vein: "ink", rim: "su" },
-  brow: { ramp: ["ink", "cb1", "cb2", "cb3"], tex: "scales", rim: "su" },
-  belly: { ramp: ["cb0", "cb1", "cb2", "cb3", "cb4"], tex: "plate", texK: 1.6, rim: "su" },
-  spot: { ramp: ["ink", "sp", "sp", "cb0"], tex: "scales" },
-  eye: { ramp: ["sp", "ey", "ey"], emit: .7, spec: .12, glint: "fg" },
-  maw: { ramp: ["ink", "mw", "sk2"], tex: "soft" },
-  fang: { ramp: ["cb3", "cb4", "fg"], spec: .2, glint: "fg" },
+// ------------------------------------------------------------------ the King Cobra (pass 4, Tim 2026-12-31: redone)
+// As the game draws it (king-cobra.ts): a very long ash-grey snake scattered with black blotches, a blunt pale head, green eyes; here
+// in its king's state, the hood spread. Tall grass at dusk among fallen temple stones, a great low sun: something long moves under the
+// grass. Then it rears, huge against the sun, its hood spread and lit through at the edges, sways, and strikes.
+const KC_PAL = f({
+  ink: "#060406", sk0: "#100a10", sk1: "#2a1418", sk2: "#5a2420", sk3: "#a24e28", sk4: "#e89a4c", sk5: "#ffd890",
+  sn0: "#f08a40", sn1: "#ffc070", sn2: "#fff2c8",
+  gr0: "#0c0806", gr1: "#24180c", gr2: "#4a3214", gr3: "#8a5e24", gr4: "#c8903a",
+  rk0: "#120a0c", rk1: "#261818", rk2: "#442a24", rk3: "#704632",
+  cb0: "#141216", cb1: "#343236", cb2: "#5e5a58", cb3: "#8c8882", cb4: "#c4c0b4", cb5: "#ece8dc",
+  sp: "#060608", ey: "#7aff6a", mw: "#3a0e10", tx: "#fff4e0",
 });
-function cobraParts(gape = 0) {
-  const B = kit([55, 210], 2), { c, e, chain, face } = B;
-  chain([[2, 24], [0, 8], [-6, -10], [-4, -26], [2, -42], [0, -58]], 7.6, 5.4, "scale", 0, 2);
-  [[-5, -6], [0, -22], [-2, -40]].forEach(([x, y]) => e([x + 2, y, 5.6], [2.4, 1.8, 1.2], "spot"));
-  // the hood: a spread membrane on its ribs, the low sun glowing through it at the edges, its pale scaled face, dark
-  // blotches scattered over it
-  const side = [[6, -91], [14, -89], [20, -84], [23.5, -77], [23.5, -70], [21, -65], [15, -60.5], [7, -57.5]], hood = [...side, ...side.slice().reverse().map(([x, y]) => [-x, y])];
-  const ribs = side.slice(1, -1).flatMap(([x, y]) => [[0, -66, x - 1.5, y + .5], [0, -66, -x + 1.5, y + .5]]);
+const KC_MATS = f({
+  scale: { ramp: ["ink", "cb0", "cb1", "cb2", "cb3"], tex: "scales", texK: 1.1, rim: "sk5" },
+  hood: { ramp: ["ink", "cb0", "cb1", "cb1", "cb2", "cb3"], tex: "scales", texK: 1.3, trans: .25, vein: "ink", rim: "sn1" },
+  belly: { ramp: ["cb1", "cb2", "cb3", "cb4", "cb5"], tex: "plate", texK: 1.4, rim: "sk5" },
+  head: { ramp: ["ink", "cb1", "cb2", "cb3", "cb4"], tex: "scales", texK: 1.1, rim: "sk5" },
+  spot: { ramp: ["ink", "sp", "sp", "cb0"], tex: "scales" },
+  eye: { ramp: ["sp", "ey", "ey"], emit: .7, spec: .12, glint: "cb5" },
+  maw: { ramp: ["ink", "mw", "sk2"], tex: "soft" },
+  fang: { ramp: ["cb3", "cb4", "cb5"], spec: .2, glint: "cb5" },
+});
+function cobra4Parts(sway = 0, gape = 0) {
+  const B = kit([75, 286], 2.2), { c, e, chain, face } = B, sx = sway * 5, lean = gape * 6;
+  // the coils on the ground and the column rising out of them, swaying
+  chain([[-30, 4], [-14, 0], [6, 2], [22, -2], [14, -8], [-2, -6]], 6.6, 6.6, "scale", -4, 0);
+  chain([[0, -4], [4, -22], [-4 + sx * .3, -40], [2 + sx * .6, -56], [sx, -68]], 7.4, 5.6, "scale", 0, 2);
+  [[-22, 2], [8, 0], [2, -20], [-2, -40], [3 + sx * .6, -54]].forEach(([x, y]) => e([x + 2, y, 6.4], [2.6, 1.9, 1.2], "spot"));
+  const H = [sx, -80 + lean], side = [[6, -92], [14, -90], [20, -85], [24, -78], [24, -71], [21, -66], [15, -61.5], [7, -58.5]], hood = [...side, ...side.slice().reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [x + H[0], y + 80 + H[1]]);
+  const ribs = side.slice(1, -1).flatMap(([x, y]) => [[H[0], H[1] + 14, x + H[0] - 1.5, y + 80 + H[1] + .5], [H[0], H[1] + 14, -x + H[0] + 1.5, y + 80 + H[1] + .5]]);
   face(hood, 2, "hood", [0, -.15], { veins: ribs, veinW: .7 });
-  e([0, -74, 4], [9, 12.5, 3], "belly");
-  [[-15, -80], [15, -79], [-13, -69], [12, -86], [-12, -86], [14, -70]].forEach(([x, y]) => e([x, y, 2.6], [2, 1.5, 1], "spot"));
-  // the head: blunt, heavy-browed, the snout forward; the jaw drops as it strikes
-  c([0, -84, 4], [0, -90, 6], [5, 5.5], "scale");
-  e([0, -94, 6], [7, 6.6, 6], "scale"); e([0, -88, 8], [4.6, 3.6, 4.4], "scale");
-  for (const d of [-1, 1]) { c([d * 5.6, -97.5, 9], [d * 2, -96.5, 11], [1.3, 1], "brow"); }
-  if (gape > 0) { e([0, -84 + gape * 3, 11], [4.4, 2.6 + gape * 2, 2], "maw"); for (const d of [-1, 1]) c([d * 2.6, -86, 13], [d * 2.4, -81 + gape * 1.5, 13], [.8, .2], "fang"); e([0, -79 + gape * 5, 9], [4.6, 2.2, 3], "scale"); }
-  e([-3.9, -95, 10.6], [1.2, .8, .6], "eye"); e([3.9, -95, 10.6], [1.2, .8, .6], "eye");
+  e([H[0], H[1] + 6, 4], [9, 12.5, 3], "belly");
+  [[-15, -1], [15, 0], [-13, 10], [12, -7], [-12, -7], [14, 9], [-18, 4], [18, 5]].forEach(([x, y]) => e([x + H[0], y + H[1], 2.6], [2.2, 1.6, 1], "spot"));
+  const hx = H[0], hy = H[1] - 14 + gape * 6, hz = 6 + gape * 6;
+  c([hx, H[1] - 4, 4], [hx, hy + 4, hz], [5, 5.5], "scale");
+  e([hx, hy - 1, hz], [7.4, 7, 4.4], "head"); e([hx, hy + 5, hz + 1.4], [5.2, 4.6, 4], "head"); e([hx, hy + 9, hz + 2], [3.4, 2.6, 3.2], "head");
+  if (gape > 0) { e([hx, hy + 9 + gape * 3, hz + 5], [4.6, 2.6 + gape * 2.4, 2], "maw"); for (const d of [-1, 1]) c([hx + d * 2.6, hy + 7, hz + 7], [hx + d * 2.4, hy + 12 + gape * 1.5, hz + 7], [.8, .2], "fang"); e([hx, hy + 14 + gape * 5, hz + 3], [4.6, 2.2, 3], "head"); }
+  for (const d of [-1, 1]) e([hx + d * 5.2, hy + 1, hz + 2.6], [1.3, .9, .8], "eye");
   return B.P;
 }
-function* cobraUpgrade(seq, calm) {
-  const light = backlight([0, -1], [.2, -.6, .6], { keyK: .55, rimK: 2.4, rough: .2, line: 4 });
-  const fr = yield* paintPoses(calm ? { up: [0] } : { up: [0], strike: [1] }, (g) => paintBody(cobraParts(g), { w: 110, h: 250, mats: COBRA_MATS, light, seed: 4501 }));
-  const spr = bodyActor((q) => q, fr, [55, 210]);
-  return yield* upgrade(seq, { grass: function* (sc) {
-    const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...COBRA_COLS } }, calm, { haze: { area: [0, 222, 180, 40], ramp: ["sk2", "sk3", "sk4"], after: "far" } });
-    return edit(s2, { replace: { cobra: imageFor(layerOf(sc, "cobra"), spr, 2, calm ? [{ t: 0, pose: "up" }] : [{ t: 0, pose: "up" }, { t: 5.9, pose: "strike" }]) },
-      after: { grassB: [smokeOf(calm, "dusk", [0, 200, 180, 70], { scale: [44, 9], ramp: ["sk2", "sk3", "sk4"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [2, 0], seed: 451 })] } });
-  } });
+function cobraGlideParts(ph) {
+  const B = kit([100, 30], 1), pts = Array.from({ length: 9 }, (_, i) => [-92 + i * 23, Math.sin(i * .9 + ph * TAU) * 7]);
+  B.chain(pts, 6, 4, "scale", 0, 0); pts.forEach(([x, y], i) => { if (i % 2) B.e([x, y - 2, 5], [3, 2, 1.2], "spot"); });
+  B.e([96, Math.sin(8 * .9 + ph * TAU) * 7, 2], [7, 5, 5], "head");
+  return B.P;
+}
+function* cobraStory(seq, calm) {
+  const W = 188, H = 328, gy = 250, g = blank(W, H);
+  // the far plain and a ruined temple's stones, the near fallen blocks
+  paintBand(g, W, H, [[0, 232], [30, 226], [60, 230], [100, 224], [140, 230], [180, 226], [180, 260], [0, 260]], ["sk2", "sk3", "gr2", "gr1"], 224, 260, { grain: .12 });
+  const st = { ramp: ["ink", "rk0", "rk1", "rk2", "rk3", "sk3"], cell: 6, stretch: [1, 1.1], key: [.4, -.3, .6], value: 0, gain: .55, lip: "sk4", lipW: 1, lipMin: .3, crack: .16 };
+  paintRock(g, W, H, [[6, gy + 6], [8, 176], [16, 170], [22, 182], [28, 174], [32, gy + 6]], { ...st, seed: 4510 });
+  paintRock(g, W, H, [[0, 168], [40, 162], [40, 172], [0, 178]], { ...st, seed: 4511 });
+  paintRock(g, W, H, [[146, gy + 6], [148, 206], [158, 198], [170, 204], [174, gy + 6]], { ...st, seed: 4512 });
+  paintRock(g, W, H, [[-4, gy - 2], [W + 4, gy - 4], [W + 4, H + 4], [-4, H + 4]], { ramp: ["ink", "gr0", "gr1", "gr2"], cell: 5, stretch: [2, .6], key: [0, -.8, .5], value: 0, gain: .45, seed: 4515 });
+  yield;
+  const n = blank(W, H);
+  paintRock(n, W, H, [[-4, 302], [30, 292], [52, 300], [52, H + 4], [-4, H + 4]], { ...st, seed: 4513 });
+  paintRock(n, W, H, [[132, H + 4], [136, 296], [160, 288], [184, 294], [184, H + 4]], { ...st, seed: 4514 });
+  yield;
+  const light = backlight([0, -1], [.2, -.4, .7], { keyK: .5, rimK: 2.6, rough: .2, line: 4 });
+  const poses = calm ? { strike: [[0, 1]] } : { sway: [[-1, 0], [1, 0]], strike: [[0, 1]] }, fr = {};
+  for (const [nm, list] of Object.entries(poses)) { fr[nm] = []; for (const [sw, ga] of list) { fr[nm].push(paintBody(cobra4Parts(sw, ga), { w: 150, h: 290, mats: KC_MATS, light, seed: 4520 })); yield; } }
+  const spr = bodyActor((b) => b, fr, [75, 286]);
+  const gl = { glide: [] }; for (let k = 0; k < (calm ? 1 : 3); k++) { gl.glide.push(paintBody(cobraGlideParts(k / 3), { w: 210, h: 44, mats: KC_MATS, light, seed: 4521 })); yield; }
+  const glide = bodyActor((b) => b, gl, [100, 30]), T1 = 3.6;
+  const cobraKeys = calm ? [{ t: 0, x: 92, y: gy + 40, pose: "strike" }] : [{ t: 0, x: 92, y: gy + 230, pose: "sway" }, { t: T1 + .2, y: gy + 230 }, { t: T1 + 1.5, y: gy + 42 }, { t: T1 + 3.6, y: gy + 40 }, { t: T1 + 3.7, pose: "strike", y: gy + 52 }, { t: T1 + 3.85, y: gy + 46 }];
+  const sc = { id: "kcGrass", w: 188, h: 328, period: 8, still: .3, seed: 4530, palette: KC_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [70, "sk1"], [130, "sk2"], [180, "sk3"], [210, "sk4"], [230, "sk5"]] },
+    { id: "sun", kind: "disc", x: 96, y: 196, r: 46, ramp: ["sk4", "sn0", "sn1", "sn2"], light: [0, -1], texture: .05 },
+    { kind: "glow", x: 96, y: 196, r: 130, squash: 1, tint: "sn1", amounts: [.12, .24, .36], into: ["sk1", "sk2", "sk3", "sk4", "sk5", "sn0"], only: ["sky"], falloff: 1.6 },
+    smokeOf(calm, "dusk", [0, 60, 188, 140], { scale: [70, 12], ramp: ["sk1", "sk2", "sk3", "sk4"], threshold: .56, profile: [0, .4, 1], light: [0, 1], lit: .6, speed: [-2, 0], seed: 4531 }),
+    gridSprite("temple", g, 188, 328),
+    smokeOf(calm, "haze", [0, 222, 188, 40], { scale: [44, 9], ramp: ["sk3", "sk4", "sk5"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [2, 0], seed: 4532 }),
+    { id: "glide", kind: "image", sprite: glide, area: [0, 230, 188, 50], fps: calm ? 1 : 6, keys: calm ? [{ t: 0, x: 80, y: gy + 16, alpha: 0 }] : [{ t: 0, x: -120, y: gy + 24 }, { t: 3.4, x: 140, alpha: 1 }, { t: 3.45, alpha: 0 }] },
+    { id: "grassA", kind: "grass", line: [[-4, gy + 6], [192, gy + 4]], depth: 20, count: 300, h: [8, 22], ramp: ["gr0", "gr1", "gr2", "gr3"], near: ["ink", "gr0", "gr1"], bias: 1.2, wind: { k: 2, wave: 60, amp: calm ? 0 : 2 }, seed: 4533 },
+    { id: "cobra", kind: "image", sprite: spr, area: [0, 0, 188, 300], fps: calm ? 1 : .8, keys: cobraKeys },
+    { id: "grassB", kind: "grass", line: [[-4, gy + 34], [192, gy + 32]], depth: 40, count: 420, h: [14, 40], ramp: ["ink", "gr0", "gr1", "gr2"], near: ["ink", "gr0", "gr1"], bias: 1, wind: { k: 2, wave: 70, amp: calm ? 0 : 3 }, seed: 4534 },
+    gridSprite("stones", n, 188, 328),
+    { kind: "particles", area: [0, 120, 188, 160], count: calm ? 0 : 26, drift: [12, -14], wobble: 3, ramp: ["sk4", "sk5", "sn2"], cycles: 1, spread: 2, seed: 4535 },
+  ] };
+  const title = seq.title, cam = (sh) => (calm ? "still" : { from: [4, 4], to: [4, 4], ...sh });
+  return seqOf("kingCobra", title, { grass: sc }, [
+    { scene: "grass", duration: T1 * 1000, transition: { kind: "fade", duration: 900 }, camera: cam({}), key: 2200 },
+    { scene: "grass", duration: 5600, sceneAt: T1 * 1000, camera: cam({ shake: 1.5, shakeAt: [3650, 4100] }), key: calm ? 2000 : 3000, captions: [nameCaption(title, [2600, 5600], 300)] },
+  ]);
 }
 
 // ------------------------------------------------------------------ the Mimic Eye
@@ -1136,5 +1180,5 @@ const finish = (id, make) => function* (seq, calm) {
     const layers = sc.layers.slice(); layers.splice(at + 1, 0, smokeOf(calm, `breath${k}`, area, { ramp, profile: [0, .5, 1], light: [0, -1], lit: .5, seed: 600 + k, fps: 8, ...o })); scenes[name] = { ...sc, layers }; });
   return { ...out, scenes };
 };
-const PASS2 = { machineQueen: queenStory, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideStory, nanobotKnight: knightStory, psychicCrystal: crystalUpgrade, voidWalker: voidStory, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
+const PASS2 = { machineQueen: queenStory, kingCobra: cobraStory, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideStory, nanobotKnight: knightStory, psychicCrystal: crystalUpgrade, voidWalker: voidStory, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
 export const CAPTURE_UPGRADES_4 = f(Object.fromEntries([...new Set([...Object.keys(PASS2), ...Object.keys(FINISH), ...Object.keys(FINISH_PALETTE)])].map((id) => { const make = PASS2[id] || UPGRADES_3[id]; return [id, FINISH[id] || FINISH_PALETTE[id] ? finish(id, make) : make]; })));
