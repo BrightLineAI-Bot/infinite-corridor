@@ -79,7 +79,7 @@ test('main.ts: the scene pauses the fight, a tap skips it after THRONE.skipAfter
   assert.ok(/pauseForOverlay\(\)/.test(fn) && /resume\(\)/.test(fn), 'paused over, resumed after');
   assert.ok(/performance\.now\(\)-started>THRONE\.skipAfter\*1000\)close\(\)/.test(fn), 'a tap skips it once .4 s have gone');
   assert.ok(/reducedMotion:!!\(settings\.reduceMotion\|\|settings\.safeMode\)/.test(fn), 'stills under reduced motion and safe mode');
-  assert.ok(/if \(glimpseRun \|\| theatreRun \|\| throneRun\) \{ game\.setPaused\(true, now\); return; \}/.test(m), 'nothing else runs while it plays');
+  assert.ok(/if \(throneRun\) \{ game\.setPaused\(true, now\); return; \}/.test(m), 'nothing else runs while it plays');
   for (const f of ['scripts/build.mjs']) for (const mod of ['watcher-throne', 'watcher-throne-scene']) assert.ok(src(f).includes(`'${mod}'`), `${mod} in ${f}`);
   for (const f of ['sw.js', 'proving-ground/sw.js']) for (const mod of ['watcher-throne', 'watcher-throne-scene']) assert.ok(src(f).includes(`/src/${mod}.js?v=`), `${mod} in ${f}`);
 });

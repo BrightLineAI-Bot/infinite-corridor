@@ -414,8 +414,8 @@ function* paintAir(S, orbX, orbY, glowR, shaft) {
   const { w, h, base, lit } = S, lw = Math.ceil(w / 4);
   for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) {
     const dx = x - orbX, dy = (y - orbY) * .8, g = 1 / (1 + (dx * dx + dy * dy) / (glowR * glowR)), n = (vnoise(x * .05, y * .05, 61) - .5) * .08;
-    let v = .02 + .04 * (y / h) + g * g * .85 + g * .06 + n * .5; let idx = rampAt(R.haze, cl(v), x, y, .3);
-    if (shaft) { const s = shaftAt(shaft, x, y); if (s > 0) idx = rampAt(R.haze, cl(v + s * .2), x, y, .3); }
+    let v = .015 + .03 * (y / h) + g * g * g * .95 + g * .08 + n * .7; let idx = rampAt(R.haze, cl(v), x, y, .15);
+    if (shaft) { const s = shaftAt(shaft, x, y); if (s > 0) idx = rampAt(R.haze, cl(v + s * .2), x, y, .15); }
     base[y * w + x] = idx; if ((x & 3) === 0 && (y & 3) === 0) lit[(y >> 2) * lw + (x >> 2)] = cl(g * 1.6);
   } if ((y & 15) === 15) yield; }
 }
@@ -433,7 +433,7 @@ function* paintFloor(S, horizon, vx, lx, ly, lr, seed) {
     for (let x = 0; x < w; x++) {
       const X = (x - vx) * z / 70 + (row & 1) * .5, col = Math.floor(X), fc = X - col, edge = fr < .07 * (dy / 40) + .02 || fc < .05 + 2 / dy;
       const ldx = x - lx, ldy = (y - ly) * 2.2, att = 1 / (1 + (ldx * ldx + ldy * ldy) / (lr * lr));
-      let v = .1 + att * .5 + (hash(col, row, seed) - .5) * .1 + (vnoise(x * .2, y * .35, seed) - .5) * .08; if (edge) v -= .14;
+      let v = .04 + att * .55 + (hash(col, row, seed) - .5) * .1 + (vnoise(x * .2, y * .35, seed) - .5) * .08; if (edge) v -= .12; else if (fr < .16 * (dy / 40) + .05) v += att * .2; // each slab's far edge catching the orb
       if (hash(x >> 2, y >> 1, seed + 5) < .04) v -= .1;
       let idx = rampAt(R.stone, cl(v), x, y, .3); const fog = cl((h - y) / (h - horizon)) * 2.6, fl = Math.floor(fog + .5 + (bay(x, y) - .5) * .4); if (fl > 0) idx = FOG[Math.min(3, fl - 1)][idx];
       base[y * w + x] = idx; if (S.Z) S.Z[y * w + x] = -1e9;
@@ -635,6 +635,8 @@ function lanternGlow(x, y, r, k = 1) {
     FRAME[p] = lv >= 3 ? R.warm[4] : lv === 2 ? WARM2[c] : WARM1[c]; }
 }
 const WARM1 = tint("#a35a1a", .2, [...PLAIN, ...R.warm]), WARM2 = tint("#d68a2a", .4, [...PLAIN, ...R.warm]);
+// Her lantern's light pooled on the floor at her feet: a flat warm ellipse, two steps.
+function floorPool(x, y, r) { for (let j = -Math.ceil(r * .3); j <= Math.ceil(r * .3); j++) for (let i = -r; i <= r; i++) { const fx = Math.round(x) + i, fy = Math.round(y) + j; if (fx < 0 || fy < 0 || fx >= W || fy >= H) continue; const d = Math.sqrt((i / r) ** 2 + (j / (r * .3)) ** 2); if (d > 1) continue; const lv = Math.floor((1 - d) * 2.4 + .5 + (bay(fx, fy) - .5) * .4); if (lv > 0) FRAME[fy * W + fx] = (lv > 1 ? WARM2 : WARM1)[FRAME[fy * W + fx]]; } }
 // Fades and dips: toward white or black by k (0..1), dithered.
 function fadeFrame(k, white) { if (k <= 0) return; const L = white ? WHITE : DARK, col = white ? R.white[1] : R.ink[0]; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const lv = Math.floor(k * 4 + bay(x, y) * .999); if (lv <= 0) continue; const p = y * W + x; FRAME[p] = lv >= 4 ? col : L[lv - 1][FRAME[p]]; } }
 const ease = (k) => k * k * (3 - 2 * k), easeOut = (k) => 1 - (1 - k) * (1 - k);
@@ -697,7 +699,7 @@ function paintAt(t, reduced) {
     dust(st + 4, dens * (sh.id === "rise" ? 1 : .9), 1.1, Hs, crop, sh.id === "rise" ? 300 : 250);
     // her: crouched rising (rise), at her size (reveal), cloak rippling (pause)
     let sp; if (sh.id === "rise") sp = way.crouch[Math.min(4, Math.round(rise * 4))]; else { const pair = waySize(wh); sp = pair[still ? 0 : Math.floor(st * 2.6) % 2]; }
-    lanternGlow(wx - sp.ax + sp.lamp.x - crop[0], wy - sp.ay + sp.lamp.y - crop[1], Math.max(6, Math.round(sp.h * .12)), .9); stamp(sp, wx, wy, crop);
+    if (sh.id !== "rise") floorPool(wx - crop[0] + sp.lamp.x - sp.ax, wy - crop[1], Math.round(sp.h * .5)); lanternGlow(wx - sp.ax + sp.lamp.x - crop[0], wy - sp.ay + sp.lamp.y - crop[1], Math.max(6, Math.round(sp.h * .12)), .9); stamp(sp, wx, wy, crop);
     if (!still) motes(st + 2, sh.id === "rise" ? 14 : THRONE_SCENE.caps.motes, 112, crop, Hs, { n: 10, s: Hs.shaft });
   } else if (sh.id === "turn" || sh.id === "stand") {
     const Cs = SET_S.crop; let crop;

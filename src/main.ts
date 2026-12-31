@@ -2732,7 +2732,8 @@ function frame(now) {
   { const lk = input.padLook(), lockPress = input.consume("lock"), padMenu = input.menuRoot(), menuPoint = input.consume("menuPoint"); if (padMenu) padMenuCursorFrame(padMenu, menuPoint, dt, now); else if (closeViewShowing(game)) { padCursorHide(); if (lk.x || lk.y) closeViewPadLook(game, lk.x, lk.y, dt, now); if (lockPress) closePan.lock?.click(); } else padStandardFrame(lockPress, dt, now); } // the right stick turns the Close View camera; its click is the lock-on. The standard view: the stick moves a cursor and the click taps under it, or cycles the strongest foes (PAD_STANDARD)
   closeViewLookActions(game, input.state); // Look mode ends on Attack, Dodge, a spell (Rift Step too) or the Tool; Action and Jump keep it
   // Release 199: while a Glimpse plays nothing else runs: no keys, no update, whatever has tried to resume the game.
-  if (glimpseRun || theatreRun || throneRun) { game.setPaused(true, now); return; } // and while the Scene Theatre plays (2026-12-08)
+  if (glimpseRun || theatreRun) { game.setPaused(true, now); return; }
+  if (throneRun) { game.setPaused(true, now); return; } // and while the Throne plays (2026-12-31) // and while the Scene Theatre plays (2026-12-08)
   if (input.consume("pause")) game.paused ? resume() : pause();
   if (viewportSeq) input.reset(); // Viewport Closed: everything but pause is ignored until the Wayfarer wakes
   if (input.consume("map")) openSection("world", "atlas"); // menus phase 4: Map opens World, Journal opens Quests, Pack the Pack; phase 5: Map always on the Atlas
