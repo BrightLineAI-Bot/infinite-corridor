@@ -1654,13 +1654,11 @@ function* apatoScene(seq, calm) {
       { kind: "disc", x: 104, y: 176, r: 30, ramp: ["s5", "su"], texture: 0, light: [0, -1] },
       { kind: "glow", x: 104, y: 176, r: 170, squash: 1.1, tint: "su", amounts: [.15, .3, .45], into: ["s1", "s2", "s3", "s4", "s5", "m1", "m2"], only: ["sky", "clouds"], falloff: 1.2 },
       smokeOf(calm, "clouds", [0, 20, W, 150], { scale: [70, 14], ramp: ["s1", "s2", "m1", "s3"], rim: "s4", rimAt: .5, threshold: .5, profile: [0, .4, 1], light: [.1, 1], lit: .6, speed: [2, 0], seed: 532 }),
-      // pass 5: the treeline stands behind it, so its whole back rides clear above the forest instead of showing through gaps
-      smokeOf(calm, "haze", [0, 196, W, 60], { scale: [46, 10], ramp: ["m0", "m1", "m2"], threshold: .52, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [1, 0], seed: 533 }),
-      canopy,
+      // only its neck, head and the ridge of its back ride above the treeline as it walks across beyond the hills (Tim)
       { id: "apato", kind: "image", sprite: ap, keys: K, area: [0, 40, W, 230] },
       rimGlow(["apato"], 104, 176, "s5", ["a1", "a2", "mo1", "mo2"], [.2, .4], 160),
-      smokeOf(calm, "hazeNear", [0, 236, W, 30], { scale: [40, 8], ramp: ["m0", "m1", "m2"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [2, 0], seed: 538 }),
-      ground,
+      smokeOf(calm, "haze", [0, 196, W, 60], { scale: [46, 10], ramp: ["m0", "m1", "m2"], threshold: .52, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [1, 0], seed: 533 }),
+      canopy, ground,
       puddle,
       plane("rings", [50, 278, 84, 28], rings),
       gridSprite("ferns", ferns, W, H),
