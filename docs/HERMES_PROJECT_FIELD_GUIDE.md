@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — Shared world-beast warnings (stage 1)
+## Release 1561 — Shared world-beast warnings (stage 1)
 
 Tim (2026-12-31): the Unreal port's team noticed that ordinary monsters share one attack and warning system while each world beast drew its own; all attacks should follow reliable shared rules. Stage 1 covers the eight newest world beasts; stage 2 covers the octopus, sky whale, lumen lynx, lemurs and bruisers.
 
