@@ -292,7 +292,7 @@ const TM = THRONE_MODEL;
 // and the share of it spent travelling (it rests unseen the rest), where it holds under reduced motion, its size (blade lengths) and
 // its smallest.
 const GLEAM = f({ nicks: f([3, 6]), nickR: .016, period: 2.4, sweep: .55, still: .62, size: 1 / 16, min: 1 });
-const BLADE = new Float32Array(4); // the last painted blade's cutting edge on screen (x0, y0 at the fist, x1, y1 at the end)
+const BLADE = new Float32Array(4); // the last painted blade's middle line on screen (x0, y0 at the fist, x1, y1 at the end)
 function* paintThrone(F, C, seed) {
   // the dais: two rough steps, narrower on the sword side so the blade hangs past it to the floor
   yield* block(F, C, -.56, 1.08, FLOOR, 0, -.8, .88, seed + 1, .035, 5); yield;
@@ -424,7 +424,7 @@ function* paintSwordsman(F, C, s, wind) {
       quad(F, C, at(k0, b0), at(k1, b1), at(k1, c0 * .78), at(k0, c0 * .78), M_IRON, t0, true);
       quad(F, C, at(k0, c0 * .78), at(k1, c1 * .78), at(k1, c1), at(k0, c0), M_EDGE, t0 + .22, true); }
     for (const n of GLEAM.nicks) { const r = E[n], c = at(r[0], r[2] * .9); ellipsoid(F, C, c, GLEAM.nickR, GLEAM.nickR, GLEAM.nickR, M_GLINT); } // the nicks' lips catching the light
-    { const a0 = E[1], a1 = E[8]; let p = at(a0[0], a0[2] * .86); proj(C, p[0], p[1], p[2]); BLADE[0] = PJ.x; BLADE[1] = PJ.y; p = at(a1[0], a1[2] * .86); proj(C, p[0], p[1], p[2]); BLADE[2] = PJ.x; BLADE[3] = PJ.y; } } // the cutting edge on screen, for its travelling glint
+    { const a0 = E[1], a1 = E[8]; let p = at(a0[0], (a0[1] + a0[2]) * .5); proj(C, p[0], p[1], p[2]); BLADE[0] = PJ.x; BLADE[1] = PJ.y; p = at(a1[0], (a1[1] + a1[2]) * .5); proj(C, p[0], p[1], p[2]); BLADE[2] = PJ.x; BLADE[3] = PJ.y; } } // the blade's middle on screen, for its travelling glint
   yield;
   // the head: a strong bald skull, the heavy brow ridge, the deep socket and the one eye, cheekbones, ears; no nose and no mouth (Tim, 2026-12-31: "the beard and the eye are good enough")
   for (let i = 0; i < 5; i++) { const sx = (i - 2) * .05 + (hash(i, 1, 58) - .5) * .02, w0 = wind * .04 * (1 + i * .1); capsule(F, C, add(hd, sx, -.02, -.13), add(hd, sx * 1.4 + w0, -.36 - hash(i, 2, 58) * .1, -.17), .02 + hash(i, 3, 58) * .01, .01, M_HAIR, texBeard(bsc)); }
@@ -720,9 +720,9 @@ export function throneBuild() { while (!throneBuildStep(1e9)); return true; }
 export function throneRelease() { POOL.n = 0; POOL.Z = POOL.NX = POOL.NY = POOL.NZ = POOL.M = POOL.T = null; STATE.H = STATE.S = STATE.T = STATE.E = STATE.way = STATE.sw = STATE.gen = null; STATE.done = false; MASK.buf = null; }
 
 // ------------------------------------------------------------------------------------------------ painting a step
-// The blade's travelling glint (pass 8): a bright point running from the fist to the end along the cutting edge, then resting unseen
-// (GLEAM.period, .sweep); held still partway under reduced motion. Drawn only where the frame shows the blade there (nothing over her or
-// over what stands in front of it): a white core, a short cross of white silver, its arms' tips in the orb's violet (across) and the
+// The blade's travelling glint (pass 8): a bright point running from the fist to the end along the blade, then resting unseen
+// (GLEAM.period, .sweep); held still partway under reduced motion. Painted as the blade is stamped (under the haze and anything stamped
+// in front of it later), only where the frame shows the blade: a white core, a short cross of white silver, its arms' tips in the orb's violet (across) and the
 // shaft's teal (up and down). `bl` the blade on its sprite or set, (ox, oy) that space's offset from the frame.
 const STEELY = (() => { const m = new Uint8Array(256); for (const k of ["steel", "white", "orbP"]) for (const i of R[k]) m[i] = 1; return m; })();
 function glint(bl, ox, oy, t, still) {
@@ -730,7 +730,7 @@ function glint(bl, ox, oy, t, still) {
   const x = Math.round(lerp(bl[0], bl[2], k) - ox), y = Math.round(lerp(bl[1], bl[3], k) - oy); if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || !STEELY[FRAME[y * W + x]]) return;
   const len = Math.sqrt((bl[2] - bl[0]) ** 2 + (bl[3] - bl[1]) ** 2), r = Math.max(GLEAM.min, Math.round(len * GLEAM.size * (still ? 1 : .7 + .3 * Math.sin(Math.PI * k)))), top = R.steel[R.steel.length - 1];
   FRAME[y * W + x] = R.white[1];
-  for (let i = 1; i <= r; i++) { const tip = i === r && r > 1; for (const [dx, dy] of CROSS) { const px = x + dx * i, py = y + dy * i; if (px < 0 || py < 0 || px >= W || py >= H) continue; FRAME[py * W + px] = tip ? (dy ? R.shaft[3] : R.orbP[6]) : i === 1 ? R.white[1] : top; } }
+  for (let i = 1; i <= r; i++) { const tip = i === r && r > 1; for (let c = 0; c < 4; c++) { const dx = CROSS[c][0], dy = CROSS[c][1], px = x + dx * i, py = y + dy * i; if (px < 0 || py < 0 || px >= W || py >= H) continue; FRAME[py * W + px] = tip ? (dy ? R.shaft[3] : R.orbP[6]) : i === 1 ? R.white[1] : top; } }
 }
 const CROSS = f([f([1, 0]), f([-1, 0]), f([0, 1]), f([0, -1])]);
 const FRAME = new Uint8Array(W * H);
@@ -874,30 +874,28 @@ function paintAt(t, reduced) {
     if (sh.id === "rise") { const k = st / sh.d; cx = lerp(Cr.rise0[0], Cr.rise0[0] - 4, k); cy = Cr.rise0[1]; wh = 240; wx = cx + 56; wy = cy + 256 + 60; dens = lerp(.95, .7, k); rise = still ? 1 : cl((st - .3) / 1.6); }
     else if (sh.id === "reveal") { const k = still ? 1 : ease(cl(st / (sh.d - .3))); cx = lerp(Cr.reveal0[0], Cr.reveal1[0], k); cy = lerp(Cr.reveal0[1], Cr.reveal1[1], k); wh = lerp(240, 46, easeOut(k)); wx = lerp(cx + 56, SET_H.stand.x, k); wy = lerp(cy + 256 + 60, SET_H.stand.y, k); dens = lerp(.7, .42, k); }
     else { cx = Cr.pause[0] + (still ? 0 : Math.round(st * 1.2)); cy = Cr.pause[1]; wh = 46; wx = SET_H.stand.x; wy = SET_H.stand.y; dens = .4; }
-    const crop = blit(Hs, cx, cy); paintOrb(Hs, crop, st, still);
+    const crop = blit(Hs, cx, cy); paintOrb(Hs, crop, st, still); glint(Hs.blade, crop[0], crop[1], st, still); // the blade's gleam, far off on the throne (under the haze and her)
     if (sh.id === "pause" || sh.id === "reveal") rubble(still ? .7 : st + 3, Math.round(THRONE_SCENE.caps.rubble * .6), 111, crop, 52, 92, 16, SET_H.stand.y + 4, .7);
     dust(st + 4, dens * (sh.id === "rise" ? 1 : .9), 1.1, Hs, crop, sh.id === "rise" ? 300 : 250);
     // her: crouched rising (rise), at her size (reveal), cloak rippling (pause)
     let sp; if (sh.id === "rise") sp = way.crouch[Math.min(4, Math.round(rise * 4))]; else { const pair = waySize(wh); sp = pair[still ? 0 : Math.floor(st * 2.6) % 2]; }
     if (sh.id !== "rise") floorPool(wx - crop[0] + sp.lamp.x - sp.ax, wy - crop[1], Math.round(sp.h * .5)); lanternGlow(wx - sp.ax + sp.lamp.x - crop[0], wy - sp.ay + sp.lamp.y - crop[1], Math.max(6, Math.round(sp.h * .12)), .9); stamp(sp, wx, wy, crop);
     if (!still) motes(st + 2, sh.id === "rise" ? 14 : THRONE_SCENE.caps.motes, 112, crop, Hs, { n: 10, s: Hs.shaft });
-    glint(Hs.blade, crop[0], crop[1], st, still); // the blade's gleam, far off on the throne
   } else if (sh.id === "turn" || sh.id === "stand") {
-    const Cs = SET_S.crop; let crop, gsp = null;
+    const Cs = SET_S.crop; let crop;
     if (sh.id === "turn") { // the orbit: the far wall slides one way, the throne turns, held in frame
       const k = still ? 1 : ease(cl(st / sh.d)), Ts = STATE.T, n = SET_T.yaws.length, sp = STATE.sw.seated[Math.min(n - 1, Math.round(k * (n - 1)))];
-      crop = blit(Ts, lerp(SET_T.crop0[0], SET_T.crop1[0], k), 0); dust(st + 9, .3, 1, Ts, crop, 250, null, .5); paintOrb(sp, [0, 0], st, still); stampSet(sp, [0, 0], NOZ);
-      dust(st + 21, .16, 1.4, Ts, crop, 250); if (!still) motes(st, 24, 121, crop, Ts, null); glint(sp.blade, -sp.x0, -sp.y0, st, still);
+      crop = blit(Ts, lerp(SET_T.crop0[0], SET_T.crop1[0], k), 0); dust(st + 9, .3, 1, Ts, crop, 250, null, .5); paintOrb(sp, [0, 0], st, still); stampSet(sp, [0, 0], NOZ); glint(sp.blade, -sp.x0, -sp.y0, st, still);
+      dust(st + 21, .16, 1.4, Ts, crop, 250); if (!still) motes(st, 24, 121, crop, Ts, null);
     }
     else { crop = blit(Ss, Cs.stand[0], 0); const s = still ? 2.75 : st < .5 ? 0 : st < 1.4 ? (st - .5) / .9 : st < 2.1 ? 1 + (st - 1.4) / .7 : st < 2.35 ? 2 : st < 2.85 ? 2 + (st - 2.35) / .5 : 3;
-      gsp = STATE.sw.rise[nearest(RISE_FRAMES, s)]; stampSet(gsp, crop, Ss); }
+      const gsp = STATE.sw.rise[nearest(RISE_FRAMES, s)]; stampSet(gsp, crop, Ss); glint(gsp.blade, crop[0] - gsp.x0, crop[1] - gsp.y0, st, still); }
     if (sh.id === "stand") { // the step lands (2.85 s): dust bursts from under the foot
       const imp = still ? -1 : st - 2.85; proj(Ss.cam, POSES[3].footL[0], POSES[3].footL[1], POSES[3].footL[2]);
-      paintOrb(Ss, crop, st, still); dust(st + 9, .34, 1, Ss, crop, 250, imp > 0 ? { x: PJ.x - crop[0], y: PJ.y - crop[1], r: 3 + easeOut(cl(imp / .55)) * 26, k: .9 * (1 - cl(imp / .55) * .6) } : null); if (!still) motes(st, 24, 121, crop, Ss, null);
-      if (gsp) glint(gsp.blade, crop[0] - gsp.x0, crop[1] - gsp.y0, st, still); }
+      paintOrb(Ss, crop, st, still); dust(st + 9, .34, 1, Ss, crop, 250, imp > 0 ? { x: PJ.x - crop[0], y: PJ.y - crop[1], r: 3 + easeOut(cl(imp / .55)) * 26, k: .9 * (1 - cl(imp / .55) * .6) } : null); if (!still) motes(st, 24, 121, crop, Ss, null);}
   } else if (sh.id === "gaze") {
-    const sp = STATE.sw.eye[still ? 0 : Math.floor(st * 2.2) % 4]; const crop = blit(Es, 0, 0); stampSet(sp, crop, Es); dust(st + 13, .2, 1.2, Es, crop, 300); if (!still) motes(st, 20, 131, crop, Es, null);
-    glint(sp.blade, crop[0] - sp.x0, crop[1] - sp.y0, st, still); // (the blade is below this close frame: it shows only if it comes into it)
+    const sp = STATE.sw.eye[still ? 0 : Math.floor(st * 2.2) % 4]; const crop = blit(Es, 0, 0); stampSet(sp, crop, Es); glint(sp.blade, crop[0] - sp.x0, crop[1] - sp.y0, st, still); // (the blade is below this close frame: it shows only if it comes into it)
+    dust(st + 13, .2, 1.2, Es, crop, 300); if (!still) motes(st, 20, 131, crop, Es, null);
   }
   if (!reduced) { // the white it comes out of, the white it goes back into
     if (t < THRONE_SCENE.fadeIn) fadeFrame(1 - t / THRONE_SCENE.fadeIn, true);

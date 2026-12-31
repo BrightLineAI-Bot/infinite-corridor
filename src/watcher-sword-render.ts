@@ -167,7 +167,7 @@ function skeleton(t, quiet) {
     const lx = -Rg.shoulderW + ox * Ro, ly = cy + oy * Ro, lz = lean + oz * Ro; put(J.offTip, lx + ox * Rg.blade * .9, ly + oy * Rg.blade * .9 + .2, lz + oz * Rg.blade * .9, p.chest); }
   else { const sway = quiet ? 0 : Math.sin(t * 1.3) * .04; put(J.handL, -Rg.shoulderW - .02, cy - ARM.hang, lean + .1 + sway * 2, p.chest); }
   reachTo(J.handL, J.shL, (A + Fa) * ARM.most); elbow(J.elL, J.shL, J.handL, -1, p.chest);
-  // the loincloth's two falls, from the front and the back of the hips, lagging the body (the drawing adds the wind)
+  // the front and back of the hips at the belt (Close View's rig hangs its cloth from them; the drawing poses the whole wrap: wrapGeom)
   put(J.cloF, 0, py - .02, .11, p.hips); put(J.cloB, 0, py - .02, -.11, p.hips);
 }
 // Down on one knee (its rest, its last breath, the knee drop's landing): the left knee in the floor under and behind the hip, its shin
@@ -287,8 +287,8 @@ export function drawSwordsman(ctx, k, b, u, F, t, quiet, rest = false, ghost = 0
   // the blade's trail first (it is in the air behind the cut): the arc its tip has just swept, sampled back along the turn or the swing
   if (!ghost) { trail(ctx, P, t, quiet); posed(P, t, quiet, kneel); skeleton(t, quiet); } // (the trail re-posed it back in time: the body as it is now)
   // back to front (pass 7): the legs (under the wrap, and behind the trunk unless a knee is driven up in front of it), the arms by where
-  // they are (a hand reaching across the body in front of it), the falls of the wrap, the trunk, the wrap over the thighs' tops, the head,
-  // the blade; the outline of the whole first
+  // they are (a hand reaching across the body in front of it), the wrap's far side, the trunk, the wrap's near side over the thighs' tops
+  // and its near panel and rope, the head, the blade; the outline of the whole first
   FR.dir = P.dir < 0 ? -1 : 1; wrapGeom(t, quiet); headGeom(); beardGeom(t, quiet); // (pass 8) the wrap, the beard and the locks posed with the body, before its outline takes them in
   const wrapD = Math.max(J.hipL.d, J.hipR.d, 0) + .01, raised = POSE.knee > .02 || POSE.kick > .02;
   DEPTH[0] = Math.min((J.hipL.d + J.footL.d) / 2, -.001); DEPTH[1] = Math.min((J.hipR.d + J.footR.d) / 2, raised ? wrapD - .002 : -.001);
@@ -456,7 +456,7 @@ const BEARD_K = Object.freeze({ n: 17, centre: 0, reach: 1.7, wide: .86, depth: 
   bulge: 1.07, fall: 2.3, fallPow: .95, sliver: .9, hide: .5, clumps: 5, notch: .2, sway: 1.1, maxSway: .35, lift: .25, idle: .03, feather: .1, featherA: .4, shade: .32, under: .22, underA: .3, strandA: .4, cast: .15, castA: .22 });
 // The grey locks (pass 8): the same kind of growth round the back of the head (centred behind it, `reach` either way), from below the
 // crown (`top`, `topSide` at its ends) to the nape (`nape`, `napeSide`), hanging a little past it; only their edge shows from the front.
-const LOCKS_K = Object.freeze({ ...BEARD_K, centre: Math.PI, reach: 1.15, top: -.3, topSide: -.4, nape: -.82, napeSide: -.62, bulge: 1.03, fall: .6, fallPow: .6, clumps: 4, notch: .3, sway: 1.5, idle: .04, shade: .5 });
+const LOCKS_K = Object.freeze({ ...BEARD_K, centre: Math.PI, reach: 1.15, top: -.3, topSide: -.4, nape: -.82, napeSide: -.62, bulge: 1.03, fall: .6, fallPow: .6, clumps: 4, notch: .3, sway: 1.5, idle: .04 });
 const HAIR = Object.freeze([BEARD_K, LOCKS_K]), BN = BEARD_K.n, HN = BN * 4; // two growths, each in at most two pieces
 const BTX = new Float32Array(HN), BTY = new Float32Array(HN), BJX = new Float32Array(HN), BJY = new Float32Array(HN), BFX = new Float32Array(HN), BFY = new Float32Array(HN);
 const BG = { pieces: new Int8Array(2), lit: false, lx: 0, ly: 0 }, BP = { x: 0, y: 0 }, BEARD_CAST = `rgba(0,0,0,${BEARD_K.castA})`;
@@ -522,7 +522,7 @@ function beard(ctx, C, u, face, h = 0) {
 // back to hang; how far the panels stand off the band; how far the cloth over a thigh stands up off it; the rope's ends' lengths; the
 // knot's place round the belt (radians from the front); the hem's shade; the light levels of its four tones; how narrowly a thigh
 // carries the far side and the panels; the panels' ragged hem; how much more light the panels catch (they stand off the band).
-const WRAP = Object.freeze({ belt: .07, rx: .18, rz: .15, flare: .075, len: .27, scallop: .06, ride: 1.3, n: 13, swing: .3, idle: .04, folds: 7, front: Object.freeze([.1, .44]), back: Object.freeze([.1, .3]),
+const WRAP = Object.freeze({ belt: .07, rx: .18, rz: .15, flare: .075, len: .27, scallop: .06, ride: 1.3, n: 13, swing: .3, idle: .04, folds: 7, front: Object.freeze([.12, .44]), back: Object.freeze([.1, .3]),
   drape: .55, bend: .35, out: .014, lift: .06, ends: Object.freeze([.13, .17]), knot: .35, hemA: .5, levels: Object.freeze([.86, .4, -.15]), farRide: 5, panelFar: 9, rag: .012, proud: .25 });
 const WN = WRAP.n, WTX = new Float32Array(WN * 2), WTY = new Float32Array(WN * 2), WHX = new Float32Array(WN * 2), WHY = new Float32Array(WN * 2), WLV = new Float32Array(WN * 2), WLI = new Int8Array(WN * 2);
 const WPX = new Float32Array(12), WPY = new Float32Array(12), WPL = new Float32Array(2), LEGD = new Float32Array(12), WD = { x: 0, y: -1, z: 0, k: 0, gx: 0, gy: -1 };
