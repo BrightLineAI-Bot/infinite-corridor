@@ -63,7 +63,7 @@ function queenParts(lift = 0) {
     for (let j = 0; j < 3; j++) c([wr[0], wr[1], 5], [wr[0] + d * (2 + j * 2), wr[1] + 8 - j, 5], [1, .2], "spike"); }
   // the neck, the halo behind the skull, the crest of spikes, the skull
   c([0, -95, 1], [0, -104, 1], [2.6, 2.2], "sinew");
-  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; e([Math.cos(a) * 10, -114 + Math.sin(a) * 10, -6], [1.8, 1.8, 1.4], "halo"); }
+  for (let i = 0; i < 30; i++) { const a = i / 30 * TAU; e([Math.cos(a) * 10, -114 + Math.sin(a) * 10, -6], [1.5, 1.5, 1.2], "halo"); }
   [-1.05, -.75, -.45, -.15, .15, .45, .75, 1.05].forEach((a, i) => { const L = 17 + (i % 2) * 7 + lift * 2; c([Math.sin(a) * 3, -116, -1], [Math.sin(a) * L, -116 - Math.cos(a) * L, -3], [1.7, .2], "spike"); });
   e([0, -110, 3], [5.6, 11, 5], "bone"); e([0, -102, 5], [3.6, 4, 3.6], "bone");
   e([-2.2, -109, 7.4], [.9, 1.6, .6], "eye"); e([2.2, -109, 7.4], [.9, 1.6, .6], "eye");
@@ -85,30 +85,35 @@ function* queenUpgrade(seq, calm) {
 const COBRA_COLS = f({ cb4: "#e4e0d2", fg: "#f4f2ea", mw: "#3a0e10" });
 const COBRA_MATS = f({
   scale: { ramp: ["ink", "cb0", "cb1", "cb2", "cb3"], tex: "scales", rim: "su" },
-  hood: { ramp: ["ink", "cb0", "cb1", "cb2", "cb3", "cb4"], tex: "scales", trans: .1, rim: "su" },
-  belly: { ramp: ["cb1", "cb2", "cb3", "cb4"], tex: "plate", texK: .8, rim: "su" },
+  hood: { ramp: ["ink", "cb0", "cb0", "cb1", "cb2", "cb3"], tex: "scales", texK: 1.2, trans: .2, vein: "ink", rim: "su" },
+  brow: { ramp: ["ink", "cb1", "cb2", "cb3"], tex: "scales", rim: "su" },
+  belly: { ramp: ["cb0", "cb1", "cb2", "cb3", "cb4"], tex: "plate", texK: 1.6, rim: "su" },
   spot: { ramp: ["ink", "sp", "sp", "cb0"], tex: "scales" },
-  eye: { ramp: ["ey", "ey", "su"], emit: .9, spec: .25, glint: "fg" },
+  eye: { ramp: ["sp", "ey", "ey"], emit: .7, spec: .12, glint: "fg" },
   maw: { ramp: ["ink", "mw", "sk2"], tex: "soft" },
   fang: { ramp: ["cb3", "cb4", "fg"], spec: .2, glint: "fg" },
 });
 function cobraParts(gape = 0) {
-  const B = kit([55, 210], 2), { c, e, chain } = B;
+  const B = kit([55, 210], 2), { c, e, chain, face } = B;
   chain([[2, 24], [0, 8], [-6, -10], [-4, -26], [2, -42], [0, -58]], 7.6, 5.4, "scale", 0, 2);
-  [[-5, -6], [0, -22], [-2, -40]].forEach(([x, y]) => e([x + 2, y, 5], [2.6, 2, 1.4], "spot"));
-  // the hood: a broad dome, narrowing to the neck, its pale scaled face, blotches across it
-  e([0, -74, 0], [23, 17, 6], "hood"); e([0, -62, 1], [14, 8, 5], "hood");
-  e([0, -73, 4], [9.5, 13, 3], "belly");
-  [[-15, -78], [15, -76], [-11, -66], [12, -88], [-14, -88], [16, -66], [-19, -72], [19, -80]].forEach(([x, y]) => e([x, y, 3.2], [2.2, 1.7, 1.2], "spot"));
-  // the head: blunt and pale, the snout forward, the eyes green; the jaw drops as it strikes
+  [[-5, -6], [0, -22], [-2, -40]].forEach(([x, y]) => e([x + 2, y, 5.6], [2.4, 1.8, 1.2], "spot"));
+  // the hood: a spread membrane on its ribs, the low sun glowing through it at the edges, its pale scaled face, dark
+  // blotches scattered over it
+  const side = [[6, -91], [14, -89], [20, -84], [23.5, -77], [23.5, -70], [21, -65], [15, -60.5], [7, -57.5]], hood = [...side, ...side.slice().reverse().map(([x, y]) => [-x, y])];
+  const ribs = side.slice(1, -1).flatMap(([x, y]) => [[0, -66, x - 1.5, y + .5], [0, -66, -x + 1.5, y + .5]]);
+  face(hood, 2, "hood", [0, -.15], { veins: ribs, veinW: .7 });
+  e([0, -74, 4], [9, 12.5, 3], "belly");
+  [[-15, -80], [15, -79], [-13, -69], [12, -86], [-12, -86], [14, -70]].forEach(([x, y]) => e([x, y, 2.6], [2, 1.5, 1], "spot"));
+  // the head: blunt, heavy-browed, the snout forward; the jaw drops as it strikes
   c([0, -84, 4], [0, -90, 6], [5, 5.5], "scale");
-  e([0, -94, 6], [7, 7, 6], "scale"); e([0, -88, 8], [4.6, 3.6, 4.4], "scale"); c([-3, -100, 10], [-1, -90, 11], [1, .6], "spot"); c([3, -100, 10], [1, -90, 11], [1, .6], "spot");
+  e([0, -94, 6], [7, 6.6, 6], "scale"); e([0, -88, 8], [4.6, 3.6, 4.4], "scale");
+  for (const d of [-1, 1]) { c([d * 5.6, -97.5, 9], [d * 2, -96.5, 11], [1.3, 1], "brow"); }
   if (gape > 0) { e([0, -84 + gape * 3, 11], [4.4, 2.6 + gape * 2, 2], "maw"); for (const d of [-1, 1]) c([d * 2.6, -86, 13], [d * 2.4, -81 + gape * 1.5, 13], [.8, .2], "fang"); e([0, -79 + gape * 5, 9], [4.6, 2.2, 3], "scale"); }
-  e([-3.8, -94, 11], [1.5, 1, .8], "eye"); e([3.8, -94, 11], [1.5, 1, .8], "eye");
+  e([-3.9, -95, 10.6], [1.2, .8, .6], "eye"); e([3.9, -95, 10.6], [1.2, .8, .6], "eye");
   return B.P;
 }
 function* cobraUpgrade(seq, calm) {
-  const light = backlight([0, -1], [.2, -.6, .6], { keyK: .5, rough: .2, line: 4 });
+  const light = backlight([0, -1], [.2, -.6, .6], { keyK: .55, rimK: 2.4, rough: .2, line: 4 });
   const fr = yield* paintPoses(calm ? { up: [0] } : { up: [0], strike: [1] }, (g) => paintBody(cobraParts(g), { w: 110, h: 250, mats: COBRA_MATS, light, seed: 4501 }));
   const spr = bodyActor((q) => q, fr, [55, 210]);
   return yield* upgrade(seq, { grass: function* (sc) {
@@ -667,11 +672,16 @@ const FINISH = f({
   littleKeel: [["night", "stars", [0, 20, 180, 90], ["sk1", "sk2", "sk3"], { scale: [64, 12], threshold: .6, speed: [2, 0] }]],
   triceratops: [["fern", "far2", [0, 150, 180, 80], ["g2", "g3", "g4"], { scale: [44, 12], threshold: .6, speed: [2, 0] }]],
 });
+// One art director's palette: the outliers pulled into the set's dusk-and-backlight language.
+const FINISH_PALETTE = f({
+  earthApato: { dawn: { sk0: "#0c1428", sk1: "#1e2a4a", sk2: "#4a3a5a", sk3: "#a0604a", sk4: "#e8a060", pu0: "#1a1e34", pu1: "#4a3c58", pu2: "#b07a5a", sl: "#f0c080" } },
+});
 const finish = (id, make) => function* (seq, calm) {
   const out = yield* make(seq, calm), scenes = { ...out.scenes };
-  FINISH[id].forEach(([name, after, area, ramp, o], k) => { const sc = scenes[name], at = sc ? sc.layers.findIndex((L) => (L.id || L.kind) === after) : -1; if (at < 0) return;
+  for (const [name, pal] of Object.entries(FINISH_PALETTE[id] || {})) if (scenes[name]) scenes[name] = { ...scenes[name], palette: { ...scenes[name].palette, ...pal } };
+  (FINISH[id] || []).forEach(([name, after, area, ramp, o], k) => { const sc = scenes[name], at = sc ? sc.layers.findIndex((L) => (L.id || L.kind) === after) : -1; if (at < 0) return;
     const layers = sc.layers.slice(); layers.splice(at + 1, 0, smokeOf(calm, `breath${k}`, area, { ramp, profile: [0, .5, 1], light: [0, -1], lit: .5, seed: 600 + k, fps: 8, ...o })); scenes[name] = { ...sc, layers }; });
   return { ...out, scenes };
 };
 const PASS2 = { machineQueen: queenUpgrade, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideUpgrade, nanobotKnight: knightUpgrade, psychicCrystal: crystalUpgrade, voidWalker: voidUpgrade, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
-export const CAPTURE_UPGRADES_4 = f(Object.fromEntries([...new Set([...Object.keys(PASS2), ...Object.keys(FINISH)])].map((id) => { const make = PASS2[id] || UPGRADES_3[id]; return [id, FINISH[id] ? finish(id, make) : make]; })));
+export const CAPTURE_UPGRADES_4 = f(Object.fromEntries([...new Set([...Object.keys(PASS2), ...Object.keys(FINISH), ...Object.keys(FINISH_PALETTE)])].map((id) => { const make = PASS2[id] || UPGRADES_3[id]; return [id, FINISH[id] || FINISH_PALETTE[id] ? finish(id, make) : make]; })));

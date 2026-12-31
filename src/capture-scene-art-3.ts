@@ -216,26 +216,8 @@ const still = (calm, v) => (calm ? 0 : v);
 
 // ------------------------------------------------------------------ the Doom Chaser, repainted
 // The cave mouth and the canyon in faceted stone; dust crawling over the canyon floor and a cold haze between the far
-// ridge and the cliff; the clouds wisping. In the deep: the Doom Chaser's head, black-violet (its Standard View hide), lit
-// only by its own eyes as they open: horns swept back, brow ridges, a long snout coming toward the dark's edge.
-const DOOM_HEAD_MATS = f({
-  hide: { ramp: ["ink", "cv0", "cv1", "cv2", "rk1", "rk2"], tex: "scale", rim: "ey1" },
-  horn: { ramp: ["ink", "cv0", "cv2", "rk3"], spec: .03, glint: "ey3", rim: "ey1" },
-  tooth: { ramp: ["rk2", "rk4", "ds1"], spec: .1, glint: "ey4" },
-});
-function doomHeadParts() {
-  const P = [], cap = (a, b, r, m) => P.push({ k: "cap", a, b, r, m }), ell = (c, r, m, rot = 0) => P.push({ k: "ell", c, r, m, rot });
-  // seen from the front, a little from below: the skull, the brow over each eye, the long snout toward us, the jaw
-  ell([60, 40, 0], [40, 22, 16], "hide"); ell([60, 62, 10], [20, 22, 22], "hide"); ell([60, 82, 24], [14, 10, 12], "hide");
-  ell([36, 34, 14], [14, 6, 8], "hide", .35); ell([84, 34, 14], [14, 6, 8], "hide", -.35);
-  ell([60, 92, 6], [22, 9, 10], "hide");
-  [44, 52, 68, 76].forEach((x) => cap([x, 88, 26], [x, 95, 26], [1.6, .3], "tooth"));
-  // horns, swept back and out, and a crown of spines
-  cap([30, 26, 6], [8, 6, -4], [6, 1], "horn"); cap([90, 26, 6], [112, 6, -4], [6, 1], "horn");
-  cap([40, 20, 4], [30, 2, -6], [3.5, .6], "horn"); cap([80, 20, 4], [90, 2, -6], [3.5, .6], "horn");
-  [48, 60, 72].forEach((x) => cap([x, 22, 10], [x, 10, 4], [2.2, .3], "horn"));
-  return P;
-}
+// ridge and the cliff; the clouds wisping. In the deep: nothing of the Doom Chaser
+// but its eyes (Tim: only its eyes in the dark, no face).
 function* doomUpgrade(seq, calm) {
   return yield* upgrade(seq, {
     mouth: function* (sc) {
