@@ -52,7 +52,7 @@
 // Overflow, the counters and the puddles in their area. Crescents, veins, threads and bleeds end on a reload.
 // A new area ends what is in flight and the puddles; what is hers (Owed, the Ward, Kindled Blood, Overflow) stays. Death ends all.
 import { unharmablePerson } from './townsfolk.ts';
-import { bloodstormBladeHit } from './bloodstorm.ts';
+import { bloodstormBladeHit, bloodstormBladeScale, bloodstormVolatile, bloodstormArmFlame, bloodstormSpendFlame, bloodstormFoeFell } from './bloodstorm.ts';
 import { latticePassives } from './transit-lattice.ts';
 import { TREPHINING_ITEM, INJECTOR_ITEM, isTrephiningBlade } from './items.ts';
 import { ladderPerfect, windowOf, perfectMessage } from './charge-ring.ts';
@@ -197,7 +197,7 @@ export function bladeDamageScale(game, blood = bloodReady(game)) {
   let k = blood ? 1 : B.plain.share;
   if (K && K.kindled > 0) k *= 1 + B.kindled.damage;
   if (martyrOn(game.save)) k *= 1 + martyrBonus(r);
-  return k * frenzyScale(game);
+  return k * frenzyScale(game) * bloodstormBladeScale(game); // the Bloodstorm's edge (bloodstorm.ts BLOODSTORM.blade.damage; 1 without it)
 }
 export const frenzyScale = (game) => 1 + S.frenzy.per * Math.max(0, Math.min(S.frenzy.stacks, Number(game?.blade?.frenzy?.stacks) || 0));
 // Kindled Blood's attack speed: the swing's cadence × this (< 1 while it burns).
@@ -277,7 +277,7 @@ export const bladeShield = (game) => { const K = game?.blade; return K ? (K.ward
 // the crescent. Returns 1 (blood) or 0 (plain).
 export function bladeContact(game, now, step, dx, dy, hitBase, awakened = false) {
   const K = bladeState(game), blood = bloodReady(game) ? 1 : 0; K.threadDue = false; if (!blood) { K.stats.noBlood++; return 0; }
-  payStrike(game, B.blood.slash); K.slashes++;
+  payStrike(game, B.blood.slash); K.slashes++; bloodstormArmFlame(game); // the Bloodstorm: a banked blood-flame charge arms this swing (bloodstorm.ts viscera)
   if (awakened && K.slashes % B.awakened.every === 0) { K.threadDue = true; K.slashes = 0; }
   if (step === 3 && hpOf(game) > 0 && bloodReady(game)) { payStrike(game, B.blood.crescent); throwCrescent(game, now, dx, dy, hitBase * B.crescent.share); }
   return 1;
@@ -298,7 +298,10 @@ export function fireHeartstring(game, now, foe, hitBase) { const K = bladeState(
 export function bladeHit(game, e, dealt, now, mul = 1) {
   const K = game.blade; if (!K || !(dealt > 0)) return;
   reclaim(game, dealt, mul);
+  const volatile = !!e && !e.dead && bleedingFoe(game, e); // already burning: the Bloodstorm's volatile blood flame (below)
   if (K.kindled > 0 && e && !e.dead) searingBleed(game, e, dealt * B.kindled.bleed.share);
+  const flame = bloodstormSpendFlame(game); // a blood-flame charge (a viscera pile's coating) spent by the armed swing's first landed hit
+  if (volatile || flame) bloodstormVolatile(game, e, dealt, flame); // a coruscating ring of blood flame off it (bloodstorm.ts; nothing without the storm)
   { const burn = bloodstormBladeHit(game, e, dealt); if (burn > 0 && !e.dead) searingBleed(game, e, burn); } // the Bloodstorm (bloodstorm.ts): burning blood, and a spray off the foe
 }
 function throwCrescent(game, now, dx, dy, power) {
@@ -429,7 +432,9 @@ export function bladeLandHit(game, e, now) {
 }
 // A foe fell (game.ts defeatEnemy): in a puddle, Overflow.
 export function bladeFoeFell(game, e) {
-  const K = game?.blade; if (!K || !inPuddle(game, e)) return false;
+  const K = game?.blade; if (!K) return false;
+  bloodstormFoeFell(game, e, bleedingFoe(game, e), Number(game.lastUpdateNow)); // the Bloodstorm: a blood-soaked foe felled while it burns leaves a viscera pile
+  if (!inPuddle(game, e)) return false;
   const O = S.overflow; K.overflow.ward = Math.min(maxHp(game) * O.cap, K.overflow.ward + maxHp(game) * O.perKill); K.overflow.hold = O.hold; K.stats.overflow++;
   flash(K, 'drink', fx(e), fy(e), .5, S.burst.drinkLife, .55); // presentation: the puddle's blood drinks up into her shield
   game.message = B.messages.overflow; return true;

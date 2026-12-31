@@ -15,12 +15,17 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1541 (this merge, #1220); production serves `r1539-57cfaf88e06f`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1546 (this merge, #1225); production serves `r1543-3958daee02a5`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1546 | Claude | claude/charnel-censer / #1225 | The Charnel Censer | Merged (#1225); preview follows. |
+| 1545 | Claude | claude/bus-runover-fix / #1224 | Blood Bus run-over is final | Merged (#1224); preview follows. |
+| 1544 | Claude | claude/void-worms-specials / #1223 | Ink Wastes specials (the Hoopwarden and other flagged foes) keep their own fights, out of the ink kit | Merged (#1223); preview follows. |
+| 1543 | Claude | claude/pact-offering / #1222 | Burnt Offering: the Pact pays while you charge | Merged (#1222); preview follows. |
+| 1542 | Claude | claude/bloodstorm-water / #1221 | Bloodstorm: blood and water | Merged (#1221); preview follows. |
 | 1541 | Claude | claude/void-worms / #1220 | Ink Wastes worm-kin fight like the Astral Worm: ink volleys and rings, more aggressive | Merged (#1220); preview follows. |
 | 1540 | Claude | claude/blood-bus / #1219 | The Blood Bus | Merged (#1219); preview follows. |
 | 1539 | Claude | claude/drift-mages / #1218 | Mage Master mages follow you under Drift Field; a dodge keeps the Salvage Blade charge | Merged (#1218); preview follows. |
