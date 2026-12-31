@@ -81,27 +81,32 @@ export const MURAL = Object.freeze({
   // out to `reach`, about `flotsam` a rim point (more where stressed). Drawn in the `stroke` weight; at most `maxCells`.
   mold: { pad: .3, tube: .09, borderStep: .06, maxSamples: 120000, wall: "fine",
     mesh: { gap: .02, gapMin: .008, gapK: .3, rMin: .01, rMax: .072, straight: .4, corner: .22, reach: 1.6,
-      // the froth's depth: `depth0` + `depthK` × √(the island's pages) cells (never past `depthMax`), times a lumpiness of
-      // `lumpBase` + `lumpNoise` × a smooth noise² along the rim (`lumpScale` cells across) + `lumpStress` × the corner stress +
-      // `lumpAxis` × how squarely it faces along the island's main axis (when elongated), so it swells and thins
-      depth0: .14, depthK: .03, depthMax: .7, lumpBase: .3, lumpNoise: 1.5, lumpStress: .55, lumpAxis: .6, lumpScale: 1.7,
+      // the froth's depth: a light base band of `depth0` + `depthK` × √n cells (never past `depthMax`), swelling a little with a
+      // smooth noise along the rim (`lumpNoise`, `lumpScale` cells across) and the corner stress (`lumpStress`)
+      depth0: .1, depthK: .012, depthMax: .3, lumpNoise: .5, lumpStress: .3, lumpScale: 1.7,
       // packing like foam: radii in tiers from `rMax` down by `tierFall` to `rMin`, largest first, each tier filling the gaps
-      // the larger left; at a depth fraction t a bubble may be at most rMax × e^(-`fall` t), and is kept with chance
-      // 1 - `thinFar` × t²; at most `maxTries` placements tried
-      tierFall: .78, fall: 2.3, thinFar: .6, maxTries: 260000,
-      // rafts: foam breaking off. An island sends round(`raftBase` + `raftK` × √n) (at most `raftsPerIsland`, `maxRafts` in all),
-      // from its deepest bulges at least `raftSpread` of a turn apart, `raftGap` cells beyond the froth, each `raftR` cells
-      // across, packed from `raftTop` × rMax down, joined to the froth by up to `raftLink` small bubbles
-      raftBase: -.3, raftK: .18, raftsPerIsland: 4, maxRafts: 12, raftSpread: .15, raftGap: [.3, .7], raftR: [.14, .26], raftTop: .9, raftLink: 3,
+      // the larger left; d cells out a bubble is at most rMax × e^(-d / `sizeLen`) (× (1 + `sizePeak` × the peak), so plumes keep
+      // bigger bubbles farther), and is kept with chance `density` × (1 + `densityPeak` × the peak) × e^(-d / (`decay` × (1 +
+      // `decayPeak` × the peak))): a soft
+      // gradient, not a crust (the row against the tube always kept); at most `maxTries` placements tried
+      tierFall: .78, sizeLen: .2, sizePeak: 1.2, density: .62, decay: .1, decayPeak: 8, densityPeak: .5, plumeHold: .16, maxTries: 260000,
+      // peaks: a few plumes where the froth reaches farther out. An island picks round(`peakBase` + `peakLog` × ln n +
+      // `peakIrreg` × its mean corner stress) of them (1..`peaksPerIsland`, at most `maxPeaks` in all) from its rim by a score of
+      // convexity (corner stress) + `peakAxis` × facing along its main axis (when elongated) + `peakNoise` × a hash, at least
+      // `peakSpread` of a turn apart; strength 1 - `peakSoft` × (1 - score / best). A plume runs `peakL0` + `peakLK` × √n cells
+      // deep (never past `peakLMax`), × its strength, its influence falling off along the rim as a Gaussian `peakW` cells wide
+      // (so it tapers outward). From each strong plume (strength over `raftAt`) a raft breaks off beyond its tip, `raftGap`
+      // cells out, `raftR` across, packed from `raftTop` × rMax, joined by up to `raftLink` small bubbles; and from each plume's
+      // tip a trail streams on (below)
+      peakBase: .1, peakLog: .62, peakIrreg: .8, peaksPerIsland: 5, maxPeaks: 6, peakAxis: 1.2, peakNoise: .25, peakSpread: .17, peakSoft: .45,
+      peakL0: .25, peakLK: .06, peakLMax: 1, peakW: .9, raftAt: .75, raftGap: [.08, .22], raftR: [.12, .2], raftTop: .8, raftLink: 2,
       flotsam: .025, flotsamR: [.008, .015], maxFlotsam: 60, stroke: "fine", maxCells: 9000,
-      // trails: tails of bubbles streaming off into the void. An island of n pages sends round(`trailBase` + `trailLog` ×
-      // ln n) of them (at most `trailsPerIsland`, `maxTrails` in all), each of up to round(`trailK` × √n) bubbles (`trailMin`..
-      // `trailMax`): from the ends of its main axis when it is elongated (more than `elongated`), else from its most stressed
-      // rim points at least `trailSpread` of a turn apart. Each starts at `trailR0` × rMax, shrinks by `trailFall` a bubble,
+      // trails: the thin tips of the peaks, one from each (at most `maxTrails`), of up to round(`trailK` × √n × strength)
+      // bubbles (`trailMin`..`trailMax`). Each starts at `trailR0` × rMax, shrinks by `trailFall` a bubble,
       // with a gap of `trailGap` × its radius widening by `trailOpen` along the tail, wanders by up to `trailWander` radians
       // a bubble and curls by `trailCurl`, and on `trailSplit` of the tails divides halfway into two thinner ones `trailFork`
       // apart.
-      trailBase: .4, trailLog: .5, trailsPerIsland: 4, maxTrails: 14, trailK: 1.8, trailMin: 5, trailMax: 26, elongated: .45, trailSpread: .2,
+      maxTrails: 6, trailVeer: .75, trailK: 1.4, trailMin: 4, trailMax: 20, elongated: .45,
       trailR0: .85, trailFall: .87, trailGap: .35, trailOpen: 1.2, trailWander: .22, trailCurl: .05, trailSplit: .45, trailFork: .38 } },
   // emblem units (outward is up): a beast home's inverted hollow triangle, its apex at `beastAt` (pointing in, toward the
   // Refuge), its base `beastLen` farther out, `beastHalf` wide;
@@ -456,23 +461,38 @@ export function muralMoldGrowth(cells) {
     const th = .5 * Math.atan2(2 * sxy, sxx - syy), tr = sxx + syy, det = Math.sqrt(Math.max(0, (sxx - syy) * (sxx - syy) / 4 + sxy * sxy)), s1 = Math.sqrt(Math.max(0, tr / 2 + det)), s2 = Math.sqrt(Math.max(0, tr / 2 - det));
     return { n, mx, my, ax: Math.cos(th), ay: Math.sin(th), elong: s1 > 1e-6 ? (s1 - s2) / s1 : 0, base: Math.min(S.depthMax, S.depth0 + S.depthK * Math.sqrt(n)) }; });
   // the rim, sampled: each piece's middle, outward normal, stress and froth depth
-  const rimN = border.length / 4, RX = new Float32Array(rimN), RY = new Float32Array(rimN), NX = new Float32Array(rimN), NY = new Float32Array(rimN), RS = new Float32Array(rimN), RD = new Float32Array(rimN);
+  const rimN = border.length / 4, RX = new Float32Array(rimN), RY = new Float32Array(rimN), NX = new Float32Array(rimN), NY = new Float32Array(rimN), RS = new Float32Array(rimN), RD = new Float32Array(rimN), RA = new Float32Array(rimN);
   for (let i = 0; i < rimN; i++) {
     const X = (border[i * 4] + border[i * 4 + 2]) / 2, Y = (border[i * 4 + 1] + border[i * 4 + 3]) / 2, e = .02, gx = dist(X + e, Y) - dist(X - e, Y), gy = dist(X, Y + e) - dist(X, Y - e), gl = Math.hypot(gx, gy) || 1;
     const I = info[borderIsl[i]], st = stressAt(X, Y), dx = X - I.mx, dy = Y - I.my, dl = Math.hypot(dx, dy) || 1, along = ((dx * I.ax + dy * I.ay) / dl) ** 2 * I.elong, nz = noise(X, Y, S.lumpScale, 471);
-    RX[i] = X; RY[i] = Y; NX[i] = gx / gl; NY[i] = gy / gl; RS[i] = st; RD[i] = I.base * (S.lumpBase + S.lumpNoise * nz * nz + S.lumpStress * st + S.lumpAxis * along);
+    RX[i] = X; RY[i] = Y; NX[i] = gx / gl; NY[i] = gy / gl; RS[i] = st; RD[i] = I.base * (1 + S.lumpNoise * (nz - .5) * 2 + S.lumpStress * st); RA[i] = along;
   }
-  let tries = 0;
+  // peaks: a few plumes, chosen from the island's own shape
+  const peaks = [], RW = new Float32Array(rimN);   // peaks: [rim index, island, strength, length]
+  for (let ii = 0; ii < islands.length && peaks.length / 4 < S.maxPeaks; ii++) {
+    const I = info[ii], rim = []; let irr = 0; for (let i = 0; i < rimN; i++) if (borderIsl[i] === ii) { rim.push(i); irr += RS[i]; } if (!rim.length) continue; irr /= rim.length;
+    const want = Math.max(1, Math.min(S.peaksPerIsland, S.maxPeaks - peaks.length / 4, Math.round(S.peakBase + S.peakLog * Math.log(I.n) + S.peakIrreg * irr)));
+    const score = (i) => RS[i] + S.peakAxis * RA[i] + S.peakNoise * unit(mix(Math.floor(RX[i] * 211), Math.floor(RY[i] * 223), 457));
+    const ranked = rim.map((i) => [score(i), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]), best = ranked[0][0] || 1, angOf = (i) => Math.atan2(RY[i] - I.my, RX[i] - I.mx), picks = [];
+    for (const [sc, i] of ranked) { if (picks.length >= want) break; const a = angOf(i); if (picks.every((p) => Math.abs(Math.atan2(Math.sin(a - angOf(p[1])), Math.cos(a - angOf(p[1])))) >= S.peakSpread * TAU)) picks.push([sc, i]); }
+    const len = Math.min(S.peakLMax, S.peakL0 + S.peakLK * Math.sqrt(I.n));
+    for (const [sc, i] of picks) { const st = 1 - S.peakSoft * (1 - Math.max(0, sc) / best); peaks.push(i, ii, st, len * st); }
+  }
+  for (let i = 0; i < rimN; i++) {   // each rim point's plume: the strongest nearby peak, falling off as a Gaussian along the rim
+    let w = 0, add = 0; for (let p = 0; p < peaks.length; p += 4) { if (peaks[p + 1] !== borderIsl[i]) continue; const q = peaks[p], g = Math.exp(-((RX[i] - RX[q]) ** 2 + (RY[i] - RY[q]) ** 2) / (S.peakW * S.peakW)); if (peaks[p + 2] * g > w) { w = peaks[p + 2] * g; add = peaks[p + 3] * g; } }
+    RW[i] = w; RD[i] += add;
+  }
+  let tries = 0; const lichW = [];
   for (let r = S.rMax, tier = 0; r >= S.rMin - 1e-9 && lich.length / 4 < S.maxCells && tries < S.maxTries; r *= S.tierFall, tier++) {
     for (let i = (tier * 7) % 3; i < rimN && tries < S.maxTries && lich.length / 4 < S.maxCells; i += Math.max(1, Math.round(r / (M.borderStep * 1.2)))) {
       const depth = RD[i]; if (depth <= 0) continue;
       for (let d = 0, row = 0; d < depth && row < 40; row++) {
-        const t = d / depth, cap = S.rMax * Math.exp(-S.fall * t); d += 2 * r + gapOf(r, r) * .8;
+        const d0 = d, w = RW[i], cap = S.rMax * Math.exp(-d0 / (S.sizeLen * (1 + S.sizePeak * w))); d += 2 * r + gapOf(r, r) * .8;
         if (r > cap * 1.02) continue;
-        tries++; const h = mix(i * 31 + tier * 7, row, 481); if (unit(h) > 1 - S.thinFar * t * t) continue;
+        tries++; const h = mix(i * 31 + tier * 7, row, 481); if (d0 > 2 * r + .01 && unit(h) > Math.min(1, S.density * (1 + S.densityPeak * w)) * Math.exp(-d0 / (S.decay * (1 + S.decayPeak * w)))) continue;
         const side = (unit(h >>> 7) - .5) * 2 * r * 1.1, off = G0 + (d - 2 * r - gapOf(r, r) * .8) + r, X = RX[i] + NX[i] * off - NY[i] * side, Y = RY[i] + NY[i] * off + NX[i] * side, dd = dist(X, Y);
         if (dd - r < M.pad + M.tube / 2 + S.gap - 1e-6 || !clear(X, Y, r)) continue;
-        put(X, Y, r, dd - r - (M.pad + M.tube / 2));
+        put(X, Y, r, dd - r - (M.pad + M.tube / 2)); lichW.push(w);
       }
     }
   }
@@ -482,7 +502,7 @@ export function muralMoldGrowth(cells) {
     const X = lich[q * 4], Y = lich[q * 4 + 1], r = lich[q * 4 + 2]; if (lich[q * 4 + 3] <= S.gap * 2.5) { keep[q] = 1; continue; }
     const gx = Math.floor(X / .2), gy = Math.floor(Y / .2);
     for (let dj = -1; dj <= 1 && !keep[q]; dj++) for (let di = -1; di <= 1 && !keep[q]; di++) { const a = grid.get((gx + di) + "," + (gy + dj)); if (!a) continue;
-      for (const o of a) if (keep[o] && lich[o * 4 + 3] < lich[q * 4 + 3] && Math.hypot(X - lich[o * 4], Y - lich[o * 4 + 1]) <= r + lich[o * 4 + 2] + gapOf(r, lich[o * 4 + 2]) * 3) { keep[q] = 1; break; } }
+      for (const o of a) if (keep[o] && lich[o * 4 + 3] < lich[q * 4 + 3] && Math.hypot(X - lich[o * 4], Y - lich[o * 4 + 1]) <= r + lich[o * 4 + 2] + gapOf(r, lich[o * 4 + 2]) * 3 + S.plumeHold * lichW[q]) { keep[q] = 1; break; } }   // a plume holds on more loosely
   }
   for (let q = 0; q < n0; q++) if (keep[q]) circles.push(lich[q * 4], lich[q * 4 + 1], lich[q * 4 + 2]);
   // (the dropped ones leave the grid: rebuild it from the kept)
@@ -498,27 +518,23 @@ export function muralMoldGrowth(cells) {
     const depth = RD[i / 4], out = M.tube / 2 + depth + .08 + Math.max(0, Math.min(S.reach, depth + .6) - depth - .2) * unit(h >>> 13), X = mx + vx * out, Y = my + vy * out, dd = dist(X, Y);
     if (dd + r > M.pad + S.reach || dd - r < M.pad + M.tube / 2 + S.gap) continue;
     let ok = true; for (let q = 0; q < circles.length && ok; q += 3) if (Math.hypot(X - circles[q], Y - circles[q + 1]) < r + circles[q + 2] + gapOf(r, circles[q + 2])) ok = false;
-    if (!ok) continue; circles.push(X, Y, r); flot++;
+    if (!ok) continue; circles.push(X, Y, r); put(X, Y, r, 0); flot++;
   }
   // rafts: foam breaking off the deepest bulges, a short way out, joined to the froth by a few small bubbles
-  const raftStart = circles.length / 3, raftMeta = []; let rafts = 0;
+  const raftStart = circles.length / 3, raftMeta = [], raftAt = new Map(); let rafts = 0;   // raftAt: rim index -> how far out its raft ends
   const place = (X, Y, r) => { if (dist(X, Y) + r > M.pad + S.reach || dist(X, Y) - r < M.pad + M.tube / 2 + S.gap || !clear(X, Y, r)) return false; circles.push(X, Y, r); put(X, Y, r, 0); return true; };
-  for (let ii = 0; ii < islands.length && rafts < S.maxRafts; ii++) {
-    const I = info[ii], want = Math.min(S.raftsPerIsland, S.maxRafts - rafts, Math.round(S.raftBase + S.raftK * Math.sqrt(I.n))); if (want <= 0) continue;
-    const rim = []; for (let i = 0; i < rimN; i++) if (borderIsl[i] === ii) rim.push(i);
-    rim.sort((a, b) => RD[b] - RD[a] || a - b); const picks = [], angOf = (i) => Math.atan2(RY[i] - I.my, RX[i] - I.mx);
-    for (const i of rim) { if (picks.length >= want) break; const a = angOf(i); if (picks.every((p) => Math.abs(Math.atan2(Math.sin(a - angOf(p)), Math.cos(a - angOf(p)))) >= S.raftSpread * TAU)) picks.push(i); }
-    for (const i of picks) {
-      const h = mix(i, ii, 491), R = S.raftR[0] + (S.raftR[1] - S.raftR[0]) * unit(h), gapOut = S.raftGap[0] + (S.raftGap[1] - S.raftGap[0]) * unit(h >>> 5);
-      let off = G0 + RD[i] + gapOut + R; if (M.pad + off + R > M.pad + S.reach) off = S.reach - R - .02;
-      const cx = RX[i] + NX[i] * off, cy = RY[i] + NY[i] * off, first = circles.length / 3;
-      for (let r = S.rMax * S.raftTop; r >= S.rMin - 1e-9; r *= S.tierFall) for (let k = 0; k < 40; k++) {   // packed on a sunflower spiral, larger at its heart
-        const rad = R * Math.sqrt((k + .5) / 40), a = k * 2.39996 + unit(h >>> 9) * TAU; if (r > S.rMax * S.raftTop * (1 - .75 * rad / R) * 1.02) continue;
-        place(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, r);
-      }
-      for (let k = 1; k <= S.raftLink; k++) { const t = k / (S.raftLink + 1), d0 = G0 + RD[i] * .7, X = RX[i] + NX[i] * (d0 + (off - R - d0) * t), Y = RY[i] + NY[i] * (d0 + (off - R - d0) * t); place(X, Y, S.rMin * 1.4); }
-      if (circles.length / 3 > first) { raftMeta.push(first, circles.length / 3 - first, cx, cy); rafts++; }
+  for (let p = 0; p < peaks.length; p += 4) {   // a raft breaks off beyond each strong plume's tip
+    const i = peaks[p], ii = peaks[p + 1], st = peaks[p + 2]; if (st < S.raftAt) continue;
+    const h = mix(i, ii, 491), R = S.raftR[0] + (S.raftR[1] - S.raftR[0]) * unit(h), gapOut = S.raftGap[0] + (S.raftGap[1] - S.raftGap[0]) * unit(h >>> 5);
+    let off = G0 + RD[i] * .6 + gapOut + R; if (M.pad + off + R > M.pad + S.reach) off = S.reach - R - .02;
+    const cx = RX[i] + NX[i] * off, cy = RY[i] + NY[i] * off, first = circles.length / 3;
+    for (let r = S.rMax * S.raftTop; r >= S.rMin - 1e-9; r *= S.tierFall) for (let k = 0; k < 40; k++) {   // packed on a sunflower spiral, larger at its heart, loosely
+      const rad = R * Math.sqrt((k + .5) / 40), a = k * 2.39996 + unit(h >>> 9) * TAU; if (r > S.rMax * S.raftTop * (1 - .75 * rad / R) * 1.02) continue;
+      if (unit(mix(k, Math.floor(r * 1e4), 497)) > .7) continue;
+      place(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, r);
     }
+    for (let k = 1; k <= S.raftLink; k++) { const t = k / (S.raftLink + 1), d0 = G0 + RD[i] * .7, X = RX[i] + NX[i] * (d0 + (off - R - d0) * t), Y = RY[i] + NY[i] * (d0 + (off - R - d0) * t); place(X, Y, S.rMin * 1.4); }
+    if (circles.length / 3 > first) { raftMeta.push(first, circles.length / 3 - first, cx, cy); rafts++; raftAt.set(i, off + R); }
   }
   // trails: a few tails of bubbles streaming off each island into the void, more and longer the more it holds
   const trailMeta = [], trailStart = circles.length / 3; let trails = 0;
@@ -541,31 +557,15 @@ export function muralMoldGrowth(cells) {
     }
     if (placed) trailMeta.push(first, circles.length / 3 - first);
   };
-  for (let ii = 0; ii < islands.length && trails < S.maxTrails; ii++) {
-    const C = islands[ii].cells, n = C.length / 2, want = Math.min(S.trailsPerIsland, S.maxTrails - trails, Math.max(1, Math.round(S.trailBase + S.trailLog * Math.log(n))));
-    const count = Math.max(S.trailMin, Math.min(S.trailMax, Math.round(S.trailK * Math.sqrt(n))));
-    let mx = 0, my = 0; for (let q = 0; q < C.length; q += 2) { mx += C[q]; my += C[q + 1]; } mx /= n; my /= n;
-    let sxx = 0, syy = 0, sxy = 0; for (let q = 0; q < C.length; q += 2) { const dx = C[q] - mx, dy = C[q + 1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; } sxx /= n; syy /= n; sxy /= n;
-    const th = .5 * Math.atan2(2 * sxy, sxx - syy), tr = sxx + syy, det = Math.sqrt(Math.max(0, (sxx - syy) * (sxx - syy) / 4 + sxy * sxy)), s1 = Math.sqrt(Math.max(0, tr / 2 + det)), s2 = Math.sqrt(Math.max(0, tr / 2 - det)), ax = Math.cos(th), ay = Math.sin(th);
-    const rim = []; for (let i = 0; i < borderIsl.length; i++) if (borderIsl[i] === ii) rim.push(i);
-    if (!rim.length) continue;
-    const mid = (i) => [(border[i * 4] + border[i * 4 + 2]) / 2, (border[i * 4 + 1] + border[i * 4 + 3]) / 2];
-    const picks = [];
-    if (s1 > 1e-6 && (s1 - s2) / s1 > S.elongated) {   // elongated: the two ends of the main axis first
-      let lo = rim[0], hi = rim[0], plo = Infinity, phi = -Infinity; for (const i of rim) { const [X, Y] = mid(i), pj = (X - mx) * ax + (Y - my) * ay; if (pj < plo) { plo = pj; lo = i; } if (pj > phi) { phi = pj; hi = i; } }
-      picks.push(hi, lo);
-    }
-    const sep = S.trailSpread * TAU, angOf = (i) => { const [X, Y] = mid(i); return Math.atan2(Y - my, X - mx); };
-    const ranked = rim.map((i) => { const [X, Y] = mid(i); return [stressAt(X, Y) + unit(mix(Math.floor(X * 211), Math.floor(Y * 223), 457)) * .15, i]; }).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
-    for (const [, i] of ranked) { if (picks.length >= want) break; const a = angOf(i); if (picks.every((p) => Math.abs(Math.atan2(Math.sin(a - angOf(p)), Math.cos(a - angOf(p)))) >= sep)) picks.push(i); }
-    for (let pk = 0; pk < Math.min(want, picks.length) && trails < S.maxTrails; pk++) {
-      const i = picks[pk], [X, Y] = mid(i), e = .02, gx = dist(X + e, Y) - dist(X - e, Y), gy = dist(X, Y + e) - dist(X, Y - e), gl = Math.hypot(gx, gy) || 1, h = mix(Math.floor(X * 997), Math.floor(Y * 991), 461);
-      const r0 = S.rMax * S.trailR0, off = M.tube / 2 + S.gap + r0;   // begin against the tube, out of the froth
-      tail(X + gx / gl * off, Y + gy / gl * off, Math.atan2(gy, gx), r0, count, h, 0); trails++;
-    }
+  for (let p = 0; p < peaks.length && trails < S.maxTrails; p += 4) {   // from each plume's tip, a thin trail streams on
+    const i = peaks[p], st = peaks[p + 2], n = info[peaks[p + 1]].n, count = Math.max(S.trailMin, Math.min(S.trailMax, Math.round(S.trailK * Math.sqrt(n) * st)));
+    const h = mix(Math.floor(RX[i] * 997), Math.floor(RY[i] * 991), 461), r0 = S.rMax * S.trailR0 * .6, off = raftAt.has(i) ? raftAt.get(i) + S.gap * 3 + r0 : G0 + RD[i] * .85;   // on past the raft, if one broke off here
+    const a0 = Math.atan2(NY[i], NX[i]) + (raftAt.has(i) ? ((h & 1) ? 1 : -1) * S.trailVeer * .3 : 0);
+    tail(RX[i] + NX[i] * off, RY[i] + NY[i] * off, a0, r0, count, h, 0); trails++;
   }
   const res = { border: Float32Array.from(border), borderCount: border.length / 4, cells: Float32Array.from(circles), cellCount: circles.length / 3, flotsamCount: flot, bubbleCount: bubbles,
-    trailCount: trails, trailStart, trails: Int32Array.from(trailMeta), raftCount: rafts, raftStart, rafts: Float32Array.from(raftMeta) };
+    trailCount: trails, trailStart, trails: Int32Array.from(trailMeta), raftCount: rafts, raftStart, rafts: Float32Array.from(raftMeta),
+    peakCount: peaks.length / 4, peaks: Float32Array.from(peaks.flatMap((v, k) => (k % 4 === 0 ? [RX[v], RY[v]] : k % 4 === 1 ? [] : [v]))) };
   MOLD_CACHE = { ref: list, sig, out: res };
   return res;
 }
