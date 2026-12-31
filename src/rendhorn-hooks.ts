@@ -5,7 +5,8 @@
 //                                        simply mashes).
 //   rendhornEngaged(game)                for tests and the soundtrack: whether one is fighting her now, and how.
 //   beastShiftCheck(game)                each frame (game.ts tickWorldBeasts): a hunt's Questing Beast or Rendhorn brought to half its
-//                                        health may become the other (rendhorn.ts BEAST_SHIFT; Tim, 2026-12-31): begins the shift.
+//                                        health may become the other (rendhorn.ts BEAST_SHIFT; Tim, 2026-12-31): begins the shift;
+//                                        each form-instance asks once, at most BEAST_SHIFT.perFight (two) shifts a fight.
 //   beastShiftFrame(e, w)                each frame of a shifting beast (game.ts, the foes' loop): the rise, the ring, then it acts.
 // Its fall needs no hook of its own: the bounty and the Sigil are the world beasts'.
 import { isRendhorn, BEAST_SHIFT, REND_ID, REND_KIND, REND_PROFILE, beastShiftRollKey } from "./rendhorn.ts";
@@ -45,26 +46,32 @@ function huntOf(game, e) {
     return a && !a.dungeon && !a.retreat && !a.cornered && !a.astralJoined && a.rx === game.rx && a.ry === game.ry && e.id === `world-beast:${REND_ID}:${q.cycle}` ? { from: REND_KIND, rec: q, a } : null; }
   return null;
 }
-// Whether this hunt's beast becomes the other when it falls to half: its one roll (pure).
-export function beastShiftRolls(seed, from, cycle, rx, ry) { const S = BEAST_SHIFT; return (hashSeed(beastShiftRollKey(seed, from, cycle, rx, ry)) % S.resolution) / S.resolution < S.chance; }
+// Whether this hunt's beast becomes the other when it falls to half: its one roll (pure). `shift`: how many shifts this fight has had
+// before it (0 for the beast the fight began with), so each form-instance's roll is its own.
+export function beastShiftRolls(seed, from, cycle, rx, ry, shift = 0) { const S = BEAST_SHIFT; return (hashSeed(beastShiftRollKey(seed, from, cycle, rx, ry, shift)) % S.resolution) / S.resolution < S.chance; }
 // Whether the other form is free to take the ground: no hunt of its own anywhere, unlocked.
 function otherFree(s, to) { return to === REND_KIND ? !s.worldBeasts?.[REND_ID]?.active && beastUnlocked(s, REND_ID) : !s.questingBeast?.active && beastUnlocked(s, "questingBeast"); }
-const shiftSpent = (e, a) => !!(e.shifted || e.shiftSpent || a.shifted || a.shiftSpent || (Number(a.shifts) || 0) >= BEAST_SHIFT.perFight);
+// How many shifts this fight has had (carried from hunt to hunt: 0 for the beast it began with), and whether this form-instance has asked
+// already (`shiftAsked`, kept on its hunt; `shiftSpent` is the same mark under its first name). A shifted beast may ask again, once.
+export const beastShiftCount = (a) => Math.max(0, Math.floor(Number(a?.shifts) || 0));
+const shiftAsked = (e, a) => !!(e.shiftAsked || e.shiftSpent || a.shiftAsked || a.shiftSpent) || beastShiftCount(a) >= BEAST_SHIFT.perFight;
 
 export function beastShiftCheck(game) {
   const list = game?.enemies; if (!list) return null;
   for (let i = 0; i < list.length; i++) { const e = list[i]; if (!e || e.beastShift || e.dead) continue;
     if (!(e.questingBeast || e.worldBeast === REND_ID) || !(e.maxHp > 0) || e.hp > e.maxHp * BEAST_SHIFT.at) continue;
-    const h = huntOf(game, e); if (!h || shiftSpent(e, h.a)) continue;
-    h.a.shiftSpent = true; e.shiftSpent = true; // asked once a hunt (kept on the hunt, so a reload asks again of nothing)
+    const h = huntOf(game, e); if (!h || shiftAsked(e, h.a)) continue;
+    h.a.shiftAsked = true; e.shiftAsked = true; // asked once a form-instance (kept on its hunt, so a reload asks again of nothing)
     const to = BEAST_SHIFT.forms[h.from], s = game.save;
-    if (!otherFree(s, to) || !beastShiftRolls(s.seed, h.from, h.rec.cycle, game.rx, game.ry)) continue;
+    if (!otherFree(s, to) || !beastShiftRolls(s.seed, h.from, h.rec.cycle, game.rx, game.ry, beastShiftCount(h.a))) continue;
     return beginBeastShift(game, i, h, to);
   }
   return null;
 }
 // The old form goes (everything of it swept: its marks, pools, orbs, a hold on her), its hunt ends as a beaten one's (a new cycle, its
-// slain cooldown; nothing paid, no kill), and the new form rises in its place at its own full health, its own hunt begun on this ground.
+// slain cooldown; nothing paid, no kill), and the new form rises in its place at its own full health, its own hunt begun on this ground
+// (its cooldown cleared, as a hunt that is out; every way a hunt ends sets it again), carrying the fight's count of shifts. The form it
+// becomes may be the one the fight began with (its hunt ended by the first shift): a new cycle of it, a clean hunt.
 function beginBeastShift(game, i, h, to) {
   const s = game.save, old = game.enemies[i], p = game.player, now = Number(s.playSeconds) || 0;
   sweepFoeFx(old); if (isRendhorn(old)) clearRendhornPools(old); resetPackRuntime(old);
@@ -73,12 +80,12 @@ function beginBeastShift(game, i, h, to) {
   for (const q of game.enemies) if (q !== old && q.summonedBy === old.id && !q.dead) { q.dead = true; q.noRewards = true; }
   const rec = h.rec; rec.cycle = (Number(rec.cycle) || 0) + 1; rec.active = null; rec.cooldown = h.from === REND_KIND ? REND_PROFILE.cooldownSlain : QUESTING_BEAST.cooldownSlain;
   rec.shiftedAway = (Math.max(0, Math.floor(Number(rec.shiftedAway) || 0))) + 1; // a tally of hunts that ended in the shift (additive)
-  const hunt = { rx: game.rx, ry: game.ry, tries: 0, engagedAt: now, shifted: h.from, shiftSpent: true, shifts: 1 };
+  const hunt = { rx: game.rx, ry: game.ry, tries: 0, engagedAt: now, shifted: h.from, shifts: beastShiftCount(h.a) + 1 }; // not yet asked: it may shift on, until perFight
   let spawn;
-  if (to === REND_KIND) { const q = s.worldBeasts[REND_ID]; q.active = hunt; spawn = { id: `world-beast:${REND_ID}:${q.cycle}`, kind: REND_KIND, x: old.x, y: old.y, boss: true, worldBeast: REND_ID, traits: [] }; }
-  else { const q = s.questingBeast; q.active = hunt; spawn = { id: `questing-beast:${q.cycle}`, kind: "questingBeast", x: old.x, y: old.y, boss: true, questingBeast: true, traits: [] }; }
+  if (to === REND_KIND) { const q = s.worldBeasts[REND_ID]; q.active = hunt; q.cooldown = 0; spawn = { id: `world-beast:${REND_ID}:${q.cycle}`, kind: REND_KIND, x: old.x, y: old.y, boss: true, worldBeast: REND_ID, traits: [] }; }
+  else { const q = s.questingBeast; q.active = hunt; q.cooldown = 0; spawn = { id: `questing-beast:${q.cycle}`, kind: "questingBeast", x: old.x, y: old.y, boss: true, questingBeast: true, traits: [] }; }
   const made = game.createEnemyFromSpawn(spawn, "overworld"), c = typeof game.scaleToRegion === "function" ? game.scaleToRegion(made) || made : made;
-  c.x = old.x; c.y = old.y; c.hp = c.maxHp; c.aggro = true; c.shifted = true; c.shiftSpent = true; c.untargetable = true;
+  c.x = old.x; c.y = old.y; c.hp = c.maxHp; c.aggro = true; c.shifted = true; c.shifts = hunt.shifts; c.untargetable = true; // a fresh form-instance: it asks when it first falls to half
   if (c.ai && old.ai?.facing) c.ai.facing = old.ai.facing; if (old.facingX) c.facingX = old.facingX;
   if (to === REND_KIND) { Object.assign(c, rendhornPoseDefaults()); const yaw = p ? Math.atan2(p.y - c.y, p.x - c.x) : 0; c.rhYaw = yaw; c.rhCrouch = 1; c.rhWings = 0; }
   c.beastShift = { v: BEAST_SHIFT.version, from: h.from, t: 0, landed: false };
