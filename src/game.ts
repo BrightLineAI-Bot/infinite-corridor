@@ -251,6 +251,7 @@ import { lynxJoinTick, lynxJoinersTick, lynxRestore } from "./lumen-lynx-join.ts
 import { sidelongSwing, sidelongTick, sidelongGrabInput } from "./sidelong-hooks.ts"; // the Sidelong (2026-12-28): its hooks, thin, one line each
 import { kaijuGrabInput, kaijuQuake, titanTreadTick } from "./kaiju-hooks.ts"; // the Joka (2026-12-29): its hooks, thin, one line each
 import { kaijuKinTick, kaijuRestore } from "./kaiju-kin.ts"; // the Joka's side of the kin join (2026-12-29)
+import { rendhornGrabInput, beastShiftCheck, beastShiftFrame } from "./rendhorn-hooks.ts"; // the Rendhorn (2026-12-31): the Rend's hard mash, one line; the shift between it and the Questing Beast (rendhorn.ts BEAST_SHIFT)
 import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.ts"; // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
 import { BELFRY_GROVE, isBelfryGroveId, parseBelfryGroveId, generateBelfryGroveFloor, generateBelfryGroveAnnex, generateBelfryShrine } from "./belfry-grove.ts"; // the Hollow Grove inside the fallen Belfry (2026-12-27)
 import { restBelfryHulk, layBelfryHulks, groveShrineState, belfryGroveWays, belfryGroveCleared, belfryGroveAct, belfryGroveScale } from "./belfry-grove-hooks.ts"; // its hooks, one line each // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
@@ -2039,6 +2040,11 @@ export function watcherReference(save, stats = {}, at = null) {
   return { hp: q.maxHp * beastHealthTier(ring), damage: q.damage * beastTorment(ring), ring };
 }
 setWatcherReference(watcherReference);
+// The Rendhorn (rendhorn.ts; Tim, 2026-12-31: "the same height ... of damage and health as the Questing Beast"): its world-beast row names
+// these rules, so its health and blows are the Questing Beast's own (tuneQuestingBeast), at any build; the regional ramp and Beast Torment
+// then apply to it as to the Questing Beast (regionalScale).
+setBeastHealth("questingBeast", (save, stats) => tuneQuestingBeast(createCombatant("questingBeast", 0, 0, true, []), save, stats).maxHp);
+setBeastDamage("questingBeast", (save, stats) => tuneQuestingBeast(createCombatant("questingBeast", 0, 0, true, []), save, stats).damage);
 // LISTENER_FIGHT v2: a sound for one of the Listener's (or its empowered Bailiffs') moves (battle-sfx.ts LISTENER_SOUNDS); main.ts empties the
 // queue every frame, sound or not, so it never grows past LISTENER_CUES_KEPT.
 export const LISTENER_CUES_KEPT = 8;
@@ -11358,6 +11364,7 @@ export class Game {
   tickWorldBeasts(dt) {
     if (this.beastNote) { this.message = this.beastNote; this.beastNote = null; }
     if (this.enemies.some((e) => e.remnantGone)) this.enemies = this.enemies.filter((e) => !e.remnantGone);
+    beastShiftCheck(this); // the Questing Beast or the Rendhorn at half its health may become the other (rendhorn-hooks.ts; Tim, 2026-12-31)
     let gone = null;
     // The Questing Beast's engagement window (2026-11-18, questing-beast.ts): once engaged it holds its section for the window, then
     // its hunt ends as an escape and it fades where it stands (RETREAT.fade), untouchable and with no bounty.
@@ -15308,7 +15315,7 @@ export class Game {
   // one cooling; else (none open yet) those of the lowest Aperture tier. Picked by the rite's seed and attempt.
   riteBeastChoice(R) {
     const s = this.save, [rx, ry] = R.key.split(",").map(Number), q = (id) => s.worldBeasts?.[id], not = riteBeastNot(R); // the list the rite began under
-    const roam = WORLD_BEAST_IDS.filter((id) => !not.includes(id) && beastRoamsAt(id, rx, ry) && !q(id)?.active);
+    const roam = WORLD_BEAST_IDS.filter((id) => id !== "rendhorn" /* the Rendhorn (2026-12-31): the Questing Beast's tier, never a rite's (as the Questing Beast), so every rite picks as it did */ && !not.includes(id) && beastRoamsAt(id, rx, ry) && !q(id)?.active);
     const open = roam.filter((id) => beastOpenFor(s, id) && Math.abs(rx) + Math.abs(ry) >= WORLD_BEASTS[id].minDepth);
     let low = Infinity; for (const id of roam) low = Math.min(low, BEAST_APERTURE[id] ?? 0);
     return riteBeastPick(s.seed, R.key, riteRecord(s, rx, ry).tries, [open.filter((id) => !(Number(q(id)?.cooldown) > 0)), open, roam.filter((id) => (BEAST_APERTURE[id] ?? 0) === low)], not);
@@ -16440,6 +16447,7 @@ export class Game {
     bruiserGrabInput(this, input, now); // the Foundry Bailiffs' Seize: mash to break free; swatted along the relay, presses do nothing (bruiser-hooks.ts)
     sidelongGrabInput(this, input, now); // the Sidelong's Two-Handed Grasp: mash attack or dodge to tear free (sidelong-hooks.ts)
     kaijuGrabInput(this, input, now); // the Joka's Grab and Throw: mash attack or dodge to tear free sooner, no prompt (kaiju-hooks.ts)
+    rendhornGrabInput(this, input, now); // the Rendhorn's Rend: a hard mash of attack or dodge to break the hand's hold (rendhorn-hooks.ts)
     belfryGrabInput(this, input, now); // the Wandering Belfry's Bell Chamber: mash attack or dodge to break out (belfry-hooks.ts)
     crabGrabInput(this, input, now); // the Land Crab's grabs: mash attack or dodge to slip free (land-crab-hooks.ts)
     cobraGrabInput(this, input, now); // the King Cobra's Swallow and Coil: mash attack or dodge to shorten the hold (king-cobra-hooks.ts)
@@ -17148,6 +17156,7 @@ export class Game {
       if(e.dead&&e.packKind&&!e.fxSwept)packDeathFrame(e,packWorld); // death cleanup (monster-pack.ts): a fallen foe's marks, lanes, hazards and shots go with it, its death branch settles it
       if(!activeEnemySet.has(e)){this.performanceStats.dormantEnemies++;continue}
       if(e.hitStop>0&&foeHeld(e,dt*1000)){this.performanceStats.activeEnemies++;if(!sweepFrozen(e)){const ms=dt*1000,a=e.kitClock,b=e.affixClock;if(a)for(const k in a)if(Number.isFinite(a[k]))a[k]+=ms;if(b)for(const k in b)if(Number.isFinite(b[k]))b[k]+=ms;}continue} // hitstop-actors.ts: a struck foe pauses (its AI, movement, attacks and clocks); every other creature runs on
+      if(e.beastShift&&!e.dead&&beastShiftFrame(e,packWorld)){this.performanceStats.activeEnemies++;continue} // the shift (rendhorn-hooks.ts): the new form rises, untargetable, its brain waiting
       if(e.hitchHeld&&!e.dead&&hitchHolds(e,this.enemies)){this.performanceStats.activeEnemies++;continue} // the Hitchcrown drives its host's Crowned Lunge (hitchcrown.ts)
       if(!e.dead&&sweepFrozen(e)){this.performanceStats.activeEnemies++;e.hitFlash=Math.max(0,(e.hitFlash||0)-dt);continue} // great-sweep.ts SWEEP_FREEZE: frozen in place, it neither moves nor attacks (blows still land)
       if(calmedFoe(e)&&!e.dead&&(e.stalker||e.stalkerKin||e.stalkerDecoy||e.seaKind||e.farArrayBoss||e.morphWorm||e.mirrorClone)){this.performanceStats.activeEnemies++;if(!fellIntoHazard)this.calmWander(e,dt,width);continue} // ankylo-calm.ts: the beasts with their own brains wander while calm, never attacking (blows still land on them)

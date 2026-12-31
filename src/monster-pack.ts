@@ -52,6 +52,8 @@ import { LYNX_ATTACKS, LYNX_MOVES, LYNX_KIND } from "./lumen-lynx.ts"; // Lumenl
 import { lynxFrame, installLynxKit, resetLynxRuntime, lynxPoseDefaults } from "./lumen-lynx-moves.ts"; // its runtime: its own frame, never the shared brain
 import { KAIJU_ATTACKS, KAIJU_MOVES, KAIJU_KIND } from "./kaiju.ts"; // the Joka (2026-12-29)
 import { kaijuFrame, installKaijuKit, resetKaijuRuntime, kaijuPoseDefaults } from "./kaiju-moves.ts"; // its runtime: its own frame, never the shared brain
+import { REND_ATTACKS, REND_MOVES, REND_KIND, REND_NAME, REND_EPITHET } from "./rendhorn.ts"; // the Rendhorn (2026-12-31)
+import { rendhornFrame, installRendhornKit, resetRendhornRuntime, rendhornPoseDefaults } from "./rendhorn-moves.ts"; // its runtime: its own frame, never the shared brain
 import { OCTO_ATTACKS, OCTO_MOVES, OCTO_NAME } from "./great-octopus.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
 export { OCTO_KIND as AEROMANTLE_KIND } from "./great-octopus.ts"; // its kind, for modules that name it by this word (bestiary-lore.ts)
 import { OCTO_START, OCTO_RUN, installOctopusKit, octoFrame, octoTick, octoCan, octoVector, resetOctoRuntime, octoPoseDefaults, octoEndAttack } from "./octopus-moves.ts"; // its runtime
@@ -437,6 +439,7 @@ export const ATTACK_MODULES = {
   ...SIDELONG_ATTACKS, // the Sidelong (sidelong.ts; its own frame runs them: sidelong-moves.ts)
   ...LYNX_ATTACKS, // Lumenlynx (lumen-lynx.ts; its own frame runs them: lumen-lynx-moves.ts)
   ...KAIJU_ATTACKS, // the Joka (kaiju.ts; its own frame runs them: kaiju-moves.ts)
+  ...REND_ATTACKS, // the Rendhorn (rendhorn.ts; its own frame runs them: rendhorn-moves.ts)
   ...OCTO_ATTACKS, // the Aeromantle (great-octopus.ts; every other number is in OCTO)
   ...LEMUR_ATTACKS, // the lemurs (lemurs.ts; every other number is in LEMUR)
   ...ANGEL_ATTACKS, // the Skylands' angels (sky-angels.ts; every other number is in SKY_ANGELS)
@@ -1573,6 +1576,16 @@ export const MONSTER_PACK = {
     palette: ["#1f2a22", "#8a3a22", "#ece8dc", "#e2a632"], render: "kaiju", tags: ["beast", "charge"],
     lore: "An upright reptile titan taller than a house, near-black and mossed, that walks dragging its tail. A double row of white bone tines hooks back down its spine to a rake of white barbs at the tail's end; two forged-iron spears stand from its shoulders, glowing like a forge where they enter the hide; an amber horn like a ploughshare juts from its brow, and its belly is banded with rust-red scutes that glow when it breathes fire.",
   },
+  // The Rendhorn (2026-12-31; rendhorn.ts): a world beast (world-beasts.ts WORLD_BEASTS.rendhorn) at the Questing Beast's tier, never an
+  // ordinary creature (prototypeOnly, unique), no Echo of its own. `stats` are the Questing Beast's (its world-beast row tunes it to the
+  // Questing Beast's own vitals in play).
+  rendhorn: {
+    id: REND_KIND, prototypeOnly: true, noEcho: true, get name() { return REND_NAME; }, epithet: REND_EPITHET, unique: true,
+    stats: [220, 16, 0], form: { scale: 1 }, sizeClass: "large", movement: "walk", brain: "juggernaut",
+    attacks: [...REND_MOVES], bossAttacks: [],
+    palette: ["#3a2422", "#120b0e", "#d8142c", "#efe4cc"], render: "rendhorn", tags: ["beast", "elder", "fire"],
+    lore: "A hulking brute on goat's legs under a pair of leathery wings: great curving horns, a bare and muscled chest, huge forearms, dark fur everywhere else, and in one hand a crude black greatsword taller than itself. It fights with its fists the way the Questing Beast fights with its whole body, cuts with the blade, drags it burning through the ground in flight, and tears the air open to reach through it.",
+  },
   sidelong: {
     id: "sidelong", prototypeOnly: true, noEcho: true, name: "The Sidelong", epithet: "The Edge of Your Sight", unique: true,
     stats: [420, 18, 0], form: { scale: 1 }, sizeClass: "huge", movement: "walk", brain: "weeping",
@@ -1766,6 +1779,7 @@ export function packCombatantFields(kind, id, boss = false, definition = MONSTER
     ...(kind === SIDELONG_KIND ? sidelongPoseDefaults() : {}),
     ...(kind === LYNX_KIND ? lynxPoseDefaults() : {}),
     ...(kind === KAIJU_KIND ? kaijuPoseDefaults() : {}),
+    ...(kind === REND_KIND ? rendhornPoseDefaults() : {}),
     ...(kind === "greatOctopus" ? octoPoseDefaults() : {}),
     ...(kind === "lemur" ? lemurPoseDefaults() : {}),
     ...(kind === "sunTitan" ? sunPoseDefaults() : {}),
@@ -1841,6 +1855,7 @@ export function resetPackRuntime(enemy) {
   if (enemy.kind === KEEL_KIND || enemy.kind === KEEL_FLYER_KIND) resetKeelRuntime(enemy); // the Lodestar Keel: no move resumes; it hangs and drifts; its boulders, thorns and marks go; the slope rights itself
   if (enemy.kind === LYNX_KIND) resetLynxRuntime(enemy); // Lumenlynx: no move resumes; it is on its feet, on the ground, where it was; its pools go
   if (enemy.kind === KAIJU_KIND) resetKaijuRuntime(enemy); // the Joka: no move or hold resumes; its marks, bolts, zaps, scorches and furrows go
+  if (enemy.kind === REND_KIND) resetRendhornRuntime(enemy); // the Rendhorn: no move or hold resumes; its marks, orbs, lava and rents go
   if (enemy.kind === SIDELONG_KIND) resetSidelongRuntime(enemy); // the Sidelong: no move, hold, shriek or flight resumes; the caught clock is spent; Both Edges from its health
   if (enemy.kind === BELFRY_KIND) resetBelfryRuntime(enemy); // the Wandering Belfry: no move or hold resumes; its rings, bolts and stones go; its broken parts are kept
   if (enemy.kind === SKY_WHALE_KIND) resetWhaleRuntime(enemy); // Thunderbelly: no move resumes; it cruises (a sag climbs out); rockets, bombs and clouds carry on
@@ -6035,6 +6050,7 @@ export function packDeadFrame(e, w) {
   if (e.kind === LYNX_KIND) { lynxFrame(e, s, w); return; } // Lumenlynx: its quills, meteors, afterimages, beams and streak go at once (lumen-lynx-moves.ts lynxDeathSweep)
   if (e.kind === GNASH_KIND) { gnashFrame(e, s, w); return; } // Gnashmane (gnashmane.ts)
   if (e.kind === KAIJU_KIND) { kaijuFrame(e, s, w); return; } // the Joka lets go; its scorches, furrows, bolts, zaps and crescent go (kaiju-moves.ts)
+  if (e.kind === REND_KIND) { rendhornFrame(e, s, w); return; } // the Rendhorn lets go; its lava, orbs and rents go (rendhorn-moves.ts)
   if (isKite(e)) { kiteFrame(e, s, w); return; } // the Kitefather: its kites gone, its web cleared (kitefather.ts)
   if (isWall(e)) { wallFrame(e, s, w); return; } // the Wallwright: its works lifted (wallwright.ts)
   if (isHitch(e)) { hitchFrame(e, s, w); return; } // the Hitchcrown lets its host go (hitchcrown.ts)
@@ -6083,6 +6099,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === KEEL_KIND && keelFrame(e, s, w)) return; // the Lodestar Keel: its drift, slope, moves and pools, all its own (lodestar-keel-moves.ts); a retreat goes on to fleeStep
   if (e.kind === LYNX_KIND && lynxFrame(e, s, w)) return; // Lumenlynx: its prowl, darts, moves and pools, all its own (lumen-lynx-moves.ts); a retreat goes on to fleeStep
   if (e.kind === KAIJU_KIND && kaijuFrame(e, s, w)) return; // the Joka: its walk, moves and pools, all its own (kaiju-moves.ts); a retreat goes on to fleeStep
+  if (e.kind === REND_KIND && rendhornFrame(e, s, w)) return; // the Rendhorn: its prowl, moves, stagger and pools, all its own (rendhorn-moves.ts); a retreat goes on to fleeStep
   if (e.kind === SIDELONG_KIND && sidelongFrame(e, s, w)) return; // the Sidelong: its seen test, glide, caught clock, moves and pools, all its own (sidelong-moves.ts); a retreat goes on to fleeStep
   if (e.kind === BELFRY_KIND && belfryFrame(e, s, w)) return; // the Wandering Belfry: its walk, parts, moves and pools, all its own (belfry-moves.ts); a retreat goes on to fleeStep
   if (e.kind === SKY_WHALE_KIND && whaleFrame(e, s, w)) return; // Thunderbelly: its flight, panels, moves and pools, all its own (sky-whale-moves.ts); a retreat goes on to fleeStep
@@ -7056,6 +7073,7 @@ installKeelKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Lod
 installSidelongKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Sidelong (sidelong-moves.ts) likewise
 installLynxKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // Lumenlynx (lumen-lynx-moves.ts) likewise
 installKaijuKit({ damageOf, windupScale: (s) => packWindupScale(s) }); // the Joka (kaiju-moves.ts) likewise
+installRendhornKit({ damageOf, windupScale: (s) => packWindupScale(s), bossPoise: (e, s, w) => bossPoiseOf(e) ? bossPoise(e, s, w) : false, evade: (e, s, w) => evade(e, s, w, w.player, Math.sqrt((w.player.x - e.x) ** 2 + (w.player.y - e.y) ** 2)) }); // the Rendhorn (rendhorn-moves.ts) likewise, with the shared boss poise (its stagger)
 installBruiserKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Foundry Bailiffs (bruiser-moves.ts) likewise
 installOctopusKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, bossPace: (e) => bossPaced(e) ? BOSS_PACE.damage : 1 }); // the Aeromantle (octopus-moves.ts) likewise
 installSunKit({ bodyRadius, damageOf, toPhase, endAttack, beginAttack, rayLength, attackReady, availableAttacks, bossPoise: (e, s, w) => bossPoiseOf(e) ? bossPoise(e, s, w) : false }); // the Sun Titan's module (sun-titan.ts) likewise, with its own pick // the King Cobra's module (king-cobra.ts) likewise

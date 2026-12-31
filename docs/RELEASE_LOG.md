@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1564 (this merge, #1249); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1565 (this merge, #1248); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1565 | Claude | claude/rendhorn / #1248 | The Rendhorn: a new Questing-Beast-tier world beast (greatsword, lava wakes, the Rend grab); Questing Beast and Rendhorn shift into each other at half health (30% each, up to twice a fight) | Merged (#1248); preview follows. |
 | 1564 | Claude | claude/atlas-scale / #1249 | Atlas layers: 51-section pages, star mural, Wolfram pattern | Merged (#1249); preview follows. |
 | 1563 | Claude | claude/scenes-hunters / #1247 | Capture scenes batch 1: Gate Revenant, Hollow Marshal, Rift Colossus, Fracture Warden, Mire Heart, Gloomvast; scene pacing (one per dungeon, eight sections, MEMORY RECALLED); viewport reopens after a felling scene; build budget | Merged (#1247); preview follows. |
 | 1562 | Claude | claude/quiet-relics / #1246 | Quieter relic notices | Merged (#1246); preview follows. |

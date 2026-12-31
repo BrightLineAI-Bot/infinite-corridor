@@ -8,6 +8,28 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1565 — The Rendhorn, and the Questing Beast shift
+
+**CODE:**
+- **`rendhorn.ts`:** the world-beast row, with health and damage from the Questing Beast's tuning, read through getters from `questing-tables.ts` (which `questing-beast.ts` re-exports). Also `REND_SPAWN`, `REND`, `REND_ATTACKS`, `REND_LOOK`, `REND_INK`, the lore, and `BEAST_SHIFT`:
+  - at .5, chance .3, `perFight` 2;
+  - a 1.4 s rise, then a ring (3.4 tiles, .3 share, 2.6 knock), then .35 s before it acts.
+- **`rendhorn-moves.ts`:** its own frame with ten moves, bounded pools on `e.rhFx`, and every warning through `beast-tells.ts` (`BEAST_TELL_KINDS.rendhorn`, including `shift`).
+- **`rendhorn-hooks.ts`:**
+  - the Rend's mash;
+  - `beastShiftCheck` (in `tickWorldBeasts`): each form-instance asks once when it reaches half health (`shiftAsked`);
+  - `beginBeastShift`: ends the old hunt as beaten (cycle +1, slain cooldown, `shiftedAway`, nothing paid) and opens the other form's hunt with `shifts + 1` at full health;
+  - `beastShiftFrame`.
+  - The roll is `beastShiftRolls(seed, from, cycle, rx, ry, shifts)`.
+- **`rendhorn-render.ts`:** a posed rig drawn in two passes (ink, then fill), plus `drawBeastShift`.
+- **`capture-scene-rendhorn.ts`:** the felling scene.
+- **`world-beasts.ts` `rendhornClaim`:** rolled after the pool.
+
+**BOUNDARY:**
+- **Spawning:** the Rendhorn is never a pool member, never passing, pursuing, lair-called or rite-called. It never shares a section with the Questing Beast, and it is never caught.
+- **Tuning:** its vitals stay equal to `tuneQuestingBeast`'s. Keep it last in `WORLD_BEASTS`, because the golden sweeps index `WORLD_BEAST_IDS`.
+- **The shift** happens only for a hunt's own beast on its own open-world section, at most twice a fight. A killing blow never shifts. Each fight pays exactly one bounty and records one codex kill, both to the form felled.
+- **Saves and pools:** saves are additive (`worldBeasts.rendhorn`, plus fields on the hunt records). Pools are fixed. Reduced motion turns the shift into a cross-fade.
 ## Release 1564 — Atlas layers
 
 Tim (2026-12-31), from his real journey: 15 × 15-section pages are too small; along long corridors the World overview is hundreds of specks and the mosaic can never be seen. Pages become 51 × 51 with the Ember Refuge at the exact centre, and there are three layers, each its own look: the first is the only one that corresponds to markers on the map; the second a star mural ("you're losing perspective on your world" from the god's-eye view); the third a Wolfram pattern that goes on forever, changing as it goes outward.

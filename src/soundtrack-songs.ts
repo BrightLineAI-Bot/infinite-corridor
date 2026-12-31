@@ -1114,6 +1114,16 @@ BOSS_SONGS.bonesHunt = {
   dark: { shade: .55, sub: .7, lurch: "X..x..X...x..x..", pont: 14, dive: 4, drop: 2, cluster: 2 },
   mix: { bed: .8, groove: 1, motion: 1, lead: .95 }, echo: .45, reverb: .35,
 };
+// The Rendhorn (Tim, 2026-12-31: the Questing Beast's capture-scene brute, "a different form" of it): the Quarry That Bays, rescored as the
+// hunter before the hunt turned round. Slower and heavier; the horn and cello take the line over a choir, timpani under the gallop; a
+// slow lurch, a falling swell and a cluster before the rend.
+BOSS_SONGS.quarryUnmade = {
+  ...BOSS_SONGS.quarryBays, id: "quarryUnmade", name: "The Quarry Unmade", mood: "the hunt run backwards, iron dragged through cinders",
+  variantOf: "quarryBays", bpm: 70, intensityFloor: .55, pad: "choir", arp: "harpsichord", leads: ["horn", "cello", "choir", "horn"],
+  drums: { calm: { frame: "X.......x......." }, combat: { timp: "X.......X.......", frame: "X.x...x.X.....x.", tom: "...x......x....." }, drive: { timp: "X.....x.X.....x.", frame: "X.x.X.x.X.x.X.xx", tom: "...x..x....x..xx" } },
+  dark: { shade: .5, sub: .9, lurch: "X..x..X...x..x..", dive: 3, drop: 2, cluster: 2 },
+  mix: { bed: .9, groove: 1, motion: .85, lead: .9 }, echo: .4, reverb: .55,
+};
 // The Pachycephalosaurus (Tim, 2026-11-27): A Phrygian, heavy and primal; a head-butting rhythm of timpani and toms that pounds,
 // stops dead and slams again, a low horn bellowing over a cello and a choir grunting the off-beats.
 BOSS_SONGS.skullDrum = {
@@ -1887,6 +1897,8 @@ export const LINER_NOTES = [
     story: "A forest on the move. The timpani tread slowly as a horn calls across a valley, a dulcimer scatters like seed, and a long cello line keeps growing, patient and a little too sure of itself." },
   { id: "quarryBays", beast: "The Questing Beast", title: "The Quarry That Bays", moment: "The Questing Beast and the endless chase", feel: "urgent", menace: "understated",
     story: "The quarry nobody catches, with the sound of hounds baying inside it. Leaping string and horn calls over chords that climb step by step and fall back to the start, the chase begun again." },
+  { id: "quarryUnmade", beast: "The Rendhorn", title: "The Quarry Unmade", moment: "The Rendhorn, iron dragging behind it", feel: "urgent", menace: "overt",
+    story: "The Questing Beast's own tune, slowed and run backwards into what it was before the hunt turned round. A horn and a cello take the line over a choir, timpani under the gallop, and a lurch and a falling swell before the air tears." },
   { id: "eyesBehind", beast: "The Stalker", title: "Eyes Behind the Light", moment: "The Stalker, just past the lamplight", feel: "urgent", menace: "overt",
     story: "Creeping dread. A line that inches up a half-step and falls back, a cello and a far bell, the frame drum landing off the beat, as if something were one step behind you." },
   { id: "coilOfStars", beast: "The Astral Worm", title: "Coil of Stars", moment: "The Astral Worm between the worlds", feel: "awe", menace: "understated",

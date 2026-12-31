@@ -35,7 +35,7 @@ function mockCtx() { const c: any = new Proxy({}, { get(t, k) { if (k in t) retu
 
 // ------------------------------------------------------------------------------------------------ the catalogue
 test('the catalogue: the last world-beast row (id `kaiju`, the Joka), chance 0, ring 8+, Aperture 7, home the ash lands, never passing; a unique pack entry with nine moves; its song, lore, Echo and kin', () => {
-  assert.equal(WORLD_BEAST_IDS.at(-1), KAIJU_ID); assert.equal(WORLD_BEASTS.kaiju, KAIJU_PROFILE); assert.equal(KAIJU_PROFILE.name, 'The Joka'); assert.equal(KAIJU_NAME, 'The Joka');
+  assert.equal(WORLD_BEAST_IDS.filter((id) => id !== 'rendhorn' /* the Rendhorn (2026-12-31) is listed after it, never a pool member */).at(-1), KAIJU_ID); assert.equal(WORLD_BEASTS.kaiju, KAIJU_PROFILE); assert.equal(KAIJU_PROFILE.name, 'The Joka'); assert.equal(KAIJU_NAME, 'The Joka');
   assert.equal(KAIJU_PROFILE.chance, 0); assert.equal(KAIJU_PROFILE.minDepth, 8); assert.equal(BEAST_APERTURE.kaiju, KAIJU_APERTURE); assert.ok(BEAST_HOMES[KAIJU_PROFILE.home]);
   assert.ok(PASSING.not.includes(KAIJU_ID)); assert.ok(PLACEMENT.bigBeasts.includes(KAIJU_ID));
   const def = MONSTER_PACK.kaiju; assert.ok(def && def.unique && def.prototypeOnly && def.noEcho); assert.deepEqual(def.attacks, [...KAIJU_MOVES]); assert.equal(KAIJU_MOVES.length, 9);
