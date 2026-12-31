@@ -464,10 +464,13 @@ export const VESPER_PALETTE = f({
 export const VESPER_SCENE = f({ dur: 9600, title: "The Vesperwing" });
 const VESPER_MATS = f({
   body: { ramp: ["ink", "d0", "d1", "d2", "d3"], tex: "soft", texK: .15, rim: "e1", rimDither: false, dither: .12 },
-  belly: { ramp: ["ink", "d0", "d1", "d2", "d3"], tex: "plate", texK: .2, rim: "e1", rimDither: false, dither: .12 },
+  belly: { ramp: ["ink", "d0", "d1", "d2", "d3", "as5"], tex: "soft", texK: .12, emit: .2, rim: "e1", rimDither: false, dither: .12 },
   fur: { ramp: ["ink", "d0", "d1", "d2", "r1"], tex: "fur", texK: .3, rim: "sk5", rimDither: false, dither: .14 },
-  wing: { ramp: ["d0", "r0", "r1", "r2", "r3", "r4"], tex: "soft", texK: .2, vein: "d1", trans: .3, rim: "e1", rimDither: false, dither: .14 },
-  hind: { ramp: ["d0", "r0", "r1", "r2", "r3"], tex: "soft", texK: .2, vein: "d1", trans: .25, rim: "sk5", rimDither: false, dither: .14 },
+  wing: { ramp: ["d0", "r0", "r1", "r2", "r3", "r4"], tex: "scales", texK: .34, vein: "d1", trans: .3, rim: "e1", rimDither: false, dither: .14 },
+  hind: { ramp: ["d0", "r0", "r1", "r2", "r3"], tex: "scales", texK: .3, vein: "d1", trans: .25, rim: "sk5", rimDither: false, dither: .14 },
+  wingDark: { ramp: ["d0", "d1", "r0", "r1", "r2", "r3"], tex: "scales", texK: .3, vein: "ink", trans: .2, dither: .14 },
+  wingAsh: { ramp: ["d2", "as4", "as5", "gy3", "sk5", "sk6"], tex: "scales", texK: .4, emit: .12, vein: "d1", trans: .2, dither: .16 },
+  seg: { ramp: ["ink", "ink", "d0", "d1"], tex: "soft", texK: .1, rim: "e0", rimDither: false, dither: .1 },
   ember: { ramp: ["e0", "e1", "e2", "e3"], emit: .7, dither: .3 },
   eye: { ramp: ["ink", "d0", "d1"], spec: .2, glint: "e2" },
   leg: { ramp: ["ink", "d0", "d1", "d2"], rim: "sk5", rimDither: false },
@@ -480,9 +483,16 @@ function vesperParts({ beat = 0 }, o) {
   for (const d of [-1, 1]) {
     const tip = [d * 86, -66 + lift], root = [d * 5, -8], lead = [[d * 24, -30 + lift * .3], [d * 52, -52 + lift * .7]], tr = [];
     for (let k = 1; k <= 9; k++) { const t = k / 10, x = tip[0] + (d * 50 - tip[0]) * t, y = tip[1] + (8 - tip[1]) * t + (lift * .2) * (1 - t), cut = (k % 2 ? 6 : 1) + ih(k, d + 5) * 5; tr.push([x - d * cut * .5, y - cut]); }
-    const pts = [root, ...lead, tip, ...tr, [d * 30, 10], [d * 8, 8]], veins = [];
-    for (const q of [lead[1], tip, tr[2], tr[5], tr[8]]) veins.push([o[0] + root[0], o[1] + root[1], o[0] + q[0], o[1] + q[1]]);
-    P.push({ k: "mem", pts: pts.map(([x, y]) => [o[0] + x, o[1] + y]), z: -6, m: "wing", veins, veinW: .9, hub: [o[0] + root[0], o[1] + root[1]], fold: .2, folds: 4 });
+    const pts = [root, ...lead, tip, ...tr, [d * 30, 10], [d * 8, 8]], veins = [], ends = [lead[1], tip, tr[1], tr[2], tr[3], tr[5], tr[7], tr[8]], O = ([x, y]) => [o[0] + x, o[1] + y];
+    const lerp = (q, k) => [root[0] + (q[0] - root[0]) * k, root[1] + (q[1] - root[1]) * k];
+    for (const q of ends) veins.push([...O(root), ...O(q)]);
+    // cross-veins closing the cell, and between the outer veins near the margin
+    for (let k = 0; k + 1 < ends.length; k++) { veins.push([...O(lerp(ends[k], .42)), ...O(lerp(ends[k + 1], .46))]); if (k % 2) veins.push([...O(lerp(ends[k], .8)), ...O(lerp(ends[k + 1], .78))]); }
+    P.push({ k: "mem", pts: pts.map(O), z: -6, m: "wing", veins, veinW: .9, hub: O(root), fold: .2, folds: 4 });
+    // its pattern: a dark basal patch, and a pale band of ash across it short of the torn margin
+    const band = (k0, k1) => [...ends.map((q) => lerp(q, k0)), ...ends.slice().reverse().map((q) => lerp(q, k1))];
+    P.push({ k: "mem", pts: band(.1, .3).map(O), z: -5.8, m: "wingDark", veins: veins.slice(0, ends.length), veinW: .9, hub: O(root), fold: .2, folds: 4 });
+    P.push({ k: "mem", pts: band(.56, .74).map(O), z: -5.7, m: "wingAsh", veins, veinW: .8, hub: O(root), fold: .2, folds: 4 });
     // the hindwings: smaller, lower, swept back and torn
     const ht = [d * 60, 22 + lift * .2], hp = [[d * 6, 4], [d * 34, 4 + lift * .1], ht]; for (let k = 1; k <= 6; k++) { const t = k / 7; hp.push([ht[0] + (d * 16 - ht[0]) * t - d * (k % 2 ? 5 : 0), ht[1] + (54 - ht[1]) * t]); }
     hp.push([d * 8, 26]);
@@ -496,7 +506,8 @@ function vesperParts({ beat = 0 }, o) {
   }
   // one body: thorax, a furred collar, a small head with two glossy eyes, the abdomen a long tapering sweep, curling a little
   R.e([0, 0, 0], [9, 13, 8], "fur", 0, 1); R.e([0, -14, 2], [6, 6, 5], "body", 0, 1);
-  sweptTail(R, [[0, 8], [1, 30], [-1, 54], [3, 74], [7, 86]], (k) => .8 + 7.6 * Math.pow(1 - k, 1.1), .8, [[0, "belly"]], -1, -3, 24, 1);
+  const segs = [[0, "belly"]]; for (let k = 1; k < 9; k++) segs.push([k / 9 - .03, "seg"], [k / 9 + .012, "belly"]);
+  sweptTail(R, [[0, 8], [1, 30], [-1, 54], [3, 74], [7, 86]], (k) => .8 + 7.6 * Math.pow(1 - k, 1.1) * (1 - .13 * Math.cos(k * 9 * Math.PI * 2)), .8, segs, -1, -3, 36, 1);
   for (const d of [-1, 1]) R.e([d * 4.6, -14.5, 4], [1.7, 2.3, 1.6], "eye", 0, 0);
   // the ember burning in its chest, seen through the cracks between the dark plates over it
   R.e([0, -3, 7], [4.4, 5.6, 1.5], "ember", 0, 0);
@@ -513,6 +524,18 @@ function* vesperScene(calm) {
   const gr = blank(W, H);
   paintRock(gr, W, H, [[-4, HZ], [W + 4, HZ], [W + 4, H + 4], [-4, H + 4]], { cell: 9, stretch: [3, .45], value: .08, gain: .5, ramp: ["ink", "as0", "as1", "as2", "as3", "as4", "as5"], key: [0, 1, .25], lip: "sk4", lipW: 1, lipMin: .2, seed: 7413,
     light: [{ x: 90, y: HZ + 4, r: 90, sx: 1.4, sy: .35, k: .45 }] }); yield;
+  // the plain's surface in the raking light: ripples of ash, each crest lit toward the sun and shadowed behind; rubble, each
+  // stone lit on its top and throwing a long shadow toward us; dark masses of rock close in either corner, rimmed by the sun
+  { let m = 0;
+    for (let y = HZ + 6; y < H; y += 3 + Math.floor((y - HZ) / 30)) { const near = (y - HZ) / (H - HZ);
+      for (let x = 0; x < W; x++) { m++; const wv = Math.round(Math.sin(x / (9 + near * 10) + y * .7) * (1 + near * 2)), yy = y + wv; if (yy >= H || vnoise(x / (6 + near * 8), y / 3, 7431) < .5) continue;
+        const sun = Math.max(0, 1 - Math.hypot((x - 90) / 90, (yy - HZ) / 60)), p = yy * W + x; gr[p] = sun > .45 ? "sk4" : sun > .2 ? "as5" : "as4"; if (yy + 1 < H) gr[p + W] = "ink"; } }
+    for (let i = 0; i < 46; i++) { const y = HZ + 8 + Math.pow(ih(i, 41), .8) * (H - HZ - 10), near = (y - HZ) / (H - HZ), x = 4 + ih(i, 43) * 172, r = .8 + near * 3 * (.5 + ih(i, 45)), dx = (x - 90) / (y - HZ + 4), L = 6 + near * 26;
+      for (let k = 0; k < L; k++) { const yy = Math.round(y + k), xx = Math.round(x + dx * k * 1.6); if (yy >= H || xx < 0 || xx >= W) break; for (let j = -r; j <= r; j++) { const x2 = Math.round(xx + j); if (x2 >= 0 && x2 < W && !(k > L * .6 && bay(x2, yy) < (k / L - .6) * 2.5)) gr[yy * W + x2] = "ink"; m++; } }
+      for (let yy = Math.floor(y - r * .8); yy <= y; yy++) for (let xx = Math.floor(x - r); xx <= x + r; xx++) { if (xx < 0 || xx >= W || yy < 0) continue; m++; const e = ((xx - x) / r) ** 2 + ((yy - y) / (r * .8)) ** 2; if (e > 1) continue; gr[yy * W + xx] = yy < y - r * .45 ? (near < .5 ? "sk5" : "sk4") : e > .6 ? "ink" : "as1"; } }
+    postWork(m); }
+  paintRock(gr, W, H, [[-4, 262], [18, 270], [34, 290], [52, 300], [60, H + 4], [-4, H + 4]], { cell: 8, stretch: [1, .8], value: .02, gain: .35, ramp: ["ink", "as0", "as1", "as2", "as3"], key: [0, -.6, .4], lip: "sk5", lipW: 1, lipMin: .1, seed: 7432 });
+  paintRock(gr, W, H, [[W + 4, 276], [160, 282], [146, 298], [132, 310], [126, H + 4], [W + 4, H + 4]], { cell: 8, stretch: [1, .8], value: .02, gain: .35, ramp: ["ink", "as0", "as1", "as2", "as3"], key: [0, -.6, .4], lip: "sk5", lipW: 1, lipMin: .1, seed: 7433 }); yield;
   // the meridian stones: a ring of standing stones on the plain, each throwing a long shadow toward the viewer
   const stones = [[28, 244, 8, 62], [64, 216, 4.5, 30], [118, 220, 4.5, 33], [152, 250, 9, 70], [92, 207, 3, 17], [-2, 336, 22, 190]], sh = blank(W, H), st = blank(W, H);
   let n = 0;
@@ -524,12 +547,12 @@ function* vesperScene(calm) {
   for (const [x, y, hw, ht] of stones) paintRock(st, W, H, [[x - hw, y + 1], [x - hw * .9, y - ht * .7], [x - hw * .5, y - ht], [x + hw * .4, y - ht * .96], [x + hw * .95, y - ht * .6], [x + hw, y + 1]], { cell: Math.max(3, hw * .8), stretch: [.8, 1.6], value: .04, gain: .4, ramp: ["ink", "as0", "as1", "as2", "as3"], key: [0, -.3, .3], lip: "sk5", lipW: 1, lipMin: 0, seed: 7414 + x });
   yield;
   // the wings' holes, eaten through them: cleared to the sky, an ember-burnt rim round each
-  const HOLES = [[44, -36, 5.5], [66, -50, 3.2], [36, 30, 4]];
+  const HOLES = [[44, -36, 5.5], [66, -50, 3.2], [36, 30, 4], [56, -22, 2.4], [26, -42, 2], [48, 40, 2.6]];
   const mk = (p) => { const b = paintBody(vesperParts(p, o), { w: W, h: 210, mats: VESPER_MATS, light: VESPER_LIGHT, seed: 7416 }), lift = -(p.beat || 0) * 22;
-    let ri = b.names.indexOf("r4"); if (ri < 0) { ri = b.names.length; b.names.push("r4"); } let m = 0;
+    const nm = (c) => { let i = b.names.indexOf(c); if (i < 0) { i = b.names.length; b.names.push(c); } return i; }, ri = nm("e1"), r2i = nm("e0"), r3i = nm("e2"); let m = 0;
     for (const d of [-1, 1]) for (const [hx, hy, hr] of HOLES) { const cx = o[0] + d * hx, cy = o[1] + hy + (hy < 0 ? lift * (hx / 86) : lift * .2);
       for (let y = Math.floor(cy - hr * 2); y <= cy + hr * 2; y++) for (let x = Math.floor(cx - hr * 2); x <= cx + hr * 2; x++) { if (x < 0 || y < 0 || x >= W || y >= 210) continue; m++;
-        const q = y * W + x, ux = x + .5 - cx, uy = y + .5 - cy, dd = Math.hypot(ux * .8 + uy * d * .5, (uy - ux * d * .6) * 1.3) / (hr * (.45 + 1.1 * vnoise(x / 1.6, y / 1.6, 7420 + d))); if (b.grid[q] < 0) continue; if (dd < 1) b.grid[q] = -1; else if (dd < 1.35) b.grid[q] = ri; } }
+        const q = y * W + x, ux = x + .5 - cx, uy = y + .5 - cy, dd = Math.hypot(ux * .8 + uy * d * .5, (uy - ux * d * .6) * 1.3) / (hr * (.45 + 1.1 * vnoise(x / 1.6, y / 1.6, 7420 + d))); if (b.grid[q] < 0) continue; if (dd < 1) b.grid[q] = -1; else if (dd < 1.12) b.grid[q] = r3i; else if (dd < 1.3) b.grid[q] = ri; else if (dd < 1.55 && bay(x, y) < .6) b.grid[q] = r2i; } }
     postWork(m); return b; };
   const o = [90, 96];
   const poses = calm ? { hover: [{ beat: -.2 }] } : { rise: [{ beat: -1 }, { beat: 0 }, { beat: .9 }, { beat: 0 }], hover: [{ beat: -.4 }, { beat: -.1 }, { beat: .2 }, { beat: -.1 }] };
@@ -552,7 +575,7 @@ function* vesperScene(calm) {
     { kind: "glow", x: 90, y: 102, r: 16, squash: 1, tint: "e2", amounts: [.2, .4], into: ["d1", "d2", "d3", "r2", "r3", "r4", "e1", "e2"], only: ["vesper"], falloff: 1.3, ...(calm ? {} : { rise: [4.6, 6] }) },
     gridSprite("plain", gr, W, H),
     { id: "shadows", kind: "image", sprite: bodyActor((q) => q, { flat: [(() => { const names = [], seen = new Map(), grid = new Int16Array(W * H).fill(-1); for (let p = 0; p < W * H; p++) { const nm = sh[p]; if (!nm) continue; let i = seen.get(nm); if (i === undefined) { i = names.length; names.push(nm); seen.set(nm, i); } grid[p] = i; } return { w: W, h: H, grid, names }; })()] }, [0, 0]),
-      keys: calm ? [{ t: 0, x: 0, y: 0, alpha: 0 }] : [{ t: 0, x: 0, y: 0, alpha: 1 }, { t: 3.6, alpha: 1 }, { t: 5.2, alpha: 0 }], area: [0, HZ, W, H - HZ] },
+      keys: calm ? [{ t: 0, x: 0, y: 0, alpha: .7 }] : [{ t: 0, x: 0, y: 0, alpha: 1 }, { t: 3.6, alpha: 1 }, { t: 5.2, alpha: .7 }], area: [0, HZ, W, H - HZ] },
     ...(calm ? [] : [{ id: "wingShadow", kind: "image", sprite: shadowSpr, keys: [{ t: 0, x: 90, y: HZ + 2, scale: .2, alpha: 0 }, { t: 3.0, x: 90, y: HZ + 6, scale: .3, alpha: .7 }, { t: 4.4, x: 90, y: 250, scale: .7, alpha: .9 }, { t: 5.6, x: 90, y: 330, scale: 1, alpha: .6 }], area: [0, HZ, W, H - HZ] }]),
     gridSprite("stones", st, W, H),
     smokeOf(calm, "ashDrift", [0, HZ - 6, W, 70], { scale: [44, 8], ramp: ["as2", "as3", "gy1", "as4"], threshold: .56, profile: [0, .4, 1], light: [0, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 7418 }),
