@@ -3,7 +3,7 @@
 // volumes (ash, smoke, mist, cloud) drift and wisp on the engine's `smoke` layers. These builders replace the flat
 // ones of the same id in capture-scene-art.ts and capture-scene-art-2.ts.
 import { paintBody, paintRock, paintBand, gridSprite, bodyActor, blank, paintMasses, backlight } from "./capture-scene-paint.ts";
-import { nameCaption, seqOf } from "./capture-scene-kit.ts";
+import { nameCaption, seqOf, plane } from "./capture-scene-kit.ts";
 import { vnoise } from "./pixel-scene.ts";
 
 const f = Object.freeze;
@@ -1477,7 +1477,7 @@ function sculptRig(o, K = 1) {
     e: (c, r, m, rot = 0, sg = 1, x = {}) => P.push({ k: "ell", c: [X(c[0]), Y(c[1]), (c[2] ?? 0) * K], r: r.map((v) => v * K), m, rot, sg, ...x }),
     // a tube through [x, y, r, z] points, each span a capsule (one smooth limb, neck or tail)
     tube: (pts, m, sg = 1, x = {}) => { for (let i = 0; i + 1 < pts.length; i++) { const A = pts[i], B = pts[i + 1]; R.c([A[0], A[1]], [B[0], B[1]], A[2], B[2], m, sg, A[3] ?? 0, B[3] ?? 0, x); } },
-    mem: (pts, z, m, x = {}) => P.push({ k: "mem", pts: pts.map(([a, b]) => [X(a), Y(b)]), z: z * K, m, ...x }),
+    mem: (pts, z, m, x = {}) => P.push({ k: "mem", pts: pts.map(([a, b]) => [X(a), Y(b)]), z: z * K, m, ...x, ...(x.veins ? { veins: x.veins.map((v) => [X(v[0]), Y(v[1]), X(v[2]), Y(v[3])]) } : {}), ...(x.hub ? { hub: [X(x.hub[0]), Y(x.hub[1])] } : {}) }),
     box: (c, s, m, rot = 0, bev = 1.2, x = {}) => P.push({ k: "box", c: [X(c[0]), Y(c[1]), (c[2] ?? 0) * K], s: s.map((v) => v * K), m, rot, bev: bev * K, ...x }),
   };
   return R;
@@ -1740,10 +1740,394 @@ function* triCamScene(seq, calm) {
   out.captionStyles.stamp = { color: "tx", shadow: "ink", band: 0, track: 1 };
   return out;
 }
+// ------------------------------------------------------------------ the five dinosaurs, sculpted
+// A leg on a sculpt rig: from `top` (hip or shoulder) through joints [dx, fraction of the height to the ground, radius] to a foot
+// on the ground; a mass at the top ([rx, ry, rz, dx, dy, rot]) that melts into the flank, a foot ([rx, ry, rz]); swung by `s`
+// (radians) with the foot lifted by `l`.
+function limb(R, top, J, rr, mass, foot, s, l, m, sg, z) {
+  const Hh = -top[1], P = legPts(top, J.map(([dx, fy], i) => [dx, Hh * fy, rr[i + 1]]), s, l);
+  if (mass) R.e([top[0] + mass[3], top[1] + mass[4], z], [mass[0], mass[1], mass[2]], m, mass[5], sg);
+  R.tube(P.map((q, i) => [q[0], q[1], rr[i], z + 1]), m, sg);
+  const f2 = P[P.length - 1]; if (foot) R.e([f2[0] + foot[3], -foot[1] * .9 - l * .3, z + 1], [foot[0], foot[1], foot[2]], m, 0, sg);
+  return P;
+}
+// Points along a chain, for laying plates, studs or sail spines: [x, y] at fraction k.
+const chainAt = (pts, k) => along(pts, Math.max(0, Math.min(1, k)));
+const gait = (phase, walk, amp = .38, liftK = 4) => { const ph = phase * Math.PI * 2; return { sw: (p0) => Math.sin(ph + p0) * amp * walk, lf: (p0) => Math.max(0, Math.cos(ph + p0)) * liftK * walk, bob: Math.abs(Math.sin(ph)) * walk }; };
+
+// The Wild Stegosaurus (stego-render): a blue hide over a darker back, a pale belly, two rows of tall kite plates in pale
+// blue with darker hearts, a small low head, high hips, short forelegs, a spiked tail of four pale spikes.
+const STEGO4_MATS = f({
+  hide: { ramp: ["ink", "b0", "b1", "b2", "b3", "b4"], tex: "beast", texK: .4, bump: 2.2, rim: "rm" },
+  belly: { ramp: ["ink", "b0", "b1", "b2", "b3", "bl"], tex: "beast", texK: .3, bump: 1.8, rim: "rm" },
+  far: { ramp: ["ink", "ink", "b0", "b1", "b2"], tex: "beast", texK: .3, bump: 1.4, rim: "b2" },
+  plate: { ramp: ["b1", "p0", "p1", "p2", "p3"], tex: "skin", texK: .5, vein: "b2", trans: .15, rim: "rm" },
+  plateFar: { ramp: ["ink", "b0", "b1", "p0", "p1"], tex: "skin", texK: .4, vein: "b1", rim: "p1" },
+  spike: { ramp: ["b1", "p1", "p2", "p3"], spec: .06, glint: "rm", rim: "rm" },
+  eye: { ramp: ["ink", "ink", "ey"], spec: .2, glint: "rm" },
+});
+function stegoSculpt({ phase = 0, walk = 0, head = 0, tail = 0 } = {}, o = [0, 0], K = 1) {
+  const R = sculptRig(o, K), g = gait(phase, walk, .34, 3.5), hipY = -40, shY = -27, hip = [-14, hipY], sh = [18, shY];
+  const hindJ = [[3, .48], [-3, .86], [1, 1]], foreJ = [[1, .5], [1, .88], [2, 1]];
+  limb(R, [hip[0] + 8, hipY + 6], hindJ, [8, 6.4, 4.6, 4.8], [11, 14, 10, -1, 4, -.15], [6.5, 2.6, 4.5, 2], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
+  limb(R, [sh[0] + 6, shY + 6], foreJ, [6, 5, 4, 4.2], [8, 9, 8, 0, 3, .2], [5.5, 2.4, 4, 2], g.sw(0), g.lf(0), "far", 2, -12);
+  // the tail first (it passes behind the hip), then the arched trunk
+  const tl = [[hip[0] - 8, hipY - 2, 11, 0], [hip[0] - 28, hipY + 2 + tail * 2, 7.5, -2], [hip[0] - 48, hipY + 10 + tail * 4, 4, -3], [hip[0] - 64, hipY + 16 + tail * 6, 1.6, -4]];
+  R.tube(tl, "hide");
+  const by = g.bob * .8;
+  R.e([hip[0], hipY - 6 + by, 0], [17, 16, 16], "hide", .15); R.e([0, -36 + by, 2], [30, 14.5, 16], "hide", .22); R.e([sh[0] - 2, shY - 2 + by, 3], [12, 12, 13], "hide", .1);
+  R.e([0, -26 + by, 7], [22, 7, 10], "belly", .2);
+  limb(R, [hip[0] + 2, hipY + 4], hindJ, [9, 7, 5, 5.2], [12, 15, 10, -1, 4, -.15], [7, 2.8, 5, 2], g.sw(0), g.lf(0), "hide", 1, 8);
+  limb(R, [sh[0] + 1, shY + 5], foreJ, [6.5, 5.4, 4.4, 4.6], [8.5, 10, 9, 0, 3, .2], [6, 2.6, 4.5, 2], g.sw(Math.PI), g.lf(Math.PI), "hide", 1, 8);
+  // the neck held low and the small head
+  const nk = [sh[0] + 8, shY + 2], a = head, Hd = (x, y) => turn([nk[0] + x, nk[1] + y], nk, a);
+  R.c([sh[0], shY], Hd(10, 4), 10, 6.5, "hide", 1, 4, 6); R.c(Hd(10, 4), Hd(20, 8), 6.5, 5, "hide", 1, 6, 7);
+  const hc = Hd(25, 9); R.e([hc[0], hc[1], 8], [7, 4.6, 5], "hide", .2 + a, 3); const sn = Hd(31, 11); R.e([sn[0], sn[1], 8], [4.6, 3.2, 4], "hide", .3 + a, 3);
+  const ey = Hd(25, 7.6); R.e([ey[0], ey[1], 13], [1.2, 1, 1], "eye", 0, 0);
+  // the plates: two staggered rows along the spine, tallest over the hips, small at the neck and down the tail
+  const spine = [Hd(14, 0), [sh[0], shY - 12 + by], [0, -50 + by], [hip[0], hipY - 21 + by], [hip[0] - 18, hipY - 12], [hip[0] - 36, hipY - 4], [hip[0] - 50, hipY + 6]];
+  for (const row of [0, 1]) for (let i = 0; i < 9; i++) {
+    const k = (i + row * .5) / 9, [x, y] = chainAt(spine, k), sz = Math.sin(Math.min(1, k * 1.2) * Math.PI) * .85 + .3, q = chainAt(spine, Math.min(1, k + .04)), ang = Math.atan2(q[1] - y, q[0] - x);
+    const nx = Math.sin(ang), ny = -Math.cos(ang), tx = Math.cos(ang), ty = Math.sin(ang), hgt = 21 * sz + 4, wid = 7 * sz + 2, lean = -.2;
+    const base0 = [x + tx * wid * .9, y + ty * wid * .9 + 2], base1 = [x - tx * wid * .9, y - ty * wid * .9 + 2], apex = [x - nx * hgt + tx * hgt * lean, y + ny * hgt * -1 + ty * hgt * lean], sideA = [x - nx * hgt * .45 + tx * wid * 1.1, y - ny * hgt * .45 + ty * wid * 1.1], sideB = [x - nx * hgt * .5 - tx * wid * 1.1, y - ny * hgt * .5 - ty * wid * 1.1];
+    R.mem([base0, sideA, apex, sideB, base1], row ? 12 : -6, row ? "plate" : "plateFar", { veins: [[x, y, apex[0], apex[1]]], veinW: .8, tilt: [row ? .25 : .1, -.25] });
+  }
+  // the four tail spikes, swept back and up
+  [[-50, 4, -.9], [-56, 9, -.6], [-52, 5, -2.2], [-58, 10, -2.5]].forEach(([dx, dy, ang], i) => { const b = [hip[0] + dx + 2, hipY + dy + tail * 5], t2 = [b[0] + Math.cos(ang) * 13, b[1] + Math.sin(ang) * 13]; R.c(b, t2, 2.4, .4, i < 2 ? "spike" : "plateFar", 0, i < 2 ? 4 : -4, i < 2 ? 4 : -4); });
+  return R.P;
+}
+// The Spinosaurus (spino-render): orange hide speckled darker, a cream belly, a great sail of ribbed red-orange skin along the
+// back, a long crocodile snout full of teeth, small clawed arms, heavy legs, a long tail.
+const SPINO4_MATS = f({
+  hide: { ramp: ["ink", "o0", "o1", "o2", "o3", "o4"], tex: "beast", texK: .45, bump: 2.2, rim: "rm" },
+  belly: { ramp: ["ink", "o0", "o1", "o3", "cr", "cr"], tex: "beast", texK: .3, bump: 1.6, rim: "rm" },
+  far: { ramp: ["ink", "ink", "o0", "o1", "o2"], tex: "beast", texK: .3, bump: 1.4, rim: "o2" },
+  sail: { ramp: ["s0", "s1", "s2", "s3"], tex: "skin", texK: .4, trans: .12, vein: "s0", rim: "rm" },
+  claw: { ramp: ["ink", "cl", "cr"], spec: .08, glint: "rm" },
+  tooth: { ramp: ["cl", "cr", "cr"] },
+  fish: { ramp: ["ink", "fi0", "fi1", "fi2"], spec: .1, glint: "rm", rim: "fi2" },
+  eye: { ramp: ["ink", "ink", "ey"], spec: .2, glint: "rm" },
+});
+function spinoSculpt({ phase = 0, walk = 0, lunge = 0, jaw = 0, fish = 0 } = {}, o = [0, 0], K = 1) {
+  const R = sculptRig(o, K), g = gait(phase, walk, .4, 4), hipY = -46, hip = [-8, hipY];
+  const legJ = [[6, .45], [-6, .8], [3, 1]];
+  limb(R, [hip[0] + 6, hipY + 6], legJ, [9, 6.5, 4.4, 4], [12, 15, 10, 2, 6, .2], [7, 2.6, 4.5, 3], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
+  R.tube([[hip[0] - 6, hipY - 2, 11, 0], [hip[0] - 30, hipY + 2, 7.5, -2], [hip[0] - 54, hipY + 8, 4, -3], [hip[0] - 76, hipY + 14, 1.4, -4]], "hide");
+  // the trunk leans forward, rising to the chest as it lunges
+  const ch = [hip[0] + 26, hipY - 2 - lunge * 8], tilt = -.12 - lunge * .3;
+  R.e([hip[0], hipY - 3, 0], [15, 14, 15], "hide", .1); R.e([(hip[0] + ch[0]) / 2, (hipY + ch[1]) / 2 + 1, 2], [20, 13, 15], "hide", tilt); R.e([ch[0], ch[1] + 2, 3], [11, 12, 13], "hide", tilt);
+  R.e([(hip[0] + ch[0]) / 2 + 4, (hipY + ch[1]) / 2 + 9, 7], [16, 6, 10], "belly", tilt);
+  // the sail: a ribbed fan along the back from the hips to the shoulders, tallest over the middle
+  const s0 = [hip[0] - 12, hipY - 10], s1 = [ch[0] + 4, ch[1] - 9], spines = [], top = [];
+  for (let i = 0; i <= 8; i++) { const k = i / 8, b = [lerp(s0[0], s1[0], k), lerp(s0[1], s1[1], k) - Math.sin(k * Math.PI) * 4], hgt = 12 + Math.sin(Math.pow(k, .8) * Math.PI) * 26; const t2 = [b[0] - 2 + k * 4, b[1] - hgt]; spines.push([b[0], b[1], t2[0], t2[1]]); top.push(t2); }
+  R.mem([s0, ...top, s1], -2, "sail", { veins: spines, veinW: 1, tilt: [.15, -.1] });
+  limb(R, [hip[0] + 2, hipY + 4], legJ, [10, 7, 4.8, 4.4], [13, 16, 10, 2, 6, .2], [7.5, 2.8, 5, 3], g.sw(0), g.lf(0), "hide", 1, 8);
+  // the arms: small, clawed, held forward
+  const arm = (z, m, dx) => { const a0 = [ch[0] + 2 + dx, ch[1] + 8], a1 = [a0[0] + 6 + lunge * 3, a0[1] + 7], a2 = [a1[0] + 5 + lunge * 2, a1[1] + 1 - lunge * 3]; R.tube([[a0[0], a0[1], 4, z], [a1[0], a1[1], 2.8, z], [a2[0], a2[1], 2.2, z]], m, m === "far" ? 2 : 1);
+    [-1, 1].forEach((d) => R.c([a2[0], a2[1]], [a2[0] + 3, a2[1] + 2 + d], 1, .3, "claw", 0, z + 1, z + 1)); };
+  arm(-6, "far", 3); arm(10, "hide", 0);
+  // the neck curving up and the long snout; the jaw drops as it lunges
+  const nb = [ch[0] + 6, ch[1] - 4], hd = [nb[0] + 14 + lunge * 4, nb[1] - 12 - lunge * 6];
+  R.c(nb, hd, 9, 6.5, "hide", 1, 4, 6);
+  const a = -lunge * .5, Hd = (x, y) => turn([hd[0] + x, hd[1] + y], hd, a);
+  const sk = Hd(5, 0); R.e([sk[0], sk[1], 7], [9, 6, 7], "hide", a, 3);
+  const sn0 = Hd(10, 1), sn1 = Hd(30, 3); R.c(sn0, sn1, 4.2, 2.6, "hide", 3, 8, 8); const nt = Hd(31, 3.6); R.e([nt[0], nt[1], 8], [3.4, 3, 3], "hide", 0, 3);
+  const jw0 = Hd(6, 5), jw1 = turn(Hd(28, 6), jw0, jaw * .45); R.c(jw0, jw1, 3.6, 2.2, "hide", 3, 6, 6);
+  for (let i = 0; i < 6; i++) { const k = .25 + i * .13, t0 = along([sn0, sn1], k), t1 = along([jw0, jw1], k); R.c([t0[0], t0[1] + 2.5], [t0[0], t0[1] + 4.5], .9, .2, "tooth", 0, 9, 9); if (jaw > .2) R.c([t1[0], t1[1] - 2], [t1[0], t1[1] - 4], .9, .2, "tooth", 0, 9, 9); }
+  const ey = Hd(6, -2.5); R.e([ey[0], ey[1], 13], [1.4, 1.1, 1], "eye", 0, 0);
+  if (fish) { const fm = along([jw0, jw1], .7), fA = [fm[0] - 6, fm[1] + 2], fB = [fm[0] + 8, fm[1] + 6]; R.e([(fA[0] + fB[0]) / 2, (fA[1] + fB[1]) / 2, 12], [9, 3.4, 3], "fish", Math.atan2(fB[1] - fA[1], fB[0] - fA[0]), 0); R.mem([[fB[0] + 2, fB[1]], [fB[0] + 8, fB[1] - 4], [fB[0] + 7, fB[1] + 5]], 12, "fish"); }
+  return R.P;
+}
+// The Earth Apatosaurus (apato-render): a green sauropod, its back a mossy brown hump sprouting grass, a long neck held high
+// to a small head with a green sprout on its crown, column legs, a long whip tail.
+const APATO4_MATS = f({
+  hide: { ramp: ["ink", "a0", "a1", "a2", "a3", "a4"], tex: "beast", texK: .4, bump: 2.2, rim: "rm" },
+  far: { ramp: ["ink", "ink", "a0", "a1", "a2"], tex: "beast", texK: .3, bump: 1.4, rim: "a2" },
+  belly: { ramp: ["ink", "a0", "a1", "a3", "a4"], tex: "beast", texK: .3, bump: 1.6, rim: "rm" },
+  moss: { ramp: ["ink", "mo0", "mo1", "mo2", "mo3"], tex: "hide", texK: .9, bump: 1.6, rim: "gr2" },
+  grass: { ramp: ["mo0", "gr0", "gr1", "gr2"], rim: "gr2" },
+  eye: { ramp: ["ink", "ink", "ey"], spec: .2, glint: "rm" },
+});
+function apatoSculpt({ phase = 0, walk = 0, neck = 0, tail = 0 } = {}, o = [0, 0], K = 1) {
+  const R = sculptRig(o, K), g = gait(phase, walk, .26, 3), hipY = -34, shY = -36, hip = [-24, hipY], sh = [24, shY];
+  const J = [[1, .5], [0, .9], [1, 1]];
+  limb(R, [hip[0] + 7, hipY + 6], J, [9, 7.5, 6.6, 7], [11, 13, 10, 0, 3, 0], [8, 3, 6, 1], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -14);
+  limb(R, [sh[0] + 7, shY + 6], J, [8.4, 7, 6.2, 6.6], [10, 12, 10, 0, 3, 0], [7.5, 3, 6, 1], g.sw(0), g.lf(0), "far", 2, -14);
+  R.tube([[hip[0] - 8, hipY - 4, 11, 0], [hip[0] - 30, hipY - 2 + tail * 2, 7, -2], [hip[0] - 54, hipY + 6 + tail * 5, 3.6, -3], [hip[0] - 76, hipY + 14 + tail * 9, 1.6, -4], [hip[0] - 94, hipY + 20 + tail * 12, .6, -4]], "hide");
+  const by = g.bob * .6;
+  R.e([0, -46 + by, 0], [38, 18, 18], "hide", 0); R.e([hip[0], hipY - 8 + by, 2], [16, 16, 15], "hide", 0); R.e([sh[0], shY - 8 + by, 2], [15, 16, 15], "hide", 0); R.e([2, -32 + by, 8], [30, 7, 11], "belly", 0);
+  // the moss hump and its tufts of grass
+  R.e([-2, -58 + by, 6], [26, 7, 11], "moss", 0, 1); R.e([-16, -55 + by, 7], [12, 6, 10], "moss", .2, 1); R.e([12, -56 + by, 7], [12, 6, 10], "moss", -.2, 1);
+  for (let i = 0; i < 13; i++) { const x = -26 + i * 4.3, y = -61 - Math.sin((i / 12) * Math.PI) * 4 + by, h2 = 3 + ((i * 7) % 5); R.c([x, y + 2], [x + ((i * 3) % 5) - 2, y - h2], .9, .3, "grass", 0, 14, 14); }
+  limb(R, [hip[0] + 1, hipY + 4], J, [9.6, 8, 7, 7.4], [12, 14, 10, 0, 3, 0], [8.5, 3, 6, 1], g.sw(0), g.lf(0), "hide", 1, 10);
+  limb(R, [sh[0] + 1, shY + 4], J, [9, 7.6, 6.6, 7], [11, 13, 10, 0, 3, 0], [8, 3, 6, 1], g.sw(Math.PI), g.lf(Math.PI), "hide", 1, 10);
+  // the neck rising in a long curve to the small head; `neck` lifts it higher (0 grazing height, 1 reaching up)
+  const n = [[sh[0] + 6, shY - 12], [sh[0] + 18, shY - 26 - neck * 6], [sh[0] + 26 - neck * 2, shY - 46 - neck * 12], [sh[0] + 30 - neck * 4, shY - 66 - neck * 16], [sh[0] + 32 - neck * 4, shY - 82 - neck * 20]];
+  R.tube(n.map(([x, y], i) => [x, y, [11, 8, 6.2, 5, 4.2][i], [6, 7, 8, 8, 8][i]]), "hide");
+  const hd = n[4], h1 = [hd[0] + 9, hd[1] + 1]; R.e([hd[0] + 4, hd[1] - 1, 9], [7, 4.4, 5], "hide", .15, 3); R.c([hd[0] + 6, hd[1]], h1, 3.6, 2.8, "hide", 3, 9, 9);
+  R.e([hd[0] + 4, hd[1] - 2.5, 14], [1.2, 1, 1], "eye", 0, 0);
+  R.c([hd[0] + 2, hd[1] - 4], [hd[0] + 1, hd[1] - 10], .9, .6, "grass", 0, 12, 12); R.e([hd[0] - 1, hd[1] - 11, 13], [3, 1.6, 1], "grass", -.5, 0); R.e([hd[0] + 4, hd[1] - 11, 13], [3, 1.6, 1], "grass", .5, 0);
+  return R.P;
+}
+// The Pachydomus (pachy-render): a green biped with a pale belly, a long straight tail, small arms, and a great yellow dome
+// banded dark and ringed with knobs.
+const PACHY4_MATS = f({
+  hide: { ramp: ["ink", "q0", "q1", "q2", "q3", "q4"], tex: "beast", texK: .4, bump: 2.1, rim: "rm" },
+  belly: { ramp: ["ink", "q0", "q1", "q3", "qb", "qb"], tex: "beast", texK: .3, bump: 1.6, rim: "rm" },
+  far: { ramp: ["ink", "ink", "q0", "q1", "q2"], tex: "beast", texK: .3, bump: 1.4, rim: "q2" },
+  dome: { ramp: ["d0", "d1", "d2", "d3", "d4"], tex: "skin", texK: .3, spec: .06, glint: "rm", rim: "rm" },
+  band: { ramp: ["ink", "d0", "d0"], rim: "d1" },
+  knob: { ramp: ["q0", "q2", "d2", "d3"], rim: "rm" },
+  claw: { ramp: ["ink", "d1", "d3"] },
+  eye: { ramp: ["ink", "ink", "ey"], spec: .2, glint: "rm" },
+});
+function pachySculpt({ phase = 0, walk = 0, butt = 0, run = 0 } = {}, o = [0, 0], K = 1) {
+  const R = sculptRig(o, K), g = gait(phase, walk, .55 * (1 + run * .4), 5 + run * 3), hipY = -38, hip = [-6, hipY], lean = butt * .35 + run * .15;
+  const legJ = [[5, .44], [-6, .8], [3, 1]];
+  limb(R, [hip[0] + 5, hipY + 5], legJ, [7.5, 5.4, 3.6, 3.4], [10, 13, 9, 2, 5, .2], [6, 2.4, 4, 3], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -10);
+  R.tube([[hip[0] - 6, hipY - 2, 9, 0], [hip[0] - 26, hipY - 2 + lean * 4, 5.6, -2], [hip[0] - 46, hipY + lean * 8, 2.6, -3], [hip[0] - 62, hipY + 2 + lean * 12, .8, -3]], "hide");
+  const ch = turn([hip[0] + 22, hipY - 4], hip, lean);
+  R.e([hip[0], hipY - 2, 0], [13, 12, 13], "hide", .1); R.e([(hip[0] + ch[0]) / 2, (hipY + ch[1]) / 2, 2], [17, 11, 13], "hide", -.1 + lean); R.e([ch[0], ch[1] + 2, 3], [9.5, 10, 11], "hide", lean);
+  R.e([(hip[0] + ch[0]) / 2 + 3, (hipY + ch[1]) / 2 + 7, 7], [13, 5, 9], "belly", lean);
+  limb(R, [hip[0] + 1, hipY + 4], legJ, [8, 6, 4, 3.6], [11, 14, 9, 2, 5, .2], [6.5, 2.6, 4.5, 3], g.sw(0), g.lf(0), "hide", 1, 8);
+  const arm = (z, m) => { const a0 = [ch[0] + 3, ch[1] + 6], a1 = [a0[0] + 5, a0[1] + 6], a2 = [a1[0] + 4, a1[1] - 1]; R.tube([[a0[0], a0[1], 3, z], [a1[0], a1[1], 2.2, z], [a2[0], a2[1], 1.6, z]], m, m === "far" ? 2 : 1); R.c(a2, [a2[0] + 2.5, a2[1] + 1.5], .8, .2, "claw", 0, z, z); };
+  arm(-6, "far"); arm(10, "hide");
+  // the neck, bowed for the charge, and the domed head
+  const nb = turn([ch[0] + 6, ch[1] - 4], ch, lean * .5), hd = turn([nb[0] + 10, nb[1] - 8 + butt * 6 + run * 3], nb, lean * .6);
+  R.c(nb, hd, 7.5, 6, "hide", 1, 4, 6);
+  const a = lean * .8, Hd = (x, y) => turn([hd[0] + x, hd[1] + y], hd, a);
+  const sk = Hd(5, 2); R.e([sk[0], sk[1], 7], [7.5, 6, 7], "hide", a, 3); const sn = Hd(11, 5); R.e([sn[0], sn[1], 7], [4.6, 3.4, 5], "hide", a + .3, 3);
+  const dm = Hd(4, -3); R.e([dm[0], dm[1], 6], [8.6, 7.4, 8], "dome", a - .25, 0);
+  const bd = Hd(4, -3); R.e([bd[0], bd[1] + .8, 7.5], [8.8, 2, 7], "band", a - .25, 0);
+  for (let i = 0; i < 6; i++) { const t = Math.PI * (.85 + i * .12), k = Hd(4 + Math.cos(t) * 9, -1 + Math.sin(t) * -7 * -1 + 2); R.e([k[0], k[1], 9], [1.4, 1.4, 1.2], "knob", 0, 0); }
+  const ey = Hd(8, 2); R.e([ey[0], ey[1], 13], [1.2, 1, 1], "eye", 0, 0);
+  return R.P;
+}
+// The Ancient Ankylosaurus (ankylo-render): a low broad tan beast under a carapace of grey-brown plates set with pale studs,
+// a fringe of spikes along its flanks, pale horns at the back of its wide head, short stout legs, and a bony club on its tail.
+// `curl` 1: drawn in on itself like a boulder, legs under, head tucked, tail wrapped round.
+const ANKY4_MATS = f({
+  hide: { ramp: ["ink", "k0", "k1", "k2", "k3"], tex: "beast", texK: .4, bump: 2, rim: "rm" },
+  far: { ramp: ["ink", "ink", "k0", "k1", "k2"], tex: "beast", texK: .3, bump: 1.4, rim: "k2" },
+  shell: { ramp: ["ink", "k0", "k1", "k2", "k3", "k4"], tex: "stone", texK: .8, bump: 2.6, rim: "rm" },
+  stud: { ramp: ["k0", "k2", "k4", "bn"], spec: .06, glint: "rm", rim: "rm" },
+  bone: { ramp: ["k1", "k3", "bn", "rm"], spec: .05, glint: "rm", rim: "rm" },
+  eye: { ramp: ["ink", "ink", "ey"], spec: .2, glint: "rm" },
+});
+function ankySculpt({ phase = 0, walk = 0, curl = 0, swing = 0 } = {}, o = [0, 0], K = 1) {
+  const R = sculptRig(o, K), g = gait(phase, walk, .3, 2.6), up = 1 - curl, hipY = -12 * up - 8, hip = [-16, hipY], sh = [16, hipY + 1];
+  const J = [[1, .55], [1, 1]];
+  if (up > .05) { limb(R, [hip[0] + 6, hipY + 4], J, [6, 5, 4.6], [8, 8, 8, 0, 2, 0], [5.6, 2.4, 4, 1], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -14);
+    limb(R, [sh[0] + 6, hipY + 4], J, [5.6, 4.6, 4.4], [7, 7, 7, 0, 2, 0], [5, 2.2, 4, 1], g.sw(0), g.lf(0), "far", 2, -14); }
+  // the tail with its club: straight back, swung up by `swing`, or wrapped round the front when curled
+  const tw = curl, sa = swing * .7;
+  const tail = [[hip[0] - 10, hipY + 2], turn([hip[0] - 30, hipY + 4 + tw * 8], [hip[0] - 10, hipY + 2], sa), turn([hip[0] - 50 + tw * 22, hipY + 7 + tw * 14], [hip[0] - 10, hipY + 2], sa)];
+  R.tube([[tail[0][0], tail[0][1], 8, -2], [tail[1][0], tail[1][1], 5, -3], [tail[2][0], tail[2][1], 3, curl ? 12 : -3]], "hide");
+  R.e([tail[2][0] - 3, tail[2][1], curl ? 14 : -2], [7, 5.5, 5], "bone", 0, 1);
+  // the trunk under its carapace
+  R.e([0, hipY - 4, 0], [32, 11 + curl * 4, 16], "hide", 0);
+  R.e([0, hipY - 10 - curl * 2, 6], [33, 11 + curl * 5, 13], "shell", 0, 1);
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 8 - row; i++) { const x = -28 + row * 4 + i * 8 + (vnoise(i, row, 7) - .5) * 4, y = hipY - 12 - row * 4.5 - curl * (3 + row * 2) + Math.abs(x) * .04 + (vnoise(i, row, 9) - .5) * 2; R.e([x, y, 14 + row * 2], [2.6 - row * .3, 2.2 - row * .3, 2], "stud", 0, 0); }
+  for (let i = 0; i < 8; i++) { const x = -30 + i * 8.5, y = hipY - 2 + curl * 2, t2 = [x - 3, y + 5]; R.c([x, y], t2, 2.2, .3, "bone", 0, 15, 15); }
+  if (up > .05) { limb(R, [hip[0] + 1, hipY + 2], J, [6.6, 5.4, 5], [9, 8, 8, 0, 2, 0], [6, 2.6, 4.5, 1], g.sw(0), g.lf(0), "hide", 1, 10);
+    limb(R, [sh[0] + 1, hipY + 3], J, [6, 5, 4.8], [8, 7, 8, 0, 2, 0], [5.6, 2.4, 4.5, 1], g.sw(Math.PI), g.lf(Math.PI), "hide", 1, 10); }
+  // the head: wide and low, horned at the back; tucked under the shell when curled
+  const hd = [sh[0] + 20 - curl * 14, hipY + 2 + curl * 6], a = curl * .6;
+  R.c([sh[0] + 8, hipY - 4], hd, 9, 7, "hide", 1, 6, 8);
+  R.e([hd[0] + 3, hd[1], 9], [8, 6, 7], "hide", a, 3); R.e([hd[0] + 9, hd[1] + 2, 9], [4.5, 3.6, 5], "hide", a + .2, 3);
+  R.c([hd[0], hd[1] - 4], [hd[0] - 6, hd[1] - 8], 2, .4, "bone", 0, 14, 14); R.c([hd[0] - 1, hd[1] + 2], [hd[0] - 7, hd[1] + 4], 1.8, .3, "bone", 0, 14, 14);
+  R.e([hd[0] + 5, hd[1] - 1.5, 15], [1.1, .9, 1], "eye", 0, 0);
+  return R.P;
+}
+SCULPT_DEBUG.apato = { palette: f({ ink: "#0a100c", a0: "#142a18", a1: "#24502a", a2: "#3a7a3a", a3: "#5aa84a", a4: "#8ad070", mo0: "#2a1c10", mo1: "#4a3218", mo2: "#6e4e26", mo3: "#94703a", gr0: "#2a5a1c", gr1: "#4a8a2a", gr2: "#8ac84a", rm: "#f0ffd0", ey: "#ffd24a" }),
+  paint: (pose = {}) => paintBody(apatoSculpt(pose, [110, 150], 1.1), { w: 230, h: 160, mats: APATO4_MATS, light: backlight([.8, -.5], [.4, -.6, .6], { keyK: .7, amb: .08, rough: .2 }), seed: 8503 }) };
+SCULPT_DEBUG.pachy = { palette: f({ ink: "#0a100c", q0: "#142a18", q1: "#24502a", q2: "#3e7e34", q3: "#62a84a", q4: "#96d070", qb: "#d8e8a8", d0: "#5a3a10", d1: "#a8781c", d2: "#e0b030", d3: "#f6d860", d4: "#fff0a8", rm: "#f0ffd0", ey: "#ffd24a" }),
+  paint: (pose = {}) => paintBody(pachySculpt(pose, [110, 130], 1.5), { w: 230, h: 140, mats: PACHY4_MATS, light: backlight([.8, -.5], [.4, -.6, .6], { keyK: .7, amb: .08, rough: .2 }), seed: 8504 }) };
+SCULPT_DEBUG.anky = { palette: f({ ink: "#100c0a", k0: "#2e2418", k1: "#5a4a34", k2: "#8a7656", k3: "#b4a07a", k4: "#d8c8a0", bn: "#eee4cc", rm: "#fff4dc", ey: "#ffd24a" }),
+  paint: (pose = {}) => paintBody(ankySculpt(pose, [110, 100], 1.6), { w: 230, h: 110, mats: ANKY4_MATS, light: backlight([.8, -.5], [.4, -.6, .6], { keyK: .7, amb: .08, rough: .2 }), seed: 8505 }) };
+SCULPT_DEBUG.stego = { palette: f({ ink: "#0a0c14", b0: "#121e3a", b1: "#1e3466", b2: "#2e54a0", b3: "#4a7ed0", b4: "#7ab0f0", bl: "#a8c8e8", p0: "#2a5aa8", p1: "#5a90d8", p2: "#9ac4f0", p3: "#d8ecff", rm: "#e0f4ff", ey: "#ffd24a" }),
+  paint: (pose = {}) => paintBody(stegoSculpt(pose, [110, 120], 1.3), { w: 230, h: 130, mats: STEGO4_MATS, light: backlight([.8, -.5], [.4, -.6, .6], { keyK: .7, amb: .08, rough: .2 }), seed: 8501 }) };
+SCULPT_DEBUG.spino = { palette: f({ ink: "#140a08", o0: "#3a160c", o1: "#7a3014", o2: "#c0561e", o3: "#e88a3a", o4: "#f8b868", cr: "#f6dcb0", s0: "#4a140c", s1: "#8a2818", s2: "#c84a24", s3: "#ee7a3a", cl: "#8a7a6a", fi0: "#2a3a4a", fi1: "#6a8aa0", fi2: "#c8e0ee", rm: "#fff0c8", ey: "#ffd24a" }),
+  paint: (pose = {}) => paintBody(spinoSculpt(pose, [110, 130], 1.3), { w: 230, h: 140, mats: SPINO4_MATS, light: backlight([.8, -.5], [.4, -.6, .6], { keyK: .7, amb: .08, rough: .2 }), seed: 8502 }) };
+// A forest's edge as one polygon: conifer tips and notches along the top (heights from noise), down to `bottom`.
+function treeline(y, hgt, bottom, seed, step = 5, tall = []) {
+  const pts = [[-4, bottom]];
+  for (let x = -4, i = 0; x <= 188; x += step, i++) {
+    const boost = tall.reduce((acc, [tx, tw, th]) => acc + Math.max(0, 1 - Math.abs(x - tx) / tw) * th, 0), h0 = hgt * (.35 + vnoise(x / 17, 1, seed) * .8) + boost, tip = h0 * (.75 + vnoise(i * 1.7, 2, seed) * .5);
+    pts.push([x, y - h0 * .35 - vnoise(i, 3, seed) * 4]); pts.push([x + step * (.35 + vnoise(i, 4, seed) * .3), y - tip]);
+  }
+  pts.push([188, bottom]); return pts;
+}
+// A burst of droplets, sparks or grit (full scenes only): rings of dots thrown out from (x, y) at time t.
+const burst = (x, y, t, inks, n = 5, R0 = 10) => Array.from({ length: n }, (_, i) => ({ shape: "circle", x: x + (i - n / 2) * 3, y: y - i % 2 * 2, r: 0, dots: 7 + i, stroke: inks[i % inks.length], keys: [{ t: 0, alpha: 0, r: 0 }, { t: t - .01, alpha: 0, r: 0 }, { t, alpha: 1, r: 1 }, { t: t + .55 + i * .04, alpha: 0, r: R0 + i * 2 }] }));
+const sceneOf = (id, title, sc, dur, key, calm, extra = {}) => seqOf(id, title, { sc }, [{ scene: "sc", duration: dur, transition: { kind: "fade", duration: 800 }, camera: "still", key, ...extra, captions: [nameCaption(title, [dur - 3000, dur], 296)] }]);
+
+// The Wild Stegosaurus: a misty river at blue dawn. It wades across against the pale water and the first light behind the far
+// forest, its plates glowing where the light comes through them, and climbs out onto the gravel bar.
+const STEGO_SCENE = f({ ink: "#060a12", b0: "#101c36", b1: "#1c3262", b2: "#2c509a", b3: "#4878c8", b4: "#76a8e8", bl: "#a4c4e4", p0: "#2858a4", p1: "#5a8ed4", p2: "#98c2ec", p3: "#d6ecff", rm: "#e4f6ff", ey: "#ffd24a",
+  s0: "#0c1430", s1: "#1a2a50", s2: "#2e4876", s3: "#5a7aa4", s4: "#a4bcd4", s5: "#e8e4dc", su: "#fff6e4", w0: "#08101e", w1: "#142238", w2: "#2a4262", w3: "#6a88aa", w4: "#c4d8ea", f0: "#0a1220", f1: "#142036", f2: "#22324e", m0: "#3a5070", m1: "#6a84a2", m2: "#a8bcd0", tx: "#eef6ff" });
+function* stegoScene(seq, calm) {
+  const W = 180, H = 320, light = backlight([.3, -.95], [.2, -.7, .5], { keyK: .5, amb: .06, rimK: 2.2, rough: .2 });
+  const st = yield* sculptSprite((pose, o) => stegoSculpt(pose, o, .95), calm ? { stand: [{ head: -.1 }] } : { walk: walkPoses({ tail: 0 }), stand: [{ head: -.05 }], lift: [{ head: -.3, tail: .4 }] }, { w: 180, h: 104, o: [96, 100], mats: STEGO4_MATS, light, seed: 8501, fps: 7 });
+  const far = yield* rockLayer("far", W, H, [[[[-4, 196], [184, 196], [184, 214], [-4, 214]], { ramp: ["f0", "f1", "f2"], cell: 5, value: .2, gain: .3, seed: 501 }]]);
+  const trees = yield* rockLayer("trees", W, H, [[treeline(204, 26, 214, 505, 5, [[10, 14, 30], [170, 16, 36]]), { ramp: ["f0", "f1", "f2"], cell: 3, stretch: [.5, 2.2], key: [.2, -.8, .4], value: .2, gain: .35, lip: "m0", lipW: 1, lipMin: .5, seed: 506 }]]);
+  const bar = yield* rockLayer("bar", W, H, [[[[96, 266], [112, 256], [130, 250], [184, 246], [184, 270], [96, 270]], { ramp: ["ink", "f1", "f2", "m0", "m1"], cell: 4, stretch: [1.6, .7], key: [.2, -.9, .4], value: .1, gain: .6, lip: "m2", lipW: 1, lipMin: .4, seed: 502 }]]);
+  const near = yield* rockLayer("near", W, H, [
+    [[[-4, 290], [20, 284], [44, 292], [70, 300], [100, 306], [130, 300], [160, 292], [184, 286], [184, 330], [-4, 330]], { ramp: ["ink", "ink", "f0", "f1"], cell: 6, stretch: [1.5, .7], key: [.2, -.8, .5], value: 0, gain: .4, lip: "f2", lipW: 1, lipMin: .5, seed: 503 }],
+    [[[-4, 200], [8, 214], [12, 240], [20, 266], [30, 290], [-4, 300]], { ramp: ["ink", "ink", "f0", "f1"], cell: 6, stretch: [.7, 1.5], key: [.6, -.6, .5], value: 0, gain: .4, lip: "f2", lipW: 1, lipMin: .5, seed: 504 }]]);
+  const K = calm ? keysOf([[0, 96, 272, "stand"]]) : keysOf([[0, -70, 276, "walk"], [4.4, 90, 272], [5.6, 122, 254], [5.7, null, null, "stand"], [6.1, null, null, "lift"]]);
+  const sc = { id: "stegoDawn", w: W, h: H, period: 8, still: .3, seed: 8510, palette: STEGO_SCENE,
+    layers: [
+      { id: "sky", kind: "sky", stops: [[0, "s0"], [60, "s1"], [120, "s2"], [160, "s3"], [186, "s4"], [198, "s5"]] },
+      { kind: "glow", x: 110, y: 200, r: 150, squash: 1.4, tint: "su", amounts: [.12, .24, .36], into: ["s2", "s3", "s4", "s5", "m1", "m2"], only: ["sky", "clouds"], falloff: 1.3 },
+      smokeOf(calm, "clouds", [0, 30, W, 130], { scale: [70, 14], ramp: ["s1", "s2", "s3", "m1"], rim: "s4", rimAt: .5, threshold: .5, profile: [0, .4, 1], light: [0, 1], lit: .6, speed: [1, 0], seed: 511 }),
+      trees, far,
+      smokeOf(calm, "bankMist", [0, 180, W, 40], { scale: [50, 8], ramp: ["m0", "m1", "m2"], threshold: .48, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [1, 0], seed: 512 }),
+      { id: "river", kind: "sea", area: [0, 212, W, 108], ramp: ["w0", "w1", "w2", "w3"], cycles: calm ? 0 : 2, streak: [22, 4], value: [.42, .3], chop: .55, glint: { x: 110, w0: 6, w1: 50, ramp: ["w3", "w4", "su"] } },
+      bar,
+      { id: "stego", kind: "image", sprite: st, keys: K, area: [0, 150, W, 132] },
+      rimGlow(["stego"], 110, 196, "su", ["b1", "b2", "b3", "p1", "p2", "p3"], [.3, .55], 170),
+      { id: "shallows", kind: "sea", area: [0, 264, 110, 56], ramp: ["w0", "w1", "w2", "w3"], cycles: calm ? 0 : 2, streak: [16, 4], value: [.4, .3], chop: .7, glint: { x: 110, w0: 16, w1: 40, ramp: ["w3", "w4", "su"] } },
+      smokeOf(calm, "riverMist", [0, 230, W, 54], { scale: [40, 9], ramp: ["m0", "m1", "m2"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [3, 0], seed: 513 }),
+      near,
+      { kind: "particles", area: [0, 160, W, 120], count: calm ? 0 : 12, drift: [4, -6], wobble: 4, bob: 2, ramp: ["m2", "w4"], cycles: 1, spread: 1, seed: 514 },
+    ] };
+  return sceneOf("wildStego", "The Wild Stegosaurus", sc, 8600, calm ? 2000 : 6400, calm);
+}
+
+// The Spinosaurus: a storm-dark river at night. Rain hisses on the water; only the sail shows, cutting toward the shoal; then
+// it lunges up out of the river in a burst of spray, a fish in its jaws, lit by the last of the storm light.
+const SPINO_SCENE = f({ ink: "#08060a", o0: "#2e140e", o1: "#6a2c16", o2: "#ac5020", o3: "#dc8238", o4: "#f4b060", cr: "#f0d4a8", s0: "#3a120c", s1: "#7a2416", s2: "#b84222", s3: "#e46e36", cl: "#8a7a6a", fi0: "#24323e", fi1: "#5e7e92", fi2: "#c0d8e6", rm: "#ffe4b4", ey: "#ffd24a",
+  k0: "#0a0c14", k1: "#141a28", k2: "#222c40", k3: "#3a4a62", k4: "#6a7c94", w0: "#06080e", w1: "#0e1420", w2: "#1c2638", w3: "#3a4c66", w4: "#8aa0b8", r0: "#0c0c12", r1: "#1a1a22", r2: "#2c2c36", tx: "#f4ecdc" });
+function* spinoScene(seq, calm) {
+  const W = 180, H = 320, light = backlight([-.6, -.8], [-.3, -.7, .5], { keyK: .55, amb: .05, rimK: 2.2, rough: .2 });
+  const poses = calm ? { lunge: [{ lunge: 1, jaw: .6, fish: 1 }] } : { swim: [{ lunge: 0 }], lunge: [{ lunge: 1, jaw: .8, fish: 1 }], hold: [{ lunge: .7, jaw: .5, fish: 1 }] };
+  const sp = yield* sculptSprite((pose, o) => spinoSculpt(pose, o, 1.1), poses, { w: 200, h: 130, o: [104, 112], mats: SPINO4_MATS, light, seed: 8502, fps: 3 });
+  const far = yield* rockLayer("far", W, H, [[[[-4, 200], [20, 190], [44, 194], [70, 180], [94, 188], [124, 176], [150, 186], [184, 180], [184, 214], [-4, 214]], { ramp: ["k1", "k2", "k3"], cell: 6, stretch: [1.4, .8], key: [-.4, -.7, .5], value: .2, gain: .45, lip: "k4", lipW: 1, lipMin: .55, seed: 521 }]]);
+  const shoal = yield* rockLayer("shoal", W, H, [[[[96, 270], [110, 262], [132, 258], [160, 262], [184, 258], [184, 276], [96, 276]], { ramp: ["ink", "r1", "r2", "k3"], cell: 4, stretch: [1.8, .6], key: [-.3, -.9, .3], value: .1, gain: .5, lip: "k4", lipW: 1, lipMin: .5, seed: 522 }]]);
+  const near = yield* rockLayer("near", W, H, [[[[-4, 296], [24, 290], [50, 298], [80, 308], [116, 310], [150, 302], [184, 294], [184, 330], [-4, 330]], { ramp: ["ink", "ink", "r0", "r1"], cell: 6, stretch: [1.4, .8], key: [-.4, -.8, .5], value: 0, gain: .4, lip: "r2", lipW: 1, lipMin: .55, seed: 523 }]]);
+  const K = calm ? keysOf([[0, 88, 318, "lunge"]]) : keysOf([[0, -10, 358, "swim"], [3.6, 70, 356], [3.7, 80, 326, "lunge"], [4.1, 86, 318], [5.6, null, null, "hold"]]);
+  const spray = calm ? [] : [...burst(110, 280, 3.72, ["w4", "w3"], 6, 16), ...burst(70, 282, 3.8, ["w4", "w3"], 4, 12)];
+  const sc = { id: "spinoStorm", w: W, h: H, period: 6, still: .3, seed: 8520, palette: SPINO_SCENE,
+    layers: [
+      { id: "sky", kind: "sky", stops: [[0, "k0"], [80, "k1"], [150, "k2"], [196, "k3"]] },
+      smokeOf(calm, "storm", [0, 0, W, 170], { scale: [60, 22], ramp: ["k0", "k1", "k2", "k3"], rim: "k4", rimAt: .55, threshold: .42, profile: [0, .4, 1.2], light: [-.3, -1], lit: .7, speed: [3, 0], warpSpeed: [-1, 1], seed: 524 }),
+      { kind: "glow", x: 40, y: 150, r: 140, squash: 1.3, tint: "k4", amounts: [.12, .24], into: ["k1", "k2", "k3"], only: ["sky", "storm"], falloff: 1.4 },
+      far,
+      smokeOf(calm, "rainVeil", [0, 150, W, 70], { scale: [40, 14], ramp: ["k1", "k2", "k3"], threshold: .5, profile: [0, .5, 1], light: [-.3, -1], lit: .5, speed: [4, 0], seed: 525 }),
+      { id: "river", kind: "sea", area: [0, 212, W, 108], ramp: ["w0", "w1", "w2", "w3"], cycles: calm ? 0 : 3, streak: [14, 3], value: [.4, .3], chop: .8, glint: { x: 40, w0: 4, w1: 30, ramp: ["w3", "w4"] } },
+      shoal,
+      { id: "spino", kind: "image", sprite: sp, keys: K, area: [0, 150, W, 134] },
+      rimGlow(["spino"], 40, 150, "k4", ["o1", "o2", "o3", "s1", "s2"], [.3, .5], 180),
+      { id: "surface", kind: "sea", area: [0, 282, W, 38], ramp: ["w0", "w1", "w2", "w3"], cycles: calm ? 0 : 3, streak: [12, 3], value: [.4, .3], chop: .8 },
+      plane("spray", [40, 230, 120, 60], spray),
+      near,
+      { kind: "rain", area: [0, 0, W, H], count: calm ? 40 : 120, slope: .25, len: [4, 9], ramp: ["k3", "k4"], speed: calm ? 0 : 3, seed: 526 },
+    ] };
+  return sceneOf("spinoRex", "The Spinosaurus", sc, 8000, calm ? 2000 : 4600, calm, calm ? {} : { camera: { from: [0, 0], to: [0, 0], shake: 1.2, shakeAt: [3700, 4200] } });
+}
+
+// The Earth Apatosaurus: dawn in the fern forest. Rings run across a puddle in front with each far footfall; then, over the black
+// canopy, against the rising sun, a long neck rises, the sprout on its crown catching the light.
+const APATO_SCENE = f({ ink: "#08060a", a0: "#122416", a1: "#1e4224", a2: "#326a34", a3: "#4e9844", a4: "#80c46a", mo0: "#24180e", mo1: "#402c16", mo2: "#624624", mo3: "#8a6836", gr0: "#24501a", gr1: "#428028", gr2: "#86c448", rm: "#fff0c4", ey: "#ffd24a",
+  s0: "#141430", s1: "#30264a", s2: "#6a3a58", s3: "#b45a5a", s4: "#ec9a5e", s5: "#ffd28a", su: "#fff4d4", c0: "#0c100c", c1: "#141c14", c2: "#22301e", m0: "#4a3a4a", m1: "#7a5a62", m2: "#b07c70", pw0: "#100e14", pw1: "#2a2230", pw2: "#7a5260", pw3: "#e8a070", tx: "#fff4e0" });
+function* apatoScene(seq, calm) {
+  const W = 180, H = 320, light = backlight([.2, -.95], [.1, -.6, .5], { keyK: .45, amb: .05, rimK: 2.4, rough: .2 });
+  const poses = calm ? { up: [{ neck: 1 }] } : { walk: walkPoses({ neck: 0 }), up: [{ neck: 1 }] };
+  const ap = yield* sculptSprite((pose, o) => apatoSculpt(pose, o, 1.25), poses, { w: 200, h: 220, o: [124, 214], mats: APATO4_MATS, light, seed: 8503, fps: 4 });
+  const canopy = yield* rockLayer("canopy", W, H, [[treeline(222, 40, 262, 535, 6, [[8, 18, 50], [176, 20, 60]]), { ramp: ["ink", "c0", "c1", "c2"], cell: 4, stretch: [.6, 1.8], key: [.1, -.8, .4], value: .1, gain: .4, lip: "m0", lipW: 1, lipMin: .5, seed: 536 }]]);
+  const ground = yield* rockLayer("ground", W, H, [[[[-4, 258], [60, 254], [120, 258], [184, 254], [184, 330], [-4, 330]], { ramp: ["ink", "c0", "c1", "c2"], cell: 6, stretch: [2, .5], key: [0, -.8, .4], value: .05, gain: .45, lip: null, seed: 531 }]]);
+  const ferns = blank(W, H); [[-4, 330, 80, 41], [28, 336, 50, 43], [156, 334, 70, 45], [186, 328, 60, 47]].forEach(([x, y, sz, sd]) => paintFern(ferns, W, H, x, y, sz, ["ink", "ink", "c0", "c1"], sd)); yield;
+  const steps = [.8, 2, 3.2, 4.4];
+  const rings = calm ? [] : steps.flatMap((t, i) => [0, 1].map((k) => ({ shape: "circle", x: 92, y: 292, r: 0, stroke: k ? "pw2" : "pw3", keys: [{ t: 0, alpha: 0, r: 0 }, { t: t + k * .12, alpha: 1, r: 1 }, { t: t + k * .12 + 1.1, alpha: 0, r: 26 + k * 4 }], squash: .3 })));
+  const K = calm ? keysOf([[0, 70, 268, "up"]]) : keysOf([[0, 30, 268, "walk"], [4.6, 64, 268], [4.7, null, null, "up"], [8.6, 72, 268]]);
+  const sc = { id: "apatoDawn", w: W, h: H, period: 8, still: .3, seed: 8530, palette: APATO_SCENE,
+    layers: [
+      { id: "sky", kind: "sky", stops: [[0, "s0"], [50, "s1"], [100, "s2"], [140, "s3"], [180, "s4"], [210, "s5"]] },
+      { kind: "disc", x: 104, y: 176, r: 30, ramp: ["s5", "su"], texture: 0, light: [0, -1] },
+      { kind: "glow", x: 104, y: 176, r: 170, squash: 1.1, tint: "su", amounts: [.15, .3, .45], into: ["s1", "s2", "s3", "s4", "s5", "m1", "m2"], only: ["sky", "clouds"], falloff: 1.2 },
+      smokeOf(calm, "clouds", [0, 20, W, 150], { scale: [70, 14], ramp: ["s1", "s2", "m1", "s3"], rim: "s4", rimAt: .5, threshold: .5, profile: [0, .4, 1], light: [.1, 1], lit: .6, speed: [2, 0], seed: 532 }),
+      { id: "apato", kind: "image", sprite: ap, keys: K, area: [0, 40, W, 230] },
+      rimGlow(["apato"], 104, 176, "s5", ["a1", "a2", "mo1", "mo2"], [.2, .4], 160),
+      smokeOf(calm, "haze", [0, 196, W, 60], { scale: [46, 10], ramp: ["m0", "m1", "m2"], threshold: .52, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [1, 0], seed: 533 }),
+      canopy, ground,
+      { id: "puddle", kind: "sea", area: [50, 284, 84, 16], ramp: ["pw0", "pw1", "pw2", "pw3"], cycles: 0, streak: [20, 3], value: [.5, .3], chop: .2, glint: { x: 104, w0: 4, w1: 10, ramp: ["pw2", "pw3"] } },
+      plane("rings", [50, 278, 84, 28], rings),
+      gridSprite("ferns", ferns, W, H),
+      { kind: "particles", area: [0, 120, W, 140], count: calm ? 0 : 14, drift: [4, -4], wobble: 4, bob: 3, ramp: ["s4", "su"], cycles: 1, spread: 1, seed: 534 },
+    ] };
+  return sceneOf("earthApato", "The Earth Apatosaurus", sc, 8600, calm ? 2000 : 6200, calm);
+}
+
+// The Pachydomus: two on a sunset ridge. They lower their domes and charge; the domes meet with a crack that shakes the frame and
+// throws sparks of grit; one is thrown back over the crest, and the other stands alone against the sun, head high.
+const PACHY_SCENE = f({ ink: "#0a0808", q0: "#14261a", q1: "#22462a", q2: "#3a7234", q3: "#5c9c48", q4: "#8ec66a", qb: "#d4e2a2", d0: "#56360e", d1: "#a2721a", d2: "#dcaa2e", d3: "#f2d25c", d4: "#fff0a4", rm: "#fff0c0", ey: "#ffd24a",
+  s0: "#1a0e22", s1: "#3a1834", s2: "#7a2a3a", s3: "#c0483a", s4: "#ee8a3e", s5: "#ffc860", su: "#fff2c8", c0: "#22141e", c1: "#40202a", c2: "#6e3034", r0: "#140c0e", r1: "#24161a", r2: "#3a2224", r3: "#5a3028", tx: "#fff4e0" });
+function* pachyScene(seq, calm) {
+  const W = 180, H = 320, light = backlight([0, -1], [0, -.6, .5], { keyK: .45, amb: .05, rimK: 2.4, rough: .2 });
+  const poses = calm ? { stand: [{}] } : { run: walkPoses({ run: 1, butt: .7 }), butt: [{ butt: 1 }], stand: [{}], fall: [{ butt: -.6 }] };
+  const pa = yield* sculptSprite((pose, o) => pachySculpt(pose, o, 1.3), poses, { w: 170, h: 116, o: [92, 112], mats: PACHY4_MATS, light, seed: 8504, fps: 10 });
+  const far = yield* rockLayer("far", W, H, [[[[-4, 214], [30, 206], [60, 210], [96, 198], [130, 206], [184, 200], [184, 236], [-4, 236]], { ramp: ["c0", "c1", "c2"], cell: 6, stretch: [1.8, .6], key: [0, -.8, .5], value: .25, gain: .4, lip: "s4", lipW: 1, lipMin: .5, seed: 541 }]]);
+  const ridge = yield* rockLayer("ridge", W, H, [[[[-4, 250], [20, 240], [50, 232], [90, 228], [130, 232], [160, 240], [184, 248], [184, 330], [-4, 330]], { ramp: ["ink", "r0", "r1", "r2", "r3"], cell: 7, stretch: [1.6, .7], key: [0, -.8, .4], value: -.05, gain: .45, lip: "s5", lipW: 1, lipMin: .3, seed: 542, fade: [236, 320, .7] }]]);
+  const A = calm ? keysOf([[0, 90, 230, "stand"]]) : keysOf([[0, -30, 238, "run"], [2.6, 74, 229], [2.7, null, null, "butt"], [3.4, null, null, "stand"], [3.8, 84, 229]]);
+  const B = calm ? [{ t: 0, x: 200, y: 240, pose: "stand", flip: true, alpha: 0 }] : keysOf([[0, 210, 240, "run", { flip: true }], [2.6, 106, 229], [2.7, null, null, "butt"], [3.0, 116, 230, "fall"], [3.6, 170, 250, null, { alpha: 1 }], [4.2, 196, 270, null, { alpha: 0 }]]);
+  const sc = { id: "pachyRidge", w: W, h: H, period: 8, still: .3, seed: 8540, palette: PACHY_SCENE,
+    layers: [
+      { id: "sky", kind: "sky", stops: [[0, "s0"], [70, "s1"], [130, "s2"], [180, "s3"], [208, "s4"], [226, "s5"]] },
+      { kind: "disc", x: 92, y: 214, r: 30, ramp: ["s5", "su"], texture: 0, light: [0, -1] },
+      { kind: "glow", x: 92, y: 214, r: 170, squash: 1.1, tint: "su", amounts: [.15, .3, .45], into: ["s1", "s2", "s3", "s4", "s5", "c1", "c2"], only: ["sky", "clouds"], falloff: 1.2 },
+      smokeOf(calm, "clouds", [0, 10, W, 170], { scale: [64, 16], ramp: ["s1", "s2", "c2", "s3"], rim: "s5", rimAt: .5, threshold: .48, profile: [0, .4, 1.1], light: [0, 1], lit: .7, speed: [2, 0], seed: 543 }),
+      far,
+      smokeOf(calm, "haze", [0, 206, W, 40], { scale: [46, 8], ramp: ["c1", "c2", "s3"], threshold: .52, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [2, 0], seed: 544 }),
+      ridge,
+      { id: "grass", kind: "grass", line: [[-4, 248], [50, 232], [90, 228], [130, 232], [184, 247]], depth: 10, count: 160, h: [2, 7], ramp: ["r1", "r2", "r3"], near: ["ink", "r0", "r1"], bias: 1.4, wind: { k: 2, wave: 60, amp: calm ? 0 : 2 }, seed: 545 },
+      { id: "pB", kind: "image", sprite: pa, keys: B, area: [0, 120, W, 160] },
+      { id: "pA", kind: "image", sprite: pa, keys: A, area: [0, 120, W, 130] },
+      rimGlow(["pA", "pB"], 92, 214, "s5", ["q1", "q2", "q3", "d1", "d2"], [.35, .6], 170),
+      plane("crack", [60, 170, 80, 60], calm ? [] : burst(100, 206, 2.7, ["su", "s5", "d3"], 6, 14)),
+      { kind: "particles", area: [0, 150, W, 120], count: calm ? 0 : 14, drift: [16, -4], wobble: 4, bob: 2, ramp: ["s4", "s5"], cycles: 1, spread: 2, seed: 546 },
+    ] };
+  return sceneOf("pachy", "The Pachydomus", sc, 7600, calm ? 2000 : 5000, calm, calm ? {} : { camera: { from: [0, 0], to: [0, 0], shake: 1.4, shakeAt: [2700, 3100] } });
+}
+
+// The Ancient Ankylosaurus: a gorge at dusk, a shaft of light falling through it. A boulder by the path stirs, rises and uncurls
+// into the armoured beast; it swings its club and a standing rock bursts into grit.
+const ANKY_SCENE = f({ ink: "#08070a", k0: "#2a2018", k1: "#544430", k2: "#847052", k3: "#b09a74", k4: "#d4c29a", bn: "#ece0c6", rm: "#fff0d0", ey: "#ffd24a",
+  s0: "#141022", s1: "#2a1c34", s2: "#5a3040", s3: "#a0503e", s4: "#e08a4a", s5: "#ffc874", g0: "#100c10", g1: "#1e1820", g2: "#302630", g3: "#4a3a3e", g4: "#6e5248", g5: "#9a7056", m0: "#3a2a34", m1: "#6a4a4a", m2: "#a87262", tx: "#fff2e0" });
+function* ankyScene(seq, calm) {
+  const W = 180, H = 320, light = backlight([.7, -.7], [.4, -.7, .5], { keyK: .55, amb: .05, rimK: 2.2, rough: .2 });
+  const poses = calm ? { stand: [{}] } : { curl: [{ curl: 1 }], half: [{ curl: .5 }], stand: [{}], swing: [{ swing: 1 }], back: [{ swing: -.4 }] };
+  const an = yield* sculptSprite((pose, o) => ankySculpt(pose, o, 1.5), poses, { w: 214, h: 100, o: [124, 96], mats: ANKY4_MATS, light, seed: 8505, fps: 3 });
+  const walls = yield* rockLayer("walls", W, H, [
+    [[[-4, -4], [44, -4], [50, 40], [42, 90], [54, 140], [48, 190], [60, 230], [70, 262], [-4, 262]], { ramp: ["ink", "g0", "g1", "g2", "g3", "g4", "g5"], cell: 9, stretch: [.6, 1.6], slope: .2, key: [.7, -.4, .5], value: -.12, gain: .5, fade: [120, 262, .4], lip: "s4", lipW: 1, lipMin: .45, crack: .14, seed: 551, light: [{ x: 120, y: 140, r: 90, sx: .6, sy: 1.4, k: .25 }] }],
+    [[[184, -4], [136, -4], [130, 50], [140, 100], [126, 150], [134, 200], [120, 240], [112, 262], [184, 262]], { ramp: ["ink", "g0", "g1", "g2", "g3"], cell: 9, stretch: [.6, 1.6], slope: -.2, key: [-.6, -.4, .5], value: -.1, gain: .4, lip: "g4", lipW: 1, lipMin: .5, crack: .14, seed: 552 }]]);
+  const floor = yield* rockLayer("floor", W, H, [[[[-4, 250], [184, 246], [184, 330], [-4, 330]], { ramp: ["ink", "g0", "g1", "g2", "g3", "g4"], cell: 7, stretch: [2, .5], key: [.4, -.8, .4], value: .05, gain: .55, lip: null, seed: 553, light: [{ x: 96, y: 262, r: 60, sx: 1.6, sy: .5, k: .3 }], fade: [256, 330, .5] }]]);
+  const pillar = gridImage((() => { const g = blank(40, 52); paintRock(g, 40, 52, [[6, 52], [4, 30], [10, 10], [20, 2], [30, 8], [36, 30], [34, 52]], { ramp: ["ink", "g1", "g2", "g3", "g4", "g5"], cell: 6, key: [-.5, -.6, .6], value: .05, gain: .7, lip: "s4", lipW: 1, lipMin: .4, seed: 554 }); return g; })(), 40, 52, 20, 52); yield;
+  const near = yield* rockLayer("near", W, H, [[[[-4, 292], [30, 296], [60, 306], [100, 312], [140, 304], [184, 296], [184, 330], [-4, 330]], { ramp: ["ink", "ink", "g0"], cell: 6, key: [.4, -.8, .5], value: 0, gain: .35, lip: null, seed: 555 }]]);
+  const K = calm ? keysOf([[0, 76, 270, "stand"]]) : keysOf([[0, 76, 272, "curl"], [1.6, null, null, "half"], [2.1, null, null, "stand"], [3.4, null, null, "back"], [3.9, null, null, "swing"], [4.6, null, null, "stand"]]);
+  const PK = calm ? [{ t: 0, x: 10, y: 270, alpha: 0 }] : [{ t: 0, x: 10, y: 270, alpha: 1 }, { t: 3.94, alpha: 1 }, { t: 3.96, alpha: 0 }];
+  const sc = { id: "ankyGorge", w: W, h: H, period: 8, still: .3, seed: 8550, palette: ANKY_SCENE,
+    layers: [
+      { id: "sky", kind: "sky", stops: [[0, "s0"], [60, "s1"], [130, "s2"], [190, "s3"], [230, "s4"]] },
+      { kind: "glow", x: 92, y: 220, r: 140, squash: 1.4, tint: "s5", amounts: [.15, .3], into: ["s2", "s3", "s4", "m1", "m2"], only: ["sky", "clouds"], falloff: 1.3 },
+      smokeOf(calm, "clouds", [40, 0, 100, 200], { scale: [40, 20], ramp: ["s1", "s2", "m1", "s3"], rim: "s4", rimAt: .5, threshold: .5, profile: [0, .4, 1], light: [0, 1], lit: .6, speed: [0, -1], seed: 556 }),
+      walls,
+      smokeOf(calm, "dustHaze", [0, 200, W, 60], { scale: [40, 10], ramp: ["m0", "m1", "m2"], threshold: .52, profile: [0, .5, 1], light: [.4, -1], lit: .6, speed: [1, 0], seed: 557 }),
+      floor,
+      { id: "pillar", kind: "image", sprite: pillar, keys: PK, area: [0, 210, 60, 70] },
+      { id: "anky", kind: "image", sprite: an, keys: K, area: [0, 176, W, 104] },
+      rimGlow(["anky", "pillar"], 120, 140, "s4", ["k1", "k2", "k3", "g2", "g3"], [.3, .5], 190),
+      plane("grit", [0, 220, 80, 60], calm ? [] : burst(28, 250, 3.95, ["g4", "g5", "k3"], 7, 18)),
+      smokeOf(calm, "dust", [0, 250, W, 40], { scale: [30, 8], ramp: ["g2", "g3", "m1"], threshold: .6, profile: [0, .5, 1], light: [.4, -1], lit: .5, speed: [2, 0], seed: 558 }),
+      near,
+      { kind: "particles", area: [60, 60, 70, 200], count: calm ? 0 : 20, drift: [2, 8], wobble: 3, bob: 2, ramp: ["s4", "s5"], cycles: 1, spread: 1, seed: 559 },
+    ] };
+  return sceneOf("ankylo", "The Ancient Ankylosaurus", sc, 7800, calm ? 2000 : 4800, calm, calm ? {} : { camera: { from: [0, 0], to: [0, 0], shake: 1, shakeAt: [3950, 4300] } });
+}
 // Painted scenes: whole new builders (generators, stepped by the runner while play is calm) ...
 export const CAPTURE_PAINTED = f({ crimsonTyrant: tyrantSequenceGen });
 // ... and upgrades: generators that take the flat scene's sequence (its story, shots and captions, which Tim approved) and
 // repaint it: rock as facets, soft volumes as smoke, the creature as a painted body.
-export const CAPTURE_UPGRADES = f({ ...AUTO, earthApato: apatoPainted, ankylo: ankyPainted, sunTitan: sunPainted, pachy: pachyPainted, doomChaser: doomUpgrade, lightningGiant: giantUpgrade, gnashmane: gnashUpgrade, questingBeast: questUpgrade, stalker: stalkerUpgrade, morphingBlob: blobUpgrade, greatOctopus: octoUpgrade, skyWhale: whaleUpgrade, tricBaby: tricBabyScene, tricYoung: tricYoungScene, tricBig: tricBigScene, triceratops: triCamScene, lumenLynx: lynxUpgrade, hodback: hodUpgrade, lynxEngine: engineUpgrade, littleKeel: littleKeelStrider, lodestarKeel: lodestarKeelStrider, briarStag: stagUpgrade, wildStego: stegoUpgrade, spinoRex: spinoUpgrade, ashenMoth: mothUpgrade, kaiju: jokaUpgrade, mountainTurtle: turtleUpgrade, tremorWorm: tremorUpgrade, astralWorm: astralUpgrade });
+export const CAPTURE_UPGRADES = f({ ...AUTO, earthApato: apatoScene, ankylo: ankyScene, sunTitan: sunPainted, pachy: pachyScene, doomChaser: doomUpgrade, lightningGiant: giantUpgrade, gnashmane: gnashUpgrade, questingBeast: questUpgrade, stalker: stalkerUpgrade, morphingBlob: blobUpgrade, greatOctopus: octoUpgrade, skyWhale: whaleUpgrade, tricBaby: tricBabyScene, tricYoung: tricYoungScene, tricBig: tricBigScene, triceratops: triCamScene, lumenLynx: lynxUpgrade, hodback: hodUpgrade, lynxEngine: engineUpgrade, littleKeel: littleKeelStrider, lodestarKeel: lodestarKeelStrider, briarStag: stagUpgrade, wildStego: stegoScene, spinoRex: spinoScene, ashenMoth: mothUpgrade, kaiju: jokaUpgrade, mountainTurtle: turtleUpgrade, tremorWorm: tremorUpgrade, astralWorm: astralUpgrade });
 // The helpers pass 2 (capture-scene-art-4.ts) paints with.
 export { rig, edit, upgrade, autoScene, vecKeys, layerOf, smokeOf, still, BEAST_LIGHT, gridImage, paintTree, paintFern, littleKeelStrider };
