@@ -5,7 +5,7 @@ import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.ts';
 import { drawPsionicDome } from './rampart-staff-view.ts'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.ts'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.ts'; import { clampWorn } from './skull-clamp.ts'; import { writeCloseViewClampHead } from './close-view-models.ts'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
 import { SPIKE_CV, SPIKE_EFFECT_TRIANGLES, SPIKE_EFFECT_SLOTS, spikeEffectPlan, spikeEffectBudget, writeSpikeEffectSlot } from './ascetic-spikes-cv.ts'; // Viscera Spikes (2026-12-24)
 import { REMAINS_CV, REMAINS_EFFECT_TRIANGLES, REMAINS_EFFECT_SLOTS, remainsEffectPlan, remainsEffectBudget, golemEffectBudget, GOLEM_EFFECT_TRIANGLES, writeRemainsEffectSlot, remainsCvCount as remainsCvN } from './remains-cv.ts'; import { censerEffectPlan, censerChainPlan } from './charnel-censer-cv.ts'; import { CENSER_POSE, censerRigHand } from './charnel-censer-rig.ts'; // the remains and the Charnel Censer (2026-12-30)
-import { golemPlan } from './corpse-golem-view.ts'; import { giantMesh, createGiantTrack, sampleGiant, GIANT_CV } from './corpse-golem-beast.ts'; // the Flesh Giant's skinned body (corpse-golem-beast.ts) // the Flesh Giant (2026-12-30): his parts on the remains' pool, his own allowance
+import { golemPlan } from './corpse-golem-view.ts'; import { giantMesh, createGiantTrack, sampleGiant, giantFalling, GIANT_CV } from './corpse-golem-beast.ts'; // the Flesh Giant's skinned body (corpse-golem-beast.ts) // the Flesh Giant (2026-12-30): his parts on the remains' pool, his own allowance
 import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.ts'; // the Rampart Staff (2026-12-18)
 import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.ts'; // the Architect's Compass (2026-12-12)
 import { compassLift } from './architects-compass.ts';
@@ -4950,13 +4950,15 @@ function admitHatchling(g, now, reduce, tier) {
 }
 // The Flesh Giant (corpse-golem.ts; corpse-golem-beast.ts): his skinned body, posed from the same golemPose as the Standard View. A
 // companion, as the hatchling: he takes no world beast's slot (BEAST_SLOT.maxBeasts), so a world beast and he stand together, each body
-// within the beast budget (BEAST_SLOT.triangles; his: about 1880 / 1200 / 940). One at most (the rules hold one). Without the GPU's
+// within the beast budget (BEAST_SLOT.triangles; his: about 4600 / 2150 / 1200). One at most (the rules hold one). Without the GPU's
 // beast program, his rigid parts are planned instead (corpse-golem-view.ts golemPlan).
-const GIANT_ENV = { x: 0, y: 0, z: 0, now: 0, reduce: false, tier: 'full' }; let GIANT_TRACK = null;
+// When he falls (slain, starved, or turned away at a town) his body stays a moment, slumping and sinking into the floor as it fades
+// (giantFalling: the fall flash's progress; the track keeps his last facing).
+const GIANT_ENV = { x: 0, y: 0, z: 0, now: 0, reduce: false, tier: 'full', dissolve: 0 }; let GIANT_TRACK = null;
 function admitGiant(g, now, reduce, tier) {
-  const G = g.corpseGolem; if (!G?.on || !g.map || !prepareCloseViewBeastMesh(giantMesh(tier))) { GIANT_TRACK = null; return; }
-  if (!GIANT_TRACK) GIANT_TRACK = createGiantTrack();
-  const E = GIANT_ENV; E.x = G.x; E.y = G.y + GIANT_CV.dy; E.z = surfaceZ(g.map, E.x, E.y); E.now = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now; E.reduce = reduce; E.tier = tier;
+  const G = g.corpseGolem, dis = G && !G.on ? giantFalling(G) : 0; if (!G || !(G.on || dis > 0) || !g.map || !prepareCloseViewBeastMesh(giantMesh(tier))) { GIANT_TRACK = null; return; }
+  if (!GIANT_TRACK) { if (!G.on) return; GIANT_TRACK = createGiantTrack(); }
+  const E = GIANT_ENV; E.x = G.x; E.y = G.y + GIANT_CV.dy; E.z = surfaceZ(g.map, E.x, E.y); E.now = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now; E.reduce = reduce; E.tier = tier; E.dissolve = dis;
   const frame = sampleGiant(GIANT_TRACK, G, E); if (!frame) return; const B = MODEL_STATE.beasts; B.items[B.count++] = frame;
 }
 // The Ancient Ankylosaurus's stone statue (ankylo-calm.ts): its stone body where it fell, posed still on its own track, at every tier (the
