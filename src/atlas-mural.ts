@@ -80,7 +80,19 @@ export const MURAL = Object.freeze({
   // `sparse` of them are left open. Beyond, a little flotsam: at most `maxFlotsam` tiny bubbles (`flotsamR` cells) drifting
   // out to `reach`, about `flotsam` a rim point (more where stressed). Drawn in the `stroke` weight; at most `maxCells`.
   mold: { pad: .3, tube: .09, borderStep: .06, maxSamples: 120000, wall: "fine",
-    mesh: { gap: .02, gapMin: .008, gapK: .3, rMin: .01, rMax: .072, decay: .1, decayStress: .17, drift: .12, fade: .3, thin: .22, wide: .56, reach: .8, straight: .4, corner: .22, jitter: .35, sparse: 0,
+    mesh: { gap: .02, gapMin: .008, gapK: .3, rMin: .01, rMax: .072, straight: .4, corner: .22, reach: 1.6,
+      // the froth's depth: `depth0` + `depthK` × √(the island's pages) cells (never past `depthMax`), times a lumpiness of
+      // `lumpBase` + `lumpNoise` × a smooth noise² along the rim (`lumpScale` cells across) + `lumpStress` × the corner stress +
+      // `lumpAxis` × how squarely it faces along the island's main axis (when elongated), so it swells and thins
+      depth0: .14, depthK: .03, depthMax: .7, lumpBase: .3, lumpNoise: 1.5, lumpStress: .55, lumpAxis: .6, lumpScale: 1.7,
+      // packing like foam: radii in tiers from `rMax` down by `tierFall` to `rMin`, largest first, each tier filling the gaps
+      // the larger left; at a depth fraction t a bubble may be at most rMax × e^(-`fall` t), and is kept with chance
+      // 1 - `thinFar` × t²; at most `maxTries` placements tried
+      tierFall: .78, fall: 2.3, thinFar: .6, maxTries: 260000,
+      // rafts: foam breaking off. An island sends round(`raftBase` + `raftK` × √n) (at most `raftsPerIsland`, `maxRafts` in all),
+      // from its deepest bulges at least `raftSpread` of a turn apart, `raftGap` cells beyond the froth, each `raftR` cells
+      // across, packed from `raftTop` × rMax down, joined to the froth by up to `raftLink` small bubbles
+      raftBase: -.3, raftK: .18, raftsPerIsland: 4, maxRafts: 12, raftSpread: .15, raftGap: [.3, .7], raftR: [.14, .26], raftTop: .9, raftLink: 3,
       flotsam: .025, flotsamR: [.008, .015], maxFlotsam: 60, stroke: "fine", maxCells: 9000,
       // trails: tails of bubbles streaming off into the void. An island of n pages sends round(`trailBase` + `trailLog` ×
       // ln n) of them (at most `trailsPerIsland`, `maxTrails` in all), each of up to round(`trailK` × √n) bubbles (`trailMin`..
@@ -89,7 +101,7 @@ export const MURAL = Object.freeze({
       // with a gap of `trailGap` × its radius widening by `trailOpen` along the tail, wanders by up to `trailWander` radians
       // a bubble and curls by `trailCurl`, and on `trailSplit` of the tails divides halfway into two thinner ones `trailFork`
       // apart.
-      trailBase: .4, trailLog: .5, trailsPerIsland: 4, maxTrails: 14, trailK: 1.5, trailMin: 5, trailMax: 20, elongated: .45, trailSpread: .2,
+      trailBase: .4, trailLog: .5, trailsPerIsland: 4, maxTrails: 14, trailK: 1.8, trailMin: 5, trailMax: 26, elongated: .45, trailSpread: .2,
       trailR0: .85, trailFall: .87, trailGap: .35, trailOpen: 1.2, trailWander: .22, trailCurl: .05, trailSplit: .45, trailFork: .38 } },
   // emblem units (outward is up): a beast home's inverted hollow triangle, its apex at `beastAt` (pointing in, toward the
   // Refuge), its base `beastLen` farther out, `beastHalf` wide;
@@ -430,32 +442,44 @@ export function muralMoldGrowth(cells) {
     for (let k = 0; k < nx * ny; k++) V[k] = D[k] - M.pad;
     march(V, nx, ny, x0, y0, step, (p, q, r, t) => { border.push(p, q, r, t); borderIsl.push(bi); });
   }
-  // the lichen: cells packed outward from the tube's outer side, from each point of the rim in turn (in a fixed order), each
-  // placed only where it keeps the gap from every cell placed before it; then only those that hold on (touch the tube, or a
-  // kept cell nearer it) are kept
+  // the froth, packed like foam round each island's rim: deeper where the rim swells (noise, corner stress, the main axis) and the
+  // more the island holds; largest bubbles first, each smaller tier filling the gaps; then only those that hold on (touch the
+  // tube, or a kept bubble nearer it) are kept
   const lich = [], grid = new Map(), G0 = M.tube / 2 + S.gap, cellKey = (X, Y) => Math.floor(X / .2) + "," + Math.floor(Y / .2);
   const clear = (X, Y, r) => { const gx = Math.floor(X / .2), gy = Math.floor(Y / .2);
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = grid.get((gx + di) + "," + (gy + dj)); if (!a) continue; for (const q of a) if (Math.hypot(X - lich[q * 4], Y - lich[q * 4 + 1]) < r + lich[q * 4 + 2] + gapOf(r, lich[q * 4 + 2]) - 1e-9) return false; }
     return true; };
-  const radiusAt = (d, st = 0) => Math.max(S.rMin, S.rMax * Math.exp(-Math.max(0, d) / (S.decay + S.decayStress * st)));   // d: from the tube's outer edge; largest against it, falling away
+  const put = (X, Y, r, d) => { const q = lich.length / 4; lich.push(X, Y, r, d); const k = cellKey(X, Y); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(q); return q; };
   const gapOf = (r1, r2) => S.gapMin + S.gapK * (r1 + r2) / 2;
-  for (let i = 0; i < border.length && lich.length / 4 < S.maxCells; i += 4) {
-    const mx = (border[i] + border[i + 2]) / 2, my = (border[i + 1] + border[i + 3]) / 2, st = stressAt(mx, my), depth = S.thin + (S.wide - S.thin) * st;
-    const e = .02, gx = dist(mx + e, my) - dist(mx - e, my), gy = dist(mx, my + e) - dist(mx, my - e), gl = Math.hypot(gx, gy) || 1, ux = gx / gl, uy = gy / gl;
-    let d = 0;
-    for (let row = 0; row < 16 && d < depth; row++) {
-      const r = radiusAt(d, st), h = mix(Math.floor(mx * 997) + row * 13, Math.floor(my * 991), 401), side = (unit(h) - .5) * 2 * (S.jitter * r + S.drift * d);
-      if (r < S.rMin * 1.5) break;                                                                                  // the froth ends
-      if (row > 0 && unit(h >>> 11) > Math.min(1, (r - S.rMin) / (S.rMax * S.fade))) { d += 2 * r + gapOf(r, r); continue; }   // and thins as it shrinks
-      if (unit(h >>> 7) < S.sparse * (1 - st)) { d += 2 * r + gapOf(r, r); continue; }   // calmer along a straight run: some left open
-      const X = mx + ux * (G0 + d + r) - uy * side, Y = my + uy * (G0 + d + r) + ux * side, dd = dist(X, Y);
-      if (dd - r >= M.pad + M.tube / 2 + S.gap - 1e-6 && dd + r <= M.pad + M.tube / 2 + S.gap + S.wide + .05 && clear(X, Y, r)) {   // clear of the tube, within the band, clear of every cell
-        const q = lich.length / 4; lich.push(X, Y, r, dd - r - (M.pad + M.tube / 2)); const k = cellKey(X, Y); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(q);
+  const noise = (X, Y, scale, salt) => { const u = X / scale, v = Y / scale, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, su = fu * fu * (3 - 2 * fu), sv = fv * fv * (3 - 2 * fv);
+    const hh = (p, q) => unit(mix(p, q, salt)); return (hh(i, j) * (1 - su) + hh(i + 1, j) * su) * (1 - sv) + (hh(i, j + 1) * (1 - su) + hh(i + 1, j + 1) * su) * sv; };
+  // each island: its size, its centre and main axis, its froth's base depth
+  const info = islands.map((isl) => { const C = isl.cells, n = C.length / 2; let mx = 0, my = 0; for (let q = 0; q < C.length; q += 2) { mx += C[q]; my += C[q + 1]; } mx /= n; my /= n;
+    let sxx = 0, syy = 0, sxy = 0; for (let q = 0; q < C.length; q += 2) { const dx = C[q] - mx, dy = C[q + 1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; } sxx /= n; syy /= n; sxy /= n;
+    const th = .5 * Math.atan2(2 * sxy, sxx - syy), tr = sxx + syy, det = Math.sqrt(Math.max(0, (sxx - syy) * (sxx - syy) / 4 + sxy * sxy)), s1 = Math.sqrt(Math.max(0, tr / 2 + det)), s2 = Math.sqrt(Math.max(0, tr / 2 - det));
+    return { n, mx, my, ax: Math.cos(th), ay: Math.sin(th), elong: s1 > 1e-6 ? (s1 - s2) / s1 : 0, base: Math.min(S.depthMax, S.depth0 + S.depthK * Math.sqrt(n)) }; });
+  // the rim, sampled: each piece's middle, outward normal, stress and froth depth
+  const rimN = border.length / 4, RX = new Float32Array(rimN), RY = new Float32Array(rimN), NX = new Float32Array(rimN), NY = new Float32Array(rimN), RS = new Float32Array(rimN), RD = new Float32Array(rimN);
+  for (let i = 0; i < rimN; i++) {
+    const X = (border[i * 4] + border[i * 4 + 2]) / 2, Y = (border[i * 4 + 1] + border[i * 4 + 3]) / 2, e = .02, gx = dist(X + e, Y) - dist(X - e, Y), gy = dist(X, Y + e) - dist(X, Y - e), gl = Math.hypot(gx, gy) || 1;
+    const I = info[borderIsl[i]], st = stressAt(X, Y), dx = X - I.mx, dy = Y - I.my, dl = Math.hypot(dx, dy) || 1, along = ((dx * I.ax + dy * I.ay) / dl) ** 2 * I.elong, nz = noise(X, Y, S.lumpScale, 471);
+    RX[i] = X; RY[i] = Y; NX[i] = gx / gl; NY[i] = gy / gl; RS[i] = st; RD[i] = I.base * (S.lumpBase + S.lumpNoise * nz * nz + S.lumpStress * st + S.lumpAxis * along);
+  }
+  let tries = 0;
+  for (let r = S.rMax, tier = 0; r >= S.rMin - 1e-9 && lich.length / 4 < S.maxCells && tries < S.maxTries; r *= S.tierFall, tier++) {
+    for (let i = (tier * 7) % 3; i < rimN && tries < S.maxTries && lich.length / 4 < S.maxCells; i += Math.max(1, Math.round(r / (M.borderStep * 1.2)))) {
+      const depth = RD[i]; if (depth <= 0) continue;
+      for (let d = 0, row = 0; d < depth && row < 40; row++) {
+        const t = d / depth, cap = S.rMax * Math.exp(-S.fall * t); d += 2 * r + gapOf(r, r) * .8;
+        if (r > cap * 1.02) continue;
+        tries++; const h = mix(i * 31 + tier * 7, row, 481); if (unit(h) > 1 - S.thinFar * t * t) continue;
+        const side = (unit(h >>> 7) - .5) * 2 * r * 1.1, off = G0 + (d - 2 * r - gapOf(r, r) * .8) + r, X = RX[i] + NX[i] * off - NY[i] * side, Y = RY[i] + NY[i] * off + NX[i] * side, dd = dist(X, Y);
+        if (dd - r < M.pad + M.tube / 2 + S.gap - 1e-6 || !clear(X, Y, r)) continue;
+        put(X, Y, r, dd - r - (M.pad + M.tube / 2));
       }
-      d += 2 * r + gapOf(r, radiusAt(d + 2 * r, st));
     }
   }
-  // hold on: in order of nearness to the tube, a cell stays if it touches the tube or a cell that stays
+  // hold on: in order of nearness to the tube, a bubble stays if it touches the tube or a bubble that stays
   const n0 = lich.length / 4, order = Array.from({ length: n0 }, (_, q) => q).sort((a, b) => lich[a * 4 + 3] - lich[b * 4 + 3] || a - b), keep = new Uint8Array(n0), circles = [];
   for (const q of order) {
     const X = lich[q * 4], Y = lich[q * 4 + 1], r = lich[q * 4 + 2]; if (lich[q * 4 + 3] <= S.gap * 2.5) { keep[q] = 1; continue; }
@@ -464,6 +488,8 @@ export function muralMoldGrowth(cells) {
       for (const o of a) if (keep[o] && lich[o * 4 + 3] < lich[q * 4 + 3] && Math.hypot(X - lich[o * 4], Y - lich[o * 4 + 1]) <= r + lich[o * 4 + 2] + gapOf(r, lich[o * 4 + 2]) * 3) { keep[q] = 1; break; } }
   }
   for (let q = 0; q < n0; q++) if (keep[q]) circles.push(lich[q * 4], lich[q * 4 + 1], lich[q * 4 + 2]);
+  // (the dropped ones leave the grid: rebuild it from the kept)
+  grid.clear(); lich.length = 0; for (let q = 0; q < circles.length; q += 3) put(circles[q], circles[q + 1], circles[q + 2], 0);
   const bubbles = circles.length / 3;
   // flotsam: a few tiny bubbles drifting beyond the froth, clear of everything, within `reach`
   let flot = 0;
@@ -472,10 +498,30 @@ export function muralMoldGrowth(cells) {
     if (unit(h) >= S.flotsam * (.3 + st)) continue;
     const e = .02, gx = dist(mx + e, my) - dist(mx - e, my), gy = dist(mx, my + e) - dist(mx, my - e), gl = Math.hypot(gx, gy) || 1, tw = (unit(h >>> 5) - .5) * 1.2, ux = gx / gl, uy = gy / gl;
     const vx = ux * Math.cos(tw) - uy * Math.sin(tw), vy = ux * Math.sin(tw) + uy * Math.cos(tw), r = S.flotsamR[0] + (S.flotsamR[1] - S.flotsamR[0]) * unit(h >>> 9);
-    const depth = S.thin + (S.wide - S.thin) * st, out = M.tube / 2 + depth + .08 + Math.max(0, S.reach - depth - .2) * unit(h >>> 13), X = mx + vx * out, Y = my + vy * out, dd = dist(X, Y);
+    const depth = RD[i / 4], out = M.tube / 2 + depth + .08 + Math.max(0, Math.min(S.reach, depth + .6) - depth - .2) * unit(h >>> 13), X = mx + vx * out, Y = my + vy * out, dd = dist(X, Y);
     if (dd + r > M.pad + S.reach || dd - r < M.pad + M.tube / 2 + S.gap) continue;
     let ok = true; for (let q = 0; q < circles.length && ok; q += 3) if (Math.hypot(X - circles[q], Y - circles[q + 1]) < r + circles[q + 2] + gapOf(r, circles[q + 2])) ok = false;
     if (!ok) continue; circles.push(X, Y, r); flot++;
+  }
+  // rafts: foam breaking off the deepest bulges, a short way out, joined to the froth by a few small bubbles
+  const raftStart = circles.length / 3, raftMeta = []; let rafts = 0;
+  const place = (X, Y, r) => { if (dist(X, Y) + r > M.pad + S.reach || dist(X, Y) - r < M.pad + M.tube / 2 + S.gap || !clear(X, Y, r)) return false; circles.push(X, Y, r); put(X, Y, r, 0); return true; };
+  for (let ii = 0; ii < islands.length && rafts < S.maxRafts; ii++) {
+    const I = info[ii], want = Math.min(S.raftsPerIsland, S.maxRafts - rafts, Math.round(S.raftBase + S.raftK * Math.sqrt(I.n))); if (want <= 0) continue;
+    const rim = []; for (let i = 0; i < rimN; i++) if (borderIsl[i] === ii) rim.push(i);
+    rim.sort((a, b) => RD[b] - RD[a] || a - b); const picks = [], angOf = (i) => Math.atan2(RY[i] - I.my, RX[i] - I.mx);
+    for (const i of rim) { if (picks.length >= want) break; const a = angOf(i); if (picks.every((p) => Math.abs(Math.atan2(Math.sin(a - angOf(p)), Math.cos(a - angOf(p)))) >= S.raftSpread * TAU)) picks.push(i); }
+    for (const i of picks) {
+      const h = mix(i, ii, 491), R = S.raftR[0] + (S.raftR[1] - S.raftR[0]) * unit(h), gapOut = S.raftGap[0] + (S.raftGap[1] - S.raftGap[0]) * unit(h >>> 5);
+      let off = G0 + RD[i] + gapOut + R; if (M.pad + off + R > M.pad + S.reach) off = S.reach - R - .02;
+      const cx = RX[i] + NX[i] * off, cy = RY[i] + NY[i] * off, first = circles.length / 3;
+      for (let r = S.rMax * S.raftTop; r >= S.rMin - 1e-9; r *= S.tierFall) for (let k = 0; k < 40; k++) {   // packed on a sunflower spiral, larger at its heart
+        const rad = R * Math.sqrt((k + .5) / 40), a = k * 2.39996 + unit(h >>> 9) * TAU; if (r > S.rMax * S.raftTop * (1 - .75 * rad / R) * 1.02) continue;
+        place(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, r);
+      }
+      for (let k = 1; k <= S.raftLink; k++) { const t = k / (S.raftLink + 1), d0 = G0 + RD[i] * .7, X = RX[i] + NX[i] * (d0 + (off - R - d0) * t), Y = RY[i] + NY[i] * (d0 + (off - R - d0) * t); place(X, Y, S.rMin * 1.4); }
+      if (circles.length / 3 > first) { raftMeta.push(first, circles.length / 3 - first, cx, cy); rafts++; }
+    }
   }
   // trails: a few tails of bubbles streaming off each island into the void, more and longer the more it holds
   const trailMeta = [], trailStart = circles.length / 3; let trails = 0;
@@ -522,7 +568,7 @@ export function muralMoldGrowth(cells) {
     }
   }
   const res = { border: Float32Array.from(border), borderCount: border.length / 4, cells: Float32Array.from(circles), cellCount: circles.length / 3, flotsamCount: flot, bubbleCount: bubbles,
-    trailCount: trails, trailStart, trails: Int32Array.from(trailMeta) };
+    trailCount: trails, trailStart, trails: Int32Array.from(trailMeta), raftCount: rafts, raftStart, rafts: Float32Array.from(raftMeta) };
   MOLD_CACHE = { ref: list, sig, out: res };
   return res;
 }
