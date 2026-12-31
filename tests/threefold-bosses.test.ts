@@ -1,4 +1,4 @@
-// The Threefold Deep's foes tuned to the Wayfarer (Tim, 2026-12-30: its final bosses and foes were "laughably weak"; "they need to
+// The deep dungeons' foes tuned to the Wayfarer (2026-12-31: every deep archetype, and Fractured packs inside one; Tim, 2026-12-30: its final bosses and foes were "laughably weak"; "they need to
 // scale with your level... full on gate revenant damage and health"). deep-dungeons.ts THREEFOLD_TUNING: the final boss a whole Gate
 // Revenant for her, each wing's warden half of one (a Margin Warden's share), every other foe at least `ordinary` of one by its kind;
 // then its region and the Threat Sigil as for a Gate Revenant. Runtime only; a foe saved before keeps its wounds as a share.
@@ -11,7 +11,8 @@ import { createCombatant } from '../src/combat.ts';
 import { tuneGatePredator } from '../src/monster-pack.ts';
 import { immersionThreat } from '../src/immersion.ts';
 import { RULES as MARGIN_RULES } from '../src/marginalia.ts';
-import { THREEFOLD_TUNING, isThreefoldDeep, threefoldRank } from '../src/deep-dungeons.ts';
+import { THREEFOLD_TUNING, DEEP_TUNING, isThreefoldDeep, isTunedDeep, threefoldRank } from '../src/deep-dungeons.ts';
+import { rankVitals } from '../src/fractured.ts';
 
 const RX = 140, RY = -20, DT = 1 / 30;
 const kinds = ['deep-v1', 'deep-v2:threefold'];
@@ -32,32 +33,51 @@ function revenantHere(s, rx = RX, ry = RY) {
 const shareHere = (s, share, rx = RX, ry = RY) => { const { rev, q } = revenantHere(s, rx, ry), e = { threefoldTuning: 1, maxHp: Math.round(rev.maxHp * share), hp: Math.round(rev.maxHp * share), damage: Math.round(rev.damage * share) }; return regionalScale(e, q); };
 const finalOf = (g) => g.enemies.find((e) => e.dungeonRole === 'finalBoss');
 
-test('the final boss is a whole Gate Revenant for her (twice a Margin Warden), each warden half of one, every foe above its floor', () => {
-  assert.equal(THREEFOLD_TUNING.revenantShare.finalBoss, 1); assert.equal(THREEFOLD_TUNING.revenantShare.finalBoss, 2 * MARGIN_RULES.warden.revenantShare, 'the final boss: twice a Margin Warden');
-  assert.equal(THREEFOLD_TUNING.revenantShare.warden, MARGIN_RULES.warden.revenantShare);
-  for (const kind of kinds) {
-    const s = wayfarer(), g = enter(s, kind); assert.ok(isThreefoldDeep(g.map), kind);
-    const want = shareHere(s, 1), half = shareHere(s, .5), boss = finalOf(g);
-    assert.equal(boss.kind, 'gateRevenant'); assert.equal(boss.threefoldTuning, THREEFOLD_TUNING.version);
-    assert.equal(boss.maxHp, want.maxHp, `${kind}: its health is a Gate Revenant's here`); assert.equal(boss.hp, boss.maxHp); assert.equal(boss.damage, want.damage, `${kind}: and its blow`);
-    const wardens = g.enemies.filter((e) => threefoldRank(e.dungeonRole) === 'warden'); assert.equal(wardens.length, 3, `${kind}: three wing wardens`);
+const ARCHETYPES = ['deep-v1', 'deep-v2:threefold', 'deep-v2:descent', 'deep-v2:loop', 'deep-v2:flooded', 'deep-v2:fortress'];
+// Every foe of a deep dungeon, each level of a multi-level one in turn.
+function everyLevel(s, kind) {
+  let g = enter(s, kind); const out = [...g.enemies], maps = [g.map];
+  const seen = new Set([g.map.levelId]); for (const lv of (g.map.levels || []).map((l) => l.id).filter((id) => !seen.has(id))) { seen.add(lv); s.session.activeDungeonLevelId = lv; g = new Game(s, 0); g.rx = RX; g.ry = RY; g.loadArea('dungeon', false); out.push(...g.enemies); maps.push(g.map); }
+  delete s.session.activeDungeonLevelId; return { enemies: [...new Map(out.map((e) => [e.id, e])).values()], maps };
+}
+const floorOf = (s, e, rx = RX, ry = RY) => { const { rev, q } = revenantHere(s, rx, ry), own = createCombatant(e.kind, 0, 0, false, []), ref = createCombatant(DEEP_TUNING.reference, 0, 0, false, []); return rev.maxHp * DEEP_TUNING.revenantShare.ordinary * own.maxHp / ref.maxHp * rankVitals(e).hp * q.hpMultiplier; };
+
+test('every deep archetype: the final boss a whole Gate Revenant for her (twice a Margin Warden), each warden half of one, every foe above its floor', () => {
+  assert.equal(DEEP_TUNING, THREEFOLD_TUNING); assert.equal(DEEP_TUNING.revenantShare.finalBoss, 1); assert.equal(DEEP_TUNING.revenantShare.finalBoss, 2 * MARGIN_RULES.warden.revenantShare, 'the final boss: twice a Margin Warden');
+  assert.equal(DEEP_TUNING.revenantShare.warden, MARGIN_RULES.warden.revenantShare);
+  const finals = new Set();
+  for (const kind of ARCHETYPES) {
+    const s = wayfarer(), { enemies, maps } = everyLevel(s, kind); assert.ok(maps.every(isTunedDeep), kind); if (kind.endsWith('threefold') || kind === 'deep-v1') assert.ok(isThreefoldDeep(maps[0]));
+    const want = shareHere(s, 1), half = shareHere(s, .5), bosses = enemies.filter((e) => e.dungeonRole === 'finalBoss');
+    assert.equal(bosses.length, 1, `${kind}: one final boss`); const [boss] = bosses; finals.add(boss.kind);
+    assert.equal(boss.threefoldTuning, DEEP_TUNING.version);
+    assert.equal(boss.maxHp, want.maxHp, `${kind} (${boss.kind}): its health is a Gate Revenant's here`); assert.equal(boss.hp, boss.maxHp); assert.equal(boss.damage, want.damage, `${kind}: and its blow`);
+    const wardens = enemies.filter((e) => threefoldRank(e.dungeonRole) === 'warden'); if (kind.endsWith('threefold') || kind === 'deep-v1') assert.equal(wardens.length, 3, `${kind}: three wing wardens`);
     for (const w of wardens) { assert.equal(w.maxHp, half.maxHp, `${kind} ${w.id}`); assert.equal(w.damage, half.damage); }
-    const { rev, q } = revenantHere(s), ref = createCombatant(THREEFOLD_TUNING.reference, 0, 0, false, []);
-    const foes = g.enemies.filter((e) => !e.dungeonRole?.match(/Boss|Guardian|Miniboss|Warden/) && !e.ambient && !e.passiveBehavior && !e.marginWarden && !e.fractured && e.damage > 0);
+    const foes = enemies.filter((e) => threefoldRank(e.dungeonRole) === 'ordinary' && !e.ambient && !e.passiveBehavior && !e.marginWarden && e.damage > 0);
     assert.ok(foes.length >= 8, `${kind}: its foes (${foes.length})`);
-    for (const e of foes) { const own = createCombatant(e.kind, 0, 0, false, []), floor = rev.maxHp * THREEFOLD_TUNING.revenantShare.ordinary * own.maxHp / ref.maxHp * q.hpMultiplier;
-      assert.ok(e.maxHp >= Math.floor(floor * .98), `${kind} ${e.id}: ${e.maxHp} under its floor ${Math.round(floor)}`); }
+    for (const e of foes) { const floor = floorOf(s, e); assert.ok(e.maxHp >= Math.floor(floor * .98), `${kind} ${e.id}: ${e.maxHp} under its floor ${Math.round(floor)}`); }
     assert.ok(foes.some((e) => e.threefoldTuning), `${kind}: at this ring the floor lifts its foes`);
   }
-  // Other deep dungeons and ordinary crossings are not the Threefold Deep's.
-  const s = wayfarer(), loop = enter(s, 'deep-v2:loop'); assert.equal(isThreefoldDeep(loop.map), false); assert.ok(!loop.enemies.some((e) => e.threefoldTuning));
+  assert.ok(finals.size >= 4, `the archetypes' own bosses (${[...finals]})`);
+  // An ordinary crossing is not a deep dungeon's.
+  const s = wayfarer(), g = enter(s, 'room'); assert.equal(isTunedDeep(g.map), false); assert.ok(!g.enemies.some((e) => e.threefoldTuning));
+});
+
+test('Fractured packs inside a deep dungeon take the ordinary floor, their rank kept over it, never lowered; outside, as before', () => {
+  const s = wayfarer(); s.fractured = 'frenzied'; const g = enter(s, 'deep-v2:loop'), packs = g.enemies.filter((e) => e.fractured && !e.fracWarden);
+  assert.ok(packs.length >= 4, `Fractured packs here (${packs.length})`); assert.ok(packs.some((e) => e.fracRank), 'a ranked member among them');
+  for (const e of packs) { assert.equal(e.threefoldTuning, DEEP_TUNING.version, e.id); const floor = floorOf(s, e); assert.ok(e.maxHp >= Math.floor(floor * .98) && e.maxHp <= Math.ceil(floor * 1.02) + 2, `${e.id} (${e.fracRank || 'plain'}): ${e.maxHp} at its floor ${Math.round(floor)}`); }
+  const low = freshSave(); low.seed = 'TF-BOSSES'; low.level = 3; low.maxHp = low.hp = characterStats(low).maxHp; low.fractured = 'frenzied'; const g2 = enter(low, 'deep-v2:loop', 3, 1);
+  for (const e of g2.enemies.filter((e) => e.fractured && !e.fracWarden)) assert.ok(e.maxHp >= Math.floor(floorOf(low, e, 3, 1) * .98), `${e.id}: never under the floor`);
+  const fs = wayfarer(); fs.fractured = 'frenzied'; const plain = enter(fs, 'room'); assert.ok(plain.enemies.some((e) => e.fractured), 'packs in the crossing'); assert.ok(!plain.enemies.some((e) => e.threefoldTuning), 'a crossing\'s packs keep Fractured mode\'s own tuning');
 });
 
 test('a mid build keeps its ordinary foes where its ordinary threat puts them; the floor only lifts', () => {
   const s = freshSave(); s.seed = 'TF-BOSSES'; s.level = 4; s.maxHp = s.hp = characterStats(s).maxHp; const g = enter(s, 'deep-v2:threefold', 3, 1);
-  const { rev, q } = revenantHere(s, 3, 1), ref = createCombatant(THREEFOLD_TUNING.reference, 0, 0, false, []);
+  const { rev, q } = revenantHere(s, 3, 1), ref = createCombatant(DEEP_TUNING.reference, 0, 0, false, []);
   for (const e of g.enemies.filter((e) => threefoldRank(e.dungeonRole) === 'ordinary' && !e.ambient && !e.passiveBehavior && e.damage > 0)) {
-    const own = createCombatant(e.kind, 0, 0, false, []), floor = rev.maxHp * THREEFOLD_TUNING.revenantShare.ordinary * own.maxHp / ref.maxHp * q.hpMultiplier;
+    const own = createCombatant(e.kind, 0, 0, false, []), floor = rev.maxHp * DEEP_TUNING.revenantShare.ordinary * own.maxHp / ref.maxHp * q.hpMultiplier;
     if (!e.threefoldTuning) assert.ok(e.maxHp >= Math.floor(floor * .98), `${e.id}: left to its ordinary threat only when that is above the floor`);
   }
   assert.equal(finalOf(g).maxHp, shareHere(s, 1, 3, 1).maxHp, 'the final boss is still a Gate Revenant for her');
