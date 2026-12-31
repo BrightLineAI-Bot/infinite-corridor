@@ -135,6 +135,7 @@ export const WATCHER_FIGHT = f({
     // ragged rows, its four carved corner stones (top-left x, y; 2 x 2) and the parts carved in them, the way back on its foot.
     page: f({ x0: 3, x1: 28, y0: 2, y1: 29, margin: 2, foot: 2, rule: 3, ragged: 3, raggedChance: .7, corners: f([f([6, 4]), f([25, 4]), f([6, 25]), f([25, 25])]), parts: f(["lid", "eye", "orbit", "tools"]), out: f({ x: 16, y: 29 }) }),
     names: f(["The Shut Eye", "The Stroke", "The Unread Page"]),
+    heads: f([3, 3.6, 5.2]), // each form's head height in tiles, for Close View's framing of a tall threat (close-view.ts camera.threat: `closeViewHead`)
   }),
   text: f({
     name: "The Watcher", arena: "The Eye", out: "The way back", outLore: "The stones you came in on. Beyond them the ground you walked here.",
@@ -300,7 +301,7 @@ const shotsUp = (w) => { let n = 0; for (const q of w.projectiles) if (q.watcher
 export function tickWatcher(e, w) {
   const dt = Math.max(0, Number(w.dt) || 0); if (!(dt > 0) || e.dead) return true;
   const F = watcherFightOf(e), X = WATCHER_FIGHT;
-  F.t += dt;
+  F.t += dt; e.closeViewHead = V.heads[Math.max(0, Math.min(V.heads.length, Number(F.life) || 1) - 1)];
   if (F.breath) { F.breath.t = (Number(F.breath.t) || 0) + dt; e.untargetable = false; return true; } // step 9: on its last breath it does nothing at all
   if (!Array.isArray(F.bars)) watcherLivesBegin(e);
   if (F.life === 2 && !F.shift) driftTick(e, F, dt); // the Reader floats over the breaking floor; the Swordsman (life III) walks itself

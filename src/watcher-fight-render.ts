@@ -31,12 +31,12 @@ function openEye(ctx, k, y, rx, ry, look, u) {
 // 0..1 how far they have opened out (the Reader's, life II, are fanned wide).
 function lidRing(ctx, x, y, R, u, t, open, quiet) {
   const n = 8, turn = quiet ? 0 : t * .12;
-  ctx.fillStyle = "#3a2c63"; ctx.strokeStyle = INK.lidEdge; ctx.lineWidth = Math.max(1, u * .03); ctx.beginPath(); ctx.ellipse(x, y, R * (1.22 + open * .28), R * (1.22 + open * .28) * .62, 0, 0, TAU); ctx.fill(); ctx.stroke(); // the socket the lids fold back into: one organ, not loose petals
-  ctx.fillStyle = "#4b3a7e"; ctx.beginPath(); ctx.ellipse(x, y - R * .08, R * (1.05 + open * .22), R * (1.05 + open * .22) * .55, 0, 0, TAU); ctx.fill(); // its inner rim, lit from above
-  for (let i = 0; i < n; i++) { const a = turn + i * TAU / n, ca = Math.cos(a), sa = Math.sin(a), r0 = R * (1.05 + open * .25), r1 = R * (1.5 + open * .5), wd = R * .42; // each a lid folded back: a broad crescent, its fold line
+  ctx.fillStyle = "#4a3a7c"; ctx.strokeStyle = INK.lidEdge; ctx.lineWidth = Math.max(1, u * .03); ctx.beginPath(); ctx.ellipse(x, y, R * (1.22 + open * .28), R * (1.22 + open * .28) * .62, 0, 0, TAU); ctx.fill(); ctx.stroke(); // the socket the lids fold back into: one organ, not loose petals
+  ctx.fillStyle = "#5d4b94"; ctx.beginPath(); ctx.ellipse(x, y - R * .08, R * (1.05 + open * .22), R * (1.05 + open * .22) * .55, 0, 0, TAU); ctx.fill(); // its inner rim, lit from above
+  for (let i = 0; i < n; i++) { const a = turn + i * TAU / n, ca = Math.cos(a), sa = Math.sin(a), r0 = R * (1.05 + open * .2), r1 = R * (1.5 + open * .3), wd = R * .42; // each a lid folded back: a broad crescent, its fold line
     ctx.beginPath(); ctx.moveTo(x + ca * r0 - sa * wd, y + (sa * r0 + ca * wd) * .62); ctx.quadraticCurveTo(x + ca * r1, y + sa * r1 * .62, x + ca * r0 + sa * wd, y + (sa * r0 - ca * wd) * .62);
     ctx.quadraticCurveTo(x + ca * (r0 * .6 + r1 * .4), y + sa * (r0 * .6 + r1 * .4) * .62, x + ca * r0 - sa * wd, y + (sa * r0 + ca * wd) * .62); ctx.closePath();
-    ctx.fillStyle = i % 2 ? "#5a4796" : "#6a56a8"; ctx.fill(); ctx.strokeStyle = INK.lidEdge; ctx.lineWidth = Math.max(1, u * .025); ctx.stroke();
+    ctx.fillStyle = i % 2 ? "#6e5aae" : "#7f6bc0"; ctx.fill(); ctx.strokeStyle = INK.lidEdge; ctx.lineWidth = Math.max(1, u * .025); ctx.stroke();
     ctx.strokeStyle = "#2a1f45"; ctx.lineWidth = Math.max(.8, u * .015); ctx.beginPath(); ctx.moveTo(x + ca * (r0 + R * .08), y + sa * (r0 + R * .08) * .62); ctx.lineTo(x + ca * (r1 - R * .12), y + sa * (r1 - R * .12) * .62); ctx.stroke(); }
 }
 // The four tools of the sigil hung under the eye like a mobile (the Reader): a bar, four threads, on each a tool (the lid, an arc; the
@@ -64,15 +64,20 @@ function drawReflection(ctx, q) {
   ctx.restore();
 }
 
+// The height of its card in Close View (tiles above its feet): each form's whole body, the Swordsman's raised blade included, so the
+// card never cuts it (close-view.ts takes the taller of this and the actor's own).
+const CARD = Object.freeze({ eye: 3.4, reader: 4, sword: 5.8 });
+export function watcherCardHeight(e) { const F = e?.watcherFight, life = Number(F?.life) || 1; return life >= 3 ? CARD.sword : life === 2 || F?.shift?.to === 2 ? CARD.reader : CARD.eye; }
+
 export function drawWatcherBody(ctx, q) {
   const { k, b, u, t, e } = q; if (e.watcherReflection) return drawReflection(ctx, q);
   const F = e.watcherFight || null, life = F?.breath ? Number(F.life) || 1 : Number(F?.life) || 1, phase = F?.phase || "lid", quiet = !!e.reduceMotion, shift = F?.shift || null;
   // life III: the Swordsman (watcher-sword-render.ts); its last breath, on one knee; as it turns into it, the eye shut over a body forming
   if (life >= 3 && !(shift && shift.left > shift.total * .45)) { drawSwordsman(ctx, k, b, u, F, t, quiet, !!F?.breath); if (shift) { const a = Math.max(0, shift.left / (shift.total * .45)); ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = INK.page + ".9)"; ctx.beginPath(); ctx.ellipse(k, b - u, u * .6, u * 1.1, 0, 0, TAU); ctx.fill(); ctx.restore(); } return; }
   const shut = !F?.breath && (!!shift || life === 1 && (phase === "lid" || F?.turn > 0)), reader = life === 2 || shift?.to === 2;
-  const y = b - u * (1.05 + (reader ? .35 : 0) + (quiet ? 0 : Math.sin(t * 1.3) * .04)), R = u * (reader ? .7 : .55), rx = R, ry = R * .42;
+  const y = b - u * (1.05 + (reader ? .35 : 0) + (quiet ? 0 : Math.sin(t * 1.3) * .04)), R = u * (reader ? .6 : .55), rx = R, ry = R * .42; // (kept inside its Close View card: the fanned lids and the glow stay within it)
   ctx.save(); ctx.lineCap = "round";
-  ctx.fillStyle = INK.glow + (shut ? ".12)" : ".24)"); ctx.beginPath(); ctx.ellipse(k, y, R * 2, R * 1.35, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = INK.glow + (shut ? ".12)" : ".24)"); ctx.beginPath(); ctx.ellipse(k, y, R * 1.6, R * 1.2, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(k, b, u * .35, u * .09, 0, 0, TAU); ctx.fill(); // its shadow on the stones
   lidRing(ctx, k, y, R, u, t, reader ? 1 : shut ? 0 : .35, quiet);
   const j = shift && !quiet ? Math.sin(t * 40) * u * .02 : 0;

@@ -115,7 +115,7 @@ import { AFFIXES, dronePos, affixNames, phaseShielded, PHASE_SHIELD } from "./af
 import { actorPresentation, playerDroneVisualAnchor } from "./actor-presentation.ts";
 import { KIT_MOVES } from "./boss-kit.ts";
 import { SKY_DISCS, SEEDS, skyLookOf } from "./skylands.ts"; // release 587; travel seeds
-import { drawWatcherEffects, drawMantleSight, drawWatcherScreen } from "./watcher-fight-render.ts"; // the Watcher's arc, step 7; step 10: the Mantle's sight
+import { drawWatcherEffects, drawMantleSight, drawWatcherScreen, watcherCardHeight } from "./watcher-fight-render.ts"; // the Watcher's arc, step 7; step 10: the Mantle's sight
 import { drawsBizarro, drawBizarroCreature, coreLimbPose, coreLimbAngle, drawBehaviourCues, behaviourCueOffset, behaviourJolt, drawPackMonster, drawPackTelegraphs, drawPackEffects, drawMirrorEffects, crystalFlightLift, drawMorphEffects, drawTurtleShell, drawGloomDark, drawGloomVeiled, drawDazed, drawNativePackEffects, drawNativePackFloor, hasNativePackEffects } from "./monster-render.ts";
 import { drawSpinoBiteOverlay } from "./spino-render.ts";
 import { TURTLE_SHELL } from "./turtle-shell.ts"; // the Mountain Turtle's shell
@@ -3756,7 +3756,7 @@ export function render(ctx, g, w, h, now) {
   const timedView = renderTimings.on && !closeViewCapturing(), tv = timedView ? performance.now() : 0; // a capture is a render inside the frame's own
   if (timedView) { renderTimings.ground = renderTimings.world = renderTimings.overlay = renderTimings.view = renderTimings.groundImage = 0; }
   if (!closeViewCapturing()) sightFrame(); // labyrinths.ts sight lines: one bounded budget of fresh line walks a frame (both views)
-  if (!closeViewCapturing() && closeViewFrame(ctx, g, w, h, now, render)) { drawSidelongView(ctx, g, w, h, now, closeViewYawNow()); drawStormWeather(ctx, g, w, h, 40, now, "balanced", !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); if (g._bloodBus || g._bloodstorm) drawBloodRain(ctx, g, w, h, 40, now, "balanced", !!(g.presentation?.reduceMotion || g.presentation?.safeMode), false); drawKiteGlare(ctx, g, w, h); drawKeelInside(ctx, g, w, h, now); drawKillShotScreen(ctx, g, w, h); /* the Kill Shot (tool-forms.ts) */ drawLowHealth(ctx, g, w, h, now, false); if (timedView) { renderTimings.endedAt = performance.now(); renderTimings.view = renderTimings.endedAt - tv; } return; } // CLOSE VIEW (1/3): indoors, the camera behind the Wayfarer, and the blend between cameras (close-view.ts)
+  if (!closeViewCapturing() && closeViewFrame(ctx, g, w, h, now, render)) { drawSidelongView(ctx, g, w, h, now, closeViewYawNow()); drawStormWeather(ctx, g, w, h, 40, now, "balanced", !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); if (g._bloodBus || g._bloodstorm) drawBloodRain(ctx, g, w, h, 40, now, "balanced", !!(g.presentation?.reduceMotion || g.presentation?.safeMode), false); drawKiteGlare(ctx, g, w, h); drawKeelInside(ctx, g, w, h, now); drawKillShotScreen(ctx, g, w, h); /* the Kill Shot (tool-forms.ts) */ if (g.map?.watcherArena) drawWatcherScreen(ctx, g, w, h, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); /* the Watcher's white fade and boss bar, in Close View too */ drawLowHealth(ctx, g, w, h, now, false); if (timedView) { renderTimings.endedAt = performance.now(); renderTimings.view = renderTimings.endedAt - tv; } return; } // CLOSE VIEW (1/3): indoors, the camera behind the Wayfarer, and the blend between cameras (close-view.ts)
   const timed = renderTimings.on, t0 = timed ? performance.now() : 0;
   if (timedView) renderTimings.view = t0 - tv;
   SEASON = g.area === "overworld" ? g.season || null : null; setTreeSeason(SEASON); // release 679
@@ -4239,6 +4239,7 @@ export function render(ctx, g, w, h, now) {
       else draws.push({
         y: e.y + (astralMountPresentation(e) ? .001 : 0) + (e.hitchcrown && e.hitchState !== "skitter" ? .002 : 0) /* the Hitchcrown: over its host */ + (e.kind === "lodestarKeel" && !e.dead && !closeViewCapturing() ? 64 : 0) /* the Lodestar Keel hangs three levels up, over everything (its hull goes see-through over her: lodestar-keel-render.ts) */, x: e.x, ...(e.canopyActor ? canopyActorDraw(e, groundLift) : null), // CANOPY_LIFE: on its deck, sorted with the layer
         enemy: e, sightFade, // < 1: coming into or leaving Close View's sight (the polish pass)
+        nativeHeight: e.watcherBoss ? watcherCardHeight(e) : undefined, // the Watcher's card: its whole body (watcher-fight-render.ts)
         alpha: e.canopyActor && STD_BANDS.on ? stdCanopyAlpha(canopyActorLift(e) / (LIFT_PER_LEVEL * (e.landDeck ? 1 : CANOPY_LIFT))) /* STD_CANOPY_BANDS: a canopy creature with its deck's band */ : phaseShielded(e) ? PHASE_SHIELD.alpha : undefined, // a linked-invulnerable creature the Wayfarer can walk through is ghosted (Close View reads it too)
         nativeWindup: nativeWindupDuration(e),
         nativeActionShape: nativeActionShape(e),
