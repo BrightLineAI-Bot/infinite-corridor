@@ -2,7 +2,7 @@
 // capture) and every other world beast (its fifth felling; capture-scenes.ts CAPTURE_SCENE.fellCount), the Void Walker included (Tim's
 // pod). Same engine, same kit (capture-scene-kit.ts), same rules as capture-scene-art.ts: full and calm sequences, a strong last shot
 // and the name, no flash in the calm version, nothing random, each creature drawn as this game draws it.
-import { ell, almond, rock, keys, band, shift, wing, wingShapes, vol, plane, nameCaption, seqOf, bobY, showAt, showBetween, triShapes, tone } from "./capture-scene-kit.ts";
+import { ell, almond, rock, keys, band, shift, wing, wingShapes, vol, plane, nameCaption, seqOf, bobY, showAt, showBetween, triShapes } from "./capture-scene-kit.ts";
 import { wayfarerSprite } from "./pixel-figures.ts";
 
 const f = Object.freeze;
@@ -23,7 +23,7 @@ const ease = (v) => v * v * (3 - 2 * v), cl01 = (v) => Math.max(0, Math.min(1, v
 // sun, its maw open; it arcs over and dives, and the sand settles.
 const WORM_PALETTE = {
   ink: "#0a0605", sk0: "#1e1430", sk1: "#3e2040", sk2: "#783444", sk3: "#c05a3c", sk4: "#f0943e", sk5: "#ffd27a", su: "#fff4c8",
-  du0: "#2a160e", du1: "#4a2a16", du2: "#7a4a24", du3: "#b07a3c", du4: "#e0aa5a", wm0: "#120a06", wm1: "#2a1c12", wm2: "#5a3e24", wm3: "#b08a5a", mw: "#ff7a2a", sd: "#d8b078", tx: "#fff2dc",
+  du0: "#2a160e", du1: "#4a2a16", du2: "#7a4a24", du3: "#b07a3c", du4: "#e0aa5a", wm0: "#3a2414", wm1: "#b08458", wm2: "#e2c48e", wm3: "#f6e2b8", mw: "#e0907a", tn: "#c8705e", sd: "#d8b078", tx: "#fff2dc",
 };
 function wormScene(calm) {
   const w = 180, h = 320, gy = 250, hx = 84;
@@ -39,7 +39,11 @@ function wormScene(calm) {
   };
   const rings = chain(16, times, at, (k) => 7 + (1 - Math.abs(k - .35)) * 9, (i) => (i % 2 ? "wm1" : "wm2"), "wm0");
   const mawK = calm ? [] : times.map((t) => { const [x, y, a] = at(t, 0); return { t, x: +x.toFixed(2), y: +y.toFixed(2), alpha: a }; });
-  const mouth = calm ? [{ shape: "circle", r: 8, x: hx, y: gy - 144, fill: "ink", stroke: "mw" }] : [{ shape: "circle", r: 8, x: hx, y: gy, fill: "ink", stroke: "mw", keys: keys(mawK, [{ t: 0, alpha: 0 }, { t: 2.79, alpha: 0 }]) }];
+  // its maw as the game draws it (TREMOR art): a pink lip round a dark throat ringed with teeth, and a crown of curling pink feelers
+  const feelers = Array.from({ length: 7 }, (_, i) => { const a = -Math.PI + i * Math.PI / 6, c = Math.cos(a), sn = Math.sin(a), side = i < 3 ? -1 : i > 3 ? 1 : 0;
+    return { shape: "poly", open: true, points: [[c * 8, sn * 6], [c * 13, sn * 11 - 2], [c * 15 + side * 4, sn * 13 - 6], [c * 13 + side * 6, sn * 13 - 9]].map(([x, y]) => [+x.toFixed(2), +y.toFixed(2)]), stroke: "tn" }; });
+  const mouthParts = [{ shape: "circle", r: 9, fill: "mw", stroke: "wm0" }, { shape: "circle", r: 6, fill: "ink" }, { shape: "circle", r: 4, dots: 8, stroke: "wm3", fill: "wm3" }, ...feelers];
+  const mouth = calm ? mouthParts.map((q) => ({ ...q, x: hx, y: gy - 144 })) : mouthParts.map((q) => ({ ...q, x: hx, y: gy, keys: keys(mawK, [{ t: 0, alpha: 0 }, { t: 2.79, alpha: 0 }]) }));
   const furrow = calm ? [] : [{ shape: "poly", points: ell(0, 0, 14, 4, 12), x: hx + 40, y: gy + 40, fill: "du3", stroke: "du1", keys: [{ t: 0, alpha: 1, x: hx + 60, y: gy + 64, scale: 1.6 }, { t: 2.6, alpha: 1, x: hx, y: gy + 6, scale: .9 }, { t: 2.8, alpha: 0 }] }];
   const fountain = calm ? [] : Array.from({ length: 14 }, (_, i) => { const a = -Math.PI / 2 + (i - 6.5) * .16, v = 70 + (i * 37) % 40; return { shape: "circle", r: 1.6 + (i % 3) * .6, x: hx, y: gy, fill: i % 2 ? "sd" : "du3",
     keys: [{ t: 0, alpha: 0 }, { t: 2.79, alpha: 0, x: hx, y: gy }, { t: 2.8, alpha: 1, x: hx, y: gy }, { t: 3.4, x: hx + Math.cos(a) * v * .6, y: gy + Math.sin(a) * v }, { t: 4.2, alpha: .6, x: hx + Math.cos(a) * v, y: gy + Math.sin(a) * v * .4 + 30 }, { t: 4.6, alpha: 0 }] }; });
@@ -51,7 +55,7 @@ function wormScene(calm) {
       { kind: "glow", x: 70, y: 232, r: 150, squash: 1.2, tint: "su", amounts: [.12, .24, .36], into: ["sk2", "sk3", "sk4", "sk5", "su"], only: ["sky"], falloff: 1.5 },
       { id: "far", kind: "mass", points: [[-8, 244], [40, 236], [90, 242], [140, 232], [w + 8, 240], [w + 8, h], [-8, h]], ramp: ["du0", "du1", "du2"], value: .4, texture: .08, lit: .3, light: [-.4, -1], jag: .6, seed: 11 },
       { id: "worm", ...plane("worm", [0, 20, w, 260], [...rings, ...mouth]) },
-      { kind: "glow", x: 70, y: 232, r: 220, squash: 1, tint: "sk5", amounts: [.3, .6], into: ["wm0", "wm1", "wm2", "wm3", "sk4", "sk5"], only: ["worm"], edgeOnly: true, rim: 1.5, falloff: .5 },
+      { kind: "glow", x: 70, y: 232, r: 220, squash: 1, tint: "sk5", amounts: [.3, .6], into: ["wm1", "wm2", "wm3", "mw", "sk4", "sk5"], only: ["worm"], edgeOnly: true, rim: 1.5, falloff: .5 },
       { id: "dunes", kind: "mass", shapes: [[[-8, gy + 4], [40, gy - 2], [100, gy + 6], [150, gy], [w + 8, gy + 8], [w + 8, h + 8], [-8, h + 8]]], ramp: ["du0", "du1", "du2", "du3"], rim: "du4", value: .35, texture: .15, texScale: [12, 3], lit: .5, light: [-.5, -1], jag: .4, fade: [gy, h, .25], seed: 12 },
       { id: "fx", ...plane("fx", [0, 120, w, 200], [...furrow, ...fountain]) },
       { kind: "particles", area: [0, gy - 20, w, 20], count: calm ? 0 : 20, drift: [60, -6], wobble: 2, ramp: ["du3", "sd"], cycles: 2, spread: 2, seed: 13 },
@@ -80,12 +84,19 @@ function turtleShapes(calm) {
   const crystal = (x, y, hh, lean) => [S([[x - hh * .3, y], [x + lean * hh * .3, y - hh], [x + hh * .3, y]], "ic1", "ic0"), S([[x + lean * hh * .3, y - hh], [x + hh * .3, y], [x + hh * .05, y]], "ic2", null)];
   return [
     ...[-22, 14].map((x, i) => ({ shape: "poly", points: band([[0, 0], [1, 8], [0, 14]], 10, 9), x, y: -14, fill: "sk", stroke: "sh0", keys: legs.map((q) => ({ t: q.t, rot: q.rot * (i ? 1 : -1) })) })),
-    { shape: "poly", points: [[0, 0], [-10, -2], [-18, -6], [-22, -2], [-18, 4], [-8, 4]], x: -26, y: -12, fill: "sl", stroke: "sh0", keys: head },
-    { shape: "circle", r: 1.2, x: -42, y: -15, fill: "ink", keys: head.map((q) => ({ ...q, x: (q.x ?? -26) - 16 })) },
-    ...vol([[-34, -10], [-30, -26], [-16, -38], [4, -42], [22, -36], [34, -22], [36, -10], [20, -6], [-20, -6]], "sh2", "sh3", { toward: [-2, -3], k: .8, stroke: "sh0" }),
-    ...[[-26, -18, 34, -18], [-18, -30, 26, -30]].map(([x0, y0, x1, y1]) => ({ shape: "poly", open: true, points: [[x0, y0], [(x0 + x1) / 2, y0 - 3], [x1, y1]], stroke: "sh1" })),
-    S([[-20, -36], [0, -42], [20, -38], [8, -39], [-8, -38]], "sn3", null),
-    ...crystal(-10, -38, 14, -.4), ...crystal(2, -41, 20, .2), ...crystal(14, -37, 12, .5), ...crystal(22, -32, 9, .8),
+    { shape: "poly", points: [[8, -2], [-6, -6], [-16, -8], [-24, -7], [-26, -2], [-22, 2], [-12, 1], [0, 4], [8, 4]], x: -26, y: -12, fill: "sl", stroke: "sh0", keys: head },
+    ...[-4, -10].map((dx) => ({ shape: "poly", open: true, points: [[dx, -5], [dx, 2]], x: -26, y: -12, stroke: "sh1", keys: head })),
+    { shape: "circle", r: 1.2, x: -47, y: -17, fill: "ink", keys: head.map((q) => ({ ...q, x: (q.x ?? -26) - 21 })) },
+    // its shell as the game draws it (MOUNTAIN_TURTLE art): a stepped stone temple of three courses, a dark doorway in the middle one,
+    // ice shards at the corners of each step and a crown of shards on the top
+    ...[[-38, -6, 38, -16], [-30, -16, 30, -27], [-20, -27, 20, -37], [-11, -37, 11, -43]].flatMap(([x0, y0, x1, y1], i) => [
+      S([[x0, y0], [x0 + 3, y1], [x1 - 3, y1], [x1, y0]], i % 2 ? "sh3" : "sh2"),
+      S([[x0 + 3, y1], [x1 - 3, y1], [x1 - 4, y1 + 2], [x0 + 4, y1 + 2]], "sh4", null),
+      ...[.33, .66].map((f) => ({ shape: "poly", open: true, points: [[x0 + (x1 - x0) * f, y0], [x0 + (x1 - x0) * f, y1 + 2]], stroke: "sh1" })),
+    ]),
+    S([[-4, -16], [-4, -24], [4, -24], [4, -16]], "ink", "sh1"), { shape: "circle", r: 1, x: 0, y: -21, fill: "ic1" },
+    ...crystal(-36, -15, 8, -.6), ...crystal(36, -15, 8, .6), ...crystal(-28, -26, 9, -.5), ...crystal(28, -26, 9, .5), ...crystal(-18, -36, 9, -.3), ...crystal(18, -36, 9, .3),
+    ...crystal(-6, -43, 12, -.3), ...crystal(2, -43, 17, .1), ...crystal(9, -43, 10, .5),
   ];
 }
 function turtleScene(calm) {
@@ -122,11 +133,13 @@ function astralScene(calm) {
   const w = 180, h = 320;
   const times = calm ? [0] : span(0, 9, 36);
   const path = (t, k) => { const s = t * .55 - k * 2.6; return [90 + Math.cos(s) * 52 + Math.sin(s * 2.3) * 14, 150 + Math.sin(s * 1.3) * 80 + Math.cos(s * .7) * 20]; };
-  const rad = (k) => 3 + Math.sin(Math.PI * Math.min(1, k * 1.2 + .1)) * 7;
-  const edge = chain(40, times, (t, k) => path(calm ? 3 : t, k), (k) => rad(k) + 1.2, "ed", null);
-  const body = chain(40, times, (t, k) => path(calm ? 3 : t, k), rad, (i) => (i % 3 ? "wm1" : "wm2"), null);
+  // as the game draws it (astral-worm render): a chain of big glossy black spheres, each with a pale rim and a gleam, the head largest
+  const N = 16, rad = (k) => 6 + Math.sin(Math.PI * Math.min(1, k * 1.1 + .35)) * 11;
+  const edge = chain(N, times, (t, k) => path(calm ? 3 : t, k), (k) => rad(k) + 1.2, "ed", null);
+  const body = chain(N, times, (t, k) => path(calm ? 3 : t, k), rad, (i) => (i % 2 ? "wm1" : "wm2"), null);
+  const gleam = chain(N, times, (t, k) => { const [x, y, a] = path(calm ? 3 : t, k); return [x - rad(k) * .4, y - rad(k) * .45, a]; }, (k) => rad(k) * .22, "gl", null);
   const glow = calm ? [] : [{ t: 0, alpha: 0 }, { t: 4.4, alpha: 0 }, { t: 5.2, alpha: .8 }, { t: 7.5, alpha: .5 }];
-  const inner = chain(40, times, (t, k) => path(calm ? 3 : t, k), (k) => 1.5 + Math.sin(Math.PI * Math.min(1, k * 1.2 + .1)) * 3.5, "ed", null, () => ({ alpha: calm ? .5 : 0 }));
+  const inner = chain(N, times, (t, k) => path(calm ? 3 : t, k), (k) => 1.5 + Math.sin(Math.PI * Math.min(1, k * 1.2 + .1)) * 3.5, "ed", null, () => ({ alpha: calm ? .5 : 0 }));
   if (!calm) inner.forEach((q) => { q.keys = q.keys.map((kk) => { let a = 0; for (let i = 0; i < glow.length - 1; i++) if (kk.t >= glow[i].t && kk.t <= glow[i + 1].t) a = glow[i].alpha + (glow[i + 1].alpha - glow[i].alpha) * (kk.t - glow[i].t) / (glow[i + 1].t - glow[i].t); if (kk.t > glow[glow.length - 1].t) a = glow[glow.length - 1].alpha; return { ...kk, alpha: +a.toFixed(2) }; }); });
   const headAt = path(4.4, 0);
   const star = calm ? [] : [{ shape: "poly", open: true, points: [[0, 0], [16, -10]], stroke: "st2", keys: [{ t: 0, alpha: 0, x: headAt[0] + 70, y: headAt[1] - 44 }, { t: 3.4, alpha: 0, x: headAt[0] + 70, y: headAt[1] - 44 }, { t: 3.42, alpha: 1 }, { t: 4.4, alpha: 1, x: headAt[0], y: headAt[1] }, { t: 4.42, alpha: 0 }] },
@@ -138,7 +151,7 @@ function astralScene(calm) {
       { kind: "glow", x: 60, y: 200, r: 140, squash: .8, tint: "sk3", amounts: [.1, .2], into: ["sk0", "sk1", "sk2", "sk3"], only: ["sky"], falloff: 1.4 },
       { kind: "stars", area: [0, 0, w, h], count: 260, ramp: ["st0", "st1", "st2", "st3"], twinkle: calm ? 0 : .5, dim: 2.4, speed: 3, seed: 31 },
       { id: "wormEdge", ...plane("wormEdge", [0, 0, w, h], edge) },
-      { id: "worm", ...plane("worm", [0, 0, w, h], body) },
+      { id: "worm", ...plane("worm", [0, 0, w, h], body.flatMap((q, i) => [q, gleam[i]])) },
       { id: "wormGlow", ...plane("wormGlow", [0, 0, w, h], [...inner, ...star]) },
     ],
   };
@@ -218,14 +231,19 @@ function mothScene(calm) {
   const unfold = calm ? [{ t: 0, scale: 1 }] : [{ t: 0, scale: .15 }, { t: 2.6, scale: .15 }, { t: 3.8, scale: .8 }, { t: 4.4, scale: 1 }];
   const flap = calm ? [] : keys([{ t: 0, rot: 0 }, { t: 5, rot: 0 }], rock("rot", 0, .35, 5, 9, 14, false).slice(1));
   const fly = calm ? [{ t: 0, x: ax, y: ay + 12, scale: 1.5 }] : [{ t: 0, x: ax, y: ay + 12, scale: 1.5 }, { t: 5, x: ax, y: ay + 12 }, { t: 8.6, x: 128, y: 70, scale: .9 }];
-  const W = (dir) => { const pts = [[0, 0], [dir * 10, -18], [dir * 26, -22], [dir * 30, -12], [dir * 22, -2], [dir * 26, 8], [dir * 18, 18], [dir * 6, 10]];
-    const veins = [[[0, 0], [dir * 24, -18]], [[0, 0], [dir * 26, -6]], [[0, 0], [dir * 18, 14]]];
+  // the wings as the game draws them (ASHEN_MOTH art): broad, ash-dark fore and hind wings with thin ember veins, and on each forewing a
+  // great glowing ember eyespot ringed in dark
+  const W = (dir) => { const fore = [[0, -2], [dir * 8, -16], [dir * 24, -23], [dir * 35, -19], [dir * 36, -9], [dir * 26, -1], [dir * 4, 2]], hind = [[0, 0], [dir * 22, 0], [dir * 28, 8], [dir * 22, 18], [dir * 10, 17], [dir * 2, 8]];
+    const veins = [[[0, -1], [dir * 30, -18]], [[0, 0], [dir * 34, -9]], [[0, 1], [dir * 24, 6]], [[0, 2], [dir * 18, 16]]];
     const kk = keys(unfold, flap.map((q) => ({ t: q.t, rot: q.rot * dir })));
-    return [{ shape: "poly", points: pts, fill: "wg2", stroke: "wg0", keys: kk }, { shape: "poly", points: pts.map(([x, y]) => [x * .7, y * .7]), fill: "wg3", keys: kk },
-      ...veins.map((v) => ({ shape: "poly", open: true, points: v, stroke: "vn", keys: kk })), { shape: "circle", r: 2.4, x: dir * 18, y: -10, fill: "wg0", stroke: "vn", keys: kk }]; };
+    return [{ shape: "poly", points: hind, fill: "wg1", stroke: "wg0", keys: kk }, { shape: "poly", points: fore, fill: "wg1", stroke: "wg0", keys: kk }, { shape: "poly", points: fore.map(([x, y]) => [x * .72, y * .72 - 1]), fill: "wg2", keys: kk },
+      ...veins.map((v) => ({ shape: "poly", open: true, points: v, stroke: "vn", keys: kk })),
+      ...[[5.5, "wg0", 0], [4.2, "em", 0], [2.4, "ey", 0], [1, "ec", 1]].map(([r, fill, o]) => ({ shape: "poly", points: ell(dir * 23 - o, -12 - o, r, r, 10), fill, keys: kk }))]; };
   const body = [{ shape: "poly", points: ell(0, 2, 3.4, 12, 12), fill: "wg1", stroke: "wg0" }, { shape: "circle", r: 3.4, x: 0, y: -11, fill: "wg1", stroke: "wg0" },
     { shape: "circle", r: 1, x: -1.4, y: -12, fill: "ey" }, { shape: "circle", r: 1, x: 1.4, y: -12, fill: "ey" },
-    { shape: "poly", open: true, points: [[-1, -14], [-6, -22], [-10, -22]], stroke: "wg3" }, { shape: "poly", open: true, points: [[1, -14], [6, -22], [10, -22]], stroke: "wg3" }];
+    ...[-6, -2, 2, 6].map((y) => ({ shape: "poly", open: true, points: [[-3, y], [3, y]], stroke: "wg3" })),
+    { shape: "poly", open: true, points: [[-1, -14], [-5, -22], [-7, -26]], stroke: "wg3" }, { shape: "poly", open: true, points: [[1, -14], [5, -22], [7, -26]], stroke: "wg3" },
+    { shape: "circle", r: 1.6, x: -7, y: -26, fill: "em" }, { shape: "circle", r: 1.6, x: 7, y: -26, fill: "em" }];
   const pod = calm ? [] : [-1, 1].map((d) => ({ shape: "poly", points: [[0, -16], [d * 6, -8], [d * 6, 8], [0, 16]], x: ax, y: ay + 10, fill: "as3", stroke: "as1", keys: [{ t: 0, rot: 0, alpha: 1 }, { t: 2.4, rot: 0 }, { t: 3, rot: d * .9, x: ax + d * 4 }, { t: 4, alpha: 1 }, { t: 4.6, alpha: 0, y: ay + 60 }] }));
   return {
     id: "mothAsh", w, h, period: 8, still: .3, seed: 9501, palette: MOTH_PALETTE,
@@ -252,11 +270,12 @@ function mothSequence(calm) {
 // ------------------------------------------------------------------ the wild Triceratops (capture): found footage from a trail camera in a
 // fern valley at dusk, grainy and green in its night light. A herd walks past; one comes up to the lens, snorts against it, the picture
 // jolts, and it wanders off. The camera's stamp in the corner.
-const CAM_PALETTE = { ink: "#020402", g0: "#061008", g1: "#0c1c10", g2: "#16301a", g3: "#245028", g4: "#3a7a3a", g5: "#64aa5a", g6: "#a8e090", tx: "#c8f4b0" };
-const CAM_TONE = f({ tr0: "g0", tr1: "g2", tr2: "g3", tr3: "g4", be: "g5", fr: "g3", fr1: "g4", hn: "g6", hn0: "g4", ey: "ink", ew: "g6", bk: "g1", ink: "ink" });
+const CAM_PALETTE = { ink: "#020402", g0: "#061008", g1: "#0c1c10", g2: "#16301a", g3: "#245028", g4: "#3a7a3a", g5: "#64aa5a", g6: "#a8e090", tx: "#c8f4b0",
+  // the Triceratops in its own colours (TRI_ART), lit by the camera's flash: the creature stays the creature, only the night is green
+  tr0: "#4a3410", tr1: "#8a6418", tr2: "#d39f1c", tr3: "#f2cf35", be: "#fff0a0", hn: "#fff6dc", hn0: "#d8bf86", fr: "#e88a2c", fr1: "#f6b83e", ey: "#241808", ew: "#fffef4", bk: "#5a3d14" };
 function camScene(calm) {
   const w = 180, h = 320, gy = 236;
-  const walker = (x0, x1, t0, t1, sc, y) => ({ id: null, kind: "vector", area: [0, 120, w, 140], view: { x: x0, y, scale: sc, squash: 1, up: 0 }, keys: calm ? [{ t: 0, x: (x0 + x1) / 2 }] : [{ t: 0, x: x0 }, { t: t0, x: x0 }, { t: t1, x: x1 }], shapes: tone(triShapes(2, [], calm ? [] : rock("rot", 0, .3, t0, t1, Math.round((t1 - t0) * 3), true)), CAM_TONE) });
+  const walker = (x0, x1, t0, t1, sc, y) => ({ id: null, kind: "vector", area: [0, 120, w, 140], view: { x: x0, y, scale: sc, squash: 1, up: 0 }, keys: calm ? [{ t: 0, x: (x0 + x1) / 2 }] : [{ t: 0, x: x0 }, { t: t0, x: x0 }, { t: t1, x: x1 }], shapes: triShapes(2, [], calm ? [] : rock("rot", 0, .3, t0, t1, Math.round((t1 - t0) * 3), true)) });
   const near = calm ? [{ t: 0, x: -50, y: 340, scale: 3.6 }] : [{ t: 0, x: -300, y: 320, scale: 3 }, { t: 3.4, x: -300, y: 320 }, { t: 4.6, x: -70, y: 336, scale: 3.6 }, { t: 5.6, x: -50, y: 342, scale: 3.9 }, { t: 7.4, x: 300, y: 320, scale: 3.2 }];
   const sniff = calm ? [] : [{ t: 0, rot: 0 }, { t: 4.6, rot: 0 }, { t: 4.9, rot: .2 }, { t: 5.2, rot: -.1 }, { t: 5.5, rot: .25 }, { t: 6, rot: 0 }];
   return {
@@ -267,7 +286,7 @@ function camScene(calm) {
       { id: "ground", kind: "mass", points: [[-8, gy - 6], [w + 8, gy - 10], [w + 8, h + 8], [-8, h + 8]], ramp: ["g1", "g2", "g3"], value: .4, texture: .35, texScale: [5, 2], lit: .2, jag: 1, seed: 62 },
       { ...walker(-60, 240, .3, 6.5, 1.0, gy), id: "far1" }, { ...walker(-100, 220, 1.2, 7.8, 1.15, gy + 8), id: "far2" },
       { id: "ferns", kind: "grass", line: [[-4, gy + 30], [w + 4, gy + 30]], depth: 50, count: 260, h: [6, 22], ramp: ["g2", "g3", "g4"], near: ["g1", "g2", "g3"], bias: 1.2, wind: { k: 2, wave: 60, amp: calm ? 0 : 2 }, seed: 63 },
-      { id: "near", kind: "vector", area: [0, 0, w, h], view: { x: -300, y: 320, scale: 3, squash: 1, up: 0 }, keys: near, shapes: tone(triShapes(2, sniff, calm ? [] : rock("rot", 0, .25, 3.4, 7.2, 10, false)), CAM_TONE) },
+      { id: "near", kind: "vector", area: [0, 0, w, h], view: { x: -300, y: 320, scale: 3, squash: 1, up: 0 }, keys: near, shapes: triShapes(2, sniff, calm ? [] : rock("rot", 0, .25, 3.4, 7.2, 10, false)) },
       { kind: "particles", area: [0, 0, w, h], count: calm ? 0 : 60, drift: [0, 0], wobble: 1, ramp: ["g3", "g5"], cycles: 6, spread: 4, seed: 64 },
       { id: "vignette", kind: "mass", shapes: [[[-8, -8], [w + 8, -8], [w + 8, h + 8], [-8, h + 8], [-8, 40], [10, 14], [40, -2]].slice(0, 0), [[-8, -8], [60, -8], [-8, 70]], [[w + 8, -8], [w - 60, -8], [w + 8, 70]], [[-8, h + 8], [60, h + 8], [-8, h - 70]], [[w + 8, h + 8], [w - 60, h + 8], [w + 8, h - 70]]], ramp: ["ink", "g0"], value: .2, texture: 0, lit: 0, jag: 3, seed: 65 },
     ],
@@ -290,7 +309,7 @@ function camSequence(calm) {
 const JOKA_PALETTE = {
   ink: "#020304", sk0: "#05080c", sk1: "#0a1018", sk2: "#121c26", sk3: "#1e2c36", cl0: "#0a0e14", cl1: "#141c24", cl2: "#24303a", cl3: "#5a6a74", mn: "#c8d4dc",
   se0: "#04080c", se1: "#0a1420", se2: "#14243a", se3: "#2a4258", se4: "#7a96a8", fm: "#c8dce4",
-  jk0: "#050806", jk1: "#0e1610", jk2: "#1f2a22", jk3: "#36463a", tn: "#ece8dc", tn0: "#9a9688", ey: "#e2a632", rk: "#0a0c0e", tx: "#eef4f8",
+  jk0: "#050806", jk1: "#14301e", jk2: "#23472e", jk3: "#36463a", jr: "#d8541e", jr0: "#7a2410", tn: "#ece8dc", tn0: "#9a9688", ey: "#e2a632", rk: "#0a0c0e", tx: "#eef4f8",
 };
 function jokaShapes(calm) {
   const S = (pts, fill, stroke = "jk0") => ({ shape: "poly", points: pts, fill, stroke });
@@ -306,6 +325,8 @@ function jokaShapes(calm) {
     S(band([[-6, -44], [-8, -20], [-6, 0]], 18, 16), "jk1"), S([[-16, 0], [4, 0], [4, -4], [-16, -4]], "jk1"),
     ...vol([[-22, -48], [-18, -84], [-6, -104], [12, -110], [24, -100], [24, -70], [18, -44], [-6, -36]], "jk1", "jk2", { toward: [2, -3], k: .74, stroke: "jk0" }),
     ...tines,
+    S([[-14, -100], [-20, -140], [-8, -104]], "jk0", "jk0"),
+    S([[12, -96], [22, -86], [22, -66], [16, -50], [8, -56], [10, -80]], "jr", "jk0"), ...[-86, -76, -66].map((y) => ({ shape: "poly", open: true, points: [[12, y], [21, y + 2]], stroke: "jr0" })),
     S(band([[10, -48], [12, -24], [10, 0]], 20, 17), "jk2"), S([[0, 0], [22, 0], [22, -4], [0, -4]], "jk2"),
     S(band([[18, -86], [30, -78], [34, -70]], 7, 5), "jk2"), ...[0, 1, 2].map((i) => S([[32 + i * 2, -70], [34 + i * 2, -65], [36 + i * 2, -70]], "tn0", null)),
     { shape: "poly", points: [[0, 0], [16, 2], [26, 6], [16, 9], [2, 6]], x: hx + 2, y: hy + 6, fill: "jk1", stroke: "jk0", keys: jaw },
@@ -617,17 +638,21 @@ function queenSequence(calm) {
 // Its look (king-cobra.ts): a very long grey snake with black spots and a broad hood.
 const COBRA_PALETTE = {
   ink: "#040404", sk0: "#100a10", sk1: "#2a1418", sk2: "#6a2a20", sk3: "#b85a2a", sk4: "#f0a050", su: "#ffe0a0",
-  gr0: "#0a0c08", gr1: "#161a10", gr2: "#262c18", gr3: "#3e4422", gr4: "#6a6a34", cb0: "#1a1a1c", cb1: "#4a4844", cb2: "#7a7874", cb3: "#9a968c", sp: "#141416", ey: "#7dd34a", tx: "#f4f0e4",
+  gr0: "#0a0c08", gr1: "#161a10", gr2: "#262c18", gr3: "#3e4422", gr4: "#6a6a34", cb0: "#2a2a2a", cb1: "#6a6862", cb2: "#9a978e", cb3: "#c4c0b4", sp: "#141416", ey: "#7dd34a", tx: "#f4f0e4",
 };
 function cobraShapes(calm) {
   const S = (pts, fill, stroke = "ink") => ({ shape: "poly", points: pts, fill, stroke });
   const gape = calm ? [{ t: 0, rot: 0 }] : [{ t: 0, rot: 0 }, { t: 5.8, rot: 0 }, { t: 6.1, rot: .6 }];
+  // in the game's colours (KING_COBRA art): ash-grey scales scattered with black blotches, a paler belly, a blunt pale head
+  const blot = (x, y, r) => S(ell(x, y, r * 1.3, r, 8), "sp", null);
   return [
-    S(band([[0, 0], [-6, -20], [2, -40], [0, -56]], 12, 9), "cb0"),
-    S(ell(0, -74, 23, 17, 22).map(([x, y]) => [x * (1 - Math.max(0, y + 64) * .07), y]), "cb0"),
-    S(ell(0, -73, 10, 13, 16).map(([x, y]) => [x * (1 - Math.max(0, y + 64) * .08), y]), "cb1", null),
-    ...[-66, -72, -78, -84].map((y) => ({ shape: "poly", open: true, points: [[-6, y], [6, y]], stroke: "cb0" })),
-    S(ell(0, -93, 7.5, 6.5, 14), "cb1"), S(ell(0, -88, 5, 3, 10), "cb1", null),
+    S(band([[0, 0], [-6, -20], [2, -40], [0, -56]], 12, 9), "cb2", "cb0"),
+    blot(-4, -14, 2.2), blot(1, -30, 2.4), blot(-2, -46, 2),
+    S(ell(0, -74, 23, 17, 22).map(([x, y]) => [x * (1 - Math.max(0, y + 64) * .07), y]), "cb2", "cb0"),
+    blot(-15, -78, 2.4), blot(15, -76, 2.2), blot(-11, -66, 1.8), blot(12, -88, 1.8), blot(-14, -88, 1.6), blot(16, -66, 1.6),
+    S(ell(0, -73, 10, 13, 16).map(([x, y]) => [x * (1 - Math.max(0, y + 64) * .08), y]), "cb3", null),
+    ...[-66, -72, -78, -84].map((y) => ({ shape: "poly", open: true, points: [[-6, y], [6, y]], stroke: "cb1" })),
+    S(ell(0, -93, 7.5, 6.5, 14), "cb3", "cb0"), S(ell(0, -88, 5, 3, 10), "cb3", null), blot(4, -97, 1),
     { shape: "poly", points: [[-4, 0], [4, 0], [0, 2]], x: 0, y: -87, fill: "ink", keys: gape.map((q) => ({ t: q.t, scale: 1 + q.rot * 1.5 })) },
     S(ell(-3.6, -94, 1.3, .8, 8), "ey", null), S(ell(3.6, -94, 1.3, .8, 8), "ey", null),
   ];
@@ -665,7 +690,7 @@ function cobraSequence(calm) {
 const SUN_PALETTE = {
   ink: "#040306", sk0: "#08061a", sk1: "#16102c", sk2: "#3a1e3a", sk3: "#7a3a3a", sk4: "#c8603a", st: "#a8a0c8",
   du0: "#0a0608", du1: "#1e100c", du2: "#4a2a16", du3: "#a86a2a", du4: "#e0a84a",
-  ln0: "#3a1606", ln1: "#a86a1a", ln2: "#f2b632", ln3: "#ffe08a", rd: "#c4261c", or0: "#ffd24a", or1: "#fff3b0", or2: "#ffffff", tx: "#fff8e4",
+  ln0: "#3a1606", ln1: "#b0601e", ln2: "#e89a40", ln3: "#ffe08a", rd: "#c4261c", mn: "#e0581c", mn1: "#8a2a10", or0: "#ffd24a", or1: "#fff3b0", or2: "#ffffff", tx: "#fff8e4",
 };
 function sunShapes(calm) {
   const S = (pts, fill, stroke = "ln0") => ({ shape: "poly", points: pts, fill, stroke });
@@ -677,7 +702,9 @@ function sunShapes(calm) {
     ...vol([[-28, -22], [-24, -34], [-4, -38], [16, -36], [26, -28], [22, -18], [-20, -18]], "ln1", "ln2", { toward: [1, -2], k: .74, stroke: "ln0" }),
     ...[-14, 18].map((x, i) => ({ shape: "poly", points: band([[0, 0], [2, 10], [0, 20]], 7, 5), x, y: -20, fill: "ln2", stroke: "ln0", keys: step.map((q) => ({ t: q.t, rot: q.rot * (i ? -1 : 1) })) })),
     { shape: "circle", x: 28, y: -46, r: 20, dots: 32, stroke: "or0", keys: flare },
-    { shape: "circle", x: 28, y: -46, r: 15, fill: "or0" }, { shape: "ball", x: 28, y: -46, r: 12, ramp: ["or0", "or1", "or2"] },
+    // the mane as the game draws it (SUN_TITAN art): a ragged ruff of flame-tongues, dark red outside to orange, round the blazing face
+    ...[[24, 20, "mn1"], [20, 16, "mn"], [16, 11, "rd"]].flatMap(([R, r0, fill], j) => [S(Array.from({ length: 26 }, (_, i) => { const a = i * Math.PI * 2 / 26 + j * .12 - .4, rr = i % 2 ? r0 : R + (i % 4 === 1 ? 2 : 0) - (Math.cos(a) > .5 ? 6 : 0); return [+(28 + Math.cos(a) * rr).toFixed(2), +(-46 + Math.sin(a) * rr * .92).toFixed(2)]; }), fill, j ? null : "ln0")]),
+    { shape: "circle", x: 28, y: -46, r: 13, fill: "or0" }, { shape: "ball", x: 28, y: -46, r: 11, ramp: ["or0", "or1", "or2"] },
   ];
 }
 function sunScene(calm) {
@@ -762,7 +789,10 @@ function unfScene(calm) {
   const opened = calm ? [{ t: 0, alpha: 1 }] : [{ t: 0, alpha: 0 }, { t: 3.6, alpha: 0 }, { t: 3.62, alpha: 1 }, { t: 6.2, alpha: 1 }, { t: 6.22, alpha: 0 }];
   const turn = calm ? [] : [{ t: 0, rot: 0, z: 40 }, { t: 3, rot: 1.6, z: 34 }, { t: 3.6, rot: 1.9, z: 8 }, { t: 6.2, rot: 1.9, z: 8 }, { t: 7.2, rot: 2.4, z: 40 }, { t: 9, rot: 3, z: 42 }];
   const F = 18, cross = [[0, 0], [F, 0], [-F, 0], [0, F], [0, -F], [0, 2 * F]];
-  const faces = cross.map(([x, y]) => ({ shape: "poly", points: [[-F / 2 + 1, -F / 2 + 1], [F / 2 - 1, -F / 2 + 1], [F / 2 - 1, F / 2 - 1], [-F / 2 + 1, F / 2 - 1]], x, y: y - F / 2, fill: "ps2", stroke: "gd", keys: opened }));
+  // its faces as the game draws them (UNFOLDER art): pale stone slabs framed in gold, each cut with a square-in-a-diamond engraving
+  const sq = (k) => [[-k, -k], [k, -k], [k, k], [-k, k]], dia = (k) => [[0, -k], [k, 0], [0, k], [-k, 0]];
+  const faces = cross.flatMap(([x, y]) => [{ shape: "poly", points: sq(F / 2 - 1), x, y: y - F / 2, fill: "ps1", stroke: "gd", keys: opened },
+    { shape: "poly", points: dia(F / 2 - 3), x, y: y - F / 2, stroke: "ps0", keys: opened }, { shape: "poly", points: sq(F / 4 - 1), x, y: y - F / 2, fill: "ps2", stroke: "ps0", keys: opened }]);
   return {
     id: "unfWilds", w, h, period: 8, still: .3, seed: 10701, palette: UNF_PALETTE,
     layers: [
@@ -774,7 +804,7 @@ function unfScene(calm) {
       { id: "cube", kind: "vector", area: [0, 60, w, 260], view: { x: 90, y: 262, scale: 1.6, squash: .42, up: 1 }, shapes: [
         { shape: "circle", r: 30, x: 0, y: 0, z: 0, stroke: "mo3", keys: calm ? [] : [{ t: 0, alpha: .4 }] },
         ...faces,
-        { shape: "box", s: F, h: F, z: 40, rot: 0, ramp: ["ps0", "ps1", "ps3"], stroke: "gd", keys: keys(closed, turn) },
+        { shape: "box", s: F, h: F, z: 40, rot: 0, ramp: ["ps0", "ps1", "ps2"], stroke: "gd", keys: keys(closed, turn) },
       ] },
       { kind: "glow", x: 90, y: 180, r: 60, squash: 1, tint: "gd2", amounts: [.15, .3], into: ["ps1", "ps2", "ps3", "gd", "gd2", "sk2", "sk3"], falloff: 1.4, ...(calm ? {} : { pulse: .15, pulseK: 3 }) },
       { kind: "particles", area: [40, 120, 100, 140], count: calm ? 0 : 16, drift: [0, -40], wobble: 3, ramp: ["mo3", "cr2", "gd"], cycles: 2, spread: 2, seed: 174 },
@@ -871,27 +901,33 @@ function gnomonSequence(calm) {
 // Its look (lodestar-keel.ts).
 const KEEL2_PALETTE = {
   ink: "#040408", sk0: "#0c1024", sk1: "#1e2040", sk2: "#3e2e54", sk3: "#7a4a5e", sk4: "#c8785e",
-  vl0: "#06060c", vl1: "#0e0e18", vl2: "#1a1a28", rk0: "#0a080c", rk1: "#1e1a20", rk2: "#36303a", br: "#8a6a3a", cy0: "#2aa8c8", cy1: "#8ae8ff", am: "#ffb84a", lg: "#2a2a36", jt: "#ffd890", tx: "#f0f4ff",
+  vl0: "#06060c", vl1: "#0e0e18", vl2: "#1a1a28", rk0: "#0a080c", rk1: "#1e1a20", rk2: "#36303a", br: "#b07a2a", cy0: "#2a8ac8", cy1: "#8ae8ff", am: "#ffb84a", lg: "#24304a", jt: "#f0c060", kw0: "#4a5260", kw1: "#a8b2bc", kw2: "#e4eaf0", tx: "#f0f4ff",
 };
 function keelShapes2(calm) {
+  // as the game draws it (close-view-beast-keel.ts): a floating spinning-top fortress. A pale stone disc crowned with merlons, its deck
+  // ringed in blue rune-circles round a white keep; a gold band at its waist; a bowl of dark stone tapering to the lodestone, a blue ring
+  // with a bright core, and a spike below. Lights in the bowl's windows, and the lodestone's glow.
   const S = (pts, fill, stroke = "rk0") => ({ shape: "poly", points: pts, fill, stroke });
-  const legs = [-34, -20, -6, 8, 22, 36].map((x, i) => { const sw = i % 2 ? 1 : -1, kk = calm ? [] : rock("rot", 0, .14 * sw, 0, 9, 10, false);
-    return { shape: "poly", open: true, points: [[0, 0], [x * .3, -20], [x * .5 + sw * 6, 30], [x * .55 + sw * 4, 70]], x, y: -70, stroke: "lg", keys: kk }; });
+  const turn = calm ? [] : Array.from({ length: 19 }, (_, i) => ({ t: i * .5, spin: i * .12 }));
   return [
-    ...legs,
-    S([[-46, -76], [46, -76], [30, -40], [10, -14], [0, 0], [-10, -14], [-30, -40]], "rk1"),
-    S([[-40, -74], [40, -74], [26, -46], [8, -22], [-8, -22], [-26, -46]], "rk2", null),
-    S([[-48, -80], [48, -80], [46, -74], [-46, -74]], "br", "rk0"),
-    ...[[-30, -66], [-18, -64], [-6, -62], [6, -62], [18, -64], [30, -66], [-16, -50], [-4, -48], [8, -48], [18, -50], [-6, -34], [4, -34]].map(([x, y]) => S([[x - 1.5, y - 1], [x + 1.5, y - 1], [x + 1.5, y + 1], [x - 1.5, y + 1]], "am", null)),
-    ...[[-34, 10], [-20, 18], [-4, 26], [14, 16], [30, 12]].map(([x, hh]) => S([[x - 4, -80], [x - 3, -80 - hh], [x, -84 - hh], [x + 3, -80 - hh], [x + 4, -80]], "rk2")),
-    ...[[-12, 8], [10, 7]].map(([x, r]) => S(ell(x, -82, r, r * .9, 12).filter(([, y]) => y <= -82).concat([[x - r, -82]]), "cy0", "rk0")),
-    ...[[-12, 8], [10, 7]].map(([x, r]) => ({ shape: "circle", r: 1.4, x, y: -86, fill: "cy1" })),
-    { shape: "poly", open: true, points: [[0, 0], [-4, 12], [2, 24]], stroke: "rk2" }, { shape: "circle", r: 2, x: 0, y: -2, fill: "am" },
+    S([[-44, -60], [44, -60], [40, -48], [24, -30], [10, -18], [-10, -18], [-24, -30], [-40, -48]], "rk1"),
+    S([[-38, -58], [38, -58], [34, -48], [20, -32], [8, -22], [-8, -22], [-20, -32], [-34, -48]], "rk2", null),
+    ...[[-26, -46], [-14, -42], [-2, -42], [10, -42], [22, -46], [-8, -32], [4, -32]].map(([x, y]) => S([[x - 1.5, y - 1], [x + 1.5, y - 1], [x + 1.5, y + 1], [x - 1.5, y + 1]], "am", null)),
+    S(ell(0, -60, 48, 8, 24), "br", "rk0"), S(ell(0, -62, 46, 6, 24), "jt", null),
+    S(ell(0, -68, 46, 12, 24), "kw1", "kw0"), S(ell(0, -71, 44, 10, 24), "kw2", null),
+    ...Array.from({ length: 11 }, (_, i) => { const x = -40 + i * 8, y = -71 - Math.sqrt(Math.max(0, 1 - (x / 44) ** 2)) * 10; return S([[x - 2.5, y + 2], [x - 2.5, y - 4], [x + 2.5, y - 4], [x + 2.5, y + 2]], "kw1", "kw0"); }),
+    ...[[32, 6.5], [20, 4]].map(([rx, ry]) => ({ shape: "poly", points: ell(0, -70, rx, ry, 20), stroke: "cy0" })),
+    ...[0, 1, 2, 3].map((i) => ({ shape: "circle", r: 1, x: 0, y: -70, fill: "cy1", keys: calm ? [{ t: 0, x: +(Math.cos(i * 1.57) * 32).toFixed(2), y: +(-70 + Math.sin(i * 1.57) * 6.5).toFixed(2) }] : turn.map((q) => ({ t: q.t, x: +(Math.cos(i * 1.57 + q.spin * 6) * 32).toFixed(2), y: +(-70 + Math.sin(i * 1.57 + q.spin * 6) * 6.5).toFixed(2) })) })),
+    S([[-6, -71], [-6, -82], [6, -82], [6, -71]], "kw2", "kw0"), S([[-6, -82], [6, -82], [4, -85], [-4, -85]], "kw1", null),
+    S([[-12, -18], [12, -18], [6, -6], [-6, -6]], "rk1"),
+    { shape: "circle", r: 14, x: 0, y: 4, fill: "lg", stroke: "cy0" }, { shape: "circle", r: 10, x: 0, y: 4, fill: "cy0" }, { shape: "ball", r: 6, x: 0, y: 4, ramp: ["cy0", "cy1", "tx"] },
+    S([[-3, 17], [3, 17], [0, 34]], "rk2"),
   ];
 }
 function keel2Scene(calm) {
   const w = 180, h = 320, gy = 276;
-  const walk = calm ? [{ t: 0, x: 92, y: gy - 70 }] : [{ t: 0, x: 40, y: gy - 70 }, { t: 9, x: 120, y: gy - 74 }];
+  // it drifts across the valley at dusk, hanging over the ground on its lodestone, bobbing slowly
+  const walk = calm ? [{ t: 0, x: 92, y: gy - 120 }] : Array.from({ length: 10 }, (_, i) => ({ t: i, x: 40 + i * 9, y: +(gy - 120 + Math.sin(i * 1.3) * 3).toFixed(2) }));
   const fliers = calm ? [] : [0, 1, 2].flatMap((i) => { const kk = Array.from({ length: 19 }, (_, j) => { const t = j * .5, a = t * (1.2 + i * .3) + i * 2; return { t, x: +(80 + t * 9 + Math.cos(a) * (50 + i * 10)).toFixed(1), y: +(140 + Math.sin(a) * (18 + i * 6) - i * 20).toFixed(1) }; });
     return [{ shape: "circle", r: 1.6, fill: "rk0", keys: kk }, { shape: "circle", r: 1, fill: "jt", keys: kk.map((q) => ({ ...q, y: q.y + 2 })) }]; });
   return {
@@ -900,8 +936,8 @@ function keel2Scene(calm) {
       { id: "sky", kind: "sky", stops: [[0, "sk0"], [80, "sk1"], [150, "sk2"], [210, "sk3"], [246, "sk4"]] },
       { kind: "glow", x: 140, y: 240, r: 140, squash: 1.2, tint: "sk4", amounts: [.1, .2, .3], into: ["sk1", "sk2", "sk3", "sk4"], only: ["sky"], falloff: 1.4 },
       { id: "far", kind: "mass", points: [[-8, 250], [40, 236], [90, 246], [140, 230], [w + 8, 244], [w + 8, h], [-8, h]], ramp: ["vl0", "vl1", "vl2"], value: .4, texture: .15, lit: .3, light: [.4, -1], jag: 2, seed: 201 },
-      { id: "keel", kind: "vector", area: [0, 60, w, 240], view: { x: 40, y: gy - 70, scale: 1.15, squash: 1, up: 0 }, keys: walk, shapes: keelShapes2(calm) },
-      { kind: "glow", x: 140, y: 240, r: 220, squash: 1, tint: "sk4", amounts: [.25, .5], into: ["rk0", "rk1", "rk2", "br", "lg", "sk4"], only: ["keel"], edgeOnly: true, rim: 1.4, falloff: .6 },
+      { id: "keel", kind: "vector", area: [0, 60, w, 240], view: { x: 40, y: gy - 120, scale: 1.15, squash: 1, up: 0 }, keys: walk, shapes: keelShapes2(calm) },
+      { kind: "glow", x: 140, y: 240, r: 220, squash: 1, tint: "sk4", amounts: [.25, .5], into: ["kw1", "kw2", "rk1", "rk2", "br", "jt", "sk4"], only: ["keel"], edgeOnly: true, rim: 1.4, falloff: .6 },
       { id: "fliers", ...plane("fliers", [0, 60, w, 160], fliers) },
       { id: "valley", kind: "mass", points: [[-8, gy], [60, gy - 4], [120, gy], [w + 8, gy - 4], [w + 8, h + 8], [-8, h + 8]], ramp: ["ink", "vl0", "vl1"], value: .35, texture: .2, lit: .2, jag: 1, seed: 202 },
     ],
@@ -952,13 +988,13 @@ function errataSequence(calm) {
 // (stormwheel.ts): a slowly turning ring of black cloud round a calm eye, the Hailheart floating in the eye with six orbiting hailstones.
 const STORM_PALETTE = {
   ink: "#020306", sk0: "#04060e", sk1: "#0a0e1c", sk2: "#121a2e", st: "#8a98c0",
-  cl0: "#04050a", cl1: "#0a0c14", cl2: "#141824", cl3: "#2a3244", pk0: "#0e121c", pk1: "#2a3448", pk2: "#6a7a94", pk3: "#c8d4e4",
+  cl0: "#0e1018", cl1: "#1e2230", cl2: "#363e52", cl3: "#5e6a82", pk0: "#0e121c", pk1: "#2a3448", pk2: "#6a7a94", pk3: "#c8d4e4",
   ic0: "#2a5a8a", ic1: "#5aa0d8", ic2: "#a8dcff", ic3: "#f0fbff", ra: "#3a4a64", tx: "#eef6ff",
 };
 function stormScene(calm) {
   const w = 180, h = 320;
   const spin = calm ? [] : [{ t: 0, spin: 0 }, { t: 9, spin: .25 }];
-  const puffs = Array.from({ length: 22 }, (_, i) => { const a = i / 22 * Math.PI * 2, r = 70 + (i % 3) * 8; return { shape: "ball", r: 18 + (i % 4) * 4, x: +(Math.cos(a) * r).toFixed(2), y: +(Math.sin(a) * r).toFixed(2), z: 20, ramp: ["cl0", "cl1", "cl2", "cl3"],
+  const puffs = Array.from({ length: 30 }, (_, i) => { const a = i / 30 * Math.PI * 2, r = 64 + (i % 3) * 6 - (i % 2) * 8; return { shape: "ball", r: 9 + (i % 4) * 2.5, x: +(Math.cos(a) * r).toFixed(2), y: +(Math.sin(a) * r).toFixed(2), z: 20, ramp: ["cl0", "cl1", "cl2", "cl3"],
     keys: calm ? [] : Array.from({ length: 10 }, (_, j) => { const t = j, b = a + t * .07; return { t, x: +(Math.cos(b) * r).toFixed(2), y: +(Math.sin(b) * r).toFixed(2) }; }) }; });
   const orbit = (i) => calm ? [{ t: 0, x: Math.cos(i) * 22, y: Math.sin(i) * 22 }] : Array.from({ length: 19 }, (_, j) => { const t = j * .5, a = i + t * 1.2; return { t, x: +(Math.cos(a) * 22).toFixed(2), y: +(Math.sin(a) * 22).toFixed(2) }; });
   return {
@@ -969,10 +1005,13 @@ function stormScene(calm) {
       { id: "peaks", kind: "mass", points: [[-8, 260], [24, 200], [50, 230], [84, 170], [120, 226], [150, 190], [w + 8, 230], [w + 8, h + 8], [-8, h + 8]], ramp: ["pk0", "pk1", "pk2", "pk3"], rim: "pk2", value: .2, texture: .12, texScale: [6, 10], lit: .4, light: [-.4, -1], jag: 2.5, fade: [180, 300, .2], seed: 222 },
       { kind: "rain", area: [0, 100, 60, 220], count: calm ? 20 : 60, slope: .2, len: [5, 9], ramp: ["ra", "pk2"], cycles: 10, spread: 3, seed: 223 },
       { kind: "rain", area: [120, 100, 60, 220], count: calm ? 20 : 60, slope: .2, len: [5, 9], ramp: ["ra", "pk2"], cycles: 10, spread: 3, seed: 224 },
-      { id: "wheel", kind: "vector", area: [0, 0, w, 260], view: { x: 90, y: 150, scale: 1.25, squash: .5, up: 1 }, shapes: [
+      { id: "wheel", kind: "vector", area: [0, 0, w, 260], view: { x: 90, y: 150, scale: 1.1, squash: .75, up: 1 }, shapes: [
         ...puffs,
-        { shape: "box", s: 10, h: 12, z: 8, rot: 0, ramp: ["ic0", "ic1", "ic2"], stroke: "ic3", keys: calm ? [] : [{ t: 0, rot: 0 }, { t: 9, rot: 4 }] },
-        { shape: "ball", r: 6, x: 0, y: 0, z: 24, ramp: ["ic1", "ic2", "ic3"] },
+        // the heart as the game draws it (STORMWHEEL art): a glowing frost orb with a six-armed star of ice in it, in a ring of storm cloud
+        ...puffs.filter((_, i) => i % 2).map((q) => ({ shape: "ball", r: 2.2, x: q.x, y: q.y, z: q.z + q.r * .7, ramp: ["ic1", "ic2", "ic3"], keys: q.keys })),
+        { shape: "ball", r: 12, x: 0, y: 0, z: 18, ramp: ["ic0", "ic1", "ic2"] },
+        ...[0, 1, 2, 3, 4, 5].map((i) => ({ shape: "poly", open: true, points: [[0, 0], [+(Math.cos(i * 1.047) * 9).toFixed(2), +(Math.sin(i * 1.047) * 9).toFixed(2)]], z: 30, stroke: "ic3", keys: calm ? [] : [{ t: 0, rot: 0 }, { t: 9, rot: 1.5 }] })),
+        { shape: "ball", r: 3, x: 0, y: 0, z: 31, ramp: ["ic2", "ic3", "tx"] },
         ...[0, 1, 2, 3, 4, 5].map((i) => ({ shape: "ball", r: 2.4, z: 16, ramp: ["ic0", "ic2", "ic3"], x: Math.cos(i) * 22, y: Math.sin(i) * 22, keys: orbit(i) })),
       ] },
       { kind: "glow", x: 90, y: 124, r: 56, squash: 1, tint: "ic2", amounts: [.12, .24, .36], into: ["sk1", "sk2", "cl2", "cl3", "ic1", "ic2"], falloff: 1.3, ...(calm ? {} : { pulse: .12, pulseK: 2 }) },
@@ -990,15 +1029,19 @@ function stormSequence(calm) {
 const SIDE_PALETTE = {
   ink: "#030404", sk0: "#0e1214", sk1: "#1e2426", sk2: "#3a3e38", sk3: "#6a6448", sk4: "#9a8a5a", mi: "#5a6058",
   rd0: "#060806", rd1: "#0e140e", rd2: "#18221a", wa0: "#0a0e0e", wa1: "#1a2222", wa2: "#3a4644",
-  sl0: "#0e0e0c", sl1: "#2a2a26", sl2: "#4a4a44", sl3: "#6e6e66", tx: "#e8ece4",
+  sl0: "#2a2820", sl1: "#8a8670", sl2: "#b8b49a", sl3: "#dedac0", tx: "#e8ece4",
 };
 function sideShapes(calm, armKeys) {
   const S = (pts, fill, stroke = "sl0") => ({ shape: "poly", points: pts, fill, stroke });
-  const arm = (x, y, segs, k) => ({ shape: "poly", points: band(segs, 3.4, 1.6), x, y, fill: "sl1", stroke: "sl0", keys: k });
+  // as the game draws it (SIDELONG art): a pale bone frame on stilts, a ribbed carapace with a row of knuckle-studs, a blunt round head,
+  // and long jointed limbs with knobbed joints
+  const arm = (x, y, segs, k) => ({ shape: "poly", points: band(segs, 3.4, 1.6), x, y, fill: "sl2", stroke: "sl0", keys: k });
   return [
-    S(band([[0, 0], [2, -40], [-2, -80]], 6, 4), "sl1"),
-    S([[-14, -80], [-14, -108], [-2, -132], [18, -126], [14, -100], [8, -80]], "sl1"),
-    S([[0, -128], [16, -146], [30, -140], [18, -122]], "sl2"),
+    S(band([[-4, 0], [-2, -40], [-6, -80]], 5, 3.5), "sl1"), S(band([[4, 0], [6, -40], [4, -80]], 5, 3.5), "sl2"),
+    ...vol([[-14, -80], [-14, -108], [-2, -132], [18, -126], [14, -100], [8, -80]], "sl1", "sl2", { toward: [-1, -1], k: .7, stroke: "sl0" }),
+    ...[-122, -112, -102, -92].map((y) => ({ shape: "poly", open: true, points: [[-12, y + 4], [0, y], [12, y + 2]], stroke: "sl0" })),
+    ...[[-2, -126], [4, -116], [6, -106], [6, -96], [4, -86]].map(([x, y]) => ({ shape: "circle", r: 1.6, x, y, fill: "sl3", stroke: "sl0" })),
+    S(ell(22, -136, 9, 8, 12), "sl2"), S(ell(20, -138, 5, 4, 10), "sl3", null),
     arm(-6, -112, [[0, 0], [-16, -12], [-30, -2], [-44, -18], [-52, -40]], armKeys[0]),
     arm(10, -116, [[0, 0], [16, -14], [30, -4], [44, -20], [50, -44]], armKeys[1]),
     arm(-6, -100, [[0, 0], [-20, 4], [-34, -10], [-48, 2], [-60, -12]], armKeys[2]),
@@ -1020,11 +1063,11 @@ function sideScene(calm) {
       { id: "far", kind: "mass", points: [[-8, 232], [80, 224], [160, 230], [240, 220], [w + 8, 228], [w + 8, 260], [-8, 260]], ramp: ["rd0", "rd1"], value: .4, texture: .2, lit: .2, jag: 2, seed: 231 },
       { id: "water", kind: "sea", area: [0, 236, w, 84], ramp: ["wa0", "wa1", "wa2"], cycles: calm ? 0 : 1, streak: [30, 8], value: [.5, .3], chop: .4 },
       { id: "thing", kind: "vector", area: [60, 40, 180, 230], view: { x: 150, y: gy, scale: 1.25, squash: 1, up: 0 }, shapes: sideShapes(calm, [0, 1, 2, 3, 4, 5].map(sway)).map((q) => ({ ...q, keys: keys(q.keys || [], stand) })) },
-      { kind: "glow", x: 150, y: 220, r: 160, squash: 1, tint: "sk4", amounts: [.25, .5], into: ["sl0", "sl1", "sl2", "sl3", "sk4"], only: ["thing"], edgeOnly: true, rim: 1.4, falloff: .6 },
+      { kind: "glow", x: 150, y: 220, r: 160, squash: 1, tint: "sk4", amounts: [.25, .5], into: ["sl1", "sl2", "sl3", "sk4"], only: ["thing"], edgeOnly: true, rim: 1.4, falloff: .6 },
       { kind: "mist", area: [-20, 210, w + 40, 50], count: 14, puffs: 5, r: [16, 28], drift: [8, -2], tint: "mi", amounts: [.2, .4, .6], into: ["rd1", "rd2", "wa1", "wa2", "sl1", "sl2", "sk2", "mi"], alpha: .8, seed: 232 },
       { id: "reeds", kind: "mass", shapes: reeds, ramp: ["ink", "rd0", "rd1"], value: .3, texture: .1, lit: .1, jag: 0, seed: 233 },
-      { id: "arm", ...plane("arm", [0, 120, 200, 140], [{ shape: "poly", points: band([[0, 0], [30, -16], [60, -4], [90, -22], [120, -6]].map(([x, y]) => [x - 120, y]), 6, 3), x: -60, y: 204, fill: "sl0", stroke: "sl0", keys: reach }]) },
-      { kind: "glow", x: 90, y: 140, r: 160, squash: 1, tint: "sk4", amounts: [.25, .5], into: ["sl0", "sl1", "sl2", "sk4"], only: ["arm"], edgeOnly: true, rim: 1.4, falloff: .6 },
+      { id: "arm", ...plane("arm", [0, 120, 200, 140], [{ shape: "poly", points: band([[0, 0], [30, -16], [60, -4], [90, -22], [120, -6]].map(([x, y]) => [x - 120, y]), 6, 3), x: -60, y: 204, fill: "sl1", stroke: "sl0", keys: reach }]) },
+      { kind: "glow", x: 90, y: 140, r: 160, squash: 1, tint: "sk4", amounts: [.25, .5], into: ["sl1", "sl2", "sl3", "sk4"], only: ["arm"], edgeOnly: true, rim: 1.4, falloff: .6 },
     ],
   };
 }
@@ -1044,7 +1087,7 @@ function sideSequence(calm) {
 // red glow, a swarm of motes that is its body.
 const KNIGHT_PALETTE = {
   ink: "#020203", sk0: "#06060a", sk1: "#0e0e14", sk2: "#1a1a22", mi: "#3a3a44",
-  rn0: "#08080a", rn1: "#121216", rn2: "#1e1e24", ar0: "#060608", ar1: "#16161a", ar2: "#2e2e36", ar3: "#5a5a66", rd: "#ff2a2a", rd2: "#ffd0c8", sw: "#8a8a98", tx: "#f4eeee",
+  rn0: "#08080a", rn1: "#121216", rn2: "#1e1e24", ar0: "#060608", ar1: "#16161a", ar2: "#2e2e36", ar3: "#5a5a66", rd: "#ff2a2a", rd2: "#ffd0c8", rdk: "#7a0e0e", sw: "#8a8a98", tx: "#f4eeee",
 };
 function knightScene(calm) {
   const w = 180, h = 320, gy = 266;
@@ -1053,7 +1096,9 @@ function knightScene(calm) {
     S(band([[-6, -40], [-8, -20], [-8, 0]], 9, 8), "ar1", 2.6), S(band([[6, -40], [8, -20], [8, 0]], 9, 8), "ar1", 2.8),
     S([[-14, -40], [-16, -70], [-10, -82], [10, -82], [16, -70], [14, -40]], "ar1", 3.2), S([[-10, -48], [-12, -72], [12, -72], [10, -48]], "ar2", 3.4),
     S(band([[-16, -78], [-22, -58], [-20, -40]], 7, 6), "ar1", 3.6), S(band([[16, -78], [22, -58], [26, -44]], 7, 6), "ar1", 3.6),
-    S([[24, -46], [28, -46], [30, -110], [26, -116], [22, -110]], "ar3", 4.2),
+    S([[24, -46], [28, -46], [30, -110], [26, -116], [22, -110]], "rdk", 4.2, "ar0"), S([[25.5, -48], [26.5, -48], [27, -108], [26, -112]], "rd", 4.4, "rd"),
+    S([[18, -46], [34, -46], [34, -43], [18, -43]], "ar3", 4.2),
+    S([[-1, -44], [1, -44], [1, -78], [-1, -78]], "rd", 4.8, "rd"), S([[-12, -44], [12, -44], [12, -42], [-12, -42]], "rd", 4.8, "rd"),
     S([[-8, -82], [8, -82], [9, -96], [0, -102], [-9, -96]], "ar2", 4), S([[-6, -92], [6, -92], [6, -90], [-6, -90]], "rd", 4.8, "rd"),
   ];
   const motes = calm ? [] : Array.from({ length: 36 }, (_, i) => { const a = i * 2.39, tx = 90 + Math.cos(a) * 14, ty = gy - 10 - (i % 10) * 9;
@@ -1080,12 +1125,15 @@ function knightSequence(calm) {
 // The Psychic Crystal: a cave in the dark. A pale crystal floats in its aura, thrumming; rings of force roll out from it and the world
 // seems to split, ghost crystals sliding apart and back, until it is one again. Its look (monster-pack.ts psychicCrystal): a floating pale
 // crystal, white-blue, with an aura.
-const CRYSTAL_PALETTE = { ink: "#020205", bg0: "#05050c", bg1: "#0a0a18", bg2: "#141428", rk0: "#06060a", rk1: "#10101a", rk2: "#1c1c2c", cr0: "#3a3a6a", cr1: "#8a94c0", cr2: "#c8d4f0", cr3: "#e8eeff", cr4: "#ffffff", tx: "#eef2ff" };
+const CRYSTAL_PALETTE = { ink: "#020205", bg0: "#05050c", bg1: "#0a0a18", bg2: "#141428", rk0: "#06060a", rk1: "#10101a", rk2: "#1c1c2c", cr0: "#1e2266", cr1: "#4a58c8", cr2: "#8a9cf0", cr3: "#c8d4ff", cr4: "#ffffff", tx: "#eef2ff" };
 function crystalScene(calm) {
   const w = 180, h = 320, cx = 90, cy = 160;
   const bob = calm ? [] : rock("y", cy, 4, 0, 9, 6, false);
   const gem = (dx, a, kk) => [{ shape: "poly", points: [[0, -30], [12, -6], [8, 24], [0, 32], [-8, 24], [-12, -6]], x: cx + dx, y: cy, fill: "cr1", stroke: "cr0", alpha: a, keys: kk },
-    { shape: "poly", points: [[0, -30], [12, -6], [0, 0], [-4, -10]], x: cx + dx, y: cy, fill: "cr3", alpha: a, keys: kk }, { shape: "poly", points: [[0, 0], [8, 24], [0, 32]], x: cx + dx, y: cy, fill: "cr2", alpha: a, keys: kk }];
+    { shape: "poly", points: [[0, -30], [12, -6], [0, 0], [-4, -10]], x: cx + dx, y: cy, fill: "cr3", alpha: a, keys: kk }, { shape: "poly", points: [[0, 0], [8, 24], [0, 32]], x: cx + dx, y: cy, fill: "cr2", alpha: a, keys: kk },
+    // as the game draws it (PSYCHIC_CRYSTAL art): a white eye of light in the heart of the blue-violet gem, and a shard at each side
+    { shape: "poly", points: ell(0, 2, 3.2, 5, 10), x: cx + dx, y: cy, fill: "cr4", stroke: "cr3", alpha: a, keys: kk },
+    { shape: "poly", points: [[-14, -2], [-22, 6], [-14, 12], [-12, 4]], x: cx + dx, y: cy, fill: "cr2", stroke: "cr0", alpha: a, keys: kk }, { shape: "poly", points: [[14, -2], [22, 6], [14, 12], [12, 4]], x: cx + dx, y: cy, fill: "cr2", stroke: "cr0", alpha: a, keys: kk }];
   const split = (d) => calm ? [{ t: 0, alpha: 0 }] : [{ t: 0, alpha: 0, x: cx }, { t: 3, alpha: 0, x: cx }, { t: 3.2, alpha: .45, x: cx }, { t: 4.4, x: cx + d }, { t: 5.6, x: cx + d * .6 }, { t: 6.4, alpha: .45, x: cx }, { t: 6.6, alpha: 0 }];
   const rings = calm ? [] : [1, 2.2, 3.4, 4.6].map((t) => ({ shape: "circle", x: cx, y: cy, r: 0, stroke: "cr2", keys: [{ t: 0, alpha: 0 }, { t: t - .01, alpha: 0, r: 0 }, { t, alpha: .8, r: 8 }, { t: t + 1.4, alpha: 0, r: 80 }] }));
   return {
@@ -1093,7 +1141,7 @@ function crystalScene(calm) {
     layers: [
       { id: "back", kind: "sky", stops: [[0, "ink"], [120, "bg0"], [200, "bg1"], [280, "bg2"]] },
       { id: "cave", kind: "mass", shapes: [[[-8, -8], [w + 8, -8], [w + 8, 60], [130, 40], [90, 50], [50, 30], [-8, 70]], [[-8, 110], [20, 160], [16, 260], [-8, 280]], [[w + 8, 120], [160, 170], [168, 250], [w + 8, 270]], [[-8, h + 8], [-8, 270], [60, 258], [120, 262], [w + 8, 268], [w + 8, h + 8]]], ramp: ["rk0", "rk1", "rk2"], value: .35, texture: .35, lit: .4, light: [0, 0], jag: 3, seed: 251 },
-      { kind: "glow", x: cx, y: cy, r: 110, squash: 1, tint: "cr0", amounts: [.12, .24, .36], into: ["ink", "bg0", "bg1", "bg2", "rk1", "rk2", "cr0"], falloff: 1.4, ...(calm ? {} : { pulse: .15, pulseK: 3 }) },
+      { kind: "glow", x: cx, y: cy, r: 110, squash: 1, tint: "cr1", amounts: [.12, .24, .36], into: ["ink", "bg0", "bg1", "bg2", "rk1", "rk2", "cr0"], falloff: 1.4, ...(calm ? {} : { pulse: .15, pulseK: 3 }) },
       { id: "rings", ...plane("rings", [0, 60, w, 220], rings) },
       { id: "ghosts", ...plane("ghosts", [0, 100, w, 140], [...gem(0, .45, split(-34)), ...gem(0, .45, split(34))]) },
       { id: "crystal", ...plane("crystal", [40, 100, 100, 120], gem(0, 1, bob.map((q) => ({ t: q.t, y: q.y })))) },
