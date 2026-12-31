@@ -163,7 +163,7 @@ function noiseField(w, h, sx, sy, seed) {
 // ------------------------------------------------------------------ lighting and the ramps
 // `mats`: { name: { ramp: [palette names, dark to light], tex?: "scale" | "plate" | "bark" | "fur" | "stone" | "none",
 //   texK?, spec? (0..1 glint size), glint? (name), rim? (name), emit? (0..1 self-light), trans? (backlit glow, membranes),
-//   vein? (name: the membrane's bones) } }
+//   vein? (name: the membrane's bones), fres? (0..1: lighter toward the silhouette all round, a ghost's or jelly's rim) } }
 // `light`: { key: [x, y, z], keyK, fill: up-facing cool fill, amb, rim: [x, y] (toward the rim light), rimK, outline? (name) }
 export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null }) {
   if (!(w > 0 && h > 0 && w <= PAINT.maxSide && h <= PAINT.maxSide && w * h <= PAINT.maxArea)) throw new Error("paint: bad body size");
@@ -188,6 +188,7 @@ export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null })
     let v = amb + Math.pow(diff, light.gamma ?? 1.3) * keyK + up * fillK - cav * .45 + (mat.emit || 0);
     if (mat.tex && mat.tex !== "none") v += texField(mat.tex, w, h, seed)[p] * (mat.texK ?? 1) * (.35 + diff);
     if (mat.trans) v += mat.trans * (.5 + .5 * (TR[p] - .5));
+    if (mat.fres) v += mat.fres * (1 - nz); // a glow toward the silhouette all round (a ghost's pale rim over a dark heart; 2026-12-31, additive)
     // the line where this part passes behind another: a dark contact edge
     let behind = false, edgeShadow = false, edgeLit = false;
     for (let k = 0; k < 4; k++) {

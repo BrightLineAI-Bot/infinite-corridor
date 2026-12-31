@@ -12,7 +12,7 @@
 // the rest: every painting inside PAINT's caps, painted once while play is calm (generators yield between paintings), scenes
 // inside the capture caps (16 layers, 48 colours, 110000 pixels). Deterministic: constants and value noise only.
 import { paintBody, paintRock, paintBand, gridSprite, bodyActor, blank } from "./capture-scene-paint.ts";
-import { smokeOf, sculptRig, sweptTail } from "./capture-scene-art-3.ts";
+import { smokeOf, sculptRig, sweptTail, scaleParts } from "./capture-scene-art-3.ts";
 import { seqOf, nameCaption } from "./capture-scene-kit.ts";
 import { wayfarerSprite } from "./pixel-figures.ts";
 
@@ -615,72 +615,154 @@ export const mireHeartSequenceGen = mireScene;
 export const GLOOM_PALETTE = f({
   ink: "#03040a", k0: "#070a16", k1: "#0d1424", k2: "#151e34", k3: "#202c46", k4: "#2e3c58",
   d0: "#0e1a3e", d1: "#1c3a7c", d2: "#2c56a4", d3: "#5a8ad8", d4: "#9fdcff", d5: "#f2fbff",
-  lp0: "#5a3410", lp1: "#b8701e", lp2: "#ffc052", lp3: "#fff2c0", tx: "#eef6ff",
+  v0: "#0a1330", v1: "#132650", lp0: "#5a3410", lp1: "#b8701e", lp2: "#ffc052", lp3: "#fff2c0", tx: "#eef6ff",
 });
 export const GLOOM_SCENE = f({ dur: 8800, title: "The Gloomvast" });
+// Refinement (Tim's review via the lead, 2026-12-31: "cartoonish"): a half-present mass, dark at the heart and pale toward its
+// silhouette all round (the painter's `fres`), clean planes and little dither; smoke-soft tendrils; a face of two slanted slits
+// of cold light over a wide maw of irregular teeth lit from deep in the throat (painted as its own layer, lit from the throat).
 const GLOOM_MATS = f({
-  body: { ramp: ["ink", "d0", "d0", "d1", "d2", "d3", "d4"], tex: "soft", texK: .4, rim: "d4", dither: .15 },
-  veil: { ramp: ["k1", "d0", "d1", "d2", "d3"], tex: "soft", texK: .4, vein: "d3", trans: .25, rim: "d4", dither: .2 },
-  smoke: { ramp: ["ink", "k0", "k1", "d0", "d1"], tex: "soft", texK: .5, rim: "d2", dither: .2 },
-  eye: { ramp: ["d3", "d4", "d5"], emit: .9 },
-  maw: { ramp: ["ink", "k0", "d0"] },
-  throat: { ramp: ["d1", "d2", "d3", "d4"], emit: .5 },
-  tooth: { ramp: ["d3", "d4", "d4", "d5"], emit: .45, dither: .1 },
-  talon: { ramp: ["k2", "d2", "d3", "d4"], spec: .06, glint: "d5", rim: "d4" },
-  heart: { ramp: ["d3", "d4", "d5"], emit: .8 },
+  body: { ramp: ["ink", "k0", "v0", "d0", "v1", "d1", "d2", "d3"], tex: "soft", texK: .2, fres: .95, dither: .12 },
+  smoke: { ramp: ["k0", "k1", "v0", "d0", "v1", "d1", "d2"], tex: "soft", texK: .25, fres: .9, dither: .12 },
+  veil: { ramp: ["v0", "d0", "v1", "d1", "d2", "d3"], tex: "soft", texK: .2, vein: "d1", trans: .3, rim: "d3", dither: .12 },
+  spine: { ramp: ["k0", "v0", "d0", "v1", "d1", "d2"], fres: .8, rim: "d3", dither: .1 },
+  talon: { ramp: ["k0", "v0", "d0", "d1", "d2"], fres: .5, spec: .05, glint: "d4", dither: .1 },
+  talonTip: { ramp: ["d1", "d2", "d3", "d4"], spec: .05, glint: "d5", dither: .1 },
+  heart: { ramp: ["v1", "d1", "d2"], emit: .6, dither: 0 },
+  heartCore: { ramp: ["d3", "d4"], emit: .8, dither: 0 },
+  node: { ramp: ["d4", "d5"], emit: 1 },
 });
-// open 0..1: the veils spreading and the grin widening.
+const FACE_MATS = f({
+  socket: { ramp: ["ink", "ink", "k0", "v0"], dither: .1 },
+  eye: { ramp: ["d3", "d4", "d5", "d5"], emit: .95, dither: 0 },
+  maw: { ramp: ["ink", "ink", "k0", "v0"], dither: .1 },
+  throat0: { ramp: ["k0", "v0", "d0"], emit: .3, dither: .5 },
+  throat1: { ramp: ["d0", "d1", "d2"], emit: .45, dither: .6 },
+  throat2: { ramp: ["d2", "d3", "d4"], emit: .6, dither: .6 },
+  toothR: { ramp: ["d0", "d1", "d2", "d3"], emit: .2, dither: .08 },
+  tooth: { ramp: ["d2", "d3", "d4", "d5"], emit: .35, spec: .06, glint: "d5", dither: .08 },
+});
+const ih = (i, s) => ((Math.imul(i + 1, 2654435761) ^ Math.imul(s + 7, 40503)) >>> 0) % 1000 / 1000;
+// Lay painting b over a (same size): the face over the body.
+function overlay(a, b) {
+  const idx = b.names.map((nm) => { let i = a.names.indexOf(nm); if (i < 0) { i = a.names.length; a.names.push(nm); } return i; });
+  for (let p = 0; p < b.grid.length; p++) if (b.grid[p] >= 0) a.grid[p] = idx[b.grid[p]];
+  return a;
+}
+// open 0..1: the veils spreading and the maw opening; sway: a drift phase.
 function gloomParts({ open = 1, sway = 0 }, o) {
-  const P = [], X = (x) => o[0] + x, Y = (y) => o[1] + y, s = Math.sin(sway * Math.PI * 2);
-  const e = (c, r, m, z = 0, sg = 0, rot = 0) => P.push({ k: "ell", c: [X(c[0]), Y(c[1]), z], r, m, rot, ...(sg ? { sg, blend: 8 } : {}) });
-  const c = (a, b, r, m, za = 0, zb = za, sg = 0) => P.push({ k: "cap", a: [X(a[0]), Y(a[1]), za], b: [X(b[0]), Y(b[1]), zb], r, m, ...(sg ? { sg, blend: 8 } : {}) });
-  // the two veils off the shoulders, sweeping up and out, ribbed with filaments of cold light
+  const P = [], X = (x) => o[0] + x, Y = (y) => o[1] + y, s = Math.sin(sway * Math.PI * 2), c2 = Math.cos(sway * Math.PI * 2);
+  const e = (c, r, m, z = 0, sg = 0, rot = 0, blend = 8) => P.push({ k: "ell", c: [X(c[0]), Y(c[1]), z], r, m, rot, ...(sg ? { sg, blend } : {}) });
+  const c = (a, b, r, m, za = 0, zb = za, sg = 0, blend = 8) => P.push({ k: "cap", a: [X(a[0]), Y(a[1]), za], b: [X(b[0]), Y(b[1]), zb], r, m, ...(sg ? { sg, blend } : {}) });
+  const chain = (pts, r0, r1, m, z0, z1, sg, blend = 4) => { for (let i = 0; i + 1 < pts.length; i++) { const k0 = i / (pts.length - 1), k1 = (i + 1) / (pts.length - 1); c(pts[i], pts[i + 1], [r0 + (r1 - r0) * k0, r0 + (r1 - r0) * k1], m, z0 + (z1 - z0) * k0, z0 + (z1 - z0) * k1, sg, blend); } };
+  // the mantle: two veils sweeping up off the shoulders, ragged at their edge, ribbed with filaments of cold light ending in
+  // small lights
   for (const d of [-1, 1]) {
-    const sx = d * 40, sy = -30, tip = [d * (78 + 14 * open), -150 - 20 * open + s * 4], low = [d * 72, 20], pts = [[sx, sy], ...quad([sx, sy], [d * 60, -110], tip, 5)], veins = [];
-    for (let i = 1; i <= 6; i++) { const k = i / 6, ex = tip[0] + (low[0] - tip[0]) * k + d * Math.sin(k * Math.PI) * 22, ey = tip[1] + (low[1] - tip[1]) * k; pts.push([ex + d * (i % 2 ? 4 : -2), ey]); veins.push([X(sx), Y(sy + i * 2), X(ex), Y(ey)]); }
-    pts.push([d * 46, 10]);
-    P.push({ k: "mem", pts: pts.map(([x, y]) => [X(x), Y(y)]), z: -20, m: "veil", veins, veinW: 1, hub: [X(sx), Y(sy)], fold: .3, folds: 4 });
+    const hub = [d * 34, -40], tip = [d * (74 + 6 * open), -134 - 18 * open + s * 3], low = [d * 74, 30], pts = [hub, ...quad(hub, [d * 50, -118], tip, 6)], veins = [];
+    for (let i = 1; i <= 7; i++) { const k = i / 7, bulge = Math.sin(k * Math.PI) * 16, ex = tip[0] + (low[0] - tip[0]) * k + d * bulge, ey = tip[1] + (low[1] - tip[1]) * k;
+      pts.push([ex - d * 3, ey - 5], [ex + d * (2 + ih(i, d + 3) * 3), ey]);
+      let px = hub[0], py = hub[1]; for (let q = 1; q <= 4; q++) { const t = q / 4, bx = hub[0] + (ex - hub[0]) * t - d * Math.sin(t * Math.PI) * 7, by = hub[1] + (ey - hub[1]) * t - Math.sin(t * Math.PI) * 6; veins.push([X(px), Y(py), X(bx), Y(by)]); px = bx; py = by; }
+      e([ex, ey], [1.4, 1.4, 1.4], "node", -6); }
+    pts.push([d * 44, 18]);
+    P.push({ k: "mem", pts: pts.map(([x, y]) => [X(x), Y(y)]), z: -30, m: "veil", veins, veinW: .8, hub: [X(hub[0]), Y(hub[1])], fold: .22, folds: 5 });
   }
-  // one fat body, its smoke fringe and tendrils trailing below
-  e([0, -10], [64, 54, 40], "body", 0, 1); e([0, -50], [48, 30, 34], "body", 4, 1); e([0, 26], [58, 22, 30], "smoke", 0, 1);
-  for (let i = 0; i < 7; i++) { const x = -48 + i * 16, len = 34 + (i % 3) * 18, bend = (i - 3) * 4 + s * 4; c([x, 34], [x + bend * .4 + 4, 34 + len * .5], [6, 3], "smoke", 2, 1, 1); c([x + bend * .4 + 4, 34 + len * .5], [x + bend - 2, 34 + len], [3, .6], "smoke", 1, 0, 1); }
-  e([0, 4], [9, 9, 6], "heart", 30);
-  // hooked talons
-  for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const bx = d * (56 + i * 4), by = 8 + i * 6; c([bx, by], [bx + d * 8, by + 10], [3.2, 2], "talon", 30, 32); c([bx + d * 8, by + 10], [bx + d * 3, by + 18], [2, .5], "talon", 32, 33); }
-  // the face: slanted eye slits; a wide grin, dark, its teeth lit from deep in the throat
-  for (const d of [-1, 1]) c([d * 12, -40], [d * 27, -46], [1.8, 1], "eye", 42, 42);
-  // the grin: a crescent rising at its corners, upper and lower lips as curves, teeth packed along both, the throat glowing
-  const gw = 34 + 6 * open, gh = 6 + 7 * open, top = (k) => -22 + 10 * (2 * k - 1) ** 2 * -1 + 4, bot = (k) => -22 + gh - (gh + 4) * (2 * k - 1) ** 2 + 4;
-  for (let i = 0; i < 12; i++) { const k0 = i / 12, k1 = (i + 1) / 12, xa = -gw + 2 * gw * k0, xb = -gw + 2 * gw * k1; c([xa, (top(k0) + bot(k0)) / 2], [xb, (top(k1) + bot(k1)) / 2], [Math.max(1.5, (bot(k0) - top(k0)) / 2 + 1), Math.max(1.5, (bot(k1) - top(k1)) / 2 + 1)], "maw", 40, 40); }
-  e([0, -12], [gw * .45, gh * .55, 3], "throat", 43);
-  for (const [up, n] of [[-1, 15], [1, 14]]) for (let i = 0; i < n; i++) { const k = (i + .5) / n, x = -gw * .94 + 1.88 * gw * k, gum = (up < 0 ? top(k) : bot(k)) + up * .5, len = 4 + 3 * Math.sin(Math.PI * k) * open; if (bot(k) - top(k) < 3) continue; c([x, gum], [x + (k - .5) * 1.5, gum - up * len], [2.3, .2], "tooth", 46, 46); }
+  // ONE mass: a fat dome over broad shoulders, a brow over the face, thinning at the waist into smoke
+  e([0, -10], [56, 46, 40], "body", 0, 1); e([0, -42], [50, 24, 34], "body", 4, 1); e([0, -36], [32, 9, 12], "body", 30, 1);
+  e([0, 20], [42, 20, 28], "smoke", 0, 1); e([-22, 30], [18, 14, 18], "smoke", 0, 1); e([20, 32], [20, 13, 18], "smoke", 0, 1);
+  // arms tapering out of the shoulders, held out and down, into long hooked talons
+  for (const d of [-1, 1]) {
+    const sh = [d * 44, -20], el = [d * 60, 0 + s * 2], wr = [d * 56, 22 + s * 2];
+    c(sh, el, [11, 7], "body", 6, 10, 1); c(el, wr, [7, 4.5], "body", 10, 14, 1);
+    c(wr, [wr[0] + d * 3, wr[1] + 6], [5.5, 5.5], "body", 14, 15, 1);
+    for (let i = 0; i < 3; i++) { const sp = (i - 1) * 5, base = [wr[0] + d * (3 + sp * .3) + sp, wr[1] + 8], L = 16 + (i === 1 ? 5 : 0);
+      chain([base, [base[0] + d * 3 + sp * .4, base[1] + L * .5], [base[0] + d * 1 + sp * .6, base[1] + L * .9]], 3, 1.3, "talon", 18, 20, 0);
+      chain([[base[0] + d * 1 + sp * .6, base[1] + L * .9], [base[0] - d * 4 + sp * .5, base[1] + L * 1.05]], 1.3, .25, "talonTip", 20, 21, 0); }
+  }
+  // soft spines along the crown, swept back
+  for (let i = 0; i < 9; i++) { const a = Math.PI * (1.18 + i * .08), r0 = [Math.cos(a) * 46, -42 + Math.sin(a) * 22], L = 7 + ih(i, 5) * 6;
+    c(r0, [r0[0] + Math.cos(a) * L * .7, r0[1] + Math.sin(a) * L - 2], [3.4, .4], "spine", -2, -4); }
+  // the smoke fringe and long tendrils trailing below, waving (soft, tapering, curling at their ends)
+  for (let i = 0; i < 8; i++) { const x = -42 + i * 12 + (ih(i, 9) - .5) * 6, len = 40 + ih(i, 11) * 34, ph = i * 1.7 + sway * Math.PI * 2, w = 5 + ih(i, 13) * 4;
+    const pts = Array.from({ length: 6 }, (_, k) => { const t = k / 5; return [x + Math.sin(ph + t * 3) * w * t + (x * .25) * t, 30 + len * t]; });
+    const n0 = P.length; chain(pts, 6 + ih(i, 2) * 2, 1, "smoke", 0, -4, 2, 5); for (let k = n0; k < P.length; k++) P[k].trail = 1; }
+  // the heart of light showing through
+  e([0, 22], [2, 2.4, 2], "heartCore", 34);
+  void c2;
   return P;
 }
+// The face, painted apart and lit from the throat: two slanted slits of cold light in deep sockets; a wide maw, its throat
+// lit from deep down, its teeth irregular needles and fangs, the lower set lit from below.
+function gloomFace({ open = 1 }, o) {
+  const P = [], X = (x) => o[0] + x, Y = (y) => o[1] + y;
+  const e = (c, r, m, z = 0, rot = 0) => P.push({ k: "ell", c: [X(c[0]), Y(c[1]), z], r, m, rot });
+  const c = (a, b, r, m, za = 0, zb = za) => P.push({ k: "cap", a: [X(a[0]), Y(a[1]), za], b: [X(b[0]), Y(b[1]), zb], r, m });
+  for (const d of [-1, 1]) {
+    e([d * 19, -38], [15, 5.5, 4], "socket", 40, d * -.42);
+    const a = [d * 7, -33], m = [d * 17, -38.5], b = [d * 31, -45];
+    c(a, m, [.5, 1.9], "eye", 46, 46); c(m, b, [1.9, .35], "eye", 46, 46);
+  }
+  // the maw: a wide lens, its corners running out into creases, the lower jaw dropped
+  const gw = 36 + 5 * open, up = (k) => -22 - 3 * Math.sin(Math.PI * k) + 2 * Math.sin(Math.PI * k * 3) * .4, lo = (k) => -22 + (5 + 17 * open) * Math.sin(Math.PI * k) ** .65;
+  const N = 16, poly = [];
+  for (let i = 0; i <= N; i++) { const k = i / N; poly.push([-gw + 2 * gw * k, up(k) - (i % N ? ih(i, 61) * 1.6 : 0)]); }
+  for (let i = N; i >= 0; i--) { const k = i / N; poly.push([-gw + 2 * gw * k, lo(k) + (i % N ? ih(i, 62) * 1.6 : 0)]); }
+  P.push({ k: "mem", pts: poly.map(([x, y]) => [X(x), Y(y)]), z: 40, m: "maw" });
+  for (const d of [-1, 1]) c([d * gw, -22], [d * (gw + 9), -18], [1, .3], "maw", 41, 41);
+  const mid = (lo(.5) + up(.5)) / 2;
+  const gh = lo(.5) - up(.5);
+  e([0, mid + gh * .05], [gw * .74, gh * .4, 2], "throat0", 41); e([0, mid + gh * .06], [gw * .44, gh * .24, 2], "throat1", 42); e([0, mid + gh * .06], [gw * .17, gh * .09, 2], "throat2", 43);
+  // teeth: an irregular set along each jaw, needles between longer fangs, each leaning in toward the throat
+  for (const [row, n, s] of [[-1, 19, 1], [1, 17, 2]]) for (let i = 0; i < n; i++) {
+    const k = (i + .3 + ih(i, s) * .4) / n, x = -gw * .97 + 1.94 * gw * k, gum = row < 0 ? up(k) - .5 : lo(k) + .5, gap = lo(k) - up(k); if (gap < 3) continue;
+    const fang = ih(i, s + 20) > .78, L = Math.min(gap * (fang ? .8 : .48), (fang ? 13 : 7) * (.6 + ih(i, s + 30) * .5)), lean = (.5 - k) * 3 + (ih(i, s + 40) - .5) * 2;
+    const tip = [x + lean, gum - row * L], midp = [x + lean * .2, gum - row * L * .35];
+    c([x, gum], midp, [fang ? 1.7 : 1.15, fang ? 1.2 : .8], "toothR", 46, 47); c(midp, tip, [fang ? 1.2 : .8, .2], "tooth", 47, 48);
+  }
+  return P;
+}
+const GLOOM_LIGHT = f({ key: [0, .4, .9], keyK: .1, amb: .03, fill: .02, wrap: .2, gamma: 1.5, rim: [0, -1], rimK: 1.2, outline: "ink", edgeRim: false, rough: 0, line: 8 });
+const FACE_LIGHT = f({ key: [0, -.7, .7], keyK: .5, amb: .1, fill: 0, wrap: .2, gamma: 1.3, rim: [0, 1], rimK: 0, outline: null, edgeRim: false, rough: 0, line: 99 });
+// The tendrils painted apart and thinned away toward their ends (ordered dither: smoke going to nothing), the body over them,
+// the face over that.
+const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const GLOOM_K = 1.3; // painted larger than the room it fills
+const scaleAt = (P, k, o) => scaleParts(P, k).map((q) => { const v = (a) => a && [a[0] + o[0], a[1] + o[1], a[2]]; return { ...q, ...(q.a ? { a: v(q.a), b: v(q.b) } : {}), ...(q.c ? { c: v(q.c) } : {}),
+  ...(q.pts ? { pts: q.pts.map(([x, y]) => [x + o[0], y + o[1]]), veins: q.veins.map(([a, b, c, d]) => [a + o[0], b + o[1], c + o[0], d + o[1]]), hub: q.hub && [q.hub[0] + o[0], q.hub[1] + o[1]] } : {}) }; });
+function paintGloom(p, o, W, H) {
+  const parts = scaleAt(gloomParts(p, [0, 0]), GLOOM_K, o), tr = paintBody(parts.filter((q) => q.trail), { w: W, h: H, mats: GLOOM_MATS, light: { ...GLOOM_LIGHT, outline: null }, seed: 6614 });
+  const y0 = o[1] + 58 * GLOOM_K, y1 = o[1] + 108 * GLOOM_K;
+  for (let y = y0; y < H; y++) { const t = Math.min(1, (y - y0) / (y1 - y0)) * 16; for (let x = 0; x < W; x++) if (B4[(y & 3) * 4 + (x & 3)] < t) tr.grid[y * W + x] = -1; }
+  overlay(tr, paintBody(parts.filter((q) => !q.trail), { w: W, h: H, mats: GLOOM_MATS, light: GLOOM_LIGHT, seed: 6614 }));
+  return overlay(tr, paintBody(scaleAt(gloomFace(p, [0, 0]), GLOOM_K, o), { w: W, h: H, mats: FACE_MATS, light: FACE_LIGHT, seed: 6624 }));
+}
 function* gloomScene(calm) {
-  const W = W0, H = H0, g = blank(W, H), D = GLOOM_SCENE.dur / 1000;
+  const W = W0, H = H0, D = GLOOM_SCENE.dur / 1000, g = blank(W, H);
   // the room below the last room: a stone vault, a plinth with one lamp on it
-  paintRock(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, 262], [-4, 262]], { cell: 9, stretch: [1.8, .8], value: .02, gain: .5, grain: .03, dither: .25, crack: .16, ledge: 3, lipW: 1, lipMin: .45, ramp: ["ink", "k0", "k1", "k2", "k3"], key: [0, .5, .8], lip: "k4", seed: 6611 }); yield;
-  paintRock(g, W, H, [[-4, 258], [W + 4, 258], [W + 4, H + 4], [-4, H + 4]], { cell: 12, stretch: [2.4, .5], value: .06, gain: .55, ramp: ["ink", "k0", "k1", "k2", "k3", "k4"], key: [0, -.8, .5], lip: "k4", lipW: 1, lipMin: .4, seed: 6612 });
+  paintRock(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, 262], [-4, 262]], { cell: 12, stretch: [1.9, .7], value: .06, gain: .32, grain: .02, dither: .1, crack: .22, facetK: .06, ledge: 3, lipW: 1, lipMin: .45, ramp: ["ink", "k0", "k1", "k2", "k3"], key: [0, .5, .8], lip: "k3", seed: 6611 }); yield;
+  paintRock(g, W, H, [[-4, 258], [W + 4, 258], [W + 4, H + 4], [-4, H + 4]], { cell: 13, stretch: [2.4, .5], value: .06, gain: .55, dither: .15, ramp: ["ink", "k0", "k1", "k2", "k3", "k4"], key: [0, -.8, .5], lip: "k4", lipW: 1, lipMin: .4, seed: 6612 });
   paintRock(g, W, H, [[76, 300], [78, 274], [102, 274], [104, 300]], { cell: 5, value: .1, gain: .6, ramp: ["ink", "k1", "k2", "k3", "k4"], key: [0, -.6, .6], lip: "lp1", lipW: 1, lipMin: .3, seed: 6613 });
   for (let y = 266; y < 274; y++) for (let x = 87; x <= 93; x++) g[y * W + x] = y < 268 ? "k3" : (x === 87 || x === 93) ? "k2" : "lp1"; yield;
-  const o = [90, 172], poses = calm ? { open: [{ open: 1, sway: .2 }] } : { shut: [{ open: .3, sway: 0 }], open: [{ open: 1, sway: 0 }, { open: 1, sway: .5 }] };
-  const spr = yield* poseSprite((p) => paintBody(gloomParts(p, o), { w: W, h: 268, mats: GLOOM_MATS, light: { key: [0, .3, .9], keyK: .12, amb: .04, fill: .02, wrap: .2, gamma: 1.5, rim: [0, -1], rimK: 2.6, outline: "ink", edgeRim: false, rough: .04, line: 8 }, seed: 6614 }), poses, o, 1.5);
-  const GK = calm ? [{ t: 0, x: 90, y: 160, pose: "open", alpha: .9 }] : keysOf([[0, 90, 176, { pose: "shut", alpha: 0 }], [4.2, 90, 172, { alpha: 0 }], [5.2, 90, 166, { alpha: .6 }], [5.6, null, null, { pose: "open" }], [6.4, 90, 160, { alpha: .9 }], [8.8, 90, 158]]);
-  const corona = Array.from({ length: 14 }, (_, i) => { const a = Math.PI * (1.08 + i * .06), x = 90 + Math.cos(a) * 80, y = 70 + Math.sin(a) * 40 + (i % 3) * 30 + (i % 2 ? 60 : 0), t0 = 2.9 + (i * 7 % 14) * .1;
-    return { shape: "ball", r: i % 4 ? 1.4 : 2.2, x: i % 2 ? x : 180 - x, y, ramp: ["d3", "d4", "d5"], alpha: calm ? 1 : 0, keys: calm ? [] : [{ t: 0, alpha: 0 }, { t: t0, alpha: 0 }, { t: t0 + .4, alpha: 1 }] }; });
+  const o = [90, 150], poses = calm ? { open: [{ open: 1, sway: .2 }] } : { shut: [{ open: .25, sway: 0 }], open: [{ open: 1, sway: 0 }, { open: 1, sway: .5 }] };
+  const spr = yield* poseSprite((p) => paintGloom(p, o, W, 268), poses, o, 1.2);
+  const GK = calm ? [{ t: 0, x: 90, y: 150, pose: "open", alpha: 1 }] : keysOf([[0, 90, 166, { pose: "shut", alpha: 0 }], [4.2, 90, 164, { alpha: 0 }], [5.0, 90, 160, { alpha: .45 }], [5.6, null, null, { pose: "open", alpha: .8 }], [6.3, 90, 153, { alpha: 1 }], [8.8, 90, 150]]);
+  // the cold lights come up in the dark one by one, then gather into its corona as it comes
+  const corona = Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1.1 + i * .067), ax = 90 + Math.cos(a) * 72, ay = 74 + Math.sin(a) * 30, sx = 14 + (i * 67) % 152, sy = 40 + (i * 41) % 170, t0 = 2.7 + (i * 7 % 13) * .11;
+    return { shape: "ball", r: i % 4 ? 1.3 : 2, x: calm ? ax : sx, y: calm ? ay : sy, ramp: ["d3", "d4", "d5"], alpha: calm ? 1 : 0, keys: calm ? [] : [{ t: 0, alpha: 0 }, { t: t0, alpha: 0 }, { t: t0 + .4, alpha: 1, x: sx, y: sy }, { t: 5.2 + i * .04, x: sx, y: sy }, { t: 6.4 + i * .04, x: ax, y: ay - 4 }, { t: 8.8, x: ax, y: ay - 6 }] }; });
   const sc = { id: "gloomRoom", w: W, h: H, period: 8, still: .3, seed: 6610, palette: GLOOM_PALETTE, layers: [
     gridSprite("room", g, W, H),
-    { kind: "glow", x: 90, y: 262, r: 120, squash: 1.1, tint: "lp2", amounts: [.14, .28, .42], into: ["k1", "k2", "k3", "k4", "lp1", "lp2"], only: ["room"], falloff: 1.3, ...(calm ? { strength: 0 } : { flicker: .1, fall: [2.0, 2.4] }) },
-    { kind: "glow", x: 90, y: 150, r: 150, squash: .9, tint: "d3", amounts: [.08, .16, .24], into: ["k1", "k2", "k3", "k4", "d0", "d1", "d2"], only: ["room"], falloff: 1.3, ...(calm ? {} : { rise: [4.4, 6.4] }) },
-    smokeOf(calm, "gloom", [0, 60, W, 150], { scale: [44, 20], ramp: ["k0", "k1", "d0", "k2"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [-1, 1], warpSpeed: [1, -1], seed: 6615 }),
+    { kind: "glow", x: 90, y: 266, r: 80, squash: 1.1, tint: "lp2", amounts: [.14, .28, .42], into: ["k1", "k2", "k3", "k4", "lp1", "lp2"], only: ["room"], falloff: 1.3, ...(calm ? { strength: 0 } : { fall: [2.0, 2.4] }) },
+    { kind: "glow", x: 90, y: 160, r: 130, squash: .9, tint: "d3", amounts: [.08, .16, .24], into: ["k1", "k2", "k3", "k4", "d0", "d1", "d2"], only: ["room"], falloff: 1.4, ...(calm ? {} : { rise: [4.6, 6.4] }) },
+    smokeOf(calm, "gloom", [0, 40, W, 150], { scale: [44, 20], ramp: ["k0", "k1", "v0", "k2"], threshold: .58, dither: .12, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [-1, 1], warpSpeed: [1, -1], seed: 6615 }),
     { id: "flame", kind: "vector", area: [80, 250, 20, 20], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: flame(90, 266, .6, calm, 0, calm ? null : [1.9, 2.3], 0, ["lp1", "lp2", "lp3"]).map((q) => calm ? { ...q, alpha: 0 } : { ...q, keys: [...q.keys, { t: 2.3, alpha: 1 }, { t: 2.35, alpha: 0 }] }) },
     { id: "gloomvast", kind: "image", sprite: spr, keys: GK, area: [0, 0, W, H] },
-    { kind: "glow", x: 90, y: 150, r: 46, tint: "d4", amounts: [.12, .24], into: ["d1", "d2", "d3", "d4", "d5"], only: ["gloomvast"], falloff: 1.4, ...(calm ? {} : { pulse: .2, pulseK: 2 }) },
+    { kind: "glow", x: 90, y: 179, r: 22, squash: 1.1, tint: "d3", amounts: [.12, .24, .36], into: ["k0", "v0", "d0", "v1", "d1", "d2"], only: ["gloomvast"], falloff: 1.2 },
+    ...[-1, 1].map((d) => ({ kind: "glow", x: 90 + d * 25, y: 102, r: 10, squash: .6, tint: "d4", amounts: [.12], into: ["k0", "v0", "d0", "v1", "d1", "d2", "d3"], only: ["gloomvast"], falloff: 1.3 })),
     { id: "corona", kind: "vector", area: [0, 0, W, 240], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: corona },
-    smokeOf(calm, "floorMist", [0, 240, W, 80], { scale: [40, 10], ramp: ["k1", "k2", "d0", "k3"], threshold: .54, profile: [0, .6, 1], light: [0, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 6616 }),
-    { kind: "particles", area: [10, 40, 160, 220], count: calm ? 10 : 30, drift: [0, -24], wobble: 4, bob: 2, ramp: ["d1", "d2", "d3", "d4"], cycles: 1, spread: 2, seed: 6617 },
+    smokeOf(calm, "fringe", [10, 190, 160, 80], { scale: [26, 12], ramp: ["k0", "v0", "d0", "d1"], threshold: .56, dither: .12, profile: [0, .4, 1], light: [0, -1], lit: .5, speed: [0, -3], warpSpeed: [1, -1], seed: 6618 }),
+    smokeOf(calm, "floorMist", [0, 262, W, 58], { scale: [40, 10], ramp: ["k1", "k2", "v0", "k3"], threshold: .56, profile: [0, .6, 1], light: [0, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 6616 }),
+    { kind: "particles", area: [10, 200, 160, 70], count: calm ? 6 : 16, drift: [0, -24], wobble: 4, bob: 2, ramp: ["d1", "d2", "d3"], cycles: 1, spread: 2, seed: 6617 },
   ] };
-  return seqOf("gloomvast", GLOOM_SCENE.title, { sc }, [{ scene: "sc", duration: GLOOM_SCENE.dur, transition: { kind: "fade", duration: 800 }, key: calm ? 6800 : 7200, captions: [nameCaption(GLOOM_SCENE.title, [D * 1000 - 3000, D * 1000], 300)] }], { color: "tx", shadow: "ink" });
+  return seqOf("gloomvast", GLOOM_SCENE.title, { sc }, [{ scene: "sc", duration: GLOOM_SCENE.dur, transition: { kind: "fade", duration: 800 }, key: calm ? 6800 : 7400, captions: [nameCaption(GLOOM_SCENE.title, [D * 1000 - 3000, D * 1000], 300)] }], { color: "tx", shadow: "ink" });
 }
 export const gloomvastSequenceGen = gloomScene;
 
