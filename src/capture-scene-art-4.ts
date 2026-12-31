@@ -5,7 +5,8 @@
 //
 // Bounded like the rest: every painting at most PAINT.maxArea pixels, a creature at most PAINT.maxFrames frames, each
 // painted once while play is calm (a generator, yielding between paintings). Deterministic: constants and value noise.
-import { paintBody, bodyActor, backlight } from "./capture-scene-paint.ts";
+import { paintBody, bodyActor, backlight, paintRock, paintBand, gridSprite, blank, stampBody, gridBody, paintPlanks } from "./capture-scene-paint.ts";
+import { nameCaption, seqOf } from "./capture-scene-kit.ts";
 import { rig, edit, upgrade, autoScene, vecKeys, layerOf, smokeOf, littleKeelStrider, CAPTURE_UPGRADES as UPGRADES_3 } from "./capture-scene-art-3.ts";
 import { vnoise } from "./pixel-scene.ts";
 
@@ -32,193 +33,582 @@ function* paintPoses(poses, paint) {
   return fr;
 }
 
-// ------------------------------------------------------------------ the Machine Queen
-// As the game draws her (machine-queen render): a tall, thin, bone-white and blood-red automaton; a narrow porcelain skull
-// crowned with a fan of white spikes before a red halo, a ribcage of white bars over red sinew, long red limbs ending in
-// white claws, a segmented red tail barbed with white spines. Backlit by the red furnace of her hall.
-const QUEEN_COLS = f({ qp3: "#fffaf4", qr3: "#e8343a", qe: "#ff6a4a" });
-const QUEEN_MATS = f({
-  sinew: { ramp: ["ink", "sn0", "sn1", "sn2", "qr3"], tex: "gore", texK: .7, rim: "rd2", spec: .02, glint: "qe" },
-  bone: { ramp: ["mt1", "po0", "po1", "po2", "qp3"], tex: "plate", texK: .5, spec: .05, glint: "qp3", rim: "rd2" },
-  spike: { ramp: ["po0", "po1", "po2", "qp3"], spec: .08, glint: "qp3", rim: "rd2" },
-  halo: { ramp: ["sn2", "qr3", "rd2", "qe"], emit: .6, rim: "qe" },
+// ------------------------------------------------------------------ the Machine Queen (pass 4, Tim 2026-12-31: a new story)
+// An old town at dusk. We hide in an alley, looking out through a doorway; a troop of her machine thralls (machine-thralls.ts,
+// drawn by machine-queen-render.ts: six-legged crawlers under domed porcelain shells, hunched long-armed hunters with plated backs
+// and long eyeless heads, upright brutes with great pauldrons, all white plate on red sinew with glowing red seams) floods the
+// street. The ground shakes; we pull back into the dark shack and the door swings shut. Silence. The sliver of light at the door's
+// edge jumps with each heavy footstep. The footsteps stop; the roof is torn away, and she leans over us: bone-white porcelain over
+// blood-red sinew, a broad ribcage, great pauldrons, a crest of white spikes before a red halo, the moon behind her.
+const MQ_PAL = f({
+  ink: "#050307", sk0: "#0a0814", sk1: "#1c1024", sk2: "#3a1426", sk3: "#6e1e26", sk4: "#b03a26", sk5: "#ff7a3a",
+  cl0: "#140c16", cl1: "#2a1420", cl2: "#4a1e28", cl3: "#7e3430",
+  st0: "#120c12", st1: "#22161c", st2: "#382228", st3: "#563632", st4: "#84563e",
+  tm0: "#0c0808", tm1: "#1c1210", tm2: "#342016", tm3: "#5a3820",
+  wn0: "#5a2410", wn1: "#c8702a", wn2: "#ffd27a",
+  po0: "#5a5250", po1: "#a8a09a", po2: "#e4dcd2", qp3: "#fffaf4",
+  sn0: "#2a0c10", sn1: "#5a0d14", sn2: "#b3121f", qr3: "#e8343a", qe: "#ff6a4a",
+  in0: "#070506", in1: "#110b0c", in2: "#1c1414",
+  mn0: "#5a6280", mn1: "#b8bcd0", mn2: "#f4f4ff", tx: "#fff0ec", nt0: "#05070f", nt1: "#0e1426", nt2: "#1c2440", nt3: "#34324e",
+});
+const MQ = f({ W: 188, H: 328, street: 236, door: [28, 50, 160, 298], times: { street: 3800, close: 1600, dark: 2600, roof: 3600 }, steps: [1.0, 1.65, 2.25] });
+const THRALL_MATS = f({
+  sinew: { ramp: ["ink", "sn0", "sn1", "sn2", "qr3"], tex: "gore", texK: .6, rim: "sk5" },
+  bone: { ramp: ["po0", "po0", "po1", "po2", "qp3"], tex: "plate", texK: .4, spec: .06, glint: "qp3", rim: "sk5" },
+  seam: { ramp: ["sn2", "qr3", "qe"], emit: .85 },
+});
+// A thrall's parts at foot point o (scene units), facing right, running at phase ph (0..1).
+function thrallParts(cls, o, ph, K = 1) {
+  const B = kit(o, K), { c, e, box } = B, a = ph * TAU;
+  if (cls === "small") { // the crawler: six legs, a domed shell of plates, a blunt wedge head with one crest spine
+    for (let i = 0; i < 3; i++) for (const s of [0, 1]) { const q = a + i * 2.1 + s * Math.PI, z = s ? 3 : -3, px = -5 + i * 5, lift = Math.max(0, Math.sin(q)) * 2;
+      c([px, -6, z], [px + 3, -8.5, z], [.9, .8], "sinew"); c([px + 3, -8.5, z], [px + 5 + Math.cos(q) * 2.4, -lift, z], [.8, .5], "sinew"); }
+    e([0, -6.5, 0], [8, 3.2, 4], "sinew");
+    for (let i = 0; i < 4; i++) e([-6 + i * 4, -8, 1], [2.8, 2.8, 3], "bone");
+    c([-7, -7, 4.2], [6, -7.5, 4.2], [.4, .4], "seam");
+    e([10, -6.5, 1], [4, 2.2, 2.6], "bone", .1); c([8.5, -8, 0], [6, -14, 0], [.8, .2], "bone");
+    return B.P;
+  }
+  if (cls === "large") { // the brute: thick legs, a trapezoid of red muscle, great pauldrons, hammer fists, a small eyeless dome
+    for (const s of [0, 1]) { const q = a + s * Math.PI, z = s ? 4 : -4, fx = Math.sin(q) * 7, lift = Math.max(0, Math.cos(q)) * 4;
+      c([0, -24, z], [3 + fx * .4, -12 - lift * .5, z], [4.2, 3.6], "sinew"); c([3 + fx * .4, -12 - lift * .5, z], [fx, -2 - lift, z], [3.4, 2.6], "sinew"); e([fx + 2, -1.5 - lift, z + 1], [4.4, 1.8, 3], "bone"); }
+    e([4, -36, 0], [12, 14, 8], "sinew", -.15);
+    for (let i = 0; i < 4; i++) box([5, -28 - i * 5, 7], [7 - i * .5, 1, 1], "bone", -.1, .5);
+    c([5, -24, 8.4], [8, -46, 8.4], [.6, .6], "seam");
+    for (const s of [0, 1]) { const q = a + s * Math.PI + Math.PI, z = s ? 8 : -6, sw = Math.sin(q) * 6;
+      c([4, -44, z], [10 + sw * .5, -32, z], [3.4, 3], "sinew"); c([10 + sw * .5, -32, z], [14 + sw, -22, z], [3, 2.6], "sinew"); e([14 + sw, -21, z + 1], [3.6, 3.6, 3.4], "bone"); }
+    for (const s of [-1, 1]) { e([4 + s * 9, -46, s * 4 + 4], [8, 5.5, 6], "bone", s * .3); e([4 + s * 8, -50, s * 4 + 3], [6, 4, 5], "bone", s * .3); }
+    e([10, -50, 6], [4.4, 5, 4.4], "bone"); c([10, -55, 10], [12, -46, 10], [.5, .5], "seam");
+    return B.P;
+  }
+  // the hunter: digitigrade legs, a hunched plated back, long arms raking forward, a long eyeless wedge of a head
+  for (const s of [0, 1]) { const q = a + s * Math.PI, z = s ? 3 : -3, fx = Math.sin(q) * 7, lift = Math.max(0, Math.cos(q)) * 4;
+    c([0, -20, z], [5 + fx * .4, -12 - lift * .4, z], [2.6, 2], "sinew"); c([5 + fx * .4, -12 - lift * .4, z], [fx - 1, -4 - lift, z], [1.8, 1.3], "sinew");
+    c([fx - 1, -4 - lift, z], [fx + 4, -lift, z], [1.2, .8], "bone"); }
+  e([6, -27, 0], [11, 6.5, 6], "sinew", -.45);
+  for (let i = 0; i < 5; i++) { const k = i / 4; e([-2 + k * 15, -29 - Math.sin(k * Math.PI) * 4 - k * 5, 4], [3.6, 3.2, 3], "bone", -.4); }
+  c([-1, -25, 6.4], [13, -33, 6.4], [.45, .45], "seam");
+  for (const s of [0, 1]) { const q = a + s * Math.PI + Math.PI, z = s ? 6 : -4, sw = Math.sin(q) * 5;
+    c([13, -32, z], [19 + sw * .4, -24, z], [1.8, 1.5], "sinew"); c([19 + sw * .4, -24, z], [25 + sw, -16, z], [1.5, 1.2], "sinew");
+    for (let j = -1; j <= 1; j++) c([25 + sw, -16, z], [29 + sw, -14 + j * 1.6, z], [.6, .2], "bone"); }
+  e([24, -36, 2], [8, 3.2, 3.6], "bone", .22); c([21, -35, 5.4], [29, -34, 5.4], [.4, .35], "seam");
+  for (let i = 0; i < 3; i++) c([19, -38, 1], [14 - i * 3, -45 - i, 0], [1, .2], "bone");
+  return B.P;
+}
+// The troops: thralls strung along a run, each its own stride; `frames` of the run cycle.
+const MQ_TROOPS = f({
+  pack: { w: 200, h: 60, foot: 56, list: [["medium", 14, 0], ["small", 40, .3], ["medium", 62, .55], ["small", 92, .8], ["medium", 112, .2], ["small", 140, .5], ["medium", 162, .7]] },
+  brutes: { w: 190, h: 70, foot: 66, list: [["large", 22, 0], ["medium", 62, .4], ["small", 92, .15], ["large", 128, .6], ["medium", 168, .9]] },
+});
+function* mqTroop(kind, calm, light, K = 1) {
+  const T = MQ_TROOPS[kind], n = calm ? 1 : 3, frames = [], w = Math.ceil(T.w * K), h = Math.ceil(T.h * K), foot = Math.round(T.foot * K);
+  for (let k = 0; k < n; k++) { const P = []; for (const [cls, x, ph] of T.list) P.push(...thrallParts(cls, [x * K, foot], ph + k / n, K));
+    frames.push(paintBody(P, { w, h, mats: THRALL_MATS, light, seed: 4410 })); yield; }
+  return bodyActor((b) => b, { run: frames }, [0, foot], { idleFps: 10 });
+}
+const HOUSE_MATS = f({
+  wall: { ramp: ["ink", "st0", "st1", "st2", "st3"], tex: "stone", texK: 1.2, rim: "sk4" },
+  plaster: { ramp: ["ink", "st1", "st2", "st3", "st4"], tex: "stone", texK: .9, rim: "sk5" },
+  beam: { ramp: ["ink", "tm0", "tm1", "tm2"], tex: "bark", rim: "sk4" },
+  roof: { ramp: ["ink", "st0", "cl1", "cl2", "st3"], tex: "plate", texK: 1.4, rim: "sk5" },
+  lit: { ramp: ["wn0", "wn1", "wn2"], emit: .7 },
+  dark: { ramp: ["ink", "in0", "in1"] },
+});
+// The houses across the street: timber-framed, leaning, gabled; a few windows still lit, most dark or broken.
+function houseParts() {
+  const B = kit([0, 0], 1), { e, box, face } = B, foot = 166;
+  const H = [[14, 26, 70, -6, "gable"], [52, 18, 92, 0, "eave"], [88, 20, 60, -4, "gable"], [124, 22, 84, 2, "eave"], [168, 26, 72, -2, "gable"]]; // [x, half width, height, z, roof]
+  H.forEach(([x, hw, ht, z, roof], i) => {
+    const top = foot - ht, mat = i % 2 ? "plaster" : "wall";
+    box([x, foot - ht / 2, z], [hw, ht / 2, 5], mat, 0, 1.4);
+    // the jetty: an upper storey overhanging on its beam
+    box([x, top + ht * .3, z + 3], [hw + 2, ht * .3, 4], mat, 0, 1.2); box([x, top + ht * .6, z + 7.4], [hw + 3, 1.2, 1], "beam", 0, .5);
+    for (let k = -1; k <= 1; k++) box([x + k * hw * .8, top + ht * .3, z + 7.2], [1, ht * .3, .8], "beam", 0, .4);
+    box([x, top + ht * .02, z + 7.4], [hw + 2, .9, .6], "beam", 0, .3); box([x + hw * .35, top + ht * .3, z + 7.4], [hw * .3, .7, .5], "beam", .7, .3);
+    if (roof === "gable") face([[x - hw - 4, top + 1], [x, top - hw * .9], [x + hw + 4, top + 1]], z + 6, "roof", [0, -.35]);
+    else face([[x - hw - 3, top + 2], [x - hw + 4, top - 14], [x + hw - 4, top - 14], [x + hw + 3, top + 2]], z + 6, "roof", [0, -.75]);
+    box([x + hw * .5, top - (roof === "gable" ? hw * .5 : 16), z + 2], [2.6, 6, 2.6], "wall", 0, .8);
+    // windows: lit (amber), dark, one shutter hanging
+    [[-.45, .18], [.45, .18], [-.45, .62], [.45, .62]].forEach(([u, v], k) => { const lit = (i * 3 + k) % 5 === 1;
+      box([x + u * hw * 1.1, top + v * ht, z + 8.2], [2.6, 3.6, .6], lit ? "lit" : "dark", 0, .4); });
+    box([x - hw * .2, foot - 7, z + 6], [4, 7, 1], "dark", 0, .5);
+  });
+  return B.P;
+}
+function* mqStreet(calm) {
+  const { W, H, street } = MQ, g = blank(W, H);
+  // the far spire and roofs, pale in the dusk haze
+  paintBand(g, W, H, [[0, 196], [20, 184], [34, 190], [60, 176], [70, 100], [74, 76], [78, 100], [88, 176], [110, 186], [140, 172], [188, 186], [188, 240], [0, 240]], ["cl1", "cl2", "cl2", "cl1"], 80, 240, { grain: .1 });
+  yield;
+  const lightH = backlight([0, -1], [.3, -.2, .8], { keyK: .38, amb: .08, fill: .1, rough: .15, line: 3 });
+  stampBody(g, W, H, paintBody(houseParts(), { w: W, h: 170, mats: HOUSE_MATS, light: lightH, seed: 4420 }), 0, street - 166); yield;
+  // the cobbles, catching the window light
+  paintRock(g, W, H, [[0, street - 2], [W, street - 2], [W, 300], [0, 300]], { ramp: ["ink", "st0", "st1", "st2", "st3"], cell: 4, stretch: [1.9, .6], key: [.2, -.8, .5], value: .05, gain: .55, seed: 4421, crack: .16,
+    light: [{ x: 60, y: street + 6, r: 40, sx: 1.5, sy: .5, k: .3 }, { x: 140, y: street + 10, r: 34, sx: 1.6, sy: .5, k: .25 }] });
+  yield;
+  // the doorway we hide behind: a stone wall, the timber jambs and lintel lit at their inner edges by the street
+  const n = blank(W, H), [dx0, dy0, dx1, dy1] = MQ.door, wall = { ramp: ["ink", "in0", "in1", "in2", "st1"], cell: 9, stretch: [1.2, .8], key: [.4, -.3, .6], value: 0, gain: .35, crack: .2 };
+  paintRock(n, W, H, [[-4, -4], [W + 4, -4], [W + 4, H + 4], [-4, H + 4], [-4, -4], [dx0, dy0], [dx0, dy1], [dx1, dy1], [dx1, dy0], [dx0, dy0]], { ...wall, seed: 4422,
+    light: [{ x: (dx0 + dx1) / 2, y: dy1, r: 60, sx: 1.4, sy: .5, k: .25 }] });
+  paintPlanks(n, W, H, [[dx0 - 8, dy0 - 10], [dx0, dy0 - 10], [dx0, dy1 + 2], [dx0 - 8, dy1 + 2]], ["ink", "tm0", "tm1", "tm2"], { pw: 4, value: .25, seed: 4423, rim: "sk4", rimDir: [1, 0] });
+  paintPlanks(n, W, H, [[dx1, dy0 - 10], [dx1 + 8, dy0 - 10], [dx1 + 8, dy1 + 2], [dx1, dy1 + 2]], ["ink", "tm0", "tm1", "tm2"], { pw: 4, value: .2, seed: 4424, rim: "wn1", rimDir: [-1, 0] });
+  paintPlanks(n, W, H, [[dx0 - 12, dy0 - 10], [dx1 + 12, dy0 - 10], [dx1 + 12, dy0], [dx0 - 12, dy0]], ["ink", "tm0", "tm1", "tm2"], { pw: 3, across: true, value: .25, seed: 4425, rim: "sk3", rimDir: [0, 1] });
+  paintRock(n, W, H, [[dx0 - 10, dy1], [dx1 + 10, dy1], [dx1 + 14, H + 4], [dx0 - 14, H + 4]], { ramp: ["ink", "in0", "in1", "in2", "st1", "st2"], cell: 6, stretch: [1.6, .6], key: [0, -.9, .4], value: 0, gain: .5, seed: 4426, lip: "sk4", lipW: 1, lipMin: .2 });
+  // a broken cask in the alley's dark corner
+  paintPlanks(n, W, H, [[8, 262], [30, 258], [34, 300], [6, 304]], ["ink", "tm0", "tm1"], { pw: 5, value: .2, seed: 4427, rim: "tm2", rimDir: [1, 0] });
+  yield;
+  return { back: gridSprite("town", g, W, H), near: gridSprite("doorway", n, W, H) };
+}
+// The shack's inside: plank walls in the dark, the doorway small and far now; the door (painted at four swings), its sliver.
+const DOOR_MATS = f({ board: { ramp: ["ink", "in1", "tm0", "tm1", "tm2"], tex: "bark", texK: 1.2, rim: "wn1" }, strap: { ramp: ["ink", "in1", "st1", "po0"], tex: "metal", rim: "wn1" } });
+const MQ_SHACK = f({ door: [74, 118, 114, 250], swings: [1.35, .95, .55, .2, 0] }); // the opening; the door's swing angles (radians) through its close
+function doorParts(th) {
+  const [x0, y0, x1, y1] = MQ_SHACK.door, cy = (y0 + y1) / 2, hh = (y1 - y0) / 2, s = 1 + .55 * Math.sin(th), vx = 94, ex = vx + (x0 + (x1 - x0) * Math.cos(th) - vx) * s;
+  const B = rig([0, 0]), q = [[x0, y0], [ex, cy - hh * s], [ex, cy + hh * s], [x0, y1]];
+  if (Math.abs(ex - x0) < 1.5) { B.c([x0, y0, 4], [x0, y1, 4], [1.2, 1.2], "board"); return B.P; }
+  B.mem(q, 4, "board", { tilt: [th > .1 ? -.5 : 0, 0] });
+  for (const k of [.22, .78]) { const ya = y0 + (y1 - y0) * k, yb = cy + (k - .5) * 2 * hh * s; B.c([x0 + 1, ya, 6], [ex - 1, yb, 6], [1, 1], "strap"); }
+  return B.P;
+}
+function* mqShack(calm) {
+  const { W, H } = MQ, [x0, y0, x1, y1] = MQ_SHACK.door, g = blank(W, H);
+  // the street seen through the far doorway: the red dusk, the houses' black shapes, a lit window, the cobbles
+  paintBand(g, W, H, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], ["sk2", "sk3", "sk4", "sk5"], y0, y0 + 80, { grain: .08 });
+  paintBand(g, W, H, [[x0, 166], [82, 150], [90, 158], [98, 140], [108, 150], [x1, 146], [x1, 226], [x0, 226]], ["st0", "st1", "st1"], 150, 226, { grain: .2 });
+  for (const [wx, wy] of [[86, 176], [104, 170]]) for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) g[(wy + j) * W + wx + i] = j < 1 ? "wn1" : "wn2";
+  paintRock(g, W, H, [[x0, 224], [x1, 224], [x1, y1], [x0, y1]], { ramp: ["st0", "st1", "st2", "st3"], cell: 3, stretch: [1.8, .6], key: [0, -.8, .5], value: .1, gain: .5, seed: 4431 });
+  yield;
+  // the walls: rough boards, the floor of packed earth, all but black
+  const lightIn = [{ x: 94, y: 250, r: 70, sx: 1.6, sy: .7, k: .16 }];
+  paintPlanks(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, 262], [-4, 262], [-4, -4], [x0, y0], [x0, y1], [x1, y1], [x1, y0], [x0, y0]], ["ink", "in0", "in1", "in2", "tm0", "tm1"], { pw: 9, value: .18, gain: .3, seed: 4432, light: lightIn, knots: true });
+  paintPlanks(g, W, H, [[0, 0], [W, 0], [W, 16], [0, 22]], ["ink", "in0", "in1", "tm0"], { pw: 5, across: true, value: .2, seed: 4433 });
+  paintPlanks(g, W, H, [[0, 22], [W, 16], [W, 24], [0, 30]], ["ink", "in0", "tm0", "tm1"], { pw: 9, value: .25, seed: 4434 });
+  paintRock(g, W, H, [[-4, 250], [W + 4, 250], [W + 4, H + 4], [-4, H + 4]], { ramp: ["ink", "in0", "in1", "in2", "tm0"], cell: 7, stretch: [2, .5], key: [0, -.8, .5], value: 0, gain: .35, seed: 4435, light: [{ x: 94, y: 262, r: 50, sx: 1.6, sy: .5, k: .3 }] });
+  // the timber frame of the far door, lit at its inside edge; a table and a fallen stool in the dark
+  paintPlanks(g, W, H, [[x0 - 5, y0 - 5], [x0, y0 - 5], [x0, y1], [x0 - 5, y1]], ["ink", "in1", "tm0", "tm1"], { pw: 5, seed: 4436, rim: "wn0", rimDir: [1, 0] });
+  paintPlanks(g, W, H, [[x1, y0 - 5], [x1 + 5, y0 - 5], [x1 + 5, y1], [x1, y1]], ["ink", "in1", "tm0", "tm1"], { pw: 5, seed: 4437, rim: "wn0", rimDir: [-1, 0] });
+  paintPlanks(g, W, H, [[x0 - 5, y0 - 6], [x1 + 5, y0 - 6], [x1 + 5, y0], [x0 - 5, y0]], ["ink", "in1", "tm0", "tm1"], { pw: 3, across: true, seed: 4438 });
+  paintPlanks(g, W, H, [[132, 238], [178, 234], [178, 240], [132, 244]], ["ink", "in0", "in1", "tm0"], { pw: 3, across: true, seed: 4439 });
+  for (const [a, b] of [[136, 244], [172, 240]]) paintPlanks(g, W, H, [[a, b], [a + 3, b], [a + 3, 286], [a, 286]], ["ink", "in0", "in1"], { pw: 3, seed: 4440 });
+  paintPlanks(g, W, H, [[20, 270], [44, 276], [42, 282], [18, 276]], ["ink", "in0", "in1", "tm0"], { pw: 3, across: true, seed: 4441 });
+  yield;
+  const light = { key: [.2, .1, .6], keyK: .35, amb: .04, fill: 0, wrap: .2, gamma: 1.4, rim: [1, 0], rimK: 1.4, outline: "ink" };
+  const swings = calm ? [0] : MQ_SHACK.swings, poses = {};
+  swings.forEach((th, i) => { poses[`d${i}`] = [paintBody(doorParts(th), { w: 130, h: 240, mats: DOOR_MATS, light, seed: 4442 })]; });
+  yield;
+  return { back: gridSprite("shack", g, W, H), door: bodyActor((b) => b, poses, [0, 0]) };
+}
+// The roof seen from below (rafters and boards, moonlight in the cracks) with her talons hooked over its torn edge.
+const QUEEN4_MATS = f({
+  sinew: { ramp: ["ink", "sn0", "sn1", "sn2", "qr3"], tex: "gore", texK: .7, rim: "mn1", spec: .02, glint: "qe" },
+  cord: { ramp: ["ink", "sn0", "sn1", "sn2"], tex: "bark", texK: .8, rim: "mn1" },
+  bone: { ramp: ["ink", "po0", "po1", "po2", "qp3"], tex: "plate", texK: .45, spec: .05, glint: "qp3", rim: "mn2" },
+  spike: { ramp: ["po0", "po1", "po2", "qp3"], spec: .08, glint: "qp3", rim: "mn2" },
+  halo: { ramp: ["sn2", "qr3", "qe", "qe"], emit: .7, rim: "qe" },
+  seam: { ramp: ["sn2", "qr3", "qe"], emit: .9 },
   eye: { ramp: ["qe", "qe", "qp3"], emit: .95 },
 });
-function queenParts(lift = 0) {
-  const B = kit([60, 218], 1.45), { c, e, box, chain } = B;
-  // the tail, behind: down and out to the left, barbed with white spines
-  const tail = [[-4, -50], [-14, -42], [-22, -30], [-26, -16], [-22, -4], [-14, 0]];
-  chain(tail, 2.8, 1, "sinew", -6, -10);
-  tail.slice(1).forEach(([x, y], i) => c([x, y, -4], [x - 4 + i, y - 5, -6], [1.1, .2], "spike"));
-  // the legs: long, red, white knee plates
-  for (const d of [-1, 1]) { const z = d * 2; c([d * 5, -50, z], [d * 6, -26, z], [3.4, 2.6], "sinew"); c([d * 6, -26, z], [d * 8, -1, z], [2.6, 1.8], "sinew");
-    box([d * 6, -30, z + 3], [2.6, 5, 1.4], "bone", d * .06, .8); e([d * 9, -1, z + 1], [3.6, 1.4, 2], "bone"); }
-  e([0, -50, 0], [9, 5.5, 5], "sinew");
-  // the torso: sinew, the white ribcage bars over it, the spine-plates at the waist
-  e([0, -72, 0], [9.5, 22, 7], "sinew");
-  for (let i = 0; i < 5; i++) box([0, -58 - i * 8, 6], [9 - Math.abs(i - 2.5) * .5, 1.9, 1.6], "bone", 0, .9);
-  // the arms, raised a little as she wakes: red bone, white claws
-  for (const d of [-1, 1]) { const el = [d * 20, -72 - lift * 6], wr = [d * 22, -48 - lift * 10];
-    e([d * 10, -91, 2], [4, 3.6, 3], "sinew"); c([d * 10, -91, 2], [el[0], el[1], 3], [2.4, 2], "sinew"); c([el[0], el[1], 3], [wr[0], wr[1], 4], [2, 1.6], "sinew");
-    for (let j = 0; j < 3; j++) c([wr[0], wr[1], 5], [wr[0] + d * (2 + j * 2), wr[1] + 8 - j, 5], [1, .2], "spike"); }
-  // the neck, the halo behind the skull, the crest of spikes, the skull
-  c([0, -95, 1], [0, -104, 1], [2.6, 2.2], "sinew");
-  for (let i = 0; i < 30; i++) { const a = i / 30 * TAU; e([Math.cos(a) * 10, -114 + Math.sin(a) * 10, -6], [1.5, 1.5, 1.2], "halo"); }
-  [-1.05, -.75, -.45, -.15, .15, .45, .75, 1.05].forEach((a, i) => { const L = 17 + (i % 2) * 7 + lift * 2; c([Math.sin(a) * 3, -116, -1], [Math.sin(a) * L, -116 - Math.cos(a) * L, -3], [1.7, .2], "spike"); });
-  e([0, -110, 3], [5.6, 11, 5], "bone"); e([0, -102, 5], [3.6, 4, 3.6], "bone");
-  e([-2.2, -109, 7.4], [.9, 1.6, .6], "eye"); e([2.2, -109, 7.4], [.9, 1.6, .6], "eye");
+function queen4Parts(reach = 0) {
+  const B = kit([90, 262], 1.3), { c, e, box, chain } = B;
+  // the tail behind her, curling up on the right, barbed with white spines
+  const tail = [[26, -20], [52, -52], [62, -96], [56, -130], [42, -150], [30, -154]];
+  chain(tail, 6, 2, "sinew", -18, -20);
+  tail.slice(1).forEach(([x, y], i) => c([x, y, -16], [x + 8 - i, y - 4 - i * .5, -18], [2, .3], "spike"));
+  // the body: a broad chest (two pectoral masses under the collar) narrowing to the waist, a ribcage of curved porcelain bars over
+  // red sinew, the red seam down the sternum
+  e([0, -40, 0], [16, 24, 13], "sinew"); e([0, -64, 4], [20, 20, 15], "sinew"); e([0, -100, 2], [34, 10, 15], "sinew");
+  for (const d of [-1, 1]) e([d * 13, -88, 8], [16, 14, 14], "sinew", d * .2);
+  for (let i = 0; i < 6; i++) { const y = -90 + i * 8, wd = 24 - i * 1.6; for (const d of [-1, 1]) { c([d * 3, y, 22], [d * wd * .55, y + 2, 21], [2.2, 1.9], "bone"); c([d * wd * .55, y + 2, 21], [d * wd, y + 9, 15], [1.9, 1.4], "bone"); } }
+  box([0, -72, 23], [2.8, 22, 2], "bone", 0, 1.2); c([0, -46, 25.6], [0, -100, 25.6], [.7, .7], "seam");
+  // the pauldrons: three lames of porcelain each side, overlapping down the shoulder, spiked along the top
+  for (const d of [-1, 1]) { for (let k = 0; k < 3; k++) box([d * (34 + k * 3), -104 + k * 7, 10 - k], [12 - k, 3.4, 6], "bone", d * (.35 + k * .12), 1.6);
+    e([d * 30, -106, 6], [12, 8, 9], "bone", d * .25);
+    for (let k = 0; k < 3; k++) c([d * (26 + k * 7), -110 + k * 3, 8], [d * (34 + k * 11), -128 + k * 5, 4], [2.4, .3], "spike"); }
+  c([0, -104, 4], [0, -126, 14], [8, 6.5], "cord"); for (const d of [-1, 1]) c([d * 5, -102, 7], [d * 2.6, -128, 15], [2.2, 1.8], "cord");
+  // the halo behind her head, the crest of spikes fanned before it, the porcelain skull bowed toward us
+  const hy = -142 + reach * 3, hz = 18 + reach * 4;
+  for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; e([Math.cos(a) * 26, hy - 8 + Math.sin(a) * 26, -6], [1.7, 1.7, 1.4], "halo"); }
+  for (let i = 0; i < 11; i++) { const a = -1.3 + i * .26, L = 26 + (i % 2) * 12 + (i === 5 ? 8 : 0); c([Math.sin(a) * 4, hy - 8, -2], [Math.sin(a) * L, hy - 8 - Math.cos(a) * L, -4], [2.2, .3], "spike"); }
+  e([0, hy, hz], [10, 14, 11], "bone"); e([0, hy + 8, hz + 6], [7.4, 9, 6], "bone"); e([0, hy + 16, hz + 8], [5.4, 4, 4.6], "bone");
+  for (const d of [-1, 1]) c([d * 8, hy - 2, hz + 4], [d * 6, hy + 12, hz + 7], [1.6, 1], "bone");
+  c([0, hy - 12, hz + 10], [0, hy + 14, hz + 12.6], [1, .8], "seam");
+  for (const d of [-1, 1]) e([d * 3.8, hy + 6, hz + 12.2], [1.7, .9, .8], "eye");
+  // the right arm raised high (it tore the roof away); the left reaching down for us, white blades on the forearms, talons spread
+  c([36, -98, 8], [62, -140, 4], [6.6, 5.4], "sinew"); c([62, -140, 4], [70, -196, 0], [5.4, 4.4], "sinew"); e([62, -140, 6], [5.4, 5.4, 4.6], "bone");
+  box([67, -168, 6], [2.6, 16, 2], "bone", .14, 1);
+  const el = [-42, -58 + reach * 4, 30 + reach * 4], wr = [-8 + reach * 4, -46 + reach * 8, 52 + reach * 10];
+  c([-36, -98, 8], el, [6.6, 5.4], "sinew"); c(el, wr, [5.4, 4.4], "sinew"); e([el[0], el[1], el[2] + 2], [5.4, 5.4, 4.6], "bone");
+  box([(el[0] + wr[0]) / 2 - 3, (el[1] + wr[1]) / 2, (el[2] + wr[2]) / 2 + 4], [2.6, 13, 2], "bone", -.9, 1);
+  e([wr[0], wr[1] + 2, wr[2] + 2], [8, 6.5, 5], "sinew");
+  for (let k = 0; k < 5; k++) { const a0 = -.9 + k * .45, bx = wr[0] + Math.sin(a0) * 6, by = wr[1] + 4 + Math.cos(a0) * 3; c([bx, by, wr[2] + 4], [bx + Math.sin(a0) * 10, by + Math.cos(a0) * 13, wr[2] + 12], [1.9, .3], "spike"); }
   return B.P;
 }
-function* queenUpgrade(seq, calm) {
-  const light = backlight([0, -1], [-.3, -.5, .7], { keyK: .62, amb: .05, fill: .08, rough: .2, line: 4 });
-  const fr = yield* paintPoses(calm ? { stand: [0] } : { stand: [0], wake: [1] }, (lift) => paintBody(queenParts(lift), { w: 120, h: 224, mats: QUEEN_MATS, light, seed: 4401 }));
-  const spr = bodyActor((q) => q, fr, [60, 218]);
-  return yield* upgrade(seq, { hall: function* (sc) {
-    const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...QUEEN_COLS } }, calm, { haze: { area: [0, 236, 180, 40], ramp: ["bg1", "bg2", "bg3"], after: "floor" } });
-    return edit(s2, { replace: { queen: imageFor(layerOf(sc, "queen"), spr, 1.45, calm ? [{ t: 0, pose: "wake" in fr ? "wake" : "stand" }] : [{ t: 0, pose: "stand" }, { t: 3.6, pose: "wake" }]) } });
-  } });
+function roofGrid(W, H, talons) {
+  const g = blank(W, H), edge = [[-4, -4], [W + 4, -4], [W + 4, 292], [160, 284], [128, 292], [100, 282], [70, 292], [44, 284], [14, 292], [-4, 286]];
+  paintPlanks(g, W, H, edge, ["ink", "in0", "in1", "tm0", "tm1"], { pw: 7, across: true, value: .22, gain: .35, seed: 4450, knots: true, rim: "mn0", rimDir: [0, 1] });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = y * W + x; if (g[p] === "ink" && vnoise(x / 4, y / 1.2, 4451) > .8 && g[p + 1]) g[p] = vnoise(x / 9, y, 4452) > .5 ? "mn0" : "sk2"; }
+  for (const [a, b] of [[20, 0], [92, 0], [150, 0]]) paintPlanks(g, W, H, [[a, b], [a + 12, b], [a + 40, 300], [a + 28, 300]], ["ink", "tm0", "tm1", "tm2"], { pw: 12, value: .25, seed: 4453 + a });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!inside(edge, x + .5, y + .5)) g[y * W + x] = null;
+  stampBody(g, W, H, talons, 112, 252);
+  return g;
+}
+function inside(pts, x, y) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi || 1e-9) + xi) c = !c; } return c; }
+function talonParts() {
+  const B = rig([0, 0]);
+  for (let k = 0; k < 4; k++) { const x = 18 + k * 9; B.c([x, 14 + k, 2], [x + 2, 30 + (k % 2) * 3, 4], [3, 2.2], "sinew"); B.c([x + 2, 30 + (k % 2) * 3, 4], [x + 6, 40 + k, 6], [2, .3], "spike"); }
+  return B.P;
+}
+function* mqRoof(calm) {
+  const { W, H } = MQ, g = blank(W, H);
+  // the shack's walls round the frame, seen from below, their tops torn ragged where the roof was
+  const wall = (pts, seed, rim) => paintPlanks(g, W, H, pts, ["ink", "in0", "in1", "in2", "tm0"], { pw: 8, value: .2, seed, rim, rimDir: [0, -1], knots: true });
+  wall([[-4, H + 4], [-4, 180], [8, 174], [14, 188], [24, 184], [30, 206], [36, 222], [38, H + 4]], 4460, "mn1");
+  wall([[W + 4, H + 4], [W + 4, 196], [178, 204], [170, 198], [162, 214], [154, 236], [150, H + 4]], 4461, "mn1");
+  wall([[-4, H + 4], [-4, 292], [30, 288], [48, 294], [70, 286], [92, 296], [118, 288], [140, 294], [166, 286], [W + 4, 290], [W + 4, H + 4]], 4462, "sk4");
+  yield;
+  const light = backlight([.3, -1], [-.2, .35, .8], { keyK: .5, amb: .05, fill: .04, rimK: 2.2, rough: .2, line: 4 });
+  const fr = yield* paintPoses(calm ? { reach: [1] } : { loom: [0], reach: [1] }, (r) => paintBody(queen4Parts(r), { w: 180, h: 216, mats: QUEEN4_MATS, light, seed: 4463 }));
+  const talons = paintBody(talonParts(), { w: 70, h: 46, mats: QUEEN4_MATS, light, seed: 4464 }); yield;
+  const roof = gridBody(roofGrid(W, 300, talons), W, 300); yield;
+  return { walls: gridSprite("walls", g, W, H), queen: bodyActor((b) => b, fr, [90, 214]), roof: bodyActor((b) => b, { idle: [roof] }, [0, 0]) };
+}
+// The scenes and the shots.
+function* queenStory(seq, calm) {
+  const { W, H, street, door, steps } = MQ, still = calm ? 0 : 1;
+  const lightT = backlight([0, -1], [.6, -.3, .6], { keyK: .5, amb: .06, fill: .08, rimK: 2.2, rough: .1, line: 3 });
+  const packFar = yield* mqTroop("pack", calm, lightT, .85), brutes = yield* mqTroop("brutes", calm, lightT, 1.15), pack = yield* mqTroop("pack", calm, lightT, 1.5);
+  const town = yield* mqStreet(calm), shack = yield* mqShack(calm), roof = yield* mqRoof(calm);
+  const area = [door[0], door[1], door[2] - door[0], door[3] - door[1]];
+  const run = (spr, y, scale, passes) => ({ kind: "image", sprite: spr, area, fps: calm ? 1 : 10,
+    keys: calm ? [{ t: 0, x: passes[0][2] ?? 0, y, scale }] : passes.flatMap(([a, b], k) => [{ t: a - .02, x: -320, y, scale, alpha: 0 }, { t: a, alpha: 1 }, { t: b, x: 250 }, { t: b + .01, alpha: k === passes.length - 1 ? 1 : 0 }]) });
+  const streetSc = { id: "mqStreet", w: W, h: H, period: 8, still: .3, seed: 4470, palette: MQ_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [40, "sk1"], [100, "sk2"], [150, "sk3"], [190, "sk4"], [222, "sk5"]] },
+    smokeOf(calm, "clouds", [0, 50, W, 110], { scale: [56, 14], ramp: ["sk1", "cl1", "cl2", "cl3"], threshold: .54, profile: [0, .4, 1], light: [0, 1], lit: .6, speed: [-2, 0], seed: 4471 }),
+    { kind: "glow", x: 94, y: 226, r: 120, squash: 2.4, tint: "sk5", amounts: [.15, .3], into: ["sk2", "sk3", "sk4", "sk5", "cl1", "cl2", "cl3"], only: ["sky", "clouds"], falloff: 1.4 },
+    town.back,
+    { id: "far", ...run(packFar, street + 14, 1, [[0.9, 2.4, -40], [2.5, 3.9]]) },
+    smokeOf(calm, "mist", [36, street - 18, 116, 34], { scale: [40, 9], ramp: ["st1", "cl2", "cl3"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [3, 0], seed: 4472 }),
+    { id: "mid", ...run(brutes, street + 36, 1, [[1.4, 2.9, 20], [3.0, 4.4]]) },
+    { id: "near", ...run(pack, street + 62, 1, [[1.9, 3.2, -90], [3.3, 4.6]]) },
+    smokeOf(calm, "dust", [36, street + 30, 116, 32], { scale: [30, 8], ramp: ["st2", "st3", "cl3"], threshold: .6, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [6, 0], seed: 4473 }),
+    town.near,
+    { kind: "particles", area: [36, 70, 116, 160], count: calm ? 0 : 24, drift: [16, -40], wobble: 3, ramp: ["sk4", "sk5", "wn2"], cycles: 2, spread: 2, seed: 4474 },
+  ] };
+  // the shack: the door's swing, the light from the street dying as it shuts, the sliver at its edge jumping with each step
+  const sw = MQ_SHACK.swings, t0 = .55, tShut = t0 + (sw.length - 1) * .12, dk = calm ? [{ t: 0, x: 0, y: 0, pose: `d${0}` }] : [{ t: 0, x: 0, y: 0, pose: "d0" }, ...sw.slice(1).map((_, i) => ({ t: t0 + (i + 1) * .12, pose: `d${i + 1}` }))];
+  const S2 = MQ.times.close / 1000, jolt = (k) => (calm ? [] : steps.flatMap((s, i) => [{ t: S2 + s - .01, ...k(0) }, { t: S2 + s, ...k(i + 1) }, { t: S2 + s + .14, ...k(0) }]));
+  const doorKeys = [...dk, ...jolt((i) => ({ y: i ? 1 + (i > 2 ? 1 : 0) : 0 }))].sort((a, b) => a.t - b.t);
+  const crackX = MQ_SHACK.door[2] - 1, crack = (pts, x, y, fill) => ({ shape: "poly", points: pts, x, y, fill, alpha: 0, keys: [{ t: 0, alpha: 0 }, { t: tShut, alpha: 0 }, { t: tShut + .05, alpha: 1 }, ...jolt((i) => ({ x: x + (i ? (i % 2 ? 1 : -1) : 0), alpha: i ? .6 : 1 }))].sort((a, b) => a.t - b.t) });
+  const dust = calm ? [] : steps.flatMap((s, i) => [0, 1, 2, 3].map((j) => { const x = 104 + ((i * 7 + j * 11) % 24), y0 = 30 + j * 6; return { shape: "poly", points: [[0, 0], [1, 0], [1, 1], [0, 1]], x, y: y0, fill: j % 2 ? "tm1" : "in2", alpha: 0, keys: [{ t: 0, alpha: 0 }, { t: S2 + s, alpha: 0, y: y0 }, { t: S2 + s + .1, alpha: .9 }, { t: S2 + s + 1.1, y: y0 + 150 + j * 20, alpha: 0 }] }; }));
+  const shackSc = { id: "mqShack", w: W, h: H, period: 8, still: .3, seed: 4480, palette: MQ_PAL, layers: [
+    shack.back,
+    { kind: "glow", x: 94, y: 236, r: 80, squash: 1.6, tint: "wn1", amounts: [.12, .24], into: ["in0", "in1", "in2", "tm0", "tm1", "tm2", "wn0"], only: ["shack"], falloff: 1.2, ...(calm ? { fall: [0, .01] } : { fall: [t0 + .1, tShut + .1] }) },
+    { id: "door", kind: "image", sprite: shack.door, area: [40, 100, 100, 170], fps: 1, keys: calm ? [{ t: 0, x: 0, y: 0, pose: `d0` }] : doorKeys },
+    { id: "crack", kind: "vector", area: [70, 110, 80, 210], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: [
+      crack([[0, 0], [1, 0], [1, 131], [0, 131]], crackX, MQ_SHACK.door[1] + 1, "wn2"), crack([[0, 0], [1, 0], [1, 40], [0, 40]], crackX, MQ_SHACK.door[1] + 46, "wn1"),
+      crack([[0, 0], [3, 0], [28, 46], [16, 46]], crackX - 1, MQ_SHACK.door[3], "wn0"), crack([[-36, 0], [0, 0], [0, 1], [-36, 1]], crackX, MQ_SHACK.door[3] - 1, "wn0"), ...dust] },
+    smokeOf(calm, "murk", [0, 230, W, 50], { scale: [40, 10], ramp: ["in0", "in1", "in2"], threshold: .6, profile: [0, .5, 1], light: [0, -1], lit: .4, speed: [1, 0], seed: 4481 }),
+  ] };
+  // the roof torn away: the moon, the clouds running, and her
+  const R4 = 1.0;
+  const debris = calm ? [] : Array.from({ length: 22 }, (_, i) => { const x = 10 + (i * 37) % 170, y = 120 + (i * 23) % 60, up = i % 3 !== 0, dx = ((i * 13) % 9 - 4) * 10, dy = up ? -160 - (i % 5) * 30 : 200 + (i % 4) * 30;
+    return { shape: "poly", points: i % 2 ? [[-4, -1], [4, 0], [3, 2], [-3, 1]] : [[-2, -3], [2, -2], [1, 3], [-2, 2]], x, y, fill: i % 2 ? "tm1" : "tm2", stroke: "ink", alpha: 0,
+      keys: [{ t: 0, alpha: 0 }, { t: .5, alpha: 0, x, y, rot: 0 }, { t: .55, alpha: 1 }, { t: R4 + (i % 4) * .15, x: x + dx, y: y + dy, rot: i * 1.3, alpha: up ? .2 : 1 }] }; });
+  const roofSc = { id: "mqRoof", w: W, h: H, period: 8, still: .3, seed: 4490, palette: MQ_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "nt0"], [80, "nt1"], [170, "nt2"], [250, "nt3"], [320, "sk2"]] },
+    { id: "stars", kind: "stars", area: [0, 0, W, 180], count: 70, ramp: ["nt2", "mn0", "mn1", "mn2"], twinkle: calm ? 0 : .4, seed: 4491 },
+    { id: "moon", kind: "disc", x: 128, y: 92, r: 30, ramp: ["mn0", "mn1", "mn1", "mn2"], light: [.4, -.6] },
+    { kind: "glow", x: 128, y: 92, r: 90, squash: 1, tint: "mn1", amounts: [.1, .2, .3], into: ["nt0", "nt1", "nt2", "nt3", "cl1", "cl2", "mn0"], only: ["sky", "clouds"], falloff: 1.5 },
+    smokeOf(calm, "clouds", [0, 30, W, 150], { scale: [60, 16], ramp: ["nt1", "nt2", "nt3", "mn0"], threshold: .58, profile: [0, .4, 1], light: [.3, -1], lit: .7, speed: [-3, 0], seed: 4492 }),
+    { id: "queen", kind: "image", sprite: roof.queen, area: [0, 20, W, 300], fps: 1, keys: calm ? [{ t: 0, x: 94, y: 300, pose: "reach" }] : [{ t: 0, x: 94, y: 308, pose: "loom" }, { t: R4, x: 94, y: 302 }, { t: 2.2, x: 94, y: 300, pose: "reach" }] },
+    { kind: "glow", x: 96, y: 238, r: 26, squash: 1.6, tint: "qe", amounts: [.15, .3], into: ["po0", "po1", "po2", "sn1", "sn2", "qr3", "qe"], only: ["queen"], falloff: 1.2, ...(calm ? {} : { pulse: .3, pulseK: 2 }) },
+    smokeOf(calm, "dust", [0, 250, W, 50], { scale: [36, 10], ramp: ["in2", "tm1", "cl2", "mn0"], threshold: .62, profile: [0, .4, 1], light: [.3, -1], lit: .6, speed: [-2, -4], seed: 4493 }),
+    roof.walls,
+    { id: "roof", kind: "image", sprite: roof.roof, area: [0, 0, W, 300], fps: 1, keys: calm ? [{ t: 0, x: 0, y: 0, alpha: 0 }] : [{ t: 0, x: 0, y: 0, alpha: 1 }, { t: .45, x: 0, y: 2 }, { t: .5, x: 4, y: -6 }, { t: R4, x: 120, y: -300, alpha: 1 }, { t: R4 + .01, alpha: 0 }] },
+    { id: "debris", kind: "vector", area: [0, 0, W, H], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: debris },
+    { kind: "particles", area: [10, 100, 170, 180], count: calm ? 0 : 30, drift: [-10, -50], wobble: 3, ramp: ["tm1", "mn0", "mn1"], cycles: 1, spread: 2, seed: 4494 },
+  ] };
+  const T = MQ.times, cam = (sh) => (calm ? "still" : { from: [4, 4], to: [4, 4], ...sh }), title = seq.title;
+  return seqOf("machineQueen", title, { street: streetSc, shack: shackSc, roof: roofSc }, [
+    { scene: "street", duration: T.street, transition: { kind: "fade", duration: 900 }, camera: cam({ shake: 1.5, shakeAt: [2900, 3800] }), key: calm ? 2400 : 2400 },
+    { scene: "shack", duration: T.close, transition: { kind: "dissolve", duration: 300 }, camera: cam({ shake: 2, shakeAt: [0, 900] }), key: 1400 },
+    { scene: "shack", duration: T.dark, sceneAt: T.close, camera: cam({}), key: 1100 },
+    { scene: "roof", duration: T.roof, camera: cam({ shake: 2, shakeAt: [450, 1100] }), key: calm ? 1000 : 2800, captions: [nameCaption(title, [1600, T.roof], 300)] },
+  ]);
 }
 
-// ------------------------------------------------------------------ the King Cobra
-// As the game draws it (king-cobra.ts): a very long ash-grey snake scattered with black blotches, a broad hood with a pale
-// scaled face, a blunt pale head, green eyes. It rears out of the dusk grass against the low sun, hood spread, and strikes.
-const COBRA_COLS = f({ cb4: "#e4e0d2", fg: "#f4f2ea", mw: "#3a0e10" });
-const COBRA_MATS = f({
-  scale: { ramp: ["ink", "cb0", "cb1", "cb2", "cb3"], tex: "scales", rim: "su" },
-  hood: { ramp: ["ink", "cb0", "cb0", "cb1", "cb2", "cb3"], tex: "scales", texK: 1.2, trans: .2, vein: "ink", rim: "su" },
-  brow: { ramp: ["ink", "cb1", "cb2", "cb3"], tex: "scales", rim: "su" },
-  belly: { ramp: ["cb0", "cb1", "cb2", "cb3", "cb4"], tex: "plate", texK: 1.6, rim: "su" },
+// ------------------------------------------------------------------ the King Cobra (pass 4, Tim 2026-12-31: redone)
+// As the game draws it (king-cobra.ts): a very long ash-grey snake scattered with black blotches, a blunt pale head, green eyes; here
+// in its king's state, the hood spread. Tall grass at dusk among fallen temple stones, a great low sun: something long moves under the
+// grass. Then it rears, huge against the sun, its hood spread and lit through at the edges, sways, and strikes.
+const KC_PAL = f({
+  ink: "#060406", sk0: "#100a10", sk1: "#2a1418", sk2: "#5a2420", sk3: "#a24e28", sk4: "#e89a4c", sk5: "#ffd890",
+  sn0: "#f08a40", sn1: "#ffc070", sn2: "#fff2c8",
+  gr0: "#0c0806", gr1: "#24180c", gr2: "#4a3214", gr3: "#8a5e24", gr4: "#c8903a",
+  rk0: "#120a0c", rk1: "#261818", rk2: "#442a24", rk3: "#704632",
+  cb0: "#141216", cb1: "#343236", cb2: "#5e5a58", cb3: "#8c8882", cb4: "#c4c0b4", cb5: "#ece8dc",
+  sp: "#060608", ey: "#7aff6a", mw: "#3a0e10", tx: "#fff4e0",
+});
+const KC_MATS = f({
+  scale: { ramp: ["ink", "cb0", "cb1", "cb2", "cb3"], tex: "scales", texK: 1.1, rim: "sk5" },
+  hood: { ramp: ["ink", "cb0", "cb1", "cb1", "cb2", "cb3"], tex: "scales", texK: 1.3, trans: .25, vein: "ink", rim: "sn1" },
+  belly: { ramp: ["cb1", "cb2", "cb3", "cb4", "cb5"], tex: "plate", texK: 1.4, rim: "sk5" },
+  head: { ramp: ["ink", "cb1", "cb2", "cb3", "cb4"], tex: "scales", texK: 1.1, rim: "sk5" },
   spot: { ramp: ["ink", "sp", "sp", "cb0"], tex: "scales" },
-  eye: { ramp: ["sp", "ey", "ey"], emit: .7, spec: .12, glint: "fg" },
+  eye: { ramp: ["sp", "ey", "ey"], emit: .7, spec: .12, glint: "cb5" },
   maw: { ramp: ["ink", "mw", "sk2"], tex: "soft" },
-  fang: { ramp: ["cb3", "cb4", "fg"], spec: .2, glint: "fg" },
+  fang: { ramp: ["cb3", "cb4", "cb5"], spec: .2, glint: "cb5" },
 });
-function cobraParts(gape = 0) {
-  const B = kit([55, 210], 2), { c, e, chain, face } = B;
-  chain([[2, 24], [0, 8], [-6, -10], [-4, -26], [2, -42], [0, -58]], 7.6, 5.4, "scale", 0, 2);
-  [[-5, -6], [0, -22], [-2, -40]].forEach(([x, y]) => e([x + 2, y, 5.6], [2.4, 1.8, 1.2], "spot"));
-  // the hood: a spread membrane on its ribs, the low sun glowing through it at the edges, its pale scaled face, dark
-  // blotches scattered over it
-  const side = [[6, -91], [14, -89], [20, -84], [23.5, -77], [23.5, -70], [21, -65], [15, -60.5], [7, -57.5]], hood = [...side, ...side.slice().reverse().map(([x, y]) => [-x, y])];
-  const ribs = side.slice(1, -1).flatMap(([x, y]) => [[0, -66, x - 1.5, y + .5], [0, -66, -x + 1.5, y + .5]]);
+function cobra4Parts(sway = 0, gape = 0) {
+  const B = kit([75, 286], 2.2), { c, e, chain, face } = B, sx = sway * 5, lean = gape * 6;
+  // the coils on the ground and the column rising out of them, swaying
+  chain([[-30, 4], [-14, 0], [6, 2], [22, -2], [14, -8], [-2, -6]], 6.6, 6.6, "scale", -4, 0);
+  chain([[0, -4], [4, -22], [-4 + sx * .3, -40], [2 + sx * .6, -56], [sx, -68]], 7.4, 5.6, "scale", 0, 2);
+  [[-22, 2], [8, 0], [2, -20], [-2, -40], [3 + sx * .6, -54]].forEach(([x, y]) => e([x + 2, y, 6.4], [2.6, 1.9, 1.2], "spot"));
+  const H = [sx, -80 + lean], side = [[6, -92], [14, -90], [20, -85], [24, -78], [24, -71], [21, -66], [15, -61.5], [7, -58.5]], hood = [...side, ...side.slice().reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [x + H[0], y + 80 + H[1]]);
+  const ribs = side.slice(1, -1).flatMap(([x, y]) => [[H[0], H[1] + 14, x + H[0] - 1.5, y + 80 + H[1] + .5], [H[0], H[1] + 14, -x + H[0] + 1.5, y + 80 + H[1] + .5]]);
   face(hood, 2, "hood", [0, -.15], { veins: ribs, veinW: .7 });
-  e([0, -74, 4], [9, 12.5, 3], "belly");
-  [[-15, -80], [15, -79], [-13, -69], [12, -86], [-12, -86], [14, -70]].forEach(([x, y]) => e([x, y, 2.6], [2, 1.5, 1], "spot"));
-  // the head: blunt, heavy-browed, the snout forward; the jaw drops as it strikes
-  c([0, -84, 4], [0, -90, 6], [5, 5.5], "scale");
-  e([0, -94, 6], [7, 6.6, 6], "scale"); e([0, -88, 8], [4.6, 3.6, 4.4], "scale");
-  for (const d of [-1, 1]) { c([d * 5.6, -97.5, 9], [d * 2, -96.5, 11], [1.3, 1], "brow"); }
-  if (gape > 0) { e([0, -84 + gape * 3, 11], [4.4, 2.6 + gape * 2, 2], "maw"); for (const d of [-1, 1]) c([d * 2.6, -86, 13], [d * 2.4, -81 + gape * 1.5, 13], [.8, .2], "fang"); e([0, -79 + gape * 5, 9], [4.6, 2.2, 3], "scale"); }
-  e([-3.9, -95, 10.6], [1.2, .8, .6], "eye"); e([3.9, -95, 10.6], [1.2, .8, .6], "eye");
+  e([H[0], H[1] + 6, 4], [9, 12.5, 3], "belly");
+  [[-15, -1], [15, 0], [-13, 10], [12, -7], [-12, -7], [14, 9], [-18, 4], [18, 5]].forEach(([x, y]) => e([x + H[0], y + H[1], 2.6], [2.2, 1.6, 1], "spot"));
+  const hx = H[0], hy = H[1] - 14 + gape * 6, hz = 6 + gape * 6;
+  c([hx, H[1] - 4, 4], [hx, hy + 4, hz], [5, 5.5], "scale");
+  e([hx, hy - 1, hz], [7.4, 7, 4.4], "head"); e([hx, hy + 5, hz + 1.4], [5.2, 4.6, 4], "head"); e([hx, hy + 9, hz + 2], [3.4, 2.6, 3.2], "head");
+  if (gape > 0) { e([hx, hy + 9 + gape * 3, hz + 5], [4.6, 2.6 + gape * 2.4, 2], "maw"); for (const d of [-1, 1]) c([hx + d * 2.6, hy + 7, hz + 7], [hx + d * 2.4, hy + 12 + gape * 1.5, hz + 7], [.8, .2], "fang"); e([hx, hy + 14 + gape * 5, hz + 3], [4.6, 2.2, 3], "head"); }
+  for (const d of [-1, 1]) e([hx + d * 5.2, hy + 1, hz + 2.6], [1.3, .9, .8], "eye");
   return B.P;
 }
-function* cobraUpgrade(seq, calm) {
-  const light = backlight([0, -1], [.2, -.6, .6], { keyK: .55, rimK: 2.4, rough: .2, line: 4 });
-  const fr = yield* paintPoses(calm ? { up: [0] } : { up: [0], strike: [1] }, (g) => paintBody(cobraParts(g), { w: 110, h: 250, mats: COBRA_MATS, light, seed: 4501 }));
-  const spr = bodyActor((q) => q, fr, [55, 210]);
-  return yield* upgrade(seq, { grass: function* (sc) {
-    const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...COBRA_COLS } }, calm, { haze: { area: [0, 222, 180, 40], ramp: ["sk2", "sk3", "sk4"], after: "far" } });
-    return edit(s2, { replace: { cobra: imageFor(layerOf(sc, "cobra"), spr, 2, calm ? [{ t: 0, pose: "up" }] : [{ t: 0, pose: "up" }, { t: 5.9, pose: "strike" }]) },
-      after: { grassB: [smokeOf(calm, "dusk", [0, 200, 180, 70], { scale: [44, 9], ramp: ["sk2", "sk3", "sk4"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [2, 0], seed: 451 })] } });
-  } });
+function cobraGlideParts(ph) {
+  const B = kit([100, 30], 1), pts = Array.from({ length: 9 }, (_, i) => [-92 + i * 23, Math.sin(i * .9 + ph * TAU) * 7]);
+  B.chain(pts, 6, 4, "scale", 0, 0); pts.forEach(([x, y], i) => { if (i % 2) B.e([x, y - 2, 5], [3, 2, 1.2], "spot"); });
+  B.e([96, Math.sin(8 * .9 + ph * TAU) * 7, 2], [7, 5, 5], "head");
+  return B.P;
+}
+function* cobraStory(seq, calm) {
+  const W = 188, H = 328, gy = 250, g = blank(W, H);
+  // the far plain and a ruined temple's stones, the near fallen blocks
+  paintBand(g, W, H, [[0, 232], [30, 226], [60, 230], [100, 224], [140, 230], [180, 226], [180, 260], [0, 260]], ["sk2", "sk3", "gr2", "gr1"], 224, 260, { grain: .12 });
+  const st = { ramp: ["ink", "rk0", "rk1", "rk2", "rk3", "sk3"], cell: 6, stretch: [1, 1.1], key: [.4, -.3, .6], value: 0, gain: .55, lip: "sk4", lipW: 1, lipMin: .3, crack: .16 };
+  paintRock(g, W, H, [[6, gy + 6], [8, 176], [16, 170], [22, 182], [28, 174], [32, gy + 6]], { ...st, seed: 4510 });
+  paintRock(g, W, H, [[0, 168], [40, 162], [40, 172], [0, 178]], { ...st, seed: 4511 });
+  paintRock(g, W, H, [[146, gy + 6], [148, 206], [158, 198], [170, 204], [174, gy + 6]], { ...st, seed: 4512 });
+  paintRock(g, W, H, [[-4, gy - 2], [W + 4, gy - 4], [W + 4, H + 4], [-4, H + 4]], { ramp: ["ink", "gr0", "gr1", "gr2"], cell: 5, stretch: [2, .6], key: [0, -.8, .5], value: 0, gain: .45, seed: 4515 });
+  yield;
+  const n = blank(W, H);
+  paintRock(n, W, H, [[-4, 302], [30, 292], [52, 300], [52, H + 4], [-4, H + 4]], { ...st, seed: 4513 });
+  paintRock(n, W, H, [[132, H + 4], [136, 296], [160, 288], [184, 294], [184, H + 4]], { ...st, seed: 4514 });
+  yield;
+  const light = backlight([0, -1], [.2, -.4, .7], { keyK: .5, rimK: 2.6, rough: .2, line: 4 });
+  const poses = calm ? { strike: [[0, 1]] } : { sway: [[-1, 0], [1, 0]], strike: [[0, 1]] }, fr = {};
+  for (const [nm, list] of Object.entries(poses)) { fr[nm] = []; for (const [sw, ga] of list) { fr[nm].push(paintBody(cobra4Parts(sw, ga), { w: 150, h: 290, mats: KC_MATS, light, seed: 4520 })); yield; } }
+  const spr = bodyActor((b) => b, fr, [75, 286]);
+  const gl = { glide: [] }; for (let k = 0; k < (calm ? 1 : 3); k++) { gl.glide.push(paintBody(cobraGlideParts(k / 3), { w: 210, h: 44, mats: KC_MATS, light, seed: 4521 })); yield; }
+  const glide = bodyActor((b) => b, gl, [100, 30]), T1 = 3.6;
+  const cobraKeys = calm ? [{ t: 0, x: 92, y: gy + 40, pose: "strike" }] : [{ t: 0, x: 92, y: gy + 230, pose: "sway" }, { t: T1 + .2, y: gy + 230 }, { t: T1 + 1.5, y: gy + 42 }, { t: T1 + 3.6, y: gy + 40 }, { t: T1 + 3.7, pose: "strike", y: gy + 52 }, { t: T1 + 3.85, y: gy + 46 }];
+  const sc = { id: "kcGrass", w: 188, h: 328, period: 8, still: .3, seed: 4530, palette: KC_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [70, "sk1"], [130, "sk2"], [180, "sk3"], [210, "sk4"], [230, "sk5"]] },
+    { id: "sun", kind: "disc", x: 96, y: 196, r: 46, ramp: ["sk4", "sn0", "sn1", "sn2"], light: [0, -1], texture: .05 },
+    { kind: "glow", x: 96, y: 196, r: 130, squash: 1, tint: "sn1", amounts: [.12, .24, .36], into: ["sk1", "sk2", "sk3", "sk4", "sk5", "sn0"], only: ["sky"], falloff: 1.6 },
+    smokeOf(calm, "dusk", [0, 60, 188, 140], { scale: [70, 12], ramp: ["sk1", "sk2", "sk3", "sk4"], threshold: .56, profile: [0, .4, 1], light: [0, 1], lit: .6, speed: [-2, 0], seed: 4531 }),
+    gridSprite("temple", g, 188, 328),
+    smokeOf(calm, "haze", [0, 222, 188, 40], { scale: [44, 9], ramp: ["sk3", "sk4", "sk5"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [2, 0], seed: 4532 }),
+    { id: "glide", kind: "image", sprite: glide, area: [0, 230, 188, 50], fps: calm ? 1 : 6, keys: calm ? [{ t: 0, x: 80, y: gy + 16, alpha: 0 }] : [{ t: 0, x: -120, y: gy + 24 }, { t: 3.4, x: 140, alpha: 1 }, { t: 3.45, alpha: 0 }] },
+    { id: "grassA", kind: "grass", line: [[-4, gy + 6], [192, gy + 4]], depth: 20, count: 300, h: [8, 22], ramp: ["gr0", "gr1", "gr2", "gr3"], near: ["ink", "gr0", "gr1"], bias: 1.2, wind: { k: 2, wave: 60, amp: calm ? 0 : 2 }, seed: 4533 },
+    { id: "cobra", kind: "image", sprite: spr, area: [0, 0, 188, 300], fps: calm ? 1 : .8, keys: cobraKeys },
+    { id: "grassB", kind: "grass", line: [[-4, gy + 34], [192, gy + 32]], depth: 40, count: 420, h: [14, 40], ramp: ["ink", "gr0", "gr1", "gr2"], near: ["ink", "gr0", "gr1"], bias: 1, wind: { k: 2, wave: 70, amp: calm ? 0 : 3 }, seed: 4534 },
+    gridSprite("stones", n, 188, 328),
+    { kind: "particles", area: [0, 120, 188, 160], count: calm ? 0 : 26, drift: [12, -14], wobble: 3, ramp: ["sk4", "sk5", "sn2"], cycles: 1, spread: 2, seed: 4535 },
+  ] };
+  const title = seq.title, cam = (sh) => (calm ? "still" : { from: [4, 4], to: [4, 4], ...sh });
+  return seqOf("kingCobra", title, { grass: sc }, [
+    { scene: "grass", duration: T1 * 1000, transition: { kind: "fade", duration: 900 }, camera: cam({}), key: 2200 },
+    { scene: "grass", duration: 5600, sceneAt: T1 * 1000, camera: cam({ shake: 1.5, shakeAt: [3650, 4100] }), key: calm ? 2000 : 3000, captions: [nameCaption(title, [2600, 5600], 300)] },
+  ]);
 }
 
-// ------------------------------------------------------------------ the Mimic Eye
-// As the game draws it (mimic-eye render): a vivid green chameleon, darker green bands down its flanks, a pale lateral
-// stripe, a high crested casque, a curled tail, a great turret eye; it fades out of the dusk canopy where it hid.
-const MIMIC_COLS = f({ sk2: "#1a261a", sk3: "#3e3e28", sk4: "#9a6a36", mg0: "#06180c", mg1: "#0e3a1a", mg2: "#1c6a2a", mg3: "#34a03a", mg4: "#6ad25a", mg5: "#b8f08a", ml: "#d8f4c0" });
-const MIMIC_MATS = f({
-  hide: { ramp: ["ink", "mg0", "mg1", "mg2", "mg3", "mg4"], tex: "stripescale", rim: "mg5" },
+// ------------------------------------------------------------------ the Mimic Eye (pass 4, Tim 2026-12-31: redone)
+// As the game draws it (mimic-eye render): a great chameleon, vivid green with darker bands down its flanks and a pale lateral stripe,
+// a high crested casque, a curled tail, zygodactyl feet gripping, a great turret eye. An old king of the canopy: in a night jungle's
+// mist it lies along a mossy bough in the colours of the bark and leaves, all but unseen. One turret eye swivels, and close it turns
+// to look at us; then the colour floods back into it, green and banded, and it rises on the bough.
+const ME_PAL = f({
+  ink: "#040806", sk0: "#060c0a", sk1: "#0e1a14", sk2: "#1e2e22", sk3: "#3e4a30", sk4: "#8a8a4a", sk5: "#d8d08a",
+  lf0: "#030805", lf1: "#0a160e", lf2: "#162818", lf3: "#284224",
+  br0: "#0e0a07", br1: "#22180f", br2: "#3a2c1a", br3: "#5a4628", mo: "#4a5a2a",
+  mg0: "#06180c", mg1: "#0e3a1a", mg2: "#1c6a2a", mg3: "#34a03a", mg4: "#6ad25a", mg5: "#b8f08a", ml: "#e0f8c8", pu: "#140804", ey: "#d8e070", tx: "#f0f8e8",
+});
+const ME_VIVID = f({
+  hide: { ramp: ["ink", "mg0", "mg1", "mg2", "mg3", "mg4"], tex: "stripescale", texK: 1, rim: "mg5" },
   band: { ramp: ["ink", "mg0", "mg0", "mg1", "mg2", "mg3"], tex: "scales" },
-  line: { ramp: ["mg2", "mg3", "mg4", "mg5"] },
+  line: { ramp: ["mg3", "mg4", "mg5", "ml"] },
   foot: { ramp: ["ink", "mg0", "mg1", "mg2", "mg3"], tex: "scales", rim: "mg4" },
-  eye: { ramp: ["mg1", "mg2", "mg3", "mg4", "mg5"], tex: "scales", spec: .08, glint: "ml", rim: "mg5" },
-  pupil: { ramp: ["ink", "pu", "ink"], spec: .3, glint: "ml" },
+  eye: { ramp: ["mg0", "mg1", "mg2", "mg3", "mg4"], tex: "scales", texK: 1.3, rim: "mg5" },
+  iris: { ramp: ["mg3", "ey", "ey"], emit: .3 },
+  pupil: { ramp: ["ink", "pu", "ink"], spec: .25, glint: "ml" },
 });
-function mimicParts(look = 0) {
-  const B = kit([80, 84], 1.9), { c, e, chain } = B;
-  // the curled tail, behind: a spiral
-  const sp = Array.from({ length: 12 }, (_, i) => { const a = i / 11 * 4.6, r = 9 - i * .62; return [-26 - Math.sin(a) * r * .9 - i * .6, -8 + Math.cos(a) * r * .9 - 4]; });
-  chain([[-20, -14], ...sp], 4.6, .9, "hide", -2, 2);
-  // the far legs
-  c([-14, -8, -6], [-17, 2, -6], [2.2, 1.6], "foot"); c([16, -10, -6], [13, 2, -6], [2.2, 1.6], "foot");
-  // the body: high-backed, flattened side to side; dark bands down the flank, the pale lateral stripe
-  e([0, -16, 0], [24, 12, 9], "hide"); e([-6, -24, 2], [14, 7, 7], "hide"); e([10, -22, 1], [12, 9, 8], "hide");
-  for (let i = 0; i < 5; i++) { const x = -17 + i * 8.5; c([x, -26 + Math.abs(x) * .06, 6.4], [x + 2, -9, 6.8], [2.4, 2.2], "band"); }
-  chain([[-20, -13], [-6, -12], [8, -13], [20, -16]], .8, .6, "line", 8.6, 8.6);
-  // the spine crest
-  for (let i = 0; i < 8; i++) e([-16 + i * 4.2, -29 - Math.sin(i / 7 * Math.PI) * 2, 1], [1.4, 1.8, 1], "hide");
-  // the head and casque
-  e([28, -20, 4], [11, 8, 7], "hide", -.15); e([36, -16, 5], [7, 4.6, 5], "hide", .15);
-  c([24, -26, 2], [30, -36, 1], [5, 1.4], "hide");
-  chain([[34, -12], [40, -13]], .7, .5, "line", 9, 9);
-  // the turret eye
-  e([31, -22, 10], [5, 4.8, 4.4], "eye");
-  const a = .4 + look * 2.4; e([31 + Math.cos(a) * 2.2, -22 + Math.sin(a) * 2, 14], [1.4, 1.4, 1], "pupil");
-  // the near legs, gripping
-  c([-12, -8, 9], [-16, 0, 10], [2.6, 1.8], "foot"); e([-16, 1, 11], [3, 1.4, 1.4], "foot");
-  c([18, -10, 9], [20, 0, 10], [2.6, 1.8], "foot"); e([20, 1, 11], [3, 1.4, 1.4], "foot");
+const ME_HID = f({ ...ME_VIVID,
+  hide: { ramp: ["ink", "br0", "br1", "lf2", "br2", "lf3"], tex: "stripescale", texK: 1.2, rim: "sk3" },
+  band: { ramp: ["ink", "br0", "lf1", "br1", "lf2"], tex: "scales" },
+  line: { ramp: ["br1", "br2", "mo", "sk3"] },
+  foot: { ramp: ["ink", "br0", "br1", "br2"], tex: "scales", rim: "sk3" },
+  eye: { ramp: ["br0", "br1", "lf2", "br2", "lf3"], tex: "scales", texK: 1.3, rim: "sk3" },
+});
+function mimic4Parts(look = 0, rise = 0) {
+  const B = kit([92, 120], 2), { c, e, chain } = B, ry = -rise * 3;
+  const sp = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * 5, r = 9.5 - i * .66; return [-30 - Math.sin(a) * r - i * .5, -6 + Math.cos(a) * r - 5]; });
+  chain([[-22, -12], [-28, -10], ...sp], 4.8, .8, "hide", -2, 2);
+  for (const [x, y] of [[-14, -8], [16, -10]]) { c([x, y + ry, -6], [x - 3, 1, -6], [2.4, 1.7], "foot"); for (const d of [-1, 1]) c([x - 3, 1, -5], [x - 3 + d * 3, 4, -4], [1, .5], "foot"); }
+  e([0, -17 + ry, 0], [25, 13, 10], "hide"); e([-7, -26 + ry, 2], [15, 7, 7], "hide"); e([10, -24 + ry, 1], [13, 10, 9], "hide");
+  for (let i = 0; i < 5; i++) { const x = -18 + i * 9; c([x, -28 + Math.abs(x) * .06 + ry, 6.4], [x + 2, -9 + ry, 6.6], [2.4, 2.1], "band"); }
+  chain([[-22, -13 + ry], [-6, -12 + ry], [8, -13 + ry], [22, -16 + ry]], .9, .7, "line", 9.8, 9.8);
+  for (let i = 0; i < 10; i++) e([-18 + i * 4, -30 - Math.sin(i / 9 * Math.PI) * 3 + ry, 1], [1.5, 2.2, 1], "hide");
+  e([29, -21 + ry * 1.3, 4], [11.5, 8.6, 7.4], "hide", -.15); e([38, -16 + ry * 1.3, 5], [7.4, 4.8, 5], "hide", .15);
+  c([24, -27 + ry * 1.3, 2], [30, -41 + ry * 1.4, 1], [5.6, 1.4], "hide"); c([26, -28 + ry * 1.3, 3], [34, -38 + ry * 1.4, 2], [3, 1], "line");
+  chain([[34, -12 + ry * 1.3], [43, -13 + ry * 1.3]], .8, .6, "line", 10, 10);
+  e([32, -22 + ry * 1.3, 10.5], [5.6, 5.4, 4.8], "eye");
+  const a = .4 + look * 2.2; e([32 + Math.cos(a) * 2.4, -22 + ry * 1.3 + Math.sin(a) * 2.2, 15], [1.9, 1.9, 1], "iris"); e([32 + Math.cos(a) * 2.6, -22 + ry * 1.3 + Math.sin(a) * 2.4, 15.8], [1, 1, .8], "pupil");
+  for (const [x, y] of [[-13, -8], [19, -10]]) { c([x, y + ry, 10], [x - 4, 1, 11], [2.8, 1.9], "foot"); for (const d of [-1, 1]) c([x - 4, 1, 11], [x - 4 + d * 3.4, 4, 12], [1.1, .5], "foot"); }
   return B.P;
 }
-function* mimicUpgrade(seq, calm) {
-  const light = backlight([.5, -.8], [.5, -.5, .6], { keyK: .6, amb: .05, fill: .1, rough: .2, line: 4 });
-  const fr = yield* paintPoses(calm ? { look: [1] } : { rest: [0], look: [1] }, (lk) => paintBody(mimicParts(lk), { w: 170, h: 96, mats: MIMIC_MATS, light, seed: 4601 }));
-  const spr = bodyActor((q) => q, fr, [80, 84]);
-  return yield* upgrade(seq, { branch: function* (sc) {
-    const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...MIMIC_COLS } }, calm, { haze: { area: [0, 150, 180, 60], ramp: ["sk1", "sk2", "sk3"], after: "back" } });
-    const L = layerOf(sc, "mimic");
-    return edit(s2, { replace: { mimic: imageFor(L, spr, 1.9, calm ? [{ t: 0, pose: "look" }] : [{ t: 0, pose: "rest", alpha: 0 }, { t: 1.6, alpha: 0 }, { t: 3.4, alpha: 1 }, { t: 3.6, pose: "look" }]) },
-      after: { front: [smokeOf(calm, "canopyMist", [0, 210, 180, 70], { scale: [40, 12], ramp: ["lf1", "lf2", "sk2"], threshold: .58, profile: [0, .5, 1], light: [.4, -1], lit: .5, speed: [2, 0], seed: 461 })] } });
-  } });
+// The turret eye, close: a cone of fine scales round a slit of iris, turning.
+function mimicEyeParts(look) {
+  const B = kit([90, 110], 1), { e, c } = B;
+  e([0, 10, -20], [110, 90, 30], "hide");
+  for (let k = 0; k < 28; k++) { const a = k / 28 * TAU, r = 70 + (k % 3) * 9; e([Math.cos(a) * r, Math.sin(a) * r * .9 + 6, 4 - (k % 3) * 3], [5 + (k % 2) * 2, 5, 4], "band"); }
+  e([0, 0, 10], [62, 60, 46], "eye");
+  for (let k = 0; k < 4; k++) e([0, 0, 40 + k * 4], [46 - k * 10, 44 - k * 10, 14], "eye");
+  const dx = -26 + look * 26, dy = 8 - look * 8;
+  e([dx * .6, dy * .6, 70], [15, 15, 6], "iris"); e([dx * .66, dy * .66, 75], [5, 9, 3], "pupil");
+  return B.P;
+}
+function* mimicStory(seq, calm) {
+  const W = 180, H = 320, g = blank(W, H);
+  // the deep canopy: trunks in the mist, hanging vines; the great bough the Mimic lies along
+  const tr = { ramp: ["ink", "lf0", "lf1", "br1", "lf2"], cell: 7, stretch: [.5, 2], key: [.3, -.4, .6], value: 0, gain: .45, lip: "sk3", lipW: 1, lipMin: .4, moss: "mo", mossK: .6 };
+  for (const [x, w2, s0] of [[16, 10, 1], [70, 7, 2], [150, 12, 3]]) paintRock(g, W, H, [[x - w2, -4], [x + w2, -4], [x + w2 + 4, H + 4], [x - w2 - 4, H + 4]], { ...tr, seed: 4600 + s0 });
+  for (let i = 0; i < 14; i++) { const x = 6 + (i * 53) % 170, len = 60 + (i * 37) % 140; for (let y = 0; y < len; y++) { const xx = Math.round(x + Math.sin(y / 18 + i) * 3); if (xx >= 0 && xx < W) g[y * W + xx] = y > len - 6 ? "lf3" : "lf1"; } }
+  yield;
+  const lt = backlight([0, -1], [-.3, -.6, .6], { keyK: .55, amb: .05, rimK: 2, rough: .15, line: 4 });
+  const BM = f({ bark: { ramp: ["ink", "br0", "br1", "br2", "br3"], tex: "bark", texK: 1.2, rim: "sk4" }, moss: { ramp: ["ink", "lf1", "lf2", "lf3", "mo"], tex: "fur", rim: "sk4" } });
+  const bough = rig([0, 0]); bough.chain([[-10, 236], [40, 214], [90, 200], [140, 196], [190, 186]], 14, 9, "bark", 0, 0);
+  for (let k = 0; k < 9; k++) bough.e([k * 22, 200 - k * 2 - (k < 3 ? (3 - k) * 10 : 0), 10], [10, 4, 4], "moss");
+  stampBody(g, W, H, paintBody(bough.P, { w: 180, h: 260, mats: BM, light: lt, seed: 4604 }), 0, 0); yield;
+  const n = blank(W, H);
+  const leaf = (cx, cy, r, a, seed) => { const B = rig([cx, cy]); for (let k = 0; k < 6; k++) { const q = a + (k - 2.5) * .45; B.mem([[0, 0], [Math.cos(q - .14) * r * .6, Math.sin(q - .14) * r * .6], [Math.cos(q) * r, Math.sin(q) * r], [Math.cos(q + .14) * r * .6, Math.sin(q + .14) * r * .6]], k, "moss", { tilt: [Math.cos(q) * .4, Math.sin(q) * .4] }); } return B.P; };
+  stampBody(n, W, H, paintBody([...leaf(10, 100, 60, -1.2, 1), ...leaf(170, 90, 56, -2, 2)], { w: 180, h: 120, mats: BM, light: { ...lt, rimK: 1.2 }, seed: 4605 }), 0, 200);
+  stampBody(n, W, H, paintBody([...leaf(-4, 30, 50, .7, 3), ...leaf(184, 60, 44, 2.4, 4)], { w: 180, h: 120, mats: BM, light: { ...lt, rimK: 1.2 }, seed: 4606 }), 0, 0);
+  yield;
+  const light = backlight([.1, -1], [-.4, -.5, .7], { keyK: .65, amb: .06, fill: .1, rimK: 2.2, rough: .12, line: 4 });
+  const hid = { hid: [paintBody(mimic4Parts(0, 0), { w: 184, h: 140, mats: ME_HID, light, seed: 4610 })], look: [paintBody(mimic4Parts(1, 0), { w: 184, h: 140, mats: ME_HID, light, seed: 4610 })] }; yield;
+  const viv = { vivid: [paintBody(mimic4Parts(1, 1), { w: 184, h: 140, mats: ME_VIVID, light, seed: 4610 })] }; yield;
+  const eyes = {}; for (const lk of calm ? [1] : [0, 1]) { eyes[`e${lk}`] = [paintBody(mimicEyeParts(lk), { w: 180, h: 220, mats: ME_VIVID, light: { ...light, rimK: 1.6, rough: .03 }, seed: 4611 })]; yield; }
+  const hidSpr = bodyActor((b) => b, calm ? { look: hid.look } : hid, [92, 120]), vivSpr = bodyActor((b) => b, viv, [92, 120]), eyeSpr = bodyActor((b) => b, eyes, [90, 110]);
+  const CX = 88, CY = 204, T1 = 3.8, T2 = 2.0;
+  const plane = (id, area, shapes) => ({ id, kind: "vector", area, view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes });
+  const canopy = { id: "meCanopy", w: W, h: H, period: 8, still: .3, seed: 4620, palette: ME_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [100, "sk1"], [190, "sk2"], [260, "sk3"], [320, "sk2"]] },
+    { kind: "glow", x: 120, y: 90, r: 120, squash: .6, tint: "sk4", amounts: [.1, .2], into: ["sk0", "sk1", "sk2", "sk3", "sk4", "lf1", "lf2"], only: ["sky"], falloff: 1.4 },
+    smokeOf(calm, "mistFar", [0, 60, W, 160], { scale: [50, 20], ramp: ["sk1", "sk2", "sk3"], threshold: .5, profile: [0, .4, 1], light: [.3, -1], lit: .6, speed: [2, 0], seed: 4621 }),
+    gridSprite("wood", g, W, H),
+    { id: "hid", kind: "image", sprite: hidSpr, area: [0, 60, W, 200], fps: 1, keys: calm ? [{ t: 0, x: CX, y: CY, pose: "look", alpha: 0 }] : [{ t: 0, x: CX, y: CY, pose: "hid", alpha: 1 }, { t: 2.6, pose: "look" }, { t: T1 + T2 + .5, alpha: 1 }, { t: T1 + T2 + 1.6, alpha: 0 }] },
+    { id: "vivid", kind: "image", sprite: vivSpr, area: [0, 60, W, 200], fps: 1, keys: calm ? [{ t: 0, x: CX, y: CY, alpha: 1 }] : [{ t: 0, x: CX, y: CY, alpha: 0 }, { t: T1 + T2 + .5, alpha: 0 }, { t: T1 + T2 + 1.6, alpha: 1 }] },
+    smokeOf(calm, "mistNear", [0, 200, W, 70], { scale: [40, 12], ramp: ["sk2", "sk3", "sk4"], threshold: .58, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [3, 0], seed: 4622 }),
+    gridSprite("leaves", n, W, H),
+    { kind: "particles", area: [0, 40, W, 240], count: calm ? 0 : 24, drift: [6, 20], wobble: 4, ramp: ["sk3", "mg4", "sk5"], cycles: 1, spread: 2, seed: 4623 },
+  ] };
+  const close = { id: "meEye", w: W, h: H, period: 8, still: .3, seed: 4630, palette: ME_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [160, "sk1"], [320, "sk2"]] },
+    { id: "eye", kind: "image", sprite: eyeSpr, area: [0, 0, W, H], fps: 1, keys: calm ? [{ t: 0, x: 90, y: 160, pose: "e1" }] : [{ t: 0, x: 90, y: 164, pose: "e0" }, { t: .9, pose: "e1" }, { t: 2, y: 160 }] },
+    smokeOf(calm, "mist", [0, 220, W, 100], { scale: [40, 14], ramp: ["sk1", "sk2", "sk3"], threshold: .58, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [3, 0], seed: 4631 }),
+  ] };
+  const title = seq.title;
+  return seqOf("mimicEye", title, { canopy, close }, [
+    { scene: "canopy", duration: T1 * 1000, transition: { kind: "fade", duration: 900 }, key: 3000 },
+    { scene: "close", duration: T2 * 1000, key: 1400 },
+    { scene: "canopy", duration: 4000, sceneAt: (T1 + T2) * 1000, key: calm ? 1000 : 2400, captions: [nameCaption(title, [1600, 4000], 300)] },
+  ]);
 }
 
-// ------------------------------------------------------------------ the Unfolder
-// As the game draws it (unfolder.ts): a floating cube of pale stone, gold seams along every edge, each face cut with a
-// square-in-a-diamond engraving. Painted turning (frames of a quarter turn), light leaking along its seams.
-const UNF_COLS = f({ gd0: "#8a5a1a", ps4: "#fffaf0" });
-const UNF_MATS = f({
-  stone: { ramp: ["ink", "ps0", "ps1", "ps2", "ps3", "ps4"], tex: "stone", texK: .7, vein: "ps0" },
-  gold: { ramp: ["gd0", "gd", "gd2", "gd2"], emit: .5, spec: .1, glint: "ps4" },
+// ------------------------------------------------------------------ the Unfolder (pass 4, Tim 2026-12-31: redone)
+// As the game draws it (unfolder-render.ts): a floating cube of pale stone, gold along every edge, each face cut with a square in a
+// diamond. A salt flat at night under a sky of stars; the cube hangs over a low dais, its seams breathing gold. Its lid lifts away
+// and hangs above it; its four sides fall open, hinged on their lower edges, until it lies unfolded in a cross; the light at its
+// heart stands up out of it in a column, and the engravings on its open faces burn gold.
+const UF_PAL = f({
+  ink: "#040408", sk0: "#04050c", sk1: "#0a0e1e", sk2: "#151c38", sk3: "#283458", sk4: "#4a5a84", st: "#d8e0ff",
+  gr0: "#09090e", gr1: "#16151c", gr2: "#2a2830", gr3: "#4a4652",
+  ps0: "#24201c", ps1: "#46403a", ps2: "#766e60", ps3: "#aaa08c", ps4: "#ddd4bc", ps5: "#fffaf0",
+  gd0: "#5a3a10", gd1: "#a8781e", gd2: "#f0c040", gd3: "#fff0a0", tx: "#fff8e8",
 });
-// A cube of side F turned θ about its vertical axis, seen as the game's tilted plane sees it (squash `sq`, a unit of
-// height a unit up), its base centre at the origin: its visible faces as tilted membranes, its edges in gold.
-function unfParts(theta, F = 18, sq = .42, K = 2.2, O = [55, 92]) {
-  const B = kit(O, K), P = B.P, h = F / 2, cs = Math.sqrt(1 - sq * sq);
-  const pr = (X, Y, Z) => [X, Y * sq - Z, Y * cs + Z * sq];
-  const rot = (u, v) => [u * Math.cos(theta) - v * Math.sin(theta), u * Math.sin(theta) + v * Math.cos(theta)];
-  const V = (u, v, Z) => { const [X, Y] = rot(u, v); return pr(X, Y, Z); };
-  // a world normal in the view (x right, y down, z toward the viewer)
-  const view = (nx, ny, nz) => [nx, ny * sq - nz * cs, ny * cs + nz * sq];
-  const faces = [];
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, nu = Math.cos(a), nv = Math.sin(a), [nX, nY] = rot(nu, nv), n = view(nX, nY, 0);
-    if (n[2] <= .02) continue; const tu = -nv, tv = nu;
-    faces.push({ n, corner: (s, t) => V(nu * h + tu * s * h, nv * h + tv * s * h, h - t * h) }); }
-  faces.push({ n: view(0, 0, 1), corner: (s, t) => V(s * h, t * h, F) });
-  const px = (A, dz) => [A[0] * K + O[0], A[1] * K + O[1], A[2] * K + dz];
-  for (const fc of faces) {
-    const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => fc.corner(s, t)), tilt = [Math.max(-3, Math.min(3, fc.n[0] / fc.n[2])), Math.max(-3, Math.min(3, fc.n[1] / fc.n[2]))];
-    const zc = Math.max(...q.map((p) => p[2]));
-    // the engraving (a square in a diamond) cut into the face as its veins
-    const veins = [], dia = [[0, -.72], [.72, 0], [0, .72], [-.72, 0]], sqr = [[-.36, -.36], [.36, -.36], [.36, .36], [-.36, .36]];
-    for (const pts of [dia, sqr]) for (let i = 0; i < 4; i++) { const A = fc.corner(...pts[i]), Bq = fc.corner(...pts[(i + 1) % 4]); veins.push([A[0], A[1], Bq[0], Bq[1]]); }
-    B.face(q.map(([x, y]) => [x, y]), zc, "stone", tilt, { veins, veinW: .8 });
-    for (let i = 0; i < 4; i++) P.push({ k: "cap", a: px(q[i], 2), b: px(q[(i + 1) % 4], 2), r: [1.4, 1.4], m: "gold" });
+const UF_MATS = f({
+  stone: { ramp: ["ink", "ps0", "ps1", "ps2", "ps3", "ps4"], tex: "stone", texK: .8, vein: "ps0", rim: "sk4" },
+  inner: { ramp: ["ps1", "ps2", "ps3", "gd1", "ps4"], tex: "stone", texK: .6, vein: "gd2", emit: .25 },
+  gold: { ramp: ["gd0", "gd1", "gd2", "gd3"], emit: .45, spec: .1, glint: "ps5" },
+  core: { ramp: ["gd2", "gd3", "ps5"], emit: .95 },
+});
+const UF = f({ S: 34, yaw: .62, pitch: .42, stages: [[0, 0], [.35, 0], [1, 0], [1, .3], [1, .62], [1, 1]] }); // [lid, sides] at each painted stage
+// Rotate p about the axis through a with direction d (unit) by t radians.
+function rotAbout(p, a, d, t) {
+  const v = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], c = Math.cos(t), s = Math.sin(t), k = d[0] * v[0] + d[1] * v[1] + d[2] * v[2];
+  const x = [d[1] * v[2] - d[2] * v[1], d[2] * v[0] - d[0] * v[2], d[0] * v[1] - d[1] * v[0]];
+  return [0, 1, 2].map((i) => a[i] + v[i] * c + x[i] * s + d[i] * k * (1 - c));
+}
+function unfParts(lid, sides, O = [100, 120]) {
+  const { S, yaw, pitch } = UF, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const view = ([X, Y, Z]) => { const x1 = X * cy + Z * sy, z1 = -X * sy + Z * cy; return [x1, Y * cp - z1 * sp, z1 * cp + Y * sp]; };
+  const scr = (p) => { const [x, y, z] = view(p); return [O[0] + x * S, O[1] - y * S, z * S]; };
+  const P = [], fall = sides * Math.PI / 2, lift = lid * 2.2;
+  const faces = [ // corners (counter-clockwise from outside), outward normal, hinge [point, axis] and angle
+    { c: [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], n: [0, 0, 1], h: [[0, -1, 1], [1, 0, 0]], t: fall },
+    { c: [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]], n: [1, 0, 0], h: [[1, -1, 0], [0, 0, -1]], t: fall },
+    { c: [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]], n: [0, 0, -1], h: [[0, -1, -1], [-1, 0, 0]], t: fall },
+    { c: [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]], n: [-1, 0, 0], h: [[-1, -1, 0], [0, 0, 1]], t: fall },
+    { c: [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]], n: [0, 1, 0], lid: true },
+    { c: [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], n: [0, -1, 0] },
+  ];
+  // the heart of it, once it opens
+  if (lid > .2) { const [x, y, z] = scr([0, -.2 + lid * .3, 0]); P.push({ k: "ell", c: [x, y, z], r: [S * .46, S * .46, S * .46], m: "core" }); }
+  for (const F of faces) {
+    let C = F.c.map((p) => p.slice()), n = F.n.slice();
+    if (F.lid) { C = C.map(([x, y, z]) => rotAbout([x, y + lift, z], [0, 1 + lift, 0], [0, 1, 0], lid * .5)); }
+    else if (F.h && F.t) { C = C.map((p) => rotAbout(p, F.h[0], F.h[1], F.t)); n = rotAbout(n, [0, 0, 0], F.h[1], F.t); }
+    const vn = view(n), out = vn[2] >= 0, pts = C.map(scr), z = pts.reduce((q, p) => q + p[2], 0) / 4 + (out ? 0 : -1);
+    if (!out && !(F.h && sides > .05) && !(F.n[1] < 0 && lid > .2)) continue; // a closed face seen from behind is hidden; an opening side shows its inside
+    const L = (u, v) => { const a = C[0], b = C[1], c = C[2], d = C[3], f = (i) => (a[i] * (1 - u) * (1 - v) + b[i] * u * (1 - v) + c[i] * u * v + d[i] * (1 - u) * v); return scr([f(0), f(1), f(2)]); };
+    const seg = (u0, v0, u1, v1) => { const a = L(u0, v0), b = L(u1, v1); return [a[0], a[1], b[0], b[1]]; };
+    const veins = [];
+    for (const r of [.12, .88]) veins.push(seg(.12, r, .88, r), seg(r, .12, r, .88));
+    veins.push(seg(.5, .2, .8, .5), seg(.8, .5, .5, .8), seg(.5, .8, .2, .5), seg(.2, .5, .5, .2));
+    for (const r of [.38, .62]) veins.push(seg(.38, r, .62, r), seg(r, .38, r, .62));
+    const sx = (vn[0] || 0) * (out ? 1 : -1), syy = -(vn[1] || 0) * (out ? 1 : -1);
+    P.push({ k: "mem", pts: pts.map(([x, y]) => [x, y]), z, m: out ? "stone" : "inner", tilt: [sx * 1.3, syy * 1.3], veins, veinW: .7 });
+    for (let i = 0; i < 4; i++) { const a = pts[i], b = pts[(i + 1) % 4]; P.push({ k: "cap", a: [a[0], a[1], z + 1.2], b: [b[0], b[1], z + 1.2], r: [1.1, 1.1], m: "gold" }); }
   }
   return P;
 }
-function* unfUpgrade(seq, calm) {
-  const light = backlight([0, -1], [-.5, -.7, .5], { keyK: .75, amb: .06, fill: .12, rough: 0, outline: null, line: 30 });
-  const N = calm ? 1 : 9, frames = { spin: [] };
-  for (let i = 0; i < N; i++) { frames.spin.push(paintBody(unfParts(.35 + i / N * Math.PI / 2), { w: 110, h: 110, mats: UNF_MATS, light, seed: 4701 })); yield; }
-  const spr = bodyActor((q) => q, frames, [55, 92]);
-  return yield* upgrade(seq, { wilds: function* (sc) {
-    const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...UNF_COLS } }, calm, { haze: { area: [0, 214, 180, 40], ramp: ["sk2", "sk3", "mo2"], after: "spires" } });
-    const L = layerOf(sc, "cube"), Z = (z) => +(262 - z * 1.6 + 8).toFixed(1);
-    const K = calm ? [{ t: 0, x: 90, y: Z(8), alpha: 0 }] : [{ t: 0, x: 90, y: Z(40), alpha: 1 }, { t: 3, y: Z(34) }, { t: 3.58, y: Z(8), alpha: 1 }, { t: 3.62, alpha: 0 }, { t: 6.18, alpha: 0 }, { t: 6.22, alpha: 1, y: Z(8) }, { t: 7.2, y: Z(40) }, { t: 9, y: Z(42) }];
-    const vec = { ...L, shapes: L.shapes.filter((q) => q.shape !== "box") };
-    return edit(s2, { replace: { cube: [vec, { id: "cubeP", kind: "image", sprite: spr, fps: 3, keys: K, area: [30, 120, 120, 150] }] },
-      after: { ground: [smokeOf(calm, "moss", [0, 232, 180, 50], { scale: [36, 9], ramp: ["mo1", "mo2", "mo3"], threshold: .6, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [2, 0], seed: 471 })] } });
-  } });
+function* unfStory(seq, calm) {
+  const W = 180, H = 320, gy = 250, g = blank(W, H);
+  paintBand(g, W, H, [[0, 236], [20, 230], [34, 220], [46, 222], [52, 232], [100, 234], [126, 222], [140, 214], [156, 216], [166, 228], [180, 230], [180, gy], [0, gy]], ["sk2", "sk3", "gr2", "gr1"], 214, gy, { grain: .12 });
+  paintRock(g, W, H, [[-4, gy - 2], [W + 4, gy - 2], [W + 4, H + 4], [-4, H + 4]], { ramp: ["ink", "gr0", "gr1", "gr2", "gr3"], cell: 7, stretch: [2.4, .5], key: [0, -.9, .4], value: 0, gain: .5, seed: 4710, light: [{ x: 90, y: 272, r: 80, sx: 1.6, sy: .5, k: .35 }] });
+  paintRock(g, W, H, [[46, 286], [56, 270], [124, 270], [134, 286], [124, 296], [56, 296]], { ramp: ["ink", "ps0", "ps1", "ps2", "ps3"], cell: 6, stretch: [1.4, .7], key: [0, -.8, .5], value: 0, gain: .55, seed: 4711, lip: "gd1", lipW: 1, lipMin: .3 });
+  yield;
+  const light = { key: [.15, -.6, .75], keyK: .75, amb: .22, fill: .12, wrap: .35, gamma: 1.1, rim: [0, -1], rimK: 1, outline: "ink", line: 3 };
+  const stages = calm ? [UF.stages[UF.stages.length - 1]] : UF.stages, fr = {};
+  for (let i = 0; i < stages.length; i++) { fr[`u${i}`] = [paintBody(unfParts(...stages[i], [110, 120]), { w: 220, h: 220, mats: UF_MATS, light, seed: 4720 })]; yield; }
+  const spr = bodyActor((b) => b, fr, [110, 120]), T = [0, 3.2, 4.0, 4.6, 5.1, 5.6];
+  const keys = calm ? [{ t: 0, x: 90, y: 200, pose: `u0` }] : [{ t: 0, x: 90, y: 196, pose: "u0" }, { t: 1.5, y: 200 }, { t: 3, y: 196 }, ...T.slice(1).map((t, i) => ({ t, pose: `u${i + 1}` })), { t: 6.2, y: 208 }];
+  const sc = { id: "ufFlat", w: W, h: H, period: 8, still: .3, seed: 4730, palette: UF_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [90, "sk1"], [170, "sk2"], [220, "sk3"], [240, "sk4"]] },
+    { id: "stars", kind: "stars", area: [0, 0, W, 220], count: 120, ramp: ["sk2", "sk4", "st"], twinkle: calm ? 0 : .5, seed: 4731 },
+    smokeOf(calm, "clouds", [0, 90, W, 90], { scale: [70, 12], ramp: ["sk1", "sk2", "sk3"], threshold: .58, profile: [0, .4, 1], light: [0, -1], lit: .5, speed: [-2, 0], seed: 4732 }),
+    gridSprite("flat", g, W, H),
+    { kind: "glow", x: 90, y: 180, r: 70, squash: .4, tint: "gd2", amounts: [.15, .3, .45], into: ["sk1", "sk2", "sk3", "sk4", "gd1", "gd2", "gd3"], only: ["sky", "clouds"], falloff: 1, ...(calm ? {} : { rise: [4.2, 6.2] }) },
+    { kind: "glow", x: 90, y: 282, r: 70, squash: 2.2, tint: "gd2", amounts: [.15, .3], into: ["gr0", "gr1", "gr2", "gr3", "ps1", "ps2", "ps3", "gd1", "gd2"], only: ["flat"], falloff: 1.2, ...(calm ? {} : { rise: [3.6, 5.6] }) },
+    smokeOf(calm, "mist", [0, 236, W, 50], { scale: [44, 9], ramp: ["sk2", "sk3", "gr3"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [3, 0], seed: 4733 }),
+    { id: "cube", kind: "image", sprite: spr, area: [0, 40, W, 240], fps: 1, keys },
+    { kind: "particles", area: [50, 100, 80, 160], count: calm ? 0 : 36, drift: [0, -70], wobble: 3, ramp: ["gd1", "gd2", "gd3"], cycles: 1, spread: 2, seed: 4734 },
+  ] };
+  const title = seq.title;
+  return seqOf("unfolder", title, { flat: sc }, [{ scene: "flat", duration: 9400, transition: { kind: "fade", duration: 900 }, key: calm ? 2000 : 7000, captions: [nameCaption(title, [6400, 9400], 300)] }]);
 }
 
 // ------------------------------------------------------------------ the Wandering Belfry
@@ -413,102 +803,198 @@ function* stormUpgrade(seq, calm) {
   } });
 }
 
-// ------------------------------------------------------------------ the Sidelong
-// As the game draws it (sidelong.ts): a thin, tall body folded over like a wading bird asleep, grey as wet bark, a
-// blind bulb of a head, six long jointed arms; no eyes. Seen at dusk over the marsh, its arms raised.
-const SIDE_COLS = f({ sl4: "#f0ecd4", sm: "#4a5a2a" });
-const SIDE_MATS = f({
-  bark: { ramp: ["ink", "sl0", "sl0", "sl1", "sl2", "sl3"], tex: "bark", texK: .9, rim: "sk4" },
-  limb: { ramp: ["ink", "sl0", "sl1", "sl2", "sl3"], tex: "bark", texK: .7, rim: "sk4" },
-  knob: { ramp: ["sl1", "sl2", "sl3", "sl4"], spec: .1, glint: "sl4", rim: "sk4" },
-  moss: { ramp: ["ink", "rd1", "sm"], tex: "fur" },
+// ------------------------------------------------------------------ the Sidelong (pass 4, Tim 2026-12-31: redone)
+// As the game draws it (sidelong-render.ts): a thin, tall body of wet bark folded over like a wading bird asleep, one long wading leg
+// and one tucked up, a hunched back ridged with pale bone plates and hung with lichen, a long eyeless head hanging, six arms of five
+// jointed segments with long three-fingered hands folded like a mantis's at its sides; seen at the edge of your sight. A drowned
+// marsh at dusk in fog: something stands at the corner of the frame, faint, wavering. We turn to look, and it is there, whole and
+// towering over the water, and its six arms open.
+const SD_PAL = f({
+  ink: "#040506", sk0: "#090b0e", sk1: "#141a1e", sk2: "#26302f", sk3: "#46524a", sk4: "#82927a", sk5: "#d4d8ae",
+  cl0: "#0e1214", cl1: "#1a2224", cl2: "#2c3836",
+  wt0: "#080c0e", wt1: "#162022", wt2: "#344440", wt3: "#80927a",
+  sl0: "#141310", sl1: "#2a2822", sl2: "#4a463c", sl3: "#6e695c", sl4: "#948e7c",
+  bn0: "#6e6858", bn1: "#bdb6a0", bn2: "#ece6d2", mo0: "#34401f", mo1: "#83945c", rim: "#eef3ff", tx: "#f4f4e8",
 });
-const SIDE_ARMS = f([[-6, -112, [[0, 0], [-16, -12], [-30, -2], [-44, -18], [-52, -40]]], [10, -116, [[0, 0], [16, -14], [30, -4], [44, -20], [50, -44]]], [-6, -100, [[0, 0], [-20, 4], [-34, -10], [-48, 2], [-60, -12]]],
-  [8, -102, [[0, 0], [20, 2], [36, -10], [50, 0], [62, -16]]], [-4, -90, [[0, 0], [-14, 10], [-28, 4], [-38, 18]]], [6, -92, [[0, 0], [14, 12], [28, 6], [40, 20]]]]);
-function sideParts(sway = 0) {
-  const B = kit([80, 216], 1.25), { c, e, chain } = B;
-  const arm = ([x, y, segs], i, z) => { const a = sway * (i % 2 ? 1 : -1) * .06, ca = Math.cos(a), sa = Math.sin(a), pts = segs.map(([u, v]) => [x + u * ca - v * sa, y + u * sa + v * ca]);
-    for (let k = 0; k < pts.length - 1; k++) { c([...pts[k], z], [...pts[k + 1], z], [1.9 - k * .25, 1.7 - k * .25], "limb"); e([...pts[k + 1], z + 1], [2 - k * .2, 2 - k * .2, 1.6], "knob"); }
-    const tip = pts[pts.length - 1], pr = pts[pts.length - 2]; c([...tip, z], [tip[0] + (tip[0] - pr[0]) * .4, tip[1] + (tip[1] - pr[1]) * .4, z], [1, .2], "knob");
-    c([pts[1][0], pts[1][1], z - 1], [pts[1][0] + 1, pts[1][1] + 9, z - 1], [.6, .2], "moss"); };
-  SIDE_ARMS.forEach((A, i) => { if (i % 2) arm(A, i, -8); });
-  // the stilt legs
-  c([-4, 0, 0], [-2, -40, 0], [2.6, 2.2], "bark"); c([-2, -40, 0], [-6, -80, 0], [2.2, 1.8], "bark"); e([-2, -40, 2], [2.6, 2.6, 2], "knob");
-  c([4, 0, 4], [6, -40, 4], [2.6, 2.2], "bark"); c([6, -40, 4], [4, -80, 4], [2.2, 1.8], "bark"); e([6, -40, 6], [2.6, 2.6, 2], "knob");
-  // the folded body, ridged, hung with moss; the blind head bowed over
-  chain([[0, -80], [-6, -96], [-6, -112], [2, -126], [14, -132]], 9, 6, "bark", 0, 2);
-  [-120, -110, -100, -90].forEach((y, k) => c([-12, y + 4, 8], [10, y + 2, 8], [.9, .9], "limb"));
-  [[-2, -126], [4, -116], [6, -106], [6, -96], [4, -86]].forEach(([x, y]) => e([x + 6, y, 8], [1.6, 1.6, 1.4], "knob"));
-  [[-10, -98], [-8, -110], [-12, -88]].forEach(([x, y]) => c([x, y, 6], [x - 1, y + 12, 6], [1, .3], "moss"));
-  e([22, -136, 4], [9, 8, 7], "bark"); e([20, -139, 7], [5, 4, 4], "knob");
-  SIDE_ARMS.forEach((A, i) => { if (!(i % 2)) arm(A, i, 10); });
+const SD_MATS = f({
+  bark: { ramp: ["ink", "sl0", "sl1", "sl2", "sl3", "sl4"], tex: "bark", texK: 1, rim: "sk5" },
+  limb: { ramp: ["ink", "sl0", "sl1", "sl2", "sl3"], tex: "bark", texK: .8, rim: "sk5" },
+  joint: { ramp: ["sl1", "sl2", "bn0", "bn1"], spec: .04, glint: "bn2", rim: "rim" },
+  plate: { ramp: ["sl1", "bn0", "bn1", "bn2"], tex: "plate", spec: .04, glint: "rim", rim: "rim" },
+  claw: { ramp: ["bn0", "bn1", "bn2"], spec: .08, glint: "rim", rim: "rim" },
+  moss: { ramp: ["ink", "mo0", "mo1"], tex: "fur" },
+});
+// Its arm: five segments from the shoulder s, the joints at the given offsets, a long three-fingered hand at the end.
+function sdArm(B, s, joints, z, w = 2.4) {
+  const pts = [s, ...joints.map(([u, v]) => [s[0] + u, s[1] + v])];
+  for (let k = 0; k < pts.length - 1; k++) { B.c([...pts[k], z], [...pts[k + 1], z], [w - k * .3, w - k * .3 - .2], "limb"); B.e([...pts[k + 1], z + 1], [w - k * .25, w - k * .25, 1.8], "joint"); }
+  const t = pts[pts.length - 1], p = pts[pts.length - 2], dx = t[0] - p[0], dy = t[1] - p[1], L = Math.hypot(dx, dy) || 1;
+  for (const a of [-.35, 0, .35]) { const ca = Math.cos(a), sa = Math.sin(a), ux = (dx * ca - dy * sa) / L, uy = (dx * sa + dy * ca) / L; B.c([...t, z + 1], [t[0] + ux * 16, t[1] + uy * 16, z + 1], [1.1, .25], "claw"); }
+}
+const SD_ARMS = f({ // [shoulder, folded joints, open joints], near-side arms first (z +), then the far side
+  fold: [[[-14, 16], [-4, 34], [-16, 52], [-8, 70], [-14, 84]], [[12, 14], [2, 32], [14, 50], [6, 68], [12, 80]], [[-6, 22], [-14, 40], [-4, 56], [-10, 72], [-6, 86]]],
+  open: [[[-26, -26], [-54, -14], [-70, 14], [-80, 40], [-84, 62]], [[28, -30], [56, -24], [72, 2], [80, 30], [86, 52]], [[-30, -6], [-60, 4], [-76, 30], [-82, 56], [-80, 76]]],
+});
+function sidelongParts(open = 0) {
+  const B = kit([86, 262], 1), { c, e, chain } = B, arms = open ? SD_ARMS.open : SD_ARMS.fold, sh = [[18, -226], [30, -232], [24, -214]];
+  arms.forEach((J, i) => sdArm(B, [sh[i][0] - 4, sh[i][1] + 2], J.map(([u, v]) => [u * (open ? 1 : .9), v]), -10, 2.2));
+  // the wading leg, long and jointed down into the water; the other tucked up under the body
+  c([-4, -168, 0], [-12, -90, 0], [3.6, 2.8], "limb"); c([-12, -90, 0], [-6, -6, 0], [2.8, 2], "limb"); e([-12, -90, 2], [3.6, 3.6, 2.6], "joint");
+  for (const a of [-.6, 0, .6]) c([-6, -6, 1], [-6 + Math.sin(a) * 12, -1, 2], [1.2, .4], "claw");
+  c([6, -168, 4], [26, -142, 4], [3.4, 2.8], "limb"); c([26, -142, 4], [10, -124, 4], [2.8, 2.2], "limb"); e([26, -142, 6], [3.4, 3.4, 2.6], "joint");
+  // the folded body: a hunched spine curling up and over, ridged with bone plates, lichen hanging from its belly
+  const spine = [[0, -168], [-8, -186], [0, -204], [16, -216], [36, -220], [52, -214], [60, -204]];
+  chain(spine, 10, 6, "bark", 0, 2);
+  spine.slice(1, -1).forEach(([x, y], i) => { e([x - 3 + i, y - 9 + i * .6, 8], [5, 3.6, 3], "plate", .3 + i * .25); });
+  [[-12, -182], [-14, -200], [-6, -214], [14, -236], [30, -238]].forEach(([x, y], i) => c([x + 6, y + 8, 6], [x + 5 + (i % 2), y + 26 + (i % 3) * 6, 6], [1.1, .3], "moss"));
+  // the long eyeless head hanging from the end of its neck
+  chain([[60, -204], [68, -192], [70, -176]], 5, 4, "bark", 2, 4); e([71, -160, 5], [6, 16, 6], "bark", -.08); e([72, -147, 8], [3.2, 5, 3.2], "joint"); c([69, -172, 10], [71, -152, 10], [.8, .6], "plate");
+  arms.forEach((J, i) => sdArm(B, sh[i], J, 10 + i, 2.5));
   return B.P;
 }
-function sideArmParts() {
-  const B = kit([150, 30], 1), { c, e } = B, pts = [[0, 0], [30, -16], [60, -4], [90, -22], [120, -6]].map(([x, y]) => [x - 120, y]);
-  for (let k = 0; k < pts.length - 1; k++) { c([...pts[k], 0], [...pts[k + 1], 0], [3 - k * .3, 2.7 - k * .3], "limb"); e([...pts[k + 1], 1], [3.2 - k * .3, 3.2 - k * .3, 2.4], "knob"); }
-  c([0, -6, 0], [8, -10, 0], [1.6, .3], "knob"); c([0, -6, 0], [7, -1, 0], [1.4, .3], "knob");
-  return B.P;
-}
-function* sideUpgrade(seq, calm) {
-  const light = backlight([0, -1], [-.3, -.6, .5], { keyK: .5, rough: .25, line: 4 });
-  const fr = yield* paintPoses(calm ? { stand: [0] } : { stand: [-1, 1] }, (sw) => paintBody(sideParts(sw), { w: 170, h: 230, mats: SIDE_MATS, light, seed: 5301 }));
-  const armB = paintBody(sideArmParts(), { w: 160, h: 50, mats: SIDE_MATS, light, seed: 5302 }); yield;
-  return yield* upgrade(seq, { marsh: function* (sc) {
-    const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...SIDE_COLS } }, calm);
-    const L = layerOf(sc, "thing"), A = layerOf(sc, "arm"), ak = A.shapes[0].keys || [];
-    const stand = calm ? [{ t: 0, pose: "stand" }] : [{ t: 0, pose: "stand", alpha: 0 }, { t: 5.89, alpha: 0 }, { t: 5.9, alpha: 1 }];
-    return edit(s2, { replace: {
-      thing: imageFor(L, bodyActor((q) => q, fr, [80, 216]), 1.25, stand, { fps: calm ? 1 : .5 }),
-      arm: { id: "arm", kind: "image", sprite: still1(armB, [150, 30]), keys: ak.length ? ak.map((k) => ({ ...k })) : [{ t: 0, alpha: 0 }], area: A.area } } });
-  } });
+function* sideStory(seq, calm) {
+  const W = 290, H = 328, wl = 248, g = blank(W, H);
+  // the far treeline, the drowned dead trees, the water's edge
+  paintBand(g, W, H, [[0, 236], [16, 226], [30, 232], [52, 218], [70, 230], [96, 222], [120, 230], [150, 214], [176, 226], [210, 220], [240, 230], [268, 216], [W, 226], [W, wl], [0, wl]], ["cl1", "cl2", "sk3", "cl2"], 214, wl, { grain: .2 });
+  yield;
+  const TREES = [[30, 120, -6], [96, 150, 5], [150, 190, -3], [270, 160, 4]], lt = backlight([0, -1], [-.3, -.4, .6], { keyK: .35, rough: .3, line: 3 });
+  const tb = (x0, top, lean) => { const B = kit([30, 230], 1), { c, chain } = B, hg = 230 - top, at = (k) => [lean * k * 1.4, -hg * k];
+    chain([at(0), at(.3), at(.65), at(1)], 5, 1.4, "bark", 0, 0);
+    for (let k = 0; k < 4; k++) { const q = .4 + k * .15, [bx, by] = at(q), d = k % 2 ? 1 : -1, l = 16 - k * 2; c([bx, by, 1], [bx + d * l, by - l * .8, 1], [2 - k * .2, .4], "limb"); c([bx + d * l, by - l * .8, 1], [bx + d * (l + 6), by - l * .8 - 9, 1], [.8, .3], "limb"); } return B.P; };
+  for (const [x, top, lean] of TREES) { stampBody(g, W, H, paintBody(tb(x, top, lean), { w: 60, h: 234, mats: SD_MATS, light: lt, seed: 5300 + x }), x - 30, wl - 230); yield; }
+  const n = blank(W, H);
+  for (let i = 0; i < 90; i++) { const x = Math.floor(vnoise(i * 1.7, 3.1, 5311) * W * 1.2 - W * .1), h = 14 + Math.floor(vnoise(i * 2.3, 7.7, 5312) * 40), lean = (vnoise(i * 3.1, 1.3, 5313) - .5) * .8; for (let y = 0; y < h; y++) { const xx = Math.round(x + y * lean); if (xx >= 0 && xx < W) n[(H - 1 - y) * W + xx] = y > h - 4 ? "sk4" : y > h * .6 ? "mo0" : "ink"; } }
+  paintRock(n, W, H, [[-4, 318], [40, 306], [80, 312], [130, 316], [180, 308], [230, 314], [W + 4, 306], [W + 4, H + 4], [-4, H + 4]], { ramp: ["ink", "sl0", "mo0", "sl1"], cell: 6, stretch: [1.8, .6], key: [0, -.8, .5], value: 0, gain: .4, seed: 5310, lip: "mo1", lipW: 1, lipMin: .3 });
+  yield;
+  const light = backlight([.2, -1], [-.4, -.3, .7], { keyK: .45, amb: .05, rimK: 2.2, rough: .25, line: 4 });
+  const fr = yield* paintPoses(calm ? { open: [1] } : { fold: [0], open: [1] }, (o) => paintBody(sidelongParts(o), { w: 180, h: 268, mats: SD_MATS, light, seed: 5320 }));
+  const spr = bodyActor((b) => b, fr, [86, 262]), SX = 214;
+  const T1 = 4400;
+  const keys = calm ? [{ t: 0, x: SX, y: wl + 18, pose: "open" }] : [{ t: 0, x: 168, y: wl + 18, pose: "fold", alpha: .35 }, { t: 2, alpha: .5 }, { t: 3.2, alpha: .3 }, { t: 4.4, x: 168, alpha: .35 }, { t: 4.45, x: SX, alpha: .6 }, { t: 5.2, alpha: 1 }, { t: 6.4, pose: "open" }, { t: 8, y: wl + 16 }];
+  const sc = { id: "sdMarsh", w: W, h: H, period: 8, still: .3, seed: 5330, palette: SD_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [70, "sk1"], [140, "sk2"], [190, "sk3"], [222, "sk4"], [240, "sk5"]] },
+    smokeOf(calm, "clouds", [0, 40, W, 130], { scale: [70, 16], ramp: ["sk1", "cl1", "cl2", "sk3"], threshold: .55, profile: [0, .4, 1], light: [0, 1], lit: .6, speed: [-2, 0], seed: 5331 }),
+    gridSprite("trees", g, W, H),
+    { id: "water", kind: "sea", area: [0, wl, W, 70], ramp: ["wt0", "wt1", "wt2", "wt3"], cycles: calm ? 0 : 1, streak: [24, 4], value: [.55, .2], chop: .4 },
+    smokeOf(calm, "fogFar", [0, 200, W, 60], { scale: [60, 10], ramp: ["sk2", "sk3", "sk4"], threshold: .52, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [3, 0], seed: 5332 }),
+    { id: "sidelong", kind: "image", sprite: spr, area: [100, 0, 190, 300], fps: 1, keys },
+    smokeOf(calm, "fogNear", [0, 250, W, 60], { scale: [50, 10], ramp: ["cl2", "sk3", "sk4"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [5, 0], seed: 5333 }),
+    gridSprite("reeds", n, W, H),
+    { kind: "particles", area: [0, 120, W, 160], count: calm ? 0 : 24, drift: [10, -6], wobble: 3, ramp: ["sk3", "sk4", "sk5"], cycles: 1, spread: 2, seed: 5334 },
+  ] };
+  const title = seq.title;
+  return seqOf("sidelong", title, { marsh: sc }, [
+    { scene: "marsh", duration: T1, transition: { kind: "fade", duration: 900 }, camera: calm ? { from: [0, 4], to: [0, 4] } : { from: [0, 4], to: [14, 4] }, key: 3000 },
+    { scene: "marsh", duration: 5400, sceneAt: T1, camera: calm ? { from: [110, 4], to: [110, 4] } : { from: [14, 4], to: [110, 4], at: [0, 1600], ease: "out" }, key: calm ? 2000 : 3400, captions: [nameCaption(title, [2400, 5400], 300)] },
+  ]);
 }
 
-// ------------------------------------------------------------------ the Nanobot Knight
-// As the game draws it (nanobot-knight render): a knight of black plate, a tall helm with a red visor slit, red seams at
-// its breast and belt, a long black sword with a red edge. Painted assembling: legs, body, arms, sword, then the helm
-// and the red light coming on, as the swarm of nanobots builds it.
-const KN_COLS = f({ ar4: "#8a8a9a", rd3: "#ff6a5a" });
-const KN_MATS = f({
-  plate: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3", "ar4"], tex: "metal", texK: .7, spec: .05, glint: "rd2", rim: "ar4" },
-  dark: { ramp: ["ink", "ar0", "ar0", "ar1", "ar2"], tex: "metal", rim: "rdk" },
-  blade: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3"], spec: .05, glint: "rd2" },
-  edge: { ramp: ["rdk", "rd", "rd3"], emit: .7 },
-  seam: { ramp: ["rdk", "rd", "rd3"], emit: .8 },
-  steel: { ramp: ["ar1", "ar3", "sw", "ar4"], spec: .1, glint: "rd2" },
+// ------------------------------------------------------------------ the Nanobot Knight (pass 4, Tim 2026-12-31: redone)
+// As the game draws it (nanobot-knight in monster-render.ts): a knight of black plate, a tall helm with a red visor slit, red seams
+// at its breast and belt, a long black sword with a red edge, a cloud of black nanobots about it. A ruined field under a storm at
+// sunset: the swarm streams in from the dark and builds him, greaves to helm, the low sun hot on his edges; close on the helm, the
+// visor slit kindles red; then he stands, sword planted, the swarm trailing from his shoulders like a cloak.
+const KN_PAL = f({
+  ink: "#040406", sk0: "#0a0608", sk1: "#1e0e12", sk2: "#3e1618", sk3: "#7a2418", sk4: "#c8501e", sk5: "#ffb060",
+  cl0: "#120a0e", cl1: "#24141a", cl2: "#3e2024", cl3: "#6a3428",
+  rk0: "#0c0a0e", rk1: "#1a161c", rk2: "#2c2630", rk3: "#4a3e44", gr0: "#1a1410", gr1: "#3a2a1a", gr2: "#6a4a26",
+  ar0: "#060608", ar1: "#121216", ar2: "#22222a", ar3: "#3a3a46", ar4: "#5e5e6e", ar5: "#8a8a9a",
+  rd0: "#3a0608", rd: "#b3121f", rd2: "#ff3a3a", rd3: "#ff9a7a", tx: "#fff0ec",
 });
-function knightParts(stage) {
-  const B = kit([70, 140], 1.35), { c, e, box, face } = B;
-  // the legs (greaves, knees, sabatons)
-  for (const d of [-1, 1]) { box([d * 7, -30, 0], [4.4, 10, 4], "plate", d * -.04, 1.2); box([d * 7.5, -10, 1], [4.2, 9.5, 4], "plate", 0, 1.2); e([d * 7.3, -21, 4], [3.6, 3, 3], "steel"); box([d * 8.5, -1, 3], [5.4, 1.6, 4], "dark", 0, .8); }
+const KN4_MATS = f({
+  plate: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3", "ar4"], tex: "metal", texK: .6, rim: "sk5" },
+  dark: { ramp: ["ink", "ar0", "ar1", "ar2"], tex: "metal", rim: "sk4" },
+  steel: { ramp: ["ar1", "ar2", "ar3", "ar4", "ar5"], spec: .05, glint: "sk5", rim: "sk5" },
+  blade: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3"], spec: .03, glint: "rd3", rim: "sk4" },
+  edge: { ramp: ["rd0", "rd", "rd2"], emit: .75 },
+  seam: { ramp: ["rd0", "rd", "rd2", "rd2", "rd3"], emit: .6 },
+  slit: { ramp: ["ink", "ar0", "rd0"] },
+  visor: { ramp: ["rd", "rd2", "rd2"], emit: .4 },
+  swarm: { ramp: ["ink", "ar0", "ar1", "ar2"], tex: "scales", texK: 2, rim: "rd" },
+});
+// The knight at stage 0..5 (greaves, body, arms, sword, helm, the visor alight); feet at the origin, units ~1 px at K 1.
+function knight4Parts(stage, o = [75, 236], K = 2) {
+  const B = kit(o, K), { c, e, box, face } = B;
+  if (stage >= 3) { // the swarm behind him, a ragged cloak of black nanobots from his shoulders to the ground
+    face([[-14, -72], [14, -72], [24, -40], [30, -6], [20, -2], [12, -8], [4, -2], [-6, -6], [-16, -2], [-26, -8], [-22, -40]], -10, "swarm", [0, .2]); }
+  for (const d of [-1, 1]) { box([d * 7.5, -1.6, 2], [5, 1.6, 4.4], "dark", 0, .9); box([d * 7, -10, 1], [3.8, 8, 3.6], "plate", d * -.03, 1.4); e([d * 7, -19.5, 4], [4, 3.2, 3.4], "steel");
+    box([d * 7, -29, 0], [4.4, 9, 3.8], "plate", d * .04, 1.4); }
   if (stage < 1) return B.P;
-  // the body: breastplate, fauld, belt with its red seam, the red line down the breast
-  box([0, -46, 0], [12, 6, 7], "dark", 0, 1.4); box([0, -62, 2], [14, 12, 8], "plate", 0, 2.4); box([0, -76, 0], [15, 5, 7], "plate", 0, 1.6);
-  box([0, -43.5, 7.6], [11, .8, .5], "seam", 0, .3); box([0, -61, 10.4], [.8, 14, .5], "seam", 0, .3);
+  for (let k = 0; k < 3; k++) box([0, -36 - k * 3.4, 3 - k * .5], [12.5 - k * .6, 2.2, 5], "plate", 0, 1);
+  box([0, -46, 6.4], [11.5, .7, .4], "seam", 0, .3);
+  box([0, -62, 2], [12.5, 11, 6], "plate", 0, 3.2); box([0, -52, 3], [11, 3, 6], "plate", 0, 1.6); box([0, -61, 8.4], [1.2, 11, .6], "steel", 0, .4); c([-1.6, -49, 10.4], [-1.6, -70, 10.4], [.45, .45], "seam"); c([1.6, -49, 10.4], [1.6, -70, 10.4], [.45, .45], "seam");
+  e([0, -75, 2], [7.5, 4, 6], "dark");
   if (stage < 2) return B.P;
-  // the arms: pauldrons, vambraces, gauntlets; the right hand on the sword
-  for (const d of [-1, 1]) { e([d * 16, -76, 4], [6, 5, 5], "plate"); box([d * 19, -64, 3], [3.6, 8, 3.4], "plate", d * -.25, 1); box([d * 22.5, -50, 4], [3.4, 7, 3.2], "plate", d * -.1, 1); e([d * 24, -43, 6], [3.6, 3.4, 3], "dark"); }
+  for (const d of [-1, 1]) { box([d * 15, -72, 3], [8, 4.4, 6], "plate", d * .32, 2.4); box([d * 16.5, -76, 2], [5, 2, 4], "steel", d * .3, .8); for (let k = 0; k < 3; k++) box([d * (17 + k), -67 + k * 3.4, 5 + k], [6.5 - k, 1.8, 4], "plate", d * (.36 + k * .12), 1);
+    c([d * 17.5, -66, 3], [d * 15, -55, 5], [3.8, 3.4], "plate"); e([d * 15, -55, 6], [3.6, 3.2, 3.2], "steel"); c([d * 15, -55, 6], [d * 4.4, -49, 11], [3.4, 3], "plate"); e([d * 3.4, -49, 12], [3.6, 3.2, 3.2], "dark"); }
   if (stage < 3) return B.P;
-  // the sword, point up in its right hand: cross-guard, the black blade and its red edge
-  box([26, -44, 9], [8, 1.4, 1.4], "steel", 0, .6); c([26, -41, 9], [26, -36, 9], [1.2, 1.2], "dark");
-  face([[24, -46], [28, -46], [29.5, -108], [26, -116], [22.5, -108]], 9, "blade", [.2, 0]);
-  c([27.4, -48, 10.4], [28.4, -106, 10.4], [.38, .32], "edge");
+  e([0, -53, 13], [2.2, 2.2, 2], "steel"); c([0, -51, 13], [0, -45, 13], [1.2, 1.2], "dark"); box([0, -43, 13], [10, 1.3, 1.6], "steel", 0, .6);
+  face([[-2.6, -42], [2.6, -42], [1.6, -3], [0, 0], [-1.6, -3]], 12, "blade", [0, 0]);
+  c([-2.4, -41, 13.4], [-1.4, -3, 13.4], [.35, .3], "edge"); c([2.4, -41, 13.4], [1.4, -3, 13.4], [.35, .3], "edge");
   if (stage < 4) return B.P;
-  // the helm: a tall barrel with a ridge, the red visor slit
-  box([0, -89, 2], [8.5, 8, 7], "plate", 0, 2.2); face([[-8, -96], [0, -104], [8, -96]], 7, "plate", [0, -.8]); c([0, -82, 9.6], [0, -102, 9.6], [.8, .6], "plate");
-  box([0, -91, 9.4], [6, .9, .4], "seam", 0, .3);
+  box([0, -84, 2], [6.8, 8.4, 6.2], "plate", 0, 2.4); e([0, -92, 2], [6.8, 4.4, 6.2], "plate"); c([0, -97, 4], [0, -77, 9], [1, .8], "plate"); c([0, -95, 2], [.8, -105, 0], [1.4, .2], "steel");
+  box([0, -88.5, 8.2], [6.6, 1.2, .6], "steel", 0, .4); box([0, -85.6, 8.2], [4.8, .55, .4], stage >= 5 ? "visor" : "slit", 0, .2);
+  for (let k = 0; k < 3; k++) box([2.4 + k * 1.3, -80, 8], [.3, 1.6, .3], "slit", 0, .2);
+  for (const d of [-1, 1]) for (let k = 0; k < 4; k++) e([d * 5.6, -90 + k * 4, 8.2], [.5, .5, .4], "steel");
   return B.P;
 }
-function* knightUpgrade(seq, calm) {
-  const light = backlight([.3, -1], [-.5, -.5, .6], { keyK: .9, amb: .06, fill: .12, gamma: 1.3, rough: .1, line: 4 });
-  const stages = calm ? [4] : [0, 1, 2, 3, 4];
-  const fr = {}; for (const st of stages) { fr[`s${st}`] = [paintBody(knightParts(st), { w: 140, h: 166, mats: KN_MATS, light, seed: 5401 })]; yield; }
-  const spr = bodyActor((q) => q, fr, [70, 140]);
-  return yield* upgrade(seq, { field: function* (sc) {
-    const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...KN_COLS } }, calm, { haze: { area: [0, 236, 180, 40], ramp: ["sk1", "sk2", "mi"], after: "ruins" } });
-    const K = calm ? [{ t: 0, pose: "s4" }] : [{ t: 0, pose: "s0", alpha: 0 }, { t: 2.6, alpha: 0 }, { t: 3.1, alpha: 1 }, { t: 3.2, pose: "s1" }, { t: 3.6, pose: "s2" }, { t: 4.2, pose: "s3" }, { t: 4.8, pose: "s4" }];
-    return edit(s2, { replace: { knight: imageFor(layerOf(sc, "knight"), spr, 1.35, K) } });
-  } });
+function* knightStory(seq, calm) {
+  const W = 180, H = 320, gy = 266, g = blank(W, H);
+  // the ruins: far broken walls in the haze, near shattered pillars, the field of dead grass
+  paintBand(g, W, H, [[0, 226], [14, 214], [20, 196], [26, 214], [40, 210], [52, 186], [58, 206], [96, 214], [130, 202], [136, 180], [142, 204], [168, 210], [180, 200], [180, 250], [0, 250]], ["cl1", "cl2", "cl2", "cl1"], 180, 250, { grain: .1 });
+  yield;
+  const pil = { ramp: ["ink", "rk0", "rk1", "rk2", "rk3", "cl3"], cell: 6, stretch: [.7, 1.5], key: [.2, -.4, .6], value: 0, gain: .55, lip: "sk4", lipW: 1, lipMin: .3, crack: .14 };
+  paintRock(g, W, H, [[2, gy + 4], [4, 150], [10, 140], [16, 152], [24, 146], [26, gy + 4]], { ...pil, seed: 5410 });
+  paintRock(g, W, H, [[150, gy + 4], [152, 176], [160, 168], [166, 180], [172, 172], [176, gy + 4]], { ...pil, seed: 5411 });
+  paintRock(g, W, H, [[28, gy + 2], [34, 250], [52, 246], [58, gy + 2]], { ...pil, seed: 5412 });
+  paintRock(g, W, H, [[-4, gy - 4], [60, gy - 6], [120, gy - 4], [W + 4, gy - 6], [W + 4, H + 4], [-4, H + 4]], { ramp: ["ink", "rk0", "gr0", "gr1", "rk2", "gr2"], cell: 5, stretch: [2, .6], key: [0, -.8, .5], value: 0, gain: .5, seed: 5413, lip: "sk4", lipW: 1, lipMin: .4,
+    light: [{ x: 90, y: gy, r: 70, sx: 1.8, sy: .5, k: .25 }] });
+  yield;
+  const n = blank(W, H);
+  paintRock(n, W, H, [[-4, 296], [30, 290], [60, 300], [100, 304], [150, 296], [W + 4, 300], [W + 4, H + 4], [-4, H + 4]], { ramp: ["ink", "rk0", "rk1", "gr0"], cell: 6, stretch: [1.6, .7], key: [0, -.8, .5], value: 0, gain: .4, seed: 5414, lip: "sk3", lipW: 1, lipMin: .3 });
+  for (let i = 0; i < 26; i++) { const x = (i * 37) % 180, h = 10 + (i * 13) % 16; for (let y = 0; y < h; y++) { const xx = Math.round(x + y * ((i % 3) - 1) * .3); if (xx >= 0 && xx < W) n[(300 - y) * W + xx] = y > h - 3 ? "sk3" : "gr0"; } }
+  yield;
+  const light = backlight([.15, -1], [-.5, -.3, .7], { keyK: .5, amb: .05, fill: .06, rimK: 2.4, rough: .08, line: 3 });
+  const stages = calm ? [5] : [0, 1, 2, 3, 4, 5], fr = {};
+  for (const st of stages) { fr[`s${st}`] = [paintBody(knight4Parts(st), { w: 150, h: 242, mats: KN4_MATS, light, seed: 5420 })]; yield; }
+  const spr = bodyActor((b) => b, fr, [75, 236]);
+  // the helm, close: the same parts at seven times the size, the visor dark and then alight
+  const hl = { ...light, rimK: 2.6, rough: .04 }, hfr = {};
+  for (const st of calm ? [5] : [4, 5]) { hfr[`h${st}`] = [paintBody(knight4Parts(st, [90, 650], 6.2), { w: 180, h: 214, mats: KN4_MATS, light: hl, seed: 5421 })]; yield; }
+  const helmSpr = bodyActor((b) => b, hfr, [0, 0]);
+  // the swarm: nanobot specks streaming in from the dark to where each piece of him forms
+  const X = 90, specks = calm ? [] : Array.from({ length: 64 }, (_, i) => { const side = i % 2 ? 1 : -1, sx = X + side * (60 + (i * 17) % 50), sy = 80 + (i * 29) % 170, tx = X + ((i * 7) % 30 - 15), ty = gy - 6 - ((i * 11) % 160), t0 = .3 + (i % 16) * .16, t1 = t0 + 1 + (i % 5) * .15;
+    return { shape: "poly", points: i % 4 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[0, 0], [2, 0], [2, 2], [0, 2]], x: sx, y: sy, fill: i % 9 === 0 ? "rd2" : i % 3 ? "ar2" : "ar0", alpha: 0,
+      keys: [{ t: 0, alpha: 0 }, { t: t0, alpha: 1, x: sx, y: sy }, { t: (t0 + t1) / 2, x: (sx + tx) / 2 + side * 14, y: (sy + ty) / 2 - 20 }, { t: t1, x: tx, y: ty, alpha: 1 }, { t: t1 + .1, alpha: 0 }] }; });
+  const STAGE_T = [1.2, 1.9, 2.6, 3.2, 3.9, 4.6];
+  const kKeys = calm ? [{ t: 0, x: X, y: gy + 2, pose: "s5" }] : [{ t: 0, x: X, y: gy + 2, pose: "s0", alpha: 0 }, { t: 1.0, alpha: 0 }, { t: 1.5, alpha: 1 }, ...STAGE_T.slice(1).map((t, i) => ({ t, pose: `s${i + 1}` }))];
+  const plane = (id, area, shapes) => ({ id, kind: "vector", area, view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes });
+  const field = { id: "knField", w: W, h: H, period: 8, still: .3, seed: 5430, palette: KN_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [70, "sk1"], [140, "sk2"], [190, "sk3"], [224, "sk4"], [244, "sk5"]] },
+    smokeOf(calm, "storm", [0, 0, W, 170], { scale: [64, 22], ramp: ["sk0", "cl0", "cl1", "cl2", "cl3"], threshold: .48, profile: [0, .4, 1], light: [0, 1], lit: .7, speed: [-3, 0], seed: 5431 }),
+    { kind: "glow", x: 90, y: 236, r: 110, squash: 2.4, tint: "sk5", amounts: [.15, .3, .45], into: ["sk2", "sk3", "sk4", "sk5", "cl1", "cl2", "cl3"], only: ["sky", "storm"], falloff: 1.3 },
+    gridSprite("ruins", g, W, H),
+    smokeOf(calm, "mist", [0, 226, W, 40], { scale: [44, 9], ramp: ["cl2", "cl3", "sk3"], threshold: .55, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [3, 0], seed: 5432 }),
+    smokeOf(calm, "cloak", [40, 120, 110, 150], { scale: [18, 22], ramp: ["ink", "ar0", "ar1"], threshold: .62, edge: .04, column: [96, 30, 10], profile: [0, .5, 1], light: [0, -1], lit: .3, speed: [3, -3], warpSpeed: [1, -1], seed: 5433 }),
+    { id: "knight", kind: "image", sprite: spr, area: [10, 20, 160, 252], fps: 1, keys: kKeys },
+    { kind: "glow", x: X, y: 70, r: 14, squash: 1, tint: "rd2", amounts: [.2, .4], into: ["ar1", "ar2", "ar3", "ar4", "rd", "rd2"], only: ["knight"], ...(calm ? {} : { rise: [4.6, 5.0] }), falloff: 1 },
+    plane("swarm", [0, 40, W, 240], specks),
+    gridSprite("near", n, W, H),
+    { kind: "particles", area: [20, 60, 140, 200], count: calm ? 0 : 30, drift: [-14, -30], wobble: 3, ramp: ["ar1", "ar2", "rd"], cycles: 1, spread: 2, seed: 5434 },
+  ] };
+  const helm = { id: "knHelm", w: W, h: H, period: 8, still: .3, seed: 5440, palette: KN_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [120, "sk1"], [240, "sk2"], [320, "sk3"]] },
+    smokeOf(calm, "storm", [0, 0, W, H], { scale: [50, 30], ramp: ["sk0", "cl0", "cl1", "cl2"], threshold: .5, profile: [0, .4, 1], light: [0, 1], lit: .6, speed: [-4, 0], seed: 5441 }),
+    { id: "helm", kind: "image", sprite: helmSpr, area: [0, 0, W, H], fps: 1, keys: calm ? [{ t: 0, x: 0, y: 100, pose: "h5" }] : [{ t: 0, x: 0, y: 104, pose: "h4" }, { t: .7, pose: "h5" }, { t: 1.8, y: 100 }] },
+    { kind: "glow", x: 90, y: 170, r: 60, squash: 3, tint: "rd2", amounts: [.15, .3], into: ["ar1", "ar2", "ar3", "ar4", "rd", "rd2", "rd3"], only: ["helm"], ...(calm ? {} : { rise: [.7, 1.1] }), falloff: 1.1 },
+    smokeOf(calm, "bots", [0, 200, W, 120], { scale: [16, 16], ramp: ["ink", "ar0", "ar1"], threshold: .64, edge: .04, profile: [0, .4, 1], light: [0, -1], lit: .3, speed: [4, -2], seed: 5442 }),
+  ] };
+  const title = seq.title;
+  return seqOf("nanobotKnight", title, { field, helm }, [
+    { scene: "field", duration: 5200, transition: { kind: "fade", duration: 900 }, key: calm ? 1000 : 4400 },
+    { scene: "helm", duration: 1800, key: 1400 },
+    { scene: "field", duration: 3000, sceneAt: 5200, key: 1500, captions: [nameCaption(title, [700, 3000], 300)] },
+  ]);
 }
 
 // ------------------------------------------------------------------ the Psychic Crystal
@@ -543,34 +1029,115 @@ function* crystalUpgrade(seq, calm) {
   } });
 }
 
-// ------------------------------------------------------------------ the Void Walker
-// As the game draws it (void-walker render): a hulking figure robed in violet-black, its head a dark cube with a void
-// swirling in its face. It lies asleep in its stasis pod, the violet of the void leaking from under its hood.
-const VOID_MATS = f({
-  robe: { ramp: ["ink", "bd0", "bd1", "vi0", "bd2", "vp"], tex: "bark", texK: .8, rim: "gl2" },
-  boot: { ramp: ["ink", "mt0", "mt1", "mt2"], tex: "metal", rim: "gl2" },
-  trim: { ramp: ["vi0", "vi1", "vi2", "vi3"], emit: .5 },
-  cube: { ramp: ["ink", "bd0", "bd1", "bd2"], tex: "plate", rim: "vi2" },
-  void: { ramp: ["vi0", "vi1", "vi2", "vi3"], emit: .6, tex: "skin", texK: 1.5 },
+// ------------------------------------------------------------------ the Void Walker (pass 4, Tim 2026-12-31)
+// A horizontal stasis pod in a dark vault: a glass top with the Walker lying inside, hulking in its violet-black robe (as the game
+// draws it, void-walker in monster-render.ts), boots up, gauntlets folded on its chest; a console of dials and blinking lights
+// along the front below the glass; the head end sealed in a heavy metal cap, thick cables and conduit climbing out of it into the
+// dark, vapour wisping from its seals. The camera pushes slowly from the feet to the cap, where violet leaks from the seam.
+const VW_PAL = f({
+  ink: "#040408", bg0: "#07070e", bg1: "#0e0e1a", bg2: "#181a2a", bg3: "#262a3e",
+  mt0: "#0b0c14", mt1: "#181b26", mt2: "#2a2f3e", mt3: "#454c60", mt4: "#767f96", mt5: "#b4bccc",
+  gl0: "#0e2a38", gl1: "#1a5a70", gl2: "#4ab8d0", gl3: "#bdf4ff",
+  vi0: "#24103a", vi1: "#4e2680", vi2: "#8c52d6", vi3: "#d4acff",
+  bd0: "#0c0816", bd1: "#191028", bd2: "#2a1c42", bd3: "#3e2c5c",
+  am: "#ffb040", rl: "#ff4a4a", gn: "#5aff8a", tx: "#f4f0ff",
 });
-function voidParts() {
-  const B = kit([10, 40], 1), { c, e, box } = B;
-  // boots at the foot of the pod, the long robed legs, the hands folded on the chest, the cube head under its hood
-  for (const z of [-4, 6]) { box([18, -6, z], [6, 8, 4], "boot", 0, 1.4); c([24, -8, z], [110, -12, z], [8, 10], "robe"); }
-  e([150, -14, 0], [54, 16, 14], "robe"); e([120, -20, 6], [20, 8, 9], "robe");
-  c([132, -14, 12], [176, -16, 12], [3.4, 3.4], "robe"); e([170, -18, 15], [5, 3.4, 3], "boot"); c([132, -15, 15], [178, -17, 15], [.6, .6], "trim");
-  for (let k = 0; k < 6; k++) c([60 + k * 20, -18 - (k % 2), 10], [70 + k * 20, -14, 12], [.7, .5], "robe");
-  box([212, -12, 2], [12, 12, 10], "cube", 0, 2); box([214, -12, 12.4], [8, 8, .6], "void", 0, .6);
+const VW = f({ W: 180, H: 600, x: 84, head: 124 }); // the pod runs down the frame: its cap at the top, the Walker's feet at the bottom
+const VW_MATS = f({
+  robe: { ramp: ["ink", "bd0", "bd1", "bd2", "bd3", "vi1", "vi2"], tex: "fur", texK: .5, rim: "gl2" },
+  fold: { ramp: ["ink", "bd0", "bd1", "bd2", "bd3"], tex: "fur", rim: "vi1" },
+  boot: { ramp: ["ink", "mt0", "mt1", "mt2", "mt3", "mt4"], tex: "metal", spec: 0, glint: "gl3", rim: "mt4" },
+  trim: { ramp: ["vi0", "vi1", "vi2", "vi3"], emit: .55 },
+  void: { ramp: ["vi1", "vi2", "vi3"], emit: .9 },
+  steel: { ramp: ["ink", "mt0", "mt1", "mt2", "mt3", "mt4"], tex: "metal", texK: .8, spec: .012, glint: "mt5", rim: "gl2" },
+  bright: { ramp: ["mt2", "mt3", "mt4", "mt5"], spec: .03, glint: "gl3", rim: "gl3" },
+  panel: { ramp: ["ink", "mt0", "mt1", "mt2"], tex: "metal" },
+  bed: { ramp: ["ink", "gl0", "gl0", "gl1"], tex: "plate", texK: 1.2 },
+  cable: { ramp: ["ink", "mt0", "mt1", "mt2"], tex: "plate", texK: 1.4, rim: "gl1" },
+  dial: { ramp: ["gl0", "gl1", "gl2"], emit: .5, spec: .1, glint: "gl3" },
+});
+// The Walker lying on its back seen from above: head (under the cap) at y 0, feet at y 390; x 0 its middle; z up out of the bed.
+function vwBodyParts(o) {
+  const B = kit(o, 1), { c, e, box } = B;
+  // the hood running into the cap, violet leaking from under it; the great shoulders, the chest, the belly, the hips, one
+  // continuous robed mass
+  e([0, 16, 11], [18, 22, 12], "robe"); e([0, 6, 19], [9, 7, 4], "void");
+  B.c([0, 48, 4], [0, 92, 4], [31, 29], "robe"); B.c([0, 92, 4], [0, 140, 4], [29, 25], "robe"); B.c([0, 140, 4], [0, 186, 3], [25, 27], "robe"); B.c([0, 186, 3], [0, 250, 2], [27, 23], "robe");
+  for (const d of [-1, 1]) { e([d * 28, 52, 16], [10, 12, 9], "fold", d * .3); c([d * 28, 56, 15], [d * 27, 106, 17], [8, 7], "robe"); }
+  // the forearms crossed on its chest, the steel gauntlets with their violet cuffs
+  for (const d of [-1, 1]) { c([d * 27, 108, 19], [-d * 6, 96 - d * 4, 24], [6.6, 6], "robe"); c([d * 13, 102 - d * 2, 25], [d * 11, 103 - d * 2, 25], [6.4, 6.4], "trim");
+    e([-d * 9, 94 - d * 4, 27], [6.6, 7.8, 5], "boot"); for (let k = 0; k < 3; k++) c([-d * (6 + k * 3), 88 - d * 4, 30], [-d * (5 + k * 3), 82 - d * 4, 30], [1.2, 1], "boot"); }
+  for (let k = 0; k < 5; k++) c([-18 + k * 9, 124, 25], [-16 + k * 8, 150, 25], [.9, .7], "fold");
+  box([0, 152, 26.4], [21, 2.4, 1.4], "steel", 0, .6); box([0, 152, 28], [3.4, 3.4, 1], "trim", 0, .4);
+  for (const d of [-1, 1]) c([d * 11, 236, 10], [d * 10, 352, 10], [10.5, 9], "robe");
+  for (let k = 0; k < 6; k++) c([-20 + k * 8, 166, 24], [-22 + k * 9, 254, 21], [.9, .7], "fold");
+  c([0, 160, 25.4], [0, 262, 22.6], [.7, .7], "trim"); c([-24, 262, 14], [24, 262, 14], [.8, .8], "trim");
+  for (const d of [-1, 1]) { e([d * 11, 364, 13], [9, 13, 10], "boot"); e([d * 12, 380, 18], [7.5, 8, 9], "boot"); c([d * 12, 374, 26], [d * 12, 386, 26], [1.6, 1], "bright"); }
   return B.P;
 }
-function* voidUpgrade(seq, calm) {
-  const light = backlight([0, -1], [.2, -.8, .5], { keyK: 1, amb: .1, fill: .2, rough: .1, line: 4 });
-  const body = paintBody(voidParts(), { w: 240, h: 56, mats: VOID_MATS, light, seed: 5601 }); yield;
-  return yield* upgrade(seq, { pod: function* (sc) {
-    const s2 = yield* autoScene(sc, calm, { keep: ["body", "cap", "base", "cables"] });
-    return edit(s2, { replace: { body: { id: "body", kind: "image", sprite: still1(body, [10, 40]), keys: [{ t: 0, x: 40, y: 186 + 4 }], area: [20, 140, 280, 60] } },
-      after: { floor: [smokeOf(calm, "coolant", [0, 236, 320, 50], { scale: [40, 9], ramp: ["bg1", "bg2", "vp"], threshold: .58, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [3, 0], seed: 561 })] } });
-  } });
+// The pod round it: the padded bed, the rails, the console of dials along its right side.
+function vwPodParts(o) {
+  const B = kit(o, 1), { e, box } = B;
+  box([0, 210, -4], [44, 226, 3], "bed", 0, 2);
+  for (const d of [-1, 1]) { box([d * 49, 210, 8], [5.5, 230, 7], "steel", 0, 2); box([d * 49, 210, 15.4], [2, 226, 1], "bright", 0, .6); }
+  box([0, 442, 8], [54, 6, 7], "steel", 0, 2); box([0, 442, 15.4], [50, 2, 1], "bright", 0, .6);
+  box([65, 212, 4], [9, 224, 4], "panel", 0, 1.4);
+  for (let k = 0; k < 11; k++) { const y = 20 + k * 40; e([65, y, 9], [4.6, 4.6, 1.6], "dial"); box([65, y + 10, 8.4], [5, 1.4, .5], "steel", 0, .3); }
+  for (const y of [-2, 140, 290, 438]) for (const d of [-1, 1]) e([d * 49, y, 16], [2.4, 2.4, 2], "bright");
+  return B.P;
+}
+// The cap sealed over the head end, banded and bolted, cables and conduit climbing out of it to the top of the frame.
+function vwCapParts(o) {
+  const B = kit(o, 1), { c, e, box, chain } = B;
+  for (const [x0, z, r, pts] of [[-20, 6, 7, [[-40, -60], [-64, -100], [-70, -150]]], [-6, 10, 8.5, [[-6, -70], [6, -110], [0, -150]]], [10, 8, 6, [[22, -60], [44, -96], [52, -150]]], [26, 4, 5, [[48, -40], [80, -60], [100, -70]]]])
+    chain([[x0, -20], ...pts], r, r * .9, "cable", z, z - 2);
+  box([-46, -60, 2], [4, 70, 4], "steel", 0, 1); for (let k = 0; k < 4; k++) box([-46, -110 + k * 30, 5], [6, 2, 5], "bright", 0, .6);
+  e([0, 14, 26], [50, 40, 26], "steel");
+  for (const dy of [-18, 4, 26]) box([0, 14 + dy, 46 - Math.abs(dy - 4) * .35], [44 - Math.abs(dy - 4) * .6, 2.6, 4], "bright", 0, 1);
+  for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; e([Math.cos(a) * 38, 14 + Math.sin(a) * 30, 40], [2, 2, 1.6], "bright"); }
+  box([0, 54, 18], [52, 4, 10], "bright", 0, 1.4);
+  box([12, 6, 50], [9, 7, 2], "panel", 0, 1); e([8, 6, 52.4], [2, 2, 1], "void"); e([16, 6, 52.4], [1.4, 1.4, 1], "dial");
+  return B.P;
+}
+// Paint parts taller than one painting in bands (each within PAINT's limits) and stamp them into a grid; `make(origin)` builds
+// the parts for a band's origin.
+function* paintTall(out, W, H, make, w, h, ox, oy, o) {
+  const band = Math.min(320, Math.floor(220 * 220 / w));
+  for (let y0 = 0; y0 < h; y0 += band) { const bh = Math.min(band, h - y0); stampBody(out, W, H, paintBody(make([w / 2, -y0]), { ...o, w, h: bh }), ox, oy + y0); yield; }
+}
+function* voidStory(seq, calm) {
+  const { W, H, x, head } = VW, g = blank(W, H);
+  // the vault floor: deck plates and grating, pipes along it, a cold pool of light round the pod
+  const lit = [{ x, y: 330, r: 220, sx: .7, sy: 1.4, k: .25 }];
+  paintPlanks(g, W, H, [[0, 0], [W, 0], [W, H], [0, H]], ["ink", "bg0", "bg1", "bg2", "bg3"], { pw: 30, value: .2, gain: .35, seed: 5610, light: lit });
+  for (let y = 0; y < H; y += 40) for (let xx = 0; xx < W; xx++) if (g[y * W + xx]) g[y * W + xx] = "ink";
+  for (const px of [8, 16, 166]) paintPlanks(g, W, H, [[px, 0], [px + 5, 0], [px + 5, H], [px, H]], ["ink", "mt0", "mt1", "mt2"], { pw: 5, value: .35, seed: 5611 + px, rim: "gl1", rimDir: [-1, 0] });
+  yield;
+  const lightB = { key: [-.55, -.45, .7], keyK: 1, amb: .02, fill: .1, wrap: .1, gamma: 1.6, rim: [0, -1], rimK: 1.2, outline: "ink", rough: .05, line: 5 };
+  const podG = blank(W, H); yield* paintTall(podG, W, H, (q) => vwPodParts(q), 150, 470, x - 75, head - 14, { mats: VW_MATS, light: lightB, seed: 5621 });
+  const bodyG = blank(W, H); yield* paintTall(bodyG, W, H, (q) => vwBodyParts(q), 80, 400, x - 40, head, { mats: VW_MATS, light: lightB, seed: 5620 });
+  const capG = blank(W, H); stampBody(capG, W, H, paintBody(vwCapParts([90, 170]), { w: 180, h: 240, mats: VW_MATS, light: lightB, seed: 5622 }), x - 90, head - 170); yield;
+  // the glass: its lit rim and long streaks of reflection; the console's blinking lights
+  const [gx0, gx1, gy0, gy1] = [x - 43, x + 43, head + 50, head + 430];
+  const glass = [{ shape: "poly", points: [[gx0, gy0], [gx0, gy1], [gx1, gy1], [gx1, gy0]], open: true, stroke: "gl2" },
+    ...[[gy0 + 30, 40], [gy0 + 150, 26], [gy0 + 250, 50]].map(([y, l]) => ({ shape: "poly", points: [[gx0 + 4, y], [gx0 + 12, y], [gx1 - 4, y + l], [gx1 - 12, y + l]], fill: "gl1", alpha: .45 }))];
+  const LCOL = ["am", "gn", "rl", "gn", "am"], lights = Array.from({ length: 22 }, (_, i) => { const y = head + 26 + i * 20, on = (k) => ((i * 5 + k * 3) % 7) > 2;
+    return { shape: "poly", points: [[0, 0], [1, 0], [1, 2], [0, 2]], x: x + 72, y, fill: LCOL[i % 5], keys: calm ? [{ t: 0, alpha: 1 }] : Array.from({ length: 20 }, (_, k) => [{ t: k * .5 + (i % 3) * .13, alpha: on(k) ? 1 : 0 }, { t: k * .5 + (i % 3) * .13 + .02, alpha: on(k) ? 1 : 0 }]).flat() }; });
+  const plane = (id, area, shapes) => ({ id, kind: "vector", area, view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes });
+  const sc = { id: "vwVault", w: W, h: H, period: 8, still: .3, seed: 5630, palette: VW_PAL, layers: [
+    gridSprite("vault", g, W, H),
+    gridSprite("pod", podG, W, H),
+    gridSprite("body", bodyG, W, H),
+    { kind: "glow", x, y: head + 230, r: 240, squash: .3, tint: "gl2", amounts: [.08, .16], into: ["bd0", "bd1", "bd2", "bd3", "vi1", "mt1", "mt2", "mt3", "gl0", "gl1", "gl2"], only: ["body", "pod"], falloff: 1.1 },
+    plane("glass", [gx0 - 1, gy0 - 1, 88, 382], glass),
+    plane("lights", [x + 70, head + 20, 6, 450], lights),
+    gridSprite("cap", capG, W, H),
+    { kind: "glow", x, y: head + 52, r: 40, squash: 1.6, tint: "vi2", amounts: [.15, .3], into: ["mt1", "mt2", "mt3", "bd2", "bd3", "vi1", "vi2", "gl1"], only: ["cap", "body", "pod"], falloff: 1.2, ...(calm ? {} : { pulse: .3, pulseK: 1 }) },
+    smokeOf(calm, "vapour", [10, 10, W - 20, head + 70], { scale: [26, 22], ramp: ["mt1", "mt2", "gl1", "gl2"], threshold: .66, edge: .06, profile: [0, .5, 1], light: [-.3, -1], lit: .6, speed: [3, -4], warpSpeed: [1, -2], seed: 5633 }),
+    { kind: "particles", area: [20, 0, 140, H], count: calm ? 0 : 30, drift: [6, -30], wobble: 2, ramp: ["gl1", "gl2", "gl3"], cycles: 1, spread: 2, seed: 5635 },
+  ] };
+  const T = 9600, title = seq.title;
+  return seqOf("voidWalker", title, { vault: sc }, [{ scene: "vault", duration: T, transition: { kind: "fade", duration: 1000 }, camera: calm ? { from: [0, 110], to: [0, 110] } : { from: [0, 280], to: [0, 0], at: [500, 8400] }, key: calm ? 2000 : 6400, captions: [nameCaption(title, [6600, T], 300)] }]);
 }
 
 // ------------------------------------------------------------------ the Little Keel's fireworks, painted
@@ -679,11 +1246,9 @@ function* hodWall(seq, calm) {
 // only one low haze get a second, higher layer: clouds crossing the sky, steam in a hall, mist under a canopy.
 // [scene, after layer, area, ramp, { scale, threshold, speed }]
 const FINISH = f({
-  sidelong: [["marsh", "sky", [0, 76, 300, 64], ["sk1", "sk2", "sk3"], { scale: [70, 14], threshold: .58, speed: [2, 0] }]],
   gnomon: [["plain", "sky", [0, 40, 180, 110], ["sk1", "sk2", "sk3", "sk4"], { scale: [60, 12], threshold: .6, speed: [2, 0] }]],
   lodestarKeel: [["valley", "sky", [0, 44, 180, 64], ["sk1", "sk2", "sk3"], { scale: [60, 12], threshold: .58, speed: [1, 0] }]],
   ankylo: [["gorge", "walls", [0, 60, 180, 120], ["sk1", "sk2", "sk3"], { scale: [50, 18], threshold: .6, speed: [1, 0] }]],
-  machineQueen: [["hall", "arch", [40, 60, 100, 130], ["bg1", "bg2", "bg3"], { scale: [30, 40], threshold: .6, speed: [0, -3] }]],
   sunTitan: [["dunes", "stars", [0, 64, 180, 44], ["sk1", "sk2", "sk3"], { scale: [70, 12], threshold: .6, speed: [2, 0] }]],
   earthApato: [["dawn", "glow", [0, 30, 180, 100], ["sk1", "sk2", "sk3", "sk4"], { scale: [60, 14], threshold: .58, speed: [2, 0] }]],
   pachy: [["ridge", "glow", [0, 40, 180, 100], ["sk1", "sk2", "sk3", "sk4"], { scale: [60, 14], threshold: .58, speed: [2, 0] }]],
@@ -703,5 +1268,5 @@ const finish = (id, make) => function* (seq, calm) {
     const layers = sc.layers.slice(); layers.splice(at + 1, 0, smokeOf(calm, `breath${k}`, area, { ramp, profile: [0, .5, 1], light: [0, -1], lit: .5, seed: 600 + k, fps: 8, ...o })); scenes[name] = { ...sc, layers }; });
   return { ...out, scenes };
 };
-const PASS2 = { machineQueen: queenUpgrade, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideUpgrade, nanobotKnight: knightUpgrade, psychicCrystal: crystalUpgrade, voidWalker: voidUpgrade, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
+const PASS2 = { machineQueen: queenStory, kingCobra: cobraStory, mimicEye: mimicStory, unfolder: unfStory, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideStory, nanobotKnight: knightStory, psychicCrystal: crystalUpgrade, voidWalker: voidStory, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
 export const CAPTURE_UPGRADES_4 = f(Object.fromEntries([...new Set([...Object.keys(PASS2), ...Object.keys(FINISH), ...Object.keys(FINISH_PALETTE)])].map((id) => { const make = PASS2[id] || UPGRADES_3[id]; return [id, FINISH[id] || FINISH_PALETTE[id] ? finish(id, make) : make]; })));
