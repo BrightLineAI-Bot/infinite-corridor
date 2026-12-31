@@ -393,7 +393,7 @@ function* paintSwordsman(F, C, s, wind) {
       quad(F, C, at(k0, b0), at(k1, b1), at(k1, c0 * .78), at(k0, c0 * .78), M_IRON, t0, true);
       quad(F, C, at(k0, c0 * .78), at(k1, c1 * .78), at(k1, c1), at(k0, c0), M_IRON, t0 + .22, true); } }
   yield;
-  // the head: a strong bald skull, the heavy brow ridge, the deep socket and the one eye, cheekbones, a broad nose, ears
+  // the head: a strong bald skull, the heavy brow ridge, the deep socket and the one eye, cheekbones, ears; no nose and no mouth (Tim, 2026-12-31: "the beard and the eye are good enough")
   for (let i = 0; i < 5; i++) { const sx = (i - 2) * .05 + (hash(i, 1, 58) - .5) * .02, w0 = wind * .04 * (1 + i * .1); capsule(F, C, add(hd, sx, -.02, -.13), add(hd, sx * 1.4 + w0, -.36 - hash(i, 2, 58) * .1, -.17), .02 + hash(i, 3, 58) * .01, .01, M_HAIR, texBeard(bsc)); }
   ellipsoid(F, C, add(hd, 0, .075, -.025), .132, .185, .15, sk, (u, v, x, y) => texSkin(u, v, x, y) + (vnoise(x * .9, y * .9, 44) - .5) * .06);
   ellipsoid(F, C, add(hd, 0, -.06, .03), .115, .11, .12, sk, texSkin);
@@ -404,7 +404,6 @@ function* paintSwordsman(F, C, s, wind) {
   ellipsoid(F, C, add(hd, 0, .0, .045), .095, .062, .118, sk, (u, v, x, y) => texSkin(u, v, x, y) + (v > .3 ? -.1 : 0) - Math.abs(u) * .05); // the brow ridge, heavy, overhanging (set deep, so it rises out of the skull in a crease, not a brim)
   ellipsoid(F, C, add(hd, 0, .07, .0), .085, .06, .13, sk, (u, v, x, y) => texSkin(u, v, x, y) + (((v + 1) * 3.2) % 1 < .2 && Math.abs(u) < .5 ? -.07 : 0)); // the furrowed forehead above it
   ellipsoid(F, C, add(hd, .07, -.07, .085), .04, .026, .03, sk, texSkin); ellipsoid(F, C, add(hd, -.07, -.07, .085), .04, .026, .03, sk, texSkin); // cheekbones
-  capsule(F, C, add(hd, 0, -.07, .14), add(hd, 0, -.092, .152), .03, .036, sk, texSkin); // the nose's broad bridge, short
   yield;
   // the beard: full from below the ears (sideburns), covering the jaw and where a mouth would be, falling long to a point on the chest
   { const bt = texBeard(bsc);
