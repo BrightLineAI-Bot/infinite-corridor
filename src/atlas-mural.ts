@@ -61,6 +61,9 @@ export const MURAL = Object.freeze({
   // (world-beasts.ts BEAST_HOMES, and far-realms.ts's Ink Wastes): it also carries the Atlas's hollow triangle.
   landmarkMotifs: Object.freeze({
     refuge: "lantern", hometown: "lantern", town: "door", watcher: "lid", gate: "key", deep: "stair", pentagon: "pentagon", wayglass: "halo",
+    // the Atlas's discovered features (atlas-view.ts PAGE_LANDMARKS: one a page, where no important place is): a boss arena, a
+    // Listener's town, a crossing, a Singing Array, a Sky Stair, a district, a dive site, a bayou
+    arena: "star", listener: "enso", crossing: "door", shrine: "bell", skyStair: "moon", district: "compass", dive: "shell", bayou: "roots",
     "beast:mire": "roots", "beast:dunes": "enso", "beast:water": "wave", "beast:canyon": "stair", "beast:glass": "trio", "beast:dungeon": "door",
     "beast:firelands": "moth", "beast:forest": "seed", "beast:keeps": "bell", "beast:peaks": "star", "beast:lumen": "eye", "beast:ink": "shell",
   }),

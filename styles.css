@@ -801,8 +801,15 @@ body.proving-ground #actions .utility-buttons,body.proving-ground #actions #fiel
 .map-pagebar{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px} /* one row on a phone; large text wraps it rather than clipping a word */
 .map-pagebar[hidden]{display:none}
 #atlas .map-pagebar button{flex:1 1 auto;min-height:var(--tap,40px);min-width:0;padding:.3rem .25rem;font-size:.72rem;letter-spacing:0;overflow-wrap:normal;hyphens:none;white-space:nowrap}
-#atlas .map-pagebar #mapPageW,#atlas .map-pagebar #mapPageN,#atlas .map-pagebar #mapPageS,#atlas .map-pagebar #mapPageE{flex:1 1 34px;min-width:34px;padding-inline:0}
+#atlas .map-pagebar #mapPageW,#atlas .map-pagebar #mapPageN,#atlas .map-pagebar #mapPageS,#atlas .map-pagebar #mapPageE{flex:1 1 0;min-width:28px;padding-inline:0}
 #atlas .map-pagebar [hidden]{display:none}
+#atlas #mapLayers[hidden]{display:none} /* the overview hides the layer buttons, which do nothing there */
+#atlas .map-page-arrows{display:flex;flex:1.6 1 120px;min-width:0}
+#atlas .map-page-arrows[hidden]{display:none}
+#atlas .map-page-arrows button{flex:1 1 0;border-radius:0;margin:0;border-left-width:0}
+#atlas .map-page-arrows button:first-child{border-radius:5px 0 0 5px;border-left-width:1px}
+#atlas .map-page-arrows button:last-child{border-radius:0 5px 5px 0}
+#mapLabels[aria-pressed="true"],
 #mapPages[aria-pressed="true"],#mapFinder[aria-expanded="true"],#mapInk[aria-pressed="true"]{border-color:#e3c777;color:#f6e7b8;box-shadow:0 0 8px #e3c77755 inset}
 .map-finder{display:flex;flex-direction:column;gap:6px;min-height:180px;max-width:680px;margin:auto;padding:6px;border:1px solid #5a584e;background:#0b141a;text-align:left;box-sizing:border-box}
 .map-finder[hidden]{display:none}
