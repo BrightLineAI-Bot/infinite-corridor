@@ -205,6 +205,11 @@ function texture(kind, x, y, nx, ny, seed) {
   if (kind === "wrinkle") return (Math.abs(vnoise(x / 5, y / 2.2, seed + 47) - .5) < .06 ? -.14 : 0) + (vnoise(x / 2, y / 2, seed + 48) - .5) * .1;
   if (kind === "stripe") return ((x + Math.round((vnoise(x / 9, y / 5, seed + 17) - .5) * 4)) % 7 < 2 ? -.13 : 0) + n * .07;
   if (kind === "gore") return (x % 7 === 0 ? -.16 : x % 7 === 1 ? .05 : 0) + n * .05;
+  // a great beast's hide (pass 2): pebbled scales in clusters, dark at their seams, crossed by deep folds and creases
+  if (kind === "hide") {
+    const sc = texture("scales", x * .8, y * .8, nx, ny, seed), fold = Math.abs(vnoise(x / 7 + vnoise(x / 13, y / 9, seed + 61) * 1.5, y / 2.6, seed + 62) - .5), crease = fold < .05 ? -.2 : fold < .09 ? -.08 : fold > .44 ? .05 : 0;
+    return sc * 1.3 + crease + (vnoise(x / 11, y / 11, seed + 63) - .5) * .12;
+  }
   if (kind === "skin") return n * .1 + ((vnoise(x / 7, y / 7, seed + 15) - .5) * .14);
   return 0;
 }

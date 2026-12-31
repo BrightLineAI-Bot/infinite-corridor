@@ -383,9 +383,14 @@ function gnashParts(jaw) {
   // the mane: three layers of thick curved tufts, dark behind to lit in front, framing the skull
   e([44, 2, -22], [30, 26, 12], "maneDark");
   const tuft = (a, L, r0, z, m) => { const bx = 16 + Math.cos(a) * 12, by = -6 + Math.sin(a) * 12, mx = 16 + Math.cos(a + .18) * (L * .6), my = -6 + Math.sin(a + .18) * (L * .6), tx = 16 + Math.cos(a + .42) * L, ty = -6 + Math.sin(a + .42) * L; c([bx, by, z], [mx, my, z - 2], [r0, r0 * .7], m); c([mx, my, z - 2], [tx, ty, z - 5], [r0 * .7, .6], m); };
-  for (let i = 0; i < 16; i++) tuft(-2.4 + i / 15 * 4.8, 50 + ((i * 5) % 3) * 6, 6.5, -6, "maneDark");
-  for (let i = 0; i < 14; i++) tuft(-2.2 + i / 13 * 4.4, 40 + ((i * 7) % 4) * 4, 6, 0, "mane");
-  for (let i = 0; i < 10; i++) tuft(-1.8 + i / 9 * 3.6, 28 + ((i * 3) % 3) * 4, 5.5, 6, "maneLit");
+  // layered locks, shingled in rows from the nape forward (pass 2: no radial burst): each a fat clump at its root, a
+  // curving lock swept back and down, its tip tapering; the rear rows dark and deep, the front rows lit
+  const lock = (bx, by, L, ang, r0, z, m) => { const ax = Math.cos(ang), ay = Math.sin(ang), bx2 = Math.cos(ang + .45), by2 = Math.sin(ang + .45), mx = bx + ax * L * .5, my = by + ay * L * .5;
+    e([bx, by, z], [r0 * 1.3, r0 * 1.05, r0], m, ang); c([bx, by, z], [mx, my, z - 1], [r0, r0 * .72], m); c([mx, my, z - 1], [mx + bx2 * L * .5, my + by2 * L * .5, z - 3], [r0 * .72, .5], m); };
+  for (let row = 3; row >= 0; row--) { const n = 9 - row, m = row >= 2 ? "maneDark" : row === 1 ? "mane" : "maneLit";
+    for (let j = 0; j < n; j++) { const k = j / (n - 1), y = -38 + k * 70 + ((row * 7 + j * 3) % 5) - 2, x = 20 + row * 11 + Math.abs(k - .45) * 10;
+      lock(x, y, 20 + row * 4 + ((j * 5) % 4) * 3, -.35 + k * 1.2 + ((j + row) % 3 - 1) * .14, 5.4 + ((j * 3 + row) % 3) * .9 - row * .3, 8 - row * 5, m);
+      if ((j + row) % 2) lock(x + 4, y + 3, 12 + (j % 3) * 2, -.1 + k * 1.1, 3.4, 9 - row * 5, m); } }
   // the mouth's inside as the jaw drops
   const ja = -jaw * .6, jx = Math.cos(ja), jy = Math.sin(ja), J = (x, y) => [x * jx - y * jy, x * jy + y * jx];
   if (jaw > .05) { e([-40, 6 + jaw * 12, -4], [42, 4 + jaw * 11, 4], "maw", -ja * .5); const t0 = J(-60, 6); e([t0[0] + 20, t0[1] - 2 + jaw * 4, -2], [16, 3, 3], "gum"); }
@@ -685,9 +690,9 @@ function* whaleUpgrade(seq, calm) {
 // orange shield frill spotted darker and edged with pale knobs, long curved ivory brow horns and a short nose horn, a dark
 // hooked beak, a round bright eye. `k` its form: 0 the hatchling (big head, small frill, nub horns), 1 young, 2 grown.
 const TRI_MATS = f({
-  hide: { ramp: ["ink", "tr0", "tr0", "tr1", "tr2", "tr3", "be"], tex: "stripescale", rim: "su" },
-  far: { ramp: ["ink", "tr0", "tr0", "tr1", "tr2", "tr3"], tex: "stripescale", rim: "su", emit: -.06 },
-  belly: { ramp: ["ink", "tr0", "tr0", "tr1", "tr2", "be"], tex: "wrinkle", rim: "su" },
+  hide: { ramp: ["ink", "tr0", "tr0", "tr1", "tr2", "tr3", "be"], tex: "hide", texK: 1.15, rim: "su" },
+  far: { ramp: ["ink", "tr0", "tr0", "tr1", "tr2", "tr3"], tex: "hide", texK: 1, rim: "su", emit: -.06 },
+  belly: { ramp: ["ink", "tr0", "tr0", "tr1", "tr2", "be"], tex: "wrinkle", texK: 1.6, rim: "su" },
   frill: { ramp: ["tr0", "fr", "fr", "fr1", "fr1"], tex: "skin", rim: "su" },
   spot: { ramp: ["tr0", "tr1", "fr"], tex: "none" },
   horn: { ramp: ["hn0", "hn0", "hn", "hn"], spec: .05, glint: "su", rim: "su" },
@@ -700,6 +705,7 @@ function triParts(k, { head = 0, phase = 0, walk = 0, jaw = 0 } = {}) {
   const R = rig([0, 0]);
   const legAt = (x, y, len, r0, m, z, ph) => { const sw = Math.sin(phase * Math.PI * 2 + ph) * 5 * walk, lift = Math.max(0, Math.cos(phase * Math.PI * 2 + ph)) * 2.5 * walk;
     R.e([x, y + 2, z], [r0 * 1.5, r0 * 1.7, r0], m); R.c([x, y + 4, z], [x + sw * .5 + 1, y + len * .55 - lift * .5, z + 1], [r0 * 1.15, r0 * .95], m); R.c([x + sw * .5 + 1, y + len * .55 - lift * .5, z + 1], [x + sw, -lift - 1, z + 1], [r0 * .95, r0 * .9], m); R.e([x + sw + 1.5, -lift - 1.2, z + 2], [r0 * 1.1, 2.2, r0 * .8], m);
+    R.e([x + sw * .5 + 1, y + len * .55 - lift * .5, z + 2], [r0 * 1.05, r0 * .9, r0 * .9], m); R.e([x + sw + 1, -lift - 1.4, z + 1], [r0 * 1.25, r0 * .6, r0], m);
     [-1, 0, 1].forEach((t) => R.e([x + sw + 2 + t * r0 * .6, -lift - .6, z + 3], [1.1, 1, 1], "horn")); };
   // far legs, tail, body
   legAt(12, top - 2, L + 2, 4.5, "far", -10, Math.PI); legAt(-20, top - 4, L + 4, 6, "far", -10, 0);
@@ -745,7 +751,7 @@ function* triFrames(k, S, light, extra = {}) {
 function shiftParts(P, dx, dy) { return P.map((q) => ({ ...q, ...(q.a ? { a: [q.a[0] + dx, q.a[1] + dy, q.a[2]], b: [q.b[0] + dx, q.b[1] + dy, q.b[2]] } : {}), ...(q.c ? { c: [q.c[0] + dx, q.c[1] + dy, q.c[2]] } : {}), ...(q.pts ? { pts: q.pts.map(([x, y]) => [x + dx, y + dy]), veins: (q.veins || []).map((v) => [v[0] + dx, v[1] + dy, v[2] + dx, v[3] + dy]), hub: q.hub && [q.hub[0] + dx, q.hub[1] + dy] } : {}) })); }
 function* triSprite(k, S, light, extra = {}, frameSize = null) {
   const [fw, fh] = frameSize || [Math.ceil(124 * S), Math.ceil(70 * S)], ox = Math.round(66 * S), oy = Math.round(62 * S);
-  const pose = (o) => paintBody(shiftParts(scaleParts(triParts(k, o), S), ox + (extra.dx || 0), oy + (extra.dy || 0)), { w: fw, h: fh, mats: TRI_MATS, light: { line: 10, ...light }, seed: 8410 + k });
+  const pose = (o) => paintBody(shiftParts(scaleParts(triParts(k, o), S), ox + (extra.dx || 0), oy + (extra.dy || 0)), { w: fw, h: fh, mats: TRI_MATS, light: { line: 6, ...light }, seed: 8410 + k });
   const frames = { walk: [], stand: [] };
   for (const ph of extra.still ? [] : [0, .25, .5, .75]) { frames.walk.push(pose({ phase: ph, walk: 1, head: extra.walkHead || 0 })); yield; }
   frames.stand.push(pose({ head: extra.standHead || 0 })); yield;
@@ -849,8 +855,8 @@ function lynxParts() {
   const leg = (x, m, z, fwd, sh) => { e([x, -14, z], [5, 6, 4], m); c([x, -11], [x + fwd * 4, -6], [3.4, 2.4], m, z); c([x + fwd * 4, -6], [x - fwd * .5, -1.4], [2.4, 1.8], m, z); e([x - fwd * 1.5, -.8, z + 1], [3, 1, 1.8], m, z + 1);
     [-1, 0, 1].forEach((t) => c([x - fwd * 1.5 + t * 1.2 - 2, -.6, z + 3], [x - fwd * 1.5 + t * 1.2 - 3.4, .2, z + 3], [.5, .2], "tooth")); void sh; };
   leg(18, "far", -7, 1); leg(-14, "far", -7, -1);
-  R.chain([P(22, -16), P(34, -20), P(42, -30), P(44, -42), P(40, -52)], 3.2 * K, 1.4 * K, "fur", -3, -4);
-  [[-.8, 11], [-.4, 13], [0, 13], [.4, 12], [.8, 10], [-1.2, 8]].forEach(([a, l]) => c([40, -52], [40 + Math.sin(a) * l, -52 - Math.cos(a) * l], [1.6, .3], "crest", -2, -3));
+  R.chain([P(22, -16), P(32, -20), P(38, -29), P(38, -40), P(33, -48)], 3.2 * K, 1.4 * K, "fur", -3, -4);
+  [[-.9, 10], [-.5, 12], [-.1, 12], [.3, 11], [.7, 9], [-1.3, 8]].forEach(([a, l]) => c([33, -48], [33 + Math.sin(a) * l, -48 - Math.cos(a) * l], [1.6, .3], "crest", -2, -3));
   e([4, -16, 0], [22, 8, 8], "fur"); e([16, -17, -1], [10, 8, 7], "fur"); e([-12, -18, 2], [12, 10, 9], "fur");
   c([-18, -24], [18, -22], [1.8, 1.2], "crest", 7, 6);
   [[-6, -13], [2, -12], [10, -14], [-2, -17], [6, -18]].forEach(([x, y]) => e([x, y, 8], [.7, .7, .5], "crest"));
@@ -871,7 +877,7 @@ function* lynxUpgrade(seq, calm) {
   yield;
   const sprite = bodyActor((q) => q, { idle: [b] }, [92, 120]);
   return yield* upgrade(seq, { ridge: function* (sc) {
-    const K = calm ? [{ t: 0, x: 100, y: 219, scale: .78 }] : [{ t: 0, x: 100, y: 300, scale: .78, alpha: 0 }, { t: 4.29, alpha: 0 }, { t: 4.3, y: 300, alpha: 1 }, { t: 5.4, y: 238 }, { t: 6.2, y: 219 }];
+    const K = calm ? [{ t: 0, x: 94, y: 219, scale: .78 }] : [{ t: 0, x: 94, y: 300, scale: .78, alpha: 0 }, { t: 4.29, alpha: 0 }, { t: 4.3, y: 300, alpha: 1 }, { t: 5.4, y: 238 }, { t: 6.2, y: 219 }];
     const s2 = edit(sc, { replace: { lynx: { id: "lynx", kind: "image", sprite, keys: K, area: [0, 60, 180, 180] } }, after: { meteors: [smokeOf(calm, "haze", [0, 150, sc.w, 110], { scale: [50, 16], ramp: ["sk2", "sk3", "sk4", "rim"], threshold: .55, profile: [0, .5, 1], light: [.5, -1], lit: .5, speed: [1, 0] }), smokeOf(calm, "hazeHigh", [0, 20, sc.w, 90], { scale: [70, 20], ramp: ["sk1", "sk2", "sk3"], threshold: .58, profile: [0, .5, 1], light: [.5, 1], lit: .5, speed: [-1, 0], seed: 5 })] },
       top: [smokeOf(calm, "mistNear", [0, 250, sc.w, 70], { scale: [40, 12], ramp: ["rg2", "rg3", "rim"], threshold: .55, profile: [0, .45, 1], light: [-.4, -1], lit: .5, speed: [2, 0], seed: 9 })] });
     return yield* paintMasses(s2, { ridge: { ramp: ["ink", "rg0", "rg1", "rg2", "rg3", "rim"], cell: 7, stretch: [.9, 1.2], slope: .2, key: [-.3, -.8, .4], value: .02, gain: .6, lip: "rim", lipMin: .4, crack: .14 } });
@@ -883,8 +889,8 @@ function* lynxUpgrade(seq, calm) {
 // legs, a paler belly, a steel trowel for a snout, a lamp-bead eye; on its back the hod, a riveted brown turret box on a
 // strap with a plated hatch ring and the mortar's barrel. Lit by the low sun behind and to the right.
 const HOD_MATS = f({
-  hide: { ramp: ["ink", "hd0", "hd0", "hd1", "hd2", "hd3"], tex: "wrinkle", rim: "sk5" },
-  far: { ramp: ["ink", "hd0", "hd0", "hd1", "hd2"], tex: "wrinkle", rim: "sk4" },
+  hide: { ramp: ["ink", "hd0", "hd0", "hd1", "hd2", "hd3"], tex: "hide", texK: 1.4, rim: "sk5" },
+  far: { ramp: ["ink", "hd0", "hd0", "hd1", "hd2"], tex: "hide", texK: 1.2, rim: "sk4" },
   belly: { ramp: ["ink", "hd0", "hd1", "hd2", "hd3"], tex: "plate", rim: "sk5" },
   box: { ramp: ["hbr", "hbr", "hb", "hd3", "rv"], tex: "plate", rim: "sk5" },
   steel: { ramp: ["br", "pl0", "pl1", "tw", "te"], tex: "metal", spec: .05, glint: "su", rim: "sk5" },
@@ -1249,6 +1255,8 @@ function* turtleUpgrade(seq, calm) {
   if (!calm) { frames.walk = []; for (const ph of [0, .25, .5, .75]) { frames.walk.push(pose({ phase: ph, walk: 1, head: .5 })); yield; } frames.look = [pose({ head: 1 })]; yield; }
   const sprite = bodyActor((q) => q, frames, [100, 110], { idleFps: 4 });
   return yield* upgrade(seq, { fog: function* (sc) {
+    // pass 2: dusk going to night, not foggy daylight; a last warm band low behind the peaks, the snow blue in shadow
+    sc = { ...sc, palette: { ...sc.palette, sk0: "#070a18", sk1: "#141a34", sk2: "#2e3052", sk3: "#6a4c62", sk4: "#c07a62", su: "#ffcf9a", sn0: "#141a28", sn1: "#263048", sn2: "#4a5674", sn3: "#8e9cba", mi: "#3e4664" } };
     const L = layerOf(sc, "turtle"), K = vecKeys(L, 1.7, calm ? [{ t: 0, pose: "stand" }] : [{ t: 0, pose: "stand" }, { t: 2.6, pose: "look" }, { t: 3.6, pose: "walk" }]);
     const s2 = edit(sc, { replace: { turtle: { id: "turtle", kind: "image", sprite, keys: K, area: L.area } },
       after: { peaks: [smokeOf(calm, "fogFar", [0, 140, sc.w, 80], { scale: [50, 14], ramp: ["sk1", "sk2", "mi", "sn2"], threshold: .48, profile: [0, .5, 1], light: [-.6, -1], lit: .6, speed: [1, 0] })],
@@ -1360,8 +1368,16 @@ function* ankyPainted(seq, calm) {
 const SUN_MATS = f({ hide: { ramp: ["ink", "ln0", "ln0", "ln1", "ln2", "ln3"], tex: "fur", rim: "or0" }, far: { ramp: ["ink", "ink", "ln0", "ln1", "ln2"], tex: "fur", rim: "ln2" }, mane: { ramp: ["mn1", "rd", "mn", "ln2", "or0"], tex: "fur", emit: .3, rim: "or1" }, face: { ramp: ["or0", "or1", "or2"], emit: .9 }, flame: { ramp: ["rd", "mn", "or0", "or1"], emit: .7 } });
 const SUN = f({ leg: 20, lr: 4.6, len: 22, bh: 9, fx: 14, hx: -16, tr: 2.4, tail: [[-24, -26], [-34, -32], [-40, -44], [-44, -54]],
   back: (R, P, c, e) => { e([-44, -56, 4], [4, 5, 3], "flame"); },
-  headFn: (R, P, c, e, top) => { for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, L = 15 + (i % 3) * 3; c([22 + Math.cos(a) * 5, top - 22 + Math.sin(a) * 5], [22 + Math.cos(a) * L, top - 22 + Math.sin(a) * L], [3.4, .4], "mane", 8 + (i % 2) * 2, 4); }
+  // the flame mane (pass 2): tongues of fire rising from round the blazing face in three layers, each licking out and
+  // then up in an S, deep red behind, orange in the middle, gold-tipped in front; longest over the crown and nape
+  headFn: (R, P, c, e, top) => { const hx = 22, hy = top - 22;
+    const tongue = (a, L, r0, z, m) => { const ox = Math.cos(a), oy = Math.sin(a), b = [hx + ox * 6, hy + oy * 6], m1 = [b[0] + ox * L * .35, b[1] + oy * L * .35 - L * .12], m2 = [m1[0] + ox * L * .15 - L * .06, m1[1] - L * .3], t = [m2[0] + L * .1, m2[1] - L * .22];
+      c(b, m1, [r0, r0 * .8], m, z, z - 1); c(m1, m2, [r0 * .8, r0 * .5], m, z - 1, z - 2); c(m2, t, [r0 * .5, .3], m, z - 2, z - 3); };
+    for (let i = 0; i < 13; i++) { const a = -Math.PI + i / 12 * TAU_3 * 1.05 - .1; tongue(a, 20 + Math.max(0, -Math.sin(a)) * 12 + (i % 3) * 3, 3.6, 2, "mane"); }
+    for (let i = 0; i < 11; i++) { const a = -Math.PI + (i + .5) / 11 * TAU_3; tongue(a, 15 + Math.max(0, -Math.sin(a)) * 9 + (i % 2) * 3, 3, 7, "flame"); }
+    for (let i = 0; i < 7; i++) { const a = -2.6 + i / 6 * 2.4; tongue(a, 10 + (i % 2) * 3, 2.4, 11, "flame"); }
     e([24, top - 21, 16], [9, 8.5, 8], "face"); } });
+const TAU_3 = Math.PI * 2;
 function* sunPainted(seq, calm) {
   const spr = yield* paintQuad(SUN, 1.6, [110, 140], [220, 160], SUN_MATS, BEAST_LIGHT([.8, -.5], [.6, -.3, .6], { keyK: .55 }), 9831, true);
   return yield* upgrade(seq, { dunes: function* (sc) {
@@ -1467,4 +1483,4 @@ export const CAPTURE_PAINTED = f({ crimsonTyrant: tyrantSequenceGen });
 // repaint it: rock as facets, soft volumes as smoke, the creature as a painted body.
 export const CAPTURE_UPGRADES = f({ ...AUTO, earthApato: apatoPainted, ankylo: ankyPainted, sunTitan: sunPainted, pachy: pachyPainted, doomChaser: doomUpgrade, lightningGiant: giantUpgrade, gnashmane: gnashUpgrade, questingBeast: questUpgrade, stalker: stalkerUpgrade, morphingBlob: blobUpgrade, greatOctopus: octoUpgrade, skyWhale: whaleUpgrade, tricBaby: triUpgrade0, tricYoung: triUpgrade1, tricBig: triUpgrade2, triceratops: triCamUpgrade, lumenLynx: lynxUpgrade, hodback: hodUpgrade, lynxEngine: engineUpgrade, littleKeel: littleKeelStrider, lodestarKeel: lodestarKeelStrider, briarStag: stagUpgrade, wildStego: stegoUpgrade, spinoRex: spinoUpgrade, ashenMoth: mothUpgrade, kaiju: jokaUpgrade, mountainTurtle: turtleUpgrade, tremorWorm: tremorUpgrade, astralWorm: astralUpgrade });
 // The helpers pass 2 (capture-scene-art-4.ts) paints with.
-export { rig, edit, upgrade, autoScene, vecKeys, layerOf, smokeOf, still, BEAST_LIGHT, gridImage, paintTree, paintFern };
+export { rig, edit, upgrade, autoScene, vecKeys, layerOf, smokeOf, still, BEAST_LIGHT, gridImage, paintTree, paintFern, littleKeelStrider };

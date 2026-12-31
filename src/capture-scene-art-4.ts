@@ -6,7 +6,8 @@
 // Bounded like the rest: every painting at most PAINT.maxArea pixels, a creature at most PAINT.maxFrames frames, each
 // painted once while play is calm (a generator, yielding between paintings). Deterministic: constants and value noise.
 import { paintBody, bodyActor, backlight } from "./capture-scene-paint.ts";
-import { rig, edit, upgrade, autoScene, vecKeys, layerOf, smokeOf } from "./capture-scene-art-3.ts";
+import { rig, edit, upgrade, autoScene, vecKeys, layerOf, smokeOf, littleKeelStrider, CAPTURE_UPGRADES as UPGRADES_3 } from "./capture-scene-art-3.ts";
+import { vnoise } from "./pixel-scene.ts";
 
 const f = Object.freeze;
 const TAU = Math.PI * 2;
@@ -547,4 +548,105 @@ function* voidUpgrade(seq, calm) {
   } });
 }
 
-export const CAPTURE_UPGRADES_4 = f({ machineQueen: queenUpgrade, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideUpgrade, nanobotKnight: knightUpgrade, psychicCrystal: crystalUpgrade, voidWalker: voidUpgrade });
+// ------------------------------------------------------------------ the Little Keel's fireworks, painted
+// Each shell blooms, trails and fades as painted frames (pass 2; Tim: "painterly bursts", not rings of dots): a hot core
+// and a soft halo, then streaks flung out from the centre, each bright at its head and dimming down its trail, drooping
+// as they fall, the last embers guttering out. Two image layers take the shells in turn (warm and cool), keyed on the
+// story clock; under reduced motion two of them hang as still, soft glows.
+const KEEL_SHELLS = f([[44, 70, 1.2, 22], [136, 56, 2.0, 26], [90, 40, 2.9, 22], [52, 104, 3.7, 18], [128, 96, 4.4, 22], [86, 64, 5.2, 30], [40, 50, 6.1, 20]]); // [x, y, t, radius]
+const SHELL_RAMPS = f({ warm: ["pn", "jt0", "fw0", "fw1", "jt1"], cool: ["st0", "ld0", "fw2", "fw3", "st2"] });
+const SHELL_STAGES = f([.08, .28, .55, .8, 1]); // the frames' ages through a shell's life
+const SHELL = f({ w: 84, h: 92, cx: 42, cy: 40, sparks: 30, r: 30, life: 1.3 });
+function shellFrame(age, ramp, seed) {
+  const { w, h, cx, cy, sparks, r } = SHELL, grid = new Int16Array(w * h).fill(-1), names = ramp.slice(), put = (x, y, lv) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h || lv < 0) return; const p = y * w + x; if (grid[p] < lv) grid[p] = Math.min(4, lv); };
+  const fade = age < .3 ? 0 : (age - .3) / .7, R = r * (1 - Math.pow(1 - Math.min(1, age * 1.6), 2)), drop = age * age * 16;
+  // the halo: a soft dithered bloom round the centre while the shell is young
+  if (age < .6) { const hr = R * .9 + 4; for (let y = -hr; y <= hr; y++) for (let x = -hr; x <= hr; x++) { const d = Math.hypot(x, y) / hr; if (d > 1) continue; const k = (1 - d) * (1 - age / .6) * .9, bx = ((x + cx) & 3) + ((y + cy) & 3) * 4; if (k > [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][bx] / 16 + .1) put(cx + x, cy + y, 0); } }
+  for (let i = 0; i < sparks; i++) {
+    const a = i / sparks * Math.PI * 2 + (vnoise(i, 1.5, seed) - .5) * .3, sp = .7 + vnoise(i, 3.5, seed) * .45, L = Math.max(2, R * sp * (.55 - fade * .25));
+    const hx = cx + Math.cos(a) * R * sp, hy = cy + Math.sin(a) * R * sp + drop * sp;
+    // the trail, from the head back toward the centre, dimming; it curves down as the spark falls
+    const n = Math.ceil(L * 1.4);
+    for (let k = 0; k <= n; k++) { const u = k / n, x = hx - Math.cos(a) * L * u, y = hy - Math.sin(a) * L * u - drop * sp * u * .6; const lv = Math.round(4 - fade * 2.2 - u * 3.2 - (vnoise(i, k * .7, seed + 3) > .8 ? 1 : 0)); if (age > .9 && (k + i) % 2) continue; put(x, y, lv); }
+    put(hx, hy, Math.round(4 - fade * 1.6)); if (age < .5) { put(hx + 1, hy, 3); put(hx, hy + 1, 3); }
+  }
+  if (age < .3) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.abs(x) + Math.abs(y) <= 2) put(cx + x, cy + y, 4 - (Math.abs(x) + Math.abs(y) > 1 ? 1 : 0));
+  return { w, h, grid, names };
+}
+function* keelFireworks(seq, calm) {
+  const q = yield* littleKeelStrider(seq, calm);
+  const spr = {};
+  for (const [tone, ramp] of Object.entries(SHELL_RAMPS)) { const fr = {}; for (let k = 0; k < SHELL_STAGES.length; k++) { if (calm && k !== 2) continue; fr[`b${k}`] = [shellFrame(SHELL_STAGES[k], ramp, tone === "warm" ? 71 : 73)]; yield; } spr[tone] = bodyActor((x) => x, fr, [SHELL.cx, SHELL.cy]); }
+  const lane = (odd) => { if (calm) { const [x, y] = odd ? [128, 70] : [52, 60]; return [{ t: 0, x, y, alpha: .55, pose: "b2" }]; }
+    const K = [{ t: 0, x: 0, y: 0, alpha: 0, pose: "b0" }];
+    KEEL_SHELLS.forEach(([x, y, t], i) => { if ((i % 2 === 1) !== odd) return; K.push({ t: t - .002, alpha: 0 }, { t, x, y, alpha: 1, pose: "b0" });
+      SHELL_STAGES.slice(1).forEach((age, k) => K.push({ t: +(t + SHELL_STAGES[k] * SHELL.life + .08).toFixed(3), pose: `b${k + 1}` }));
+      K.push({ t: +(t + SHELL.life - .05).toFixed(3), alpha: 1 }, { t: +(t + SHELL.life + .25).toFixed(3), alpha: 0 }); });
+    return K.sort((a, b) => a.t - b.t); };
+  const scenes = { ...q.scenes }, sc = scenes.night, L = layerOf(sc, "bursts");
+  const rockets = { ...L, shapes: (L.shapes || []).filter((s) => !s.dots) };
+  scenes.night = edit(sc, { replace: { bursts: [rockets, { id: "shellsA", kind: "image", sprite: spr.warm, fps: 1, keys: lane(false), area: [0, 0, 180, 170] }, { id: "shellsB", kind: "image", sprite: spr.cool, fps: 1, keys: lane(true), area: [0, 0, 180, 170] }] } });
+  return { ...q, scenes };
+}
+
+// ------------------------------------------------------------------ the Lynx Engine's foundry arms, painted
+// The two brass robot arms that build the Engine (pass 2: no flat bars): a riveted pedestal, a steel shoulder, a heavy
+// brass upper arm and forearm as lit cylinders with their pistons, a welding head glowing at the tip. Each key pose of
+// the flat arms is painted once; the arm snaps from pose to pose like the machine it is.
+const ARM_MATS = f({
+  brass: { ramp: ["ink", "ra0", "br1", "ra1", "ra2", "br3"], tex: "metal", texK: .7, spec: .05, glint: "sp", rim: "fu2" },
+  steel: { ramp: ["ink", "sl0", "sl1", "sl2", "sl3", "si1"], tex: "metal", spec: .1, glint: "sp", rim: "fu2" },
+  piston: { ramp: ["sl1", "si0", "si1", "qw"], spec: .2, glint: "qw" },
+  torch: { ramp: ["fu2", "fu3", "sp"], emit: .9 },
+});
+function armParts([a, b], O, l1 = 46, l2 = 40) {
+  const P = [], c = (p, q, r, m) => P.push({ k: "cap", a: [p[0] + O[0], p[1] + O[1], p[2] ?? 0], b: [q[0] + O[0], q[1] + O[1], q[2] ?? 0], r, m }), e = (q, r, m) => P.push({ k: "ell", c: [q[0] + O[0], q[1] + O[1], q[2] ?? 0], r, m, rot: 0 });
+  P.push({ k: "box", c: [O[0], O[1] + 4, -2], s: [10, 5, 6], m: "steel", rot: 0, bev: 2 });
+  const el = [Math.cos(a) * l1, Math.sin(a) * l1], tp = [el[0] + Math.cos(a + b) * l2, el[1] + Math.sin(a + b) * l2];
+  c([0, 0, 2], [el[0], el[1], 2], [4.2, 3.4], "brass"); c([Math.cos(a) * 8 + 3, Math.sin(a) * 8 + 3, 7], [Math.cos(a) * 34 + 2, Math.sin(a) * 34 + 2, 7], [1.2, 1.2], "piston");
+  c([el[0], el[1], 4], [tp[0], tp[1], 4], [3.2, 2.4], "brass");
+  e([0, 0, 6], [5, 5, 4], "steel"); e([el[0], el[1], 7], [3.8, 3.8, 3], "steel");
+  const dx = Math.cos(a + b), dy = Math.sin(a + b); c([tp[0], tp[1], 6], [tp[0] + dx * 6, tp[1] + dy * 6, 6], [2.4, 1.2], "steel"); e([tp[0] + dx * 7, tp[1] + dy * 7, 8], [1.6, 1.6, 1.2], "torch");
+  return P;
+}
+function* engineUpgrade2(seq, calm, base) {
+  const out = yield* base(seq, calm), scenes = { ...out.scenes }, sc = scenes.foundry; if (!sc) return out;
+  const L = layerOf(sc, "arms"), shapes = L.shapes;
+  // read each arm's key poses back from its flat segments (shoulder rot, then the forearm's rot less the shoulder's)
+  const armOf = (k) => { const s1 = shapes[k * 5 + 1], s2 = shapes[k * 5 + 2], base0 = shapes[k * 5], k1 = s1.keys?.length ? s1.keys : [{ t: 0, rot: s1.rot ?? 0 }], k2 = s2.keys?.length ? s2.keys : [{ t: 0, rot: s2.rot ?? 0 }];
+    return { x: base0.x, y: base0.y, poses: k1.map((q, i) => [q.t, q.rot, (k2[i]?.rot ?? 0) - q.rot]) }; };
+  const light = backlight([0, -1], [.1, .2, .8], { keyK: .6, rough: .1, line: 4 }), layers = [];
+  for (const [k, O] of [[0, [14, 100]], [1, [96, 100]]]) {
+    const A = armOf(k), fr = {};
+    for (let i = 0; i < A.poses.length && i < 14; i++) { fr[`p${i}`] = [paintBody(armParts(A.poses[i].slice(1), O), { w: 110, h: 130, mats: ARM_MATS, light, seed: 5701 + k })]; yield; }
+    const K = A.poses.slice(0, 14).map(([t], i) => ({ t: Math.max(0, t - .08), pose: `p${i}` })); K[0] = { ...K[0], t: 0, x: A.x, y: A.y };
+    layers.push({ id: `arm${k}`, kind: "image", sprite: bodyActor((x) => x, fr, O), keys: K, area: k ? [60, 120, 120, 140] : [0, 120, 120, 140] });
+  }
+  const rest = { ...L, shapes: shapes.slice(10) };
+  scenes.foundry = edit(sc, { replace: { arms: [...layers, rest] } });
+  return { ...out, scenes };
+}
+
+// ------------------------------------------------------------------ the Hodback's wall, painted
+// The three blocks it lays (pass 2: no flat grey rectangles): dressed stone, lit along their tops by the low sun, their
+// joints dark; the wall rises a block at a time as the flat one did.
+const WALL_MATS = f({ stone: { ramp: ["ink", "st0", "st0", "st1", "st1"], tex: "stone", texK: 1.2, rim: "sk5" }, mortar: { ramp: ["ink", "st0", "st0"], tex: "stone" } });
+function wallParts(n) {
+  const P = [];
+  for (let k = 0; k < n; k++) { const x = 9 + k * 13; P.push({ k: "box", c: [x, 14, 0], s: [6.4, 11.6, 4], m: "stone", rot: (k - 1) * .015, bev: 1.6 });
+    [7, 15].forEach((y) => P.push({ k: "box", c: [x, y + 2, 4.2], s: [5.8, .5, .4], m: "mortar", rot: 0, bev: .2 })); }
+  return P;
+}
+function* hodWall(seq, calm) {
+  const out = yield* UPGRADES_3.hodback(seq, calm), scenes = { ...out.scenes };
+  const light = backlight([.6, -.8], [.5, -.6, .5], { keyK: .6, rough: .2, line: 4 }), fr = {};
+  for (let n = 0; n <= 3; n++) { if (calm && n < 3) continue; fr[`w${n}`] = [paintBody(wallParts(n), { w: 44, h: 28, mats: WALL_MATS, light, seed: 5801 })]; yield; }
+  const spr = bodyActor((x) => x, fr, [2, 26]);
+  for (const [name, sc] of Object.entries(scenes)) { const L = layerOf(sc, "wall"); if (!L) continue;
+    const sh = L.shapes, on = (q) => (q.keys || []).find((k) => k.scale > 0)?.t ?? 0;
+    const K = calm ? [{ t: 0, x: 107, y: 364, pose: "w3" }] : [{ t: 0, x: 107, y: 364, pose: "w0" }, ...sh.map((q, k) => ({ t: on(q), pose: `w${k + 1}` }))];
+    scenes[name] = edit(sc, { replace: { wall: { id: "wall", kind: "image", sprite: spr, keys: K, area: L.area } } }); }
+  return { ...out, scenes };
+}
+
+export const CAPTURE_UPGRADES_4 = f({ machineQueen: queenUpgrade, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideUpgrade, nanobotKnight: knightUpgrade, psychicCrystal: crystalUpgrade, voidWalker: voidUpgrade, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) });
