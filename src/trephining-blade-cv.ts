@@ -17,6 +17,7 @@
 // Reduced motion holds every orbit, flicker and rise still and uses fewer slots.
 import { TREPHINING_BLADE as B, inPuddle } from './trephining-blade.ts';
 import { swingIndicator } from './melee-swing.ts';
+import { bloodFlameCharges } from './bloodstorm.ts'; // the Bloodstorm's blood-flame charges (1541): the coated blade's cut runs ember-hot, embers off her hand
 
 const f = Object.freeze;
 const hexRgb = (h) => { const n = parseInt(String(h).slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
@@ -200,7 +201,7 @@ function drinkSlots(fl, reduce, cx, cy) {
 export function bladeEffectPlan(game, reduce = false, tier = 'balanced', nowMs = NaN) {
   PLAN.n = 0; PLAN.tri = 0; PLAN.max = reduce ? BLADE_CV.reduced : BLADE_CV.slots; PLAN.budget = bladeEffectBudget(tier);
   const K = game?.blade, p = game?.player; if (!p) return 0;
-  const now = Number.isFinite(nowMs) ? nowMs : Number(game.lastUpdateNow) || 0, t = now / 1000, cx = p.x + .5, cy = p.y + .45, hot = !!(K && K.kindled > 0), F = BLADE_CV;
+  const now = Number.isFinite(nowMs) ? nowMs : Number(game.lastUpdateNow) || 0, t = now / 1000, cx = p.x + .5, cy = p.y + .45, coat = bloodFlameCharges(game), hot = !!(K && K.kindled > 0) || coat > 0, F = BLADE_CV;
   // the live slash: a thin streak behind the blade's tip, from its tail (deep wine, nothing wide) to its head (pale, the blade's
   // depth), where the tip is through the cut (the rise climbing from low to high); it fades within `fadeMs` of the cut's end, and the
   // blood flicks off the tip as it does
@@ -260,8 +261,10 @@ export function bladeEffectPlan(game, reduce = false, tier = 'balanced', nowMs =
     if (v.erupted) { const k = v.ticks === 0 ? 1 - clamp(v.t / .3) * .4 : .55, h = V.height * k;
       for (let i = 0; i < V.tendrils; i++) { const a = v.seed + i * Math.PI * 2 / V.tendrils, r = .22, S = put('tendril', v.x + Math.cos(a) * r, v.y + Math.sin(a) * r, 0); if (!S) break; S.yaw = a; S.sz = h * (.8 + .3 * (i % 2)) * (reduce ? 1 : 1 + .06 * Math.sin(t * 9 + i)); S.scale = 1.2; S.sx = 1.6; }
       const R = put('ringBlood', v.x, v.y, .05); if (R) { R.scale = .45; R.sx = .45; R.alpha = .7 * k; } } }
+  // the Bloodstorm's coating: embers off her blade hand, two a banked charge
+  if (coat > 0) for (let i = 0; i < coat * 2; i++) { const ph = reduce ? (i + .5) / (coat * 2) : (t * 1.2 + i / (coat * 2)) % 1, S = put('ember', cx + .28 + Math.sin(i * 2.3) * .08, cy + .1 + Math.cos(i * 1.7) * .08, .55 + ph * .7); if (!S) break; S.alpha = 1 - ph; }
   // Kindled Blood: flames licking round her feet and embers rising
-  if (hot) { const KB = F.kindled, k = clamp(K.kindled / 1.5);
+  if (hot && K && K.kindled > 0) { const KB = F.kindled, k = clamp(K.kindled / 1.5);
     for (let i = 0; i < KB.flames; i++) { const a = i * Math.PI * 2 / KB.flames + (reduce ? 0 : t * .8), S = put('flame', cx + Math.cos(a) * KB.radius, cy + Math.sin(a) * KB.radius, 0); if (!S) break; S.scale = 1.1; S.sx = 1.1; S.sz = (.38 + .14 * (i % 3)) * (reduce ? .9 : .8 + .25 * Math.abs(Math.sin(t * 11 + i * 2.1))) * k; S.yaw = a; S.alpha = .85 * k; }
     for (let i = 0; i < KB.embers; i++) { const ph = reduce ? i / KB.embers : (t * .9 + i / KB.embers) % 1, a = i * 1.7, S = put('ember', cx + Math.cos(a) * .35, cy + Math.sin(a) * .35, .3 + ph * 1.4); if (!S) break; S.alpha = (1 - ph) * k; } }
   // Searing Bleed: drops falling off the foe

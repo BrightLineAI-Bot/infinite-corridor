@@ -76,6 +76,7 @@ import { BREAKER_ATTACKS, BREAKER_START, BREAKER_RUN, installBreakerKit, breaker
 import { HOOKWING_ATTACKS, HOOKWING_START, HOOKWING_RUN, installHookwingKit, hookwingFrame, hookwingCan, hookwingPoseDefaults, resetHookwingRuntime } from "./crown-hookwing.ts"; // the Crown's Hookwings (flying grabbers)
 import { crownSpawnerKind, crownSpawnerFrame, resetSpawnerRuntime } from "./crown-spawner.ts"; // the Crown's wall gates and distributors
 import { GENERAL_ATTACKS, GENERAL_KINDS, installGeneralKit, generalFrame, resetGeneralRuntime } from "./mitre-generals.ts"; // the White Mitre's generals (Machine Homeworld phase 4a)
+import { VOID_WORM, voidWormKit, voidWormRoom, voidWormNeed, voidMirageRoom, voidWormShells, voidWormVolley, voidWormRings, voidWormBeam, voidWormDamage, voidMirageSpent, tickVoidWormEffect, clearVoidWormInk, inkyFoe } from "./void-worms.ts"; // the Ink Wastes' creatures, worms of the Astral Worm's kind (Tim, 2026-12-30)
 import { ANGEL_ATTACKS, ANGEL_START, ANGEL_RUN, ANGEL_EFFECT_KINDS, installAngelKit, angelFrame, resetAngelRuntime, tickAngelEffect } from "./sky-angels.ts"; // the Skylands' angels (Tim, 2026-12-26)
 
 export const MONSTER_PACK_VERSION = 1;
@@ -176,6 +177,12 @@ export const ATTACK_MODULES = {
   shockwave: { id: "shockwave", name: "Shockwave", range: [0, 3.6], cooldown: 5, windup: .7, recover: .9, damage: 1, jumpable: true, tags: ["ground"], text: "An expanding ring along the floor. Jump it." },
   mirrorClones: { id: "mirrorClones", name: "Mirror Clones", range: [0, 9], cooldown: 9, windup: .6, recover: .5, damage: 0, tags: ["summon", "illusion"], text: "Splits off two harmless reflections that break in one hit." },
   mirrorSwap: { id: "mirrorSwap", name: "Mirror Swap", range: [0, 9], cooldown: 3.5, windup: .45, recover: .35, damage: 0, tags: ["teleport", "illusion"], text: "Trades places with one of its reflections." },
+  // The Ink Wastes' creatures (void-worms.ts VOID_WORM): the Astral Worm's ink balls, rings, beam and mirages, at a creature's scale.
+  // `inkCap`: the area's air cap for its effects. Shares from VOID_WORM.
+  inkVolley: { id: "inkVolley", name: "Ink Volley", range: [0, 7], cooldown: 2.8, windup: .5, recover: .55, damage: VOID_WORM.volley.share, los: true, inkCap: "inkBall", tags: ["ranged", "ground"], text: "Spits three balls of ink in a fan; each lands where its pink mark is. Dodge sideways out of the marks." },
+  inkRings: { id: "inkRings", name: "Ink Rings", range: [0, 3.2], cooldown: 4.4, windup: .45, recover: .6, damage: VOID_WORM.rings.share, inkCap: "inkRing", tags: ["ground"], text: "Rings of ink light up around it one after another, outward. Step through a band once it has passed, or keep clear." },
+  inkBeam: { id: "inkBeam", name: "Ink Beam", range: [0, 8], cooldown: 5.2, windup: .45, recover: .5, damage: VOID_WORM.beam.share, los: true, inkCap: "inkBeam", tags: ["ranged", "beam"], text: "Marks where you stand, then pours a pillar of ink from its mouth that follows you. Keep moving." },
+  inkMirage: { id: "inkMirage", name: "Ink Mirage", range: [0, 8], cooldown: 7, windup: .55, recover: .45, damage: 0, tags: ["summon", "illusion"], text: "Splits off ink copies of itself that bite but barely hurt; one hit breaks one, and they fade in a few seconds." },
   diveBomb: { id: "diveBomb", name: "Dive Bomb", range: [2, 9], cooldown: 6, windup: .6, active: 1.45, recover: .9, damage: 1.4, tags: ["ground", "air"], requires: "flying", text: "Rises out of reach; its shadow hunts you, locks, then it crashes down." },
   devourPull: { id: "devourPull", name: "Devouring Pull", range: [1.5, 6], cooldown: 6, windup: .8, active: 1.3, recover: .8, damage: 1.3, tags: ["control"], text: "Inhales: you are dragged toward the maw. Dodge or run against it." },
   broodBirth: { id: "broodBirth", name: "Brood Birth", range: [0, 9], cooldown: 8, windup: .9, recover: .6, damage: 0, tags: ["summon"], text: "Splits off pallid crawlers (at most four alive)." },
@@ -865,27 +872,27 @@ export const MONSTER_PACK = {
   // the Ink Wastes' own kin (far-realms.ts FAR_INK), each one of the Worm's shapes kept for good (drawn with drawAstralWorm).
   inkPool: { id: "inkPool", prototypeOnly: true, farKin: true, noEcho: true, name: "Ink Pool", epithet: "A Shape of the Astral Worm", inkForm: "pool", inkScale: .68,
     stats: [70, 9, 0], form: { scale: 1 }, sizeClass: "medium", movement: "walk", brain: "duelist",
-    attacks: ["bite", "groundRupture"], bossAttacks: [],
+    attacks: [...VOID_WORM.kits.inkPool], bossAttacks: [],
     palette: ["#07090e", "#030508", "#697785", "#c4d0dc"], render: "inkKin", tags: ["ink"],
     lore: "A pool of living ink that keeps the Astral Worm's resting shape, as wide as a cart, that rises at your feet and bites." },
   inkGriffin: { id: "inkGriffin", prototypeOnly: true, farKin: true, noEcho: true, name: "Ink Griffin", epithet: "A Shape of the Astral Worm", inkForm: "griffin", inkScale: .58,
     stats: [85, 11, 0], form: { scale: 1 }, sizeClass: "medium", movement: "hover", brain: "duelist",
-    attacks: ["diveBomb", "clawSweep"], bossAttacks: [],
+    attacks: [...VOID_WORM.kits.inkGriffin], bossAttacks: [],
     palette: ["#07090e", "#030508", "#697785", "#c4d0dc"], render: "inkKin", tags: ["ink"],
     lore: "An eagle and a lion grown from one black ink, the size of a horse: the Astral Worm's griffin shape, small and settled into it for good. It stoops and rakes." },
   inkWing: { id: "inkWing", prototypeOnly: true, farKin: true, noEcho: true, name: "Ink Wing", epithet: "A Shape of the Astral Worm", inkForm: "flight", inkScale: .52,
     stats: [55, 9, 0], form: { scale: 1 }, sizeClass: "medium", movement: "hover", brain: "duelist",
-    attacks: ["diveBomb", "bite"], bossAttacks: [],
+    attacks: [...VOID_WORM.kits.inkWing], bossAttacks: [],
     palette: ["#07090e", "#030508", "#697785", "#c4d0dc"], render: "inkKin", tags: ["ink"],
     lore: "A long black dragonfly of ink, the Astral Worm's flying shape in small. It darts in and bites." },
   inkStrider: { id: "inkStrider", prototypeOnly: true, farKin: true, noEcho: true, name: "Ink Strider", epithet: "A Shape of the Astral Worm", inkForm: "trample", inkScale: .56,
     stats: [90, 11, 0], form: { scale: 1 }, sizeClass: "medium", movement: "walk", brain: "duelist",
-    attacks: ["ramCharge", "bite"], bossAttacks: [],
+    attacks: [...VOID_WORM.kits.inkStrider], bossAttacks: [],
     palette: ["#07090e", "#030508", "#697785", "#c4d0dc"], render: "inkKin", tags: ["ink"],
     lore: "A many-legged thing of ink, the Astral Worm's trampling shape, that runs you down and stamps." },
   inkMaw: { id: "inkMaw", prototypeOnly: true, farKin: true, noEcho: true, name: "Ink Maw", epithet: "A Shape of the Astral Worm", inkForm: "bite", inkScale: .56,
     stats: [75, 12, 0], form: { scale: 1 }, sizeClass: "medium", movement: "walk", brain: "duelist",
-    attacks: ["bite", "leapSlam"], bossAttacks: [],
+    attacks: [...VOID_WORM.kits.inkMaw], bossAttacks: [],
     palette: ["#07090e", "#030508", "#697785", "#c4d0dc"], render: "inkKin", tags: ["ink"],
     lore: "Mostly mouth: the Astral Worm's biting shape in small, a black maw on legs of ink." },
   // The Pentagon roofs (roof-dwellers.ts; Tim, 2026-11-04: "gargoyles and angels and demons up there... some bird creatures"; then
@@ -1877,9 +1884,9 @@ function bodyRadius(e) { return Math.max(.28, Number(e?.bodyRadius) || .38); }
 // sure that all of their attacks register their hit boxes... fuchsia pink... beneath them, so that we can see where the
 // damage is coming from"): the floor footprint every damage-carrying effect and every body-contact attack really hits
 // with, drawn in DANGER pink beneath it (monster-render). `pad` is what each effect's hit test adds to its radius.
-export const HIT_FOOTPRINT = { pad: { spinoRock: .3, spinoBone: .3, spinoBoneBurst: .1, spinoFlesh: 0, spinoFurrow: 0, dragonScorch: 0, darkPool: .1, doomErupt: .1, doomScale: .1, doomTar: 0, doomOrb: .3, dragonMeteor: .1, colonize: 0, gale: 0, silk: .15, mire: 0, emberDust: .1, briar: .1, thorn: .2, twister: .2, missile: .35, nanoOrb: .3, comet: .3, gloomfall: .1, gloomMote: .3, flameTrail: .1, frostTrail: .1, lava: .15, orbital: .1, ooze: 0, gas: 0, swordfall: 0, condemn: 0, censerPot: .3, glassShard: .3, thornDart: .3, tendrilFall: .3, icicle: .3, slagPool: .1, lampFire: .1 /* adventure creatures */, stegoDust: .1, stegoSpike: .2, stegoRocket: .1, stegoBlade: .3 }, fallbackPad: .2 };
+export const HIT_FOOTPRINT = { pad: { spinoRock: .3, spinoBone: .3, spinoBoneBurst: .1, spinoFlesh: 0, spinoFurrow: 0, dragonScorch: 0, darkPool: .1, doomErupt: .1, doomScale: .1, doomTar: 0, doomOrb: .3, dragonMeteor: .1, colonize: 0, gale: 0, silk: .15, mire: 0, emberDust: .1, briar: .1, thorn: .2, twister: .2, missile: .35, nanoOrb: .3, comet: .3, gloomfall: .1, gloomMote: .3, flameTrail: .1, frostTrail: .1, lava: .15, orbital: .1, ooze: 0, gas: 0, swordfall: 0, condemn: 0, censerPot: .3, glassShard: .3, thornDart: .3, tendrilFall: .3, icicle: .3, slagPool: .1, lampFire: .1 /* adventure creatures */, inkBall: VOID_WORM.volley.pad, inkBeam: VOID_WORM.beam.pad /* void-worms.ts */, stegoDust: .1, stegoSpike: .2, stegoRocket: .1, stegoBlade: .3 }, fallbackPad: .2 };
 export function effectFootprint(f) {
-  if (!f || !(Number(f.damage) > 0) || !(f.life > 0) || f.length || f.to || f.state === "circle" || f.state === "splash" || f.kind === "tollRing" || f.kind === "angelRing") return 0; // a toll ring is a ring, drawn as one (as the angels' rings are)
+  if (!f || !(Number(f.damage) > 0) || !(f.life > 0) || f.length || f.to || f.state === "circle" || f.state === "splash" || f.kind === "tollRing" || f.kind === "angelRing" || f.kind === "inkRing") return 0; // a toll ring is a ring, drawn as one (as the angels' rings are)
   const pad = HIT_FOOTPRINT.pad[f.kind] ?? HIT_FOOTPRINT.fallbackPad; return Math.max(.2, (Number(f.radius) || .3) + pad);
 }
 // Attacks that hurt with the body itself, and what their hit test adds to the body's radius.
@@ -1889,7 +1896,7 @@ export function bodyHitFootprint(e) {
   const extra = pad === "spin" ? TURTLE.spinRadius : pad === "stomp" ? TURTLE.stompRadius : pad === "pull" ? CRYSTAL.pullReach : pad;
   return { radius: bodyRadius(e) + extra, armed: s.phase !== "windup" };
 }
-function damageOf(e, attackId) { return Math.max(1, Math.ceil((Number(e.damage) || 1) * (ATTACK_MODULES[attackId]?.damage ?? 1) * (Number(e.strikeScale) || 1))); } // strikeScale: an ordinary creature's heavy blow or combo follow-up (enemy-behaviour.ts shapeBlow)
+function damageOf(e, attackId) { return Math.max(1, Math.ceil((Number(e.damage) || 1) * (ATTACK_MODULES[attackId]?.damage ?? 1) * (Number(e.strikeScale) || 1) * voidWormDamage(e))); } // voidWormDamage: the Ink Wastes' blows (void-worms.ts) // strikeScale: an ordinary creature's heavy blow or combo follow-up (enemy-behaviour.ts shapeBlow)
 // Release 421 (Tim: "the bosses do too much damage... they need to have slightly more wind ups for their attacks... reduce their
 // damage by... 15%... more cool down between their attacks... they attack way too aggressively"): every boss and Revenant
 // (staggerClass) hits for `damage` of before, winds up `windup` times longer, waits `cooldown` times longer before an attack
@@ -2786,6 +2793,10 @@ const START = {
   },
   phaseCharge(e, s, w) { const len = 8.5; s.data.end = { x: e.x + s.data.aim.x * len, y: e.y + s.data.aim.y * len }; s.tele = { type: "lane", aim: s.data.aim, length: len, width: .6, phase: true }; },
   ramCharge(e, s, w) { const len = rayLength(w, e, s.data.aim, 8); s.tele = { type: "lane", aim: s.data.aim, length: len, width: .75 }; },
+  inkVolley(e, s, w) { s.data.shells = voidWormShells(e, s.data.target, playerVelocity(w), s.seq); s.tele = { type: "brace" }; }, // void-worms.ts
+  inkRings(e, s) { const R = VOID_WORM.rings; s.tele = { type: "ring", radius: R.inner + (R.count - 1) * R.spacing + R.width }; },
+  inkBeam(e, s) { s.tele = { type: "brace" }; },
+  inkMirage(e, s) { s.tele = { type: "shimmer" }; },
   shockwave(e, s) { s.tele = { type: "ring", radius: 3.6 }; },
   mirrorClones(e, s) { s.tele = { type: "shimmer" }; },
   mirrorSwap(e, s, w) { const clones = w.enemies.filter((q) => !q.dead && q.illusion && q.summonedBy === e.id); s.data.clone = clones.length ? clones[s.seq % clones.length].id : null; s.tele = s.data.clone ? { type: "shimmer" } : null; },
@@ -4566,6 +4577,16 @@ const RUN = {
   },
   groundRupture(e, s) { if (s.phase === "windup" && s.t <= 0) toPhase(s, "recover", ATTACK_MODULES.groundRupture.recover); },
   sigilScatter(e, s) { if (s.phase === "windup" && s.t <= 0) toPhase(s, "recover", ATTACK_MODULES.sigilScatter.recover); },
+  inkVolley(e, s, w) { if (s.phase === "windup" && s.t <= 0) { voidWormVolley(e, s.data.shells, w, damageOf(e, "inkVolley")); s.tele = null; toPhase(s, "recover", ATTACK_MODULES.inkVolley.recover); } },
+  inkRings(e, s, w) { if (s.phase === "windup" && s.t <= 0) { voidWormRings(e, w, damageOf(e, "inkRings")); s.tele = null; toPhase(s, "recover", ATTACK_MODULES.inkRings.recover); } },
+  inkBeam(e, s, w) { if (s.phase === "windup" && s.t <= 0) { voidWormBeam(e, center(w.player), w, damageOf(e, "inkBeam")); s.tele = null; toPhase(s, "recover", ATTACK_MODULES.inkBeam.recover); } },
+  inkMirage(e, s, w) {
+    if (s.phase === "windup" && s.t <= 0) {
+      const M = VOID_WORM.mirage, n = voidMirageRoom(w.enemies, e), a0 = Math.atan2(s.data.aim.y, s.data.aim.x);
+      for (let i = 0; i < n; i++) { const a = a0 + (i ? 1 : -1) * Math.PI / 2, spot = nearestOpen(w, e.x + Math.cos(a) * M.ring, e.y + Math.sin(a) * M.ring, 2); const c = spot && w.spawnIllusion?.(e, spot.x, spot.y, i); if (c) Object.assign(c, { inkMirage: true, farInk: !!e.farInk }); }
+      s.tele = null; toPhase(s, "recover", ATTACK_MODULES.inkMirage.recover);
+    }
+  },
   mortarVolley(e, s, w) {
     if (s.phase === "windup" && s.t <= 0) {
       s.data.shells.forEach((q, i) => w.addEffect({ kind: "mortar", owner: e.id, x: q.x, y: q.y, radius: 1, arming: 1.15 + i * .18, damage: damageOf(e, "mortarVolley"), jumpable: true, from: { x: e.x, y: e.y } }));
@@ -5249,6 +5270,8 @@ function attackReady(e, s, w, id, d) {
   if (e.phases && !w.open(e.x, e.y)) return false;
   if (attack.los && !w.los(e, w.player, attack.tags.includes("ranged"))) return false;
   if (id === "voidSupernova" && voidEffects(w).some((f) => f.owner === e.id && f.kind === "voidRift" && f.tracking && !f.activated)) return false;
+  if (attack.inkCap && !voidWormRoom(voidEffects(w), attack.inkCap, voidWormNeed(attack.inkCap), w.enemies, e)) return false; // void-worms.ts: the area's ink in the air
+  if (id === "inkMirage" && (e.illusion || !w.spawnIllusion || !voidMirageRoom(w.enemies, e))) return false; // void-worms.ts: the decoys' caps
   if (attack.scheduled) return false; // release 709: only its own clock starts it
   if (e.kind === "wildStego" && !stegoCan(e, s, w, id)) return false; // STEGO: water, plates, the buck rule, the rare tree
   if (e.kind === "spinoRex" && !spinoCan(e, s, w, id)) return false; // SPINO: bone-only moves, the tail behind it
@@ -6015,6 +6038,7 @@ export function packDeadFrame(e, w) {
   if (isKite(e)) { kiteFrame(e, s, w); return; } // the Kitefather: its kites gone, its web cleared (kitefather.ts)
   if (isWall(e)) { wallFrame(e, s, w); return; } // the Wallwright: its works lifted (wallwright.ts)
   if (isHitch(e)) { hitchFrame(e, s, w); return; } // the Hitchcrown lets its host go (hitchcrown.ts)
+  clearVoidWormInk(e, voidEffects(w)); // void-worms.ts: its ink (balls, rings, beam) goes with it
   if (e.kind === "voidWalker") { voidClear(e, w); if (e.pack?.attack) endAttack(e, e.pack); } if (e.gloomDark) gloomDarkEnd(e, w, false); if (e.kind === "spinoRex" && e.pack) spinoLetGo(e, e.pack, w); if (e.kind === "wildStego" && e.pack) stegoLetGo(e, e.pack, w); if (e.kind === "earthApato") { if (e.pack) apatoLetGo(e, e.pack, w); apatoFx(e, w); } if (e.kind === "pachy") pachyFrame(e, e.pack || {}, w); if (e.kind === "ankylo") ankyloFrame(e, e.pack || {}, w); if (e.kind === "machineQueen") queenFrame(e, e.pack || {}, w); if (e.kind === "hookwing") hookwingFrame(e, e.pack || {}, w); if (e.kind === "kingCobra") cobraFrame(e, e.pack || {}, w); if (e.kind === "landCrab") crabFrame(e, e.pack || {}, w); if (isCroc(e)) crocFrame(e, e.pack || {}, w); if (isHoop(e)) hoopFrame(e, e.pack || {}, w); if (isBruiserKin(e)) bruiserFrame(e, e.pack || {}, w); if (e.kind === SKY_WHALE_KIND) whaleFrame(e, e.pack || {}, w); if (e.kind === UNFOLDER_KIND) unfolderFrame(e, e.pack || {}, w); if (e.kind === BELFRY_KIND) belfryFrame(e, e.pack || {}, w); if (e.kind === "greatOctopus") octoFrame(e, e.pack || {}, w); if (isLemur(e)) lemurFrame(e, e.pack || {}, w); if (e.kind === "sunTitan") sunFrame(e, e.pack || {}, w); if (e.kind === "mimicEye") mimicFrame(e, e.pack || {}, w); 
 }
 // One dead pack foe a frame (game.ts): swept at once, its death branch for DEATH_SWEEP.settle s, swept again and done. True while settling.
@@ -6078,6 +6102,7 @@ export function updatePackMonster(e, w) {
   if (e.kind === "earthApato") apatoFx(e, w); // its seeds, roots, hands, rocks, spires, leaves and waves (bounded pools on itself)
   if (e.kind === "apatoClone" && dt > 0 && apatoCloneTick(e, s, w)) return; // a tree clone: its life, its maker, its coil
   if (e.kind === "wildStego" && e.spinoBleed > 0) { const n = tickCreatureBleed(e, dt); if (n > 0) spinoWound(w, null, e, n); if (e.dead) return; } // the Spinosaurus's bleed runs its minute (BLEED)
+  if (e.farInk || def.inkForm) voidWormKit(e); // void-worms.ts: the Ink Wastes' creatures carry the Worm's moves (on the ordinary path only; an older one takes them on its first frame)
   if (!s.orbitDir) s.orbitDir = hashSeed(`${e.id}:orbit`) % 2 ? 1 : -1;
   e.hitFlash = Math.max(0, (e.hitFlash || 0) - dt); e.scattered = Math.max(0, (Number(e.scattered) || 0) - dt); // release 249: a scatter is brief
   e.recoil = Math.max(0, (e.recoil || 0) - dt); e.hitStun = Math.max(0, (e.hitStun || 0) - dt); staggerGovernor(e, dt); // release 377
@@ -6093,7 +6118,7 @@ export function updatePackMonster(e, w) {
   }
   if (e.fleeTo) { fleeStep(e, s, w); return; }
   if (e.roofDweller && (e.roofWake > 0 || e.roofReturning)) { if (e.roofWake > 0) e.facingX = (w.player.x - e.x) >= 0 ? 1 : -1; return; } // roof-dwellers.ts: waking, or flying home to its perch
-  if (e.illusion && (w.now - (e.bornAt || 0)) > 14000) { e.dead = true; return; }
+  if (e.illusion && (e.inkMirage ? voidMirageSpent(e, w.enemies, w.now) : (w.now - (e.bornAt || 0)) > 14000)) { e.dead = true; return; } // void-worms.ts: an Ink Mirage's decoys are brief, and go with their maker
   if (e.gloomOrbOf && gloomShadeTick(e, w)) return; // the Gloomvast's decoys go with its Dark
   if (e.kind === "gloomvast" && gloomVastTick(e, s, w)) return; // its Dark, the reveal, and calling the next
   // Good and Silly Goose are friendly until the capture/runtime layer records an
@@ -6109,7 +6134,7 @@ export function updatePackMonster(e, w) {
   const calmCrystal = roaming && e.kind === "psychicCrystal";
   const B = w.squad && !friendlyTriceratops ? behaviourProfile(e) : null, b = B ? behaviourState(e, w.squad) : null; // enemy-behaviour.ts: its record, before it looks for the Wayfarer
   if (calmCrystal && !e.aggro) { if (d < CRYSTAL.touchAggro || (Number.isFinite(s.calmHp) && e.hp < s.calmHp)) e.aggro = true; s.calmHp = e.hp; }
-  else if (!friendlyTriceratops && !skySeaCalm && !e.aggro && !e.farBelow && d < (hunting ? CRYSTAL.roamSight : brain?.hiddenUntilAggro ? 4.2 : 7) && (!hunting || w.los(e, w.player)) && (!brain?.cone || advSees(e, w, p, d))) e.aggro = true; // a patrol sees only in its lamp's cone
+  else if (!friendlyTriceratops && !skySeaCalm && !e.aggro && !e.farBelow && d < (hunting ? CRYSTAL.roamSight : brain?.hiddenUntilAggro ? 4.2 : inkyFoe(e) ? VOID_WORM.sight : 7) && (!hunting || w.los(e, w.player)) && (!brain?.cone || advSees(e, w, p, d))) e.aggro = true; // a patrol sees only in its lamp's cone
   e.hidden = !!(brain?.hiddenUntilAggro && !e.aggro) || (s.attack === "burrowAmbush" && ["travel", "erupt"].includes(s.phase)) || (e.kind === "sinkmaw" ? e.advBuried !== false : !!e.advBuried);
   if (e.kind === "spinoRex" && !e.aggro && spinoPreferred(e, w)) e.aggro = true; // it scents its prey before it sees you
   if (e.kind === "wildStego" && !e.aggro && stegoRivalNear(e, w)) e.aggro = true; // the dino duel: it rises to the Spinosaurus in sight
@@ -6638,7 +6663,8 @@ export function tickPackEffects(effects, world) {
     if (tickGateEffect(f, w)) continue;
     if (tickVoidEffect(f, w, w.dt)) continue;
     f.age = (f.age || 0) + w.dt;
-    if (f.arming > 0) { f.arming -= w.dt; if (f.arming > 0) continue; f.armed = true; }
+    if (f.arming > 0) { f.arming -= w.dt; if (f.arming > 0) { tickVoidWormEffect(f, w, p); continue; } f.armed = true; }
+    if (tickVoidWormEffect(f, w, p)) { f.life = (f.life ?? .4) - w.dt; continue; } // void-worms.ts: the realm's balls, rings and beams (gone with their owner)
     if (f.kind === "web") { if (distance(p, f) <= f.radius) w.slow(f.slow || .5, .25); }
     else if (f.kind === "ooze") { // release 235: lies where it fell until the Blob is dead
       const owner = blobOwner(w, f); if (!owner && f.life > 1) f.life = 1;

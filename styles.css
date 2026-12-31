@@ -797,6 +797,35 @@ body.proving-ground #actions .utility-buttons,body.proving-ground #actions #fiel
 }
 @keyframes travelReady{0%{box-shadow:0 0 0 0 #5fe7eecc}100%{box-shadow:0 0 0 10px #5fe7ee00}}#mapTravel.ready{border-color:#5fe7ee;color:#dffcff;animation:travelReady 1s ease-out 2}
 #mapPlaces{min-width:0;background:#101a20;color:#edf3ef;border:1px solid #60756f}
+/* Atlas pages (2026-12-30): the page bar under the map, and the Wayglass finder that takes the map's place while open. */
+.map-pagebar{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px} /* one row on a phone; large text wraps it rather than clipping a word */
+.map-pagebar[hidden]{display:none}
+#atlas .map-pagebar button{flex:1 1 auto;min-height:var(--tap,40px);min-width:0;padding:.3rem .25rem;font-size:.72rem;letter-spacing:0;overflow-wrap:normal;hyphens:none;white-space:nowrap}
+#atlas .map-pagebar #mapPageW,#atlas .map-pagebar #mapPageN,#atlas .map-pagebar #mapPageS,#atlas .map-pagebar #mapPageE{flex:1 1 0;min-width:28px;padding-inline:0}
+#atlas .map-pagebar [hidden]{display:none}
+#atlas #mapLayers[hidden]{display:none} /* the overview hides the layer buttons, which do nothing there */
+#atlas .map-page-arrows{display:flex;flex:1.6 1 120px;min-width:0}
+#atlas .map-page-arrows[hidden]{display:none}
+#atlas .map-page-arrows button{flex:1 1 0;border-radius:0;margin:0;border-left-width:0}
+#atlas .map-page-arrows button:first-child{border-radius:5px 0 0 5px;border-left-width:1px}
+#atlas .map-page-arrows button:last-child{border-radius:0 5px 5px 0}
+#mapLabels[aria-pressed="true"],
+#mapPages[aria-pressed="true"],#mapFinder[aria-expanded="true"],#mapInk[aria-pressed="true"]{border-color:#e3c777;color:#f6e7b8;box-shadow:0 0 8px #e3c77755 inset}
+.map-finder{display:flex;flex-direction:column;gap:6px;min-height:180px;max-width:680px;margin:auto;padding:6px;border:1px solid #5a584e;background:#0b141a;text-align:left;box-sizing:border-box}
+.map-finder[hidden]{display:none}
+.map-finder-head{display:flex;gap:6px}
+.map-finder-head input{flex:1 1 auto;min-width:0;min-height:40px;padding:0 .6rem;background:#101a20;color:#edf3ef;border:1px solid #60756f;border-radius:5px;font-size:.9rem}
+.map-finder-head button{min-width:44px;min-height:40px}
+.map-finder-list{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px;align-content:start}
+.map-finder-group{display:grid;gap:3px}
+.map-finder-page{text-align:left;min-height:36px;font-weight:700;color:#f0d58a;background:#16222a;border-color:#6b6247}
+.map-finder-page small{font-weight:400;color:#c9c1a6}
+.map-finder-item{text-align:left;min-height:40px;padding:.35rem .6rem;color:#dffcff;border-color:#2f6d73;overflow-wrap:anywhere}
+.map-finder-item.unlit{color:#9fb8ba;border-style:dashed;opacity:.85}
+.map-finder-empty{color:#c9c1a6;margin:.6rem}
+@media (orientation: landscape) and (max-height: 540px) {
+  #atlas > #mapFinderPanel{grid-column:1;grid-row:1 / span 30;margin:0}
+}
 /* Short landscape screens (e.g. Galaxy Z Fold outer screen held sideways): compact atlas chrome, larger map tools. */
 @media (orientation: landscape) and (max-height: 540px) {
   #atlas h2 { margin: .1em 0 .2em; font-size: 1.1rem; }

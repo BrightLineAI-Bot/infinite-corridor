@@ -56,13 +56,16 @@ const R = REMAINS;
 const KIND = f({ full: 1, husk: 2, bomb: 3 }), KIND_NAME = f(['', 'full', 'husk', 'bomb']);
 
 // ---------------------------------------------------------------- state (fixed pools)
-const newHeap = () => ({ on: false, x: 0, y: 0, kind: 1, weight: 1, age: 0, serial: 0, depth: 0, rested: false, seed: 0, own: false }); // own: a husk the Corpse Golem shed (corpse-golem.ts: he never eats his own)
-const newMark = () => ({ on: false, x: 0, y: 0, left: 0, max: 1, seed: 0 });
-const newLance = () => ({ on: false, x: 0, y: 0, z: 0, dx: 0, dy: 0, life: 0, share: 0, targetId: '', target: null, age: 0 });
-const newKicked = () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, kind: 1, weight: 1, life: 0, targetId: '', target: null, spin: 0, age: 0 });
-const newChain = () => ({ on: false, serial: 0, left: 0 });
-const newFlash = () => ({ life: 0, max: 1, kind: '', x: 0, y: 0, r: 0, w: 1 });
-const newBoss = () => ({ id: '', tenth: 0, at: -1e9, seen: 0 });
+// Pool records are made with fractional numbers, then zeroed: a field first stored as a small integer boxes every fractional write
+// after it (an allocation a write on this engine); made fractional, it holds doubles in place.
+const dbl = (o, keys) => { for (const k of keys) o[k] = 0; return o; };
+const newHeap = () => dbl({ on: false, x: .5, y: .5, kind: 1, weight: 1, age: .5, serial: 0, depth: 0, rested: false, seed: .5, own: false }, ['x', 'y', 'age', 'seed']); // own: a husk the Flesh Giant shed (corpse-golem.ts: he never eats his own)
+const newMark = () => dbl({ on: false, x: .5, y: .5, left: .5, max: 1.5, seed: .5 }, ['x', 'y', 'left', 'seed']);
+const newLance = () => dbl({ on: false, x: .5, y: .5, z: .5, dx: .5, dy: .5, life: .5, share: .5, targetId: '', target: null, age: .5 }, ['x', 'y', 'z', 'dx', 'dy', 'life', 'share', 'age']);
+const newKicked = () => dbl({ on: false, x: .5, y: .5, vx: .5, vy: .5, kind: 1, weight: 1, life: .5, targetId: '', target: null, spin: .5, age: .5 }, ['x', 'y', 'vx', 'vy', 'life', 'spin', 'age']);
+const newChain = () => dbl({ on: false, serial: 0, left: .5 }, ['left']);
+const newFlash = () => dbl({ life: .5, max: 1.5, kind: '', x: .5, y: .5, r: .5, w: 1 }, ['life', 'x', 'y', 'r']);
+const newBoss = () => { const b = { id: '', tenth: 0, at: -.5, seen: .5 }; b.at = -1e9; b.seen = 0; return b; };
 export function remainsState(game) {
   return (game.remains ||= {
     where: whereOf(game), clock: 0, serial: 0, seq: 0, px: NaN, py: NaN,

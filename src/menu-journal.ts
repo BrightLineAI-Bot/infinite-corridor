@@ -35,13 +35,14 @@ import { QUEST_PAGE, questKind, questWhere, questGroups, questTabsShown, questTa
 import { GLIMPSE_ORDER, glimpseAllowed, witnessedGlimpses, GLIMPSES } from "./glimpses.ts";
 import { RESEARCH, bestiaryLoreTiers, bestiaryPlainLine, bestiaryMoves, bestiaryNature, bestiaryDeep, researchGreat, researchKills, researchRank, researchNext } from "./bestiary-lore.ts"; // the Bestiary's lore and research ranks
 import { paintRule } from "./glimpse-render.ts";
+import { CAPTURE_SCENES, captureScenesOf, seenCaptureScenes } from "./capture-scenes.ts"; // the capture scenes seen: replayed from the Bestiary
 import { HUNTS, activeHunt, huntBoardOpen, huntDetail, huntGate, huntPin, huntName, huntable } from "./hunts.ts"; // the hunt board: its lead on the Quests page, and posting from a creature's page
 import { eldersHeard, elderProgress, ruleRows } from "./elders.ts";
 import { trioTomeBook } from "./infinite-trio.ts"; // the Infinite Trio (2026-12-29)
 import { questingBeastHoldNote } from "./questing-beast.ts";
 import { ensureFarArray, relaysUntilReturn, piecesToUnlock, relaysUntilMove, LISTENER_CYCLE, piecesNeeded, BOONS, relayLean, listenerForm, listenerCycle, LISTENER_RETURN, chooseBoon, chooseEnding } from "./far-array.ts";
 import { sceneDefinition, replayableScenes } from "./scenes.ts";
-import { chooseWatcherBoon } from "./watcher-fight.ts";
+import { chooseWatcherBoon } from "./watcher-fight.ts"; import { watcherBoonLine } from "./watcher-depth.ts";
 import { watcherTabShown, WATCHER_ARC, watcherKeyOwed, watcherKeyStatus, uncutKey, watcherEntries, watcherScenesWitnessed, watcherBeatsOwed, watcherBeat, watcherWatermarked } from "./watcher-arc.ts";
 import { watcherLead } from "./watcher-gate.ts";
 import { storyMenuTitle, witnessedTheatreEntries } from "./pixel-story.ts";
@@ -67,7 +68,9 @@ let uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
   playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
   settingRow, openHuntBoard, openSpiderTalk, glyphs = (t) => t;
+let playCaptureReplay=()=>{}; // the capture scenes' replay (main.ts, capture-scene-run.ts): presentation only
 export function bindMenuJournal(h) {
+  if (typeof h.playCaptureReplay === "function") playCaptureReplay = h.playCaptureReplay;
   ({uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
   playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
@@ -320,8 +323,8 @@ function renderWatcher(out){
   const key=watcherKeyStatus(save);if(key){const p=document.createElement("p");p.className="options-note";p.textContent=`${key.title}: ${key.cut} of ${key.of} wards.`;out.append(p)} // step 2 (2026-12-14): the Journal counts the wards, never says what it opens
   else if(watcherKeyOwed(save)){const b=uiButton("Something in your pack",()=>{uncutKey(save);persist();openJournal("watcher")});b.className="journal-replay";out.append(b)} // a journey from before: the key lay with a piece already taken
   { const w=save.watcher||{},offer=Array.isArray(w.offer)?w.offer.filter(id=>Object.hasOwn(WATCHER_ARC.boons,id)):[],kept=Array.isArray(w.boons)?w.boons.filter(id=>Object.hasOwn(WATCHER_ARC.boons,id)):[]; // step 7: the Watcher's boon, one of three, once it has fallen
-    if(offer.length){const t=document.createElement("h3"),more=Array.isArray(w.offers)?w.offers.filter(o=>Array.isArray(o)&&o.length).length:0;t.textContent=`Choose the Watcher's boon${more?` (${more} more after this)`:""}`;out.append(t);/* 2026-12-16: offers owed queue (watcher-fight.ts), shown one at a time */for(const id of offer){const b=WATCHER_ARC.boons[id];out.append(settingRow(b.name,uiButton("Take",()=>{chooseWatcherBoon(save,id);syncCharacterStats(save);persist();openJournal("watcher")}),b.text))}}
-    for(const id of kept){const b=WATCHER_ARC.boons[id],p=document.createElement("p");p.className="options-note";p.textContent=`${b.name}: ${b.text}`;out.append(p)} }
+    if(offer.length){const t=document.createElement("h3"),more=Array.isArray(w.offers)?w.offers.filter(o=>Array.isArray(o)&&o.length).length:0;t.textContent=`Choose the Watcher's boon${more?` (${more} more after this)`:""}`;out.append(t);/* 2026-12-16: offers owed queue (watcher-fight.ts), shown one at a time */for(const id of offer){const b=WATCHER_ARC.boons[id];out.append(settingRow(b.name,uiButton("Take",()=>{chooseWatcherBoon(save,id);syncCharacterStats(save);persist();openJournal("watcher")}),watcherBoonLine(b.text,kept.length)))}} /* a re-fight's boon is a lesser one (watcher-depth.ts, Tim 2026-12-30) */
+    kept.forEach((id,i)=>{const b=WATCHER_ARC.boons[id],p=document.createElement("p");p.className="options-note";p.textContent=`${b.name}: ${watcherBoonLine(b.text,i)}`;out.append(p)}) }
   const entries=watcherEntries(save);
   if(!entries.length){const p=document.createElement("p");p.className="options-note";p.textContent="Nothing written here yet.";out.append(p)}
   for(const e of entries){const article=document.createElement("article"),p=document.createElement("p");article.className="item";p.textContent=String(e.text||"");article.append(p);out.append(article)}
@@ -766,6 +769,7 @@ function paintCreaturePortrait(canvas,id,css,name=""){
 function renderBestiary(out){
   if(!journal.open||!bestiaryFresh)bestiaryFresh=new Set([...menuNew(save,"creatures"),...menuNew(save,"foundry").map((id)=>`foundry:${id}`)]); // menus phase 7: met since the last look, kept while the Journal stays open (a creature's page and back)
   const rows=bestiaryRecords(),fresh=bestiaryFresh;seenNow("creatures");seenNow("foundry");
+  { const seen=seenCaptureScenes(save); if(seen.length){const d=document.createElement("details"),sm=document.createElement("summary"),grid=document.createElement("div");d.className="bestiary-scenes";sm.textContent=`Scenes seen (${seen.length})`;grid.className="settings-grid";for(const k of seen)grid.append(uiButton(CAPTURE_SCENES[k].title,()=>playCaptureReplay(k,"world:bestiary")));d.append(sm,grid);out.append(d)} } // every capture scene seen, to watch again
   if(!rows.length){const p=document.createElement("p");p.className="options-note";p.textContent=BESTIARY.empty;out.append(p);return}
   const counts=bestiaryCounts(rows),bar=document.createElement("div"),chips=document.createElement("div"),search=document.createElement("input"),list=document.createElement("div"),none=document.createElement("p"),cards=[];
   bar.className="bestiary-filter";chips.className="bestiary-chips";chips.setAttribute("role","group");chips.setAttribute("aria-label","Show");
@@ -823,6 +827,7 @@ function renderCreaturePage(out,id){
   plain.className="creature-plain";plain.textContent=bestiaryPlainLine(r.lore,!!pack);page.append(head,art);
   if(FIELD_PAINTED.has(id)){const b=uiButton("Full painting",()=>openCreatureViewer(id,r.name,ELITE_PORTRAITS[id]||CREATURE_PORTRAITS[id],!!ELITE_PORTRAITS[id]));b.className="creature-full";page.append(b)}
   page.append(plain);
+  { const seen=captureScenesOf(kind).filter((k)=>save.captureScenes?.seen?.includes(k)); if(seen.length){const sh=document.createElement("h4"),box=document.createElement("section");sh.textContent="Scenes";box.className="creature-scenes settings-grid";box.append(sh);for(const k of seen)box.append(uiButton(CAPTURE_SCENES[k].title,()=>playCaptureReplay(k,`world:bestiary:${id}`)));page.append(box)} } // capture scenes seen for this beast, to watch again
   const extra={met:ROOF_KINDS.includes(id)?[ROOF_DWELLERS.codex]:[],deeper:PENTAGON_LORE.vent[id]?[PENTAGON_LORE.vent[id]]:[]},tiers=bestiaryLoreTiers(kind,rank,bestiaryDeep(save),extra);
   if(tiers.length){const lh=document.createElement("h4"),box=document.createElement("section");lh.textContent="Lore";box.className="creature-lore";box.append(lh);for(const t of tiers){const p=document.createElement("p");p.className=t.text?`lore-tier lore-${t.tier}`:"lore-tier lore-locked options-note";p.textContent=t.text||t.hint;box.append(p)}page.append(box)}
   const moves=pack?bestiaryMoves(save,id,rank):[];

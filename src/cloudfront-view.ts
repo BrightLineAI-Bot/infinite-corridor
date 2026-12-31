@@ -9,8 +9,14 @@ import { CLOUDFRONT, CLOUD_VIEW, CLOUD_FIND, cloudWorn, cloudAwake, soaked, shoc
 import { liftedView } from "./sky-hammer.ts";
 import { GOURD_STORM, gourdStormOn } from "./benders-gourd.ts"; // Storm Hands: the crackle on the gourd's water fists (the rules are there)
 import { ellipsoid, curvedTube, part } from "./close-view-mesh.ts";
+import { bloodWater, BLOOD_WATER } from "./bloodstorm.ts"; // the Bloodstorm (1541): the water blood red, the lightning black with gold accents (presentation only)
 
-const L = CLOUDFRONT.look, TAU = Math.PI * 2, PT = { x: 0, y: 0 };
+// The look this frame: the Cloudfront's own, or (the Bloodstorm on) BLOOD_LOOK: its water, rain and Soaked in blood and its
+// lightning black with gold accents (the sheath and the thin core gold, the body black; sparks and flashes gold).
+const LG = BLOOD_WATER.lightning, BLOOD_LOOK = Object.freeze({ ...CLOUDFRONT.look, ...BLOOD_WATER.cloud, bolt: LG.spark, boltGlow: LG.glow, boltDeep: LG.deep, flash: LG.flash, shock: LG.spark, boltCore: LG.glow, boltAccent: LG.deep });
+let L = CLOUDFRONT.look;
+export function cloudLook(game) { L = bloodWater(game) ? BLOOD_LOOK : CLOUDFRONT.look; return L; }
+const TAU = Math.PI * 2, PT = { x: 0, y: 0 };
 const mix = (n) => { let h = (n | 0) ^ 0x9e3779b9; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const quiet = (game) => !!(game?.presentation?.reduceMotion || game?.presentation?.safeMode);
 const lowTier = (game) => game?.presentation?.effectiveQuality === "low";
@@ -32,35 +38,35 @@ function cloudModel(glow = false, rain = false) {
   return out;
 }
 // A bolt from the cloud's belly to the ground (`h` tiles), jagged, a white core in a blue sheath, a fork; three shapes.
-function boltModel(seed, h = CLOUD_VIEW.close.lift) { // a white-hot core with a pale-blue strand flickering beside it
+function boltModel(seed, h = CLOUD_VIEW.close.lift, P = CLOUDFRONT.look) { // a white-hot core with a pale-blue strand flickering beside it
   const pts = [], n = 7; for (let k = 0; k <= n; k++) { const f = k / n, j = k === 0 || k === n ? 0 : (mix(seed * 31 + k) - .5) * .5 * (1 - Math.abs(2 * f - 1) * .4), j2 = k === 0 || k === n ? 0 : (mix(seed * 17 + k) - .5) * .3; pts.push([j, j2, h * (1 - f)]); }
   const fork = pts[3], tip = [fork[0] + (mix(seed * 5) - .5) * .7, fork[1] + .2, fork[2] - h * .25];
-  return [lit(tube(pts.map(([x, y, z]) => [x, y, z, .034]), hex("#ffffff"), 4)), lit(tube(pts.map(([x, y, z], k) => [x + (k % 2 ? .05 : -.04), y + .03, z, .014]), hex(L.boltGlow), 3)), lit(tube([[...fork, .02], [(fork[0] + tip[0]) / 2 + .08, (fork[1] + tip[1]) / 2, (fork[2] + tip[2]) / 2, .016], [...tip, 0]], hex(L.boltGlow), 3)), lit(part(E62, 0, 0, 0, .18, .18, .05, hex(L.flash), 0, 0, 0, 0, true))];
+  return [lit(tube(pts.map(([x, y, z]) => [x, y, z, .034]), hex(P.boltCore || "#ffffff"), 4)), lit(tube(pts.map(([x, y, z], k) => [x + (k % 2 ? .05 : -.04), y + .03, z, .014]), hex(P.boltAccent || P.boltGlow), 3)), lit(tube([[...fork, .02], [(fork[0] + tip[0]) / 2 + .08, (fork[1] + tip[1]) / 2, (fork[2] + tip[2]) / 2, .016], [...tip, 0]], hex(P.boltAccent || P.boltGlow), 3)), lit(part(E62, 0, 0, 0, .18, .18, .05, hex(L.flash), 0, 0, 0, 0, true))];
 }
 // A chain arc along +X, length 1 (scaled to the gap), jagged: two shapes.
-function arcModel(seed) {
+function arcModel(seed, P = CLOUDFRONT.look) {
   const pts = [], n = 6; for (let k = 0; k <= n; k++) { const f = k / n, j = k === 0 || k === n ? 0 : (mix(seed * 13 + k) - .5) * .22, z = k === 0 || k === n ? 0 : (mix(seed * 7 + k) - .5) * .14 + Math.sin(f * Math.PI) * .1; pts.push([f - .5, j, z]); }
-  return [lit(tube(pts.map(([x, y, z]) => [x, y, z, .03]), hex(L.boltGlow), 3)), lit(tube(pts.map(([x, y, z]) => [x, y, z, .012]), hex(L.bolt), 3))];
+  return [lit(tube(pts.map(([x, y, z]) => [x, y, z, .03]), hex(P.boltGlow), 3)), lit(tube(pts.map(([x, y, z]) => [x, y, z, .012]), hex(P.bolt), 3))];
 }
 // The awakened rain: a curtain of thin pale streaks under the cloud (radius CLOUDFRONT.rain.radius), three frames of their fall.
-function rainModel(frame) {
-  const out = [], R = CLOUDFRONT.rain.radius, top = CLOUD_VIEW.close.lift - .15, c = hex("#a9c8ec");
+function rainModel(frame, P = CLOUDFRONT.look) {
+  const out = [], R = CLOUDFRONT.rain.radius, top = CLOUD_VIEW.close.lift - .15, c = hex(P.rain || "#a9c8ec");
   for (let i = 0; i < 26; i++) { const a = mix(i * 3 + 1) * TAU, r = R * Math.sqrt(mix(i * 3 + 2)), x = Math.cos(a) * r, y = Math.sin(a) * r, ph = (mix(i * 3 + 3) + frame / 3) % 1, z0 = top * (1 - ph), z1 = Math.max(0, z0 - .38);
     out.push(lit(tube([[x, y, z0, .008], [x - .04, y, z1, .008]], c, 3))); }
   return out;
 }
 // The wave's crest across its heading (+X forward, +-1 across at scale 1): a rolling body of water and a lit foam lip.
-function waveModel() {
+function waveModel(P = CLOUDFRONT.look) {
   const body = [], lip = [], n = 8; for (let k = 0; k <= n; k++) { const f = k / n * 2 - 1, back = -.18 * f * f; body.push([back - .08, f, .2 * (1 - .3 * f * f), .26 * (1 - .45 * f * f)]); lip.push([back + .14, f * .94, .46 - .12 * f * f, .11 * (1 - .4 * f * f)]); } // a tall rolling face and its curl thrown forward
-  const out = [part(curvedTube(body, 5), 0, 0, 0, 1, 1, 1, hex(L.water), 0, 0, 0), lit(part(curvedTube(lip, 4), 0, 0, 0, 1, 1, 1, hex(L.foam), 0, 0, 0))];
-  for (let i = 0; i < 5; i++) { const f = (i / 4) * 1.6 - .8; out.push(lit(part(E42, .22 + .05 * (i % 2), f, .52 + .05 * (i % 3), .1, .1, .07, hex(L.foam), 0, 0, 0, 0, true))); }
+  const out = [part(curvedTube(body, 5), 0, 0, 0, 1, 1, 1, hex(P.water), 0, 0, 0), lit(part(curvedTube(lip, 4), 0, 0, 0, 1, 1, 1, hex(P.foam), 0, 0, 0))];
+  for (let i = 0; i < 5; i++) { const f = (i / 4) * 1.6 - .8; out.push(lit(part(E42, .22 + .05 * (i % 2), f, .52 + .05 * (i % 3), .1, .1, .07, hex(P.foam), 0, 0, 0, 0, true))); }
   return out;
 }
 // The thunderclap of a pop: a pale ring (radius 1 at scale 1) and short lit forks thrown out.
-function clapModel() {
+function clapModel(P = CLOUDFRONT.look) {
   const ring = []; for (let i = 0; i <= 24; i++) { const a = i * TAU / 24; ring.push([Math.cos(a), Math.sin(a), .08, .018]); }
-  const out = [lit(tube(ring, hex(L.boltGlow), 3))];
-  for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .2; out.push(lit(tube([[Math.cos(a) * .3, Math.sin(a) * .3, .3, .02], [Math.cos(a + .15) * .62, Math.sin(a + .15) * .62, .22, .015], [Math.cos(a - .1) * .95, Math.sin(a - .1) * .95, .1, 0]], hex(L.bolt), 3))); }
+  const out = [lit(tube(ring, hex(P.boltGlow), 3))];
+  for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .2; out.push(lit(tube([[Math.cos(a) * .3, Math.sin(a) * .3, .3, .02], [Math.cos(a + .15) * .62, Math.sin(a + .15) * .62, .22, .015], [Math.cos(a - .1) * .95, Math.sin(a - .1) * .95, .1, 0]], hex(P.bolt), 3))); }
   return out;
 }
 // An echo bolt (cloudfront.ts CLOUDFRONT.echo): the bolt's jagged path, slimmer than a bolt and in the Echo glyph's violet (Tim,
@@ -79,7 +85,11 @@ function echoArcModel(seed) {
 export const CLOUD_MODELS = Object.freeze({ cloudfrontCloud: cloudModel(), cloudfrontFlash: cloudModel(true), cloudfrontRainCloud: cloudModel(false, true), cloudfrontRainFlash: cloudModel(true, true),
   cloudfrontBolt0: boltModel(1), cloudfrontBolt1: boltModel(2), cloudfrontBolt2: boltModel(3), cloudfrontArc0: arcModel(1), cloudfrontArc1: arcModel(2),
   cloudfrontRain0: rainModel(0), cloudfrontRain1: rainModel(1), cloudfrontRain2: rainModel(2), cloudfrontWave: waveModel(), cloudfrontClap: clapModel(),
-  cloudfrontEchoBolt0: echoBoltModel(4), cloudfrontEchoBolt1: echoBoltModel(5), cloudfrontEchoArc: echoArcModel(3) });
+  cloudfrontEchoBolt0: echoBoltModel(4), cloudfrontEchoBolt1: echoBoltModel(5), cloudfrontEchoArc: echoArcModel(3),
+  // the Bloodstorm's (1541): the rain and the wave in blood, the bolts, arcs and clap black with gold accents
+  cloudfrontRainBlood0: rainModel(0, BLOOD_LOOK), cloudfrontRainBlood1: rainModel(1, BLOOD_LOOK), cloudfrontRainBlood2: rainModel(2, BLOOD_LOOK), cloudfrontWaveBlood: waveModel(BLOOD_LOOK),
+  cloudfrontBoltBlack0: boltModel(1, CLOUD_VIEW.close.lift, BLOOD_LOOK), cloudfrontBoltBlack1: boltModel(2, CLOUD_VIEW.close.lift, BLOOD_LOOK), cloudfrontBoltBlack2: boltModel(3, CLOUD_VIEW.close.lift, BLOOD_LOOK),
+  cloudfrontArcBlack0: arcModel(1, BLOOD_LOOK), cloudfrontArcBlack1: arcModel(2, BLOOD_LOOK), cloudfrontClapBlack: clapModel(BLOOD_LOOK) });
 export const CLOUD_TRIANGLES = Object.freeze(Object.fromEntries(Object.entries(CLOUD_MODELS).map(([k, parts]) => [k, parts.reduce((a, p) => a + p.mesh.length / 27, 0)])));
 
 // ---------------------------------------------------------------- Standard View pieces
@@ -93,12 +103,12 @@ function jag(x0, y0, x1, y1, n, amp, seed) {
 function strokeJag(ctx, n) { ctx.beginPath(); ctx.moveTo(JAG[0], JAG[1]); for (let k = 1; k <= n; k++) ctx.lineTo(JAG[k * 2], JAG[k * 2 + 1]); ctx.stroke(); }
 // A lightning stroke in three passes (deep sheath, glow, white core), alpha `a`, width scale `w`; with a fork when `fork`. `pal`
 // its colours (a bolt's blue-white; an echo bolt's violet, ECHO_STROKE).
-const BOLT_STROKE = Object.freeze({ deep: L.boltDeep, glow: L.boltGlow, core: L.bolt }), ECHO_STROKE = Object.freeze({ deep: L.echoDeep, glow: L.echoGlow, core: L.echoCore });
-function drawStroke(ctx, x0, y0, x1, y1, s, a, seed, w = 1, fork = true, still = false, pal = BOLT_STROKE) {
+const BOLT_STROKE = Object.freeze({ deep: CLOUDFRONT.look.boltDeep, glow: CLOUDFRONT.look.boltGlow, core: CLOUDFRONT.look.bolt }), BLACK_STROKE = Object.freeze({ deep: BLOOD_LOOK.boltDeep, glow: BLOOD_LOOK.boltGlow, core: BLOOD_LOOK.bolt, deepA: .4, glowA: .95, glowW: 1.5 }) /* black body, a gold halo and a thin gold core */, ECHO_STROKE = Object.freeze({ deep: L.echoDeep, glow: L.echoGlow, core: L.echoCore });
+function drawStroke(ctx, x0, y0, x1, y1, s, a, seed, w = 1, fork = true, still = false, pal = L === BLOOD_LOOK ? BLACK_STROKE : BOLT_STROKE) {
   const n = 7, amp = Math.min(s * .55, Math.hypot(x1 - x0, y1 - y0) * .18); jag(x0, y0, x1, y1, n, amp, seed);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.globalAlpha = .22 * a; ctx.strokeStyle = pal.deep; ctx.lineWidth = Math.max(3, s * .2 * w); strokeJag(ctx, n);
-  ctx.globalAlpha = .55 * a; ctx.strokeStyle = pal.glow; ctx.lineWidth = Math.max(2, s * .085 * w); strokeJag(ctx, n);
+  ctx.globalAlpha = (pal.deepA || .22) * a; ctx.strokeStyle = pal.deep; ctx.lineWidth = Math.max(3, s * .2 * w); strokeJag(ctx, n);
+  ctx.globalAlpha = (pal.glowA || .55) * a; ctx.strokeStyle = pal.glow; ctx.lineWidth = Math.max(2, s * .085 * w * (pal.glowW || 1)); strokeJag(ctx, n);
   ctx.globalAlpha = a; ctx.strokeStyle = pal.core; ctx.lineWidth = Math.max(1.2, s * .032 * w); strokeJag(ctx, n);
   if (fork && !still) { const k = 3, fx0 = JAG[k * 2], fy0 = JAG[k * 2 + 1], ex = fx0 + (mix(seed * 7) - .5) * s * 1.1, ey = fy0 + (y1 - y0) * .32; jag(fx0, fy0, ex, ey, 4, s * .25, seed + 99);
     ctx.globalAlpha = .45 * a; ctx.strokeStyle = L.boltGlow; ctx.lineWidth = Math.max(1.5, s * .05 * w); strokeJag(ctx, 4); ctx.globalAlpha = .85 * a; ctx.strokeStyle = L.bolt; ctx.lineWidth = Math.max(1, s * .018 * w); strokeJag(ctx, 4); }
@@ -133,7 +143,7 @@ function cloudGlow(c, t, still) { const f = Math.max(0, Number(c.flash) || 0) / 
 
 // ---------------------------------------------------------------- Standard View, under the actors (renderer.ts): shadows and puddles
 export function drawCloudGround(ctx, game, toScreen, s, t, floor = false) {
-  const K = game?.cloudfront; if (!K) return; const still = quiet(game);
+  cloudLook(game); const K = game?.cloudfront; if (!K) return; const still = quiet(game);
   ctx.save(); try {
     for (const d of K.puddles) { if (!d.on) continue; PT.x = d.x; PT.y = d.y; const [x, y] = toScreen(PT), k = Math.min(1, d.life / .6, (d.max - d.life) / .25 + .2), kf = floor ? 1.3 : 1, R = d.r * s; // kf: Close View's floor is dimly lit
       ctx.globalAlpha = .62 * k * kf; ctx.fillStyle = L.puddle; ctx.beginPath(); ctx.ellipse(x, y, R, R * .58, 0, 0, TAU); ctx.fill(); // the glossy pool
@@ -156,14 +166,18 @@ export function drawCloudGround(ctx, game, toScreen, s, t, floor = false) {
 }
 
 // ---------------------------------------------------------------- both views: the effects pass (combat-visuals.ts)
-const BOLT_KINDS = ["cloudfrontBolt0", "cloudfrontBolt1", "cloudfrontBolt2"], ECHO_KINDS = ["cloudfrontEchoBolt0", "cloudfrontEchoBolt1"], ARC_KINDS = ["cloudfrontArc0", "cloudfrontArc1"], RAIN_KINDS = ["cloudfrontRain0", "cloudfrontRain1", "cloudfrontRain2"];
+const BOLT_KINDS0 = ["cloudfrontBolt0", "cloudfrontBolt1", "cloudfrontBolt2"], ECHO_KINDS = ["cloudfrontEchoBolt0", "cloudfrontEchoBolt1"], ARC_KINDS0 = ["cloudfrontArc0", "cloudfrontArc1"], RAIN_KINDS0 = ["cloudfrontRain0", "cloudfrontRain1", "cloudfrontRain2"];
+const BOLT_BLACK = ["cloudfrontBoltBlack0", "cloudfrontBoltBlack1", "cloudfrontBoltBlack2"], ARC_BLACK = ["cloudfrontArcBlack0", "cloudfrontArcBlack1"], RAIN_BLOOD = ["cloudfrontRainBlood0", "cloudfrontRainBlood1", "cloudfrontRainBlood2"];
+// Close View's model kinds this frame (the Bloodstorm's while it is on): bolts, arcs, rain, wave and clap.
+export const cloudKinds = (game) => (bloodWater(game) ? CLOUD_KINDS_BLOOD : CLOUD_KINDS);
+const CLOUD_KINDS = Object.freeze({ bolt: BOLT_KINDS0, arc: ARC_KINDS0, rain: RAIN_KINDS0, wave: "cloudfrontWave", clap: "cloudfrontClap" }), CLOUD_KINDS_BLOOD = Object.freeze({ bolt: BOLT_BLACK, arc: ARC_BLACK, rain: RAIN_BLOOD, wave: "cloudfrontWaveBlood", clap: "cloudfrontClapBlack" });
 export function drawCloudfront(ctx, game, toScreen, s, t, floor = null) {
-  const K = game?.cloudfront; if (!K) return; const still = quiet(game), low = lowTier(game), up = floor ? 0 : CLOUD_VIEW.up, worn = cloudWorn(game.save), rain = cloudAwake(game.save);
+  cloudLook(game); const K = game?.cloudfront; if (!K) return; const CK = cloudKinds(game), BOLT_KINDS = CK.bolt, ARC_KINDS = CK.arc, RAIN_KINDS = CK.rain; const still = quiet(game), low = lowTier(game), up = floor ? 0 : CLOUD_VIEW.up, worn = cloudWorn(game.save), rain = cloudAwake(game.save);
   ctx.save(); try {
     if (floor) drawCloudGround(ctx, game, toScreen, s, t, true); // Close View: the puddles and the wave's wake on the floor (Standard View draws them under the actors)
     // the wave's crest
     for (const q of K.waves) { if (!q.on) continue; PT.x = q.x; PT.y = q.y; const [x, y] = toScreen(PT), W = CLOUDFRONT.wave, yaw = Math.atan2(q.dy, q.dx);
-      if (floor) { ctx.globalAlpha = .3; ctx.fillStyle = L.waterDeep; ctx.beginPath(); ctx.ellipse(x, y, W.half * s, W.half * s * .45, yaw + Math.PI / 2, 0, TAU); ctx.fill(); if (liftedView(floor, q, "cloudfrontWave", q.x, q.y, CLOUD_VIEW.close.waveLift, yaw, W.half, 1, t)) continue; }
+      if (floor) { ctx.globalAlpha = .3; ctx.fillStyle = L.waterDeep; ctx.beginPath(); ctx.ellipse(x, y, W.half * s, W.half * s * .45, yaw + Math.PI / 2, 0, TAU); ctx.fill(); if (liftedView(floor, q, CK.wave, q.x, q.y, CLOUD_VIEW.close.waveLift, yaw, W.half, 1, t)) continue; }
       const nx = -q.dy, ny = q.dx, H = s * .34 * (up ? 1 : 0), N = CLOUD_VIEW.waveFoam, hw = W.half * s, body = s * .75, j = still ? 0 : t * 9;
       // the body of water behind the crest: a curved band, deep at the back, rising to the crest
       ctx.globalAlpha = .55; ctx.fillStyle = L.waterDeep; ctx.beginPath();
@@ -207,7 +221,7 @@ export function drawCloudfront(ctx, game, toScreen, s, t, floor = null) {
           if (b.echo) { const g = f * EV.glow; ctx.globalAlpha = .22 * a * (still ? .5 : 1); ctx.beginPath(); ctx.ellipse(x, y, s * .7 * g, s * .4 * g, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = .5 * a * (still ? .5 : 1); ctx.fillStyle = L.echoCore; } // the echo's violet glow, a white-violet heart
           ctx.beginPath(); ctx.ellipse(x, y, s * .7 * f, s * .4 * f, 0, 0, TAU); ctx.fill(); continue; } }
       PT.x = b.x0; PT.y = b.y0; const [x0, y0] = toScreen(PT); PT.x = b.x1; PT.y = b.y1; const [x1, y1] = toScreen(PT);
-      drawStroke(ctx, x0, y0 - b.z0 * s * up, x1, y1 - b.z1 * s * up, s, a * (still ? .7 : 1), b.seed, (b.chain ? .7 : 1) * (b.echo ? EV.width : 1), !b.chain && !b.echo && !low, still, b.echo ? ECHO_STROKE : BOLT_STROKE); }
+      drawStroke(ctx, x0, y0 - b.z0 * s * up, x1, y1 - b.z1 * s * up, s, a * (still ? .7 : 1), b.seed, (b.chain ? .7 : 1) * (b.echo ? EV.width : 1), !b.chain && !b.echo && !low, still, b.echo ? ECHO_STROKE : L === BLOOD_LOOK ? BLACK_STROKE : BOLT_STROKE); }
     // impacts, pops, splits and splashes
     for (const f of K.bursts) { if (!(f.life > 0)) continue; PT.x = f.x; PT.y = f.y; const [x, y] = toScreen(PT), k = f.life / f.max, e = 1 - k, dim = still ? .5 : 1;
       if (f.kind === "impact") { const R = f.r * s * (still ? .8 : .4 + .8 * e); ctx.globalAlpha = .8 * k * dim; ctx.fillStyle = L.flash; ctx.beginPath(); ctx.ellipse(x, y, R * .5 * k + 2, R * .3 * k + 1, 0, 0, TAU); ctx.fill();
@@ -222,7 +236,7 @@ export function drawCloudfront(ctx, game, toScreen, s, t, floor = null) {
           ctx.moveTo(x + Math.cos(a) * r0, y - s * .25 + Math.sin(a) * r0 * .6); ctx.lineTo(x + Math.cos(a + bend) * r1 * .6, y - s * .25 + Math.sin(a + bend) * r1 * .36); ctx.lineTo(x + Math.cos(a) * r1, y - s * .25 + Math.sin(a) * r1 * .6); }
         ctx.stroke(); continue; }
       if (f.kind === "pop") { const R = f.r * s * (still ? .9 : .3 + .8 * Math.sqrt(e)), lift = s * CLOUDFRONT.cloud.extraLift * up * (1 - e * .6);
-        if (floor) liftedView(floor, f, "cloudfrontClap", f.x, f.y, .1, f.x * 3, f.r * (still ? .9 : .3 + .8 * Math.sqrt(e)), 1, t);
+        if (floor) liftedView(floor, f, CK.clap, f.x, f.y, .1, f.x * 3, f.r * (still ? .9 : .3 + .8 * Math.sqrt(e)), 1, t);
         ctx.globalAlpha = .12 * k * dim; ctx.fillStyle = L.boltGlow; ctx.beginPath(); ctx.ellipse(x, y, R, R * .58, 0, 0, TAU); ctx.fill();
         ctx.globalAlpha = .85 * k * k; ctx.strokeStyle = L.flash; ctx.lineWidth = Math.max(1.5, s * .05 * k); ctx.beginPath(); ctx.ellipse(x, y, R, R * .58, 0, 0, TAU); ctx.stroke(); // the clap's thin ring racing out on the ground
         if (!still && e < .5) for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + f.x * 2.3; drawStroke(ctx, x, y - lift, x + Math.cos(a) * s * .75, y - lift + Math.sin(a) * s * .4, s * .7, (1 - e / .5) * .9, Math.floor(f.x * 31) + i, .55, false, still); } // forks thrown out from the burst
@@ -230,7 +244,7 @@ export function drawCloudfront(ctx, game, toScreen, s, t, floor = null) {
         ctx.fillStyle = L.mid; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .4, d = s * CLOUDFRONT.cloud.extraSize * (.6 + 1.6 * e); ctx.globalAlpha = .5 * k; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y - lift + Math.sin(a) * d * .5, s * .16 * k + 1, 0, TAU); ctx.fill(); } // the cloud torn to shreds
         continue; }
       if (f.kind === "split") { const R = f.r * s * (.5 + e), lift = s * CLOUDFRONT.cloud.lift * up, dim2 = still ? .45 : 1; // the cloud tears apart in a flash
-        if (floor) liftedView(floor, f, "cloudfrontClap", f.x, f.y, CLOUD_VIEW.close.lift - .1, f.x * 5, .35 + .5 * e, 1, t);
+        if (floor) liftedView(floor, f, CK.clap, f.x, f.y, CLOUD_VIEW.close.lift - .1, f.x * 5, .35 + .5 * e, 1, t);
         ctx.globalAlpha = .7 * k * dim2; ctx.fillStyle = L.flash; ctx.beginPath(); ctx.ellipse(x, y - lift, s * .45 * (1 - e * .5), s * .26 * (1 - e * .5), 0, 0, TAU); ctx.fill();
         ctx.globalAlpha = .6 * k; ctx.strokeStyle = L.rim; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.ellipse(x, y - lift, R, R * .5, 0, 0, TAU); ctx.stroke();
         if (!floor && !still) for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + f.x; drawStroke(ctx, x, y - lift, x + Math.cos(a) * R, y - lift + Math.sin(a) * R * .5, s * .6, k * .9, Math.floor(f.y * 17) + i, .5, false, still); } // arcs to the new clouds
@@ -248,9 +262,9 @@ export function drawCloudfront(ctx, game, toScreen, s, t, floor = null) {
 
 // Storm Hands (benders-gourd.ts GOURD_STORM): a few jagged arcs round a water fist at (x, y), re-struck `look.rate` times a
 // second (held still under reduced motion; fewer arcs on the low tier). No allocation: the path is drawn twice (a glow, a core).
-const STORM_POOLS = Object.freeze(["ripples", "extras"]);
+const STORM_POOLS = Object.freeze(["ripples", "extras"]), STORM_BLACK = Object.freeze({ ...GOURD_STORM.look, core: LG.spark, glow: LG.glow }); // the Bloodstorm: black with gold
 function stormCrackle(ctx, x, y, s, seq, t, still, low) {
-  const C = GOURD_STORM.look, n = low ? 1 : C.arcs, beat = still ? 0 : Math.floor(t * C.rate), r = C.r * s;
+  const C = L === BLOOD_LOOK ? STORM_BLACK : GOURD_STORM.look, n = low ? 1 : C.arcs, beat = still ? 0 : Math.floor(t * C.rate), r = C.r * s;
   for (let pass = 0; pass < 2; pass++) {
     ctx.globalAlpha = C.alpha * (pass ? 1 : .55) * (still ? .6 : 1); ctx.strokeStyle = pass ? C.core : C.glow; ctx.lineWidth = Math.max(1, s * C.width * (pass ? 1 : 2.4)); ctx.lineCap = "round"; ctx.beginPath();
     for (let a = 0; a < n; a++) { const a0 = mix(seq * 13 + a * 7 + beat * 101) * TAU; ctx.moveTo(x + Math.cos(a0) * r * .25, y + Math.sin(a0) * r * .18);
