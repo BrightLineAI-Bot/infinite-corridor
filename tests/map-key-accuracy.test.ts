@@ -63,7 +63,7 @@ function mapMarks() {
 test('the inventory reads the map code it should (site list, unmarked sites, floor kinds, pins, frames, dots)', () => {
   assert.ok(SITE_KINDS.includes('ruinMarker') && SITE_KINDS.includes('deepShaft') && !SITE_KINDS.includes('shack') && !SITE_KINDS.includes('supplyCache'));
   assert.deepEqual(FLOOR_KINDS, ['story', 'beacon', 'crossing', 'danger', 'event', 'wonder']);
-  assert.deepEqual(PIN_KINDS.sort(), ['compassTarget', 'hatchling', 'mark', 'retreat', 'seedHunt', 'stalker', 'statue', 'waypoint']);
+  assert.deepEqual(PIN_KINDS.sort(), ['compassTarget', 'crown', 'hatchling', 'mark', 'retreat', 'seedHunt', 'stalker', 'statue', 'waypoint']);
   assert.deepEqual(FRAME_KINDS.sort(), ['charted', 'compassTarget', 'openChallenge', 'waypoint']);
   assert.deepEqual(DOT_KINDS.sort(), ['district', 'selected', 'signal', 'town', 'wayglass']);
   assert.match(lift(MAIN, 'drawDungeonMap'), /const colors=DUNGEON_MAP_COLORS;[\s\S]*drawDungeonMapMark\(mctx,o\.kind,x,y,cell\)/, 'the dungeon map marks exactly the table\'s kinds, with the shared drawer');

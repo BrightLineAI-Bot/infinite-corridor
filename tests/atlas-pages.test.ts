@@ -359,3 +359,17 @@ test('Labels off (the default) leaves the mural alone, with your page and the li
   assert.match(bar, /l\.hidden=!ov/); assert.match(bar, /arrows\.hidden=ov/); assert.match(bar, /for\(const sel of\["#mapLayers","#mapRelays","#mapPanToggle","#mapPlaces"\]\)\{const e=\$\(sel\);if\(e\)e\.hidden=ov\}/);
   assert.match(HTML, /<span class="map-page-arrows" role="group" aria-label="Step a page">/, 'the four page steps, one cluster');
 });
+
+test("the Crown Sling's nearest crown is a pin and lights its page; with no log, or a malformed one, nothing", async () => {
+  const { crownSlingCrown, ATLAS_PIN_COLORS, MAP_KEY } = await import('../src/atlas-view.ts');
+  const s: any = bigSave(100);
+  assert.equal(crownSlingCrown(s), null, 'before the Crown Sling release: no crownSling at all');
+  for (const bad of [null, 5, {}, { log: null }, { log: [] }, { log: [{}] }, { log: [{ crown: 'x' }] }, { log: [{ crown: [1] }] }, { log: [{ crown: [1.5, 2] }] }, { log: [{ crown: ['3', 4] }] }]) { s.crownSling = bad; assert.equal(crownSlingCrown(s), null, JSON.stringify(bad)); }
+  s.crownSling = { log: [{ crown: [10, 10] }, { crown: [212, -40], at: 99 }] };
+  assert.deepEqual(crownSlingCrown(s), { rx: 212, ry: -40 }, 'the last landing');
+  const m = atlasPageModel(s, { quests: [{ ...crownSlingCrown(s)!, kind: 'crown', label: 'Nearest crown', color: ATLAS_PIN_COLORS.crown }] });
+  assert.equal(modelPage(m, pageCoord(212), pageCoord(-40))!.targets![0].label, 'Nearest crown');
+  assert.match(lift(MAIN, 'drawAtlasPins'), /const c=crownSlingCrown\(save\);if\(c\)pins\.push\(\{kind:"crown",rx:c\.rx,ry:c\.ry,color:ATLAS_PIN_COLORS\.crown,label:"Nearest crown"\}\)/);
+  assert.match(lift(MAIN, 'atlasQuestPoints'), /const c=crownSlingCrown\(save\);if\(c\)add\(c\.rx,c\.ry,"crown","Nearest crown",ATLAS_PIN_COLORS\.crown\)/);
+  assert.ok(MAP_KEY.some((e) => e.id === 'crown' && e.label === 'Nearest crown'));
+});

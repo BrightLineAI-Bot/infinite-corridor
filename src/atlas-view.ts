@@ -1136,8 +1136,16 @@ export function drawAtlasPentagonShape(context, P, S, scale = 1) {
 // Corwin's statue are flags; a seed hunt is a seed; the rest (the waypoint, the compass target, the Stalker, a retreating
 // beast) are round-headed pins. Off the map's edge each becomes an arrow in its colour (drawAtlasEdgeArrow).
 export const ATLAS_PIN = Object.freeze({ size: 9, edge: 18 });
-export const ATLAS_PIN_COLORS = Object.freeze({ waypoint: "#5fe7ee", statue: "#d9d4c6", hatchling: "#f2cf35", stalker: "#d8e2ee", retreat: "#ff8f4a", chain: "#c79a3e", chainLink: "#e6c46a" });
+export const ATLAS_PIN_COLORS = Object.freeze({ crown: "#a6e07a", waypoint: "#5fe7ee", statue: "#d9d4c6", hatchling: "#f2cf35", stalker: "#d8e2ee", retreat: "#ff8f4a", chain: "#c79a3e", chainLink: "#e6c46a" });
 export const ATLAS_FLAG_PINS = Object.freeze(["mark", "hatchling", "statue"]);
+// The Crown Sling (another release): after a landing blown off course it records the nearest great-tree crown as
+// save.crownSling.log.at(-1).crown, [rx, ry]. The Atlas pins it as "Nearest crown". Read defensively: before that release, or
+// with anything malformed, there is none.
+export function crownSlingCrown(save) {
+  const log = save?.crownSling?.log; if (!Array.isArray(log) || !log.length) return null;
+  const c = log[log.length - 1]?.crown; if (!Array.isArray(c) || c.length < 2) return null;
+  const rx = c[0], ry = c[1]; return Number.isInteger(rx) && Number.isInteger(ry) && Math.abs(rx) < 1e6 && Math.abs(ry) < 1e6 ? { rx, ry } : null;
+}
 export function drawAtlasPin(context, x, y, p, S = ATLAS_PIN.size) {
   context.fillStyle = "rgba(0,0,0,.35)"; context.beginPath(); context.ellipse(x, y, S * .55, S * .22, 0, 0, 7); context.fill();
   if (ATLAS_FLAG_PINS.includes(p.kind)) { context.strokeStyle = "#091018"; context.lineWidth = 2; context.beginPath(); context.moveTo(x, y); context.lineTo(x, y - S * 2.6); context.stroke(); context.beginPath(); context.moveTo(x, y - S * 2.6); context.lineTo(x + S * 1.6, y - S * 2.1); context.lineTo(x, y - S * 1.6); context.closePath(); context.fillStyle = p.color; context.fill(); context.stroke(); return; } // release 355: a map mark is a small flag
@@ -1255,6 +1263,7 @@ export const MAP_KEY = Object.freeze([
   // Quests
   K("quests", "compassTarget", "Compass target", "A gold pin and a gold frame round its section: the one target your compass points at. Tap the compass for the next.", { draw: "pin", kind: "compassTarget" }, ["pin:compassTarget", "frame:compassTarget"], true),
   K("quests", "zone", "A rumour's area", "Sections tinted and outlined in dashed gold: a rumour's target is somewhere inside. The compass turns warm there.", { draw: "zone" }, ["zone"], true),
+  K("quests", "crown", "Nearest crown", "A leaf-green pin: the nearest great-tree crown, marked after a Crown Sling landing blown off course.", { draw: "pin", kind: "crown" }, ["pin:crown"], true),
   K("quests", "seedHunt", "Seed hunt", "A gold seed with the seed's own colour at its heart: where a seed glimpsed from a tower lies.", { draw: "pin", kind: "seedHunt" }, ["pin:seedHunt"], true),
   K("quests", "hatchling", "The hatchling", "A yellow flag where the hatchling waits to be rescued.", { draw: "pin", kind: "hatchling" }, ["pin:hatchling"], true),
   K("quests", "surveyor", "Corwin's chain", "A dashed brass chain through the crossings his links lay in, ending in a pale flag at Abel Corwin's statue. Drawn once you hold his twelve links.", { draw: "chain" }, ["chain", "pin:statue"], true),
