@@ -149,7 +149,7 @@ test('caps: fields, frozen shots, its own shots in the air, reflections; in ever
       if (i % 3 === 0) B.w.projectiles.push({ id: `p${i}`, x: B.e.x + 1.5, y: B.e.y + .45, dx: 0, dy: 0, speed: 0, life: 2, damage: 10, hostile: false, path: 'straight', age: 0, hits: {} });
       B.w.player.x = 16 + 6 * Math.cos(i / 40); B.w.player.y = 15 + 6 * Math.sin(i / 40); B.tick(1 / 30); const F = B.e.watcherFight;
       maxF = Math.max(maxF, F.fields.length); maxZ = Math.max(maxZ, F.frozen.length); maxS = Math.max(maxS, B.w.projectiles.filter((q) => q.watcherShot && q.hostile && !q.mirrored).length); maxR = Math.max(maxR, B.w.enemies.filter((q) => q.watcherReflection && !q.dead).length);
-      if (F.turn > 0 || F.shift) assert.equal(B.e.untargetable, true); else assert.equal(!!B.e.untargetable, false);
+      if (F.turn > 0 || F.shift || (F.sw?.change?.on && !F.sw.change.out)) assert.equal(B.e.untargetable, true); else assert.equal(!!B.e.untargetable, false); // (2026-12-31: and warded while the Swordsman rises for its change)
     }
     assert.ok(maxF <= X.caps.fields && maxZ <= X.caps.frozen && maxS <= X.caps.shots && maxR <= X.caps.reflections, `${life}/${hp}: fields ${maxF}, frozen ${maxZ}, shots ${maxS}, reflections ${maxR}`);
   }
