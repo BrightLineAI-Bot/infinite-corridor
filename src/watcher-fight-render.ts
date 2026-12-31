@@ -67,7 +67,7 @@ function drawReflection(ctx, q) {
 
 // The height of its card in Close View (tiles above its feet): each form's whole body, the Swordsman's raised blade included, so the
 // card never cuts it (close-view.ts takes the taller of this and the actor's own).
-const CARD = Object.freeze({ eye: 3.4, reader: 4, sword: 6.6 }); // (the Swordsman's raised high by its hover, its float and its leap: 2026-12-31)
+const CARD = Object.freeze({ eye: 3.4, reader: 4, sword: 7.8 }); // (the Swordsman raised high by its hover, its float and its leap: 2026-12-31; the knee drop's height, 7.8)
 export function watcherCardHeight(e) { const F = e?.watcherFight, life = Number(F?.life) || 1; return life >= 3 ? CARD.sword : life === 2 || F?.shift?.to === 2 ? CARD.reader : CARD.eye; }
 
 export function drawWatcherBody(ctx, q) {

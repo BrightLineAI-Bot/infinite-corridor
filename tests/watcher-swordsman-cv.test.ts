@@ -33,7 +33,7 @@ test('the mesh: within the beast slot\'s budgets at every tier, in every skin; i
 test('switched off by default (Tim, 2026-12-31): Close View shows the Swordsman as his 2D figure on his card, as Standard View does', () => {
   assert.equal(SWORDSMAN_CV.on, false, 'the 3D body is off');
   for (const life of [1, 2, 3]) { const D = fight(life); assert.notEqual(closeViewBeastSpec(D.e), CLOSE_VIEW_BEASTS.watcherSwordsman); assert.equal(closeViewBeastEligible(D.e), false, 'its card, not a body'); }
-  const three = fight(3); assert.equal(watcherCardHeight(three.e), 6.6, 'the card tall enough for the hover, the leap and the kicks');
+  const three = fight(3); assert.equal(watcherCardHeight(three.e), 7.8, 'the card tall enough for the hover, the leap and the kicks');
 });
 
 test('Close View: the after-images stood up as cards of their own (captureActor), at most the fight\'s pool, nothing for Standard View', () => {
