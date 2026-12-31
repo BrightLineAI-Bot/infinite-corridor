@@ -7,7 +7,7 @@
 // painted once while play is calm (a generator, yielding between paintings). Deterministic: constants and value noise.
 import { paintBody, bodyActor, backlight, paintRock, paintBand, gridSprite, blank, stampBody, gridBody, paintPlanks } from "./capture-scene-paint.ts";
 import { nameCaption, seqOf } from "./capture-scene-kit.ts";
-import { rig, edit, upgrade, autoScene, vecKeys, layerOf, smokeOf, littleKeelStrider, CAPTURE_UPGRADES as UPGRADES_3 } from "./capture-scene-art-3.ts";
+import { sculptRig, sweptTail, rig, edit, upgrade, autoScene, vecKeys, layerOf, smokeOf, littleKeelStrider, CAPTURE_UPGRADES as UPGRADES_3 } from "./capture-scene-art-3.ts";
 import { vnoise } from "./pixel-scene.ts";
 
 const f = Object.freeze;
@@ -374,8 +374,11 @@ const KC_PAL = f({
 });
 const KC_MATS = f({
   scale: { ramp: ["ink", "cb0", "cb1", "cb2", "cb3"], tex: "scales", texK: 1.1, rim: "sk5" },
-  hood: { ramp: ["ink", "cb0", "cb1", "cb1", "cb2", "cb3"], tex: "scales", texK: 1.3, trans: .25, vein: "ink", rim: "sn1" },
+  hood: { ramp: ["ink", "cb0", "cb1", "cb1", "cb2", "cb3"], tex: "scales", texK: 1.3, trans: .45, vein: "ink", rim: "sn1" },
   belly: { ramp: ["cb1", "cb2", "cb3", "cb4", "cb5"], tex: "plate", texK: 1.4, rim: "sk5" },
+  plate: { ramp: ["ink", "cb1", "cb2", "cb3", "cb4"], tex: "soft", texK: .4, spec: .04, glint: "cb5", rim: "sk5" },
+  rib: { ramp: ["ink", "cb0", "cb0", "cb1", "cb2"], tex: "scales", texK: .6, rim: "sk3" },
+  scute: { ramp: ["cb0", "cb1", "cb2", "cb3", "cb4"], tex: "plate", texK: 1, rim: "sk5" },
   head: { ramp: ["ink", "cb1", "cb2", "cb3", "cb4"], tex: "scales", texK: 1.1, rim: "sk5" },
   spot: { ramp: ["ink", "sp", "sp", "cb0"], tex: "scales" },
   eye: { ramp: ["sp", "ey", "ey"], emit: .7, spec: .12, glint: "cb5" },
@@ -383,28 +386,42 @@ const KC_MATS = f({
   fang: { ramp: ["cb3", "cb4", "cb5"], spec: .2, glint: "cb5" },
 });
 function cobra4Parts(sway = 0, gape = 0) {
-  const B = kit([75, 286], 2.2), { c, e, chain, face } = B, sx = sway * 5, lean = gape * 6;
-  // the coils on the ground and the column rising out of them, swaying
-  chain([[-30, 4], [-14, 0], [6, 2], [22, -2], [14, -8], [-2, -6]], 6.6, 6.6, "scale", -4, 0);
-  chain([[0, -4], [4, -22], [-4 + sx * .3, -40], [2 + sx * .6, -56], [sx, -68]], 7.4, 5.6, "scale", 0, 2);
-  [[-22, 2], [8, 0], [2, -20], [-2, -40], [3 + sx * .6, -54]].forEach(([x, y]) => e([x + 2, y, 6.4], [2.6, 1.9, 1.2], "spot"));
-  const H = [sx, -80 + lean], side = [[6, -92], [14, -90], [20, -85], [24, -78], [24, -71], [21, -66], [15, -61.5], [7, -58.5]], hood = [...side, ...side.slice().reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [x + H[0], y + 80 + H[1]]);
-  const ribs = side.slice(1, -1).flatMap(([x, y]) => [[H[0], H[1] + 14, x + H[0] - 1.5, y + 80 + H[1] + .5], [H[0], H[1] + 14, -x + H[0] + 1.5, y + 80 + H[1] + .5]]);
-  face(hood, 2, "hood", [0, -.15], { veins: ribs, veinW: .7 });
-  e([H[0], H[1] + 6, 4], [9, 12.5, 3], "belly");
-  [[-15, -1], [15, 0], [-13, 10], [12, -7], [-12, -7], [14, 9], [-18, 4], [18, 5]].forEach(([x, y]) => e([x + H[0], y + H[1], 2.6], [2.2, 1.6, 1], "spot"));
-  const hx = H[0], hy = H[1] - 14 + gape * 6, hz = 6 + gape * 6;
-  c([hx, H[1] - 4, 4], [hx, hy + 4, hz], [5, 5.5], "scale");
-  // pass 5: a snake's head, not a helmet. Broad and flat at the jaws, tapering to a blunt snout; big plates over the crown,
-  // heavy brow scales hooding the eyes, nostrils at the tip, the mouth line running back under the eyes
-  e([hx, hy, hz], [8.6, 5.2, 2.6], "head"); for (const d of [-1, 1]) e([hx + d * 5, hy + 1.5, hz - .5], [3.8, 5, 2.6], "head", d * .25);
-  e([hx, hy + 5, hz + .6], [5.4, 4.4, 2.8], "head"); e([hx, hy + 9, hz + 1.2], [3.6, 2.6, 2.6], "head");
-  for (const d of [-1, 1]) { e([hx + d * 2.4, hy - 3, hz + 2.2], [2.6, 3.2, .9], "belly", d * .1); e([hx + d * 4.6, hy - .8, hz + 2.6], [2.6, 1.3, 1], "head", d * -.35); e([hx + d * 1.6, hy + 9.6, hz + 3.6], [.55, .45, .4], "spot");
-    c([hx + d * 3.2, hy + 11, hz + 2.2], [hx + d * 6.4, hy + 5, hz + 1], [.45, .4], "spot"); }
-  e([hx, hy + 2.6, hz + 2.6], [2.2, 2.6, .8], "belly");
-  if (gape > 0) { e([hx, hy + 9 + gape * 3, hz + 5], [4.6, 2.6 + gape * 2.4, 2], "maw"); for (const d of [-1, 1]) c([hx + d * 2.6, hy + 7, hz + 7], [hx + d * 2.4, hy + 12 + gape * 1.5, hz + 7], [.8, .2], "fang"); e([hx, hy + 14 + gape * 5, hz + 3], [4.6, 2.2, 3], "head"); }
-  for (const d of [-1, 1]) e([hx + d * 5, hy + 1.2, hz + 2.4], [1.3, .9, .8], "eye", d * -.3);
-  return B.P;
+  // pass 5 (Tim: "needs lots of help", "made of jointed segments"): a real king cobra. Heavy coils on the ground and out of
+  // them ONE body, swept along a dense smooth spline in one sculpt group (sweptTail): no joints or kinks, thick at the base
+  // and tapering up the S to the neck, pale scutes up its front; the hood a ribbed membrane stretched from the neck, widest
+  // at the shoulders, its ribs shaded and its rim lit through by the sun; a narrow flat wedge of a head under heavy brow
+  // scales, small cold eyes, the mouth shut until the strike. In-game colours: ash grey, dark blotches, a pale belly.
+  const B = kit([75, 286], 2.2), { c, e, face } = B, sx = sway * 5, lean = gape * 6, S = sculptRig([75, 286], 2.2);
+  const prof = (k) => k < .55 ? 7.6 - k * .6 : 7.3 - (k - .55) / .45 * 2.7;
+  const H = [sx, -80 + lean];
+  const body = sweptTail(S, [[-30, 3], [-36, -2], [-24, -8], [0, -9], [24, -6], [30, 0], [16, 6], [-8, 5], [-4, -2], [4, -20], [-4 + sx * .3, -40], [2 + sx * .6, -56], [sx * .9, -70], [H[0], H[1] - 4]], prof, 0, [[0, "scale"]], -7, 5, 60);
+  // dark blotches scattered over the coils
+  [[-28, -2], [-6, -8], [22, -4], [10, 5], [-14, 4]].forEach(([x, y]) => e([x, y, 2], [3.2, 2, 1.6], "spot"));
+  // the belly scutes up the front of the rising body: broad pale plates on its surface
+  for (let i = 0; i < body.n; i++) { const k = i / body.n; if (k < .62) continue; const [px, py] = body.pts[i], r = body.rad[i], z = -7 + 12 * k + r * .78;
+    S.c([px - r * .55, py], [px + r * .55, py], 1.5, 1.5, "scute", 0, z, z); }
+  // the hood: two ribbed halves of membrane stretched from the neck, tilted in a shallow dish toward us, widest at the shoulders
+  const side = [[3, -97], [6.5, -95], [11, -90], [16, -83], [20.5, -75], [23.5, -67], [23.5, -59], [20, -52], [14, -46.5], [8, -43.5], [4, -42]];
+  for (const d of [-1, 1]) { const half = [[H[0], H[1] - 18], ...side.map(([x, y]) => [H[0] + d * x, y + 80 + H[1]]), [H[0], H[1] + 36]];
+    const ribs = side.slice(1, -1).map(([x, y]) => [H[0] + d * 2, H[1] + 6, H[0] + d * (x - 2), y + 80 + H[1] + .5]);
+    face(half, 2, "hood", [d * .35, -.12], { veins: ribs, veinW: .5 });
+    side.slice(2, -3).forEach(([x, y], i) => c([H[0] + d * 4, H[1] + 2 + i * 1.4, 3], [H[0] + d * (x - 4), y + 80 + H[1], 3], [.55, .3], "rib")); }
+  // the throat: pale, crossed by one dark band; scutes up under the head
+  e([H[0], H[1] + 8, 5], [8, 13, 3], "belly"); c([H[0] - 7, H[1] + 10, 7.4], [H[0] + 7, H[1] + 10, 7.4], [1.6, 1.6], "spot");
+  for (let i = 0; i < 5; i++) c([H[0] - 5 + i * .3, H[1] + 16 - i * 4, 7], [H[0] + 5 - i * .3, H[1] + 16 - i * 4, 7], [.9, .9], "belly");
+  // the head: a narrow flat wedge, broad only at the jaw hinge; brow scales hooding small cold eyes; nostrils at the tip
+  const hx = H[0], hy = H[1] - 14 + gape * 6, hz = 7 + gape * 6;
+  c([hx, H[1] - 4, 5], [hx, hy + 4, hz], [4.6, 4.8], "scale");
+  e([hx, hy, hz], [6.4, 4.8, 2.4], "head"); for (const d of [-1, 1]) e([hx + d * 3.8, hy + 1.6, hz - .4], [2.8, 4.4, 2.2], "head", d * .2);
+  e([hx, hy + 5.4, hz + .5], [4.2, 4, 2.4], "head"); e([hx, hy + 9, hz + 1], [2.8, 2.4, 2.2], "head");
+  for (const d of [-1, 1]) { e([hx + d * 1.8, hy - 2.6, hz + 2], [2, 2.6, .8], "plate", d * .1); e([hx + d * 3.7, hy - .4, hz + 2.4], [2.2, 1.1, .9], "head", d * -.4); e([hx + d * 1.2, hy + 10, hz + 3.2], [.45, .4, .4], "spot"); }
+  e([hx, hy + 2.4, hz + 2.4], [1.8, 2.4, .7], "plate");
+  if (gape > 0) { // the strike: the lower jaw drops on its hinge, the mouth dark inside, two fangs fold forward
+    e([hx, hy + 9 + gape * 3, hz + 4], [3.6, 2.4 + gape * 2.2, 2], "maw"); for (const d of [-1, 1]) c([hx + d * 2, hy + 7.5, hz + 6], [hx + d * 1.8, hy + 12 + gape * 1.6, hz + 7], [.7, .15], "fang");
+    c([hx - 3.6, hy + 4, hz], [hx, hy + 14 + gape * 5, hz + 3], [2, 1.6], "head"); c([hx + 3.6, hy + 4, hz], [hx, hy + 14 + gape * 5, hz + 3], [2, 1.6], "head"); }
+  else c([hx - 3.2, hy + 7.4, hz + 2.4], [hx + 3.2, hy + 7.4, hz + 2.4], [.3, .3], "spot");
+  for (const d of [-1, 1]) e([hx + d * 3.7, hy + 1, hz + 2.2], [1, .8, .7], "eye", d * -.3);
+  return [...S.P, ...B.P];
 }
 function cobraGlideParts(ph) {
   const B = kit([100, 30], 1), pts = Array.from({ length: 9 }, (_, i) => [-92 + i * 23, Math.sin(i * .9 + ph * TAU) * 7]);
