@@ -26,6 +26,7 @@
 // Its material, the Hailheart Shard, is boss-skins.ts BOSS_MATERIALS's (the first kill and every kill after). The runtime is
 // stormwheel-moves.ts, the game hooks stormwheel-hooks.ts, the shared pose stormwheel-rig.ts, the art stormwheel-render.ts and
 // close-view-beast-stormwheel.ts.
+import { BEAST_TELL_KINDS } from "./beast-tells.ts";
 
 export const STORMWHEEL_KIND = "stormwheel";
 export const STORMWHEEL_ID = "stormwheel"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id
@@ -81,7 +82,7 @@ export const STORMWHEEL = Object.freeze({
   stones: Object.freeze({ count: 6, orbit: 1.5, spin: 1.6, reach: 1.7, cracks: 2, stun: .5 }),
   // Wind Shear: the eye lurches `lurch` tiles in a telegraphed direction over the move's active time, and pulls her with it at `pull`
   // tiles a second (within the ring's reach): walk with it to keep in the eye
-  shear: Object.freeze({ lurch: 5, pull: 1.4 }),
+  shear: Object.freeze({ lurch: 5, pull: 1.4, wide: .9 /* its arrow tell's half-width (a pull: drawn as pale waves) */ }),
   // Funnel Drop: a marked circle (`radius`) tracked on her for `track` of the wind-up; it strikes and throws her `throw` tiles out from
   // its centre; with The Eye Closes a second one lands `pairDelay` s later where she is when the first lands
   funnel: Object.freeze({ radius: 2, track: .6, throw: 1.4, pairDelay: .65 }),
@@ -154,7 +155,7 @@ export const STORMWHEEL_WEIGHTS = Object.freeze({ swHail: 3, swShear: 2, swFunne
 // the kindling line, the debris lanes, the whirl's rising), strikes (bolts and funnels landing: at most 4 Ground Strikes live,
 // STORMWHEEL.strike.cap; the thunderheads' and the kindling's bolts besides), hail in flight (6), bursts, thunderheads (3), fires (8),
 // debris in flight (4) and firewhirls (2).
-export const STORMWHEEL_CAPS = Object.freeze({ marks: 18, hail: 6, bursts: 14, strikes: 10, actors: 1, rain: 96, puffs: 24, clouds: 3, fires: 8, debris: 4, whirls: 2 });
+export const STORMWHEEL_CAPS = Object.freeze({ marks: BEAST_TELL_KINDS.stormwheel.cap /* its tells (beast-tells.ts; 18) */, hail: 6, bursts: 14, strikes: 10, actors: 1, rain: 96, puffs: 24, clouds: 3, fires: 8, debris: 4, whirls: 2 });
 
 // ---------------------------------------------------------------- the storm as a system (2026-12-28 rework; stormwheel-hooks.ts runs it)
 // Tim: "The Atlas shows a storm cloud over the claimed section and a few around it. The storm wanders, and the player hears it a few
