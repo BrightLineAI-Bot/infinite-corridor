@@ -906,7 +906,8 @@ function smoothChain(shapes, isBody) {
 function* tremorUpgrade(seq, calm) {
   return yield* upgrade(seq, { dunes: function* (sc) {
     const worm = layerOf(sc, "worm"), shapes0 = worm.shapes.map((q) => q.shape === "circle" && (q.fill === "wm1" || q.fill === "wm2") ? { ...q, shape: "ball", ramp: q.fill === "wm1" ? ["wm0", "wm1", "wm2"] : ["wm0", "wm1", "wm2", "wm3"], light: [-.7, -.5] } : q);
-    const shapes = smoothChain(shapes0, (q) => q.shape === "ball");
+    // Tim (pass 5 review): the older look, its balls kept as separate ringed segments for their depth (no smoothChain here)
+    const shapes = shapes0;
     const s2 = edit(sc, { replace: { worm: { ...worm, shapes } },
       after: { far: [smokeOf(calm, "haze", [0, 190, sc.w, 60], { scale: [50, 10], ramp: ["sk3", "sk4", "du3"], threshold: .5, profile: [0, .5, 1], light: [-.6, -1], lit: .6, speed: [1, 0] })],
         dunes: [smokeOf(calm, "sand", [0, 232, sc.w, 50], { scale: [30, 7], ramp: ["du2", "du3", "du4", "sd"], threshold: .56, profile: [0, .5, 1], light: [-.6, -1], lit: .6, speed: [4, 0], seed: 7 })] } });
