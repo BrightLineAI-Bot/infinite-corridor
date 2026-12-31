@@ -1,6 +1,7 @@
 // The Rendhorn's capture scene (2026-12-31; docs/art-bible.md). It cannot be penned (it is no mount), so its scene plays on its fifth
 // felling (capture-scenes.ts, a `fell` row). The brute is the game's own figure (rendhorn-render.ts REND_LOOK: its build, its horns, its
-// wings, its goat legs, the slab of its greatsword), painted as one sculpted body (capture-scene-paint.ts sculpt groups).
+// wings, its goat legs, the slab of its greatsword), painted the way the game draws it (paintFigure, pass 3: tapering chains, one
+// lofted trunk, one silhouette, each shape shaded as one; the sun's rim only on the outline that faces it).
 //
 // Pass 2 (Tim, 2026-12-31: "one dark, murky shot ... the figure is lost in red murk, the blade is unreadable, the lava cracks are simple
 // lines"): a story in five shots on an ash plain at dusk, every one backlit by the low sun behind it (a gold and ember horizon) with a
@@ -9,14 +10,16 @@
 //   plain   a wide shot: the ash plain to a black ridge under the dusk, smoke along the ridge, ash and embers rising; far out on the
 //           plain it stands against the sun, wings furled, the greatsword planted at its side.
 //   wings   closer, from low: it unfurls its wings, the membranes glowing through with the sun behind them.
-//   drag    down at the ground: the greatsword dragged through the ash, its point cutting a furrow that runs molten behind it, sparks.
-//   rend    it cuts the air: a rent opens beside it, and out of it comes its own fist, burning, at you.
-//   hero    close, from below: head and horns against the sky, ember eyes, the blade over its shoulder; its name.
+//   drag    low on the plain: it comes on toward you, the greatsword dragged at its side, its point cutting a furrow that runs molten
+//           back to the horizon behind it.
+//   rend    it cuts the air: a rent opens beside it, and out of it comes a clawed hand wreathed in the blood-fire, at you.
+//   hero    a three-quarter view from low: ember eyes and fangs, ridged horns, wings half spread and lit through, the greatsword
+//           planted with the sun on its edge, the lava lighting it from below; its name.
 // Three depth planes in each: the sky and ridge, the plain and the brute, near smoke and dark rocks. Smoke, ash and embers drift in
 // layers; under Reduced Motion and Safe Mode (`calm`) every shot holds one still (wings spread, the furrow cut, the fist out), no shake.
 // Bounded: the backdrops painted once and shared, each body painting within PAINT.maxArea and its own build step (a generator that
 // yields after each painting); deterministic (constants and the engine's value noise only).
-import { paintBody, backlight, bodyActor, paintMasses, blank, gridSprite } from "./capture-scene-paint.ts";
+import { PAINT, bodyActor, paintMasses, blank, gridSprite } from "./capture-scene-paint.ts";
 import * as PAINTER from "./capture-scene-paint.ts";
 import { smokeOf } from "./capture-scene-art-3.ts";
 import { seqOf, nameCaption, showAt } from "./capture-scene-kit.ts";
@@ -47,35 +50,104 @@ export const REND_SCENE = f({ w: 180, h: 320, title: REND_NAME,
   cut: 1.0, // the rend shot: when the blade cuts the air (s)
 });
 
-// ------------------------------------------------------------------ the brute (the game's figure: REND_LOOK, posed and painted)
-const MATS = f({
-  fur: { ramp: ["ink", "fu0", "fu1", "fu2", "fu3", "fu4"], tex: "fur", texK: .28, rim: "lv3" },
-  skin: { ramp: ["ink", "fu1", "sn1", "sn2", "sn3", "sn4"], tex: "skin", texK: .22, rim: "lv3" },
-  horn: { ramp: ["as3", "hn1", "hn2", "hn3", "tx"], spec: .06, glint: "tx", rim: "lv4" },
-  wing: { ramp: ["ink", "fu1", "wg1", "wg1", "wg2", "wg3"], tex: "soft", trans: .3, vein: "fu1", rim: "lv3" },
-  bone: { ramp: ["ink", "fu1", "fu2", "fu3"], rim: "lv3" },
-  hoof: { ramp: ["ink", "as1", "as2", "as3"], spec: .05, glint: "as4" },
-  iron: { ramp: ["ink", "ink", "ink", "ir1", "ir1", "ir2"], tex: "metal", texK: .25, rim: "lv3" }, // no specular: its flat faces the camera (a glint would whiten the whole slab)
-  edge: { ramp: ["ir3", "ir4", "tx"], emit: .55, spec: .2, glint: "tx" },
-  grip: { ramp: ["ink", "fu2", "as4"] },
-  eye: { ramp: ["lv1", "ey1", "ey1", "lv4"], emit: .7, spec: .3, glint: "lv4" },
-  tooth: { ramp: ["hn1", "hn2", "hn3", "tx"], spec: .1, glint: "tx" },
-  fire: { ramp: ["bl0", "rt1", "rt1", "bl2", "lv4"], emit: .5 },
+// ------------------------------------------------------------------ the brute (pass 3: painted the way the game's figure is drawn)
+// Tim, 2026-12-31 (pass 2's review): "separate brown balls ... orange rims outlining every ball". The height-field painter shaded every
+// ellipsoid as its own dome. paintFigure paints it as rendhorn-render.ts draws it: every limb ONE tapering chain (round cones whose
+// bellies swell and taper into round joints), the trunk one lofted shape with the yoke and the neck, the head one skull; each shape
+// shaded as one by its distance to its own edge (no dome on each mass): a broad flat body, a band of the lava's warm light along the
+// edges that face down toward it, a band of shadow along the edges turned away; ONE ink silhouette round the whole figure (a hairline
+// on the sun's side, heavier on its shadow side); the sun's rim only on the figure's own outline where it faces the sun. Horns ridged and
+// graded root to tip; membranes lit through from behind, brightest where they are thinnest between the bones, veined.
+// FIG: the lava's direction (screen, y down), the sun's (behind it, up and to the left); bands (pixels per K); the outline widths.
+const FIG = f({ key: f([.3, .95]), sun: f([-.5, -.87]), band: .085, minBand: 1.6, rim: 1.6, sil: 1.05, silShadow: 1.9, seam: .55 });
+// Materials: a ramp (darkest to brightest), where the flat body sits on it (`base`), the rim's colour; horns: ridge spacing (pixels per
+// K) and the tip darkened; a membrane; an emitter; the flame.
+const FMAT = f({
+  fur: f({ ramp: f(["ink", "fu0", "fu1", "fu2", "fu3", "fu4"]), base: .4, lit: .42, dark: .32, rim: "lv3" }),
+  skin: f({ ramp: f(["fu0", "fu1", "sn1", "sn2", "sn3", "sn4"]), base: .46, lit: .44, dark: .3, rim: "lv3" }),
+  horn: f({ ramp: f(["fu1", "as3", "hn1", "hn2", "hn3", "tx"]), base: .58, lit: .35, dark: .3, rim: "lv4", ridge: .05, tip: f(["fu1", "as3"]) }),
+  hoof: f({ ramp: f(["ink", "as0", "as1", "as2", "as3"]), base: .3, lit: .4, dark: .25, rim: "lv3" }),
+  bone: f({ ramp: f(["ink", "fu0", "fu1", "fu2", "fu3", "fu4"]), base: .38, lit: .4, dark: .25, rim: "lv3" }),
+  iron: f({ ramp: f(["ink", "ir1", "ir1", "ir2", "ir3"]), base: .32, lit: .3, dark: .3, rim: "ir4" }),
+  grip: f({ ramp: f(["ink", "fu1", "fu2", "as3"]), base: .4, lit: .3, dark: .3, rim: "as4" }),
+  tooth: f({ ramp: f(["as3", "hn2", "hn3", "tx"]), base: .62, lit: .3, dark: .3, rim: "tx" }),
+  wing: f({ ramp: f(["fu1", "wg1", "wg2", "wg3", "lv2", "lv3"]), membrane: true, rim: "lv3" }),
+  flame: f({ ramp: f(["bl0", "rt1", "bl2", "lv3", "lv4"]), flame: true }),
 });
-// The light plan: the sun low behind it (a hot rim on its upper and sun-side edges), the lava's light from below and in front (its key,
-// warm, on the chest's underside, the forearms, the blade's flat), a little cool fill from the dusk overhead. No ragged edge.
-const LIGHT = backlight([-.45, -1], [.25, .45, .85], { keyK: .62, amb: .05, fill: .06, rimK: 1.25, edgeRim: false, rough: 0, gamma: 1.3 });
+// Signed distance to a part (negative inside) at (x, y), its outward normal into N, its param along a chain into N.t.
+const N = { x: 0, y: 0, t: 0 };
+function sdPart(q, x, y) {
+  if (q.k === "cone") { const [ax, ay] = q.a, [bx, by] = q.b, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-6; let t = ((x - ax) * dx + (y - ay) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const cx = ax + dx * t, cy = ay + dy * t, ex = x - cx, ey = y - cy, dd = Math.sqrt(ex * ex + ey * ey), bl = q.belly ? 1 + (q.belly[0] - 1) * Math.exp(-(((t - q.belly[1]) / .32) ** 2)) : 1, r = (q.r[0] + (q.r[1] - q.r[0]) * t) * bl;
+    N.x = dd > 1e-6 ? ex / dd : 0; N.y = dd > 1e-6 ? ey / dd : 0; N.t = (q.t0 ?? 0) + ((q.t1 ?? 1) - (q.t0 ?? 0)) * t; return dd - r; }
+  if (q.k === "ell") { const c = Math.cos(q.rot || 0), s = Math.sin(q.rot || 0), lx = (x - q.c[0]) * c + (y - q.c[1]) * s, ly = -(x - q.c[0]) * s + (y - q.c[1]) * c, rx = q.r[0], ry = q.r[1], k = Math.sqrt((lx / rx) ** 2 + (ly / ry) ** 2);
+    let gx = lx / (rx * rx), gy = ly / (ry * ry); const gl = Math.sqrt(gx * gx + gy * gy) || 1; gx /= gl; gy /= gl; N.x = gx * c - gy * s; N.y = gx * s + gy * c; N.t = 0; return (k - 1) * Math.min(rx, ry); }
+  // a polygon: the nearest edge, the sign by crossings
+  const P = q.pts; let best = 1e9, inside = false, nx = 0, ny = 0;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i]; if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
+    const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-6; let t = ((x - ax) * dx + (y - ay) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = x - (ax + dx * t), ey = y - (ay + dy * t), d2 = ex * ex + ey * ey;
+    if (d2 < best) { best = d2; const l = Math.sqrt(d2) || 1; nx = ex / l; ny = ey / l; } }
+  const d = Math.sqrt(best); N.x = inside ? -nx : nx; N.y = inside ? -ny : ny; N.t = 0; return inside ? -d : d;
+}
+function boxOf(q) { if (q.k === "cone") { const R = Math.max(q.r[0], q.r[1]) * (q.belly ? q.belly[0] : 1) + 1; return [Math.min(q.a[0], q.b[0]) - R, Math.min(q.a[1], q.b[1]) - R, Math.max(q.a[0], q.b[0]) + R, Math.max(q.a[1], q.b[1]) + R]; }
+  if (q.k === "ell") { const R = Math.max(q.r[0], q.r[1]) + 1; return [q.c[0] - R, q.c[1] - R, q.c[0] + R, q.c[1] + R]; }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of q.pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return [x0 - 1, y0 - 1, x1 + 1, y1 + 1]; }
+// Paint a figure: `groups` [{ m, z, parts, sil?: false, clip?: group index }] back to front, then `details` (lines and dots on top, each
+// optionally clipped to a group's pixels). Returns a painted body (bodyActor's input). `K` scales the bands.
+function paintFigure({ w, h, groups, details = [], K = 50, seed = 9340 }) {
+  if (!(w > 0 && h > 0 && w <= PAINT.maxSide && h <= PAINT.maxSide && w * h <= PAINT.maxArea)) throw new Error("figure: bad size");
+  const out = new Array(w * h).fill(null), D = new Float32Array(w * h).fill(99), own = new Int16Array(w * h).fill(-1), band = Math.max(FIG.minBand, K * FIG.band), [kx, ky] = FIG.key, [sx, sy] = FIG.sun;
+  const order = groups.map((g, i) => i).sort((a, b) => groups[a].z - groups[b].z); let work = 0;
+  for (const gi of order) { const g = groups[gi], M = FMAT[g.m], boxes = g.parts.map(boxOf); let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9; for (const b of boxes) { X0 = Math.min(X0, b[0]); Y0 = Math.min(Y0, b[1]); X1 = Math.max(X1, b[2]); Y1 = Math.max(Y1, b[3]); }
+    const R = M.ramp, n = R.length;
+    for (let y = Math.max(0, Math.floor(Y0 - 2)); y <= Math.min(h - 1, Math.ceil(Y1 + 2)); y++) for (let x = Math.max(0, Math.floor(X0 - 2)); x <= Math.min(w - 1, Math.ceil(X1 + 2)); x++) {
+      const px = x + .5, py = y + .5; let d = 1e9, nx = 0, ny = 0, t = 0, pm = null;
+      for (let i = 0; i < g.parts.length; i++) { const b = boxes[i]; if (px < b[0] - 2 || px > b[2] + 2 || py < b[1] - 2 || py > b[3] + 2) continue; work++; const v = sdPart(g.parts[i], px, py); if (v < d) { d = v; nx = N.x; ny = N.y; t = N.t; pm = g.parts[i].m || null; } }
+      const p = y * w + x; if (g.sil !== false && d < D[p]) D[p] = d; if (d >= 0) continue;
+      if (g.clip !== undefined && own[p] !== g.clip) continue;
+      const Mx = pm ? FMAT[pm] : M, Rx = Mx.ramp, nn = Rx.length, e = -d, bay = BAY[(y & 3) * 4 + (x & 3)], fk = nx * kx + ny * ky;
+      let name;
+      if (Mx.flame) { const v = Math.min(1, e / (band * 1.6)) + (vnoise(px / 3, py / 5, seed) - .5) * .3; name = Rx[Math.max(0, Math.min(nn - 1, Math.floor(v * (nn - 1) + .5 + (bay - .5) * FIG.seam)))]; }
+      else if (Mx.membrane) { // lit through from behind: brightest where it is thinnest, far from the bones; its veins darker
+        const bd = g.boneDist ? g.boneDist(px, py) : e; let v = .22 + .55 * Math.min(1, bd / (K * .22)) + .12 * Math.max(0, fk) * Math.max(0, 1 - e / band);
+        if (g.veins && g.veins(px, py) < .7) v -= .22; name = Rx[Math.max(0, Math.min(nn - 1, Math.floor(v * (nn - 1) + .5 + (bay - .5) * FIG.seam)))]; }
+      else { const edge = Math.max(0, 1 - e / band); let v = Mx.base + Mx.lit * Math.max(0, fk) * Math.sqrt(edge) - Mx.dark * Math.max(0, -fk) * edge;
+        if (Mx.ridge) { v += (t - .35) * .25 * (t < .7 ? 1 : -2.4); const rr = (t * 100 / (Mx.ridge * 100)) % 1; if (rr < .28) v -= .14; } // graded root to tip, ringed with ridges
+        let lv = Math.max(0, Math.min(nn - 1, Math.floor(v * (nn - 1) + .5 + (bay - .5) * FIG.seam))); name = Rx[lv];
+        if (Mx.tip && t > .86) name = Mx.tip[t > .94 ? 0 : 1]; }
+      out[p] = name; own[p] = gi; }
+  }
+  // the sun's rim on the outline that faces it, and the one silhouette: from the union's distance (its gradient the outward normal)
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const p = y * w + x, d = D[p]; if (d > FIG.silShadow) continue; work++;
+    let gx = D[p + 1] - D[p - 1], gy = D[p + w] - D[p - w]; const gl = Math.sqrt(gx * gx + gy * gy) || 1; gx /= gl; gy /= gl; const fs = gx * sx + gy * sy;
+    if (d < 0) { if (-d < FIG.rim && fs > .45 && own[p] >= 0 && !FMAT[groups[own[p]].m].flame) { const rim = (FMAT[groups[own[p]].m]).rim; if (rim && (-d < FIG.rim * .6 || BAY[(y & 3) * 4 + (x & 3)] < .5)) out[p] = rim; } continue; }
+    if (out[p]) continue; if (d <= FIG.sil || fs < -.1) out[p] = "ink"; }
+  // the details: lines and dots (eyes, fangs' shadow, the belly's lines, fur strands, the blade's edge), clipped where asked
+  for (const q of details) { const r = q.w / 2, [x0, y0, x1, y1] = q.k === "dot" ? [q.c[0] - q.r, q.c[1] - q.r, q.c[0] + q.r, q.c[1] + q.r] : [Math.min(q.a[0], q.b[0]) - r, Math.min(q.a[1], q.b[1]) - r, Math.max(q.a[0], q.b[0]) + r, Math.max(q.a[1], q.b[1]) + r];
+    for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(h - 1, Math.ceil(y1)); y++) for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(w - 1, Math.ceil(x1)); x++) { const p = y * w + x; work++;
+      if (q.clip !== undefined && !(q.clip.includes ? q.clip.includes(own[p]) : own[p] === q.clip)) continue;
+      const px = x + .5, py = y + .5; let d;
+      if (q.k === "dot") d = Math.sqrt((px - q.c[0]) ** 2 + ((py - q.c[1]) / (q.sq || 1)) ** 2) - q.r; else { const dx = q.b[0] - q.a[0], dy = q.b[1] - q.a[1], L2 = dx * dx + dy * dy || 1e-6; let t = ((px - q.a[0]) * dx + (py - q.a[1]) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; d = Math.hypot(px - q.a[0] - dx * t, py - q.a[1] - dy * t) - r * (q.taper ? 1 - t * .8 : 1); }
+      if (d < 0 && (q.a2 === undefined || BAY[(y & 3) * 4 + (x & 3)] < q.a2)) out[p] = q.name; } }
+  postWork(work);
+  const names = [], seen = new Map(), grid = new Int16Array(w * h).fill(-1);
+  for (let p = 0; p < w * h; p++) { const nm = out[p]; if (!nm) continue; let i = seen.get(nm); if (i === undefined) { i = names.length; names.push(nm); seen.set(nm, i); } grid[p] = i; }
+  return { w, h, grid, names };
+}
+
 // Pose keys (the body's frame, tiles, as rendhorn-render.ts swordPose): the sword hand and the blade's direction; the free fist.
 const POSES = f({
   rest: f({ hand: f([.24, .62, .86]), dir: f([.28, .42, -.62]), free: f([.18, -.64, .86]) }),
-  drag: f({ hand: f([-.02, .72, .76]), dir: f([-.88, .3, -.36]), free: f([.22, -.66, .9]) }),
+  plant: f({ hand: f([.42, .5, 1.12]), dir: f([.08, .1, -1]), free: f([.22, -.62, .9]) }),
+  drag: f({ hand: f([-.04, .7, .74]), dir: f([-.9, .26, -.36]), free: f([.26, -.64, .92]) }),
+  trail: f({ hand: f([.02, .74, .74]), dir: f([-.6, .45, -.36]), free: f([.26, -.64, .92]) }), // dragged out wide at its side (the drag shot: the slab seen at its length)
   raise: f({ hand: f([.02, .16, 2.2]), dir: f([-.35, .05, .94]), free: f([.3, -.6, 1.0]) }),
   cut: f({ hand: f([.5, -.42, 1.34]), dir: f([.32, -.95, -.04]), free: f([-.2, -.6, 1.1]) }),
-  shoulder: f({ hand: f([.3, .36, 1.42]), dir: f([-.5, .26, .83]), free: f([.36, -.5, 1.12]) }),
 });
-// The skull for the painting (the game's masses, the muzzle set lower so the eyes show under the brow): cranium, brow, muzzle, jaw.
-const SKULL = f([f([0, 0, .04, .13, .14, .12]), f([.1, 0, .09, .07, .15, .04]), f([.2, 0, -.06, .11, .085, .07]), f([.12, 0, -.11, .1, .11, .055])]);
+// The skull for the painting (the game's masses, the muzzle a little lower so the eyes show under the brow): cranium, brow, muzzle, jaw.
+const SKULL = f([f([0, 0, .04, .13, .14, .12]), f([.1, 0, .085, .07, .15, .04]), f([.2, 0, -.055, .11, .085, .065]), f([.12, 0, -.11, .1, .11, .055])]);
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = (v) => Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1e-6;
+const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 // Two-bone reach from a toward t (lengths l1, l2), the middle joint bent toward `bend`: [mid, end].
 function reach(a, t, l1, l2, bend) {
   let d = sub(t, a), D = len(d); const max = (l1 + l2) * .999; if (D > max) { d = d.map((v) => v * max / D); D = max; }
@@ -83,65 +155,95 @@ function reach(a, t, l1, l2, bend) {
   let p = [bend[0] - u[0] * dot, bend[1] - u[1] * dot, bend[2] - u[2] * dot]; const pl = len(p); p = p.map((v) => v / pl);
   return [[a[0] + u[0] * along + p[0] * up, a[1] + u[1] * along + p[1] * up, a[2] + u[2] * along + p[2] * up], [a[0] + d[0], a[1] + d[1], a[2] + d[2]]];
 }
-// The brute's parts: `pose` (a POSES key), `wings` 0 furled .. 1 spread, `yaw` (0 facing you, + its front turned to your right), `K`
-// pixels a tile, `o` its feet in the painting, `legs` false for a shot that never shows them, `step` a stride (the near hoof forward).
-function bruteParts({ pose = "rest", wings = 0, yaw = .3, K = 50, o = [90, 150], legs = true, step = 0, crouch = 0, flare = 0, arms = true }) {
-  const L = REND_LOOK, P = [], c = Math.cos(yaw), s = Math.sin(yaw), Q = POSES[pose], bl = K * .07;
-  const pj = (q) => [o[0] + (-q[1] * c + q[0] * s) * K, o[1] - q[2] * K, (q[1] * s + q[0] * c) * K];
-  const cap = (a, b, r0, r1, m, sg = 1, x = {}) => P.push({ k: "cap", a: pj(a), b: pj(b), r: [r0 * K, r1 * K], m, sg, blend: bl, ...x });
-  const capN = (a, b, r0, r1, m) => P.push({ k: "cap", a: pj(a), b: pj(b), r: [r0 * K, r1 * K], m });
-  const ell = (q, ef, er, eu, m, sg = 1, x = {}) => P.push({ k: "ell", c: pj(q), r: [Math.sqrt((er * c) ** 2 + (ef * s) ** 2) * K, eu * K, Math.sqrt((er * s) ** 2 + (ef * c) ** 2) * K], m, sg, blend: bl, ...x });
-  const top = [L.top.f + crouch * .3, 0, L.top.z - crouch], pel = [L.pelvis.f, 0, L.pelvis.z - crouch], lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-  // the trunk: lofted through the game's levels, the yoke over the shoulders, the bare chest's plates and the belly on its front
-  const ch = lerp3(pel, top, .74), wa = lerp3(pel, top, .36), bb = K * .12;
-  ell([ch[0] + .03, 0, ch[2]], .3, .47, .3, "fur", 1, { blend: bb }); // the ribcage under the chest and the lats
-  ell([wa[0], 0, wa[2]], .21, .27, .24, "fur", 1, { blend: bb }); // the waist
-  ell([pel[0], 0, pel[2] + .04], .22, .29, .16, "fur", 1, { blend: bb }); // the hips
-  ell([top[0] + L.yoke[0], 0, top[2] + L.yoke[1]], L.yoke[2], L.yoke[3], L.yoke[4] * 1.3, "fur", 1, { blend: bb }); // the yoke
-  for (const sd of [-1, 1]) ell([ch[0] + .22, sd * .19, ch[2] + .05], .09, .2, .12, "skin", 1, { blend: K * .05 }); // the pectoral plates
-  ell([wa[0] + .16, 0, (ch[2] + wa[2]) / 2 - .04], .08, .15, .3, "skin", 1, { blend: K * .06 }); // the belly
-  // the neck into the head, held forward; the skull's masses (cranium, brow, muzzle, jaw), the eyes, fangs and tusks
+const segDist = (px, py, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-6; let t = ((px - a[0]) * dx + (py - a[1]) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t); };
+// The brute as figure groups: `pose` (a POSES key), `wings` 0 furled .. 1 spread, `yaw` (0 facing you, + its front turned to your right),
+// `K` pixels a tile, `o` its feet in the painting, `step` a stride, `flare` its eyes, `legs` false to leave them out.
+function bruteFig({ pose = "rest", wings = 0, yaw = .3, K = 50, o = [90, 150], step = 0, crouch = 0, flare = 0, legs = true }) {
+  const L = REND_LOOK, c = Math.cos(yaw), s = Math.sin(yaw), Q = POSES[pose], G = [], Dt = [];
+  const pj = (q) => [o[0] + (-q[1] * c + q[0] * s) * K, o[1] - q[2] * K, (q[1] * s + q[0] * c)];
+  const xy = (q) => { const p = pj(q); return [p[0], p[1]]; }, dep = (q) => pj(q)[2];
+  const cone = (a, b, r0, r1, extra = {}) => ({ k: "cone", a: xy(a), b: xy(b), r: [r0 * K, r1 * K], ...extra });
+  const wdt = (w, d) => Math.sqrt((w * c) ** 2 + (d * s) ** 2); // a level's half-width as seen
+  const top = [L.top.f + crouch * .3, 0, L.top.z - crouch], pel = [L.pelvis.f, 0, L.pelvis.z - crouch];
   const head = [L.head.f + crouch * .38, 0, L.head.z - crouch * 1.08], neck = [L.neck.f + crouch * .3, 0, L.neck.z - crouch];
-  cap(neck, head, L.neckW[0], L.neckW[1], "fur");
-  for (const [hf, hr, hz, ef, er, ez] of SKULL) ell([head[0] + hf, hr, head[2] + hz], ef, er, ez, "fur", 2, { blend: K * .03 });
-  for (const sd of [-1, 1]) { const e = [head[0] + .175, sd * .085, head[2] + .028]; if (sd * .5 * s + .85 * c > .15) ell(e, .02, L.eyeR * (1.25 + flare * .3), L.eyeR * .5, "eye", 0); // only an eye turned toward you
-    capN([head[0] + .2, sd * .055, head[2] - .07], [head[0] + .22, sd * .052, head[2] - .135], .014, .003, "tooth");
-    capN([head[0] + .16, sd * .085, head[2] - .1], [head[0] + .19, sd * .1, head[2] - .02], .016, .004, "tooth");
-    // the horns: one swept tube each through the game's points (its own sculpt group, so it is smooth from root to tip)
-    const H = L.horn; for (let k = 0; k + 1 < H.length; k++) cap([head[0] + H[k][0], sd * H[k][1], head[2] + H[k][2]], [head[0] + H[k + 1][0], sd * H[k + 1][1], head[2] + H[k + 1][2]], H[k][3], H[k + 1][3], "horn", sd < 0 ? 3 : 4, { blend: K * .02 }); }
-  // the arms: the deltoid's cap, a furred upper arm over the biceps, the heavy bare forearm, the fist; the right one on the sword
-  for (const sd of [-1, 1]) { const sh = [L.shoulder.f + crouch * .3, sd * L.shoulder.r, L.shoulder.z - crouch], A = L.arm, tgt = sd > 0 ? Q.hand : Q.free;
-    const [el, wr] = reach(sh, [tgt[0], sd > 0 ? tgt[1] : tgt[1], tgt[2]], A.upper, A.fore, [-.5, sd * .8, -.25]), mid = lerp3(el, wr, .3), fist = lerp3(el, wr, 1 + A.fist * .9 / A.fore);
-    ell([sh[0], sd * (L.shoulder.r + .01), sh[2] + .03], .15, .15, .13, "fur", 1, { blend: K * .1 });
-    cap(sh, el, A.w[0], A.w[1], "skin"); cap(el, mid, A.w[1], A.w[1] * 1.35, "skin"); cap(mid, wr, A.w[1] * 1.35, A.w[2], "skin"); ell(fist, A.fist, A.fist, A.fist * .92, "skin");
-    if (sd > 0) { const d = Q.dir, dl = len(d), u = d.map((v) => v / dl), tip = [fist[0] + u[0] * REND_VIEW.sword, fist[1] + u[1] * REND_VIEW.sword, Math.max(0, fist[2] + u[2] * REND_VIEW.sword)];
-      const a = pj(fist), b = pj(tip), ang = Math.atan2(b[1] - a[1], b[0] - a[0]), Ls = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = Math.cos(ang), uy = Math.sin(ang), w = REND_VIEW.blade * K * .5, z = (a[2] + b[2]) / 2 + 2;
-      // the greatsword: the grip back through the fist, a bar of a guard, the slab with its bright bevel along the cutting edge
-      P.push({ k: "cap", a: [a[0] - ux * K * .28, a[1] - uy * K * .28, a[2]], b: [a[0] + ux * K * .08, a[1] + uy * K * .08, a[2]], r: [K * .04, K * .04], m: "grip" });
-      P.push({ k: "box", c: [a[0] + ux * K * .12, a[1] + uy * K * .12, a[2] + 1], s: [K * .035, w * 1.5, K * .05], rot: ang, bev: 1, m: "iron" });
-      const bx = a[0] + ux * (K * .14 + Ls / 2), by = a[1] + uy * (K * .14 + Ls / 2);
-      P.push({ k: "box", c: [bx, by, z], s: [Ls / 2 - K * .07, w, K * .05], rot: ang, bev: Math.max(1, K * .02), m: "iron" });
-      P.push({ k: "box", c: [bx - uy * w * .82, by + ux * w * .82, z + 1], s: [Ls / 2 - K * .09, Math.max(.8, w * .16), K * .04], rot: ang, bev: .5, m: "edge" }); } }
-  // the legs: the goat's (a heavy thigh, the knee forward, the reverse-bent hock, the cannon, the cloven hoof)
-  if (legs) for (const sd of [-1, 1]) { const Lg = L.leg, hip = [L.hip.f, sd * L.hip.r, L.hip.z - crouch], fw = sd > 0 ? step : -step * .4, toe = [fw + .14, sd * (L.hip.r + .05), 0], fet = [fw + .02, toe[1], .08];
-    const [knee, hock] = reach(hip, [fet[0] - .1, fet[1], fet[2] + Lg.cannon * .94], Lg.thigh, Lg.shin, [1, 0, 0]), gas = lerp3(knee, hock, .3);
-    cap(hip, knee, Lg.w[0], Lg.w[1], "fur"); cap(knee, gas, Lg.w[1], Lg.w[1] * 1.35, "fur"); cap(gas, hock, Lg.w[1] * 1.35, Lg.w[2], "fur"); cap(hock, fet, Lg.w[2], Lg.w[3], "fur");
-    for (const t of [-1, 1]) capN([fet[0], fet[1] + t * .025, .06], [toe[0], toe[1] + t * .035, .02], .04, .028, "hoof"); }
-  // the wings: membranes from the back between the finger bones, half-furled .. spread (the game's points), the bones over them
+  const near = c >= 0 ? 1 : -1; // its right side is the near one while its front is toward you and turned right
+  // the wings: membranes from the back between the finger bones, the bones over them (the game's points)
   for (const sd of [-1, 1]) { const W = L.wing, lp = (k) => { const a = W.folded[k], b = W.spread[k]; return [a[0] + (b[0] - a[0]) * wings, sd * (a[1] + (b[1] - a[1]) * wings), a[2] + (b[2] - a[2]) * wings - crouch]; };
-    const root = [W.root[0], sd * W.root[1], W.root[2] - crouch], bod = [W.body[0], sd * W.body[1], W.body[2] - crouch], el = lp(0), wr = lp(1), T = [lp(2), lp(3), lp(4), lp(5)];
-    const zw = pj([-.3, sd * .3, 1.5])[2] - K * .25, xy = (q) => { const p = pj(q); return [p[0], p[1]]; }, hub = xy(wr);
-    P.push({ k: "mem", pts: [xy(root), xy(el), hub, ...T.map(xy), xy(bod)], z: zw, m: "wing", veins: T.map((t) => [hub[0], hub[1], ...xy(t)]), tilt: [-sd * .2, .1], hub, fold: .3 + (1 - wings) * .6, folds: 3 });
-    capN(root, el, .05, .036, "bone"); capN(el, wr, .036, .028, "bone"); for (const t of T) capN(wr, t, .022, .007, "bone");
-    capN(wr, [wr[0] + .02, wr[1] + sd * .02, wr[2] + .1], .025, .004, "tooth"); }
-  return P;
+    const root = [W.root[0], sd * W.root[1], W.root[2] - crouch], bod = [W.body[0], sd * W.body[1], W.body[2] - crouch], el = lp(0), wr = lp(1), T = [lp(2), lp(3), lp(4), lp(5)], z = dep([-.3, sd * .3, 1.5]) - .4;
+    const P = [xy(root), xy(el), xy(wr)]; let prev = xy(T[0]); P.push(prev);
+    for (let k = 1; k <= 4; k++) { const q = k < 4 ? xy(T[k]) : xy(bod), m = [(prev[0] + q[0]) / 2, (prev[1] + q[1]) / 2], hub = xy(wr); P.push([m[0] + (hub[0] - m[0]) * .22, m[1] + (hub[1] - m[1]) * .22], q); prev = q; } // the scallops
+    const bones = [[xy(root), xy(el)], [xy(el), xy(wr)], ...T.map((t) => [xy(wr), xy(t)])], hub = xy(wr), tips = T.map(xy);
+    G.push({ m: "wing", z, parts: [{ k: "poly", pts: P }], boneDist: (x, y) => { let b = 1e9; for (const [a, q] of bones) b = Math.min(b, segDist(x, y, a, q)); return b; },
+      veins: (x, y) => { let b = 1e9; for (let k = 0; k < 3; k++) { const a = tips[k], q = tips[k + 1], m = [(a[0] + q[0]) / 2 + (hub[0] - (a[0] + q[0]) / 2) * .12, (a[1] + q[1]) / 2 + (hub[1] - (a[1] + q[1]) / 2) * .12]; b = Math.min(b, segDist(x, y, [hub[0] + (m[0] - hub[0]) * .25, hub[1] + (m[1] - hub[1]) * .25], m)); } return b; } });
+    G.push({ m: "bone", z: z + .01, sil: false, parts: [cone(root, el, .05, .036), cone(el, wr, .036, .03), ...T.map((t) => cone(wr, t, .022, .006)), cone(wr, [wr[0] + .02, wr[1] + sd * .02, wr[2] + .12], .026, .004, { m: "tooth" })] }); }
+  // the legs: the goat's (a heavy thigh, the knee forward, the reverse-bent hock, the cannon, the cloven hoof)
+  if (legs) for (const sd of [-1, 1]) { const Lg = L.leg, hip = [L.hip.f, sd * L.hip.r, L.hip.z - crouch], fw = sd > 0 ? step : -step, toe = [fw + .14, sd * (L.hip.r + .05), 0], fet = [fw + .02, toe[1], .08];
+    const [knee, hock] = reach(hip, [fet[0] - .1, fet[1], fet[2] + Lg.cannon * .94], Lg.thigh, Lg.shin, [1, 0, 0]), z = (dep(hip) + dep(knee)) / 2 + (sd === near ? .02 : -.02);
+    G.push({ m: "fur", z, parts: [cone(hip, knee, Lg.w[0], Lg.w[1], { belly: [1.18, .35] }), cone(knee, hock, Lg.w[1], Lg.w[2], { belly: [1.3, .26] }), cone(hock, fet, Lg.w[2], Lg.w[3]),
+      ...[-1, 1].map((t) => cone([fet[0], fet[1] + t * .022, .07], [toe[0], toe[1] + t * .032, .02], .038, .026, { m: "hoof" }))] });
+    if (K > 40) for (let k = 0; k < 3; k++) { const a = lerp3(hip, knee, .25 + k * .22), b = [a[0] - .03, a[1], a[2] - .14]; Dt.push({ k: "line", a: xy([a[0] - .06, a[1], a[2]]), b: xy(b), w: Math.max(1, K * .022), name: "fu3", taper: true, clip: G.length - 1 }); } } // the fur combed down the thigh
+  // the trunk: lofted through the game's levels (each the width it shows from here), the yoke, the neck rising out of it
+  const lv = (tq, fo) => lerp3(pel, top, tq).map((v, i) => (i === 0 ? v + fo : v));
+  const T = L.trunk, tp = [];
+  for (let k = T.length - 1; k > 0; k--) { const a = T[k], b = T[k - 1]; tp.push(cone(lv(a[0], a[1]), lv(b[0], b[1]), wdt(a[2], a[3]), wdt(b[2], b[3]))); }
+  tp.push({ k: "ell", c: xy([top[0] + L.yoke[0], 0, top[2] + L.yoke[1]]), r: [wdt(L.yoke[3], L.yoke[2]) * K, L.yoke[4] * K * 1.3] }, cone(neck, head, L.neckW[0], L.neckW[1]));
+  const trunkI = G.length; G.push({ m: "fur", z: dep([0, 0, 1.3]), parts: tp });
+  // the bare chest: the pectoral plates and the belly, shaded as their own planes inside the trunk (the lava lights their undersides)
+  const chZ = lerp3(pel, top, .78), waZ = lerp3(pel, top, .4), front = s * 0 + c; // how far its front faces you
+  if (front > .2) { const ch = [];
+    for (const sd of [-1, 1]) ch.push({ k: "ell", c: xy([chZ[0] + .28, sd * .19, chZ[2] - .02]), r: [wdt(.18, .06) * K, .1 * K], rot: sd * -.12 * c });
+    ch.push({ k: "ell", c: xy([waZ[0] + .2, 0, (chZ[2] + waZ[2]) / 2 - .06]), r: [wdt(.13, .05) * K, .24 * K] });
+    G.push({ m: "skin", z: dep([0, 0, 1.3]) + .001, sil: false, clip: trunkI, parts: ch });
+    const bI = G.length - 1;
+    for (let r = 0; r < 3; r++) { const y = (chZ[2] + waZ[2]) / 2 + .1 - r * .11; Dt.push({ k: "line", a: xy([waZ[0] + .26, -.1, y]), b: xy([waZ[0] + .26, .1, y]), w: Math.max(1, K * .014), name: "sn1", clip: bI }); }
+    Dt.push({ k: "line", a: xy([chZ[0] + .3, 0, chZ[2] + .04]), b: xy([waZ[0] + .26, 0, waZ[2] - .1]), w: Math.max(1, K * .014), name: "sn1", clip: bI }); }
+  // the head: one skull; horns ridged and graded; the face (brow's shadow, ember eyes, nostrils, the snarl, fangs and tusks)
+  const hz = dep(head) + .05, headI = G.length; G.push({ m: "fur", z: hz, parts: SKULL.map(([hf, hr, hh, ef, er, ez]) => ({ k: "ell", c: xy([head[0] + hf, hr, head[2] + hh]), r: [wdt(er, ef) * K, ez * K] })) });
+  const H = L.horn; for (const sd of [-1, 1]) { const parts = []; for (let k = 0; k + 1 < H.length; k++) parts.push(cone([head[0] + H[k][0], sd * H[k][1], head[2] + H[k][2]], [head[0] + H[k + 1][0], sd * H[k + 1][1], head[2] + H[k + 1][2]], H[k][3], H[k + 1][3], { t0: k / (H.length - 1), t1: (k + 1) / (H.length - 1) }));
+    G.push({ m: "horn", z: hz + (sd * s < 0 ? -.08 : .02) * 1 + (sd === near ? .01 : -.06), parts }); }
+  const hp = (hf, hr, hh) => xy([head[0] + hf, hr, head[2] + hh]);
+  if (front > -.1) { Dt.push({ k: "line", a: hp(.15, -.12, .045), b: hp(.15, .12, .045), w: Math.max(1, K * .04), name: "ink", clip: headI }); // the brow's shadow over the eyes
+    for (const sd of [-1, 1]) { if (sd * .5 * s + .85 * c < .1) continue; const e = hp(.18, sd * .082, .03), r = Math.max(.9, K * .02 * (1 + flare * .3));
+      Dt.push({ k: "dot", c: e, r: r * 2.2, sq: .55, name: "lv1", a2: .5 }, { k: "dot", c: e, r: r * 1.3, sq: .5, name: "ey1" }, { k: "dot", c: [e[0] - sd * .2, e[1]], r: Math.max(.5, r * .5), sq: .6, name: "lv4" }); }
+    Dt.push({ k: "line", a: hp(.22, -.075, -.085), b: hp(.27, 0, -.095), w: Math.max(1, K * .018), name: "ink", clip: headI }, { k: "line", a: hp(.27, 0, -.095), b: hp(.22, .075, -.085), w: Math.max(1, K * .018), name: "ink", clip: headI });
+    for (const sd of [-1, 1]) Dt.push({ k: "dot", c: hp(.29, sd * .03, -.03), r: Math.max(.6, K * .01), name: "ink", clip: headI });
+    const teeth = []; for (const sd of [-1, 1]) { if (sd * .7 * s + .7 * c < -.1) continue; teeth.push(cone([head[0] + .22, sd * .055, head[2] - .085], [head[0] + .23, sd * .05, head[2] - .14], .01, .002), cone([head[0] + .17, sd * .09, head[2] - .11], [head[0] + .2, sd * .105, head[2] - .035], .011, .002)); }
+    if (teeth.length) G.push({ m: "tooth", z: hz + .01, sil: false, parts: teeth }); }
+  // the arms: the deltoid's cap, the upper arm, the heavy bare forearm, the fist; the right one on the sword
+  let blade = null;
+  for (const sd of [-1, 1]) { const sh = [L.shoulder.f + crouch * .3, sd * L.shoulder.r, L.shoulder.z - crouch], A = L.arm, tgt = sd > 0 ? Q.hand : Q.free;
+    const [el, wr] = reach(sh, tgt, A.upper, A.fore, [-.5, sd * .8, -.25]), fist = lerp3(el, wr, 1 + A.fist * .9 / A.fore), z = (dep(sh) + dep(el) + dep(wr)) / 3 + .03;
+    G.push({ m: "skin", z, parts: [{ k: "ell", c: xy([sh[0], sd * (L.shoulder.r + .01), sh[2] + .03]), r: [wdt(.16, .15) * K, .15 * K], m: "fur" }, cone(sh, el, A.w[0], A.w[1], { belly: [1.18, .42] }), cone(el, wr, A.w[1], A.w[2], { belly: [1.38, .3] }), { k: "ell", c: xy(fist), r: [A.fist * K, A.fist * K * .92] }] });
+    if (sd > 0) { const d = Q.dir, dl = len(d), u = d.map((v) => v / dl), tip = [fist[0] + u[0] * REND_VIEW.sword, fist[1] + u[1] * REND_VIEW.sword, Math.max(-.02, fist[2] + u[2] * REND_VIEW.sword)]; blade = { fist, tip, z: (dep(fist) + dep(tip)) / 2 + .02 }; } }
+  // the greatsword: a black slab, a clipped point, the guard and the wrapped grip; its edge on the sun's side catching the light
+  if (blade) { const a = xy(blade.fist), b = xy(blade.tip), dx = b[0] - a[0], dy = b[1] - a[1], Ls = Math.hypot(dx, dy) || 1, ux = dx / Ls, uy = dy / Ls, w = REND_VIEW.blade * K * .5, nx = -uy, ny = ux;
+    const es = (nx * FIG.sun[0] + ny * FIG.sun[1]) > 0 ? 1 : -1, g0 = K * .14, at = (k, side) => [a[0] + ux * (g0 + (Ls - g0) * k) + nx * w * side * es, a[1] + uy * (g0 + (Ls - g0) * k) + ny * w * side * es];
+    const slab = [at(0, -.85), at(.07, -.85), at(.09, -1), at(.95, -1), at(1, -.5), at(.83, 1), at(.09, 1), at(.07, .85), at(0, .85)];
+    G.push({ m: "iron", z: blade.z, parts: [{ k: "poly", pts: slab }, { k: "cone", a: [a[0] + ux * K * .1 + nx * w * 1.6, a[1] + uy * K * .1 + ny * w * 1.6], b: [a[0] + ux * K * .1 - nx * w * 1.6, a[1] + uy * K * .1 - ny * w * 1.6], r: [K * .04, K * .04] }, { k: "cone", a: [a[0] - ux * K * .3, a[1] - uy * K * .3], b: [a[0] + ux * K * .08, a[1] + uy * K * .08], r: [K * .04, K * .04], m: "grip" }] });
+    const bi = G.length - 1, ea = at(.09, .82), eb = at(.83, .82), ec = at(.98, -.45);
+    Dt.push({ k: "line", a: at(.1, -.15), b: at(.66, -.18), w: Math.max(1, w * .18), name: "ink", clip: bi }, // the fuller
+      { k: "line", a: ea, b: eb, w: Math.max(1, w * .3), name: "ir3", clip: bi }, { k: "line", a: ea, b: eb, w: Math.max(1, w * .14), name: "ir4", clip: bi }, { k: "line", a: at(.86, .7), b: ec, w: Math.max(1, w * .14), name: "ir4", clip: bi }, // the bevel and its hard light
+      { k: "line", a: at(.3, .86), b: at(.55, .86), w: Math.max(1, w * .1), name: "tx", clip: bi }); // where the sun catches it
+    // the fist round the grip, over the blade
+    G.push({ m: "skin", z: blade.z + .01, parts: [{ k: "ell", c: a, r: [L.arm.fist * K, L.arm.fist * K * .92] }] }); }
+  return { groups: G, details: Dt, tip: blade ? xy(blade.tip) : null };
+}
+// A clawed hand out of the rent, open and reaching at you, wreathed in the blood-fire: the palm, four fingers in two joints each ending
+// in a hooked claw of horn, the thumb, tongues of flame behind and over it. Its wrist at (48, 104) in a 104 x 116 painting.
+function handFig() {
+  const G = [], Dt = [], o = [52, 66];
+  const fl = (x, y, h, wd, lean, z) => ({ m: "flame", z, sil: false, parts: [{ k: "poly", pts: [[x - wd, y], [x - wd * .7 + lean * .3, y - h * .45], [x + lean, y - h], [x + wd * .6 + lean * .4, y - h * .4], [x + wd, y], [x, y + wd * .6]] }] });
+  for (let k = 0; k < 8; k++) { const x = o[0] - 40 + k * 11.5, h = 30 + ((k * 7) % 5) * 8 + (k === 3 || k === 4 ? 16 : 0), wd = 8 + (k % 3) * 2.5; G.push(fl(x, o[1] + 22 - Math.abs(k - 3.5) * 2.5, h, wd, (k - 3.5) * 3.4 + (k % 2 ? 4 : -4), -1)); } // the fire behind it, in overlapping tongues
+  G.push({ m: "skin", z: 0, parts: [{ k: "cone", a: [o[0] + 4, o[1] + 50], b: [o[0], o[1] + 14], r: [15, 18] }, { k: "ell", c: [o[0], o[1] + 6], r: [21, 18] }] }); // the wrist and the palm
+  const fingers = [[-20, -14, -30, -32], [-7, -20, -10, -44], [7, -20, 9, -44], [19, -13, 28, -32]];
+  for (const [bx, by, tx, ty] of fingers) { const a = [o[0] + bx * .8, o[1] + 2 + by * .4], m = [o[0] + (bx + tx) / 2, o[1] + (by + ty) / 2 - 2], t = [o[0] + tx, o[1] + ty], cl = [t[0] + (t[0] - m[0]) * .75 + (bx < 0 ? 4 : -4), t[1] + (t[1] - m[1]) * .8 + 7];
+    G.push({ m: "skin", z: .1, parts: [{ k: "cone", a, b: m, r: [5.4, 4.4] }, { k: "cone", a: m, b: t, r: [4.4, 3.4] }] }, { m: "horn", z: .2, sil: true, parts: [{ k: "cone", a: t, b: cl, r: [3.4, .4], t0: .5, t1: 1 }] }); }
+  G.push({ m: "skin", z: .15, parts: [{ k: "cone", a: [o[0] + 18, o[1] + 16], b: [o[0] + 32, o[1] + 2], r: [6, 4.4] }] }, { m: "horn", z: .2, parts: [{ k: "cone", a: [o[0] + 32, o[1] + 2], b: [o[0] + 38, o[1] - 6], r: [3, .4], t0: .55, t1: 1 }] }); // the thumb and its claw
+  for (let k = 0; k < 5; k++) { const x = o[0] - 32 + k * 16, y = o[1] + 26 + (k % 2) * 10; G.push(fl(x, y, 18 + ((k * 3) % 4) * 6, 5 + (k % 2) * 2, (k - 2) * 4, .5)); } // the fire licking up over it
+  return { groups: G, details: [] };
 }
 function* paintFrames(make, poses) { const fr = {}; for (const [name, list] of Object.entries(poses)) { fr[name] = []; for (const p of list) { fr[name].push(make(p)); yield; } } return fr; }
-const brute = (o, w, h, seed = 9321, light = LIGHT, mats = MATS) => paintBody(bruteParts(o), { w, h, mats, light, seed });
-// The close shot's materials: the body a step darker (a silhouette with form in it), its lit details unchanged.
-const HERO_MATS = f({ ...MATS, fur: { ...MATS.fur, ramp: ["ink", "ink", "ink", "fu0", "fu1", "fu2"], rim: "sk4" }, skin: { ...MATS.skin, ramp: ["ink", "ink", "fu1", "fu1", "sn1", "sn2"], rim: "sk4" }, horn: { ...MATS.horn, ramp: ["as3", "hn1", "hn1", "hn2", "hn3"], spec: .02 }, wing: { ...MATS.wing, ramp: ["ink", "fu1", "fu1", "wg1", "wg2"], trans: .25 } });
-// The close shot: against the sun, mostly silhouette: little key, the rim on every edge toward the sky, the eyes and the blade's edge lit.
-const HERO_LIGHT = backlight([0, -1], [.2, .4, .9], { keyK: .32, amb: .03, fill: .04, rimK: .7, edgeRim: false, rough: 0, gamma: 1.4 });
+const brute = (o, w, h, seed = 9341) => { const F = bruteFig(o); return paintFigure({ w, h, groups: F.groups, details: F.details, K: o.K, seed }); };
 
 // ------------------------------------------------------------------ the plain: faceted crust, molten fissures, foreshortened
 // paintLava: the ground seen from a little above, `yh` its horizon; a jittered cell lattice laid on the ground plane (each cell a crust
@@ -187,8 +289,6 @@ const nearSmoke = (calm, id, y, h, seed) => smokeOf(calm, id, [0, y, W, h], { sc
 const lavaGlow = (y, into) => ({ kind: "glow", x: W / 2, y, r: 130, squash: 1.5, tint: "lv2", amounts: [.06, .14], into, only: ["plain"], falloff: 1.3 });
 const scene = (id, layers) => ({ id, w: W, h: H, period: 12, still: .3, seed: 9311, palette: REND_SCENE_PALETTE, layers });
 const keysOf = (rows) => rows.map(([t, x, y, more]) => ({ t, ...(x == null ? {} : { x, y }), ...(more || {}) }));
-const rimOn = (only, x, y, into) => ({ kind: "glow", x, y, r: 70, squash: 1, tint: "lv3", amounts: [.18, .36], into, only, edgeOnly: true, rim: 2, falloff: .6 });
-const BODY_INTO = ["fu2", "fu3", "fu4", "wg2", "wg3", "hn2"];
 
 // ------------------------------------------------------------------ the rent and the furrow
 function rentShapes() {
@@ -198,11 +298,14 @@ function rentShapes() {
     { shape: "poly", open: true, points: [[0, -50], [1, -36], [-1, -22], [2, -8], [-1, 6], [2, 20], [0, 34], [0, 48]], stroke: "tx" },
   ];
 }
-// The furrow: the ground split behind the blade's point as it passes (each piece shown when the point reaches it), molten.
-const FURROW = f({ y: 244, from: 176, to: 20, n: 10, t0: .15, t1: 1.6 });
+// The furrow: the ground split behind the blade's point, run back to the horizon (it has dragged it all the way), molten; each piece
+// near the camera shown as the point reaches it (`at`: the story time the point passes the piece's near end).
+const FURROW = f({ from: f([2, 126]), to: f([30, 272]), n: 10, t0: .1, t1: 1.8 });
 function furrowShapes(calm) { const F = FURROW, out = [];
-  for (let i = 0; i < F.n; i++) { const xa = F.from - (F.from - F.to) * i / F.n, xb = F.from - (F.from - F.to) * (i + 1) / F.n, ya = F.y + Math.sin(i * 1.7) * 1.5, yb = F.y + Math.sin((i + 1) * 1.7) * 1.5, at = F.t0 + (F.t1 - F.t0) * (i + 1) / F.n, ks = calm ? undefined : showAt(at);
-    out.push({ shape: "poly", open: true, points: [[xa, ya + 2], [xb, yb + 2]], stroke: "lv0", keys: ks }, { shape: "poly", open: true, points: [[xa, ya + 1], [xb, yb + 1]], stroke: "lv2", keys: ks }, { shape: "poly", open: true, points: [[xa, ya], [xb, yb]], stroke: i > F.n - 3 ? "tx" : "lv4", keys: ks }, { shape: "poly", open: true, points: [[xa, ya - 1], [xb, yb - 1]], stroke: "lv1", keys: ks }); }
+  for (let i = 0; i < F.n; i++) { const k0 = i / F.n, k1 = (i + 1) / F.n, e0 = k0 * k0, e1 = k1 * k1, xa = F.from[0] + (F.to[0] - F.from[0]) * e0, ya = F.from[1] + (F.to[1] - F.from[1]) * e0, xb = F.from[0] + (F.to[0] - F.from[0]) * e1, yb = F.from[1] + (F.to[1] - F.from[1]) * e1;
+    const at = F.t0 + (F.t1 - F.t0) * Math.max(0, (k1 - .55) / .45), ks = calm || k1 <= .55 ? undefined : showAt(at), wide = k1 > .5;
+    out.push({ shape: "poly", open: true, points: [[xa + 1, ya], [xb + 1, yb]], stroke: "lv0", keys: ks }, { shape: "poly", open: true, points: [[xa, ya], [xb, yb]], stroke: k1 > .8 ? "lv4" : "lv3", keys: ks });
+    if (wide) out.push({ shape: "poly", open: true, points: [[xa - 1, ya], [xb - 1, yb]], stroke: "lv2", keys: ks }, { shape: "poly", open: true, points: [[xa + 2, ya], [xb + 2, yb]], stroke: "lv1", keys: ks }); }
   return out; }
 const plane = (id, area, shapes, extra = {}) => ({ id, kind: "vector", area, view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes, ...extra });
 
@@ -213,85 +316,64 @@ export function* rendhornSequenceGen(calm) {
   const plainGrid = blank(W, H); paintLava(plainGrid, W, H, YH, YH, { cell: 26 }); yield;
   const plainL = gridSprite("plain", plainGrid, W, H); const ridgeL = yield* ridge(YH, "ridge");
   const rockL = yield* rocks("rocks", [[[-8, 300], [10, 284], [26, 288], [40, 306], [46, H + 8], [-8, H + 8]], [[W + 8, 292], [W - 14, 280], [W - 34, 290], [W - 44, 308], [W - 50, H + 8], [W + 8, H + 8]]]);
-  const back = (sx) => [...skyLayers(calm, sx), ridgeL, smokeOf(calm, "ridgeSmoke", [0, YH - 40, W, 46], { scale: [40, 9], ramp: ["sk1", "sk2", "sk3"], threshold: .55, profile: [0, .55, 1], speed: [1, 0], seed: 9313, light: [0, 1], lit: .4 }), plainL, lavaGlow(250, ["as1", "as2", "as3", "ink", "as1", "as2"])];
+  const back = (sx) => [...skyLayers(calm, sx), ridgeL, smokeOf(calm, "ridgeSmoke", [0, YH - 40, W, 46], { scale: [40, 9], ramp: ["sk1", "sk2", "sk3"], threshold: .55, profile: [0, .55, 1], speed: [1, 0], seed: 9313, light: [0, 1], lit: .4 }), plainL, lavaGlow(250, ["as1", "as2", "as3", "ink"])];
+  const actor = (fr, anchor, fps = 2) => bodyActor((q) => q, fr, anchor, { idleFps: fps });
 
   // 1. the plain: far out on it, small against the sun, wings furled, the blade planted at its side
-  const small = yield* paintFrames((p) => brute(p, 120, 96, 9322), { stand: [{ pose: "rest", wings: 0, yaw: .35, K: 30, o: [46, 90] }] });
-  const plain = scene("rhPlain", [...back(70), { id: "beast", kind: "image", sprite: bodyActor((q) => q, small, [46, 90]), keys: calm ? [{ t: 0, x: 74, y: 208 }] : keysOf([[0, 74, 208, { scale: .94 }], [s(T.plain), 74, 209, { scale: 1 }]]), area: [0, 80, W, 160] },
+  const small = yield* paintFrames((p) => brute(p, 120, 100, 9342), { stand: [{ pose: "rest", wings: 0, yaw: .35, K: 32, o: [44, 94] }] });
+  const plain = scene("rhPlain", [...back(74), { id: "beast", kind: "image", sprite: actor(small, [44, 94]), keys: calm ? [{ t: 0, x: 76, y: 212 }] : keysOf([[0, 76, 212, { scale: .94 }], [s(T.plain), 76, 213, { scale: 1 }]]), area: [0, 80, W, 170] },
     rockL, nearSmoke(calm, "plainSmoke", 262, 58, 9315), ashFall(calm, [0, 100, W, 210], 30, 9316)]);
 
   // 2. the wings: closer and from low, they unfurl, the sun through the membranes
-  const wingP = (k) => ({ pose: "rest", wings: k, yaw: .18, K: 46, o: [116, 152] });
-  const wf = yield* paintFrames((p) => brute(p, 232, 196, 9323), calm ? { w2: [wingP(1)] } : { w0: [wingP(0)], w1: [wingP(.5)], w2: [wingP(1)] });
-  const wingsS = scene("rhWings", [...back(92), { id: "beast", kind: "image", sprite: bodyActor((q) => q, wf, [116, 152]), keys: calm ? [{ t: 0, x: 90, y: 300, pose: "w2" }] : keysOf([[0, 90, 302, { pose: "w0", scale: .97 }], [.55, null, null, { pose: "w1" }], [1.0, null, null, { pose: "w2" }], [s(T.wings), 90, 300, { scale: 1 }]]), area: [0, 60, W, 260] }, rockL, nearSmoke(calm, "wingSmoke", 270, 50, 9317), ashFall(calm, [0, 60, W, 250], 34, 9319)]);
+  const wingP = (k) => ({ pose: "rest", wings: k, yaw: .22, K: 46, o: [116, 152] });
+  const wf = yield* paintFrames((p) => brute(p, 232, 196, 9343), calm ? { w2: [wingP(1)] } : { w0: [wingP(0)], w1: [wingP(.5)], w2: [wingP(1)] });
+  const wingsS = scene("rhWings", [...back(90), { id: "beast", kind: "image", sprite: actor(wf, [116, 152]), keys: calm ? [{ t: 0, x: 90, y: 300, pose: "w2" }] : keysOf([[0, 90, 302, { pose: "w0", scale: .97 }], [.55, null, null, { pose: "w1" }], [1.0, null, null, { pose: "w2" }], [s(T.wings), 90, 300, { scale: 1 }]]), area: [0, 60, W, 260] },
+    rockL, nearSmoke(calm, "wingSmoke", 270, 50, 9317), ashFall(calm, [0, 60, W, 250], 34, 9319)]);
 
-  // 3. the drag: down at the ground, the blade's point through the ash and the furrow molten behind it
-  const lowGrid = blank(W, H); paintLava(lowGrid, W, H, 118, 118, { cell: 60, fy: 3600, seed: 9331 }); yield;
+  // 3. the drag: low on the plain, it comes on toward you, the greatsword dragged at its side, its point cutting a furrow that runs molten
+  // back to the horizon behind it
+  const lowGrid = blank(W, H); paintLava(lowGrid, W, H, 118, 118, { cell: 44, fy: 3000, seed: 9331 }); yield;
   const lowPlain = gridSprite("plain", lowGrid, W, H), lowRidge = yield* ridge(118, "ridge");
-  const blade = paintBody(bladeParts(), { w: 220, h: 104, mats: MATS, light: LIGHT, seed: 9324 }); yield;
-  const bladeKeys = calm ? [{ t: 0, x: FURROW.to, y: FURROW.y }] : Array.from({ length: 9 }, (_, i) => { const k = i / 8; return { t: FURROW.t0 + (FURROW.t1 - FURROW.t0) * k - .1 + (i === 0 ? -.05 : 0), x: 250 - (250 - FURROW.to) * k, y: FURROW.y }; });
-  const sparks = calm ? [] : Array.from({ length: 6 }, (_, i) => ({ shape: "circle", r: .6, fill: i % 2 ? "lv4" : "lv3", keys: Array.from({ length: 9 }, (_, j) => { const k = j / 8, ph = (j + i * 3) % 4; return { t: FURROW.t0 + (FURROW.t1 - FURROW.t0) * k - .1, x: 250 - (250 - FURROW.to) * k + 3 + i * 2, y: FURROW.y - 3 - ph * 3 - i, alpha: j === 8 ? 0 : 1 }; }) }));
-  const drag = scene("rhDrag", [...skyLayers(calm, 120, 118), lowRidge, lowPlain, lavaGlow(240, ["as1", "as2", "as3", "ink"]),
-    plane("furrow", [0, FURROW.y - 6, W, 14], furrowShapes(calm)),
-    { kind: "glow", x: 90, y: FURROW.y, r: 90, squash: 4, tint: "lv2", amounts: [.12, .26], into: ["as0", "as1", "as2", "as3", "ink"], only: ["plain"], falloff: 1.2, ...(calm ? {} : { rise: [FURROW.t0, FURROW.t1] }) },
-    { id: "blade", kind: "image", sprite: bodyActor((q) => q, { b: [blade] }, [6, 96]), keys: bladeKeys, area: [0, 120, W, 200] },
-    plane("sparks", [0, 120, W, 200], sparks), nearSmoke(calm, "dragSmoke", 268, 52, 9325), ashFall(calm, [0, 120, W, 200], 26, 9326)]);
+  const dragP = (st) => ({ pose: "trail", wings: .1, yaw: -.3, K: 64, o: [150, 166], step: st }), probe = bruteFig(dragP(0)), tipA = probe.tip.map(Math.round);
+  const dfr = yield* paintFrames((p) => brute(p, 240, 190, 9344), calm ? { walk: [dragP(0)] } : { walk: [dragP(.22), dragP(-.22)] });
+  const F = FURROW, dragKeys = calm ? [{ t: 0, x: F.to[0], y: F.to[1] }] : keysOf([[0, F.from[0] + (F.to[0] - F.from[0]) * .3, F.from[1] + (F.to[1] - F.from[1]) * .3, { scale: .62 }], [F.t1, F.to[0], F.to[1], { scale: 1 }], [s(T.drag), F.to[0] + 1, F.to[1] + 2, { scale: 1.02 }]]);
+  const drag = scene("rhDrag", [...skyLayers(calm, 110, 118), lowRidge, lowPlain, lavaGlow(240, ["as1", "as2", "as3", "ink"]),
+    plane("furrow", [0, 118, W, 170], furrowShapes(calm)),
+    { kind: "glow", x: 126, y: 230, r: 80, squash: .7, tint: "lv2", amounts: [.12, .24], into: ["as0", "as1", "as2", "as3", "ink"], only: ["plain"], falloff: 1.2 },
+    { id: "beast", kind: "image", sprite: actor(dfr, tipA, 3), keys: dragKeys, area: [0, 40, W, 280] },
+    nearSmoke(calm, "dragSmoke", 276, 44, 9325), ashFall(calm, [0, 120, W, 200], 30, 9326)]);
 
-  // 4. the rend: it cuts the air, a rent opens beside it, and out of the rent its burning fist comes at you
-  const rendP = (pose) => ({ pose, wings: .7, yaw: .42, K: 46, o: [80, 150] });
-  const rf = yield* paintFrames((p) => brute(p, 200, 200, 9327), calm ? { cut: [rendP("cut")] } : { raise: [rendP("raise")], cut: [rendP("cut")] });
-  const fist = paintBody(fistParts(), { w: 96, h: 112, mats: MATS, light: LIGHT, seed: 9328 }); yield;
-  const RX = 134, RY = 168, cut = C.cut;
+  // 4. the rend: it cuts the air, a rent opens beside it, and out of the rent comes a clawed hand wreathed in the blood-fire, at you
+  const rendP = (pose) => ({ pose, wings: .7, yaw: .42, K: 46, o: [84, 150] });
+  const rf = yield* paintFrames((p) => brute(p, 210, 200, 9345), calm ? { cut: [rendP("cut")] } : { raise: [rendP("raise")], cut: [rendP("cut")] });
+  const hand = (() => { const Hf = handFig(); return paintFigure({ w: 104, h: 120, groups: Hf.groups, details: Hf.details, K: 40, seed: 9346 }); })(); yield;
+  const RX = 136, RY = 166, cut = C.cut;
   const rentKeys = calm ? [{ t: 0, x: RX, y: RY, scale: 1, alpha: 1 }] : [{ t: 0, x: RX, y: RY, scale: .05, alpha: 0 }, { t: cut - .01, alpha: 0 }, { t: cut, alpha: 1, scale: .1 }, { t: cut + .25, scale: 1 }, { t: 2.3, scale: 1.04 }];
-  const fistKeys = calm ? [{ t: 0, x: 120, y: 262, scale: 1 }] : keysOf([[0, RX, RY + 24, { scale: .3, alpha: 0 }], [cut + .3, RX, RY + 24, { alpha: 0 }], [cut + .36, RX, RY + 26, { scale: .36, alpha: 1 }], [s(T.rend), 120, 262, { scale: 1 }]]);
-  const rend = scene("rhRend", [...back(60), { id: "beast", kind: "image", sprite: bodyActor((q) => q, rf, [80, 150]), keys: calm ? [{ t: 0, x: 62, y: 290, pose: "cut" }] : keysOf([[0, 62, 290, { pose: "raise" }], [cut - .12, null, null, { pose: "cut" }], [s(T.rend), 60, 291]]), area: [0, 40, W, 280] },
+  const handKeys = calm ? [{ t: 0, x: 118, y: 286, scale: 1 }] : keysOf([[0, RX, RY + 30, { scale: .3, alpha: 0 }], [cut + .3, RX, RY + 30, { alpha: 0 }], [cut + .36, RX, RY + 32, { scale: .34, alpha: 1 }], [s(T.rend), 118, 286, { scale: 1 }]]);
+  const rend = scene("rhRend", [...back(60), { id: "beast", kind: "image", sprite: actor(rf, [84, 150]), keys: calm ? [{ t: 0, x: 62, y: 290, pose: "cut" }] : keysOf([[0, 62, 290, { pose: "raise" }], [cut - .12, null, null, { pose: "cut" }], [s(T.rend), 60, 291]]), area: [0, 40, W, 280] },
     plane("rent", [0, 60, W, 220], rentShapes(), { view: { x: RX, y: RY, scale: 1, squash: 1, up: 0 }, keys: rentKeys }),
     { kind: "glow", x: RX, y: RY, r: 70, squash: .8, tint: "rt1", amounts: [.12, .24], into: ["sk2", "sk3", "sk4", "fu2", "fu3", "rg1", "rg2", "sn2", "sn3", "ir2"], only: ["beast", "sky", "ridge"], falloff: 1.1, ...(calm ? {} : { rise: [cut, cut + .3] }) },
-    { id: "fist", kind: "image", sprite: bodyActor((q) => q, { f: [fist] }, [48, 60]), keys: fistKeys, area: [0, 60, W, 260] },
-    { kind: "glow", x: 120, y: 240, r: 60, squash: 1, tint: "bl2", amounts: [.12, .22], into: ["as1", "as2", "as3", "sk2", "sk3", "as1", "as2"], only: ["plain", "rocks"], falloff: 1.2, ...(calm ? {} : { rise: [cut + .4, s(T.rend)] }) },
-    rockL, nearSmoke(calm, "rendSmoke", 272, 48, 9329), ashFall(calm, [0, 60, W, 250], 30, 9332)]);
+    { id: "hand", kind: "image", sprite: actor({ h: [hand] }, [52, 116], 2), keys: handKeys, area: [0, 60, W, 260] },
+    { kind: "glow", x: 120, y: 250, r: 64, squash: 1, tint: "bl2", amounts: [.12, .24], into: ["as1", "as2", "as3", "rk1", "rk2"].filter((n) => n in REND_SCENE_PALETTE), only: ["plain", "rocks"], falloff: 1.2, ...(calm ? {} : { rise: [cut + .4, s(T.rend)] }) },
+    rockL, nearSmoke(calm, "rendSmoke", 276, 44, 9329), ashFall(calm, [0, 60, W, 250], 30, 9332)]);
 
-  // 5. the hero: close and from below, head and horns against the sky, the blade over its shoulder; its name
-  const heroP = (flare) => ({ pose: "shoulder", wings: .45, yaw: .2, K: 130, o: [100, 380], legs: false, flare });
-  const hf = yield* paintFrames((p) => brute(p, 200, 240, 9333, HERO_LIGHT, HERO_MATS), calm ? { h: [heroP(0)] } : { h: [heroP(0), heroP(1)] });
-  const heroRise = yield* rocks("rise", [[[-8, 226], [20, 214], [44, 220], [70, 208], [96, 214], [124, 204], [150, 214], [W + 8, 206], [W + 8, H + 8], [-8, H + 8]]]);
-  const heroRidge = yield* ridge(236, "ridge"), heroGrid = blank(W, H); paintLava(heroGrid, W, H, 236, 236, { cell: 22, seed: 9337 }); yield;
-  const hero = scene("rhHero", [...skyLayers(calm, 90, 236), { kind: "glow", x: 110, y: 170, r: 110, squash: 1, tint: "sk6", amounts: [.14, .3, .45], into: ["sk0", "sk1", "sk2", "sk3", "sk4"], only: ["sky"], falloff: 1.5 }, heroRidge, smokeOf(calm, "heroFar", [0, 180, W, 60], { scale: [40, 9], ramp: ["sk1", "sk2", "sk3"], threshold: .55, profile: [0, .55, 1], speed: [1, 0], seed: 9334, light: [0, 1], lit: .4 }),
-    gridSprite("plain", heroGrid, W, H), lavaGlow(300, ["as1", "as2", "as3", "ink"]),
-    { id: "beast", kind: "image", sprite: bodyActor((q) => q, hf, [100, 380], { idleFps: .8 }), keys: calm ? [{ t: 0, x: 90, y: 360 }] : keysOf([[0, 90, 364], [s(T.hero), 90, 360]]), area: [0, 0, W, H] }, heroRise, nearSmoke(calm, "heroSmoke", 220, 100, 9335), ashFall(calm, [0, 0, W, H], 36, 9336)]);
+  // 5. the hero: a three-quarter view from low, the dusk behind it: the face (ember eyes, fangs), the horns lit and ridged, the wings
+  // half spread and lit through, the greatsword planted with the sun on its edge, the lava lighting it from below; its name
+  const heroP = (flare) => ({ pose: "plant", wings: .45, yaw: .55, K: 98, o: [118, 224], flare });
+  const hf = yield* paintFrames((p) => brute(p, 240, 200, 9347), calm ? { h: [heroP(0)] } : { h: [heroP(0), heroP(1)] });
+  const heroGrid = blank(W, H); paintLava(heroGrid, W, H, 238, 238, { cell: 30, seed: 9337 }); yield;
+  const heroRidge = yield* ridge(238, "ridge"), heroRise = yield* rocks("rise", [[[-8, 282], [22, 270], [48, 276], [76, 266], [104, 272], [132, 262], [158, 270], [W + 8, 264], [W + 8, H + 8], [-8, H + 8]]]);
+  const hero = scene("rhHero", [...skyLayers(calm, 96, 238), { kind: "glow", x: 100, y: 200, r: 110, squash: 1.2, tint: "sk6", amounts: [.12, .26, .4], into: ["sk0", "sk1", "sk2", "sk3", "sk4"], only: ["sky"], falloff: 1.5 }, heroRidge, gridSprite("plain", heroGrid, W, H), lavaGlow(300, ["as1", "as2", "as3", "ink"]),
+    { id: "beast", kind: "image", sprite: actor(hf, [118, 224], .8), keys: calm ? [{ t: 0, x: 86, y: 300 }] : keysOf([[0, 86, 302], [s(T.hero), 86, 300]]), area: [0, 0, W, H] },
+    heroRise, nearSmoke(calm, "heroSmoke", 262, 58, 9335), ashFall(calm, [0, 0, W, H], 36, 9336)]);
 
   return seqOf("rendhorn", C.title, { plain, wings: wingsS, drag, rend, hero }, [
     { scene: "plain", duration: T.plain, transition: { kind: "fade", duration: 800 }, camera: "still", key: 1600 },
     { scene: "wings", duration: T.wings, camera: "still", key: calm ? 900 : 1500 },
-    { scene: "drag", duration: T.drag, camera: "still", key: calm ? 900 : 1100 },
-    { scene: "rend", duration: T.rend, camera: "still", key: calm ? 1200 : 2000 },
-    { scene: "hero", duration: T.hero, camera: "still", key: 2000, captions: [nameCaption(C.title, [1000, T.hero], 300)] },
+    { scene: "drag", duration: T.drag, camera: "still", key: calm ? 900 : 1700 },
+    { scene: "rend", duration: T.rend, camera: "still", key: calm ? 1200 : 2100 },
+    { scene: "hero", duration: T.hero, camera: "still", key: 2000, captions: [nameCaption(C.title, [1000, T.hero], 304)] },
   ]);
 }
-// The greatsword dragged: the forearm and fist reaching in from above right, the slab angled down to its point on the ground (the point
-// at (6, 96) in its painting), its bevel catching the sun along the cutting edge.
-function bladeParts() {
-  const P = [], tip = [6, 96], fist = [196, 16], ang = Math.atan2(fist[1] - tip[1], fist[0] - tip[0]), ux = Math.cos(ang), uy = Math.sin(ang), Ls = Math.hypot(fist[0] - tip[0], fist[1] - tip[1]) - 22, w = 13;
-  const cx = tip[0] + ux * Ls / 2, cy = tip[1] + uy * Ls / 2;
-  P.push({ k: "box", c: [cx, cy, 4], s: [Ls / 2, w, 3], rot: ang, bev: 2, m: "iron" });
-  P.push({ k: "box", c: [cx + uy * w * .8, cy - ux * w * .8, 6], s: [Ls / 2 - 3, 2.2, 3], rot: ang, bev: .6, m: "edge" }); // the bevel's bright line (its lower, cutting edge)
-  P.push({ k: "box", c: [tip[0] + ux * (Ls + 3), tip[1] + uy * (Ls + 3), 6], s: [3, w * 1.6, 4], rot: ang, bev: 1, m: "iron" }); // the guard
-  P.push({ k: "cap", a: [tip[0] + ux * (Ls + 5), tip[1] + uy * (Ls + 5), 6], b: [fist[0] + ux * 14, fist[1] + uy * 14, 6], r: [3.2, 3.2], m: "grip" });
-  P.push({ k: "cap", a: [228, -24, 2], b: [fist[0] + 4, fist[1] - 3, 8], r: [15, 11], m: "skin", sg: 1, blend: 3 }); // the forearm
-  P.push({ k: "ell", c: [fist[0], fist[1], 10], r: [12, 11, 10], m: "skin", sg: 1, blend: 3 }); // the fist round the grip
-  for (let k = 0; k < 4; k++) P.push({ k: "ell", c: [fist[0] - 9 + k * 1.5, fist[1] - 6 + k * 4.4, 16], r: [3.6, 2.6, 3], m: "skin" }); // its knuckles
-  return P;
-}
-// The fist out of the rent: the forearm coming at you out of the dark, the knuckles forward, the blood-fire licking up off it.
-function fistParts() {
-  const P = [], o = [48, 60];
-  P.push({ k: "cap", a: [o[0] + 22, o[1] - 34, -30], b: [o[0] + 4, o[1] - 4, 6], r: [13, 17], m: "skin", sg: 1, blend: 3 });
-  P.push({ k: "ell", c: [o[0], o[1] + 4, 12], r: [21, 19, 16], m: "skin", sg: 1, blend: 3 });
-  for (let k = 0; k < 4; k++) { const x = o[0] - 14 + k * 9.2, y = o[1] - 2 - Math.abs(k - 1.5) * 1.6; // the knuckles toward you, each finger folded down under its knuckle
-    P.push({ k: "ell", c: [x, y, 22], r: [4.6, 4, 5], m: "skin" }); P.push({ k: "cap", a: [x, y + 3, 24], b: [x + .5, y + 13, 23], r: [4, 3.6], m: "skin" }); }
-  P.push({ k: "cap", a: [o[0] + 20, o[1] + 6, 18], b: [o[0] - 6, o[1] + 17, 27], r: [5, 4], m: "skin" }); // the thumb across them
-  for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (k - 2.5) * .42, x = o[0] + Math.cos(a + Math.PI / 2) * 16 * (k % 2 ? .6 : 1), h = 26 + (k % 3) * 9; // the blood-fire
-    P.push({ k: "cap", a: [x, o[1] - 6, 4], b: [x + Math.cos(a) * h * .5, o[1] - 6 + Math.sin(a) * h, 2], r: [5.5, .6], m: "fire" }); }
-  return P;
-}
+
 export const CAPTURE_RENDHORN = f({ rendhorn: rendhornSequenceGen });
