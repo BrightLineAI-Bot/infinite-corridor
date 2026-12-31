@@ -388,5 +388,121 @@ function* sentinelScene(calm) {
 }
 export const voidSentinelSequenceGen = sentinelScene;
 
-export const CAPTURE_PAINTED_7 = f({ gravitantBell: gravitantBellSequenceGen, knifeChoir: knifeChoirSequenceGen, voidSentinel: voidSentinelSequenceGen });
+// ================================================================== the Vesperwing, the Ashen Meridian
+// renderer.ts actor(): a narrow dark body (#251d1d), two angular rust-red wings (#8b4b35) raised up and out from its shoulders, an
+// orange ember (#ed8a45) high on its body; elites.ts: "The Ashen Meridian", base form the veil moth, hovering, diving; "A winged
+// hunter of the hour when the light goes grey." / "Its ruined wings measure the Corridor by the shadows they erase." Painted as one
+// dark moth-hunter, a long tapering abdomen, feathered antennae, hooked forelegs, an ember burning in its chest; its forewings
+// and hindwings membranes of rust, torn along their trailing edges and holed, glowing where the low sun comes through them.
+export const VESPER_PALETTE = f({
+  ink: "#060405", sk0: "#1c1620", sk1: "#2e2230", sk2: "#4a2c30", sk3: "#7a3a2c", sk4: "#b4562c", sk5: "#e68a44", sk6: "#ffd08a",
+  gy0: "#2a2a2e", gy1: "#46464c", gy2: "#6a686c", gy3: "#8e8a8a",
+  as0: "#0e0c0e", as1: "#1a1618", as2: "#2a2224", as3: "#3e3230", as4: "#5a4640", as5: "#7e6252",
+  d0: "#0a0707", d1: "#251d1d", d2: "#3a2a26", d3: "#54403a",
+  r0: "#2e1610", r1: "#5a2c1e", r2: "#8b4b35", r3: "#b2643c", r4: "#d88a52",
+  e0: "#7a2c10", e1: "#ed8a45", e2: "#ffc070", e3: "#fff0c8",
+  tx: "#fff2e6",
+});
+export const VESPER_SCENE = f({ dur: 9600, title: "The Vesperwing" });
+const VESPER_MATS = f({
+  body: { ramp: ["ink", "d0", "d1", "d2", "d3"], tex: "soft", texK: .15, rim: "e1", rimDither: false, dither: .12 },
+  belly: { ramp: ["ink", "d0", "d1", "d2", "d3"], tex: "plate", texK: .2, rim: "e1", rimDither: false, dither: .12 },
+  fur: { ramp: ["ink", "d0", "d1", "d2", "r1"], tex: "fur", texK: .3, rim: "sk5", rimDither: false, dither: .14 },
+  wing: { ramp: ["d0", "r0", "r1", "r2", "r3", "r4"], tex: "soft", texK: .2, vein: "d1", trans: .3, rim: "e1", rimDither: false, dither: .14 },
+  hind: { ramp: ["d0", "r0", "r1", "r2", "r3"], tex: "soft", texK: .2, vein: "d1", trans: .25, rim: "sk5", rimDither: false, dither: .14 },
+  ember: { ramp: ["e0", "e1", "e2", "e3"], emit: .7, dither: .3 },
+  eye: { ramp: ["ink", "d0", "d1"], spec: .2, glint: "e2" },
+  leg: { ramp: ["ink", "d0", "d1", "d2"], rim: "sk5", rimDither: false },
+});
+const VESPER_LIGHT = f({ key: [0, -.4, .6], keyK: .3, amb: .04, fill: .05, wrap: .15, gamma: 1.6, rim: [0, 1], rimK: 1.7, outline: "ink", edgeRim: false, rough: 0, line: 4 });
+// The hunter about o (its thorax): `beat` -1..1 the wings' stroke (raised to lowered).
+function vesperParts({ beat = 0 }, o) {
+  const R = sculptRig(o, 1), P = R.P, lift = -beat * 22;
+  // the forewings: angular, raised up and out, the trailing edge torn into ragged points, a few holes eaten through
+  for (const d of [-1, 1]) {
+    const tip = [d * 86, -66 + lift], root = [d * 5, -8], lead = [[d * 24, -30 + lift * .3], [d * 52, -52 + lift * .7]], tr = [];
+    for (let k = 1; k <= 9; k++) { const t = k / 10, x = tip[0] + (d * 50 - tip[0]) * t, y = tip[1] + (8 - tip[1]) * t + (lift * .2) * (1 - t), cut = (k % 2 ? 6 : 1) + ih(k, d + 5) * 5; tr.push([x - d * cut * .5, y - cut]); }
+    const pts = [root, ...lead, tip, ...tr, [d * 30, 10], [d * 8, 8]], veins = [];
+    for (const q of [lead[1], tip, tr[2], tr[5], tr[8]]) veins.push([o[0] + root[0], o[1] + root[1], o[0] + q[0], o[1] + q[1]]);
+    P.push({ k: "mem", pts: pts.map(([x, y]) => [o[0] + x, o[1] + y]), z: -6, m: "wing", veins, veinW: .9, hub: [o[0] + root[0], o[1] + root[1]], fold: .2, folds: 4 });
+    // the hindwings: smaller, lower, swept back and torn
+    const ht = [d * 60, 22 + lift * .2], hp = [[d * 6, 4], [d * 34, 4 + lift * .1], ht]; for (let k = 1; k <= 6; k++) { const t = k / 7; hp.push([ht[0] + (d * 16 - ht[0]) * t - d * (k % 2 ? 5 : 0), ht[1] + (54 - ht[1]) * t]); }
+    hp.push([d * 8, 26]);
+    P.push({ k: "mem", pts: hp.map(([x, y]) => [o[0] + x, o[1] + y]), z: -8, m: "hind", veins: [[o[0] + d * 6, o[1] + 6, o[0] + ht[0], o[1] + ht[1]], [o[0] + d * 6, o[1] + 8, o[0] + d * 26, o[1] + 46]], veinW: .8, hub: [o[0] + d * 6, o[1] + 6], fold: .15, folds: 3 });
+    // hooked forelegs and the feathered antennae
+    R.tube([[d * 6, 4, 2, 4], [d * 15, 15, 1.4, 5], [d * 13, 27, .8, 6], [d * 9, 31, .5, 6]], "leg", 20 + d);
+    const ant = [[d * 2, -19], [d * 9, -32], [d * 17, -44], [d * 26, -50]];
+    for (let k = 0; k + 1 < ant.length; k++) R.c(ant[k], ant[k + 1], .9, .7, "leg", 0, 8, 8);
+    for (let k = 1; k < 8; k++) { const t = k / 8, i = Math.min(2, Math.floor(t * 3)), u = t * 3 - i, a = ant[i], b = ant[i + 1], x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u, L = 4 * (1 - t * .5);
+      R.c([x, y], [x + d * L * .6, y + L * .8], .45, .3, "leg", 0, 8, 8); R.c([x, y], [x - d * L * .3, y - L * .9], .45, .3, "leg", 0, 8, 8); }
+  }
+  // one body: thorax, a furred collar, a small head with two glossy eyes, the abdomen a long tapering sweep, curling a little
+  R.e([0, 0, 0], [9, 13, 8], "fur", 0, 1); R.e([0, -14, 2], [6, 6, 5], "body", 0, 1);
+  sweptTail(R, [[0, 8], [1, 30], [-1, 54], [3, 74], [7, 86]], (k) => .8 + 7.6 * Math.pow(1 - k, 1.1), .8, [[0, "belly"]], -1, -3, 24, 1);
+  for (const d of [-1, 1]) R.e([d * 4.6, -14.5, 4], [1.7, 2.3, 1.6], "eye", 0, 0);
+  // the ember burning in its chest, seen through the cracks between the dark plates over it
+  R.e([0, -3, 7], [4.4, 5.6, 1.5], "ember", 0, 0);
+  for (const [a, b] of [[[-6, -8], [5, -5]], [[-5, -1], [6, 1]], [[-6, 4], [4, 6]]]) R.c(a, b, 1.7, 1.5, "fur", 0, 8.4, 8.4);
+  return P;
+}
+function* vesperScene(calm) {
+  const W = W0, H = H0, D = VESPER_SCENE.dur / 1000, HZ = 196, g = blank(W, H);
+  // the sky: dusk going from ember at the horizon to violet-grey overhead, banded cloud low over the sun
+  paintBand(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, HZ + 2], [-4, HZ + 2]], ["sk0", "sk1", "sk2", "sk3", "sk4", "sk5", "sk6"], 10, HZ, { tx: 30, ty: 3, grain: .12, dither: .8, seed: 7411 }); yield;
+  // the far ridge, low and flat, a little paler (the ash in the air)
+  paintRock(g, W, H, [[-4, HZ - 6], [30, HZ - 9], [62, HZ - 5], [118, HZ - 8], [150, HZ - 4], [W + 4, HZ - 7], [W + 4, HZ + 4], [-4, HZ + 4]], { cell: 6, stretch: [2, .6], value: .2, gain: .3, ramp: ["as2", "as3", "gy1", "sk3"], key: [0, 1, .3], lip: "sk5", lipW: 1, lipMin: 0, seed: 7412 }); yield;
+  // the ash plain, the low sun raking it: pale streaks toward the light
+  const gr = blank(W, H);
+  paintRock(gr, W, H, [[-4, HZ], [W + 4, HZ], [W + 4, H + 4], [-4, H + 4]], { cell: 9, stretch: [3, .45], value: .08, gain: .5, ramp: ["ink", "as0", "as1", "as2", "as3", "as4", "as5"], key: [0, 1, .25], lip: "sk4", lipW: 1, lipMin: .2, seed: 7413,
+    light: [{ x: 90, y: HZ + 4, r: 90, sx: 1.4, sy: .35, k: .45 }] }); yield;
+  // the meridian stones: a ring of standing stones on the plain, each throwing a long shadow toward the viewer
+  const stones = [[28, 244, 8, 62], [64, 216, 4.5, 30], [118, 220, 4.5, 33], [152, 250, 9, 70], [92, 207, 3, 17], [-2, 336, 22, 190]], sh = blank(W, H), st = blank(W, H);
+  let n = 0;
+  for (const [x, y, hw, ht] of stones) {
+    // the shadow: a long wedge from its foot away from the sun, toward the bottom of the frame, widening
+    const dx = (x - 90) / (y - HZ + 4), len = (H - y) + 8;
+    for (let yy = y; yy < Math.min(H, y + len); yy++) { const t = (yy - y) / len, cx = x + dx * (yy - y) * 1.6, half = hw * (1 + t * 1.6); for (let xx = Math.floor(cx - half); xx <= Math.ceil(cx + half); xx++) { if (xx < 0 || xx >= W) continue; n++; const e = Math.abs(xx - cx) / half; if (e > 1 || (e > .8 && bay(xx, yy) < (e - .8) * 5) || (t > .7 && bay(xx, yy) < (t - .7) * 3)) continue; sh[yy * W + xx] = t < .4 ? "ink" : "as0"; } } }
+  postWork(n);
+  for (const [x, y, hw, ht] of stones) paintRock(st, W, H, [[x - hw, y + 1], [x - hw * .9, y - ht * .7], [x - hw * .5, y - ht], [x + hw * .4, y - ht * .96], [x + hw * .95, y - ht * .6], [x + hw, y + 1]], { cell: Math.max(3, hw * .8), stretch: [.8, 1.6], value: .04, gain: .4, ramp: ["ink", "as0", "as1", "as2", "as3"], key: [0, -.3, .3], lip: "sk5", lipW: 1, lipMin: 0, seed: 7414 + x });
+  yield;
+  // the wings' holes, eaten through them: cleared to the sky, an ember-burnt rim round each
+  const HOLES = [[44, -36, 5.5], [66, -50, 3.2], [36, 30, 4]];
+  const mk = (p) => { const b = paintBody(vesperParts(p, o), { w: W, h: 210, mats: VESPER_MATS, light: VESPER_LIGHT, seed: 7416 }), lift = -(p.beat || 0) * 22;
+    let ri = b.names.indexOf("r4"); if (ri < 0) { ri = b.names.length; b.names.push("r4"); } let m = 0;
+    for (const d of [-1, 1]) for (const [hx, hy, hr] of HOLES) { const cx = o[0] + d * hx, cy = o[1] + hy + (hy < 0 ? lift * (hx / 86) : lift * .2);
+      for (let y = Math.floor(cy - hr * 2); y <= cy + hr * 2; y++) for (let x = Math.floor(cx - hr * 2); x <= cx + hr * 2; x++) { if (x < 0 || y < 0 || x >= W || y >= 210) continue; m++;
+        const q = y * W + x, ux = x + .5 - cx, uy = y + .5 - cy, dd = Math.hypot(ux * .8 + uy * d * .5, (uy - ux * d * .6) * 1.3) / (hr * (.45 + 1.1 * vnoise(x / 1.6, y / 1.6, 7420 + d))); if (b.grid[q] < 0) continue; if (dd < 1) b.grid[q] = -1; else if (dd < 1.35) b.grid[q] = ri; } }
+    postWork(m); return b; };
+  const o = [90, 96];
+  const poses = calm ? { hover: [{ beat: -.2 }] } : { rise: [{ beat: -1 }, { beat: 0 }, { beat: .9 }, { beat: 0 }], hover: [{ beat: -.4 }, { beat: -.1 }, { beat: .2 }, { beat: -.1 }] };
+  const spr = yield* poseSprite(mk, poses, o, 3);
+  // its shadow: the wings' silhouette laid flat on the plain, sweeping toward the viewer and over the stones' shadows
+  const shw = 140, shh = 40, shp = blank(shw, shh); n = 0;
+  for (let y = 0; y < shh; y++) for (let x = 0; x < shw; x++) { n++; const u = (x - shw / 2) / (shw / 2), v = (y - shh * .45) / (shh * .5), wing = Math.abs(v + Math.abs(u) * .9 - .25) < .55 * (1 - Math.abs(u) * .5) && Math.abs(u) < 1, body = Math.abs(u) < .06 && v > -.6;
+    if ((wing || body) && !(Math.abs(u) > .8 && bay(x, y) < .5)) shp[y * shw + x] = "ink"; }
+  postWork(n);
+  const shadowSpr = bodyActor((q) => q, { flat: [(() => { const names = ["ink"], grid = new Int16Array(shw * shh).fill(-1); for (let p = 0; p < shw * shh; p++) if (shp[p]) grid[p] = 0; return { w: shw, h: shh, grid, names }; })()] }, [shw / 2, shh / 2]);
+  const VK = calm ? [{ t: 0, x: 90, y: 104, scale: 1, pose: "hover" }] : keysOf([[0, 90, HZ + 70, { scale: .5, pose: "rise" }], [1.6, 90, HZ + 50, { scale: .52 }], [3.6, 90, 132, { scale: .78 }], [5.0, 90, 106, { scale: .96, pose: "hover" }], [6.0, 90, 104, { scale: 1 }], [9.6, 90, 100, { scale: 1 }]]);
+  const sc = { id: "ashPlain", w: W, h: H, period: 8, still: .3, seed: 7410, palette: VESPER_PALETTE, layers: [
+    gridSprite("sky", g, W, H),
+    // the light going grey: the sky's warmth drained as it comes
+    { kind: "glow", x: 90, y: 60, r: 180, squash: .55, tint: "gy1", amounts: [.2, .4, .6], into: ["sk0", "sk1", "sk2", "gy0", "gy1", "gy2", "gy3", "as2", "as3"], only: ["sky"], falloff: .6, dither: .9, ...(calm ? { strength: .7 } : { rise: [4.2, 7.2] }) },
+    { id: "sun", kind: "vector", area: [50, 150, 80, 50], view: V0, shapes: [{ shape: "circle", x: 90, y: HZ - 2, r: 12, fill: "sk6", ...(calm ? { y: HZ + 6 } : { keys: [{ t: 0, y: HZ - 2 }, { t: 6.5, y: HZ + 14 }] }) }, { shape: "circle", x: 90, y: HZ - 2, r: 8, fill: "e3", ...(calm ? { y: HZ + 6 } : { keys: [{ t: 0, y: HZ - 2 }, { t: 6.5, y: HZ + 14 }] }) }] },
+    smokeOf(calm, "cloudBand", [0, 120, W, 60], { scale: [60, 8], ramp: ["sk2", "sk3", "sk4", "sk5"], rim: "sk6", threshold: .55, dither: .3, profile: [0, .5, 1], light: [0, 1], lit: .6, speed: [1, 0], warpSpeed: [1, 0], seed: 7417 }),
+    { id: "vesper", kind: "image", sprite: spr, keys: VK, area: [0, 0, W, H], fps: 3 },
+    { kind: "glow", x: 90, y: 104, r: 120, squash: 1, tint: "e1", amounts: [.3, .5], into: ["d1", "d2", "d3", "r1", "r2", "r3", "r4", "e1"], only: ["vesper"], edgeOnly: true, rim: 2, falloff: .5 },
+    { kind: "glow", x: 90, y: 102, r: 16, squash: 1, tint: "e2", amounts: [.2, .4], into: ["d1", "d2", "d3", "r2", "r3", "r4", "e1", "e2"], only: ["vesper"], falloff: 1.3, ...(calm ? {} : { rise: [4.6, 6] }) },
+    gridSprite("plain", gr, W, H),
+    { id: "shadows", kind: "image", sprite: bodyActor((q) => q, { flat: [(() => { const names = [], seen = new Map(), grid = new Int16Array(W * H).fill(-1); for (let p = 0; p < W * H; p++) { const nm = sh[p]; if (!nm) continue; let i = seen.get(nm); if (i === undefined) { i = names.length; names.push(nm); seen.set(nm, i); } grid[p] = i; } return { w: W, h: H, grid, names }; })()] }, [0, 0]),
+      keys: calm ? [{ t: 0, x: 0, y: 0, alpha: 0 }] : [{ t: 0, x: 0, y: 0, alpha: 1 }, { t: 3.6, alpha: 1 }, { t: 5.2, alpha: 0 }], area: [0, HZ, W, H - HZ] },
+    ...(calm ? [] : [{ id: "wingShadow", kind: "image", sprite: shadowSpr, keys: [{ t: 0, x: 90, y: HZ + 2, scale: .2, alpha: 0 }, { t: 3.0, x: 90, y: HZ + 6, scale: .3, alpha: .7 }, { t: 4.4, x: 90, y: 250, scale: .7, alpha: .9 }, { t: 5.6, x: 90, y: 330, scale: 1, alpha: .6 }], area: [0, HZ, W, H - HZ] }]),
+    gridSprite("stones", st, W, H),
+    smokeOf(calm, "ashDrift", [0, HZ - 6, W, 70], { scale: [44, 8], ramp: ["as2", "as3", "gy1", "as4"], threshold: .56, profile: [0, .4, 1], light: [0, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 7418 }),
+    { kind: "particles", area: [10, 60, 160, 200], count: calm ? 12 : 40, drift: [-14, -36], wobble: 3, bob: 1, ramp: ["e0", "e1", "e2"], cycles: 1, spread: 2, seed: 7419 },
+  ] };
+  return seqOf("vesperwing", VESPER_SCENE.title, { sc }, [{ scene: "sc", duration: VESPER_SCENE.dur, transition: { kind: "fade", duration: 800 }, key: calm ? 6000 : 6800, captions: [nameCaption(VESPER_SCENE.title, [D * 1000 - 3000, D * 1000], 300)] }], { color: "tx", shadow: "ink" });
+}
+export const vesperwingSequenceGen = vesperScene;
+
+export const CAPTURE_PAINTED_7 = f({ gravitantBell: gravitantBellSequenceGen, knifeChoir: knifeChoirSequenceGen, voidSentinel: voidSentinelSequenceGen, vesperwing: vesperwingSequenceGen });
 void sweptTail; void sculptRig; void vnoise;
