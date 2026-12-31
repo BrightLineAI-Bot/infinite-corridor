@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Release 1548, the Watcher remade in three lives, each with its own body:
+  - **The Shut Eye.**
+  - **The Reader:** the eye with the sigil's tools hung beneath it. It breaks the floor along the sigil's stroke while the rim crumbles inward.
+  - **The Swordsman:** a tall old ascetic in a loincloth with a crude iron cleaver, on the Unread Page. His lunges, blade beams that sometimes return, clap rings, after-image blades, feints and counters punish panic dodges.
+  - **Strength:** the Questing Beast's strength at your farthest ring, with three times its health over the three lives.
+  - **Rules:** a turn between lives pays nothing, and Through the Gate comes only on the last life. A fight must be finished in one go: a reload starts it again, though its last breath is kept.
+  - **Re-fights:** after the reopened eyes, the Watcher can be fought again by raising Immersion past the level it last fell at. Each re-fight's eye moves farther out and pays a lesser boon without a new stage.
+  - **Close View:** now works in the arena.
+
+- Release 1546: The Charnel Censer: a once-a-world thurible on a chain (Focus + Vigor), found at the Sexton's Lychgate. Its whirl, backwhirl and drop lay Incense, and the drop sows Grave Marks that claw up into corpse heaps; hold to whirl it round you in the Orbit Spin (a ring standing, a cone walking); three landed hits arm a charge: Charnel Burst bursts your heaps, Ossein Lances cracks them into homing bone spears, and the Requiem Slam raises husks, detonates every heap and opens Requiem. Kills leave heaps and bosses shed husks; dodge through a heap to kick it homing into the boss, and kicked heaps merge into a Grave Bomb. The censer swings on a live chain with its own animations in both views.
+- Release 1545: Blood Bus: the run-over is now a fatal blow that the robot's plating, the Strider Rig and the Trephining ward can't turn back (before, she could live inside the robot at almost zero health while the cab kept hitting her). Being under the ground (Mire Walk) doesn't save her either.
+- Release 1544: in the Ink Wastes, special foes (the Hoopwarden, elites, arena and quest foes) keep their own fights and no longer take the Astral Worm ink kit or its 1.5× damage.
+
 - Release 1543: Burnt Offering: under the Heavenly Pact, holding an armed charge pays a swing every 0.43 s and banks its strike (up to 6). The release lands the bank on its first foe and 35% of it on up to 4 more; a whiff, a dodge or a stun gives the stamina back. The Pact no longer applies to the Ascetic's Headdress: its taps and Pops cost no stamina under it (they paid before and gained nothing).
 - Release 1542: The Bloodstorm, while it rains: the Trephining Blade cuts 5% deeper; blood-soaked foes felled while they burn with its Searing Bleed leave viscera piles that bank up to three blood-flame swings (+10% and a ring of flame each); a burning foe struck again throws a small ring of blood flame. The rain half-soaks foes and lengthens a real Soak, and with the Bender's Gourd they tingle with faint sparks. Your water, puddles and Soaked turn blood red and your lightning black with gold; the Greatbow's fire burns in larger gouts. The skies clear inside towns.
 - Release 1541: every creature in the Ink Wastes now fights with the Astral Worm's moves, each in its own way.
