@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — Atlas cleanup
+## Release 1555 — Atlas cleanup
 
 Tim (2026-12-31), from screenshots of the colour overview: take off the chevrons ("we don't need the extra flutter"); remove the circles and semicircles that mark nothing ("it's not going to show just a waypoint unless it's significant, and if it's significant it has its own symbol"); every emblem's axis perpendicular to its long side points to the Ember Refuge, the stair's base toward it; and the left great-circle band must mirror the right one across the diagonal.
 
