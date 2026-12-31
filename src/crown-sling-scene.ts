@@ -3,8 +3,8 @@
 // the commit (she is already on the far crown), over the paused game, in the scene system of pixel-scene.ts:
 //   shot 1, "loose": the great tree's canopy under a wide sky; the bough, drawn back, snaps forward and flings the Wayfarer up out
 //     of the leaves, a spray of leaves behind her;
-//   shot 2, "beyond": open sky, two cloud decks streaming past, the Wayfarer seen from behind streaking away toward the horizon,
-//     small and flailing;
+//   shot 2, "beyond": open sky, two cloud decks streaming past, the Wayfarer flung away toward the horizon, shrinking and
+//     flailing;
 //   then a cut to white (a white veil over the canvas), and the game resumes on the landing.
 // A tap skips to the white. The heading ("NE · 300") is laid over the painting as one line of text. Reduced motion or safe mode do
 // not play it: main.ts keeps the 0.35 s white fade (crown-sling-render.ts). Deterministic data, built once (one sequence object, so
@@ -12,6 +12,7 @@
 import { timePalette } from "./pixel-compose.ts";
 import { createScenePlayer, sequenceStats, renderSequence } from "./pixel-scene.ts";
 import { fitCanvas } from "./pixel-story.ts";
+import { wayfarerSprite } from "./pixel-figures.ts";
 
 const f = Object.freeze;
 export const SLING_SCENE = f({ w: 180, h: 320, looseMs: 1400, beyondMs: 1800, whiteMs: 320, skipAfterMs: 300, period: 4, palette: "day" });
@@ -25,27 +26,22 @@ const line = (G, x0, y0, x1, y1, ch, wd = 1) => { const n = Math.max(1, Math.cei
 const quad = (G, a, c, b, ch, w0, w1) => { for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t, x = u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], y = u * u * a[1] + 2 * u * t * c[1] + t * t * b[1], wd = Math.max(1, R(w0 + (w1 - w0) * t)); blob(G, x, y, wd / 2, wd / 2, ch); } };
 const rows = (G) => G.map((r) => r.join(""));
 
-// The Wayfarer flung, seen from behind (Tim, 2026-12-31: "the silhouette of the wayfarer... flailing their arms as they're launched into
-// the horizon"; no cape): pale hair, the dark coat with its hem, arms and legs flailing in a four-frame loop, the body tilting a
-// little each frame (a slow tumble). Drawn at scale `k` (shrinking with distance: shot 2 hands from a near figure to farther ones).
-const FLAIL = f([ // per frame: left arm, right arm (angle from straight up, radians), left leg, right leg (from straight down), tilt
-  f({ la: -.5, ra: .6, ll: .35, rl: -.15, tilt: -.12 }), f({ la: -1.3, ra: .2, ll: -.1, rl: -.4, tilt: .04 }),
-  f({ la: -.2, ra: 1.3, ll: .4, rl: .1, tilt: .14 }), f({ la: -.9, ra: .9, ll: -.25, rl: .35, tilt: -.02 }),
-]);
-function flungSprite(k = 1) {
-  const Wd = Math.max(8, R(26 * k)), Ht = Math.max(10, R(30 * k)), cx = Wd / 2, cy = Ht / 2;
-  const fig = (F) => { const G = grid(Wd, Ht), c = Math.cos(F.tilt), sn = Math.sin(F.tilt), P = (x, y) => [cx + (x * c - y * sn) * k, cy + (x * sn + y * c) * k], lw = Math.max(1, R(2 * k));
-    const limb = (x0, y0, ang, len, ch, up) => { const [ax, ay] = P(x0, y0), [bx, by] = P(x0 + Math.sin(ang) * len, y0 + (up ? -1 : 1) * Math.cos(ang) * len); line(G, ax, ay, bx, by, ch, lw); return [bx, by]; };
-    const h1 = limb(-2.5, 6, F.ll, 8, "l", false), h2 = limb(2.5, 6, F.rl, 8, "l", false); blob(G, h1[0], h1[1], Math.max(.6, k), Math.max(.6, k), "b"); blob(G, h2[0], h2[1], Math.max(.6, k), Math.max(.6, k), "b"); // legs, boots
-    for (let y = -4; y <= 7; y += .25) { const half = 3.2 + (y > 2 ? (y - 2) * .45 : 0); for (let x = -half; x <= half; x += .25) { const [px, py] = P(x, y); put(G, px, py, y > 5 ? "m" : "#"); } } // the coat, its hem flaring
-    const a1 = limb(-3, -3.5, F.la, 8, "#", true), a2 = limb(3, -3.5, F.ra, 8, "#", true); blob(G, a1[0], a1[1], Math.max(.6, k * .9), Math.max(.6, k * .9), "s"); blob(G, a2[0], a2[1], Math.max(.6, k * .9), Math.max(.6, k * .9), "s"); // arms flung, bare hands
-    const [hx, hy] = P(0, -7.5); blob(G, hx, hy, 2.6 * k, 2.6 * k, "h"); const [gx, gy] = P(0, -6.3); blob(G, gx, gy, 2.4 * k, 1.1 * k, "g"); const [nx, ny] = P(0, -5.6); blob(G, nx, ny, 1.2 * k, .8 * k, "s"); // the back of her head (pale hair), the nape
-    return rows(G); };
-  const crouch = (() => { const G = grid(Wd, Ht), P = (x, y) => [cx + x * k, cy + y * k], lw = Math.max(1, R(2 * k));
-    for (let y = -1; y <= 7; y += .25) { const half = 3.4 + (y > 3 ? (y - 3) * .5 : 0); for (let x = -half; x <= half; x += .25) { const [px, py] = P(x, y); put(G, px, py, y > 5 ? "m" : "#"); } }
-    line(G, ...P(-3.2, 1), ...P(-4.5, 6), "#", lw); line(G, ...P(3.2, 1), ...P(4.5, 6), "#", lw); line(G, ...P(-3, 8), ...P(3, 8), "l", lw); // braced arms, legs folded under
-    const [hx, hy] = P(0, -3.5); blob(G, hx, hy, 2.6 * k, 2.6 * k, "h"); return rows(G); })();
-  return { anchor: [R(cx), Ht - 1], poses: { fly: FLAIL.map(fig), crouch: [crouch], idle: [crouch] }, key: { "#": "nr1", m: "md2", l: "nr2", b: "nr0", s: "pa2", h: "pa3", g: "pa1" }, stride: Math.max(2, 5 * k), idleFps: 8, speed: 60 };
+// The Wayfarer flung (Tim, 2026-12-31: "look at the way the Wayfarer was drawn in the other scenes... just copy that"): the game's own
+// Wayfarer figure (pixel-figures.ts wayfarerSprite, as the Omnividence cliff and every story scene draw it: hood, short cloak,
+// lantern), in silhouette. Its kneel is the crouch on the leaf; the flail is its own frames (the lantern arm raised, the stride)
+// turned a little further each frame, so she tumbles as she flails. Drawn at height `H` (shot 2 hands from a near figure to farther,
+// smaller ones). Rotation is nearest-neighbour over a square frame; built once.
+const FLAIL = f([f({ from: "raise", i: 0, turn: -.25 }), f({ from: "walk", i: 1, turn: .2 }), f({ from: "raise", i: 1, turn: .55 }), f({ from: "walk", i: 3, turn: .9 })]);
+function flungSprite(H = 30) {
+  const sp = wayfarerSprite(H), fr0 = sp.poses.idle[0], W0 = Math.max(...fr0.map((r) => r.length)), H0 = fr0.length, D = Math.ceil(Math.hypot(W0, H0)) + 2;
+  const pad = (rows, oy) => { const G = grid(D, D), ox = Math.floor((D - W0) / 2); rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") put(G, x + ox, y + oy, ch); })); return G; };
+  const turn = (rows, a) => { const S = pad(rows, Math.floor((D - H0) / 2)), G = grid(D, D), c = Math.cos(a), sn = Math.sin(a), m = (D - 1) / 2;
+    for (let y = 0; y < D; y++) for (let x = 0; x < D; x++) { const sx = R(m + (x - m) * c + (y - m) * sn), sy = R(m - (x - m) * sn + (y - m) * c); if (sx >= 0 && sy >= 0 && sx < D && sy < D && S[sy][sx] !== ".") G[y][x] = S[sy][sx]; }
+    return rows_(G); };
+  const rows_ = (G) => G.map((r) => r.join(""));
+  const fly = FLAIL.map((F) => turn(sp.poses[F.from][F.i % sp.poses[F.from].length], F.turn));
+  const crouch = rows_(pad(sp.poses.kneel[0], D - H0));
+  return { anchor: [Math.floor((D - W0) / 2) + sp.anchor[0], D - 1], poses: { fly, crouch: [crouch], idle: [crouch] }, key: { "#": "nr0", d: "nr2", r: "cl3", f: "am1", L: "am4", l: "am3" }, stride: Math.max(2, R(H / 8)), idleFps: 8, speed: 60 };
 }
 // The bough: drawn back (bent) and snapped forward (loosed), with its cupped leaf; its foot at the anchor.
 function boughSprite() {
@@ -68,7 +64,7 @@ function looseScene(P) {
     { id: "cloudsFar", kind: "clouds", area: [0, R(H * .1), W, R(H * .3)], scale: [48, 14], threshold: .52, ramp: ["cl1", "cl2", "cl3", "cl4"], rim: "lu3", light: [.4, -1], lit: .8, speed: 1, tile: W * 2, seed: 51, profile: [0, .5, 1] },
     { id: "canopy", kind: "mass", shapes: canopy, ramp: ["fo0", "fo1", "nr3", "fo2"], rim: "fo3", value: .5, texture: .45, texScale: [3, 3], lit: .5, light: [.4, -1], jag: 2, seed: 52 },
     { id: "bough", kind: "actor", sprite: boughSprite(), path: [{ t: 0, x: 66, y: 252, pose: "bent" }, { t: .42, x: 66, y: 252, pose: "bent" }, { t: .46, x: 66, y: 252, pose: "loosed" }] },
-    { id: "wayfarer", kind: "actor", sprite: flungSprite(1.1), path: [{ t: 0, x: 90, y: 230, pose: "crouch" }, { t: .44, x: 90, y: 230, pose: "crouch" }, { t: .46, x: 102, y: 196, pose: "fly" }, { t: 1.4, x: 172, y: 40, pose: "fly" }] },
+    { id: "wayfarer", kind: "actor", sprite: flungSprite(26), path: [{ t: 0, x: 90, y: 231, pose: "crouch" }, { t: .44, x: 90, y: 231, pose: "crouch" }, { t: .46, x: 100, y: 212, pose: "fly" }, { t: 1.4, x: 172, y: 56, pose: "fly" }] },
     { kind: "particles", area: [60, 150, 90, 110], count: 14, drift: [40, -120], wobble: 4, bob: 3, ramp: ["fo2", "fo3", "nr3"], cycles: 1, spread: 3, seed: 53 },
     { id: "near", kind: "mass", shapes: near, ramp: ["nr0", "nr1", "nr2"], value: .4, texture: .4, texScale: [3, 3], lit: .2, light: [.4, -1], jag: 2, seed: 54 },
   ] };
@@ -79,9 +75,9 @@ function beyondScene(P) {
     { kind: "glow", x: R(W * .85), y: R(H * .05), r: R(W * .9), squash: 1.2, tint: "lu1", amounts: [.08, .18, .28], into: ["sky0", "sky1", "sky2", "sky3", "sky4", "sky5", "sky6", "lu0", "lu1", "cl3", "cl4"], only: ["sky"], falloff: 1.4, dither: 1 },
     { id: "cloudsHigh", kind: "clouds", area: [0, R(H * .04), W, R(H * .3)], scale: [56, 16], threshold: .5, ramp: ["cl1", "cl2", "cl3", "cl4"], rim: "lu3", light: [.4, -1], lit: .8, speed: -8, tile: W * 2, seed: 61, profile: [0, .5, 1] },
     // she streaks away from the camera toward the horizon in the cloud decks, shrinking: three figures, each shown for its stretch
-    { id: "flungNear", kind: "actor", sprite: flungSprite(2.2), path: [{ t: 0, x: 70, y: 330, pose: "fly" }, { t: .55, x: 88, y: 250, pose: "fly" }, { t: .56, x: 88, y: 250, pose: "hidden" }] },
-    { id: "flungMid", kind: "actor", sprite: flungSprite(1.2), path: [{ t: 0, x: 88, y: 250, pose: "hidden" }, { t: .55, x: 88, y: 250, pose: "hidden" }, { t: .56, x: 88, y: 246, pose: "fly" }, { t: 1.15, x: 100, y: 196, pose: "fly" }, { t: 1.16, x: 100, y: 196, pose: "hidden" }] },
-    { id: "flungFar", kind: "actor", sprite: flungSprite(.55), path: [{ t: 0, x: 100, y: 196, pose: "hidden" }, { t: 1.15, x: 100, y: 196, pose: "hidden" }, { t: 1.16, x: 100, y: 194, pose: "fly" }, { t: 1.8, x: 108, y: 170, pose: "fly" }] },
+    { id: "flungNear", kind: "actor", sprite: flungSprite(56), path: [{ t: 0, x: 70, y: 330, pose: "fly" }, { t: .55, x: 88, y: 250, pose: "fly" }, { t: .56, x: 88, y: 250, pose: "hidden" }] },
+    { id: "flungMid", kind: "actor", sprite: flungSprite(30), path: [{ t: 0, x: 88, y: 250, pose: "hidden" }, { t: .55, x: 88, y: 250, pose: "hidden" }, { t: .56, x: 88, y: 246, pose: "fly" }, { t: 1.15, x: 100, y: 196, pose: "fly" }, { t: 1.16, x: 100, y: 196, pose: "hidden" }] },
+    { id: "flungFar", kind: "actor", sprite: flungSprite(14), path: [{ t: 0, x: 100, y: 196, pose: "hidden" }, { t: 1.15, x: 100, y: 196, pose: "hidden" }, { t: 1.16, x: 100, y: 194, pose: "fly" }, { t: 1.8, x: 108, y: 170, pose: "fly" }] },
     { kind: "particles", area: [0, R(H * .2), W, R(H * .6)], count: 10, drift: [-W, 0], wobble: 1, bob: 1, ramp: ["lu2", "lu3"], cycles: 3, spread: 2, seed: 62 },
     { id: "cloudsLow", kind: "clouds", area: [0, R(H * .6), W, R(H * .4)], scale: [64, 20], threshold: .46, ramp: ["cl0", "cl1", "cl2", "cl3", "cl4"], rim: "lu2", light: [.4, -1], lit: .8, speed: -14, tile: W * 2, seed: 63, profile: [0, .55, 1] },
   ] };
