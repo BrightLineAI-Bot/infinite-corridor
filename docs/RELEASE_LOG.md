@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1557 (this merge, #1240); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1558 (this merge, #1241); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1558 | Claude | claude/scenes-pass5 / #1241 | Capture scenes review pass 5: Lumenlynx to Tim's figure, smooth swept tails and bodies, Kitefather, Machine Queen, Cobra, Mimic, Stego, Void Walker, Knight, Unfolder, dinosaurs | Merged (#1241); preview follows. |
 | 1557 | Claude | claude/sling-scene-arc / #1240 | Crown Sling scene: a trebuchet throw (continuous arm swing, ballistic arc across both shots) | Merged (#1240); preview follows. |
 | 1556 | Claude | claude/capture-scenes / #1239 | Capture scenes: a painted pixel scene for every world beast and mount (capture, forge, Beast Hotel form, or 5th felling), the Kitefather, Bestiary replay | Merged (#1239); preview follows. |
 | 1555 | Claude | claude/atlas-cleanup / #1238 | Atlas cleanup | Merged (#1238); preview follows. |

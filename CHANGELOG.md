@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Release 1558, capture scenes refined.
+  - **Lumenlynx:** rebuilt as a wiry white beast with an indigo quill ridge.
+  - **Smooth bodies:** tails and serpent bodies are one smooth form (Lumenlynx, Sun Titan, King Cobra, Mimic Eye, Stegosaurus, Tremor Worm).
+  - **King Cobra and Mimic Eye:** rebuilt.
+  - **Kitefather:** a hand-spun web and a bigger, clearer deckhand.
+  - **Machine Queen:** half-timbered streets and fuller thralls.
+  - **Also improved:** the Void Walker, Nanobot Knight, Unfolder and dinosaurs.
+
 - Release 1557, the Crown Sling's flight scene now throws like a trebuchet.
   - **The bough:** it starts drawn back with you in the leaf, swings through one continuous arc, overshoots and settles.
   - **The flight:** you leave along the line of the swing and fly a true arc that carries on into the second shot, tumbling and shrinking toward the horizon.
