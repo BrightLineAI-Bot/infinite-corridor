@@ -859,7 +859,7 @@ function* gloomScene(calm) {
   const sc = { id: "gloomRoom", w: W, h: H, period: 8, still: .3, seed: 6610, palette: GLOOM_PALETTE, layers: [
     gridSprite("room", g, W, H),
     { kind: "glow", x: 90, y: 266, r: 80, squash: 1.1, tint: "lp2", amounts: [.14, .28, .42], into: ["k1", "k2", "k3", "k4", "lp1", "lp2"], only: ["room"], falloff: 1.3, ...(calm ? { strength: 0 } : { fall: [2.0, 2.4] }) },
-    { kind: "glow", x: 90, y: 160, r: 130, squash: .9, tint: "d3", amounts: [.08, .16, .24], into: ["k1", "k2", "k3", "k4", "d0", "d1", "d2"], only: ["room"], falloff: 1.4, ...(calm ? {} : { rise: [4.6, 6.4] }) },
+    { kind: "glow", x: 90, y: 150, r: 74, squash: .8, tint: "d3", amounts: [.08, .16, .24], into: ["k1", "k2", "k3", "k4", "d0", "d1", "d2"], only: ["room"], falloff: 1.2, dither: .5, ...(calm ? {} : { rise: [4.6, 6.4] }) },
     smokeOf(calm, "gloom", [0, 40, W, 150], { scale: [44, 20], ramp: ["k0", "k1", "v0", "k2"], threshold: .58, dither: .12, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [-1, 1], warpSpeed: [1, -1], seed: 6615 }),
     { id: "flame", kind: "vector", area: [80, 250, 20, 20], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: flame(90, 266, .6, calm, 0, calm ? null : [1.9, 2.3], 0, ["lp1", "lp2", "lp3"]).map((q) => calm ? { ...q, alpha: 0 } : { ...q, keys: [...q.keys, { t: 2.3, alpha: 1 }, { t: 2.35, alpha: 0 }] }) },
     { id: "gloomvast", kind: "image", sprite: spr, keys: GK, area: [0, 0, W, H] },
