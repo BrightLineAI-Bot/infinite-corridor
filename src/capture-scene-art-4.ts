@@ -649,4 +649,29 @@ function* hodWall(seq, calm) {
   return { ...out, scenes };
 }
 
-export const CAPTURE_UPGRADES_4 = f({ machineQueen: queenUpgrade, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideUpgrade, nanobotKnight: knightUpgrade, psychicCrystal: crystalUpgrade, voidWalker: voidUpgrade, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) });
+// ------------------------------------------------------------------ pass 3: every shot breathes
+// The art bible's living motion: mist, smoke and cloud always drifting, in layers at different speeds. Scenes that had
+// only one low haze get a second, higher layer: clouds crossing the sky, steam in a hall, mist under a canopy.
+// [scene, after layer, area, ramp, { scale, threshold, speed }]
+const FINISH = f({
+  sidelong: [["marsh", "sky", [0, 76, 300, 64], ["sk1", "sk2", "sk3"], { scale: [70, 14], threshold: .58, speed: [2, 0] }]],
+  gnomon: [["plain", "sky", [0, 40, 180, 110], ["sk1", "sk2", "sk3", "sk4"], { scale: [60, 12], threshold: .6, speed: [2, 0] }]],
+  lodestarKeel: [["valley", "sky", [0, 30, 180, 110], ["sk1", "sk2", "sk3"], { scale: [60, 12], threshold: .58, speed: [1, 0] }]],
+  ankylo: [["gorge", "walls", [0, 60, 180, 120], ["sk1", "sk2", "sk3"], { scale: [50, 18], threshold: .6, speed: [1, 0] }]],
+  machineQueen: [["hall", "arch", [40, 60, 100, 130], ["bg1", "bg2", "bg3"], { scale: [30, 40], threshold: .6, speed: [0, -3] }]],
+  sunTitan: [["dunes", "stars", [0, 60, 180, 64], ["sk1", "sk2", "sk3"], { scale: [70, 12], threshold: .6, speed: [2, 0] }]],
+  earthApato: [["dawn", "glow", [0, 30, 180, 100], ["sk1", "sk2", "sk3", "sk4"], { scale: [60, 14], threshold: .58, speed: [2, 0] }]],
+  pachy: [["ridge", "glow", [0, 40, 180, 100], ["sk1", "sk2", "sk3", "sk4"], { scale: [60, 14], threshold: .58, speed: [2, 0] }]],
+  gnashmane: [["wood", "back", [0, 100, 180, 90], ["sk1", "sk2", "mi"], { scale: [44, 14], threshold: .58, speed: [2, 0] }], ["gullet", "gums", [0, 130, 180, 110], ["mo0", "mo1", "gm0"], { scale: [30, 20], threshold: .62, speed: [0, -4] }]],
+  stalker: [["wood", "farTrees", [0, 80, 200, 110], ["sk1", "sk2", "mi"], { scale: [50, 16], threshold: .58, speed: [1, 0] }]],
+  littleKeel: [["night", "stars", [0, 20, 180, 90], ["sk1", "sk2", "sk3"], { scale: [64, 12], threshold: .6, speed: [2, 0] }]],
+  triceratops: [["fern", "far2", [0, 150, 180, 80], ["g2", "g3", "g4"], { scale: [44, 12], threshold: .6, speed: [2, 0] }]],
+});
+const finish = (id, make) => function* (seq, calm) {
+  const out = yield* make(seq, calm), scenes = { ...out.scenes };
+  FINISH[id].forEach(([name, after, area, ramp, o], k) => { const sc = scenes[name], at = sc ? sc.layers.findIndex((L) => (L.id || L.kind) === after) : -1; if (at < 0) return;
+    const layers = sc.layers.slice(); layers.splice(at + 1, 0, smokeOf(calm, `breath${k}`, area, { ramp, profile: [0, .5, 1], light: [0, -1], lit: .5, seed: 600 + k, fps: 8, ...o })); scenes[name] = { ...sc, layers }; });
+  return { ...out, scenes };
+};
+const PASS2 = { machineQueen: queenUpgrade, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideUpgrade, nanobotKnight: knightUpgrade, psychicCrystal: crystalUpgrade, voidWalker: voidUpgrade, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
+export const CAPTURE_UPGRADES_4 = f(Object.fromEntries([...new Set([...Object.keys(PASS2), ...Object.keys(FINISH)])].map((id) => { const make = PASS2[id] || UPGRADES_3[id]; return [id, FINISH[id] ? finish(id, make) : make]; })));

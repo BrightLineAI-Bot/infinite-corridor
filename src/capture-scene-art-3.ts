@@ -841,7 +841,7 @@ function* triCamUpgrade(seq, calm) {
 // toothed grin, a crest of violet fur-spikes swept back from the skull down the neck, a violet stripe along the back and
 // violet freckles, thin legs, a long tail curling up to a violet fan of quills. Lit cold by the stars, rimmed violet.
 const LYNX_MATS = f({
-  fur: { ramp: ["ink", "rg3", "rim", "wh0", "wh1", "wh2", "wh3"], tex: "fur", texK: .7, rim: "vi4" },
+  fur: { ramp: ["ink", "rg2", "rg3", "rim", "wh0", "wh1", "wh2", "wh3"], tex: "fur", texK: 1.3, rim: "vi4" },
   far: { ramp: ["ink", "rg3", "rg3", "rim", "wh0", "wh1"], tex: "fur", texK: .7, rim: "vi3" },
   crest: { ramp: ["vi0", "vi1", "vi2", "vi3", "vi4"], spec: .04, glint: "wh3", rim: "vi4" },
   tooth: { ramp: ["wh1", "wh2", "wh3"], spec: .1, glint: "wh3" },
@@ -873,7 +873,7 @@ function lynxParts() {
   return R.P;
 }
 function* lynxUpgrade(seq, calm) {
-  const b = paintBody(lynxParts(), { w: 200, h: 200, mats: LYNX_MATS, light: backlight([.5, -.85], [-.3, -.6, .6], { keyK: .85, amb: .06, rough: .35 }), seed: 7511 });
+  const b = paintBody(lynxParts(), { w: 200, h: 200, mats: LYNX_MATS, light: backlight([.5, -.85], [-.5, -.5, .5], { keyK: .72, amb: .02, fill: .03, gamma: 1.5, rough: .4, line: 4 }), seed: 7511 });
   yield;
   const sprite = bodyActor((q) => q, { idle: [b] }, [92, 120]);
   return yield* upgrade(seq, { ridge: function* (sc) {
@@ -1367,7 +1367,9 @@ function* ankyPainted(seq, calm) {
 // blazing like the sun, a flame at its tail's tip. It climbs the dune crest at night.
 const SUN_MATS = f({ hide: { ramp: ["ink", "ln0", "ln0", "ln1", "ln2", "ln3"], tex: "fur", rim: "or0" }, far: { ramp: ["ink", "ink", "ln0", "ln1", "ln2"], tex: "fur", rim: "ln2" }, mane: { ramp: ["mn1", "rd", "mn", "ln2", "or0"], tex: "fur", emit: .3, rim: "or1" }, face: { ramp: ["or0", "or1", "or2"], emit: .9 }, flame: { ramp: ["rd", "mn", "or0", "or1"], emit: .7 } });
 const SUN = f({ leg: 20, lr: 4.6, len: 22, bh: 9, fx: 14, hx: -16, tr: 2.4, tail: [[-24, -26], [-34, -32], [-40, -44], [-44, -54]],
-  back: (R, P, c, e) => { e([-44, -56, 4], [4, 5, 3], "flame"); },
+  // pass 2: a lion's build, not a box: a deep chest and heavy shoulders, the waist tucked up, round hard haunches
+  back: (R, P, c, e, top) => { e([-44, -56, 4], [4, 5, 3], "flame"); e([12, top - 7, 6], [10, 11, 9], "hide", 6, -.2); e([16, top - 15, 5], [9, 7, 8], "hide", 5, .3);
+    e([-15, top - 10, 5], [9.5, 10, 9], "hide", 5, .15); e([-2, top - 4, 2], [12, 4, 6], "far", 2); },
   // the flame mane (pass 2): tongues of fire rising from round the blazing face in three layers, each licking out and
   // then up in an S, deep red behind, orange in the middle, gold-tipped in front; longest over the crown and nape
   headFn: (R, P, c, e, top) => { const hx = 22, hy = top - 22;
