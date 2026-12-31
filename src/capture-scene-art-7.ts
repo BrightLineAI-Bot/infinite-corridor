@@ -724,7 +724,9 @@ function* apostleScene(calm) {
   const dL = blank(W, H), dR = blank(W, H); paintReeds(dL, W, H, clumps.filter((c) => c[0] < 80), ["rd0", "rd1", "rd2"], true); paintReeds(dR, W, H, clumps.filter((c) => c[0] >= 80), ["rd0", "rd1", "rd2"], true);
   const greenL = blank(W, H), greenR = blank(W, H);
   paintReeds(greenL, W, H, clumps.filter((c) => c[0] < 80), ["rg0", "rg1", "rg2"], false); paintReeds(greenR, W, H, clumps.filter((c) => c[0] >= 80), ["rg0", "rg1", "rg2"], false);
-  const snag = blank(W, H); paintSnag(snag, W, H, 20, 262, 92, 2.2, 3.1, "ink", "lm0"); paintSnag(snag, W, H, 164, 258, 64, 1.6, 5.3, "ink", "s3");
+  // (into the water's grid: they stand in it, in front of the Apostle)
+  paintSnag(water, W, H, 20, 262, 92, 2.2, 3.1, "ink", "lm0"); paintSnag(water, W, H, 164, 258, 64, 1.6, 5.3, "ink", "s3");
+  const dAll = blank(W, H); for (let p = 0; p < W * H; p++) dAll[p] = dL[p] || dR[p];
   yield;
   const o = [90, 214], mk = (p) => paintBody(apostleParts(p, o), { w: W, h: 246, mats: APOSTLE_MATS, light: APOSTLE_LIGHT, seed: 7516 });
   const spr = yield* poseSprite(mk, calm ? { still: [{ sway: .2 }] } : { still: [{ sway: 0 }, { sway: .33 }, { sway: .66 }] }, o, 2);
@@ -740,16 +742,15 @@ function* apostleScene(calm) {
     smokeOf(calm, "fogBank", [0, WL - 46, W, 50], { scale: [50, 10], ramp: ["s2", "s3", "s4", "s5"], threshold: .54, dither: .3, profile: [0, .55, 1], light: [-1, -1], lit: .5, speed: [1, 0], warpSpeed: [1, 0], seed: 7517 }),
     { id: "apostle", kind: "image", sprite: spr, keys: AK, area: [0, 0, W, WL + 6], fps: 2 },
     ...(calm ? [] : [{ kind: "particles", area: [10, 150, 160, 96], count: 50, drift: [0, 60], wobble: 1, bob: 0, ramp: ["s3", "s4", "s5"], cycles: 2, spread: 1, seed: 7521 }]),
-    { kind: "glow", x: 84, y: 150, r: 44, squash: 1, tint: "lm1", amounts: [.12, .24, .36], into: ["m1", "m2", "m3", "m4", "st1", "st2", "st3", "st4", "lm0", "lm1"], only: ["apostle"], falloff: 1.4, ...(calm ? {} : { rise: [6.5, 8.5] }) },
-    lime(["fogBank", "far"], 86, 150, 100, 1.1, [.12, .24, .36]),
+    // the window's lime light on its walls and crown, and out into the fog round it
+    lime(["apostle", "fogBank", "far"], 86, 150, 96, 1.1, [.12, .24, .36]),
     gridSprite("water", water, W, H),
     { kind: "glow", x: 86, y: WL + 24, r: 30, squash: 2.6, tint: "lm1", amounts: [.15, .3], into: ["s3", "s4", "w2", "w3", "w4", "lm0", "lm1"], only: ["water"], falloff: 1.2, ...(calm ? {} : { rise: [6.5, 8.5] }) },
     { id: "ripples", kind: "vector", area: [0, WL, W, H - WL], view: { ...V0, squash: .25 }, shapes: ripples },
     { id: "wake", kind: "image", sprite: asGrid(wake), keys: fade(true, 4.0, 4.8), area: [0, WL, W, H - WL] },
     { id: "limb", kind: "image", sprite: limb, keys: LK, area: [0, WL - 60, W, 70], fps: 1.5 },
-    gridSprite("snags", snag, W, H),
-    { id: "deadL", kind: "image", sprite: asGrid(dL), keys: fade(false, 6.0, 7.4), area: [0, 150, 90, 170] },
-    { id: "deadR", kind: "image", sprite: asGrid(dR), keys: fade(false, 8.0, 9.4), area: [80, 150, 100, 170] },
+    // the dead reeds: all of them, then the right ones alone once the left have greened over, then none
+    { id: "dead", kind: "image", sprite: bodyActor((q) => q, { both: [gridBody(dAll, W, H)], right: [gridBody(dR, W, H)] }, [0, 0]), keys: calm ? [{ t: 0, x: 0, y: 0, alpha: 0, pose: "both" }] : keysOf([[0, 0, 0, { pose: "both" }], [6.8, null, null, { pose: "right" }], [8.6, null, null, { alpha: 1 }], [9.2, null, null, { alpha: 0 }]]), area: [0, 150, W, 170] },
     { id: "greenL", kind: "image", sprite: asGrid(greenL), keys: fade(true, 6.0, 7.4), area: [0, 150, 90, 170] },
     { id: "greenR", kind: "image", sprite: asGrid(greenR), keys: fade(true, 8.0, 9.4), area: [80, 150, 100, 170] },
     smokeOf(calm, "lowFog", [0, WL - 8, W, 60], { scale: [44, 8], ramp: ["s2", "s3", "s4", "s5"], threshold: .6, dither: .3, profile: [0, .4, 1], light: [-1, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 7518 }),
