@@ -45,8 +45,8 @@ export const THRONE_SCENE = f({
     f({ id: "turn", d: 1.6, key: 1.5 }), f({ id: "gaze", d: 1.8, key: 1 }), f({ id: "pause", d: 2.4, key: 1.2 }), f({ id: "stand", d: 3.4, key: 2.75 }),
   ]),
   fadeIn: .35, fadeOut: .45, // from the game's white, and back into it
-  caps: f({ rubble: 26, motes: 36, stones: 16, grit: 20 }),
-  buildSliceMs: 3,
+  caps: f({ rubble: 26, motes: 36, stones: 20, grit: 20 }),
+  buildSliceMs: 2.5,
 });
 const W = THRONE_VIEW.w, H = THRONE_VIEW.h, TAU = Math.PI * 2;
 export const THRONE_TOTAL = THRONE_SCENE.shots.reduce((a, s) => a + s.d, 0);
@@ -92,9 +92,9 @@ function tint(hex, a, into = PLAIN) {
   return lut;
 }
 const FOG = [.18, .36, .54, .72].map((a) => tint("#211c34", a, [...R.stone, ...R.haze, ...R.ink]));
-const DUST_DIM = [.16, .32, .5].map((a) => tint("#3b335c", a));
-const DUST_LIT = [.16, .32, .5].map((a) => tint("#8f84b8", a));
-const SHAFT = [.14, .28, .42].map((a) => tint("#c8cfe6", a));
+const DUST_DIM = [.2, .38, .56].map((a) => tint("#2e2848", a));
+const DUST_LIT = [.2, .4, .6].map((a) => tint("#9a8fc4", a));
+const SHAFT = [.12, .24, .38].map((a) => tint("#b4c0ec", a, [...PLAIN, ...R.shaft]));
 const WHITE = [.25, .5, .75].map((a) => tint("#ffffff", a, [...PLAIN, ...R.white]));
 const DARK = [.3, .55, .8].map((a) => tint("#030208", a));
 
@@ -112,20 +112,20 @@ const rampAt = (ramp, v, x, y, dither = .55) => ramp[Math.max(0, Math.min(ramp.l
 function field(w, h) { return { w, h, Z: new Float32Array(w * h).fill(-1e9), NX: new Float32Array(w * h), NY: new Float32Array(w * h), NZ: new Float32Array(w * h), M: new Uint8Array(w * h), T: new Float32Array(w * h) }; }
 function fput(F, p, z, nx, ny, nz, m, t) { if (z <= F.Z[p]) return; F.Z[p] = z; F.NX[p] = nx; F.NY[p] = ny; F.NZ[p] = nz; F.M[p] = m; F.T[p] = t; }
 // An orthographic camera: yaw about the vertical, pitch (> 0 looking down), U pixels a unit, the world origin at (ox, oy).
-function camera(yaw, pitch, U, ox, oy) { return { cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), U, ox, oy }; }
+function camera(yaw, pitch, U, ox, oy, roll = 0) { return { cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), U, ox, oy, cr: Math.cos(roll), sr: Math.sin(roll) }; }
 const PJ = { x: 0, y: 0, d: 0 };
-function proj(C, x, y, z) { const wx = x * C.cy + z * C.sy, wz = -x * C.sy + z * C.cy; PJ.x = C.ox + wx * C.U; PJ.y = C.oy - (y * C.cp - wz * C.sp) * C.U; PJ.d = (wz * C.cp + y * C.sp) * C.U; return PJ; }
+function proj(C, x, y, z) { const wx = x * C.cy + z * C.sy, wz = -x * C.sy + z * C.cy, sx = wx * C.U, sy = (y * C.cp - wz * C.sp) * C.U, r = C.sr || 0, c = r ? C.cr : 1; PJ.x = C.ox + sx * c - sy * r; PJ.y = C.oy - (sx * r + sy * c); PJ.d = (wz * C.cp + y * C.sp) * C.U; return PJ; }
 const VN = { x: 0, y: 0, z: 0 };
-function viewN(C, x, y, z) { const wx = x * C.cy + z * C.sy, wz = -x * C.sy + z * C.cy; VN.x = wx; VN.y = y * C.cp - wz * C.sp; VN.z = wz * C.cp + y * C.sp; return VN; }
+function viewN(C, x, y, z) { const wx = x * C.cy + z * C.sy, wz = -x * C.sy + z * C.cy, vy = y * C.cp - wz * C.sp, r = C.sr || 0, c = r ? C.cr : 1; VN.x = wx * c - vy * r; VN.y = wx * r + vy * c; VN.z = wz * C.cp + y * C.sp; return VN; }
 
 // Materials: ramp, ambient, key, rim, fill, specular, emission floor, texture gain, outline.
 const MAT = [null];
 const mat = (o) => { MAT.push(f({ amb: .08, key: .9, rim: .9, fill: .22, spec: 0, emit: 0, tex: 1, line: true, ...o })); return MAT.length - 1; };
 const M_STONE = mat({ ramp: R.stone, amb: .05, key: 1, rim: .8, fill: .16, tex: 1 });
-const M_SKIN = mat({ ramp: R.skin, amb: .1, key: .95, rim: 1.25, fill: .26, tex: 1 });
+const M_SKIN = mat({ ramp: R.skin, amb: .05, key: 1.1, rim: 1.5, fill: .12, tex: .8 });
 const M_DEEP = mat({ ramp: R.skin, amb: .04, key: .25, rim: .3, fill: .1, tex: .5 });
 const M_LINEN = mat({ ramp: R.linen, amb: .08, key: .9, rim: 1, fill: .26, tex: 1 });
-const M_HAIR = mat({ ramp: R.hair, amb: .1, key: .9, rim: 1.3, fill: .28, tex: 1.2 });
+const M_HAIR = mat({ ramp: R.hair, amb: .2, key: .9, rim: 1.3, fill: .3, tex: 1.2 });
 const M_IRON = mat({ ramp: R.iron, amb: .1, key: .7, rim: .9, fill: .25, spec: .8, tex: 1 });
 const M_ROPE = mat({ ramp: R.rope, amb: .12, key: .8, rim: .8, fill: .3, tex: 1 });
 const M_EYE = mat({ ramp: R.eye, amb: .38, key: .4, rim: .2, fill: .3, spec: .9, emit: .42, tex: 0, line: false });
@@ -180,7 +180,7 @@ function quad(F, C, a, b, c, d, m, t0, two) { tri(F, C, a, b, c, m, t0, two); tr
 
 // A rough-hewn block: a box [x0..x1, y0..y1, z0..z1] cut into a grid of faces, each vertex pushed in and out by a hash (`rough`), so
 // every face is several tilted planes: chisel facets. `top(x)` may lower the top edge across x (the throne's slanted back).
-function block(F, C, x0, x1, y0, y1, z0, z1, seed, rough = .04, n = 3, top = null) {
+function* block(F, C, x0, x1, y0, y1, z0, z1, seed, rough = .04, n = 3, top = null) {
   const nx = n + 1, ny = Math.max(2, Math.round(n * (y1 - y0) / Math.max(.2, x1 - x0))) + 1, nz = n + 1;
   const jit = (i, j, k, a) => (hash(i * 7 + seed, j * 13 + k * 5, a + seed) - .5) * 2 * rough;
   const P = (i, j, k) => { // lattice point (i over x, j over y, k over z); the surface's points jittered, its corners pulled in (worn)
@@ -188,20 +188,22 @@ function block(F, C, x0, x1, y0, y1, z0, z1, seed, rough = .04, n = 3, top = nul
     const edge = ((i === 0 || i === nx - 1) ? 1 : 0) + ((j === ny - 1) ? 1 : 0) + ((k === 0 || k === nz - 1) ? 1 : 0), pull = edge >= 2 ? rough * 1.4 : 0;
     return [x + jit(i, j, k, 1) - Math.sign(fx - .5) * pull, y + jit(i, j, k, 2) * .8 - (j === ny - 1 ? pull : 0), z + jit(i, j, k, 3) - Math.sign(fz - .5) * pull];
   };
-  const face = (pts, rows, cols) => { for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) { const a = pts(r, c), b = pts(r, c + 1), cc = pts(r + 1, c + 1), d = pts(r + 1, c), t = (hash(r + seed, c, 31) - .5) * .16; if ((r + c) & 1) quad(F, C, a, b, cc, d, M_STONE, t); else quad(F, C, b, cc, d, a, M_STONE, t); } };
-  face((r, c) => P(c, r, nz - 1), ny, nx); // front (z1), bottom row r = 0
-  face((r, c) => P(nx - 1 - c, r, 0), ny, nx); // back
-  face((r, c) => P(0, r, c), ny, nz); // left side (x0)
-  face((r, c) => P(nx - 1, r, nz - 1 - c), ny, nz); // right side (x1)
-  face((r, c) => P(c, ny - 1, nz - 1 - r), nz, nx); // top
+  const face = function* (pts, rows, cols) { for (let r = 0; r < rows - 1; r++) { yield; for (let c = 0; c < cols - 1; c++) { const a = pts(r, c), b = pts(r, c + 1), cc = pts(r + 1, c + 1), d = pts(r + 1, c), t = (hash(r + seed, c, 31) - .5) * .16; if ((r + c) & 1) quad(F, C, a, b, cc, d, M_STONE, t); else quad(F, C, b, cc, d, a, M_STONE, t); } } };
+  yield* face((r, c) => P(c, r, nz - 1), ny, nx); // front (z1), bottom row r = 0
+  yield* face((r, c) => P(nx - 1 - c, r, 0), ny, nx); // back
+  yield* face((r, c) => P(0, r, c), ny, nz); // left side (x0)
+  yield* face((r, c) => P(nx - 1, r, nz - 1 - c), ny, nz); // right side (x1)
+  yield* face((r, c) => P(c, ny - 1, nz - 1 - r), nz, nx); // top
 }
 
 // Shade a field into indices. L: the light: orb (screen x, y, depth px, falloff px), the fill direction, an optional warm point
 // (the lantern: x, y, depth, falloff, strength). Writes only where the field has a material; `out` is w x h.
 const SH = { ox: 0, oy: 0, oz: 0, of: 1, fx: -.35, fy: .75, fz: .55, warm: null, rimK: 1, keyK: 1 };
-function shade(F, out, L, dither = .55) {
+const run = (g) => { let r = g.next(); while (!r.done) r = g.next(); return r.value; };
+function shade(F, out, L, dither = .55) { return run(shadeG(F, out, L, dither)); }
+function* shadeG(F, out, L, dither = .55) {
   const { w, h, Z, NX, NY, NZ, M, T } = F, cav = Math.max(1.5, L.cavity ?? 2);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  for (let y = 0; y < h; y++) { if ((y & 15) === 15) yield; for (let x = 0; x < w; x++) {
     const p = y * w + x, m = M[p]; if (!m) continue; const Mt = MAT[m];
     const nx = NX[p], ny = NY[p], nz = NZ[p], z = Z[p];
     let lx = L.ox - x, ly = y - L.oy, lz = L.oz - z; const dd = lx * lx + ly * ly + lz * lz, il = 1 / (Math.sqrt(dd) || 1); lx *= il; ly *= il; lz *= il;
@@ -220,8 +222,10 @@ function shade(F, out, L, dither = .55) {
     }
     // a dark line on the shadow side only: an edge (a neighbour empty or well behind) where little light falls
     if (Mt.line && v < .32) { let edge = false; for (let k = 0; k < 4 && !edge; k++) { const qx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), qy = y + (k === 2 ? 1 : k === 3 ? -1 : 0); if (qx < 0 || qy < 0 || qx >= w || qy >= h) continue; const q = qy * w + qx; if (!M[q] || Z[q] < z - 4) edge = true; } if (edge) { out[p] = ramp[0]; continue; } }
-    out[p] = rampAt(ramp, cl(v), x, y, dither);
-  }
+    // posterised to a few tones a form (clusters, not gradients), dithered only on the seam between two
+    const q = ramp.length > 6 ? 6 : ramp.length - 1, lv = Math.max(0, Math.min(q, Math.floor(cl(v) * q + .5 + (bay(x, y) - .5) * dither * .7)));
+    out[p] = ramp[Math.round(lv / q * (ramp.length - 1))];
+  } }
 }
 
 // ------------------------------------------------------------------------------------------------ the throne and the Swordsman
@@ -236,23 +240,23 @@ export const THRONE_MODEL = f({
   orb: f({ x: .09, y: 3.78, z: -.44, r: .3 }), // over the chair's middle ((x0 + x1) / 2), higher than its high side
 });
 const TM = THRONE_MODEL;
-function paintThrone(F, C, seed) {
+function* paintThrone(F, C, seed) {
   // the dais: two rough steps, narrower on the sword side so the blade hangs past it to the floor
-  block(F, C, -.56, 1.08, FLOOR, 0, -.8, .88, seed + 1, .035, 5);
-  block(F, C, -.5, 1.0, FLOOR, -.36, .86, 1.28, seed + 2, .03, 5);
-  block(F, C, TM.seat.x0, TM.seat.x1, 0, TM.seat.top, TM.seat.z0, TM.seat.z1, seed + 3, .025, 3); // the seat
+  yield* block(F, C, -.56, 1.08, FLOOR, 0, -.8, .88, seed + 1, .035, 5); yield;
+  yield* block(F, C, -.5, 1.0, FLOOR, -.36, .86, 1.28, seed + 2, .03, 5); yield;
+  yield* block(F, C, TM.seat.x0, TM.seat.x1, 0, TM.seat.top, TM.seat.z0, TM.seat.z1, seed + 3, .025, 3); yield; // the seat
   // the back: its top slanting up from the sword side to a spire on the other, leaning out a little
   const B = TM.back, top = (x) => { const k = cl((x - B.x0) / (B.x1 - B.x0)); return lerp(B.low, B.high - .35, k * k) + (k > .72 ? (k - .72) / .28 * .35 : 0) + (hash(Math.round(x * 30), 3, seed) - .5) * .08; };
-  block(F, C, B.x0, B.x1, 0, B.high, B.z0, B.z1, seed + 4, .03, 6, top);
-  block(F, C, B.x1 - .2, B.x1 + B.lean, B.high - .5, B.high + .05, B.z0 + .03, B.z1 - .02, seed + 5, .03, 2); // the spire's crooked tip
-  block(F, C, TM.armL.x0, TM.armL.x1, TM.seat.top - .1, TM.armL.top, TM.seat.z0, TM.seat.z1 + .04, seed + 6, .025, 2);
-  block(F, C, TM.armR.x0, TM.armR.x1, TM.seat.top - .1, TM.armR.top, TM.seat.z0, TM.armR.z1, seed + 7, .03, 2);
+  yield* block(F, C, B.x0, B.x1, 0, B.high, B.z0, B.z1, seed + 4, .03, 6, top); yield;
+  yield* block(F, C, B.x1 - .2, B.x1 + B.lean, B.high - .5, B.high + .05, B.z0 + .03, B.z1 - .02, seed + 5, .03, 2); yield; // the spire's crooked tip
+  yield* block(F, C, TM.armL.x0, TM.armL.x1, TM.seat.top - .1, TM.armL.top, TM.seat.z0, TM.seat.z1 + .04, seed + 6, .025, 2); yield;
+  yield* block(F, C, TM.armR.x0, TM.armR.x1, TM.seat.top - .1, TM.armR.top, TM.seat.z0, TM.armR.z1, seed + 7, .03, 2); yield;
 }
 // Poses: seated, leaning to rise, standing, the step. Joints (x, y, z) in the body's frame.
 const POSES = (() => {
   const P = (o) => f(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)])));
   const seated = P({ pel: [0, .74, -.1], hipL: [.12, .72, -.08], hipR: [-.12, .72, -.08], kneeL: [.17, .69, .5], kneeR: [-.18, .69, .48], footL: [.2, .07, .56], footR: [-.22, .07, .53],
-    chest: [0, 1.48, -.15], neck: [0, 1.63, -.1], head: [0, 1.83, -.05], shL: [.25, 1.5, -.15], shR: [-.27, 1.5, -.15], elL: [.42, 1.14, -.07], handL: [.53, 1.0, .22], elR: [-.46, 1.16, -.12], handR: [-.62, .83, -.06], tip: [-.68, -.68, .02],
+    chest: [0, 1.48, -.15], neck: [0, 1.63, -.1], head: [0, 1.83, -.05], shL: [.25, 1.5, -.15], shR: [-.27, 1.5, -.15], elL: [.38, 1.13, -.02], handL: [.53, 1.0, .22], elR: [-.46, 1.16, -.12], handR: [-.62, .83, -.06], tip: [-.68, -.68, .02],
     clo: [0, .82, .14], clo2: [0, .74, .44], clo3: [0, .4, .5] });
   const lean = P({ pel: [0, .86, .12], hipL: [.12, .85, .13], hipR: [-.12, .85, .13], kneeL: [.17, .64, .54], kneeR: [-.18, .64, .52], footL: [.2, .07, .56], footR: [-.22, .07, .53],
     chest: [0, 1.52, .34], neck: [0, 1.66, .42], head: [0, 1.85, .5], shL: [.25, 1.53, .32], shR: [-.27, 1.53, .32], elL: [.45, 1.2, .2], handL: [.53, 1.0, .22], elR: [-.45, 1.16, .3], handR: [-.6, .86, .36], tip: [-.7, -.6, .5],
@@ -275,80 +279,86 @@ const add = (a, x, y, z) => [a[0] + x, a[1] + y, a[2] + z];
 const mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 // Textures (u across, v along or down): sinew along the limbs, ribs, linen folds, strands, pitted iron.
 const texSinew = (u, v, x, y) => (vnoise(u * 2.6 + 9, v * 9, 41) - .5) * .24 + (Math.abs(u) > .6 ? -.05 : 0);
-const texRibs = (u, v) => { const band = (v + 1) * 3.4 + .2, fr = band - Math.floor(band); return (fr < .2 && Math.abs(u) > .12 && v < .25 ? -.2 : 0) + (Math.abs(u) < .06 && v > .1 ? -.1 : 0) + (vnoise(u * 3, v * 5, 43) - .5) * .08; };
+const texRibs = (u, v) => { const band = (v + 1) * 3.4 + .2, fr = band - Math.floor(band); return (fr < .16 && Math.abs(u) > .3 && v < .2 ? -.12 : 0) + (Math.abs(u) < .05 && v > .1 ? -.08 : 0) + (vnoise(u * 3, v * 5, 43) - .5) * .08; };
 const texBelly = (u, v) => (Math.abs(u) < .07 ? -.12 : 0) + ((((v + 1) * 2.2) % 1) < .16 && Math.abs(u) < .5 ? -.1 : 0);
 const texLinen = (u, v, x, y) => (vnoise(u * 3 + 3, v * 1.2, 47) - .5) * .3 + (vnoise(x * .5, y * .12, 48) - .5) * .12;
 const texHair = (u, v, x, y) => (vnoise(u * 9, v * 1.5 + x * .02, 51) - .5) * .4;
 const texIron = (u, v, x, y) => (hash(x, y, 53) < .06 ? -.18 : 0) + (vnoise(x * .3, y * .3, 54) - .5) * .14;
 const texRope = (u, v, x, y) => (((x + y) & 3) === 0 ? -.2 : .05);
 // The Swordsman at pose s (0..3), its beard and hair moved by `wind` (-1..1).
-function paintSwordsman(F, C, s, wind) {
+function* paintSwordsman(F, C, s, wind) {
   const J = poseAt(s), sk = M_SKIN, hd = J.head;
   // legs (thigh, shin), knees, wrapped feet
   for (const [hip, knee, foot] of [[J.hipL, J.kneeL, J.footL], [J.hipR, J.kneeR, J.footR]]) {
-    capsule(F, C, hip, knee, .085, .06, sk, texSinew); capsule(F, C, knee, foot, .062, .04, sk, texSinew); ellipsoid(F, C, add(knee, 0, .01, .03), .055, .05, .05, sk);
+    capsule(F, C, hip, knee, .1, .07, sk, texSinew); capsule(F, C, knee, foot, .075, .048, sk, texSinew); ellipsoid(F, C, add(knee, 0, .01, .03), .055, .05, .05, sk);
     capsule(F, C, add(foot, 0, -.03, -.05), add(foot, 0, -.04, .12), .05, .045, M_LINEN, texLinen);
   }
+  yield;
   // the hip wrap and its rope; the cloth's fall
   const pel = J.pel; ellipsoid(F, C, add(pel, 0, .02, 0), .17, .11, .14, M_LINEN, texLinen);
   for (let i = 0; i < 10; i++) { const a0 = i / 10 * TAU, a1 = (i + 1) / 10 * TAU; capsule(F, C, add(pel, Math.cos(a0) * .175, .1, Math.sin(a0) * .145), add(pel, Math.cos(a1) * .175, .1, Math.sin(a1) * .145), .02, .02, M_ROPE, texRope); }
   { const sway = wind * .03, a = J.clo, b = J.clo2, c = add(J.clo3, sway, 0, 0);
     quad(F, C, add(a, -.1, 0, 0), add(a, .1, 0, 0), add(b, .09, 0, .01), add(b, -.09, 0, .01), M_LINEN, .02, true);
     quad(F, C, add(b, -.09, 0, .01), add(b, .09, 0, .01), add(c, .07, 0, .02), add(c, -.07, 0, .02), M_LINEN, -.04, true); }
+  yield;
   // the torso: ribcage, belly, the trapezius between the shoulders, the neck
   capsule(F, C, add(pel, 0, .08, -.01), add(J.chest, 0, -.12, -.01), .12, .14, sk, texBelly); // the spine's flesh, joining hips to ribs
   ellipsoid(F, C, mix3(pel, J.chest, .42), .13, .17, .095, sk, texBelly);
-  ellipsoid(F, C, add(J.chest, 0, -.07, 0), .2, .24, .12, sk, texRibs);
+  ellipsoid(F, C, add(J.chest, 0, -.07, 0), .21, .25, .13, sk, texRibs);
   capsule(F, C, add(J.neck, 0, -.05, -.02), J.shL, .055, .045, sk, texSinew); capsule(F, C, add(J.neck, 0, -.05, -.02), J.shR, .055, .045, sk, texSinew); // the trapezius, sloping
-  capsule(F, C, add(J.chest, -.17, .1, .1), add(J.chest, .17, .1, .1), .016, .016, sk, () => .12); // the collarbones
   ellipsoid(F, C, add(J.shL, .015, -.03, 0), .065, .085, .065, sk, texSinew); ellipsoid(F, C, add(J.shR, -.015, -.03, 0), .065, .085, .065, sk, texSinew);
   capsule(F, C, J.neck, add(hd, 0, -.1, -.02), .05, .045, sk, texSinew);
+  yield;
   // arms: the left to the armrest (its hand resting there), the right hanging straight down, gripping the blade
-  capsule(F, C, J.shL, J.elL, .06, .048, sk, texSinew); capsule(F, C, J.elL, J.handL, .048, .036, sk, texSinew); ellipsoid(F, C, J.elL, .04, .04, .04, sk);
+  capsule(F, C, J.shL, J.elL, .072, .056, sk, texSinew); capsule(F, C, J.elL, J.handL, .056, .042, sk, texSinew); ellipsoid(F, C, J.elL, .04, .04, .04, sk);
   capsule(F, C, J.handL, add(J.handL, 0, -.015, .07), .034, .03, sk, texSinew); capsule(F, C, add(J.handL, 0, -.015, .07), add(J.handL, 0, -.07, .095), .026, .018, sk, texSinew); // the hand over the armrest's edge, its fingers hanging
-  capsule(F, C, J.shR, J.elR, .06, .048, sk, texSinew); capsule(F, C, J.elR, J.handR, .048, .036, sk, texSinew); ellipsoid(F, C, J.elR, .04, .04, .04, sk); ellipsoid(F, C, J.handR, .042, .055, .045, sk, texSinew);
+  capsule(F, C, J.shR, J.elR, .072, .056, sk, texSinew); capsule(F, C, J.elR, J.handR, .056, .042, sk, texSinew); ellipsoid(F, C, J.elR, .04, .04, .04, sk); ellipsoid(F, C, J.handR, .042, .055, .045, sk, texSinew);
   // the blade: from below the fist to its point, a crude cleaver widening toward its end, nicked; its grip wrapped above the fist
   { const hR = J.handR, tp = J.tip, ax = tp[0] - hR[0], ay = tp[1] - hR[1], az = tp[2] - hR[2], al = Math.sqrt(ax * ax + ay * ay + az * az) || 1, dx = ax / al, dy = ay / al, dz = az / al;
     let wx = dy * C.cy - dz * 0, wy = dz * -C.sy - dx * C.cy, wz = dx * 0 - dy * -C.sy; { const l = Math.sqrt(wx * wx + wy * wy + wz * wz) || 1; wx /= l; wy /= l; wz /= l; } // its flat turned to the camera
     const at = (k, wdt) => [hR[0] + dx * al * k + wx * wdt, hR[1] + dy * al * k + wy * wdt, hR[2] + dz * al * k + wz * wdt];
     capsule(F, C, add(hR, -dx * .14, -dy * .14, -dz * .14), add(hR, dx * .05, dy * .05, dz * .05), .035, .035, M_LINEN, texLinen);
-    const E = [[.06, -.045, .045], [.5, -.05, .05], [.56, -.05, .03], [.6, -.05, .05], [.86, -.07, .075], [.97, -.07, .06], [1, -.03, .02]]; // [k, back edge, cutting edge]
+    const E = [[.06, -.05, .05], [.5, -.06, .06], [.56, -.06, .035], [.62, -.065, .065], [.86, -.09, .1], [.97, -.09, .08], [1, -.04, .03]]; // [k, back edge, cutting edge]
     for (let i = 0; i + 1 < E.length; i++) { const [k0, b0, c0] = E[i], [k1, b1, c1] = E[i + 1]; quad(F, C, at(k0, b0), at(k1, b1), at(k1, c1), at(k0, c0), M_IRON, (hash(i, 9, 3) - .5) * .12, true); } }
+  yield;
   // the head: the tall bald skull, the narrow jaw, the brow; the eye; the hair behind; the beard (no mouth: the beard covers it)
-  for (let i = 0; i < 7; i++) { const sx = (i - 3) * .035, w0 = wind * .04 * (1 + i * .1); capsule(F, C, add(hd, sx, .06, -.11), add(hd, sx * 1.4 + w0, -.36 - (i & 1) * .04, -.17), .022, .014, M_HAIR, texHair); }
-  ellipsoid(F, C, add(hd, 0, .045, 0), .12, .19, .14, sk, (u, v) => (vnoise(u * 3, v * 3, 57) - .5) * .06);
+  for (let i = 0; i < 6; i++) { const sx = (i - 2.5) * .04 + (hash(i, 1, 58) - .5) * .02, w0 = wind * .04 * (1 + i * .1); capsule(F, C, add(hd, sx, .06, -.11), add(hd, sx * 1.5 + w0, -.33 - hash(i, 2, 58) * .1, -.17), .018 + hash(i, 3, 58) * .012, .01, M_HAIR, texHair); }
+  ellipsoid(F, C, add(hd, 0, .05, -.005), .128, .18, .145, sk, (u, v) => (vnoise(u * 3, v * 3, 57) - .5) * .06);
   ellipsoid(F, C, add(hd, 0, -.09, .035), .09, .1, .1, sk);
   ellipsoid(F, C, add(hd, 0, -.03, .125), .085, .06, .04, M_DEEP); // the socket, deep under the brow
   ellipsoid(F, C, add(hd, 0, -.028, .15), .06, .038, .022, M_EYE);
   ellipsoid(F, C, add(hd, -.004, -.028, .172), .026, .026, .008, M_IRIS); ellipsoid(F, C, add(hd, -.004, -.028, .181), .01, .018, .004, M_PUPIL);
-  capsule(F, C, add(hd, -.08, .015, .11), add(hd, 0, .03, .14), .026, .03, sk, texSinew); capsule(F, C, add(hd, 0, .03, .14), add(hd, .08, .015, .11), .03, .026, sk, texSinew); // the brow ridge, heavy, curving
+  capsule(F, C, add(hd, -.07, .01, .105), add(hd, 0, .022, .128), .02, .024, sk, texSinew); capsule(F, C, add(hd, 0, .022, .128), add(hd, .07, .01, .105), .024, .02, sk, texSinew); // the brow ridge, heavy, curving
   ellipsoid(F, C, add(hd, -.06, -.085, .12), .026, .034, .02, M_DEEP); ellipsoid(F, C, add(hd, .06, -.085, .12), .026, .034, .02, M_DEEP); // the hollow cheeks
-  { let p = add(hd, 0, -.135, .1); const n = 6; // the beard: long, from the jaw, a wedge narrowing to a point on the chest
-    for (let i = 0; i < n; i++) { const k = (i + 1) / n, q = add(hd, wind * .05 * k * k, -.135 - .48 * k, .11 + .06 * k - .05 * k * k); capsule(F, C, p, q, lerp(.075, .02, i / n), lerp(.075, .014, k), M_HAIR, texHair); p = q; } }
+  yield;
+  { const n = 15; // the beard: long, from the jaw (covering where a mouth would be), a flat wedge narrowing to a point on the chest
+    for (let i = 0; i < n; i++) { const k = i / (n - 1), c = add(hd, wind * .06 * k * k, -.1 - .5 * k, .1 + .07 * k - .06 * k * k);
+      ellipsoid(F, C, c, lerp(.1, .018, Math.pow(k, .8)), .07, lerp(.05, .022, k), M_HAIR, (u, v, x, y) => (vnoise(x * .45, y * .06, 52) - .5) * .5 + (Math.abs(u) > .75 ? -.1 : 0)); } }
 }
 
 // ------------------------------------------------------------------------------------------------ the Wayfarer (behind, three-quarter)
 // The game's figure (pixel-figures.ts): the big pointed hood, the short cloak to the knee, dark legs, the lantern in her right hand.
 // Her frame: facing +z (toward the throne), height 1. `crouch` 0..1 (the landing), `ripple` the cloak's wind phase, `fall` the fall.
 function paintWayfarer(F, C, crouch, ripple, fall = 0) {
-  const k = crouch, dropY = k * .3, hipY = .44 - dropY, cloakTop = .76 - dropY * .9, hem = .25 - dropY * .7, sway = Math.sin(ripple * TAU), sway2 = Math.sin(ripple * TAU + 1.7);
-  // legs: knees forward when crouched
-  for (const s of [-1, 1]) { const hip = [s * .06, hipY, 0], knee = [s * .075, lerp(.24, .17, k), lerp(.02, .2, k)], foot = [s * .085, .03, lerp(.0, .05, k)];
-    capsule(F, C, hip, knee, .045, .038, M_CLOAK); capsule(F, C, knee, foot, .038, .03, M_CLOAK); capsule(F, C, foot, add(foot, 0, 0, .07), .03, .028, M_CLOAK); }
-  // the cloak: a cone from the shoulders to the hem, its hem and back edge rippling in the wind (or flung up in the fall)
-  const N = 14, top = [], bot = [];
-  for (let i = 0; i <= N; i++) { const a = i / N * TAU, ca = Math.cos(a), sa = Math.sin(a), back = Math.max(0, -sa); // back of her (z < 0) flares most
-    const flare = .18 + .06 * back + .03 * sway * back + .015 * Math.sin(a * 3 + ripple * TAU);
-    top.push([ca * .13, cloakTop, sa * .1]);
-    bot.push([ca * (flare + k * .06) + back * .04 * sway2, lerp(hem, .82, fall) + back * .03 * sway + .015 * Math.sin(a * 2 + ripple * TAU), sa * (flare * .8 + k * .05) - back * (.05 + .03 * sway)]); }
-  for (let i = 0; i < N; i++) quad(F, C, top[i], top[i + 1], bot[i + 1], bot[i], M_CLOAK, (hash(i, 5, 9) - .5) * .1, true);
-  ellipsoid(F, C, [0, cloakTop - .02, 0], .15, .07, .11, M_CLOAK); // the shoulders under it
-  // the hood: big, its peak pointing back and up
-  const hy = cloakTop + .1; ellipsoid(F, C, [0, hy, .01], .12, .12, .12, M_CLOAK); capsule(F, C, [0, hy + .06, -.03], [0, hy + .17, -.12 - .02 * sway], .075, .02, M_CLOAK);
-  // the lantern arm reaching forward and down to her right (-x), the lantern on its bail
-  const hand = fall ? [-.3, cloakTop + .25, .05] : [-.2, lerp(.42, .3, k), .2];
-  capsule(F, C, [-.12, cloakTop - .02, .02], hand, .035, .028, M_CLOAK);
-  capsule(F, C, hand, add(hand, 0, -.06, 0), .006, .006, M_LAMPF); ellipsoid(F, C, add(hand, 0, -.1, 0), .035, .045, .035, M_LAMP);
+  const k = crouch, dropY = k * .3, hipY = .44 - dropY, cloakTop = .74 - dropY * .9, hem = .27 - dropY * .7, sway = Math.sin(ripple * TAU), sway2 = Math.sin(ripple * TAU + 1.7);
+  // legs: dark, knees forward when crouched
+  for (const s of [-1, 1]) { const hip = [s * .065, hipY, 0], knee = [s * .08, lerp(.24, .17, k), lerp(.02, .2, k)], foot = [s * .09, .03, lerp(0, .05, k)];
+    capsule(F, C, hip, knee, .05, .04, M_CLOAK); capsule(F, C, knee, foot, .04, .032, M_CLOAK); capsule(F, C, foot, add(foot, 0, -.005, .08), .032, .028, M_CLOAK); }
+  // the short cloak: from the shoulders to the knee, hanging in folds, its hem and back edge rippling (flung up in the fall)
+  const N = 22, top = [], bot = [];
+  for (let i = 0; i <= N; i++) { const a = i / N * TAU, ca = Math.cos(a), sa = Math.sin(a), back = Math.max(0, -sa), fold = .014 * Math.sin(a * 7 + 1) + .008 * Math.sin(a * 13);
+    const flare = .2 + .05 * back + .035 * sway * back + .015 * Math.sin(a * 3 + ripple * TAU) + fold;
+    top.push([ca * (.17 + fold * .3), cloakTop, sa * .12]);
+    bot.push([ca * (flare + k * .07) + back * .045 * sway2, lerp(hem, .5, fall) + back * .035 * sway + .02 * Math.sin(a * 2 + ripple * TAU) + (hash(i, 3, 5) - .5) * .02, sa * (flare * .8 + k * .06) - back * (.05 + .035 * sway)]); }
+  for (let i = 0; i < N; i++) quad(F, C, top[i], top[i + 1], bot[i + 1], bot[i], M_CLOAK, (i & 1 ? -.04 : .04) + (hash(i, 5, 9) - .5) * .06, true);
+  ellipsoid(F, C, [0, cloakTop - .03, 0], .165, .05, .115, M_CLOAK); // the shoulders under it
+  // the hood: rounded, deep, its point drooping back
+  const hy = cloakTop + .1; ellipsoid(F, C, [0, hy, .0], .11, .12, .12, M_CLOAK); capsule(F, C, [0, hy - .06, -.01], [0, hy - .1, .0], .12, .14, M_CLOAK); // the hood, falling to the shoulders
+  capsule(F, C, [0, hy + .06, -.04], [0, hy + .15, -.11 - .02 * sway], .07, .02, M_CLOAK); capsule(F, C, [0, hy + .15, -.11 - .02 * sway], [.0, hy + .13, -.17 - .03 * sway], .02, .01, M_CLOAK); // its point, back and up
+  // the lantern arm reaching out and down to her right (-x), the lantern on its bail, clear of the cloak
+  const hand = fall ? [-.32, cloakTop + .22, .05] : [-.33, lerp(.4, .3, k), .14];
+  capsule(F, C, [-.14, cloakTop - .03, .02], hand, .038, .03, M_CLOAK);
+  capsule(F, C, hand, add(hand, 0, -.06, 0), .006, .006, M_LAMPF); ellipsoid(F, C, add(hand, 0, -.1, 0), .036, .048, .036, M_LAMP);
   return hand;
 }
 
@@ -369,11 +379,11 @@ function jag(pts, amp, step, seed) {
 // Faceted rock in 2D: a polygon broken into chunky planes (jittered cells, each a tilted plane), lit toward (lx, ly) (the orb), its
 // lit edge rimmed, its tops catching dust; then the depth's haze (`fog` 0..4, fractional dithered). Writes `buf` (and `mask` 1).
 const MASK = { buf: null, w: 0, h: 0 };
-function rock(S, pts, o) {
+function* rock(S, pts, o) {
   const { w, h, base } = S, cell = o.cell || 6, seed = o.seed || 1, mk = MASK.buf && MASK.w === w && MASK.h === h ? MASK.buf.fill(0) : (MASK.buf = new Uint8Array(w * h), MASK.w = w, MASK.h = h, MASK.buf);
   let bx0 = w, by0 = h, bx1 = 0, by1 = 0; scan(w, h, pts, (x, y) => { mk[y * w + x] = 1; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; });
   const cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2, rw = Math.max(1, (bx1 - bx0) / 2), rh = Math.max(1, (by1 - by0) / 2);
-  for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
+  for (let y = by0; y <= by1; y++) { if ((y & 15) === 15) yield; for (let x = bx0; x <= bx1; x++) {
     if (!mk[y * w + x]) continue;
     // the nearest jittered cell centre: its plane
     const gx = Math.floor(x / cell), gy = Math.floor(y / (cell * (o.tall || 1)));
@@ -389,10 +399,10 @@ function rock(S, pts, o) {
     // rim: the edge facing the light (outside the mask a step toward it)
     const qx = Math.round(x + lx * 2), qy = Math.round(y - ly * 2); if (att > .25 && qx >= 0 && qy >= 0 && qx < w && qy < h && !mk[qy * w + qx]) v += (o.rim ?? .35) * att * 1.4;
     if (o.crack && hash(x >> 1, y >> 2, seed + 9) < o.crack) v -= .2;
-    let idx = rampAt(o.ramp || R.stone, cl(v * (o.gain ?? 1)), x, y, .6);
-    const fg = o.fog || 0, fl = Math.floor(fg + bay(x, y) * .999 * (fg % 1 ? 1 : 0)); if (fl > 0) idx = FOG[Math.min(3, fl - 1)][idx];
+    let idx = rampAt(o.ramp || R.stone, cl(v * (o.gain ?? 1)), x, y, .3);
+    const fg = o.fog || 0, fl = Math.floor(fg + .5 + (bay(x, y) - .5) * .4); if (fl > 0) idx = FOG[Math.min(3, fl - 1)][idx];
     base[y * w + x] = idx; if (S.Z) S.Z[y * w + x] = -1e9; void id;
-  }
+  } }
 }
 
 // ------------------------------------------------------------------------------------------------ the sets (painted once)
@@ -404,17 +414,17 @@ function* paintAir(S, orbX, orbY, glowR, shaft) {
   const { w, h, base, lit } = S, lw = Math.ceil(w / 4);
   for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) {
     const dx = x - orbX, dy = (y - orbY) * .8, g = 1 / (1 + (dx * dx + dy * dy) / (glowR * glowR)), n = (vnoise(x * .05, y * .05, 61) - .5) * .08;
-    let v = .03 + .05 * (y / h) + g * g * .78 + g * .1 + n * .6; let idx = rampAt(R.haze, cl(v), x, y, .5);
-    if (shaft) { const s = shaftAt(shaft, x, y); if (s > 0) idx = rampAt(R.haze, cl(v + s * .22), x, y, .5); }
+    let v = .02 + .04 * (y / h) + g * g * .85 + g * .06 + n * .5; let idx = rampAt(R.haze, cl(v), x, y, .3);
+    if (shaft) { const s = shaftAt(shaft, x, y); if (s > 0) idx = rampAt(R.haze, cl(v + s * .2), x, y, .3); }
     base[y * w + x] = idx; if ((x & 3) === 0 && (y & 3) === 0) lit[(y >> 2) * lw + (x >> 2)] = cl(g * 1.6);
   } if ((y & 15) === 15) yield; }
 }
 // The cold shaft from the broken floor above: a slanting band from (x0, y0) with half widths (w0 at the top, w1 at y1).
-function shaftAt(s, x, y) { if (y < s.y0 || y > s.y1) return 0; const k = (y - s.y0) / (s.y1 - s.y0), cx = lerp(s.x0, s.x1, k), hw = lerp(s.w0, s.w1, k), d = Math.abs(x - cx) / hw; return d >= 1 ? 0 : (1 - d * d) * (1 - k * .55); }
+function shaftAt(s, x, y) { if (y < s.y0 || y > s.y1) return 0; const k = (y - s.y0) / (s.y1 - s.y0), cx = lerp(s.x0, s.x1, k), hw = lerp(s.w0, s.w1, k), d = (x - cx) / hw; if (d <= -1 || d >= 1) return 0; const ray = .65 + .35 * vnoise(d * 5 + 3, k * .8, 63); return (1 - d * d) * (1 - d * d) * (1 - k * .5) * ray; }
 // Apply the shaft's tint over what is painted (static), in steps.
 function* paintShaft(S, s, gain = 1) {
   const { w, base } = S;
-  for (let y = Math.max(0, s.y0); y < Math.min(S.h, s.y1); y++) { for (let x = 0; x < w; x++) { const v = shaftAt(s, x, y) * gain; if (v <= 0) continue; const lv = Math.floor(v * 3 + bay(x, y) * .9); if (lv > 0) base[y * w + x] = SHAFT[Math.min(2, lv - 1)][base[y * w + x]]; } if ((y & 15) === 15) yield; }
+  for (let y = Math.max(0, s.y0); y < Math.min(S.h, s.y1); y++) { for (let x = 0; x < w; x++) { const v = shaftAt(s, x, y) * gain; if (v <= 0) continue; const lv = Math.floor(v * 3 + .5 + (bay(x, y) - .5) * .4); if (lv > 0) base[y * w + x] = SHAFT[Math.min(2, lv - 1)][base[y * w + x]]; } if ((y & 15) === 15) yield; }
 }
 // The floor: flagstones in perspective from `horizon` down, lit by the orb about (lx, ly) and the shaft; cracks; the far rows hazed.
 function* paintFloor(S, horizon, vx, lx, ly, lr, seed) {
@@ -425,28 +435,28 @@ function* paintFloor(S, horizon, vx, lx, ly, lr, seed) {
       const ldx = x - lx, ldy = (y - ly) * 2.2, att = 1 / (1 + (ldx * ldx + ldy * ldy) / (lr * lr));
       let v = .1 + att * .5 + (hash(col, row, seed) - .5) * .1 + (vnoise(x * .2, y * .35, seed) - .5) * .08; if (edge) v -= .14;
       if (hash(x >> 2, y >> 1, seed + 5) < .04) v -= .1;
-      let idx = rampAt(R.stone, cl(v), x, y, .55); const fog = cl((h - y) / (h - horizon)) * 2.6, fl = Math.floor(fog + bay(x, y) * .99); if (fl > 0) idx = FOG[Math.min(3, fl - 1)][idx];
+      let idx = rampAt(R.stone, cl(v), x, y, .3); const fog = cl((h - y) / (h - horizon)) * 2.6, fl = Math.floor(fog + .5 + (bay(x, y) - .5) * .4); if (fl > 0) idx = FOG[Math.min(3, fl - 1)][idx];
       base[y * w + x] = idx; if (S.Z) S.Z[y * w + x] = -1e9;
     } if ((y & 7) === 7) yield; }
 }
 // The 3D part of a set: throne, dais and (if `body`) the seated Swordsman, painted into its own field then shaded onto the set,
 // its depth kept where the set keeps depth.
 function* paintModel(S, C, body, wind, seed, light) {
-  const F = field(S.w, S.h); paintThrone(F, C, seed); yield;
-  if (body) { paintSwordsman(F, C, 0, wind); yield; }
-  const out = S.base; shade(F, out, light); yield;
+  const F = field(S.w, S.h); yield* paintThrone(F, C, seed);
+  if (body) yield* paintSwordsman(F, C, 0, wind);
+  yield* shadeG(F, S.base, light);
   if (S.Z) for (let p = 0; p < S.w * S.h; p++) if (F.M[p]) S.Z[p] = F.Z[p];
 }
 // A figure sprite: painted alone in a box on the set's camera, shaded with the set's light: { x0, y0, w, h, idx, z }; idx 0 clear.
-function sprite(S, C, box, paint, light) {
-  const [x0, y0, bw, bh] = box, C2 = { ...C, ox: C.ox - x0, oy: C.oy - y0 }, F = field(bw, bh); paint(F, C2);
+function* sprite(S, C, box, paint, light) {
+  const [x0, y0, bw, bh] = box, C2 = { ...C, ox: C.ox - x0, oy: C.oy - y0 }, F = field(bw, bh); yield* paint(F, C2); yield;
   const out = new Uint8Array(bw * bh), L = { ...light, ox: light.ox - x0, oy: light.oy - y0, warm: light.warm ? { ...light.warm, x: light.warm.x - x0, y: light.warm.y - y0 } : null };
-  shade(F, out, L); const z = new Float32Array(bw * bh); for (let p = 0; p < bw * bh; p++) { z[p] = F.M[p] ? F.Z[p] : -1e9; if (F.M[p] && out[p] === 0) out[p] = R.ink[1]; }
+  yield* shadeG(F, out, L); const z = new Float32Array(bw * bh); for (let p = 0; p < bw * bh; p++) { z[p] = F.M[p] ? F.Z[p] : -1e9; if (F.M[p] && out[p] === 0) out[p] = R.ink[1]; }
   return { x0, y0, w: bw, h: bh, idx: out, z, has: F.M };
 }
 
 // The orb on a set: its light for the 3D painter and where it shows.
-function orbLight(S, C, extra = {}) { proj(C, TM.orb.x, TM.orb.y, TM.orb.z); return { ox: PJ.x, oy: PJ.y, oz: PJ.d + .3 * C.U, of: 3.6 * C.U, cavity: Math.max(1.5, C.U * .05), ...extra }; }
+function orbLight(S, C, extra = {}) { proj(C, TM.orb.x, TM.orb.y, TM.orb.z); return { ox: PJ.x, oy: PJ.y, oz: PJ.d - .2 * C.U, of: 3.6 * C.U, cavity: Math.max(1.5, C.U * .05), ...extra }; }
 
 // -------- set H: the hall, wide (land, rise, reveal, pause)
 export const SET_H = f({ w: 232, h: 352, cam: f({ yaw: -.3, pitch: .12, U: 19, ox: 150, oy: 198 }), stand: f({ x: 96, y: 300 }), crop: f({ land: f([0, 96]), rise0: f([74, 92]), reveal0: f([70, 92]), reveal1: f([54, 64]), pause: f([52, 66]) }) });
@@ -455,36 +465,36 @@ function* buildHall(S) {
   const shaft = { x0: 58, x1: SET_H.stand.x, y0: 0, y1: SET_H.stand.y + 8, w0: 22, w1: 26 }; S.shaft = shaft;
   yield* paintAir(S, L.ox, L.oy, 70, shaft);
   // the far wall: huge faceted planes, deep in the haze; buttresses of raw rock
-  rock(S, jag([[-4, 0], [236, 0], [236, 188], [180, 192], [120, 186], [60, 190], [-4, 184]], 3, 9, 11), { cell: 9, tall: 1.6, seed: 11, lx: L.ox, ly: L.oy, lr: 90, fog: 2.6, amb: .1, key: .9, rim: .2 }); yield;
+  yield* rock(S, jag([[-4, 0], [236, 0], [236, 188], [180, 192], [120, 186], [60, 190], [-4, 184]], 3, 9, 11), { cell: 10, tall: 1.5, seed: 11, lx: L.ox, ly: L.oy, lr: 80, fog: 1.2, amb: .03, key: 1.3, rim: .25 }); yield;
   yield* paintAir2(S, L.ox, L.oy, 64);
-  rock(S, jag([[2, 0], [40, 0], [44, 60], [38, 120], [46, 200], [4, 206]], 3, 7, 12), { cell: 7, tall: 2, seed: 12, lx: L.ox, ly: L.oy, lr: 110, fog: 1.6, key: 1.1, rim: .12, amb: .05 }); yield;
-  rock(S, jag([[196, 0], [218, 0], [222, 90], [214, 170], [224, 200], [192, 204], [198, 120]], 3, 7, 13), { cell: 7, tall: 2, seed: 13, lx: L.ox, ly: L.oy, lr: 110, fog: 1.2, key: 1.2, rim: .12, amb: .05 }); yield;
+  yield* rock(S, jag([[2, 0], [40, 0], [44, 60], [38, 120], [46, 200], [4, 206]], 3, 7, 12), { cell: 8, tall: 2, seed: 12, lx: L.ox, ly: L.oy, lr: 110, fog: .8, key: 1.2, rim: .12, amb: .02 }); yield;
+  yield* rock(S, jag([[196, 0], [218, 0], [222, 90], [214, 170], [224, 200], [192, 204], [198, 120]], 3, 7, 13), { cell: 8, tall: 2, seed: 13, lx: L.ox, ly: L.oy, lr: 110, fog: .6, key: 1.3, rim: .12, amb: .02 }); yield;
   // the hole above: the broken floor of the eye's arena, its cold light; its torn lip
   scan(S.w, S.h, jag([[36, -2], [96, -2], [88, 10], [70, 18], [50, 14]], 3, 5, 14), (x, y) => { S.base[y * S.w + x] = rampAt(R.shaft, .55 + (vnoise(x * .3, y * .3, 15) - .5) * .5, x, y, .8); });
-  rock(S, jag([[30, 0], [40, 0], [52, 15], [72, 20], [92, 10], [100, 0], [106, 0], [98, 16], [72, 26], [46, 22]], 2, 4, 16), { cell: 4, seed: 16, lx: 66, ly: 4, lr: 40, amb: .12, key: 1.3, rim: .6, fog: .6 }); yield;
+  yield* rock(S, jag([[30, 0], [40, 0], [52, 15], [72, 20], [92, 10], [100, 0], [106, 0], [98, 16], [72, 26], [46, 22]], 2, 4, 16), { cell: 4, seed: 16, lx: 66, ly: 4, lr: 40, amb: .12, key: 1.3, rim: .6, fog: .6 }); yield;
   yield* paintFloor(S, 186, 140, L.ox, 210, 60, 17);
   yield* paintModel(S, C, true, 0, 19, L);
   // rubble about the floor (more where she lands), near pillar framing the right edge
   for (let i = 0; i < 16; i++) { const x = 20 + hash(i, 1, 21) * 190, y = 214 + hash(i, 2, 21) * 132, s = 2 + hash(i, 3, 21) * (y - 190) / 18; if (Math.abs(x - 150) < 40 && y < 232) continue;
-    rock(S, jag([[x - s, y], [x - s * .4, y - s * .9], [x + s * .6, y - s * .7], [x + s, y]], .6, 2, 22 + i), { cell: 3, seed: 22 + i, lx: L.ox, ly: L.oy, lr: 80, fog: cl((352 - y) / 160) * 1.6, tops: .12 }); }
+    yield* rock(S, jag([[x - s, y], [x - s * .4, y - s * .9], [x + s * .6, y - s * .7], [x + s, y]], .6, 2, 22 + i), { cell: 3, seed: 22 + i, lx: L.ox, ly: L.oy, lr: 80, fog: cl((352 - y) / 160) * 1.6, tops: .12 }); }
   yield;
-  rock(S, jag([[214, 120], [236, 112], [236, 352], [206, 352], [210, 260]], 3, 8, 40), { cell: 8, tall: 1.8, seed: 40, lx: L.ox, ly: L.oy, lr: 120, amb: .03, key: .6, rim: .15 }); yield;
+  yield* rock(S, jag([[214, 120], [236, 112], [236, 352], [206, 352], [210, 260]], 3, 8, 40), { cell: 8, tall: 1.8, seed: 40, lx: L.ox, ly: L.oy, lr: 120, amb: .03, key: .6, rim: .15 }); yield;
   yield* paintShaft(S, shaft, 1);
   paintOrbGlow(S);
 }
 // A second veil of haze over the far wall about the orb (the glow standing in the air in front of it).
-function* paintAir2(S, ox, oy, r) { const { w, base } = S; for (let y = 0; y < Math.min(S.h, oy + r * 2); y++) { for (let x = 0; x < w; x++) { const d = ((x - ox) ** 2 + ((y - oy) * .9) ** 2) / (r * r), g = 1 / (1 + d * 1.4), lv = Math.floor(g * 3.2 + bay(x, y) * .9) - 1; if (lv >= 0) base[y * w + x] = DUST_LIT[Math.min(2, lv)][base[y * w + x]]; } if ((y & 15) === 15) yield; } }
+function* paintAir2(S, ox, oy, r) { const { w, base } = S; for (let y = 0; y < Math.min(S.h, oy + r * 2); y++) { for (let x = 0; x < w; x++) { const d = ((x - ox) ** 2 + ((y - oy) * .9) ** 2) / (r * r), g = 1 / (1 + d * 1.4), lv = Math.floor(g * 3.2 + .5 + (bay(x, y) - .5) * .4) - 1; if (lv >= 0) base[y * w + x] = DUST_LIT[Math.min(2, lv)][base[y * w + x]]; } if ((y & 15) === 15) yield; } }
 // The orb's halo on the painting (static); the orb itself is painted each step (paintOrb).
-function paintOrbGlow(S) { const { x: ox, y: oy, r } = S.orb, { w, base } = S; for (let y = Math.max(0, Math.floor(oy - r * 3.2)); y < Math.min(S.h, oy + r * 3.2); y++) for (let x = Math.max(0, Math.floor(ox - r * 3.2)); x < Math.min(w, ox + r * 3.2); x++) { const d = Math.sqrt((x + .5 - ox) ** 2 + (y + .5 - oy) ** 2) / r; if (d < 1.05 || d > 3.2) continue; const g = (3.2 - d) / 2.2, lv = Math.floor(g * g * 3 + bay(x, y) * .9); if (lv > 0 && (!S.Z || S.Z[y * w + x] < -1e8)) base[y * w + x] = DUST_LIT[Math.min(2, lv - 1)][base[y * w + x]]; } }
+function paintOrbGlow(S) { const { x: ox, y: oy, r } = S.orb, { w, base } = S; for (let y = Math.max(0, Math.floor(oy - r * 3.2)); y < Math.min(S.h, oy + r * 3.2); y++) for (let x = Math.max(0, Math.floor(ox - r * 3.2)); x < Math.min(w, ox + r * 3.2); x++) { const d = Math.sqrt((x + .5 - ox) ** 2 + (y + .5 - oy) ** 2) / r; if (d < 1.05 || d > 3.2) continue; const g = (3.2 - d) / 2.2, lv = Math.floor(g * g * 3 + .5 + (bay(x, y) - .5) * .4); if (lv > 0 && (!S.Z || S.Z[y * w + x] < -1e8)) base[y * w + x] = DUST_LIT[Math.min(2, lv - 1)][base[y * w + x]]; } }
 
 // -------- set S: its side, medium (turn, stand)
 export const SET_S = f({ w: 176, h: 256, cam: f({ yaw: -.2, pitch: -.08, U: 44, ox: 104, oy: 196 }), crop: f({ turn0: f([0, 0]), turn1: f([30, 0]), stand: f([24, 0]) }) });
 function* buildSide(S) {
   const c = SET_S.cam, C = camera(c.yaw, c.pitch, c.U, c.ox, c.oy); S.cam = C; const L = orbLight(S, C); S.light = L; S.orb = { x: L.ox, y: L.oy, r: TM.orb.r * c.U };
   yield* paintAir(S, L.ox, L.oy, 80, null);
-  rock(S, jag([[-4, 0], [180, 0], [180, 214], [-4, 222]], 3, 10, 51), { cell: 12, tall: 1.5, seed: 51, lx: L.ox, ly: L.oy, lr: 120, fog: 2.4, amb: .08, key: .9, rim: .2 }); yield;
+  yield* rock(S, jag([[-4, 0], [180, 0], [180, 214], [-4, 222]], 3, 10, 51), { cell: 13, tall: 1.4, seed: 51, lx: L.ox, ly: L.oy, lr: 110, fog: 1.1, amb: .03, key: 1.3, rim: .2 }); yield;
   yield* paintAir2(S, L.ox, L.oy, 70);
-  rock(S, jag([[-4, 0], [26, 0], [34, 110], [22, 240], [-4, 256]], 3, 8, 52), { cell: 9, tall: 2, seed: 52, lx: L.ox, ly: L.oy, lr: 140, amb: .03, key: .8, rim: .15, fog: .4 }); yield;
+  yield* rock(S, jag([[-4, 0], [26, 0], [34, 110], [22, 240], [-4, 256]], 3, 8, 52), { cell: 9, tall: 2, seed: 52, lx: L.ox, ly: L.oy, lr: 140, amb: .03, key: .8, rim: .15, fog: .4 }); yield;
   yield* paintFloor(S, 214, 60, L.ox, 230, 70, 53);
   yield* paintModel(S, C, false, 0, 19, L);
   paintOrbGlow(S);
@@ -495,44 +505,45 @@ function* buildEye(S) {
   const c = SET_E.cam, C = camera(c.yaw, c.pitch, c.U, c.ox, c.oy); S.cam = C; const L = orbLight(S, C, { of: 4.2 * c.U }); S.light = L; S.orb = null;
   // the throne's back behind the head, huge at this distance: rough planes, the orb's light falling over its top from above right
   yield* paintAir(S, 150, -60, 120, null);
-  const F = field(S.w, S.h); block(F, C, TM.back.x0, TM.back.x1, 0, TM.back.high, TM.back.z0, TM.back.z1, 23, .03, 8, (x) => lerp(TM.back.low, TM.back.high, cl((x - TM.back.x0) / (TM.back.x1 - TM.back.x0)) ** 2)); yield;
-  shade(F, S.base, { ...L, keyK: 1.3 }); yield;
+  const F = field(S.w, S.h); yield* block(F, C, TM.back.x0, TM.back.x1, 0, TM.back.high, TM.back.z0, TM.back.z1, 23, .03, 8, (x) => lerp(TM.back.low, TM.back.high, cl((x - TM.back.x0) / (TM.back.x1 - TM.back.x0)) ** 2)); yield;
+  yield* shadeG(F, S.base, { ...L, keyK: 1.3 });
   for (let p = 0; p < S.w * S.h; p++) if (F.M[p]) { const x = p % S.w, y = (p / S.w) | 0; S.base[p] = FOG[1][S.base[p]]; void x; void y; }
 }
 
 // -------- the fall (no set: painted each step)
-const FALL = f({ stones: THRONE_SCENE.caps.stones });
+const FALL = f({ stones: THRONE_SCENE.caps.stones }), EDGE = new Float32Array(64);
 
 // ------------------------------------------------------------------------------------------------ the build (sliced)
 const STATE = { H: null, S: null, E: null, way: null, sw: null, gen: null, done: false, sprites: 0 };
 // Sprites: hers at the sizes the shots ask (cached by size and pose), his frames on set S (rising) and set E (the beard).
-const WAY_SIZES = f([36, 40, 46, 54, 64, 76, 90, 108, 128, 150, 172]);
+const WAY_SIZES = f([46, 52, 60, 70, 82, 96, 114, 134, 158, 186, 216, 240]);
 const RISE_FRAMES = f([0, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3]);
-function wayfarerSprite3(h, crouch, ripple, light, fall = 0, yaw = Math.PI + .5) {
-  const U = h, bw = Math.ceil(h * .82) + 4, bh = Math.ceil(h * 1.12) + 4, C = camera(yaw, .06, U, bw * .5, bh - 3), F = field(bw, bh);
+function* wayfarerSprite3(h, crouch, ripple, light, fall = 0, yaw = Math.PI + .5, roll = 0) {
+  const U = h, bw = Math.ceil(h * (roll ? 1.1 : .82)) + 4, bh = Math.ceil(h * 1.12) + 4, C = camera(yaw, .06, U, bw * .5, roll ? bh * .55 + h * .5 : bh - 3, roll), F = field(bw, bh);
   const hand = paintWayfarer(F, C, crouch, ripple, fall); proj(C, hand[0], hand[1] - .1, hand[2]); const lamp = { x: PJ.x, y: PJ.y };
-  const L = { ox: light.x * bw, oy: light.y * bh, oz: light.z * U, of: light.f * U, cavity: 1.5, rimK: light.rim ?? 1.2, keyK: .5, warm: { x: lamp.x, y: lamp.y, z: PJ.d + .05 * U, r: .35 * U, k: 1.3 } };
-  const out = new Uint8Array(bw * bh); shade(F, out, L);
+  const L = { ox: light.x * bw, oy: light.y * bh, oz: light.z * U, of: light.f * U, cavity: 1.5, rimK: light.rim ?? 1.2, keyK: .5, warm: { x: lamp.x, y: lamp.y, z: PJ.d + .05 * U, r: .35 * U, k: fall ? .5 : 1.3 } };
+  yield; const out = new Uint8Array(bw * bh); yield* shadeG(F, out, L);
   for (let p = 0; p < bw * bh; p++) if (F.M[p] && out[p] === 0) out[p] = R.ink[1];
   return { w: bw, h: bh, idx: out, has: F.M, ax: Math.round(bw * .5), ay: bh - 3, lamp };
 }
 function* buildAll() {
   const LIT_FRONT = { x: .5, y: -.6, z: -3.5, f: 9, rim: 1.35 }; // the orb ahead of her (beyond, above): her rim
   STATE.way = { front: [], crouch: [], crouch2: [], fall: [] };
-  for (let i = 0; i < 3; i++) STATE.way.fall.push(wayfarerSprite3(44, 0, i / 3, { x: .5, y: -1.5, z: 1, f: 6, rim: 1.4 }, 1, .3 + i * .5));
+  for (let i = 0; i < 4; i++) STATE.way.fall.push(yield* wayfarerSprite3(70, 0, i / 4, { x: .5, y: -1.2, z: .5, f: 6, rim: 1.6 }, 1, Math.PI * .5 + i * .5, -.5 + i * .3));
   yield;
   STATE.H = newSet(SET_H.w, SET_H.h, false); yield* buildHall(STATE.H);
-  for (const s of WAY_SIZES) { STATE.way.front.push([0, .5].map((r) => wayfarerSprite3(s, 0, r, LIT_FRONT))); yield; }
-  for (let i = 0; i <= 4; i++) { STATE.way.crouch.push(wayfarerSprite3(172, 1 - i / 4, i * .2, LIT_FRONT)); yield; }
-  for (let i = 0; i <= 3; i++) STATE.way.crouch2.push(wayfarerSprite3(46, 1 - i / 3, 0, LIT_FRONT));
+  for (const s of WAY_SIZES) { const a = yield* wayfarerSprite3(s, 0, 0, LIT_FRONT), b = yield* wayfarerSprite3(s, 0, .5, LIT_FRONT); STATE.way.front.push([a, b]); }
+  for (let i = 0; i <= 4; i++) { STATE.way.crouch.push(yield* wayfarerSprite3(240, 1 - i / 4, i * .2, LIT_FRONT)); yield; }
+  for (let i = 0; i <= 3; i++) STATE.way.crouch2.push(yield* wayfarerSprite3(46, 1 - i / 3, 0, LIT_FRONT));
   yield;
   STATE.S = newSet(SET_S.w, SET_S.h, true); yield* buildSide(STATE.S);
   const S = STATE.S, box = [24, 40, 150, 216]; STATE.sw = { seated: [], rise: [] };
-  for (let i = 0; i < 4; i++) { STATE.sw.seated.push(sprite(S, S.cam, box, (F, C) => paintSwordsman(F, C, 0, Math.sin(i / 4 * TAU)), S.light)); yield; }
-  for (const s of RISE_FRAMES) { STATE.sw.rise.push(sprite(S, S.cam, box, (F, C) => paintSwordsman(F, C, s, .4), S.light)); yield; }
+  for (let i = 0; i < 4; i++) { STATE.sw.seated.push(yield* sprite(S, S.cam, box, (F, C) => paintSwordsman(F, C, 0, Math.sin(i / 4 * TAU)), S.light)); }
+  for (const s of RISE_FRAMES) { STATE.sw.rise.push(yield* sprite(S, S.cam, box, (F, C) => paintSwordsman(F, C, s, .4), S.light)); }
   STATE.E = newSet(SET_E.w, SET_E.h, true); yield* buildEye(STATE.E);
   const E = STATE.E; STATE.sw.eye = [];
-  for (let i = 0; i < 4; i++) { STATE.sw.eye.push(sprite(E, E.cam, [0, 0, E.w, E.h], (F, C) => paintSwordsman(F, C, 0, Math.sin(i / 4 * TAU)), E.light)); yield; }
+  for (let i = 0; i < 4; i++) { STATE.sw.eye.push(yield* sprite(E, E.cam, [0, 0, E.w, E.h], (F, C) => paintSwordsman(F, C, 0, Math.sin(i / 4 * TAU)), E.light)); }
+  for (const sp of STATE.sw.eye) for (let y = 150; y < sp.h; y++) { const k = (y - 150) / (sp.h - 150); for (let x = 0; x < sp.w; x++) { const q = y * sp.w + x, lv = Math.floor(k * 3.4 + .5 + (bay(x, y) - .5) * .4); if (sp.has[q] && lv > 0) sp.idx[q] = DARK[Math.min(2, lv - 1)][sp.idx[q]]; } } // the body below falls into shadow: the eye and the beard hold the frame
   STATE.done = true;
 }
 // Build the scene in a slice of `ms` milliseconds (clock: performance.now or Date.now). True once built. Deterministic whatever
@@ -573,16 +584,16 @@ function dust(t, dens, wind, S, crop, floorY, burst = null) {
   for (let gy = 0; gy < 65; gy++) for (let gx = 0; gx < 37; gx++) {
     const x = gx * 4 + (crop ? crop[0] : 0), y = gy * 4 + (crop ? crop[1] : 0), u = t / period;
     const wx = vnoise(x * .018 + u * 2, y * .024, 71, 0, 0), wy = vnoise(x * .02, y * .018 - u * 2, 72);
-    let d = vnoise(x * .03 + wx * 2.2 - t * wind * .06, y * .045 + wy * 2.2, 73) * .65 + vnoise(x * .07 - t * wind * .15, y * .09 + wx, 74) * .35;
-    const fl = floorY == null ? 1 : cl(1 - (floorY - gy * 4) / 150) * .8 + .2; d = cl((d - .38) * 2.2) * fl * dens;
+    let d = vnoise(x * .02 + wx * 2.6 - t * wind * .05, y * .032 + wy * 2.6, 73) * .62 + vnoise(x * .055 - t * wind * .13, y * .07 + wx * 1.5, 74) * .38;
+    const fl = floorY == null ? 1 : cl(1 - (floorY - gy * 4) / 150) * .8 + .2; d = cl((d - .36) * 2.6) * fl * dens;
     if (burst) { const bx = gx * 4 - burst.x, by = (gy * 4 - burst.y) * 2.2, r = Math.sqrt(bx * bx + by * by), ring = Math.exp(-((r - burst.r) ** 2) / (2 * (burst.r * .35 + 4) ** 2)); d = Math.max(d, ring * burst.k * (.6 + .4 * vnoise(gx * .6, gy * .6 + t * 3, 75))); }
     DUST[gy * 37 + gx] = d;
   }
   for (let y = 0; y < H; y++) { const gy = y >> 2, fy = (y & 3) / 4; for (let x = 0; x < W; x++) {
     const gx = x >> 2, fx = (x & 3) / 4, i = gy * 37 + gx, a = DUST[i], b = DUST[i + 1], c = DUST[i + 37], e = DUST[i + 38], d = (a + (b - a) * fx) * (1 - fy) + (c + (e - c) * fx) * fy;
-    const lv = Math.floor(d * 3.4 + bay(x, y) * .95) - 1; if (lv < 0) continue;
+    const lv = Math.floor(d * 3.4 + .5 + (bay(x, y) - .5) * .4) - 1; if (lv < 0) continue;
     let lit = .2; if (S) { const sx = (x + crop[0]) >> 2, sy = (y + crop[1]) >> 2; lit = S.lit[Math.min(S.lit.length - 1, sy * lw + sx)]; }
-    const p = y * W + x; FRAME[p] = (lit > .35 + bay(x + 1, y + 2) * .3 ? DUST_LIT : DUST_DIM)[Math.min(2, lv)][FRAME[p]];
+    const p = y * W + x; FRAME[p] = (lit > .42 + (bay(x + 1, y + 2) - .5) * .12 ? DUST_LIT : DUST_DIM)[Math.min(2, lv)][FRAME[p]];
   } }
 }
 // Motes and grit: bright specks drifting (lit near the orb); in the shaft, grit falling. Positions from the clock alone.
@@ -632,20 +643,34 @@ const waySize = (h) => STATE.way.front[nearest(WAY_SIZES, h)];
 
 // The fall: the dark, the white above going out, the arena's mosaic stones tumbling past, the Wayfarer falling, her lantern's trail.
 function paintFall(t, still) {
-  const k = t / THRONE_SCENE.shots[0].d;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const up = 1 - y / H, glow = (y / H) ** 2 * .35, v = up * up * (1 - k) * .9 + glow + (vnoise(x * .04, y * .03 - t * 1.5, 91) - .5) * .06;
-    FRAME[y * W + x] = v > .62 ? rampAt(R.shaft, cl((v - .62) / .38), x, y, .9) : rampAt(R.haze, cl(v * 1.35), x, y, .9); }
-  // the stones: quads of marble, inlaid with the sigil's purple on some, rising past (she falls faster than they do)
+  const k = t / THRONE_SCENE.shots[0].d, rad = lerp(150, 34, easeOut(k)), hx = 72, hy = lerp(-20, -6, k); // the hole she fell through, going away
+  for (let i = 0; i < 64; i++) { const a = i / 64 * TAU - Math.PI; EDGE[i] = 1 + .28 * (vnoise(a * 2.2 + 5, 1, 95) - .5) + .12 * (hash(Math.floor(a * 14), 2, 96) - .5); }
+  const reach = rad * 1.45;
+  for (let y = 0; y < H; y++) { const fy = y / H, glow = Math.pow(fy, 2.6) * .4, dy = (y - hy) * 1.6;
+    if (dy > reach) { const v = cl(.06 + glow); for (let x = 0; x < W; x++) FRAME[y * W + x] = rampAt(R.haze, v, x, y, .35); continue; }
+    for (let x = 0; x < W; x++) { const p = y * W + x, dx = x - hx, r = Math.sqrt(dx * dx + dy * dy), edge = rad * EDGE[Math.min(63, Math.floor((Math.atan2(dy, dx) + Math.PI) / TAU * 64))];
+      if (r < edge) { FRAME[p] = rampAt(R.shaft, cl(1.05 - r / edge * .5), x, y, .35); continue; }
+      const under = r < edge + rad * .45 ? cl(1 - (r - edge) / (rad * .45)) : 0; // the broken floor's underside about the hole, catching its light at the lip
+      FRAME[p] = under > 0 ? rampAt(R.stone, cl(.1 + under * under * .55 + (hash(x >> 2, y >> 2, 97) - .5) * .12), x, y, .3) : rampAt(R.haze, cl(.06 + glow + (r < edge + rad * .8 ? .06 : 0)), x, y, .35); } }
+  // speed lines: dust rushing up past her
+  for (let i = 0; i < 22; i++) { const x = Math.floor(hash(i, 1, 94) * W), len = 6 + hash(i, 2, 94) * 18, y0 = ((hash(i, 3, 94) * (H + 60) - (still ? 0 : t) * (320 + hash(i, 4, 94) * 200)) % (H + 60) + H + 60) % (H + 60) - 30;
+    for (let j = 0; j < len; j++) { const y = Math.floor(y0 + j); if (y >= 0 && y < H) FRAME[y * W + x] = j < 2 ? R.haze[7] : R.haze[5]; } }
+  // the stones of the eye's mosaic floor, tumbling, rising past (she falls faster): a lit top face (white from above, the sigil's
+  // purple inlaid on some) over a thickness lit violet from below
   for (let i = 0; i < FALL.stones; i++) {
-    const s = 4 + hash(i, 1, 92) * 12, z = .5 + hash(i, 2, 92), x = hash(i, 3, 92) * W, y = ((hash(i, 4, 92) * (H + 80) - (still ? 0 : t) * 150 * z) % (H + 80) + H + 80) % (H + 80) - 40, a = hash(i, 5, 92) * TAU + (still ? 0 : t) * (hash(i, 6, 92) - .5) * 5;
-    const ca = Math.cos(a) * s, sa = Math.sin(a) * s * .6, pts = [[x - ca, y - sa], [x + sa * .8, y - ca * .7], [x + ca, y + sa], [x - sa * .8, y + ca * .7]];
-    const lit = .3 + .5 * Math.abs(Math.cos(a)) * (1 - k * .6), inlay = hash(i, 7, 92) < .4;
-    scan(W, H, pts, (px, py) => { const fx = (px - x) / s, edge = Math.abs(fx) > .75; FRAME[py * W + px] = inlay && Math.abs((px - x) * Math.sin(a) - (py - y) * Math.cos(a)) < 1 ? R.sigil[1] : rampAt(R.marble, cl(lit * z + (edge ? .2 : 0) - (z < .8 ? .2 : 0)), px, py, .6); });
+    const z = .45 + hash(i, 2, 92) * .9, s = (7 + hash(i, 1, 92) * 15) * z, x = (hash(i, 3, 92) * 1.3 - .15) * W, y = ((hash(i, 4, 92) * (H + 100) - (still ? .5 : t) * 170 * z) % (H + 100) + H + 100) % (H + 100) - 50;
+    const a = hash(i, 5, 92) * TAU + (still ? 0 : t) * (hash(i, 6, 92) - .5) * 4, tilt = .35 + .4 * Math.abs(Math.sin(a * .7 + i)), th = Math.max(2, s * .35);
+    const ca = Math.cos(a) * s, sa = Math.sin(a) * s, top = [[x - ca, y - sa * tilt], [x - sa, y + ca * tilt], [x + ca, y + sa * tilt], [x + sa, y - ca * tilt]];
+    const side = [top[1], top[2], [top[2][0], top[2][1] + th], [top[1][0], top[1][1] + th]], side2 = [top[0], top[1], [top[1][0], top[1][1] + th], [top[0][0], top[0][1] + th]];
+    const far = z < .8 ? 1 : 0, inlay = hash(i, 7, 92) < .45, lit = (1 - k * .55) * (.55 + .3 * tilt);
+    scan(W, H, side2, (px, py) => { FRAME[py * W + px] = rampAt(R.marble, cl(.12 + (py - y) / (s + th) * .1 + (far ? -.08 : 0)), px, py, .3); });
+    scan(W, H, side, (px, py) => { FRAME[py * W + px] = rampAt(R.marble, cl(.24 + (py - y) / (s + th) * .15 - far * .1), px, py, .3); });
+    scan(W, H, top, (px, py) => { const u = ((px - x) * Math.cos(a) + (py - y) * Math.sin(a) / tilt) / s, v2 = (-(px - x) * Math.sin(a) + (py - y) * Math.cos(a) / tilt) / s;
+      FRAME[py * W + px] = inlay && (Math.abs(u - v2 * .4) < .12 || Math.abs(v2 + .3) < .1) ? R.sigil[far ? 0 : 1] : rampAt(R.marble, cl(lit - far * .25 + (u < -.7 || v2 < -.7 ? .15 : 0) + (hash(px >> 1, py >> 1, i) - .5) * .08), px, py, .4); });
   }
-  const sp = STATE.way.fall[still ? 0 : Math.floor(t * 9) % 3], cx = 70 + Math.sin(t * 2) * 4, cy = 96 + k * 40;
-  for (let q = 1; q < 6; q++) { const ly = cy - sp.h + sp.lamp.y - q * 4 - 2, lx = cx - sp.ax + sp.lamp.x; if (ly >= 0 && ly < H && !still) FRAME[Math.round(ly) * W + Math.round(lx)] = R.warm[q < 3 ? 5 : 3]; }
-  stamp(sp, cx, cy, [0, 0]); lanternGlow(cx - sp.ax + sp.lamp.x, cy - sp.ay + sp.lamp.y, 6, 1);
-  if (!still) motes(t, 18, 93, null, null, null);
+  const sp = STATE.way.fall[still ? 1 : Math.min(3, Math.floor(t * 2.6))], cx = 74 + Math.sin(t * 2.2) * 5, cy = 130 + k * 30;
+  for (let q = 1; q < 10; q++) { const ly = cy - sp.ay + sp.lamp.y - q * 3, lx = cx - sp.ax + sp.lamp.x + Math.sin(t * 2.2 - q * .15) * 2; if (ly >= 0 && ly < H && !still) { FRAME[Math.round(ly) * W + Math.round(lx)] = R.warm[q < 3 ? 5 : q < 6 ? 4 : 3]; } }
+  lanternGlow(cx - sp.ax + sp.lamp.x, cy - sp.ay + sp.lamp.y, 9, 1); stamp(sp, cx, cy, [0, 0]);
 }
 
 // Paint the scene at time t (seconds from its start) into FRAME (indices). Under reduced motion t is snapped to its shot's keyframe
@@ -658,21 +683,21 @@ function paintAt(t, reduced) {
     const crop = blit(Hs, Cr.land[0], Cr.land[1]), land = .18, imp = st - land, shake = !still && imp > 0 && imp < .3 ? Math.round(Math.sin(imp * 70) * 2 * (1 - imp / .3)) : 0;
     if (shake) blit(Hs, Cr.land[0], Cr.land[1] + shake);
     const k = still ? 1 : cl(imp / .9), seq = way.crouch2, sp = imp < 0 ? way.front[1][0] : seq[0], y = imp < 0 ? lerp(Cr.land[1] - 20, SET_H.stand.y, ease(cl(st / land))) : SET_H.stand.y;
-    stamp(sp, SET_H.stand.x, y, crop); lanternGlow(SET_H.stand.x - sp.ax + sp.lamp.x - crop[0] + 0, y - sp.ay + sp.lamp.y - crop[1], 7, .9);
+    lanternGlow(SET_H.stand.x - sp.ax + sp.lamp.x - crop[0], y - sp.ay + sp.lamp.y - crop[1], 8, .9); stamp(sp, SET_H.stand.x, y, crop);
     rubble(still ? 0 : st, THRONE_SCENE.caps.rubble, 101, crop, 40, 150, 40, SET_H.stand.y + 6, .8);
     dust(st, .55 + .35 * (1 - k), .8, Hs, crop, 230, imp > 0 ? { x: SET_H.stand.x - crop[0], y: SET_H.stand.y - crop[1], r: 6 + easeOut(k) * 70, k: .95 * (1 - k * .5) } : null);
     if (!still) motes(st, THRONE_SCENE.caps.grit, 102, crop, Hs, { n: 14, s: Hs.shaft });
   } else if (sh.id === "rise" || sh.id === "reveal" || sh.id === "pause") {
     let cx, cy, wh, wx, wy, dens, rise = 1;
-    if (sh.id === "rise") { const k = st / sh.d; cx = lerp(Cr.rise0[0], Cr.rise0[0] - 4, k); cy = Cr.rise0[1]; wh = 172; wx = cx + 70; wy = cy + 256 + 34; dens = lerp(.95, .7, k); rise = still ? 1 : cl((st - .3) / 1.6); }
-    else if (sh.id === "reveal") { const k = still ? 1 : ease(cl(st / (sh.d - .3))); cx = lerp(Cr.reveal0[0], Cr.reveal1[0], k); cy = lerp(Cr.reveal0[1], Cr.reveal1[1], k); wh = lerp(172, 46, easeOut(k)); wx = lerp(cx + 70, SET_H.stand.x, k); wy = lerp(cy + 256 + 34, SET_H.stand.y, k); dens = lerp(.7, .42, k); }
+    if (sh.id === "rise") { const k = st / sh.d; cx = lerp(Cr.rise0[0], Cr.rise0[0] - 4, k); cy = Cr.rise0[1]; wh = 240; wx = cx + 56; wy = cy + 256 + 60; dens = lerp(.95, .7, k); rise = still ? 1 : cl((st - .3) / 1.6); }
+    else if (sh.id === "reveal") { const k = still ? 1 : ease(cl(st / (sh.d - .3))); cx = lerp(Cr.reveal0[0], Cr.reveal1[0], k); cy = lerp(Cr.reveal0[1], Cr.reveal1[1], k); wh = lerp(240, 46, easeOut(k)); wx = lerp(cx + 56, SET_H.stand.x, k); wy = lerp(cy + 256 + 60, SET_H.stand.y, k); dens = lerp(.7, .42, k); }
     else { cx = Cr.pause[0] + (still ? 0 : Math.round(st * 1.2)); cy = Cr.pause[1]; wh = 46; wx = SET_H.stand.x; wy = SET_H.stand.y; dens = .4; }
     const crop = blit(Hs, cx, cy); paintOrb(Hs, crop, st, still);
     if (sh.id === "pause" || sh.id === "reveal") rubble(still ? .7 : st + 3, Math.round(THRONE_SCENE.caps.rubble * .6), 111, crop, 52, 92, 16, SET_H.stand.y + 4, .7);
     dust(st + 4, dens * (sh.id === "rise" ? 1 : .9), 1.1, Hs, crop, sh.id === "rise" ? 300 : 250);
     // her: crouched rising (rise), at her size (reveal), cloak rippling (pause)
     let sp; if (sh.id === "rise") sp = way.crouch[Math.min(4, Math.round(rise * 4))]; else { const pair = waySize(wh); sp = pair[still ? 0 : Math.floor(st * 2.6) % 2]; }
-    stamp(sp, wx, wy, crop); lanternGlow(wx - sp.ax + sp.lamp.x - crop[0], wy - sp.ay + sp.lamp.y - crop[1], Math.max(5, Math.round(sp.h * .1)), .9);
+    lanternGlow(wx - sp.ax + sp.lamp.x - crop[0], wy - sp.ay + sp.lamp.y - crop[1], Math.max(6, Math.round(sp.h * .12)), .9); stamp(sp, wx, wy, crop);
     if (!still) motes(st + 2, sh.id === "rise" ? 14 : THRONE_SCENE.caps.motes, 112, crop, Hs, { n: 10, s: Hs.shaft });
   } else if (sh.id === "turn" || sh.id === "stand") {
     const Cs = SET_S.crop; let crop;
@@ -730,4 +755,4 @@ export function playThroneScene(canvas, { reducedMotion = false, onEnd = () => {
   return { stop() { if (done) return; done = true; caf(id); throneRelease(); }, skip: finish, get time() { return now; } };
 }
 // The painter's parts, for tests and tuning.
-export const THRONE_INTERNALS = f({ field, camera, paintSwordsman, paintWayfarer, paintThrone, poseAt, materials: MAT.length - 1 });
+export const THRONE_INTERNALS = f({ field, camera, paintSwordsman: (F, C, s, wind) => run(paintSwordsman(F, C, s, wind)), paintWayfarer, paintThrone: (F, C, seed) => run(paintThrone(F, C, seed)), poseAt, materials: MAT.length - 1 });
