@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ATLAS_TIERS, ATLAS_PAGES, tierSize, tierSpan, tierPage, tierLook, pageCoord, pageBounds, pageCentre, pageTitle, pageLabel, pageName, atlasAutoTier, atlasPageModel, pageCells, pageOpenAt, overviewOpen, pageLandmarks, wayglassFinder, muralOpts } from '../src/atlas-view.ts';
-import { drawAtlasMural, muralOrganicGrowth, MURAL_ORGANIC } from '../src/atlas-mural.ts';
+import { drawAtlasMural, muralOrganicGrowth } from '../src/atlas-mural.ts';
 import { freshSave } from '../src/types.ts';
 
 const MAIN = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
@@ -48,32 +48,27 @@ test('the overview picks the smallest layer that reads: a larger one for a long 
 });
 
 test('each layer has its own look, and landmarks belong to the first layer alone', () => {
-  assert.deepEqual([0, 1, 2].map(tierLook), ['tattoo', 'mosaic', 'organic']);
+  assert.deepEqual([0, 1, 2].map(tierLook), ['tattoo', 'stars', 'wolfram']);
   const s = corridor(), lm = pageLandmarks(s), cells = (t: number) => pageCells(atlasPageModel(s, { tier: t, landmarks: lm }));
   assert.ok(cells(0).some((c: any) => c.landmark && c.landmark !== 'refuge'), 'the first layer shows its places');
   for (const t of [1, 2]) assert.ok(cells(t).every((c: any) => !c.landmark), `layer ${t}: no landmarks (the Refuge is drawn by the mural itself)`);
-  // the organic look: the mural's third style, asked for by the overview
-  assert.equal(muralOpts(20, 0, 0, 100, 100, { organic: true }).organic, true); assert.equal('organic' in muralOpts(20, 0, 0, 100, 100, {}), false);
-  assert.match(MAIN, /const atlasLook=\(\)=>tierLook\(atlasTier\),atlasOrganic=\(\)=>!!atlasMural&&atlasLook\(\)==="organic";/);
-  assert.match(MAIN, /const atlasTattoo=\(\)=>!!atlasMural&&!atlasOrganic\(\)&&\(\(atlasLook\(\)==="tattoo"\)!==atlasInk\);/, 'Ink swaps the tattoo and the mosaic');
-  assert.match(MAIN, /k\.hidden=!\(ov&&atlasMural\)\|\|atlasLook\(\)==="organic";k\.textContent=atlasLook\(\)==="tattoo"\?"Colour":"Ink";/);
+  // the larger layers' looks, asked for by the overview
+  assert.deepEqual([muralOpts(20, 0, 0, 100, 100, { organic: true, organicStyle: 'stars' }).organicStyle, muralOpts(20, 0, 0, 100, 100, { organic: true }).organic], ['stars', true]); assert.equal('organic' in muralOpts(20, 0, 0, 100, 100, {}), false);
+  assert.match(MAIN, /const atlasLook=\(\)=>tierLook\(atlasTier\),atlasOrganic=\(\)=>!!atlasMural&&atlasLook\(\)!=="tattoo";/);
+  assert.match(MAIN, /const atlasTattoo=\(\)=>!!atlasMural&&atlasLook\(\)==="tattoo"&&!atlasInk;/, 'Ink (the first layer only) shows the colour mosaic');
+  assert.match(MAIN, /k\.hidden=!\(ov&&atlasMural\)\|\|atlasLook\(\)!=="tattoo";/);
 });
 
-test('the organic pattern is deterministic, bounded and drawn in a few batched strokes, the Refuge always marked', () => {
-  const s = corridor(), cells = pageCells(atlasPageModel(s, { tier: 2 }));
-  for (const style of MURAL_ORGANIC.styles) {
+test('the larger layers are deterministic and bounded, drawn in a few batched calls, the Refuge always marked', () => {
+  const s = corridor();
+  for (const [tier, style] of [[1, 'stars'], [1, 'nebula'], [2, 'wolfram']] as const) {
+    const cells = pageCells(atlasPageModel(s, { tier }));
     const a = muralOrganicGrowth(cells.slice(), style), b = muralOrganicGrowth(cells.slice(), style);
-    assert.equal(JSON.stringify(a), JSON.stringify(b), `${style}: deterministic`); assert.equal(a.kind, style); assert.ok(!a.empty);
-    if (style === 'venation') { assert.ok(a.NX.length > 10 && a.NX.length <= MURAL_ORGANIC.venation.maxNodes); assert.ok(a.load.every((x: number) => x >= 1)); }
-    if (style === 'turing') assert.ok(a.segs.every((g: number[]) => g.length > 0 && g.every(Number.isFinite)));
-    if (style === 'tissue') assert.ok(a.polys.length / 2 <= MURAL_ORGANIC.tissue.maxSites && a.polys.length > 0);
-    let calls = 0, refuge = 0; const ctx: any = new Proxy({}, { get: (t: any, k) => k in t ? t[k] : (...args: any[]) => { if (k === 'stroke' || k === 'fill') calls++; if (k === 'arc' && Math.abs(args[0] - 200) < 1e-6 && Math.abs(args[1] - 200) < 1e-6) refuge++; }, set: (t: any, k, v) => { t[k] = v; return true; } });
+    assert.equal(JSON.stringify(a), JSON.stringify(b), `${style}: deterministic`); assert.ok(!a.empty);
+    let calls = 0, refuge = 0; const ctx: any = new Proxy({}, { get: (t: any, k) => k in t ? t[k] : k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : (...args: any[]) => { if (k === 'stroke' || k === 'fill') calls++; if (k === 'arc' && Math.abs(args[0] - 200) < 1e-6 && Math.abs(args[1] - 200) < 1e-6) refuge++; }, set: (t: any, k, v) => { t[k] = v; return true; } });
     drawAtlasMural(ctx, 0, 0, 400, 400, cells, { cell: 20, cx: 0, cy: 0, organic: true, organicStyle: style });
-    assert.ok(calls > 0 && calls <= 12, `${style}: ${calls} strokes and fills`); assert.ok(refuge >= 2, `${style}: the Refuge marked`);
+    assert.ok(calls > 0 && calls <= (style === 'wolfram' ? 8 : 400), `${style}: ${calls} strokes and fills`); assert.ok(refuge >= 2, `${style}: the Refuge marked`);
   }
-  // bounded on a large set: the grids shrink to their budget
-  const big: any[] = []; for (let y = -40; y <= 40; y++) for (let x = -40; x <= 40; x++) big.push({ px: x, py: y, explored: 1 });
-  const t = muralOrganicGrowth(big, 'tissue'); assert.ok(t.polys.length / 2 <= MURAL_ORGANIC.tissue.maxSites);
 });
 
 test('page views, the finder and taps work on the 51-section pages; a tap on a larger layer zooms in a layer', () => {

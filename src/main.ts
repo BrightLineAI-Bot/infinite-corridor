@@ -2324,10 +2324,11 @@ const ATLAS_INK_KEY="corridor-atlas-ink";let atlasInk=(()=>{try{return localStor
 // The mural is drawn into the cached overview image, so it can afford its full detail (the device's play quality, "low" on a phone,
 // dropped its roots and stitching); only Safe mode or Low quality chosen by hand ask for less.
 const atlasMuralQuality=()=>settings.safeMode||settings.quality==="low"?"balanced":"full";
-// Each layer has its own look (atlas-view.ts ATLAS_TIERS.looks): the 51-section pages the tattoo, the 153 the colour mosaic,
-// the 459 the organic pattern. Ink swaps the first two (the tattoo in colour, the mosaic as a tattoo); the organic layer has one look.
-const atlasLook=()=>tierLook(atlasTier),atlasOrganic=()=>!!atlasMural&&atlasLook()==="organic";
-const atlasTattoo=()=>!!atlasMural&&!atlasOrganic()&&((atlasLook()==="tattoo")!==atlasInk);
+// Each layer has its own look (atlas-view.ts ATLAS_TIERS.looks; Tim, 2026-12-31): the 51-section pages, the only layer that
+// corresponds to markers on the map, the tattoo (Ink: the colour mosaic); the 153 a star mural, the world dissolving into a sky;
+// the 459 a Wolfram automaton that goes on and on. Ink is for the first layer alone.
+const atlasLook=()=>tierLook(atlasTier),atlasOrganic=()=>!!atlasMural&&atlasLook()!=="tattoo";
+const atlasTattoo=()=>!!atlasMural&&atlasLook()==="tattoo"&&!atlasInk;
 // Labels (Tim, 2026-12-31: "be able to turn off the numbers... so we can just see the mural"): the pages' compass labels, Wayglass
 // counts, explored arcs and the header. Off by default, so the overview is the mural, your page and the lit waypoints; per device.
 const ATLAS_MARKS_KEY="corridor-atlas-labels";let atlasMarks=(()=>{try{return localStorage.getItem(ATLAS_MARKS_KEY)==="1"}catch{return false}})();
@@ -2378,21 +2379,21 @@ function atlasCentrePage(){const[w,h]=atlasViewSize(),p=overviewPageAt(atlasPage
 // Map, Labels, Ink (once the mural is there), My page and Wayglasses. The overview hides the tools that do nothing there (the
 // layers, Relays, Pan, Go to…), so the screen stays the mural.
 function updatePageBar(){const ov=!!mapView.overview,b=$("#mapPages");if(b){b.setAttribute("aria-pressed",String(ov));b.textContent=ov?"Map":"Pages"}
-  const k=$("#mapInk");if(k){k.hidden=!(ov&&atlasMural)||atlasLook()==="organic";k.textContent=atlasLook()==="tattoo"?"Colour":"Ink";k.setAttribute("aria-pressed",String(atlasInk))}const l=$("#mapLabels");if(l){l.hidden=!ov;l.setAttribute("aria-pressed",String(atlasMarks))}
+  const k=$("#mapInk");if(k){k.hidden=!(ov&&atlasMural)||atlasLook()!=="tattoo";k.textContent="Colour";k.setAttribute("aria-pressed",String(atlasInk))}const l=$("#mapLabels");if(l){l.hidden=!ov;l.setAttribute("aria-pressed",String(atlasMarks))}
   const arrows=atlas.querySelector(".map-page-arrows");if(arrows)arrows.hidden=ov;
   for(const sel of["#mapLayers","#mapRelays","#mapPanToggle","#mapPlaces"]){const e=$(sel);if(e)e.hidden=ov}if(ov){const pan=$("#mapPan");if(pan&&!pan.hidden){pan.hidden=true;$("#mapPanToggle")?.setAttribute("aria-expanded","false");$("#mapPanToggle")?.classList.remove("on")}}}
 function drawAtlasOverview(w,h,d){
   const m=atlasPages();if(!atlasOv)atlasOv=overviewOpen(m,w,h,pageOf(mapView.x,mapView.y,atlasTier));const ov=atlasOv;
-  const tattoo=atlasTattoo(),organic=atlasOrganic(),quality=atlasMuralQuality(),cells=atlasMural?atlasPageCells():null,yp=pageOf(game.rx,game.ry,atlasTier),marks=atlasMarks;
+  const tattoo=atlasTattoo(),organic=atlasOrganic(),organicStyle=organic?atlasLook():"",quality=atlasMuralQuality(),cells=atlasMural?atlasPageCells():null,yp=pageOf(game.rx,game.ry,atlasTier),marks=atlasMarks;
   if(tattoo){mctx.fillStyle="#ffffff";mctx.fillRect(0,0,w,h)}
-  // the organic layer is built a few ms a frame (atlas-mural.ts muralOrganicJob, ATLAS_TIERS.buildMs), the venation shown meanwhile,
+  // the automaton layer is built a few ms a frame (atlas-mural.ts muralOrganicJob, ATLAS_TIERS.buildMs), a faint wash shown meanwhile,
   // then the finished pattern cross-fades in over ATLAS_TIERS.fadeMs
-  if(organic&&atlasMuralMod?.muralOrganicJob){const job=atlasMuralMod.muralOrganicJob(cells);if(!job.done){job.step(Infinity,performance.now()+ATLAS_TIERS.buildMs);if(job.done){atlasFade={prev:atlasOverviewCache,t0:performance.now()};atlasOverviewCache=null}else requestAnimationFrame(()=>{if(atlas.open&&mapView.overview)drawMap()})}}
-  if(!atlasPinch||!atlasOverviewCache)atlasOverviewCache=pageOverviewImage(atlasOverviewCache,m,ov.cell,d,atlasCanvasOf,{mural:atlasMural,seed:save.seed,cells,tattoo,quality,marks,organic,sliced:organic}); // mid-pinch the last image is drawn scaled
+  if(organicStyle==="wolfram"&&atlasMuralMod?.muralOrganicJob){const job=atlasMuralMod.muralOrganicJob(cells,"wolfram");if(!job.done){job.step(Infinity,performance.now()+ATLAS_TIERS.buildMs);if(job.done){atlasFade={prev:atlasOverviewCache,t0:performance.now()};atlasOverviewCache=null}else requestAnimationFrame(()=>{if(atlas.open&&mapView.overview)drawMap()})}}
+  if(!atlasPinch||!atlasOverviewCache)atlasOverviewCache=pageOverviewImage(atlasOverviewCache,m,ov.cell,d,atlasCanvasOf,{mural:atlasMural,seed:save.seed,cells,tattoo,quality,marks,organic,organicStyle,sliced:organic}); // mid-pinch the last image is drawn scaled
   const C=atlasOverviewCache,P=ATLAS_PAGES.colors,S=tierSize(atlasTier);
   if(C){const k=ov.cell/C.cell,[x,y]=overviewScreen(ov,w,h,C.minX,C.minY,mapView.panX,mapView.panY);mctx.imageSmoothingEnabled=true;const F=atlasFade,P0=F?.prev;if(P0&&P0.cell===C.cell){const f=Math.min(1,(performance.now()-F.t0)/ATLAS_TIERS.fadeMs);mctx.drawImage(P0.canvas,x,y,C.width*k,C.height*k);mctx.globalAlpha=f;mctx.drawImage(C.canvas,x,y,C.width*k,C.height*k);mctx.globalAlpha=1;if(f<1)requestAnimationFrame(()=>{if(atlas.open&&mapView.overview)drawMap()});else atlasFade=null}else{atlasFade=null;mctx.drawImage(C.canvas,x,y,C.width*k,C.height*k)}mctx.imageSmoothingEnabled=false}
-  else{const[ox,oy]=overviewScreen(ov,w,h,0,0,mapView.panX,mapView.panY);mctx.save();renderPageOverview(mctx,m,{cell:ov.cell,ox,oy,width:w,height:h,mural:atlasMural,seed:save.seed,cells,tattoo,organic,sliced:organic,quality,marks,clip:overviewClip(ov,w,h,mapView.panX,mapView.panY)});mctx.restore()} // large cells: only the few pages in view, drawn directly
-  if(atlasMural){const[ox,oy]=overviewScreen(ov,w,h,0,0,mapView.panX,mapView.panY);try{atlasMural(mctx,0,0,w,h,cells,muralOpts(ov.cell,ox,oy,w,h,{layer:"motion",tattoo,quality,here:yp,seed:save.seed,background:false,organic}))}catch(error){console.warn("Atlas mural failed",error)}} // its still motion layer: the Refuge's glow and your node
+  else{const[ox,oy]=overviewScreen(ov,w,h,0,0,mapView.panX,mapView.panY);mctx.save();renderPageOverview(mctx,m,{cell:ov.cell,ox,oy,width:w,height:h,mural:atlasMural,seed:save.seed,cells,tattoo,organic,organicStyle,sliced:organic,quality,marks,clip:overviewClip(ov,w,h,mapView.panX,mapView.panY)});mctx.restore()} // large cells: only the few pages in view, drawn directly
+  if(atlasMural){const[ox,oy]=overviewScreen(ov,w,h,0,0,mapView.panX,mapView.panY);try{atlasMural(mctx,0,0,w,h,cells,muralOpts(ov.cell,ox,oy,w,h,{layer:"motion",tattoo,quality,here:yp,seed:save.seed,background:false,organic,organicStyle}))}catch(error){console.warn("Atlas mural failed",error)}} // its still motion layer: the Refuge's glow and your node
   { const [cx,cy]=overviewScreen(ov,w,h,yp.px,yp.py,mapView.panX,mapView.panY),[yx,yy]=overviewScreen(ov,w,h,game.rx/S,game.ry/S,mapView.panX,mapView.panY); // your page ringed, you where you stand in it
     mctx.beginPath();octagonPath(mctx,cx,cy,ov.cell/2+1.5);mctx.strokeStyle=P.here;mctx.globalAlpha=marks?1:.75;mctx.lineWidth=marks?2:1.5;mctx.stroke();mctx.globalAlpha=1;if(marks&&ov.cell>=PAGE_MARKS.chosen&&ov.cell<PAGE_MARKS.label)drawPageLabel(mctx,yp.px,yp.py,cx,cy,ov.cell,ov.cell/2,tattoo?"#000000":P.here,atlasTier); /* your page's compass label, where the others are hidden */drawOverviewTargets(mctx,m,ov,w,h,mapView.panX,mapView.panY,yp,!marks);drawYouMark(mctx,yx,yy,"world") } // the waypoints' pages lit, however far
   if(marks){mctx.font="11px system-ui, sans-serif";mctx.textAlign="left";mctx.lineWidth=3;mctx.strokeStyle=tattoo?"#ffffff":"#091018";const head=`${m.list.length} pages · ${m.sections} sections`;mctx.strokeText(head,8,15);mctx.fillStyle=tattoo?"#000000":"#dce7e2";mctx.fillText(head,8,15)} // with Labels only; the how-to is in the text under the map

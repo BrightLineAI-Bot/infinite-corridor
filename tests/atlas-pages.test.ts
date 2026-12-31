@@ -259,7 +259,7 @@ test('the mural draws the folios (static layer cached, motion layer still), the 
   const bad = recorder(); assert.equal(renderPageOverview(bad, m, { cell: 20, ox: 0, oy: 0, mural: () => { throw new Error('mural'); } }), false); assert.ok(bad.calls > m.list.length);
   assert.match(MAIN, /import\("\.\/atlas-mural\.ts"\)\.then\(\(m\)=>\{if\(typeof m\?\.drawAtlasMural!=="function"\)return;atlasMural=m\.drawAtlasMural;/);
   assert.match(lift(MAIN, 'drawAtlasOverview'), /atlasMural\(mctx,0,0,w,h,cells,muralOpts\(ov\.cell,ox,oy,w,h,\{layer:"motion",tattoo,quality,here:yp/);
-  assert.match(lift(MAIN, 'drawAtlasOverview'), /pageOverviewImage\(atlasOverviewCache,m,ov\.cell,d,atlasCanvasOf,\{mural:atlasMural,seed:save\.seed,cells,tattoo,quality,marks,organic,sliced:organic\}\)/);
+  assert.match(lift(MAIN, 'drawAtlasOverview'), /pageOverviewImage\(atlasOverviewCache,m,ov\.cell,d,atlasCanvasOf,\{mural:atlasMural,seed:save\.seed,cells,tattoo,quality,marks,organic,organicStyle,sliced:organic\}\)/);
   // the build ships it and both workers precache it
   const build = readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'), sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), pg = readFileSync(new URL('../proving-ground/sw.js', import.meta.url), 'utf8');
   assert.match(build, /'movement-mastery','atlas-mural',/); assert.match(sw, /"\.\/src\/atlas-mural\.js\?v=\d+"/); assert.match(pg, /"\.\.\/src\/atlas-mural\.js\?v=\d+"/);
