@@ -63,37 +63,45 @@ const BELL_MATS = f({
 const BELL_PROFILE = f([[4, 18], [10, 27], [18, 33], [28, 35], [44, 36], [60, 37], [74, 40], [88, 46], [100, 54], [110, 60], [116, 62]]);
 const bellR = (y) => { const P = BELL_PROFILE; if (y <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (y <= P[i][0]) { const [a, ra] = P[i - 1], [b, rb] = P[i]; return ra + (rb - ra) * (y - a) / (b - a); } return P[P.length - 1][1]; };
 // The bell, crown at o; `sway` a small lean of the clappers (radians); `lift` 0..1 the mouth's view (from below).
-function bellParts({ sway = 0 }, o) {
-  const P = [], X = (x) => o[0] + x, Y = (y) => o[1] + y;
-  const e = (c, r, m, z = 0, sg = 0, rot = 0, blend = 6) => P.push({ k: "ell", c: [X(c[0]), Y(c[1]), z], r, m, rot, ...(sg ? { sg, blend } : {}) });
-  const c = (a, b, r, m, za = 0, zb = za, sg = 0, blend = 3) => P.push({ k: "cap", a: [X(a[0]), Y(a[1]), za], b: [X(b[0]), Y(b[1]), zb], r, m, ...(sg ? { sg, blend } : {}) });
-  // ONE cast body: thin slices along the profile melted into one surface (a lathe), rounder toward us than across
-  P.push({ k: "lathe", cx: X(0), prof: [[Y(-1), 9], [Y(1), 14], ...BELL_PROFILE.map(([y, r]) => [Y(y), r])], z: 0, dz: .62, m: "bronze" });
-  // the crown loop (the argent) and a broken chain hanging from it, three links and a snapped one, swung aside
+function bellParts({ sway = 0, lean = 0 }, o) {
+  // `lean` the swing: every point sheared by `lean` pixels of x per pixel down from the crown (the bell turning about it)
+  const P = [], X = (x, y) => o[0] + x + lean * y, Y = (y) => o[1] + y;
+  const e = (c, r, m, z = 0, sg = 0, rot = 0, blend = 6) => P.push({ k: "ell", c: [X(c[0], c[1]), Y(c[1]), z], r, m, rot: rot + lean * .6, ...(sg ? { sg, blend } : {}) });
+  const c = (a, b, r, m, za = 0, zb = za, sg = 0, blend = 3) => P.push({ k: "cap", a: [X(a[0], a[1]), Y(a[1]), za], b: [X(b[0], b[1]), Y(b[1]), zb], r, m, ...(sg ? { sg, blend } : {}) });
+  // ONE cast body: a lathe of the profile, rounder toward us than across, leaning with the swing
+  P.push({ k: "lathe", cx: X(0, -1), lean, prof: [[Y(-1), 9], [Y(1), 14], ...BELL_PROFILE.map(([y, r]) => [Y(y), r])], z: 0, dz: .62, m: "bronze" });
+  // the crown loop (the argent) and a broken chain hanging from it, swinging against the bell's lean
   c([-7, 2], [-5, -10], [3.4, 3], "bronze", 4, 4, 2); c([7, 2], [5, -10], [3.4, 3], "bronze", 4, 4, 2); c([-5, -10], [5, -10], [3, 3], "bronze", 5, 5, 2);
-  const links = [[0, -12], [-6, -21], [-14, -27], [-23, -30]];
+  const sw = -lean * 60, links = [[0, -12], [-6 + sw * .2, -21], [-14 + sw * .5, -27], [-23 + sw, -30 + Math.abs(sw) * .3], [-28 + sw * 1.4, -24 + Math.abs(sw) * .4]];
   for (let i = 0; i + 1 < links.length; i++) { const [ax, ay] = links[i], [bx, by] = links[i + 1], dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, nx = -dy / l * 2.2, ny = dx / l * 2.2;
     c([ax + nx, ay + ny], [bx + nx, by + ny], [1.6, 1.6], "chain", 6 + i, 6 + i); c([ax - nx, ay - ny], [bx - nx, by - ny], [1.6, 1.6], "chain", 6 + i, 6 + i); c([ax + nx, ay + ny], [ax - nx, ay - ny], [1.6, 1.6], "chain", 6 + i, 6 + i); }
   // brass bands round it, seen from below (each arcs up toward us), and the lip a thick brass ring
   const band = (y, r, z0 = 1) => { const R = bellR(y) + .6, n = 12, pts = []; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; pts.push([-Math.cos(a) * R, y - Math.sin(a) * 2.6, Math.sin(a) * R * .62 + z0]); }
     for (let i = 0; i < n; i++) c(pts[i].slice(0, 2), pts[i + 1].slice(0, 2), [r, r], "brass", pts[i][2], pts[i + 1][2], 3, 1.5); };
   band(22, 2.2); band(80, 1.6); band(92, 1.6);
-  // the mouth from below: a brass lip all round, the dark inside, five iron clappers hanging in it and below it
+  // the mouth from below: a brass lip all round, the dark inside, five iron clappers hanging in it and below it, hanging plumb
+  // (they swing back against the bell's lean)
   e([0, 117], [63.5, 7.5, 3], "brass", 44);
   e([0, 117.5], [57, 5, 2], "mouth", 48);
-  for (let i = 0; i < 5; i++) { const x = (i - 2) * 13, top = [x * .92, 115], len = 38 - Math.abs(i - 2) * 4, bot = [x + Math.sin(sway + i) * 1.5, 115 + len];
+  for (let i = 0; i < 5; i++) { const x = (i - 2) * 13, top = [x * .92, 115], len = 38 - Math.abs(i - 2) * 4, bot = [x + Math.sin(sway + i) * 1.5 - lean * 115 * .9, 115 + len];
     c(top, bot, [2.6, 2.2], "iron", 52, 53); c([bot[0], bot[1] - 3], [bot[0], bot[1] + 2], [3.8, 2.6], "iron", 54, 54); }
   return P;
 }
 const BELL_LIGHT = f({ key: [-.5, -.75, .45], keyK: .7, amb: .05, fill: .05, wrap: .2, gamma: 1.5, rim: [.2, -1], rimK: 1.4, outline: "ink", edgeRim: false, rough: 0, line: 5 });
-// The stones the bell draws up: each from the floor along a curve into its mouth, shrinking as it goes into the dark.
+// The stones the bell draws up: rough shards, each from the floor along a curve into its mouth, tumbling a little and shrinking
+// as it goes into the dark; each a dark body, a lit facet toward the shaft above and a bright chip on its top edge.
 function bellStones(calm, mouth) {
   const out = [];
   for (let i = 0; i < 22; i++) {
-    const sx = 12 + ih(i, 3) * 156, sy = 272 + ih(i, 5) * 40, r = 2 + ih(i, 7) * 3.2, t0 = 2.3 + ih(i, 9) * 2.2, t1 = t0 + 3.4 + ih(i, 11) * 2, mx = sx + (mouth[0] - sx) * .45 + (ih(i, 13) - .5) * 30, my = sy - (sy - mouth[1]) * .55;
-    const ramp = ih(i, 15) > .5 ? ["c1", "c3", "c5", "s2", "s3"] : ["c1", "c2", "c4", "s1", "s2"];
-    if (calm) { const k = .2 + ih(i, 17) * .6; out.push({ shape: "ball", r, x: sx + (mx - sx) * k, y: sy + (my - sy) * k * 1.2, ramp, light: [-.2, -1] }); continue; }
-    out.push({ shape: "ball", r, x: sx, y: sy, ramp, light: [-.2, -1], keys: [{ t: 0, x: sx, y: sy }, { t: t0, x: sx, y: sy }, { t: t0 + .5, x: sx + (ih(i, 19) - .5) * 3, y: sy - 4 }, { t: (t0 + t1) / 2 + .3, x: mx, y: my, r, alpha: 1 }, { t: t1, x: mouth[0] + (ih(i, 21) - .5) * 40, y: mouth[1] + 4, r: r * .6, alpha: 1 }, { t: t1 + .3, alpha: 0, r: r * .3 }] });
+    const sx = 12 + ih(i, 3) * 156, sy = 272 + ih(i, 5) * 40, r = 2.4 + ih(i, 7) * 3.4, t0 = 2.3 + ih(i, 9) * 2.2, t1 = t0 + 3.4 + ih(i, 11) * 2, mx = sx + (mouth[0] - sx) * .45 + (ih(i, 13) - .5) * 30, my = sy - (sy - mouth[1]) * .55;
+    const n = 5 + Math.floor(ih(i, 23) * 3), a0 = ih(i, 25) * 6.28, pts = Array.from({ length: n }, (_, k) => { const a = a0 + k / n * Math.PI * 2 + (ih(k + i * 9, 27) - .5) * .7, rr = r * (.65 + ih(k + i * 9, 29) * .6) * (k % 2 ? 1 : .85); return [Math.cos(a) * rr, Math.sin(a) * rr * .8]; });
+    // the lit facet: the shard's points facing up (toward the shaft), closed through a point a little under its middle
+    let top = 0; pts.forEach((q, k) => { if (q[1] < pts[top][1]) top = k; });
+    const fa = [pts[(top + n - 1) % n], pts[top], pts[(top + 1) % n], [r * .1, r * .1]], chip = [pts[top], [pts[top][0] + r * .35, pts[top][1] + r * .2], [pts[top][0] - r * .3, pts[top][1] + r * .25]];
+    const dark = ih(i, 15) > .5, body = dark ? "c1" : "c2", lit = dark ? "c5" : "s2", hi = dark ? "s2" : "s3", spin = (ih(i, 31) - .5) * 1.6;
+    const shard = (points, fill) => calm ? { shape: "poly", points, fill, x: sx + (mx - sx) * (.2 + ih(i, 17) * .6), y: sy + (my - sy) * (.2 + ih(i, 17) * .6) * 1.2, rot: spin * .3 }
+      : { shape: "poly", points, fill, x: sx, y: sy, keys: [{ t: 0, x: sx, y: sy, rot: 0 }, { t: t0, x: sx, y: sy, rot: 0 }, { t: t0 + .5, x: sx + (ih(i, 19) - .5) * 3, y: sy - 4, rot: spin * .1 }, { t: (t0 + t1) / 2 + .3, x: mx, y: my, scale: 1, alpha: 1, rot: spin * .5 }, { t: t1, x: mouth[0] + (ih(i, 21) - .5) * 40, y: mouth[1] + 4, scale: .6, alpha: 1, rot: spin }, { t: t1 + .3, alpha: 0, scale: .3 }] };
+    out.push(shard(pts, body), shard(fa, lit), shard(chip, hi));
   }
   return out;
 }
@@ -116,12 +124,10 @@ function* bellScene(calm) {
   for (let i = 0; i < 9; i++) { const x = 8 + ih(i, 31) * 164, y = 276 + ih(i, 33) * 40, rx = 4 + ih(i, 35) * 9, ry = 2.5 + ih(i, 37) * 4, pts = Array.from({ length: 7 }, (_, k) => { const a = k / 7 * Math.PI * 2; return [x + Math.cos(a) * rx * (.8 + ih(k + i * 7, 39) * .4), y + Math.sin(a) * ry * (.8 + ih(k + i * 7, 41) * .4)]; });
     paintRock(g, W, H, pts, { cell: 4, value: .06, gain: .7, ramp: ["ink", "c1", "c2", "c3", "c4"], key: [-.2, -.9, .4], lip: "c5", lipW: 1, lipMin: .45, seed: 7120 + i }); }
   yield;
-  const o = [96, 64], poses = calm ? { hang: [{ sway: .4 }] } : { hang: [{ sway: 0 }, { sway: .9 }] };
-  const spr = yield* poseSprite((p) => paintBody(bellParts(p, o), { w: W, h: 230, mats: BELL_MATS, light: BELL_LIGHT, seed: 7116 }), poses, o, .8);
+  const o = [96, 64], swing = [-.09, -.055, 0, .055, .09, .055, 0, -.055], poses = calm ? { hang: [{ sway: .4, lean: -.05 }] } : { hang: swing.map((lean, k) => ({ sway: k * .3, lean })) };
+  const spr = yield* poseSprite((p) => paintBody(bellParts(p, o), { w: W, h: 230, mats: BELL_MATS, light: BELL_LIGHT, seed: 7116 }), poses, o, 1.6);
   const BK = calm ? [{ t: 0, x: 96, y: 64 }] : keysOf([[0, 96, 66], [2.2, 96, 66], [2.6, 96, 64], [5, 96, 62], [9.2, 96, 63]]);
   const mouth = [96, 182];
-  const rings = calm ? [] : [2.4, 3.9, 5.4].flatMap((t, k) => [0, 1].map((j) => ({ shape: "circle", x: mouth[0], y: mouth[1], r: 0, dots: 48 + j * 16, stroke: j ? "s2" : "s3", alpha: 0,
-    keys: [{ t: 0, r: 4, alpha: 0 }, { t: t + j * .15, r: 6, alpha: 0 }, { t: t + j * .15 + .1, alpha: 1 }, { t: t + j * .15 + 1.6, r: 70 + k * 8 + j * 10, alpha: 0 }] })));
   const sc = { id: "bellDeep", w: W, h: H, period: 8, still: .3, seed: 7110, palette: BELL_PALETTE, layers: [
     gridSprite("deep", g, W, H),
     smokeOf(calm, "shaftDust", [44, 0, 112, 270], { scale: [22, 40], ramp: ["c2", "s0", "s1"], threshold: .6, dither: .2, column: [97, 30, 46], light: [0, -1], lit: .5, speed: [0, -1], warpSpeed: [1, -1], seed: 7117 }),
@@ -129,7 +135,9 @@ function* bellScene(calm) {
     // the silent toll: the brass catches a light of its own, rising each time it rings
     { kind: "glow", x: 96, y: 181, r: 12, ring: 60, squash: 7, tint: "r3", amounts: [.2, .4, .6], into: ["ink", "b0", "b1", "b2", "r0", "r1", "r2", "r3", "r4"], only: ["bell"], falloff: 1.2, ...(calm ? { strength: .7 } : { level: [[0, 0], [2.3, 0], [2.5, .9], [3.4, .45], [3.9, 1], [4.8, .6], [5.4, 1.1], [9.2, 1]] }) },
     { kind: "glow", x: 96, y: 60, r: 64, squash: .9, tint: "s3", amounts: [.12, .24], into: ["b2", "b3", "b4", "b5", "s2", "s3"], only: ["bell"], falloff: 1.4, edgeOnly: true, rim: 2 },
-    { id: "rings", kind: "vector", area: [0, 100, W, 170], view: { ...V0, squash: .32 }, shapes: rings.map((q) => ({ ...q, y: mouth[1] / .32 })) },
+    // the silent toll: rings of bent light spreading out from its mouth, the cavern and the bell itself warping as each passes
+    ...(calm ? [] : [{ id: "rings", kind: "ripple", x: mouth[0], y: mouth[1], area: [0, 60, W, 210], squash: 2.4, width: 10, amp: 6, rings: [2.4, 3.9, 5.4, 6.9].flatMap((t, k) => [[t, t + 2.2, 4, 92 + k * 6], [t + .25, t + 2.4, 2, 70 + k * 6]]),
+      tint: "s3", amounts: [.15, .3], into: ["ink", "c0", "c1", "c2", "c3", "c4", "c5", "s0", "s1", "s2", "s3", "b1", "b2", "b3", "b4", "r1", "r2"] }]),
     { id: "stones", kind: "vector", area: [0, 150, W, 170], view: V0, shapes: bellStones(calm, mouth) },
     { id: "wayfarer", kind: "actor", sprite: wayfarerSprite(28), key: { "#": "ink", d: "c1", r: "s3", f: "r1", L: "r4", l: "r3" }, path: [{ t: 0, x: 62, y: 288, pose: "idle", face: "right" }], reach: [40, 250, 90, 290] },
     { kind: "glow", follow: "wayfarer", r: 20, squash: 1.2, tint: "r3", amounts: [.12, .24], into: ["c1", "c2", "c3", "c4", "c5", "r1", "r2"], falloff: 1.5, ...(calm ? {} : { flicker: .08 }) },

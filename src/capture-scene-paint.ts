@@ -82,10 +82,11 @@ function rasterBox(Fd, q, m, g) {
 // the axis (y ascending, frame pixels), at x `cx`, depth z (its axis) and `dz` (depth per pixel of radius: 1 round, less flatter);
 // each pixel's normal from the profile's own slope, so a bell or an urn shades smoothly from crown to lip with no slices.
 function rasterLathe(Fd, q, m, g) {
-  const P = q.prof, cx = q.cx, z0 = q.z || 0, dz = q.dz ?? 1, ya = Math.max(0, Math.floor(P[0][0])), yb = Math.min(Fd.h - 1, Math.ceil(P[P.length - 1][0]));
+  // `lean` (additive, the Gravitant Bell's swing): the axis sheared by `lean` pixels of x per pixel down from the profile's top
+  const P = q.prof, cx0 = q.cx, lean = q.lean || 0, z0 = q.z || 0, dz = q.dz ?? 1, ya = Math.max(0, Math.floor(P[0][0])), yb = Math.min(Fd.h - 1, Math.ceil(P[P.length - 1][0]));
   const rAt = (y) => { if (y <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (y <= P[i][0]) { const [a, ra] = P[i - 1], [b, rb] = P[i]; return ra + (rb - ra) * (y - a) / (b - a || 1); } return P[P.length - 1][1]; };
   for (let y = ya; y <= yb; y++) {
-    const py = y + .5, R = rAt(py); if (!(R > 0)) continue; const sl = (rAt(py + 1) - rAt(py - 1)) / 2; work("raster", 2 * R + 2);
+    const py = y + .5, R = rAt(py), cx = cx0 + lean * (py - P[0][0]); if (!(R > 0)) continue; const sl = (rAt(py + 1) - rAt(py - 1)) / 2; work("raster", 2 * R + 2);
     for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(Fd.w - 1, Math.ceil(cx + R)); x++) {
       const u = (x + .5 - cx) / R; if (u * u >= 1) continue; const nz = Math.sqrt(1 - u * u), l = Math.hypot(u, -sl, nz * dz) || 1;
       put(Fd, y * Fd.w + x, z0 + nz * R * dz, u / l, -sl / l, nz * dz / l, m, 0, g);
