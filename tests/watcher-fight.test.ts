@@ -12,13 +12,14 @@ import { Game, characterStats, damageTakenScale } from '../src/game.ts';
 import { travelerPlan } from '../src/travelers.ts';
 import { BOSS_PACE } from '../src/monster-pack.ts';
 import { MIRROR_FORM } from '../src/listener-mirror.ts';
+import { WATCHER_SWORD } from '../src/watcher-sword.ts';
 import { stageOf, tierCap, threatMax, threatStep, THREAT_SIGIL, STAGES, ensureThreatSigil } from '../src/stages.ts';
 import { ensureWatcher, uncutKey, watcherBoonAdd, watcherKnown, WATCHER_ARC } from '../src/watcher-arc.ts';
 import { watcherQuestTarget, watcherLead } from '../src/watcher-gate.ts';
 import { eyeWayMessage } from '../src/watcher-eye.ts';
 import { passWatcherSlash } from '../src/watcher-slash.ts';
 import { passWatcherTools } from '../src/watcher-tools.ts';
-import { WATCHER_FIGHT, WATCHER_PHASES, watcherArenaId, parseWatcherArenaId, isWatcherArenaId, generateWatcherArena, watcherEyeOpen, watcherEyeAt, watcherPhaseFor, watcherBands, tickWatcher, tickWatcherReflection, watcherDarkness, watcherFelled, chooseWatcherBoon, watcherLastBreath, watcherWakeDue, quarterOf, tuneWatcher } from '../src/watcher-fight.ts';
+import { WATCHER_FIGHT, WATCHER_PHASES, watcherLivesBegin, watcherLifeHold, watcherArenaId, parseWatcherArenaId, isWatcherArenaId, generateWatcherArena, watcherEyeOpen, watcherEyeAt, watcherPhaseFor, watcherBands, tickWatcher, tickWatcherReflection, watcherDarkness, watcherFelled, chooseWatcherBoon, watcherLastBreath, watcherWakeDue, quarterOf, tuneWatcher, watcherV1Vitals } from '../src/watcher-fight.ts';
 import { SCENE_DEFINITIONS } from '../src/scenes.ts';
 import { GAME_STORY_SCENES, storyScene } from '../src/pixel-scenes.ts';
 import { compassFollowTarget } from '../src/atlas-view.ts';
@@ -44,16 +45,19 @@ function atEye(seed, { tools = true } = {}) {
 function walkIn(s) { const T = s.watcher.target, k = load(s, T.rx - 1, T.ry); k.enemies = []; k.player.x = 31; k.player.y = 16; k.transitionSection(1, 0); return k; }
 const boss = (g) => g.enemies.find((q) => q.watcherBoss);
 function run(g, seconds, { hold = true, at = null, now = { t: 5000 } } = {}) {
-  for (let i = 0; i < Math.round(seconds * 30); i++) { now.t += 1000 / 30; if (at) { g.player.x = at.x; g.player.y = at.y; } g.update(1 / 30, idle, now.t); if (hold) { g.player.hp = 1e7; g.player.invulnerableUntil = 0; } }
+  for (let i = 0; i < Math.round(seconds * 30); i++) { now.t += 1000 / 30; if (at) { g.player.x = at.x; g.player.y = at.y; } if (hold) g.player.invulnerableUntil = now.t + 1e6; /* the Watcher at the Questing Beast's strength (Tim, 2026-12-30) fells a fresh Wayfarer this far out with one blow */ g.update(1 / 30, idle, now.t); if (hold) { g.player.hp = 1e7; g.player.invulnerableUntil = 0; } }
   return now;
 }
 // The fight's rules alone: a Watcher at the pupil and a world that records what it does.
-function bench({ hp = 1000, save = { seed: 'B', farArray: {} }, player = { x: 16, y: 24 } } = {}) {
-  const e = { id: 'w', x: X.arena.centre.x, y: X.arena.centre.y, hp, maxHp: 1000, damage: 10 }, hits = [], said = [], reflections = [];
+// Tim, 2026-12-30: `hp` is now thousandths of the bar of `life` (its three lives: watcherLivesBegin splits its health; watcherLifeHold
+// turns it to the next, its shift run through).
+function bench({ hp = 1000, life = 1, save = { seed: 'B', farArray: {} }, player = { x: 16, y: 24 } } = {}) {
+  const e = { id: 'w', x: X.arena.centre.x, y: X.arena.centre.y, hp: 1000, maxHp: 1000, damage: 10, watcherBoss: true }, hits = [], said = [], reflections = [];
   const w = { dt: 1 / 30, save, player: { ...player }, enemies: [e], projectiles: [], kit: { tool: true, spell: true }, open: () => true,
     hurt: (_, n, o) => { hits.push({ n, ...o }); return true; }, say: (t) => said.push(t),
     reflect: (owner, x, y, i, f) => { const c = { id: `${owner.id}:reflection:${i}`, x, y, watcherReflection: true, summonedBy: owner.id, hp: 10, maxHp: 10, baseDamage: 5, ...f }; w.enemies.push(c); reflections.push(c); return c; },
     fold: (x, y) => { w.player.x = x; w.player.y = y; return true; } };
+  watcherLivesBegin(e); while (e.watcherFight.life < life) { watcherLifeHold(e); e.watcherFight.shift.left = 1e-6; tickWatcher(e, w); } e.hp = Math.round(e.maxHp * hp / 1000);
   const tick = (seconds) => { for (let i = 0; i < Math.round(seconds * 30); i++) { tickWatcher(e, w); for (const q of w.enemies) if (q.watcherReflection && !q.dead) tickWatcherReflection(q, w); for (const q of w.projectiles) { q.x += q.dx * q.speed / 30; q.y += q.dy * q.speed / 30; if ((q.life -= 1 / 30) <= 0) q.dead = true; } w.projectiles = w.projectiles.filter((q) => !q.dead); } };
   return { e, w, hits, said, reflections, tick };
 }
@@ -89,74 +93,78 @@ test('the arena: the sigil mosaic laid from its id alone, fraying at its edges i
   assert.notEqual(JSON.stringify(generateWatcherArena('ARENA', watcherArenaId('ARENA', 701, -1500, 0)).tiles), JSON.stringify(a.tiles), 'its own fraying per eye');
 });
 
-test('the lid: dark (darker for "close the last line"), its sound, pressure fields round the Wayfarer that burst, and the lid falling round it', () => {
-  const B = bench(); assert.equal(watcherDarkness(B.e, B.w.save), null, 'no state, no dark'); B.tick(.1);
+// Tim, 2026-12-30: the fight remade in three lives (watcher-fight.ts THE FIGHT, v2; tests/watcher-three.test.ts holds the rest). These
+// four tests held v1's four phases by health (lid, eye, slash, tools); they now hold the same moves where v2 keeps them: the lid and the
+// eye are life I, the quarter fold and the cut are life II (the cut a cross now), the reflections are life III (at most three).
+test('the lid (life I): dark (darker for "close the last line"), its sounding ring, pressure fields round the Wayfarer that burst, and the lid falling round it', () => {
+  const O = X.v2.one, B = bench(); assert.equal(watcherDarkness({ watcherBoss: true }, B.w.save), null, 'no state, no dark'); B.tick(.1);
   assert.equal(B.e.watcherFight.phase, 'lid'); assert.equal(watcherDarkness(B.e, B.w.save).light, X.lid.light);
   assert.equal(watcherDarkness(B.e, { farArray: { ending: 'close' } }).light, X.lid.closed); assert.ok(X.lid.closed.inner < X.lid.light.inner, 'closing the last line darkens it');
-  B.tick(X.lid.fields.every); assert.ok(B.e.watcherFight.fields.length >= 1, 'fields laid'); assert.ok(B.e.watcherFight.fields.some((f) => Math.abs(f.x - B.w.player.x - .5) < 1e-9 && Math.abs(f.y - B.w.player.y - .52) < 1e-9), 'one where the Wayfarer stands');
-  const fieldBlow = Math.round(10 * X.lid.fields.damage); B.tick(X.lid.fields.arming + .1); assert.ok(B.hits.some((h) => h.n === fieldBlow), 'a field bursts on whoever stays in it');
-  const C = bench({ player: { x: 16, y: 18 } }); C.tick(X.lid.fall.first + X.lid.fall.telegraph + .1); assert.ok(C.hits.some((h) => h.n === Math.round(10 * X.lid.fall.damage)), 'the lid falls on the middle of the floor');
-  const D = bench({ player: { x: 16, y: 26 } }); D.e.watcherFight = null; D.tick(X.lid.fall.first + X.lid.fall.telegraph + .1); assert.ok(!D.hits.some((h) => h.n === Math.round(10 * X.lid.fall.damage)), 'out past its ring, the fall misses');
-  const pings = B.e.watcherFight.ping; B.tick(X.lid.sound * 2); assert.ok(B.e.watcherFight.ping >= pings + 2, 'it is heard');
+  B.tick(O.fields.every); assert.ok(B.e.watcherFight.fields.length >= 1, 'fields laid'); assert.ok(B.e.watcherFight.fields.some((f) => Math.abs(f.x - B.w.player.x - .5) < 1e-9 && Math.abs(f.y - B.w.player.y - .52) < 1e-9), 'one where the Wayfarer stands (still: where she is going is where she is)');
+  const fieldBlow = Math.round(10 * O.fields.damage); B.tick(O.fields.arming + .1); assert.ok(B.hits.some((h) => h.n === fieldBlow), 'a field bursts on whoever stays in it');
+  const C = bench({ player: { x: 16, y: 18 } }); C.tick(O.fall.first + O.fall.telegraph + .1); assert.ok(C.hits.some((h) => h.n === Math.round(10 * O.fall.damage)), 'the lid falls on the middle of the floor');
+  const D = bench({ player: { x: 16, y: 26 } }); D.e.watcherFight = null; D.tick(O.fall.first + O.fall.telegraph + .1); assert.ok(!D.hits.some((h) => h.n === Math.round(10 * O.fall.damage)), 'out past its disc, the first fall misses');
+  const pings = B.e.watcherFight.ping; B.tick(O.sounding.every * 2); assert.ok(B.e.watcherFight.ping >= pings + 2, 'it is heard');
 });
 
-test('the eye: shots that come near freeze and come back (the mirror, at most 10); the gaze follows, locks, then cuts its line; tears', () => {
-  const B = bench({ hp: 700 }); B.tick(X.turn + .1); assert.equal(B.e.watcherFight.phase, 'eye'); assert.ok(B.said.includes(X.text.phase.eye));
+test('the eye (life I): shots that come near freeze and come back (the mirror, at most 10); the gaze follows, locks, then cuts its line; tears', () => {
+  const O = X.v2.one, B = bench({ hp: 400 }); B.tick(X.turn + .1); assert.equal(B.e.watcherFight.phase, 'eye'); assert.ok(B.said.includes(X.text.phase.eye));
   assert.equal(X.eye.freeze, MIRROR_FORM.freeze, "the Listener's mirror, as it is");
   const c = { x: B.e.x + .5, y: B.e.y + .45 }; for (let i = 0; i < 15; i++) B.w.projectiles.push({ id: `s${i}`, x: c.x + 1, y: c.y, dx: 0, dy: 0, speed: 0, life: 9, damage: 40, hostile: false, path: 'straight', age: 0, hits: {} });
   B.tick(1 / 30); assert.equal(B.e.watcherFight.frozen.length, 10, 'ten at most'); assert.equal(B.w.projectiles.filter((q) => !q.hostile && !q.dead).length, 5);
   B.tick(MIRROR_FORM.freeze.hold + .1); const back = B.w.projectiles.filter((q) => q.mirrored); assert.ok(back.length >= 1 && back.every((q) => q.hostile && q.damage === Math.round(40 * MIRROR_FORM.freeze.share)), 'thrown back at its share');
-  const G = bench({ hp: 700, player: { x: 16, y: 22 } }); G.tick(X.turn + X.eye.gaze.first + .05); assert.ok(G.e.watcherFight.gaze, 'the gaze opens'); assert.ok(G.e.watcherFight.gaze.track > 0);
-  G.tick(X.eye.gaze.track + X.eye.gaze.lock + .1); assert.ok(G.hits.some((h) => h.n === Math.round(10 * X.eye.gaze.damage)), 'standing on its line, it cuts');
-  const H = bench({ hp: 700, player: { x: 16, y: 22 } }); H.tick(X.turn + X.eye.gaze.first + X.eye.gaze.track + .05); H.w.player.x = 24; H.tick(X.eye.gaze.lock + .1); assert.ok(!H.hits.some((h) => h.n === Math.round(10 * X.eye.gaze.damage)), 'off its line once it has locked, it misses');
-  const T = bench({ hp: 700 }); T.tick(X.turn + X.eye.tears.every + .05); assert.equal(T.w.projectiles.filter((q) => q.watcherShot).length, X.eye.tears.count, 'a ring of tears');
-  // "leave it open" lengthens the eye
-  assert.equal(watcherPhaseFor(.45, { farArray: {} }), 'slash'); assert.equal(watcherPhaseFor(.45, { farArray: { ending: 'open' } }), 'eye'); assert.ok(watcherBands({ farArray: { ending: 'open' } }).slash < watcherBands({}).slash);
-  assert.deepEqual(['lid', 'eye', 'slash', 'tools'].map((p, i) => watcherPhaseFor([.9, .6, .4, .1][i], {})), [...WATCHER_PHASES]);
+  const G = bench({ hp: 400, player: { x: 16, y: 22 } }); G.tick(X.turn + O.gaze.first + .05); assert.ok(G.e.watcherFight.gaze, 'the gaze opens'); assert.ok(G.e.watcherFight.gaze.track > 0);
+  G.tick(O.gaze.track + O.gaze.lock + .1); assert.ok(G.hits.some((h) => h.n === Math.round(10 * O.gaze.damage)), 'standing on its line, it cuts');
+  const H = bench({ hp: 400, player: { x: 16, y: 22 } }); H.tick(X.turn + O.gaze.first + O.gaze.track + .05); H.w.player.x = 24; H.tick(O.gaze.lock + .1); assert.ok(!H.hits.some((h) => h.n === Math.round(10 * O.gaze.damage)), 'off its line once it has locked, it misses');
+  const T = bench({ hp: 400 }); T.tick(X.turn + O.tears.every + .05); assert.equal(T.w.projectiles.filter((q) => q.watcherShot).length, O.tears.count, 'a ring of tears');
+  // "leave it open" lengthens the eye (it opens sooner in life I)
+  assert.equal(watcherPhaseFor(.6, { farArray: {} }), 'lid'); assert.equal(watcherPhaseFor(.6, { farArray: { ending: 'open' } }), 'eye'); assert.ok(watcherBands({ farArray: { ending: 'open' } }).eye > watcherBands({}).eye);
+  assert.deepEqual(['lid', 'eye', 'stroke', 'page'].map((p, i) => watcherPhaseFor([.9, .4, .5, .5][i], {}, [1, 1, 2, 3][i])), [...WATCHER_PHASES]);
 });
 
-test('the slash: the quarter the Wayfarer stands in is marked, then folded over to the opposite one through the pupil; the cut across the floor', () => {
-  const B = bench({ hp: 400, player: { x: 10, y: 9 } }); B.tick(X.turn + X.slash.fold.first + .05); assert.equal(B.e.watcherFight.phase, 'slash');
-  const F = B.e.watcherFight.fold; assert.ok(F, 'a quarter marked'); assert.equal(F.q, quarterOf(10, 9)); assert.equal(F.q, 0);
-  B.tick(X.slash.fold.telegraph + .05); assert.equal(quarterOf(B.w.player.x + .5, B.w.player.y + .52), 3, 'folded to the opposite quarter'); assert.ok(B.said.includes(X.text.fold));
+// Tim, 2026-12-30 (revised): life II is the Reader (its reflections), life III the Swordsman (the cross cut is its blade's; the quarter
+// fold one of the folds its cuts make). These two tests held life II's fold and cut, and life III's reflections.
+test('the slash (life III): the quarter the Wayfarer stands in is marked, then folded over to the opposite one through the pupil; the Swordsman\'s cross cut through where she stood', () => {
+  const Q = X.v2.three.quarter, B = bench({ life: 3, player: { x: 10, y: 9 } }); B.e.watcherFight.page = true; B.e.watcherFight.sw.gap = 99; B.e.watcherFight.fold = { q: quarterOf(10, 9), left: Q.telegraph, total: Q.telegraph }; assert.equal(B.e.watcherFight.fold.q, 0);
+  B.tick(Q.telegraph + .05); assert.equal(quarterOf(B.w.player.x + .5, B.w.player.y + .52), 3, 'folded to the opposite quarter'); assert.ok(B.said.includes(X.text.pageFold));
   assert.ok(Math.abs(B.w.player.x + .5 - (2 * (X.arena.centre.x + .5) - 10.5)) < 1e-9, 'mirrored through the pupil');
-  const S = bench({ hp: 400, player: { x: 10, y: 9 } }); S.tick(X.turn + X.slash.fold.first + .05); S.w.player.x = 24; S.tick(X.slash.fold.telegraph + .05); assert.equal(S.w.player.x, 24, 'stepped out of the marked quarter, nothing folds');
-  const K = bench({ hp: 400, player: { x: 20, y: 20 } }); K.tick(X.turn + X.slash.cut.first + .05); assert.ok(K.e.watcherFight.cut, 'the cut laid through where they stood'); K.tick(X.slash.cut.telegraph + .05); assert.ok(K.hits.some((h) => h.n === Math.round(10 * X.slash.cut.damage)));
+  const S = bench({ life: 3, player: { x: 10, y: 9 } }); S.e.watcherFight.page = true; S.e.watcherFight.sw.gap = 99; S.e.watcherFight.fold = { q: 0, left: Q.telegraph, total: Q.telegraph }; S.w.player.x = 24; S.tick(Q.telegraph + .05); assert.equal(S.w.player.x, 24, 'stepped out of the marked quarter, nothing folds');
+  const K = bench({ life: 3, player: { x: 20, y: 20 } }); K.e.watcherFight.page = true; const sw = K.e.watcherFight.sw; sw.combo = WATCHER_SWORD.combos.findIndex((c) => c[0] === 'cross'); sw.step = 0; sw.gap = 0;
+  K.tick(WATCHER_SWORD.cross.windup + .1); assert.equal(sw.id, 'cross'); K.tick(WATCHER_SWORD.cross.telegraph + .05); assert.ok(K.hits.some((h) => h.n === Math.round(10 * WATCHER_SWORD.cross.damage)), 'the cross cut');
 });
 
-test('the tools: reflections of the Wayfarer with its own kit step out, at most four, and fade; the gaze and the cut go on', () => {
-  const B = bench({ hp: 100 }); B.tick(X.turn + 20); assert.equal(B.e.watcherFight.phase, 'tools');
-  const live = B.w.enemies.filter((q) => q.watcherReflection && !q.dead); assert.ok(live.length >= 1 && live.length <= X.caps.reflections, `${live.length}`);
+test('the tools (life II): reflections of the Wayfarer with its own kit step out of the Reader, at most three, and fade; the reading gaze goes on', () => {
+  const B = bench({ life: 2 }); B.tick(30); assert.equal(B.e.watcherFight.phase, 'stroke');
+  const live = B.w.enemies.filter((q) => q.watcherReflection && !q.dead); assert.ok(live.length >= 1 && live.length <= X.v2.two.tools.max, `${live.length}`);
   assert.ok(B.reflections.every((q) => q.packAttacks.includes('clawSweep') && q.packAttacks.includes('longStab') && q.packAttacks.includes('shockwave')), 'the sweep, the lance and (a spell slotted) the shockwave');
   B.tick(X.tools.reflections.life + 2); assert.ok(B.reflections.slice(0, 2).every((q) => q.dead && q.faded), 'they fade');
-  assert.ok(B.hits.some((h) => h.n === Math.round(10 * X.eye.gaze.damage)) || B.hits.some((h) => h.n === Math.round(10 * X.slash.cut.damage)), 'the gaze and the cut go on');
+  assert.ok(B.hits.some((h) => h.n === Math.round(10 * X.v2.two.gaze.damage)), 'the reading gaze goes on');
   B.e.dead = true; B.tick(.1); assert.ok(B.reflections.every((q) => q.dead), 'with it gone, they go');
 });
 
-test('caps: fields, frozen shots, its own shots in the air, reflections; in every phase over a long fight; untouchable only while it turns', () => {
-  for (const hp of [950, 700, 400, 100]) {
-    const B = bench({ hp }); let maxF = 0, maxS = 0, maxR = 0, maxZ = 0;
+test('caps: fields, frozen shots, its own shots in the air, reflections; in every life over a long fight; untouchable only while it turns', () => {
+  for (const [life, hp] of [[1, 950], [1, 300], [2, 500], [3, 500]]) {
+    const B = bench({ hp, life }); if (life === 3) B.e.watcherFight.page = true; let maxF = 0, maxS = 0, maxR = 0, maxZ = 0;
     for (let i = 0; i < 90 * 30; i++) {
       if (i % 3 === 0) B.w.projectiles.push({ id: `p${i}`, x: B.e.x + 1.5, y: B.e.y + .45, dx: 0, dy: 0, speed: 0, life: 2, damage: 10, hostile: false, path: 'straight', age: 0, hits: {} });
       B.w.player.x = 16 + 6 * Math.cos(i / 40); B.w.player.y = 15 + 6 * Math.sin(i / 40); B.tick(1 / 30); const F = B.e.watcherFight;
       maxF = Math.max(maxF, F.fields.length); maxZ = Math.max(maxZ, F.frozen.length); maxS = Math.max(maxS, B.w.projectiles.filter((q) => q.watcherShot && q.hostile && !q.mirrored).length); maxR = Math.max(maxR, B.w.enemies.filter((q) => q.watcherReflection && !q.dead).length);
-      if (F.turn > 0) assert.equal(B.e.untargetable, true); else assert.equal(!!B.e.untargetable, false);
+      if (F.turn > 0 || F.shift) assert.equal(B.e.untargetable, true); else assert.equal(!!B.e.untargetable, false);
     }
-    assert.ok(maxF <= X.caps.fields && maxZ <= X.caps.frozen && maxS <= X.caps.shots && maxR <= X.caps.reflections, `${hp}: fields ${maxF}, frozen ${maxZ}, shots ${maxS}, reflections ${maxR}`);
+    assert.ok(maxF <= X.caps.fields && maxZ <= X.caps.frozen && maxS <= X.caps.shots && maxR <= X.caps.reflections, `${life}/${hp}: fields ${maxF}, frozen ${maxZ}, shots ${maxS}, reflections ${maxR}`);
   }
   assert.equal(X.caps.frozen, 10); assert.equal(X.caps.reflections, 4);
   for (const f of ['src/watcher-fight.ts', 'src/watcher-fight-render.ts']) { const t = src(f).replace(/\/\/.*$/gm, ''); assert.ok(!/Math\.hypot\(/.test(t), `${f}: no Math.hypot`); assert.ok(!/Math\.random\(/.test(t), `${f}: nothing random`); }
 });
 
-test('in the Game: the phases follow its health, the dark is the Gloomvast\'s, the blink punishes standing at its lid, and a paused frame changes nothing', () => {
+test('in the Game: life I\'s lid then its eye by its bar, the dark the Gloomvast\'s, the blink punishes standing at it, a paused frame changes nothing; its lives by its blows', () => {
   const { s } = atEye('W7-GAME'), g = walkIn(s), e = boss(g); s.scenes.pending = null;
   const now = run(g, 1, { at: { x: 16, y: 25 } }); assert.equal(e.watcherFight.phase, 'lid'); assert.ok(g.gloomDarkness(), 'dark');
   const F0 = JSON.stringify(e.watcherFight); g.paused = true; g.update(1 / 30, idle, now.t += 33); g.paused = false; assert.equal(JSON.stringify(e.watcherFight), F0, 'paused: nothing moves');
-  g.player.hp = g.save.maxHp; const hp0 = g.player.hp; for (let i = 0; i < 30 * (X.blink.after + X.blink.telegraph + .4); i++) { now.t += 1000 / 30; g.player.x = 16; g.player.y = 16.4; g.player.invulnerableUntil = 0; e.watcherFight.fields = []; e.watcherFight.fall = null; e.watcherFight.fieldsIn = 99; e.watcherFight.fallIn = 99; g.update(1 / 30, idle, now.t); }
-  assert.ok(g.player.hp < hp0, 'it blinks on whoever stands at its lid');
-  for (const [share, phase] of [[.7, 'eye'], [.45, 'slash'], [.2, 'tools']]) { e.hp = Math.round(e.maxHp * share); run(g, X.turn + 1.5, { at: { x: 16, y: 25 }, now }); assert.equal(e.watcherFight.phase, phase); }
-  assert.equal(g.gloomDarkness(), null, 'the dark is the lid\'s only');
-  assert.ok(g.enemies.filter((q) => q.watcherReflection && !q.dead).length >= 1, 'reflections in the Game');
+  const d0 = e.damage; e.damage = 1; /* a blink she survives */ g.player.hp = g.save.maxHp; const hp0 = g.player.hp; for (let i = 0; i < 30 * (X.blink.after + X.blink.telegraph + .4); i++) { now.t += 1000 / 30; g.player.x = 16; g.player.y = 16.4; g.player.invulnerableUntil = 0; g.player.hp = Math.max(g.player.hp, 1); e.watcherFight.fields = []; e.watcherFight.fall = null; e.watcherFight.fieldsIn = 99; e.watcherFight.fallIn = 99; e.watcherFight.ring.on = false; e.watcherFight.sound = 99; g.update(1 / 30, idle, now.t); }
+  assert.ok(g.player.hp < hp0, 'it blinks on whoever stands at it'); e.damage = d0;
+  e.hp = Math.round(e.maxHp * .4); run(g, X.turn + 1.5, { at: { x: 16, y: 25 }, now }); assert.equal(e.watcherFight.phase, 'eye'); assert.equal(g.gloomDarkness(), null, 'the dark is the lid\'s only');
+  for (const [life, phase] of [[2, 'stroke'], [3, 'page']]) { e.hp = 0; e.dead = true; g.defeatEnemy(e); assert.equal(e.dead, false); run(g, X.v2.shift + 1.5, { at: { x: 16, y: 25 }, now }); assert.equal(e.watcherFight.life, life); assert.equal(e.watcherFight.phase, phase); if (life === 2) { run(g, 10, { at: { x: 16, y: 25 }, now }); assert.ok(g.enemies.some((q) => q.watcherReflection && !q.dead), 'reflections in the Game (life II: the Reader; Tim, 2026-12-30 revised)'); } }
   assert.ok(g.enemies.filter((q) => q.watcherReflection).every((q) => q.noRewards && q.summonedBy === e.id && q.foundryName === 'A Reflection of You'));
 });
 
@@ -164,7 +172,7 @@ test('the felling: the Lid Comes Down, three boons offered (one chosen), the Wat
   const { s } = atEye('W7-FELL'); s.perception.aperture = 39652; const g = walkIn(s), e = boss(g), T = s.watcher.target; s.scenes.pending = null; s.scenes.waiting = [];
   const stage0 = stageOf(s), cap0 = tierCap(s), max0 = threatMax(s), melee0 = characterStats(s).meleeBonus ?? 0; assert.equal(max0, THREAT_SIGIL.max);
   assert.equal(watcherLastBreath(s), 'lid', 'step 9\'s hook: the Lid, by default');
-  delete s.beastCeiling; e.hp = 0; e.dead = true; g.defeatEnemy(e);
+  delete s.beastCeiling; for (let k = 0; k < 2; k++) { e.hp = 0; e.dead = true; g.defeatEnemy(e); assert.equal(e.dead, false, 'a turn (Tim, 2026-12-30: three lives)'); assert.ok(!s.watcher.felled, 'a turn pays nothing'); } e.hp = 0; e.dead = true; g.defeatEnemy(e);
   assert.equal(s.watcher.felled, 1); assert.equal(s.watcher.at.length, 1); assert.ok(s.watcher.at[0] >= 1400, `${s.watcher.at[0]}`); assert.equal(s.watcher.ending, 'lid');
   assert.equal(s.watcher.offer.length, 3); assert.ok(s.watcher.offer.every((id) => Object.hasOwn(WATCHER_ARC.boons, id))); assert.equal(new Set(s.watcher.offer).size, 3);
   assert.ok(s.beastCeiling && s.beastCeiling.kills === 3, 'the beasts catch up once'); assert.ok(s.narrative.journal.some((j) => j.recordId === 'beast-catch-up:watcher:1'));
@@ -188,7 +196,7 @@ test('the felling: the Lid Comes Down, three boons offered (one chosen), the Wat
   // the Threat Sigil: 15 at a Wayglass now
   const t = ensureThreatSigil(s); t.step = 10; assert.equal(threatStep(s), 10); g.threatSigilGlass = () => ({ kind: 'checkpoint' }); /* as if at a Wayglass (tests/defence-pack.test.ts covers standing at one) */ const r = g.setThreatSigil(1); assert.equal(r.ok, true); assert.equal(threatStep(s), 11); t.step = 99; assert.equal(threatStep(s), 15);
   // the eye stays shut: its section is the ground it always was; the compass rests
-  const R = s.watcher.reopened?.[0]?.target; assert.ok(R && Math.hypot(R.rx, R.ry) >= 2500, 'step 10: the eye opens again farther out'); assert.equal(watcherEyeOpen(s), true); assert.deepEqual(watcherQuestTarget(s), R); assert.ok(watcherLead(s)); /* step 10 (watcher-reopen.ts): the compass follows the reopened eye, not this one */
+  const R = s.watcher.reopened?.[0]?.target; assert.ok(R && Math.hypot(R.rx, R.ry) >= 2500, 'step 10: the eye opens again farther out'); assert.equal(watcherEyeOpen(s), false, 'Tim, 2026-12-30: shut until Immersion is raised past the depth it fell at (watcher-depth.ts)'); s.immersion = { unlocked: 1, level: 1 }; assert.equal(watcherEyeOpen(s), true); assert.deepEqual(watcherQuestTarget(s), R); assert.ok(watcherLead(s)); /* step 10 (watcher-reopen.ts): the compass follows the reopened eye, not this one */
   s.scenes.pending = null; s.scenes.waiting = []; const back = walkIn(s); assert.equal(back.area, 'overworld'); assert.deepEqual([back.rx, back.ry], [T.rx, T.ry]);
   // the spider knows the lines written and the scenes seen, never more
   const lore = watcherKnown(s).map((q) => q.title); assert.ok(lore.includes('The Lid Comes Down')); assert.ok(!lore.includes('Through the Gate'));
@@ -200,21 +208,17 @@ test('before the Watcher falls the Threat Sigil tops out at 10 and no stage is a
   const st = stageOf(s); s.watcher = { ...s.watcher, felled: 1 }; assert.equal(stageOf(s), st + 1); assert.equal(threatStep(s), 15);
 });
 
-test('a save made mid-fight resumes exactly: the phase, its health, every timer, the fields, the frozen shots, the gaze, the reflections and their lives', () => {
+// Tim, 2026-12-30 ("you can't save mid-fight, you have to complete the full fight"): this test held that a save made mid-fight
+// resumed it exactly; it now holds that it does not (a fresh fight from life I, on the floor as laid, the Wayfarer at the entry), and
+// still that a load into an arena whose eye has been felled since wakes her at the Refuge. tests/watcher-three.test.ts holds every life
+// and the last breath, which is kept.
+test('a save made mid-fight loads a fresh fight: life I, whole, its reflections gone, the Wayfarer at the entry; a load into a felled eye\'s arena wakes at the Refuge', () => {
   const { s } = atEye('W7-RESUME'), g = walkIn(s), e = boss(g); s.scenes.pending = null;
-  run(g, 2, { at: { x: 16, y: 25 } }); e.hp = Math.round(e.maxHp * .2); const now = run(g, X.turn + 4, { at: { x: 12, y: 22 } });
-  for (let i = 0; i < 3; i++) g.projectiles.push({ id: `mine${i}`, x: e.x + .5 + 1, y: e.y + .45, dx: 0, dy: 0, speed: 0, life: 9, damage: 30, hostile: false, path: 'straight', age: 0, hits: {}, owner: 'player' });
+  run(g, 2, { at: { x: 16, y: 25 } }); e.hp = Math.round(e.maxHp * .2); const now = run(g, X.turn + 4, { at: { x: 12, y: 22 } }); assert.equal(e.watcherFight.phase, 'eye');
   run(g, 1 / 30, { at: { x: 12, y: 22 }, now });
-  const F = copy(e.watcherFight), hp = e.hp, refl = g.enemies.filter((q) => q.watcherReflection && !q.dead).map((q) => ({ id: q.id, hp: q.hp, life: q.life, x: q.x, y: q.y }));
-  assert.equal(F.phase, 'tools'); assert.ok(refl.length >= 1, 'reflections out'); assert.ok(F.frozen.length >= 1, 'shots held');
   g.snapshotArea(false); const s2 = migrateSave(copy(s)), g2 = new Game(s2, 0); g2.rx = g.rx; g2.ry = g.ry; g2.loadArea('dungeon', false);
-  const e2 = boss(g2); assert.equal(e2.hp, hp); assert.deepEqual(e2.watcherFight, F); assert.equal(e2.maxHp, e.maxHp); assert.equal(e2.damage, e.damage);
-  assert.deepEqual(g2.enemies.filter((q) => q.watcherReflection && !q.dead).map((q) => ({ id: q.id, hp: q.hp, life: q.life, x: q.x, y: q.y })), refl);
-  // and runs on as the first does (the Watcher's own clock; its reflections held back so the pack AI does not differ)
-  for (const k of [g, g2]) { k.enemies = k.enemies.filter((q) => !q.watcherReflection); k.projectiles = k.projectiles.filter((q) => q.watcherShot); }
-  const n1 = { t: now.t }, n2 = { t: 9e5 }; run(g, 3, { at: { x: 12, y: 22 }, now: n1 }); run(g2, 3, { at: { x: 12, y: 22 }, now: n2 });
-  const strip = (q) => { const o = copy(q); delete o.reflected; delete o.reflectIn; delete o.seq; return o; };
-  assert.deepEqual(strip(e2.watcherFight), strip(e.watcherFight), 'the same three seconds on');
+  const e2 = boss(g2); assert.equal(e2.hp, e2.maxHp); assert.equal(e2.watcherFight.life, 1); assert.equal(e2.watcherFight.phase, 'lid'); assert.equal(e2.watcherFight.total, e.watcherFight.total);
+  assert.ok(!g2.enemies.some((q) => q.watcherReflection)); assert.deepEqual([g2.player.x, g2.player.y], [X.arena.entry.x, X.arena.entry.y]);
   // a load into an arena whose eye has been felled since wakes the Wayfarer at the Refuge
   const s3 = copy(s2); s3.watcher.felled = 1; s3.watcher.at = [1500]; s3.watcher.offer = ['unread', 'unwritten', 'open-eye']; assert.equal(watcherWakeDue(s3, s3.session.activeDungeonId), true);
   const g3 = new Game(migrateSave(s3), 0); g3.rx = g.rx; g3.ry = g.ry; g3.loadArea('dungeon', false); run(g3, 1 / 30, { hold: false }); assert.equal(g3.area, 'overworld'); assert.deepEqual([g3.rx, g3.ry], [0, 0]);
@@ -228,7 +232,7 @@ test('migration: the new fields are kept when sound, mended when not, absent whe
   const n = migrateSave(copy({ ...s, watcher: { ...s.watcher, felled: 1, boons: ['unread'], offer: ['open-eye'] } })).watcher; assert.deepEqual(n.offer, [], 'no offer once its boon is chosen');
   assert.deepEqual(migrateSave(copy(migrateSave(copy(s)))).watcher, m, 'stable');
   // a Watcher saved mid-fight in an older state shape starts its rhythm afresh, never throws
-  const B = bench(); B.e.watcherFight = { v: 0, phase: 'nonsense' }; B.tick(.1); assert.equal(B.e.watcherFight.v, X.version);
+  const B = bench(); B.e.watcherFight = { v: 0, phase: 'nonsense' }; B.tick(.1); assert.equal(B.e.watcherFight.v, X.version); assert.equal(X.version, 2, 'v2 (Tim, 2026-12-30)');
   const t = tuneWatcher({ maxHp: 1, hp: 1, damage: 1, sigilHp: 3 }, fresh('T'), {}); assert.ok(t.maxHp > 1 && !('sigilHp' in t) && t.watcherBoss);
 });
 
@@ -241,6 +245,10 @@ test('scenes and paintings: The Watcher Seen, The Lid Comes Down, Through Your O
 });
 
 // A stand-and-swing duel (tests/beast-endurance.test.ts's way): four builds, each tapping the weapon at the Watcher's lid, health held.
+// Tim, 2026-12-30: this test held v1's tuning (a heavy blow about a third of her health, a minute of the weapon alone). v2 sets the
+// Watcher at the Questing Beast's strength (tests/watcher-three.test.ts holds its parity, its health floor and the duels), with v1 the
+// floor under it: here, never weaker than v1 (its health and blow at least v1's, a heavy blow at least v1's third), a lesser move well
+// under a heavy one; and with its health set back to v1's, the weapon alone still fells it through all three lives.
 const STAGE = { 20: [10, 12, 10, 400], 110: [25, 30, 30, 3255], 460: [60, 69, 69, 39652], 900: [100, 109, 100, 39652] };
 function wayfarer(points, [d, v, r], armour = 1) {
   const [level, power, arm, aperture] = STAGE[points], s = fresh('W7-DUEL'); s.level = level; s.perception.aperture = aperture; s.farArray.listeners = 3;
@@ -248,16 +256,17 @@ function wayfarer(points, [d, v, r], armour = 1) {
   s.equipment.primary = { id: 'salvage-blade', name: 'Salvage Blade', slot: 'primary', property: 'steady', power, basePower: power, upgradeRank: 0, affixes: [] }; s.equipment.armor = { ...s.equipment.armor, power: Math.round(arm * armour) };
   s.maxHp = s.hp = characterStats(s).maxHp; return s;
 }
-test('a headless duel: early, mid, late and endgame builds; a heavy blow takes about a third of their health (three fell them), a lesser move under a tenth; about a minute of the weapon alone', { timeout: 600000 }, () => {
+test('a headless duel: early, mid, late and endgame builds; never weaker than v1 (a heavy blow at least a third of their health), a lesser move well under it; at v1\'s health the weapon alone fells it through its three lives', { timeout: 600000 }, () => {
   for (const points of [20, 110, 460, 900]) for (const [name, b, arm] of [['average', [.5, .25, .25], 1], ['damage', [.7, .3, 0], 1], ['tank', [0, 2 / 3, 1 / 3], 1.5]]) {
     const s = wayfarer(points, b, arm), id = watcherArenaId(s.seed, 500, 1500, 0); s.session.activeDungeonId = id; s.session.dungeonReturn = { rx: 499, ry: 1500, x: 30, y: 16 };
-    const g = new Game(s, 0); g.rx = 499; g.ry = 1500; g.loadArea('dungeon', false); const e = boss(g), p = g.player, scale = BOSS_PACE.damage * damageTakenScale(s, false, characterStats(s));
-    const heavy = Math.ceil(e.damage * X.eye.gaze.damage * scale) / s.maxHp, chip = Math.ceil(e.damage * X.eye.tears.damage * scale) / s.maxHp;
-    assert.ok(heavy > .3 && heavy < .5, `${points} ${name}: a heavy blow takes ${(heavy * 100).toFixed(0)}%`); assert.ok(Math.ceil(1 / heavy) <= 3, 'three heavy blows fell it'); assert.ok(chip < .12, `${points} ${name}: a lesser move ${(chip * 100).toFixed(0)}%`);
+    const g = new Game(s, 0); g.rx = 499; g.ry = 1500; g.loadArea('dungeon', false); const e = boss(g), p = g.player, st = characterStats(s), scale = BOSS_PACE.damage * damageTakenScale(s, false, st), v1 = watcherV1Vitals(s, st, 0);
+    const heavy = Math.ceil(e.damage * X.v2.one.gaze.damage * scale) / s.maxHp, chip = Math.ceil(e.damage * X.v2.one.tears.damage * scale) / s.maxHp;
+    assert.ok(e.damage >= v1.damage && e.watcherFight.total >= v1.hp, `${points} ${name}: never under v1`); assert.ok(heavy > .3, `${points} ${name}: a heavy blow takes ${(heavy * 100).toFixed(0)}%`); assert.ok(chip < heavy / 3, `${points} ${name}: a lesser move ${(chip * 100).toFixed(0)}%`);
+    const F = e.watcherFight; F.bars = X.v2.bars.map((k) => Math.max(1, Math.round(v1.hp * k))); e.maxHp = e.hp = F.bars[0]; // at v1's health
     p.x = 16; p.y = 16.6; let now = 1000, t = 0;
-    for (; t < 300 && !e.dead && e.hp > 0 && g.area === 'dungeon'; t += 1 / 30) { now += 1000 / 30; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-      g.update(1 / 30, { state: d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: () => false, reset() {} }, now); p.hp = g.save.maxHp; p.invulnerableUntil = 0; }
-    assert.ok(e.dead || e.hp <= 0, `${points} ${name}: felled`); assert.ok(t > 30 && t < 100, `${points} ${name}: ${t.toFixed(1)} s of the weapon alone`);
+    for (; t < 400 && !e.dead && e.hp > 0 && g.area === 'dungeon'; t += 1 / 30) { now += 1000 / 30; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      p.invulnerableUntil = now + 1e6; /* never felled here: a blow of v2 can take a whole early build at once */ g.update(1 / 30, { state: d > 1.6 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }, consume: (k) => k === 'attack', held: () => false, reset() {} }, now); p.hp = g.save.maxHp; p.invulnerableUntil = 0; p.stunnedUntil = 0; }
+    assert.ok(e.dead || e.hp <= 0 || g.area === 'overworld', `${points} ${name}: felled (life ${F.life})`); assert.ok(t > 30 && t < 260, `${points} ${name}: ${t.toFixed(1)} s of the weapon alone`);
   }
 });
 
@@ -273,5 +282,5 @@ test('the sweep: no ground generates differently with the eye open, felled or ne
   // the eye's own section, loaded (after the felling) is the ground it always was
   assert.equal(hash(calm(load(copy(felled), T.rx, T.ry))), hash(load(copy(none), T.rx, T.ry)));
   // generatePinnedDungeon dispatches an arena id to the arena alone, and pins only its own history
-  const g = walkIn(copy(s)); assert.equal(g.map.recipe, 'watcher-arena'); assert.equal(g.save.consequences.dungeons[g.areaId()].watcherArena, X.version);
+  const g = walkIn(copy(s)); assert.equal(g.map.recipe, 'watcher-arena'); assert.equal(g.save.consequences.dungeons[g.areaId()].watcherArena, X.arena.version); /* the floor's pin stays 1 (Tim, 2026-12-30: v2 is the fight's) */
 });

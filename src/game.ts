@@ -3,7 +3,7 @@ import { playerDroneVisualAnchor, projectileLaunchMetadata, actorPresentation, P
 import { playerFormPresentation } from './close-view-player-presentation.ts'; // Close View occlusion: the drawn height of the robot, the suit or the Ember Form
 import { canopyGateDestination } from './trees.ts';
 import { ACTOR_CONTACT, DODGE_SHOVE, actorContactContext, ordinaryContactEnemy, ordinaryContactPlayer } from "./actor-contact.ts";
-import { PRIMARY_SWINGS, swingSpec, swingStep, swingTimes, sampleSwing, damageAngle, damageReach, swingBlades, circleTouchesSector, circleTouchesArc, circleTouchesSegment, clampTempo, normalizePendingSwing } from "./melee-swing.ts";
+import { PRIMARY_SWINGS, stepHits, swingSpec, swingStep, swingTimes, sampleSwing, damageAngle, damageReach, swingBlades, circleTouchesSector, circleTouchesArc, circleTouchesSegment, clampTempo, normalizePendingSwing } from "./melee-swing.ts";
 import { simpleToolAppearanceKind, heldToolKind, stowHeldTool, ACTION_MOTION, CLOSE_VIEW_MELEE_TIMING, TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS, toolUseStartupMs, normalizePendingMeleeContact, normalizePendingToolUse, sampleToolActionMotion, attackVisualDeadline, attackVisualRemaining, normalizeActionVisualMotion, normalizeAttackVisual, normalizeCastVisual, normalizeDodgeVisual, normalizePrimaryCombo, acceptCleaverChoreography, advancePrimaryCombo, recentHeroPresentation, stampAttackVisual, cancelCastVisual } from "./action-motion.ts";
 import { DEEP_PLACEMENT, isDeepV2Id } from "./deep-dungeons.ts";
 import { beginAstralWorldRetreat, tickAstralWorldRetreat, astralRetreatSpawn, astralRetreatSceneMatches } from "./astral-world-retreat.ts";
@@ -52,7 +52,7 @@ function applyFallenTreeCrossings(map) {
 import { ensureSlots, slotted, pairingMods, slotReadiness, frameForm, slotTool, CASTABLES, SLOTS, SLOT_ACTIONS } from "./spell-slots.ts";
 import { pressOculusButton, tickOculus } from "./oculus.ts"; // release 874: the Oculus; 2026-11-15: its own button
 import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.ts";
-import { immersionThreat, ordinaryRing, immersionLootLevels, immersionExtraDrop, immersionShrineObject, immersionAct, ensureImmersion, IMMERSION } from "./immersion.ts";
+import { immersionThreat, ordinaryRing, immersionLootLevels, immersionExtraDrop, immersionShrineObject, immersionAct, ensureImmersion, IMMERSION, immersionRings } from "./immersion.ts";
 import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier, beastThreatReference, statPointTotal } from "./stages.ts";
 export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil } from "./stages.ts"; // defence pack: the curve lives beside the beast references (stages.ts)
 import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion, SUPPLY_RECIPES, supplyCraftable, suppliesReady, craftSupply, ELIXIR_DROPS, rollElixirKill, grantElixir } from "./potions.ts";
@@ -92,9 +92,13 @@ import { isGreatbow } from "./items.ts";
 import { TREPHINING_BLADE, bladeState, tickBlade, clearBlade, bladeContact, bladeSlashHits, bladeHit, bladeDamageScale, bladeTempo, bladeLeechOn, bladeLeech, bladeAbsorb, bladeStruck, bladeCounter, bladeLandHit, bladeFoeFell, bladeHoldTick as bladeLadderTick, bladeRelease as bladeLadderRelease, injectorShot, injectorBurst, savedBlade, restoreBlade, bloodReady, frenzyScale } from "./trephining-blade.ts"; // the Trephining Blade and the Injector (2026-12-17)
 import { layBladeFind, bladeScent, openBladeShrine, forgeBlade, forgeInjector } from "./trephining-blade-find.ts";
 import { layInjectorFind, injectorScent, openInjectorCart, leadAfterBlade, leadAfterInjector } from "./injector-find.ts"; // the Injector's own find (2026-12-18)
-import { isTrephiningBlade, isInjector, isRampartStaff } from "./items.ts";
+import { isTrephiningBlade, isInjector, isRampartStaff, isCharnelCenser } from "./items.ts";
 import { RAMPART_STAFF, rampartState, tickRampart, clearRampart, rampartKit, shieldStrength, faultPressure, rampartTakenScale, rampartDamageScale, rampartContact, rampartAbsorb, rampartRiposte, rampartHoldTick as rampartLadderTick, rampartRelease as rampartLadderRelease, savedRampart, restoreRampart } from "./rampart-staff.ts"; // the Rampart Staff (2026-12-18)
 import { layRampartFind, rampartScent, openRampartWall, forgeRampart } from "./rampart-staff-find.ts";
+import { censerSpinning, censerHoldTick as censerLadderTick, censerRelease as censerLadderRelease } from "./charnel-censer.ts";
+import { CHARNEL_CENSER, censerState, tickCenser, clearCenser, censerHit, censerSwingDone, corpseScale as censerCorpseScale, foeSmoked as censerSmoked, savedCenser, restoreCenser } from "./charnel-censer.ts"; // the Charnel Censer (2026-12-30)
+import { layCenserFind, censerScent, openLychgate, forgeCenser } from "./charnel-censer-find.ts";
+import { remainsState, tickRemains, clearRemains, remainsFoeFell, savedRemains, restoreRemains } from "./remains.ts"; // corpse heaps, Grave Marks, bursts, lances, kicks and Grave Bombs (2026-12-30)
 import { clampState, tickClamp, clearClamp, clearClampField, clampPress, clampLandHit, clampWeaponNote, clampSpellNote, clampBuff, clampWorn, savedClamp, restoreClamp, SKULL_CLAMP } from "./skull-clamp.ts"; // the Skull Clamp (2026-12-19)
 import { layClampFind, clampScent, openClampChair, forgeClamp, leadAfterStaff, leadAfterClamp } from "./skull-clamp-find.ts";
 import { ARCHITECTS_COMPASS, compassState, compassPress, tickCompass, clearCompass, compassStepBlocked, compassFooting, isCompassItem } from "./architects-compass.ts"; // the Architect's Compass (2026-12-12)
@@ -172,7 +176,7 @@ import { holdLens } from "./crown-finale-run.ts"; // the Queen's Lens held up (a
 import { WATCHER_LID, lidCryptWanted, noteLidCrypt, lidKeyFresh, lidKeySpot, lidKeyObject, searchLidRemains, isLidTunnelId, lidTunnelId, generateLidTunnel, readLidBearing, isWatchKeepId, watchKeepShaftId, watchKeepPlan, watchKeepCandidate, noteWatchKeep, dressWatchKeep, dressWatchKeepInterior, readWatchFires, fireKeeperSpeech, lensLid, lidRumours, lidOpen, lidShrineLabel } from "./watcher-lid.ts"; // step 4 (2026-12-15): the Lid threshold
 import { WATCHER_EYE, isEyeCorner, eyeCastle, eyeOpen, eyePassed, pinEyeSite, eyeWayMessage, eyeRumours, EYE_CASTLE_OPTS, dressEyeQuarter, dressEyeFloor, isSewerId, generateEyeSewer, parseSewerId, sewerMouth, eyeKeyFresh, noteDeserter, eyeDeserterSpot, eyeDeserterObject, searchEyeDeserter, eyeSeal, eyeHamletCandidate, noteEyeHamlet, dressEyeHamlet, eyeHamletSpeech, readEyeShutter } from "./watcher-eye.ts"; // step 5 (2026-12-15): the Eye threshold
 import { WATCHER_SLASH, slashSealed, slashSite, slashFoldWay, slashArrival, slashRumours, pinSlashSite } from "./watcher-slash.ts"; import { WATCHER_TOOLS, toolsSiteAt, pinToolsSite, layToolsMere, mereFits, toolsWayMessage, toolsAnnexWay, toolsOpen, toolsPassed, thinWaterAt } from "./watcher-tools.ts"; // step 6 (2026-12-15): the Slash and the Tools
-import { watcherBeat, uncutKey, watcherMural, watcherKeyStatus, watcherPieces, watcherBoonAdd } from "./watcher-arc.ts"; import { watcherGateSpeech, chooseWatcherSites, beginWatcher, watcherSiteAt, watcherLidSeen, WATCHER_GATE, castleQuarters } from "./watcher-gate.ts"; // step 3 (2026-12-15): the gate, the target and the Lidwarden sites // the Watcher's arc, step 1 (2026-12-13): its beats' scenes and Journal lines; step 2 (2026-12-14): the Uncut Key
+import { watcherBeat, uncutKey, watcherMural, watcherKeyStatus, watcherPieces, watcherBoonAdd, watcherReopenedCount } from "./watcher-arc.ts"; import { watcherGateSpeech, chooseWatcherSites, beginWatcher, watcherSiteAt, watcherLidSeen, WATCHER_GATE, castleQuarters } from "./watcher-gate.ts"; // step 3 (2026-12-15): the gate, the target and the Lidwarden sites // the Watcher's arc, step 1 (2026-12-13): its beats' scenes and Journal lines; step 2 (2026-12-14): the Uncut Key
 import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.ts";
 import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from "./crossing-variety.ts"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings; version 2 (2026-12-25): the Foundry Bailiffs and the Augerjaw in crossings
@@ -338,10 +342,10 @@ import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markS
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
 import { passiveHit, passiveCast, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny, ENCUMBERED, encumberedStacks } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
 import { crownBoonAdd } from "./crown-finale.ts"; // the Queen's boon, in characterStats
-import { WATCHER_FIGHT, isWatcherArenaId, generateWatcherArena, watcherEyeAt, watcherArenaFor, watcherWakeDue, tuneWatcher, tickWatcher, tickWatcherReflection, watcherDarkness, watcherSeen, watcherFelled, watcherWoke, parseWatcherArenaId, watcherBreathHold, watcherTouchObject } from "./watcher-fight.ts"; // the Watcher's arc, step 7: the eye and the fight
+import { WATCHER_FIGHT, isWatcherArenaId, generateWatcherArena, watcherEyeAt, watcherArenaFor, watcherWakeDue, tuneWatcher, tickWatcher, tickWatcherReflection, watcherDarkness, watcherSeen, watcherFelled, watcherWoke, parseWatcherArenaId, watcherBreathHold, watcherTouchObject, watcherLifeHold, watcherLivesBegin, setWatcherReference, watcherShutAt, watcherMeterOf, watcherRestoreFloor } from "./watcher-fight.ts"; import { WATCHER_DEPTH, watcherDepthNeeded } from "./watcher-depth.ts"; // the Watcher's arc, step 7: the eye and the fight
 import { WATCHER_HIDDEN, watcherOddLines, secondSuitOffered, foldSecondSuit, laySecondShoreSuit } from "./watcher-hidden.ts"; // the Watcher's arc, step 9: the hidden conditions and their odd lines
 import { WATCHER_MANTLE, grantMantle, takeUpMantle, tickMantle, mantleOn, mantleFoldTo, spendMantleFold } from "./watcher-mantle.ts"; // the Watcher's arc, step 10: the Watcher's Mantle
-import { WATCHER_REOPEN, watcherReopenDue, settleReopen, reopenKeepSite, noteReopenKeep, reopenShrineAt, reopenShrineSeen } from "./watcher-reopen.ts"; // the Watcher's arc, step 10: the eye reopening farther out
+import { WATCHER_REOPEN, watcherReopenDue, reopenIsRefight, settleReopen, reopenKeepSite, noteReopenKeep, reopenShrineAt, reopenShrineSeen } from "./watcher-reopen.ts"; // the Watcher's arc, step 10: the eye reopening farther out
 import { LISTENER_FIGHT, listenerFightOf, bailiffCallSpawns, bailiffSummonVitals, listenerRef, arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE, LISTENER_THREAT, setListenerReference } from "./far-array.ts";
 import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.ts";
 import { unharmablePerson, keepPersonWhole } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
@@ -934,7 +938,7 @@ export function generatePinnedDungeon(save, id, options = {}) {
   if (isTowerId(id)) { const m = towerInterior(save, id); if (m) return m; } // tall towers: their own interior, nothing laid over it
   if (isBelfryGroveId(id)) { const h = dungeonHistory(save, id); if (h.belfryGrove === undefined) h.belfryGrove = BELFRY_GROVE.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; for (const k of ["treasureAnnex", "turningAnnex", "lidKey", "horde"]) if (h[k] === undefined) h[k] = 0; const m = parseBelfryGroveId(id).annex ? generateBelfryGroveAnnex(save.seed, id, h.belfryGrove) : parseBelfryGroveId(id).shrine ? groveShrineState(save, generateBelfryShrine(save.seed, id, h.belfryGrove), id) : generateBelfryGroveFloor(save.seed, id, h.belfryGrove); if (m) return m; } // the Hollow Grove (belfry-grove.ts): its tiers and shrine laid from the id alone, at the generation pinned on first entry
   if (isLidTunnelId(id)) { const h = dungeonHistory(save, id); if (h.lidTunnel === undefined) h.lidTunnel = WATCHER_LID.tunnel.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateLidTunnel(save.seed, id); if (m) return m; } // the Watcher's arc, step 4: the passage under the lid site's shrine, laid from its id alone
-  if (isWatcherArenaId(id)) { const h = dungeonHistory(save, id); if (h.watcherArena === undefined) h.watcherArena = WATCHER_FIGHT.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateWatcherArena(save.seed, id); if (m) return m; } // the Watcher's arc, step 7: the eye's arena, laid from its id alone
+  if (isWatcherArenaId(id)) { const h = dungeonHistory(save, id); if (h.watcherArena === undefined) h.watcherArena = WATCHER_FIGHT.arena.version; /* the floor's pin (1); the fight's own version is on the actor */ h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateWatcherArena(save.seed, id); if (m) return m; } // the Watcher's arc, step 7: the eye's arena, laid from its id alone
   if (isSewerId(id)) { const h = dungeonHistory(save, id); if (h.eyeSewer === undefined) h.eyeSewer = WATCHER_EYE.sewer.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateEyeSewer(save.seed, id); if (m) return m; } // the Watcher's arc, step 5: the drain under the gate's wing, laid from its id alone
   if (isWatchKeepId(id)) { const h = dungeonHistory(save, id); if (h.towerVersion === undefined) h.towerVersion = TALL_TOWERS.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = dressWatchKeepInterior(generateTowerInterior(save.seed, watchKeepShaftId(id)), id); if (m) return m; } // and the watch-keep: an Upwell's climb, quiet, the fire on its crown
   if (isSeedRealmId(id)) return generateSeedRealm(save.seed, id, { seedTable: save.session?.seedRealm?.id === id ? save.session.seedRealm.seedTable : undefined }) || seedRealmFallback(id); // seed realms: laid from the id alone (and the seed table its session recorded), never pinned or dressed
@@ -2015,6 +2019,15 @@ export function stalkerRingReference(save, stats = {}, ring = 0) { const v = sta
 export const listenerRing = (save, at = null) => Math.max(at ? regionalThreat(Number(at.rx) || 0, Number(at.ry) || 0).ring : 0, Math.floor(farthest(save)));
 export function listenerReference(save, stats = {}, at = null) { return stalkerRingReference(save, stats, listenerRing(save, at)); }
 setListenerReference(listenerReference);
+// The Watcher at the Questing Beast's strength (Tim, 2026-12-30; watcher-fight.ts tuneWatcher): the Beast tuned to the Wayfarer, its
+// health and Torment tiers at the ring of her farthest step or the eye's own, whichever is farther, plus Immersion's rings (the depth
+// she meets the Corridor at: immersion.ts; the Watcher takes no regional scaling, so its depth is laid on here).
+export const watcherRing = (save, at = null) => Math.max(at ? regionalThreat(Number(at.rx) || 0, Number(at.ry) || 0).ring : 0, Math.floor(farthest(save))) + immersionRings(save);
+export function watcherReference(save, stats = {}, at = null) {
+  const ring = watcherRing(save, at), q = tuneQuestingBeast(createCombatant("questingBeast", 0, 0, true, []), save, stats);
+  return { hp: q.maxHp * beastHealthTier(ring), damage: q.damage * beastTorment(ring), ring };
+}
+setWatcherReference(watcherReference);
 // LISTENER_FIGHT v2: a sound for one of the Listener's (or its empowered Bailiffs') moves (battle-sfx.ts LISTENER_SOUNDS); main.ts empties the
 // queue every frame, sound or not, so it never grows past LISTENER_CUES_KEPT.
 export const LISTENER_CUES_KEPT = 8;
@@ -4430,6 +4443,8 @@ export class Game {
     clearCompass(this); // the Architect's Compass: nothing it raised is saved (architects-compass.ts): a load starts clear
     if (s.playerRuntime.skullClamp || this.clamp) restoreClamp(this, this.player.hp > 0 ? s.playerRuntime.skullClamp : null); // skull-clamp.ts: the notes, the Litany and the Codas' cooldowns
     if (s.playerRuntime.rampartStaff || this.rampart) restoreRampart(this, this.player.hp > 0 ? s.playerRuntime.rampartStaff : null); // rampart-staff.ts: Ballast, the Psionic Shield and its break, the stance, Rebound, cooldowns
+    if (s.playerRuntime.charnelCenser || this.censer) restoreCenser(this, this.player.hp > 0 ? s.playerRuntime.charnelCenser : null); // charnel-censer.ts: the Drop's mark clock, Incense
+    if (s.playerRuntime.remains || this.remains) restoreRemains(this, this.player.hp > 0 ? s.playerRuntime.remains : null); // remains.ts: heaps, marks, lances, kicks and the chain, in their area
     if (s.playerRuntime.trephiningBlade || this.blade) restoreBlade(this, this.player.hp > 0 ? s.playerRuntime.trephiningBlade : null); // trephining-blade.ts: Owed and its clocks, the Ward, Kindled Blood, cooldowns, Frenzy, Overflow, the puddles
     if (s.playerRuntime.greatbow || this.greatbow) restoreGreatbow(this, this.player.hp > 0 ? s.playerRuntime.greatbow : null); // the Greatbow: arrows, rain, fire, marks and bleeds resume in their area
     restoreQuandrixHold(this, s.playerRuntime.quandrixHold); // the Quandrix Staff's held or let-go hand resumes as let go, on its clock (quandrix-staff.ts)
@@ -5009,7 +5024,7 @@ export class Game {
   loadArea(area, capture = true) {
     this.mountAnim = null; // a mount or dismount animation never carries across a load (beast-mounts.ts MOUNT_ANIM)
     const nimbusMessageBefore = this.message; // the Nimbus's scent and rumour never cover a message this load already said (a dream's first section, a region's name)
-    if (area === "overworld" && watcherReopenDue(this.save)) this.settleWatcherReopen(false); // the Watcher's arc, step 10: the eye opens again farther out, settled once on unexplored ground (watcher-reopen.ts)
+    if (area === "overworld" && watcherReopenDue(this.save)) this.settleWatcherReopen(reopenIsRefight(watcherReopenedCount(this.save))); // the Watcher's arc, step 10: the eye opens again farther out, settled once on unexplored ground (watcher-reopen.ts)
     if (area === "overworld" && this.save?.watcher?.begun === true && !(Number(this.save.watcher.sites?.eye?.v) >= 1)) this.settleWatcherEye(); // the Watcher's arc, step 5: the eye site laid once, on unexplored ground (watcher-eye.ts pinEyeSite)
     if (area === "overworld" && this.save?.watcher?.begun === true && (!(Number(this.save.watcher.sites?.slash?.v) >= 1) || !(Number(this.save.watcher.sites?.tools?.v) >= 1))) this.settleWatcherSlashTools(); // step 6: the slash and tools sites settled once, on unexplored ground (watcher-slash.ts pinSectionSite)
     // Stegosaur's Grip: a hold belongs to the wall it was on (restoreWallCling puts a saved one back).
@@ -5065,7 +5080,7 @@ export class Game {
     if(area==="overworld"){const seen=this.save.atlas?.[`${this.rx},${this.ry}`];const lid=seen?seen.lidSite==="lid"||seen.lidSite==="tended":watcherSiteAt(this.save,this.rx,this.ry)==="lid"||reopenShrineAt(this.save,this.rx,this.ry)/* step 10: a reopened eye's tended shrine (watcher-reopen.ts), forced the same way, without the Dig */,third=seen?seen.secondShrine>=1:secondShrineDue(this.save,this.rx,this.ry);/* step 3b: the Second Wayfarer's third sighting stands at a shrine (second-wayfarer.ts SECOND_WAYFARER.shrine) */if(third)this.map.secondShrine=true;if(!seen||seen.watcherVersion||lid||third)placeWatcherOverworld(this.map,mapWidth(this.map,area),this.save.seed,this.rx,this.ry,lid||third||((!seen||!!seen.guideVersion)&&guideHost(this.save.seed,"shrine",this.rx,this.ry)));this._shrineOpenNew=watchedGround(seen?seen.watcherVersion:watcherGroundVersion(this.save))&&openWatcherShrines(this.map)>0&&!seen;/* step 8 (watcher-after.ts): on ground first seen after an ending the tombs above ground stand open */} /* the Watcher's arc, step 3: the Lidwardens' shrine at the lid site, forced as a guided host's (watcher-gate.ts) */if(area==="overworld"&&(this.save.atlas?.[`${this.rx},${this.ry}`]?.lidSite==="lid"||(!this.save.atlas?.[`${this.rx},${this.ry}`]&&watcherSiteAt(this.save,this.rx,this.ry)==="lid")))this.markLidShrine();/* step 4: Dig under it (watcher-lid.ts) */ // release 289: sections first seen from now on; waymark guides: a guided shrine host always holds its Watcher's Shrine
     if(area==="overworld"){this._relicFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`];this._relicNew=this._deedNew=!this.save.explored?.[`${this.rx},${this.ry}`]} // Region Leads (relic-hunter-run.ts): a lead's cache is laid only on ground first seen; a new section fills the gauge
     if(area==="overworld")this._nimbusFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`]; // the Nimbus's cloud-rest (nimbus-find.ts): laid only on ground first seen
-    if(area==="overworld")this._bladeFirstSeen=this._injectorFirstSeen=this._rampartFirstSeen=this._clampFirstSeen=this._moonbeamFirstSeen=this._greatbowFirstSeen=this._compassFirstSeen=this._gourdFirstSeen=this._nunchakuFirstSeen=this._miteFirstSeen=this._whipFirstSeen=this._minesFirstSeen=this._striderFirstSeen=this._tierFindFirstSeen=this._relicArmorFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`]; // the Infector hive (laid last, below) reads whether the section is new ground
+    if(area==="overworld")this._bladeFirstSeen=this._injectorFirstSeen=this._rampartFirstSeen=this._censerFirstSeen=this._clampFirstSeen=this._moonbeamFirstSeen=this._greatbowFirstSeen=this._compassFirstSeen=this._gourdFirstSeen=this._nunchakuFirstSeen=this._miteFirstSeen=this._whipFirstSeen=this._minesFirstSeen=this._striderFirstSeen=this._tierFindFirstSeen=this._relicArmorFirstSeen=!this.save.atlas?.[`${this.rx},${this.ry}`]; // the Infector hive (laid last, below) reads whether the section is new ground
     if(area==="overworld")addSectionCache(this.map,this.save,this.rx,this.ry,!this.save.atlas?.[`${this.rx},${this.ry}`]); // the Wardrobe caches (cosmetics.ts): a section first seen from now on may hold one, recorded in the save
     if(area==="overworld"||area==="dungeon")for(const o of this.map.objects||[])if(o.kind==="watcherTomb"&&this.save.worldFlags[`watcher-tomb:${o.id}`])o.state="opened";
     if(area==="dungeon")for(const o of this.map.objects||[])if(o.kind==="warpDais"&&this.save.worldFlags[`warp-dais:${this.areaId()}:${o.id}`])o.state="attuned"; // release 301
@@ -5316,7 +5331,7 @@ export class Game {
     if (area === 'overworld') { const areas = this.save.session?.areas || {}, hist = this.save.consequences?.dungeons || {}; for (const k of Object.keys(areas)) if (isSkyland(k)) delete areas[k]; for (const k of Object.keys(hist)) if (isSkyland(k)) delete hist[k]; } // release 571: a finished or abandoned Skyland run leaves nothing behind
     // Far Array bosses are tuned to the Wayfarer last, over the depth and boss-form scaling (release 138).
     if(area==="dungeon"&&isArrayRun(loadingId))for(const e of this.enemies)if(e.farArrayBoss)tuneArrayBoss(e,this.save,characterStats(this.save),e.farArrayBoss);
-    if(area==="dungeon"&&this.map?.watcherArena)for(const e of this.enemies)if(e.watcherBoss){tuneWatcher(e,this.save,characterStats(this.save),this.map.watcherArena.n);this.applyThreatSigil(e)} // the Watcher's arc, step 7: tuned to the Wayfarer last, the Threat Sigil's health over it (a save in place keeps its own, below)
+    if(area==="dungeon"&&this.map?.watcherArena)for(const e of this.enemies)if(e.watcherBoss){tuneWatcher(e,this.save,characterStats(this.save),this.map.watcherArena.n,this.map.watcherArena);this.applyThreatSigil(e);watcherLivesBegin(e)} // the Watcher's arc, step 7: tuned to the Wayfarer last, the Threat Sigil's health over it (a save in place keeps its own, below)
     // Surface sea creatures (water world W3): deterministic per section, only in landscape version 2+ water.
     if(area==="overworld"||this.map.underwater)for(const q of area==="overworld"?seaSpawns(this.map,this.save.seed,this.rx,this.ry):(this.map.seaSpawns||[])){const c=createCombatant("ashling",q.x,q.y,false,[]);Object.assign(c,{id:q.id,kind:q.kind,variantId:`${q.kind}:common`,meleePatterns:[],tentacles:0},seaCombatantFields(q.kind));this.enemies.push(c)}
     const intrusions = this.map.beastHotel || this.map.deepDungeon || this.map.recipe === "deep-v1" || this.map.seedRealm || this.map.watcherArena || this.map.belfryGrove?.shrine /* the Heartwood Shrine holds only its altar */ ? [] : apertureEncounterSpawns(
@@ -5356,6 +5371,7 @@ export class Game {
     { const into = this.areaStateId(), left = this._heldStateId, held = left && left !== into ? this.save.session.areas[left] : null, bare = held && compactArea(held, true); if (bare && bare !== held) this.save.session.areas[left] = bare; this._heldStateId = into; boundAreas(this.save, (k) => k === into || k === left); } // perf pack: shots frozen in flight in the area just left are dropped (replaced, not edited, for the save); cold areas (types.ts COLD_AREAS): past the most recent sections left, ordinary foes are no longer stored
     let s = this.save.session.areas[this.areaStateId()];
     { const whole = s && wholeArea(s); if (whole && whole !== s) this.save.session.areas[this.areaStateId()] = s = whole; } // slimmer foes: the area entered is whole again before it is restored (replaced, not edited)
+    if (s && this.map?.watcherArena && !(s.enemies || []).some((q) => q?.watcherBoss && !q.dead && q.watcherFight?.breath)) { delete this.save.session.areas[this.areaStateId()]; s = null; if (this.player) { this.player.x = this.map.entry.x; this.player.y = this.map.entry.y; } } // the Watcher, no mid-fight resume (Tim, 2026-12-30: "you have to complete the full fight"): a fight saved in place starts again whole, the Wayfarer at the entry; only its last breath is kept (watcher-fight.ts)
     if (s) {
       const by = new Map((s.enemies || []).map((e) => [e.id, e]));
       const refill = !!this.fracturedHere(area) && Number.isFinite(Number(s.leftAt)) && (Number(this.save.playSeconds) || 0) - Number(s.leftAt) >= FRACTURED.repopulate; // release 651: away long enough, it fills up again
@@ -5398,7 +5414,8 @@ export class Game {
       this.listenerRestore(s.enemies); // LISTENER_FIGHT v2: its reflections, worms and summons, made at run time, come back as they were (bounded; before the Bailiffs' sentries, which need their robots)
       bruiserRestore(this, s.enemies, (r) => ensureAI(r)); // the Foundry Bailiffs' sentry, made at run time, comes back as it was while its trio stands (bruiser-hooks.ts)
       if(this.map?.watcherArena)for(const saved of s.enemies||[])if(saved.watcherReflection&&!saved.dead&&!isTombstone(saved)&&this.enemies.filter(q=>q.watcherReflection&&!q.dead).length<WATCHER_FIGHT.caps.reflections&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai},...(saved.spread?{spread:{...saved.spread}}:{})};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // the Watcher's arc, step 7: its reflections, made at run time, come back as they were (bounded)
-      if(this.map?.watcherArena&&this.enemies.some(e=>e.watcherBoss&&!e.dead&&e.watcherFight?.breath)&&!this.map.objects.some(o=>o.kind==="watcherTouch"))this.map.objects.push(watcherTouchObject()); // the Watcher's arc, step 9: on its last breath, the Touch is laid again at the pupil
+      if(this.map?.watcherArena)for(const e of this.enemies)if(e.watcherBoss)watcherRestoreFloor(this.map,e); // the Watcher's three lives: a last breath saved on the page comes back on it
+      if(this.map?.watcherArena&&this.enemies.some(e=>e.watcherBoss&&!e.dead&&e.watcherFight?.breath)&&!this.map.objects.some(o=>o.kind==="watcherTouch"))this.map.objects.push(watcherTouchObject(this.enemies.find(e=>e.watcherBoss&&!e.dead))); // the Watcher's arc, step 9: on its last breath, the Touch is laid again beside it
       for(const saved of s.enemies||[])if(saved.gloomFinale&&!saved.dead&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai}};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // the Gloomvast, spawned by its arena at run time (spawnGloomFinale), comes back as it was
       this.hauntRestore(s.enemies);
       lynxRestore(this, s.enemies, (r) => { ensureAI(r); resetPackRuntime(r); }); // Lumenlynx come into another fight, while it lives (lumen-lynx-join.ts)
@@ -5574,6 +5591,7 @@ export class Game {
     if (area === "overworld") { layBladeFind(this.map, this.save, this.rx, this.ry, this._bladeFirstSeen === true); this._bladeFirstSeen = false; const bs = bladeScent(this.save, this.rx, this.ry); if (bs) this.message = bs; } // the Trephining Blade's reliquary (trephining-blade-find.ts)
     if (area === "overworld") { layClampFind(this.map, this.save, this.rx, this.ry, this._clampFirstSeen === true); this._clampFirstSeen = false; const cs = clampScent(this.save, this.rx, this.ry); if (cs) this.message = cs; } // the Skull Clamp's trepanner's chair (skull-clamp-find.ts)
     if (area === "overworld") { layRampartFind(this.map, this.save, this.rx, this.ry, this._rampartFirstSeen === true); this._rampartFirstSeen = false; const rs = rampartScent(this.save, this.rx, this.ry); if (rs) this.message = rs; } // the Rampart Staff's fallen watch-wall (rampart-staff-find.ts): on new ground only
+    if (area === "overworld") { layCenserFind(this.map, this.save, this.rx, this.ry, this._censerFirstSeen === true); this._censerFirstSeen = false; const cs = censerScent(this.save, this.rx, this.ry); if (cs) this.message = cs; } // the Charnel Censer's lychgate (charnel-censer-find.ts): on new ground only
     if (area === "overworld") { layInjectorFind(this.map, this.save, this.rx, this.ry, this._injectorFirstSeen === true); this._injectorFirstSeen = false; const is = injectorScent(this.save, this.rx, this.ry); if (is) this.message = is; } // the Injector's overturned cart (injector-find.ts): after the reliquary, on new ground only
     if (area === "overworld") { layGreatbowFind(this.map, this.save, this.rx, this.ry, this._greatbowFirstSeen === true); this._greatbowFirstSeen = false; const scent = greatbowScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // the Greatbow's shrine (greatbow-find.ts)
     if (area === "overworld") { layMoonbeamFind(this.map, this.save, this.rx, this.ry, this._moonbeamFirstSeen === true); this._moonbeamFirstSeen = false; const scent = moonbeamScent(this.save, this.rx, this.ry); if (scent) this.message = scent; } // every find's scent has the same say as the Driver's post's: a flavour line never hides it
@@ -5773,6 +5791,8 @@ export class Game {
         moonbeam:savedMoonbeamRuntime(this) ?? (Number.isInteger(this.save.session.playerRuntime.moonbeam?.v) && this.save.session.playerRuntime.moonbeam.v > 1 ? structuredClone(this.save.session.playerRuntime.moonbeam) : null),
         skullClamp:savedClamp(this) ?? (Number(this.save.session?.playerRuntime?.skullClamp?.v) > 1 ? structuredClone(this.save.session.playerRuntime.skullClamp) : null), // skull-clamp.ts: the notes, the Litany and cooldowns
         rampartStaff:savedRampart(this) ?? (Number(this.save.session?.playerRuntime?.rampartStaff?.v) > 1 ? structuredClone(this.save.session.playerRuntime.rampartStaff) : null), // rampart-staff.ts: Ballast, the shield, the stance, Rebound and cooldowns
+        charnelCenser:savedCenser(this) ?? (Number(this.save.session?.playerRuntime?.charnelCenser?.v) > 1 ? structuredClone(this.save.session.playerRuntime.charnelCenser) : null), // charnel-censer.ts: the Drop's mark clock and the Incense on foes
+        remains:savedRemains(this) ?? (Number(this.save.session?.playerRuntime?.remains?.v) > 1 ? structuredClone(this.save.session.playerRuntime.remains) : null), // remains.ts: heaps, marks, lances, kicked heaps, the chain queue, the burst window, boss trackers
         trephiningBlade:savedBlade(this) ?? (Number(this.save.session?.playerRuntime?.trephiningBlade?.v) > 1 ? structuredClone(this.save.session.playerRuntime.trephiningBlade) : null), // trephining-blade.ts: Owed, the Ward, Kindled Blood, cooldowns, Frenzy, Overflow and the puddles in their area
         greatbow:savedGreatbow(this) ?? (Number(this.save.session?.playerRuntime?.greatbow?.v) > 1 ? structuredClone(this.save.session.playerRuntime.greatbow) : null), // the Greatbow (greatbow.ts): the draw, arrows, rain, fire, marks, bleeds; a newer record kept as it is // the Greatbow (greatbow.ts): the draw, arrows, rain, fire, marks, bleeds
         orreryStars:savedStars(this) ?? (Number(this.save.session?.playerRuntime?.orreryStars?.v) > ORRERY_STARS.record ? structuredClone(this.save.session.playerRuntime.orreryStars) : null), // Wandering Stars (tool-forms.ts): Swell and its clock (a newer record kept opaque)
@@ -7733,6 +7753,7 @@ export class Game {
     if (this.rite && this.area === "overworld") return this.riteHoldEdge(); // the rite's fire bars every edge
     const from = { rx: this.rx, ry: this.ry, x: this.player.x, y: this.player.y }, wade = this.wading(), fromPent = !!this.map?.pentagon, fromCoherent = !!this._coherence;
     if (this.area === "overworld" && watcherEyeAt(this.save, this.rx + dx, this.ry + dy)) return this.enterWatcherArena(from); // the Watcher's arc, step 7 (watcher-fight.ts): walking into the eye's section, you come into its arena (before any refusal of the ground: the eye is entered from any side, even by water)
+    if (this.area === "overworld" && watcherShutAt(this.save, this.rx + dx, this.ry + dy)) { const n = watcherDepthNeeded(this.save); (this.questNotices ||= []).push({ title: WATCHER_DEPTH.text.notice, detail: WATCHER_DEPTH.text.detail(n), kind: "quest" }); this.passingNote = WATCHER_DEPTH.text.shut(n); } // the Watcher fought again at a greater depth (watcher-depth.ts): its section is the ground it always was, the eye shut until Immersion is raised (said after the section's own notes)
     // Open seas, refused before the crossing (20-hour playthrough I3/I11): a walker held into a lane that lands on open sea is
     // turned back from the kept terrain alone. Nothing loads (the old way loaded both sections on every frame the stick was
     // held) and the refused section is not explored. The same refusal stays below for any landing this preview cannot place.
@@ -8452,6 +8473,7 @@ export class Game {
     if (o.kind === "relicArmorStand") { const r = openRelicArmorStand(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, `relic-armor:${r.piece}`, r.message, r.name); this.sync(); return r; } // relic armour (relic-armor-find.ts)
     if (o.kind === "compassCairn") { const r = openCompassCairn(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, "compass-cairn", r.message, ARCHITECTS_COMPASS.name); this.sync(); return r; } // the Architect's Compass (architects-compass-find.ts)
     if (o.kind === "bladeShrine") { const r = openBladeShrine(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) { journalOnce(this.save, "blade-shrine", r.message, TREPHINING_BLADE.name); const lead = leadAfterBlade(this.save, this.rx, this.ry); if (lead) { recordRumour(this.save, lead, "blade-shrine"); this.message = `${r.message} ${lead.text}`; } } this.sync(); return r; } // the Trephining Blade (trephining-blade-find.ts), and a lead to the Injector's cart (injector-find.ts)
+    if (o.kind === "lychgate") { const r = openLychgate(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) journalOnce(this.save, "sexton-lychgate", r.message, CHARNEL_CENSER.name); this.sync(); return r; } // the Charnel Censer (charnel-censer-find.ts)
     if (o.kind === "rampartWall") { const r = openRampartWall(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) { journalOnce(this.save, "rampart-wall", r.message, RAMPART_STAFF.name); const lead = leadAfterStaff(this.save, this.rx, this.ry); if (lead) { recordRumour(this.save, lead, "rampart-wall"); this.message = `${r.message} ${lead.text}`; } } this.sync(); return r; } // the Rampart Staff (rampart-staff-find.ts); its lead to the Skull Clamp (skull-clamp-find.ts)
     if (o.kind === "clampChair") { const r = openClampChair(this.save, o, (item) => this.storeFoundGear(item)); this.message = r.message; if (r.first) { journalOnce(this.save, "clamp-chair", r.message, SKULL_CLAMP.name); const lead = leadAfterClamp(this.save, this.rx, this.ry); if (lead) { recordRumour(this.save, lead, "clamp-chair"); this.message = `${r.message} ${lead.text}`; } } this.sync(); return r; } // the Skull Clamp (skull-clamp-find.ts)
     if (o.kind === "nimbusRest") { const r = openNimbusRest(this.save, o); if (r.first) { r.message = `${r.message} ${nimbusAfterFind(this.save)}`; journalOnce(this.save, "nimbus-rest", r.message, NIMBUS.name); this.nimbusFoundAt = this.lastUpdateNow || 0; } this.message = r.message; this.refreshDerivedStats?.(); this.sync(); return r; } // the Nimbus (nimbus-find.ts): hers for good
@@ -9179,6 +9201,7 @@ export class Game {
     clearBlade(this); // trephining-blade.ts: death ends Owed, the Ward, Kindled Blood and all in flight
     clearClamp(this); // skull-clamp.ts: death ends the notes, the Litany and a beam
     clearRampart(this); // rampart-staff.ts: death ends Ballast, the shield, the stance and all in flight
+    clearCenser(this); clearRemains(this); // charnel-censer.ts, remains.ts: death ends Incense, the heaps, marks and all in flight
     clearGreatbow(this); // death lets the draw down and clears the arrows, rain, fire, marks and bleeds
     clearMoonbeam(this); // death cancels Moonbeam actions and effects, retaining its durable gauge and uses
     clearAtlas(this); // the Atlas Stone: a death ends the roll and all in flight (the hunger is kept)
@@ -10440,7 +10463,9 @@ export class Game {
   immersionAt(o, action) {
     const sky = ensureSkylands(this.save), r = immersionAct(this.save, action, { have: () => Math.max(0, Math.floor(Number(sky.viscera) || 0)), spend: (n) => { sky.viscera = Math.max(0, Math.floor(Number(sky.viscera) || 0) - n); } });
     if (!r) { this.interactionRequested = o.id; return { ok: true, message: (this.message = `${o.name} — choose a depth.`) }; }
-    o.state = immersionShrineObject(this.rx, this.ry, o, this.save).state; this.message = r.message; this.sync(); return r;
+    o.state = immersionShrineObject(this.rx, this.ry, o, this.save).state; this.message = r.message;
+    if (r.changed && watcherReopenDue(this.save)) this.settleWatcherReopen(true); // the Watcher fought again: deeper, its eye settles now, moved (watcher-reopen.ts)
+    this.sync(); return r;
   }
   raiseTownAmenities() {
     const t = townAt(this.save, this.rx, this.ry); if (!t) return;
@@ -12121,10 +12146,14 @@ export class Game {
         Object.assign(c, { id: `${owner.id}:reflection:${i}`, watcherReflection: true, summonedBy: owner.id, noRewards: true, aggro: true, hp, maxHp: hp, damage, baseDamage: damage, scale, baseScale: scale, bodyRadius: .5 * scale, packAttacks: f.packAttacks, packBossAttacks: [], evasive: true, life: f.life, spread: f.spread, archer: f.archer, shotIn: f.shotIn, foundryName: "A Reflection of You" });
         ensureAI(c); this.enemies.push(c); return c;
       },
-      fold: (x, y) => { const at = nearestOpenFootprint(this.map, mapWidth(this.map, this.area), { x, y }, 6); if (!at) return false; this.player.x = at.x; this.player.y = at.y; this.traversal = null; return true; } };
+      fold: (x, y) => { const at = nearestOpenFootprint(this.map, mapWidth(this.map, this.area), { x, y }, 6) || nearestOpenFootprint(this.map, mapWidth(this.map, this.area), { x, y }, 16); if (!at) return false; this.player.x = at.x; this.player.y = at.y; this.traversal = null; return true; },
+      // the Watcher's three lives (Tim, 2026-12-30): its floor broken or the page laid (watcher-floor.ts: a new tile array, so every
+      // cache keyed on the tiles rebuilds once), and the way back moved onto the page's foot
+      lay: (tiles) => { if (!this.map?.watcherArena || !Array.isArray(tiles) || tiles.length !== this.map.tiles.length) return false; this.map.tiles = tiles; this.traversal = null; return true; },
+      moveOut: (x, y) => { const o = (this.map?.objects || []).find((q) => q.watcherArenaOut); if (o) { o.x = x; o.y = y; } } };
     if (w.now === now) return w; // one record, its fields set once a frame (nothing allocated a frame)
     const s = this.save, slot = (q) => slotted(s, q)?.kind === "spell";
-    w.now = now; w.dt = dt; w.save = s; w.player = this.player; w.enemies = this.enemies; w.projectiles = this.projectiles;
+    w.now = now; w.dt = dt; w.save = s; w.player = this.player; w.enemies = this.enemies; w.projectiles = this.projectiles; w.map = this.map;
     w.kit.tool = !!rangedWeapon(s.equipment?.secondary); w.kit.spell = !!(slot("a") || slot("b") || slot("c") || slot("d"));
     return w;
   }
@@ -12139,6 +12168,17 @@ export class Game {
     this.projectiles = this.projectiles.filter((q) => !q.watcherShot);
     (this.questNotices ||= []).push({ title: gate ? WATCHER_FIGHT.text.gate : WATCHER_FIGHT.text.fell, detail: gate ? WATCHER_FIGHT.text.gateDetail : WATCHER_FIGHT.text.fellDetail, kind: "quest" });
   }
+  // The Watcher's three lives (Tim, 2026-12-30): a blow that would end life I or II is held (watcher-fight.ts watcherLifeHold): its
+  // reflections and shots go, and it is said; nothing is paid. True when held.
+  watcherLifeHold(e) {
+    if (!this.map?.watcherArena) return false; const life = watcherLifeHold(e); if (!life) return false;
+    for (const q of this.enemies) if (q.watcherReflection && !q.dead) { q.dead = true; q.faded = true; q.noRewards = true; q.rewarded = true; }
+    this.projectiles = this.projectiles.filter((q) => !q.watcherShot);
+    this.defeatNotice = { title: WATCHER_FIGHT.text.lives[life - 1], detail: WATCHER_FIGHT.text.lifeDetail[life - 1], kind: "danger" };
+    return true;
+  }
+  // What the Watcher's boss bar shows (renderer.ts: its bar and its three lives), or null.
+  watcherMeter() { if (!this.map?.watcherArena) return null; for (const e of this.enemies) if (e.watcherBoss && !e.dead) return watcherMeterOf(e); return null; }
   // The Watcher's arc, step 9: a blow that would fell it, on a journey whose last breath asks for Touch, is held (watcher-fight.ts
   // watcherBreathHold). The first time its reflections and shots go, the Touch is laid at the pupil, and it is said. True when held.
   watcherBreath(e) {
@@ -12146,7 +12186,7 @@ export class Game {
     if (r === "begun") {
       for (const q of this.enemies) if (q.watcherReflection && !q.dead) { q.dead = true; q.faded = true; q.noRewards = true; q.rewarded = true; }
       this.projectiles = this.projectiles.filter((q) => !q.watcherShot);
-      if (!this.map.objects.some((o) => o.kind === "watcherTouch")) this.map.objects.push(watcherTouchObject());
+      if (!this.map.objects.some((o) => o.kind === "watcherTouch")) this.map.objects.push(watcherTouchObject(e));
       this.message = WATCHER_FIGHT.text.breath; this.defeatNotice = { title: WATCHER_FIGHT.text.breathNotice, detail: WATCHER_FIGHT.text.breathDetail, kind: "danger" };
     }
     return true;
@@ -12155,7 +12195,7 @@ export class Game {
   // The eye opens again farther out (watcher-reopen.ts settleReopen), settled once with the world's predicates; the compass follows it.
   settleWatcherReopen(notify) {
     const atlas = this.save.atlas || {}, explored = this.save.explored || {}, seen = (rx, ry) => { const k = `${rx},${ry}`; return !!atlas[k] || !!explored[k]; };
-    const r = settleReopen(this.save, { explored: seen, section: (rx, ry) => this.watcherSectionOk(rx, ry) && !this.domainCentreAt(rx, ry) }); if (!r) return null;
+    const r = settleReopen(this.save, { explored: seen, section: (rx, ry) => this.watcherSectionOk(rx, ry) && !this.domainCentreAt(rx, ry), far: farthest(this.save) }); if (!r) return null; // a re-fight's eye: beyond the farthest she has walked (watcher-depth.ts move)
     setCompassChoice(this.save, { follow: { ...WATCHER_GATE.follow } });
     if (notify) (this.questNotices ||= []).push({ title: WATCHER_REOPEN.text.notice, detail: WATCHER_REOPEN.text.detail, kind: "quest" });
     return r;
@@ -12193,7 +12233,7 @@ export class Game {
     this.rx = c.rx; this.ry = c.ry; this.loadArea("overworld", false); p.x = c.x; p.y = c.y;
     p.hp = this.save.maxHp; p.stamina = this.save.maxStamina; p.invulnerableUntil = now + 2000;
     this.projectiles = []; this.effects = []; this.packEffects = []; this.traversal = null; this.clearCarriedStates();
-    watcherWoke(this.save); this.message = this.passingNote = WATCHER_FIGHT.text.wake; this.settleWatcherReopen(true); this.sync(); // said again the next frame, after anything the felling's own frame says; step 10: the eye opens again farther out
+    watcherWoke(this.save); this.message = this.passingNote = WATCHER_FIGHT.text.wake; if (!this.settleWatcherReopen(true) && reopenIsRefight(watcherReopenedCount(this.save))) (this.questNotices ||= []).push({ title: WATCHER_DEPTH.text.notice, detail: WATCHER_DEPTH.text.detail(watcherDepthNeeded(this.save)), kind: "quest" }); /* past the reopenings: it opens again, moved, once Immersion is deeper (watcher-depth.ts) */ this.sync(); // said again the next frame, after anything the felling's own frame says; step 10: the eye opens again farther out
   }
   // ------------------------------------------------------------------------------------ the Watcher's arc, step 6: the Slash and the Tools
   // The slash and tools sites settled once (watcher-slash.ts pinSectionSite): kept where unexplored, else moved once to new ground.
@@ -12425,10 +12465,13 @@ export class Game {
     if (unharmablePerson(e)) { keepPersonWhole(e); return; } // Tim (2026-11-20): a person is never felled by the Wayfarer's side (the skirmish's own kills never come here)
     if (hingeSpare(this, e)) return; // the Hinge Pair: while the hinge holds, its life is shared and a blow goes through the paired rule (hinge-pair.ts)
     if (wallWorkFell(this, e)) return; // the Wallwright's stonework: a stand-in that falls is stone, not a foe; its structure comes down, nothing paid or counted (wallwright-hooks.ts)
+    if (e.watcherBoss && this.watcherLifeHold(e)) return; // the Watcher's three lives (Tim, 2026-12-30): a blow that would end life I or II is held, and pays nothing (watcher-fight.ts watcherLifeHold)
     if (e.watcherBoss && this.watcherBreath(e)) return; // the Watcher's arc, step 9: its last breath asks for Touch (watcher-fight.ts watcherBreathHold)
     this.syncAstralClone(e);
     if (e.dinoHerder != null && !e.herdLoosed && this.area === "dungeon" && this.map?.dinoWilds) { e.herdLoosed = true; let n = 0; for (const q of this.enemies) if (q !== e && !q.dead && q.dinoWild && q.dinoArea === e.dinoHerder) { q.aggro = true; q.dinoHerded = false; n++; } if (n) this.message = DINO_WILDS.text.herdLoose; } // a Bonewild herder falls: its herd loses its squad (dinoHerded) and breaks loose, each alone (dino-wilds.ts DINO_WILDS.herders)
+    const visceraBefore = Number(this._bloodstorm?.viscera) || 0; // remains.ts: a kill that leaves a viscera pile (the Bloodstorm, through bladeFoeFell) leaves no heap
     if (this.blade && !e.rewarded && !e.illusion) bladeFoeFell(this, e); // trephining-blade.ts: a foe felled in an Injector puddle feeds Overflow
+    if (this.remains && !e.rewarded) remainsFoeFell(this, e, visceraBefore); // remains.ts: a corpse heap (a source in hand; never in town, an illusion, an ambient creature or a person)
     if (e.rewarded) return;
     if (e.deepLair && this.area === "dungeon") { const h = this.save.consequences?.dungeons?.[this.save.session.activeDungeonId]; if (h?.relicBoss && !h.relicBoss.open) h.relicBoss.open = true; } // (2026-12-23, RELIC_LEADS.deep.boss) the relic's lair beast fallen: its starburst opens for good
     if (!e.respawned && !e.risen && !e[COLD_AREAS.flag]) { const up = noteCodexKill(this.save, e); if (up) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${up.rank}`, detail: up.name, kind: "discovery" }); } // the Bestiary's research (bestiary-lore.ts): counted once, a rank risen said
@@ -12685,7 +12728,7 @@ export class Game {
   // ---- Weighted swings (melee-swing.ts PRIMARY_SWINGS; Tim 2026-11-14). The same clock, hit and root motion in every area
   // and in both views. The record lives on pendingMeleeContact at version 3 and saves with the journey (exact resume).
   // The weapons that swing this way (melee-swing.ts PRIMARY_SWINGS): the Verge Cleaver, the Fourfold Daggers and the Cinder Pike.
-  swingWeaponKind(){const p=this.save.equipment?.primary;if(!p)return null;const kind=p.id==='primary-verge-cleaver'||p.name==='Verge Cleaver'?'verge-cleaver':isFourfoldDaggers(p)?'fourfold-daggers':p.id==='primary-cinder-pike'||p.name==='Cinder Pike'?'cinder-pike':isTrephiningBlade(p)?'trephining-blade':isRampartStaff(p)?'rampart-staff':null;return kind&&swingSpec(kind)?kind:null;}
+  swingWeaponKind(){const p=this.save.equipment?.primary;if(!p)return null;const kind=p.id==='primary-verge-cleaver'||p.name==='Verge Cleaver'?'verge-cleaver':isFourfoldDaggers(p)?'fourfold-daggers':p.id==='primary-cinder-pike'||p.name==='Cinder Pike'?'cinder-pike':isTrephiningBlade(p)?'trephining-blade':isRampartStaff(p)?'rampart-staff':isCharnelCenser(p)?'charnel-censer':null;return kind&&swingSpec(kind)?kind:null;}
   // The step a chained press starts (the Cleaver keeps its own combo counter, advancePrimaryCombo): the next, looping after the last.
   noteSwingChain(q){const n=PRIMARY_SWINGS[q.weapon]?.steps?.length||1;this._swingNext={weapon:q.weapon,step:q.step%n+1};}
   // A press while a swing is up: start the next step now if its chain point has passed, keep it (buffer) if it comes within
@@ -12749,12 +12792,16 @@ export class Game {
     // The swept hit: only what each blade crossed since the last tick, hilt to tip from its own hand's pivot (a thrust: the
     // stretch of line its tip crossed, a thin capsule), plus the body bubble, once each per swing and blade.
     if(cur>T.windEnd&&prev<T.activeEnd){
-      const a0=Math.max(prev,T.windEnd),a1=Math.min(cur,T.activeEnd),aim=Math.atan2(q.aim.y,q.aim.x),deg=Math.PI/180,contact=!q.contacted,first=q.contacted?a0:T.windEnd;q.contacted=true;
-      const cx=p.x+.5,cy=p.y+.45,tip=Number(q.payload.profile.range)||1,width=mapWidth(this.map,this.area),rx=-q.aim.y,ry=q.aim.x,blades=swingBlades(st);
-      const bubble=(this._swingBubble||=[]),struckFoes=(this._swingStruck||=[]);bubble.length=0;struckFoes.length=0;let struck=false,first_=true;
+      const cx=p.x+.5,cy=p.y+.45,bubble=(this._swingBubble||=[]),struckFoes=(this._swingStruck||=[]);bubble.length=0;struckFoes.length=0;let struck=false;
+      const passes=stepHits(st),PW=passes>1?(this._swingPass||(this._swingPass={})):T,span=(T.activeEnd-T.windEnd)/passes; // melee-swing.ts stepHits: a multi-hit step (the Charnel Censer's whirls) sweeps its arc once a pass, each pass with its own hit-once list
+      for(let h=0;h<passes;h++){
+      if(passes>1){PW.windEnd=T.windEnd+span*h;PW.activeEnd=PW.windEnd+span;if(!(cur>PW.windEnd&&prev<PW.activeEnd))continue;}
+      const a0=Math.max(prev,PW.windEnd),a1=Math.min(cur,PW.activeEnd),aim=Math.atan2(q.aim.y,q.aim.x),deg=Math.PI/180,contact=!q.contacted,first=q.contacted&&prev>PW.windEnd?a0:PW.windEnd;q.contacted=true;
+      const tip=Number(q.payload.profile.range)||1,width=mapWidth(this.map,this.area),rx=-q.aim.y,ry=q.aim.x,blades=swingBlades(st);
+      let first_=true;
       for(let b=0;b<blades;b++){
-        const m=b?-1:1,side=(Number(st.side)||0)*m,ox=cx+rx*side,oy=cy+ry*side,key=b?'~2':'';
-        const from=aim+m*damageAngle(st,first,T)*deg,to=aim+m*damageAngle(st,a1,T)*deg,r0=st.thrust?(contact?spec.hilt:damageReach(st,a0,T)*tip):0,r1=st.thrust?damageReach(st,a1,T)*tip:0;
+        const m=b?-1:1,side=(Number(st.side)||0)*m,ox=cx+rx*side,oy=cy+ry*side,key=(b?'~2':'')+(h?`#${h}`:'');
+        const from=aim+m*damageAngle(st,first,PW)*deg,to=aim+m*damageAngle(st,a1,PW)*deg,r0=st.thrust?(contact?spec.hilt:damageReach(st,a0,T)*tip):0,r1=st.thrust?damageReach(st,a1,T)*tip:0;
         const hits=(this._swingHits||=[]);hits.length=0;
         const test=(e,id)=>{if(!id||q.hits.includes(id+key))return;const extra=Math.max(0,enemyBodyRadius(e)-.38),r=extra+spec.foePad,ex=e.x+.5,ey=e.y+.45,inBubble=b===0&&Math.hypot(ex-cx,ey-cy)<=spec.bubble+extra;
           if(!inBubble&&!(st.thrust?circleTouchesSegment(ex,ey,r+(spec.width||0),ox+q.aim.x*r0,oy+q.aim.y*r0,ox+q.aim.x*r1,oy+q.aim.y*r1):(st.spin?circleTouchesArc(ex,ey,r,ox,oy,spec.hilt,tip,from,to):circleTouchesSector(ex,ey,r,ox,oy,spec.hilt,tip,from,to))))return; /* the Rampart Staff's spin: a whole turn, tested in pieces (melee-swing.ts circleTouchesArc) */
@@ -12768,6 +12815,8 @@ export class Game {
           for(const e of hits)if(!e.dead&&!unharmablePerson(e)&&!struckFoes.includes(e))struckFoes.push(e); // hit-stop: every foe the swing strikes pauses (hitstop-actors.ts)
         }
       }
+      }
+      if(q.weapon==='charnel-censer'&&cur>=T.activeEnd&&this.pendingMeleeContact===q)censerSwingDone(this,q,now); // charnel-censer.ts: a Drop that struck nothing sows its Grave Mark at the tip
       for(const e of bubble)if(!e.dead&&!e.boss&&!e.eliteId&&!artAnchored(e)){const kx=e.x+.5-cx,ky=e.y+.45-cy,k=Math.hypot(kx,ky),ux=k>.05?kx/k:q.aim.x,uy=k>.05?ky/k:q.aim.y;this.moveGrounded(e,ux*spec.knockback,uy*spec.knockback);} // the body bubble: knocked off the Wayfarer (along the facing when right on top)
       if(struck&&!q.stopUsed&&this.pendingMeleeContact===q){q.stopUsed=true;const ms=this.hitStopConnect(now,'swing',struckFoes,{ms:st.hitStopMs});q.stopMs=ms;if(ms>0){q.stopLeft=ms;const v=p.attackVisual;p.attackUntil+=ms;p.meleeUntil+=ms;p.actionVisualUntil=(p.actionVisualUntil||now)+ms;if(v?.meleeAction?.v===3)v.hitStopMs=(Number(v.hitStopMs)||0)+ms;}}else if(q.stopMs>0)for(const e of struckFoes)holdFoe(e,q.stopMs); // hit-stop (hitstop-actors.ts): the Wayfarer's swing pauses once, on its first hit; each foe it strikes pauses (a foe met later in the swing too); nothing else stops
     }
@@ -12982,7 +13031,7 @@ export class Game {
     if (attackVisual) {
       const primary = this.save.equipment.primary;
       attackVisual.weaponKind = primary?.id === "primary-cinder-pike" || primary?.name === "Cinder Pike" ? "cinder-pike"
-        : primary?.id === "primary-verge-cleaver" || primary?.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(primary) ? FOURFOLD_DAGGERS.closeView.model /* a dagger in each hand (close-view-models.ts) */ : isDriversWhip(primary) ? "drivers-whip" /* the lash (close-view-models.ts heroDriversWhip) */ : isSentinelRig(primary) ? "sentinel-rig" /* the arms on her back (sentinel-rig.ts; close-view.ts draws them) */ : isTrephiningBlade(primary) ? "trephining-blade" /* trephining-blade-view.ts */ : isRampartStaff(primary) ? "rampart-staff" /* rampart-staff-view.ts */ : "salvage-blade";
+        : primary?.id === "primary-verge-cleaver" || primary?.name === "Verge Cleaver" ? "verge-cleaver" : isFourfoldDaggers(primary) ? FOURFOLD_DAGGERS.closeView.model /* a dagger in each hand (close-view-models.ts) */ : isDriversWhip(primary) ? "drivers-whip" /* the lash (close-view-models.ts heroDriversWhip) */ : isSentinelRig(primary) ? "sentinel-rig" /* the arms on her back (sentinel-rig.ts; close-view.ts draws them) */ : isTrephiningBlade(primary) ? "trephining-blade" /* trephining-blade-view.ts */ : isRampartStaff(primary) ? "rampart-staff" /* rampart-staff-view.ts */ : isCharnelCenser(primary) ? "charnel-censer" /* charnel-censer-view.ts */ : "salvage-blade";
       const logicalNow = now - (this.presentationPausedMs || 0);
       const newCleaverMotion=attackVisual.weaponKind==='verge-cleaver'&&(!!swingKind||this.attackAction==='attack'&&this.closeViewActionEligible()); // the weighted swing: always the clocked three-step combo
       const primaryStep = attackVisual.weaponKind === 'verge-cleaver'
@@ -13034,7 +13083,7 @@ export class Game {
     // Wayfarer's damage scale; Triceratops Chop's spikes take their share of it (echoes.ts TRICERATOPS_CHOP).
     const swingBoxing = committed?committed.boxing:(now < (this.boxingUntil || 0) ? BRAWLER["shadow-boxing"] : null), swingBase = (profile.damage + (committed?Number(committed.meleeBonus)||0:this.swingBonus(glyphs))) * (1 + (committed?Number(committed.attackDamage)||0:armorGlyphBonus(this.save).attackDamage)) * (isEcho ? echo.share : 1) * cutShare * pounce * (1 + (swingBoxing?.damage || 0)) * ((committed?committed.spellblade:this.spellbladeOn(now)) ? 1 + FIELD_PASSIVES.spellblade.damage : 1) * this.primaryMight() * this.emberScale() * bladeK * (committed && Number(committed.thrust) > 1 ? Math.min(HERALD.thrust.max, Number(committed.thrust)) : 1) /* the Herald's landing thrust (HERALD.thrust): that swing only, never its Echo copies */; /* the Trephining Blade: blood or plain, Kindled Blood, Martyr's Edge, Frenzy */ /* release 515: Spellblade */ /* release 485: Shadow Boxing */ /* release 335: armor Volatile */ /* 2026-11-29: Might Mastery, Ember Form's share */
     // One record of the swing's hit, read by meleeHitFoe for each foe it strikes (the whip's lingering S keeps it to strike later).
-    const strike = { glyphs, isEcho, echoShare: isEcho ? echo.share : 1, cutShare, base: swingBase, boxing: swingBoxing, committed, imbue: null, at: now, daggerKind, lash, rig, blade: bladeSwing && !isEcho && committed?.blood === 1 };
+    const strike = { glyphs, isEcho, echoShare: isEcho ? echo.share : 1, cutShare, base: swingBase, boxing: swingBoxing, committed, imbue: null, at: now, daggerKind, lash, rig, blade: bladeSwing && !isEcho && committed?.blood === 1, censer: !isEcho && (swingCall?.kind === "charnel-censer" || (!swingCall && !committed && isCharnelCenser(this.save.equipment.primary))) };
     if (rig && !isEcho) { // sentinel-rig.ts: the chop's look, the cannon's pulse (a whole hit, its own share), the awakened slash
       if (chop) { noteRigChop(this, rigStep, now, geometry.dx, geometry.dy); for (const e of hits) noteRigHit(this, e, geometry.dx, geometry.dy); } else fireRigPulse(this, now, geometry.dx, geometry.dy, swingBase);
       if (chop && this.save.equipment.primary?.awakened) spawnEdgeSlash(this, geometry.x, geometry.y, geometry.dx, geometry.dy, chop, swingBase / Math.max(1e-6, chop.share));
@@ -13092,6 +13141,7 @@ export class Game {
     }
     if (!isEcho) this.landHit(e, Math.max(0, hpBefore - Math.max(0, e.hp)), now, "melee"); // on-hit Echoes (a glyph's Echo copy is not a new hit)
     if (H.blade && !isEcho) bladeHit(this, e, Math.max(0, hpBefore - Math.max(0, e.hp)), now); // trephining-blade.ts: owed blood reclaimed; Kindled Blood's Searing Bleed
+    if (H.censer && !isEcho && !scattered) censerHit(this, e, now, H.committed); // charnel-censer.ts: a stack of Incense; the Drop's mark under its first struck foe
     glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: isEcho });
     if (!isEcho && !scattered) this.bellToll(e, dealt + imbued, now); // 2026-11-11: Bell Toll
   }
@@ -13451,6 +13501,18 @@ export class Game {
   clampVisual(kind, now) { void kind; void now; } // the Codas move her head (skull-clamp.ts head) and, with the staff, lift it overhead (close-view.ts): no attack pose is stamped
   clampSpellNote(now = this.lastUpdateNow || 0) { return clampSpellNote(this, now); } // spell-skills.ts: an accepted cast, a ◆ with the Ascetic's Headdress
   forgeClamp() { const r = forgeClamp(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
+  // The Charnel Censer (charnel-censer.ts CHARNEL_CENSER) and the remains it spends (remains.ts REMAINS): the hooks their rules call.
+  // Runtime game.censer and game.remains; saved playerRuntime.charnelCenser and playerRuntime.remains.
+  censerEquipped() { return isCharnelCenser(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
+  censerLadder() { return this.censerEquipped(); } // weapon-arts.ts: the Censer's charge runs its own ladder
+  censerHoldTick(dt, now, held) { return censerLadderTick(this, dt, now, held); }
+  censerRelease(now, held) { return censerLadderRelease(this, now, held); }
+  censerVisual(kind, now) { const p = this.player; this.cancelConsumeVisual("attack"); p.attackUntil = Math.max(p.attackUntil || 0, now + 420); const v = stampAttackVisual(p, "melee", 420, this.save.lastAim); if (v) { v.weaponKind = "charnel-censer"; v.censerArt = String(kind || ""); } }
+  remainsSource() { return this.censerEquipped(); } // remains.ts: heaps are laid and kicked only while a source is in hand
+  remainsHitBase(now = this.lastUpdateNow || 0) { return this.plungeBase(now); } // one hit of the source (the Censer's: its weapon's normal hit)
+  remainsBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) { return this.artBlow(e, amount, now, stun, x, y, knock); }
+  corpseScale(e) { return this.censer ? censerCorpseScale(this, e) : 1; } // the Censer's Incense: corpse damage only
+  foeSmoked(e) { return !!this.censer && censerSmoked(this, e); }
   // The Rampart Staff (rampart-staff.ts RAMPART_STAFF): the hooks its rules call. Runtime game.rampart; saved playerRuntime.rampartStaff.
   rampartEquipped() { return isRampartStaff(this.save.equipment?.primary) && this.save.activeWeaponSlot !== "secondary"; }
   rampartLadder() { return this.rampartEquipped(); } // weapon-arts.ts: the staff's charge runs its own ladder
@@ -13504,6 +13566,7 @@ export class Game {
     v.poseMs = prior?.now ?? Math.max(0, logicalNow); if (prior) v.facingYaw = Math.atan2(Math.sin(prior.yaw), Math.cos(prior.yaw));
   }
   forgeCompass() { const r = forgeCompass(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
+  forgeCenser() { const r = forgeCenser(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
   forgeRampart() { const r = forgeRampart(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
   forgeBlade() { const r = forgeBlade(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
   forgeInjector() { const r = forgeInjector(this.save, (item) => this.storeFoundGear(item)); this.message = r.message; return r; }
@@ -16311,6 +16374,8 @@ export class Game {
     if (this.moonbeam || this.moonbeamEquipped()) { moonbeamState(this); tickMoonbeam(this, dt, now, input); }
     if (this.compass || this.compassEquipped()) { compassState(this); tickCompass(this, dt, now, input); } // the Architect's Compass: its blocks, spires, worms and her footing on them
     if (this.clamp || clampWorn(this.save)) { clampState(this); tickClamp(this, dt, now, !!input.held?.(this.clamp.press.on ? this.clamp.press.action : "tool")); } // skull-clamp.ts: the hold, the notes, the Litany, a beam, burns and the tide's drag
+    if (this.censer || this.censerEquipped()) { censerState(this); tickCenser(this, dt, now, !!input.held?.("attack")); } // charnel-censer.ts: Incense on foes, the thurible's smoke
+    if (this.remains || this.censerEquipped()) { remainsState(this); tickRemains(this, dt, now); } // remains.ts: heaps age and are kicked, marks rise, chains, lances, kicked heaps, boss husks
     if (this.rampart || shieldStrength(this.save) > 0) { rampartState(this); tickRampart(this, dt, now); } // rampart-staff.ts: Ballast, the Psionic Shield, the Ironwood Guard, cracks and fissures
     if (this.blade || this.bladeEquipped() || this.injectorOn()) { bladeState(this); tickBlade(this, dt, now); } // trephining-blade.ts: Owed blood, the Ward, Kindled Blood, crescents, veins, threads, bleeds, ampoules and puddles
     if (this.greatbow || this.greatbowEquipped()) { greatbowState(this); tickGreatbow(this, dt, now, input); } // the Greatbow: its world runs on (marks, rain, fire) even when swapped away
@@ -16502,6 +16567,7 @@ export class Game {
     kiteTick(this, dt, now, hasEcho(this.save, "kitefather")); // the Kitefather: shots across its tethers, the Tether Echo's lines, the Lamp Flash's dazzle (kitefather.ts)
     if (!dodging && broilOn(this)) { x = 0; y = 0; } // Technomancer's Broil: the arms are in the ground and she stands still while it is held
     if (!dodging && this.cycloneHeel) { const k = this.cycloneHeel.mode === "held" ? CYCLONE_HOLD.moveScale : 0; x *= k; y *= k; } this.cycloneSteer(dt, now); // the Cyclone Heel: held, she walks while spinning (CYCLONE_HOLD.moveScale); a saved one-shot spin travels on its own path
+    if (!dodging && censerSpinning(this)) { x *= CHARNEL_CENSER.spin.move; y *= CHARNEL_CENSER.spin.move; } // the Charnel Censer's Orbit Spin: she walks slower while it whirls
     if (!dodging && this.atlas?.stone?.mode === "carry") { x *= ATLAS.carry.move; y *= ATLAS.carry.move; } // the Atlas Stone carried overhead: a little slower (ATLAS.carry.move)
     if (TREE_FOOTING.straightHop && this.treeArea() && this.map?.canopy && !this.droneLift && this.skyAir != null && now < (this.jumpUntil || 0) && !this.onCanopyFloor()) { // release 759: never under the drone's booster (it flies where the stick points) // great-tree footing: a sky hop flies straight over the gap
       const u = tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y);
@@ -16601,7 +16667,7 @@ export class Game {
     if(terrainHazard==="lava"&&this.mechUp())terrainHazard=null;/* release 475: the robot wades through lava; the heat is settled at the frame's end */
     if(terrainHazard==="lava"&&this.mountRide())terrainHazard=null;/* mounted lava (Tim, 2026-11-04): "if you go into lava, it's not an instant kill, it's like a two-second kill"; the burn is settled at the frame's end (MOUNT_RIDE.lavaSeconds) */
     if(sailing){terrainHazard=null;this.swimming=false}else if(this.robotPutsToSea(nx,ny,width,terrainHazard))terrainHazard=null;else if(this.swimsHere(terrainHazard)&&!(this.map?.toolsMere&&thinWaterAt(this.map,nx,ny))/* the Watcher's arc, step 6: thin water holds up nothing that swims (watcher-tools.ts) */){this.swimKind=terrainHazard;if(!this.swimming){this.swimming=true;if(now>(this.swimMessageAt||0)){this.swimMessageAt=now+8000;this.message=this.mechUp()?"The robot seals and wades on through the water.":"The Tidemantle holds you up. Swimming drains stamina.";}}terrainHazard=null}else this.swimming=false;
-    const fellIntoHazard=!!terrainHazard&&!aerial;if(fellIntoHazard&&this.area==="dungeon"&&this.map?.building?.roomMaze&&!this.save.session.holeDeath){this.noteFloorEntry();const e=this.save.session.floorEntry;this.save.session.holeDeath={id:e.id,x:e.x,y:e.y};}/* ROOM_MAZES: lava in a room maze wakes you where you came onto the floor, as a hole does */this._fatalFall=!!this._fatalFallPending;this._fatalFallPending=false;/* release 609; 615: a raft drop */
+    const fellIntoHazard=!!terrainHazard&&!aerial;if(fellIntoHazard&&this.area==="dungeon"&&this.map?.building?.roomMaze&&!this.save.session.holeDeath){this.noteFloorEntry();const e=this.save.session.floorEntry;this.save.session.holeDeath={id:e.id,x:e.x,y:e.y};}/* ROOM_MAZES: lava in a room maze wakes you where you came onto the floor, as a hole does */this._fatalFall=!!this._fatalFallPending;this._fatalFallPending=false;/* release 609; 615: a raft drop */this._fatalBlow=false;/* the Blood Bus's run-over (blood-bus-hooks.ts runOver) sets it this frame */
     if (this.glideHome && !gliding && !this.glide && !this.fall && p.hp > 0 && !fellIntoHazard && !this._fatalFall) this.glideHome = null; // TREE_FALL: nor in a fall off the tree // TREE_GLIDE.home: the first frame stood on (or swum in) alive after a glide from the crown ends it
     if(fellIntoHazard){p.hp=0;this.message=this.map?.toolsMere&&thinWaterAt(this.map,nx,ny)?WATCHER_TOOLS.text.drown:terrainHazard==="lava"?"The caldera swallows the Wayfarer.":terrainHazard==="abyss"?"The Wayfarer falls into the sunless chasm.":DEEP_WATER.includes(terrainHazard)?"The deep water drags the Wayfarer under.":HOMEWORLD_LETHAL.includes(terrainHazard)?SLIP_PITS.text.death:terrainHazard==="canyon"?(tileUnder(this.map,width,nx,ny)?.chasm?(this.fellStars=true,"The Wayfarer steps off the edge and falls away into the stars."):"The ledge gives way beneath the Wayfarer."):"The water closes over the Wayfarer."}
     else if (sailing) this.sail(p, dx, dy, width, now);
@@ -17148,7 +17214,7 @@ export class Game {
       else if (now > (this.voidMessageAt || 0)) { this.voidMessageAt = now + 5000; this.message = `The robot holds in the void, barely: its plating is coming apart (${Math.ceil(this.save.mech.plate)}). Get out.`; } }
     // Release 609 (Codex play-test, issue 1): a fatal fall or a step into a lethal drop stays fatal; the robot's plating, a hull,
     // Ink Shield or any guard settled above must not turn it back into an ordinary blow.
-    if (fellIntoHazard || this._fatalFall) p.hp = 0;
+    if (fellIntoHazard || this._fatalFall || this._fatalBlow) p.hp = 0; // the Blood Bus's run-over too: a fatal blow past every absorber
     if (p.hp < hpBeforeBypassHazards) this.cancelConsumeVisual('hurt');
     if (persistentMount(ridingMount(this.save))) this.tickMount(0); // settle its wounds before death recovery can clear the active ride
     this.gloomMend(); // the Gloomvast's decoys keep only GLOOM_FINALE.darkness.decoyTake of each blow (before the damage numbers read health)

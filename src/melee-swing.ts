@@ -106,6 +106,19 @@ export const PRIMARY_SWINGS = Object.freeze({
       Object.freeze({ name: 'slam', windupMs: 300, holdMs: 70, activeMs: 90, hitStopMs: 100, followEndMs: 520, chainMs: 560, recoveryMs: 760, lunge: .35, from: -55, to: 55, cock: -20, overshoot: 15, share: 3.8 }),
     ]),
   }),
+  // The Charnel Censer (Tim, 2026-12-30; charnel-censer.ts): a thurible spun on its chain. WHIRL and BACKWHIRL each swing it round
+  // twice across the front (`hits` 2: the active window is cut into that many equal passes, each sweeping from `from` to `to` with its
+  // own hit-once list, so a foe in the arc is struck once a pass); the DROP brings it down on what is in front and sows a Grave Mark
+  // (charnel-censer.ts). `share` is each hit's share of a plain hit (Tim's design table, 2026-12-30, .90 a whirl hit and 2.10 the drop, tuned
+  // to .76 and 1.78 by the role matrix, tests/charnel-censer-roles.test.ts); `windupMs` and `chainMs` are the table's wind-up and chain. extraShare: the mean of the steps' whole shares (1.8, 1.8, 2.1).
+  'charnel-censer': Object.freeze({
+    hilt: .35, bubble: .46, foePad: .1, bufferMs: 150, lungeFrom: .4, lungeStop: .85, lungeCone: .5, knockback: .12, extraShare: 1.6067,
+    steps: Object.freeze([
+      Object.freeze({ name: 'whirl', hits: 2, windupMs: 140, holdMs: 20, activeMs: 120, hitStopMs: 30, followEndMs: 300, chainMs: 320, recoveryMs: 480, lunge: .15, from: -70, to: 70, cock: -25, overshoot: 25, share: .76 }),
+      Object.freeze({ name: 'backwhirl', hits: 2, windupMs: 120, holdMs: 0, activeMs: 110, hitStopMs: 30, followEndMs: 280, chainMs: 300, recoveryMs: 460, lunge: .15, from: 70, to: -70, cock: 25, overshoot: -25, share: .76 }),
+      Object.freeze({ name: 'drop', hits: 1, windupMs: 260, holdMs: 60, activeMs: 90, hitStopMs: 90, followEndMs: 480, chainMs: 520, recoveryMs: 760, lunge: .3, from: -30, to: 30, cock: -45, overshoot: 20, share: 1.78 }),
+    ]),
+  }),
 });
 // Where each weapon's Close View pose keys sit (its own pose's progress 0..1 at the end of the wind-up, of the active window
 // and of the follow-through); the weapon's pose is driven through these by the swing clock. Presentation only.
@@ -127,6 +140,14 @@ export function swingTimes(st, tempo = 1, out = {}, lungeFrom = PRIMARY_SWINGS['
   out.lungeStart = st.windupMs * k * lungeFrom;
   return out;
 }
+// A multi-hit step (`hits` > 1, the Charnel Censer's whirls): the active window cut into `hits` equal passes. The pass that holds
+// `elapsedMs` (clamped to the window) as { i, windEnd, activeEnd } written into `out`; a one-hit step's pass is the whole window.
+export const stepHits = (st) => Math.max(1, Math.min(4, Math.trunc(Number(st?.hits)) || 1));
+export function hitWindow(st, T, elapsedMs, out = {}) {
+  const n = stepHits(st), span = (T.activeEnd - T.windEnd) / n, i = n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.floor((elapsedMs - T.windEnd) / Math.max(1e-6, span))));
+  out.i = i; out.windEnd = T.windEnd + span * i; out.activeEnd = out.windEnd + span; return out;
+}
+const HIT_W = {}; // scratch: no allocation per frame
 // The blade at a swing time: its angle (degrees from the aim; the drawn angle, wind-up cock and overshoot included), the
 // phase, the presentation weight (guard 0 .. swing 1), and the lunge fraction. Writes into `out`, no allocation.
 export function sampleSwing(st, elapsedMs, tempo = 1, out = {}, T = swingTimes(st, tempo, out.times || (out.times = {}))) {
@@ -134,7 +155,7 @@ export function sampleSwing(st, elapsedMs, tempo = 1, out = {}, T = swingTimes(s
   let angle, phase, weight;
   if (e < T.holdAt) { const u = smooth(e / Math.max(1, T.holdAt)); angle = cocked; weight = u; phase = 'windup'; }
   else if (e < T.windEnd) { angle = cocked; weight = 1; phase = 'hold'; }
-  else if (e < T.activeEnd) { angle = strikeAngle(st, (e - T.windEnd) / Math.max(1, T.activeEnd - T.windEnd)); weight = 1; phase = 'active'; }
+  else if (e < T.activeEnd) { const W = stepHits(st) > 1 ? hitWindow(st, T, e, HIT_W) : T; angle = strikeAngle(st, (e - W.windEnd) / Math.max(1, W.activeEnd - W.windEnd)); weight = 1; phase = 'active'; } // a multi-hit step sweeps its arc once a pass
   else if (e < T.followEnd) { const u = (e - T.activeEnd) / Math.max(1, T.followEnd - T.activeEnd), f = u < .4 ? Math.sin(Math.PI / 2 * u / .4) : 1 - (1 - SETTLE) * smooth((u - .4) / .6); angle = st.to + (over - st.to) * f; weight = 1; phase = 'follow'; }
   else if (e < T.recovery) { const u = (e - T.followEnd) / Math.max(1, T.recovery - T.followEnd); angle = st.to + (over - st.to) * SETTLE; weight = 1 - smooth(u); phase = 'recover'; }
   else { angle = st.to + (over - st.to) * SETTLE; weight = 0; phase = 'done'; }
@@ -217,7 +238,7 @@ export function swingIndicator(game, now, out = {}) {
   out.x = game.player.x + .5; out.y = game.player.y + .45; out.aim = aim; out.angle = aim + s.angle * DEG; out.from = aim + st.from * DEG; out.to = aim + st.to * DEG;
   out.cocked = aim + (st.from + st.cock) * DEG; out.phase = s.phase; out.weight = s.weight; out.tip = Number(q.payload?.profile?.range) || 1.75;
   out.hilt = spec.hilt; out.step = q.step; out.elapsedMs = e; out.windup = Math.max(0, Math.min(1, e / Math.max(1, T.windEnd)));
-  out.trail = s.phase === 'active' ? aim + damageAngle(st, e, T) * DEG : null; out.stopped = q.stopLeft > 0;
+  out.trail = s.phase === 'active' ? aim + damageAngle(st, e, stepHits(st) > 1 ? hitWindow(st, T, e, HIT_W) : T) * DEG : null; out.stopped = q.stopLeft > 0; out.hits = stepHits(st); out.pass = out.hits > 1 && s.phase === 'active' ? HIT_W.i : 0;
   out.relAngle = s.angle * DEG; out.relFrom = st.from * DEG; out.relTo = st.to * DEG; out.relCocked = (st.from + st.cock) * DEG; out.relTrail = out.trail == null ? null : out.trail - aim;
   out.side = Number(st.side) || 0; out.pair = !!st.pair; out.weapon = q.weapon; out.thrust = !!st.thrust; out.reach = s.reach; out.draw = st.thrust ? st.draw : 1;
   out.activeEnd = T.activeEnd;
