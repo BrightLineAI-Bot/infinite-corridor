@@ -108,7 +108,13 @@ const whole = (v) => Math.max(0, Math.floor(Number(v) || 0));
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const inStable = (save, beast, pick = () => true) => Array.isArray(save?.mounts?.stable) && save.mounts.stable.some((m) => m && m.beast === beast && pick(m));
 // How many times a beast has fallen, from every count the save keeps (the Bestiary's, the Questing Beast's, the world beasts').
+// Two batch-1 rows count whole things, not Bestiary kills: a Fracture Warden by the areas its fellings sealed (fractured.ts
+// save.fractureSeals, any body), the Mire Heart by its own tally (save.captureScenes.tally.mireHeart, counted by game.ts as it
+// falls; the Bestiary files its kills under the Morphing Blob).
+export const CAPTURE_TALLIES = f({ mireHeart: "mireHeart" });
 export function capturedFelled(save, beast) {
+  if (beast === "fractureWarden") { const S = save?.fractureSeals; return isObj(S) ? Object.values(S).filter((r) => r && r.sealed === true).length : 0; }
+  if (CAPTURE_TALLIES[beast]) return whole(save?.captureScenes?.tally?.[CAPTURE_TALLIES[beast]]);
   const own = whole(save?.codex?.kills?.[beast]), qb = beast === "questingBeast" ? whole(save?.questingBeast?.slain) : 0, wb = whole(save?.worldBeasts?.[beast]?.slain);
   return Math.max(own, qb, wb);
 }
@@ -129,10 +135,18 @@ export function ensureCaptureScenes(save) {
   const had = isObj(save.captureScenes), r = had ? save.captureScenes : (save.captureScenes = {});
   const v = had ? whole(r.v) : 0;
   r.seen = (Array.isArray(r.seen) ? r.seen : []).filter((k, i, a) => typeof k === "string" && k.length <= 64 && a.indexOf(k) === i);
+  if (r.tally !== undefined) { const T = isObj(r.tally) ? r.tally : {}; r.tally = { ...T }; for (const k of Object.values(CAPTURE_TALLIES)) if (r.tally[k] !== undefined) r.tally[k] = whole(r.tally[k]); }
   r.queue = (Array.isArray(r.queue) ? r.queue : []).filter((k, i, a) => typeof k === "string" && CAPTURE_SCENES[k] && !r.seen.includes(k) && a.indexOf(k) === i).slice(0, CAPTURE_SCENE.queueMax);
   if (v < CAPTURE_SCENE.version) for (const id of CAPTURE_SCENE_IDS) if (CAPTURE_SCENES[id].since > v && !r.seen.includes(id) && !r.queue.includes(id) && captureMomentCome(save, id)) r.seen.push(id);
   r.v = CAPTURE_SCENE.version;
   return r;
+}
+// A felling counted by its own tally (CAPTURE_TALLIES): game.ts calls this as the Mire Heart falls. Additive (written only once
+// there is a felling to keep). Returns the new count.
+export function tallyCaptureFelling(save, key) {
+  if (!Object.values(CAPTURE_TALLIES).includes(key)) return 0;
+  const r = isObj(save?.captureScenes) ? save.captureScenes : ensureCaptureScenes(save); if (!r) return 0;
+  const T = isObj(r.tally) ? r.tally : (r.tally = {}); T[key] = whole(T[key]) + 1; return T[key];
 }
 // Queue every row whose moment has come and that has neither played nor waits. Returns how many were queued. A row past a full
 // queue is marked seen (a burst never stacks up).

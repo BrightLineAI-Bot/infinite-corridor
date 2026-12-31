@@ -168,7 +168,7 @@ import { HORDE, HORDE_RARITY, rollHorde, ensureHorde, hordeKill, hordeSpawnPoint
 import{ELITE_KINDS,eliteVariant,ensureEliteState,eliteStateInPlace,recordPortalPrey,completeElite,gravityPull,addEliteHazard,tickEliteHazards,tickEliteStatus,cleansePoison,applyPoison,applyStrongPoison}from'./elites.ts';
 import{domainSectionAt,HUNT_FOUNDRY,huntTraceStage,admittedFoundrySpawn,refreshViewportBoard,generatedHuntSpawn,foundryCandidate,foundryEncounter,validateFoundryCandidate,activeViewportHunt,completeViewportHunt,recordViewportArrival,domainEncounterPlan,completeDomainBoss,manifestationMechanics,ensureHuntInstance,beginHuntInstance,abandonHuntInstance,completeHuntInstance,cleanupHuntInstance,recordPeoplePlace,resolveHuntDestination}from'./foundry.ts';
 import{ensureCorridorSystems,storySiteFor,recordSectionVisit,recordCreatureEncounter,recordCreatureDefeat,recordRevelationLead}from'./story.ts';
-import{RESEARCH,noteCodexSeen,noteCodexKill,noteCodexMove,researchRank,researchKills,researchGreat}from'./bestiary-lore.ts';/* the Bestiary's research: creatures met, kills and moves seen (save.codex, additive) */
+import{RESEARCH,noteCodexSeen,noteCodexKill,noteCodexMove,researchRank,researchKills,researchGreat}from'./bestiary-lore.ts';import{tallyCaptureFelling}from'./capture-scenes.ts';/* the Mire Heart's own felling tally (its capture scene) *//* the Bestiary's research: creatures met, kills and moves seen (save.codex, additive) */
 import{generateVariedDungeon,generateUnifiedDungeon,generateBespokeArena,generateSkyIslands,generateSkyIslesGrand,populateDungeonEncounters,DUNGEON_ACTIVE_CAP,footFlood}from'./arenas.ts';
 import{applyDungeonDiscovery,discoveryForLevel,dungeonChunkId,revealDungeonAt,revealDungeonSight,dungeonSightOf,DUNGEON_CHARTING,chartableGround,chartProgress,chartRecord,chartOwed}from'./dungeon-framework.ts';
 import{ensureSceneState,queueScene}from'./scenes.ts';
@@ -12511,7 +12511,7 @@ export class Game {
     if (this.remains && !e.rewarded) remainsFoeFell(this, e, visceraBefore); // remains.ts: a corpse heap (a source in hand; never in town, an illusion, an ambient creature or a person)
     if (e.rewarded) return;
     if (e.deepLair && this.area === "dungeon") { const h = this.save.consequences?.dungeons?.[this.save.session.activeDungeonId]; if (h?.relicBoss && !h.relicBoss.open) h.relicBoss.open = true; } // (2026-12-23, RELIC_LEADS.deep.boss) the relic's lair beast fallen: its starburst opens for good
-    if (!e.respawned && !e.risen && !e[COLD_AREAS.flag]) { const up = noteCodexKill(this.save, e); if (up) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${up.rank}`, detail: up.name, kind: "discovery" }); } // the Bestiary's research (bestiary-lore.ts): counted once, a rank risen said
+    if (!e.respawned && !e.risen && !e[COLD_AREAS.flag]) { if (e.mireHeart) tallyCaptureFelling(this.save, "mireHeart"); const up = noteCodexKill(this.save, e); if (up) (this.questNotices ||= []).push({ title: `RESEARCH RANK ${up.rank}`, detail: up.name, kind: "discovery" }); } // the Bestiary's research (bestiary-lore.ts): counted once, a rank risen said
     crownSlain(this, e); // a Hookwing lets go as it falls (crown-hooks.ts)
     if (hasEcho(this.save, "hitchcrown") && !e.illusion && !e.ambient) usurperKill(this, e, this.lastUpdateNow || 0, USURPER); // Usurper (the Hitchcrown's Echo): a foe felled while staggered gives its window
     hoopFell(this, e); // the Hoopwarden: a half whose partner stands pays nothing and hands its reward on (hoopwarden.ts)

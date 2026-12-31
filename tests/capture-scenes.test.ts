@@ -301,7 +301,7 @@ test('the game wires the runner in, and the new modules are built and cached off
 
 test('table version 3, the Kitefather (Tim: the lighthouse spider): no mount, so its fifth felling queues its scene once; an old journey past it never replays it', async () => {
   const { mountIdFor } = await import('../src/beast-mounts.ts');
-  assert.equal(CAPTURE_SCENE.version, 3); assert.equal(CAPTURE_SCENES.kitefather.since, 3);
+  assert.ok(CAPTURE_SCENE.version >= 3); assert.equal(CAPTURE_SCENES.kitefather.since, 3);
   assert.equal(mountIdFor({ kind: 'kitefather' }), null, 'it can never be penned');
   assert.deepEqual(CAPTURE_SCENES.kitefather.trigger, { kind: 'fell', beast: 'kitefather' }); assert.deepEqual(captureScenesOf('kitefather'), ['kitefather']);
   const s = save0(); s.codex = { ...s.codex, kills: { kitefather: 4 } };
@@ -310,9 +310,44 @@ test('table version 3, the Kitefather (Tim: the lighthouse spider): no mount, so
   assert.equal(finishCaptureScene(s, 'kitefather'), true); s.codex.kills.kitefather = 9; assert.equal(sweepCaptureScenes(s), 0, 'once');
   // a record at version 2 whose journey has already felled it five times: marked seen, never queued; one short of it plays later
   const o = save0(); o.codex = { ...o.codex, kills: { kitefather: 6 } }; o.captureScenes = { v: 2, seen: [], queue: [] };
-  const t = roundTrip(o); assert.ok(t.captureScenes.seen.includes('kitefather')); assert.deepEqual(t.captureScenes.queue, []); assert.equal(t.captureScenes.v, 3); assert.equal(sweepCaptureScenes(t), 0);
+  const t = roundTrip(o); assert.ok(t.captureScenes.seen.includes('kitefather')); assert.deepEqual(t.captureScenes.queue, []); assert.equal(t.captureScenes.v, CAPTURE_SCENE.version); assert.equal(sweepCaptureScenes(t), 0);
   const q = save0(); q.codex = { ...q.codex, kills: { kitefather: 2 } }; q.captureScenes = { v: 2, seen: [], queue: [] };
   const u = roundTrip(q); assert.ok(!u.captureScenes.seen.includes('kitefather')); u.codex.kills.kitefather = 5; assert.equal(sweepCaptureScenes(u), 1);
   // its module is built and cached offline
   assert.ok(src('scripts/build.mjs').includes("'capture-scene-art-5'")); assert.ok(src('sw.js').includes('./src/capture-scene-art-5.js')); assert.ok(src('proving-ground/sw.js').includes('../src/capture-scene-art-5.js'));
+});
+
+test('table version 4, the Corridor hunters: each plays once on its fifth felling (the Fracture Warden on its fifth sealed area, the Mire Heart on its own tally); an old journey past them never replays them', async () => {
+  const { tallyCaptureFelling } = rules;
+  const HUNTERS = ['gateRevenant', 'hollowMarshal', 'riftColossus', 'fractureWarden', 'mireHeart', 'gloomvast'];
+  assert.equal(CAPTURE_SCENE.version, 4);
+  for (const id of HUNTERS) { assert.equal(CAPTURE_SCENES[id].since, 4, id); assert.equal(CAPTURE_SCENES[id].trigger.kind, 'fell', id); assert.deepEqual(captureScenesOf(id), [id]); }
+  // the Bestiary's count for four of them
+  const s = save0(); s.codex = { ...s.codex, kills: { gateRevenant: 4, hollowMarshal: 4, riftColossus: 4, gloomvast: 4, morphingBlob: 40 } };
+  assert.equal(sweepCaptureScenes(s), 0, 'not on the fourth; the Blob\'s kills are not the Mire Heart\'s');
+  for (const k of ['gateRevenant', 'hollowMarshal', 'riftColossus', 'gloomvast']) s.codex.kills[k] = 5;
+  assert.equal(sweepCaptureScenes(s), 4); assert.deepEqual(new Set(s.captureScenes.queue), new Set(['gateRevenant', 'hollowMarshal', 'riftColossus', 'gloomvast']));
+  for (const k of ['gateRevenant', 'hollowMarshal', 'riftColossus', 'gloomvast']) assert.equal(finishCaptureScene(s, k), true);
+  for (const k of ['gateRevenant', 'hollowMarshal', 'riftColossus', 'gloomvast']) s.codex.kills[k] = 12;
+  assert.equal(sweepCaptureScenes(s), 0, 'each once');
+  // the Fracture Warden: sealed areas, whatever body stepped through
+  s.fractureSeals = { 'overworld:a': { kills: 36, sealed: true }, 'overworld:b': { kills: 36, sealed: true }, 'dungeon:c': { kills: 54, sealed: true }, 'overworld:d': { kills: 36, sealed: true }, 'overworld:e': { kills: 20, sealed: false } };
+  assert.equal(captureMomentCome(s, 'fractureWarden'), false, 'four sealed');
+  s.fractureSeals['overworld:e'].sealed = true; assert.equal(sweepCaptureScenes(s), 1); assert.equal(nextCaptureScene(s), 'fractureWarden'); finishCaptureScene(s, 'fractureWarden');
+  // the Mire Heart: its own tally, counted by the game as it falls, kept through a save round trip
+  for (let i = 0; i < 4; i++) tallyCaptureFelling(s, 'mireHeart');
+  assert.equal(tallyCaptureFelling(s, 'morphingBlob'), 0, 'only the tallies the table names');
+  let r = roundTrip(s); assert.equal(r.captureScenes.tally.mireHeart, 4); assert.equal(sweepCaptureScenes(r), 0);
+  assert.equal(tallyCaptureFelling(r, 'mireHeart'), 5); assert.equal(sweepCaptureScenes(r), 1); assert.equal(nextCaptureScene(r), 'mireHeart');
+  finishCaptureScene(r, 'mireHeart'); tallyCaptureFelling(r, 'mireHeart'); assert.equal(sweepCaptureScenes(r), 0, 'once');
+  assert.match(src('src/game.ts'), /if \(e\.mireHeart\) tallyCaptureFelling\(this\.save, "mireHeart"\)/, 'the game counts its fellings');
+  // a record at version 3 whose journey is already past them: marked seen, never queued; one short of it plays later
+  const o = save0(); o.codex = { ...o.codex, kills: { gateRevenant: 9, gloomvast: 2 } }; o.fractureSeals = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`overworld:${i}`, { kills: 36, sealed: true }]));
+  o.captureScenes = { v: 3, seen: [], queue: [], tally: { mireHeart: 7 } };
+  const u = roundTrip(o);
+  for (const k of ['gateRevenant', 'fractureWarden', 'mireHeart']) assert.ok(u.captureScenes.seen.includes(k), k);
+  assert.ok(!u.captureScenes.seen.includes('gloomvast')); assert.deepEqual(u.captureScenes.queue, []); assert.equal(u.captureScenes.v, 4); assert.equal(sweepCaptureScenes(u), 0);
+  u.codex.kills.gloomvast = 5; assert.equal(sweepCaptureScenes(u), 1, 'the Gloomvast on its own fifth felling, later');
+  // its module is built and cached offline
+  assert.ok(src('scripts/build.mjs').includes("'capture-scene-art-6'")); assert.ok(src('sw.js').includes('./src/capture-scene-art-6.js')); assert.ok(src('proving-ground/sw.js').includes('../src/capture-scene-art-6.js'));
 });
