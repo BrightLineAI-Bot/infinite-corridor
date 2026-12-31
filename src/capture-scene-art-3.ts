@@ -1374,6 +1374,9 @@ const STEGO4_MATS = f({
   spike: { ramp: ["b1", "p1", "p2", "p3"], spec: .06, glint: "rm", rim: "rm" },
   eye: { ramp: ["ink", "ink", "ey"], spec: .2, glint: "rm" },
 });
+// the game's plate (close-view-beast-stego.ts PLATE): its outline in (forward, up) plate units, its width per height, the centre
+// the stripe chevrons nest about and their scales
+const STEGO_PLATE = f({ outline: f([[-.42, 0], [.42, 0], [.52, .42], [.14, .9], [-.16, 1], [-.6, .55]].map(f)), wide: .78, cx: -.04, cy: .42, stripes: f([.74, .46]) });
 function stegoSculpt({ phase = 0, walk = 0, head = 0, tail = 0 } = {}, o = [0, 0], K = 1) {
   const R = sculptRig(o, K), g = gait(phase, walk, .34, 3.5), hipY = -40, shY = -27, hip = [-14, hipY], sh = [18, shY];
   const hindJ = [[3, .48], [-3, .86], [1, 1]], foreJ = [[1, .5], [1, .88], [2, 1]];
@@ -1397,16 +1400,18 @@ function stegoSculpt({ phase = 0, walk = 0, head = 0, tail = 0 } = {}, o = [0, 0
   // the plates: two staggered rows along the spine, tallest over the hips, small at the neck and down the tail
   // the plates follow the arc in a regular progression: largest over the hips, smaller towards neck and tail, two rows alternating
   const spine = dorsal.slice(2, Math.round(dorsal.length * .84));
-  // each plate is the game's flat-sided pentagon (wild-stego-render.ts): a narrow base, straight flanks swelling to shoulders a
-  // little over halfway up, then two straight edges to a point raked back; two light chevron stripes nested inside its rim.
-  // Eight in the near row, seven in the far row between them, as in the game.
+  // each plate is the game's own broad kite (close-view-beast-stego.ts PLATE, the outline wild-stego-render.ts rounds): wide at
+  // the base, flat flanks swelling to its widest a little over halfway up, then two straight edges to a tip raked back toward the
+  // tail; as wide as 0.78 of its height, as in the game (pass 5, Tim: "the plates are too thin"). Two light chevron stripes nest
+  // inside its rim, as the game's stripe layers do. Eight in the near row, seven in the far row between them, as in the game.
   for (const row of [0, 1]) for (let i = 0; i < (row ? 8 : 7); i++) {
     const k = .05 + .9 * (row ? i / 7 : (i + .5) / 7), [x, y] = chainAt(spine, k), hk = .42 / .84 - 2 / 40, sz = .32 + .88 * Math.exp(-(((k - hk) / .3) ** 2)), q = chainAt(spine, Math.min(1, k + .03)), ang = Math.atan2(q[1] - y, q[0] - x);
-    const nx = Math.sin(ang), ny = -Math.cos(ang), tx = Math.cos(ang), ty = Math.sin(ang), hgt = (21 * sz + 4) * (row ? 1 : .94), wid = hgt * .39, lean = -.16;
-    const at = (u, v) => [x + tx * (u * wid + v * hgt * lean) - nx * v * hgt, y + ty * (u * wid + v * hgt * lean) + ny * v * hgt * -1 + 2 * (1 - v)];
-    const shape = (r) => [at(.42 * r, (1 - r) * .1), at(.72 * r, .56 * r + (1 - r) * .1), at(-.16 * r, r * .97 + (1 - r) * .05), at(-.86 * r, .58 * r + (1 - r) * .1), at(-.42 * r, (1 - r) * .1)];
-    const veins = []; for (const r of [.74, .46]) { const c = shape(r); for (let j = 1; j < 4; j++) veins.push([c[j - 1][0], c[j - 1][1], c[j][0], c[j][1]]); veins.push([c[3][0], c[3][1], c[4][0], c[4][1]]); }
-    R.mem(shape(1), row ? 12 : -6, row ? "plate" : "plateFar", { veins, veinW: row ? .75 : .6, tilt: [row ? .25 : .1, -.25] });
+    const nx = Math.sin(ang), ny = -Math.cos(ang), tx = Math.cos(ang), ty = Math.sin(ang), hgt = (19 * sz + 4) * (row ? 1 : .94), wid = hgt * STEGO_PLATE.wide;
+    // (a, b): a forward toward the head in plate widths, b up the plate in plate heights; the base sunk 2 px into the back
+    const at = (a, b) => [x - tx * a * wid - nx * b * hgt, y - ty * a * wid - ny * b * hgt + 2 * (1 - b)];
+    const shape = (r) => STEGO_PLATE.outline.map(([a, b]) => at(STEGO_PLATE.cx + (a - STEGO_PLATE.cx) * r, STEGO_PLATE.cy + (b - STEGO_PLATE.cy) * r));
+    const veins = []; for (const r of STEGO_PLATE.stripes) { const c = shape(r); for (let j = 2; j < c.length; j++) veins.push([c[j - 1][0], c[j - 1][1], c[j][0], c[j][1]]); veins.push([c[c.length - 1][0], c[c.length - 1][1], c[0][0], c[0][1]]); }
+    R.mem(shape(1), row ? 12 : -6, row ? "plate" : "plateFar", { veins, veinW: row ? .8 : .6, tilt: [row ? .25 : .1, -.25] });
   }
   // the four tail spikes, swept back and up
   [[-50, 4, -.9], [-56, 9, -.6], [-52, 5, -2.2], [-58, 10, -2.5]].forEach(([dx, dy, ang], i) => { const b = [hip[0] + dx + 2, hipY + dy + tail * 5], t2 = [b[0] + Math.cos(ang) * 13, b[1] + Math.sin(ang) * 13]; R.c(b, t2, 2.4, .4, i < 2 ? "spike" : "plateFar", 0, i < 2 ? 4 : -4, i < 2 ? 4 : -4); });
