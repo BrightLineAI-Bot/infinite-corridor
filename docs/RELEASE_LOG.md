@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1552 (this merge, #1231); production serves `r1543-3958daee02a5`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1553 (this merge, #1232); production serves `r1543-3958daee02a5`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1553 | Claude | claude/threefold-bosses / #1232 | Deep bosses: every Deep's final boss a full Gate Revenant tuned to the Wayfarer, wardens half one, ordinary and Fractured foes floored at a share | Merged (#1232); preview follows. |
 | 1552 | Claude | claude/music-playlist / #1231 | The soundtrack plays as a playlist | Merged (#1231); preview follows. |
 | 1551 | Claude | claude/sea-bosses / #1230 | Sea bosses (Mosasaur, Leviathan, the krakens, the Elder Wyrm) at twice a Margin Warden's health with warden-strength blows; sea creatures strike with their own tuned damage | Merged (#1230); preview follows. |
 | 1550 | Claude | claude/imbue-melee / #1227 | Imbue Weapon on every melee weapon | Merged (#1227); preview follows. |

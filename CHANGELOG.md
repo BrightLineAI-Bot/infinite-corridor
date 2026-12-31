@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Release 1553, the Deep bosses: every Deep (the Threefold Deep, the Long Descent, the Returning Archive, the Drowned Processional, the Buried Ward) is now tuned to you.
+  - **Final boss:** a full Gate Revenant's health and damage.
+  - **Wardens:** half of one.
+  - **Other foes:** they never fall below a share of one, Fractured packs included.
+  - **Saving mid-fight:** fights saved mid-way keep their wounds.
+  - **Unchanged:** the endless Deep's floor guardians.
+
 - Release 1552: The soundtrack plays as a playlist: ordinary play shuffles all 21 general songs, with no repeat until every one has played and never the same song twice running. Each track plays about 2.5 to 3.5 minutes. Boss, world-beast and lemur-troupe themes still take over, and the playlist then goes on with its next track. Towns keep their own four-song rotation. Options → Audio → Now playing shows the track and has a Next track button.
 - Release 1551, sea bosses: the Tyrant Mosasaur, Undertow Leviathan, Reef, Abyssal and Storm Krakens and the Elder Wyrm are now tuned to you.
   - **Health:** about twice a Margin Warden's.
