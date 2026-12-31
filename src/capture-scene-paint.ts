@@ -452,24 +452,31 @@ export function paintAshlar(out, W, H, pts, ramp, o = {}) {
   const rows = o.rows || null, bh = o.bh || 7, joint = o.joint ?? 0, arris = o.arris ?? 1, warm = o.warm || null;
   let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (const [x, y] of pts) { bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); }
   const course = (v) => { if (!rows) { const j = Math.floor(v / bh); return [j, j * bh, bh]; } let j = 0; while (j < rows.length - 2 && v >= rows[j + 1]) j++; return [j, rows[j], rows[j + 1] - rows[j]]; };
-  for (let y = Math.max(0, Math.floor(by0)); y <= Math.min(H - 1, Math.ceil(by1)); y++) {
+  const cl0 = o.clip || [0, 0, W - 1, H - 1]; // `clip` [x0, y0, x1, y1]: repaint only inside this box (the same stones, cheaper)
+  for (let y = Math.max(0, cl0[1], Math.floor(by0)); y <= Math.min(H - 1, cl0[3], Math.ceil(by1)); y++) {
     const c = spans(pts, y + .5);
-    for (let s = 0; s + 1 < c; s += 2) for (let x = Math.max(0, Math.ceil(XS[s] - .5)); x <= Math.min(W - 1, Math.floor(XS[s + 1] - .5)); x++) {
+    for (let s = 0; s + 1 < c; s += 2) for (let x = Math.max(0, cl0[0], Math.ceil(XS[s] - .5)); x <= Math.min(W - 1, cl0[2], Math.floor(XS[s + 1] - .5)); x++) {
       let j, v, hh, u, wb, bi, qx = x, qy = y; // (qx, qy): the stone's middle, where its light is judged
       if (rad) { const dx = x + .5 - rad[0], dy = y + .5 - rad[1], r = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx); [j, v, hh] = course(r); v = r - v; const A = (a + Math.PI) / Math.PI * ns + (j & 1) * .5; bi = Math.floor(A); u = (A - bi) * r * Math.PI / ns; wb = r * Math.PI / ns; }
       else { [j, v, hh] = course(y); v = y - v; const off = (j & 1) * bw * .5 + (vnoise(j * 3.3, 1.5, seed + 2) - .5) * bw * .4, X = x + off; bi = Math.floor(X / bw + (vnoise(j * 1.7, Math.floor(X / bw) * .9, seed + 3) - .5) * .25); const xb = bi * bw; u = X - xb; wb = bw; qx = xb - off + bw / 2; qy = y - v + hh / 2; }
       const r1 = vnoise(bi * 2.31 + .5, j * 1.73 + .5, seed), r2 = vnoise(bi * 1.37 + 9.5, j * 2.11 + .5, seed + 1), r3 = vnoise(bi * .97 + 3.5, j * .71 + 7.5, seed + 4);
       let val = base + (r1 - .5) * gain + ((u / wb - .5) * (r2 - .5) + (v / hh - .5) * (r3 - .6)) * .3 + (vnoise(x / 2.2, y / 2.2, seed + 6) - .5) * (o.grain ?? .05);
       if (o.light) for (const L of o.light) { const d = Math.hypot((x - L.x) / (L.sx || 1), (y - L.y) / (L.sy || 1)); if (d < L.r) val += L.k * (1 - d / L.r) ** 2; }
-      let R = ramp, wk = 0;
-      if (warm) for (const L of warm.pools) { const d = warm.dither ? Math.hypot((x - L.x) / (L.sx || 1), (y - L.y) / (L.sy || 1)) : Math.hypot((qx - L.x) / (L.sx || 1), (qy - L.y) / (L.sy || 1)); if (d < L.r) wk = Math.max(wk, (1 - d / L.r) * (L.k ?? 1)); }
-      if (wk > 0 && (warm.dither ? bay(x, y) < wk * 1.6 : r3 < wk * 1.5 - .1)) { R = warm.ramp; val += wk * .25; } // by whole stones unless `dither`
-      const m = R.length; let lv = Math.floor(cl(val) * (m - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .25)); lv = Math.max(0, Math.min(m - 1, lv));
       const chip = vnoise(x / 1.6, y / 1.6, seed + 8) > .8 && (u < 2.5 || u > wb - 2.5) && (v < 2.5 || v > hh - 2.5);
-      if (u < 1 || v >= hh - 1 || chip) lv = joint;
-      else if (v < arris) lv = Math.min(m - 1, lv + 2);
-      else if (u < 2) lv = Math.max(0, lv - 1);
-      out[y * W + x] = R[lv];
+      const tone = (pools) => {
+        let R = ramp, wk = 0, vv = val;
+        if (pools) for (const L of pools) { const d = warm.dither ? Math.hypot((x - L.x) / (L.sx || 1), (y - L.y) / (L.sy || 1)) : Math.hypot((qx - L.x) / (L.sx || 1), (qy - L.y) / (L.sy || 1)); if (d < L.r) wk = Math.max(wk, (1 - d / L.r) * (L.k ?? 1)); }
+        if (wk > 0 && (warm.dither ? bay(x, y) < wk * 1.6 : r3 < wk * 1.5 - .1)) { R = warm.ramp; vv += wk * .25; } // by whole stones unless `dither`
+        const m = R.length; let lv = Math.floor(cl(vv) * (m - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .25)); lv = Math.max(0, Math.min(m - 1, lv));
+        if (u < 1 || v >= hh - 1 || chip) lv = joint;
+        else if (v < arris) lv = Math.min(m - 1, lv + 2);
+        else if (u < 2) lv = Math.max(0, lv - 1);
+        return R[lv];
+      };
+      out[y * W + x] = tone(warm && warm.pools);
+      // `warm.sets` [pools, ...] with `warm.outs` [grid, ...]: the same stones under other pools (a fire at other strengths),
+      // each into its own grid, in the one pass
+      if (warm && warm.sets) for (let i = 0; i < warm.sets.length; i++) warm.outs[i][y * W + x] = tone(warm.sets[i]);
     }
   }
   void n;

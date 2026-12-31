@@ -157,71 +157,140 @@ function archStones(g, W, H, cx, top, base, half, thick, o = {}) {
   const outer = archPts(cx, top - thick, base, half + thick, 12), inner = archPts(cx, top, base, half, 12), ring = [...outer, ...inner.slice().reverse()], spring = top + 28;
   const RP = o.ramp || STONE;
   paintAshlar(g, W, H, ring, RP, { bh: o.bh || 9, bw: thick + 2, value: .42, gain: .26, seed: (o.seed || 1) + 1, ...o });
-  const t = blank(W, H); paintAshlar(t, W, H, ring, RP, { radial: [cx, spring + 6], n: o.n || 9, rows: [0, half - 2, half + thick + 40], value: .46, gain: .26, seed: o.seed || 1, ...o, bh: undefined });
-  for (let y = 0; y < Math.min(H, spring); y++) for (let x = 0; x < W; x++) if (t[y * W + x]) g[y * W + x] = t[y * W + x];
+  const outs = o.warm && o.warm.outs, t = blank(W, H), ts = outs ? outs.map(() => blank(W, H)) : null;
+  paintAshlar(t, W, H, ring, RP, { radial: [cx, spring + 6], n: o.n || 9, rows: [0, half - 2, half + thick + 40], value: .46, gain: .26, seed: o.seed || 1, ...o, ...(ts ? { warm: { ...o.warm, outs: ts } } : {}), bh: undefined });
+  for (let y = 0; y < Math.min(H, spring); y++) for (let x = 0; x < W; x++) { const p = y * W + x; if (t[p]) g[p] = t[p]; if (ts) for (let i = 0; i < ts.length; i++) if (ts[i][p]) outs[i][p] = ts[i][p]; }
   return inner;
 }
-function* chamberBackdrop() {
-  const W = W0, H = H0, g = blank(W, H), { cx, top, base, half } = GATE;
-  const torchLight = [{ x: 44, y: 146, r: 34, k: 1 }, { x: 152, y: 146, r: 34, k: 1 }];
-  paintAshlar(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, base + 2], [-4, base + 2]], STONE, { bh: 12, bw: 25, value: .2, gain: .22, seed: 6111, light: [{ x: 98, y: 200, r: 120, k: .12 }, { x: 98, y: -60, r: 170, k: -.16 }], warm: { ramp: WARM, pools: torchLight } }); yield;
+// Torchlight that follows its flame (Tim, batch 1: "when the lights gutter and go out... that light splashed on the wall
+// behind the torch needs to go out"). Every warm thing a torch lights is drawn from the flame's own level on the story clock:
+// the warm stones it paints on the wall, the arch and the floor are painted again at each of `stages` (a pool of k times the
+// full one) and kept, apart from the cold wall, as a light layer whose pose steps down as the flame does and is gone when it
+// is out; the glow's strength is the level itself (pixel-scene glow `level`), and the flame's size and lean follow it.
+const TORCH_GUT = f({ stages: f([1, .72, .48, .26]), cuts: f([.86, .6, .37, .08]), steps: 8, dip: .58, edge: f([.6, .2]) });
+const TORCH_AT = f([44, 152]);
+// A flame's level: `from` held until t0, then guttering (every other step dipping) down to `to` at t1 (0: out).
+function gutterTrack(from, t0, t1, to = 0) {
+  const n = TORCH_GUT.steps, pts = [[0, from], [t0, from]];
+  for (let i = 1; i < n; i++) { const k = i / n, lv = (from + (to - from) * k) * (i % 2 ? TORCH_GUT.dip : 1); pts.push([+(t0 + (t1 - t0) * k).toFixed(3), +lv.toFixed(3)]); }
+  pts.push([t1, to]); return pts;
+}
+const lvOf = (track, t) => { if (t <= track[0][0]) return track[0][1]; for (let i = 1; i < track.length; i++) if (t <= track[i][0]) { const [a, u] = track[i - 1], [b, v] = track[i]; return b > a ? u + (v - u) * (t - a) / (b - a) : v; } return track[track.length - 1][1]; };
+// A warm pool at stage s (1 full, 0 none): it shrinks toward the flame as well as dimming, so the last stones to go dark are
+// the ones nearest it.
+const poolAt = (L, s) => (s > 0 ? { ...L, r: L.r * (.4 + .6 * s), k: L.k * (.5 + .5 * s) } : { ...L, k: 0 });
+const stageOf = (lv) => TORCH_GUT.cuts.findIndex((c) => lv >= c);
+const SCH = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+// The pixels each grid changes from `base`, as one image sprite with a pose per grid (s0, s1, ...), cropped to where any differ.
+function stageSprite(base, grids, W, H) {
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (const g of grids) for (let p = 0; p < W * H; p++) if (g[p] && g[p] !== base[p]) { const x = p % W, y = (p - x) / W; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const key = {}, rev = new Map(), poses = {}, ch = (nm) => { let c = rev.get(nm); if (!c) { c = SCH[rev.size]; rev.set(nm, c); key[c] = nm; } return c; };
+  grids.forEach((g, i) => { const rows = []; for (let y = y0; y <= y1; y++) { let r = ""; for (let x = x0; x <= x1; x++) { const p = y * W + x, v = g[p]; r += v && v !== base[p] ? ch(v) : "."; } rows.push(r); } poses["s" + i] = [rows]; });
+  return { sprite: { anchor: [0, 0], poses, key, idleFps: 1 }, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+// That sprite as a layer whose pose follows a level track (gone below the last cut).
+function stageLayer(id, o, track) {
+  const keys = track.map(([t, lv]) => { const s = stageOf(lv); return s < 0 ? { t, x: o.x, y: o.y, alpha: 0 } : { t, x: o.x, y: o.y, alpha: 1, pose: "s" + s }; });
+  return { id, kind: "image", sprite: o.sprite, keys, area: [o.x, o.y, o.w, o.h], fps: 0 };
+}
+// The chamber's wall, gate and floor into each of `grids`, the torches' pools at levels ks[i] = [kL, kR] (0: cold), the
+// stones' noise worked out once for all of them (paintAshlar warm.sets).
+function* chamberWall(grids, ks) {
+  const W = W0, H = H0, { cx, top, base, half } = GATE, rest = grids.slice(1);
+  const wallPools = (k) => TORCH_AT.map((x, i) => poolAt({ x, y: 146, r: 34, k: 1 }, k[i])), floorPools = (k) => TORCH_AT.map((x, i) => poolAt({ x, y: 250, r: 40, k: .7, sy: .6 }, k[i]));
+  const warmOf = (pf) => ({ ramp: WARM, pools: pf(ks[0]), sets: ks.slice(1).map(pf), outs: rest });
+  paintAshlar(grids[0], W, H, [[-4, -4], [W + 4, -4], [W + 4, base + 2], [-4, base + 2]], STONE, { bh: 12, bw: 25, value: .2, gain: .22, seed: 6111, light: [{ x: 98, y: 200, r: 120, k: .12 }, { x: 98, y: -60, r: 170, k: -.16 }], warm: warmOf(wallPools) }); yield;
   // the passage beyond the gate: dark, a cold glimmer far down it
-  const inner = archPts(cx, top, base, half - 6);
-  paintBand(g, W, H, inner, ["ink", "sh0", "gv0", "gv1", "gv2"], top + 20, base, { tx: 8, ty: 4, grain: .12, dither: .4, seed: 6112 });
-  for (let y = 190; y < 238; y++) for (let x = cx - 22; x <= cx + 22; x++) { const d = Math.hypot((x - cx) / 22, (y - 232) / 30), b4 = ((x & 3) * 4 + (y & 3) * 7) % 16 / 16 * .12; if (d < 1 && g[y * W + x]) g[y * W + x] = d + b4 < .4 ? "gv3" : d + b4 < .75 ? "gv2" : g[y * W + x]; }
+  const t = blank(W, H), inner = archPts(cx, top, base, half - 6);
+  paintBand(t, W, H, inner, ["ink", "sh0", "gv0", "gv1", "gv2"], top + 20, base, { tx: 8, ty: 4, grain: .12, dither: .4, seed: 6112 });
+  for (let y = 190; y < 238; y++) for (let x = cx - 22; x <= cx + 22; x++) { const d = Math.hypot((x - cx) / 22, (y - 232) / 30), b4 = ((x & 3) * 4 + (y & 3) * 7) % 16 / 16 * .12; if (d < 1 && t[y * W + x]) t[y * W + x] = d + b4 < .4 ? "gv3" : d + b4 < .75 ? "gv2" : t[y * W + x]; }
+  for (const g of grids) for (let p = 0; p < W * H; p++) if (t[p]) g[p] = t[p];
   yield;
-  archStones(g, W, H, cx, top, base, half - 6, 12, { seed: 6113, warm: { ramp: WARM, pools: torchLight } });
+  archStones(grids[0], W, H, cx, top, base, half - 6, 12, { seed: 6113, warm: warmOf(wallPools) });
   // the portcullis raised into the arch's head: dark bars ending in spikes
   const inArch = (v) => v === "ink" || v === "sh0" || v === "gv0" || v === "gv1";
-  for (let i = -3; i <= 3; i++) { const x = cx + i * 7, y1 = top + 30 - Math.abs(i) * 2; for (let y = top + 6; y < y1; y++) { if (!inArch(g[y * W + x])) continue; g[y * W + x] = "st1"; g[y * W + x + 1] = "st3"; } g[y1 * W + x] = "st4"; }
-  for (let x = cx - 26; x <= cx + 26; x++) for (const y of [top + 14, top + 22]) if (inArch(g[y * W + x])) g[y * W + x] = "st2";
-  yield;
-  // flagstones toward us, courses widening, lit at their arrises; the torchlight on the floor under each torch
-  paintAshlar(g, W, H, [[-4, base], [W + 4, base], [W + 4, H + 4], [-4, H + 4]], STONE, { rows: [base, base + 4, base + 9, base + 16, base + 25, base + 37, base + 52, base + 72, base + 100], bw: 34, value: .2, gain: .26, seed: 6114, arris: 1,
-    light: [{ x: 98, y: 248, r: 50, k: .12 }], warm: { ramp: WARM, pools: [{ x: 44, y: 250, r: 40, k: .7, sy: .6 }, { x: 152, y: 250, r: 40, k: .7, sy: .6 }] } });
-  // the torches' sconces on the wall beside the gate
-  for (const x of [44, 152]) { for (let y = 152; y < 168; y++) { g[y * W + x] = "st0"; g[y * W + x + 1] = "st3"; } for (let i = -4; i <= 4; i++) { g[150 * W + x + i] = i < 0 ? "st2" : "st4"; g[151 * W + x + i] = "st1"; } }
-  yield;
-  // dark pillars of cut stone framing the near corners, the torchlight catching their inner edge
-  const fg = blank(W, H), DARK = ["ink", "ink", "st0", "st1", "st2"];
-  for (const [pts, ex] of [[[[-4, -4], [20, -4], [20, H + 4], [-4, H + 4]], 20], [[[W + 4, -4], [160, -4], [160, H + 4], [W + 4, H + 4]], 160]]) {
-    paintAshlar(fg, W, H, pts, DARK, { bh: 14, bw: 30, value: .35, gain: .3, seed: 6115 + ex });
-    for (let y = 0; y < H; y++) { const x = ex === 20 ? 19 : 160; fg[y * W + x] = y % 14 === 13 ? "ink" : "tc0"; }
+  for (const g of grids) {
+    for (let i = -3; i <= 3; i++) { const x = cx + i * 7, y1 = top + 30 - Math.abs(i) * 2; for (let y = top + 6; y < y1; y++) { if (!inArch(g[y * W + x])) continue; g[y * W + x] = "st1"; g[y * W + x + 1] = "st3"; } g[y1 * W + x] = "st4"; }
+    for (let x = cx - 26; x <= cx + 26; x++) for (const y of [top + 14, top + 22]) if (inArch(g[y * W + x])) g[y * W + x] = "st2";
   }
   yield;
-  return { wall: gridSprite("wall", g, W, H), fg: gridSprite("fg", fg, W, H) };
+  // flagstones toward us, courses widening, lit at their arrises; the torchlight on the floor under each torch
+  paintAshlar(grids[0], W, H, [[-4, base], [W + 4, base], [W + 4, H + 4], [-4, H + 4]], STONE, { rows: [base, base + 4, base + 9, base + 16, base + 25, base + 37, base + 52, base + 72, base + 100], bw: 34, value: .2, gain: .26, seed: 6114, arris: 1,
+    light: [{ x: 98, y: 248, r: 50, k: .12 }], warm: warmOf(floorPools) });
+  // the torches' sconces on the wall beside the gate
+  for (const g of grids) for (const x of TORCH_AT) { for (let y = 152; y < 168; y++) { g[y * W + x] = "st0"; g[y * W + x + 1] = "st3"; } for (let i = -4; i <= 4; i++) { g[150 * W + x + i] = i < 0 ? "st2" : "st4"; g[151 * W + x + i] = "st1"; } }
+  yield;
 }
-// A torch flame: three nested tongues that lean and flicker (keys), guttering to a stub over `gutter` [t0, t1].
-function flame(x, y, k, calm, t0 = 0, gutter = null, lean = 0, inks = ["tc1", "tc2", "tc3"]) {
-  const tongue = (h, wd, fill, i) => ({ shape: "poly", points: [[-wd, 0], [-wd * .7, -h * .45], [-wd * .15, -h * .8], [0, -h], [wd * .3, -h * .7], [wd * .8, -h * .35], [wd, 0], [0, wd * .5]], x, y, fill, scale: k, rot: lean,
-    keys: calm ? [] : [...Array.from({ length: 9 }, (_, j) => ({ t: t0 + j * .17, rot: lean + Math.sin(j * 2.1 + i) * .12, scale: k * (.88 + .14 * Math.sin(j * 1.7 + i * 2)) })),
-      ...(gutter ? [{ t: gutter[0], rot: lean - .5, scale: k * .9 }, { t: gutter[1], rot: lean - .9, scale: k * .35 }] : [])] });
+function* chamberBackdrop() {
+  const W = W0, H = H0, St = TORCH_GUT.stages, ks = [[0, 0], ...St.map((s) => [s, 0]), ...St.map((s) => [0, s])], grids = ks.map(() => blank(W, H));
+  yield* chamberWall(grids, ks);
+  const g = grids[0], n = St.length, ov = [stageSprite(g, grids.slice(1, 1 + n), W, H), stageSprite(g, grids.slice(1 + n), W, H)];
+  yield;
+  // dark pillars of cut stone framing the near corners; the torchlight catching their inner edge is a light of its own
+  const fg = blank(W, H), DARK = ["ink", "ink", "st0", "st1", "st2"], EDGE = [19, 160];
+  for (const [pts, ex] of [[[[-4, -4], [20, -4], [20, H + 4], [-4, H + 4]], 20], [[[W + 4, -4], [160, -4], [160, H + 4], [W + 4, H + 4]], 160]]) {
+    paintAshlar(fg, W, H, pts, DARK, { bh: 14, bw: 30, value: .35, gain: .3, seed: 6115 + ex });
+    const x = ex === 20 ? 19 : 160; for (let y = 0; y < H; y++) fg[y * W + x] = y % 14 === 13 ? "ink" : "st0";
+  }
+  // the edge light: a pose for each pair of edge states (0 lit, 1 dim, 2 dark)
+  const edgePoses = {};
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { const rows = []; for (let y = 0; y < H; y++) { let r = ""; for (let x = EDGE[0]; x <= EDGE[1]; x++) { const st = x === EDGE[0] ? a : x === EDGE[1] ? b : 2; r += st < 2 && y % 14 !== 13 ? (st ? "d" : "l") : "."; } rows.push(r); } edgePoses[`e${a}${b}`] = [rows]; }
+  yield;
+  return { wall: gridSprite("wall", g, W, H), fg: gridSprite("fg", fg, W, H), ov, edge: { sprite: { anchor: [0, 0], poses: edgePoses, key: { l: "tc0", d: "ws1" }, idleFps: 1 }, x: EDGE[0], y: 0, w: EDGE[1] - EDGE[0] + 1, h: H } };
+}
+// The pillar-edge light's keys from both torches' tracks.
+function edgeKeys(o, tL, tR) {
+  const ts = [...new Set([...tL, ...tR].map((p) => p[0]))].sort((a, b) => a - b), st = (lv) => lv >= TORCH_GUT.edge[0] ? 0 : lv >= TORCH_GUT.edge[1] ? 1 : 2;
+  return ts.map((t) => ({ t, x: o.x, y: o.y, pose: `e${st(lvOf(tL, t))}${st(lvOf(tR, t))}` }));
+}
+// A torch flame: three nested tongues that lean and flicker (keys); with a level track, they shrink and lean as it gutters,
+// and go out at 0.
+// (`track` as [t0, t1] is the older stub gutter the Gloomvast's lamp keeps.)
+function flame(x, y, k, calm, t0 = 0, track = null, lean = 0, inks = ["tc1", "tc2", "tc3"]) {
+  if (track && typeof track[0] === "number") { const gutter = track;
+    const tongue = (h, wd, fill, i) => ({ shape: "poly", points: [[-wd, 0], [-wd * .7, -h * .45], [-wd * .15, -h * .8], [0, -h], [wd * .3, -h * .7], [wd * .8, -h * .35], [wd, 0], [0, wd * .5]], x, y, fill, scale: k, rot: lean,
+      keys: calm ? [] : [...Array.from({ length: 9 }, (_, j) => ({ t: t0 + j * .17, rot: lean + Math.sin(j * 2.1 + i) * .12, scale: k * (.88 + .14 * Math.sin(j * 1.7 + i * 2)) })),
+        { t: gutter[0], rot: lean - .5, scale: k * .9 }, { t: gutter[1], rot: lean - .9, scale: k * .35 }] });
+    return [tongue(12, 4.4, inks[0], 0), tongue(9, 3, inks[1], 1), tongue(5, 1.6, inks[2], 2)]; }
+  const g0 = track && track.length > 1 ? track[1][0] : 1e9, sz = (lv) => .25 + .75 * lv, lv0 = track ? track[0][1] : 1;
+  const tongue = (h, wd, fill, i) => ({ shape: "poly", points: [[-wd, 0], [-wd * .7, -h * .45], [-wd * .15, -h * .8], [0, -h], [wd * .3, -h * .7], [wd * .8, -h * .35], [wd, 0], [0, wd * .5]], x, y, fill, scale: k * sz(lv0), rot: lean,
+    keys: calm ? [] : [...Array.from({ length: 9 }, (_, j) => ({ t: t0 + j * .17, rot: lean + Math.sin(j * 2.1 + i) * .12, scale: k * sz(lv0) * (.88 + .14 * Math.sin(j * 1.7 + i * 2)) })).filter((q) => q.t < g0),
+      ...(track ? track.slice(1).map(([t, lv], j) => ({ t, rot: lean - (1 - lv) * .8 + Math.sin(j * 2.3 + i) * .1, scale: k * sz(lv) * (.9 + .1 * Math.sin(j * 1.9 + i * 2)), alpha: lv > 0 ? 1 : 0 })) : [])] });
   return [tongue(12, 4.4, inks[0], 0), tongue(9, 3, inks[1], 1), tongue(5, 1.6, inks[2], 2)];
 }
+// The levels of shot 3's torches: already low when it opens, guttering out one after the other while the wraith comes on.
+const THROUGH_GUT = f({ from: .5, L: f([.45, 1.75]), R: f([.3, 1.5]), calm: .3 });
 const STONE_INTO = ["st0", "st1", "st2", "st3", "st4", "st5", "ws0", "ws1", "ws2", "ws3", "ws4", "tc0", "tc1", "tc2", "tr1", "tr3"];
 function chamberScene(id, bd, calm, { wraith = null, gutter = false } = {}) {
-  const W = W0, H = H0, torchK = gutter ? .55 : 1;
-  const torch = (x) => ({ kind: "glow", x, y: 146, r: 40, squash: .9, tint: "tc2", amounts: [.1, .2, .3], into: STONE_INTO, falloff: 1.4, dither: .4, strength: torchK, ...(calm ? {} : { flicker: .12 }) });
+  const W = W0, H = H0, G = THROUGH_GUT;
+  // each torch's level: steady and full in the wide shot; in shot 3 guttering out (a still low stub when calm)
+  const tracks = !gutter ? [[[0, 1]], [[0, 1]]] : calm ? [[[0, G.calm]], [[0, G.calm]]] : [gutterTrack(G.from, ...G.L), gutterTrack(G.from, ...G.R)];
+  const torch = (x, tr) => ({ kind: "glow", x, y: 146, r: 40, squash: .9, tint: "tc2", amounts: [.1, .2, .3], into: STONE_INTO, falloff: 1.4, dither: .4, ...(tr.length > 1 ? { level: tr } : { strength: tr[0][1] }), ...(calm ? {} : { flicker: gutter ? .3 : .12 }) });
   const wf = calm ? [{ t: 0, x: 128, y: 290, pose: "idle", face: gutter ? "right" : "left" }]
     : gutter ? [{ t: 0, x: 128, y: 290, pose: "idle", face: "left" }, { t: 1.4, x: 128, y: 290, pose: "idle", face: "right" }] : [{ t: 0, x: 146, y: 292, pose: "walk", face: "left" }, { t: 1.6, x: 128, y: 290, pose: "idle", face: "left" }];
   return { id, w: W, h: H, period: 8, still: .3, seed: 6120, palette: REV_PALETTE, layers: [
     bd.wall,
+    stageLayer("warmL", bd.ov[0], tracks[0]), stageLayer("warmR", bd.ov[1], tracks[1]),
     smokeOf(calm, "gateHaze", [GATE.cx - 40, 150, 80, 92], { scale: [26, 12], ramp: ["sh0", "gv0", "gv1", "gv2"], dither: .12, threshold: gutter ? .44 : .56, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [0, gutter ? 3 : 1], warpSpeed: [1, -1], seed: 6121 }),
     ...(wraith ? wraith : []),
-    torch(44), torch(152),
-    { id: "flames", kind: "vector", area: [24, 120, 140, 40], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: [...flame(45, 150, gutter ? .7 : 1, calm, 0, gutter && !calm ? [1, 2.4] : null, gutter ? -.3 : 0), ...flame(153, 150, gutter ? .7 : 1, calm, .3, gutter && !calm ? [.8, 2.2] : null, gutter ? -.3 : 0)] },
+    torch(44, tracks[0]), torch(152, tracks[1]),
+    { id: "flames", kind: "vector", area: [24, 120, 140, 40], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: [...flame(45, 150, 1, calm, 0, gutter ? tracks[0] : null, gutter ? -.3 : 0), ...flame(153, 150, 1, calm, .3, gutter ? tracks[1] : null, gutter ? -.3 : 0)] },
     smokeOf(calm, "floorMist", [0, 238, W, 82], { scale: [44, 10], ramp: ["st1", "st2", "gv1", "st3"], threshold: gutter ? .46 : .54, profile: [0, .6, 1], light: [0, -1], lit: .5, speed: [gutter ? -4 : -2, 0], warpSpeed: [1, 1], seed: 6122 }),
     { id: "wayfarer", kind: "actor", sprite: wayfarerSprite(34), key: { "#": "ink", d: "tr1", r: "tr3", f: "am1", L: "am4", l: "am3" }, path: wf, reach: [100, 240, 170, 300] },
     { kind: "glow", follow: "wayfarer", r: 30, squash: 1.1, tint: "am3", amounts: [.14, .28], into: STONE_INTO, falloff: 1.5, ...(calm ? {} : { flicker: .08 }) },
     bd.fg,
+    { id: "edgeLight", kind: "image", sprite: bd.edge.sprite, keys: edgeKeys(bd.edge, tracks[0], tracks[1]), area: [bd.edge.x, bd.edge.y, bd.edge.w, bd.edge.h], fps: 0 },
     { kind: "particles", area: [20, 120, 150, 140], count: calm ? 0 : gutter ? 40 : 18, drift: gutter ? [-34, -18] : [6, -30], wobble: 4, bob: 1, ramp: ["tc0", "tc1", "tc2", "em1"], cycles: 1, spread: 2, seed: 6123 },
   ] };
 }
 // shot 2: a torch on the wall, close; the flame leans toward the gate and gutters, embers streaming past, smoke curling off it
 function* torchScene(calm) {
-  const W = W0, H = H0, g = blank(W, H);
-  // the wall close: big dressed blocks, warm round the flame, cooling to the dark
-  paintAshlar(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, H + 4], [-4, H + 4]], STONE, { bh: 24, bw: 48, value: .16, gain: .2, seed: 6131, arris: 2, light: [{ x: 96, y: 190, r: 150, k: .12 }], warm: { ramp: WARM, pools: [{ x: 96, y: 160, r: 120, k: .62 }] } }); yield;
+  const W = W0, H = H0;
+  // the wall close: big dressed blocks, warm round the flame (painted again at each of the flame's stages), cooling to the dark
+  const cold = blank(W, H), warm = TORCH_GUT.stages.map(() => blank(W, H)), pool = (k) => [poolAt({ x: 96, y: 160, r: 120, k: .62 }, k)];
+  paintAshlar(cold, W, H, [[-4, -4], [W + 4, -4], [W + 4, H + 4], [-4, H + 4]], STONE, { bh: 24, bw: 48, value: .16, gain: .2, seed: 6131, arris: 2, light: [{ x: 96, y: 190, r: 150, k: .12 }], warm: { ramp: WARM, pools: pool(0), sets: TORCH_GUT.stages.map(pool), outs: warm } }); yield;
+  const ov = stageSprite(cold, warm, W, H);
   // the torch: an iron wall plate with rivets, a ring bracket holding the haft, a turned ash haft bound with leather and two
   // iron bands, the head a pitch-soaked rag wound round it, glowing in its folds
   const S = sculptRig([50, 4], 1.8), TM = {
@@ -240,34 +309,49 @@ function* torchScene(calm) {
   S.e([0, 12, 3], [8.5, 13, 8], "rag", 0, 0); S.e([0, 2, 3], [7, 7, 7], "rag", 0, 0);
   for (let i = 0; i < 4; i++) { const y = 4 + i * 5.5; S.c([-8 + i * .4, y], [8 - i * .5, y + 2.5], 1.1, 1.1, "rag", 0, 9, 9); }
   for (const [x, y] of [[-3, 6], [3, 10], [-1, 16], [4, 2], [-5, 13]]) S.e([x, y, 10.5], [1.4, 1, .6], "coal", 0, 0);
-  const b = paintBody(S.P, { w: 100, h: 268, mats: TM, light: { key: [0, -1, .45], keyK: .95, amb: .04, fill: .03, wrap: .35, gamma: 1.2, rim: [0, -1], rimK: 1.4, outline: "ink", edgeRim: false, rough: 0 }, seed: 6132 });
-  stamp(g, W, H, b, 46, 150); yield;
+  // the torch lit by its own flame at each stage: the key and rim fall with it, the coals in the rag cool
+  const COAL = [["er1", "tc1", "tc2"], ["er1", "tc1", "tc1"], ["er0", "er1", "tc1"], ["er0", "er0", "er1"]];
+  const tl = (s, i) => ({ key: [0, -1, .45], keyK: .85 * s + .1, amb: .04, fill: .03, wrap: .35, gamma: 1.2, rim: [0, -1], rimK: 1.4 * s, outline: "ink", edgeRim: false, rough: 0, _i: i });
+  const stages = calm ? [1] : TORCH_GUT.stages;
+  const body = yield* poseSprite((L) => paintBody(S.P, { w: 100, h: 268, mats: L._i < 2 ? { ...TM, coal: { ...TM.coal, ramp: COAL[L._i] } } : Object.fromEntries(Object.entries({ ...TM, coal: { ...TM.coal, ramp: COAL[L._i] } }).map(([n, m]) => [n, { ...m, spec: 0, glint: undefined, rim: m.rim && "tc0" }])), light: L._i ? L : { ...L, keyK: .95 }, seed: 6132 }), Object.fromEntries(stages.map((s, i) => ["s" + i, [tl(s, i)]])), [0, 0], 1);
+  // the flame's level: full, then guttering low as the shot ends (it goes out in the next)
+  const track = calm ? [[0, 1]] : gutterTrack(1, .8, 1.5, .3), g0 = calm ? 1e9 : track[1][0];
   const fl = (h, wd, fill, i, k) => ({ shape: "poly", points: [[-wd, 0], [-wd * .8, -h * .4], [-wd * .3, -h * .75], [0, -h], [wd * .35, -h * .65], [wd * .85, -h * .3], [wd, 0], [0, wd * .5]], x: 96, y: 164, fill, scale: k,
-    keys: calm ? [] : [...Array.from({ length: 6 }, (_, j) => ({ t: j * .14, rot: Math.sin(j * 2.1 + i) * .1, scale: k * (.9 + .12 * Math.sin(j * 1.7 + i * 2)) })), { t: .8, rot: -.5, scale: k * .95 }, { t: 1.2, rot: -1.0, scale: k * .55 }, { t: 1.5, rot: -1.15, scale: k * .3 }] });
+    keys: calm ? [] : [...Array.from({ length: 6 }, (_, j) => ({ t: j * .14, rot: Math.sin(j * 2.1 + i) * .1, scale: k * (.9 + .12 * Math.sin(j * 1.7 + i * 2)) })).filter((q) => q.t < g0),
+      ...track.slice(1).map(([t, lv], j) => ({ t, rot: -(1 - lv) * 1.5 + Math.sin(j * 2.3 + i) * .08, scale: k * (.2 + .8 * lv) * (.92 + .08 * Math.sin(j * 1.9 + i * 2)) }))] });
+  const bodyKeys = track.map(([t, lv]) => { const s = stageOf(lv); return { t, x: 46, y: 150, pose: "s" + (s < 0 ? stages.length - 1 : s) }; });
   return { id: "revTorch", w: W, h: H, period: 8, still: .3, seed: 6130, palette: REV_PALETTE, layers: [
-    gridSprite("wall", g, W, H),
-    { kind: "glow", x: 96, y: 150, r: 96, squash: .9, tint: "tc2", amounts: [.1, .2, .3], into: STONE_INTO, falloff: 1.5, dither: .4, ...(calm ? {} : { flicker: .14, fall: [.9, 1.6] }) },
+    gridSprite("wall", cold, W, H),
+    stageLayer("warm", ov, track),
+    { id: "torch", kind: "image", sprite: body, keys: bodyKeys, area: [46, 150, 100, H - 150], fps: 0 },
+    { kind: "glow", x: 96, y: 150, r: 96, squash: .9, tint: "tc2", amounts: [.1, .2, .3], into: STONE_INTO, falloff: 1.5, dither: .4, ...(calm ? {} : { flicker: .14, level: track }) },
     smokeOf(calm, "fume", [40, 10, 110, 130], { scale: [20, 16], ramp: ["st1", "ws0", "ws1"], dither: .15, threshold: .66, profile: [0, .6, 1], column: [96, 40, 26], light: [0, -1], lit: .5, speed: [-3, -6], warpSpeed: [-1, 1], seed: 6133 }),
     { id: "flame", kind: "vector", area: [20, 60, 140, 120], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: [fl(46, 15, "tc1", 0, 1.3), fl(34, 10, "tc2", 1, 1.3), fl(18, 5, "tc3", 2, 1.3)] },
     { kind: "particles", area: [60, 70, 110, 110], count: calm ? 0 : 50, drift: [-70, -24], wobble: 5, bob: 2, ramp: ["tc0", "tc1", "tc2", "tc3"], cycles: 2, spread: 2, seed: 6134 },
   ] };
 }
+// The maw's light on the arch and the floor: dark while the wraith drifts in, rising as the chest splits (keys at 1.25-1.45 s).
+const MAW_LIGHT = f([[0, 0], [1.25, 0], [1.35, .4], [1.45, .65], [1.6, .5], [1.8, .9], [2.1, 1]]);
 // shot 4: it looms, low; the cape flings open into wings and the chest splits into the lava-lit maw
 function* loomScene(calm) {
-  const W = W0, H = H0, g = blank(W, H);
+  const W = W0, H = H0;
   // the vault from below: cut-stone walls, the gate's great arch behind it, the passage beyond lit cold so the wings stand dark
-  // against it, the flagstones low in the frame warmed by the maw
-  const ember = { ramp: WARM, pools: [{ x: 90, y: 300, r: 70, k: 1, sy: .5 }] };
+  // against it, the flagstones low in the frame warmed by the maw: only once it opens, its light rising stone by stone
+  // (painted at each stage like the torches' pools)
+  const St = calm ? [1] : TORCH_GUT.stages, g = blank(W, H), grids = St.map(() => blank(W, H)), warmOf = (pf) => ({ ramp: WARM, pools: pf(0), sets: St.map(pf), outs: grids });
   paintAshlar(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, H + 4], [-4, H + 4]], STONE, { bh: 13, bw: 24, value: .12, gain: .2, seed: 6141, light: [{ x: 90, y: -40, r: 150, k: -.1 }] }); yield;
   paintBand(g, W, H, archPts(90, 70, 330, 70, 12), ["ink", "gv0", "gv1", "gv2", "gv3"], 60, 300, { tx: 10, ty: 6, grain: .1, dither: .45, seed: 6142 });
-  archStones(g, W, H, 90, 70, 330, 70, 15, { seed: 6143, n: 8, bh: 13, value: .36, warm: { ramp: WARM, pools: [{ x: 90, y: 300, r: 120, k: .9, sy: .7 }] } }); yield;
-  paintAshlar(g, W, H, [[-4, 294], [W + 4, 294], [W + 4, H + 4], [-4, H + 4]], STONE, { rows: [294, 299, 306, 315, 326], bw: 30, value: .26, gain: .2, seed: 6144, warm: ember }); yield;
+  for (const q of grids) for (let p = 0; p < W * H; p++) q[p] = g[p];
+  archStones(g, W, H, 90, 70, 330, 70, 15, { seed: 6143, n: 8, bh: 13, value: .36, warm: warmOf((s) => [poolAt({ x: 90, y: 300, r: 120, k: .9, sy: .7 }, s)]) }); yield;
+  paintAshlar(g, W, H, [[-4, 294], [W + 4, 294], [W + 4, H + 4], [-4, H + 4]], STONE, { rows: [294, 299, 306, 315, 326], bw: 30, value: .26, gain: .2, seed: 6144, warm: warmOf((s) => [poolAt({ x: 90, y: 300, r: 70, k: 1, sy: .5 }, s)]) }); yield;
+  const emberLight = stageSprite(g, grids, W, H), emberTrack = calm ? [[0, 1]] : MAW_LIGHT.map((p) => [...p]);
   const U = 132, ox = 90, oy = 292, light = { ...REV_LIGHT, key: [0, .45, .9], keyK: .6, rimK: 2 };
   const poses = calm ? { maw: [{ hem: .2, open: 1 }] } : { drift: [{ hem: 0 }, { hem: .25 }, { hem: .5 }, { hem: .75 }], half: [{ hem: .1, open: .45 }], maw: [{ hem: .2, open: 1 }, { hem: .45, open: .94 }] };
   const spr = yield* poseSprite((p) => paintRevenant(p, W, 268, ox, 262, U, light, 6145), poses, [ox, 262], 3);
   const K = calm ? [{ t: 0, x: 90, y: 300, scale: 1, pose: "maw" }] : keysOf([[0, 90, 316, { scale: .84, pose: "drift", alpha: .8 }], [.5, null, null, { alpha: 1 }], [1.2, 90, 304, { scale: .95 }], [1.25, null, null, { pose: "half" }], [1.45, 90, 300, { scale: 1, pose: "maw" }], [3.9, 90, 298, { scale: 1.02 }]]);
   return { id: "revLoom", w: W, h: H, period: 8, still: .3, seed: 6140, palette: REV_PALETTE, layers: [
     gridSprite("vault", g, W, H),
+    stageLayer("ember", emberLight, emberTrack),
     smokeOf(calm, "haze", [0, 150, W, 140], { scale: [40, 18], ramp: ["gv0", "gv1", "gv2", "gv3"], dither: .15, threshold: .6, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, -1], seed: 6146 }),
     { id: "rev", kind: "image", sprite: spr, keys: K, area: [0, 0, W, H] },
     { kind: "glow", x: 90, y: 252, r: 18, squash: .9, tint: "lv3", amounts: [.1, .2], into: ["lv1", "lv2", "er1", "er2", "tc1", "tc2"], only: ["rev"], falloff: 1.3, dither: .4, ...(calm ? {} : { rise: [1.3, 1.9], pulse: .12, pulseK: 3 }) },
