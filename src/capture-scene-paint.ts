@@ -25,6 +25,8 @@ const CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$
 //   { k: "cap", a: [x, y, z], b: [x, y, z], r: [r0, r1], m }          a tapered capsule (a limb, a neck, a tail, a horn)
 //   { k: "ell", c: [x, y, z], r: [rx, ry, rz], rot?, m }              an ellipsoid (a torso, a skull, an eye)
 //   { k: "mem", pts: [[x, y], ...], z, m, veins?: [[x0, y0, x1, y1]], tilt?: [nx, ny] }   a membrane (a wing, a frill)
+//   { k: "cyl", c: [x, y0, y1], r, z?, m }                              an upright cylinder (a tower, a post)
+//   { k: "box", c: [x, y, z], s: [hx, hy, hz], rot?, bev?, m }           a bevelled plate or block
 // with x right, y down, z toward the viewer (pixels). A part paints only where it stands in front of what is there.
 function field(w, h) {
   return { w, h, Z: new Float32Array(w * h).fill(-1e9), N: new Float32Array(w * h * 3), M: new Uint8Array(w * h), F: new Uint8Array(w * h), G: new Uint8Array(w * h) };
@@ -49,6 +51,25 @@ function rasterEll(Fd, q, m, g) {
     const ox = x + .5 - cx, oy = y + .5 - cy, u = ox * ca + oy * sa, v = -ox * sa + oy * ca, k = (u * u) / (rx * rx) + (v * v) / (ry * ry); if (k >= 1) continue;
     const hz = rz * Math.sqrt(1 - k), gu = u / (rx * rx), gv = v / (ry * ry), gz = hz / (rz * rz) || 1e-6, nx = gu * ca - gv * sa, ny = gu * sa + gv * ca, l = Math.hypot(nx, ny, gz);
     put(Fd, y * Fd.w + x, cz + hz, nx / l, ny / l, gz / l, m, 0, g);
+  }
+}
+// A vertical cylinder (a tower, a post): x centre, y0..y1, radius r, at depth z; round across, flat along.
+function rasterCyl(Fd, q, m, g) {
+  const [cx, y0, y1] = q.c, r = q.r, z = q.z || 0;
+  for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(Fd.h - 1, Math.ceil(y1) - 1); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(Fd.w - 1, Math.ceil(cx + r)); x++) {
+    const dx = (x + .5 - cx) / r; if (dx * dx >= 1) continue; const nz = Math.sqrt(1 - dx * dx); put(Fd, y * Fd.w + x, z + nz * r, dx, 0, nz, m, 0, g);
+  }
+}
+// A bevelled box (an armour plate, a block): centre c, half sizes s [hx, hy, hz], turned `rot` in the picture plane; its
+// face flat, its bevel (`bev` pixels) turned out so the edges catch the light as plates do.
+function rasterBox(Fd, q, m, g) {
+  const [cx, cy, cz] = q.c, [hx, hy, hz] = q.s, a = q.rot || 0, ca = Math.cos(a), sa = Math.sin(a), bev = q.bev ?? 1.6, R = Math.hypot(hx, hy);
+  for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(Fd.h - 1, Math.ceil(cy + R)); y++) for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(Fd.w - 1, Math.ceil(cx + R)); x++) {
+    const ox = x + .5 - cx, oy = y + .5 - cy, u = ox * ca + oy * sa, v = -ox * sa + oy * ca; if (Math.abs(u) > hx || Math.abs(v) > hy) continue;
+    const eu = hx - Math.abs(u), ev = hy - Math.abs(v); let nu = 0, nv = 0;
+    if (eu < bev) nu = Math.sign(u) * (1 - eu / bev) * .8; if (ev < bev) nv = Math.sign(v) * (1 - ev / bev) * .8;
+    const nx = nu * ca - nv * sa, ny = nu * sa + nv * ca, l = Math.sqrt(nx * nx + ny * ny + 1);
+    put(Fd, y * Fd.w + x, cz + hz - (Math.max(Math.abs(nu), Math.abs(nv))) * bev * .5, nx / l, ny / l, 1 / l, m, 0, g);
   }
 }
 function inPoly(pts, x, y) {
@@ -97,7 +118,7 @@ export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null })
   if (!(w > 0 && h > 0 && w <= PAINT.maxSide && h <= PAINT.maxSide && w * h <= PAINT.maxArea)) throw new Error("paint: bad body size");
   const names = Object.keys(mats), Fd = field(w, h);
   parts.forEach((q) => { const m = names.indexOf(q.m) + 1; if (!m) throw new Error(`paint: no material ${q.m}`); const g = q.g ?? 0;
-    if (q.k === "cap") rasterCap(Fd, q, m, g); else if (q.k === "ell") rasterEll(Fd, q, m, g); else if (q.k === "mem") rasterMem(Fd, q, m, g, seed + 7); });
+    if (q.k === "cap") rasterCap(Fd, q, m, g); else if (q.k === "ell") rasterEll(Fd, q, m, g); else if (q.k === "mem") rasterMem(Fd, q, m, g, seed + 7); else if (q.k === "cyl") rasterCyl(Fd, q, m, g); else if (q.k === "box") rasterBox(Fd, q, m, g); });
   const { Z, N, M, F, G } = Fd, K = norm3(light.key), keyK = light.keyK ?? .8, amb = light.amb ?? .12, fillK = light.fill ?? .18, wrap = light.wrap ?? PAINT.wrap;
   const [rx0, ry0] = light.rim || [0, 1], rl = Math.hypot(rx0, ry0) || 1, RX = rx0 / rl, RY = ry0 / rl, rimK = light.rimK ?? .9, H = norm3([K[0], K[1], K[2] + 1]);
   // cavity: the height blurred (a box, twice) minus the height; deep where a part meets another
@@ -168,6 +189,7 @@ function texture(kind, x, y, nx, ny, seed) {
   if (kind === "stone") return n * .16 + ((vnoise(x / 9, y / 9, seed + 8) - .5) * .12);
   if (kind === "metal") return (y % 6 === 0 ? -.1 : 0) + n * .04;
   if (kind === "soft") return n * .06;
+  if (kind === "stripe") return ((x + Math.round((vnoise(x / 9, y / 5, seed + 17) - .5) * 4)) % 7 < 2 ? -.13 : 0) + n * .07;
   if (kind === "gore") return (x % 7 === 0 ? -.16 : x % 7 === 1 ? .05 : 0) + n * .05;
   if (kind === "skin") return n * .1 + ((vnoise(x / 7, y / 7, seed + 15) - .5) * .14);
   return 0;
