@@ -297,11 +297,15 @@ test('the froth is heavier where the tear turns than along its straight runs, an
 test('the froth: large bubbles all along the rim, and a few trails streaming off, more and longer the more is explored', () => {
   const M = MURAL.mold, H = M.mesh;
   const disc = (R) => { const o = []; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (Math.hypot(x, y) <= R + .3) o.push({ px: x, py: y, explored: 1 }); return o; };
-  // coverage: along the rim no stretch longer than 0.6 cells without a large bubble (radius over half rMax) touching it
-  const G = muralMoldGrowth(disc(5)), big = [];
+  // coverage, kept light: most of the rim has a large bubble (radius over half rMax) near it, and no bare stretch runs past
+  // about half a cell (the row against the tube keeps small gaps, never two together)
+  const G = muralMoldGrowth(disc(5)), big = []; let covered = 0, samples = 0, run = 0, longest = 0;
   for (let i = 0; i < G.bubbleCount; i++) if (G.cells[i * 3 + 2] > H.rMax * .5) big.push(i);
-  for (let k = 0; k < G.borderCount; k += 3) { const X = (G.border[k * 4] + G.border[k * 4 + 2]) / 2, Y = (G.border[k * 4 + 1] + G.border[k * 4 + 3]) / 2;
-    assert.ok(big.some((i) => Math.hypot(X - G.cells[i * 3], Y - G.cells[i * 3 + 1]) < .34 + G.cells[i * 3 + 2]), `no large bubble near the rim at ${X.toFixed(2)},${Y.toFixed(2)}`); }
+  for (let k = 0; k < G.borderCount; k++) { const X = (G.border[k * 4] + G.border[k * 4 + 2]) / 2, Y = (G.border[k * 4 + 1] + G.border[k * 4 + 3]) / 2, L = Math.hypot(G.border[k * 4 + 2] - G.border[k * 4], G.border[k * 4 + 3] - G.border[k * 4 + 1]);
+    const ok = big.some((i) => Math.hypot(X - G.cells[i * 3], Y - G.cells[i * 3 + 1]) < .1 + G.cells[i * 3 + 2]); samples++;
+    if (ok) { covered++; run = 0; } else { run += L; longest = Math.max(longest, run); } }
+  assert.ok(covered / samples > .6 && covered / samples < .92, `rim covered ${(covered / samples).toFixed(3)}`);
+  assert.ok(longest < .65, `longest bare stretch ${longest.toFixed(3)}`);
   // trails scale with area, within caps
   const small = muralMoldGrowth(walk(6, 5)), large = muralMoldGrowth(disc(8));
   assert.ok(small.trailCount >= 1 && small.trailCount < large.trailCount && large.trailCount <= H.maxTrails, `${small.trailCount} < ${large.trailCount}`);
@@ -324,7 +328,7 @@ test('the froth swells and thins round the rim, grows with the explored area, an
   const disc = (R) => { const o = []; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (Math.hypot(x, y) <= R + .3) o.push({ px: x, py: y, explored: 1 }); return o; };
   const K = [-.9238795325, .3826834323, .4142135623];
   const oct = (x, y) => { let px = Math.abs(x), py = Math.abs(y), d = K[0] * px + K[1] * py; if (d < 0) { px -= 2 * d * K[0]; py -= 2 * d * K[1]; } d = -K[0] * px + K[1] * py; if (d < 0) { px += 2 * d * K[0]; py -= 2 * d * K[1]; } const cx = Math.max(-K[2] * .5, Math.min(K[2] * .5, px)); px -= cx; py -= .5; return Math.hypot(px, py) * Math.sign(py); };
-  const cells = disc(6), on = new Set(cells.map((c) => c.px + ',' + c.py)), dist = (X, Y) => { let b = 9; for (let j = Math.round(Y) - 2; j <= Math.round(Y) + 2; j++) for (let i = Math.round(X) - 2; i <= Math.round(X) + 2; i++) if (on.has(i + ',' + j)) b = Math.min(b, oct(X - i, Y - j)); return b; };
+  const cells = disc(6), on = new Set(cells.map((c) => c.px + ',' + c.py)), dist = (X, Y) => { let b = 9; for (let j = Math.round(Y) - 4; j <= Math.round(Y) + 4; j++) for (let i = Math.round(X) - 4; i <= Math.round(X) + 4; i++) if (on.has(i + ',' + j)) b = Math.min(b, oct(X - i, Y - j)); return b; };
   const G = muralMoldGrowth(cells);
   // depth varies: the froth's outermost reach in each of 16 sectors round the centre is not one even band
   const reach = new Array(16).fill(0);
@@ -368,7 +372,7 @@ test('the froth is sparse and diffuse, with a few plumes reaching farther out wh
   assert.ok(plumeReach > baseReach + .1, `plume ${plumeReach.toFixed(2)} vs base ${baseReach.toFixed(2)}`);
   const p0x = G.peaks[0], p0y = G.peaks[1], pl = Math.hypot(p0x, p0y), ux = p0x / pl, uy = p0y / pl, bands = [0, 0, 0];
   for (let i = 0; i < G.bubbleCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], lat = Math.abs(-uy * X + ux * Y); if (lat > .3 || X * ux + Y * uy < pl * .5) continue;
-    const d = dist(X, Y) - (M.pad + M.tube / 2), b = d < .15 ? 0 : d < .3 ? 1 : d < .6 ? 2 : -1; if (b >= 0) bands[b] += G.cells[i * 3 + 2] ** 2 / [.15, .15, .3][b]; }   // bubble area per unit depth, in a narrow corridor
+    const d = dist(X, Y) - (M.pad + M.tube / 2), b = d < .15 ? -1 : d < .45 ? 0 : d < .9 ? 1 : d < 1.6 ? 2 : -1; if (b >= 0) bands[b] += G.cells[i * 3 + 2] ** 2 / [.3, .45, .7][b]; }   // bubble area per unit depth, in a narrow corridor, past the row against the tube
   assert.ok(bands[0] > bands[1] && bands[1] > bands[2], `density along the plume ${bands.map((v) => v.toFixed(4)).join(' > ')}`);
   void near;
 });
@@ -379,12 +383,15 @@ test('plumes reach farther and spread wider than before; every plume, on every i
   const K = [-.9238795325, .3826834323, .4142135623];
   const oct = (x, y) => { let px = Math.abs(x), py = Math.abs(y), d = K[0] * px + K[1] * py; if (d < 0) { px -= 2 * d * K[0]; py -= 2 * d * K[1]; } d = -K[0] * px + K[1] * py; if (d < 0) { px += 2 * d * K[0]; py -= 2 * d * K[1]; } const cx = Math.max(-K[2] * .5, Math.min(K[2] * .5, px)); px -= cx; py -= .5; return Math.hypot(px, py) * Math.sign(py); };
   const cells = disc(6), on = new Set(cells.map((c) => c.px + ',' + c.py)), dist = (X, Y) => { let b = 9; for (let j = Math.round(Y) - 3; j <= Math.round(Y) + 3; j++) for (let i = Math.round(X) - 3; i <= Math.round(X) + 3; i++) if (on.has(i + ',' + j)) b = Math.min(b, oct(X - i, Y - j)); return b; };
-  const G = muralMoldGrowth(cells); let reach = 0, wide = 0;
+  const G = muralMoldGrowth(cells); let reach = 0, wide = 0; const bd = [];
   for (let i = 0; i < G.bubbleCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], d = dist(X, Y);
     for (let p = 0; p < G.peakCount; p++) { const px = G.peaks[p * 4], py = G.peaks[p * 4 + 1], pl = Math.hypot(px, py), lat = Math.abs(-(py / pl) * X + (px / pl) * Y);
-      if (Math.hypot(X - px, Y - py) < 2.5 && d > .6) { reach = Math.max(reach, d); wide = Math.max(wide, lat); } } }
-  // the previous pass measured reach 1.142 and width 1.534 on this disc
-  assert.ok(reach > 1.142 * 1.3, `plume reach ${reach.toFixed(3)}`); assert.ok(wide > 1.534 * 1.2, `plume width ${wide.toFixed(3)}`);
+      if (Math.hypot(X - px, Y - py) < 2.5 && d > .6) { reach = Math.max(reach, d); wide = Math.max(wide, lat); } }
+    let far = true; for (let p = 0; p < G.peakCount; p++) if (Math.hypot(X - G.peaks[p * 4], Y - G.peaks[p * 4 + 1]) < 4) far = false; if (far) bd.push(d); }
+  bd.sort((a, b) => a - b); const base = bd[Math.floor(bd.length * .9)];
+  assert.ok(base < .54, `base band reaches ${base.toFixed(3)} (pass 16: 0.558)`);   // the band away from plumes hugs the rim more tightly
+  // pass 15 measured reach 1.142 and width 1.534 on this disc, pass 16 reach 1.593 (pass 17: 1.2× that)
+  assert.ok(reach > 1.593 * 1.2, `plume reach ${reach.toFixed(3)}`); assert.ok(wide > 1.534 * 1.2, `plume width ${wide.toFixed(3)}`);
   // every plume a raft (a strong long one two), on every island, a lone sling page too
   assert.ok(G.raftCount >= G.peakCount && G.raftCount <= 2 * G.peakCount);
   const hops = muralMoldGrowth([{ px: 0, py: 0, explored: 1 }, { px: 12, py: 5, explored: 1 }, { px: -9, py: 7, explored: 1 }]);
