@@ -105,18 +105,20 @@ const DARK = [.3, .55, .8].map((a) => tint("#030208", a));
 
 // Thresholds for the seams between ramp steps: clustered noise (blurred hash, equalised to uniform), not an ordered Bayer grid, so
 // a seam breaks into soft clumps of two or three pixels the way a painter's broken edge does. 128 x 128, tiled; built on first use.
+const run = (g) => { let r = g.next(); while (!r.done) r = g.next(); return r.value; };
 let CT = null;
-function clusterTable() {
+function* clusterTableG() {
   const N = 128, a = new Float32Array(N * N), b = new Float32Array(N * N);
   for (let i = 0; i < N * N; i++) a[i] = hash(i & 127, i >> 7, 909);
   for (let pass = 0; pass < 2; pass++) { const src = pass ? b : a, dst = pass ? a : b;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) s += src[((y + j) & 127) * N + ((x + i) & 127)]; dst[y * N + x] = s / 9 * .8 + hash(x, y, 910) * .2 * (pass ? 0 : 1) + (pass ? src[y * N + x] * .2 : 0); } }
+    for (let y = 0; y < N; y++) { if ((y & 15) === 15) yield; for (let x = 0; x < N; x++) { let s = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) s += src[((y + j) & 127) * N + ((x + i) & 127)]; dst[y * N + x] = s / 9 * .8 + (pass ? src[y * N + x] * .2 : hash(x, y, 910) * .2); } } }
   const hist = new Uint32Array(1024); let lo = 1, hi = 0; for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; }
   for (const v of a) hist[Math.min(1023, Math.floor((v - lo) / (hi - lo + 1e-9) * 1024))]++;
   const cdf = new Float32Array(1024); let acc = 0; for (let i = 0; i < 1024; i++) { acc += hist[i]; cdf[i] = acc / (N * N); }
-  for (let i = 0; i < N * N; i++) a[i] = cdf[Math.min(1023, Math.floor((a[i] - lo) / (hi - lo + 1e-9) * 1024))] - .5 / (N * N);
+  yield; for (let i = 0; i < N * N; i++) a[i] = cdf[Math.min(1023, Math.floor((a[i] - lo) / (hi - lo + 1e-9) * 1024))] - .5 / (N * N);
   return a;
 }
+const clusterTable = () => run(clusterTableG());
 const bay = (x, y) => (CT || (CT = clusterTable()))[((y & 127) << 7) | (x & 127)];
 const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const ss = (a, b, v) => { const k = cl((v - a) / (b - a || 1e-9)); return k * k * (3 - 2 * k); };
@@ -127,7 +129,15 @@ const rampAt = (ramp, v, x, y, dither = .55) => ramp[Math.max(0, Math.min(ramp.l
 
 // ------------------------------------------------------------------------------------------------ the 3D painter
 // A field: depth (px, larger nearer), view normal (x right, y up, z toward us), material, texture offset and a part id.
-function field(w, h) { return { w, h, Z: new Float32Array(w * h).fill(-1e9), NX: new Float32Array(w * h), NY: new Float32Array(w * h), NZ: new Float32Array(w * h), M: new Uint8Array(w * h), T: new Float32Array(w * h) }; }
+// One pooled field reused by every painting (they run one at a time), so the build allocates its scratch once, not per sprite: the
+// arrays are views of `w * h` over a shared buffer, cleared each time. THRONE_INTERNALS.field makes a free-standing one.
+const POOL = { n: 0, Z: null, NX: null, NY: null, NZ: null, M: null, T: null };
+function field(w, h) {
+  const n = w * h; if (POOL.n < n) { POOL.n = n; POOL.Z = new Float32Array(n); POOL.NX = new Float32Array(n); POOL.NY = new Float32Array(n); POOL.NZ = new Float32Array(n); POOL.M = new Uint8Array(n); POOL.T = new Float32Array(n); }
+  const F = { w, h, Z: POOL.Z.subarray(0, n), NX: POOL.NX.subarray(0, n), NY: POOL.NY.subarray(0, n), NZ: POOL.NZ.subarray(0, n), M: POOL.M.subarray(0, n), T: POOL.T.subarray(0, n) };
+  F.Z.fill(-1e9); F.M.fill(0); return F;
+}
+function freeField(w, h) { return { w, h, Z: new Float32Array(w * h).fill(-1e9), NX: new Float32Array(w * h), NY: new Float32Array(w * h), NZ: new Float32Array(w * h), M: new Uint8Array(w * h), T: new Float32Array(w * h) }; }
 function fput(F, p, z, nx, ny, nz, m, t) { if (z <= F.Z[p]) return; F.Z[p] = z; F.NX[p] = nx; F.NY[p] = ny; F.NZ[p] = nz; F.M[p] = m; F.T[p] = t; }
 // An orthographic camera: yaw about the vertical, pitch (> 0 looking down), U pixels a unit, the world origin at (ox, oy).
 function camera(yaw, pitch, U, ox, oy, roll = 0) { return { cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), U, ox, oy, cr: Math.cos(roll), sr: Math.sin(roll) }; }
@@ -206,7 +216,7 @@ function* block(F, C, x0, x1, y0, y1, z0, z1, seed, rough = .04, n = 3, top = nu
     const edge = ((i === 0 || i === nx - 1) ? 1 : 0) + ((j === ny - 1) ? 1 : 0) + ((k === 0 || k === nz - 1) ? 1 : 0), pull = edge >= 2 ? rough * 1.4 : 0;
     return [x + jit(i, j, k, 1) - Math.sign(fx - .5) * pull, y + jit(i, j, k, 2) * .8 - (j === ny - 1 ? pull : 0), z + jit(i, j, k, 3) - Math.sign(fz - .5) * pull];
   };
-  const face = function* (pts, rows, cols) { for (let r = 0; r < rows - 1; r++) { yield; for (let c = 0; c < cols - 1; c++) { const a = pts(r, c), b = pts(r, c + 1), cc = pts(r + 1, c + 1), d = pts(r + 1, c), t = (hash(r + seed, c, 31) - .5) * .16; if ((r + c) & 1) quad(F, C, a, b, cc, d, M_STONE, t); else quad(F, C, b, cc, d, a, M_STONE, t); } } };
+  const face = function* (pts, rows, cols) { for (let r = 0; r < rows - 1; r++) { for (let c = 0; c < cols - 1; c++) { yield; const a = pts(r, c), b = pts(r, c + 1), cc = pts(r + 1, c + 1), d = pts(r + 1, c), t = (hash(r + seed, c, 31) - .5) * .16; if ((r + c) & 1) quad(F, C, a, b, cc, d, M_STONE, t); else quad(F, C, b, cc, d, a, M_STONE, t); } } };
   yield* face((r, c) => P(c, r, nz - 1), ny, nx); // front (z1), bottom row r = 0
   yield* face((r, c) => P(nx - 1 - c, r, 0), ny, nx); // back
   yield* face((r, c) => P(0, r, c), ny, nz); // left side (x0)
@@ -217,11 +227,10 @@ function* block(F, C, x0, x1, y0, y1, z0, z1, seed, rough = .04, n = 3, top = nu
 // Shade a field into indices. L: the light: orb (screen x, y, depth px, falloff px), the fill direction, an optional warm point
 // (the lantern: x, y, depth, falloff, strength). Writes only where the field has a material; `out` is w x h.
 const SH = { ox: 0, oy: 0, oz: 0, of: 1, fx: -.32, fy: .86, fz: .4, warm: null, rimK: 1, keyK: 1 };
-const run = (g) => { let r = g.next(); while (!r.done) r = g.next(); return r.value; };
 function shade(F, out, L, dither = .55) { return run(shadeG(F, out, L, dither)); }
 function* shadeG(F, out, L, dither = .55) {
   const { w, h, Z, NX, NY, NZ, M, T } = F, cav = Math.max(1.5, L.cavity ?? 2);
-  for (let y = 0; y < h; y++) { if ((y & 15) === 15) yield; for (let x = 0; x < w; x++) {
+  for (let y = 0; y < h; y++) { if ((y & 7) === 7) yield; for (let x = 0; x < w; x++) {
     const p = y * w + x, m = M[p]; if (!m) continue; const Mt = MAT[m];
     const nx = NX[p], ny = NY[p], nz = NZ[p], z = Z[p];
     let lx = L.ox - x, ly = y - L.oy, lz = L.oz - z; const dd = lx * lx + ly * ly + lz * lz, il = 1 / (Math.sqrt(dd) || 1); lx *= il; ly *= il; lz *= il;
@@ -450,7 +459,7 @@ function* rock(S, pts, o) {
   const { w, h, base } = S, cell = o.cell || 6, tall = o.tall || 1, seed = o.seed || 1, mk = MASK.buf && MASK.w === w && MASK.h === h ? MASK.buf.fill(0) : (MASK.buf = new Uint8Array(w * h), MASK.w = w, MASK.h = h, MASK.buf);
   let bx0 = w, by0 = h, bx1 = 0, by1 = 0; scan(w, h, pts, (x, y) => { mk[y * w + x] = 1; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; });
   const cx = (bx0 + bx1) / 2, rw = Math.max(1, (bx1 - bx0) / 2), coolK = o.cool ?? .5, ch = cell / tall, ca = Math.cos(o.ang ?? 0), sa = Math.sin(o.ang ?? 0);
-  for (let y = by0; y <= by1; y++) { if ((y & 7) === 7) yield; for (let x = bx0; x <= bx1; x++) {
+  yield; for (let y = by0; y <= by1; y++) { yield; for (let x = bx0; x <= bx1; x++) {
     if (!mk[y * w + x]) continue;
     // the point warped a little (so the seams break like cut stone), turned to the grain (`ang`: the strata's slant) and stretched
     // along it (`tall`), then its nearest two slab centres: long angular shards along the grain, not cobbles
@@ -497,7 +506,7 @@ function* paintAir(S, orbX, orbY, glowR, shaft, fill = null) {
     const warm = vo * 1.3 + (bay(x, y) - .5) * .12 > vc * .55 + .12;
     base[y * w + x] = warm ? rampAt(R.haze, cl(vo + vc * .35 + n), x, y, .3) : rampAt(R.cool, cl(vc + vo * .5 + n), x, y, .3);
     if ((x & 3) === 0 && (y & 3) === 0) { lit[(y >> 2) * lw + (x >> 2)] = cl(g * 1.6); cool[(y >> 2) * lw + (x >> 2)] = cl(c * 1.3 + s * 1.6); }
-  } if ((y & 7) === 7) yield; }
+  } if ((y & 3) === 3) yield; }
 }
 // The cold shaft from the broken floor above: a slanting band from (x0, y0) with half widths (w0 at the top, w1 at y1).
 function shaftAt(s, x, y) { if (y < s.y0 || y > s.y1) return 0; const k = (y - s.y0) / (s.y1 - s.y0), cx = lerp(s.x0, s.x1, k), hw = lerp(s.w0, s.w1, k), d = (x - cx) / hw; if (d <= -1 || d >= 1) return 0; const ray = .65 + .35 * vnoise(d * 5 + 3, k * .8, 63); return (1 - d * d) * (1 - d * d) * (1 - k * .5) * ray; }
@@ -518,7 +527,7 @@ function* paintFloor(S, horizon, vx, lx, ly, lr, seed, pool = null) {
       if (hash(x >> 2, y >> 1, seed + 5) < .04) v -= .1;
       let idx = rampAt(vc > att * .7 + .03 ? R.stoneT : R.stone, cl(v + vc), x, y, .3); const fog = cl((h - y) / (h - horizon)) * 2.6, fl = Math.floor(fog + .5 + (bay(x, y) - .5) * .4); if (fl > 0) idx = FOG[Math.min(3, fl - 1)][idx];
       base[y * w + x] = idx; if (S.Z) S.Z[y * w + x] = -1e9;
-    } if ((y & 7) === 7) yield; }
+    } if ((y & 3) === 3) yield; }
 }
 // The 3D part of a set: throne, dais and (if `body`) the seated Swordsman, painted into its own field then shaded onto the set,
 // its depth kept where the set keeps depth.
@@ -526,14 +535,14 @@ function* paintModel(S, C, body, wind, seed, light) {
   const F = field(S.w, S.h); yield* paintThrone(F, C, seed);
   if (body) yield* paintSwordsman(F, C, 0, wind);
   yield* shadeG(F, S.base, light);
-  if (S.Z) for (let p = 0; p < S.w * S.h; p++) if (F.M[p]) S.Z[p] = F.Z[p];
+  yield; if (S.Z) for (let p = 0; p < S.w * S.h; p++) if (F.M[p]) S.Z[p] = F.Z[p];
 }
 // A figure sprite: painted alone in a box on the set's camera, shaded with the set's light: { x0, y0, w, h, idx, z }; idx 0 clear.
 function* sprite(S, C, box, paint, light, keepZ = true) {
   const [x0, y0, bw, bh] = box, C2 = { ...C, ox: C.ox - x0, oy: C.oy - y0 }, F = field(bw, bh); yield* paint(F, C2); yield;
   const out = new Uint8Array(bw * bh), L = { ...light, ox: light.ox - x0, oy: light.oy - y0, warm: light.warm ? { ...light.warm, x: light.warm.x - x0, y: light.warm.y - y0 } : null };
   yield* shadeG(F, out, L); const z = keepZ ? new Float32Array(bw * bh) : null; for (let p = 0; p < bw * bh; p++) { if (z) z[p] = F.M[p] ? F.Z[p] : -1e9; if (F.M[p] && out[p] === 0) out[p] = R.ink[1]; }
-  return { x0, y0, w: bw, h: bh, idx: out, z, has: F.M };
+  return { x0, y0, w: bw, h: bh, idx: out, z, has: F.M.slice() };
 }
 
 // The orb on a set: its light for the 3D painter and where it shows.
@@ -564,7 +573,7 @@ function* buildHall(S) {
   paintOrbGlow(S);
 }
 // A second veil of haze over the far wall about the orb (the glow standing in the air in front of it).
-function* paintAir2(S, ox, oy, r) { const { w, base } = S; for (let y = 0; y < Math.min(S.h, oy + r * 2); y++) { for (let x = 0; x < w; x++) { const d = ((x - ox) ** 2 + ((y - oy) * .9) ** 2) / (r * r), m = .7 + .6 * vnoise(x * .025 + vnoise(x * .02, y * .02, 66) * 1.5, y * .022, 65), g = m / (1 + d * 1.4), lv = Math.floor(g * 3 + .2 + (bay(x, y) - .5) * .35) - 1; if (lv >= 0) base[y * w + x] = DUST_LIT[Math.min(2, lv)][base[y * w + x]]; } if ((y & 15) === 15) yield; } }
+function* paintAir2(S, ox, oy, r) { const { w, base } = S; for (let y = 0; y < Math.min(S.h, oy + r * 2); y++) { for (let x = 0; x < w; x++) { const d = ((x - ox) ** 2 + ((y - oy) * .9) ** 2) / (r * r), m = .7 + .6 * vnoise(x * .025 + vnoise(x * .02, y * .02, 66) * 1.5, y * .022, 65), g = m / (1 + d * 1.4), lv = Math.floor(g * 3 + .2 + (bay(x, y) - .5) * .35) - 1; if (lv >= 0) base[y * w + x] = DUST_LIT[Math.min(2, lv)][base[y * w + x]]; } if ((y & 7) === 7) yield; } }
 // The orb's halo on the painting (static); the orb itself is painted each step (paintOrb).
 function paintOrbGlow(S) { const { x: ox, y: oy, r } = S.orb, { w, base } = S; for (let y = Math.max(0, Math.floor(oy - r * 3.2)); y < Math.min(S.h, oy + r * 3.2); y++) for (let x = Math.max(0, Math.floor(ox - r * 3.2)); x < Math.min(w, ox + r * 3.2); x++) { const d = Math.sqrt((x + .5 - ox) ** 2 + (y + .5 - oy) ** 2) / r; if (d < 1.05 || d > 3.2) continue; const g = (3.2 - d) / 2.2, lv = Math.floor(g * g * 3 + .5 + (bay(x, y) - .5) * .4); if (lv > 0 && (!S.Z || S.Z[y * w + x] < -1e8)) base[y * w + x] = DUST_LIT[Math.min(2, lv - 1)][base[y * w + x]]; } }
 
@@ -597,7 +606,7 @@ function* buildEye(S) {
 const FALL = f({ stones: THRONE_SCENE.caps.stones }), EDGE = new Float32Array(64);
 
 // ------------------------------------------------------------------------------------------------ the build (sliced)
-const STATE = { H: null, S: null, T: null, E: null, way: null, sw: null, gen: null, done: false, sprites: 0 };
+const STATE = { lab: 0, H: null, S: null, T: null, E: null, way: null, sw: null, gen: null, done: false, sprites: 0 };
 // Sprites: hers at the sizes the shots ask (cached by size and pose), his frames on set S (rising) and set E (the beard).
 const WAY_SIZES = f([46, 52, 60, 70, 82, 96, 114, 134, 158, 186, 216, 240]);
 const RISE_FRAMES = f([0, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3]);
@@ -607,30 +616,48 @@ function* wayfarerSprite3(h, crouch, ripple, light, fall = 0, yaw = Math.PI + .5
   const L = { ox: light.x * bw, oy: light.y * bh, oz: light.z * U, of: light.f * U, cavity: 1.5, rimK: light.rim ?? 1.2, keyK: .5, warm: { x: lamp.x, y: lamp.y, z: PJ.d + .05 * U, r: .35 * U, k: fall ? .5 : 1.3 } };
   yield; const out = new Uint8Array(bw * bh); yield* shadeG(F, out, L);
   for (let p = 0; p < bw * bh; p++) if (F.M[p] && out[p] === 0) out[p] = R.ink[1];
-  return { w: bw, h: bh, idx: out, has: F.M, ax: Math.round(bw * .5), ay: bh - 3, lamp };
+  return { w: bw, h: bh, idx: out, has: F.M.slice(), ax: Math.round(bw * .5), ay: bh - 3, lamp };
 }
 function* buildAll() {
   const LIT_FRONT = { x: .5, y: -.6, z: -3.5, f: 9, rim: 1.35 }; // the orb ahead of her (beyond, above): her rim
+  if (!CT) CT = yield* clusterTableG(); yield;
+  STATE.lab = 2;
   STATE.way = { front: [], crouch: [], crouch2: [], fall: [] };
+  STATE.lab = 3;
   for (let i = 0; i < 4; i++) STATE.way.fall.push(yield* wayfarerSprite3(70, 0, i / 4, { x: .5, y: -1.2, z: .5, f: 6, rim: 1.6 }, 1, Math.PI * .5 + i * .5, -.5 + i * .3));
+  STATE.lab = 4;
   yield;
+  STATE.lab = 5;
   STATE.H = newSet(SET_H.w, SET_H.h, false); yield* buildHall(STATE.H);
+  STATE.lab = 6;
   for (const s of WAY_SIZES) { const a = yield* wayfarerSprite3(s, 0, 0, LIT_FRONT), b = yield* wayfarerSprite3(s, 0, .5, LIT_FRONT); STATE.way.front.push([a, b]); }
+  STATE.lab = 7;
   for (let i = 0; i <= 4; i++) { STATE.way.crouch.push(yield* wayfarerSprite3(240, 1 - i / 4, i * .2, LIT_FRONT)); yield; }
+  STATE.lab = 8;
   for (let i = 0; i <= 3; i++) STATE.way.crouch2.push(yield* wayfarerSprite3(46, 1 - i / 3, 0, LIT_FRONT));
+  STATE.lab = 9;
   yield;
+  STATE.lab = 10;
   STATE.S = newSet(SET_S.w, SET_S.h, true); yield* buildSide(STATE.S);
+  STATE.lab = 11;
   const S = STATE.S, box = [24, 40, 150, 216]; STATE.sw = { seated: [], rise: [] };
+  STATE.lab = 12;
   STATE.T = newSet(SET_T.w, SET_T.h, false); yield* buildSide(STATE.T);
+  STATE.lab = 13;
   for (let i = 0; i < SET_T.yaws.length; i++) { // the orbit: throne and seated Swordsman from each yaw, the beard stirring as it goes
     const c = SET_S.cam, C = camera(SET_T.yaws[i], c.pitch, c.U, SET_T.at[0], SET_T.at[1]), L = orbLight(null, C);
     const sp = yield* sprite(null, C, SET_T.box, function* (F, C2) { yield* paintThrone(F, C2, 19); yield* paintSwordsman(F, C2, 0, Math.sin(i / 3 * TAU)); }, L, false);
     sp.orb = { x: L.ox, y: L.oy, r: TM.orb.r * c.U }; STATE.sw.seated.push(sp); }
+  STATE.lab = 17;
   for (const s of RISE_FRAMES) { STATE.sw.rise.push(yield* sprite(S, S.cam, box, (F, C) => paintSwordsman(F, C, s, .4), S.light)); }
+  STATE.lab = 18;
   STATE.E = newSet(SET_E.w, SET_E.h, true); yield* buildEye(STATE.E);
+  STATE.lab = 19;
   const E = STATE.E; STATE.sw.eye = [];
+  STATE.lab = 20;
   for (let i = 0; i < 4; i++) { STATE.sw.eye.push(yield* sprite(E, E.cam, [0, 0, E.w, E.h], (F, C) => paintSwordsman(F, C, 0, Math.sin(i / 4 * TAU)), E.light)); }
-  for (const sp of STATE.sw.eye) for (let y = 150; y < sp.h; y++) { const k = (y - 150) / (sp.h - 150); for (let x = 0; x < sp.w; x++) { const q = y * sp.w + x, lv = Math.floor(k * 3.4 + .5 + (bay(x, y) - .5) * .4); if (sp.has[q] && lv > 0) sp.idx[q] = DARK[Math.min(2, lv - 1)][sp.idx[q]]; } } // the body below falls into shadow: the eye and the beard hold the frame
+  STATE.lab = 21;
+  for (const sp of STATE.sw.eye) for (let y = 150; y < sp.h; y++) { if ((y & 31) === 31) yield; const k = (y - 150) / (sp.h - 150); for (let x = 0; x < sp.w; x++) { const q = y * sp.w + x, lv = Math.floor(k * 3.4 + .5 + (bay(x, y) - .5) * .4); if (sp.has[q] && lv > 0) sp.idx[q] = DARK[Math.min(2, lv - 1)][sp.idx[q]]; } } // the body below falls into shadow: the eye and the beard hold the frame
   STATE.done = true;
 }
 // Build the scene in a slice of `ms` milliseconds (clock: performance.now or Date.now). True once built. Deterministic whatever
@@ -643,7 +670,7 @@ export function throneBuildStep(ms = THRONE_SCENE.buildSliceMs, clock = () => (t
 export function throneBuilt() { return STATE.done; }
 export function throneBuild() { while (!throneBuildStep(1e9)); return true; }
 // Free the painting (the scene is over): everything is rebuilt next time.
-export function throneRelease() { STATE.H = STATE.S = STATE.E = STATE.way = STATE.sw = STATE.gen = null; STATE.done = false; MASK.buf = null; }
+export function throneRelease() { POOL.n = 0; POOL.Z = POOL.NX = POOL.NY = POOL.NZ = POOL.M = POOL.T = null; STATE.H = STATE.S = STATE.T = STATE.E = STATE.way = STATE.sw = STATE.gen = null; STATE.done = false; MASK.buf = null; }
 
 // ------------------------------------------------------------------------------------------------ painting a step
 const FRAME = new Uint8Array(W * H);
@@ -856,4 +883,4 @@ export function playThroneScene(canvas, { reducedMotion = false, onEnd = () => {
   return { stop() { if (done) return; done = true; caf(id); throneRelease(); }, skip: finish, get time() { return now; } };
 }
 // The painter's parts, for tests and tuning.
-export const THRONE_INTERNALS = f({ state: () => STATE, palette32: PAL32, field, camera, paintSwordsman: (F, C, s, wind) => run(paintSwordsman(F, C, s, wind)), paintWayfarer, paintThrone: (F, C, seed) => run(paintThrone(F, C, seed)), poseAt, materials: MAT.length - 1 });
+export const THRONE_INTERNALS = f({ state: () => STATE, palette32: PAL32, field: freeField, camera, paintSwordsman: (F, C, s, wind) => run(paintSwordsman(F, C, s, wind)), paintWayfarer, paintThrone: (F, C, seed) => run(paintThrone(F, C, seed)), poseAt, materials: MAT.length - 1 });
