@@ -141,5 +141,148 @@ function* bellScene(calm) {
 }
 export const gravitantBellSequenceGen = bellScene;
 
-export const CAPTURE_PAINTED_7 = f({ gravitantBell: gravitantBellSequenceGen });
+// ================================================================== the Choir of Knives
+// renderer.ts actor(): a dark column (#211b29), six knives (#675174) standing out round it, a lilac light (#c28fe0) high on it;
+// elites.ts: "The Divided Cantor", movement skitter, summons and splits; "Each orbiting shard sings one missing part of the body at
+// its center." / "A segmented thing whose knives circle it like singers round a cantor." / "Struck together, its knives ring in a
+// key no instrument uses." Painted as one column of stacked drums, each a barrel of dark violet stone banded in violet, a lilac
+// crystal for a head, in the forbidden reading room it keeps; its six knives of violet steel circling it, each a flat blade turning
+// edge-on as it passes the sides, catching the window's light on its face; then turning as one and fanning out at the viewer.
+export const CHOIR_PALETTE = f({
+  ink: "#050308", h0: "#0a0810", h1: "#120e1a", h2: "#1c1626", h3: "#2a2236", h4: "#3c3249", h5: "#574a66",
+  c0: "#0e0b13", c1: "#211b29", c2: "#342a40", c3: "#4c3e5c", c4: "#675174", c5: "#8e74a0",
+  l0: "#5a3c78", l1: "#9a6cc0", l2: "#c28fe0", l3: "#e6c8ff", l4: "#fff4ff",
+  w0: "#2a2448", w1: "#4a3e78", w2: "#7a68aa", w3: "#b8a8dc",
+  bk0: "#180f14", bk1: "#28171d", bk2: "#3a2226", bk3: "#523030", g1: "#7a5e34", g2: "#b89656",
+  tx: "#f2eaff",
+});
+export const CHOIR_SCENE = f({ shots: f({ room: 6600, close: 3800 }), title: "The Choir of Knives" });
+const CHOIR_MATS = f({
+  drum: { ramp: ["ink", "c0", "c1", "c2", "c3", "c4", "c5"], tex: "bark", texK: .32, rim: "w3", rimDither: false, dither: .12 },
+  band: { ramp: ["c1", "c2", "l0", "l1", "l2"], emit: .2, tex: "soft", texK: .1, spec: .05, glint: "l4", rim: "l3", rimDither: false, dither: .12 },
+  gem: { ramp: ["c3", "l0", "l1", "l2", "l3", "l4"], emit: .3, facet: 5, facetTilt: .4, spec: .06, glint: "l4", dither: .1 },
+  blade: { ramp: ["ink", "c1", "c2", "c3", "c4", "c5"], tex: "soft", texK: .1, vein: "l1", rim: "l2", rimDither: false, dither: .1 },
+  edge: { ramp: ["c3", "c5", "l2", "l3"], dither: .1 },
+  hilt: { ramp: ["ink", "c0", "c1", "c2", "c3"], tex: "soft", texK: .2, rim: "c5", rimDither: false, dither: .1 },
+  guard: { ramp: ["c1", "c3", "c4", "c5", "l2"], spec: .05, glint: "l3", rim: "l3", rimDither: false, dither: .1 },
+});
+const CHOIR_LIGHT = f({ key: [-.55, -.45, .7], keyK: .45, amb: .04, fill: .04, wrap: .2, gamma: 1.5, rim: [0, -1], rimK: 1.5, outline: "ink", edgeRim: false, rough: 0, line: 4 });
+const CHOIR = f({ cx: 90, top: 56, drums: 6, dh: 28, base: 254, orbit: f([156, 66, 16, 40]), fan: f([118, 50]) });
+// A knife: hilt end at `b`, pointing along unit `d` (screen), blade `len` long and `w` wide, at depth z; `tilt` the blade face's
+// turn to the light ([nx, ny]).
+function knifeParts(P, b, d, len, w, z, tilt) {
+  const n = [-d[1], d[0]], at = (k, s) => [b[0] + d[0] * len * k + n[0] * s, b[1] + d[1] * len * k + n[1] * s];
+  const pts = [at(0, w * .5), at(.55, w * .52), at(.82, w * .36), at(1, 0), at(.82, -w * .3), at(.55, -w * .5), at(0, -w * .5)];
+  P.push({ k: "mem", pts, z, m: "blade", veins: [[...at(.04, 0), ...at(.74, 0)]], veinW: Math.max(.5, w * .1), tilt });
+  const lit = n[0] * -.6 + n[1] * -.8 > 0 ? 1 : -1, e0 = at(.04, lit * w * .48), e1 = at(.55, lit * w * .5), e2 = at(.82, lit * w * .34), e3 = at(.99, 0), er = Math.max(.45, w * .045);
+  for (const [a, c] of [[e0, e1], [e1, e2], [e2, e3]]) P.push({ k: "cap", a: [a[0], a[1], z + .8], b: [c[0], c[1], z + .8], r: [er, er], m: "edge" });
+  const g0 = at(0, w * .72), g1 = at(0, -w * .72); P.push({ k: "cap", a: [g0[0], g0[1], z + 2], b: [g1[0], g1[1], z + 2], r: [1.4, 1.4], m: "guard" });
+  const h0 = at(-.02, 0), h1 = [b[0] - d[0] * len * .26, b[1] - d[1] * len * .26];
+  P.push({ k: "cap", a: [h0[0], h0[1], z + 1], b: [h1[0], h1[1], z + 1], r: [1.3, 1.1], m: "hilt" });
+  P.push({ k: "ell", c: [h1[0] - d[0] * 1.5, h1[1] - d[1] * 1.5, z + 2], r: [1.9, 1.9, 1.6], m: "guard" });
+}
+// The column and its six knives: `ph` the orbit's turn (radians), `fan` 0..1 from circling to fanned out at the viewer.
+function choirParts({ ph = 0, fan = 0 }) {
+  const P = [], C = CHOIR, cx = C.cx;
+  for (let i = 0; i < C.drums; i++) { const y0 = C.top + 24 + i * C.dh, y1 = y0 + C.dh - 3, r = 11 + i * 1.3;
+    P.push({ k: "lathe", cx, prof: [[y0, r - 1.2], [y0 + 1.5, r], [(y0 + y1) / 2, r + .8], [y1 - 1.5, r], [y1, r - 1.2]], z: 0, dz: .85, m: "drum" });
+    P.push({ k: "lathe", cx, prof: [[y1 - .3, r - .4], [y1 + 1, r + .9], [y1 + 2.3, r - .4]], z: 1, dz: .85, m: "band" }); }
+  // the foot: a broad drum on the floor
+  P.push({ k: "lathe", cx, prof: [[C.top + 24 + C.drums * C.dh, 20], [C.base - 4, 25], [C.base, 26]], z: 0, dz: .7, m: "drum" });
+  // the head: a collar and the lilac crystal, three short spines over it
+  P.push({ k: "lathe", cx, prof: [[C.top + 14, 6], [C.top + 19, 10], [C.top + 24, 12]], z: 2, dz: .8, m: "band" });
+  P.push({ k: "ell", c: [cx, C.top + 2, 12], r: [8.5, 17, 8], m: "gem" });
+  for (const s of [-1, 0, 1]) P.push({ k: "cap", a: [cx + s * 6, C.top + 10, 8], b: [cx + s * 11, C.top - 8 - (s ? 0 : 6), 6], r: [1.8, .3], m: "band" });
+  const [oy, rx, ry, rz] = C.orbit, [fy, fr] = C.fan;
+  for (let i = 0; i < 6; i++) {
+    const a = ph + i * Math.PI / 3, front = Math.sin(a);
+    // circling: upright, point up, the face turned out from the column (edge-on at the sides)
+    const ox = cx + Math.cos(a) * rx, oyy = oy + front * ry, oz = front * rz, ow = 10 * (.28 + .72 * Math.abs(front)), olen = 58;
+    // fanned: a half ring over the head, each pointing out from it and toward the viewer (shortened, broad, near)
+    const fa = Math.PI * (-1.1 + i * .24), fx = cx + Math.cos(fa) * fr, fyy = fy + Math.sin(fa) * fr * .9, fz = 60, fw = 12, flen = 30;
+    const k = fan * fan * (3 - 2 * fan), bx = ox + (fx - ox) * k, by = oyy + (fyy - oyy) * k;
+    const d0 = [0, -1], d1 = [Math.cos(fa), Math.sin(fa)], dx = d0[0] + (d1[0] - d0[0]) * k, dy = d0[1] + (d1[1] - d0[1]) * k, dl = Math.hypot(dx, dy) || 1;
+    const tilt = [Math.cos(a) * .7 * (1 - k) - d1[0] * .2 * k, -.25 + .1 * k];
+    knifeParts(P, [bx, by + olen * .5 * (1 - k)], [dx / dl, dy / dl], olen + (flen - olen) * k, ow + (fw - ow) * k, oz + (fz - oz) * k, tilt);
+  }
+  return P;
+}
+// Shot 2, close and from below: the crystal head and the drum under it, the six knives fanned round it, aimed out at the
+// viewer (`k` 0..1: from gathered to fanned wide).
+function choirCloseParts({ k = 1, gl = 0 }) {
+  const P = [], cx = 90, Y = (y) => y;
+  P.push({ k: "lathe", cx, prof: [[Y(197), 28], [Y(200), 32], [Y(203), 28]], z: 2, dz: .8, m: "band" });
+  P.push({ k: "lathe", cx, prof: [[Y(150), 12], [Y(176), 22], [Y(198), 28]], z: 3, dz: .8, m: "drum" });
+  P.push({ k: "ell", c: [cx, Y(112), 24], r: [19, 40, 17], m: "gem" });
+  for (const s of [-1, 0, 1]) P.push({ k: "cap", a: [cx + s * 14, Y(156), 18], b: [cx + s * 26, Y(118 - (s ? 0 : 14)), 14], r: [3.4, .5], m: "band" });
+  for (let i = 0; i < 6; i++) { const fa = Math.PI * (-.97 + i * .188), d = [Math.cos(fa), Math.sin(fa)], R = 30 + 30 * k, len = 42 + 18 * k;
+    knifeParts(P, [cx + d[0] * R, Y(120) + d[1] * R * .95], d, len, 15 + 3 * k, 70, [d[0] * .5 + (gl && i % 2 ? .3 : -.1), -.2 + (gl ? .15 : 0)]); }
+  return P;
+}
+function* choirScene(calm) {
+  const W = W0, H = H0, g = blank(W, H), C = CHOIR;
+  // the reading room: a back wall, a tall lancet window of violet night behind the column, its tracery dark across it
+  paintRock(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, 262], [-4, 262]], { cell: 10, stretch: [1.4, 1], value: .05, gain: .35, grain: .02, dither: .2, crack: .14, ramp: ["ink", "h0", "h1", "h2", "h3"], key: [0, .2, .8], lip: "h3", lipW: 1, lipMin: .6, seed: 7211,
+    light: [{ x: 90, y: 120, r: 90, sx: .8, sy: 1.4, k: .2 }] }); yield;
+  const win = [[58, 250], [58, 92], [62, 66], [72, 44], [90, 30], [108, 44], [118, 66], [122, 92], [122, 250]];
+  paintBand(g, W, H, win, ["w3", "w2", "w1", "w0", "h2"], 40, 250, { tx: 8, ty: 14, grain: .2, seed: 7212 });
+  let n = 0; for (let y = 28; y < 252; y++) for (let x = 56; x < 124; x++) { const p = y * W + x, v = g[p]; if (!v || v[0] !== "w") continue; n++;
+    if (x === 74 || x === 106 || y === 120 || y === 186) g[p] = "h1"; }
+  postWork(n); yield;
+  // the shelves either side: tall cases of book spines (boards a few pixels wide, each its own colour), dark and close
+  for (const [x0, x1, s] of [[-4, 50, 1], [130, W + 4, -1]]) {
+    paintRock(g, W, H, [[x0, -4], [x1, -4], [x1, 300], [x0, 300]], { cell: 12, stretch: [.6, 2], value: .02, gain: .3, ramp: ["ink", "ink", "h0", "h1", "h2"], key: [s, -.2, .6], lip: "h3", lipW: 1, lipMin: .6, seed: 7213 + x0 });
+    for (let k = 0; k < 7; k++) { const y0 = 20 + k * 36, xa = Math.max(0, x0 + (s > 0 ? 2 : 6)), xb = Math.min(W - 1, x1 - (s > 0 ? 6 : 2)); let x = xa;
+      while (x < xb) { const bw = 2 + Math.floor(ih(x + k * 31, 3) * 3), bh = 22 + Math.floor(ih(x + k * 17, 5) * 9), lit = (s > 0 ? x - xa : xb - x) / (xb - xa), tone = ["bk0", "bk1", "bk2", "bk3", "h2"][Math.min(4, Math.floor(ih(x, k) * 3 + lit * 2))];
+        for (let y = y0 + 30 - bh; y < y0 + 30; y++) for (let i = 0; i < bw && x + i < xb; i++) { const p = y * W + x + i; g[p] = i === bw - 1 ? "ink" : (y === y0 + 30 - bh + 3 && ih(x, k + 9) > .6) ? "g1" : tone; n++; }
+        x += bw; }
+      for (let x = xa; x < xb; x++) { g[(y0 + 30) * W + x] = "h3"; g[(y0 + 31) * W + x] = "ink"; } }
+  }
+  postWork(n); yield;
+  // the floor: worn flags, a pale pool where the window falls
+  paintRock(g, W, H, [[-4, 256], [W + 4, 256], [W + 4, H + 4], [-4, H + 4]], { cell: 10, stretch: [2.4, .5], value: .06, gain: .55, ramp: ["ink", "h0", "h1", "h2", "h3", "h4"], key: [0, -.8, .5], lip: "h4", lipW: 1, lipMin: .45, seed: 7215,
+    light: [{ x: 90, y: 276, r: 60, sx: 1.4, sy: .5, k: .35 }] }); yield;
+  const poses = calm ? { orbit: [{ ph: .3 }] } : { orbit: Array.from({ length: 6 }, (_, i) => ({ ph: i * Math.PI / 18 })), turn: [{ ph: .2, fan: .5 }], fan: [{ ph: 0, fan: 1 }] };
+  const spr = yield* poseSprite((p) => paintBody(choirParts(p), { w: W, h: 268, mats: CHOIR_MATS, light: CHOIR_LIGHT, seed: 7216 }), poses, [0, 0], 6);
+  const CK = calm ? [{ t: 0, x: 0, y: 0, pose: "orbit" }] : keysOf([[0, 0, 0, { pose: "orbit" }], [5.6, null, null, { pose: "turn" }], [6.0, null, null, { pose: "fan" }]]);
+  // the singing: rings of lilac out from the knives, struck as they pass round
+  const rings = calm ? [] : [1.6, 2.8, 4.0, 5.0, 6.05].flatMap((t, k) => [0, 1].map((j) => ({ shape: "circle", x: C.cx, y: (k === 4 ? C.fan[0] : C.orbit[0]) / .4, r: 0, dots: 56, stroke: j ? "l1" : "l3", alpha: 0,
+    keys: [{ t: 0, r: 8, alpha: 0 }, { t: t + j * .12, r: 20, alpha: 0 }, { t: t + j * .12 + .08, alpha: 1 }, { t: t + j * .12 + 1.3, r: 96 + j * 12, alpha: 0 }] })));
+  const sc = { id: "choirRoom", w: W, h: H, period: 8, still: .3, seed: 7210, palette: CHOIR_PALETTE, layers: [
+    gridSprite("room", g, W, H),
+    smokeOf(calm, "dust", [40, 30, 100, 230], { scale: [24, 36], ramp: ["h2", "w0", "w1"], threshold: .62, dither: .2, column: [90, 34, 40], light: [0, -1], lit: .5, speed: [0, -1], warpSpeed: [1, -1], seed: 7217 }),
+    { kind: "glow", x: 90, y: 70, r: 76, squash: 1, tint: "l2", amounts: [.1, .2, .3], into: ["h1", "h2", "h3", "h4", "bk1", "bk2", "bk3", "l0", "l1"], only: ["room"], falloff: 1.4, ...(calm ? {} : { pulse: .25, pulseK: 3 }) },
+    { id: "choir", kind: "image", sprite: spr, keys: CK, area: [0, 0, W, 270] },
+    { kind: "glow", x: 90, y: 64, r: 48, squash: 1, tint: "l3", amounts: [.15, .3], into: ["c1", "c2", "c3", "c4", "c5", "l1", "l2", "l3"], only: ["choir"], falloff: 1.4, ...(calm ? {} : { pulse: .3, pulseK: 3 }) },
+    { id: "rings", kind: "vector", area: [0, 40, W, 230], view: { ...V0, squash: .4 }, shapes: rings },
+    smokeOf(calm, "floorMist", [0, 262, W, 58], { scale: [40, 9], ramp: ["h1", "h2", "h3", "w0"], threshold: .55, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [-1, 0], warpSpeed: [1, 1], seed: 7218 }),
+    { kind: "particles", area: [30, 60, 120, 200], count: calm ? 10 : 30, drift: [0, -30], wobble: 4, bob: 1, ramp: ["l0", "l1", "l2"], cycles: 1, spread: 2, seed: 7219 },
+  ] };
+  // shot 2: the close, its own painted backdrop (the window's arch huge behind the head, the stone either side)
+  const gc = blank(W, H);
+  paintRock(gc, W, H, [[-4, -4], [W + 4, -4], [W + 4, H + 4], [-4, H + 4]], { cell: 14, stretch: [.8, 1.6], value: .03, gain: .4, ramp: ["ink", "h0", "h1", "h2", "h3"], key: [0, -.2, .7], lip: "h3", lipW: 1, lipMin: .6, seed: 7221 }); yield;
+  paintBand(gc, W, H, [[22, 330], [22, 120], [34, 64], [60, 22], [90, 6], [120, 22], [146, 64], [158, 120], [158, 330]], ["w3", "w2", "w1", "w0", "h2"], 0, 330, { tx: 10, ty: 18, grain: .2, seed: 7222 });
+  for (let y = 0; y < H; y++) for (const x of [56, 57, 123, 124]) if (gc[y * W + x] && gc[y * W + x][0] === "w") gc[y * W + x] = "h1";
+  postWork(W * H); yield;
+  // the drum under the head, painted into the backdrop (it runs on past the bottom of the frame)
+  const drum = paintBody([{ k: "lathe", cx: 90, prof: [[24, 30], [82, 33], [144, 35]], z: 0, dz: .8, m: "drum" }], { w: W, h: 140, mats: CHOIR_MATS, light: CHOIR_LIGHT, seed: 7227 });
+  for (let p = 0; p < W * 140; p++) if (drum.grid[p] >= 0) gc[180 * W + p] = drum.names[drum.grid[p]];
+  const close = yield* poseSprite((p) => paintBody(choirCloseParts(p), { w: W, h: 268, mats: CHOIR_MATS, light: CHOIR_LIGHT, seed: 7223 }), calm ? { fan: [{ k: 1 }] } : { gather: [{ k: 0 }], fan: [{ k: 1 }, { k: 1, gl: 1 }] }, [0, 0], 3);
+  const scC = { id: "choirClose", w: W, h: H, period: 8, still: .3, seed: 7220, palette: CHOIR_PALETTE, layers: [
+    gridSprite("arch", gc, W, H),
+    smokeOf(calm, "dustC", [10, 0, 160, 300], { scale: [30, 40], ramp: ["w0", "w1", "w2"], threshold: .7, dither: .2, light: [0, -1], lit: .5, speed: [0, -1], warpSpeed: [1, -1], seed: 7224 }),
+    { id: "head", kind: "image", sprite: close, keys: calm ? [{ t: 0, x: 0, y: 0, pose: "fan" }] : keysOf([[0, 0, 0, { pose: "gather" }], [.45, null, null, { pose: "fan" }]]), area: [0, 0, W, 268] },
+    { kind: "glow", x: 90, y: 112, r: 70, squash: 1, tint: "l3", amounts: [.12, .24, .36], into: ["c1", "c2", "c3", "c4", "c5", "l1", "l2", "l3"], only: ["head"], falloff: 1.5, ...(calm ? {} : { pulse: .3, pulseK: 3 }) },
+    smokeOf(calm, "lowMist", [0, 250, W, 70], { scale: [40, 12], ramp: ["h1", "h2", "w0", "w1"], threshold: .55, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 7225 }),
+    { kind: "particles", area: [10, 20, 160, 260], count: calm ? 10 : 28, drift: [0, -26], wobble: 4, bob: 1, ramp: ["l0", "l1", "l2"], cycles: 1, spread: 2, seed: 7226 },
+  ] };
+  const T = CHOIR_SCENE.shots;
+  return seqOf("knifeChoir", CHOIR_SCENE.title, { sc, scC }, [
+    { scene: "sc", duration: T.room, transition: { kind: "fade", duration: 800 }, key: calm ? 3000 : 3400 },
+    { scene: "scC", duration: T.close, key: calm ? 1800 : 2600, captions: [nameCaption(CHOIR_SCENE.title, [800, T.close], 300)] },
+  ], { color: "tx", shadow: "ink" });
+}
+export const knifeChoirSequenceGen = choirScene;
+
+export const CAPTURE_PAINTED_7 = f({ gravitantBell: gravitantBellSequenceGen, knifeChoir: knifeChoirSequenceGen });
 void sweptTail; void sculptRig; void vnoise;
