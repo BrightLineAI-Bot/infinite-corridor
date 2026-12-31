@@ -544,6 +544,8 @@ function* vesperScene(calm) {
     const dx = (x - 90) / (y - HZ + 4), len = (H - y) + 8;
     for (let yy = y; yy < Math.min(H, y + len); yy++) { const t = (yy - y) / len, cx = x + dx * (yy - y) * 1.6, half = hw * (1 + t * 1.6); for (let xx = Math.floor(cx - half); xx <= Math.ceil(cx + half); xx++) { if (xx < 0 || xx >= W) continue; n++; const e = Math.abs(xx - cx) / half; if (e > 1 || (e > .8 && bay(xx, yy) < (e - .8) * 5) || (t > .7 && bay(xx, yy) < (t - .7) * 3)) continue; sh[yy * W + xx] = t < .4 ? "ink" : "as0"; } } }
   postWork(n);
+  // the shadows lie on the plain: painted into its grid (static, no cost a frame)
+  for (let p = 0; p < W * H; p++) if (sh[p]) gr[p] = sh[p];
   for (const [x, y, hw, ht] of stones) paintRock(st, W, H, [[x - hw, y + 1], [x - hw * .9, y - ht * .7], [x - hw * .5, y - ht], [x + hw * .4, y - ht * .96], [x + hw * .95, y - ht * .6], [x + hw, y + 1]], { cell: Math.max(3, hw * .8), stretch: [.8, 1.6], value: .04, gain: .4, ramp: ["ink", "as0", "as1", "as2", "as3"], key: [0, -.3, .3], lip: "sk5", lipW: 1, lipMin: 0, seed: 7414 + x });
   yield;
   // the wings' holes, eaten through them: cleared to the sky, an ember-burnt rim round each
@@ -574,8 +576,6 @@ function* vesperScene(calm) {
     { kind: "glow", x: 90, y: 104, r: 120, squash: 1, tint: "e1", amounts: [.3, .5], into: ["d1", "d2", "d3", "r1", "r2", "r3", "r4", "e1"], only: ["vesper"], edgeOnly: true, rim: 2, falloff: .5 },
     { kind: "glow", x: 90, y: 102, r: 16, squash: 1, tint: "e2", amounts: [.2, .4], into: ["d1", "d2", "d3", "r2", "r3", "r4", "e1", "e2"], only: ["vesper"], falloff: 1.3, ...(calm ? {} : { rise: [4.6, 6] }) },
     gridSprite("plain", gr, W, H),
-    { id: "shadows", kind: "image", sprite: bodyActor((q) => q, { flat: [(() => { const names = [], seen = new Map(), grid = new Int16Array(W * H).fill(-1); for (let p = 0; p < W * H; p++) { const nm = sh[p]; if (!nm) continue; let i = seen.get(nm); if (i === undefined) { i = names.length; names.push(nm); seen.set(nm, i); } grid[p] = i; } return { w: W, h: H, grid, names }; })()] }, [0, 0]),
-      keys: calm ? [{ t: 0, x: 0, y: 0, alpha: .7 }] : [{ t: 0, x: 0, y: 0, alpha: 1 }, { t: 3.6, alpha: 1 }, { t: 5.2, alpha: .7 }], area: [0, HZ, W, H - HZ] },
     ...(calm ? [] : [{ id: "wingShadow", kind: "image", sprite: shadowSpr, keys: [{ t: 0, x: 90, y: HZ + 2, scale: .2, alpha: 0 }, { t: 3.0, x: 90, y: HZ + 6, scale: .3, alpha: .7 }, { t: 4.4, x: 90, y: 250, scale: .7, alpha: .9 }, { t: 5.6, x: 90, y: 330, scale: 1, alpha: .6 }], area: [0, HZ, W, H - HZ] }]),
     gridSprite("stones", st, W, H),
     smokeOf(calm, "ashDrift", [0, HZ - 6, W, 70], { scale: [44, 8], ramp: ["as2", "as3", "gy1", "as4"], threshold: .56, profile: [0, .4, 1], light: [0, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 7418 }),
