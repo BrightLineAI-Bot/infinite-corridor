@@ -68,17 +68,20 @@ export const MURAL = Object.freeze({
   flow: { per: 1.4, classes: 6, steps: ["fine", "regular", "regular", "bold", "bold", "heavy"], tattooSteps: ["regular", "regular", "bold", "bold", "heavy", "heavy"] },
   // the tattoo's edge (muralMoldGrowth). The explored world is a tear in the void: its rim a hollow tube `pad` cells outside
   // the read ground all the way round (`tube` cells across, a `wall` outline, its inner line closed), sampled `borderStep`
-  // apart (never more than `maxSamples` points). Round it the mould has grown like scar tissue (`scar`): bands of tissue on
-  // the tube's outer side at `bands` cells out, pressed closer by `press` × the stress where the tear turns (a convex corner
-  // or a tip: `straight` is a straight run's share of read pages in the 5×5 round a point, `corner` how much less a corner's
-  // is), wandering by `wander` (a noise `noiseScale` cells across), each kept where a noise `breakScale` across is under
-  // `keep` (+ `keepStress` × the stress); drawn as `style` "hollow" (tissue in the tube's own outline: `widths`, merging with
-  // it) or "line" (`weights`); and fibres pulled across them, `fibreBase` + `fibres` × the stress a cell of rim, `fibreLen`
-  // long, turned up to `fibreTurn`. At most `maxPieces` band pieces and `maxFibres` fibres.
+  // apart (never more than `maxSamples` points). Round it, froth (`mesh`): our world held in bubbles, breaking into smaller
+  // and smaller ones until they stop existing in the sea of nothing. Bubbles are packed against the tube's outer side, `rMax`
+  // cells across the radius next to it, falling away by e every `decay` + `decayStress` × the stress cells out (never under
+  // `rMin`), so the froth runs deep at a corner and short along a straight run; any two keep a gap of `gapMin` + `gapK` ×
+  // their mean radius, and the tube `gap`; the froth is `thin` cells deep along a straight run and `wide` at a corner (the
+  // stress where the tear turns: `straight` is a straight run's share of read pages in the 5×5 round a point, `corner` how much
+  // less a corner's is); the small ones drift aside (`drift` × their distance) and thin out (fewer as the radius nears `rMin`,
+  // over `fade` × `rMax`), so the froth dissolves rather than ending in a line; a bubble is kept only if it touches the tube or a
+  // kept bubble nearer it; along a straight run up to
+  // `sparse` of them are left open. Beyond, a little flotsam: at most `maxFlotsam` tiny bubbles (`flotsamR` cells) drifting
+  // out to `reach`, about `flotsam` a rim point (more where stressed). Drawn in the `stroke` weight; at most `maxCells`.
   mold: { pad: .3, tube: .09, borderStep: .06, maxSamples: 120000, wall: "fine",
-    scar: { bands: [.17, .265, .37, .49], press: 1.6, straight: .4, corner: .22, wander: .035, noiseScale: .6, breakScale: .65,
-      keep: [.2, .09, .04, .015], keepStress: .8, style: "hollow", widths: [.06, .05, .043, .036], weights: ["fine", "fine", "hair", "hair"],
-      fibreBase: .03, fibres: 3.2, fibreLen: [.14, .42], fibreTurn: .45, fibreGap: .03, maxPieces: 16000, maxFibres: 260 } },
+    mesh: { gap: .02, gapMin: .008, gapK: .3, rMin: .01, rMax: .072, decay: .1, decayStress: .17, drift: .12, fade: .3, thin: .17, wide: .56, reach: .8, straight: .4, corner: .22, jitter: .35, sparse: .4,
+      flotsam: .025, flotsamR: [.008, .015], maxFlotsam: 60, stroke: "fine", maxCells: 9000 } },
   // emblem units (outward is up): a beast home's inverted hollow triangle, its apex at `beastAt` (pointing in, toward the
   // Refuge), its base `beastLen` farther out, `beastHalf` wide;
   // the tattoo's disc under an emblem
@@ -386,24 +389,20 @@ export function muralMoldGrowth(cells) {
       }
     }
   };
-  // a smooth value noise in [-1, 1] (`scale` cells to a lattice step), for the tissue's irregularity
-  const noise = (X, Y, scale, salt) => { const u = X / scale, v = Y / scale, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, su = fu * fu * (3 - 2 * fu), sv = fv * fv * (3 - 2 * fv);
-    const h = (p, q) => unit(mix(p, q, salt)) * 2 - 1; return (h(i, j) * (1 - su) + h(i + 1, j) * su) * (1 - sv) + (h(i, j + 1) * (1 - su) + h(i + 1, j + 1) * su) * sv; };
   // the stress at a point: where the edge of the read ground turns outward (a convex corner, a tip), 1; along a straight
   // run, 0 (the share of read pages in the 5×5 round it: about two fifths on a straight run, fewer at a corner); smooth,
   // by interpolating the lattice
   const fracAt = (i, j) => { let n = 0; for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) n += solid(i + di, j + dj) ? 1 : 0; return n / 25; };
-  const stressLat = new Map(), S = M.scar;
+  const stressLat = new Map(), S = M.mesh;
   const stressAt = (X, Y) => { const i = Math.floor(X), j = Math.floor(Y), fu = X - i, fv = Y - j;
     const at = (p, q) => { const k = p + "," + q; let v = stressLat.get(k); if (v === undefined) { v = Math.max(0, Math.min(1, (S.straight - fracAt(p, q)) / S.corner)); stressLat.set(k, v); } return v; };
     return (at(i, j) * (1 - fu) + at(i + 1, j) * fu) * (1 - fv) + (at(i, j + 1) * (1 - fu) + at(i + 1, j + 1) * fu) * fv; };
-  // the root tube (the contour `pad` out) and the scar: bands of tissue gathered on the tube's outer side, pressed closer and
-  // more of them where the tear is stressed, broken and fewer farther out
-  let area = 0; const boxes = [], reach = M.pad + S.bands[S.bands.length - 1] + .3;
+  // the root tube: the contour `pad` out, by marching squares over each island's box
+  let area = 0; const boxes = [], reach = M.pad + S.reach + .3;
   for (const isl of islands) { const C = isl.cells; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let q = 0; q < C.length; q += 2) { x0 = Math.min(x0, C[q]); x1 = Math.max(x1, C[q]); y0 = Math.min(y0, C[q + 1]); y1 = Math.max(y1, C[q + 1]); } const m = .5 + reach + .2; boxes.push([x0 - m, x1 + m, y0 - m, y1 + m]); area += (x1 - x0 + 2 * m) * (y1 - y0 + 2 * m); }
-  const step = Math.max(M.borderStep, Math.sqrt(area / M.maxSamples)), border = [], bands = [], fibres = [];
+  const step = Math.max(M.borderStep, Math.sqrt(area / M.maxSamples)), border = [];
   for (const [x0, x1, y0, y1] of boxes) {
-    const nx = Math.ceil((x1 - x0) / step) + 1, ny = Math.ceil((y1 - y0) / step) + 1, D = new Float32Array(nx * ny), V = new Float32Array(nx * ny), ST = new Float32Array(nx * ny);
+    const nx = Math.ceil((x1 - x0) / step) + 1, ny = Math.ceil((y1 - y0) / step) + 1, D = new Float32Array(nx * ny), V = new Float32Array(nx * ny);
     // a local occupancy grid of solid pages, for a fast distance field over this box
     const ox = Math.floor(x0) - 3, oy = Math.floor(y0) - 3, ow = Math.ceil(x1) - ox + 4, oh = Math.ceil(y1) - oy + 4, occ = new Uint8Array(ow * oh);
     for (let j = 0; j < oh; j++) for (let i = 0; i < ow; i++) occ[j * ow + i] = solid(ox + i, oy + j) ? 1 : 0;
@@ -417,25 +416,55 @@ export function muralMoldGrowth(cells) {
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const X = x0 + i * step, Y = y0 + j * step; D[j * nx + i] = fdist(X, Y); }
     for (let k = 0; k < nx * ny; k++) V[k] = D[k] - M.pad;
     march(V, nx, ny, x0, y0, step, (p, q, r, t) => border.push(p, q, r, t));
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; ST[k] = D[k] > M.pad && D[k] < reach + .2 ? stressAt(x0 + i * step, y0 + j * step) : 0; }
-    for (let b = 0; b < S.bands.length && bands.length / 5 < S.maxPieces; b++) {
-      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i, X = x0 + i * step, Y = y0 + j * step;
-        V[k] = (D[k] - M.pad) * (1 + S.press * ST[k]) + noise(X, Y, S.noiseScale, 211 + b) * S.wander - S.bands[b]; }
-      march(V, nx, ny, x0, y0, step, (p, q, r, t) => {   // kept where the tissue holds: always near the tube, broken farther out, fuller where stressed
-        const mx = (p + r) / 2, my = (q + t) / 2, st = stressAt(mx, my), keep = S.keep[b] + S.keepStress * st;
-        if (noise(mx, my, S.breakScale, 223 + b) * .5 + .5 > keep) return; if (bands.length / 5 >= S.maxPieces) return; bands.push(p, q, r, t, b); });
+  }
+  // the lichen: cells packed outward from the tube's outer side, from each point of the rim in turn (in a fixed order), each
+  // placed only where it keeps the gap from every cell placed before it; then only those that hold on (touch the tube, or a
+  // kept cell nearer it) are kept
+  const lich = [], grid = new Map(), G0 = M.tube / 2 + S.gap, cellKey = (X, Y) => Math.floor(X / .2) + "," + Math.floor(Y / .2);
+  const clear = (X, Y, r) => { const gx = Math.floor(X / .2), gy = Math.floor(Y / .2);
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = grid.get((gx + di) + "," + (gy + dj)); if (!a) continue; for (const q of a) if (Math.hypot(X - lich[q * 4], Y - lich[q * 4 + 1]) < r + lich[q * 4 + 2] + gapOf(r, lich[q * 4 + 2]) - 1e-9) return false; }
+    return true; };
+  const radiusAt = (d, st = 0) => Math.max(S.rMin, S.rMax * Math.exp(-Math.max(0, d) / (S.decay + S.decayStress * st)));   // d: from the tube's outer edge; largest against it, falling away
+  const gapOf = (r1, r2) => S.gapMin + S.gapK * (r1 + r2) / 2;
+  for (let i = 0; i < border.length && lich.length / 4 < S.maxCells; i += 4) {
+    const mx = (border[i] + border[i + 2]) / 2, my = (border[i + 1] + border[i + 3]) / 2, st = stressAt(mx, my), depth = S.thin + (S.wide - S.thin) * st;
+    const e = .02, gx = dist(mx + e, my) - dist(mx - e, my), gy = dist(mx, my + e) - dist(mx, my - e), gl = Math.hypot(gx, gy) || 1, ux = gx / gl, uy = gy / gl;
+    let d = 0;
+    for (let row = 0; row < 16 && d < depth; row++) {
+      const r = radiusAt(d, st), h = mix(Math.floor(mx * 997) + row * 13, Math.floor(my * 991), 401), side = (unit(h) - .5) * 2 * (S.jitter * r + S.drift * d);
+      if (r < S.rMin * 1.5) break;                                                                                  // the froth ends
+      if (row > 0 && unit(h >>> 11) > Math.min(1, (r - S.rMin) / (S.rMax * S.fade))) { d += 2 * r + gapOf(r, r); continue; }   // and thins as it shrinks
+      if (unit(h >>> 7) < S.sparse * (1 - st)) { d += 2 * r + gapOf(r, r); continue; }   // calmer along a straight run: some left open
+      const X = mx + ux * (G0 + d + r) - uy * side, Y = my + uy * (G0 + d + r) + ux * side, dd = dist(X, Y);
+      if (dd - r >= M.pad + M.tube / 2 + S.gap - 1e-6 && dd + r <= M.pad + M.tube / 2 + S.gap + S.wide + .05 && clear(X, Y, r)) {   // clear of the tube, within the band, clear of every cell
+        const q = lich.length / 4; lich.push(X, Y, r, dd - r - (M.pad + M.tube / 2)); const k = cellKey(X, Y); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(q);
+      }
+      d += 2 * r + gapOf(r, radiusAt(d + 2 * r, st));
     }
   }
-  // fibres: short strokes pulled across the bands, outward, where the tear is stressed (contracture, stitching)
-  for (let i = 0; i < border.length && fibres.length / 6 < S.maxFibres; i += 4) {
-    const mx = (border[i] + border[i + 2]) / 2, my = (border[i + 1] + border[i + 3]) / 2, h = mix(Math.floor(mx * 997), Math.floor(my * 991), 227), st = stressAt(mx, my);
-    if (unit(h) >= (S.fibreBase + S.fibres * st) * step) continue;
-    const e = .02, gx = dist(mx + e, my) - dist(mx - e, my), gy = dist(mx, my + e) - dist(mx, my - e), gl = Math.hypot(gx, gy) || 1, tw = (unit(h >>> 5) - .5) * 2 * S.fibreTurn;
-    const ux = (gx / gl) * Math.cos(tw) - (gy / gl) * Math.sin(tw), uy = (gx / gl) * Math.sin(tw) + (gy / gl) * Math.cos(tw), r0 = M.tube / 2 + S.fibreGap, len = S.fibreLen[0] + (S.fibreLen[1] - S.fibreLen[0]) * unit(h >>> 11) * (.5 + .5 * st);
-    const sx = mx + ux * r0, sy = my + uy * r0, ex = sx + ux * len, ey = sy + uy * len, bend = (h & 1 ? 1 : -1) * len * .25;
-    fibres.push(sx, sy, (sx + ex) / 2 - uy * bend, (sy + ey) / 2 + ux * bend, ex, ey);
+  // hold on: in order of nearness to the tube, a cell stays if it touches the tube or a cell that stays
+  const n0 = lich.length / 4, order = Array.from({ length: n0 }, (_, q) => q).sort((a, b) => lich[a * 4 + 3] - lich[b * 4 + 3] || a - b), keep = new Uint8Array(n0), circles = [];
+  for (const q of order) {
+    const X = lich[q * 4], Y = lich[q * 4 + 1], r = lich[q * 4 + 2]; if (lich[q * 4 + 3] <= S.gap * 2.5) { keep[q] = 1; continue; }
+    const gx = Math.floor(X / .2), gy = Math.floor(Y / .2);
+    for (let dj = -1; dj <= 1 && !keep[q]; dj++) for (let di = -1; di <= 1 && !keep[q]; di++) { const a = grid.get((gx + di) + "," + (gy + dj)); if (!a) continue;
+      for (const o of a) if (keep[o] && lich[o * 4 + 3] < lich[q * 4 + 3] && Math.hypot(X - lich[o * 4], Y - lich[o * 4 + 1]) <= r + lich[o * 4 + 2] + gapOf(r, lich[o * 4 + 2]) * 3) { keep[q] = 1; break; } }
   }
-  const res = { border: Float32Array.from(border), borderCount: border.length / 4, bands: Float32Array.from(bands), bandCount: bands.length / 5, fibres: Float32Array.from(fibres), fibreCount: fibres.length / 6 };
+  for (let q = 0; q < n0; q++) if (keep[q]) circles.push(lich[q * 4], lich[q * 4 + 1], lich[q * 4 + 2]);
+  const bubbles = circles.length / 3;
+  // flotsam: a few tiny bubbles drifting beyond the froth, clear of everything, within `reach`
+  let flot = 0;
+  for (let i = 0; i < border.length && flot < S.maxFlotsam; i += 4) {
+    const mx = (border[i] + border[i + 2]) / 2, my = (border[i + 1] + border[i + 3]) / 2, h = mix(Math.floor(mx * 983), Math.floor(my * 977), 431), st = stressAt(mx, my);
+    if (unit(h) >= S.flotsam * (.3 + st)) continue;
+    const e = .02, gx = dist(mx + e, my) - dist(mx - e, my), gy = dist(mx, my + e) - dist(mx, my - e), gl = Math.hypot(gx, gy) || 1, tw = (unit(h >>> 5) - .5) * 1.2, ux = gx / gl, uy = gy / gl;
+    const vx = ux * Math.cos(tw) - uy * Math.sin(tw), vy = ux * Math.sin(tw) + uy * Math.cos(tw), r = S.flotsamR[0] + (S.flotsamR[1] - S.flotsamR[0]) * unit(h >>> 9);
+    const depth = S.thin + (S.wide - S.thin) * st, out = M.tube / 2 + depth + .08 + Math.max(0, S.reach - depth - .2) * unit(h >>> 13), X = mx + vx * out, Y = my + vy * out, dd = dist(X, Y);
+    if (dd + r > M.pad + S.reach || dd - r < M.pad + M.tube / 2 + S.gap) continue;
+    let ok = true; for (let q = 0; q < circles.length && ok; q += 3) if (Math.hypot(X - circles[q], Y - circles[q + 1]) < r + circles[q + 2] + gapOf(r, circles[q + 2])) ok = false;
+    if (!ok) continue; circles.push(X, Y, r); flot++;
+  }
+  const res = { border: Float32Array.from(border), borderCount: border.length / 4, cells: Float32Array.from(circles), cellCount: circles.length / 3, flotsamCount: flot, bubbleCount: bubbles };
   MOLD_CACHE = { ref: list, sig, out: res };
   return res;
 }
@@ -623,36 +652,20 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     if (centreOn && s >= MURAL.lod.node) (tattoo ? drawTattooCentre : drawCentre)(centre, apo, lwMotif, lwThin, lwDeep, reveal);
     return vis.length;
 
-    // The tattoo's edge: the slime mould round each island of read ground (muralMoldGrowth, cached on the cells), drawn in its
-    // stroke weights, thickest at the roots; only the segments in view.
+    // The tattoo's edge: the rim tube round each island of read ground, hollow (its inner line closed), and the lichen crusting
+    // round it, clean circles in one stroke (muralMoldGrowth, cached on the cells); only what is in view.
     function mold() {
-      if (s < MURAL.lod.node) return; const G = muralMoldGrowth(list), M = MURAL.mold, S = M.scar, bd = G.border, bn = G.bands, fb = G.fibres; if (!G.borderCount) return;
+      if (s < MURAL.lod.node) return; const G = muralMoldGrowth(list), M = MURAL.mold, bd = G.border, cl = G.cells; if (!G.borderCount) return;
       const vx0 = ccx - hw / s - 1, vx1 = ccx + hw / s + 1, vy0 = ccy - hh / s - 1, vy1 = ccy + hh / s + 1, wall = strokeW(M.wall);
-      const SX = (v) => x + hw + (v - ccx) * s, SY = (v) => y + hh + (v - ccy) * s, inView = (ax, ay, bx, by) => !(Math.max(ax, bx) < vx0 || Math.min(ax, bx) > vx1 || Math.max(ay, by) < vy0 || Math.min(ay, by) > vy1);
-      const hollow = S.style === "hollow";
-      // hollow: the rim tube (and, hollow, the tissue bands) stroked at width plus the wall in ink, then all of them at width less
-      // the wall in the ground's colour: one outline round the union, the rim's inner line closed, the tissue fused onto its
-      // outer side; rounded caps and joins
-      for (let pass = 0; pass < 2; pass++) {
-        ctx.strokeStyle = pass ? GROUND : LINE;
-        let any = false; ctx.beginPath();
-        for (let i = 0; i < G.borderCount; i++) { const o = i * 4; if (!inView(bd[o], bd[o + 1], bd[o + 2], bd[o + 3])) continue; any = true; ctx.moveTo(SX(bd[o]), SY(bd[o + 1])); ctx.lineTo(SX(bd[o + 2]), SY(bd[o + 3])); }
+      const SX = (v) => x + hw + (v - ccx) * s, SY = (v) => y + hh + (v - ccy) * s;
+      for (let pass = 0; pass < 2; pass++) {   // the tube: ink at its width plus the wall, then the ground's colour at its width less the wall
+        ctx.strokeStyle = pass ? GROUND : LINE; let any = false; ctx.beginPath();
+        for (let i = 0; i < G.borderCount; i++) { const o = i * 4, ax = bd[o], ay = bd[o + 1], bx = bd[o + 2], by = bd[o + 3]; if (Math.max(ax, bx) < vx0 || Math.min(ax, bx) > vx1 || Math.max(ay, by) < vy0 || Math.min(ay, by) > vy1) continue; any = true; ctx.moveTo(SX(ax), SY(ay)); ctx.lineTo(SX(bx), SY(by)); }
         if (any) { ctx.lineWidth = pass ? Math.max(.5, s * M.tube - wall) : s * M.tube + wall; ctx.stroke(); }
-        if (!hollow) continue;
-        for (let k = 0; k < S.bands.length; k++) {
-          any = false; ctx.beginPath();
-          for (let i = 0; i < G.bandCount; i++) { const o = i * 5; if (bn[o + 4] !== k || !inView(bn[o], bn[o + 1], bn[o + 2], bn[o + 3])) continue; any = true; ctx.moveTo(SX(bn[o]), SY(bn[o + 1])); ctx.lineTo(SX(bn[o + 2]), SY(bn[o + 3])); }
-          if (any) { const wd = s * S.widths[k]; ctx.lineWidth = pass ? Math.max(.5, wd - wall) : wd + wall; ctx.stroke(); }
-        }
       }
-      if (!hollow) for (let k = 0; k < S.bands.length; k++) {   // or as fine lines, one weight a band
-        let any = false; ctx.beginPath(); ctx.strokeStyle = LINE;
-        for (let i = 0; i < G.bandCount; i++) { const o = i * 5; if (bn[o + 4] !== k || !inView(bn[o], bn[o + 1], bn[o + 2], bn[o + 3])) continue; any = true; ctx.moveTo(SX(bn[o]), SY(bn[o + 1])); ctx.lineTo(SX(bn[o + 2]), SY(bn[o + 3])); }
-        if (any) { ctx.lineWidth = strokeW(S.weights[k]); ctx.stroke(); }
-      }
-      if (G.fibreCount) {   // the fibres, fine, over the tissue
-        ctx.strokeStyle = LINE; ctx.lineWidth = strokeW("fine"); ctx.beginPath(); let any = false;
-        for (let i = 0; i < G.fibreCount; i++) { const o = i * 6; if (!inView(fb[o], fb[o + 1], fb[o + 4], fb[o + 5])) continue; any = true; ctx.moveTo(SX(fb[o]), SY(fb[o + 1])); ctx.quadraticCurveTo(SX(fb[o + 2]), SY(fb[o + 3]), SX(fb[o + 4]), SY(fb[o + 5])); }
+      if (G.cellCount) {
+        ctx.strokeStyle = LINE; ctx.lineWidth = strokeW(M.mesh.stroke); ctx.beginPath(); let any = false;
+        for (let i = 0; i < G.cellCount; i++) { const o = i * 3, cx2 = cl[o], cy2 = cl[o + 1], r = cl[o + 2]; if (cx2 + r < vx0 || cx2 - r > vx1 || cy2 + r < vy0 || cy2 - r > vy1) continue; any = true; ctx.moveTo(SX(cx2) + r * s, SY(cy2)); ctx.arc(SX(cx2), SY(cy2), r * s, 0, TAU); }
         if (any) ctx.stroke();
       }
     }

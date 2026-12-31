@@ -192,33 +192,32 @@ test('every emblem turns to its page\'s exact bearing from the Refuge, its own t
   }
 });
 
-test('the tattoo: no great circles; at its edge a light slime mould, deterministic, bounded, hollow, outside the read ground, far sparser than before', () => {
+test('the tattoo: no great circles; at its edge the rim and its froth, deterministic, bounded, tattoo only', () => {
   const cells = walk(120), arcs = (r) => r.log.filter((l) => l.startsWith('arc(')).map((l) => +l.slice(4, -1).split(',')[2]);
   const t = draw(cells, { tattoo: true }), c = draw(cells);
   assert.ok(!arcs(t).some((r) => r > 40), 'no great circles in the tattoo');
   assert.ok(arcs(c).some((r) => r > 40), 'the colour mural keeps them');
   // deterministic, and stable for the same pages
   const g1 = muralMoldGrowth(cells), g2 = muralMoldGrowth(cells.map((x) => ({ ...x })));
-  assert.ok(g1.bandCount > 20); assert.deepEqual([...g1.bands], [...g2.bands]); assert.deepEqual([...g1.fibres], [...g2.fibres]); assert.deepEqual([...g1.border], [...g2.border]);
-  // bounded: pieces capped, draw calls constant
-  const big = walk(400, 3), gb = muralMoldGrowth(big); assert.ok(gb.bandCount <= MURAL.mold.scar.maxPieces && gb.fibreCount <= MURAL.mold.scar.maxFibres);
+  assert.ok(g1.cellCount > 20); assert.deepEqual([...g1.cells], [...g2.cells]); assert.deepEqual([...g1.border], [...g2.border]);
+  // bounded: bubbles and flotsam capped, draw calls constant
+  const big = walk(400, 3), gb = muralMoldGrowth(big); assert.ok(gb.cellCount <= MURAL.mold.mesh.maxCells + MURAL.mold.mesh.maxFlotsam && gb.flotsamCount <= MURAL.mold.mesh.maxFlotsam);
   for (const r of [t, draw(big, { tattoo: true, cell: 10 }, 1000, 1000)]) assert.ok(r.counts.draw <= 80, `draw calls ${r.counts.draw}`);
-  // hollow: the tissue is drawn as outlines (ink strokes paired with narrower knock-out strokes), never filled
+  // clean circles in one stroke from the set; the rim stays hollow (an ink stroke paired with a knock-out)
   const d6 = []; for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (Math.hypot(x, y) <= 6.6) d6.push({ px: x, py: y, explored: 1 });
-  const tl = draw(d6, { tattoo: true, cell: 40 }, 800, 800).log; let cur = '', inkW = [], hollowW = [];
-  for (const l of tl) { if (l.startsWith('strokeStyle=')) cur = l.split('=')[1]; if (l.startsWith('lineWidth=')) { const wv = +l.split('=')[1]; if (cur === '#ffffff') hollowW.push(wv); else if (cur === '#000000') inkW.push(wv); } }
-  assert.ok(hollowW.length >= 2, 'hollow');
-  for (const hv of hollowW) if (hv > .5 + 1e-9) assert.ok(inkW.some((iv) => Math.abs(iv - hv - 2 * Math.max(MURAL.minPx, 40 * MURAL.strokes[MURAL.mold.wall])) < 1e-6), `hollow ${hv} pairs with an ink stroke`);
-  // tattoo only: the ink rendering of the colour design draws no scar (no knock-out strokes of the tissue widths)
-  const inkLog = draw(d6, { ink: true, cell: 40 }, 800, 800).log; const tissueW = new Set(MURAL.mold.scar.widths.map((wd) => (40 * wd - Math.max(MURAL.minPx, 40 * MURAL.strokes[MURAL.mold.wall])).toFixed(6)));
-  assert.ok(!inkLog.some((l) => l.startsWith('lineWidth=') && tissueW.has((+l.split('=')[1]).toFixed(6))));
-  // each sling island scars too
+  const tl = draw(d6, { tattoo: true, cell: 40 }, 800, 800).log;
+  assert.ok(tl.includes(`lineWidth=${Math.max(MURAL.minPx, 40 * MURAL.strokes[MURAL.mold.mesh.stroke])}`));
+  assert.ok(tl.includes('strokeStyle=#ffffff'), 'the rim is hollow');
+  // tattoo only: the ink rendering of the colour design draws no froth (none of its bubbles)
+  const gd = muralMoldGrowth(d6), inkLog = draw(d6, { ink: true, cell: 40 }, 800, 800).log, bx = (400 + gd.cells[0] * 40), br = gd.cells[2] * 40;
+  assert.ok(!inkLog.some((l) => { if (!l.startsWith('arc(')) return false; const a2 = l.slice(4, -1).split(',').map(Number); return Math.abs(a2[0] - bx) < 1e-3 && Math.abs(a2[2] - br) < 1e-3; }));
+  // each sling island has its own rim
   const isl = muralMoldGrowth([{ px: 0, py: 0, explored: 1 }, { px: 12, py: 5, explored: 1 }]);
   let near = 0; for (let i = 0; i < isl.borderCount; i++) if (Math.hypot(isl.border[i * 4] - 12, isl.border[i * 4 + 1] - 5) < 1.2) near++;
   assert.ok(near > 10, 'the island has its own rim');
 });
 
-test('the mould\'s root tube: an even padding outside the read ground, its line closed; tendrils start on it and stay close', () => {
+test('the rim tube: an even padding outside the read ground, its line closed; the froth packed outside it, large to small, without overlap', () => {
   // the read ground's distance field, as the mould measures it (octagons, and squares between read neighbours)
   const K = [-.9238795325, .3826834323, .4142135623];
   const oct = (x, y) => { let px = Math.abs(x), py = Math.abs(y), d = K[0] * px + K[1] * py; if (d < 0) { px -= 2 * d * K[0]; py -= 2 * d * K[1]; } d = -K[0] * px + K[1] * py; if (d < 0) { px += 2 * d * K[0]; py -= 2 * d * K[1]; } const cx = Math.max(-K[2] * .5, Math.min(K[2] * .5, px)); px -= cx; py -= .5; return Math.hypot(px, py) * Math.sign(py); };
@@ -231,13 +230,21 @@ test('the mould\'s root tube: an even padding outside the read ground, its line 
     const ends = new Map();
     for (let i = 0; i < G.borderCount; i++) for (const k of [0, 2]) {
       const X = G.border[i * 4 + k], Y = G.border[i * 4 + k + 1]; assert.ok(Math.abs(dist(X, Y) - M.pad) < tol, `border point ${X},${Y} at ${dist(X, Y).toFixed(3)} from the read ground`);
-      const key = X.toFixed(5) + ',' + Y.toFixed(5); ends.set(key, (ends.get(key) || 0) + 1);
+      const key = Math.round(X * 1e5) + ',' + Math.round(Y * 1e5); ends.set(key, (ends.get(key) || 0) + 1);   // (integers: no -0 vs 0)
     }
     for (const [key, n] of ends) assert.equal(n % 2, 0, `the root tube's line is open at ${key}`);
-    // the scar stays in its band: outside the rim tube, within the outermost band (and its wander) of the read ground
-    const S = M.scar, outer = M.pad + S.bands[S.bands.length - 1] + S.wander + .05, inner = M.pad + M.tube / 2;
-    for (let i = 0; i < G.bandCount; i++) for (const k of [0, 2]) { const d = dist(G.bands[i * 5 + k], G.bands[i * 5 + k + 1]); assert.ok(d > inner && d < outer, `tissue at ${d.toFixed(3)}, outside ${inner} and within ${outer.toFixed(3)}`); }
-    for (let i = 0; i < G.fibreCount; i++) { const d0 = dist(G.fibres[i * 6], G.fibres[i * 6 + 1]); assert.ok(d0 > M.pad && d0 < M.pad + .2, 'a fibre starts at the rim'); assert.ok(dist(G.fibres[i * 6 + 4], G.fibres[i * 6 + 5]) < M.pad + S.fibreLen[1] + .2, 'and stays close'); }
+    // the froth: every bubble clear of the rim tube and within its reach; no two closer than their gap (which scales with size)
+    const H = M.mesh, inner = M.pad + M.tube / 2 + H.gap - 1e-4, outer = M.pad + H.reach + 1e-4, gapOf = (r1, r2) => H.gapMin + H.gapK * (r1 + r2) / 2;
+    for (let i = 0; i < G.cellCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], r = G.cells[i * 3 + 2], d = dist(X, Y);
+      assert.ok(d - r >= inner - tol && d + r <= outer + tol, `bubble at ${(d - r).toFixed(3)}..${(d + r).toFixed(3)} from the read ground, band ${inner.toFixed(3)}..${outer.toFixed(3)}`); }
+    for (let i = 0; i < G.cellCount; i++) for (let j = i + 1; j < G.cellCount; j++) {
+      const dx = G.cells[i * 3] - G.cells[j * 3], dy = G.cells[i * 3 + 1] - G.cells[j * 3 + 1]; if (Math.abs(dx) > .3 || Math.abs(dy) > .3) continue;
+      const ri = G.cells[i * 3 + 2], rj = G.cells[j * 3 + 2]; assert.ok(Math.hypot(dx, dy) >= ri + rj + gapOf(ri, rj) - 1e-6, 'two bubbles too close'); }
+    // large against the rim, smaller outward: the mean radius falls with distance from the tube
+    const bands = [[0, .12], [.12, .3], [.3, .8]].map(([lo, hi]) => { let n = 0, sum = 0; for (let i = 0; i < G.cellCount; i++) { const d = dist(G.cells[i * 3], G.cells[i * 3 + 1]) - (M.pad + M.tube / 2); if (d >= lo && d < hi) { n++; sum += G.cells[i * 3 + 2]; } } return n ? sum / n : null; }).filter((v) => v !== null);
+    for (let k = 1; k < bands.length; k++) assert.ok(bands[k] < bands[k - 1], `mean radius ${bands.map((v) => v.toFixed(3)).join(' > ')}`);
+    // flotsam: capped, tiny
+    assert.ok(G.flotsamCount <= H.maxFlotsam); for (let i = G.bubbleCount; i < G.cellCount; i++) assert.ok(G.cells[i * 3 + 2] <= H.flotsamR[1] + 1e-9, 'flotsam is small');
   }
 });
 
@@ -270,14 +277,19 @@ test('the drawing rules: threads run exactly straight between cell centres and e
   const ln = snapped.log.find((l) => /^lineTo\(/.test(l) && true); assert.ok(ln);
 });
 
-test('the scar is heavier where the tear turns than along its straight runs', () => {
-  // a long rectangle of read ground: its four corners against the middles of its long sides
+test('the froth is heavier where the tear turns than along its straight runs, and none of it strays but the flotsam', () => {
   const rect = []; for (let x = 0; x < 14; x++) for (let y = 0; y < 4; y++) rect.push({ px: x, py: y, explored: 1 });
   const G = muralMoldGrowth(rect); let corner = 0, straight = 0;
-  const len = (o) => Math.hypot(G.bands[o + 2] - G.bands[o], G.bands[o + 3] - G.bands[o + 1]);
-  for (let i = 0; i < G.bandCount; i++) { const o = i * 5, X = (G.bands[o] + G.bands[o + 2]) / 2, Y = (G.bands[o + 1] + G.bands[o + 3]) / 2;
-    if (Math.min(Math.hypot(X + .5, Y + .5), Math.hypot(X - 13.5, Y + .5), Math.hypot(X + .5, Y - 3.5), Math.hypot(X - 13.5, Y - 3.5)) < 1.3) corner += len(o);
-    else if (X > 4.5 && X < 8.5) straight += len(o); }
-  // per unit of rim: four corner regions (about 2 cells of rim each) against two straight stretches (4 cells each)
-  assert.ok(corner / 8 > 2 * (straight / 8), `corners ${corner.toFixed(2)} vs straight ${straight.toFixed(2)}`);
+  for (let i = 0; i < G.cellCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], a = Math.PI * G.cells[i * 3 + 2] ** 2;
+    if (Math.min(Math.hypot(X + .5, Y + .5), Math.hypot(X - 13.5, Y + .5), Math.hypot(X + .5, Y - 3.5), Math.hypot(X - 13.5, Y - 3.5)) < 1.3) corner += a;
+    else if (X > 4.5 && X < 8.5) straight += a; }
+  // bubble area per unit of rim: four corner regions (about 2 cells of rim each) against two straight stretches (4 cells each)
+  assert.ok(corner / 8 > 1.5 * (straight / 8), `corners ${corner.toFixed(3)} vs straight ${straight.toFixed(3)}`);
+  // every bubble of the froth (the flotsam aside) touches the tube or another bubble
+  const M = MURAL.mold, H = M.mesh, gapOf = (r1, r2) => H.gapMin + H.gapK * (r1 + r2) / 2;
+  for (let i = 0; i < G.bubbleCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], r = G.cells[i * 3 + 2]; let held = false;
+    for (let j = 0; j < G.bubbleCount && !held; j++) if (j !== i && Math.hypot(X - G.cells[j * 3], Y - G.cells[j * 3 + 1]) <= r + G.cells[j * 3 + 2] + gapOf(r, G.cells[j * 3 + 2]) * 3 + 1e-6) held = true;
+    for (let k = 0; k < G.borderCount && !held; k++) if (Math.hypot(X - G.border[k * 4], Y - G.border[k * 4 + 1]) <= r + M.tube / 2 + H.gap * 2.6) held = true;
+    assert.ok(held, `a stray bubble at ${X.toFixed(2)},${Y.toFixed(2)}`); }
 });
+
