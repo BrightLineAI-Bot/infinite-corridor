@@ -111,7 +111,7 @@ test('through defeatEnemy: every world beast leaves one relic-tier piece with a 
     else assert.equal(it.dropRank, undefined);
   }
   assert.ok(tier.some((it) => it.refined), 'a world beast at ring 200 drops refined pieces');
-  assert.match(tierBanners(g)[0].detail, /^.+ \+\d+ · relic · .* · in your Pack$/);
+  assert.match(tierBanners(g)[0].detail, /^.+ \+\d+ · relic · .* · in your Pack · better than what you wear$/); // 2026-12-31 (RELIC_NOTICE): a banner only for an upgrade, and says so
 });
 
 test('through defeatEnemy: elites drop at their modest rate', () => {

@@ -184,18 +184,18 @@ function fakeDoc() {
   globalThis.OffscreenCanvas = class { constructor(w, h) { this.width = w; this.height = h; } getContext() { return ctx(); } };
   return { hidden: false, body, createElement: el, addEventListener(k, f) { (listeners[k] ||= []).push(f); }, removeEventListener(k, f) { listeners[k] = (listeners[k] || []).filter((g) => g !== f); }, fire(k) { for (const f of listeners[k] || []) f(); }, listeners };
 }
-function harness(save, { ready = true, reduced = false } = {}) {
+function harness(save, { ready = true, reduced = false, extra = {} } = {}) {
   const doc = fakeDoc(), log = [], frames = [], savedR = globalThis.requestAnimationFrame, savedC = globalThis.cancelAnimationFrame;
   globalThis.requestAnimationFrame = (f) => { frames.push(f); return frames.length; }; globalThis.cancelAnimationFrame = () => {};
   const flags = { ready, reduced };
-  const runner = createCaptureSceneRunner({ doc, save: () => save, ready: () => flags.ready, reduced: () => flags.reduced, pause: () => log.push('pause'), resume: () => log.push('resume'), persist: () => log.push('persist') });
+  const runner = createCaptureSceneRunner({ doc, save: () => save, ready: () => flags.ready, reduced: () => flags.reduced, pause: () => log.push('pause'), resume: () => log.push('resume'), persist: () => log.push('persist'), reopen: (id) => log.push(`reopen:${id}`), ...(typeof extra === 'function' ? extra(log) : extra) });
   const done = () => { globalThis.requestAnimationFrame = savedR; globalThis.cancelAnimationFrame = savedC; delete globalThis.OffscreenCanvas; };
   return { doc, log, frames, runner, flags, done };
 }
 
 test('the runner: waits for calm play and its delay, pauses under the scene, a tap skips it (seen), it ends by itself (seen), the background keeps it queued', () => {
   const s = save0(); stableMount(s, 'doomChaser'); stableMount(s, 'stalker');
-  const H = harness(s, { ready: false });
+  const H = harness(s, { ready: false, extra: { prepare: () => ({ step: () => true }) } }); // built at once: this test times the wait, not the build (see the build test)
   try {
     assert.equal(H.runner.frame(0), false); assert.deepEqual(s.captureScenes.queue, ['doomChaser', 'stalker'], 'swept');
     assert.equal(H.runner.frame(5000), false, 'not while play is not calm');
@@ -227,7 +227,7 @@ test('the runner: waits for calm play and its delay, pauses under the scene, a t
 
 test('Reduced Motion or Safe Mode plays the calm sequence; a scene still plays once after a reload in its middle', () => {
   const s = save0(); stableMount(s, 'crimsonTyrant');
-  const H = harness(s, { reduced: true });
+  const H = harness(s, { reduced: true, extra: { prepare: () => ({ step: () => true }) } }); // built at once (see the build test)
   try {
     H.runner.frame(0); H.runner.frame(CAPTURE_SCENE.delay * 1000 + 1); assert.equal(H.runner.playing, 'crimsonTyrant');
     const reload = roundTrip(s); assert.deepEqual(reload.captureScenes.queue, ['crimsonTyrant'], 'interrupted by a reload: still queued');
@@ -301,7 +301,7 @@ test('the game wires the runner in, and the new modules are built and cached off
 
 test('table version 3, the Kitefather (Tim: the lighthouse spider): no mount, so its fifth felling queues its scene once; an old journey past it never replays it', async () => {
   const { mountIdFor } = await import('../src/beast-mounts.ts');
-  assert.equal(CAPTURE_SCENE.version, 3); assert.equal(CAPTURE_SCENES.kitefather.since, 3);
+  assert.ok(CAPTURE_SCENE.version >= 3); assert.equal(CAPTURE_SCENES.kitefather.since, 3);
   assert.equal(mountIdFor({ kind: 'kitefather' }), null, 'it can never be penned');
   assert.deepEqual(CAPTURE_SCENES.kitefather.trigger, { kind: 'fell', beast: 'kitefather' }); assert.deepEqual(captureScenesOf('kitefather'), ['kitefather']);
   const s = save0(); s.codex = { ...s.codex, kills: { kitefather: 4 } };
@@ -310,9 +310,142 @@ test('table version 3, the Kitefather (Tim: the lighthouse spider): no mount, so
   assert.equal(finishCaptureScene(s, 'kitefather'), true); s.codex.kills.kitefather = 9; assert.equal(sweepCaptureScenes(s), 0, 'once');
   // a record at version 2 whose journey has already felled it five times: marked seen, never queued; one short of it plays later
   const o = save0(); o.codex = { ...o.codex, kills: { kitefather: 6 } }; o.captureScenes = { v: 2, seen: [], queue: [] };
-  const t = roundTrip(o); assert.ok(t.captureScenes.seen.includes('kitefather')); assert.deepEqual(t.captureScenes.queue, []); assert.equal(t.captureScenes.v, 3); assert.equal(sweepCaptureScenes(t), 0);
+  const t = roundTrip(o); assert.ok(t.captureScenes.seen.includes('kitefather')); assert.deepEqual(t.captureScenes.queue, []); assert.equal(t.captureScenes.v, CAPTURE_SCENE.version); assert.equal(sweepCaptureScenes(t), 0);
   const q = save0(); q.codex = { ...q.codex, kills: { kitefather: 2 } }; q.captureScenes = { v: 2, seen: [], queue: [] };
   const u = roundTrip(q); assert.ok(!u.captureScenes.seen.includes('kitefather')); u.codex.kills.kitefather = 5; assert.equal(sweepCaptureScenes(u), 1);
   // its module is built and cached offline
   assert.ok(src('scripts/build.mjs').includes("'capture-scene-art-5'")); assert.ok(src('sw.js').includes('./src/capture-scene-art-5.js')); assert.ok(src('proving-ground/sw.js').includes('../src/capture-scene-art-5.js'));
+});
+
+test('table version 4, the Corridor hunters: each plays once on its fifth felling (the Fracture Warden on its fifth sealed area, the Mire Heart on its own tally); an old journey past them never replays them', async () => {
+  const { tallyCaptureFelling } = rules;
+  const HUNTERS = ['gateRevenant', 'hollowMarshal', 'riftColossus', 'fractureWarden', 'mireHeart', 'gloomvast'];
+  assert.equal(CAPTURE_SCENE.version, 4);
+  for (const id of HUNTERS) { assert.equal(CAPTURE_SCENES[id].since, 4, id); assert.equal(CAPTURE_SCENES[id].trigger.kind, 'fell', id); assert.deepEqual(captureScenesOf(id), [id]); }
+  // the Bestiary's count for four of them
+  const s = save0(); s.codex = { ...s.codex, kills: { gateRevenant: 4, hollowMarshal: 4, riftColossus: 4, gloomvast: 4, morphingBlob: 40 } };
+  assert.equal(sweepCaptureScenes(s), 0, 'not on the fourth; the Blob\'s kills are not the Mire Heart\'s');
+  for (const k of ['gateRevenant', 'hollowMarshal', 'riftColossus', 'gloomvast']) s.codex.kills[k] = 5;
+  assert.equal(sweepCaptureScenes(s), 4); assert.deepEqual(new Set(s.captureScenes.queue), new Set(['gateRevenant', 'hollowMarshal', 'riftColossus', 'gloomvast']));
+  for (const k of ['gateRevenant', 'hollowMarshal', 'riftColossus', 'gloomvast']) assert.equal(finishCaptureScene(s, k), true);
+  for (const k of ['gateRevenant', 'hollowMarshal', 'riftColossus', 'gloomvast']) s.codex.kills[k] = 12;
+  assert.equal(sweepCaptureScenes(s), 0, 'each once');
+  // the Fracture Warden: sealed areas, whatever body stepped through
+  s.fractureSeals = { 'overworld:a': { kills: 36, sealed: true }, 'overworld:b': { kills: 36, sealed: true }, 'dungeon:c': { kills: 54, sealed: true }, 'overworld:d': { kills: 36, sealed: true }, 'overworld:e': { kills: 20, sealed: false } };
+  assert.equal(captureMomentCome(s, 'fractureWarden'), false, 'four sealed');
+  s.fractureSeals['overworld:e'].sealed = true; assert.equal(sweepCaptureScenes(s), 1); assert.equal(nextCaptureScene(s), 'fractureWarden'); finishCaptureScene(s, 'fractureWarden');
+  // the Mire Heart: its own tally, counted by the game as it falls, kept through a save round trip
+  for (let i = 0; i < 4; i++) tallyCaptureFelling(s, 'mireHeart');
+  assert.equal(tallyCaptureFelling(s, 'morphingBlob'), 0, 'only the tallies the table names');
+  let r = roundTrip(s); assert.equal(r.captureScenes.tally.mireHeart, 4); assert.equal(sweepCaptureScenes(r), 0);
+  assert.equal(tallyCaptureFelling(r, 'mireHeart'), 5); assert.equal(sweepCaptureScenes(r), 1); assert.equal(nextCaptureScene(r), 'mireHeart');
+  finishCaptureScene(r, 'mireHeart'); tallyCaptureFelling(r, 'mireHeart'); assert.equal(sweepCaptureScenes(r), 0, 'once');
+  assert.match(src('src/game.ts'), /if \(e\.mireHeart\) tallyCaptureFelling\(this\.save, "mireHeart"\)/, 'the game counts its fellings');
+  // a record at version 3 whose journey is already past them: marked seen, never queued; one short of it plays later
+  const o = save0(); o.codex = { ...o.codex, kills: { gateRevenant: 9, gloomvast: 2 } }; o.fractureSeals = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`overworld:${i}`, { kills: 36, sealed: true }]));
+  o.captureScenes = { v: 3, seen: [], queue: [], tally: { mireHeart: 7 } };
+  const u = roundTrip(o);
+  for (const k of ['gateRevenant', 'fractureWarden', 'mireHeart']) assert.ok(u.captureScenes.seen.includes(k), k);
+  assert.ok(!u.captureScenes.seen.includes('gloomvast')); assert.deepEqual(u.captureScenes.queue, []); assert.equal(u.captureScenes.v, 4); assert.equal(sweepCaptureScenes(u), 0);
+  u.codex.kills.gloomvast = 5; assert.equal(sweepCaptureScenes(u), 1, 'the Gloomvast on its own fifth felling, later');
+  // its module is built and cached offline
+  assert.ok(src('scripts/build.mjs').includes("'capture-scene-art-6'")); assert.ok(src('sw.js').includes('./src/capture-scene-art-6.js')); assert.ok(src('proving-ground/sw.js').includes('../src/capture-scene-art-6.js'));
+});
+
+test('a felling\'s scene (Tim, option two; batch 1: no banner of its own, the kill keeps the game\'s): the scene loads behind the calm wait and plays once, then the viewport opens again; catch scenes keep their flow; calm mode fades', async () => {
+  const { viewportReopenStage, viewportReopenTotal } = await import('../src/combat-visuals.ts');
+  assert.equal(rules.captureSlainNotice, undefined, 'no ARCH FIEND SLAIN override'); assert.ok(!src('src/capture-scenes.ts').includes('ARCH FIEND SLAIN'));
+  const s = save0(); stableMount(s, 'doomChaser'); s.codex = { ...s.codex, kills: { gateRevenant: 4 } };
+  const H = harness(s);
+  try {
+    assert.equal(H.runner.frame(0), false);
+    s.codex.kills.gateRevenant = 5; // the triggering felling
+    H.runner.frame(600); H.runner.frame(1200); assert.equal(H.runner.playing, null, 'the scene waits (loading) through the calm wait');
+    let t = 1200; while (!H.runner.running && t < 20000) { t += 100; H.runner.frame(t); }
+    assert.equal(H.runner.playing, 'doomChaser'); H.runner.skip(); assert.ok(!H.log.some((l) => l.startsWith('reopen')), 'no re-opening after a catch');
+    while (!H.runner.running && t < 40000) { t += 100; H.runner.frame(t); }
+    assert.equal(H.runner.playing, 'gateRevenant'); H.runner.skip();
+    assert.deepEqual(H.log.filter((l) => l.startsWith('reopen')), ['reopen:gateRevenant'], 'the viewport opens again after the felling\'s scene');
+    assert.ok(captureSceneSeen(s, 'gateRevenant')); s.codex.kills.gateRevenant = 6; H.runner.frame(t + 1000); H.runner.frame(t + 9000); assert.equal(H.runner.running, false, 'once');
+  } finally { H.done(); }
+  // the re-opening: black, then the picture widening from a line as the static thins; calm: a plain fade, no slit, no static
+  const a = viewportReopenStage(.05), b = viewportReopenStage(.2), c = viewportReopenStage(viewportReopenTotal() + .01);
+  assert.equal(a.black, 1); assert.ok(b.black < 1 && b.black > 0 && b.slit < 1 && b.noise > 0 && b.world); assert.equal(c.phase, 'done');
+  const q = viewportReopenStage(.4, true); assert.ok(q.black > 0 && q.black < 1); assert.equal(q.slit, 1); assert.equal(q.noise, 0);
+  const main = src('src/main.ts'); assert.ok(!/slain:\(n\)=>/.test(main), 'the kill keeps the game\'s own banner'); assert.match(main, /reopen:\(\)=>\{viewportPrepare\(\);captureReopen=\{t:0\};\}/); assert.match(main, /viewportFrame\(probeInterval \/ 1000, now\) \|\| captureReopenFrame\(/);
+});
+
+test('pacing (Tim, batch 1): one scene a dungeon visit, eight sections between scenes in the open world; a held scene plays later at a calm moment outside, after a white MEMORY RECALLED banner; rare and one-time rows bypass it; old saves normalise; the Bestiary replay is never paced', () => {
+  const { SCENE_PACE, CAPTURE_RECALL, capturePaceExempt, captureRecalled } = rules;
+  assert.ok(Object.isFrozen(SCENE_PACE)); assert.equal(SCENE_PACE.perDungeon, 1); assert.equal(SCENE_PACE.sectionGap, 8); assert.equal(SCENE_PACE.calmRadius, 8);
+  assert.equal(CAPTURE_RECALL.title, 'MEMORY RECALLED'); assert.match(src('styles.css'), /#eventBanner\.recall\{[^}]*color:#f7f6f1/, 'a white banner');
+  assert.ok(!/#eventBanner\.(?!recall)[a-z]+\{[^}]*color:#f[0-9a-f]f[0-9a-f]f[0-9a-f]\b/.test(src('styles.css').replace(/#eventBanner\.recall[^}]*\}/g, '')), 'no other banner is white');
+  for (const id of CAPTURE_SCENE_IDS) assert.equal(capturePaceExempt(id), CAPTURE_SCENES[id].rare === true || CAPTURE_SCENES[id].trigger.fellCount === 1, id);
+  assert.ok(capturePaceExempt('triceratops'), 'the wild Triceratops, a rare catch'); assert.ok(!capturePaceExempt('gateRevenant'));
+  const s = save0(); s.codex = { ...s.codex, kills: { gateRevenant: 4, hollowMarshal: 4 } };
+  const at = { place: { dungeon: 'dungeon:A' }, foes: false };
+  const H = harness(s, { extra: (log) => ({ place: () => at.place, foesNear: (r) => { assert.equal(r, 8); return at.foes; }, recall: (n) => log.push(`recall:${n.title}:${n.detail}:${n.kind}`) }) });
+  let t = 0; const until = (ms) => { const end = t + ms; while (!H.runner.running && t < end) { t += 100; H.runner.frame(t); } return H.runner.playing; };
+  try {
+    H.runner.frame(t);
+    s.codex.kills.gateRevenant = 5; s.codex.kills.hollowMarshal = 5; // two fellings in the one dungeon
+    assert.equal(until(4000), 'gateRevenant', 'the first plays at its own moment'); const startedAt = t; H.runner.skip();
+    assert.ok(!H.log.some((l) => l.startsWith('recall')), 'no banner for a scene at its own moment');
+    assert.equal(until(8000), null, 'the second is held in the same dungeon'); assert.ok(captureRecalled(s, 'hollowMarshal')); assert.ok(s.captureScenes.queue.includes('hollowMarshal'), 'not lost');
+    at.place = { dungeon: 'dungeon:B' }; assert.equal(until(4000), null, 'nor in a later dungeon');
+    // out in the open world: eight sections crossed since the last scene
+    for (let i = 0; i < 7; i++) { at.place = { section: `${i},0` }; assert.equal(until(1000), null, `held after ${i + 1} crossings`); }
+    at.place = { section: '7,0' }; at.foes = true; assert.equal(until(4000), null, 'it waits while a foe is within 8 tiles');
+    at.foes = false; const calmAt = t; assert.equal(until(4000), 'hollowMarshal', 'then it plays');
+    assert.deepEqual(H.log.filter((l) => l.startsWith('recall')), ['recall:MEMORY RECALLED:The Hollow Marshal:recall'], 'MEMORY RECALLED first');
+    assert.ok(t - calmAt >= SCENE_PACE.recallHold * 1000, 'held about 1.5 s while it builds'); H.runner.skip(); void startedAt;
+    assert.ok(!captureRecalled(s, 'hollowMarshal'));
+    // a catch in the open world right after: held until eight more sections are crossed
+    stableMount(s, 'doomChaser'); assert.equal(until(3000), null);
+    for (let i = 0; i < 7; i++) { at.place = { section: `${i},1` }; assert.equal(until(800), null); }
+    at.place = { section: '7,1' }; assert.equal(until(4000), 'doomChaser'); H.runner.skip();
+    // a rare one bypasses the pace (and shows no banner)
+    stableMount(s, 'triceratops'); const before = H.log.filter((l) => l.startsWith('recall')).length; assert.equal(until(4000), 'triceratops'); H.runner.skip();
+    assert.equal(H.log.filter((l) => l.startsWith('recall')).length, before);
+    // the Bestiary's replay is never paced: in the dungeon whose visit has had its scene, at once
+    at.place = { dungeon: 'dungeon:A' }; H.runner.frame(t += 100); s.captureScenes.pace.lastDungeon = 'dungeon:A'; s.captureScenes.pace.inDungeon = 1;
+    assert.equal(H.runner.replay('gateRevenant'), true); assert.equal(H.runner.playing, 'gateRevenant'); H.runner.skip();
+  } finally { H.done(); }
+  // an old save: no pace record stays without one; a damaged one is normalised, unknown fields kept
+  const o = save0(); o.captureScenes = { v: 4, seen: [], queue: [] }; ensureCaptureScenes(o); assert.equal(o.captureScenes.pace, undefined);
+  o.captureScenes.pace = { sections: '3', lastSection: -2, lastDungeon: 5, held: ['nope', 'gateRevenant', 'gateRevenant'], keep: 1 };
+  const m = migrateSave(JSON.parse(JSON.stringify(o)));
+  assert.deepEqual(m.captureScenes.pace, { sections: 3, lastSection: 0, lastDungeon: null, inDungeon: 0, at: null, held: ['gateRevenant'], keep: 1 });
+  const main = src('src/main.ts'); assert.match(main, /recall:\(n\)=>\{game\.defeatNotice=n;\}/); assert.match(main, /foesNear:\(r\)=>/); assert.match(main, /place:\(\)=>game\.area==="overworld"/);
+});
+
+test('the build never finishes in one blocking go: past the wait it keeps stepping a slice a frame and starts the scene only once built; capped', () => {
+  const s = save0(); stableMount(s, 'doomChaser');
+  const mk = (slices) => { const asked = []; let left = slices; return { asked, prepare: () => ({ step(ms) { asked.push(ms); if (ms === Infinity) left = 0; else left--; return left <= 0; } }) }; };
+  let A = mk(40); const H = harness(s, { extra: { prepare: (...a) => A.prepare(...a) } });
+  try {
+    let t = 0, startedAt = -1; H.runner.frame(t);
+    while (t < 5000 && !H.runner.running) { t += 16; H.runner.frame(t); }
+    startedAt = t; assert.ok(H.runner.running, 'it starts');
+    assert.ok(A.asked.every((ms) => ms === CAPTURE_RUN.prepMs), 'every slice within the budget, also past the wait');
+    assert.equal(A.asked.length, 40, 'started only once built'); assert.ok(startedAt > CAPTURE_SCENE.delay * 1000, 'the wait ran on while it built');
+    H.runner.skip();
+    // a build slower than the cap: past the wait plus buildOver, finished at once (never hangs)
+    stableMount(s, 'stalker'); A = mk(100000); t += 100; H.runner.frame(t); const t0 = t;
+    while (t < t0 + 10000 && !H.runner.running) { t += 16; H.runner.frame(t); }
+    assert.ok(H.runner.running); assert.ok(t - t0 <= (CAPTURE_SCENE.delay + CAPTURE_RUN.buildOver) * 1000 + 100, 'capped'); assert.equal(A.asked.filter((ms) => ms === Infinity).length, 1);
+    H.runner.skip();
+  } finally { H.done(); }
+});
+
+test('build budget (Tim: "all scenes have to fit within that budget... no stuttering, no lag"): every scene\'s whole build, full and calm, fits the calm wait\'s painting slices, by the painter\'s own work count (deterministic, not timed)', async () => {
+  const { PAINT_WORK } = await import('../src/capture-scene-paint.ts');
+  const { CAPTURE_SEQUENCE_STEPS } = art; const { CAPTURE_BUILD, captureBuildBudgetMs, captureBuildMs } = runMod;
+  assert.equal(captureBuildBudgetMs(), 420); const ceiling = captureBuildBudgetMs() * CAPTURE_BUILD.margin, over = [];
+  for (const id of Object.keys(CAPTURE_SEQUENCE_STEPS)) for (const calm of [false, true]) {
+    PAINT_WORK.by = {}; const g = CAPTURE_SEQUENCE_STEPS[id](calm); if (g && typeof g.next === 'function') { let r; do r = g.next(); while (!r.done); }
+    const ms = captureBuildMs(PAINT_WORK.by); if (ms > ceiling) over.push(`${id}${calm ? ' (calm)' : ''}: ${ms.toFixed(0)} ms`);
+  }
+  assert.deepEqual(over, [], `over the build budget (${ceiling} ms): a defect, not a polish note`);
+  assert.match(src('docs/art-bible.md'), /Build budget:\*\* every scene's whole build fits inside the calm wait's painting budget/);
 });

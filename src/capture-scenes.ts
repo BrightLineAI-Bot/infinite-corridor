@@ -28,7 +28,7 @@ import { HATCHLING } from "./hatchling.ts";
 const f = Object.freeze;
 
 export const CAPTURE_SCENE = f({
-  version: 3, // CAPTURE_SCENES rows carry `since` <= version (2: phase 2, every remaining world beast; 3: the Kitefather)
+  version: 4, // CAPTURE_SCENES rows carry `since` <= version (2: phase 2, every remaining world beast; 3: the Kitefather; 4: the Corridor hunters)
   queueMax: 4, // a burst of moments queues at most this many (the rest are marked when they would have played: never a backlog)
   delay: 1.4, // s of calm play after the moment before the scene starts (the catch message and its notice show first)
   sweepEvery: .5, // s between sweeps while playing
@@ -40,6 +40,7 @@ export const CAPTURE_SCENE = f({
 const row = (title, kind, beast, line, extra = {}, since = 1) => f({ title, line, trigger: f({ kind, beast, ...extra }), since });
 const row2 = (title, kind, beast, line) => row(title, kind, beast, line, {}, 2);
 const row3 = (title, kind, beast, line) => row(title, kind, beast, line, {}, 3);
+const row4 = (title, beast, line) => row(title, "fell", beast, line, {}, 4);
 export const CAPTURE_SCENES = f({
   doomChaser: row("The Doom Chaser", "catch", "doomChaser", "The mouth of a great cave far off, rubble strewn before it. The ground shakes; at the back of the dark, violet dragon eyes open."),
   crimsonTyrant: row("The Crimson Tyrant", "catch", "crimsonTyrant", "From the air: a red dragon curled round the rim of an erupting volcano, lifting its wings in the glare of the lava."),
@@ -64,7 +65,9 @@ export const CAPTURE_SCENES = f({
   astralWorm: row2("The Astral Worm", "catch", "astralWorm", "A worm of ink, edged in starlight, coils through the stars; it takes a falling star and glows pale along its length."),
   briarStag: row2("The Briar Stag", "catch", "briarStag", "An old glade at dusk: birds settle in the stag's bramble antlers, blossoms open on the thorns, green fire wakes in its eyes and it walks into the trees."),
   ashenMoth: row2("The Ashen Moth", "catch", "ashenMoth", "On an ash field under the moon a chrysalis splits; the moth unfolds its ember-veined wings and rises toward the moon."),
-  triceratops: row2("The Triceratops", "catch", "triceratops", "Trail-camera footage in a fern valley: a herd walks past, one comes up to the lens, snorts against it, and wanders off."),
+  // `rare` (pacing, SCENE_PACE): the wild Triceratops is one of the dinosaurs that roam "incredibly rare" (world-beasts.ts), so its
+  // catch plays at its own moment whatever the pace.
+  triceratops: f({ ...row2("The Triceratops", "catch", "triceratops", "Trail-camera footage in a fern valley: a herd walks past, one comes up to the lens, snorts against it, and wanders off."), rare: true }),
   kaiju: row2("The Joka", "fell", "kaiju", "A storm coast at night: the sea heaves and the Joka rises out of it, water streaming off it, its bone tines catching the moon, and roars."),
   wildStego: row2("The Wild Stegosaurus", "fell", "wildStego", "In a misty river at blue dawn the stegosaurus wades across, its plates against the pale water, and climbs out up the far bank."),
   spinoRex: row2("The Spinosaurus", "fell", "spinoRex", "A storm-dark river: a sail cuts toward a shoal, and the Spinosaurus lunges up with a fish in its jaws."),
@@ -89,6 +92,16 @@ export const CAPTURE_SCENES = f({
   // Pass 3 (Tim, 2026-12-31: "the lighthouse spider... like an angler"): the Kitefather, a mid-boss that is no mount (beast-mounts.ts
   // mountIdFor never names it), so on its fifth felling (the Bestiary's count, save.codex.kills.kitefather).
   kitefather: row3("The Kitefather", "fell", "kitefather", "Moonlight over a bay with one narrow way in: a carrier steams toward the lighthouse. On deck the ship shudders and stops; at the bow a web as wide as the channel has come down over it. Silk cables run up on either side, and up them, over the tower's lamp, a spider's eight red eyes and fangs."),
+  // Batch 1 of the named foes (Tim, 2026-12-31: "Gate Revenant level and above... get their own cutscene"): the Corridor's hunters,
+  // none of them a mount, each on its fifth felling. The Gate Revenant, the Hollow Marshal, the Rift Colossus and the Gloomvast by
+  // the Bestiary's count (save.codex.kills); a Fracture Warden by the areas it has sealed (save.fractureSeals, any body); the Mire
+  // Heart by its own tally (save.captureScenes.tally.mireHeart: its kills are the Morphing Blob's in the Bestiary).
+  gateRevenant: row4("The Gate Revenant", "gateRevenant", "A dungeon chamber, the gate the Wayfarer came in by dark behind her. The torches gutter and lean toward it; a hooded wraith drifts through the gate, half there, without hurry, and looms over her: its cape flings back into wings and its chest splits into one fanged maw, lava in its throat."),
+  hollowMarshal: row4("The Hollow Marshal", "hollowMarshal", "Moonrise over a fog chasm: a causeway runs out over it and ends in the air. At its broken end a squat armoured sentry keeps its post by a brazier, turns its visor to you and levels its halberd."),
+  riftColossus: row4("The Rift Colossus", "riftColossus", "A hall too small for what stands in it, dust sifting from the vault against a tall cold window. High up a copper eye opens; the great arm rises, comes down, and the floor is level."),
+  fractureWarden: row4("The Fracture Warden", "fractureWarden", "A shattered plain at dusk, shards lifting off the broken ground. The air tears open in a seam of white light, and a thunderhorn grown huge steps through and lowers its great curled horns, its thunder mark blazing gold."),
+  mireHeart: row4("The Mire Heart", "mireHeart", "A crypt sunk in a green mire, its arches standing in the water, seep pools glowing. Small seeplings crawl out of the pools toward the middle; the mire heaves up there into one vast ooze, and eyes swell up out of it on stalks and turn to you."),
+  gloomvast: row4("The Gloomvast", "gloomvast", "The room below the last room, one lamp burning on a plinth. The lamp goes out; cold blue lights come up in the dark, one by one; and the Gloomvast is there, larger than the room, its veils ribbed with light and its grin lit from the throat."),
 });
 export const CAPTURE_SCENE_IDS = f(Object.keys(CAPTURE_SCENES));
 // The hatchling's experience for each stage: his forms' own thresholds (hatchling.ts HATCHLING.growth).
@@ -98,7 +111,13 @@ const whole = (v) => Math.max(0, Math.floor(Number(v) || 0));
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const inStable = (save, beast, pick = () => true) => Array.isArray(save?.mounts?.stable) && save.mounts.stable.some((m) => m && m.beast === beast && pick(m));
 // How many times a beast has fallen, from every count the save keeps (the Bestiary's, the Questing Beast's, the world beasts').
+// Two batch-1 rows count whole things, not Bestiary kills: a Fracture Warden by the areas its fellings sealed (fractured.ts
+// save.fractureSeals, any body), the Mire Heart by its own tally (save.captureScenes.tally.mireHeart, counted by game.ts as it
+// falls; the Bestiary files its kills under the Morphing Blob).
+export const CAPTURE_TALLIES = f({ mireHeart: "mireHeart" });
 export function capturedFelled(save, beast) {
+  if (beast === "fractureWarden") { const S = save?.fractureSeals; return isObj(S) ? Object.values(S).filter((r) => r && r.sealed === true).length : 0; }
+  if (CAPTURE_TALLIES[beast]) return whole(save?.captureScenes?.tally?.[CAPTURE_TALLIES[beast]]);
   const own = whole(save?.codex?.kills?.[beast]), qb = beast === "questingBeast" ? whole(save?.questingBeast?.slain) : 0, wb = whole(save?.worldBeasts?.[beast]?.slain);
   return Math.max(own, qb, wb);
 }
@@ -119,10 +138,19 @@ export function ensureCaptureScenes(save) {
   const had = isObj(save.captureScenes), r = had ? save.captureScenes : (save.captureScenes = {});
   const v = had ? whole(r.v) : 0;
   r.seen = (Array.isArray(r.seen) ? r.seen : []).filter((k, i, a) => typeof k === "string" && k.length <= 64 && a.indexOf(k) === i);
+  if (r.tally !== undefined) { const T = isObj(r.tally) ? r.tally : {}; r.tally = { ...T }; for (const k of Object.values(CAPTURE_TALLIES)) if (r.tally[k] !== undefined) r.tally[k] = whole(r.tally[k]); }
+  if (r.pace !== undefined) r.pace = normPace(r.pace);
   r.queue = (Array.isArray(r.queue) ? r.queue : []).filter((k, i, a) => typeof k === "string" && CAPTURE_SCENES[k] && !r.seen.includes(k) && a.indexOf(k) === i).slice(0, CAPTURE_SCENE.queueMax);
   if (v < CAPTURE_SCENE.version) for (const id of CAPTURE_SCENE_IDS) if (CAPTURE_SCENES[id].since > v && !r.seen.includes(id) && !r.queue.includes(id) && captureMomentCome(save, id)) r.seen.push(id);
   r.v = CAPTURE_SCENE.version;
   return r;
+}
+// A felling counted by its own tally (CAPTURE_TALLIES): game.ts calls this as the Mire Heart falls. Additive (written only once
+// there is a felling to keep). Returns the new count.
+export function tallyCaptureFelling(save, key) {
+  if (!Object.values(CAPTURE_TALLIES).includes(key)) return 0;
+  const r = isObj(save?.captureScenes) ? save.captureScenes : ensureCaptureScenes(save); if (!r) return 0;
+  const T = isObj(r.tally) ? r.tally : (r.tally = {}); T[key] = whole(T[key]) + 1; return T[key];
 }
 // Queue every row whose moment has come and that has neither played nor waits. Returns how many were queued. A row past a full
 // queue is marked seen (a burst never stacks up).
@@ -135,7 +163,61 @@ export function sweepCaptureScenes(save) {
   }
   return n;
 }
+// A felling's scene (Tim, 2026-12-31, "option two"; no banner of its own since batch 1's notes, "not all of them are arch fiends":
+// the kill keeps the game's own kill banner): the scene loads behind the calm wait and plays, and the viewport opens again after it
+// (capture-scene-run.ts; combat-visuals.ts viewportReopenStage). Catch, forge and hatch scenes keep their own flow: no re-opening.
+export const captureFelling = (id) => CAPTURE_SCENES[id]?.trigger.kind === "fell";
 export const nextCaptureScene = (save) => (isObj(save?.captureScenes) && Array.isArray(save.captureScenes.queue) && save.captureScenes.queue[0]) || null;
+// Pacing (Tim, batch 1 notes: "I don't want to see them all the time... they're good scenes, but I don't want them to break the game"),
+// for every scene (catch, fell, forge, hatch): at most `perDungeon` scenes in one dungeon visit (keyed on the dungeon's identity,
+// a visit ending when the Wayfarer is anywhere else); in the open world at least `sectionGap` section crossings since the last
+// scene played. A scene due but held back stays queued and is marked held: it plays at the next eligible calm moment (no hostile
+// within `calmRadius` tiles; the runner's own calm wait) and only in the open world, never mid-fight or inside a later dungeon,
+// with a MEMORY RECALLED banner (white, the game's normal banner) held `recallHold` s while it builds. A row that is `rare: true`
+// or a one-time felling (`trigger.fellCount: 1`) bypasses pacing; the Bestiary's replay is never paced.
+// SAVE (additive, inside save.captureScenes; normalised by ensureCaptureScenes when present, made when first needed): pace = {
+// sections (open-world section crossings counted by the runner, monotonic), lastSection (that count when a scene last played, or
+// null), lastDungeon (the dungeon whose visit has played a scene, or null), inDungeon (how many in it), at (the place last seen),
+// held: [ids] }.
+export const SCENE_PACE = f({ perDungeon: 1, sectionGap: 8, calmRadius: 8, recallHold: 1.5 });
+export const CAPTURE_RECALL = f({ title: "MEMORY RECALLED", kind: "recall" });
+export const capturePaceExempt = (id) => { const R = CAPTURE_SCENES[id]; return !!R && (R.rare === true || R.trigger.fellCount === 1); };
+const placeKey = (place) => (place?.dungeon ? `d:${place.dungeon}` : place?.section ? `s:${place.section}` : null);
+function normPace(p) {
+  const P = isObj(p) ? p : {}, str = (v) => (typeof v === "string" && v.length <= 160 ? v : null);
+  return { ...P, sections: whole(P.sections), lastSection: P.lastSection === null || P.lastSection === undefined ? null : whole(P.lastSection), lastDungeon: str(P.lastDungeon), inDungeon: whole(P.inDungeon), at: str(P.at),
+    held: (Array.isArray(P.held) ? P.held : []).filter((k, i, a) => typeof k === "string" && CAPTURE_SCENES[k] && a.indexOf(k) === i) };
+}
+export function capturePace(save) { const r = isObj(save?.captureScenes) ? save.captureScenes : ensureCaptureScenes(save); if (!r) return null; if (!isObj(r.pace) || r.pace.held === undefined) r.pace = normPace(r.pace); return r.pace; }
+// Where the Wayfarer is now ({ dungeon: id } or { section: "rx,ry" }): a new open-world section counts a crossing; leaving a dungeon
+// ends its visit. True when the record changed.
+export function capturePlaceSeen(save, place) {
+  const P = capturePace(save), k = placeKey(place); if (!P || !k || P.at === k) return false;
+  if (place.section && P.at !== null) P.sections++;
+  if (!place.dungeon || P.lastDungeon !== place.dungeon) { P.lastDungeon = null; P.inDungeon = 0; }
+  P.at = k; return true;
+}
+// May this queued scene play here now (pacing only; calm is the runner's)?
+export function capturePaceAllows(save, id, place) {
+  if (capturePaceExempt(id)) return true;
+  const P = capturePace(save); if (!P || !placeKey(place)) return true;
+  if (place.dungeon) return !P.held.includes(id) && !(P.lastDungeon === place.dungeon && P.inDungeon >= SCENE_PACE.perDungeon);
+  return P.lastSection === null || P.sections - P.lastSection >= SCENE_PACE.sectionGap;
+}
+// The queued scene to play here (the first the pace allows; one it holds back is marked held), or null.
+export function nextPacedScene(save, place) {
+  const q = save?.captureScenes?.queue; if (!Array.isArray(q) || !q.length) return null;
+  const P = capturePace(save); let pick = null;
+  for (const id of q) { if (capturePaceAllows(save, id, place)) { pick ||= id; if (pick !== id) continue; } else if (!capturePaceExempt(id) && !P.held.includes(id)) P.held.push(id); }
+  return pick;
+}
+export const captureRecalled = (save, id) => !!save?.captureScenes?.pace?.held?.includes?.(id);
+// A scene has played to its end (or was skipped) here: the pace starts again from it (a rare one leaves the pace alone).
+export function capturePacePlayed(save, id, place) {
+  const P = capturePace(save); if (!P) return; P.held = P.held.filter((k) => k !== id); if (capturePaceExempt(id)) return;
+  P.lastSection = P.sections;
+  if (place?.dungeon) { if (P.lastDungeon === place.dungeon) P.inDungeon++; else { P.lastDungeon = place.dungeon; P.inDungeon = 1; } }
+}
 // The scenes of a beast (its Bestiary id), and the scenes a journey has seen, in the table's order (the Bestiary's replay; presentation only).
 export const captureScenesOf = (beast) => CAPTURE_SCENE_IDS.filter((id) => CAPTURE_SCENES[id].trigger.beast === beast);
 export const seenCaptureScenes = (save) => CAPTURE_SCENE_IDS.filter((id) => captureSceneSeen(save, id));

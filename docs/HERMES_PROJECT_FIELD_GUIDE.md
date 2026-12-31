@@ -8,6 +8,34 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1563 — Capture scenes batch 1 (Corridor hunters), pacing, build budget
+
+**CODE:**
+- **`capture-scene-art-6.ts`:** six builders (gateRevenant, hollowMarshal, riftColossus, fractureWarden, mireHeart, gloomvast).
+- **`capture-scenes.ts` table version 4:**
+  - The rows use `since: 4`, so a journey that is already past a moment has it marked seen, not queued.
+  - The Fracture Warden counts `save.fractureSeals`. The Mire Heart counts `save.captureScenes.tally.mireHeart`, which `game.ts` raises at the kill via `tallyCaptureFelling`.
+  - `SCENE_PACE` (`perDungeon` 1, `sectionGap` 8, `calmRadius` 8, `recallHold` 1.5) holds back due scenes, with `save.captureScenes.pace` added additively. A held scene plays later in the open world at a calm moment, after the white `recall` banner (styles.css). `rare: true` rows and one-time fellings bypass the pace; the Bestiary replay is never paced.
+- **After a felling scene,** `viewportReopenStage` (combat-visuals.ts) reopens the view; reduced motion gets a fade instead.
+- **The build:**
+  - It runs in 5 ms slices during the calm wait, and slicing continues past the wait if needed, up to `CAPTURE_RUN.buildOver` 1.5 s.
+  - The painter counts its own work (`PAINT_WORK`), and a test holds every scene, full and calm, under the 420 ms budget using `CAPTURE_BUILD.msPer1k`.
+  - New painter features: `fres`, `rimDither:false`, `facet` and `paintAshlar`.
+
+**BOUNDARY:**
+- No schema bump; the new save fields are normalised in `ensureCaptureScenes`.
+- Old saves do not replay scenes.
+- Kills keep their own banner.
+- Scenes never play mid-fight or inside a later dungeon.
+- The work count is deterministic, so the budget test does not depend on wall-clock time.
+## Release 1562 — Quieter relic notices
+
+Tim (2026-12-31): relic drop and salvage banners were too noisy; only a relic drop better than the gear he wears should be announced, following his auto-salvage settings, and the rest belongs on the small HUD line where the Wardrobe cache notice shows.
+
+**CODE:** `relic-drops.ts` `RELIC_NOTICE` holds the merge window (`coalesceMs` 12000, game time from `game.lastUpdateNow`) and wording; `relicUpgradeOverWorn(save, item)` judges an upgrade by power alone against every equipped piece of the slot (an empty slot counts). `relic-drops-run.ts` `relicDropOnKill` and `relicTierDropOnKill` push their banner only when the drop is stored and an upgrade; otherwise `quietDrop` calls `Game.noteRelicQuiet` unless auto-salvage (`noteAuto`) or spare gear (`noteSpare`) already said it. `Game.quietLive` decides whether a quiet line merges. `noteAuto` counts relics (`relicNoticed`), and `autoSalvageText` names a lone relic with `AUTO_SALVAGE.relicNotice.quiet` forge words. `obtainDrop` no longer raises RELIC SALVAGED. Test: `tests/quiet-relics.test.ts`.
+
+**BOUNDARY:** No save change and no new setting; a drop auto-salvage takes never raises a banner. Rolls, drop counters and items are unchanged. The upgrade judge looks only at equipped gear, not preset-held gear. Quiet lines use the existing `#message` path; nothing per frame is added.
+
 ## Release 1561 — Shared world-beast warnings (stage 1)
 
 Tim (2026-12-31): the Unreal port's team noticed that ordinary monsters share one attack and warning system while each world beast drew its own; all attacks should follow reliable shared rules. Stage 1 covers the eight newest world beasts; stage 2 covers the octopus, sky whale, lumen lynx, lemurs and bruisers.
