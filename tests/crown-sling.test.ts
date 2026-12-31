@@ -223,3 +223,11 @@ test('a sling reveals only the section it lands in: nothing flown over, probed o
   assert.deepEqual(after.atlas.filter((k) => !before.atlas.includes(k)), [land], 'and only it is pinned on the Atlas');
   if (r.mark) assert.ok(!g.save.explored[`${r.mark.rx},${r.mark.ry}`], 'the marked crown is a compass mark, not explored ground');
 });
+
+test('Close View: the sling stands as its own model on the crown, loosable or bound, within the crown relics budget', async () => {
+  const { crownRelicModels, crownRelicTriangles, crownRelicPose, CROWN_RELICS, CLOSE_VIEW_CROWN_RELIC_MODELS } = await import('../src/close-view-crown-relics.ts');
+  const g = crownGame(), o = sling(g);
+  assert.deepEqual([...crownRelicModels(o, false, false)], ['crownSling']); assert.deepEqual([...crownRelicModels(o, false, true)], ['crownSlingBound']);
+  for (const k of ['crownSling', 'crownSlingBound']) { assert.ok(CLOSE_VIEW_CROWN_RELIC_MODELS[k]); const n = crownRelicTriangles(k); assert.ok(n > 0 && n <= CROWN_RELICS.budget, `${k}: ${n} triangles`); assert.equal(crownRelicPose(k, o, 0, false, 1.25).yaw, 1.25, 'faces the crown'); }
+  const before = JSON.stringify(o); crownRelicModels(o, false, true); assert.equal(JSON.stringify(o), before, 'presentation never writes the object');
+});

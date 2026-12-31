@@ -23,7 +23,7 @@ export const CROWN_RELICS = f({
   budget: 250, // triangles a model at most (the model cap is 256)
   // object kind (and dest) -> its models: [frame, open, sealed]; the reliquary's second model is the heart
   gate: f({ cloud: f(['crownSkyGate', 'crownSkyVeil', 'crownSkySeal']), starfield: f(['crownStarDoor', 'crownStarVeil', 'crownStarSeal']) }),
-  bloom: f(['visceraReliquary', 'visceraHeart']), spentBloom: f(['visceraReliquarySpent']), rest: f(['crownRest']), restLit: f(['crownRestLit']),
+  sling: f(['crownSling']), slingBound: f(['crownSlingBound']), bloom: f(['visceraReliquary', 'visceraHeart']), spentBloom: f(['visceraReliquarySpent']), rest: f(['crownRest']), restLit: f(['crownRestLit']),
   face: Math.PI / 2, // a door's front faces the middle of its crown (crownDoorFacing); +y, the bottom of the map, when that cannot be told
   facing: f({ snap: Math.PI / 4, least: .3 }), // turned in eighths of a turn; a door within `least` tiles of the middle keeps `face`
   heart: f({ lift: 1.12, beatSec: 1.6, beat: .05, turnSec: 24, float: .025, floatSec: 4.2 }),
@@ -180,18 +180,49 @@ function visceraHeart() { // centred on its own middle, so it beats and turns ab
   return P;
 }
 
+// The Crown Sling (crown-sling.ts; 2026-12-30): a living bough grown out of the crown's wood, a knot of roots at its foot. Loosable,
+// it arches up and back over itself with a cupped leaf at its tip, held by a vine tether to a root peg in front, vine wound up its
+// length. Bound (before the Watcher is faced), it is hauled right down to the peg, the tether doubled and knotted, the leaf folded shut.
+// It faces the crown's middle (crownDoorFacing), the leaf toward it: +x is its front.
+const SLING = f({ bark: 0x5a3b22, barkHi: 0x8a6238, barkDark: 0x3a2414, vine: 0x4f8a32, leaf: 0x5fae3e, leafDark: 0x2f6a24, knot: 0x2f4a1e, peg: 0x4a3220 });
+const bez = (a, c, b, t) => { const u = 1 - t; return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1], u * u * a[2] + 2 * u * t * c[2] + t * t * b[2]]; };
+function crownSling(bound) {
+  const S = SLING, base = [-.08, 0, .02], ctl = bound ? [-.2, 0, .75] : [-.62, 0, 1.75], tip = bound ? [.3, 0, .36] : [.14, 0, 1.36], peg = [.42, 0, 0];
+  const bough = Array.from({ length: 7 }, (_, i) => { const t = i / 6, q = bez(base, ctl, tip, t); return [q[0], q[1], q[2], .085 - .05 * t]; });
+  const P = [
+    part(ellipsoid(5, 2), -.08, 0, .03, .2, .17, .07, S.barkDark), // the knot of roots it grows from
+    tube([[-.08, 0, .04, .05], [.06, .12, .02, .035], [.18, .2, -.01, .02]], S.barkDark, 3), tube([[-.08, 0, .04, .05], [-.2, -.12, .02, .035], [-.3, -.18, -.01, .02]], S.barkDark, 3),
+    tube([[-.08, 0, .04, .05], [-.22, .1, .02, .035], [-.34, .14, -.01, .02]], S.barkDark, 3),
+    tube(bough, S.bark, 4), // the bough
+    part(prism(4, .6), peg[0], 0, .08, .045, .045, .08, S.peg), // the root peg
+  ];
+  const vine = Array.from({ length: 10 }, (_, i) => { const t = .08 + i / 9 * .84, q = bez(base, ctl, tip, t), a = t * (bound ? 5 : 3) * TAU, r = .1 - .05 * t; return [q[0] + Math.cos(a) * r * .3, q[1] + Math.sin(a) * r, q[2] + Math.cos(a) * r * .7, .016]; });
+  P.push(tube(vine, S.vine, 3)); // vine wound up its length
+  const sag = [(tip[0] + peg[0]) / 2 + .05, 0, (tip[2] + .16) / 2 - .05];
+  P.push(tube([[tip[0], .02, tip[2], .014], [sag[0], .02, sag[2], .014], [peg[0], .02, .16, .014]], S.vine, 3)); // the tether, tip to peg
+  if (bound) {
+    P.push(tube([[tip[0], -.03, tip[2] - .02, .014], [sag[0] + .03, -.03, sag[2] - .02, .014], [peg[0], -.03, .13, .014]], S.vine, 3)); // doubled
+    P.push(part(ellipsoid(4, 1), peg[0], 0, .17, .05, .05, .045, S.knot), part(ellipsoid(4, 1), sag[0], 0, sag[2], .04, .04, .035, S.knot)); // knotted
+    P.push(part(ellipsoid(6, 2), tip[0], 0, tip[2] + .03, .15, .05, .06, S.leafDark), part(ellipsoid(4, 1), tip[0], 0, tip[2] + .06, .04, .07, .03, S.knot)); // the leaf folded and tied shut
+  } else {
+    P.push(part(ellipsoid(7, 2), tip[0] + .06, 0, tip[2] + .02, .3, .22, .07, S.leaf, 0, tip[0], tip[2], -.18)); // the cupped leaf
+    P.push(part(ellipsoid(6, 1), tip[0] + .06, 0, tip[2] + .07, .21, .15, .025, S.leafDark, 0, tip[0], tip[2], -.18)); // its hollow
+  }
+  return P;
+}
 export const CLOSE_VIEW_CROWN_RELIC_MODELS = f({
   crownSkyGate: skyGate(), crownSkyVeil: skyVeil(true), crownSkySeal: skyVeil(false),
   crownStarDoor: starDoor(), crownStarVeil: starVeil(true), crownStarSeal: starVeil(false),
-  visceraReliquary: reliquary(), visceraHeart: visceraHeart(), visceraReliquarySpent: reliquary(true), crownRest: crownRest(false), crownRestLit: crownRest(true),
+  visceraReliquary: reliquary(), visceraHeart: visceraHeart(), visceraReliquarySpent: reliquary(true), crownRest: crownRest(false), crownRestLit: crownRest(true), crownSling: crownSling(false), crownSlingBound: crownSling(true),
 });
 export const CROWN_RELIC_KINDS = f(Object.keys(CLOSE_VIEW_CROWN_RELIC_MODELS));
 export const crownRelicTriangles = (kind) => (CLOSE_VIEW_CROWN_RELIC_MODELS[kind] || []).reduce((n, p) => n + p.mesh.length / MESH_FLOATS / 3, 0);
 // The models an object on the crown stands as (frame first), or null: a crown door by where it leads (its veil while it is open, sealed
 // otherwise), the bloom as its reliquary and heart (a gathered one, `spent`, its empty reliquary), a great tree's Crown Rest as its ring
 // of stones (`lit`: it is the active rest point). Pure.
-export function crownRelicModels(o, lit = false) {
+export function crownRelicModels(o, lit = false, bound = false) {
   if (!o || typeof o !== 'object') return null;
+  if (o.kind === 'crownSling') return bound ? CROWN_RELICS.slingBound : CROWN_RELICS.sling; // the Crown Sling (crown-sling.ts): bound until the Watcher is faced
   if (o.kind === 'canopyGate') { const G = CROWN_RELICS.gate[o.dest === 'starfield' ? 'starfield' : 'cloud']; return [G[0], o.state === 'open' ? G[1] : G[2]]; }
   if (o.kind === 'visceraBloom') return o.state === 'spent' ? CROWN_RELICS.spentBloom : CROWN_RELICS.bloom;
   if (o.kind === 'crownRest' && !o.keepRest) return lit ? CROWN_RELICS.restLit : CROWN_RELICS.rest;
@@ -201,7 +232,7 @@ export function crownRelicModels(o, lit = false) {
 // A crown relic model's pose this frame: { lift, yaw, scale } (as close-view.ts closeViewPropPose). The doors face `face` (crownDoorFacing); the heart
 // floats `heart.lift` over its plinth, turns once in `turnSec`, beats (a soft double beat) and drifts a little; still when `reduce`.
 export function crownRelicPose(kind, o, now, reduce = false, face = CROWN_RELICS.face) {
-  if (kind !== 'visceraHeart') return { lift: 0, yaw: CROWN_RELICS.gate.cloud.includes(kind) || CROWN_RELICS.gate.starfield.includes(kind) ? face : 0, scale: 1 };
+  if (kind !== 'visceraHeart') return { lift: 0, yaw: CROWN_RELICS.gate.cloud.includes(kind) || CROWN_RELICS.gate.starfield.includes(kind) || kind === 'crownSling' || kind === 'crownSlingBound' ? face : 0, scale: 1 };
   const H = CROWN_RELICS.heart; if (reduce) return { lift: H.lift, yaw: 0, scale: 1 };
   const t = (Number(now) || 0) / 1000, b = (t / H.beatSec) % 1, beat = Math.exp(-Math.pow((b - .1) / .06, 2)) + .6 * Math.exp(-Math.pow((b - .3) / .06, 2));
   return { lift: H.lift + H.float * Math.sin(t / H.floatSec * TAU), yaw: t / H.turnSec * TAU, scale: 1 + H.beat * beat };
