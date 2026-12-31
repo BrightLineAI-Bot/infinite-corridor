@@ -157,30 +157,56 @@ test('a sling hop is a lit node with an unwalked dotted way home, gone once walk
   const t1 = draw([...home, hop], { cx: 4, cy: -2, tattoo: true }); assert.ok(t1.n > 0);
 });
 
-test('every emblem points along its page\'s exact bearing from the Refuge, with its tip (or a beast home\'s triangle) outward', () => {
-  // the angle: local up points straight away from the Refuge (north is up, y down on screen)
+test('every emblem turns to its page\'s exact bearing from the Refuge, its own top outward; no chevrons; the beast triangle at the outer edge', () => {
   const close = (a, b, tol = 1e-9) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < tol;
   assert.ok(close(muralEmblemAngle(0, -5), 0)); assert.ok(close(muralEmblemAngle(4, 0), Math.PI / 2)); assert.ok(close(muralEmblemAngle(0, 3), Math.PI)); assert.ok(close(muralEmblemAngle(-2, 0), -Math.PI / 2));
   assert.ok(close(muralEmblemAngle(3, -3), Math.PI / 4)); assert.ok(close(muralEmblemAngle(7, -2), Math.atan2(-2, 7) + Math.PI / 2));   // not quantised
   assert.equal(muralBearing(0, -1), 0); assert.equal(muralBearing(1, 0), 90); assert.equal(muralBearing(0, 1), 180); assert.equal(muralBearing(-1, 0), 270); assert.equal(Math.round(muralBearing(1, -1)), 45);
-  // drawn: the chevron's point lies exactly outward along the bearing, at the pointer's distance, in colour, ink and tattoo
-  const cell = 120, apo = cell * (.5 - MURAL.gap), T = MURAL.pointer;
+  // drawn: the Watcher's lid is drawn with its middle lash ending at local (0, .5), half an emblem toward the Refuge: find it on the line
+  // from the page back toward the Refuge, in colour, ink and tattoo; and its brow's start, (-.6, -.32), turned by the bearing
+  const cell = 120, apo = cell * (.5 - MURAL.gap);
+  const findAt = (r, op, x, y) => r.log.some((l) => { const m = new RegExp(`^${op}\\(([-\\d.e]+),([-\\d.e]+)\\)$`).exec(l); return m && Math.abs(+m[1] - x) < .01 && Math.abs(+m[2] - y) < .01; });
   for (const [px, py] of [[3, -1], [-2, 5], [6, 6], [0, -4], [-7, 2]]) for (const mode of [{}, { ink: true }, { tattoo: true }]) {
-    const mk = apo * (mode.tattoo ? MURAL.tattooMotif : MURAL.motif), d = Math.hypot(px, py);
+    const mk = apo * (mode.tattoo ? MURAL.tattooMotif : MURAL.motif), d = Math.hypot(px, py), ox = px / d, oy = py / d;   // outward
     const r = draw([{ px: 0, py: 0, explored: 1 }, { px, py, explored: 1, landmark: 'watcher' }], { cell, cx: px, cy: py, ...mode }, 400, 400);
-    const tx = 200 + px / d * mk * (T.at + T.len), ty = 200 + py / d * mk * (T.at + T.len);
-    const hit = r.log.some((l) => { const m = /^lineTo\(([-\d.e]+),([-\d.e]+)\)$/.exec(l); return m && Math.abs(+m[1] - tx) < .01 && Math.abs(+m[2] - ty) < .01; });
-    assert.ok(hit, `tip of (${px},${py}) ${JSON.stringify(mode)} at ${tx.toFixed(2)},${ty.toFixed(2)}`);
+    assert.ok(findAt(r, 'lineTo', 200 - ox * .5 * mk, 200 - oy * .5 * mk), `lash of (${px},${py}) ${JSON.stringify(mode)}`);
+    // local (u, v) -> screen: u along (-oy, ox) turned... the emblem's right is the outward vector turned clockwise
+    const rx = -oy, ry = ox, bx = 200 + (-.6 * rx + .32 * ox) * mk, by = 200 + (-.6 * ry + .32 * oy) * mk;
+    assert.ok(findAt(r, 'moveTo', bx, by), `brow of (${px},${py}) ${JSON.stringify(mode)}`);
   }
-  // a beast home: its hollow triangle is the pointer, apex outward on the bearing, the same placement on every cell
+  // no chevron anywhere: the old pointer's tip (local (0, -1.24)) is never drawn
+  for (const [px, py] of [[3, -1], [-2, 5]]) { const mk = apo * MURAL.motif, d = Math.hypot(px, py), r = draw([{ px, py, explored: 1, landmark: 'watcher' }], { cell, cx: px, cy: py }, 400, 400);
+    assert.ok(!findAt(r, 'lineTo', 200 + px / d * 1.24 * mk, 200 + py / d * 1.24 * mk)); assert.equal(MURAL.pointer.at, undefined); }
+  // a beast home: the hollow triangle at the emblem's outer edge, apex along the bearing, the same placement on every cell
+  const T = MURAL.pointer;
   for (const [px, py] of [[4, -3], [-5, -1], [2, 6]]) {
     const mk = apo * MURAL.motif, d = Math.hypot(px, py), r = draw([{ px, py, explored: 1, landmark: 'beast:ink' }], { cell, cx: px, cy: py }, 400, 400);
-    const ax = 200 + px / d * mk * (T.beastAt + T.beastLen), ay = 200 + py / d * mk * (T.beastAt + T.beastLen);
-    assert.ok(r.log.some((l) => { const m = /^moveTo\(([-\d.e]+),([-\d.e]+)\)$/.exec(l); return m && Math.abs(+m[1] - ax) < .01 && Math.abs(+m[2] - ay) < .01; }), `beast triangle apex of (${px},${py})`);
-    // no chevron as well: the triangle stands in for it
-    const tx = 200 + px / d * mk * (T.at + T.len), ty = 200 + py / d * mk * (T.at + T.len);
-    assert.ok(!r.log.some((l) => { const m = /^lineTo\(([-\d.e]+),([-\d.e]+)\)$/.exec(l); return m && Math.abs(+m[1] - tx) < .01 && Math.abs(+m[2] - ty) < .01; }));
+    assert.ok(findAt(r, 'moveTo', 200 + px / d * mk * (T.beastAt + T.beastLen), 200 + py / d * mk * (T.beastAt + T.beastLen)), `beast triangle apex of (${px},${py})`);
     const again = draw([{ px, py, explored: 1, landmark: 'beast:ink' }], { cell, cx: px, cy: py }, 400, 400);
     assert.equal(again.log.join('\n'), r.log.join('\n'));
   }
+});
+
+test('the tattoo: no great circles; one organic border round the read ground, deterministic and bounded; each island its own', () => {
+  const cells = walk(120), arcs = (r) => r.log.filter((l) => l.startsWith('arc(')).map((l) => +l.slice(4, -1).split(',')[2]);
+  const t = draw(cells, { tattoo: true }), c = draw(cells);
+  // no circle larger than a cell is drawn in the tattoo (the presence's great circles are); the colour mural still has them
+  assert.ok(!arcs(t).some((r) => r > 40), 'no great circles in the tattoo');
+  assert.ok(arcs(c).some((r) => r > 40), 'the colour mural keeps them');
+  // the border: deterministic, a bounded amount of work at any size
+  const again = draw(cells.map((x) => ({ ...x })), { tattoo: true }); assert.equal(again.log.join('\n'), t.log.join('\n'));
+  for (const r of [t, draw(walk(400), { tattoo: true, cell: 10 }, 1000, 1000), draw(disc(9), { tattoo: true, cell: 4.5 }, 800, 800)]) {
+    assert.ok(r.counts.draw <= 80, `draw calls ${r.counts.draw}`);
+    assert.ok(r.counts.path <= 260 * Math.max(1, r.n) + 4 * MURAL.border.maxSamples, `path ops ${r.counts.path}`);
+  }
+  // it lies outside the read ground: every border point is at least half a cell from every read page's centre
+  const lone = draw([{ px: 0, py: 0, explored: 1 }], { tattoo: true, cell: 100 }, 400, 400);
+  const pts = []; let on = false;
+  for (const l of lone.log) { if (l.startsWith('lineWidth=')) on = Math.abs(+l.split('=')[1] - 100 * MURAL.lw.border) < 1e-6; else if (on && /^lineTo\(/.test(l)) { const [x, y] = l.slice(7, -1).split(',').map(Number); pts.push(Math.hypot(x - 200, y - 200)); } }
+  assert.ok(pts.length > 20, `border points ${pts.length}`);
+  assert.ok(pts.every((d) => d >= 50 - .5), 'outside the page');
+  // islands: a far sling hop gets its own closed border (border pieces appear round it too)
+  const hop = draw([{ px: 0, py: 0, explored: 1 }, { px: 6, py: 0, explored: 1 }], { tattoo: true, cell: 40, cx: 3, cy: 0 }, 400, 200);
+  const near = (cx) => { let on2 = false, n = 0; for (const l of hop.log) { if (l.startsWith('lineWidth=')) on2 = Math.abs(+l.split('=')[1] - Math.max(MURAL.lw.min, 40 * MURAL.lw.border)) < 1e-6; else if (on2 && /^lineTo\(/.test(l)) { const [x] = l.slice(7, -1).split(',').map(Number); if (Math.abs(x - cx) < 40) n++; } } return n; };
+  assert.ok(near(80) > 4 && near(320) > 4, `${near(80)} ${near(320)}`);
 });
