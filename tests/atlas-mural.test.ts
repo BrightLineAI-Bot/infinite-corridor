@@ -201,7 +201,7 @@ test('the tattoo: no great circles; at its edge the rim and its froth, determini
   const g1 = muralMoldGrowth(cells), g2 = muralMoldGrowth(cells.map((x) => ({ ...x })));
   assert.ok(g1.cellCount > 20); assert.deepEqual([...g1.cells], [...g2.cells]); assert.deepEqual([...g1.border], [...g2.border]);
   // bounded: bubbles and flotsam capped, draw calls constant
-  const big = walk(400, 3), gb = muralMoldGrowth(big); assert.ok(gb.cellCount <= MURAL.mold.mesh.maxCells + MURAL.mold.mesh.maxFlotsam && gb.flotsamCount <= MURAL.mold.mesh.maxFlotsam);
+  const big = walk(400, 3), gb = muralMoldGrowth(big); assert.ok(gb.bubbleCount <= MURAL.mold.mesh.maxCells && gb.flotsamCount <= MURAL.mold.mesh.maxFlotsam && gb.trailCount <= MURAL.mold.mesh.maxTrails && gb.cellCount - gb.trailStart <= MURAL.mold.mesh.maxTrails * MURAL.mold.mesh.trailMax * 2);
   for (const r of [t, draw(big, { tattoo: true, cell: 10 }, 1000, 1000)]) assert.ok(r.counts.draw <= 80, `draw calls ${r.counts.draw}`);
   // clean circles in one stroke from the set; the rim stays hollow (an ink stroke paired with a knock-out)
   const d6 = []; for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (Math.hypot(x, y) <= 6.6) d6.push({ px: x, py: y, explored: 1 });
@@ -235,16 +235,16 @@ test('the rim tube: an even padding outside the read ground, its line closed; th
     for (const [key, n] of ends) assert.equal(n % 2, 0, `the root tube's line is open at ${key}`);
     // the froth: every bubble clear of the rim tube and within its reach; no two closer than their gap (which scales with size)
     const H = M.mesh, inner = M.pad + M.tube / 2 + H.gap - 1e-4, outer = M.pad + H.reach + 1e-4, gapOf = (r1, r2) => H.gapMin + H.gapK * (r1 + r2) / 2;
-    for (let i = 0; i < G.cellCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], r = G.cells[i * 3 + 2], d = dist(X, Y);
+    for (let i = 0; i < G.trailStart; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], r = G.cells[i * 3 + 2], d = dist(X, Y);
       assert.ok(d - r >= inner - tol && d + r <= outer + tol, `bubble at ${(d - r).toFixed(3)}..${(d + r).toFixed(3)} from the read ground, band ${inner.toFixed(3)}..${outer.toFixed(3)}`); }
     for (let i = 0; i < G.cellCount; i++) for (let j = i + 1; j < G.cellCount; j++) {
       const dx = G.cells[i * 3] - G.cells[j * 3], dy = G.cells[i * 3 + 1] - G.cells[j * 3 + 1]; if (Math.abs(dx) > .3 || Math.abs(dy) > .3) continue;
       const ri = G.cells[i * 3 + 2], rj = G.cells[j * 3 + 2]; assert.ok(Math.hypot(dx, dy) >= ri + rj + gapOf(ri, rj) - 1e-6, 'two bubbles too close'); }
     // large against the rim, smaller outward: the mean radius falls with distance from the tube
-    const bands = [[0, .12], [.12, .3], [.3, .8]].map(([lo, hi]) => { let n = 0, sum = 0; for (let i = 0; i < G.cellCount; i++) { const d = dist(G.cells[i * 3], G.cells[i * 3 + 1]) - (M.pad + M.tube / 2); if (d >= lo && d < hi) { n++; sum += G.cells[i * 3 + 2]; } } return n ? sum / n : null; }).filter((v) => v !== null);
+    const bands = [[0, .12], [.12, .3], [.3, .8]].map(([lo, hi]) => { let n = 0, sum = 0; for (let i = 0; i < G.bubbleCount; i++) { const d = dist(G.cells[i * 3], G.cells[i * 3 + 1]) - (M.pad + M.tube / 2); if (d >= lo && d < hi) { n++; sum += G.cells[i * 3 + 2]; } } return n ? sum / n : null; }).filter((v) => v !== null);
     for (let k = 1; k < bands.length; k++) assert.ok(bands[k] < bands[k - 1], `mean radius ${bands.map((v) => v.toFixed(3)).join(' > ')}`);
     // flotsam: capped, tiny
-    assert.ok(G.flotsamCount <= H.maxFlotsam); for (let i = G.bubbleCount; i < G.cellCount; i++) assert.ok(G.cells[i * 3 + 2] <= H.flotsamR[1] + 1e-9, 'flotsam is small');
+    assert.ok(G.flotsamCount <= H.maxFlotsam); for (let i = G.bubbleCount; i < G.bubbleCount + G.flotsamCount; i++) assert.ok(G.cells[i * 3 + 2] <= H.flotsamR[1] + 1e-9, 'flotsam is small');
   }
 });
 
@@ -280,7 +280,7 @@ test('the drawing rules: threads run exactly straight between cell centres and e
 test('the froth is heavier where the tear turns than along its straight runs, and none of it strays but the flotsam', () => {
   const rect = []; for (let x = 0; x < 14; x++) for (let y = 0; y < 4; y++) rect.push({ px: x, py: y, explored: 1 });
   const G = muralMoldGrowth(rect); let corner = 0, straight = 0;
-  for (let i = 0; i < G.cellCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], a = Math.PI * G.cells[i * 3 + 2] ** 2;
+  for (let i = 0; i < G.bubbleCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], a = Math.PI * G.cells[i * 3 + 2] ** 2;
     if (Math.min(Math.hypot(X + .5, Y + .5), Math.hypot(X - 13.5, Y + .5), Math.hypot(X + .5, Y - 3.5), Math.hypot(X - 13.5, Y - 3.5)) < 1.3) corner += a;
     else if (X > 4.5 && X < 8.5) straight += a; }
   // bubble area per unit of rim: four corner regions (about 2 cells of rim each) against two straight stretches (4 cells each)
@@ -293,3 +293,28 @@ test('the froth is heavier where the tear turns than along its straight runs, an
     assert.ok(held, `a stray bubble at ${X.toFixed(2)},${Y.toFixed(2)}`); }
 });
 
+
+test('the froth: large bubbles all along the rim, and a few trails streaming off, more and longer the more is explored', () => {
+  const M = MURAL.mold, H = M.mesh;
+  const disc = (R) => { const o = []; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (Math.hypot(x, y) <= R + .3) o.push({ px: x, py: y, explored: 1 }); return o; };
+  // coverage: along the rim no stretch longer than 0.6 cells without a large bubble (radius over half rMax) touching it
+  const G = muralMoldGrowth(disc(5)), big = [];
+  for (let i = 0; i < G.bubbleCount; i++) if (G.cells[i * 3 + 2] > H.rMax * .5) big.push(i);
+  for (let k = 0; k < G.borderCount; k += 3) { const X = (G.border[k * 4] + G.border[k * 4 + 2]) / 2, Y = (G.border[k * 4 + 1] + G.border[k * 4 + 3]) / 2;
+    assert.ok(big.some((i) => Math.hypot(X - G.cells[i * 3], Y - G.cells[i * 3 + 1]) < .34 + G.cells[i * 3 + 2]), `no large bubble near the rim at ${X.toFixed(2)},${Y.toFixed(2)}`); }
+  // trails scale with area, within caps
+  const small = muralMoldGrowth(walk(6, 5)), large = muralMoldGrowth(disc(8));
+  assert.ok(small.trailCount >= 1 && small.trailCount < large.trailCount && large.trailCount <= H.maxTrails, `${small.trailCount} < ${large.trailCount}`);
+  const len = (g) => { let n = 0; for (let i = 0; i < g.trails.length; i += 2) n = Math.max(n, g.trails[i + 1]); return n; };
+  assert.ok(len(large) > len(small), `longest trail ${len(large)} > ${len(small)}`);
+  // trail bubbles shrink along each trail
+  for (let i = 0; i < large.trails.length; i += 2) { const a = large.trails[i], n = large.trails[i + 1]; if (n < 3) continue;
+    assert.ok(large.cells[(a + n - 1) * 3 + 2] < large.cells[a * 3 + 2], 'a trail shrinks'); }
+  // an elongated region sends its trails from the ends of its long axis
+  const strip = []; for (let x = 0; x < 20; x++) for (let y = 0; y < 2; y++) strip.push({ px: x, py: y, explored: 1 });
+  const S2 = muralMoldGrowth(strip); let ends = 0;
+  for (let i = 0; i < S2.trails.length; i += 2) { const X = S2.cells[S2.trails[i] * 3]; if (X < 1.5 || X > 17.5) ends++; }
+  assert.ok(ends >= 2, `trails at the ends: ${ends} of ${S2.trailCount}`);
+  // deterministic
+  assert.deepEqual([...muralMoldGrowth(disc(8).map((c) => ({ ...c }))).cells], [...large.cells]);
+});

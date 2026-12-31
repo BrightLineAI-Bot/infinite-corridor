@@ -80,8 +80,17 @@ export const MURAL = Object.freeze({
   // `sparse` of them are left open. Beyond, a little flotsam: at most `maxFlotsam` tiny bubbles (`flotsamR` cells) drifting
   // out to `reach`, about `flotsam` a rim point (more where stressed). Drawn in the `stroke` weight; at most `maxCells`.
   mold: { pad: .3, tube: .09, borderStep: .06, maxSamples: 120000, wall: "fine",
-    mesh: { gap: .02, gapMin: .008, gapK: .3, rMin: .01, rMax: .072, decay: .1, decayStress: .17, drift: .12, fade: .3, thin: .17, wide: .56, reach: .8, straight: .4, corner: .22, jitter: .35, sparse: .4,
-      flotsam: .025, flotsamR: [.008, .015], maxFlotsam: 60, stroke: "fine", maxCells: 9000 } },
+    mesh: { gap: .02, gapMin: .008, gapK: .3, rMin: .01, rMax: .072, decay: .1, decayStress: .17, drift: .12, fade: .3, thin: .22, wide: .56, reach: .8, straight: .4, corner: .22, jitter: .35, sparse: 0,
+      flotsam: .025, flotsamR: [.008, .015], maxFlotsam: 60, stroke: "fine", maxCells: 9000,
+      // trails: tails of bubbles streaming off into the void. An island of n pages sends round(`trailBase` + `trailLog` ×
+      // ln n) of them (at most `trailsPerIsland`, `maxTrails` in all), each of up to round(`trailK` × √n) bubbles (`trailMin`..
+      // `trailMax`): from the ends of its main axis when it is elongated (more than `elongated`), else from its most stressed
+      // rim points at least `trailSpread` of a turn apart. Each starts at `trailR0` × rMax, shrinks by `trailFall` a bubble,
+      // with a gap of `trailGap` × its radius widening by `trailOpen` along the tail, wanders by up to `trailWander` radians
+      // a bubble and curls by `trailCurl`, and on `trailSplit` of the tails divides halfway into two thinner ones `trailFork`
+      // apart.
+      trailBase: .4, trailLog: .5, trailsPerIsland: 4, maxTrails: 14, trailK: 1.5, trailMin: 5, trailMax: 20, elongated: .45, trailSpread: .2,
+      trailR0: .85, trailFall: .87, trailGap: .35, trailOpen: 1.2, trailWander: .22, trailCurl: .05, trailSplit: .45, trailFork: .38 } },
   // emblem units (outward is up): a beast home's inverted hollow triangle, its apex at `beastAt` (pointing in, toward the
   // Refuge), its base `beastLen` farther out, `beastHalf` wide;
   // the tattoo's disc under an emblem
@@ -401,7 +410,8 @@ export function muralMoldGrowth(cells) {
   let area = 0; const boxes = [], reach = M.pad + S.reach + .3;
   for (const isl of islands) { const C = isl.cells; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let q = 0; q < C.length; q += 2) { x0 = Math.min(x0, C[q]); x1 = Math.max(x1, C[q]); y0 = Math.min(y0, C[q + 1]); y1 = Math.max(y1, C[q + 1]); } const m = .5 + reach + .2; boxes.push([x0 - m, x1 + m, y0 - m, y1 + m]); area += (x1 - x0 + 2 * m) * (y1 - y0 + 2 * m); }
   const step = Math.max(M.borderStep, Math.sqrt(area / M.maxSamples)), border = [];
-  for (const [x0, x1, y0, y1] of boxes) {
+  const borderIsl = [];
+  for (let bi = 0; bi < boxes.length; bi++) { const [x0, x1, y0, y1] = boxes[bi];
     const nx = Math.ceil((x1 - x0) / step) + 1, ny = Math.ceil((y1 - y0) / step) + 1, D = new Float32Array(nx * ny), V = new Float32Array(nx * ny);
     // a local occupancy grid of solid pages, for a fast distance field over this box
     const ox = Math.floor(x0) - 3, oy = Math.floor(y0) - 3, ow = Math.ceil(x1) - ox + 4, oh = Math.ceil(y1) - oy + 4, occ = new Uint8Array(ow * oh);
@@ -415,7 +425,7 @@ export function muralMoldGrowth(cells) {
       return best; };
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const X = x0 + i * step, Y = y0 + j * step; D[j * nx + i] = fdist(X, Y); }
     for (let k = 0; k < nx * ny; k++) V[k] = D[k] - M.pad;
-    march(V, nx, ny, x0, y0, step, (p, q, r, t) => border.push(p, q, r, t));
+    march(V, nx, ny, x0, y0, step, (p, q, r, t) => { border.push(p, q, r, t); borderIsl.push(bi); });
   }
   // the lichen: cells packed outward from the tube's outer side, from each point of the rim in turn (in a fixed order), each
   // placed only where it keeps the gap from every cell placed before it; then only those that hold on (touch the tube, or a
@@ -464,7 +474,52 @@ export function muralMoldGrowth(cells) {
     let ok = true; for (let q = 0; q < circles.length && ok; q += 3) if (Math.hypot(X - circles[q], Y - circles[q + 1]) < r + circles[q + 2] + gapOf(r, circles[q + 2])) ok = false;
     if (!ok) continue; circles.push(X, Y, r); flot++;
   }
-  const res = { border: Float32Array.from(border), borderCount: border.length / 4, cells: Float32Array.from(circles), cellCount: circles.length / 3, flotsamCount: flot, bubbleCount: bubbles };
+  // trails: a few tails of bubbles streaming off each island into the void, more and longer the more it holds
+  const trailMeta = [], trailStart = circles.length / 3; let trails = 0;
+  const free = (X, Y, r) => { if (!clear(X, Y, r)) return false; for (let q = bubbles * 3; q < circles.length; q += 3) if (Math.abs(X - circles[q]) < .3 && Math.abs(Y - circles[q + 1]) < .3 && Math.hypot(X - circles[q], Y - circles[q + 1]) < r + circles[q + 2] + gapOf(r, circles[q + 2]) * .6) return false; return true; };
+  const tail = (sx, sy, ang, r0, count, h, depth) => {   // one tail: shrinking bubbles, wandering, perhaps splitting
+    const first = circles.length / 3; let x = sx, y = sy, r = r0, a = ang, placed = 0;
+    for (let k = 0; k < count && r >= S.rMin && circles.length / 3 < S.maxCells + S.maxFlotsam + 4000; k++) {
+      const hk = mix(h, k, 451); a += S.trailCurl + (unit(hk) - .5) * 2 * S.trailWander;
+      if (k > 0) { const t = k / Math.max(1, count), rn = r * S.trailFall, g = gapOf(r, rn) + rn * S.trailGap * (1 + S.trailOpen * t * t * 4); x += Math.cos(a) * (r + rn + g); y += Math.sin(a) * (r + rn + g); r = rn; }
+      if (dist(x, y) - r < M.pad + M.tube / 2 + S.gap) continue;
+      if (k === 0 && !free(x, y, r)) {   // the first bubble lands in the froth: the trail streams out of the froth bubble it meets
+        let q = -1, bd = Infinity; for (let o = 0; o < bubbles * 3; o += 3) { const dq = Math.hypot(x - circles[o], y - circles[o + 1]); if (dq < bd) { bd = dq; q = o; } }
+        if (q >= 0 && bd < .3) { x = circles[q]; y = circles[q + 1]; r = Math.min(r, circles[q + 2]); }
+        continue;
+      }
+      if (free(x, y, r)) { circles.push(x, y, r); placed++; }
+      if (depth === 0 && k === Math.floor(count * .45) && unit(h >>> 6) < S.trailSplit) {   // divide into two thinner tails
+        const rest = count - k - 1; tail(x, y, a + S.trailFork, r * .85, Math.round(rest * .8), mix(h, 3, 453), 1); a -= S.trailFork * .6; r *= .9;
+      }
+    }
+    if (placed) trailMeta.push(first, circles.length / 3 - first);
+  };
+  for (let ii = 0; ii < islands.length && trails < S.maxTrails; ii++) {
+    const C = islands[ii].cells, n = C.length / 2, want = Math.min(S.trailsPerIsland, S.maxTrails - trails, Math.max(1, Math.round(S.trailBase + S.trailLog * Math.log(n))));
+    const count = Math.max(S.trailMin, Math.min(S.trailMax, Math.round(S.trailK * Math.sqrt(n))));
+    let mx = 0, my = 0; for (let q = 0; q < C.length; q += 2) { mx += C[q]; my += C[q + 1]; } mx /= n; my /= n;
+    let sxx = 0, syy = 0, sxy = 0; for (let q = 0; q < C.length; q += 2) { const dx = C[q] - mx, dy = C[q + 1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; } sxx /= n; syy /= n; sxy /= n;
+    const th = .5 * Math.atan2(2 * sxy, sxx - syy), tr = sxx + syy, det = Math.sqrt(Math.max(0, (sxx - syy) * (sxx - syy) / 4 + sxy * sxy)), s1 = Math.sqrt(Math.max(0, tr / 2 + det)), s2 = Math.sqrt(Math.max(0, tr / 2 - det)), ax = Math.cos(th), ay = Math.sin(th);
+    const rim = []; for (let i = 0; i < borderIsl.length; i++) if (borderIsl[i] === ii) rim.push(i);
+    if (!rim.length) continue;
+    const mid = (i) => [(border[i * 4] + border[i * 4 + 2]) / 2, (border[i * 4 + 1] + border[i * 4 + 3]) / 2];
+    const picks = [];
+    if (s1 > 1e-6 && (s1 - s2) / s1 > S.elongated) {   // elongated: the two ends of the main axis first
+      let lo = rim[0], hi = rim[0], plo = Infinity, phi = -Infinity; for (const i of rim) { const [X, Y] = mid(i), pj = (X - mx) * ax + (Y - my) * ay; if (pj < plo) { plo = pj; lo = i; } if (pj > phi) { phi = pj; hi = i; } }
+      picks.push(hi, lo);
+    }
+    const sep = S.trailSpread * TAU, angOf = (i) => { const [X, Y] = mid(i); return Math.atan2(Y - my, X - mx); };
+    const ranked = rim.map((i) => { const [X, Y] = mid(i); return [stressAt(X, Y) + unit(mix(Math.floor(X * 211), Math.floor(Y * 223), 457)) * .15, i]; }).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+    for (const [, i] of ranked) { if (picks.length >= want) break; const a = angOf(i); if (picks.every((p) => Math.abs(Math.atan2(Math.sin(a - angOf(p)), Math.cos(a - angOf(p)))) >= sep)) picks.push(i); }
+    for (let pk = 0; pk < Math.min(want, picks.length) && trails < S.maxTrails; pk++) {
+      const i = picks[pk], [X, Y] = mid(i), e = .02, gx = dist(X + e, Y) - dist(X - e, Y), gy = dist(X, Y + e) - dist(X, Y - e), gl = Math.hypot(gx, gy) || 1, h = mix(Math.floor(X * 997), Math.floor(Y * 991), 461);
+      const r0 = S.rMax * S.trailR0, off = M.tube / 2 + S.gap + r0;   // begin against the tube, out of the froth
+      tail(X + gx / gl * off, Y + gy / gl * off, Math.atan2(gy, gx), r0, count, h, 0); trails++;
+    }
+  }
+  const res = { border: Float32Array.from(border), borderCount: border.length / 4, cells: Float32Array.from(circles), cellCount: circles.length / 3, flotsamCount: flot, bubbleCount: bubbles,
+    trailCount: trails, trailStart, trails: Int32Array.from(trailMeta) };
   MOLD_CACHE = { ref: list, sig, out: res };
   return res;
 }
