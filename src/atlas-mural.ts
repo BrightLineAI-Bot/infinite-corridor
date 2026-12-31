@@ -80,16 +80,16 @@ export const MURAL = Object.freeze({
   // `sparse` of them are left open. Beyond, a little flotsam: at most `maxFlotsam` tiny bubbles (`flotsamR` cells) drifting
   // out to `reach`, about `flotsam` a rim point (more where stressed). Drawn in the `stroke` weight; at most `maxCells`.
   mold: { pad: .3, tube: .09, borderStep: .06, maxSamples: 120000, wall: "fine",
-    mesh: { gap: .02, gapMin: .008, gapK: .3, rMin: .01, rMax: .072, straight: .4, corner: .22, reach: 2.3,
+    mesh: { gap: .02, gapMin: .008, gapK: .3, rMin: .01, rMax: .072, straight: .4, corner: .22, reach: 3.3,
       // the froth's depth: a light base band of `depth0` + `depthK` × √n cells (never past `depthMax`), swelling a little with a
       // smooth noise along the rim (`lumpNoise`, `lumpScale` cells across) and the corner stress (`lumpStress`)
-      depth0: .1, depthK: .012, depthMax: .3, lumpNoise: .5, lumpStress: .3, lumpScale: 1.7,
+      depth0: .075, depthK: .009, depthMax: .225, lumpNoise: .5, lumpStress: .3, lumpScale: 1.7,
       // packing like foam: radii in tiers from `rMax` down by `tierFall` to `rMin`, largest first, each tier filling the gaps
       // the larger left; d cells out a bubble is at most rMax × e^(-d / `sizeLen`) (× (1 + `sizePeak` × the peak), so plumes keep
       // bigger bubbles farther), and is kept with chance `density` × (1 + `densityPeak` × the peak) × e^(-d / (`decay` × (1 +
       // `decayPeak` × the peak))): a soft
       // gradient, not a crust (the row against the tube always kept); at most `maxTries` placements tried
-      tierFall: .78, sizeLen: .2, sizePeak: 2.5, density: .5, decay: .1, decayPeak: 5, densityPeak: .1, plumeHold: .2, fan: .35, maxTries: 260000,
+      tierFall: .78, sizeLen: .2, sizePeak: 4.6, density: .36, decay: .1, decayPeak: 5, densityPeak: .6, plumeHold: .2, fan: .35, maxTries: 260000,
       // peaks: a few plumes where the froth reaches farther out. An island picks round(`peakBase` + `peakLog` × ln n +
       // `peakIrreg` × its mean corner stress) of them (1..`peaksPerIsland`, at most `maxPeaks` in all) from its rim by a score of
       // convexity (corner stress) + `peakAxis` × facing along its main axis (when elongated) + `peakNoise` × a hash, at least
@@ -101,7 +101,10 @@ export const MURAL = Object.freeze({
       // joined by up to `raftLink` small bubbles; a strong, long plume (strength over `raftTwo`, length over `raftTwoLen`) sheds
       // a second, farther and aside; and from each plume a trail streams on past its rafts (below)
       peakBase: .1, peakLog: .62, peakIrreg: .8, peaksPerIsland: 5, maxPeaks: 6, maxPeaksAll: 30, peakAxis: 1.2, peakNoise: .25, peakSpread: .17, peakSoft: .45,
-      peakL0: .42, peakLK: .09, peakLMax: 1.4, peakW: 1.35, raftTwo: .85, raftTwoLen: .7, raftMin: 5, raftPush: .3, raftGap: [.08, .22], raftR: [.12, .2], raftTop: .8, raftLink: 2,
+      peakL0: .55, peakLK: .118, peakLMax: 1.8, peakW: 1.35, raftTwo: .85, raftTwoLen: .7, raftMin: 5, raftPush: .3,
+      // the border kept light: the row against the tube has gaps on half of a `rowGapLen` checkerboard's squares (chance `rowGap`), never two side by
+      // side (outside plumes, weight under `rowPlume`), and small fillers (under `fillR` × rMax, within `fillDepth`) keep `fillKeep`
+      rowGap: .5, rowGapLen: .3, rowGapDepth: .2, rowPlume: .35, fillR: .5, fillDepth: .32, fillKeep: .35, raftGap: [.08, .22], raftR: [.12, .2], raftTop: .8, raftLink: 2,
       flotsam: .025, flotsamR: [.008, .015], maxFlotsam: 60, stroke: "fine", maxCells: 9000,
       // trails: the thin tips of the peaks, one from each (at most `maxTrails`), of up to round(`trailK` × √n × strength)
       // bubbles (`trailMin`..`trailMax`). Each starts at `trailR0` × rMax, shrinks by `trailFall` a bubble,
@@ -484,6 +487,7 @@ export function muralMoldGrowth(cells) {
     let w = 0, add = 0; for (let p = 0; p < peaks.length; p += 4) { if (peaks[p + 1] !== borderIsl[i]) continue; const q = peaks[p], g = Math.exp(-((RX[i] - RX[q]) ** 2 + (RY[i] - RY[q]) ** 2) / (S.peakW * S.peakW)); if (peaks[p + 2] * g > w) { w = peaks[p + 2] * g; add = peaks[p + 3] * g; } }
     RW[i] = w; RD[i] += add;
   }
+  const rowGap = (X, Y) => { const gx = Math.floor(X / S.rowGapLen), gy = Math.floor(Y / S.rowGapLen); return ((gx + gy) & 1) === 0 && unit(mix(gx, gy, 509)) < S.rowGap; };   // gaps only on alternate squares: never two side by side
   let tries = 0; const lichW = [];
   for (let r = S.rMax, tier = 0; r >= S.rMin - 1e-9 && lich.length / 4 < S.maxCells && tries < S.maxTries; r *= S.tierFall, tier++) {
     for (let i = (tier * 7) % 3; i < rimN && tries < S.maxTries && lich.length / 4 < S.maxCells; i += Math.max(1, Math.round(r / (M.borderStep * 1.2)))) {
@@ -491,7 +495,10 @@ export function muralMoldGrowth(cells) {
       for (let d = 0, row = 0; d < depth && row < 40; row++) {
         const d0 = d, w = RW[i], cap = S.rMax * Math.exp(-d0 / (S.sizeLen * (1 + S.sizePeak * w))); d += 2 * r + gapOf(r, r) * .8;
         if (r > cap * 1.02) continue;
-        tries++; const h = mix(i * 31 + tier * 7, row, 481); if (d0 > 2 * r + .01 && unit(h) > Math.min(1, S.density * (1 + S.densityPeak * w)) * Math.exp(-d0 / (S.decay * (1 + S.decayPeak * w)))) continue;
+        tries++; const h = mix(i * 31 + tier * 7, row, 481);
+        if (w < S.rowPlume && d0 < S.rowGapDepth && rowGap(RX[i], RY[i])) continue;   // a small gap in the row against the tube
+        if (w < S.rowPlume && r < S.rMax * S.fillR && d0 < S.fillDepth && unit(h >>> 13) > S.fillKeep) continue;   // fewer small fillers by the rim
+        if (d0 > 2 * r + .01 && unit(h) > Math.min(1, S.density * (1 + S.densityPeak * w)) * Math.exp(-d0 / (S.decay * (1 + S.decayPeak * w)))) continue;
         const side = (unit(h >>> 7) - .5) * 2 * (r * 1.1 + S.fan * w * d0), off = G0 + (d - 2 * r - gapOf(r, r) * .8) + r, X = RX[i] + NX[i] * off - NY[i] * side, Y = RY[i] + NY[i] * off + NX[i] * side, dd = dist(X, Y);
         if (dd - r < M.pad + M.tube / 2 + S.gap - 1e-6 || !clear(X, Y, r)) continue;
         put(X, Y, r, dd - r - (M.pad + M.tube / 2)); lichW.push(w);
@@ -524,12 +531,12 @@ export function muralMoldGrowth(cells) {
   }
   // rafts: foam breaking off the deepest bulges, a short way out, joined to the froth by a few small bubbles
   const raftStart = circles.length / 3, raftMeta = [], raftAt = new Map(); let rafts = 0;   // raftAt: rim index -> how far out its raft ends
-  const place = (X, Y, r) => { if (dist(X, Y) + r > M.pad + S.reach || dist(X, Y) - r < M.pad + M.tube / 2 + S.gap || !clear(X, Y, r)) return false; circles.push(X, Y, r); put(X, Y, r, 0); return true; };
+  const place = (X, Y, r) => { const dq = dist(X, Y, Math.ceil(M.pad + S.reach)); if (dq + r > M.pad + S.reach || dq - r < M.pad + M.tube / 2 + S.gap || !clear(X, Y, r)) return false; circles.push(X, Y, r); put(X, Y, r, 0); return true; };
   for (let p = 0; p < peaks.length; p += 4) {   // every plume sheds a raft beyond its tip; a strong, long one a second, farther and aside
     const i = peaks[p], ii = peaks[p + 1], st = peaks[p + 2], two = st >= S.raftTwo && peaks[p + 3] >= S.raftTwoLen ? 2 : 1;
     for (let k = 0; k < two; k++) {
       const h = mix(i * 3 + k, ii, 491), R = (S.raftR[0] + (S.raftR[1] - S.raftR[0]) * unit(h)) * (.6 + .4 * st) * (k ? .75 : 1), gapOut = S.raftGap[0] + (S.raftGap[1] - S.raftGap[0]) * unit(h >>> 5);
-      let off0 = G0 + RD[i] * (k ? .95 : .55) + gapOut + R + (k ? R * 1.2 : 0); if (M.pad + off0 + R > M.pad + S.reach) off0 = S.reach - R - .02;
+      let off0 = G0 + RD[i] * (k ? 1.05 : .7) + gapOut + R + (k ? R * 1.2 : 0); if (M.pad + off0 + R > M.pad + S.reach) off0 = S.reach - R - .02;
       const d0 = k ? raftAt.get(i) || G0 + RD[i] * .7 : G0 + RD[i] * .7;   // joined to the plume, or to the raft before it
       // a raft too crowded to form (fewer than `raftMin`) is taken back and tried `raftPush` farther out; a second one that
       // still cannot form is dropped (its trail then starts past the first); a first one keeps its best attempt
