@@ -62,8 +62,8 @@ function thrallParts(cls, o, ph, K = 1) {
   const B = kit(o, K), { c, e, box } = B, a = ph * TAU;
   if (cls === "small") { // the crawler: six legs, a domed shell of plates, a blunt wedge head with one crest spine
     for (let i = 0; i < 3; i++) for (const s of [0, 1]) { const q = a + i * 2.1 + s * Math.PI, z = s ? 3 : -3, px = -5 + i * 5, lift = Math.max(0, Math.sin(q)) * 2;
-      c([px, -6, z], [px + 3, -8.5, z], [.9, .8], "sinew"); c([px + 3, -8.5, z], [px + 5 + Math.cos(q) * 2.4, -lift, z], [.8, .5], "sinew"); }
-    e([0, -6.5, 0], [8, 3.2, 4], "sinew");
+      c([px, -6, z], [px + 3, -9, z], [1.4, 1.2], "sinew"); c([px + 3, -9, z], [px + 5 + Math.cos(q) * 2.4, -lift, z], [1.2, .7], "sinew"); e([px + 3, -9, z + .5], [1.3, 1.3, 1.1], "bone"); }
+    e([0, -6.5, 0], [9, 4.2, 5], "sinew");
     for (let i = 0; i < 4; i++) e([-6 + i * 4, -8, 1], [2.8, 2.8, 3], "bone");
     c([-7, -7, 4.2], [6, -7.5, 4.2], [.4, .4], "seam");
     e([10, -6.5, 1], [4, 2.2, 2.6], "bone", .1); c([8.5, -8, 0], [6, -14, 0], [.8, .2], "bone");
@@ -83,14 +83,14 @@ function thrallParts(cls, o, ph, K = 1) {
   }
   // the hunter: digitigrade legs, a hunched plated back, long arms raking forward, a long eyeless wedge of a head
   for (const s of [0, 1]) { const q = a + s * Math.PI, z = s ? 3 : -3, fx = Math.sin(q) * 7, lift = Math.max(0, Math.cos(q)) * 4;
-    c([0, -20, z], [5 + fx * .4, -12 - lift * .4, z], [2.6, 2], "sinew"); c([5 + fx * .4, -12 - lift * .4, z], [fx - 1, -4 - lift, z], [1.8, 1.3], "sinew");
-    c([fx - 1, -4 - lift, z], [fx + 4, -lift, z], [1.2, .8], "bone"); }
-  e([6, -27, 0], [11, 6.5, 6], "sinew", -.45);
+    c([0, -20, z], [5 + fx * .4, -12 - lift * .4, z], [3.6, 2.7], "sinew"); c([5 + fx * .4, -12 - lift * .4, z], [fx - 1, -4 - lift, z], [2.5, 1.8], "sinew");
+    e([5 + fx * .4, -12 - lift * .4, z + 1], [2.4, 2.2, 2], "bone"); c([fx - 1, -4 - lift, z], [fx + 4, -lift, z], [1.6, 1], "bone"); }
+  e([6, -27, 0], [12.5, 8.4, 7.5], "sinew", -.45); e([0, -23, 1], [7, 6.5, 6], "sinew", 0);
   for (let i = 0; i < 5; i++) { const k = i / 4; e([-2 + k * 15, -29 - Math.sin(k * Math.PI) * 4 - k * 5, 4], [3.6, 3.2, 3], "bone", -.4); }
   c([-1, -25, 6.4], [13, -33, 6.4], [.45, .45], "seam");
   for (const s of [0, 1]) { const q = a + s * Math.PI + Math.PI, z = s ? 6 : -4, sw = Math.sin(q) * 5;
-    c([13, -32, z], [19 + sw * .4, -24, z], [1.8, 1.5], "sinew"); c([19 + sw * .4, -24, z], [25 + sw, -16, z], [1.5, 1.2], "sinew");
-    for (let j = -1; j <= 1; j++) c([25 + sw, -16, z], [29 + sw, -14 + j * 1.6, z], [.6, .2], "bone"); }
+    c([13, -32, z], [19 + sw * .4, -24, z], [2.6, 2.1], "sinew"); c([19 + sw * .4, -24, z], [25 + sw, -16, z], [2.1, 1.6], "sinew"); box([22 + sw * .7, -20, z + 2], [1.2, 4, 1], "bone", -.7, .5);
+    for (let j = -1; j <= 1; j++) c([25 + sw, -16, z], [31 + sw, -13 + j * 2, z], [.9, .2], "bone"); }
   e([24, -36, 2], [8, 3.2, 3.6], "bone", .22); c([21, -35, 5.4], [29, -34, 5.4], [.4, .35], "seam");
   for (let i = 0; i < 3; i++) c([19, -38, 1], [14 - i * 3, -45 - i, 0], [1, .2], "bone");
   return B.P;
@@ -128,10 +128,22 @@ function houseParts() {
     if (roof === "gable") face([[x - hw - 4, top + 1], [x, top - hw * .9], [x + hw + 4, top + 1]], z + 6, "roof", [0, -.35]);
     else face([[x - hw - 3, top + 2], [x - hw + 4, top - 14], [x + hw - 4, top - 14], [x + hw + 3, top + 2]], z + 6, "roof", [0, -.75]);
     box([x + hw * .5, top - (roof === "gable" ? hw * .5 : 16), z + 2], [2.6, 6, 2.6], "wall", 0, .8);
-    // windows: lit (amber), dark, one shutter hanging
-    [[-.45, .18], [.45, .18], [-.45, .62], [.45, .62]].forEach(([u, v], k) => { const lit = (i * 3 + k) % 5 === 1;
-      box([x + u * hw * 1.1, top + v * ht, z + 8.2], [2.6, 3.6, .6], lit ? "lit" : "dark", 0, .4); });
-    box([x - hw * .2, foot - 7, z + 6], [4, 7, 1], "dark", 0, .5);
+    // pass 5: the half-timbering. Braces cross each storey's panels, a sill beam and a mid rail run under the windows, the
+    // corner posts stand proud, and the ground floor has a heavy lintel and a stone plinth
+    for (const [y0, y1, zz] of [[top + ht * .02, top + ht * .58, z + 7.4], [top + ht * .62, foot - 2, z + 5.4]]) {
+      const yc = (y0 + y1) / 2, hh = (y1 - y0) / 2, ww = hw * .42;
+      for (const sx of [-1, 1]) { const cxp = x + sx * hw * .5; B.c([cxp - ww * .9, y1 - 1, zz], [cxp + ww * .9, y0 + 1, zz], [.55, .55], "beam"); if ((i + (y0 > top + ht * .5 ? 1 : 0)) % 2) B.c([cxp - ww * .9, y0 + 1, zz], [cxp + ww * .9, y1 - 1, zz], [.55, .55], "beam"); }
+      box([x, yc, zz - .2], [.9, hh, .6], "beam", 0, .3);
+      for (const sx of [-1, 1]) box([x + sx * (hw + (zz > z + 6 ? 2 : 0)), yc, zz + .4], [1.2, hh, .9], "beam", 0, .4); }
+    box([x, foot - 2, z + 6], [hw + 1, 2, 1.4], "wall", 0, .6);
+    // windows: lit (amber) or dark, each in a frame with a sill and a mullion cross; one shutter hanging askew
+    [[-.45, .2], [.45, .2], [-.45, .7], [.45, .7]].forEach(([u, v], k) => { const lit = (i * 3 + k) % 5 === 1 || (i * 3 + k) % 7 === 3, wx = x + u * hw * 1.05, wy = top + v * ht;
+      box([wx, wy, z + 8.4], [3.4, 4.4, .5], "beam", 0, .3); box([wx, wy, z + 8.8], [2.6, 3.6, .6], lit ? "lit" : "dark", 0, .4);
+      box([wx, wy, z + 9.6], [2.6, .35, .3], "beam", 0, .1); box([wx, wy, z + 9.6], [.35, 3.6, .3], "beam", 0, .1); box([wx, wy + 4.6, z + 9.4], [4, .7, 1.2], "beam", 0, .3);
+      if ((i + k) % 6 === 2) box([wx + 5, wy + 1, z + 9.6], [1.6, 4, .5], "beam", .25, .3); });
+    box([x - hw * .2, foot - 7, z + 6], [4, 7, 1], "dark", 0, .5); box([x - hw * .2, foot - 14.6, z + 7.4], [5.4, 1, 1], "beam", 0, .4);
+    // the roof's ridge and eave boards, its tiles in courses
+    box([x, top + 1.6, z + 9], [hw + 4, .8, .6], "beam", 0, .3);
   });
   return B.P;
 }
@@ -140,7 +152,7 @@ function* mqStreet(calm) {
   // the far spire and roofs, pale in the dusk haze
   paintBand(g, W, H, [[0, 196], [20, 184], [34, 190], [60, 176], [70, 100], [74, 76], [78, 100], [88, 176], [110, 186], [140, 172], [188, 186], [188, 240], [0, 240]], ["cl1", "cl2", "cl2", "cl1"], 80, 240, { grain: .1 });
   yield;
-  const lightH = backlight([0, -1], [.3, -.2, .8], { keyK: .38, amb: .08, fill: .1, rough: .15, line: 3 });
+  const lightH = backlight([0, -1], [.3, -.2, .8], { keyK: .55, amb: .1, fill: .12, rough: .15, line: 3 });
   stampBody(g, W, H, paintBody(houseParts(), { w: W, h: 170, mats: HOUSE_MATS, light: lightH, seed: 4420 }), 0, street - 166); yield;
   // the cobbles, catching the window light
   paintRock(g, W, H, [[0, street - 2], [W, street - 2], [W, 300], [0, 300]], { ramp: ["ink", "st0", "st1", "st2", "st3"], cell: 4, stretch: [1.9, .6], key: [.2, -.8, .5], value: .05, gain: .55, seed: 4421, crack: .16,
@@ -218,8 +230,15 @@ function queen4Parts(reach = 0) {
   // red sinew, the red seam down the sternum
   e([0, -40, 0], [16, 24, 13], "sinew"); e([0, -64, 4], [20, 20, 15], "sinew"); e([0, -100, 2], [34, 10, 15], "sinew");
   for (const d of [-1, 1]) e([d * 13, -88, 8], [16, 14, 14], "sinew", d * .2);
-  for (let i = 0; i < 6; i++) { const y = -90 + i * 8, wd = 24 - i * 1.6; for (const d of [-1, 1]) { c([d * 3, y, 22], [d * wd * .55, y + 2, 21], [2.2, 1.9], "bone"); c([d * wd * .55, y + 2, 21], [d * wd, y + 9, 15], [1.9, 1.4], "bone"); } }
-  box([0, -72, 23], [2.8, 22, 2], "bone", 0, 1.2); c([0, -46, 25.6], [0, -100, 25.6], [.7, .7], "seam");
+  // pass 5: ribs, not a lantern. Each rib leaves the sternum, arcs out and sweeps DOWN round the flank, tapering, the upper
+  // ones long and the lower ones shorter and steeper (the last two floating); sinew shows dark between them; the sternum is a
+  // tapering blade
+  for (let i = 0; i < 6; i++) { const y = -94 + i * 8.5, wd = 26 - i * 1.2 - (i > 3 ? (i - 3) * 2.5 : 0), dr = 10 + i * 2.4, th = 2.5 - i * .15;
+    for (const d of [-1, 1]) { const p0 = [d * (i > 3 ? 7 : 3.4), y, 22], p1 = [d * wd * .45, y - 1, 22.5], p2 = [d * wd * .85, y + dr * .45, 19], p3 = [d * (wd + 1), y + dr, 13];
+      c(p0, p1, [th, th * .9], "bone"); c(p1, p2, [th * .9, th * .75], "bone"); c(p2, p3, [th * .75, th * .4], "bone"); } }
+  box([0, -76, 23], [3.2, 17, 2], "bone", 0, 1.4); c([0, -59, 23.5], [0, -50, 23], [2.4, .6], "bone");
+  for (const d of [-1, 1]) e([d * 8, -54, 16], [6, 9, 8], "sinew", d * .2);
+  c([0, -46, 25.6], [0, -100, 25.6], [.7, .7], "seam");
   // the pauldrons: three lames of porcelain each side, overlapping down the shoulder, spiked along the top
   for (const d of [-1, 1]) { for (let k = 0; k < 3; k++) box([d * (34 + k * 3), -104 + k * 7, 10 - k], [12 - k, 3.4, 6], "bone", d * (.35 + k * .12), 1.6);
     e([d * 30, -106, 6], [12, 8, 9], "bone", d * .25);
@@ -236,11 +255,15 @@ function queen4Parts(reach = 0) {
   // the right arm raised high (it tore the roof away); the left reaching down for us, white blades on the forearms, talons spread
   c([36, -98, 8], [62, -140, 4], [6.6, 5.4], "sinew"); c([62, -140, 4], [70, -196, 0], [5.4, 4.4], "sinew"); e([62, -140, 6], [5.4, 5.4, 4.6], "bone");
   box([67, -168, 6], [2.6, 16, 2], "bone", .14, 1);
-  const el = [-42, -58 + reach * 4, 30 + reach * 4], wr = [-8 + reach * 4, -46 + reach * 8, 52 + reach * 10];
+  const el = [-46 - reach * 8, -66 - reach * 4, 30 + reach * 4], wr = [-24 - reach * 10, -60 - reach * 16, 52 + reach * 10];
   c([-36, -98, 8], el, [6.6, 5.4], "sinew"); c(el, wr, [5.4, 4.4], "sinew"); e([el[0], el[1], el[2] + 2], [5.4, 5.4, 4.6], "bone");
   box([(el[0] + wr[0]) / 2 - 3, (el[1] + wr[1]) / 2, (el[2] + wr[2]) / 2 + 4], [2.6, 13, 2], "bone", -.9, 1);
-  e([wr[0], wr[1] + 2, wr[2] + 2], [8, 6.5, 5], "sinew");
-  for (let k = 0; k < 5; k++) { const a0 = -.9 + k * .45, bx = wr[0] + Math.sin(a0) * 6, by = wr[1] + 4 + Math.cos(a0) * 3; c([bx, by, wr[2] + 4], [bx + Math.sin(a0) * 10, by + Math.cos(a0) * 13, wr[2] + 12], [1.9, .3], "spike"); }
+  // the hand reaching for us: a broad palm, five jointed fingers splayed toward the camera, each sinew to a porcelain knuckle
+  // then a long white talon, the nearest the largest (it fills the low foreground as it comes)
+  e([wr[0], wr[1] + 3, wr[2] + 2], [11, 8.5, 7], "sinew"); e([wr[0] - 1, wr[1], wr[2] + 6], [7, 4, 4], "bone", -.2);
+  for (let k = 0; k < 5; k++) { const a0 = -1.05 + k * .5, bx = wr[0] + Math.sin(a0) * 8, by = wr[1] + 6 + Math.cos(a0) * 4, zz = wr[2] + 5 + k * .5, L1 = 9 + (k === 2 ? 2 : 0), L2 = 15 + (k === 2 ? 4 : 0) - Math.abs(k - 2);
+    const kn = [bx + Math.sin(a0) * L1, by + Math.cos(a0) * L1, zz + 6], tp = [kn[0] + Math.sin(a0 + .25) * L2, kn[1] + Math.cos(a0 + .25) * L2, zz + 16];
+    c([bx, by, zz], kn, [2.8, 2.2], "sinew"); e(kn, [2.6, 2.6, 2.4], "bone"); c(kn, tp, [2.3, .3], "spike"); }
   return B.P;
 }
 function roofGrid(W, H, talons) {
@@ -276,11 +299,11 @@ function* mqRoof(calm) {
 function* queenStory(seq, calm) {
   const { W, H, street, door, steps } = MQ, still = calm ? 0 : 1;
   const lightT = backlight([0, -1], [.6, -.3, .6], { keyK: .5, amb: .06, fill: .08, rimK: 2.2, rough: .1, line: 3 });
-  const packFar = yield* mqTroop("pack", calm, lightT, .85), brutes = yield* mqTroop("brutes", calm, lightT, 1.15), pack = yield* mqTroop("pack", calm, lightT, 1.5);
+  const packFar = yield* mqTroop("pack", calm, lightT, 1.05), brutes = yield* mqTroop("brutes", calm, lightT, 1.45), pack = yield* mqTroop("pack", calm, lightT, 1.6);
   const town = yield* mqStreet(calm), shack = yield* mqShack(calm), roof = yield* mqRoof(calm);
   const area = [door[0], door[1], door[2] - door[0], door[3] - door[1]];
   const run = (spr, y, scale, passes) => ({ kind: "image", sprite: spr, area, fps: calm ? 1 : 10,
-    keys: calm ? [{ t: 0, x: passes[0][2] ?? 0, y, scale }] : passes.flatMap(([a, b], k) => [{ t: a - .02, x: -320, y, scale, alpha: 0 }, { t: a, alpha: 1 }, { t: b, x: 250 }, { t: b + .01, alpha: k === passes.length - 1 ? 1 : 0 }]) });
+    keys: calm ? [{ t: 0, x: passes[0][2] ?? 0, y, scale }] : passes.flatMap(([a, b], k) => [{ t: a - .02, x: -320, y, scale, alpha: 0 }, { t: a, alpha: 1 }, { t: b, x: 250, alpha: 1 }, { t: b + .01, alpha: k === passes.length - 1 ? 1 : 0 }]) });
   const streetSc = { id: "mqStreet", w: W, h: H, period: 8, still: .3, seed: 4470, palette: MQ_PAL, layers: [
     { id: "sky", kind: "sky", stops: [[0, "sk0"], [40, "sk1"], [100, "sk2"], [150, "sk3"], [190, "sk4"], [222, "sk5"]] },
     smokeOf(calm, "clouds", [0, 50, W, 110], { scale: [56, 14], ramp: ["sk1", "cl1", "cl2", "cl3"], threshold: .54, profile: [0, .4, 1], light: [0, 1], lit: .6, speed: [-2, 0], seed: 4471 }),
@@ -322,7 +345,7 @@ function* queenStory(seq, calm) {
     smokeOf(calm, "clouds", [0, 30, W, 150], { scale: [60, 16], ramp: ["nt1", "nt2", "nt3", "mn0"], threshold: .58, profile: [0, .4, 1], light: [.3, -1], lit: .7, speed: [-3, 0], seed: 4492 }),
     { id: "queen", kind: "image", sprite: roof.queen, area: [0, 20, W, 300], fps: 1, keys: calm ? [{ t: 0, x: 94, y: 300, pose: "reach" }] : [{ t: 0, x: 94, y: 308, pose: "loom" }, { t: R4, x: 94, y: 302 }, { t: 2.2, x: 94, y: 300, pose: "reach" }] },
     { kind: "glow", x: 96, y: 238, r: 26, squash: 1.6, tint: "qe", amounts: [.15, .3], into: ["po0", "po1", "po2", "sn1", "sn2", "qr3", "qe"], only: ["queen"], falloff: 1.2, ...(calm ? {} : { pulse: .3, pulseK: 2 }) },
-    smokeOf(calm, "dust", [0, 250, W, 50], { scale: [36, 10], ramp: ["in2", "tm1", "cl2", "mn0"], threshold: .62, profile: [0, .4, 1], light: [.3, -1], lit: .6, speed: [-2, -4], seed: 4493 }),
+    smokeOf(calm, "dust", [0, 272, W, 40], { scale: [36, 10], ramp: ["in2", "tm1", "cl2", "mn0"], threshold: .62, profile: [0, .4, 1], light: [.3, -1], lit: .6, speed: [-2, -4], seed: 4493 }),
     roof.walls,
     { id: "roof", kind: "image", sprite: roof.roof, area: [0, 0, W, 300], fps: 1, keys: calm ? [{ t: 0, x: 0, y: 0, alpha: 0 }] : [{ t: 0, x: 0, y: 0, alpha: 1 }, { t: .45, x: 0, y: 2 }, { t: .5, x: 4, y: -6 }, { t: R4, x: 120, y: -300, alpha: 1 }, { t: R4 + .01, alpha: 0 }] },
     { id: "debris", kind: "vector", area: [0, 0, W, H], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: debris },
