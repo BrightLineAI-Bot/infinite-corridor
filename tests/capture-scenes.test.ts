@@ -1,0 +1,246 @@
+// Capture scenes (Tim, 2026-12-30/31): a pixel scene the first time a creature is caught, a mount forged, the Beast Hotel Triceratops
+// grows, or a beast that can never be penned first falls. capture-scenes.ts (rules and save), capture-scene-art.ts (the paintings),
+// capture-scene-run.ts (the player main.ts drives).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+// No DOM at import.
+const touched = [];
+const traps = ['document', 'window', 'requestAnimationFrame', 'matchMedia', 'OffscreenCanvas', 'ImageData'];
+for (const name of traps) Object.defineProperty(globalThis, name, { configurable: true, get() { touched.push(name); return undefined; } });
+const rules = await import('../src/capture-scenes.ts?import-check');
+const art = await import('../src/capture-scene-art.ts?import-check');
+const runMod = await import('../src/capture-scene-run.ts?import-check');
+for (const name of traps) delete globalThis[name];
+const { CAPTURE_SCENE, CAPTURE_SCENES, CAPTURE_SCENE_IDS, ensureCaptureScenes, sweepCaptureScenes, nextCaptureScene, finishCaptureScene, captureMomentCome, captureSceneSeen } = rules;
+const { CAPTURE_SEQUENCE_BUILDERS, captureSequence, CAPTURE_FLASH, CAPTURE_VIEW } = art;
+const { createCaptureSceneRunner, CAPTURE_RUN } = runMod;
+const { renderSequence, sequenceStats, sequenceCaptions, FLASH_LIMITS } = await import('../src/pixel-scene.ts');
+const { freshSave, migrateSave } = await import('../src/types.ts');
+const { stableMount, ensureMounts } = await import('../src/beast-mounts.ts');
+const { grantForgeMount } = await import('../src/forge-mounts.ts');
+const { HATCHLING } = await import('../src/hatchling.ts');
+const { Game } = await import('../src/game.ts');
+const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+const view = () => ({ width: CAPTURE_VIEW.w, height: CAPTURE_VIEW.h, data: new Uint8ClampedArray(CAPTURE_VIEW.w * CAPTURE_VIEW.h * 4) });
+const same = (a, b) => Buffer.compare(Buffer.from(a.buffer, a.byteOffset, a.length), Buffer.from(b.buffer, b.byteOffset, b.length)) === 0;
+const save0 = () => { const s = freshSave(); s.seed = 'CAPTURE-SCENES'; return s; };
+const roundTrip = (s) => migrateSave(JSON.parse(JSON.stringify(s)));
+
+test('the capture scene modules touch no DOM at import', () => {
+  assert.deepEqual(touched, []);
+  assert.equal(typeof createCaptureSceneRunner, 'function');
+});
+
+test('every scene row has a full and a calm sequence that compile, end on the creature\'s name, and last a few seconds', () => {
+  assert.ok(CAPTURE_SCENE_IDS.length >= 16);
+  for (const id of CAPTURE_SCENE_IDS) {
+    assert.equal(typeof CAPTURE_SEQUENCE_BUILDERS[id], 'function', `${id} has paintings`);
+    const R = CAPTURE_SCENES[id]; assert.ok(R.title && R.line && R.trigger && R.since <= CAPTURE_SCENE.version, id);
+    for (const calm of [false, true]) {
+      const seq = captureSequence(id, { calm }), st = sequenceStats(seq);
+      assert.equal(captureSequence(id, { calm }), seq, 'built once');
+      assert.ok(st.w === 180 && st.h === 320, id);
+      assert.ok(st.total >= 5 && st.total <= 12, `${id}${calm ? ' calm' : ''} lasts ${st.total} s`);
+      assert.ok(st.shots.length >= 1 && st.shots.length <= 6, id);
+      const caps = sequenceCaptions(seq); assert.ok(caps.some((c) => c.text === R.title.toUpperCase() && c.at[1] >= st.total - .001), `${id} ends on its name`);
+      assert.ok(st.end && st.end.kind === 'fade', 'it fades out');
+    }
+  }
+});
+
+test('the paintings are deterministic: a fresh build renders the same pixels; a frame painted after others matches one painted fresh', () => {
+  for (const id of CAPTURE_SCENE_IDS) {
+    const seq = captureSequence(id), total = sequenceStats(seq).total, live = view();
+    for (let i = 0; i < 24; i++) renderSequence(seq, (total * i) / 24, live); // partial repaints, in order
+    const at = total * 23 / 24, fresh = view(); renderSequence(CAPTURE_SEQUENCE_BUILDERS[id](false), at, fresh);
+    assert.ok(same(live.data, fresh.data), `${id}: no stale pixels after partial repaints`);
+    const a = view(), b = view(); renderSequence(CAPTURE_SEQUENCE_BUILDERS[id](false), total * .5, a); renderSequence(CAPTURE_SEQUENCE_BUILDERS[id](false), total * .5, b);
+    assert.ok(same(a.data, b.data), `${id}: same pixels each build`);
+    const c = view(); renderSequence(seq, total * .2, c); assert.ok(!same(a.data, c.data), `${id}: it moves`);
+  }
+  assert.doesNotMatch(src('src/capture-scene-art.ts') + src('src/capture-scenes.ts') + src('src/capture-scene-run.ts'), /Math\.random/);
+});
+
+test('bounded for phones: small paintings, palettes and layer counts; vector shapes inside the engine caps', () => {
+  for (const id of CAPTURE_SCENE_IDS) for (const calm of [false, true]) {
+    const seq = captureSequence(id, { calm });
+    for (const sc of Object.values(seq.scenes)) {
+      assert.ok(sc.w * sc.h <= 220 * 440, `${id} ${sc.id} is small`);
+      assert.ok(Object.keys(sc.palette).length <= 48, `${id} palette`);
+      assert.ok(sc.layers.length <= 16, `${id} ${sc.id} has ${sc.layers.length} layers`);
+      for (const L of sc.layers) if (L.kind === 'vector') { assert.ok(L.shapes.length <= 96, `${id} ${L.id} shapes`); for (const q of L.shapes) if (q.points) assert.ok(q.points.length <= 64, `${id} ${L.id} points`); }
+      for (const L of sc.layers) if (L.kind === 'particles') assert.ok(L.count <= 60, `${id} particles`);
+    }
+  }
+});
+
+test('calm versions (Reduced Motion, Safe Mode) hold no flash, bolt, burst or shaking camera; the Lightning Giant\'s full strikes stay inside the photosensitivity limits', () => {
+  const bright = (sc) => sc.layers.filter((L) => L.kind === 'glow' && L.fall && L.rise && (L.fall[1] - L.rise[0]) * 1000 <= FLASH_LIMITS.ms + 1);
+  for (const id of CAPTURE_SCENE_IDS) {
+    const seq = captureSequence(id, { calm: true }), st = sequenceStats(seq);
+    assert.deepEqual(st.flashes, [], `${id} calm: no flashes`);
+    for (const sh of seq.shots) assert.ok(!(sh.camera && typeof sh.camera === 'object' && sh.camera.shake), `${id} calm: no shake`);
+    for (const sc of Object.values(seq.scenes)) {
+      assert.deepEqual(bright(sc), [], `${id} calm: no flash of light`);
+      assert.ok(!sc.layers.some((L) => L.kind === 'flash' || L.kind === 'streaks'), `${id} calm: no lightning layer`);
+      for (const L of sc.layers) if (L.kind === 'vector') assert.ok(!L.shapes.some((q) => q.dots), `${id} calm: no bursts`);
+    }
+  }
+  // the full Giant: three strikes, each lighting the sky only, briefly, never two within a second's double limit
+  const full = captureSequence('lightningGiant'), storm = Object.values(full.scenes)[0], strikes = bright(storm);
+  assert.ok(strikes.length >= 1 && strikes.length <= FLASH_LIMITS.count, 'at most three flashes');
+  for (const L of strikes) { assert.ok(L.only && L.only.every((k) => ['sky', 'cloudsA', 'cloudsB'].includes(k)), 'the sky only: the Giant stays black'); assert.ok((L.fall[1] - L.rise[0]) * 1000 <= CAPTURE_FLASH.duration + 1); }
+  const onsets = strikes.map((L) => L.rise[0]).sort((a, b) => a - b);
+  for (let k = FLASH_LIMITS.perSecond; k < onsets.length; k++) assert.ok(onsets[k] - onsets[k - FLASH_LIMITS.perSecond] > 1, 'two a second at most');
+  const bolts = storm.layers.find((L) => L.id === 'bolts');
+  for (const q of bolts.shapes) { const on = q.keys.filter((k) => k.alpha > 0), off = q.keys.filter((k) => k.alpha === 0 && k.t > on[0].t); assert.ok(off[0].t - on[0].t <= CAPTURE_FLASH.bolt + 1e-9, 'a bolt lasts no longer than its flash'); }
+  const calm = Object.values(captureSequence('lightningGiant', { calm: true }).scenes)[0];
+  assert.equal(calm.layers.find((L) => L.id === 'bolts').shapes.length, 0, 'calm: no bolts');
+});
+
+test('a first catch queues its scene once; it plays when the queue reaches it and is seen for good, a second catch never queues it again', () => {
+  const s = save0(); assert.equal(sweepCaptureScenes(s), 0); assert.equal(nextCaptureScene(s), null);
+  stableMount(s, 'doomChaser'); assert.equal(captureMomentCome(s, 'doomChaser'), true);
+  assert.equal(sweepCaptureScenes(s), 1); assert.equal(sweepCaptureScenes(s), 0, 'once');
+  assert.equal(nextCaptureScene(s), 'doomChaser');
+  assert.equal(finishCaptureScene(s, 'doomChaser'), true); assert.equal(finishCaptureScene(s, 'doomChaser'), false);
+  assert.equal(nextCaptureScene(s), null); assert.ok(captureSceneSeen(s, 'doomChaser'));
+  stableMount(s, 'doomChaser'); assert.equal(sweepCaptureScenes(s), 0, 'a second catch: nothing');
+  // the Stalker and the Blob come through the same catch count
+  stableMount(s, 'stalker'); stableMount(s, 'morphingBlob'); assert.equal(sweepCaptureScenes(s), 2);
+  assert.deepEqual(s.captureScenes.queue, ['stalker', 'morphingBlob']);
+});
+
+test('forged mounts, the Triceratops\'s forms and first fellings each have their moment', () => {
+  const s = save0(); ensureMounts(s);
+  grantForgeMount(s, 'hodback'); assert.equal(sweepCaptureScenes(s), 1); assert.equal(nextCaptureScene(s), 'hodback');
+  const h = s.mounts.hatchling; h.owned = true; sweepCaptureScenes(s); assert.ok(s.captureScenes.queue.includes('tricBaby') && !s.captureScenes.queue.includes('tricYoung'));
+  h.xp = HATCHLING.growth.young; sweepCaptureScenes(s); assert.ok(s.captureScenes.queue.includes('tricYoung'));
+  for (const id of [...s.captureScenes.queue]) finishCaptureScene(s, id);
+  h.xp = HATCHLING.growth.big; assert.equal(sweepCaptureScenes(s), 1); assert.equal(nextCaptureScene(s), 'tricBig');
+  finishCaptureScene(s, 'tricBig');
+  (s.codex ||= {}).kills = { ...s.codex.kills, gnashmane: 1 }; s.questingBeast = { ...s.questingBeast, slain: 1 }; s.worldBeasts.lightningGiant.slain = 1;
+  assert.equal(sweepCaptureScenes(s), 3); assert.deepEqual(new Set(s.captureScenes.queue), new Set(['gnashmane', 'questingBeast', 'lightningGiant']));
+});
+
+test('a burst of moments queues at most queueMax; the rest are marked seen, never a backlog', () => {
+  const s = save0();
+  for (const b of ['stalker', 'morphingBlob', 'crimsonTyrant', 'doomChaser']) stableMount(s, b);
+  s.codex = { ...s.codex, kills: { gnashmane: 1, lumenLynx: 2, skyWhale: 1 } };
+  sweepCaptureScenes(s);
+  assert.equal(s.captureScenes.queue.length, CAPTURE_SCENE.queueMax);
+  assert.equal(s.captureScenes.seen.length, 7 - CAPTURE_SCENE.queueMax);
+});
+
+test('seen flags and the queue survive a save round trip; unknown fields and newer ids are kept', () => {
+  const s = save0(); stableMount(s, 'crimsonTyrant'); stableMount(s, 'stalker'); sweepCaptureScenes(s); finishCaptureScene(s, 'crimsonTyrant');
+  s.captureScenes.seen.push('someLaterScene'); s.captureScenes.note = 'kept';
+  const t = roundTrip(s);
+  assert.deepEqual(t.captureScenes.seen, ['crimsonTyrant', 'someLaterScene']); assert.deepEqual(t.captureScenes.queue, ['stalker']); assert.equal(t.captureScenes.note, 'kept');
+  assert.equal(t.version, 14);
+  const u = roundTrip(t); assert.deepEqual(u.captureScenes, t.captureScenes, 'stable');
+  // garbage is cleaned
+  const g = roundTrip({ ...s, captureScenes: { v: 1, seen: 'x', queue: ['nope', 'stalker', 'stalker', 7] } });
+  assert.deepEqual(g.captureScenes.seen, []); assert.deepEqual(g.captureScenes.queue, ['stalker']);
+});
+
+test('old journeys never replay: a save from before the scenes, holding catches, forged mounts, a grown Triceratops and fellings, loads with them all seen', () => {
+  const s = save0(); stableMount(s, 'doomChaser'); stableMount(s, 'stalker'); grantForgeMount(s, 'littleKeel');
+  Object.assign(s.mounts.hatchling, { owned: true, xp: HATCHLING.growth.big }); s.worldBeasts.skyWhale.slain = 2;
+  delete s.captureScenes;
+  const t = roundTrip(s);
+  assert.deepEqual(new Set(t.captureScenes.seen), new Set(['doomChaser', 'stalker', 'littleKeel', 'tricBaby', 'tricYoung', 'tricBig', 'skyWhale']));
+  assert.deepEqual(t.captureScenes.queue, []); assert.equal(sweepCaptureScenes(t), 0, 'nothing plays on load');
+  // a stable mount from before the catch count was kept counts too
+  const o = save0(); o.mounts.stable.push({ id: 'mount-old', beast: 'crimsonTyrant', caughtAt: 1, left: 600, seen: [] }); delete o.captureScenes;
+  assert.ok(roundTrip(o).captureScenes.seen.includes('crimsonTyrant'));
+  // a record older than the table (a row added later): rows whose moment is behind the journey are marked seen, never queued
+  const r = save0(); stableMount(r, 'doomChaser'); r.captureScenes = { v: 0, seen: [], queue: [] }; ensureCaptureScenes(r);
+  assert.ok(r.captureScenes.seen.includes('doomChaser')); assert.equal(r.captureScenes.v, CAPTURE_SCENE.version); assert.equal(sweepCaptureScenes(r), 0);
+  // and a fresh journey starts with nothing seen
+  assert.deepEqual(freshSave().captureScenes, { seen: [], queue: [], v: CAPTURE_SCENE.version });
+});
+
+// A headless document for the runner: elements that record, a canvas whose context draws nowhere.
+function fakeDoc() {
+  const listeners = {}, body = { kids: [], append(n) { this.kids.push(n); n.parent = this; } };
+  const ctx = () => ({ imageSmoothingEnabled: true, fillStyle: '', createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), putImageData() {}, fillRect() {}, drawImage() {} });
+  const el = (tag) => ({ tag, attrs: {}, style: {}, kids: [], width: 0, height: 0, clientWidth: 390, clientHeight: 844, setAttribute(k, v) { this.attrs[k] = v; }, append(...n) { this.kids.push(...n); }, remove() { body.kids = body.kids.filter((k) => k !== this); }, getContext: ctx });
+  globalThis.OffscreenCanvas = class { constructor(w, h) { this.width = w; this.height = h; } getContext() { return ctx(); } };
+  return { hidden: false, body, createElement: el, addEventListener(k, f) { (listeners[k] ||= []).push(f); }, removeEventListener(k, f) { listeners[k] = (listeners[k] || []).filter((g) => g !== f); }, fire(k) { for (const f of listeners[k] || []) f(); }, listeners };
+}
+function harness(save, { ready = true, reduced = false } = {}) {
+  const doc = fakeDoc(), log = [], frames = [], savedR = globalThis.requestAnimationFrame, savedC = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = (f) => { frames.push(f); return frames.length; }; globalThis.cancelAnimationFrame = () => {};
+  const flags = { ready, reduced };
+  const runner = createCaptureSceneRunner({ doc, save: () => save, ready: () => flags.ready, reduced: () => flags.reduced, pause: () => log.push('pause'), resume: () => log.push('resume'), persist: () => log.push('persist') });
+  const done = () => { globalThis.requestAnimationFrame = savedR; globalThis.cancelAnimationFrame = savedC; delete globalThis.OffscreenCanvas; };
+  return { doc, log, frames, runner, flags, done };
+}
+
+test('the runner: waits for calm play and its delay, pauses under the scene, a tap skips it (seen), it ends by itself (seen), the background keeps it queued', () => {
+  const s = save0(); stableMount(s, 'doomChaser'); stableMount(s, 'stalker');
+  const H = harness(s, { ready: false });
+  try {
+    assert.equal(H.runner.frame(0), false); assert.deepEqual(s.captureScenes.queue, ['doomChaser', 'stalker'], 'swept');
+    assert.equal(H.runner.frame(5000), false, 'not while play is not calm');
+    H.flags.ready = true; assert.equal(H.runner.frame(5100), false, 'the delay starts');
+    assert.equal(H.runner.frame(5100 + CAPTURE_SCENE.delay * 1000 - 10), false);
+    assert.equal(H.runner.frame(5100 + CAPTURE_SCENE.delay * 1000 + 10), true, 'it starts');
+    assert.ok(H.runner.running && H.log.includes('pause')); assert.equal(H.runner.playing, 'doomChaser');
+    const root = H.runner.root(); assert.equal(root.attrs['aria-label'], 'The Doom Chaser'); assert.equal(root.kids[0].attrs.role, 'img'); assert.equal(root.kids[1].textContent, CAPTURE_RUN.hint);
+    assert.equal(H.doc.body.kids.length, 1);
+    assert.equal(H.runner.frame(99999), true, 'while it plays the game does nothing else');
+    root.onclick(); assert.ok(H.runner.running, 'a tap in its first moment is ignored');
+    const t0 = performance.now(); while (performance.now() - t0 < CAPTURE_RUN.skipAfter + 20) { /* the skip guard is wall-clock */ }
+    root.onclick(); assert.equal(H.runner.running, false, 'a tap skips it');
+    assert.ok(captureSceneSeen(s, 'doomChaser')); assert.equal(H.doc.body.kids.length, 0); assert.equal(H.log[H.log.length - 1], 'resume');
+    // the next: sent to the background, it stops and stays queued
+    H.runner.frame(200000); H.runner.frame(200000 + CAPTURE_SCENE.delay * 1000 + 1); assert.equal(H.runner.playing, 'stalker');
+    H.doc.hidden = true; H.doc.fire('visibilitychange'); H.doc.hidden = false;
+    assert.equal(H.runner.running, false); assert.ok(!captureSceneSeen(s, 'stalker')); assert.equal(nextCaptureScene(s), 'stalker');
+    // played to its end: the player's own clock finishes it
+    H.frames.length = 0; // the stopped player's last frame request: it would draw nothing
+    H.runner.frame(300000); H.runner.frame(300000 + CAPTURE_SCENE.delay * 1000 + 1); assert.equal(H.runner.playing, 'stalker');
+    const total = sequenceStats(captureSequence('stalker')).total; let ms = 1000, guard = 0;
+    while (H.frames.length && guard++ < 200) H.frames.shift()(ms += 250);
+    assert.ok(ms - 1000 >= total * 1000, 'it ran its whole length');
+    assert.equal(H.runner.running, false, 'it ended'); assert.ok(captureSceneSeen(s, 'stalker')); assert.equal(nextCaptureScene(s), null);
+    assert.equal(H.frames.length, 0, 'nothing left scheduled');
+  } finally { H.done(); }
+});
+
+test('Reduced Motion or Safe Mode plays the calm sequence; a scene still plays once after a reload in its middle', () => {
+  const s = save0(); stableMount(s, 'crimsonTyrant');
+  const H = harness(s, { reduced: true });
+  try {
+    H.runner.frame(0); H.runner.frame(CAPTURE_SCENE.delay * 1000 + 1); assert.equal(H.runner.playing, 'crimsonTyrant');
+    const reload = roundTrip(s); assert.deepEqual(reload.captureScenes.queue, ['crimsonTyrant'], 'interrupted by a reload: still queued');
+    H.runner.skip(); assert.ok(captureSceneSeen(s, 'crimsonTyrant'));
+    assert.deepEqual(roundTrip(s).captureScenes.queue, []);
+  } finally { H.done(); }
+});
+
+test('the Triceratops grows only while he is out (or ridden in his big form); a new form queues its scene', () => {
+  const save = save0(), g = new Game(save, 0), h = save.mounts.hatchling;
+  Object.assign(h, { owned: true, xp: 0, form: 'baby', out: null }); Object.assign(h.quest, { state: 'rescued', rx: 3, ry: 0 });
+  g.hatchlingFeed(10000); assert.equal(h.xp, 0, 'resting, he earns nothing');
+  g.sendHatchlingOut(); assert.ok(h.out);
+  const grown = g.hatchlingFeed(Math.ceil(HATCHLING.growth.young / HATCHLING.growth.share)); assert.deepEqual(grown, ['young']);
+  sweepCaptureScenes(save); assert.ok(save.captureScenes.queue.includes('tricYoung'));
+  h.out = null; const before = h.xp; g.hatchlingFeed(5000); assert.equal(h.xp, before, 'sent to rest, nothing');
+});
+
+test('the game wires the runner in, and the new modules are built and cached offline', () => {
+  const main = src('src/main.ts');
+  assert.match(main, /createCaptureSceneRunner\(/); assert.match(main, /captureScenes\.frame\(now\)/); assert.match(main, /if \(captureScenes\.running\) \{ game\.setPaused\(true, now\); return; \}/);
+  assert.match(src('src/types.ts'), /ensureCaptureScenes\(s\)/);
+  for (const m of ['capture-scenes', 'capture-scene-art', 'capture-scene-run']) {
+    assert.ok(src('scripts/build.mjs').includes(`'${m}'`), `build lists ${m}`);
+    assert.ok(src('sw.js').includes(`./src/${m}.js`), `sw.js caches ${m}`);
+    assert.ok(src('proving-ground/sw.js').includes(`../src/${m}.js`), `the Proving Ground caches ${m}`);
+  }
+});

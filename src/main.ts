@@ -93,7 +93,8 @@ import { ruleRows } from "./elders.ts";
 import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-network.ts";
 import { scenePlaybackPlan,commitScene,queueScene } from "./scenes.ts";
 import { watcherFollowKey } from "./watcher-gate.ts"; // the Watcher's arc, step 3: the gate's Lead and the compass key
-import { hasPixelStory,storySequence,createStoryPainter,playTheatreEntry,fitCanvas } from "./pixel-story.ts"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
+import { hasPixelStory,storySequence,createStoryPainter,playTheatreEntry,fitCanvas } from "./pixel-story.ts";
+import { createCaptureSceneRunner } from "./capture-scene-run.ts"; // capture scenes (2026-12-31): a first catch, forge or growth plays its pixel scene once // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
 function uiButton(label, click) {
   const b = document.createElement("button");
   b.type = "button";
@@ -1863,6 +1864,10 @@ function playGlimpse(id,{replay=false,after=null}={}){
 // sequence full-screen over the paused game. A tap skips to the next shot (or closes a still scene and a finished
 // story); going to the background closes it. It writes no facts, Journal entries or Glimpse sightings.
 let theatreRun=null;
+// Capture scenes (Tim, 2026-12-31; capture-scene-run.ts): played full-screen over the paused game when play is calm after a creature's
+// first catch, a forged mount, the Triceratops's growth or a first felling; skippable, seen once (save.captureScenes).
+const captureScenes=createCaptureSceneRunner({save:()=>save,reduced:()=>!!(settings.reduceMotion||settings.safeMode),pause:()=>pauseForOverlay(),resume:()=>resume(),persist:()=>persistSoon(),
+  ready:()=>!game.paused&&!glimpseRun&&!theatreRun&&!sceneRuntime.active&&!save.scenes?.pending&&!viewportSeq&&!game.fallen&&game.player?.hp>0&&!document.hidden&&!compassMenuOpen});
 function playTheatre(entry){
   if(theatreRun||glimpseRun||sceneRuntime.active)return;
   for(const d of [pausePanel,atlas,panel,journal,optionsPanel])if(d.open)d.close();
@@ -2715,6 +2720,7 @@ function frame(now) {
   closeViewLookActions(game, input.state); // Look mode ends on Attack, Dodge, a spell (Rift Step too) or the Tool; Action and Jump keep it
   // Release 199: while a Glimpse plays nothing else runs: no keys, no update, whatever has tried to resume the game.
   if (glimpseRun || theatreRun) { game.setPaused(true, now); return; } // and while the Scene Theatre plays (2026-12-08)
+  if (captureScenes.running) { game.setPaused(true, now); return; } // and while a capture scene plays (capture-scene-run.ts)
   if (input.consume("pause")) game.paused ? resume() : pause();
   if (viewportSeq) input.reset(); // Viewport Closed: everything but pause is ignored until the Wayfarer wakes
   if (input.consume("map")) openSection("world", "atlas"); // menus phase 4: Map opens World, Journal opens Quests, Pack the Pack; phase 5: Map always on the Atlas
@@ -2722,6 +2728,7 @@ function frame(now) {
   if (input.consume("menu")) openSection("pack");
   if (input.consume("talk")) openSpiderTalk(); // hold Pack (input.ts holdOrTap; hunter-watch.ts PACK_HOLD)
   if(tickScene(now))return;
+  if(captureScenes.frame(now))return; // a capture scene's moment: it plays once play is calm (capture-scene-run.ts)
   const viewportBefore = viewportSeq ? viewportClosedStage(viewportSeq, viewportReduced()) : null;
   // Release 281 (Tim's Dodge probes): the probe records what became of every Dodge press: dodged (and how far), or why not.
   const dodgeAsked = probe.running && input.state.dodge; if (dodgeAsked) probeDodge.before(game.player, now); // the Briar Stag fight stutter (diagnostic-probe.ts createDodgeWatch): one event a press, the whole dodge's ground
@@ -3043,7 +3050,7 @@ function padTargetCycle(now){
 }
 function padStandardFrame(lockPress,dt,now){
   padAtlasSettle();
-  if(game.paused||viewportSeq||glimpseRun||theatreRun||padMenuRoot()){padCursorHide();return}
+  if(game.paused||viewportSeq||glimpseRun||theatreRun||captureScenes.running||padMenuRoot()){padCursorHide();return}
   const pt=input.padPoint(),w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;
   if((pt.x||pt.y||padCur.on)&&padCursorStep(padCur,pt.x,pt.y,dt,w,h,now)){
     padCursorDraw();
@@ -3061,6 +3068,7 @@ const padGlimpse=$("#glimpse"),padStory=$("#storyScene"),padViewer=$("#creatureV
 function padMenuRoot(){
   if(glimpseRun)return padGlimpse;
   if(theatreRun)return document.getElementById("sceneTheatre");
+  if(captureScenes.running)return captureScenes.root();
   if(compassMenuOpen)return compassMenu;
   if(sceneRuntime.active&&!padStory.hidden)return padStory;
   if(padViewer?.open)return padViewer;
@@ -3071,7 +3079,7 @@ function padMenuRoot(){
   return null;
 }
 function padMenuBack(root){
-  if(root===padGlimpse||root===padStory||root?.id==="sceneTheatre"){root.click();return}
+  if(root===padGlimpse||root===padStory||root?.id==="sceneTheatre"||root?.id==="captureScene"){root.click();return}
   if(root===talkDialog){padMenuDismiss(root);return}
   backPressed();
 }
