@@ -65,6 +65,12 @@ Every scene needs all of these.
 **Mood references Tim has named.** Take mood and pose from them; never copy a design.
 - The Questing Beast: Nosferatu Zodd from *Berserk*, a bestial demonic warrior-beast with hunched power, horns and a vast wing span.
 
+## 2D animation: spins and turns (Tim, 2026-12-31)
+
+- **No card flipping:** never show a spin or spinning attack by rotating, mirroring or squashing a flat 2D figure, so it goes thin edge-on like a card turning in 3D.
+- **A sequence of drawn poses:** draw it as distinct key poses: front, three-quarter, side, back three-quarter, back, and around. Body, limbs, hair, beard and cloth are drawn correctly in each.
+- **Timing:** each spin has anticipation, the turn, contact and follow-through, so it is believable.
+
 ## Process
 
 1. **Reference.** Before drawing a creature, render it with the game's own Standard View draw function and keep that render as a reference crop.
