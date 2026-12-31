@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — Atlas pages and the mural
+## Release 1554 — Atlas pages and the mural
 
 Tim (2026-12-30/31): past a thousand sections, the Atlas at its widest still needed panning back and forth to find Wayglasses. He asked for pages, a growing octagon mural he could turn into a tattoo, compass labels he can turn off, waypoints lit across the overview, sparse landmarks with a Wayglass to travel by, and a clean screen. The mural's idea: the explored Atlas is a tear in the void, ordered clarity within nothingness; the tattoo holds it in a froth that dissolves outward.
 
