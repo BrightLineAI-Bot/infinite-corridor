@@ -28,6 +28,11 @@ const CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$
 //   { k: "cyl", c: [x, y0, y1], r, z?, m }                              an upright cylinder (a tower, a post)
 //   { k: "box", c: [x, y, z], s: [hx, hy, hz], rot?, bev?, m }           a bevelled plate or block
 // with x right, y down, z toward the viewer (pixels). A part paints only where it stands in front of what is there.
+// The painter's work (2026-12-31, Tim: "all scenes have to fit within that budget... no stuttering, no lag"): a deterministic count
+// of the pixels each painting scans (weighted by what is done there), so a scene's build can be held to the calm wait's painting
+// budget without timing it (capture-scene-run.ts CAPTURE_BUILD; tests/capture-scenes.test.ts). Read and reset by the caller.
+export const PAINT_WORK = { n: 0, by: {} };
+const work = (k, n) => { if (!(n > 0)) return; PAINT_WORK.by[k] = (PAINT_WORK.by[k] || 0) + n; };
 function field(w, h) {
   return { w, h, Z: new Float32Array(w * h).fill(-1e9), N: new Float32Array(w * h * 3), M: new Uint8Array(w * h), F: new Uint8Array(w * h), G: new Uint8Array(w * h) };
 }
@@ -37,7 +42,7 @@ function put(Fd, p, z, nx, ny, nz, m, flag, group) {
 function rasterCap(Fd, q, m, g) {
   const [ax, ay, az] = q.a, [bx, by, bz] = q.b, [r0, r1] = q.r, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-6, R = Math.max(r0, r1);
   const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - R)), x1 = Math.min(Fd.w - 1, Math.ceil(Math.max(ax, bx) + R));
-  const y0 = Math.max(0, Math.floor(Math.min(ay, by) - R)), y1 = Math.min(Fd.h - 1, Math.ceil(Math.max(ay, by) + R));
+  const y0 = Math.max(0, Math.floor(Math.min(ay, by) - R)), y1 = Math.min(Fd.h - 1, Math.ceil(Math.max(ay, by) + R)); work("raster", Math.max(0, x1 - x0 + 1) * Math.max(0, y1 - y0 + 1));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const px = x + .5, py = y + .5, t = cl(((px - ax) * dx + (py - ay) * dy) / L2), cx = ax + dx * t, cy = ay + dy * t, r = r0 + (r1 - r0) * t;
     const ex = px - cx, ey = py - cy, d2 = ex * ex + ey * ey; if (d2 >= r * r) continue;
@@ -46,7 +51,7 @@ function rasterCap(Fd, q, m, g) {
 }
 function rasterEll(Fd, q, m, g) {
   const [cx, cy, cz] = q.c, [rx, ry, rz] = q.r, a = q.rot || 0, ca = Math.cos(a), sa = Math.sin(a), R = Math.max(rx, ry);
-  const x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(Fd.w - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(Fd.h - 1, Math.ceil(cy + R));
+  const x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(Fd.w - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(Fd.h - 1, Math.ceil(cy + R)); work("raster", Math.max(0, x1 - x0 + 1) * Math.max(0, y1 - y0 + 1));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const ox = x + .5 - cx, oy = y + .5 - cy, u = ox * ca + oy * sa, v = -ox * sa + oy * ca, k = (u * u) / (rx * rx) + (v * v) / (ry * ry); if (k >= 1) continue;
     const hz = rz * Math.sqrt(1 - k), gu = u / (rx * rx), gv = v / (ry * ry), gz = hz / (rz * rz) || 1e-6, nx = gu * ca - gv * sa, ny = gu * sa + gv * ca, l = Math.hypot(nx, ny, gz);
@@ -55,7 +60,7 @@ function rasterEll(Fd, q, m, g) {
 }
 // A vertical cylinder (a tower, a post): x centre, y0..y1, radius r, at depth z; round across, flat along.
 function rasterCyl(Fd, q, m, g) {
-  const [cx, y0, y1] = q.c, r = q.r, z = q.z || 0;
+  const [cx, y0, y1] = q.c, r = q.r, z = q.z || 0; work("raster", Math.max(0, Math.min(Fd.h, y1) - Math.max(0, y0)) * Math.min(Fd.w, 2 * r + 1));
   for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(Fd.h - 1, Math.ceil(y1) - 1); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(Fd.w - 1, Math.ceil(cx + r)); x++) {
     const dx = (x + .5 - cx) / r; if (dx * dx >= 1) continue; const nz = Math.sqrt(1 - dx * dx); put(Fd, y * Fd.w + x, z + nz * r, dx, 0, nz, m, 0, g);
   }
@@ -63,7 +68,7 @@ function rasterCyl(Fd, q, m, g) {
 // A bevelled box (an armour plate, a block): centre c, half sizes s [hx, hy, hz], turned `rot` in the picture plane; its
 // face flat, its bevel (`bev` pixels) turned out so the edges catch the light as plates do.
 function rasterBox(Fd, q, m, g) {
-  const [cx, cy, cz] = q.c, [hx, hy, hz] = q.s, a = q.rot || 0, ca = Math.cos(a), sa = Math.sin(a), bev = q.bev ?? 1.6, R = Math.hypot(hx, hy);
+  const [cx, cy, cz] = q.c, [hx, hy, hz] = q.s, a = q.rot || 0, ca = Math.cos(a), sa = Math.sin(a), bev = q.bev ?? 1.6, R = Math.hypot(hx, hy); work("raster", Math.min(Fd.w, 2 * R + 1) * Math.min(Fd.h, 2 * R + 1));
   for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(Fd.h - 1, Math.ceil(cy + R)); y++) for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(Fd.w - 1, Math.ceil(cx + R)); x++) {
     const ox = x + .5 - cx, oy = y + .5 - cy, u = ox * ca + oy * sa, v = -ox * sa + oy * ca; if (Math.abs(u) > hx || Math.abs(v) > hy) continue;
     const eu = hx - Math.abs(u), ev = hy - Math.abs(v); let nu = 0, nv = 0;
@@ -87,7 +92,7 @@ function spans(P, py) {
 function rasterMem(Fd, q, m, g, seed) {
   const P = q.pts, [tx, ty] = q.tilt || [0, 0], veins = q.veins || [], vw = q.veinW ?? .9, hub = q.hub || null, fold = q.fold ?? 0, folds = q.folds ?? 4, ph = q.foldPhase || 0;
   let y0 = 1e9, y1 = -1e9; for (const [, y] of P) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(Fd.h - 1, Math.ceil(y1));
+  y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(Fd.h - 1, Math.ceil(y1)); work("mem", Math.max(0, y1 - y0 + 1) * Fd.w);
   const W1 = noiseField(Fd.w, Fd.h, 5, 5, seed), W2 = noiseField(Fd.w, Fd.h, 6, 6, seed + 3);
   for (let y = y0; y <= y1; y++) {
     const py = y + .5, c = spans(P, py);
@@ -135,7 +140,7 @@ function rasterSculpt(Fd, list, names, mats, seed) {
   let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9; const boxes = list.map((q) => { const b = partBox(q, blend); X0 = Math.min(X0, b[0]); Y0 = Math.min(Y0, b[1]); X1 = Math.max(X1, b[2]); Y1 = Math.max(Y1, b[3]); return b; });
   X0 = Math.max(0, Math.floor(X0)); Y0 = Math.max(0, Math.floor(Y0)); X1 = Math.min(W - 1, Math.ceil(X1)); Y1 = Math.min(H - 1, Math.ceil(Y1)); if (X1 < X0 || Y1 < Y0) return;
   const bw = X1 - X0 + 1, bh = Y1 - Y0 + 1, n = bw * bh, GS = new Float32Array(n).fill(-1e9), ZM = new Float32Array(n).fill(-1e9), MM = new Uint8Array(n), WS = new Float32Array(n), NX = new Float32Array(n), NY = new Float32Array(n), NZ = new Float32Array(n), o = [0, 0, 0, 0, 0];
-  const mi = list.map((q) => names.indexOf(q.m) + 1);
+  const mi = list.map((q) => names.indexOf(q.m) + 1); for (const b of boxes) work("sculpt", 2 * Math.max(0, Math.min(X1, b[2]) - Math.max(X0, b[0]) + 1) * Math.max(0, Math.min(Y1, b[3]) - Math.max(Y0, b[1]) + 1));
   for (let pass = 0; pass < 2; pass++) list.forEach((q, i) => {
     const b = boxes[i], xa = Math.max(X0, Math.floor(b[0])), xb = Math.min(X1, Math.ceil(b[2])), ya = Math.max(Y0, Math.floor(b[1])), yb = Math.min(Y1, Math.ceil(b[3]));
     for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
@@ -177,6 +182,7 @@ export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null })
   // planes, each jittered cell taking the mean normal under it (tilted a little at random), so stone reads as hewn slabs,
   // a fine dark seam where two planes meet at a turn
   const FC = facetCells(Fd, names, mats, seed);
+  work("body", w * h);
   const { Z, N, M, F, G } = Fd, K = norm3(light.key), keyK = light.keyK ?? .8, amb = light.amb ?? .12, fillK = light.fill ?? .18, wrap = light.wrap ?? PAINT.wrap;
   const [rx0, ry0] = light.rim || [0, 1], rl = Math.hypot(rx0, ry0) || 1, RX = rx0 / rl, RY = ry0 / rl, rimK = light.rimK ?? .9, H = norm3([K[0], K[1], K[2] + 1]);
   // cavity: the height blurred (a box, twice) minus the height; deep where a part meets another
@@ -322,7 +328,7 @@ export function paintRock(out, W, H, pts, o) {
   // a mass that runs on above the canvas has its top edge out of frame: no lip or ledge along row 0 (pass 5, the stray lines)
   const above = y0 < 0 ? new Uint8Array(W) : null;
   if (above) { const c = spans(pts, -.5); for (let s = 0; s + 1 < c; s += 2) for (let x = Math.max(0, Math.ceil(XS[s] - .5)); x <= Math.min(W - 1, Math.floor(XS[s + 1] - .5)); x++) above[x] = 1; }
-  y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(H - 1, Math.ceil(y1)); if (y1 < y0) return;
+  y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(H - 1, Math.ceil(y1)); if (y1 < y0) return; work("rock", W * (y1 - y0 + 1));
   for (let y = y0; y <= y1; y++) { const c = spans(pts, y + .5); for (let s = 0; s + 1 < c; s += 2) for (let x = Math.max(0, Math.ceil(XS[s] - .5)); x <= Math.min(W - 1, Math.floor(XS[s + 1] - .5)); x++) mask[y * W + x] = 1; }
   for (let x = 0; x < W; x++) { let run = above && above[x] ? 240 : 0; for (let y = y0; y <= y1; y++) { const p = y * W + x; run = mask[p] ? Math.min(250, run + 1) : 0; top[p] = run; } }
   // the jittered cell centres and each cell's plane, on a lattice
@@ -372,12 +378,15 @@ export function bodyActor(paintPose, poses, anchor, { idleFps = 2 } = {}) {
 export const blank = (W, H) => new Array(W * H).fill(null);
 // Fill a polygon of a grid with a vertical ramp (dithered seams): far ridges, a glowing pool, a sky band.
 export function paintBand(out, W, H, pts, ramp, y0, y1, o = {}) {
-  const n = ramp.length; let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (const [x, y] of pts) { bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); }
-  for (let y = Math.max(0, Math.floor(by0)); y <= Math.min(H - 1, Math.ceil(by1)); y++) for (let x = Math.max(0, Math.floor(bx0)); x <= Math.min(W - 1, Math.ceil(bx1)); x++) {
-    if (!inPoly(pts, x + .5, y + .5)) continue;
-    const v = cl((y - y0) / (y1 - y0 || 1)) + (vnoise(x / (o.tx || 6), y / (o.ty || 3), o.seed || 5) - .5) * (o.grain ?? .15);
-    const lv = Math.max(0, Math.min(n - 1, Math.floor(cl(v) * (n - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .7)))); out[y * W + x] = ramp[lv];
-  }
+  const n = ramp.length; let by0 = 1e9, by1 = -1e9; for (const [, y] of pts) { by0 = Math.min(by0, y); by1 = Math.max(by1, y); }
+  // by scanlines (the polygon's crossings at each pixel row's centre): the same pixels as testing each one, without the test
+  for (let y = Math.max(0, Math.floor(by0)); y <= Math.min(H - 1, Math.ceil(by1)); y++) { const c = spans(pts, y + .5);
+    for (let s = 0; s + 1 < c; s += 2) { const xa = Math.max(0, Math.ceil(XS[s] - .5)), xb = Math.min(W - 1, Math.floor(XS[s + 1] - .5)); work("band", xb - xa + 3);
+      for (let x = Math.max(0, xa - 1); x <= Math.min(W - 1, xb + 1); x++) {
+        if ((x <= xa || x >= xb) && !inPoly(pts, x + .5, y + .5)) continue; // the ends tested as before (a crossing exactly on a centre)
+        const v = cl((y - y0) / (y1 - y0 || 1)) + (vnoise(x / (o.tx || 6), y / (o.ty || 3), o.seed || 5) - .5) * (o.grain ?? .15);
+        const lv = Math.max(0, Math.min(n - 1, Math.floor(cl(v) * (n - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .7)))); out[y * W + x] = ramp[lv];
+      } } }
 }
 
 // ------------------------------------------------------------------ painting a scene's rock
@@ -424,7 +433,7 @@ export function gridBody(grid, W, H) {
 // `across: true`), each its own value, grained along its length, a dark gap between them; `light` [{ x, y, r, k }] pools
 // of light; `rim` a colour on the polygon's edge pixels that face `rimDir` (the light beyond an opening).
 export function paintPlanks(out, W, H, pts, ramp, o = {}) {
-  const n = ramp.length, pw = o.pw || 8, seed = o.seed || 1, base = o.value ?? .3, gain = o.gain ?? .25;
+  const n = ramp.length, pw = o.pw || 8, seed = o.seed || 1, base = o.value ?? .3, gain = o.gain ?? .25; work("planks", W * H);
   let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (const [x, y] of pts) { bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); }
   for (let y = Math.max(0, Math.floor(by0)); y <= Math.min(H - 1, Math.ceil(by1)); y++) for (let x = Math.max(0, Math.floor(bx0)); x <= Math.min(W - 1, Math.ceil(bx1)); x++) {
     if (!inPoly(pts, x + .5, y + .5)) continue;
@@ -452,6 +461,16 @@ export function paintAshlar(out, W, H, pts, ramp, o = {}) {
   const rows = o.rows || null, bh = o.bh || 7, joint = o.joint ?? 0, arris = o.arris ?? 1, warm = o.warm || null;
   let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (const [x, y] of pts) { bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); }
   const course = (v) => { if (!rows) { const j = Math.floor(v / bh); return [j, j * bh, bh]; } let j = 0; while (j < rows.length - 2 && v >= rows[j + 1]) j++; return [j, rows[j], rows[j + 1] - rows[j]]; };
+  // a stone's colour at value vv through ramp R (its joints, lit arris and shadowed edge), and the same under a fire's pools
+  const lvlOf = (R, vv, x, y, u, v, hh, chip) => { const m = R.length; let lv = Math.floor(cl(vv) * (m - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .25)); lv = Math.max(0, Math.min(m - 1, lv));
+    if (u < 1 || v >= hh - 1 || chip) lv = joint; else if (v < arris) lv = Math.min(m - 1, lv + 2); else if (u < 2) lv = Math.max(0, lv - 1); return R[lv]; };
+  const warmTone = (pools, cold, val, x, y, qx, qy, r3, u, v, hh, chip) => {
+    let wk = 0; if (pools) for (let i = 0; i < pools.length; i++) { const L = pools[i]; if (!(L.k ?? 1)) continue; const d = warm.dither ? Math.hypot((x - L.x) / (L.sx || 1), (y - L.y) / (L.sy || 1)) : Math.hypot((qx - L.x) / (L.sx || 1), (qy - L.y) / (L.sy || 1)); if (d < L.r) wk = Math.max(wk, (1 - d / L.r) * (L.k ?? 1)); }
+    return wk > 0 && (warm.dither ? bay(x, y) < wk * 1.6 : r3 < wk * 1.5 - .1) ? lvlOf(warm.ramp, val + wk * .25, x, y, u, v, hh, chip) : cold; // by whole stones unless `dither`
+  };
+  // each set's reach (its lit pools, padded by a stone, since a stone is judged at its middle): outside it, the cold stone
+  const pad = Math.max(bw, bh, 12) + 2, setBox = (warm?.sets || []).map((ps) => { const B = [1e9, 1e9, -1e9, -1e9]; for (const L of ps || []) { if (!(L.k ?? 1)) continue; const rx = L.r * (L.sx || 1) + pad, ry = L.r * (L.sy || 1) + pad; B[0] = Math.min(B[0], L.x - rx); B[1] = Math.min(B[1], L.y - ry); B[2] = Math.max(B[2], L.x + rx); B[3] = Math.max(B[3], L.y + ry); } return B; });
+  let nPx = 0, nWarm = 0;
   const cl0 = o.clip || [0, 0, W - 1, H - 1]; // `clip` [x0, y0, x1, y1]: repaint only inside this box (the same stones, cheaper)
   for (let y = Math.max(0, cl0[1], Math.floor(by0)); y <= Math.min(H - 1, cl0[3], Math.ceil(by1)); y++) {
     const c = spans(pts, y + .5);
@@ -463,21 +482,13 @@ export function paintAshlar(out, W, H, pts, ramp, o = {}) {
       let val = base + (r1 - .5) * gain + ((u / wb - .5) * (r2 - .5) + (v / hh - .5) * (r3 - .6)) * .3 + (vnoise(x / 2.2, y / 2.2, seed + 6) - .5) * (o.grain ?? .05);
       if (o.light) for (const L of o.light) { const d = Math.hypot((x - L.x) / (L.sx || 1), (y - L.y) / (L.sy || 1)); if (d < L.r) val += L.k * (1 - d / L.r) ** 2; }
       const chip = vnoise(x / 1.6, y / 1.6, seed + 8) > .8 && (u < 2.5 || u > wb - 2.5) && (v < 2.5 || v > hh - 2.5);
-      const tone = (pools) => {
-        let R = ramp, wk = 0, vv = val;
-        if (pools) for (const L of pools) { const d = warm.dither ? Math.hypot((x - L.x) / (L.sx || 1), (y - L.y) / (L.sy || 1)) : Math.hypot((qx - L.x) / (L.sx || 1), (qy - L.y) / (L.sy || 1)); if (d < L.r) wk = Math.max(wk, (1 - d / L.r) * (L.k ?? 1)); }
-        if (wk > 0 && (warm.dither ? bay(x, y) < wk * 1.6 : r3 < wk * 1.5 - .1)) { R = warm.ramp; vv += wk * .25; } // by whole stones unless `dither`
-        const m = R.length; let lv = Math.floor(cl(vv) * (m - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .25)); lv = Math.max(0, Math.min(m - 1, lv));
-        if (u < 1 || v >= hh - 1 || chip) lv = joint;
-        else if (v < arris) lv = Math.min(m - 1, lv + 2);
-        else if (u < 2) lv = Math.max(0, lv - 1);
-        return R[lv];
-      };
-      out[y * W + x] = tone(warm && warm.pools);
+      const cold = lvlOf(ramp, val, x, y, u, v, hh, chip); nPx++;
+      out[y * W + x] = warm ? warmTone(warm.pools, cold, val, x, y, qx, qy, r3, u, v, hh, chip) : cold;
       // `warm.sets` [pools, ...] with `warm.outs` [grid, ...]: the same stones under other pools (a fire at other strengths),
       // each into its own grid, in the one pass
-      if (warm && warm.sets) for (let i = 0; i < warm.sets.length; i++) warm.outs[i][y * W + x] = tone(warm.sets[i]);
+      if (warm && warm.sets) for (let i = 0; i < warm.sets.length; i++) { const B = setBox[i]; warm.outs[i][y * W + x] = x < B[0] || x > B[2] || y < B[1] || y > B[3] ? cold : (nWarm++, warmTone(warm.sets[i], cold, val, x, y, qx, qy, r3, u, v, hh, chip)); }
     }
   }
+  work("ashlar", nPx); work("warm", nWarm);
   void n;
 }

@@ -13,6 +13,14 @@ import { fitCanvas } from "./pixel-story.ts";
 // `buildOver`: s the wait may run on past its end while the scene is still painting, a slice a frame (so a slow phone never stalls
 // on one long finish); past it, what is left is finished at once (a bound, so it never hangs).
 export const CAPTURE_RUN = Object.freeze({ id: "captureScene", skipAfter: 400, hint: "Tap to skip", prepMs: 5, buildOver: 1.5 });
+// The build budget (Tim, 2026-12-31: "all scenes have to fit within that budget. No stuttering, no lag"; docs/art-bible.md's build
+// checklist): a scene's whole build fits in the slices the calm wait gives it, CAPTURE_SCENE.delay s at `fps` frames a second,
+// CAPTURE_RUN.prepMs a frame (420 ms on the reference machine). Held without timing anything: the painter counts its work by kind
+// (capture-scene-paint.ts PAINT_WORK) and `msPer1k` (ms per thousand units, fitted on the reference machine against all 49 scenes,
+// 2026-12-31) turns it into milliseconds; `margin` keeps the estimate's error inside the budget.
+export const CAPTURE_BUILD = Object.freeze({ fps: 60, margin: .95, msPer1k: Object.freeze({ body: .19, sculpt: .09, raster: .02, mem: .005, rock: .17, band: .63, planks: .14, ashlar: .16, warm: .06, post: .22 }) });
+export const captureBuildBudgetMs = () => CAPTURE_SCENE.delay * CAPTURE_BUILD.fps * CAPTURE_RUN.prepMs;
+export const captureBuildMs = (by) => Object.entries(by || {}).reduce((s, [k, n]) => s + (CAPTURE_BUILD.msPer1k[k] ?? .2) * n / 1000, 0);
 
 // deps: { save: () => the save, ready: () => true when play is calm (nothing else on screen, alive, unpaused), reduced: () => Reduced
 // Motion or Safe Mode, pause(), resume(), persist(), doc? (the document), reopen?(id) (a felling's scene has ended: open the viewport

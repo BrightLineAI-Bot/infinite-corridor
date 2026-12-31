@@ -437,3 +437,15 @@ test('the build never finishes in one blocking go: past the wait it keeps steppi
     H.runner.skip();
   } finally { H.done(); }
 });
+
+test('build budget (Tim: "all scenes have to fit within that budget... no stuttering, no lag"): every scene\'s whole build, full and calm, fits the calm wait\'s painting slices, by the painter\'s own work count (deterministic, not timed)', async () => {
+  const { PAINT_WORK } = await import('../src/capture-scene-paint.ts');
+  const { CAPTURE_SEQUENCE_STEPS } = art; const { CAPTURE_BUILD, captureBuildBudgetMs, captureBuildMs } = runMod;
+  assert.equal(captureBuildBudgetMs(), 420); const ceiling = captureBuildBudgetMs() * CAPTURE_BUILD.margin, over = [];
+  for (const id of Object.keys(CAPTURE_SEQUENCE_STEPS)) for (const calm of [false, true]) {
+    PAINT_WORK.by = {}; const g = CAPTURE_SEQUENCE_STEPS[id](calm); if (g && typeof g.next === 'function') { let r; do r = g.next(); while (!r.done); }
+    const ms = captureBuildMs(PAINT_WORK.by); if (ms > ceiling) over.push(`${id}${calm ? ' (calm)' : ''}: ${ms.toFixed(0)} ms`);
+  }
+  assert.deepEqual(over, [], `over the build budget (${ceiling} ms): a defect, not a polish note`);
+  assert.match(src('docs/art-bible.md'), /Build budget:\*\* every scene's whole build fits inside the calm wait's painting budget/);
+});

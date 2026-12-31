@@ -11,7 +11,8 @@
 // Calm (Reduced Motion, Safe Mode): no shake, no flash, nothing drifting; each shot's keyframe is its best still. Bounded like
 // the rest: every painting inside PAINT's caps, painted once while play is calm (generators yield between paintings), scenes
 // inside the capture caps (16 layers, 48 colours, 110000 pixels). Deterministic: constants and value noise only.
-import { paintBody, paintRock, paintBand, paintAshlar, gridSprite, gridBody, bodyActor, blank } from "./capture-scene-paint.ts";
+import { paintBody, paintRock, paintBand, paintAshlar, gridSprite, gridBody, bodyActor, blank, PAINT_WORK } from "./capture-scene-paint.ts";
+const postWork = (n) => { PAINT_WORK.by.post = (PAINT_WORK.by.post || 0) + n; }; // this module's own per-pixel passes, in the painter's work count
 import { smokeOf, sculptRig, sweptTail, scaleParts } from "./capture-scene-art-3.ts";
 import { seqOf, nameCaption } from "./capture-scene-kit.ts";
 import { wayfarerSprite } from "./pixel-figures.ts";
@@ -168,7 +169,7 @@ function archStones(g, W, H, cx, top, base, half, thick, o = {}) {
 // full one) and kept, apart from the cold wall, as a light layer whose pose steps down as the flame does and is gone when it
 // is out; the glow's strength is the level itself (pixel-scene glow `level`), and the flame's size and lean follow it.
 const TORCH_GUT = f({ stages: f([1, .72, .48, .26]), cuts: f([.86, .6, .37, .08]), steps: 8, dip: .58, edge: f([.6, .2]) });
-const TORCH_AT = f([44, 152]);
+const TORCH_AT = f([44, 152]), TORCH_REACH = f([f([0, 96, 110, 300]), f([88, 96, 179, 300])]); // each torch's pools, padded by a stone
 // A flame's level: `from` held until t0, then guttering (every other step dipping) down to `to` at t1 (0: out).
 function gutterTrack(from, t0, t1, to = 0) {
   const n = TORCH_GUT.steps, pts = [[0, from], [t0, from]];
@@ -182,9 +183,11 @@ const poolAt = (L, s) => (s > 0 ? { ...L, r: L.r * (.4 + .6 * s), k: L.k * (.5 +
 const stageOf = (lv) => TORCH_GUT.cuts.findIndex((c) => lv >= c);
 const SCH = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 // The pixels each grid changes from `base`, as one image sprite with a pose per grid (s0, s1, ...), cropped to where any differ.
-function stageSprite(base, grids, W, H) {
+// `box` [x0, y0, x1, y1]: where the light can reach (the rest is searched for nothing).
+function stageSprite(base, grids, W, H, box = [0, 0, W - 1, H - 1]) {
+  postWork(grids.length * (box[2] - box[0] + 1) * (box[3] - box[1] + 1));
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (const g of grids) for (let p = 0; p < W * H; p++) if (g[p] && g[p] !== base[p]) { const x = p % W, y = (p - x) / W; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  for (const g of grids) for (let y = box[1]; y <= box[3]; y++) for (let x = box[0]; x <= box[2]; x++) { const p = y * W + x; if (g[p] && g[p] !== base[p]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
   const key = {}, rev = new Map(), poses = {}, ch = (nm) => { let c = rev.get(nm); if (!c) { c = SCH[rev.size]; rev.set(nm, c); key[c] = nm; } return c; };
   grids.forEach((g, i) => { const rows = []; for (let y = y0; y <= y1; y++) { let r = ""; for (let x = x0; x <= x1; x++) { const p = y * W + x, v = g[p]; r += v && v !== base[p] ? ch(v) : "."; } rows.push(r); } poses["s" + i] = [rows]; });
   return { sprite: { anchor: [0, 0], poses, key, idleFps: 1 }, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
@@ -225,7 +228,7 @@ function* chamberWall(grids, ks) {
 function* chamberBackdrop() {
   const W = W0, H = H0, St = TORCH_GUT.stages, ks = [[0, 0], ...St.map((s) => [s, 0]), ...St.map((s) => [0, s])], grids = ks.map(() => blank(W, H));
   yield* chamberWall(grids, ks);
-  const g = grids[0], n = St.length, ov = [stageSprite(g, grids.slice(1, 1 + n), W, H), stageSprite(g, grids.slice(1 + n), W, H)];
+  const g = grids[0], n = St.length, ov = [stageSprite(g, grids.slice(1, 1 + n), W, H, TORCH_REACH[0]), stageSprite(g, grids.slice(1 + n), W, H, TORCH_REACH[1])];
   yield;
   // dark pillars of cut stone framing the near corners; the torchlight catching their inner edge is a light of its own
   const fg = blank(W, H), DARK = ["ink", "ink", "st0", "st1", "st2"], EDGE = [19, 160];
@@ -313,7 +316,7 @@ function* torchScene(calm) {
   const COAL = [["er1", "tc1", "tc2"], ["er1", "tc1", "tc1"], ["er0", "er1", "tc1"], ["er0", "er0", "er1"]];
   const tl = (s, i) => ({ key: [0, -1, .45], keyK: .85 * s + .1, amb: .04, fill: .03, wrap: .35, gamma: 1.2, rim: [0, -1], rimK: 1.4 * s, outline: "ink", edgeRim: false, rough: 0, _i: i });
   const stages = calm ? [1] : TORCH_GUT.stages;
-  const body = yield* poseSprite((L) => paintBody(S.P, { w: 100, h: 268, mats: L._i < 2 ? { ...TM, coal: { ...TM.coal, ramp: COAL[L._i] } } : Object.fromEntries(Object.entries({ ...TM, coal: { ...TM.coal, ramp: COAL[L._i] } }).map(([n, m]) => [n, { ...m, spec: 0, glint: undefined, rim: m.rim && "tc0" }])), light: L._i ? L : { ...L, keyK: .95 }, seed: 6132 }), Object.fromEntries(stages.map((s, i) => ["s" + i, [tl(s, i)]])), [0, 0], 1);
+  const body = yield* poseSprite((L) => paintBody(S.P, { w: 100, h: H - 150, mats: L._i < 2 ? { ...TM, coal: { ...TM.coal, ramp: COAL[L._i] } } : Object.fromEntries(Object.entries({ ...TM, coal: { ...TM.coal, ramp: COAL[L._i] } }).map(([n, m]) => [n, { ...m, spec: 0, glint: undefined, rim: m.rim && "tc0" }])), light: L._i ? L : { ...L, keyK: .95 }, seed: 6132 }), Object.fromEntries(stages.map((s, i) => ["s" + i, [tl(s, i)]])), [0, 0], 1);
   // the flame's level: full, then guttering low as the shot ends (it goes out in the next)
   const track = calm ? [[0, 1]] : gutterTrack(1, .8, 1.5, .3), g0 = calm ? 1e9 : track[1][0];
   const fl = (h, wd, fill, i, k) => ({ shape: "poly", points: [[-wd, 0], [-wd * .8, -h * .4], [-wd * .3, -h * .75], [0, -h], [wd * .35, -h * .65], [wd * .85, -h * .3], [wd, 0], [0, wd * .5]], x: 96, y: 164, fill, scale: k,
@@ -344,10 +347,10 @@ function* loomScene(calm) {
   for (const q of grids) for (let p = 0; p < W * H; p++) q[p] = g[p];
   archStones(g, W, H, 90, 70, 330, 70, 15, { seed: 6143, n: 8, bh: 13, value: .36, warm: warmOf((s) => [poolAt({ x: 90, y: 300, r: 120, k: .9, sy: .7 }, s)]) }); yield;
   paintAshlar(g, W, H, [[-4, 294], [W + 4, 294], [W + 4, H + 4], [-4, H + 4]], STONE, { rows: [294, 299, 306, 315, 326], bw: 30, value: .26, gain: .2, seed: 6144, warm: warmOf((s) => [poolAt({ x: 90, y: 300, r: 70, k: 1, sy: .5 }, s)]) }); yield;
-  const emberLight = stageSprite(g, grids, W, H), emberTrack = calm ? [[0, 1]] : MAW_LIGHT.map((p) => [...p]);
+  const emberLight = stageSprite(g, grids, W, H, [0, 180, W - 1, H - 1]), emberTrack = calm ? [[0, 1]] : MAW_LIGHT.map((p) => [...p]);
   const U = 132, ox = 90, oy = 292, light = { ...REV_LIGHT, key: [0, .45, .9], keyK: .6, rimK: 2 };
-  const poses = calm ? { maw: [{ hem: .2, open: 1 }] } : { drift: [{ hem: 0 }, { hem: .25 }, { hem: .5 }, { hem: .75 }], half: [{ hem: .1, open: .45 }], maw: [{ hem: .2, open: 1 }, { hem: .45, open: .94 }] };
-  const spr = yield* poseSprite((p) => paintRevenant(p, W, 268, ox, 262, U, light, 6145), poses, [ox, 262], 3);
+  const poses = calm ? { maw: [{ hem: .2, open: 1 }] } : { drift: [{ hem: 0 }, { hem: .33 }, { hem: .67 }], half: [{ hem: .1, open: .45 }], maw: [{ hem: .2, open: 1 }, { hem: .45, open: .94 }] };
+  const spr = yield* poseSprite((p) => paintRevenant(p, W, 190, ox, 184, U, light, 6145), poses, [ox, 184], 3);
   const K = calm ? [{ t: 0, x: 90, y: 300, scale: 1, pose: "maw" }] : keysOf([[0, 90, 316, { scale: .84, pose: "drift", alpha: .8 }], [.5, null, null, { alpha: 1 }], [1.2, 90, 304, { scale: .95 }], [1.25, null, null, { pose: "half" }], [1.45, 90, 300, { scale: 1, pose: "maw" }], [3.9, 90, 298, { scale: 1.02 }]]);
   return { id: "revLoom", w: W, h: H, period: 8, still: .3, seed: 6140, palette: REV_PALETTE, layers: [
     gridSprite("vault", g, W, H),
@@ -797,7 +800,7 @@ function mireInside(b, o, rise, sz = 1, beat = 0, bones = true, P = []) {
     if (seg(u, v, b0, b1) < 1.4 || Math.hypot(u - b0[0], v - b0[1]) < 2.6 || Math.hypot(u - b1[0], v - b1[1]) < 2.6) return [3, seg(u, v, b0, b1) > 1];
     return [0, false];
   };
-  const g = b.grid, w = b.w;
+  const g = b.grid, w = b.w; postWork(b.w * b.h * 3);
   for (let y = 0; y < b.h; y++) for (let x = 0; x < w; x++) {
     const p = y * w + x, v0 = g[p]; if (v0 < 0 || DK[v0] < 0) continue;
     const nm = b.names[v0]; if (nm === "gn5" || nm === "ew0" || nm === "ew1" || nm === "pu") continue;
@@ -854,7 +857,7 @@ function* mireScene(calm) {
   // the parent
   const ho = [96, 136], T2 = [2, 2];
   const poses = calm ? { loom: [{ rise: 1, eyes: 1, wob: .2, tear: T2, beat: .5 }] } : {
-    low: [{ rise: .25, eyes: 0 }], mid: [{ rise: .6, eyes: 0, wob: .3 }], swell: [{ rise: 1, eyes: .5, wob: .25 }], heart: [{ rise: 1, eyes: 1, wob: 0 }, { rise: 1, eyes: 1, wob: .5, beat: 1 }],
+    low: [{ rise: .25, eyes: 0 }], mid: [{ rise: .6, eyes: 0, wob: .3 }], swell: [{ rise: 1, eyes: .5, wob: .25 }], heart: [{ rise: 1, eyes: 1, wob: 0, beat: .5 }],
     bulgeR: [{ rise: 1, eyes: 1, wob: .15, tear: [0, 1], beat: 1 }], tornR: [{ rise: 1, eyes: 1, wob: .3, tear: [0, 2], beat: .5 }],
     bulgeL: [{ rise: 1, eyes: 1, wob: .45, tear: [1, 2], beat: 1 }], loom: [{ rise: 1, eyes: 1, wob: .1, tear: T2 }, { rise: 1, eyes: 1, wob: .6, tear: T2, beat: 1 }] };
   const heart = yield* poseSprite((p) => { const P = mireHeartParts(p, ho); return mireInside(paintBody(P, { w: 192, h: 140, mats: MIRE_MATS, light, seed: 6518 }), ho, p.rise, 1, p.beat || 0, true, P); }, poses, ho, 2);

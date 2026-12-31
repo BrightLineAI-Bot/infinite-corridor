@@ -80,6 +80,7 @@ Every scene needs all of these.
    - Use its rock, mist, aurora, water and light layers at full strength.
    - Paint creatures with lit, textured volumes, never flat `shapes`.
    - Phone budgets still apply: deterministic, cached static layers, bounded build time and memory.
+5. **Build budget:** every scene's whole build fits inside the calm wait's painting budget (measure it; no catch-up slice, no stutter). Over budget is a defect, not a polish note. (Tim, 2026-12-31: "all scenes have to fit within that budget... no stuttering, no lag". The budget is CAPTURE_SCENE.delay × 60 frames × CAPTURE_RUN.prepMs, 420 ms on the reference machine; tests/capture-scenes.test.ts holds every scene to it by the painter's own work count, capture-scene-run.ts CAPTURE_BUILD.)
 
 ## History
 
