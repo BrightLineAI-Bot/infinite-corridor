@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Release 1564 — The Rendhorn, and the Questing Beast shift
+## Release 1565 — The Rendhorn, and the Questing Beast shift
 
 **CODE:**
 - **`rendhorn.ts`:** the world-beast row, with health and damage from the Questing Beast's tuning, read through getters from `questing-tables.ts` (which `questing-beast.ts` re-exports). Also `REND_SPAWN`, `REND`, `REND_ATTACKS`, `REND_LOOK`, `REND_INK`, the lore, and `BEAST_SHIFT`:

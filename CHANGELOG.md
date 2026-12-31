@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Release 1564: the Rendhorn.**
+- **Release 1565: the Rendhorn.**
   - **What it is:** a new world beast at the Questing Beast's tier. It is the horned, goat-legged, bat-winged brute from the Questing Beast's scene, carrying a black slab greatsword.
   - **How it fights:** the Questing Beast's moves done with its fists, plus great cleaves.
     - **Wake of Embers:** a flying ground-slash that leaves burning lava.
