@@ -152,7 +152,7 @@ const POSES = f({
   plant: f({ hand: f([.42, .5, 1.12]), dir: f([.08, .1, -1]), free: f([.22, -.62, .9]) }),
   drag: f({ hand: f([-.04, .7, .74]), dir: f([-.9, .26, -.36]), free: f([.26, -.64, .92]) }),
   trail: f({ hand: f([.02, .74, .74]), dir: f([-.6, .45, -.36]), free: f([.26, -.64, .92]) }), // dragged out wide at its side (the drag shot: the slab seen at its length)
-  raise: f({ hand: f([.02, .16, 2.2]), dir: f([-.35, .05, .94]), free: f([.3, -.6, 1.0]) }),
+  raise: f({ hand: f([.12, .86, 1.72]), dir: f([-.35, -.4, .85]), free: f([.3, -.6, 1.0]) }), // cocked back over its right shoulder, angled with the cut to come (it was straight up, cut off flat by the painting's top: a black slab like a hat)
   cut: f({ hand: f([.5, -.42, 1.34]), dir: f([.32, -.95, -.04]), free: f([-.2, -.6, 1.1]) }),
 });
 // The skull for the painting (the game's masses, the muzzle a little lower so the eyes show under the brow): cranium, brow, muzzle, jaw.
@@ -254,7 +254,7 @@ function bruteFig({ pose = "rest", wings = 0, yaw = .3, K = 50, o = [90, 150], s
       { k: "line", a: at(.3, .86), b: at(.55, .86), w: Math.max(1, w * .1), name: "tx", clip: bi }); // where the sun catches it
     if (K < 70) Dt.push({ k: "line", a: at(.1, .9), b: at(.83, .9), w: Math.max(1.1, w * .16), name: K < 40 ? "tx" : "ir4", clip: bi }, { k: "line", a: at(.86, .75), b: ec, w: Math.max(1.1, w * .16), name: "tx", clip: bi }); // pass 4 (Tim: "the blade's lit edge readable in wide shots"): the whole edge lit, at least a pixel
     // the fist round the grip, over the blade
-    G.push({ m: "skin", z: blade.z + .01, parts: fistParts(a, Math.atan2(uy, ux) - Math.PI / 2, L.arm.fist * K) }); }
+    G.push({ m: "skin", z: pose === "raise" ? Math.max(blade.z + .01, hz + .03) : blade.z + .01, parts: fistParts(a, Math.atan2(uy, ux) - Math.PI / 2, L.arm.fist * K) }); } // raised, the fist on the grip is held clear in front of the head (the blade rising behind it)
   return { groups: G, details: Dt, tip: blade ? xy(blade.tip) : null };
 }
 // A clawed hand out of the rent, open and reaching at you, wreathed in the blood-fire: the palm, four fingers in two joints each ending
@@ -383,13 +383,13 @@ export function* rendhornSequenceGen(calm) {
     nearSmoke(calm, "dragSmoke", 276, 44, 9325), ashFall(calm, [0, 120, W, 200], 30, 9326)]);
 
   // 4. the rend: it cuts the air, a rent opens beside it, and out of the rent comes a clawed hand wreathed in the blood-fire, at you
-  const rendP = (pose) => ({ pose, wings: .7, yaw: .42, K: 46, o: [84, 150] });
-  const rf = yield* paintFrames((p) => brute(p, 210, 200, 9345), calm ? { cut: [rendP("cut")] } : { raise: [rendP("raise")], cut: [rendP("cut")] });
+  const rendP = (pose) => ({ pose, wings: .7, yaw: .42, K: 46, o: [96, 200] }); // (a taller painting: the raised blade whole, point and all)
+  const rf = yield* paintFrames((p) => brute(p, 200, 240, 9345), calm ? { cut: [rendP("cut")] } : { raise: [rendP("raise")], cut: [rendP("cut")] });
   const hand = (() => { const Hf = handFig(); return paintFigure({ w: 120, h: 152, groups: Hf.groups, details: Hf.details, K: 40, seed: 9346 }); })(); yield;
   const RX = 136, RY = 166, cut = C.cut;
   const rentKeys = calm ? [{ t: 0, x: RX, y: RY, scale: 1, alpha: 1 }] : [{ t: 0, x: RX, y: RY, scale: .05, alpha: 0 }, { t: cut - .01, alpha: 0 }, { t: cut, alpha: 1, scale: .1 }, { t: cut + .25, scale: 1 }, { t: 2.3, scale: 1.04 }];
   const handKeys = calm ? [{ t: 0, x: 118, y: 286, scale: 1 }] : keysOf([[0, RX, RY + 30, { scale: .3, alpha: 0 }], [cut + .3, RX, RY + 30, { alpha: 0 }], [cut + .36, RX, RY + 32, { scale: .34, alpha: 1 }], [s(T.rend), 118, 286, { scale: 1 }]]);
-  const rend = scene("rhRend", [...back(60), { id: "beast", kind: "image", sprite: actor(rf, [84, 150]), keys: calm ? [{ t: 0, x: 62, y: 290, pose: "cut" }] : keysOf([[0, 62, 290, { pose: "raise" }], [cut - .12, null, null, { pose: "cut" }], [s(T.rend), 60, 291]]), area: [0, 40, W, 280] },
+  const rend = scene("rhRend", [...back(60), { id: "beast", kind: "image", sprite: actor(rf, [96, 200]), keys: calm ? [{ t: 0, x: 62, y: 290, pose: "cut" }] : keysOf([[0, 62, 290, { pose: "raise" }], [cut - .12, null, null, { pose: "cut" }], [s(T.rend), 60, 291]]), area: [0, 40, W, 280] },
     plane("rent", [0, 60, W, 220], rentShapes(), { view: { x: RX, y: RY, scale: 1, squash: 1, up: 0 }, keys: rentKeys }),
     { kind: "glow", x: RX, y: RY, r: 70, squash: .8, tint: "rt1", amounts: [.12, .24], into: ["sk2", "sk3", "sk4", "fu2", "fu3", "rg1", "rg2", "sn2", "sn3", "ir2"], only: ["beast", "sky", "ridge"], falloff: 1.1, ...(calm ? {} : { rise: [cut, cut + .3] }) },
     { id: "hand", kind: "image", sprite: actor({ h: [hand] }, [60, 146], 2), keys: handKeys, area: [0, 60, W, 260] },
