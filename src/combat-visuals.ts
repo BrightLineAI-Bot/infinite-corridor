@@ -3,6 +3,7 @@ import { drawMoonfallEffects } from './moonfall-view.ts'; // Moonfall (2026-12-2
 import { drawGreatbowEffects } from './greatbow-view.ts';
 import { drawCompassEffects, drawCompassRing } from './architects-compass-view.ts';
 import { drawRampartEffects, drawRampartRing } from './rampart-staff-view.ts'; // the Rampart Staff (2026-12-18)
+import { drawCorpseGolem } from './corpse-golem-view.ts'; // the Flesh Giant (2026-12-30)
 import { drawCenserEffects, drawCenserArts, drawCenserRing } from './charnel-censer-view.ts'; import { drawRemainsEffects } from './remains-view.ts'; // the Charnel Censer and its remains (2026-12-30)
 import { drawClampEffects, drawClampRing } from './skull-clamp-view.ts'; // the Skull Clamp (2026-12-19)
 import { drawBladeEffects, drawBladeRing } from './trephining-blade-view.ts'; // the Trephining Blade and the Injector (2026-12-17) // the Architect's Compass (2026-12-12) // the Greatbow (2026-12-09)
@@ -48,6 +49,7 @@ import { drawAwakenedArts } from "./awakened-arts.ts"; // awakened arts (2026-11
 import { drawPyromancer } from "./pyromancer.ts"; // Pyromancer (2026-12-12): burning swathes, eruptions and the fire clones
 import { drawExtinction, drawExtinctionRing } from "./extinction.ts"; // Extinction (2026-12-12): the whip's wraiths, Wraith Mode's aura and its ladder ring
 import { drawNightHawk, drawHawkRing } from "./night-hawk.ts"; // Night Hawk (2026-12-12): the blackbirds, the Wind Vortex, the volley, the tornado flock and its ladder ring
+import { captureSwordGhosts } from "./watcher-sword-render.ts"; // the Watcher's Swordsman's after-images in Close View (2026-12-31)
 import { drawMageMaster, drawMageRing } from "./mage-master.ts"; // Mage Master (2026-12-12): the black mages, their orbs and rings, the ladder ring and the Mage meter
 // Appearance only: both views share the same tapered horn dimensions in world tiles.
 export const TRICERATOPS_HORN_VISUAL = Object.freeze({ color: "#fff0bd", tip: .34, base: -.18, radius: .095 });
@@ -156,6 +158,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   if (!projectedShots) drawMoonfallEffects(ctx, game, toScreen, s, !!(game.presentation?.reduceMotion || game.presentation?.safeMode), Number(game.lastUpdateNow) || 0); // Moonfall (moonfall-view.ts): moonlit glows, the moon, meteorites, the crater; Close View draws its own
   drawGreatbowEffects(ctx, game, toScreen, s, projectedShots);
   drawClampEffects(ctx, game, toScreen, s, t, projectedShots); // the Skull Clamp: its moves, Codas and the Litany's motes (Close View: its overlay pass)
+  drawCorpseGolem(ctx, game, toScreen, s, t, projectedShots); // the Flesh Giant: his floor (bile, his time ring, the bond's tether) in both views; his body, wisps and blasts in Standard View (Close View: corpse-golem-view.ts golemPlan)
   drawRemainsEffects(ctx, game, toScreen, s, t, projectedShots); drawCenserEffects(ctx, game, toScreen, s, t, projectedShots); drawCenserArts(ctx, game, toScreen, s, t, projectedShots); // the remains in the air (lances, kicked heaps, bones) and the Censer's smoke and Incense haze
   drawRampartEffects(ctx, game, toScreen, s, t, projectedShots); // the Rampart Staff: the Psionic Shield's bubble, Ballast's marks, the Riposte, the arts' rings
   drawBladeEffects(ctx, game, toScreen, s, t, projectedShots); // the Trephining Blade: crescents, the Ward, the Undertow's veins, Kindled Blood, Heartstring, bleeds, ampoules, its ring
@@ -185,6 +188,7 @@ function rangedEffects(ctx,game,width,height,projectedShots=null) {
   drawNunchaku(ctx, game, toScreen, s, t, projectedShots); // the Nunchaku: slashes, crescents, bursts and the Torrent ring (Close View: the slash and crescents stood up as cards over the foes; the rest on the floor)
   drawZipcaster(ctx, game, toScreen, s, t, projectedShots); // the Zipcaster: telegraphs, bursts, falling and homing rockets (Close View: rockets stood up)
   drawCrippleClones(ctx, game, toScreen, s, t, projectedShots); // the Driver's Whip: the Cripple clones (Close View: green-lit wraiths), their lashes and Breach the Multiverse's blasts
+  if (projectedShots?.captureActor && game.map?.watcherArena) captureSwordGhosts(game.enemies, projectedShots.now ?? game.lastUpdateNow ?? 0, !!(game.presentation?.reduceMotion || game.presentation?.safeMode), projectedShots); // the Watcher's Swordsman: its after-images stood up as cards (watcher-sword-render.ts)
   drawExtinction(ctx, game, toScreen, s, t, projectedShots); // Extinction: Wraith Mode's aura, the ladder ring, the wraiths (Close View: lifted as cards) and their arcs
   if (projectedShots?.captureActor) { const lp = game.player; if (lashPresentation(game, projectedShots.now ?? game.lastUpdateNow ?? 0)) projectedShots.captureActor({ source: lp.meleeStrike, x: lp.x + .5, y: lp.y + .82, height: 1.2, draw: () => {}, sample: (now) => lashPresentation(game, now) }); } // Close View: the lash lifted off the floor while it cracks
   if (game.rite && game.area === "overworld") drawRiteFire(ctx, toScreen, s, t); // the Rite of Ascendancy: fire round the section's edges

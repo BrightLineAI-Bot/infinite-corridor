@@ -65,7 +65,7 @@ test('a journey on version 4 moves to version 5 as it is normalised; its claims 
 
 // ------------------------------------------------------------------------------------------------ the moves (the pack arena)
 test('every move: telegraphed first (a mark or its own tell), then it lands on a Wayfarer standing still; deterministic (no Math.random)', () => noRandom(() => {
-  const marks = { kjBeam: 'sector', kjShoulder: 'lane', kjGrab: 'cone', kjSlam: 'ring', kjTail: 'arc', kjHorn: 'lane', kjSlash: 'lane' };
+  const marks = { kjBeam: 'sector', kjShoulder: 'lane', kjGrab: 'cone', kjSlam: 'ring', kjTail: 'arc', kjHorn: 'lane', kjSlash: 'slash' }; // the crescent's tell is a box, the charges' a capsule (beast-tells.ts, 2026-12-31)
   for (const id of KAIJU_MOVES) { const w = world({ player: { x: 15, y: id === 'kjGrab' || id === 'kjTail' ? 14.5 : id === 'kjSlam' ? 15 : 17 } }), e = joka(w, { moves: [id] }); e.kjYaw = Math.PI / 2;
     let marked = false; run(w, 4, () => { for (const q of e.kjFx?.marks || []) if (q.on && q.kind === marks[id]) marked = true; });
     if (marks[id]) assert.ok(marked, `${id} marks its ${marks[id]}`); if (id === 'kjConduit' || id === 'kjZap') assert.ok(by(w, id).length >= 1, `${id} strikes`); else assert.ok(by(w, id).length + by(w, 'kjThrowFoe').length >= 1, `${id} lands (${w.hurts.map((h) => h.source).join(',')})`); }

@@ -258,10 +258,11 @@ export function clearCrippleClones(game) {
   const K = game?.crippleClones; if (!K) return;
   for (const c of K.clones) { c.on = false; c.target = null; } for (const l of K.lashes) l.life = 0; for (const b of K.blasts) b.life = 0;
 }
-// Friendly summons out now (the clones' budget): the Shadow Clone, live Infector Mites and the Cripple clones.
+// Friendly summons out now (the clones' budget): the Shadow Clone, live Infector Mites, the Cripple clones and the Flesh Giant.
 export function friendlySummons(game, now = game?.lastUpdateNow || 0) {
   let n = clonesLive(game); for (const m of game?.mites?.mites || []) if (m.on) n++;
   if (typeof game?.shadowCloneActive === "function" && game.shadowCloneActive(now)) n++;
+  if (game?.corpseGolem?.on) n++; // the Flesh Giant (corpse-golem.ts, the Charnel Censer's Charnel Colossus): one summon
   return n;
 }
 // Ember Form's running record in either active slot (Double Major, 2026-12-12; as items.ts's helper, restated: items.ts imports this module).

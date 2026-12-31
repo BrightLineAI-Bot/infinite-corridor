@@ -13,6 +13,9 @@ export const REMAINS_CV = f({
   closeViewDy: .37, // actors stand at y + .82 in Close View, the rules' centre is y + .45 (as rampart-staff-cv.ts)
   slots: 80, reduced: 44,
   budget: f({ full: 1500, balanced: 1000, low: 420 }), // the low tier keeps the chain and thurible (planned first) and what fits after
+  // The Flesh Giant's own allowance (corpse-golem-view.ts golemPlan through remainsCvPutGolem): slots and triangles of their own, so
+  // the remains never crowd him out and he never crowds them (his body is one summon model's 256 at most; Wraith form and his wisps fit after).
+  golem: f({ full: 600, balanced: 540, low: 500, slots: 48 }),
 });
 
 // ---------------------------------------------------------------- mesh helpers (9 floats a vertex: position, normal, rgb)
@@ -59,21 +62,35 @@ export const remainsEffectModels = () => { if (!MODELS) bake(); return MODELS; }
 export const remainsEffectTriangles = (kind) => (remainsEffectModels()[kind]?.length || 0) / 27;
 export const REMAINS_EFFECT_TRIANGLES = REMAINS_CV.budget.full;
 export const remainsEffectBudget = (tier) => REMAINS_CV.budget[tier] ?? REMAINS_CV.budget.low;
-export const REMAINS_EFFECT_SLOTS = f(Array.from({ length: REMAINS_CV.slots }, () => ({ kind: 'shard', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, scale: 1, sx: 1, sz: 1, alpha: 1 })));
+export const golemEffectBudget = (tier) => REMAINS_CV.golem[tier] ?? REMAINS_CV.golem.low;
+export const GOLEM_EFFECT_TRIANGLES = REMAINS_CV.golem.full;
+export const REMAINS_EFFECT_SLOTS = f(Array.from({ length: REMAINS_CV.slots + REMAINS_CV.golem.slots }, () => ({ kind: 'shard', x: .5, y: .5, z: .5, yaw: .5, pitch: .5, scale: .5, sx: .5, sz: .5, alpha: .5 }))); // made with fractions so the fields hold doubles in place (no box a write)
 // Extra forms other modules bake into this pool (charnel-censer-cv.ts: its smoke and haze), registered once at their load.
-const EXTRA = {};
-export function registerRemainsForm(kind, list, glow = 0) { EXTRA[kind] = [list, glow]; if (MODELS) { MODELS = f({ ...MODELS, [kind]: Float32Array.from(list) }); GLOWS = f({ ...GLOWS, [kind]: glow }); } }
-const bakeExtra = () => { if (!MODELS) bake(); let more = false; for (const k in EXTRA) if (!MODELS[k]) more = true; if (more) { const m = { ...MODELS }, g = { ...GLOWS }; for (const k in EXTRA) { m[k] = Float32Array.from(EXTRA[k][0]); g[k] = EXTRA[k][1]; } MODELS = f(m); GLOWS = f(g); } };
+const EXTRA = {}; let EXTRA_NEW = false; // a form registered since the last bake (so a frame's begin never walks EXTRA)
+export function registerRemainsForm(kind, list, glow = 0) { EXTRA[kind] = [list, glow]; EXTRA_NEW = true; if (MODELS) { MODELS = f({ ...MODELS, [kind]: Float32Array.from(list) }); GLOWS = f({ ...GLOWS, [kind]: glow }); } }
+const bakeExtra = () => { if (!MODELS) bake(); if (!EXTRA_NEW) return; EXTRA_NEW = false; let more = false; for (const k in EXTRA) if (!MODELS[k]) more = true; if (more) { const m = { ...MODELS }, g = { ...GLOWS }; for (const k in EXTRA) { m[k] = Float32Array.from(EXTRA[k][0]); g[k] = EXTRA[k][1]; } MODELS = f(m); GLOWS = f(g); } };
 
 // ---------------------------------------------------------------- the plan (each frame: what to draw, in priority order)
-const PLAN = { n: 0, tri: 0, max: 0, budget: 0 };
+const PLAN = { n: 0, tri: 0, max: 0, budget: 0, rn: 0, gn: 0, gtri: 0, gbudget: 0 };
+function putSlot(kind, x, y, z, yaw, scale, sx, sz, alpha, pitch) { const S = REMAINS_EFFECT_SLOTS[PLAN.n++]; S.kind = kind; S.x = x; S.y = y; S.z = z; S.yaw = yaw; S.pitch = pitch; S.scale = scale; S.sx = sx; S.sz = sz; S.alpha = alpha; }
 export function remainsCvPut(kind, x, y, z, yaw, scale, sx, sz, alpha, pitch = 0) {
-  if (PLAN.n >= PLAN.max) return false; const t = remainsEffectTriangles(kind); if (!(t > 0) || PLAN.tri + t > PLAN.budget) return false;
-  const S = REMAINS_EFFECT_SLOTS[PLAN.n++]; S.kind = kind; S.x = x; S.y = y; S.z = z; S.yaw = yaw; S.pitch = pitch; S.scale = scale; S.sx = sx; S.sz = sz; S.alpha = alpha; PLAN.tri += t; return true;
+  if (PLAN.rn >= PLAN.max) return false; const t = remainsEffectTriangles(kind); if (!(t > 0) || PLAN.tri + t > PLAN.budget) return false;
+  putSlot(kind, x, y, z, yaw, scale, sx, sz, alpha, pitch); PLAN.rn++; PLAN.tri += t; return true;
+}
+// The Flesh Giant's parts (corpse-golem-view.ts), on his own slots and triangles (REMAINS_CV.golem).
+export function remainsCvPutGolem(kind, x, y, z, yaw, scale, sx, sz, alpha, pitch = 0) {
+  if (PLAN.gn >= REMAINS_CV.golem.slots) return false; const t = remainsEffectTriangles(kind); if (!(t > 0) || PLAN.gtri + t > PLAN.gbudget) return false;
+  putSlot(kind, x, y, z, yaw, scale, sx, sz, alpha, pitch); PLAN.gn++; PLAN.gtri += t; return true;
+}
+export const golemCvTriangles = () => PLAN.gtri;
+// The same as a slot to fill (no number passes through a call, so none is boxed): the slot, its kind set, or null (no room).
+export function remainsCvGolemSlot(kind) {
+  if (PLAN.gn >= REMAINS_CV.golem.slots) return null; const t = remainsEffectTriangles(kind); if (!(t > 0) || PLAN.gtri + t > PLAN.gbudget) return null;
+  const S = REMAINS_EFFECT_SLOTS[PLAN.n++]; S.kind = kind; PLAN.gn++; PLAN.gtri += t; return S;
 }
 export const remainsCvCount = () => PLAN.n;
 // Starts the frame's plan (what is put first is never dropped for what comes after).
-export function remainsCvBegin(reduce = false, tier = 'balanced') { bakeExtra(); PLAN.n = 0; PLAN.tri = 0; PLAN.max = reduce ? REMAINS_CV.reduced : REMAINS_CV.slots; PLAN.budget = remainsEffectBudget(tier); }
+export function remainsCvBegin(reduce = false, tier = 'balanced') { bakeExtra(); PLAN.n = 0; PLAN.tri = 0; PLAN.rn = 0; PLAN.gn = 0; PLAN.gtri = 0; PLAN.max = reduce ? REMAINS_CV.reduced : REMAINS_CV.slots; PLAN.budget = remainsEffectBudget(tier); PLAN.gbudget = golemEffectBudget(tier); }
 // Fills the frame's plan with the remains (rules' coordinates: x, y the tile plane, z up from the floor), after a fresh start unless
 // `begin` is false (charnel-censer-cv.ts plans the chain first); returns how many slots the plan holds.
 export function remainsEffectPlan(game, reduce = false, tier = 'balanced', nowMs = NaN, begin = true) {

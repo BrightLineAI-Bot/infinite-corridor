@@ -4,7 +4,8 @@ import { DINO_WILDS } from './dino-wilds.ts'; // the Bonewild's skinned-body all
 import { setHeroHeadInput, robotHeadKey, frameHeadLook } from './suit-looks.ts'; import { headPiecePulse } from './head-pieces.ts'; import { HEAD_OVERLAY_TRIANGLES } from './close-view-player-forms.ts'; // the frame's looks (2026-12-24)
 import { drawPsionicDome } from './rampart-staff-view.ts'; import { drawClampWorld, clampGlow, CLAMP_VIEW } from './skull-clamp-view.ts'; import { CLAMP_HEAD_TRIANGLES } from './skull-clamp-model.ts'; import { clampWorn } from './skull-clamp.ts'; import { writeCloseViewClampHead } from './close-view-models.ts'; // the Skull Clamp (2026-12-19) // the Psionic Shield's dome, drawn in the overlay pass
 import { SPIKE_CV, SPIKE_EFFECT_TRIANGLES, SPIKE_EFFECT_SLOTS, spikeEffectPlan, spikeEffectBudget, writeSpikeEffectSlot } from './ascetic-spikes-cv.ts'; // Viscera Spikes (2026-12-24)
-import { REMAINS_CV, REMAINS_EFFECT_TRIANGLES, REMAINS_EFFECT_SLOTS, remainsEffectPlan, remainsEffectBudget, writeRemainsEffectSlot, remainsCvCount as remainsCvN } from './remains-cv.ts'; import { censerEffectPlan, censerChainPlan } from './charnel-censer-cv.ts'; import { CENSER_POSE, censerRigHand } from './charnel-censer-rig.ts'; // the remains and the Charnel Censer (2026-12-30)
+import { REMAINS_CV, REMAINS_EFFECT_TRIANGLES, REMAINS_EFFECT_SLOTS, remainsEffectPlan, remainsEffectBudget, golemEffectBudget, GOLEM_EFFECT_TRIANGLES, writeRemainsEffectSlot, remainsCvCount as remainsCvN } from './remains-cv.ts'; import { censerEffectPlan, censerChainPlan } from './charnel-censer-cv.ts'; import { CENSER_POSE, censerRigHand } from './charnel-censer-rig.ts'; // the remains and the Charnel Censer (2026-12-30)
+import { golemPlan } from './corpse-golem-view.ts'; import { giantMesh, createGiantTrack, sampleGiant, giantFalling, GIANT_CV } from './corpse-golem-beast.ts'; // the Flesh Giant's skinned body (corpse-golem-beast.ts) // the Flesh Giant (2026-12-30): his parts on the remains' pool, his own allowance
 import { RAMPART_CV, RAMPART_EFFECT_TRIANGLES, RAMPART_EFFECT_SLOTS, rampartEffectPlan, rampartEffectBudget, writeRampartEffectSlot, staffHeroSwing } from './rampart-staff-cv.ts'; // the Rampart Staff (2026-12-18)
 import { COMPASS_LOOK, COMPASS_EFFECT_TRIANGLES, COMPASS_EFFECT_SLOTS, compassEffectPlan, compassEffectBudget, writeCompassEffectSlot, compassMoveNow, compassPoseAt } from './architects-compass-view.ts'; // the Architect's Compass (2026-12-12)
 import { compassLift } from './architects-compass.ts';
@@ -833,6 +834,19 @@ export const CLOSE_VIEW = Object.freeze({
       fog: Object.freeze({ rgb: Object.freeze([6, 7, 9]), near: 2.6, far: 12, haze: Object.freeze([.07, .8]), hazeRGB: Object.freeze([14, 16, 20]) }),
       grade: Object.freeze([.94, .98, 1.06, 1.12]), vignette: .62, deco1: Object.freeze([58, 22, 26]), deco2: Object.freeze([150, 128, 80]), glow: Object.freeze([150, 190, 230]),
       decor: Object.freeze({ banner: .07, slit: .3, niche: .02 }), props: Object.freeze({ urn: .03, rubble: .05, bones: .02, chain: .03, web: .4 }) }),
+    // The Watcher's arena (2026-12-31, Tim: "less spectral"): the eye's own floor over the dark, then the page it becomes. Not a keep's
+    // dark: a moonlit dream (a high, cold ambient and a carried light that reaches across the whole floor), so the Watcher's three bodies
+    // read as flesh, cloth and iron wherever they stand; thin air; nothing on the floor but what the fight lays.
+    watcherEye: Object.freeze({ label: "The Watcher's arena: moonlit dream stone, then the page",
+      wall: Object.freeze({ kind: 0, rgb: Object.freeze([176, 170, 200]), mortar: Object.freeze([60, 56, 80]), stone: Object.freeze([.36, .85, .04, .3]), damp: Object.freeze([0, 0]), dampRGB: Object.freeze([200, 196, 220]), topFall: .5 }),
+      floor: Object.freeze({ kind: 0, rgb: Object.freeze([200, 194, 222]), joint: Object.freeze([120, 112, 150]), rug: Object.freeze([90, 70, 140]), size: .9, wear: .1, wet: 0, sewer: false }),
+      ceiling: Object.freeze({ kind: 0, rgb: Object.freeze([20, 18, 32]), bay: 3, rib: .08, dark: 1 }),
+      arch: Object.freeze({ spring: 1.72, radius: .5, band: .15 }), pilaster: 0, plinth: Object.freeze([.22, .07]), cornice: Object.freeze([.18, .09]),
+      light: Object.freeze({ torch: Object.freeze([232, 226, 255]), reach: 7, strength: 1.5, height: 1.6, ambient: Object.freeze([14, 13, 20]), /* dark like every interior theme (brighter-interiors), lifted indoors; the Swordsman is painted with his own rim */
+        sources: Object.freeze({ share: 0, spacing: 5, reach: 4, strength: 1, hue: 2, ghost: 0, candles: 0 }) }),
+      fog: Object.freeze({ rgb: Object.freeze([12, 10, 22]), near: 7, far: 24, haze: Object.freeze([.03, .6]), hazeRGB: Object.freeze([40, 36, 60]) }),
+      grade: Object.freeze([1, 1, 1.02, 1.04]), vignette: .42, deco1: Object.freeze([90, 70, 140]), deco2: Object.freeze([200, 190, 230]), glow: Object.freeze([200, 180, 255]),
+      decor: Object.freeze({ banner: 0, slit: 0, niche: 0 }), props: Object.freeze({ urn: 0, rubble: 0, bones: 0, chain: 0, web: 0 }) }),
     livedIn: Object.freeze({ label: "Keep: lived in (a household of ghosts)",
       wall: Object.freeze({ kind: 0, rgb: Object.freeze([104, 96, 86]), mortar: Object.freeze([26, 22, 18]), stone: Object.freeze([.36, .85, .035, .35]), damp: Object.freeze([.35, .25]), dampRGB: Object.freeze([178, 178, 174]), topFall: .5 }),
       floor: Object.freeze({ kind: 0, rgb: Object.freeze([88, 80, 70]), joint: Object.freeze([22, 18, 14]), rug: Object.freeze([92, 24, 30]), size: .7, wear: .25, wet: .08, sewer: false }),
@@ -1102,7 +1116,7 @@ export function closeViewDeepThemeId(map) {
   if (Number(map?.deepFloor) > 0) return env || D.none;
   return !map?.building && env ? env : null;
 }
-const mapThemeId = (map) => SEED_REALM_THEMES[map?.seedRealm?.realm] || closeViewDeepThemeId(map) || closeViewMasonryThemeId(map) || closeViewThemeId(map?.building);
+const mapThemeId = (map) => (map?.watcherArena ? "watcherEye" : null) /* the Watcher's arena: its own light */ || SEED_REALM_THEMES[map?.seedRealm?.realm] || closeViewDeepThemeId(map) || closeViewMasonryThemeId(map) || closeViewThemeId(map?.building);
 export function closeViewTheme(map) { let id = map && THEME_OF.get(map); if (!id) { id = mapThemeId(map); if (map && typeof map === "object") THEME_OF.set(map, id); } return { id, ...CLOSE_VIEW.themes[id] }; }
 const themeOf = (map) => { let id = map && THEME_OF.get(map); if (!id) { id = mapThemeId(map); if (map && typeof map === "object") THEME_OF.set(map, id); } return CLOSE_VIEW.themes[id]; };
 const indoorCloseViewMap = g => !!g?.player && g.area === "dungeon" && interiorMap(g.map);
@@ -4607,7 +4621,7 @@ const closeViewStriding = (g) => striderRiding(g?.save) && !(g.area === 'overwor
 const closeViewStriderGait = (g, track, now, reduce) => striderGait(track?.phase, track?.pace, now - (g.presentationPausedMs || 0), now < (g.player?.dodgeUntil || 0), reduce);
 const MODEL_STATE = {
   map: null, lastMeleeHit: -Infinity, admitted: new Set(), tracks: new Map(),
-  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + RELIC_SPIDER_TRIANGLES * 3 /* the Relic Hunter (relic-spider-view.ts) */ + BLOOD_BUS_TRIANGLES * 3 /* the Blood Bus (blood-bus-view.ts) */ + MOONBEAM_EFFECT_TRIANGLES * 3 + MOONFALL_TRIANGLES * 3 /* Moonfall's moon and meteorites (moonfall-view.ts) */ + GREATBOW_EFFECT_TRIANGLES * 3 + GREATBOW_NOCK_TRIANGLES * 3 + HEAD_OVERLAY_TRIANGLES * 3 /* the head overlay (the Skull Clamp's head, the crystal mask or the suit's helmet: suit-looks.ts), after the hero's kit */ + REMAINS_EFFECT_TRIANGLES * 3 /* the remains' lances, kicked heaps and bones, the Censer's smoke and haze (remains-cv.ts, charnel-censer-cv.ts) */ + RAMPART_EFFECT_TRIANGLES * 3 /* the Rampart Staff's Psionic Shield, Ballast and arts (rampart-staff-cv.ts) */ + SPIKE_EFFECT_TRIANGLES * 3 /* Viscera Spikes (ascetic-spikes-cv.ts) */ + BLADE_EFFECT_TRIANGLES * 3 /* the Trephining Blade's slashes, crescents, ward, veins, flames and the Injector's shots (trephining-blade-cv.ts) */ + COMPASS_EFFECT_TRIANGLES * 3 /* the Architect's Compass's blocks, spires, worms and lines (architects-compass-view.ts) */ /* the Greatbow's effects and the arrow on the string (greatbow-view.ts) */ + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
+  vertices: new Float32Array(((MODEL_LIMIT.full + CLOSE_VIEW_PROPS.cap + CLOSE_VIEW_SHADOW_FORMS.trail.max + CREATURE_MOTION.swap.out) * MODEL_MAX_VERTICES + HERO_SLOT_EXTRA_TRIANGLES * 3 + GOURD_CLOSE_TRIANGLES * 3 + GOURD_WATER_TRIANGLES * 3 + RELIC_SPIDER_TRIANGLES * 3 /* the Relic Hunter (relic-spider-view.ts) */ + BLOOD_BUS_TRIANGLES * 3 /* the Blood Bus (blood-bus-view.ts) */ + MOONBEAM_EFFECT_TRIANGLES * 3 + MOONFALL_TRIANGLES * 3 /* Moonfall's moon and meteorites (moonfall-view.ts) */ + GREATBOW_EFFECT_TRIANGLES * 3 + GREATBOW_NOCK_TRIANGLES * 3 + HEAD_OVERLAY_TRIANGLES * 3 /* the head overlay (the Skull Clamp's head, the crystal mask or the suit's helmet: suit-looks.ts), after the hero's kit */ + REMAINS_EFFECT_TRIANGLES * 3 + GOLEM_EFFECT_TRIANGLES * 3 /* the Flesh Giant's parts (corpse-golem-view.ts) */ /* the remains' lances, kicked heaps and bones, the Censer's smoke and haze (remains-cv.ts, charnel-censer-cv.ts) */ + RAMPART_EFFECT_TRIANGLES * 3 /* the Rampart Staff's Psionic Shield, Ballast and arts (rampart-staff-cv.ts) */ + SPIKE_EFFECT_TRIANGLES * 3 /* Viscera Spikes (ascetic-spikes-cv.ts) */ + BLADE_EFFECT_TRIANGLES * 3 /* the Trephining Blade's slashes, crescents, ward, veins, flames and the Injector's shots (trephining-blade-cv.ts) */ + COMPASS_EFFECT_TRIANGLES * 3 /* the Architect's Compass's blocks, spires, worms and lines (architects-compass-view.ts) */ /* the Greatbow's effects and the arrow on the string (greatbow-view.ts) */ + MOONBEAM_NATIVE_GEAR_TRIANGLES * 3 /* native Moonphase held mesh: separate from the unchanged 214-triangle body */ /* the gourd's water (its own fixed pool of slots) */ /* the Bender's Gourd on her back (the largest back gear; the Sentinel Rig's is smaller and never worn with it) */) * MODEL_FLOATS), glint: new Float32Array(7), glintOn: false, props: 0, // + props (2026-11-11), the native body's Shadow Boxing afterimages and the imported hero's suit reservation
   beasts: { count: 0, items: [], tracks: new Map() }, // release 891: skinned world-beast bodies this frame (close-view-beasts.ts)
   folk: { count: 0, items: [], tracks: new Map(), map: null }, // 2026-11-13: the townsfolk's skinned bodies this frame (close-view-folk.ts), drawn with the beasts
   fire: createFireClonePool(), // Fire Lord's flame clones on the hero model this frame (fire-clone-hero.ts)
@@ -4824,6 +4838,7 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
   if (RIDDEN.frame) { B.items[B.count++] = RIDDEN.frame; B.ridden = true; } // the ridden Triceratops (sampled before she is posed: prepareRiddenTriceratops)
   if (RIDE3D.on && RIDE3D.seated && !RIDE3D.tri) { B.items[B.count++] = RIDE3D.out.body; B.items[B.count++] = RIDE3D.out.saddle; } // the caught mount ridden in 3D, and its saddle (outside the beast slots, as the ridden Triceratops)
   admitHatchling(g, now, reduce, tier);
+  admitGiant(g, now, reduce, tier);
   admitAnkyloStatue(g, now, tier);
   admitHulks(g, now, reduce, tier);
   for (let pass = 0; pass < 2; pass++) for (let oi = n - 1; oi >= 0 && (big < maxB || small < maxM || dc < DUELIST_SLOT.maxDuelists || tc < TRICERATOPS_SLOT.maxBodies || rc < BRUISER_SLOT.maxBodies || pc < PAIR_SLOT.maxBodies || lc < LEMUR_SLOT.maxBodies || hc < maxH); oi--) {
@@ -4841,8 +4856,10 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
     // a house that thins at mid range loses its scale); it still fades out at the fog's edge. A beast of your section does not:
     // it is solid wherever it stands in it, and takes at most CLOSE_VIEW_BEAST_SIGHT.fog of the fog's colour (fogCap).
     frame.alpha *= Math.max(0, Math.min(1, (boardB[it] ?? 1) * BEAST_FADE)); frame.fogCap = kept ? S.fog : 1; track.seen = now;
-    frame.noSil = !closeViewSilhouetteAllowed(foe, g); // CLOSE_VIEW_VISIBILITY.silhouette (close-view-beast-gl.ts drawBeastsGL)
+    frame.noSil = !!spec.noSil || !closeViewSilhouetteAllowed(foe, g); // CLOSE_VIEW_VISIBILITY.silhouette (close-view-beast-gl.ts drawBeastsGL); `noSil`: a body that never shows one (the Watcher's Swordsman: its arena has no walls)
     B.items[B.count++] = frame; MODEL_STATE.admitted.add(it); count(spec); noteSolidity(foe, 'beast', frame.alpha);
+    // a body's after-images (the Watcher's Swordsman, close-view-beast-swordsman.ts): translucent copies of it, bounded by its own pool
+    const nx = spec.extras ? spec.extras(track) : 0; for (let k = 0; k < nx; k++) { const gf = spec.extra(track, k); if (!gf || !prepareCloseViewBeastMesh(gf.mesh)) continue; gf.alpha *= Math.max(0, Math.min(1, (boardB[it] ?? 1) * BEAST_FADE)); gf.fogCap = frame.fogCap; gf.noSil = true; B.items[B.count++] = gf; }
   }
   for (const foe of g.enemies) { const spec = closeViewBeastSpec(foe); if (!spec?.offscreen || full(spec) || !closeViewSectionBeast(foe) || !closeViewBeastEligible(foe, g)) continue; let track = B.tracks.get(foe); if (track?.seen === now || !prepareCloseViewBeastMesh(spec.mesh(tier, foe))) continue; if (!track) { track = spec.createTrack(); B.tracks.set(foe, track); } BEAST_ENV.x = foe.x + .5; BEAST_ENV.y = foe.y + .82; BEAST_ENV.z = surfaceZ(g.map, foe.x + .5, foe.y + .75); BEAST_ENV.scale = 1; BEAST_ENV.now = now; BEAST_ENV.reduce = reduce; BEAST_ENV.tier = tier; BEAST_ENV.dead = false; BEAST_ENV.map = g.map; BEAST_ENV.seat = NaN; const frame = spec.sample(track, foe, BEAST_ENV); if (!frame) continue; frame.fogCap = S.fog; frame.noSil = true; track.seen = now; B.items[B.count++] = frame; count(spec); } // a body that keeps behind the camera (close-view-beasts.ts `offscreen`: the Sidelong): admitted though its card is culled, so its arms still reach in from behind
   stageDuel(B.tracks, now); // the dino duel: the two bodies spaced, a held one drawn in the other's jaws (close-view-duel.ts)
@@ -4945,6 +4962,19 @@ function admitHatchling(g, now, reduce, tier) {
   BEAST_TARGET.x = g.player.x; BEAST_TARGET.y = g.player.y; E.target = BEAST_TARGET;
   const frame = sampleTriceratops(HATCH_CV.track, a, E); if (!frame) return;
   const B = MODEL_STATE.beasts; B.items[B.count++] = frame; B.hatchling = true;
+}
+// The Flesh Giant (corpse-golem.ts; corpse-golem-beast.ts): his skinned body, posed from the same golemPose as the Standard View. A
+// companion, as the hatchling: he takes no world beast's slot (BEAST_SLOT.maxBeasts), so a world beast and he stand together, each body
+// within the beast budget (BEAST_SLOT.triangles; his: about 4600 / 2150 / 1200). One at most (the rules hold one). Without the GPU's
+// beast program, his rigid parts are planned instead (corpse-golem-view.ts golemPlan).
+// When he falls (slain, starved, or turned away at a town) his body stays a moment, slumping and sinking into the floor as it fades
+// (giantFalling: the fall flash's progress; the track keeps his last facing).
+const GIANT_ENV = { x: 0, y: 0, z: 0, now: 0, reduce: false, tier: 'full', dissolve: 0 }; let GIANT_TRACK = null;
+function admitGiant(g, now, reduce, tier) {
+  const G = g.corpseGolem, dis = G && !G.on ? giantFalling(G) : 0; if (!G || !(G.on || dis > 0) || !g.map || !prepareCloseViewBeastMesh(giantMesh(tier))) { GIANT_TRACK = null; return; }
+  if (!GIANT_TRACK) { if (!G.on) return; GIANT_TRACK = createGiantTrack(); }
+  const E = GIANT_ENV; E.x = G.x; E.y = G.y + GIANT_CV.dy; E.z = surfaceZ(g.map, E.x, E.y); E.now = g.paused && Number.isFinite(g.pauseStarted) ? g.pauseStarted : now; E.reduce = reduce; E.tier = tier; E.dissolve = dis;
+  const frame = sampleGiant(GIANT_TRACK, G, E); if (!frame) return; const B = MODEL_STATE.beasts; B.items[B.count++] = frame;
 }
 // The Ancient Ankylosaurus's stone statue (ankylo-calm.ts): its stone body where it fell, posed still on its own track, at every tier (the
 // standard view's card is left out of the capture: renderer.ts). One statue at most stands in the world, so one body at most; it never takes
@@ -5530,7 +5560,7 @@ function buildActorModels(g, draws, n, Q, now, reduce) {
   // from a fixed pool of slots, into their own reserved room up to this tier's budget.
   // The remains (remains-cv.ts) and the Charnel Censer (charnel-censer-cv.ts): lances, kicked heaps and Grave Bombs, thrown bones, the
   // thurible's smoke and the Incense haze, from one fixed pool of slots into their own reserved room up to this tier's budget.
-  if (g.remains || g.censer) { const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low'; censerChainPlan(g, reduce, tier, now); remainsEffectPlan(g, reduce, tier, now, false); censerEffectPlan(g, reduce, now); const n = remainsCvN(), end = Math.min(state.vertices.length, offset + remainsEffectBudget(tier) * 3 * MODEL_FLOATS); // the chain and thurible planned first (never dropped), then the remains, then the smoke
+  if (g.remains || g.censer || g.corpseGolem) { const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low'; censerChainPlan(g, reduce, tier, now); golemPlan(g, reduce, tier, now, false, !!g.corpseGolem?.on && prepareCloseViewBeastMesh(giantMesh(tier)) /* his skinned body (admitGiant): the parts plan then draws only his effects */); remainsEffectPlan(g, reduce, tier, now, false); censerEffectPlan(g, reduce, now); const n = remainsCvN(), end = Math.min(state.vertices.length, offset + (remainsEffectBudget(tier) + golemEffectBudget(tier)) * 3 * MODEL_FLOATS); // the chain and thurible planned first (never dropped), then the remains, then the smoke
     for (let i = 0; i < n; i++) { const S = REMAINS_EFFECT_SLOTS[i]; S.y += REMAINS_CV.closeViewDy; S.z += surfaceZ(g.map, S.x, S.y); offset = writeRemainsEffectSlot(state.vertices, offset, end, S); } }
   if (g.rampart) { const tier = Q.glScale === 1 ? 'full' : Q.relief ? 'balanced' : 'low', n = rampartEffectPlan(g, reduce, tier, now), end = Math.min(state.vertices.length, offset + rampartEffectBudget(tier) * 3 * MODEL_FLOATS);
     for (let i = 0; i < n; i++) { const S = RAMPART_EFFECT_SLOTS[i]; S.y += RAMPART_CV.closeViewDy; S.z += surfaceZ(g.map, S.x, S.y); offset = writeRampartEffectSlot(state.vertices, offset, end, S); } }
