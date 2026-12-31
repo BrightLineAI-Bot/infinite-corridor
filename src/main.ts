@@ -1885,7 +1885,7 @@ let theatreRun=null;
 // first catch, a forged mount, the Triceratops's growth or a first felling; skippable, seen once (save.captureScenes).
 let captureReopen=null; // a felling's scene has ended: the viewport opens again over the game (combat-visuals.ts viewportReopenStage)
 const captureScenes=createCaptureSceneRunner({save:()=>save,reduced:()=>!!(settings.reduceMotion||settings.safeMode),pause:()=>pauseForOverlay(),resume:()=>resume(),persist:()=>persistSoon(),
-  slain:(n)=>{game.defeatNotice=n;},reopen:()=>{viewportPrepare();captureReopen={t:0};},
+  reopen:()=>{viewportPrepare();captureReopen={t:0};},
   ready:()=>!game.paused&&!glimpseRun&&!theatreRun&&!sceneRuntime.active&&!save.scenes?.pending&&!viewportSeq&&!game.fallen&&game.player?.hp>0&&!document.hidden&&!compassMenuOpen});
 // Its replay from the Bestiary (presentation only): the menus close for it, and the Journal opens again where it was when it ends.
 function playCaptureReplay(id,back){if(theatreRun||glimpseRun||sceneRuntime.active||captureScenes.running)return;for(const d of [pausePanel,atlas,panel,journal,optionsPanel])if(d.open)d.close();pauseForOverlay();if(!captureScenes.replay(id,()=>openJournal(back||"world:bestiary")))openJournal(back||"world:bestiary")}

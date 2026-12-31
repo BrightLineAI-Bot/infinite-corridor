@@ -159,12 +159,10 @@ export function sweepCaptureScenes(save) {
   }
   return n;
 }
-// A felling's scene (Tim, 2026-12-31, "option two"): the felling that brings it on shows the banner at once, the scene loads behind
-// it through the calm wait and plays, and the viewport opens again after it (capture-scene-run.ts; combat-visuals.ts
-// viewportReopenStage). Catch, forge and hatch scenes keep their own flow: no banner, no re-opening.
-export const CAPTURE_SLAIN = f({ title: "ARCH FIEND SLAIN", kind: "danger" });
+// A felling's scene (Tim, 2026-12-31, "option two"; no banner of its own since batch 1's notes, "not all of them are arch fiends":
+// the kill keeps the game's own kill banner): the scene loads behind the calm wait and plays, and the viewport opens again after it
+// (capture-scene-run.ts; combat-visuals.ts viewportReopenStage). Catch, forge and hatch scenes keep their own flow: no re-opening.
 export const captureFelling = (id) => CAPTURE_SCENES[id]?.trigger.kind === "fell";
-export const captureSlainNotice = (id) => (captureFelling(id) ? { title: CAPTURE_SLAIN.title, detail: CAPTURE_SCENES[id].title.toUpperCase(), kind: CAPTURE_SLAIN.kind } : null);
 export const nextCaptureScene = (save) => (isObj(save?.captureScenes) && Array.isArray(save.captureScenes.queue) && save.captureScenes.queue[0]) || null;
 // The scenes of a beast (its Bestiary id), and the scenes a journey has seen, in the table's order (the Bestiary's replay; presentation only).
 export const captureScenesOf = (beast) => CAPTURE_SCENE_IDS.filter((id) => CAPTURE_SCENES[id].trigger.beast === beast);
