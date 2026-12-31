@@ -11,7 +11,7 @@
 // every painting inside PAINT's caps, painted once while play is calm (generators yield between paintings), scenes inside the
 // capture caps (16 layers, 48 colours, 110000 pixels), the whole build inside the calm wait's budget (capture-scene-run.ts
 // CAPTURE_BUILD). Deterministic: constants and value noise only.
-import { paintBody, paintRock, paintBand, gridSprite, bodyActor, blank, PAINT_WORK } from "./capture-scene-paint.ts";
+import { paintBody, paintRock, paintBand, gridSprite, gridBody, bodyActor, blank, PAINT_WORK } from "./capture-scene-paint.ts";
 import { smokeOf, sculptRig, sweptTail } from "./capture-scene-art-3.ts";
 import { seqOf, nameCaption } from "./capture-scene-kit.ts";
 import { vnoise } from "./pixel-scene.ts";
@@ -543,9 +543,11 @@ export const vesperwingSequenceGen = vesperScene;
 // renderer.ts actor(): a low dark mound (#25291f) with a mossy block (#71804d) on it and a lime light (#b6d05c) in that; elites.ts:
 // "Saint of the Low Water", base form the root brute, moving as ooze, poisoning and leaving its trail; "It carries a drowned chapel
 // on its back and blesses the ground behind it." / "Fen folk call it a saint because the reeds grow back greener where it has
-// passed, and the poison it leaves behind seems not to count." Painted as one low mound-shell of moss over a dark ooze foot, weed
-// and water hanging from its rim, a small stone chapel leaning on its back with moss creeping up its walls, its lancet window lit
-// lime; rising out of a fen at dusk and moving on, the dead reeds greening behind it.
+// passed, and the poison it leaves behind seems not to count." Painted as one living colossus seen from the water: a vast domed
+// mound-shell, headless, its growth ridges running round its crown in raised bands, barnacled and weeded, moss heaped on it,
+// water sheeting off its flanks as it rises; a small stone chapel of weathered courses leaning on its back, its lancet window and
+// slits lit lime; under the water something vaster, one plated limb arching out of the fen and churning it, a wake spreading.
+// Low on the water, dead trees and reeds dwarfed by it; the lime light lighting the fog round it; the reeds green behind it.
 export const APOSTLE_PALETTE = f({
   ink: "#050706", s0: "#10181a", s1: "#1a2628", s2: "#28383a", s3: "#3c5052", s4: "#58706c", s5: "#86a094",
   w0: "#081012", w1: "#10201f", w2: "#1a302c", w3: "#2a4440", w4: "#4a6a60",
@@ -553,99 +555,162 @@ export const APOSTLE_PALETTE = f({
   st0: "#141614", st1: "#222622", st2: "#353a34", st3: "#4e544a", st4: "#6e7466",
   lm0: "#4a5a18", lm1: "#b6d05c", lm2: "#e0f090", lm3: "#fbffd8",
   rd0: "#2a2418", rd1: "#4a3e2a", rd2: "#7a6a48", rg0: "#1e3414", rg1: "#3a6020", rg2: "#6a9a34",
+  bn0: "#7c867a", bn1: "#b8c2b0", fm: "#d4e8e0",
   tx: "#eef6e6",
 });
 export const APOSTLE_SCENE = f({ dur: 10200, title: "The Mire Apostle" });
-const APOSTLE_K = 1.5; // painted larger than the fen can hold: the mound runs on past the frame
+const APOSTLE_K = 1.6; // painted larger than the fen can hold: the mound runs on past the frame
 const APOSTLE_MATS = f({
+  shell: { ramp: ["ink", "dk0", "dk1", "m0", "m1", "m2", "s4"], tex: "scales", texK: .32, bump: 1.2, rim: "s5", rimDither: false, dither: .14 },
+  ridge: { ramp: ["ink", "dk0", "dk1", "m1", "m2", "m3", "s5"], tex: "scales", texK: .2, rim: "s5", rimDither: false, spec: .02, glint: "s5", dither: .12 },
   moss: { ramp: ["ink", "m0", "m1", "m2", "m3", "m4"], tex: "scales", texK: .4, rim: "s5", rimDither: false, dither: .14 },
-  shell: { ramp: ["ink", "dk0", "dk1", "m0", "m1", "m2"], tex: "scales", texK: .3, rim: "s5", rimDither: false, dither: .14 },
   foot: { ramp: ["ink", "dk0", "dk1", "m0", "m1"], tex: "soft", texK: .2, rim: "s3", rimDither: false, dither: .14 },
+  barn: { ramp: ["dk1", "st2", "st3", "bn0"], spec: .05, glint: "bn1", dither: .2 },
+  mouth: { ramp: ["ink", "ink", "st0"] },
+  sheet: { ramp: ["s2", "s3", "s4", "s5"], spec: .08, glint: "s5", dither: .3 },
   weed: { ramp: ["ink", "dk1", "m0", "m1", "m2"], rim: "s4", rimDither: false, dither: .1 },
-  stone: { ramp: ["ink", "m0", "m1", "m2", "m3", "m4"], tex: "scales", texK: .35, rim: "s5", rimDither: false, dither: .12 },
-  roof: { ramp: ["ink", "st0", "st1", "st2", "st3"], tex: "plate", texK: .25, rim: "s5", rimDither: false, dither: .12 },
-  win: { ramp: ["lm0", "lm1", "lm2", "lm3"], emit: .45, dither: .3 },
+  stone: { ramp: ["ink", "st0", "st1", "st2", "st3", "st4"], tex: "ashlar", texK: .55, rim: "s5", rimDither: false, dither: .12 },
+  roof: { ramp: ["ink", "st0", "st1", "st2", "st3"], tex: "plate", texK: .3, rim: "s5", rimDither: false, dither: .12 },
+  win: { ramp: ["lm0", "lm1", "lm2", "lm3"], emit: .55, dither: .3 },
+  hide: { ramp: ["ink", "dk0", "dk1", "m0", "m1", "s4"], tex: "beast", texK: .3, bump: 1.4, rim: "s5", rimDither: false, dither: .14 },
 });
-const APOSTLE_LIGHT = f({ key: [-.5, -.6, .5], keyK: .55, amb: .05, fill: .06, wrap: .25, gamma: 1.4, rim: [-.6, -1], rimK: 1.4, outline: "ink", edgeRim: false, rough: 0, line: 4 });
-// The Apostle about o (the shell's middle at the waterline); `sway` a drift phase for the hanging weed.
+const APOSTLE_LIGHT = f({ key: [-.5, -.6, .5], keyK: .6, amb: .04, fill: .06, wrap: .2, gamma: 1.5, rim: [-.6, -1], rimK: 1.6, outline: "ink", edgeRim: false, rough: 0, line: 4 });
+const APO_SHELL = f({ SX: 72, SY: 54, SZ: 40, CY: -18 });
+const shellZ = (x, y) => { const { SX, SY, SZ, CY } = APO_SHELL, k = 1 - (x / SX) ** 2 - ((y - CY) / SY) ** 2; return k > 0 ? SZ * Math.sqrt(k) : -1; };
+// The Apostle about o (the shell's middle at the waterline); `sway` a drift phase for the hanging weed and the running water.
 function apostleParts({ sway = 0 }, o) {
-  const R = sculptRig(o, APOSTLE_K), P = R.P, lean = -.09, rot = ([x, y]) => [-8 + (x + 8) * Math.cos(lean) - (y + 26) * Math.sin(lean), -26 + (x + 8) * Math.sin(lean) + (y + 26) * Math.cos(lean)];
-  // ONE mound: a low broad shell of moss heaped in lumps, the dark ooze foot under its rim
-  R.e([0, 0, 0], [68, 30, 30], "shell", 0, 1); R.e([-30, -10, 6], [30, 20, 22], "shell", 0, 1); R.e([28, -8, 6], [32, 18, 22], "shell", 0, 1); R.e([0, -16, 10], [36, 16, 20], "moss", 0, 1);
-  R.e([-54, 4, 10], [16, 12, 14], "shell", 0, 1); R.e([54, 6, 10], [16, 11, 14], "shell", 0, 1); R.e([-22, -18, 14], [16, 8, 10], "moss", 0, 1); R.e([24, -16, 14], [18, 8, 10], "moss", 0, 1);
-  R.e([0, 16, 8], [72, 12, 24], "foot", 0, 1);
-  // weed and water hanging from its rim
-  for (let i = 0; i < 12; i++) { const x = -60 + i * 11 + ih(i, 81) * 4, y0 = 6 + Math.abs(x) * .08, L = 6 + ih(i, 83) * 12, w = Math.sin(sway * Math.PI * 2 + i) * 1.5;
+  const R = sculptRig(o, APOSTLE_K), P = R.P, { SX, SY, SZ, CY } = APO_SHELL, lean = -.09, cs = .7, rot = ([x, y]) => { x *= cs; y = -30 + (y + 26) * cs - 40; return [-8 + (x + 8) * Math.cos(lean) - (y + 26) * Math.sin(lean), -26 + (x + 8) * Math.sin(lean) + (y + 26) * Math.cos(lean)]; };
+  // ONE mound: a vast domed shell, its growth ridges raised round its crown (horizontal rings seen from low on the water: the
+  // near side of each arcs up), melted into it; the dark foot under its rim
+  R.e([0, CY, 0], [SX, SY, SZ], "shell", 0, 1, { blend: 3 });
+  // the growth ridges: concentric with its outline (rings round the crown, seen from below), widening toward the rim
+  for (const [sk, r, a0] of [[.42, 1.8, .26], [.6, 2.2, .2], [.76, 2.6, .13], [.9, 3, .06]]) { const pts = [];
+    for (let j = 0; j <= 18; j++) { const a = Math.PI * (a0 + (1 - 2 * a0) * j / 18), x = Math.cos(a) * SX * sk, y = CY + 10 - Math.sin(a) * (SY + 10) * sk + (1 - sk) * 8, z = shellZ(x, y); pts.push([x, y, Math.max(0, z) - r * .4]); }
+    for (let j = 0; j < 18; j++) R.c(pts[j], pts[j + 1], r, r, "ridge", 1, pts[j][2], pts[j + 1][2]); }
+  for (let i = 0; i < 9; i++) { const x = (ih(i, 121) - .5) * 70, y = CY - SY * (.86 - ih(i, 123) * .3) + Math.abs(x) * .25, r = 5 + ih(i, 125) * 6; R.e([x, y, Math.max(0, shellZ(x, y)) - r * .4], [r * 1.3, r * .7, r * .8], "moss", (ih(i, 127) - .5) * .6, 1); }
+  R.e([0, 14, 8], [74, 12, 24], "foot", 0, 1);
+  // barnacles crusting its lower flanks and the ridges, each a pale cone with a dark mouth
+  for (let c = 0; c < 7; c++) { const cx = (ih(c, 91) * 2 - 1) * SX * .8, cy = CY + (ih(c, 93) * .5 + .05) * SY;
+    for (let i = 0; i < 8; i++) { const x = cx + (ih(i + c * 9, 95) - .5) * 14, y = cy + (ih(i + c * 9, 97) - .5) * 8, z = shellZ(x, y); if (z < 5) continue; const r = .7 + ih(i + c * 9, 99) * 1.1;
+      R.e([x, y, z + .2], [r, r * .8, r * .8], "barn", 0, 0); } }
+  // weed and water hanging from its rim; water sheeting down its flanks in broken runs (the runs move with `sway`)
+  for (let i = 0; i < 12; i++) { const x = -62 + i * 11 + ih(i, 81) * 4, y0 = 6 + Math.abs(x) * .04, L = 6 + ih(i, 83) * 12, w = Math.sin(sway * Math.PI * 2 + i) * 1.5;
     R.tube([[x, y0, 1.6, 24], [x + w, y0 + L * .6, 1.1, 25], [x + w * 1.6, y0 + L, .5, 25]], "weed", 30 + i); }
-  // the drowned chapel on its back, leaning: its gable end toward us, a side wall going back, the roof, a bell-cote
-  const mem = (pts, z, m, x = {}) => R.mem(pts.map(rot), z, m, x);
-  mem([[-26, -24], [-26, -58], [-8, -76], [10, -58], [10, -24]], 22, "stone", { tilt: [-.35, -.2] });
-  mem([[10, -24], [10, -58], [34, -64], [34, -30]], 20, "stone", { tilt: [.55, 0] });
-  mem([[-8, -76], [10, -58], [34, -64], [16, -82]], 21, "roof", { tilt: [.3, -.55] });
-  mem([[-11, -77], [-11, -86], [-5, -86], [-5, -77]], 23, "stone", { tilt: [-.2, 0] });
-  mem([[-12, -86], [-8, -98], [-4, -86]], 23.5, "roof", { tilt: [-.3, -.3] });
-  // the lancet window lit lime (the game's light), two slits in the side wall
-  mem([[-13, -32], [-13, -50], [-8, -57], [-3, -50], [-3, -32]], 24, "win");
-  for (const x of [18, 28]) mem([[x, -36], [x, -50], [x + 2.5, -51], [x + 2.5, -37]], 21.5, "win");
-  // moss creeping up its walls
-  mem([[-27, -24], [-27, -34], [-20, -30], [-14, -38], [-6, -30], [4, -36], [11, -28], [11, -24]], 24.5, "moss", { tilt: [-.2, -.3] });
-  mem([[10, -24], [10, -32], [20, -36], [28, -32], [34, -38], [35, -30]], 22.5, "moss", { tilt: [.3, -.3] });
+  for (let i = 0; i < 11; i++) { const x = -62 + ih(i, 97) * 124, ya = CY - SY * (.2 + ih(i, 99) * .6) + Math.abs(x) * .2, yb = 4 - ih(i, 113) * 10, L = yb - ya; if (L < 8) continue;
+    const ph = (sway + ih(i, 101)) % 1;
+    for (let s = 0; s < 2; s++) { const t0 = (s / 2 + ph * .5 + ih(i, 115) * .2) % 1, t1 = Math.min(1, t0 + .18 + ih(i + s, 117) * .2); if (t1 - t0 < .08) continue; const y0 = ya + L * t0, y1 = ya + L * t1, z0 = shellZ(x, y0), z1 = shellZ(x, y1); if (z0 < 0 || z1 < 0) continue;
+      R.c([x, y0], [x + .3, y1], .35, .5, "sheet", 0, z0 + .6, z1 + .6); } }
+  // the drowned chapel on its back, leaning: its gable end toward us, a side wall going back, the roof, a bell-cote; its stone in
+  // weathered courses
+  const mem = (pts, z, m, x = {}) => R.mem(pts.map(rot), z, m, x), Z0 = 26;
+  mem([[-26, -24], [-26, -58], [-8, -76], [10, -58], [10, -24]], Z0 + 2, "stone", { tilt: [-.35, -.2] });
+  mem([[10, -24], [10, -58], [34, -64], [34, -30]], Z0, "stone", { tilt: [.55, 0] });
+  mem([[-8, -76], [10, -58], [34, -64], [16, -82]], Z0 + 1, "roof", { tilt: [.3, -.55] });
+  mem([[-11, -77], [-11, -86], [-5, -86], [-5, -77]], Z0 + 3, "stone", { tilt: [-.2, 0] });
+  mem([[-12, -86], [-8, -96], [-4, -86]], Z0 + 3.5, "roof", { tilt: [-.3, -.3] });
+  // the lancet window lit lime (the game's light), a stone mullion and sill; two slits in the side wall
+  mem([[-13, -32], [-13, -50], [-8, -57], [-3, -50], [-3, -32]], Z0 + 4, "win");
+  { const [a, b] = [rot([-8, -33]), rot([-8, -54])]; P.push({ k: "cap", a: [o[0] + a[0] * APOSTLE_K, o[1] + a[1] * APOSTLE_K, (Z0 + 5) * APOSTLE_K], b: [o[0] + b[0] * APOSTLE_K, o[1] + b[1] * APOSTLE_K, (Z0 + 5) * APOSTLE_K], r: [.7, .7], m: "stone" }); }
+  mem([[-15, -31], [-15, -33.5], [-1, -33.5], [-1, -31]], Z0 + 4.5, "stone", { tilt: [-.2, -.8] });
+  for (const x of [18, 28]) mem([[x, -36], [x, -50], [x + 2.5, -51], [x + 2.5, -37]], Z0 + 1.5, "win");
+  // moss creeping up its walls and over the roof's foot
+  mem([[-27, -24], [-27, -34], [-20, -30], [-14, -38], [-6, -30], [4, -36], [11, -28], [11, -24]], Z0 + 4.5, "moss", { tilt: [-.2, -.3] });
+  mem([[10, -24], [10, -32], [20, -36], [28, -32], [34, -38], [35, -30]], Z0 + 2.5, "moss", { tilt: [.3, -.3] });
+  mem([[-8, -76], [-2, -70], [4, -72], [10, -62], [12, -60], [6, -66], [0, -66], [-6, -72]], Z0 + 3.2, "moss", { tilt: [-.1, -.6] });
   return P;
+}
+// One great limb of what carries it, arching out of the fen in front of it: a plated hump, water sheeting off it; `up` 0..1.
+function apostleLimbParts({ up = 1, sway = 0 }, o) {
+  const R = sculptRig(o, 1.25), P = R.P, h = 30 + 10 * up;
+  R.tube([[-30, 12, 8, 0], [-22, -h * .6, 9, 2], [-4, -h, 9.5, 4], [16, -h * .7, 8.5, 2], [28, 6, 7, 0]], "hide", 1);
+  for (let k = 0; k < 6; k++) { const t = k / 5, x = -24 + t * 48, y = -h * (1 - Math.pow(t * 2 - 1, 2) * .82) - 7; R.e([x, y, 9], [6.5, 3.6, 5], "ridge", -.5 + t, 1); }
+  for (let i = 0; i < 9; i++) { const x = -20 + i * 5 + ih(i, 103), a = -h * (1 - Math.pow((x + 24) / 48 * 2 - 1, 2) * .82) + 2, ph = (sway + ih(i, 105)) % 1, y0 = a + (8 - a) * ph * .5, y1 = y0 + 10 + ih(i, 107) * 8;
+    R.c([x, y0], [x + .4, y1], .5, .7, "sheet", 0, 14, 12); }
+  for (let i = 0; i < 8; i++) R.e([-22 + ih(i, 109) * 44, -h * .5 + ih(i, 111) * 14, 10], [1.4, 1.2, 1.2], "barn", 0, 0);
+  void P; return P;
 }
 // Reed clumps into a grid: each reed a stalk from the water up, bent where it is dead; `ramp` [dark, mid, light], `dead` bends
 // and tops them with seed heads. The same seeds draw the same reeds, dead or green.
 function paintReeds(out, W, H, clumps, ramp, dead) {
   let n = 0;
   for (const [cx, by, count, hgt, sd] of clumps) for (let i = 0; i < count; i++) {
-    const x0 = cx + (ih(i, sd) - .5) * 18, h = hgt * (.55 + ih(i, sd + 1) * .6), lean = (ih(i, sd + 2) - .5) * .5, bend = dead ? .45 + ih(i, sd + 3) * .5 : 1, col = ramp[Math.min(2, Math.floor(ih(i, sd + 4) * 3))];
+    const x0 = cx + (ih(i, sd) - .5) * 18, h = hgt * (.55 + ih(i, sd + 1) * .6) * (dead ? 1 : 1.1), lean = (ih(i, sd + 2) - .5) * .5, bend = dead ? .45 + ih(i, sd + 3) * .5 : 1, col = ramp[Math.min(2, Math.floor(ih(i, sd + 4) * 3))];
     for (let k = 0; k < h; k++) { const t = k / h, br = dead && t > bend, u = br ? (t - bend) * h : 0, sgn = ih(i, sd + 5) > .5 ? 1 : -1, x = Math.round(x0 + lean * Math.min(k, bend * h) + (br ? sgn * u * .7 : 0)), y = Math.round(by - (br ? bend * h - u * .55 : k)); n++;
-      if (x >= 0 && y >= 0 && x < W && y < H) out[y * W + x] = k < 3 ? ramp[0] : col; }
+      if (x >= 0 && y >= 0 && x < W && y < H) out[y * W + x] = k < 3 ? ramp[0] : !dead && t > .7 && ih(i, sd + 8) > .5 ? ramp[2] : col; }
     if (dead && ih(i, sd + 6) > .55) { const x = Math.round(x0 + lean * h * bend), y = Math.round(by - bend * h); for (let k = 0; k < 4; k++) if (y - k >= 0 && x >= 0 && x < W) out[(y - k) * W + x] = ramp[0]; }
+    if (!dead && ih(i, sd + 7) > .5) { const x = Math.round(x0 + lean * h), y = Math.round(by - h); for (let k = 0; k < 5; k++) if (y + k >= 0 && y + k < H && x >= 0 && x < W) out[(y + k) * W + x] = k < 3 ? "rd1" : ramp[1]; }
   }
   postWork(n);
 }
+// A dead tree into a grid: a trunk tapering up from `base`, bare forked branches; dark, its right edge lit by `rim`.
+function paintSnag(out, W, H, x0, base, hgt, w0, seed, dark, rim) {
+  let n = 0; const put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) { out[y * W + x] = c; n++; } };
+  for (let k = 0; k < hgt; k++) { const t = k / hgt, w = w0 * (1 - t * .8), cx = x0 + Math.sin(t * 3 + seed) * 2 * t; for (let d = -w; d <= w; d += 1) put(cx + d, base - k, d >= w - 1 ? rim : dark); }
+  const br = (x, y, a, L, w, depth) => { for (let k = 0; k < L; k++) { const t = k / L, xx = x + Math.cos(a) * k, yy = y + Math.sin(a) * k; for (let d = 0; d < Math.max(1, w * (1 - t)); d++) put(xx + d, yy, d === 0 && Math.cos(a) > 0 ? rim : dark); }
+    if (depth > 0) { const ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L; br(ex, ey, a - .45 - ih(depth, seed) * .3, L * .6, w * .6, depth - 1); br(ex, ey, a + .4 + ih(depth, seed + 1) * .3, L * .5, w * .5, depth - 1); } };
+  for (let b = 0; b < 4; b++) { const t = .35 + b * .16, side = b % 2 ? 1 : -1; br(x0 + Math.sin(t * 3 + seed) * 2 * t, base - hgt * t, -Math.PI / 2 + side * (.7 + ih(b, seed) * .5), hgt * (.28 - b * .04), 2.2 - b * .3, 2); }
+  br(x0 + Math.sin(3 + seed) * 2, base - hgt, -Math.PI / 2 - .2, hgt * .14, 1.2, 1);
+  postWork(n);
+}
 function* apostleScene(calm) {
-  const W = W0, H = H0, D = APOSTLE_SCENE.dur / 1000, WL = 228, g = blank(W, H);
-  // dusk over the fen: a cold green-grey sky, a far bank of dead trees, the still water mirroring the sky
-  paintBand(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, WL + 1], [-4, WL + 1]], ["s0", "s1", "s2", "s3", "s4", "s5"], 0, WL - 10, { tx: 40, ty: 4, grain: .12, dither: .8, seed: 7511 }); yield;
-  paintRock(g, W, H, [[-4, WL - 14], [20, WL - 18], [48, WL - 12], [90, WL - 16], [130, WL - 11], [160, WL - 17], [W + 4, WL - 13], [W + 4, WL + 1], [-4, WL + 1]], { cell: 5, stretch: [2, .7], value: .1, gain: .3, ramp: ["s1", "s2", "s3"], key: [-.4, -.8, .4], lip: "s4", lipW: 1, lipMin: .5, seed: 7512 });
+  const W = W0, H = H0, D = APOSTLE_SCENE.dur / 1000, WL = 244, g = blank(W, H);
+  // dusk over the fen, seen from low on the water: a cold green-grey sky, a far bank of dead trees, the still water mirroring it
+  paintBand(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, WL + 1], [-4, WL + 1]], ["s0", "s1", "s2", "s3", "s4", "s5"], 0, WL - 6, { tx: 40, ty: 4, grain: .12, dither: .8, seed: 7511 }); yield;
+  paintRock(g, W, H, [[-4, WL - 9], [20, WL - 12], [48, WL - 8], [90, WL - 11], [130, WL - 7], [160, WL - 11], [W + 4, WL - 8], [W + 4, WL + 1], [-4, WL + 1]], { cell: 4, stretch: [2, .7], value: .1, gain: .3, ramp: ["s1", "s2", "s3"], key: [-.4, -.8, .4], lip: "s4", lipW: 1, lipMin: .5, seed: 7512 });
   let n = 0;
-  for (const [x, hh] of [[14, 54], [38, 34], [132, 46], [162, 62], [104, 26]]) { const top = WL - 14 - hh;
-    for (let y = top; y < WL - 10; y++) { const w = y < top + hh * .25 ? 0 : 1; for (let dx = -w; dx <= w; dx++) { g[y * W + x + dx] = "s1"; n++; } }
-    for (let b = 0; b < 4; b++) { const by = top + 4 + b * hh * .18, d = b % 2 ? 1 : -1, L = 6 + ih(b, x) * 8; for (let k = 0; k < L; k++) { const xx = Math.round(x + d * k), yy = Math.round(by - k * .6); if (xx >= 0 && xx < W) g[yy * W + xx] = "s1"; n++; } } }
+  for (const [x, hh] of [[10, 30], [30, 20], [142, 26], [166, 36], [112, 14], [58, 12]]) { const top = WL - 9 - hh;
+    for (let y = top; y < WL - 6; y++) { g[y * W + x] = "s2"; n++; }
+    for (let b = 0; b < 3; b++) { const by = top + 3 + b * hh * .2, d = b % 2 ? 1 : -1, L = 3 + ih(b, x) * 5; for (let k = 0; k < L; k++) { const xx = Math.round(x + d * k), yy = Math.round(by - k * .6); if (xx >= 0 && xx < W) g[yy * W + xx] = "s2"; n++; } } }
   postWork(n); yield;
   const water = blank(W, H);
   paintBand(water, W, H, [[-4, WL], [W + 4, WL], [W + 4, H + 4], [-4, H + 4]], ["s3", "s2", "w3", "w2", "w1", "w0"], WL, H, { tx: 30, ty: 1.5, grain: .3, dither: .7, seed: 7513 });
   for (let y = WL; y < H; y++) for (let x = 0; x < W; x++) if (vnoise(x / 14, y / 1.2, 7514) > .72 && y % 2 === 0) water[y * W + x] = y < WL + 20 ? "s4" : "w3";
   postWork(W * (H - WL)); yield;
-  // the reeds: clumps standing in the water, dead; the same reeds green, to come back where it passes
-  const clumps = [[30, 250, 14, 34, 7520], [62, 238, 9, 22, 7530], [150, 254, 14, 36, 7540], [118, 240, 8, 22, 7550], [8, 300, 16, 60, 7560], [176, 306, 16, 64, 7570]];
-  const reeds = blank(W, H); paintReeds(reeds, W, H, clumps, ["rd0", "rd1", "rd2"], true);
+  // the wake it leaves on rising: foam broken along its waterline, and two arms of it spreading toward us
+  const wake = blank(W, H); n = 0;
+  for (let x = 0; x < W; x++) for (let dy = 0; dy < 4; dy++) { n++; const y = WL + 2 + dy + Math.round(vnoise(x / 5, dy, 7522) * 2); if (vnoise(x / 3, dy * 2, 7523) > .45 + dy * .1) wake[y * W + x] = dy < 2 ? "fm" : "s5"; }
+  // the wake: short crests feathering out from its flanks, each a few pixels long, fading with distance
+  for (const d of [-1, 1]) for (let k = 0; k < 16; k++) { const t = k / 16, x = 90 + d * (40 + k * 4.2 + ih(k, d + 9) * 3), y = WL + 5 + k * 2.6 + ih(k, d + 11) * 2, L = 3 + (1 - t) * 6;
+    for (let j = 0; j < L; j++) { n++; const xx = Math.round(x - d * j * .9), yy = Math.round(y + j * .45); if (xx < 0 || xx >= W || yy >= H) continue; if (t > .5 && bay(xx, yy) < t - .4) continue; wake[yy * W + xx] = j === 0 && t < .4 ? "fm" : t < .55 ? "s5" : "s4"; } }
+  postWork(n);
+  // the reeds: clumps standing in the water, dead; the same reeds green, to come back where it passes; a dead tree near, dwarfed
+  const clumps = [[30, 266, 14, 34, 7520], [62, 254, 9, 20, 7530], [150, 268, 14, 36, 7540], [118, 256, 8, 20, 7550], [8, 312, 16, 60, 7560], [176, 318, 16, 64, 7570]];
+  const dL = blank(W, H), dR = blank(W, H); paintReeds(dL, W, H, clumps.filter((c) => c[0] < 80), ["rd0", "rd1", "rd2"], true); paintReeds(dR, W, H, clumps.filter((c) => c[0] >= 80), ["rd0", "rd1", "rd2"], true);
   const greenL = blank(W, H), greenR = blank(W, H);
   paintReeds(greenL, W, H, clumps.filter((c) => c[0] < 80), ["rg0", "rg1", "rg2"], false); paintReeds(greenR, W, H, clumps.filter((c) => c[0] >= 80), ["rg0", "rg1", "rg2"], false);
-  // a green reed stands taller than the dead one it replaces; the dead one under it is cleared where the green covers it
+  const snag = blank(W, H); paintSnag(snag, W, H, 20, 262, 92, 2.2, 3.1, "ink", "lm0"); paintSnag(snag, W, H, 164, 258, 64, 1.6, 5.3, "ink", "s3");
   yield;
-  const o = [90, 172], mk = (p) => paintBody(apostleParts(p, o), { w: W, h: 214, mats: APOSTLE_MATS, light: APOSTLE_LIGHT, seed: 7516 });
-  const spr = yield* poseSprite(mk, calm ? { still: [{ sway: .2 }] } : { still: [{ sway: 0 }, { sway: .5 }] }, o, 1);
-  const AK = calm ? [{ t: 0, x: 94, y: WL + 10 }] : keysOf([[0, 80, WL + 160], [1.8, 80, WL + 150], [4.4, 80, WL + 12], [5.4, 82, WL + 10], [9.2, 98, WL + 10], [10.2, 100, WL + 10]]);
-  const asGrid = (G) => bodyActor((q) => q, { flat: [(() => { const names = [], seen = new Map(), grid = new Int16Array(W * H).fill(-1); for (let p = 0; p < W * H; p++) { const nm = G[p]; if (!nm) continue; let i = seen.get(nm); if (i === undefined) { i = names.length; names.push(nm); seen.set(nm, i); } grid[p] = i; } return { w: W, h: H, grid, names }; })()] }, [0, 0]);
+  const o = [90, 214], mk = (p) => paintBody(apostleParts(p, o), { w: W, h: 246, mats: APOSTLE_MATS, light: APOSTLE_LIGHT, seed: 7516 });
+  const spr = yield* poseSprite(mk, calm ? { still: [{ sway: .2 }] } : { still: [{ sway: 0 }, { sway: .33 }, { sway: .66 }] }, o, 2);
+  const lo = [50, 62], limb = yield* poseSprite((p) => paintBody(apostleLimbParts(p, lo), { w: 100, h: 72, mats: APOSTLE_MATS, light: APOSTLE_LIGHT, seed: 7525 }), calm ? { churn: [{ up: 1, sway: .2 }] } : { churn: [{ up: 1, sway: 0 }, { up: .7, sway: .5 }] }, lo, 1.5);
+  const AK = calm ? [{ t: 0, x: 94, y: WL + 8 }] : keysOf([[0, 80, WL + 170], [1.8, 80, WL + 160], [4.4, 80, WL + 10], [5.4, 82, WL + 8], [9.2, 98, WL + 8], [10.2, 100, WL + 8]]);
+  const LK = calm ? [{ t: 0, x: 136, y: WL + 14 }] : keysOf([[0, 132, WL + 60, { alpha: 0 }], [4.2, 132, WL + 60, { alpha: 0 }], [4.3, null, null, { alpha: 1 }], [5.6, 134, WL + 14], [9.2, 142, WL + 16], [10.2, 143, WL + 16]]);
+  const asGrid = (G) => bodyActor((q) => q, { flat: [gridBody(G, W, H)] }, [0, 0]);
+  const fade = (on, t0, t1) => calm ? [{ t: 0, x: 0, y: 0, alpha: on ? 1 : 0 }] : [{ t: 0, x: 0, y: 0, alpha: on ? 0 : 1 }, { t: t0, alpha: on ? 0 : 1 }, { t: t1, alpha: on ? 1 : 0 }];
   const ripples = calm ? [] : [1.6, 2.4, 3.2, 4.0].flatMap((t, k) => [{ shape: "circle", x: 80, y: (WL + 4) / .25, r: 0, dots: 52, stroke: k % 2 ? "s4" : "s5", alpha: 0, keys: [{ t: 0, r: 6, alpha: 0 }, { t, r: 8, alpha: 0 }, { t: t + .1, alpha: 1 }, { t: t + 2.2, r: 80 + k * 10, alpha: 0 }] }]);
+  const lime = (only, x, y, r, sq, amounts) => ({ kind: "glow", x, y, r, squash: sq, tint: "lm1", amounts, into: ["s1", "s2", "s3", "s4", "s5", "m1", "m2", "m3", "m4", "st1", "st2", "st3", "st4", "w2", "w3", "w4", "lm0", "lm1", "lm2"], only, falloff: 1.3, dither: .6, ...(calm ? {} : { rise: [5.5, 8.0] }) });
   const sc = { id: "fen", w: W, h: H, period: 8, still: .3, seed: 7510, palette: APOSTLE_PALETTE, layers: [
     gridSprite("far", g, W, H),
-    smokeOf(calm, "fogBank", [0, WL - 40, W, 44], { scale: [50, 10], ramp: ["s2", "s3", "s4", "s5"], threshold: .54, dither: .3, profile: [0, .55, 1], light: [-1, -1], lit: .5, speed: [1, 0], warpSpeed: [1, 0], seed: 7517 }),
-    { id: "apostle", kind: "image", sprite: spr, keys: AK, area: [0, 0, W, WL + 8], fps: 1 },
-    ...(calm ? [] : [{ kind: "particles", area: [10, 150, 160, 90], count: 50, drift: [0, 60], wobble: 1, bob: 0, ramp: ["s3", "s4", "s5"], cycles: 2, spread: 1, seed: 7521 }]),
-    { kind: "glow", x: 86, y: 182, r: 34, squash: 1, tint: "lm1", amounts: [.1, .2, .3], into: ["m1", "m2", "m3", "m4", "st1", "st2", "st3", "st4", "lm0", "lm1"], only: ["apostle"], falloff: 1.4, ...(calm ? {} : { rise: [6.5, 8.5] }) },
+    smokeOf(calm, "fogBank", [0, WL - 46, W, 50], { scale: [50, 10], ramp: ["s2", "s3", "s4", "s5"], threshold: .54, dither: .3, profile: [0, .55, 1], light: [-1, -1], lit: .5, speed: [1, 0], warpSpeed: [1, 0], seed: 7517 }),
+    { id: "apostle", kind: "image", sprite: spr, keys: AK, area: [0, 0, W, WL + 6], fps: 2 },
+    ...(calm ? [] : [{ kind: "particles", area: [10, 150, 160, 96], count: 50, drift: [0, 60], wobble: 1, bob: 0, ramp: ["s3", "s4", "s5"], cycles: 2, spread: 1, seed: 7521 }]),
+    { kind: "glow", x: 84, y: 150, r: 44, squash: 1, tint: "lm1", amounts: [.12, .24, .36], into: ["m1", "m2", "m3", "m4", "st1", "st2", "st3", "st4", "lm0", "lm1"], only: ["apostle"], falloff: 1.4, ...(calm ? {} : { rise: [6.5, 8.5] }) },
+    lime(["fogBank", "far"], 86, 150, 100, 1.1, [.12, .24, .36]),
     gridSprite("water", water, W, H),
-    { kind: "glow", x: 86, y: WL + 22, r: 28, squash: 2.6, tint: "lm1", amounts: [.15, .3], into: ["s3", "s4", "w2", "w3", "w4", "lm0", "lm1"], only: ["water"], falloff: 1.2, ...(calm ? {} : { rise: [6.5, 8.5] }) },
+    { kind: "glow", x: 86, y: WL + 24, r: 30, squash: 2.6, tint: "lm1", amounts: [.15, .3], into: ["s3", "s4", "w2", "w3", "w4", "lm0", "lm1"], only: ["water"], falloff: 1.2, ...(calm ? {} : { rise: [6.5, 8.5] }) },
     { id: "ripples", kind: "vector", area: [0, WL, W, H - WL], view: { ...V0, squash: .25 }, shapes: ripples },
-    gridSprite("reeds", reeds, W, H),
-    { id: "greenL", kind: "image", sprite: asGrid(greenL), keys: calm ? [{ t: 0, x: 0, y: 0, alpha: 1 }] : [{ t: 0, x: 0, y: 0, alpha: 0 }, { t: 6.0, alpha: 0 }, { t: 7.4, alpha: 1 }], area: [0, 150, 90, 170] },
-    { id: "greenR", kind: "image", sprite: asGrid(greenR), keys: calm ? [{ t: 0, x: 0, y: 0, alpha: 0 }] : [{ t: 0, x: 0, y: 0, alpha: 0 }, { t: 8.6, alpha: 0 }, { t: 10.2, alpha: .5 }], area: [80, 150, 100, 170] },
-    smokeOf(calm, "lowFog", [0, WL - 6, W, 60], { scale: [44, 8], ramp: ["s2", "s3", "s4", "s5"], threshold: .58, dither: .3, profile: [0, .4, 1], light: [-1, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 7518 }),
+    { id: "wake", kind: "image", sprite: asGrid(wake), keys: fade(true, 4.0, 4.8), area: [0, WL, W, H - WL] },
+    { id: "limb", kind: "image", sprite: limb, keys: LK, area: [0, WL - 60, W, 70], fps: 1.5 },
+    gridSprite("snags", snag, W, H),
+    { id: "deadL", kind: "image", sprite: asGrid(dL), keys: fade(false, 6.0, 7.4), area: [0, 150, 90, 170] },
+    { id: "deadR", kind: "image", sprite: asGrid(dR), keys: fade(false, 8.0, 9.4), area: [80, 150, 100, 170] },
+    { id: "greenL", kind: "image", sprite: asGrid(greenL), keys: fade(true, 6.0, 7.4), area: [0, 150, 90, 170] },
+    { id: "greenR", kind: "image", sprite: asGrid(greenR), keys: fade(true, 8.0, 9.4), area: [80, 150, 100, 170] },
+    smokeOf(calm, "lowFog", [0, WL - 8, W, 60], { scale: [44, 8], ramp: ["s2", "s3", "s4", "s5"], threshold: .6, dither: .3, profile: [0, .4, 1], light: [-1, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 7518 }),
+    lime(["lowFog"], 86, WL, 70, 2, [.15, .3]),
     { kind: "particles", area: [10, 150, 160, 120], count: calm ? 10 : 30, drift: [4, -20], wobble: 4, bob: 2, ramp: ["lm0", "lm1", "lm2"], cycles: 1, spread: 2, seed: 7519 },
   ] };
-  return seqOf("mireApostle", APOSTLE_SCENE.title, { sc }, [{ scene: "sc", duration: APOSTLE_SCENE.dur, transition: { kind: "fade", duration: 800 }, key: calm ? 6000 : 8200, captions: [nameCaption(APOSTLE_SCENE.title, [D * 1000 - 3000, D * 1000], 300)] }], { color: "tx", shadow: "ink" });
+  return seqOf("mireApostle", APOSTLE_SCENE.title, { sc }, [{ scene: "sc", duration: APOSTLE_SCENE.dur, transition: { kind: "fade", duration: 800 }, key: calm ? 6000 : 9000, captions: [nameCaption(APOSTLE_SCENE.title, [D * 1000 - 3000, D * 1000], 300)] }], { color: "tx", shadow: "ink" });
 }
 export const mireApostleSequenceGen = apostleScene;
 

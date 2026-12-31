@@ -324,6 +324,12 @@ function texture(kind, x, y, nx, ny, seed) {
     return (fold - .5) * .22 + crease + peb * .07 + (vnoise(x / 18, y / 12, seed + 74) - .5) * .14;
   }
   if (kind === "skin") return n * .1 + ((vnoise(x / 7, y / 7, seed + 15) - .5) * .14);
+  // weathered masonry (2026-12-31, the Mire Apostle's chapel; additive): courses of small blocks, each its own value, dark joints,
+  // and stains of damp running down it
+  if (kind === "ashlar") {
+    const row = Math.floor(y / 3.5), off = (row & 1) * 3.2 + vnoise(row * 1.3, .5, seed + 55) * 2, X = x + off, bx = Math.floor(X / 6.5), fx = X - bx * 6.5, fy = y - row * 3.5;
+    return (vnoise(bx * 2.3, row * 1.9, seed + 57) - .5) * .24 + (fx < 1 || fy < 1 ? -.2 : 0) + n * .05 + (vnoise(x / 3, y / 9, seed + 59) > .7 ? -.12 : 0);
+  }
   return 0;
 }
 
