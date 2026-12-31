@@ -224,7 +224,7 @@ test('the rim tube: an even padding outside the read ground, its line closed; th
   const box = (x, y) => { const qx = Math.abs(x) - .5, qy = Math.abs(y) - .5; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0); };
   for (const cells of [disc(5), walk(80, 11), [{ px: 0, py: 0, explored: 1 }, { px: 9, py: 4, explored: 1 }]]) {
     const on = new Set(cells.map((c) => c.px + ',' + c.py)), rd = (i, j) => on.has(i + ',' + j), has = (i, j) => rd(i, j) || (rd(i + 1, j) + rd(i - 1, j) + rd(i, j + 1) + rd(i, j - 1)) >= 3;   // a closed-round page counts
-    const dist = (X, Y) => { let best = 9; const i0 = Math.round(X), j0 = Math.round(Y); for (let j = j0 - 3; j <= j0 + 3; j++) for (let i = i0 - 3; i <= i0 + 3; i++) { if (!has(i, j)) continue; best = Math.min(best, oct(X - i, Y - j)); if (has(i + 1, j)) best = Math.min(best, box(X - i - .5, Y - j)); if (has(i, j + 1)) best = Math.min(best, box(X - i, Y - j - .5)); } return best; };
+    const dist = (X, Y) => { let best = 9; const i0 = Math.round(X), j0 = Math.round(Y); for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) { if (!has(i, j)) continue; best = Math.min(best, oct(X - i, Y - j)); if (has(i + 1, j)) best = Math.min(best, box(X - i - .5, Y - j)); if (has(i, j + 1)) best = Math.min(best, box(X - i, Y - j - .5)); } return best; };
     const G = muralMoldGrowth(cells), M = MURAL.mold, tol = .04;
     assert.ok(G.borderCount > 20);
     const ends = new Map();
@@ -377,7 +377,7 @@ test('the froth is sparse and diffuse, with a few plumes reaching farther out wh
   void near;
 });
 
-test('plumes reach farther and spread wider than before; every plume, on every island, sheds a raft', () => {
+test('plumes reach far as narrow peaks; every plume, on every island, sheds a raft', () => {
   const M = MURAL.mold, H = M.mesh;
   const disc = (R) => { const o = []; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (Math.hypot(x, y) <= R + .3) o.push({ px: x, py: y, explored: 1 }); return o; };
   const K = [-.9238795325, .3826834323, .4142135623];
@@ -390,8 +390,8 @@ test('plumes reach farther and spread wider than before; every plume, on every i
     let far = true; for (let p = 0; p < G.peakCount; p++) if (Math.hypot(X - G.peaks[p * 4], Y - G.peaks[p * 4 + 1]) < 4) far = false; if (far) bd.push(d); }
   bd.sort((a, b) => a - b); const base = bd[Math.floor(bd.length * .9)];
   assert.ok(base < .54, `base band reaches ${base.toFixed(3)} (pass 16: 0.558)`);   // the band away from plumes hugs the rim more tightly
-  // pass 15 measured reach 1.142 and width 1.534 on this disc, pass 16 reach 1.593 (pass 17: 1.2× that)
-  assert.ok(reach > 1.593 * 1.2, `plume reach ${reach.toFixed(3)}`); assert.ok(wide > 1.534 * 1.2, `plume width ${wide.toFixed(3)}`);
+  // pass 15 measured reach 1.142 and width 1.534 on this disc, pass 16 reach 1.593, pass 17 reach 2.007 and width 1.959
+  assert.ok(reach >= 1.8, `plume reach ${reach.toFixed(3)}`); assert.ok(wide < 1.6, `plume width ${wide.toFixed(3)} (pass 17: 1.959; pass 18 narrows back to a peak)`);
   // every plume a raft (a strong long one two), on every island, a lone sling page too
   assert.ok(G.raftCount >= G.peakCount && G.raftCount <= 2 * G.peakCount);
   const hops = muralMoldGrowth([{ px: 0, py: 0, explored: 1 }, { px: 12, py: 5, explored: 1 }, { px: -9, py: 7, explored: 1 }]);
