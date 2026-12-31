@@ -2015,7 +2015,7 @@ function* spinoScene(seq, calm) {
       smokeOf(calm, "storm", [0, 0, W, 170], { scale: [60, 22], ramp: ["k0", "k1", "k2", "k3"], rim: "k4", rimAt: .55, threshold: .42, profile: [0, .4, 1.2], light: [-.3, -1], lit: .7, speed: [3, 0], warpSpeed: [-1, 1], seed: 524 }),
       { kind: "glow", x: 40, y: 150, r: 140, squash: 1.3, tint: "k4", amounts: [.12, .24], into: ["k1", "k2", "k3"], only: ["sky", "storm"], falloff: 1.4 },
       far,
-      smokeOf(calm, "rainVeil", [0, 150, W, 70], { scale: [40, 14], ramp: ["k1", "k2", "k3"], threshold: .5, profile: [0, .5, 1], light: [-.3, -1], lit: .5, speed: [4, 0], seed: 525 }),
+      smokeOf(calm, "rainVeil", [0, 166, W, 48], { scale: [40, 14], ramp: ["k1", "k2", "k3"], threshold: .5, profile: [0, .5, 1], light: [-.3, -1], lit: .5, speed: [4, 0], seed: 525 }),
       { id: "river", kind: "sea", area: [0, 212, W, 108], ramp: ["w0", "w1", "w2", "w3"], cycles: calm ? 0 : 3, streak: [14, 3], value: [.4, .3], chop: .8, glint: { x: 40, w0: 4, w1: 30, ramp: ["w3", "w4"] } },
       shoal,
       { id: "spino", kind: "image", sprite: sp, keys: K, area: [0, 150, W, 134] },
@@ -2023,7 +2023,7 @@ function* spinoScene(seq, calm) {
       { id: "surface", kind: "sea", area: [0, 282, W, 38], ramp: ["w0", "w1", "w2", "w3"], cycles: calm ? 0 : 3, streak: [12, 3], value: [.4, .3], chop: .8 },
       plane("spray", [40, 230, 120, 60], spray),
       near,
-      { kind: "rain", area: [0, 0, W, H], count: calm ? 40 : 120, slope: .25, len: [4, 9], ramp: ["k3", "k4"], speed: calm ? 0 : 3, seed: 526 },
+      { kind: "rain", area: [0, 0, W, H], count: calm ? 30 : 70, slope: .25, len: [4, 9], ramp: ["k3", "k4"], speed: calm ? 0 : 3, seed: 526 },
     ] };
   return sceneOf("spinoRex", "The Spinosaurus", sc, 8000, calm ? 2000 : 4600, calm, calm ? {} : { camera: { from: [0, 0], to: [0, 0], shake: 1.2, shakeAt: [3700, 4200] } });
 }
@@ -2039,6 +2039,8 @@ function* apatoScene(seq, calm) {
   const canopy = yield* rockLayer("canopy", W, H, [[treeline(222, 40, 262, 535, 6, [[8, 18, 50], [176, 20, 60]]), { ramp: ["ink", "c0", "c1", "c2"], cell: 4, stretch: [.6, 1.8], key: [.1, -.8, .4], value: .1, gain: .4, lip: "m0", lipW: 1, lipMin: .5, seed: 536 }]]);
   const ground = yield* rockLayer("ground", W, H, [[[[-4, 258], [60, 254], [120, 258], [184, 254], [184, 330], [-4, 330]], { ramp: ["ink", "c0", "c1", "c2"], cell: 6, stretch: [2, .5], key: [0, -.8, .4], value: .05, gain: .45, lip: null, seed: 531 }]]);
   const ferns = blank(W, H); [[-4, 330, 80, 41], [28, 336, 50, 43], [156, 334, 70, 45], [186, 328, 60, 47]].forEach(([x, y, sz, sd]) => paintFern(ferns, W, H, x, y, sz, ["ink", "ink", "c0", "c1"], sd)); yield;
+  const pg = blank(W, H), pp = Array.from({ length: 24 }, (_, i) => [92 + Math.cos(i / 24 * Math.PI * 2) * (40 + vnoise(i, 1, 9) * 4), 292 + Math.sin(i / 24 * Math.PI * 2) * (7 + vnoise(i, 2, 9) * 2)]);
+  paintBand(pg, W, H, pp, ["pw3", "pw2", "pw1", "pw0"], 284, 300, { grain: .3, tx: 8, ty: 1.5, seed: 537 }); const puddle = gridSprite("puddle", pg, W, H); yield;
   const steps = [.8, 2, 3.2, 4.4];
   const rings = calm ? [] : steps.flatMap((t, i) => [0, 1].map((k) => ({ shape: "circle", x: 92, y: 292, r: 0, stroke: k ? "pw2" : "pw3", keys: [{ t: 0, alpha: 0, r: 0 }, { t: t + k * .12, alpha: 1, r: 1 }, { t: t + k * .12 + 1.1, alpha: 0, r: 26 + k * 4 }], squash: .3 })));
   const K = calm ? keysOf([[0, 70, 268, "up"]]) : keysOf([[0, 30, 268, "walk"], [4.6, 64, 268], [4.7, null, null, "up"], [8.6, 72, 268]]);
@@ -2052,7 +2054,7 @@ function* apatoScene(seq, calm) {
       rimGlow(["apato"], 104, 176, "s5", ["a1", "a2", "mo1", "mo2"], [.2, .4], 160),
       smokeOf(calm, "haze", [0, 196, W, 60], { scale: [46, 10], ramp: ["m0", "m1", "m2"], threshold: .52, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [1, 0], seed: 533 }),
       canopy, ground,
-      { id: "puddle", kind: "sea", area: [50, 284, 84, 16], ramp: ["pw0", "pw1", "pw2", "pw3"], cycles: 0, streak: [20, 3], value: [.5, .3], chop: .2, glint: { x: 104, w0: 4, w1: 10, ramp: ["pw2", "pw3"] } },
+      puddle,
       plane("rings", [50, 278, 84, 28], rings),
       gridSprite("ferns", ferns, W, H),
       { kind: "particles", area: [0, 120, W, 140], count: calm ? 0 : 14, drift: [4, -4], wobble: 4, bob: 3, ramp: ["s4", "su"], cycles: 1, spread: 1, seed: 534 },
