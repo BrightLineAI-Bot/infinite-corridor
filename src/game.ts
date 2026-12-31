@@ -61,7 +61,7 @@ import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STO
 import { DUNGEON_LADDER, ladderTier, ladderRoll, crossingLadder, ladderGuardian, entranceKind } from "./dungeon-ladder.ts";
 import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, frameState, frameCycleAfter, MECH_NOTES, mechCode, mechChangeNote, MECH_NOTE_WORDS } from "./vehicle-gates.ts";
 import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.ts";
-import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.ts";
+import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind, SEA_BOSS_POWER, seaBossVitals, tentacleHealth } from "./sea-creatures.ts";
 import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.ts";
 import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, leaveSkiffAtDoor, reboardAtDoor, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, ROBOT_WADE, steer, ensureBoatState, takeSpare } from "./boats.ts";
 import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.ts";
@@ -4681,6 +4681,7 @@ export class Game {
           if (e.farArrayBoss || e.watcherBoss || e.watcherReflection || e.worldBeast === "voidWalker" && e.retreating) continue; /* the Watcher's arc, step 7: it and its reflections are tuned to the Wayfarer, never the region */ // A crossing retreat carries its existing health; never rebirth/retune it on a fresh section.
           if (e.towerScaled) continue; // tall towers: a dweller took its region when it was made (createEnemyFromSpawn); a second pass made it ~30x (TALL_TOWERS.dwellerVitals)
           if (e.hatchScaled || e.calcineScaled) continue; // the hatchling's guards took theirs as they were placed (placeHatchRescue); the Calcine's quest foes too (calcine-run.ts)
+          if (e.seaBossTuned) continue; // sea bosses took their region when they were made (Game.tuneSeaBoss, sea-creatures.ts SEA_BOSS_POWER)
           regionalScale(e, q); // balance pack: beasts ramp in from ring 100; ordinary foes take ORDINARY_THREAT
         }
       };
@@ -4730,6 +4731,7 @@ export class Game {
           if (e.farArrayBoss || e.watcherBoss || e.watcherReflection || e.worldBeast === "voidWalker" && e.retreating) continue; /* the Watcher's arc, step 7: it and its reflections are tuned to the Wayfarer, never the region */ // A crossing retreat carries its existing health; never rebirth/retune it on a fresh section.
           if (e.towerScaled) continue; // tall towers: a dweller took its region when it was made (createEnemyFromSpawn); a second pass made it ~30x (TALL_TOWERS.dwellerVitals)
           if (e.hatchScaled || e.calcineScaled) continue; // the hatchling's guards took theirs as they were placed (placeHatchRescue); the Calcine's quest foes too (calcine-run.ts)
+          if (e.seaBossTuned) continue; // sea bosses took their region when they were made (Game.tuneSeaBoss, sea-creatures.ts SEA_BOSS_POWER)
           regionalScale(e, q); // balance pack: beasts ramp in from ring 100; ordinary foes take ORDINARY_THREAT
         }
       } else if (had && !this.map?.skyland && !this.map?.beastHotel) this.retuneImmersion(); // immersion.ts: restored foes take a changed Immersion
@@ -5333,7 +5335,7 @@ export class Game {
     if(area==="dungeon"&&isArrayRun(loadingId))for(const e of this.enemies)if(e.farArrayBoss)tuneArrayBoss(e,this.save,characterStats(this.save),e.farArrayBoss);
     if(area==="dungeon"&&this.map?.watcherArena)for(const e of this.enemies)if(e.watcherBoss){tuneWatcher(e,this.save,characterStats(this.save),this.map.watcherArena.n,this.map.watcherArena);this.applyThreatSigil(e);watcherLivesBegin(e)} // the Watcher's arc, step 7: tuned to the Wayfarer last, the Threat Sigil's health over it (a save in place keeps its own, below)
     // Surface sea creatures (water world W3): deterministic per section, only in landscape version 2+ water.
-    if(area==="overworld"||this.map.underwater)for(const q of area==="overworld"?seaSpawns(this.map,this.save.seed,this.rx,this.ry):(this.map.seaSpawns||[])){const c=createCombatant("ashling",q.x,q.y,false,[]);Object.assign(c,{id:q.id,kind:q.kind,variantId:`${q.kind}:common`,meleePatterns:[],tentacles:0},seaCombatantFields(q.kind));this.enemies.push(c)}
+    if(area==="overworld"||this.map.underwater)for(const q of area==="overworld"?seaSpawns(this.map,this.save.seed,this.rx,this.ry):(this.map.seaSpawns||[])){const c=createCombatant("ashling",q.x,q.y,false,[]);Object.assign(c,{id:q.id,kind:q.kind,variantId:`${q.kind}:common`,meleePatterns:[],tentacles:0},seaCombatantFields(q.kind));this.tuneSeaBoss(c);this.enemies.push(c)} // SEA_BOSS_POWER: a sea boss at twice a Margin Warden, its region and the Threat Sigil (tuneSeaBoss; ordinary sea creatures take their region below)
     const intrusions = this.map.beastHotel || this.map.deepDungeon || this.map.recipe === "deep-v1" || this.map.seedRealm || this.map.watcherArena || this.map.belfryGrove?.shrine /* the Heartwood Shrine holds only its altar */ ? [] : apertureEncounterSpawns(
       this.save.seed,
       this.areaId(),
@@ -5393,11 +5395,16 @@ export class Game {
         if (restored.dungeonThreatTuningVersion === undefined) delete merged.dungeonThreatTuningVersion;
         if (e.towerScaled && !isTombstone(restored) && restored.towerVitals !== TALL_TOWERS.dwellerVitals) { const share = restored.maxHp > 0 ? Math.max(0, Math.min(1, (Number(restored.hp) || 0) / restored.maxHp)) : 1; // tall towers: a dweller saved with the region taken twice (TALL_TOWERS.dwellerVitals) takes its true health and damage, keeping its wounds
           Object.assign(merged, { maxHp: e.maxHp, hp: merged.dead ? 0 : Math.max(1, Math.round(e.maxHp * share)), damage: e.damage, towerVitals: TALL_TOWERS.dwellerVitals }); if (e.baseDamage != null) merged.baseDamage = e.baseDamage; else delete merged.baseDamage; }
-        if(area === "dungeon" && !merged.passiveBehavior && !merged.ambient && !merged.worldBeast && !merged.dinoWild && !merged.stegoRoom && !merged.apatoRoom && !merged.apatoCloneOf && !spinoTuned(merged) && !pachyTuned(merged) && !merged.astralCompanionOf && !merged.pentFinaleBeast) tuneDungeonThreat(merged); // release 249: a world beast keeps its own tuning
+        if(area === "dungeon" && !merged.passiveBehavior && !merged.ambient && !merged.worldBeast && !merged.dinoWild && !merged.stegoRoom && !merged.apatoRoom && !merged.apatoCloneOf && !spinoTuned(merged) && !pachyTuned(merged) && !merged.astralCompanionOf && !merged.pentFinaleBeast && !merged.seaBossTuned) tuneDungeonThreat(merged); // release 249: a world beast keeps its own tuning
         ensureAI(merged);
         resetPackRuntime(merged);
         const fieldStale = !isTombstone(restored) && e.strongField && restored.strongVitals !== STRONG_FIELD.version; // 2026-12-21: a strong field monster saved under older health (monster-pack.ts STRONG_FIELD)
         if (torment && (restored.beastTuningVersion !== BEAST_THREAT.version || e.mireHeart && restored.heartVitals !== MIRE_HEART_VITALS) || gateKin && !merged.gatePredator && restored.gateTuningVersion !== BEAST_THREAT.gateVersion || fieldStale) this.retuneRestored(merged, e); // Beast Torment: saved under the old tuning (stages.ts BEAST_THREAT)
+        if (e.seaBossTuned && !isTombstone(restored)) { // SEA_BOSS_POWER: a sea boss saved before it (or under another version) takes the new tuning, its wounds kept as a share; one saved under it keeps what it had, its own Threat Sigil stamp included
+          if (restored.seaBossTuned !== e.seaBossTuned) { const share = restored.maxHp > 0 ? Math.max(0, Math.min(1, (Number(restored.hp) || 0) / restored.maxHp)) : 1; Object.assign(merged, { maxHp: e.maxHp, hp: merged.dead ? 0 : Math.max(1, Math.round(e.maxHp * share)), damage: e.damage, threatRing: e.threatRing, xpMultiplier: e.xpMultiplier, seaBossTuned: e.seaBossTuned }); delete merged.immersionRing; if (e.sigilHp) merged.sigilHp = e.sigilHp; else delete merged.sigilHp; }
+          else if (restored.sigilHp == null) delete merged.sigilHp;
+          if (merged.sea) merged.sea.lastHp = merged.hp;
+        }
         if (restored.gateTuningVersion == null) delete merged.gateTuningVersion;
         if (merged.gatePredator) { tuneGatePredator(merged, this.save, characterStats(this.save)); resetGateAttack(merged, true); }
         if (merged.farArrayBoss === "listener" && !isTombstone(restored) && e.listenerTuning === LISTENER_THREAT.version && restored.listenerTuning !== LISTENER_THREAT.version) { const share = restored.maxHp > 0 ? Math.max(0, Math.min(1, (Number(restored.hp) || 0) / restored.maxHp)) : 1; Object.assign(merged, { maxHp: e.maxHp, hp: merged.dead ? 0 : Math.max(1, Math.round(e.maxHp * share)), damage: e.damage, listenerTuning: e.listenerTuning }); } // LISTENER_THREAT: a Listener saved mid-fight under the older tuning takes the Stalker-strength vitals, keeping its wounds as a share
@@ -9730,6 +9737,7 @@ export class Game {
     countTyrantRise(this.tyrantVisit);
     const c = createCombatant("ashling", at.x, at.y, false, []);
     Object.assign(c, { id: `tyrant-hunt-${this.rx}-${this.ry}-${this.tyrantVisit?.count || 0}-${Math.round(this.lastUpdateNow || 0)}`, kind: TYRANT_HUNT.kind, variantId: `${TYRANT_HUNT.kind}:common`, meleePatterns: [], tentacles: 0, hunting: true }, seaCombatantFields(TYRANT_HUNT.kind));
+    this.tuneSeaBoss(c); // SEA_BOSS_POWER: the hunting Tyrant takes the Tyrant Mosasaur's row, as one met at sea does
     this.enemies.push(c);
     this.message = "Something vast turns in the deep beneath you. The Tyrant Mosasaur has your scent.";
     return c;
@@ -11628,12 +11636,35 @@ export class Game {
   retuneImmersion() {
     const now = immersionThreat(this.save, this.rx, this.ry), base = regionalThreat(this.rx, this.ry);
     for (const e of this.enemies || []) {
-      const was = Number.isFinite(e.immersionRing) ? e.immersionRing : null; if (was == null || was === now.ring || e.dead || !(e.maxHp > 0)) continue;
+      const was = Number.isFinite(e.immersionRing) ? e.immersionRing : null; if (was == null || was === now.ring || e.dead || !(e.maxHp > 0) || e.seaBossTuned) continue; // sea bosses keep the tuning they were made with (SEA_BOSS_POWER)
       const old = was === base.ring ? base : { ...regionalThreatAtRing(was), baseRing: base.ring }, probe = (q) => regionalScale({ ...e, maxHp: 1e6, hp: 1e6, damage: 1e6 }, q), a = probe(old), b = probe(now);
       const share = Math.max(0, Math.min(1, (Number(e.hp) || 0) / e.maxHp));
       e.maxHp = Math.max(1, Math.round(e.maxHp * b.maxHp / a.maxHp)); e.hp = Math.max(1, Math.round(e.maxHp * share)); e.damage = Math.max(1, Math.round(e.damage * b.damage / a.damage));
       e.threatRing = now.ring; e.xpMultiplier = now.xpMultiplier; if (Number.isFinite(now.baseRing)) e.immersionRing = now.ring; else delete e.immersionRing;
     }
+  }
+  // Sea bosses (sea-creatures.ts SEA_BOSS_POWER; Tim, 2026-12-30): a Margin Warden's path, twice its health and its own blow. The
+  // Gate Revenant tuned to this Wayfarer (tuneGatePredator) × seaRef.hpShare / blowShare × the kind's row, then the section's regional hp and damage
+  // multipliers as regionalScale gives a foe tuned to the Wayfarer (no beast ramp, no ordinary threat), then the Threat Sigil's
+  // health. Stamped `seaBossTuned`, so regional scaling (scaleFresh), Immersion (retuneImmersion) and the dungeon threat pass
+  // leave it be. Any other sea creature is returned as it is.
+  tuneSeaBoss(c) {
+    if (!c?.seaKind || this.map?.skyland) return c;
+    const st = characterStats(this.save), rev = tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, st), v = seaBossVitals(c.seaKind, rev); if (!v) return c;
+    const q = immersionThreat(this.save, this.rx, this.ry);
+    c.maxHp = c.hp = Math.max(1, Math.round(v.hp * q.hpMultiplier)); c.damage = Math.max(1, Math.round(v.damage * q.damageMultiplier));
+    c.threatRing = q.ring; c.xpMultiplier = q.xpMultiplier; c.seaBossTuned = SEA_BOSS_POWER.version; delete c.immersionRing; delete c.sigilHp;
+    if (c.sea) c.sea.lastHp = c.hp;
+    return this.applyThreatSigil(c);
+  }
+  // A kraken's tentacle (SEA_BOSS_POWER.tentacle): its kraken's blow, and the Wayfarer's reference strike × `strikes` as health
+  // (the Threat Sigil's over it). A tentacle of an untuned kraken keeps the table's.
+  tuneSeaSummon(c, o) {
+    if (!c || !o?.seaBossTuned) return c;
+    c.maxHp = c.hp = tentacleHealth(beastThreatReference(statPointTotal(this.save)).strike); c.damage = Math.max(1, Number(o.damage) || 1);
+    c.threatRing = o.threatRing; c.xpMultiplier = o.xpMultiplier; c.seaBossTuned = SEA_BOSS_POWER.version; delete c.sigilHp;
+    if (c.sea) c.sea.lastHp = c.hp;
+    return this.applyThreatSigil(c);
   }
   scaleToRegion(e) { if (!e || e.threatRing != null || this.map?.skyland) return e; return this.applyThreatSigil(regionalScale(e, immersionThreat(this.save, this.rx, this.ry))); }
   // The Threat Sigil's health (stages.ts THREAT_SIGIL): every foe here carries threatHealth(step) of its own health, stamped
@@ -17055,7 +17086,7 @@ export class Game {
       pull:(e,k)=>{const m=Math.hypot(e.x-p.x,e.y-p.y)||1,nx=p.x+(e.x-p.x)/m*Math.min(k,m),ny=p.y+(e.y-p.y)/m*Math.min(k,m);if(footprintOpen(this.map,width,nx,ny,true)){p.x=nx;p.y=ny}},
       // Leviathans (W4): krakens raise bounded tentacles (summoned, no rewards) and the Stormkraken inks the sea.
       tentacles:(o)=>this.enemies.filter(q=>!q.dead&&q.summonedBy===o.id).length+seaSummons.filter(q=>q.summonedBy===o.id).length,
-      summon:(kind,x,y,o)=>{const c=createCombatant("ashling",x,y,false,[]);Object.assign(c,{id:`${o.id}:${kind}:${Math.round(now)}:${seaSummons.length}`,kind,variantId:`${kind}:common`,meleePatterns:[],tentacles:0,noRewards:true,summonedBy:o.id},seaCombatantFields(kind));seaSummons.push(c)},
+      summon:(kind,x,y,o)=>{const c=createCombatant("ashling",x,y,false,[]);Object.assign(c,{id:`${o.id}:${kind}:${Math.round(now)}:${seaSummons.length}`,kind,variantId:`${kind}:common`,meleePatterns:[],tentacles:0,noRewards:true,summonedBy:o.id},seaCombatantFields(kind));this.tuneSeaSummon(c,o);seaSummons.push(c)},
       ownerDead:(e)=>!this.enemies.some(q=>q.id===e.summonedBy&&!q.dead),
       ink:(seconds)=>{this.inkUntil=now+seconds*1000;if(now>(this.inkMessageAt||0)){this.inkMessageAt=now+8000;this.message="Ink clouds the water — the Stormkraken hides in the dark."}}};
     tickTravelers(this.map,p,dt);
