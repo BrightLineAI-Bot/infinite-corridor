@@ -22,6 +22,7 @@
 // tags), parts (BELFRY_PARTS, part-break.ts's table), world-beast row (BELFRY_PROFILE), pool joining (BELFRY_POOL), first-kill spoils
 // (BELFRY_SPOILS) and its Echo, Vesper (VESPER, VESPER_ECHO). The runtime is belfry-moves.ts, the game hooks belfry-hooks.ts, the shared
 // pose belfry-rig.ts, the art belfry-render.ts and close-view-beast-belfry.ts.
+import { BEAST_TELL_KINDS } from "./beast-tells.ts";
 
 export const BELFRY_KIND = "belfry";
 export const BELFRY_ID = "belfry"; // its world-beast id (WORLD_BEASTS key) and its Echo's id
@@ -130,7 +131,7 @@ export const BELFRY_MOVES = Object.freeze(Object.keys(BELFRY_ATTACKS));
 // How often each is chosen among those ready (a weighted, hashed pick: no Math.random).
 export const BELFRY_WEIGHTS = Object.freeze({ belToll: 3, belMasonry: 3, belStamp: 4, belChoir: 3, belInhale: 2, belFlail: 4 });
 // Bounded pools on it (made once, e.belFx): toll rings, masonry blocks (at most 6, the catalogue's fixed pool), bolts (5), marks, bursts.
-export const BELFRY_CAPS = Object.freeze({ rings: 3, stones: 6, bolts: 5, marks: 8, bursts: 10, actors: 1 });
+export const BELFRY_CAPS = Object.freeze({ rings: 3, stones: 6, bolts: 5, marks: BEAST_TELL_KINDS.belfry.cap /* its tells (beast-tells.ts; 8 before) */, bursts: 10, actors: 1 });
 
 // ---------------------------------------------------------------- its first kill (on top of the world-beast bounty, Sigil and Echo)
 // A Belfry Stone (save.materials.belfryStone) for each leg broken in the fight that felled it: the first kill only (the pool's first

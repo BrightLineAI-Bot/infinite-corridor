@@ -21,6 +21,7 @@
 // and tags), world-beast row (GNOMON_PROFILE), pool joining (GNOMON_POOL), and its Echo, Hour Stone (HOUR_STONE, HOUR_STONE_ECHO). Its
 // material, Gnomon Glass, is boss-skins.ts BOSS_MATERIALS's (the first kill and every kill after). The runtime is gnomon-moves.ts, the
 // game hooks gnomon-hooks.ts, the shared pose gnomon-rig.ts, the art gnomon-render.ts and close-view-beast-gnomon.ts.
+import { BEAST_TELL_KINDS } from "./beast-tells.ts";
 
 export const GNOMON_KIND = "gnomon";
 export const GNOMON_ID = "gnomon"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id
@@ -82,7 +83,7 @@ export const GNOMON = Object.freeze({
   // Sundial Strike: the obelisk tips and slams down along its shadow's line (fixed as it begins: the shadow marks where it lands),
   // `half` either side, `length` long; chosen only when she stands within `near` of that line; it lies there `lie` s. The slam's
   // shockwave pushes her `push` tiles away from the line within `wave` of it (a massive move: Tim, "push her around").
-  strike: Object.freeze({ half: 1.1, length: 15, near: 1.8, lie: .7, push: 1.6, wave: 3.2 }),
+  strike: Object.freeze({ half: 1.1, back: .6 /* it strikes this far behind its foot too */, length: 15, near: 1.8, lie: .7, push: 1.6, wave: 3.2 }),
   // Hour Stones: `stagger` s between one stone's strike and the next; each stone strikes with its hour (HOURS)
   stones: Object.freeze({ stagger: .38, speed: 8.5, range: 15, radius: .35 }),
   // the slow walk across the corridor (Tim: "it moves slowly across the corridor between tiles"): between moves it slides `speed` tiles
@@ -153,13 +154,13 @@ export const HOURS = Object.freeze(["guardian", "lightning", "fire", "lava", "ic
 // frost's ring, the wind's band, the swords' flight, the grenades' landing rings; the clockwork walk to her and wind up before they jab.
 export const HOUR_STRIKES = Object.freeze({
   lightning: Object.freeze({ warn: .65, live: .3, half: .5, length: 15 }),
-  fire: Object.freeze({ patches: 4, step: 1.25, warn: .55, stride: .12, burn: 1.4, radius: .75, tick: .5 }),
+  fire: Object.freeze({ patches: 4, step: 1.25, warn: .62 /* .55 before the world-beast tell floor (beast-tells.ts, 2026-12-31) */, stride: .12, burn: 1.4, radius: .75, tick: .5 }),
   lava: Object.freeze({ pools: 2, spread: 1.4, warn: .85, burn: 4.5, radius: 1.05, tick: .5 }),
   ice: Object.freeze({ warn: .9, radius: 1.5, slow: .5, slowFor: 1.5 }),
-  wind: Object.freeze({ warn: .6, live: .6, half: 1.4, length: 13, push: 7 }),
+  wind: Object.freeze({ warn: .62 /* .6 before the tell floor */, live: .6, half: 1.4, length: 13, push: 7 }),
   swords: Object.freeze({ blades: 5, spread: .5, speed: 9, range: 15, radius: .4 }),
   grenades: Object.freeze({ count: 3, spread: 1.7, flight: .8, fuse: .55, radius: 1.25 }),
-  clockwork: Object.freeze({ count: 2, speed: 1.7, reach: 1, windup: .55, gap: 1.3, life: 9, cracks: 2, size: .45 }),
+  clockwork: Object.freeze({ count: 2, speed: 1.7, reach: 1, windup: .62 /* .55 before the tell floor */, gap: 1.3, life: 9, cracks: 2, size: .45 }),
   guardian: Object.freeze({ count: 1, speed: 1.4, reach: 1.7, windup: .95, gap: 1.6, life: 15, cracks: 6, size: .9, radius: 1.5 }),
 });
 
@@ -200,7 +201,7 @@ export const GNOMON_CHOSEN = Object.freeze(GNOMON_MOVES.filter((id) => !GNOMON_A
 export const GNOMON_WEIGHTS = GNOMON_TIERS[0].weights;
 // Bounded pools on it (made once, e.gnoFx): ground marks, bolts (swords and grenades), zones (fire and lava), beams (lightning and wind),
 // clockwork (at most 4 walkers and 1 guardian), bursts. Its twelve hour stones are a fixed list (e.gnoCracks; broken a mask, e.gnoBroken).
-export const GNOMON_CAPS = Object.freeze({ marks: 10, bolts: 10, zones: 10, beams: 3, bots: 5, bursts: 14, stones: 12, suns: 2, actors: 1 });
+export const GNOMON_CAPS = Object.freeze({ marks: BEAST_TELL_KINDS.gnomon.cap /* its tells (beast-tells.ts; 10 before) */, bolts: 10, zones: 10, beams: 3, bots: 5, bursts: 14, stones: 12, suns: 2, actors: 1 });
 
 // ---------------------------------------------------------------- its Echo: Hour Stone (2 notches)
 // Given by its first fall (echoes.ts echoDrop: certain from a world beast's first kill), or on load for a Gnomon slain before

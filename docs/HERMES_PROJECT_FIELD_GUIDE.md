@@ -8,6 +8,13 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1561 — Shared world-beast warnings (stage 1)
+
+Tim (2026-12-31): the Unreal port's team noticed that ordinary monsters share one attack and warning system while each world beast drew its own; all attacks should follow reliable shared rules. Stage 1 covers the eight newest world beasts; stage 2 covers the octopus, sky whale, lumen lynx, lemurs and bruisers.
+
+**CODE:** `src/beast-tells.ts` is the single contract for world-beast warnings. `BEAST_TELLS` holds the wind-up floor (.62 s, `tuneDungeonThreat`'s minimum), progress thresholds (`strongAt`, `hotAt`), line widths, waves and colours per severity; `TELL_SHAPES` (circle, ring, band, lane, capsule with clip, sector with inner radius, cells); `TELL_SEV` (blow, heavy, force, safe, status, zone); `BEAST_TELL_KINDS[beast]` maps each kind to shape and severity with `cap`, `life`, `oy`, `steal`. The pooled `freshTell` record; API `layTell`, `tickTells`, `clearTells`, `ensureTells`, `beastWindup`, `tellCovers`, `drawBeastTells` (the one drawing path; Close View gets it through the ground capture with `capture`). The stage-1 beasts store `marks` as tell pools, clamp `windup()` with `beastWindup`, lay tells for their hazards' pre-impact phases and draw through `drawBeastTells`. Fixed leads raised to .62: the Theorem line tell (active 3.8), Gnomon fire and wind warnings, the clockwork wind-up, the Keel lance gap, Errata wet ink, Joka `conduit.aim`. Test: `tests/beast-tells.test.ts`.
+
+**BOUNDARY:** No change to damage, hit tests, AI, generation or schema (14). Timing changes only where a lead or wind-up was under the floor; nothing was shortened. Saved older mark pools are rebuilt empty. Pools are bounded at 6–26 records, with no per-frame allocation. The Keel's Undercroft cuts are a trap, not a telegraphed attack, and keep their timing. Older world beasts still use their own marks until stage 2. Not checked on a device.
 ## Release 1560 — The Flesh Giant
 
 Tim (2026-12-29/31): the Charnel Censer should raise a corpse golem: four arms, bile, smart AI, a Wraith form with an axe and a cleaver, grooming; "15% when he's up, 25% in wraith form"; renamed the Flesh Giant; then a polish pass to a readable, grotesque but beautiful body.

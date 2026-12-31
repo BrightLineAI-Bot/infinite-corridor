@@ -17,6 +17,7 @@
 // e.sdlMove; the rework's e.sdlExposed (0..1 its body lying open), e.sdlExKind (1 Overreach: sprawled after its hands; 2 the Stoop: its
 // head in the mud), e.sdlStoop (0..1 the Stoop's wind-up: it steps in and rears), e.sdlStoopX / e.sdlStoopY (where its head comes down),
 // e.sdlFaceA / e.sdlFakeFaceA (which way each image faces, world angles). sidelong-rig.ts turns these into joints for both views.
+import { ensureTells, layTell, tickTells, beastWindup } from "./beast-tells.ts";
 import { hashSeed } from "./random.ts";
 import { SIDELONG, SIDELONG_ATTACKS, SIDELONG_CAPS, SIDELONG_WEIGHTS, SIDELONG_CHOSEN, SIDELONG_ARM, SIDELONG_VIEW, isSidelong } from "./sidelong.ts";
 
@@ -32,20 +33,20 @@ export function installSidelongKit(kit) { K = kit; }
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
 export const SDL_FX_VERSION = 1;
 function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
-const freshMark = () => ({ on: false, kind: "", x: 0, y: 0, a: 0, r: 0, r2: 0, warn: 0, total: 0, t: 0, img: 0 });
 const freshBurst = () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, t: 0, total: 0 });
 const freshStep = () => ({ on: false, x: 0, y: 0, t: 0 });
 const freshArm = () => ({ on: false, mode: 0, img: 0, x: 0, y: 0, a: 0, len: 0, k: 0, tx: 0, ty: 0, side: 1 });
 export function sidelongPools(e) {
-  if (e.sdlFx && e.sdlFx.v === SDL_FX_VERSION && Array.isArray(e.sdlFx.steps)) { if (!Array.isArray(e.sdlArms) || e.sdlArms.length !== SIDELONG_CAPS.arms) e.sdlArms = poolOf(SIDELONG_CAPS.arms, freshArm); return e.sdlFx; }
-  const C = SIDELONG_CAPS; e.sdlFx = { v: SDL_FX_VERSION, clock: 0, marks: poolOf(C.marks, freshMark), bursts: poolOf(C.bursts, freshBurst), steps: poolOf(C.steps, freshStep) };
+  if (e.sdlFx && e.sdlFx.v === SDL_FX_VERSION && Array.isArray(e.sdlFx.steps)) { if (!Array.isArray(e.sdlArms) || e.sdlArms.length !== SIDELONG_CAPS.arms) e.sdlArms = poolOf(SIDELONG_CAPS.arms, freshArm); ensureTells(e.sdlFx, "sidelong"); return e.sdlFx; } // a saved pool of older marks is made again (beast-tells.ts)
+  const C = SIDELONG_CAPS; e.sdlFx = { v: SDL_FX_VERSION, clock: 0, marks: ensureTells({ marks: null }, "sidelong"), bursts: poolOf(C.bursts, freshBurst), steps: poolOf(C.steps, freshStep) };
   if (!Array.isArray(e.sdlArms) || e.sdlArms.length !== C.arms) e.sdlArms = poolOf(C.arms, freshArm);
   return e.sdlFx;
 }
 const takeIndex = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return i; return -1; };
 export function sidelongLive(e, kind) { const L = kind === "arms" ? e?.sdlArms : e?.sdlFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on) n++; return n; }
 function burst(Fx, kind, x, y, r, total) { const i = takeIndex(Fx.bursts); if (i < 0) return; const q = Fx.bursts[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.r = r; q.t = 0; q.total = total; }
-function mark(Fx, kind, x, y, o) { const i = takeIndex(Fx.marks); if (i < 0) return -1; const q = Fx.marks[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.a = o.a ?? 0; q.r = o.r ?? 0; q.r2 = o.r2 ?? 0; q.img = o.img ?? 0; q.warn = o.warn ?? 0; q.total = o.total ?? q.warn; q.t = 0; return i; }
+// Its warnings are beast tells (beast-tells.ts: BEAST_TELL_KINDS.sidelong gives each kind's shape and severity; the geometry is the hit's).
+const mark = (Fx, kind, x, y, o) => layTell(Fx.marks, "sidelong", kind, x, y, o);
 function clearMarks(e) { const Fx = e.sdlFx; if (Fx) for (const q of Fx.marks) q.on = false; }
 export function clearSidelongPools(e) { const Fx = e.sdlFx; if (Fx) for (const k of ["marks", "bursts", "steps"]) for (const q of Fx[k]) q.on = false; if (Array.isArray(e.sdlArms)) for (const a of e.sdlArms) { a.on = false; a.k = 0; } }
 
@@ -69,7 +70,7 @@ export function resetSidelongRuntime(e) {
 
 // ---------------------------------------------------------------- damage and pacing
 export function sidelongDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
-const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
+const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // never under the world-beast floor (beast-tells.ts)
 function hurt(e, w, id, opts = null) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, sidelongDmg(e, id), opts || { source: id }); }
 
 // ---------------------------------------------------------------- the seen test
@@ -266,15 +267,15 @@ function aimLane(L, T) { L.a = Math.atan2(T.y - L.y, T.x - L.x); }
 const START = {
   sdlReach(e, r, w, T, d) { const Fx = sidelongPools(e), R = U.reach;
     for (let i = 0; i < 2; i++) { const L = d.lanes[i]; if (i === 1 && !(r.two && r.fake.on)) continue; L.on = true; L.img = i; L.x = i ? Number(e.sdlFakeX) || e.x : e.x; L.y = i ? Number(e.sdlFakeY) || e.y : e.y; aimLane(L, T);
-      L.mark = mark(Fx, "lane", L.x, L.y, { a: L.a, r: R.length, r2: R.half, warn: r.total, img: i });
+      L.mark = mark(Fx, "lane", L.x, L.y, { a: L.a, len: R.length, half: R.half, warn: r.total, n: i }); // segDist's capsule
       L.len = R.length; const A = e.sdlArms[i ? SIDELONG_ARM.fake : SIDELONG_ARM.reach]; A.on = true; A.mode = 1; A.img = i; A.x = L.x; A.y = L.y; A.a = L.a; A.len = R.length; A.k = .1; } },
   sdlGrasp(e, r, w, T, d) { const G = U.grasp, Fx = sidelongPools(e); d.cx = T.x; d.cy = T.y; graspAxis(e, d);
-    d.band = mark(Fx, "band", d.cx, d.cy, { a: Math.atan2(d.uy, d.ux), r: G.span, r2: G.half, warn: r.total });
+    d.band = mark(Fx, "band", d.cx, d.cy, { a: Math.atan2(d.uy, d.ux), from: -G.half, len: G.half, half: G.span, warn: r.total }); // |along| <= half, |across| <= span
     for (let k = 0; k < 2; k++) { const A = e.sdlArms[SIDELONG_ARM.grasp[k]], side = k ? -1 : 1; A.on = true; A.mode = 2; A.img = 0; A.side = side; A.x = e.x; A.y = e.y; A.k = .1; A.len = G.span; graspTip(A, d, side, 1); } },
   sdlFlank(e, r, w, T, d) { const Fx = sidelongPools(e), Fl = U.flank, look = lookOf(e, w), F = Math.atan2(look.y, look.x), W = Number(w.width) || 32, H = Number(w.height) || W;
     for (let i = 0; i < Fl.arms; i++) { const L = d.lanes[i], a = F + (i === 0 ? Math.PI : i === 1 ? Math.PI / 2 : -Math.PI / 2); bandPoint(T, a, Fl.from, W, H, P2);
       L.on = true; L.img = 0; L.x = P2.x; L.y = P2.y; aimLane(L, T); L.len = hyp(T.x - L.x, T.y - L.y) + Fl.over; L.struck = false;
-      L.mark = mark(Fx, "lane", L.x, L.y, { a: L.a, r: L.len, r2: Fl.half, warn: r.total + Fl.stagger * i, img: 0 });
+      L.mark = mark(Fx, "lane", L.x, L.y, { a: L.a, len: L.len, half: Fl.half, warn: r.total + Fl.stagger * i, n: 0 });
       const A = e.sdlArms[SIDELONG_ARM.flank[i]]; A.on = true; A.mode = 1; A.img = 0; A.x = L.x; A.y = L.y; A.a = L.a; A.len = L.len; A.k = .1; } },
   sdlStoop(e, r, w, T, d) { const Fx = sidelongPools(e); d.cx = T.x; d.cy = T.y; e.sdlStoop = 0; e.sdlStoopX = T.x; e.sdlStoopY = T.y;
     d.band = mark(Fx, "ring", d.cx, d.cy, { r: U.stoop.radius, warn: r.total }); },
@@ -310,7 +311,7 @@ const RUN = {
   },
   sdlFlank(e, r, w, T, d, dt) { const a = A_("sdlFlank"), Fx = sidelongPools(e), Fl = U.flank;
     if (r.phase === "windup") { const tracking = r.mt > r.total * (1 - Fl.track), grow = 1 - r.mt / (r.total || 1);
-      for (let i = 0; i < Fl.arms; i++) { const L = d.lanes[i]; if (!L.on) continue; if (tracking) { aimLane(L, T); L.len = hyp(T.x - L.x, T.y - L.y) + Fl.over; } const q = L.mark >= 0 ? Fx.marks[L.mark] : null; if (q) { q.a = L.a; q.r = L.len; }
+      for (let i = 0; i < Fl.arms; i++) { const L = d.lanes[i]; if (!L.on) continue; if (tracking) { aimLane(L, T); L.len = hyp(T.x - L.x, T.y - L.y) + Fl.over; } const q = L.mark >= 0 ? Fx.marks[L.mark] : null; if (q) { q.a = L.a; q.len = L.len; }
         const A = e.sdlArms[SIDELONG_ARM.flank[i]]; A.a = L.a; A.len = L.len; A.k = .1 + .1 * grow; }
       if (r.mt <= 0) toPhase(r, "active", a.active); return; }
     if (r.phase === "active") { const since = a.active - r.mt;
@@ -340,7 +341,7 @@ const RUN = {
 // ---------------------------------------------------------------- the pools each frame: marks age, bursts fade, footfalls fall, arms fold
 function tickPools(e, Fx, dt) {
   for (const q of Fx.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
-  for (const q of Fx.marks) { if (!q.on) continue; q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t > 10) q.on = false; } // a stray mark never lingers
+  tickTells(Fx.marks, "sidelong", dt); // a stray tell never lingers
   for (const q of Fx.steps) { if (!q.on) continue; q.t += dt; if (q.t >= U.mimic.life) q.on = false; }
 }
 function tickArms(e, r, dt) { // arms not in a move fold back in

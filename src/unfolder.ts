@@ -20,6 +20,7 @@
 // for their names, text and tags), world-beast row (UNFOLDER_PROFILE), pool joining (UNFOLDER_POOL), first-kill spoils
 // (UNFOLDER_SPOILS) and its Echo, Fold (FOLD, FOLD_ECHO). The runtime is unfolder-moves.ts, the game hooks unfolder-hooks.ts, the
 // shared shape pose unfolder-rig.ts, the art unfolder-render.ts and close-view-beast-unfolder.ts.
+import { BEAST_TELL_KINDS } from "./beast-tells.ts";
 
 export const UNFOLDER_KIND = "unfolder";
 export const UNFOLDER_ID = "unfolder"; // its world-beast id (WORLD_BEASTS key) and its Echo's id
@@ -85,7 +86,8 @@ export const UNFOLDER = Object.freeze({
   crown: Object.freeze({ half: 1.575, close: 1.6, break: .04, track: .5, fold: .3, pad: .15, alt: 1.6 }),
   // Theorem: its faces rise in a ring and beams run along their edges: a grid over `size` tiles round her, `lines` lines (half one way,
   // half the other; at most the cap), each armed in turn `stagger` s apart after a `tell` s glow, firing for `beam` s, `half` wide
-  theorem: Object.freeze({ size: 8.1, lines: 18, stagger: .17, tell: .45, beam: .18, half: .28, alt: 3.2 }),
+  // (`tell` was .45 s before the world-beast floor of 2026-12-31, beast-tells.ts BEAST_TELLS.floor: the first line had only that long)
+  theorem: Object.freeze({ size: 8.1, lines: 18, stagger: .17, tell: .62, beam: .18, half: .28, alt: 3.2 }),
   // the Hypercube (at `at` of its health): the inner cube (`inner` of the outer's size); its paired stamp lands `pairDelay` s after the
   // first, turned `pairTurn`; its Edge Roll's second lane turned `rollTurn` (to a hashed side), its landings half a tumble behind
   hyper: Object.freeze({ at: .5, inner: .55, pairDelay: .55, pairTurn: Math.PI / 4, rollTurn: .7, rise: 2.6 }),
@@ -107,7 +109,7 @@ export const UNFOLDER_ATTACKS = Object.freeze({
   unfStrip: { id: "unfStrip", name: "Strip Sweep", range: [0, 6.3], cooldown: 7, windup: .8, active: .9, recover: .6, damage: 1, shape: "strip", tags: ["ground", "sweep"], text: "It lays its six faces out in a line and swings them round like a clock hand; the arc it will sweep is marked. Get behind the hand, roll through it, or jump it at the tip." },
   unfRoll: { id: "unfRoll", name: "Edge Roll", range: [1.62, 9], cooldown: 8, windup: .7, active: 1.1, recover: .8, damage: .8, shape: "cube", closed: true, tags: ["ground", "charge"], text: "Shut tight, it tumbles face over face down a marked lane, each face striking where it lands. Step off the lane." },
   unfCrown: { id: "unfCrown", name: "Crown", range: [0, 3.6], cooldown: 12, windup: .9, active: 1.6, recover: .7, damage: 1.45, big: true, shape: "crown", tags: ["ground", "grab"], text: "Four faces slam down round you as walls. Step out before they land; caged, break one face, or roll as they fold shut." },
-  unfTheorem: { id: "unfTheorem", name: "Theorem", range: [0, 10.8], cooldown: 14, windup: 1.2, active: 3.6, recover: .6, damage: .35, shape: "theorem", tags: ["ranged", "beam"], text: "Its faces rise in a ring and a grid of thin lines is drawn over the ground round you; one at a time each line flares. Step off each as it brightens." },
+  unfTheorem: { id: "unfTheorem", name: "Theorem", range: [0, 10.8], cooldown: 14, windup: 1.2, active: 3.8 /* 3.6 before the tell floor: the last line (17 x .17 + .62 + .18 = 3.69 s) still fires */, recover: .6, damage: .35, shape: "theorem", tags: ["ranged", "beam"], text: "Its faces rise in a ring and a grid of thin lines is drawn over the ground round you; one at a time each line flares. Step off each as it brightens." },
 });
 export const UNFOLDER_MOVES = Object.freeze(Object.keys(UNFOLDER_ATTACKS));
 // ---------------------------------------------------------------- its configurations (Tim, 2026-12-27: "more than the cross")
@@ -156,7 +158,7 @@ export const UNFOLDER_MOTION = Object.freeze({
 export const UNFOLDER_WEIGHTS = Object.freeze({ unfStamp: 4, unfStrip: 3, unfRoll: 3, unfCrown: 2, unfTheorem: 2 });
 // Bounded pools on it (made once, e.unfFx): ground marks (crosses, the sweep's arc, roll footprints, the cage), Theorem lines (its
 // hazard entries: at most 18), cage walls (temporary blockers: at most 4), bursts.
-export const UNFOLDER_CAPS = Object.freeze({ marks: 16, lines: 18, walls: 4, bursts: 12, actors: 1 });
+export const UNFOLDER_CAPS = Object.freeze({ marks: BEAST_TELL_KINDS.unfolder.cap /* its tells (beast-tells.ts; 16 before) */, lines: 18, walls: 4, bursts: 12, actors: 1 });
 
 // ---------------------------------------------------------------- its first kill (on top of the world-beast bounty, Sigil and Echo)
 // A Net Fragment, a crafting material (save.materials.netFragment), once: the first kill only (the pool's first spoils, game.ts
