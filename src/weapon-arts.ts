@@ -125,6 +125,7 @@ export const WEAPON_ART_IDS = Object.freeze(Object.keys(WEAPON_ARTS.arts));
 // Staff keeps its own awakening (quandrix-staff.ts); tools keep their fan.
 export const AWAKENED_ARTS = Object.freeze({
   every: 3, // every third accepted swing (no Echo copy, not the daggers' second cut), as the crescent was
+  crescentShare: .7, // the fallback crescent (game.ts primaryAttackCore: a weapon with no move of its own): its share of a swing's blow, and of Imbue Weapon's
   moves: Object.freeze({
     // A crack runs `length` tiles along the aim from `start` ahead (walls stop it) and erupts `delay` s later on every foe within
     // `width` of it. Up: the eruption leaves a lava crack `life` s that strikes foes on it every `tick` s for `share`.
@@ -243,12 +244,16 @@ const bladeOn = (game) => typeof game?.bladeLadder === "function" && !!game.blad
 // its bands (game.ts rampartLadder / rampartHoldTick / rampartRelease): the Ironwood Guard, Groundswell, Stonewake.
 export const RAMPART_ART = "rampart-staff";
 const rampartOn = (game) => typeof game?.rampartLadder === "function" && !!game.rampartLadder();
+// The Charnel Censer (charnel-censer.ts; Tim, 2026-12-30): its own ladder, with no Lattice art: three presses arm it and the hold
+// runs its bands (game.ts censerLadder / censerHoldTick / censerRelease): Charnel Burst, Ossein Lances, the Requiem Slam.
+export const CENSER_ART = "charnel-censer";
+const censerOn = (game) => typeof game?.censerLadder === "function" && !!game.censerLadder();
 // The Herald (herald.ts; Tim, 2026-12-28): with Movement Mastery's Herald affinity (the Cinder Pike), the pike's charge arms the
 // volley of light spears (game.ts heraldLadder / heraldRelease) on the shared ring, whether Cinder Javelin is held or not: with it,
 // the javelin's release throws the volley with it; without it, the art id is HERALD_ART. Without the affinity nothing here changes.
 export const HERALD_ART = "herald";
 const heraldOn = (game) => typeof game?.heraldLadder === "function" && !!game.heraldLadder();
-const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : extOn(game) ? EXTINCTION_ART : hawkOn(game) ? NIGHT_HAWK_ART : bladeOn(game) ? BLADE_ART : rampartOn(game) ? RAMPART_ART : heraldOn(game) ? HERALD_ART : null);
+const artOf = (game) => artFor(game.save) || (ladderOn(game) ? MAGE_ART : extOn(game) ? EXTINCTION_ART : hawkOn(game) ? NIGHT_HAWK_ART : bladeOn(game) ? BLADE_ART : rampartOn(game) ? RAMPART_ART : censerOn(game) ? CENSER_ART : heraldOn(game) ? HERALD_ART : null);
 // Transpose's seal radius now: its own, grown by the empowered mages standing in it (mage-master.ts writes seal.grow).
 export const sealRadius = (game) => WEAPON_ARTS.arts.transpose.radius + Math.max(0, Number(game?.weaponArts?.seal?.grow) || 0);
 const hittable = (e) => !!e && !e.dead && !e.untargetable && !e.hidden && !unharmablePerson(e) && Number(e.hp) > 0;
@@ -454,6 +459,10 @@ function release(game, now, held) {
     if (game.artBlocked(now) || !game.rampartRelease(now, held)) return false;
     K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
   }
+  if (censerOn(game)) { // the Charnel Censer's ladder (charnel-censer.ts censerRelease): false keeps the charge (on cooldown, or no heap for the burst)
+    if (game.artBlocked(now) || !game.censerRelease(now, held)) return false;
+    K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
+  }
   if (ladderOn(game)) { // Mage Master's ladder (mage-master.ts mageRelease): false keeps the charge stored (a fizzle)
     if (game.artBlocked(now) || !game.mageRelease(now, held)) return false;
     K.armed = false; K.presses = 0; K.rr = typeof game.chargedRelease === "function" ? game.chargedRelease() : 0; return true;
@@ -630,7 +639,7 @@ function sealBurn(game, K, S, dt, now) {
     while (S.tick <= 0 && n < B.maxTicks) {
       S.tick += B.tick; n++;
       const dmg = sealTickDamage(game, S); if (!(dmg > 0) || typeof game.artBlow !== "function") continue;
-      for (const e of game.enemies || []) if (hittable(e) && inside(e, S.x, S.y, R)) game.artBlow(e, dmg * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, S.x, S.y, 0);
+      for (const e of game.enemies || []) if (hittable(e) && inside(e, S.x, S.y, R)) game.artBlow(e, dmg * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, S.x, S.y, 0, false /* damage over time: no Imbue */);
     }
   } finally { K.rr = rr; }
   if (S.tick <= 0) S.tick = B.tick; // a long frame: the rest are dropped, never banked
@@ -661,6 +670,7 @@ export function tickWeaponArts(game, dt, now, held) {
     else if (H.on && hawkOn(game)) { H.held += dt; if (game.nightHawkHoldTick(dt, now, H.held)) release(game, now, H.held); } // Night Hawk's ladder: real seconds (Gathered Breath moves its bands); held to its cap it releases itself
     else if (H.on && bladeOn(game)) { H.held += dt; if (game.bladeHoldTick(dt, now, H.held)) release(game, now, H.held); } // the Trephining Blade's ladder: real seconds (Gathered Breath moves its bands); held to its end it releases itself
     else if (H.on && rampartOn(game)) { H.held += dt; if (game.rampartHoldTick(dt, now, H.held)) release(game, now, H.held); } // the Rampart Staff's ladder: real seconds (Gathered Breath moves its bands); held to its end it releases itself
+    else if (H.on && censerOn(game)) { H.held += dt; if (game.censerHoldTick(dt, now, H.held)) release(game, now, H.held); } // the Charnel Censer's ladder: real seconds (Gathered Breath moves its bands); the full releases itself at its end
     else if (H.on && ladderOn(game)) { H.held += dt; if (game.mageHoldTick(dt, now, H.held)) release(game, now, H.held); } // Mage Master's ladder: real seconds (its bands take Gathered Breath); held to its cap it releases itself
     else if (H.on) { H.held += dt / (game.chargeQuicken ? game.chargeQuicken(C.perfect[0]) : 1); if (H.held >= C.max) release(game, now, H.held); } // Gathered Breath: the charge fills sooner
     else if (id === "broil" && K.armed && K.heldFor >= G && !game.artBlocked(now)) { // Technomancer's Broil: held past the grace, the charge is spent and the hold begins (game.ts broilHoldBegin)

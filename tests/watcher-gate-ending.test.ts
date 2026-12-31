@@ -52,10 +52,13 @@ function atEye(seed) {
 function walkIn(s) { const T = s.watcher.target, k = load(s, T.rx - 1, T.ry); k.enemies = []; k.player.x = 31; k.player.y = 16; k.transitionSection(1, 0); return k; }
 const boss = (g) => g.enemies.find((q) => q.watcherBoss);
 function run(g, seconds, now = { t: 5000 }, at = { x: 16, y: 25 }) {
-  for (let i = 0; i < Math.round(seconds * 30); i++) { now.t += 1000 / 30; g.player.x = at.x; g.player.y = at.y; g.update(1 / 30, idle, now.t); g.player.hp = 1e7; g.player.invulnerableUntil = 0; }
+  for (let i = 0; i < Math.round(seconds * 30); i++) { now.t += 1000 / 30; g.player.x = at.x; g.player.y = at.y; g.player.invulnerableUntil = now.t + 1e6; /* the Watcher at the Questing Beast's strength (Tim, 2026-12-30) fells a fresh Wayfarer this far out with one blow */ g.update(1 / 30, idle, now.t); g.player.hp = 1e7; g.player.invulnerableUntil = 0; }
   return now;
 }
 const strike = (g, e) => { e.hp = 0; e.dead = true; g.defeatEnemy(e); };
+// Its three lives (Tim, 2026-12-30): a blow that would end life I or II is a turn (watcher-fight.ts watcherLifeHold); only the last
+// life falls, or breathes. Two blows bring it to its last.
+const toLast = (g, e) => { strike(g, e); strike(g, e); assert.equal(e.watcherFight.life, 3); assert.ok(!e.watcherFight.breath && !e.dead); };
 
 test('the four conditions: each read from what the game already keeps; none alone, nor three, asks for Touch', () => {
   assert.deepEqual([...H.conditions], ['pages', 'open', 'suit', 'dreamer']);
@@ -106,9 +109,9 @@ test('the suit, at her body: offered only on the read last trace (not at sea), f
 
 test('struck: with three of four held the Watcher falls at once (the Lid); with all four a blow on its last breath, after the grace, is the Lid too', () => {
   const s = atEye('W9-STRIKE'); all(s, 'dreamer'); const g = walkIn(s), e = boss(g); s.scenes.pending = null;
-  strike(g, e); assert.equal(s.watcher.felled, 1); assert.equal(s.watcher.ending, 'lid'); assert.ok(!s.watcher.ascended);
+  toLast(g, e); strike(g, e); assert.equal(s.watcher.felled, 1); assert.equal(s.watcher.ending, 'lid'); assert.ok(!s.watcher.ascended);
   const t = all(atEye('W9-STRIKE2')), k = walkIn(t), b = boss(k); t.scenes.pending = null;
-  strike(k, b); assert.equal(b.dead, false); assert.equal(b.hp, X.breath.hp); assert.ok(b.watcherFight.breath); assert.ok(!t.watcher.felled, 'not felled');
+  toLast(k, b); strike(k, b); assert.equal(b.dead, false); assert.equal(b.hp, X.breath.hp); assert.ok(b.watcherFight.breath); assert.ok(!t.watcher.felled, 'not felled');
   const now = run(k, X.breath.grace + .3); strike(k, b); assert.equal(b.dead, true); assert.equal(t.watcher.felled, 1); assert.equal(t.watcher.ending, 'lid'); assert.ok(!t.watcher.ascended);
   assert.equal(watcherGates(t), 0); assert.ok(t.narrative.journal.some((j) => j.recordId === 'watcher-beat:felled'), 'The Lid Comes Down');
   assert.ok(!t.narrative.journal.some((j) => j.recordId === 'watcher-beat:gate')); assert.ok(!k.map.objects.some((o) => o.kind === 'watcherTouch'), 'the Touch goes with it');
@@ -118,7 +121,7 @@ test('struck: with three of four held the Watcher falls at once (the Lid); with 
 test('its last breath: everything it laid cleared, nothing more done, a blow in the grace held; the Touch at the pupil; touched, Through the Gate', () => {
   const s = all(atEye('W9-GATE')); s.perception.aperture = 39652; const g = walkIn(s), e = boss(g); s.scenes.pending = null;
   let now = run(g, 1.5); e.hp = Math.round(e.maxHp * .6); now = run(g, X.turn + 2.5, now); assert.equal(e.watcherFight.phase, 'eye');
-  g.projectiles.push({ id: 'tear', x: 3, y: 3, dx: 1, dy: 0, speed: 1, life: 9, damage: 5, hostile: true, path: 'straight', age: 0, hits: {}, watcherShot: true });
+  toLast(g, e); g.projectiles.push({ id: 'tear', x: 3, y: 3, dx: 1, dy: 0, speed: 1, life: 9, damage: 5, hostile: true, path: 'straight', age: 0, hits: {}, watcherShot: true });
   const stage0 = stageOf(s); strike(g, e);
   assert.equal(e.dead, false); assert.equal(e.hp, X.breath.hp); assert.ok(e.watcherFight.breath); assert.equal(g.message, X.text.breath);
   const F = e.watcherFight; assert.deepEqual([F.fields, F.fall, F.gaze, F.cut, F.fold, F.blink, F.frozen], [[], null, null, null, null, null, []]);
@@ -145,7 +148,7 @@ test('its last breath: everything it laid cleared, nothing more done, a blow in 
 
 test('a save made on its last breath resumes it exactly, the Touch still at the pupil', () => {
   const s = all(atEye('W9-RESUME')), g = walkIn(s), e = boss(g); s.scenes.pending = null;
-  run(g, 1); strike(g, e); run(g, .5);
+  run(g, 1); toLast(g, e); strike(g, e); run(g, .5);
   const F = copy(e.watcherFight); g.snapshotArea(false); const s2 = migrateSave(copy(s)), g2 = new Game(s2, 0); g2.rx = g.rx; g2.ry = g.ry; g2.loadArea('dungeon', false);
   const e2 = boss(g2); assert.deepEqual(e2.watcherFight, F); assert.equal(e2.hp, X.breath.hp); assert.ok(g2.map.objects.some((o) => o.kind === 'watcherTouch'));
   // the grace is counted on, not afresh: past it a blow is the Lid

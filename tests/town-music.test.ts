@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SONGS, MORE_SONGS, TOWN_SONGS, LINER_NOTES, MUSIC_SELECTION, MUSIC_CONTEXTS, validateSong } from '../src/soundtrack-songs.ts';
-import { MusicDirector, DIRECTOR, DUEL, musicContext, inTown, songsFor, sampleMusic, nowPlayingCue } from '../src/soundtrack-director.ts';
+import { MusicDirector, DIRECTOR, DUEL, musicContext, inTown, songsFor, sampleMusic, nowPlayingCue, playlistSongs } from '../src/soundtrack-director.ts';
 import { createSoundtrack } from '../src/soundtrack.ts';
 import { Game } from '../src/game.ts';
 import { freshSave } from '../src/types.ts';
@@ -16,6 +16,8 @@ const TOWN = ['wellSquare', 'lanternCross', 'lamplighter', 'hearthsmoke'];
 const WINDS = ['flute', 'recorder', 'ney'];
 const base = { engaged: 0, near: 0, foeHp: 0, playerHp: 100, dead: false, boss: null, bossDefeated: false, checkpoint: null, region: null, atHome: false };
 const SEED = 'TOWN-MUSIC';
+// The playlist (2026-12-30): out of town every song that is not a dedicated theme, the town-only songs aside.
+const GENERAL = playlistSongs();
 
 // One real journey, moved from section to section the way the tests elsewhere do (loadArea builds the section's map).
 function journey() { const s = freshSave(); s.seed = SEED; const g = new Game(s, 0); g.enemies = []; return g; }
@@ -114,7 +116,7 @@ test('a town is detected for every kind of town, and not outside one', () => {
   assert.equal(inTown({ area: 'overworld', rx: 3, ry: 4, map: { settlement: { id: 'x' } }, save: {} }), true);
 });
 
-test('entering a town switches to a town song and its title shows; leaving returns to the place; deterministic', () => {
+test('entering a town switches to a town song and its title shows; leaving returns to the playlist; deterministic', () => {
   const walk = (seed) => {
     const d = new MusicDirector({ seed }), log = [];
     const at = (context, from, to) => { for (let t = from; t < to; t += .25) { const out = d.update({ ...base, context, chapter: 2 }, t); if (out.songId !== log.at(-1)?.id) log.push({ id: out.songId, t, change: out.change }); } };
@@ -122,12 +124,12 @@ test('entering a town switches to a town song and its title shows; leaving retur
     return log;
   };
   const log = walk(9);
-  assert.ok(songsFor('day', 2).some((s) => s.id === log[0].id));
+  assert.ok(GENERAL.includes(log[0].id));
   const entered = log.find((e) => e.t === 60);
   assert.ok(entered && TOWN.includes(entered.id) && entered.change === 'context', `entering: ${JSON.stringify(log)}`);
-  assert.equal(entered.id, 'wellSquare', 'the town\'s opener');
   const left = log.find((e) => e.t === 120);
-  assert.ok(left && songsFor('day', 2).some((s) => s.id === left.id) && left.change === 'context', 'leaving: the place\'s music again');
+  assert.ok(left && GENERAL.includes(left.id) && left.change === 'context', 'leaving: the playlist again');
+  assert.notEqual(left.id, log[0].id, 'the playlist goes on with its next track, not the one it left');
   assert.ok(TOWN.includes(log.find((e) => e.t === 180)?.id), 'and back again');
   assert.deepEqual(walk(9), log, 'the same seed, the same songs');
   // A long stay rotates among the town songs only.
@@ -161,27 +163,28 @@ test('a real journey: the Refuge plays a town song with its title, the road out 
   let started = false;
   const play = (from, to) => { for (let t = from; t < to; t += .25) { ctx.advance(t); const out = d.update(sampleMusic(g, mm), t); eng.setTarget(out); if (!started) { eng.start(); started = true; } eng.tick(t); } };
   play(0, 30);
-  assert.equal(d.songId, 'wellSquare', 'a journey starts in Ember Refuge, on its town song');
-  assert.deepEqual(titles, ['The Well in the Square'], 'and the first song shows its title');
+  assert.ok(TOWN.includes(d.songId), 'a journey starts in Ember Refuge, on a town song');
+  assert.deepEqual(titles, [SONGS[d.songId].name], 'and the first song shows its title');
   goTo(g, found.wild.rx, found.wild.ry); play(30, 70);
-  assert.ok(songsFor(musicContext(g), 1).some((s) => s.id === d.songId), `out of town: ${d.songId}`);
-  assert.equal(titles.length, 2, 'the place\'s song shows its title');
+  assert.ok(GENERAL.includes(d.songId), `out of town, the playlist: ${d.songId}`);
+  assert.equal(titles.length, 2, 'the playlist\'s song shows its title');
   goTo(g, found.hamlet.rx, found.hamlet.ry); play(70, 110);
   assert.ok(TOWN.includes(d.songId), `a hamlet: ${d.songId}`);
   assert.equal(titles.length, 3); assert.equal(titles[2], SONGS[d.songId].name, 'the town song\'s title');
 });
 
-test('a boss or the dino duel in a town still wins; afterwards the town song picks up again', () => {
+test('a boss or the dino duel in a town still wins; afterwards the town rotation goes on with its next song', () => {
   const town = (enemies) => ({ area: 'overworld', rx: 0, ry: 0, map: { landscape: { biome: 'forest' } }, player: { x: 16, y: 16, hp: 90 }, save: { session: {}, activeCheckpoint: { rx: 0, ry: 0, x: 1, y: 1 } }, enemies });
   const d = new MusicDirector({ seed: 2 }), memo = {};
   let out = d.update(sampleMusic(town([]), memo), 0);
-  assert.equal(out.songId, 'wellSquare');
+  const first = out.songId, nextUp = d.town.order[d.town.at + 1];
+  assert.ok(TOWN.includes(first));
   const moth = { id: 'world-beast:ashenMoth:0', kind: 'ashenMoth', worldBeast: 'ashenMoth', boss: true, aggro: true, hp: 500, x: 20, y: 16 };
   for (let t = .5; t <= 10; t += .5) out = d.update(sampleMusic(town([moth]), memo), t);
   assert.equal(out.songId, 'cinderWings', 'the boss theme in the Refuge'); assert.equal(out.change, 'boss');
   moth.hp = 0; moth.dead = true;
   for (let t = 10.5; t <= 10.5 + DIRECTOR.bossLinger + 2; t += .5) out = d.update(sampleMusic(town([moth]), memo), t);
-  assert.equal(out.songId, 'wellSquare', 'the town song from before picks up again');
+  assert.equal(out.songId, nextUp, 'the town rotation\'s next song'); assert.notEqual(out.songId, first);
   // The dino duel in a town: hushed, as anywhere.
   const spino = { id: 's', kind: DUEL.kinds[0], aggro: true, hp: 900, x: 18, y: 16, pack: {} }, stego = { id: 't', kind: DUEL.kinds[1], aggro: true, hp: 900, x: 20, y: 16, pack: {} };
   const d2 = new MusicDirector({ seed: 2 }), m2 = {};

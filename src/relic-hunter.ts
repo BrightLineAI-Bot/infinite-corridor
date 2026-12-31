@@ -180,7 +180,7 @@ export const RELIC_HUNTER = f({
   significant: f({
     v: 1,
     relic: f(["reliquary", "miteHive", "driversPost", "plagueCairn", "striderWreck", "nunchakuRack", "gourdShrine", "moonbeamShrine", "fallenStar", "stormCairn", "hermitShrine", "sentinelHarness", "zipCache", "titanPlinth", "stormBell",
-      "bladeShrine", "injectorCart", "rampartWall", "clampChair"]),
+      "bladeShrine", "injectorCart", "rampartWall", "clampChair", "lychgate" /* the Charnel Censer (charnel-censer-find.ts) */]),
     unique: f(["pentRelic", "threadRelic", "storyRelic", "apertureRelic", "wardrobeCache"]),
     minor: f(["chest", "digSpot", "glint", "worldCache", "realmCache", "wandererCache"]),
     minorIds: f(["glint:", "world-cache:", "realm-cache-", "wanderer-cache:"]),
@@ -328,6 +328,7 @@ const RANK = f({ relic: 0, unique: 1, treasure: 2 });
 registerRelicSource({ field: "trephiningBlade", site: "a bloodletter's reliquary", noLead: true });
 registerRelicSource({ field: "injectorCart", from: "trephiningBlade", one: "injectorFind", site: "an overturned infirmary cart", noLead: true });
 registerRelicSource({ field: "rampartStaff", site: "a fallen watch-wall", noLead: true });
+registerRelicSource({ field: "charnelCenser", site: "a sexton's lychgate", noLead: true }); // the Charnel Censer (2026-12-30)
 registerRelicSource({ field: RELIC_LEADS.pent.field, tiered: true, site: RELIC_LEADS.pent.site, get: (save) => (plain(save?.relicHunt?.pent) ? save.relicHunt.pent : null), key: "finds", noLead: true }); // a Pentagon's relics (RELIC_LEADS.pent)
 registerRelicSource({ field: "clampChair", from: "rampartStaff", one: "clampFind", site: "a trepanner's chair", noLead: true });
 

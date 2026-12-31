@@ -154,7 +154,9 @@ test('the overworld spawner: version-pinned, any biome from ring 8, at its odds,
 // POOL version 5 (deliberate, 2026-12-29: Lumenlynx, tests/lumen-lynx.test.ts, and the Joka, tests/kaiju.test.ts): five of the 3545 rows
 // change, every one a world beast's (row 130 goes to Lumenlynx and rows 1780 and 2642 to the Joka by their own rolls, so the Sidelong's
 // hunts at rows 1184 and 3188 are cycles earlier); every other row is as on main (diffed row by row). Was '1931ac45a114fcba'.
-const MAIN_FIELD = 'ab48f8556e29599f';
+// Release 1551 (deliberate, tests/sea-bosses.test.ts): sea bosses are tuned to the Wayfarer, so the four sea-boss rows here (two Tyrant
+// Mosasaurs, a Reef Kraken, a Stormkraken) change health and damage; every other row is as on main bc419893ea (diffed row by row). Was 'ab48f8556e29599f'.
+const MAIN_FIELD = '5926fdaaf710ba32';
 test('in the game, new ground: every other creature as on main; the pair on about 1 in 70 fresh sections; seen-before ground never gains it', { timeout: 300000 }, () => {
   const s: any = freshSave(); s.seed = 'HF'; s.perception.aperture = 3255; s.level = 25; const g: any = new Game(s, 0); let pairs = 0, n = 0, seen: any = null; const list: any[] = [];
   for (let i = 0; i < 400; i++) { const a = i * 2.399, r = 9 + (i % 60) * 6, rx = Math.round(Math.cos(a) * r), ry = Math.round(Math.sin(a) * r); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); n++;
