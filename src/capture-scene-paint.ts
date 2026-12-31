@@ -8,11 +8,11 @@
 //
 // Everything is painted ONCE when a scene is built, into palette-name grids, and handed to the engine as its existing
 // `sprite` layers (static, cached in the base) and `actor` layers (a creature's poses, a few pre-painted frames,
-// switched on the story clock). Deterministic (value noise only), no DOM, bounded: a frame is at most w*h <= 200*200
-// pixels and a creature at most a dozen frames.
+// switched on the story clock). Deterministic (value noise only), no DOM, bounded: a frame is at most 220*220 pixels
+// (no side over 320) and a creature at most PAINT.maxFrames frames.
 import { vnoise } from "./pixel-scene.ts";
 
-export const PAINT = Object.freeze({ maxSide: 220, maxFrames: 14, wrap: .4, dither: .55, cavity: 3, line: 3.2 });
+export const PAINT = Object.freeze({ maxSide: 320, maxArea: 220 * 220, maxFrames: 14, wrap: .4, dither: .55, cavity: 3, line: 3.2 });
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);
 const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
 const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
@@ -94,7 +94,7 @@ function noiseField(w, h, sx, sy, seed) {
 //   vein? (name: the membrane's bones) } }
 // `light`: { key: [x, y, z], keyK, fill: up-facing cool fill, amb, rim: [x, y] (toward the rim light), rimK, outline? (name) }
 export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null }) {
-  if (!(w > 0 && h > 0 && w <= PAINT.maxSide && h <= PAINT.maxSide)) throw new Error("paint: bad body size");
+  if (!(w > 0 && h > 0 && w <= PAINT.maxSide && h <= PAINT.maxSide && w * h <= PAINT.maxArea)) throw new Error("paint: bad body size");
   const names = Object.keys(mats), Fd = field(w, h);
   parts.forEach((q) => { const m = names.indexOf(q.m) + 1; if (!m) throw new Error(`paint: no material ${q.m}`); const g = q.g ?? 0;
     if (q.k === "cap") rasterCap(Fd, q, m, g); else if (q.k === "ell") rasterEll(Fd, q, m, g); else if (q.k === "mem") rasterMem(Fd, q, m, g, seed + 7); });
@@ -168,6 +168,8 @@ function texture(kind, x, y, nx, ny, seed) {
   if (kind === "stone") return n * .16 + ((vnoise(x / 9, y / 9, seed + 8) - .5) * .12);
   if (kind === "metal") return (y % 6 === 0 ? -.1 : 0) + n * .04;
   if (kind === "soft") return n * .06;
+  if (kind === "gore") return (x % 7 === 0 ? -.16 : x % 7 === 1 ? .05 : 0) + n * .05;
+  if (kind === "skin") return n * .1 + ((vnoise(x / 7, y / 7, seed + 15) - .5) * .14);
   return 0;
 }
 
@@ -198,13 +200,14 @@ export function paintRock(out, W, H, pts, o) {
     const X = (x - y * slope) / csx, Y = y / csy, ix = Math.floor(X), iy = Math.floor(Y);
     let best = 1e9, second = 1e9, bk = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = (iy + j - gy0) * gw + (ix + i - gx0); if (k < 0 || k >= CX.length) continue; const d = (X - CX[k]) ** 2 + (Y - CY[k]) ** 2; if (d < best) { second = best; best = d; bk = k; } else if (d < second) second = d; }
-    const edge = Math.sqrt(second) - Math.sqrt(best), topD = top[p] - 1, up = topD < 10 ? 1 - topD / 10 : 0;
+    const edge = Math.sqrt(second) - Math.sqrt(best), topD = top[p] - 1, ledge = o.ledge ?? 6, up = topD < ledge ? 1 - topD / ledge : 0;
     let nx = NS[bk * 2] + (o.lean || 0), ny = NS[bk * 2 + 1] - up * .9 - (o.upBias ?? .15); const l = Math.sqrt(nx * nx + ny * ny + 1); nx /= l; ny /= l;
     const d = cl((nx * K[0] + ny * K[1] + K[2] / l + wrap) / (1 + wrap));
-    let v = base + d * gain + (G[p] - .5) * (o.grain ?? .12);
+    // each facet a flat plane: its own small value shift, a little grain, so the planes read as chunky clusters
+    let v = base + d * gain + (NS[bk * 2] * .5 - NS[bk * 2 + 1] * .3) * (o.facetK ?? .12) + (G[p] - .5) * (o.grain ?? .04);
     if (o.fade) { const [fa, fb, k] = o.fade, f2 = cl((y - fa) / (fb - fa || 1)); v = v * (1 - f2 * k); }
     if (o.light) for (const L of o.light) { const dd = Math.hypot((x - L.x) / (L.sx || 1), (y - L.y) / (L.sy || 1)); if (dd < L.r) v += L.k * (1 - dd / L.r) ** 2; }
-    let lv = Math.floor(cl(v) * (n - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .5)); lv = Math.max(0, Math.min(n - 1, lv));
+    let lv = Math.floor(cl(v) * (n - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .3)); lv = Math.max(0, Math.min(n - 1, lv));
     if (edge < (o.crack ?? .08) && d < .55) lv = Math.max(0, lv - 1);
     let name = ramp[lv];
     if (lip && topD < lipW && d > (o.lipMin ?? .35)) name = lip;
@@ -239,4 +242,32 @@ export function paintBand(out, W, H, pts, ramp, y0, y1, o = {}) {
     const v = cl((y - y0) / (y1 - y0 || 1)) + (vnoise(x / (o.tx || 6), y / (o.ty || 3), o.seed || 5) - .5) * (o.grain ?? .15);
     const lv = Math.max(0, Math.min(n - 1, Math.floor(cl(v) * (n - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .7)))); out[y * W + x] = ramp[lv];
   }
+}
+
+// ------------------------------------------------------------------ painting a scene's rock
+// A polygon with jagged edges: each edge cut into `step`-pixel pieces, each point pushed out or in by up to `amp`.
+export function jagPoly(pts, amp = 2, step = 5, seed = 1) {
+  if (!amp) return pts;
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), n = Math.max(1, Math.round(L / step)), nx = -dy / (L || 1), ny = dx / (L || 1);
+    for (let k = 0; k < n; k++) { const t = k / n, j = k === 0 ? 0 : (vnoise(i * 7.3 + k * .9, k * 1.7, seed) - .5) * 2 * amp; out.push([ax + dx * t + nx * j, ay + dy * t + ny * j]); }
+  }
+  return out;
+}
+// Repaint a scene's `mass` layers as faceted rock (paintRock): `spec` { layerId: { ...paintRock options } } (each mass's
+// own ramp, rim, light, jag and holes are used unless the spec says otherwise). Each becomes a static sprite layer of the
+// same id, so lights and hazes that name it still fall on it. A generator: it yields after each layer.
+export function* paintMasses(scene, spec) {
+  const W = scene.w, H = scene.h, layers = scene.layers.slice();
+  for (let i = 0; i < layers.length; i++) {
+    const L = layers[i], o = spec[L.id]; if (!o || L.kind !== "mass") continue;
+    const grid = blank(W, H), polys = (L.shapes || [L.points]).map((p, k) => jagPoly(p, o.jag ?? (L.jag || 0) * .8, o.jagStep ?? L.jagStep ?? 5, (o.seed || L.seed || 1) + k));
+    const [lx, ly] = L.light || [-.4, -1], ramp = o.ramp || L.ramp, lip = o.lip === undefined ? L.rim || null : o.lip;
+    polys.forEach((p, k) => paintRock(grid, W, H, p, { cell: 7, key: [lx * .7, ly * .7, .6], lip, lipMin: .45, lipW: 1, seed: (o.seed || L.seed || 1) + k * 13, ...o, ramp }));
+    for (const hole of L.holes || []) { const hp = jagPoly(hole, L.holeJag || 0, 4, (L.seed || 1) + 99); for (let y = 0; y < H; y++) { const c = spans(hp, y + .5); for (let s = 0; s + 1 < c; s += 2) for (let x = Math.max(0, Math.ceil(XS[s] - .5)); x <= Math.min(W - 1, Math.floor(XS[s + 1] - .5)); x++) grid[y * W + x] = null; } }
+    layers[i] = gridSprite(L.id, grid, W, H);
+    yield;
+  }
+  return { ...scene, layers };
 }

@@ -16,7 +16,7 @@
 // Deterministic: no random numbers; every seed is a constant here. Original designs: each creature as this game draws it.
 import { wayfarerSprite } from "./pixel-figures.ts";
 import { CAPTURE_SEQUENCE_BUILDERS_2 } from "./capture-scene-art-2.ts";
-import { CAPTURE_SEQUENCE_BUILDERS_3, CAPTURE_SEQUENCE_STEPS_3 } from "./capture-scene-art-3.ts";
+import { CAPTURE_PAINTED, CAPTURE_UPGRADES } from "./capture-scene-art-3.ts";
 import { CAPTURE_VIEW, bobY, showAt, showBetween, ell, almond, rock, keys, band, shift, wing, wingShapes, vol, plane, rockMass, NAME_STYLE, nameCaption, seqOf, triShapes, tone } from "./capture-scene-kit.ts";
 export { CAPTURE_VIEW };
 
@@ -1030,7 +1030,7 @@ const triSequence = (stage, id, title) => (calm) => {
 };
 
 // ------------------------------------------------------------------ the registry
-export const CAPTURE_SEQUENCE_BUILDERS = f({
+const CAPTURE_SEQUENCE_BUILDERS_FLAT = f({
   ...CAPTURE_SEQUENCE_BUILDERS_2,
   doomChaser: doomSequence,
   crimsonTyrant: tyrantSequence,
@@ -1048,9 +1048,14 @@ export const CAPTURE_SEQUENCE_BUILDERS = f({
   tricBaby: triSequence(0, "tricBaby", "Your Triceratops"),
   tricYoung: triSequence(1, "tricYoung", "Your Triceratops Grows"),
   tricBig: triSequence(2, "tricBig", "Your Triceratops, Grown"),
-  // the painted scenes replace the flat ones of the same id
-  ...CAPTURE_SEQUENCE_BUILDERS_3,
 });
+// The painted scenes (capture-scene-art-3.ts): each a generator, yielding between paintings. A whole new builder, or an
+// upgrade of the flat builder's sequence. CAPTURE_SEQUENCE_BUILDERS hands out plain builders (run to the end).
+const FLAT = CAPTURE_SEQUENCE_BUILDERS_FLAT;
+export const CAPTURE_SEQUENCE_STEPS = f(Object.fromEntries(Object.keys(FLAT).map((id) => [id,
+  CAPTURE_PAINTED[id] || (CAPTURE_UPGRADES[id] ? function* (calm) { return yield* CAPTURE_UPGRADES[id](FLAT[id](calm), calm); } : FLAT[id])])));
+const runAll = (make) => (calm) => { const it = make(calm); if (!it || typeof it.next !== "function") return it; let r = it.next(); while (!r.done) r = it.next(); return r.value; };
+export const CAPTURE_SEQUENCE_BUILDERS = f(Object.fromEntries(Object.entries(CAPTURE_SEQUENCE_STEPS).map(([id, g]) => [id, runAll(g)])));
 // Built sequences, the last few kept (a painted scene holds its creature's frames: a few hundred kilobytes).
 const BUILT = new Map(), KEEP = 3;
 const keep = (key, q) => { BUILT.delete(key); BUILT.set(key, q); while (BUILT.size > KEEP) BUILT.delete(BUILT.keys().next().value); return q; };
@@ -1059,14 +1064,12 @@ const keep = (key, q) => { BUILT.delete(key); BUILT.set(key, q); while (BUILT.si
 export function captureSequence(id, { calm = false } = {}) {
   const make = CAPTURE_SEQUENCE_BUILDERS[id]; if (!make) return null;
   const key = `${id}:${calm ? 1 : 0}`, had = BUILT.get(key); if (had) return keep(key, had);
-  let q = make(!!calm);
-  if (q && typeof q.next === "function") { let r = q.next(); while (!r.done) r = q.next(); q = r.value; }
-  return keep(key, q);
+  return keep(key, make(!!calm));
 }
 // Build a capture scene a step at a time (the runner spends a few milliseconds a frame on it while play is calm, so the
 // painting never stalls a frame): step(ms) paints until `ms` have passed and is true once the sequence is ready.
 export function prepareCaptureSequence(id, { calm = false } = {}) {
-  const make = CAPTURE_SEQUENCE_STEPS_3[id] || CAPTURE_SEQUENCE_BUILDERS[id], key = `${id}:${calm ? 1 : 0}`;
+  const make = CAPTURE_SEQUENCE_STEPS[id], key = `${id}:${calm ? 1 : 0}`;
   if (!make || BUILT.has(key)) return { step: () => true };
   let it = make(!!calm);
   if (!it || typeof it.next !== "function") { keep(key, it); return { step: () => true }; }
