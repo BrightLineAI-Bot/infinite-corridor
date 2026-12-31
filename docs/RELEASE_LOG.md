@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1554 (this merge, #1235); production serves `r1543-3958daee02a5`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1555 (this merge, #1238); production serves `r1543-3958daee02a5`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1555 | Claude | claude/atlas-cleanup / #1238 | Atlas cleanup | Merged (#1238); preview follows. |
 | 1554 | Claude | claude/atlas-pages / #1235 | Atlas pages and the mural | Merged (#1235); preview follows. |
 | 1553 | Claude | claude/threefold-bosses / #1232 | Deep bosses: every Deep's final boss a full Gate Revenant tuned to the Wayfarer, wardens half one, ordinary and Fractured foes floored at a share | Merged (#1232); preview follows. |
 | 1552 | Claude | claude/music-playlist / #1231 | The soundtrack plays as a playlist | Merged (#1231); preview follows. |

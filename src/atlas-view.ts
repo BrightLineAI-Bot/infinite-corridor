@@ -1612,19 +1612,14 @@ export function drawPageCell(ctx, p, cx, cy, cell, muralOn = false, marks = true
   if (p.quests) { ctx.fillStyle = C.quest; ctx.beginPath(); ctx.moveTo(x, y - dot * 1.4); ctx.lineTo(x + dot, y); ctx.lineTo(x, y + dot * 1.4); ctx.lineTo(x - dot, y); ctx.closePath(); ctx.fill(); }
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
 }
-// Over the mural the Atlas's marks stay quiet and out of the emblem's way (the emblem and its ring fill the middle, out to
-// MURAL.ring of the apothem): a thin explored arc just inside the rim, a small Wayglass dot with its count in the lower left,
-// and the page's compass label (pageLabel) small along the bottom, only from `label` px a page (the selected page, and yours,
-// from `chosen` px). The mural reads first, the labels second.
+// Over the mural the Atlas adds only the page's compass label (pageLabel), small along the bottom, from `label` px a page (the
+// selected page, and yours, from `chosen` px). No explored arc and no Wayglass dot (Tim, 2026-12-31: the overview shows only
+// significant places, each by its own emblem). The mural reads first, the labels second.
 export const PAGE_MARKS = Object.freeze({ arc: .93, alpha: .72, label: 64, chosen: 30, tight: 7, font: Object.freeze([8, 10]), corner: Object.freeze({ x: .5, y: .7 }), below: .97 });
 function drawCellMarks(ctx, p, cx, cy, cell, r) {
-  const C = ATLAS_PAGES.colors, Z = ATLAS_PAGES.cell, M = PAGE_MARKS;
-  if (cell < Z.icons) { if (p.wayglasses) { ctx.fillStyle = C.wayglass; ctx.fillRect(cx - 1, cy - 1, 2, 2); } return; }
-  ctx.globalAlpha = M.alpha; ctx.strokeStyle = C.arc; ctx.lineWidth = Math.max(1, cell * .022); ctx.beginPath(); ctx.arc(cx, cy, r * M.arc, -Math.PI / 2, -Math.PI / 2 + Math.max(.08, p.explored) * Math.PI * 2); ctx.stroke();
-  const y = cy + r * M.corner.y, font = Math.round(Math.max(M.font[0], Math.min(M.font[1], cell * .13))); ctx.textBaseline = "middle";
-  if (p.wayglasses) { const x = cx - r * M.corner.x, dot = Math.max(1.8, Math.min(3, cell * .04)); ctx.fillStyle = C.wayglass; ctx.beginPath(); ctx.arc(x, y, dot, 0, 7); ctx.fill();
-    if (p.wayglasses > 1 && cell >= Z.labels) { ctx.font = `${font}px system-ui, sans-serif`; ctx.textAlign = "left"; ctx.fillText(String(p.wayglasses), x + dot + 1.5, y); } }
-  if (cell >= M.label) drawPageLabel(ctx, p.px, p.py, cx, cy, cell, r);
+  const Z = ATLAS_PAGES.cell, M = PAGE_MARKS;
+  if (cell < Z.icons || cell < M.label) return;   // no explored arc, no Wayglass dot: the overview marks only places, each by its emblem
+  ctx.globalAlpha = M.alpha; drawPageLabel(ctx, p.px, p.py, cx, cy, cell, r);
   ctx.globalAlpha = 1; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
 }
 // The compass label, small, centred low in the cell below the emblem's ring (never over it).
@@ -1709,18 +1704,17 @@ export function pageSummaryText(p, px = p?.px, py = p?.py) {
 // Whether the explored world fits the widest world view in a w × h map; when it does not, World opens the pages instead.
 export function fitsWorldView(bounds, w, h) { if (!bounds) return true; return Math.min(w / (bounds.maxX - bounds.minX + 3), h / (bounds.maxY - bounds.minY + 3)) / ATLAS_ZOOM.base >= ATLAS_ZOOM.min; }
 // The waypoints on the overview (Tim, 2026-12-30: a waypoint twelve pages away lights its page, and a tap there opens the page on
-// it): each page holding one is lit gold over the mosaic, with a pin per waypoint kind; off the view, an arrow at the edge points
+// it): each page holding one is lit gold over the mosaic (a fill only: no ring, no pin); off the view, an arrow at the edge points
 // to it with how many pages away it is. Drawn over the cached image each draw (a handful of pages, no allocation per page).
-export const PAGE_TARGET = Object.freeze({ glow: "rgba(255,211,77,.22)", line: "#ffd34d", width: 2.5, edge: 18 });
-// `quiet` (the Labels toggle off): a thinner light and no distance.
+export const PAGE_TARGET = Object.freeze({ glow: "rgba(255,211,77,.3)", line: "#ffd34d", quiet: .6, edge: 18 });
+// `quiet` (the Labels toggle off): a softer light and no distance.
 export function drawOverviewTargets(ctx, model, ov, w, h, panX = 0, panY = 0, from = null, quiet = false) {
   const T = PAGE_TARGET; if (!model?.targets?.length) return 0; let n = 0;
   for (const p of model.targets) {
     const [x, y] = overviewScreen(ov, w, h, p.px, p.py, panX, panY), r = Math.max(5, ov.cell / 2 + 1.5), color = p.targets[0].color || T.line;
     ctx.save();
     if (x >= T.edge && y >= T.edge && x <= w - T.edge && y <= h - T.edge) {
-      ctx.beginPath(); octagonPath(ctx, x, y, r); if (!quiet) { ctx.fillStyle = T.glow; ctx.fill(); } ctx.strokeStyle = color; ctx.lineWidth = quiet ? 1.5 : T.width; ctx.stroke();
-      const pin = Math.max(3, Math.min(7, ov.cell * .14)); ctx.beginPath(); ctx.moveTo(x, y - r * .1); ctx.lineTo(x + pin, y - r * .1 - pin * 1.6); ctx.lineTo(x - pin, y - r * .1 - pin * 1.6); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = "#091018"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.beginPath(); octagonPath(ctx, x, y, r); ctx.fillStyle = T.glow; ctx.globalAlpha = quiet ? T.quiet : 1; ctx.fill(); ctx.globalAlpha = 1;   // the page lit: a fill, no ring and no pin
     } else {
       const cx = w / 2, cy = h / 2, dx = x - cx, dy = y - cy, k = Math.min((w / 2 - T.edge) / Math.abs(dx || 1e-6), (h / 2 - T.edge) / Math.abs(dy || 1e-6)), ex = cx + dx * k, ey = cy + dy * k, a = Math.atan2(dy, dx);
       ctx.translate(ex, ey); ctx.rotate(a); drawAtlasEdgeArrow(ctx, color); ctx.rotate(-a);

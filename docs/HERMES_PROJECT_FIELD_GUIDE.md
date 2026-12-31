@@ -8,6 +8,14 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1555 — Atlas cleanup
+
+Tim (2026-12-31), from screenshots of the colour overview: take off the chevrons ("we don't need the extra flutter"); remove the circles and semicircles that mark nothing ("it's not going to show just a waypoint unless it's significant, and if it's significant it has its own symbol"); every emblem's axis perpendicular to its long side points to the Ember Refuge, the stair's base toward it; and the left great-circle band must mirror the right one across the diagonal.
+
+**CODE:** `atlas-mural.ts`: the frontier "deep order" roots and `MURAL.deep.rootReach` are removed; the part-read arc is gone; thread ends and branches are one filled point (`MURAL.node`); a sling hop is a gold point (no rings) with its dotted way home; landmark rings are always whole. `blockSphere` derives each 10×10 block's presence sphere so a block south-west of the Watcher's diagonal takes its partner's sphere reflected ((x, y) → (−y, −x)), and diagonal blocks keep their centre on it. The `stair` emblem is a symmetric stepped pyramid and the `hourglass` has a sand mound at its base; every emblem is drawn with local up away from the Refuge. New exports `muralSphere`, `muralTraceMotif` (for tests). `atlas-view.ts`: `drawCellMarks` draws only the compass label; `drawOverviewTargets` lights a waypoint page with a fill only (`PAGE_TARGET.glow` .3, `quiet` .6 with Labels off), keeping the off-screen arrows. Test: `tests/atlas-cleanup.test.ts`.
+
+**BOUNDARY:** Drawing only: no save, schema, generator or travel change. On the overview nothing marks a page that is not a place; each significant place has its own emblem, its base toward the Refuge within 1°. Presence spheres are symmetric about the Watcher's diagonal (this changes the band pattern everywhere in colour mode). Not checked on a device.
+
 ## Release 1554 — Atlas pages and the mural
 
 Tim (2026-12-30/31): past a thousand sections, the Atlas at its widest still needed panning back and forth to find Wayglasses. He asked for pages, a growing octagon mural he could turn into a tattoo, compass labels he can turn off, waypoints lit across the overview, sparse landmarks with a Wayglass to travel by, and a clean screen. The mural's idea: the explored Atlas is a tear in the void, ordered clarity within nothingness; the tattoo holds it in a froth that dissolves outward.
