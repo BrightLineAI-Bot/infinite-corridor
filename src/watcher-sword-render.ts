@@ -8,7 +8,7 @@
 // space): every telegraph and what it set loose. Flat fills and strokes, nothing cached, nothing allocated but the paths; still
 // under reduced motion (no sway, no trails' flicker). No Math.hypot.
 import { DANGER } from "./monster-pack.ts";
-import { WATCHER_SWORD } from "./watcher-sword.ts";
+import { WATCHER_SWORD, streakPoint, streakBurstAt } from "./watcher-sword.ts";
 
 const TAU = Math.PI * 2, S = WATCHER_SWORD;
 export const SWORD_INK = Object.freeze({ skin: "#9d93ad", skinDark: "#6c6380", sinew: "#4f4762", cloth: "#d9cfb6", clothDark: "#a89a7c", clothEdge: "#7a6d55",
@@ -34,11 +34,25 @@ function cleaver(ctx, L, u, quiet, ghost = 0) {
 // Units: RIG lengths in the figure's own units (its height `height`), `u` pixels each.
 export const RIG = Object.freeze({ height: 2.5, pelvis: 1.18, chest: 1.96, neck: 2.1, head: 2.29, headR: .15, hipW: .12, shoulderW: .25, chestD: .13, waistD: .1, hipD: .11, thigh: .62, shin: .6, upperArm: .4, foreArm: .37, blade: 1.55, tilt: .16,
   baseYaw: .72, chestLag: .7, armLag: 1.05, stoop: .08, footW: .17, stride: .2, step: .38, kneel: .52, crouchDrop: .26, light: Object.freeze({ x: -.6, z: .8 }) });
-// Solid: weathered flesh, undyed linen, black iron (Tim, 2026-12-31: "less spectral"; the after-images alone stay ghostly).
-export const SWORD_SKIN = Object.freeze({ skin: "#a68a70", lit: "#c7ab90", shade: "#7c624d", deep: "#5a4536", sinew: "#4a382b", hair: "#d8d4cc", hairDark: "#9d978c" });
+// Solid flesh, undyed linen, black iron, shaded (Tim, 2026-12-31: "less spectral"; the after-images alone stay ghostly). Its skin by
+// half (Tim, 2026-12-31): the first half deep red (key `red`: the Wardrobe's "Deep red" skin tone, cosmetics.ts SKIN_TONES red
+// #9a2f2a, its lit and shaded colours made as skinToneStd makes them); after the change the grey-violet it first had (`violet`).
+// `ghost`: an after-image's (drawn translucent).
+const LINEN = Object.freeze({ cloth: "#d9cfb6", clothDark: "#a89a7c", clothEdge: "#7a6d55", rust: "#7b5a44", wrap: "#c9bb98" });
+export const SWORD_SKINS = Object.freeze({
+  red: Object.freeze({ skin: "#9a2f2a", lit: "#b6696a", shade: "#6c211d", deep: "#551a17", sinew: "#3f1210", hair: "#d8d4cc", hairDark: "#9d978c", ...LINEN }),
+  violet: Object.freeze({ skin: "#9d93ad", lit: "#b8b1c4", shade: "#6c6380", deep: "#574f6a", sinew: "#463f58", hair: "#e2def0", hairDark: "#a49cb8", ...LINEN }),
+  ghost: Object.freeze({ skin: "#cdbdff", lit: "#f1eaff", shade: "#8f7ad6", deep: "#6a54b8", sinew: "#5a46a6", hair: "#f4f0ff", hairDark: "#b3a3ee", cloth: "#e6dcff", clothDark: "#b9a8f0", clothEdge: "#7d66cc", rust: "#9c86e8", wrap: "#e6dcff" }),
+});
+// The energy blade (the great blade's light, the off hand's blade, the beams): violet-white.
+export const SWORD_ENERGY = Object.freeze({ core: "#fbf7ff", glow: "rgba(186,150,255,", edge: "#8a66ee", hot: "rgba(255,240,252," });
+let SK = SWORD_SKINS.violet;
+// The skin it wears now: red until the change has let its wave go, violet after (watcher-sword.ts `half`).
+export const swordSkinOf = (F) => (F?.sw?.half ? SWORD_SKINS.violet : SWORD_SKINS.red); // the skin of the body being drawn
 const PT = () => ({ x: 0, y: 0, d: 0 }); // a projected point: screen x, y and its depth (nearer the camera, larger)
-const J = { pel: PT(), hipL: PT(), hipR: PT(), kneeL: PT(), kneeR: PT(), footL: PT(), footR: PT(), chest: PT(), shL: PT(), shR: PT(), neck: PT(), head: PT(), elR: PT(), handR: PT(), elL: PT(), handL: PT(), tip: PT(), cloF: PT(), cloB: PT(), toeL: PT(), toeR: PT(), cloFe: PT(), cloBe: PT(), tmp: PT() };
-const POSE = { hips: 0, chest: 0, arm: 0, el: 0, az: 0, bel: 0, baz: 0, crouch: 0, kneel: 0, lean: 0, stepR: 0, strideL: 0, strideR: 0, two: 0, spin: -1 };
+const J = { pel: PT(), hipL: PT(), hipR: PT(), kneeL: PT(), kneeR: PT(), footL: PT(), footR: PT(), chest: PT(), shL: PT(), shR: PT(), neck: PT(), head: PT(), elR: PT(), handR: PT(), elL: PT(), handL: PT(), tip: PT(), cloF: PT(), cloB: PT(), toeL: PT(), toeR: PT(), cloFe: PT(), cloBe: PT(), offTip: PT(), tmp: PT() };
+const GREAT = 1.5; // the great energy blade's length over the iron's (its share more)
+const POSE = { hips: 0, chest: 0, arm: 0, el: 0, az: 0, bel: 0, baz: 0, crouch: 0, kneel: 0, lean: 0, stepR: 0, strideL: 0, strideR: 0, two: 0, spin: -1, fours: 0, off: 0, oel: 0, oaz: 0, palm: 0, great: 0, cork: -1 };
 const ORDER = new Int8Array(9), DEPTH = new Float32Array(9);
 let K = 0, B = 0, U = 1; // the frame's feet on screen and its unit
 // A point in a segment's frame (x its right, y up, z its forward) turned by `yaw` and projected.
@@ -57,15 +71,28 @@ function posed(P, t, quiet, rest) {
   const turn = Number(P.turn); if (turn >= 0 && turn < 1) { // a full turn of the body: hips lead, the shoulders a beat behind, the blade last
     const k = ease(turn), lag = Math.sin(Math.PI * turn); hips = base + dir * TAU * k; chest = hips - dir * RIG.chestLag * lag; arm = chest - dir * RIG.armLag * lag;
     el = -.12; az = 1.4; bel = -.06; baz = .15; POSE.spin = turn; }
+  // the corkscrew dive (Tim, 2026-12-31: "his body will move in like a corkscrew motion"): the body laid along its flight (the drawing
+  // turns it level) and turning about its own length, two and a half turns, the blade held out to cut as it passes
+  const cork = Number(P.cork); POSE.cork = cork >= 0 && cork < 1 ? cork : -1;
+  if (POSE.cork >= 0) { const k = ease(POSE.cork); hips = base + dir * TAU * 2.5 * k; chest = hips - dir * .35; arm = chest - dir * .45; el = .05; az = 1.5; bel = 0; baz = .25; }
+  // down on all fours: the arms to the floor, the blade laid back along the ground
+  const fours = Math.max(0, Math.min(1, Number(P.fours) || 0)); POSE.fours = fours;
+  if (fours > 0) { el = lerp(el, -1.42, fours); az = lerp(az, .15, fours); bel = lerp(bel, -.12, fours); baz = lerp(baz, 1.6, fours); }
+  // the off hand: its own energy blade raised (and thrown through, `offSwing`), or the open hand thrust out (`palm`)
+  const off = Math.max(0, Math.min(1, Number(P.off) || 0)), osw = Math.max(0, Math.min(1, Number(P.offSwing) || 0)), palm = Math.max(0, Math.min(1, Number(P.palm) || 0));
+  POSE.off = Math.max(off, osw * .8); POSE.palm = palm; POSE.oel = lerp(lerp(-.7, .55, off), -.2, ease(osw)); POSE.oaz = lerp(lerp(-.5, -.25, off), .95, ease(osw));
+  if (palm > 0) { POSE.oel = lerp(POSE.oel, .08, palm); POSE.oaz = lerp(POSE.oaz, -.1, palm); }
+  POSE.great = Math.max(0, Math.min(1, Number(P.great) || 0));
   const crouch = Math.max(-.2, Math.min(1, Number(P.crouch) || 0)) + (POSE.spin >= 0 ? .45 * Math.sin(Math.PI * POSE.spin) : 0); // the weight sinks through a turn
   POSE.hips = hips; POSE.chest = chest; POSE.arm = arm; POSE.el = el; POSE.az = az; POSE.bel = bel; POSE.baz = baz; POSE.crouch = Math.max(0, Math.min(1, crouch)); POSE.kneel = rest ? 1 : 0;
   POSE.lean = Math.max(-1, Math.min(1, Number(P.lean) || 0)) * dir; // its lean toward where it faces
   const walk = quiet || rest ? 0 : Math.sin((Number(P.walk) || 0) * TAU); POSE.strideL = walk * RIG.stride; POSE.strideR = -walk * RIG.stride; POSE.stepR = Math.max(0, Math.min(1, Number(P.step) || 0)) * RIG.step;
-  POSE.two = lift > .45 || swing > .5 || rest ? 1 : 0; // two hands on the grip for the big cuts and leaning on it
+  POSE.two = (lift > .45 || swing > .5 || rest) && POSE.off < .05 && palm < .05 && fours < .3 ? 1 : 0; // two hands on the grip for the big cuts and leaning on it (not with the off hand busy)
+  if (fours > 0) POSE.crouch = Math.max(POSE.crouch, fours);
 }
 // The skeleton for the pose (into J, projected).
 function skeleton(t, quiet) {
-  const Rg = RIG, p = POSE, breathe = quiet ? 0 : Math.sin(t * (p.kneel ? 3 : 1.5)) * .012, py = Rg.pelvis - p.crouch * Rg.crouchDrop - p.kneel * Rg.kneel, lean = p.lean * .32 + Rg.stoop;
+  const Rg = RIG, p = POSE, breathe = quiet ? 0 : Math.sin(t * (p.kneel ? 3 : 1.5)) * .012, py = Rg.pelvis - p.crouch * Rg.crouchDrop - p.kneel * Rg.kneel - p.fours * .16; let lean = p.lean * .32 + Rg.stoop;
   put(J.pel, 0, py, 0, p.hips); put(J.hipL, -Rg.hipW, py, 0, p.hips); put(J.hipR, Rg.hipW, py, 0, p.hips);
   // the feet: planted wide, half-turned with the hips (they pivot); stepping in on a blow; kneeling, one knee down
   const fy = p.hips * .5 + (p.spin >= 0 ? 0 : 0), feetYaw = p.spin >= 0 ? p.hips - .35 : p.hips;
@@ -76,16 +103,21 @@ function skeleton(t, quiet) {
     knee(J.kneeL, -Rg.hipW, py, 0, -Rg.footW, -.04 + p.strideL - p.stepR * .25, feetYaw, p.hips); knee(J.kneeR, Rg.hipW, py, 0, Rg.footW, .06 + p.strideR + p.stepR, feetYaw, p.hips);
   }
   void fy;
-  const cy = Rg.chest - p.crouch * Rg.crouchDrop - p.kneel * Rg.kneel + breathe;
+  let cy = Rg.chest - p.crouch * Rg.crouchDrop - p.kneel * Rg.kneel + breathe;
+  if (p.fours > 0) { cy = lerp(cy, py + .38, p.fours); lean = lerp(lean, .62, p.fours); } // the chest down and forward over its hands
   put(J.chest, 0, cy, lean, p.chest); put(J.shL, -Rg.shoulderW, cy, lean, p.chest); put(J.shR, Rg.shoulderW, cy, lean, p.chest);
   put(J.neck, 0, cy + (Rg.neck - Rg.chest), lean + .06, p.chest); put(J.head, 0, cy + (Rg.head - Rg.chest), lean + .1, p.chest * .6 + p.hips * .4 + (p.spin >= 0 ? p.arm - p.hips : 0) * .2);
   // the sword arm: shoulder, elbow, hand; the blade from the hand
   const ce = Math.cos(p.el), ax = ce * Math.sin(p.az), ay = Math.sin(p.el), az = ce * Math.cos(p.az), A = Rg.upperArm, Fa = Rg.foreArm;
   put(J.elR, Rg.shoulderW + ax * A + .05, cy + ay * A - .04, lean + az * A, p.arm); put(J.handR, Rg.shoulderW + ax * (A + Fa), cy + ay * (A + Fa), lean + az * (A + Fa), p.arm);
   const hx = Rg.shoulderW + ax * (A + Fa), hy = cy + ay * (A + Fa), hz = lean + az * (A + Fa), cb = Math.cos(p.bel), bx = cb * Math.sin(p.baz), by = Math.sin(p.bel), bz = cb * Math.cos(p.baz);
-  put(J.tip, hx + bx * Rg.blade, hy + by * Rg.blade, hz + bz * Rg.blade, p.arm);
+  const bl = Rg.blade * (1 + p.great * GREAT); put(J.tip, hx + bx * bl, hy + by * bl, hz + bz * bl, p.arm); // the great energy blade: longer
   // the other arm: on the grip for the big cuts, else hanging, swaying a little
   if (p.two) { put(J.handL, hx - bx * .12, hy - by * .12, hz - bz * .12, p.arm); put(J.elL, -Rg.shoulderW * .4 + hx * .4, cy - .22, lean + hz * .5 + .1, p.arm); }
+  else if (p.fours > .3) { put(J.elL, -Rg.shoulderW - .02, cy - .3, lean + .14, p.chest); put(J.handL, -Rg.shoulderW, Math.max(.05, cy - .72), lean + .26, p.chest); } // on all fours: its hand flat on the floor
+  else if (p.off > .02 || p.palm > .02) { const oe = Math.cos(p.oel), ox = -oe * Math.sin(-p.oaz), oy = Math.sin(p.oel), oz = oe * Math.cos(p.oaz); // the off arm raised: its blade, or its open hand
+    put(J.elL, -Rg.shoulderW + ox * A - .05, cy + oy * A - .04, lean + oz * A, p.chest); put(J.handL, -Rg.shoulderW + ox * (A + Fa), cy + oy * (A + Fa), lean + oz * (A + Fa), p.chest);
+    const lx = -Rg.shoulderW + ox * (A + Fa), ly = cy + oy * (A + Fa), lz = lean + oz * (A + Fa); put(J.offTip, lx + ox * Rg.blade * .9, ly + oy * Rg.blade * .9 + .2, lz + oz * Rg.blade * .9, p.chest); }
   else { const sway = quiet ? 0 : Math.sin(t * 1.3) * .04; put(J.elL, -Rg.shoulderW - .04, cy - .38, lean + .02 + sway, p.chest); put(J.handL, -Rg.shoulderW - .02, cy - .74, lean + .08 + sway * 2, p.chest); }
   // the loincloth's two falls, from the front and the back of the hips, lagging the body (the drawing adds the wind)
   put(J.cloF, 0, py - .02, .11, p.hips); put(J.cloB, 0, py - .02, -.11, p.hips);
@@ -107,18 +139,29 @@ function bone(ctx, a, b, w0, w1, fill, lit, edge, belly = 1.25, at = .35) {
 }
 // The Swordsman's body at (k, b) (its feet), `u` its size in pixels (`RIG` units); `F` the fight, `t` seconds, `quiet` reduced motion,
 // `rest` on one knee (its long rest in the flurry, or its last breath).
-export function drawSwordsman(ctx, k, b, u, F, t, quiet, rest = false) {
-  const sw = F?.sw, P = sw?.pose || REST_POSE, kneel = rest || sw?.rest > 0; K = k; B = b; U = u;
-  posed(P, t, quiet, kneel); skeleton(t, quiet); const C = SWORD_SKIN, lw = Math.max(.8, u * .018);
-  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(k, b, u * .55, u * .13, 0, 0, TAU); ctx.fill(); // its shadow
+// `ghost` (0..1): an after-image of it, drawn in the after-images' violet at that strength (its shadow faint, no trail).
+export function drawSwordsman(ctx, k, b, u, F, t, quiet, rest = false, ghost = 0) {
+  const sw = F?.sw, P = sw?.pose || REST_POSE, kneel = rest || sw?.rest > 0;
+  SK = ghost > 0 ? SWORD_SKINS.ghost : swordSkinOf(F);
+  // off the floor: life II's hover (and its slow bob), the float, a leap
+  const hov = Math.max(0, Number(P.hover) || 0), air = Math.max(0, Number(P.air) || 0), up = (hov * LIFT.hover + air * LIFT.leap + (hov > .05 && !quiet ? Math.sin(t * LIFT.bobRate) * WATCHER_SWORD.calm.bob * Math.min(1, hov * 3) : 0)) * u;
+  K = k; B = b - up; U = u;
+  posed(P, t, quiet, kneel); skeleton(t, quiet); const lw = Math.max(.8, u * .018);
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round"; if (ghost > 0) ctx.globalAlpha *= Math.min(1, ghost) * .62;
+  const shK = 1 / (1 + up / u * 1.4); ctx.fillStyle = `rgba(0,0,0,${((ghost > 0 ? .12 : .3) * shK).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(k, b, u * .55 * (POSE.cork >= 0 ? 1.4 : 1) * (.6 + .4 * shK), u * .13 * (.6 + .4 * shK), 0, 0, TAU); ctx.fill(); // its shadow, smaller the higher it is
+  if (POSE.cork >= 0) { const dir = P.dir < 0 ? -1 : 1, cx = k, cy = B - u * 1.1; ctx.translate(cx, cy); ctx.rotate(dir * Math.PI * .44); ctx.translate(-cx, -cy); } // the dive: laid along its flight
   // the blade's trail first (it is in the air behind the cut): the arc its tip has just swept, sampled back along the turn or the swing
-  trail(ctx, P, t, quiet); posed(P, t, quiet, kneel); skeleton(t, quiet); // (the trail re-posed it back in time: the body as it is now)
+  if (!ghost) { trail(ctx, P, t, quiet); posed(P, t, quiet, kneel); skeleton(t, quiet); } // (the trail re-posed it back in time: the body as it is now)
   // back to front: the legs, the far arm, the back cloth, the torso, the front cloth, the head, the sword arm and blade (by depth)
   DEPTH[0] = (J.hipL.d + J.footL.d) / 2; DEPTH[1] = (J.hipR.d + J.footR.d) / 2; DEPTH[2] = J.shL.d - .02; DEPTH[3] = J.cloB.d - .01; DEPTH[4] = 0; DEPTH[5] = J.cloF.d + .01; DEPTH[6] = J.head.d + .05; DEPTH[7] = J.shR.d + .01; DEPTH[8] = (J.handR.d + J.tip.d) / 2 + .015;
   for (let i = 0; i < 9; i++) ORDER[i] = i;
   for (let i = 1; i < 9; i++) { const v = ORDER[i]; let j = i - 1; while (j >= 0 && DEPTH[ORDER[j]] > DEPTH[v]) { ORDER[j + 1] = ORDER[j]; j--; } ORDER[j + 1] = v; }
   for (let i = 0; i < 9; i++) part(ctx, ORDER[i], P, t, quiet, kneel, lw);
+  if (!ghost && sw?.half && !(cg0(sw))) { const cx = J.chest.x, cy = J.chest.y; ctx.strokeStyle = SWORD_ENERGY.glow + ".5)"; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); // the frenzy: light coming off it in threads, rising
+    for (let q = 0; q < 5; q++) { const ph = quiet ? q * .2 : (t * 1.3 + q * .2) % 1, x0 = cx + (q - 2) * u * .14 + (quiet ? 0 : Math.sin(t * 3 + q) * u * .03), y0 = cy + u * .5 - ph * u * 1.1; ctx.moveTo(x0, y0); ctx.lineTo(x0 + u * .02, y0 - u * .14); } ctx.stroke(); }
+  const cg = sw?.change; if (!ghost && cg?.on) { const Ch = WATCHER_SWORD.change, cx = (J.pel.x + J.chest.x) / 2, cy = (J.pel.y + J.chest.y) / 2; // the change: light gathering in it, then let go
+    if (!cg.out) { const k = Math.min(1, cg.t / Ch.rise); ctx.fillStyle = SWORD_ENERGY.glow + ((quiet ? .25 : .2 + .25 * Math.abs(Math.sin(t * 9))) * k).toFixed(3) + ")"; ctx.beginPath(); ctx.ellipse(cx, cy, u * (.5 + .5 * k), u * (1 + .6 * k), 0, 0, TAU); ctx.fill(); }
+    else if (!quiet) { const k = Math.max(0, 1 - (cg.t - Ch.rise) / .35); if (k > 0) { ctx.fillStyle = SWORD_ENERGY.hot + (.7 * k).toFixed(3) + ")"; ctx.beginPath(); ctx.ellipse(cx, cy, u * (1.2 - .4 * k), u * (1.8 - .6 * k), 0, 0, TAU); ctx.fill(); } } }
   ctx.restore();
 }
 // The trunk's outline at one level: the widest it shows from here, its width (`w`) and depth (`d`) turned by `yaw` (so in profile it is
@@ -128,15 +171,18 @@ function trunk(ctx, u, wy) { ctx.beginPath(); ctx.moveTo(TS.l.x, TS.l.y + u * .0
       ctx.quadraticCurveTo(WAIST.r.x + u * .01, (wy + TH.r.y) / 2, WAIST.r.x, wy); ctx.quadraticCurveTo(TS.r.x + u * .015, (TS.r.y + wy) / 2, TS.r.x, TS.r.y + u * .03); ctx.quadraticCurveTo((TS.l.x + TS.r.x) / 2, TS.l.y - u * .07, TS.l.x, TS.l.y + u * .03); ctx.closePath(); }
 function outline(yaw, w, d, o, y, sumX) { const c = Math.cos(yaw), s = Math.sin(yaw), half = Math.abs(w * c) + Math.abs(d * s), mid = sumX / 2; o.l.x = mid - half * U; o.r.x = mid + half * U; o.l.y = o.r.y = y; }
 function part(ctx, i, P, t, quiet, kneel, lw) {
-  const C = SWORD_SKIN, u = U;
+  const C = SK, u = U;
   if (i === 0 || i === 1) { const hip = i ? J.hipR : J.hipL, kn = i ? J.kneeR : J.kneeL, ft = i ? J.footR : J.footL, far = (i ? J.footR.d : J.footL.d) < 0;
     bone(ctx, hip, kn, .1, .062, far ? C.shade : C.skin, far ? C.skin : C.lit, C.sinew, 1.18, .3); bone(ctx, kn, ft, .062, .04, far ? C.shade : C.skin, far ? C.skin : C.lit, C.sinew, 1.3, .3);
-    const toe = i ? J.toeR : J.toeL; bone(ctx, ft, toe, .045, .035, SWORD_INK.clothDark, SWORD_INK.cloth, SWORD_INK.clothEdge, 1.1, .4); return; } // its feet, wrapped in linen, heel to toe
-  if (i === 2) { bone(ctx, J.shL, J.elL, .065, .048, C.shade, C.skin, C.sinew); bone(ctx, J.elL, J.handL, .05, .036, C.shade, C.skin, C.sinew, 1.2, .25); return; }
+    const toe = i ? J.toeR : J.toeL; bone(ctx, ft, toe, .045, .035, SK.clothDark, SK.cloth, SK.clothEdge, 1.1, .4); return; } // its feet, wrapped in linen, heel to toe
+  if (i === 2) { bone(ctx, J.shL, J.elL, .065, .048, C.shade, C.skin, C.sinew); bone(ctx, J.elL, J.handL, .05, .036, C.shade, C.skin, C.sinew, 1.2, .25);
+    if (POSE.off > .02 && !POSE.two) energyBlade(ctx, J.handL, J.offTip, u, POSE.off, quiet, t); // its off hand's blade, made of light
+    if (POSE.palm > .02) { const r = u * (.08 + .1 * POSE.palm) * (quiet ? 1 : 1 + .12 * Math.sin(t * 22)); ctx.fillStyle = SWORD_ENERGY.glow + (.35 * POSE.palm).toFixed(3) + ")"; ctx.beginPath(); ctx.arc(J.handL.x, J.handL.y, r * 2.2, 0, TAU); ctx.fill(); ctx.fillStyle = SWORD_ENERGY.core; ctx.beginPath(); ctx.arc(J.handL.x, J.handL.y, r, 0, TAU); ctx.fill(); } // the light gathering in its open hand
+    return; }
   if (i === 3 || i === 5) { const top = i === 5 ? J.cloF : J.cloB, wind = (quiet ? 0 : Math.sin(t * 3.1 + i) * .05) + (Number(P.swing) || 0) * .1 + (P.turn >= 0 ? .2 * Math.sin(Math.PI * P.turn) : 0) - POSE.lean * .12;
     const L = (i === 5 ? .44 : .36) * (1 - POSE.kneel * .3), bx = top.x - wind * u * POSE_DIR(), by = top.y + L * u, w = u * (i === 5 ? .1 : .12);
     ctx.beginPath(); ctx.moveTo(top.x - w, top.y); ctx.lineTo(top.x + w, top.y); ctx.quadraticCurveTo(top.x + w * .8 - wind * u * .5, top.y + L * u * .6, bx + w * .6, by); ctx.lineTo(bx - w * .7, by - u * .03); ctx.quadraticCurveTo(top.x - w - wind * u * .4, top.y + L * u * .5, top.x - w, top.y); ctx.closePath();
-    ctx.fillStyle = i === 5 ? SWORD_INK.cloth : SWORD_INK.clothDark; ctx.fill(); ctx.strokeStyle = SWORD_INK.clothEdge; ctx.lineWidth = lw; ctx.stroke();
+    ctx.fillStyle = i === 5 ? SK.cloth : SK.clothDark; ctx.fill(); ctx.strokeStyle = SK.clothEdge; ctx.lineWidth = lw; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(top.x - w * .1, top.y + u * .03); ctx.quadraticCurveTo(top.x - wind * u * .3, top.y + L * u * .5, bx, by - u * .04); ctx.stroke(); return; } // a fold down it
   if (i === 4) { // the torso: shoulders, a narrow old man's waist, the hips (each level the widest it shows from here, so it turns with
     // depth); soft shade down its far side; the chest and belly lines (or the spine from behind); a neck, the slope to the shoulders
@@ -157,20 +203,29 @@ function part(ctx, i, P, t, quiet, kneel, lw) {
     else { ctx.beginPath(); ctx.moveTo(cx, cy + u * .04); ctx.lineTo(hx, hy - u * .04); ctx.stroke(); for (let r = 0; r < 4; r++) { const y = cy + (hy - cy) * (.15 + r * .2), x = cx + (hx - cx) * (.15 + r * .2); ctx.beginPath(); ctx.moveTo(x - u * .018, y); ctx.lineTo(x + u * .018, y); ctx.stroke(); }
       ctx.beginPath(); ctx.moveTo(cx - half * 1.1, cy + u * .12); ctx.quadraticCurveTo(cx - half * .5, cy + u * .26, cx - half * .2, cy + u * .1); ctx.moveTo(cx + half * 1.1, cy + u * .12); ctx.quadraticCurveTo(cx + half * .5, cy + u * .26, cx + half * .2, cy + u * .1); ctx.stroke(); } // the spine and its knuckles; the shoulder blades
     ctx.beginPath(); ctx.moveTo(J.neck.x - u * .05, J.neck.y + u * .04); ctx.quadraticCurveTo(TS.l.x + u * .05, TS.l.y - u * .02, TS.l.x, TS.l.y + u * .03); ctx.moveTo(J.neck.x + u * .05, J.neck.y + u * .04); ctx.quadraticCurveTo(TS.r.x - u * .05, TS.r.y - u * .02, TS.r.x, TS.r.y + u * .03); ctx.stroke(); // the slope of the shoulders
-    ctx.fillStyle = SWORD_INK.cloth; ctx.beginPath(); ctx.moveTo(TH.l.x - u * .015, TH.l.y - u * .05); ctx.lineTo(TH.r.x + u * .015, TH.r.y - u * .05); ctx.lineTo(TH.r.x + u * .02, TH.r.y + u * .06); ctx.lineTo(TH.l.x - u * .02, TH.l.y + u * .06); ctx.closePath(); ctx.fill(); ctx.strokeStyle = SWORD_INK.clothEdge; ctx.lineWidth = lw; ctx.stroke(); // the wrap
-    ctx.strokeStyle = SWORD_INK.rust; ctx.lineWidth = Math.max(1, u * .025); ctx.beginPath(); ctx.moveTo(TH.l.x - u * .015, TH.l.y - u * .03); ctx.lineTo(TH.r.x + u * .015, TH.r.y - u * .03); ctx.stroke(); return; } // its rope
+    ctx.fillStyle = SK.cloth; ctx.beginPath(); ctx.moveTo(TH.l.x - u * .015, TH.l.y - u * .05); ctx.lineTo(TH.r.x + u * .015, TH.r.y - u * .05); ctx.lineTo(TH.r.x + u * .02, TH.r.y + u * .06); ctx.lineTo(TH.l.x - u * .02, TH.l.y + u * .06); ctx.closePath(); ctx.fill(); ctx.strokeStyle = SK.clothEdge; ctx.lineWidth = lw; ctx.stroke(); // the wrap
+    ctx.strokeStyle = SK.rust; ctx.lineWidth = Math.max(1, u * .025); ctx.beginPath(); ctx.moveTo(TH.l.x - u * .015, TH.l.y - u * .03); ctx.lineTo(TH.r.x + u * .015, TH.r.y - u * .03); ctx.stroke(); return; } // its rope
   if (i === 6) return head(ctx, P, t, quiet, lw);
   if (i === 7) { bone(ctx, J.shR, J.elR, .07, .052, C.skin, C.lit, C.sinew); bone(ctx, J.elR, J.handR, .054, .04, C.skin, C.lit, C.sinew, 1.2, .25); return; }
-  if (i === 8) { const dx = J.tip.x - J.handR.x, dy = J.tip.y - J.handR.y, L = Math.sqrt(dx * dx + dy * dy); ctx.save(); ctx.translate(J.handR.x, J.handR.y); ctx.rotate(Math.atan2(dy, dx)); cleaver(ctx, Math.max(u * .25, L), u * 1.35, quiet);
+  if (i === 8) { const dx = J.tip.x - J.handR.x, dy = J.tip.y - J.handR.y, L = Math.sqrt(dx * dx + dy * dy), g = POSE.great; if (g > .02) { energyBlade(ctx, J.handR, J.tip, u, g, quiet, t, 1.6); if (g < 1 && !quiet) { const f = g, px = J.handR.x + dx * f, py = J.handR.y + dy * f; ctx.fillStyle = SWORD_ENERGY.core; ctx.beginPath(); ctx.arc(px, py, u * .07, 0, TAU); ctx.fill(); } } // the great energy blade round the iron (its light running up it as it grows)
+    ctx.save(); ctx.translate(J.handR.x, J.handR.y); ctx.rotate(Math.atan2(dy, dx)); cleaver(ctx, Math.max(u * .25, L / (1 + g * GREAT)), u * 1.35, quiet, SK === SWORD_SKINS.ghost ? 1 : 0);
     const hit = Math.max(Number(P.swing) || 0, Number(P.spin) || 0); if (hit > .82) { ctx.strokeStyle = "rgba(255,248,236," + (quiet ? .7 : hit).toFixed(3) + ")"; ctx.lineWidth = Math.max(1.5, u * .05); ctx.beginPath(); // the impact frame: a starburst where the edge struck
       for (let q = 0; q < 6; q++) { const a = q * TAU / 6 + .3, r0 = u * .12, r1 = u * (.3 + (q % 2) * .15) * hit; ctx.moveTo(L + Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(L + Math.cos(a) * r1, Math.sin(a) * r1); } ctx.stroke(); }
-    ctx.restore(); ctx.fillStyle = SWORD_SKIN.skin; ctx.beginPath(); ctx.arc(J.handR.x, J.handR.y, u * .045, 0, TAU); ctx.fill(); if (POSE.two) { ctx.beginPath(); ctx.arc(J.handL.x, J.handL.y, u * .042, 0, TAU); ctx.fill(); } }
+    ctx.restore(); ctx.fillStyle = SK.skin; ctx.beginPath(); ctx.arc(J.handR.x, J.handR.y, u * .045, 0, TAU); ctx.fill(); if (POSE.two) { ctx.beginPath(); ctx.arc(J.handL.x, J.handL.y, u * .042, 0, TAU); ctx.fill(); } }
 }
+const cg0 = (sw) => !!sw?.change?.on;
 const POSE_DIR = () => (Math.sin(POSE.hips) >= 0 ? 1 : -1);
-// The head: long, bowed, a bald crown, grey hair to the shoulders behind it, a long beard before it; its face one lidless eye, and (with
-// `look.mouth`) a lipless mouth too wide for the face, a line until it opens on a heavy blow or in the flurry.
+// A blade of light from `a` (the hand) to `b` (its point), `k` its strength, `wide` its breadth: a soft glow, a bright edge, a white core.
+function energyBlade(ctx, a, b, u, k, quiet, t, wide = 1) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / L, ny = dx / L, w = u * .09 * wide * (quiet ? 1 : 1 + .08 * Math.sin(t * 17)), A = Math.max(0, Math.min(1, k));
+  ctx.fillStyle = SWORD_ENERGY.glow + (.28 * A).toFixed(3) + ")"; ctx.beginPath(); ctx.moveTo(a.x + nx * w * 1.9, a.y + ny * w * 1.9); ctx.lineTo(b.x + nx * w * .6, b.y + ny * w * .6); ctx.lineTo(b.x + dx / L * w * 1.4, b.y + dy / L * w * 1.4); ctx.lineTo(b.x - nx * w * .6, b.y - ny * w * .6); ctx.lineTo(a.x - nx * w * 1.9, a.y - ny * w * 1.9); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = SWORD_ENERGY.glow + (.75 * A).toFixed(3) + ")"; ctx.beginPath(); ctx.moveTo(a.x + nx * w, a.y + ny * w); ctx.lineTo(b.x + nx * w * .3, b.y + ny * w * .3); ctx.lineTo(b.x + dx / L * w, b.y + dy / L * w); ctx.lineTo(b.x - nx * w * .3, b.y - ny * w * .3); ctx.lineTo(a.x - nx * w, a.y - ny * w); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = SWORD_ENERGY.core; ctx.globalAlpha *= A; ctx.lineWidth = Math.max(1, w * .5); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha /= A || 1;
+}
+// The head: long, bowed, a bald crown, grey hair to the shoulders behind it, a long beard before it; its face one lidless eye under a
+// heavy brow (no mouth: Tim, 2026-12-31).
 function head(ctx, P, t, quiet, lw) {
-  const C = SWORD_SKIN, u = U, h = J.head, yaw = POSE.chest * .6 + POSE.hips * .4, fz = Math.cos(yaw), fx = Math.sin(yaw), hr = RIG.headR * u, wind = (quiet ? 0 : Math.sin(t * 2.4) * .03) + (Number(P.swing) || 0) * .08 + (P.turn >= 0 ? .15 * Math.sin(Math.PI * P.turn) : 0);
+  const C = SK, u = U, h = J.head, yaw = POSE.chest * .6 + POSE.hips * .4, fz = Math.cos(yaw), fx = Math.sin(yaw), hr = RIG.headR * u, wind = (quiet ? 0 : Math.sin(t * 2.4) * .03) + (Number(P.swing) || 0) * .08 + (P.turn >= 0 ? .15 * Math.sin(Math.PI * P.turn) : 0);
   ctx.strokeStyle = C.hairDark; ctx.lineWidth = Math.max(.8, u * .018); // the hair behind (drawn first: it hangs at the back of the head)
   for (let i = 0; i < 6; i++) { const sx = h.x - fx * hr * .6 + (i - 2.5) * hr * .22, sy = h.y - hr * .4; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx - fx * hr * .5 - wind * u, sy + hr * 1.3, sx - fx * hr * .7 - wind * u * 1.4, sy + hr * 2.4 + i * hr * .08); ctx.stroke(); }
   // the skull: tall, a bald dome, the jaw narrowing under it (toward the way the face turns)
@@ -191,11 +246,6 @@ function head(ctx, P, t, quiet, lw) {
   ctx.fillStyle = SWORD_INK.iris; ctx.beginPath(); ctx.ellipse(fxo + fx * hr * .1, ey, hr * .2 * wide, hr * .2, 0, 0, TAU); ctx.fill(); ctx.fillStyle = SWORD_INK.pupil; ctx.beginPath(); ctx.ellipse(fxo + fx * hr * .12, ey, hr * .08 * wide, hr * .15, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.arc(fxo - hr * .08, ey - hr * .1, hr * .05, 0, TAU); ctx.fill();
   ctx.strokeStyle = C.deep; ctx.lineWidth = Math.max(1.2, u * .03); ctx.beginPath(); ctx.moveTo(fxo - hr * .62 * wide, ey - hr * .3); ctx.quadraticCurveTo(fxo, ey - hr * .52 - (Number(P.roar) || 0) * hr * .12, fxo + hr * .62 * wide, ey - hr * .3); ctx.stroke(); // the brow, heavy, lowered further in a heavy blow
-  if (WATCHER_SWORD.look.mouth) { // the mouth (A/B, off by default): lipless, too wide, ear to ear under the beard's top; open, black, and its teeth
-    const roar = Math.max(0, Math.min(1, Number(P.roar) || 0)), my = h.y + hr * .5, mL = Math.max(fxo - hr * (.7 + .5 * wide), h.x - hw * .9), mR = Math.min(fxo + hr * (.7 + .5 * wide), h.x + hw * .9), mc = (mL + mR) / 2, mw = (mR - mL) / 2, open = hr * (.06 + roar * .55);
-    ctx.fillStyle = "#1a0e0c"; ctx.beginPath(); ctx.moveTo(mL, my - hr * .05); ctx.quadraticCurveTo(mc, my - open * .35, mR, my - hr * .05); ctx.quadraticCurveTo(mc, my + open, mL, my - hr * .05); ctx.closePath(); ctx.fill();
-    if (roar > .15) { ctx.fillStyle = "#e9e1cf"; for (let q = 0; q < 7; q++) { const tx = mc - mw * .8 + q * mw * .27, ty = my - open * .22; ctx.beginPath(); ctx.moveTo(tx - hr * .05, ty); ctx.lineTo(tx + hr * .05, ty); ctx.lineTo(tx, ty + hr * .12 * roar); ctx.closePath(); ctx.fill();
-      const by = my + open * .7; ctx.beginPath(); ctx.moveTo(tx - hr * .045, by); ctx.lineTo(tx + hr * .045, by); ctx.lineTo(tx, by - hr * .1 * roar); ctx.closePath(); ctx.fill(); } } }
 }
 // The blade's trail: its tip's arc over the last part of the turn or the swing (the same rig, re-posed a little back in time, its tip only).
 function trail(ctx, P, t, quiet) {
@@ -206,7 +256,9 @@ function trail(ctx, P, t, quiet) {
   P.turn = t0; P.swing = s0; ctx.stroke(); ctx.strokeStyle = SWORD_INK.trail + (.85 * k).toFixed(3) + ")"; ctx.lineWidth = Math.max(1, U * .04); ctx.stroke();
 }
 
-const REST_POSE = Object.freeze({ blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0, turn: -1, twist: 0, step: 0, roar: 0 });
+const REST_POSE = Object.freeze({ blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0, turn: -1, twist: 0, step: 0, roar: 0, hover: 0, great: 0, fours: 0, cork: -1, off: 0, offSwing: 0, air: 0, palm: 0 });
+// How high it goes (its own units, x `u`): life II's hover at 1, the float's and a leap's; its bob's pace (radians a second).
+const LIFT = Object.freeze({ hover: .5, leap: 1.25, bobRate: 1.7 });
 
 // Its marks in world space (s pixels a tile): every telegraph, then what it set loose. `e` the Watcher, `F` its fight.
 export function drawSwordMarks(ctx, e, F, s, now, quiet, page) {
@@ -229,10 +281,22 @@ export function drawSwordMarks(ctx, e, F, s, now, quiet, page) {
       if (sw.phase === "tell") ringMark(ctx, x, y, St.r * s, s, Math.min(1, T / St.tell)); break; }
     case "whirl": { const Wh = S.whirl; if (sw.phase === "dash") telegraphPoint(ctx, sw.ax * s, sw.ay * s, s, Math.min(1, T / Wh.dash));
       if (sw.phase === "tell") { ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, Wh.r * s, sw.a - Wh.arc / 2, sw.a + Wh.arc / 2); ctx.closePath(); ctx.fill(); ctx.stroke(); } break; }
+    // life II's and III's own telegraphs (F.px, F.py: where she is now)
+    case "echo": if (sw.phase === "windup") coneMark(ctx, x, y, sw.a, S.echo.r * s, S.echo.arc, s, T / S.echo.windup); break;
+    case "great": { const G = S.great; if (sw.phase === "tele") { const dx = sw.ax * s - x, dy = sw.ay * s - y, m = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / m, uy = dy / m, k = Math.min(1, T / G.tele);
+        if (sw.cnt % 2 === 0) lineMark(ctx, x, y, x + ux * G.vReach * s, y + uy * G.vReach * s, G.vWidth * s, s, k); // the downward slash: its beam's line, right across
+        else { const h = G.hSpan / 2 * s, ox = x + ux * s, oy = y + uy * s; lineMark(ctx, ox - uy * h, oy + ux * h, ox + uy * h, oy - ux * h, G.hWidth * s, s, k); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath(); // the level slash: its line, and arrows the way it will travel
+          for (let i = -2; i <= 2; i++) { const bx = ox - uy * i * s * 3, by = oy + ux * i * s * 3; ctx.moveTo(bx, by); ctx.lineTo(bx + ux * s * 1.4, by + uy * s * 1.4); ctx.lineTo(bx + ux * s * .9 - uy * s * .35, by + uy * s * .9 + ux * s * .35); } ctx.stroke(); } } break; }
+    case "dive": if (sw.phase === "windup" && Number.isFinite(F.px)) { const dx = F.px * s - x, dy = F.py * s - y, m = Math.sqrt(dx * dx + dy * dy) || 1, L = m + S.dive.past * s; lineMark(ctx, x, y, x + dx / m * L, y + dy / m * L, s * 1.6, s, T / S.dive.windup); } break; // the way it will dive, past her
+    case "burst": if (sw.phase === "windup" && Number.isFinite(F.px)) telegraphPoint(ctx, F.px * s, F.py * s, s, T / S.burst.windup); break;
+    case "palm": if (sw.phase === "tele") { const dx = sw.ax * s - x, dy = sw.ay * s - y, m = Math.sqrt(dx * dx + dy * dy) || 1; lineMark(ctx, x, y - s * .6, x + dx / m * S.palm.len * s, y + dy / m * S.palm.len * s, S.palm.width * s, s, T / S.palm.tele); } break;
+    case "throw": if (sw.phase === "windup" && Number.isFinite(F.px)) { const dx = F.px * s - x, dy = F.py * s - y, m = Math.sqrt(dx * dx + dy * dy) || 1; lineMark(ctx, x, y, x + dx / m * S.throw.reach * s, y + dy / m * S.throw.reach * s, S.throw.width * s, s, T / S.throw.windup); } break;
+    case "dual": if (sw.phase === "cuts" || sw.phase === "windup") coneMark(ctx, x, y, sw.a, S.dual.r * s, S.dual.arc, s, sw.phase === "cuts" ? T / S.dual.each : 0); break;
     case "plant": if (sw.phase === "windup") { ringMark(ctx, x, y, S.plant.ring * s, s, T / S.plant.windup); if (page) for (let ry = page.y0 + page.rule - 1 + .82; ry < page.y1 - page.foot + 1; ry += page.rule) { ctx.strokeStyle = DANGER.fill; ctx.lineWidth = Math.max(1, s * .2); ctx.beginPath(); ctx.moveTo(page.x0 * s, ry * s); ctx.lineTo((page.x1 + 1) * s, ry * s); ctx.stroke(); } } break;
   }
   // what it set loose
   for (const q of sw.beams) { if (!q.on) continue; const a = Math.atan2(q.dy, q.dx), hang = q.hang > 0 && !q.ret, glow = hang ? pulse : 1;
+    if (q.kind === "sword") { ctx.save(); ctx.translate(q.x * s, q.y * s - s * .5); ctx.rotate(quiet ? a : a + q.t * 14); EA.x = -s * .7; EA.y = 0; EB.x = s * .7; EB.y = 0; energyBlade(ctx, EA, EB, s * 1.3, 1, quiet, now / 1000); ctx.restore(); continue; } // a thrown energy blade, turning
     ctx.save(); ctx.translate(q.x * s, q.y * s); ctx.rotate(q.ret ? a + Math.PI : a); ctx.strokeStyle = hang ? DANGER.hex : SWORD_INK.trail + ".85)"; ctx.lineWidth = Math.max(2, s * .16 * glow); ctx.beginPath(); ctx.arc(-s * .35, 0, s * .55, -1.1, 1.1); ctx.stroke();
     ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .05); ctx.stroke(); ctx.restore(); }
   for (let i = 0; i < 2; i++) { const q = sw.rings[i]; if (!q.on) continue; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(2, S.clap.width * s * .7); ctx.beginPath(); ctx.arc(q.x * s, q.y * s, q.r * s, 0, TAU); ctx.stroke(); ctx.strokeStyle = i ? SWORD_INK.ghost + ".6)" : SWORD_INK.trail + ".6)"; ctx.lineWidth = Math.max(1, s * .05); ctx.stroke(); }
@@ -245,11 +309,54 @@ export function drawSwordMarks(ctx, e, F, s, now, quiet, page) {
     ctx.fillStyle = "rgba(40,24,80," + (.22 * fade).toFixed(3) + ")"; ctx.beginPath(); ctx.ellipse(q.x * s, q.y * s + s * .1, s * .45, s * .13, 0, 0, TAU); ctx.fill(); // where it hovers
     const hover = q.stuck > 0 ? s * .6 : s * (.45 + (quiet ? 0 : Math.sin(now / 260 + q.a) * .08));
     ctx.save(); ctx.translate(q.x * s, q.y * s - hover); ctx.rotate(ang); cleaver(ctx, s * 1.4, s * 1.2, quiet, fade); ctx.restore(); }
+  // the change: while it rises, the wave's ring shown round it and closing on where it will be let go; then the wave itself
+  const cg = sw.change, Wv = sw.wave, Ch = S.change;
+  if (cg?.on && !cg.out) { const k = Math.min(1, cg.t / Ch.rise); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .06); ctx.setLineDash(DASH_ON); ctx.beginPath(); ctx.arc(x, y, Ch.reach * s * (1 - .85 * k), 0, TAU); ctx.stroke(); ctx.setLineDash(DASH_OFF);
+    ctx.fillStyle = DANGER.fill; ctx.beginPath(); ctx.arc(x, y, Ch.width * s * 1.5, 0, TAU); ctx.fill(); }
+  if (Wv?.on) { const a = Math.max(.25, 1 - Wv.r / Ch.reach); ctx.strokeStyle = SWORD_ENERGY.glow + ((quiet ? .4 : .55) * a).toFixed(3) + ")"; ctx.lineWidth = Math.max(3, Ch.width * s * 1.6); ctx.beginPath(); ctx.arc(Wv.x * s, Wv.y * s, Wv.r * s, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = quiet ? SWORD_ENERGY.edge : SWORD_ENERGY.core; ctx.lineWidth = Math.max(1.5, Ch.width * s * .4); ctx.stroke(); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .05); ctx.stroke(); }
+  // the after-images (its own body in violet light) and what they will cut
+  for (const q of sw.ghosts || NONE) { if (!q.on) continue; const fade = q.t > q.hitAt ? Math.max(0, 1 - (q.t - q.hitAt) / S.ghost.fade) : Math.min(1, q.t / .12);
+    if (q.kind === "slash") { if (q.locked && q.t < q.hitAt) coneMark(ctx, q.tx * s, q.ty * s, q.a, q.r * s, q.arc, s, (q.t - q.aimAt) / Math.max(.01, q.hitAt - q.aimAt));
+      ghostBody(ctx, q.x * s, (q.y + .37) * s, (Number(e.scale) || 1.6) * s, now, quiet, fade, q.dir, q.t >= q.hitAt ? 1 - fade : 0, q.t < q.hitAt ? .8 : -.2, 0);
+      if (q.t >= q.hitAt && !quiet) { ctx.strokeStyle = SWORD_ENERGY.glow + (.8 * fade).toFixed(3) + ")"; ctx.lineWidth = Math.max(2, s * .22 * fade); ctx.beginPath(); ctx.arc(q.x * s, q.y * s, q.r * s * .85, q.a - q.arc / 2, q.a + q.arc / 2); ctx.stroke(); } continue; } // its cut, a moment
+    const ux = Math.cos(q.a), uy = Math.sin(q.a); if (q.t < q.aimAt) lineMark(ctx, q.fx * s, q.fy * s, q.ax * s, q.ay * s, q.width * s, s, q.t / q.aimAt);
+    else { ctx.strokeStyle = SWORD_ENERGY.glow + (.45 * fade).toFixed(3) + ")"; ctx.lineWidth = Math.max(2, q.width * s * .8); ctx.beginPath(); ctx.moveTo(q.fx * s, q.fy * s); ctx.lineTo(q.x * s, q.y * s); ctx.stroke(); }
+    ctx.save(); ctx.translate(q.x * s, q.y * s - s * .5); ctx.rotate(q.a); cleaver(ctx, s * 1.5, s * 1.3, quiet, fade); ctx.restore(); void ux; void uy; }
+  // the energy beams
+  for (const q of sw.arcs || NONE) { if (!q.on) continue; const x0 = q.x * s, y0 = q.y * s;
+    if (q.kind === "v") { const hx = x0 + q.ux * q.d * s, hy = y0 + q.uy * q.d * s; beamStroke(ctx, x0, y0, hx, hy, q.width * s, 1, quiet); ctx.fillStyle = SWORD_ENERGY.core; ctx.beginPath(); ctx.arc(hx, hy, q.width * s * .32, 0, TAU); ctx.fill(); ctx.strokeStyle = SWORD_ENERGY.edge; ctx.lineWidth = Math.max(1, s * .06); ctx.stroke(); } // its head, running out
+    else if (q.kind === "h") { const cx = x0 + q.ux * q.d * s, cy = y0 + q.uy * q.d * s, h = q.span / 2 * s; beamStroke(ctx, cx - q.uy * h, cy + q.ux * h, cx + q.uy * h, cy - q.ux * h, q.width * s, 1, quiet); }
+    else { const k = Math.max(0, q.life / Math.max(.01, S.palm.flash)); beamStroke(ctx, x0, y0 - (q.d ? 0 : s * .6), x0 + q.ux * q.reach * s, y0 + q.uy * q.reach * s, q.width * s, k, quiet); } }
+  // the streaks: the cut's line in the air, then bursting from its end back to its start (calm with reduced motion: they fade, no flash)
+  const Sk = S.streak;
+  for (const q of sw.streaks || NONE) { if (!q.on) continue; let done = -1; for (let i = 0; i < Sk.bursts; i++) if (streakBurstAt(i) <= q.t) done = i;
+    const left = done + 1 < Sk.bursts; if (left) { streakPoint(q, done + 1, SPT); const a = Math.min(1, q.t / Sk.tele); ctx.strokeStyle = DANGER.fill; ctx.lineWidth = Math.max(2, Sk.r * 2 * s); ctx.beginPath(); ctx.moveTo(SPT.x * s, SPT.y * s); ctx.lineTo(q.ax * s, q.ay * s); ctx.stroke();
+      ctx.strokeStyle = SWORD_ENERGY.glow + ".55)"; ctx.lineWidth = Math.max(2, s * .5); ctx.stroke(); // the streak itself: the light the cut left in the air
+      ctx.strokeStyle = quiet ? SWORD_ENERGY.edge : SWORD_ENERGY.hot + (.6 + .4 * pulse * a).toFixed(3) + ")"; ctx.lineWidth = Math.max(1.5, s * .14); ctx.stroke(); } // what has yet to burst, glowing (steady with reduced motion)
+    for (let i = 0; i <= done; i++) { const age = q.t - streakBurstAt(i), k = Math.max(0, 1 - age / BURST_LIFE); if (k <= 0) continue; streakPoint(q, i, SPT);
+      if (quiet) { ctx.fillStyle = SWORD_ENERGY.glow + (.35 * k).toFixed(3) + ")"; ctx.beginPath(); ctx.arc(SPT.x * s, SPT.y * s, Sk.r * s * .8, 0, TAU); ctx.fill(); continue; }
+      ctx.fillStyle = SWORD_ENERGY.hot + (.85 * k).toFixed(3) + ")"; ctx.beginPath(); ctx.arc(SPT.x * s, SPT.y * s, Sk.r * s * (1.2 - .5 * k), 0, TAU); ctx.fill();
+      ctx.strokeStyle = SWORD_ENERGY.edge; ctx.lineWidth = Math.max(1, s * .08 * k); ctx.beginPath(); ctx.arc(SPT.x * s, SPT.y * s, Sk.r * s * (1.5 - .4 * k), 0, TAU); ctx.stroke(); } }
   if (sw.waves.on && page) { const Wv = sw.waves; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(2, s * .22); ctx.beginPath();
     for (let ry = page.y0 + page.rule - 1 + .82; ry < page.y1 - page.foot + 1; ry += page.rule) for (const sg of SIDES) { const hx = (Wv.x + sg * Wv.r) * s; ctx.moveTo(hx - sg * s * .9, ry * s); ctx.lineTo(hx, ry * s); } ctx.stroke(); }
   ctx.restore();
 }
-const SIDES = Object.freeze([-1, 1]), DASH_ON = [6, 5], DASH_OFF = [];
+const SIDES = Object.freeze([-1, 1]), DASH_ON = [6, 5], DASH_OFF = [], NONE = Object.freeze([]), SPT = { x: 0, y: 0 }, EA = { x: 0, y: 0 }, EB = { x: 0, y: 0 }, BURST_LIFE = .28;
+// An arc about to be cut: its wedge, and its edge closing as the blow comes.
+function coneMark(ctx, x, y, a, r, arc, s, k) { k = Math.max(0, Math.min(1, k)); ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a - arc / 2, a + arc / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = DANGER.hex; ctx.lineWidth = Math.max(1, s * .08); ctx.beginPath(); ctx.arc(x, y, r * k, a - arc / 2, a + arc / 2); ctx.stroke(); }
+// An energy beam from (ax, ay) to (bx, by), `w` wide, at strength `k`: its glow, its edge, its core (no flicker with reduced motion).
+function beamStroke(ctx, ax, ay, bx, by, w, k, quiet) { if (k <= 0) return; const A = quiet ? Math.min(.7, k) : k;
+  ctx.strokeStyle = SWORD_ENERGY.glow + (.22 * A).toFixed(3) + ")"; ctx.lineWidth = Math.max(3, w * 1.25); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+  ctx.strokeStyle = SWORD_ENERGY.edge; ctx.globalAlpha *= A; ctx.lineWidth = Math.max(2, w * .5); ctx.stroke(); ctx.strokeStyle = SWORD_ENERGY.core; ctx.lineWidth = Math.max(1, w * .2); ctx.stroke(); ctx.globalAlpha /= A; }
+// An after-image's body: the Swordsman's rig in violet light at (k, b), `u` its unit, `a` its strength; `swing` its cut, `lift` its blade, `hov` how high.
+const GHOST_POSE = { blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0, turn: -1, twist: 0, step: 0, roar: 0, hover: 0, great: 0, fours: 0, cork: -1, off: 0, offSwing: 0, air: 0, palm: 0 };
+const GHOST_F = { life: 3, sw: { pose: GHOST_POSE, rest: 0, half: true } };
+function ghostBody(ctx, k, b, u, now, quiet, a, dir, swing, lift, hov) {
+  if (a <= .01) return; const P = GHOST_POSE; P.dir = dir < 0 ? -1 : 1; P.swing = swing; P.lift = lift; P.twist = swing > 0 ? 1 - swing : -.8; P.lean = .4 * P.dir; P.hover = hov; P.step = swing;
+  drawSwordsman(ctx, k, b, u, GHOST_F, now / 1000, quiet, false, a);
+}
 // A point it is about to land on: a closing ring and a cross.
 function telegraphPoint(ctx, x, y, s, k) { k = Math.max(0, Math.min(1, k)); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); ctx.arc(x, y, s * (1.2 - .6 * k), 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - s * .4, y); ctx.lineTo(x + s * .4, y); ctx.moveTo(x, y - s * .4); ctx.lineTo(x, y + s * .4); ctx.stroke(); }
 // A disc about to be struck: filled, its edge, and a ring closing on its edge as the blow comes.
