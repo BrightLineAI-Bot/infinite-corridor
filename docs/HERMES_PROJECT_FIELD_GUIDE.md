@@ -8,6 +8,14 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — Quieter relic notices
+
+Tim (2026-12-31): relic drop and salvage banners were too noisy; only a relic drop better than the gear he wears should be announced, following his auto-salvage settings, and the rest belongs on the small HUD line where the Wardrobe cache notice shows.
+
+**CODE:** `relic-drops.ts` `RELIC_NOTICE` holds the merge window (`coalesceMs` 12000, game time from `game.lastUpdateNow`) and wording; `relicUpgradeOverWorn(save, item)` judges an upgrade by power alone against every equipped piece of the slot (an empty slot counts). `relic-drops-run.ts` `relicDropOnKill` and `relicTierDropOnKill` push their banner only when the drop is stored and an upgrade; otherwise `quietDrop` calls `Game.noteRelicQuiet` unless auto-salvage (`noteAuto`) or spare gear (`noteSpare`) already said it. `Game.quietLive` decides whether a quiet line merges. `noteAuto` counts relics (`relicNoticed`), and `autoSalvageText` names a lone relic with `AUTO_SALVAGE.relicNotice.quiet` forge words. `obtainDrop` no longer raises RELIC SALVAGED. Test: `tests/quiet-relics.test.ts`.
+
+**BOUNDARY:** No save change and no new setting; a drop auto-salvage takes never raises a banner. Rolls, drop counters and items are unchanged. The upgrade judge looks only at equipped gear, not preset-held gear. Quiet lines use the existing `#message` path; nothing per frame is added.
+
 ## Release 1560 — The Flesh Giant
 
 Tim (2026-12-29/31): the Charnel Censer should raise a corpse golem: four arms, bile, smart AI, a Wraith form with an axe and a cleaver, grooming; "15% when he's up, 25% in wraith form"; renamed the Flesh Giant; then a polish pass to a readable, grotesque but beautiful body.
