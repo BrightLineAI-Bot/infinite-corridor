@@ -8,6 +8,22 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1558 — Capture scenes, review pass 5
+
+**CODE:**
+- **`capture-scene-art-3.ts`:**
+  - `sweptTail`: one continuous tube along a Catmull-Rom spline in one sculpt group, with tapering or profiled radius. It returns samples, tangents and radii for ridges and tufts.
+  - `smoothChain` for worm chains.
+  - `sculptRig` exported.
+- **`capture-scene-paint.ts` `paintRock`:** no lip on row 0, so masses that run off the canvas have no stray top line.
+- **Scenes rebuilt or refined in art-3, art-4 and art-5:** Lumenlynx (Tim's figure), Sun Titan, Kitefather, Machine Queen, Void Walker, Nanobot Knight, King Cobra, Mimic Eye, Unfolder, Wild Stegosaurus, the trail cam, Apatosaurus, Pachydomus, Ankylo, Triceratops hatchling and grown, Tremor Worm and Astral Worm.
+- **Dead code:** about 340 lines of superseded painters removed.
+
+**BOUNDARY:**
+- Art only: no rule, trigger, save or gameplay change.
+- The table version is unchanged.
+- docs/art-bible.md is the bar.
+
 ## Release 1557 — The Crown Sling's trebuchet throw
 
 **CODE:**
