@@ -8,6 +8,27 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1549 — The Crown Sling
+
+**CODE:**
+- **`src/crown-sling.ts` (new):**
+  - **Table:** `CROWN_SLING` holds steps 100..500, cost 1 per 100, `regionCostScale` 2, compass max 500, landing (tree radius 16, 5 probes, 1 isolated build, grace 2500 ms), ground fallback, the nearest-crown note, region search (near 40, ±30° cone to 1500, step 4, max 60000 reads), keep-off 6, guard (foes 8, hurt 5000 ms), log 8, and unlock on a felling or `ascended`.
+  - **Functions:** `ensureCrownSling`, `crownSlingUnlocked`, `slingGuard`, `crownSlingReady`, `planCrownSling` (isolated clones only), `looseCrownSling` (load, re-verify or revert, place, `clearCarriedStates`, `takeCrownRest`, spend, log), `layCrownSling` (at the end of `loadArea`).
+- **`src/crown-sling-render.ts`:** the Standard View sling, bound when locked.
+- **`src/close-view-crown-relics.ts`:** the `crownSling` and `crownSlingBound` models.
+- **`src/crown-sling-scene.ts`:** the two-shot pixel scene. The commit runs behind its first painted frame, and it is skippable.
+- **main.ts:** the panel. **skylands.ts:** a `VISCERA_GUIDE` sink.
+- **Tests:** tests/crown-sling.test.ts.
+
+**BOUNDARY:**
+- No generator, tile or pin change. The sling is an object laid after every other placement; crown-relics' fingerprint leaves it out, and the overworld-793 digest is unchanged.
+- **Save:** additive at schema 14 (`save.crownSling`).
+- **Exploration:** only the landing section is explored.
+- **Never written:** the player's waypoint, compass and quests.
+- **Region aim** never forces a type; it searches the generated world.
+- **Off course:** the nearest-crown map pin awaits the Atlas pages work; for now it's a cue and a log entry.
+- **Reduced motion:** a 0.35 s white fade.
+
 ## Release 1548 — The Watcher in three lives
 
 **CODE:**

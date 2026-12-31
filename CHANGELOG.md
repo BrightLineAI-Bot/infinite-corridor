@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Release 1549, the Crown Sling: a living bough on every great tree's crown, bound until you have faced the Watcher.
+  - **Where it throws you:** 100–500 sections to another crown, toward your compass, or to a region type you have walked (twice the Divine Viscera, on the real distance).
+  - **The flight:** loosing it plays a short scene, the bough snapping forward and the sky beyond. The Nimbus rides along.
+  - **Off course:** blown onto open ground, it tells you where the nearest crown answers.
+  - **Cost:** viscera are spent only when you land, and your waypoint and quests are never changed.
+
 - Release 1548, the Watcher remade in three lives, each with its own body:
   - **The Shut Eye.**
   - **The Reader:** the eye with the sigil's tools hung beneath it. It breaks the floor along the sigil's stroke while the rim crumbles inward.
