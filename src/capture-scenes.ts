@@ -94,6 +94,7 @@ export const CAPTURE_SCENES = f({
   // the Bestiary's count (save.codex.kills); a Fracture Warden by the areas it has sealed (save.fractureSeals, any body); the Mire
   // Heart by its own tally (save.captureScenes.tally.mireHeart: its kills are the Morphing Blob's in the Bestiary).
   gateRevenant: row4("The Gate Revenant", "gateRevenant", "A dungeon chamber, the gate the Wayfarer came in by dark behind her. The torches gutter and lean toward it; a hooded wraith drifts through the gate, half there, without hurry, and looms over her: its cape flings back into wings and its chest splits into one fanged maw, lava in its throat."),
+  hollowMarshal: row4("The Hollow Marshal", "hollowMarshal", "Moonrise over a fog chasm: a causeway runs out over it and ends in the air. At its broken end a squat armoured sentry keeps its post by a brazier, turns its visor to you and levels its halberd."),
 });
 export const CAPTURE_SCENE_IDS = f(Object.keys(CAPTURE_SCENES));
 // The hatchling's experience for each stage: his forms' own thresholds (hatchling.ts HATCHLING.growth).

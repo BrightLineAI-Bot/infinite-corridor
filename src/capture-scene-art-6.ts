@@ -150,11 +150,11 @@ function* chamberBackdrop() {
   return { wall: gridSprite("wall", g, W, H), fg: gridSprite("fg", fg, W, H) };
 }
 // A torch flame: three nested tongues that lean and flicker (keys), guttering to a stub over `gutter` [t0, t1].
-function flame(x, y, k, calm, t0 = 0, gutter = null, lean = 0) {
+function flame(x, y, k, calm, t0 = 0, gutter = null, lean = 0, inks = ["tc1", "tc2", "tc3"]) {
   const tongue = (h, wd, fill, i) => ({ shape: "poly", points: [[-wd, 0], [-wd * .7, -h * .45], [-wd * .15, -h * .8], [0, -h], [wd * .3, -h * .7], [wd * .8, -h * .35], [wd, 0], [0, wd * .5]], x, y, fill, scale: k, rot: lean,
     keys: calm ? [] : [...Array.from({ length: 9 }, (_, j) => ({ t: t0 + j * .17, rot: lean + Math.sin(j * 2.1 + i) * .12, scale: k * (.88 + .14 * Math.sin(j * 1.7 + i * 2)) })),
       ...(gutter ? [{ t: gutter[0], rot: lean - .5, scale: k * .9 }, { t: gutter[1], rot: lean - .9, scale: k * .35 }] : [])] });
-  return [tongue(12, 4.4, "tc1", 0), tongue(9, 3, "tc2", 1), tongue(5, 1.6, "tc3", 2)];
+  return [tongue(12, 4.4, inks[0], 0), tongue(9, 3, inks[1], 1), tongue(5, 1.6, inks[2], 2)];
 }
 const STONE_INTO = ["st0", "st1", "st2", "st3", "st4", "st5", "tc0", "tc1", "tc2", "sh1", "sh2", "pl0", "pl1", "pl2", "pl3", "tr1", "tr3"];
 function chamberScene(id, bd, calm, { wraith = null, gutter = false } = {}) {
@@ -237,4 +237,129 @@ export function* gateRevenantSequenceGen(calm) {
   ], { color: "tx", shadow: "ink" });
 }
 
-export const CAPTURE_PAINTED_6 = f({ gateRevenant: gateRevenantSequenceGen });
+// ================================================================== the Hollow Marshal
+// renderer.ts actor() and the Close View's hollowMarshal: a squat, broad sentry in wine-red armour (#78434a over #332429), a
+// crested helm with a brass visor frame round a dark slit and two brass crest tines, a brass gorget, iron tassets, a cape,
+// armoured legs bent at the knee, and a brass halberd (#b99b68) carried at guard: the shaft up and forward from the fist, a leaf
+// blade and a back axe. "A guardian of a crossing that no longer leads anywhere. It keeps its post all the same."
+export const MARSHAL_PALETTE = f({
+  ink: "#05060b", sk0: "#080c1a", sk1: "#0f1628", sk2: "#17223a", sk3: "#24334f", sk4: "#36486a", sk5: "#536888",
+  mn0: "#8c98b4", mn1: "#c4cede", mn2: "#eef2f8",
+  rk0: "#0b0d15", rk1: "#151a26", rk2: "#212838", rk3: "#323a4c", rk4: "#4a5266", rk5: "#6c7286",
+  fg0: "#1c2538", fg1: "#2c3850", fg2: "#46546e", fg3: "#6a7890",
+  ar0: "#1c1216", ar1: "#332429", ar2: "#55313a", ar3: "#78434a", ar4: "#a2606a",
+  br0: "#4a3a20", br1: "#86703f", br2: "#b99b68", br3: "#e8d2a0",
+  ir0: "#16181e", ir1: "#2c3038", ir2: "#4a505c", ir3: "#7a8290",
+  fi0: "#7a2c0e", fi1: "#d0661e", fi2: "#ffb040", fi3: "#fff0b8", tx: "#f0ecf4",
+});
+export const MARSHAL_SCENE = f({ shots: f({ post: 3600, guard: 4600 }), title: "The Hollow Marshal" });
+const MARSHAL_MATS = f({
+  plate: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3", "ar4"], tex: "metal", texK: .4, spec: .02, glint: "mn1", rim: "mn1", dither: .2 },
+  dark: { ramp: ["ink", "ink", "ar0", "ar1", "ar2", "ar3"], tex: "metal", texK: .4, rim: "mn0", dither: .2 },
+  cape: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3"], tex: "soft", texK: .4, rim: "mn0", dither: .2 },
+  brass: { ramp: ["ink", "br0", "br1", "br2", "br3"], tex: "metal", texK: .3, spec: .04, glint: "fi3", rim: "br3", dither: .2 },
+  iron: { ramp: ["ink", "ir0", "ir1", "ir2", "ir3"], tex: "metal", texK: .4, spec: .02, glint: "mn2", rim: "mn1", dither: .2 },
+  slit: { ramp: ["ink", "ink", "ar0"] },
+  blade: { ramp: ["br0", "br1", "br2", "br3"], spec: .12, glint: "mn2", rim: "mn2" },
+});
+// Its parts at the feet's middle (ox, oy), K pixels a unit (the Marshal about 150 units tall). lev: 0 the halberd at guard,
+// 1 levelled point first at the viewer; cape: sway phase.
+function marshalParts({ lev = 0, cape = 0, head = 0 }, o, K) {
+  const R = sculptRig(o, K), sw = Math.sin(cape * Math.PI * 2) * 4;
+  // the cape behind, from the shoulders to the ground, stirring
+  R.mem([[-26, -112], [-46, -84], [-56 + sw, -40], [-58 + sw, -2], [-34 + sw * .6, 2], [-12, -4], [12 + sw * .4, -2], [30, -40], [28, -112]], -20, "cape", { hub: [0, -116], fold: .6, folds: 6, foldPhase: cape * 2 });
+  // legs planted wide and bent at the knee, armoured: thigh plate, a ridged knee cop, greaves, sabatons
+  for (const [s, z, m] of [[-1, -6, "dark"], [1, 6, "plate"]]) {
+    R.tube([[s * 14, -66, 12, z], [s * 20 + 5, -36, 9.5, z + 2], [s * 22, -8, 8, z]], m, 1);
+    R.e([s * 20 + 7, -37, z + 7], [7, 7.5, 4], "iron", s * .2, 0); R.box([s * 22 + 2, -4, z + 2], [9, 4, 6], "iron", 0, 2);
+  }
+  // one armoured trunk, squat and broad: hips, a deep chest, a breastplate with a ridge, the faulds and tassets
+  R.e([0, -66, 0], [24, 14, 16], "dark", 0, 1); R.e([0, -90, 0], [30, 22, 18], "dark", 0, 1); R.e([0, -106, -2], [34, 12, 16], "dark", 0, 1);
+  R.box([2, -90, 12], [24, 18, 6], "plate", 0, 7); R.box([3, -90, 17], [2.4, 15, 2], "plate", 0, 1.5);
+  R.box([0, -70, 12], [22, 4, 4], "plate", 0, 2); R.box([0, -63, 12], [20, 4, 4], "dark", 0, 2);
+  for (const s of [-1, 1]) R.box([s * 13, -52, 10], [9, 9, 3], "iron", s * .14, 2);
+  // pauldrons, three lames each, the near one forward
+  for (const [s, z] of [[-1, -4], [1, 12]]) for (let i = 0; i < 3; i++) R.box([s * (30 + i * 2), -108 + i * 7, z + 2 - i], [15 - i, 5, 11], i ? "dark" : "plate", s * (-.35 - i * .12), 3);
+  // the free arm hanging with its gauntlet; the halberd arm bent to the fist at its guard
+  R.tube([[-34, -100, 10, -8], [-40, -76, 8, -8], [-38, -56, 7, -6]], "dark", 1); R.box([-38, -52, -4], [6, 6, 5], "iron", .2, 2.5);
+  const fist = [26, -66]; R.tube([[32, -100, 10, 10], [38, -80, 8, 12], [fist[0] + 2, fist[1] - 2, 7, 16]], "plate", 1); R.box([fist[0], fist[1], 18], [7, 6.5, 6], "iron", 0, 2.5);
+  // the gorget and the crested helm (dark), its narrow brass visor frame round the slit, a crest ridge, two crest tines
+  const hx = head * 4;
+  R.e([0, -114, 4], [16, 5, 13], "dark", 0, 0); R.c([-12, -113, 14], [12, -113, 14], 1.2, 1.2, "brass", 0);
+  R.e([hx, -130, 3], [15, 18, 15], "dark", 0, 2); R.e([hx + 2, -124, 9], [13, 10, 10], "dark", 0, 2);
+  R.c([hx - 2, -148, 0], [hx + 6, -124, 14], 3, 2.4, "plate", 2);
+  R.box([hx + 4, -128, 17], [10, 2.4, 2], "brass", 0, 1); R.box([hx + 4, -128, 19.4], [8.6, .9, 1], "slit", 0, .3);
+  for (const s of [-1, 1]) R.c([hx + s * 7, -144, 2], [hx + s * 10 - 6, -170, -4], 3.4, .7, "brass", 0);
+  // the halberd: a long shaft through the fist, a brass leaf blade, a back axe and a hook; at guard up and forward, levelled by `lev`
+  const a = -1.12 + lev * .98, dx = Math.cos(a), dy = Math.sin(a), at = (k, n = 0) => [fist[0] + dx * k - dy * n, fist[1] + dy * k + dx * n];
+  const z = 20 + lev * 10;
+  R.c([...at(-50), z - 2], [...at(118), z], 2.8, 2.4, "iron", 0);
+  R.mem([at(112), at(126, -9), at(156), at(126, 9)], z + 1, "blade", { veins: [[...at(114), ...at(150)]], veinW: .8 });
+  R.mem([at(96, -2), at(114, -2), at(122, -26), at(106, -22), at(96, -14)], z + 1, "blade", { veins: [[...at(100, -3), ...at(116, -21)]], veinW: .7 });
+  R.mem([at(100, 2), at(108, 2), at(110, 14), at(104, 10)], z + 1, "blade");
+  R.c([...at(94), z + 1], [...at(116), z + 1], 3.6, 3.6, "brass", 0); R.c([...at(-50), z - 2], [...at(-42), z - 2], 3.4, 3, "brass", 0);
+  return R.P;
+}
+const MARSHAL_LIGHT = f({ key: [.6, .35, .7], keyK: .36, amb: .02, fill: .06, wrap: .2, gamma: 1.5, rim: [-.4, -1], rimK: 2.2, outline: "ink", edgeRim: false, rough: .03, line: 7 });
+const FIRE_INTO = ["rk1", "rk2", "rk3", "rk4", "ar1", "ar2", "ar3", "ar4", "br1", "br2", "br3", "ir1", "ir2", "ir3", "fi1", "fi2", "fg1", "fg2"];
+function* marshalPost(calm) {
+  const W = W0, H = H0, g = blank(W, H);
+  // far cliffs across the chasm, pale with distance; the causeway running out over the fog and ending in the air
+  paintRock(g, W, H, [[-4, 150], [30, 132], [56, 140], [80, 120], [118, 134], [150, 116], [W + 4, 128], [W + 4, 214], [-4, 214]], { cell: 8, stretch: [1.4, .9], value: .3, gain: .4, ramp: ["sk2", "sk3", "sk4", "sk5"], key: [.4, -.6, .5], lip: "mn0", lipW: 1, lipMin: .55, seed: 6211 }); yield;
+  const cw = [[-4, 300], [-4, 262], [40, 236], [74, 214], [98, 202], [110, 200], [116, 206], [112, 212], [104, 214], [92, 230], [70, 254], [40, 292], [30, 330]];
+  paintRock(g, W, H, cw, { cell: 6, stretch: [2.2, .55], value: .1, gain: .6, grain: .03, dither: .3, crack: .2, ledge: 2, lipW: 1, lipMin: .3, ramp: ["ink", "rk0", "rk1", "rk2", "rk3", "rk4"], key: [.5, -.7, .5], lip: "mn0", seed: 6212 }); yield;
+  // the broken arches under it, and the near cliff edge we stand on
+  paintRock(g, W, H, [[-4, 270], [20, 262], [28, 330], [-4, 330]], { cell: 7, stretch: [.7, 1.6], value: -.05, gain: .4, ramp: ["ink", "rk0", "rk1", "rk2"], key: [.6, -.4, .5], lip: "rk3", lipW: 1, lipMin: .5, seed: 6213 });
+  const fg = blank(W, H);
+  paintRock(fg, W, H, [[110, H + 4], [124, 296], [150, 284], [176, 290], [W + 4, 282], [W + 4, H + 4]], { cell: 9, stretch: [1.2, 1], value: -.08, gain: .4, ramp: ["ink", "ink", "rk0", "rk1", "rk2"], key: [-.6, -.6, .4], lip: "rk3", lipW: 1, lipMin: .5, seed: 6214 }); yield;
+  // the Marshal at the causeway's broken end, small, its brazier beside it
+  const m = paintBody(marshalParts({ cape: .2 }, [20, 58], .34), { w: 50, h: 64, mats: MARSHAL_MATS, light: { ...MARSHAL_LIGHT, keyK: .4, rimK: 2.2 }, seed: 6215 }); stamp(g, W, H, m, 102 - 20, 203 - 58);
+  for (let y = 196; y < 203; y++) { g[y * W + 116] = "ir1"; g[y * W + 117] = "ir2"; } for (let i = -2; i <= 2; i++) g[196 * W + 116 + i] = "ir2";
+  yield;
+  const sc = { id: "marshalPost", w: W, h: H, period: 8, still: .3, seed: 6210, palette: MARSHAL_PALETTE, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [60, "sk1"], [110, "sk2"], [150, "sk3"], [190, "sk4"]] },
+    { id: "stars", kind: "stars", area: [0, 0, W, 110], count: 50, ramp: ["sk3", "sk5", "mn1"], twinkle: calm ? 0 : .4, dim: 2.2, seed: 6216 },
+    { id: "moon", kind: "disc", x: 120, y: 150, r: 26, ramp: ["mn0", "mn1", "mn2"], light: [-.3, -.6], texture: .2 },
+    { kind: "glow", x: 120, y: 150, r: 80, tint: "mn0", amounts: [.12, .24, .36], into: ["sk1", "sk2", "sk3", "sk4", "sk5", "mn0"], only: ["sky", "stars"], falloff: 1.4 },
+    smokeOf(calm, "cloud", [0, 90, W, 90], { scale: [50, 14], ramp: ["sk1", "sk2", "sk3"], rim: "mn0", rimAt: .45, threshold: .58, profile: [0, .5, 1], light: [0, 1], lit: .6, speed: [1, 0], seed: 6217 }),
+    gridSprite("land", g, W, H),
+    smokeOf(calm, "chasm", [0, 200, W, 120], { scale: [46, 12], ramp: ["fg0", "fg1", "fg2", "fg3"], threshold: .44, profile: [0, .6, 1], light: [0, -1], lit: .6, speed: [-2, 0], warpSpeed: [1, 1], seed: 6218 }),
+    { kind: "glow", x: 116, y: 194, r: 30, squash: 1, tint: "fi2", amounts: [.15, .3, .45], into: FIRE_INTO, falloff: 1.4, ...(calm ? {} : { flicker: .15 }) },
+    { id: "fire", kind: "vector", area: [108, 180, 18, 18], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: flame(116, 196, .5, calm, 0, null, 0, ["fi1", "fi2", "fi3"]) },
+    smokeOf(calm, "mistNear", [0, 250, W, 70], { scale: [40, 10], ramp: ["fg0", "fg1", "fg2"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [-3, 0], warpSpeed: [1, -1], seed: 6219 }),
+    gridSprite("near", fg, W, H),
+    { kind: "particles", area: [100, 170, 40, 30], count: calm ? 0 : 10, drift: [6, -26], wobble: 2, bob: 1, ramp: ["fi0", "fi1", "fi2"], cycles: 1, spread: 2, seed: 6220 },
+  ] };
+  return sc;
+}
+function* marshalGuard(calm) {
+  const W = W0, H = H0, g = blank(W, H);
+  // low on the causeway: its worn paving running at us, its broken end past the Marshal, fog boiling up out of the chasm
+  paintRock(g, W, H, [[-4, 262], [60, 250], [130, 252], [W + 4, 258], [W + 4, H + 4], [-4, H + 4]], { cell: 12, stretch: [2.2, .55], value: .08, gain: .6, grain: .03, dither: .3, crack: .2, ledge: 2, lipW: 1, lipMin: .3, ramp: ["ink", "rk0", "rk1", "rk2", "rk3", "rk4"], key: [.6, -.7, .5], lip: "mn0", seed: 6231 }); yield;
+  const o = [84, 262], K = 1.08;
+  const poses = calm ? { lev: [{ lev: 1, cape: .3, head: 1 }] } : { guard: [{ cape: 0 }, { cape: .33 }, { cape: .66 }], turn: [{ cape: .2, head: 1 }], lev: [{ lev: .5, cape: .3, head: 1 }, { lev: 1, cape: .4, head: 1 }] };
+  const spr = yield* poseSprite((p) => paintBody(marshalParts(p, o, K), { w: W, h: 268, mats: MARSHAL_MATS, light: MARSHAL_LIGHT, seed: 6232 }), poses, [o[0], o[1]], 3);
+  const MK = calm ? [{ t: 0, x: 84, y: 284, pose: "lev" }] : keysOf([[0, 84, 286, { pose: "guard" }], [1.8, null, null, { pose: "turn" }], [2.5, null, null, { pose: "lev" }], [4.6, 84, 284]]);
+  const sc = { id: "marshalGuard", w: W, h: H, period: 8, still: .3, seed: 6230, palette: MARSHAL_PALETTE, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [80, "sk1"], [150, "sk2"], [210, "sk3"], [250, "sk4"]] },
+    { id: "moon", kind: "disc", x: 90, y: 104, r: 34, ramp: ["mn0", "mn1", "mn2"], light: [-.3, -.6], texture: .2 },
+    { kind: "glow", x: 90, y: 104, r: 110, tint: "mn0", amounts: [.12, .24, .36], into: ["sk1", "sk2", "sk3", "sk4", "sk5", "mn0"], only: ["sky"], falloff: 1.4 },
+    smokeOf(calm, "cloud", [0, 120, W, 110], { scale: [50, 16], ramp: ["sk1", "sk2", "sk3"], rim: "mn0", rimAt: .45, threshold: .56, profile: [0, .5, 1], light: [-.4, 1], lit: .6, speed: [1, 0], seed: 6233 }),
+    smokeOf(calm, "chasm", [0, 200, W, 70], { scale: [40, 12], ramp: ["fg0", "fg1", "fg2", "fg3"], threshold: .46, profile: [0, .6, 1], light: [0, -1], lit: .6, speed: [-2, 0], warpSpeed: [1, 1], seed: 6234 }),
+    gridSprite("road", g, W, H),
+    { id: "marshal", kind: "image", sprite: spr, keys: MK, area: [0, 0, W, H] },
+    { kind: "glow", x: 150, y: 250, r: 120, squash: 1, tint: "fi2", amounts: [.1, .2, .3], into: FIRE_INTO, falloff: 1.5, ...(calm ? {} : { flicker: .12 }) },
+    smokeOf(calm, "mist", [0, 240, W, 80], { scale: [40, 10], ramp: ["fg0", "fg1", "fg2"], threshold: .54, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [-3, 0], warpSpeed: [1, -1], seed: 6235 }),
+    { kind: "particles", area: [100, 160, 80, 110], count: calm ? 0 : 18, drift: [-14, -36], wobble: 3, bob: 1, ramp: ["fi0", "fi1", "fi2"], cycles: 1, spread: 2, seed: 6236 },
+  ] };
+  return sc;
+}
+export function* hollowMarshalSequenceGen(calm) {
+  const post = yield* marshalPost(calm), guard = yield* marshalGuard(calm), T = MARSHAL_SCENE.shots;
+  return seqOf("hollowMarshal", MARSHAL_SCENE.title, { post, guard }, [
+    { scene: "post", duration: T.post, transition: { kind: "fade", duration: 700 }, key: calm ? 2400 : 2600 },
+    { scene: "guard", duration: T.guard, key: calm ? 3400 : 3600, captions: [nameCaption(MARSHAL_SCENE.title, [2200, T.guard], 300)] },
+  ], { color: "tx", shadow: "ink" });
+}
+
+export const CAPTURE_PAINTED_6 = f({ gateRevenant: gateRevenantSequenceGen, hollowMarshal: hollowMarshalSequenceGen });
