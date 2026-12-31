@@ -2071,10 +2071,13 @@ function* apatoScene(seq, calm) {
       { kind: "disc", x: 104, y: 176, r: 30, ramp: ["s5", "su"], texture: 0, light: [0, -1] },
       { kind: "glow", x: 104, y: 176, r: 170, squash: 1.1, tint: "su", amounts: [.15, .3, .45], into: ["s1", "s2", "s3", "s4", "s5", "m1", "m2"], only: ["sky", "clouds"], falloff: 1.2 },
       smokeOf(calm, "clouds", [0, 20, W, 150], { scale: [70, 14], ramp: ["s1", "s2", "m1", "s3"], rim: "s4", rimAt: .5, threshold: .5, profile: [0, .4, 1], light: [.1, 1], lit: .6, speed: [2, 0], seed: 532 }),
+      // pass 5: the treeline stands behind it, so its whole back rides clear above the forest instead of showing through gaps
+      smokeOf(calm, "haze", [0, 196, W, 60], { scale: [46, 10], ramp: ["m0", "m1", "m2"], threshold: .52, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [1, 0], seed: 533 }),
+      canopy,
       { id: "apato", kind: "image", sprite: ap, keys: K, area: [0, 40, W, 230] },
       rimGlow(["apato"], 104, 176, "s5", ["a1", "a2", "mo1", "mo2"], [.2, .4], 160),
-      smokeOf(calm, "haze", [0, 196, W, 60], { scale: [46, 10], ramp: ["m0", "m1", "m2"], threshold: .52, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [1, 0], seed: 533 }),
-      canopy, ground,
+      smokeOf(calm, "hazeNear", [0, 236, W, 30], { scale: [40, 8], ramp: ["m0", "m1", "m2"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [2, 0], seed: 538 }),
+      ground,
       puddle,
       plane("rings", [50, 278, 84, 28], rings),
       gridSprite("ferns", ferns, W, H),
@@ -2090,11 +2093,11 @@ const PACHY_SCENE = f({ ink: "#0a0808", q0: "#14261a", q1: "#22462a", q2: "#3a72
 function* pachyScene(seq, calm) {
   const W = 180, H = 320, light = backlight([0, -1], [0, -.6, .5], { keyK: .45, amb: .05, rimK: 2.4, rough: .2 });
   const poses = calm ? { stand: [{}] } : { run: walkPoses({ run: 1, butt: .7 }), butt: [{ butt: 1 }], stand: [{}], fall: [{ butt: -.6 }] };
-  const pa = yield* sculptSprite((pose, o) => pachySculpt(pose, o, 1.3), poses, { w: 170, h: 116, o: [92, 112], mats: PACHY4_MATS, light, seed: 8504, fps: 10 });
+  const pa = yield* sculptSprite((pose, o) => pachySculpt(pose, o, 1.55), poses, { w: 202, h: 138, o: [110, 134], mats: PACHY4_MATS, light, seed: 8504, fps: 10 });
   const far = yield* rockLayer("far", W, H, [[[[-4, 214], [30, 206], [60, 210], [96, 198], [130, 206], [184, 200], [184, 236], [-4, 236]], { ramp: ["c0", "c1", "c2"], cell: 6, stretch: [1.8, .6], key: [0, -.8, .5], value: .25, gain: .4, lip: "s4", lipW: 1, lipMin: .5, seed: 541 }]]);
   const ridge = yield* rockLayer("ridge", W, H, [[[[-4, 250], [20, 240], [50, 232], [90, 228], [130, 232], [160, 240], [184, 248], [184, 330], [-4, 330]], { ramp: ["ink", "r0", "r1", "r2", "r3"], cell: 7, stretch: [1.6, .7], key: [0, -.8, .4], value: -.05, gain: .45, lip: "s5", lipW: 1, lipMin: .3, seed: 542, fade: [236, 320, .7] }]]);
-  const A = calm ? keysOf([[0, 90, 230, "stand"]]) : keysOf([[0, -30, 238, "run"], [2.6, 74, 229], [2.7, null, null, "butt"], [3.4, null, null, "stand"], [3.8, 84, 229]]);
-  const B = calm ? [{ t: 0, x: 200, y: 240, pose: "stand", flip: true, alpha: 0 }] : keysOf([[0, 210, 240, "run", { flip: true }], [2.6, 106, 229], [2.7, null, null, "butt"], [3.0, 116, 230, "fall"], [3.6, 170, 250, null, { alpha: 1 }], [4.2, 196, 270, null, { alpha: 0 }]]);
+  const A = calm ? keysOf([[0, 90, 230, "stand"]]) : keysOf([[0, -30, 238, "run"], [2.6, 34, 229], [2.7, null, null, "butt"], [3.4, null, null, "stand"], [3.8, 78, 229]]);
+  const B = calm ? [{ t: 0, x: 200, y: 240, pose: "stand", flip: true, alpha: 0 }] : keysOf([[0, 230, 240, "run", { flip: true }], [2.6, 146, 229], [2.7, null, null, "butt"], [3.0, 156, 230, "fall"], [3.6, 170, 250, null, { alpha: 1 }], [4.2, 196, 270, null, { alpha: 0 }]]);
   const sc = { id: "pachyRidge", w: W, h: H, period: 8, still: .3, seed: 8540, palette: PACHY_SCENE,
     layers: [
       { id: "sky", kind: "sky", stops: [[0, "s0"], [70, "s1"], [130, "s2"], [180, "s3"], [208, "s4"], [226, "s5"]] },
@@ -2111,7 +2114,7 @@ function* pachyScene(seq, calm) {
       plane("crack", [60, 170, 80, 60], calm ? [] : burst(100, 206, 2.7, ["su", "s5", "d3"], 6, 14)),
       { kind: "particles", area: [0, 150, W, 120], count: calm ? 0 : 14, drift: [16, -4], wobble: 4, bob: 2, ramp: ["s4", "s5"], cycles: 1, spread: 2, seed: 546 },
     ] };
-  return sceneOf("pachy", "The Pachydomus", sc, 7600, calm ? 2000 : 5000, calm, calm ? {} : { camera: { from: [0, 0], to: [0, 0], shake: 1.4, shakeAt: [2700, 3100] } });
+  return sceneOf("pachy", "The Pachydomus", sc, 7600, calm ? 2000 : 2700, calm, calm ? {} : { camera: { from: [0, 0], to: [0, 0], shake: 1.4, shakeAt: [2700, 3100] } });
 }
 
 // The Ancient Ankylosaurus: a gorge at dusk, a shaft of light falling through it. A boulder by the path stirs, rises and uncurls
