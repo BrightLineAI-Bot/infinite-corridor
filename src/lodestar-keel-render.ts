@@ -11,12 +11,14 @@
 // knees high above the girdle: a jointed thigh with its piston, a long shin with a hazard band, a splayed foot; they walk in two tripods
 // from the distance walked (e.keelWalk), coil before a leap, tuck in the air and splay flat in its Keel Drop. Capsized it rolls over in
 // its girdle: the cone's point up, the citadel hanging beneath. Its rockets, prize rockets and beams fly over everything (drawn with it).
-// On the ground (drawKeelGround, before the actors): its shadow and its feet's, the slope's streaks, and every mark before a blow: the Root
-// Lash's lanes, the lance lines, the spots of boulders, rockets ($ for a prize) and seeds, the Keel Drop's and the leap's growing
-// shadows, the Clamp's ring and the Pull's; the Bounding Slam's rings (spikes or an energy wave), boulders, thorns and bursts. Its flyers
+// On the ground (drawKeelGround, before the actors): its shadow and its feet's, the slope's streaks, and every warning before a blow as
+// beast tells (beast-tells.ts drawBeastTells, the one drawing path): the Root Lash's lanes, the lance lines and its flyers' lines, the
+// spots of boulders, rockets and seeds, the Keel Drop's and the leap's shadows and the ring a landing throws out, the Clamp's ring and
+// the Pull's; then the Bounding Slam's rings (spikes or an energy wave), boulders, thorns and bursts. Its flyers
 // (drawKeelFlyer), and the Undercroft over the whole view while she is inside it (drawKeelInside, both views). Lodestone's pulls (its Echo)
 // too (drawLodestone). Drawing only; nothing here feeds back into the game. Scratch records only: no allocation per frame (colour strings
 // precomputed, fixed tables).
+import { drawBeastTells } from "./beast-tells.ts";
 import { KEEL, LODESTONE, isKeel, isKeelFlyer } from "./lodestar-keel.ts";
 
 const TAU = Math.PI * 2;
@@ -405,22 +407,7 @@ export function drawKeelGround(ctx, e, s, now, opts = {}) {
       for (let i = 1; i <= 2; i++) { const cx = gx(p.x) + hx * (i * .9 + flow * .1) * s, cy = gy(p.y) + hy * (i * .9 + flow * .1) * s; ctx.beginPath(); ctx.moveTo(cx - hx * c + nx * c, cy - hy * c + ny * c); ctx.lineTo(cx, cy); ctx.lineTo(cx - hx * c - nx * c, cy - hy * c - ny * c); ctx.stroke(); } }
     ctx.restore(); }
   if (!Fx) return;
-  for (const q of Fx.marks) { if (!q.on) continue; const k2 = q.total > 0 ? clamp01(1 - q.warn / q.total) : 1, r = q.r * s, hot = k2 > .85;
-    ctx.save(); ctx.translate(gx(q.x), gy(q.y));
-    if (q.kind === "lane" || q.kind === "lance") { ctx.rotate(q.a); const L2 = q.len * s; ctx.fillStyle = D.fill; ctx.fillRect(-r, -r, L2 + r, r * 2); ctx.fillStyle = D.fillStrong; ctx.fillRect(-r, -r, (L2 + r) * k2, r * 2); ctx.strokeStyle = hot ? D.hot : D.edge; ctx.lineWidth = lw; ctx.strokeRect(-r, -r, L2 + r, r * 2);
-      if (q.kind === "lance") { ctx.strokeStyle = ramp(LASER_A, .4 + .5 * k2); ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L2, 0); ctx.stroke(); } }
-    else if (q.kind === "shadow" || q.kind === "hop") { ctx.fillStyle = A.shadow; ctx.beginPath(); ctx.arc(0, 0, r * (.25 + .75 * k2), 0, TAU); ctx.fill(); ctx.fillStyle = k2 > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.strokeStyle = hot ? D.hot : D.edge; ctx.lineWidth = lw * 1.3; ctx.stroke();
-      if (q.kind === "shadow") { ctx.strokeStyle = D.edge; ctx.lineWidth = lw; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t * .5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 1.15, Math.sin(a) * r * 1.15); ctx.lineTo(Math.cos(a) * r * (1.4 - .2 * k2), Math.sin(a) * r * (1.4 - .2 * k2)); ctx.stroke(); } } }
-    else if (q.kind === "pull" || q.kind === "clamp") { const clampK = q.kind === "clamp"; ctx.strokeStyle = hot && clampK ? D.hot : D.edge; ctx.lineWidth = lw * (clampK ? 1.6 : 1); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); ctx.fillStyle = clampK && k2 > .6 ? D.fillStrong : D.fill; ctx.fill();
-      ctx.strokeStyle = clampK ? ramp(WHITE_A, .5 + .4 * k2) : GLOW_A[8]; for (let i = 0; i < 3; i++) { const f = 1 - ((t * (clampK ? 1.6 : .9) + i / 3) % 1); ctx.beginPath(); ctx.arc(0, 0, Math.max(1, r * f), 0, TAU); ctx.stroke(); } }
-    else if (q.kind === "rocket") { ctx.fillStyle = k2 > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.strokeStyle = hot ? D.hot : D.edge; ctx.lineWidth = lw; ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, 0, Math.max(1, r * k2), 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-r * 1.2, 0); ctx.lineTo(-r * .5, 0); ctx.moveTo(r * .5, 0); ctx.lineTo(r * 1.2, 0); ctx.moveTo(0, -r * 1.2); ctx.lineTo(0, -r * .5); ctx.moveTo(0, r * .5); ctx.lineTo(0, r * 1.2); ctx.stroke();
-      if (q.n === 1) { ctx.fillStyle = hot ? D.hot : A.prizeGold; ctx.font = font(Math.max(8, r * .9)); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("$", 0, 1); } }
-    else { ctx.fillStyle = k2 > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.strokeStyle = hot ? D.hot : D.edge; ctx.lineWidth = lw; ctx.stroke(); ctx.fillStyle = D.fill; ctx.beginPath(); ctx.arc(0, 0, Math.max(1, r * k2), 0, TAU); ctx.fill(); } // a boulder's spot or a seed's
-    ctx.restore(); }
-  // flyers' lines (warned, then burning: the burn is drawn with the Keel, over everything)
-  for (const b of Fx.beams) { if (!b.on || b.warn <= 0) continue; const k2 = clamp01(1 - b.warn / (b.total || 1)), r = b.half * s, L2 = b.len * s; ctx.save(); ctx.translate(gx(b.x), gy(b.y)); ctx.rotate(b.a);
-    ctx.fillStyle = D.fill; ctx.fillRect(0, -r, L2, r * 2); ctx.fillStyle = D.fillStrong; ctx.fillRect(0, -r, L2 * k2, r * 2); ctx.strokeStyle = k2 > .85 ? D.hot : D.edge; ctx.lineWidth = lw; ctx.strokeRect(0, -r, L2, r * 2); ctx.restore(); }
+  drawBeastTells(ctx, Fx.marks, "lodestarKeel", s, now, quiet); // every warning before a blow, its flyers' lines among them (beast-tells.ts, the one drawing path)
   // the Bounding Slam's rings: spikes, or an energy wave
   for (const q of Fx.rings) { if (!q.on) continue; const x = gx(q.x), y = gy(q.y), r = q.r * s, f = clamp01(1 - q.r / q.max), hw = KEEL.hop.ring.half * s;
     ctx.save(); if (q.kind === 1) { ctx.strokeStyle = ramp(CYAN_A, .35 * f + .1); ctx.lineWidth = hw * 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); ctx.strokeStyle = ramp(WHITE_A, .8 * f + .2); ctx.lineWidth = Math.max(1.5, hw * .5); ctx.stroke(); }
