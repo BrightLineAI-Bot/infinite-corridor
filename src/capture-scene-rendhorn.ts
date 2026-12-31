@@ -59,6 +59,7 @@ export const REND_SCENE = f({ w: 180, h: 320, title: REND_NAME,
 // on the sun's side, heavier on its shadow side); the sun's rim only on the figure's own outline where it faces the sun. Horns ridged and
 // graded root to tip; membranes lit through from behind, brightest where they are thinnest between the bones, veined.
 // FIG: the lava's direction (screen, y down), the sun's (behind it, up and to the left); bands (pixels per K); the outline widths.
+const MEMB = f({ dark: .14, glow: .5, reach: .34, edge: .24, fold: f([7, 16]), foldAmt: .14, vein: .011 }); // the membrane's light (pass 4)
 const FIG = f({ key: f([.3, .95]), sun: f([-.5, -.87]), band: .085, minBand: 1.6, rim: 1.6, sil: 1.05, silShadow: 1.9, seam: .55 });
 // Materials: a ramp (darkest to brightest), where the flat body sits on it (`base`), the rim's colour; horns: ridge spacing (pixels per
 // K) and the tip darkened; a membrane; an emitter; the flame.
@@ -76,15 +77,23 @@ const FMAT = f({
 });
 // Signed distance to a part (negative inside) at (x, y), its outward normal into N, its param along a chain into N.t.
 const N = { x: 0, y: 0, t: 0 };
+// (the build budget, Tim 2026-12-31: each part's constants are worked out once, its first time asked, never per pixel: the same arithmetic
+// in the same order, so every pixel is as before)
+function prepPart(q) { if (q._p) return q;
+  if (q.k === "cone") { q._ax = q.a[0]; q._ay = q.a[1]; q._dx = q.b[0] - q.a[0]; q._dy = q.b[1] - q.a[1]; q._L2 = q._dx * q._dx + q._dy * q._dy || 1e-6; q._t0 = q.t0 ?? 0; q._t1 = q.t1 ?? 1; }
+  else if (q.k === "ell") { q._c = Math.cos(q.rot || 0); q._s = Math.sin(q.rot || 0); }
+  else { const P = q.pts, n = P.length; q._px = new Float64Array(n); q._py = new Float64Array(n); for (let i = 0; i < n; i++) { q._px[i] = P[i][0]; q._py[i] = P[i][1]; } }
+  q._p = true; return q; }
 function sdPart(q, x, y) {
-  if (q.k === "cone") { const [ax, ay] = q.a, [bx, by] = q.b, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-6; let t = ((x - ax) * dx + (y - ay) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+  if (!q._p) prepPart(q);
+  if (q.k === "cone") { const ax = q._ax, ay = q._ay, dx = q._dx, dy = q._dy, L2 = q._L2; let t = ((x - ax) * dx + (y - ay) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
     const cx = ax + dx * t, cy = ay + dy * t, ex = x - cx, ey = y - cy, dd = Math.sqrt(ex * ex + ey * ey), bl = q.belly ? 1 + (q.belly[0] - 1) * Math.exp(-(((t - q.belly[1]) / .32) ** 2)) : 1, r = (q.r[0] + (q.r[1] - q.r[0]) * t) * bl;
-    N.x = dd > 1e-6 ? ex / dd : 0; N.y = dd > 1e-6 ? ey / dd : 0; N.t = (q.t0 ?? 0) + ((q.t1 ?? 1) - (q.t0 ?? 0)) * t; return dd - r; }
-  if (q.k === "ell") { const c = Math.cos(q.rot || 0), s = Math.sin(q.rot || 0), lx = (x - q.c[0]) * c + (y - q.c[1]) * s, ly = -(x - q.c[0]) * s + (y - q.c[1]) * c, rx = q.r[0], ry = q.r[1], k = Math.sqrt((lx / rx) ** 2 + (ly / ry) ** 2);
+    N.x = dd > 1e-6 ? ex / dd : 0; N.y = dd > 1e-6 ? ey / dd : 0; N.t = q._t0 + (q._t1 - q._t0) * t; return dd - r; }
+  if (q.k === "ell") { const c = q._c, s = q._s, lx = (x - q.c[0]) * c + (y - q.c[1]) * s, ly = -(x - q.c[0]) * s + (y - q.c[1]) * c, rx = q.r[0], ry = q.r[1], k = Math.sqrt((lx / rx) ** 2 + (ly / ry) ** 2);
     let gx = lx / (rx * rx), gy = ly / (ry * ry); const gl = Math.sqrt(gx * gx + gy * gy) || 1; gx /= gl; gy /= gl; N.x = gx * c - gy * s; N.y = gx * s + gy * c; N.t = 0; return (k - 1) * Math.min(rx, ry); }
   // a polygon: the nearest edge, the sign by crossings
-  const P = q.pts; let best = 1e9, inside = false, nx = 0, ny = 0;
-  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i]; if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
+  const PX_ = q._px, PY_ = q._py, n = PX_.length; let best = 1e9, inside = false, nx = 0, ny = 0;
+  for (let i = 0, j = n - 1; i < n; j = i++) { const ax = PX_[j], ay = PY_[j], bx = PX_[i], by = PY_[i]; if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-6; let t = ((x - ax) * dx + (y - ay) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = x - (ax + dx * t), ey = y - (ay + dy * t), d2 = ex * ex + ey * ey;
     if (d2 < best) { best = d2; const l = Math.sqrt(d2) || 1; nx = ex / l; ny = ey / l; } }
   const d = Math.sqrt(best); N.x = inside ? -nx : nx; N.y = inside ? -ny : ny; N.t = 0; return inside ? -d : d;
@@ -109,8 +118,10 @@ function paintFigure({ w, h, groups, details = [], K = 50, seed = 9340 }) {
       let name;
       if (Mx.flame) { const v = Math.min(1, e / (band * 1.6)) + (vnoise(px / 3, py / 5, seed) - .5) * .3; name = Rx[Math.max(0, Math.min(nn - 1, Math.floor(v * (nn - 1) + .5 + (bay - .5) * FIG.seam)))]; }
       else if (Mx.membrane) { // lit through from behind: brightest where it is thinnest, far from the bones; its veins darker
-        const bd = g.boneDist ? g.boneDist(px, py) : e; let v = .22 + .55 * Math.min(1, bd / (K * .22)) + .12 * Math.max(0, fk) * Math.max(0, 1 - e / band);
-        if (g.veins && g.veins(px, py) < .7) v -= .22; name = Rx[Math.max(0, Math.min(nn - 1, Math.floor(v * (nn - 1) + .5 + (bay - .5) * FIG.seam)))]; }
+        // pass 4 (Tim: "the near wing with membrane value and veins, not flat orange"): dark against the bones, lit through toward the middle
+        // of each panel (eased, so the glow is a core, not a flood), its free edge thin and bright, slow folds, veins that scale with it
+        const bd = g.boneDist ? g.boneDist(px, py) : e, nb = Math.min(1, bd / (K * MEMB.reach)); let v = MEMB.dark + MEMB.glow * nb * nb * (3 - 2 * nb) + MEMB.edge * Math.max(0, 1 - e / (band * .8)) + .1 * Math.max(0, fk) * Math.max(0, 1 - e / band) + (vnoise(px / MEMB.fold[0], py / MEMB.fold[1], seed + 3) - .5) * MEMB.foldAmt;
+        if (g.veins && g.veins(px, py) < Math.max(.7, K * MEMB.vein)) v -= .2; name = Rx[Math.max(0, Math.min(nn - 1, Math.floor(v * (nn - 1) + .5 + (bay - .5) * FIG.seam)))]; }
       else { const edge = Math.max(0, 1 - e / band); let v = Mx.base + Mx.lit * Math.max(0, fk) * Math.sqrt(edge) - Mx.dark * Math.max(0, -fk) * edge;
         if (Mx.ridge) { v += (t - .35) * .25 * (t < .7 ? 1 : -2.4); const rr = (t * 100 / (Mx.ridge * 100)) % 1; if (rr < .28) v -= .14; } // graded root to tip, ringed with ridges
         let lv = Math.max(0, Math.min(nn - 1, Math.floor(v * (nn - 1) + .5 + (bay - .5) * FIG.seam))); name = Rx[lv];
@@ -156,6 +167,11 @@ function reach(a, t, l1, l2, bend) {
   return [[a[0] + u[0] * along + p[0] * up, a[1] + u[1] * along + p[1] * up, a[2] + u[2] * along + p[2] * up], [a[0] + d[0], a[1] + d[1], a[2] + d[2]]];
 }
 const segDist = (px, py, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1e-6; let t = ((px - a[0]) * dx + (py - a[1]) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t); };
+// A fist (pass 4: not a ball): the back of the hand, four knuckled fingers curled under it in a row across `a` (its forward heading), the
+// thumb folded over them; `R` its size in pixels.
+function fistParts(c, a, R) { const ca = Math.cos(a), sa = Math.sin(a), P = [{ k: "ell", c: [c[0] - ca * R * .15, c[1] - sa * R * .15], r: [R * .95, R * .8], rot: a }];
+  for (let q = 0; q < 4; q++) { const o = (q - 1.5) * .48 * R; P.push({ k: "ell", c: [c[0] + ca * R * .55 - sa * o, c[1] + sa * R * .55 + ca * o], r: [R * .36, R * .27], rot: a }); }
+  P.push({ k: "cone", a: [c[0] - sa * R * .7, c[1] + ca * R * .7], b: [c[0] + ca * R * .45 - sa * R * .3, c[1] + sa * R * .45 + ca * R * .3], r: [R * .3, R * .24] }); return P; }
 // The brute as figure groups: `pose` (a POSES key), `wings` 0 furled .. 1 spread, `yaw` (0 facing you, + its front turned to your right),
 // `K` pixels a tile, `o` its feet in the painting, `step` a stride, `flare` its eyes, `legs` false to leave them out.
 function bruteFig({ pose = "rest", wings = 0, yaw = .3, K = 50, o = [90, 150], step = 0, crouch = 0, flare = 0, legs = true }) {
@@ -174,7 +190,7 @@ function bruteFig({ pose = "rest", wings = 0, yaw = .3, K = 50, o = [90, 150], s
     for (let k = 1; k <= 4; k++) { const q = k < 4 ? xy(T[k]) : xy(bod), m = [(prev[0] + q[0]) / 2, (prev[1] + q[1]) / 2], hub = xy(wr); P.push([m[0] + (hub[0] - m[0]) * .22, m[1] + (hub[1] - m[1]) * .22], q); prev = q; } // the scallops
     const bones = [[xy(root), xy(el)], [xy(el), xy(wr)], ...T.map((t) => [xy(wr), xy(t)])], hub = xy(wr), tips = T.map(xy);
     G.push({ m: "wing", z, parts: [{ k: "poly", pts: P }], boneDist: (x, y) => { let b = 1e9; for (const [a, q] of bones) b = Math.min(b, segDist(x, y, a, q)); return b; },
-      veins: (x, y) => { let b = 1e9; for (let k = 0; k < 3; k++) { const a = tips[k], q = tips[k + 1], m = [(a[0] + q[0]) / 2 + (hub[0] - (a[0] + q[0]) / 2) * .12, (a[1] + q[1]) / 2 + (hub[1] - (a[1] + q[1]) / 2) * .12]; b = Math.min(b, segDist(x, y, [hub[0] + (m[0] - hub[0]) * .25, hub[1] + (m[1] - hub[1]) * .25], m)); } return b; } });
+      veins: ((V) => (x, y) => { let b = 1e9; for (let k = 0; k < 3; k++) b = Math.min(b, segDist(x, y, V[k][0], V[k][1])); return b; })([0, 1, 2].map((k) => { const a = tips[k], q = tips[k + 1], m = [(a[0] + q[0]) / 2 + (hub[0] - (a[0] + q[0]) / 2) * .12, (a[1] + q[1]) / 2 + (hub[1] - (a[1] + q[1]) / 2) * .12]; return [[hub[0] + (m[0] - hub[0]) * .25, hub[1] + (m[1] - hub[1]) * .25], m]; })) }); // its vein segments made once (the build budget)
     G.push({ m: "bone", z: z + .01, sil: false, parts: [cone(root, el, .05, .036), cone(el, wr, .036, .03), ...T.map((t) => cone(wr, t, .022, .006)), cone(wr, [wr[0] + .02, wr[1] + sd * .02, wr[2] + .12], .026, .004, { m: "tooth" })] }); }
   // the legs: the goat's (a heavy thigh, the knee forward, the reverse-bent hock, the cannon, the cloven hoof)
   if (legs) for (const sd of [-1, 1]) { const Lg = L.leg, hip = [L.hip.f, sd * L.hip.r, L.hip.z - crouch], fw = sd > 0 ? step : -step, toe = [fw + .14, sd * (L.hip.r + .05), 0], fet = [fw + .02, toe[1], .08];
@@ -198,22 +214,34 @@ function bruteFig({ pose = "rest", wings = 0, yaw = .3, K = 50, o = [90, 150], s
     for (let r = 0; r < 3; r++) { const y = (chZ[2] + waZ[2]) / 2 + .1 - r * .11; Dt.push({ k: "line", a: xy([waZ[0] + .26, -.1, y]), b: xy([waZ[0] + .26, .1, y]), w: Math.max(1, K * .014), name: "sn1", clip: bI }); }
     Dt.push({ k: "line", a: xy([chZ[0] + .3, 0, chZ[2] + .04]), b: xy([waZ[0] + .26, 0, waZ[2] - .1]), w: Math.max(1, K * .014), name: "sn1", clip: bI }); }
   // the head: one skull; horns ridged and graded; the face (brow's shadow, ember eyes, nostrils, the snarl, fangs and tusks)
-  const hz = dep(head) + .05, headI = G.length; G.push({ m: "fur", z: hz, parts: SKULL.map(([hf, hr, hh, ef, er, ez]) => ({ k: "ell", c: xy([head[0] + hf, hr, head[2] + hh]), r: [wdt(er, ef) * K, ez * K] })) });
-  const H = L.horn; for (const sd of [-1, 1]) { const parts = []; for (let k = 0; k + 1 < H.length; k++) parts.push(cone([head[0] + H[k][0], sd * H[k][1], head[2] + H[k][2]], [head[0] + H[k + 1][0], sd * H[k + 1][1], head[2] + H[k + 1][2]], H[k][3], H[k + 1][3], { t0: k / (H.length - 1), t1: (k + 1) / (H.length - 1) }));
+  const HS = L.headScale || 1, HK = L.hornScale || 1; // the game's head scale (rendhorn-render.ts REND_LOOK, pass 3): the same bigger face here
+  const hz = dep(head) + .05, headI = G.length; G.push({ m: "fur", z: hz, parts: SKULL.map(([hf, hr, hh, ef, er, ez]) => ({ k: "ell", c: xy([head[0] + hf * HS, hr * HS, head[2] + hh * HS]), r: [wdt(er * HS, ef * HS) * K, ez * HS * K] })) });
+  const H = L.horn; for (const sd of [-1, 1]) { const parts = []; for (let k = 0; k + 1 < H.length; k++) parts.push(cone([head[0] + H[k][0] * HK, sd * H[k][1] * HK, head[2] + H[k][2] * HK], [head[0] + H[k + 1][0] * HK, sd * H[k + 1][1] * HK, head[2] + H[k + 1][2] * HK], H[k][3] * HK, H[k + 1][3] * HK, { t0: k / (H.length - 1), t1: (k + 1) / (H.length - 1) }));
     G.push({ m: "horn", z: hz + (sd * s < 0 ? -.08 : .02) * 1 + (sd === near ? .01 : -.06), parts }); }
-  const hp = (hf, hr, hh) => xy([head[0] + hf, hr, head[2] + hh]);
-  if (front > -.1) { Dt.push({ k: "line", a: hp(.15, -.12, .045), b: hp(.15, .12, .045), w: Math.max(1, K * .04), name: "ink", clip: headI }); // the brow's shadow over the eyes
-    for (const sd of [-1, 1]) { if (sd * .5 * s + .85 * c < .1) continue; const e = hp(.18, sd * .082, .03), r = Math.max(.9, K * .02 * (1 + flare * .3));
+  const hp = (hf, hr, hh) => xy([head[0] + hf * HS, hr * HS, head[2] + hh * HS]);
+  if (front > -.1) { Dt.push({ k: "line", a: hp(.15, -.12, .045), b: hp(.15, .12, .045), w: Math.max(1, K * .04 * HS), name: "ink", clip: headI }, // the brow's shadow over the eyes
+      { k: "line", a: hp(.14, -.11, .085), b: hp(.14, .02, .09), w: Math.max(1, K * .016 * HS), name: "fu4", clip: headI }, { k: "line", a: hp(.17, 0, .04), b: hp(.27, 0, -.03), w: Math.max(1, K * .03 * HS), name: "sn2", clip: headI }, { k: "line", a: hp(.17, -.01, .04), b: hp(.26, -.012, -.02), w: Math.max(1, K * .012 * HS), name: "sn4", clip: headI }); // the brow's lit ridge; the muzzle's bare bridge, lit down its edge
+    for (const sd of [-1, 1]) { if (sd * .5 * s + .85 * c < .1) continue; const e = hp(.18, sd * .082, .03), r = Math.max(.9, K * .02 * HS * (1 + flare * .3));
       Dt.push({ k: "dot", c: e, r: r * 2.2, sq: .55, name: "lv1", a2: .5 }, { k: "dot", c: e, r: r * 1.3, sq: .5, name: "ey1" }, { k: "dot", c: [e[0] - sd * .2, e[1]], r: Math.max(.5, r * .5), sq: .6, name: "lv4" }); }
     Dt.push({ k: "line", a: hp(.22, -.075, -.085), b: hp(.27, 0, -.095), w: Math.max(1, K * .018), name: "ink", clip: headI }, { k: "line", a: hp(.27, 0, -.095), b: hp(.22, .075, -.085), w: Math.max(1, K * .018), name: "ink", clip: headI });
     for (const sd of [-1, 1]) Dt.push({ k: "dot", c: hp(.29, sd * .03, -.03), r: Math.max(.6, K * .01), name: "ink", clip: headI });
-    const teeth = []; for (const sd of [-1, 1]) { if (sd * .7 * s + .7 * c < -.1) continue; teeth.push(cone([head[0] + .22, sd * .055, head[2] - .085], [head[0] + .23, sd * .05, head[2] - .14], .01, .002), cone([head[0] + .17, sd * .09, head[2] - .11], [head[0] + .2, sd * .105, head[2] - .035], .011, .002)); }
+    const teeth = []; for (const sd of [-1, 1]) { if (sd * .7 * s + .7 * c < -.1) continue; teeth.push(cone([head[0] + .22 * HS, sd * .055 * HS, head[2] - .085 * HS], [head[0] + .23 * HS, sd * .05 * HS, head[2] - .14 * HS], .012, .002), cone([head[0] + .17 * HS, sd * .09 * HS, head[2] - .11 * HS], [head[0] + .2 * HS, sd * .105 * HS, head[2] - .035 * HS], .013, .002)); }
     if (teeth.length) G.push({ m: "tooth", z: hz + .01, sil: false, parts: teeth }); }
   // the arms: the deltoid's cap, the upper arm, the heavy bare forearm, the fist; the right one on the sword
   let blade = null;
   for (const sd of [-1, 1]) { const sh = [L.shoulder.f + crouch * .3, sd * L.shoulder.r, L.shoulder.z - crouch], A = L.arm, tgt = sd > 0 ? Q.hand : Q.free;
     const [el, wr] = reach(sh, tgt, A.upper, A.fore, [-.5, sd * .8, -.25]), fist = lerp3(el, wr, 1 + A.fist * .9 / A.fore), z = (dep(sh) + dep(el) + dep(wr)) / 3 + .03;
-    G.push({ m: "skin", z, parts: [{ k: "ell", c: xy([sh[0], sd * (L.shoulder.r + .01), sh[2] + .03]), r: [wdt(.16, .15) * K, .15 * K], m: "fur" }, cone(sh, el, A.w[0], A.w[1], { belly: [1.18, .42] }), cone(el, wr, A.w[1], A.w[2], { belly: [1.38, .3] }), { k: "ell", c: xy(fist), r: [A.fist * K, A.fist * K * .92] }] });
+    const bic = lerp3(sh, el, .5), fsw = lerp3(el, wr, .28), ex = xy(el), sx_ = xy(sh), wx_ = xy(wr), au = Math.atan2(ex[1] - sx_[1], ex[0] - sx_[0]), fu = Math.atan2(wx_[1] - ex[1], wx_[0] - ex[0]), ul = Math.hypot(ex[0] - sx_[0], ex[1] - sx_[1]), fl_ = Math.hypot(wx_[0] - ex[0], wx_[1] - ex[1]);
+    G.push({ m: "skin", z, parts: [{ k: "ell", c: xy([sh[0], sd * (L.shoulder.r + .01), sh[2] + .03]), r: [wdt(.16, .15) * K, .15 * K], m: "fur" }, cone(sh, el, A.w[0] * .96, A.w[1] * .92, { belly: [1.12, .42] }), cone(el, wr, A.w[1] * .92, A.w[2] * .88, { belly: [1.3, .28] }),
+      { k: "ell", c: xy(bic), r: [ul * .33, A.w[0] * K * 1.1], rot: au }, { k: "ell", c: xy(fsw), r: [fl_ * .3, A.w[1] * K * 1.42], rot: fu }, // the biceps' mass and the forearm's swell: muscle on the silhouette, not a tube
+      ...fistParts(xy(fist), fu, A.fist * K)] });
+    if (K > 40) { const gi = G.length - 1, nx = -Math.sin(au), ny = Math.cos(au), fnx = -Math.sin(fu), fny = Math.cos(fu), lw = Math.max(1, K * .012), sgn = nx * FIG.key[0] + ny * FIG.key[1] > 0 ? 1 : -1, bc = xy(bic), fc = xy(fsw), fx = xy(fist), r = A.w[0] * K;
+      Dt.push({ k: "line", a: [bc[0] - Math.cos(au) * ul * .26 - nx * r * .35 * sgn, bc[1] - Math.sin(au) * ul * .26 - ny * r * .35 * sgn], b: [bc[0] + Math.cos(au) * ul * .3 - nx * r * .3 * sgn, bc[1] + Math.sin(au) * ul * .3 - ny * r * .3 * sgn], w: lw, name: "sn1", clip: gi, taper: true }, // biceps from triceps
+        { k: "line", a: [bc[0] - Math.cos(au) * ul * .18 + nx * r * .45 * sgn, bc[1] - Math.sin(au) * ul * .18 + ny * r * .45 * sgn], b: [bc[0] + Math.cos(au) * ul * .16 + nx * r * .5 * sgn, bc[1] + Math.sin(au) * ul * .16 + ny * r * .5 * sgn], w: lw * 1.6, name: "sn4", clip: gi, taper: true }, // the biceps' lit crown
+        { k: "dot", c: [ex[0] + nx * r * .3 * sgn, ex[1] + ny * r * .3 * sgn], r: lw * 1.6, sq: .5, name: "sn1", clip: gi }, // the elbow's crease
+        { k: "line", a: [fc[0] - Math.cos(fu) * fl_ * .18 + fnx * r * .5 * sgn, fc[1] - Math.sin(fu) * fl_ * .18 + fny * r * .5 * sgn], b: [fc[0] + Math.cos(fu) * fl_ * .45 + fnx * r * .2 * sgn, fc[1] + Math.sin(fu) * fl_ * .45 + fny * r * .2 * sgn], w: lw * 1.4, name: "sn4", clip: gi, taper: true }, // the forearm's lit ridge
+        { k: "line", a: [fc[0] - fnx * r * .2 * sgn, fc[1] - fny * r * .2 * sgn], b: [fc[0] + Math.cos(fu) * fl_ * .5 - fnx * r * .3 * sgn, fc[1] + Math.sin(fu) * fl_ * .5 - fny * r * .3 * sgn], w: lw, name: "sn1", clip: gi, taper: true }); // and the groove between its muscles
+      for (let q = 0; q < 4; q++) { const a = fu + (q - 1.5) * .42; Dt.push({ k: "dot", c: [fx[0] + Math.cos(a) * A.fist * K * .8, fx[1] + Math.sin(a) * A.fist * K * .8], r: Math.max(.8, A.fist * K * .2), name: "sn4", clip: gi }); } } // the knuckles
     if (sd > 0) { const d = Q.dir, dl = len(d), u = d.map((v) => v / dl), tip = [fist[0] + u[0] * REND_VIEW.sword, fist[1] + u[1] * REND_VIEW.sword, Math.max(-.02, fist[2] + u[2] * REND_VIEW.sword)]; blade = { fist, tip, z: (dep(fist) + dep(tip)) / 2 + .02 }; } }
   // the greatsword: a black slab, a clipped point, the guard and the wrapped grip; its edge on the sun's side catching the light
   if (blade) { const a = xy(blade.fist), b = xy(blade.tip), dx = b[0] - a[0], dy = b[1] - a[1], Ls = Math.hypot(dx, dy) || 1, ux = dx / Ls, uy = dy / Ls, w = REND_VIEW.blade * K * .5, nx = -uy, ny = ux;
@@ -224,23 +252,32 @@ function bruteFig({ pose = "rest", wings = 0, yaw = .3, K = 50, o = [90, 150], s
     Dt.push({ k: "line", a: at(.1, -.15), b: at(.66, -.18), w: Math.max(1, w * .18), name: "ink", clip: bi }, // the fuller
       { k: "line", a: ea, b: eb, w: Math.max(1, w * .3), name: "ir3", clip: bi }, { k: "line", a: ea, b: eb, w: Math.max(1, w * .14), name: "ir4", clip: bi }, { k: "line", a: at(.86, .7), b: ec, w: Math.max(1, w * .14), name: "ir4", clip: bi }, // the bevel and its hard light
       { k: "line", a: at(.3, .86), b: at(.55, .86), w: Math.max(1, w * .1), name: "tx", clip: bi }); // where the sun catches it
+    if (K < 70) Dt.push({ k: "line", a: at(.1, .9), b: at(.83, .9), w: Math.max(1.1, w * .16), name: K < 40 ? "tx" : "ir4", clip: bi }, { k: "line", a: at(.86, .75), b: ec, w: Math.max(1.1, w * .16), name: "tx", clip: bi }); // pass 4 (Tim: "the blade's lit edge readable in wide shots"): the whole edge lit, at least a pixel
     // the fist round the grip, over the blade
-    G.push({ m: "skin", z: blade.z + .01, parts: [{ k: "ell", c: a, r: [L.arm.fist * K, L.arm.fist * K * .92] }] }); }
+    G.push({ m: "skin", z: blade.z + .01, parts: fistParts(a, Math.atan2(uy, ux) - Math.PI / 2, L.arm.fist * K) }); }
   return { groups: G, details: Dt, tip: blade ? xy(blade.tip) : null };
 }
 // A clawed hand out of the rent, open and reaching at you, wreathed in the blood-fire: the palm, four fingers in two joints each ending
-// in a hooked claw of horn, the thumb, tongues of flame behind and over it. Its wrist at (48, 104) in a 104 x 116 painting.
+// in a hooked claw of horn, the thumb, tongues of flame behind and over it. Its wrist at (60, 146) in a 120 x 152 painting.
 function handFig() {
-  const G = [], Dt = [], o = [52, 66];
-  const fl = (x, y, h, wd, lean, z) => ({ m: "flame", z, sil: false, parts: [{ k: "poly", pts: [[x - wd, y], [x - wd * .7 + lean * .3, y - h * .45], [x + lean, y - h], [x + wd * .6 + lean * .4, y - h * .4], [x + wd, y], [x, y + wd * .6]] }] });
-  for (let k = 0; k < 8; k++) { const x = o[0] - 40 + k * 11.5, h = 30 + ((k * 7) % 5) * 8 + (k === 3 || k === 4 ? 16 : 0), wd = 8 + (k % 3) * 2.5; G.push(fl(x, o[1] + 22 - Math.abs(k - 3.5) * 2.5, h, wd, (k - 3.5) * 3.4 + (k % 2 ? 4 : -4), -1)); } // the fire behind it, in overlapping tongues
-  G.push({ m: "skin", z: 0, parts: [{ k: "cone", a: [o[0] + 4, o[1] + 50], b: [o[0], o[1] + 14], r: [15, 18] }, { k: "ell", c: [o[0], o[1] + 6], r: [21, 18] }] }); // the wrist and the palm
+  const G = [], Dt = [], o = [60, 96]; // (pass 4: a taller painting, so the wreath's tongues rise clear over the fingers)
+  // pass 4 (Tim: "a flowing wreath of blood-flame"): tongues that sway as they rise (an S down each), wound round the forearm and the palm in
+  // a wreath, the tallest behind, smaller ones licking over the wrist in front; each shaded by the flame ramp from its heart outward
+  const tongue = (x, y, h, wd, lean, z) => { const pts = []; const n = 7; for (let k = 0; k <= n; k++) { const t = k / n, sw = Math.sin(t * Math.PI * 1.6 + lean) * wd * .55 * t, w = wd * (1 - t) ** .8; pts.push([x - w + sw + lean * h * .25 * t * t, y - h * t]); }
+    for (let k = n; k >= 0; k--) { const t = k / n, sw = Math.sin(t * Math.PI * 1.6 + lean) * wd * .55 * t, w = wd * (1 - t) ** .8 * .9; pts.push([x + w + sw + lean * h * .25 * t * t, y - h * t]); } pts.push([x, y + wd * .5]);
+    return { m: "flame", z, sil: false, parts: [{ k: "poly", pts }] }; };
+  for (let k = 0; k < 9; k++) { const a = Math.PI * (1.08 + k * .105), r = 36, x = o[0] + Math.cos(a) * r * .95, y = o[1] + 30 + Math.sin(a) * r * .5, h = 34 + ((k * 5) % 4) * 7 + (k > 2 && k < 6 ? 12 : 0); G.push(tongue(x, y, h, 7.5 + (k % 3) * 2, (k - 4) * .22, -1)); } // the wreath behind it
+  G.push({ m: "skin", z: 0, parts: [{ k: "cone", a: [o[0] + 4, o[1] + 50], b: [o[0], o[1] + 14], r: [14, 17], belly: [1.12, .45] }, { k: "ell", c: [o[0], o[1] + 6], r: [21, 17] }] }); // the wrist and the palm
+  Dt.push({ k: "line", a: [o[0] - 6, o[1] + 46], b: [o[0] - 4, o[1] + 20], w: 2, name: "sn4", clip: 9, taper: true }, { k: "line", a: [o[0] + 10, o[1] + 44], b: [o[0] + 8, o[1] + 22], w: 1.4, name: "sn1", clip: 9, taper: true }); // the forearm's tendons
   const fingers = [[-20, -14, -30, -32], [-7, -20, -10, -44], [7, -20, 9, -44], [19, -13, 28, -32]];
-  for (const [bx, by, tx, ty] of fingers) { const a = [o[0] + bx * .8, o[1] + 2 + by * .4], m = [o[0] + (bx + tx) / 2, o[1] + (by + ty) / 2 - 2], t = [o[0] + tx, o[1] + ty], cl = [t[0] + (t[0] - m[0]) * .75 + (bx < 0 ? 4 : -4), t[1] + (t[1] - m[1]) * .8 + 7];
-    G.push({ m: "skin", z: .1, parts: [{ k: "cone", a, b: m, r: [5.4, 4.4] }, { k: "cone", a: m, b: t, r: [4.4, 3.4] }] }, { m: "horn", z: .2, sil: true, parts: [{ k: "cone", a: t, b: cl, r: [3.4, .4], t0: .5, t1: 1 }] }); }
-  G.push({ m: "skin", z: .15, parts: [{ k: "cone", a: [o[0] + 18, o[1] + 16], b: [o[0] + 32, o[1] + 2], r: [6, 4.4] }] }, { m: "horn", z: .2, parts: [{ k: "cone", a: [o[0] + 32, o[1] + 2], b: [o[0] + 38, o[1] - 6], r: [3, .4], t0: .55, t1: 1 }] }); // the thumb and its claw
-  for (let k = 0; k < 5; k++) { const x = o[0] - 32 + k * 16, y = o[1] + 26 + (k % 2) * 10; G.push(fl(x, y, 18 + ((k * 3) % 4) * 6, 5 + (k % 2) * 2, (k - 2) * 4, .5)); } // the fire licking up over it
-  return { groups: G, details: [] };
+  const claw = (t, ux, uy, side, size) => { // a hooked claw of horn: out along the finger, curling over toward the palm, its point turned down
+    const parts = [], n = 4; let px = t[0], py = t[1]; for (let k = 0; k < n; k++) { const a = Math.atan2(uy, ux) + side * (k + 1) * .42, L = size * (1 - k * .16), qx = px + Math.cos(a) * L, qy = py + Math.sin(a) * L; parts.push({ k: "cone", a: [px, py], b: [qx, qy], r: [3.6 * (1 - k / n) + .3, 3.6 * (1 - (k + 1) / n) + .25], t0: .35 + k * .16, t1: .35 + (k + 1) * .16 }); px = qx; py = qy; }
+    return { m: "horn", z: .2, sil: true, parts }; };
+  for (const [bx, by, tx, ty] of fingers) { const a = [o[0] + bx * .8, o[1] + 2 + by * .4], m = [o[0] + (bx + tx) / 2, o[1] + (by + ty) / 2 - 2], t = [o[0] + tx, o[1] + ty], ux = t[0] - m[0], uy = t[1] - m[1], ul = Math.hypot(ux, uy) || 1;
+    G.push({ m: "skin", z: .1, parts: [{ k: "cone", a, b: m, r: [5.4, 4.6] }, { k: "cone", a: m, b: t, r: [4.6, 3.6] }, { k: "ell", c: m, r: [5.2, 4.8] }] }, claw(t, ux / ul, uy / ul, bx < 0 ? -1 : 1, 5.6)); } // the fingers, a knuckle each
+  G.push({ m: "skin", z: .15, parts: [{ k: "cone", a: [o[0] + 18, o[1] + 16], b: [o[0] + 32, o[1] + 2], r: [6, 4.6] }] }, claw([o[0] + 32, o[1] + 2], .6, -.8, 1, 4.6)); // the thumb and its claw
+  for (let k = 0; k < 6; k++) { const x = o[0] - 30 + k * 12.5, y = o[1] + 32 + (k % 2) * 8; G.push(tongue(x, y, 16 + ((k * 3) % 4) * 6, 4.5 + (k % 2) * 1.5, (k - 2.5) * .3, .5)); } // the fire licking up over the wrist in front
+  return { groups: G, details: Dt };
 }
 function* paintFrames(make, poses) { const fr = {}; for (const [name, list] of Object.entries(poses)) { fr[name] = []; for (const p of list) { fr[name].push(make(p)); yield; } } return fr; }
 const brute = (o, w, h, seed = 9341) => { const F = bruteFig(o); return paintFigure({ w, h, groups: F.groups, details: F.details, K: o.K, seed }); };
@@ -250,7 +287,8 @@ const brute = (o, w, h, seed = 9341) => { const F = bruteFig(o); return paintFig
 // plate tilted its own way, lit by its tilt, darker and cooler toward the horizon's haze), the fissures between the plates molten (white
 // gold at their hearts, orange, deep red at their lips) and widening into rivers where the noise says, the plates' edges lipped by the
 // glow; a few cells sunk into pools. `cell` the plates' size: pixels across at the bottom row.
-const LAVA = f({ crust: f(["ink", "as0", "as1", "as2", "as3", "as4"]), melt: f(["lv0", "lv1", "lv2", "lv3", "lv4", "tx"]), crack: .03, river: .12, lip: 2.2, pool: .025, haze: 46, seed: 9330 });
+const LAVA = f({ crust: f(["ink", "as0", "as1", "as2", "as3", "as4"]), melt: f(["lv0", "lv1", "lv2", "lv3", "lv4", "tx"]), crack: .03, river: .12, lip: 2.2, pool: .025, haze: 46, seed: 9330,
+  calmPx: 4, calmTop: 2, lipNear: .06, minRiver: 0 }); // pass 4: a fissure under calmPx pixels' worth (of `fp`) undithered and no hotter than melt[calmTop]; the crust's dither only where a pixel is under lipNear of a plate
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);
 function paintLava(out, W, H, yh, y0, o = {}) {
   const cell = o.cell || 24, fy = o.fy || 2200, cx = o.cx ?? W / 2, Hc = (H - yh) / cell, S = o.seed || LAVA.seed, C = LAVA.crust, Mt = LAVA.melt, lx = -.5, ly = -.6; let n = 0;
@@ -259,14 +297,15 @@ function paintLava(out, W, H, yh, y0, o = {}) {
       for (let j = gj - 1; j <= gj + 1; j++) for (let i = gi - 1; i <= gi + 1; i++) { const px = i + vnoise(i, j, S) * .9, pz = j + vnoise(i + 71, j, S) * .9, dd = (px - gx) ** 2 + (pz - gz) ** 2;
         if (dd < b1) { b2 = b1; b1 = dd; ci = i; cj = j; } else if (dd < b2) b2 = dd; }
       n += 9; const e = (Math.sqrt(b2) - Math.sqrt(b1)) * .5, wid0 = LAVA.crack + LAVA.river * Math.max(0, vnoise(gx * .25, gz * .25, S + 5) - .45) * 2.2, bay = BAY[(y & 3) * 4 + (x & 3)];
-      const fp = Math.max(Hc / d, fy / (d * d)) * .5, wid = fp > wid0 ? (wid0 > LAVA.crack * 1.8 ? wid0 * .5 : 0) : wid0; // far off, only the rivers show (a fissure thinner than a pixel would sparkle)
+      const fp = Math.max(Hc / d, fy / (d * d)) * .5, wid = fp > wid0 ? (wid0 > LAVA.crack * 1.8 && wid0 * .5 > fp * LAVA.minRiver ? wid0 * .5 : 0) : wid0; // (pass 4: a river under minRiver pixels' worth is left out too: it only glittered) // far off, only the rivers show (a fissure thinner than a pixel would sparkle)
       const pool = fp < .3 && vnoise(ci + 7, cj + 3, S + 9) < LAVA.pool && b1 < .16; // (no pools too far off to be more than a speck)
       let name;
       // molten (dimmed into the haze far off), or a crust plate
-      if (e < wid || pool) { const k = pool ? 1 - Math.sqrt(b1) / .4 : 1 - e / wid, v = (k * (.75 + .25 * (1 - haze)) + (vnoise(gx * 2, gz * 2, S + 3) - .5) * .25) * (1 - haze * .75); name = Mt[Math.max(0, Math.min(Mt.length - 1, Math.floor(v * (Mt.length - 1) + .5 + (bay - .5) * .8)))]; }
+      if (e < wid || pool) { const k = pool ? 1 - Math.sqrt(b1) / .4 : 1 - e / wid, v = (k * (.75 + .25 * (1 - haze)) + (vnoise(gx * 2, gz * 2, S + 3) - .5) * .25) * (1 - haze * .75), thin = !pool && wid < fp * LAVA.calmPx; // pass 4 (Tim: "calm the glittery mid-plain")
+        name = Mt[Math.max(0, Math.min(thin ? (wid < fp ? LAVA.calmTop - 1 : LAVA.calmTop) : Mt.length - 1, Math.floor(v * (Mt.length - 1) + .5 + (thin ? 0 : (bay - .5) * .8))))]; }
       else { const tx = vnoise(ci + 13, cj, S) - .5, tz = vnoise(ci, cj + 29, S) - .5, lip = Math.max(0, 1 - (e - wid) / (wid * LAVA.lip));
         let v = .42 + (tx * lx + tz * ly) * 1.1 + (vnoise(gx * 3, gz * 3, S + 7) - .5) * .12 + lip * lip * .55; v = v * (1 - haze * .5) + haze * .3;
-        const lv = Math.max(0, Math.min(C.length - 1, Math.floor(v * (C.length - 1) + .5 + (bay - .5) * .6))); name = lip > .7 && bay < lip - .55 ? "lv1" : C[lv]; }
+        const lv = Math.max(0, Math.min(C.length - 1, Math.floor(v * (C.length - 1) + .5 + (bay - .5) * .6))); name = lip > .7 && bay < lip - .55 && fp < LAVA.lipNear ? "lv1" : C[Math.max(0, Math.min(C.length - 1, fp < LAVA.lipNear ? lv : Math.floor(v * (C.length - 1) + .5)))]; }
       out[y * W + x] = name; } }
   postWork(n);
 }
@@ -346,20 +385,21 @@ export function* rendhornSequenceGen(calm) {
   // 4. the rend: it cuts the air, a rent opens beside it, and out of the rent comes a clawed hand wreathed in the blood-fire, at you
   const rendP = (pose) => ({ pose, wings: .7, yaw: .42, K: 46, o: [84, 150] });
   const rf = yield* paintFrames((p) => brute(p, 210, 200, 9345), calm ? { cut: [rendP("cut")] } : { raise: [rendP("raise")], cut: [rendP("cut")] });
-  const hand = (() => { const Hf = handFig(); return paintFigure({ w: 104, h: 120, groups: Hf.groups, details: Hf.details, K: 40, seed: 9346 }); })(); yield;
+  const hand = (() => { const Hf = handFig(); return paintFigure({ w: 120, h: 152, groups: Hf.groups, details: Hf.details, K: 40, seed: 9346 }); })(); yield;
   const RX = 136, RY = 166, cut = C.cut;
   const rentKeys = calm ? [{ t: 0, x: RX, y: RY, scale: 1, alpha: 1 }] : [{ t: 0, x: RX, y: RY, scale: .05, alpha: 0 }, { t: cut - .01, alpha: 0 }, { t: cut, alpha: 1, scale: .1 }, { t: cut + .25, scale: 1 }, { t: 2.3, scale: 1.04 }];
   const handKeys = calm ? [{ t: 0, x: 118, y: 286, scale: 1 }] : keysOf([[0, RX, RY + 30, { scale: .3, alpha: 0 }], [cut + .3, RX, RY + 30, { alpha: 0 }], [cut + .36, RX, RY + 32, { scale: .34, alpha: 1 }], [s(T.rend), 118, 286, { scale: 1 }]]);
   const rend = scene("rhRend", [...back(60), { id: "beast", kind: "image", sprite: actor(rf, [84, 150]), keys: calm ? [{ t: 0, x: 62, y: 290, pose: "cut" }] : keysOf([[0, 62, 290, { pose: "raise" }], [cut - .12, null, null, { pose: "cut" }], [s(T.rend), 60, 291]]), area: [0, 40, W, 280] },
     plane("rent", [0, 60, W, 220], rentShapes(), { view: { x: RX, y: RY, scale: 1, squash: 1, up: 0 }, keys: rentKeys }),
     { kind: "glow", x: RX, y: RY, r: 70, squash: .8, tint: "rt1", amounts: [.12, .24], into: ["sk2", "sk3", "sk4", "fu2", "fu3", "rg1", "rg2", "sn2", "sn3", "ir2"], only: ["beast", "sky", "ridge"], falloff: 1.1, ...(calm ? {} : { rise: [cut, cut + .3] }) },
-    { id: "hand", kind: "image", sprite: actor({ h: [hand] }, [52, 116], 2), keys: handKeys, area: [0, 60, W, 260] },
+    { id: "hand", kind: "image", sprite: actor({ h: [hand] }, [60, 146], 2), keys: handKeys, area: [0, 60, W, 260] },
+    { kind: "particles", area: [60, 150, 120, 150], count: calm ? 0 : 26, drift: [2, -34], wobble: 7, bob: 3, ramp: ["bl0", "rt1", "bl2", "lv3"], cycles: 1, spread: 2, seed: 9338, ...(calm ? {} : { rise: [cut + .4, cut + .9] }) }, // pass 4: the wreath's sparks, rising off the hand
     { kind: "glow", x: 120, y: 250, r: 64, squash: 1, tint: "bl2", amounts: [.12, .24], into: ["as1", "as2", "as3", "rk1", "rk2"].filter((n) => n in REND_SCENE_PALETTE), only: ["plain", "rocks"], falloff: 1.2, ...(calm ? {} : { rise: [cut + .4, s(T.rend)] }) },
     rockL, nearSmoke(calm, "rendSmoke", 276, 44, 9329), ashFall(calm, [0, 60, W, 250], 30, 9332)]);
 
   // 5. the hero: a three-quarter view from low, the dusk behind it: the face (ember eyes, fangs), the horns lit and ridged, the wings
   // half spread and lit through, the greatsword planted with the sun on its edge, the lava lighting it from below; its name
-  const heroP = (flare) => ({ pose: "plant", wings: .45, yaw: .55, K: 98, o: [118, 224], flare });
+  const heroP = (flare) => ({ pose: "plant", wings: .45, yaw: .55, K: 92, o: [118, 224], flare }); // (pass 4: K 98 -> 92, room above the bigger head for its horns)
   const hf = yield* paintFrames((p) => brute(p, 240, 200, 9347), calm ? { h: [heroP(0)] } : { h: [heroP(0), heroP(1)] });
   const heroGrid = blank(W, H); paintLava(heroGrid, W, H, 238, 238, { cell: 30, seed: 9337 }); yield;
   const heroRidge = yield* ridge(238, "ridge"), heroRise = yield* rocks("rise", [[[-8, 282], [22, 270], [48, 276], [76, 266], [104, 272], [132, 262], [158, 270], [W + 8, 264], [W + 8, H + 8], [-8, H + 8]]]);
