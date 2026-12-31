@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1566 (this merge, #PR); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1566 (this merge, #1250); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1566 | Claude | claude/scenes-wardens / #PR | Capture scenes batch 2: Gravitant Bell, Choir of Knives, Void Sentinel, Vesperwing, Mire Apostle | Merged (#PR); preview follows. |
+| 1566 | Claude | claude/scenes-wardens / #1250 | Capture scenes batch 2: Gravitant Bell, Choir of Knives, Void Sentinel, Vesperwing, Mire Apostle | Merged (#1250); preview follows. |
 | 1565 | Claude | claude/rendhorn / #1248 | The Rendhorn: a new Questing-Beast-tier world beast (greatsword, lava wakes, the Rend grab); Questing Beast and Rendhorn shift into each other at half health (30% each, up to twice a fight) | Merged (#1248); preview follows. |
 | 1564 | Claude | claude/atlas-scale / #1249 | Atlas layers: 51-section pages, star mural, Wolfram pattern | Merged (#1249); preview follows. |
 | 1563 | Claude | claude/scenes-hunters / #1247 | Capture scenes batch 1: Gate Revenant, Hollow Marshal, Rift Colossus, Fracture Warden, Mire Heart, Gloomvast; scene pacing (one per dungeon, eight sections, MEMORY RECALLED); viewport reopens after a felling scene; build budget | Merged (#1247); preview follows. |
