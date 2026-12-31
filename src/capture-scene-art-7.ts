@@ -284,5 +284,109 @@ function* choirScene(calm) {
 }
 export const knifeChoirSequenceGen = choirScene;
 
-export const CAPTURE_PAINTED_7 = f({ gravitantBell: gravitantBellSequenceGen, knifeChoir: knifeChoirSequenceGen });
+// ================================================================== the Void Sentinel
+// renderer.ts actor(): a dark ovoid (#282333) rimmed in lilac (#b896cf), a visor band (#645375) across it with a lilac eye in it,
+// seven tentacles (#645375 and #282333) curling from under it; its Close View (close-view-arcology-models.ts): an oval shell with
+// a dorsal crest carrying one large lit eye with a dark slit pupil between a heavy upper lid and a fixed lower lid, seven
+// independently curling tapered tentacles. "Lamps burn lower in a room one has passed through." / "Some say it is not watching
+// the room at all, but something behind it." Painted as one shell of dark violet, the visor band raised round it, the eye lilac
+// and lit from within; drifting down a hall of lamps that burn lower as it passes, stopping, opening its eye, and looking past.
+export const SENT_PALETTE = f({
+  ink: "#040306", h0: "#09080c", h1: "#111017", h2: "#1b1922", h3: "#282530", h4: "#3a3542", h5: "#524b58",
+  a0: "#3a1e0c", a1: "#7a4418", a2: "#c47a2c", a3: "#f2b45a", a4: "#fff0c0", ws1: "#3a2a22", ws2: "#5e4230", ws3: "#8a6444",
+  v0: "#0e0b12", v1: "#1a1622", v2: "#282333", v3: "#3a3248", v4: "#4e4362", v5: "#645375", v6: "#8a78a0",
+  l0: "#5e4a7a", l1: "#8e72b0", l2: "#b896cf", l3: "#e2ccf2", l4: "#fbf4ff", f0: "#141a2a", f1: "#24304a", f2: "#3e5072",
+  tx: "#f2ecf6",
+});
+export const SENT_SCENE = f({ dur: 9800, title: "The Void Sentinel" });
+const SENT_MATS = f({
+  shell: { ramp: ["ink", "v0", "v1", "v2", "v3", "v4", "v5"], tex: "soft", texK: .14, rim: "l2", rimDither: false, spec: .015, glint: "l3", dither: .12 },
+  visor: { ramp: ["v1", "v3", "v4", "v5", "v6", "l1"], tex: "plate", texK: .1, rim: "l2", rimDither: false, spec: .02, glint: "l3", dither: .12 },
+  tent: { ramp: ["ink", "v0", "v1", "v2", "v3", "v4", "v5"], tex: "soft", texK: .12, rim: "l1", rimDither: false, dither: .12 },
+  crest: { ramp: ["ink", "v0", "v1", "v2", "v3", "v4"], vein: "v4", rim: "l2", rimDither: false, dither: .12 },
+  eye: { ramp: ["l0", "l1", "l2", "l3", "l4"], emit: .45, dither: .1 },
+  iris: { ramp: ["l0", "l1", "l2", "l3"], emit: .3, dither: .3 },
+  catch: { ramp: ["l4", "l4"], emit: 1 },
+  pupil: { ramp: ["ink", "ink", "v0", "v1"], spec: .12, glint: "l4", dither: .05 },
+  lid: { ramp: ["ink", "v0", "v1", "v2", "v3", "v4"], tex: "soft", texK: .1, rim: "l1", rimDither: false, dither: .12 },
+});
+const SENT_LIGHT = f({ key: [.55, -.35, .7], keyK: .55, amb: .04, fill: .04, wrap: .2, gamma: 1.5, rim: [-.4, -1], rimK: 1.5, outline: "ink", edgeRim: false, rough: 0, line: 5 });
+// The Sentinel about o (its shell's middle): `lid` 0..1 (shut to open), `look` [x, y] the pupil's turn (-1..1), `ph` the
+// tentacles' curl phase.
+function sentinelParts({ lid = .5, look = [0, 0], ph = 0 }, o) {
+  const R = sculptRig(o, 1), P = R.P, RX = 30, RY = 40, ex = 6, ey = -8, shellR = (y) => RX * Math.sqrt(Math.max(0, 1 - (y / RY) ** 2));
+  // seven tentacles, each one smooth tapering sweep from under the shell, hanging and curling at its end, no two alike
+  for (let i = 0; i < 7; i++) { const a = (i - 3) / 3, x0 = a * 20, w = Math.sin(ph * Math.PI * 2 + i * 1.7), z = i % 2 ? -6 : 4, len = 64 + ih(i, 71) * 40, cu = (a >= 0 ? 1 : -1) * (i === 3 ? (w > 0 ? 1 : -1) : 1), sp = .8 + ih(i, 73) * .8;
+    const c1 = [x0 + a * 16 * sp, 30 + len * .32], c2 = [x0 + a * 26 * sp + w * 5, 30 + len * .64], c3 = [x0 + a * 28 * sp + w * 8 + cu * 10, 30 + len * .9], c4 = [x0 + a * 24 * sp + w * 6 + cu * 18, 30 + len * .86], c5 = [x0 + a * 20 * sp + w * 5 + cu * 16, 30 + len * .74];
+    sweptTail(R, [[x0 * .8, 22], c1, c2, c3, c4, c5], (k) => .4 + 4.4 * Math.pow(1 - k, 1.5), .4, [[0, "tent"]], z, z - 4, 22, 3 + i); }
+  // the shell: one tall ovoid, the dorsal crest a fin rising off its crown and swept back, three spines in it
+  R.e([0, 0, 0], [RX, RY, 25], "shell", 0, 1);
+  R.mem([[-10, -34], [-16, -50], [-30, -70], [-22, -56], [-12, -62], [-14, -50], [-2, -58], [0, -50], [8, -50], [10, -38]], 6, "crest", { veins: [[-2, -40, -22, -68], [2, -40, -8, -60], [5, -40, 2, -50]], veinW: .9 });
+  // the visor: a plate hugging the shell's own curve round its upper third, a little proud of it
+  const vp = []; for (let y = -26; y <= 8; y += 2) vp.push([o[1] + y, shellR(y) + (y <= -24 || y >= 6 ? .6 : 2.6)]);
+  P.push({ k: "lathe", cx: o[0], prof: vp, z: 0, dz: 25 / 30, m: "visor" });
+  // the one great eye in it, lilac and lit from within, a slit pupil; the heavy upper lid down over it, the lower lid fixed
+  R.e([ex, ey, 22], [15, 12, 5], "eye", 0, 0);
+  R.e([ex + look[0] * 6, ey + look[1] * 3, 27], [2.6, 9 - Math.abs(look[1]) * 2, 1.5], "pupil", 0, 0);
+  R.e([ex, ey + 1, 24], [11, 8, 3], "iris", 0, 0); R.e([ex + 7, ey - 2, 28], [1.6, 1.4, 1], "catch", 0, 0);
+  // the heavy upper lid, a dark hood whose lower edge comes down across the eye (lid 0: shut); the lower lid a fixed lip
+  const top = ey - 9 + 18 * (1 - lid), arc = (y0, bow, n = 8) => Array.from({ length: n + 1 }, (_, k) => { const t = k / n * 2 - 1; return [ex + t * 15, y0 + bow * (1 - t * t)]; });
+  R.e([ex, top - 10, 27.5], [16.5, 10, 2.5], "lid", 0, 0);
+  const up = arc(top + 2, -3.5), lo = arc(ey + 9, 2.5);
+  for (let k = 0; k + 1 < up.length; k++) R.c(up[k], up[k + 1], 2.2, 2.2, "lid", 0, 29, 29);
+  for (let k = 0; k + 1 < lo.length; k++) R.c(lo[k], lo[k + 1], 1.7, 1.7, "lid", 0, 28, 28);
+  return P;
+
+}
+// The hall: arches receding to a far cold glow, each pillar's lamp; `S` the arches' scales, near to far.
+const HALL = f({ vp: f([90, 150]), S: f([1, .62, .4, .27, .18]), hw: 92, pw: 24, ht: 236, lamp: 128 });
+const archAt = (s) => { const [vx, vy] = HALL.vp, base = vy + (304 - vy) * s; return { s, base, hw: HALL.hw * s, pw: HALL.pw * s, top: base - HALL.ht * s, lampY: base - HALL.lamp * s, cx: vx }; };
+function* sentinelScene(calm) {
+  const W = W0, H = H0, D = SENT_SCENE.dur / 1000, g = blank(W, H), [vx, vy] = HALL.vp;
+  paintRock(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, H + 4], [-4, H + 4]], { cell: 12, stretch: [1, 1.3], value: .02, gain: .3, ramp: ["ink", "h0", "h1", "h2"], key: [0, .2, .8], seed: 7311 }); yield;
+  // the far end: a cold glow where the hall goes on into the dark
+  paintBand(g, W, H, [[vx - 17, vy + 30], [vx - 17, vy - 12], [vx - 8, vy - 23], [vx, vy - 26], [vx + 8, vy - 23], [vx + 17, vy - 12], [vx + 17, vy + 30]], ["f2", "f2", "f1", "f0"], vy - 26, vy + 30, { tx: 4, ty: 6, grain: .2, seed: 7312 });
+  // the floor: flags running away to the far end, a warm pool under each lamp
+  const lit = [{ x: vx, y: 250, r: 110, sx: .35, sy: 1, k: .35 }, ...HALL.S.slice(0, 4).flatMap((s) => { const A = archAt(s); return [{ x: A.cx - A.hw, y: A.base + 4 * s, r: 44 * s, sx: 1.3, sy: .5, k: .55 }, { x: A.cx + A.hw, y: A.base + 4 * s, r: 44 * s, sx: 1.3, sy: .5, k: .55 }]; })];
+  paintRock(g, W, H, [[-4, 300], [vx - 20, vy + 30], [vx + 20, vy + 30], [W + 4, 300], [W + 4, H + 4], [-4, H + 4]], { cell: 8, stretch: [2.2, .5], value: .04, gain: .45, ramp: ["ink", "h0", "h1", "h2", "h3", "h4"], key: [0, -.8, .5], lip: "h3", lipW: 1, lipMin: .55, seed: 7313, light: lit }); yield;
+  // the arches, far to near: two pillars and a pointed vault each, lit warm on their inner faces by their lamps
+  for (let i = HALL.S.length - 1; i >= 0; i--) { const A = archAt(HALL.S[i]), sd = 7314 + i * 3, warm = i < 4 ? .25 : .05;
+    for (const d of [-1, 1]) { const xi = A.cx + d * A.hw, xo = xi + d * A.pw;
+      paintRock(g, W, H, [[Math.min(xi, xo), A.top + 60 * A.s], [Math.max(xi, xo), A.top + 60 * A.s], [Math.max(xi, xo), A.base], [Math.min(xi, xo), A.base]], { cell: Math.max(3, 10 * A.s), stretch: [.8, 1.6], value: .08 + (1 - A.s) * .3, gain: .5, ramp: i > 2 ? ["h0", "h1", "h2", "f0", "f1", "f2"] : ["ink", "h0", "h1", "h2", "h3", "h4", "h5"], key: [-d * .8, -.2, .6], lip: "h4", lipW: 1, lipMin: .6, seed: sd + d,
+        light: [{ x: xi, y: A.lampY, r: 60 * A.s, k: warm * 1.6 }] }); }
+    const arc = (r, n = 12) => Array.from({ length: n + 1 }, (_, k) => { const t = k / n, a = Math.PI * (1 + t); return [A.cx + Math.cos(a) * r, A.top + 60 * A.s + Math.sin(a) * r * 1.25 * (1 - .25 * Math.abs(Math.cos(a)))]; });
+    const outer = arc(A.hw + A.pw), inner = arc(A.hw).reverse();
+    paintRock(g, W, H, [...outer, ...inner], { cell: Math.max(3, 9 * A.s), stretch: [1, 1], value: .06 + (1 - A.s) * .3, gain: .45, ramp: i > 2 ? ["h0", "h1", "h2", "f0", "f1"] : ["ink", "h0", "h1", "h2", "h3", "h4"], key: [0, .6, .6], lip: "h3", lipW: 1, lipMin: .6, seed: sd + 2 });
+    if (i < 4) for (const d of [-1, 1]) { const lx = Math.round(A.cx + d * (A.hw + A.pw * .5)), ly = Math.round(A.lampY), sz = Math.max(1, Math.round(3 * A.s));
+      for (let y = ly; y <= ly + sz * 2; y++) for (let x = lx - sz; x <= lx + sz; x++) if (x >= 0 && x < W) g[y * W + x] = y === ly || y === ly + sz * 2 ? "ws2" : "a1"; }
+    yield; }
+  postWork(W * 40);
+  // the Sentinel: drifting with its eye half-lidded, stopping, the lid lifting, the pupil sliding past the viewer
+  const o = [90, 100], mk = (p) => paintBody(sentinelParts(p, o), { w: W, h: 230, mats: SENT_MATS, light: SENT_LIGHT, seed: 7316 });
+  const poses = calm ? { past: [{ lid: 1, look: [-.8, -.7], ph: .3 }] } : { drift: [{ lid: .35, ph: 0 }, { lid: .35, ph: .33 }, { lid: .35, ph: .66 }], open: [{ lid: 1, ph: .2 }], past: [{ lid: 1, look: [-.8, -.7], ph: .45 }] };
+  const spr = yield* poseSprite(mk, poses, o, 1.5);
+  // its way down the hall: from the far end to the near arch, passing each arch at its scale (the lamps there burn lower)
+  const pass = [1.4, 2.7, 3.7, 4.6, 5.5], SK = calm ? [{ t: 0, x: 90, y: 156, scale: 1, pose: "past" }] : keysOf([[0, 90, vy + 4, { scale: .16, pose: "drift", alpha: 0 }], [.8, 90, vy + 4, { scale: .17, alpha: 1 }], ...HALL.S.slice().reverse().map((s, k) => [pass[k], 90, vy + 4 + (156 - vy - 4) * s, { scale: s }]), [6.0, 90, 156, { scale: 1 }], [6.3, null, null, { pose: "open" }], [7.3, null, null, { pose: "past" }]]);
+  const lamps = HALL.S.slice(0, 3).flatMap((s, i) => { const A = archAt(s), tp = pass[4 - i]; return [-1, 1].map((d) => ({ kind: "glow", x: Math.round(A.cx + d * (A.hw + A.pw * .5)), y: Math.round(A.lampY), r: Math.round(48 * s), squash: .8, tint: "a3", amounts: [.14, .28, .42], into: ["h1", "h2", "h3", "h4", "h5", "ws1", "ws2", "ws3", "a1", "a2", "a3"], only: ["hall"], falloff: 1.3, dither: .6,
+    ...(calm ? { strength: .35 } : { level: [[0, 1], [tp - .2, 1], [tp + .5, .32]] }) })); });
+  const flames = HALL.S.slice(0, 4).flatMap((s, i) => { const A = archAt(s), tp = pass[4 - i], k = Math.max(.5, 2.6 * s); return [-1, 1].flatMap((d) => { const x = Math.round(A.cx + d * (A.hw + A.pw * .5)), y = Math.round(A.lampY) - 1;
+    const kk = calm ? [] : [{ t: 0, scale: 1 }, { t: tp - .2, scale: 1 }, { t: tp + .5, scale: .45 }];
+    return [{ shape: "poly", points: [[0, -3.4 * k], [1.4 * k, -.6 * k], [0, 1 * k], [-1.4 * k, -.6 * k]], x, y, fill: "a2", keys: kk, scale: calm ? .45 : 1 }, { shape: "poly", points: [[0, -2 * k], [.7 * k, -.3 * k], [0, .6 * k], [-.7 * k, -.3 * k]], x, y, fill: "a4", keys: kk, scale: calm ? .45 : 1 }]; }); });
+  const sc = { id: "lampHall", w: W, h: H, period: 8, still: .3, seed: 7310, palette: SENT_PALETTE, layers: [
+    gridSprite("hall", g, W, H),
+    { kind: "glow", x: vx, y: vy, r: 96, squash: .8, tint: "f2", amounts: [.12, .24, .36], into: ["h1", "h2", "h3", "h4", "h5", "f0", "f1", "f2"], only: ["hall"], falloff: 1.3, dither: .6 },
+    ...lamps,
+    { id: "flames", kind: "vector", area: [0, 60, W, 200], view: V0, shapes: flames },
+    smokeOf(calm, "hallMist", [0, 130, W, 110], { scale: [36, 12], ramp: ["h3", "f0", "f1", "h4"], threshold: .63, dither: .2, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [1, 0], warpSpeed: [1, -1], seed: 7317 }),
+    { id: "sentinel", kind: "image", sprite: spr, keys: SK, area: [0, 0, W, H] },
+    { kind: "glow", x: 90, y: 150, r: 130, squash: 1, tint: "f2", amounts: [.3, .55], into: ["v2", "v3", "v4", "v5", "f1", "f2", "l1"], only: ["sentinel"], edgeOnly: true, rim: 2, falloff: .5 },
+    { kind: "glow", x: 99, y: 146, r: 40, squash: 1, tint: "l2", amounts: [.12, .24], into: ["v1", "v2", "v3", "v4", "v5", "l1", "l2"], only: ["sentinel"], falloff: 1.6, ...(calm ? {} : { rise: [6.2, 7.0] }) },
+    smokeOf(calm, "floorMist", [0, 262, W, 58], { scale: [40, 9], ramp: ["h1", "h2", "h3", "f0"], threshold: .55, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [-1, 0], warpSpeed: [1, 1], seed: 7318 }),
+    { kind: "particles", area: [20, 80, 140, 180], count: calm ? 8 : 24, drift: [0, -24], wobble: 3, bob: 1, ramp: ["h3", "h4", "a1"], cycles: 1, spread: 2, seed: 7319 },
+  ] };
+  return seqOf("voidSentinel", SENT_SCENE.title, { sc }, [{ scene: "sc", duration: SENT_SCENE.dur, transition: { kind: "fade", duration: 800 }, key: calm ? 6000 : 8200, captions: [nameCaption(SENT_SCENE.title, [D * 1000 - 2800, D * 1000], 300)] }], { color: "tx", shadow: "ink" });
+}
+export const voidSentinelSequenceGen = sentinelScene;
+
+export const CAPTURE_PAINTED_7 = f({ gravitantBell: gravitantBellSequenceGen, knifeChoir: knifeChoirSequenceGen, voidSentinel: voidSentinelSequenceGen });
 void sweptTail; void sculptRig; void vnoise;
