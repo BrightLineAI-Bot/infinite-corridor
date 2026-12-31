@@ -939,12 +939,13 @@ function engineParts2(stage) {
   return R.P;
 }
 function* engineUpgrade(seq, calm) {
-  const light = backlight([0, -1], [.1, .2, .8], { keyK: .55, rough: .2 }), frames = {};
-  for (const st of calm ? [3] : [0, 1, 2, 3]) { frames[`s${st}`] = [paintBody(engineParts2(st), { w: 160, h: 100, mats: ENGINE_MATS, light, seed: 8211 })]; yield; }
-  const sprite = bodyActor((q) => q, frames, [80, 76]);
+  const light = backlight([0, -1], [.15, .1, .8], { keyK: .75, amb: .08, rimK: 2, rough: .1 }), frames = {};
+  for (const st of calm ? [3] : [0, 1, 2, 3]) { frames[`s${st}`] = [paintBody(engineSculpt(st), { w: 190, h: 140, mats: ENGINE4_MATS, light, seed: 8211 })]; yield; }
+  const sprite = bodyActor((q) => q, frames, [95, 116]);
   return yield* upgrade(seq, { foundry: function* (sc) {
+    sc = smoothArms(sc);
     const K = calm ? [{ t: 0, x: 86, y: 244, pose: "s3" }] : [{ t: 0, x: 86, y: 244, pose: "s0" }, { t: 1.6, pose: "s1" }, { t: 3.0, pose: "s2" }, { t: 3.5, pose: "s3" }];
-    const s2 = edit(sc, { replace: { engine: { id: "engine", kind: "image", sprite, keys: K, area: [10, 140, 160, 110] } }, after: { fire: [smokeOf(calm, "smoke", [40, 40, 100, 130], { scale: [24, 18], ramp: ["bg1", "bg2", "bg3", "sl1"], threshold: .5, column: [90, 46, 14], profile: [0, .3, 2], bias: [-.1, .15], light: [0, 1], lit: .6, speed: [0, -2], warpSpeed: [1, -1] })] } });
+    const s2 = edit(sc, { replace: { engine: { id: "engine", kind: "image", sprite, keys: K, area: [0, 130, 180, 120] } }, after: { fire: [smokeOf(calm, "smoke", [40, 40, 100, 130], { scale: [24, 18], ramp: ["bg1", "bg2", "bg3", "sl1"], threshold: .5, column: [90, 46, 14], profile: [0, .3, 2], bias: [-.1, .15], light: [0, 1], lit: .6, speed: [0, -2], warpSpeed: [1, -1] })] } });
     s2.layers = s2.layers.map((L) => L.kind === "glow" && L.only && L.only.includes("engine") ? { ...L, into: [...new Set([...L.into, "br3", "sl3"])] } : L);
     return yield* paintMasses(s2, {
       beams: { ramp: ["sl0", "sl1", "sl2", "sl3"], cell: 4, stretch: [.5, 3], key: [0, .6, .6], value: .1, gain: .55, lip: "fu2", lipMin: .6 },
@@ -2325,6 +2326,56 @@ function hodSculpt({ phase = 0, walk = 0, air = 0, turret = -.4 } = {}) {
   R.e([0, -38.5, 4], [9, 2.4, 7], "steel", 0, 0); R.e([0, -40.4, 5], [6.4, 1.6, 5], "steel", 0, 0);
   const bx = Math.cos(turret), by2 = Math.sin(turret); R.c([3, -40], [3 + bx * 21, -40 + by2 * 21], 2.6, 2.3, "steel", 0, 8, 8); R.c([3 + bx * 20, -40 + by2 * 20], [3 + bx * 22, -40 + by2 * 22], 3, 3, "steel", 0, 8.5, 8.5);
   return R.P;
+}
+// ------------------------------------------------------------------ the Lynx Engine, sculpted
+// As the game draws it (forge-mounts-render.ts lynxEngine): a lean clockwork cat of riveted brass over steel, a violet visor,
+// ringed horn-prongs, a mane of white spikes, a white curled tail; assembled on the dais by the foundry's arms in four stages
+// (the trunk; the legs; the head; the mane and tail). The trunk is cast brass, one sculpted piece with a deep chest and a
+// tucked waist, steel plates bolted over its shoulder and hip; the legs are steel struts with brass joint caps and pistons.
+const ENGINE4_MATS = f({
+  brass: { ramp: ["ink", "br0", "br1", "br2", "br3", "sp"], tex: "metal", texK: .6, spec: .05, glint: "sp", rim: "fu3" },
+  steel: { ramp: ["ink", "sl0", "sl1", "sl2", "sl3"], tex: "metal", texK: .6, spec: .05, glint: "si1", rim: "fu2" },
+  plate: { ramp: ["ink", "sl0", "sl0", "sl1", "sl1"], tex: "metal", texK: .8, spec: .03, glint: "si1", rim: "fu2" },
+  far: { ramp: ["ink", "sl0", "sl0", "sl1", "sl2"], tex: "metal", rim: "fu1" },
+  joint: { ramp: ["ink", "br0", "br2", "br3"], spec: .1, glint: "sp", rim: "fu3" },
+  white: { ramp: ["si0", "si0", "si1", "qw"], spec: .06, glint: "sp", rim: "fu3" },
+  visor: { ramp: ["vi0", "vi1", "vi2"], emit: .6, spec: .2, glint: "sp" },
+  rivet: { ramp: ["br1", "br3", "sp"], spec: .2, glint: "sp" },
+});
+function engineSculpt(stage) {
+  const R = sculptRig([95, 116], 1.55), hipY = -24, shY = -25;
+  const leg = (x, fwd, m, z, sg) => { const top = [x, hipY + 2], k1 = [x + fwd * 3, hipY + 10], k2 = [x - fwd * 1.5, -6], ft = [x + fwd * 2, -1];
+    R.c(top, k1, 2.6, 2, m, 0, z, z); R.c(k1, k2, 2, 1.6, m, 0, z, z); R.c(k2, ft, 1.6, 1.4, m, 0, z, z); R.e([ft[0] + 1.5, -1, z], [3, 1.2, 1.6], m, 0, 0);
+    [top, k1, k2].forEach((q, i) => R.e([q[0], q[1], z + 1.5], [2.6 - i * .4, 2.6 - i * .4, 1.4], m === "far" ? "far" : "joint", 0, 0));
+    if (m !== "far") R.c([top[0] - fwd * 2, top[1] + 3], [k1[0] - fwd * 2.5, k1[1] + 4], .9, .9, "steel", 0, z + 2, z + 2); };
+  if (stage >= 1) { leg(14, 1, "far", -8); leg(-18, -1, "far", -8); }
+  // the cast trunk: chest, barrel, waist and haunch in one piece
+  R.e([16, shY - 2, 0], [10, 8, 8], "brass", .1, 1); R.e([-2, shY - 1, 0], [22, 6.5, 8], "brass", 0, 1); R.e([-18, hipY - 2, 0], [9, 7.5, 8], "brass", -.1, 1);
+  R.box([16, shY - 2, 7], [6.5, 5, 1], "plate", .08, 1.6); R.box([-17, hipY - 2, 7], [6.5, 5, 1], "plate", -.08, 1.6);
+  [-24, -14, -4, 6, 16].forEach((x) => R.e([x, shY - 7.4, 8], [.9, .9, .8], "rivet", 0, 0)); [[12, -1], [20, -1], [-21, 1], [-13, 1]].forEach(([x, d]) => R.e([x, shY - 2 + d, 9], [.8, .8, .7], "rivet", 0, 0));
+  R.c([-4, shY + 2], [6, shY + 2], 1.6, 1.6, "visor", 0, 9, 9);
+  if (stage >= 1) { leg(10, 1, "steel", 10); leg(-22, -1, "steel", 10); }
+  if (stage >= 2) { R.c([22, shY - 4], [30, shY - 11], 4.2, 3.2, "brass", 1, 4, 6); R.e([37, shY - 12, 7], [9, 5, 6], "brass", -.2, 3); R.c([41, shY - 10], [48, shY - 8.6], 2.6, 1.6, "brass", 3, 8, 8);
+    R.c([36, shY - 14.6], [44, shY - 12.4], 1.5, 1.2, "visor", 0, 12, 12);
+    [[31, -15, 30, -25], [35, -15, 38, -25]].forEach(([a0, b0, a1, b1], i) => { R.c([a0, shY + b0], [a1, shY + b1], 1.4, .4, "white", 0, i ? 10 : 4, i ? 10 : 4); R.e([(a0 * .6 + a1 * .4), shY + (b0 * .6 + b1 * .4), i ? 11 : 5], [1.6, .7, 1], "joint", 0, 0); }); }
+  if (stage >= 3) { for (let i = 0; i < 6; i++) R.c([22 - i * 4.5, shY - 7], [19 - i * 4.5, shY - 14 + (i % 2) * 1.5], 1.6, .3, "white", 0, 4, 4);
+    R.tube([[-26, hipY - 4, 2, -2], [-33, hipY - 11, 1.8, -3], [-35, hipY - 21, 1.6, -3], [-31, hipY - 27, 1.4, -3], [-27, hipY - 25, 1.2, -3]], "white", 0); }
+  return R.P;
+}
+// The foundry arms move through their key poses smoothly: each arm's keys resampled to an even, eased cadence (capture-scene-art-4.ts
+// paints one frame per key, at most 14), so the arms swing instead of jumping between a few poses.
+function smoothArms(sc, n = 12) {
+  const L = layerOf(sc, "arms"); if (!L) return sc;
+  const shapes = L.shapes.slice();
+  for (const k of [0, 1]) {
+    const base = shapes[k * 5], s1 = shapes[k * 5 + 1], s2 = shapes[k * 5 + 2]; if (!s1?.keys?.length || s1.keys.length < 2) continue;
+    const A = s1.keys, B = s2.keys, t0 = A[0].t, t1 = A[A.length - 1].t, l1 = Math.hypot(B[0].x - base.x, B[0].y - base.y) || 46;
+    const at = (K, t, f2) => { if (t <= K[0].t) return f2(K[0]); for (let i = 1; i < K.length; i++) if (t <= K[i].t) { const u = (t - K[i - 1].t) / (K[i].t - K[i - 1].t || 1), e = u * u * (3 - 2 * u); return f2(K[i - 1]) + (f2(K[i]) - f2(K[i - 1])) * e; } return f2(K[K.length - 1]); };
+    const k1 = [], k2 = [];
+    for (let i = 0; i < n; i++) { const t = +(t0 + (t1 - t0) * i / (n - 1)).toFixed(3), a = at(A, t, (q) => q.rot), ab = at(B, t, (q) => q.rot); k1.push({ t, rot: a }); k2.push({ t, rot: ab, x: +(base.x + Math.cos(a) * l1).toFixed(2), y: +(base.y + Math.sin(a) * l1).toFixed(2) }); }
+    shapes[k * 5 + 1] = { ...s1, keys: k1 }; shapes[k * 5 + 2] = { ...s2, keys: k2 }; shapes[k * 5 + 3] = { ...shapes[k * 5 + 3], keys: k2.map(({ t, x, y }) => ({ t, x, y })) };
+  }
+  return edit(sc, { replace: { arms: { ...L, shapes } } });
 }
 // Painted scenes: whole new builders (generators, stepped by the runner while play is calm) ...
 export const CAPTURE_PAINTED = f({ crimsonTyrant: tyrantSequenceGen });
