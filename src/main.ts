@@ -93,7 +93,7 @@ import { ruleRows } from "./elders.ts";
 import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-network.ts";
 import { scenePlaybackPlan,commitScene,queueScene } from "./scenes.ts";
 import { watcherFollowKey } from "./watcher-gate.ts"; // the Watcher's arc, step 3: the gate's Lead and the compass key
-import { hasPixelStory,storySequence,createStoryPainter,playTheatreEntry,fitCanvas } from "./pixel-story.ts"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
+import { hasPixelStory,storySequence,createStoryPainter,playTheatreEntry,fitCanvas } from "./pixel-story.ts"; import { playThroneScene } from "./watcher-throne-scene.ts"; import { THRONE } from "./watcher-throne.ts"; // the Throne (2026-12-31): the scene as the Watcher's last life begins // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
 function uiButton(label, click) {
   const b = document.createElement("button");
   b.type = "button";
@@ -640,7 +640,7 @@ function updateWorldNotices() {
   watchRelicOffer(); // the Relic Hunter's card
   watchHunter(game, performance.now(), REGION_BANNER.kinds); // its shared moments (hunter-watch.ts: a close call each frame, the counters every few seconds)
   {const done=takeCompletedReading();if(done)showEventBanner("RECITATION COMPLETE",`${done==="elders"?"The Elder Wanderers":done==="trio"?"The Infinite Trio":READINGS[done].name} · Mastered`,"discovery");} // release 191 (Tim)
-  if(game.glimpseCue){const cue=game.glimpseCue;game.glimpseCue=null;const id=glimpseRun?null:glimpseFor(save,cue,game.rx,game.ry,Math.random,{family:settings.familySafe});if(id)playGlimpse(id)} // release 193
+  if(game.throneCue){game.throneCue=false;playThrone()} /* the Throne: life III begins */ if(game.glimpseCue){const cue=game.glimpseCue;game.glimpseCue=null;const id=glimpseRun?null:glimpseFor(save,cue,game.rx,game.ry,Math.random,{family:settings.familySafe});if(id)playGlimpse(id)} // release 193
   for (const e of game.enemies) if (!e.dead && (e.boss || e.apertureEncounter) && !announcedThreats.has(e.id)) {
     announcedThreats.add(e.id);
     // Release 527 (Tim: "when you're in a dungeon, [it] should only say major threat when there's a world boss... there
@@ -1877,6 +1877,24 @@ function playTheatre(entry){
   player=playTheatreEntry(canvas,entry,{reduceMotion:!!(settings.reduceMotion||settings.safeMode),onEnd:close});
   root.onclick=()=>{if(performance.now()-started>400)player.skip()};
 }
+// The Throne (Tim, 2026-12-31; watcher-throne.ts, watcher-throne-scene.ts): as the Watcher's last life begins, every fight, the
+// scene plays full-screen over the paused fight; a tap skips it after THRONE.skipAfter seconds; it ends into the fight (the white
+// fade's second half clears onto the page). Reduced motion and safe mode: calm stills, no fades or shake.
+let throneRun=null;
+function playThrone(){
+  if(throneRun||glimpseRun||theatreRun)return;
+  for(const d of [pausePanel,atlas,panel,journal,optionsPanel])if(d.open)d.close();
+  pauseForOverlay();
+  const root=document.createElement("section"),canvas=document.createElement("canvas"),hint=document.createElement("p"),started=performance.now();
+  root.className="glimpse";root.id="throneScene";root.setAttribute("aria-label","The Throne");canvas.setAttribute("role","img");canvas.setAttribute("aria-label","The floor gives way. Below, the Watcher sits on a stone throne under a floating orb, watching you. It stands, its sword held down, and steps forward.");canvas.style.imageRendering="pixelated";
+  hint.className="glimpse-hint";hint.textContent="Tap to skip";root.append(canvas,hint);document.body.append(root);fitCanvas(canvas);
+  const hintTimer=setTimeout(()=>hint.classList.add("shown"),THRONE.skipAfter*1000);
+  let player=null;
+  const close=()=>{if(!throneRun)return;throneRun=null;clearTimeout(hintTimer);player?.stop();root.remove();resume()};
+  throneRun={close};
+  player=playThroneScene(canvas,{reducedMotion:!!(settings.reduceMotion||settings.safeMode),onEnd:close});
+  root.onclick=()=>{if(performance.now()-started>THRONE.skipAfter*1000)close()};
+}
 // Release 791 (Tim): Options → System → Enter Proving Ground, while "Proving Ground access" is on. The journey is saved and
 // flushed first, then one copy goes to the Proving Ground's own handoff database (proving-ground-handoff.ts) and the
 // laboratory page opens. Nothing comes back: Exit to game there reloads this page, which resumes the flushed journey.
@@ -2714,7 +2732,8 @@ function frame(now) {
   { const lk = input.padLook(), lockPress = input.consume("lock"), padMenu = input.menuRoot(), menuPoint = input.consume("menuPoint"); if (padMenu) padMenuCursorFrame(padMenu, menuPoint, dt, now); else if (closeViewShowing(game)) { padCursorHide(); if (lk.x || lk.y) closeViewPadLook(game, lk.x, lk.y, dt, now); if (lockPress) closePan.lock?.click(); } else padStandardFrame(lockPress, dt, now); } // the right stick turns the Close View camera; its click is the lock-on. The standard view: the stick moves a cursor and the click taps under it, or cycles the strongest foes (PAD_STANDARD)
   closeViewLookActions(game, input.state); // Look mode ends on Attack, Dodge, a spell (Rift Step too) or the Tool; Action and Jump keep it
   // Release 199: while a Glimpse plays nothing else runs: no keys, no update, whatever has tried to resume the game.
-  if (glimpseRun || theatreRun) { game.setPaused(true, now); return; } // and while the Scene Theatre plays (2026-12-08)
+  if (glimpseRun || theatreRun) { game.setPaused(true, now); return; }
+  if (throneRun) { game.setPaused(true, now); return; } // and while the Throne plays (2026-12-31) // and while the Scene Theatre plays (2026-12-08)
   if (input.consume("pause")) game.paused ? resume() : pause();
   if (viewportSeq) input.reset(); // Viewport Closed: everything but pause is ignored until the Wayfarer wakes
   if (input.consume("map")) openSection("world", "atlas"); // menus phase 4: Map opens World, Journal opens Quests, Pack the Pack; phase 5: Map always on the Atlas
