@@ -38,6 +38,13 @@
 //   streak    a cut with the energy blade leaves its streak in the air, which bursts from the END of the cut back to its start
 //             (the newest of it first).
 // The flurry (below `flurry.at`) comes only in the second half.
+// In both halves, its legs too (Tim, 2026-12-31: "a flying knee... a knee drop... a roundhouse kick"):
+//   knee      a right knee driven up into her, in place.
+//   flyknee   a dash across the page, knee first.
+//   kneedrop  up into the air over where she is going, a moment there (its landing shown), then down knee first.
+//   roundhouse  a spinning kick round it, the right leg out; `flyhouse` the same, leaping at her. Chained: the knee then the
+//             roundhouse, the flying knee then the flying roundhouse.
+// While it rises for the change it cannot be struck (a ward round it), until the wave goes out.
 //
 // Pure rules, its state in the fight (`F.sw`, made once with the fight: fixed pools of `caps.beams` beams, two rings and their burst,
 // `caps.blades` after-images, the waves). Everything counted down by dt; every choice from the fight's own sequence (no Math.random);
@@ -49,7 +56,9 @@ export const WATCHER_SWORD = f({
   combos: f([f(["lunge"]), f(["beams", "lunge"]), f(["feint", "whirl"]), f(["clap"]), f(["cross", "beams"]), f(["blades"]), f(["stance"]), f(["plant", "feint"]),
     f(["whirl", "lunge"]), f(["sunder", "fold"]), f(["beams", "clap"]), f(["lunge", "whirl", "cross"]),
     // the first half's own (Tim, 2026-12-31: "stately... more floaty, a little less invested... more repose")
-    f(["echo"]), f(["beams", "echo"]), f(["great"]), f(["float"]), f(["feint", "echo"]), f(["float", "great"]), f(["echo", "echo"])]),
+    f(["echo"]), f(["beams", "echo"]), f(["great"]), f(["float"]), f(["feint", "echo"]), f(["float", "great"]), f(["echo", "echo"]),
+    // its legs (both halves)
+    f(["knee", "roundhouse"]), f(["flyknee", "flyhouse"]), f(["kneedrop"]), f(["roundhouse"]), f(["flyknee", "kneedrop"])]),
   // the second half's, added to the first's (Tim, 2026-12-31: "more animated... wild strikes")
   wild: f([f(["dive"]), f(["burst", "burst"]), f(["palm"]), f(["throw", "cross"]), f(["dual"]), f(["streak", "burst"]), f(["echo", "whirl"]), f(["float", "dive"]), f(["dual", "streak"]), f(["great", "dive"])]),
   calm: f({ walk: 1.2, gap: f([.9, 1.6]), hover: .35, bob: .06 }),
@@ -63,7 +72,7 @@ export const WATCHER_SWORD = f({
   change: f({ at: .5, rise: 1, speed: 9, reach: 17, width: 1, damage: 1.4, hold: .4, fall: .5 }),
   text: f({ flurry: "It is quicker now. It does not stop to breathe.", rest: "It stops, and breathes.", stance: "It waits, low, the blade along its leg.", change: "It rises off the page, and the light goes out of it all at once. Its skin is grey now, and violet." }),
   link: .25, // seconds between the moves of a combo
-  flurry: f({ at: .25, gap: .3, link: .1, chains: f([f(["lunge", "whirl", "feint"]), f(["beams", "lunge", "whirl"]), f(["feint", "whirl", "cross"]), f(["whirl", "lunge", "beams"]), f(["burst", "dual", "streak"]), f(["dive", "burst", "palm"])]), rest: 2.4 }),
+  flurry: f({ at: .25, gap: .3, link: .1, chains: f([f(["lunge", "whirl", "feint"]), f(["beams", "lunge", "whirl"]), f(["feint", "whirl", "cross"]), f(["whirl", "lunge", "beams"]), f(["burst", "dual", "streak"]), f(["dive", "burst", "palm"]), f(["flyknee", "flyhouse", "kneedrop"])]), rest: 2.4 }),
   lunge: f({ windup: .55, speed: 11, dash: .45, stop: 1.2, touch: .9, touchDamage: .9, beat: .3, r1: 2.4, d1: 1.4, gap2: .45, r2: 3, d2: 1, recover: .8 }),
   beams: f({ windup: .6, count: f([3, 5]), spread: .26, speed: 8, out: 1.1, width: .7, damage: .8, back: .5, hang: .35, backSpeed: 10, recover: .7 }),
   clap: f({ windup: .7, speedA: 6, reach: 8.5, after: .6, speedB: 3.5, near: 2, chance: .55, far: 15, width: .8, damage: .6, meet: .45, burst: 1.6, burstDamage: 1.8, burstLife: .35, recover: .6 }),
@@ -86,6 +95,12 @@ export const WATCHER_SWORD = f({
   throw: f({ windup: .55, lead: .15, speed: 13, reach: 14, width: .9, damage: 1, recover: .25 }),
   dual: f({ windup: .5, cuts: 4, each: .32, step: .8, r: 2.3, arc: 2.2, damage: .75, recover: .9 }),
   streak: f({ windup: .6, lead: .2, len: 9, tele: .35, bursts: 8, step: .07, r: 1.2, damage: 1.5, linger: .45, recover: .7 }), // bursts from the cut's end back to its start, `step` s apart
+  // Its legs (both halves).
+  knee: f({ windup: .45, r: 1.7, arc: 2, damage: 1.1, recover: .6 }),
+  flyknee: f({ windup: .5, speed: 16, len: 7, past: 1.5, dash: .55, touch: 1, damage: 1.3, recover: .6 }),
+  kneedrop: f({ windup: .4, rise: .45, lead: .25, tele: .3, drop: .16, r: 1.9, damage: 1.6, recover: .7 }), // `tele`: the moment it hangs over its landing (shown from the rise on)
+  roundhouse: f({ windup: .4, spin: .5, at: .55, r: 2.1, arc: 4.2, damage: 1.2, recover: .6 }), // the kick lands `at` of the way through its turn
+  flyhouse: f({ windup: .4, speed: 13, len: 5.5, stop: 1.2, dash: .5, spin: .5, r: 1.9, damage: 1.3, recover: .65 }),
   ghost: f({ fade: .35 }), // an after-image's fade once it has cut
   caps: f({ beams: 6, blades: 6, ghosts: 4, arcs: 4, streaks: 2 }),
   // Its animation (Tim, 2026-12-31: "a real character animation of a spin... everything tight"): a spin's full turn of the body (`spin`
@@ -120,7 +135,7 @@ const streak = () => ({ on: false, ax: 0, ay: 0, bx: 0, by: 0, t: 0, k: 0, hit: 
 // The Swordsman's state, made once with the fight (watcher-fight.ts fresh).
 export function swordState() {
   return { id: "", phase: "gap", t: 0, gap: S.first, combo: -1, step: 0, flurry: false, chained: false, rest: 0, ax: 0, ay: 0, bx: 0, by: 0, n: 0, k: false, h1: false, h2: false, hpAt: 0, a: 0, said: "",
-    pose: { blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0, turn: -1, turnT: 0, turnLen: .46, twist: 0, step: 0, roar: 0, hover: 0, great: 0, fours: 0, cork: -1, off: 0, offSwing: 0, air: 0, palm: 0 }, cnt: 0, half: false, change: { on: false, t: 0, out: false }, wave: { on: false, x: 0, y: 0, r: 0, hit: false },
+    pose: { blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0, turn: -1, turnT: 0, turnLen: .46, twist: 0, step: 0, roar: 0, hover: 0, great: 0, fours: 0, cork: -1, off: 0, offSwing: 0, air: 0, palm: 0, knee: 0, kick: 0 }, cnt: 0, half: false, change: { on: false, t: 0, out: false }, wave: { on: false, x: 0, y: 0, r: 0, hit: false },
     beams: Array.from({ length: S.caps.beams }, beam), rings: [{ on: false, r: 0, x: 0, y: 0, dir: 1, hit: false }, { on: false, r: 0, x: 0, y: 0, dir: 1, hit: false }], burst: { on: false, r: 0, x: 0, y: 0, left: 0, hit: false }, clap: false, launchedB: 0,
     vB: 0, blades: Array.from({ length: S.caps.blades }, blade), waves: { on: false, x: 0, r: 0, hit: false }, lines: [0, 0, 0, 0], ln: 0,
     ghosts: Array.from({ length: S.caps.ghosts }, ghost), arcs: Array.from({ length: S.caps.arcs }, arc), streaks: Array.from({ length: S.caps.streaks }, streak) };
@@ -133,7 +148,7 @@ export function swordEnsure(sw) {
   if (!Number.isFinite(sw.cnt)) sw.cnt = 0; if (typeof sw.half !== "boolean") sw.half = false;
   if (!sw.change || typeof sw.change !== "object") sw.change = { on: false, t: 0, out: false }; if (!sw.wave || typeof sw.wave !== "object") sw.wave = { on: false, x: 0, y: 0, r: 0, hit: false }; return sw;
 }
-const POSE_NEW = f([["hover", 0], ["great", 0], ["fours", 0], ["cork", -1], ["off", 0], ["offSwing", 0], ["air", 0], ["palm", 0], ["turn", -1], ["turnT", 0], ["turnLen", .46], ["twist", 0], ["step", 0], ["roar", 0]]);
+const POSE_NEW = f([["hover", 0], ["great", 0], ["fours", 0], ["cork", -1], ["off", 0], ["offSwing", 0], ["air", 0], ["palm", 0], ["knee", 0], ["kick", 0], ["turn", -1], ["turnT", 0], ["turnLen", .46], ["twist", 0], ["step", 0], ["roar", 0]]);
 const rand = (F, salt) => { F.seq = (Number(F.seq) || 0) + 1; const n = Math.sin(F.seq * 12.9898 + salt * 78.233) * 43758.5453; return n - Math.floor(n); };
 const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 function segD2(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)); return d2(px, py, ax + dx * t, ay + dy * t); }
@@ -198,14 +213,14 @@ export function swordTick(e, w, F, p, dt, share, fold, rule) {
   const A = S.anim; P.twist += (0 - P.twist) * Math.min(1, dt * A.twistBack); P.step = Math.max(0, P.step - dt * A.stepBack); P.roar = Math.max(sw.flurry ? .35 : 0, P.roar - dt * A.roarBack);
   if (P.turn >= 0) { P.turnT += dt; P.turn = P.turnT / P.turnLen; if (P.turn >= 1) P.turn = -1; } // a full turn of the body, under way
   // the energy blade, the off hand's, the leap, the open hand and all fours settle back; life II hovers (its moves may lift it higher)
-  P.great = Math.max(0, P.great - dt * 2.5); P.off = Math.max(0, P.off - dt * 2); P.offSwing = Math.max(0, P.offSwing - dt * 3); P.air = Math.max(0, P.air - dt * 3); P.palm = Math.max(0, P.palm - dt * 3); P.fours = Math.max(0, P.fours - dt * 4);
+  P.great = Math.max(0, P.great - dt * 2.5); P.off = Math.max(0, P.off - dt * 2); P.offSwing = Math.max(0, P.offSwing - dt * 3); P.air = Math.max(0, P.air - dt * 3); P.palm = Math.max(0, P.palm - dt * 3); P.fours = Math.max(0, P.fours - dt * 4); P.knee = Math.max(0, (Number(P.knee) || 0) - dt * 3); P.kick = Math.max(0, (Number(P.kick) || 0) - dt * 3);
   P.hover += ((two ? S.calm.hover : 0) - P.hover) * Math.min(1, dt * 3);
   // the change, once, at half its bar (its move under way finishes first)
   const Ch = S.change, cg = sw.change;
   if (!sw.half && !cg.on && share <= Ch.at && sw.phase === "gap") { cg.on = true; cg.t = 0; cg.out = false; sw.combo = -1; sw.step = 0; }
-  if (cg.on) { poolsTick(e, w, sw, p, dt, rule); cg.t += dt; face(sw, x, y, p);
+  if (cg.on) { poolsTick(e, w, sw, p, dt, rule); cg.t += dt; face(sw, x, y, p); e.untargetable = !cg.out; // warded while it rises (Tim, 2026-12-31: untouchable during the change)
     if (!cg.out) { P.hover = Math.max(P.hover, Math.min(1, cg.t / Ch.rise)); P.lift = .4; P.crouch = 0; P.twist = -Math.min(1, cg.t / Ch.rise) * .5;
-      if (cg.t >= Ch.rise) { cg.out = true; sw.half = true; const W = sw.wave; W.on = true; W.x = x; W.y = y; W.r = .5; W.hit = false; P.roar = 1; P.swing = 1; P.trail = 1; w.say?.(S.text.change); } } // the wave let go; the skin turns
+      if (cg.t >= Ch.rise) { cg.out = true; sw.half = true; e.untargetable = false; const W = sw.wave; W.on = true; W.x = x; W.y = y; W.r = .5; W.hit = false; P.roar = 1; P.swing = 1; P.trail = 1; w.say?.(S.text.change); } } // the wave let go; the skin turns
     else { const k = cg.t - Ch.rise; P.hover = k < Ch.hold ? 1 : Math.max(0, 1 - (k - Ch.hold) / Ch.fall); if (k >= Ch.hold + Ch.fall) { cg.on = false; sw.gap = S.link; } }
     return; }
   if (sw.half && !sw.flurry && share <= S.flurry.at) { sw.flurry = true; sw.combo = -1; sw.step = 0; sw.chained = false; w.say?.(S.text.flurry); } // its own chains from here (the move under way finishes)
@@ -343,6 +358,33 @@ function moveTick(e, w, F, sw, p, dt, fold) {
           if (q) { q.on = true; q.ax = A.x - nx * h; q.ay = A.y - ny * h; q.bx = A.x + nx * h; q.by = A.y + ny * h; q.t = 0; q.k = Sk.damage; q.hit = false; } // the cut's path across where she will be: from a to b
           strike(P, true); sw.phase = "recover"; sw.t = 0; } break; }
       P.great = Math.max(0, 1 - t / Sk.recover); if (t >= Sk.recover) sw.phase = "done"; break; }
+    // ---------------------------------------------------------------------------------------------- its legs
+    case "knee": { const Kn = S.knee;
+      if (sw.phase === "windup") { face(sw, x, y, p); sw.a = Math.atan2(p.y - y, p.x - x); P.crouch = .5 * Math.min(1, t / Kn.windup); P.lean = -.3 * P.dir; P.knee = .25 * Math.min(1, t / Kn.windup); P.lift = .3;
+        if (t >= Kn.windup) { if (cone(p.x, p.y, x, y, sw.a, Kn.r, Kn.arc)) hurt(e, w, Kn.damage); P.knee = 1; P.lean = .5 * P.dir; P.crouch = 0; P.step = 1; P.roar = 1; sw.phase = "recover"; sw.t = 0; } break; }
+      P.knee = Math.max(P.knee, 1 - t / (Kn.recover * .7)); if (t >= Kn.recover) sw.phase = "done"; break; }
+    case "flyknee": { const Fk = S.flyknee;
+      if (sw.phase === "windup") { face(sw, x, y, p); P.crouch = .7 * Math.min(1, t / Fk.windup); P.lean = -.2 * P.dir; if (t >= Fk.windup) { const dx = p.x - x, dy = p.y - y, m = Math.sqrt(dx * dx + dy * dy) || 1, go = Math.min(Fk.len, m + Fk.past); sw.ax = x + dx / m * go; sw.ay = y + dy / m * go; sw.phase = "dash"; sw.t = 0; } break; }
+      if (sw.phase === "dash") { P.knee = 1; P.air = Math.max(P.air, .45); P.lean = .7 * P.dir; P.crouch = 0; P.trail = 1; const arrived = stepTo(e, w, sw.ax, sw.ay, Fk.speed * dt);
+        if (!sw.k && d2(p.x, p.y, cxOf(e), cyOf(e)) <= Fk.touch * Fk.touch) { sw.k = true; hurt(e, w, Fk.damage); P.roar = 1; } if (arrived || t >= Fk.dash) { face(sw, cxOf(e), cyOf(e), p); sw.phase = "recover"; sw.t = 0; } break; }
+      if (t >= Fk.recover) sw.phase = "done"; break; }
+    case "kneedrop": { const Kd = S.kneedrop;
+      if (sw.phase === "windup") { face(sw, x, y, p); P.crouch = Math.min(1, t / Kd.windup); if (t >= Kd.windup) { const A = aimAt(F, p, Kd.lead + Kd.rise); sw.ax = A.x; sw.ay = A.y; sw.bx = x; sw.by = y; sw.phase = "rise"; sw.t = 0; } break; } // its landing chosen as it springs
+      if (sw.phase === "rise") { const k = Math.min(1, t / Kd.rise); P.air = 1.6 * Math.sin(k * Math.PI / 2); P.knee = .6 * k; P.crouch = 0; stepTo(e, w, sw.bx + (sw.ax - sw.bx) * k, sw.by + (sw.ay - sw.by) * k, 99); if (t >= Kd.rise) { sw.phase = "tele"; sw.t = 0; } break; }
+      if (sw.phase === "tele") { P.air = 1.6; P.knee = 1; P.lean = .3 * P.dir; if (t >= Kd.tele) { sw.phase = "drop"; sw.t = 0; } break; }
+      if (sw.phase === "drop") { P.air = 1.6 * (1 - Math.min(1, t / Kd.drop)); P.knee = 1; if (t >= Kd.drop) { if (d2(p.x, p.y, cxOf(e), cyOf(e)) <= Kd.r * Kd.r) hurt(e, w, Kd.damage); P.air = 0; P.crouch = 1; P.roar = 1; P.step = 1; sw.phase = "recover"; sw.t = 0; } break; }
+      P.crouch = Math.max(P.crouch, 1 - t / Kd.recover); if (t >= Kd.recover) sw.phase = "done"; break; }
+    case "roundhouse": { const Rh = S.roundhouse;
+      if (sw.phase === "windup") { face(sw, x, y, p); sw.a = Math.atan2(p.y - y, p.x - x); P.twist = -Math.min(1, t / Rh.windup); P.knee = .5 * Math.min(1, t / Rh.windup); P.crouch = .3;
+        if (t >= Rh.windup) { spinTurn(P, Rh.spin); sw.phase = "kick"; sw.t = 0; } break; }
+      if (sw.phase === "kick") { const k = Math.min(1, t / Rh.spin); P.kick = Math.sin(Math.PI * Math.min(1, k * 1.15)); P.knee = 0; P.lean = -.25 * P.dir; P.crouch = .15;
+        if (!sw.h1 && k >= Rh.at) { sw.h1 = true; if (cone(p.x, p.y, x, y, sw.a, Rh.r, Rh.arc)) hurt(e, w, Rh.damage); P.roar = 1; } if (t >= Rh.spin) { sw.phase = "recover"; sw.t = 0; } break; }
+      if (t >= Rh.recover) sw.phase = "done"; break; }
+    case "flyhouse": { const Fh = S.flyhouse;
+      if (sw.phase === "windup") { face(sw, x, y, p); P.crouch = .7 * Math.min(1, t / Fh.windup); P.twist = -Math.min(1, t / Fh.windup); if (t >= Fh.windup) { const dx = p.x - x, dy = p.y - y, m = Math.sqrt(dx * dx + dy * dy) || 1, go = Math.max(0, Math.min(Fh.len, m - Fh.stop)); sw.ax = x + dx / m * go; sw.ay = y + dy / m * go; spinTurn(P, Fh.spin); sw.phase = "dash"; sw.t = 0; } break; }
+      if (sw.phase === "dash") { const k = Math.min(1, t / Fh.dash); P.air = .8 * Math.sin(Math.PI * k); P.kick = Math.sin(Math.PI * Math.min(1, k * 1.1)); P.crouch = 0; P.trail = 1; const arrived = stepTo(e, w, sw.ax, sw.ay, Fh.speed * dt);
+        if ((arrived && t >= Fh.dash * .6) || t >= Fh.dash) { if (d2(p.x, p.y, cxOf(e), cyOf(e)) <= Fh.r * Fh.r) hurt(e, w, Fh.damage); P.roar = 1; face(sw, cxOf(e), cyOf(e), p); sw.phase = "recover"; sw.t = 0; } break; }
+      if (t >= Fh.recover) sw.phase = "done"; break; }
     default: sw.phase = "done";
   }
 }

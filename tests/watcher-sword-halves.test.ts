@@ -19,7 +19,7 @@ function duel({ player = { x: 16.5, y: 19.45 }, share = 1, half = share <= S.cha
   const e = { id: 'w', x: X.arena.centre.x, y: X.arena.centre.y, hp: 3000, maxHp: 3000, damage: 10, watcherBoss: true }, hits = [], said = [];
   const me = { ...player, inv: 0, dodge: null }, T = { t: 0 };
   const w = { dt: DT, save: { farArray: {} }, player: me, enemies: [e], projectiles: [], kit: {}, open: () => true,
-    hurt: (_, n, o) => { if (me.inv > 0) return false; hits.push({ n, t: T.t, ...o }); return true; }, say: (t) => said.push(t), reflect: () => null, fold: () => true };
+    hurt: (_, n, o) => { if (me.inv > 0) return false; hits.push({ n, t: T.t, wave: !!F?.sw?.wave?.on, ...o }); return true; }, say: (t) => said.push(t), reflect: () => null, fold: () => true };
   watcherLivesBegin(e); watcherLifeHold(e); watcherLifeHold(e); const F = e.watcherFight; F.shift = null; F.page = true; F.lastIn = 1e9; e.untargetable = false; e.hp = Math.round(e.maxHp * share); F.sw.half = half;
   const tick = (sec, each = null) => { for (let i = 0; i < Math.round(sec * 30); i++) { T.t += DT; if (me.dodge) { const d = me.dodge, k = Math.min(DT, d.left); me.x += d.x * DODGE.far / DODGE.time * k; me.y += d.y * DODGE.far / DODGE.time * k; if ((d.left -= DT) <= 0) me.dodge = null; } me.inv = Math.max(0, me.inv - DT); tickWatcher(e, w); each?.(); } };
   const dodge = (x, y) => { const m = Math.sqrt(x * x + y * y) || 1; me.dodge = { x: x / m, y: y / m, left: DODGE.time }; me.inv = GUARD; };
@@ -55,7 +55,7 @@ test('the change at half its bar: it fires once (after the move under way), rise
   // dodged: a dodge as the ring reaches her
   const R = duel({ share: 1 }); R.tick(.5); R.e.hp = Math.round(R.e.maxHp * .49); let dodged = false;
   R.tick(6, () => { const Wv = R.F.sw.wave; if (!dodged && Wv.on) { const d = Math.sqrt((R.me.x - Wv.x) ** 2 + (R.me.y - Wv.y) ** 2); if (d - Wv.r < 1.2) { dodged = true; R.me.inv = GUARD; } } });
-  assert.ok(dodged); assert.ok(!R.hits.some((h) => h.n === blow(S.change.damage)), 'dodged');
+  assert.ok(dodged); assert.ok(!R.hits.some((h) => h.n === blow(S.change.damage) && h.wave), 'dodged');
   // once: whole again or lower, it never changes back nor again; a turn's clearing keeps it; a fresh fight is red
   D.e.hp = D.e.maxHp; D.tick(3); D.e.hp = Math.round(D.e.maxHp * .3); D.tick(3); assert.equal(D.said.filter((t) => t === S.text.change).length, 1); swordClear(D.F.sw); assert.ok(D.F.sw.half);
   // the wild moves come only after it

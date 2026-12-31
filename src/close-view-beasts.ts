@@ -50,7 +50,8 @@ import { createKeelTrack, sampleKeel, keelMesh, createKeelFlyerTrack, sampleKeel
 import { createErrataTrack, sampleErrata, errataMesh } from "./close-view-beast-errata.ts"; // the Errata (2026-12-28)
 import { createKaijuTrack, sampleKaiju, kaijuMesh, KAIJU_CV } from "./close-view-beast-kaiju.ts"; // the Joka (2026-12-29)
 import { createSidelongTrack, sampleSidelong, sidelongMesh } from "./close-view-beast-sidelong.ts"; // the Sidelong (the rework, 2026-12-28)
-import { createLynxTrack, sampleLynx, lynxMesh } from "./close-view-beast-lynx.ts"; // Lumenlynx (2026-12-29) // the Sidelong (the rework, 2026-12-28)
+import { createLynxTrack, sampleLynx, lynxMesh } from "./close-view-beast-lynx.ts";
+import { createSwordsmanTrack, sampleSwordsman, swordsmanMesh, swordsmanBodyEligible, swordsmanExtras, swordsmanExtra } from "./close-view-beast-swordsman.ts"; // the Watcher's Swordsman (Tim, 2026-12-31) // Lumenlynx (2026-12-29) // the Sidelong (the rework, 2026-12-28)
 
 // A beast in your section is always in sight (Tim, 2026-11-14: "when you're in Close View, the world bosses should always be
 // visible whenever they're in the same section as you... You should know where they are"). The Close View had kept every
@@ -89,6 +90,9 @@ export const SKY_HOST_SLOT = Object.freeze({ maxBodies: Object.freeze({ full: 6,
 const duelistBody = (sample) => Object.freeze({ mesh: duelistMesh, createTrack: createDuelistTrack, sample, duelist: true, get scale() { return DUELIST_RIG.closeViewScale; } });
 
 export const CLOSE_VIEW_BEASTS = Object.freeze({
+  // the Watcher's Swordsman (its last life): its own 3D body (close-view-beast-swordsman.ts), chosen for the Watcher by closeViewBeastSpec, never
+  // by a kind; `extras`: its after-images, drawn as translucent copies of the body after it
+  watcherSwordsman: Object.freeze({ mesh: swordsmanMesh, createTrack: createSwordsmanTrack, sample: sampleSwordsman, eligible: swordsmanBodyEligible, extras: swordsmanExtras, extra: swordsmanExtra, noSil: true, scale: 1 }),
   ...Object.fromEntries(HOST_CV_KINDS.map((kind) => [kind, Object.freeze({ mesh: (tier) => hostMesh(kind, tier), createTrack: () => createHostTrack(kind), sample: sampleHost, host: true, scale: 1 })])), // the Skylands' host
   // scale: the Close View size relative to the standard view's (a presentation table, never gameplay)
   // (read lazily: monster-pack.ts reaches close-view.ts, which loads this roster, before the beast modules finish loading)
@@ -232,7 +236,7 @@ export function wormBodyEligible(e) { return !(e.untargetable && e.pack?.attack 
 // Which allowance a body uses: 'minion' (BEAST_SLOT.minion: small, up to maxMinions) or 'beast' (BEAST_SLOT.maxBeasts).
 export function closeViewBeastAllowance(kind) { return CLOSE_VIEW_BEASTS[kind]?.minion ? 'minion' : 'beast'; }
 // The roster entry a foe uses: a machine thrall's own (whatever its source kind), else its kind's.
-export function closeViewBeastSpec(e) { return e?.thrall ? CLOSE_VIEW_BEASTS.machineThrall : CLOSE_VIEW_BEASTS[e?.kind]; }
+export function closeViewBeastSpec(e) { return e?.thrall ? CLOSE_VIEW_BEASTS.machineThrall : e?.watcherBoss && swordsmanBodyEligible(e) ? CLOSE_VIEW_BEASTS.watcherSwordsman : CLOSE_VIEW_BEASTS[e?.kind]; }
 // Forms the body covers (`mesh(tier, foe)`: a beast with more than one body picks the one this foe shows). Hidden, veiled, illusory,
 // ridden or mounted states keep the billboard (their art owns them).
 // `scene` (optional: the game) lets a filter look at the other actors (a Worm with a rider on it).

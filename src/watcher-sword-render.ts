@@ -47,19 +47,24 @@ export const SWORD_SKINS = Object.freeze({
 // The energy blade (the great blade's light, the off hand's blade, the beams): violet-white.
 export const SWORD_ENERGY = Object.freeze({ core: "#fbf7ff", glow: "rgba(186,150,255,", edge: "#8a66ee", hot: "rgba(255,240,252," });
 let SK = SWORD_SKINS.violet;
+// Close View's 3D body (close-view-beast-swordsman.ts) draws the after-images upright itself; while it does (seen within `CV_SEEN_MS`), the
+// after-images' 2D bodies are not drawn on the floor under them (their cones and cuts still are).
+const CV_SEEN = new WeakMap(), CV_SEEN_MS = 250;
+export function swordCvSeen(e, now) { if (e && typeof e === "object") CV_SEEN.set(e, now); }
 // The skin it wears now: red until the change has let its wave go, violet after (watcher-sword.ts `half`).
 export const swordSkinOf = (F) => (F?.sw?.half ? SWORD_SKINS.violet : SWORD_SKINS.red); // the skin of the body being drawn
-const PT = () => ({ x: 0, y: 0, d: 0 }); // a projected point: screen x, y and its depth (nearer the camera, larger)
+const PT = () => ({ x: 0, y: 0, d: 0, X: 0, Y: 0, Z: 0 }); // a projected point: screen x, y and its depth (nearer the camera, larger); X, Y, Z: the same point in the figure's own space (across, up, toward its front), for Close View's rig
 const J = { pel: PT(), hipL: PT(), hipR: PT(), kneeL: PT(), kneeR: PT(), footL: PT(), footR: PT(), chest: PT(), shL: PT(), shR: PT(), neck: PT(), head: PT(), elR: PT(), handR: PT(), elL: PT(), handL: PT(), tip: PT(), cloF: PT(), cloB: PT(), toeL: PT(), toeR: PT(), cloFe: PT(), cloBe: PT(), offTip: PT(), tmp: PT() };
 const GREAT = 1.5; // the great energy blade's length over the iron's (its share more)
-const POSE = { hips: 0, chest: 0, arm: 0, el: 0, az: 0, bel: 0, baz: 0, crouch: 0, kneel: 0, lean: 0, stepR: 0, strideL: 0, strideR: 0, two: 0, spin: -1, fours: 0, off: 0, oel: 0, oaz: 0, palm: 0, great: 0, cork: -1 };
+const POSE = { hips: 0, chest: 0, arm: 0, el: 0, az: 0, bel: 0, baz: 0, crouch: 0, kneel: 0, lean: 0, stepR: 0, strideL: 0, strideR: 0, two: 0, spin: -1, fours: 0, off: 0, oel: 0, oaz: 0, palm: 0, great: 0, cork: -1, knee: 0, kick: 0 };
 const ORDER = new Int8Array(9), DEPTH = new Float32Array(9);
 let K = 0, B = 0, U = 1; // the frame's feet on screen and its unit
 // A point in a segment's frame (x its right, y up, z its forward) turned by `yaw` and projected.
-function put(o, x, y, z, yaw) { const c = Math.cos(yaw), s = Math.sin(yaw), wx = x * c + z * s, wz = -x * s + z * c; o.x = K + wx * U; o.y = B - y * U + wz * U * RIG.tilt; o.d = wz; return o; }
+function put(o, x, y, z, yaw) { const c = Math.cos(yaw), s = Math.sin(yaw), wx = x * c + z * s, wz = -x * s + z * c; o.x = K + wx * U; o.y = B - y * U + wz * U * RIG.tilt; o.d = wz; o.X = wx; o.Y = y; o.Z = wz; return o; }
 const ease = (t) => t * t * (3 - 2 * t), lerp = (a, b, k) => a + (b - a) * k;
 // The pose's angles from the fight's pose (`sw.pose`) and the clock: where the arm points (`el` up from level, `az` round from its front
 // toward its sword side), where the blade points from the hand, the three yaws, the knees and the feet.
+let BASE_YAW = null; // Close View's rig poses the figure facing its own front (0); the drawing turns it three-quarters to the viewer
 function posed(P, t, quiet, rest) {
   const lift = Math.max(-1, Math.min(1, Number(P.lift) || 0)), swing = Math.max(0, Math.min(1, Number(P.swing) || 0)), twist = Math.max(-1, Math.min(1, Number(P.twist) || 0)), dir = P.dir < 0 ? -1 : 1;
   let el, az, bel, baz;
@@ -67,7 +72,7 @@ function posed(P, t, quiet, rest) {
   else { el = lerp(-.75, -1.2, -lift); az = lerp(.55, .12, -lift); bel = lerp(-.35, -1.52, -lift); baz = lerp(.25, 0, -lift); }
   if (twist < 0) { az += -twist * 1.05; baz += -twist * .6; } // wound back: the arm drawn round behind it (anticipation)
   if (swing > 0) { const k = ease(swing); az = lerp(az, -1.05, k); el = lerp(el, -.3, k); bel = lerp(bel, -.12, k); baz = lerp(baz, -1.25, k); } // carried through, across the body (follow-through)
-  const base = dir * RIG.baseYaw; let hips = base + twist * .18, chest = base + twist * .55, arm = chest; POSE.spin = -1;
+  const base = BASE_YAW ?? dir * RIG.baseYaw; let hips = base + twist * .18, chest = base + twist * .55, arm = chest; POSE.spin = -1;
   const turn = Number(P.turn); if (turn >= 0 && turn < 1) { // a full turn of the body: hips lead, the shoulders a beat behind, the blade last
     const k = ease(turn), lag = Math.sin(Math.PI * turn); hips = base + dir * TAU * k; chest = hips - dir * RIG.chestLag * lag; arm = chest - dir * RIG.armLag * lag;
     el = -.12; az = 1.4; bel = -.06; baz = .15; POSE.spin = turn; }
@@ -83,6 +88,10 @@ function posed(P, t, quiet, rest) {
   POSE.off = Math.max(off, osw * .8); POSE.palm = palm; POSE.oel = lerp(lerp(-.7, .55, off), -.2, ease(osw)); POSE.oaz = lerp(lerp(-.5, -.25, off), .95, ease(osw));
   if (palm > 0) { POSE.oel = lerp(POSE.oel, .08, palm); POSE.oaz = lerp(POSE.oaz, -.1, palm); }
   POSE.great = Math.max(0, Math.min(1, Number(P.great) || 0));
+  // its legs (Tim, 2026-12-31): the right knee driven up (`knee`), the right leg swung out level in a roundhouse (`kick`, the hips turning
+  // under it with the spin); the body leaning back off the kick, the arms thrown wide to balance it
+  POSE.knee = Math.max(0, Math.min(1, Number(P.knee) || 0)); POSE.kick = Math.max(0, Math.min(1, Number(P.kick) || 0));
+  if (POSE.kick > 0) { el = lerp(el, .1, POSE.kick); az = lerp(az, 1.6, POSE.kick); bel = lerp(bel, 0, POSE.kick); baz = lerp(baz, .9, POSE.kick); }
   const crouch = Math.max(-.2, Math.min(1, Number(P.crouch) || 0)) + (POSE.spin >= 0 ? .45 * Math.sin(Math.PI * POSE.spin) : 0); // the weight sinks through a turn
   POSE.hips = hips; POSE.chest = chest; POSE.arm = arm; POSE.el = el; POSE.az = az; POSE.bel = bel; POSE.baz = baz; POSE.crouch = Math.max(0, Math.min(1, crouch)); POSE.kneel = rest ? 1 : 0;
   POSE.lean = Math.max(-1, Math.min(1, Number(P.lean) || 0)) * dir; // its lean toward where it faces
@@ -103,6 +112,12 @@ function skeleton(t, quiet) {
     knee(J.kneeL, -Rg.hipW, py, 0, -Rg.footW, -.04 + p.strideL - p.stepR * .25, feetYaw, p.hips); knee(J.kneeR, Rg.hipW, py, 0, Rg.footW, .06 + p.strideR + p.stepR, feetYaw, p.hips);
   }
   void fy;
+  if (!p.kneel && (p.knee > .02 || p.kick > .02)) { // the right leg: chambered (the knee up, the shin folded under it), or swung out level
+    const k = p.knee, x = p.kick, hy = py, chamber = Math.max(k, x > 0 ? 1 - x * 1.6 : 0) , ext = Math.max(0, Math.min(1, x * 1.6 - .4));
+    const kz = lerp(.06, .46, chamber), ky = lerp(.6, hy + .06, chamber), fz = lerp(kz + .02, .3, chamber), fyy = lerp(.06, hy - .42, chamber);
+    const kx2 = lerp(Rg.hipW, Rg.hipW + .32, ext), ky2 = lerp(ky, hy + .08, ext), kz2 = lerp(kz, .3, ext), fx2 = lerp(Rg.hipW, Rg.hipW + .78, ext), fy2 = lerp(fyy, hy + .14, ext), fz2 = lerp(fz, .62, ext);
+    put(J.kneeR, kx2, ky2, kz2, p.hips); put(J.footR, fx2, fy2, fz2, p.hips); put(J.toeR, fx2 + .06 * ext, fy2 + .02, fz2 + .14 * (1 - ext) + .05, p.hips);
+    lean -= .12 * Math.max(k, x); }
   let cy = Rg.chest - p.crouch * Rg.crouchDrop - p.kneel * Rg.kneel + breathe;
   if (p.fours > 0) { cy = lerp(cy, py + .38, p.fours); lean = lerp(lean, .62, p.fours); } // the chest down and forward over its hands
   put(J.chest, 0, cy, lean, p.chest); put(J.shL, -Rg.shoulderW, cy, lean, p.chest); put(J.shR, Rg.shoulderW, cy, lean, p.chest);
@@ -122,12 +137,16 @@ function skeleton(t, quiet) {
   // the loincloth's two falls, from the front and the back of the hips, lagging the body (the drawing adds the wind)
   put(J.cloF, 0, py - .02, .11, p.hips); put(J.cloB, 0, py - .02, -.11, p.hips);
 }
+// The figure's joints in its own space, posed from the fight's pose (`P`), facing its own front: Close View's rig (close-view-beast-
+// swordsman.ts) aims its bones along them, so both views show one animation. Returns the joint table (read its X, Y, Z: across, up, front).
+export function swordJoints(P, t, quiet, rest = false) { BASE_YAW = 0; K = 0; B = 0; U = 1; posed(P || REST_POSE, t, quiet, rest); skeleton(t, quiet); BASE_YAW = null; return J; }
+export const swordPoseNow = () => POSE; // what swordJoints last read (the corkscrew, the energy blades, the palm)
 // A knee: between hip (in the hips' frame) and foot (in the feet's frame), pushed forward (its own front) so the thigh and shin keep length.
 function knee(o, hx, hy, hz, fx, fz, feetYaw, hipYaw) {
   const T = RIG.thigh, h = put(J.tmp, hx, hy, hz, hipYaw), hX = (h.x - K) / U, hD = h.d, hY = (B - h.y) / U; void hX; void hD;
   const c = Math.cos(feetYaw), s = Math.sin(feetYaw), fwx = fx * c + fz * s, fwz = -fx * s + fz * c, ch = Math.cos(hipYaw), sh = Math.sin(hipYaw), hwx = hx * ch + hz * sh, hwz = -hx * sh + hz * ch;
   const mx = (hwx + fwx) / 2, mz = (hwz + fwz) / 2, my = hy / 2, dx = fwx - hwx, dz = fwz - hwz, dy = -hy, d = Math.sqrt(dx * dx + dy * dy + dz * dz), out = Math.sqrt(Math.max(0, T * T - d * d / 4));
-  const kx = mx + Math.sin(hipYaw) * out, kz = mz + Math.cos(hipYaw) * out; o.x = K + kx * U; o.y = B - my * U + kz * U * RIG.tilt; o.d = kz; void hY;
+  const kx = mx + Math.sin(hipYaw) * out, kz = mz + Math.cos(hipYaw) * out; o.x = K + kx * U; o.y = B - my * U + kz * U * RIG.tilt; o.d = kz; o.X = kx; o.Y = my; o.Z = kz; void hY;
 }
 // A limb from a to b, `w0` thick at a and `w1` at b (units), in `fill`, its lit edge `lit`.
 function bone(ctx, a, b, w0, w1, fill, lit, edge, belly = 1.25, at = .35) {
@@ -160,7 +179,8 @@ export function drawSwordsman(ctx, k, b, u, F, t, quiet, rest = false, ghost = 0
   if (!ghost && sw?.half && !(cg0(sw))) { const cx = J.chest.x, cy = J.chest.y; ctx.strokeStyle = SWORD_ENERGY.glow + ".5)"; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); // the frenzy: light coming off it in threads, rising
     for (let q = 0; q < 5; q++) { const ph = quiet ? q * .2 : (t * 1.3 + q * .2) % 1, x0 = cx + (q - 2) * u * .14 + (quiet ? 0 : Math.sin(t * 3 + q) * u * .03), y0 = cy + u * .5 - ph * u * 1.1; ctx.moveTo(x0, y0); ctx.lineTo(x0 + u * .02, y0 - u * .14); } ctx.stroke(); }
   const cg = sw?.change; if (!ghost && cg?.on) { const Ch = WATCHER_SWORD.change, cx = (J.pel.x + J.chest.x) / 2, cy = (J.pel.y + J.chest.y) / 2; // the change: light gathering in it, then let go
-    if (!cg.out) { const k = Math.min(1, cg.t / Ch.rise); ctx.fillStyle = SWORD_ENERGY.glow + ((quiet ? .25 : .2 + .25 * Math.abs(Math.sin(t * 9))) * k).toFixed(3) + ")"; ctx.beginPath(); ctx.ellipse(cx, cy, u * (.5 + .5 * k), u * (1 + .6 * k), 0, 0, TAU); ctx.fill(); }
+    if (!cg.out) { const k = Math.min(1, cg.t / Ch.rise); ctx.strokeStyle = SWORD_ENERGY.edge; ctx.lineWidth = Math.max(1, u * .025); ctx.beginPath(); // its ward: a cage of light round it while it cannot be struck
+      for (let q = 0; q < 6; q++) { const a = q * TAU / 6 + (quiet ? 0 : t * 1.4), ex = Math.cos(a) * u * .75; ctx.moveTo(cx + ex, cy - u * 1.35); ctx.quadraticCurveTo(cx + ex * 1.25, cy, cx + ex, cy + u * 1.1); } ctx.stroke(); ctx.fillStyle = SWORD_ENERGY.glow + ((quiet ? .25 : .2 + .25 * Math.abs(Math.sin(t * 9))) * k).toFixed(3) + ")"; ctx.beginPath(); ctx.ellipse(cx, cy, u * (.5 + .5 * k), u * (1 + .6 * k), 0, 0, TAU); ctx.fill(); }
     else if (!quiet) { const k = Math.max(0, 1 - (cg.t - Ch.rise) / .35); if (k > 0) { ctx.fillStyle = SWORD_ENERGY.hot + (.7 * k).toFixed(3) + ")"; ctx.beginPath(); ctx.ellipse(cx, cy, u * (1.2 - .4 * k), u * (1.8 - .6 * k), 0, 0, TAU); ctx.fill(); } } }
   ctx.restore();
 }
@@ -256,7 +276,7 @@ function trail(ctx, P, t, quiet) {
   P.turn = t0; P.swing = s0; ctx.stroke(); ctx.strokeStyle = SWORD_INK.trail + (.85 * k).toFixed(3) + ")"; ctx.lineWidth = Math.max(1, U * .04); ctx.stroke();
 }
 
-const REST_POSE = Object.freeze({ blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0, turn: -1, twist: 0, step: 0, roar: 0, hover: 0, great: 0, fours: 0, cork: -1, off: 0, offSwing: 0, air: 0, palm: 0 });
+const REST_POSE = Object.freeze({ blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0, turn: -1, twist: 0, step: 0, roar: 0, hover: 0, great: 0, fours: 0, cork: -1, off: 0, offSwing: 0, air: 0, palm: 0, knee: 0, kick: 0 });
 // How high it goes (its own units, x `u`): life II's hover at 1, the float's and a leap's; its bob's pace (radians a second).
 const LIFT = Object.freeze({ hover: .5, leap: 1.25, bobRate: 1.7 });
 
@@ -292,6 +312,12 @@ export function drawSwordMarks(ctx, e, F, s, now, quiet, page) {
     case "palm": if (sw.phase === "tele") { const dx = sw.ax * s - x, dy = sw.ay * s - y, m = Math.sqrt(dx * dx + dy * dy) || 1; lineMark(ctx, x, y - s * .6, x + dx / m * S.palm.len * s, y + dy / m * S.palm.len * s, S.palm.width * s, s, T / S.palm.tele); } break;
     case "throw": if (sw.phase === "windup" && Number.isFinite(F.px)) { const dx = F.px * s - x, dy = F.py * s - y, m = Math.sqrt(dx * dx + dy * dy) || 1; lineMark(ctx, x, y, x + dx / m * S.throw.reach * s, y + dy / m * S.throw.reach * s, S.throw.width * s, s, T / S.throw.windup); } break;
     case "dual": if (sw.phase === "cuts" || sw.phase === "windup") coneMark(ctx, x, y, sw.a, S.dual.r * s, S.dual.arc, s, sw.phase === "cuts" ? T / S.dual.each : 0); break;
+    // its legs
+    case "knee": if (sw.phase === "windup") coneMark(ctx, x, y, sw.a, S.knee.r * s, S.knee.arc, s, T / S.knee.windup); break;
+    case "flyknee": if (sw.phase === "windup" && Number.isFinite(F.px)) { const dx = F.px * s - x, dy = F.py * s - y, m = Math.sqrt(dx * dx + dy * dy) || 1, L = Math.min(S.flyknee.len * s, m + S.flyknee.past * s); lineMark(ctx, x, y, x + dx / m * L, y + dy / m * L, S.flyknee.touch * 2 * s, s, T / S.flyknee.windup); } break;
+    case "kneedrop": if (sw.phase === "rise" || sw.phase === "tele" || sw.phase === "drop") { const K2 = S.kneedrop, k = sw.phase === "rise" ? T / (K2.rise + K2.tele) : sw.phase === "tele" ? (K2.rise + T) / (K2.rise + K2.tele) : 1; ringMark(ctx, sw.ax * s, sw.ay * s, K2.r * s, s, k); } break;
+    case "roundhouse": if (sw.phase === "windup" || (sw.phase === "kick" && !sw.h1)) coneMark(ctx, x, y, sw.a, S.roundhouse.r * s, S.roundhouse.arc, s, sw.phase === "windup" ? T / S.roundhouse.windup * .7 : .7 + .3 * T / (S.roundhouse.spin * S.roundhouse.at)); break;
+    case "flyhouse": if (sw.phase === "windup" && Number.isFinite(F.px)) telegraphPoint(ctx, F.px * s, F.py * s, s, T / S.flyhouse.windup); else if (sw.phase === "dash") ringMark(ctx, sw.ax * s, sw.ay * s, S.flyhouse.r * s, s, T / S.flyhouse.dash); break;
     case "plant": if (sw.phase === "windup") { ringMark(ctx, x, y, S.plant.ring * s, s, T / S.plant.windup); if (page) for (let ry = page.y0 + page.rule - 1 + .82; ry < page.y1 - page.foot + 1; ry += page.rule) { ctx.strokeStyle = DANGER.fill; ctx.lineWidth = Math.max(1, s * .2); ctx.beginPath(); ctx.moveTo(page.x0 * s, ry * s); ctx.lineTo((page.x1 + 1) * s, ry * s); ctx.stroke(); } } break;
   }
   // what it set loose
@@ -318,7 +344,7 @@ export function drawSwordMarks(ctx, e, F, s, now, quiet, page) {
   // the after-images (its own body in violet light) and what they will cut
   for (const q of sw.ghosts || NONE) { if (!q.on) continue; const fade = q.t > q.hitAt ? Math.max(0, 1 - (q.t - q.hitAt) / S.ghost.fade) : Math.min(1, q.t / .12);
     if (q.kind === "slash") { if (q.locked && q.t < q.hitAt) coneMark(ctx, q.tx * s, q.ty * s, q.a, q.r * s, q.arc, s, (q.t - q.aimAt) / Math.max(.01, q.hitAt - q.aimAt));
-      ghostBody(ctx, q.x * s, (q.y + .37) * s, (Number(e.scale) || 1.6) * s, now, quiet, fade, q.dir, q.t >= q.hitAt ? 1 - fade : 0, q.t < q.hitAt ? .8 : -.2, 0);
+      if (!(Math.abs(now - (CV_SEEN.get(e) ?? -1e9)) < CV_SEEN_MS)) ghostBody(ctx, q.x * s, (q.y + .37) * s, (Number(e.scale) || 1.6) * s, now, quiet, fade, q.dir, q.t >= q.hitAt ? 1 - fade : 0, q.t < q.hitAt ? .8 : -.2, 0);
       if (q.t >= q.hitAt && !quiet) { ctx.strokeStyle = SWORD_ENERGY.glow + (.8 * fade).toFixed(3) + ")"; ctx.lineWidth = Math.max(2, s * .22 * fade); ctx.beginPath(); ctx.arc(q.x * s, q.y * s, q.r * s * .85, q.a - q.arc / 2, q.a + q.arc / 2); ctx.stroke(); } continue; } // its cut, a moment
     const ux = Math.cos(q.a), uy = Math.sin(q.a); if (q.t < q.aimAt) lineMark(ctx, q.fx * s, q.fy * s, q.ax * s, q.ay * s, q.width * s, s, q.t / q.aimAt);
     else { ctx.strokeStyle = SWORD_ENERGY.glow + (.45 * fade).toFixed(3) + ")"; ctx.lineWidth = Math.max(2, q.width * s * .8); ctx.beginPath(); ctx.moveTo(q.fx * s, q.fy * s); ctx.lineTo(q.x * s, q.y * s); ctx.stroke(); }

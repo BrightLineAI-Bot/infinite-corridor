@@ -29,7 +29,7 @@ function duel({ player = { x: 16, y: 24 }, share = 1 } = {}) {
 }
 
 test('the table: every combo two or three of its own moves (one alone for the long ones), each move its windup and its recovery; the flurry\'s chains three; pools fixed', () => {
-  const moves = ['lunge', 'beams', 'clap', 'blades', 'cross', 'sunder', 'feint', 'stance', 'whirl', 'plant', 'fold', 'echo', 'float', 'great']; // (2026-12-31: the first half's own three added; the second half's in watcher-sword-halves.test.ts)
+  const moves = ['lunge', 'beams', 'clap', 'blades', 'cross', 'sunder', 'feint', 'stance', 'whirl', 'plant', 'fold', 'echo', 'float', 'great', 'knee', 'flyknee', 'kneedrop', 'roundhouse', 'flyhouse']; // (2026-12-31: the first half's own three and the five kicks added; the second half's in watcher-sword-halves.test.ts)
   for (const c of S.combos) { assert.ok(c.length >= 1 && c.length <= 3, c.join()); for (const id of c) assert.ok(moves.includes(id), id); }
   assert.ok(S.combos.filter((c) => c.length >= 2).length >= 6, 'it chains its moves into a duel');
   for (const id of moves) { const M = S[id]; assert.ok(M, id); assert.ok((M.windup ?? M.hold) > 0, `${id}: a windup`); assert.ok((M.recover ?? M.wait) > 0, `${id}: a recovery`); }
@@ -101,7 +101,7 @@ test('combos: its moves chain, two or three at a time, a short link between; bel
 test('caps, determinism, and everything cleared on a turn or its last breath', () => {
   const runs = [0, 1].map(() => { const D = duel({ player: { x: 16, y: 20 } }); let m = { beams: 0, blades: 0, rings: 0 }; D.tick(120, () => { const l = swordLoose(D.F.sw); for (const k of Object.keys(m)) m[k] = Math.max(m[k], l[k]); D.me.x = 16 + 6 * Math.cos(D.T.t / 4); D.me.y = 18 + 4 * Math.sin(D.T.t / 3); }); return { m, F: JSON.stringify(D.F.sw), hits: D.hits.length }; });
   assert.equal(runs[0].F, runs[1].F, 'the same fight from the same state'); assert.equal(runs[0].hits, runs[1].hits);
-  assert.ok(runs[0].m.beams <= S.caps.beams && runs[0].m.blades <= S.caps.blades && runs[0].m.rings <= 2, JSON.stringify(runs[0].m)); assert.ok(runs[0].m.blades >= 4 && runs[0].m.beams >= 3);
+  assert.ok(runs[0].m.beams <= S.caps.beams && runs[0].m.blades <= S.caps.blades && runs[0].m.rings <= 2, JSON.stringify(runs[0].m)); assert.ok(runs[0].m.beams >= 3); // (2026-12-31: with its longer combo list a two-minute run need not raise the blades; their count is test 6's)
   const D = duel(); D.start('blades'); D.tick(S.blades.windup + .1); D.start('beams'); D.tick(S.beams.windup + .1); assert.ok(swordLoose(D.F.sw).blades > 0 && swordLoose(D.F.sw).beams > 0);
   D.F.life = 2; watcherLifeHold(D.e); assert.equal(D.F.life, 3); assert.equal(swordLoose(D.F.sw).blades + swordLoose(D.F.sw).beams + swordLoose(D.F.sw).rings, 0, 'a turn clears them'); assert.ok(/F\.breath = \{ t: 0 \}[^\n]*clearLaid\(F\)/.test(src('src/watcher-fight.ts')) && /if \(F\.sw\) swordClear\(F\.sw\)/.test(src('src/watcher-fight.ts')), 'and its last breath (clearLaid)');
   for (const f of ['src/watcher-sword.ts', 'src/watcher-sword-render.ts']) { const t = src(f).replace(/\/\/.*$/gm, ''); assert.ok(!/Math\.hypot\(/.test(t), `${f}: no Math.hypot`); assert.ok(!/Math\.random\(/.test(t), `${f}: nothing random`); }
