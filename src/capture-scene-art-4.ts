@@ -239,18 +239,32 @@ function belfryParts(step = 0, swing = 0) {
   leg(-14, step * .18, -8); leg(10, -step * .18, -8);
   // the nave
   box([0, -57, 0], [20, 27, 12], "slate", 0, 2.2);
-  [[-8, -71], [8, -71], [-8, -53], [8, -53]].forEach(([x, y]) => { box([x, y, 13], [4.2, 5.4, 1], "dark", 0, .6); box([x, y + .4, 13.6], [3, 4.4, .8], "win", 0, .4); e([x, y - 4.6, 13.6], [3, 1.6, .8], "win"); });
+  // four windows, two of them broken (Tim): a dark hole with only a jagged shard of light left in its frame
+  [[-8, -71, 0], [8, -71, 1], [-8, -53, 1], [8, -53, 0]].forEach(([x, y, broken]) => { box([x, y, 13], [4.2, 5.4, 1], "dark", 0, .6);
+    if (broken) { box([x - 1.6, y + 2.6, 13.6], [1.2, 1.8, .8], "win", .5, .3); box([x + 1.8, y - 2.4, 13.6], [.9, 1.4, .8], "win", -.4, .3); }
+    else { box([x, y + .4, 13.6], [3, 4.4, .8], "win", 0, .4); e([x, y - 4.6, 13.6], [3, 1.6, .8], "win"); } });
   box([0, -36, 13], [6, 6, 1], "dark", 0, .5); e([0, -42, 13], [6, 3, 1], "dark");
   // the belfry cage and its bell
   box([0, -98, -2], [17, 14, 10], "slate", 0, 2); box([0, -98, 9], [12, 11, 1], "dark", 0, .6);
   for (const x of [-12, 12]) box([x, -98, 10], [2.4, 13, 2], "slate", 0, .8);
-  const bx = Math.sin(swing) * 6, by = -100 + (1 - Math.cos(swing)) * 2;
-  c([0, -108, 11], [bx * .6, by - 4, 11], [.8, .8], "bronze"); e([bx, by, 12], [7, 8, 5], "bronze", swing * .5); e([bx + Math.sin(swing) * 4, by + 7, 14], [2, 1.6, 1.4], "bronze");
+  void swing; // the bell hangs unseen in the dark of its cage (Tim: it need not show); the bats roost there
+
   // the spire: a steep slate pyramid, its lit face and its shadow face
   face([[-19, -112], [0, -150], [0, -112]], 6, "roof", [-.9, -.35]); face([[0, -112], [0, -150], [19, -112]], 6, "roof", [.9, -.35]);
   c([0, -150, 6], [0, -160, 6], [.6, .3], "bronze");
   leg(-10, -step * .18, 14); leg(14, step * .18, 14);
   return B.P;
+}
+// A flock of bats bursting out of the bell-tower roost as it starts to walk (Tim), wheeling up and away over the ruin:
+// [delay, dx, dy] per bat. Each a small dark wing-shape flapping (its height keyed) along its flight. Calm: a few hang
+// still against the sky.
+const BELFRY_BATS = f([[0, -60, -100], [.15, 50, -110], [.3, -30, -120], [.4, 70, -80], [.55, -80, -60], [.7, 20, -130], [.85, -50, -140], [1, 90, -120]]);
+function belfryBats(calm) {
+  const bat = [[-5.4, -2], [-2.6, 0], [0, -1.2], [2.6, 0], [5.4, -2], [2.2, 1.8], [0, .8], [-2.2, 1.8]];
+  if (calm) return BELFRY_BATS.slice(0, 4).map(([, dx, dy]) => ({ shape: "poly", points: bat, x: 108 + dx * .5, y: 110 + dy * .5, fill: "ink" }));
+  return BELFRY_BATS.map(([d, dx, dy], i) => { const t0 = 3.4 + d, x0 = 96 + (t0 - 2.6) / 6.4 * 40 + 6, y0 = 116, K = [{ t: 0, x: x0, y: y0, alpha: 0 }, { t: t0, x: x0, y: y0, alpha: 0 }];
+    for (let k = 1; k <= 10; k++) { const u = k / 10, w = Math.sin(u * 3 + i) * 10; K.push({ t: +(t0 + u * 2.6).toFixed(3), x: +(x0 + dx * u + w).toFixed(1), y: +(y0 + dy * u * (1.4 - u * .4)).toFixed(1), alpha: 1, scale: k % 2 ? .55 : 1.1 }); }
+    return { shape: "poly", points: bat, x: x0, y: y0, fill: "ink", keys: K }; });
 }
 function* belfryUpgrade(seq, calm) {
   const light = backlight([-.6, -.8], [-.6, -.5, .6], { keyK: .55, rough: .2, line: 4 });
@@ -259,7 +273,8 @@ function* belfryUpgrade(seq, calm) {
   const spr = bodyActor((q) => q, fr, [60, 226]);
   return yield* upgrade(seq, { ruin: function* (sc) {
     const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...BELF_COLS } }, calm);
-    return edit(s2, { replace: { belfry: imageFor(layerOf(sc, "belfry"), spr, 1.5, [{ t: 0, pose: "walk" }], { fps: calm ? 1 : 1.6 }) } });
+    return edit(s2, { replace: { belfry: imageFor(layerOf(sc, "belfry"), spr, 1.5, [{ t: 0, pose: "walk" }], { fps: calm ? 1 : 1.6 }) },
+      after: { belfry: [{ id: "bats", kind: "vector", area: [0, 0, 180, 200], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: belfryBats(calm) }] } });
   } });
 }
 
@@ -289,6 +304,7 @@ function stonesParts(front) {
     box([x, y - 6, y], [4, 6.5, 3], "stone", 0, 1.3); e([x, y - 7, y + 3.6], [1.3, 2, .6], "glyph"); }
   return B.P;
 }
+const GNOMON_METEORS = f([[1.4, 30, 30, 9], [4.1, 96, 18, 12], [6.9, 50, 56, 8]]); // [t, x, y, tail length]
 function* gnomonUpgrade(seq, calm) {
   const light = backlight([-.8, -.4], [-.7, -.4, .5], { keyK: .6, amb: .05, rough: 0, line: 6 });
   const ob = paintBody(obeliskParts(), { w: 46, h: 206, mats: GNOM_MATS, light, seed: 4901 }); yield;
@@ -298,6 +314,10 @@ function* gnomonUpgrade(seq, calm) {
   return yield* upgrade(seq, { plain: function* (sc) {
     const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...GNOM_COLS } }, calm, { haze: { area: [0, 190, 180, 40], ramp: ["sk2", "sk3", "pl2"], after: "plain" } });
     const D = layerOf(sc, "dial"), dial = { ...D, shapes: D.shapes.filter((q) => q.shape !== "box") };
+    // shooting stars streaking by now and then (Tim), over the drifting cloud; none when calm
+    const meteors = calm ? [] : GNOMON_METEORS.map(([t, x, y, len]) => ({ shape: "poly", open: true, points: [[0, 0], [-len, -len * .45]], x, y, stroke: "su1",
+      keys: [{ t: 0, alpha: 0, x, y }, { t: t - .01, alpha: 0, x, y }, { t, alpha: 1, x, y }, { t: t + .45, alpha: .8, x: x + 46, y: y + 21 }, { t: t + .55, alpha: 0, x: x + 52, y: y + 24 }] }));
+    s2.layers.splice(1, 0, { id: "meteors", kind: "vector", area: [0, 0, 180, 150], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: meteors });
     return edit(s2, { replace: { dial: [dial, { id: "stonesB", kind: "image", sprite: sp(back, [90, 70]), keys: [{ t: 0, x: 90, y: 262 }], area: [0, 200, 180, 80] }],
       obelisk: [{ id: "obelisk", kind: "image", sprite: sp(ob, [30, 200]), keys: [{ t: 0, x: 90, y: 262 }], area: [50, 60, 60, 210] }, { id: "stonesF", kind: "image", sprite: sp(front, [90, 70]), keys: [{ t: 0, x: 90, y: 262 }], area: [0, 240, 180, 60] }] } });
   } });
