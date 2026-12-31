@@ -370,7 +370,7 @@ const KC_PAL = f({
   gr0: "#0c0806", gr1: "#24180c", gr2: "#4a3214", gr3: "#8a5e24", gr4: "#c8903a",
   rk0: "#120a0c", rk1: "#261818", rk2: "#442a24", rk3: "#704632",
   cb0: "#141216", cb1: "#343236", cb2: "#5e5a58", cb3: "#8c8882", cb4: "#c4c0b4", cb5: "#ece8dc",
-  sp: "#060608", ey: "#7aff6a", mw: "#3a0e10", tx: "#fff4e0",
+  sp: "#060608", ey: "#7aff6a", mw: "#3a0e10", mp0: "#8a3a3c", mp1: "#d88a84", mp2: "#f4c4b4", eg: "#1a3a1e", tx: "#fff4e0",
 });
 const KC_MATS = f({
   scale: { ramp: ["ink", "cb0", "cb1", "cb2", "cb3"], tex: "scales", texK: 1.1, rim: "sk5" },
@@ -381,8 +381,10 @@ const KC_MATS = f({
   scute: { ramp: ["cb0", "cb1", "cb2", "cb3", "cb4"], tex: "plate", texK: 1, rim: "sk5" },
   head: { ramp: ["ink", "cb1", "cb2", "cb3", "cb4"], tex: "scales", texK: 1.1, rim: "sk5" },
   spot: { ramp: ["ink", "sp", "sp", "cb0"], tex: "scales" },
-  eye: { ramp: ["sp", "ey", "ey"], emit: .7, spec: .12, glint: "cb5" },
-  maw: { ramp: ["ink", "mw", "sk2"], tex: "soft" },
+  crown: { ramp: ["ink", "cb0", "cb1", "cb2", "cb3"], tex: "scales", texK: .8, rim: "sk4" },
+  eye: { ramp: ["sp", "sp", "eg"], spec: .08 },
+  eyeHi: { ramp: ["cb5", "cb5"], emit: 1 },
+  maw: { ramp: ["mw", "mp1", "mp2", "mp2"], tex: "soft", texK: .3 },
   fang: { ramp: ["cb3", "cb4", "cb5"], spec: .2, glint: "cb5" },
 });
 function cobra4Parts(sway = 0, gape = 0) {
@@ -390,7 +392,7 @@ function cobra4Parts(sway = 0, gape = 0) {
   // them ONE body, swept along a dense smooth spline in one sculpt group (sweptTail): no joints or kinks, thick at the base
   // and tapering up the S to the neck, pale scutes up its front; the hood a ribbed membrane stretched from the neck, widest
   // at the shoulders, its ribs shaded and its rim lit through by the sun; a narrow flat wedge of a head under heavy brow
-  // scales, small cold eyes, the mouth shut until the strike. In-game colours: ash grey, dark blotches, a pale belly.
+  // scales, small dark glossy eyes, the mouth shut until the strike. In-game colours: ash grey, dark blotches, a pale belly.
   const B = kit([75, 286], 2.2), { c, e, face } = B, sx = sway * 5, lean = gape * 6, S = sculptRig([75, 286], 2.2);
   const prof = (k) => k < .55 ? 7.6 - k * .6 : 7.3 - (k - .55) / .45 * 2.7;
   const H = [sx, -80 + lean];
@@ -414,13 +416,15 @@ function cobra4Parts(sway = 0, gape = 0) {
   c([hx, H[1] - 4, 5], [hx, hy + 4, hz], [4.6, 4.8], "scale");
   e([hx, hy, hz], [6.4, 4.8, 2.4], "head"); for (const d of [-1, 1]) e([hx + d * 3.8, hy + 1.6, hz - .4], [2.8, 4.4, 2.2], "head", d * .2);
   e([hx, hy + 5.4, hz + .5], [4.2, 4, 2.4], "head"); e([hx, hy + 9, hz + 1], [2.8, 2.4, 2.2], "head");
-  for (const d of [-1, 1]) { e([hx + d * 1.8, hy - 2.6, hz + 2], [2, 2.6, .8], "plate", d * .1); e([hx + d * 3.7, hy - .4, hz + 2.4], [2.2, 1.1, .9], "head", d * -.4); e([hx + d * 1.2, hy + 10, hz + 3.2], [.45, .4, .4], "spot"); }
-  e([hx, hy + 2.4, hz + 2.4], [1.8, 2.4, .7], "plate");
-  if (gape > 0) { // the strike: the lower jaw drops on its hinge, the mouth dark inside, two fangs fold forward
-    e([hx, hy + 9 + gape * 3, hz + 4], [3.6, 2.4 + gape * 2.2, 2], "maw"); for (const d of [-1, 1]) c([hx + d * 2, hy + 7.5, hz + 6], [hx + d * 1.8, hy + 12 + gape * 1.6, hz + 7], [.7, .15], "fang");
+  // crown scales in the head's own dark grey (no pale specks on the head that read as teeth); heavy brows over the eyes
+  for (const d of [-1, 1]) { e([hx + d * 1.8, hy - 2.6, hz + 2], [2, 2.6, .8], "crown", d * .1); e([hx + d * 4, hy - .9, hz + 2.6], [2.4, 1.1, 1], "head", d * -.4); e([hx + d * 1.2, hy + 10, hz + 3.2], [.45, .4, .4], "spot"); }
+  e([hx, hy + 2.4, hz + 2.4], [1.8, 2.4, .7], "crown");
+  if (gape > 0) { // the strike: the lower jaw drops on its hinge, the mouth pale inside, two long fangs fold forward
+    e([hx, hy + 9.5 + gape * 3, hz + 4], [3.8, 2.6 + gape * 2.4, 2], "maw"); for (const d of [-1, 1]) c([hx + d * 2.2, hy + 7.2, hz + 7], [hx + d * 1.9, hy + 13 + gape * 1.8, hz + 8], [.85, .2], "fang");
     c([hx - 3.6, hy + 4, hz], [hx, hy + 14 + gape * 5, hz + 3], [2, 1.6], "head"); c([hx + 3.6, hy + 4, hz], [hx, hy + 14 + gape * 5, hz + 3], [2, 1.6], "head"); }
-  else c([hx - 3.2, hy + 7.4, hz + 2.4], [hx + 3.2, hy + 7.4, hz + 2.4], [.3, .3], "spot");
-  for (const d of [-1, 1]) e([hx + d * 3.7, hy + 1, hz + 2.2], [1, .8, .7], "eye", d * -.3);
+  else c([hx - 3.4, hy + 7.4, hz + 2.4], [hx + 3.4, hy + 7.4, hz + 2.4], [.35, .35], "spot");
+  // the eyes: small, dark and glossy, set under the brows on the sides of the head, each with one sharp highlight
+  for (const d of [-1, 1]) { e([hx + d * 4.3, hy + .8, hz + 2.4], [1.2, 1, .8], "eye", d * -.3); e([hx + d * 4.0, hy + .4, hz + 3.4], [.4, .4, .2], "eyeHi", 0); }
   return [...S.P, ...B.P];
 }
 function cobraGlideParts(ph) {
