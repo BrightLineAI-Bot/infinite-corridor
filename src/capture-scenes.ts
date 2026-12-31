@@ -96,6 +96,7 @@ export const CAPTURE_SCENES = f({
   gateRevenant: row4("The Gate Revenant", "gateRevenant", "A dungeon chamber, the gate the Wayfarer came in by dark behind her. The torches gutter and lean toward it; a hooded wraith drifts through the gate, half there, without hurry, and looms over her: its cape flings back into wings and its chest splits into one fanged maw, lava in its throat."),
   hollowMarshal: row4("The Hollow Marshal", "hollowMarshal", "Moonrise over a fog chasm: a causeway runs out over it and ends in the air. At its broken end a squat armoured sentry keeps its post by a brazier, turns its visor to you and levels its halberd."),
   riftColossus: row4("The Rift Colossus", "riftColossus", "A hall too small for what stands in it, dust sifting from the vault against a tall cold window. High up a copper eye opens; the great arm rises, comes down, and the floor is level."),
+  fractureWarden: row4("The Fracture Warden", "fractureWarden", "A shattered plain at dusk, shards lifting off the broken ground. The air tears open in a seam of white light, and a thunderhorn grown huge steps through and lowers its great curled horns, its thunder mark blazing gold."),
 });
 export const CAPTURE_SCENE_IDS = f(Object.keys(CAPTURE_SCENES));
 // The hatchling's experience for each stage: his forms' own thresholds (hatchling.ts HATCHLING.growth).

@@ -12,7 +12,7 @@
 // the rest: every painting inside PAINT's caps, painted once while play is calm (generators yield between paintings), scenes
 // inside the capture caps (16 layers, 48 colours, 110000 pixels). Deterministic: constants and value noise only.
 import { paintBody, paintRock, paintBand, gridSprite, bodyActor, blank } from "./capture-scene-paint.ts";
-import { smokeOf, sculptRig } from "./capture-scene-art-3.ts";
+import { smokeOf, sculptRig, sweptTail } from "./capture-scene-art-3.ts";
 import { seqOf, nameCaption } from "./capture-scene-kit.ts";
 import { wayfarerSprite } from "./pixel-figures.ts";
 
@@ -434,4 +434,89 @@ function* colossusScene(calm) {
 }
 export const riftColossusSequenceGen = colossusScene;
 
-export const CAPTURE_PAINTED_6 = f({ gateRevenant: gateRevenantSequenceGen, hollowMarshal: hollowMarshalSequenceGen, riftColossus: riftColossusSequenceGen });
+// ================================================================== a Fracture Warden (the thunderhorn's body)
+// game.ts tickFractureWarden: "The fracture tears wide open. A Fracture Warden steps through": a creature of the area's sort
+// grown huge (fractured.ts FRACTURE_WARDEN.bodies). Painted as the thunderhorn (monster-render.ts, "The Battering Ram"): a
+// shaggy brown beast (#6d5a4c over #251d18) with dark stripes down its back, a heavy head held low, great curled horns
+// (#fff1c2 shading to #5c4a2e), a gold eye and a gold thunder mark on the brow (#ffd25a) that blazes as it winds up.
+export const WARDEN_PALETTE = f({
+  ink: "#060508", s0: "#120c1c", s1: "#26163a", s2: "#4a2448", s3: "#7c3a4a", s4: "#c0604a", s5: "#f0a060",
+  m0: "#1e1626", m1: "#34223a", m2: "#523448", m3: "#7a4a52",
+  g0: "#0c0a0e", g1: "#1a1418", g2: "#2c2224", g3: "#423230", g4: "#5e4838",
+  fu0: "#1a1410", fu1: "#251d18", fu2: "#3e3128", fu3: "#6d5a4c", fu4: "#9a8470",
+  hn0: "#3a2c1c", hn1: "#5c4a2e", hn2: "#a8936a", hn3: "#e8d8a8", hn4: "#fff1c2",
+  gd0: "#8a5a14", gd1: "#ffd25a", gd2: "#fff4c0",
+  rf0: "#5a3a8a", rf1: "#a070e0", rf2: "#e0c8ff", rf3: "#ffffff", tx: "#f6eef0",
+});
+export const WARDEN_SCENE = f({ dur: 8400, title: "The Fracture Warden" });
+const WARDEN_MATS = f({
+  fur: { ramp: ["ink", "fu0", "fu1", "fu2", "fu3", "fu4"], tex: "fur", texK: .6, bump: .8, rim: "rf2", dither: .2 },
+  furFar: { ramp: ["ink", "ink", "fu0", "fu1", "fu2", "fu3"], tex: "fur", texK: .5, bump: .6, rim: "rf1", dither: .2 },
+  stripe: { ramp: ["ink", "fu0", "fu1", "fu2", "fu3"], tex: "fur", texK: .6, bump: .8, rim: "rf1", dither: .2 },
+  horn: { ramp: ["hn0", "hn1", "hn2", "hn3", "hn4"], tex: "wrinkle", texK: .5, rim: "rf2", dither: .2 },
+  hornFar: { ramp: ["ink", "hn0", "hn1", "hn2", "hn3"], tex: "wrinkle", texK: .6, rim: "rf1", dither: .2 },
+  hoof: { ramp: ["ink", "g1", "g2", "g3"], rim: "rf1" },
+  eye: { ramp: ["gd0", "gd1", "gd2"], emit: .9, spec: .3, glint: "gd2" },
+  mark: { ramp: ["gd0", "gd1", "gd2"], emit: .7 },
+});
+// phase/walk: the gait; low: 0 head up, 1 horns lowered at the viewer.
+function thunderhornParts({ phase = 0, walk = 0, low = 0 }, o, K) {
+  const R = sculptRig(o, K), ph = phase * Math.PI * 2, sw = (p0) => Math.sin(ph + p0) * .32 * walk, lf = (p0) => Math.max(0, Math.cos(ph + p0)) * 5 * walk, bob = Math.abs(Math.sin(ph)) * 1.5 * walk;
+  const leg = (top, J, rr, m, z, s, l) => { const pts = [top, ...J.map(([dx, dy]) => { const c = Math.cos(s), sn = Math.sin(s), x = dx * c - dy * sn, y = dx * sn + dy * c; return [top[0] + x, top[1] + y]; })]; pts[pts.length - 1][1] -= l; pts[pts.length - 2][1] -= l * .6;
+    R.tube(pts.map((q, i) => [q[0], q[1], rr[i], z]), m, 1); const fo = pts[pts.length - 1]; R.e([fo[0] + 2, fo[1] + 1, z + 1], [5, 3, 4], "hoof", 0, 0); };
+  // far legs, then the body, then the near legs: lean legs tapering to narrow fetlocks and hooves
+  leg([30, -50 - bob], [[4, 22], [2, 46]], [9, 5, 3.6], "furFar", -10, sw(Math.PI), lf(Math.PI));
+  leg([-38, -54 - bob], [[8, 20], [-2, 34], [0, 52]], [11, 6, 4, 3.6], "furFar", -10, sw(0), lf(0));
+  // one shaggy mass: haunch, barrel, a high hump over the shoulders, a deep chest, the short tail
+  R.e([-38, -62 - bob, 0], [26, 24, 22], "fur", 0, 1); R.e([-4, -64 - bob, 2], [34, 26, 24], "fur", 0, 1); R.e([28, -70 - bob, 4], [30, 30, 26], "fur", 0, 1);
+  R.e([20, -92 - bob, 2], [26, 14, 20], "fur", -.15, 1); R.e([40, -50 - bob, 8], [20, 20, 20], "fur", 0, 1);
+  R.tube([[-62, -70 - bob, 5, -2], [-70, -52 - bob, 2, -3]], "fur", 1);
+  for (let i = 0; i < 7; i++) { const x = -44 + i * 11; R.c([x, -84 - bob + Math.abs(x - 14) * .1, 18], [x - 4, -70 - bob, 22], 2, 1.2, "stripe", 0); }
+  // the neck down to the heavy head, a shaggy beard under it
+  const hx = 76 + low * 8, hy = -56 - bob + low * 5;
+  R.tube([[44, -66 - bob, 20, 8], [hx - 8, hy - 2, 14, 10]], "fur", 1);
+  R.e([hx, hy, 10], [16, 13, 13], "fur", .3 * low, 1); R.e([hx + 12, hy + 8 + low * 2, 12], [10, 9, 10], "fur", .4, 1);
+  R.e([hx - 6, hy + 10, 8], [12, 8, 10], "fur", .3, 1);
+  // great curled horns: from the brow back, round, and forward to a point beside the eye (far one darker)
+  const curl = (dx, z, mat) => sweptTail(R, [[hx - 2 + dx, hy - 10], [hx - 16 + dx, hy - 30], [hx - 38 + dx, hy - 28], [hx - 42 + dx, hy - 4], [hx - 28 + dx, hy + 12], [hx - 8 + dx, hy + 8], [hx + 6 + dx, hy - 4]], 10, 2, [[0, mat]], z, z + 2, 22, 3 + (mat === "horn" ? 0 : 1));
+  curl(6, -2, "hornFar"); curl(0, 18, "horn");
+  R.e([hx + 6, hy - 2, 22], [2.4, 1.8, 2], "eye", 0, 0);
+  R.c([hx - 2, hy - 14, 22], [hx + 4, hy - 9, 23], 1.1, 1, "mark", 0); R.c([hx + 4, hy - 9, 23], [hx - 1, hy - 5, 23], 1.1, 1, "mark", 0);
+  leg([40, -48 - bob], [[4, 22], [2, 46]], [10, 5.4, 4], "fur", 12, sw(0), lf(0));
+  leg([-34, -52 - bob], [[8, 20], [-2, 34], [0, 50]], [12, 6.4, 4.4, 4], "fur", 12, sw(Math.PI), lf(Math.PI));
+  return R.P;
+}
+function* wardenScene(calm) {
+  const W = W0, H = H0, g = blank(W, H), D = WARDEN_SCENE.dur / 1000;
+  // a shattered plain at dusk: far mesas, broken ground in slabs with shards lifting off it
+  paintRock(g, W, H, [[-4, 196], [24, 180], [40, 186], [64, 170], [90, 176], [116, 164], [150, 178], [W + 4, 170], [W + 4, 214], [-4, 214]], { cell: 7, stretch: [1.6, .8], value: .3, gain: .4, ramp: ["m0", "m1", "m2", "m3"], key: [-.6, -.6, .5], lip: "s4", lipW: 1, lipMin: .5, seed: 6411 }); yield;
+  paintRock(g, W, H, [[-4, 212], [40, 206], [90, 210], [140, 204], [W + 4, 210], [W + 4, H + 4], [-4, H + 4]], { cell: 10, stretch: [2.2, .6], value: .1, gain: .55, grain: .03, dither: .3, crack: .22, ledge: 3, lipW: 1, lipMin: .35, ramp: ["ink", "g0", "g1", "g2", "g3", "g4"], key: [-.5, -.7, .5], lip: "s4", seed: 6412 }); yield;
+  for (const [x, y, r, s] of [[22, 150, 6, 1], [150, 132, 8, 2], [124, 170, 4, 3], [40, 118, 4, 4], [168, 196, 5, 5], [8, 230, 7, 6]]) paintRock(g, W, H, [[x - r, y], [x - r * .4, y - r * .8], [x + r, y - r * .3], [x + r * .6, y + r * .6], [x - r * .5, y + r * .7]], { cell: 3, value: .2, gain: .6, ramp: ["ink", "g1", "g2", "g3", "g4"], key: [-.5, -.7, .5], lip: "s5", lipW: 1, lipMin: .3, seed: 6413 + s });
+  const fg = blank(W, H);
+  paintRock(fg, W, H, [[-4, 280], [30, 270], [60, 284], [70, H + 4], [-4, H + 4]], { cell: 9, value: -.05, gain: .45, ramp: ["ink", "ink", "g0", "g1", "g2"], key: [.4, -.6, .5], lip: "rf0", lipW: 1, lipMin: .5, seed: 6419 });
+  paintRock(fg, W, H, [[W + 4, 262], [150, 270], [128, 292], [120, H + 4], [W + 4, H + 4]], { cell: 9, value: -.05, gain: .45, ramp: ["ink", "ink", "g0", "g1", "g2"], key: [-.4, -.6, .5], lip: "rf0", lipW: 1, lipMin: .5, seed: 6420 }); yield;
+  const o = [100, 136], K = .95, light = { key: [-.5, -.3, .8], keyK: .38, amb: .03, fill: .06, wrap: .25, gamma: 1.4, rim: [.6, -.8], rimK: 2.2, outline: "ink", edgeRim: false, rough: .03, line: 7 };
+  const poses = calm ? { low: [{ low: 1 }] } : { walk: [0, .25, .5, .75].map((phase) => ({ phase, walk: 1 })), stand: [{}], low: [{ low: 1 }] };
+  const spr = yield* poseSprite((p) => paintBody(thunderhornParts(p, o, K), { w: 200, h: 150, mats: WARDEN_MATS, light, seed: 6414 }), poses, o, 6);
+  const BK = calm ? [{ t: 0, x: 104, y: 258, pose: "low", flip: true, scale: 1 }] : keysOf([[0, 96, 216, { pose: "walk", flip: true, alpha: 0, scale: .62 }], [1.5, 96, 216, { alpha: 0 }], [2.3, 98, 226, { alpha: 1, scale: .72 }], [4.6, 104, 256, { scale: .98 }], [4.62, null, null, { pose: "stand" }], [5.2, null, null, { pose: "low" }], [8.4, 104, 258, { scale: 1 }]]);
+  const tear = (h, w, fill, i) => ({ shape: "poly", points: [[0, -h], [w * .5, -h * .7], [-w * .3, -h * .45], [w * .7, -h * .15], [-w * .2, h * .1], [w * .5, h * .35], [-w * .4, h * .6], [0, h], [w * .2, h * .6], [-w * .6, h * .3], [w * .3, h * .05], [-w * .8, -h * .2], [w * .2, -h * .45], [-w * .5, -h * .72]], x: 96, y: 150, fill,
+    scale: 1, squash: 1, alpha: calm ? .9 : 0, keys: calm ? [] : [{ t: 0, alpha: 0, scale: .2 }, { t: .5, alpha: .9, scale: .3 }, { t: 1.6, scale: 1 }, { t: 5.5 + i * .1, scale: 1.04 }, { t: 7, scale: .9 }] });
+  const sc = { id: "wardenTear", w: W, h: H, period: 8, still: .3, seed: 6410, palette: WARDEN_PALETTE, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "s0"], [60, "s1"], [110, "s2"], [150, "s3"], [178, "s4"], [196, "s5"]] },
+    smokeOf(calm, "cloud", [0, 70, W, 90], { scale: [56, 14], ramp: ["s1", "s2", "s3"], rim: "s5", rimAt: .5, threshold: .54, profile: [0, .45, 1], light: [-.5, 1], lit: .6, speed: [1, 0], seed: 6415 }),
+    gridSprite("plain", g, W, H),
+    { kind: "glow", x: 96, y: 160, r: 90, squash: .8, tint: "rf1", amounts: [.12, .24, .36], into: ["m1", "m2", "m3", "g1", "g2", "g3", "g4", "s2", "s3", "rf0", "rf1"], falloff: 1.4, ...(calm ? {} : { rise: [.4, 1.8], pulse: .1, pulseK: 2 }) },
+    { id: "tear", kind: "vector", area: [56, 64, 80, 176], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: [tear(78, 26, "rf0", 0), tear(70, 15, "rf1", 1), tear(58, 7, "rf2", 2), tear(44, 2.6, "rf3", 3)] },
+    smokeOf(calm, "haze", [0, 196, W, 40], { scale: [40, 8], ramp: ["m1", "m2", "s3"], threshold: .55, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [2, 0], seed: 6416 }),
+    { id: "beast", kind: "image", sprite: spr, keys: BK, area: [0, 100, W, 200] },
+    rimGlow(["beast"], 96, 150, "rf2", ["fu1", "fu2", "fu3", "fu4", "hn1", "hn2", "hn3", "rf1"], [.18, .32], 70),
+    smokeOf(calm, "dust", [0, 230, W, 90], { scale: [40, 10], ramp: ["g1", "g2", "m2", "g3"], threshold: .54, profile: [0, .6, 1], light: [0, -1], lit: .5, speed: [-3, 0], warpSpeed: [1, 1], seed: 6417 }),
+    gridSprite("near", fg, W, H),
+    { kind: "particles", area: [60, 80, 70, 150], count: calm ? 10 : 40, drift: [0, -50], wobble: 5, bob: 2, ramp: ["rf0", "rf1", "rf2"], cycles: 2, spread: 2, seed: 6418 },
+  ] };
+  return seqOf("fractureWarden", WARDEN_SCENE.title, { sc }, [{ scene: "sc", duration: WARDEN_SCENE.dur, transition: { kind: "fade", duration: 800 }, key: calm ? 6000 : 6400,
+    ...(calm ? {} : { camera: { from: [0, 0], to: [0, 0], shake: 1, shakeAt: [5200, 5600] } }), captions: [nameCaption(WARDEN_SCENE.title, [D * 1000 - 3000, D * 1000], 300)] }], { color: "tx", shadow: "ink" });
+}
+export const fractureWardenSequenceGen = wardenScene;
+
+export const CAPTURE_PAINTED_6 = f({ gateRevenant: gateRevenantSequenceGen, hollowMarshal: hollowMarshalSequenceGen, riftColossus: riftColossusSequenceGen, fractureWarden: fractureWardenSequenceGen });
