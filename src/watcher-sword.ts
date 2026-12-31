@@ -98,11 +98,16 @@ export const WATCHER_SWORD = f({
   // Its legs (both halves).
   knee: f({ windup: .45, r: 1.7, arc: 2, damage: 1.1, recover: .6 }),
   flyknee: f({ windup: .5, speed: 16, len: 7, past: 1.5, dash: .55, touch: 1, damage: 1.3, recover: .6 }),
-  kneedrop: f({ windup: .4, rise: .45, lead: .25, tele: .3, drop: .16, r: 1.9, damage: 1.6, recover: .7 }), // `tele`: the moment it hangs over its landing (shown from the rise on)
+  kneedrop: f({ windup: .4, rise: .45, lead: .25, tele: .3, drop: .16, r: 1.9, damage: 1.6, recover: .7, hold: .32, // `tele`: the moment it hangs over its landing (shown from the rise on); `hold`: the landing held, one knee in the floor
+    // Tim (2026-12-31): its landing either bursts the floor into rubble flying out (`rubble`) or blasts at the knee alone (`blast`, the hit
+    // above); chosen as it springs, by these weights (no extra delay either way). The rubble: `count` stones out along lines shown from the
+    // rise, `speed` tiles a second to `reach`, each striking once within `r` for `damage` of its blow; `arc` how high they fly (drawn);
+    // the rubble landing's own blast at the knee `localR` of the full one.
+    variants: f({ rubble: 1, blast: 1 }), rubble: f({ count: 7, speed: 8.5, reach: 5.5, r: .5, damage: .55, arc: .9, localR: .7 }) }),
   roundhouse: f({ windup: .4, spin: .5, at: .55, r: 2.1, arc: 4.2, damage: 1.2, recover: .6 }), // the kick lands `at` of the way through its turn
   flyhouse: f({ windup: .4, speed: 13, len: 5.5, stop: 1.2, dash: .5, spin: .5, r: 1.9, damage: 1.3, recover: .65 }),
   ghost: f({ fade: .35 }), // an after-image's fade once it has cut
-  caps: f({ beams: 6, blades: 6, ghosts: 4, arcs: 4, streaks: 2 }),
+  caps: f({ beams: 6, blades: 6, ghosts: 4, arcs: 4, streaks: 2, rubble: 8 }),
   // Its animation (Tim, 2026-12-31: "a real character animation of a spin... everything tight"): a spin's full turn of the body (`spin`
   // s, hips leading, shoulders and blade after), how fast the chest's twist, the stepping foot and the roar (its brow lowered in a
   // heavy blow) settle back (a second's share each frame).
@@ -132,23 +137,26 @@ const ghost = () => ({ on: false, kind: "", x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty:
 const arc = () => ({ on: false, kind: "", x: 0, y: 0, ux: 0, uy: 0, d: 0, reach: 0, speed: 0, width: 0, span: 0, k: 0, hit: false, life: 0 });
 // A streak left in the air by an energy cut, from (ax, ay) where the cut began to (bx, by) where it ended.
 const streak = () => ({ on: false, ax: 0, ay: 0, bx: 0, by: 0, t: 0, k: 0, hit: false });
+// A stone of the knee drop's rubble: flying out from (x0, y0) along `a`, `d` tiles so far.
+const stone = () => ({ on: false, x0: 0, y0: 0, a: 0, d: 0, x: 0, y: 0, hit: false, k: 0 });
 // The Swordsman's state, made once with the fight (watcher-fight.ts fresh).
 export function swordState() {
   return { id: "", phase: "gap", t: 0, gap: S.first, combo: -1, step: 0, flurry: false, chained: false, rest: 0, ax: 0, ay: 0, bx: 0, by: 0, n: 0, k: false, h1: false, h2: false, hpAt: 0, a: 0, said: "",
     pose: { blade: .6, lift: 0, lean: 0, swing: 0, spin: 0, crouch: 0, dir: 1, trail: 0, walk: 0, turn: -1, turnT: 0, turnLen: .46, twist: 0, step: 0, roar: 0, hover: 0, great: 0, fours: 0, cork: -1, off: 0, offSwing: 0, air: 0, palm: 0, knee: 0, kick: 0 }, cnt: 0, half: false, change: { on: false, t: 0, out: false }, wave: { on: false, x: 0, y: 0, r: 0, hit: false },
     beams: Array.from({ length: S.caps.beams }, beam), rings: [{ on: false, r: 0, x: 0, y: 0, dir: 1, hit: false }, { on: false, r: 0, x: 0, y: 0, dir: 1, hit: false }], burst: { on: false, r: 0, x: 0, y: 0, left: 0, hit: false }, clap: false, launchedB: 0,
     vB: 0, blades: Array.from({ length: S.caps.blades }, blade), waves: { on: false, x: 0, r: 0, hit: false }, lines: [0, 0, 0, 0], ln: 0,
-    ghosts: Array.from({ length: S.caps.ghosts }, ghost), arcs: Array.from({ length: S.caps.arcs }, arc), streaks: Array.from({ length: S.caps.streaks }, streak) };
+    ghosts: Array.from({ length: S.caps.ghosts }, ghost), arcs: Array.from({ length: S.caps.arcs }, arc), streaks: Array.from({ length: S.caps.streaks }, streak), rubble: Array.from({ length: S.caps.rubble }, stone), kv: "" };
 }
 // A Swordsman's state from before its two halves (2026-12-31): its new pools and pose fields, added once (kept as it is otherwise).
 export function swordEnsure(sw) {
   if (!sw || typeof sw !== "object") return sw; const P = sw.pose && typeof sw.pose === "object" ? sw.pose : (sw.pose = {});
   for (const [k, v] of POSE_NEW) if (!Number.isFinite(P[k])) P[k] = v;
   if (!Array.isArray(sw.ghosts)) sw.ghosts = Array.from({ length: S.caps.ghosts }, ghost); if (!Array.isArray(sw.arcs)) sw.arcs = Array.from({ length: S.caps.arcs }, arc); if (!Array.isArray(sw.streaks)) sw.streaks = Array.from({ length: S.caps.streaks }, streak);
+  if (!Array.isArray(sw.rubble)) sw.rubble = Array.from({ length: S.caps.rubble }, stone); if (typeof sw.kv !== "string") sw.kv = "";
   if (!Number.isFinite(sw.cnt)) sw.cnt = 0; if (typeof sw.half !== "boolean") sw.half = false;
   if (!sw.change || typeof sw.change !== "object") sw.change = { on: false, t: 0, out: false }; if (!sw.wave || typeof sw.wave !== "object") sw.wave = { on: false, x: 0, y: 0, r: 0, hit: false }; return sw;
 }
-const POSE_NEW = f([["hover", 0], ["great", 0], ["fours", 0], ["cork", -1], ["off", 0], ["offSwing", 0], ["air", 0], ["palm", 0], ["knee", 0], ["kick", 0], ["turn", -1], ["turnT", 0], ["turnLen", .46], ["twist", 0], ["step", 0], ["roar", 0]]);
+const POSE_NEW = f([["hover", 0], ["great", 0], ["fours", 0], ["cork", -1], ["off", 0], ["offSwing", 0], ["air", 0], ["palm", 0], ["knee", 0], ["kick", 0], ["turn", -1], ["turnT", 0], ["turnLen", .46], ["twist", 0], ["step", 0], ["roar", 0], ["slam", 0]]);
 const rand = (F, salt) => { F.seq = (Number(F.seq) || 0) + 1; const n = Math.sin(F.seq * 12.9898 + salt * 78.233) * 43758.5453; return n - Math.floor(n); };
 const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 function segD2(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)); return d2(px, py, ax + dx * t, ay + dy * t); }
@@ -157,7 +165,7 @@ const hurt = (e, w, k, jumpable = false) => w.hurt(e, blow(e, k), { jumpable });
 // Every blade, beam, ring and wave gone (a turn, its last breath, its fall).
 export function swordClear(sw) {
   if (!sw) return; swordEnsure(sw); for (const q of sw.beams) q.on = false; for (const q of sw.blades) q.on = false; for (const q of sw.rings) q.on = false; sw.burst.on = false; sw.waves.on = false;
-  for (const q of sw.ghosts) q.on = false; for (const q of sw.arcs) q.on = false; for (const q of sw.streaks) q.on = false; sw.wave.on = false; if (sw.change.on) { sw.change.on = false; sw.half = true; } const P = sw.pose; P.hover = 0; P.cork = -1; P.great = 0; P.off = 0; P.fours = 0; P.air = 0; P.palm = 0;
+  for (const q of sw.ghosts) q.on = false; for (const q of sw.arcs) q.on = false; for (const q of sw.streaks) q.on = false; for (const q of sw.rubble) q.on = false; sw.wave.on = false; if (sw.change.on) { sw.change.on = false; sw.half = true; } const P = sw.pose; P.hover = 0; P.cork = -1; P.great = 0; P.off = 0; P.fours = 0; P.air = 0; P.palm = 0; P.slam = 0;
   sw.id = ""; sw.phase = "gap"; sw.t = 0; sw.combo = -1; sw.step = 0; sw.ln = 0;
 }
 // Its centre (the point it cuts from), from the actor's place.
@@ -207,13 +215,13 @@ const SP = { x: 0, y: 0 };
 // One frame of the Swordsman (watcher-fight.ts pageTick). `F` the fight, `w` its world, `p` her centre, `share` its last bar's share,
 // `fold(F, p)` starts the page's fold (watcher-fight.ts); `rule(y, band)`: is y within `band` of a ruled line of the page.
 export function swordTick(e, w, F, p, dt, share, fold, rule) {
-  const sw = F.sw; if (!Array.isArray(sw.ghosts)) swordEnsure(sw); const P = sw.pose, two = !sw.half; let x = cxOf(e), y = cyOf(e);
+  const sw = F.sw; if (!Array.isArray(sw.rubble)) swordEnsure(sw); const P = sw.pose, two = !sw.half; let x = cxOf(e), y = cyOf(e);
   // the pose eases back toward rest each frame; the moves set it below
   P.lift += (0 - P.lift) * Math.min(1, dt * 6); P.swing = Math.max(0, P.swing - dt * 3); P.spin = Math.max(0, P.spin - dt * 2); P.crouch += (0 - P.crouch) * Math.min(1, dt * 5); P.lean += (0 - P.lean) * Math.min(1, dt * 5); P.trail = Math.max(0, P.trail - dt * 4);
   const A = S.anim; P.twist += (0 - P.twist) * Math.min(1, dt * A.twistBack); P.step = Math.max(0, P.step - dt * A.stepBack); P.roar = Math.max(sw.flurry ? .35 : 0, P.roar - dt * A.roarBack);
   if (P.turn >= 0) { P.turnT += dt; P.turn = P.turnT / P.turnLen; if (P.turn >= 1) P.turn = -1; } // a full turn of the body, under way
   // the energy blade, the off hand's, the leap, the open hand and all fours settle back; life II hovers (its moves may lift it higher)
-  P.great = Math.max(0, P.great - dt * 2.5); P.off = Math.max(0, P.off - dt * 2); P.offSwing = Math.max(0, P.offSwing - dt * 3); P.air = Math.max(0, P.air - dt * 3); P.palm = Math.max(0, P.palm - dt * 3); P.fours = Math.max(0, P.fours - dt * 4); P.knee = Math.max(0, (Number(P.knee) || 0) - dt * 3); P.kick = Math.max(0, (Number(P.kick) || 0) - dt * 3);
+  P.great = Math.max(0, P.great - dt * 2.5); P.off = Math.max(0, P.off - dt * 2); P.offSwing = Math.max(0, P.offSwing - dt * 3); P.air = Math.max(0, P.air - dt * 3); P.palm = Math.max(0, P.palm - dt * 3); P.fours = Math.max(0, P.fours - dt * 4); P.knee = Math.max(0, (Number(P.knee) || 0) - dt * 3); P.kick = Math.max(0, (Number(P.kick) || 0) - dt * 3); P.slam = Math.max(0, (Number(P.slam) || 0) - dt * 2);
   P.hover += ((two ? S.calm.hover : 0) - P.hover) * Math.min(1, dt * 3);
   // the change, once, at half its bar (its move under way finishes first)
   const Ch = S.change, cg = sw.change;
@@ -369,11 +377,14 @@ function moveTick(e, w, F, sw, p, dt, fold) {
         if (!sw.k && d2(p.x, p.y, cxOf(e), cyOf(e)) <= Fk.touch * Fk.touch) { sw.k = true; hurt(e, w, Fk.damage); P.roar = 1; } if (arrived || t >= Fk.dash) { face(sw, cxOf(e), cyOf(e), p); sw.phase = "recover"; sw.t = 0; } break; }
       if (t >= Fk.recover) sw.phase = "done"; break; }
     case "kneedrop": { const Kd = S.kneedrop;
-      if (sw.phase === "windup") { face(sw, x, y, p); P.crouch = Math.min(1, t / Kd.windup); if (t >= Kd.windup) { const A = aimAt(F, p, Kd.lead + Kd.rise); sw.ax = A.x; sw.ay = A.y; sw.bx = x; sw.by = y; sw.phase = "rise"; sw.t = 0; } break; } // its landing chosen as it springs
+      if (sw.phase === "windup") { face(sw, x, y, p); P.crouch = Math.min(1, t / Kd.windup); P.lean = -.15 * P.dir; if (t >= Kd.windup) { const A = aimAt(F, p, Kd.lead + Kd.rise); sw.ax = A.x; sw.ay = A.y; sw.bx = x; sw.by = y; sw.phase = "rise"; sw.t = 0;
+        const V = Kd.variants; sw.kv = rand(F, 31) * (V.rubble + V.blast) < V.rubble ? "rubble" : "blast"; sw.a = rand(F, 32) * Math.PI * 2; } break; } // its landing, and how it lands, chosen as it springs
       if (sw.phase === "rise") { const k = Math.min(1, t / Kd.rise); P.air = 1.6 * Math.sin(k * Math.PI / 2); P.knee = .6 * k; P.crouch = 0; stepTo(e, w, sw.bx + (sw.ax - sw.bx) * k, sw.by + (sw.ay - sw.by) * k, 99); if (t >= Kd.rise) { sw.phase = "tele"; sw.t = 0; } break; }
       if (sw.phase === "tele") { P.air = 1.6; P.knee = 1; P.lean = .3 * P.dir; if (t >= Kd.tele) { sw.phase = "drop"; sw.t = 0; } break; }
-      if (sw.phase === "drop") { P.air = 1.6 * (1 - Math.min(1, t / Kd.drop)); P.knee = 1; if (t >= Kd.drop) { if (d2(p.x, p.y, cxOf(e), cyOf(e)) <= Kd.r * Kd.r) hurt(e, w, Kd.damage); P.air = 0; P.crouch = 1; P.roar = 1; P.step = 1; sw.phase = "recover"; sw.t = 0; } break; }
-      P.crouch = Math.max(P.crouch, 1 - t / Kd.recover); if (t >= Kd.recover) sw.phase = "done"; break; }
+      if (sw.phase === "drop") { const k = Math.min(1, t / Kd.drop); P.air = 1.6 * (1 - k * k); P.knee = 1; P.lean = .45 * P.dir; P.slam = k * .6; if (t >= Kd.drop) { const R = sw.kv === "rubble" ? Kd.r * Kd.rubble.localR : Kd.r; if (d2(p.x, p.y, cxOf(e), cyOf(e)) <= R * R) hurt(e, w, Kd.damage);
+          if (sw.kv === "rubble") { const Rb = Kd.rubble; let n = 0; for (const q of sw.rubble) { if (n >= Rb.count) break; if (q.on) continue; q.on = true; q.x0 = q.x = cxOf(e); q.y0 = q.y = cyOf(e); q.a = rubbleAngle(sw.a, n, Rb.count); q.d = 0; q.hit = false; q.k = Rb.damage; n++; } }
+          P.air = 0; P.crouch = 1; P.knee = 0; P.slam = 1; P.roar = 1; P.lean = .5 * P.dir; sw.phase = "recover"; sw.t = 0; } break; }
+      P.slam = t < Kd.hold ? 1 : Math.max(0, 1 - (t - Kd.hold) / (Kd.recover - Kd.hold)); P.crouch = P.slam; P.lean = .5 * P.dir * P.slam; if (t >= Kd.recover) { P.slam = 0; sw.phase = "done"; } break; } // held a beat on its knee, then rising
     case "roundhouse": { const Rh = S.roundhouse;
       if (sw.phase === "windup") { face(sw, x, y, p); sw.a = Math.atan2(p.y - y, p.x - x); P.twist = -Math.min(1, t / Rh.windup); P.knee = .5 * Math.min(1, t / Rh.windup); P.crouch = .3;
         if (t >= Rh.windup) { spinTurn(P, Rh.spin); sw.phase = "kick"; sw.t = 0; } break; }
@@ -434,6 +445,9 @@ function poolsTick(e, w, sw, p, dt, rule) {
     const prev = q.d; q.d += q.speed * dt; const ox = p.x - q.x, oy = p.y - q.y, along = ox * q.ux + oy * q.uy, perp = -ox * q.uy + oy * q.ux;
     if (!q.hit) { const half = q.width / 2 + .3; if (q.kind === "v" ? along >= prev - half && along <= q.d + half && along > -half && Math.abs(perp) <= half : along >= prev - half && along <= q.d + half && Math.abs(perp) <= q.span / 2) { q.hit = true; hurt(e, w, q.k); } }
     if (q.d >= q.reach) { if (q.kind === "v") { q.kind = "ray"; q.life = S.ghost.fade; q.d = q.reach; } else q.on = false; } } // the downward beam stays drawn a moment, end to end
+  // the knee drop's rubble: stones flying out along their lines, each striking once
+  { const Rb = S.kneedrop.rubble, rr2 = Rb.r * Rb.r; for (const q of sw.rubble) { if (!q.on) continue; const prev = q.d; q.d = Math.min(Rb.reach, q.d + Rb.speed * dt); const ux = Math.cos(q.a), uy = Math.sin(q.a); q.x = q.x0 + ux * q.d; q.y = q.y0 + uy * q.d;
+    if (!q.hit && segD2(p.x, p.y, q.x0 + ux * prev, q.y0 + uy * prev, q.x, q.y) <= rr2) { q.hit = true; hurt(e, w, q.k, true); } if (q.d >= Rb.reach) q.on = false; } }
   // the streaks: bursting from the end of the cut back to its start (the newest of it first)
   const Sk = S.streak, rr = Sk.r * Sk.r;
   for (const q of sw.streaks) { if (!q.on) continue; const t0 = q.t; q.t += dt;
@@ -446,4 +460,7 @@ function poolsTick(e, w, sw, p, dt, rule) {
 }
 // How many of its pools are in use (tests: the caps).
 export function swordLoose(sw) { let b = 0, k = 0, r = 0, g = 0, a = 0, st = 0; for (const q of sw.beams) if (q.on) b++; for (const q of sw.blades) if (q.on) k++; for (const q of sw.rings) if (q.on) r++;
-  for (const q of sw.ghosts || []) if (q.on) g++; for (const q of sw.arcs || []) if (q.on) a++; for (const q of sw.streaks || []) if (q.on) st++; return { beams: b, blades: k, rings: r, ghosts: g, arcs: a, streaks: st }; }
+  for (const q of sw.ghosts || []) if (q.on) g++; for (const q of sw.arcs || []) if (q.on) a++; for (const q of sw.streaks || []) if (q.on) st++; let rb = 0; for (const q of sw.rubble || []) if (q.on) rb++; return { beams: b, blades: k, rings: r, ghosts: g, arcs: a, streaks: st, rubble: rb }; }
+// The knee drop's `i`th stone of `n`: its line out from the landing (spread round it from `a0`, a little uneven). Its drawing shows the
+// lines from the rise on, so the stones' way is read before they fly.
+export function rubbleAngle(a0, i, n) { return a0 + i * Math.PI * 2 / n + .32 * Math.sin(i * 2.3 + 1.1); }

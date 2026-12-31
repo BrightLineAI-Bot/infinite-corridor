@@ -8,7 +8,7 @@
 // space): every telegraph and what it set loose. Flat fills and strokes, nothing cached, nothing allocated but the paths; still
 // under reduced motion (no sway, no trails' flicker). No Math.hypot.
 import { DANGER } from "./monster-pack.ts";
-import { WATCHER_SWORD, streakPoint, streakBurstAt } from "./watcher-sword.ts";
+import { WATCHER_SWORD, streakPoint, streakBurstAt, rubbleAngle } from "./watcher-sword.ts";
 
 const TAU = Math.PI * 2, S = WATCHER_SWORD;
 export const SWORD_INK = Object.freeze({ skin: "#9d93ad", skinDark: "#6c6380", sinew: "#4f4762", cloth: "#d9cfb6", clothDark: "#a89a7c", clothEdge: "#7a6d55",
@@ -93,7 +93,7 @@ function posed(P, t, quiet, rest) {
   POSE.knee = Math.max(0, Math.min(1, Number(P.knee) || 0)); POSE.kick = Math.max(0, Math.min(1, Number(P.kick) || 0));
   if (POSE.kick > 0) { el = lerp(el, .1, POSE.kick); az = lerp(az, 1.6, POSE.kick); bel = lerp(bel, 0, POSE.kick); baz = lerp(baz, .9, POSE.kick); }
   const crouch = Math.max(-.2, Math.min(1, Number(P.crouch) || 0)) + (POSE.spin >= 0 ? .45 * Math.sin(Math.PI * POSE.spin) : 0); // the weight sinks through a turn
-  POSE.hips = hips; POSE.chest = chest; POSE.arm = arm; POSE.el = el; POSE.az = az; POSE.bel = bel; POSE.baz = baz; POSE.crouch = Math.max(0, Math.min(1, crouch)); POSE.kneel = rest ? 1 : 0;
+  POSE.hips = hips; POSE.chest = chest; POSE.arm = arm; POSE.el = el; POSE.az = az; POSE.bel = bel; POSE.baz = baz; POSE.crouch = Math.max(0, Math.min(1, crouch)); POSE.kneel = rest ? 1 : Math.max(0, Math.min(1, Number(P.slam) || 0)); // the knee drop's landing: down on one knee, as at rest
   POSE.lean = Math.max(-1, Math.min(1, Number(P.lean) || 0)) * dir; // its lean toward where it faces
   const walk = quiet || rest ? 0 : Math.sin((Number(P.walk) || 0) * TAU); POSE.strideL = walk * RIG.stride; POSE.strideR = -walk * RIG.stride; POSE.stepR = Math.max(0, Math.min(1, Number(P.step) || 0)) * RIG.step;
   POSE.two = (lift > .45 || swing > .5 || rest) && POSE.off < .05 && palm < .05 && fours < .3 ? 1 : 0; // two hands on the grip for the big cuts and leaning on it (not with the off hand busy)
@@ -105,14 +105,16 @@ function skeleton(t, quiet) {
   put(J.pel, 0, py, 0, p.hips); put(J.hipL, -Rg.hipW, py, 0, p.hips); put(J.hipR, Rg.hipW, py, 0, p.hips);
   // the feet: planted wide, half-turned with the hips (they pivot); stepping in on a blow; kneeling, one knee down
   const fy = p.hips * .5 + (p.spin >= 0 ? 0 : 0), feetYaw = p.spin >= 0 ? p.hips - .35 : p.hips;
-  if (p.kneel) { put(J.footL, -Rg.footW, 0, -.35, feetYaw); put(J.kneeL, -Rg.footW, .02, .05, feetYaw); put(J.footR, Rg.footW, 0, .2, feetYaw); put(J.kneeR, Rg.footW, py * .55, .34, feetYaw); put(J.toeL, -Rg.footW, 0, -.5, feetYaw); put(J.toeR, Rg.footW, 0, .34, feetYaw); }
+  if (p.kneel >= 1) kneelLegs(feetYaw, py);
   else {
     put(J.footL, -Rg.footW, 0, -.04 + p.strideL - p.stepR * .25, feetYaw); put(J.footR, Rg.footW, 0, .06 + p.strideR + p.stepR, feetYaw);
     put(J.toeL, -Rg.footW, 0, .1 + p.strideL - p.stepR * .25, feetYaw); put(J.toeR, Rg.footW, 0, .2 + p.strideR + p.stepR, feetYaw); // the toes, ahead of the heels
     knee(J.kneeL, -Rg.hipW, py, 0, -Rg.footW, -.04 + p.strideL - p.stepR * .25, feetYaw, p.hips); knee(J.kneeR, Rg.hipW, py, 0, Rg.footW, .06 + p.strideR + p.stepR, feetYaw, p.hips);
+    if (p.kneel > 0) { for (let i = 0; i < 6; i++) KEEP[i].x = LEGS[i].x, KEEP[i].y = LEGS[i].y, KEEP[i].d = LEGS[i].d, KEEP[i].X = LEGS[i].X, KEEP[i].Y = LEGS[i].Y, KEEP[i].Z = LEGS[i].Z; kneelLegs(feetYaw, py); // part way down onto its knee
+      const k = ease(p.kneel); for (let i = 0; i < 6; i++) { const a = KEEP[i], o = LEGS[i]; o.x = lerp(a.x, o.x, k); o.y = lerp(a.y, o.y, k); o.d = lerp(a.d, o.d, k); o.X = lerp(a.X, o.X, k); o.Y = lerp(a.Y, o.Y, k); o.Z = lerp(a.Z, o.Z, k); } }
   }
   void fy;
-  if (!p.kneel && (p.knee > .02 || p.kick > .02)) { // the right leg: chambered (the knee up, the shin folded under it), or swung out level
+  if (p.kneel < .5 && (p.knee > .02 || p.kick > .02)) { // the right leg: chambered (the knee up, the shin folded under it), or swung out level
     const k = p.knee, x = p.kick, hy = py, chamber = Math.max(k, x > 0 ? 1 - x * 1.6 : 0) , ext = Math.max(0, Math.min(1, x * 1.6 - .4));
     const kz = lerp(.06, .46, chamber), ky = lerp(.6, hy + .06, chamber), fz = lerp(kz + .02, .3, chamber), fyy = lerp(.06, hy - .42, chamber);
     const kx2 = lerp(Rg.hipW, Rg.hipW + .32, ext), ky2 = lerp(ky, hy + .08, ext), kz2 = lerp(kz, .3, ext), fx2 = lerp(Rg.hipW, Rg.hipW + .78, ext), fy2 = lerp(fyy, hy + .14, ext), fz2 = lerp(fz, .62, ext);
@@ -137,6 +139,10 @@ function skeleton(t, quiet) {
   // the loincloth's two falls, from the front and the back of the hips, lagging the body (the drawing adds the wind)
   put(J.cloF, 0, py - .02, .11, p.hips); put(J.cloB, 0, py - .02, -.11, p.hips);
 }
+// Down on one knee (its rest, its last breath, the knee drop's landing): the left knee in the floor, its foot behind; the right foot planted
+// ahead, its knee up.
+function kneelLegs(feetYaw, py) { const Rg = RIG; put(J.footL, -Rg.footW, 0, -.35, feetYaw); put(J.kneeL, -Rg.footW, .02, .05, feetYaw); put(J.footR, Rg.footW, 0, .2, feetYaw); put(J.kneeR, Rg.footW, py * .55, .34, feetYaw); put(J.toeL, -Rg.footW, 0, -.5, feetYaw); put(J.toeR, Rg.footW, 0, .34, feetYaw); }
+const LEGS = [J.footL, J.kneeL, J.footR, J.kneeR, J.toeL, J.toeR], KEEP = Array.from({ length: 6 }, PT);
 // The figure's joints in its own space, posed from the fight's pose (`P`), facing its own front: Close View's rig (close-view-beast-
 // swordsman.ts) aims its bones along them, so both views show one animation. Returns the joint table (read its X, Y, Z: across, up, front).
 export function swordJoints(P, t, quiet, rest = false) { BASE_YAW = 0; K = 0; B = 0; U = 1; posed(P || REST_POSE, t, quiet, rest); skeleton(t, quiet); BASE_YAW = null; return J; }
@@ -315,7 +321,9 @@ export function drawSwordMarks(ctx, e, F, s, now, quiet, page) {
     // its legs
     case "knee": if (sw.phase === "windup") coneMark(ctx, x, y, sw.a, S.knee.r * s, S.knee.arc, s, T / S.knee.windup); break;
     case "flyknee": if (sw.phase === "windup" && Number.isFinite(F.px)) { const dx = F.px * s - x, dy = F.py * s - y, m = Math.sqrt(dx * dx + dy * dy) || 1, L = Math.min(S.flyknee.len * s, m + S.flyknee.past * s); lineMark(ctx, x, y, x + dx / m * L, y + dy / m * L, S.flyknee.touch * 2 * s, s, T / S.flyknee.windup); } break;
-    case "kneedrop": if (sw.phase === "rise" || sw.phase === "tele" || sw.phase === "drop") { const K2 = S.kneedrop, k = sw.phase === "rise" ? T / (K2.rise + K2.tele) : sw.phase === "tele" ? (K2.rise + T) / (K2.rise + K2.tele) : 1; ringMark(ctx, sw.ax * s, sw.ay * s, K2.r * s, s, k); } break;
+    case "kneedrop": if (sw.phase === "rise" || sw.phase === "tele" || sw.phase === "drop") { const K2 = S.kneedrop, k = sw.phase === "rise" ? T / (K2.rise + K2.tele) : sw.phase === "tele" ? (K2.rise + T) / (K2.rise + K2.tele) : 1; const R = sw.kv === "rubble" ? K2.r * K2.rubble.localR : K2.r; ringMark(ctx, sw.ax * s, sw.ay * s, R * s, s, k);
+        if (sw.kv === "rubble") { const Rb = K2.rubble; for (let i = 0; i < Rb.count; i++) { const a = rubbleAngle(sw.a, i, Rb.count), ux = Math.cos(a), uy = Math.sin(a); lineMark(ctx, sw.ax * s + ux * R * s, sw.ay * s + uy * R * s, sw.ax * s + ux * Rb.reach * s, sw.ay * s + uy * Rb.reach * s, Rb.r * 2 * s, s, k); } } } // the rubble's lines, shown as it springs
+      else if (sw.phase === "recover") landing(ctx, x, y, s, sw.t / S.kneedrop.recover, sw.kv === "rubble", quiet); break;
     case "roundhouse": if (sw.phase === "windup" || (sw.phase === "kick" && !sw.h1)) coneMark(ctx, x, y, sw.a, S.roundhouse.r * s, S.roundhouse.arc, s, sw.phase === "windup" ? T / S.roundhouse.windup * .7 : .7 + .3 * T / (S.roundhouse.spin * S.roundhouse.at)); break;
     case "flyhouse": if (sw.phase === "windup" && Number.isFinite(F.px)) telegraphPoint(ctx, F.px * s, F.py * s, s, T / S.flyhouse.windup); else if (sw.phase === "dash") ringMark(ctx, sw.ax * s, sw.ay * s, S.flyhouse.r * s, s, T / S.flyhouse.dash); break;
     case "plant": if (sw.phase === "windup") { ringMark(ctx, x, y, S.plant.ring * s, s, T / S.plant.windup); if (page) for (let ry = page.y0 + page.rule - 1 + .82; ry < page.y1 - page.foot + 1; ry += page.rule) { ctx.strokeStyle = DANGER.fill; ctx.lineWidth = Math.max(1, s * .2); ctx.beginPath(); ctx.moveTo(page.x0 * s, ry * s); ctx.lineTo((page.x1 + 1) * s, ry * s); ctx.stroke(); } } break;
@@ -349,6 +357,9 @@ export function drawSwordMarks(ctx, e, F, s, now, quiet, page) {
     const ux = Math.cos(q.a), uy = Math.sin(q.a); if (q.t < q.aimAt) lineMark(ctx, q.fx * s, q.fy * s, q.ax * s, q.ay * s, q.width * s, s, q.t / q.aimAt);
     else { ctx.strokeStyle = SWORD_ENERGY.glow + (.45 * fade).toFixed(3) + ")"; ctx.lineWidth = Math.max(2, q.width * s * .8); ctx.beginPath(); ctx.moveTo(q.fx * s, q.fy * s); ctx.lineTo(q.x * s, q.y * s); ctx.stroke(); }
     ctx.save(); ctx.translate(q.x * s, q.y * s - s * .5); ctx.rotate(q.a); cleaver(ctx, s * 1.5, s * 1.3, quiet, fade); ctx.restore(); void ux; void uy; }
+  // the knee drop's rubble, flying out (Close View stands the stones up as cards: captureSwordGhosts)
+  if (!(Math.abs(now - (CV_SEEN.get(e) ?? -1e9)) < CV_SEEN_MS)) for (const q of sw.rubble || NONE) { if (!q.on) continue; const Rb = S.kneedrop.rubble, h = Rb.arc * Math.sin(Math.PI * q.d / Rb.reach);
+    ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(q.x * s, q.y * s, s * .22, s * .08, 0, 0, TAU); ctx.fill(); stoneAt(ctx, q.x * s, (q.y - h) * s, s, q.a + q.d * 3, 1); }
   // the energy beams
   for (const q of sw.arcs || NONE) { if (!q.on) continue; const x0 = q.x * s, y0 = q.y * s;
     if (q.kind === "v") { const hx = x0 + q.ux * q.d * s, hy = y0 + q.uy * q.d * s; beamStroke(ctx, x0, y0, hx, hy, q.width * s, 1, quiet); ctx.fillStyle = SWORD_ENERGY.core; ctx.beginPath(); ctx.arc(hx, hy, q.width * s * .32, 0, TAU); ctx.fill(); ctx.strokeStyle = SWORD_ENERGY.edge; ctx.lineWidth = Math.max(1, s * .06); ctx.stroke(); } // its head, running out
@@ -391,13 +402,31 @@ const GHOST_SLOTS = Array.from({ length: S.caps.ghosts }, () => { const g = { q:
   g.spec = { source: null, x: 0, y: 0, height: GHOST_CARD.height, spriteScale: 1, solid: true, look: false,
     draw: (c, unit) => { const q = g.q; if (q) ghostBody(c, q.x * unit, (q.y + .37) * unit, g.u * unit, g.now, g.quiet, g.fade * GHOST_CARD.alpha, q.dir, q.t >= q.hitAt ? 1 - g.fade : 0, q.t < q.hitAt ? .8 : -.2, 0); },
     sample: () => null }; return g; });
+const STONE_SLOTS = Array.from({ length: S.caps.rubble }, () => { const g = { q: null, spec: null };
+  g.spec = { source: null, x: 0, y: 0, lift: 0, height: .7, spriteScale: .5, solid: true, look: false, draw: (c, unit) => { const q = g.q; if (q) stoneAt(c, q.x * unit, q.y * unit - unit * .2, unit, q.a + q.d * 3, 1.3); }, sample: () => null }; return g; });
 export function captureSwordGhosts(enemies, now, quiet, shots) {
   if (!shots?.captureActor) return 0; let n = 0;
   for (const e of enemies || NONE) { const F = e?.watcherFight, sw = F?.sw; if (!e.watcherBoss || e.dead || !sw?.ghosts || !(F.life >= 3) || F.breath) continue; CV_SEEN.set(e, now);
     for (const q of sw.ghosts) { if (!q.on || q.kind !== "slash" || n >= GHOST_SLOTS.length) continue; const fade = q.t > q.hitAt ? Math.max(0, 1 - (q.t - q.hitAt) / S.ghost.fade) : Math.min(1, q.t / .12); if (fade <= .01) continue;
-      const g = GHOST_SLOTS[n++], sc = Number(e.scale) || 1.6; g.q = q; g.u = sc; g.now = now; g.quiet = quiet; g.fade = fade; g.spec.source = q; g.spec.x = q.x; g.spec.y = q.y + .37; g.spec.spriteScale = sc; shots.captureActor(g.spec); } }
+      const g = GHOST_SLOTS[n++], sc = Number(e.scale) || 1.6; g.q = q; g.u = sc; g.now = now; g.quiet = quiet; g.fade = fade; g.spec.source = q; g.spec.x = q.x; g.spec.y = q.y + .37; g.spec.spriteScale = sc; shots.captureActor(g.spec); }
+    let m = 0; const Rb = S.kneedrop.rubble; for (const q of sw.rubble || NONE) { if (!q.on || m >= STONE_SLOTS.length) continue; const st = STONE_SLOTS[m++]; st.q = q; st.spec.source = q; st.spec.x = q.x; st.spec.y = q.y; st.spec.lift = Rb.arc * Math.sin(Math.PI * q.d / Rb.reach); shots.captureActor(st.spec); } }
   return n;
 }
+// A stone of the rubble at (x, y), `s` a tile, turned `a`: a rough lit and shaded lump of the floor's stone.
+const STONE = Object.freeze({ lit: "#d8cfbf", mid: "#9d917f", dark: "#5c5246", edge: "#2e2822" });
+function stoneAt(ctx, x, y, s, a, k) { const r = s * .2 * k, c = Math.cos(a), sn = Math.sin(a); ctx.beginPath();
+  for (let i = 0; i < 6; i++) { const t = i * TAU / 6, rr = r * (i % 2 ? .78 : 1.05), px = Math.cos(t) * rr, py = Math.sin(t) * rr * .8; i ? ctx.lineTo(x + px * c - py * sn, y + px * sn + py * c) : ctx.moveTo(x + px * c - py * sn, y + px * sn + py * c); }
+  ctx.closePath(); ctx.fillStyle = STONE.mid; ctx.fill(); ctx.strokeStyle = STONE.edge; ctx.lineWidth = Math.max(1, s * .03); ctx.stroke();
+  ctx.fillStyle = STONE.lit; ctx.beginPath(); ctx.moveTo(x - r * .7, y - r * .2); ctx.lineTo(x - r * .1, y - r * .75); ctx.lineTo(x + r * .45, y - r * .45); ctx.lineTo(x - r * .05, y - r * .05); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = STONE.dark; ctx.beginPath(); ctx.moveTo(x + r * .1, y + r * .15); ctx.lineTo(x + r * .8, y + r * .05); ctx.lineTo(x + r * .3, y + r * .7); ctx.closePath(); ctx.fill(); }
+// The knee drop's landing (`k` 0..1 of its recovery): the floor cracked out from the knee, a ring of dust thrown out and settling; with
+// the rubble, wider cracks. Calm with reduced motion (the cracks only, no spreading ring).
+function landing(ctx, x, y, s, k, rubble, quiet) { k = Math.max(0, Math.min(1, k)); const a = 1 - k;
+  ctx.strokeStyle = "rgba(40,30,24," + (.75 * a + .1).toFixed(3) + ")"; ctx.lineWidth = Math.max(1, s * .07); ctx.beginPath();
+  for (let i = 0; i < 9; i++) { const t = i * TAU / 9 + .4 * Math.sin(i * 3.1), r0 = s * .25, r1 = s * (rubble ? 1.5 : 1.15) * (.7 + .3 * Math.sin(i * 1.7 + 1)); ctx.moveTo(x + Math.cos(t) * r0, y + Math.sin(t) * r0 * .6); ctx.lineTo(x + Math.cos(t + .15) * (r0 + r1) * .55, y + Math.sin(t + .15) * (r0 + r1) * .55 * .6); ctx.lineTo(x + Math.cos(t) * r1, y + Math.sin(t) * r1 * .6); } ctx.stroke();
+  ctx.fillStyle = "rgba(30,22,18," + (.45 * a).toFixed(3) + ")"; ctx.beginPath(); ctx.ellipse(x, y, s * .55, s * .28, 0, 0, TAU); ctx.fill(); // the dent the knee left
+  if (quiet) return; const R = s * (.6 + 2.2 * Math.sqrt(k)); ctx.strokeStyle = "rgba(226,214,196," + (.55 * a * a).toFixed(3) + ")"; ctx.lineWidth = Math.max(2, s * (.5 - .35 * k)); ctx.beginPath(); ctx.ellipse(x, y, R, R * .55, 0, 0, TAU); ctx.stroke(); // the dust thrown out, settling
+  ctx.fillStyle = "rgba(226,214,196," + (.3 * a * a).toFixed(3) + ")"; for (let i = 0; i < 10; i++) { const t = i * TAU / 10 + .2, rr = R * (.8 + .25 * Math.sin(i * 2.7)); ctx.beginPath(); ctx.arc(x + Math.cos(t) * rr, y + Math.sin(t) * rr * .55 - s * .25 * k, s * (.18 + .12 * Math.sin(i)), 0, TAU); ctx.fill(); } }
 // A point it is about to land on: a closing ring and a cross.
 function telegraphPoint(ctx, x, y, s, k) { k = Math.max(0, Math.min(1, k)); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); ctx.arc(x, y, s * (1.2 - .6 * k), 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - s * .4, y); ctx.lineTo(x + s * .4, y); ctx.moveTo(x, y - s * .4); ctx.lineTo(x, y + s * .4); ctx.stroke(); }
 // A disc about to be struck: filled, its edge, and a ring closing on its edge as the blow comes.

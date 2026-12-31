@@ -45,6 +45,20 @@ test('the knee drop: up into the air over where she is going, its landing shown,
   assert.ok(S.kneedrop.rise + S.kneedrop.tele >= .6, 'its landing is shown long enough to leave');
 });
 
+test('the knee drop lands two ways (Tim, 2026-12-31), chosen by the fight\'s own sequence and weighted in the table: rubble flying out (each stone a blow through e.damage, its pool capped) or a blast at the knee; held on one knee', () => {
+  const V = S.kneedrop.variants, Rb = S.kneedrop.rubble; assert.ok(V.rubble > 0 && V.blast > 0); assert.ok(Rb.count <= S.caps.rubble && Rb.damage > 0 && Rb.damage <= 1);
+  const seen = new Set(); let stoneHit = false, most = 0, slam = 0;
+  for (let k = 0; k < 12 && !(seen.size === 2 && stoneHit); k++) { const D = duel({ player: { x: 16.5, y: 20 } }); D.F.seq = k * 7; D.start('kneedrop');
+    D.tick(.45, () => {}); seen.add(D.F.sw.kv); const kv = D.F.sw.kv; let landAt = -1;
+    D.tick(2.4, () => { const n = D.F.sw.rubble.filter((q) => q.on).length; most = Math.max(most, n); slam = Math.max(slam, D.F.sw.pose.slam);
+      if (landAt < 0 && D.F.sw.phase === 'recover') { landAt = D.T.t; if (kv === 'rubble') { const q = D.F.sw.rubble.find((r) => r.on); if (q) { D.me.x = q.x0 + Math.cos(q.a) * 3 - .5; D.me.y = q.y0 + Math.sin(q.a) * 3 - .52; } } } });
+    if (kv === 'rubble' && D.hits.some((h) => h.n === blow(Rb.damage))) stoneHit = true;
+    if (kv === 'blast') assert.equal(most > 0 && !seen.has('rubble') ? 'stones' : 'ok', 'ok', 'a blast throws no rubble'); }
+  assert.ok(seen.has('rubble') && seen.has('blast'), `both ways: ${[...seen]}`); assert.ok(stoneHit, 'a stone strikes through e.damage');
+  assert.ok(most >= 1 && most <= S.caps.rubble, `the rubble's pool (${most})`); assert.equal(slam, 1, 'held on one knee');
+  const A = duel(), B = duel(); A.F.seq = B.F.seq = 5; A.start('kneedrop'); B.start('kneedrop'); A.tick(.6); B.tick(.6); assert.equal(A.F.sw.kv, B.F.sw.kv, 'deterministic');
+});
+
 test('the roundhouse: a spinning kick round it (her side too) through e.damage; the leg swung out level while the hips turn under it (the body animated, not spun like a top)', () => {
   const D = duel({ player: { x: 17.8, y: 14.9 } }); D.start('roundhouse'); /* (her centre is her place + (.5, .52)) */ let foot = 0, turned = false, kick = 0;
   D.tick(1.5, () => { const P = D.F.sw.pose, J = swordJoints(P, 0, true); if (P.turn >= 0) turned = true; kick = Math.max(kick, P.kick); foot = Math.max(foot, J.footR.Y); });
