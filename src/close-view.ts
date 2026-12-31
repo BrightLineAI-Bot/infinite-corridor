@@ -841,7 +841,7 @@ export const CLOSE_VIEW = Object.freeze({
       floor: Object.freeze({ kind: 0, rgb: Object.freeze([200, 194, 222]), joint: Object.freeze([120, 112, 150]), rug: Object.freeze([90, 70, 140]), size: .9, wear: .1, wet: 0, sewer: false }),
       ceiling: Object.freeze({ kind: 0, rgb: Object.freeze([20, 18, 32]), bay: 3, rib: .08, dark: 1 }),
       arch: Object.freeze({ spring: 1.72, radius: .5, band: .15 }), pilaster: 0, plinth: Object.freeze([.22, .07]), cornice: Object.freeze([.18, .09]),
-      light: Object.freeze({ torch: Object.freeze([232, 226, 255]), reach: 11, strength: 1.35, height: 1.6, ambient: Object.freeze([74, 70, 90]),
+      light: Object.freeze({ torch: Object.freeze([232, 226, 255]), reach: 7, strength: 1.5, height: 1.6, ambient: Object.freeze([14, 13, 20]), /* dark like every interior theme (brighter-interiors), lifted indoors; the Swordsman is painted with his own rim */
         sources: Object.freeze({ share: 0, spacing: 5, reach: 4, strength: 1, hue: 2, ghost: 0, candles: 0 }) }),
       fog: Object.freeze({ rgb: Object.freeze([12, 10, 22]), near: 7, far: 24, haze: Object.freeze([.03, .6]), hazeRGB: Object.freeze([40, 36, 60]) }),
       grade: Object.freeze([1, 1, 1.02, 1.04]), vignette: .42, deco1: Object.freeze([90, 70, 140]), deco2: Object.freeze([200, 190, 230]), glow: Object.freeze([200, 180, 255]),
