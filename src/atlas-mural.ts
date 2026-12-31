@@ -18,8 +18,9 @@
 //    hop's threads join the rest.
 //  - THE LANDMARKS. Emblems only on real places: the Refuge, and what the Atlas marks (cell.landmark: Watcher sites, world
 //    beasts' homes with the Atlas's hollow triangle, hometowns, gates, the Deep, Pentagons: MURAL.landmarkMotifs). They sit in
-//    their cells turned to their exact bearing from the Refuge, each with a small chevron at its outward tip (a beast home's
-//    is the Atlas's hollow triangle), so every emblem shows which way its page lies and which way home is.
+//    their cells turned to their exact bearing from the Refuge: every emblem has a natural top (the bell's crown, the
+//    lantern's ring, the moon's horns, the stair's highest step...), and the top always points away from the Refuge, so each
+//    shows at a glance which way its page lies. A world beast's home adds the Atlas's hollow triangle at the outer edge.
 //  - THE PRESENCE. Great circles in page space (MURAL.spheres: rings round the Refuge for ever, and one sphere in every block
 //    of pages, each centred on a diamond where an aperture opens), drawn only within the read ground: knocked-out bands in
 //    colour, fine continuous lines in the tattoo. In one page an arc is ornament; across many they are one vast body,
@@ -29,7 +30,8 @@
 //    runs past the edge, the tools beneath) in a Wayglass ring that is a halo from outside and a maw from inside. Every path
 //    ends in it. The stroke runs on along the north-east to south-west diagonal through every read page on it.
 //  - THE TATTOO (opts.tattoo: black on white). The same cells as light outlines, region borders heavier, the paths as weighted
-//    seams, the hops dotted, the great circles fine, landmark emblems small and thin, the sigil pared down.
+//    seams, the hops dotted, landmark emblems small and thin, the sigil pared down; no great circles, but one quiet organic
+//    border round all the read ground (each sling island its own), with a few short forked tendrils off it.
 //  - Nothing is written anywhere in the mural.
 //
 // drawAtlasMural(ctx, x, y, w, h, cells, opts): `cells` [{ px, py, explored 0..1, kind?, landmark?, region? }]; opts { cell (px per page), cx, cy
@@ -51,13 +53,17 @@ export const MURAL = Object.freeze({
   tattooMotif: .36,
   frame: .1,          // the double frame's inner line inset, of the apothem
   // line widths, of the cell (clamped to px)
-  lw: { motif: .02, thin: .009, frame: .028, ring: .012, deep: .01, sphere: .016, inkSphere: .009, path: .014, tattooPath: .02, cellInk: .009, min: .6, max: 9 },
+  lw: { motif: .02, thin: .009, frame: .028, ring: .012, deep: .01, sphere: .016, inkSphere: .009, path: .014, tattooPath: .02, cellInk: .009, border: .014, min: .6, max: 9 },
   // the paths' weight: a path's flow is the pages that feed it; its class is floor(log2(flow) / `per`), up to `classes` - 1,
   // and its width the path width × (1 + `grow` × class)
   flow: { per: 1.4, classes: 6, grow: .7 },
-  // every emblem's tip, in emblem units (outward is up): a chevron at `at`, `len` long, `half` wide; a beast home's hollow
-  // triangle instead, its base at `beastAt`, `beastLen` tall, `beastHalf` wide; the tattoo's disc under an emblem, in units
-  pointer: { at: 1.02, len: .22, half: .2, beastAt: 1.08, beastLen: .34, beastHalf: .19, veil: 1.62 },
+  // the tattoo's border: `reach` cells from each read page's centre (in a norm `octagon` parts octagon to the rest circle),
+  // sampled `perCell` times a cell (never more than `maxSamples` points); tendrils on about `branch` of its length a cell,
+  // `min`..`max` cells long, at most `maxBranches`
+  border: { reach: .8, octagon: .4, perCell: 6, maxSamples: 60000, branch: .11, min: .18, max: .55, maxBranches: 160 },
+  // emblem units (outward is up): a beast home's hollow triangle, its base at `beastAt`, `beastLen` tall, `beastHalf` wide;
+  // the tattoo's disc under an emblem
+  pointer: { beastAt: 1.06, beastLen: .34, beastHalf: .19, veil: 1.62 },
   // a hop (read ground not joined to the Refuge's by walked pages): its unwalked way home is `dots` dots, `step` cells apart,
   // of radius `dot` cells, fading
   hop: { dots: 8, step: .3, dot: .032 },
@@ -157,7 +163,7 @@ const MOTIFS = {
   },
   book(m) { // the Tome, open
     if (m === 0) { M(0, -.42); Q(-.4, -.6, -.8, -.48); L(-.8, .46); Q(-.4, .34, 0, .52); Q(.4, .34, .8, .46); L(.8, -.48); Q(.4, -.6, 0, -.42); L(0, .52);
-      M(-.62, -.24); Q(-.36, -.32, -.14, -.24); M(-.62, 0); Q(-.36, -.08, -.14, 0); M(.14, -.24); Q(.36, -.32, .62, -.24); M(.14, 0); Q(.36, -.08, .62, 0); }
+      M(-.62, -.24); Q(-.36, -.32, -.14, -.24); M(-.62, 0); Q(-.36, -.08, -.14, 0); M(.14, -.24); Q(.36, -.32, .62, -.24); M(.14, 0); Q(.36, -.08, .62, 0); M(0, .52); L(.08, .82); L(.02, .76); L(-.04, .84); L(0, .52); }   // the ribbon hangs from the base
   },
   door(m) { // a door seen from a road
     if (m === 0) { M(-.38, .74); L(-.38, -.24); Q(-.38, -.72, 0, -.74); Q(.38, -.72, .38, -.24); L(.38, .74); M(-.58, .74); L(.58, .74);
@@ -171,14 +177,15 @@ const MOTIFS = {
       M(-.62, .74); L(-.15, .08); M(.62, .74); L(.15, .08); }
     else if (m === 2) O(0, -.1, .06);
   },
-  chain(m) { if (m === 0) { E(-.44, 0, .3, .17); E(0, 0, .3, .08); E(.44, 0, .3, .17); M(-.86, 0); L(-.74, 0); M(.74, 0); L(.86, 0); } },
+  chain(m) { if (m === 0) { E(0, -.34, .17, .26); E(0, .06, .07, .26); E(0, .46, .17, .26); M(0, -.6); L(0, -.74); M(-.2, -.8); L(.2, -.8); } },   // the surveyor's chain, its handle at the top
   compass(m) {
     if (m === 0) { O(0, 0, .7); O(0, 0, .58); M(0, -.6); L(.13, 0); L(0, .6); L(-.13, 0); Z(); M(.58, 0); L(.7, 0); M(-.58, 0); L(-.7, 0); M(0, .58); L(0, .7); M(0, -.7); L(0, -.84); }
     else if (m === 1) { M(0, -.6); L(.13, 0); L(-.13, 0); Z(); }
   },
-  moon(m) {
-    if (m === 0) { A(0, 0, .62, -2.2, 2.2); Aj(-.75, 0, .631, .915, -.915, true); M(.6, -.66); L(.6, -.5); M(.52, -.58); L(.68, -.58); }
-    else if (m === 1) { A(0, 0, .62, -2.2, 2.2); Aj(-.75, 0, .631, .915, -.915, true); Z(); }
+  moon(m) {   // a cup of a crescent, its horns at the top, a small star held between them
+    const H = Math.PI / 2;
+    if (m === 0) { A(0, 0, .62, H - 2.2, H + 2.2); Aj(0, -.75, .631, H + .915, H - .915, true); M(0, -.62); L(0, -.46); M(-.08, -.54); L(.08, -.54); }
+    else if (m === 1) { A(0, 0, .62, H - 2.2, H + 2.2); Aj(0, -.75, .631, H + .915, H - .915, true); Z(); }
   },
   hourglass(m) {
     if (m === 0) { M(-.4, -.68); L(.4, -.68); L(-.4, .68); L(.4, .68); Z(); M(-.52, -.78); L(.52, -.78); M(-.52, .78); L(.52, .78); }
@@ -193,25 +200,25 @@ const MOTIFS = {
     else if (m === 1) { O(-.42, -.3, .07); O(.42, -.3, .07); }
   },
   stair(m) { if (m === 0) { M(-.7, .62); L(-.7, .32); L(-.35, .32); L(-.35, .02); L(0, .02); L(0, -.28); L(.35, -.28); L(.35, -.58); L(.7, -.58); M(-.7, .62); L(.7, .62); L(.7, -.58); } },
-  wave(m) { if (m === 0) for (let i = -1; i <= 1; i++) { const v = i * .34; M(-.76, v); Q(-.57, v - .2, -.38, v); Q(-.19, v + .2, 0, v); Q(.19, v - .2, .38, v); Q(.57, v + .2, .76, v); } },
+  wave(m) { if (m === 0) for (let i = -1; i <= 1; i++) { const v = i * .34, k = .62 + .19 * i; M(-.76 * k, v); Q(-.57 * k, v - .2, -.38 * k, v); Q(-.19 * k, v + .2, 0, v); Q(.19 * k, v - .2, .38 * k, v); Q(.57 * k, v + .2, .76 * k, v); } },   // the swell builds from the top: longest at the base
   roots(m) {
     if (m === 0) { M(0, -.8); L(0, -.1); Q(-.1, .3, -.56, .72); M(0, -.1); Q(.1, .3, .56, .72); M(0, -.1); L(0, .82); M(-.27, .38); Q(-.42, .52, -.3, .82); M(.27, .38); Q(.42, .52, .3, .82); M(-.3, -.6); Q(0, -.45, .3, -.6); }
     else if (m === 1) O(0, -.82, .07);
   },
   star(m) {
-    if (m === 0) { M(0, -.72); Q(.08, -.08, .72, 0); Q(.08, .08, 0, .72); Q(-.08, .08, -.72, 0); Q(-.08, -.08, 0, -.72); M(.52, -.55); L(.26, -.26); }
-    else if (m === 1) { O(.55, -.58, .055); O(-.5, .6, .045); O(-.62, -.44, .035); }
+    if (m === 0) { M(0, -.95); Q(.08, -.08, .62, 0); Q(.08, .08, 0, .62); Q(-.08, .08, -.62, 0); Q(-.08, -.08, 0, -.95); }   // its top ray the longest
+    else if (m === 1) { O(.5, -.55, .05); O(-.5, -.55, .05); }
   },
   shell(m) { // What the Sleeper Dreams: a shell that keeps a breathing
-    if (m === 0) { M(SPIRAL[0], SPIRAL[1]); for (let i = 2; i < SPIRAL.length; i += 2) L(SPIRAL[i], SPIRAL[i + 1]); }
+    if (m === 0) { M(SPIRAL[0], SPIRAL[1]); for (let i = 2; i < SPIRAL.length; i += 2) L(SPIRAL[i], SPIRAL[i + 1]); M(-.46, .7); Q(0, .58, .46, .7); }   // its lip at the base
   },
-  eye(m) { if (m === 0) { almond(0, 0, .76, .3); O(0, 0, .25); } else if (m === 1) O(0, 0, .1); },
+  eye(m) { if (m === 0) { almond(0, 0, .76, .3); O(0, 0, .25); M(-.56, -.36); Q(0, -.72, .56, -.36); } else if (m === 1) O(0, 0, .1); },   // the upper lid's crease above it
   lid(m) { // the Watcher's shut lid: even closed, it sees
     if (m === 0) { M(-.76, -.08); Q(0, .52, .76, -.08); M(-.42, .14); L(-.5, .38); M(0, .22); L(0, .5); M(.42, .14); L(.5, .38); M(-.6, -.32); Q(0, -.1, .6, -.32); }
   },
-  enso(m) { if (m === 0) { A(0, 0, .62, -1.1, 4.5); A(.03, .02, .55, -.7, 3.9); } },
+  enso(m) { if (m === 0) { A(0, 0, .62, -Math.PI / 2 + .42, Math.PI * 1.5 - .42); A(0, .03, .55, -Math.PI / 2 + .75, Math.PI * 1.5 - .95); } },   // left open at the top
   halo(m) { // a halo from outside, a maw from inside: the same ring
-    if (m === 0) { O(0, 0, .44); for (let i = 0; i < 12; i++) { const a = i * TAU / 12, c = Math.cos(a), s = Math.sin(a), b = a + TAU / 24, cb = Math.cos(b), sb = Math.sin(b);
+    if (m === 0) { A(0, 0, .44, -Math.PI / 2 + .35, Math.PI * 1.5 - .35); for (let i = 0; i < 12; i++) { if (i === 9) continue; const a = i * TAU / 12, c = Math.cos(a), s = Math.sin(a), b = a + TAU / 24, cb = Math.cos(b), sb = Math.sin(b);   // open at the top, like the Wayglass
       M(c * .52, s * .52); L(c * .74, s * .74); M(cb * .44, sb * .44); L(cb * .28, sb * .28); } }
     else if (m === 1) O(0, 0, .08);
   },
@@ -373,7 +380,8 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
       }
       ctx.globalAlpha = 1;
     }
-    presence();
+    if (!tattoo) presence();   // the tattoo has no great circles: its border carries the edge instead
+    else border();
     if (!tattoo) {
       // the roots of the deep order reach out of the frame into ground not yet read
       if (s >= MURAL.lod.deep && q > 0 && reveal > 0) {
@@ -398,7 +406,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     ctx.globalAlpha = ink ? 1 : .8; ctx.lineWidth = tattoo ? lwFrame * .9 : lwThin * 1.8; ctx.beginPath(); let borders = false;
     for (const c of vis) for (let j = 0; j < 4; j += 2) { const n = KEYS.get(key(c.px + DX[j], c.py + DY[j])); if (n && n.region !== c.region) { borders = true; side(c.sx, c.sy, apo, j); side(n.sx, n.sy, apo, j + 4); } }
     if (borders) ctx.stroke(); ctx.globalAlpha = 1;
-    ctx.lineWidth = lwFrame; ctx.beginPath();
+    ctx.lineWidth = tattoo ? clampW(s * MURAL.lw.cellInk) * 1.6 : lwFrame; ctx.beginPath();
     for (const c of vis) for (let j = 0; j < 8; j++) if (outerSide(c.px, c.py, j)) side(c.sx, c.sy, apo, j);
     ctx.stroke();
     // the Watcher's stroke along the north-east to south-west diagonal, and on past the last page
@@ -465,7 +473,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
         const col = ink ? LINE : P[TONES[tone]];
         for (let mode = 0; mode < 2; mode++) {
           let any = false; ctx.beginPath();
-          for (const c of vis) { if (!c.mark || (!c.px && !c.py) || band(c.e) !== b || c.tone !== tone) continue; any = true; placePen(c, mk); MOTIFS[c.motif](mode); if (mode === 0 && !c.landmark.startsWith("beast:")) pointer(); }
+          for (const c of vis) { if (!c.mark || (!c.px && !c.py) || band(c.e) !== b || c.tone !== tone) continue; any = true; placePen(c, mk); MOTIFS[c.motif](mode); }
           if (!any) continue;
           ctx.globalAlpha = ink ? 1 : MURAL.alphas[b];
           if (mode === 0) { ctx.strokeStyle = col; ctx.lineWidth = lwM * (ink ? MURAL.inkWidths[b] : 1); ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); }
@@ -481,6 +489,60 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     }
     if (centreOn && s >= MURAL.lod.node) (tattoo ? drawTattooCentre : drawCentre)(centre, apo, lwMotif, lwThin, lwDeep, reveal);
     return vis.length;
+
+    // The tattoo's border: one quiet line round all the read ground, a little outside it, softened; and a few short forked
+    // tendrils off it, outward, where a hash says (MURAL.border). Marching squares over a field: for each sample point, the
+    // least of a blended octagon-and-circle distance to a read page's centre, less `reach`. Each island of read ground (a
+    // sling hop) gets its own small border. Sampling is capped (`maxSamples`), so the work is bounded at any size.
+    function border() {
+      const B = MURAL.border; if (!vis.length || s < MURAL.lod.node) return;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const c of vis) { if (c.sx < minX) minX = c.sx; if (c.sx > maxX) maxX = c.sx; if (c.sy < minY) minY = c.sy; if (c.sy > maxY) maxY = c.sy; }
+      const x0 = Math.max(x - s, minX - s), x1 = Math.min(x + w + s, maxX + s), y0 = Math.max(y - s, minY - s), y1 = Math.min(y + h + s, maxY + s);
+      if (!(x1 > x0 && y1 > y0)) return;
+      let step = s / B.perCell; const area = (x1 - x0) * (y1 - y0); if (area / (step * step) > B.maxSamples) step = Math.sqrt(area / B.maxSamples);
+      const nx = Math.min(2000, Math.ceil((x1 - x0) / step) + 1), ny = Math.min(2000, Math.ceil((y1 - y0) / step) + 1), F = new Float32Array(nx * ny);
+      // a page counts if read, or if it is a small hole the read ground closes round (three or four read neighbours)
+      const inside = (i, j) => KEYS.has(key(i, j)) || (isOn(i + 1, j) + isOn(i - 1, j) + isOn(i, j + 1) + isOn(i, j - 1)) >= 3;
+      const field = (X, Y) => {
+        const qx = ccx + (X - x - hw) / s, qy = ccy + (Y - y - hh) / s, i = Math.round(qx), j = Math.round(qy); let best = 9;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!inside(i + di, j + dj)) continue; const dx = Math.abs(qx - i - di), dy = Math.abs(qy - j - dj);
+          const oct = Math.max(dx, dy, (dx + dy) * R2), n = B.octagon * oct + (1 - B.octagon) * Math.hypot(dx, dy); if (n < best) best = n; }
+        return best - B.reach;
+      };
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[j * nx + i] = field(x0 + i * step, y0 + j * step);
+      ctx.strokeStyle = LINE; ctx.lineWidth = clampW(s * MURAL.lw.border); ctx.beginPath(); let branches = 0;
+      const lerp = (a, b) => a / (a - b);
+      for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+        const a = F[j * nx + i], b = F[j * nx + i + 1], c = F[(j + 1) * nx + i + 1], d = F[(j + 1) * nx + i];
+        const code = (a < 0 ? 8 : 0) | (b < 0 ? 4 : 0) | (c < 0 ? 2 : 0) | (d < 0 ? 1 : 0); if (code === 0 || code === 15) continue;
+        const X = x0 + i * step, Y = y0 + j * step;
+        // the crossing points on the cell's four edges: top (a-b), right (b-c), bottom (d-c), left (a-d)
+        const tX = X + step * lerp(a, b), rY = Y + step * lerp(b, c), bX = X + step * lerp(d, c), lY = Y + step * lerp(a, d);
+        const seg = (ax, ay, bx, by) => {
+          ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+          const hsh = mix(i, j, 97); if (branches >= B.maxBranches || unit(hsh) >= B.branch * step / s) return;
+          // a tendril from the middle of this piece, outward (the side where the field rises), a short fork near its end
+          const mx = (ax + bx) / 2, my = (ay + by) / 2; let ux = by - ay, uy = ax - bx; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+          if (field(mx + ux * step * .5, my + uy * step * .5) < field(mx - ux * step * .5, my - uy * step * .5)) { ux = -ux; uy = -uy; }
+          const len = s * (B.min + (B.max - B.min) * unit(hsh >>> 5)), bend = (hsh & 1 ? 1 : -1) * len * .35, ex = mx + ux * len - uy * bend * .3, ey = my + uy * len + ux * bend * .3;
+          ctx.moveTo(mx, my); ctx.quadraticCurveTo(mx + ux * len * .5 - uy * bend, my + uy * len * .5 + ux * bend, ex, ey);
+          if (hsh & 2) { const fx = mx + ux * len * .62 - uy * bend * .55, fy = my + uy * len * .62 + ux * bend * .55; ctx.moveTo(fx, fy); ctx.lineTo(fx + (ux + uy * (hsh & 4 ? 1 : -1)) * len * .3, fy + (uy - ux * (hsh & 4 ? 1 : -1)) * len * .3); }
+          branches++;
+        };
+        switch (code) {
+          case 1: case 14: seg(X, lY, bX, Y + step); break;
+          case 2: case 13: seg(bX, Y + step, X + step, rY); break;
+          case 3: case 12: seg(X, lY, X + step, rY); break;
+          case 4: case 11: seg(tX, Y, X + step, rY); break;
+          case 6: case 9: seg(tX, Y, bX, Y + step); break;
+          case 7: case 8: seg(X, lY, tX, Y); break;
+          case 5: seg(X, lY, tX, Y); seg(bX, Y + step, X + step, rY); break;
+          case 10: seg(tX, Y, X + step, rY); seg(X, lY, bX, Y + step); break;
+        }
+      }
+      ctx.stroke();
+    }
 
     // The presence: great circles in page space, whole, clipped to the read ground. In colour a knocked-out band (one path,
     // stroked wide in its colour and then a little less wide in the ground's); in the tattoo a fine line. Each sphere's heart
@@ -522,9 +584,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
   }
 
   function placePen(c, mk) { pen(c.sx, c.sy, muralEmblemAngle(c.px, c.py), mk); }
-  // Every emblem's tip: a small chevron on its outward side, so the way it points reads even on a round emblem.
-  function pointer() { const T = MURAL.pointer; M(-T.half, -T.at); L(0, -T.at - T.len); L(T.half, -T.at); }
-  // A world beast's home: the Atlas's hollow triangle, pointing the same way, on the emblem's outward side (it is the pointer).
+  // A world beast's home: the Atlas's hollow triangle, on the emblem's outward edge, its apex along the same axis.
   function beastMark() { const T = MURAL.pointer, b = T.beastAt, t = T.beastLen, hw2 = T.beastHalf; M(0, -b - t); L(hw2, -b); L(-hw2, -b); Z(); }
 
   function drawCentre(c, apo, lwMotif, lwThin, lwDeep, reveal) {
