@@ -597,7 +597,7 @@ function octoParts(fly, fill = 1) {
   R.e([0, -10 * K, 6], [14 * K, 12 * K, 12 * K], "skin");
   R.e([3 * K, -11 * K, 6 + 11 * K], [6 * K, 4.6 * K, 3], "eye"); R.e([3.6 * K, -10.6 * K, 9 + 11 * K], [3.6 * K, 1.2 * K, 1], "pupil");
   R.c([-4 * K, -15.5 * K, 9 + 11 * K], [10 * K, -15 * K, 8 + 11 * K], [2.4 * K, 1.8 * K], "skin");
-  [[-9, -4], [-6, -17], [8, -2]].forEach(([x, y]) => R.e([x * K, y * K, 6 + 10 * K], [1.2 * K, 1.2 * K, 1], "spot"));
+  [[-9, -4], [-6, -17], [8, -2]].forEach(([x, y]) => R.e([x * K, y * K, 16 * K], [1.2 * K, 1.2 * K, 1], "spot"));
   // brass: the horn, the banded cone on a lower arm, the staff and its orb
   R.c([10 * K, -18 * K, 10], [14 * K, -30 * K, 6], [2.6 * K, .5 * K], "gold");
   R.c([2 * K, 4 * K, 14], [6 * K, 24 * K, 12], [4 * K, .8 * K], "gold");
@@ -1077,72 +1077,90 @@ function legPts(top, joints, sw, lift = 0) {
 // in size: the hatchling all head and belly on short legs, its horns nubs; the adolescent long-legged and lean, its frill half
 // grown and its brow horns curving UP and back as a young one's do; the grown one massive, high-hipped, its frill a great
 // shield and its brow horns long and forward.
+// Pass 5b (Tim: "just looks awful... look at Triceratops anatomy"): rebuilt on the real animal. A massive deep barrel, heaviest
+// at the hips and belly, slung low between stout columnar legs; the back rising from the low shoulders to a high hip and
+// dropping to a SHORT thick tail; the HUGE head (a third of the length with its frill) held low and forward at shoulder
+// height or below; the frill a great solid shield rising up and back from the skull, scalloped with knobs; a hooked parrot
+// beak; two long brow horns pointing FORWARD over the eyes and a short nose horn. The hind legs larger pillars, the front
+// legs shorter with a slight bow at the elbow, broad hoofed feet. Trunk, tail, neck, skull and near legs are ONE sculpt group.
+// Stage builds (all in the grown one's units): body length, trunk height, leg length, girth, head scale, frill, brow horn
+// length, horn rake upward (0 forward), tail length.
 const TRI4 = f({
-  // [body length, hip height, body depth, leg length, head scale, frill radius, brow horn, horn curl up, neck lift]
-  0: { len: .62, hip: .9, deep: .86, leg: 1, head: 1.5, frill: .5, horn: .14, curl: 0, lift: 9 },
-  1: { len: .92, hip: 1, deep: .78, leg: 1.22, head: 1.18, frill: .74, horn: .55, curl: 1, lift: 4 },
-  2: { len: 1, hip: 1, deep: 1, leg: 1, head: 1.25, frill: 1, horn: 1, curl: 0, lift: 0 },
+  0: f({ bl: .58, bh: .62, leg: .6, deep: 1.04, hs: 1, frill: .5, horn: .16, up: .5, tail: .5 }),
+  1: f({ bl: .84, bh: .8, leg: .9, deep: .86, hs: .92, frill: .78, horn: .5, up: .45, tail: .82 }),
+  2: f({ bl: 1, bh: 1, leg: 1, deep: 1, hs: 1.15, frill: 1, horn: 1, up: 0, tail: 1 }),
+});
+// the grown one's body: hip joint height, the trunk masses ([x, y, rx, ry, rz, rot] about the hip joint), the tail's spine and
+// girth, the legs ([dx, fraction down] joints, radii top..foot, the mass melting into the flank, the foot)
+const TRI_BODY = f({
+  hipJ: 42,
+  trunk: f([f([-20, -3, 20, 20, 16, -.1]), f([-3, 1, 25, 18, 17, .05]), f([14, 3, 16, 16, 15, .12]), f([-6, 8, 23, 12, 14, .02])]),
+  belly: f([-4, 13, 20, 7, 10, .03]),
+  tail: f([f([-34, -4]), f([-43, 2]), f([-50, 9]), f([-55, 16])]), tailR: f([13, 2.2]),
+  hind: f({ top: f([-22, 0]), J: f([f([4, .5]), f([-1.5, .87]), f([1.5, 1])]), rr: f([11, 8, 6.5, 6.6]), mass: f([13, 17, 12, 0, 3, -.1]), foot: f([8.5, 3.2, 5.5, 2]) }),
+  fore: f({ top: f([16, 6]), J: f([f([3.5, .48]), f([.5, .86]), f([2, 1])]), rr: f([9, 7.2, 5.6, 5.8]), mass: f([11, 13, 10, 0, 3, .15]), foot: f([7.5, 3, 5, 2]) }),
+  neck: f([30, 5]),
 });
 const TRI4_MATS = f({
   hide: { ramp: ["ink", "t0", "t1", "t2", "t3", "t4"], tex: "beast", texK: .45, bump: 2.4, rim: "t4" },
   belly: { ramp: ["ink", "t0", "t1", "t2", "t3", "be"], tex: "beast", texK: .35, bump: 2, rim: "rm" },
   far: { ramp: ["ink", "ink", "t0", "t1", "t2"], tex: "beast", texK: .3, bump: 1.6, rim: "t1" },
+  stripe: { ramp: ["t0", "t1", "t2", "t2", "t3"], tex: "beast", texK: .3 },
   frill: { ramp: ["f0", "f1", "f2", "f3", "f4"], tex: "skin", texK: .6, bump: 1.4, rim: "rm" },
   spot: { ramp: ["f0", "f1", "f2"], tex: "skin", texK: .4 },
   knob: { ramp: ["t1", "h1", "h2", "be"], spec: .06, glint: "rm", rim: "rm" },
   horn: { ramp: ["h0", "h1", "h2", "h3"], tex: "bark", texK: .5, spec: .05, glint: "rm", rim: "rm" },
+  hoof: { ramp: ["ink", "bk", "h0", "h1"], spec: .04, rim: "h1" },
   beak: { ramp: ["ink", "bk", "bk", "h1"], spec: .05, glint: "h2", rim: "h1" },
   eye: { ramp: ["ink", "ink", "bk", "ey"], spec: .25, glint: "rm" },
   mouth: { ramp: ["ink", "ink", "ink", "bk"] },
 });
 function triSculpt(k, { head = 0, phase = 0, walk = 0, jaw = 0, breath = 0 } = {}, o = [0, 0], K = 1) {
-  const T = TRI4[k], R = sculptRig(o, K), L = 36 * T.leg * T.hip, hipY = -L, D = 13 * T.deep, len = 30 * T.len;
-  const hip = [-len * .72, hipY], sh = [len * .62, hipY + 7 * T.hip], ph = phase * Math.PI * 2;
-  const sw = (p0) => Math.sin(ph + p0) * .38 * walk, lf = (p0) => Math.max(0, Math.cos(ph + p0)) * 4 * walk * T.leg;
-  // legs: hind thigh, shin, foot; fore upper arm, forearm, hand (columnar, a little sprawl at the elbow)
-  const limb = (top, s, l, m, sg, z, J, rr, mass, foot) => { const H = -top[1], P = legPts(top, J.map(([dx, fy], i) => [dx, H * fy, rr[i + 1]]), s, l);
-    R.e([top[0] + mass[3], top[1] + mass[4], z], [mass[0], mass[1], mass[2]], m, mass[5], sg);
-    R.tube(P.map((q, i) => [q[0], q[1], rr[i] * Math.max(.85, T.deep), z + 1]), m, sg);
-    const f2 = P[P.length - 1]; R.e([f2[0] + 2, -foot[1] * .9 - l * .3, z + 1], [foot[0], foot[1], foot[2]], m, 0, sg); };
-  const hind = (top, s, l, m, sg, z) => limb(top, s, l, m, sg, z, [[2.5 * T.leg, .5], [-1.5 * T.leg, .86], [1, 1]], [7, 5, 3.5, 3.8], [9.5 * T.deep, 12.5 * T.deep, 9, -1, 6, -.15], [6, 2.4, 4.4]);
-  const fore = (top, s, l, m, sg, z) => limb(top, s, l, m, sg, z, [[2, .5], [1, .86], [2.5, 1]], [6, 4.5, 3.5, 3.8], [8 * T.deep, 10 * T.deep, 8, 0, 5, .2], [5.4, 2.3, 4.2]);
-  // the far pair first (their own sculpt group, behind and darker)
-  hind([hip[0] + 9, hip[1] + 6, -12], sw(Math.PI), lf(Math.PI), "far", 2, -12); fore([sh[0] + 7, sh[1] + 6, -12], sw(0), lf(0), "far", 2, -12);
-  // the trunk: high hips, the back falling to the shoulders, a deep barrel, the belly slung low
-  const bob = Math.abs(Math.sin(ph)) * walk * .8, by = hipY + 7 + bob;
-  R.e([hip[0], hipY + 3 + bob, 0], [15 * T.deep, 13 * T.deep, 15], "hide", .1);
-  R.e([(hip[0] + sh[0]) / 2, by - 2 + breath * .4, 2], [len * .95 + 6, D, 16 * T.deep], "hide", .06);
-  R.e([sh[0] - 2, sh[1] + 4 + bob, 2], [13 * T.deep, 13 * T.deep, 14], "hide", -.1);
-  R.e([(hip[0] + sh[0]) / 2 + 4, by + D * .5, 6], [len * .8, D * .48, 11 * T.deep], "belly", .04);
-  // the tail: thick at the root, tapering, carried off the ground
-  R.tube([[hip[0] - 4, hipY + 4, 11 * T.deep, 0], [hip[0] - 20 * T.len, hipY + 8, 7 * T.deep, -2], [hip[0] - 36 * T.len, hipY + 15, 3.6, -3], [hip[0] - 48 * T.len, hipY + 22, 1.2, -4]], "hide");
-  hind([hip[0] + 1, hip[1] + 4, 8], sw(0), lf(0), "hide", 1, 8); fore([sh[0] + 1, sh[1] + 5, 8], sw(Math.PI), lf(Math.PI), "hide", 1, 8);
-  // the neck and the great head, turned by `head` about the neck's root (negative lifts it)
-  const nk = [sh[0] + 6, sh[1] - 2 - T.lift], hs = T.head, a = head - T.lift * .03, Hd = (x, y) => turn([nk[0] + x * hs, nk[1] + y * hs], nk, a);
+  const T = TRI4[k], B0 = TRI_BODY, R = sculptRig(o, K), g = gait(phase, walk, .3, 3.2 * T.leg), bob = g.bob * .8;
+  const hipJ = -B0.hipJ * T.leg, X = (x) => x * T.bl, Y = (y) => hipJ + y * T.bh + bob, D = T.deep;
+  const legOf = (L, side, s, l) => { const top = [X(L.top[0]) + (side ? 2 : 0), Y(L.top[1]) - bob], z = side ? -12 : 8;
+    const P = limb(R, top, L.J.map(([dx, fy]) => [dx * T.leg, fy]), L.rr.map((r) => r * D * (.8 + .2 * T.leg)), [L.mass[0] * D, L.mass[1] * T.bh, L.mass[2] * D, L.mass[3], L.mass[4] * T.bh, L.mass[5]], null, s, l, side ? "far" : "hide", side ? 2 : 1, z);
+    // the broad round foot and its hoof-like nails
+    const f2 = P[P.length - 1], fx = f2[0] + L.foot[3] * T.leg, fy = -L.foot[1] * .9 - l * .3;
+    R.e([fx, fy, z + 1], [L.foot[0] * D * (.75 + .25 * T.leg), L.foot[1] * (.8 + .2 * T.leg), L.foot[2] * D], side ? "far" : "hide", 0, side ? 2 : 1);
+    if (!side) for (let i = 0; i < 3; i++) R.e([fx + (i - .6) * 2.6 * D, fy + 1.4, z + 4 + L.foot[2] * D * .8], [1.5 * D, 1.1, 1], "hoof", 0, 0); };
+  // the far legs first, in shadow
+  legOf(B0.hind, 1, g.sw(Math.PI), g.lf(Math.PI)); legOf(B0.fore, 1, g.sw(0), g.lf(0));
+  // the trunk: overlapping masses in one sculpt group, the hips high and heaviest, the belly slung low and deep
+  B0.trunk.forEach(([x, y, rx, ry, rz, rot]) => R.e([X(x), Y(y) + breath * .3, 2], [rx * T.bl * (.5 + .5 * D), ry * T.bh * D, rz * D], "hide", rot, 1));
+  { const [x, y, rx, ry, rz, rot] = B0.belly; R.e([X(x), Y(y), 6 + 2 * D], [rx * T.bl, ry * T.bh * D, rz * D], "belly", rot, 1); }
+  // the short thick tail, swept from the hip and tapering fast
+  sweptTail(R, B0.tail.map(([x, y]) => [X(-22) + (x + 22) * T.tail, Y(y)]), B0.tailR[0] * D * T.bh, B0.tailR[1], [[0, "hide"]], 0, -3, 14);
+  legOf(B0.hind, 0, g.sw(0), g.lf(0)); legOf(B0.fore, 0, g.sw(Math.PI), g.lf(Math.PI));
+  // the darker stripes over the back (triceratops-render.ts), laid on the hide
+  for (let i = 0; i < 5; i++) { const x = X(-30 + i * 10), y = Y(-9 + Math.abs(i - 1.6) * 1.2); R.e([x, y, 19 * D], [1.2, 6 * T.bh, 1], "stripe", .25 - i * .08, 0); }
+  // the neck: short, thick, low, and the head on it (turned by `head` about the neck; + lowers it)
+  const nk = [X(B0.neck[0]), Y(B0.neck[1])], hs = T.hs, a = head, Hd = (x, y) => turn([nk[0] + x * hs, nk[1] + y * hs], nk, a);
   const hc = (p, q, r0, r1, m, z0, z1 = z0, sg = 1) => { const A = Hd(...p), B = Hd(...q); R.c(A, B, r0 * hs, r1 * hs, m, sg, z0, z1); };
   const he = (p, r, m, z, rot = 0, sg = 1) => { const A = Hd(...p); R.e([A[0], A[1], z], r.map((v) => v * hs), m, rot + a, sg); };
-  R.c([sh[0] - 2, sh[1] + 2], Hd(7, 2), 12 * T.deep, 9 * hs, "hide", 1, 4, 6);
-  // the frill: a domed shield rising up and back from the skull over the neck, its rim knobbed, spots on its face
-  const fr = 16.5 * T.frill * hs, fc = Hd(6 - 2 * T.frill, -4 - 8 * T.frill), fa = -.7 + a;
-  R.e([fc[0], fc[1], 5], [fr * .72, fr, 4], "frill", fa, 0);
-  for (let i = 0; i < 12; i++) { const t = -Math.PI * .92 + i / 11 * Math.PI * 1.25, cx = Math.cos(t) * fr * .72, cy = Math.sin(t) * fr, rx = cx * Math.cos(fa) - cy * Math.sin(fa), ry = cx * Math.sin(fa) + cy * Math.cos(fa);
-    const kr = 1.6 + 1.1 * T.frill; R.e([fc[0] + rx, fc[1] + ry, 6], [kr, kr, 2], "knob", 0, 0); }
-  [[-.25, -.4, .3], [.18, -.6, .2], [-.4, .1, .2], [.1, -.1, .14]].forEach(([u, v, r]) => { const cx = u * fr, cy = v * fr, rx = cx * Math.cos(fa) - cy * Math.sin(fa), ry = cx * Math.sin(fa) + cy * Math.cos(fa); R.e([fc[0] + rx, fc[1] + ry, 9], [r * fr, r * fr * .8, 1], "spot", fa, 0); });
-  // the skull (its own group: a crisp jaw line against the neck), the long snout, the hooked beak and the lower jaw
-  he([13, 1], [13, 10.5, 9], "hide", 12, .12, 3); he([9, 8], [8, 6.5, 7], "hide", 14, 0, 3); hc([18, 3], [31, 8], 8.6, 5.4, "hide", 14, 14, 3);
-  hc([30, 7], [37, 15], 5.2, 1.4, "beak", 15, 15, 0);
-  // pass 5: the jaw hinges from the back of the skull and swings down, short and deep, its beak tip turned up under the
-  // hooked upper beak; the mouth dark between (no flat duck's bill)
-  const jE = turn([26, 14.5], [13, 11], jaw * .38), jB = turn([30, 13.4], [13, 11], jaw * .38);
-  if (jaw > .1) hc([16, 11.5], [(jE[0] + 29) / 2, (jE[1] + 10) / 2], 3.4, 2.4, "mouth", 10, 10, 0);
-  hc([14, 12], [jE[0], jE[1]], 6, 3.4, "hide", 11, 12, 3); hc([jE[0] - 1, jE[1]], [jB[0], jB[1]], 3, 1.1, "beak", 12, 12, 0);
-  // horns: the nose horn, then the brow horns (the far one first, in shadow)
-  hc([28, 3], [30 + 2 * T.horn, -2 - 5 * T.horn], 3, .6, "horn", 19, 19, 0);
-  const brow = (z, dz, dx) => { const b0 = [15 + dx, -5], up = T.curl, L1 = 17 * T.horn + 3;
-    const m1 = [b0[0] + L1 * (.5 - up * .4), b0[1] - L1 * (.62 + up * .3)], tip = [b0[0] + L1 * (1.2 - up * 1.05), b0[1] - L1 * (.88 + up * .3)];
-    hc(b0, m1, 3.6, 2.4, "horn", z, z + dz, 0); hc(m1, tip, 2.4, .4, "horn", z + dz, z + dz, 0); };
-  brow(7, 1, 3); brow(21, 1, 0);
-  he([19, -1], [1.9, 1.7, 1.6], "eye", 23, 0, 0); he([19, -3.4], [3.6, 1.3, 2], "hide", 22, -.2, 0);
+  R.c([X(18), Y(0)], Hd(6, 1), 13 * D * T.bh, 11 * hs, "hide", 1, 4, 8);
+  // the frill: a great solid shield rising up and back from the back of the skull over the neck, scalloped with knobs round its
+  // rim, darker spots on its face (behind the skull and horns)
+  const fr = 22 * T.frill * hs, fc = Hd(-1 - 2 * T.frill, -9 - 7 * T.frill), fa = -.55 + a, rx = fr * .8;
+  R.e([fc[0], fc[1], 17], [rx, fr, 3], "frill", fa, 0);
+  const rot = (u, v) => [fc[0] + u * Math.cos(fa) - v * Math.sin(fa), fc[1] + u * Math.sin(fa) + v * Math.cos(fa)];
+  const nKn = 9 + Math.round(5 * T.frill);
+  for (let i = 0; i < nKn; i++) { const t = -Math.PI * .98 + i / (nKn - 1) * Math.PI * 1.3, [qx, qy] = rot(Math.cos(t) * rx, Math.sin(t) * fr), kr = (1.4 + 1.2 * T.frill) * hs; R.e([qx, qy, 19], [kr, kr, 2], "knob", 0, 0); }
+  [[-.3, -.42, .26], [.2, -.6, .2], [-.42, .08, .18], [.12, -.12, .13], [-.05, -.82, .12]].forEach(([u, v, r]) => { const [qx, qy] = rot(u * rx, v * fr); R.e([qx, qy, 20.5], [r * fr, r * fr * .8, 1], "spot", fa, 0); });
+  // the skull: deep and long, one form with the neck; the long snout, the hooked parrot beak, the lower jaw
+  he([12, 2], [15, 12, 10], "hide", 22, .15); he([8, 8], [10, 8, 8], "hide", 23, .1); hc([17, 3], [30, 10], 9.6, 5.6, "hide", 23, 24);
+  he([7, 10], [4, 3.5, 3], "hide", 25, .6); // the cheek's jugal point
+  hc([28, 8], [34.5, 14], 6, 2.6, "beak", 25, 25, 0); hc([34, 13], [34, 19], 2.6, .6, "beak", 25, 25, 0);
+  const jE = turn([25, 15], [12, 11], jaw * .35), jB = turn([30, 15], [12, 11], jaw * .35);
+  if (jaw > .1) hc([15, 12], [(jE[0] + 29) / 2, (jE[1] + 11) / 2], 3.4, 2.4, "mouth", 20, 20, 0);
+  hc([12, 12], [jE[0], jE[1]], 6.4, 3.6, "hide", 21, 22); hc([jE[0] - 1, jE[1]], [jB[0], jB[1]], 3, 1, "beak", 22, 22, 0);
+  // the horns: the short nose horn, then the long brow horns pointing FORWARD over the eyes (the far one first, in shadow);
+  // a young one's rake up a little, a hatchling's are nubs
+  hc([25, 3], [26.5 + T.horn * 1.5, -2 - 5 * T.horn], 3 * (.6 + .4 * T.horn) + .4, .6, "horn", 30, 30, 0);
+  const L1 = 28 * T.horn + 2.5, brow = (z, dx, dy) => { const b0 = [14 + dx, -5 + dy], dir = -.32 - T.up * .55, m1 = [b0[0] + Math.cos(dir) * L1 * .55, b0[1] + Math.sin(dir) * L1 * .55], tip = [m1[0] + Math.cos(dir + .14) * L1 * .48, m1[1] + Math.sin(dir + .14) * L1 * .48];
+    hc(b0, m1, 3.4, 2.2, "horn", z, z + 1, 0); hc(m1, tip, 2.2, .35, "horn", z + 1, z + 1, 0); };
+  brow(22, -2.5, -1.5); brow(32, 0, 0);
+  he([18, -.6], [1.9, 1.7, 1.6], "eye", 33, 0, 0); he([17.6, -3], [3.8, 1.4, 2], "hide", 32, -.15, 0);
   return R.P;
 }
 // Debug hooks for the render tools (the scratchpad's body sandbox): name -> { paint(pose), palette }.
@@ -1154,7 +1172,7 @@ const TRI4_PAL = f({ ink: "#140c14", t0: "#3a2420", t1: "#6e4424", t2: "#a8702c"
 const TRI_HIDE = f({ t0: "#5a3a0c", t1: "#9a6c12", t2: "#d39f1c", t3: "#f2cf35", t4: "#ffe680", be: "#fff0a0", rm: "#fff6c8",
   f0: "#6e2c10", f1: "#a9501c", f2: "#e88a2c", f3: "#f6b83e", f4: "#ffd27a", h0: "#8a7448", h1: "#d8bf86", h2: "#f4ead0", h3: "#fff6dc", bk: "#3e2a0e" });
 const triLight = (rim, key, rimK) => backlight(rim, key, { keyK: .78, amb: .14, fill: .1, wrap: .3, gamma: 1.25, rimK, rough: .2 });
-for (const k of [0, 1, 2]) SCULPT_DEBUG[`tri${k}`] = { palette: TRI4_PAL, parts: (pose = {}) => triSculpt(k, pose, [96, 150], 1.6), paint: (pose = {}, light = backlight([.8, -.5], [.4, -.6, .6], { keyK: .7, amb: .08, rough: .2 })) => paintBody(triSculpt(k, pose, [96, 150], 1.6), { w: 220, h: 170, mats: TRI4_MATS, light, seed: 8410 }) };
+for (const k of [0, 1, 2]) SCULPT_DEBUG[`tri${k}`] = { palette: { ...TRI4_PAL, ...TRI_HIDE }, parts: (pose = {}) => triSculpt(k, pose, [110, 160], 1.5), paint: (pose = {}, light = triLight([.9, -.45], [.5, -.5, .45], 1.4)) => paintBody(triSculpt(k, pose, [110, 160], 1.5), { w: 240, h: 170, mats: TRI4_MATS, light, seed: 8410 }) };
 // ------------------------------------------------------------------ the pass 4 scene kit
 // Paint a creature's poses (a generator: it yields after each frame) into an image sprite anchored at its feet.
 function* sculptSprite(make, poses, { w, h, o, mats, light, seed, fps = 6 }) {
@@ -1172,13 +1190,14 @@ const keysOf = (rows) => rows.map(([t, x, y, pose, more]) => ({ t, ...(x == null
 // A soft rim of light on a creature from a light source (the glow filter on its edge pixels only).
 const rimGlow = (only, x, y, tint, into, amounts = [.35, .6], r = 200) => ({ kind: "glow", x, y, r, squash: 1, tint, amounts, into, only, edgeOnly: true, rim: 2, falloff: .5 });
 
-// The grown one on the headland at sunset, a storm gathering: he climbs into the light, stops on the crest, lifts his head
-// high and bellows; the wind combs the grass, cloud boils overhead, haze crawls through the valley below.
+// The grown one on the headland at sunset, a storm gathering: he climbs into the light, stops on the crest, lowers his
+// great head and horns toward the valley and snorts; the wind combs the grass, cloud boils overhead, haze crawls through the valley below.
 const TRI_SKY = f({ s0: "#120c24", s1: "#2a1838", s2: "#5a2440", s3: "#9a3a3a", s4: "#d8663a", s5: "#f6a44a", su: "#fff0c0", c0: "#1e1428", c1: "#3a2034", c2: "#6a3038", c3: "#b4503a", r0: "#1a1018", r1: "#2c1c22", r2: "#4a2c2a", r3: "#7a4430", r4: "#b46a3a", g0: "#1a140e", g1: "#3a2a14", g2: "#7a5a24", g3: "#c49a40", fz0: "#3a2440", fz1: "#5a3448", fz2: "#8a4a4a" });
 function* tricBigScene(seq, calm) {
   const W = 180, H = 320, light = triLight([.9, -.45], [.5, -.5, .45], 1.4);
   const make = (pose, o) => triSculpt(2, pose, o, .98);
-  const poses = calm ? { bellow: [{ head: -.6, jaw: .7 }] } : { walk: walkPoses({ head: .06 }), stand: [{ head: -.05 }], lift: [{ head: -.45 }], bellow: [{ head: -.72, jaw: 1, breath: 1 }] };
+  // pass 5b (Tim: the head LOW, the horns forward, never tilted up): he lowers his horns to the valley and snorts
+  const poses = calm ? { bellow: [{ head: .04, jaw: .6 }] } : { walk: walkPoses({ head: .06 }), stand: [{ head: 0 }], lift: [{ head: .16 }], bellow: [{ head: -.06, jaw: 1, breath: 1 }] };
   const tri = yield* sculptSprite(make, poses, { w: 176, h: 118, o: [80, 113], mats: TRI4_MATS, light, seed: 8410, fps: 7 });
   const far = yield* rockLayer("far", W, H, [
     [[[-4, 214], [20, 204], [44, 208], [70, 196], [96, 204], [118, 200], [150, 190], [184, 198], [184, 240], [-4, 240]], { ramp: ["fz0", "fz1", "fz2", "c3"], cell: 6, stretch: [1.6, .7], key: [.6, -.5, .5], value: .25, gain: .45, lip: "s4", lipW: 1, lipMin: .45, seed: 401 }]]);
@@ -1220,7 +1239,7 @@ const TRI_RIVER = f({ s0: "#141a30", s1: "#2a2a48", s2: "#5a3a5a", s3: "#a25a5a"
 function* tricYoungScene(seq, calm) {
   const W = 180, H = 320, light = triLight([.95, -.2], [.4, -.6, .5], 2);
   const make = (pose, o) => triSculpt(1, pose, o, .96);
-  const poses = calm ? { stand: [{ head: -.1 }] } : { walk: walkPoses({ head: .1 }), stand: [{ head: 0 }], tossL: [{ head: .25 }], tossR: [{ head: -.32, jaw: .4 }], up: [{ head: -.18 }] };
+  const poses = calm ? { stand: [{ head: -.04 }] } : { walk: walkPoses({ head: .1 }), stand: [{ head: 0 }], tossL: [{ head: .22 }], tossR: [{ head: -.14, jaw: .4 }], up: [{ head: -.08 }] };
   const tri = yield* sculptSprite(make, poses, { w: 168, h: 126, o: [78, 122], mats: TRI4_MATS, light, seed: 8411, fps: 9 });
   const far = yield* rockLayer("far", W, H, [
     [[[-4, 178], [12, 170], [30, 172], [46, 160], [64, 166], [84, 158], [110, 168], [132, 164], [156, 172], [184, 168], [184, 196], [-4, 196]], { ramp: ["b1", "b2", "b3", "m1"], cell: 5, stretch: [1, 1.2], key: [.8, -.4, .4], value: .2, gain: .4, lip: "s4", lipW: 1, lipMin: .5, seed: 411 }]]);
@@ -1255,8 +1274,8 @@ const TRI_DAWN = f({ s0: "#1a2038", s1: "#3a3a58", s2: "#7a5a6a", s3: "#c08470",
 const SIL_MATS = (names, ramp, rim) => f(Object.fromEntries(names.map((n) => [n, { ramp, rim }])));
 function* tricBabyScene(seq, calm) {
   const W = 180, H = 320, light = triLight([-.95, -.3], [-.4, -.6, .55], 1.2);
-  const make = (pose, o) => triSculpt(0, pose, o, 1.05);
-  const poses = calm ? { stand: [{ head: -.1 }] } : { walk: walkPoses({ head: .12 }), stand: [{ head: .05 }], sniff: [{ head: .3 }], call: [{ head: -.3, jaw: 1 }] };
+  const make = (pose, o) => triSculpt(0, pose, o, 1.2);
+  const poses = calm ? { stand: [{ head: -.04 }] } : { walk: walkPoses({ head: .12 }), stand: [{ head: .05 }], sniff: [{ head: .26 }], call: [{ head: -.12, jaw: 1 }] };
   const baby = yield* sculptSprite(make, poses, { w: 140, h: 104, o: [56, 100], mats: TRI4_MATS, light, seed: 8412, fps: 8 });
   const mom = yield* sculptSprite((pose, o) => triSculpt(2, pose, o, .66), calm ? { stand: [{ head: .05 }] } : { walk: walkPoses({ head: .08 }) }, { w: 110, h: 76, o: [52, 72], mats: SIL_MATS(Object.keys(TRI4_MATS), ["b1", "b1", "b2", "m0"], "m1"), light: backlight([-.9, -.4], [-.4, -.6, .5], { keyK: .3, rough: .3 }), seed: 8413, fps: 5 });
   const hills = yield* rockLayer("hills", W, H, [
