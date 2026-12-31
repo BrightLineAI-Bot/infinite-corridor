@@ -16,6 +16,7 @@
 // Deterministic: no random numbers; every seed is a constant here. Original designs: each creature as this game draws it.
 import { wayfarerSprite } from "./pixel-figures.ts";
 import { CAPTURE_SEQUENCE_BUILDERS_2 } from "./capture-scene-art-2.ts";
+import { CAPTURE_SEQUENCE_BUILDERS_3, CAPTURE_SEQUENCE_STEPS_3 } from "./capture-scene-art-3.ts";
 import { CAPTURE_VIEW, bobY, showAt, showBetween, ell, almond, rock, keys, band, shift, wing, wingShapes, vol, plane, rockMass, NAME_STYLE, nameCaption, seqOf, triShapes, tone } from "./capture-scene-kit.ts";
 export { CAPTURE_VIEW };
 
@@ -1047,12 +1048,30 @@ export const CAPTURE_SEQUENCE_BUILDERS = f({
   tricBaby: triSequence(0, "tricBaby", "Your Triceratops"),
   tricYoung: triSequence(1, "tricYoung", "Your Triceratops Grows"),
   tricBig: triSequence(2, "tricBig", "Your Triceratops, Grown"),
+  // the painted scenes replace the flat ones of the same id
+  ...CAPTURE_SEQUENCE_BUILDERS_3,
 });
-const BUILT = new Map();
-// The sequence for a capture scene (full or calm), built once.
+// Built sequences, the last few kept (a painted scene holds its creature's frames: a few hundred kilobytes).
+const BUILT = new Map(), KEEP = 3;
+const keep = (key, q) => { BUILT.delete(key); BUILT.set(key, q); while (BUILT.size > KEEP) BUILT.delete(BUILT.keys().next().value); return q; };
+// The sequence for a capture scene (full or calm), built once. A painted builder (capture-scene-art-3.ts) is a generator
+// that yields between paintings; here it runs to the end.
 export function captureSequence(id, { calm = false } = {}) {
   const make = CAPTURE_SEQUENCE_BUILDERS[id]; if (!make) return null;
-  const key = `${id}:${calm ? 1 : 0}`; let q = BUILT.get(key);
-  if (!q) { q = make(!!calm); BUILT.set(key, q); }
-  return q;
+  const key = `${id}:${calm ? 1 : 0}`, had = BUILT.get(key); if (had) return keep(key, had);
+  let q = make(!!calm);
+  if (q && typeof q.next === "function") { let r = q.next(); while (!r.done) r = q.next(); q = r.value; }
+  return keep(key, q);
+}
+// Build a capture scene a step at a time (the runner spends a few milliseconds a frame on it while play is calm, so the
+// painting never stalls a frame): step(ms) paints until `ms` have passed and is true once the sequence is ready.
+export function prepareCaptureSequence(id, { calm = false } = {}) {
+  const make = CAPTURE_SEQUENCE_STEPS_3[id] || CAPTURE_SEQUENCE_BUILDERS[id], key = `${id}:${calm ? 1 : 0}`;
+  if (!make || BUILT.has(key)) return { step: () => true };
+  let it = make(!!calm);
+  if (!it || typeof it.next !== "function") { keep(key, it); return { step: () => true }; }
+  return { step(ms = 6) {
+    if (!it) return true; const t0 = performance.now();
+    for (;;) { const r = it.next(); if (r.done) { keep(key, r.value); it = null; return true; } if (performance.now() - t0 >= ms) return false; }
+  } };
 }

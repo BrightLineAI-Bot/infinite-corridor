@@ -5,17 +5,18 @@
 // the game resumes. Sent to the background, it stops and stays queued, to play again whole. Reduced Motion or Safe Mode: the calm
 // sequence, drawn one still a shot. The player runs on its own animation frames and stops with the scene: nothing outlives it.
 import { CAPTURE_SCENE, CAPTURE_SCENES, sweepCaptureScenes, nextCaptureScene, finishCaptureScene } from "./capture-scenes.ts";
-import { captureSequence } from "./capture-scene-art.ts";
+import { captureSequence, prepareCaptureSequence } from "./capture-scene-art.ts";
 import { createScenePlayer } from "./pixel-scene.ts";
 import { fitCanvas } from "./pixel-story.ts";
 
-export const CAPTURE_RUN = Object.freeze({ id: "captureScene", skipAfter: 400, hint: "Tap to skip" });
+// `prepMs`: how long a frame may spend painting the next scene while play is calm (painted scenes build in steps).
+export const CAPTURE_RUN = Object.freeze({ id: "captureScene", skipAfter: 400, hint: "Tap to skip", prepMs: 5 });
 
 // deps: { save: () => the save, ready: () => true when play is calm (nothing else on screen, alive, unpaused), reduced: () => Reduced
 // Motion or Safe Mode, pause(), resume(), persist(), doc? (the document) }.
 export function createCaptureSceneRunner(deps) {
   const doc = deps.doc || globalThis.document;
-  let sweepAt = 0, calmSince = -1, run = null;
+  let sweepAt = 0, calmSince = -1, run = null, prep = null;
   function end(done) {
     const r = run; if (!r) return; run = null; calmSince = -1;
     doc.removeEventListener("visibilitychange", r.onHide); r.player?.stop(); r.root.remove();
@@ -55,8 +56,13 @@ export function createCaptureSceneRunner(deps) {
       const id = nextCaptureScene(save);
       if (!id || !deps.ready()) { calmSince = -1; return false; }
       if (calmSince < 0) calmSince = now;
-      if (now - calmSince < CAPTURE_SCENE.delay * 1000) return false;
-      return start(id);
+      // paint the scene a few milliseconds a frame while waiting, so starting it never stalls
+      const calm = !!deps.reduced(); if (!prep || prep.id !== id || prep.calm !== calm) prep = { id, calm, job: prepareCaptureSequence(id, { calm }), done: false };
+      const due = now - calmSince >= CAPTURE_SCENE.delay * 1000;
+      // (stepped while waiting; once the wait is over, whatever is left is finished at once)
+      if (!prep.done) prep.done = prep.job.step(due ? Infinity : CAPTURE_RUN.prepMs);
+      if (!due) return false;
+      prep = null; return start(id);
     },
   };
 }
