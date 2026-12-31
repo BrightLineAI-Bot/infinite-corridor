@@ -833,6 +833,19 @@ export const CLOSE_VIEW = Object.freeze({
       fog: Object.freeze({ rgb: Object.freeze([6, 7, 9]), near: 2.6, far: 12, haze: Object.freeze([.07, .8]), hazeRGB: Object.freeze([14, 16, 20]) }),
       grade: Object.freeze([.94, .98, 1.06, 1.12]), vignette: .62, deco1: Object.freeze([58, 22, 26]), deco2: Object.freeze([150, 128, 80]), glow: Object.freeze([150, 190, 230]),
       decor: Object.freeze({ banner: .07, slit: .3, niche: .02 }), props: Object.freeze({ urn: .03, rubble: .05, bones: .02, chain: .03, web: .4 }) }),
+    // The Watcher's arena (2026-12-31, Tim: "less spectral"): the eye's own floor over the dark, then the page it becomes. Not a keep's
+    // dark: a moonlit dream (a high, cold ambient and a carried light that reaches across the whole floor), so the Watcher's three bodies
+    // read as flesh, cloth and iron wherever they stand; thin air; nothing on the floor but what the fight lays.
+    watcherEye: Object.freeze({ label: "The Watcher's arena: moonlit dream stone, then the page",
+      wall: Object.freeze({ kind: 0, rgb: Object.freeze([176, 170, 200]), mortar: Object.freeze([60, 56, 80]), stone: Object.freeze([.36, .85, .04, .3]), damp: Object.freeze([0, 0]), dampRGB: Object.freeze([200, 196, 220]), topFall: .5 }),
+      floor: Object.freeze({ kind: 0, rgb: Object.freeze([200, 194, 222]), joint: Object.freeze([120, 112, 150]), rug: Object.freeze([90, 70, 140]), size: .9, wear: .1, wet: 0, sewer: false }),
+      ceiling: Object.freeze({ kind: 0, rgb: Object.freeze([20, 18, 32]), bay: 3, rib: .08, dark: 1 }),
+      arch: Object.freeze({ spring: 1.72, radius: .5, band: .15 }), pilaster: 0, plinth: Object.freeze([.22, .07]), cornice: Object.freeze([.18, .09]),
+      light: Object.freeze({ torch: Object.freeze([232, 226, 255]), reach: 7, strength: 1.5, height: 1.6, ambient: Object.freeze([14, 13, 20]), /* dark like every interior theme (brighter-interiors), lifted indoors; the Swordsman is painted with his own rim */
+        sources: Object.freeze({ share: 0, spacing: 5, reach: 4, strength: 1, hue: 2, ghost: 0, candles: 0 }) }),
+      fog: Object.freeze({ rgb: Object.freeze([12, 10, 22]), near: 7, far: 24, haze: Object.freeze([.03, .6]), hazeRGB: Object.freeze([40, 36, 60]) }),
+      grade: Object.freeze([1, 1, 1.02, 1.04]), vignette: .42, deco1: Object.freeze([90, 70, 140]), deco2: Object.freeze([200, 190, 230]), glow: Object.freeze([200, 180, 255]),
+      decor: Object.freeze({ banner: 0, slit: 0, niche: 0 }), props: Object.freeze({ urn: 0, rubble: 0, bones: 0, chain: 0, web: 0 }) }),
     livedIn: Object.freeze({ label: "Keep: lived in (a household of ghosts)",
       wall: Object.freeze({ kind: 0, rgb: Object.freeze([104, 96, 86]), mortar: Object.freeze([26, 22, 18]), stone: Object.freeze([.36, .85, .035, .35]), damp: Object.freeze([.35, .25]), dampRGB: Object.freeze([178, 178, 174]), topFall: .5 }),
       floor: Object.freeze({ kind: 0, rgb: Object.freeze([88, 80, 70]), joint: Object.freeze([22, 18, 14]), rug: Object.freeze([92, 24, 30]), size: .7, wear: .25, wet: .08, sewer: false }),
@@ -1102,7 +1115,7 @@ export function closeViewDeepThemeId(map) {
   if (Number(map?.deepFloor) > 0) return env || D.none;
   return !map?.building && env ? env : null;
 }
-const mapThemeId = (map) => SEED_REALM_THEMES[map?.seedRealm?.realm] || closeViewDeepThemeId(map) || closeViewMasonryThemeId(map) || closeViewThemeId(map?.building);
+const mapThemeId = (map) => (map?.watcherArena ? "watcherEye" : null) /* the Watcher's arena: its own light */ || SEED_REALM_THEMES[map?.seedRealm?.realm] || closeViewDeepThemeId(map) || closeViewMasonryThemeId(map) || closeViewThemeId(map?.building);
 export function closeViewTheme(map) { let id = map && THEME_OF.get(map); if (!id) { id = mapThemeId(map); if (map && typeof map === "object") THEME_OF.set(map, id); } return { id, ...CLOSE_VIEW.themes[id] }; }
 const themeOf = (map) => { let id = map && THEME_OF.get(map); if (!id) { id = mapThemeId(map); if (map && typeof map === "object") THEME_OF.set(map, id); } return CLOSE_VIEW.themes[id]; };
 const indoorCloseViewMap = g => !!g?.player && g.area === "dungeon" && interiorMap(g.map);
@@ -4841,8 +4854,10 @@ function admitBeasts(g, draws, n, Q, now, reduce) {
     // a house that thins at mid range loses its scale); it still fades out at the fog's edge. A beast of your section does not:
     // it is solid wherever it stands in it, and takes at most CLOSE_VIEW_BEAST_SIGHT.fog of the fog's colour (fogCap).
     frame.alpha *= Math.max(0, Math.min(1, (boardB[it] ?? 1) * BEAST_FADE)); frame.fogCap = kept ? S.fog : 1; track.seen = now;
-    frame.noSil = !closeViewSilhouetteAllowed(foe, g); // CLOSE_VIEW_VISIBILITY.silhouette (close-view-beast-gl.ts drawBeastsGL)
+    frame.noSil = !!spec.noSil || !closeViewSilhouetteAllowed(foe, g); // CLOSE_VIEW_VISIBILITY.silhouette (close-view-beast-gl.ts drawBeastsGL); `noSil`: a body that never shows one (the Watcher's Swordsman: its arena has no walls)
     B.items[B.count++] = frame; MODEL_STATE.admitted.add(it); count(spec); noteSolidity(foe, 'beast', frame.alpha);
+    // a body's after-images (the Watcher's Swordsman, close-view-beast-swordsman.ts): translucent copies of it, bounded by its own pool
+    const nx = spec.extras ? spec.extras(track) : 0; for (let k = 0; k < nx; k++) { const gf = spec.extra(track, k); if (!gf || !prepareCloseViewBeastMesh(gf.mesh)) continue; gf.alpha *= Math.max(0, Math.min(1, (boardB[it] ?? 1) * BEAST_FADE)); gf.fogCap = frame.fogCap; gf.noSil = true; B.items[B.count++] = gf; }
   }
   for (const foe of g.enemies) { const spec = closeViewBeastSpec(foe); if (!spec?.offscreen || full(spec) || !closeViewSectionBeast(foe) || !closeViewBeastEligible(foe, g)) continue; let track = B.tracks.get(foe); if (track?.seen === now || !prepareCloseViewBeastMesh(spec.mesh(tier, foe))) continue; if (!track) { track = spec.createTrack(); B.tracks.set(foe, track); } BEAST_ENV.x = foe.x + .5; BEAST_ENV.y = foe.y + .82; BEAST_ENV.z = surfaceZ(g.map, foe.x + .5, foe.y + .75); BEAST_ENV.scale = 1; BEAST_ENV.now = now; BEAST_ENV.reduce = reduce; BEAST_ENV.tier = tier; BEAST_ENV.dead = false; BEAST_ENV.map = g.map; BEAST_ENV.seat = NaN; const frame = spec.sample(track, foe, BEAST_ENV); if (!frame) continue; frame.fogCap = S.fog; frame.noSil = true; track.seen = now; B.items[B.count++] = frame; count(spec); } // a body that keeps behind the camera (close-view-beasts.ts `offscreen`: the Sidelong): admitted though its card is culled, so its arms still reach in from behind
   stageDuel(B.tracks, now); // the dino duel: the two bodies spaced, a held one drawn in the other's jaws (close-view-duel.ts)
