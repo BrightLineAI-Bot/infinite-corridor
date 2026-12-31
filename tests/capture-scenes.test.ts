@@ -184,11 +184,11 @@ function fakeDoc() {
   globalThis.OffscreenCanvas = class { constructor(w, h) { this.width = w; this.height = h; } getContext() { return ctx(); } };
   return { hidden: false, body, createElement: el, addEventListener(k, f) { (listeners[k] ||= []).push(f); }, removeEventListener(k, f) { listeners[k] = (listeners[k] || []).filter((g) => g !== f); }, fire(k) { for (const f of listeners[k] || []) f(); }, listeners };
 }
-function harness(save, { ready = true, reduced = false } = {}) {
+function harness(save, { ready = true, reduced = false, extra = {} } = {}) {
   const doc = fakeDoc(), log = [], frames = [], savedR = globalThis.requestAnimationFrame, savedC = globalThis.cancelAnimationFrame;
   globalThis.requestAnimationFrame = (f) => { frames.push(f); return frames.length; }; globalThis.cancelAnimationFrame = () => {};
   const flags = { ready, reduced };
-  const runner = createCaptureSceneRunner({ doc, save: () => save, ready: () => flags.ready, reduced: () => flags.reduced, pause: () => log.push('pause'), resume: () => log.push('resume'), persist: () => log.push('persist'), reopen: (id) => log.push(`reopen:${id}`) });
+  const runner = createCaptureSceneRunner({ doc, save: () => save, ready: () => flags.ready, reduced: () => flags.reduced, pause: () => log.push('pause'), resume: () => log.push('resume'), persist: () => log.push('persist'), reopen: (id) => log.push(`reopen:${id}`), ...(typeof extra === 'function' ? extra(log) : extra) });
   const done = () => { globalThis.requestAnimationFrame = savedR; globalThis.cancelAnimationFrame = savedC; delete globalThis.OffscreenCanvas; };
   return { doc, log, frames, runner, flags, done };
 }
@@ -373,4 +373,48 @@ test('a felling\'s scene (Tim, option two; batch 1: no banner of its own, the ki
   assert.equal(a.black, 1); assert.ok(b.black < 1 && b.black > 0 && b.slit < 1 && b.noise > 0 && b.world); assert.equal(c.phase, 'done');
   const q = viewportReopenStage(.4, true); assert.ok(q.black > 0 && q.black < 1); assert.equal(q.slit, 1); assert.equal(q.noise, 0);
   const main = src('src/main.ts'); assert.ok(!/slain:\(n\)=>/.test(main), 'the kill keeps the game\'s own banner'); assert.match(main, /reopen:\(\)=>\{viewportPrepare\(\);captureReopen=\{t:0\};\}/); assert.match(main, /viewportFrame\(probeInterval \/ 1000, now\) \|\| captureReopenFrame\(/);
+});
+
+test('pacing (Tim, batch 1): one scene a dungeon visit, eight sections between scenes in the open world; a held scene plays later at a calm moment outside, after a white MEMORY RECALLED banner; rare and one-time rows bypass it; old saves normalise; the Bestiary replay is never paced', () => {
+  const { SCENE_PACE, CAPTURE_RECALL, capturePaceExempt, captureRecalled } = rules;
+  assert.ok(Object.isFrozen(SCENE_PACE)); assert.equal(SCENE_PACE.perDungeon, 1); assert.equal(SCENE_PACE.sectionGap, 8); assert.equal(SCENE_PACE.calmRadius, 8);
+  assert.equal(CAPTURE_RECALL.title, 'MEMORY RECALLED'); assert.match(src('styles.css'), /#eventBanner\.recall\{[^}]*color:#f7f6f1/, 'a white banner');
+  assert.ok(!/#eventBanner\.(?!recall)[a-z]+\{[^}]*color:#f[0-9a-f]f[0-9a-f]f[0-9a-f]\b/.test(src('styles.css').replace(/#eventBanner\.recall[^}]*\}/g, '')), 'no other banner is white');
+  for (const id of CAPTURE_SCENE_IDS) assert.equal(capturePaceExempt(id), CAPTURE_SCENES[id].rare === true || CAPTURE_SCENES[id].trigger.fellCount === 1, id);
+  assert.ok(capturePaceExempt('triceratops'), 'the wild Triceratops, a rare catch'); assert.ok(!capturePaceExempt('gateRevenant'));
+  const s = save0(); s.codex = { ...s.codex, kills: { gateRevenant: 4, hollowMarshal: 4 } };
+  const at = { place: { dungeon: 'dungeon:A' }, foes: false };
+  const H = harness(s, { extra: (log) => ({ place: () => at.place, foesNear: (r) => { assert.equal(r, 8); return at.foes; }, recall: (n) => log.push(`recall:${n.title}:${n.detail}:${n.kind}`) }) });
+  let t = 0; const until = (ms) => { const end = t + ms; while (!H.runner.running && t < end) { t += 100; H.runner.frame(t); } return H.runner.playing; };
+  try {
+    H.runner.frame(t);
+    s.codex.kills.gateRevenant = 5; s.codex.kills.hollowMarshal = 5; // two fellings in the one dungeon
+    assert.equal(until(4000), 'gateRevenant', 'the first plays at its own moment'); const startedAt = t; H.runner.skip();
+    assert.ok(!H.log.some((l) => l.startsWith('recall')), 'no banner for a scene at its own moment');
+    assert.equal(until(8000), null, 'the second is held in the same dungeon'); assert.ok(captureRecalled(s, 'hollowMarshal')); assert.ok(s.captureScenes.queue.includes('hollowMarshal'), 'not lost');
+    at.place = { dungeon: 'dungeon:B' }; assert.equal(until(4000), null, 'nor in a later dungeon');
+    // out in the open world: eight sections crossed since the last scene
+    for (let i = 0; i < 7; i++) { at.place = { section: `${i},0` }; assert.equal(until(1000), null, `held after ${i + 1} crossings`); }
+    at.place = { section: '7,0' }; at.foes = true; assert.equal(until(4000), null, 'it waits while a foe is within 8 tiles');
+    at.foes = false; const calmAt = t; assert.equal(until(4000), 'hollowMarshal', 'then it plays');
+    assert.deepEqual(H.log.filter((l) => l.startsWith('recall')), ['recall:MEMORY RECALLED:The Hollow Marshal:recall'], 'MEMORY RECALLED first');
+    assert.ok(t - calmAt >= SCENE_PACE.recallHold * 1000, 'held about 1.5 s while it builds'); H.runner.skip(); void startedAt;
+    assert.ok(!captureRecalled(s, 'hollowMarshal'));
+    // a catch in the open world right after: held until eight more sections are crossed
+    stableMount(s, 'doomChaser'); assert.equal(until(3000), null);
+    for (let i = 0; i < 7; i++) { at.place = { section: `${i},1` }; assert.equal(until(800), null); }
+    at.place = { section: '7,1' }; assert.equal(until(4000), 'doomChaser'); H.runner.skip();
+    // a rare one bypasses the pace (and shows no banner)
+    stableMount(s, 'triceratops'); const before = H.log.filter((l) => l.startsWith('recall')).length; assert.equal(until(4000), 'triceratops'); H.runner.skip();
+    assert.equal(H.log.filter((l) => l.startsWith('recall')).length, before);
+    // the Bestiary's replay is never paced: in the dungeon whose visit has had its scene, at once
+    at.place = { dungeon: 'dungeon:A' }; H.runner.frame(t += 100); s.captureScenes.pace.lastDungeon = 'dungeon:A'; s.captureScenes.pace.inDungeon = 1;
+    assert.equal(H.runner.replay('gateRevenant'), true); assert.equal(H.runner.playing, 'gateRevenant'); H.runner.skip();
+  } finally { H.done(); }
+  // an old save: no pace record stays without one; a damaged one is normalised, unknown fields kept
+  const o = save0(); o.captureScenes = { v: 4, seen: [], queue: [] }; ensureCaptureScenes(o); assert.equal(o.captureScenes.pace, undefined);
+  o.captureScenes.pace = { sections: '3', lastSection: -2, lastDungeon: 5, held: ['nope', 'gateRevenant', 'gateRevenant'], keep: 1 };
+  const m = migrateSave(JSON.parse(JSON.stringify(o)));
+  assert.deepEqual(m.captureScenes.pace, { sections: 3, lastSection: 0, lastDungeon: null, inDungeon: 0, at: null, held: ['gateRevenant'], keep: 1 });
+  const main = src('src/main.ts'); assert.match(main, /recall:\(n\)=>\{game\.defeatNotice=n;\}/); assert.match(main, /foesNear:\(r\)=>/); assert.match(main, /place:\(\)=>game\.area==="overworld"/);
 });

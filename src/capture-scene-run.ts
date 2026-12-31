@@ -4,7 +4,7 @@
 // the paused game (the Scene Theatre's overlay and its pixel player). A tap after a moment skips it; either way it is marked seen and
 // the game resumes. Sent to the background, it stops and stays queued, to play again whole. Reduced Motion or Safe Mode: the calm
 // sequence, drawn one still a shot. The player runs on its own animation frames and stops with the scene: nothing outlives it.
-import { CAPTURE_SCENE, CAPTURE_SCENES, sweepCaptureScenes, nextCaptureScene, finishCaptureScene, captureFelling } from "./capture-scenes.ts";
+import { CAPTURE_SCENE, CAPTURE_SCENES, sweepCaptureScenes, nextCaptureScene, finishCaptureScene, captureFelling, SCENE_PACE, CAPTURE_RECALL, capturePlaceSeen, nextPacedScene, captureRecalled, capturePacePlayed } from "./capture-scenes.ts";
 import { captureSequence, prepareCaptureSequence } from "./capture-scene-art.ts";
 import { createScenePlayer } from "./pixel-scene.ts";
 import { fitCanvas } from "./pixel-story.ts";
@@ -14,19 +14,21 @@ export const CAPTURE_RUN = Object.freeze({ id: "captureScene", skipAfter: 400, h
 
 // deps: { save: () => the save, ready: () => true when play is calm (nothing else on screen, alive, unpaused), reduced: () => Reduced
 // Motion or Safe Mode, pause(), resume(), persist(), doc? (the document), reopen?(id) (a felling's scene has ended: open the viewport
-// again) }.
+// again), place?() ({ dungeon: id } or { section: "rx,ry" }: where the Wayfarer is; with it scenes are paced, capture-scenes.ts
+// SCENE_PACE), foesNear?(r) (a hostile within r tiles, or a fight on: not a calm moment), recall?(notice) (a held-back scene is about
+// to play away from its moment: show the MEMORY RECALLED banner) }.
 export function createCaptureSceneRunner(deps) {
   const doc = deps.doc || globalThis.document;
-  let sweepAt = 0, calmSince = -1, run = null, prep = null;
+  let sweepAt = 0, calmSince = -1, run = null, prep = null, recalled = null, recalledAt = -1e9;
   function end(done) {
     const r = run; if (!r) return; run = null; calmSince = -1;
     doc.removeEventListener("visibilitychange", r.onHide); r.player?.stop(); r.root.remove();
     if (r.replay) { r.replay(); return; } // a replay from the Bestiary writes nothing
-    if (done) finishCaptureScene(deps.save(), r.id);
+    if (done) { finishCaptureScene(deps.save(), r.id); if (r.place) capturePacePlayed(deps.save(), r.id, r.place); }
     deps.persist(); deps.resume();
     if (done && captureFelling(r.id)) deps.reopen?.(r.id); // back to the game with the viewport opening (not after a catch, forge or hatch)
   }
-  function start(id, replay = null) {
+  function start(id, replay = null, place = null) {
     const calm = !!deps.reduced(), seq = captureSequence(id, { calm }), R = CAPTURE_SCENES[id];
     if (!seq || !R) { if (!replay) finishCaptureScene(deps.save(), id); return false; }
     if (!replay) deps.pause();
@@ -35,7 +37,7 @@ export function createCaptureSceneRunner(deps) {
     canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", `${R.title}: ${R.line}`); canvas.style.imageRendering = "pixelated";
     hint.className = "glimpse-hint shown"; hint.textContent = CAPTURE_RUN.hint; root.append(canvas, hint); doc.body.append(root); fitCanvas(canvas);
     const onHide = () => { if (doc.hidden) end(false); };
-    run = { id, root, player: null, started: performance.now(), onHide, replay };
+    run = { id, root, player: null, started: performance.now(), onHide, replay, place };
     doc.addEventListener("visibilitychange", onHide);
     run.player = createScenePlayer(canvas, seq, { reducedMotion: calm, onEnd: () => end(true) });
     root.onclick = () => { if (run && performance.now() - run.started > CAPTURE_RUN.skipAfter) end(true); };
@@ -54,17 +56,21 @@ export function createCaptureSceneRunner(deps) {
     frame(now) {
       if (run) return true;
       const save = deps.save(); if (!save) return false;
-      if (now >= sweepAt) { sweepAt = now + CAPTURE_SCENE.sweepEvery * 1000; if (sweepCaptureScenes(save) > 0) deps.persist(); }
-      const id = nextCaptureScene(save);
-      if (!id || !deps.ready()) { calmSince = -1; return false; }
+      const place = deps.place ? deps.place() : null; // with a place, scenes are paced (capture-scenes.ts SCENE_PACE)
+      if (now >= sweepAt) { sweepAt = now + CAPTURE_SCENE.sweepEvery * 1000; if ((place && capturePlaceSeen(save, place)) | sweepCaptureScenes(save) > 0) deps.persist(); }
+      const id = place ? nextPacedScene(save, place) : nextCaptureScene(save);
+      if (!id || !deps.ready() || deps.foesNear?.(SCENE_PACE.calmRadius)) { calmSince = -1; if (now - recalledAt > 6000) recalled = null; return false; } // (a banner shown, then calm broken: shown again next time, not at once)
       if (calmSince < 0) calmSince = now;
+      // a held-back scene playing away from its moment: MEMORY RECALLED first (the game's banner, white), held while it builds
+      const recall = !!place && captureRecalled(save, id);
+      if (recall && recalled !== id) { recalled = id; recalledAt = now; deps.recall?.({ title: CAPTURE_RECALL.title, detail: CAPTURE_SCENES[id].title, kind: CAPTURE_RECALL.kind }); }
       // paint the scene a few milliseconds a frame while waiting, so starting it never stalls
       const calm = !!deps.reduced(); if (!prep || prep.id !== id || prep.calm !== calm) prep = { id, calm, job: prepareCaptureSequence(id, { calm }), done: false };
-      const due = now - calmSince >= CAPTURE_SCENE.delay * 1000;
+      const due = now - calmSince >= Math.max(CAPTURE_SCENE.delay, recall ? SCENE_PACE.recallHold : 0) * 1000;
       // (stepped while waiting; once the wait is over, whatever is left is finished at once)
       if (!prep.done) prep.done = prep.job.step(due ? Infinity : CAPTURE_RUN.prepMs);
       if (!due) return false;
-      prep = null; return start(id);
+      prep = null; recalled = null; return start(id, null, place);
     },
   };
 }

@@ -65,7 +65,9 @@ export const CAPTURE_SCENES = f({
   astralWorm: row2("The Astral Worm", "catch", "astralWorm", "A worm of ink, edged in starlight, coils through the stars; it takes a falling star and glows pale along its length."),
   briarStag: row2("The Briar Stag", "catch", "briarStag", "An old glade at dusk: birds settle in the stag's bramble antlers, blossoms open on the thorns, green fire wakes in its eyes and it walks into the trees."),
   ashenMoth: row2("The Ashen Moth", "catch", "ashenMoth", "On an ash field under the moon a chrysalis splits; the moth unfolds its ember-veined wings and rises toward the moon."),
-  triceratops: row2("The Triceratops", "catch", "triceratops", "Trail-camera footage in a fern valley: a herd walks past, one comes up to the lens, snorts against it, and wanders off."),
+  // `rare` (pacing, SCENE_PACE): the wild Triceratops is one of the dinosaurs that roam "incredibly rare" (world-beasts.ts), so its
+  // catch plays at its own moment whatever the pace.
+  triceratops: f({ ...row2("The Triceratops", "catch", "triceratops", "Trail-camera footage in a fern valley: a herd walks past, one comes up to the lens, snorts against it, and wanders off."), rare: true }),
   kaiju: row2("The Joka", "fell", "kaiju", "A storm coast at night: the sea heaves and the Joka rises out of it, water streaming off it, its bone tines catching the moon, and roars."),
   wildStego: row2("The Wild Stegosaurus", "fell", "wildStego", "In a misty river at blue dawn the stegosaurus wades across, its plates against the pale water, and climbs out up the far bank."),
   spinoRex: row2("The Spinosaurus", "fell", "spinoRex", "A storm-dark river: a sail cuts toward a shoal, and the Spinosaurus lunges up with a fish in its jaws."),
@@ -136,6 +138,7 @@ export function ensureCaptureScenes(save) {
   const v = had ? whole(r.v) : 0;
   r.seen = (Array.isArray(r.seen) ? r.seen : []).filter((k, i, a) => typeof k === "string" && k.length <= 64 && a.indexOf(k) === i);
   if (r.tally !== undefined) { const T = isObj(r.tally) ? r.tally : {}; r.tally = { ...T }; for (const k of Object.values(CAPTURE_TALLIES)) if (r.tally[k] !== undefined) r.tally[k] = whole(r.tally[k]); }
+  if (r.pace !== undefined) r.pace = normPace(r.pace);
   r.queue = (Array.isArray(r.queue) ? r.queue : []).filter((k, i, a) => typeof k === "string" && CAPTURE_SCENES[k] && !r.seen.includes(k) && a.indexOf(k) === i).slice(0, CAPTURE_SCENE.queueMax);
   if (v < CAPTURE_SCENE.version) for (const id of CAPTURE_SCENE_IDS) if (CAPTURE_SCENES[id].since > v && !r.seen.includes(id) && !r.queue.includes(id) && captureMomentCome(save, id)) r.seen.push(id);
   r.v = CAPTURE_SCENE.version;
@@ -164,6 +167,56 @@ export function sweepCaptureScenes(save) {
 // (capture-scene-run.ts; combat-visuals.ts viewportReopenStage). Catch, forge and hatch scenes keep their own flow: no re-opening.
 export const captureFelling = (id) => CAPTURE_SCENES[id]?.trigger.kind === "fell";
 export const nextCaptureScene = (save) => (isObj(save?.captureScenes) && Array.isArray(save.captureScenes.queue) && save.captureScenes.queue[0]) || null;
+// Pacing (Tim, batch 1 notes: "I don't want to see them all the time... they're good scenes, but I don't want them to break the game"),
+// for every scene (catch, fell, forge, hatch): at most `perDungeon` scenes in one dungeon visit (keyed on the dungeon's identity,
+// a visit ending when the Wayfarer is anywhere else); in the open world at least `sectionGap` section crossings since the last
+// scene played. A scene due but held back stays queued and is marked held: it plays at the next eligible calm moment (no hostile
+// within `calmRadius` tiles; the runner's own calm wait) and only in the open world, never mid-fight or inside a later dungeon,
+// with a MEMORY RECALLED banner (white, the game's normal banner) held `recallHold` s while it builds. A row that is `rare: true`
+// or a one-time felling (`trigger.fellCount: 1`) bypasses pacing; the Bestiary's replay is never paced.
+// SAVE (additive, inside save.captureScenes; normalised by ensureCaptureScenes when present, made when first needed): pace = {
+// sections (open-world section crossings counted by the runner, monotonic), lastSection (that count when a scene last played, or
+// null), lastDungeon (the dungeon whose visit has played a scene, or null), inDungeon (how many in it), at (the place last seen),
+// held: [ids] }.
+export const SCENE_PACE = f({ perDungeon: 1, sectionGap: 8, calmRadius: 8, recallHold: 1.5 });
+export const CAPTURE_RECALL = f({ title: "MEMORY RECALLED", kind: "recall" });
+export const capturePaceExempt = (id) => { const R = CAPTURE_SCENES[id]; return !!R && (R.rare === true || R.trigger.fellCount === 1); };
+const placeKey = (place) => (place?.dungeon ? `d:${place.dungeon}` : place?.section ? `s:${place.section}` : null);
+function normPace(p) {
+  const P = isObj(p) ? p : {}, str = (v) => (typeof v === "string" && v.length <= 160 ? v : null);
+  return { ...P, sections: whole(P.sections), lastSection: P.lastSection === null || P.lastSection === undefined ? null : whole(P.lastSection), lastDungeon: str(P.lastDungeon), inDungeon: whole(P.inDungeon), at: str(P.at),
+    held: (Array.isArray(P.held) ? P.held : []).filter((k, i, a) => typeof k === "string" && CAPTURE_SCENES[k] && a.indexOf(k) === i) };
+}
+export function capturePace(save) { const r = isObj(save?.captureScenes) ? save.captureScenes : ensureCaptureScenes(save); if (!r) return null; if (!isObj(r.pace) || r.pace.held === undefined) r.pace = normPace(r.pace); return r.pace; }
+// Where the Wayfarer is now ({ dungeon: id } or { section: "rx,ry" }): a new open-world section counts a crossing; leaving a dungeon
+// ends its visit. True when the record changed.
+export function capturePlaceSeen(save, place) {
+  const P = capturePace(save), k = placeKey(place); if (!P || !k || P.at === k) return false;
+  if (place.section && P.at !== null) P.sections++;
+  if (!place.dungeon || P.lastDungeon !== place.dungeon) { P.lastDungeon = null; P.inDungeon = 0; }
+  P.at = k; return true;
+}
+// May this queued scene play here now (pacing only; calm is the runner's)?
+export function capturePaceAllows(save, id, place) {
+  if (capturePaceExempt(id)) return true;
+  const P = capturePace(save); if (!P || !placeKey(place)) return true;
+  if (place.dungeon) return !P.held.includes(id) && !(P.lastDungeon === place.dungeon && P.inDungeon >= SCENE_PACE.perDungeon);
+  return P.lastSection === null || P.sections - P.lastSection >= SCENE_PACE.sectionGap;
+}
+// The queued scene to play here (the first the pace allows; one it holds back is marked held), or null.
+export function nextPacedScene(save, place) {
+  const q = save?.captureScenes?.queue; if (!Array.isArray(q) || !q.length) return null;
+  const P = capturePace(save); let pick = null;
+  for (const id of q) { if (capturePaceAllows(save, id, place)) { pick ||= id; if (pick !== id) continue; } else if (!capturePaceExempt(id) && !P.held.includes(id)) P.held.push(id); }
+  return pick;
+}
+export const captureRecalled = (save, id) => !!save?.captureScenes?.pace?.held?.includes?.(id);
+// A scene has played to its end (or was skipped) here: the pace starts again from it (a rare one leaves the pace alone).
+export function capturePacePlayed(save, id, place) {
+  const P = capturePace(save); if (!P) return; P.held = P.held.filter((k) => k !== id); if (capturePaceExempt(id)) return;
+  P.lastSection = P.sections;
+  if (place?.dungeon) { if (P.lastDungeon === place.dungeon) P.inDungeon++; else { P.lastDungeon = place.dungeon; P.inDungeon = 1; } }
+}
 // The scenes of a beast (its Bestiary id), and the scenes a journey has seen, in the table's order (the Bestiary's replay; presentation only).
 export const captureScenesOf = (beast) => CAPTURE_SCENE_IDS.filter((id) => CAPTURE_SCENES[id].trigger.beast === beast);
 export const seenCaptureScenes = (save) => CAPTURE_SCENE_IDS.filter((id) => captureSceneSeen(save, id));
