@@ -15,16 +15,27 @@ export const SWORD_INK = Object.freeze({ skin: "#9d93ad", skinDark: "#6c6380", s
   iron: "#5d5a60", ironEdge: "#a9a4ad", rust: "#7b5a44", wrap: "#c9bb98", eye: "#efe9ff", iris: "#7a52c9", pupil: "#0b0614", trail: "rgba(233,226,255,", ghost: "rgba(198,182,255," });
 
 // The blade, from the hand at (0, 0) along +x, `L` long: a rough cleaver, wider toward its end, three nicks, a cloth-wrapped grip.
+// (pass 8, Tim 2026-12-31: "his sword should gleam silver") Steel: a cold grey flat, its spine in shade, a bright bevel down the nicked
+// cutting edge with a hard white line on it and the nicks catching the light, a band of reflected light across the flat; a dark edge
+// round it so it reads on the bright floor and the dark arena alike.
+const STEEL = Object.freeze({ flat: "#9c99a8", spine: "#5c5968", bevel: "#d9d7e3", edge: "#ffffff", shine: "#c9c6d4", outline: "#2a2833", rust: "#7b5a44", spineK: .42, bevelK: .3, shineAt: .56, shineW: .07, rustA: .35 });
 function cleaver(ctx, L, u, quiet, ghost = 0) {
-  const g = Math.max(.5, u * .02), w0 = u * .07, w1 = u * .12;
+  const g = Math.max(.5, u * .02), w0 = u * .07, w1 = u * .12, St = STEEL;
   if (!ghost) { ctx.fillStyle = SWORD_INK.wrap; ctx.fillRect(-u * .14, -u * .035, u * .16, u * .07); ctx.strokeStyle = SWORD_INK.clothEdge; ctx.lineWidth = g; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-u * .12 + i * u * .05, -u * .035); ctx.lineTo(-u * .1 + i * u * .05, u * .035); ctx.stroke(); } }
   ctx.beginPath(); ctx.moveTo(u * .02, -w0); ctx.lineTo(L * .55, -w0 * 1.05); ctx.lineTo(L * .9, -w1); ctx.lineTo(L, -w1 * .6); ctx.lineTo(L * .98, w1 * .4);
   ctx.lineTo(L * .8, w0 * .9); ctx.lineTo(L * .74, w0 * .5); ctx.lineTo(L * .68, w0 * .95); ctx.lineTo(L * .45, w0 * .9); ctx.lineTo(L * .4, w0 * .45); ctx.lineTo(L * .35, w0 * .9); ctx.lineTo(u * .02, w0); ctx.closePath(); // the nicks along its edge
-  ctx.fillStyle = ghost ? SWORD_INK.ghost + (.55 * ghost).toFixed(3) + ")" : SWORD_INK.iron; ctx.fill();
-  ctx.strokeStyle = ghost ? "rgba(94,70,168," + (.9 * ghost).toFixed(3) + ")" : SWORD_INK.ironEdge; ctx.lineWidth = ghost ? Math.max(1, g * 1.6) : g; ctx.stroke();
-  if (ghost) { ctx.strokeStyle = "rgba(255,255,255," + (.7 * ghost).toFixed(3) + ")"; ctx.lineWidth = g; ctx.beginPath(); ctx.moveTo(L * .1, -w0 * .4); ctx.lineTo(L * .88, -w1 * .55); ctx.stroke(); ctx.fillStyle = "rgba(94,70,168," + (.8 * ghost).toFixed(3) + ")"; ctx.fillRect(-u * .14, -u * .03, u * .16, u * .06); } // its edge's light, and the grip's wrap
-  if (!ghost) { ctx.fillStyle = SWORD_INK.rust; ctx.globalAlpha *= .6; ctx.fillRect(L * .5, -w0 * .6, L * .12, w0 * .5); ctx.fillRect(L * .2, w0 * .1, L * .08, w0 * .5); ctx.globalAlpha /= .6; }
+  if (ghost) { ctx.fillStyle = SWORD_INK.ghost + (.55 * ghost).toFixed(3) + ")"; ctx.fill(); ctx.strokeStyle = "rgba(94,70,168," + (.9 * ghost).toFixed(3) + ")"; ctx.lineWidth = Math.max(1, g * 1.6); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255," + (.7 * ghost).toFixed(3) + ")"; ctx.lineWidth = g; ctx.beginPath(); ctx.moveTo(L * .1, -w0 * .4); ctx.lineTo(L * .88, -w1 * .55); ctx.stroke(); ctx.fillStyle = "rgba(94,70,168," + (.8 * ghost).toFixed(3) + ")"; ctx.fillRect(-u * .14, -u * .03, u * .16, u * .06); return; } // its edge's light, and the grip's wrap
+  ctx.fillStyle = St.flat; ctx.fill(); ctx.strokeStyle = St.outline; ctx.lineWidth = g * 1.4; ctx.stroke(); ctx.save(); ctx.clip();
+  ctx.fillStyle = St.spine; ctx.fillRect(0, -w1 * 1.2, L * 1.05, w1 * 1.2 - w0 * St.spineK); // the spine in shade
+  ctx.fillStyle = St.bevel; ctx.fillRect(0, w0 * St.bevelK, L * 1.05, w1 * 2); // the bevel down the cutting edge, bright
+  ctx.fillStyle = St.shine; ctx.beginPath(); ctx.moveTo(L * St.shineAt, -w1); ctx.lineTo(L * (St.shineAt + St.shineW), -w1); ctx.lineTo(L * (St.shineAt + St.shineW * .4), w1); ctx.lineTo(L * (St.shineAt - St.shineW * .6), w1); ctx.closePath(); ctx.fill(); // light thrown across the flat
+  ctx.fillStyle = St.rust; ctx.globalAlpha *= St.rustA; ctx.fillRect(L * .2, -w0 * .5, L * .08, w0 * .4); ctx.fillRect(L * .78, -w0 * .7, L * .06, w0 * .4); ctx.globalAlpha /= St.rustA;
+  ctx.strokeStyle = St.edge; ctx.lineWidth = Math.max(.8, g * .9); ctx.beginPath(); ctx.moveTo(L * .98, w1 * .4); ctx.lineTo(L * .8, w0 * .9); ctx.lineTo(L * .74, w0 * .5); ctx.lineTo(L * .68, w0 * .95); ctx.lineTo(L * .45, w0 * .9); ctx.lineTo(L * .4, w0 * .45); ctx.lineTo(L * .35, w0 * .9); ctx.lineTo(u * .02, w0); ctx.stroke(); // the hard light along the edge
+  ctx.restore();
+  ctx.fillStyle = St.edge; for (const k of NICKS) { const x = L * k[0], y = w0 * k[1], r = Math.max(.8, g * .9); ctx.beginPath(); ctx.moveTo(x, y - r * 1.6); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.6); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); } // the nicks catching the light
 }
+const NICKS = Object.freeze([Object.freeze([.74, .5]), Object.freeze([.4, .45])]);
 
 // ------------------------------------------------------------------------------------------------ the rig (Tim, 2026-12-31: "his humanoid
 // skeleton and frame convincing and realistic"; "not that weird spin move"). A small skeleton posed in three dimensions every frame (no
@@ -207,8 +218,8 @@ const RIM = Object.freeze({ a: 1 });
 // the knee. The whole figure's outline is drawn once behind every part (`silhouette`): no line between parts that overlap, none at a
 // joint, and (art bible) dark on the shadow side, a hairline on the lit side.
 const LT = Object.freeze({ x: -.6, y: -.8, rim: .016, shade: .62, lit: .3, litW: .5, hi: .55, sil: .024, silShift: .8, rimA: .9, rimFar: .45, torsoDeep: .08, torsoShade: .3 });
-const CH = { n: 0, p: [null, null, null, null], w: new Float32Array(4), b: new Float32Array(4), a: new Float32Array(4), arm: false };
-function chain(n, p0, p1, p2, p3, w0, w1, w2, w3, b0, a0, b1, a1, b2, a2, arm) { const c = CH; c.n = n; c.p[0] = p0; c.p[1] = p1; c.p[2] = p2; c.p[3] = p3; c.w[0] = w0; c.w[1] = w1; c.w[2] = w2; c.w[3] = w3; c.b[0] = b0; c.a[0] = a0; c.b[1] = b1; c.a[1] = a1; c.b[2] = b2; c.a[2] = a2; c.arm = arm; }
+const CH = { n: 0, p: [null, null, null, null], w: new Float32Array(4), b: new Float32Array(4), a: new Float32Array(4), arm: false, cap0: true };
+function chain(n, p0, p1, p2, p3, w0, w1, w2, w3, b0, a0, b1, a1, b2, a2, arm) { const c = CH; c.n = n; c.p[0] = p0; c.p[1] = p1; c.p[2] = p2; c.p[3] = p3; c.w[0] = w0; c.w[1] = w1; c.w[2] = w2; c.w[3] = w3; c.b[0] = b0; c.a[0] = a0; c.b[1] = b1; c.a[1] = a1; c.b[2] = b2; c.a[2] = a2; c.arm = arm; c.cap0 = true; }
 // The legs: hip, knee, ankle, toe; the arms: shoulder, elbow, wrist (the deltoid over its top and the fist at its end are part of it).
 // Widths (units) at each joint, the muscles' bellies (how much thicker, where along the segment).
 const LIMB = Object.freeze({ leg: Object.freeze([.112, .07, .045, .04]), thigh: Object.freeze([1.2, .3]), shin: Object.freeze([1.42, .26]), arm: Object.freeze([.088, .058, .041]), upper: Object.freeze([1.28, .36]), fore: Object.freeze([1.3, .22]), fist: .056, delt: Object.freeze([.2, .34, .105]) });
@@ -221,7 +232,7 @@ function segSub(ctx, a, b, w0, w1, belly, at, ox, oy) { const dx = b.x - a.x, dy
 function disc(ctx, x, y, r) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU, true); }
 function chainPath(ctx, ox, oy) { const c = CH, n = c.n, P = c.p;
   for (let i = 0; i + 1 < n; i++) segSub(ctx, P[i], P[i + 1], c.w[i], c.w[i + 1], c.b[i], c.a[i], ox, oy);
-  for (let i = 0; i < n; i++) disc(ctx, P[i].x + ox, P[i].y + oy, c.w[i] * U); // the joints, round and as wide as the limb there
+  for (let i = c.cap0 ? 0 : 1; i < n; i++) disc(ctx, P[i].x + ox, P[i].y + oy, c.w[i] * U); // the joints, round and as wide as the limb there (a leg drawn over the trunk without its hip's, which would rise over the belt)
   if (c.arm) { const s = P[0], e = P[1], h = P[2], dx = e.x - s.x, dy = e.y - s.y, L = Math.sqrt(dx * dx + dy * dy) || 1, D = LIMB.delt, rot = Math.atan2(dy, dx), cx = s.x + dx * D[0] + ox, cy = s.y + dy * D[0] + oy, rx = Math.max(U * D[2], L * D[1]); // the deltoid, over the arm's top and into the shoulder
     ctx.moveTo(cx + Math.cos(rot) * rx, cy + Math.sin(rot) * rx); ctx.ellipse(cx, cy, rx, U * D[2], rot, 0, TAU, true);
     const fx = h.x - e.x, fy = h.y - e.y, fm = Math.sqrt(fx * fx + fy * fy) || 1, r = U * LIMB.fist; disc(ctx, h.x + fx / fm * r * .5 + ox, h.y + fy / fm * r * .5 + oy, r); } } // the fist
@@ -247,10 +258,10 @@ const TG = { wy: 0 };
 function torsoGeom() { outline(POSE.chest, RIG.shoulderW, RIG.chestD, TS, J.shL.y, J.shL.x + J.shR.x); outline(POSE.hips, RIG.hipW * 1.25, RIG.hipD, TH, J.hipL.y, J.hipL.x + J.hipR.x);
   const wy = TS.l.y + (TH.l.y - TS.l.y) * .64, wm = (TS.l.x + TS.r.x) * .4 + (TH.l.x + TH.r.x) * .1, ww = Math.max(Math.abs(TH.r.x - TH.l.x) * .36, Math.abs(TS.r.x - TS.l.x) * .25);
   WAIST.l.x = wm - ww; WAIST.r.x = wm + ww; WAIST.l.y = WAIST.r.y = wy; TG.wy = wy; }
-// The figure's one outline, behind every part: all the flesh's shapes (legs, arms, trunk, skull) in one path, stepped away from the light,
+// The figure's one outline, behind every part: all its shapes (legs, arms, trunk, the wrap, skull and beard) in one path, stepped away from the light,
 // stroked and filled dark; the parts drawn over it leave it only round the outside.
 function silhouette(ctx, ghost) { const w = Math.max(.8, U * LT.sil), ox = -LT.x * w * LT.silShift, oy = -LT.y * w * LT.silShift;
-  ctx.beginPath(); legChain(0); chainPath(ctx, ox, oy); legChain(1); chainPath(ctx, ox, oy); armChain(false); chainPath(ctx, ox, oy); armChain(true); chainPath(ctx, ox, oy); torsoPath(ctx, ox, oy); headGeom(); skullPath(ctx, ox, oy);
+  ctx.beginPath(); legChain(0); chainPath(ctx, ox, oy); legChain(1); chainPath(ctx, ox, oy); armChain(false); chainPath(ctx, ox, oy); armChain(true); chainPath(ctx, ox, oy); torsoPath(ctx, ox, oy); wrapSil(ctx, ox, oy); skullPath(ctx, ox, oy); beardPath(ctx, ox, oy, 0); beardPath(ctx, ox, oy, 1);
   ctx.strokeStyle = SK.sinew; ctx.lineWidth = w * 2; ctx.stroke(); if (!ghost) { ctx.fillStyle = SK.sinew; ctx.fill(); } }
 // A knob of bone or a muscle's mass (a knee, an elbow, a deltoid): an ellipse at (x, y), lit toward the key, shaded away from it.
 function mass(ctx, x, y, rx, ry, rot, C, far = false) { ctx.fillStyle = far ? C.shade : C.skin; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, TAU); ctx.fill();
@@ -278,11 +289,13 @@ export function drawSwordsman(ctx, k, b, u, F, t, quiet, rest = false, ghost = 0
   // back to front (pass 7): the legs (under the wrap, and behind the trunk unless a knee is driven up in front of it), the arms by where
   // they are (a hand reaching across the body in front of it), the falls of the wrap, the trunk, the wrap over the thighs' tops, the head,
   // the blade; the outline of the whole first
+  FR.dir = P.dir < 0 ? -1 : 1; wrapGeom(t, quiet); headGeom(); beardGeom(t, quiet); // (pass 8) the wrap, the beard and the locks posed with the body, before its outline takes them in
   const wrapD = Math.max(J.hipL.d, J.hipR.d, 0) + .01, raised = POSE.knee > .02 || POSE.kick > .02;
   DEPTH[0] = Math.min((J.hipL.d + J.footL.d) / 2, -.001); DEPTH[1] = Math.min((J.hipR.d + J.footR.d) / 2, raised ? wrapD - .002 : -.001);
   DEPTH[2] = J.shL.d * .5 + (J.elL.d + J.handL.d) * .25 - .02; DEPTH[7] = J.shR.d * .5 + (J.elR.d + J.handR.d) * .25 + .01;
-  DEPTH[3] = J.cloB.d > 0 ? Math.max(J.cloB.d, wrapD + .001) : J.cloB.d - .01; DEPTH[4] = 0; DEPTH[5] = J.cloF.d > 0 ? Math.max(J.cloF.d + .01, wrapD + .001) : J.cloF.d + .01;
-  DEPTH[6] = J.head.d + .05; DEPTH[8] = (J.handR.d + J.tip.d) / 2 + .015; DEPTH[9] = wrapD;
+  DEPTH[3] = Math.min(DEPTH[0], DEPTH[1], -.001) - .01; DEPTH[4] = 0; DEPTH[5] = wrapD + .002; // the wrap's far side (and far panel) behind both legs; its near panel and the rope over its near side
+  DEPTH[6] = HG.fz > -.25 ? Math.max(J.head.d + .05, .004) : J.head.d + .05; // (pass 8) its face turned to us: over the trunk and neck (the beard on the chest)
+  DEPTH[8] = (J.handR.d + J.tip.d) / 2 + .015; DEPTH[9] = wrapD;
   for (let i = 0; i < 10; i++) ORDER[i] = i;
   for (let i = 1; i < 10; i++) { const v = ORDER[i]; let j = i - 1; while (j >= 0 && DEPTH[ORDER[j]] > DEPTH[v]) { ORDER[j + 1] = ORDER[j]; j--; } ORDER[j + 1] = v; }
   torsoGeom(); silhouette(ctx, ghost > 0);
@@ -302,24 +315,20 @@ function outline(yaw, w, d, o, y, sumX) { const c = Math.cos(yaw), s = Math.sin(
 function part(ctx, i, P, t, quiet, kneel, lw) {
   const C = SK, u = U;
   if (i === 0 || i === 1) { const kn = i ? J.kneeR : J.kneeL, ft = i ? J.footR : J.footL, toe = i ? J.toeR : J.toeL, far = (i ? J.footR.d : J.footL.d) < -.02;
-    legChain(i); drawChain(ctx, far, C); // thigh, knee, calf and foot as one
-    // the foot bound in linen, the wraps up over the ankle
-    TMP.x = kn.x + (ft.x - kn.x) * .8; TMP.y = kn.y + (ft.y - kn.y) * .8; linen(ctx, TMP, ft, .05, .048, far, C); linen(ctx, ft, toe, .05, .04, far, C);
-    ctx.strokeStyle = C.clothEdge; ctx.lineWidth = Math.max(.7, u * .012); ctx.beginPath(); for (let q = 0; q < 3; q++) { const f = .25 + q * .3, x = ft.x + (toe.x - ft.x) * f, y = ft.y + (toe.y - ft.y) * f; ctx.moveTo(x - u * .03, y - u * .035); ctx.lineTo(x + u * .03, y + u * .03); }
-    for (let q = 0; q < 2; q++) { const f = .3 + q * .4, x = TMP.x + (ft.x - TMP.x) * f, y = TMP.y + (ft.y - TMP.y) * f; ctx.moveTo(x - u * .045, y - u * .012); ctx.lineTo(x + u * .045, y + u * .02); } ctx.stroke(); return; }
+    legChain(i); CH.cap0 = DEPTH[i] <= 0; drawChain(ctx, far, C); // thigh, knee, calf and foot as one
+    // the foot bound in linen (pass 8): the wraps as wide as the shin and foot they bind (a little over, for the cloth), shaded with the
+    // limb's light, their bindings drawn round the limb across its line (not marks laid over it)
+    const Lg = LIMB.leg, Fo = FOOT, wa = lerp(Lg[1], Lg[2], Fo.at) + Fo.over, wb = Lg[2] + Fo.over, wt = Lg[3] + Fo.over;
+    TMP.x = kn.x + (ft.x - kn.x) * Fo.at; TMP.y = kn.y + (ft.y - kn.y) * Fo.at; linen(ctx, TMP, ft, wa, wb, far, C); linen(ctx, ft, toe, wb, wt, far, C);
+    bindings(ctx, TMP, ft, wa, wb, Fo.shin, far, C); bindings(ctx, ft, toe, wb, wt, Fo.foot, far, C); return; }
   if (i === 2) { const far = (J.shL.d + J.handL.d) / 2 < -.02; armChain(false); drawChain(ctx, far, C); // shoulder, upper arm, elbow, forearm and fist as one
     if (POSE.off > .02 && !POSE.two) energyBlade(ctx, J.handL, J.offTip, u, POSE.off, quiet, t); // its off hand's blade, made of light
     if (POSE.palm > .02) { const r = u * (.08 + .1 * POSE.palm) * (quiet ? 1 : 1 + .12 * Math.sin(t * 22)); ctx.fillStyle = SWORD_ENERGY.glow + (.35 * POSE.palm).toFixed(3) + ")"; ctx.beginPath(); ctx.arc(J.handL.x, J.handL.y, r * 2.2, 0, TAU); ctx.fill();
       openHand(ctx, J.elL, J.handL, u, C); ctx.fillStyle = SWORD_ENERGY.core; ctx.beginPath(); ctx.arc(J.handL.x, J.handL.y, r, 0, TAU); ctx.fill(); } // the light gathering in its open hand
     else if (!POSE.two) knuckles(ctx, J.elL, J.handL, u, C, far);
     return; }
-  if (i === 3 || i === 5) { const top = i === 5 ? J.cloF : J.cloB, wind = (quiet ? 0 : Math.sin(t * 3.1 + i) * .05) + (Number(P.swing) || 0) * .12 + (P.turn >= 0 ? .28 * Math.sin(Math.PI * P.turn) : 0) + (Number(P.kick) || 0) * .25 - POSE.lean * .12 + CLOTH.lag;
-    const L = (i === 5 ? .46 : .38) * (1 - POSE.kneel * .35) * vScale(), dw = POSE_DIR(), bx = top.x - wind * u * dw, by = top.y + L * u - Math.abs(wind) * u * .08, w = u * (i === 5 ? .11 : .13), front = i === 5;
-    const path = () => { ctx.beginPath(); ctx.moveTo(top.x - w, top.y); ctx.lineTo(top.x + w, top.y); ctx.quadraticCurveTo(top.x + w * .85 - wind * u * .5 * dw, top.y + L * u * .6, bx + w * .7, by); ctx.lineTo(bx + w * .25, by - u * .035); ctx.lineTo(bx - w * .1, by + u * .01); ctx.lineTo(bx - w * .45, by - u * .04); ctx.lineTo(bx - w * .75, by - u * .01); ctx.quadraticCurveTo(top.x - w - wind * u * .4 * dw, top.y + L * u * .5, top.x - w, top.y); ctx.closePath(); };
-    path(); ctx.fillStyle = front ? C.cloth : C.clothDark; ctx.fill();
-    ctx.save(); path(); ctx.clip(); ctx.fillStyle = front ? C.clothDark : C.clothCool; ctx.beginPath(); ctx.moveTo(top.x + w * .15, top.y); ctx.quadraticCurveTo(top.x + w * .1 - wind * u * .3 * dw, top.y + L * u * .5, bx + w * .1, by + u * .05); ctx.lineTo(bx + w * 1.2, by + u * .05); ctx.lineTo(top.x + w * 1.2, top.y); ctx.closePath(); ctx.fill(); // its fold in shade
-    if (front) { ctx.fillStyle = C.clothLit; ctx.beginPath(); ctx.moveTo(top.x - w * .75, top.y); ctx.quadraticCurveTo(top.x - w * .7 - wind * u * .35 * dw, top.y + L * u * .5, bx - w * .55, by); ctx.lineTo(bx - w * .25, by); ctx.quadraticCurveTo(top.x - w * .3 - wind * u * .3 * dw, top.y + L * u * .5, top.x - w * .3, top.y); ctx.closePath(); ctx.fill(); } ctx.restore(); // the light down its edge
-    path(); ctx.strokeStyle = C.clothEdge; ctx.lineWidth = lw; ctx.stroke(); return; }
+  if (i === 3) { wrapFar(ctx, C, u); return; } // the wrap's far side, seen under its near hem, and the far panel
+  if (i === 5) { wrapPanel(ctx, 0, C, u); wrapRope(ctx, C, u); return; } // the near panel, then the rope over it, knotted
   if (i === 4) { // the torso: a broad chest and shoulders over a narrow waist, the hips; each level the widest it shows from here, so it turns
     // with depth; its anatomy drawn round to where its front faces (a three-quarter view shows the chest's middle off to one side). The
     // trunk, neck and trapezius one shape, shaded from the limbs' ramp and light: rim, core shadow, half-tone, body (pass 7)
@@ -341,17 +350,7 @@ function part(ctx, i, P, t, quiet, kneel, lw) {
     else { ctx.strokeStyle = C.deep; ctx.lineWidth = Math.max(1, u * .022); ctx.beginPath(); ctx.moveTo(fc, cy + u * .04); ctx.lineTo(hx, hy - u * .04); ctx.stroke(); // the spine's groove; the shoulder blades and the back's breadth
       for (const sd of SIDES) mass(ctx, fc + sd * half * 1.05, cy + u * .12, half * .7, u * .09, sd * .3, C, sd === sx); }
     ctx.restore(); return; }
-  if (i === 9) { // the linen wrap round its hips, over the thighs' tops, knotted with a rope; the rope's ends hanging
-    const shadeRight = RIG.light.x < 0, hx = (TH.l.x + TH.r.x) / 2 + Math.sin(POSE.hips) * RIG.hipD * u * .7;
-    const wl = TH.l.x - u * .05, wr = TH.r.x + u * .05, wt = TH.l.y - u * .07, wb = TH.l.y + u * .22, kx = hx;
-    ctx.beginPath(); ctx.moveTo(wl, wt); ctx.lineTo(wr, wt); ctx.lineTo(wr + u * .015, wb - u * .02); ctx.quadraticCurveTo((wl + wr) / 2, wb + u * .04, wl - u * .015, wb - u * .02); ctx.closePath(); ctx.fillStyle = C.cloth; ctx.fill();
-    ctx.save(); ctx.clip(); ctx.fillStyle = C.clothDark; ctx.beginPath(); ctx.rect(shadeRight ? kx + (wr - wl) * .15 : wl - u, wt, shadeRight ? u : kx - (wr - wl) * .15 - wl + u, wb - wt + u * .05); ctx.fill(); ctx.fillStyle = C.clothLit; ctx.fillRect(shadeRight ? wl : kx + (wr - wl) * .2, wt, (wr - wl) * .22, wb - wt); // its light and shade
-    ctx.strokeStyle = C.clothEdge; ctx.lineWidth = Math.max(.7, u * .012); ctx.beginPath(); for (let q = 0; q < 4; q++) { const x = wl + (wr - wl) * (.15 + q * .22); ctx.moveTo(x, wt + u * .03); ctx.quadraticCurveTo(x + u * .03, wt + u * .1, x + u * .015, wb); } ctx.stroke(); ctx.restore(); // its folds
-    ctx.strokeStyle = C.clothEdge; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(wl, wt); ctx.lineTo(wl - u * .015, wb - u * .02); ctx.quadraticCurveTo((wl + wr) / 2, wb + u * .04, wr + u * .015, wb - u * .02); ctx.lineTo(wr, wt); ctx.stroke();
-    ctx.strokeStyle = C.ropeDark; ctx.lineWidth = Math.max(2, u * .04); ctx.beginPath(); ctx.moveTo(wl - u * .01, wt + u * .02); ctx.quadraticCurveTo((wl + wr) / 2, wt + u * .05, wr + u * .01, wt + u * .02); ctx.stroke(); // the rope
-    ctx.strokeStyle = C.ropeLit; ctx.lineWidth = Math.max(1, u * .014); ctx.beginPath(); for (let q = 0; q < 9; q++) { const f = q / 8, x = wl + (wr - wl) * f, y = wt + u * .02 + Math.sin(f * Math.PI) * u * .03; ctx.moveTo(x - u * .012, y - u * .014); ctx.lineTo(x + u * .012, y + u * .014); } ctx.stroke(); // its twist
-    const sway = (quiet ? 0 : Math.sin(t * 2.6) * .03) + CLOTH.lag * .6, vs = vScale(); ctx.strokeStyle = C.ropeDark; ctx.lineWidth = Math.max(1.5, u * .026); ctx.beginPath(); for (const sd of SIDES) { ctx.moveTo(kx, wt + u * .04); ctx.quadraticCurveTo(kx + sd * u * .04 - sway * u * POSE_DIR(), wt + u * .16 * vs, kx + sd * u * .03 - sway * u * 2 * POSE_DIR(), wt + u * (sd < 0 ? .3 : .25) * vs); } ctx.stroke(); // the ends
-    ctx.fillStyle = C.ropeLit; ctx.beginPath(); ctx.ellipse(kx, wt + u * .035, u * .035, u * .028, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = C.ropeDark; ctx.lineWidth = Math.max(.8, u * .012); ctx.stroke(); return; } // the knot
+  if (i === 9) { wrapNear(ctx, C, u); return; } // the wrap's near side, over the thighs' tops
   if (i === 6) return head(ctx, P, t, quiet, lw);
   if (i === 7) { armChain(true); drawChain(ctx, (J.shR.d + J.handR.d) / 2 < -.02, C); return; } // the sword arm: deltoid, biceps, the forearm's belly, one shape
   if (i === 8) { const dx = J.tip.x - J.handR.x, dy = J.tip.y - J.handR.y, L = Math.sqrt(dx * dx + dy * dy), g = POSE.great; if (g > .02) { energyBlade(ctx, J.handR, J.tip, u, g, quiet, t, 1.6); if (g < 1 && !quiet) { const f = g, px = J.handR.x + dx * f, py = J.handR.y + dy * f; ctx.fillStyle = SWORD_ENERGY.core; ctx.beginPath(); ctx.arc(px, py, u * .07, 0, TAU); ctx.fill(); } } // the great energy blade round the iron (its light running up it as it grows)
@@ -360,7 +359,7 @@ function part(ctx, i, P, t, quiet, kneel, lw) {
       for (let q = 0; q < 6; q++) { const a = q * TAU / 6 + .3, r0 = u * .12, r1 = u * (.3 + (q % 2) * .15) * hit; ctx.moveTo(L + Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(L + Math.cos(a) * r1, Math.sin(a) * r1); } ctx.stroke(); }
     ctx.restore(); fist(ctx, J.elR, J.handR, u, C, false); if (POSE.two) fist(ctx, J.elL, J.handL, u, C, false); }
 }
-const TMP = { x: 0, y: 0 }, CLOTH = { lag: 0 };
+const TMP = { x: 0, y: 0 }, CLOTH = { lag: 0 }, FR = { dir: 1 };
 // Timing (pass 4): how long a cut's follow-through holds before the arm comes home (a power: higher holds longer, returns faster), and how
 // far each kind of motion swings the beard and the cloth behind it.
 const SNAP = Object.freeze({ hold: 2.4, swing: .12, turn: .3, kick: .22, fly: .32, air: .06, flick: .05 });
@@ -375,7 +374,16 @@ function knuckles(ctx, el, h, u, C, far) { const dx = h.x - el.x, dy = h.y - el.
 // Linen bound over a limb from a to b (the feet's wraps): undyed cloth, its shadow side stepped back from the light (no outline: the
 // figure's own is round it).
 function linen(ctx, a, b, w0, w1, far, C) { ctx.beginPath(); segSub(ctx, a, b, w0, w1, 1, .5, 0, 0); disc(ctx, b.x, b.y, w1 * U); ctx.fillStyle = far ? C.clothCool : C.clothDark; ctx.fill(); ctx.save(); ctx.clip();
-  const r = (w0 + w1) * U * .5; ctx.beginPath(); segSub(ctx, a, b, w0, w1, 1, .5, LT.x * r, LT.y * r); disc(ctx, b.x + LT.x * r, b.y + LT.y * r, w1 * U); ctx.fillStyle = far ? C.clothDark : C.cloth; ctx.fill(); ctx.restore(); }
+  const r = (w0 + w1) * U * FOOT.shade; ctx.beginPath(); segSub(ctx, a, b, w0, w1, 1, .5, LT.x * r, LT.y * r); disc(ctx, b.x + LT.x * r, b.y + LT.y * r, w1 * U); ctx.fillStyle = far ? C.clothDark : C.cloth; ctx.fill(); ctx.restore(); }
+// The feet's wraps (pass 8): where the shin's wrap starts (its share of the shin) and how far the cloth stands over the limb; the bindings
+// round the shin and round the foot; how far each binding bows down the limb (it goes round it) and slants (wound in a spiral); the
+// shadow side's share of the wrap.
+const FOOT = Object.freeze({ at: .76, over: .006, shin: 3, foot: 2, curve: .6, slant: .28, shade: .3 });
+// The bindings round a wrapped limb from a to b: arcs across it, as wide as it, bowed along it and alternately slanted.
+function bindings(ctx, a, b, w0, w1, n, far, C) { const dx = b.x - a.x, dy = b.y - a.y, m = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / m, uy = dy / m, nx = -uy, ny = ux, Fo = FOOT;
+  ctx.strokeStyle = far ? C.clothCool : C.clothDark; ctx.lineWidth = Math.max(.7, U * .011); ctx.beginPath();
+  for (let q = 0; q < n; q++) { const f = (q + .5) / n, px = a.x + dx * f, py = a.y + dy * f, w = (w0 + (w1 - w0) * f) * U * .96, sl = (q % 2 ? 1 : -1) * w * Fo.slant;
+    ctx.moveTo(px - nx * w - ux * sl, py - ny * w - uy * sl); ctx.quadraticCurveTo(px + ux * w * Fo.curve, py + uy * w * Fo.curve, px + nx * w + ux * sl, py + ny * w + uy * sl); } ctx.stroke(); }
 // How the hanging things (the beard, the locks, the wrap's falls, the rope's ends) stretch and lift with the body's rise and fall: trailing
 // long as it springs up, lifting short as it drops (overlapping action; none with reduced motion).
 const vScale = () => { const v = BEARD.vy; return v > 0 ? 1 + VLAG.up * v : Math.max(VLAG.min, 1 + VLAG.down * v); };
@@ -384,7 +392,6 @@ const VLAG = Object.freeze({ up: .12, down: .32, min: .62 });
 function openHand(ctx, el, h, u, C) { const a = Math.atan2(h.y - el.y, h.x - el.x); ctx.strokeStyle = C.skin; ctx.lineCap = "round"; ctx.lineWidth = Math.max(1.5, u * .028); ctx.beginPath();
   for (let q = 0; q < 5; q++) { const b = a + (q - 2) * .32, L = u * (q === 0 || q === 4 ? .08 : .11); ctx.moveTo(h.x, h.y); ctx.lineTo(h.x + Math.cos(b) * L, h.y + Math.sin(b) * L); } ctx.stroke(); ctx.fillStyle = C.lit; ctx.beginPath(); ctx.arc(h.x, h.y, u * .05, 0, TAU); ctx.fill(); }
 const cg0 = (sw) => !!sw?.change?.on;
-const POSE_DIR = () => (Math.sin(POSE.hips) >= 0 ? 1 : -1);
 // A blade of light from `a` (the hand) to `b` (its point), `k` its strength, `wide` its breadth: a soft glow, a bright edge, a white core.
 function energyBlade(ctx, a, b, u, k, quiet, t, wide = 1) {
   const dx = b.x - a.x, dy = b.y - a.y, L = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / L, ny = dx / L, w = u * .09 * wide * (quiet ? 1 : 1 + .08 * Math.sin(t * 17)), A = Math.max(0, Math.min(1, k));
@@ -397,16 +404,14 @@ function energyBlade(ctx, a, b, u, k, quiet, t, wide = 1) {
 // swinging behind its turns and blows (BEARD.lag). Grey locks hang behind. Shaded from the same ramps as the body.
 const BEARD = { lag: 0, vy: 0 };
 // The head's measures for the frame (the outline needs its skull before the head is drawn).
-const HG = { hr: 0, hw: 0, fx: 0, fz: 1 };
-function headGeom() { const yaw = POSE.chest * .6 + POSE.hips * .4; HG.fz = Math.cos(yaw); HG.fx = Math.sin(yaw); HG.hr = RIG.headR * U; HG.hw = HG.hr * (.86 + .14 * Math.abs(HG.fx)); }
+const HG = { hr: 0, hw: 0, fx: 0, fz: 1, yaw: 0 };
+function headGeom() { const yaw = POSE.chest * .6 + POSE.hips * .4; HG.yaw = yaw; HG.fz = Math.cos(yaw); HG.fx = Math.sin(yaw); HG.hr = RIG.headR * U; HG.hw = HG.hr * (.86 + .14 * Math.abs(HG.fx)); }
 // The skull: tall, a bald dome, the jaw broad under the beard (shifted ox, oy).
 function skullPath(ctx, ox, oy) { const h = J.head, hr = HG.hr, hw = HG.hw, x = h.x + ox, y = h.y + oy; ctx.moveTo(x - hw, y + hr * .1); ctx.bezierCurveTo(x - hw * 1.02, y - hr * .9, x - hw * .6, y - hr * 1.42, x, y - hr * 1.42); ctx.bezierCurveTo(x + hw * .6, y - hr * 1.42, x + hw * 1.02, y - hr * .9, x + hw, y + hr * .1);
   ctx.quadraticCurveTo(x + hw * .95, y + hr * .85, x + HG.fx * hr * .2, y + hr * 1.05); ctx.quadraticCurveTo(x - hw * .95, y + hr * .85, x - hw, y + hr * .1); ctx.closePath(); }
 function head(ctx, P, t, quiet, lw) {
-  headGeom(); const C = SK, u = U, h = J.head, fz = HG.fz, fx = HG.fx, hr = HG.hr, wind = (quiet ? 0 : Math.sin(t * 2.4) * .03) + BEARD.lag, dw = POSE_DIR(), vs = vScale();
+  headGeom(); const C = SK, u = U, h = J.head, fz = HG.fz, fx = HG.fx, hr = HG.hr;
   const lightL = RIG.light.x < 0, sx = lightL ? 1 : -1;
-  ctx.lineWidth = Math.max(.8, u * .018); // the grey locks behind (first: they hang at the back of the head)
-  for (let i = 0; i < 5; i++) { const lx = h.x - fx * hr * .65 + (i - 2) * hr * .22, ly = h.y - hr * .15; ctx.strokeStyle = i % 2 ? C.hairDark : C.hair; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo(lx - fx * hr * .4 - wind * u * dw, ly + hr * 1.2, lx - fx * hr * .55 - wind * u * 1.5 * dw, ly + hr * 2.1 * vs + Math.abs(i - 2) * hr * .1); ctx.stroke(); }
   const hw = HG.hw, fxo = h.x + fx * hr * .55, wide = Math.max(.25, fz), face = fz > -.25;
   // its ears, at the skull's sides (the one on the far side hidden as it turns)
   for (const sd of SIDES) { const vis = face ? 1 - Math.max(0, sd * fx) * .9 : 1; if (vis < .2) continue; const ex = h.x + sd * hw * .96 - fx * hr * .25, ey = h.y + hr * .05; ctx.fillStyle = sd === sx ? C.shade : C.skin; ctx.beginPath(); ctx.ellipse(ex, ey, hr * .16 * vis, hr * .27, sd * .15, 0, TAU); ctx.fill(); ctx.strokeStyle = C.sinew; ctx.lineWidth = Math.max(.7, u * .012); ctx.stroke(); ctx.fillStyle = C.deep; ctx.beginPath(); ctx.ellipse(ex - sd * hr * .02, ey + hr * .02, hr * .07 * vis, hr * .14, 0, 0, TAU); ctx.fill(); }
@@ -416,6 +421,7 @@ function head(ctx, P, t, quiet, lw) {
   ctx.fillStyle = C.lit; ctx.beginPath(); ctx.ellipse(h.x - sx * hw * .3, h.y - hr * .95, hw * .45, hr * .32, -.3 * sx, 0, TAU); ctx.fill(); ctx.fillStyle = C.hi; ctx.beginPath(); ctx.ellipse(h.x - sx * hw * .38, h.y - hr * 1.05, hw * .2, hr * .1, -.3 * sx, 0, TAU); ctx.fill(); // the light on its crown
   ctx.restore(); // (its outline is the figure's own: silhouette)
   ctx.save(); ctx.beginPath(); ctx.rect(h.x + (sx > 0 ? hw * .3 : -hr * 3 - hw * .3), h.y - hr * 2, hr * 3, hr * 4); ctx.clip(); ctx.translate(-sx * u * .012, 0); ctx.beginPath(); skullPath(ctx, 0, 0); ctx.strokeStyle = C.rim; ctx.globalAlpha *= RIM.a; ctx.lineWidth = Math.max(.8, u * .014); ctx.stroke(); ctx.restore(); // its rim
+  beard(ctx, C, u, face, 1); // the grey locks round the back of the head (pass 8: grown on it, as the beard is)
   const ey = h.y - hr * .12;
   if (face) { // the eye's socket, deep under the brow; the cheekbones; the eye; the brow's heavy shelf over it
     ctx.fillStyle = C.deep; ctx.beginPath(); ctx.ellipse(fxo, ey + hr * .04, hr * .64 * wide, hr * .46, 0, 0, TAU); ctx.fill();
@@ -429,18 +435,163 @@ function head(ctx, P, t, quiet, lw) {
     ctx.fillStyle = C.shade; ctx.beginPath(); ctx.moveTo(fxo - bw, by + hr * .12); ctx.quadraticCurveTo(fxo - bw * .5, by - hr * .26 - roar, fxo, by - hr * .12 + roar); ctx.quadraticCurveTo(fxo + bw * .5, by - hr * .26 - roar, fxo + bw, by + hr * .12); ctx.quadraticCurveTo(fxo + bw * .5, by + roar * .5, fxo, by + hr * .08 + roar); ctx.quadraticCurveTo(fxo - bw * .5, by + roar * .5, fxo - bw, by + hr * .12); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = C.lit; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); ctx.moveTo(fxo - bw * .9, by + hr * .02); ctx.quadraticCurveTo(fxo - bw * .5, by - hr * .22 - roar, fxo - bw * .05, by - hr * .1 + roar); ctx.stroke(); // the light along its top
     ctx.strokeStyle = C.sinew; ctx.lineWidth = Math.max(1, u * .02); ctx.beginPath(); ctx.moveTo(fxo - bw, by + hr * .12); ctx.quadraticCurveTo(fxo - bw * .5, by + roar * .5, fxo, by + hr * .08 + roar); ctx.quadraticCurveTo(fxo + bw * .5, by + roar * .5, fxo + bw, by + hr * .12); ctx.stroke(); }
-  // the beard: full from below the ears, over the jaw and the mouth (none), long, in five clumps, swung behind its moves
-  const bt = h.y + hr * .05, bl = hr * 3.4 * vs, sw0 = wind * u * dw, cxb = face ? fxo - fx * hr * .1 : h.x - fx * hr * .5, half = hw * (face ? 1 : .9);
-  const beard = () => { ctx.beginPath(); ctx.moveTo(cxb - half, bt); ctx.quadraticCurveTo(cxb - half * 1.05, bt + hr * .7, cxb - half * .8 - sw0 * .3, bt + bl * .45);
-    for (let q = 0; q < 5; q++) { const f0 = q / 5, f1 = (q + 1) / 5, x0 = -half * .8 + half * 1.6 * f0, x1 = -half * .8 + half * 1.6 * f1, tip = bl * (1 - Math.abs(q - 2) * .14), sway = sw0 * (.5 + .5 * tip / bl) + (quiet ? 0 : Math.sin(t * 2 + q) * u * .01);
-      ctx.quadraticCurveTo(cxb + x0 + (x1 - x0) * .2 - sway * .5, bt + tip * .8, cxb + (x0 + x1) / 2 - sway, bt + tip); ctx.quadraticCurveTo(cxb + x0 + (x1 - x0) * .8 - sway * .5, bt + tip * .8, cxb + x1 - sway * .3, bt + bl * (.45 + .1 * Math.sin(q))); }
-    ctx.quadraticCurveTo(cxb + half * 1.05, bt + hr * .7, cxb + half, bt); ctx.quadraticCurveTo(cxb + half * .7, bt + hr * .35, cxb + half * .45 * wide, ey + hr * .62); ctx.quadraticCurveTo(cxb, ey + hr * .7, cxb - half * .45 * wide, ey + hr * .62); ctx.quadraticCurveTo(cxb - half * .7, bt + hr * .35, cxb - half, bt); ctx.closePath(); };
-  if (face || Math.abs(fx) > .3) { beard(); ctx.fillStyle = C.hair; ctx.fill(); ctx.save(); beard(); ctx.clip();
-    ctx.fillStyle = C.hairDark; ctx.beginPath(); ctx.ellipse(cxb + sx * half * .7, bt + bl * .5, half * .55, bl * .7, 0, 0, TAU); ctx.fill(); // its far side in shade
-    ctx.lineWidth = Math.max(.8, u * .016); for (let q = 0; q < 9; q++) { const x = cxb - half * .85 + half * 1.7 * q / 8, tip = bl * (.75 - Math.abs(q - 4) * .06); ctx.strokeStyle = q % 3 === 1 ? C.hairLit : C.hairDark; ctx.beginPath(); ctx.moveTo(x, bt + hr * .3); ctx.quadraticCurveTo(x - sw0 * .3, bt + tip * .5, x - sw0 * .9 + (q - 4) * u * .004, bt + tip); ctx.stroke(); } // its locks
-    ctx.fillStyle = C.hairLit; ctx.beginPath(); ctx.ellipse(cxb - sx * half * .45, bt + hr * .45, half * .3, hr * .22, 0, 0, TAU); ctx.fill(); ctx.restore(); // the light on it
-    beard(); ctx.strokeStyle = C.hairDark; ctx.lineWidth = Math.max(.8, u * .016); ctx.stroke(); }
+  beard(ctx, C, u, face, 0);
 }
+// ------------------------------------------------------------------------------------------------ the beard (pass 8, Tim 2026-12-31: "his
+// beard doesn't stick to his face ... it sticks off at the edges ... like a sheet that's pasted on his face"). It grows on the head: its
+// edges are points of the head's own volume (a shell round the skull, as wide as the skull's outline at every turn), so it turns with the
+// head. Its top edge runs along the cheeks under the eye and up to below the ears; it wraps the jaw, swelling a little over it; where the
+// head turns away it ends on the skull's own outline (so its silhouette is the head's, no gap and no overhang), and from behind only its
+// edges show at the jaw's sides. Its long fall hangs from the jaw, longest under the chin, in clumps, and sways with weight: the tips most,
+// the roots not at all, never past `maxSway`. Shaded from the head's light (its shadow side stepped back from the light, the light on its
+// upper side toward the key, the jaw's turn under it); its edge on the skin soft (strands feathered onto the cheek, no line), and it
+// casts a little shadow on the chest.
+// BEARD_K: samples along it; how far round it reaches (radians from the front: behind the ear); the shell's width and depth (of the
+// head's radius); the top edge's height at the front, at `side`, and below the ear at `reach`; the jaw line's height at the chin and at
+// `reach`; where the jaw starts to narrow, by how much, how sharply; the swell over the jaw; the fall (head radii) and how it tapers to
+// the sides; its clumps and how deep they part; the sway (head radii at the most) and its bound, the tips' lift as they swing, the idle
+// stir; how wide (head radii, as seen) a piece at the head's edge must be to hang its full length; how far past profile its fall still shows; the soft edge's width and strength; the shadow side's share; the jaw's turn (width, strength); the strands' strength; the locks'
+// sway; the cast shadow's offset and strength.
+const BEARD_K = Object.freeze({ n: 17, centre: 0, reach: 1.7, wide: .86, depth: .55, cheek: -.55, cheekSide: -.09, side: 1.35, below: -.32, jaw: -1.08, jawSide: -.45, jawPow: 1.6, narrowAt: -.1, narrow: .45, narrowPow: 1.6,
+  bulge: 1.07, fall: 2.3, fallPow: .95, sliver: .9, hide: .5, clumps: 5, notch: .2, sway: 1.1, maxSway: .35, lift: .25, idle: .03, feather: .1, featherA: .4, shade: .32, under: .22, underA: .3, strandA: .4, cast: .15, castA: .22 });
+// The grey locks (pass 8): the same kind of growth round the back of the head (centred behind it, `reach` either way), from below the
+// crown (`top`, `topSide` at its ends) to the nape (`nape`, `napeSide`), hanging a little past it; only their edge shows from the front.
+const LOCKS_K = Object.freeze({ ...BEARD_K, centre: Math.PI, reach: 1.15, top: -.3, topSide: -.4, nape: -.82, napeSide: -.62, bulge: 1.03, fall: .6, fallPow: .6, clumps: 4, notch: .3, sway: 1.5, idle: .04, shade: .5 });
+const HAIR = Object.freeze([BEARD_K, LOCKS_K]), BN = BEARD_K.n, HN = BN * 4; // two growths, each in at most two pieces
+const BTX = new Float32Array(HN), BTY = new Float32Array(HN), BJX = new Float32Array(HN), BJY = new Float32Array(HN), BFX = new Float32Array(HN), BFY = new Float32Array(HN);
+const BG = { pieces: new Int8Array(2), lit: false, lx: 0, ly: 0 }, BP = { x: 0, y: 0 }, BEARD_CAST = `rgba(0,0,0,${BEARD_K.castA})`;
+// The head's radius at height y (head radii, up from its middle): full above the jaw, narrowing toward the chin.
+function beardRad(y) { const Bk = BEARD_K; return y >= Bk.narrowAt ? 1 : 1 - Bk.narrow * Math.pow(Math.min(1, (Bk.narrowAt - y) / (Bk.narrowAt - Bk.jaw)), Bk.narrowPow); }
+// A growth's top edge `p` radians round from its middle: the beard's low under the eye, up the cheek, down again behind it to below the
+// ear; the locks' from below the crown down toward the ears.
+function beardTop(H, p) { if (H === LOCKS_K) return lerp(H.top, H.topSide, (p / H.reach) ** 2); if (p <= H.side) { const q = Math.sin(p) / Math.sin(H.side); return H.cheek + (H.cheekSide - H.cheek) * q * q; } return lerp(H.cheekSide, H.below, Math.min(1, (p - H.side) / (H.reach - H.side))); }
+// Where it leaves the head to hang: the beard's jaw line (the chin lowest, rising to below the ear), the locks' nape.
+function beardJaw(H, p) { if (H === LOCKS_K) return lerp(H.nape, H.napeSide, (p / H.reach) ** 2); return H.jaw + (H.jawSide - H.jaw) * Math.pow(Math.min(1, p / H.reach), H.jawPow); }
+// A point of the shell `phi` round from the front at height y, `k` out from the head (into BP, on screen).
+function beardPt(phi, y, k, c, s, sc) { const Bk = BEARD_K, r = beardRad(y) * k, X = Bk.wide * Math.sin(phi) * r, Z = Bk.depth * Math.cos(phi) * r; BP.x = J.head.x + (X * c + Z * s) * HG.hr * sc; BP.y = J.head.y - y * HG.hr; }
+// The beard and the locks for the frame: the part of each this side of the head's outline.
+function beardGeom(t, quiet) {
+  const Bk = BEARD_K, hr = HG.hr, c = Math.cos(HG.yaw), s = Math.sin(HG.yaw), a = Bk.wide, d = Bk.depth, hp = Math.sqrt(a * a * c * c + d * d * s * s) || 1, sc = HG.hw / hr / hp;
+  const ff = Math.atan2(-a * s, d * c), wind = (quiet ? 0 : Math.sin(t * 2.4) * .03) + BEARD.lag, bound = Math.max(-Bk.maxSway, Math.min(Bk.maxSway, wind)) * hr * -FR.dir, vs = vScale();
+  for (let h = 0; h < 2; h++) { const H = HAIR[h], R = H.reach, sway = bound * H.sway, hang = Math.max(0, Math.min(1, ((h ? -HG.fz : HG.fz) + H.hide) / H.hide)); let n = 0; // a fall on the far side of the body from here hangs behind it, unseen
+    for (let k = -1; k <= 1; k++) { const off = k * TAU + H.centre, lo = Math.max(ff - Math.PI / 2, -R + off), hi = Math.min(ff + Math.PI / 2, R + off); if (hi - lo < .02 || n >= 2) continue; const o = (h * 2 + n++) * BN, Lmax = H.fall * hr * vs * hang;
+      let x0 = 1e9, x1 = -1e9;
+      for (let i = 0; i < BN; i++) { const phi = lo + (hi - lo) * i / (BN - 1), q = phi - off, p = Math.abs(q), j = o + i;
+        beardPt(phi, beardTop(H, p), 1, c, s, sc); BTX[j] = BP.x; BTY[j] = BP.y; beardPt(phi, beardJaw(H, p), H.bulge, c, s, sc); BJX[j] = BP.x; BJY[j] = BP.y; x0 = Math.min(x0, BP.x, BTX[j]); x1 = Math.max(x1, BP.x, BTX[j]); }
+      const Lp = Lmax * Math.min(1, (x1 - x0) / (hr * H.sliver)); // a piece seen edge-on at the head's outline hangs no longer than it shows wide (no thin stick off the side)
+      for (let i = 0; i < BN; i++) { const phi = lo + (hi - lo) * i / (BN - 1), q = phi - off, p = Math.abs(q), j = o + i;
+        const fw = Math.pow(Math.cos(Math.min(1, p / R) * Math.PI / 2), H.fallPow), L = Lp * fw * (1 - H.notch * (.5 - .5 * Math.cos(Math.PI * H.clumps * q / R))), dx = sway * Math.pow(fw, 1.5) + (quiet ? 0 : Math.sin(t * 1.7 + q * 1.3 + h) * H.idle * hr * fw);
+        BFX[j] = BJX[j] + dx; BFY[j] = BJY[j] + L - Math.abs(dx) * H.lift; } }
+    BG.pieces[h] = n; }
+  const pl = Math.atan2(Math.sin(-.6 - HG.yaw), Math.cos(-.6 - HG.yaw)); BG.lit = Math.abs(pl) < Bk.reach * .9 && Math.cos(pl - ff) > .2; // the part of the beard turned to the key
+  if (BG.lit) { const p = Math.abs(pl); beardPt(pl, (beardTop(Bk, p) + beardJaw(Bk, p)) / 2, (1 + Bk.bulge) / 2, c, s, sc); BG.lx = BP.x; BG.ly = BP.y; }
+}
+// A growth's shape (shifted ox, oy; h 0 the beard, 1 the locks): its top edge across, down its side, the fall's clumped end back, up the other side.
+function beardPath(ctx, ox, oy, h = 0) { for (let p = 0; p < BG.pieces[h]; p++) { const o = (h * 2 + p) * BN, e = o + BN - 1; ctx.moveTo(BTX[o] + ox, BTY[o] + oy); for (let i = o + 1; i <= e; i++) ctx.lineTo(BTX[i] + ox, BTY[i] + oy);
+  ctx.lineTo(BJX[e] + ox, BJY[e] + oy); for (let i = e; i >= o; i--) ctx.lineTo(BFX[i] + ox, BFY[i] + oy); ctx.lineTo(BJX[o] + ox, BJY[o] + oy); ctx.closePath(); } }
+function beard(ctx, C, u, face, h = 0) {
+  const H = HAIR[h], hr = HG.hr, ga = ctx.globalAlpha, np = BG.pieces[h]; if (!np) return;
+  if (!h) { ctx.fillStyle = BEARD_CAST; ctx.beginPath(); beardPath(ctx, -LT.x * hr * H.cast, -LT.y * hr * H.cast, h); ctx.fill(); } // its shadow on the chest
+  if (face || h) { ctx.strokeStyle = C.hair; ctx.globalAlpha = ga * H.featherA; ctx.lineCap = "butt"; ctx.lineWidth = hr * H.feather * 2; ctx.beginPath(); // its edge on the skin, soft: feathered over it
+    for (let p = 0; p < np; p++) { const o = (h * 2 + p) * BN; ctx.moveTo(BTX[o + 1], BTY[o + 1]); for (let i = o + 2; i < o + BN - 1; i++) ctx.lineTo(BTX[i], BTY[i]); } ctx.stroke();
+    ctx.lineWidth = Math.max(.7, u * .01); ctx.beginPath(); for (let p = 0; p < np; p++) for (let i = (h * 2 + p) * BN + 2; i < (h * 2 + p) * BN + BN - 2; i += 2) { ctx.moveTo(BTX[i], BTY[i] + hr * .05); ctx.lineTo(BTX[i] + (i % 4 ? 1 : -1) * hr * .03, BTY[i] - hr * .13); } ctx.stroke(); // stray hairs over the edge
+    ctx.globalAlpha = ga; ctx.lineCap = "round"; }
+  ctx.beginPath(); beardPath(ctx, 0, 0, h); ctx.fillStyle = C.hairDark; ctx.fill(); ctx.save(); ctx.clip();
+  const r = HG.hw * H.shade; ctx.beginPath(); beardPath(ctx, LT.x * r, LT.y * r, h); ctx.fillStyle = C.hair; ctx.fill(); // its shadow side, stepped back from the light
+  if (!h && BG.lit) { ctx.fillStyle = C.hairLit; ctx.beginPath(); ctx.ellipse(BG.lx, BG.ly, HG.hw * .34, hr * .3, 0, 0, TAU); ctx.fill(); } // the light on the jaw's mass toward the key
+  ctx.strokeStyle = C.hairDark; ctx.globalAlpha = ga * H.underA; ctx.lineWidth = hr * H.under; ctx.beginPath(); for (let p = 0; p < np; p++) { const o = (h * 2 + p) * BN; ctx.moveTo(BJX[o], BJY[o] + hr * .08); for (let i = o + 1; i < o + BN; i++) ctx.lineTo(BJX[i], BJY[i] + hr * .08); } ctx.stroke(); ctx.globalAlpha = ga; // the jaw (the nape) turning under it
+  if (u > 14) { ctx.lineWidth = Math.max(.7, u * .011); ctx.globalAlpha = ga * H.strandA; // its strands, a few: from the skin over the jaw's curve and down the fall, in two tones
+    for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? C.hairLit : C.hairDark; ctx.beginPath();
+      for (let p = 0; p < np; p++) for (let i = 2; i < BN - 2; i += 2) { if ((i % 4 === 0) !== !!pass) continue; const j = (h * 2 + p) * BN + i, jx = BJX[j], jy = BJY[j], fx = BFX[j] - jx, fy = BFY[j] - jy, e = .72 + .16 * ((i * 7) % 3) / 2;
+        ctx.moveTo(BTX[j], BTY[j] + hr * .08); ctx.quadraticCurveTo(jx, jy, jx + fx * .3, jy + fy * .3); ctx.lineTo(jx + fx * e, jy + fy * e); } ctx.stroke(); }
+    ctx.globalAlpha = ga; }
+  ctx.restore(); }
+
+// ------------------------------------------------------------------------------------------------ the linen wrap (pass 8, Tim 2026-12-31:
+// "his skirt and loincloth ... flopping around and not really covering him ... disjointed, like pieces of card or paper pasted over him").
+// One garment round the hips, posed in the skeleton's own space (across, up, toward the viewer): a band cinched at the rope and flaring a
+// little to its hem, turned with the hips. Each point of its hem hangs from the belt, and where a thigh lifts under it, rides along that
+// thigh (the cloth laid over it), so the thighs' tops stay covered from every side and in every pose. A front fall and a back panel hang
+// from the belt between and over the thighs: laid over a thigh that rises under them, falling off it, swinging only a little behind the
+// body's moves, never off it. Its near side is drawn over the legs, its far side and far panel behind them; shaded in the body's light
+// by which way each part of it faces (stepped tones from the linen's ramp, folds from the belt, the hem's turn), with no outline over
+// the body (the figure's own goes round it). The rope sits on it, knotted, its two short ends hanging.
+// WRAP: the belt's height over the hip joints; the band's half-width and half-depth at the belt, its flare at the hem; its length and the
+// hem's unevenness; how readily a lifted thigh carries it; samples over each half; the most it swings (radians) and its idle stir; the
+// folds round it; the panels' half-width and length (front, back); the share of a panel laid along a thigh and how far the rest bends
+// back to hang; how far the panels stand off the band; how far the cloth over a thigh stands up off it; the rope's ends' lengths; the
+// knot's place round the belt (radians from the front); the hem's shade; the light levels of its four tones; how narrowly a thigh
+// carries the far side and the panels; the panels' ragged hem; how much more light the panels catch (they stand off the band).
+const WRAP = Object.freeze({ belt: .07, rx: .18, rz: .15, flare: .075, len: .27, scallop: .06, ride: 1.3, n: 13, swing: .3, idle: .04, folds: 7, front: Object.freeze([.1, .44]), back: Object.freeze([.1, .3]),
+  drape: .55, bend: .35, out: .014, lift: .06, ends: Object.freeze([.13, .17]), knot: .35, hemA: .5, levels: Object.freeze([.86, .4, -.15]), farRide: 5, panelFar: 9, rag: .012, proud: .25 });
+const WN = WRAP.n, WTX = new Float32Array(WN * 2), WTY = new Float32Array(WN * 2), WHX = new Float32Array(WN * 2), WHY = new Float32Array(WN * 2), WLV = new Float32Array(WN * 2), WLI = new Int8Array(WN * 2);
+const WPX = new Float32Array(12), WPY = new Float32Array(12), WPL = new Float32Array(2), LEGD = new Float32Array(12), WD = { x: 0, y: -1, z: 0, k: 0, gx: 0, gy: -1 };
+const WG = { knot: false, kx: 0, ky: 0, c0x: 0, c0y: 0, e0x: 0, e0y: 0, c1x: 0, c1y: 0, e1x: 0, e1y: 0 };
+const wx2 = (X) => K + X * U, wy2 = (Y, Z) => B - Y * U + Z * U * RIG.tilt;
+// The way the cloth hangs from a point of the belt facing (nx, nz): down (swung a little by the body's moves), laid along a thigh lifted
+// under it (`pow` how narrowly the thigh carries it round the hips).
+function wrapDir(nx, nz, pow) { let k = 0, li = -1;
+  for (let i = 0; i < 2; i++) { const o = i * 6, rs = LEGD[o + 5]; if (rs <= 0) continue; const dot = nx * LEGD[o + 3] + nz * LEGD[o + 4]; if (dot <= 0) continue; const kk = Math.min(1, Math.pow(dot, pow) * rs * WRAP.ride); if (kk > k) { k = kk; li = o; } }
+  let dx = WD.gx, dy = WD.gy, dz = 0; if (li >= 0) { dx = dx * (1 - k) + LEGD[li] * k; dy = dy * (1 - k) + LEGD[li + 1] * k; dz = LEGD[li + 2] * k; }
+  const m = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; WD.x = dx / m; WD.y = dy / m; WD.z = dz / m; WD.k = k; }
+const wrapTone = (v) => { const Lv = WRAP.levels; return v > Lv[0] ? 0 : v > Lv[1] ? 1 : v > Lv[2] ? 2 : 3; };
+const toneOf = (C, i) => (i <= 0 ? C.clothLit : i === 1 ? C.cloth : i === 2 ? C.clothDark : C.clothCool);
+function wrapGeom(t, quiet) {
+  const Wr = WRAP, p = POSE, cH = Math.cos(p.hips), sH = Math.sin(p.hips), cx = J.pel.X, cz = J.pel.Z, by = J.pel.Y + Wr.belt, sg = Math.max(-Wr.swing, Math.min(Wr.swing, CLOTH.lag + (quiet ? 0 : Math.sin(t * 3.1) * Wr.idle)));
+  WD.gx = -FR.dir * Math.sin(sg); WD.gy = -Math.cos(sg);
+  for (let i = 0; i < 2; i++) { const H = i ? J.hipR : J.hipL, N = i ? J.kneeR : J.kneeL, o = i * 6; let tx = N.X - H.X, ty = N.Y - H.Y, tz = N.Z - H.Z; const m = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; tx /= m; ty /= m; tz /= m; // the thighs: their lines, where they point round the hips, how far lifted
+    const hx = N.X - cx, hz = N.Z - cz, hm = Math.sqrt(hx * hx + hz * hz); LEGD[o] = tx; LEGD[o + 1] = ty; LEGD[o + 2] = tz; LEGD[o + 3] = hm > 1e-3 ? hx / hm : 0; LEGD[o + 4] = hm > 1e-3 ? hz / hm : 0; LEGD[o + 5] = hm > .02 ? Math.max(0, Math.min(1, 1 + ty)) : 0; }
+  const vs = 1 + (vScale() - 1) * .5, len = Wr.len * (1 - p.kneel * .25) * vs;
+  for (let h = 0; h < 2; h++) for (let j = 0; j < WN; j++) { const th = -Math.PI / 2 + Math.PI * (j / (WN - 1) + h), ph = th - p.hips, lx = Wr.rx * Math.sin(ph), lz = Wr.rz * Math.cos(ph), X = cx + lx * cH + lz * sH, Z = cz - lx * sH + lz * cH, nx = Math.sin(th), nz = Math.cos(th), q = h * WN + j;
+    wrapDir(nx, nz, h ? Wr.farRide : 3); const L = len * (1 + Wr.scallop * Math.sin(ph * 5 + 1)), fl = Wr.flare * (1 - WD.k), hx = X + WD.x * L + nx * fl, hy = by + WD.y * L + WD.k * Wr.lift, hz = Z + WD.z * L + nz * fl;
+    WTX[q] = wx2(X); WTY[q] = wy2(by, Z); WHX[q] = wx2(hx); WHY[q] = wy2(hy, hz); WLV[q] = -.6 * nx + .8 * nz + WD.k * .3; WLI[q] = wrapTone(WLV[q]); }
+  for (let f = 0; f < 2; f++) { const ph = f ? Math.PI : 0, th = ph + p.hips, nx = Math.sin(th), nz = Math.cos(th), sl = nz >= (f ? 1e-6 : 0) ? 0 : 1, lz = (f ? -1 : 1) * Wr.rz, X0 = cx + lz * sH + nx * Wr.out, Z0 = cz + lz * cH + nz * Wr.out, dim = f ? Wr.back : Wr.front, w = dim[0], L = dim[1] * (1 - p.kneel * .35) * vs; // the panels: slot 0 the near one
+    wrapDir(nx, nz, sl ? Wr.panelFar : 3); const k = WD.k, d1x = WD.x, d1y = WD.y, d1z = WD.z, mX = X0 + d1x * L * Wr.drape, mY = by + d1y * L * Wr.drape + k * Wr.lift, mZ = Z0 + d1z * L * Wr.drape, kb = k * Wr.bend;
+    let ex = WD.gx * (1 - kb) + d1x * kb, ey = WD.gy * (1 - kb) + d1y * kb, ez = d1z * kb; const em = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1, rest = L * (1 - Wr.drape) / em; ex *= rest; ey *= rest; ez *= rest;
+    const tx = Math.cos(th), tz = -Math.sin(th), o = sl * 6;
+    for (let r = 0; r < 3; r++) { const cxp = r === 0 ? X0 : r === 1 ? mX : mX + ex, cyp = r === 0 ? by : r === 1 ? mY : mY + ey, czp = r === 0 ? Z0 : r === 1 ? mZ : mZ + ez, ww = w * (r === 0 ? 1 : r === 1 ? .95 : .8);
+      WPX[o + r * 2] = wx2(cxp - tx * ww); WPY[o + r * 2] = wy2(cyp, czp - tz * ww); WPX[o + r * 2 + 1] = wx2(cxp + tx * ww); WPY[o + r * 2 + 1] = wy2(cyp, czp + tz * ww); }
+    WPL[sl] = -.6 * nx + .8 * nz + k * .25 + Wr.proud; }
+  const th = Wr.knot + p.hips, nx = Math.sin(th), nz = Math.cos(th); WG.knot = nz > .2; // the knot, and its ends hanging from it (laid on a thigh lifted under them)
+  if (WG.knot) { const lx = Wr.rx * Math.sin(Wr.knot), lz = Wr.rz * Math.cos(Wr.knot), X = cx + lx * cH + lz * sH + nx * .02, Z = cz - lx * sH + lz * cH + nz * .02, tx = Math.cos(th) * .025, tz = -Math.sin(th) * .025;
+    wrapDir(nx, nz, 2); WG.kx = wx2(X); WG.ky = wy2(by, Z); const E = Wr.ends;
+    WG.c0x = wx2(X + WD.x * E[0] * .5 - tx); WG.c0y = wy2(by + WD.y * E[0] * .5, Z + WD.z * E[0] * .5 - tz); WG.e0x = wx2(X + WD.x * E[0] - tx * .6); WG.e0y = wy2(by + WD.y * E[0], Z + WD.z * E[0] - tz * .6);
+    WG.c1x = wx2(X + WD.x * E[1] * .5 + tx); WG.c1y = wy2(by + WD.y * E[1] * .5, Z + WD.z * E[1] * .5 + tz); WG.e1x = wx2(X + WD.x * E[1] + tx * 1.4); WG.e1y = wy2(by + WD.y * E[1], Z + WD.z * E[1] + tz * 1.4); }
+}
+// The band's near (0) or far (1) half: the belt across, the hem back (shifted ox, oy).
+function bandPath(ctx, h, ox, oy) { const o = h * WN; ctx.moveTo(WTX[o] + ox, WTY[o] + oy); for (let j = 1; j < WN; j++) ctx.lineTo(WTX[o + j] + ox, WTY[o + j] + oy); for (let j = WN - 1; j >= 0; j--) ctx.lineTo(WHX[o + j] + ox, WHY[o + j] + oy); ctx.closePath(); }
+// A panel (slot 0 near, 1 far): its sides bending where it leaves a thigh, its hem a little ragged.
+function panelPath(ctx, sl, ox, oy) { const o = sl * 6, X = WPX, Y = WPY, rg = U * WRAP.rag;
+  ctx.moveTo(X[o] + ox, Y[o] + oy); ctx.quadraticCurveTo(X[o + 2] + ox, Y[o + 2] + oy, (X[o + 2] + X[o + 4]) / 2 + ox, (Y[o + 2] + Y[o + 4]) / 2 + oy); ctx.lineTo(X[o + 4] + ox, Y[o + 4] + oy);
+  for (let q = 1; q < 4; q++) { const f = q / 4; ctx.lineTo(X[o + 4] + (X[o + 5] - X[o + 4]) * f + ox, Y[o + 4] + (Y[o + 5] - Y[o + 4]) * f + oy - (q % 2 ? rg : 0)); }
+  ctx.lineTo(X[o + 5] + ox, Y[o + 5] + oy); ctx.lineTo((X[o + 3] + X[o + 5]) / 2 + ox, (Y[o + 3] + Y[o + 5]) / 2 + oy); ctx.quadraticCurveTo(X[o + 3] + ox, Y[o + 3] + oy, X[o + 1] + ox, Y[o + 1] + oy); ctx.closePath(); }
+function wrapSil(ctx, ox, oy) { bandPath(ctx, 0, ox, oy); bandPath(ctx, 1, ox, oy); panelPath(ctx, 0, ox, oy); panelPath(ctx, 1, ox, oy); }
+function wrapPanel(ctx, sl, C, u) { const ti = Math.min(sl ? 2 : 3, wrapTone(WPL[sl])), o = sl * 6, w = Math.abs(WPX[o + 1] - WPX[o]) + Math.abs(WPY[o + 1] - WPY[o]), ga = ctx.globalAlpha;
+  ctx.beginPath(); panelPath(ctx, sl, 0, 0); ctx.fillStyle = toneOf(C, ti + 1); ctx.fill(); ctx.save(); ctx.clip();
+  const r = Math.max(1, w * .3); ctx.beginPath(); panelPath(ctx, sl, LT.x * r, LT.y * r); ctx.fillStyle = toneOf(C, ti); ctx.fill(); // its shadow side
+  ctx.strokeStyle = toneOf(C, ti + 1); ctx.lineWidth = Math.max(.7, u * .012); ctx.beginPath(); ctx.moveTo((WPX[o] + WPX[o + 1]) / 2, (WPY[o] + WPY[o + 1]) / 2); ctx.quadraticCurveTo((WPX[o + 2] + WPX[o + 3]) / 2, (WPY[o + 2] + WPY[o + 3]) / 2, (WPX[o + 4] + WPX[o + 5]) / 2, (WPY[o + 4] + WPY[o + 5]) / 2); ctx.stroke(); // its middle fold
+  ctx.strokeStyle = C.clothEdge; ctx.globalAlpha = ga * WRAP.hemA; ctx.lineWidth = Math.max(1, u * .024); ctx.beginPath(); ctx.moveTo(WPX[o + 4], WPY[o + 4]); ctx.lineTo(WPX[o + 5], WPY[o + 5]); ctx.stroke(); ctx.globalAlpha = ga; // its hem turning
+  ctx.restore(); }
+function wrapNear(ctx, C, u) { const ga = ctx.globalAlpha;
+  ctx.beginPath(); bandPath(ctx, 0, 0, 0); ctx.fillStyle = C.cloth; ctx.fill(); ctx.save(); ctx.clip();
+  for (let a = 0; a < WN - 1;) { const ti = Math.max(WLI[a], WLI[a + 1]); let b = a; while (b + 1 < WN - 1 && Math.max(WLI[b + 1], WLI[b + 2]) === ti) b++; // its tones in bands round it, by which way it faces
+    if (ti !== 1) { ctx.beginPath(); ctx.moveTo(WTX[a], WTY[a]); for (let j = a + 1; j <= b + 1; j++) ctx.lineTo(WTX[j], WTY[j]); for (let j = b + 1; j >= a; j--) ctx.lineTo(WHX[j], WHY[j]); ctx.closePath(); ctx.fillStyle = toneOf(C, ti); ctx.fill(); } a = b + 1; }
+  ctx.lineWidth = Math.max(.7, u * .012); const hips = POSE.hips; // its folds, falling from the belt (turning with the hips)
+  for (let f = 0; f < WRAP.folds; f++) { let th = f * TAU / WRAP.folds + .3 + hips; th = th - TAU * Math.floor((th + Math.PI) / TAU); if (Math.abs(th) > Math.PI / 2 * .9) continue;
+    const x = (th + Math.PI / 2) / Math.PI * (WN - 1), j = Math.min(WN - 2, Math.floor(x)), fr = x - j, tx = lerp(WTX[j], WTX[j + 1], fr), ty = lerp(WTY[j], WTY[j + 1], fr), hx = lerp(WHX[j], WHX[j + 1], fr), hy = lerp(WHY[j], WHY[j + 1], fr), ti = WLI[j + (fr > .5 ? 1 : 0)], bow = (f % 2 ? 1 : -1) * u * .012;
+    ctx.strokeStyle = toneOf(C, Math.min(3, ti + 1)); ctx.beginPath(); ctx.moveTo(tx + (hx - tx) * .12, ty + (hy - ty) * .12); ctx.quadraticCurveTo(tx + (hx - tx) * .55 + bow, ty + (hy - ty) * .55, hx, hy); ctx.stroke();
+    ctx.strokeStyle = toneOf(C, Math.max(0, ti - 1)); ctx.globalAlpha = ga * .6; ctx.beginPath(); ctx.moveTo(tx + (hx - tx) * .2 + LT.x * 1.6, ty + (hy - ty) * .2 + LT.y * 1.6); ctx.quadraticCurveTo(tx + (hx - tx) * .55 + bow + LT.x * 1.6, ty + (hy - ty) * .55 + LT.y * 1.6, hx + LT.x * 1.6, hy + LT.y * 1.6); ctx.stroke(); ctx.globalAlpha = ga; }
+  ctx.strokeStyle = C.clothDark; ctx.globalAlpha = ga * .5; ctx.lineWidth = Math.max(1, u * .03); ctx.beginPath(); ctx.moveTo(WTX[0], WTY[0] + u * .03); for (let j = 1; j < WN; j++) ctx.lineTo(WTX[j], WTY[j] + u * .03); ctx.stroke(); // the rope's shadow on it
+  ctx.strokeStyle = C.clothEdge; ctx.globalAlpha = ga * WRAP.hemA; ctx.lineWidth = Math.max(1, u * .024); ctx.beginPath(); ctx.moveTo(WHX[0], WHY[0]); for (let j = 1; j < WN; j++) ctx.lineTo(WHX[j], WHY[j]); ctx.stroke(); ctx.globalAlpha = ga; // the hem turning under
+  ctx.restore(); }
+function wrapFar(ctx, C, u) { wrapPanel(ctx, 1, C, u); const o = WN; // its inside, in shade, where the near hem lifts off it
+  ctx.beginPath(); bandPath(ctx, 1, 0, 0); ctx.fillStyle = C.clothDark; ctx.fill(); ctx.save(); ctx.clip(); ctx.strokeStyle = C.clothCool; ctx.lineWidth = Math.max(1, u * .03); ctx.beginPath(); ctx.moveTo(WHX[o], WHY[o]); for (let j = 1; j < WN; j++) ctx.lineTo(WHX[o + j], WHY[o + j]); ctx.stroke(); ctx.restore(); }
+function wrapRope(ctx, C, u) { // the rope on the wrap: twisted, knotted toward its front, its two short ends hanging
+  ctx.strokeStyle = C.ropeDark; ctx.lineWidth = Math.max(2, u * .042); ctx.beginPath(); ctx.moveTo(WTX[0], WTY[0] + u * .006); for (let j = 1; j < WN; j++) ctx.lineTo(WTX[j], WTY[j] + u * .006); ctx.stroke();
+  ctx.strokeStyle = C.ropeLit; ctx.lineWidth = Math.max(1, u * .014); ctx.beginPath(); for (let j = 1; j < WN - 1; j++) { const x = WTX[j], y = WTY[j] + u * .006; ctx.moveTo(x - u * .011, y - u * .012); ctx.lineTo(x + u * .011, y + u * .014); } ctx.stroke();
+  if (!WG.knot) return; ctx.strokeStyle = C.ropeDark; ctx.lineWidth = Math.max(1.5, u * .026); ctx.beginPath(); ctx.moveTo(WG.kx, WG.ky); ctx.quadraticCurveTo(WG.c0x, WG.c0y, WG.e0x, WG.e0y); ctx.moveTo(WG.kx, WG.ky); ctx.quadraticCurveTo(WG.c1x, WG.c1y, WG.e1x, WG.e1y); ctx.stroke();
+  ctx.strokeStyle = C.ropeLit; ctx.lineWidth = Math.max(.8, u * .01); ctx.beginPath(); ctx.moveTo(WG.kx - u * .006, WG.ky); ctx.quadraticCurveTo(WG.c0x - u * .006, WG.c0y, WG.e0x - u * .006, WG.e0y); ctx.stroke();
+  ctx.fillStyle = C.ropeLit; ctx.beginPath(); ctx.ellipse(WG.kx, WG.ky, u * .036, u * .029, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = C.ropeDark; ctx.lineWidth = Math.max(.8, u * .012); ctx.stroke(); }
 // The blade's trail: its tip's arc over the last part of the turn or the swing (the same rig, re-posed a little back in time, its tip only).
 function trail(ctx, P, t, quiet) {
   if (quiet) return; const turn = Number(P.turn), swing = Number(P.swing) || 0; if (!(turn >= 0 && turn < 1) && !(swing > .05)) return;
