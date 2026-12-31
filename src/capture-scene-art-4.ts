@@ -722,51 +722,112 @@ function* sideUpgrade(seq, calm) {
   } });
 }
 
-// ------------------------------------------------------------------ the Nanobot Knight
-// As the game draws it (nanobot-knight render): a knight of black plate, a tall helm with a red visor slit, red seams at
-// its breast and belt, a long black sword with a red edge. Painted assembling: legs, body, arms, sword, then the helm
-// and the red light coming on, as the swarm of nanobots builds it.
-const KN_COLS = f({ ar4: "#8a8a9a", rd3: "#ff6a5a" });
-const KN_MATS = f({
-  plate: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3", "ar4"], tex: "metal", texK: .7, spec: .05, glint: "rd2", rim: "ar4" },
-  dark: { ramp: ["ink", "ar0", "ar0", "ar1", "ar2"], tex: "metal", rim: "rdk" },
-  blade: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3"], spec: .05, glint: "rd2" },
-  edge: { ramp: ["rdk", "rd", "rd3"], emit: .7 },
-  seam: { ramp: ["rdk", "rd", "rd3"], emit: .8 },
-  steel: { ramp: ["ar1", "ar3", "sw", "ar4"], spec: .1, glint: "rd2" },
+// ------------------------------------------------------------------ the Nanobot Knight (pass 4, Tim 2026-12-31: redone)
+// As the game draws it (nanobot-knight in monster-render.ts): a knight of black plate, a tall helm with a red visor slit, red seams
+// at its breast and belt, a long black sword with a red edge, a cloud of black nanobots about it. A ruined field under a storm at
+// sunset: the swarm streams in from the dark and builds him, greaves to helm, the low sun hot on his edges; close on the helm, the
+// visor slit kindles red; then he stands, sword planted, the swarm trailing from his shoulders like a cloak.
+const KN_PAL = f({
+  ink: "#040406", sk0: "#0a0608", sk1: "#1e0e12", sk2: "#3e1618", sk3: "#7a2418", sk4: "#c8501e", sk5: "#ffb060",
+  cl0: "#120a0e", cl1: "#24141a", cl2: "#3e2024", cl3: "#6a3428",
+  rk0: "#0c0a0e", rk1: "#1a161c", rk2: "#2c2630", rk3: "#4a3e44", gr0: "#1a1410", gr1: "#3a2a1a", gr2: "#6a4a26",
+  ar0: "#060608", ar1: "#121216", ar2: "#22222a", ar3: "#3a3a46", ar4: "#5e5e6e", ar5: "#8a8a9a",
+  rd0: "#3a0608", rd: "#b3121f", rd2: "#ff3a3a", rd3: "#ff9a7a", tx: "#fff0ec",
 });
-function knightParts(stage) {
-  const B = kit([70, 140], 1.35), { c, e, box, face } = B;
-  // the legs (greaves, knees, sabatons)
-  for (const d of [-1, 1]) { box([d * 7, -30, 0], [4.4, 10, 4], "plate", d * -.04, 1.2); box([d * 7.5, -10, 1], [4.2, 9.5, 4], "plate", 0, 1.2); e([d * 7.3, -21, 4], [3.6, 3, 3], "steel"); box([d * 8.5, -1, 3], [5.4, 1.6, 4], "dark", 0, .8); }
+const KN4_MATS = f({
+  plate: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3", "ar4"], tex: "metal", texK: .6, rim: "sk5" },
+  dark: { ramp: ["ink", "ar0", "ar1", "ar2"], tex: "metal", rim: "sk4" },
+  steel: { ramp: ["ar1", "ar2", "ar3", "ar4", "ar5"], spec: .05, glint: "sk5", rim: "sk5" },
+  blade: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3"], spec: .03, glint: "rd3", rim: "sk4" },
+  edge: { ramp: ["rd0", "rd", "rd2"], emit: .75 },
+  seam: { ramp: ["rd0", "rd", "rd2", "rd2", "rd3"], emit: .6 },
+  slit: { ramp: ["ink", "ar0", "rd0"] },
+  visor: { ramp: ["rd", "rd2", "rd2"], emit: .4 },
+  swarm: { ramp: ["ink", "ar0", "ar1", "ar2"], tex: "scales", texK: 2, rim: "rd" },
+});
+// The knight at stage 0..5 (greaves, body, arms, sword, helm, the visor alight); feet at the origin, units ~1 px at K 1.
+function knight4Parts(stage, o = [75, 236], K = 2) {
+  const B = kit(o, K), { c, e, box, face } = B;
+  if (stage >= 3) { // the swarm behind him, a ragged cloak of black nanobots from his shoulders to the ground
+    face([[-14, -72], [14, -72], [24, -40], [30, -6], [20, -2], [12, -8], [4, -2], [-6, -6], [-16, -2], [-26, -8], [-22, -40]], -10, "swarm", [0, .2]); }
+  for (const d of [-1, 1]) { box([d * 7.5, -1.6, 2], [5, 1.6, 4.4], "dark", 0, .9); box([d * 7, -10, 1], [3.8, 8, 3.6], "plate", d * -.03, 1.4); e([d * 7, -19.5, 4], [4, 3.2, 3.4], "steel");
+    box([d * 7, -29, 0], [4.4, 9, 3.8], "plate", d * .04, 1.4); }
   if (stage < 1) return B.P;
-  // the body: breastplate, fauld, belt with its red seam, the red line down the breast
-  box([0, -46, 0], [12, 6, 7], "dark", 0, 1.4); box([0, -62, 2], [14, 12, 8], "plate", 0, 2.4); box([0, -76, 0], [15, 5, 7], "plate", 0, 1.6);
-  box([0, -43.5, 7.6], [11, .8, .5], "seam", 0, .3); box([0, -61, 10.4], [.8, 14, .5], "seam", 0, .3);
+  for (let k = 0; k < 3; k++) box([0, -36 - k * 3.4, 3 - k * .5], [12.5 - k * .6, 2.2, 5], "plate", 0, 1);
+  box([0, -46, 6.4], [11.5, .7, .4], "seam", 0, .3);
+  box([0, -62, 2], [12.5, 11, 6], "plate", 0, 3.2); box([0, -52, 3], [11, 3, 6], "plate", 0, 1.6); box([0, -61, 8.4], [1.2, 11, .6], "steel", 0, .4); c([-1.6, -49, 10.4], [-1.6, -70, 10.4], [.45, .45], "seam"); c([1.6, -49, 10.4], [1.6, -70, 10.4], [.45, .45], "seam");
+  e([0, -75, 2], [7.5, 4, 6], "dark");
   if (stage < 2) return B.P;
-  // the arms: pauldrons, vambraces, gauntlets; the right hand on the sword
-  for (const d of [-1, 1]) { e([d * 16, -76, 4], [6, 5, 5], "plate"); box([d * 19, -64, 3], [3.6, 8, 3.4], "plate", d * -.25, 1); box([d * 22.5, -50, 4], [3.4, 7, 3.2], "plate", d * -.1, 1); e([d * 24, -43, 6], [3.6, 3.4, 3], "dark"); }
+  for (const d of [-1, 1]) { box([d * 15, -72, 3], [8, 4.4, 6], "plate", d * .32, 2.4); box([d * 16.5, -76, 2], [5, 2, 4], "steel", d * .3, .8); for (let k = 0; k < 3; k++) box([d * (17 + k), -67 + k * 3.4, 5 + k], [6.5 - k, 1.8, 4], "plate", d * (.36 + k * .12), 1);
+    c([d * 17.5, -66, 3], [d * 15, -55, 5], [3.8, 3.4], "plate"); e([d * 15, -55, 6], [3.6, 3.2, 3.2], "steel"); c([d * 15, -55, 6], [d * 4.4, -49, 11], [3.4, 3], "plate"); e([d * 3.4, -49, 12], [3.6, 3.2, 3.2], "dark"); }
   if (stage < 3) return B.P;
-  // the sword, point up in its right hand: cross-guard, the black blade and its red edge
-  box([26, -44, 9], [8, 1.4, 1.4], "steel", 0, .6); c([26, -41, 9], [26, -36, 9], [1.2, 1.2], "dark");
-  face([[24, -46], [28, -46], [29.5, -108], [26, -116], [22.5, -108]], 9, "blade", [.2, 0]);
-  c([27.4, -48, 10.4], [28.4, -106, 10.4], [.38, .32], "edge");
+  e([0, -53, 13], [2.2, 2.2, 2], "steel"); c([0, -51, 13], [0, -45, 13], [1.2, 1.2], "dark"); box([0, -43, 13], [10, 1.3, 1.6], "steel", 0, .6);
+  face([[-2.6, -42], [2.6, -42], [1.6, -3], [0, 0], [-1.6, -3]], 12, "blade", [0, 0]);
+  c([-2.4, -41, 13.4], [-1.4, -3, 13.4], [.35, .3], "edge"); c([2.4, -41, 13.4], [1.4, -3, 13.4], [.35, .3], "edge");
   if (stage < 4) return B.P;
-  // the helm: a tall barrel with a ridge, the red visor slit
-  box([0, -89, 2], [8.5, 8, 7], "plate", 0, 2.2); face([[-8, -96], [0, -104], [8, -96]], 7, "plate", [0, -.8]); c([0, -82, 9.6], [0, -102, 9.6], [.8, .6], "plate");
-  box([0, -91, 9.4], [6, .9, .4], "seam", 0, .3);
+  box([0, -84, 2], [6.8, 8.4, 6.2], "plate", 0, 2.4); e([0, -92, 2], [6.8, 4.4, 6.2], "plate"); c([0, -97, 4], [0, -77, 9], [1, .8], "plate"); c([0, -95, 2], [.8, -105, 0], [1.4, .2], "steel");
+  box([0, -88.5, 8.2], [6.6, 1.2, .6], "steel", 0, .4); box([0, -85.6, 8.2], [4.8, .55, .4], stage >= 5 ? "visor" : "slit", 0, .2);
+  for (let k = 0; k < 3; k++) box([2.4 + k * 1.3, -80, 8], [.3, 1.6, .3], "slit", 0, .2);
+  for (const d of [-1, 1]) for (let k = 0; k < 4; k++) e([d * 5.6, -90 + k * 4, 8.2], [.5, .5, .4], "steel");
   return B.P;
 }
-function* knightUpgrade(seq, calm) {
-  const light = backlight([.3, -1], [-.5, -.5, .6], { keyK: .9, amb: .06, fill: .12, gamma: 1.3, rough: .1, line: 4 });
-  const stages = calm ? [4] : [0, 1, 2, 3, 4];
-  const fr = {}; for (const st of stages) { fr[`s${st}`] = [paintBody(knightParts(st), { w: 140, h: 166, mats: KN_MATS, light, seed: 5401 })]; yield; }
-  const spr = bodyActor((q) => q, fr, [70, 140]);
-  return yield* upgrade(seq, { field: function* (sc) {
-    const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...KN_COLS } }, calm, { haze: { area: [0, 236, 180, 40], ramp: ["sk1", "sk2", "mi"], after: "ruins" } });
-    const K = calm ? [{ t: 0, pose: "s4" }] : [{ t: 0, pose: "s0", alpha: 0 }, { t: 2.6, alpha: 0 }, { t: 3.1, alpha: 1 }, { t: 3.2, pose: "s1" }, { t: 3.6, pose: "s2" }, { t: 4.2, pose: "s3" }, { t: 4.8, pose: "s4" }];
-    return edit(s2, { replace: { knight: imageFor(layerOf(sc, "knight"), spr, 1.35, K) } });
-  } });
+function* knightStory(seq, calm) {
+  const W = 180, H = 320, gy = 266, g = blank(W, H);
+  // the ruins: far broken walls in the haze, near shattered pillars, the field of dead grass
+  paintBand(g, W, H, [[0, 226], [14, 214], [20, 196], [26, 214], [40, 210], [52, 186], [58, 206], [96, 214], [130, 202], [136, 180], [142, 204], [168, 210], [180, 200], [180, 250], [0, 250]], ["cl1", "cl2", "cl2", "cl1"], 180, 250, { grain: .1 });
+  yield;
+  const pil = { ramp: ["ink", "rk0", "rk1", "rk2", "rk3", "cl3"], cell: 6, stretch: [.7, 1.5], key: [.2, -.4, .6], value: 0, gain: .55, lip: "sk4", lipW: 1, lipMin: .3, crack: .14 };
+  paintRock(g, W, H, [[2, gy + 4], [4, 150], [10, 140], [16, 152], [24, 146], [26, gy + 4]], { ...pil, seed: 5410 });
+  paintRock(g, W, H, [[150, gy + 4], [152, 176], [160, 168], [166, 180], [172, 172], [176, gy + 4]], { ...pil, seed: 5411 });
+  paintRock(g, W, H, [[28, gy + 2], [34, 250], [52, 246], [58, gy + 2]], { ...pil, seed: 5412 });
+  paintRock(g, W, H, [[-4, gy - 4], [60, gy - 6], [120, gy - 4], [W + 4, gy - 6], [W + 4, H + 4], [-4, H + 4]], { ramp: ["ink", "rk0", "gr0", "gr1", "rk2", "gr2"], cell: 5, stretch: [2, .6], key: [0, -.8, .5], value: 0, gain: .5, seed: 5413, lip: "sk4", lipW: 1, lipMin: .4,
+    light: [{ x: 90, y: gy, r: 70, sx: 1.8, sy: .5, k: .25 }] });
+  yield;
+  const n = blank(W, H);
+  paintRock(n, W, H, [[-4, 296], [30, 290], [60, 300], [100, 304], [150, 296], [W + 4, 300], [W + 4, H + 4], [-4, H + 4]], { ramp: ["ink", "rk0", "rk1", "gr0"], cell: 6, stretch: [1.6, .7], key: [0, -.8, .5], value: 0, gain: .4, seed: 5414, lip: "sk3", lipW: 1, lipMin: .3 });
+  for (let i = 0; i < 26; i++) { const x = (i * 37) % 180, h = 10 + (i * 13) % 16; for (let y = 0; y < h; y++) { const xx = Math.round(x + y * ((i % 3) - 1) * .3); if (xx >= 0 && xx < W) n[(300 - y) * W + xx] = y > h - 3 ? "sk3" : "gr0"; } }
+  yield;
+  const light = backlight([.15, -1], [-.5, -.3, .7], { keyK: .5, amb: .05, fill: .06, rimK: 2.4, rough: .08, line: 3 });
+  const stages = calm ? [5] : [0, 1, 2, 3, 4, 5], fr = {};
+  for (const st of stages) { fr[`s${st}`] = [paintBody(knight4Parts(st), { w: 150, h: 242, mats: KN4_MATS, light, seed: 5420 })]; yield; }
+  const spr = bodyActor((b) => b, fr, [75, 236]);
+  // the helm, close: the same parts at seven times the size, the visor dark and then alight
+  const hl = { ...light, rimK: 2.6, rough: .04 }, hfr = {};
+  for (const st of calm ? [5] : [4, 5]) { hfr[`h${st}`] = [paintBody(knight4Parts(st, [90, 650], 6.2), { w: 180, h: 214, mats: KN4_MATS, light: hl, seed: 5421 })]; yield; }
+  const helmSpr = bodyActor((b) => b, hfr, [0, 0]);
+  // the swarm: nanobot specks streaming in from the dark to where each piece of him forms
+  const X = 90, specks = calm ? [] : Array.from({ length: 64 }, (_, i) => { const side = i % 2 ? 1 : -1, sx = X + side * (60 + (i * 17) % 50), sy = 80 + (i * 29) % 170, tx = X + ((i * 7) % 30 - 15), ty = gy - 6 - ((i * 11) % 160), t0 = .3 + (i % 16) * .16, t1 = t0 + 1 + (i % 5) * .15;
+    return { shape: "poly", points: i % 4 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[0, 0], [2, 0], [2, 2], [0, 2]], x: sx, y: sy, fill: i % 9 === 0 ? "rd2" : i % 3 ? "ar2" : "ar0", alpha: 0,
+      keys: [{ t: 0, alpha: 0 }, { t: t0, alpha: 1, x: sx, y: sy }, { t: (t0 + t1) / 2, x: (sx + tx) / 2 + side * 14, y: (sy + ty) / 2 - 20 }, { t: t1, x: tx, y: ty, alpha: 1 }, { t: t1 + .1, alpha: 0 }] }; });
+  const STAGE_T = [1.2, 1.9, 2.6, 3.2, 3.9, 4.6];
+  const kKeys = calm ? [{ t: 0, x: X, y: gy + 2, pose: "s5" }] : [{ t: 0, x: X, y: gy + 2, pose: "s0", alpha: 0 }, { t: 1.0, alpha: 0 }, { t: 1.5, alpha: 1 }, ...STAGE_T.slice(1).map((t, i) => ({ t, pose: `s${i + 1}` }))];
+  const plane = (id, area, shapes) => ({ id, kind: "vector", area, view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes });
+  const field = { id: "knField", w: W, h: H, period: 8, still: .3, seed: 5430, palette: KN_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [70, "sk1"], [140, "sk2"], [190, "sk3"], [224, "sk4"], [244, "sk5"]] },
+    smokeOf(calm, "storm", [0, 0, W, 170], { scale: [64, 22], ramp: ["sk0", "cl0", "cl1", "cl2", "cl3"], threshold: .48, profile: [0, .4, 1], light: [0, 1], lit: .7, speed: [-3, 0], seed: 5431 }),
+    { kind: "glow", x: 90, y: 236, r: 110, squash: 2.4, tint: "sk5", amounts: [.15, .3, .45], into: ["sk2", "sk3", "sk4", "sk5", "cl1", "cl2", "cl3"], only: ["sky", "storm"], falloff: 1.3 },
+    gridSprite("ruins", g, W, H),
+    smokeOf(calm, "mist", [0, 226, W, 40], { scale: [44, 9], ramp: ["cl2", "cl3", "sk3"], threshold: .55, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [3, 0], seed: 5432 }),
+    smokeOf(calm, "cloak", [40, 120, 110, 150], { scale: [18, 22], ramp: ["ink", "ar0", "ar1"], threshold: .62, edge: .04, column: [96, 30, 10], profile: [0, .5, 1], light: [0, -1], lit: .3, speed: [3, -3], warpSpeed: [1, -1], seed: 5433 }),
+    { id: "knight", kind: "image", sprite: spr, area: [10, 20, 160, 252], fps: 1, keys: kKeys },
+    { kind: "glow", x: X, y: 70, r: 14, squash: 1, tint: "rd2", amounts: [.2, .4], into: ["ar1", "ar2", "ar3", "ar4", "rd", "rd2"], only: ["knight"], ...(calm ? {} : { rise: [4.6, 5.0] }), falloff: 1 },
+    plane("swarm", [0, 40, W, 240], specks),
+    gridSprite("near", n, W, H),
+    { kind: "particles", area: [20, 60, 140, 200], count: calm ? 0 : 30, drift: [-14, -30], wobble: 3, ramp: ["ar1", "ar2", "rd"], cycles: 1, spread: 2, seed: 5434 },
+  ] };
+  const helm = { id: "knHelm", w: W, h: H, period: 8, still: .3, seed: 5440, palette: KN_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [120, "sk1"], [240, "sk2"], [320, "sk3"]] },
+    smokeOf(calm, "storm", [0, 0, W, H], { scale: [50, 30], ramp: ["sk0", "cl0", "cl1", "cl2"], threshold: .5, profile: [0, .4, 1], light: [0, 1], lit: .6, speed: [-4, 0], seed: 5441 }),
+    { id: "helm", kind: "image", sprite: helmSpr, area: [0, 0, W, H], fps: 1, keys: calm ? [{ t: 0, x: 0, y: 100, pose: "h5" }] : [{ t: 0, x: 0, y: 104, pose: "h4" }, { t: .7, pose: "h5" }, { t: 1.8, y: 100 }] },
+    { kind: "glow", x: 90, y: 170, r: 60, squash: 3, tint: "rd2", amounts: [.15, .3], into: ["ar1", "ar2", "ar3", "ar4", "rd", "rd2", "rd3"], only: ["helm"], ...(calm ? {} : { rise: [.7, 1.1] }), falloff: 1.1 },
+    smokeOf(calm, "bots", [0, 200, W, 120], { scale: [16, 16], ramp: ["ink", "ar0", "ar1"], threshold: .64, edge: .04, profile: [0, .4, 1], light: [0, -1], lit: .3, speed: [4, -2], seed: 5442 }),
+  ] };
+  const title = seq.title;
+  return seqOf("nanobotKnight", title, { field, helm }, [
+    { scene: "field", duration: 5200, transition: { kind: "fade", duration: 900 }, key: calm ? 1000 : 4400 },
+    { scene: "helm", duration: 1800, key: 1400 },
+    { scene: "field", duration: 3000, sceneAt: 5200, key: 1500, captions: [nameCaption(title, [700, 3000], 300)] },
+  ]);
 }
 
 // ------------------------------------------------------------------ the Psychic Crystal
@@ -1041,5 +1102,5 @@ const finish = (id, make) => function* (seq, calm) {
     const layers = sc.layers.slice(); layers.splice(at + 1, 0, smokeOf(calm, `breath${k}`, area, { ramp, profile: [0, .5, 1], light: [0, -1], lit: .5, seed: 600 + k, fps: 8, ...o })); scenes[name] = { ...sc, layers }; });
   return { ...out, scenes };
 };
-const PASS2 = { machineQueen: queenStory, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideUpgrade, nanobotKnight: knightUpgrade, psychicCrystal: crystalUpgrade, voidWalker: voidStory, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
+const PASS2 = { machineQueen: queenStory, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideUpgrade, nanobotKnight: knightStory, psychicCrystal: crystalUpgrade, voidWalker: voidStory, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
 export const CAPTURE_UPGRADES_4 = f(Object.fromEntries([...new Set([...Object.keys(PASS2), ...Object.keys(FINISH), ...Object.keys(FINISH_PALETTE)])].map((id) => { const make = PASS2[id] || UPGRADES_3[id]; return [id, FINISH[id] || FINISH_PALETTE[id] ? finish(id, make) : make]; })));
