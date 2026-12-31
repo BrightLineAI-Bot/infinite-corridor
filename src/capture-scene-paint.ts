@@ -255,6 +255,12 @@ function texture(kind, x, y, nx, ny, seed) {
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = ix + i + vnoise(ix + i, iy + j, seed + 41) * .9, cy = iy + j + vnoise(ix + i + 30, iy + j, seed + 41) * .9, d = (X - cx) ** 2 + (Y - cy) ** 2; if (d < b1) { b2 = b1; b1 = d; bv = vnoise((ix + i) * 3.1, (iy + j) * 2.7, seed + 43); } else if (d < b2) b2 = d; }
     return (bv - .5) * .16 + (Math.sqrt(b2) - Math.sqrt(b1) < .14 ? -.14 : 0) + n * .04;
   }
+  // chunky stone facets (2026-12-31, the Rift Colossus): big jittered cells, each its own plane of value, a dark crack where they meet
+  if (kind === "facets") {
+    const X = x / 15, Y = y / 11, ix = Math.floor(X), iy = Math.floor(Y); let b1 = 9, b2 = 9, bv = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = ix + i + vnoise(ix + i, iy + j, seed + 81) * .9, cy = iy + j + vnoise(ix + i + 30, iy + j, seed + 81) * .9, d = (X - cx) ** 2 + (Y - cy) ** 2; if (d < b1) { b2 = b1; b1 = d; bv = vnoise((ix + i) * 3.1, (iy + j) * 2.7, seed + 83); } else if (d < b2) b2 = d; }
+    return (bv - .5) * .22 + (Math.sqrt(b2) - Math.sqrt(b1) < .05 ? -.1 : 0);
+  }
   if (kind === "stripescale") return texture("stripe", x, y, nx, ny, seed) * .7 + texture("scales", x, y, nx, ny, seed) * .8;
   if (kind === "wrinkle") return (Math.abs(vnoise(x / 5, y / 2.2, seed + 47) - .5) < .06 ? -.14 : 0) + (vnoise(x / 2, y / 2, seed + 48) - .5) * .1;
   if (kind === "stripe") return ((x + Math.round((vnoise(x / 9, y / 5, seed + 17) - .5) * 4)) % 7 < 2 ? -.13 : 0) + n * .07;

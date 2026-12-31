@@ -362,4 +362,76 @@ export function* hollowMarshalSequenceGen(calm) {
   ], { color: "tx", shadow: "ink" });
 }
 
-export const CAPTURE_PAINTED_6 = f({ gateRevenant: gateRevenantSequenceGen, hollowMarshal: hollowMarshalSequenceGen });
+// ================================================================== the Rift Colossus
+// renderer.ts actor(): a maroon block body (#713841 over #2b2022), one huge raised right arm, a smaller off arm, a small dark
+// head (#22191a) with a copper eye (#c18352). "Something too large for any one room, gathered into a body because a body was the
+// only shape the room could hold." / "Where it fell the floor is level." Painted as one fused mass of rift-stone, the seams where
+// it was gathered glowing faintly copper, filling a hall too small for it.
+export const COLOSSUS_PALETTE = f({
+  ink: "#050407", h0: "#0b0a10", h1: "#14121b", h2: "#1f1c28", h3: "#2e2a38", h4: "#433e4e", h5: "#5e5868",
+  w0: "#2a3450", w1: "#4a5a7e", w2: "#8a9cbc", w3: "#d6e2f0",
+  r0: "#160e11", r1: "#2b2022", r2: "#4a2a31", r3: "#713841", r4: "#9a5658", r5: "#c07a6e",
+  hd0: "#100b0c", hd1: "#22191a", hd2: "#3a2a2a",
+  c0: "#6a3a1e", c1: "#c18352", c2: "#f2c48a", c3: "#fff0d0",
+  d0: "#3a3440", d1: "#6a6270", d2: "#9a92a0", tx: "#f2ece8",
+});
+export const COLOSSUS_SCENE = f({ dur: 7800, title: "The Rift Colossus" });
+const COLOSSUS_MATS = f({
+  hide: { ramp: ["ink", "r0", "r1", "r2", "r3", "r4"], tex: "facets", texK: 1, rim: "w1", dither: .15 },
+  far: { ramp: ["ink", "ink", "r0", "r1", "r2", "r3"], tex: "facets", texK: .9, rim: "w1", dither: .15 },
+  plate: { ramp: ["ink", "r1", "r2", "r3", "r4", "r5"], tex: "facets", texK: 1, rim: "w2", dither: .15 },
+  head: { ramp: ["ink", "hd0", "hd1", "hd2"], tex: "facets", texK: .6, rim: "w1", dither: .15 },
+  eye: { ramp: ["c1", "c2", "c3"], emit: 1, spec: .3, glint: "c3" },
+});
+// arm: 0 low, 1 raised high, 2 brought down to the floor.
+function colossusParts({ arm = 0 }, o, K) {
+  const R = sculptRig(o, K), lerp = (a, b, k) => a + (b - a) * k;
+  const up = arm <= 1 ? arm : 0, slam = arm > 1 ? 1 : 0;
+  // short pillar legs under the mass
+  for (const [s, m, z] of [[-1, "far", -10], [1, "hide", 10]]) { R.tube([[s * 30, -86, 26, z], [s * 34, -40, 23, z], [s * 36, -10, 22, z]], m, 1); R.e([s * 38, -8, z + 4], [26, 10, 20], m, 0, 1); }
+  // the off arm, small, hanging forward
+  R.tube([[-58, -188, 18, -10], [-76, -146, 15, -8], [-72, -110, 13, -4]], "far", 1); R.e([-72, -98, -2], [14, 13, 12], "far", .2, 1);
+  // one mass: hips, a vast barrel trunk, the shoulders a ridge of stone it carries its head low between
+  R.e([0, -98, 0], [38, 26, 28], "hide", 0, 1); R.e([2, -150, 2], [50, 42, 32], "hide", 0, 1); R.e([6, -192, 0], [76, 36, 38], "plate", 0, 1);
+  R.e([28, -206, 8], [36, 22, 26], "plate", .3, 1); R.e([-34, -200, 6], [30, 20, 24], "plate", -.3, 1);
+  // the head, small and dark, sunk forward; one copper eye
+  R.e([-8, -226, 18], [19, 16, 17], "head", 0, 2); R.e([-6, -216, 26], [14, 8, 12], "head", 0, 2);
+  R.e([-2, -226, 34], [3.6, 2.6, 3], "eye", 0, 0);
+  // the great right arm: a shoulder boulder, the upper arm, the forearm, a fist like a fallen block
+  const sh = [62, -200], el = slam ? [104, -120] : [lerp(96, 112, up), lerp(-132, -238, up)], fi = slam ? [96, -24] : [lerp(84, 96, up), lerp(-64, -240, up)];
+  R.e([sh[0], sh[1], 14], [34, 30, 30], "hide", 0, 1);
+  R.tube([[sh[0] + 6, sh[1] + 6, 30, 18], [el[0], el[1], 27, 22], [fi[0], fi[1], 26, 26]], "hide", 1);
+  R.e([fi[0], fi[1] + (up > .5 ? -8 : 8), 30], [30, 27, 26], "plate", up * .3, 1);
+  // the seams where it was gathered, glowing faintly copper
+  return R.P;
+}
+function* colossusScene(calm) {
+  const W = W0, H = H0, g = blank(W, H), D = COLOSSUS_SCENE.dur / 1000;
+  // the hall: a tall window of cold light behind, pillars receding, a ribbed vault close overhead, a flagged floor
+  paintRock(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, 284], [-4, 284]], { cell: 8, stretch: [1.8, .8], value: .05, gain: .5, grain: .03, dither: .25, crack: .16, ledge: 3, lipW: 1, lipMin: .45, ramp: ["ink", "h0", "h1", "h2", "h3"], key: [0, .3, .8], lip: "h4", seed: 6311 }); yield;
+  const win = [[58, 280], [58, 120], [64, 92], [76, 74], [90, 66], [104, 74], [116, 92], [122, 120], [122, 280]];
+  paintBand(g, W, H, win, ["w3", "w2", "w1", "w0"], 70, 280, { tx: 6, ty: 10, grain: .15, seed: 6312 });
+  for (let x = 58; x <= 122; x++) for (const y of [140, 200, 250]) if (g[y * W + x] && g[y * W + x][0] === "w") g[y * W + x] = "h1";
+  for (const x of [74, 90, 106]) for (let y = 70; y < 280; y++) if (g[y * W + x] && g[y * W + x][0] === "w") g[y * W + x] = "h1";
+  yield;
+  for (const [x0, x1, s] of [[-4, 30, 1], [150, W + 4, -1]]) paintRock(g, W, H, [[x0, -4], [x1, -4], [x1, 300], [x0, 300]], { cell: 9, stretch: [.6, 1.8], value: -.04, gain: .45, ramp: ["ink", "ink", "h0", "h1", "h2"], key: [s, -.2, .5], lip: "h3", lipW: 1, lipMin: .5, seed: 6313 + x0 });
+  paintRock(g, W, H, [[-4, 276], [W + 4, 276], [W + 4, H + 4], [-4, H + 4]], { cell: 12, stretch: [2.4, .5], value: .08, gain: .55, ramp: ["ink", "h0", "h1", "h2", "h3", "h4"], key: [0, -.7, .5], lip: "w1", lipW: 1, lipMin: .4, seed: 6315 }); yield;
+  const o = [72, 266], K = .82, light = { key: [.2, .2, .9], keyK: .32, amb: .03, fill: .05, wrap: .2, gamma: 1.5, rim: [0, -1], rimK: 2.2, outline: "ink", edgeRim: false, rough: .03, line: 9 };
+  const poses = calm ? { slam: [{ arm: 2 }] } : { low: [{ arm: 0 }], rise: [{ arm: .5 }], high: [{ arm: 1 }], slam: [{ arm: 2 }] };
+  const spr = yield* poseSprite((p) => paintBody(colossusParts(p, o, K), { w: W, h: 268, mats: COLOSSUS_MATS, light, seed: 6316 }), poses, o, 2);
+  const CK = calm ? [{ t: 0, x: 72, y: 296, pose: "slam" }] : keysOf([[0, 72, 298, { pose: "low" }], [2.2, null, null, { pose: "rise" }], [2.8, null, null, { pose: "high" }], [4.0, null, null, { pose: "slam" }], [4.0, 72, 298], [4.2, 72, 296]]);
+  const sc = { id: "colossusHall", w: W, h: H, period: 8, still: .3, seed: 6310, palette: COLOSSUS_PALETTE, layers: [
+    gridSprite("hall", g, W, H),
+    smokeOf(calm, "haze", [40, 60, 100, 220], { scale: [30, 20], ramp: ["w0", "w1", "w2"], threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [0, 2], warpSpeed: [1, -1], seed: 6317 }),
+    { id: "colossus", kind: "image", sprite: spr, keys: CK, area: [0, 0, W, H] },
+    { kind: "glow", x: 70, y: 82, r: 22, squash: 1, tint: "c1", only: ["colossus"], amounts: [.15, .3, .45], into: ["r1", "r2", "r3", "r4", "hd1", "hd2", "c0", "c1", "c2", "h1", "h2"], falloff: 1.4, ...(calm ? {} : { rise: [1.0, 1.8] }) },
+    smokeOf(calm, "floorDust", [0, 250, W, 70], { scale: [40, 10], ramp: ["h1", "h2", "d0", "d1"], threshold: .54, profile: [0, .6, 1], light: [0, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 6318 }),
+    { kind: "particles", area: [10, 0, 160, 120], count: calm ? 12 : 40, drift: [2, 120], wobble: 2, bob: 1, ramp: ["d0", "d1", "d2"], cycles: 1, spread: 2, seed: 6319 },
+    ...(calm ? [] : [{ id: "impact", kind: "vector", area: [0, 220, W, 100], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: Array.from({ length: 6 }, (_, i) => ({ shape: "circle", x: 140 + (i - 3) * 4, y: 300 - i % 2 * 3, r: 0, dots: 9 + i, stroke: ["d1", "d2", "c1"][i % 3], keys: [{ t: 0, alpha: 0, r: 0 }, { t: 3.99, alpha: 0, r: 0 }, { t: 4.0, alpha: 1, r: 2 }, { t: 4.7 + i * .05, alpha: 0, r: 22 + i * 4 }] })) }]),
+  ] };
+  return seqOf("riftColossus", COLOSSUS_SCENE.title, { sc }, [{ scene: "sc", duration: COLOSSUS_SCENE.dur, transition: { kind: "fade", duration: 800 }, key: calm ? 5200 : 5600,
+    ...(calm ? {} : { camera: { from: [0, 0], to: [0, 0], shake: 2, shakeAt: [4000, 4600] } }), captions: [nameCaption(COLOSSUS_SCENE.title, [D * 1000 - 3000, D * 1000], 300)] }], { color: "tx", shadow: "ink" });
+}
+export const riftColossusSequenceGen = colossusScene;
+
+export const CAPTURE_PAINTED_6 = f({ gateRevenant: gateRevenantSequenceGen, hollowMarshal: hollowMarshalSequenceGen, riftColossus: riftColossusSequenceGen });
