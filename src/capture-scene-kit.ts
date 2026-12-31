@@ -41,14 +41,15 @@ export function wing(span, dir, fill, bone, { lift = .55, fingers = 3, droop = .
   const P = (x, y) => [+(dir * x * span).toFixed(2), +(y * span).toFixed(2)], elbow = P(.3, -lift * .62), wrist = P(.56, -lift);
   // the finger tips fan from up-and-out round to down-and-back; the membrane is scalloped deep between them
   const tips = Array.from({ length: fingers + 1 }, (_, i) => { const k = i / fingers, a = -1.15 + k * (1.55 + droop); return P(.56 + Math.cos(a) * (.5 - k * .12), -lift + Math.sin(a) * .5 + k * lift * .55); });
-  const membrane = [[0, 0], elbow, wrist, tips[0]];
-  for (let i = 1; i < tips.length; i++) { const a = tips[i - 1], b = tips[i], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, wx = wrist[0] - mx, wy = wrist[1] - my;
-    membrane.push([+(mx + wx * .3).toFixed(2), +(my + wy * .3).toFixed(2)], b); }
+  const membrane = [[0, 0], elbow, wrist, tips[0]], panels = [];
+  for (let i = 1; i < tips.length; i++) { const a = tips[i - 1], b = tips[i], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, wx = wrist[0] - mx, wy = wrist[1] - my, sc = [+(mx + wx * .3).toFixed(2), +(my + wy * .3).toFixed(2)];
+    membrane.push(sc, b); panels.push([wrist, a, sc, b]); }
   membrane.push(P(.1, .24));
-  return { membrane, bones: [[[0, 0], elbow, wrist], ...tips.map((t) => [wrist, t])], fill, bone };
+  return { membrane, panels, bones: [[[0, 0], elbow, wrist], ...tips.map((t) => [wrist, t])], fill, bone };
 }
-export const wingShapes = (W, x, y, rotKeys, extra = {}) => [
+export const wingShapes = (W, x, y, rotKeys, extra = {}, fill2 = null) => [
   { shape: "poly", points: W.membrane, x, y, fill: W.fill, stroke: W.bone, keys: rotKeys, ...extra },
+  ...(fill2 ? W.panels.filter((_, i) => i % 2).map((pp) => ({ shape: "poly", points: pp, x, y, fill: fill2, keys: rotKeys, ...extra })) : []),
   ...W.bones.map((b) => ({ shape: "poly", open: true, points: b, x, y, stroke: W.bone, keys: rotKeys, ...extra })),
 ];
 // A body part with volume: its dark shape, then a lighter inner shape pulled toward the light (`toward`: [x, y] pixels), so a flat
@@ -91,19 +92,21 @@ export function triShapes(k, head = [], step = []) {
     ...vol([[-36, top - 14], [-30, top - 25], [-14, top - 31], [4, top - 31], [17, top - 25], [23, top - 15], [20, top - 4], [6, top + 1], [-18, top + 1], [-33, top - 5]], "tr2", "tr3", { toward: [-1, -3], k: .74, stroke: "tr0" }),
     S([[-26, top - 2], [-4, top + 1], [14, top - 1], [19, top - 7], [6, top - 3], [-18, top - 3]], "be", null),
     S([[-24, top - 25], [-10, top - 30], [6, top - 29], [-6, top - 27]], "tr1", null),
+    ...[-22, -14, -6, 2, 10].map((x, i) => S([[x, top - 28 + (i === 0 ? 3 : 0)], [x + 3, top - 29], [x + 4, top - 8], [x + 1, top - 7]], "tr1", null)),
     limb(-24, top - 6, L + 6, 13, 9, legF, "tr2"), limb(16, top - 4, L + 4, 10, 8, legB, "tr2"),
     ...[-24, 16].map((x) => S([[x - 5, 0], [x - 5, -2], [x + 6, -2], [x + 7, 0]], "tr1")),
     // the shield frill behind the head, edged with knobs
     ...knobs,
     H(Array.from({ length: 10 }, (_, i) => { const a = -2.6 + i * .34, r = 17 * frill; return [+(Math.cos(a) * r).toFixed(2), +(Math.sin(a) * r - 6).toFixed(2)]; }).concat([[4, 2], [-4, 4]]), "fr", "tr0"),
     H(Array.from({ length: 8 }, (_, i) => { const a = -2.5 + i * .36, r = 12 * frill; return [+(Math.cos(a) * r).toFixed(2), +(Math.sin(a) * r - 6).toFixed(2)]; }).concat([[3, 0], [-3, 2]]), "fr1", null),
+    H(ell(-3 * frill, -14 * frill, 3.4 * frill, 2.6 * frill, 10), "fr", null), H(ell(3 * frill, -10 * frill, 2.6 * frill, 2 * frill, 10), "fr", null),
     // the skull, the beak, the horns, the eye
     H([[-2, -6], [8, -10], [18, -8], [26, -2], [27, 4], [18, 7], [6, 7], [-2, 3]], "tr3"),
     H([[18, 6], [26, 4], [27, 1], [31, 4], [27, 9], [20, 9]], "tr2"),
     H([[26, -1], [32, 2], [30, 6], [26, 5]], "bk", "tr0"),
     H([[20, -6], [22 + 2 * horn, -8 - 6 * horn], [24, -4]], "hn", "hn0"),
-    H([[8, -9], [11 + 12 * horn, -12 - 16 * horn], [13, -7]], "hn", "hn0"),
-    H([[4, -8], [6 + 10 * horn, -11 - 14 * horn], [9, -7]], "hn0", "tr0"),
+    H(band([[10, -8], [12 + 8 * horn, -12 - 10 * horn], [18 + 14 * horn, -14 - 14 * horn]], 4, .8), "hn", "hn0"),
+    H(band([[6, -7], [8 + 7 * horn, -11 - 9 * horn], [13 + 12 * horn, -13 - 12 * horn]], 3.4, .8), "hn0", "tr0"),
     H(ell(12, -3, k ? 1.6 : 2.4, k ? 1.6 : 2.6, 10), "ew", "tr0"),
     H(ell(12.6, -3, k ? .8 : 1.3, k ? .9 : 1.4, 8), "ey", null),
   ];

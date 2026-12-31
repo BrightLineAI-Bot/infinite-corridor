@@ -118,36 +118,46 @@ const TYRANT_PALETTE = {
   cs0: "#2a0c0c", cs1: "#4a1610", cs2: "#702412", cs3: "#a03c16", cs4: "#d46222",
   rk0: "#090405", rk1: "#130909", rk2: "#1e0f0d", rk3: "#2e1712", rim: "#7a3216",
   la0: "#5a0e06", la1: "#a8240a", la2: "#e05a12", la3: "#ffa63a", la4: "#fff0b4",
-  dr0: "#120404", dr1: "#2a0907", dr2: "#4a110b", dr3: "#7a1e10", dm0: "#1c0606", dy: "#ffd24a", tx: "#fbe8d8",
+  dr0: "#3a0c0a", dr1: "#5a0f0b", dr2: "#a8221a", dr3: "#d2452e", be: "#e09a4a", be0: "#a86428", dm0: "#7a1410", dm1: "#b8382a", hn: "#2a1c18", hn1: "#5a4a40", th: "#fff4e0", dy: "#ffd24a", tx: "#fbe8d8",
 };
 const TY_ROCK = ["rk0", "rk1", "rk2", "rk3"];
 function tyrantDragon(calm) {
-  // a black shape against the fire, facing left: wings raised in a V behind, the neck arched, the head lifting to roar at 4.6 s (held,
-  // lifted, in the calm version); the lava's light picks out its edges (the glow layers after it)
+  // the game's red dragon (crimson-dragon-render.ts DRAGON_ART, drawDragonBody), perched on the rim facing left: red hide over a darker
+  // back, an orange belly, red membrane wings with dark bones raised in a V behind, a long neck, a long horned head with a toothed jaw,
+  // a spined back and a long tail; it lifts its head and roars at 4.6 s (held, lifted, in the calm version). The lava below lights it.
   const BOB = calm ? [] : [[0, 0], [3, 0], [4.2, -3], [5.6, -1], [7.6, -3]];
   const liftL = calm ? [{ t: 0, rot: .1 }] : [{ t: 0, rot: -.08 }, { t: 2.6, rot: -.08 }, { t: 3.8, rot: .14 }, { t: 4.8, rot: .04 }, { t: 6, rot: .18 }, { t: 7.6, rot: .12 }];
   const liftR = liftL.map((q) => ({ ...q, rot: -q.rot }));
   const roar = calm ? [{ t: 0, rot: .38 }] : [{ t: 0, rot: 0 }, { t: 4.2, rot: 0 }, { t: 4.8, rot: .42 }, { t: 7.6, rot: .38 }];
   const jaw = calm ? [{ t: 0, rot: -.1 }] : [{ t: 0, rot: .34 }, { t: 4.4, rot: .34 }, { t: 4.9, rot: -.12 }, { t: 7.6, rot: -.08 }];
   const kb = bobY(0, BOB), hx = 66, hy = 188;
-  const WL = wing(60, -1, "dm0", "dr0", { lift: .95, droop: .3, fingers: 4 }), WR = wing(62, 1, "dm0", "dr0", { lift: 1, droop: .3, fingers: 4 });
-  const S = (pts, fill = "dr0", stroke = "ink") => ({ shape: "poly", points: pts, fill, stroke, keys: kb });
+  const WL = wing(54, -1, "dm0", "dr0", { lift: .95, droop: .3, fingers: 4 }), WR = wing(56, 1, "dm1", "dr0", { lift: 1, droop: .3, fingers: 4 });
+  const S = (pts, fill = "dr2", stroke = "dr0") => ({ shape: "poly", points: pts, fill, stroke, keys: kb });
+  const V = (pts, dark, lit, toward = [-1, -2]) => vol(pts, dark, lit, { toward, k: .72, stroke: "dr0", keys: kb });
   const H = (q) => ({ ...q, x: hx, y: hy, keys: keys(roar, bobY(hy, BOB)) });
-  const spine = (pts) => pts.map(([x, y], i) => S([[x - 3, y + 1], [x + (i % 2), y - 5], [x + 3, y + 1]]));
+  const spine = (pts) => pts.map(([x, y], i) => S([[x - 3, y + 1], [x + (i % 2), y - 5], [x + 3, y + 1]], "dr1"));
+  const torso = [[78, 257], [81, 247], [93, 240], [110, 239], [123, 244], [128, 254], [119, 262], [96, 264], [84, 263]];
   return [
-    ...wingShapes(WL, 96, 243, keys(liftL, bobY(243, BOB))), ...wingShapes(WR, 104, 242, keys(liftR, bobY(242, BOB))),
-    S(band([[124, 255], [138, 261], [150, 272], [160, 286], [172, 294], [186, 296]], 14, 2)),
-    S(band([[118, 258], [123, 266], [126, 274]], 10, 6)), S(band([[90, 257], [86, 266], [84, 274]], 10, 6)),
-    S([[78, 257], [81, 247], [93, 240], [110, 239], [123, 244], [128, 254], [119, 262], [96, 264], [84, 263]]),
-    S(band([[86, 247], [77, 235], [74, 221], [78, 208], [74, 196], [66, 189]], 15, 8)),
-    ...spine([[104, 239], [114, 240], [80, 233], [77, 219], [77, 206]]),
-    S([[82, 262], [96, 263.5], [112, 262], [100, 260]], "dr2", null),
-    { shape: "poly", points: [[0, 0], [-12, -1], [-24, 1], [-22, 4], [-10, 5], [-2, 4]], x: hx - 3, y: hy + 1, fill: "dr0", stroke: "ink", keys: keys(jaw, bobY(hy + 1, BOB)) },
-    H({ shape: "poly", points: [[4, 2], [2, -6], [-8, -10], [-18, -12], [-28, -11], [-31, -7], [-20, -4], [-10, -1], [-4, 4]], fill: "dr0", stroke: "ink" }),
-    H({ shape: "poly", points: [[-2, -7], [6, -12], [14, -12], [6, -8]], fill: "dr0", stroke: "ink" }),
-    H({ shape: "poly", points: [[-8, -10], [-4, -16], [3, -18], [-2, -12]], fill: "dr0", stroke: "ink" }),
+    ...wingShapes(WL, 96, 243, keys(liftL, bobY(243, BOB)), {}, "dr1"),
+    ...V(band([[124, 255], [138, 261], [150, 272], [160, 286], [172, 294], [186, 296]], 14, 2), "dr1", "dr2", [0, -2]),
+    S([[184, 294], [192, 290], [190, 300]], "hn", "dr0"),
+    ...V(band([[118, 258], [123, 266], [126, 274]], 10, 6), "dr1", "dr2"),
+    ...V(torso, "dr2", "dr3", [-1, -3]),
+    S([[82, 260], [96, 263], [114, 261], [120, 256], [104, 259], [88, 258]], "be", null),
+    ...wingShapes(WR, 104, 242, keys(liftR, bobY(242, BOB)), {}, "dm0"),
+    ...V(band([[86, 247], [77, 235], [74, 221], [78, 208], [74, 196], [66, 189]], 15, 8), "dr2", "dr3", [-1, -1]),
+    S(band([[90, 249], [82, 236], [80, 222], [83, 210]], 5, 3), "be", null),
+    ...spine([[104, 238], [114, 239], [96, 239], [86, 236], [83, 222], [84, 209]]),
+    ...V(band([[90, 257], [86, 266], [84, 274]], 10, 6), "dr2", "dr3"),
+    ...[0, 1, 2].map((i) => S([[80 + i * 3, 273], [82 + i * 3, 278], [84 + i * 3, 273]], "hn", null)),
+    { shape: "poly", points: [[0, 0], [-12, -1], [-24, 1], [-22, 4], [-10, 5], [-2, 4]], x: hx - 3, y: hy + 1, fill: "dr1", stroke: "dr0", keys: keys(jaw, bobY(hy + 1, BOB)) },
+    ...[-6, -10, -14, -18].map((x) => ({ shape: "poly", points: [[x, 1], [x - 1, -2], [x - 2, 1]], x: hx - 3, y: hy + 1, fill: "th", keys: keys(jaw, bobY(hy + 1, BOB)) })),
+    H({ shape: "poly", points: [[4, 2], [2, -6], [-8, -10], [-18, -12], [-28, -11], [-31, -7], [-20, -4], [-10, -1], [-4, 4]], fill: "dr2", stroke: "dr0" }),
+    H({ shape: "poly", points: [[0, -6], [-10, -9], [-20, -10], [-12, -7]], fill: "dr3" }),
+    ...[-12, -16, -20, -24].map((x) => H({ shape: "poly", points: [[x, -4], [x - 1, -1], [x - 2, -4]], fill: "th" })),
+    H({ shape: "poly", points: [[-2, -7], [10, -13], [26, -16], [12, -9]], fill: "hn", stroke: "dr0" }),
+    H({ shape: "poly", points: [[-6, -9], [2, -18], [14, -24], [4, -13]], fill: "hn", stroke: "dr0" }),
     H({ shape: "poly", points: [[-14, -9], [-17, -10], [-16, -8]], fill: "dy" }),
-    ...[0, 1, 2].map((i) => S([[80 + i * 3, 273], [82 + i * 3, 278], [84 + i * 3, 273]], "dr2", null)),
   ];
 }
 function tyrantScene(calm) {
@@ -169,9 +179,10 @@ function tyrantScene(calm) {
       { kind: "water", x: cx + 18, y0: rimY + 3, y1: 318, w0: 2, w1: 4, lean: 20, ramp: ["la0", "la1", "la2", "la3"], streak: 5, cycles: 2, seed: 38 },
       { kind: "glow", x: cx, y: rimY + 6, r: 90, squash: 1.6, tint: "la2", amounts: [.15, .3], into: ["rk1", "rk2", "rk3", "rim", "la0", "la1", "cs3", "cs4"], only: ["cone", "sea"], falloff: 1.4 },
       { id: "dragon", kind: "vector", area: [0, 60, w, 280], view: { x: cx - cx * 1.35, y: rimY - rimY * 1.35, scale: 1.35, squash: 1, up: 0 }, shapes: tyrantDragon(calm) },
+      { kind: "haze", area: [0, 100, w, 180], tint: "dr0", amounts: [.25, .5], into: ["dr0", "dr1", "dr2", "dm0", "dm1", "hn"], from: .7, to: 0, only: ["dragon"], dither: 1 },
       // the lava's light from below: on the edges of its wings, its belly and its jaw
-      { kind: "glow", x: cx + 4, y: rimY + 8, r: 120, squash: 1.1, tint: "la3", amounts: [.2, .4, .6], into: ["dr0", "dr1", "dr2", "dr3", "dm0", "la1", "la2", "la3"], only: ["dragon"], edgeOnly: true, rim: 1.5, falloff: 1.1, ...(calm ? {} : { flicker: .15, flickerK: [5, 9] }) },
-      { kind: "glow", x: cx, y: rimY + 4, r: 34, squash: 1.4, tint: "la2", amounts: [.15, .3], into: ["dr0", "dr1", "dr2", "dr3", "la1", "la2"], only: ["dragon"], falloff: 1.3 },
+      { kind: "glow", x: cx + 4, y: rimY + 8, r: 120, squash: 1.1, tint: "la3", amounts: [.2, .4, .6], into: ["dr1", "dr2", "dr3", "be", "dm1", "la2", "la3"], only: ["dragon"], edgeOnly: true, rim: 1.5, falloff: 1.1, ...(calm ? {} : { flicker: .15, flickerK: [5, 9] }) },
+      { kind: "glow", x: cx, y: rimY + 4, r: 44, squash: 1.4, tint: "la3", amounts: [.15, .3], into: ["dr2", "dr3", "be", "dm1", "la2", "la3"], only: ["dragon"], falloff: 1.3 },
       { kind: "particles", area: [cx - 40, 130, 80, 130], count: calm ? 14 : 36, drift: [12, -100], wobble: 4, bob: 2, ramp: ["la1", "la2", "la3", "la4"], cycles: 2, spread: 2, seed: 40 },
     ],
   };
@@ -411,24 +422,26 @@ const LYNX_PALETTE = {
 };
 const LYNX_METEORS = f([[.6, 30, 40, .7], [1.3, 150, 20, .6], [2.0, 90, 30, .8], [2.6, 60, 70, 1.4], [3.4, 140, 50, .7], [4.4, 30, 26, .6]]); // [t, x, y, size]: the fourth falls behind the ridge
 function lynxShapes(fy, calm) {
-  // facing left, feet on y 0 at x 0: a lean white cat-lizard, long in the leg and low in the shoulder, a wedge head swept back into a flat
-  // frill fading white to violet, soft violet fur-quills down the spine, a long tail ending in a violet fan
+  // facing left, feet on y 0 at x 0, as the game draws it (lumen-lynx-render.ts): a long white cat-lizard, low in the shoulder, a big
+  // wedge head with a toothed jaw, a crest of violet fur-spikes swept back from the skull down the neck, a violet stripe along the back,
+  // violet freckles, and a long tail curling up to a violet fan of quills
   const S = (pts, fill, stroke = "wh0") => ({ shape: "poly", points: pts, fill, stroke });
-  const leg = (x, far, fwd) => S(band([[x, -15], [x + fwd * 2, -8], [x - fwd, -3], [x - fwd * 2, 0]], 5, 2.5), far ? "wh0" : "wh1");
+  const leg = (x, far, fwd) => S(band([[x, -10], [x + fwd * 3, -5], [x - fwd * 1, -1], [x - fwd * 3, 0]], 6, 3), far ? "wh1" : "wh2");
   return [
-    leg(14, true, 1), leg(-10, true, -1),
-    S(band([[16, -18], [28, -22], [38, -18], [46, -24], [48, -34]], 5, 2.5), "wh1"),
-    ...[[46, -34], [50, -38], [44, -39], [48, -43], [52, -42]].map(([x, y], i) => S([[x - 3, y + 2], [x + (i % 2 ? 3 : -1), y - 6], [x + 3, y + 2]], i % 2 ? "vi3" : "vi2", "vi1")),
-    ...vol([[-18, -19], [-10, -25], [2, -23], [12, -24], [20, -20], [18, -13], [8, -12], [-2, -13], [-12, -11], [-17, -14]], "wh1", "wh2", { toward: [-1, -2], k: .7, stroke: "wh0" }),
-    S([[-10, -24], [2, -22], [12, -23], [2, -21]], "wh3", null),
-    leg(10, false, 1), leg(-6, false, -1),
-    ...[-8, -2, 4, 10, 15].map((x, i) => S([[x - 2.5, -23], [x + 1, -29 - (i % 2) * 2], [x + 3, -23]], "vi3", "vi1")),
-    ...[-12, -8, -4].map((x) => ({ shape: "circle", r: .7, x, y: -20, fill: "vi4" })),
-    S(band([[-14, -20], [-20, -27], [-23, -33]], 7, 5), "wh2"),
-    S([[-18, -38], [-12, -48], [-6, -46], [-5, -36], [-13, -33]], "vi2", "vi1"),
-    S([[-17, -38], [-12, -45], [-8, -43], [-10, -36]], "vi4", null),
-    ...vol([[-20, -38], [-30, -37], [-37, -34], [-31, -31], [-22, -30], [-18, -34]], "wh2", "wh3", { toward: [0, -1], k: .7, stroke: "wh0" }),
-    { shape: "circle", r: .9, x: -27, y: -35, fill: "ey" },
+    leg(16, true, 1), leg(-12, true, -1),
+    S(band([[20, -14], [32, -16], [40, -24], [42, -36], [38, -44]], 6, 3), "wh2"),
+    S(band([[22, -15], [33, -17], [40, -25]], 2.5, 2), "vi2", null),
+    ...[[36, -46, -.6], [40, -48, -.2], [43, -46, .2], [44, -42, .6], [38, -44, -1]].map(([x, y, a], i) => S([[x - 1.5, y + 2], [x + Math.sin(a) * 8, y - Math.cos(a) * 8], [x + 1.5, y + 2]], i % 2 ? "vi3" : "vi2", "vi1")),
+    ...vol([[-20, -14], [-14, -20], [0, -19], [14, -20], [23, -16], [21, -9], [8, -7], [-4, -8], [-16, -7]], "wh2", "wh3", { toward: [-1, -2], k: .72, stroke: "wh0" }),
+    S([[-16, -18], [-4, -19.5], [10, -20], [20, -17], [8, -18.5], [-4, -18]], "vi2", null),
+    ...[[-10, -14], [-6, -15], [-8, -12]].map(([x, y]) => ({ shape: "circle", r: .7, x, y, fill: "vi3" })),
+    leg(12, false, 1), leg(-8, false, -1),
+    S(band([[-16, -14], [-22, -20], [-26, -24]], 9, 7), "wh2"),
+    S([[-24, -30], [-36, -29], [-44, -25], [-44, -22], [-32, -21], [-24, -20], [-20, -25]], "wh3"),
+    S([[-26, -20], [-42, -20], [-38, -17], [-26, -17]], "wh2"),
+    ...[-30, -34, -38].map((x) => S([[x, -21], [x - 1, -18.5], [x - 2, -21]], "wh3", null)),
+    ...[[-22, -28, -.9], [-18, -27, -.6], [-16, -24, -.3], [-15, -20, 0], [-14, -16, .2]].map(([x, y, a], i) => S([[x - 1.6, y + 1.5], [x + 4 + Math.sin(a) * 4, y - 6 - Math.cos(a) * 2], [x + 1.6, y + 1.5]], i % 2 ? "vi3" : "vi4", "vi1")),
+    S(almond(2.2, 1.2, 10).map(([x, y]) => [x - 31, y - 26]), "vi3", "wh0"),
   ].map((q) => ({ ...q, keys: fy }));
 }
 function lynxScene(calm) {
@@ -521,29 +534,31 @@ function questSequence(calm) {
 const WHALE_PALETTE = {
   ink: "#0a0810", sk0: "#1c2448", sk1: "#3a3a66", sk2: "#6a4a6e", sk3: "#a85e62", sk4: "#e08a5a", sk5: "#ffbe6a", su: "#fff2c4",
   cl0: "#2e2a46", cl1: "#5a3e58", cl2: "#8e5a5e", cl3: "#c8805e", cl4: "#ffc27a",
-  wh0: "#0e1018", wh1: "#1e2230", wh2: "#343a4a", wh3: "#525a6a", be0: "#5a5048", be1: "#8a7a68", fn: "#141822", gd: "#2a2018", ey: "#ffe0a0", rim: "#ffd090", tx: "#fff4e4",
+  wh0: "#0e1420", wh1: "#1b2c42", wh2: "#34506e", wh3: "#7f9bb8", be0: "#8a7e66", be1: "#e8dec6", ev0: "#4a2a10", ev1: "#7a4a1e", ev2: "#b97a36", ev3: "#e2a74c", ev4: "#f4cf8a",
+  kl0: "#4a5460", kl1: "#97a2ae", fn0: "#4a525c", fn1: "#c3ccd6", gl: "#64e3d2", ir: "#e7a128", ew: "#f4ead4", pu: "#140d08", rim: "#ffd090", tx: "#fff4e4",
 };
-// Thunderbelly side on, nose to the left: a long ribbed airship hull that is a whale, gores over its back, a cream grooved belly, a heavy
-// lidded eye, a gondola keel and bomb bay, ducted fans on its flippers, a cross of tail fins behind a fan.
+// Thunderbelly side on, nose to the left, as the game draws it (sky-whale-render.ts): a blimp's envelope of sun-bleached orange gores
+// over its back, ribbed and stitched; a slate-blue whale's hide below with a grooved cream belly; a heavy-lidded amber eye at the nose;
+// a grey gondola keel with teal windows faired into the belly; ducted fans; a cross of slate tail fins behind a fan.
 function whaleShapes(calm) {
   const S = (pts, fill, stroke = "wh0") => ({ shape: "poly", points: pts, fill, stroke });
-  const hull = [[-56, 0], [-50, -12], [-34, -21], [-6, -24], [24, -20], [44, -12], [56, -3], [52, 5], [32, 12], [0, 15], [-30, 13], [-48, 8]];
   const spin = calm ? [] : Array.from({ length: 41 }, (_, i) => ({ t: +(i * .22).toFixed(2), rot: i * 1.3 }));
+  const hull = [[-60, 0], [-55, -11], [-42, -20], [-16, -25], [16, -24], [40, -18], [56, -8], [60, 0], [54, 8], [34, 14], [0, 16], [-34, 14], [-52, 8]];
+  const envelope = [[-56, -6], [-48, -16], [-30, -23], [0, -26], [28, -22], [48, -14], [58, -5], [40, -9], [0, -12], [-36, -10]];
   return [
-    S([[46, -8], [64, -26], [70, -24], [58, -4]], "fn"), S([[46, 4], [64, 20], [70, 18], [58, 2]], "fn"),
-    S([[-20, -18], [-6, -38], [4, -36], [-6, -18]], "fn"),
-    ...vol(hull, "wh1", "wh2", { toward: [-2, -4], k: .8, stroke: "wh0" }),
-    S([[-40, -12], [-24, -19], [0, -21], [24, -17], [0, -18], [-22, -16]], "wh3", null),
-    S([[-48, 5], [-30, 11], [0, 13], [30, 10], [50, 3], [30, 7], [0, 9], [-30, 8]], "be1", null),
-    ...[-34, -18, -2, 14, 30].map((x) => ({ shape: "poly", open: true, points: [[x, -21 + Math.abs(x) * .08], [x + 3, 0], [x, 11]], stroke: "wh0" })),
-    S([[-14, 13], [14, 13], [10, 20], [-10, 20]], "gd", "wh0"),
-    ...[-8, -2, 4].map((x) => ({ shape: "circle", r: .8, x, y: 16, fill: "ey" })),
-    S([[-43, -6], [-37, -7], [-36, -4], [-42, -3]], "ey", "wh0"), S([[-44, -8], [-36, -9], [-36, -7], [-44, -6]], "wh2", null),
-    S([[6, 9], [20, 22], [26, 20], [16, 7]], "fn"),
-    { shape: "circle", r: 5, x: 22, y: 23, stroke: "wh0", fill: "wh1" },
-    { shape: "poly", open: true, points: [[-4, 0], [4, 0]], x: 22, y: 23, stroke: "wh3", keys: spin },
-    { shape: "circle", r: 6, x: 62, y: 0, stroke: "wh0", fill: "wh1" },
-    { shape: "poly", open: true, points: [[0, -5], [0, 5]], x: 62, y: 0, stroke: "wh3", keys: spin },
+    S([[52, -6], [70, -24], [76, -22], [64, -2]], "wh2"), S([[52, 4], [70, 20], [76, 18], [64, 2]], "wh2"), S([[54, -1], [76, -3], [76, 3], [54, 2]], "wh1"),
+    ...vol(hull, "wh1", "wh2", { toward: [-2, -2], k: .82, stroke: "wh0" }),
+    S([[-50, 6], [-30, 12], [0, 14], [30, 11], [50, 5], [30, 8], [0, 10], [-30, 9]], "be1", null),
+    ...[-30, -14, 2, 18].map((x) => ({ shape: "poly", open: true, points: [[x, 9], [x + 6, 13]], stroke: "be0" })),
+    ...vol(envelope, "ev2", "ev3", { toward: [-1, -2], k: .8, stroke: "ev0" }),
+    S([[-34, -18], [-10, -23], [16, -22], [-6, -21]], "ev4", null),
+    ...[-40, -26, -12, 2, 16, 30, 44].map((x) => ({ shape: "poly", open: true, points: [[x, -24 + Math.abs(x) * .14], [x - 1, -10 + Math.abs(x) * .03]], stroke: "ev1" })),
+    { shape: "poly", open: true, points: [[-52, -10], [-30, -13], [0, -14], [30, -12], [52, -8]], stroke: "ev1" },
+    S([[-14, 14], [16, 14], [12, 21], [-10, 21]], "kl1", "kl0"), ...[-7, -1, 5].map((x) => S([[x - 1.5, 16], [x + 1.5, 16], [x + 1.5, 18.5], [x - 1.5, 18.5]], "gl", null)),
+    S(ell(-46, -2, 4, 3, 12), "ew", "wh0"), S(ell(-46.5, -2, 2.4, 2.4, 10), "ir", null), S(ell(-47, -2, 1, 1.4, 8), "pu", null), S([[-51, -5], [-41, -6], [-41, -3.5], [-51, -3]], "wh2", null),
+    S([[8, 10], [22, 22], [28, 20], [18, 8]], "wh1"),
+    { shape: "circle", r: 5, x: 24, y: 23, stroke: "fn0", fill: "fn1" }, { shape: "poly", open: true, points: [[-4, 0], [4, 0]], x: 24, y: 23, stroke: "fn0", keys: spin },
+    { shape: "circle", r: 6, x: 66, y: 0, stroke: "fn0", fill: "fn1" }, { shape: "poly", open: true, points: [[0, -5], [0, 5]], x: 66, y: 0, stroke: "fn0", keys: spin },
   ];
 }
 function whaleScene(calm) {
@@ -558,7 +573,7 @@ function whaleScene(calm) {
       { id: "high", kind: "clouds", area: [0, 30, w, 70], scale: [70, 12], threshold: .55, ramp: ["cl0", "cl1", "cl2"], rim: "cl4", light: [0, 1], lit: .8, speed: calm ? 0 : 1, tile: w * 2, seed: 91 },
       { id: "back", kind: "clouds", area: [0, 190, w, 90], scale: [46, 24], threshold: .48, ramp: ["cl0", "cl1", "cl2", "cl3"], rim: "cl4", light: [.2, -1], lit: .8, speed: calm ? 0 : 1, tile: w * 2, seed: 92, profile: [0, .35, 1] },
       { id: "whale", kind: "vector", area: [0, 80, w, 130], view: { x: 210, y: 160, scale: .78, squash: 1, up: 0 }, keys: drift, shapes: whaleShapes(calm) },
-      { kind: "glow", x: 120, y: 232, r: 260, squash: 1, tint: "rim", amounts: [.3, .6], into: ["wh0", "wh1", "wh2", "wh3", "be1", "fn", "rim"], only: ["whale"], edgeOnly: true, rim: 1.5, falloff: .6 },
+      { kind: "glow", x: 120, y: 232, r: 260, squash: 1, tint: "rim", amounts: [.3, .6], into: ["wh1", "wh2", "wh3", "be1", "ev3", "ev4", "rim"], only: ["whale"], edgeOnly: true, rim: 1.5, falloff: .6 },
       { id: "front", kind: "clouds", area: [0, 160, w, 50], scale: [36, 12], threshold: .62, ramp: ["cl1", "cl2", "cl3"], rim: "cl4", light: [.2, -1], lit: .8, speed: calm ? 0 : 2, tile: w * 2, seed: 93 },
       { id: "sea", kind: "clouds", area: [0, 262, w, 58], scale: [34, 10], threshold: .28, ramp: ["cl0", "cl1", "cl2", "cl3"], rim: "cl4", light: [.2, -1], lit: .8, speed: calm ? 0 : 1, tile: w * 2, seed: 94, profile: [0, .25, 1] },
       { kind: "particles", area: [0, 90, w, 40], count: calm ? 0 : 6, drift: [40, -4], wobble: 2, ramp: ["cl3", "cl4"], cycles: 1, spread: 1, seed: 95 },
@@ -729,58 +744,46 @@ function blobSequence(calm) {
 
 
 // ------------------------------------------------------------------ the forged mounts (Tim): played when Sela's forge hands one over.
-// The Hodback: tactical. The beetle comes over at sunset with its wing-cases up and its hindwings a blur, lobbing mortar shells onto a
-// pack of foes on the ridge; it drops down in a puff of dust, lays a course of stone across their way, and scuttles in behind it as
-// their shots crack on the wall. Drawn as the game draws it (forge-mounts-view.ts hodback): domed elytra with the turret's hatch ring and
-// barrel set in them, a rounded pronotum, a small head with a lamp-bead eye, a shovel clypeus, mandibles, antennae, six jointed legs.
+// The Hodback: tactical. At sunset it trots in and Ramp Hops high over the field, lobbing mortar shells from the air onto a pack of foes
+// on the ridge; it thumps down in a puff of dust, lays a course of stone across their way, and scuttles in behind it as their shots
+// crack on the wall. Drawn as the Standard View draws it (hodSV below).
 const HOD_PALETTE = {
   ink: "#07060a", sk0: "#1c1830", sk1: "#3a2840", sk2: "#6a3a44", sk3: "#a85a48", sk4: "#e08a52", sk5: "#ffc070", su: "#fff0c0",
   cl0: "#2a2034", cl1: "#4a2e3e", cl2: "#7a4446", cl3: "#b86a50",
   gd0: "#0e0c0e", gd1: "#1a1616", gd2: "#2a221e", gd3: "#3e3226", rk0: "#1a1420", rk1: "#2a1e2a", rk2: "#3e2a34",
-  sh0: "#1e1812", sh1: "#3a2f24", sh2: "#5a4b3a", sh3: "#a8936f", lg: "#2a241e", wg: "#e9dcbc", wg0: "#9a8c74", pl0: "#3a352f", pl1: "#6f665a", pl2: "#958a7a",
+  pl0: "#3a352f", pl1: "#6f665a",
+  hd0: "#2e2822", hd1: "#4f453b", hd2: "#7d6f60", hd3: "#a89886", hb: "#6b4a2c", hbr: "#3c2a19", rv: "#c9b89a", te: "#e6ecf0",
   br: "#2a2824", ey: "#ffcf6a", tw: "#9aa3ac", st0: "#3a3430", st1: "#6a625a", st2: "#9a9084",
   fo0: "#0c0809", fo1: "#1c1012", fe: "#ff5a3a", bu0: "#ff8a2a", bu1: "#ffd86a", ds: "#8a7060", tx: "#fff4e4",
 };
-// The beetle facing right, feet on y 0. `open`: keys of 0..1, its wing-cases raised and hindwings out (flying); `flap`: hindwing rot keys.
-function hodBeetle(open, flap, legKeys) {
-  const S = (pts, fill, stroke = "ink", kk = []) => ({ shape: "poly", points: pts, fill, stroke, keys: kk });
-  const shut = open.map((q) => ({ t: q.t, alpha: 1 - q.v })), up = open.map((q) => ({ t: q.t, alpha: q.v })), lift = open.map((q) => ({ t: q.t, rot: -1.1 * q.v }));
-  const leg = (x, far, sw) => ({ shape: "poly", open: true, points: [[0, 0], [4 * (x > 0 ? 1 : -1) + 2, -5], [7 * (x > 0 ? 1 : -1), 6]], x, y: -6, stroke: far ? "ink" : "lg", keys: legKeys.map((q) => ({ t: q.t, rot: q.rot * sw })) });
-  const legW = (x, far, sw) => [leg(x, far, sw), { ...leg(x, far, sw), points: leg(x, far, sw).points.map(([a, b]) => [a + .8, b]) }];
+// The Hodback facing right, feet on y 0, as the Standard View draws it (forge-mounts-render.ts drawHodback; FORGE_MOUNTS.hodback.view): a
+// squat grey-brown mason-beast on four short thick legs with a paler belly, a flat steel trowel for a snout and a lamp-bead eye, and on
+// its back the hod: a riveted brown turret box on a strap with a plated hatch ring and the mortar's barrel, forward and up.
+function hodSV(turretRot, legKeys) {
+  const S = (pts, fill, stroke = "hd0", kk = []) => ({ shape: "poly", points: pts, fill, stroke, keys: kk });
+  const leg = (x, far, sw) => ({ shape: "poly", points: [[-4, 0], [4, 0], [4, 8], [5, 10], [-5, 10], [-4, 8]], x, y: -10, fill: far ? "hd1" : "hd2", stroke: "hd0", keys: legKeys.map((q) => ({ t: q.t, rot: q.rot * sw })) });
   return [
-    ...legW(-10, true, 1), ...legW(0, true, -1), ...legW(10, true, 1),
-    // the abdomen, seen once the cases lift
-    S([[-22, -6], [-24, -12], [-18, -20], [-4, -22], [10, -18], [14, -8], [4, -4], [-12, -3]], "sh0", "ink", up), 
-    ...[-16, -10, -4, 2].map((x) => ({ shape: "poly", open: true, points: [[x, -19], [x + 1, -5]], stroke: "sh1", keys: up })),
-    // the hindwings: long membranes from the shoulder, flapping (a blur of dithered frames)
-    { shape: "poly", points: [[0, 0], [-14, -10], [-40, -14], [-52, -10], [-40, -4], [-10, 2]], x: 6, y: -22, fill: "wg", stroke: "wg0", alpha: .55, keys: keys(up.map((q) => ({ t: q.t, alpha: q.alpha * .55 })), flap) },
-    { shape: "poly", points: [[0, 0], [-14, -14], [-38, -24], [-50, -22], [-38, -12], [-10, -2]], x: 6, y: -22, fill: "wg", stroke: "wg0", alpha: .4, keys: keys(up.map((q) => ({ t: q.t, alpha: q.alpha * .4 })), flap.map((q) => ({ t: q.t, rot: -q.rot }))) },
-    // the wing-cases: shut, one glossy dome; up, a raised case hinged at the front
-    ...vol([[-22, -6], [-21, -15], [-12, -23], [2, -26], [13, -22], [17, -12], [15, -6], [0, -4]], "sh1", "sh2", { toward: [-1, -2], k: .76, keys: shut }),
-    S([[-14, -20], [-4, -24], [6, -24], [-4, -21]], "sh3", null, shut),
-    { shape: "poly", points: [[0, 0], [-6, -6], [-20, -8], [-30, -4], [-22, 2], [-6, 3]], x: 10, y: -22, fill: "sh2", stroke: "ink", keys: keys(up, lift) },
-    { shape: "poly", points: [[-4, -3], [-16, -6], [-24, -3], [-14, -1]], x: 10, y: -22, fill: "sh3", keys: keys(up, lift) },
-    // the turret: the hatch ring set in the dome, the barrel forward and up
-    S([[-5, -24], [-5, -30], [7, -30], [7, -24]], "pl1"), S([[-5, -30], [-5, -31], [7, -31], [7, -30]], "pl2", null),
-    S(band([[5, -28], [24, -34]], 4, 3.5), "br"),
-    // the pronotum, the head, the lamp-bead eye, the shovel clypeus, mandibles and antennae
-    ...vol([[13, -7], [14, -19], [21, -22], [28, -17], [29, -8]], "pl0", "pl1", { toward: [-1, -2], k: .7 }),
-    S([[27, -10], [30, -16], [36, -15], [39, -10], [32, -6]], "sh0"),
-    { shape: "circle", r: 1.6, x: 33, y: -13, fill: "ey" },
-    S([[36, -8], [46, -6], [47, -4], [36, -4]], "tw", "ink"),
-    { shape: "poly", open: true, points: [[37, -6], [41, -2], [44, -3]], stroke: "lg" },
-    { shape: "poly", open: true, points: [[33, -15], [40, -24], [48, -26]], stroke: "lg" }, { shape: "poly", open: true, points: [[31, -16], [34, -26], [40, -30]], stroke: "lg" },
-    ...legW(-12, false, -1), ...legW(-1, false, 1), ...legW(11, false, -1),
+    leg(-12, true, 1), leg(10, true, -1),
+    ...vol([[-24, -8], [-22, -18], [-10, -24], [8, -24], [20, -18], [24, -8], [16, -2], [-16, -2]], "hd1", "hd2", { toward: [-1, -2], k: .78, stroke: "hd0" }),
+    S([[-18, -6], [0, -3], [18, -6], [14, -2], [-14, -2]], "hd3", null),
+    S([[-26, -12], [-32, -10], [-30, -6], [-24, -8]], "hd1"),
+    S([[18, -16], [26, -18], [30, -12], [26, -6], [18, -6]], "hd2"), S(ell(24, -14, 1.6, 1.6, 8), "ey", null),
+    S([[28, -10], [44, -6], [46, -3], [28, -5]], "tw", "hd0"), S([[30, -9], [44, -5.5], [44, -4.8], [30, -8]], "te", null),
+    S([[-14, -22], [14, -22], [12, -34], [-12, -34]], "hb", "hbr"),
+    ...[-9, -3, 3, 9].map((x) => S(ell(x, -31, .9, .9, 6), "rv", null)),
+    S([[-2, -22], [2, -22], [2, -4], [-2, -4]], "hbr", null),
+    S([[-10, -34], [10, -34], [9, -38], [-9, -38]], "pl1", "hd0"), S([[-7, -38], [7, -38], [6, -40], [-6, -40]], "pl0", null),
+    { shape: "poly", points: [[0, -2.5], [22, -2.5], [22, 2.5], [0, 2.5]], x: 6, y: -36, rot: -.4, fill: "br", stroke: "ink", keys: turretRot },
+    leg(-8, false, -1), leg(14, false, 1),
   ];
 }
 function hodScene(calm) {
   const w = 180, h = 420, gy = 360;
-  // its course: in over the ridge flying (0 to 3.4 s), down onto the ground (3.6 s), the wall (3.8 to 4.8 s), back behind it (5.6 s)
-  const path = calm ? [{ t: 0, x: 44, y: gy }] : [{ t: 0, x: -40, y: 150 }, { t: 1.6, x: 50, y: 176 }, { t: 2.8, x: 80, y: 256 }, { t: 3.6, x: 58, y: gy }, { t: 5.5, x: 58, y: gy }, { t: 6.1, x: 40, y: gy }];
-  const open = calm ? [{ t: 0, v: 0 }] : [{ t: 0, v: 1 }, { t: 3.3, v: 1 }, { t: 3.7, v: 0 }];
-  const flap = calm ? [] : Array.from({ length: 72 }, (_, i) => ({ t: +(i * .05).toFixed(2), rot: i % 2 ? .35 : -.2 }));
-  const legs = calm ? [] : keys([{ t: 0, rot: .4 }, { t: 3.5, rot: .4 }, { t: 3.7, rot: 0 }], rock("rot", 0, .35, 5.5, 6.1, 6, true));
-  const shell = (t0, x0, y0, x1, y1) => [{ shape: "circle", r: 2.5, x: x0, y: y0, fill: "ink", stroke: "sh1", keys: [{ t: 0, alpha: 0 }, { t: t0 - .01, alpha: 0, x: x0, y: y0 }, { t: t0, alpha: 1, x: x0, y: y0 }, { t: t0 + .35, x: (x0 + x1) / 2, y: Math.min(y0, y1) - 30 }, { t: t0 + .7, alpha: 1, x: x1, y: y1 }, { t: t0 + .72, alpha: 0, x: x1, y: y1 }] },
+  // its course: a trot in, the Ramp Hop high over the field (0.6 to 2.7 s), the wall (3.8 to 4.8 s), back behind it (5.6 s)
+  const turret = calm ? [] : [{ t: 0, rot: -.4 }, { t: 1, rot: -.8 }, { t: 1.9, rot: -.5 }, { t: 2.6, rot: -.4 }];
+  const path = calm ? [{ t: 0, x: 44, y: gy }] : [{ t: 0, x: -40, y: gy }, { t: .6, x: -4, y: gy }, { t: 1.4, x: 26, y: gy - 120 }, { t: 2.2, x: 50, y: gy - 60 }, { t: 2.7, x: 58, y: gy }, { t: 5.5, x: 58, y: gy }, { t: 6.1, x: 40, y: gy }];
+  const legs = calm ? [] : keys(rock("rot", 0, .35, 0, .6, 4, true), [{ t: .8, rot: .4 }, { t: 2.6, rot: .4 }, { t: 2.8, rot: 0 }], rock("rot", 0, .35, 5.5, 6.1, 6, true));
+  const shell = (t0, x0, y0, x1, y1) => [{ shape: "circle", r: 2.5, x: x0, y: y0, fill: "ink", stroke: "hd1", keys: [{ t: 0, alpha: 0 }, { t: t0 - .01, alpha: 0, x: x0, y: y0 }, { t: t0, alpha: 1, x: x0, y: y0 }, { t: t0 + .35, x: (x0 + x1) / 2, y: Math.min(y0, y1) - 30 }, { t: t0 + .7, alpha: 1, x: x1, y: y1 }, { t: t0 + .72, alpha: 0, x: x1, y: y1 }] },
     { shape: "circle", x: x1, y: y1, r: 0, fill: "bu0", keys: [{ t: 0, alpha: 0 }, { t: t0 + .69, alpha: 0, r: 0 }, { t: t0 + .7, r: 3, alpha: 1 }, { t: t0 + .9, r: 11, alpha: .8 }, { t: t0 + 1.2, r: 12, alpha: 0 }] },
     { shape: "circle", x: x1, y: y1, r: 0, dots: 14, stroke: "bu1", keys: [{ t: 0, alpha: 0 }, { t: t0 + .69, alpha: 0, r: 0 }, { t: t0 + .7, r: 1, alpha: 1 }, { t: t0 + 1.05, r: 18, alpha: .4 }, { t: t0 + 1.15, r: 20, alpha: 0 }] }];
   const foe = (x, i) => ({ shape: "poly", points: shift([[-5, 0], [-6, -8], [-2, -13], [3, -12], [6, -6], [5, 0]], 0, 0, 1.8), x, y: gy - 6, fill: "fo0", stroke: "fo1", keys: calm ? [] : rock("y", gy - 6, 1.2, 0, 7, 6 + i, false) });
@@ -795,13 +798,13 @@ function hodScene(calm) {
       { kind: "glow", x: 120, y: 322, r: 120, squash: 1.2, tint: "su", amounts: [.12, .24, .36], into: ["sk2", "sk3", "sk4", "sk5", "su", "cl2", "cl3"], only: ["sky", "clouds"], falloff: 1.5 },
       { id: "clouds", kind: "clouds", area: [0, 160, w, 120], scale: [60, 10], threshold: .55, ramp: ["cl0", "cl1", "cl2"], rim: "cl3", light: [.2, 1], lit: .8, speed: calm ? 0 : 1, tile: w * 2, seed: 131 },
       { id: "far", kind: "mass", points: [[-8, 336], [40, 320], [84, 330], [130, 314], [w + 8, 326], [w + 8, h], [-8, h]], ramp: ["rk0", "rk1", "rk2"], value: .45, texture: .15, lit: .2, jag: 2, seed: 132 },
-      { id: "fx", ...plane("fx", [0, 100, w, 290], calm ? [] : [...shell(1.0, 40, 150, 158, gy - 8), ...shell(1.6, 66, 170, 174, gy - 8), ...crack(6.4, gy - 16), ...crack(6.9, gy - 8)]) },
+      { id: "fx", ...plane("fx", [0, 100, w, 290], calm ? [] : [...shell(1.2, 44, gy - 160, 158, gy - 8), ...shell(1.8, 70, gy - 110, 174, gy - 8), ...crack(6.4, gy - 16), ...crack(6.9, gy - 8)]) },
       { id: "field", kind: "mass", points: [[-8, gy - 6], [60, gy - 9], [120, gy - 6], [w + 8, gy - 10], [w + 8, h + 8], [-8, h + 8]], ramp: ["gd0", "gd1", "gd2", "gd3"], value: .35, texture: .3, texScale: [8, 2], lit: .4, light: [.3, -1], jag: 1, seed: 133 },
       { id: "foes", ...plane("foes", [140, 320, 40, 50], [156, 167, 177].map(foe)) },
       { id: "wall", ...plane("wall", [100, 320, 50, 50], calm ? [116, 129, 142].map((x) => ({ shape: "poly", points: [[-7, 0], [-7, -24], [7, -24], [7, 0]], x, y: gy + 2, fill: "st1", stroke: "st0" })) : [116, 129, 142].map(block)) },
-      { id: "hod", kind: "vector", area: [0, 60, w, 310], view: { x: 58, y: gy, scale: 1.55, squash: 1, up: 0 }, keys: path.map((q) => ({ t: q.t, x: q.x, y: q.y })), shapes: hodBeetle(open, flap, legs) },
+      { id: "hod", kind: "vector", area: [0, 60, w, 310], view: { x: 58, y: gy, scale: 1.55, squash: 1, up: 0 }, keys: path.map((q) => ({ t: q.t, x: q.x, y: q.y })), shapes: hodSV(turret, legs) },
       // the low sun on its edges
-      { kind: "glow", x: 120, y: 322, r: 200, squash: 1, tint: "sk5", amounts: [.25, .5], into: ["ink", "sh0", "sh1", "sh2", "sh3", "pl0", "pl1", "pl2", "st0", "st1", "st2", "sk4", "sk5"], only: ["hod", "wall"], edgeOnly: true, rim: 1.5, falloff: .7 },
+      { kind: "glow", x: 120, y: 322, r: 200, squash: 1, tint: "sk5", amounts: [.25, .5], into: ["hd1", "hd2", "hd3", "hb", "rv", "pl0", "pl1", "te", "st0", "st1", "st2", "sk4", "sk5"], only: ["hod", "wall"], edgeOnly: true, rim: 1.5, falloff: .7 },
       { kind: "particles", area: [50, gy - 10, 60, 10], count: calm ? 0 : 12, drift: [24, -14], wobble: 2, ramp: ["ds", "sk3"], cycles: 2, spread: 2, seed: 134 },
     ],
   };
@@ -837,7 +840,7 @@ function engineParts(calm) {
   const S = (pts, fill, t, stroke = "br0") => ({ shape: "poly", points: pts, fill, stroke, keys: at(t) });
   const V = (pts, dark, lit, t, toward = [-1, -2]) => vol(pts, dark, lit, { toward, k: .74, stroke: "br0", keys: at(t) });
   // a jointed leg: thigh and shin, a paw (from the hip down)
-  const leg = (x, y, fwd, t, near) => [S(band([[x, y], [x + fwd * 3, y + 8], [x - fwd, y + 15]], 6, 4), near ? "sl3" : "sl2", t, "sl0"), S(band([[x - fwd, y + 15], [x + fwd * 2, y + 21]], 4, 3), near ? "sl3" : "sl2", t, "sl0"), S([[x + fwd * 2 - 3, y + 21], [x + fwd * 2 + 4, y + 21], [x + fwd * 2 + 4, y + 23], [x + fwd * 2 - 3, y + 23]], "sl1", t, "sl0")];
+  const leg = (x, y, fwd, t, near) => [S(band([[x, y], [x + fwd * 3, y + 8], [x - fwd, y + 15]], 3.6, 2.6), near ? "sl2" : "sl1", t, "sl0"), S(band([[x - fwd, y + 15], [x + fwd * 2, y + 21]], 2.6, 2), near ? "sl2" : "sl1", t, "sl0"), S([[x + fwd * 2 - 2, y + 21], [x + fwd * 2 + 3, y + 21], [x + fwd * 2 + 3, y + 23], [x + fwd * 2 - 2, y + 23]], "sl0", t, "sl0")];
   // the Engine facing right, feet on y 0 (local): a lean clockwork cat, riveted brass and steel
   return [
     ...leg(16, -22, 1, 1.4, false), ...leg(-18, -22, -1, 2.0, false),
@@ -854,7 +857,8 @@ function engineParts(calm) {
     S([[33, -43], [34, -50], [37, -43]], "si1", 3.0, "si0"), S([[38, -43], [42, -50], [42, -42]], "si1", 3.0, "si0"),
     S([[28, -40], [26, -46], [31, -42]], "br3", 3.0),
     ...[0, 1, 2, 3, 4].map((i) => S([[22 - i * 5, -32], [20 - i * 5, -39 + (i % 2)], [18 - i * 5, -32]], "qw", 3.3, "si0")),
-    S(band([[-30, -24], [-40, -30], [-44, -42], [-40, -50]], 4, 2), "si1", 3.7, "si0"),
+    S(band([[-30, -24], [-38, -32], [-40, -44], [-36, -50], [-32, -48]], 3.6, 2), "qw", 3.7, "si0"),
+    S([[-24, -32], [-8, -32], [-10, -22], [-24, -20]], "sl2", -1, "sl0"), S([[10, -33], [24, -32], [26, -22], [12, -22]], "sl2", -1, "sl0"),
   ];
 }
 function engineScene(calm) {
@@ -895,20 +899,23 @@ function engineSequence(calm) {
 // display.
 const KEEL_PALETTE = {
   ink: "#03040a", sk0: "#060a1a", sk1: "#0c1430", sk2: "#141e44", sk3: "#1e2a58", st0: "#3a4470", st1: "#8890c0", st2: "#e0e4ff",
-  hl0: "#080c10", hl1: "#0e161c", hl2: "#16222a", ke0: "#2a2a30", ke1: "#44444c", ke2: "#62626a", ke3: "#86868e", ld0: "#3a6aff", ld1: "#a8c4ff",
+  hl0: "#080c10", hl1: "#0e161c", hl2: "#16222a", ke0: "#2e2a24", ke1: "#5a5446", ke2: "#8a8270", ke3: "#b4aa94", ld0: "#3a6aff", ld1: "#a8c4ff", pn: "#b02a22", pl: "#4a4034",
   fw0: "#ff5a7a", fw1: "#ffd24a", fw2: "#6ae0ff", fw3: "#b8ff8a", jt0: "#ff8a2a", jt1: "#fff0a0", fg: "#1a1a24", tx: "#f0f2ff",
 };
 function keelShapes() {
+  // as the Standard View draws it (forge-mounts-render.ts littleKeel): a round stone keep of banded courses, two merlons on its rim, an
+  // arched gate with the lodestone lit blue in it, a red pennant on a staff, splayed buttress legs at its foot
   const S = (pts, fill, stroke = "ke0") => ({ shape: "poly", points: pts, fill, stroke });
   return [
-    ...[-18, -8, 8, 18].map((x, i) => S(band([[x, -14], [x * 1.25, -4], [x * 1.3, 0]], 7, 6), i % 2 ? "ke1" : "ke2")),
-    S([[-14, -18], [14, -18], [10, -12], [-10, -12]], "ke0", "ink"),
-    S([[-20, -16], [-20, -50], [20, -50], [20, -16]], "ke2"),
-    ...[-20, -12, -4, 4, 12].map((x) => S([[x, -50], [x, -56], [x + 5, -56], [x + 5, -50]], "ke3")),
-    S([[-6, -16], [-6, -28], [0, -32], [6, -28], [6, -16]], "ke0", "ink"),
-    { shape: "circle", r: 2.4, x: 0, y: -24, fill: "ld1", stroke: "ld0" },
-    S([[-16, -44], [-12, -44], [-12, -38], [-16, -38]], "jt1", "ke0"), S([[12, -44], [16, -44], [16, -38], [12, -38]], "jt1", "ke0"),
-    ...[-14, 0, 14].map((x) => ({ shape: "poly", open: true, points: [[x - 4, -34], [x + 4, -34]], stroke: "ke1" })),
+    S([[-20, -12], [-28, 0], [-16, 0], [-12, -12]], "ke1"), S([[20, -12], [28, 0], [16, 0], [12, -12]], "ke1"),
+    S([[-6, -12], [-8, 0], [8, 0], [6, -12]], "ke1"),
+    ...vol([[-20, -12], [-21, -50], [21, -50], [20, -12]], "ke1", "ke2", { toward: [-2, 0], k: .82, stroke: "ke0" }),
+    ...[-44, -38, -32, -26, -20].map((y) => ({ shape: "poly", open: true, points: [[-20, y], [20, y]], stroke: "ke0" })),
+    S([[-22, -50], [22, -50], [22, -53], [-22, -53]], "ke3"),
+    S([[-22, -53], [-22, -58], [-14, -58], [-14, -53]], "ke2"), S([[14, -53], [14, -58], [22, -58], [22, -53]], "ke2"),
+    S([[-6, -12], [-6, -24], [0, -28], [6, -24], [6, -12]], "ink", "ke0"),
+    { shape: "circle", r: 2.6, x: 0, y: -20, fill: "ld1", stroke: "ld0" },
+    S([[-18, -58], [-17, -58], [-17, -74], [-18, -74]], "pl", null), S([[-17, -74], [-6, -71], [-17, -68]], "pn", "ke0"),
   ];
 }
 function keelScene(calm) {
@@ -953,7 +960,6 @@ const TRI_PALETTE = {
   dw0: "#3a4a6a", dw1: "#6a6a86", dw2: "#b08a8a", dw3: "#e8b48a", dw4: "#ffe0a8", mi: "#d8d0b8", gl: "#ffe8a0",
   tr0: "#4a3410", tr1: "#8a6418", tr2: "#d39f1c", tr3: "#f2cf35", be: "#fff0a0", hn: "#fff6dc", hn0: "#d8bf86", fr: "#e88a2c", fr1: "#f6b83e", ey: "#241808", ew: "#fffef4", bk: "#5a3d14", lg0: "#4a3420", lg1: "#6a4a2a", rk0: "#3a3028", rk1: "#5a4c3e", rk2: "#7a6a58", tx: "#ffffff",
 };
-const TRI_DUSK = f({ tr0: "ink", tr1: "ink", tr2: "ink", tr3: "ink", be: "ink", fr: "ink", fr1: "rk0", hn: "ss3", hn0: "ss1", ey: "ink", ew: "ss3", bk: "ink" });
 function triScene(stage, calm) {
   const w = 180, h = 320;
   if (stage === 0) { // dawn meadow: the hatchling trots in through the flowers, stops at one, sniffs, sneezes, and sits
@@ -1010,8 +1016,9 @@ function triScene(stage, calm) {
       { kind: "glow", x: 120, y: 196, r: 100, squash: 1.1, tint: "ss4", amounts: [.12, .24, .36], into: ["ss1", "ss2", "ss3", "ss4", "su"], only: ["sky"], falloff: 1.4 },
       { id: "far", kind: "mass", points: [[-8, 236], [40, 226], [90, 232], [150, 222], [w + 8, 230], [w + 8, h], [-8, h]], ramp: ["ss0", "ss1", "ss2"], value: .4, texture: .1, lit: .2, jag: 2, seed: 181 },
       { id: "hill", kind: "mass", points: [[-8, 262], [30, 248], [70, 226], [96, 212], [120, 212], [160, 232], [w + 8, 246], [w + 8, h + 8], [-8, h + 8]], ramp: ["ink", "rk0", "rk1"], rim: "ss3", value: .15, texture: .04, lit: .3, light: [.4, -1], jag: 1.4, seed: 182 },
-      { id: "tri", kind: "vector", area: [0, 120, w, 140], view: { x: 40, y: 240, scale: 1.4, squash: 1, up: 0 }, keys: climb, shapes: tone(triShapes(2, head, step), TRI_DUSK) },
-      { kind: "glow", x: 120, y: 196, r: 160, squash: 1, tint: "ss4", amounts: [.5, .8], into: ["ink", "ss3", "ss4"], only: ["tri", "hill"], edgeOnly: true, rim: 2, falloff: .4 },
+      { id: "tri", kind: "vector", area: [0, 120, w, 140], view: { x: 40, y: 240, scale: 1.4, squash: 1, up: 0 }, keys: climb, shapes: triShapes(2, head, step) },
+      { kind: "haze", area: [0, 120, w, 140], tint: "ss1", amounts: [.2, .4], into: ["tr0", "tr1", "tr2", "fr", "bk", "ss0", "ss1", "rk1"], from: .1, to: .7, only: ["tri"], dither: 1 },
+      { kind: "glow", x: 120, y: 196, r: 160, squash: 1, tint: "ss4", amounts: [.4, .7], into: ["tr3", "be", "fr1", "hn", "ss3", "ss4"], only: ["tri", "hill"], edgeOnly: true, rim: 2, falloff: .4 },
       { kind: "particles", area: [0, 140, w, 100], count: calm ? 0 : 10, drift: [20, -10], wobble: 3, ramp: ["ss3", "ss4"], cycles: 1, spread: 2, seed: 183 },
     ],
   };
