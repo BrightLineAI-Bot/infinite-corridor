@@ -41,17 +41,18 @@ export const REND_LOOK = f_({
   hip: f_({ f: -.04, r: .2, z: 1.0 }),
   // the goat's leg: thigh, shin (to the hock), cannon (to the fetlock), pastern; half-widths at hip, knee, hock, fetlock, toe; the bellies
   // ([how much thicker, where along]) of thigh, gaskin, cannon, pastern
-  leg: f_({ thigh: .45, shin: .45, cannon: .28, w: f_([.2, .1, .064, .046, .05]), belly: f_([f_([1.3, .36]), f_([1.42, .26]), f_([1, .5]), f_([1, .5])]) }),
+  leg: f_({ thigh: .45, shin: .45, cannon: .28, splay: 1.25, tuck: .11, w: f_([.2, .1, .064, .046, .05]), belly: f_([f_([1.3, .36]), f_([1.42, .26]), f_([1, .5]), f_([1, .5])]) }),
   shoulder: f_({ f: .1, r: .47, z: 1.64 }),
   // the arm: half-widths at shoulder, elbow, wrist; the bellies of biceps and the heavy forearm; the fist; the deltoid (where, how long, how thick)
-  arm: f_({ upper: .44, fore: .45, w: f_([.14, .09, .07]), belly: f_([f_([1.32, .42]), f_([1.65, .27])]), fist: .11, delt: f_([.24, .42, .17]) }),
-  pelvis: f_({ f: -.04, z: .98 }), top: f_({ f: .1, z: 1.7 }), neck: f_({ f: .2, z: 1.74 }), head: f_({ f: .42, z: 1.81 }),
+  arm: f_({ upper: .44, fore: .45, w: f_([.15, .085, .06]), belly: f_([f_([1.26, .42]), f_([1.95, .3])]), fist: .12, delt: f_([.24, .42, .18]) }),
+  pelvis: f_({ f: -.04, z: .98 }), top: f_({ f: .1, z: 1.7 }), neck: f_({ f: .21, z: 1.76 }), head: f_({ f: .45, z: 1.87 }),
   // the trunk lofted through levels [t (pelvis 0 .. shoulders 1), forward offset, half-width, half-depth]: shoulders, chest, ribs, waist, hips, under
   trunk: f_([f_([1, -.02, .46, .26]), f_([.8, .04, .48, .31]), f_([.56, .03, .36, .27]), f_([.32, 0, .25, .2]), f_([.1, 0, .27, .21]), f_([-.06, 0, .21, .17])]),
   yoke: f_([-.08, .1, .22, .34, .12]), // the trapezius over the shoulders: forward offset, rise, half-extents f, r, z
   // the head (its own frame: forward, right, up from HEAD): masses [f, r, z, ef, er, ez]: cranium, brow, muzzle, jaw
   skull: f_([f_([-.01, 0, .04, .14, .14, .125]), f_([.09, 0, .075, .075, .15, .05]), f_([.19, 0, -.035, .12, .1, .085]), f_([.11, 0, -.1, .11, .12, .06])]),
-  neckW: f_([.17, .13]),
+  headScale: 1.45, hornScale: 1.18, // pass 3 (Tim: "a bigger, more readable face and head"): the head's own frame scaled, its horns a little less
+  neckW: f_([.19, .15]),
   eye: f_([.17, .082, .018]), eyeR: .036,
   // a horn, root to tip ([f, r, z, half-width], the head's frame): out of the temple, back and up, out wide over the shoulder, curling
   // forward and down, its point turned up: a ram's sweep with a bull's reach
@@ -59,12 +60,12 @@ export const REND_LOOK = f_({
   // bat wings (side +1): the root on the back, elbow, wrist, four finger tips, the flank the membrane ends on; folded (half-furled at rest:
   // the wrist a peak over its head, the fingers hanging, the membrane draped behind) and spread
   wing: f_({ root: f_([-.18, .17, 1.6]), body: f_([-.2, .2, 1.04]),
-    folded: f_([f_([-.3, .36, 1.98]), f_([-.38, .48, 2.14]), f_([-.5, .6, 1.34]), f_([-.52, .52, 1.02]), f_([-.48, .44, .82]), f_([-.4, .34, .8])]),
+    folded: f_([f_([-.3, .38, 1.98]), f_([-.38, .52, 2.16]), f_([-.44, .74, 1.46]), f_([-.54, .66, 1.08]), f_([-.54, .52, .84]), f_([-.42, .38, .8])]),
     spread: f_([f_([-.26, .74, 2.06]), f_([-.3, 1.26, 2.36]), f_([-.36, 2.02, 2.16]), f_([-.46, 2.1, 1.58]), f_([-.5, 1.74, 1.0]), f_([-.42, 1.2, .8])]) }),
   tail: f_([f_([-.2, 0, 1.0]), f_([-.38, 0, .86]), f_([-.48, 0, .64])]),
   // the screen light (from the upper left, as the Swordsman's): the rim's sliver, the shadow side's share of a part's width, the lit band
   // (offset, width), the highlight; the silhouette's width (tiles) and its shift away from the light; the rim's strength near and far
-  light: f_({ x: -.6, y: -.8, rim: .018, shade: .55, lit: .3, litW: .42, hi: .56, sil: .028, silShift: .8, rimA: .62, rimFar: .22 }),
+  light: f_({ x: -.6, y: -.8, rim: .016, shade: .55, lit: .3, litW: .42, hi: .56, sil: .028, silShift: .8, rimA: .3, rimFar: .07 }), // pass 3: rimA .62 -> .3, rimFar .22 -> .07 (Tim: quieter inner orange lines)
 });
 const L = REND_LOOK, LT = L.light;
 // Its ramps (darkest to brightest), the lava's rim; the sword's black iron; the horn's bone; the membrane.
@@ -73,7 +74,7 @@ export const REND_INK = f_({
   fur: f_({ deep: "#100809", shade: "#221416", base: "#3a2422", lit: "#5e3a2f", hi: "#80523f", rim: "#ff6a34" }),
   skin: f_({ deep: "#1f0e0e", shade: "#3c1d1a", base: "#5a2f28", lit: "#844c3c", hi: "#b4735c", rim: "#ff7a40" }),
   horn: f_({ deep: "#4a3a28", shade: "#8a7556", base: "#c2ae8a", lit: "#e4d6b8", hi: "#fff4dc", rim: "#ffb070", tip: "#2e2219" }),
-  wing: f_({ deep: "#1e0809", shade: "#36100f", base: "#561a16", lit: "#7e2c1e", glow: "#c4502a", vein: "#1a0607", bone: "#2a1a16", boneLit: "#6a4a3a" }),
+  wing: f_({ deep: "#240a0b", shade: "#3e1311", base: "#64211a", lit: "#8e3a26", glow: "#c4562c", edge: "#d9774a", vein: "#2a0c0b", bone: "#3e2a22", boneLit: "#a08066", knuckle: "#c4a488" }),
   iron: f_({ deep: "#09090c", base: "#1b1c21", lit: "#2f3138", sheen: "#474a55", bevel: "#7c8290", edge: "#eef2fa", rim: "#ff7034", grip: "#3a2416", wrap: "#6a4630" }),
   hoof: "#17110f", hoofLit: "#5a4a40", eye: "#ffb347", eyeCore: "#fff1c4", eyeGlow: "rgba(255,140,40,.35)", tooth: "#ead9b8", mouth: "#0a0304",
 });
@@ -125,7 +126,9 @@ function pose(e, t, quiet) {
     const hf = sw + .04 - tuck * .2, hz = lift + tuck, hr = sd * (L.hip.r + .05);
     // the goat's leg: the thigh down and forward to the knee, the shin back to the hock, the cannon down to the fetlock, the hoof
     setJ(TOE[i], hf + .1, hr, hz); setJ(FET[i], hf - .02, hr, hz + .08);
-    twoBone(HIP[i], jf(FET[i]) - .1, hr, jz(FET[i]) + L.leg.cannon * .94, L.leg.thigh, L.leg.shin, 1, 0, 0, KNEE[i], HOCK[i]); }
+    // pass 3 (Tim: "the reverse bend must read from the front too"): the knee splays out and the hock tucks in under it, so the leg zigzags
+    // seen from the front as well as from the side
+    twoBone(HIP[i], jf(FET[i]) - .1, hr - sd * L.leg.tuck, jz(FET[i]) + L.leg.cannon * .94, L.leg.thigh, L.leg.shin, 1, sd * L.leg.splay, 0, KNEE[i], HOCK[i]); }
   for (let sd = -1; sd <= 1; sd += 2) { const i = sd < 0 ? 0 : 1; setJ(SHO[i], L.shoulder.f + crouch * .3, sd * L.shoulder.r, L.shoulder.z - crouch + breathe); }
   setJ(NECK, L.neck.f + crouch * .32, 0, L.neck.z - crouch); setJ(HEAD, L.head.f + crouch * .38, 0, L.head.z - crouch * 1.08 + breathe);
   for (let sd = -1; sd <= 1; sd += 2) { const i = sd < 0 ? 0 : 1, swordArm = sd > 0, gs = quiet ? 0 : Math.sin(gait + (sd < 0 ? Math.PI : 0)) * .1 * walk;
@@ -190,20 +193,20 @@ function trunkPath(ctx, ox, oy) { const n = L.trunk.length, X = LV.x, Y = LV.y, 
 // The head: the neck rising thick out of the yoke into it, the cranium, the brow, the muzzle and the jaw (the head's own frame).
 function headPath(ctx, ox, oy) { const hf = jf(HEAD), hz = jz(HEAD), S = L.skull, Nw = L.neckW;
   segSub(ctx, PX[NECK], PY[NECK], PX[HEAD], PY[HEAD], Nw[0] * PU, Nw[1] * PU, 1, .5, ox, oy); disc(ctx, PX[NECK] + ox, PY[NECK] + oy, Nw[0] * PU);
-  for (let k = 0; k < S.length; k++) { const m = S[k]; blob(ctx, hf + m[0], m[1], hz + m[2], m[3], m[4], m[5], ox, oy); } }
+  for (let k = 0; k < S.length; k++) { const m = S[k]; blob(ctx, hf + m[0] * HS, m[1] * HS, hz + m[2] * HS, m[3] * HS, m[4] * HS, m[5] * HS, ox, oy); } }
 // A horn: one swept tube along its points, tapering to the tip (screen edges from the path's own normals).
-const HN = L.horn.length, HXL = new Float64Array(HN), HYL = new Float64Array(HN), HXR = new Float64Array(HN), HYR = new Float64Array(HN), HCX = new Float64Array(HN), HCY = new Float64Array(HN);
+const HS = L.headScale, HK = L.hornScale, HN = L.horn.length, HXL = new Float64Array(HN), HYL = new Float64Array(HN), HXR = new Float64Array(HN), HYR = new Float64Array(HN), HCX = new Float64Array(HN), HCY = new Float64Array(HN);
 let HSD = 1;
 function hornGeom(sd) { const H = L.horn, bf = jf(HEAD), bz = jz(HEAD); HSD = sd;
-  for (let k = 0; k < HN; k++) { const p = at(bf + H[k][0], sd * H[k][1], bz + H[k][2]); HCX[k] = p.x; HCY[k] = p.y; }
-  for (let k = 0; k < HN; k++) { const a = Math.max(0, k - 1), b = Math.min(HN - 1, k + 1), dx = HCX[b] - HCX[a], dy = HCY[b] - HCY[a], m = Math.sqrt(dx * dx + dy * dy) || 1, w = H[k][3] * PU;
+  for (let k = 0; k < HN; k++) { const p = at(bf + H[k][0] * HK, sd * H[k][1] * HK, bz + H[k][2] * HK); HCX[k] = p.x; HCY[k] = p.y; }
+  for (let k = 0; k < HN; k++) { const a = Math.max(0, k - 1), b = Math.min(HN - 1, k + 1), dx = HCX[b] - HCX[a], dy = HCY[b] - HCY[a], m = Math.sqrt(dx * dx + dy * dy) || 1, w = H[k][3] * HK * PU;
     HXL[k] = HCX[k] - dy / m * w; HYL[k] = HCY[k] + dx / m * w; HXR[k] = HCX[k] + dy / m * w; HYR[k] = HCY[k] - dx / m * w; } }
 function hornPath(ctx, ox, oy) { // one subpath: along one edge to the tip, back along the other, smoothed through the points
   ctx.moveTo(HXL[0] + ox, HYL[0] + oy);
   for (let k = 1; k < HN - 1; k++) ctx.quadraticCurveTo(HXL[k] + ox, HYL[k] + oy, (HXL[k] + HXL[k + 1]) / 2 + ox, (HYL[k] + HYL[k + 1]) / 2 + oy);
   ctx.lineTo(HCX[HN - 1] + ox, HCY[HN - 1] + oy); ctx.lineTo((HXR[HN - 1] + HXR[HN - 2]) / 2 + ox, (HYR[HN - 1] + HYR[HN - 2]) / 2 + oy);
   for (let k = HN - 2; k >= 1; k--) ctx.quadraticCurveTo(HXR[k] + ox, HYR[k] + oy, (HXR[k] + HXR[k - 1]) / 2 + ox, (HYR[k] + HYR[k - 1]) / 2 + oy);
-  ctx.lineTo(HXR[0] + ox, HYR[0] + oy); ctx.closePath(); disc(ctx, HCX[0] + ox, HCY[0] + oy, L.horn[0][3] * PU); }
+  ctx.lineTo(HXR[0] + ox, HYR[0] + oy); ctx.closePath(); disc(ctx, HCX[0] + ox, HCY[0] + oy, L.horn[0][3] * HK * PU); }
 // A wing: the membrane (the front edge from the root along the arm to the wrist, scalloped from finger tip to finger tip, back to the flank)
 // and its bones (silhouette: the membrane alone, the bones lie inside it).
 let WI = 0;
@@ -246,6 +249,11 @@ function leg(ctx, i, far) { legChain(i); if (SIL) return sil(ctx, chainPath);
   if (PU > 24) { ctx.strokeStyle = far ? C.base : C.lit; ctx.lineWidth = Math.max(.7, PU * .011); ctx.beginPath();
     for (let k = 0; k < 4; k++) { const a = .18 + k * .17, h = HIP[i], kn = KNEE[i], x = lerp(PX[h], PX[kn], a), y = lerp(PY[h], PY[kn], a), w = lerp(CH.w[0], CH.w[1], a) * (.25 + (k % 2) * .25); ctx.moveTo(x + LT.x * w, y + LT.y * w); ctx.quadraticCurveTo(x + LT.x * w * .6 - PU * .01, y + PU * .05, x + LT.x * w * .3 - PU * .02, y + PU * .1); }
     ctx.stroke(); }
+  // the bend read in value (pass 3): the shin from knee to hock faces back and down, out of the light; the knee's cap and the hock's point catch it
+  { const kn = KNEE[i], hk = HOCK[i]; ctx.fillStyle = far ? C.deep : C.shade; ctx.globalAlpha = (ctx.globalAlpha || 1) * .7; ctx.beginPath(); segSub(ctx, PX[kn], PY[kn], PX[hk], PY[hk], CH.w[1] * .8, CH.w[2] * .8, 1.2, .3, LT.x * -1, LT.y * -1); ctx.fill(); ctx.globalAlpha /= .7;
+    ctx.fillStyle = far ? C.base : C.hi; ctx.beginPath(); ctx.ellipse(PX[kn] + LT.x * CH.w[1] * .35, PY[kn] + LT.y * CH.w[1] * .35, CH.w[1] * .5, CH.w[1] * .38, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = far ? C.shade : C.lit; ctx.beginPath(); ctx.ellipse(PX[hk] + LT.x * CH.w[2] * .3, PY[hk] + LT.y * CH.w[2] * .3, CH.w[2] * .55, CH.w[2] * .45, 0, 0, TAU); ctx.fill();
+    const fe = FET[i]; ctx.strokeStyle = far ? C.base : C.lit; ctx.lineWidth = Math.max(.8, CH.w[3] * .5); ctx.beginPath(); ctx.moveTo(PX[hk] + LT.x * CH.w[2] * .4, PY[hk] + LT.y * CH.w[2] * .4); ctx.lineTo(PX[fe] + LT.x * CH.w[3] * .4, PY[fe] + LT.y * CH.w[3] * .4); ctx.stroke(); } // the cannon's lit front
   ctx.restore();
   // the hock's tuft hanging behind it, past the leg's edge
   { const C2 = C; lock3(ctx, jf(HOCK[i]) - .03, jr(HOCK[i]), jz(HOCK[i]) + .02, -.07, 0, -.13, .03, C2, true, false); }
@@ -259,6 +267,13 @@ function arm(ctx, i, far, blood, t, quiet) { armChain(i); if (SIL) return sil(ct
   const C = IK.skin; body(ctx, chainPath, C, far, CH.w[1] * 2); litBands(ctx, C, far);
   // the forearm's ridge of muscle (the brachioradialis), the knuckles of the fist: lit bumps, not lines
   { const e = ELB[i], w = WRI[i], mx = lerp(PX[e], PX[w], .3), my = lerp(PY[e], PY[w], .3), dx = PX[w] - PX[e], dy = PY[w] - PY[e], m = hyp(dx, dy) || 1, nx = -dy / m, ny = dx / m, s = (nx * LT.x + ny * LT.y) > 0 ? 1 : -1;
+    // pass 3 (Tim: "check the arms aren't tube-like"): the biceps' lit mass, the triceps' shadow behind it, the crease of the elbow
+    { const sh = SHO[i], ux = PX[e] - PX[sh], uy = PY[e] - PY[sh], ul = hyp(ux, uy) || 1, bx = -uy / ul, by = ux / ul, sb = (bx * LT.x + by * LT.y) > 0 ? 1 : -1, cx = lerp(PX[sh], PX[e], .5), cy = lerp(PY[sh], PY[e], .5), rot = Math.atan2(uy, ux);
+      ctx.fillStyle = far ? C.deep : C.shade; ctx.beginPath(); ctx.ellipse(cx - bx * sb * CH.w[0] * .45, cy - by * sb * CH.w[0] * .45, ul * .3, CH.w[0] * .42, rot, 0, TAU); ctx.fill();
+      ctx.fillStyle = far ? C.base : C.lit; ctx.beginPath(); ctx.ellipse(cx + bx * sb * CH.w[0] * .3, cy + by * sb * CH.w[0] * .3, ul * .26, CH.w[0] * .4, rot, 0, TAU); ctx.fill();
+      if (!far) { ctx.fillStyle = C.hi; ctx.beginPath(); ctx.ellipse(cx + bx * sb * CH.w[0] * .45, cy + by * sb * CH.w[0] * .45 - 1, ul * .1, CH.w[0] * .14, rot, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = C.deep; ctx.lineWidth = Math.max(.8, PU * .016); ctx.beginPath(); ctx.arc(PX[e], PY[e], CH.w[1] * .75, rot + Math.PI * .6, rot + Math.PI * 1.1); ctx.stroke(); }
+    { const fx = lerp(PX[e], PX[w], .32), fy = lerp(PY[e], PY[w], .32), rot = Math.atan2(dy, dx); ctx.fillStyle = far ? C.base : C.lit; ctx.beginPath(); ctx.ellipse(fx + nx * s * CH.w[1] * .3, fy + ny * s * CH.w[1] * .3, m * .2, CH.w[1] * .42, rot, 0, TAU); ctx.fill(); } // the forearm's swell below the elbow
     ctx.strokeStyle = far ? C.deep : C.shade; ctx.lineWidth = Math.max(.8, PU * .014); ctx.beginPath(); ctx.moveTo(mx - nx * s * CH.w[1] * .2, my - ny * s * CH.w[1] * .2); ctx.quadraticCurveTo(lerp(PX[e], PX[w], .55) - nx * s * CH.w[1] * .5, lerp(PY[e], PY[w], .55) - ny * s * CH.w[1] * .5, PX[w] - nx * s * CH.w[2] * .3, PY[w] - ny * s * CH.w[2] * .3); ctx.stroke(); }
   ctx.restore();
   if (i === 0 || !SWORDFIST) knuckles(ctx, i, far);
@@ -278,19 +293,26 @@ function bloodFlame(ctx, ix, k, t, quiet) { const cx = PX[ix], cy = PY[ix], R = 
 }
 function wing(ctx, i, far, back) { WI = i; if (SIL) return sil(ctx, wingPath);
   const C = IK.wing, ga = ctx.globalAlpha; ctx.beginPath(); wingPath(ctx, 0, 0); ctx.fillStyle = far ? C.deep : C.shade; ctx.fill(); ctx.save(); ctx.clip();
-  // the membrane: lit through toward its free edge (the lava's light behind it), darker into the body; a fold's shadow along each finger
+  // pass 3 (Tim: "folded wings show membranes and finger bones, not a dark mass"): each panel between two fingers its own value, darkest at
+  // the wrist and lit through toward its free edge (the light behind it), a thin hot line along the scalloped edge; the veins fanning out
   const T = WT[i], wx = PX[WWR[i]], wy = PY[WWR[i]];
-  ctx.fillStyle = back ? C.glow : C.base; ctx.globalAlpha = ga * (back ? .55 : .8); ctx.beginPath();
-  for (let k = 0; k < 3; k++) { const a = T[k], b = T[k + 1]; ctx.moveTo(lerp(wx, PX[a], .45), lerp(wy, PY[a], .45)); ctx.lineTo(PX[a], PY[a]); ctx.quadraticCurveTo((PX[a] + PX[b]) / 2 + (wx - (PX[a] + PX[b]) / 2) * .3, (PY[a] + PY[b]) / 2 + (wy - (PY[a] + PY[b]) / 2) * .3, PX[b], PY[b]); ctx.lineTo(lerp(wx, PX[b], .45), lerp(wy, PY[b], .45)); ctx.closePath(); }
-  ctx.fill(); ctx.globalAlpha = ga;
-  ctx.strokeStyle = C.vein; ctx.lineWidth = Math.max(.7, PU * .01); ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = T[k], b = T[k + 1], mx = (PX[a] + PX[b]) / 2, my = (PY[a] + PY[b]) / 2; ctx.moveTo(lerp(wx, mx, .2), lerp(wy, my, .2)); ctx.quadraticCurveTo(lerp(wx, mx, .6) + (PX[a] - PX[b]) * .05, lerp(wy, my, .6), lerp(wx, mx, .85), lerp(wy, my, .85)); } ctx.stroke(); // the veins between the fingers
+  for (let k = 0; k < 4; k++) { const a = k < 3 ? T[k] : T[3], b = k < 3 ? T[k + 1] : WBOD[i], ax = PX[a], ay = PY[a], bx = PX[b], by = PY[b], sx = (ax + bx) / 2 + (wx - (ax + bx) / 2) * .3, sy = (ay + by) / 2 + (wy - (ay + by) / 2) * .3;
+    const panel = (from, col, alpha) => { ctx.fillStyle = col; ctx.globalAlpha = ga * alpha; ctx.beginPath(); ctx.moveTo(lerp(wx, ax, from), lerp(wy, ay, from)); ctx.lineTo(ax, ay); ctx.quadraticCurveTo(sx, sy, bx, by); ctx.lineTo(lerp(wx, bx, from), lerp(wy, by, from)); ctx.closePath(); ctx.fill(); };
+    const lift = (k % 2 ? .85 : 1);
+    panel(.0, far ? C.shade : C.base, .9 * lift); panel(.42, back ? C.lit : far ? C.base : C.lit, (back ? .85 : .55) * lift); if (back && !far) panel(.72, C.glow, .55 * lift);
+    ctx.globalAlpha = ga * (far ? .25 : .7); ctx.strokeStyle = back ? C.edge : C.lit; ctx.lineWidth = Math.max(.8, PU * .012); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(sx, sy, bx, by); ctx.stroke(); }
+  ctx.globalAlpha = ga;
+  ctx.strokeStyle = C.vein; ctx.lineWidth = Math.max(.7, PU * .009); ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = T[k], b = T[k + 1], mx = (PX[a] + PX[b]) / 2, my = (PY[a] + PY[b]) / 2; ctx.moveTo(lerp(wx, mx, .15), lerp(wy, my, .15)); ctx.quadraticCurveTo(lerp(wx, mx, .55) + (PX[a] - PX[b]) * .06, lerp(wy, my, .55), lerp(wx, mx, .88), lerp(wy, my, .88)); ctx.moveTo(lerp(wx, mx, .5), lerp(wy, my, .5)); ctx.lineTo(lerp(lerp(wx, mx, .5), PX[a], .35), lerp(lerp(wy, my, .5), PY[a], .35)); } ctx.stroke(); // the veins between the fingers, branching
   ctx.restore();
-  // the bones: the arm (root, elbow, wrist) thick, the four fingers thin and tapering, knuckled; the thumb's claw at the wrist
-  const B_ = IK.wing, bone = (a, b, w0, w1) => { ctx.beginPath(); segSub(ctx, PX[a], PY[a], PX[b], PY[b], w0 * PU, w1 * PU, 1, .5, 0, 0); ctx.fill(); };
-  ctx.fillStyle = far ? B_.deep : B_.bone; bone(WROOT[i], WEL[i], .05, .036); bone(WEL[i], WWR[i], .036, .028); ctx.beginPath(); disc(ctx, PX[WEL[i]], PY[WEL[i]], .04 * PU); disc(ctx, PX[WWR[i]], PY[WWR[i]], .034 * PU); ctx.fill();
-  for (let k = 0; k < 4; k++) bone(WWR[i], T[k], .022, .006);
-  if (!far) { ctx.strokeStyle = B_.boneLit; ctx.lineWidth = Math.max(.7, PU * .012); ctx.beginPath(); ctx.moveTo(PX[WROOT[i]] + LT.x * 2, PY[WROOT[i]] + LT.y * 2); ctx.lineTo(PX[WEL[i]] + LT.x * 2, PY[WEL[i]] + LT.y * 2); ctx.lineTo(PX[WWR[i]] + LT.x * 1.5, PY[WWR[i]] + LT.y * 1.5); ctx.stroke(); }
-  { const dx = PX[WWR[i]] - PX[WEL[i]], dy = PY[WWR[i]] - PY[WEL[i]], m = hyp(dx, dy) || 1, x = PX[WWR[i]], y = PY[WWR[i]], c = PU * .06; ctx.fillStyle = IK.horn.base; ctx.beginPath(); ctx.moveTo(x - dy / m * c * .25, y + dx / m * c * .25); ctx.quadraticCurveTo(x + dx / m * c * .8, y + dy / m * c * .8 - c * .5, x + dx / m * c * 1.1 - c * .2, y + dy / m * c - c * .9); ctx.lineTo(x + dy / m * c * .25, y - dx / m * c * .25); ctx.closePath(); ctx.fill(); ctx.strokeStyle = IK.ink; ctx.lineWidth = Math.max(.7, PU * .01); ctx.stroke(); } // the thumb's claw
+  // the bones: the arm (root, elbow, wrist) thick, the four fingers thin and tapering, lit along their tops with a knuckle each; the thumb's claw
+  const bone = (a, b, w0, w1) => { ctx.beginPath(); segSub(ctx, PX[a], PY[a], PX[b], PY[b], w0 * PU, w1 * PU, 1, .5, 0, 0); ctx.fill(); };
+  ctx.fillStyle = IK.ink; bone(WROOT[i], WEL[i], .062, .046); bone(WEL[i], WWR[i], .046, .036); for (let k = 0; k < 4; k++) bone(WWR[i], T[k], .03, .012);
+  ctx.fillStyle = far ? C.deep : C.bone; bone(WROOT[i], WEL[i], .05, .036); bone(WEL[i], WWR[i], .036, .028); ctx.beginPath(); disc(ctx, PX[WEL[i]], PY[WEL[i]], .042 * PU); disc(ctx, PX[WWR[i]], PY[WWR[i]], .036 * PU); ctx.fill();
+  for (let k = 0; k < 4; k++) bone(WWR[i], T[k], .022, .007);
+  if (!far) { ctx.strokeStyle = C.boneLit; ctx.lineWidth = Math.max(.8, PU * .013); ctx.beginPath(); ctx.moveTo(PX[WROOT[i]] + LT.x * 2, PY[WROOT[i]] + LT.y * 2); ctx.lineTo(PX[WEL[i]] + LT.x * 2, PY[WEL[i]] + LT.y * 2); ctx.lineTo(PX[WWR[i]] + LT.x * 1.5, PY[WWR[i]] + LT.y * 1.5);
+    for (let k = 0; k < 4; k++) { ctx.moveTo(PX[WWR[i]] + LT.x, PY[WWR[i]] + LT.y); ctx.lineTo(lerp(PX[WWR[i]], PX[T[k]], .7) + LT.x, lerp(PY[WWR[i]], PY[T[k]], .7) + LT.y); } ctx.stroke();
+    ctx.fillStyle = C.knuckle; ctx.beginPath(); for (let k = 0; k < 4; k++) disc(ctx, lerp(PX[WWR[i]], PX[T[k]], .38), lerp(PY[WWR[i]], PY[T[k]], .38), Math.max(.8, PU * .013)); disc(ctx, PX[WEL[i]] + LT.x * 2, PY[WEL[i]] + LT.y * 2, Math.max(.9, PU * .018)); ctx.fill(); }
+  { const dx = PX[WWR[i]] - PX[WEL[i]], dy = PY[WWR[i]] - PY[WEL[i]], m = hyp(dx, dy) || 1, x = PX[WWR[i]], y = PY[WWR[i]], c = PU * .07; ctx.fillStyle = IK.horn.base; ctx.beginPath(); ctx.moveTo(x - dy / m * c * .25, y + dx / m * c * .25); ctx.quadraticCurveTo(x + dx / m * c * .8, y + dy / m * c * .8 - c * .5, x + dx / m * c * 1.1 - c * .2, y + dy / m * c - c * .9); ctx.lineTo(x + dy / m * c * .25, y - dx / m * c * .25); ctx.closePath(); ctx.fill(); ctx.strokeStyle = IK.ink; ctx.lineWidth = Math.max(.7, PU * .01); ctx.stroke(); } // the thumb's claw
 }
 function tail(ctx, far) { tailChain(); if (SIL) return sil(ctx, chainPath); const C = IK.fur; body(ctx, chainPath, C, far, CH.w[0] * 2); ctx.restore(); lock3(ctx, jf(TL2), jr(TL2), jz(TL2) + .03, -.06, 0, -.16, .05, C, far, false); }
 function mane(ctx, far) { if (SIL) return sil(ctx, manePath); const C = IK.fur; body(ctx, manePath, C, true, PU * .1); ctx.restore(); }
@@ -334,27 +356,32 @@ function trunk(ctx, front) { trunkGeom(); if (SIL) return sil(ctx, trunkPath);
   for (let sd = -1; sd <= 1; sd += 2) for (let j = 2; j < 5; j++) { const q = T[j], f = lerp(pf, tf, q[0]) + q[1] - q[3] * .2, r = sd * q[2] * .98, z = lerp(pz, tz, q[0]) + .03; lock3(ctx, f, r, z, -.02, sd * .03, -.15, .045, C, false, sd * B.sf > 0); }
 }
 function head(ctx, away, glare) { if (SIL) return sil(ctx, headPath);
-  const C = IK.fur, hf = jf(HEAD), hz = jz(HEAD), ga = ctx.globalAlpha; body(ctx, headPath, C, false, L.skull[0][4] * PU * 1.2);
-  // the light on its brow and the top of its muzzle
-  { const p = at(hf + .06, 0, hz + .09); ctx.fillStyle = C.lit; ctx.beginPath(); ctx.ellipse(p.x - PU * .03, p.y, PU * .07, PU * .025, -.2, 0, TAU); ctx.fill(); }
-  const fv = B.sf; if (!away && fv > -.15) { const k = clamp01((fv + .15) / .4); ctx.globalAlpha = ga * k;
-    const H = (f, r, z) => at(hf + f, r, hz + z);
-    // the brow's shadow over the eyes, the eyes' ember slits glaring out of it
-    { const p = H(.13, 0, .01); ctx.fillStyle = C.deep; ctx.beginPath(); ctx.ellipse(p.x, p.y, Math.sqrt((.04 * B.cf) ** 2 + (.12 * B.sf) ** 2) * PU + 1, PU * .036, 0, 0, TAU); ctx.fill(); }
-    for (let sd = -1; sd <= 1; sd += 2) { if (B.sf * .85 + B.cf * sd * .5 < -.05) continue; const p = H(L.eye[0], sd * L.eye[1], L.eye[2]), ex = p.x, ey = p.y, r = L.eyeR * PU * (1 + glare * .4), tilt = (sd * B.sf) * .45;
-      ctx.fillStyle = IK.eyeGlow; ctx.beginPath(); ctx.ellipse(ex, ey, r * 1.7, r * .9, -tilt, 0, TAU); ctx.fill();
-      const ew = r * 1.25 * Math.max(.4, Math.abs(B.sf) * .7 + .3); ctx.fillStyle = IK.eye; ctx.beginPath(); ctx.moveTo(ex - ew, ey + sd * 0); ctx.quadraticCurveTo(ex, ey - r * .55, ex + ew, ey); ctx.quadraticCurveTo(ex, ey + r * .3, ex - ew, ey); ctx.closePath(); ctx.save(); ctx.translate(ex, ey); ctx.rotate(-tilt * .5); ctx.translate(-ex, -ey); ctx.fill(); ctx.restore();
-      ctx.fillStyle = IK.eyeCore; ctx.beginPath(); ctx.ellipse(ex, ey - r * .08, r * .32, r * .16, -tilt, 0, TAU); ctx.fill(); }
-    // the muzzle: nostrils; the jaw's snarl, the fangs down from the upper jaw and the tusks up from the lower
-    { ctx.fillStyle = C.deep; for (let sd = -1; sd <= 1; sd += 2) { const p = H(.235, sd * .03, -.005); ctx.beginPath(); ctx.ellipse(p.x, p.y, PU * .012 + .4, PU * .01 + .4, 0, 0, TAU); ctx.fill(); } }
-    { const a = H(.17, -.075, -.075), ax = a.x, ay = a.y, m = H(.24, 0, -.08), mx = m.x, my = m.y, b = H(.17, .075, -.075); ctx.strokeStyle = IK.mouth; ctx.lineWidth = Math.max(1, PU * .02); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my + PU * .015, b.x, b.y); ctx.stroke(); }
-    ctx.fillStyle = IK.tooth; ctx.strokeStyle = IK.ink; ctx.lineWidth = Math.max(.6, PU * .008);
+  const C = IK.fur, hf = jf(HEAD), hz = jz(HEAD), ga = ctx.globalAlpha, Q = PU * HS; body(ctx, headPath, C, false, L.skull[0][4] * Q * 1.2);
+  const H = (f, r, z) => at(hf + f * HS, r * HS, hz + z * HS); // the head's own frame, scaled (pass 3)
+  // the light on its crown and brow ridge
+  { const p = H(.04, 0, .1); ctx.fillStyle = C.lit; ctx.beginPath(); ctx.ellipse(p.x - Q * .03, p.y, Q * .08, Q * .028, -.2, 0, TAU); ctx.fill(); }
+  const fv = B.sf; if (!away && fv > -.32) { const k = clamp01((fv + .32) / .3); ctx.globalAlpha = ga * k; // pass 3: the face holds in profile too
+    // the muzzle's lit bridge (a plane of bare skin from the brow down the snout), its shadow side, the cheek
+    { const a = H(.1, 0, .06), b = H(.25, 0, -.01), ax = a.x, ay = a.y, w = Math.sqrt((.035 * B.cf) ** 2 + (.06 * B.sf) ** 2) * Q + 1; ctx.fillStyle = IK.skin.base; ctx.beginPath(); ctx.moveTo(ax - w * 1.1, ay); ctx.quadraticCurveTo(b.x - w * 1.2, b.y - Q * .01, b.x - w * .8, b.y + Q * .02); ctx.lineTo(b.x + w * .8, b.y + Q * .02); ctx.quadraticCurveTo(b.x + w * 1.2, b.y - Q * .01, ax + w * 1.1, ay); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = IK.skin.lit; ctx.beginPath(); ctx.moveTo(ax - w * .7, ay + Q * .005); ctx.quadraticCurveTo(b.x - w * .9, b.y - Q * .015, b.x - w * .3, b.y + Q * .012); ctx.lineTo(b.x + w * .05, b.y + Q * .012); ctx.quadraticCurveTo(b.x - w * .1, b.y - Q * .03, ax, ay); ctx.closePath(); ctx.fill(); }
+    // the brow: a heavy ridge casting a hard shadow over deep sockets; the eyes' ember slits glaring out of it
+    { const p = H(.12, 0, .015); ctx.fillStyle = C.deep; ctx.beginPath(); ctx.ellipse(p.x, p.y, Math.sqrt((.05 * B.cf) ** 2 + (.14 * B.sf) ** 2) * Q + 1, Q * .042, 0, 0, TAU); ctx.fill();
+      const q = H(.13, 0, .055); ctx.strokeStyle = C.hi; ctx.lineWidth = Math.max(1, Q * .016); ctx.beginPath(); ctx.ellipse(q.x, q.y, Math.sqrt((.05 * B.cf) ** 2 + (.13 * B.sf) ** 2) * Q + 1, Q * .02, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    for (let sd = -1; sd <= 1; sd += 2) { if (B.sf * .85 + B.cf * sd * .5 < -.05) continue; const p = H(L.eye[0], sd * L.eye[1], L.eye[2]), ex = p.x, ey = p.y, r = L.eyeR * Q * (1.15 + glare * .4), tilt = (sd * B.sf) * .45;
+      ctx.fillStyle = IK.eyeGlow; ctx.beginPath(); ctx.ellipse(ex, ey, r * 2, r * 1.05, -tilt, 0, TAU); ctx.fill();
+      const ew = r * 1.3 * Math.max(.45, Math.abs(B.sf) * .7 + .3); ctx.save(); ctx.translate(ex, ey); ctx.rotate(-tilt * .5 - sd * .18); ctx.fillStyle = IK.eye; ctx.beginPath(); ctx.moveTo(-ew, r * .1); ctx.quadraticCurveTo(0, -r * .62, ew, -r * .05); ctx.quadraticCurveTo(0, r * .38, -ew, r * .1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = IK.eyeCore; ctx.beginPath(); ctx.ellipse(0, -r * .05, r * .36, r * .18, 0, 0, TAU); ctx.fill(); ctx.fillStyle = IK.ink; ctx.fillRect(-r * .06, -r * .26, r * .12, r * .42); ctx.restore(); } // a slit pupil
+    // the nostrils, flared; the jaw's snarl, the fangs down from the upper jaw and the tusks up from the lower
+    { ctx.fillStyle = IK.mouth; for (let sd = -1; sd <= 1; sd += 2) { const p = H(.245, sd * .032, -.008); ctx.beginPath(); ctx.ellipse(p.x, p.y, Q * .016 + .4, Q * .011 + .4, sd * .4, 0, TAU); ctx.fill(); } }
+    { const a = H(.16, -.085, -.07), ax = a.x, ay = a.y, m = H(.245, 0, -.075), mx = m.x, my = m.y, b = H(.16, .085, -.07); ctx.fillStyle = IK.mouth; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my - Q * .012, b.x, b.y); ctx.quadraticCurveTo(mx, my + Q * .04, ax, ay); ctx.fill();
+      ctx.strokeStyle = C.lit; ctx.lineWidth = Math.max(.8, Q * .01); ctx.beginPath(); ctx.moveTo(ax, ay + Q * .03); ctx.quadraticCurveTo(mx, my + Q * .06, b.x, b.y + Q * .03); ctx.stroke(); } // the chin's lit edge under the mouth
+    ctx.fillStyle = IK.tooth; ctx.strokeStyle = IK.ink; ctx.lineWidth = Math.max(.6, Q * .008);
     for (let sd = -1; sd <= 1; sd += 2) { if (B.sf * .7 + B.cf * sd * .7 < -.1) continue;
-      { const p = H(.2, sd * .055, -.07), x = p.x, y = p.y, q = H(.205, sd * .052, -.13); ctx.beginPath(); ctx.moveTo(x - PU * .013, y); ctx.lineTo(q.x, q.y); ctx.lineTo(x + PU * .013, y); ctx.closePath(); ctx.fill(); ctx.stroke(); } // a fang down
-      { const p = H(.16, sd * .085, -.1), x = p.x, y = p.y, q = H(.18, sd * .1, -.025); ctx.beginPath(); ctx.moveTo(x - PU * .016, y); ctx.quadraticCurveTo(x - PU * .01, (y + q.y) / 2, q.x, q.y); ctx.lineTo(x + PU * .016, y); ctx.closePath(); ctx.fill(); ctx.stroke(); } } // a tusk up
+      { const p = H(.205, sd * .05, -.07), x = p.x, y = p.y, q = H(.21, sd * .047, -.14); ctx.beginPath(); ctx.moveTo(x - Q * .015, y); ctx.lineTo(q.x, q.y); ctx.lineTo(x + Q * .015, y); ctx.closePath(); ctx.fill(); ctx.stroke(); } // a fang down
+      { const p = H(.16, sd * .085, -.1), x = p.x, y = p.y, q = H(.185, sd * .105, -.02); ctx.beginPath(); ctx.moveTo(x - Q * .018, y); ctx.quadraticCurveTo(x - Q * .012, (y + q.y) / 2, q.x, q.y); ctx.lineTo(x + Q * .018, y); ctx.closePath(); ctx.fill(); ctx.stroke(); } } // a tusk up
     ctx.globalAlpha = ga; }
   ctx.restore();
-  if (away || fv < .1) for (let k = -1; k <= 1; k++) lock3(ctx, hf - .1, k * .06, hz + .06, -.14, k * .03, -.08, .04, C, false, k < 0); // the nape's mane
+  if (away || fv < .1) for (let k = -1; k <= 1; k++) lock3(ctx, hf - .1 * HS, k * .07, hz + .06 * HS, -.15, k * .03, -.09, .045, C, false, k < 0); // the nape's mane
 }
 function horn(ctx, sd) { hornGeom(sd); if (SIL) return sil(ctx, hornPath);
   const C = IK.horn; body(ctx, hornPath, C, false, L.horn[1][3] * PU * 2);
