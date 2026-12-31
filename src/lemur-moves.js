@@ -13,10 +13,10 @@
 // e.lemurHeading { x, y }, e.lemurWalk (tiles moved), e.lemurAir (tiles up / its scale), e.lemurArms / e.lemurLegs (0, 2 or 4),
 // e.lemurLent { to, part }, e.lemurBorrowed { from, part, caught, left, look }, e.lemurLimbFly (its own limbs in the air: { on, part,
 // kind, fx, fy, tx, ty, t, total, arc, to }), e.lemurAmmo ("", "fruit", "water") and e.lemurAmmoN, e.lemurState, e.lemurClimb, e.lemurFx.
-import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
-import { LEMUR, LEMUR_ATTACKS, LEMUR_POWER, LEMUR_KIND, isLemur } from "./lemurs.js?v=r1555-5360701f15ee";
-import { calmedFoe } from "./ankylo-calm.js?v=r1555-5360701f15ee";
-import { unharmablePerson } from "./townsfolk.js?v=r1555-5360701f15ee";
+import { hashSeed } from "./random.js?v=r1566-f859519555ee";
+import { LEMUR, LEMUR_ATTACKS, LEMUR_POWER, LEMUR_KIND, isLemur } from "./lemurs.js?v=r1566-f859519555ee";
+import { calmedFoe } from "./ankylo-calm.js?v=r1566-f859519555ee";
+import { unharmablePerson } from "./townsfolk.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const hyp = (x, y) => Math.sqrt(x * x + y * y);

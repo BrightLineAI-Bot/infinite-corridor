@@ -12,12 +12,13 @@
 // its one blank place, and the shots it holds frozen. Screen space (drawWatcherScreen): the white fade as the page comes (none under
 // reduced motion: a cut), and its boss bar with its three lives (I, II, III). Flat strokes and fills only: no gradients, nothing
 // cached, nothing allocated but the paths; still under reduced motion. No Math.hypot.
-import { DANGER } from "./monster-pack.js?v=r1555-5360701f15ee";
-import { WATCHER_FIGHT } from "./watcher-fight.js?v=r1555-5360701f15ee";
-import { drawSwordsman, drawSwordMarks } from "./watcher-sword-render.js?v=r1555-5360701f15ee";
+import { DANGER } from "./monster-pack.js?v=r1566-f859519555ee";
+import { WATCHER_FIGHT } from "./watcher-fight.js?v=r1566-f859519555ee";
+import { drawSwordsman, drawSwordMarks } from "./watcher-sword-render.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2;
 const INK = { lid: "#1c1530", lidEdge: "#8d7bd1", white: "#e9e2ff", iris: "#7a52c9", pupil: "#07040f", stroke: "#f3eaff", tool: "#b9a6e6", glow: "rgba(201,166,255,", ink: "#1b1530", reader: "#5e46a8", page: "rgba(255,250,236,", crack: "#5b3f9e" };
+const ease = (k) => k * k * (3 - 2 * k);
 function almond(ctx, x, y, rx, ry) { ctx.beginPath(); ctx.moveTo(x - rx, y); ctx.quadraticCurveTo(x, y - ry * 2, x + rx, y); ctx.quadraticCurveTo(x, y + ry * 2, x - rx, y); ctx.closePath(); }
 // Half an almond, cut along the stroke: `up` the upper half.
 function halfAlmond(ctx, x, y, rx, ry, up) { ctx.beginPath(); ctx.moveTo(x - rx, y); ctx.quadraticCurveTo(x, y + (up ? -ry * 2 : ry * 2), x + rx, y); ctx.closePath(); }
@@ -29,8 +30,8 @@ function openEye(ctx, k, y, rx, ry, look, u) {
 
 // The ring of folded lids round the eye (life I): `n` lids, each a crescent folded back on itself, layered, turning slowly; `open`
 // 0..1 how far they have opened out (the Reader's, life II, are fanned wide).
-function lidRing(ctx, x, y, R, u, t, open, quiet) {
-  const n = 8, turn = quiet ? 0 : t * .12;
+function lidRing(ctx, x, y, R, u, t, open, quiet, urge = 0) {
+  const n = 8, turn = quiet ? 0 : t * (.12 + urge * .12);
   ctx.fillStyle = "#4a3a7c"; ctx.strokeStyle = INK.lidEdge; ctx.lineWidth = Math.max(1, u * .03); ctx.beginPath(); ctx.ellipse(x, y, R * (1.22 + open * .28), R * (1.22 + open * .28) * .62, 0, 0, TAU); ctx.fill(); ctx.stroke(); // the socket the lids fold back into: one organ, not loose petals
   ctx.fillStyle = "#5d4b94"; ctx.beginPath(); ctx.ellipse(x, y - R * .08, R * (1.05 + open * .22), R * (1.05 + open * .22) * .55, 0, 0, TAU); ctx.fill(); // its inner rim, lit from above
   for (let i = 0; i < n; i++) { const a = turn + i * TAU / n, ca = Math.cos(a), sa = Math.sin(a), r0 = R * (1.05 + open * .2), r1 = R * (1.5 + open * .3), wd = R * .42; // each a lid folded back: a broad crescent, its fold line
@@ -41,8 +42,8 @@ function lidRing(ctx, x, y, R, u, t, open, quiet) {
 }
 // The four tools of the sigil hung under the eye like a mobile (the Reader): a bar, four threads, on each a tool (the lid, an arc; the
 // eye, a ring with its pupil; the stroke, a rod; the tools, a hook), swaying out of step.
-function mobile(ctx, x, y, R, u, t, quiet) {
-  const top = y + R * 1.35, sway = quiet ? 0 : Math.sin(t * .9) * u * .04; ctx.strokeStyle = INK.reader; ctx.lineWidth = Math.max(1.2, u * .03);
+function mobile(ctx, x, y, R, u, t, quiet, drift = 0) {
+  const top = y + R * 1.35, sway = quiet ? 0 : (Math.sin(t * .9) * .04 - Math.cos(drift) * .1) * u; // the tools hang back against its drift, then swing through (a pendulum's lag) ctx.strokeStyle = INK.reader; ctx.lineWidth = Math.max(1.2, u * .03);
   ctx.beginPath(); ctx.moveTo(x - R * .9, top); ctx.quadraticCurveTo(x, top - u * .08, x + R * .9, top); ctx.stroke();
   for (let i = 0; i < 4; i++) { const tx = x + (i - 1.5) * R * .58, len = u * (.32 + (i % 2) * .12), sw = (i % 2 ? sway : -sway) * (1 + i * .2), bot = top + len;
     ctx.strokeStyle = INK.reader; ctx.lineWidth = Math.max(1, u * .018); ctx.beginPath(); ctx.moveTo(tx, top); ctx.lineTo(tx + sw, bot); ctx.stroke();
@@ -66,7 +67,7 @@ function drawReflection(ctx, q) {
 
 // The height of its card in Close View (tiles above its feet): each form's whole body, the Swordsman's raised blade included, so the
 // card never cuts it (close-view.ts takes the taller of this and the actor's own).
-const CARD = Object.freeze({ eye: 3.4, reader: 4, sword: 5.8 });
+const CARD = Object.freeze({ eye: 3.4, reader: 4, sword: 7.8 }); // (the Swordsman raised high by its hover, its float and its leap: 2026-12-31; the knee drop's height, 7.8)
 export function watcherCardHeight(e) { const F = e?.watcherFight, life = Number(F?.life) || 1; return life >= 3 ? CARD.sword : life === 2 || F?.shift?.to === 2 ? CARD.reader : CARD.eye; }
 
 export function drawWatcherBody(ctx, q) {
@@ -74,12 +75,19 @@ export function drawWatcherBody(ctx, q) {
   const F = e.watcherFight || null, life = F?.breath ? Number(F.life) || 1 : Number(F?.life) || 1, phase = F?.phase || "lid", quiet = !!e.reduceMotion, shift = F?.shift || null;
   // life III: the Swordsman (watcher-sword-render.ts); its last breath, on one knee; as it turns into it, the eye shut over a body forming
   if (life >= 3 && !(shift && shift.left > shift.total * .45)) { drawSwordsman(ctx, k, b, u, F, t, quiet, !!F?.breath); if (shift) { const a = Math.max(0, shift.left / (shift.total * .45)); ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = INK.page + ".9)"; ctx.beginPath(); ctx.ellipse(k, b - u, u * .6, u * 1.1, 0, 0, TAU); ctx.fill(); ctx.restore(); } return; }
-  const shut = !F?.breath && (!!shift || life === 1 && (phase === "lid" || F?.turn > 0)), reader = life === 2 || shift?.to === 2;
-  const y = b - u * (1.05 + (reader ? .35 : 0) + (quiet ? 0 : Math.sin(t * 1.3) * .04)), R = u * (reader ? .6 : .55), rx = R, ry = R * .42; // (kept inside its Close View card: the fanned lids and the glow stay within it)
+  // how far open the eye is (Tim, 2026-12-31: every animation tight): shut while the lid is down and between lives; opening as the lid's
+  // turn runs out (not a pop); closing through the blink's telegraph (the warning in the eye itself); a slit of a pupil once a gaze locks
+  const reader = life === 2 || shift?.to === 2, turnK = F?.turn > 0 ? 1 - Math.max(0, Math.min(1, F.turn / WATCHER_FIGHT.turn)) : 1;
+  let open = F?.breath ? 1 : shift || life === 1 && phase === "lid" ? 0 : ease(turnK); if (F?.blink && F.blink.total > 0) open = Math.min(open, ease(Math.max(0, F.blink.left / F.blink.total)));
+  const shut = open < .06, locked = !!(F?.gaze && !(F.gaze.track > 0));
+  // its charge (Tim, 2026-12-31: "more striking"): 0..1 as a gaze tracks toward its lock, 1 while locked and firing; 0 otherwise
+  const G1 = life === 2 ? WATCHER_FIGHT.v2.two.gaze : WATCHER_FIGHT.v2.one.gaze, gz = F?.gaze, charge = !gz ? 0 : gz.sweep ? 1 : gz.track > 0 ? 1 - Math.max(0, gz.track / G1.track) : 1;
+  const blinkK = F?.blink && F.blink.total > 0 ? 1 - Math.max(0, F.blink.left / F.blink.total) : 0;
+  const y = b - u * (1.05 + (reader ? .35 : 0) + (quiet ? 0 : Math.sin(t * 1.3) * .04)), R = u * (reader ? .6 : .62), rx = R, ry = R * .42; // (kept inside its Close View card: the fanned lids and the glow stay within it)
   ctx.save(); ctx.lineCap = "round";
-  ctx.fillStyle = INK.glow + (shut ? ".12)" : ".24)"); ctx.beginPath(); ctx.ellipse(k, y, R * 1.6, R * 1.2, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = INK.glow + (shut ? ".12)" : (.24 + .3 * charge).toFixed(3) + ")"); ctx.beginPath(); ctx.ellipse(k, y, R * (1.6 + .15 * charge), R * (1.2 + .1 * charge), 0, 0, TAU); ctx.fill(); // its glow, brighter as a gaze charges
   ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(k, b, u * .35, u * .09, 0, 0, TAU); ctx.fill(); // its shadow on the stones
-  lidRing(ctx, k, y, R, u, t, reader ? 1 : shut ? 0 : .35, quiet);
+  lidRing(ctx, k, y, R, u, t, reader ? 1 : shut ? 0 : Math.max(0, .35 + .4 * charge - .35 * ease(blinkK)), quiet, (gz ? 1.8 : 0) + blinkK * 3); // the lids flare open as a gaze charges, fold in as it blinks, and turn faster when it acts
   const j = shift && !quiet ? Math.sin(t * 40) * u * .02 : 0;
   if (shut) { // the lid down: heavy, folded over the eye, its lashes hanging
     almond(ctx, k + j, y, rx, ry * .55); ctx.fillStyle = INK.lid; ctx.fill(); ctx.strokeStyle = INK.lidEdge; ctx.lineWidth = Math.max(1.5, u * .05); ctx.stroke();
@@ -90,18 +98,26 @@ export function drawWatcherBody(ctx, q) {
     const look = e.facing ? Math.max(-1, Math.min(1, Number(e.facing.x) || 0)) * rx * .25 : 0, lookY = e.facing ? Math.max(-1, Math.min(1, Number(e.facing.y) || 0)) * ry * .3 : 0;
     almond(ctx, k, y, rx, ry); ctx.fillStyle = INK.white; ctx.fill();
     ctx.save(); almond(ctx, k, y, rx, ry); ctx.clip();
+    if (!reader) { const hurt = Math.max(0, 1 - (Number(e.hp) || 0) / (Number(e.maxHp) || 1)), vv = .35 + .45 * hurt + .2 * charge; ctx.strokeStyle = `rgba(150,40,110,${vv.toFixed(3)})`; ctx.lineWidth = Math.max(.7, u * .012); ctx.beginPath(); // its veins, from the corners in, redder as it is hurt and as it charges
+      for (let i = 0; i < VEINS.length; i += 3) { const sd = VEINS[i], a = VEINS[i + 1], L = VEINS[i + 2], x0 = k + sd * rx * .98, y0 = y + a * ry * .5, x1 = x0 - sd * rx * L, y1 = y0 + a * ry * .35; ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, y0 + a * ry * .6, x1, y1); ctx.moveTo((x0 + x1) / 2, (y0 + y1) / 2 + a * ry * .2); ctx.lineTo((x0 + x1) / 2 - sd * rx * .08, (y0 + y1) / 2 + a * ry * .55); } ctx.stroke(); }
     ctx.fillStyle = INK.iris; ctx.beginPath(); ctx.arc(k + look, y + lookY, ry * (reader ? 1.05 : .95), 0, TAU); ctx.fill();
+    if (charge > 0) { ctx.fillStyle = `rgba(236,210,255,${(.5 * charge * (quiet ? .7 : .75 + .25 * Math.sin(t * 18))).toFixed(3)})`; ctx.beginPath(); ctx.arc(k + look, y + lookY, ry * .95 * (.4 + .5 * charge), 0, TAU); ctx.fill(); } // the light gathering in its iris
+    ctx.strokeStyle = "#3a2470"; ctx.lineWidth = Math.max(1, u * .03); ctx.beginPath(); ctx.arc(k + look, y + lookY, ry * (reader ? 1.05 : .95), 0, TAU); ctx.stroke(); // the dark ring round the iris
     ctx.strokeStyle = "#9e7be0"; ctx.lineWidth = Math.max(.8, u * .012); ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10; ctx.moveTo(k + look + Math.cos(a) * ry * .35, y + lookY + Math.sin(a) * ry * .35); ctx.lineTo(k + look + Math.cos(a) * ry * .9, y + lookY + Math.sin(a) * ry * .9); } ctx.stroke(); // the iris's grain
-    ctx.fillStyle = INK.pupil; ctx.beginPath(); ctx.ellipse(k + look, y + lookY, ry * .26, ry * .72, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = INK.pupil; ctx.beginPath(); ctx.ellipse(k + look, y + lookY, ry * (locked ? .12 : gz ? .34 - .2 * charge : .26), ry * (locked ? .82 : .72), 0, 0, TAU); ctx.fill(); // wide as it finds her, narrowing to a slit as it locks
     ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.arc(k + look - ry * .3, y + lookY - ry * .35, ry * .12, 0, TAU); ctx.fill();
     ctx.restore();
     almond(ctx, k, y, rx, ry); ctx.strokeStyle = INK.lidEdge; ctx.lineWidth = Math.max(1.5, u * .05); ctx.stroke();
+    if (open < 1) { const c = y - ry * 2 + ry * 2.05 * (1 - open) * 1.05; ctx.save(); almond(ctx, k, y, rx, ry); ctx.clip(); ctx.fillStyle = INK.lid; ctx.beginPath(); ctx.moveTo(k - rx * 1.1, y - ry * 2.2); ctx.lineTo(k + rx * 1.1, y - ry * 2.2); ctx.lineTo(k + rx * 1.1, y - ry * .2 + (c - y) * .3); ctx.quadraticCurveTo(k, c + ry * .6, k - rx * 1.1, y - ry * .2 + (c - y) * .3); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = INK.lidEdge; ctx.lineWidth = Math.max(1.5, u * .045); ctx.beginPath(); ctx.moveTo(k - rx * 1.1, y - ry * .2 + (c - y) * .3); ctx.quadraticCurveTo(k, c + ry * .6, k + rx * 1.1, y - ry * .2 + (c - y) * .3); ctx.stroke(); ctx.restore(); } // the lid coming down (or lifting)
     if (!reader) { ctx.fillStyle = INK.lid; ctx.beginPath(); ctx.moveTo(k - rx, y); ctx.quadraticCurveTo(k, y - ry * 2.1, k + rx, y); ctx.quadraticCurveTo(k, y - ry * 1.55, k - rx, y); ctx.fill(); } // its heavy upper lid, half down
   }
-  if (reader) mobile(ctx, k, y, R, u, t, quiet);
+  if (reader) mobile(ctx, k, y, R, u, t, quiet, Number(F?.drift) || 0);
   ctx.restore();
 }
 
+// Its veins: [side (-1 left corner, 1 right), height (-1..1), length (share of the eye's half width)], fixed.
+const VEINS = Object.freeze([-1, -.5, .45, -1, .1, .6, -1, .55, .4, 1, -.45, .5, 1, .05, .55, 1, .5, .42]);
 // The marks' shapes (module functions: nothing made a frame).
 function ring(ctx, q, cx, cy, radius, s) { if (!q) return; const k = 1 - Math.max(0, Math.min(1, q.left / (q.total || 1))); ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); ctx.arc(cx, cy, radius * s, 0, TAU); ctx.fill(); ctx.stroke(); ctx.strokeStyle = DANGER.hex; ctx.beginPath(); ctx.arc(cx, cy, radius * s * k, 0, TAU); ctx.stroke(); }
 function half(ctx, pulse, x0, y0, x1, y1) { ctx.globalAlpha *= pulse; ctx.fillStyle = DANGER.fill; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.globalAlpha /= pulse; }
@@ -123,10 +139,14 @@ export function drawWatcherEffects(ctx, enemies, s, now, quiet = false) {
     ring(ctx, F.blink, cx, cy, X.blink.radius, s);
     for (let i = 0; i < 1; i++) {
       const g = F.gaze, G = F.life === 2 ? V.two.gaze : V.one.gaze; if (!g) continue; const ox = (Number.isFinite(g.ox) ? g.ox : e.x + .5) * s, oy = (Number.isFinite(g.oy) ? g.oy : e.y + .45) * s, L = G.length * s;
-      if (g.sweep) { const a = g.sweep.a; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(2, G.width * s); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(a) * L, oy + Math.sin(a) * L); ctx.stroke(); continue; }
-      const dx = g.x * s - ox, dy = g.y * s - oy, m = Math.sqrt(dx * dx + dy * dy) || 1, locked = !(g.track > 0);
-      ctx.strokeStyle = locked ? DANGER.edge : DANGER.fill; ctx.lineWidth = locked ? Math.max(2, G.width * s) : Math.max(1, s * .08);
-      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + dx / m * L, oy + dy / m * L); ctx.stroke();
+      if (g.sweep) { const a = g.sweep.a, k = Math.max(0, Math.min(1, g.sweep.left / G.sweep.time)); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(a) * L, oy + Math.sin(a) * L); // the gaze cutting: a beam of its light, swinging on
+        ctx.strokeStyle = INK.glow + (.35 * (.5 + .5 * k)).toFixed(3) + ")"; ctx.lineWidth = Math.max(3, G.width * s * 1.6); ctx.stroke(); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(2, G.width * s * .7); ctx.stroke();
+        ctx.strokeStyle = quiet ? INK.white : `rgba(255,246,255,${(.7 + .3 * Math.sin(now / 30)).toFixed(3)})`; ctx.lineWidth = Math.max(1, G.width * s * .25); ctx.stroke(); continue; }
+      const dx = g.x * s - ox, dy = g.y * s - oy, m = Math.sqrt(dx * dx + dy * dy) || 1, locked = !(g.track > 0), k = locked ? 1 : 1 - Math.max(0, g.track / G.track), ux = dx / m, uy = dy / m;
+      // tracking: its line thickening as it charges, and a sight closing on her; locked: the band it will cut, its edge bright, closing in
+      ctx.strokeStyle = DANGER.fill; ctx.lineWidth = Math.max(1, G.width * s * (locked ? 1 : .25 + .55 * k)); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + ux * L, oy + uy * L); ctx.stroke();
+      ctx.strokeStyle = locked ? DANGER.hex : DANGER.edge; ctx.lineWidth = Math.max(1, s * (locked ? .1 + .12 * (1 - Math.max(0, g.lock / G.lock)) : .05)); ctx.stroke();
+      if (!locked) { const tx = g.x * s, ty = g.y * s, r = s * (1.4 - .8 * k); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); ctx.arc(tx, ty, r, 0, TAU); for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + (quiet ? 0 : now / 900); ctx.moveTo(tx + Math.cos(a) * r * .6, ty + Math.sin(a) * r * .6); ctx.lineTo(tx + Math.cos(a) * r * 1.3, ty + Math.sin(a) * r * 1.3); } ctx.stroke(); }
     }
     if (F.fold) { const qx = F.fold.q & 1, qy = F.fold.q >> 1, mx = (A.centre.x + .5) * s, my = (A.centre.y + .5) * s; half(ctx, pulse, qx ? mx : 0, qy ? my : 0, qx ? A.size * s : mx, qy ? A.size * s : my); crease(ctx, ax, ay, A.size * s, true, true, V.three.quarter.crease, s); }
     if (F.pfold) { const q = F.pfold, mx = (A.centre.x + .5) * s, my = (A.centre.y + .5) * s; if (q.axis === "x") half(ctx, pulse, q.side > 0 ? mx : 0, 0, q.side > 0 ? A.size * s : mx, A.size * s); else half(ctx, pulse, 0, q.side > 0 ? my : 0, A.size * s, q.side > 0 ? A.size * s : my); crease(ctx, ax, ay, A.size * s, q.axis === "x", q.axis === "y", V.three.fold.crease, s); }

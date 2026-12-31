@@ -23,8 +23,8 @@
 //
 // Save: save.relicTrade = { v: 1, bought } (additive at schema 14; ensureRelicTrade from freshSave and migrateSave; unknown fields
 // kept; a later version is kept as it is and sells nothing here).
-import { hashSeed, rng } from './random.js?v=r1555-5360701f15ee';
-import { RELIC_ARMOR, RELIC_ARMOR_IDS, relicArmorLines } from './relic-armor.js?v=r1555-5360701f15ee'; // relic armour (2026-12-24)
+import { hashSeed, rng } from './random.js?v=r1566-f859519555ee';
+import { RELIC_ARMOR, RELIC_ARMOR_IDS, relicArmorLines } from './relic-armor.js?v=r1566-f859519555ee'; // relic armour (2026-12-24)
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);

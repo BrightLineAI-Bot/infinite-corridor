@@ -16,12 +16,12 @@
 // seamless; actors and `rise`/`fall` envelopes follow a story clock (the time within a shot, or the loop time).
 //
 // Sequences (renderSequence) are story scenes in the shape of scenes.ts definitions: shots with a scene (in place of
-// scenes.js?v=r1555-5360701f15ee's atlas `panel`), a duration in ms, a camera (scenes.ts presets "still" | "pan" | "push" | "shake", or an
+// scenes.js?v=r1566-f859519555ee's atlas `panel`), a duration in ms, a camera (scenes.ts presets "still" | "pan" | "push" | "shake", or an
 // explicit integer pan/zoom over a larger painted canvas), a caption or timed captions, choreography cues that walk
 // the scene's actor slots, and transitions (cut, fade through black, dither dissolve). Reduced motion shows one still
 // keyframe per shot with its captions. Deterministic; pure TypeScript; no DOM at import. Scenes: pixel-scenes.ts;
 // generated scenes: pixel-compose.ts; figure sprites: pixel-figures.ts.
-import { TAU, clamp, seeded, hex, makeCanvas } from "./glimpse-paint.js?v=r1555-5360701f15ee";
+import { TAU, clamp, seeded, hex, makeCanvas } from "./glimpse-paint.js?v=r1566-f859519555ee";
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);
 const BAYER8 = (() => {
@@ -283,6 +283,61 @@ const PREP = {
       }
     } };
   },
+  // Smoke (2026-12-31, the capture scenes' painter; docs/art-bible.md): soft volumes that wisp. A tile of fractal noise,
+  // seamless on both axes, is read through a second, domain-warping tile, and both slide a whole number of tile sizes per
+  // loop (`speed` [x, y], `warpSpeed` [x, y]) at different rates, so the edges curl and the density boils while the whole
+  // drifts, and the loop is seamless. Opaque, posterised through `ramp` (dark to light) and lit toward `light` with a lit
+  // `rim`; a dithered fringe `edge` wide at its threshold; shaped by `profile` (vertical, like clouds) and `column`
+  // [cx, halfWidthTop, halfWidthBottom] (a plume), thickened by `bias` [top, bottom] (added density, top to bottom of
+  // `area`), or into a `ring` [cx, cy, r0, r1, squash] (a halo). Costs four lookups a pixel a frame; still with no speeds.
+  smoke(L, S) {
+    const [ax, ay, aw, ah] = L.area, ramp = L.ramp.map(S.col), n = ramp.length, rim = L.rim ? S.col(L.rim) : -1, seed = S.seed + (L.seed ?? 311);
+    const [sx, sy] = L.scale || [24, 14], cx = Math.max(1, Math.round(aw / sx)), cy = Math.max(1, Math.round(ah / sy)), tw = cx * sx, th = cy * Math.round(sy);
+    const D = new Float32Array(tw * th), WX = new Float32Array(tw * th), WY = new Float32Array(tw * th);
+    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+      const X = i / sx, Y = j / sy, k = j * tw + i;
+      const fine = L.detail ?? .2; D[k] = (1 - fine) * (.62 * vnoise(X, Y, seed, cx, cy) + .38 * vnoise(X * 2, Y * 2, seed + 1, cx * 2, cy * 2)) + fine * vnoise(X * 4, Y * 4, seed + 2, cx * 4, cy * 4);
+      WX[k] = (vnoise(X * 1.5, Y * 1.5, seed + 5, Math.round(cx * 1.5) || 1, Math.round(cy * 1.5) || 1) - .5) * 2; WY[k] = (vnoise(X * 1.5, Y * 1.5, seed + 9, Math.round(cx * 1.5) || 1, Math.round(cy * 1.5) || 1) - .5) * 2;
+    }
+    const [kx, ky] = L.speed || [0, 0], [wx, wy] = L.warpSpeed || [0, 0], warp = L.warp ?? 6, thr = L.threshold ?? .5, edge = L.edge ?? .05, prof = L.profile || null, col = L.column || null;
+    const [lx0, ly0] = L.light || [0, -1], ln = Math.hypot(lx0, ly0) || 1, lx = Math.round(lx0 / ln * (L.litDepth ?? 3)), ly = Math.round(ly0 / ln * (L.litDepth ?? 3));
+    const shapeY = new Float32Array(ah); for (let j = 0; j < ah; j++) { const yr = (j + .5) / ah; shapeY[j] = prof ? (yr < prof[1] ? smooth01(prof[0], prof[1], yr) : 1 - smooth01(prof[1], prof[2], yr)) : 1; }
+    const anim = !!(kx || ky || wx || wy), fps = L.fps ?? 12, cache = new Uint8Array(aw * ah), gain = L.gain ?? 1.1, bias = L.bias || null, soft = L.columnSoft ?? .3;
+    // the column's weight along each row, computed once per row and x
+    const colW = col ? new Float32Array(aw * ah) : null;
+    if (col) for (let j = 0; j < ah; j++) { const cw = col[1] + (col[2] - col[1]) * (j / ah); for (let i = 0; i < aw; i++) colW[j * aw + i] = 1 - smooth01(soft, 1, Math.abs(ax + i - col[0]) / (cw || 1)); }
+    // or a ring [cx, cy, r0, r1, squash] (a halo of cloud): densest between r0 and r1, soft either side
+    const rg = L.ring || null, ringW = rg ? new Float32Array(aw * ah) : null;
+    if (rg) { const [rcx, rcy, r0, r1, rsq = 1] = rg, mid = (r0 + r1) / 2, half = Math.max(1, (r1 - r0) / 2);
+      for (let j = 0; j < ah; j++) for (let i = 0; i < aw; i++) { const d = Math.hypot(ax + i - rcx, (ay + j - rcy) / rsq); ringW[j * aw + i] = 1 - smooth01(.4, 1.4, Math.abs(d - mid) / half); } }
+    let lastKey = -1;
+    // Paint the volume at loop phase u into `cache` (255 clear). Smoke moves on its own beat (`fps`, 12 by default), so a
+    // frame between beats only copies.
+    const paint = (u) => {
+      const ox = ((Math.round(u * kx * tw) % tw) + tw) % tw, oy = ((Math.round(u * ky * th) % th) + th) % th, qx = ((Math.round(u * wx * tw) % tw) + tw) % tw, qy = ((Math.round(u * wy * th) % th) + th) % th;
+      const W2 = warp * 1, T2 = tw * 4, H2 = th * 4;
+      for (let j = 0; j < ah; j++) { const sh = shapeY[j], rowB = bias ? bias[0] + (bias[1] - bias[0]) * j / ah : 0, wj = ((j - qy + H2) % th) * tw, base = j * aw;
+        if (sh <= 0) { cache.fill(255, base, base + aw); continue; }
+        for (let i = 0; i < aw; i++) {
+          const shp = (colW ? sh * colW[base + i] : sh) * (ringW ? ringW[base + i] : 1); if (shp <= 0) { cache[base + i] = 255; continue; }
+          const wk = wj + (i - qx + T2) % tw, si = (Math.round(i - ox + WX[wk] * W2) + T2) % tw, sj = (Math.round(j - oy + WY[wk] * W2) + H2) % th;
+          const d = (D[sj * tw + si] * gain + rowB) * shp, x = ax + i, y = ay + j, b = BAYER[(y & 3) * 4 + (x & 3)]; S.ops++;
+          if (d < thr - edge * .5 || (d < thr + edge * .5 && b > (d - thr + edge * .5) / edge)) { cache[base + i] = 255; continue; }
+          const d2 = (D[((sj + ly + th) % th) * tw + (si + lx + tw) % tw] * gain + rowB) * shp, lit = clamp((d - d2) * (L.litGain ?? 6));
+          const v = (L.value ?? .25) + lit * (L.lit ?? .6) + clamp((d - thr) * (L.core ?? 1.2)) * (L.coreK ?? .2);
+          cache[base + i] = rim >= 0 && d2 < thr && lit > (L.rimAt ?? .3) ? rim : ramp[clamp(level(clamp(v), n - 1, b, L.dither ?? .7), 0, n - 1)];
+        }
+      }
+    };
+    return { anim, bounds: [ax, ay, ax + aw, ay + ah], draw(S, C, buf, an, u) {
+      const key = anim ? Math.floor(u * S.period * fps) : 0;
+      if (key !== lastKey) { paint(anim ? key / (S.period * fps) : 0); lastKey = key; }
+      const { w, h } = S, dep = S.depth, li = C.li, xa = Math.max(0, ax), xb = Math.min(w, ax + aw), ya = Math.max(0, ay), yb = Math.min(h, ay + ah);
+      for (let y = ya; y < yb; y++) { const row = (y - ay) * aw - ax; for (let x = xa; x < xb; x++) {
+        const c = cache[row + x]; if (c === 255) continue; const p = y * w + x; S.ops++; if (an) { if (dep[p] > li) continue; } else dep[p] = li; buf[p] = c;
+      } }
+    } };
+  },
   // Mist: clouds of puffs, each living one cycle (born small, drifting, swelling, fading) with staggered phases, summed
   // into a field and applied as dithered steps of a tint table. Loops because every life cycle is an integer fraction of it.
   mist(L, S) {
@@ -337,11 +392,15 @@ const PREP = {
   glow(L, S) {
     const T = luts(S, L), nl = T.length, only = onlyMask(S, L.only), sq = L.squash ?? 1, r = L.r, ring = L.ring || 0, fl = L.flicker || 0, ks = L.flickerK || [7, 13], seed = S.seed + 313;
     const ry = (r + ring) / sq, follow = L.follow || null;
+    // `level: [[t, v], ...]` (2026-12-31, the torches that gutter out): the light's strength on the story clock, linear
+    // between points and held past the ends, so a light can follow its own flame down to dark.
+    const lvl = L.level ? Float64Array.from(L.level.flat()) : null, lvAt = (tau) => { const n = lvl.length; if (tau <= lvl[0]) return lvl[1]; if (tau >= lvl[n - 2]) return lvl[n - 1];
+      let i = 0; while (lvl[i + 2] <= tau) i += 2; return lvl[i + 1] + (lvl[i + 3] - lvl[i + 1]) * (tau - lvl[i]) / (lvl[i + 2] - lvl[i]); };
     // A followed light sits at the actor's held point (offset, the sprite's lantern hold, or above the feet); with
     // `feet` it is a pool on the ground under the held point instead (feet: true, or a number of pixels below the feet).
     const where = (C, clk) => { if (!follow) return [L.x, L.y]; const st = C.actor.state(clk); if (!st) return null; const o = L.offset || st.hold || [0, -8];
       return L.feet ? [st.x + st.face * Math.round(o[0] * .7), st.y + (L.feet === true ? 0 : L.feet)] : [st.x + st.face * o[0], st.y + o[1]]; };
-    return { anim: fl > 0 || !!L.pulse || !!follow || !!(L.rise || L.fall), dyn: !!follow, filter: true, follow, radius: r + ring + 1,
+    return { anim: fl > 0 || !!L.pulse || !!follow || !!lvl || !!(L.rise || L.fall), dyn: !!follow, filter: true, follow, radius: r + ring + 1,
       bounds: follow ? [0, 0, S.w, S.h] : [L.x - r - ring - 1, L.y - ry - 1, L.x + r + ring + 2, L.y + ry + 2],
       box(S, C, clk) { const c = where(C, clk); return c ? [c[0] - r - ring - 1, c[1] - ry - 1, c[0] + r + ring + 2, c[1] + ry + 2] : null; },
       draw(S, C, buf, anim, u, ta, clk) {
@@ -349,7 +408,7 @@ const PREP = {
         const [cx, cy] = c, { w, h } = S, dep = S.depth, own = S.own, li = C.li;
         const [x0, y0, x1, y1] = follow ? clipBox([cx - r - ring - 1, cy - ry - 1, cx + r + ring + 2, cy + ry + 2], w, h) : C.bounds;
         const flick = 1 - fl * (.5 + .3 * Math.sin(TAU * u * ks[0]) + .2 * Math.sin(TAU * (u * ks[1] + .3)) + .3 * (vnoise(u * 40, 0, seed, 40, 0) - .5)) + (L.pulse ? L.pulse * Math.sin(TAU * u * (L.pulseK || 1)) : 0);
-        const str = (L.strength ?? 1) * flick * envelope(L, clk.tau), fall = L.falloff ?? 1.6, rim = L.rim || 0, edgeOnly = !!L.edgeOnly, dth = L.dither ?? .9;
+        const str = (L.strength ?? 1) * flick * envelope(L, clk.tau) * (lvl ? lvAt(clk.tau) : 1), fall = L.falloff ?? 1.6, rim = L.rim || 0, edgeOnly = !!L.edgeOnly, dth = L.dither ?? .9;
         if (str <= 0) return;
         for (let y = y0; y < y1; y++) {
           const dy = (y - cy) * sq;
@@ -362,6 +421,34 @@ const PREP = {
             const lv = level(Math.min(1, I), nl, BAYER[(y & 3) * 4 + (x & 3)], dth); if (lv > 0) buf[p] = T[Math.min(lv, nl) - 1][buf[p]];
           }
         }
+      } };
+  },
+  // Ripples of bent light (2026-12-31, the Gravitant Bell; additive): rings spreading from (x, y), each a lens that pushes what
+  // lies under it out and back as it passes, so the frame below visibly bends (its pixels resampled from a copy of `area`,
+  // `amp` pixels at most across a band `width` wide), its crest lit toward `tint` (`amounts`, like a glow) and fading as it
+  // spreads. `rings: [[t0, t1, r0, r1], ...]` in story seconds; `squash` lays them in a plane. Layers above it are not bent.
+  // Bounded: costs nothing between rings, the area at most while one runs; the copy allocated once.
+  ripple(L, S) {
+    const T = L.tint ? luts(S, L) : null, nl = T ? T.length : 0, [ax, ay, aw, ah] = L.area, sq = L.squash ?? 1, wd = L.width ?? 6, amp = L.amp ?? 2.5, rings = L.rings || [];
+    const tmp = new Uint8Array(aw * ah), live = (tau) => { for (const R of rings) if (tau >= R[0] && tau <= R[1]) return true; return false; };
+    return { anim: true, dyn: true, filter: true, bounds: [ax, ay, ax + aw, ay + ah], reach: [ax, ay, ax + aw, ay + ah],
+      box(S, C, clk) { return live(clk.tau) ? [ax, ay, ax + aw, ay + ah] : null; },
+      draw(S, C, buf, anim, u, ta, clk) {
+        const tau = clk.tau; if (!live(tau)) return;
+        const { w } = S, dep = S.depth, li = C.li, [x0, y0, x1, y1] = C.bounds;
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) tmp[(y - ay) * aw + (x - ax)] = buf[y * w + x];
+        for (const [t0, t1, r0, r1] of rings) {
+          if (tau < t0 || tau > t1) continue; const k = (tau - t0) / (t1 - t0), R = r0 + (r1 - r0) * (1 - (1 - k) * (1 - k)), A = amp * (1 - k * .7), I = (L.strength ?? 1) * (1 - k);
+          for (let y = y0; y < y1; y++) { const dy = (y + .5 - L.y) * sq; if (dy > R + wd || -dy > R + wd) continue;
+            for (let x = x0; x < x1; x++) {
+              const dx = x + .5 - L.x, d = Math.sqrt(dx * dx + dy * dy), f = (d - R) / wd; if (f <= -1 || f >= 1) continue; S.ops++;
+              const p = y * w + x; if (dep[p] > li) continue;
+              const s = Math.sin(f * Math.PI) * A, id = 1 / (d || 1), sx = Math.round(x - dx * id * s), sy = Math.round(y - dy * id * s / sq);
+              if (sx < x0 || sy < y0 || sx >= x1 || sy >= y1) continue;
+              let c = tmp[(sy - ay) * aw + (sx - ax)];
+              if (T && f > -.4 && f < .25) { const lv = level(I * (1 - Math.abs(f + .08) / .33), nl, BAYER[(y & 3) * 4 + (x & 3)], .9); if (lv > 0) c = T[Math.min(lv, nl) - 1][c]; }
+              buf[p] = c;
+            } } }
       } };
   },
   // Lightning: at given loop phases [[start, length], ...] the `area` flashes (a tint, on `only` layers) twice and a
@@ -605,6 +692,33 @@ const PREP = {
             const p = y * w + x; S.ops++; if (dep[p] > li) continue; own[p] = li; buf[p] = c;
           } }
       } };
+  },
+  // A painted image on the story clock (2026-12-31, the capture scenes' painter): a sprite of poses (each one or more
+  // frames of rows and a key, like an actor's) placed by keys [{ t, x, y, scale?, alpha?, pose?, flip? }]: x, y, scale
+  // and alpha eased between keys and held past the ends, `pose` and `flip` switching at their key's time. Drawn with its
+  // `anchor` at (x, y), scaled by nearest neighbour, faded by dither, its frames cycling at `fps`; repaints `area`.
+  image(L, S) {
+    const spr = L.sprite, key = spr.key, [ax, ay] = spr.anchor || [0, 0], fps = L.fps ?? spr.idleFps ?? 2, poses = {};
+    for (const [name, frames] of Object.entries(spr.poses)) poses[name] = frames.map((rows) => { const fh = rows.length, fw = Math.max(...rows.map((r) => r.length)), A = new Uint8Array(fw * fh).fill(255);
+      rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const ch = row[i]; if (ch !== "." && ch !== " ") A[j * fw + i] = S.col(key[ch]); } }); return { fw, fh, A }; });
+    const first = Object.keys(poses)[0], K = (L.keys || [{ t: 0 }]).slice().sort((a, b) => a.t - b.t);
+    const track = (n, def) => { const pts = []; for (const k of K) if (typeof k[n] === "number") pts.push(k.t, k[n]); if (!pts.length) pts.push(0, def); return Float64Array.from(pts); };
+    const at = (A, tau) => { const n = A.length; if (n === 2 || tau <= A[0]) return A[1]; if (tau >= A[n - 2]) return A[n - 1];
+      let i = 0; while (A[i + 2] <= tau) i += 2; return A[i + 1] + (A[i + 3] - A[i + 1]) * smooth01(A[i], A[i + 2], tau); };
+    const X = track("x", 0), Y = track("y", 0), SC = track("scale", 1), AL = track("alpha", 1);
+    const step = (n, def, tau) => { let v = def; for (const k of K) { if (k.t > tau) break; if (k[n] !== undefined) v = k[n]; } return v; };
+    const [bx, by, bw, bh] = L.area || [0, 0, S.w, S.h];
+    return { anim: true, bounds: [bx, by, bx + bw, by + bh], draw(S, C, buf, anim, u, ta, clk) {
+      const tau = clk.tau, a = clamp(at(AL, tau)); if (a <= 0) return;
+      const pose = poses[step("pose", first, tau)] || poses[first]; if (!pose) return;
+      const F = pose[Math.floor(tau * fps) % pose.length], k = Math.max(.05, at(SC, tau)), flip = !!step("flip", false, tau), x0 = at(X, tau) - (flip ? F.fw - 1 - ax : ax) * k, y0 = at(Y, tau) - ay * k;
+      const { w, h } = S, dep = S.depth, own = S.own, li = C.li;
+      const xa = Math.max(0, bx, Math.floor(x0)), xb = Math.min(w, bx + bw, Math.ceil(x0 + F.fw * k)), ya = Math.max(0, by, Math.floor(y0)), yb = Math.min(h, by + bh, Math.ceil(y0 + F.fh * k));
+      for (let y = ya; y < yb; y++) { const j = Math.floor((y + .5 - y0) / k); if (j < 0 || j >= F.fh) continue; const row = j * F.fw;
+        for (let x = xa; x < xb; x++) { let i = Math.floor((x + .5 - x0) / k); if (i < 0 || i >= F.fw) continue; if (flip) i = F.fw - 1 - i;
+          const c = F.A[row + i]; if (c === 255) continue; const p = y * w + x; S.ops++; if (dep[p] > li) continue;
+          if (a < 1 && BAYER[(y & 3) * 4 + (x & 3)] >= a) continue; own[p] = li; buf[p] = c; } }
+    } };
   },
   // Line art on the story clock (2026-12-29, Omnividence): shapes laid in a plane and seen through a view that can tilt,
   // so a flat world can be watched from straight above and then from the side, and a square can rise into a cube. The

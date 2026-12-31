@@ -27,6 +27,7 @@
 // tags), world-beast row (KEEL_PROFILE), pool joining (KEEL_POOL), its flyers' pack row (KEEL_FLYER_PACK), its material (boss-skins.ts
 // BOSS_MATERIALS.lodeIron) and its Echo, Lodestone (LODESTONE, LODESTONE_ECHO). The runtime is lodestar-keel-moves.ts, the game hooks
 // lodestar-keel-hooks.ts, the art lodestar-keel-render.ts and close-view-beast-keel.ts.
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1566-f859519555ee";
 
 export const KEEL_KIND = "lodestarKeel";
 export const KEEL_ID = "lodestarKeel"; // its world-beast id (WORLD_BEASTS key) and its Echo's id
@@ -115,7 +116,7 @@ export const KEEL = Object.freeze({
   rockets: Object.freeze({ rockets: 6, ring: 2.8, onHer: 3, stagger: .17, flight: .9, radius: .85, pad: .1 }),
   // Lance Bays (lasers): `beams` beams from its girdle, the middle one at her (tracked for `track` of the wind-up), the others `spread`
   // radians either side, each `length` long, `half` wide; they fire `fire` s, `volleys` times, `between` s of fresh warning between
-  laser: Object.freeze({ beams: 3, spread: .42, length: 9, half: .32, pad: .08, track: .6, fire: .4, volleys: 2, between: .55 }),
+  laser: Object.freeze({ beams: 3, spread: .42, length: 9, half: .32, pad: .08, track: .6, fire: .4, volleys: 2, between: .62 /* .55 before the world-beast tell floor (beast-tells.ts, 2026-12-31) */ }),
   // Hangar Doors: its girdle's doors swing open (`open` of the wind-up) and let out `flyers` jetpack flyers (`capsized` after Capsize),
   // never more than KEEL_CAPS.flyers alive. Not picked while that many are out.
   doors: Object.freeze({ flyers: 2, capsized: 3 }),
@@ -181,7 +182,7 @@ export const KEEL_WEIGHTS = Object.freeze({ keelPull: 2, keelClamp: 3, keelLash:
 // Bounded pools on it (made once, e.keelFx): ground marks (lanes, spots, shadows, rings, seed spots), boulders (at most 3), thorns (at
 // most 12), bursts, rings (the Bounding Slam's), rockets in flight (its salvoes', its prize rockets' and its flyers'), beams (its lances
 // and its flyers' lasers); at most `flyers` flyers alive, so at most `actors` creatures in all.
-export const KEEL_CAPS = Object.freeze({ marks: 16, boulders: 3, thorns: 12, bursts: 12, rings: 4, rockets: 10, beams: 6, flyers: 4, actors: 5 });
+export const KEEL_CAPS = Object.freeze({ marks: BEAST_TELL_KINDS.lodestarKeel.cap /* its tells (beast-tells.ts; 16 before) */, boulders: 3, thorns: 12, bursts: 12, rings: 4, rockets: 10, beams: 6, flyers: 4, actors: 5 });
 
 // ---------------------------------------------------------------- its flyers' pack row (monster-pack.ts MONSTER_PACK.keelFlyer)
 // Never an ordinary creature (prototypeOnly, unique, never in packs or hunts); made only by the Keel (game.ts packWorld spawnMinion),

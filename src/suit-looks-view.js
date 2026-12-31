@@ -1,9 +1,9 @@
-import { drawHeadPiecePx } from './head-pieces.js?v=r1555-5360701f15ee'; // the crafted head pieces (2026-12-27)
+import { drawHeadPiecePx } from './head-pieces.js?v=r1566-f859519555ee'; // the crafted head pieces (2026-12-27)
 // The frame's looks in Standard View (suit-looks.ts holds the rules): the crystal mask's head and the power suit's helmet drawn
 // over the Wayfarer's sprite head (renderer.ts actor, after the body; her head's rect, the Skull Clamp's), and the crystal over the
 // suit's own helmet (renderer.ts drawPowerSuit's dome: at (0, -.875u), u = .9 of a tile, about .1u round). Paths and fills only:
 // no gradients but the helmet's one, no allocation beyond the path calls, nothing that moves (Reduced Motion is unchanged).
-import { drawBossHelmetPx, isBossHelmetStd } from './boss-helmet-view.js?v=r1555-5360701f15ee'; // the boss helmets (2026-12-27)
+import { drawBossHelmetPx, isBossHelmetStd } from './boss-helmet-view.js?v=r1566-f859519555ee'; // the boss helmets (2026-12-27)
 export const SUIT_LOOKS_STD = Object.freeze({
   crystal: Object.freeze({ grow: 1.14, chin: .12, back: .78 /* the back of the head brought in, seen side on (Tim, 2026-12-24: "more svelte") */, fine: 22 /* a head under this many px tall: no shards or eye cuts */ }),
   helmet: Object.freeze({ grow: 1.16, lift: .05, plate: '#5d636b', plateMid: '#363a41', plateDark: '#1a1c20', edge: '#0a0b0d', visorTop: '#3c5560', visorMid: '#0c1216', visorLow: '#1b2a30', glint: '#9cc6d455', module: '#3b4047' }),

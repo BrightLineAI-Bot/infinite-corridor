@@ -11,19 +11,19 @@
 // from BOSS_SKIN_RECIPES, once each; made, a skin is owned and worn at once, and worn or taken off like any armour skin. Presentation
 // only: no stat, rule or generator reads them.
 // Pure rules over the save (and the creature's own flags): no DOM, no GL, no randomness.
-import { isUnfolder } from './unfolder.js?v=r1555-5360701f15ee';
-import { isBelfry } from './belfry.js?v=r1555-5360701f15ee';
-import { isHoop } from './hoopwarden.js?v=r1555-5360701f15ee';
-import { isWall } from './wallwright.js?v=r1555-5360701f15ee';
-import { isKite } from './kitefather.js?v=r1555-5360701f15ee';
-import { isGnomon } from './gnomon.js?v=r1555-5360701f15ee';
-import { isKeel, KEEL_MATERIAL } from './lodestar-keel.js?v=r1555-5360701f15ee';
-import { isErrata, ERRATA_MATERIAL } from './errata.js?v=r1555-5360701f15ee';
-import { isStormwheel } from './stormwheel.js?v=r1555-5360701f15ee';
-import { isSidelong } from './sidelong.js?v=r1555-5360701f15ee';
-import { cosmetic, ownsSkin, grantSkin, wearSkin, COSMETIC_GLASS, cosmeticType } from './cosmetics.js?v=r1555-5360701f15ee';
-import { cosmeticGateOpen, cosmeticGateLabel } from './cosmetic-gate.js?v=r1555-5360701f15ee';
-import { BOSS_HELMET_RECIPES } from './boss-helmet-looks.js?v=r1555-5360701f15ee'; // (data only) a material that makes a helmet names it in its notice
+import { isUnfolder } from './unfolder.js?v=r1566-f859519555ee';
+import { isBelfry } from './belfry.js?v=r1566-f859519555ee';
+import { isHoop } from './hoopwarden.js?v=r1566-f859519555ee';
+import { isWall } from './wallwright.js?v=r1566-f859519555ee';
+import { isKite } from './kitefather.js?v=r1566-f859519555ee';
+import { isGnomon } from './gnomon.js?v=r1566-f859519555ee';
+import { isKeel, KEEL_MATERIAL } from './lodestar-keel.js?v=r1566-f859519555ee';
+import { isErrata, ERRATA_MATERIAL } from './errata.js?v=r1566-f859519555ee';
+import { isStormwheel } from './stormwheel.js?v=r1566-f859519555ee';
+import { isSidelong } from './sidelong.js?v=r1566-f859519555ee';
+import { cosmetic, ownsSkin, grantSkin, wearSkin, COSMETIC_GLASS, cosmeticType } from './cosmetics.js?v=r1566-f859519555ee';
+import { cosmeticGateOpen, cosmeticGateLabel } from './cosmetic-gate.js?v=r1566-f859519555ee';
+import { BOSS_HELMET_RECIPES } from './boss-helmet-looks.js?v=r1566-f859519555ee'; // (data only) a material that makes a helmet names it in its notice
 
 // per material: the boss, its words, what a later kill leaves (`every`), what the first kill leaves on top of its own hook's (`first`)
 export const BOSS_MATERIALS = Object.freeze({

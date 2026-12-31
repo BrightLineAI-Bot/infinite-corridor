@@ -42,18 +42,18 @@
 // tier) x the slash; let go in the perfect window x `perfectMul`. It spends the links, ends the fist chain, is a charged release
 // (Rapid Reload) and adds no Perfect Rhythm stacks.
 // FIND (NUNCHAKU_FIND) and forge (NUNCHAKU.recipe): the Driver's Whip's pattern, on its own versioned key.
-import { homePass, registerFindObject } from "./relic-hunter.js?v=r1555-5360701f15ee"; // re-homing's pass-on (2026-12-21)
-import { IRON_FISTS, BRAWLER, BRAWLER_ECHO, FIST_CALLOUT, fistBeatWindow, fistOnBeat, pactToolClass } from "./brawler-spells.js?v=r1555-5360701f15ee";
-import { echoPlan, perfectLo, perfectHi } from "./glyphs.js?v=r1555-5360701f15ee";
-import { ARC_WAVE_SHAPE, arcWaveTouches } from "./tool-forms.js?v=r1555-5360701f15ee";
-import { FIELD_PASSIVES } from "./lattice-fields.js?v=r1555-5360701f15ee";
-import { artAnchored } from "./weapon-arts.js?v=r1555-5360701f15ee";
-import { unharmablePerson } from "./townsfolk.js?v=r1555-5360701f15ee";
-import { projectileDirection, nextEffectId } from "./tool-kit.js?v=r1555-5360701f15ee";
-import { stampAttackVisual } from "./action-motion.js?v=r1555-5360701f15ee";
-import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1555-5360701f15ee"; // where a find may stand (reachable ground)
-import { NUNCHAKU_ITEM, isNunchaku, ensureNunchaku, primaryProfile, weaponKey } from "./items.js?v=r1555-5360701f15ee";
+import { homePass, registerFindObject } from "./relic-hunter.js?v=r1566-f859519555ee"; // re-homing's pass-on (2026-12-21)
+import { IRON_FISTS, BRAWLER, BRAWLER_ECHO, FIST_CALLOUT, fistBeatWindow, fistOnBeat, pactToolClass } from "./brawler-spells.js?v=r1566-f859519555ee";
+import { echoPlan, perfectLo, perfectHi } from "./glyphs.js?v=r1566-f859519555ee";
+import { ARC_WAVE_SHAPE, arcWaveTouches } from "./tool-forms.js?v=r1566-f859519555ee";
+import { FIELD_PASSIVES } from "./lattice-fields.js?v=r1566-f859519555ee";
+import { artAnchored } from "./weapon-arts.js?v=r1566-f859519555ee";
+import { unharmablePerson } from "./townsfolk.js?v=r1566-f859519555ee";
+import { projectileDirection, nextEffectId } from "./tool-kit.js?v=r1566-f859519555ee";
+import { stampAttackVisual } from "./action-motion.js?v=r1566-f859519555ee";
+import { hashSeed } from "./random.js?v=r1566-f859519555ee";
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from "./landscape.js?v=r1566-f859519555ee"; // where a find may stand (reachable ground)
+import { NUNCHAKU_ITEM, isNunchaku, ensureNunchaku, primaryProfile, weaponKey } from "./items.js?v=r1566-f859519555ee";
 export { isNunchaku, ensureNunchaku }; // ensureNunchaku (save.nunchaku) lives in items.ts so types.ts imports no combat module
 // combat.ts enemyBodyRadius, restated: importing combat.ts here would close an import cycle through combat-visuals.ts and
 // monster-pack.ts (combat.ts reads PACK_FORMS as it loads). tests/nunchaku.test.ts pins the two equal.

@@ -5,9 +5,9 @@
 // Tim's decisions (2026-11-04): a catch pays nothing (no marks, materials, spoils, XP or reward flags; its hunt still ends as a
 // fall does); the Questing Beast, the Psychic Crystal, the Void Walker, the Lightning Giant and the Nanobot Knight can never be caught.
 // Data and save rules only; game.ts calls in, renderer.ts draws.
-import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
-import { trapChance } from "./building.js?v=r1555-5360701f15ee";
-import { ensureHatchling } from "./hatchling.js?v=r1555-5360701f15ee";
+import { hashSeed } from "./random.js?v=r1566-f859519555ee";
+import { trapChance } from "./building.js?v=r1566-f859519555ee";
+import { ensureHatchling } from "./hatchling.js?v=r1566-f859519555ee";
 
 // One row per catchable beast. `pen`: the pen's side in tiles it takes (scaled to its footprint); `scale`: its renderer's scale as a
 // mount, its real size as met in the world (Tim, 2026-11-04: "so you can be riding a pretty huge beast"; the pack form's scale x the
@@ -284,7 +284,7 @@ export function mountIdFor(e) {
   if (e.worldBeast && MOUNT_BEASTS[e.worldBeast]) return e.worldBeast;
   return null;
 }
-export function neverCaught(e) { return !!e && (e.questingBeast || MOUNT_NEVER.includes(e.worldBeast)); }
+export function neverCaught(e) { return !!e && (e.questingBeast || MOUNT_NEVER.includes(e.worldBeast) || e.worldBeast === "rendhorn" /* the Rendhorn (Tim, 2026-12-31: "not something you can capture"): no pen, mount or stable */); }
 // A real hunt actor (never a copy, decoy, mirage, summon, passing beast or one already leaving).
 export const catchableActor = (e) => !!e && !e.dead && e.hp > 0 && !e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.astralOwner && !e.passingBeast && !e.noRewards && !e.beastHotelOpponent && !!mountIdFor(e);
 // Why a beast in a closed pen gets away, or null when the roll may be tried.

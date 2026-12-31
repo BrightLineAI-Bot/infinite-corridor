@@ -8,15 +8,17 @@
 // darkened door-mouth; the open belfry, only its dark showing between the posts (the roof hides the hung bell from this slant); a crooked
 // slate spire with slates slipped away. A few motes drift round it. The leg under strain (e.belExposed) burns amber, its binding too; a
 // broken leg is a rickety stilt of old timber with its severed strand of light guttering under the stump.
-// On the ground (drawBelfryGround): its shadow and footprints, the exposed leg's mark, and every mark before a blow: the toll's ring and
-// the rings rolling out, the stones' spots and the fallen stones (its cover blocks), the stamp's growing shadow, the choir's lanes and
-// bolts, the inhale's draw, the flail's band, and the dust where things land. Drawing only; nothing here feeds back into the game.
+// On the ground (drawBelfryGround): its shadow and footprints, the exposed leg's mark, every warning before a blow as beast tells
+// (beast-tells.ts drawBeastTells: the toll's reach, the stones' spots, the stamp's shadow, the choir's lanes, the inhale's pull and its
+// door-mouth, the flail's band), the rings rolling out, the falling and fallen stones (its cover blocks), the choir's bolts and the
+// dust where things land. Drawing only; nothing here feeds back into the game.
 // Scratch records only: no allocation per frame (colour strings precomputed; weathering placed by a fixed hash of the slot and side).
-import { BELFRY, isBelfry } from "./belfry.js?v=r1555-5360701f15ee";
-import { createBelfryPose, belfryPose, BEL_SLOTS, BEL_STRIDE, BEL_MAT, BELFRY_FORM, doorAt } from "./belfry-rig.js?v=r1555-5360701f15ee";
-import { belfryPoseDefaults } from "./belfry-moves.js?v=r1555-5360701f15ee";
-import { BELFRY_PARTS } from "./belfry.js?v=r1555-5360701f15ee";
-import { partAt } from "./part-break.js?v=r1555-5360701f15ee";
+import { drawBeastTells } from "./beast-tells.js?v=r1566-f859519555ee";
+import { BELFRY, isBelfry } from "./belfry.js?v=r1566-f859519555ee";
+import { createBelfryPose, belfryPose, BEL_SLOTS, BEL_STRIDE, BEL_MAT, BELFRY_FORM, doorAt } from "./belfry-rig.js?v=r1566-f859519555ee";
+import { belfryPoseDefaults } from "./belfry-moves.js?v=r1566-f859519555ee";
+import { BELFRY_PARTS } from "./belfry.js?v=r1566-f859519555ee";
+import { partAt } from "./part-break.js?v=r1566-f859519555ee";
 const RUB = { x: 0, y: 0 };
 
 const TAU = Math.PI * 2;
@@ -31,9 +33,9 @@ export const BELFRY_ART = Object.freeze({
   sigil: "#f4f0ff", sigilGlass: "#1d2236", glass: "rgba(200,226,255,.42)", glassEdge: "rgba(235,245,255,.7)", cage: "rgba(9,11,16,.9)",
   shadow: "rgba(8,8,10,.46)", mist: "#c9d8e4", dust: "rgba(190,184,168,.55)", mote: "rgba(214,232,255,.55)", chain: "#2a2a2c", bolt: "#eef6ff", boltGlow: "rgba(200,230,255,.45)", ring: "rgba(166,226,210,.85)",
 });
-// Its danger marks are the shared ones (monster-pack.ts DANGER), and a hot edge for a mark about to land.
+// Its danger colours: the shared ones (monster-pack.ts DANGER); its tells draw with beast-tells.ts BEAST_TELLS.style (the same pink).
 export const BELFRY_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)", hot: "rgba(255,230,245,.85)" });
-const A = BELFRY_ART, D = BELFRY_DANGER;
+const A = BELFRY_ART;
 const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const LV = 16, shades = (hex) => { const m = hexRgb(hex), out = []; for (let k = 0; k < LV; k++) { const l = .38 + .8 * k / (LV - 1); out.push(`rgb(${Math.min(255, Math.round(m[0] * l))},${Math.min(255, Math.round(m[1] * l))},${Math.min(255, Math.round(m[2] * l))})`); } return Object.freeze(out); };
 // by BEL_MAT: stone, dark, roof, timber, buttress, frame, iron
@@ -298,7 +300,7 @@ function drawBell(ctx, lw) {
   ctx.strokeStyle = A.bronzeHi; ctx.lineWidth = lw * 1.2; ctx.beginPath(); ctx.moveTo(-lip * .78, h * .82); ctx.lineTo(lip * .78, h * .82); ctx.stroke(); // the sound bow
   ctx.restore();
 }
-const LINK = [4, 3], NONE = [], DASH = [6, 5];
+const LINK = [4, 3], NONE = [];
 
 // ---------------------------------------------------------------- the ground
 export function drawBelfryGround(ctx, e, s, now, opts = {}) {
@@ -316,22 +318,13 @@ export function drawBelfryGround(ctx, e, s, now, opts = {}) {
       ctx.save(); ctx.strokeStyle = ramp(STRAIN_A, (.45 + .4 * pul) * k); ctx.lineWidth = lw * (1.6 + pul); ctx.beginPath(); ctx.ellipse(x, y, s * (.95 + .12 * pul), s * (.72 + .09 * pul), 0, 0, TAU); ctx.stroke();
       ctx.strokeStyle = ramp(STRAIN_A, .7 * k); ctx.lineWidth = lw; ctx.beginPath(); for (let j = 0; j < 5; j++) { const a = j * 1.26 + POSE.exposed, r0 = s * .7, r1 = s * (1.25 + .25 * fx(j, POSE.exposed)); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0 * .76); ctx.lineTo(x + Math.cos(a + .12) * (r0 + r1) / 2, y + Math.sin(a + .12) * (r0 + r1) / 2 * .76); ctx.lineTo(x + Math.cos(a - .05) * r1, y + Math.sin(a - .05) * r1 * .76); } ctx.stroke(); ctx.restore(); } }
   if (!Fx) return;
-  for (const q of Fx.marks) { if (!q.on) continue; const k = q.total > 0 ? 1 - q.warn / q.total : 1, fill = k > .7 ? D.fillStrong : D.fill, x = gx(q.x), y = gy(q.y);
-    ctx.save(); ctx.translate(x, y);
-    if (q.kind === "toll") { ctx.strokeStyle = k > .8 ? D.hot : D.edge; ctx.lineWidth = lw * (1 + k); ctx.setLineDash?.(DASH); ctx.beginPath(); ctx.arc(0, 0, q.r * s, 0, TAU); ctx.stroke(); ctx.setLineDash?.(NONE); ctx.fillStyle = D.fill; ctx.globalAlpha *= .6 * k; ctx.beginPath(); ctx.arc(0, 0, q.r * s * k, 0, TAU); ctx.fill(); }
-    else if (q.kind === "shadow") { const r = Math.max(q.r0, .2) * s; ctx.fillStyle = A.shadow; ctx.beginPath(); ctx.ellipse(0, 0, r, r * .9, 0, 0, TAU); ctx.fill(); ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(0, 0, q.r * s, 0, TAU); ctx.fill(); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw * 1.4; ctx.stroke(); }
-    else if (q.kind === "lane") { const L = q.r * s; ctx.rotate(q.a); ctx.fillStyle = fill; ctx.fillRect(s * BELFRY.radius * .6, -s * .32, L, s * .64); ctx.strokeStyle = D.edge; ctx.lineWidth = lw * .8; ctx.strokeRect(s * BELFRY.radius * .6, -s * .32, L, s * .64); }
-    else if (q.kind === "inhale") { ctx.strokeStyle = D.edge; ctx.lineWidth = lw; for (let j = 0; j < 7; j++) { const a = q.a + (j - 3) * .32, ph = quiet ? .5 : 1 - ((t * 1.6 + j * .37) % 1), r1 = q.r * s * ph, r0 = r1 * .55; ctx.globalAlpha = .3 + .5 * k; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.lineTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.stroke(); } }
-    else if (q.kind === "flail") { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(0, 0, q.r * s, 0, TAU); ctx.arc(0, 0, q.r0 * s, 0, TAU, true); ctx.fill(); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw * 1.4; ctx.beginPath(); ctx.arc(0, 0, q.r * s, 0, TAU); ctx.stroke(); ctx.setLineDash?.(DASH); ctx.beginPath(); ctx.arc(0, 0, q.r0 * s, 0, TAU); ctx.stroke(); ctx.setLineDash?.(NONE); }
-    ctx.restore(); }
+  drawBeastTells(ctx, Fx.marks, "belfry", s, now, quiet); // every warning before a blow (beast-tells.ts, the one drawing path): the falling stones' spots among them
   // the toll's rings rolling out
   for (const q of Fx.rings) { if (!q.on || q.t < q.arming) continue; const k = (q.t - q.arming) / (q.life || 1); ctx.save(); ctx.globalAlpha *= Math.max(0, 1 - k * .7); ctx.strokeStyle = A.ring; ctx.lineWidth = Math.max(2, s * BELFRY.toll.band * .9); ctx.beginPath(); ctx.arc(gx(q.x), gy(q.y), Math.max(1, q.ring * s), 0, TAU); ctx.stroke(); ctx.strokeStyle = A.glowHot; ctx.lineWidth = Math.max(1, s * .06); ctx.stroke(); ctx.restore(); }
-  // the stones: a falling one's spot fills toward its landing and the stone drops into it; a fallen one is a dressed block (cover)
+  // the stones: a falling one drops into its spot (its tell, above); a fallen one is a dressed block (cover)
   const M = BELFRY.masonry;
   for (const q of Fx.stones) { if (!q.on) continue; const x = gx(q.x), y = gy(q.y);
-    if (!q.rest) { const k = Math.max(0, Math.min(1, q.t / (q.at || 1))); ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(x, y, M.radius * s, 0, TAU); ctx.fill(); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw; ctx.stroke();
-      ctx.fillStyle = D.fill; ctx.beginPath(); ctx.arc(x, y, M.radius * s * k, 0, TAU); ctx.fill();
-      if (k > .55) { const h = (1 - k) / .45 * 6 * s * ZK; stone(ctx, x, y - h, s, 1, q.seq); } }
+    if (!q.rest) { const k = Math.max(0, Math.min(1, q.t / (q.at || 1))); if (k > .55) { const h = (1 - k) / .45 * 6 * s * ZK; stone(ctx, x, y - h, s, 1, q.seq); } } // dropping into its spot (the spot is its tell)
     else stone(ctx, x, y, s, Math.min(1, q.left / .6), q.seq); }
   // the choir's bolts: pale, cold, with a short trail
   for (const b of Fx.bolts) { if (!b.on) continue; const x = gx(b.x), y = gy(b.y) - s * .5, m = Math.hypot(b.vx, b.vy) || 1; ctx.strokeStyle = A.boltGlow; ctx.lineWidth = Math.max(2, s * .3); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - b.vx / m * s * .9, y - b.vy / m * s * .9); ctx.lineTo(x, y); ctx.stroke(); ctx.fillStyle = A.bolt; ctx.beginPath(); ctx.arc(x, y, Math.max(2, s * .16), 0, TAU); ctx.fill(); ctx.lineCap = "butt"; }

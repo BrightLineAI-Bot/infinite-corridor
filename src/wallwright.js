@@ -32,7 +32,7 @@
 // build is refused (trimmed first, for a course) if it would seal her in, cut her off from every way out she had, or from the Wallwright.
 // Every trap is dangerous, never unavoidable: each has its own mark and a beat to leave it (WALL.stage.warn, WALL.cave.warn, the fuses).
 //
-// Its stonework is ordinary traversal-block stone on the map's tiles (building.js?v=r1555-5360701f15ee's stone record: a `perch` one or two levels up, so only
+// Its stonework is ordinary traversal-block stone on the map's tiles (building.js?v=r1566-f859519555ee's stone record: a `perch` one or two levels up, so only
 // the Wayfarer may climb it, and only one level at a time), laid and lifted through the game's hooks (wallwright-hooks.ts). Each structure
 // has a stand-in body (kind WORKS_KIND, "the stonework"): the face of the structure nearest her, so every blow, tool, shot and spell she has
 // can strike it as it strikes any foe. A course, ramp, stage, cave or charge row loses a block for each block's worth of damage; a pillbox,
@@ -52,7 +52,7 @@
 // WALL.hod.max), e.wallLift (levels up: 0 on the ground, 2 atop its ramp, WALL.flight.lift in flight), e.wallTrowel (0 down .. 1 raised),
 // e.wallWings (0 shut .. 1 open), e.wallCarry (0 .. 1 a block raised to throw), e.wallPhase (1, 2 Load-Bearing), e.wallBoulder (0 .. 1 the
 // boulder in its arms), e.wallFx (the pools; its clock). A worker: e.wallMiteRole, e.wallMiteWind (0 .. 1 its bite or aim), e.wallMiteStep.
-import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
+import { hashSeed } from "./random.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2;
 const f = Object.freeze;

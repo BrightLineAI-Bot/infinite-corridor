@@ -31,6 +31,7 @@
 // (boss-skins.ts BOSS_MATERIALS.giltLeaf), its journal page (ERRATA_PAGE) and its Echo, Erratum (ERRATUM, ERRATUM_ECHO). The swarm is
 // page-swarm.ts (the reusable morph-target swarm), the runtime errata-moves.ts, the game hooks errata-hooks.ts, the art errata-render.ts
 // and close-view-beast-errata.ts.
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1566-f859519555ee";
 
 export const ERRATA_KIND = "errata";
 export const ERRATA_ID = "errata"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id
@@ -93,14 +94,14 @@ export const ERRATA = Object.freeze({
   // (turned from the mass's side by a hashed one of `gapTurns`); it stands through the active phase (`stand` s) and collapses inward in
   // the first `collapse` s of its recovery; inside it then: the big hit. Crossing the wall elsewhere cuts (`cut` of the blow, once every
   // `cutEvery` s)
-  wall: Object.freeze({ radius: 3, gap: .32, gapTurns: Object.freeze([2.4, -2.4, 3.14, 1.9, -1.9]), stand: 2, collapse: .35, cut: .25, cutEvery: .5, pad: .15 }),
+  wall: Object.freeze({ radius: 3, band: .45 /* its stack's width on the ground (its tell) */, gap: .32, gapTurns: Object.freeze([2.4, -2.4, 3.14, 1.9, -1.9]), stand: 2, collapse: .35, cut: .25, cutEvery: .5, pad: .15 }),
   // Rewrite, at each of `at` (shares of its health): it swirls `swirl` s (no move), the True Page moves to the mass's other side, and its
   // shed pages are reclaimed: it heals `heal` of its health at the end unless she strikes the True Page during the swirl
   rewrite: Object.freeze({ at: Object.freeze([.66, .33]), swirl: 3, heal: .05 }),
   // Marginalia (from `at` of its health): `scribbles` Scribble swarms (each `cards` pages) wander `ring` tiles round her at `speed` tiles a
   // second; each lays a line of ink `length` long every `every` s (wet for `wet` s first: harmless, drawn thin), which lasts `life` s
   // (`burnLife` of it while the Errata burns); standing on ink (within `half` of a line) she takes the ink's chip once every `tick` s
-  marginalia: Object.freeze({ at: .5, scribbles: 3, cards: 20, ring: Object.freeze([2, 4.5]), speed: 2.2, every: 1.3, length: 2.2, wet: .5, life: 4, burnLife: .5, half: .3, tick: .6 }),
+  marginalia: Object.freeze({ at: .5, scribbles: 3, cards: 20, ring: Object.freeze([2, 4.5]), speed: 2.2, every: 1.3, length: 2.2, wet: .62 /* .5 before the world-beast tell floor (beast-tells.ts, 2026-12-31): wet ink is the tell */, life: 4, burnLife: .5, half: .3, tick: .6 }),
   // shed pages: as it is hurt, up to `max` of its main pages fall to the ground (its health lost since the last Rewrite, `per` of its
   // health a page's worth); a Rewrite reclaims them
   shed: Object.freeze({ max: 30, span: .33 }),
@@ -191,7 +192,7 @@ export const ERRATA_PICKED = Object.freeze(ERRATA_MOVES.filter((id) => !ERRATA_A
 export const ERRATA_WEIGHTS = Object.freeze({ errHand: 4, errBlades: 3, errFace: 2, errWall: 2, errWhirl: 2, errLeaves: 2.5, errPaste: 1.5, errGreat: 2.5, afterFace: 3, afterPaste: 2.5 });
 // Bounded pools on it (made once, e.errFx): ground marks (the cone, lanes, the gaze, the ring), ink lines (at most 12), bursts; the swarm's
 // cards (page-swarm.ts, one Float32Array pool), at most three Scribbles drawn from it; one actor.
-export const ERRATA_CAPS = Object.freeze({ marks: 8, ink: 12, bursts: 10, cards: ERRATA_SWARM.cards, scribbles: 3, actors: 1 });
+export const ERRATA_CAPS = Object.freeze({ marks: BEAST_TELL_KINDS.errata.cap /* its tells (beast-tells.ts; 8 before) */, ink: 12, bursts: 10, cards: ERRATA_SWARM.cards, scribbles: 3, actors: 1 });
 
 // ---------------------------------------------------------------- its Echo: Erratum (1 notch)
 // Given by its first fall (echoes.ts echoDrop: certain from a world beast's first kill), or on load for an Errata slain before

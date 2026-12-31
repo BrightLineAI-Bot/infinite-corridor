@@ -8,11 +8,11 @@
 // - Socket: one extra glyph socket on a weapon, tool or armor (item.extraSockets, once per item).
 // - Masterwork: one rank past the tier's upgrade cap (item.masterwork, once per item; items.ts itemCap).
 // The item fields are additive and kept by normalizeItemUpgrade. Pure rules: no DOM.
-import { hashSeed, rng } from "./random.js?v=r1555-5360701f15ee";
-import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade, isMoonbeam } from "./items.js?v=r1555-5360701f15ee";
-import { RELIC_TRADE } from "./relic-trade.js?v=r1555-5360701f15ee"; // first finds: the named relics (relic weapons, tools and armour)
-import { relicArmorOf } from "./relic-armor.js?v=r1555-5360701f15ee";
-import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.js?v=r1555-5360701f15ee";
+import { hashSeed, rng } from "./random.js?v=r1566-f859519555ee";
+import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade, isMoonbeam } from "./items.js?v=r1566-f859519555ee";
+import { RELIC_TRADE } from "./relic-trade.js?v=r1566-f859519555ee"; // first finds: the named relics (relic weapons, tools and armour)
+import { relicArmorOf } from "./relic-armor.js?v=r1566-f859519555ee";
+import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.js?v=r1566-f859519555ee";
 
 export const SMITHY = {
   unlock: { salvage: 1, reforge: 1, socket: 2, masterwork: 3 },
@@ -102,6 +102,8 @@ export const AUTO_SALVAGE = Object.freeze({
     open: "auto-salvaged · its forge recipe is open: forge a new one at the Forge",
     shut: "auto-salvaged · find it in the world to open its forge recipe",
     none: "auto-salvaged · it has no forge recipe: turn on “Keep relic weapons and relic armour” in Auto-salvage to keep the next one",
+    // (2026-12-31, relic-drops.ts RELIC_NOTICE) the same, on the HUD's quiet line in place of the banner
+    quiet: Object.freeze({ open: "relic · forge recipe open", shut: "relic · find it in the world to forge it", none: "relic · no forge recipe: Auto-salvage → Keep relic weapons and relic armour keeps the next" }),
   }),
   verdicts: Object.freeze(["keep", "salvage"]),
 });

@@ -5,7 +5,7 @@
 //
 // The creature is the True Page: e.x, e.y are the page's (what blows, Target lock and homing shots meet), set every frame from the
 // mass's centre (e.errCX, e.errCY, saved in its run record as r.cx, r.cy) and the page's offset from it (on the far side from her, the
-// mass between). Its share of every blow (e.foldTaken: the shared damage-taken multiple game.js?v=r1555-5360701f15ee's melee path and hit-cast-passives.ts
+// mass between). Its share of every blow (e.foldTaken: the shared damage-taken multiple game.js?v=r1566-f859519555ee's melee path and hit-cast-passives.ts
 // vulnScale read) is ERRATA.taken.page when her blow reaches the page (within her reach, e.errReach, or her lock on it, e.errLocked:
 // both set by errata-hooks.ts each frame), else ERRATA.taken.swarm (times taken.fire while it burns). A blow on the swarm scatters it
 // (errataStruck, from errata-hooks.ts errataLandHit): its next shape waits a little longer.
@@ -21,9 +21,10 @@
 // Page's light), e.errOnPage (her blows reach the page now), e.errBurn; the second wave's e.errPaste (0..1 the paste left on her),
 // e.errLeafK (the leaves' or the face's features' kindling), e.errBladeA, e.errSpinA, e.errWhirlR, e.errFaceA, and the cards' grain
 // (e.errAlign*, alignPose); the swarm's cards (errataSwarm(e): page-swarm.ts arrays).
-import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
-import { ERRATA, ERRATA_SWARM, ERRATA_ATTACKS, ERRATA_CAPS, ERRATA_WEIGHTS, ERRATA_PICKED, isErrata } from "./errata.js?v=r1555-5360701f15ee";
-import { createSwarm, defineShape, strideOrder, placeSwarm, aimShape, aimLine, aimRing, aimBlob, shedCards, releaseCards, heldCount, kickSwarm, stepSwarm, aimCard, followCards, followCard } from "./page-swarm.js?v=r1555-5360701f15ee";
+import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.js?v=r1566-f859519555ee";
+import { hashSeed } from "./random.js?v=r1566-f859519555ee";
+import { ERRATA, ERRATA_SWARM, ERRATA_ATTACKS, ERRATA_CAPS, ERRATA_WEIGHTS, ERRATA_PICKED, isErrata } from "./errata.js?v=r1566-f859519555ee";
+import { createSwarm, defineShape, strideOrder, placeSwarm, aimShape, aimLine, aimRing, aimBlob, shedCards, releaseCards, heldCount, kickSwarm, stepSwarm, aimCard, followCards, followCard } from "./page-swarm.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2, U = ERRATA, SW = ERRATA_SWARM, N = SW.cards, A_ = (id) => ERRATA_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -63,19 +64,19 @@ export const ERRATA_SHAPES = Object.freeze({
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
 export const ERRATA_FX_VERSION = 1;
 function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
-const freshMark = () => ({ on: false, kind: "", x: 0, y: 0, a: 0, r: 0, len: 0, half: 0, warn: 0, total: 0, t: 0, n: 0 });
 const freshInk = () => ({ on: false, x0: 0, y0: 0, x1: 0, y1: 0, t: 0, life: 0, n: 0 });
 const freshBurst = () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, t: 0, total: 0 });
 export function errataPools(e) {
-  if (e.errFx && e.errFx.v === ERRATA_FX_VERSION && Array.isArray(e.errFx.marks)) return e.errFx;
-  const C = ERRATA_CAPS; e.errFx = { v: ERRATA_FX_VERSION, clock: 0, marks: poolOf(C.marks, freshMark), ink: poolOf(C.ink, freshInk), bursts: poolOf(C.bursts, freshBurst) };
+  if (e.errFx && e.errFx.v === ERRATA_FX_VERSION && Array.isArray(e.errFx.marks)) { ensureTells(e.errFx, "errata"); return e.errFx; } // a saved pool of older marks is made again (beast-tells.ts)
+  const C = ERRATA_CAPS; e.errFx = { v: ERRATA_FX_VERSION, clock: 0, marks: null, ink: poolOf(C.ink, freshInk), bursts: poolOf(C.bursts, freshBurst) }; ensureTells(e.errFx, "errata");
   return e.errFx;
 }
 const takeIndex = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return i; return -1; };
 export function errataLive(e, kind) { const L = e?.errFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on) n++; return n; }
 function burst(Fx, kind, x, y, r, total) { const i = takeIndex(Fx.bursts); if (i < 0) return; const q = Fx.bursts[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.r = r; q.t = 0; q.total = total; }
-function mark(Fx, kind, x, y, o) { const i = takeIndex(Fx.marks); if (i < 0) return -1; const q = Fx.marks[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.a = o.a ?? 0; q.r = o.r ?? 0; q.len = o.len ?? 0; q.half = o.half ?? 0; q.warn = o.warn ?? 0; q.total = o.total ?? q.warn; q.t = 0; q.n = o.n ?? 0; return i; }
-function clearMarks(e) { const Fx = e.errFx; if (Fx) for (const q of Fx.marks) q.on = false; }
+// Its warnings are beast tells (beast-tells.ts: BEAST_TELL_KINDS.errata gives each kind's shape and severity; the geometry is the hit's).
+const mark = (Fx, kind, x, y, o) => layTell(Fx.marks, "errata", kind, x, y, o);
+function clearMarks(e) { const Fx = e.errFx; if (Fx) clearTells(Fx.marks); }
 export function clearErrataPools(e) { const Fx = e.errFx; if (!Fx) return; for (const k of ["marks", "ink", "bursts"]) for (const q of Fx[k]) q.on = false; }
 
 // ---------------------------------------------------------------- the swarm: one pool, kept off the save
@@ -157,7 +158,7 @@ export function errataStruck(e, onPage, x, y, say = null) {
 }
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat: then monster-pack.js?v=r1555-5360701f15ee's fleeStep fades it out where it stands: it scatters).
+// True when its frame is spent (always, but for a retreat: then monster-pack.js?v=r1566-f859519555ee's fleeStep fades it out where it stands: it scatters).
 export function errataFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = errataPools(e), r = errataRunOf(e), now = Number(w.now) || 0; Fx.clock += dt;
@@ -207,7 +208,7 @@ function pickMove(e, r, s, w) {
   r.afterFace = false; startMove(e, r, s, w, id); return true;
 }
 function startMove(e, r, s, w, id) {
-  r.move = id; r.phase = "windup"; r.mt = r.total = paced(s, A_(id).windup); r.seq++; r.last = id; r.scatter = 0;
+  r.move = id; r.phase = "windup"; r.mt = r.total = beastWindup(paced(s, A_(id).windup)); /* never under the world-beast floor (beast-tells.ts) */ r.seq++; r.last = id; r.scatter = 0;
   const d = r.d, p = w.player; d.hit = false; d.hits = 0; d.broken = false; d.fell = false; d.cutAt = 0; d.mark = -1; d.done = 0; d.prev = 0; d.sa = 0; for (let i = 0; i < d.lm.length; i++) d.lm[i] = -1; d.tx = p.x; d.ty = p.y; d.a = Math.atan2(p.y - r.cy, p.x - r.cx); d.inside = hyp(p.x - d.tx, p.y - d.ty) < U.wall.radius;
   START[id](e, r, w, d);
 }
@@ -226,18 +227,19 @@ function runMove(e, r, s, w, dt) { r.mt -= dt; e.errK = clamp(1 - r.mt / (r.tota
 
 // ---------------------------------------------------------------- the moves
 const START = {
-  errHand(e, r, w, d) { d.mark = mark(errataPools(e), "cone", r.cx, r.cy, { a: d.a, len: U.hand.length, half: U.hand.half, warn: r.total }); w.say?.(U.text.hand); },
+  errHand(e, r, w, d) { d.mark = mark(errataPools(e), "cone", r.cx, r.cy, { a: d.a, r: U.hand.length, span: U.hand.half, warn: r.total }); w.say?.(U.text.hand); }, // inCone's
   errBlades(e, r, w, d) { layLanes(e, r, d); },
-  errFace(e, r, w, d) { d.mark = mark(errataPools(e), "gaze", r.cx, r.cy, { a: d.a, len: U.face.length, half: U.face.half, warn: r.total }); },
+  errFace(e, r, w, d) { d.mark = mark(errataPools(e), "gaze", r.cx, r.cy, { a: d.a, r: U.face.length, span: U.face.half, warn: r.total }); },
   errWall(e, r, w, d) { const turns = U.wall.gapTurns; d.gapA = Math.atan2(r.cy - d.ty, r.cx - d.tx) + turns[hashSeed(`${e.id}:errata:gap:${r.seq}`) % turns.length];
-    d.mark = mark(errataPools(e), "ring", d.tx, d.ty, { a: d.gapA, r: U.wall.radius, half: U.wall.gap, warn: r.total + A_("errWall").active }); w.say?.(U.text.wall); },
-  errWhirl(e, r, w, d) { d.mark = mark(errataPools(e), "whirl", r.cx, r.cy, { r: U.whirl.radius, len: U.whirl.inner, warn: r.total + A_("errWhirl").active * U.whirl.open, total: r.total + A_("errWhirl").active * U.whirl.open }); w.say?.(U.text.whirl); },
+    const W = U.wall, Fx = errataPools(e); mark(Fx, "collapse", d.tx, d.ty, { r: W.radius, warn: r.total + A_("errWall").active + W.collapse }); // the collapse (all the disc), then the wall over it, all but its gap
+    d.mark = mark(Fx, "ring", d.tx, d.ty, { a: d.gapA + Math.PI, span: Math.PI - W.gap, r: W.radius + W.band / 2, r0: W.radius - W.band / 2, warn: r.total }); w.say?.(U.text.wall); },
+  errWhirl(e, r, w, d) { d.mark = mark(errataPools(e), "whirl", r.cx, r.cy, { r: U.whirl.radius, warn: r.total + A_("errWhirl").active * U.whirl.open, total: r.total + A_("errWhirl").active * U.whirl.open }); w.say?.(U.text.whirl); }, // it cuts all of its disc
   errLeaves(e, r, w, d) { const C = U.leaves, Fx = errataPools(e), base = frac(`${e.id}:errata:leaves:${r.seq}`) * TAU;
     for (let i = 0; i < C.count; i++) { const at = r.total + i * C.stagger + C.flight; d.lm[i] = mark(Fx, "leaf", d.tx, d.ty, { r: C.blast, warn: at, total: at, n: i, a: i ? base + (i - 1) / (C.count - 1) * TAU : 0, len: i ? C.ring[0] + (C.ring[1] - C.ring[0]) * frac(`${e.id}:errata:leaf:${r.seq}:${i}`) : 0 }); }
     placeLeaves(e, r, w, d); w.say?.(U.text.leaves); },
-  errPaste(e, r, w, d) { d.mark = mark(errataPools(e), "paste", r.cx, r.cy, { a: d.a, len: U.paste.length, half: U.paste.half, warn: r.total }); w.say?.(U.text.paste); },
+  errPaste(e, r, w, d) { d.mark = mark(errataPools(e), "paste", r.cx, r.cy, { a: d.a, from: -U.paste.half, len: U.paste.length, half: U.paste.half, warn: r.total }); w.say?.(U.text.paste); }, // inLane's box
   errGreat(e, r, w, d) { const C = U.great; d.side = hashSeed(`${e.id}:errata:great:${r.seq}`) % 2 ? 1 : -1; d.ba = d.a - d.side * (C.span / 2); d.prev = 0;
-    d.mark = mark(errataPools(e), "arc", r.cx, r.cy, { a: d.a, r: C.length, len: C.inner, half: C.span / 2, n: d.side, warn: r.total }); w.say?.(U.text.great); },
+    d.mark = mark(errataPools(e), "arc", r.cx, r.cy, { a: d.a, r: C.length, r0: C.inner, span: C.span / 2, n: d.side, warn: r.total }); w.say?.(U.text.great); },
 };
 // The Kindled Leaves' landings: the first where she stands (d.tx, d.ty), the rest round it (each mark's turn `a` and distance `len`),
 // kept inside the section.
@@ -254,7 +256,7 @@ function tickPaste(e, r, w, dt, now) {
 }
 export const errataPasted = (e) => !!e && !e.dead && (Number(e.errRun?.paste) || 0) > 0;
 function layLanes(e, r, d) { const Fx = errataPools(e), C = U.blades; for (const q of Fx.marks) if (q.kind === "lane") q.on = false;
-  for (let i = 0; i < C.blades; i++) mark(Fx, "lane", r.cx, r.cy, { a: d.a + (i - (C.blades - 1) / 2) * C.spread, len: C.length, half: C.half, warn: r.mt, total: r.total, n: i }); }
+  for (let i = 0; i < C.blades; i++) mark(Fx, "lane", r.cx, r.cy, { a: d.a + (i - (C.blades - 1) / 2) * C.spread, from: -C.half, len: C.length, half: C.half, warn: r.mt, total: r.total, n: i }); }
 const laneA = (d, i) => d.a + (i - (U.blades.blades - 1) / 2) * U.blades.spread;
 const RUN = {
   errHand(e, r, w, d) { const a = A_("errHand"), C = U.hand, p = w.player, Fx = errataPools(e);
@@ -281,7 +283,7 @@ const RUN = {
     if (r.phase === "active") { // the wall stands: crossing it anywhere but the gap cuts
       d.cutAt -= w.dt; if (d.inside !== inside && !inGap(Math.atan2(p.y - d.ty, p.x - d.tx), d.gapA, C.gap) && d.cutAt <= 0) { d.cutAt = C.cutEvery; hurt(e, w, "errWall", C.cut); }
       d.inside = inside; if (r.mt <= 0) toPhase(r, "recover", a.recover); return; }
-    if (!d.fell && a.recover - r.mt >= C.collapse) { d.fell = true; const q = Fx.marks[d.mark]; if (q) q.on = false; burst(Fx, 2, d.tx, d.ty, C.radius, .5); w.shake?.(.22, .5);
+    if (!d.fell && a.recover - r.mt >= C.collapse) { d.fell = true; clearTells(Fx.marks); burst(Fx, 2, d.tx, d.ty, C.radius, .5); w.shake?.(.22, .5);
       if (dd < C.radius + C.pad) hurt(e, w, "errWall"); }
   },
   errWhirl(e, r, w, d, dt) { const a = A_("errWhirl"), C = U.whirl, p = w.player, Fx = errataPools(e);
@@ -339,7 +341,7 @@ function tickInk(e, r, w, dt) {
 }
 function tickPools(Fx, dt) {
   for (const q of Fx.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
-  for (const q of Fx.marks) { if (!q.on) continue; q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t > 12) q.on = false; } // a stray mark never lingers
+  tickTells(Fx.marks, "errata", dt); // a stray tell never lingers
 }
 
 // ---------------------------------------------------------------- the swarm's shapes, this frame (presentation: it decides no hit)

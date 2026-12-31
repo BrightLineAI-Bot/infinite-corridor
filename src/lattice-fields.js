@@ -7,34 +7,35 @@
 // least FIELD.minLife s: Ember Ring, Grave Sun, Gravity Well, Stillpoint, the perfect Orbit Volley's vortex) and you are in
 // it while your centre is inside its radius. "A spell running" is any of your spells still in play: a field or a burst,
 // Aegis, Shadow Boxing, your Shadow Clone, or Orbit Volley's gathering orbs. Pure data and rules; game.ts applies them.
-import { latticePassives } from "./transit-lattice.js?v=r1555-5360701f15ee";
-import { WARDS, CLOUDWARD_TEXT, UNBOWED_TEXT } from "./wards.js?v=r1555-5360701f15ee"; // the wards (2026-12-28)
-import { SPELLS } from "./items.js?v=r1555-5360701f15ee"; // Aura Shards' text names the auras; read lazily (a getter)
-import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1555-5360701f15ee"; // the Cripple Vortex aura's radius (Aura Shards)
-import { SUNBURST, TRICK_SHOT, CONTINUOUS_ASSAULT, ORRERY, ORRERY_STARS } from "./tool-forms.js?v=r1555-5360701f15ee"; // ORRERY_STARS: Wandering Stars, the Orrery's passive (2026-12-22); read lazily (a getter)
-import { QUANDRIX } from "./quandrix-staff.js?v=r1555-5360701f15ee";
-import { WEAPON_ARTS } from "./weapon-arts.js?v=r1555-5360701f15ee";
-import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1555-5360701f15ee"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
-import { BREACH } from "./drivers-whip.js?v=r1555-5360701f15ee"; // the Driver's Whip's art (2026-11-29)
-import { EXTINCTION } from "./extinction.js?v=r1555-5360701f15ee"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
-import { CRIPPLE } from "./cripple.js?v=r1555-5360701f15ee"; // the Cripple stack cap Extinction doubles
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1555-5360701f15ee"; // the Sky Crash's art (2026-11-30)
-import { BROIL } from "./sentinel-rig.js?v=r1555-5360701f15ee";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1555-5360701f15ee"; // Earth Mother (2026-12-12): the Compass's passive
-import { GREATBOW } from "./greatbow.js?v=r1555-5360701f15ee";
-import { RAMPART_STAFF } from "./rampart-staff.js?v=r1555-5360701f15ee"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1555-5360701f15ee"; /* Fault Line and Afterthought (2026-12-19): read lazily (getters) */ // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
-import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1555-5360701f15ee"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
-import { BENDERS_GOURD } from "./benders-gourd.js?v=r1555-5360701f15ee"; // the Bender's Gourd's passive (2026-12-08)
-import { GOURD_STATIC } from "./gourd-static.js?v=r1555-5360701f15ee"; // Conduit, the gourd's Static Tide passive (2026-12-29); read lazily (a getter)
-import { PYROMANCER } from "./pyromancer.js?v=r1555-5360701f15ee";
-import { NIGHT_HAWK } from "./night-hawk.js?v=r1555-5360701f15ee"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
-import { MAGE_MASTER } from "./mage-master.js?v=r1555-5360701f15ee"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
-import { ATLAS } from "./atlas-stone.js?v=r1555-5360701f15ee"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
-import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1555-5360701f15ee"; // Tim's on-hit and charge passives (2026-11-19)
-import { ASCETIC, asceticWorn } from "./ascetic-headdress.js?v=r1555-5360701f15ee"; // Viscera Spikes, the Ascetic's Headdress's passive (2026-12-24); read lazily (a getter)
-import { BEASTMASTER } from "./beast-mounts.js?v=r1555-5360701f15ee"; // Beastmaster (Tim, 2026-12-27): the persistent Triceratops never falls; read lazily (a getter)
-import { MASTERY_TEXT } from "./movement-mastery.js?v=r1555-5360701f15ee"; // Movement Mastery and God Hand (2026-12-27); read lazily (getters)
-import { NIMBUS, nimbusText } from "./nimbus.js?v=r1555-5360701f15ee"; // the Nimbus (Tim, 2026-12-18): ride a low cloud; read lazily (a getter)
+import { latticePassives } from "./transit-lattice.js?v=r1566-f859519555ee";
+import { WARDS, CLOUDWARD_TEXT, UNBOWED_TEXT } from "./wards.js?v=r1566-f859519555ee"; // the wards (2026-12-28)
+import { SPELLS } from "./items.js?v=r1566-f859519555ee"; // Aura Shards' text names the auras; read lazily (a getter)
+import { CRIPPLE_VORTEX } from "./cripple-spells.js?v=r1566-f859519555ee"; // the Cripple Vortex aura's radius (Aura Shards)
+import { SUNBURST, TRICK_SHOT, CONTINUOUS_ASSAULT, ORRERY, ORRERY_STARS } from "./tool-forms.js?v=r1566-f859519555ee"; // ORRERY_STARS: Wandering Stars, the Orrery's passive (2026-12-22); read lazily (a getter)
+import { QUANDRIX } from "./quandrix-staff.js?v=r1566-f859519555ee";
+import { WEAPON_ARTS } from "./weapon-arts.js?v=r1566-f859519555ee";
+import { CYCLONE_HOLD } from "./brawler-spells.js?v=r1566-f859519555ee"; // the held Cyclone Heel (2026-11-29); read lazily (the "ki-blast" text getter)
+import { BREACH } from "./drivers-whip.js?v=r1566-f859519555ee"; // the Driver's Whip's art (2026-11-29)
+import { EXTINCTION } from "./extinction.js?v=r1566-f859519555ee"; // Extinction, the Driver's Whip's passive (2026-12-12); read lazily (a getter)
+import { CRIPPLE } from "./cripple.js?v=r1566-f859519555ee"; // the Cripple stack cap Extinction doubles
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1566-f859519555ee"; // the Sky Crash's art (2026-11-30)
+import { BROIL } from "./sentinel-rig.js?v=r1566-f859519555ee";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1566-f859519555ee"; // Earth Mother (2026-12-12): the Compass's passive
+import { GREATBOW } from "./greatbow.js?v=r1566-f859519555ee";
+import { RAMPART_STAFF } from "./rampart-staff.js?v=r1566-f859519555ee"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1566-f859519555ee"; /* Fault Line and Afterthought (2026-12-19): read lazily (getters) */ // the Rampart Staff's passive (2026-12-18); read lazily (a getter)
+import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1566-f859519555ee"; // the Trephining Blade's two passives (2026-12-17); read lazily (getters) // the Greatbow's passive (2026-12-09)
+import { BENDERS_GOURD } from "./benders-gourd.js?v=r1566-f859519555ee"; // the Bender's Gourd's passive (2026-12-08)
+import { GOURD_STATIC } from "./gourd-static.js?v=r1566-f859519555ee"; // Conduit, the gourd's Static Tide passive (2026-12-29); read lazily (a getter)
+import { PYROMANCER } from "./pyromancer.js?v=r1566-f859519555ee";
+import { NIGHT_HAWK } from "./night-hawk.js?v=r1566-f859519555ee"; // Night Hawk, the Fourfold Daggers' blackbird passive (2026-12-12); read lazily (a getter)
+import { CORPSE_GOLEM } from "./corpse-golem.js?v=r1566-f859519555ee"; // Charnel Colossus, the Charnel Censer's Flesh Giant passive (2026-12-30); read lazily (a getter)
+import { MAGE_MASTER } from "./mage-master.js?v=r1566-f859519555ee"; // Mage Master, the Salvage Blade's mage passive (2026-12-12); read lazily (a getter) // Pyromancer, the Verge Cleaver's fire passive (2026-12-12); read lazily (a getter)
+import { ATLAS } from "./atlas-stone.js?v=r1566-f859519555ee"; // the Atlas Stone's art (2026-12-03) // the Sentinel Rig's art (2026-11-30)
+import { PASSIVE_TEXT, TEMPO, SHATTERPOINT, RAPID_RELOAD, POWER_AEGIS } from "./hit-cast-passives.js?v=r1566-f859519555ee"; // Tim's on-hit and charge passives (2026-11-19)
+import { ASCETIC, asceticWorn } from "./ascetic-headdress.js?v=r1566-f859519555ee"; // Viscera Spikes, the Ascetic's Headdress's passive (2026-12-24); read lazily (a getter)
+import { BEASTMASTER } from "./beast-mounts.js?v=r1566-f859519555ee"; // Beastmaster (Tim, 2026-12-27): the persistent Triceratops never falls; read lazily (a getter)
+import { MASTERY_TEXT } from "./movement-mastery.js?v=r1566-f859519555ee"; // Movement Mastery and God Hand (2026-12-27); read lazily (getters)
+import { NIMBUS, nimbusText } from "./nimbus.js?v=r1566-f859519555ee"; // the Nimbus (Tim, 2026-12-18): ride a low cloud; read lazily (a getter)
 
 export const FIELD = { minLife: 1 };
 // Aura Shards (Tim, 2026-12-12: "Aura spells, the ones that live on you and work over time... linger, but they don't count as
@@ -71,7 +72,7 @@ export const LINGERING_NOTE = "(Ember Ring, Grave Sun, Gravity Well, Stillpoint,
 // Double Major (Tim, 2026-12-12: "If you have Double Major as a passive, you can have two skills active at the same time"): a
 // general Lattice passive (key field:double-major). Without it one Aperture skill holds at a time and a new one replaces it; with
 // it `maxActive` hold (the save keeps two slots: magicSkills.active, the newer, and magicSkills.active2, the older, so 2 is the
-// most it supports). The rules are constellation.js?v=r1555-5360701f15ee's (makeRoomForSkill, activeSkill, settleDoubleMajor).
+// most it supports). The rules are constellation.js?v=r1566-f859519555ee's (makeRoomForSkill, activeSkill, settleDoubleMajor).
 export const DOUBLE_MAJOR = Object.freeze({ id: "double-major", field: "field:double-major", name: "Double Major", maxActive: 2,
   text: "Two skills can be active at once. Using a third ends the older of the two, and its ending goes off as if its time had run out; set Double Major aside and the newer one ends." });
 export const FIELD_PASSIVES = {
@@ -157,6 +158,7 @@ TOOL_FORMS[GOURD_STATIC.conduitId] = { name: "Conduit", get text() { const C = G
 { const R = GREATBOW.predator; TOOL_FORMS["predators-eye"] = { name: "Predator's Eye", text: `With the ${GREATBOW.name}: damaging a foe within ${R.radius} tiles of a foe under Hunter's Mark marks it too (for ${R.seconds} s). Each mark spreads at most once every ${R.cooldown} s, and a spread mark spreads only ${R.generations} steps from the one your arrow laid.`, rules: R }; }
 // Fire Lord (Tim, 2026-12-12: renamed from Pyromancer the same day; key field:pyromancer, pyromancer.ts PYROMANCER): the Verge Cleaver's fire passive (it has no armed art). A getter: the
 // numbers are read when the text is, so an import cycle never leaves them unset.
+const CORPSE_GOLEM_ID = "charnel-colossus"; // corpse-golem.ts CORPSE_GOLEM.id (restated: the table may be loading in an import cycle; tests keep them equal)
 const PYROMANCER_NAME = "Fire Lord"; // pyromancer.ts PYROMANCER.name (restated: TOOL_FORMS is built before an import cycle may have set it; tests keep them equal)
 TOOL_FORMS.pyromancer = { name: PYROMANCER_NAME, get text() { const P = PYROMANCER, W = P.swathe, E = P.eruption, C = P.clones;
   return `With the Verge Cleaver: every swing leaves a swathe of burning ground along its arc for ${W.life} s; foes standing in it take ${Math.round(W.share * 100)}% of a hit every ${W.tick} s and are set burning. With ${P.slamPassive.name} worn too, a jump-attack slam that lands on or near burning ground (the Fissure's lava crack counts) erupts: every foe within ${E.radius} tiles takes ${E.share}x a hit (more the more fire lies there), the fire round the landing is consumed, and ${C.branching[0]} fire clones of you rise from it, leap at your foes and slam them for ${Math.round(C.share * 100)}% of a hit. Each foe the clones strike while it stands in fire raises ${C.branching[1]} more from where it stands, and the next wave ${C.branching[2]} from each: ${C.depth} waves at most, ${C.cap} clones at most, one wave every ${C.cooldown} s. Nothing with any other weapon. Scales with Might.`; } };
@@ -200,6 +202,10 @@ TOOL_FORMS.rephrase = { name: "Guiding Moonlight", text: "With Moon Phase: rapie
 // Eclipse (Tim, 2026-12-28; moonfall.ts ECLIPSE, moonbeam.ts tickMoonbeam): the Moon Phase stays in its great form.
 TOOL_FORMS.eclipse = { name: "Eclipse", text: "With Moon Phase: it takes its great form at once and keeps it. Its blows spend no uses, so it never turns back to the rapier until you unset Eclipse or put the Moon Phase away. The Moonfall builds and falls as ever; no new homing spirals form (those already out keep their power until they fade). Nothing with another weapon." };
 
+// Charnel Colossus (Tim, 2026-12-30; corpse-golem.ts CORPSE_GOLEM): the Charnel Censer's Flesh Giant. A getter, as Mage Master's.
+// (Set before Extinction so Extinction stays the last key, as tests/extinction.test.ts pins.)
+TOOL_FORMS[CORPSE_GOLEM_ID] = { name: "Charnel Colossus", get text() { const G = CORPSE_GOLEM, F = G.feed, W = G.wraith;
+  return `With the Charnel Censer: a Requiem Slam (the full charge) with at least ${G.form.need} heaps within ${G.form.reach} tiles (a Grave Bomb counts its weight) pulls them together into a ${G.golem} instead of bursting them. He lives ${G.life.min} s, ${G.life.perWeight} s more for each heap past ${G.form.need} (at most ${G.life.max} s), and eats the heaps near him to live on: ${F.full} s a corpse, ${F.husk} s a husk, never past ${F.cap} s left. He follows you, stands between you and your foes and fights with four arms (left, left, then right, right), spews bile on a crowd, and draws foes off you. Near him your corpse damage is ${Math.round((G.aura.corpse - 1) * 100)}% greater and your Incense lasts ${G.aura.incense} s longer. Smoke him with ${W.stacks} stacks of Incense (your spin or your chain) and he becomes a wraith for ${W.seconds} s: a great axe and a cleaver of wraith steel in his lower hands, each chop throwing smoke, smoke dashes, grabs. Ossein Lances (the medium charge) detonates him as a giant Grave Bomb; he leaves corpses when he bursts or falls. One at a time, as one of your summons; never in a town. Corpse damage (Incense scales it). Nothing with any other weapon.`; } };
 // Extinction (Tim, 2026-12-12; extinction.ts EXTINCTION): the Driver's Whip's necromancer passive. A getter, as Mage Master's.
 TOOL_FORMS.extinction = { name: "Extinction", get text() { const E = EXTINCTION, B = E.bands, L = E.lunge, W = E.wraiths;
   return `With the Driver's Whip: a foe carries up to ${E.capMul}x the Cripple stacks (${CRIPPLE.stacks.ordinary} become ${CRIPPLE.stacks.ordinary * E.capMul}). ${ARM.split(";")[0]}; then hold Attack. Let go before ${B.small} s: a wraith bursts from you and lunges ${L.range} tiles along your aim, chopping the first foe it meets (or the nearest where it ends) for ${L.share}x a hit and ${L.stacks} Cripple stacks. Let go between ${B.small} s and ${B.full} s: Wraith Mode for ${E.mode.seconds} s, every foe's Cripple ticking ${E.mode.tickRate}x as fast (entering it again refreshes it; it never runs longer). Hold to ${B.full} s and let go (or hold to ${B.max} s): Breach the Multiverse fires, and ${W.count} wraiths fly out of the burst, each slashing ${W.slashes} different foes in turn for ${Math.round(W.share * 100)}% of a hit and ${W.stacks} Cripple stacks a slash. Gathered Breath reaches each band sooner. Nothing with any other weapon. Scales with Finesse.`; } };

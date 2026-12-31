@@ -9,7 +9,7 @@
 // IN THE AIR (drawRemainsEffects, Standard View only: Close View draws these as models, remains-cv.ts): LANCES, bone spears with a gold
 // trail; KICKED HEAPS, a tumbling knot of bones with a streak behind it (a bomb glowing gold); the bones flung up by a burst, a
 // rising and a crack. Reduced motion holds the spin and pulse still; the low tier drops the second layers.
-import { REMAINS as R, REMAINS_KINDS as KIND } from './remains.js?v=r1555-5360701f15ee';
+import { REMAINS as R, REMAINS_KINDS as KIND } from './remains.js?v=r1566-f859519555ee';
 
 const L = R.look, TAU = Math.PI * 2;
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, Number.isFinite(x) ? x : lo));

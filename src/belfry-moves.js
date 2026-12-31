@@ -9,13 +9,14 @@
 // its parts (e.parts) are kept, and the Kneeling Tower is read from its health and its broken legs, so it is the same after a load.
 //
 // The pose contract the art reads (belfry-rig.ts; never timing): e.belYaw (its heading), e.belGait (the gait's cycles), e.belWalk (0..1),
-// e.belKneel (0..1) and e.belKneelLeg, e.belBroken (part-break.js?v=r1555-5360701f15ee's mask: legs 0..3, the yoke 4), e.belExposed (the leg under strain,
+// e.belKneel (0..1) and e.belKneelLeg, e.belBroken (part-break.js?v=r1566-f859519555ee's mask: legs 0..3, the yoke 4), e.belExposed (the leg under strain,
 // -1 none) and e.belExposeK (0..1 its glow coming up), e.belStampLeg / e.belStampK (0..1 its
 // lift) / e.belStampReach (0..1) / e.belStampX / e.belStampY, e.belSwing (the bell's pendulum angle), e.belLoose (0..1 the bell torn
 // loose) with e.belFlailA / e.belFlailR, e.belDoor (0..1), e.belGlow (0..1 the windows), e.belShake (0..1), e.belMove, e.belHolding.
-import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
-import { BELFRY, BELFRY_ATTACKS, BELFRY_CAPS, BELFRY_WEIGHTS, BELFRY_MOVES, BELFRY_PARTS, BELFRY_YOKE, isBelfry } from "./belfry.js?v=r1555-5360701f15ee";
-import { partsOf, partStruck, brokenPartStruck, partDamage, partBroken, partAt } from "./part-break.js?v=r1555-5360701f15ee";
+import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.js?v=r1566-f859519555ee";
+import { hashSeed } from "./random.js?v=r1566-f859519555ee";
+import { BELFRY, BELFRY_ATTACKS, BELFRY_CAPS, BELFRY_WEIGHTS, BELFRY_MOVES, BELFRY_PARTS, BELFRY_YOKE, isBelfry } from "./belfry.js?v=r1566-f859519555ee";
+import { partsOf, partStruck, brokenPartStruck, partDamage, partBroken, partAt } from "./part-break.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2, U = BELFRY, A_ = (id) => BELFRY_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -32,19 +33,20 @@ function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a
 const freshRing = () => ({ on: false, x: 0, y: 0, t: 0, arming: 0, life: 0, radius: 0, ring: 0, hit: false, top: 0 });
 const freshStone = () => ({ on: false, rest: false, x: 0, y: 0, t: 0, at: 0, left: 0, hit: false, n: 0, seq: 0 });
 const freshBolt = () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, t: 0 });
-const freshMark = () => ({ on: false, kind: "", x: 0, y: 0, a: 0, a2: 0, r: 0, r0: 0, warn: 0, total: 0, t: 0 });
 const freshBurst = () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, t: 0, total: 0 });
 export function belfryPools(e) {
-  if (e.belFx && e.belFx.v === BEL_FX_VERSION && Array.isArray(e.belFx.stones)) return e.belFx;
+  if (e.belFx && e.belFx.v === BEL_FX_VERSION && Array.isArray(e.belFx.stones)) { ensureTells(e.belFx, "belfry"); return e.belFx; } // a saved pool of older marks is made again (beast-tells.ts)
   const C = BELFRY_CAPS;
-  e.belFx = { v: BEL_FX_VERSION, clock: 0, laid: 0, rings: poolOf(C.rings, freshRing), stones: poolOf(C.stones, freshStone), bolts: poolOf(C.bolts, freshBolt), marks: poolOf(C.marks, freshMark), bursts: poolOf(C.bursts, freshBurst) };
+  e.belFx = { v: BEL_FX_VERSION, clock: 0, laid: 0, rings: poolOf(C.rings, freshRing), stones: poolOf(C.stones, freshStone), bolts: poolOf(C.bolts, freshBolt), marks: null, bursts: poolOf(C.bursts, freshBurst) }; ensureTells(e.belFx, "belfry");
   return e.belFx;
 }
 const takeIndex = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return i; return -1; };
 export function belfryLive(e, kind) { const L = e?.belFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on) n++; return n; }
 function burst(Fx, kind, x, y, r, total) { const i = takeIndex(Fx.bursts); if (i < 0) return; const q = Fx.bursts[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.r = r; q.t = 0; q.total = total; }
-function mark(Fx, kind, x, y, o) { const i = takeIndex(Fx.marks); if (i < 0) return -1; const q = Fx.marks[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.a = o.a ?? 0; q.a2 = o.a2 ?? 0; q.r = o.r ?? 0; q.r0 = o.r0 ?? 0; q.warn = o.warn ?? 0; q.total = o.total ?? q.warn; q.t = 0; return i; }
-function clearMarks(e) { const Fx = e.belFx; if (Fx) for (const q of Fx.marks) q.on = false; }
+// Its warnings are beast tells (beast-tells.ts: BEAST_TELL_KINDS.belfry gives each kind's shape and severity; the geometry is the hit's).
+const mark = (Fx, kind, x, y, o) => layTell(Fx.marks, "belfry", kind, x, y, o);
+const STONE_TELLS = Object.freeze(["stone"]); // a falling stone's tell outlives the move that dropped it (it lands on its own clock)
+function clearMarks(e) { const Fx = e.belFx; if (Fx) clearTells(Fx.marks, STONE_TELLS); }
 export function clearBelfryPools(e) { const Fx = e.belFx; if (!Fx) return; for (const k of ["rings", "stones", "bolts", "marks", "bursts"]) for (const q of Fx[k]) q.on = false; }
 
 // ---------------------------------------------------------------- the pose contract's rest; the run record; a reload
@@ -53,7 +55,7 @@ export const belfryPoseDefaults = () => ({ belYaw: Math.PI / 2, belGait: 0, belW
 const freshRun = () => ({ v: 1, move: null, phase: null, mt: 0, total: 0, seq: 0, cd: {}, gap: U.first, last: null, fight: 0, stagger: 0, kneel: false, hpLast: NaN, broke: 0, exp: -2, expT: 0, expN: 0,
   d: { tx: 0, ty: 0, a: 0, dir: 1, prev: 0, k: 0, n: 0, hit: false, ring: -1, leg: -1, caught: false, tolls: 0, next: 0, swung: false } });
 export function belfryRunOf(e) { if (!e.belRun || e.belRun.v !== 1 || !e.belRun.d) e.belRun = freshRun(); return e.belRun; }
-// A reload (monster-pack.ts resetPackRuntime): no move resumes (a hold is let go: game.js?v=r1555-5360701f15ee's own hold ends with the load); its rings,
+// A reload (monster-pack.ts resetPackRuntime): no move resumes (a hold is let go: game.js?v=r1566-f859519555ee's own hold ends with the load); its rings,
 // bolts, marks and stones go; its parts and its health are kept, so its breaks and the Kneeling Tower stand as they were.
 export function resetBelfryRuntime(e) {
   const r = belfryRunOf(e); if (r.move) endMove(e, r, null); r.stagger = 0; r.gap = Math.max(r.gap, U.first); r.hpLast = Number(e.hp) || 0; clearBelfryPools(e);
@@ -63,7 +65,7 @@ export function resetBelfryRuntime(e) {
 
 // ---------------------------------------------------------------- damage and pacing
 export function belfryDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
-const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
+const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // never under the world-beast floor (beast-tells.ts)
 function hurt(e, w, id, opts = null) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, belfryDmg(e, id), opts || { source: id }); }
 
 // ---------------------------------------------------------------- the leg under strain (only it takes part damage)
@@ -102,7 +104,7 @@ export function onStone(e, x, y) { const Fx = e?.belFx; if (!Fx) return false; f
 const herHigh = (e, p) => !!e.belHerAir || onStone(e, p.x, p.y);
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1555-5360701f15ee's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1566-f859519555ee's fleeStep carries it home).
 export function belfryFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = belfryPools(e), r = belfryRunOf(e); Fx.clock += dt;
@@ -193,17 +195,18 @@ function runMove(e, r, s, w, T, dt) { r.mt -= dt; RUN[r.move](e, r, w, T, r.d, d
 
 // ---------------------------------------------------------------- the moves
 const START = {
-  belToll(e, r, w, T, d) { const Fx = belfryPools(e); d.ring = mark(Fx, "toll", e.x, e.y, { r: U.toll.radius, warn: r.total }); w.say?.(U.text.toll); },
+  belToll(e, r, w, T, d) { const Fx = belfryPools(e); d.ring = mark(Fx, "toll", e.x, e.y, { r: U.toll.radius + U.toll.band, warn: r.total }); w.say?.(U.text.toll); }, // its rings roll out to `radius`, striking `band` either side
   belMasonry(e, r, w, T, d) { const Fx = belfryPools(e), M = U.masonry, v = w.playerVelocity, sp = v ? hyp(v.x, v.y) : 0;
     let ax = sp > .5 ? v.x / sp : T.x - e.x, ay = sp > .5 ? v.y / sp : T.y - e.y; const am = hyp(ax, ay) || 1; ax /= am; ay /= am;
     const n = M.min + hashSeed(`${e.id}:bel:stones:${r.seq}`) % (M.more + 1);
     for (let i = 0; i < n; i++) { const side = (frac(`${e.id}:bel:side:${r.seq}:${i}`) - .5) * 2 * M.side * (i ? 1 : 0), x = clamp(T.x + ax * M.spacing * i - ay * side, 1, size(w) - 2), y = clamp(T.y + ay * M.spacing * i + ax * side, 1, size(w) - 2);
       let j = takeIndex(Fx.stones); if (j < 0) { let old = -1, oldLeft = Infinity; for (let k = 0; k < Fx.stones.length; k++) { const q = Fx.stones[k]; if (q.rest && q.left < oldLeft) { oldLeft = q.left; old = k; } } j = old; } if (j < 0) break;
-      const q = Fx.stones[j]; q.on = true; q.rest = false; q.x = x; q.y = y; q.t = 0; q.at = r.total + M.warn + M.step * i; q.left = M.stay; q.hit = false; q.n = i; q.seq = ++Fx.laid; d.n++; } },
+      const q = Fx.stones[j]; q.on = true; q.rest = false; q.x = x; q.y = y; q.t = 0; q.at = r.total + M.warn + M.step * i; q.left = M.stay; q.hit = false; q.n = i; q.seq = ++Fx.laid; d.n++;
+      mark(Fx, "stone", x, y, { r: M.radius, warn: q.at, n: q.seq }); } }, // its spot, until it lands
   belStamp(e, r, w, T, d) { const Fx = belfryPools(e); d.leg = stampLeg(e, T); e.belStampLeg = d.leg; e.belStampX = T.x + .5; e.belStampY = T.y + .5; d.ring = mark(Fx, "shadow", T.x, T.y, { r: U.stamp.radius, warn: r.total }); },
   belChoir(e, r, w, T, d) { const Fx = belfryPools(e), C = U.choir; d.a = Math.atan2(T.y - e.y, T.x - e.x);
-    for (let i = 0; i < C.bolts; i++) mark(Fx, "lane", e.x, e.y, { a: d.a + C.fan * (i / (C.bolts - 1) - .5), r: C.range, warn: r.total }); },
-  belInhale(e, r, w, T, d) { const Fx = belfryPools(e); d.ring = mark(Fx, "inhale", e.x, e.y, { a: Number(e.belYaw) || 0, r: U.inhale.reach, warn: r.total }); },
+    for (let i = 0; i < C.bolts; i++) mark(Fx, "lane", e.x, e.y, { a: d.a + C.fan * (i / (C.bolts - 1) - .5), from: U.radius * .6, len: U.radius * .6 + C.range, half: C.radius, warn: r.total }); }, // each bolt's flight, its width
+  belInhale(e, r, w, T, d) { const Fx = belfryPools(e); door(e); d.ring = mark(Fx, "inhale", DOOR.x, DOOR.y, { r: U.inhale.reach, warn: r.total }); mark(Fx, "door", DOOR.x, DOOR.y, { r: U.inhale.catch, warn: r.total }); }, // the pull's reach, and the door-mouth that catches
   belFlail(e, r, w, T, d) { const Fx = belfryPools(e); d.dir = frac(`${e.id}:bel:flail:${r.seq}`) < .5 ? 1 : -1; d.a = Math.atan2(T.y - e.y, T.x - e.x) + Math.PI; d.prev = d.a;
     d.ring = mark(Fx, "flail", e.x, e.y, { r: U.flail.radius, r0: U.flail.duck, warn: r.total }); },
 };
@@ -223,7 +226,7 @@ const RUN = {
   belStamp(e, r, w, T, d, dt) { const a = A_("belStamp"), C = U.stamp, Fx = belfryPools(e), q = d.ring >= 0 ? Fx.marks[d.ring] : null;
     if (r.phase === "windup") { const k = 1 - r.mt / (r.total || 1);
       if (k < C.track) { d.tx = T.x; d.ty = T.y; if (q) { q.x = T.x; q.y = T.y; } e.belStampX = T.x + .5; e.belStampY = T.y + .5; }
-      e.belStampReach = ease(e.belStampReach, 1, dt * 5); e.belStampK = k < .78 ? ease(e.belStampK, 1, dt * 6) : Math.max(0, 1 - (k - .78) / .22); if (q) q.r0 = C.radius * (.35 + .65 * k); // its shadow grows
+      e.belStampReach = ease(e.belStampReach, 1, dt * 5); e.belStampK = k < .78 ? ease(e.belStampK, 1, dt * 6) : Math.max(0, 1 - (k - .78) / .22);
       if (r.mt <= 0) { e.belStampK = 0; if (q) q.on = false; burst(Fx, 0, d.tx, d.ty, C.radius * 1.3, .5); w.shake?.(.15, .3); const p = w.player; if (p.hp > 0 && hyp(p.x - d.tx, p.y - d.ty) <= C.radius) hurt(e, w, "belStamp"); toPhase(r, "active", a.active); } return; }
     if (r.phase === "active") { if (r.mt <= 0) toPhase(r, "recover", a.recover); return; }
     e.belStampReach = ease(e.belStampReach, 0, dt * 3);
@@ -235,7 +238,7 @@ const RUN = {
         toPhase(r, "active", a.active); } return; }
     e.belGlow = ease(e.belGlow, .35, dt * 2); if (r.phase === "active" && r.mt <= 0) toPhase(r, "recover", a.recover);
   },
-  belInhale(e, r, w, T, d, dt) { const a = A_("belInhale"), I = U.inhale, p = w.player; door(e);
+  belInhale(e, r, w, T, d, dt) { const a = A_("belInhale"), I = U.inhale, p = w.player; door(e); for (const q of belfryPools(e).marks) if (q.on && (q.kind === "inhale" || q.kind === "door")) { q.x = DOOR.x; q.y = DOOR.y; } // its tells keep to the door
     if (r.phase === "windup") { e.belDoor = ease(e.belDoor, 1, dt * 5); walkTo(e, r, w, e.x, e.y, 0, dt); if (r.mt <= 0) toPhase(r, "active", a.active); return; }
     if (r.phase === "active") { e.belDoor = 1;
       if (!d.caught) { w.pull?.(DOOR, I.pull * dt, I.reach);
@@ -270,11 +273,11 @@ function letGo(e, w, push = 0) {
 function tickPools(e, Fx, w, dt) {
   const p = w.player, alive = !e.dead && !!p, T = U.toll, M = U.masonry, C = U.choir;
   for (const q of Fx.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
-  for (const q of Fx.marks) { if (!q.on) continue; q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t > 12) q.on = false; } // a stray mark never lingers
+  tickTells(Fx.marks, "belfry", dt); // a stray tell never lingers
   for (const q of Fx.rings) { if (!q.on) continue; q.t += dt; if (q.t < q.arming) continue; const k = (q.t - q.arming) / (q.life || 1); if (k >= 1) { q.on = false; continue; } q.ring = q.radius * k;
     if (alive && !q.hit && p.hp > 0 && Math.abs(hyp(p.x - q.x, p.y - q.y) - q.ring) < T.band && (Number(w.elevation?.(p.x, p.y)) || 0) <= q.top + T.above && !onStone(e, p.x, p.y)) { q.hit = true; hurt(e, w, "belToll", { source: "belToll", jumpable: true }); } }
   for (const q of Fx.stones) { if (!q.on) continue; q.t += dt;
-    if (!q.rest) { if (q.t >= q.at) { q.rest = true; burst(Fx, 1, q.x, q.y, M.radius * 1.4, .4); w.shake?.(.05, .12); if (alive && p.hp > 0 && hyp(p.x - q.x, p.y - q.y) <= M.radius) hurt(e, w, "belMasonry"); } }
+    if (!q.rest) { if (q.t >= q.at) { q.rest = true; for (const m of Fx.marks) if (m.on && m.kind === "stone" && m.n === q.seq) m.on = false; burst(Fx, 1, q.x, q.y, M.radius * 1.4, .4); w.shake?.(.05, .12); if (alive && p.hp > 0 && hyp(p.x - q.x, p.y - q.y) <= M.radius) hurt(e, w, "belMasonry"); } }
     else { q.left -= dt; if (q.left <= 0) q.on = false; } }
   for (const b of Fx.bolts) { if (!b.on) continue; b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.t >= b.life) { b.on = false; continue; }
     const open = w.projectileOpen || w.tileOpen; if (open && !open(b.x + .5, b.y + .5)) { b.on = false; burst(Fx, 4, b.x, b.y, .5, .25); continue; }

@@ -7,17 +7,19 @@
 // (stones, planks, branches tumbling down their lanes), the firewhirls (a tapered spiral of flame, embers climbing it), the Hailcage's
 // column of hail, and bolts that fork as they land.
 // On the ground (drawStormwheelGround): the storm's shade round the eye, rain streaks everywhere but the eye, the calm's pale rim, and
-// the marks: the crackle under her before a Ground Strike or a thunderhead's bolt, the hail's targets, the funnel's circle, the shear's
-// arrow of flattened grass, the cage's white circle, the kindling line, the debris lanes, the whirl's rising; the bursts, the fires
+// every warning before a blow as beast tells (beast-tells.ts drawBeastTells, the one drawing path): under her before a Ground Strike or
+// a thunderhead's bolt, the hail's targets, the funnel's circle, the shear's lurch (a pull: pale waves), the cage's circle, the kindling
+// line, the debris lanes, the whirl's rising; the bursts, the fires
 // burning where its lightning fell, scorch and ice; her Soak as drops round her feet, and the hail frozen round her legs.
 // The storm as a system (stormwheel-hooks.ts stormFrontTick, game._storm): drawStormWeather lays the weather over the screen in a
 // section under the storm (rain driven on the wind, gusts, hail, the sky darkened, lightning flashes; on the horizon toward the storm
 // while its thunder carries), and drawStormAtlas puts its cloud on the Atlas. Eyewall, its Echo, is drawn by drawEyewall. In Close
 // View's floor capture (opts.capture) the clouds and the heart are the 3D ones, so only the ground's part is painted. Drawing only;
 // nothing here feeds back into the game. Colour strings are precomputed; no allocation per frame.
-import { STORMWHEEL, STORMWHEEL_CAPS, STORM_FRONT, STORMWHEEL_ID, EYEWALL, isStormwheel } from "./stormwheel.js?v=r1555-5360701f15ee";
-import { createStormwheelPose, stormwheelPose, STORMWHEEL_FORM } from "./stormwheel-rig.js?v=r1555-5360701f15ee";
-import { stormwheelPoseDefaults, stormFrontCentre, stormFrontMemo } from "./stormwheel-moves.js?v=r1555-5360701f15ee";
+import { drawBeastTells } from "./beast-tells.js?v=r1566-f859519555ee";
+import { STORMWHEEL, STORMWHEEL_CAPS, STORM_FRONT, STORMWHEEL_ID, EYEWALL, isStormwheel } from "./stormwheel.js?v=r1566-f859519555ee";
+import { createStormwheelPose, stormwheelPose, STORMWHEEL_FORM } from "./stormwheel-rig.js?v=r1566-f859519555ee";
+import { stormwheelPoseDefaults, stormFrontCentre, stormFrontMemo } from "./stormwheel-moves.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2, U = STORMWHEEL, F = STORMWHEEL_FORM;
 // An original palette: slate and soot for the cloud, steel-blue rain, ice blues and white for the heart, a pale gold-white for the bolts,
@@ -31,7 +33,7 @@ export const STORMWHEEL_ART = Object.freeze({
   fire: "#ff8a2a", fireCore: "#ffe28a", fireDeep: "#c8361c", scorch: "rgba(30,18,12,.45)", ember: "#ffb04a", rock: "#7d7f86", rockDark: "#4b4d54", plank: "#8a5a32", plankDark: "#5c3a1e", leaf: "#6f8a3a",
 });
 export const STORMWHEEL_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)", hot: "rgba(255,230,245,.85)" });
-const A = STORMWHEEL_ART, D = STORMWHEEL_DANGER;
+const A = STORMWHEEL_ART;
 const ramp = (rgb) => Object.freeze(Array.from({ length: 11 }, (_, i) => `rgba(${rgb},${(i / 10).toFixed(2)})`));
 const ICE = ramp("150,210,255"), WHITE = ramp("246,252,255"), GREY = ramp("120,132,150"), GLOW = ramp("255,240,200"), FIRE = ramp("255,138,42"), EMBER = ramp("255,214,120"), DARK = ramp("10,14,24"), SMOKE = ramp("60,56,58"), BLUE = ramp("120,190,255");
 const rp = (R, k) => R[Math.max(0, Math.min(10, Math.round(k * 10)))];
@@ -231,9 +233,6 @@ export function drawStormwheel(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
 }
 
 // ---------------------------------------------------------------- the ground
-function crackle(ctx, x, y, r, k, quiet, t, lw) { const j = quiet ? 0 : Math.sin(t * 40) * .06; ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.strokeStyle = k > .8 ? D.hot : D.edge; ctx.lineWidth = lw * 1.4; ctx.beginPath();
-  for (let i = 0; i <= 10; i++) { const a = i * TAU / 10, rr = r * (i % 2 ? .78 + j : 1); if (i) ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else ctx.moveTo(x + rr, y); } ctx.stroke();
-  ctx.strokeStyle = rp(WHITE, .5 + .5 * k); ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(x, y, r * (1 - k * .8), 0, TAU); ctx.stroke(); }
 // a fire where its lightning fell: scorch, a glow, flame tongues licking up (flat on the ground pass: Close View captures it)
 function drawFire(ctx, f, s, t, quiet) { const x = (f.x + .5) * s, y = (f.y + .6) * s, r = f.r * s, life = Math.min(1, f.t * 4, (f.life - f.t) * 1.2), fl = quiet ? .5 : .5 + .5 * Math.sin(t * 13 + f.x * 3);
   ctx.fillStyle = A.scorch; ctx.beginPath(); ctx.ellipse(x, y, r * 1.15, r * .8, 0, 0, TAU); ctx.fill();
@@ -257,20 +256,7 @@ export function drawStormwheelGround(ctx, e, s, now, opts = {}) {
       if (dx * dx + dy * dy < er * er * 1.05 || dx * dx + dy * dy > R * R) continue; ctx.moveTo(x, y); ctx.lineTo(x - len * V.slant, y + len); } ctx.stroke(); }
   if (Fx) {
     if (Array.isArray(Fx.fires)) for (const f of Fx.fires) if (f.on) drawFire(ctx, f, s, t, quiet);
-    let kx = NaN, ky = NaN;
-    for (const q of Fx.marks) { if (!q.on) continue; const k = q.total > 0 ? 1 - q.warn / q.total : 1, x = gx(q.x), y = gy(q.y);
-      if (q.kind === "crackle" || q.kind === "cbolt" || q.kind === "kindle") { crackle(ctx, x, y, q.r * s, k, quiet, t, lw);
-        if (q.kind === "kindle") { ctx.fillStyle = rp(FIRE, .25 + .35 * k); ctx.beginPath(); ctx.arc(x, y, q.r * s * .45, 0, TAU); ctx.fill(); if (q.n > 0 && Number.isFinite(kx)) { ctx.strokeStyle = D.edge; ctx.lineWidth = lw * 1.2; ctx.setLineDash([s * .2, s * .14]); ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]); } kx = x; ky = y; } }
-      else if (q.kind === "hail") { const r = q.r * s; ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw; ctx.stroke(); ctx.strokeStyle = rp(ICE, .8); ctx.beginPath(); ctx.moveTo(x - r * .5, y); ctx.lineTo(x + r * .5, y); ctx.moveTo(x, y - r * .5); ctx.lineTo(x, y + r * .5); ctx.stroke(); }
-      else if (q.kind === "cage") { const r = q.r * s; ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.strokeStyle = rp(WHITE, .6 + .4 * k); ctx.lineWidth = lw * 1.6; ctx.setLineDash([s * .18, s * .1]); ctx.lineDashOffset = t * s; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
-        ctx.fillStyle = rp(WHITE, .9); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + t, rr = r * (1 - ((k + i * .1) % 1) * .9); ctx.fillRect(x + Math.cos(a) * rr - 1.5, y + Math.sin(a) * rr * .9 - 1.5, 3, 3); } }
-      else if (q.kind === "lane") { const L = q.r * s, a = q.a, wd = U.debris.width * s; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.fillRect(-L, -wd, L * 2, wd * 2); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw; ctx.strokeRect(-L, -wd, L * 2, wd * 2);
-        ctx.strokeStyle = rp(WHITE, .5 + .4 * k); ctx.lineWidth = lw * 1.3; ctx.beginPath(); for (let i = -4; i <= 4; i++) { const o = i * L / 4.5 + ((t * 2) % 1) * L / 4.5; ctx.moveTo(o - wd * .6, -wd * .6); ctx.lineTo(o, 0); ctx.lineTo(o - wd * .6, wd * .6); } ctx.stroke(); ctx.restore(); }
-      else if (q.kind === "whirl") { const r = q.r * s * (1 + k * .5); ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.strokeStyle = rp(FIRE, .5 + .5 * k); ctx.lineWidth = lw * 1.5; ctx.beginPath(); for (let i = 0; i < 3; i++) { const a0 = t * 5 + i * TAU / 3; ctx.moveTo(x + Math.cos(a0) * r * .15, y + Math.sin(a0) * r * .15); ctx.quadraticCurveTo(x + Math.cos(a0 + 1.2) * r * .7, y + Math.sin(a0 + 1.2) * r * .7, x + Math.cos(a0 + 2.4) * r, y + Math.sin(a0 + 2.4) * r); } ctx.stroke(); }
-      else if (q.kind === "funnel") { const r = q.r * s; ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw * 1.3; ctx.stroke();
-          ctx.strokeStyle = rp(GREY, .8); ctx.lineWidth = lw; ctx.beginPath(); for (let i = 0; i < 3; i++) { const a0 = t * 3 + i * TAU / 3; ctx.moveTo(x + Math.cos(a0) * r * .2, y + Math.sin(a0) * r * .2); ctx.quadraticCurveTo(x + Math.cos(a0 + 1) * r * .7, y + Math.sin(a0 + 1) * r * .7, x + Math.cos(a0 + 2) * r * .95, y + Math.sin(a0 + 2) * r * .95); } ctx.stroke(); }
-      else if (q.kind === "arrow") { const L = q.r * s, a = q.a; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.strokeStyle = A.grass; ctx.lineWidth = lw * 1.2; ctx.beginPath();
-          for (let i = -3; i <= 3; i++) { const o = i * s * .45, l = L * (1 - Math.abs(i) * .12); ctx.moveTo(0, o); ctx.lineTo(l * Math.min(1, k * 1.4), o); } ctx.moveTo(L, 0); ctx.lineTo(L - s * 1.1, -s * 1.1); ctx.moveTo(L, 0); ctx.lineTo(L - s * 1.1, s * 1.1); ctx.stroke(); ctx.restore(); } }
+    drawBeastTells(ctx, Fx.marks, "stormwheel", s, now, quiet, !!opts.capture); // every warning before a blow (beast-tells.ts, the one drawing path)
     for (const q of Fx.bursts) { if (!q.on) continue; const k = q.total > 0 ? q.t / q.total : 1, x = gx(q.x), y = gy(q.y), r = q.r * s * (.4 + .6 * k);
       ctx.strokeStyle = q.kind === 0 || q.kind === 5 ? rp(WHITE, 1 - k) : q.kind === 8 ? rp(FIRE, 1 - k) : q.kind === 7 ? rp(GREY, 1 - k) : q.kind === 1 ? rp(GREY, 1 - k) : rp(ICE, 1 - k); ctx.lineWidth = lw * 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
       if (q.kind === 0 || q.kind === 5) { ctx.fillStyle = rp(DARK, .35 * (1 - k)); ctx.beginPath(); ctx.ellipse(x, y, q.r * s * .6, q.r * s * .4, 0, 0, TAU); ctx.fill(); } }

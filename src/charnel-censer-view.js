@@ -6,10 +6,11 @@
 // THE CENSER (original): a thurible of bone and brass: a brass bowl ringed with a cage of pale bone ribs under a domed lid, an ember
 // glowing through the gaps, hung on a dark chain from a short bone grip. At rest it sways below her hand; in the chain it whirls out
 // on its chain to the swing's reach and trails smoke, grey with gold in it. The Drop lifts it overhead and brings it down.
-import { CHARNEL_CENSER as C, markReadyIn, requiemOn, censerBand, censerBands } from './charnel-censer.js?v=r1555-5360701f15ee';
-import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf } from './charge-ring.js?v=r1555-5360701f15ee';
-import { liveRemains } from './remains.js?v=r1555-5360701f15ee';
-import { CENSER_RIG } from './charnel-censer-rig.js?v=r1555-5360701f15ee';
+import { CHARNEL_CENSER as C, markReadyIn, requiemOn, censerBand, censerBands } from './charnel-censer.js?v=r1566-f859519555ee';
+import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf } from './charge-ring.js?v=r1566-f859519555ee';
+import { liveRemains } from './remains.js?v=r1566-f859519555ee';
+import { golemHud } from './corpse-golem.js?v=r1566-f859519555ee'; // the Flesh Giant's time on the HUD
+import { CENSER_RIG } from './charnel-censer-rig.js?v=r1566-f859519555ee';
 
 const L = C.look, TAU = Math.PI * 2;
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, Number.isFinite(x) ? x : lo));
@@ -129,9 +130,9 @@ export function drawCenserArts(ctx, game, toScreen, s, t, capture = null) {
 export function censerHud(game) {
   const R = liveRemains(game), mark = markReadyIn(game), req = Number(game?.censer?.requiem) || 0, H = game?.weaponArts?.hold, k = typeof game?.chargeQuicken === 'function' ? Number(game.chargeQuicken(C.ladder.breath.span)) || 1 : 1;
   const band = H?.on && game?.censerLadder?.() ? censerBand(H.held, k) : '', L = C.ladder;
-  if (band) return { heaps: R.heaps, bombs: R.bomb, marks: R.marks, markIn: mark, requiem: req, band, text: `${C.name} · ${band === 'small' ? L.small.name : band === 'medium' ? L.medium.name : L.full.name}` };
+  if (band) return { heaps: R.heaps, bombs: R.bomb, marks: R.marks, markIn: mark, requiem: req, band, text: `${C.name} · ${band === 'small' ? L.small.name : band === 'medium' ? `${L.medium.name}${game?.corpseGolem?.on ? ' · DETONATE' : ''}` : L.full.name}${golemHud(game).text}` };
   return { heaps: R.heaps, bombs: R.bomb, marks: R.marks, markIn: mark, requiem: req, band: '', armed: !!game?.weaponArts?.armed, presses: Number(game?.weaponArts?.presses) || 0,
-    text: `${C.name}${game?.weaponArts?.armed ? ' · armed' : ''} · heaps ${R.heaps}${R.bomb ? ` (${R.bomb} bomb${R.bomb === 1 ? '' : 's'})` : ''}${R.marks ? ` · ${R.marks} rising` : ''}${req > 0 ? ` · REQUIEM ${req.toFixed(1)}s` : mark > 0 ? ` · mark ${mark.toFixed(1)}s` : ' · mark ready'}` };
+    text: `${C.name}${game?.weaponArts?.armed ? ' · armed' : ''} · heaps ${R.heaps}${R.bomb ? ` (${R.bomb} bomb${R.bomb === 1 ? '' : 's'})` : ''}${R.marks ? ` · ${R.marks} rising` : ''}${req > 0 ? ` · REQUIEM ${req.toFixed(1)}s` : mark > 0 ? ` · mark ${mark.toFixed(1)}s` : ' · mark ready'}${golemHud(game).text}` };
 }
 
 // ---------------------------------------------------------------- the Sexton's Lychgate and the icon

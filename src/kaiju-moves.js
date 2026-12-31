@@ -13,8 +13,9 @@
 // the beam's charge), e.kjArc (0..1 the conduit between its spears), e.kjTail (-1..1 the tail's sweep, side to side), e.kjLean (-1 left
 // .. 1 right: the shoulder leading a charge), e.kjReach (0..1 its grabbing arm out), e.kjLift (0..1 the held Wayfarer raised),
 // e.kjHolding, e.kjBeamA (the beam's world angle), e.kjBeamOn (0..1), e.kjMove (the move's id or null), e.kjPhase.
-import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
-import { KAIJU, KAIJU_ATTACKS, KAIJU_WEIGHTS, KAIJU_MOVES, isKaiju } from "./kaiju.js?v=r1555-5360701f15ee";
+import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.js?v=r1566-f859519555ee";
+import { hashSeed } from "./random.js?v=r1566-f859519555ee";
+import { KAIJU, KAIJU_ATTACKS, KAIJU_WEIGHTS, KAIJU_MOVES, isKaiju } from "./kaiju.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2, U = KAIJU, A_ = (id) => KAIJU_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -28,15 +29,14 @@ export function installKaijuKit(kit) { K = kit; }
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
 export const KJ_FX_VERSION = 1;
 function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
-const freshMark = () => ({ on: false, kind: "", x: 0, y: 0, a: 0, r: 0, r2: 0, r3: 0, warn: 0, total: 0, t: 0 });
 const freshPatch = () => ({ on: false, x: 0, y: 0, a: 0, len: 0, r: 0, t: 0, life: 0 });
 const freshBolt = () => ({ on: false, x: 0, y: 0, a: 0, gone: 0, t: 0 });
-const freshZap = () => ({ on: false, x: 0, y: 0, t: 0, warn: 0, struck: false, live: 0 });
+const freshZap = () => ({ on: false, x: 0, y: 0, t: 0, warn: 0, struck: false, live: 0, mk: -1 }); // mk: its tell
 const freshCres = () => ({ on: false, x: 0, y: 0, a: 0, gone: 0, hit: false });
 const freshBurst = () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, t: 0, total: 0 });
 export function kaijuPools(e) {
-  if (e.kjFx && e.kjFx.v === KJ_FX_VERSION && Array.isArray(e.kjFx.bursts)) return e.kjFx;
-  const C = U.caps; e.kjFx = { v: KJ_FX_VERSION, clock: 0, burnWait: 0, foot: 0, steps: 0, quakes: 0, quakeWait: 0, marks: poolOf(C.marks, freshMark), scorch: poolOf(C.scorch, freshPatch), furrow: poolOf(C.furrow, freshPatch),
+  if (e.kjFx && e.kjFx.v === KJ_FX_VERSION && Array.isArray(e.kjFx.bursts)) { ensureTells(e.kjFx, "kaiju"); return e.kjFx; } // a saved pool of older marks is made again (beast-tells.ts)
+  const C = U.caps; e.kjFx = { v: KJ_FX_VERSION, clock: 0, burnWait: 0, foot: 0, steps: 0, quakes: 0, quakeWait: 0, marks: ensureTells({ marks: null }, "kaiju"), scorch: poolOf(C.scorch, freshPatch), furrow: poolOf(C.furrow, freshPatch),
     bolts: poolOf(C.bolts, freshBolt), zaps: poolOf(C.zaps, freshZap), cres: poolOf(C.crescent, freshCres), bursts: poolOf(C.bursts, freshBurst) };
   return e.kjFx;
 }
@@ -44,9 +44,12 @@ export function kaijuPools(e) {
 function take(list) { let best = 0, bt = -1; for (let i = 0; i < list.length; i++) { const q = list[i]; if (!q.on) return q; if (q.t > bt) { bt = q.t; best = i; } } return list[best]; }
 export function kaijuLive(e, kind) { const L = e?.kjFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on) n++; return n; }
 function burst(Fx, kind, x, y, r, total) { const q = take(Fx.bursts); q.on = true; q.kind = kind; q.x = x; q.y = y; q.r = r; q.t = 0; q.total = total; }
-function mark(Fx, kind, x, y, a, r, r2, warn, r3 = 0) { const q = take(Fx.marks); q.on = true; q.kind = kind; q.x = x; q.y = y; q.a = a; q.r = r; q.r2 = r2; q.r3 = r3; q.warn = warn; q.total = warn; q.t = 0; return q; }
+// Its warnings are beast tells (beast-tells.ts: BEAST_TELL_KINDS.kaiju gives each kind's shape and severity; the geometry is the hit's).
+// A full pool reuses its oldest (the kind's `steal`); the tell itself is returned (its moves keep it to follow their aim).
+function mark(Fx, kind, x, y, o) { const i = layTell(Fx.marks, "kaiju", kind, x, y, o); return i >= 0 ? Fx.marks[i] : null; }
 function patch(list, x, y, a, len, r, life) { const q = take(list); q.on = true; q.x = x; q.y = y; q.a = a; q.len = len; q.r = r; q.t = 0; q.life = life; return q; }
-function clearMarks(e) { const Fx = e.kjFx; if (Fx) for (const q of Fx.marks) q.on = false; }
+const ZAP_TELLS = Object.freeze(["zap"]); // a zap's tell lands on its own clock
+function clearMarks(e) { const Fx = e.kjFx; if (Fx) clearTells(Fx.marks, ZAP_TELLS); }
 export function clearKaijuPools(e) { const Fx = e.kjFx; if (Fx) for (const k of ["marks", "scorch", "furrow", "bolts", "zaps", "cres", "bursts"]) for (const q of Fx[k]) q.on = false; }
 
 // ---------------------------------------------------------------- the pose contract's rest; the run record; a reload
@@ -54,18 +57,18 @@ export const kaijuPoseDefaults = () => ({ kjYaw: NaN, kjWalk: 0, kjGait: 0, kjAi
   kjHolding: false, kjMash: 0, kjQuake: 0, kjBeamA: 0, kjBeamOn: 0, kjMove: null, kjPhase: null });
 const RUN_V = 1;
 const freshRun = () => ({ v: RUN_V, move: null, phase: null, mt: 0, total: 0, seq: 0, cd: {}, gap: U.first, last: null, fight: 0, side: 1, px: NaN, py: NaN,
-  hold: { on: false, left: 0 }, d: { hit: false, n: 0, a: 0, a0: 0, dir: 1, x: 0, y: 0, cx: 0, cy: 0, sx: 0, sy: 0, moved: 0, t: 0, tick: 0, lay: 0, laid: 0, ring: 0, ringHit: false, landed: false, mk: null, foe: null, foeAt: 0, thrown: false } });
+  hold: { on: false, left: 0 }, d: { hit: false, n: 0, a: 0, a0: 0, dir: 1, x: 0, y: 0, cx: 0, cy: 0, sx: 0, sy: 0, moved: 0, t: 0, tick: 0, lay: 0, laid: 0, ring: 0, ringHit: false, landed: false, mk: null, mk2: null, mk3: null, foe: null, foeAt: 0, thrown: false } });
 export function kaijuRunOf(e) { if (!e.kjRun || e.kjRun.v !== RUN_V || !e.kjRun.d || !e.kjRun.hold || !e.kjRun.cd) e.kjRun = freshRun(); return e.kjRun; }
 // A reload (monster-pack.ts resetPackRuntime): no move or hold resumes; every pool empties; it stands at rest, facing as it faced.
 export function resetKaijuRuntime(e) {
-  const r = kaijuRunOf(e); r.move = null; r.phase = null; r.hold.on = false; r.hold.left = 0; r.gap = Math.max(r.gap, U.first); r.px = NaN; r.py = NaN; r.d.mk = null; r.d.foe = null; clearKaijuPools(e);
+  const r = kaijuRunOf(e); r.move = null; r.phase = null; r.hold.on = false; r.hold.left = 0; r.gap = Math.max(r.gap, U.first); r.px = NaN; r.py = NaN; r.d.mk = null; r.d.mk2 = null; r.d.mk3 = null; r.d.foe = null; clearKaijuPools(e);
   const yaw = Number(e.kjYaw); Object.assign(e, kaijuPoseDefaults(), { kjYaw: Number.isFinite(yaw) ? yaw : 0, kjGait: Number(e.kjGait) || 0, untargetable: false });
   return e;
 }
 
 // ---------------------------------------------------------------- damage and pacing
 export function kaijuDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
-const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
+const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // never under the world-beast floor (beast-tells.ts)
 const OPT = { source: "" }, BURN_OPT = { source: "", jumpable: true }, GRAB_OPT = { source: "kjGrab", grab: true }, THROW_OPT = { source: "kjGrab", grab: true, piercing: true }, FOE_OPT = { source: "kjThrowFoe", piercing: true }, BEAM_OPT = { source: "kjBeam", beam: true };
 // (the throw's landing and the creature's blow come while she cannot act: piercing, as every hold's blows are; the beam's ticks take the short beam window)
 function hurt(e, w, id, share = 1, opts = null) { const p = w.player; if (!(p.hp > 0)) return false; if (!opts) { OPT.source = id; opts = OPT; } return !!w.hurt(e, kaijuDmg(e, id, share), opts); }
@@ -78,7 +81,7 @@ function turnTo(e, want, rate, dt) { const yaw = Number.isFinite(e.kjYaw) ? e.kj
 function step(e, w, sx, sy) { let moved = w.move ? w.move(e, sx, sy) : (e.x += sx, e.y += sy, true); if (!moved && w.move) moved = w.move(e, sx, 0) || w.move(e, 0, sy); e.x = clamp(e.x, lo(), hi(w)); e.y = clamp(e.y, lo(), hiY(w)); return moved; }
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1555-5360701f15ee's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1566-f859519555ee's fleeStep carries it home).
 export function kaijuFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = kaijuPools(e), r = kaijuRunOf(e), p = w.player; Fx.clock += dt;
@@ -145,14 +148,14 @@ function pickMove(e, r, s, w, T) {
 }
 function startMove(e, r, s, w, T, id) {
   r.move = id; r.phase = "windup"; r.mt = r.total = windup(e, s, id); r.seq++; r.last = id;
-  const d = r.d; d.hit = false; d.n = 0; d.moved = 0; d.t = 0; d.tick = 0; d.lay = 0; d.laid = 0; d.ring = 0; d.ringHit = false; d.landed = false; d.mk = null; d.foe = null; d.foeAt = 0; d.thrown = false;
+  const d = r.d; d.hit = false; d.n = 0; d.moved = 0; d.t = 0; d.tick = 0; d.lay = 0; d.laid = 0; d.ring = 0; d.ringHit = false; d.landed = false; d.mk = null; d.mk2 = null; d.mk3 = null; d.foe = null; d.foeAt = 0; d.thrown = false;
   d.a = Math.atan2(T.y - e.y, T.x - e.x); d.x = e.x; d.y = e.y; d.cx = T.x; d.cy = T.y;
   w.moveSeen?.(e, id);
   START[id](e, r, w, T, d);
 }
 function toPhase(r, phase, t) { r.phase = phase; r.mt = t; r.total = t; }
 function endMove(e, r, w) {
-  const id = r.move; clearMarks(e); if (r.hold.on) letGo(e, r, w); r.move = null; r.phase = null; r.d.mk = null; e.kjBeamOn = 0;
+  const id = r.move; clearMarks(e); if (r.hold.on) letGo(e, r, w); r.move = null; r.phase = null; r.d.mk = null; r.d.mk2 = null; r.d.mk3 = null; e.kjBeamOn = 0;
   if (!id) return; r.cd[id] = A_(id).cooldown; r.gap = U.gap;
 }
 function runMove(e, r, s, w, T, dt) { r.mt -= dt; RUN[r.move](e, r, w, T, r.d, dt); if (r.move && r.phase === "recover" && r.mt <= 0) endMove(e, r, w); }
@@ -164,19 +167,24 @@ function aimAt(e, d, T, reach = Infinity) { d.a = Math.atan2(T.y - e.y, T.x - e.
 
 // ---------------------------------------------------------------- the moves
 const START = {
-  kjBeam(e, r, w, T, d) { const B = U.beam; d.dir = frac(`${e.id}:kj:beam:${r.seq}`) < .5 ? -1 : 1; d.a0 = d.a - d.dir * B.lead;
-    d.mk = mark(kaijuPools(e), "sector", e.x, e.y, d.a0 + d.dir * B.sweep / 2, B.length, B.sweep / 2, r.total); w.say?.(U.text.beam); },
-  kjShoulder(e, r, w, T, d) { const S = U.shoulder; r.side = -r.side || 1; e.kjLean = 0; d.mk = mark(kaijuPools(e), "lane", e.x, e.y, d.a, S.dist + 1, S.width / 2, r.total); },
+  kjBeam(e, r, w, T, d) { const B = U.beam, Fx = kaijuPools(e), R0 = U.radius * .8; d.dir = frac(`${e.id}:kj:beam:${r.seq}`) < .5 ? -1 : 1; d.a0 = d.a - d.dir * B.lead;
+    // all the beam sweeps (from its jaws, `R0` out, `length` long, `half` wide): the sector it crosses and its first and last lines
+    d.mk = mark(Fx, "sector", e.x, e.y, { a: d.a0 + d.dir * B.sweep / 2, span: B.sweep / 2, r: R0 + B.length + B.half, r0: R0 - B.half, warn: r.total });
+    d.mk2 = mark(Fx, "edge", e.x, e.y, { a: d.a0, from: R0, len: R0 + B.length, half: B.half, warn: r.total }); d.mk3 = mark(Fx, "edge", e.x, e.y, { a: d.a0 + d.dir * B.sweep, from: R0, len: R0 + B.length, half: B.half, warn: r.total }); w.say?.(U.text.beam); },
+  kjShoulder(e, r, w, T, d) { const S = U.shoulder; r.side = -r.side || 1; e.kjLean = 0; d.mk = mark(kaijuPools(e), "lane", e.x, e.y, { a: d.a, len: S.dist, half: S.hit, warn: r.total }); }, // its body's sweep: `hit` round it all down the charge
   kjConduit(e, r, w, T, d) { },
   kjZap(e, r, w, T, d) { },
-  kjGrab(e, r, w, T, d) { const G = U.grab; d.mk = mark(kaijuPools(e), "cone", e.x, e.y, d.a, G.reach, G.arc / 2, r.total); },
-  kjSlam(e, r, w, T, d) { const S = U.slam; aimAt(e, d, T, S.reach); d.mk = mark(kaijuPools(e), "ring", d.cx, d.cy, 0, S.r, 0, r.total); },
-  kjTail(e, r, w, T, d) { const Tl = U.tail; d.dir = frac(`${e.id}:kj:tail:${r.seq}`) < .5 ? -1 : 1; d.mk = mark(kaijuPools(e), "arc", e.x, e.y, d.a, Tl.reach, Tl.arc / 2, r.total, Tl.inner); },
-  kjHorn(e, r, w, T, d) { const H = U.horn; d.mk = mark(kaijuPools(e), "lane", e.x, e.y, d.a, H.dist + 1, H.width / 2, r.total); w.say?.(U.text.horn); },
-  kjSlash(e, r, w, T, d) { const S = U.slash; d.mk = mark(kaijuPools(e), "lane", e.x, e.y, d.a, S.range, S.half, r.total); },
+  kjGrab(e, r, w, T, d) { const G = U.grab, Fx = kaijuPools(e); d.mk = mark(Fx, "cone", e.x, e.y, { a: d.a, r: G.reach, span: G.arc / 2, warn: r.total }); d.mk2 = mark(Fx, "reach", e.x, e.y, { r: U.radius, warn: r.total }); }, // its cone, and anywhere hard against its body
+  kjSlam(e, r, w, T, d) { const S = U.slam, Fx = kaijuPools(e); aimAt(e, d, T, S.reach); d.mk = mark(Fx, "ring", d.cx, d.cy, { r: S.r, warn: r.total }); // where it lands, and the shock ring out to `ring`
+    d.mk2 = mark(Fx, "shock", d.cx, d.cy, { r: S.ring + S.band, r0: S.r, warn: r.total + S.air }); },
+  kjTail(e, r, w, T, d) { const Tl = U.tail; d.dir = frac(`${e.id}:kj:tail:${r.seq}`) < .5 ? -1 : 1; d.mk = mark(kaijuPools(e), "arc", e.x, e.y, { a: d.a, span: Tl.arc / 2, r: Tl.reach, r0: Tl.inner, warn: r.total }); },
+  kjHorn(e, r, w, T, d) { const H = U.horn; d.mk = mark(kaijuPools(e), "lane", e.x, e.y, { a: d.a, len: H.dist, half: H.hit, warn: r.total }); w.say?.(U.text.horn); }, // its body's sweep down the charge
+  kjSlash(e, r, w, T, d) { const S = U.slash; d.mk = mark(kaijuPools(e), "slash", e.x, e.y, { a: d.a, from: U.radius - S.depth, len: U.radius + S.range + S.depth, half: S.half, warn: r.total }); }, // the crescent's flight, its depth either way
 };
 // a lane or cone mark following its aim
-function follow(e, d) { const q = d.mk; if (q && q.on) { q.x = e.x; q.y = e.y; q.a = d.a; } }
+function follow(e, d) { const q = d.mk, q2 = d.mk2; if (q && q.on) { q.x = e.x; q.y = e.y; q.a = d.a; } if (q2 && q2.on) { q2.x = e.x; q2.y = e.y; } }
+// a move's tells landed: let them go
+function dropMarks(d) { if (d.mk) d.mk.on = false; if (d.mk2) d.mk2.on = false; if (d.mk3) d.mk3.on = false; d.mk = d.mk2 = d.mk3 = null; }
 // A charge's run along d.a: `speed` tiles a second for `dist`; strikes once within `hit` of its body. Returns true when it is done.
 function charge(e, r, w, T, d, dt, id, speed, dist, hit) {
   const go = Math.min(speed * dt, dist - d.moved); if (go <= 0) return true;
@@ -187,9 +195,9 @@ function charge(e, r, w, T, d, dt, id, speed, dist, hit) {
 }
 const RUN = {
   kjBeam(e, r, w, T, d, dt) { const B = U.beam, a = A_("kjBeam"), Fx = kaijuPools(e);
-    if (r.phase === "windup") { const k = wound(r); if (tracking(r, B.track)) { d.a = Math.atan2(T.y - e.y, T.x - e.x); d.a0 = d.a - d.dir * B.lead; } const q = d.mk; if (q?.on) { q.x = e.x; q.y = e.y; q.a = d.a0 + d.dir * B.sweep / 2; }
+    if (r.phase === "windup") { const k = wound(r); if (tracking(r, B.track)) { d.a = Math.atan2(T.y - e.y, T.x - e.x); d.a0 = d.a - d.dir * B.lead; } const q = d.mk; if (q?.on) { q.x = e.x; q.y = e.y; q.a = d.a0 + d.dir * B.sweep / 2; } if (d.mk2?.on) { d.mk2.x = e.x; d.mk2.y = e.y; d.mk2.a = d.a0; } if (d.mk3?.on) { d.mk3.x = e.x; d.mk3.y = e.y; d.mk3.a = d.a0 + d.dir * B.sweep; }
       turnTo(e, d.a0, 2.4, dt); e.kjGlow = k; e.kjJaw = k * .6; e.kjHead = -.25 * k; e.kjWalk = ease(e.kjWalk, 0, dt * 4);
-      if (r.mt <= 0) { if (q) q.on = false; d.mk = null; d.t = 0; d.tick = 0; d.lay = 0; toPhase(r, "active", B.time); w.shake?.(.05, .3); } return; }
+      if (r.mt <= 0) { dropMarks(d); d.t = 0; d.tick = 0; d.lay = 0; toPhase(r, "active", B.time); w.shake?.(.05, .3); } return; }
     if (r.phase === "active") { d.t += dt; const k = clamp(d.t / B.time, 0, 1), ang = d.a0 + d.dir * B.sweep * k; e.kjBeamA = ang; e.kjBeamOn = 1; e.kjYaw = wrap(ang); e.kjGlow = 1; e.kjJaw = 1; e.kjHead = -.1;
       const ox = e.x + Math.cos(ang) * U.radius * .8, oy = e.y + Math.sin(ang) * U.radius * .8;
       d.tick -= dt; if (d.tick <= 0) { d.tick = B.tick; if (T.hp > 0 && laneDist(T.x, T.y, ox, oy, ang, B.length) <= B.half + .2) hurt(e, w, "kjBeam", B.share, BEAM_OPT); }
@@ -198,7 +206,7 @@ const RUN = {
   },
   kjShoulder(e, r, w, T, d, dt) { const S = U.shoulder, a = A_("kjShoulder");
     if (r.phase === "windup") { const k = wound(r); if (tracking(r, S.track)) d.a = Math.atan2(T.y - e.y, T.x - e.x); follow(e, d); turnTo(e, d.a, 6, dt); e.kjLean = r.side * k; e.kjCrouch = .5 * k;
-      if (r.mt <= 0) { if (d.mk) d.mk.on = false; d.mk = null; d.moved = 0; toPhase(r, "active", S.dist / S.speed + .15); } return; }
+      if (r.mt <= 0) { dropMarks(d); d.moved = 0; toPhase(r, "active", S.dist / S.speed + .15); } return; }
     if (r.phase === "active") { e.kjLean = r.side; e.kjCrouch = .3; if (charge(e, r, w, T, d, dt, "kjShoulder", S.speed, S.dist, S.hit) || r.mt <= 0) { burst(kaijuPools(e), 1, e.x + Math.cos(d.a), e.y + Math.sin(d.a), 1.2, .45); toPhase(r, "recover", a.recover); } return; }
   },
   kjConduit(e, r, w, T, d, dt) { const C = U.conduit, a = A_("kjConduit"), Fx = kaijuPools(e);
@@ -206,20 +214,21 @@ const RUN = {
     if (r.phase === "active") { e.kjArc = 1; turnTo(e, Math.atan2(T.y - e.y, T.x - e.x), 2, dt); d.t -= dt;
       if (d.n < C.bolts && d.t <= 0 && T.hp > 0) { d.t = C.every; const side = d.n % 2 ? 1 : -1, yaw = e.kjYaw, nx = -Math.sin(yaw), ny = Math.cos(yaw), q = take(Fx.bolts);
         q.on = true; q.x = e.x + nx * side * .8 - Math.cos(yaw) * .2; q.y = e.y + ny * side * .8 - Math.sin(yaw) * .2; q.a = Math.atan2(T.y - q.y, T.x - q.x) + side * C.spread; q.gone = 0; q.t = 0;
-        mark(Fx, "ring", T.x, T.y, 0, C.r * 1.6, 0, .55); d.n++; }
+        mark(Fx, "aim", T.x, T.y, { r: C.r * 1.6, warn: C.aim }); d.n++; } // where it aims (a zone: the bolts home)
       if (r.mt <= 0) toPhase(r, "recover", a.recover); return; }
   },
   kjZap(e, r, w, T, d, dt) { const Z = U.zap, a = A_("kjZap"), Fx = kaijuPools(e);
     if (r.phase === "windup") { e.kjArc = wound(r); e.kjCrouch = .25 * wound(r); e.kjWalk = ease(e.kjWalk, 0, dt * 4); if (r.mt <= 0) { d.t = 0; d.n = 0; toPhase(r, "active", Z.strikes * Z.every + Z.warn + .2); } return; }
     if (r.phase === "active") { e.kjArc = 1; e.kjWalk = 0; turnTo(e, Math.atan2(T.y - e.y, T.x - e.x), 1.2, dt); d.t -= dt;
-      if (d.n < Z.strikes && d.t <= 0 && T.hp > 0) { d.t = Z.every; const q = take(Fx.zaps); q.on = true; q.x = T.x; q.y = T.y; q.t = 0; q.warn = Z.warn; q.struck = false; q.live = 0; d.n++; }
+      if (d.n < Z.strikes && d.t <= 0 && T.hp > 0) { d.t = Z.every; const q = take(Fx.zaps); q.on = true; q.x = T.x; q.y = T.y; q.t = 0; q.warn = Z.warn; q.struck = false; q.live = 0; d.n++;
+        q.mk = layTell(Fx.marks, "kaiju", "zap", q.x, q.y, { r: Z.r, warn: Z.warn }); }
       if (r.mt <= 0) toPhase(r, "recover", a.recover); return; }
   },
   kjGrab(e, r, w, T, d, dt) { const G = U.grab, a = A_("kjGrab");
     if (r.phase === "windup") { const k = wound(r); if (tracking(r, G.track)) d.a = Math.atan2(T.y - e.y, T.x - e.x); follow(e, d); turnTo(e, d.a, 3, dt); e.kjReach = .3 * k; e.kjCrouch = .2 * k;
       if (r.mt <= 0) toPhase(r, "active", a.active); return; }
     if (r.phase === "active") { e.kjReach = ease(e.kjReach, 1, dt * 12);
-      if (r.mt <= 0) { if (d.mk) d.mk.on = false; d.mk = null; const dx = T.x - e.x, dy = T.y - e.y, dist = hyp(dx, dy), off = Math.abs(wrap(Math.atan2(dy, dx) - d.a));
+      if (r.mt <= 0) { dropMarks(d); const dx = T.x - e.x, dy = T.y - e.y, dist = hyp(dx, dy), off = Math.abs(wrap(Math.atan2(dy, dx) - d.a));
         if (T.hp > 0 && dist <= G.reach + .3 && (off <= G.arc / 2 || dist < U.radius) && w.spinoHold?.(e, G.hold + G.lift + 1)) {
           r.hold.on = true; r.hold.left = G.hold; e.kjMash = 0; e.kjHolding = true; hurt(e, w, "kjGrab", 1, GRAB_OPT); w.say?.(U.text.grab); w.shake?.(.08, .25); toPhase(r, "hold", G.hold + G.lift + .5); }
         else toPhase(r, "recover", a.recover); } return; }
@@ -231,19 +240,19 @@ const RUN = {
     if (r.phase === "recover") { e.kjReach = ease(e.kjReach, 0, dt * 4); e.kjLift = ease(e.kjLift, 0, dt * 6); }
   },
   kjSlam(e, r, w, T, d, dt) { const S = U.slam, a = A_("kjSlam"), Fx = kaijuPools(e);
-    if (r.phase === "windup") { const k = wound(r); if (tracking(r, S.track)) { aimAt(e, d, T, S.reach); if (d.mk) { d.mk.x = d.cx; d.mk.y = d.cy; } } turnTo(e, d.a, 4, dt); e.kjCrouch = k; e.kjWalk = ease(e.kjWalk, 0, dt * 6);
+    if (r.phase === "windup") { const k = wound(r); if (tracking(r, S.track)) { aimAt(e, d, T, S.reach); if (d.mk) { d.mk.x = d.cx; d.mk.y = d.cy; } if (d.mk2) { d.mk2.x = d.cx; d.mk2.y = d.cy; } } turnTo(e, d.a, 4, dt); e.kjCrouch = k; e.kjWalk = ease(e.kjWalk, 0, dt * 6);
       if (r.mt <= 0) { d.sx = e.x; d.sy = e.y; d.t = 0; d.landed = false; toPhase(r, "active", S.air + S.ringTime + .05); } return; }
     if (r.phase === "active") { d.t += dt;
       if (!d.landed) { const k = clamp(d.t / S.air, 0, 1), tx = d.sx + (d.cx - d.sx) * k, ty = d.sy + (d.cy - d.sy) * k; step(e, w, tx - e.x, ty - e.y); e.kjAir = Math.sin(Math.PI * k) * S.height; e.kjCrouch = .2;
-        if (k >= 1) { d.landed = true; e.kjAir = 0; e.kjCrouch = .8; if (d.mk) d.mk.on = false; d.mk = null; d.cx = e.x; d.cy = e.y; burst(Fx, 2, e.x, e.y, S.r, .55); w.shake?.(.2, .5);
+        if (k >= 1) { d.landed = true; e.kjAir = 0; e.kjCrouch = .8; if (d.mk) d.mk.on = false; d.mk = null; /* the shock ring's tell stays while it runs out */ d.cx = e.x; d.cy = e.y; burst(Fx, 2, e.x, e.y, S.r, .55); w.shake?.(.2, .5);
           if (T.hp > 0 && hyp(T.x - e.x, T.y - e.y) <= S.r) { d.hit = true; hurt(e, w, "kjSlam"); } } }
       else { const k = clamp((d.t - S.air) / S.ringTime, 0, 1), R = S.r * .6 + (S.ring - S.r * .6) * k, dd = hyp(T.x - d.cx, T.y - d.cy); d.ring = R; e.kjCrouch = ease(e.kjCrouch, .3, dt * 4);
         if (!d.hit && !d.ringHit && T.hp > 0 && Math.abs(dd - R) <= S.band) { d.ringHit = true; hurt(e, w, "kjSlam", S.ringShare); } }
-      if (r.mt <= 0) { d.ring = 0; toPhase(r, "recover", a.recover); } return; }
+      if (r.mt <= 0) { d.ring = 0; dropMarks(d); toPhase(r, "recover", a.recover); } return; }
   },
   kjTail(e, r, w, T, d, dt) { const Tl = U.tail, a = A_("kjTail");
     if (r.phase === "windup") { const k = wound(r); if (tracking(r, .6)) d.a = Math.atan2(T.y - e.y, T.x - e.x); follow(e, d); turnTo(e, d.a + d.dir * Math.PI / 2, 2.6, dt); e.kjTail = -d.dir * .6 * k; e.kjCrouch = .2 * k;
-      if (r.mt <= 0) { if (d.mk) d.mk.on = false; d.mk = null; d.t = 0; toPhase(r, "active", Math.max(a.active, Tl.sweep + .05)); } return; }
+      if (r.mt <= 0) { dropMarks(d); d.t = 0; toPhase(r, "active", Math.max(a.active, Tl.sweep + .05)); } return; }
     if (r.phase === "active") { d.t += dt; const k = clamp(d.t / Tl.sweep, 0, 1), start = d.a - d.dir * Tl.arc / 2, cur = start + d.dir * Tl.arc * k; e.kjTail = d.dir * (2 * k - 1);
       if (!d.hit && T.hp > 0) { const dx = T.x - e.x, dy = T.y - e.y, dd = hyp(dx, dy), off = wrap(Math.atan2(dy, dx) - start) * d.dir; if (dd <= Tl.reach && dd >= Tl.inner && off >= -.15 && off <= Tl.arc * k + .1) { d.hit = true; hurt(e, w, "kjTail"); } }
       if (k >= 1 && d.n === 0) { d.n = 1; burst(kaijuPools(e), 3, e.x + Math.cos(cur) * Tl.reach * .8, e.y + Math.sin(cur) * Tl.reach * .8, .9, .35); }
@@ -251,14 +260,14 @@ const RUN = {
   },
   kjHorn(e, r, w, T, d, dt) { const H = U.horn, a = A_("kjHorn"), Fx = kaijuPools(e);
     if (r.phase === "windup") { const k = wound(r); if (tracking(r, H.track)) d.a = Math.atan2(T.y - e.y, T.x - e.x); follow(e, d); turnTo(e, d.a, 4, dt); e.kjHead = k; e.kjCrouch = .35 * k; e.kjGlow = .35 * k;
-      if (r.mt <= 0) { if (d.mk) d.mk.on = false; d.mk = null; d.moved = 0; d.laid = 0; toPhase(r, "active", H.dist / H.speed + .15); } return; }
+      if (r.mt <= 0) { dropMarks(d); d.moved = 0; d.laid = 0; toPhase(r, "active", H.dist / H.speed + .15); } return; }
     if (r.phase === "active") { e.kjHead = 1; e.kjCrouch = .35; const done = charge(e, r, w, T, d, dt, "kjHorn", H.speed, H.dist, H.hit);
       const every = H.dist / H.furrows; while (d.laid < H.furrows && d.moved >= (d.laid + .5) * every) { const back = d.moved - (d.laid + .5) * every; patch(Fx.furrow, e.x - Math.cos(d.a) * back + Math.cos(d.a) * U.radius * .7, e.y - Math.sin(d.a) * back + Math.sin(d.a) * U.radius * .7, d.a, every * 1.1, H.r, H.life); d.laid++; }
       if (done || r.mt <= 0) { burst(Fx, 1, e.x + Math.cos(d.a) * 1.2, e.y + Math.sin(d.a) * 1.2, 1.3, .5); w.shake?.(.1, .3); toPhase(r, "recover", a.recover); } return; }
   },
   kjSlash(e, r, w, T, d, dt) { const S = U.slash, a = A_("kjSlash"), Fx = kaijuPools(e);
     if (r.phase === "windup") { const k = wound(r); if (tracking(r, S.track)) d.a = Math.atan2(T.y - e.y, T.x - e.x); follow(e, d); turnTo(e, d.a, 3, dt); e.kjHead = -.4 * k + (k > .8 ? (k - .8) * 5 * 1.3 : 0); e.kjGlow = .3 * k;
-      if (r.mt <= 0) { if (d.mk) d.mk.on = false; d.mk = null; const q = Fx.cres[0]; q.on = true; q.a = d.a; q.x = e.x + Math.cos(d.a) * U.radius; q.y = e.y + Math.sin(d.a) * U.radius; q.gone = 0; q.hit = false; e.kjHead = .9; toPhase(r, "active", a.active); } return; }
+      if (r.mt <= 0) { dropMarks(d); const q = Fx.cres[0]; q.on = true; q.a = d.a; q.x = e.x + Math.cos(d.a) * U.radius; q.y = e.y + Math.sin(d.a) * U.radius; q.gone = 0; q.hit = false; e.kjHead = .9; toPhase(r, "active", a.active); } return; }
     if (r.phase === "active") { e.kjHead = ease(e.kjHead, .3, dt * 4); if (r.mt <= 0) toPhase(r, "recover", a.recover); return; }
   },
 };
@@ -269,7 +278,7 @@ const RUN = {
 function tickPools(e, Fx, w, p, dt) {
   const alive = !e.dead && p.hp > 0;
   Fx.quakeWait = Math.max(0, (Number(Fx.quakeWait) || 0) - dt); e.kjQuake = Math.max(0, (Number(e.kjQuake) || 0) - dt / U.tremor.dust);
-  for (const q of Fx.marks) { if (!q.on) continue; q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t > 8) q.on = false; }
+  tickTells(Fx.marks, "kaiju", dt); // a stray tell never lingers
   for (const q of Fx.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
   // the burning ground
   Fx.burnWait = Math.max(0, (Number(Fx.burnWait) || 0) - dt); let burnBy = null, burnShare = 0;
@@ -285,7 +294,7 @@ function tickPools(e, Fx, w, p, dt) {
   // the zaps: the mark follows her for `follow` of its warning, then holds; then it strikes
   const Z = U.zap;
   for (const q of Fx.zaps) { if (!q.on) continue; q.t += dt;
-    if (!q.struck) { if (alive && q.t < Z.warn * Z.follow) { q.x = p.x; q.y = p.y; } if (q.t >= Z.warn) { q.struck = true; q.live = Z.live; burst(Fx, 4, q.x, q.y, Z.r, .3); w.shake?.(.05, .15); if (alive && hyp(p.x - q.x, p.y - q.y) <= Z.r) hurt(e, w, "kjZap"); } }
+    if (!q.struck) { const m = q.mk >= 0 ? Fx.marks[q.mk] : null, mine = m?.on && m.kind === "zap"; if (alive && q.t < Z.warn * Z.follow) { q.x = p.x; q.y = p.y; if (mine) { m.x = q.x; m.y = q.y; } } if (q.t >= Z.warn) { if (mine) m.on = false; q.mk = -1; q.struck = true; q.live = Z.live; burst(Fx, 4, q.x, q.y, Z.r, .3); w.shake?.(.05, .15); if (alive && hyp(p.x - q.x, p.y - q.y) <= Z.r) hurt(e, w, "kjZap"); } }
     else { q.live -= dt; if (q.live <= 0) q.on = false; } }
   // the crescent
   const S = U.slash;

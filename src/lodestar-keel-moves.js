@@ -10,7 +10,7 @@
 // boat or the pull's own guards stop it), aimed at a point far down the slope; airborne or underground she does not slide (e.keelHerAir,
 // set by lodestar-keel-hooks.ts each frame). Lodestone Pull and Clamp drag her toward its eye the same way, times her gear (e.keelGear, the
 // hooks'). Standing, it takes KEEL.taken.aloft of every blow; grounded by its Keel Drop, KEEL.taken.grounded (e.foldTaken: the shared
-// damage-taken multiple game.js?v=r1555-5360701f15ee's melee path and hit-cast-passives.ts vulnScale read, the Unfolder's first).
+// damage-taken multiple game.js?v=r1566-f859519555ee's melee path and hit-cast-passives.ts vulnScale read, the Unfolder's first).
 //
 // Bounded for the phone: its pools are made once on the creature (e.keelFx, KEEL_CAPS: marks, boulders, thorns, bursts, rings, rockets,
 // beams); at most KEEL_CAPS.flyers flyers alive (made through the world's spawnMinion, noRewards); a move's working record (e.keelRun.d) is
@@ -28,8 +28,9 @@
 // the lance lenses' glow), e.keelDoors (0..1 the hangar doors open), e.keelPrizeK (0..1 the fairground launcher raised), e.keelInside
 // (0..1 she is inside: the Undercroft's view) with e.keelSlashN (blades so far) and e.keelSlashT (s since the last). A flyer:
 // e.keelFlyZ (tiles up), e.keelFlyA (its heading), e.keelFlyFire (0..1 a shot), e.keelFlyLife (0..1 its fuel).
-import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
-import { KEEL, KEEL_ATTACKS, KEEL_CAPS, KEEL_WEIGHTS, KEEL_PICKED, KEEL_FLYER_KIND, isKeel, isKeelFlyer } from "./lodestar-keel.js?v=r1555-5360701f15ee";
+import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.js?v=r1566-f859519555ee";
+import { hashSeed } from "./random.js?v=r1566-f859519555ee";
+import { KEEL, KEEL_ATTACKS, KEEL_CAPS, KEEL_WEIGHTS, KEEL_PICKED, KEEL_FLYER_KIND, isKeel, isKeelFlyer } from "./lodestar-keel.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2, U = KEEL, A_ = (id) => KEEL_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -43,7 +44,6 @@ export function installKeelKit(kit) { K = kit; }
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
 export const KEEL_FX_VERSION = 2;
 function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
-const freshMark = () => ({ on: false, kind: "", x: 0, y: 0, a: 0, r: 0, len: 0, warn: 0, total: 0, t: 0, n: 0 });
 const freshBoulder = () => ({ on: false, phase: "", x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: 0, hit: false, spin: 0, mark: -1 });
 const freshThorn = () => ({ on: false, x: 0, y: 0, t: 0 });
 const freshBurst = () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, t: 0, total: 0 });
@@ -53,11 +53,11 @@ const freshRing = () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, max: 0, t: 0, h
 // before it leaves, its flight, its mark
 const freshRocket = () => ({ on: false, kind: 0, x0: 0, y0: 0, z0: 0, x: 0, y: 0, wait: 0, t: 0, total: 0, mark: -1, n: 0 });
 // a beam (a lance's, a flyer's laser): from (x, y) along a, `len` long, `half` wide; its warning left, its fire left, struck
-const freshBeam = () => ({ on: false, kind: 0, x: 0, y: 0, z: 0, a: 0, len: 0, half: 0, warn: 0, total: 0, fire: 0, fireTotal: 0, hit: false, n: 0 });
+const freshBeam = () => ({ on: false, kind: 0, x: 0, y: 0, z: 0, a: 0, len: 0, half: 0, warn: 0, total: 0, fire: 0, fireTotal: 0, hit: false, n: 0, mk: -1 }); // mk: a flyer's line's tell
 export function keelPools(e) {
-  if (e.keelFx && e.keelFx.v === KEEL_FX_VERSION && Array.isArray(e.keelFx.marks)) return e.keelFx;
+  if (e.keelFx && e.keelFx.v === KEEL_FX_VERSION && Array.isArray(e.keelFx.marks)) { ensureTells(e.keelFx, "lodestarKeel"); return e.keelFx; } // a saved pool of older marks is made again (beast-tells.ts)
   const C = KEEL_CAPS;
-  e.keelFx = { v: KEEL_FX_VERSION, clock: 0, marks: poolOf(C.marks, freshMark), boulders: poolOf(C.boulders, freshBoulder), thorns: poolOf(C.thorns, freshThorn), bursts: poolOf(C.bursts, freshBurst),
+  e.keelFx = { v: KEEL_FX_VERSION, clock: 0, marks: tellPoolOf(), boulders: poolOf(C.boulders, freshBoulder), thorns: poolOf(C.thorns, freshThorn), bursts: poolOf(C.bursts, freshBurst),
     rings: poolOf(C.rings, freshRing), rockets: poolOf(C.rockets, freshRocket), beams: poolOf(C.beams, freshBeam) };
   return e.keelFx;
 }
@@ -65,9 +65,11 @@ const POOLS = Object.freeze(["marks", "boulders", "thorns", "bursts", "rings", "
 const takeIndex = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return i; return -1; };
 export function keelLive(e, kind) { const L = e?.keelFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on) n++; return n; }
 function burst(Fx, kind, x, y, r, total) { const i = takeIndex(Fx.bursts); if (i < 0) return; const q = Fx.bursts[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.r = r; q.t = 0; q.total = total; }
-function mark(Fx, kind, x, y, o) { const i = takeIndex(Fx.marks); if (i < 0) return -1; const q = Fx.marks[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.a = o.a ?? 0; q.r = o.r ?? 0; q.len = o.len ?? 0; q.warn = o.warn ?? 0; q.total = o.total ?? q.warn; q.t = 0; q.n = o.n ?? 0; return i; }
-const KEPT = Object.freeze(["seed", "rocket", "flyLine"]); // marks that outlive a move (a seed's, a rocket's in flight, a flyer's line)
-function clearMoveMarks(e) { const Fx = e.keelFx; if (!Fx) return; for (const q of Fx.marks) if (!KEPT.includes(q.kind)) q.on = false; }
+// Its warnings are beast tells (beast-tells.ts: BEAST_TELL_KINDS.lodestarKeel gives each kind's shape and severity; the geometry is the hit's).
+const mark = (Fx, kind, x, y, o) => layTell(Fx.marks, "lodestarKeel", kind, x, y, o);
+const tellPoolOf = () => { const F = { marks: null }; return ensureTells(F, "lodestarKeel"); };
+const KEPT = Object.freeze(["seed", "rocket", "flyLine"]); // tells that outlive a move (a seed's, a rocket's in flight, a flyer's line)
+function clearMoveMarks(e) { const Fx = e.keelFx; if (!Fx) return; clearTells(Fx.marks, KEPT); }
 export function clearKeelPools(e) { const Fx = e.keelFx; if (!Fx) return; for (const k of POOLS) for (const q of Fx[k] || []) q.on = false; }
 
 // ---------------------------------------------------------------- the pose contract's rest; the run record; a reload
@@ -79,7 +81,7 @@ const freshRun = () => ({ v: RUN_V, move: null, phase: null, mt: 0, total: 0, se
   dropIn: U.drop.firstAt, dropN: 0, tiltIn: U.tilt.firstAt, tiltPhase: null, tiltT: 0, tiltN: 0, hx: 1, hy: 0, had: false,
   capsized: false, capT: 0, pulseT: 0, pulseN: 0, seedIn: 0, seedN: 0, thornAt: 0, pullAt: 0, px: NaN, py: NaN,
   inside: false, insideT: 0, slashAt: 0, flyersMade: 0, rocketN: 0, beamN: 0,
-  d: { tx: 0, ty: 0, a: 0, hit: false, slammed: false, laid: 0, lanes: 0, hop: 0, stage: "", st: 0, sx: 0, sy: 0, volley: 0, fired: 0, shots: 0 } });
+  d: { tx: 0, ty: 0, a: 0, hit: false, slammed: false, laid: 0, laid2: -1, lanes: 0, hop: 0, stage: "", st: 0, sx: 0, sy: 0, volley: 0, fired: 0, shots: 0 } });
 export function keelRunOf(e) { if (!e.keelRun || e.keelRun.v !== RUN_V || !e.keelRun.d) e.keelRun = freshRun(); return e.keelRun; }
 // A flyer's end: gone with no reward (its time, its Keel gone, a reload).
 function endFlyer(f) { f.hp = 0; f.dead = true; f.noRewards = true; f.rewarded = true; }
@@ -99,7 +101,7 @@ export function resetKeelRuntime(e) {
 export function keelDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
 // A wind-up's length: the module's (or `base`), times the world-boss pacing the game turns on (monster-pack.ts packWindupScale; 1 bare).
 const paced = (s, base) => base * Math.max(1, Number(K?.windupScale?.(s)) || 1);
-const windup = (e, s, id) => paced(s, A_(id).windup);
+const windup = (e, s, id) => beastWindup(paced(s, A_(id).windup)); // never under the world-beast floor (beast-tells.ts)
 function hurt(e, w, id, share = 1, jumpable = false, source = id) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, keelDmg(e, id, share), { source, jumpable }); }
 const dodging = (w) => (Number(w.player?.dodgeUntil) || 0) > (Number(w.now) || 0);
 
@@ -147,7 +149,7 @@ function tickTilt(e, r, s, w, dt) {
 }
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1555-5360701f15ee's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1566-f859519555ee's fleeStep carries it home).
 export function keelFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = keelPools(e), r = keelRunOf(e); Fx.clock += dt;
@@ -243,10 +245,10 @@ const START = {
 };
 // The Root Lash's lanes: the middle one at her, the others `spread` either side; re-laid while it tracks.
 function layLanes(e, r, d) { const Fx = keelPools(e), C = U.lash; for (const q of Fx.marks) if (q.kind === "lane") q.on = false;
-  for (let i = 0; i < C.lanes; i++) { const o = (i - (C.lanes - 1) / 2) * C.spread; mark(Fx, "lane", e.x, e.y, { a: d.a + o, r: C.half, len: C.length, warn: r.mt, total: r.total, n: i }); } d.lanes = C.lanes; }
+  for (let i = 0; i < C.lanes; i++) { const o = (i - (C.lanes - 1) / 2) * C.spread; mark(Fx, "lane", e.x, e.y, { a: d.a + o, from: -C.half, len: C.length, half: C.half, warn: r.mt, total: r.total, n: i }); } d.lanes = C.lanes; } // inLane's box
 // The Lance Bays' lines: the same, longer and thinner (marks of kind "lance"), warned `warn` s.
-function layBeams(e, r, w, d, warn) { const Fx = keelPools(e), C = U.laser; for (const q of Fx.marks) if (q.kind === "lance") q.on = false;
-  for (let i = 0; i < C.beams; i++) { const o = (i - (C.beams - 1) / 2) * C.spread; mark(Fx, "lance", e.x, e.y, { a: d.a + o, r: C.half, len: C.length, warn, total: warn, n: i }); } }
+function layBeams(e, r, w, d, warn, total = warn) { const Fx = keelPools(e), C = U.laser; for (const q of Fx.marks) if (q.kind === "lance") q.on = false;
+  for (let i = 0; i < C.beams; i++) { const o = (i - (C.beams - 1) / 2) * C.spread; mark(Fx, "lance", e.x, e.y, { a: d.a + o, from: -C.half, len: C.length, half: C.half, warn, total, n: i }); } } // (re-laid while it tracks: its lead is the whole wind-up)
 const RUN = {
   keelPull(e, r, w, d, dt) { const a = A_("keelPull"), C = U.pull, p = w.player;
     if (r.phase === "windup") { e.keelEye = ease(e.keelEye, 1, dt * 3); e.keelPullK = ease(e.keelPullK, .4, dt * 3); if (r.mt <= 0) { toPhase(r, "active", a.active); r.pullAt = 0; w.say?.(U.text.pulled); } return; }
@@ -290,9 +292,9 @@ const RUN = {
     if (r.phase === "windup") { e.keelCrouch = ease(e.keelCrouch, 1, dt * 5); e.keelAlt = easeTo(e.keelAlt, U.hover - .6, 2, dt); if (r.mt <= 0) { toPhase(r, "active", 99); leap(e, r, w, d); } return; }
     if (r.phase === "active") {
       if (d.stage === "air") { d.st += dt; const k = clamp(d.st / H.air, 0, 1), q = d.laid >= 0 ? Fx.marks[d.laid] : null;
-        if (k < H.track) { aimHop(e, w, d); if (q?.on) { q.x = d.tx; q.y = d.ty; } }
+        const q2 = d.laid2 >= 0 ? Fx.marks[d.laid2] : null; if (k < H.track) { aimHop(e, w, d); if (q?.on) { q.x = d.tx; q.y = d.ty; } if (q2?.on && q2.kind === "hopRing") { q2.x = d.tx; q2.y = d.ty; } }
         const m = k * k * (3 - 2 * k); e.x = d.sx + (d.tx - d.sx) * m; e.y = d.sy + (d.ty - d.sy) * m; e.keelAir = Math.sin(Math.PI * k); e.keelAlt = U.hover + H.height * e.keelAir; e.keelCrouch = ease(e.keelCrouch, 0, dt * 8);
-        if (k >= 1) { if (q) q.on = false; e.keelAir = 0; e.keelAlt = U.hover - .5; e.keelCrouch = 1; d.hop++; land(e, r, w, d); if (d.hop >= hops) toPhase(r, "recover", A_("keelHop").recover); else { d.stage = "crouch"; d.st = 0; } } return; }
+        if (k >= 1) { if (q) q.on = false; if (q2?.kind === "hopRing") q2.on = false; d.laid2 = -1; e.keelAir = 0; e.keelAlt = U.hover - .5; e.keelCrouch = 1; d.hop++; land(e, r, w, d); if (d.hop >= hops) toPhase(r, "recover", A_("keelHop").recover); else { d.stage = "crouch"; d.st = 0; } } return; }
       d.st += dt; e.keelCrouch = ease(e.keelCrouch, 1, dt * 6); if (d.st >= paced(s, H.crouch)) leap(e, r, w, d); return; }
     e.keelCrouch = ease(e.keelCrouch, 0, dt * 3); e.keelAlt = easeTo(e.keelAlt, U.hover, 2, dt);
   },
@@ -306,7 +308,7 @@ const RUN = {
   },
   // Lance Bays: the lenses glow (the lines tracked for `track` of the wind-up); the beams burn `fire` s; fresh lines; again.
   keelLaser(e, r, w, d, dt) { const C = U.laser, p = w.player, Fx = keelPools(e);
-    if (r.phase === "windup") { const k = 1 - r.mt / (r.total || 1); e.keelLance = ease(e.keelLance, .6, dt * 3); if (k < C.track) { d.a = Math.atan2(p.y - e.y, p.x - e.x); layBeams(e, r, w, d, r.mt); }
+    if (r.phase === "windup") { const k = 1 - r.mt / (r.total || 1); e.keelLance = ease(e.keelLance, .6, dt * 3); if (k < C.track) { d.a = Math.atan2(p.y - e.y, p.x - e.x); layBeams(e, r, w, d, r.mt, r.total); }
       if (r.mt <= 0) { fireBeams(e, r, Fx, d); toPhase(r, "active", C.volleys * C.fire + (C.volleys - 1) * C.between); w.say?.(U.text.laser); } return; }
     if (r.phase === "active") { e.keelLance = 1; d.st += dt;
       if (d.stage === "fire" && d.st >= C.fire) { d.volley++; if (d.volley >= C.volleys) { toPhase(r, "recover", A_("keelLaser").recover); return; } d.stage = "warn"; d.st = 0; d.a = Math.atan2(p.y - e.y, p.x - e.x); layBeams(e, r, w, d, C.between); }
@@ -332,7 +334,8 @@ const RUN = {
 const gearK = (e) => Number.isFinite(e.keelGear) && e.keelGear > 0 ? e.keelGear : 1;
 // The Bounding Slam's aim: where she is, at most `reach` tiles from where it left.
 function aimHop(e, w, d) { const p = w.player, H = U.hop; let tx = p.x, ty = p.y; const dx = tx - d.sx, dy = ty - d.sy, m = hyp(dx, dy); if (m > H.reach) { tx = d.sx + dx / m * H.reach; ty = d.sy + dy / m * H.reach; } d.tx = clamp(tx, lo(), hi(w)); d.ty = clamp(ty, lo(), hi(w)); }
-function leap(e, r, w, d) { d.stage = "air"; d.st = 0; d.sx = e.x; d.sy = e.y; aimHop(e, w, d); const Fx = keelPools(e); d.laid = mark(Fx, "hop", d.tx, d.ty, { r: U.hop.radius, warn: U.hop.air, total: U.hop.air }); if (d.hop === 0) w.say?.(U.text.hop); }
+function leap(e, r, w, d) { d.stage = "air"; d.st = 0; d.sx = e.x; d.sy = e.y; aimHop(e, w, d); const Fx = keelPools(e), H = U.hop; d.laid = mark(Fx, "hop", d.tx, d.ty, { r: H.radius, warn: H.air, total: H.air });
+  d.laid2 = mark(Fx, "hopRing", d.tx, d.ty, { r: H.ring.max + H.ring.half, r0: H.radius, warn: H.air, total: H.air }); if (d.hop === 0) w.say?.(U.text.hop); } // the landing, and the ring it throws out to `max`
 function land(e, r, w, d) { const H = U.hop, p = w.player, Fx = keelPools(e);
   if (p.hp > 0 && inDisc(p.x, p.y, e.x, e.y, H.radius + H.pad)) hurt(e, w, "keelHop");
   const i = takeIndex(Fx.rings); if (i >= 0) { const q = Fx.rings[i]; q.on = true; q.kind = (r.seq + d.hop) % 2; q.x = e.x; q.y = e.y; q.r = H.radius * .5; q.max = H.ring.max; q.t = 0; q.hit = p.hp > 0 && inDisc(p.x, p.y, e.x, e.y, H.radius + H.pad); q.n = d.hop; } // struck by the landing, the same ring does not strike her again
@@ -345,7 +348,7 @@ function launch(e, r, Fx, kind, x0, y0, z0, x, y, wait, flight, radius) {
 // The lance lines' marks become beams (kind 0: the Keel's), burning `fire` s.
 function fireBeams(e, r, Fx, d) { const C = U.laser; d.stage = "fire"; d.st = 0;
   for (const q of Fx.marks) { if (!q.on || q.kind !== "lance") continue; q.on = false; const i = takeIndex(Fx.beams); if (i < 0) continue; const b = Fx.beams[i];
-    Object.assign(b, { on: true, kind: 0, x: q.x, y: q.y, z: U.hover + 1.6, a: q.a, len: q.len, half: C.half, warn: 0, total: 0, fire: C.fire, fireTotal: C.fire, hit: false, n: r.beamN++ }); } }
+    Object.assign(b, { on: true, kind: 0, x: q.x, y: q.y, z: U.hover + 1.6, a: q.a, len: q.len, half: C.half, warn: 0, total: 0, fire: C.fire, fireTotal: C.fire, hit: false, n: r.beamN++, mk: -1 }); } }
 
 // ---------------------------------------------------------------- the Undercroft: she is inside it
 function intoIt(e, r, w) { r.inside = true; r.insideT = 0; r.slashAt = U.inside.first; e.keelSlashN = 0; e.keelSlashT = 9; }
@@ -401,7 +404,8 @@ export function keelFlyerFrame(f, w) {
   // its shots, by turns: a laser along a marked line, a rocket at a marked spot (both in its Keel's pools)
   f.keelFlyIn -= dt; if (f.keelFlyIn <= 0 && !(f.keelLaunch > 0) && p.hp > 0) { const Fx = keelPools(keel), r = keelRunOf(keel), E = F.every; f.keelFlyN = n + 1; f.keelFlyFire = 1;
     f.keelFlyIn = E[0] + frac(`${f.id}:shot:${n}`) * (E[1] - E[0]);
-    if (n % 2 === 0) { const i = takeIndex(Fx.beams); if (i >= 0) Object.assign(Fx.beams[i], { on: true, kind: 1, x: f.x, y: f.y, z: f.keelFlyZ, a: f.keelFlyA, len: F.laserLen, half: F.laserHalf, warn: F.laserWarn, total: F.laserWarn, fire: F.laserFire, fireTotal: F.laserFire, hit: false, n: r.beamN++ }); }
+    if (n % 2 === 0) { const i = takeIndex(Fx.beams); if (i >= 0) Object.assign(Fx.beams[i], { on: true, kind: 1, x: f.x, y: f.y, z: f.keelFlyZ, a: f.keelFlyA, len: F.laserLen, half: F.laserHalf, warn: F.laserWarn, total: F.laserWarn, fire: F.laserFire, fireTotal: F.laserFire, hit: false, n: r.beamN++,
+      mk: mark(Fx, "flyLine", f.x, f.y, { a: f.keelFlyA, from: -F.laserHalf, len: F.laserLen, half: F.laserHalf, warn: F.laserWarn }) }); }
     else launch(keel, r, Fx, 2, f.x, f.y, f.keelFlyZ, clamp(p.x, lo(), hi(w)), clamp(p.y, lo(), hi(w)), 0, F.rocketWarn, F.rocketRadius); }
   return true;
 }
@@ -443,7 +447,7 @@ function tickRockets(e, r, w, dt) { const Fx = e.keelFx, p = w.player; if (!Fx) 
     if (q.kind === 1) makeFlyer(e, r, w, q.x, q.y, .6); } // a prize: a flyer bursts out of it
 }
 function tickBeams(e, w, dt) { const Fx = e.keelFx, p = w.player; if (!Fx) return;
-  for (const b of Fx.beams) { if (!b.on) continue; if (b.warn > 0) { b.warn -= dt; continue; } b.fire -= dt;
+  for (const b of Fx.beams) { if (!b.on) continue; if (b.warn > 0) { b.warn -= dt; continue; } if (b.mk >= 0) { const m = Fx.marks[b.mk]; if (m?.kind === "flyLine") m.on = false; b.mk = -1; } b.fire -= dt; // its line's tell has landed
     if (!b.hit && p.hp > 0 && inLane(p.x, p.y, b.x, b.y, b.a, b.len + .1, b.half + (b.kind ? U.flyer.pad : U.laser.pad))) { b.hit = true; hurt(e, w, b.kind ? "keelFlyLaser" : "keelLaser"); }
     if (b.fire <= 0) b.on = false; }
 }
@@ -454,7 +458,7 @@ function tickSeeds(e, r, w, dt) {
   for (const q of Fx.marks) { if (!q.on || q.kind !== "seed" || q.warn > 0) continue; q.on = false; sprout(Fx, q.x, q.y); }
   r.seedIn -= dt; if (r.seedIn > 0) return; r.seedIn = C.seedEvery; r.seedN++;
   let x = p.x, y = p.y; if (r.seedN % C.onHer) { const a = frac(`${e.id}:keel:seed:${r.seedN}`) * TAU, d = .8 + frac(`${e.id}:keel:seedd:${r.seedN}`) * (C.seedRing - .8); x += Math.cos(a) * d; y += Math.sin(a) * d; }
-  mark(Fx, "seed", clamp(Math.round(x), lo(), hi(w)), clamp(Math.round(y), lo(), hi(w)), { r: C.thornHalf, warn: C.seedWarn });
+  mark(Fx, "seed", clamp(Math.round(x), lo(), hi(w)), clamp(Math.round(y), lo(), hi(w)), { from: -C.thornHalf, len: C.thornHalf, half: C.thornHalf, warn: C.seedWarn }); // the thorn's square (inThorn)
 }
 function sprout(Fx, x, y) { let q = null, old = null; for (const t of Fx.thorns) { if (!t.on) { q = t; break; } if (!old || t.t > old.t) old = t; } q ||= old; q.on = true; q.x = x; q.y = y; q.t = 0; burst(Fx, 4, x, y, .7, .3); }
 function tickThorns(e, r, w, dt) {
@@ -464,5 +468,5 @@ function tickThorns(e, r, w, dt) {
 }
 function tickPools(Fx, dt) {
   for (const q of Fx.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
-  for (const q of Fx.marks) { if (!q.on) continue; q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t > 12) q.on = false; } // a stray mark never lingers
+  tickTells(Fx.marks, "lodestarKeel", dt); // a stray tell never lingers
 }

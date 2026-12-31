@@ -7,13 +7,15 @@
 // blade is cracked and the cracks and the dial's rim pulse red (its rage); disorganised, the stones' rims pulse red too. The master's
 // hand: a vast porcelain hand with gold-banded knuckles coming down out of the sky, its shadow on the ground first.
 // On the ground (drawGnomonGround): the dial and its spokes, each sun's shadow (the long dark blade on the ground, the clock's hand),
-// Noon's disc, Midnight's dark and its keyhole, every move's and every hour's mark, the fire and lava and frost, the lightning and the
+// Noon's disc, Midnight's dark and its keyhole, every warning before a blow (every move's, every hour's and the clockwork's, as beast
+// tells: beast-tells.ts drawBeastTells, the one drawing path), the fire and lava and frost, the lightning and the
 // wind, the swords and fuses, the clockwork, the bursts, and her Umbra as five pips round her feet. In Close View's floor capture
 // (opts.capture) the stones, the blade and the clockwork are the 3D ones, so only their footprints are painted. Drawing only; nothing
 // here feeds back into the game. Colour strings are precomputed; no allocation per frame.
-import { GNOMON, UMBRA, HOUR_STONE, HOUR_KINDS, HOURS, HOUR_STRIKES, hourStoneBonus, isGnomon } from "./gnomon.js?v=r1555-5360701f15ee";
-import { createGnomonPose, gnomonPose, GNOMON_FORM } from "./gnomon-rig.js?v=r1555-5360701f15ee";
-import { gnomonPoseDefaults, midnightHole } from "./gnomon-moves.js?v=r1555-5360701f15ee";
+import { drawBeastTells } from "./beast-tells.js?v=r1566-f859519555ee";
+import { GNOMON, UMBRA, HOUR_STONE, HOUR_KINDS, HOURS, HOUR_STRIKES, hourStoneBonus, isGnomon } from "./gnomon.js?v=r1566-f859519555ee";
+import { createGnomonPose, gnomonPose, GNOMON_FORM } from "./gnomon-rig.js?v=r1566-f859519555ee";
+import { gnomonPoseDefaults, midnightHole } from "./gnomon-moves.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2, U = GNOMON, F = GNOMON_FORM, HS = HOUR_STRIKES;
 // An original palette: basalt and soot for the blade, gold for its seam and the arm, sun-gold and white for the captive sun, sandstone
@@ -31,7 +33,7 @@ export const GNOMON_ART = Object.freeze({
   fire: "#ff8a2a", fireHot: "#ffe08a", lava: "#ff4a14", lavaCrust: "#3a120a", ice: "#cfeeff", iceEdge: "#7fc4ff", wind: "rgba(210,250,210,.55)", bolt2: "#eaf8ff", scorch: "rgba(24,20,44,.62)", windEdge: "rgba(28,96,70,.8)", windDark: "rgba(20,60,44,.35)", // scorch / windEdge / windDark: a dark under-line so a live bolt or gust reads on pale sand and in Close View's lit floor
 });
 export const GNOMON_DANGER = Object.freeze({ fill: "rgba(255,80,190,.18)", fillStrong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)", hot: "rgba(255,230,245,.85)" });
-const A = GNOMON_ART, D = GNOMON_DANGER;
+const A = GNOMON_ART;
 const ramp = (rgb) => Object.freeze(Array.from({ length: 11 }, (_, i) => `rgba(${rgb},${(i / 10).toFixed(2)})`));
 const hexRgb = (h) => `${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)}`;
 const GLOW = ramp("255,168,64"), WHITE = ramp("255,250,232"), PALE = ramp("200,206,226"), NOTCH = ramp("255,207,106"), VIOLET = ramp("138,98,216"), RED = ramp("255,58,34"), DUSK = ramp("10,6,24"), SHADE = ramp("0,0,0");
@@ -255,30 +257,21 @@ export function drawGnomonGround(ctx, e, s, now, opts = {}) {
   if (Fx && Array.isArray(Fx.zones)) {
     // the fire and the lava (under everything that moves)
     for (const z of Fx.zones) { if (!z.on) continue; const x = gx(z.x), y = gy(z.y), r = z.r * s, k = z.total > 0 ? 1 - z.warn / z.total : 1;
-      if (z.warn > 0) { const R = z.kind === "ice" ? KIND_RAMP.ice : z.kind === "lava" ? KIND_RAMP.lava : KIND_RAMP.fire; ctx.fillStyle = rp(R, .12 + .25 * k); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.strokeStyle = rp(R, .6 + .4 * k); ctx.lineWidth = lw * 1.6; ctx.stroke();
-        if (z.kind === "ice") { ctx.beginPath(); ctx.arc(x, y, r * (1.8 - .8 * k), 0, TAU); ctx.stroke(); } continue; }
+      if (z.warn > 0) continue; // still to land: its tell (beast-tells.ts) shows it
       if (z.kind === "lava") { ctx.fillStyle = A.lavaCrust; ctx.beginPath(); ctx.arc(x, y, r * 1.08, 0, TAU); ctx.fill(); ctx.fillStyle = A.lava; ctx.beginPath(); ctx.arc(x, y, r * .9, 0, TAU); ctx.fill(); ctx.fillStyle = rp(KIND_RAMP.fire, .7 + (quiet ? 0 : .2 * Math.sin(t * 6 + z.x))); ctx.beginPath(); ctx.arc(x - r * .15, y - r * .1, r * .45, 0, TAU); ctx.fill(); }
       else { const fl = quiet ? 1 : 1 + .15 * Math.sin(t * 14 + z.x * 3); ctx.fillStyle = rp(KIND_RAMP.fire, .45); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.fillStyle = A.fire; ctx.beginPath(); ctx.moveTo(x - r * .6, y); ctx.quadraticCurveTo(x - r * .4, y - r * 1.3 * fl, x, y - r * 1.7 * fl); ctx.quadraticCurveTo(x + r * .4, y - r * 1.3 * fl, x + r * .6, y); ctx.closePath(); ctx.fill();
         ctx.fillStyle = A.fireHot; ctx.beginPath(); ctx.moveTo(x - r * .25, y); ctx.quadraticCurveTo(x, y - r * fl, x + r * .25, y); ctx.closePath(); ctx.fill(); } }
     // the lightning and the wind
     for (const b of Fx.beams) { if (!b.on) continue; const x = gx(b.x), y = gy(b.y), ca = Math.cos(b.a), sa = Math.sin(b.a), L = b.len * s, R = HOUR_RAMP[b.h] || KIND_RAMP.lightning;
-      if (b.warn > 0) { const k = b.total > 0 ? 1 - b.warn / b.total : 1; ctx.save(); ctx.translate(x, y); ctx.rotate(b.a); ctx.fillStyle = k > .7 || opts.capture ? D.fillStrong : D.fill; ctx.fillRect(0, -b.half * s, L, b.half * 2 * s); ctx.fillStyle = rp(R, .25 + .35 * k); ctx.fillRect(0, -b.half * s * .35, L, b.half * s * .7);
-        ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw * 1.5; ctx.strokeRect(0, -b.half * s, L, b.half * 2 * s); ctx.fillStyle = rp(R, .5); ctx.fillRect(0, -b.half * s, L * k, b.half * 2 * s * .2); ctx.restore(); continue; } // its band, filling along as it comes
+      if (b.warn > 0) continue; // still to strike: its tell shows its band
       if (b.kind === "lightning") { ctx.strokeStyle = A.scorch; ctx.lineWidth = s * b.half * 2.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + ca * L, y + sa * L); ctx.stroke(); ctx.strokeStyle = rp(KIND_RAMP.lightning, .55); ctx.lineWidth = s * b.half * 2.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + ca * L, y + sa * L); ctx.stroke(); ctx.strokeStyle = A.bolt2; ctx.lineWidth = Math.max(3, s * .2); ctx.beginPath(); ctx.moveTo(x, y);
         for (let k = 1; k <= 10; k++) { const f = k / 10, j = (k === 10 ? 0 : ((k * 7 + Math.floor(t * 20)) % 5 - 2) * s * .18); ctx.lineTo(x + ca * L * f - sa * j, y + sa * L * f + ca * j); } ctx.stroke(); }
       else { ctx.save(); ctx.translate(x, y); ctx.rotate(b.a); ctx.fillStyle = A.windDark; ctx.fillRect(0, -b.half * s, L, b.half * 2 * s); ctx.fillStyle = A.wind; ctx.fillRect(0, -b.half * s * .8, L, b.half * 1.6 * s); ctx.strokeStyle = A.windEdge; ctx.lineWidth = lw * 2; ctx.strokeRect(0, -b.half * s, L, b.half * 2 * s); ctx.strokeStyle = rp(KIND_RAMP.wind, .9); ctx.lineWidth = lw * 1.5; ctx.beginPath(); for (let k = 0; k < 6; k++) { const o = ((k * .37 + t * 2.2) % 1) * L, yy = ((k % 3) - 1) * b.half * s * .6; ctx.moveTo(o, yy); ctx.lineTo(o + s * 1.2, yy); } ctx.stroke(); ctx.restore(); } }
   }
   if (Fx) {
-    for (const q of Fx.marks) { if (!q.on) continue; const k = q.total > 0 ? 1 - q.warn / q.total : 1, x = gx(q.x), y = gy(q.y);
-      if (q.kind === "bite") { const r = q.r * s * (1 + 1.2 * (1 - k)); ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(x, y, q.r * s, 0, TAU); ctx.fill(); ctx.strokeStyle = rp(VIOLET, .9); ctx.lineWidth = lw * 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(x, y, q.r * s, 0, TAU); ctx.stroke(); }
-      else if (q.kind === "disc" || q.kind === "tollWarn") { ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.arc(x, y, q.r * s, 0, TAU); ctx.fill(); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw * 1.5; ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, q.r * s * k, 0, TAU); ctx.stroke(); }
-      else if (q.kind === "toll") { ctx.strokeStyle = rp(WHITE, .9); ctx.lineWidth = Math.max(3, s * HS.lava.radius * 0 + s * U.toll.band * .6); ctx.beginPath(); ctx.arc(x, y, q.r * s, 0, TAU); ctx.stroke(); ctx.strokeStyle = D.edge; ctx.lineWidth = lw * 2; ctx.stroke(); }
-      else if (q.kind === "hand") { const r = q.r * s; ctx.fillStyle = rp(DUSK, .2 + .5 * k); ctx.beginPath(); ctx.ellipse(x, y, r * (.6 + .5 * k), r * (.45 + .4 * k), 0, 0, TAU); ctx.fill(); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw * 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.fill(); }
-      else if (q.kind === "line") { const S = U.strike; ctx.save(); ctx.translate(x, y); ctx.rotate(q.a); ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.fillRect(-.6 * s, -S.half * s, (q.r + .6) * s, S.half * 2 * s); ctx.strokeStyle = k > .85 ? D.hot : D.edge; ctx.lineWidth = lw * 1.5; ctx.strokeRect(-.6 * s, -S.half * s, (q.r + .6) * s, S.half * 2 * s); ctx.fillStyle = D.fill; ctx.fillRect(-.6 * s, -S.half * s, (q.r + .6) * s * k, S.half * 2 * s); ctx.restore(); }
-      else if (q.kind === "hole") { const live = mv === "gnoMidnight" && ph === "active", r = q.r * s; ctx.fillStyle = opts.capture ? A.holeEdge : A.hole; ctx.globalAlpha *= live ? 1 : .5 + .5 * k; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.strokeStyle = A.holeEdge; ctx.lineWidth = lw * (opts.capture ? 3 : 1.5); ctx.stroke(); ctx.globalAlpha /= live ? 1 : .5 + .5 * k; } }
+    drawBeastTells(ctx, Fx.marks, "gnomon", s, now, quiet, !!opts.capture); // every warning before a blow (beast-tells.ts, the one drawing path)
     for (const b of Fx.bolts) { if (!b.on) continue; const x = gx(b.x), y = gy(b.y);
-      if (b.kind === 1) { const H = HS.grenades, k = Math.min(1, b.t / H.flight), z = b.t < H.flight ? Math.sin(k * Math.PI) * 2.4 * s : 0, tx = gx(b.tx), ty = gy(b.ty), fz = b.t >= H.flight ? (b.t - H.flight) / H.fuse : 0;
-        ctx.fillStyle = D.fill; ctx.beginPath(); ctx.arc(tx, ty, H.radius * s, 0, TAU); ctx.fill(); ctx.strokeStyle = fz > .6 ? D.hot : D.edge; ctx.lineWidth = lw * 1.5; ctx.stroke(); ctx.beginPath(); ctx.arc(tx, ty, H.radius * s * (b.t >= H.flight ? fz : k * .3), 0, TAU); ctx.stroke(); // where it lands
+      if (b.kind === 1) { const H = HS.grenades, k = Math.min(1, b.t / H.flight), z = b.t < H.flight ? Math.sin(k * Math.PI) * 2.4 * s : 0; // (its landing's circle is its tell)
         ctx.fillStyle = A.fuse; ctx.beginPath(); ctx.arc(x, y - z - s * .15, s * .2, 0, TAU); ctx.fill(); ctx.fillStyle = (quiet || Math.floor(t * 12) % 2) ? A.fuseLit : A.rage; ctx.beginPath(); ctx.arc(x + s * .1, y - z - s * .32, s * .07, 0, TAU); ctx.fill(); continue; }
       const m = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / m, uy = b.vy / m; ctx.strokeStyle = rp(PALE, .45); ctx.lineWidth = s * .14; ctx.beginPath(); ctx.moveTo(x - ux * s * .9, y - uy * s * .9); ctx.lineTo(x, y); ctx.stroke(); // a sword: its blade and its gold guard
       ctx.fillStyle = A.bolt; ctx.strokeStyle = A.boltEdge; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.moveTo(x + ux * s * .45, y + uy * s * .45 - s * .2); ctx.lineTo(x - uy * s * .09, y + ux * s * .09 - s * .2); ctx.lineTo(x - ux * s * .25, y - uy * s * .25 - s * .2); ctx.lineTo(x + uy * s * .09, y - ux * s * .09 - s * .2); ctx.closePath(); ctx.fill(); ctx.stroke();

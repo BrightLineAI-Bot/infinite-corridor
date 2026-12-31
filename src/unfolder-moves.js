@@ -3,7 +3,7 @@
 // opening and folding, its moves, the Hypercube at half health, and its pools. Every blow is marked first: a cross for the Net Stamp,
 // the swept arc for the Strip, the lane's footprints for the Edge Roll, the cage's square for the Crown, the grid for the Theorem.
 //
-// Closed it is untargetable and takes nothing (e.foldTaken 0: hit-cast-passives.ts vulnScale and game.js?v=r1555-5360701f15ee's melee path read it); open
+// Closed it is untargetable and takes nothing (e.foldTaken 0: hit-cast-passives.ts vulnScale and game.js?v=r1566-f859519555ee's melee path read it); open
 // its core takes UNFOLDER.taken.open of every blow. Bounded for the phone: its pools are made once on the creature (e.unfFx,
 // UNFOLDER_CAPS: marks, the Theorem's lines, the cage's walls, bursts); a move's working record (e.unfRun.d) is made once and reused;
 // nothing is allocated per frame. Every choice is hashed from its id and its move count: no Math.random. A reload resumes no move
@@ -17,8 +17,9 @@
 // configurations pass, 2026-12-27) e.unfNet (the net a "cross" shape opens into: UNFOLDER_NETS), e.unfForm (the strip's, crown's or
 // theorem's form: UNFOLDER_FORMS), e.unfFl (0..1 a between-moves flourish's progress, 0 none) with e.unfFlK (its kind). The flourish
 // is presentation only: it runs only while it is shut and idle, never moves its body and never changes what it takes or deals.
-import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
-import { UNFOLDER, UNFOLDER_ATTACKS, UNFOLDER_CAPS, UNFOLDER_WEIGHTS, UNFOLDER_MOVES, UNFOLDER_NETS, UNFOLDER_FORMS, UNFOLDER_MOTION, isUnfolder } from "./unfolder.js?v=r1555-5360701f15ee";
+import { hashSeed } from "./random.js?v=r1566-f859519555ee";
+import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.js?v=r1566-f859519555ee";
+import { UNFOLDER, UNFOLDER_ATTACKS, UNFOLDER_CAPS, UNFOLDER_WEIGHTS, UNFOLDER_MOVES, UNFOLDER_NETS, UNFOLDER_FORMS, UNFOLDER_MOTION, isUnfolder } from "./unfolder.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2, U = UNFOLDER, F = U.face, H = F / 2, A_ = (id) => UNFOLDER_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -31,22 +32,22 @@ export function installUnfolderKit(kit) { K = kit; }
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
 export const UNF_FX_VERSION = 2; // 2: marks and bursts carry the net they draw (`net`)
 function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
-const freshMark = () => ({ on: false, kind: "", x: 0, y: 0, a: 0, a2: 0, r: 0, warn: 0, total: 0, t: 0, n: 0, inner: false, net: 0 });
 const freshLine = () => ({ on: false, x0: 0, y0: 0, x1: 0, y1: 0, at: 0, t: 0, fired: false, hit: false });
 const freshWall = () => ({ on: false, x0: 0, y0: 0, x1: 0, y1: 0, side: 0, broken: false });
 const freshBurst = () => ({ on: false, kind: 0, x: 0, y: 0, a: 0, r: 0, t: 0, total: 0, net: 0 });
 export function unfolderPools(e) {
-  if (e.unfFx && e.unfFx.v === UNF_FX_VERSION && Array.isArray(e.unfFx.marks)) return e.unfFx;
+  if (e.unfFx && e.unfFx.v === UNF_FX_VERSION && Array.isArray(e.unfFx.marks)) { ensureTells(e.unfFx, "unfolder"); return e.unfFx; } // a saved pool of older marks is made again (beast-tells.ts)
   const C = UNFOLDER_CAPS;
-  e.unfFx = { v: UNF_FX_VERSION, clock: 0, marks: poolOf(C.marks, freshMark), lines: poolOf(C.lines, freshLine), walls: poolOf(C.walls, freshWall), bursts: poolOf(C.bursts, freshBurst) };
+  e.unfFx = { v: UNF_FX_VERSION, clock: 0, marks: null, lines: poolOf(C.lines, freshLine), walls: poolOf(C.walls, freshWall), bursts: poolOf(C.bursts, freshBurst) }; ensureTells(e.unfFx, "unfolder");
   return e.unfFx;
 }
 const takeIndex = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return i; return -1; };
 export function unfolderLive(e, kind) { const L = e?.unfFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on) n++; return n; }
 function burst(Fx, kind, x, y, r, total, a = 0, net = 0) { const i = takeIndex(Fx.bursts); if (i < 0) return; const q = Fx.bursts[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.a = a; q.r = r; q.t = 0; q.total = total; q.net = net; }
-function mark(Fx, kind, x, y, o) { const i = takeIndex(Fx.marks); if (i < 0) return -1; const q = Fx.marks[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.a = o.a ?? 0; q.a2 = o.a2 ?? 0; q.r = o.r ?? 0; q.warn = o.warn ?? 0; q.total = o.total ?? q.warn; q.t = 0; q.n = o.n ?? 0; q.inner = !!o.inner; q.net = o.net ?? 0; return i; }
+// Its warnings are beast tells (beast-tells.ts: BEAST_TELL_KINDS.unfolder gives each kind's shape and severity; the geometry is the hit's).
+const mark = (Fx, kind, x, y, o) => layTell(Fx.marks, "unfolder", kind, x, y, o);
 export function clearUnfolderPools(e) { const Fx = e.unfFx; if (!Fx) return; for (const k of ["marks", "lines", "walls", "bursts"]) for (const q of Fx[k]) q.on = false; }
-function clearMoveMarks(e) { const Fx = e.unfFx; if (!Fx) return; for (const q of Fx.marks) q.on = false; for (const q of Fx.lines) q.on = false; for (const q of Fx.walls) q.on = false; }
+function clearMoveMarks(e) { const Fx = e.unfFx; if (!Fx) return; clearTells(Fx.marks); for (const q of Fx.lines) q.on = false; for (const q of Fx.walls) q.on = false; }
 
 // ---------------------------------------------------------------- the pose contract's rest; the run record; a reload
 export const unfolderPoseDefaults = () => ({ unfShape: "cube", unfOpen: 0, unfAlt: U.hover, unfYaw: 0, unfTilt: U.spin.tilt, unfAngle: 0, unfRollA: 0, unfLaneX: 1, unfLaneY: 0, unfCage: 0, unfBroken: 0,
@@ -67,7 +68,7 @@ export function resetUnfolderRuntime(e) {
 // A blow: its move's share of the creature's damage (the shared world-beast calibration; the game's packHurt adds the boss pace).
 export function unfolderDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
 // A wind-up's length: the module's, times the world-boss pacing the game turns on (monster-pack.ts packWindupScale; 1 in a bare world).
-const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
+const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // never under the world-beast floor (beast-tells.ts)
 // What it fights: the Wayfarer.
 const TGT = { x: 0, y: 0 };
 function target(e, w) { TGT.x = w.player.x; TGT.y = w.player.y; return TGT; }
@@ -93,7 +94,7 @@ function settleShell(e) {
 export const unfolderClosed = (e) => !!e && isUnfolder(e) && !!e.unfClosed && !e.dead;
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1555-5360701f15ee's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1566-f859519555ee's fleeStep carries it home).
 export function unfolderFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = unfolderPools(e), r = unfolderRunOf(e); Fx.clock += dt;
@@ -204,24 +205,26 @@ const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if
 const START = {
   unfStamp(e, r, w, T, d) { const Fx = unfolderPools(e); d.a = Math.round(((Number(e.unfYaw) || 0) % TAU) / (Math.PI / 2)) * (Math.PI / 2) + (frac(`${e.id}:stamp:${r.seq}`) < .5 ? 0 : Math.PI / 4);
     const net = pickNet(e, r.seq); e.unfNet = net; d.n = net; // the net it opens into this time (its mark is exactly that net)
-    d.ring = mark(Fx, "cross", T.x, T.y, { a: d.a, warn: r.total, n: 0, net }); d.pair = r.hyper; d.k = 0;
-    if (d.pair) d.ring2 = mark(Fx, "cross", T.x, T.y, { a: d.a + U.hyper.pairTurn, warn: r.total + U.hyper.pairDelay, n: 1, inner: true, net }); },
+    const cells = (UNFOLDER_NETS[net] || UNFOLDER_NETS[0]).cells; // the net's six faces, a face each (inNet's)
+    d.ring = mark(Fx, "cross", T.x, T.y, { a: d.a, r: F, cells, warn: r.total, n: 0, net }); d.pair = r.hyper; d.k = 0;
+    if (d.pair) d.ring2 = mark(Fx, "cross", T.x, T.y, { a: d.a + U.hyper.pairTurn, r: F, cells, warn: r.total + U.hyper.pairDelay, n: 1, inner: true, net }); },
   unfStrip(e, r, w, T, d) { const Fx = unfolderPools(e), C = U.strip; d.dir = frac(`${e.id}:strip:${r.seq}`) < .5 ? 1 : -1; const toward = Math.atan2(T.y - e.y, T.x - e.x);
     d.a = toward - d.dir * C.sweep * C.lead; d.prev = d.a; e.unfAngle = d.a; d.x0 = e.x; d.y0 = e.y; e.unfForm = pickForm(e, r.seq, "strip");
-    d.ring = mark(Fx, "arc", e.x, e.y, { a: d.a, a2: d.a + d.dir * C.sweep, r: C.faces * F, warn: r.total }); },
+    const L = C.faces * F; d.ring = mark(Fx, "arc", e.x, e.y, { a: d.a + d.dir * C.sweep / 2, span: C.sweep / 2, r: L, warn: r.total }); // the swept arc, and the hand (a face wide) where it starts and stops
+    mark(Fx, "hand", e.x, e.y, { a: d.a, len: L, half: H, clip: L, warn: r.total }); mark(Fx, "hand", e.x, e.y, { a: d.a + d.dir * C.sweep, len: L, half: H, clip: L, warn: r.total }); },
   unfRoll(e, r, w, T, d) { d.hit = 0; d.hit2 = 0; d.in = 0; aimLane(e, T, d); layRoll(e, r, w, d); e.unfNet = pickNet(e, r.seq, "shake"); }, // the net it shakes loose into (presentation) // `hit`, `hit2`: the landings each cube has made
-  unfCrown(e, r, w, T, d) { const Fx = unfolderPools(e); d.ring = mark(Fx, "cage", T.x, T.y, { r: U.crown.half, warn: r.total }); e.unfAngle = 0; e.unfForm = pickForm(e, r.seq, "crown"); },
-  unfTheorem(e, r, w, T, d) { const Fx = unfolderPools(e); d.ring = mark(Fx, "grid", T.x, T.y, { r: U.theorem.size / 2, warn: r.total }); w.say?.(U.text.theorem); e.unfForm = pickForm(e, r.seq, "theorem"); },
+  unfCrown(e, r, w, T, d) { const Fx = unfolderPools(e); d.ring = mark(Fx, "cage", T.x, T.y, { from: -U.crown.half, len: U.crown.half, half: U.crown.half, warn: r.total }); e.unfAngle = 0; e.unfForm = pickForm(e, r.seq, "crown"); },
+  unfTheorem(e, r, w, T, d) { const Fx = unfolderPools(e), G = U.theorem.size / 2; d.ring = mark(Fx, "grid", T.x, T.y, { from: -G, len: G, half: G, warn: r.total }); w.say?.(U.text.theorem); e.unfForm = pickForm(e, r.seq, "theorem"); },
 };
 // The Edge Roll's lane: toward her from where it is; the inner cube's (the Hypercube) turned `rollTurn` to a hashed side.
 function aimLane(e, T, d) { const dx = T.x - e.x, dy = T.y - e.y, m = hyp(dx, dy) || 1; d.lx = dx / m; d.ly = dy / m; d.x0 = e.x; d.y0 = e.y; }
 function layRoll(e, r, w, d) {
-  const Fx = unfolderPools(e), C = U.roll, win = r.total, step = A_("unfRoll").active / C.tumbles; for (const q of Fx.marks) q.on = false;
+  const Fx = unfolderPools(e), C = U.roll, win = r.total, step = A_("unfRoll").active / C.tumbles; clearTells(Fx.marks);
   d.n = rollLength(w, d.x0, d.y0, d.lx, d.ly); e.unfLaneX = d.lx; e.unfLaneY = d.ly;
-  for (let i = 1; i <= d.n; i++) mark(Fx, "square", d.x0 + d.lx * F * i, d.y0 + d.ly * F * i, { a: Math.atan2(d.ly, d.lx), r: H, warn: win + step * i, n: i });
+  for (let i = 1; i <= d.n; i++) mark(Fx, "square", d.x0 + d.lx * F * i, d.y0 + d.ly * F * i, { a: Math.atan2(d.ly, d.lx), from: -H, len: H, half: H, warn: win + step * i, n: i });
   if (r.hyper) { const sd = frac(`${e.id}:roll2:${r.seq}`) < .5 ? -1 : 1, a = Math.atan2(d.ly, d.lx) + sd * U.hyper.rollTurn; d.ilx = Math.cos(a); d.ily = Math.sin(a); d.ix0 = e.x; d.iy0 = e.y; d.in = rollLength(w, d.ix0, d.iy0, d.ilx, d.ily);
     e.unfInnerLaneX = d.ilx; e.unfInnerLaneY = d.ily;
-    for (let i = 1; i <= d.in; i++) mark(Fx, "square", d.ix0 + d.ilx * F * i, d.iy0 + d.ily * F * i, { a, r: H, warn: win + step * (i + .5), n: i, inner: true }); }
+    for (let i = 1; i <= d.in; i++) mark(Fx, "square", d.ix0 + d.ilx * F * i, d.iy0 + d.ily * F * i, { a, from: -H, len: H, half: H, warn: win + step * (i + .5), n: i, inner: true }); }
 }
 // How many tumbles fit inside the section down a lane.
 function rollLength(w, x0, y0, lx, ly) { let n = 0; for (let i = 1; i <= U.roll.tumbles; i++) { const x = x0 + lx * F * i, y = y0 + ly * F * i; if (x < lo() || y < lo() || x > hi(w) || y > hi(w)) break; n = i; } return n; }
@@ -243,7 +246,7 @@ const RUN = {
       if (!d.hit && p.hp > 0) { const dx = p.x - d.x0, dy = p.y - d.y0, rr = hyp(dx, dy), b = Math.atan2(dy, dx), swept = angDiff(b, d.prev) * d.dir >= 0 && angDiff(ang, b) * d.dir >= 0,
           near = segDist(p.x, p.y, d.x0, d.y0, d.x0 + Math.cos(ang) * L, d.y0 + Math.sin(ang) * L) <= H + C.pad;
         if (rr <= L + C.pad && (near || swept)) { d.hit = true; hurt(e, w, "unfStrip", 1, rr >= C.tipFrom * F ? { source: "unfStrip", jumpable: true } : null); } }
-      d.prev = ang; if (r.mt <= 0) { const q = unfolderPools(e).marks[d.ring]; if (q) q.on = false; toPhase(r, "recover", a.recover); } return; }
+      d.prev = ang; if (r.mt <= 0) { clearTells(unfolderPools(e).marks); toPhase(r, "recover", a.recover); } return; } // the arc and its hands
   },
   unfRoll(e, r, w, T, d, dt) { const a = A_("unfRoll"), C = U.roll, Fx = unfolderPools(e), step = a.active / C.tumbles;
     if (r.phase !== "recover") { e.unfOpen = Math.max(0, (Number(e.unfOpen) || 0) - dt / U.open.fold); e.unfShape = "cube"; } // shut tight until it has rolled
@@ -278,7 +281,8 @@ const RUN = {
     if (r.phase === "windup") { if (q) { q.x = T.x; q.y = T.y; } d.tx = T.x; d.ty = T.y; steer(e, w, d.tx, d.ty, U.fly.speed * 1.4, dt);
       if (r.mt <= 0) { layGrid(e, r, Fx, d); toPhase(r, "active", a.active); } return; }
     if (r.phase === "active") { d.k += dt;
-      for (const L of Fx.lines) { if (!L.on) continue; L.t = d.k - L.at; if (L.fired || L.t < C.tell) continue;
+      for (let i = 0; i < Fx.lines.length; i++) { const L = Fx.lines[i]; if (!L.on) continue; const was = L.t; L.t = d.k - L.at; if (L.fired || L.t < C.tell) continue;
+        if (was < C.tell) for (const m of Fx.marks) if (m.on && m.kind === "line" && m.n === i) m.on = false; // its tell has landed: the beam
         if (!L.hit && p.hp > 0 && segDist(p.x, p.y, L.x0, L.y0, L.x1, L.y1) <= C.half + .12) { L.hit = true; hurt(e, w, "unfTheorem", 1, { source: "unfTheorem", beam: true }); }
         if (L.t >= C.tell + C.beam) { L.fired = true; L.on = false; } }
       if (r.mt <= 0) { if (q) q.on = false; for (const L of Fx.lines) L.on = false; toPhase(r, "recover", a.recover); } return; }
@@ -309,11 +313,12 @@ function layGrid(e, r, Fx, d) {
   // the order: a hashed shuffle, so no two fights draw it the same, the same fight always does
   for (let i = 0; i < n; i++) Fx.lines[i].at = i;
   for (let i = n - 1; i > 0; i--) { const j = hashSeed(`${seed}:${i}`) % (i + 1), t = Fx.lines[i].at; Fx.lines[i].at = Fx.lines[j].at; Fx.lines[j].at = t; }
-  for (let i = 0; i < n; i++) Fx.lines[i].at *= C.stagger;
+  for (let i = 0; i < n; i++) { const L = Fx.lines[i]; L.at *= C.stagger; L.t = -L.at; // each line's tell: from now until its beam (`at` + `tell`), its hit's segment and width
+    mark(Fx, "line", L.x0, L.y0, { a: Math.atan2(L.y1 - L.y0, L.x1 - L.x0), len: hyp(L.x1 - L.x0, L.y1 - L.y0), half: C.half, warn: L.at + C.tell, n: i }); }
 }
 
 // ---------------------------------------------------------------- the pools each frame
 function tickPools(Fx, dt) {
   for (const q of Fx.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
-  for (const q of Fx.marks) { if (!q.on) continue; q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t > 12) q.on = false; } // a stray mark never lingers
+  tickTells(Fx.marks, "unfolder", dt); // a stray tell never lingers
 }

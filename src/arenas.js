@@ -1,9 +1,9 @@
-import { rng, pick, hashSeed, byHash } from "./random.js?v=r1555-5360701f15ee";
-import { annotateDungeon, DUNGEON_SIZE_PROFILES, ORDINARY_GENERATOR_VERSION } from "./dungeon-framework.js?v=r1555-5360701f15ee";
-import { PACK_ECOLOGY_ADDITIONS, PACK_DENSITY, MONSTER_PACK_VERSION } from "./monster-pack.js?v=r1555-5360701f15ee";
-import { LETHAL_KINDS, canStep } from "./landscape.js?v=r1555-5360701f15ee";
-import { SKY_GRAND, SKY_LOOK_IDS } from "./skylands.js?v=r1555-5360701f15ee"; // Skylands v3 (generateSkyIslesGrand)
-import { rosterEcology } from "./crossing-variety.js?v=r1555-5360701f15ee"; // crossing variety (2026-12-24): a crossing pinned to a roster draws from it
+import { rng, pick, hashSeed, byHash } from "./random.js?v=r1566-f859519555ee";
+import { annotateDungeon, DUNGEON_SIZE_PROFILES, ORDINARY_GENERATOR_VERSION } from "./dungeon-framework.js?v=r1566-f859519555ee";
+import { PACK_ECOLOGY_ADDITIONS, PACK_DENSITY, MONSTER_PACK_VERSION } from "./monster-pack.js?v=r1566-f859519555ee";
+import { LETHAL_KINDS, canStep } from "./landscape.js?v=r1566-f859519555ee";
+import { SKY_GRAND, SKY_LOOK_IDS } from "./skylands.js?v=r1566-f859519555ee"; // Skylands v3 (generateSkyIslesGrand)
+import { rosterEcology } from "./crossing-variety.js?v=r1566-f859519555ee"; // crossing variety (2026-12-24): a crossing pinned to a roster draws from it
 
 export const ARENA_FAMILIES=["sentinel-manufactory","rootbound-crown","shattered-observatory","drowned-relay-rim","biomechanical-aperture","ruined-fortress-court","ash-amphitheater","alien-vault"];
 const FAMILY_RULES={

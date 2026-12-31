@@ -4,14 +4,15 @@
 // a new hunt can begin somewhere else. 2026-11-18 (Tim: "give the Questing Beast the 15-minute engagement window too, replacing its
 // four tries"): its tries are gone; it holds its section for the world beasts' engagement window (world-beasts.ts BEAST_ENGAGEMENT,
 // `engagedAt` on its hunt, the same rules), then it is gone as it always went, fading where it stands.
-import { hashSeed, byHash } from "./random.js?v=r1555-5360701f15ee";
-import { BEAST_THREAT } from "./stages.js?v=r1555-5360701f15ee";
-import { WORLD_BEASTS, BEAST_BASELINE, BEAST_BALANCE, beastProfileVitals, ENCOUNTER, encounterReady, encounterChance, encounterMet, isMarineTile, beastUnlocked, BEAST_ENGAGEMENT, beastEngaged, foughtUnengaged } from "./world-beasts.js?v=r1555-5360701f15ee";
-import { LETHAL_KINDS } from "./landscape.js?v=r1555-5360701f15ee";
+import { hashSeed, byHash } from "./random.js?v=r1566-f859519555ee";
+import { BEAST_THREAT } from "./stages.js?v=r1566-f859519555ee";
+import { WORLD_BEASTS, BEAST_BASELINE, BEAST_BALANCE, beastProfileVitals, ENCOUNTER, encounterReady, encounterChance, encounterMet, isMarineTile, beastUnlocked, BEAST_ENGAGEMENT, beastEngaged, foughtUnengaged } from "./world-beasts.js?v=r1566-f859519555ee";
+import { LETHAL_KINDS } from "./landscape.js?v=r1566-f859519555ee";
 
-// Release 187 (Tim, 2026-10-18): far tougher and far more dangerous. About twice the health; each blow takes about
-// 27% of maximum health (four unhealed hits kill); it runs fast and barely pauses between attacks.
-export const QUESTING_BEAST = { chance: 0.035, minDepth: 4, cooldownSlain: 24, cooldownEscaped: 30, hitsToKill: 55, hpPerLevel: 25, damageShare: 0.27, speed: 1.55, attackGap: .12, staggerResistance: .85, rewardMarks: 150, rewardPerLevel: 15 };
+// Its table (QUESTING_BEAST) and its sea rule (QB_SEA) live in questing-tables.ts (a leaf module, so the Rendhorn, which reads them, imports
+// nothing that imports it back); exported here as they always were.
+import { QUESTING_BEAST, QB_SEA } from "./questing-tables.js?v=r1566-f859519555ee";
+export { QUESTING_BEAST, QB_SEA };
 
 export function ensureQuestingBeast(s) {
   const q = s.questingBeast && typeof s.questingBeast === "object" ? s.questingBeast : {};
@@ -24,9 +25,6 @@ export function ensureQuestingBeast(s) {
   return s;
 }
 
-// The Questing Beast and the sea (release 261): never claims a section at least `none` ocean, and in one over `watery` ocean
-// its chance is scaled by `wateryChance`.
-export const QB_SEA = { none: .9, watery: .3, wateryChance: .25 };
 // Called once per overworld section load. Returns a spawn for the beast in this section, or null.
 // Its wander (unstuck, 2026-12-26; world-beasts.ts BEAST_WANDER, release 567, for the others): a hunt never fought (no tries, wounds or
 // window begun) lets its section go once the Wayfarer has entered `after` sections elsewhere, and a new hunt can begin (a new cycle,
@@ -46,6 +44,7 @@ export function questingBeastFor(save, map, rx, ry) {
   if (!q.active) {
     if (q.cooldown > 0) { q.cooldown--; return null; }
     if (!beastUnlocked(save, "questingBeast") || !encounterReady(save)) return null; // release 261: the buffer between meetings (273: and Aperture tier 8)
+    { const rh = save.worldBeasts?.rendhorn?.active; if (rh && !rh.dungeon && rh.rx === rx && rh.ry === ry) return null; } // the Rendhorn's ground (2026-12-31): the two never share a section (no older journey has one)
     // Release 261 (Tim: "the questing beast can't be on totally ocean tiles... much, much more rare" on water).
     const sea = map.tiles.filter(isMarineTile).length / map.tiles.length; if (sea >= QB_SEA.none) return null;
     if ((hashSeed(`${save.seed}:questing-beast:v1:${q.cycle}:${rx}:${ry}`) % 1000) / 1000 >= QUESTING_BEAST.chance * encounterChance(save) * (sea > QB_SEA.watery ? QB_SEA.wateryChance : 1)) return null;
@@ -92,7 +91,7 @@ export function questingBeastLost(save, area, rx, ry) {
 // total, plus a little per level; its blows are set from that build's toughness (Beast Torment, stages.ts BEAST_THREAT), and the
 // Wayfarer's own armour and health then decide how many they can take.
 export function tuneQuestingBeast(c, save, stats = {}) {
-  const own = beastProfileVitals(QUESTING_BEAST, save, stats), others = Object.values(WORLD_BEASTS).map(profile => beastProfileVitals(profile, save, stats));
+  const own = beastProfileVitals(QUESTING_BEAST, save, stats), others = Object.entries(WORLD_BEASTS).filter(([id]) => id !== "rendhorn" /* the Rendhorn takes the Questing Beast's own vitals (rendhorn.ts) */).map(([, profile]) => beastProfileVitals(profile, save, stats));
   const hp = Math.max(Math.round((Number(c.maxHp) || 0) * BEAST_BALANCE.hp), own.hp, Math.ceil(Math.max(...others.map(v => v.hp)) * BEAST_BASELINE.questingDominance));
   const damage = Math.max(own.damage, Math.ceil(Math.max(...others.map(v => v.damage)) * BEAST_BASELINE.questingDominance)); // Beast Torment: the reference's alone (stages.ts BEAST_THREAT)
   Object.assign(c, { questingBeast: true, boss: true, hp, maxHp: hp, damage, beastTuningVersion: BEAST_THREAT.version, staggerResistance: QUESTING_BEAST.staggerResistance, speedMultiplier: QUESTING_BEAST.speed, attackGap: QUESTING_BEAST.attackGap, evasive: true });

@@ -19,8 +19,9 @@
 // a broken stone), e.gnoHour (the stone the shadow points at), e.gnoTier, e.gnoRage (0..1 enraged), e.gnoHandK (0..1 the hand down) at
 // e.gnoHandX / e.gnoHandY with e.gnoHandUp (0..1 righting), e.gnoUmbra (her stacks), e.gnoStall (s the clock stands), e.gnoLight (she
 // stands in the light), e.gnoWalk (0..1 sliding), e.gnoMove.
-import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
-import { GNOMON, GNOMON_ID, UMBRA, GNOMON_ATTACKS, GNOMON_CAPS, GNOMON_CHOSEN, GNOMON_TIERS, HOURS, HOUR_KINDS, HOUR_STRIKES, gnomonTierOf, isGnomon } from "./gnomon.js?v=r1555-5360701f15ee";
+import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.js?v=r1566-f859519555ee";
+import { hashSeed } from "./random.js?v=r1566-f859519555ee";
+import { GNOMON, GNOMON_ID, UMBRA, GNOMON_ATTACKS, GNOMON_CAPS, GNOMON_CHOSEN, GNOMON_TIERS, HOURS, HOUR_KINDS, HOUR_STRIKES, gnomonTierOf, isGnomon } from "./gnomon.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2, U = GNOMON, A_ = (id) => GNOMON_ATTACKS[id], HS = HOUR_STRIKES;
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -33,24 +34,26 @@ export function installGnomonKit(kit) { K = kit; }
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
 export const GNO_FX_VERSION = 2; // 2 (Full Boss II): zones, beams and clockwork; a version-1 pool is made again
 function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
-const freshMark = () => ({ on: false, kind: "", x: 0, y: 0, a: 0, r: 0, warn: 0, total: 0, t: 0, h: -1 });
-const freshBolt = () => ({ on: false, kind: 0, x: 0, y: 0, vx: 0, vy: 0, life: 0, t: 0, x0: 0, y0: 0, tx: 0, ty: 0, h: -1 }); // kind 0 a sword, 1 a fuse (lobbed)
-const freshZone = () => ({ on: false, kind: "", x: 0, y: 0, r: 0, warn: 0, total: 0, life: 0, t: 0, tick: 0, h: -1 }); // fire, lava, ice
-const freshBeam = () => ({ on: false, kind: "", x: 0, y: 0, a: 0, len: 0, half: 0, warn: 0, total: 0, live: 0, t: 0, hit: false, h: -1 }); // laser, wind
-const freshBot = () => ({ on: false, kind: 0, x: 0, y: 0, hp: 0, life: 0, t: 0, cd: 0, wind: -1, face: 0, h: -1, step: 0 }); // kind 0 a walker, 1 the guardian
+const freshBolt = () => ({ on: false, kind: 0, x: 0, y: 0, vx: 0, vy: 0, life: 0, t: 0, x0: 0, y0: 0, tx: 0, ty: 0, h: -1, mk: -1 }); // kind 0 a sword, 1 a fuse (lobbed); mk: its landing's tell
+const freshZone = () => ({ on: false, kind: "", x: 0, y: 0, r: 0, warn: 0, total: 0, life: 0, t: 0, tick: 0, h: -1, mk: -1 }); // fire, lava, ice; mk: its tell
+const freshBeam = () => ({ on: false, kind: "", x: 0, y: 0, a: 0, len: 0, half: 0, warn: 0, total: 0, live: 0, t: 0, hit: false, h: -1, mk: -1 }); // laser, wind; mk: its tell
+const freshBot = () => ({ on: false, kind: 0, x: 0, y: 0, hp: 0, life: 0, t: 0, cd: 0, wind: -1, face: 0, h: -1, step: 0, mk: -1 }); // kind 0 a walker, 1 the guardian; mk: its blow's tell
 const freshBurst = () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, a: 0, t: 0, total: 0, h: -1 });
 const POOL_KINDS = ["marks", "bolts", "zones", "beams", "bots", "bursts"];
 export function gnomonPools(e) {
-  if (e.gnoFx && e.gnoFx.v === GNO_FX_VERSION && Array.isArray(e.gnoFx.bots)) return e.gnoFx;
-  const C = GNOMON_CAPS; e.gnoFx = { v: GNO_FX_VERSION, clock: 0, marks: poolOf(C.marks, freshMark), bolts: poolOf(C.bolts, freshBolt), zones: poolOf(C.zones, freshZone),
-    beams: poolOf(C.beams, freshBeam), bots: poolOf(C.bots, freshBot), bursts: poolOf(C.bursts, freshBurst) };
+  if (e.gnoFx && e.gnoFx.v === GNO_FX_VERSION && Array.isArray(e.gnoFx.bots)) { ensureTells(e.gnoFx, "gnomon"); return e.gnoFx; } // a saved pool of older marks is made again (beast-tells.ts)
+  const C = GNOMON_CAPS; e.gnoFx = { v: GNO_FX_VERSION, clock: 0, marks: null, bolts: poolOf(C.bolts, freshBolt), zones: poolOf(C.zones, freshZone),
+    beams: poolOf(C.beams, freshBeam), bots: poolOf(C.bots, freshBot), bursts: poolOf(C.bursts, freshBurst) }; ensureTells(e.gnoFx, "gnomon");
   return e.gnoFx;
 }
 const takeIndex = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return i; return -1; };
 export function gnomonLive(e, kind) { const L = e?.gnoFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on) n++; return n; }
 function burst(Fx, kind, x, y, r, total, a = 0, h = -1) { const i = takeIndex(Fx.bursts); if (i < 0) return; const q = Fx.bursts[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.r = r; q.a = a; q.t = 0; q.total = total; q.h = h; }
-function mark(Fx, kind, x, y, o) { const i = takeIndex(Fx.marks); if (i < 0) return -1; const q = Fx.marks[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.a = o.a ?? 0; q.r = o.r ?? 0; q.warn = o.warn ?? 0; q.total = o.total ?? q.warn; q.t = 0; q.h = o.h ?? -1; return i; }
-function clearMove(e) { const Fx = e.gnoFx; if (Fx) for (const q of Fx.marks) if (q.kind !== "bite") q.on = false; }
+// Its warnings are beast tells (beast-tells.ts: BEAST_TELL_KINDS.gnomon gives each kind's shape and severity; the geometry is the hit's).
+const mark = (Fx, kind, x, y, o) => layTell(Fx.marks, "gnomon", kind, x, y, o);
+const unmark = (Fx, i) => { if (i >= 0 && Fx.marks[i]) Fx.marks[i].on = false; return -1; };
+const KEPT = Object.freeze(["bite", "zone", "beam", "fuse", "bot"]); // tells that outlive a move: the bite's, an hour's strikes', the clockwork's
+function clearMove(e) { const Fx = e.gnoFx; if (Fx) clearTells(Fx.marks, KEPT); }
 export function clearGnomonPools(e) { const Fx = e.gnoFx; if (!Fx) return; for (const k of POOL_KINDS) if (Array.isArray(Fx[k])) for (const q of Fx[k]) q.on = false; }
 
 // ---------------------------------------------------------------- the pose contract's rest; the run record; a reload
@@ -72,7 +75,7 @@ export function resetGnomonRuntime(e) {
 // ---------------------------------------------------------------- damage and pacing
 export function gnomonDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
 const raging = (e) => (Number(e.gnoTier) || 0) > (Number(e.gnoRighted) || 0);
-const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1) * (raging(e) ? U.rage.windup : 1);
+const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1) * (raging(e) ? U.rage.windup : 1)); // never under the world-beast floor (beast-tells.ts)
 function hurt(e, w, id, opts = null) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, gnomonDmg(e, id), opts || { source: id }); }
 
 // ---------------------------------------------------------------- the geometry: the shadow, the suns, the stones
@@ -134,11 +137,11 @@ export function gnomonStoneStruck(e, i, say = null) {
 // A swing at a clockwork walker or the guardian `j` in reach: a crack; its `cracks` break it. Returns true when it broke.
 export function gnomonBotStruck(e, j) {
   const Fx = e?.gnoFx, b = Fx?.bots?.[j]; if (!b?.on) return false; b.hp -= 1; burst(Fx, 4, b.x, b.y, .45, .25, 0, b.h); if (b.hp > 0) return false;
-  b.on = false; burst(Fx, 7, b.x, b.y, b.kind ? 1.4 : .9, .55, 0, b.h); return true;
+  b.on = false; b.mk = unmark(Fx, b.mk); burst(Fx, 7, b.x, b.y, b.kind ? 1.4 : .9, .55, 0, b.h); return true;
 }
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1555-5360701f15ee's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1566-f859519555ee's fleeStep carries it home).
 export function gnomonFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = gnomonPools(e), r = gnomonRunOf(e); Fx.clock += dt; e.gnoSize = Number(w.width) || U.dial.size;
@@ -171,7 +174,7 @@ export function gnomonFrame(e, s, w) {
   if (roused) { r.fight += dt; for (const id in r.cd) if (r.cd[id] > 0) r.cd[id] = Math.max(0, r.cd[id] - dt); }
   // Umbra: built in its shadow, lost in the light; at its top the shadow bites
   const n = shadowsOver(e, p.x, p.y); e.gnoLight = n === 0;
-  e.foldTaken = n === 0 ? U.taken.light : U.taken.shadow; // her blows from the light land twice (hit-cast-passives.ts vulnScale and game.js?v=r1555-5360701f15ee's melee path read it)
+  e.foldTaken = n === 0 ? U.taken.light : U.taken.shadow; // her blows from the light land twice (hit-cast-passives.ts vulnScale and game.js?v=r1566-f859519555ee's melee path read it)
   if (roused && p.hp > 0 && !stalled && !r.bite.on) { const rate = n === 3 ? UMBRA.midnight : n === 2 ? UMBRA.overlap : n === 1 ? UMBRA.shade : -UMBRA.clear;
     e.gnoUmbra = clamp((Number(e.gnoUmbra) || 0) + rate * dt, 0, UMBRA.max);
     if (e.gnoUmbra >= UMBRA.max) { e.gnoUmbra = 0; r.bite.on = true; r.bite.x = p.x; r.bite.y = p.y; r.bite.t = A_("gnoBite").windup; r.bites++; r.bite.mark = mark(Fx, "bite", p.x, p.y, { r: UMBRA.radius, warn: r.bite.t }); w.say?.(U.text.bite); } }
@@ -251,9 +254,9 @@ const START = {
   gnoNoon(e, r, w, T, d) { d.ring = mark(gnomonPools(e), "disc", e.x, e.y, { r: U.noon.radius, warn: r.total }); w.say?.(U.text.noon); },
   gnoMidnight(e, r, w, T, d) { const M = U.midnight; d.cx = T.x; d.cy = T.y; d.ka = frac(`${e.id}:gno:hole:${r.seq}`) * TAU; d.kr = M.from + (M.to - M.from) * frac(`${e.id}:gno:holeR:${r.seq}`);
     d.ring = mark(gnomonPools(e), "hole", d.cx + Math.cos(d.ka) * d.kr, d.cy + Math.sin(d.ka) * d.kr, { r: M.hole, warn: r.total, total: r.total }); w.say?.(U.text.midnight); },
-  gnoStrike(e, r, w, T, d) { d.a = strikeLine(e, T.x, T.y); if (!Number.isFinite(d.a)) d.a = (Number(e.gnoSunA) || 0) + Math.PI; e.gnoTipA = d.a; d.ring = mark(gnomonPools(e), "line", e.x, e.y, { a: d.a, r: U.strike.length, warn: r.total }); },
+  gnoStrike(e, r, w, T, d) { d.a = strikeLine(e, T.x, T.y); if (!Number.isFinite(d.a)) d.a = (Number(e.gnoSunA) || 0) + Math.PI; e.gnoTipA = d.a; d.ring = mark(gnomonPools(e), "line", e.x, e.y, { a: d.a, from: -U.strike.back, len: U.strike.length, half: U.strike.half, warn: r.total }); },
   gnoStones(e, r, w, T, d) { d.n = pickHours(e, r, d); let flare = 0; for (let k = 0; k < d.n; k++) flare |= 1 << d.list[k]; e.gnoFlare = flare; r.hours += d.n; },
-  gnoToll(e, r, w, T, d) { d.ring = mark(gnomonPools(e), "tollWarn", e.x, e.y, { r: U.toll.r1, warn: r.total }); w.say?.(U.text.toll); },
+  gnoToll(e, r, w, T, d) { const L = U.toll; d.ring = mark(gnomonPools(e), "tollWarn", e.x, e.y, { r: L.r1 + L.band / 2, r0: L.r0 - L.band / 2, warn: r.total }); w.say?.(U.text.toll); }, // all the ring will run over
   gnoHand(e, r, w, T, d) { const H = U.hand, a = Number(e.gnoTiltA) || 0, size = Number(e.gnoSize) || U.dial.size; d.hx = clamp(e.x + Math.cos(a) * H.side, .5, size - 1.5); d.hy = clamp(e.y + Math.sin(a) * H.side, .5, size - 1.5);
     e.gnoHandX = d.hx; e.gnoHandY = d.hy; e.gnoHandUp = 0; r.hands++; d.ring = mark(gnomonPools(e), "hand", d.hx, d.hy, { r: H.radius, warn: r.total }); w.say?.(U.text.hand); },
 };
@@ -275,7 +278,7 @@ const RUN = {
       if (r.mt <= 0) { e.gnoTip = 1; const q = d.ring >= 0 ? Fx.marks[d.ring] : null; if (q) q.on = false; const dx = Math.cos(d.a), dy = Math.sin(d.a);
         burst(Fx, 5, e.x + dx * S.length * .5, e.y + dy * S.length * .5, S.length * .5, .65, d.a); w.shake?.(.26, .55); e.gnoShake = 1;
         const rx = T.x - e.x, ry = T.y - e.y, along = rx * dx + ry * dy, off = -rx * dy + ry * dx;
-        if (T.hp > 0 && along >= -.6 && along <= S.length && Math.abs(off) <= S.half) hurt(e, w, "gnoStrike");
+        if (T.hp > 0 && along >= -S.back && along <= S.length && Math.abs(off) <= S.half) hurt(e, w, "gnoStrike");
         if (T.hp > 0 && along >= -1 && along <= S.length + 1 && Math.abs(off) <= S.wave) { P3.x = e.x + dx * clamp(along, 0, S.length); P3.y = e.y + dy * clamp(along, 0, S.length); w.push?.(P3, S.push, S.wave + 1); } // its shock throws her off the line
         toPhase(r, "active", a.active); } return; }
     if (r.phase === "active") { e.gnoTip = 1; if (r.mt <= 0) toPhase(r, "recover", a.recover + S.lie); return; }
@@ -289,7 +292,7 @@ const RUN = {
   },
   gnoToll(e, r, w, T, d, dt) { const a = A_("gnoToll"), Fx = gnomonPools(e), L = U.toll;
     if (r.phase === "windup") { const k = 1 - r.mt / (r.total || 1); e.gnoToll = k < .75 ? -k / .75 : -1 + (k - .75) / .25 * 2; // it rocks back, then slams down
-      if (r.mt <= 0) { e.gnoToll = 1; const q = d.ring >= 0 ? Fx.marks[d.ring] : null; if (q) q.on = false; d.ring = mark(Fx, "toll", e.x, e.y, { r: L.r0, warn: 0, total: L.run }); d.hit = false; w.shake?.(.22, .5); e.gnoShake = 1; burst(Fx, 6, e.x, e.y, 2.4, .6); toPhase(r, "active", L.run); } return; }
+      if (r.mt <= 0) { e.gnoToll = 1; const q = d.ring >= 0 ? Fx.marks[d.ring] : null; if (q) q.on = false; d.ring = mark(Fx, "toll", e.x, e.y, { r: L.r0, half: L.band / 2, warn: 0, total: L.run }); d.hit = false; w.shake?.(.22, .5); e.gnoShake = 1; burst(Fx, 6, e.x, e.y, 2.4, .6); toPhase(r, "active", L.run); } return; }
     if (r.phase === "active") { const k = clamp(1 - r.mt / (r.total || 1), 0, 1), R = L.r0 + (L.r1 - L.r0) * k, q = d.ring >= 0 ? Fx.marks[d.ring] : null; if (q) { q.r = R; q.t = 0; }
       e.gnoToll = ease(e.gnoToll, 0, dt * 3); const dd = hyp(T.x - e.x, T.y - e.y);
       if (!d.hit && T.hp > 0 && Math.abs(dd - R) <= L.band / 2) { d.hit = true; hurt(e, w, "gnoToll"); w.push?.(e, L.push, L.r1 + 2); }
@@ -310,49 +313,53 @@ const RUN = {
 // ---------------------------------------------------------------- the hours: each stone's own strike (gnomon.ts HOURS, HOUR_STRIKES)
 function strikeHour(e, Fx, w, i, sx, sy, T) {
   const kind = HOURS[i], H = HS[kind], tx = T.x, ty = T.y, aim = Math.atan2(ty - sy, tx - sx), seq = e.gnoRun?.hours || 0;
-  if (kind === "lightning" || kind === "wind") { const j = takeIndex(Fx.beams); if (j < 0) return; const b = Fx.beams[j]; b.on = true; b.kind = kind; b.x = sx; b.y = sy; b.a = aim; b.len = H.length; b.half = H.half; b.warn = H.warn; b.total = H.warn; b.live = H.live; b.t = 0; b.hit = false; b.h = i; return; }
+  if (kind === "lightning" || kind === "wind") { const j = takeIndex(Fx.beams); if (j < 0) return; const b = Fx.beams[j]; b.on = true; b.kind = kind; b.x = sx; b.y = sy; b.a = aim; b.len = H.length; b.half = H.half; b.warn = H.warn; b.total = H.warn; b.live = H.live; b.t = 0; b.hit = false; b.h = i;
+    b.mk = mark(Fx, "beam", sx, sy, { a: aim, len: H.length, half: H.half, warn: H.warn, h: i }); return; }
   if (kind === "fire") { for (let k = 0; k < H.patches; k++) { const j = takeIndex(Fx.zones); if (j < 0) break; const z = Fx.zones[j], dd = Math.max(.8, hyp(tx - sx, ty - sy) - (H.patches - 1 - k) * H.step); // marching from the stone's side, the last on her
-    z.on = true; z.kind = "fire"; z.x = sx + Math.cos(aim) * dd; z.y = sy + Math.sin(aim) * dd; z.r = H.radius; z.warn = H.warn + k * H.stride; z.total = z.warn; z.life = H.burn; z.t = 0; z.tick = 0; z.h = i; } return; }
+    z.on = true; z.kind = "fire"; z.x = sx + Math.cos(aim) * dd; z.y = sy + Math.sin(aim) * dd; z.r = H.radius; z.warn = H.warn + k * H.stride; z.total = z.warn; z.life = H.burn; z.t = 0; z.tick = 0; z.h = i; zoneTell(Fx, z); } return; }
   if (kind === "lava") { for (let k = 0; k < H.pools; k++) { const j = takeIndex(Fx.zones); if (j < 0) break; const z = Fx.zones[j], a = frac(`${e.id}:gno:lava:${seq}:${k}`) * TAU, m = k ? H.spread : .3;
-    z.on = true; z.kind = "lava"; z.x = tx + Math.cos(a) * m; z.y = ty + Math.sin(a) * m; z.r = H.radius; z.warn = H.warn; z.total = H.warn; z.life = H.burn; z.t = 0; z.tick = 0; z.h = i; } return; }
-  if (kind === "ice") { const j = takeIndex(Fx.zones); if (j < 0) return; const z = Fx.zones[j]; z.on = true; z.kind = "ice"; z.x = tx; z.y = ty; z.r = H.radius; z.warn = H.warn; z.total = H.warn; z.life = 0; z.t = 0; z.tick = 0; z.h = i; return; }
+    z.on = true; z.kind = "lava"; z.x = tx + Math.cos(a) * m; z.y = ty + Math.sin(a) * m; z.r = H.radius; z.warn = H.warn; z.total = H.warn; z.life = H.burn; z.t = 0; z.tick = 0; z.h = i; zoneTell(Fx, z); } return; }
+  if (kind === "ice") { const j = takeIndex(Fx.zones); if (j < 0) return; const z = Fx.zones[j]; z.on = true; z.kind = "ice"; z.x = tx; z.y = ty; z.r = H.radius; z.warn = H.warn; z.total = H.warn; z.life = 0; z.t = 0; z.tick = 0; z.h = i; zoneTell(Fx, z); return; }
   if (kind === "swords") { for (let k = 0; k < H.blades; k++) { const j = takeIndex(Fx.bolts); if (j < 0) break; const b = Fx.bolts[j], a = aim + (k - (H.blades - 1) / 2) * H.spread / Math.max(1, H.blades - 1) * 2;
-    b.on = true; b.kind = 0; b.x = b.x0 = sx; b.y = b.y0 = sy - .2; b.vx = Math.cos(a) * H.speed; b.vy = Math.sin(a) * H.speed; b.life = H.range / H.speed; b.t = 0; b.h = i; } return; }
+    b.on = true; b.kind = 0; b.x = b.x0 = sx; b.y = b.y0 = sy - .2; b.vx = Math.cos(a) * H.speed; b.vy = Math.sin(a) * H.speed; b.life = H.range / H.speed; b.t = 0; b.h = i; b.mk = -1; } return; }
   if (kind === "grenades") { for (let k = 0; k < H.count; k++) { const j = takeIndex(Fx.bolts); if (j < 0) break; const b = Fx.bolts[j], a = frac(`${e.id}:gno:fuse:${seq}:${k}`) * TAU, m = k ? H.spread * (.6 + .4 * frac(`${e.id}:gno:fuseR:${seq}:${k}`)) : 0;
-    b.on = true; b.kind = 1; b.x = b.x0 = sx; b.y = b.y0 = sy; b.tx = tx + Math.cos(a) * m; b.ty = ty + Math.sin(a) * m; b.vx = 0; b.vy = 0; b.life = H.flight + H.fuse; b.t = 0; b.h = i; } return; }
+    b.on = true; b.kind = 1; b.x = b.x0 = sx; b.y = b.y0 = sy; b.tx = tx + Math.cos(a) * m; b.ty = ty + Math.sin(a) * m; b.vx = 0; b.vy = 0; b.life = H.flight + H.fuse; b.t = 0; b.h = i;
+    b.mk = mark(Fx, "fuse", b.tx, b.ty, { r: H.radius, warn: b.life, h: i }); } return; }
   if (kind === "clockwork" || kind === "guardian") { const C = H, g = kind === "guardian" ? 1 : 0; let alive = 0; for (const b of Fx.bots) if (b.on && b.kind === g) alive++;
     for (let k = 0; k < C.count && alive < (g ? 1 : 4); k++) { const j = takeIndex(Fx.bots); if (j < 0) break; const b = Fx.bots[j], a = aim + (k ? .9 : -.9) * (C.count > 1 ? 1 : 0);
-      b.on = true; b.kind = g; b.x = sx + Math.cos(a) * .6; b.y = sy + Math.sin(a) * .6; b.hp = C.cracks; b.life = C.life; b.t = 0; b.cd = .6; b.wind = -1; b.face = aim; b.h = i; b.step = 0; alive++; }
+      b.on = true; b.kind = g; b.x = sx + Math.cos(a) * .6; b.y = sy + Math.sin(a) * .6; b.hp = C.cracks; b.life = C.life; b.t = 0; b.cd = .6; b.wind = -1; b.face = aim; b.h = i; b.step = 0; b.mk = -1; alive++; }
     burst(Fx, 7, sx, sy, g ? 1.6 : 1, .5, 0, i); }
 }
 
+// A zone's tell: its circle until it lands.
+function zoneTell(Fx, z) { z.mk = mark(Fx, "zone", z.x, z.y, { r: z.r, warn: z.warn, h: z.h }); }
 // ---------------------------------------------------------------- the pools each frame: marks age, bolts fly, zones burn, beams strike, clockwork walks, bursts fade
 function tickPools(e, Fx, w, dt) {
   const p = w.player, alive = !e.dead && !!p && p.hp > 0, open = w.projectileOpen || w.tileOpen;
   for (const q of Fx.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
-  for (const q of Fx.marks) { if (!q.on) continue; q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t > 12) q.on = false; } // a stray mark never lingers
+  tickTells(Fx.marks, "gnomon", dt); // a stray tell never lingers
   for (const b of Fx.bolts) { if (!b.on) continue; b.t += dt;
     if (b.kind === 1) { const H = HS.grenades; if (b.t < H.flight) { const k = b.t / H.flight; b.x = b.x0 + (b.tx - b.x0) * k; b.y = b.y0 + (b.ty - b.y0) * k; continue; } b.x = b.tx; b.y = b.ty;
-      if (b.t >= b.life) { b.on = false; burst(Fx, 9, b.x, b.y, H.radius, .45, 0, b.h); if (alive && hyp(p.x - b.x, p.y - b.y) <= H.radius) hurt(e, w, "gnoGrenade"); } continue; }
+      if (b.t >= b.life) { b.on = false; b.mk = unmark(Fx, b.mk); burst(Fx, 9, b.x, b.y, H.radius, .45, 0, b.h); if (alive && hyp(p.x - b.x, p.y - b.y) <= H.radius) hurt(e, w, "gnoGrenade"); } continue; }
     b.x += b.vx * dt; b.y += b.vy * dt; if (b.t >= b.life) { b.on = false; continue; }
     if (open && !open(b.x + .5, b.y + .5)) { b.on = false; burst(Fx, 4, b.x, b.y, .5, .25, 0, b.h); continue; }
     if (alive && hyp(p.x - b.x, p.y - b.y) <= HS.swords.radius + .3) { b.on = false; hurt(e, w, "gnoSwords"); } }
   for (const z of Fx.zones) { if (!z.on) continue; z.t += dt; const inside = alive && hyp(p.x - z.x, p.y - z.y) <= z.r;
-    if (z.warn > 0) { z.warn = Math.max(0, z.warn - dt); if (z.warn > 0) continue;
+    if (z.warn > 0) { z.warn = Math.max(0, z.warn - dt); if (z.warn > 0) continue; z.mk = unmark(Fx, z.mk);
       if (z.kind === "ice") { z.on = false; burst(Fx, 10, z.x, z.y, z.r * 1.2, .5, 0, z.h); if (inside) { hurt(e, w, "gnoIce"); w.slow?.(HS.ice.slow, HS.ice.slowFor); } continue; }
       z.tick = 0; burst(Fx, z.kind === "lava" ? 11 : 12, z.x, z.y, z.r, .35, 0, z.h); }
     z.life -= dt; if (z.life <= 0) { z.on = false; continue; }
     z.tick -= dt; if (z.tick <= 0 && inside) { z.tick = (z.kind === "lava" ? HS.lava : HS.fire).tick; hurt(e, w, z.kind === "lava" ? "gnoLava" : "gnoFire"); } }
-  for (const b of Fx.beams) { if (!b.on) continue; b.t += dt; if (b.warn > 0) { b.warn = Math.max(0, b.warn - dt); if (b.warn > 0) continue; if (b.kind === "lightning") burst(Fx, 13, b.x, b.y, b.len, .35, b.a, b.h); }
+  for (const b of Fx.beams) { if (!b.on) continue; b.t += dt; if (b.warn > 0) { b.warn = Math.max(0, b.warn - dt); if (b.warn > 0) continue; b.mk = unmark(Fx, b.mk); if (b.kind === "lightning") burst(Fx, 13, b.x, b.y, b.len, .35, b.a, b.h); }
     b.live -= dt; if (b.live <= 0) { b.on = false; continue; }
     if (!alive) continue; const dx = Math.cos(b.a), dy = Math.sin(b.a), rx = p.x - b.x, ry = p.y - b.y, along = rx * dx + ry * dy, inBand = along >= 0 && along <= b.len && Math.abs(-rx * dy + ry * dx) <= b.half;
     if (!inBand) continue;
     if (!b.hit) { b.hit = true; hurt(e, w, b.kind === "lightning" ? "gnoLaser" : "gnoWind"); }
     if (b.kind === "wind") { P3.x = b.x; P3.y = b.y; w.push?.(P3, HS.wind.push * dt, b.len + 1); } }
-  for (const b of Fx.bots) { if (!b.on) continue; b.t += dt; b.life -= dt; if (b.life <= 0 || e.dead) { b.on = false; burst(Fx, 7, b.x, b.y, b.kind ? 1.2 : .7, .45, 0, b.h); continue; }
+  for (const b of Fx.bots) { if (!b.on) continue; b.t += dt; b.life -= dt; if (b.life <= 0 || e.dead) { b.on = false; b.mk = unmark(Fx, b.mk); burst(Fx, 7, b.x, b.y, b.kind ? 1.2 : .7, .45, 0, b.h); continue; }
     const C = b.kind ? HS.guardian : HS.clockwork; if (!alive) continue; const dx = p.x - b.x, dy = p.y - b.y, d = hyp(dx, dy) || 1; b.face = Math.atan2(dy, dx);
-    if (b.wind >= 0) { b.wind -= dt; if (b.wind < 0) { b.cd = C.gap; if (b.kind) { burst(Fx, 9, b.x, b.y, HS.guardian.radius, .4, 0, b.h); if (d <= HS.guardian.radius) hurt(e, w, "gnoGuard"); } else if (d <= C.reach + .15) hurt(e, w, "gnoCog"); } continue; }
-    b.cd = Math.max(0, b.cd - dt); if (d <= C.reach && b.cd <= 0) { b.wind = C.windup; continue; }
+    if (b.wind >= 0) { b.wind -= dt; if (b.wind < 0) { b.cd = C.gap; b.mk = unmark(Fx, b.mk); if (b.kind) { burst(Fx, 9, b.x, b.y, HS.guardian.radius, .4, 0, b.h); if (d <= HS.guardian.radius) hurt(e, w, "gnoGuard"); } else if (d <= C.reach + .15) hurt(e, w, "gnoCog"); } continue; }
+    b.cd = Math.max(0, b.cd - dt); if (d <= C.reach && b.cd <= 0) { b.wind = C.windup; b.mk = mark(Fx, "bot", b.x, b.y, { r: b.kind ? HS.guardian.radius : C.reach, warn: C.windup, h: b.h }); continue; } // its blow's reach, until it lands
     if (d > C.reach * .8) { const st = Math.min(d - C.reach * .8, C.speed * dt), nx = b.x + dx / d * st, ny = b.y + dy / d * st; if (!w.tileOpen || w.tileOpen(nx + .5, ny + .5)) { b.x = nx; b.y = ny; b.step += st; } } }
 }
 export const gnomonTwoSuns = (e) => !!e && isGnomon(e) && !!e.gnoRun?.two;

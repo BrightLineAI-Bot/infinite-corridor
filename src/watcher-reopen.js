@@ -21,13 +21,13 @@
 // Generation changes only in a reopened eye's site and keep sections, first seen with them (swept). Save (additive, schema 14; watcher-arc.ts
 // ensureWatcher): save.watcher.reopened = [{ at, target: { rx, ry }, sites: [{ rx, ry }], keeps: [{ rx, ry } | null] }]. Pure rules:
 // no DOM, nothing per frame.
-import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
-import { lensBearing } from "./crown-finale.js?v=r1555-5360701f15ee";
-import { WATCHER_ARC, ensureWatcher, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.js?v=r1555-5360701f15ee";
-import { watcherFellings } from "./stages.js?v=r1555-5360701f15ee";
-import { toolsPassed } from "./watcher-tools.js?v=r1555-5360701f15ee";
-import { WATCHER_DEPTH, watcherLastDepth } from "./watcher-depth.js?v=r1555-5360701f15ee"; // a re-fight's eye, moved (Tim, 2026-12-30)
-import { immersionLevel } from "./immersion.js?v=r1555-5360701f15ee";
+import { hashSeed } from "./random.js?v=r1566-f859519555ee";
+import { lensBearing } from "./crown-finale.js?v=r1566-f859519555ee";
+import { WATCHER_ARC, ensureWatcher, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.js?v=r1566-f859519555ee";
+import { watcherFellings } from "./stages.js?v=r1566-f859519555ee";
+import { toolsPassed } from "./watcher-tools.js?v=r1566-f859519555ee";
+import { WATCHER_DEPTH, watcherLastDepth } from "./watcher-depth.js?v=r1566-f859519555ee"; // a re-fight's eye, moved (Tim, 2026-12-30)
+import { immersionLevel } from "./immersion.js?v=r1566-f859519555ee";
 
 const f = Object.freeze;
 export const WATCHER_REOPEN = f({

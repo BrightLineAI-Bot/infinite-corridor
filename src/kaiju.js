@@ -29,6 +29,7 @@
 // (KAIJU_PROFILE), pool joining (KAIJU_POOL), its art's sizes (KAIJU_VIEW) and its Echo, Titan Tread (TITAN_TREAD, TITAN_TREAD_ECHO).
 // The runtime is kaiju-moves.ts, the game hooks kaiju-hooks.ts, the Standard View art kaiju-render.ts and the Close View body
 // close-view-beast-kaiju.ts.
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1566-f859519555ee";
 
 export const KAIJU_KIND = "kaiju";
 export const KAIJU_ID = "kaiju"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id
@@ -85,7 +86,7 @@ export const KAIJU = Object.freeze({
   // 3. Spike Conduit: an arc builds between its spear tips over the wind-up; then `bolts` bolts, `every` s apart, leave the arc at
   // `speed` tiles a second, homing `home` radians a second for at most `range` tiles, each striking within `r` of her. The spot each
   // will home on first is marked as it is loosed.
-  conduit: Object.freeze({ bolts: 5, every: .32, speed: 6.2, home: 2.6, spread: .7, range: 13, r: .42, life: 3 }),
+  conduit: Object.freeze({ bolts: 5, every: .32, speed: 6.2, home: 2.6, spread: .7, range: 13, r: .42, life: 3, aim: .62 /* its aim ring's stay (.55, a literal, before the world-beast tell floor) */ }),
   // 4. Conduit Zap: it plants its feet and the arc stands; `strikes` strikes, `every` s apart, each marked `warn` s on the spot where she
   // stands as its mark begins (it follows her), then strikes within `r`.
   zap: Object.freeze({ strikes: 5, every: .5, warn: .7, follow: .45, r: 1.05, live: .2 }),
@@ -110,7 +111,7 @@ export const KAIJU = Object.freeze({
   // either side of its line, `depth` deep.
   slash: Object.freeze({ speed: 10, range: 10, half: 1.15, depth: .45, track: .7 }),
   // Its pools (bounded, made once on the creature, e.kjFx): ground marks, scorches and furrows, bolts, zaps, one crescent, bursts.
-  caps: Object.freeze({ marks: 6, scorch: 10, furrow: 8, bolts: 5, zaps: 5, crescent: 1, bursts: 8 }),
+  caps: Object.freeze({ marks: BEAST_TELL_KINDS.kaiju.cap /* its tells (beast-tells.ts; 6 before) */, scorch: 10, furrow: 8, bolts: 5, zaps: 5, crescent: 1, bursts: 8 }),
   text: Object.freeze({
     beam: "Its scutes glow like a forge: the Joka is about to breathe!",
     grab: "It snatches you up in one great hand!",

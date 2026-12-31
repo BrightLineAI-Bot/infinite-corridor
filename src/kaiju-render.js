@@ -6,14 +6,15 @@
 // between its spears and its held hand are drawn with it.
 // Drawn as one creature (the six cohesion passes, 2026-12-29; KAIJU_LOOK): tail, trunk, shoulders, throat and skull are one inked
 // silhouette shaded by one top-lit ramp that every hide part shares; the limbs, tines, spears and horn root into it (see KAIJU_LOOK).
-// On the ground (drawKaijuGround): each mark (the lanes, the cones, the slam's circle, the zaps' rings, the tail's arc), the scorches and
+// On the ground (drawKaijuGround): every warning before a blow as beast tells (beast-tells.ts drawBeastTells, the one drawing path: the
+// charges' and the crescent's lanes, the beam's sweep, the grab's cone, the slam's circle and its shock ring, the zaps, the tail's arc), the scorches and
 // the burning furrows, the bolts and the crescent, the bursts (impacts, shock rings, sparks, the tremor's rings) and the tremor's dust.
 // Under her (drawTitanTread): Titan Tread's rings and dust, its Echo. Drawing only; nothing here feeds back into the game. Colour strings are
 // precomputed (alpha by globalAlpha); the pose's points are one preallocated array written each draw; nothing allocated per frame.
-import { KAIJU, KAIJU_VIEW, KAIJU_ART, TITAN_TREAD, isKaiju } from "./kaiju.js?v=r1555-5360701f15ee";
+import { drawBeastTells } from "./beast-tells.js?v=r1566-f859519555ee";
+import { KAIJU, KAIJU_VIEW, KAIJU_ART, TITAN_TREAD, isKaiju } from "./kaiju.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2, U = KAIJU, V = KAIJU_VIEW, A = KAIJU_ART;
-const DANGER = Object.freeze({ fill: "rgba(255,96,40,.16)", strong: "rgba(255,96,40,.34)", edge: "rgba(255,150,80,.85)", arc: "rgba(150,210,255,.3)", arcEdge: "rgba(190,232,255,.9)" });
 const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 const hyp = (x, y) => Math.sqrt(x * x + y * y); // (no Math.hypot in a draw: V8 boxes its arguments)
 let S_ = 32, OX = 0, OY = 0; const SX = { x: 0, y: 0 };
@@ -347,16 +348,6 @@ export function drawKaiju(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
 }
 
 // ---------------------------------------------------------------- the ground
-function fillEdge(ctx, k) { ctx.fillStyle = k > .7 ? DANGER.strong : DANGER.fill; ctx.fill(); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, S_ * .04); ctx.stroke(); }
-function markLane(ctx, q, k) { const ca = Math.cos(q.a), sa = Math.sin(q.a), nx = -sa * q.r2 * S_, ny = ca * q.r2 * S_, a = scr(q.x, q.y, 0), ax = a.x, ay = a.y, b = scr(q.x + ca * q.r, q.y + sa * q.r, 0);
-  ctx.beginPath(); ctx.moveTo(ax + nx, ay + ny); ctx.lineTo(b.x + nx, b.y + ny); ctx.lineTo(b.x - nx, b.y - ny); ctx.lineTo(ax - nx, ay - ny); ctx.closePath(); fillEdge(ctx, k);
-  // the lane fills from its root as the wind-up runs
-  const c = scr(q.x + ca * q.r * k, q.y + sa * q.r * k, 0); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(2, S_ * .1); ctx.beginPath(); ctx.moveTo(c.x + nx, c.y + ny); ctx.lineTo(c.x - nx, c.y - ny); ctx.stroke(); }
-function markSector(ctx, q, k, inner = 0) { const c = scr(q.x, q.y, 0), cx = c.x, cy = c.y, R = q.r * S_;
-  ctx.beginPath(); if (inner > 0) ctx.arc(cx, cy, inner * S_, q.a + q.r2, q.a - q.r2, true); else ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, q.a - q.r2, q.a + q.r2); ctx.closePath(); fillEdge(ctx, k);
-  ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(2, S_ * .08); ctx.beginPath(); ctx.arc(cx, cy, Math.max(inner * S_, R * k), q.a - q.r2, q.a + q.r2); ctx.stroke(); }
-function markRing(ctx, q, k, col = null) { const c = scr(q.x, q.y, 0); ctx.beginPath(); ctx.arc(c.x, c.y, q.r * S_, 0, TAU); if (col) { ctx.fillStyle = DANGER.arc; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, S_ * .05); ctx.stroke(); } else fillEdge(ctx, k);
-  ctx.beginPath(); ctx.arc(c.x, c.y, q.r * S_ * (1 - k * .85), 0, TAU); ctx.strokeStyle = col || DANGER.edge; ctx.lineWidth = Math.max(1.5, S_ * .06); ctx.stroke(); }
 function patchStrip(ctx, q, burn, t, quiet) {
   const life = clamp01(1 - q.t / (q.life || 1)), fade = Math.min(1, life * 4), ca = Math.cos(q.a), sa = Math.sin(q.a), h = q.len / 2, a = scr(q.x - ca * h, q.y - sa * h, 0), ax = a.x, ay = a.y, b = scr(q.x + ca * h, q.y + sa * h, 0);
   ctx.globalAlpha = .75 * fade; ctx.strokeStyle = burn ? "#2a1408" : "#1a0e08"; ctx.lineWidth = q.r * 2 * S_; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(b.x, b.y); ctx.stroke();
@@ -370,12 +361,9 @@ export function drawKaijuGround(ctx, e, s, now, opts = null) {
   const quiet = !!opts?.quiet, t = quiet ? 0 : now / 1000; S_ = s; OX = 0; OY = 0; ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
   for (const q of Fx.furrow) if (q.on) patchStrip(ctx, q, false, t, quiet);
   for (const q of Fx.scorch) if (q.on) patchStrip(ctx, q, true, t, quiet);
-  for (const q of Fx.marks) { if (!q.on) continue; const k = q.total > 0 ? clamp01(1 - q.warn / q.total) : 1;
-    if (q.kind === "lane") markLane(ctx, q, k); else if (q.kind === "sector" || q.kind === "cone") markSector(ctx, q, k); else if (q.kind === "arc") markSector(ctx, q, k, q.r3); else if (q.kind === "ring") markRing(ctx, q, k, q.r < 1 ? DANGER.arcEdge : null); }
+  drawBeastTells(ctx, Fx.marks, "kaiju", s, now, quiet); // every warning before a blow, the zaps' among them (beast-tells.ts, the one drawing path)
   for (const q of Fx.zaps) { if (!q.on) continue; const c = scr(q.x, q.y, 0), cx = c.x, cy = c.y;
-    if (!q.struck) { const k = clamp01(q.t / (q.warn || 1)); ctx.fillStyle = DANGER.arc; ctx.beginPath(); ctx.arc(cx, cy, U.zap.r * S_, 0, TAU); ctx.fill(); ctx.strokeStyle = DANGER.arcEdge; ctx.lineWidth = Math.max(1, S_ * .05); ctx.stroke();
-      ctx.beginPath(); ctx.arc(cx, cy, U.zap.r * S_ * (1 - .8 * k), 0, TAU); ctx.stroke(); }
-    else { ctx.strokeStyle = A.arcCore; ctx.lineWidth = Math.max(2, S_ * .12); ctx.beginPath(); ctx.moveTo(cx, cy - S_ * 6); for (let i = 1; i <= 5; i++) ctx.lineTo(cx + (i % 2 ? 1 : -1) * S_ * .3 * (quiet ? 1 : Math.sin(t * 50 + i)), cy - S_ * 6 + i * S_ * 1.2); ctx.stroke();
+    if (q.struck) { ctx.strokeStyle = A.arcCore; ctx.lineWidth = Math.max(2, S_ * .12); ctx.beginPath(); ctx.moveTo(cx, cy - S_ * 6); for (let i = 1; i <= 5; i++) ctx.lineTo(cx + (i % 2 ? 1 : -1) * S_ * .3 * (quiet ? 1 : Math.sin(t * 50 + i)), cy - S_ * 6 + i * S_ * 1.2); ctx.stroke();
       ctx.fillStyle = A.arc; ctx.globalAlpha = .6; ctx.beginPath(); ctx.arc(cx, cy, U.zap.r * S_, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; } }
   for (const q of Fx.bolts) { if (!q.on) continue; const c = scr(q.x, q.y, 1), cx = c.x, cy = c.y, tl = scr(q.x - Math.cos(q.a) * .9, q.y - Math.sin(q.a) * .9, 1.1);
     ctx.strokeStyle = A.arc; ctx.globalAlpha = .6; ctx.lineWidth = Math.max(2, S_ * .16); ctx.beginPath(); ctx.moveTo(tl.x, tl.y); ctx.lineTo(cx, cy); ctx.stroke(); ctx.globalAlpha = 1;

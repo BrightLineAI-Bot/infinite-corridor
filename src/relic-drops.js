@@ -16,11 +16,11 @@
 //   unchanged, and a reload rolls the same kill the same way.
 // Save: save.relicDrops = { v, dropped } (additive at schema 14; ensureRelicDrops from freshSave and migrateSave). `dropped`
 // numbers the dropped pieces' ids; a later version is kept as it is and drops nothing here.
-import { rng } from './random.js?v=r1555-5360701f15ee';
-import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1555-5360701f15ee';
-import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.js?v=r1555-5360701f15ee'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
-import { normalizeSockets } from './glyphs.js?v=r1555-5360701f15ee';
-import { MOONBEAM_GIFT, AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1555-5360701f15ee';
+import { rng } from './random.js?v=r1566-f859519555ee';
+import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1566-f859519555ee';
+import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.js?v=r1566-f859519555ee'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
+import { normalizeSockets } from './glyphs.js?v=r1566-f859519555ee';
+import { MOONBEAM_GIFT, AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1566-f859519555ee';
 
 const f = Object.freeze;
 // All the numbers. The reasoning (Tim's framing: "most drops are lower than my upgraded weapons; world bosses can drop near my
@@ -206,4 +206,29 @@ export function rollRelicTierDrop(save, kill, make) {
   const points = relicThreatPoints(kill.ring, kill.floor), rank = relicTierRank(cls, points, r);
   const base = make(`${save.seed}:${S}:item:${kill.key}`); if (!base || typeof base !== 'object') return null;
   return { item: shapeRelicTierDrop(base, rank, r), cls, points, rank };
+}
+
+// Quiet relic notices (Tim, 2026-12-31: "it should only let me know if I get a relic drop that's higher than the gear that I'm
+// wearing... otherwise it'll just salvage it, but doesn't need to tell you all the time... put it up in the HUD"). A relic drop
+// or relic-tier piece raises its brass banner only when it is kept AND beats what the Wayfarer wears in its slot
+// (relicUpgradeOverWorn). Every other drop, and every piece auto-salvage or spare gear takes, is one quiet line on the HUD's
+// message line (#message, where a Wardrobe cache or a relic nearby is said), merged with the line before while that line is still
+// the one shown and no older than `coalesceMs` (game.ts Game.noteRelicQuiet and noteAuto). Nothing new is saved.
+// - coalesceMs: how long a quiet line keeps merging (ms of game time, game.lastUpdateNow).
+// - upgradeTail: the banner's ending for an upgrade (a RELIC_POWER strong roll keeps its own words).
+export const RELIC_NOTICE = f({
+  coalesceMs: 12000,
+  upgradeTail: 'better than what you wear',
+  one: (detail) => `Relic drop: ${detail}`,
+  many: (count, detail) => `Relic drops ×${count} · latest ${detail}`,
+});
+const wornPower = (q) => Math.max(0, Number(q?.power) || 0);
+// A piece beats what is worn in its slot: more power than every equipped piece of that slot (by key or by the piece's own slot).
+// A slot with nothing equipped: its first drop is an upgrade. Power alone decides, as auto-salvage's "Keep upgrades" (game.ts
+// autoSalvageSlotUpgrade) and the full pack's keep do. Pure.
+export function relicUpgradeOverWorn(save, item) {
+  if (!item || typeof item !== 'object' || typeof item.slot !== 'string') return false;
+  let top = -1;
+  for (const [k, e] of Object.entries(save?.equipment || {})) if (e && typeof e === 'object' && (k === item.slot || e.slot === item.slot)) top = Math.max(top, wornPower(e));
+  return top < 0 || wornPower(item) > top;
 }

@@ -3,40 +3,40 @@
 // the update loop, huntRelic for the "Let's hunt for it" card. Runtime lives on the Game (game.relicHunt: relic-hunter.ts
 // relicHunterState, never saved; game.relicOffer: the card's offer); what must survive a reload is in save.relicHunt (the lock,
 // perched, level and experience, the drought and the lead history).
-import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1555-5360701f15ee";
-import { ensureLeads } from "./journey-start.js?v=r1555-5360701f15ee";
-import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1555-5360701f15ee";
-import { ANNEX_TREASURE, treasuredItem, annexEligible } from "./treasure-annex.js?v=r1555-5360701f15ee";
-import { nextFromPool, grantWorld } from "./world-finds.js?v=r1555-5360701f15ee";
-import { ownedV0 } from "./progression.js?v=r1555-5360701f15ee";
-import { whipItem } from "./drivers-whip.js?v=r1555-5360701f15ee";
-import { minesItem } from "./plague-mines.js?v=r1555-5360701f15ee";
-import { nunchakuItem } from "./tool-nunchaku.js?v=r1555-5360701f15ee";
-import { gourdItem } from "./benders-gourd.js?v=r1555-5360701f15ee";
-import { skyHammerItem } from "./sky-hammer.js?v=r1555-5360701f15ee";
-import { stormWinderItem } from "./storm-winder.js?v=r1555-5360701f15ee";
-import { asceticItem } from "./ascetic-headdress.js?v=r1555-5360701f15ee";
-import { sentinelItem } from "./sentinel-rig.js?v=r1555-5360701f15ee";
-import { zipItem } from "./zipcaster.js?v=r1555-5360701f15ee";
-import { atlasItem } from "./atlas-stone.js?v=r1555-5360701f15ee";
-import { cloudItem } from "./cloudfront.js?v=r1555-5360701f15ee";
-import { greatbowItem } from "./greatbow-find.js?v=r1555-5360701f15ee";
-import { compassItem } from "./architects-compass-find.js?v=r1555-5360701f15ee"; // the Architect's Compass (2026-12-12)
-import { huntFieldFound, huntFieldRelic, RELIC_TRADE, relicFlagSet } from "./relic-trade.js?v=r1555-5360701f15ee"; // (2026-12-24) the picker: never-found first, found ones by name
-import { dungeonPass } from "./region-leads.js?v=r1555-5360701f15ee"; // (2026-12-22) relics in dungeons
-import { castleQuarterMay } from "./castles.js?v=r1555-5360701f15ee";
-import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe, familyOrder, rehomeFind, rehomeChoice, laySkinHunts, nextSkinHunt, skinWaiting, skinsLeft } from "./region-leads.js?v=r1555-5360701f15ee";
-import { COSMETICS, ownsSkin } from "./cosmetics.js?v=r1555-5360701f15ee"; // Region Leads (2026-12-11)
-import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.js?v=r1555-5360701f15ee";
-import { rng, hashSeed } from "./random.js?v=r1555-5360701f15ee";
-import { mapWidth } from "./tool-kit.js?v=r1555-5360701f15ee";
-import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, takeGiftSay, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, deepHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_UNREACH, markUnreachable, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT, leadHidden, unfoundOnly, repeatField, repeatLock } from "./relic-hunter.js?v=r1555-5360701f15ee"; // (2026-12-27) LEAD_VIEW: the leads view
-import { nimbusRumour } from "./nimbus-find.js?v=r1555-5360701f15ee"; // a re-homed Nimbus's lead follows it (rehomeLive, followLeads)
-import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf, fallDamage } from "./landscape.js?v=r1555-5360701f15ee";
-import { canSwim } from "./water-traversal.js?v=r1555-5360701f15ee";
-import { aboard } from "./boats.js?v=r1555-5360701f15ee";
-import { PENTAGON, pentagonPlan, regionAt, pentagonLinkKey, pentagonCentre, pentagonAt } from "./pentagon.js?v=r1555-5360701f15ee"; // a Pentagon's relics (RELIC_LEADS.pent)
-import { PAIR_LEADS } from "./injector-find.js?v=r1555-5360701f15ee"; import { MIND_LEADS } from "./skull-clamp-find.js?v=r1555-5360701f15ee"; // the pair leads' own words (followLeads)
+import { recordRumour, liveRumours, rumourZone } from "./leads.js?v=r1566-f859519555ee";
+import { ensureLeads } from "./journey-start.js?v=r1566-f859519555ee";
+import { setCompassChoice, compassChoiceIs } from "./types.js?v=r1566-f859519555ee";
+import { ANNEX_TREASURE, treasuredItem, annexEligible } from "./treasure-annex.js?v=r1566-f859519555ee";
+import { nextFromPool, grantWorld } from "./world-finds.js?v=r1566-f859519555ee";
+import { ownedV0 } from "./progression.js?v=r1566-f859519555ee";
+import { whipItem } from "./drivers-whip.js?v=r1566-f859519555ee";
+import { minesItem } from "./plague-mines.js?v=r1566-f859519555ee";
+import { nunchakuItem } from "./tool-nunchaku.js?v=r1566-f859519555ee";
+import { gourdItem } from "./benders-gourd.js?v=r1566-f859519555ee";
+import { skyHammerItem } from "./sky-hammer.js?v=r1566-f859519555ee";
+import { stormWinderItem } from "./storm-winder.js?v=r1566-f859519555ee";
+import { asceticItem } from "./ascetic-headdress.js?v=r1566-f859519555ee";
+import { sentinelItem } from "./sentinel-rig.js?v=r1566-f859519555ee";
+import { zipItem } from "./zipcaster.js?v=r1566-f859519555ee";
+import { atlasItem } from "./atlas-stone.js?v=r1566-f859519555ee";
+import { cloudItem } from "./cloudfront.js?v=r1566-f859519555ee";
+import { greatbowItem } from "./greatbow-find.js?v=r1566-f859519555ee";
+import { compassItem } from "./architects-compass-find.js?v=r1566-f859519555ee"; // the Architect's Compass (2026-12-12)
+import { huntFieldFound, huntFieldRelic, RELIC_TRADE, relicFlagSet } from "./relic-trade.js?v=r1566-f859519555ee"; // (2026-12-24) the picker: never-found first, found ones by name
+import { dungeonPass } from "./region-leads.js?v=r1566-f859519555ee"; // (2026-12-22) relics in dungeons
+import { castleQuarterMay } from "./castles.js?v=r1566-f859519555ee";
+import { installRegionHooks, TRIANGULATION, REGION_WORDS, REGION_CACHE, regionRecord, regionFill, regionKill, regionEntered, regionLeadFire, regionMayTry, layRegionSites, openRegionCache, familyAt, notableFoe, familyOrder, rehomeFind, rehomeChoice, laySkinHunts, nextSkinHunt, skinWaiting, skinsLeft } from "./region-leads.js?v=r1566-f859519555ee";
+import { COSMETICS, ownsSkin } from "./cosmetics.js?v=r1566-f859519555ee"; // Region Leads (2026-12-11)
+import { apertureTier, crossingRolled, CROSSING_ROLLS, dungeonId } from "./world.js?v=r1566-f859519555ee";
+import { rng, hashSeed } from "./random.js?v=r1566-f859519555ee";
+import { mapWidth } from "./tool-kit.js?v=r1566-f859519555ee";
+import { RELIC_HUNTER, RELIC_LEADS, installRehome, ensureRelicHunt, takeGiftSay, relicFindsTick, relicLeadDue, relicLeadTold, relicLeadPlace, relicHunterState, senseRelic, hunterGain, hunterLearn, hunterStats, huntLock, huntRelease, revalidateLock, lockFor, relicSide, bandWord, findRecord, setFocus, wayWords, siteName, rehomeOn, laidFind, annexHome, deepHome, homePass, crossingUntouched, eachSite, chooseFocus, RELIC_UNREACH, markUnreachable, RELIC_WORDS, relicStep, stepWords, RELIC_GUIDE, guideFor, guideWords, guideText, guideDetail, guideWay, GUIDE_WAY_TEXT, leadFocusId, guideZone, RELIC_HUNT, leadHidden, unfoundOnly, repeatField, repeatLock } from "./relic-hunter.js?v=r1566-f859519555ee"; // (2026-12-27) LEAD_VIEW: the leads view
+import { nimbusRumour } from "./nimbus-find.js?v=r1566-f859519555ee"; // a re-homed Nimbus's lead follows it (rehomeLive, followLeads)
+import { LETHAL_KINDS, DEEP_WATER, sideWalled, wallSidesOf, fallDamage } from "./landscape.js?v=r1566-f859519555ee";
+import { canSwim } from "./water-traversal.js?v=r1566-f859519555ee";
+import { aboard } from "./boats.js?v=r1566-f859519555ee";
+import { PENTAGON, pentagonPlan, regionAt, pentagonLinkKey, pentagonCentre, pentagonAt } from "./pentagon.js?v=r1566-f859519555ee"; // a Pentagon's relics (RELIC_LEADS.pent)
+import { PAIR_LEADS } from "./injector-find.js?v=r1566-f859519555ee"; import { MIND_LEADS } from "./skull-clamp-find.js?v=r1566-f859519555ee"; // the pair leads' own words (followLeads)
 
 // The rewards a lead's cache may hold (region-leads.ts): handed over once, here, where the heavy modules are already loaded.
 // (2026-12-22, RELIC_LEADS.dungeon.never) a section a Pentagon's footprint covers never keeps a relic for its crossing (the hash

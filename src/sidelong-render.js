@@ -4,16 +4,18 @@
 // closing round her). Every joint comes from the pose both views share (sidelong-rig.ts). Unseen it is drawn faint and wavering
 // (`unseenAlpha`: at the edge of your sight); caught in her sight, stooping or lying open it is drawn whole, its plates lit (lying open, a
 // pale ring breathes round it on the ground). Both Edges' false image is the same shape in a dusk tint, shimmering.
-// On the ground (drawSidelongGround): each reach's lane (chevrons running in along it), the grasp's band across her, the Stoop's circle,
+// On the ground (drawSidelongGround): its tells (beast-tells.ts drawBeastTells: each reach's lane, the grasp's band across her, the
+// Stoop's circle),
 // the shriek's ring, the bursts (the false image's, the Stoop's splash of mud), Footfall Mimic's ripples and the open body's ring. Over
 // the view (drawSidelongView, both views): an arrow at the screen's edge for every reach, grasp and Stoop coming in (always on screen, at
 // least `minAlpha` strong: on a portrait phone the arm's root is off the screen), Lights Out's closing dark, and Corner of the Eye's
 // markers for foes behind her. Drawing only; nothing here feeds back into the game. Colour strings are precomputed; the pose is one record
 // written each draw; Lights Out's gradient is kept while the view's size and strength step are unchanged; nothing allocated per frame
 // otherwise.
-import { SIDELONG, SIDELONG_VIEW, CORNER_EYE, CORNER_EYE_ECHO_ID, isSidelong } from "./sidelong.js?v=r1555-5360701f15ee";
-import { createSidelongPose, sidelongPose, SIDELONG_SEGS } from "./sidelong-rig.js?v=r1555-5360701f15ee";
-import { hasEcho } from "./echoes.js?v=r1555-5360701f15ee";
+import { drawBeastTells } from "./beast-tells.js?v=r1566-f859519555ee";
+import { SIDELONG, SIDELONG_VIEW, CORNER_EYE, CORNER_EYE_ECHO_ID, isSidelong } from "./sidelong.js?v=r1566-f859519555ee";
+import { createSidelongPose, sidelongPose, SIDELONG_SEGS } from "./sidelong-rig.js?v=r1566-f859519555ee";
+import { hasEcho } from "./echoes.js?v=r1566-f859519555ee";
 
 const TAU = Math.PI * 2, U = SIDELONG, V = SIDELONG_VIEW;
 // An original palette: wet bark greys and lichen for the body, a cold bone-white rim when caught, a dusk violet for its false image.
@@ -24,7 +26,7 @@ export const SIDELONG_ART = Object.freeze({
 export const SIDELONG_DANGER = Object.freeze({ fill: "rgba(255,80,150,.16)", fillStrong: "rgba(255,80,150,.34)", edge: "rgba(255,120,180,.8)", arrow: "#ff5aa0", arrowEdge: "#1a0610" });
 const A = SIDELONG_ART, D = SIDELONG_DANGER;
 const ramp = (rgb) => Object.freeze(Array.from({ length: 11 }, (_, i) => `rgba(${rgb},${(i / 10).toFixed(2)})`));
-const PINK = ramp("255,90,160"), WHITE = ramp("236,242,255"), DUSK = ramp("150,135,205"), MUD = ramp("40,46,40"), EYE = ramp("216,228,255");
+const WHITE = ramp("236,242,255"), DUSK = ramp("150,135,205"), MUD = ramp("40,46,40"), EYE = ramp("216,228,255");
 const rp = (R, k) => R[Math.max(0, Math.min(10, Math.round(k * 10)))];
 const ZK = V.lift, SX = { x: 0, y: 0 };
 let S_ = 1, OX = 0, OY = 0;
@@ -123,34 +125,9 @@ export function drawSidelong(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
 }
 
 // ---------------------------------------------------------------- the ground
-function lane(ctx, q, s, t, quiet) {
-  const k = q.total > 0 ? 1 - q.warn / q.total : 1, ca = Math.cos(q.a), sa = Math.sin(q.a), nx = -sa * q.r2 * s, ny = ca * q.r2 * s, a = scr(q.x, q.y, 0), ax = a.x, ay = a.y, b = scr(q.x + ca * q.r, q.y + sa * q.r, 0), bx = b.x, by = b.y;
-  ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.moveTo(ax + nx, ay + ny); ctx.lineTo(bx + nx, by + ny); ctx.lineTo(bx - nx, by - ny); ctx.lineTo(ax - nx, ay - ny); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = D.edge; ctx.lineWidth = Math.max(1, s * .04); ctx.stroke();
-  // chevrons running in along it, toward its end (the direction the arm comes)
-  ctx.strokeStyle = rp(PINK, .5 + .4 * k); ctx.lineWidth = Math.max(1.5, s * .06); const run = quiet ? 0 : (t * 2.2) % 1;
-  for (let i = 0; i < 6; i++) { const u = ((i + run) / 6) * q.r, cx = q.x + ca * u, cy = q.y + sa * u, P = scr(cx, cy, 0), px = P.x, py = P.y, w = q.r2 * .7 * s, back = .3 * s;
-    ctx.beginPath(); ctx.moveTo(px - ca * back + nx * .7, py - sa * back + ny * .7); ctx.lineTo(px, py); ctx.lineTo(px - ca * back - nx * .7, py - sa * back - ny * .7); ctx.stroke(); }
-}
-function band(ctx, q, s, t) {
-  const k = q.total > 0 ? 1 - q.warn / q.total : 1, ux = Math.cos(q.a), uy = Math.sin(q.a), nx = -uy, ny = ux, c = scr(q.x, q.y, 0), cx = c.x, cy = c.y;
-  const ax = nx * q.r * s, ay = ny * q.r * s, dx = ux * q.r2 * s, dy = uy * q.r2 * s;
-  ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.moveTo(cx + ax + dx, cy + ay + dy); ctx.lineTo(cx - ax + dx, cy - ay + dy); ctx.lineTo(cx - ax - dx, cy - ay - dy); ctx.lineTo(cx + ax - dx, cy + ay - dy); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = D.edge; ctx.lineWidth = Math.max(1, s * .04); ctx.stroke();
-  // the closing hands at either end, drawn in by the wind-up
-  ctx.fillStyle = rp(PINK, .5 + .4 * k); for (let sd = -1; sd <= 1; sd += 2) { const o = (1 - .3 * k) * sd; ctx.beginPath(); ctx.arc(cx + ax * o, cy + ay * o, Math.max(2, s * .16), 0, TAU); ctx.fill(); }
-}
-// The Stoop's circle: where its head comes down; filling as the wind-up runs, a pale bead where the head is aimed.
-function ring(ctx, q, s, t, quiet) {
-  const k = q.total > 0 ? 1 - q.warn / q.total : 1, c = scr(q.x, q.y, 0), r = q.r * s, pulse = quiet ? 1 : .85 + .15 * Math.sin(t * 12);
-  ctx.fillStyle = k > .7 ? D.fillStrong : D.fill; ctx.beginPath(); ctx.ellipse(c.x, c.y, r, r * .62, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = D.edge; ctx.lineWidth = Math.max(1.5, s * .05); ctx.stroke();
-  ctx.fillStyle = rp(PINK, .35 + .4 * k * pulse); ctx.beginPath(); ctx.ellipse(c.x, c.y, r * k, r * .62 * k, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = rp(PINK, .9); ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.moveTo(c.x - r * .3, c.y); ctx.lineTo(c.x + r * .3, c.y); ctx.moveTo(c.x, c.y - r * .2); ctx.lineTo(c.x, c.y + r * .2); ctx.stroke();
-}
 export function drawSidelongGround(ctx, e, s, now, opts = {}) {
   if (!isSidelong(e) || !e.sdlFx) return false; const quiet = !!opts.quiet, t = quiet ? 0 : now / 1000, Fx = e.sdlFx; S_ = s; OX = 0; OY = 0; ctx.save();
-  for (const q of Fx.marks) { if (!q.on) continue; if (q.kind === "lane") lane(ctx, q, s, t, quiet); else if (q.kind === "band") band(ctx, q, s, t); else if (q.kind === "ring") ring(ctx, q, s, t, quiet); }
+  drawBeastTells(ctx, Fx.marks, "sidelong", s, now, quiet); // every warning before a blow: each reach's lane, the grasp's band, the Stoop's circle (beast-tells.ts, the one drawing path)
   for (const q of Fx.bursts) { if (!q.on) continue; const k = clamp01(q.t / (q.total || 1)), P = scr(q.x, q.y, 0);
     if (q.kind === 1) { ctx.strokeStyle = rp(WHITE, .85 * (1 - k * .6)); ctx.lineWidth = Math.max(2, s * .1); ctx.beginPath(); ctx.ellipse(P.x, P.y, q.r * s * Math.min(1, k * 1.4), q.r * s * .6 * Math.min(1, k * 1.4), 0, 0, TAU); ctx.stroke(); }
     else if (q.kind === 3) { ctx.fillStyle = rp(MUD, .75 * (1 - k)); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + .3, rr = q.r * s * (.4 + 1.1 * k); ctx.beginPath(); ctx.arc(P.x + Math.cos(a) * rr, P.y + Math.sin(a) * rr * .6 - Math.sin(k * Math.PI) * s * .5, Math.max(1.5, s * .1 * (1 - k)), 0, TAU); ctx.fill(); }

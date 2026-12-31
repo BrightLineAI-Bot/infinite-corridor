@@ -128,7 +128,7 @@ export const MURAL = Object.freeze({
   // of radius `dot` cells, fading
   hop: { dots: 8, step: .3, dot: .032 },
   // the landmarks the Atlas marks (cell.landmark) and the emblem each carries. "beast:<home>" is a world beast's home
-  // (world-beasts.ts BEAST_HOMES, and far-realms.js?v=r1555-5360701f15ee's Ink Wastes): it also carries the Atlas's hollow triangle.
+  // (world-beasts.ts BEAST_HOMES, and far-realms.js?v=r1566-f859519555ee's Ink Wastes): it also carries the Atlas's hollow triangle.
   landmarkMotifs: Object.freeze({
     refuge: "lantern", hometown: "lantern", town: "door", watcher: "lid", gate: "key", deep: "stair", pentagon: "pentagon", wayglass: "halo",
     // the Atlas's discovered features (atlas-view.ts PAGE_LANDMARKS: one a page, where no important place is): a boss arena, a
@@ -644,6 +644,7 @@ const band = (e) => e >= 1 ? 3 : e >= .67 ? 2 : e >= .34 ? 1 : 0;
 export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
   if (!ctx || !(w > 0) || !(h > 0)) return 0;
   opts = opts || {};
+  if (opts.organic) return drawAtlasOrganic(ctx, x, y, w, h, cells, opts);   // the third layer's own look
   const s = Number(opts.cell) > 0 ? Number(opts.cell) : 32, ccx = Number(opts.cx) || 0, ccy = Number(opts.cy) || 0;
   const tattoo = !!opts.tattoo, ink = tattoo || !!opts.ink, still = !!opts.still, q = opts.quality === "low" ? 0 : opts.quality === "full" ? 2 : 1;
   const layer = opts.layer === "static" || opts.layer === "motion" ? opts.layer : "all";
@@ -926,4 +927,160 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     ctx.strokeStyle = P.glass; ctx.lineWidth = clampW(s * MURAL.lw.motif) * 2.2; ctx.globalAlpha = .1 + .14 * glow; ctx.beginPath(); A(0, 0, 1.15, -Math.PI / 2 + .3, -Math.PI / 2 - .3 + TAU); ctx.stroke();
     ctx.globalAlpha = 1;
   }
+}
+
+
+// ================================================================ the larger layers
+// The Atlas's larger layers (atlas-view.ts ATLAS_TIERS.looks) are the same pages seen from farther off, and they stop being a
+// map. Layer 2 (pages of 153 sections) is "stars": the god's-eye view of thousands of sections, the world dissolving into a
+// sky. Layer 3 (459) is "wolfram": a cellular automaton grown outward from the Refuge, going on and on, its rule changing ring
+// by ring. Neither carries emblems or markers; both keep the Ember Refuge, lit.
+const ORGANIC = {
+  styles: ["stars", "nebula", "wolfram"], sliced: ["wolfram"],
+  // stars: each read page a star (or a small cluster of `cluster` when it is well read), placed by a hash within its page, its
+  // radius `r` (page units, min..max) and brightness by how read it is (cells' `fraction`), its colour a hint of its region
+  // (`hues` by the mural's region tint); the threads home faint constellation lines to the Refuge, the brightest star; a soft
+  // haze (`haze`) over the read pages, stronger where they crowd; and dust in the void round them, thinning out to `dust.reach`
+  // pages. "nebula" is the same sky with the lines faint and the haze strong.
+  stars: { r: [.045, .13], cluster: .35, clusterN: 3, line: .22, lineW: .012, haze: .1, hazeR: 1.6, dust: { perPage: 5, reach: 2.6, r: [.006, .016], alpha: .55 }, refuge: .2, maxStars: 3000, maxDust: 6000 },
+  nebula: { line: .07, haze: .3, hazeR: 2.4 },
+  hues: ["#bfe0ff", "#ffe7b0", "#c9c6ff", "#ffc9d8", "#bff5ea", "#fff1c0", "#d9ccff", "#ffd3c2"], star: "#fff4dc",
+  // wolfram: an elementary cellular automaton whose time is the distance from the Refuge, `grid` cells a page: four light cones
+  // from a single lit cell at the Refuge, one to each side, each ring a row of the automaton. The rule by ring distance in pages (`zones`: the Sierpinski of Rule 90 at home, then Rule 30's
+  // chaos, Rule 110's gliders, Rule 150, 45, 73...), every other side of the square the rule's mirror (`mirror`), so the arms
+  // differ. Built in slices (rings); cells drawn as small squares over the read pages only.
+  wolfram: { grid: 10, maxGrid: 360000, maxDraw: 60000, dot: .78, zones: [[0, 90], [2.5, 30], [5, 110], [7.5, 150], [10, 45], [12.5, 73], [15, 105], [18, 54]], mirror: true },
+  palette: { line: "#d9c48f", glow: "#7fc6c4", dust: "#9fb3c8", refuge: "#e6b45a", ground: "#070b10", cell: "#d9c48f", cell2: "#7fc6c4" },
+};
+const SLICE_CHUNK = 1024;   // units between deadline checks (a chunk is well under a millisecond)
+function organicDomain(list) {
+  const on = new Map(); let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const c of list) { if (!c || !(Number(c.explored) > 0)) continue; const px = sane(c.px), py = sane(c.py); if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+    on.set(px + "," + py, c); if (px < minX) minX = px; if (py < minY) minY = py; if (px > maxX) maxX = px; if (py > maxY) maxY = py; }
+  return { on, minX, minY, maxX, maxY, n: on.size };
+}
+// The rule at a ring distance (pages of the layer): the last zone begun.
+function wolframRule(d) { const Z = ORGANIC.wolfram.zones; let r = Z[0][1]; for (const [at, rule] of Z) if (d >= at) r = rule; return r; }
+export const muralWolframRule = wolframRule;
+const mirrorRule = (r) => { let m = 0; for (let b = 0; b < 8; b++) if (r & (1 << b)) { const l = (b >> 2) & 1, c = (b >> 1) & 1, rr = b & 1; m |= 1 << (rr << 2 | c << 1 | l); } return m; };
+// position on square ring r (cells), 0 at the top-left corner going clockwise; perimeter 8r
+function ringPos(i, j, r) { if (j === -r) return i + r; if (i === r) return 2 * r + j + r; if (j === r) return 4 * r + r - i; return 6 * r + r - j; }
+function wolframJob(D) {
+  // four light cones from the single lit cell at the Refuge, one to each side: on the east side ring r (cells) is the automaton's
+  // row r, its 2r + 1 cells reading the three cells of row r − 1 around them, exactly as Wolfram drew them; the other sides are
+  // the same cone turned (south, west, north), every other one under the mirrored rule
+  const O = ORGANIC.wolfram; let g = O.grid, R = 0;
+  for (const [k] of D.on) { const [px, py] = k.split(",").map(Number); R = Math.max(R, Math.abs(px) + .5, Math.abs(py) + .5); }
+  while (g > 2 && (2 * Math.ceil(R * g) + 1) ** 2 > O.maxGrid) g--;
+  const RR = Math.ceil(R * g), W = 2 * RR + 1, cells = new Uint8Array(W * W);
+  cells[RR * W + RR] = 1;
+  const job = { kind: "wolfram", work: 0, total: 0, result: null, g, RR, W, cells }; let r = 1, side = 0, prev = [new Uint8Array([1]), new Uint8Array([1]), new Uint8Array([1]), new Uint8Array([1])], next = [null, null, null, null];
+  for (let q = 1; q <= RR; q++) job.total += 4 * (2 * q + 1);
+  const put = (sd, rr, y, val) => { if (!val) return; const [i, j] = sd === 0 ? [rr, y] : sd === 1 ? [-y, rr] : sd === 2 ? [-rr, -y] : [y, -rr]; cells[(j + RR) * W + i + RR] = 1; };
+  const phases = [];
+  { const f = (budget) => { let did = 0;
+      while (r <= RR && did < budget) {
+        const rule = wolframRule(r / g), use = O.mirror && (side & 1) ? mirrorRule(rule) : rule, p = prev[side], cur = new Uint8Array(2 * r + 1);
+        for (let y = -r; y <= r; y++) { const at = (yy) => (yy >= -(r - 1) && yy <= r - 1 ? p[yy + r - 1] : 0), L = at(y - 1), C = at(y), Rv = at(y + 1); cur[y + r] = (use >> (L << 2 | C << 1 | Rv)) & 1; put(side, r, y, cur[y + r]); }
+        next[side] = cur; did += 2 * r + 1; side++;
+        if (side === 4) { prev = next; next = [null, null, null, null]; side = 0; r++; }
+      }
+      f.over = r > RR; return did; }; phases.push(f); }
+  const pts = []; { let j = 0; const f = (budget) => { const rows = Math.max(1, Math.floor(budget / W)), j1 = Math.min(W, j + rows);   // the lit cells over the read pages, row by row
+      for (; j < j1; j++) for (let i = 0; i < W; i++) { if (!cells[j * W + i]) continue; const u = (i - RR) / g, v = (j - RR) / g; if (!D.on.has(Math.round(u) + "," + Math.round(v))) continue; pts.push(u, v, wolframRule(Math.max(Math.abs(i - RR), Math.abs(j - RR)) / g)); }
+      f.over = j >= W; return rows * W; }; phases.push(f); }
+  { const f = () => { // at most maxDraw (every n-th when more)
+      let step = 1; while (pts.length / 3 / step > O.maxDraw) step++;
+      const out = []; for (let q = 0; q < pts.length; q += 3 * step) out.push(pts[q], pts[q + 1], pts[q + 2]);
+      job.result = { kind: "wolfram", pts: out, g, step }; f.over = true; return 1; }; phases.push(f); }
+  let p = 0;
+  job.step = (maxUnits = Infinity, deadline = 0) => { if (job.result) return true; let did = 0;
+    while (p < phases.length && did < maxUnits) { const b = Math.min(SLICE_CHUNK, maxUnits - did), n = Math.max(1, Math.min(b, phases[p](b))); did += n; job.work += n; if (phases[p].over) p++; if (deadline && performance.now() > deadline) break; }
+    return !!job.result; };
+  Object.defineProperty(job, "done", { get: () => !!job.result, enumerable: true });
+  return job;
+}
+function starsBuild(D, list) {
+  const O = ORGANIC.stars, stars = [], hop = [];
+  // threads home: a breadth-first tree from the Refuge (or each island's page nearest it) over the read pages, 4-way
+  const dist = new Map(), parent = new Map(), queue = [];
+  const roots = []; { const seen = new Set(); for (const [k] of D.on) { if (seen.has(k)) continue; const st = [k], isl = []; seen.add(k); while (st.length) { const q = st.pop(); isl.push(q); const [a, b] = q.split(",").map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (a + dx) + "," + (b + dy); if (D.on.has(n) && !seen.has(n)) { seen.add(n); st.push(n); } } }
+    let best = null, bd = Infinity; for (const q of isl) { const [a, b] = q.split(",").map(Number), d = Math.hypot(a, b) + a * 1e-6 + b * 1e-9; if (d < bd) { bd = d; best = q; } } roots.push(best); } }
+  roots.sort(); for (const r0 of roots) { dist.set(r0, 0); queue.push(r0); }
+  for (let qi = 0; qi < queue.length; qi++) { const q = queue[qi], [a, b] = q.split(",").map(Number); for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const n = (a + dx) + "," + (b + dy); if (D.on.has(n) && !dist.has(n)) { dist.set(n, dist.get(q) + 1); parent.set(n, q); queue.push(n); } } }
+  const pos = new Map();
+  for (const [k, c] of D.on) { if (stars.length / 7 >= O.maxStars) break; const [px, py] = k.split(",").map(Number), h = mix(px, py, 801), isR = !px && !py;
+    const u = isR ? 0 : px + (unit(h) - .5) * .6, v = isR ? 0 : py + (unit(mix(h, 3, 803)) - .5) * .6, f = Math.min(1, Math.sqrt(Math.max(0, Number(c.fraction ?? c.explored) || 0) * 4)), tint = tintOf(typeof c.region === "string" ? c.region : "");
+    pos.set(k, [u, v]); stars.push(u, v, isR ? O.refuge : O.r[0] + (O.r[1] - O.r[0]) * f, isR ? 1 : .45 + .55 * f, tint, isR ? 1 : 0, f);
+    if (!isR && f > O.cluster) for (let i = 0; i < O.clusterN; i++) { const a = unit(mix(h, i, 805)) * TAU, rr = .12 + .1 * unit(mix(h, i, 807)); stars.push(u + Math.cos(a) * rr, v + Math.sin(a) * rr, O.r[0] * .6, .5 * f, tint, 0, f); } }
+  const lines = []; for (const [k, pk] of parent) { const a = pos.get(k), b = pos.get(pk); if (a && b) lines.push(a[0], a[1], b[0], b[1]); }
+  // dust in the void round the read ground, thinning out
+  const per = Math.max(1, Math.min(O.dust.perPage, Math.floor(O.maxDust / (D.n * 6))));   // fewer a page on a large sky, so the cap never cuts one side off
+  const dust = []; for (const [k] of D.on) { const [px, py] = k.split(",").map(Number); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const nk = (px + i) + "," + (py + j); if (D.on.has(nk) || dust.length / 3 >= O.maxDust) continue;
+      for (let m = 0; m < per; m++) { const h = mix((px + i) * 811 + m, py + j, 813 + ((i + 2) * 5 + j + 2)); const u = px + i - .5 + unit(h), v = py + j - .5 + unit(mix(h, m, 815)); let near = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (D.on.has((Math.round(u) + a) + "," + (Math.round(v) + b))) near = Math.min(near, Math.hypot(a, b));
+        const keep = 1 - near / O.dust.reach; if (keep > 0 && unit(mix(h, 9, 817)) < keep) dust.push(u, v, O.dust.r[0] + (O.dust.r[1] - O.dust.r[0]) * unit(mix(h, 5, 819))); } } }
+  // the dust never repeats a point (a page's dust is made once even when several read pages border it)
+  const seen = new Set(), dd = []; for (let q = 0; q < dust.length; q += 3) { const key2 = Math.round(dust[q] * 1e4) + ":" + Math.round(dust[q + 1] * 1e4); if (seen.has(key2)) continue; seen.add(key2); dd.push(dust[q], dust[q + 1], dust[q + 2]); }
+  return { kind: "stars", stars, lines, dust: dd, hop };
+}
+const ORGANIC_SLOTS = new Map();   // style -> { sig, out | job }
+const organicSig = (list, st) => { let sig = st + ":" + list.length; for (const c of list) if (c && Number(c.explored) > 0) sig += "," + c.px + ":" + c.py + ":" + (c.fraction ?? c.explored); return sig; };
+// The build of a sliced style (the automaton) for a set of cells, made once per page set; advance it with job.step.
+export function muralOrganicJob(cells, style = "wolfram") {
+  const list = Array.isArray(cells) ? cells : [], st = ORGANIC.sliced.includes(style) ? style : ORGANIC.sliced[0], sig = organicSig(list, st);
+  const e = ORGANIC_SLOTS.get(st); if (e && e.sig === sig) return e.job;
+  const D = organicDomain(list), job = D.n ? wolframJob(D) : { kind: st, work: 0, total: 0, result: { kind: st, empty: true }, done: true, step: () => true };
+  ORGANIC_SLOTS.set(st, { sig, job }); return job;
+}
+// A larger layer's pattern for a set of cells (cached per style by a signature of the pages): the automaton is finished here
+// at once (the Atlas builds it in slices instead, muralOrganicJob).
+export function muralOrganicGrowth(cells, style = "stars") {
+  const list = Array.isArray(cells) ? cells : [], st = ORGANIC.styles.includes(style) ? style : "stars";
+  if (ORGANIC.sliced.includes(st)) { const job = muralOrganicJob(list, st); job.step(); return job.result; }
+  const key = st === "nebula" ? "stars" : st, sig = organicSig(list, key), e = ORGANIC_SLOTS.get(key); if (e && e.sig === sig) return { ...e.out, kind: st };
+  const D = organicDomain(list), out = D.n ? starsBuild(D, list) : { kind: "stars", empty: true };
+  ORGANIC_SLOTS.set(key, { sig, out }); return { ...out, kind: st };
+}
+export const MURAL_ORGANIC = ORGANIC;
+function drawAtlasOrganic(ctx, x, y, w, h, cells, opts) {
+  const s = Number(opts.cell) > 0 ? Number(opts.cell) : 32, ccx = Number(opts.cx) || 0, ccy = Number(opts.cy) || 0, C = ORGANIC.palette;
+  const X = (u) => x + w / 2 + (u - ccx) * s, Y = (v) => y + h / 2 + (v - ccy) * s, lw = (k) => Math.max(MURAL.strokes.minPx, k * s);
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  if (opts.background !== false && opts.layer !== "motion") { ctx.fillStyle = C.ground; ctx.fillRect(x, y, w, h); }
+  if (opts.layer === "motion") { ctx.restore(); return 0; }
+  const list = Array.isArray(cells) ? cells : [], want = ORGANIC.styles.includes(opts.organicStyle) ? opts.organicStyle : "stars";
+  const pending = opts.sliced && ORGANIC.sliced.includes(want) && !muralOrganicJob(list, want).done;
+  let n = 0;
+  if (pending) {   // while the automaton builds: the read pages as a faint plain wash
+    ctx.fillStyle = C.line; ctx.globalAlpha = .06; ctx.beginPath(); for (const c of list) if (c && Number(c.explored) > 0) ctx.rect(X(c.px - .5), Y(c.py - .5), s, s); ctx.fill(); ctx.globalAlpha = 1; n++;
+  } else if (want === "wolfram") {
+    const G = muralOrganicGrowth(list, "wolfram");
+    if (!G.empty) { const d = Math.max(.6, s / G.g * ORGANIC.wolfram.dot * Math.sqrt(G.step)), Z = ORGANIC.wolfram.zones;
+      for (let z = 0; z < 2; z++) { ctx.beginPath(); let any = false; for (let q = 0; q < G.pts.length; q += 3) { const zi = Z.findIndex((e) => e[1] === G.pts[q + 2]); if ((zi & 1) !== z) continue; any = true; ctx.rect(X(G.pts[q]) - d / 2, Y(G.pts[q + 1]) - d / 2, d, d); }
+        if (any) { ctx.fillStyle = z ? C.cell2 : C.cell; ctx.globalAlpha = z ? .85 : .9; ctx.fill(); n++; } }   // alternate zones alternate colours: each rule its own band
+      ctx.globalAlpha = 1; }
+  } else {
+    const G = muralOrganicGrowth(list, want), O = { ...ORGANIC.stars, ...(want === "nebula" ? ORGANIC.nebula : {}) };
+    if (!G.empty) {
+      // haze: soft light over the read pages, stronger where they crowd
+      for (let q = 0; q < G.stars.length; q += 7) { if (G.stars[q + 5] === 0 && G.stars[q + 2] < O.r[0]) continue; const cx = X(G.stars[q]), cy = Y(G.stars[q + 1]), R = s * O.hazeR * (G.stars[q + 5] ? 1.6 : 1), g = ctx.createRadialGradient ? ctx.createRadialGradient(cx, cy, 0, cx, cy, R) : null;
+        if (!g) break; const hue = G.stars[q + 4] >= 0 ? ORGANIC.hues[G.stars[q + 4]] : ORGANIC.star; g.addColorStop(0, hue); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.globalAlpha = O.haze * (.25 + .75 * G.stars[q + 6]); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill(); }
+      ctx.globalAlpha = 1; n++;
+      // dust in the void
+      ctx.fillStyle = C.dust; ctx.globalAlpha = O.dust.alpha; ctx.beginPath(); for (let q = 0; q < G.dust.length; q += 3) { const r = Math.max(.35, G.dust[q + 2] * s); ctx.moveTo(X(G.dust[q]) + r, Y(G.dust[q + 1])); ctx.arc(X(G.dust[q]), Y(G.dust[q + 1]), r, 0, TAU); } ctx.fill(); ctx.globalAlpha = 1; n++;
+      // constellation lines, faint, home to the Refuge
+      ctx.strokeStyle = C.glow; ctx.globalAlpha = O.line; ctx.lineWidth = lw(O.lineW); ctx.beginPath(); for (let q = 0; q < G.lines.length; q += 4) { ctx.moveTo(X(G.lines[q]), Y(G.lines[q + 1])); ctx.lineTo(X(G.lines[q + 2]), Y(G.lines[q + 3])); } ctx.stroke(); ctx.globalAlpha = 1; n++;
+      // the stars, by hue
+      for (let t = -1; t < ORGANIC.hues.length; t++) { ctx.beginPath(); let any = false;
+        for (let q = 0; q < G.stars.length; q += 7) { if (G.stars[q + 4] !== t || G.stars[q + 5]) continue; any = true; const r = Math.max(.5, G.stars[q + 2] * s); ctx.moveTo(X(G.stars[q]) + r, Y(G.stars[q + 1])); ctx.arc(X(G.stars[q]), Y(G.stars[q + 1]), r, 0, TAU); }
+        if (any) { ctx.fillStyle = t >= 0 ? ORGANIC.hues[t] : ORGANIC.star; ctx.globalAlpha = .9; ctx.fill(); n++; } }
+      ctx.globalAlpha = 1;
+    }
+  }
+  // the Ember Refuge: always lit, the brightest
+  if (list.some((c) => c && Number(c.explored) > 0 && !sane(c.px) && !sane(c.py))) { const rx = X(0), ry = Y(0), r = Math.max(4, s * ORGANIC.stars.refuge);
+    if (ctx.createRadialGradient) { const g = ctx.createRadialGradient(rx, ry, 0, rx, ry, r * 4); g.addColorStop(0, "rgba(255,226,160,.55)"); g.addColorStop(1, "rgba(255,226,160,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(rx, ry, r * 4, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = C.refuge; ctx.lineWidth = Math.max(1.2, r * .22); ctx.beginPath(); ctx.arc(rx, ry, r, 0, TAU); ctx.stroke();
+    ctx.fillStyle = "#fff6e0"; ctx.beginPath(); ctx.arc(rx, ry, r * .45, 0, TAU); ctx.fill(); n++; }
+  ctx.restore(); return n;
 }

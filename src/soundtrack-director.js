@@ -14,12 +14,12 @@
 // - A lemur troupe with the Wayfarer brings in one of its own grooves (TROUPE, pickTroupeSong), after a boss and the duel in priority.
 // - The dino duel (DUEL): while the Spinosaurus and the Wild Stegosaurus fight near the Wayfarer, the score is hushed (`hush`)
 //   and battle-sfx.ts carries the fight; no boss theme starts until it is over.
-import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS, barSeconds } from "./soundtrack-songs.js?v=r1555-5360701f15ee";
-import { apertureTier } from "./world.js?v=r1555-5360701f15ee";
-import { townAt } from "./hometowns.js?v=r1555-5360701f15ee";
-import { seededRandom } from "./soundtrack.js?v=r1555-5360701f15ee";
-import { skyWhaleEngaged } from "./sky-whale-hooks.js?v=r1555-5360701f15ee";
-import { octoEngagement } from "./octopus-hooks.js?v=r1555-5360701f15ee";
+import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS, barSeconds } from "./soundtrack-songs.js?v=r1566-f859519555ee";
+import { apertureTier } from "./world.js?v=r1566-f859519555ee";
+import { townAt } from "./hometowns.js?v=r1566-f859519555ee";
+import { seededRandom } from "./soundtrack.js?v=r1566-f859519555ee";
+import { skyWhaleEngaged } from "./sky-whale-hooks.js?v=r1566-f859519555ee";
+import { octoEngagement } from "./octopus-hooks.js?v=r1566-f859519555ee";
 
 export const DIRECTOR = {
   engagedRange: 14, nearRange: 8, bossRange: 22,
@@ -129,6 +129,7 @@ export const BOSS_THEMES = {
   sidelong: "edgeOfSight", /* the Sidelong (2026-12-28): The Edge of Your Sight */
   lumenLynx: "starlitOutrider", /* Lumenlynx (2026-12-29): The Outrider's Starlight */
   kaiju: "furrowAndForge", /* the Joka (2026-12-29): The Furrow and the Forge */
+  rendhorn: "quarryUnmade", /* the Rendhorn (2026-12-31): The Quarry Unmade, a form of the Questing Beast's theme */
   gnashmane: "gnashingJaws", /* Gnashmane (2026-12-29): Teeth in the Grass */
   skySeaDuet: "brassAndBrine", /* both at once (SKY_SEA_MUSIC.duetKey): Brass and Brine */
   ankylo: "stoneRemembers", /* the Ancient Ankylosaurus (Tim, 2026-12-02): the roaming world beast, by its id */
