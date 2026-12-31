@@ -1,133 +1,297 @@
 // The Rendhorn's capture scene (2026-12-31; docs/art-bible.md). It cannot be penned (it is no mount), so its scene plays on its fifth
-// felling (capture-scenes.ts, a `fell` row). The brute is the one the Questing Beast's scene painted (capture-scene-art-3.ts questParts),
-// as the game now draws it (rendhorn-render.ts): the hump of shoulder over a bare chest, great horns sweeping out and forward, long arms with
-// huge forearms, crouched goat legs on cloven hooves, bat wings raised behind, and in its right fist the black slab of its greatsword.
+// felling (capture-scenes.ts, a `fell` row). The brute is the game's own figure (rendhorn-render.ts REND_LOOK: its build, its horns, its
+// wings, its goat legs, the slab of its greatsword), painted as one sculpted body (capture-scene-paint.ts sculpt groups).
 //
-// One shot under a sky the colour of a forge:
-//   0 - 3.4 s  a lava field at the foot of a black ridge, smoke rolling over it; out of the smoke the Rendhorn walks toward you, slow,
-//              the blade dragging behind it through the cinders, sparks off the iron.
-//   3.4 - 5.2  it stops and raises the blade over its shoulder.
-//   5.2 - 5.5  it cuts the air: a rent opens beside it, a slit of red light with a void inside.
-//   5.5 - 9    it stands by the rent, wings lifting; its name.
-// Light plan: the lava below is the key (warm, from beneath and behind: rims on the horns, the shoulders and the blade's edge); the red
-// sky the fill; the rent a second, cold-hot red light. Three depth planes: the far ridge and its smoke, the lava field, the near smoke and
-// embers. Smoke and embers drift in layers; under Reduced Motion and Safe Mode (`calm`) it holds one still, the cut done, the rent open.
-// Bounded like the rest: three body paintings (each inside PAINT.maxArea), painted once while play is calm (a generator, yielding between
-// paintings); deterministic (constants and the engine's value noise only).
-import { paintBody, backlight, bodyActor, paintMasses } from "./capture-scene-paint.ts";
+// Pass 2 (Tim, 2026-12-31: "one dark, murky shot ... the figure is lost in red murk, the blade is unreadable, the lava cracks are simple
+// lines"): a story in five shots on an ash plain at dusk, every one backlit by the low sun behind it (a gold and ember horizon) with a
+// hot rim on its silhouette and the lava under it lighting its chest and forearms from below; the plain a crust of faceted plates split
+// by molten fissures that glow (paintLava: the plates lit by their tilt and lipped by the fissure's light, foreshortened to the horizon).
+//   plain   a wide shot: the ash plain to a black ridge under the dusk, smoke along the ridge, ash and embers rising; far out on the
+//           plain it stands against the sun, wings furled, the greatsword planted at its side.
+//   wings   closer, from low: it unfurls its wings, the membranes glowing through with the sun behind them.
+//   drag    down at the ground: the greatsword dragged through the ash, its point cutting a furrow that runs molten behind it, sparks.
+//   rend    it cuts the air: a rent opens beside it, and out of it comes its own fist, burning, at you.
+//   hero    close, from below: head and horns against the sky, ember eyes, the blade over its shoulder; its name.
+// Three depth planes in each: the sky and ridge, the plain and the brute, near smoke and dark rocks. Smoke, ash and embers drift in
+// layers; under Reduced Motion and Safe Mode (`calm`) every shot holds one still (wings spread, the furrow cut, the fist out), no shake.
+// Bounded: the backdrops painted once and shared, each body painting within PAINT.maxArea and its own build step (a generator that
+// yields after each painting); deterministic (constants and the engine's value noise only).
+import { paintBody, backlight, bodyActor, paintMasses, blank, gridSprite } from "./capture-scene-paint.ts";
+import * as PAINTER from "./capture-scene-paint.ts";
 import { smokeOf } from "./capture-scene-art-3.ts";
-import { seqOf, nameCaption, ell } from "./capture-scene-kit.ts";
-import { REND_NAME } from "./rendhorn.ts";
+import { seqOf, nameCaption, showAt } from "./capture-scene-kit.ts";
+import { vnoise } from "./pixel-scene.ts";
+import { REND_NAME, REND_VIEW } from "./rendhorn.ts";
+import { REND_LOOK } from "./rendhorn-render.ts";
 
 const f = Object.freeze;
-export const REND_SCENE_PALETTE = f({
-  ink: "#070406", tx: "#f4e6d8",
-  sk0: "#12060a", sk1: "#2a0c10", sk2: "#4a1414", sk3: "#7a2418", sk4: "#a8401e", sk5: "#d66a2a",
-  rk0: "#0c0709", rk1: "#1a0f10", rk2: "#2a1816", rk3: "#3e221c", rk4: "#5a3022",
-  lv0: "#5a1206", lv1: "#c43a0c", lv2: "#ff7a1e", lv3: "#ffd27a",
-  sm0: "#1e0e10", sm1: "#3a1a16", sm2: "#5e2a1e",
-  fu0: "#0e080a", fu1: "#1c1012", fu2: "#2e1a18", fu3: "#4a2a22", fu4: "#7a4030",
-  sn0: "#2a1416", sn1: "#4a2a28", sn2: "#74463c", sn3: "#a46a56",
-  hn0: "#3e2c1e", hn1: "#8a7254", hn2: "#c9b48e", hn3: "#f2e6cc",
-  wg0: "#1c0a0c", wg1: "#3e1414", wg2: "#6a2420", wg3: "#a83a26",
-  ir0: "#0e0e12", ir1: "#26272c", ir2: "#4a4c54", ir3: "#8a8e98",
-  ey0: "#a8401a", ey1: "#ffd27a",
-  rt0: "#3a020c", rt1: "#c8102e", rt2: "#ff6a7a", rt3: "#fff0f2",
+// This module's own per-pixel passes, in the painter's work count where the painter keeps one (the build budget).
+const postWork = (n) => { const W = PAINTER["PAINT_WORK"]; if (W && W.by) W.by.post = (W.by.post || 0) + n; };
+export const REND_SCENE_PALETTE = f({ // (48 colours at most: capture-scenes.test.ts)
+  ink: "#070406", tx: "#f6ead8",
+  // the dusk: indigo overhead, wine, ember, the gold of the sun on the horizon (the smoke drifts in the same wines)
+  sk0: "#0d0816", sk1: "#1d0e26", sk2: "#36122c", sk3: "#5e1a26", sk4: "#9c3020", sk5: "#d8601e", sk6: "#f6a040",
+  rg0: "#140c18", rg1: "#22142a", rg2: "#34203a", // the far ridge (cool, backlit)
+  as0: "#110b0c", as1: "#1e1415", as2: "#2e201e", as3: "#433026", as4: "#5e402e", // the ash crust and the near rocks
+  lv0: "#4a1006", lv1: "#9e260a", lv2: "#e4520e", lv3: "#ff9a2a", lv4: "#ffd890", // the molten fissures, the rim of the sun on it
+  fu0: "#0e0809", fu1: "#1c1012", fu2: "#2e1a1a", fu3: "#462822", fu4: "#6a3c2c", // its fur
+  sn1: "#40201c", sn2: "#623228", sn3: "#8e4c38", sn4: "#bc7458", // its bare skin
+  hn1: "#7e6a4c", hn2: "#bba582", hn3: "#e4d6b6", // horn
+  wg1: "#3e1212", wg2: "#6a1e18", wg3: "#a63a20", // membrane
+  ir1: "#17181c", ir2: "#2a2c33", ir3: "#4a4d57", ir4: "#9aa0ae", // black iron, its bevel
+  ey1: "#ffb347", rt1: "#c8102e", rt2: "#ff6a7a", bl0: "#5a0410", bl2: "#ff5a3a", // the eyes; the rent and the blood-fire
 });
-export const REND_SCENE = f({ w: 180, h: 320, duration: 9200, walk: f([0, 3.4]), raise: f([3.4, 5.2]), cut: 5.2, cutTime: .3, title: REND_NAME });
+export const REND_SCENE = f({ w: 180, h: 320, title: REND_NAME,
+  shots: f({ plain: 2400, wings: 1900, drag: 1900, rend: 2300, hero: 3000 }), // ms
+  horizon: 176, // the plain's horizon (the sun sits on it)
+  cut: 1.0, // the rend shot: when the blade cuts the air (s)
+});
 
-// ------------------------------------------------------------------ the body (faithful to the scene's brute and the game's drawing)
+// ------------------------------------------------------------------ the brute (the game's figure: REND_LOOK, posed and painted)
 const MATS = f({
-  fur: { ramp: ["ink", "fu0", "fu1", "fu2", "fu3", "fu4"], tex: "fur", texK: .55, rim: "lv2" },
-  skin: { ramp: ["ink", "sn0", "sn1", "sn2", "sn3"], tex: "skin", texK: .4, rim: "lv2" },
-  wing: { ramp: ["ink", "wg0", "wg1", "wg2", "wg3"], tex: "soft", trans: .45, vein: "wg0", rim: "lv2" },
-  horn: { ramp: ["hn0", "hn1", "hn2", "hn3"], spec: .05, glint: "hn3", rim: "lv3" },
-  hoof: { ramp: ["ink", "rk1", "rk2", "rk3"], spec: .04, glint: "rk4" },
-  iron: { ramp: ["ink", "ir1", "ir1", "ir2", "ir3"], tex: "metal", spec: .05, glint: "ir3", rim: "lv2" },
-  eye: { ramp: ["ey0", "ey0", "ey1"], emit: .95, spec: .3, glint: "ey1" },
+  fur: { ramp: ["ink", "fu0", "fu1", "fu2", "fu3", "fu4"], tex: "fur", texK: .28, rim: "lv3" },
+  skin: { ramp: ["ink", "fu1", "sn1", "sn2", "sn3", "sn4"], tex: "skin", texK: .22, rim: "lv3" },
+  horn: { ramp: ["as3", "hn1", "hn2", "hn3", "tx"], spec: .06, glint: "tx", rim: "lv4" },
+  wing: { ramp: ["ink", "fu1", "wg1", "wg1", "wg2", "wg3"], tex: "soft", trans: .3, vein: "fu1", rim: "lv3" },
+  bone: { ramp: ["ink", "fu1", "fu2", "fu3"], rim: "lv3" },
+  hoof: { ramp: ["ink", "as1", "as2", "as3"], spec: .05, glint: "as4" },
+  iron: { ramp: ["ink", "ink", "ink", "ir1", "ir1", "ir2"], tex: "metal", texK: .25, rim: "lv3" }, // no specular: its flat faces the camera (a glint would whiten the whole slab)
+  edge: { ramp: ["ir3", "ir4", "tx"], emit: .55, spec: .2, glint: "tx" },
+  grip: { ramp: ["ink", "fu2", "as4"] },
+  eye: { ramp: ["lv1", "ey1", "ey1", "lv4"], emit: .7, spec: .3, glint: "lv4" },
+  tooth: { ramp: ["hn1", "hn2", "hn3", "tx"], spec: .1, glint: "tx" },
+  fire: { ramp: ["bl0", "rt1", "rt1", "bl2", "lv4"], emit: .5 },
 });
-const LIGHT = backlight([0, 1], [-.2, .5, .6], { keyK: .35, rough: .4, rimK: 2.2, edgeRim: false });
-// The brute seen from the front, its origin `o` in the painting: `pose` "drag" (the blade trailing at its right side), "raise" (over its
-// right shoulder) or "cut" (swept across in front of it, held level to its left); `flap` lifts the wings.
-function rendParts(pose, flap = 0) {
-  const P = [], o = [110, 92], c = (a, b, r, m) => P.push({ k: "cap", a: [a[0] + o[0], a[1] + o[1], a[2] ?? 0], b: [b[0] + o[0], b[1] + o[1], b[2] ?? 0], r, m }), e = (q, r, m, rot = 0) => P.push({ k: "ell", c: [q[0] + o[0], q[1] + o[1], q[2] ?? 0], r, m, rot });
-  // the wings, raised behind its shoulders: arm, forearm, three fingers, the membrane between them and back to its flank
-  for (const d of [-1, 1]) { const a = flap * d, rot = ([x, y]) => [d * 16 + (x - d * 16) * Math.cos(a) - (y + 26) * Math.sin(a), -26 + (x - d * 16) * Math.sin(a) + (y + 26) * Math.cos(a)];
-    const R = [d * 16, -26], E = rot([d * 40, -60]), W = rot([d * 70, -52]), T = [rot([d * 96, -26]), rot([d * 92, 6]), rot([d * 76, 28]), rot([d * 52, 34])];
-    P.push({ k: "mem", pts: [R, E, W, T[0], T[1], T[2], T[3], [d * 22, 6]].map(([x, y]) => [x + o[0], y + o[1]]), z: -10, m: "wing", veins: T.map((t) => [W[0] + o[0], W[1] + o[1], t[0] + o[0], t[1] + o[1]]), tilt: [d * .25, .1], hub: [W[0] + o[0], W[1] + o[1]], fold: .5, folds: 3 });
-    c([R[0], R[1], -6], [E[0], E[1], -6], [5, 3.6], "fur"); c([E[0], E[1], -6], [W[0], W[1], -6], [3.6, 2.6], "fur"); T.forEach((t) => c([W[0], W[1], -6], [t[0], t[1], -7], [2, .5], "fur")); }
-  // goat legs: a heavy furred haunch, the knee forward, the hock back, a lean cannon, cloven hooves
-  for (const d of [-1, 1]) { e([d * 14, 30, 2], [11, 14, 10], "fur"); c([d * 16, 34, 6], [d * 20, 48, 9], [8, 6], "fur"); c([d * 20, 48, 9], [d * 18, 62, 5], [5.5, 3.5], "fur"); c([d * 18, 62, 5], [d * 19, 76, 8], [3.4, 2.6], "fur");
-    c([d * 17, 77, 10], [d * 15, 81, 11], [2.4, 1.8], "hoof"); c([d * 21, 77, 10], [d * 23, 81, 11], [2.4, 1.8], "hoof"); [-1, 1].forEach((k) => c([d * 18 + k * 3, 58, 6], [d * 18 + k * 4.5, 66, 6], [1.6, .3], "fur")); } // the shag at the hock
-  // the trunk: a waist under a great hump of shoulder and back, a bare chest of two great pectorals over a ridged belly
-  e([0, 16, 0], [16, 18, 11], "fur"); e([0, -8, 4], [24, 16, 13], "fur"); e([0, -24, -2], [32, 12, 12], "fur");
-  for (const d of [-1, 1]) e([d * 11, -12, 14], [12, 9, 6], "skin", d * .35);
-  e([0, 4, 13], [9, 11, 5], "skin"); [-2, 4, 10].forEach((y) => c([-5, y, 17], [5, y, 17], [.8, .8], "fur"));
-  // the arms: shoulder masses, furred upper arms, huge bare forearms, fists; its right (screen left) holds the blade per pose
-  const sword = (hx, hy, ang, len = 120, z = 18) => { const cx = hx + Math.cos(ang) * len * .5, cy = hy + Math.sin(ang) * len * .5; P.push({ k: "box", c: [cx + o[0], cy + o[1], z], s: [len * .5, 6.5, 3], rot: ang, bev: 2, m: "iron" });
-    P.push({ k: "box", c: [hx + Math.cos(ang) * 4 + o[0], hy + Math.sin(ang) * 4 + o[1], z + 2], s: [2, 11, 2], rot: ang, bev: 1, m: "iron" }); c([hx - Math.cos(ang) * 6, hy - Math.sin(ang) * 6, z + 3], [hx + Math.cos(ang) * 2, hy + Math.sin(ang) * 2, z + 3], [2.4, 2.4], "fur"); };
-  const arm = (d, el, wr, fist) => { e([d * 30, -26, 6], [15, 13, 12], "fur"); c([d * 33, -22, 8], el, [9, 7.5], "fur"); c(el, [el[0] + (wr[0] - el[0]) * .45, el[1] + (wr[1] - el[1]) * .45, 12], [7.5, 10], "skin"); c([el[0] + (wr[0] - el[0]) * .45, el[1] + (wr[1] - el[1]) * .45, 12], wr, [10, 6], "skin"); e(fist, [7, 7, 6], "skin"); };
-  if (pose === "raise") { arm(-1, [-44, -38, 12], [-30, -62, 14], [-27, -66, 16]); sword(-27, -66, -2.2, 124); }
-  else if (pose === "cut") { arm(-1, [-30, 0, 14], [6, 10, 20], [10, 11, 22]); sword(10, 11, -.08, 124, 34); }
-  else { arm(-1, [-40, 2, 10], [-40, 26, 12], [-40, 30, 13]); sword(-40, 30, 2.25, 120); }
-  arm(1, [40, 2, 10], [38, 26, 12], [38, 30, 13]);
-  // the head, low and forward between the shoulders: a heavy brow, ember eyes, the horns sweeping out, up and forward to points
-  e([0, -30, 14], [12, 11, 11], "fur"); e([0, -21, 20], [8, 6, 7], "fur"); c([-9, -37, 20], [9, -37, 20], [3.4, 3.4], "fur");
-  for (const d of [-1, 1]) { c([d * 7, -38, 16], [d * 20, -50, 14], [4.6, 3.6], "horn"); c([d * 20, -50, 14], [d * 36, -54, 14], [3.6, 2.6], "horn"); c([d * 36, -54, 14], [d * 44, -48, 18], [2.6, 1.6], "horn"); c([d * 44, -48, 18], [d * 46, -56, 22], [1.6, .3], "horn");
-    e([d * 5, -31, 26], [3.2, 1.2, 1], "eye", d * .35); }
+// The light plan: the sun low behind it (a hot rim on its upper and sun-side edges), the lava's light from below and in front (its key,
+// warm, on the chest's underside, the forearms, the blade's flat), a little cool fill from the dusk overhead. No ragged edge.
+const LIGHT = backlight([-.45, -1], [.25, .45, .85], { keyK: .62, amb: .05, fill: .06, rimK: 1.25, edgeRim: false, rough: 0, gamma: 1.3 });
+// Pose keys (the body's frame, tiles, as rendhorn-render.ts swordPose): the sword hand and the blade's direction; the free fist.
+const POSES = f({
+  rest: f({ hand: f([.24, .62, .86]), dir: f([.28, .42, -.62]), free: f([.18, -.64, .86]) }),
+  drag: f({ hand: f([-.02, .72, .76]), dir: f([-.88, .3, -.36]), free: f([.22, -.66, .9]) }),
+  raise: f({ hand: f([.02, .16, 2.2]), dir: f([-.35, .05, .94]), free: f([.3, -.6, 1.0]) }),
+  cut: f({ hand: f([.5, -.42, 1.34]), dir: f([.32, -.95, -.04]), free: f([-.2, -.6, 1.1]) }),
+  shoulder: f({ hand: f([.3, .36, 1.42]), dir: f([-.5, .26, .83]), free: f([.36, -.5, 1.12]) }),
+});
+// The skull for the painting (the game's masses, the muzzle set lower so the eyes show under the brow): cranium, brow, muzzle, jaw.
+const SKULL = f([f([0, 0, .04, .13, .14, .12]), f([.1, 0, .09, .07, .15, .04]), f([.2, 0, -.06, .11, .085, .07]), f([.12, 0, -.11, .1, .11, .055])]);
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = (v) => Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1e-6;
+// Two-bone reach from a toward t (lengths l1, l2), the middle joint bent toward `bend`: [mid, end].
+function reach(a, t, l1, l2, bend) {
+  let d = sub(t, a), D = len(d); const max = (l1 + l2) * .999; if (D > max) { d = d.map((v) => v * max / D); D = max; }
+  const u = d.map((v) => v / D), along = (l1 * l1 + D * D - l2 * l2) / (2 * D), up = Math.sqrt(Math.max(0, l1 * l1 - along * along)), dot = bend[0] * u[0] + bend[1] * u[1] + bend[2] * u[2];
+  let p = [bend[0] - u[0] * dot, bend[1] - u[1] * dot, bend[2] - u[2] * dot]; const pl = len(p); p = p.map((v) => v / pl);
+  return [[a[0] + u[0] * along + p[0] * up, a[1] + u[1] * along + p[1] * up, a[2] + u[2] * along + p[2] * up], [a[0] + d[0], a[1] + d[1], a[2] + d[2]]];
+}
+// The brute's parts: `pose` (a POSES key), `wings` 0 furled .. 1 spread, `yaw` (0 facing you, + its front turned to your right), `K`
+// pixels a tile, `o` its feet in the painting, `legs` false for a shot that never shows them, `step` a stride (the near hoof forward).
+function bruteParts({ pose = "rest", wings = 0, yaw = .3, K = 50, o = [90, 150], legs = true, step = 0, crouch = 0, flare = 0, arms = true }) {
+  const L = REND_LOOK, P = [], c = Math.cos(yaw), s = Math.sin(yaw), Q = POSES[pose], bl = K * .07;
+  const pj = (q) => [o[0] + (-q[1] * c + q[0] * s) * K, o[1] - q[2] * K, (q[1] * s + q[0] * c) * K];
+  const cap = (a, b, r0, r1, m, sg = 1, x = {}) => P.push({ k: "cap", a: pj(a), b: pj(b), r: [r0 * K, r1 * K], m, sg, blend: bl, ...x });
+  const capN = (a, b, r0, r1, m) => P.push({ k: "cap", a: pj(a), b: pj(b), r: [r0 * K, r1 * K], m });
+  const ell = (q, ef, er, eu, m, sg = 1, x = {}) => P.push({ k: "ell", c: pj(q), r: [Math.sqrt((er * c) ** 2 + (ef * s) ** 2) * K, eu * K, Math.sqrt((er * s) ** 2 + (ef * c) ** 2) * K], m, sg, blend: bl, ...x });
+  const top = [L.top.f + crouch * .3, 0, L.top.z - crouch], pel = [L.pelvis.f, 0, L.pelvis.z - crouch], lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  // the trunk: lofted through the game's levels, the yoke over the shoulders, the bare chest's plates and the belly on its front
+  const ch = lerp3(pel, top, .74), wa = lerp3(pel, top, .36), bb = K * .12;
+  ell([ch[0] + .03, 0, ch[2]], .3, .47, .3, "fur", 1, { blend: bb }); // the ribcage under the chest and the lats
+  ell([wa[0], 0, wa[2]], .21, .27, .24, "fur", 1, { blend: bb }); // the waist
+  ell([pel[0], 0, pel[2] + .04], .22, .29, .16, "fur", 1, { blend: bb }); // the hips
+  ell([top[0] + L.yoke[0], 0, top[2] + L.yoke[1]], L.yoke[2], L.yoke[3], L.yoke[4] * 1.3, "fur", 1, { blend: bb }); // the yoke
+  for (const sd of [-1, 1]) ell([ch[0] + .22, sd * .19, ch[2] + .05], .09, .2, .12, "skin", 1, { blend: K * .05 }); // the pectoral plates
+  ell([wa[0] + .16, 0, (ch[2] + wa[2]) / 2 - .04], .08, .15, .3, "skin", 1, { blend: K * .06 }); // the belly
+  // the neck into the head, held forward; the skull's masses (cranium, brow, muzzle, jaw), the eyes, fangs and tusks
+  const head = [L.head.f + crouch * .38, 0, L.head.z - crouch * 1.08], neck = [L.neck.f + crouch * .3, 0, L.neck.z - crouch];
+  cap(neck, head, L.neckW[0], L.neckW[1], "fur");
+  for (const [hf, hr, hz, ef, er, ez] of SKULL) ell([head[0] + hf, hr, head[2] + hz], ef, er, ez, "fur", 2, { blend: K * .03 });
+  for (const sd of [-1, 1]) { const e = [head[0] + .175, sd * .085, head[2] + .028]; if (sd * .5 * s + .85 * c > .15) ell(e, .02, L.eyeR * (1.25 + flare * .3), L.eyeR * .5, "eye", 0); // only an eye turned toward you
+    capN([head[0] + .2, sd * .055, head[2] - .07], [head[0] + .22, sd * .052, head[2] - .135], .014, .003, "tooth");
+    capN([head[0] + .16, sd * .085, head[2] - .1], [head[0] + .19, sd * .1, head[2] - .02], .016, .004, "tooth");
+    // the horns: one swept tube each through the game's points (its own sculpt group, so it is smooth from root to tip)
+    const H = L.horn; for (let k = 0; k + 1 < H.length; k++) cap([head[0] + H[k][0], sd * H[k][1], head[2] + H[k][2]], [head[0] + H[k + 1][0], sd * H[k + 1][1], head[2] + H[k + 1][2]], H[k][3], H[k + 1][3], "horn", sd < 0 ? 3 : 4, { blend: K * .02 }); }
+  // the arms: the deltoid's cap, a furred upper arm over the biceps, the heavy bare forearm, the fist; the right one on the sword
+  for (const sd of [-1, 1]) { const sh = [L.shoulder.f + crouch * .3, sd * L.shoulder.r, L.shoulder.z - crouch], A = L.arm, tgt = sd > 0 ? Q.hand : Q.free;
+    const [el, wr] = reach(sh, [tgt[0], sd > 0 ? tgt[1] : tgt[1], tgt[2]], A.upper, A.fore, [-.5, sd * .8, -.25]), mid = lerp3(el, wr, .3), fist = lerp3(el, wr, 1 + A.fist * .9 / A.fore);
+    ell([sh[0], sd * (L.shoulder.r + .01), sh[2] + .03], .15, .15, .13, "fur", 1, { blend: K * .1 });
+    cap(sh, el, A.w[0], A.w[1], "skin"); cap(el, mid, A.w[1], A.w[1] * 1.35, "skin"); cap(mid, wr, A.w[1] * 1.35, A.w[2], "skin"); ell(fist, A.fist, A.fist, A.fist * .92, "skin");
+    if (sd > 0) { const d = Q.dir, dl = len(d), u = d.map((v) => v / dl), tip = [fist[0] + u[0] * REND_VIEW.sword, fist[1] + u[1] * REND_VIEW.sword, Math.max(0, fist[2] + u[2] * REND_VIEW.sword)];
+      const a = pj(fist), b = pj(tip), ang = Math.atan2(b[1] - a[1], b[0] - a[0]), Ls = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = Math.cos(ang), uy = Math.sin(ang), w = REND_VIEW.blade * K * .5, z = (a[2] + b[2]) / 2 + 2;
+      // the greatsword: the grip back through the fist, a bar of a guard, the slab with its bright bevel along the cutting edge
+      P.push({ k: "cap", a: [a[0] - ux * K * .28, a[1] - uy * K * .28, a[2]], b: [a[0] + ux * K * .08, a[1] + uy * K * .08, a[2]], r: [K * .04, K * .04], m: "grip" });
+      P.push({ k: "box", c: [a[0] + ux * K * .12, a[1] + uy * K * .12, a[2] + 1], s: [K * .035, w * 1.5, K * .05], rot: ang, bev: 1, m: "iron" });
+      const bx = a[0] + ux * (K * .14 + Ls / 2), by = a[1] + uy * (K * .14 + Ls / 2);
+      P.push({ k: "box", c: [bx, by, z], s: [Ls / 2 - K * .07, w, K * .05], rot: ang, bev: Math.max(1, K * .02), m: "iron" });
+      P.push({ k: "box", c: [bx - uy * w * .82, by + ux * w * .82, z + 1], s: [Ls / 2 - K * .09, Math.max(.8, w * .16), K * .04], rot: ang, bev: .5, m: "edge" }); } }
+  // the legs: the goat's (a heavy thigh, the knee forward, the reverse-bent hock, the cannon, the cloven hoof)
+  if (legs) for (const sd of [-1, 1]) { const Lg = L.leg, hip = [L.hip.f, sd * L.hip.r, L.hip.z - crouch], fw = sd > 0 ? step : -step * .4, toe = [fw + .14, sd * (L.hip.r + .05), 0], fet = [fw + .02, toe[1], .08];
+    const [knee, hock] = reach(hip, [fet[0] - .1, fet[1], fet[2] + Lg.cannon * .94], Lg.thigh, Lg.shin, [1, 0, 0]), gas = lerp3(knee, hock, .3);
+    cap(hip, knee, Lg.w[0], Lg.w[1], "fur"); cap(knee, gas, Lg.w[1], Lg.w[1] * 1.35, "fur"); cap(gas, hock, Lg.w[1] * 1.35, Lg.w[2], "fur"); cap(hock, fet, Lg.w[2], Lg.w[3], "fur");
+    for (const t of [-1, 1]) capN([fet[0], fet[1] + t * .025, .06], [toe[0], toe[1] + t * .035, .02], .04, .028, "hoof"); }
+  // the wings: membranes from the back between the finger bones, half-furled .. spread (the game's points), the bones over them
+  for (const sd of [-1, 1]) { const W = L.wing, lp = (k) => { const a = W.folded[k], b = W.spread[k]; return [a[0] + (b[0] - a[0]) * wings, sd * (a[1] + (b[1] - a[1]) * wings), a[2] + (b[2] - a[2]) * wings - crouch]; };
+    const root = [W.root[0], sd * W.root[1], W.root[2] - crouch], bod = [W.body[0], sd * W.body[1], W.body[2] - crouch], el = lp(0), wr = lp(1), T = [lp(2), lp(3), lp(4), lp(5)];
+    const zw = pj([-.3, sd * .3, 1.5])[2] - K * .25, xy = (q) => { const p = pj(q); return [p[0], p[1]]; }, hub = xy(wr);
+    P.push({ k: "mem", pts: [xy(root), xy(el), hub, ...T.map(xy), xy(bod)], z: zw, m: "wing", veins: T.map((t) => [hub[0], hub[1], ...xy(t)]), tilt: [-sd * .2, .1], hub, fold: .3 + (1 - wings) * .6, folds: 3 });
+    capN(root, el, .05, .036, "bone"); capN(el, wr, .036, .028, "bone"); for (const t of T) capN(wr, t, .022, .007, "bone");
+    capN(wr, [wr[0] + .02, wr[1] + sd * .02, wr[2] + .1], .025, .004, "tooth"); }
   return P;
 }
+function* paintFrames(make, poses) { const fr = {}; for (const [name, list] of Object.entries(poses)) { fr[name] = []; for (const p of list) { fr[name].push(make(p)); yield; } } return fr; }
+const brute = (o, w, h, seed = 9321, light = LIGHT, mats = MATS) => paintBody(bruteParts(o), { w, h, mats, light, seed });
+// The close shot's materials: the body a step darker (a silhouette with form in it), its lit details unchanged.
+const HERO_MATS = f({ ...MATS, fur: { ...MATS.fur, ramp: ["ink", "ink", "ink", "fu0", "fu1", "fu2"], rim: "sk4" }, skin: { ...MATS.skin, ramp: ["ink", "ink", "fu1", "fu1", "sn1", "sn2"], rim: "sk4" }, horn: { ...MATS.horn, ramp: ["as3", "hn1", "hn1", "hn2", "hn3"], spec: .02 }, wing: { ...MATS.wing, ramp: ["ink", "fu1", "fu1", "wg1", "wg2"], trans: .25 } });
+// The close shot: against the sun, mostly silhouette: little key, the rim on every edge toward the sky, the eyes and the blade's edge lit.
+const HERO_LIGHT = backlight([0, -1], [.2, .4, .9], { keyK: .32, amb: .03, fill: .04, rimK: .7, edgeRim: false, rough: 0, gamma: 1.4 });
 
-// ------------------------------------------------------------------ the scene
-const W = REND_SCENE.w, H = REND_SCENE.h, HORIZON = 196;
-function field(calm) {
-  const crack = (pts, w = "lv1") => ({ shape: "poly", open: true, points: pts, stroke: w });
-  return {
-    id: "ashField", w: W, h: H, period: 12, still: .3, seed: 9311, palette: REND_SCENE_PALETTE,
-    layers: [
-      { id: "sky", kind: "sky", stops: [[0, "sk0"], [60, "sk1"], [120, "sk2"], [160, "sk3"], [190, "sk4"], [200, "sk5"]] },
-      { kind: "glow", x: 90, y: HORIZON, r: 120, squash: 3, tint: "lv2", amounts: [.08, .18, .3], into: ["sk2", "sk3", "sk4", "sk5"], only: ["sky"], falloff: 1.3 },
-      { id: "ridge", kind: "mass", points: [[-8, 200], [10, 170], [30, 158], [52, 166], [70, 150], [96, 160], [118, 146], [140, 158], [162, 152], [W + 8, 166], [W + 8, 206], [-8, 206]], ramp: ["rk0", "rk1", "rk2"], value: .4, texture: .3, lit: .3, light: [0, 1], jag: 2, seed: 9312 },
-      smokeOf(calm, "farSmoke", [0, 130, W, 80], { scale: [36, 10], ramp: ["sm0", "sm1", "sm2"], threshold: .5, profile: [0, .55, 1], speed: [1, 0], seed: 9313 }),
-      { id: "plain", kind: "mass", points: [[-8, 198], [60, 194], [120, 197], [W + 8, 193], [W + 8, H + 8], [-8, H + 8]], ramp: ["ink", "rk0", "rk1", "rk2"], value: .35, texture: .35, lit: .3, light: [0, 1], jag: 1.2, seed: 9314 },
-      { id: "cracks", kind: "vector", area: [0, 190, W, 130], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: [
-        crack([[0, 232], [22, 226], [40, 236], [62, 228]]), crack([[118, 240], [140, 230], [160, 238], [W, 232]]), crack([[30, 262], [54, 254], [70, 266], [96, 258]], "lv2"),
-        crack([[110, 280], [128, 272], [150, 284], [176, 276]], "lv2"), crack([[6, 300], [30, 292], [44, 304]], "lv1"), crack([[70, 210], [86, 206], [104, 212]], "lv0"), crack([[140, 214], [160, 208]], "lv0")] },
-      { id: "pools", kind: "mass", shapes: [ell(34, 246, 16, 3.5, 14), ell(150, 262, 20, 4, 14), ell(70, 296, 26, 5, 16), ell(128, 222, 9, 2, 12)], ramp: ["lv0", "lv1", "lv2", "lv3"], value: .6, texture: .3, lit: .7, light: [0, -1], jag: 1, seed: 9317 }, // pools of standing lava, the field's key light
-      { kind: "glow", x: 90, y: 260, r: 110, squash: 1.6, tint: "lv1", amounts: [.06, .12], into: ["rk0", "rk1", "rk2", "ink"], only: ["plain"], falloff: 1.2 },
-      { id: "beast", kind: "vector", area: [0, 30, W, 260], shapes: [] }, // replaced by the painted brute
-      { id: "rent", kind: "vector", area: [0, 30, W, 260], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: [] }, // replaced by the rent
-      smokeOf(calm, "nearSmoke", [0, 262, W, 58], { scale: [44, 12], ramp: ["sm0", "sm1", "sm2"], threshold: .62, profile: [0, .5, 1], speed: [-1, 0], seed: 9315 }),
-      { kind: "particles", area: [0, 120, W, 190], count: calm ? 0 : 26, drift: [4, -38], wobble: 5, bob: 2, ramp: ["lv1", "lv2", "lv3"], cycles: 1, spread: 2, seed: 9316 },
-    ],
-  };
+// ------------------------------------------------------------------ the plain: faceted crust, molten fissures, foreshortened
+// paintLava: the ground seen from a little above, `yh` its horizon; a jittered cell lattice laid on the ground plane (each cell a crust
+// plate tilted its own way, lit by its tilt, darker and cooler toward the horizon's haze), the fissures between the plates molten (white
+// gold at their hearts, orange, deep red at their lips) and widening into rivers where the noise says, the plates' edges lipped by the
+// glow; a few cells sunk into pools. `cell` the plates' size: pixels across at the bottom row.
+const LAVA = f({ crust: f(["ink", "as0", "as1", "as2", "as3", "as4"]), melt: f(["lv0", "lv1", "lv2", "lv3", "lv4", "tx"]), crack: .03, river: .12, lip: 2.2, pool: .025, haze: 46, seed: 9330 });
+const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);
+function paintLava(out, W, H, yh, y0, o = {}) {
+  const cell = o.cell || 24, fy = o.fy || 2200, cx = o.cx ?? W / 2, Hc = (H - yh) / cell, S = o.seed || LAVA.seed, C = LAVA.crust, Mt = LAVA.melt, lx = -.5, ly = -.6; let n = 0;
+  for (let y = Math.max(y0, Math.ceil(yh + 1)); y < H; y++) { const d = y + .5 - yh, gz = fy / d, haze = Math.max(0, 1 - d / LAVA.haze);
+    for (let x = 0; x < W; x++) { const gx = (x + .5 - cx) * Hc / d; let b1 = 9, b2 = 9, ci = 0, cj = 0; const gi = Math.floor(gx), gj = Math.floor(gz);
+      for (let j = gj - 1; j <= gj + 1; j++) for (let i = gi - 1; i <= gi + 1; i++) { const px = i + vnoise(i, j, S) * .9, pz = j + vnoise(i + 71, j, S) * .9, dd = (px - gx) ** 2 + (pz - gz) ** 2;
+        if (dd < b1) { b2 = b1; b1 = dd; ci = i; cj = j; } else if (dd < b2) b2 = dd; }
+      n += 9; const e = (Math.sqrt(b2) - Math.sqrt(b1)) * .5, wid0 = LAVA.crack + LAVA.river * Math.max(0, vnoise(gx * .25, gz * .25, S + 5) - .45) * 2.2, bay = BAY[(y & 3) * 4 + (x & 3)];
+      const fp = Math.max(Hc / d, fy / (d * d)) * .5, wid = fp > wid0 ? (wid0 > LAVA.crack * 1.8 ? wid0 * .5 : 0) : wid0; // far off, only the rivers show (a fissure thinner than a pixel would sparkle)
+      const pool = fp < .3 && vnoise(ci + 7, cj + 3, S + 9) < LAVA.pool && b1 < .16; // (no pools too far off to be more than a speck)
+      let name;
+      // molten (dimmed into the haze far off), or a crust plate
+      if (e < wid || pool) { const k = pool ? 1 - Math.sqrt(b1) / .4 : 1 - e / wid, v = (k * (.75 + .25 * (1 - haze)) + (vnoise(gx * 2, gz * 2, S + 3) - .5) * .25) * (1 - haze * .75); name = Mt[Math.max(0, Math.min(Mt.length - 1, Math.floor(v * (Mt.length - 1) + .5 + (bay - .5) * .8)))]; }
+      else { const tx = vnoise(ci + 13, cj, S) - .5, tz = vnoise(ci, cj + 29, S) - .5, lip = Math.max(0, 1 - (e - wid) / (wid * LAVA.lip));
+        let v = .42 + (tx * lx + tz * ly) * 1.1 + (vnoise(gx * 3, gz * 3, S + 7) - .5) * .12 + lip * lip * .55; v = v * (1 - haze * .5) + haze * .3;
+        const lv = Math.max(0, Math.min(C.length - 1, Math.floor(v * (C.length - 1) + .5 + (bay - .5) * .6))); name = lip > .7 && bay < lip - .55 ? "lv1" : C[lv]; }
+      out[y * W + x] = name; } }
+  postWork(n);
 }
-// The rent: a slit of red light torn in the air beside it, a void inside, a glow round it; it opens with the cut.
-function rentShapes() {
+const W = REND_SCENE.w, H = REND_SCENE.h, YH = REND_SCENE.horizon;
+// The sky, the sun's glow on the horizon behind where it stands (`sx`), the far ridge, smoke along it.
+function skyLayers(calm, sx, yh = YH) {
   return [
-    { shape: "poly", points: [[0, -50], [6, -34], [4, -26], [11, -12], [7, 2], [10, 14], [4, 26], [3, 38], [0, 48], [-3, 36], [-6, 24], [-4, 12], [-10, 0], [-7, -12], [-9, -24], [-4, -34]], fill: "rt0", stroke: "rt1" },
-    { shape: "poly", points: [[0, -40], [3, -28], [6, -12], [4, 2], [6, 14], [2, 28], [0, 38], [-2, 26], [-4, 12], [-6, 0], [-4, -14], [-5, -26]], fill: "ink", stroke: "rt2" },
-    { shape: "poly", open: true, points: [[0, -50], [1, -36], [-1, -22], [2, -8], [-1, 6], [2, 20], [0, 34], [0, 48]], stroke: "rt3" },
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [yh - 110, "sk1"], [yh - 62, "sk2"], [yh - 34, "sk3"], [yh - 16, "sk4"], [yh - 5, "sk5"], [yh, "sk6"]] },
+    { kind: "glow", x: sx, y: yh, r: 120, squash: 2.4, tint: "lv4", amounts: [.12, .3, .55], into: ["sk2", "sk3", "sk4", "sk5", "sk6"], only: ["sky"], falloff: 1.4 },
+    smokeOf(calm, "highSmoke", [0, yh - 120, W, 70], { scale: [60, 10], ramp: ["sk1", "sk2", "sk3"], threshold: .58, profile: [0, .5, 1], speed: [1, 0], seed: 9341, light: [0, 1], lit: .5 }),
   ];
 }
+const ridgePts = (yh) => [[-8, yh + 4], [-8, yh - 12], [14, yh - 20], [30, yh - 14], [48, yh - 26], [64, yh - 18], [80, yh - 8], [104, yh - 12], [122, yh - 28], [140, yh - 20], [158, yh - 30], [W + 8, yh - 16], [W + 8, yh + 4]];
+function* ridge(yh, id) { const sc = { w: W, h: H, layers: [{ id, kind: "mass", points: ridgePts(yh), ramp: ["rg0", "rg1", "rg2", "rg2"], light: [-.4, -1], jag: 1.5, seed: 9312 }] };
+  const p = yield* paintMasses(sc, { [id]: { ramp: ["rg0", "rg1", "rg2", "rg2"], cell: 7, stretch: [1.6, .7], key: [-.4, -.8, .4], value: .2, gain: .45, lip: "sk5", lipMin: .5 } }); return p.layers[0]; }
+function* rocks(id, shapes) { const sc = { w: W, h: H, layers: [{ id, kind: "mass", shapes, ramp: ["ink", "as0", "as1", "as2", "as3"], light: [.3, -1], jag: 2, seed: 9318 }] };
+  const p = yield* paintMasses(sc, { [id]: { ramp: ["ink", "as0", "as1", "as2", "as3"], cell: 9, stretch: [1.4, .8], key: [.3, -.8, .5], value: .08, gain: .6, lip: "lv2", lipMin: .55 } }); return p.layers[0]; }
+const ashFall = (calm, area, count, seed) => ({ kind: "particles", area, count: calm ? 0 : count, drift: [5, -26], wobble: 6, bob: 2, ramp: ["sk3", "as4", "lv2", "lv3"], cycles: 1, spread: 2, seed });
+const nearSmoke = (calm, id, y, h, seed) => smokeOf(calm, id, [0, y, W, h], { scale: [46, 12], ramp: ["as1", "as2", "as3", "as4"], threshold: .6, profile: [0, .5, 1], speed: [-1, 0], seed, light: [0, 1], lit: .6 });
+const lavaGlow = (y, into) => ({ kind: "glow", x: W / 2, y, r: 130, squash: 1.5, tint: "lv2", amounts: [.06, .14], into, only: ["plain"], falloff: 1.3 });
+const scene = (id, layers) => ({ id, w: W, h: H, period: 12, still: .3, seed: 9311, palette: REND_SCENE_PALETTE, layers });
+const keysOf = (rows) => rows.map(([t, x, y, more]) => ({ t, ...(x == null ? {} : { x, y }), ...(more || {}) }));
+const rimOn = (only, x, y, into) => ({ kind: "glow", x, y, r: 70, squash: 1, tint: "lv3", amounts: [.18, .36], into, only, edgeOnly: true, rim: 2, falloff: .6 });
+const BODY_INTO = ["fu2", "fu3", "fu4", "wg2", "wg3", "hn2"];
+
+// ------------------------------------------------------------------ the rent and the furrow
+function rentShapes() {
+  return [
+    { shape: "poly", points: [[0, -50], [6, -34], [4, -26], [11, -12], [7, 2], [10, 14], [4, 26], [3, 38], [0, 48], [-3, 36], [-6, 24], [-4, 12], [-10, 0], [-7, -12], [-9, -24], [-4, -34]], fill: "bl0", stroke: "rt1" },
+    { shape: "poly", points: [[0, -40], [3, -28], [6, -12], [4, 2], [6, 14], [2, 28], [0, 38], [-2, 26], [-4, 12], [-6, 0], [-4, -14], [-5, -26]], fill: "ink", stroke: "rt2" },
+    { shape: "poly", open: true, points: [[0, -50], [1, -36], [-1, -22], [2, -8], [-1, 6], [2, 20], [0, 34], [0, 48]], stroke: "tx" },
+  ];
+}
+// The furrow: the ground split behind the blade's point as it passes (each piece shown when the point reaches it), molten.
+const FURROW = f({ y: 244, from: 176, to: 20, n: 10, t0: .15, t1: 1.6 });
+function furrowShapes(calm) { const F = FURROW, out = [];
+  for (let i = 0; i < F.n; i++) { const xa = F.from - (F.from - F.to) * i / F.n, xb = F.from - (F.from - F.to) * (i + 1) / F.n, ya = F.y + Math.sin(i * 1.7) * 1.5, yb = F.y + Math.sin((i + 1) * 1.7) * 1.5, at = F.t0 + (F.t1 - F.t0) * (i + 1) / F.n, ks = calm ? undefined : showAt(at);
+    out.push({ shape: "poly", open: true, points: [[xa, ya + 2], [xb, yb + 2]], stroke: "lv0", keys: ks }, { shape: "poly", open: true, points: [[xa, ya + 1], [xb, yb + 1]], stroke: "lv2", keys: ks }, { shape: "poly", open: true, points: [[xa, ya], [xb, yb]], stroke: i > F.n - 3 ? "tx" : "lv4", keys: ks }, { shape: "poly", open: true, points: [[xa, ya - 1], [xb, yb - 1]], stroke: "lv1", keys: ks }); }
+  return out; }
+const plane = (id, area, shapes, extra = {}) => ({ id, kind: "vector", area, view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes, ...extra });
+
+// ------------------------------------------------------------------ the sequence
 export function* rendhornSequenceGen(calm) {
-  const C = REND_SCENE, frames = { drag: [], raise: [], cut: [] };
-  for (const [name, list] of [["drag", calm ? [] : [0, .05]], ["raise", calm ? [] : [.12]], ["cut", calm ? [.1] : [.1, .18]]]) for (const fl of list) {
-    frames[name].push(rendParts(name, fl)); yield; }
-  const sprite = bodyActor((parts) => paintBody(parts, { w: 220, h: 200, mats: MATS, light: LIGHT, seed: 9321 }), frames, [110, 176], { idleFps: 2 });
-  yield;
-  const sc = field(calm);
-  const keys = calm ? [{ t: 0, x: 96, y: 262, scale: .95, pose: "cut" }] : [
-    { t: 0, x: 92, y: 214, scale: .42, pose: "drag" }, { t: C.walk[1], x: 92, y: 254, scale: .82, pose: "drag" },
-    { t: C.raise[0] + .01, pose: "raise" }, { t: C.raise[1], y: 252, scale: .84 }, { t: C.cut, pose: "cut", y: 254 }, { t: C.cut + C.cutTime, scale: .86 }, { t: 9, y: 256, scale: .9 }];
-  const rentKeys = calm ? [{ t: 0, x: 150, y: 168, scale: 1, alpha: 1 }] : [{ t: 0, x: 150, y: 170, scale: .05, alpha: 0 }, { t: C.cut - .01, alpha: 0 }, { t: C.cut, alpha: 1, scale: .1 }, { t: C.cut + C.cutTime, scale: 1 }, { t: 7, scale: 1.05 }, { t: 9, scale: 1.02 }];
-  sc.layers = sc.layers.map((L) => L.id === "beast" ? { id: "beast", kind: "image", sprite, keys, area: [0, 30, W, 260] }
-    : L.id === "rent" ? { ...L, view: { x: 150, y: 170, scale: 1, squash: 1, up: 0 }, keys: rentKeys, shapes: rentShapes() } : L);
-  sc.layers.splice(sc.layers.findIndex((L) => L.id === "rent") + 1, 0, { kind: "glow", x: 150, y: 170, r: 60, squash: .8, tint: "rt1", amounts: [.12, .24], into: ["sk1", "sk2", "sk3", "fu1", "fu2", "fu3", "rk1", "rk2", "ir1", "ir2", "ir3"], only: ["beast", "sky", "ridge"], falloff: 1.1 });
-  const painted = yield* paintMasses(sc, { ridge: { ramp: ["rk0", "rk1", "rk2", "rk3"], cell: 7, stretch: [1.6, .7], key: [0, .8, .4], value: .12, gain: .55, lip: "lv1", lipMin: .55 },
-    plain: { ramp: ["ink", "rk0", "rk1", "rk2", "rk3"], cell: 8, stretch: [2, .5], key: [0, .9, .3], value: .1, gain: .55, lip: "lv0", lipMin: .6 } });
-  return seqOf("rendhorn", C.title, { field: painted }, [
-    { scene: "field", duration: C.duration, transition: { kind: "fade", duration: 900 }, camera: "still", key: calm ? 4000 : 6200, captions: [nameCaption(C.title, [6000, 9200], 296)] },
+  const C = REND_SCENE, T = C.shots, s = (ms) => ms / 1000;
+  // the shared backdrop: the plain (painted once), the ridge, the near rocks framing the bottom corners
+  const plainGrid = blank(W, H); paintLava(plainGrid, W, H, YH, YH, { cell: 26 }); yield;
+  const plainL = gridSprite("plain", plainGrid, W, H); const ridgeL = yield* ridge(YH, "ridge");
+  const rockL = yield* rocks("rocks", [[[-8, 300], [10, 284], [26, 288], [40, 306], [46, H + 8], [-8, H + 8]], [[W + 8, 292], [W - 14, 280], [W - 34, 290], [W - 44, 308], [W - 50, H + 8], [W + 8, H + 8]]]);
+  const back = (sx) => [...skyLayers(calm, sx), ridgeL, smokeOf(calm, "ridgeSmoke", [0, YH - 40, W, 46], { scale: [40, 9], ramp: ["sk1", "sk2", "sk3"], threshold: .55, profile: [0, .55, 1], speed: [1, 0], seed: 9313, light: [0, 1], lit: .4 }), plainL, lavaGlow(250, ["as1", "as2", "as3", "ink", "as1", "as2"])];
+
+  // 1. the plain: far out on it, small against the sun, wings furled, the blade planted at its side
+  const small = yield* paintFrames((p) => brute(p, 120, 96, 9322), { stand: [{ pose: "rest", wings: 0, yaw: .35, K: 30, o: [46, 90] }] });
+  const plain = scene("rhPlain", [...back(70), { id: "beast", kind: "image", sprite: bodyActor((q) => q, small, [46, 90]), keys: calm ? [{ t: 0, x: 74, y: 208 }] : keysOf([[0, 74, 208, { scale: .94 }], [s(T.plain), 74, 209, { scale: 1 }]]), area: [0, 80, W, 160] },
+    rockL, nearSmoke(calm, "plainSmoke", 262, 58, 9315), ashFall(calm, [0, 100, W, 210], 30, 9316)]);
+
+  // 2. the wings: closer and from low, they unfurl, the sun through the membranes
+  const wingP = (k) => ({ pose: "rest", wings: k, yaw: .18, K: 46, o: [116, 152] });
+  const wf = yield* paintFrames((p) => brute(p, 232, 196, 9323), calm ? { w2: [wingP(1)] } : { w0: [wingP(0)], w1: [wingP(.5)], w2: [wingP(1)] });
+  const wingsS = scene("rhWings", [...back(92), { id: "beast", kind: "image", sprite: bodyActor((q) => q, wf, [116, 152]), keys: calm ? [{ t: 0, x: 90, y: 300, pose: "w2" }] : keysOf([[0, 90, 302, { pose: "w0", scale: .97 }], [.55, null, null, { pose: "w1" }], [1.0, null, null, { pose: "w2" }], [s(T.wings), 90, 300, { scale: 1 }]]), area: [0, 60, W, 260] }, rockL, nearSmoke(calm, "wingSmoke", 270, 50, 9317), ashFall(calm, [0, 60, W, 250], 34, 9319)]);
+
+  // 3. the drag: down at the ground, the blade's point through the ash and the furrow molten behind it
+  const lowGrid = blank(W, H); paintLava(lowGrid, W, H, 118, 118, { cell: 60, fy: 3600, seed: 9331 }); yield;
+  const lowPlain = gridSprite("plain", lowGrid, W, H), lowRidge = yield* ridge(118, "ridge");
+  const blade = paintBody(bladeParts(), { w: 220, h: 104, mats: MATS, light: LIGHT, seed: 9324 }); yield;
+  const bladeKeys = calm ? [{ t: 0, x: FURROW.to, y: FURROW.y }] : Array.from({ length: 9 }, (_, i) => { const k = i / 8; return { t: FURROW.t0 + (FURROW.t1 - FURROW.t0) * k - .1 + (i === 0 ? -.05 : 0), x: 250 - (250 - FURROW.to) * k, y: FURROW.y }; });
+  const sparks = calm ? [] : Array.from({ length: 6 }, (_, i) => ({ shape: "circle", r: .6, fill: i % 2 ? "lv4" : "lv3", keys: Array.from({ length: 9 }, (_, j) => { const k = j / 8, ph = (j + i * 3) % 4; return { t: FURROW.t0 + (FURROW.t1 - FURROW.t0) * k - .1, x: 250 - (250 - FURROW.to) * k + 3 + i * 2, y: FURROW.y - 3 - ph * 3 - i, alpha: j === 8 ? 0 : 1 }; }) }));
+  const drag = scene("rhDrag", [...skyLayers(calm, 120, 118), lowRidge, lowPlain, lavaGlow(240, ["as1", "as2", "as3", "ink"]),
+    plane("furrow", [0, FURROW.y - 6, W, 14], furrowShapes(calm)),
+    { kind: "glow", x: 90, y: FURROW.y, r: 90, squash: 4, tint: "lv2", amounts: [.12, .26], into: ["as0", "as1", "as2", "as3", "ink"], only: ["plain"], falloff: 1.2, ...(calm ? {} : { rise: [FURROW.t0, FURROW.t1] }) },
+    { id: "blade", kind: "image", sprite: bodyActor((q) => q, { b: [blade] }, [6, 96]), keys: bladeKeys, area: [0, 120, W, 200] },
+    plane("sparks", [0, 120, W, 200], sparks), nearSmoke(calm, "dragSmoke", 268, 52, 9325), ashFall(calm, [0, 120, W, 200], 26, 9326)]);
+
+  // 4. the rend: it cuts the air, a rent opens beside it, and out of the rent its burning fist comes at you
+  const rendP = (pose) => ({ pose, wings: .7, yaw: .42, K: 46, o: [80, 150] });
+  const rf = yield* paintFrames((p) => brute(p, 200, 200, 9327), calm ? { cut: [rendP("cut")] } : { raise: [rendP("raise")], cut: [rendP("cut")] });
+  const fist = paintBody(fistParts(), { w: 96, h: 112, mats: MATS, light: LIGHT, seed: 9328 }); yield;
+  const RX = 134, RY = 168, cut = C.cut;
+  const rentKeys = calm ? [{ t: 0, x: RX, y: RY, scale: 1, alpha: 1 }] : [{ t: 0, x: RX, y: RY, scale: .05, alpha: 0 }, { t: cut - .01, alpha: 0 }, { t: cut, alpha: 1, scale: .1 }, { t: cut + .25, scale: 1 }, { t: 2.3, scale: 1.04 }];
+  const fistKeys = calm ? [{ t: 0, x: 120, y: 262, scale: 1 }] : keysOf([[0, RX, RY + 24, { scale: .3, alpha: 0 }], [cut + .3, RX, RY + 24, { alpha: 0 }], [cut + .36, RX, RY + 26, { scale: .36, alpha: 1 }], [s(T.rend), 120, 262, { scale: 1 }]]);
+  const rend = scene("rhRend", [...back(60), { id: "beast", kind: "image", sprite: bodyActor((q) => q, rf, [80, 150]), keys: calm ? [{ t: 0, x: 62, y: 290, pose: "cut" }] : keysOf([[0, 62, 290, { pose: "raise" }], [cut - .12, null, null, { pose: "cut" }], [s(T.rend), 60, 291]]), area: [0, 40, W, 280] },
+    plane("rent", [0, 60, W, 220], rentShapes(), { view: { x: RX, y: RY, scale: 1, squash: 1, up: 0 }, keys: rentKeys }),
+    { kind: "glow", x: RX, y: RY, r: 70, squash: .8, tint: "rt1", amounts: [.12, .24], into: ["sk2", "sk3", "sk4", "fu2", "fu3", "rg1", "rg2", "sn2", "sn3", "ir2"], only: ["beast", "sky", "ridge"], falloff: 1.1, ...(calm ? {} : { rise: [cut, cut + .3] }) },
+    { id: "fist", kind: "image", sprite: bodyActor((q) => q, { f: [fist] }, [48, 60]), keys: fistKeys, area: [0, 60, W, 260] },
+    { kind: "glow", x: 120, y: 240, r: 60, squash: 1, tint: "bl2", amounts: [.12, .22], into: ["as1", "as2", "as3", "sk2", "sk3", "as1", "as2"], only: ["plain", "rocks"], falloff: 1.2, ...(calm ? {} : { rise: [cut + .4, s(T.rend)] }) },
+    rockL, nearSmoke(calm, "rendSmoke", 272, 48, 9329), ashFall(calm, [0, 60, W, 250], 30, 9332)]);
+
+  // 5. the hero: close and from below, head and horns against the sky, the blade over its shoulder; its name
+  const heroP = (flare) => ({ pose: "shoulder", wings: .45, yaw: .2, K: 130, o: [100, 380], legs: false, flare });
+  const hf = yield* paintFrames((p) => brute(p, 200, 240, 9333, HERO_LIGHT, HERO_MATS), calm ? { h: [heroP(0)] } : { h: [heroP(0), heroP(1)] });
+  const heroRise = yield* rocks("rise", [[[-8, 226], [20, 214], [44, 220], [70, 208], [96, 214], [124, 204], [150, 214], [W + 8, 206], [W + 8, H + 8], [-8, H + 8]]]);
+  const heroRidge = yield* ridge(236, "ridge"), heroGrid = blank(W, H); paintLava(heroGrid, W, H, 236, 236, { cell: 22, seed: 9337 }); yield;
+  const hero = scene("rhHero", [...skyLayers(calm, 90, 236), { kind: "glow", x: 110, y: 170, r: 110, squash: 1, tint: "sk6", amounts: [.14, .3, .45], into: ["sk0", "sk1", "sk2", "sk3", "sk4"], only: ["sky"], falloff: 1.5 }, heroRidge, smokeOf(calm, "heroFar", [0, 180, W, 60], { scale: [40, 9], ramp: ["sk1", "sk2", "sk3"], threshold: .55, profile: [0, .55, 1], speed: [1, 0], seed: 9334, light: [0, 1], lit: .4 }),
+    gridSprite("plain", heroGrid, W, H), lavaGlow(300, ["as1", "as2", "as3", "ink"]),
+    { id: "beast", kind: "image", sprite: bodyActor((q) => q, hf, [100, 380], { idleFps: .8 }), keys: calm ? [{ t: 0, x: 90, y: 360 }] : keysOf([[0, 90, 364], [s(T.hero), 90, 360]]), area: [0, 0, W, H] }, heroRise, nearSmoke(calm, "heroSmoke", 220, 100, 9335), ashFall(calm, [0, 0, W, H], 36, 9336)]);
+
+  return seqOf("rendhorn", C.title, { plain, wings: wingsS, drag, rend, hero }, [
+    { scene: "plain", duration: T.plain, transition: { kind: "fade", duration: 800 }, camera: "still", key: 1600 },
+    { scene: "wings", duration: T.wings, camera: "still", key: calm ? 900 : 1500 },
+    { scene: "drag", duration: T.drag, camera: "still", key: calm ? 900 : 1100 },
+    { scene: "rend", duration: T.rend, camera: "still", key: calm ? 1200 : 2000 },
+    { scene: "hero", duration: T.hero, camera: "still", key: 2000, captions: [nameCaption(C.title, [1000, T.hero], 300)] },
   ]);
+}
+// The greatsword dragged: the forearm and fist reaching in from above right, the slab angled down to its point on the ground (the point
+// at (6, 96) in its painting), its bevel catching the sun along the cutting edge.
+function bladeParts() {
+  const P = [], tip = [6, 96], fist = [196, 16], ang = Math.atan2(fist[1] - tip[1], fist[0] - tip[0]), ux = Math.cos(ang), uy = Math.sin(ang), Ls = Math.hypot(fist[0] - tip[0], fist[1] - tip[1]) - 22, w = 13;
+  const cx = tip[0] + ux * Ls / 2, cy = tip[1] + uy * Ls / 2;
+  P.push({ k: "box", c: [cx, cy, 4], s: [Ls / 2, w, 3], rot: ang, bev: 2, m: "iron" });
+  P.push({ k: "box", c: [cx + uy * w * .8, cy - ux * w * .8, 6], s: [Ls / 2 - 3, 2.2, 3], rot: ang, bev: .6, m: "edge" }); // the bevel's bright line (its lower, cutting edge)
+  P.push({ k: "box", c: [tip[0] + ux * (Ls + 3), tip[1] + uy * (Ls + 3), 6], s: [3, w * 1.6, 4], rot: ang, bev: 1, m: "iron" }); // the guard
+  P.push({ k: "cap", a: [tip[0] + ux * (Ls + 5), tip[1] + uy * (Ls + 5), 6], b: [fist[0] + ux * 14, fist[1] + uy * 14, 6], r: [3.2, 3.2], m: "grip" });
+  P.push({ k: "cap", a: [228, -24, 2], b: [fist[0] + 4, fist[1] - 3, 8], r: [15, 11], m: "skin", sg: 1, blend: 3 }); // the forearm
+  P.push({ k: "ell", c: [fist[0], fist[1], 10], r: [12, 11, 10], m: "skin", sg: 1, blend: 3 }); // the fist round the grip
+  for (let k = 0; k < 4; k++) P.push({ k: "ell", c: [fist[0] - 9 + k * 1.5, fist[1] - 6 + k * 4.4, 16], r: [3.6, 2.6, 3], m: "skin" }); // its knuckles
+  return P;
+}
+// The fist out of the rent: the forearm coming at you out of the dark, the knuckles forward, the blood-fire licking up off it.
+function fistParts() {
+  const P = [], o = [48, 60];
+  P.push({ k: "cap", a: [o[0] + 22, o[1] - 34, -30], b: [o[0] + 4, o[1] - 4, 6], r: [13, 17], m: "skin", sg: 1, blend: 3 });
+  P.push({ k: "ell", c: [o[0], o[1] + 4, 12], r: [21, 19, 16], m: "skin", sg: 1, blend: 3 });
+  for (let k = 0; k < 4; k++) { const x = o[0] - 14 + k * 9.2, y = o[1] - 2 - Math.abs(k - 1.5) * 1.6; // the knuckles toward you, each finger folded down under its knuckle
+    P.push({ k: "ell", c: [x, y, 22], r: [4.6, 4, 5], m: "skin" }); P.push({ k: "cap", a: [x, y + 3, 24], b: [x + .5, y + 13, 23], r: [4, 3.6], m: "skin" }); }
+  P.push({ k: "cap", a: [o[0] + 20, o[1] + 6, 18], b: [o[0] - 6, o[1] + 17, 27], r: [5, 4], m: "skin" }); // the thumb across them
+  for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (k - 2.5) * .42, x = o[0] + Math.cos(a + Math.PI / 2) * 16 * (k % 2 ? .6 : 1), h = 26 + (k % 3) * 9; // the blood-fire
+    P.push({ k: "cap", a: [x, o[1] - 6, 4], b: [x + Math.cos(a) * h * .5, o[1] - 6 + Math.sin(a) * h, 2], r: [5.5, .6], m: "fire" }); }
+  return P;
 }
 export const CAPTURE_RENDHORN = f({ rendhorn: rendhornSequenceGen });
