@@ -8,6 +8,21 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1565 — Capture scenes batch 2 (Deep bosses and Margin Wardens)
+
+**CODE:**
+- `capture-scene-art-7.ts` adds five builders (`CAPTURE_PAINTED_7`, merged in capture-scene-art.ts): gravitantBell, knifeChoir, voidSentinel, vesperwing, mireApostle.
+- `capture-scenes.ts` is at table version 5, with `fell` rows `since: 5`, counted from `codex.kills[kind]`. A Deep's final boss, an elite's own fight and a Margin warden all reach `noteCodexKill` under the creature's real kind.
+- Painter additions:
+  - `lathe`: a surface of revolution, with a `lean` option.
+  - the `ashlar` texture.
+  - pixel-scene's `ripple` layer: an expanding lens that bends the frame beneath it.
+
+**BOUNDARY:**
+- No save change.
+- `SCENE_PACE` is unchanged.
+- Every scene stays within the build budget, held by the budget test.
+
 ## Release 1563 — Capture scenes batch 1 (Corridor hunters), pacing, build budget
 
 **CODE:**

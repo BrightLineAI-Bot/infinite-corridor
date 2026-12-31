@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Release 1565: capture scenes batch 2.** Each plays on the 5th felling, paced as before.
+  - **The Gravitant Bell** swings in a Deep's lowest camp, ringing without a sound while rock shards tumble up into its mouth.
+  - **The Choir of Knives** circles its blades like singers, then fans them out.
+  - **The Void Sentinel** dims a hall's lamps and opens its one great eye.
+  - **The Vesperwing** rises against the sun and erases the stones' shadows.
+  - **The Mire Apostle** lifts its barnacled shell and lit chapel out of the fen.
+
 - **Release 1563: the Corridor hunters get scenes.**
   - **New scenes.** Each plays on the 5th felling:
     - **The Gate Revenant:** the torches gutter out, and it drifts through the gate you came in by. Its cape flings into wings and its chest splits into the lava maw.
