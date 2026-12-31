@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1556 (this merge, #PR); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1556 (this merge, #1239); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1556 | Claude | claude/capture-scenes / #PR | Capture scenes: a painted pixel scene for every world beast and mount (capture, forge, Beast Hotel form, or 5th felling), the Kitefather, Bestiary replay | Merged (#PR); preview follows. |
+| 1556 | Claude | claude/capture-scenes / #1239 | Capture scenes: a painted pixel scene for every world beast and mount (capture, forge, Beast Hotel form, or 5th felling), the Kitefather, Bestiary replay | Merged (#1239); preview follows. |
 | 1555 | Claude | claude/atlas-cleanup / #1238 | Atlas cleanup | Merged (#1238); preview follows. |
 | 1554 | Claude | claude/atlas-pages / #1235 | Atlas pages and the mural | Merged (#1235); preview follows. |
 | 1553 | Claude | claude/threefold-bosses / #1232 | Deep bosses: every Deep's final boss a full Gate Revenant tuned to the Wayfarer, wardens half one, ordinary and Fractured foes floored at a share | Merged (#1232); preview follows. |
