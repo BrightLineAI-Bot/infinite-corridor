@@ -202,7 +202,7 @@ export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null })
     let name = ramp[lv];
     if (F[p] === 1 && mat.vein) name = mat.vein;
     const rimT = (1 - nz) * (1 - nz) * cl(nx * RX + ny * RY);
-    if (mat.rim && rimT * rimK > .32 && !behind) name = mat.rim; else if (mat.rim && rimT * rimK > .2 && !behind && bay(x, y) < .5) name = mat.rim;
+    if (mat.rim && rimT * rimK > .32 && !behind) name = mat.rim; else if (mat.rim && mat.rimDither !== false && rimT * rimK > .2 && !behind && bay(x, y) < .5) name = mat.rim; // rimDither: false, a clean rim without its dotted seam (additive)
     if (mat.spec && nx * H[0] + ny * H[1] + nz * H[2] > 1 - mat.spec && !behind) name = mat.glint || ramp[n - 1];
     if (edgeShadow && outlineName && !(mat.emit > .5)) name = outlineName;
     else if (edgeLit && mat.rim && diff > .3 && light.edgeRim !== false) name = mat.rim; // edgeRim: false keeps the rim to the grazing light alone

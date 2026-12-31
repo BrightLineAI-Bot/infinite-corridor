@@ -310,58 +310,74 @@ export const MARSHAL_PALETTE = f({
 });
 export const MARSHAL_SCENE = f({ shots: f({ post: 3600, guard: 4600 }), title: "The Hollow Marshal" });
 const MARSHAL_MATS = f({
-  plate: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3", "ar4"], tex: "metal", texK: .4, spec: .02, glint: "mn1", rim: "mn1", dither: .2 },
-  dark: { ramp: ["ink", "ink", "ar0", "ar1", "ar2", "ar3"], tex: "metal", texK: .4, rim: "mn0", dither: .2 },
-  cape: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3"], tex: "soft", texK: .4, rim: "mn0", dither: .2 },
-  brass: { ramp: ["ink", "br0", "br1", "br2", "br3"], tex: "metal", texK: .3, spec: .04, glint: "fi3", rim: "br3", dither: .2 },
-  iron: { ramp: ["ink", "ir0", "ir1", "ir2", "ir3"], tex: "metal", texK: .4, spec: .02, glint: "mn2", rim: "mn1", dither: .2 },
+  plate: { ramp: ["ink", "ar0", "ar1", "ar2", "ar3", "ar4"], tex: "metal", texK: .15, rim: "mn0", rimDither: false, dither: .12 },
+  plateD: { ramp: ["ink", "ink", "ar0", "ar1", "ar2", "ar3"], tex: "metal", texK: .15, rim: "mn0", rimDither: false, dither: .12 },
+  mail: { ramp: ["ink", "ir0", "ir1", "ir2", "ir3"], tex: "scales", texK: .6, rim: "mn0", rimDither: false, dither: .12 },
+  cape: { ramp: ["ink", "ink", "ink", "ar0", "ar1"], tex: "soft", texK: .3, rim: "mn0", rimDither: false, dither: .12 },
+  brass: { ramp: ["ink", "br0", "br1", "br2", "br3"], tex: "metal", texK: .2, spec: .06, glint: "fi3", rim: "br3", dither: .12 },
+  iron: { ramp: ["ink", "ir0", "ir1", "ir2", "ir3"], tex: "metal", texK: .2, rim: "mn0", rimDither: false, dither: .12 },
   slit: { ramp: ["ink", "ink", "ar0"] },
-  blade: { ramp: ["br0", "br1", "br2", "br3"], spec: .12, glint: "mn2", rim: "mn2" },
+  eye: { ramp: ["fi1", "fi2", "fi3"], emit: .8 },
+  blade: { ramp: ["ink", "br0", "br1", "br2", "br3"], spec: .02, glint: "fi3", rim: "br3", dither: .1 },
 });
-// Its parts at the feet's middle (ox, oy), K pixels a unit (the Marshal about 150 units tall). lev: 0 the halberd at guard,
-// 1 levelled point first at the viewer; cape: sway phase.
+// Its parts at the feet's middle (o), K pixels a unit (about 170 units to the crest's tines): a weathered warden-knight in
+// wine-red plate over dark mail, standing its guard. One figure: mail body and limbs one sculpt, the plates laid over it so their
+// edges read (breastplate with a ridge, faulds and tassets, layered pauldrons edged in brass, couters, cuisses, poleyns, greaves,
+// sabatons), a brass gorget, the crested helm with its brass visor frame round the dark slit and two brass crest tines, a cape
+// from the shoulders to the ground, and the halberd planted at its side (a leaf blade, a back axe, a hook), levelled by `lev`.
 function marshalParts({ lev = 0, cape = 0, head = 0 }, o, K) {
-  const R = sculptRig(o, K), sw = Math.sin(cape * Math.PI * 2) * 4;
-  // the cape behind, from the shoulders to the ground, stirring
-  R.mem([[-26, -112], [-46, -84], [-56 + sw, -40], [-58 + sw, -2], [-34 + sw * .6, 2], [-12, -4], [12 + sw * .4, -2], [30, -40], [28, -112]], -20, "cape", { hub: [0, -116], fold: .6, folds: 6, foldPhase: cape * 2 });
-  // legs planted wide and bent at the knee, armoured: thigh plate, a ridged knee cop, greaves, sabatons
-  for (const [s, z, m] of [[-1, -6, "dark"], [1, 6, "plate"]]) {
-    R.tube([[s * 14, -66, 12, z], [s * 20 + 5, -36, 9.5, z + 2], [s * 22, -8, 8, z]], m, 1);
-    R.e([s * 20 + 7, -37, z + 7], [7, 7.5, 4], "iron", s * .2, 0); R.box([s * 22 + 2, -4, z + 2], [9, 4, 6], "iron", 0, 2);
+  const R = sculptRig(o, K), sw = Math.sin(cape * Math.PI * 2) * 3, hx = head * 2.5;
+  // the cape behind, from the shoulders to the ground, stirring, its hem ragged
+  R.mem([[-20, -118], [-30, -100], [-34 + sw, -60], [-36 + sw, -16], [-31 + sw, -4], [-25 + sw, -8], [-19, -2], [-12, -7], [0, -4], [12, -8], [19, -3], [27 + sw * .6, -6], [32 + sw * .6, -40], [30, -100], [20, -118]], -16, "cape", { hub: [0, -120], fold: .5, folds: 7, foldPhase: cape * 2 });
+  // legs: mail under, plate over (cuisse, poleyn, greave, sabaton); planted a little apart, the knees just bent
+  for (const [s, z, m] of [[-1, -4, "plateD"], [1, 4, "plate"]]) {
+    const hip = [s * 10, -72], kn = [s * 13, -40], an = [s * 14, -8];
+    R.tube([[hip[0], hip[1], 7.5, z], [kn[0], kn[1], 4.6, z + 3], [an[0], an[1], 3.2, z]], "mail", 1);
+    R.c([hip[0], hip[1] + 2], [kn[0], kn[1] - 4], 8, 5.4, m, 0, z + 3, z + 6);
+    R.c([kn[0], kn[1] + 4], [an[0], an[1] - 2], 5.2, 3.4, m, 0, z + 6, z + 3); R.c([kn[0], kn[1] + 8], [kn[0] + s * .5, kn[1] + 16], 5.6, 4.6, m, 0, z + 7, z + 6);
+    R.e([kn[0] + s * .5, kn[1], z + 9], [5.4, 5, 4], m, 0, 0); R.e([kn[0] + s * 3.6, kn[1] + 1, z + 7], [2.6, 3.6, 2], m, s * .4, 0);
+    R.e([an[0] + 2, -3, z + 4], [7.5, 3.4, 6], "iron", 0, 0); R.c([an[0] + 2, -4, z + 9], [an[0] + 7, -2, z + 10], 2.4, 1.2, "iron", 0);
   }
-  // one armoured trunk, squat and broad: hips, a deep chest, a breastplate with a ridge, the faulds and tassets
-  R.e([0, -66, 0], [24, 14, 16], "dark", 0, 1); R.e([0, -90, 0], [30, 22, 18], "dark", 0, 1); R.e([0, -106, -2], [34, 12, 16], "dark", 0, 1);
-  R.box([2, -90, 12], [24, 18, 6], "plate", 0, 7); R.box([3, -90, 17], [2.4, 15, 2], "plate", 0, 1.5);
-  R.box([0, -70, 12], [22, 4, 4], "plate", 0, 2); R.box([0, -63, 12], [20, 4, 4], "dark", 0, 2);
-  for (const s of [-1, 1]) R.box([s * 13, -52, 10], [9, 9, 3], "iron", s * .14, 2);
-  // pauldrons, three lames each, the near one forward
-  for (const [s, z] of [[-1, -4], [1, 12]]) for (let i = 0; i < 3; i++) R.box([s * (30 + i * 2), -108 + i * 7, z + 2 - i], [15 - i, 5, 11], i ? "dark" : "plate", s * (-.35 - i * .12), 3);
-  // the free arm hanging with its gauntlet; the halberd arm bent to the fist at its guard
-  R.tube([[-34, -100, 10, -8], [-40, -76, 8, -8], [-38, -56, 7, -6]], "dark", 1); R.box([-38, -52, -4], [6, 6, 5], "iron", .2, 2.5);
-  const fist = [26, -66]; R.tube([[32, -100, 10, 10], [38, -80, 8, 12], [fist[0] + 2, fist[1] - 2, 7, 16]], "plate", 1); R.box([fist[0], fist[1], 18], [7, 6.5, 6], "iron", 0, 2.5);
-  // the gorget and the crested helm (dark), its narrow brass visor frame round the slit, a crest ridge, two crest tines
-  const hx = head * 4;
-  R.e([0, -114, 4], [16, 5, 13], "dark", 0, 0); R.c([-12, -113, 14], [12, -113, 14], 1.2, 1.2, "brass", 0);
-  R.e([hx, -130, 3], [15, 18, 15], "dark", 0, 2); R.e([hx + 2, -124, 9], [13, 10, 10], "dark", 0, 2);
-  R.c([hx - 2, -148, 0], [hx + 6, -124, 14], 3, 2.4, "plate", 2);
-  R.box([hx + 4, -128, 17], [10, 2.4, 2], "brass", 0, 1); R.box([hx + 4, -128, 19.4], [8.6, .9, 1], "slit", 0, .3);
-  for (const s of [-1, 1]) R.c([hx + s * 7, -144, 2], [hx + s * 10 - 6, -170, -4], 3.4, .7, "brass", 0);
-  // the halberd: a long shaft through the fist, a brass leaf blade, a back axe and a hook; at guard up and forward, levelled by `lev`
-  const a = -1.12 + lev * .98, dx = Math.cos(a), dy = Math.sin(a), at = (k, n = 0) => [fist[0] + dx * k - dy * n, fist[1] + dy * k + dx * n];
-  const z = 20 + lev * 10;
-  R.c([...at(-50), z - 2], [...at(118), z], 2.8, 2.4, "iron", 0);
-  R.mem([at(112), at(126, -9), at(156), at(126, 9)], z + 1, "blade", { veins: [[...at(114), ...at(150)]], veinW: .8 });
-  R.mem([at(96, -2), at(114, -2), at(122, -26), at(106, -22), at(96, -14)], z + 1, "blade", { veins: [[...at(100, -3), ...at(116, -21)]], veinW: .7 });
-  R.mem([at(100, 2), at(108, 2), at(110, 14), at(104, 10)], z + 1, "blade");
-  R.c([...at(94), z + 1], [...at(116), z + 1], 3.6, 3.6, "brass", 0); R.c([...at(-50), z - 2], [...at(-42), z - 2], 3.4, 3, "brass", 0);
+  // the trunk: mail under a breastplate with its ridge, faulds, two tassets over the thighs, a belt
+  R.e([0, -84, 0], [16, 12, 12], "mail", 0, 1); R.e([0, -104, 0], [21, 16, 14], "mail", 0, 1);
+  R.e([0, -103, 4], [19, 16, 13], "plate", 0, 0); R.c([0, -117, 17], [0, -90, 16], 1.3, 1.3, "plate", 0);
+  for (let i = 0; i < 3; i++) R.e([0, -88 + i * 5.5, 5 - i], [18 - i, 3.6, 12], i % 2 ? "plateD" : "plate", 0, 0);
+  R.c([-16, -91, 12], [16, -91, 12], 1.6, 1.6, "brass", 0);
+  for (const s of [-1, 1]) { R.e([s * 11, -68, 9], [8.6, 9.5, 3.5], s < 0 ? "plateD" : "plate", s * .12, 0); R.c([s * 11 - 7, -60, 12], [s * 11 + 7, -60, 12], .8, .8, "brass", 0); }
+  // the gorget, brass, round the neck
+  R.e([0, -121, 2], [11, 4.6, 10], "brass", 0, 0);
+  // pauldrons: three lames each, edged in brass, the near (halberd) one forward
+  for (const [s, z] of [[-1, -2], [1, 4]]) for (let i = 0; i < 3; i++) { const c = [s * (22 + i * 2), -114 + i * 6.5, z + 6 - i], r = [13 - i * 1.5, 8 - i, 11 - i];
+    R.e(c, r, s < 0 ? "plateD" : "plate", s * .35, 0); R.c([c[0] - r[0] * .8, c[1] + r[1] * .6, c[2] + r[2] * .6], [c[0] + r[0] * .8, c[1] + r[1] * .7, c[2] + r[2] * .6], .8, .8, "brass", 0); }
+  // the free arm hanging, mail with a couter and vambrace, a gauntlet; the halberd arm bent to the fist on the shaft
+  R.tube([[-26, -106, 6.5, -4], [-31, -84, 5.4, -3], [-29, -64, 4.6, 0]], "mail", 1);
+  R.c([-26, -104], [-30, -88], 6.4, 5.2, "plateD", 0, -1, 1); R.e([-31, -84, 3], [5, 5, 4], "plateD", 0, 0); R.c([-31, -80], [-29, -66], 5, 4.6, "plateD", 0, 2, 3);
+  R.e([-28, -60, 3], [5, 6, 5], "iron", 0, 0);
+  const fist = [33, -78];
+  R.tube([[26, -106, 6.5, 8], [35, -90, 5.4, 12], [fist[0], fist[1] + 3, 4.6, 16]], "mail", 1);
+  R.c([27, -104], [34, -92], 6.4, 5.2, "plate", 0, 9, 13); R.e([35, -90, 16], [5, 5, 4], "plate", 0, 0); R.e([fist[0], fist[1], 19], [5.4, 5.6, 5], "iron", 0, 0);
+  // the helm: a rounded skull, the face plate forward of it, the brass frame round the slit, a crest ridge, two crest tines
+  R.e([hx, -134, 0], [12, 13.5, 12], "plateD", 0, 0); R.e([hx + .5, -130, 5], [10.5, 10.5, 9], "plate", 0, 0);
+  R.c([hx, -147, 2], [hx, -131, 12], 2.2, 1.6, "plate", 0);
+  R.box([hx + .5, -132, 13], [6.4, 2, 1], "brass", 0, .5); R.box([hx + .5, -132, 14.2], [5, .8, .6], "slit", 0, .2);
+  for (const s of [-1, 1]) { const b = [hx + s * 6, -141]; R.c([b[0], b[1], 2], [b[0] + s * 3, b[1] - 12, 0], 2.6, 1.6, "brass", 0); R.c([b[0] + s * 3, b[1] - 12, 0], [b[0] + s * 2, b[1] - 24, -2], 1.6, .3, "brass", 0); }
+  // the halberd: a long iron shaft through the fist, at guard upright and planted; levelled, swung down toward the viewer
+  // (levelled, it points across the body and toward the viewer: foreshortened along its length)
+  const a = -Math.PI / 2 + .06 - lev * 2.15, fs = 1 - .36 * lev, dx = Math.cos(a) * fs, dy = Math.sin(a) * fs, at = (k, n = 0) => [fist[0] + dx * k - Math.sin(a) * n, fist[1] + dy * k + Math.cos(a) * n];
+  const z = 20 + lev * 14;
+  R.c([...at(-76), z - 2], [...at(116), z], 1.7, 1.5, "iron", 0);
+  R.c([...at(92), z + 1], [...at(98), z + 1], 2.4, 2.4, "brass", 0); R.c([...at(-76), z - 2], [...at(-70), z - 2], 2, 2, "brass", 0);
+  R.mem([at(114, -3.4), at(126, -4), at(146), at(126, 4), at(114, 3.4)], z + 1, "blade", { veins: [[...at(116), ...at(142)]], veinW: .7 });
+  R.mem([at(98, 1.5), at(116, 1.5), at(122, 17), at(108, 20), at(96, 15)], z + 1, "blade", { veins: [[...at(100, 2), ...at(114, 17)]], veinW: .6 });
+  R.mem([at(102, -1.5), at(108, -1.5), at(106, -12), at(103, -8)], z + 1, "blade");
   return R.P;
 }
-const MARSHAL_LIGHT = f({ key: [.6, .35, .7], keyK: .36, amb: .02, fill: .06, wrap: .2, gamma: 1.5, rim: [-.4, -1], rimK: 2.2, outline: "ink", edgeRim: false, rough: .03, line: 7 });
+const MARSHAL_LIGHT = f({ key: [.6, .1, .8], keyK: .5, amb: .03, fill: .06, wrap: .25, gamma: 1.4, rim: [-.35, -1], rimK: 1.15, outline: "ink", edgeRim: false, rough: 0, line: 3 });
 const FIRE_INTO = ["rk1", "rk2", "rk3", "rk4", "ar1", "ar2", "ar3", "ar4", "br1", "br2", "br3", "ir1", "ir2", "ir3", "fi1", "fi2", "fg1", "fg2"];
 function* marshalPost(calm) {
   const W = W0, H = H0, g = blank(W, H);
   // far cliffs across the chasm, pale with distance; the causeway running out over the fog and ending in the air
-  paintRock(g, W, H, [[-4, 150], [30, 132], [56, 140], [80, 120], [118, 134], [150, 116], [W + 4, 128], [W + 4, 214], [-4, 214]], { cell: 8, stretch: [1.4, .9], value: .3, gain: .4, ramp: ["sk2", "sk3", "sk4", "sk5"], key: [.4, -.6, .5], lip: "mn0", lipW: 1, lipMin: .55, seed: 6211 }); yield;
+  paintRock(g, W, H, [[-4, 150], [30, 132], [56, 140], [80, 120], [118, 134], [150, 116], [W + 4, 128], [W + 4, 214], [-4, 214]], { cell: 15, stretch: [1.3, 1], value: .26, gain: .3, facetK: .05, grain: .02, dither: .12, crack: .04, slope: .35, ramp: ["sk2", "sk3", "sk4", "sk5"], key: [-.5, -.6, .5], lip: "mn0", lipW: 1, lipMin: .5, seed: 6211 }); yield;
   const cw = [[-4, 300], [-4, 262], [40, 236], [74, 214], [98, 202], [110, 200], [116, 206], [112, 212], [104, 214], [92, 230], [70, 254], [40, 292], [30, 330]];
   paintRock(g, W, H, cw, { cell: 6, stretch: [2.2, .55], value: .1, gain: .6, grain: .03, dither: .3, crack: .2, ledge: 2, lipW: 1, lipMin: .3, ramp: ["ink", "rk0", "rk1", "rk2", "rk3", "rk4"], key: [.5, -.7, .5], lip: "mn0", seed: 6212 }); yield;
   // the broken arches under it, and the near cliff edge we stand on
@@ -376,7 +392,7 @@ function* marshalPost(calm) {
     { id: "sky", kind: "sky", stops: [[0, "sk0"], [60, "sk1"], [110, "sk2"], [150, "sk3"], [190, "sk4"]] },
     { id: "stars", kind: "stars", area: [0, 0, W, 110], count: 50, ramp: ["sk3", "sk5", "mn1"], twinkle: calm ? 0 : .4, dim: 2.2, seed: 6216 },
     { id: "moon", kind: "disc", x: 120, y: 150, r: 26, ramp: ["mn0", "mn1", "mn2"], light: [-.3, -.6], texture: .2 },
-    { kind: "glow", x: 120, y: 150, r: 80, tint: "mn0", amounts: [.12, .24, .36], into: ["sk1", "sk2", "sk3", "sk4", "sk5", "mn0"], only: ["sky", "stars"], falloff: 1.4 },
+    { kind: "glow", x: 120, y: 150, r: 54, tint: "mn0", amounts: [.12, .24, .36], into: ["sk1", "sk2", "sk3", "sk4", "sk5", "mn0"], only: ["sky"], falloff: 1.4, dither: .4 },
     smokeOf(calm, "cloud", [0, 90, W, 90], { scale: [50, 14], ramp: ["sk1", "sk2", "sk3"], rim: "mn0", rimAt: .45, threshold: .58, profile: [0, .5, 1], light: [0, 1], lit: .6, speed: [1, 0], seed: 6217 }),
     gridSprite("land", g, W, H),
     smokeOf(calm, "chasm", [0, 200, W, 120], { scale: [46, 12], ramp: ["fg0", "fg1", "fg2", "fg3"], threshold: .44, profile: [0, .6, 1], light: [0, -1], lit: .6, speed: [-2, 0], warpSpeed: [1, 1], seed: 6218 }),
@@ -393,9 +409,9 @@ function* marshalGuard(calm) {
   // low on the causeway: its worn paving running at us, its broken end past the Marshal, fog boiling up out of the chasm
   paintRock(g, W, H, [[-4, 262], [60, 250], [130, 252], [W + 4, 258], [W + 4, H + 4], [-4, H + 4]], { cell: 12, stretch: [2.2, .55], value: .08, gain: .6, grain: .03, dither: .3, crack: .2, ledge: 2, lipW: 1, lipMin: .3, ramp: ["ink", "rk0", "rk1", "rk2", "rk3", "rk4"], key: [.6, -.7, .5], lip: "mn0", seed: 6231 }); yield;
   const o = [84, 262], K = 1.08;
-  const poses = calm ? { lev: [{ lev: 1, cape: .3, head: 1 }] } : { guard: [{ cape: 0 }, { cape: .33 }, { cape: .66 }], turn: [{ cape: .2, head: 1 }], lev: [{ lev: .5, cape: .3, head: 1 }, { lev: 1, cape: .4, head: 1 }] };
+  const poses = calm ? { lev: [{ lev: 1, cape: .3, head: 1 }] } : { guard: [{ cape: 0 }, { cape: .33 }, { cape: .66 }], turn: [{ cape: .2, head: 1 }], lower: [{ lev: .5, cape: .3, head: 1 }], lev: [{ lev: 1, cape: .4, head: 1 }] };
   const spr = yield* poseSprite((p) => paintBody(marshalParts(p, o, K), { w: W, h: 268, mats: MARSHAL_MATS, light: MARSHAL_LIGHT, seed: 6232 }), poses, [o[0], o[1]], 3);
-  const MK = calm ? [{ t: 0, x: 84, y: 284, pose: "lev" }] : keysOf([[0, 84, 286, { pose: "guard" }], [1.8, null, null, { pose: "turn" }], [2.5, null, null, { pose: "lev" }], [4.6, 84, 284]]);
+  const MK = calm ? [{ t: 0, x: 84, y: 282, pose: "lev" }] : keysOf([[0, 84, 284, { pose: "guard" }], [1.8, null, null, { pose: "turn" }], [2.4, null, null, { pose: "lower" }], [2.65, null, null, { pose: "lev" }], [4.6, 84, 282]]);
   const sc = { id: "marshalGuard", w: W, h: H, period: 8, still: .3, seed: 6230, palette: MARSHAL_PALETTE, layers: [
     { id: "sky", kind: "sky", stops: [[0, "sk0"], [80, "sk1"], [150, "sk2"], [210, "sk3"], [250, "sk4"]] },
     { id: "moon", kind: "disc", x: 90, y: 104, r: 34, ramp: ["mn0", "mn1", "mn2"], light: [-.3, -.6], texture: .2 },
@@ -404,8 +420,8 @@ function* marshalGuard(calm) {
     smokeOf(calm, "chasm", [0, 200, W, 70], { scale: [40, 12], ramp: ["fg0", "fg1", "fg2", "fg3"], threshold: .46, profile: [0, .6, 1], light: [0, -1], lit: .6, speed: [-2, 0], warpSpeed: [1, 1], seed: 6234 }),
     gridSprite("road", g, W, H),
     { id: "marshal", kind: "image", sprite: spr, keys: MK, area: [0, 0, W, H] },
-    { kind: "glow", x: 150, y: 250, r: 120, squash: 1, tint: "fi2", amounts: [.1, .2, .3], into: FIRE_INTO, falloff: 1.5, ...(calm ? {} : { flicker: .12 }) },
-    smokeOf(calm, "mist", [0, 240, W, 80], { scale: [40, 10], ramp: ["fg0", "fg1", "fg2"], threshold: .54, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [-3, 0], warpSpeed: [1, -1], seed: 6235 }),
+    { kind: "glow", x: 160, y: 250, r: 80, squash: 1, tint: "fi2", amounts: [.1, .2, .3], into: FIRE_INTO, falloff: 1.5, dither: .4, ...(calm ? {} : { flicker: .12 }) },
+    smokeOf(calm, "mist", [0, 268, W, 52], { scale: [40, 10], ramp: ["fg0", "fg1", "fg2"], dither: .15, threshold: .56, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [-3, 0], warpSpeed: [1, -1], seed: 6235 }),
     { kind: "particles", area: [100, 160, 80, 110], count: calm ? 0 : 18, drift: [-14, -36], wobble: 3, bob: 1, ramp: ["fi0", "fi1", "fi2"], cycles: 1, spread: 2, seed: 6236 },
   ] };
   return sc;
