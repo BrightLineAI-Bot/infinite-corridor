@@ -2234,8 +2234,8 @@ function lynxSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, crouch = 0, fan = 
   // waist, long strong legs on broad paws, a small round head with a short muzzle, a long tail sweeping low and up to the fan
   const R = sculptRig(o, K), g = gait(phase, walk, .5, 4.5), cr = crouch * 5, hipY = -32 + cr * .6, shY = -31 + cr, hip = [-26, hipY], sh = [22, shY];
   const foreJ = [[2, .5], [1, .88], [4, 1]], hindJ = [[5, .4], [-6, .74], [-1, 1]];
-  limb(R, [sh[0] + 6, shY + 5], foreJ, [6, 4.6, 3.6, 4], [8, 11, 7, 0, 3, .15], [5.4, 2.2, 4, 2], g.sw(0), g.lf(0), "far", 2, -12);
-  limb(R, [hip[0] + 6, hipY + 5], hindJ, [7, 4.4, 3.2, 3.6], [9, 12, 8, -1, 3, -.2], [5.2, 2.2, 4, 2], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
+  limb(R, [sh[0] + 6, shY + 5], foreJ, [4.4, 3.2, 2.2, 2.4], [5.5, 8.5, 6, 0, 1.5, .2], [3.8, 1.6, 3, 2], g.sw(0), g.lf(0), "far", 2, -12);
+  limb(R, [hip[0] + 6, hipY + 5], hindJ, [5.2, 3, 2, 2.2], [6.5, 9.5, 6, -1, 1.5, -.25], [3.8, 1.6, 3, 2], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
   // the tail: long and low from the croup, dipping, then rising in a slow curve to the quill fan
   const t0 = [hip[0] - 9, hipY - 6], tp = [[t0[0], t0[1], 4, -2], [t0[0] - 16, t0[1] + 8, 3.2, -3], [t0[0] - 32, t0[1] + 10, 2.7, -3], [t0[0] - 44, t0[1] + 2, 2.3, -3], [t0[0] - 50, t0[1] - 12, 2, -3], [t0[0] - 48, t0[1] - 26, 1.7, -3]];
   R.tube(tp, "hide");
@@ -2247,8 +2247,8 @@ function lynxSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, crouch = 0, fan = 
   // the stripe down the spine and the freckles over the flank
   R.tube([[hip[0] - 6, hipY - 15 + by, 2.2, 9], [-2, shY - 13.5 + by, 2.6, 10], [sh[0] - 2, shY - 17.5 + by + cr * .3, 2.4, 11]], "stripe", 0);
   [[-16, -2], [-8, 2], [2, -1], [10, 3], [-22, 3], [6, -4], [-4, -5]].forEach(([x, y], i) => R.e([x, shY - 5 + y + by, 11 + (i % 2)], [1.1, .9, 1], "freckle", 0, 0));
-  limb(R, [hip[0] + 1, hipY + 3], hindJ, [8, 5, 3.6, 4], [10, 13, 8, -1, 3, -.2], [5.8, 2.4, 4.5, 2], g.sw(0), g.lf(0), "hide", 1, 8);
-  limb(R, [sh[0] + 1, shY + 4], foreJ, [7, 5.2, 4, 4.4], [9, 12, 8, 0, 3, .15], [6, 2.5, 4.6, 2], g.sw(Math.PI), g.lf(Math.PI), "hide", 1, 8);
+  limb(R, [hip[0] + 1, hipY + 3], hindJ, [6, 3.4, 2.3, 2.5], [7, 10.5, 7, -1, 1.5, -.25], [4.2, 1.7, 3.4, 2], g.sw(0), g.lf(0), "hide", 1, 8);
+  limb(R, [sh[0] + 1, shY + 4], foreJ, [5.2, 3.6, 2.5, 2.7], [6, 9.5, 7, 0, 1.5, .2], [4.2, 1.7, 3.4, 2], g.sw(Math.PI), g.lf(Math.PI), "hide", 1, 8);
   // the neck, long and low, and the small round panther head
   const nk = [sh[0] + 8, shY - 9 + by + cr * .4], a = head, Hd = (x, y) => turn([nk[0] + x, nk[1] + y], nk, a);
   R.c([sh[0] + 2, shY - 3 + by], Hd(8, 0), 8.5, 6.5, "hide", 1, 4, 6);
