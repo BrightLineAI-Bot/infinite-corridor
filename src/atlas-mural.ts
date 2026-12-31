@@ -101,7 +101,7 @@ export const MURAL = Object.freeze({
       // drifting up to `raftDrift` off the plume's line, with a loose spray of `scatter` small bubbles (more for a stronger plume)
       // round it and up to `scatterTail` past it, thinning unevenly (`scatterThin`), `scatterSide` astray; a strong, long plume (strength over `raftTwo`, length over `raftTwoLen`) sheds
       // a second, farther and aside; and from each plume a trail streams on past its rafts (below)
-      peakBase: .1, peakLog: .62, peakIrreg: .8, peaksPerIsland: 8, maxPeaks: 12, maxPeaksAll: 30, peakAxis: 1.2, peakNoise: .25, peakSpread: .11, peakSoft: .45,
+      peakBase: .1, peakLog: .62, peakIrreg: .8, peaksPerIsland: 8, maxPeaks: 12, maxPeaksAll: 30, peakAxis: 1.2, peakNoise: .25, peakSpread: .11, peakGap: 3, peakGapK: 1, peakEven: 1.5, peakSoft: .45,
       peakL0: .2, peakLK: .137, peakLMax: 1.8, peakW: .9, peakWMin: .35, peakStMin: .45, peakRim: 13, sizeRef: 90, densMin: .4, frontMin: .35, peakPages: 20, peakSharp: 2.5, raftTwo: .85, raftTwoLen: .7, raftMin: 5, raftPush: .3,
       // the border kept light: the row against the tube has gaps on half of a `rowGapLen` checkerboard's squares (chance `rowGap`), never two side by
       // side (outside plumes, weight under `rowPlume`), and small fillers (under `fillR` × rMax, within `fillDepth`) keep `fillKeep`
@@ -485,7 +485,12 @@ export function muralMoldGrowth(cells) {
     const want = Math.max(1, Math.min(S.peaksPerIsland, 1 + Math.floor(I.n / S.peakPages), S.maxPeaks - peaks.length / 4, Math.round(S.peakBase + rimLen / S.peakRim + S.peakIrreg * irr)));   // (at least one, every island)
     const score = (i) => RS[i] + S.peakAxis * RA[i] + S.peakNoise * unit(mix(Math.floor(RX[i] * 211), Math.floor(RY[i] * 223), 457));
     const ranked = rim.map((i) => [score(i), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]), best = ranked[0][0] || 1, angOf = (i) => Math.atan2(RY[i] - I.my, RX[i] - I.mx), picks = [];
-    for (const [sc, i] of ranked) { if (picks.length >= want) break; const a = angOf(i); if (picks.every((p) => Math.abs(Math.atan2(Math.sin(a - angOf(p[1])), Math.cos(a - angOf(p[1])))) >= S.peakSpread * TAU)) picks.push([sc, i]); }
+    const gapMin = S.peakGap + S.peakGapK * I.sz;
+    const even = rimLen / (2 * want);   // spread along the coast: each next peak weighs its score against its distance from those chosen
+    while (picks.length < want) { let bv = -Infinity, bp = null;
+      for (const [sc, i] of ranked) { let md = Infinity; for (const p of picks) md = Math.min(md, Math.hypot(RX[i] - RX[p[1]], RY[i] - RY[p[1]])); if (md < gapMin) continue;
+        const v = sc / best + (picks.length ? S.peakEven * Math.min(1, md / even) : 0); if (v > bv) { bv = v; bp = [sc, i]; } }
+      if (!bp) break; picks.push(bp); }   // (no two closer than gapMin, in a straight line, which is never longer than the rim between)
     const len = Math.min(S.peakLMax, S.peakL0 + S.peakLK * Math.sqrt(I.n));
     for (const [sc, i] of picks) { const st = (1 - S.peakSoft * (1 - Math.max(0, sc) / best)) * (S.peakStMin + (1 - S.peakStMin) * I.sz); peaks.push(i, ii, st, len * st); }
   }

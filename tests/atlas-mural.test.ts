@@ -416,3 +416,14 @@ test('more read ground, more froth: a large island accretes far more than a smal
   assert.ok(pc[0] <= pc[1] && pc[1] <= pc[2] && pc[2] > pc[0], `plumes along strips of 4, 12, 30: ${pc.join(',')}`);
   const lone = muralMoldGrowth([{ px: 9, py: 9, explored: 1 }]); assert.ok(lone.peakCount === 1 && lone.raftCount >= 1, `a lone page: ${lone.peakCount} plume, ${lone.raftCount} raft`);
 });
+
+test('plumes are spread along the coast, not crowded by angle: a long strip gets peaks along its length', () => {
+  const H = MURAL.mold.mesh, o = []; for (let x = 0; x < 30; x++) for (let y = 0; y < 3; y++) o.push({ px: x, py: y, explored: 1 });
+  const G = muralMoldGrowth(o), xs = [], sz = Math.min(1, Math.sqrt(o.length / H.sizeRef)), gapMin = H.peakGap + H.peakGapK * sz;
+  assert.ok(G.peakCount >= 3, `peaks ${G.peakCount}`);
+  for (let p = 0; p < G.peakCount; p++) { xs.push(G.peaks[p * 4]);
+    for (let q = p + 1; q < G.peakCount; q++) assert.ok(Math.hypot(G.peaks[p * 4] - G.peaks[q * 4], G.peaks[p * 4 + 1] - G.peaks[q * 4 + 1]) >= gapMin - 1e-6, 'two peaks closer than the coastal spacing'); }
+  xs.sort((a, b) => a - b);
+  assert.ok(xs[xs.length - 1] - xs[0] >= 30 * .75, `peaks span ${xs.map((v) => v.toFixed(1)).join(', ')}`);
+  for (let k = 1; k < xs.length; k++) assert.ok(xs[k] - xs[k - 1] < 30 * .5, `no long bare coast: ${xs.map((v) => v.toFixed(1)).join(', ')}`);   // evenly spread, not all at the ends
+});
