@@ -11,7 +11,7 @@
 // Calm (Reduced Motion, Safe Mode): no shake, no flash, nothing drifting; each shot's keyframe is its best still. Bounded like
 // the rest: every painting inside PAINT's caps, painted once while play is calm (generators yield between paintings), scenes
 // inside the capture caps (16 layers, 48 colours, 110000 pixels). Deterministic: constants and value noise only.
-import { paintBody, paintRock, paintBand, paintAshlar, gridSprite, bodyActor, blank } from "./capture-scene-paint.ts";
+import { paintBody, paintRock, paintBand, paintAshlar, gridSprite, gridBody, bodyActor, blank } from "./capture-scene-paint.ts";
 import { smokeOf, sculptRig, sweptTail, scaleParts } from "./capture-scene-art-3.ts";
 import { seqOf, nameCaption } from "./capture-scene-kit.ts";
 import { wayfarerSprite } from "./pixel-figures.ts";
@@ -526,9 +526,9 @@ export const WARDEN_PALETTE = f({
 });
 export const WARDEN_SCENE = f({ dur: 8400, title: "The Fracture Warden" });
 const WARDEN_MATS = f({
-  fur: { ramp: ["ink", "fu0", "fu1", "fu2", "fu3", "fu4"], tex: "fur", texK: .6, bump: .8, rim: "rf2", dither: .2 },
-  furFar: { ramp: ["ink", "ink", "fu0", "fu1", "fu2", "fu3"], tex: "fur", texK: .5, bump: .6, rim: "rf1", dither: .2 },
-  stripe: { ramp: ["ink", "fu0", "fu1", "fu2", "fu3"], tex: "fur", texK: .6, bump: .8, rim: "rf1", dither: .2 },
+  fur: { ramp: ["ink", "fu0", "fu1", "fu2", "fu3", "fu4"], tex: "fur", texK: .18, facet: 5, facetTilt: .3, rim: "rf2", rimDither: false, dither: .12 },
+  furFar: { ramp: ["ink", "ink", "fu0", "fu1", "fu2", "fu3"], tex: "fur", texK: .18, facet: 5, facetTilt: .3, rim: "rf1", rimDither: false, dither: .12 },
+  stripe: { ramp: ["ink", "ink", "fu0", "fu1", "fu2"], tex: "soft", texK: .2, facet: 6, facetTilt: .35, rim: "rf1", rimDither: false, dither: .12 },
   horn: { ramp: ["hn0", "hn1", "hn2", "hn3", "hn4"], tex: "wrinkle", texK: .5, rim: "rf2", dither: .2 },
   hornFar: { ramp: ["ink", "hn0", "hn1", "hn2", "hn3"], tex: "wrinkle", texK: .6, rim: "rf1", dither: .2 },
   hoof: { ramp: ["ink", "g1", "g2", "g3"], rim: "rf1" },
@@ -575,14 +575,27 @@ function* wardenScene(calm) {
   const poses = calm ? { low: [{ low: 1 }] } : { walk: [0, .25, .5, .75].map((phase) => ({ phase, walk: 1 })), stand: [{}], low: [{ low: 1 }] };
   const spr = yield* poseSprite((p) => paintBody(thunderhornParts(p, o, K), { w: 200, h: 150, mats: WARDEN_MATS, light, seed: 6414 }), poses, o, 6);
   const BK = calm ? [{ t: 0, x: 104, y: 258, pose: "low", flip: true, scale: 1 }] : keysOf([[0, 96, 216, { pose: "walk", flip: true, alpha: 0, scale: .62 }], [1.5, 96, 216, { alpha: 0 }], [2.3, 98, 226, { alpha: 1, scale: .72 }], [4.6, 104, 256, { scale: .98 }], [4.62, null, null, { pose: "stand" }], [5.2, null, null, { pose: "low" }], [8.4, 104, 258, { scale: 1 }]]);
-  const tear = (h, w, fill, i) => ({ shape: "poly", points: [[0, -h], [w * .5, -h * .7], [-w * .3, -h * .45], [w * .7, -h * .15], [-w * .2, h * .1], [w * .5, h * .35], [-w * .4, h * .6], [0, h], [w * .2, h * .6], [-w * .6, h * .3], [w * .3, h * .05], [-w * .8, -h * .2], [w * .2, -h * .45], [-w * .5, -h * .72]], x: 96, y: 150, fill,
-    scale: 1, squash: 1, alpha: calm ? .9 : 0, keys: calm ? [] : [{ t: 0, alpha: 0, scale: .2 }, { t: .5, alpha: .9, scale: .3 }, { t: 1.6, scale: 1 }, { t: 5.5 + i * .1, scale: 1.04 }, { t: 7, scale: .9 }] });
+  // the tear: a ragged opening torn in the air, white-hot at its heart, violet toward its torn lips, a dark rim of broken air
+  // round it and cracks running out from it; it opens from a split to its full height
+  const TW = 70, TH2 = 176, tc = [35, 88], tearGrid = () => { const g2 = blank(TW, TH2), pts = [];
+    for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2, j = 1 + (ihm(i, 71) - .5) * .7 + (i % 5 === 0 ? .35 : 0), rx = 24 * j, ry = 74 * (.85 + .15 * j);
+      pts.push([tc[0] + Math.cos(a) * rx * (.6 + .4 * Math.abs(Math.cos(a))), tc[1] + Math.sin(a) * ry]); }
+    const inside = (x, y) => { let c = false; for (let i = 0, k = pts.length - 1; i < pts.length; k = i++) { const [xi, yi] = pts[i], [xk, yk] = pts[k]; if ((yi > y) !== (yk > y) && x < (xk - xi) * (y - yi) / (yk - yi) + xi) c = !c; } return c; };
+    for (let y = 0; y < TH2; y++) for (let x = 0; x < TW; x++) { if (!inside(x + .5, y + .5)) continue; const d = Math.hypot((x - tc[0]) / 17, (y - tc[1]) / 68) + (ihm(x * 7 + y, 73) - .5) * .08;
+      g2[y * TW + x] = d < .28 ? "rf3" : d < .5 ? "rf2" : d < .86 ? "rf1" : "rf0"; }
+    const lip = []; for (let y = 1; y < TH2 - 1; y++) for (let x = 1; x < TW - 1; x++) { const p = y * TW + x; if (g2[p]) continue; if (g2[p - 1] || g2[p + 1] || g2[p - TW] || g2[p + TW]) lip.push(p); }
+    for (const p of lip) g2[p] = "ink";
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + .4, y0 = tc[1] + Math.sin(a) * 60, x0 = tc[0] + Math.cos(a) * 10; let x = x0, y = y0;
+      for (let k = 0; k < 9 + (i % 3) * 3; k++) { x += Math.cos(a) * 1.4 + (ihm(k, i + 80) - .5) * 1.2; y += Math.sin(a) * 1.4; const ix = Math.round(x), iy = Math.round(y); if (ix >= 0 && iy >= 0 && ix < TW && iy < TH2 && !g2[iy * TW + ix]) g2[iy * TW + ix] = k < 4 ? "rf1" : "rf0"; } }
+    return gridBody(g2, TW, TH2); };
+  const tearSpr = yield* poseSprite(() => tearGrid(), { open: [0] }, tc, 1);
+  const TK = calm ? [{ t: 0, x: 96, y: 134, pose: "open", scale: 1, alpha: 1 }] : keysOf([[0, 96, 134, { pose: "open", scale: .12, alpha: 0 }], [.5, null, null, { alpha: 1, scale: .2 }], [1.6, null, null, { scale: 1 }], [5.5, null, null, { scale: 1.05 }], [7, null, null, { scale: .94 }]]);
   const sc = { id: "wardenTear", w: W, h: H, period: 8, still: .3, seed: 6410, palette: WARDEN_PALETTE, layers: [
     { id: "sky", kind: "sky", stops: [[0, "s0"], [60, "s1"], [110, "s2"], [150, "s3"], [178, "s4"], [196, "s5"]] },
     smokeOf(calm, "cloud", [0, 70, W, 90], { scale: [56, 14], ramp: ["s1", "s2", "s3"], rim: "s5", rimAt: .5, threshold: .54, profile: [0, .45, 1], light: [-.5, 1], lit: .6, speed: [1, 0], seed: 6415 }),
     gridSprite("plain", g, W, H),
-    { kind: "glow", x: 96, y: 160, r: 90, squash: .8, tint: "rf1", amounts: [.12, .24, .36], into: ["m1", "m2", "m3", "g1", "g2", "g3", "g4", "s2", "s3", "rf0", "rf1"], falloff: 1.4, ...(calm ? {} : { rise: [.4, 1.8], pulse: .1, pulseK: 2 }) },
-    { id: "tear", kind: "vector", area: [56, 64, 80, 176], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: [tear(78, 26, "rf0", 0), tear(70, 15, "rf1", 1), tear(58, 7, "rf2", 2), tear(44, 2.6, "rf3", 3)] },
+    { kind: "glow", x: 96, y: 168, r: 70, squash: .8, tint: "rf1", amounts: [.12, .24, .36], into: ["m1", "m2", "m3", "g1", "g2", "g3", "g4", "s2", "s3", "rf0", "rf1"], falloff: 1.4, dither: .45, ...(calm ? {} : { rise: [.4, 1.8] }) },
+    { id: "tear", kind: "image", sprite: tearSpr, keys: TK, area: [50, 36, 92, 196] },
     smokeOf(calm, "haze", [0, 196, W, 40], { scale: [40, 8], ramp: ["m1", "m2", "s3"], threshold: .55, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [2, 0], seed: 6416 }),
     { id: "beast", kind: "image", sprite: spr, keys: BK, area: [0, 100, W, 200] },
     rimGlow(["beast"], 96, 150, "rf2", ["fu1", "fu2", "fu3", "fu4", "hn1", "hn2", "hn3", "rf1"], [.18, .32], 70),
