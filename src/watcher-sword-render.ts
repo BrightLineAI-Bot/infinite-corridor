@@ -47,8 +47,8 @@ export const SWORD_SKINS = Object.freeze({
 // The energy blade (the great blade's light, the off hand's blade, the beams): violet-white.
 export const SWORD_ENERGY = Object.freeze({ core: "#fbf7ff", glow: "rgba(186,150,255,", edge: "#8a66ee", hot: "rgba(255,240,252," });
 let SK = SWORD_SKINS.violet;
-// Close View's 3D body (close-view-beast-swordsman.ts) draws the after-images upright itself; while it does (seen within `CV_SEEN_MS`), the
-// after-images' 2D bodies are not drawn on the floor under them (their cones and cuts still are).
+// Close View stands the after-images up as cards of their own (captureSwordGhosts); while it does (seen within `CV_SEEN_MS`), their 2D
+// bodies are not drawn on the floor under them (their cones and cuts still are).
 const CV_SEEN = new WeakMap(), CV_SEEN_MS = 250;
 export function swordCvSeen(e, now) { if (e && typeof e === "object") CV_SEEN.set(e, now); }
 // The skin it wears now: red until the change has let its wave go, violet after (watcher-sword.ts `half`).
@@ -382,6 +382,21 @@ const GHOST_F = { life: 3, sw: { pose: GHOST_POSE, rest: 0, half: true } };
 function ghostBody(ctx, k, b, u, now, quiet, a, dir, swing, lift, hov) {
   if (a <= .01) return; const P = GHOST_POSE; P.dir = dir < 0 ? -1 : 1; P.swing = swing; P.lift = lift; P.twist = swing > 0 ? 1 - swing : -.8; P.lean = .4 * P.dir; P.hover = hov; P.step = swing;
   drawSwordsman(ctx, k, b, u, GHOST_F, now / 1000, quiet, false, a);
+}
+// Close View (Tim, 2026-12-31: the Swordsman the same 2D figure in both views): each slash after-image stood upright on a card of its own
+// (close-view.ts captureActor), its feet where Standard View draws them, translucent with its glowing edge. One spec a slot, made once
+// (the fight's own pool is the cap), so nothing is allocated a frame. `shots`: Close View's projected-shot capture (null: Standard View).
+const GHOST_CARD = Object.freeze({ height: 4.6, alpha: 1 });
+const GHOST_SLOTS = Array.from({ length: S.caps.ghosts }, () => { const g = { q: null, u: 1, now: 0, quiet: false, fade: 0, spec: null };
+  g.spec = { source: null, x: 0, y: 0, height: GHOST_CARD.height, spriteScale: 1, solid: true, look: false,
+    draw: (c, unit) => { const q = g.q; if (q) ghostBody(c, q.x * unit, (q.y + .37) * unit, g.u * unit, g.now, g.quiet, g.fade * GHOST_CARD.alpha, q.dir, q.t >= q.hitAt ? 1 - g.fade : 0, q.t < q.hitAt ? .8 : -.2, 0); },
+    sample: () => null }; return g; });
+export function captureSwordGhosts(enemies, now, quiet, shots) {
+  if (!shots?.captureActor) return 0; let n = 0;
+  for (const e of enemies || NONE) { const F = e?.watcherFight, sw = F?.sw; if (!e.watcherBoss || e.dead || !sw?.ghosts || !(F.life >= 3) || F.breath) continue; CV_SEEN.set(e, now);
+    for (const q of sw.ghosts) { if (!q.on || q.kind !== "slash" || n >= GHOST_SLOTS.length) continue; const fade = q.t > q.hitAt ? Math.max(0, 1 - (q.t - q.hitAt) / S.ghost.fade) : Math.min(1, q.t / .12); if (fade <= .01) continue;
+      const g = GHOST_SLOTS[n++], sc = Number(e.scale) || 1.6; g.q = q; g.u = sc; g.now = now; g.quiet = quiet; g.fade = fade; g.spec.source = q; g.spec.x = q.x; g.spec.y = q.y + .37; g.spec.spriteScale = sc; shots.captureActor(g.spec); } }
+  return n;
 }
 // A point it is about to land on: a closing ring and a cross.
 function telegraphPoint(ctx, x, y, s, k) { k = Math.max(0, Math.min(1, k)); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .06); ctx.beginPath(); ctx.arc(x, y, s * (1.2 - .6 * k), 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - s * .4, y); ctx.lineTo(x + s * .4, y); ctx.moveTo(x, y - s * .4); ctx.lineTo(x, y + s * .4); ctx.stroke(); }

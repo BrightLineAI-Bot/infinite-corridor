@@ -15,6 +15,10 @@ import { defineSkeleton, createPose, resetPose, setEuler, resolveBone, aimWorld,
 import { swordJoints, swordPoseNow, SWORD_SKINS, swordCvSeen } from "./watcher-sword-render.ts";
 
 export const SWORDSMAN_CV = Object.freeze({
+  // Off (Tim, 2026-12-31: "he's the same in standard and close view... you can't fully comprehend him"): Close View shows the Swordsman
+  // as his 2D figure on his card, as Standard View does (watcher-sword-render.ts drawSwordsman). This body stays, switched off here, so it
+  // can come back by turning this on.
+  on: false,
   ghosts: 4, // after-image bodies drawn at once (the fight's own pool is the cap: watcher-sword.ts caps.ghosts)
   ghostAlpha: .5, // an after-image's strength at its fullest
   turnRate: 10, lift: Object.freeze({ hover: .5, leap: 1.25 }), // as the Standard View figure (its LIFT table)
@@ -206,8 +210,8 @@ export function sampleSwordsman(tr, e, env) {
 // The after-image bodies sampled with the last frame (close-view.ts admitBeasts draws them after it): how many, and each frame.
 export function swordsmanExtras(tr) { return tr.nExtra; } // (functions, not consts: the roster reads them while this module may still be loading)
 export function swordsmanExtra(tr, i) { return tr.extra[i].frame; }
-// Close View shows this body for the Watcher's last life (its Swordsman), once it has stood up out of the eye.
+// Close View shows this body for the Watcher's last life (its Swordsman), once it has stood up out of the eye, while SWORDSMAN_CV.on.
 export function swordsmanBodyEligible(e) {
-  const F = e?.watcherFight; if (!e?.watcherBoss || !F) return false; const life = F.breath ? 3 : Number(F.life) || 1; if (life < 3) return false;
+  const F = e?.watcherFight; if (!SWORDSMAN_CV.on || !e?.watcherBoss || !F) return false; const life = F.breath ? 3 : Number(F.life) || 1; if (life < 3) return false;
   return !(F.shift && F.shift.to === 3 && F.shift.left > F.shift.total * .45);
 }

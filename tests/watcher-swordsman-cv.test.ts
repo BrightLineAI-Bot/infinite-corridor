@@ -9,6 +9,8 @@ import { WATCHER_FIGHT, tickWatcher, watcherLivesBegin, watcherLifeHold } from '
 import { WATCHER_SWORD } from '../src/watcher-sword.ts';
 import { BEAST_SLOT, boneWorld } from '../src/close-view-beast-rig.ts';
 import { closeViewBeastSpec, closeViewBeastEligible, CLOSE_VIEW_BEASTS } from '../src/close-view-beasts.ts';
+import { watcherCardHeight } from '../src/watcher-fight-render.ts';
+import { captureSwordGhosts } from '../src/watcher-sword-render.ts';
 import { SWORDSMAN_CV, SWORDSMAN_SKELETON, swordsmanMesh, createSwordsmanTrack, sampleSwordsman, swordsmanExtras, swordsmanExtra } from '../src/close-view-beast-swordsman.ts';
 
 const X = WATCHER_FIGHT, S = WATCHER_SWORD, DT = 1 / 30;
@@ -28,11 +30,18 @@ test('the mesh: within the beast slot\'s budgets at every tier, in every skin; i
   for (const tier of ['full', 'balanced', 'low']) for (const v of ['red', 'violet', 'ghost']) { const m = swordsmanMesh(tier, null, v); assert.ok(m.triangles <= BEAST_SLOT.triangles[tier], `${tier} ${v}: ${m.triangles}`); assert.ok(m.vertexCount < 65535); assert.equal(swordsmanMesh(tier, null, v), m, 'built once'); }
 });
 
-test('chosen for the Watcher\'s last life only, once its body has formed; the eye and the Reader keep their own drawing', () => {
-  const one = fight(1); assert.notEqual(closeViewBeastSpec(one.e), CLOSE_VIEW_BEASTS.watcherSwordsman); assert.equal(closeViewBeastEligible(one.e), false);
-  const two = fight(2); assert.notEqual(closeViewBeastSpec(two.e), CLOSE_VIEW_BEASTS.watcherSwordsman); assert.equal(closeViewBeastEligible(two.e), false);
-  const three = fight(3); assert.equal(closeViewBeastSpec(three.e), CLOSE_VIEW_BEASTS.watcherSwordsman); assert.equal(closeViewBeastEligible(three.e), true);
-  three.F.shift = { left: 3, total: 3, to: 3 }; assert.notEqual(closeViewBeastSpec(three.e), CLOSE_VIEW_BEASTS.watcherSwordsman, 'not while the eye is still shutting over it');
+test('switched off by default (Tim, 2026-12-31): Close View shows the Swordsman as his 2D figure on his card, as Standard View does', () => {
+  assert.equal(SWORDSMAN_CV.on, false, 'the 3D body is off');
+  for (const life of [1, 2, 3]) { const D = fight(life); assert.notEqual(closeViewBeastSpec(D.e), CLOSE_VIEW_BEASTS.watcherSwordsman); assert.equal(closeViewBeastEligible(D.e), false, 'its card, not a body'); }
+  const three = fight(3); assert.equal(watcherCardHeight(three.e), 6.6, 'the card tall enough for the hover, the leap and the kicks');
+});
+
+test('Close View: the after-images stood up as cards of their own (captureActor), at most the fight\'s pool, nothing for Standard View', () => {
+  const D = fight(3); D.F.sw.half = true; D.start('echo'); let most = 0, seen = 0; const specs = new Set();
+  const shots = { captureActor: (spec) => { specs.add(spec); seen++; assert.equal(typeof spec.draw, 'function'); assert.equal(spec.sample(), null); assert.ok(Number.isFinite(spec.x) && Number.isFinite(spec.y)); return true; } };
+  D.step(90, false, () => { seen = 0; captureSwordGhosts(D.w.enemies, 0, false, shots); most = Math.max(most, seen); });
+  assert.ok(most >= 1 && most <= S.caps.ghosts, `after-image cards ${most}`); assert.ok(specs.size <= S.caps.ghosts, 'one spec a slot, made once');
+  assert.equal(captureSwordGhosts(D.w.enemies, 0, false, null), 0, 'Standard View draws them itself');
 });
 
 test('posed from the fight over a long fight: sound numbers; upright standing; red then violet by half; after-images at most its pool, translucent and upright', () => {
