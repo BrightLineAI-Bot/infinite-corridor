@@ -114,8 +114,8 @@ test('the Atlas pins only what the player chose or an accepted quest; the automa
   assert.doesNotMatch(pins, /nearestWonders|WONDERS/, 'no skyway (blue), great tree (green) or Starfield (violet) pin by itself');
   assert.doesNotMatch(MAIN, /from "\.\/wonders\.ts"/, 'main.ts reads no wonder for the Atlas');
   // what remains, each player-chosen or quest-tied (and the Stalker, which Tim keeps)
-  for (const src of [/save\.mapMarks/, /rescueGuidance\(save\.mounts\?\.hatchling\)/, /activeSeedHunts\(save\)/, /stalkerLairPin/, /retreatsUnderWay\(save\)/, /save\.manualWaypoint/, /surveyorChainPath\(save\)/, /atlasTargetZone\(t\.guidance\)/]) assert.match(pins, src);
-  assert.equal((pins.match(/pins\.push\(/g) || []).length, 9, 'no other pin');
+  for (const src of [/save\.mapMarks/, /rescueGuidance\(save\.mounts\?\.hatchling\)/, /activeSeedHunts\(save\)/, /stalkerLairPin/, /retreatsUnderWay\(save\)/, /save\.manualWaypoint/, /surveyorChainPath\(save\)/, /atlasTargetZone\(t\.guidance\)/, /crownSlingCrown\(save\)/]) assert.match(pins, src); // + the Nearest crown after a Crown Sling landing (2026-12-31)
+  assert.equal((pins.match(/pins\.push\(/g) || []).length, 10, 'no other pin');
 });
 
 test('a great tree a traveller names really stands (nearestWonders builds at most treeChecks candidates)', () => {

@@ -1,0 +1,407 @@
+// The capture scenes' painter (Tim, 2026-12-31; docs/art-bible.md). Creatures and the near world are PAINTED, not
+// drawn as flat polygons: a creature is a soft 2.5D height field built from primitives (tapered capsules along its
+// bones, ellipsoids for its masses, membranes between its fingers), lit per pixel with a key light (wrapped Lambert),
+// a cool fill from above, a rim light from behind, cavity shadow in its creases, specular glints on horns, eyes and
+// teeth, a dark outline on its shadow side only, and texture (scales, plates, veins) from value noise; then quantised
+// through each material's hue-shifted ramp, dithered only at the seams between steps. Rock is broken into chunky lit
+// facets (a jittered cell grid, each cell a tilted plane) with lit tops and moss, paler and cooler with distance.
+//
+// Everything is painted ONCE when a scene is built, into palette-name grids, and handed to the engine as its existing
+// `sprite` layers (static, cached in the base) and `actor` layers (a creature's poses, a few pre-painted frames,
+// switched on the story clock). Deterministic (value noise only), no DOM, bounded: a frame is at most 220*220 pixels
+// (no side over 320) and a creature at most PAINT.maxFrames frames.
+import { vnoise } from "./pixel-scene.ts";
+
+export const PAINT = Object.freeze({ maxSide: 320, maxArea: 220 * 220, maxFrames: 14, wrap: .4, dither: .55, cavity: 3, line: 3.2 });
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);
+const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
+const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+// The sprite key's characters: one a palette name ("." and " " are clear).
+const CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&*+-/:;<=>?@^_~()[]{}|,'`\"";
+
+// ------------------------------------------------------------------ the height field
+// A body part:
+//   { k: "cap", a: [x, y, z], b: [x, y, z], r: [r0, r1], m }          a tapered capsule (a limb, a neck, a tail, a horn)
+//   { k: "ell", c: [x, y, z], r: [rx, ry, rz], rot?, m }              an ellipsoid (a torso, a skull, an eye)
+//   { k: "mem", pts: [[x, y], ...], z, m, veins?: [[x0, y0, x1, y1]], tilt?: [nx, ny] }   a membrane (a wing, a frill)
+//   { k: "cyl", c: [x, y0, y1], r, z?, m }                              an upright cylinder (a tower, a post)
+//   { k: "box", c: [x, y, z], s: [hx, hy, hz], rot?, bev?, m }           a bevelled plate or block
+// with x right, y down, z toward the viewer (pixels). A part paints only where it stands in front of what is there.
+function field(w, h) {
+  return { w, h, Z: new Float32Array(w * h).fill(-1e9), N: new Float32Array(w * h * 3), M: new Uint8Array(w * h), F: new Uint8Array(w * h), G: new Uint8Array(w * h) };
+}
+function put(Fd, p, z, nx, ny, nz, m, flag, group) {
+  if (z <= Fd.Z[p]) return; Fd.Z[p] = z; Fd.N[p * 3] = nx; Fd.N[p * 3 + 1] = ny; Fd.N[p * 3 + 2] = nz; Fd.M[p] = m; Fd.F[p] = flag; Fd.G[p] = group;
+}
+function rasterCap(Fd, q, m, g) {
+  const [ax, ay, az] = q.a, [bx, by, bz] = q.b, [r0, r1] = q.r, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-6, R = Math.max(r0, r1);
+  const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - R)), x1 = Math.min(Fd.w - 1, Math.ceil(Math.max(ax, bx) + R));
+  const y0 = Math.max(0, Math.floor(Math.min(ay, by) - R)), y1 = Math.min(Fd.h - 1, Math.ceil(Math.max(ay, by) + R));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const px = x + .5, py = y + .5, t = cl(((px - ax) * dx + (py - ay) * dy) / L2), cx = ax + dx * t, cy = ay + dy * t, r = r0 + (r1 - r0) * t;
+    const ex = px - cx, ey = py - cy, d2 = ex * ex + ey * ey; if (d2 >= r * r) continue;
+    const hz = Math.sqrt(r * r - d2); put(Fd, y * Fd.w + x, az + (bz - az) * t + hz, ex / r, ey / r, hz / r, m, 0, g);
+  }
+}
+function rasterEll(Fd, q, m, g) {
+  const [cx, cy, cz] = q.c, [rx, ry, rz] = q.r, a = q.rot || 0, ca = Math.cos(a), sa = Math.sin(a), R = Math.max(rx, ry);
+  const x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(Fd.w - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(Fd.h - 1, Math.ceil(cy + R));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const ox = x + .5 - cx, oy = y + .5 - cy, u = ox * ca + oy * sa, v = -ox * sa + oy * ca, k = (u * u) / (rx * rx) + (v * v) / (ry * ry); if (k >= 1) continue;
+    const hz = rz * Math.sqrt(1 - k), gu = u / (rx * rx), gv = v / (ry * ry), gz = hz / (rz * rz) || 1e-6, nx = gu * ca - gv * sa, ny = gu * sa + gv * ca, l = Math.hypot(nx, ny, gz);
+    put(Fd, y * Fd.w + x, cz + hz, nx / l, ny / l, gz / l, m, 0, g);
+  }
+}
+// A vertical cylinder (a tower, a post): x centre, y0..y1, radius r, at depth z; round across, flat along.
+function rasterCyl(Fd, q, m, g) {
+  const [cx, y0, y1] = q.c, r = q.r, z = q.z || 0;
+  for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(Fd.h - 1, Math.ceil(y1) - 1); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(Fd.w - 1, Math.ceil(cx + r)); x++) {
+    const dx = (x + .5 - cx) / r; if (dx * dx >= 1) continue; const nz = Math.sqrt(1 - dx * dx); put(Fd, y * Fd.w + x, z + nz * r, dx, 0, nz, m, 0, g);
+  }
+}
+// A bevelled box (an armour plate, a block): centre c, half sizes s [hx, hy, hz], turned `rot` in the picture plane; its
+// face flat, its bevel (`bev` pixels) turned out so the edges catch the light as plates do.
+function rasterBox(Fd, q, m, g) {
+  const [cx, cy, cz] = q.c, [hx, hy, hz] = q.s, a = q.rot || 0, ca = Math.cos(a), sa = Math.sin(a), bev = q.bev ?? 1.6, R = Math.hypot(hx, hy);
+  for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(Fd.h - 1, Math.ceil(cy + R)); y++) for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(Fd.w - 1, Math.ceil(cx + R)); x++) {
+    const ox = x + .5 - cx, oy = y + .5 - cy, u = ox * ca + oy * sa, v = -ox * sa + oy * ca; if (Math.abs(u) > hx || Math.abs(v) > hy) continue;
+    const eu = hx - Math.abs(u), ev = hy - Math.abs(v); let nu = 0, nv = 0;
+    if (eu < bev) nu = Math.sign(u) * (1 - eu / bev) * .8; if (ev < bev) nv = Math.sign(v) * (1 - ev / bev) * .8;
+    const nx = nu * ca - nv * sa, ny = nu * sa + nv * ca, l = Math.sqrt(nx * nx + ny * ny + 1);
+    put(Fd, y * Fd.w + x, cz + hz - (Math.max(Math.abs(nu), Math.abs(nv))) * bev * .5, nx / l, ny / l, 1 / l, m, 0, g);
+  }
+}
+function inPoly(pts, x, y) {
+  let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi || 1e-9) + xi) c = !c; }
+  return c;
+}
+function segDist(px, py, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, t = cl(((px - x0) * dx + (py - y0) * dy) / (dx * dx + dy * dy || 1e-6)); return Math.hypot(px - x0 - dx * t, py - y0 - dy * t); }
+// The x spans of a polygon on row y (scanline crossings, sorted), into `xs`; returns how many.
+const XS = new Float64Array(128);
+function spans(P, py) {
+  let c = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const yi = P[i][1], yj = P[j][1]; if ((yi > py) !== (yj > py) && c < 128) XS[c++] = P[i][0] + ((P[j][0] - P[i][0]) * (py - yi)) / (yj - yi); }
+  for (let i = 1; i < c; i++) { const v = XS[i]; let k = i - 1; while (k >= 0 && XS[k] > v) { XS[k + 1] = XS[k]; k--; } XS[k + 1] = v; }
+  return c;
+}
+function rasterMem(Fd, q, m, g, seed) {
+  const P = q.pts, [tx, ty] = q.tilt || [0, 0], veins = q.veins || [], vw = q.veinW ?? .9, hub = q.hub || null, fold = q.fold ?? 0, folds = q.folds ?? 4, ph = q.foldPhase || 0;
+  let y0 = 1e9, y1 = -1e9; for (const [, y] of P) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(Fd.h - 1, Math.ceil(y1));
+  const W1 = noiseField(Fd.w, Fd.h, 5, 5, seed), W2 = noiseField(Fd.w, Fd.h, 6, 6, seed + 3);
+  for (let y = y0; y <= y1; y++) {
+    const py = y + .5, c = spans(P, py);
+    for (let s = 0; s + 1 < c; s += 2) for (let x = Math.max(0, Math.ceil(XS[s] - .5)); x <= Math.min(Fd.w - 1, Math.floor(XS[s + 1] - .5)); x++) {
+      const px = x + .5, p = y * Fd.w + x;
+      let vd = 1e9; for (let k = 0; k < veins.length; k++) { const v = veins[k], d = segDist(px, py, v[0], v[1], v[2], v[3]); if (d < vd) vd = d; }
+      // a membrane sags between its bones, and folds between its fingers: each panel turns a little about the hub (the wrist)
+      let fx = 0, fy = 0; if (hub && fold) { const ang = Math.atan2(py - hub[1], px - hub[0]), sn = Math.sin(ang * folds * 2 + ph); fx = -Math.sin(ang) * sn * fold; fy = Math.cos(ang) * sn * fold; }
+      const sag = vd < 7 ? vd / 7 : 1, nx = tx + fx + (W1[p] - .5) * .15 + sag * .2, ny = ty + fy + (W2[p] - .5) * .3 - sag * .15, l = Math.sqrt(nx * nx + ny * ny + 1);
+      put(Fd, p, q.z + (vd < vw ? .6 : 0), nx / l, ny / l, 1 / l, m, vd < vw ? 1 : 0, g);
+    }
+  }
+}
+// ------------------------------------------------------------------ sculpted bodies (pass 4, 2026-12-31)
+// Parts that share a sculpt group `sg` (capsules and ellipsoids) are ONE continuous body, not stacked tubes: their
+// silhouettes melt together through a smooth union of signed distances (fillets of about `blend` pixels where a limb
+// meets the trunk), their surfaces meet in a smooth crease, and each pixel's normal is the weighted blend of the parts
+// near the front there, so the light runs across a shoulder into the neck without a seam. A material's `bump` (pixels)
+// raises its texture into relief: folds and pebbles that catch the key light from its side and shadow on the other.
+// Part options: sg (group), blend (fillet pixels, default 3.5; the largest in a group is used).
+const SC_BLEND = 3.5, SC_ZBLEND = 3;
+const smax = (a, b, k) => { const hh = k - Math.abs(a - b); return (a > b ? a : b) + (hh > 0 ? (hh * hh) / (4 * k) : 0); };
+function sculptPart(q, px, py, out) {
+  // out: [G (signed distance in, px), z (front height, extended below the rim outside), nx, ny, nz]
+  if (q.k === "cap") {
+    const [ax, ay, az] = q.a, [bx, by, bz] = q.b, [r0, r1] = q.r, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-6;
+    const t = cl(((px - ax) * dx + (py - ay) * dy) / L2), cx = ax + dx * t, cy = ay + dy * t, r = r0 + (r1 - r0) * t, ex = px - cx, ey = py - cy, d = Math.sqrt(ex * ex + ey * ey), c = az + (bz - az) * t;
+    const G = r - d; out[0] = G;
+    if (G >= 0) { const hz = Math.sqrt(Math.max(0, r * r - d * d)); out[1] = c + hz; out[2] = ex / r; out[3] = ey / r; out[4] = hz / r; }
+    else { out[1] = c + G * 1.5; out[2] = ex / (d || 1); out[3] = ey / (d || 1); out[4] = 0; }
+    return;
+  }
+  const [cx, cy, cz] = q.c, [rx, ry, rz] = q.r, a = q.rot || 0, ca = Math.cos(a), sa = Math.sin(a), ox = px - cx, oy = py - cy, u = ox * ca + oy * sa, v = -ox * sa + oy * ca;
+  const k = (u * u) / (rx * rx) + (v * v) / (ry * ry), sk = Math.sqrt(k), rm = Math.min(rx, ry), G = (1 - sk) * rm; out[0] = G;
+  const gu = u / (rx * rx), gv = v / (ry * ry);
+  if (k < 1) { const hz = rz * Math.sqrt(1 - k), gz = hz / (rz * rz) || 1e-6, nx = gu * ca - gv * sa, ny = gu * sa + gv * ca, l = Math.sqrt(nx * nx + ny * ny + gz * gz); out[1] = cz + hz; out[2] = nx / l; out[3] = ny / l; out[4] = gz / l; }
+  else { const nx = gu * ca - gv * sa, ny = gu * sa + gv * ca, l = Math.sqrt(nx * nx + ny * ny) || 1; out[1] = cz + G * 1.5; out[2] = nx / l; out[3] = ny / l; out[4] = 0; }
+}
+function partBox(q, pad) {
+  if (q.k === "cap") { const R = Math.max(q.r[0], q.r[1]) + pad; return [Math.min(q.a[0], q.b[0]) - R, Math.min(q.a[1], q.b[1]) - R, Math.max(q.a[0], q.b[0]) + R, Math.max(q.a[1], q.b[1]) + R]; }
+  const R = Math.max(q.r[0], q.r[1]) + pad; return [q.c[0] - R, q.c[1] - R, q.c[0] + R, q.c[1] + R];
+}
+function rasterSculpt(Fd, list, names, mats, seed) {
+  const blend = Math.max(...list.map((q) => q.blend ?? SC_BLEND)), W = Fd.w, H = Fd.h;
+  let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9; const boxes = list.map((q) => { const b = partBox(q, blend); X0 = Math.min(X0, b[0]); Y0 = Math.min(Y0, b[1]); X1 = Math.max(X1, b[2]); Y1 = Math.max(Y1, b[3]); return b; });
+  X0 = Math.max(0, Math.floor(X0)); Y0 = Math.max(0, Math.floor(Y0)); X1 = Math.min(W - 1, Math.ceil(X1)); Y1 = Math.min(H - 1, Math.ceil(Y1)); if (X1 < X0 || Y1 < Y0) return;
+  const bw = X1 - X0 + 1, bh = Y1 - Y0 + 1, n = bw * bh, GS = new Float32Array(n).fill(-1e9), ZM = new Float32Array(n).fill(-1e9), MM = new Uint8Array(n), WS = new Float32Array(n), NX = new Float32Array(n), NY = new Float32Array(n), NZ = new Float32Array(n), o = [0, 0, 0, 0, 0];
+  const mi = list.map((q) => names.indexOf(q.m) + 1);
+  for (let pass = 0; pass < 2; pass++) list.forEach((q, i) => {
+    const b = boxes[i], xa = Math.max(X0, Math.floor(b[0])), xb = Math.min(X1, Math.ceil(b[2])), ya = Math.max(Y0, Math.floor(b[1])), yb = Math.min(Y1, Math.ceil(b[3]));
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+      const p = (y - Y0) * bw + (x - X0); sculptPart(q, x + .5, y + .5, o); if (o[0] < -blend) continue;
+      if (pass === 0) { GS[p] = smax(GS[p], o[0], blend); if (o[1] > ZM[p]) { ZM[p] = o[1]; MM[p] = mi[i]; } continue; }
+      const wz = 1 - (ZM[p] - o[1]) / SC_ZBLEND; if (wz <= 0) continue; const wg = o[0] >= 0 ? 1 : Math.max(.05, 1 + o[0] / blend), w = wz * wz * wg;
+      WS[p] += w; NX[p] += o[2] * w; NY[p] += o[3] * w; NZ[p] += o[4] * w;
+    }
+  });
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+    const p = (y - Y0) * bw + (x - X0); if (!(GS[p] > 0) || !MM[p]) continue;
+    const mat = mats[names[MM[p] - 1]]; let nx = NX[p], ny = NY[p], nz = NZ[p] + .02;
+    if (mat.bump && mat.tex && mat.tex !== "none") { const T = texField(mat.tex, W, H, seed), q = y * W + x, tx = (x > 0 && x < W - 1) ? T[q + 1] - T[q - 1] : 0, ty = (y > 0 && y < H - 1) ? T[q + W] - T[q - W] : 0, l0 = Math.hypot(nx, ny, nz) || 1; nx = nx / l0 - tx * mat.bump; ny = ny / l0 - ty * mat.bump; nz = nz / l0; }
+    const l = Math.hypot(nx, ny, nz) || 1; put(Fd, y * W + x, ZM[p], nx / l, ny / l, nz / l, MM[p], 0, 0);
+  }
+}
+// Screen-space value noise, cached by size and scale (shared by every frame a scene paints).
+const NOISE = new Map();
+function noiseField(w, h, sx, sy, seed) {
+  const k = `${w}x${h}:${sx}:${sy}:${seed}`; let F = NOISE.get(k); if (F) return F;
+  if (NOISE.size > 24) NOISE.clear();
+  F = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) F[y * w + x] = vnoise(x / sx, y / sy, seed); NOISE.set(k, F); return F;
+}
+
+// ------------------------------------------------------------------ lighting and the ramps
+// `mats`: { name: { ramp: [palette names, dark to light], tex?: "scale" | "plate" | "bark" | "fur" | "stone" | "none",
+//   texK?, spec? (0..1 glint size), glint? (name), rim? (name), emit? (0..1 self-light), trans? (backlit glow, membranes),
+//   vein? (name: the membrane's bones) } }
+// `light`: { key: [x, y, z], keyK, fill: up-facing cool fill, amb, rim: [x, y] (toward the rim light), rimK, outline? (name) }
+export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null }) {
+  if (!(w > 0 && h > 0 && w <= PAINT.maxSide && h <= PAINT.maxSide && w * h <= PAINT.maxArea)) throw new Error("paint: bad body size");
+  const names = Object.keys(mats), Fd = field(w, h);
+  const sculpt = new Map();
+  parts.forEach((q) => { const m = names.indexOf(q.m) + 1; if (!m) throw new Error(`paint: no material ${q.m}`); const g = q.g ?? 0;
+    if (q.sg && (q.k === "cap" || q.k === "ell")) { if (!sculpt.has(q.sg)) sculpt.set(q.sg, []); sculpt.get(q.sg).push(q); return; }
+    if (q.k === "cap") rasterCap(Fd, q, m, g); else if (q.k === "ell") rasterEll(Fd, q, m, g); else if (q.k === "mem") rasterMem(Fd, q, m, g, seed + 7); else if (q.k === "cyl") rasterCyl(Fd, q, m, g); else if (q.k === "box") rasterBox(Fd, q, m, g); });
+  for (const list of sculpt.values()) rasterSculpt(Fd, list, names, mats, seed);
+  const { Z, N, M, F, G } = Fd, K = norm3(light.key), keyK = light.keyK ?? .8, amb = light.amb ?? .12, fillK = light.fill ?? .18, wrap = light.wrap ?? PAINT.wrap;
+  const [rx0, ry0] = light.rim || [0, 1], rl = Math.hypot(rx0, ry0) || 1, RX = rx0 / rl, RY = ry0 / rl, rimK = light.rimK ?? .9, H = norm3([K[0], K[1], K[2] + 1]);
+  // cavity: the height blurred (a box, twice) minus the height; deep where a part meets another
+  const B = blurZ(Z, M, w, h, PAINT.cavity), out = new Int16Array(w * h).fill(-1);
+  const kx = K[0], ky = K[1], kl = Math.hypot(kx, ky) || 1;
+  const outlineName = light.outline || null, TR = noiseField(w, h, 9, 9, seed + 31), seen = new Map(), names2 = [];
+  const nameIndex = (nm) => { let i = seen.get(nm); if (i === undefined) { i = names2.length; names2.push(nm); seen.set(nm, i); } return i; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = y * w + x, m = M[p]; if (!m) continue;
+    const mat = mats[names[m - 1]], ramp = mat.ramp, n = ramp.length, nx = N[p * 3], ny = N[p * 3 + 1], nz = N[p * 3 + 2];
+    const nl = nx * K[0] + ny * K[1] + nz * K[2], diff = cl((nl + wrap) / (1 + wrap)), up = cl(-ny);
+    const cav = cl((B[p] - Z[p]) / 6), z = Z[p];
+    let v = amb + Math.pow(diff, light.gamma ?? 1.3) * keyK + up * fillK - cav * .45 + (mat.emit || 0);
+    if (mat.tex && mat.tex !== "none") v += texField(mat.tex, w, h, seed)[p] * (mat.texK ?? 1) * (.35 + diff);
+    if (mat.trans) v += mat.trans * (.5 + .5 * (TR[p] - .5));
+    // the line where this part passes behind another: a dark contact edge
+    let behind = false, edgeShadow = false, edgeLit = false;
+    for (let k = 0; k < 4; k++) {
+      const qx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), qy = y + (k === 2 ? 1 : k === 3 ? -1 : 0), ox = qx - x, oy = qy - y;
+      if (qx < 0 || qy < 0 || qx >= w || qy >= h || !M[qy * w + qx]) { const toward = (ox * kx + oy * ky) / kl; if (toward < .2) edgeShadow = true; else edgeLit = true; continue; }
+      const q = qy * w + qx; if (Z[q] - z > (light.line ?? PAINT.line)) behind = true;
+    }
+    if (F[p] === 1 && mat.vein) { const vr = ramp.indexOf(mat.vein); v -= .18; void vr; }
+    let lv = Math.floor(cl(v) * (n - 1) + .5 + (bay(x, y) - .5) * (mat.dither ?? PAINT.dither)); lv = Math.max(0, Math.min(n - 1, lv));
+    if (behind) lv = Math.max(0, lv - 2);
+    let name = ramp[lv];
+    if (F[p] === 1 && mat.vein) name = mat.vein;
+    const rimT = (1 - nz) * (1 - nz) * cl(nx * RX + ny * RY);
+    if (mat.rim && rimT * rimK > .32 && !behind) name = mat.rim; else if (mat.rim && rimT * rimK > .2 && !behind && bay(x, y) < .5) name = mat.rim;
+    if (mat.spec && nx * H[0] + ny * H[1] + nz * H[2] > 1 - mat.spec && !behind) name = mat.glint || ramp[n - 1];
+    if (edgeShadow && outlineName && !(mat.emit > .5)) name = outlineName;
+    else if (edgeLit && mat.rim && diff > .3 && light.edgeRim !== false) name = mat.rim; // edgeRim: false keeps the rim to the grazing light alone
+    out[p] = nameIndex(name);
+  }
+  // a ragged silhouette: edge pixels nibbled away by noise (no perfect ellipse outlines)
+  if (light.rough) { const kill = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x; if (out[p] < 0) continue;
+    const edge = (x === 0 || out[p - 1] < 0) || (x === w - 1 || out[p + 1] < 0) || (y === 0 || out[p - w] < 0) || (y === h - 1 || out[p + w] < 0);
+    if (edge && vnoise(x / 1.7, y / 1.7, seed + 51) < light.rough * .55) kill.push(p); } for (const p of kill) out[p] = -1; }
+  return { w, h, grid: out, names: names2 };
+}
+// A backlit creature (the art bible's light plan): little key, a hot wide rim from the light behind, the rest in shadow.
+export const backlight = (rim, key = [0, -.6, .5], o = {}) => ({ key, keyK: .4, amb: .02, fill: .04, wrap: .12, gamma: 1.6, rim, rimK: 2, outline: "ink", rough: .5, ...o });
+// A texture's value offsets over the whole frame, painted once per size and kind.
+const TEX = new Map();
+function texField(kind, w, h, seed) {
+  const k = `${kind}:${w}x${h}:${seed}`; let F = TEX.get(k); if (F) return F;
+  if (TEX.size > 16) TEX.clear();
+  F = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) F[y * w + x] = texture(kind, x, y, 0, 0, seed); TEX.set(k, F); return F;
+}
+function blurZ(Z, M, w, h, r) {
+  // the height, with empty pixels filled by the lowest body height round them, box-blurred (two passes) over 2r+1
+  let lo = Infinity; for (let p = 0; p < w * h; p++) if (M[p] && Z[p] < lo) lo = Z[p];
+  if (!Number.isFinite(lo)) lo = 0;
+  const A = new Float32Array(w * h), T = new Float32Array(w * h);
+  for (let p = 0; p < w * h; p++) A[p] = M[p] ? Z[p] : lo - 4;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < h; y++) { let s = 0, c = 0; for (let x = -r; x < w + r; x++) { if (x + r < w && x + r >= 0) { s += A[y * w + x + r]; c++; } if (x - r - 1 >= 0) { s -= A[y * w + x - r - 1]; c--; } if (x >= 0 && x < w) T[y * w + x] = s / c; } }
+    for (let x = 0; x < w; x++) { let s = 0, c = 0; for (let y = -r; y < h + r; y++) { if (y + r < h && y + r >= 0) { s += T[(y + r) * w + x]; c++; } if (y - r - 1 >= 0) { s -= T[(y - r - 1) * w + x]; c--; } if (y >= 0 && y < h) A[y * w + x] = s / c; } }
+  }
+  return A;
+}
+// Surface texture as a value offset: scales in offset rows, belly plates in bands, bark streaks, fur strokes, stone grain.
+function texture(kind, x, y, nx, ny, seed) {
+  if (!kind || kind === "none") return 0;
+  const n = vnoise(x / 3.2, y / 3.2, seed + 11) - .5;
+  if (kind === "scale") {
+    // overlapping scales: a staggered lattice jittered by noise, each lit at its top and shadowed under its lower lip
+    const jx = (vnoise(x / 6, y / 6, seed + 21) - .5) * 2, row = Math.floor((y + jx) / 3), u = (x + (row & 1) * 2.5 + jx) / 5, fu = u - Math.floor(u), fv = (y + jx) / 3 - row;
+    const lip = fv > .72 && Math.abs(fu - .5) < .42 ? -.1 : 0, cap = fv < .3 && Math.abs(fu - .5) < .22 ? .07 : 0; return lip + cap + n * .09;
+  }
+  if (kind === "plate") return (y % 4 === 3 ? -.12 : 0) + n * .05;
+  if (kind === "bark") return ((vnoise(x / 1.6, y / 7, seed + 5) - .5) * .3) + n * .05;
+  if (kind === "fur") return ((vnoise(x / 1.4 + y / 3, y / 4.5, seed + 6) - .5) * .26);
+  if (kind === "stone") return n * .16 + ((vnoise(x / 9, y / 9, seed + 8) - .5) * .12);
+  if (kind === "metal") return (y % 6 === 0 ? -.1 : 0) + n * .04;
+  if (kind === "soft") return n * .06;
+  if (kind === "scales") {
+    // scale clusters: jittered cells of a few pixels, each its own small value, dark at its rim
+    const X = x / 3.4, Y = y / 2.8, ix = Math.floor(X), iy = Math.floor(Y); let b1 = 9, b2 = 9, bv = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = ix + i + vnoise(ix + i, iy + j, seed + 41) * .9, cy = iy + j + vnoise(ix + i + 30, iy + j, seed + 41) * .9, d = (X - cx) ** 2 + (Y - cy) ** 2; if (d < b1) { b2 = b1; b1 = d; bv = vnoise((ix + i) * 3.1, (iy + j) * 2.7, seed + 43); } else if (d < b2) b2 = d; }
+    return (bv - .5) * .16 + (Math.sqrt(b2) - Math.sqrt(b1) < .14 ? -.14 : 0) + n * .04;
+  }
+  if (kind === "stripescale") return texture("stripe", x, y, nx, ny, seed) * .7 + texture("scales", x, y, nx, ny, seed) * .8;
+  if (kind === "wrinkle") return (Math.abs(vnoise(x / 5, y / 2.2, seed + 47) - .5) < .06 ? -.14 : 0) + (vnoise(x / 2, y / 2, seed + 48) - .5) * .1;
+  if (kind === "stripe") return ((x + Math.round((vnoise(x / 9, y / 5, seed + 17) - .5) * 4)) % 7 < 2 ? -.13 : 0) + n * .07;
+  if (kind === "gore") return (x % 7 === 0 ? -.16 : x % 7 === 1 ? .05 : 0) + n * .05;
+  // a great beast's hide (pass 2): pebbled scales in clusters, dark at their seams, crossed by deep folds and creases
+  if (kind === "hide") {
+    const sc = texture("scales", x * .8, y * .8, nx, ny, seed), fold = Math.abs(vnoise(x / 7 + vnoise(x / 13, y / 9, seed + 61) * 1.5, y / 2.6, seed + 62) - .5), crease = fold < .05 ? -.2 : fold < .09 ? -.08 : fold > .44 ? .05 : 0;
+    return sc * 1.3 + crease + (vnoise(x / 11, y / 11, seed + 63) - .5) * .12;
+  }
+  // a great beast's hide, sculpted (pass 4): broad soft folds and creases running along the body, a fine pebble over them,
+  // meant to be raised in relief by a material's `bump` rather than speckled on
+  if (kind === "beast") {
+    const warp = vnoise(x / 14, y / 10, seed + 71) * 2.2, fold = vnoise(x / 3.6 + warp, y / 8, seed + 72), crease = Math.abs(fold - .5) < .05 ? -.16 : 0;
+    const peb = vnoise(x / 2.2, y / 2.2, seed + 73) - .5;
+    return (fold - .5) * .22 + crease + peb * .07 + (vnoise(x / 18, y / 12, seed + 74) - .5) * .14;
+  }
+  if (kind === "skin") return n * .1 + ((vnoise(x / 7, y / 7, seed + 15) - .5) * .14);
+  return 0;
+}
+
+// ------------------------------------------------------------------ rock, painted
+// A rock mass from a polygon: jittered cells of `cell` pixels, each a plane tilted at random (more up-facing on top),
+// shaded by the key light through `ramp`; a thin crack where facets meet on the shadow side; the top lip catches `lip`
+// light (a rim colour) and `moss`/`ember` streaks on lit tops; `fade` [y0, y1, toward] pulls it toward a far colour
+// index (paler and cooler with distance is a ramp choice: pass a far ramp for far planes).
+export function paintRock(out, W, H, pts, o) {
+  const ramp = o.ramp, n = ramp.length, cell = o.cell || 7, seed = o.seed || 1, K = norm3(o.key || [-.5, -.7, .5]), lip = o.lip || null, moss = o.moss || null;
+  const lipW = o.lipW ?? 2, wrap = o.wrap ?? .25, base = o.value ?? .1, gain = o.gain ?? .9, [sx, sy] = o.stretch || [1, 1], csx = cell * sx, csy = cell * sy;
+  // the cells are laid along the strata: a shear `slope` (x per y) so facets run diagonally down a cliff
+  const slope = o.slope || 0;
+  // the mask by scanlines, and each pixel's depth below the mass's top edge (in its column)
+  const mask = new Uint8Array(W * H), top = new Uint8Array(W * H);
+  let y0 = 1e9, y1 = -1e9; for (const [, y] of pts) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(H - 1, Math.ceil(y1)); if (y1 < y0) return;
+  for (let y = y0; y <= y1; y++) { const c = spans(pts, y + .5); for (let s = 0; s + 1 < c; s += 2) for (let x = Math.max(0, Math.ceil(XS[s] - .5)); x <= Math.min(W - 1, Math.floor(XS[s + 1] - .5)); x++) mask[y * W + x] = 1; }
+  for (let x = 0; x < W; x++) { let run = 0; for (let y = y0; y <= y1; y++) { const p = y * W + x; run = mask[p] ? Math.min(250, run + 1) : 0; top[p] = run; } }
+  // the jittered cell centres and each cell's plane, on a lattice
+  const gx0 = -1, gy0 = Math.floor(y0 / csy) - 1, gw = Math.ceil(W / csx) + 3, gh = Math.ceil((y1 + 1) / csy) - gy0 + 3, CX = new Float32Array(gw * gh), CY = new Float32Array(gw * gh), NS = new Float32Array(gw * gh * 2);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const gi = gx0 + i, gj = gy0 + j, k = j * gw + i;
+    CX[k] = gi + vnoise(gi, gj, seed) * .9; CY[k] = gj + vnoise(gi + 50, gj, seed) * .9;
+    const a = vnoise(gi * 1.7, gj * 1.3, seed + 3) * Math.PI * 2, tilt = .35 + vnoise(gi, gj * 2.1, seed + 4) * .5; NS[k * 2] = Math.cos(a) * tilt; NS[k * 2 + 1] = Math.sin(a) * tilt * .6; }
+  const G = noiseField(W, H, 2.5, 2.5, seed + 9), MO = moss ? noiseField(W, H, 3, 2, seed + 12) : null;
+  for (let y = y0; y <= y1; y++) for (let x = 0; x < W; x++) {
+    const p = y * W + x; if (!mask[p]) continue;
+    const X = (x - y * slope) / csx, Y = y / csy, ix = Math.floor(X), iy = Math.floor(Y);
+    let best = 1e9, second = 1e9, bk = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = (iy + j - gy0) * gw + (ix + i - gx0); if (k < 0 || k >= CX.length) continue; const d = (X - CX[k]) ** 2 + (Y - CY[k]) ** 2; if (d < best) { second = best; best = d; bk = k; } else if (d < second) second = d; }
+    const edge = Math.sqrt(second) - Math.sqrt(best), topD = top[p] - 1, ledge = o.ledge ?? 6, up = topD < ledge ? 1 - topD / ledge : 0;
+    let nx = NS[bk * 2] + (o.lean || 0), ny = NS[bk * 2 + 1] - up * .9 - (o.upBias ?? .15); const l = Math.sqrt(nx * nx + ny * ny + 1); nx /= l; ny /= l;
+    const d = cl((nx * K[0] + ny * K[1] + K[2] / l + wrap) / (1 + wrap));
+    // each facet a flat plane: its own small value shift, a little grain, so the planes read as chunky clusters
+    let v = base + d * gain + (NS[bk * 2] * .5 - NS[bk * 2 + 1] * .3) * (o.facetK ?? .12) + (G[p] - .5) * (o.grain ?? .04);
+    if (o.fade) { const [fa, fb, k] = o.fade, f2 = cl((y - fa) / (fb - fa || 1)); v = v * (1 - f2 * k); }
+    if (o.light) for (const L of o.light) { const dd = Math.hypot((x - L.x) / (L.sx || 1), (y - L.y) / (L.sy || 1)); if (dd < L.r) v += L.k * (1 - dd / L.r) ** 2; }
+    let lv = Math.floor(cl(v) * (n - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .3)); lv = Math.max(0, Math.min(n - 1, lv));
+    if (edge < (o.crack ?? .08) && d < .55) lv = Math.max(0, lv - 1);
+    let name = ramp[lv];
+    if (lip && topD < lipW && d > (o.lipMin ?? .35)) name = lip;
+    if (moss && topD >= 1 && topD < 4 && up > .4 && d > .45 && MO[p] > (o.mossK ?? .55)) name = moss;
+    out[p] = name;
+  }
+}
+
+// ------------------------------------------------------------------ to the engine
+// A grid of palette names (null clear) as a static `sprite` layer: rows of characters and the key.
+export function gridSprite(id, grid, W, H, x = 0, y = 0) {
+  const key = {}, rev = new Map(); let next = 0;
+  const rows = [];
+  for (let j = 0; j < H; j++) { let row = ""; for (let i = 0; i < W; i++) { const nme = grid[j * W + i]; if (!nme) { row += "."; continue; } let ch = rev.get(nme); if (!ch) { ch = CHARS[next++]; if (!ch) throw new Error("paint: too many colours"); rev.set(nme, ch); key[ch] = nme; } row += ch; } rows.push(row.replace(/\.+$/, "")); }
+  return { id, kind: "sprite", x, y, rows, key };
+}
+// A creature's poses (each one or more painted frames) as an actor sprite: anchor its feet point in the frame.
+export function bodyActor(paintPose, poses, anchor, { idleFps = 2 } = {}) {
+  const key = {}, rev = new Map(); let next = 0, count = 0;
+  const enc = (b) => { const rows = []; for (let j = 0; j < b.h; j++) { let row = ""; for (let i = 0; i < b.w; i++) { const v = b.grid[j * b.w + i]; if (v < 0) { row += "."; continue; } const nme = b.names[v]; let ch = rev.get(nme); if (!ch) { ch = CHARS[next++]; if (!ch) throw new Error("paint: too many colours"); rev.set(nme, ch); key[ch] = nme; } row += ch; } rows.push(row); } return rows; };
+  const out = {};
+  for (const [name, list] of Object.entries(poses)) out[name] = list.map((pp) => { if (++count > PAINT.maxFrames) throw new Error("paint: too many frames"); return enc(paintPose(pp)); });
+  return { anchor, poses: out, key, idleFps, stride: 99 };
+}
+// A blank grid for paintRock and friends.
+export const blank = (W, H) => new Array(W * H).fill(null);
+// Fill a polygon of a grid with a vertical ramp (dithered seams): far ridges, a glowing pool, a sky band.
+export function paintBand(out, W, H, pts, ramp, y0, y1, o = {}) {
+  const n = ramp.length; let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (const [x, y] of pts) { bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); }
+  for (let y = Math.max(0, Math.floor(by0)); y <= Math.min(H - 1, Math.ceil(by1)); y++) for (let x = Math.max(0, Math.floor(bx0)); x <= Math.min(W - 1, Math.ceil(bx1)); x++) {
+    if (!inPoly(pts, x + .5, y + .5)) continue;
+    const v = cl((y - y0) / (y1 - y0 || 1)) + (vnoise(x / (o.tx || 6), y / (o.ty || 3), o.seed || 5) - .5) * (o.grain ?? .15);
+    const lv = Math.max(0, Math.min(n - 1, Math.floor(cl(v) * (n - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .7)))); out[y * W + x] = ramp[lv];
+  }
+}
+
+// ------------------------------------------------------------------ painting a scene's rock
+// A polygon with jagged edges: each edge cut into `step`-pixel pieces, each point pushed out or in by up to `amp`.
+export function jagPoly(pts, amp = 2, step = 5, seed = 1) {
+  if (!amp) return pts;
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), n = Math.max(1, Math.round(L / step)), nx = -dy / (L || 1), ny = dx / (L || 1);
+    for (let k = 0; k < n; k++) { const t = k / n, j = k === 0 ? 0 : (vnoise(i * 7.3 + k * .9, k * 1.7, seed) - .5) * 2 * amp; out.push([ax + dx * t + nx * j, ay + dy * t + ny * j]); }
+  }
+  return out;
+}
+// Repaint a scene's `mass` layers as faceted rock (paintRock): `spec` { layerId: { ...paintRock options } } (each mass's
+// own ramp, rim, light, jag and holes are used unless the spec says otherwise). Each becomes a static sprite layer of the
+// same id, so lights and hazes that name it still fall on it. A generator: it yields after each layer.
+export function* paintMasses(scene, spec) {
+  const W = scene.w, H = scene.h, layers = scene.layers.slice();
+  for (let i = 0; i < layers.length; i++) {
+    const L = layers[i], o = spec[L.id]; if (!o || L.kind !== "mass") continue;
+    const grid = blank(W, H), polys = (L.shapes || [L.points]).map((p, k) => jagPoly(p, o.jag ?? (L.jag || 0) * .8, o.jagStep ?? L.jagStep ?? 5, (o.seed || L.seed || 1) + k));
+    const [lx, ly] = L.light || [-.4, -1], ramp = o.ramp || L.ramp, lip = o.lip === undefined ? L.rim || null : o.lip;
+    polys.forEach((p, k) => paintRock(grid, W, H, p, { cell: 7, key: [lx * .7, ly * .7, .6], lip, lipMin: .45, lipW: 1, seed: (o.seed || L.seed || 1) + k * 13, ...o, ramp }));
+    for (const hole of L.holes || []) { const hp = jagPoly(hole, L.holeJag || 0, 4, (L.seed || 1) + 99); for (let y = 0; y < H; y++) { const c = spans(hp, y + .5); for (let s = 0; s + 1 < c; s += 2) for (let x = Math.max(0, Math.ceil(XS[s] - .5)); x <= Math.min(W - 1, Math.floor(XS[s + 1] - .5)); x++) grid[y * W + x] = null; } }
+    layers[i] = gridSprite(L.id, grid, W, H);
+    yield;
+  }
+  return { ...scene, layers };
+}
+
+// ------------------------------------------------------------------ pass 4 helpers (additive)
+// A painted body stamped into a grid of palette names at (ox, oy): a backdrop built from several paintings.
+export function stampBody(out, W, H, b, ox = 0, oy = 0) {
+  for (let y = 0; y < b.h; y++) { const gy = y + oy; if (gy < 0 || gy >= H) continue;
+    for (let x = 0; x < b.w; x++) { const gx = x + ox, v = b.grid[y * b.w + x]; if (v < 0 || gx < 0 || gx >= W) continue; out[gy * W + gx] = b.names[v]; } }
+}
+// A grid of palette names as a painted body (bodyActor's input), so a painted backdrop piece can move as an image.
+export function gridBody(grid, W, H) {
+  const names = [], seen = new Map(), out = new Int16Array(W * H).fill(-1);
+  for (let p = 0; p < W * H; p++) { const nm = grid[p]; if (!nm) continue; let i = seen.get(nm); if (i === undefined) { i = names.length; names.push(nm); seen.set(nm, i); } out[p] = i; }
+  return { w: W, h: H, grid: out, names };
+}
+// Boards in a polygon (a plank wall, a door, a roof seen from below): boards `pw` pixels wide along x (or along y with
+// `across: true`), each its own value, grained along its length, a dark gap between them; `light` [{ x, y, r, k }] pools
+// of light; `rim` a colour on the polygon's edge pixels that face `rimDir` (the light beyond an opening).
+export function paintPlanks(out, W, H, pts, ramp, o = {}) {
+  const n = ramp.length, pw = o.pw || 8, seed = o.seed || 1, base = o.value ?? .3, gain = o.gain ?? .25;
+  let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (const [x, y] of pts) { bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); }
+  for (let y = Math.max(0, Math.floor(by0)); y <= Math.min(H - 1, Math.ceil(by1)); y++) for (let x = Math.max(0, Math.floor(bx0)); x <= Math.min(W - 1, Math.ceil(bx1)); x++) {
+    if (!inPoly(pts, x + .5, y + .5)) continue;
+    const u = o.across ? y : x, w = o.across ? x : y, j = Math.floor((u + (o.offset || 0)) / pw), f = (u + (o.offset || 0)) - j * pw;
+    let v = base + (vnoise(j * 3.7, .5, seed) - .5) * gain + (vnoise(u / 1.3, w / 9, seed + 3) - .5) * .22 + (vnoise(u / 6, w / 30, seed + 5) - .5) * .12;
+    if (o.light) for (const L of o.light) { const dd = Math.hypot((x - L.x) / (L.sx || 1), (y - L.y) / (L.sy || 1)); if (dd < L.r) v += L.k * (1 - dd / L.r) ** 2; }
+    let lv = Math.floor(cl(v) * (n - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .5)); lv = Math.max(0, Math.min(n - 1, lv));
+    if (f < 1) lv = 0; else if (f < 2 && o.bevel !== false) lv = Math.min(n - 1, lv + 1);
+    if (o.knots && vnoise(x / 2, y / 2, seed + 9) > .86) lv = Math.max(0, lv - 1);
+    out[y * W + x] = ramp[lv];
+  }
+  if (o.rim) { const [rx, ry] = o.rimDir || [0, -1]; for (let y = Math.max(0, Math.floor(by0)); y <= Math.min(H - 1, Math.ceil(by1)); y++) for (let x = Math.max(0, Math.floor(bx0)); x <= Math.min(W - 1, Math.ceil(bx1)); x++) {
+    if (!inPoly(pts, x + .5, y + .5)) continue; const qx = x + rx, qy = y + ry; if (!inPoly(pts, qx + .5, qy + .5)) out[y * W + x] = o.rim; } }
+}

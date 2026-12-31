@@ -54,6 +54,7 @@ Any new `src` module goes into `scripts/build.mjs` and both `sw.js` precache lis
 - Save changes stay additive at schema 14 and are normalised in `freshSave` and `migrateSave` (`src/types.ts`), the way `ensureGlyphState`, `ensureEchoState` and `ensureConstellation` are.
 - Generators are version-pinned per history; never regenerate existing journeys. Add a new version and gate new behaviour on it.
 - Balance numbers live as data tables, not literals scattered through logic.
+- Pixel scenes (capture scenes, story scenes, Glimpses, cutscenes) must reach at least the quality bar in `docs/art-bible.md` (Tim's standing decision 2026-12-31). Read it before making or changing any scene, and check the result against it before reporting.
 
 ## Gotchas
 

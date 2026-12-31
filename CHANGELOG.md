@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+- Release 1556, capture scenes: a few seconds of painted pixel cinema for every world beast and mount, 43 scenes in all.
+  - **When one plays:**
+    - the first capture of a catchable beast;
+    - forging a mount;
+    - the Beast Hotel Triceratops reaching each form;
+    - the fifth felling of a beast that can't be penned. That includes the Kitefather in its moonlit bay, the Machine Queen over the alley, and the Void Walker's pod.
+  - **Look:** creatures are painted from their in-game look, lit and backlit, with mist and smoke always drifting.
+  - **Playback:** skippable, played once, and calm under Reduced Motion and Safe Mode.
+  - **Replay:** from the Bestiary.
+
+- Release 1555: Atlas cleanup. The page overview marks only places: the frontier hooks, part-read crescents, open rings at thread ends, hop rings, and the explored arc and Wayglass dot over pages are gone; thread ends are one small point, and a lit waypoint page is a soft gold fill. Every emblem's base faces the Ember Refuge along its centre line (the Deep's stair is now a stepped pyramid, the hourglass shows its fallen sand), and the great-circle bands mirror across the Watcher's diagonal.
+- Release 1554: The Atlas gets pages and a mural. Zoom out past the whole world, or press World, to see every page you've explored (15 × 15 sections each) as one growing octagon mural: panes tinted by region, threads joining on their way home to the Refuge, and dotted ways home from places reached by sling. Important places (the Refuge, your hometown, Watcher sites, world beasts' homes, boss arenas) always show, and things you've found appear on a few pages, every emblem pointing along its bearing from the Refuge. Tap a page to open it on its landmark, with the nearest Wayglass within 8 sections ready to travel; your waypoints' pages light up however far away, and a Nearest crown pin follows a Crown Sling landing. Pages are labelled by compass (Labels), a one-row page bar steps between pages, the Wayglass finder lists every Wayglass by page, and Ink shows the mural as a black-on-white tattoo of your journey, its explored tear held in a froth of bubbles with a few plumes, rafts and trails streaming into the void.
+- Release 1553, the Deep bosses: every Deep (the Threefold Deep, the Long Descent, the Returning Archive, the Drowned Processional, the Buried Ward) is now tuned to you.
+  - **Final boss:** a full Gate Revenant's health and damage.
+  - **Wardens:** half of one.
+  - **Other foes:** they never fall below a share of one, Fractured packs included.
+  - **Saving mid-fight:** fights saved mid-way keep their wounds.
+  - **Unchanged:** the endless Deep's floor guardians.
+
+- Release 1552: The soundtrack plays as a playlist: ordinary play shuffles all 21 general songs, with no repeat until every one has played and never the same song twice running. Each track plays about 2.5 to 3.5 minutes. Boss, world-beast and lemur-troupe themes still take over, and the playlist then goes on with its next track. Towns keep their own four-song rotation. Options → Audio → Now playing shows the track and has a Next track button.
+- Release 1551, sea bosses: the Tyrant Mosasaur, Undertow Leviathan, Reef, Abyssal and Storm Krakens and the Elder Wyrm are now tuned to you.
+  - **Health:** about twice a Margin Warden's.
+  - **Blows:** about a warden's; each boss has its own share.
+  - **Tentacles and grips:** tentacles and summons are tuned with them, and breaking a grip takes a share of the boss's health.
+  - **Ordinary sea creatures:** they strike with their own tuned damage.
+
+- Release 1550: Imbue Weapon now works on every melee weapon's own attacks: arts, charge releases, awakened moves and the shots they make (the Moon Phase's thrusts and moonbeams, the Trephining crescents, the Compass, the Quandrix Staff, the whip's crack, the Sky Hammer's spears). A full hit carries one whole Imbue, and a lesser hit or an Echo carries its share. The Greatbow, spells, Pact strikes and tool shots are still left out.
+- Release 1549, the Crown Sling: a living bough on every great tree's crown, bound until you have faced the Watcher.
+  - **Where it throws you:** 100–500 sections to another crown, toward your compass, or to a region type you have walked (twice the Divine Viscera, on the real distance).
+  - **The flight:** loosing it plays a short scene, the bough snapping forward and the sky beyond. The Nimbus rides along.
+  - **Off course:** blown onto open ground, it tells you where the nearest crown answers.
+  - **Cost:** viscera are spent only when you land, and your waypoint and quests are never changed.
+
 - Release 1548, the Watcher remade in three lives, each with its own body:
   - **The Shut Eye.**
   - **The Reader:** the eye with the sigil's tools hung beneath it. It breaks the floor along the sigil's stroke while the rim crumbles inward.

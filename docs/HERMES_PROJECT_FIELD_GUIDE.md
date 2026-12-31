@@ -8,6 +8,126 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1556 — Capture scenes
+
+**CODE:**
+- **`capture-scenes.ts`:** the rule table, 43 rows at table version 3. Each row has a title, a screen-reader line, a trigger `catch|forge|hatch|fell` (with `fellCount` 5) and a `since`. It also holds `save.captureScenes {v, seen, queue}`, normalised in freshSave and migrateSave.
+- **Moments:** read from facts the save already keeps: `mounts.caught`, forged mounts, the hatchling's XP, `codex.kills`, slain counts.
+- **Art modules:**
+  - `capture-scene-paint.ts`: the creature painter. It builds height fields from capsules, ellipsoids, membranes, cylinders and bevelled boxes, with sculpt groups. It lights them per pixel through hue-shifted ramps and paints faceted rock.
+  - `capture-scene-art.ts` and `capture-scene-art-2.ts` to `capture-scene-art-5.ts` build the full and calm sequences. `capture-scene-kit.ts` holds shared helpers.
+- **Engine:** `pixel-scene.ts` gains `smoke` (domain-warped drifting volumes) and `image` (painted sprites on story keys).
+- **Playback:**
+  - `capture-scene-run.ts` builds the queued scene in steps during a 1.4 s calm wait, then plays it over the paused game.
+  - Replay from the Bestiary: main.ts `playCaptureReplay`, and menu-journal.ts.
+- **Tests:** tests/capture-scenes.test.ts.
+
+**BOUNDARY:**
+- **Playing:** a scene plays at most once per journey. A record missing, or older than the table, marks every moment already passed as seen, never queued. The queue holds at most 4.
+- **Calm versions:** no flash, burst or shake.
+- **Replays** write nothing.
+- **Presentation only:** no reward, fact or gameplay state.
+- **The art bar is docs/art-bible.md.** The existing pixel-scene layer kinds and story scenes are unchanged.
+
+## Release 1555 — Atlas cleanup
+
+Tim (2026-12-31), from screenshots of the colour overview: take off the chevrons ("we don't need the extra flutter"); remove the circles and semicircles that mark nothing ("it's not going to show just a waypoint unless it's significant, and if it's significant it has its own symbol"); every emblem's axis perpendicular to its long side points to the Ember Refuge, the stair's base toward it; and the left great-circle band must mirror the right one across the diagonal.
+
+**CODE:** `atlas-mural.ts`: the frontier "deep order" roots and `MURAL.deep.rootReach` are removed; the part-read arc is gone; thread ends and branches are one filled point (`MURAL.node`); a sling hop is a gold point (no rings) with its dotted way home; landmark rings are always whole. `blockSphere` derives each 10×10 block's presence sphere so a block south-west of the Watcher's diagonal takes its partner's sphere reflected ((x, y) → (−y, −x)), and diagonal blocks keep their centre on it. The `stair` emblem is a symmetric stepped pyramid and the `hourglass` has a sand mound at its base; every emblem is drawn with local up away from the Refuge. New exports `muralSphere`, `muralTraceMotif` (for tests). `atlas-view.ts`: `drawCellMarks` draws only the compass label; `drawOverviewTargets` lights a waypoint page with a fill only (`PAGE_TARGET.glow` .3, `quiet` .6 with Labels off), keeping the off-screen arrows. Test: `tests/atlas-cleanup.test.ts`.
+
+**BOUNDARY:** Drawing only: no save, schema, generator or travel change. On the overview nothing marks a page that is not a place; each significant place has its own emblem, its base toward the Refuge within 1°. Presence spheres are symmetric about the Watcher's diagonal (this changes the band pattern everywhere in colour mode). Not checked on a device.
+
+## Release 1554 — Atlas pages and the mural
+
+Tim (2026-12-30/31): past a thousand sections, the Atlas at its widest still needed panning back and forth to find Wayglasses. He asked for pages, a growing octagon mural he could turn into a tattoo, compass labels he can turn off, waypoints lit across the overview, sparse landmarks with a Wayglass to travel by, and a clean screen. The mural's idea: the explored Atlas is a tear in the void, ordered clarity within nothingness; the tattoo holds it in a froth that dissolves outward.
+
+**CODE:** *Pages (`atlas-view.ts`).* `ATLAS_PAGES` (size 15, cell sizes, detailSnap, cache caps); `pageCoord` (`floor((s + 7) / 15)`), `pageBounds`, `pageCentre`, `folioNumber`/`folioPage`, `pageName`, `pageCompass`/`pageLabel`, `pageTitle`; `atlasPageModel(save, {home, quests, landmarks, regionOf, beastHomes, key})` builds the cached page model: region per page (at most 24 sampled sections), important landmarks (refuge > hometown > watcher > beast:<home> > arena) always, and discovered feature landmarks on about one page in `PAGE_LANDMARKS.featureEvery` (8), never within `featureSpacing` (2) pages of another, by a hash-ordered scatter; each landmark gets the nearest lit Wayglass within `wayglassReach` (8). `knownBeastHomes`, `pageLandmarks`, `pageCells` (`muralRead` for `explored`), `renderPageOverview` (the mural's static layer, optional quiet marks, plain-octagon fallback), `muralOpts`, `pageOverviewImage` (cached image keyed by model, cell, pixel ratio, mural, tattoo, quality and marks), `drawOverviewTargets`, `pageOpenAt`, `wayglassFinder`, `crownSlingCrown` (the Nearest crown pin, `ATLAS_PIN_COLORS.crown`). *The mural (`atlas-mural.ts`).* `drawAtlasMural(ctx, x, y, w, h, cells, opts)` with all numbers in `MURAL`: one octagon per page on fixed vector rules (`MURAL.strokes`, `minPx`, `fillet`), threads home to the Refuge by a breadth-first reading with Rule 30 tie-breaks, sling hops as lit nodes with dotted ways home, landmark emblems turned by `muralEmblemAngle` (natural top away from the Refuge; beast homes add an inverted triangle, apex toward the Refuge), great circles in colour, the Watcher's sigil at the Refuge. Tattoo mode (`opts.tattoo`): no great circles; `muralMoldGrowth` builds, per island, a hollow rim tube 0.3 cells out, a light foam-packed froth (density decaying with distance, gaps along the rim), a few plumes placed by convexity and the main axis (count from ln n, spaced apart), each shedding one or two rafts and a trail, cached on the cells. *Main (`main.ts`).* `mapView.overview`, `enterAtlasPages`, `openAtlasPage`, `drawAtlasOverview`, `drawAtlasPageGrid`, the Wayglass finder, the per-device Ink and Labels settings, a one-row page bar, the optional mural import. Tests: `tests/atlas-pages.test.ts`, `tests/atlas-mural.test.ts`.
+
+**BOUNDARY:** Read-only: no save, schema, generation, travel or respawn change; the only stored items are the per-device Ink, Labels and nothing else. Landmarks use only discovered things (an unexplored or unfound Pentagon is never shown). A landmark tap or finder pick only chooses the Travel destination. Draw cost is bounded: the page model is one cached pass, the overview image is rebuilt only when its key changes and is capped, the mural's static layer is deterministic and batched (80 draw calls or fewer), the froth is capped (bubbles, tries, peaks, rafts, trails) and cached on the cells, and nothing runs per frame. Isolated landings and far waypoints are their own cells. If the mural is missing or fails, plain octagons are drawn. No text is drawn in the mural. Not checked on a device.
+
+## Release 1553 — The Deep bosses tuned to the Wayfarer
+
+**CODE:**
+- **`deep-dungeons.ts`:**
+  - `DEEP_TUNING`: version 1; `revenantShare` finalBoss 1, warden .5, ordinary .05; reference rootBrute. `THREEFOLD_TUNING` is kept as an alias.
+  - `isTunedDeep` covers deep-v1 and every deep-v2 archetype; Far Array runs are excluded.
+  - Also `threefoldRank` and `tuneDeepFoe`.
+- **`game.ts createEnemyFromSpawn`:**
+  - Tunes every Deep foe from `tuneGatePredator`, keeping the ladder's taste share, and stamps `threefoldTuning`.
+  - An ordinary or Fractured foe's floor scales with its kind's base vitals relative to the Root Brute's. Fractured ranks keep their multiplier (`fractured.ts rankVitals`).
+- **`wayfarerTuned`** includes the stamp, so `regionalScale` and `applyThreatSigil` treat these foes as a Gate Revenant.
+- **On load:** a foe saved without the stamp goes through `retuneRestored` once, keeping its wounds as a share.
+- **Tests:** tests/threefold-bosses.test.ts.
+
+**BOUNDARY:**
+- Runtime vitals only. Layout, spawns, generation and saves are unchanged (an additive enemy field, schema 14).
+- **Not changed:**
+  - Far Array runs;
+  - the endless Deep's floor guardians (Tim);
+  - Margin Wardens, Gate Revenants, Fracture Warden and boss-kit adds, summons;
+  - moves, speeds and poise.
+- The floor never lowers a foe.
+
+## Release 1552 — The soundtrack plays as a playlist
+
+Tim (2026-12-30): the music was getting repetitive; the same general track kept playing, and the story-telling director "doesn't seem to be working". Bosses, beasts and specific scenes keep their own themes; everything else should rotate through all the songs we have made, as a playlist.
+
+**CODE:** soundtrack-director.ts `PLAYLIST` {story false, townTheme true, bars 48, calm .2, patience 60, storeKey "corridor-playlist"}; `dedicatedSong` (boss or encounter); `townOnlySongs`, `playlistSongs` (every SONGS entry that is not dedicated, minus the town-only wellSquare and lamplighter while townTheme holds: 21 songs), `townPlaylistSongs` (the four town rows); `shuffleOrder` (Fisher-Yates; an opener equal to `last` trades places with a random other track); `Playlist` (order, at, last; `next()` reshuffles once a pass ends; a saved record is used only while it is still an exact permutation); `readPlaylistState`. `MusicDirector` takes `story`, `townTheme`, `playlist` and `onPlaylist`, and keeps `general` and `town` lists on a shuffle stream of their own (the story mode's rand sequence is unchanged). `playlistStep` replaces the place-and-chapter block unless `story` is on. At the start, after a dedicated theme or on a change of list (into or out of a town), it draws the list's next track (change "context"). Once a track has played `bars` of its own bars it draws the next (change "rotate", on a phrase line), waiting up to `patience` s for intensity under `calm`. It never advances under the dino duel's hush. Also `holding()`, and `skip(now)` (change "skip"). soundtrack.ts quantum and crossfade gain `skip: 1`. main.ts reads the record from localStorage at `PLAYLIST.storeKey`, writes it on each draw, and adds Options → Audio → Now playing (`musicNowRow`): the track name and a Next track button, in a div rather than a label. tests/music-playlist.test.ts is new; the director tests that expected "the song from before" now expect the playlist's next track, and the 2-4 minute rotation test runs with `story: true`.
+
+**BOUNDARY:** No save change: the playlist record is a per-device localStorage key, never in the journey, an export or the Proving Ground, and a bad or stale record only reshuffles. No generator change. Boss and world-beast themes, the shared boss track, the troupe grooves, the dino duel, stingers, intensity, Calm only, mute (the director is not run, so the playlist does not move) and the volumes all behave as before. The director still only reads the game. Allocation happens only when a track is drawn (once every few minutes): a pass's reshuffle and the stored record, never per frame. Engine voices, decks (three at most) and node release are unchanged. MUSIC_SELECTION and the chapters stay as data for `story: true`; the departure stinger still reads the chapter.
+## Release 1551 — Sea bosses tuned to the Wayfarer
+
+**CODE:**
+- **`SEA_BOSS_POWER`:** `seaRef {hpShare 1, blowShare .5}` of the tuned Gate Revenant (`tuneGatePredator`), so health is about twice a Margin Warden's and blows about a warden's.
+- **Per-kind hp/blow shares:**
+
+  | Boss | hp | blow |
+  |---|---|---|
+  | tyrantMosasaur | .8 | 1.15 |
+  | undertowLeviathan | .7 | 1.05 |
+  | reefKraken | 1 | .8 |
+  | abyssalKraken | 1 | .9 |
+  | stormkraken | 1 | .8 |
+  | elderWyrm | 1.2 | 1 |
+
+- **Tuning functions:** `tuneSeaBoss` and `tuneSeaSummon`. Tentacles get 1.5 strikes of health, and `gripBreak` is a share of HP. The risen Tyrant is tuned too.
+- **Blows:** blows read `seaBlow` (= `e.damage`), and ordinary sea creatures' blows use `e.damage`.
+- **Tests:** tests/sea-bosses.test.ts.
+
+**BOUNDARY:**
+- Runtime vitals only. Spawns, generation and moves are unchanged.
+- No extra ×1.3 on sea creatures.
+- Weaker player damage at sea stays a rule: no Strider Rig aboard.
+- Mages not appearing in water is unchanged.
+
+## Release 1550 — Imbue Weapon on every melee weapon
+
+Tim (2026-12-30): "Imbue weapons should work on all of the weapons... all melee weapons"; not the Greatbow ("I don't think you can imbue your arrows"); Focus-scaled, so it needs Focus investment.
+
+**CODE:** `brawler-spells.ts` `IMBUE.shareCap` (1) and `IMBUE.weapon` (a per-weapon factor keyed by items.ts `weaponKey`, empty, so 1 for every weapon); `imbueShare(imbue, share)` = imbue × min(shareCap, share); `imbueWeaponFactor(key)`. `game.ts` `weaponImbue(amount, base, now)` = round(imbueShare(imbueBonus, amount / base) × factor); `imbueUp(now)` gates the base reads; `imbueHitBase` = rampartHitBase, bladeHitBase or artPower. `artBlow(..., imbue = true)` adds it after the glyphs; `false` is passed by the Atlas Stone's roll and the Sky Hammer's slam (their powers already hold Imbue), the Triceratops and forge-mount blows, and damage over time (Transpose's seal, Pyromancer's swathes, the Fissure's lava); the Ki Blast item never takes it. Each weapon's own blow takes it against its own base: `bladeBlow` (not bleeds), `compassBlow`, `quandrixBlow`, `hammerMagic`, `mageBlow`, `hawkBlow` (`twinBlow` passes false) and `whipCrackBlow`'s Echo copy. The Awakened crescent (`AWAKENED_ARTS.crescentShare` .7) and the Starfall wave snapshot `imbue` on the shot. `moonbeam.ts` `action` snapshots `imbue` (`game.moonbeamImbue`), `hit` adds `imbue × min(1, share)`, `validAction` clamps it. Unchanged: the Bender's Gourd and the Headdress share. Test: `tests/imbue-melee.test.ts`.
+
+**BOUNDARY:** No save change (the Moon Phase action's optional `imbue` is runtime and resume-clamped). Never imbued: the Greatbow, tools and tool shots, spells, Pact strikes, mounts, the Ki Blast item, Two Infinities' second weapon, damage over time. No blow carries more than one Imbue; Echo and Shadow Clone copies carry it at their share. Measured on Tim's fixture (Focus 277, Pact off, 1 foe / 5 foes): Moon Phase rapier 10.6k / 29.9k → 17.0k / 47.2k; Moonbeam 16.6k / 79.0k → 23.8k / 112.6k; Trephining 28.8k / 128.5k → 29.8k / 130.5k (still the strongest); Greatbow unchanged. Under the Pact the gain is 1–11%.
+## Release 1549 — The Crown Sling
+
+**CODE:**
+- **`src/crown-sling.ts` (new):**
+  - **Table:** `CROWN_SLING` holds steps 100..500, cost 1 per 100, `regionCostScale` 2, compass max 500, landing (tree radius 16, 5 probes, 1 isolated build, grace 2500 ms), ground fallback, the nearest-crown note, region search (near 40, ±30° cone to 1500, step 4, max 60000 reads), keep-off 6, guard (foes 8, hurt 5000 ms), log 8, and unlock on a felling or `ascended`.
+  - **Functions:** `ensureCrownSling`, `crownSlingUnlocked`, `slingGuard`, `crownSlingReady`, `planCrownSling` (isolated clones only), `looseCrownSling` (load, re-verify or revert, place, `clearCarriedStates`, `takeCrownRest`, spend, log), `layCrownSling` (at the end of `loadArea`).
+- **`src/crown-sling-render.ts`:** the Standard View sling, bound when locked.
+- **`src/close-view-crown-relics.ts`:** the `crownSling` and `crownSlingBound` models.
+- **`src/crown-sling-scene.ts`:** the two-shot pixel scene. The commit runs behind its first painted frame, and it is skippable.
+- **main.ts:** the panel. **skylands.ts:** a `VISCERA_GUIDE` sink.
+- **Tests:** tests/crown-sling.test.ts.
+
+**BOUNDARY:**
+- No generator, tile or pin change. The sling is an object laid after every other placement; crown-relics' fingerprint leaves it out, and the overworld-793 digest is unchanged.
+- **Save:** additive at schema 14 (`save.crownSling`).
+- **Exploration:** only the landing section is explored.
+- **Never written:** the player's waypoint, compass and quests.
+- **Region aim** never forces a type; it searches the generated world.
+- **Off course:** the nearest-crown map pin awaits the Atlas pages work; for now it's a cue and a log entry.
+- **Reduced motion:** a 0.35 s white fade.
+
 ## Release 1548 — The Watcher in three lives
 
 **CODE:**

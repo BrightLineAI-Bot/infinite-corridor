@@ -15,12 +15,21 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1548 (this merge, #1226); production serves `r1543-3958daee02a5`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1556 (this merge, #1239); production serves `r1555-5360701f15ee`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1556 | Claude | claude/capture-scenes / #1239 | Capture scenes: a painted pixel scene for every world beast and mount (capture, forge, Beast Hotel form, or 5th felling), the Kitefather, Bestiary replay | Merged (#1239); preview follows. |
+| 1555 | Claude | claude/atlas-cleanup / #1238 | Atlas cleanup | Merged (#1238); preview follows. |
+| 1554 | Claude | claude/atlas-pages / #1235 | Atlas pages and the mural | Merged (#1235); preview follows. |
+| 1553 | Claude | claude/threefold-bosses / #1232 | Deep bosses: every Deep's final boss a full Gate Revenant tuned to the Wayfarer, wardens half one, ordinary and Fractured foes floored at a share | Merged (#1232); preview follows. |
+| 1552 | Claude | claude/music-playlist / #1231 | The soundtrack plays as a playlist | Merged (#1231); preview follows. |
+| 1551 | Claude | claude/sea-bosses / #1230 | Sea bosses (Mosasaur, Leviathan, the krakens, the Elder Wyrm) at twice a Margin Warden's health with warden-strength blows; sea creatures strike with their own tuned damage | Merged (#1230); preview follows. |
+| 1550 | Claude | claude/imbue-melee / #1227 | Imbue Weapon on every melee weapon | Merged (#1227); preview follows. |
+| 1547 | Claude | claude/imbue-melee / #1227 | Imbue Weapon on every melee weapon | Skipped: the Watcher merged as 1548 first, so this ships as 1550. |
+| 1549 | Claude | claude/crown-sling / #1228 | The Crown Sling: a launcher on every great tree's crown, bound until the Watcher falls; flight scene; region aim | Merged (#1228); preview follows. |
 | 1548 | Claude | claude/watcher-three / #1226 | The Watcher in three lives with its own body: the Eye, the Reader, the Swordsman; Questing-Beast-scale ×3 health; Immersion re-fights | Merged (#1226); preview follows. |
 | 1546 | Claude | claude/charnel-censer / #1225 | The Charnel Censer | Merged (#1225); preview follows. |
 | 1545 | Claude | claude/bus-runover-fix / #1224 | Blood Bus run-over is final | Merged (#1224); preview follows. |
