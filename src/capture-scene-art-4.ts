@@ -395,9 +395,15 @@ function cobra4Parts(sway = 0, gape = 0) {
   [[-15, -1], [15, 0], [-13, 10], [12, -7], [-12, -7], [14, 9], [-18, 4], [18, 5]].forEach(([x, y]) => e([x + H[0], y + H[1], 2.6], [2.2, 1.6, 1], "spot"));
   const hx = H[0], hy = H[1] - 14 + gape * 6, hz = 6 + gape * 6;
   c([hx, H[1] - 4, 4], [hx, hy + 4, hz], [5, 5.5], "scale");
-  e([hx, hy - 1, hz], [7.4, 7, 4.4], "head"); e([hx, hy + 5, hz + 1.4], [5.2, 4.6, 4], "head"); e([hx, hy + 9, hz + 2], [3.4, 2.6, 3.2], "head");
+  // pass 5: a snake's head, not a helmet. Broad and flat at the jaws, tapering to a blunt snout; big plates over the crown,
+  // heavy brow scales hooding the eyes, nostrils at the tip, the mouth line running back under the eyes
+  e([hx, hy, hz], [8.6, 5.2, 2.6], "head"); for (const d of [-1, 1]) e([hx + d * 5, hy + 1.5, hz - .5], [3.8, 5, 2.6], "head", d * .25);
+  e([hx, hy + 5, hz + .6], [5.4, 4.4, 2.8], "head"); e([hx, hy + 9, hz + 1.2], [3.6, 2.6, 2.6], "head");
+  for (const d of [-1, 1]) { e([hx + d * 2.4, hy - 3, hz + 2.2], [2.6, 3.2, .9], "belly", d * .1); e([hx + d * 4.6, hy - .8, hz + 2.6], [2.6, 1.3, 1], "head", d * -.35); e([hx + d * 1.6, hy + 9.6, hz + 3.6], [.55, .45, .4], "spot");
+    c([hx + d * 3.2, hy + 11, hz + 2.2], [hx + d * 6.4, hy + 5, hz + 1], [.45, .4], "spot"); }
+  e([hx, hy + 2.6, hz + 2.6], [2.2, 2.6, .8], "belly");
   if (gape > 0) { e([hx, hy + 9 + gape * 3, hz + 5], [4.6, 2.6 + gape * 2.4, 2], "maw"); for (const d of [-1, 1]) c([hx + d * 2.6, hy + 7, hz + 7], [hx + d * 2.4, hy + 12 + gape * 1.5, hz + 7], [.8, .2], "fang"); e([hx, hy + 14 + gape * 5, hz + 3], [4.6, 2.2, 3], "head"); }
-  for (const d of [-1, 1]) e([hx + d * 5.2, hy + 1, hz + 2.6], [1.3, .9, .8], "eye");
+  for (const d of [-1, 1]) e([hx + d * 5, hy + 1.2, hz + 2.4], [1.3, .9, .8], "eye", d * -.3);
   return B.P;
 }
 function cobraGlideParts(ph) {
