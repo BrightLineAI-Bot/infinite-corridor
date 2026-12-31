@@ -1761,7 +1761,7 @@ const SUN4_MATS = f({
   claw: { ramp: ["ink", "l2", "l4"] },
   eye: { ramp: ["fl1", "fl1", "ink"], emit: .1 },
 });
-function sunSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, flick = 0, roar = 0 } = {}, o = [0, 0], K = 1) {
+function sunSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, flick = 0, roar = 0, look = 0 } = {}, o = [0, 0], K = 1) {
   const R = sculptRig(o, K), g = gait(phase, walk, .42, 4.5), hipY = -40, shY = -41, hip = [-21, hipY], sh = [19, shY];
   const foreJ = [[1.5, .5], [1.5, .9], [3, 1]], hindJ = [[4, .4], [-4.5, .76], [-1, 1]];
   limb(R, [sh[0] + 6, shY + 6], foreJ, [7, 5.4, 4.4, 4.6], [9, 12, 8, 0, 4, .1], [6, 2.8, 4.5, 2], g.sw(0), g.lf(0), "far", 2, -12);
@@ -1781,49 +1781,119 @@ function sunSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, flick = 0, roar = 0
   const nk = [sh[0] + 6, shY - 12], a = head, Hd = (x, y) => turn([nk[0] + x, nk[1] + y], nk, a);
   R.c([sh[0] + 2, shY - 2], Hd(8, -6), 12, 9, "hide", 1, 4, 6);
   const hc = Hd(12, -8); const mz = Hd(20, -4), jw = turn(Hd(18, 1), Hd(12, -2), jaw * .5);
-  // the head is a sun (Tim, after pass 5, as the Close View draws it): one clean radiant orb of light where the head would be,
-  // no mane and no flares, a soft halo round it, brightest at its heart; roaring, it swells. `jaw` and `flick` only breathe it.
-  void mz; void jw; const ob = [hc[0] + 2, hc[1] - 1], orr = 12.5 * (1 + roar * .08 + Math.sin(flick * 6.28) * .015);
-  R.e([ob[0], ob[1], 16], [orr * 1.12, orr * 1.12, 3], "mane2", 0, 0); R.e([ob[0], ob[1], 20], [orr, orr, orr * .7], "face", 0, 3);
-  R.e([ob[0] + 1, ob[1], 27], [orr * .72, orr * .72, 4], "core", 0, 0); R.e([ob[0] + 1.5, ob[1] - .5, 31], [orr * .42, orr * .42, 2], "core", 0, 0);
+  // the head (Tim, after pass 5, after the Close View's corona): a white-hot core where the face would be, never a feature in
+  // it, and round it a mane of fire pouring off: flowing tongues that leave the rim and lick back and up like a lion's mane,
+  // each one a smooth swept taper that waves with `flick`, deep red behind, orange, gold in front. `look` turns the head to
+  // us: the mane closes round the whole face and the core swells and whitens (the scene then goes white).
+  void mz; void jw; const ob = [hc[0] + 2, hc[1] - 1], orr = 9.5 * (1 + roar * .08 + look * .22 + Math.sin(flick * 6.28) * .02);
+  const hsh = (i) => { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
+  const tongue = (th, L, w, z, m, i) => { const dx = Math.cos(th), dy = Math.sin(th), ph = flick * 6.28 + i * 1.7, wv = Math.sin(ph) * .35, wv2 = Math.cos(ph * 1.3 + i) * .4;
+    const sx = -.5 * (1 - look * .7), sy = -.62, b0 = [ob[0] + dx * orr * .6, ob[1] + dy * orr * .6], p1 = [b0[0] + dx * L * .36, b0[1] + dy * L * .36];
+    const p2 = [p1[0] + (dx * .45 + sx * .55) * L * .3 + wv * L * .14, p1[1] + (dy * .45 + sy * .55) * L * .3];
+    const p3 = [p2[0] + (dx * .15 + sx * .85 + wv2 * .45) * L * .28, p2[1] + (dy * .15 + sy * .85) * L * .28 - Math.abs(wv) * L * .06];
+    sweptTail(R, [b0, p1, p2, p3], (k) => .3 + w * Math.pow(1 - k, .7) * (1 + .25 * Math.sin(k * 9 + ph)), 0, [[0, m]], z, z - 1, 9, 0); };
+  const span = 1.62 + look * .38, from = -Math.PI * (.2 + look * .3);
+  const layer = (n, L0, w, z, m, i0) => { for (let i = 0; i < n; i++) { const k = (i + hsh(i + i0) * .5) / n, th = from - k * Math.PI * span, back = Math.max(0, -Math.cos(th)) * .4 + Math.max(0, -Math.sin(th)) * .3;
+    tongue(th, L0 * (1 + back) * (1 + look * .15) * (.65 + .7 * hsh(i * 3 + i0)), w * (.8 + .4 * hsh(i + 9 + i0)), z, m, i + i0); } };
+  // the body of the fire the tongues pour out of, then the tongues: long and deep red behind, orange, short gold round the face
+  R.e([ob[0] - 5, ob[1] + 1, -1], [orr * 1.95, orr * 1.75, 4], "mane0", .2, 0); R.e([ob[0] - 2, ob[1], 4], [orr * 1.4, orr * 1.32, 4], "mane1", .2, 0);
+  layer(15, 30, 6, 2, "mane0", 0); layer(13, 21, 4.8, 7, "mane1", 20); layer(10, 10, 3.4, 11, "mane2", 40);
+  R.e([ob[0], ob[1], 13], [orr * 1.1, orr * 1.1, 3], "mane2", 0, 0); R.e([ob[0], ob[1], 17], [orr, orr, orr * .7], "face", 0, 3);
+  R.e([ob[0] + 1, ob[1], 24], [orr * (.7 + look * .15), orr * (.7 + look * .15), 4], "core", 0, 0); R.e([ob[0] + 1.5, ob[1] - .5, 28], [orr * (.42 + look * .3), orr * (.42 + look * .3), 2], "core", 0, 0);
   return R.P;
 }
 SCULPT_DEBUG.sun = { palette: f({ ink: "#120808", l0: "#3a1c10", l1: "#6e3a18", l2: "#a8642a", l3: "#d6943e", l4: "#f2c070", fl0: "#5a1008", fl1: "#a8240c", fl2: "#e05a14", fl3: "#f89a2a", fl4: "#ffd25a", fc: "#fff6d0" }),
   paint: (pose = {}) => paintBody(sunSculpt(pose, [100, 130], 1.4), { w: 210, h: 140, mats: SUN4_MATS, light: backlight([-.6, -.7], [.6, -.5, .6], { keyK: .7, amb: .08, rough: .2 }), seed: 8601 }) };
-// The Sun Titan: the desert in the last of the night. A dawn seems to come up behind the great dune, but the light is a head:
-// the Titan climbs onto the crest, its flame mane lighting the sand and the sky round it, stands against the stars and roars,
-// the mane flaring; sparks stream off it on the wind and sand smokes off the crests.
-const SUN_SCENE = f({ ink: "#0a0608", l0: "#36180e", l1: "#6a3618", l2: "#a4602a", l3: "#d4923e", l4: "#f2c070", fl0: "#5a1008", fl1: "#a8240c", fl2: "#e05a14", fl3: "#f89a2a", fl4: "#ffd25a", fc: "#fff6d0", claw: "#2a1810",
-  s0: "#06081a", s1: "#10143a", s2: "#221e4e", s3: "#4a2a5a", s4: "#8a3e50", s5: "#d0704a", st: "#e8e8ff", d0: "#0e0c1a", d1: "#1e1828", d2: "#342838", d3: "#5a3e42", d4: "#8e5a44", d5: "#c8844a", c0: "#14122a", c1: "#24203e", c2: "#3e2c4c", tx: "#fff4e0" });
+// The Sun Titan (Tim, after pass 5): night in the dunes, wider, a figure crossing a landscape. Its head is a small sun, a white-hot
+// core in a mane of fire, and it is the light of the scene: a dawn seems to rise behind a dune crest, but the light is the
+// Titan coming over it. Its firelight flickers over the sand ripples, the dry scrub on the crest and the palms of a small oasis
+// below, and glints in the pool. It stands on the crest and gazes round, unhurried, then ambles on along the ridge; its head
+// turns toward us, the light swells, and the screen goes white. Safe mode: a still on the crest that fades gently to pale.
+const SUN_SCENE = f({ ink: "#06040a", l0: "#36180e", l1: "#6a3618", l2: "#a4602a", l3: "#d4923e", l4: "#f2c070", fl0: "#5a1008", fl1: "#a8240c", fl2: "#e05a14", fl3: "#f89a2a", fl4: "#ffd25a", fc: "#fff6d0", claw: "#2a1810",
+  s0: "#03040c", s1: "#080a1e", s2: "#12122e", s3: "#22183a", s4: "#3a2040", st: "#d8dcff", c0: "#0c0c20", c1: "#181830", c2: "#2a2440", fd0: "#0a0a18", fd1: "#141428", fd2: "#22203a",
+  d0: "#0c0a12", d1: "#181420", d2: "#2a2028", d3: "#4a3430", d4: "#7a5038", d5: "#b4783e", d6: "#e8a850",
+  sc0: "#120c0c", sc1: "#2a1a14", sc2: "#4e3220", sc3: "#8a5a2e", pb0: "#140e0e", pb1: "#2a1c16", pb2: "#4a3020", pl0: "#0a120e", pl1: "#16241a", pl2: "#2c3e24", pl3: "#5a6a30",
+  w0: "#04060e", w1: "#0a1224", w2: "#182640", w3: "#34405a", wp1: "#6a5048", wp2: "#b8987c", wp3: "#eee0cc", wh: "#ffffff", tx: "#fff4e0" });
+// Where things stand (frozen, so the light and the body agree): the ridge it walks, its two stops, the head's offset from them.
+const SUN_STAGE = f({ ridge: [[-4, 216], [30, 210], [60, 206], [90, 205], [120, 207], [150, 212], [184, 220]], A: [70, 206], B: [104, 206], head: [31, -50], K: .8,
+  rise: [.6, 2.6], gazeAt: [2.7, 3.3, 4.1], walk: [4.8, 7.2], turn: 7.3, look: 7.7, white: [7.7, 8.5], dur: 8700, toWhite: 800, whiteDur: 1800, calmDur: 8000, calmPale: [5, 7.4] });
+// A small polygon filled flat with one colour (cheap: its bounding box only), for leaflets and twigs.
+function fillPoly(g, W, H, pts, col) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(H - 1, Math.ceil(y1)); y++) for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, Math.ceil(x1)); x++) {
+    const px = x + .5, py = y + .5; let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) inside = !inside; }
+    if (inside) g[y * W + x] = col; }
+}
+// A palm into a grid: a thin curved trunk and drooping fronds of leaflets, the upper leaflets lighter (lit from above).
+function paintPalm(g, W, H, x, y, h, lean, seed, bark, leaf) {
+  const top = [x + lean * h, y - h], mid = [x + lean * h * .35, y - h * .55];
+  paintRock(g, W, H, [[x - 2.6, y], [mid[0] - 2, mid[1]], [top[0] - 1.4, top[1]], [top[0] + 1.4, top[1]], [mid[0] + 2, mid[1]], [x + 2.6, y]], { ramp: bark, cell: 3, stretch: [.5, 2], key: [0, -.8, .5], value: .05, gain: .5, grain: .05, lip: null, seed });
+  for (let j = 0; j < 8; j++) { let a = -Math.PI * (.08 + j * .12) + (vnoiseLite(seed + j) - .5) * .25, px = top[0], py = top[1]; const L = h * (.34 + vnoiseLite(seed + j * 3) * .14), side = Math.cos(a) >= 0 ? 1 : -1;
+    for (let k = 1; k < 12; k++) { const t = k / 12, st = L / 11; px += Math.cos(a) * st; py += Math.sin(a) * st; a += side * .1 * (1 + t); const lw = (1 - t * .7) * 3.4;
+      for (const sd of [-1, 1]) { const la = a + sd * 1.2, lx = px + Math.cos(la) * lw, ly = py + Math.sin(la) * lw + lw * .6, up = -Math.sin(la) * .5 + .5;
+        fillPoly(g, W, H, [[px, py], [lx, ly], [lx + Math.cos(a) * 1.6, ly + Math.sin(a) * 1.6], [px + Math.cos(a) * 2, py + Math.sin(a) * 2]], leaf[Math.min(leaf.length - 1, 1 + Math.floor(up * (leaf.length - 1.2) + (k & 1) * .4))]); } } }
+}
+// Dry scrub: a branching twig bush of thin quads, the tips lighter.
+function paintTwig(g, W, H, x, y, len, a, depth, seed, ramp) {
+  const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len, w = .5 + depth * .35, nx = -Math.sin(a) * w, ny = Math.cos(a) * w;
+  fillPoly(g, W, H, [[x + nx, y + ny], [ex + nx * .5, ey + ny * .5], [ex - nx * .5, ey - ny * .5], [x - nx, y - ny]], ramp[Math.min(ramp.length - 1, ramp.length - 1 - depth)]);
+  if (depth > 0) for (const s of [-1, 1]) paintTwig(g, W, H, ex, ey, len * (.62 + vnoiseLite(seed + s) * .2), a + s * (.42 + vnoiseLite(seed * 3 + s) * .3), depth - 1, seed * 2 + (s > 0 ? 1 : 0), ramp);
+}
 function* sunTitanScene(seq, calm) {
-  const W = 180, H = 320, light = { key: [.55, -.65, .5], keyK: .7, amb: .05, fill: .05, wrap: .3, gamma: 1.4, rim: [-.6, -.8], rimK: 1.6, outline: "ink", rough: .15 };
-  const poses = calm ? { stand: [{ head: -.1, flick: 0 }, { head: -.1, flick: .5 }] }
-    : { walk: WALK4.map((phase, i) => ({ phase, walk: 1, flick: i * .25 })), stand: [{ flick: 0 }, { flick: .33 }, { flick: .66 }], roar: [{ head: -.18, jaw: 1, roar: 1, flick: .2 }, { head: -.2, jaw: 1, roar: 1, flick: .7 }] };
-  const ln = yield* sculptSprite((pose, o) => sunSculpt(pose, o, 1.3), poses, { w: 200, h: 160, o: [96, 154], mats: SUN4_MATS, light, seed: 8601, fps: 8 });
-  const far = yield* rockLayer("farDunes", W, H, [[[[-4, 214], [30, 206], [70, 212], [110, 200], [150, 208], [184, 204], [184, 240], [-4, 240]], { ramp: ["d0", "d1", "d2", "d3"], cell: 9, stretch: [2.4, .5], key: [.2, -.8, .5], value: .2, gain: .35, lip: "d4", lipW: 1, lipMin: .55, seed: 601, upBias: .4, grain: .02, facetK: .05 }]]);
-  const crest = yield* rockLayer("crest", W, H, [[[[-4, 262], [26, 250], [56, 238], [84, 232], [108, 233], [134, 240], [160, 250], [184, 258], [184, 330], [-4, 330]], { ramp: ["ink", "d0", "d1", "d2", "d3", "d4", "d5"], cell: 10, stretch: [2.6, .5], key: [.1, -.9, .4], value: .02, gain: .55, lip: "d5", lipW: 1, lipMin: .3, seed: 602, upBias: .4, grain: .03, facetK: .05, fade: [240, 330, .6], light: [{ x: 96, y: 236, r: 80, sx: 1.6, sy: .7, k: .45 }] }]]);
-  const near = yield* rockLayer("near", W, H, [[[[-4, 300], [40, 292], [90, 300], [130, 308], [184, 300], [184, 330], [-4, 330]], { ramp: ["ink", "ink", "d0"], cell: 8, stretch: [2.4, .5], key: [.1, -.9, .4], value: 0, gain: .35, lip: "d1", lipW: 1, lipMin: .5, seed: 603 }]]);
-  const K = calm ? keysOf([[0, 92, 236, "stand"]]) : keysOf([[0, 70, 300, "walk"], [3.2, 88, 236], [3.3, null, null, "stand"], [4.6, null, null, "roar"], [6.6, null, null, "stand"]]);
-  const rise = calm ? {} : { rise: [.6, 3.4] };
+  const W = 180, H = 320, G = SUN_STAGE, light = { key: [.2, -.8, .55], keyK: .75, amb: .08, fill: .06, wrap: .35, gamma: 1.35, rim: [-.5, -.8], rimK: 1.4, outline: "ink", rough: .15 };
+  const poses = calm ? { stand: [{ flick: 0 }] }
+    : { walk: WALK4.map((phase, i) => ({ phase, walk: .8, flick: i * .25 })), stand: [{ flick: 0 }, { flick: .5 }], gazeUp: [{ head: -.16, flick: .1 }, { head: -.16, flick: .6 }],
+      gazeDown: [{ head: .12, flick: .3 }, { head: .12, flick: .8 }], turn: [{ look: .5, flick: .2 }, { look: .5, flick: .7 }], look: [{ look: 1, flick: .4 }, { look: 1, flick: .9 }] };
+  const ln = yield* sculptSprite((pose, o) => sunSculpt(pose, o, G.K), poses, { w: 140, h: 110, o: [62, 104], mats: SUN4_MATS, light, seed: 8601, fps: 6 });
+  const far = yield* rockLayer("farDunes", W, H, [[[[-4, 196], [26, 188], [58, 194], [96, 184], [132, 192], [160, 186], [184, 190], [184, 222], [-4, 222]], { ramp: ["fd0", "fd1", "fd2"], cell: 9, stretch: [2.4, .5], key: [.1, -.9, .4], value: .2, gain: .35, lip: "fd2", lipW: 1, lipMin: .55, seed: 601, upBias: .4, grain: .02, facetK: .05 }]]);
+  const crest = yield* rockLayer("crest", W, H, [[[...G.ridge, [184, 330], [-4, 330]], { ramp: ["ink", "d0", "d1", "d2", "d3", "d4"], cell: 9, stretch: [3, .4], key: [0, -.9, .4], value: 0, gain: .5, lip: "d4", lipW: 1, lipMin: .35, seed: 602, upBias: .4, grain: .03, facetK: .05, fade: [214, 330, .5] }]]);
+  // the oasis below the ridge: a pool among palms; dry scrub along the crest face
+  const oasis = blank(W, H);
+  paintRock(oasis, W, H, [[96, 262], [110, 255], [140, 252], [170, 256], [184, 260], [184, 268], [96, 268]], { ramp: ["ink", "d0", "d1", "d2", "d3"], cell: 6, stretch: [2.4, .5], key: [0, -.9, .4], value: .05, gain: .45, lip: "d3", lipW: 1, lipMin: .4, seed: 611 });
+  paintRock(oasis, W, H, [[92, 280], [184, 280], [184, 330], [92, 330]], { ramp: ["ink", "d0", "d1", "d2"], cell: 6, stretch: [2.4, .5], key: [0, -.9, .4], value: 0, gain: .4, lip: "d2", lipW: 1, lipMin: .5, seed: 612 });
+  yield;
+  [[150, 268, 64, .1, 621], [170, 266, 50, .22, 622], [118, 268, 44, -.18, 623]].forEach(([x, y, h, lean, sd]) => paintPalm(oasis, W, H, x, y, h, lean, sd, ["ink", "pb0", "pb1", "pb2"], ["ink", "pl0", "pl1", "pl2", "pl3"])); yield;
+  [[36, 226, 9, 631], [58, 224, 7, 632], [88, 228, 8, 633], [128, 230, 7, 634], [16, 240, 11, 635]].forEach(([x, y, len, sd]) => { for (const a of [-1.9, -1.35, -1.05]) paintTwig(oasis, W, H, x, y, len, a, 3, sd + Math.round(a * 10), ["ink", "sc0", "sc1", "sc2", "sc3"]); }); yield;
+  const near = yield* rockLayer("near", W, H, [[[[-4, 296], [30, 288], [70, 296], [96, 304], [-4, 304]], { ramp: ["ink", "ink", "d0"], cell: 8, stretch: [2.4, .5], key: [.1, -.9, .4], value: 0, gain: .35, lip: "d1", lipW: 1, lipMin: .5, seed: 603 }],
+    [[[-4, 300], [40, 294], [96, 300], [140, 312], [184, 306], [184, 330], [-4, 330]], { ramp: ["ink", "ink", "d0"], cell: 8, stretch: [2.4, .5], key: [.1, -.9, .4], value: 0, gain: .3, lip: null, seed: 604 }]]);
+  const hA = [G.A[0] + G.head[0], G.A[1] + G.head[1]], hB = [G.B[0] + G.head[0], G.B[1] + G.head[1]];
+  const K = calm ? keysOf([[0, G.A[0], G.A[1], "stand"]])
+    : keysOf([[0, G.A[0] - 24, G.A[1] + 38, "walk"], [G.rise[1], G.A[0], G.A[1]], [G.gazeAt[0], null, null, "stand"], [G.gazeAt[1], null, null, "gazeUp"], [G.gazeAt[2], null, null, "gazeDown"],
+      [G.walk[0], G.A[0], G.A[1], "walk"], [G.walk[1], G.B[0], G.B[1]], [G.turn, null, null, "turn"], [G.look, null, null, "look"]]);
+  // the light it carries, at its two stops (crossfading as it ambles between them): a halo on the sky, the glow on its own body,
+  // and the flickering firelight on the sand, the scrub, the palms and the pool
+  const at = (stop) => (calm ? (stop ? null : {}) : stop ? { rise: [G.walk[0] + .2, G.walk[1] - .8] } : { rise: G.rise, fall: [G.walk[0] + .8, G.walk[1] - .2] });
+  const FIRE_INTO = ["ink", "l0", "l1", "l2", "l3", "l4", "fl0", "fl1", "fl4", "fc", "d2", "d3", "d4", "d5", "d6", "sc1", "sc2", "sc3", "pb1", "pb2", "pl1", "pl2", "pl3", "w2", "w3", "fl2", "fl3"];
+  const lights = (stop, h) => { const env = at(stop); if (!env) return { halo: [], fire: [] }; return {
+    halo: [{ kind: "glow", x: h[0], y: h[1], r: 42, squash: 1, tint: "fl4", amounts: [.12, .24, .36, .5, .65], into: ["s2", "s3", "s4", "c1", "c2", "fd1", "fd2", "fl1", "fl2", "fl3", "fl4"], only: ["sky", "stars", "clouds", "farDunes"], falloff: 1.4, flicker: calm ? 0 : .08, flickerK: [9, 19], ...env }],
+    fire: [{ kind: "glow", x: h[0], y: h[1] + 46, r: 82, squash: 1.5, tint: "fl3", amounts: [.14, .28, .42, .56], into: FIRE_INTO, only: ["titan", "crest", "oasis", "pool", "mist"], falloff: 1.3, flicker: calm ? 0 : .22, flickerK: [11, 23], ...env }] }; };
+  const LA = lights(0, hA), LB = lights(1, hB), WHITE_INTO = ["ink", "s1", "s2", "d1", "d2", "d3", "d4", "d5", "d6", "l2", "l3", "l4", "fl3", "fl4", "fc", "wp1", "wp2", "wp3", "wh"];
   const sc = { id: "sunDunes", w: W, h: H, period: 8, still: .3, seed: 8610, palette: SUN_SCENE,
     layers: [
-      { id: "sky", kind: "sky", stops: [[0, "s0"], [80, "s1"], [140, "s2"], [180, "s3"], [208, "s4"]] },
-      { id: "stars", kind: "stars", area: [0, 0, W, 190], count: 120, ramp: ["s2", "s3", "st"], twinkle: calm ? 0 : 1, seed: 604 },
-      { kind: "glow", x: 100, y: 196, r: 150, squash: 1.1, tint: "fl3", amounts: [.12, .24, .36, .48], into: ["s1", "s2", "s3", "s4", "c1", "c2", "d1", "d2", "d3"], only: ["sky", "clouds", "farDunes"], falloff: 1.4, ...rise },
-      smokeOf(calm, "clouds", [0, 90, W, 90], { scale: [70, 12], ramp: ["c0", "c1", "c2", "s4"], rim: "s5", rimAt: .5, threshold: .52, profile: [0, .4, 1], light: [0, 1], lit: .6, speed: [1, 0], seed: 605 }),
-      far,
-      smokeOf(calm, "sandHaze", [0, 210, W, 40], { scale: [50, 8], ramp: ["d1", "d2", "d3"], threshold: .52, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [4, 0], seed: 606 }),
-      { id: "titan", kind: "image", sprite: ln, keys: K, area: [0, 70, W, 170] },
-      { kind: "glow", x: 128, y: 166, r: 84, squash: 1, tint: "fl3", amounts: [.2, .4, .6], into: ["l0", "l1", "l2", "l3", "l4", "fl0", "fl1", "fl2", "fl3", "fl4", "fc"], only: ["titan"], falloff: 1.1, ...rise },
-      // the soft halo of the sun-head against the sky once it stands on the crest
-      { kind: "glow", x: 137, y: 150, r: 30, squash: 1, tint: "fl4", amounts: [.25, .5, .75], into: ["s1", "s2", "s3", "s4", "c0", "c1", "c2", "st"], only: ["sky", "stars", "clouds"], falloff: 1.6, ...(calm ? {} : { rise: [2.8, 3.6] }) },
+      { id: "sky", kind: "sky", stops: [[0, "s0"], [90, "s1"], [150, "s2"], [184, "s3"], [200, "s4"]] },
+      { id: "stars", kind: "stars", area: [0, 0, W, 190], count: 130, ramp: ["s2", "s3", "st"], twinkle: calm ? 0 : 1, seed: 604 },
+      smokeOf(calm, "clouds", [0, 110, W, 70], { scale: [70, 10], ramp: ["c0", "c1", "c2"], threshold: .56, profile: [0, .4, 1], light: [0, 1], lit: .5, speed: [1, 0], seed: 605 }),
+      far, ...LA.halo, ...LB.halo,
+      smokeOf(calm, "sandHaze", [0, 192, W, 30], { scale: [50, 8], ramp: ["fd1", "fd2", "d2"], threshold: .54, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [3, 0], seed: 606 }),
+      { id: "titan", kind: "image", sprite: ln, keys: K, area: [0, 80, W, 150], fps: calm ? 1 : 6 },
       crest,
-      { kind: "glow", x: 96, y: 238, r: 90, squash: 1.8, tint: "fl3", amounts: [.15, .3, .45], into: ["d1", "d2", "d3", "d4", "d5"], only: ["crest"], falloff: 1.2, ...rise },
-      smokeOf(calm, "spindrift", [0, 226, W, 30], { scale: [26, 6], ramp: ["d3", "d4", "d5"], threshold: .6, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [6, 0], seed: 607 }),
+      { id: "pool", kind: "sea", area: [100, 266, 84, 14], ramp: ["w0", "w1", "w2", "w3"], cycles: calm ? 0 : 1, streak: [14, 3], value: [.4, .3], chop: .5, glint: { x: calm ? hA[0] + 30 : hB[0] + 8, w0: 3, w1: 26, ramp: ["w3", "fl3", "fl4"] } },
+      gridSprite("oasis", oasis, W, H),
+      smokeOf(calm, "mist", [0, 226, W, 50], { scale: [40, 8], ramp: ["d1", "d2", "d3"], threshold: .6, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [4, 0], seed: 607 }),
+      ...LA.fire, ...LB.fire,
       near,
-      { kind: "particles", area: [30, 80, 150, 150], count: calm ? 0 : 36, drift: [30, -34], wobble: 4, bob: 2, ramp: ["fl2", "fl3", "fl4"], cycles: 2, spread: 2, seed: 608 },
+      { kind: "particles", area: [70, 110, 100, 90], count: calm ? 0 : 26, drift: [-10, -22], wobble: 4, bob: 2, ramp: ["fl2", "fl3", "fl4"], cycles: 2, spread: 2, seed: 608 },
+      // it looks at us: the light swells from its head until the frame is white (a swell, not a flash); safe mode only fades to pale
+      calm ? { kind: "glow", x: hA[0], y: hA[1], r: 420, squash: 1, tint: "wh", amounts: [.15, .3, .45], into: WHITE_INTO, falloff: .5, rise: G.calmPale }
+        : { kind: "glow", x: hB[0], y: hB[1], r: 110, squash: 1, tint: "wh", amounts: [.12, .25, .4, .55, .7, .85, 1], into: WHITE_INTO, falloff: .7, strength: 2.4, rise: G.white },
     ] };
-  return sceneOf("sunTitan", "The Sun Titan", sc, 8600, calm ? 2000 : 5400, calm);
+  const title = "The Sun Titan", dur = calm ? G.calmDur : G.dur;
+  const shot = { scene: "sc", duration: dur, transition: { kind: "fade", duration: 800 }, camera: "still", key: calm ? 2000 : 3600, captions: [nameCaption(title, [3000, dur], 296)] };
+  if (calm) return seqOf("sunTitan", title, { sc }, [shot]);
+  // the light fills the frame: the swell from its head dissolves into a white frame that holds, then the scene fades out
+  const white = { id: "sunWhite", w: W, h: H, period: 8, still: 0, seed: 8611, palette: { wh: "#ffffff", ink: "#06040a", tx: "#fff4e0" }, layers: [{ id: "sky", kind: "sky", stops: [[0, "wh"], [H, "wh"]] }] };
+  return seqOf("sunTitan", title, { sc, white }, [shot, { scene: "white", duration: G.whiteDur, transition: { kind: "dissolve", duration: G.toWhite }, camera: "still", key: 600, captions: [nameCaption(title, [0, G.whiteDur], 296)] }]);
 }
 // ------------------------------------------------------------------ Lumenlynx, sculpted
 // As the game draws it (lumen-lynx-render.ts) and as Tim directs (pass 5, after a figure he sent for proportions and
