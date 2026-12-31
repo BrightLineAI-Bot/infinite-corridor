@@ -2213,77 +2213,125 @@ function* sunTitanScene(seq, calm) {
   return sceneOf("sunTitan", "The Sun Titan", sc, 8600, calm ? 2000 : 5400, calm);
 }
 // ------------------------------------------------------------------ Lumenlynx, sculpted
-// As the game draws it (lumen-lynx-render.ts) and as Tim asks: a lion-like lizard-cat, feral and majestic. A long white body with
-// a great cat's heavy shoulders and a lizard's low slung length, a broad wedge head with a grin of teeth, a crest of violet
-// quills swept back from the brow down the neck, a violet stripe down the spine and violet freckles, a long tail rising in an
-// S to a fan of violet quills.
+// As the game draws it (lumen-lynx-render.ts) and as Tim directs (pass 5, after a figure he sent for proportions and
+// character): a white, lean and wiry lizard-cat, the shoulder hunched high over a deep chest, a tucked waist, long sinewy
+// legs on digitigrade feet with long splayed clawed toes, a compact blunt head with a short rounded muzzle and small dark
+// eyes. A cap of crystal quills on the crown runs pale violet to white at the brow, and from the nape a dense, shaggy ridge
+// of deep indigo quills runs down the neck and back, thinning to serrations along the tail; the long tail dips low and curls
+// up to a dark indigo frond of five blades. The hide is finely pebbled.
 const LYNX4_MATS = f({
-  hide: { ramp: ["ink", "w0", "w1", "w2", "w3", "w4"], tex: "soft", texK: .4, bump: .8, rim: "v3" },
-  belly: { ramp: ["ink", "w0", "w1", "w3", "w4", "w4"], tex: "soft", texK: .3, bump: .6, rim: "v3" },
-  far: { ramp: ["ink", "ink", "w0", "w1", "w2"], tex: "soft", texK: .3, bump: 1, rim: "w2" },
-  stripe: { ramp: ["v0", "v0", "v1", "v2"], tex: "scales", texK: .3, rim: "v3" },
-  crest: { ramp: ["v0", "v1", "v2", "v3", "v4"], tex: "fur", texK: .4, emit: .2, rim: "v4" },
-  freckle: { ramp: ["v0", "v1", "v2"] },
+  hide: { ramp: ["ink", "w0", "w1", "w2", "w3", "w4"], tex: "scales", texK: .32, bump: 1.1, rim: "v4" },
+  belly: { ramp: ["ink", "w0", "w1", "w2", "w3", "w4"], tex: "scales", texK: .35, bump: .8, rim: "v3" },
+  far: { ramp: ["ink", "ink", "w0", "w1", "w2"], tex: "scales", texK: .3, bump: 1, rim: "w2" },
+  tailInk: { ramp: ["ink", "q0", "q1", "q2", "q3", "v3"], tex: "scales", texK: .4, bump: .8, rim: "v4" },
+  quill: { ramp: ["ink", "q0", "q1", "q2", "q3", "q4"], tex: "stone", texK: .5, spec: .06, glint: "v4", rim: "q3" },
+  frond: { ramp: ["ink", "q0", "q1", "q2", "q3", "q4"], tex: "stone", texK: .3, rim: "v3" },
+  quillFar: { ramp: ["ink", "ink", "q0", "q1", "q2"], tex: "stone", texK: .3, rim: "q3" },
+  cap: { ramp: ["q0", "v0", "v1", "v2", "v3", "v4"], tex: "bark", texK: .3, spec: .1, glint: "w4", rim: "v4" },
+  capLo: { ramp: ["v1", "v2", "v3", "v4", "w3", "w4"], tex: "bark", texK: .25, spec: .1, glint: "w4", rim: "w4" },
   tooth: { ramp: ["w2", "w4", "w4"] },
   mouth: { ramp: ["ink", "v0", "v0"] },
-  claw: { ramp: ["ink", "w1", "w3"] },
-  eye: { ramp: ["v2", "v3", "v4"], emit: .8, spec: .3, glint: "w4" },
+  claw: { ramp: ["ink", "q0", "w1", "w3"], spec: .1, glint: "w4" },
+  eye: { ramp: ["ink", "ink", "ink", "q1"], spec: .6, glint: "v4" },
 });
+// deterministic jitter in [-1, 1]
+const jit = (i, s = 0) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+// long splayed toes with claws from a foot at `p` (feet on y 0, facing right)
+function lynxToes(R, p, m, sg, z, lift = 0) {
+  const fy = Math.min(-.6, p[1]) - lift * .2;
+  [[-.42, 5.6, -1.6], [-.1, 6.6, 0], [.22, 5.4, 1.6]].forEach(([a, L, dz]) => {
+    const t = [p[0] + 1 + Math.cos(a) * L, fy + .4 + Math.sin(a) * L * .25 + .9];
+    R.c([p[0] + .5, fy - .4], t, 1.25, .7, m, sg, z + 1 + dz, z + 1 + dz);
+    R.c(t, [t[0] + 2, t[1] + .6], .65, .15, "claw", 0, z + 2 + dz, z + 2 + dz);
+  });
+}
 function lynxSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, crouch = 0, fan = 1 } = {}, o = [0, 0], K = 1) {
-  // a panther's build (Tim): long, low and sleek, the shoulder blades riding high as it stalks, a deep narrow chest, a tucked
-  // waist, long strong legs on broad paws, a small round head with a short muzzle, a long tail sweeping low and up to the fan
-  const R = sculptRig(o, K), g = gait(phase, walk, .5, 4.5), cr = crouch * 5, hipY = -32 + cr * .6, shY = -31 + cr, hip = [-26, hipY], sh = [22, shY];
-  const foreJ = [[2, .5], [1, .88], [4, 1]], hindJ = [[5, .4], [-6, .74], [-1, 1]];
-  limb(R, [sh[0] + 6, shY + 5], foreJ, [4.4, 3.2, 2.2, 2.4], [5.5, 8.5, 6, 0, 1.5, .2], [3.8, 1.6, 3, 2], g.sw(0), g.lf(0), "far", 2, -12);
-  limb(R, [hip[0] + 6, hipY + 5], hindJ, [5.2, 3, 2, 2.2], [6.5, 9.5, 6, -1, 1.5, -.25], [3.8, 1.6, 3, 2], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
-  // the tail: long and low from the croup, dipping, then rising in a slow curve to the quill fan
-  const t0 = [hip[0] - 9, hipY - 6], tp = [[t0[0], t0[1], 4, -2], [t0[0] - 16, t0[1] + 8, 3.2, -3], [t0[0] - 32, t0[1] + 10, 2.7, -3], [t0[0] - 44, t0[1] + 2, 2.3, -3], [t0[0] - 50, t0[1] - 12, 2, -3], [t0[0] - 48, t0[1] - 26, 1.7, -3]];
-  R.tube(tp, "hide");
-  const fc = [t0[0] - 47, t0[1] - 29];
-  for (let i = 0; i < 7; i++) { const ang = -Math.PI * .5 + (i - 3) * .3 * fan, L2 = 11 + (3 - Math.abs(i - 3)) * 2.4; R.c(fc, [fc[0] + Math.cos(ang) * L2, fc[1] + Math.sin(ang) * L2], 1.6, .4, "crest", 0, -2, -2); }
-  const by = g.bob * .5;
-  R.e([hip[0], hipY - 6 + by, 0], [11, 10, 11], "hide", 0); R.e([-2, shY - 5 + by, 1], [28, 9, 11], "hide", .02); R.e([sh[0], shY - 5 + by, 2], [12, 12.5, 12], "hide", -.05);
-  R.e([sh[0] - 2, shY - 13 + by + cr * .3, 4], [7, 5, 8], "hide", -.3); R.e([2, shY + 2 + by, -1], [22, 5, 9], "belly", 0);
-  // the stripe down the spine and the freckles over the flank
-  R.tube([[hip[0] - 6, hipY - 15 + by, 2.2, 9], [-2, shY - 13.5 + by, 2.6, 10], [sh[0] - 2, shY - 17.5 + by + cr * .3, 2.4, 11]], "stripe", 0);
-  [[-16, -2], [-8, 2], [2, -1], [10, 3], [-22, 3], [6, -4], [-4, -5]].forEach(([x, y], i) => R.e([x, shY - 5 + y + by, 11 + (i % 2)], [1.1, .9, 1], "freckle", 0, 0));
-  limb(R, [hip[0] + 1, hipY + 3], hindJ, [6, 3.4, 2.3, 2.5], [7, 10.5, 7, -1, 1.5, -.25], [4.2, 1.7, 3.4, 2], g.sw(0), g.lf(0), "hide", 1, 8);
-  limb(R, [sh[0] + 1, shY + 4], foreJ, [5.2, 3.6, 2.5, 2.7], [6, 9.5, 7, 0, 1.5, .2], [4.2, 1.7, 3.4, 2], g.sw(Math.PI), g.lf(Math.PI), "hide", 1, 8);
-  // the neck, long and low, and the small round panther head
-  const nk = [sh[0] + 8, shY - 9 + by + cr * .4], a = head, Hd = (x, y) => turn([nk[0] + x, nk[1] + y], nk, a);
-  R.c([sh[0] + 2, shY - 3 + by], Hd(8, 0), 8.5, 6.5, "hide", 1, 4, 6);
-  const sk = Hd(13, -2); R.e([sk[0], sk[1], 9], [8.6, 7.4, 8], "hide", a, 3); const mz = Hd(21, 1); R.e([mz[0], mz[1], 11], [5.2, 4, 6], "hide", a + .15, 3);
-  const er = Hd(8, -6.5); R.c(er, [er[0] - 2, er[1] - 3], 1.8, .8, "hide", 3, 7, 7);
-  const jw0 = Hd(12, 4), jw1 = turn(Hd(22, 5), jw0, jaw * .5); R.c(jw0, jw1, 3.6, 2.4, "hide", 3, 8, 8);
-  if (jaw > .1) { R.c(Hd(13, 3.6), along([jw0, jw1], .8), 1.8, 1.4, "mouth", 0, 8, 8); [.55, .9].forEach((k) => { const t1 = along([Hd(13, 3), Hd(21, 3.2)], k); R.c([t1[0], t1[1]], [t1[0] + .3, t1[1] + 2.6], .8, .2, "tooth", 0, 12, 12); const b1 = along([jw0, jw1], k); R.c([b1[0], b1[1] - 1.6], [b1[0] + .3, b1[1] - 3.6], .7, .2, "tooth", 0, 11, 11); }); }
-  const ey = Hd(17, -3); R.e([ey[0], ey[1], 17], [1.9, 1.1, 1], "eye", a - .2, 0);
-  // the crest: violet quills swept back from the brow down the nape to the shoulders
-  for (let i = 0; i < 12; i++) { const k = i / 11, b = along([Hd(8, -8), Hd(1, -6), [sh[0] + 2, shY - 15 + by], [sh[0] - 12, shY - 15 + by]], k), L2 = 16 - Math.abs(k - .25) * 10, ang = -2.25 - k * .35 + a * .6;
-    R.c(b, [b[0] + Math.cos(ang) * L2, b[1] + Math.sin(ang) * L2], 2.4, .3, "crest", 0, i % 2 ? 12 : 6, i % 2 ? 11 : 5); }
+  // a stalking build: the shoulder blades ride high above a deep chest, the waist tucks, the haunch is lean, and the legs
+  // are long, the hind digitigrade with a high hock and a tendon down the back of the shin
+  const R = sculptRig(o, K), g = gait(phase, walk, .45, 5), cr = crouch * 5, by = g.bob * .5;
+  const hip = [-26, -35 + cr * .5], sh = [20, -42 + cr], hipY = hip[1], shY = sh[1];
+  const foreJ = [[-5, .4], [2, .84], [4, 1]], hindJ = [[9, .4], [-5, .76], [0, 1]];
+  // far legs, a step darker and behind
+  const fF = limb(R, [sh[0] + 6, shY + 9], foreJ, [4.4, 3, 2, 1.8], [5.5, 8.5, 6, 0, 2, .15], null, g.sw(0), g.lf(0), "far", 2, -12);
+  const fH = limb(R, [hip[0] + 7, hipY + 5], hindJ, [5.6, 2.8, 1.8, 1.7], [7, 10, 6.5, 2, 3, -.3], null, g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
+  lynxToes(R, fF[fF.length - 1], "far", 2, -12); lynxToes(R, fH[fH.length - 1], "far", 2, -12);
+  // the tail: low from the croup, dipping near the ground, curling up to the frond; the last spans darken to indigo
+  const tp = [[hip[0] - 7, hipY - 3, 5.4, -2], [hip[0] - 20, hipY + 10, 4.4, -3], [-56, -13, 3.6, -3], [-70, -11, 3, -3], [-79, -19, 2.5, -3], [-81, -32, 2.1, -3], [-77, -43, 1.8, -3]];
+  R.tube(tp.slice(0, 5), "hide"); R.tube(tp.slice(4), "tailInk");
+  // tail serrations, thinning towards the tip
+  for (let i = 0; i < 14; i++) { const k = i / 13, b = along(tp.map((q) => [q[0], q[1]]), k * .9), b2 = along(tp.map((q) => [q[0], q[1]]), Math.min(1, k * .9 + .02)), tx = b2[0] - b[0], ty = b2[1] - b[1], tl = Math.hypot(tx, ty) || 1, r0 = 4.4 - k * 2.6;
+    const nx = ty / tl, ny = -tx / tl, s = nx < 0 && ny < 0 ? 1 : (ny < 0 ? 1 : -1), L2 = 4.2 - k * 2.2; R.c([b[0] + nx * s * r0 * .7, b[1] + ny * s * r0 * .7], [b[0] + nx * s * (r0 + L2) - tx / tl * 1.6, b[1] + ny * s * (r0 + L2) - ty / tl * 1.6], 1.3 - k * .4, .2, "quill", 0, 2, 2); }
+  // the frond: five dark indigo blades fanned from the tip
+  const fc = [-76, -45];
+  for (let i = 0; i < 5; i++) { const ang = -Math.PI * .5 + (i - 2) * .5 * fan - .1, L2 = 15 - Math.abs(i - 2) * 1.2, m1 = [fc[0] + Math.cos(ang) * L2 * .55, fc[1] + Math.sin(ang) * L2 * .55], tip = [fc[0] + Math.cos(ang) * L2, fc[1] + Math.sin(ang) * L2];
+    R.c(fc, m1, 1.3, 3.4, "frond", 0, -1 + i * .2, 0); R.c(m1, tip, 3.4, .5, "frond", 0, 0, .5); }
+  // the body: lean haunch, tucked waist, deep chest, a high hump of shoulder blades
+  R.e([hip[0], hipY - 1 + by, 1], [10, 9, 8.5], "hide", -.1);
+  R.c([hip[0] + 5, hipY - 2 + by], [sh[0] - 9, shY + 4 + by], 8.8, 11, "hide", 1, 2, 2);
+  R.e([sh[0] - 3, shY + 6 + by, 2], [14, 13.5, 11], "hide", .1);
+  R.e([sh[0] - 2, shY - 6 + by, 3], [11, 8.5, 9], "hide", -.25);
+  R.e([sh[0] - 6, shY + 13 + by, 0], [10, 5.5, 9], "belly", .15);
+  // near legs, long and sinewy, with a tendon down the back of the hind shin
+  const nH = limb(R, [hip[0] + 2, hipY + 4], hindJ, [6.4, 3.2, 2, 1.9], [7.5, 10.5, 6.5, 2, 3, -.3], null, g.sw(0), g.lf(0), "hide", 1, 8);
+  R.c([nH[2][0] - 1.8, nH[2][1] - .5], [nH[1][0] - 2.6, nH[1][1] + 3], .9, 1.1, "hide", 1, 11, 11);
+  R.c([nH[1][0] + 1.5, nH[1][1] - 3], [nH[1][0] - .5, nH[1][1] + 4], 1.2, 1, "hide", 1, 12, 12);
+  const nF = limb(R, [sh[0] + 1, shY + 8], foreJ, [5.6, 3.4, 2.2, 2], [6.5, 10, 7, 1, 2, .15], null, g.sw(Math.PI), g.lf(Math.PI), "hide", 1, 8);
+  R.c([nF[1][0] - 1.6, nF[1][1] - 2], [nF[1][0] - 1, nF[1][1] + 5], 1.2, .9, "hide", 1, 12, 12);
+  lynxToes(R, nH[nH.length - 1], "hide", 1, 8, g.lf(0)); lynxToes(R, nF[nF.length - 1], "hide", 1, 8, g.lf(Math.PI));
+  // the neck, short and thick, and the compact blunt head
+  const nk = [sh[0] + 9, shY - 1 + by + cr * .4], a = head, Hd = (x, y) => turn([nk[0] + x, nk[1] + y], nk, a);
+  R.c([sh[0] + 2, shY + 1 + by], Hd(5, 0), 9, 6.8, "hide", 1, 4, 6);
+  const sk = Hd(10, -2); R.e([sk[0], sk[1], 9], [7.4, 6.6, 7.5], "hide", a, 3);
+  const ck = Hd(8, 2.5); R.e([ck[0], ck[1], 10], [5.2, 4.4, 6], "hide", a, 3);
+  const mz = Hd(17.5, 1.6); R.e([mz[0], mz[1], 11], [5, 3.8, 5.5], "hide", a + .1, 3);
+  const br = Hd(12.5, -4.4); R.e([br[0], br[1], 14], [3.2, 1.4, 2], "hide", a - .15, 3);
+  const jw0 = Hd(9, 4), jw1 = turn(Hd(18, 4.6), jw0, jaw * .6); R.c(jw0, jw1, 3.2, 2.2, "hide", 3, 9, 9);
+  if (jaw > .1) { R.c(Hd(10, 3.4), along([jw0, jw1], .85), 1.7, 1.3, "mouth", 0, 9, 9); [.6, .92].forEach((k) => { const t1 = along([Hd(10, 3), Hd(18.5, 3.4)], k); R.c([t1[0], t1[1]], [t1[0] + .3, t1[1] + 2.4], .8, .2, "tooth", 0, 12, 12); const b1 = along([jw0, jw1], k); R.c([b1[0], b1[1] - 1.5], [b1[0] + .3, b1[1] - 3.3], .7, .2, "tooth", 0, 11, 11); }); }
+  const ey = Hd(13.5, -2.4); R.e([ey[0], ey[1], 19], [1.9, 1.3, 1], "eye", a - .2, 0);
+  if (jaw <= .1) R.c(Hd(10.5, 3.8), Hd(19.5, 4), .55, .45, "mouth", 0, 16, 17);
+  const ns = Hd(21.6, .2); R.e([ns[0], ns[1], 18], [.7, .6, .5], "mouth", 0, 0);
+  // the crest ridge: dense, shaggy indigo quills from the nape over the shoulders and down the back to the croup, three rows
+  const path = [Hd(3, -6), [sh[0] + 2, shY - 11 + by], [sh[0] - 12, shY - 11 + by], [-6, shY - 4 + by], [hip[0] + 4, hipY - 9 + by], [hip[0] - 6, hipY - 7]];
+  for (const [row, n, z, mat, sl, da] of [[0, 28, 1, "quillFar", 1.2, -.2], [1, 30, 7, "quill", 1, 0], [2, 22, 13, "quill", .7, .45]]) {
+    for (let i = 0; i < n; i++) { const k = (i + .5 * row) / n, b = along(path, k), bell = Math.exp(-((k - .26) ** 2) / .07), L2 = (4 + 15 * bell) * sl * (1 + jit(i, row) * .18), ang = -2.2 - k * .35 + da + jit(i, row + 7) * .4 + (k < .15 ? a * .6 : 0);
+      const yb = b[1] + row * 1.6; R.c([b[0], yb], [b[0] + Math.cos(ang) * L2, yb + Math.sin(ang) * L2], 3 - k * 1.4, .3, mat, 0, z, z + 1); }
+  }
+  // the crown cap: quills violet at the back, paling to white at the brow
+  for (let i = 0; i < 18; i++) { const k = i / 17, b = along([Hd(14, -5.6), Hd(8, -8.4), Hd(2, -7.4)], k), L2 = 5 + k * 6 + jit(i, 3) * 1.6, ang = -1.45 - k * 1.05 + a + jit(i, 4) * .22;
+    R.c(b, [b[0] + Math.cos(ang) * L2, b[1] + Math.sin(ang) * L2], 1.7 - k * .2, .3, k < .45 ? "capLo" : "cap", 0, 15 - (i % 2) * 3, 15 - (i % 2) * 3); }
   return R.P;
 }
 SCULPT_DEBUG.hod = { palette: f({ ink: "#07060a", hd0: "#2e2822", hd1: "#4f453b", hd2: "#7d6f60", hd3: "#a89886", hb: "#6b4a2c", hbr: "#3c2a19", rv: "#c9b89a", te: "#e6ecf0", pl0: "#3a352f", pl1: "#6f665a", ey: "#ffd24a", su: "#fff0c0", sk4: "#e08a52", sk5: "#ffc070" }),
   paint: (pose = {}) => paintBody(hodSculpt(pose), { w: 180, h: 126, mats: HOD4_MATS, light: backlight([.9, -.4], [.5, -.55, .55], { keyK: .8, amb: .1, fill: .1, rimK: 2.2, rough: .15 }), seed: 8111 }) };
-SCULPT_DEBUG.lynx = { palette: f({ ink: "#0a0814", w0: "#2a2444", w1: "#56507a", w2: "#9490ba", w3: "#d0d0ea", w4: "#f6f6ff", v0: "#2a0e4a", v1: "#5a24a0", v2: "#8a4ae0", v3: "#c08aff", v4: "#ecd4ff" }),
-  paint: (pose = {}) => paintBody(lynxSculpt(pose, [110, 120], 1.4), { w: 230, h: 130, mats: LYNX4_MATS, light: backlight([-.6, -.7], [.3, -.7, .6], { keyK: .7, amb: .08, rough: .2 }), seed: 8701 }) };
+const LYNX_LIGHT = f({ key: [-.35, -.75, .55], keyK: .85, amb: .12, fill: .14, wrap: .35, gamma: 1.2, rim: [.2, -1], rimK: 2.2, outline: "ink", rough: .15 });
+SCULPT_DEBUG.lynx = { palette: f({ ink: "#0a0814", w0: "#2a2444", w1: "#56507a", w2: "#9490ba", w3: "#d0d0ea", w4: "#f6f6ff", v0: "#2a0e4a", v1: "#5a24a0", v2: "#8a4ae0", v3: "#c08aff", v4: "#ecd4ff", q0: "#08081e", q1: "#111648", q2: "#1c2a7e", q3: "#283a9a", q4: "#4c60c4" }),
+  paint: (pose = {}) => paintBody(lynxSculpt(pose, [126, 148], 1.3), { w: 196, h: 160, mats: LYNX4_MATS, light: LYNX_LIGHT, seed: 8701 }) };
 // Lumenlynx: a starry ridge at night. Violet meteors streak down; one falls behind the ridge and the sky there blooms violet;
 // out of the glow Lumenlynx climbs onto the crest, white and lit violet from behind, its crest and tail fan raised, and snarls.
-const LYNX_SCENE = f({ ink: "#06050c", w0: "#262040", w1: "#524c78", w2: "#928eba", w3: "#d0d0ec", w4: "#f8f8ff", v0: "#2a0e4a", v1: "#5a24a0", v2: "#8a4ae0", v3: "#c08aff", v4: "#ecd4ff",
+const LYNX_SCENE = f({ ink: "#06050c", w0: "#262040", w1: "#524c78", w2: "#928eba", w3: "#d0d0ec", w4: "#f8f8ff", v0: "#2a0e4a", v1: "#5a24a0", v2: "#8a4ae0", v3: "#c08aff", v4: "#ecd4ff", q0: "#08081e", q1: "#111648", q2: "#1c2a7e", q3: "#283a9a", q4: "#4c60c4",
   s0: "#04040e", s1: "#0a0a20", s2: "#141434", s3: "#24204a", s4: "#3e2e66", st: "#eef0ff", r0: "#08070e", r1: "#120f1c", r2: "#1e1a2c", r3: "#2e2840", m0: "#1c1830", m1: "#2e2848", m2: "#4a3a6a", tx: "#f4eeff" });
 function* lumenScene(seq, calm) {
-  const W = 180, H = 320, light = { key: [-.35, -.75, .55], keyK: .85, amb: .12, fill: .14, wrap: .35, gamma: 1.2, rim: [.2, -1], rimK: 2.2, outline: "ink", rough: .15 };
+  const W = 180, H = 320, light = LYNX_LIGHT;
   const poses = calm ? { stand: [{ head: -.05 }] } : { walk: walkPoses({ crouch: .6 }), stand: [{ head: -.05 }], snarl: [{ head: -.22, jaw: 1 }] };
-  const lx = yield* sculptSprite((pose, o) => lynxSculpt(pose, o, 1.15), poses, { w: 220, h: 140, o: [130, 136], mats: LYNX4_MATS, light, seed: 8701, fps: 8 });
+  const lx = yield* sculptSprite((pose, o) => lynxSculpt(pose, o, 1.3), poses, { w: 196, h: 160, o: [126, 148], mats: LYNX4_MATS, light, seed: 8701, fps: 8 });
   const far = yield* rockLayer("far", W, H, [[[[-4, 226], [20, 214], [46, 220], [76, 204], [104, 212], [136, 198], [160, 208], [184, 202], [184, 250], [-4, 250]], { ramp: ["r1", "r2", "r3"], cell: 6, stretch: [1.4, .8], key: [-.3, -.8, .5], value: .2, gain: .4, lip: "m2", lipW: 1, lipMin: .55, seed: 701 }]]);
-  const ridge = yield* rockLayer("ridge", W, H, [[[[-4, 270], [20, 262], [44, 254], [70, 248], [98, 244], [126, 246], [150, 252], [184, 262], [184, 330], [-4, 330]], { ramp: ["ink", "r0", "r1", "r2", "r3"], cell: 7, stretch: [1.4, .8], key: [-.3, -.8, .5], value: -.02, gain: .5, lip: "v2", lipW: 1, lipMin: .2, seed: 702, crack: .12, light: [{ x: 110, y: 236, r: 70, sx: 1.6, sy: .6, k: .25 }], fade: [250, 330, .6] }]]);
+  const ridge = yield* rockLayer("ridge", W, H, [[[[-4, 270], [20, 262], [44, 254], [70, 248], [98, 244], [126, 246], [150, 252], [184, 262], [184, 330], [-4, 330]], { ramp: ["ink", "r0", "r1", "r2", "r3"], cell: 7, stretch: [1.4, .8], key: [-.3, -.8, .5], value: -.02, gain: .5, lip: "v2", lipW: 1, lipMin: .2, seed: 702, crack: .12, light: [{ x: 110, y: 236, r: 70, sx: 1.6, sy: .6, k: .25 }], fade: [250, 330, .6] }],
+    // dark foreground boulders framing the bottom corners, their tops catching the violet glow
+    [[[-4, 284], [14, 276], [30, 282], [44, 298], [52, 330], [-4, 330]], { ramp: ["ink", "ink", "r0", "r1", "r2"], cell: 6, stretch: [1.2, .9], key: [-.3, -.8, .5], value: -.1, gain: .5, lip: "v1", lipW: 1, lipMin: .3, seed: 707, crack: .1 }],
+    [[[136, 330], [142, 304], [156, 290], [172, 286], [184, 292], [184, 330]], { ramp: ["ink", "ink", "r0", "r1", "r2"], cell: 6, stretch: [1.2, .9], key: [-.3, -.8, .5], value: -.1, gain: .5, lip: "v1", lipW: 1, lipMin: .3, seed: 708, crack: .1 }]]);
   const meteors = calm ? [] : [[30, 1.0, 150, -20], [120, 1.6, 40, -10], [90, 2.2, 110, 0], [160, 3.2, 60, 10]].flatMap(([x0, t, x1, y0]) => [{ shape: "poly", open: true, points: [[0, 0], [10, -14]], x: x0, y: y0, stroke: "v3", keys: [{ t: 0, alpha: 0 }, { t: t - .01, alpha: 0, x: x0, y: y0 }, { t, alpha: 1 }, { t: t + .7, x: x1, y: 236, alpha: 1 }, { t: t + .72, alpha: 0 }] },
     { shape: "poly", open: true, points: [[0, 0], [4, -6]], x: x0, y: y0, stroke: "v4", keys: [{ t: 0, alpha: 0 }, { t: t - .01, alpha: 0, x: x0, y: y0 }, { t, alpha: 1 }, { t: t + .7, x: x1, y: 236, alpha: 1 }, { t: t + .72, alpha: 0 }] }]);
-  const K = calm ? keysOf([[0, 108, 246, "stand"]]) : keysOf([[0, 118, 300, "walk"], [3.0, 118, 300], [4.4, 108, 246], [4.5, null, null, "stand"], [5.4, null, null, "snarl"], [7.2, null, null, "stand"]]);
+  const K = calm ? keysOf([[0, 114, 248, "stand"]]) : keysOf([[0, 124, 304, "walk"], [3.0, 124, 304], [4.4, 114, 248], [4.5, null, null, "stand"], [5.4, null, null, "snarl"], [7.2, null, null, "stand"]]);
   const bloom = calm ? {} : { rise: [2.9, 3.6] };
   const sc = { id: "lumenRidge", w: W, h: H, period: 8, still: .3, seed: 8710, palette: LYNX_SCENE,
     layers: [
       { id: "sky", kind: "sky", stops: [[0, "s0"], [90, "s1"], [160, "s2"], [210, "s3"], [240, "s4"]] },
       { id: "stars", kind: "stars", area: [0, 0, W, 230], count: 180, ramp: ["s3", "w2", "st"], twinkle: calm ? 0 : 1, seed: 703 },
+      // a violet and indigo aurora hung over the ridge, rippling (the Lumen sky the creature is named for)
+      { kind: "aurora", bands: [
+        { y: 46, tilt: -.12, amp: 5, wander: 6, height: 26, f1: 1 / 110, f2: 1 / 40, ramp: ["s2", "q1", "q2", "q3"], crown: ["s2", "v0", "v1"], crownAt: .5, base: .4, rays: .45, rayScale: .5, k1: 1, k2: 1 },
+        { y: 96, tilt: .08, amp: 4, wander: 5, height: 34, f1: 1 / 140, f2: 1 / 34, ramp: ["s2", "v0", "v1", "v2", "v3"], crown: ["s2", "q1", "q2"], crownAt: .55, base: .5, rays: .5, rayScale: .4, k1: 2, k2: 1 },
+      ] },
       smokeOf(calm, "clouds", [0, 120, W, 90], { scale: [70, 12], ramp: ["s1", "s2", "m1", "s3"], rim: "m2", rimAt: .5, threshold: .54, profile: [0, .4, 1], light: [0, 1], lit: .6, speed: [1, 0], seed: 704 }),
       plane("meteors", [0, 0, W, 240], meteors),
       { kind: "glow", x: 110, y: 246, r: 130, squash: 1.2, tint: "v2", amounts: [.15, .3, .45, .6], into: ["s1", "s2", "s3", "s4", "m0", "m1", "m2", "r1", "r2", "r3"], only: ["sky", "clouds", "far"], falloff: 1.3, ...bloom },
