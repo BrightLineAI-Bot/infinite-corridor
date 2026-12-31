@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — Atlas layers
+## Release 1564 — Atlas layers
 
 Tim (2026-12-31), from his real journey: 15 × 15-section pages are too small; along long corridors the World overview is hundreds of specks and the mosaic can never be seen. Pages become 51 × 51 with the Ember Refuge at the exact centre, and there are three layers, each its own look: the first is the only one that corresponds to markers on the map; the second a star mural ("you're losing perspective on your world" from the god's-eye view); the third a Wolfram pattern that goes on forever, changing as it goes outward.
 
