@@ -125,6 +125,7 @@ export const WEAPON_ART_IDS = Object.freeze(Object.keys(WEAPON_ARTS.arts));
 // Staff keeps its own awakening (quandrix-staff.ts); tools keep their fan.
 export const AWAKENED_ARTS = Object.freeze({
   every: 3, // every third accepted swing (no Echo copy, not the daggers' second cut), as the crescent was
+  crescentShare: .7, // the fallback crescent (game.ts primaryAttackCore: a weapon with no move of its own): its share of a swing's blow, and of Imbue Weapon's
   moves: Object.freeze({
     // A crack runs `length` tiles along the aim from `start` ahead (walls stop it) and erupts `delay` s later on every foe within
     // `width` of it. Up: the eruption leaves a lava crack `life` s that strikes foes on it every `tick` s for `share`.
@@ -638,7 +639,7 @@ function sealBurn(game, K, S, dt, now) {
     while (S.tick <= 0 && n < B.maxTicks) {
       S.tick += B.tick; n++;
       const dmg = sealTickDamage(game, S); if (!(dmg > 0) || typeof game.artBlow !== "function") continue;
-      for (const e of game.enemies || []) if (hittable(e) && inside(e, S.x, S.y, R)) game.artBlow(e, dmg * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, S.x, S.y, 0);
+      for (const e of game.enemies || []) if (hittable(e) && inside(e, S.x, S.y, R)) game.artBlow(e, dmg * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, S.x, S.y, 0, false /* damage over time: no Imbue */);
     }
   } finally { K.rr = rr; }
   if (S.tick <= 0) S.tick = B.tick; // a long frame: the rest are dropped, never banked

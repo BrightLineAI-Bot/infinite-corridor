@@ -336,7 +336,7 @@ import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
 import { forestrokeBypass } from "./brawler-spells.ts"; // Forestroke's cooldown-bypass states (2026-12-26)
 import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource, pactOfferTick, pactOfferHit, pactReaches } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, imbueShare, imbueWeaponFactor, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource, pactOfferTick, pactOfferHit, pactReaches } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
@@ -7229,7 +7229,7 @@ export class Game {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     if (kind === "roll" || kind === "nuke") {
       const K = this.weaponArts, rr = K ? K.rr : 0, C = this.atlas?.consume; if (K) K.rr = kind === "nuke" ? Number(C?.rr) || 0 : 0;
-      try { return this.artBlow(e, amount, now, stun, x, y, knock); } finally { if (K) K.rr = rr; }
+      try { return this.artBlow(e, amount, now, stun, x, y, knock, kind === "nuke"); } finally { if (K) K.rr = rr; } // a roll's power (atlasAuraPower) already holds Imbue; Titan's Hunger's (artPower) does not
     }
     alertEnemy(e); if (this.scatterCheck(e, kind === "ring" || kind === "pulse", false, now)) return 0;
     if (kind === "ring" || kind === "pulse") { // a pulse of the Echo glyphs' (the rings, the moon, the shard): the glyphs as Echo strikes, on-hit Echoes, bounded (atlas-stone.ts pulseProc)
@@ -7270,7 +7270,7 @@ export class Game {
   hammerBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0, crater = false) {
     if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     const K = this.weaponArts, rr = K ? K.rr : 0; if (K && !crater) K.rr = 0;
-    try { const a = this.artBlow(e, amount, now, stun, x, y, knock); if (a > 0) noteHammerHit(this); return a; } finally { if (K) K.rr = rr; }
+    try { const a = this.artBlow(e, amount, now, stun, x, y, knock, crater /* a slam's power already holds Imbue (hammerSlam); Impact Crater's (the art's release) does not */); if (a > 0) noteHammerHit(this); return a; } finally { if (K) K.rr = rr; }
   }
   // An Echo afterimage's copy of the slam: no new hit (no on-hit Echoes, no stagger), the Echo glyphs' own rules (echoTakenScale).
   hammerEcho(e, amount, now, x = e.x + .5, y = e.y + .45) {
@@ -7287,7 +7287,8 @@ export class Game {
   // procs, so nothing chains), a light stagger.
   hammerMagic(e, amount, now, stun = 0) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
-    alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
+    const imbued = this.imbueUp(now) && this.skyHammerOn() ? this.weaponImbue(amount, this.hammerMagicPower(), now) : 0; // Imbue Weapon (2026-12-30): a spear's or nova's share of the hammer's magic power
+    alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))) + imbued); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); if (actual > 0) { this.tesseractHitHeal("spell", now, e); noteHammerHit(this); }
@@ -7314,7 +7315,7 @@ export class Game {
   // a wave of light, magic, piercing. `power`: the magic power; `up`: Impact Crater selected too.
   launchStarWave(now, d, power, up = false) {
     const W = SKY_HAMMER.wave, p = this.player, dx = Number(d?.x) || 0, dy = Number(d?.y) || 0, m = Math.hypot(dx, dy) || 1;
-    this.projectiles.push({ id: `star-wave-${now}`, x: p.x + .5 + dx / m * .6, y: p.y + .45 + dy / m * .6, dx: dx / m, dy: dy / m, speed: W.speed, life: W.range / W.speed, damage: Math.max(1, Math.round((Number(power) || 0) * (W.share + (up ? W.up.share : 0)))), damageType: "magic", path: "straight", age: 0, hits: {}, pierce: W.pierce, glyphHost: "melee", arcWave: true, waveHalf: up ? W.up.half : W.half, waveColor: W.color, starWave: true });
+    this.projectiles.push({ id: `star-wave-${now}`, x: p.x + .5 + dx / m * .6, y: p.y + .45 + dy / m * .6, dx: dx / m, dy: dy / m, speed: W.speed, life: W.range / W.speed, damage: Math.max(1, Math.round((Number(power) || 0) * (W.share + (up ? W.up.share : 0)))), imbue: this.weaponImbue(W.share + (up ? W.up.share : 0), 1, now) /* Imbue Weapon at the wave's share (2026-12-30) */, damageType: "magic", path: "straight", age: 0, hits: {}, pierce: W.pierce, glyphHost: "melee", arcWave: true, waveHalf: up ? W.up.half : W.half, waveColor: W.color, starWave: true });
     retireArcWaves(this.projectiles, this.area); return true;
   }
   // The Cloudfront (cloudfront.ts CLOUDFRONT): the hooks its rules call. Runtime game.cloudfront; saved playerRuntime.cloudfront.
@@ -10800,13 +10801,13 @@ export class Game {
     if (!this.triceratopsDrillTarget(foe)) { q.target = null; return; }
     if (!this.triceratopsDrillTarget(foe, C.contact)) return;
     q.pulses++; q.nextAt = now + C.pulseMs; // one pulse per update, never catch up after a stall
-    this.artBlow(foe, C.damage, now, C.stun, this.player.x + .5, this.player.y + .45);
+    this.artBlow(foe, C.damage, now, C.stun, this.player.x + .5, this.player.y + .45, 0, false); // a mount's blow: no Imbue
   }
   triceratopsBlow(kind, now, direction, hitIds = []) {
     const C = TRICERATOPS_ATTACKS[kind], p = this.player;
     const foes = this.enemies.filter(e => triceratopsAttackTarget(e) && this.bodyReach(e) && !hitIds.includes(e.id));
     const hits = primaryAttackHits(p, foes, this.map, mapWidth(this.map, this.area), C, direction);
-    for (const e of hits) { hitIds.push(e.id); this.artBlow(e, C.damage, now, C.stun, p.x + .5, p.y + .45); }
+    for (const e of hits) { hitIds.push(e.id); this.artBlow(e, C.damage, now, C.stun, p.x + .5, p.y + .45, 0, false); } // a mount's blow: no Imbue
     if (kind === "landing") this.effects.push({ id: `triceratops-land-${now}`, kind: "plunge-slam", brawler: true, x: p.x + .5, y: p.y + .45, radius: C.range, life: .35, pulse: 99, untilPulse: 99, pulseIndex: 0, damage: 0, hits: {} });
     return hits;
   }
@@ -13105,7 +13106,7 @@ export class Game {
     // Lance, Spell runes) from a normal hit (the crescent's base). The piercing crescent stays only as the fallback for a weapon
     // with no move of its own (none today) and carries the weapon's glyphs.
     if (!isEcho && !followCut && contact && !bladeSwing /* the Trephining Blade: Heartstring is its own (trephining-blade.ts) */ && !staffSwing /* the Rampart Staff: the Keynote is its own (rampart-staff.ts) */ && (committed?committed.awakened:this.save.equipment.primary?.awakened) && (this.awakenSwings = (this.awakenSwings || 0) + 1) % AWAKENED_ARTS.every === 0 && !awakenedSwing(this, now, { x: geometry.dx, y: geometry.dy }, (profile.damage + (committed?committed.meleeBonus:this.swingBonus(glyphs))) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * this.primaryMight() * (lash ? 1 : this.emberScale()) /* the whip's Cripple clones take Ember Form through their own link (drivers-whip.ts) */, hits))
-      this.projectiles.push({ id: `crescent-${now}`, x: this.player.x + .5 + geometry.dx * .4, y: this.player.y + .45 + geometry.dy * .4, dx: geometry.dx, dy: geometry.dy, speed: 9, life: .55, damage: Math.max(1, Math.round((profile.damage + (committed?committed.meleeBonus:this.swingBonus(glyphs))) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * .7)), damageType: "physical", path: "straight", age: 0, hits: {}, pierce: 6, glyphHost: "melee", crescent: true /* release 341: armor Volatile, as on the swing */ });
+      this.projectiles.push({ id: `crescent-${now}`, x: this.player.x + .5 + geometry.dx * .4, y: this.player.y + .45 + geometry.dy * .4, dx: geometry.dx, dy: geometry.dy, speed: 9, life: .55, damage: Math.max(1, Math.round((profile.damage + (committed?committed.meleeBonus:this.swingBonus(glyphs))) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * AWAKENED_ARTS.crescentShare)), imbue: this.weaponImbue(AWAKENED_ARTS.crescentShare, 1, now) /* Imbue Weapon at the crescent's share (2026-12-30) */, damageType: "physical", path: "straight", age: 0, hits: {}, pierce: 6, glyphHost: "melee", crescent: true /* release 341: armor Volatile, as on the swing */ });
     const plan = !isEcho && !followCut && contact && !rig /* the rig's Echo glyphs are arms (sentinel-rig.ts) */ && echoPlan(glyphs);
     if (plan) {
       const memory=committed&&committed.weaponKind!=='fourfold-daggers'/* the daggers' echo is drawn as before (no memory) */?{x:geometry.x,y:geometry.y,dx:geometry.dx,dy:geometry.dy,range:profile.range,arc:profile.arc,shape:profile.shape,weaponKind:committed.weaponKind||'verge-cleaver',...(committed.primaryMotion?{primaryMotion:structuredClone(committed.primaryMotion)}:{primaryStep:Number(committed.primaryStep)||1}),support:committed.support}:!committed&&attackVisual&&['cinder-pike','verge-cleaver'].includes(attackVisual.weaponKind)?{x:geometry.x,y:geometry.y,dx:geometry.dx,dy:geometry.dy,range:profile.range,arc:profile.arc,shape:profile.shape,weaponKind:attackVisual.weaponKind,...(attackVisual.primaryMotion?{primaryMotion:structuredClone(attackVisual.primaryMotion)}:{primaryStep:attackVisual.primaryStep||1}),support:this.playerLevel()}:null;
@@ -13158,7 +13159,8 @@ export class Game {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     if (!echo) { const K = this.weaponArts, rr = K ? K.rr : 0; if (K) K.rr = 0; try { return this.artBlow(e, amount, now, DRIVERS_WHIP.crack.stun, x, y, 0); } finally { if (K) K.rr = rr; } }
     alertEnemy(e); const g = this.glyphLoadout("melee"); if (this.scatterCheck(e, true, glyphsReachSwarm(g), now)) return 0;
-    const dealt = glyphDamage(g, e, amount, { echo: true }, now), before = Math.max(0, e.hp); e.hp -= wayfarerDamage(dealt * echoTakenScale(e, now));
+    const imbued = !this.imbueUp(now) || unharmablePerson(e) ? 0 : this.weaponImbue(amount, this.artPower(now), now); // Imbue Weapon (2026-12-30): an Echo copy's crack at its share
+    const dealt = glyphDamage(g, e, amount, { echo: true }, now), before = Math.max(0, e.hp); e.hp -= wayfarerDamage((dealt + imbued) * echoTakenScale(e, now)); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .15);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); glyphHit(this.glyphWorld(now), g, e, dealt, { echo: true, origin: { x, y } });
@@ -13223,7 +13225,8 @@ export class Game {
     if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || !(amount > 0)) return 0;
     alertEnemy(e); const glyphs = this.glyphLoadout("melee"), dealt = glyphDamage(glyphs, e, amount, { echo: false }, now), hpBefore = Math.max(0, e.hp);
-    e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, hpBefore - Math.max(0, e.hp));
+    const imbued = !this.imbueUp(now) || unharmablePerson(e) ? 0 : this.weaponImbue(amount, this.quandrixPower(), now); // Imbue Weapon (2026-12-30): a hand, a slam tick or a burst at its share of the staff's power
+    e.hp -= wayfarerDamage(dealt + imbued); const actual = Math.max(0, hpBefore - Math.max(0, e.hp)); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     e.hitFlash = .18; if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x, y } });
@@ -13307,6 +13310,7 @@ export class Game {
   restAutoAim() {
     return this.meleeAimAt(this.swingRange(), mapWidth(this.map, this.area), false);
   }
+  moonbeamImbue(now = this.lastUpdateNow || 0) { return this.imbueBonus(now) * imbueWeaponFactor(this.imbueWeaponKey()); } // Imbue Weapon on the Moon Phase's blows and its own shots (moonbeam.ts action snapshots it, hit shares it)
   moonbeamDrag(e, dx, dy) { const x = e.x, y = e.y; this.gourdDrag(e, dx, dy); const moved = Math.hypot(e.x - x, e.y - y); if (moved > 0) this.pullBuild(e, moved * this.moonbeamPower() * (MOONBEAM.encumber?.pullShare || 0), this.lastUpdateNow || 0); }
   moonbeamEligible(e) { return !!e && this.enemies.includes(e) && !e.dead && e.hp > 0 && !e.hidden && !e.untargetable && !e.illusion && !e.astralAllyOf && !e.farBelow && !unharmablePerson(e) && this.miteFoeOk(e); }
   // Illusion hits (Tim, 2026-12-20: "I'm not able to attack some enemies… the tall ones that have swords"): a Mirror Shade's copies
@@ -13469,7 +13473,8 @@ export class Game {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     const proc = context.proc === true, glyphs = this.glyphLoadout("melee"), before = Math.max(0, e.hp);
     const dealt = Math.max(1, Math.round(proc ? glyphDamage(glyphs, e, amount * vulnScale(e, now), {}, now) : amount * vulnScale(e, now)));
-    alertEnemy(e); e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp));
+    const imbued = !this.imbueUp(now) || context.kind === "bleed" ? 0 : this.weaponImbue(amount, this.bladeHitBase(now), now); // Imbue Weapon (2026-12-30): a crescent, the Undertow, Heartstring at their share of a blood hit; a bleed (damage over time) none
+    alertEnemy(e); e.hp -= wayfarerDamage(dealt + imbued); const actual = Math.max(0, before - Math.max(0, e.hp)); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     e.hitFlash = Math.max(e.hitFlash || 0, proc ? .16 : .06); if (context.stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? context.stun * .25 : context.stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual);
@@ -13546,7 +13551,8 @@ export class Game {
     if (!this.compassEligible(e) || !(amount > 0)) return 0;
     const glyphs = this.glyphLoadout("melee"), proc = context.proc === true && this.compassEquipped();
     const dealt = Math.max(1, Math.round(proc ? glyphDamage(glyphs, e, amount * vulnScale(e, now), {}, now) : amount * vulnScale(e, now))), before = Math.max(0, e.hp);
-    alertEnemy(e); e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp));
+    const imbued = this.imbueUp(now) && this.compassEquipped() ? this.weaponImbue(amount, this.compassPower(now), now) : 0; // Imbue Weapon (2026-12-30): at the blow's share of an ordinary hit
+    alertEnemy(e); e.hp -= wayfarerDamage(dealt + imbued); const actual = Math.max(0, before - Math.max(0, e.hp)); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     e.hitFlash = Math.max(e.hitFlash || 0, context.kind === "briar" || context.kind === "grind" ? .06 : .14);
     if (context.stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? context.stun * .25 : context.stun); // as artBlow's stagger
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
@@ -13657,10 +13663,15 @@ export class Game {
     this.astralPlayerHit(e, actual); return actual;
   }
   // One blow of an art: the weapon's own glyphs, through the Wayfarer's damage scale; a foe that holds its ground is never knocked.
-  artBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) {
+  // `imbue` (Tim, 2026-12-30): Imbue Weapon's share of the blow (weaponImbue against imbueHitBase), so every art, ladder release,
+  // awakened move and weapon-made blow that lands here carries it; false where the power already holds Imbue (the Atlas Stone's
+  // roll and nuke, the Sky Hammer's slam), for a mount's blow, and for damage over time (a burning seal, swathe or crack). The
+  // Ki Blast item (`_kiHit`) never takes it.
+  artBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0, imbue = true) {
     if (!e || e.dead || e.untargetable || !(amount > 0)) return 0;
     alertEnemy(e); const glyphs = this.glyphLoadout("melee"), dealt = glyphDamage(glyphs, e, amount, { echo: false }, now), hpBefore = Math.max(0, e.hp);
-    e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, hpBefore - Math.max(0, e.hp));
+    const imbued = imbue && this.imbueUp(now) && !this._kiHit && !unharmablePerson(e) ? this.weaponImbue(amount, this.imbueHitBase(now), now) : 0;
+    e.hp -= wayfarerDamage(dealt + imbued); const actual = Math.max(0, hpBefore - Math.max(0, e.hp)); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     e.hitFlash = .18; if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x, y } });
@@ -13685,10 +13696,12 @@ export class Game {
   nightHawkLadder() { return nightHawkOn(this.save); }
   nightHawkHoldTick(dt, now, held) { return nightHawkHoldTick(this, dt, now, held); }
   nightHawkRelease(now, held) { return nightHawkRelease(this, now, held); }
-  hawkBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0) {
+  // `imbue` (2026-12-30): Imbue Weapon at a bird's share of a normal hit (the Fourfold Daggers' ladder); false for Two Infinities.
+  hawkBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0, imbue = true) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
     alertEnemy(e); if (this.scatterCheck(e, true, false, now)) return 0;
-    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
+    const imbued = imbue && this.imbueUp(now) ? this.weaponImbue(amount, this.artPower(now), now) : 0;
+    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))) + imbued); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); return actual;
@@ -13697,7 +13710,7 @@ export class Game {
   // the amount is damage already dealt (a share of her measured rate, which has her damage scale and the foes' damage-taken multiples
   // in it), so neither is applied again; otherwise (the floor, a normal hit of the weapon) both are, as hawkBlow does.
   twinBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0, raw = false) {
-    if (!raw) return this.hawkBlow(e, amount, now, stun);
+    if (!raw) return this.hawkBlow(e, amount, now, stun, false); // the second weapon's blow: no Imbue (its measured-rate share already holds hers)
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
     alertEnemy(e); if (this.scatterCheck(e, true, false, now)) return 0;
     const before = Math.max(0, e.hp); e.hp -= Math.max(1, Math.round(amount));
@@ -13720,7 +13733,8 @@ export class Game {
   magePower(gl = null) { const P = MAGE_MASTER.power, S = SPELL_POWER; return (P.base * S.base + (Number(scaledBonus(this.save, "magic", "magic")) || 0) + P.focus * S.focus * (statRank(this.save, "Focus") - 1)) * S.scale * (gl?.set ? gl.damage /* the mage's own Salvage Blade snapshot */ : this.glyphLoadout("melee").mods.damage) * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
   mageBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
-    alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
+    const imbued = this.imbueUp(now) ? this.weaponImbue(amount, this.magePower(), now) : 0; // Imbue Weapon (2026-12-30): the Salvage Blade's ladder, at an orb's share of the mage power
+    alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))) + imbued); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); if (actual > 0) this.tesseractHitHeal("spell", now, e);
@@ -14234,6 +14248,18 @@ export class Game {
   // Shadow Boxing's step and Imbue Weapon's melee share: src/spell-aegis.ts (spells split, part 2).
   shadowBoxStep(reach, now = this.lastUpdateNow || 0) { return shadowBoxStep(this, reach, now); }
   imbueBonus(now = this.lastUpdateNow || 0) { return imbueBonus(this, now); }
+  // Imbue Weapon on one of a melee weapon's own blows (Tim, 2026-12-30: "all melee weapons"; brawler-spells.ts imbueShare): its
+  // magic x min(1, amount / base), `base` a full hit of the weapon (a smaller blow, an Echo copy's or the clone's, carries less),
+  // x the weapon's factor (IMBUE.weapon). Rounded; 0 while Imbue is down. Never for the Greatbow, tools, spells or Pact strikes.
+  weaponImbue(amount, base, now = this.lastUpdateNow || 0) {
+    const i = this.imbueBonus(now); if (!(i > 0) || !(amount > 0)) return 0; const b = Number(base);
+    return Math.round(imbueShare(i, b > 0 ? amount / b : 1) * imbueWeaponFactor(this.imbueWeaponKey()));
+  }
+  imbueUp(now = this.lastUpdateNow || 0) { return now < (this.imbueUntil || 0); } // Imbue Weapon runs (the bases below are read only then)
+  imbueWeaponKey() { const p = this.save.equipment?.primary; return p ? weaponKey(p) : null; } // IMBUE.weapon's key (items.ts weaponKey: "moonbeam", "trephining-blade", ...)
+  // A full hit of the weapon in hand, the base an art blow's share of Imbue is read against (artBlow): the staff's and the blade's
+  // own hit where they have one, else a normal hit (artPower). A weapon whose arts scale off another base adds it here.
+  imbueHitBase(now = this.lastUpdateNow || 0) { return this.rampartEquipped() ? this.rampartHitBase(now) : this.bladeEquipped() ? this.bladeHitBase(now) : this.artPower(now); }
   // Release 483 (brawler-spells.ts): a swing's damage before the target's own defences: the weapon, the melee bonus, the
   // melee glyph mods and every melee-damage multiplier (armor glyphs, meals, pages, the empowered robot).
   // The weapon's normal hit before Might Mastery and Ember Form (the Quandrix Staff's hands and the hatchling read this).
@@ -16900,7 +16926,7 @@ export class Game {
         if (shot.hostile) this.noteHurtVisualImpact(); this.parryBlow(null, now, shot.damage, shot); // Power Aegis: a shot parried turns round (turnShot)
         p.invulnerableUntil=now+700;
       },
-      (shot, e) => shot.aegisReflected ? this.reflectDamage(e, shot.damage) /* Power Aegis: a foe's blow sent back (bossCap) */ : (e.kind === "nanobotKnight" && this.scatterCheck(e, shot.damageType === "physical", !!shot.glyphHost && glyphsReachSwarm(this.glyphLoadout(shot.glyphHost)), now)) ? 0 : shot.killShot ? (unharmablePerson(e) ? 0 : killShotDamage(this, shot, e)) /* the Carbine's Kill Shot (tool-forms.ts KILL_SHOT) */ : (shot.glyphHost && !unharmablePerson(e) ? glyphDamage(this.glyphLoadout(shot.glyphHost), e, shot.damage, { echo: !!shot.echo }, now) : shot.damage) * (shot.echo || shot.shard || shot.minor ? echoTakenScale(e, now) : 1), // Plague Mines' gas: a shot that is not a new hit (an Echo copy, a sunburst shard, a minor bolt) takes it here; a hit takes it in landHit (passiveHit)
+      (shot, e) => shot.aegisReflected ? this.reflectDamage(e, shot.damage) /* Power Aegis: a foe's blow sent back (bossCap) */ : (e.kind === "nanobotKnight" && this.scatterCheck(e, shot.damageType === "physical", !!shot.glyphHost && glyphsReachSwarm(this.glyphLoadout(shot.glyphHost)), now)) ? 0 : shot.killShot ? (unharmablePerson(e) ? 0 : killShotDamage(this, shot, e)) /* the Carbine's Kill Shot (tool-forms.ts KILL_SHOT) */ : ((shot.glyphHost && !unharmablePerson(e) ? glyphDamage(this.glyphLoadout(shot.glyphHost), e, shot.damage, { echo: !!shot.echo }, now) : shot.damage) + (shot.imbue > 0 && !shot.hostile && !unharmablePerson(e) ? (imbueSpark(this, e.x + .5, e.y + .45, now), Math.round(shot.imbue)) : 0) /* Imbue Weapon on a melee weapon's own shot (the Awakened crescent, the Starfall wave; 2026-12-30), snapshotted at the throw */) * (shot.echo || shot.shard || shot.minor ? echoTakenScale(e, now) : 1), // Plague Mines' gas: a shot that is not a new hit (an Echo copy, a sunburst shard, a minor bolt) takes it here; a hit takes it in landHit (passiveHit)
       (shot, e, dealt, actual) => { this.astralPlayerHit(e,actual); if (shot.orrery) orreryOnHit(this, shot, e, now); /* the Aether Orrery's combos */ if (shot.mirage && shot.sweepFreeze && !shot.hostile) this.sweepFreezeHit(e, SWEEP_FREEZE.touch.mirage); /* the awakened Great Sweep's Mirage blades freeze what they cut */ if (shot.assault) this.assaultHit(shot, e); /* Continuous Assault */ if (!shot.hostile && !shot.echo && !shot.shard && !shot.minor) this.frenzyBlow(e); /* balance pack (C10): a tool shot is a blow (its sunburst shards are not more blows) */ if (shot.glyphHost && !unharmablePerson(e)) { glyphHit(this.glyphWorld(now), this.glyphLoadout(shot.glyphHost), e, dealt, carbineProcCtx(shot)); if (actual > 0) this.tesseractHitHeal(shot.glyphHost === "spell" || shot.damageType === "magic" ? "spell" : "melee", now, e); } if (shot.glyphHost === "spell" && !shot.hostile) runeStruck(this, e); /* awakened-arts.ts: a spell detonates a rune */ if (!shot.hostile && !shot.echo && !shot.shard && !shot.minor) this.landHit(e, actual, now, shot); /* on-hit Echoes: a blow, as the frenzy counts one */ carbineThrough(shot); /* CARBINE.falloff: the beam thins past each foe */ if (shot.killShot) killShotHit(this, shot, e, actual); /* the Kill Shot's impact burst and its message */ },
       (this.packEffects || []).filter(f => f.kind === "psyWall" && !(f.arming > 0)), // swept wall contact precedes actor collision at every substep
       (bx, by, shot) => { const b = buildOn(this, bx, by); if (b) strikeBuild(this, b); else courseStrike(this, bx, by, shot?.damage); }, // release 265: a build absorbs the shot (forge-mounts.ts: a Hodback course block too, chipped by it)

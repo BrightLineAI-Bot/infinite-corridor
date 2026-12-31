@@ -8,6 +8,13 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1550 — Imbue Weapon on every melee weapon
+
+Tim (2026-12-30): "Imbue weapons should work on all of the weapons... all melee weapons"; not the Greatbow ("I don't think you can imbue your arrows"); Focus-scaled, so it needs Focus investment.
+
+**CODE:** `brawler-spells.ts` `IMBUE.shareCap` (1) and `IMBUE.weapon` (a per-weapon factor keyed by items.ts `weaponKey`, empty, so 1 for every weapon); `imbueShare(imbue, share)` = imbue × min(shareCap, share); `imbueWeaponFactor(key)`. `game.ts` `weaponImbue(amount, base, now)` = round(imbueShare(imbueBonus, amount / base) × factor); `imbueUp(now)` gates the base reads; `imbueHitBase` = rampartHitBase, bladeHitBase or artPower. `artBlow(..., imbue = true)` adds it after the glyphs; `false` is passed by the Atlas Stone's roll and the Sky Hammer's slam (their powers already hold Imbue), the Triceratops and forge-mount blows, and damage over time (Transpose's seal, Pyromancer's swathes, the Fissure's lava); the Ki Blast item never takes it. Each weapon's own blow takes it against its own base: `bladeBlow` (not bleeds), `compassBlow`, `quandrixBlow`, `hammerMagic`, `mageBlow`, `hawkBlow` (`twinBlow` passes false) and `whipCrackBlow`'s Echo copy. The Awakened crescent (`AWAKENED_ARTS.crescentShare` .7) and the Starfall wave snapshot `imbue` on the shot. `moonbeam.ts` `action` snapshots `imbue` (`game.moonbeamImbue`), `hit` adds `imbue × min(1, share)`, `validAction` clamps it. Unchanged: the Bender's Gourd and the Headdress share. Test: `tests/imbue-melee.test.ts`.
+
+**BOUNDARY:** No save change (the Moon Phase action's optional `imbue` is runtime and resume-clamped). Never imbued: the Greatbow, tools and tool shots, spells, Pact strikes, mounts, the Ki Blast item, Two Infinities' second weapon, damage over time. No blow carries more than one Imbue; Echo and Shadow Clone copies carry it at their share. Measured on Tim's fixture (Focus 277, Pact off, 1 foe / 5 foes): Moon Phase rapier 10.6k / 29.9k → 17.0k / 47.2k; Moonbeam 16.6k / 79.0k → 23.8k / 112.6k; Trephining 28.8k / 128.5k → 29.8k / 130.5k (still the strongest); Greatbow unchanged. Under the Pact the gain is 1–11%.
 ## Release 1549 — The Crown Sling
 
 **CODE:**
