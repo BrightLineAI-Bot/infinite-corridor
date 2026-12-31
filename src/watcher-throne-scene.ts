@@ -55,11 +55,14 @@ const STARTS = (() => { const o = []; let t = 0; for (const s of THRONE_SCENE.sh
 // ------------------------------------------------------------------------------------------------ palette (hue-shifted ramps)
 const RAMP_HEX = {
   ink: ["#030208", "#07060d"],
-  stone: ["#0a0812", "#120f1d", "#1b162a", "#251f38", "#322a48", "#43395c", "#5a4d75", "#77679a", "#9b88bb", "#c4b2da"],
+  stone: ["#070910", "#0d101b", "#141727", "#1c1f35", "#272944", "#363655", "#4a456c", "#655b88", "#8a7aab", "#b8a6d2"],
+  stoneT: ["#081014", "#0d1a20", "#12262c", "#183339", "#1f4447", "#2a5958", "#3a716c", "#528c82", "#74ab9c", "#a2cdbb"],
+  cool: ["#04070c", "#060b13", "#09111b", "#0c1824", "#10202e", "#142a39", "#193545", "#1f4252", "#275262", "#326575", "#437e8a"],
   haze: ["#0b0914", "#120f1f", "#1a162b", "#231e39", "#2e2749", "#3b335c", "#4c4372", "#61578b", "#7a70a6", "#978dc0", "#b8b0d8"],
-  shaft: ["#8c93b4", "#aab2cf", "#c8cfe6", "#e6eaf7"],
+  shaft: ["#4b8f93", "#6aaeae", "#97cdc6", "#cbebe2"],
   white: ["#f4f2fb", "#ffffff"],
   skin: ["#16060e", "#2a0b14", "#40111a", "#561a1e", "#6c211d", "#86292a", "#9a2f2a", "#a8484a", "#b6696a", "#cc8fa6", "#e2b8d6"],
+  skinC: ["#12091a", "#1e0f24", "#2c162e", "#3c1f38", "#4e2a44", "#613852", "#764a60", "#8e6272", "#a98088"],
   linen: ["#17141d", "#2c2730", "#463d44", "#6b5e5c", "#8e7f6c", "#a89a7c", "#c4b896", "#d9cfb6", "#ebe3d6"],
   hair: ["#141219", "#2a2731", "#46424d", "#666069", "#8a847f", "#ada79e", "#d0cbc3", "#ebe7e2"],
   iron: ["#08070b", "#121016", "#1d1b22", "#2c2a33", "#3f3c46", "#58545e", "#7a7584", "#a6a0b4", "#d7d2e6"],
@@ -81,7 +84,7 @@ const RGB = PAL_HEX.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3,
 const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 const PAL32 = Uint32Array.from(RGB.map(([r, g, b]) => (LITTLE ? ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0 : ((r << 24) | (g << 16) | (b << 8) | 255) >>> 0)));
 // A tint table: each colour to the nearest (among the plain materials) of itself moved `a` toward `hex`.
-const PLAIN = ["ink", "stone", "haze", "shaft", "white", "skin", "linen", "hair", "iron", "marble", "cloak", "rope"].flatMap((k) => [...R[k]]);
+const PLAIN = ["ink", "stone", "stoneT", "cool", "haze", "shaft", "white", "skin", "linen", "hair", "iron", "marble", "cloak", "rope"].flatMap((k) => [...R[k]]);
 function tint(hex, a, into = PLAIN) {
   const t = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)], lut = new Uint8Array(256);
   for (let i = 0; i < RGB.length; i++) {
@@ -91,15 +94,30 @@ function tint(hex, a, into = PLAIN) {
   }
   return lut;
 }
-const FOG = [.18, .36, .54, .72].map((a) => tint("#211c34", a, [...R.stone, ...R.haze, ...R.ink]));
-const DUST_DIM = [.2, .38, .56].map((a) => tint("#2e2848", a));
-const DUST_LIT = [.2, .4, .6].map((a) => tint("#9a8fc4", a));
-const SHAFT = [.12, .24, .38].map((a) => tint("#b4c0ec", a, [...PLAIN, ...R.shaft]));
+const FOG = [.18, .36, .54, .72].map((a) => tint("#16243a", a, [...R.stone, ...R.stoneT, ...R.cool, ...R.haze, ...R.ink]));
+const AIRY = ["ink", "stone", "stoneT", "cool", "haze", "shaft"].flatMap((k) => [...R[k]]);
+const DUST_DIM = [.2, .38, .56].map((a) => tint("#1a2a3c", a, AIRY));
+const DUST_COOL = [.2, .38, .58].map((a) => tint("#4f9c9c", a, AIRY));
+const DUST_LIT = [.2, .4, .6].map((a) => tint("#9a8fc4", a, AIRY));
+const SHAFT = [.12, .24, .38].map((a) => tint("#7cc4bc", a, [...PLAIN, ...R.shaft]));
 const WHITE = [.25, .5, .75].map((a) => tint("#ffffff", a, [...PLAIN, ...R.white]));
 const DARK = [.3, .55, .8].map((a) => tint("#030208", a));
 
-const BAYER = Float32Array.from([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], (v) => (v + .5) / 16);
-const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
+// Thresholds for the seams between ramp steps: clustered noise (blurred hash, equalised to uniform), not an ordered Bayer grid, so
+// a seam breaks into soft clumps of two or three pixels the way a painter's broken edge does. 128 x 128, tiled; built on first use.
+let CT = null;
+function clusterTable() {
+  const N = 128, a = new Float32Array(N * N), b = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) a[i] = hash(i & 127, i >> 7, 909);
+  for (let pass = 0; pass < 2; pass++) { const src = pass ? b : a, dst = pass ? a : b;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) s += src[((y + j) & 127) * N + ((x + i) & 127)]; dst[y * N + x] = s / 9 * .8 + hash(x, y, 910) * .2 * (pass ? 0 : 1) + (pass ? src[y * N + x] * .2 : 0); } }
+  const hist = new Uint32Array(1024); let lo = 1, hi = 0; for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  for (const v of a) hist[Math.min(1023, Math.floor((v - lo) / (hi - lo + 1e-9) * 1024))]++;
+  const cdf = new Float32Array(1024); let acc = 0; for (let i = 0; i < 1024; i++) { acc += hist[i]; cdf[i] = acc / (N * N); }
+  for (let i = 0; i < N * N; i++) a[i] = cdf[Math.min(1023, Math.floor((a[i] - lo) / (hi - lo + 1e-9) * 1024))] - .5 / (N * N);
+  return a;
+}
+const bay = (x, y) => (CT || (CT = clusterTable()))[((y & 127) << 7) | (x & 127)];
 const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const ss = (a, b, v) => { const k = cl((v - a) / (b - a || 1e-9)); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -121,8 +139,8 @@ function viewN(C, x, y, z) { const wx = x * C.cy + z * C.sy, wz = -x * C.sy + z 
 // Materials: ramp, ambient, key, rim, fill, specular, emission floor, texture gain, outline.
 const MAT = [null];
 const mat = (o) => { MAT.push(f({ amb: .08, key: .9, rim: .9, fill: .22, spec: 0, emit: 0, tex: 1, line: true, ...o })); return MAT.length - 1; };
-const M_STONE = mat({ ramp: R.stone, amb: .05, key: 1, rim: .8, fill: .16, tex: 1 });
-const M_SKIN = mat({ ramp: R.skin, amb: .05, key: 1.1, rim: 1.5, fill: .12, tex: .8 });
+const M_STONE = mat({ cool: R.stoneT, ramp: R.stone, amb: .1, key: 1, rim: 1, fill: .32, tex: 1, chisel: .17 });
+const M_SKIN = mat({ cool: R.skinC, ramp: R.skin, amb: .05, key: 1.1, rim: 1.5, fill: .2, tex: .8 });
 const M_DEEP = mat({ ramp: R.skin, amb: .04, key: .25, rim: .3, fill: .1, tex: .5 });
 const M_LINEN = mat({ ramp: R.linen, amb: .08, key: .9, rim: 1, fill: .26, tex: 1 });
 const M_HAIR = mat({ ramp: R.hair, amb: .2, key: .9, rim: 1.3, fill: .3, tex: 1.2 });
@@ -198,7 +216,7 @@ function* block(F, C, x0, x1, y0, y1, z0, z1, seed, rough = .04, n = 3, top = nu
 
 // Shade a field into indices. L: the light: orb (screen x, y, depth px, falloff px), the fill direction, an optional warm point
 // (the lantern: x, y, depth, falloff, strength). Writes only where the field has a material; `out` is w x h.
-const SH = { ox: 0, oy: 0, oz: 0, of: 1, fx: -.35, fy: .75, fz: .55, warm: null, rimK: 1, keyK: 1 };
+const SH = { ox: 0, oy: 0, oz: 0, of: 1, fx: -.32, fy: .86, fz: .4, warm: null, rimK: 1, keyK: 1 };
 const run = (g) => { let r = g.next(); while (!r.done) r = g.next(); return r.value; };
 function shade(F, out, L, dither = .55) { return run(shadeG(F, out, L, dither)); }
 function* shadeG(F, out, L, dither = .55) {
@@ -212,18 +230,21 @@ function* shadeG(F, out, L, dither = .55) {
     const fill = Math.max(0, nx * SH.fx + ny * SH.fy + nz * SH.fz);
     // cavity: nearer neighbours all round (a crease) darken it
     let cv = 0; if (x > 1 && y > 1 && x < w - 2 && y < h - 2) { const a = (Z[p - 2] + Z[p + 2] + Z[p - 2 * w] + Z[p + 2 * w]) * .25; if (a > z) cv = Math.min(1, (a - z) / (cav * 1.6)); }
-    let v = Mt.amb + key * Mt.key * (L.keyK ?? 1) + rim * Mt.rim * (L.rimK ?? 1) + fill * Mt.fill + T[p] * Mt.tex - cv * .35;
+    const kc = key * Mt.key * (L.keyK ?? 1) + rim * Mt.rim * (L.rimK ?? 1), fc = fill * Mt.fill * (L.fillK ?? 1);
+    let v = Mt.amb + kc + fc + T[p] * Mt.tex - cv * .35;
+    if (Mt.chisel) { const a = Math.floor((x * 2 + y) / 5), b = Math.floor((y * 2 - x) / 3); v += (hash(a, b, 501) - .5) * Mt.chisel + (((x * 2 + y) % 5 + 5) % 5 === 0 && hash(a, b, 502) < .5 ? -Mt.chisel * .6 : 0); } // chisel strokes
     if (Mt.spec) { const hx = lx, hy = ly, hz = lz + 1, hl = 1 / (Math.sqrt(hx * hx + hy * hy + hz * hz) || 1), s = Math.max(0, (nx * hx + ny * hy + nz * hz) * hl); v += Math.pow(s, 22) * Mt.spec * Math.min(1, att * 3); }
     v = Math.max(v, Mt.emit);
     let ramp = Mt.ramp;
+    if (Mt.cool && ny > .28 && fc > kc * 1.5 + .06 + (bay(x + 5, y + 3) - .5) * .04) ramp = Mt.cool; // the cold fill from the hole above, where it outshines the orb: the teal side
     if (L.warm && Mt.warm) { // her lantern: warm light on her near side, in the warm ramp where it outshines the cool
       const W0 = L.warm; let wx = W0.x - x, wy = y - W0.y, wz = W0.z - z; const wd = wx * wx + wy * wy + wz * wz, iw = 1 / (Math.sqrt(wd) || 1);
       const wk = Math.max(0, (nx * wx + ny * wy + nz * wz) * iw) * W0.k / (1 + wd / (W0.r * W0.r)); if (wk > .18 && wk > v * .9) { ramp = Mt.warm; v = wk * .9; }
     }
     // a dark line on the shadow side only: an edge (a neighbour empty or well behind) where little light falls
-    if (Mt.line && v < .32) { let edge = false; for (let k = 0; k < 4 && !edge; k++) { const qx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), qy = y + (k === 2 ? 1 : k === 3 ? -1 : 0); if (qx < 0 || qy < 0 || qx >= w || qy >= h) continue; const q = qy * w + qx; if (!M[q] || Z[q] < z - 4) edge = true; } if (edge) { out[p] = ramp[0]; continue; } }
+    if (Mt.line && v < .32) { let edge = false; const zg = L.zgap ?? 4; for (let k = 0; k < 4 && !edge; k++) { const qx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), qy = y + (k === 2 ? 1 : k === 3 ? -1 : 0); if (qx < 0 || qy < 0 || qx >= w || qy >= h) continue; const q = qy * w + qx; if (!M[q] || Z[q] < z - zg) edge = true; } if (edge) { out[p] = ramp[0]; continue; } }
     // posterised to a few tones a form (clusters, not gradients), dithered only on the seam between two
-    const q = ramp.length > 6 ? 6 : ramp.length - 1, lv = Math.max(0, Math.min(q, Math.floor(cl(v) * q + .5 + (bay(x, y) - .5) * dither * .7)));
+    const q = ramp.length > 6 ? 6 : ramp.length - 1, lv = Math.max(0, Math.min(q, Math.floor(cl(v) * q + .5 + (bay(x, y) - .5) * dither * .45)));
     out[p] = ramp[Math.round(lv / q * (ramp.length - 1))];
   } }
 }
@@ -239,6 +260,8 @@ export const THRONE_MODEL = f({
   armL: f({ x0: .42, x1: .7, top: .98 }), armR: f({ x0: -.52, x1: -.36, top: .8, z1: .06 }), // the sword side's arm only a low broken stub
   orb: f({ x: .09, y: 3.78, z: -.44, r: .3 }), // over the chair's middle ((x0 + x1) / 2), higher than its high side
 });
+// The cleaver's outline along its length: [k along (0 the fist, 1 the end), back edge, cutting edge] (body units); the dips are nicks.
+const THRONE_BLADE = f([[.06, -.05, .06], [.3, -.065, .085], [.52, -.075, .105], [.55, -.075, .075], [.58, -.078, .11], [.76, -.09, .14], [.79, -.09, .11], [.82, -.092, .145], [.96, -.095, .14], [1, -.07, .04]].map((r) => f(r)));
 const TM = THRONE_MODEL;
 function* paintThrone(F, C, seed) {
   // the dais: two rough steps, narrower on the sword side so the blade hangs past it to the floor
@@ -255,18 +278,18 @@ function* paintThrone(F, C, seed) {
 // Poses: seated, leaning to rise, standing, the step. Joints (x, y, z) in the body's frame.
 const POSES = (() => {
   const P = (o) => f(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)])));
-  const seated = P({ pel: [0, .74, -.1], hipL: [.12, .72, -.08], hipR: [-.12, .72, -.08], kneeL: [.17, .69, .5], kneeR: [-.18, .69, .48], footL: [.2, .07, .56], footR: [-.22, .07, .53],
-    chest: [0, 1.48, -.15], neck: [0, 1.63, -.1], head: [0, 1.83, -.05], shL: [.25, 1.5, -.15], shR: [-.27, 1.5, -.15], elL: [.38, 1.13, -.02], handL: [.53, 1.0, .22], elR: [-.46, 1.16, -.12], handR: [-.62, .83, -.06], tip: [-.68, -.68, .02],
+  const seated = P({ pel: [0, .74, -.1], hipL: [.14, .72, -.08], hipR: [-.14, .72, -.08], kneeL: [.17, .69, .5], kneeR: [-.18, .69, .48], footL: [.2, .07, .56], footR: [-.22, .07, .53],
+    chest: [0, 1.48, -.15], neck: [0, 1.63, -.1], head: [0, 1.83, -.05], shL: [.31, 1.5, -.15], shR: [-.33, 1.5, -.15], elL: [.46, 1.13, -.04], handL: [.53, 1.0, .22], elR: [-.52, 1.14, -.12], handR: [-.64, .8, -.04], tip: [-.7, -.68, .04],
     clo: [0, .82, .14], clo2: [0, .74, .44], clo3: [0, .4, .5] });
-  const lean = P({ pel: [0, .86, .12], hipL: [.12, .85, .13], hipR: [-.12, .85, .13], kneeL: [.17, .64, .54], kneeR: [-.18, .64, .52], footL: [.2, .07, .56], footR: [-.22, .07, .53],
-    chest: [0, 1.52, .34], neck: [0, 1.66, .42], head: [0, 1.85, .5], shL: [.25, 1.53, .32], shR: [-.27, 1.53, .32], elL: [.45, 1.2, .2], handL: [.53, 1.0, .22], elR: [-.45, 1.16, .3], handR: [-.6, .86, .36], tip: [-.7, -.6, .5],
+  const lean = P({ pel: [0, .86, .12], hipL: [.14, .85, .13], hipR: [-.14, .85, .13], kneeL: [.17, .64, .54], kneeR: [-.18, .64, .52], footL: [.2, .07, .56], footR: [-.22, .07, .53],
+    chest: [0, 1.52, .34], neck: [0, 1.66, .42], head: [0, 1.85, .5], shL: [.31, 1.53, .32], shR: [-.33, 1.53, .32], elL: [.5, 1.2, .2], handL: [.53, 1.0, .22], elR: [-.52, 1.15, .3], handR: [-.62, .84, .36], tip: [-.7, -.6, .5],
     clo: [0, .94, .34], clo2: [0, .7, .5], clo3: [0, .42, .52] });
-  const stand = P({ pel: [0, 1.18, .4], hipL: [.12, 1.16, .41], hipR: [-.12, 1.16, .41], kneeL: [.15, .6, .48], kneeR: [-.15, .6, .47], footL: [.18, .07, .46], footR: [-.18, .07, .45],
-    chest: [0, 1.95, .34], neck: [0, 2.1, .38], head: [0, 2.3, .42], shL: [.25, 1.96, .34], shR: [-.27, 1.96, .34], elL: [.33, 1.58, .38], handL: [.35, 1.22, .45], elR: [-.38, 1.6, .38], handR: [-.45, 1.23, .46], tip: [-.58, .03, .98],
+  const stand = P({ pel: [0, 1.18, .4], hipL: [.14, 1.16, .41], hipR: [-.14, 1.16, .41], kneeL: [.15, .6, .48], kneeR: [-.15, .6, .47], footL: [.18, .07, .46], footR: [-.18, .07, .45],
+    chest: [0, 1.95, .34], neck: [0, 2.1, .38], head: [0, 2.3, .42], shL: [.31, 1.96, .34], shR: [-.33, 1.96, .34], elL: [.43, 1.58, .38], handL: [.45, 1.22, .45], elR: [-.48, 1.6, .38], handR: [-.52, 1.23, .46], tip: [-.62, .03, .98],
     clo: [0, 1.26, .55], clo2: [0, 1.0, .58], clo3: [0, .74, .57] });
-  const step = P({ pel: [0, 1.15, .58], hipL: [.12, 1.13, .6], hipR: [-.12, 1.13, .57], kneeL: [.15, .62, .82], kneeR: [-.15, .58, .5], footL: [.18, .07, .86], footR: [-.18, .09, .42],
-    chest: [0, 1.92, .54], neck: [0, 2.07, .58], head: [0, 2.27, .63], shL: [.25, 1.93, .54], shR: [-.27, 1.93, .54], elL: [.34, 1.56, .5], handL: [.36, 1.2, .46], elR: [-.38, 1.56, .6], handR: [-.45, 1.2, .67], tip: [-.58, .04, 1.2],
-    clo: [0, 1.23, .73], clo2: [0, .98, .8], clo3: [0, .72, .82] });
+  const step = P({ pel: [0, 1.0, .78], hipL: [.14, .98, .8], hipR: [-.14, .98, .76], kneeL: [.16, .5, 1.04], kneeR: [-.15, .5, .56], footL: [.18, -.29, 1.12], footR: [-.18, .12, .42],
+    chest: [0, 1.78, .8], neck: [0, 1.93, .86], head: [0, 2.13, .93], shL: [.31, 1.79, .78], shR: [-.33, 1.79, .8], elL: [.44, 1.43, .74], handL: [.46, 1.08, .72], elR: [-.48, 1.43, .84], handR: [-.52, 1.08, .9], tip: [-.62, -.3, 1.5],
+    clo: [0, 1.08, .98], clo2: [0, .84, 1.04], clo3: [0, .58, 1.06] });
   return f([seated, lean, stand, step]);
 })();
 // The pose at s in 0..3 (seated .. the step), eased within each span.
@@ -277,63 +300,105 @@ function poseAt(s) {
 }
 const add = (a, x, y, z) => [a[0] + x, a[1] + y, a[2] + z];
 const mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
-// Textures (u across, v along or down): sinew along the limbs, ribs, linen folds, strands, pitted iron.
-const texSinew = (u, v, x, y) => (vnoise(u * 2.6 + 9, v * 9, 41) - .5) * .24 + (Math.abs(u) > .6 ? -.05 : 0);
-const texRibs = (u, v) => { const band = (v + 1) * 3.4 + .2, fr = band - Math.floor(band); return (fr < .16 && Math.abs(u) > .3 && v < .2 ? -.12 : 0) + (Math.abs(u) < .05 && v > .1 ? -.08 : 0) + (vnoise(u * 3, v * 5, 43) - .5) * .08; };
-const texBelly = (u, v) => (Math.abs(u) < .07 ? -.12 : 0) + ((((v + 1) * 2.2) % 1) < .16 && Math.abs(u) < .5 ? -.1 : 0);
-const texLinen = (u, v, x, y) => (vnoise(u * 3 + 3, v * 1.2, 47) - .5) * .3 + (vnoise(x * .5, y * .12, 48) - .5) * .12;
-const texHair = (u, v, x, y) => (vnoise(u * 9, v * 1.5 + x * .02, 51) - .5) * .4;
+// Textures (u across, v along or down): skin mottle and muscle grain, abs, pectorals, linen folds, beard strands, pitted iron, rope.
+const texSkin = (u, v, x, y) => (vnoise(x * .22, y * .22, 41) - .5) * .07 + (vnoise(u * 2.2 + 9, v * 6, 42) - .5) * .08;
+const texAbs = (u, v, x, y) => { const row = (v + 1) * 2.1, fr = row - Math.floor(row); return (Math.abs(u) < .06 ? -.16 : 0) + (fr < .14 && Math.abs(u) < .55 && v > -.55 ? -.12 : fr > .8 && Math.abs(u) < .5 ? .05 : 0) + texSkin(u, v, x, y); };
+const texPec = (u, v, x, y) => (v > .45 ? -.18 * ss(.45, .9, v) : 0) + (v < -.2 ? .06 : 0) + texSkin(u, v, x, y);
+const texRibs = (u, v, x, y) => { const band = (v + 1) * 3.4 + .2, fr = band - Math.floor(band); return (fr < .16 && Math.abs(u) > .55 && v > .15 ? -.1 : 0) + texSkin(u, v, x, y); };
+const texLinen = (u, v, x, y) => (vnoise(u * 3 + 3, v * 1.2, 47) - .5) * .3 + (vnoise(x * .5, y * .12, 48) - .5) * .14;
 const texIron = (u, v, x, y) => (hash(x, y, 53) < .06 ? -.18 : 0) + (vnoise(x * .3, y * .3, 54) - .5) * .14;
-const texRope = (u, v, x, y) => (((x + y) & 3) === 0 ? -.2 : .05);
-// The Swordsman at pose s (0..3), its beard and hair moved by `wind` (-1..1).
+const texRope = (u, v, x, y) => ((((x + y * 2) % 4) + 4) % 4 < 1 ? -.22 : .06);
+// beard: strands in clumps along its fall, lit flecks on the clumps, darker between; `sc` scales the strand frequency to the size
+const texBeard = (sc) => (u, v, x, y) => { const cl0 = vnoise(x * .2 * sc + y * .01, y * .03 * sc, 52), st = vnoise(x * .7 * sc, y * .05 * sc, 55); return (cl0 - .5) * .4 + (st - .5) * .36 + (Math.abs(u) > .8 ? -.12 : 0); };
+// A limb: a capsule whose radius swells (`bulge` at `at` along it): a muscle's belly. Its normal tilts with the swell.
+function limb(F, C, a, b, r0, r1, bulge, at, m, tex) {
+  proj(C, a[0], a[1], a[2]); const ax = PJ.x, ay = PJ.y, ad = PJ.d; proj(C, b[0], b[1], b[2]); const bx = PJ.x, by = PJ.y, bd = PJ.d;
+  const R0 = r0 * C.U, R1 = r1 * C.U, B = bulge * C.U, Rm = Math.max(R0, R1) + B, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-6, Ln = Math.sqrt(L2);
+  const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - Rm)), x1 = Math.min(F.w - 1, Math.ceil(Math.max(ax, bx) + Rm)), y0 = Math.max(0, Math.floor(Math.min(ay, by) - Rm)), y1 = Math.min(F.h - 1, Math.ceil(Math.max(ay, by) + Rm));
+  const px = -dy / Ln, py = dx / Ln, ux = dx / Ln, uy = dy / Ln;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const qx = x + .5 - ax, qy = y + .5 - ay, t = cl((qx * dx + qy * dy) / L2), cx = qx - dx * t, cy = qy - dy * t, d2 = cx * cx + cy * cy, g = (t - at) / .3, e = Math.exp(-g * g), Rt = R0 + (R1 - R0) * t + B * e;
+    if (d2 > Rt * Rt) continue;
+    const h = Math.sqrt(Rt * Rt - d2), inv = 1 / (Rt || 1), u = (cx * px + cy * py) * inv, sl = -((R1 - R0) + B * e * -2 * g / .3) / Ln * (1 - d2 * inv * inv) * .8;
+    let nx = cx * inv + ux * sl, ny = -cy * inv - uy * sl, nz = h * inv; const l = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+    fput(F, y * F.w + x, ad + (bd - ad) * t + h, nx * l, ny * l, nz * l, m, tex ? tex(u, t, x, y) : 0);
+  }
+}
+// The Swordsman at pose s (0..3), its beard and hair moved by `wind` (-1..1). A barbarian's body: broad chest and shoulder masses,
+// muscled limbs (each limb's belly swelling), hands that grip; a strong bald skull with a heavy brow over the one eye; a full beard
+// from below the ears covering the jaw (no mouth), falling long to the chest; a linen wrap and rope belt; a crude nicked cleaver.
 function* paintSwordsman(F, C, s, wind) {
-  const J = poseAt(s), sk = M_SKIN, hd = J.head;
-  // legs (thigh, shin), knees, wrapped feet
+  const J = poseAt(s), sk = M_SKIN, hd = J.head, bsc = Math.min(1.6, Math.max(.6, 40 / C.U));
+  // legs: thigh (the quadriceps' swell), knee, calf (its swell high), wrapped feet
   for (const [hip, knee, foot] of [[J.hipL, J.kneeL, J.footL], [J.hipR, J.kneeR, J.footR]]) {
-    capsule(F, C, hip, knee, .1, .07, sk, texSinew); capsule(F, C, knee, foot, .075, .048, sk, texSinew); ellipsoid(F, C, add(knee, 0, .01, .03), .055, .05, .05, sk);
-    capsule(F, C, add(foot, 0, -.03, -.05), add(foot, 0, -.04, .12), .05, .045, M_LINEN, texLinen);
+    const ank = add(foot, 0, .06, -.02);
+    limb(F, C, hip, knee, .14, .088, .03, .35, sk, texSkin); ellipsoid(F, C, add(knee, 0, .005, .035), .07, .065, .06, sk, texSkin);
+    limb(F, C, knee, ank, .085, .052, .032, .28, sk, texSkin);
+    capsule(F, C, add(foot, 0, -.02, -.06), add(foot, 0, -.035, .13), .062, .052, M_LINEN, texLinen); capsule(F, C, ank, add(foot, 0, -.01, .02), .058, .058, M_LINEN, texLinen);
   }
   yield;
-  // the hip wrap and its rope; the cloth's fall
-  const pel = J.pel; ellipsoid(F, C, add(pel, 0, .02, 0), .17, .11, .14, M_LINEN, texLinen);
-  for (let i = 0; i < 10; i++) { const a0 = i / 10 * TAU, a1 = (i + 1) / 10 * TAU; capsule(F, C, add(pel, Math.cos(a0) * .175, .1, Math.sin(a0) * .145), add(pel, Math.cos(a1) * .175, .1, Math.sin(a1) * .145), .02, .02, M_ROPE, texRope); }
+  // the hip wrap, its front fall; the rope belt (twisted), its knot and ends
+  const pel = J.pel; ellipsoid(F, C, add(pel, 0, .02, 0), .22, .14, .18, M_LINEN, texLinen);
   { const sway = wind * .03, a = J.clo, b = J.clo2, c = add(J.clo3, sway, 0, 0);
-    quad(F, C, add(a, -.1, 0, 0), add(a, .1, 0, 0), add(b, .09, 0, .01), add(b, -.09, 0, .01), M_LINEN, .02, true);
-    quad(F, C, add(b, -.09, 0, .01), add(b, .09, 0, .01), add(c, .07, 0, .02), add(c, -.07, 0, .02), M_LINEN, -.04, true); }
+    quad(F, C, add(a, -.14, .02, .03), add(a, .14, .02, .03), add(b, .12, 0, .05), add(b, -.12, 0, .05), M_LINEN, .02, true);
+    quad(F, C, add(b, -.12, 0, .05), add(b, .12, 0, .05), add(c, .09, 0, .06), add(c, -.1, 0, .06), M_LINEN, -.05, true); }
+  for (let i = 0; i < 14; i++) { const a0 = i / 14 * TAU, a1 = (i + 1) / 14 * TAU; capsule(F, C, add(pel, Math.cos(a0) * .225, .12, Math.sin(a0) * .185), add(pel, Math.cos(a1) * .225, .12, Math.sin(a1) * .185), .028, .028, M_ROPE, texRope); }
+  { const k = add(pel, .1, .12, .17); ellipsoid(F, C, k, .04, .035, .035, M_ROPE, texRope); capsule(F, C, k, add(k, .02 + wind * .01, -.16, .02), .018, .014, M_ROPE, texRope); capsule(F, C, k, add(k, .06 + wind * .01, -.12, .0), .016, .012, M_ROPE, texRope); }
   yield;
-  // the torso: ribcage, belly, the trapezius between the shoulders, the neck
-  capsule(F, C, add(pel, 0, .08, -.01), add(J.chest, 0, -.12, -.01), .12, .14, sk, texBelly); // the spine's flesh, joining hips to ribs
-  ellipsoid(F, C, mix3(pel, J.chest, .42), .13, .17, .095, sk, texBelly);
-  ellipsoid(F, C, add(J.chest, 0, -.07, 0), .21, .25, .13, sk, texRibs);
-  capsule(F, C, add(J.neck, 0, -.05, -.02), J.shL, .055, .045, sk, texSinew); capsule(F, C, add(J.neck, 0, -.05, -.02), J.shR, .055, .045, sk, texSinew); // the trapezius, sloping
-  ellipsoid(F, C, add(J.shL, .015, -.03, 0), .065, .085, .065, sk, texSinew); ellipsoid(F, C, add(J.shR, -.015, -.03, 0), .065, .085, .065, sk, texSinew);
-  capsule(F, C, J.neck, add(hd, 0, -.1, -.02), .05, .045, sk, texSinew);
+  // the torso: belly, ribcage, the lats flaring, the pectorals, the trapezius, a thick neck
+  limb(F, C, add(pel, 0, .1, -.02), add(J.chest, 0, -.15, -.02), .16, .2, 0, .5, sk, texSkin);
+  ellipsoid(F, C, mix3(pel, J.chest, .45), .16, .2, .12, sk, texAbs);
+  ellipsoid(F, C, add(J.chest, 0, -.07, -.01), .27, .27, .165, sk, texRibs);
+  ellipsoid(F, C, add(J.chest, .2, -.16, -.03), .085, .18, .11, sk, texSkin); ellipsoid(F, C, add(J.chest, -.2, -.16, -.03), .085, .18, .11, sk, texSkin);
+  ellipsoid(F, C, add(J.chest, .115, .0, .115), .13, .085, .07, sk, texPec); ellipsoid(F, C, add(J.chest, -.115, .0, .115), .13, .085, .07, sk, texPec);
+  limb(F, C, add(J.neck, 0, -.03, -.04), J.shL, .09, .07, 0, .5, sk, texSkin); limb(F, C, add(J.neck, 0, -.03, -.04), J.shR, .09, .07, 0, .5, sk, texSkin);
+  limb(F, C, add(J.neck, 0, -.06, -.02), add(hd, 0, -.1, -.03), .085, .075, 0, .5, sk, texSkin);
   yield;
-  // arms: the left to the armrest (its hand resting there), the right hanging straight down, gripping the blade
-  capsule(F, C, J.shL, J.elL, .072, .056, sk, texSinew); capsule(F, C, J.elL, J.handL, .056, .042, sk, texSinew); ellipsoid(F, C, J.elL, .04, .04, .04, sk);
-  capsule(F, C, J.handL, add(J.handL, 0, -.015, .07), .034, .03, sk, texSinew); capsule(F, C, add(J.handL, 0, -.015, .07), add(J.handL, 0, -.07, .095), .026, .018, sk, texSinew); // the hand over the armrest's edge, its fingers hanging
-  capsule(F, C, J.shR, J.elR, .072, .056, sk, texSinew); capsule(F, C, J.elR, J.handR, .056, .042, sk, texSinew); ellipsoid(F, C, J.elR, .04, .04, .04, sk); ellipsoid(F, C, J.handR, .042, .055, .045, sk, texSinew);
-  // the blade: from below the fist to its point, a crude cleaver widening toward its end, nicked; its grip wrapped above the fist
+  // arms: deltoids, upper arms (biceps' swell), elbows, forearms (swelling near the elbow)
+  for (const [sh, el, hand, sg] of [[J.shL, J.elL, J.handL, 1], [J.shR, J.elR, J.handR, -1]]) {
+    ellipsoid(F, C, add(sh, sg * .03, -.05, .0), .105, .11, .1, sk, texSkin);
+    limb(F, C, add(sh, 0, -.04, 0), el, .1, .068, .03, .42, sk, texSkin);
+    limb(F, C, el, hand, .082, .05, .026, .25, sk, texSkin);
+  }
+  // the left hand over the armrest's front edge: the palm on top, four fingers curled down over it, the thumb along the side
+  { const h = J.handL; ellipsoid(F, C, add(h, 0, .01, .02), .062, .036, .07, sk, texSkin);
+    for (let i = 0; i < 4; i++) { const fx = (i - 1.5) * .03, b0 = add(h, fx, .0, .08), b1 = add(h, fx * 1.1, -.04, .11), b2 = add(h, fx * 1.1, -.09, .105); capsule(F, C, b0, b1, .02, .018, sk, texSkin); capsule(F, C, b1, b2, .018, .015, sk, texSkin); }
+    capsule(F, C, add(h, -.055, 0, .02), add(h, -.075, -.03, .08), .02, .017, sk, texSkin); }
+  // the right fist round the grip: knuckles across, the thumb over
+  { const h = J.handR; ellipsoid(F, C, h, .06, .07, .062, sk, texSkin); capsule(F, C, add(h, -.02, .03, .055), add(h, -.02, -.035, .055), .03, .028, sk, texSkin); capsule(F, C, add(h, .04, .035, .02), add(h, .03, -.01, .06), .022, .02, sk, texSkin); }
+  // the cleaver: a crude broad blade from below the fist to its end, widening, squared at the end, nicked along its edge; a bevel
+  // along the cutting edge; the grip bound in linen above the fist
   { const hR = J.handR, tp = J.tip, ax = tp[0] - hR[0], ay = tp[1] - hR[1], az = tp[2] - hR[2], al = Math.sqrt(ax * ax + ay * ay + az * az) || 1, dx = ax / al, dy = ay / al, dz = az / al;
-    let wx = dy * C.cy - dz * 0, wy = dz * -C.sy - dx * C.cy, wz = dx * 0 - dy * -C.sy; { const l = Math.sqrt(wx * wx + wy * wy + wz * wz) || 1; wx /= l; wy /= l; wz /= l; } // its flat turned to the camera
+    let wx = dy * C.cy, wy = -dz * C.sy - dx * C.cy, wz = dy * C.sy; { const l = Math.sqrt(wx * wx + wy * wy + wz * wz) || 1; wx /= l; wy /= l; wz /= l; } // its flat turned to the camera
     const at = (k, wdt) => [hR[0] + dx * al * k + wx * wdt, hR[1] + dy * al * k + wy * wdt, hR[2] + dz * al * k + wz * wdt];
-    capsule(F, C, add(hR, -dx * .14, -dy * .14, -dz * .14), add(hR, dx * .05, dy * .05, dz * .05), .035, .035, M_LINEN, texLinen);
-    const E = [[.06, -.05, .05], [.5, -.06, .06], [.56, -.06, .035], [.62, -.065, .065], [.86, -.09, .1], [.97, -.09, .08], [1, -.04, .03]]; // [k, back edge, cutting edge]
-    for (let i = 0; i + 1 < E.length; i++) { const [k0, b0, c0] = E[i], [k1, b1, c1] = E[i + 1]; quad(F, C, at(k0, b0), at(k1, b1), at(k1, c1), at(k0, c0), M_IRON, (hash(i, 9, 3) - .5) * .12, true); } }
+    capsule(F, C, add(hR, -dx * .15, -dy * .15, -dz * .15), add(hR, dx * .06, dy * .06, dz * .06), .036, .036, M_LINEN, texLinen);
+    const E = THRONE_BLADE;
+    for (let i = 0; i + 1 < E.length; i++) { const [k0, b0, c0] = E[i], [k1, b1, c1] = E[i + 1], t0 = (hash(i, 9, 3) - .5) * .1;
+      quad(F, C, at(k0, b0), at(k1, b1), at(k1, c0 * .78), at(k0, c0 * .78), M_IRON, t0, true);
+      quad(F, C, at(k0, c0 * .78), at(k1, c1 * .78), at(k1, c1), at(k0, c0), M_IRON, t0 + .22, true); } }
   yield;
-  // the head: the tall bald skull, the narrow jaw, the brow; the eye; the hair behind; the beard (no mouth: the beard covers it)
-  for (let i = 0; i < 6; i++) { const sx = (i - 2.5) * .04 + (hash(i, 1, 58) - .5) * .02, w0 = wind * .04 * (1 + i * .1); capsule(F, C, add(hd, sx, .06, -.11), add(hd, sx * 1.5 + w0, -.33 - hash(i, 2, 58) * .1, -.17), .018 + hash(i, 3, 58) * .012, .01, M_HAIR, texHair); }
-  ellipsoid(F, C, add(hd, 0, .05, -.005), .128, .18, .145, sk, (u, v) => (vnoise(u * 3, v * 3, 57) - .5) * .06);
-  ellipsoid(F, C, add(hd, 0, -.09, .035), .09, .1, .1, sk);
-  ellipsoid(F, C, add(hd, 0, -.03, .125), .085, .06, .04, M_DEEP); // the socket, deep under the brow
-  ellipsoid(F, C, add(hd, 0, -.028, .15), .06, .038, .022, M_EYE);
-  ellipsoid(F, C, add(hd, -.004, -.028, .172), .026, .026, .008, M_IRIS); ellipsoid(F, C, add(hd, -.004, -.028, .181), .01, .018, .004, M_PUPIL);
-  capsule(F, C, add(hd, -.07, .01, .105), add(hd, 0, .022, .128), .02, .024, sk, texSinew); capsule(F, C, add(hd, 0, .022, .128), add(hd, .07, .01, .105), .024, .02, sk, texSinew); // the brow ridge, heavy, curving
-  ellipsoid(F, C, add(hd, -.06, -.085, .12), .026, .034, .02, M_DEEP); ellipsoid(F, C, add(hd, .06, -.085, .12), .026, .034, .02, M_DEEP); // the hollow cheeks
+  // the head: a strong bald skull, the heavy brow ridge, the deep socket and the one eye, cheekbones, a broad nose, ears
+  for (let i = 0; i < 5; i++) { const sx = (i - 2) * .05 + (hash(i, 1, 58) - .5) * .02, w0 = wind * .04 * (1 + i * .1); capsule(F, C, add(hd, sx, -.02, -.13), add(hd, sx * 1.4 + w0, -.36 - hash(i, 2, 58) * .1, -.17), .02 + hash(i, 3, 58) * .01, .01, M_HAIR, texBeard(bsc)); }
+  ellipsoid(F, C, add(hd, 0, .07, -.02), .14, .175, .155, sk, (u, v, x, y) => texSkin(u, v, x, y) + (vnoise(x * .9, y * .9, 44) - .5) * .06);
+  ellipsoid(F, C, add(hd, 0, -.06, .03), .115, .11, .12, sk, texSkin);
+  ellipsoid(F, C, add(hd, .132, -.04, -.0), .022, .045, .034, sk); ellipsoid(F, C, add(hd, -.132, -.04, -.0), .022, .045, .034, sk);
+  ellipsoid(F, C, add(hd, 0, -.034, .122), .07, .046, .03, M_DEEP); // the socket, deep under the brow
+  ellipsoid(F, C, add(hd, 0, -.034, .142), .05, .032, .022, M_EYE);
+  ellipsoid(F, C, add(hd, -.004, -.034, .16), .024, .025, .008, M_IRIS); ellipsoid(F, C, add(hd, -.004, -.034, .168), .01, .016, .004, M_PUPIL);
+  ellipsoid(F, C, add(hd, 0, .0, .045), .125, .062, .118, sk, (u, v, x, y) => texSkin(u, v, x, y) + (v > .3 ? -.1 : 0) - Math.abs(u) * .05); // the brow ridge, heavy, overhanging (set deep, so it rises out of the skull in a crease, not a brim)
+  ellipsoid(F, C, add(hd, 0, .075, .02), .1, .07, .125, sk, (u, v, x, y) => texSkin(u, v, x, y) + (((v + 1) * 3.2) % 1 < .2 && Math.abs(u) < .6 ? -.08 : 0)); // the furrowed forehead above it
+  ellipsoid(F, C, add(hd, .07, -.07, .085), .04, .026, .03, sk, texSkin); ellipsoid(F, C, add(hd, -.07, -.07, .085), .04, .026, .03, sk, texSkin); // cheekbones
+  capsule(F, C, add(hd, 0, -.066, .145), add(hd, 0, -.098, .162), .026, .036, sk, texSkin); // the nose's broad bridge
   yield;
-  { const n = 15; // the beard: long, from the jaw (covering where a mouth would be), a flat wedge narrowing to a point on the chest
-    for (let i = 0; i < n; i++) { const k = i / (n - 1), c = add(hd, wind * .06 * k * k, -.1 - .5 * k, .1 + .07 * k - .06 * k * k);
-      ellipsoid(F, C, c, lerp(.1, .018, Math.pow(k, .8)), .07, lerp(.05, .022, k), M_HAIR, (u, v, x, y) => (vnoise(x * .45, y * .06, 52) - .5) * .5 + (Math.abs(u) > .75 ? -.1 : 0)); } }
+  // the beard: full from below the ears (sideburns), covering the jaw and where a mouth would be, falling long to a point on the chest
+  { const bt = texBeard(bsc);
+    for (const sg of [1, -1]) capsule(F, C, add(hd, sg * .122, -.02, .0), add(hd, sg * .105, -.15, .07), .04, .05, M_HAIR, bt);
+    ellipsoid(F, C, add(hd, 0, -.155, .045), .14, .115, .125, M_HAIR, bt);
+    ellipsoid(F, C, add(hd, 0, -.12, .135), .085, .04, .045, M_HAIR, bt); // over the lip: no mouth
+    const n = 13; for (let i = 0; i < n; i++) { const k = i / (n - 1), c = add(hd, wind * .06 * k * k, -.24 - .48 * k, .11 + .05 * k - .05 * k * k);
+      ellipsoid(F, C, c, lerp(.125, .022, Math.pow(k, .85)), .075, lerp(.08, .024, k), M_HAIR, bt); }
+    for (let i = 0; i < 12; i++) { const sg = i & 1 ? 1 : -1, k = (i >> 1) / 6, a = add(hd, sg * lerp(.13, .05, k), -.14 - .34 * k, .07 + .04 * k), sw = wind * .03 * (1 + k); // loose locks breaking its edge
+      capsule(F, C, a, add(a, sg * (.02 + hash(i, 4, 59) * .03) + sw, -.1 - hash(i, 5, 59) * .08, .01), .016, .006, M_HAIR, bt); } }
 }
 
 // ------------------------------------------------------------------------------------------------ the Wayfarer (behind, three-quarter)
@@ -376,48 +441,63 @@ function jag(pts, amp, step, seed) {
     for (let k = 0; k < n; k++) { const t = k / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, j = k ? (hash(Math.round(x), Math.round(y), seed) - .5) * 2 * amp : 0; o.push([x + nx * j, y + ny * j]); } }
   return o;
 }
-// Faceted rock in 2D: a polygon broken into chunky planes (jittered cells, each a tilted plane), lit toward (lx, ly) (the orb), its
-// lit edge rimmed, its tops catching dust; then the depth's haze (`fog` 0..4, fractional dithered). Writes `buf` (and `mask` 1).
+// Carved rough rock in 2D: a polygon broken into chunky slabs (jittered cells, each one tilted plane, stacked in rough strata). Each
+// slab is lit by the orb (lx, ly: the violet key, falling off over lr) and by the cold fill from above (its up-facing slabs and the
+// lips along its top edges turn the teal ramp); the seams between slabs are dark crevices, except a slab's top edge, which is a lit
+// lip; the edge facing the orb is rimmed; grain and chips within a slab; then the depth's haze (`fog` 0..4). Writes `buf`.
 const MASK = { buf: null, w: 0, h: 0 };
 function* rock(S, pts, o) {
-  const { w, h, base } = S, cell = o.cell || 6, seed = o.seed || 1, mk = MASK.buf && MASK.w === w && MASK.h === h ? MASK.buf.fill(0) : (MASK.buf = new Uint8Array(w * h), MASK.w = w, MASK.h = h, MASK.buf);
+  const { w, h, base } = S, cell = o.cell || 6, tall = o.tall || 1, seed = o.seed || 1, mk = MASK.buf && MASK.w === w && MASK.h === h ? MASK.buf.fill(0) : (MASK.buf = new Uint8Array(w * h), MASK.w = w, MASK.h = h, MASK.buf);
   let bx0 = w, by0 = h, bx1 = 0, by1 = 0; scan(w, h, pts, (x, y) => { mk[y * w + x] = 1; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; });
-  const cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2, rw = Math.max(1, (bx1 - bx0) / 2), rh = Math.max(1, (by1 - by0) / 2);
-  for (let y = by0; y <= by1; y++) { if ((y & 15) === 15) yield; for (let x = bx0; x <= bx1; x++) {
+  const cx = (bx0 + bx1) / 2, rw = Math.max(1, (bx1 - bx0) / 2), coolK = o.cool ?? .5, ch = cell / tall, ca = Math.cos(o.ang ?? 0), sa = Math.sin(o.ang ?? 0);
+  for (let y = by0; y <= by1; y++) { if ((y & 7) === 7) yield; for (let x = bx0; x <= bx1; x++) {
     if (!mk[y * w + x]) continue;
-    // the nearest jittered cell centre: its plane
-    const gx = Math.floor(x / cell), gy = Math.floor(y / (cell * (o.tall || 1)));
-    let best = 1e9, id = 0, ix = 0, iy = 0;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = gx + i, b = gy + j, px = (a + hash(a, b, seed)) * cell, py = (b + hash(a, b, seed + 1)) * cell * (o.tall || 1), d = (px - x) ** 2 + (py - y) ** 2; if (d < best) { best = d; id = a * 7919 + b; ix = a; iy = b; } }
-    const t = hash(ix, iy, seed + 2) * TAU, tilt = .55 * hash(ix, iy, seed + 3);
-    let nx = Math.cos(t) * tilt + (x - cx) / rw * .5, ny = Math.sin(t) * tilt * .7 - (y - cy) / rh * .25 + (o.up || 0); const nz = .8;
+    // the point warped a little (so the seams break like cut stone), turned to the grain (`ang`: the strata's slant) and stretched
+    // along it (`tall`), then its nearest two slab centres: long angular shards along the grain, not cobbles
+    const wx0 = x + (vnoise(x * .12, y * .09, seed + 7) - .5) * ch * .7, wy0 = y + (vnoise(x * .09 + 9, y * .12, seed + 8) - .5) * ch * .7;
+    const X = wx0 * ca + wy0 * sa, Y = (-wx0 * sa + wy0 * ca);
+    const gy = Math.floor(Y / ch), gx = Math.floor((X + (gy & 1) * cell * .5) / cell); // strata: each row of slabs offset half a slab
+    let d1 = 1e9, d2 = 1e9, ix = 0, iy = 0, jy = 0, jx = 0, y1 = 0, y2 = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = gx + i, b = gy + j, px = (a + .15 + .7 * hash(a, b, seed)) * cell - (b & 1) * cell * .5, py = (b + .2 + .6 * hash(a, b, seed + 1)) * ch, d = ((px - X) / cell) ** 2 + ((py - Y) / ch) ** 2, ys = px * sa + py * ca;
+      if (d < d1) { d2 = d1; jy = iy; jx = ix; y2 = y1; d1 = d; ix = a; iy = b; y1 = ys; } else if (d < d2) { d2 = d; jy = b; jx = a; y2 = ys; } }
+    const above = y2 < y1, fuse = hash(ix * 31 + jx, iy * 17 + jy, seed + 10) < .45; // some seams fused: one face runs on over two slabs
+    const t = hash(ix, iy, seed + 2) * TAU, tilt = .3 + .45 * hash(ix, iy, seed + 3), strat = (hash(ix, iy, seed + 5) < .4 ? .55 : -.3);
+    let nx = Math.cos(t) * tilt * .6 + (x - cx) / rw * .35, ny = Math.sin(t) * tilt * .3 + strat + (o.up || 0); const nz = .85;
     const nl = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz); nx *= nl; ny *= nl;
     let lx = o.lx - x, ly = y - o.ly; const ld = Math.sqrt(lx * lx + ly * ly) || 1; lx /= ld; ly /= ld;
-    const att = 1 / (1 + (ld * ld) / (o.lr * o.lr));
-    let v = (o.amb ?? .1) + (nx * lx + ny * ly) * .45 * att * (o.key ?? 1) + att * .2 * (o.key ?? 1) + (hash(ix, iy, seed + 4) - .5) * .1;
-    if (ny > .35) v += (o.tops ?? .08); // dust settled on the tops
-    // rim: the edge facing the light (outside the mask a step toward it)
-    const qx = Math.round(x + lx * 2), qy = Math.round(y - ly * 2); if (att > .25 && qx >= 0 && qy >= 0 && qx < w && qy < h && !mk[qy * w + qx]) v += (o.rim ?? .35) * att * 1.4;
-    if (o.crack && hash(x >> 1, y >> 2, seed + 9) < o.crack) v -= .2;
-    let idx = rampAt(o.ramp || R.stone, cl(v * (o.gain ?? 1)), x, y, .3);
+    const att = 1 / (1 + (ld * ld) / (o.lr * o.lr)), kk = o.key ?? 1;
+    let vo = (nx * lx + ny * ly) * .45 * att * kk + att * .2 * kk, vf = Math.max(0, ny) * coolK * .55 * (o.fillK ?? 1);
+    let v = (o.amb ?? .1) + (hash(ix, iy, seed + 4) - .5) * .16 + (vnoise(x * .35, y * .2, seed + 6) - .5) * .08;
+    // the seam: a lip where the next slab sits above this one, else a crevice
+    const e = (Math.sqrt(d2) - Math.sqrt(d1)) * Math.min(cell, ch);
+    if (!fuse) { if (e < (above ? 2.1 : 1.1)) { if (above) { vf += coolK * .32 * (o.fillK ?? 1); vo += att * .14 * kk; } else v -= .18; }
+      else if (e < 3 && !above) v -= .09; } // the shadow under a lip
+    if (hash(x >> 1, y >> 1, seed + 9) < (o.crack ?? .02)) v -= .14; // chips
+    const qx = Math.round(x + lx * 2), qy = Math.round(y - ly * 2); if (att > .25 && qx >= 0 && qy >= 0 && qx < w && qy < h && !mk[qy * w + qx]) vo += (o.rim ?? .35) * att * 1.4;
+    const teal = vf > vo * 1.15 + .02;
+    let idx = rampAt(teal ? R.stoneT : (o.ramp || R.stone), cl((v + vo + vf) * (o.gain ?? 1)), x, y, .35);
     const fg = o.fog || 0, fl = Math.floor(fg + .5 + (bay(x, y) - .5) * .4); if (fl > 0) idx = FOG[Math.min(3, fl - 1)][idx];
-    base[y * w + x] = idx; if (S.Z) S.Z[y * w + x] = -1e9; void id;
+    base[y * w + x] = idx; if (S.Z) S.Z[y * w + x] = -1e9;
   } }
 }
 
 // ------------------------------------------------------------------------------------------------ the sets (painted once)
 // A set: { w, h, base (indices), Z (depth, for compositing the rising Swordsman) | null, lit (quarter-res: how much the orb lights the
 // air there, for the dust), orb: { x, y, r } on the set }.
-function newSet(w, h, withZ) { return { w, h, base: new Uint8Array(w * h), Z: withZ ? new Float32Array(w * h).fill(-1e9) : null, lit: new Float32Array(Math.ceil(w / 4) * Math.ceil(h / 4)), orb: null, shaft: null, cam: null, light: null }; }
-// The air: a haze from the dark above to the orb's glow; a radial glow about the orb (and the shaft's cold light, if any).
-function* paintAir(S, orbX, orbY, glowR, shaft) {
-  const { w, h, base, lit } = S, lw = Math.ceil(w / 4);
+function newSet(w, h, withZ) { return { w, h, base: new Uint8Array(w * h), Z: withZ ? new Float32Array(w * h).fill(-1e9) : null, lit: new Float32Array(Math.ceil(w / 4) * Math.ceil(h / 4)), cool: new Float32Array(Math.ceil(w / 4) * Math.ceil(h / 4)), orb: null, shaft: null, cam: null, light: null }; }
+// The air: deep cool shadow (the blue-green ramp), lifted by the cold fill that falls from the hole above (`fill`: x, y, r on the set),
+// the orb's violet glow standing in it about the orb (the violet ramp where the orb outshines the fill), the shaft's band brighter.
+// Records, at quarter resolution, how much the orb (lit) and the cold light (cool) light the air there: the dust takes its colour.
+function* paintAir(S, orbX, orbY, glowR, shaft, fill = null) {
+  const { w, h, base, lit, cool } = S, lw = Math.ceil(w / 4);
   for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) {
-    const dx = x - orbX, dy = (y - orbY) * .8, g = 1 / (1 + (dx * dx + dy * dy) / (glowR * glowR)), n = (vnoise(x * .05, y * .05, 61) - .5) * .08;
-    let v = .015 + .03 * (y / h) + g * g * g * .95 + g * .08 + n * .7; let idx = rampAt(R.haze, cl(v), x, y, .15);
-    if (shaft) { const s = shaftAt(shaft, x, y); if (s > 0) idx = rampAt(R.haze, cl(v + s * .2), x, y, .15); }
-    base[y * w + x] = idx; if ((x & 3) === 0 && (y & 3) === 0) lit[(y >> 2) * lw + (x >> 2)] = cl(g * 1.6);
-  } if ((y & 15) === 15) yield; }
+    const dx = x - orbX, dy = (y - orbY) * .8, g = 1 / (1 + (dx * dx + dy * dy) / (glowR * glowR)), n = (vnoise(x * .045, y * .04, 61) - .5) * .1 + (vnoise(x * .11, y * .09, 62) - .5) * .05;
+    let c = 0; if (fill) { const fx = x - fill.x, fy = (y - fill.y) * .55; c = 1 / (1 + (fx * fx + fy * fy) / (fill.r * fill.r)); }
+    const s = shaft ? shaftAt(shaft, x, y) : 0, vo = g * g * g * .95 + g * .1, vc = .1 + .05 * (y / h) + c * .5 + s * .35;
+    const warm = vo * 1.3 + (bay(x, y) - .5) * .12 > vc * .55 + .12;
+    base[y * w + x] = warm ? rampAt(R.haze, cl(vo + vc * .35 + n), x, y, .3) : rampAt(R.cool, cl(vc + vo * .5 + n), x, y, .3);
+    if ((x & 3) === 0 && (y & 3) === 0) { lit[(y >> 2) * lw + (x >> 2)] = cl(g * 1.6); cool[(y >> 2) * lw + (x >> 2)] = cl(c * 1.3 + s * 1.6); }
+  } if ((y & 7) === 7) yield; }
 }
 // The cold shaft from the broken floor above: a slanting band from (x0, y0) with half widths (w0 at the top, w1 at y1).
 function shaftAt(s, x, y) { if (y < s.y0 || y > s.y1) return 0; const k = (y - s.y0) / (s.y1 - s.y0), cx = lerp(s.x0, s.x1, k), hw = lerp(s.w0, s.w1, k), d = (x - cx) / hw; if (d <= -1 || d >= 1) return 0; const ray = .65 + .35 * vnoise(d * 5 + 3, k * .8, 63); return (1 - d * d) * (1 - d * d) * (1 - k * .5) * ray; }
@@ -427,15 +507,16 @@ function* paintShaft(S, s, gain = 1) {
   for (let y = Math.max(0, s.y0); y < Math.min(S.h, s.y1); y++) { for (let x = 0; x < w; x++) { const v = shaftAt(s, x, y) * gain; if (v <= 0) continue; const lv = Math.floor(v * 3 + .5 + (bay(x, y) - .5) * .4); if (lv > 0) base[y * w + x] = SHAFT[Math.min(2, lv - 1)][base[y * w + x]]; } if ((y & 15) === 15) yield; }
 }
 // The floor: flagstones in perspective from `horizon` down, lit by the orb about (lx, ly) and the shaft; cracks; the far rows hazed.
-function* paintFloor(S, horizon, vx, lx, ly, lr, seed) {
+function* paintFloor(S, horizon, vx, lx, ly, lr, seed, pool = null) {
   const { w, h, base } = S;
   for (let y = Math.ceil(horizon); y < h; y++) { const dy = y - horizon + 2.5, z = 260 / dy, row = Math.floor(z / 3.2), fr = z / 3.2 - row;
     for (let x = 0; x < w; x++) {
       const X = (x - vx) * z / 70 + (row & 1) * .5, col = Math.floor(X), fc = X - col, edge = fr < .07 * (dy / 40) + .02 || fc < .05 + 2 / dy;
       const ldx = x - lx, ldy = (y - ly) * 2.2, att = 1 / (1 + (ldx * ldx + ldy * ldy) / (lr * lr));
-      let v = .04 + att * .55 + (hash(col, row, seed) - .5) * .1 + (vnoise(x * .2, y * .35, seed) - .5) * .08; if (edge) v -= .12; else if (fr < .16 * (dy / 40) + .05) v += att * .2; // each slab's far edge catching the orb
+      let pc = 0; if (pool) { const px = (x - pool.x) / pool.r, py = (y - pool.y) / (pool.r * .32); pc = 1 / (1 + (px * px + py * py) * 1.6) * (pool.k ?? 1) + (pool.amb ?? .12); }
+      let v = .04 + att * .55 + (hash(col, row, seed) - .5) * .1 + (vnoise(x * .2, y * .35, seed) - .5) * .08, vc = pc * .55; if (edge) { v -= .12; vc *= .5; } else if (fr < .16 * (dy / 40) + .05) { v += att * .2; vc += pc * .2; } // each slab's far edge catching the light
       if (hash(x >> 2, y >> 1, seed + 5) < .04) v -= .1;
-      let idx = rampAt(R.stone, cl(v), x, y, .3); const fog = cl((h - y) / (h - horizon)) * 2.6, fl = Math.floor(fog + .5 + (bay(x, y) - .5) * .4); if (fl > 0) idx = FOG[Math.min(3, fl - 1)][idx];
+      let idx = rampAt(vc > att * .7 + .03 ? R.stoneT : R.stone, cl(v + vc), x, y, .3); const fog = cl((h - y) / (h - horizon)) * 2.6, fl = Math.floor(fog + .5 + (bay(x, y) - .5) * .4); if (fl > 0) idx = FOG[Math.min(3, fl - 1)][idx];
       base[y * w + x] = idx; if (S.Z) S.Z[y * w + x] = -1e9;
     } if ((y & 7) === 7) yield; }
 }
@@ -448,63 +529,65 @@ function* paintModel(S, C, body, wind, seed, light) {
   if (S.Z) for (let p = 0; p < S.w * S.h; p++) if (F.M[p]) S.Z[p] = F.Z[p];
 }
 // A figure sprite: painted alone in a box on the set's camera, shaded with the set's light: { x0, y0, w, h, idx, z }; idx 0 clear.
-function* sprite(S, C, box, paint, light) {
+function* sprite(S, C, box, paint, light, keepZ = true) {
   const [x0, y0, bw, bh] = box, C2 = { ...C, ox: C.ox - x0, oy: C.oy - y0 }, F = field(bw, bh); yield* paint(F, C2); yield;
   const out = new Uint8Array(bw * bh), L = { ...light, ox: light.ox - x0, oy: light.oy - y0, warm: light.warm ? { ...light.warm, x: light.warm.x - x0, y: light.warm.y - y0 } : null };
-  yield* shadeG(F, out, L); const z = new Float32Array(bw * bh); for (let p = 0; p < bw * bh; p++) { z[p] = F.M[p] ? F.Z[p] : -1e9; if (F.M[p] && out[p] === 0) out[p] = R.ink[1]; }
+  yield* shadeG(F, out, L); const z = keepZ ? new Float32Array(bw * bh) : null; for (let p = 0; p < bw * bh; p++) { if (z) z[p] = F.M[p] ? F.Z[p] : -1e9; if (F.M[p] && out[p] === 0) out[p] = R.ink[1]; }
   return { x0, y0, w: bw, h: bh, idx: out, z, has: F.M };
 }
 
 // The orb on a set: its light for the 3D painter and where it shows.
-function orbLight(S, C, extra = {}) { proj(C, TM.orb.x, TM.orb.y, TM.orb.z); return { ox: PJ.x, oy: PJ.y, oz: PJ.d - .2 * C.U, of: 3.6 * C.U, cavity: Math.max(1.5, C.U * .05), ...extra }; }
+function orbLight(S, C, extra = {}) { proj(C, TM.orb.x, TM.orb.y, TM.orb.z); return { ox: PJ.x, oy: PJ.y, oz: PJ.d - .2 * C.U, of: 3.6 * C.U, cavity: Math.max(1.5, C.U * .05), zgap: Math.max(4, C.U * .12), ...extra }; }
 
 // -------- set H: the hall, wide (land, rise, reveal, pause)
 export const SET_H = f({ w: 232, h: 352, cam: f({ yaw: -.3, pitch: .12, U: 19, ox: 150, oy: 198 }), stand: f({ x: 96, y: 300 }), crop: f({ land: f([0, 96]), rise0: f([74, 92]), reveal0: f([70, 92]), reveal1: f([54, 64]), pause: f([52, 66]) }) });
 function* buildHall(S) {
   const c = SET_H.cam, C = camera(c.yaw, c.pitch, c.U, c.ox, c.oy); S.cam = C; const L = orbLight(S, C); S.light = L; S.orb = { x: L.ox, y: L.oy, r: TM.orb.r * c.U };
   const shaft = { x0: 58, x1: SET_H.stand.x, y0: 0, y1: SET_H.stand.y + 8, w0: 22, w1: 26 }; S.shaft = shaft;
-  yield* paintAir(S, L.ox, L.oy, 70, shaft);
+  yield* paintAir(S, L.ox, L.oy, 70, shaft, { x: 66, y: -10, r: 80 });
   // the far wall: huge faceted planes, deep in the haze; buttresses of raw rock
-  yield* rock(S, jag([[-4, 0], [236, 0], [236, 188], [180, 192], [120, 186], [60, 190], [-4, 184]], 3, 9, 11), { cell: 10, tall: 1.5, seed: 11, lx: L.ox, ly: L.oy, lr: 80, fog: 1.2, amb: .03, key: 1.3, rim: .25 }); yield;
+  yield* rock(S, jag([[-4, 0], [236, 0], [236, 188], [180, 192], [120, 186], [60, 190], [-4, 184]], 3, 9, 11), { cell: 30, tall: 2.2, ang: 1.25, seed: 11, lx: L.ox, ly: L.oy, lr: 70, fog: 1, amb: -.04, key: 1.25, rim: .25, cool: .45 }); yield;
   yield* paintAir2(S, L.ox, L.oy, 64);
-  yield* rock(S, jag([[2, 0], [40, 0], [44, 60], [38, 120], [46, 200], [4, 206]], 3, 7, 12), { cell: 8, tall: 2, seed: 12, lx: L.ox, ly: L.oy, lr: 110, fog: .8, key: 1.2, rim: .12, amb: .02 }); yield;
-  yield* rock(S, jag([[196, 0], [218, 0], [222, 90], [214, 170], [224, 200], [192, 204], [198, 120]], 3, 7, 13), { cell: 8, tall: 2, seed: 13, lx: L.ox, ly: L.oy, lr: 110, fog: .6, key: 1.3, rim: .12, amb: .02 }); yield;
+  yield* rock(S, jag([[2, 0], [40, 0], [44, 60], [38, 120], [46, 200], [4, 206]], 3, 7, 12), { cell: 26, tall: 2.6, ang: 1.15, seed: 12, lx: L.ox, ly: L.oy, lr: 110, fog: .8, key: 1.1, rim: .12, amb: .02, cool: .7 }); yield;
+  yield* rock(S, jag([[196, 0], [218, 0], [222, 90], [214, 170], [224, 200], [192, 204], [198, 120]], 3, 7, 13), { cell: 26, tall: 2.6, ang: 1.95, seed: 13, lx: L.ox, ly: L.oy, lr: 110, fog: .6, key: 1.3, rim: .12, amb: .02, cool: .35 }); yield;
   // the hole above: the broken floor of the eye's arena, its cold light; its torn lip
   scan(S.w, S.h, jag([[36, -2], [96, -2], [88, 10], [70, 18], [50, 14]], 3, 5, 14), (x, y) => { S.base[y * S.w + x] = rampAt(R.shaft, .55 + (vnoise(x * .3, y * .3, 15) - .5) * .5, x, y, .8); });
   yield* rock(S, jag([[30, 0], [40, 0], [52, 15], [72, 20], [92, 10], [100, 0], [106, 0], [98, 16], [72, 26], [46, 22]], 2, 4, 16), { cell: 4, seed: 16, lx: 66, ly: 4, lr: 40, amb: .12, key: 1.3, rim: .6, fog: .6 }); yield;
-  yield* paintFloor(S, 186, 140, L.ox, 210, 60, 17);
+  yield* paintFloor(S, 186, 140, L.ox, 210, 60, 17, { x: SET_H.stand.x + 4, y: SET_H.stand.y + 2, r: 46, k: .9 });
   yield* paintModel(S, C, true, 0, 19, L);
   // rubble about the floor (more where she lands), near pillar framing the right edge
   for (let i = 0; i < 16; i++) { const x = 20 + hash(i, 1, 21) * 190, y = 214 + hash(i, 2, 21) * 132, s = 2 + hash(i, 3, 21) * (y - 190) / 18; if (Math.abs(x - 150) < 40 && y < 232) continue;
     yield* rock(S, jag([[x - s, y], [x - s * .4, y - s * .9], [x + s * .6, y - s * .7], [x + s, y]], .6, 2, 22 + i), { cell: 3, seed: 22 + i, lx: L.ox, ly: L.oy, lr: 80, fog: cl((352 - y) / 160) * 1.6, tops: .12 }); }
   yield;
-  yield* rock(S, jag([[214, 120], [236, 112], [236, 352], [206, 352], [210, 260]], 3, 8, 40), { cell: 8, tall: 1.8, seed: 40, lx: L.ox, ly: L.oy, lr: 120, amb: .03, key: .6, rim: .15 }); yield;
+  yield* rock(S, jag([[214, 120], [236, 112], [236, 352], [206, 352], [210, 260]], 3, 8, 40), { cell: 26, tall: 2.6, ang: 1.9, seed: 40, lx: L.ox, ly: L.oy, lr: 120, amb: .03, key: .6, rim: .15, cool: .4 }); yield;
   yield* paintShaft(S, shaft, 1);
   paintOrbGlow(S);
 }
 // A second veil of haze over the far wall about the orb (the glow standing in the air in front of it).
-function* paintAir2(S, ox, oy, r) { const { w, base } = S; for (let y = 0; y < Math.min(S.h, oy + r * 2); y++) { for (let x = 0; x < w; x++) { const d = ((x - ox) ** 2 + ((y - oy) * .9) ** 2) / (r * r), g = 1 / (1 + d * 1.4), lv = Math.floor(g * 3.2 + .5 + (bay(x, y) - .5) * .4) - 1; if (lv >= 0) base[y * w + x] = DUST_LIT[Math.min(2, lv)][base[y * w + x]]; } if ((y & 15) === 15) yield; } }
+function* paintAir2(S, ox, oy, r) { const { w, base } = S; for (let y = 0; y < Math.min(S.h, oy + r * 2); y++) { for (let x = 0; x < w; x++) { const d = ((x - ox) ** 2 + ((y - oy) * .9) ** 2) / (r * r), m = .7 + .6 * vnoise(x * .025 + vnoise(x * .02, y * .02, 66) * 1.5, y * .022, 65), g = m / (1 + d * 1.4), lv = Math.floor(g * 3 + .2 + (bay(x, y) - .5) * .35) - 1; if (lv >= 0) base[y * w + x] = DUST_LIT[Math.min(2, lv)][base[y * w + x]]; } if ((y & 15) === 15) yield; } }
 // The orb's halo on the painting (static); the orb itself is painted each step (paintOrb).
 function paintOrbGlow(S) { const { x: ox, y: oy, r } = S.orb, { w, base } = S; for (let y = Math.max(0, Math.floor(oy - r * 3.2)); y < Math.min(S.h, oy + r * 3.2); y++) for (let x = Math.max(0, Math.floor(ox - r * 3.2)); x < Math.min(w, ox + r * 3.2); x++) { const d = Math.sqrt((x + .5 - ox) ** 2 + (y + .5 - oy) ** 2) / r; if (d < 1.05 || d > 3.2) continue; const g = (3.2 - d) / 2.2, lv = Math.floor(g * g * 3 + .5 + (bay(x, y) - .5) * .4); if (lv > 0 && (!S.Z || S.Z[y * w + x] < -1e8)) base[y * w + x] = DUST_LIT[Math.min(2, lv - 1)][base[y * w + x]]; } }
 
 // -------- set S: its side, medium (turn, stand)
-export const SET_S = f({ w: 176, h: 256, cam: f({ yaw: -.2, pitch: -.08, U: 44, ox: 104, oy: 196 }), crop: f({ turn0: f([0, 0]), turn1: f([30, 0]), stand: f([24, 0]) }) });
+export const SET_S = f({ w: 176, h: 256, cam: f({ yaw: -.42, pitch: -.08, U: 44, ox: 104, oy: 196 }), crop: f({ stand: f([24, 0]) }) });
+// -------- set T: the hall behind it for the turn (no throne: the throne and the seated Swordsman are orbit frames over it). The camera
+// moves round it (yaw from `yaw0` to set S's), the throne held in frame at (x, y) while the far wall slides the other way (parallax).
+export const SET_T = f({ w: 200, h: 256, crop0: f([52, 0]), crop1: f([0, 0]), at: f([80, 196]), yaws: f([-.02, -.08, -.14, -.2, -.26, -.32, -.37, -.42]), box: f([-12, 36, 176, 210]) });
 function* buildSide(S) {
-  const c = SET_S.cam, C = camera(c.yaw, c.pitch, c.U, c.ox, c.oy); S.cam = C; const L = orbLight(S, C); S.light = L; S.orb = { x: L.ox, y: L.oy, r: TM.orb.r * c.U };
-  yield* paintAir(S, L.ox, L.oy, 80, null);
-  yield* rock(S, jag([[-4, 0], [180, 0], [180, 214], [-4, 222]], 3, 10, 51), { cell: 13, tall: 1.4, seed: 51, lx: L.ox, ly: L.oy, lr: 110, fog: 1.1, amb: .03, key: 1.3, rim: .2 }); yield;
+  const c = SET_S.cam, C = camera(c.yaw, c.pitch, c.U, c.ox + (S.w - SET_S.w) * .5, c.oy); S.cam = C; const L = orbLight(S, C); S.light = L; S.orb = { x: L.ox, y: L.oy, r: TM.orb.r * c.U };
+  yield* paintAir(S, L.ox, L.oy, 80, null, { x: -10, y: -30, r: 120 });
+  yield* rock(S, jag([[-4, 0], [180, 0], [180, 214], [-4, 222]], 3, 10, 51), { cell: 34, tall: 2.2, ang: 1.3, seed: 51, lx: L.ox, ly: L.oy, lr: 90, fog: .9, amb: -.04, key: 1.25, rim: .2, cool: .5 }); yield;
   yield* paintAir2(S, L.ox, L.oy, 70);
-  yield* rock(S, jag([[-4, 0], [26, 0], [34, 110], [22, 240], [-4, 256]], 3, 8, 52), { cell: 9, tall: 2, seed: 52, lx: L.ox, ly: L.oy, lr: 140, amb: .03, key: .8, rim: .15, fog: .4 }); yield;
-  yield* paintFloor(S, 214, 60, L.ox, 230, 70, 53);
-  yield* paintModel(S, C, false, 0, 19, L);
-  paintOrbGlow(S);
+  yield* rock(S, jag([[-4, 0], [26, 0], [34, 110], [22, 240], [-4, 256]], 3, 8, 52), { cell: 26, tall: 2.6, ang: 1.2, seed: 52, lx: L.ox, ly: L.oy, lr: 140, amb: .03, key: .8, rim: .15, fog: .4, cool: .8 }); yield;
+  yield* paintFloor(S, 214, 60, L.ox, 230, 70, 53, { x: 10, y: 250, r: 70, k: .5 });
+  if (S.w === SET_S.w) { yield* paintModel(S, C, false, 0, 19, L); paintOrbGlow(S); }
 }
 // -------- set E: the eye, close (gaze)
 export const SET_E = f({ w: 144, h: 256, cam: f({ yaw: -.35, pitch: -.04, U: 190, ox: 76, oy: 470 }) });
 function* buildEye(S) {
-  const c = SET_E.cam, C = camera(c.yaw, c.pitch, c.U, c.ox, c.oy); S.cam = C; const L = orbLight(S, C, { of: 4.2 * c.U }); S.light = L; S.orb = null;
+  const c = SET_E.cam, C = camera(c.yaw, c.pitch, c.U, c.ox, c.oy); S.cam = C; const L = orbLight(S, C, { of: 4.2 * c.U, fillK: 1.6 }); S.light = L; S.orb = null;
   // the throne's back behind the head, huge at this distance: rough planes, the orb's light falling over its top from above right
-  yield* paintAir(S, 150, -60, 120, null);
+  yield* paintAir(S, 150, -60, 120, null, { x: -20, y: -30, r: 140 });
   const F = field(S.w, S.h); yield* block(F, C, TM.back.x0, TM.back.x1, 0, TM.back.high, TM.back.z0, TM.back.z1, 23, .03, 8, (x) => lerp(TM.back.low, TM.back.high, cl((x - TM.back.x0) / (TM.back.x1 - TM.back.x0)) ** 2)); yield;
   yield* shadeG(F, S.base, { ...L, keyK: 1.3 });
   for (let p = 0; p < S.w * S.h; p++) if (F.M[p]) { const x = p % S.w, y = (p / S.w) | 0; S.base[p] = FOG[1][S.base[p]]; void x; void y; }
@@ -514,7 +597,7 @@ function* buildEye(S) {
 const FALL = f({ stones: THRONE_SCENE.caps.stones }), EDGE = new Float32Array(64);
 
 // ------------------------------------------------------------------------------------------------ the build (sliced)
-const STATE = { H: null, S: null, E: null, way: null, sw: null, gen: null, done: false, sprites: 0 };
+const STATE = { H: null, S: null, T: null, E: null, way: null, sw: null, gen: null, done: false, sprites: 0 };
 // Sprites: hers at the sizes the shots ask (cached by size and pose), his frames on set S (rising) and set E (the beard).
 const WAY_SIZES = f([46, 52, 60, 70, 82, 96, 114, 134, 158, 186, 216, 240]);
 const RISE_FRAMES = f([0, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3]);
@@ -538,7 +621,11 @@ function* buildAll() {
   yield;
   STATE.S = newSet(SET_S.w, SET_S.h, true); yield* buildSide(STATE.S);
   const S = STATE.S, box = [24, 40, 150, 216]; STATE.sw = { seated: [], rise: [] };
-  for (let i = 0; i < 4; i++) { STATE.sw.seated.push(yield* sprite(S, S.cam, box, (F, C) => paintSwordsman(F, C, 0, Math.sin(i / 4 * TAU)), S.light)); }
+  STATE.T = newSet(SET_T.w, SET_T.h, false); yield* buildSide(STATE.T);
+  for (let i = 0; i < SET_T.yaws.length; i++) { // the orbit: throne and seated Swordsman from each yaw, the beard stirring as it goes
+    const c = SET_S.cam, C = camera(SET_T.yaws[i], c.pitch, c.U, SET_T.at[0], SET_T.at[1]), L = orbLight(null, C);
+    const sp = yield* sprite(null, C, SET_T.box, function* (F, C2) { yield* paintThrone(F, C2, 19); yield* paintSwordsman(F, C2, 0, Math.sin(i / 3 * TAU)); }, L, false);
+    sp.orb = { x: L.ox, y: L.oy, r: TM.orb.r * c.U }; STATE.sw.seated.push(sp); }
   for (const s of RISE_FRAMES) { STATE.sw.rise.push(yield* sprite(S, S.cam, box, (F, C) => paintSwordsman(F, C, s, .4), S.light)); }
   STATE.E = newSet(SET_E.w, SET_E.h, true); yield* buildEye(STATE.E);
   const E = STATE.E; STATE.sw.eye = [];
@@ -572,28 +659,34 @@ function stamp(sp, x, y, crop, S = null) {
   for (let j = 0; j < sp.h; j++) { const fy = oy + j; if (fy < 0 || fy >= H) continue; for (let i = 0; i < sp.w; i++) { const fx = ox + i; if (fx < 0 || fx >= W) continue; const q = j * sp.w + i; if (!sp.has[q]) continue;
     if (S && S.Z && sp.z) { const sx = fx + crop[0], sy = fy + crop[1]; if (sp.z[q] < S.Z[sy * S.w + sx]) continue; } FRAME[fy * W + fx] = sp.idx[q]; } }
 }
+const NOZ = f({ Z: null });
 // A figure sprite painted in set space (x0, y0 on the set).
 function stampSet(sp, crop, S) { const sp2 = sp; const ox = sp2.x0 - crop[0], oy = sp2.y0 - crop[1];
-  for (let j = 0; j < sp2.h; j++) { const fy = oy + j; if (fy < 0 || fy >= H) continue; for (let i = 0; i < sp2.w; i++) { const fx = ox + i; if (fx < 0 || fx >= W) continue; const q = j * sp2.w + i; if (!sp2.has[q]) continue; const sx = fx + crop[0], sy = fy + crop[1]; if (S.Z && sp2.z[q] < S.Z[sy * S.w + sx]) continue; FRAME[fy * W + fx] = sp2.idx[q]; } } }
+  for (let j = 0; j < sp2.h; j++) { const fy = oy + j; if (fy < 0 || fy >= H) continue; for (let i = 0; i < sp2.w; i++) { const fx = ox + i; if (fx < 0 || fx >= W) continue; const q = j * sp2.w + i; if (!sp2.has[q]) continue; const sx = fx + crop[0], sy = fy + crop[1]; if (S.Z && sp2.z && sp2.z[q] < S.Z[sy * S.w + sx]) continue; FRAME[fy * W + fx] = sp2.idx[q]; } } }
 // Dust and smoke: domain-warped value noise on a 37 x 65 grid of corners (every 4 pixels), drifting in layers, bilinear between,
 // quantised to three tint steps with a dithered seam; lit (lavender) where the orb lights the air, dim elsewhere. `dens` scales it;
 // `floorY` (frame) thickens it toward the floor; `burst` { x, y, r, k } adds a ring rolling out from a landing.
-function dust(t, dens, wind, S, crop, floorY, burst = null) {
+function dust(t, dens, wind, S, crop, floorY, burst = null, scale = 1) {
   if (dens <= 0) return;
   const lw = S ? Math.ceil(S.w / 4) : 0, period = 8;
   for (let gy = 0; gy < 65; gy++) for (let gx = 0; gx < 37; gx++) {
     const x = gx * 4 + (crop ? crop[0] : 0), y = gy * 4 + (crop ? crop[1] : 0), u = t / period;
-    const wx = vnoise(x * .018 + u * 2, y * .024, 71, 0, 0), wy = vnoise(x * .02, y * .018 - u * 2, 72);
-    let d = vnoise(x * .02 + wx * 2.6 - t * wind * .05, y * .032 + wy * 2.6, 73) * .62 + vnoise(x * .055 - t * wind * .13, y * .07 + wx * 1.5, 74) * .38;
-    const fl = floorY == null ? 1 : cl(1 - (floorY - gy * 4) / 150) * .8 + .2; d = cl((d - .36) * 2.6) * fl * dens;
+    const X = x * scale, Y = y * scale, wx = vnoise(X * .018 + u * 2, Y * .024, 71, 0, 0), wy = vnoise(X * .02, Y * .018 - u * 2, 72);
+    let d = vnoise(X * .02 + wx * 2.6 - t * wind * .05, Y * .032 + wy * 2.6, 73) * .62 + vnoise(X * .055 - t * wind * .13, Y * .07 + wx * 1.5, 74) * .38;
+    const fl = floorY == null ? 1 : cl(1 - (floorY - gy * 4) / 150) * .8 + .2; d = cl((d - .42) * 2.5) * fl * dens;
     if (burst) { const bx = gx * 4 - burst.x, by = (gy * 4 - burst.y) * 2.2, r = Math.sqrt(bx * bx + by * by), ring = Math.exp(-((r - burst.r) ** 2) / (2 * (burst.r * .35 + 4) ** 2)); d = Math.max(d, ring * burst.k * (.6 + .4 * vnoise(gx * .6, gy * .6 + t * 3, 75))); }
     DUST[gy * 37 + gx] = d;
   }
+  // the seam between tint steps broken by the clustered thresholds, carried along with the drift (so the clumps travel with the smoke
+  // rather than sitting on the screen like a screen door); its colour from what lights the air there: the orb violet, the cold light
+  // teal, else the deep blue of the shadow
+  const ox = Math.round(t * wind * 3.2 + (crop ? crop[0] : 0)), oy = Math.round(-t * 1.4 + (crop ? crop[1] : 0));
   for (let y = 0; y < H; y++) { const gy = y >> 2, fy = (y & 3) / 4; for (let x = 0; x < W; x++) {
     const gx = x >> 2, fx = (x & 3) / 4, i = gy * 37 + gx, a = DUST[i], b = DUST[i + 1], c = DUST[i + 37], e = DUST[i + 38], d = (a + (b - a) * fx) * (1 - fy) + (c + (e - c) * fx) * fy;
-    const lv = Math.floor(d * 3.4 + .5 + (bay(x, y) - .5) * .4) - 1; if (lv < 0) continue;
-    let lit = .2; if (S) { const sx = (x + crop[0]) >> 2, sy = (y + crop[1]) >> 2; lit = S.lit[Math.min(S.lit.length - 1, sy * lw + sx)]; }
-    const p = y * W + x; FRAME[p] = (lit > .42 + (bay(x + 1, y + 2) - .5) * .12 ? DUST_LIT : DUST_DIM)[Math.min(2, lv)][FRAME[p]];
+    const lv = Math.floor(d * 3.4 + .5 + (bay(x + ox, y + oy) - .5) * .7) - 1; if (lv < 0) continue;
+    let lit = .2, co = 0; if (S) { const sx = (x + crop[0]) >> 2, sy = (y + crop[1]) >> 2, q = Math.min(S.lit.length - 1, sy * lw + sx); lit = S.lit[q]; co = S.cool[q]; }
+    const p = y * W + x, tb = bay(x + ox + 37, y + oy + 11) - .5;
+    FRAME[p] = (lit > .42 + tb * .16 && lit > co ? DUST_LIT : co > .3 + tb * .16 ? DUST_COOL : DUST_DIM)[Math.min(2, lv)][FRAME[p]];
   } }
 }
 // Motes and grit: bright specks drifting (lit near the orb); in the shaft, grit falling. Positions from the clock alone.
@@ -703,12 +796,18 @@ function paintAt(t, reduced) {
     if (!still) motes(st + 2, sh.id === "rise" ? 14 : THRONE_SCENE.caps.motes, 112, crop, Hs, { n: 10, s: Hs.shaft });
   } else if (sh.id === "turn" || sh.id === "stand") {
     const Cs = SET_S.crop; let crop;
-    if (sh.id === "turn") { const k = still ? 1 : ease(cl(st / sh.d)); crop = blit(Ss, lerp(Cs.turn0[0], Cs.turn1[0], k), 0); stampSet(STATE.sw.seated[still ? 0 : Math.floor(st * 2.5) % 4], crop, Ss); }
+    if (sh.id === "turn") { // the orbit: the far wall slides one way, the throne turns, held in frame
+      const k = still ? 1 : ease(cl(st / sh.d)), Ts = STATE.T, n = SET_T.yaws.length, sp = STATE.sw.seated[Math.min(n - 1, Math.round(k * (n - 1)))];
+      crop = blit(Ts, lerp(SET_T.crop0[0], SET_T.crop1[0], k), 0); dust(st + 9, .3, 1, Ts, crop, 250, null, .5); paintOrb(sp, [0, 0], st, still); stampSet(sp, [0, 0], NOZ);
+      dust(st + 21, .16, 1.4, Ts, crop, 250); if (!still) motes(st, 24, 121, crop, Ts, null);
+    }
     else { crop = blit(Ss, Cs.stand[0], 0); const s = still ? 2.75 : st < .5 ? 0 : st < 1.4 ? (st - .5) / .9 : st < 2.1 ? 1 + (st - 1.4) / .7 : st < 2.35 ? 2 : st < 2.85 ? 2 + (st - 2.35) / .5 : 3;
       stampSet(STATE.sw.rise[nearest(RISE_FRAMES, s)], crop, Ss); }
-    paintOrb(Ss, crop, st, still); dust(st + 9, sh.id === "stand" ? .38 : .42, 1, Ss, crop, 250); if (!still) motes(st, 24, 121, crop, Ss, null);
+    if (sh.id === "stand") { // the step lands (2.85 s): dust bursts from under the foot
+      const imp = still ? -1 : st - 2.85; proj(Ss.cam, POSES[3].footL[0], POSES[3].footL[1], POSES[3].footL[2]);
+      paintOrb(Ss, crop, st, still); dust(st + 9, .34, 1, Ss, crop, 250, imp > 0 ? { x: PJ.x - crop[0], y: PJ.y - crop[1], r: 3 + easeOut(cl(imp / .55)) * 26, k: .9 * (1 - cl(imp / .55) * .6) } : null); if (!still) motes(st, 24, 121, crop, Ss, null); }
   } else if (sh.id === "gaze") {
-    const crop = blit(Es, 0, 0); stampSet(STATE.sw.eye[still ? 0 : Math.floor(st * 2.2) % 4], crop, Es); dust(st + 13, .3, 1.2, Es, crop, 300); if (!still) motes(st, 20, 131, crop, Es, null);
+    const crop = blit(Es, 0, 0); stampSet(STATE.sw.eye[still ? 0 : Math.floor(st * 2.2) % 4], crop, Es); dust(st + 13, .2, 1.2, Es, crop, 300); if (!still) motes(st, 20, 131, crop, Es, null);
   }
   if (!reduced) { // the white it comes out of, the white it goes back into
     if (t < THRONE_SCENE.fadeIn) fadeFrame(1 - t / THRONE_SCENE.fadeIn, true);
@@ -757,4 +856,4 @@ export function playThroneScene(canvas, { reducedMotion = false, onEnd = () => {
   return { stop() { if (done) return; done = true; caf(id); throneRelease(); }, skip: finish, get time() { return now; } };
 }
 // The painter's parts, for tests and tuning.
-export const THRONE_INTERNALS = f({ field, camera, paintSwordsman: (F, C, s, wind) => run(paintSwordsman(F, C, s, wind)), paintWayfarer, paintThrone: (F, C, seed) => run(paintThrone(F, C, seed)), poseAt, materials: MAT.length - 1 });
+export const THRONE_INTERNALS = f({ state: () => STATE, palette32: PAL32, field, camera, paintSwordsman: (F, C, s, wind) => run(paintSwordsman(F, C, s, wind)), paintWayfarer, paintThrone: (F, C, seed) => run(paintThrone(F, C, seed)), poseAt, materials: MAT.length - 1 });
