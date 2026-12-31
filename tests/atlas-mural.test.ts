@@ -334,14 +334,14 @@ test('the froth swells and thins round the rim, grows with the explored area, an
   const counts = [2, 4, 6].map((R) => muralMoldGrowth(disc(R)).bubbleCount);
   assert.ok(counts[0] < counts[1] && counts[1] < counts[2] && counts[2] <= H.maxCells, `bubbles ${counts.join(' < ')}`);
   // rafts: a few on a large region, none needed on a tiny one, all within the band, none overlapping anything
-  assert.ok(G.raftCount <= G.peakCount, `rafts ${G.raftCount}`);
+  assert.ok(G.raftCount >= G.peakCount && G.raftCount <= 2 * G.peakCount, `rafts ${G.raftCount} for ${G.peakCount} plumes`);
   for (let i = G.raftStart * 3; i < G.trailStart * 3; i += 3) { const d = dist(G.cells[i], G.cells[i + 1]); assert.ok(d - G.cells[i + 2] >= M.pad + M.tube / 2 + H.gap - 1e-4 && d + G.cells[i + 2] <= M.pad + H.reach + 1e-4, `raft bubble at ${d.toFixed(3)}`); }
   const gapOf = (a, b) => H.gapMin + H.gapK * (a + b) / 2;
   for (let i = 0; i < G.trailStart; i++) for (let j = i + 1; j < G.trailStart; j++) { const dx = G.cells[i * 3] - G.cells[j * 3], dy = G.cells[i * 3 + 1] - G.cells[j * 3 + 1]; if (Math.abs(dx) > .3 || Math.abs(dy) > .3) continue;
     assert.ok(Math.hypot(dx, dy) >= G.cells[i * 3 + 2] + G.cells[j * 3 + 2] + gapOf(G.cells[i * 3 + 2], G.cells[j * 3 + 2]) - 1e-6, 'overlap'); }
   // deterministic and bounded
   assert.deepEqual([...muralMoldGrowth(disc(6).map((c) => ({ ...c }))).cells], [...G.cells]);
-  const big = muralMoldGrowth(walk(500, 9)); assert.ok(big.bubbleCount <= H.maxCells && big.raftCount <= H.maxPeaks && big.trailCount <= H.maxTrails);
+  const big = muralMoldGrowth(walk(500, 9)); assert.ok(big.bubbleCount <= H.maxCells && big.raftCount <= 2 * big.peakCount && big.peakCount <= H.maxPeaksAll && big.trailCount <= H.maxTrails);
 });
 
 test('the froth is sparse and diffuse, with a few plumes reaching farther out where the shape turns', () => {
@@ -352,7 +352,7 @@ test('the froth is sparse and diffuse, with a few plumes reaching farther out wh
   const cells = disc(6), on = new Set(cells.map((c) => c.px + ',' + c.py)), dist = (X, Y) => { let b = 9; for (let j = Math.round(Y) - 2; j <= Math.round(Y) + 2; j++) for (let i = Math.round(X) - 2; i <= Math.round(X) + 2; i++) if (on.has(i + ',' + j)) b = Math.min(b, oct(X - i, Y - j)); return b; };
   const G = muralMoldGrowth(cells);
   // sparser than the last pass (which packed about 2,000 froth bubbles round this disc)
-  assert.ok(G.bubbleCount < 1500, `froth bubbles ${G.bubbleCount}`);
+  assert.ok(G.bubbleCount < 1750, `froth bubbles ${G.bubbleCount}`);   // (pass 14 packed about 2,080)
   // peaks: a few, never a sunburst, more on more ground, kept apart
   const counts = [1, 2, 4, 6, 9].map((R) => muralMoldGrowth(disc(R)).peakCount);
   for (const c of counts) assert.ok(c >= 1 && c <= Math.min(6, H.maxPeaks), `peaks ${counts.join(',')}`);
@@ -371,4 +371,24 @@ test('the froth is sparse and diffuse, with a few plumes reaching farther out wh
     const d = dist(X, Y) - (M.pad + M.tube / 2), b = d < .15 ? 0 : d < .3 ? 1 : d < .6 ? 2 : -1; if (b >= 0) bands[b] += G.cells[i * 3 + 2] ** 2 / [.15, .15, .3][b]; }   // bubble area per unit depth, in a narrow corridor
   assert.ok(bands[0] > bands[1] && bands[1] > bands[2], `density along the plume ${bands.map((v) => v.toFixed(4)).join(' > ')}`);
   void near;
+});
+
+test('plumes reach farther and spread wider than before; every plume, on every island, sheds a raft', () => {
+  const M = MURAL.mold, H = M.mesh;
+  const disc = (R) => { const o = []; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (Math.hypot(x, y) <= R + .3) o.push({ px: x, py: y, explored: 1 }); return o; };
+  const K = [-.9238795325, .3826834323, .4142135623];
+  const oct = (x, y) => { let px = Math.abs(x), py = Math.abs(y), d = K[0] * px + K[1] * py; if (d < 0) { px -= 2 * d * K[0]; py -= 2 * d * K[1]; } d = -K[0] * px + K[1] * py; if (d < 0) { px += 2 * d * K[0]; py -= 2 * d * K[1]; } const cx = Math.max(-K[2] * .5, Math.min(K[2] * .5, px)); px -= cx; py -= .5; return Math.hypot(px, py) * Math.sign(py); };
+  const cells = disc(6), on = new Set(cells.map((c) => c.px + ',' + c.py)), dist = (X, Y) => { let b = 9; for (let j = Math.round(Y) - 3; j <= Math.round(Y) + 3; j++) for (let i = Math.round(X) - 3; i <= Math.round(X) + 3; i++) if (on.has(i + ',' + j)) b = Math.min(b, oct(X - i, Y - j)); return b; };
+  const G = muralMoldGrowth(cells); let reach = 0, wide = 0;
+  for (let i = 0; i < G.bubbleCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], d = dist(X, Y);
+    for (let p = 0; p < G.peakCount; p++) { const px = G.peaks[p * 4], py = G.peaks[p * 4 + 1], pl = Math.hypot(px, py), lat = Math.abs(-(py / pl) * X + (px / pl) * Y);
+      if (Math.hypot(X - px, Y - py) < 2.5 && d > .6) { reach = Math.max(reach, d); wide = Math.max(wide, lat); } } }
+  // the previous pass measured reach 1.142 and width 1.534 on this disc
+  assert.ok(reach > 1.142 * 1.3, `plume reach ${reach.toFixed(3)}`); assert.ok(wide > 1.534 * 1.2, `plume width ${wide.toFixed(3)}`);
+  // every plume a raft (a strong long one two), on every island, a lone sling page too
+  assert.ok(G.raftCount >= G.peakCount && G.raftCount <= 2 * G.peakCount);
+  const hops = muralMoldGrowth([{ px: 0, py: 0, explored: 1 }, { px: 12, py: 5, explored: 1 }, { px: -9, py: 7, explored: 1 }]);
+  assert.ok(hops.peakCount >= 3 && hops.raftCount >= 3 && hops.trailCount >= 3, `islands: ${hops.peakCount} plumes, ${hops.raftCount} rafts, ${hops.trailCount} trails`);
+  for (const g of [G, hops]) for (let k = 0; k < g.raftCount; k++) assert.ok(g.rafts[k * 4 + 1] >= 4, `raft ${k} has ${g.rafts[k * 4 + 1]} bubbles`);
+  const lone = muralMoldGrowth([{ px: 40, py: -12, explored: 1 }]); assert.ok(lone.raftCount >= 1 && lone.rafts[1] >= 4, 'a lone page has a raft');
 });
