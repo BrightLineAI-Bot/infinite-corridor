@@ -384,7 +384,8 @@ const KC_MATS = f({
   crown: { ramp: ["ink", "cb0", "cb1", "cb2", "cb3"], tex: "scales", texK: .8, rim: "sk4" },
   eye: { ramp: ["sp", "sp", "eg"], spec: .08 },
   eyeHi: { ramp: ["cb5", "cb5"], emit: 1 },
-  maw: { ramp: ["mw", "mp1", "mp2", "mp2"], tex: "soft", texK: .3 },
+  maw: { ramp: ["ink", "ink", "mw", "mw"], tex: "soft", texK: .2 },
+  lining: { ramp: ["mp0", "mp1", "mp1", "mp2"], tex: "soft", texK: .3 },
   fang: { ramp: ["cb3", "cb4", "cb5"], spec: .2, glint: "cb5" },
 });
 function cobra4Parts(sway = 0, gape = 0) {
@@ -419,8 +420,9 @@ function cobra4Parts(sway = 0, gape = 0) {
   // crown scales in the head's own dark grey (no pale specks on the head that read as teeth); heavy brows over the eyes
   for (const d of [-1, 1]) { e([hx + d * 1.8, hy - 2.6, hz + 2], [2, 2.6, .8], "crown", d * .1); e([hx + d * 4, hy - .9, hz + 2.6], [2.4, 1.1, 1], "head", d * -.4); e([hx + d * 1.2, hy + 10, hz + 3.2], [.45, .4, .4], "spot"); }
   e([hx, hy + 2.4, hz + 2.4], [1.8, 2.4, .7], "crown");
-  if (gape > 0) { // the strike: the lower jaw drops on its hinge, the mouth pale inside, two long fangs fold forward
-    e([hx, hy + 9.5 + gape * 3, hz + 4], [3.8, 2.6 + gape * 2.4, 2], "maw"); for (const d of [-1, 1]) c([hx + d * 2.2, hy + 7.2, hz + 7], [hx + d * 1.9, hy + 13 + gape * 1.8, hz + 8], [.85, .2], "fang");
+  if (gape > 0) { // the strike: the lower jaw drops on its hinge; the open mouth a dark throat inside a thin pale pink lining (no
+    // tongue: a snake's is thin and stays sheathed), and two long fangs fold forward from the upper jaw
+    e([hx, hy + 9.5 + gape * 3, hz + 3], [3.8, 2.6 + gape * 2.4, 1.4], "lining"); e([hx, hy + 9.7 + gape * 3, hz + 4.2], [2.9, 1.9 + gape * 2, .3], "maw"); for (const d of [-1, 1]) c([hx + d * 2.2, hy + 7.2, hz + 7], [hx + d * 1.9, hy + 13 + gape * 1.8, hz + 8], [.85, .2], "fang");
     c([hx - 3.6, hy + 4, hz], [hx, hy + 14 + gape * 5, hz + 3], [2, 1.6], "head"); c([hx + 3.6, hy + 4, hz], [hx, hy + 14 + gape * 5, hz + 3], [2, 1.6], "head"); }
   else c([hx - 3.4, hy + 7.4, hz + 2.4], [hx + 3.4, hy + 7.4, hz + 2.4], [.35, .35], "spot");
   // the eyes: small, dark and glossy, set under the brows on the sides of the head, each with one sharp highlight
