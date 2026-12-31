@@ -67,9 +67,9 @@ export const censerKit = (save) => isCharnelCenser(save?.equipment?.primary);
 export const censerInHand = (save) => censerKit(save) && save?.activeWeaponSlot !== 'secondary';
 
 // ---------------------------------------------------------------- state (fixed pools)
-const newIncense = () => ({ on: false, id: '', foe: null, stacks: 0, left: 0 });
+const newIncense = () => { const q = { on: false, id: '', foe: null, stacks: 0, left: .5 }; q.left = 0; return q; }; // fractional at birth: no box a write
 const newPuff = () => { const q = { life: .5, max: 1.5, x: .5, y: .5, z: .5, r: .2, gold: 0, vx: .5, vy: .5, spin: .5 }; q.life = 0; return q; }; // made with fractions, so its fields hold doubles in place (no box a write)
-const newFlash = () => ({ life: 0, max: 1, kind: '', x: 0, y: 0, r: 0, a: 0 });
+const newFlash = () => { const q = { life: .5, max: 1.5, kind: '', x: .5, y: .5, r: .5, a: .5 }; q.life = q.x = q.y = q.r = q.a = 0; return q; };
 export function censerState(game) {
   return (game.censer ||= {
     where: whereOf(game), clock: 0, markAt: -1e9, puffAt: 0, lx: NaN, ly: NaN, requiem: 0,
@@ -140,7 +140,7 @@ export function tickCenser(game, dt, now, held = false) {
   const ex = Number.isFinite(K.lpx) ? (at.x - K.lpx) / Math.max(dt, 1e-3) : 0, ey = Number.isFinite(K.lpy) ? (at.y - K.lpy) / Math.max(dt, 1e-3) : 0; K.lpx = at.x; K.lpy = at.y;
   K.puffAt -= dt; if (K.puffAt <= 0) { K.puffAt = swinging ? (still ? Sm.still.every : Sm.every) : (still ? Sm.still.idleEvery : Sm.idleEvery); puff(K, at.x, at.y, at.z, swinging, still ? 0 : -ex * .08, still ? 0 : -ey * .08); }
 }
-const END = typedRecord(['x', 'y', 'z', 'dx', 'dy', 'dz']);
+const END = { x: .5, y: .5, z: .5, dx: .5, dy: .5, dz: .5 }; // fractional at birth: its fields hold doubles in place
 function puff(K, x, y, z, gold, vx = 0, vy = 0) {
   let s = K.puffs[0]; for (const q of K.puffs) { if (!(q.life > 0)) { s = q; break; } if (q.life < s.life) s = q; }
   const Sm = C.smoke, u = (K.clock * 7.3) % 1, m = Math.hypot(vx, vy), cap = m > Sm.drift ? Sm.drift / m : 1;
