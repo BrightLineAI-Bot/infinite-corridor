@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — The soundtrack plays as a playlist
+## Release 1552 — The soundtrack plays as a playlist
 
 Tim (2026-12-30): the music was getting repetitive; the same general track kept playing, and the story-telling director "doesn't seem to be working". Bosses, beasts and specific scenes keep their own themes; everything else should rotate through all the songs we have made, as a playlist.
 
