@@ -1363,8 +1363,8 @@ const STEGO4_MATS = f({
   hide: { ramp: ["ink", "b0", "b1", "b2", "b3", "b4"], tex: "beast", texK: .4, bump: 2.2, rim: "rm" },
   belly: { ramp: ["ink", "b0", "b1", "b2", "b3", "bl"], tex: "beast", texK: .3, bump: 1.8, rim: "rm" },
   far: { ramp: ["ink", "ink", "b0", "b1", "b2"], tex: "beast", texK: .3, bump: 1.4, rim: "b2" },
-  plate: { ramp: ["b1", "p0", "p1", "p2", "p3"], tex: "skin", texK: .5, vein: "b2", trans: .15, rim: "rm" },
-  plateFar: { ramp: ["ink", "b0", "b1", "p0", "p1"], tex: "skin", texK: .4, vein: "b1", rim: "p1" },
+  plate: { ramp: ["b1", "b2", "p0", "p1", "p2"], tex: "skin", texK: .3, vein: "p3", trans: .15, rim: "rm" },
+  plateFar: { ramp: ["ink", "b0", "b1", "p0", "p1"], tex: "skin", texK: .3, vein: "p1", rim: "p1" },
   spike: { ramp: ["b1", "p1", "p2", "p3"], spec: .06, glint: "rm", rim: "rm" },
   eye: { ramp: ["ink", "ink", "ey"], spec: .2, glint: "rm" },
 });
@@ -1391,11 +1391,16 @@ function stegoSculpt({ phase = 0, walk = 0, head = 0, tail = 0 } = {}, o = [0, 0
   // the plates: two staggered rows along the spine, tallest over the hips, small at the neck and down the tail
   // the plates follow the arc in a regular progression: largest over the hips, smaller towards neck and tail, two rows alternating
   const spine = dorsal.slice(2, Math.round(dorsal.length * .84));
-  for (const row of [0, 1]) for (let i = 0; i < 9; i++) {
-    const k = (i + .25 + row * .5) / 9.5, [x, y] = chainAt(spine, k), hk = .42 / .84 - 2 / 40, sz = .32 + .88 * Math.exp(-(((k - hk) / .3) ** 2)), q = chainAt(spine, Math.min(1, k + .03)), ang = Math.atan2(q[1] - y, q[0] - x);
-    const nx = Math.sin(ang), ny = -Math.cos(ang), tx = Math.cos(ang), ty = Math.sin(ang), hgt = 21 * sz + 4, wid = 7 * sz + 2, lean = -.2;
-    const base0 = [x + tx * wid * .9, y + ty * wid * .9 + 2], base1 = [x - tx * wid * .9, y - ty * wid * .9 + 2], apex = [x - nx * hgt + tx * hgt * lean, y + ny * hgt * -1 + ty * hgt * lean], sideA = [x - nx * hgt * .45 + tx * wid * 1.1, y - ny * hgt * .45 + ty * wid * 1.1], sideB = [x - nx * hgt * .5 - tx * wid * 1.1, y - ny * hgt * .5 - ty * wid * 1.1];
-    R.mem([base0, sideA, apex, sideB, base1], row ? 12 : -6, row ? "plate" : "plateFar", { veins: [[x, y, apex[0], apex[1]]], veinW: .8, tilt: [row ? .25 : .1, -.25] });
+  // each plate is the game's flat-sided pentagon (wild-stego-render.ts): a narrow base, straight flanks swelling to shoulders a
+  // little over halfway up, then two straight edges to a point raked back; two light chevron stripes nested inside its rim.
+  // Eight in the near row, seven in the far row between them, as in the game.
+  for (const row of [0, 1]) for (let i = 0; i < (row ? 8 : 7); i++) {
+    const k = .05 + .9 * (row ? i / 7 : (i + .5) / 7), [x, y] = chainAt(spine, k), hk = .42 / .84 - 2 / 40, sz = .32 + .88 * Math.exp(-(((k - hk) / .3) ** 2)), q = chainAt(spine, Math.min(1, k + .03)), ang = Math.atan2(q[1] - y, q[0] - x);
+    const nx = Math.sin(ang), ny = -Math.cos(ang), tx = Math.cos(ang), ty = Math.sin(ang), hgt = (21 * sz + 4) * (row ? 1 : .94), wid = hgt * .39, lean = -.16;
+    const at = (u, v) => [x + tx * (u * wid + v * hgt * lean) - nx * v * hgt, y + ty * (u * wid + v * hgt * lean) + ny * v * hgt * -1 + 2 * (1 - v)];
+    const shape = (r) => [at(.42 * r, (1 - r) * .1), at(.72 * r, .56 * r + (1 - r) * .1), at(-.16 * r, r * .97 + (1 - r) * .05), at(-.86 * r, .58 * r + (1 - r) * .1), at(-.42 * r, (1 - r) * .1)];
+    const veins = []; for (const r of [.74, .46]) { const c = shape(r); for (let j = 1; j < 4; j++) veins.push([c[j - 1][0], c[j - 1][1], c[j][0], c[j][1]]); veins.push([c[3][0], c[3][1], c[4][0], c[4][1]]); }
+    R.mem(shape(1), row ? 12 : -6, row ? "plate" : "plateFar", { veins, veinW: row ? .75 : .6, tilt: [row ? .25 : .1, -.25] });
   }
   // the four tail spikes, swept back and up
   [[-50, 4, -.9], [-56, 9, -.6], [-52, 5, -2.2], [-58, 10, -2.5]].forEach(([dx, dy, ang], i) => { const b = [hip[0] + dx + 2, hipY + dy + tail * 5], t2 = [b[0] + Math.cos(ang) * 13, b[1] + Math.sin(ang) * 13]; R.c(b, t2, 2.4, .4, i < 2 ? "spike" : "plateFar", 0, i < 2 ? 4 : -4, i < 2 ? 4 : -4); });
