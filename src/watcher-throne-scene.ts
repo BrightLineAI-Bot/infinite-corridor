@@ -72,6 +72,7 @@ const RAMP_HEX = {
   skinC: ["#12091a", "#1e0f24", "#2c162e", "#3c1f38", "#4e2a44", "#613852", "#764a60", "#8e6272", "#a98088"],
   linen: ["#17141d", "#2c2730", "#463d44", "#6b5e5c", "#8e7f6c", "#a89a7c", "#c4b896", "#d9cfb6", "#ebe3d6"],
   hair: ["#141219", "#2a2731", "#46424d", "#666069", "#8a847f", "#ada79e", "#d0cbc3", "#ebe7e2"],
+  iron: ["#08070b", "#121016", "#1d1b22", "#2c2a33", "#3f3c46", "#58545e", "#7a7584", "#a6a0b4", "#d7d2e6"], // (kept: the tint tables match against it, so the frames it does not touch are unchanged)
   steel: ["#0b0c11", "#171a22", "#252935", "#363b49", "#4b5161", "#666d7e", "#8a91a2", "#b0b6c5", "#d6dae4", "#f2f4f9"], // (pass 8, Tim 2026-12-31: "his sword should gleam silver") cold dark grey to white silver
   rope: ["#140d0a", "#2b1d14", "#4a3220", "#6e4f30", "#94714a"],
   eye: ["#2a2240", "#6d6496", "#b8b0d8", "#efe9ff", "#ffffff"],
@@ -91,7 +92,7 @@ const RGB = PAL_HEX.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3,
 const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 const PAL32 = Uint32Array.from(RGB.map(([r, g, b]) => (LITTLE ? ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0 : ((r << 24) | (g << 16) | (b << 8) | 255) >>> 0)));
 // A tint table: each colour to the nearest (among the plain materials) of itself moved `a` toward `hex`.
-const PLAIN = ["ink", "stone", "stoneT", "cool", "haze", "shaft", "white", "skin", "linen", "hair", "steel", "marble", "cloak", "rope"].flatMap((k) => [...R[k]]);
+const PLAIN = ["ink", "stone", "stoneT", "cool", "haze", "shaft", "white", "skin", "linen", "hair", "iron", "marble", "cloak", "rope"].flatMap((k) => [...R[k]]);
 function tint(hex, a, into = PLAIN) {
   const t = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)], lut = new Uint8Array(256);
   for (let i = 0; i < RGB.length; i++) {
@@ -370,6 +371,9 @@ function* skirt(F, C, J, wind) {
     T.push(top); H.push([top[0] + hx / hl * L + nx * S.flare * (1 - k), top[1] + hy / hl * L + k * S.lift, top[2] + hz / hl * L + nz * S.flare * (1 - k)]); }
   for (let i = 0; i < S.n; i++) { quad(F, C, T[i], T[i + 1], H[i + 1], H[i], M_LINEN, (i & 1 ? -.06 : .04), true); if ((i & 3) === 3) yield; } // its folds: alternate panels a step apart in tone
 }
+// The skull's height (pass 8, Tim 2026-12-31: "the dome of his head is just a little bit too high"): its centre over the head's joint and
+// its half-height (was .075 and .185: the crown lowered from .26 to .21 over the joint; the brow, the eye and the jaw where they were).
+const SKULL = f({ y: .055, ry: .155 });
 // The Swordsman at pose s (0..3), its beard and hair moved by `wind` (-1..1). A barbarian's body: broad chest and shoulder masses,
 // muscled limbs (each limb's belly swelling), hands that grip; a strong bald skull with a heavy brow over the one eye; a full beard
 // from below the ears covering the jaw (no mouth), falling long to the chest; a linen wrap and rope belt; a crude nicked cleaver.
@@ -428,7 +432,7 @@ function* paintSwordsman(F, C, s, wind) {
   yield;
   // the head: a strong bald skull, the heavy brow ridge, the deep socket and the one eye, cheekbones, ears; no nose and no mouth (Tim, 2026-12-31: "the beard and the eye are good enough")
   for (let i = 0; i < 5; i++) { const sx = (i - 2) * .05 + (hash(i, 1, 58) - .5) * .02, w0 = wind * .04 * (1 + i * .1); capsule(F, C, add(hd, sx, -.02, -.13), add(hd, sx * 1.4 + w0, -.36 - hash(i, 2, 58) * .1, -.17), .02 + hash(i, 3, 58) * .01, .01, M_HAIR, texBeard(bsc)); }
-  ellipsoid(F, C, add(hd, 0, .075, -.025), .132, .185, .15, sk, (u, v, x, y) => texSkin(u, v, x, y) + (vnoise(x * .9, y * .9, 44) - .5) * .06);
+  ellipsoid(F, C, add(hd, 0, SKULL.y, -.025), .132, SKULL.ry, .15, sk, (u, v, x, y) => texSkin(u, v, x, y) + (vnoise(x * .9, y * .9, 44) - .5) * .06);
   ellipsoid(F, C, add(hd, 0, -.06, .03), .115, .11, .12, sk, texSkin);
   ellipsoid(F, C, add(hd, .132, -.04, -.0), .022, .045, .034, sk); ellipsoid(F, C, add(hd, -.132, -.04, -.0), .022, .045, .034, sk);
   ellipsoid(F, C, add(hd, 0, -.034, .122), .07, .046, .03, M_DEEP); // the socket, deep under the brow
@@ -438,36 +442,15 @@ function* paintSwordsman(F, C, s, wind) {
   ellipsoid(F, C, add(hd, 0, .07, .0), .085, .06, .13, sk, (u, v, x, y) => texSkin(u, v, x, y) + (((v + 1) * 3.2) % 1 < .2 && Math.abs(u) < .5 ? -.07 : 0)); // the furrowed forehead above it
   ellipsoid(F, C, add(hd, .07, -.07, .085), .04, .026, .03, sk, texSkin); ellipsoid(F, C, add(hd, -.07, -.07, .085), .04, .026, .03, sk, texSkin); // cheekbones
   yield;
-  // the beard (pass 8, Tim 2026-12-31: "it doesn't stick to his face ... like a sheet pasted on his face"): grown on the head, a shell
-  // over the jaw and cheeks cut along the face (under the eye, up the cheek, down below the ear), its cut edge broken in clumps (soft on
-  // the skin); its mass under the chin; the long fall from it in clumps to a point on the chest; a few locks lying on the fall's sides
-  { const bt = texBeard(bsc), Bh = BEARD_SHELL;
-    shell(F, C, add(hd, 0, Bh.c[0], Bh.c[1]), Bh.r[0], Bh.r[1], Bh.r[2], hd, M_HAIR, bt);
-    shell(F, C, add(hd, 0, -.155, .045), .14, .115, .125, hd, M_HAIR, bt);
+  // the beard: full from below the ears (sideburns), covering the jaw and where a mouth would be, falling long to a point on the chest
+  { const bt = texBeard(bsc);
+    for (const sg of [1, -1]) capsule(F, C, add(hd, sg * .118, -.045, -.005), add(hd, sg * .1, -.15, .07), .034, .05, M_HAIR, bt);
+    ellipsoid(F, C, add(hd, 0, -.155, .045), .14, .115, .125, M_HAIR, bt);
+    ellipsoid(F, C, add(hd, 0, -.12, .135), .085, .04, .045, M_HAIR, bt); // over the lip: no mouth
     const n = 13; for (let i = 0; i < n; i++) { const k = i / (n - 1), c = add(hd, wind * .06 * k * k, -.24 - .48 * k, .11 + .05 * k - .05 * k * k);
       ellipsoid(F, C, c, lerp(.125, .022, Math.pow(k, .85)), .075, lerp(.08, .024, k), M_HAIR, bt); }
-    for (let i = 0; i < 12; i++) { const sg = i & 1 ? 1 : -1, k = (i >> 1) / 6, a = add(hd, sg * lerp(.1, .035, k), -.2 - .34 * k, .1 + .05 * k), sw = wind * .03 * (1 + k); // locks lying on the fall, turned in along it
-      capsule(F, C, a, add(a, -sg * (.01 + hash(i, 4, 59) * .015) + sw, -.1 - hash(i, 5, 59) * .08, .012), .014, .006, M_HAIR, bt); } }
-}
-// The beard's shell: its centre (below and before the head's middle) and radii, as wide as the head and a little proud of it; its cut
-// along the face (heights from the head's middle): under the eye at the front, up the cheek to `side` round from the front, down below the
-// ear by `back`, none behind `reach`; how broken (clumped) the cut is.
-const BEARD_SHELL = f({ c: f([-.07, .02]), r: f([.14, .152, .146]), front: -.1, cheek: -.03, side: 1.15, ear: -.1, back: 1.75, reach: 2.1, soft: .018 });
-// An ellipsoid of hair kept only below the beard's cut on the head at `hd` (the cut taken in the body's frame from each pixel's point on
-// the surface, back through the camera): so its edge lies on the face and turns with it. Otherwise as `ellipsoid`.
-function shell(F, C, c, rx, ry, rz, hd, m, tex) {
-  proj(C, c[0], c[1], c[2]); const cx = PJ.x, cy = PJ.y, cd = PJ.d, Bh = BEARD_SHELL;
-  const ex = Math.sqrt((rx * C.cy) ** 2 + (rz * C.sy) ** 2) * C.U, ey = Math.sqrt((ry * C.cp) ** 2 + (rz * C.sp) ** 2) * C.U, ez = Math.sqrt((rx * C.sy) ** 2 + (rz * C.cy * C.cp) ** 2 + (ry * C.sp) ** 2) * C.U;
-  const x0 = Math.max(0, Math.floor(cx - ex)), x1 = Math.min(F.w - 1, Math.ceil(cx + ex)), y0 = Math.max(0, Math.floor(cy - ey)), y1 = Math.min(F.h - 1, Math.ceil(cy + ey)), ox = c[0] - hd[0], oy = c[1] - hd[1], oz = c[2] - hd[2];
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const u = (x + .5 - cx) / ex, v = (y + .5 - cy) / ey, q = u * u + v * v; if (q > 1) continue;
-    const w = Math.sqrt(1 - q), vx = u * ex / C.U, vy = -v * ey / C.U, vz = w * ez / C.U, by = vy * C.cp + vz * C.sp, wz = -vy * C.sp + vz * C.cp, bx = vx * C.cy - wz * C.sy, bz = vx * C.sy + wz * C.cy; // the point, back in the body's frame
-    const X = bx + ox, Y = by + oy, Z = bz + oz, a = Math.abs(Math.atan2(X, Z)); if (a > Bh.reach) continue;
-    const cut = a <= Bh.side ? lerp(Bh.front, Bh.cheek, (Math.sin(a) / Math.sin(Bh.side)) ** 2) : lerp(Bh.cheek, Bh.ear, cl((a - Bh.side) / (Bh.back - Bh.side)));
-    if (Y > cut + (bay(x, y) - .5) * Bh.soft * 2) continue;
-    const nx = u / ex, ny = -v / ey, nz = w / ez, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-    fput(F, y * F.w + x, cd + w * ez, nx / l, ny / l, nz / l, m, tex ? tex(u, v, x, y) : 0);
-  }
+    for (let i = 0; i < 12; i++) { const sg = i & 1 ? 1 : -1, k = (i >> 1) / 6, a = add(hd, sg * lerp(.13, .05, k), -.14 - .34 * k, .07 + .04 * k), sw = wind * .03 * (1 + k); // loose locks breaking its edge
+      capsule(F, C, a, add(a, sg * (.02 + hash(i, 4, 59) * .03) + sw, -.1 - hash(i, 5, 59) * .08, .01), .016, .006, M_HAIR, bt); } }
 }
 
 // ------------------------------------------------------------------------------------------------ the Wayfarer (behind, three-quarter)

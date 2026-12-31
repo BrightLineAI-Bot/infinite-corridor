@@ -261,7 +261,7 @@ function torsoGeom() { outline(POSE.chest, RIG.shoulderW, RIG.chestD, TS, J.shL.
 // The figure's one outline, behind every part: all its shapes (legs, arms, trunk, the wrap, skull and beard) in one path, stepped away from the light,
 // stroked and filled dark; the parts drawn over it leave it only round the outside.
 function silhouette(ctx, ghost) { const w = Math.max(.8, U * LT.sil), ox = -LT.x * w * LT.silShift, oy = -LT.y * w * LT.silShift;
-  ctx.beginPath(); legChain(0); chainPath(ctx, ox, oy); legChain(1); chainPath(ctx, ox, oy); armChain(false); chainPath(ctx, ox, oy); armChain(true); chainPath(ctx, ox, oy); torsoPath(ctx, ox, oy); wrapSil(ctx, ox, oy); skullPath(ctx, ox, oy); beardPath(ctx, ox, oy, 0); beardPath(ctx, ox, oy, 1);
+  ctx.beginPath(); legChain(0); chainPath(ctx, ox, oy); legChain(1); chainPath(ctx, ox, oy); armChain(false); chainPath(ctx, ox, oy); armChain(true); chainPath(ctx, ox, oy); torsoPath(ctx, ox, oy); wrapSil(ctx, ox, oy); skullPath(ctx, ox, oy); beardPath(ctx, ox, oy, 0); beardPath(ctx, ox, oy, 1); sidePath(ctx, ox, oy);
   ctx.strokeStyle = SK.sinew; ctx.lineWidth = w * 2; ctx.stroke(); if (!ghost) { ctx.fillStyle = SK.sinew; ctx.fill(); } }
 // A knob of bone or a muscle's mass (a knee, an elbow, a deltoid): an ellipse at (x, y), lit toward the key, shaded away from it.
 function mass(ctx, x, y, rx, ry, rot, C, far = false) { ctx.fillStyle = far ? C.shade : C.skin; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, TAU); ctx.fill();
@@ -406,8 +406,10 @@ const BEARD = { lag: 0, vy: 0 };
 // The head's measures for the frame (the outline needs its skull before the head is drawn).
 const HG = { hr: 0, hw: 0, fx: 0, fz: 1, yaw: 0 };
 function headGeom() { const yaw = POSE.chest * .6 + POSE.hips * .4; HG.yaw = yaw; HG.fz = Math.cos(yaw); HG.fx = Math.sin(yaw); HG.hr = RIG.headR * U; HG.hw = HG.hr * (.86 + .14 * Math.abs(HG.fx)); }
-// The skull: tall, a bald dome, the jaw broad under the beard (shifted ox, oy).
-function skullPath(ctx, ox, oy) { const h = J.head, hr = HG.hr, hw = HG.hw, x = h.x + ox, y = h.y + oy; ctx.moveTo(x - hw, y + hr * .1); ctx.bezierCurveTo(x - hw * 1.02, y - hr * .9, x - hw * .6, y - hr * 1.42, x, y - hr * 1.42); ctx.bezierCurveTo(x + hw * .6, y - hr * 1.42, x + hw * 1.02, y - hr * .9, x + hw, y + hr * .1);
+// The skull: a bald dome (pass 8, Tim 2026-12-31: "the dome of his head is just a little bit too high": `DOME` head radii over its middle,
+// was 1.42), the jaw broad under the beard (shifted ox, oy).
+const DOME = 1.2;
+function skullPath(ctx, ox, oy) { const h = J.head, hr = HG.hr, hw = HG.hw, x = h.x + ox, y = h.y + oy; ctx.moveTo(x - hw, y + hr * .1); ctx.bezierCurveTo(x - hw * 1.02, y - hr * .8, x - hw * .62, y - DOME * hr, x, y - DOME * hr); ctx.bezierCurveTo(x + hw * .62, y - DOME * hr, x + hw * 1.02, y - hr * .8, x + hw, y + hr * .1);
   ctx.quadraticCurveTo(x + hw * .95, y + hr * .85, x + HG.fx * hr * .2, y + hr * 1.05); ctx.quadraticCurveTo(x - hw * .95, y + hr * .85, x - hw, y + hr * .1); ctx.closePath(); }
 function head(ctx, P, t, quiet, lw) {
   headGeom(); const C = SK, u = U, h = J.head, fz = HG.fz, fx = HG.fx, hr = HG.hr;
@@ -418,7 +420,7 @@ function head(ctx, P, t, quiet, lw) {
   // the skull: tall, a bald dome, the jaw broad under the beard
   ctx.beginPath(); skullPath(ctx, 0, 0); ctx.fillStyle = C.skin; ctx.fill(); ctx.save(); ctx.clip();
   ctx.fillStyle = C.shade; ctx.beginPath(); ctx.ellipse(h.x + sx * hw * .55, h.y - hr * .1, hw * .6, hr * 1.4, 0, 0, TAU); ctx.fill(); ctx.fillStyle = C.deep; ctx.beginPath(); ctx.ellipse(h.x + sx * hw * .95, h.y, hw * .3, hr * 1.4, 0, 0, TAU); ctx.fill(); // the far side in shade
-  ctx.fillStyle = C.lit; ctx.beginPath(); ctx.ellipse(h.x - sx * hw * .3, h.y - hr * .95, hw * .45, hr * .32, -.3 * sx, 0, TAU); ctx.fill(); ctx.fillStyle = C.hi; ctx.beginPath(); ctx.ellipse(h.x - sx * hw * .38, h.y - hr * 1.05, hw * .2, hr * .1, -.3 * sx, 0, TAU); ctx.fill(); // the light on its crown
+  ctx.fillStyle = C.lit; ctx.beginPath(); ctx.ellipse(h.x - sx * hw * .3, h.y - hr * .8, hw * .45, hr * .28, -.3 * sx, 0, TAU); ctx.fill(); ctx.fillStyle = C.hi; ctx.beginPath(); ctx.ellipse(h.x - sx * hw * .38, h.y - hr * .9, hw * .2, hr * .09, -.3 * sx, 0, TAU); ctx.fill(); // the light on its crown
   ctx.restore(); // (its outline is the figure's own: silhouette)
   ctx.save(); ctx.beginPath(); ctx.rect(h.x + (sx > 0 ? hw * .3 : -hr * 3 - hw * .3), h.y - hr * 2, hr * 3, hr * 4); ctx.clip(); ctx.translate(-sx * u * .012, 0); ctx.beginPath(); skullPath(ctx, 0, 0); ctx.strokeStyle = C.rim; ctx.globalAlpha *= RIM.a; ctx.lineWidth = Math.max(.8, u * .014); ctx.stroke(); ctx.restore(); // its rim
   beard(ctx, C, u, face, 1); // the grey locks round the back of the head (pass 8: grown on it, as the beard is)
@@ -452,14 +454,20 @@ function head(ctx, P, t, quiet, lw) {
 // the sides; its clumps and how deep they part; the sway (head radii at the most) and its bound, the tips' lift as they swing, the idle
 // stir; how wide (head radii, as seen) a piece at the head's edge must be to hang its full length; how far past profile its fall still shows; the soft edge's width and strength; the shadow side's share; the jaw's turn (width, strength); the strands' strength; the locks'
 // sway; the cast shadow's offset and strength.
-const BEARD_K = Object.freeze({ n: 17, centre: 0, reach: 1.7, wide: .86, depth: .55, cheek: -.55, cheekSide: -.09, side: 1.35, below: -.32, jaw: -1.08, jawSide: -.45, jawPow: 1.6, narrowAt: -.1, narrow: .45, narrowPow: 1.6,
-  bulge: 1.07, fall: 2.3, fallPow: .95, sliver: .9, hide: .5, clumps: 5, notch: .2, sway: 1.1, maxSway: .35, lift: .25, idle: .03, feather: .1, featherA: .4, shade: .32, under: .22, underA: .3, strandA: .4, cast: .15, castA: .22 });
+const BEARD_K = Object.freeze({ n: 17, centre: 0, reach: 1.7, wide: .86, depth: .55, cheek: -.42, cheekSide: -.03, side: 1.3, below: -.24, jaw: -1.1, jawSide: -.48, jawPow: 1.6, narrowAt: -.1, narrow: .4, narrowPow: 1.6,
+  bulge: 1.12, fall: 2.6, fallPow: .75, sliver: .9, hide: .5, clumps: 6, notch: .16, fan: .22, sway: 1.1, maxSway: .35, lift: .25, idle: .03, feather: .1, featherA: .4, shade: .42, under: .22, underA: .3, strandA: .5, cast: .15, castA: .22, rag: .1 });
+// (Tim, 2026-12-31: the fuller beard of the throne close-up) Its side pieces: locks rooted along the sideburns and the jaw's sides (`at`
+// radians round from the front, `on` their share of the way from the top edge to the jaw line), hanging beside the fall with gravity and
+// the beard's sway, drifting a little out; their lengths and root widths (head radii); the drift.
+const BEARD_SIDE = Object.freeze({ at: Object.freeze([1.28, 1.5]), on: .55, len: Object.freeze([1.75, 1.35]), w: Object.freeze([.17, .13]), drift: .14 });
 // The grey locks (pass 8): the same kind of growth round the back of the head (centred behind it, `reach` either way), from below the
 // crown (`top`, `topSide` at its ends) to the nape (`nape`, `napeSide`), hanging a little past it; only their edge shows from the front.
 const LOCKS_K = Object.freeze({ ...BEARD_K, centre: Math.PI, reach: 1.15, top: -.3, topSide: -.4, nape: -.82, napeSide: -.62, bulge: 1.03, fall: .6, fallPow: .6, clumps: 4, notch: .3, sway: 1.5, idle: .04 });
 const HAIR = Object.freeze([BEARD_K, LOCKS_K]), BN = BEARD_K.n, HN = BN * 4; // two growths, each in at most two pieces
+const RAG = Object.freeze([.5, .1, .85, .3, .95, .05, .7, .25, .55, .2, .9, .4, .8, 0, .65, .35, .5]); // the beard's top edge, uneven sample by sample (broken hair, no clean line, no peak at the middle)
 const BTX = new Float32Array(HN), BTY = new Float32Array(HN), BJX = new Float32Array(HN), BJY = new Float32Array(HN), BFX = new Float32Array(HN), BFY = new Float32Array(HN);
-const BG = { pieces: new Int8Array(2), lit: false, lx: 0, ly: 0 }, BP = { x: 0, y: 0 }, BEARD_CAST = `rgba(0,0,0,${BEARD_K.castA})`;
+const BQ = new Float32Array(HN), SLX = new Float32Array(4), SLY = new Float32Array(4), SLTX = new Float32Array(4), SLTY = new Float32Array(4), SLW = new Float32Array(4);
+const BG = { pieces: new Int8Array(2), lit: false, lx: 0, ly: 0, sides: 0 }, BP = { x: 0, y: 0 }, BEARD_CAST = `rgba(0,0,0,${BEARD_K.castA})`;
 // The head's radius at height y (head radii, up from its middle): full above the jaw, narrowing toward the chin.
 function beardRad(y) { const Bk = BEARD_K; return y >= Bk.narrowAt ? 1 : 1 - Bk.narrow * Math.pow(Math.min(1, (Bk.narrowAt - y) / (Bk.narrowAt - Bk.jaw)), Bk.narrowPow); }
 // A growth's top edge `p` radians round from its middle: the beard's low under the eye, up the cheek, down again behind it to below the
@@ -477,21 +485,31 @@ function beardGeom(t, quiet) {
     for (let k = -1; k <= 1; k++) { const off = k * TAU + H.centre, lo = Math.max(ff - Math.PI / 2, -R + off), hi = Math.min(ff + Math.PI / 2, R + off); if (hi - lo < .02 || n >= 2) continue; const o = (h * 2 + n++) * BN, Lmax = H.fall * hr * vs * hang;
       let x0 = 1e9, x1 = -1e9;
       for (let i = 0; i < BN; i++) { const phi = lo + (hi - lo) * i / (BN - 1), q = phi - off, p = Math.abs(q), j = o + i;
-        beardPt(phi, beardTop(H, p), 1, c, s, sc); BTX[j] = BP.x; BTY[j] = BP.y; beardPt(phi, beardJaw(H, p), H.bulge, c, s, sc); BJX[j] = BP.x; BJY[j] = BP.y; x0 = Math.min(x0, BP.x, BTX[j]); x1 = Math.max(x1, BP.x, BTX[j]); }
+        beardPt(phi, beardTop(H, p) + (h ? 0 : H.rag * (RAG[i] - .5)), 1, c, s, sc); BTX[j] = BP.x; BTY[j] = BP.y; /* its top edge ragged: broken hair rising unevenly onto the cheeks, no clean line, no peak */ beardPt(phi, beardJaw(H, p), H.bulge, c, s, sc); BJX[j] = BP.x; BJY[j] = BP.y; x0 = Math.min(x0, BP.x, BTX[j]); x1 = Math.max(x1, BP.x, BTX[j]); }
       const Lp = Lmax * Math.min(1, (x1 - x0) / (hr * H.sliver)); // a piece seen edge-on at the head's outline hangs no longer than it shows wide (no thin stick off the side)
-      for (let i = 0; i < BN; i++) { const phi = lo + (hi - lo) * i / (BN - 1), q = phi - off, p = Math.abs(q), j = o + i;
+      for (let i = 0; i < BN; i++) { const phi = lo + (hi - lo) * i / (BN - 1), q = phi - off, p = Math.abs(q), j = o + i; BQ[j] = q;
         const fw = Math.pow(Math.cos(Math.min(1, p / R) * Math.PI / 2), H.fallPow), L = Lp * fw * (1 - H.notch * (.5 - .5 * Math.cos(Math.PI * H.clumps * q / R))), dx = sway * Math.pow(fw, 1.5) + (quiet ? 0 : Math.sin(t * 1.7 + q * 1.3 + h) * H.idle * hr * fw);
-        BFX[j] = BJX[j] + dx; BFY[j] = BJY[j] + L - Math.abs(dx) * H.lift; } }
+        BFX[j] = BJX[j] + dx + (h ? 0 : (BJX[j] - J.head.x) * H.fan * L / (Lp || 1)); BFY[j] = BJY[j] + L - Math.abs(dx) * H.lift; } } // (the beard fanning out a little as it falls)
     BG.pieces[h] = n; }
+  BG.sides = 0; const Sd = BEARD_SIDE; // its side pieces, on this side of the head's outline
+  for (let sd = -1; sd <= 1; sd += 2) for (let i = 0; i < Sd.at.length; i++) { const phi = sd * Sd.at[i], p = Sd.at[i]; const hg = Math.max(0, Math.min(1, (HG.fz + Bk.hide) / Bk.hide)); if (Math.cos(phi - ff) < .1 || hg <= .05) continue; const top = beardTop(Bk, p), y = top + (beardJaw(Bk, p) - top) * Sd.on, q = BG.sides++; // (hanging on the far side of the body from here: unseen)
+    beardPt(phi, y, Bk.bulge, c, s, sc); SLX[q] = BP.x; SLY[q] = BP.y; const L = Sd.len[i] * hr * vs * hg, dx = (bound * Bk.sway * .8 + (quiet ? 0 : Math.sin(t * 1.9 + phi * 2) * Bk.idle * hr) + Math.sign(BP.x - J.head.x) * Sd.drift * hr * Math.max(0, HG.fz)) * hg;
+    SLTX[q] = BP.x + dx; SLTY[q] = BP.y + L - Math.abs(dx) * Bk.lift * .5; SLW[q] = Sd.w[i] * hr; }
   const pl = Math.atan2(Math.sin(-.6 - HG.yaw), Math.cos(-.6 - HG.yaw)); BG.lit = Math.abs(pl) < Bk.reach * .9 && Math.cos(pl - ff) > .2; // the part of the beard turned to the key
   if (BG.lit) { const p = Math.abs(pl); beardPt(pl, (beardTop(Bk, p) + beardJaw(Bk, p)) / 2, (1 + Bk.bulge) / 2, c, s, sc); BG.lx = BP.x; BG.ly = BP.y; }
 }
+// The side pieces' shapes (shifted ox, oy): tapering locks from their roots to their points.
+function sidePath(ctx, ox, oy) { for (let q = 0; q < BG.sides; q++) { const x = SLX[q] + ox, y = SLY[q] + oy, tx = SLTX[q] + ox, ty = SLTY[q] + oy, w = SLW[q], mx = (x + tx) / 2, my = (y + ty) / 2;
+  ctx.moveTo(x - w, y); ctx.quadraticCurveTo(mx - w * .7, my, tx, ty); ctx.quadraticCurveTo(mx + w * .7, my, x + w, y); ctx.closePath(); } }
+function sides(ctx, C, u) { if (!BG.sides) return; const ga = ctx.globalAlpha;
+  ctx.beginPath(); sidePath(ctx, 0, 0); ctx.fillStyle = C.hairDark; ctx.fill(); ctx.save(); ctx.clip(); const r = HG.hr * .12; ctx.beginPath(); sidePath(ctx, LT.x * r, LT.y * r); ctx.fillStyle = C.hair; ctx.fill(); // shaded as the beard is
+  ctx.strokeStyle = C.hairLit; ctx.globalAlpha = ga * .6; ctx.lineWidth = Math.max(.7, u * .01); ctx.beginPath(); for (let q = 0; q < BG.sides; q++) { ctx.moveTo(SLX[q] - SLW[q] * .3, SLY[q]); ctx.quadraticCurveTo((SLX[q] + SLTX[q]) / 2 - SLW[q] * .3, (SLY[q] + SLTY[q]) / 2, SLTX[q], SLTY[q]); } ctx.stroke(); ctx.globalAlpha = ga; ctx.restore(); }
 // A growth's shape (shifted ox, oy; h 0 the beard, 1 the locks): its top edge across, down its side, the fall's clumped end back, up the other side.
 function beardPath(ctx, ox, oy, h = 0) { for (let p = 0; p < BG.pieces[h]; p++) { const o = (h * 2 + p) * BN, e = o + BN - 1; ctx.moveTo(BTX[o] + ox, BTY[o] + oy); for (let i = o + 1; i <= e; i++) ctx.lineTo(BTX[i] + ox, BTY[i] + oy);
   ctx.lineTo(BJX[e] + ox, BJY[e] + oy); for (let i = e; i >= o; i--) ctx.lineTo(BFX[i] + ox, BFY[i] + oy); ctx.lineTo(BJX[o] + ox, BJY[o] + oy); ctx.closePath(); } }
 function beard(ctx, C, u, face, h = 0) {
   const H = HAIR[h], hr = HG.hr, ga = ctx.globalAlpha, np = BG.pieces[h]; if (!np) return;
-  if (!h) { ctx.fillStyle = BEARD_CAST; ctx.beginPath(); beardPath(ctx, -LT.x * hr * H.cast, -LT.y * hr * H.cast, h); ctx.fill(); } // its shadow on the chest
+  if (!h) { ctx.fillStyle = BEARD_CAST; ctx.beginPath(); beardPath(ctx, -LT.x * hr * H.cast, -LT.y * hr * H.cast, h); sidePath(ctx, -LT.x * hr * H.cast, -LT.y * hr * H.cast); ctx.fill(); sides(ctx, C, u); } // its shadow on the chest; its side pieces, behind the fall
   if (face || h) { ctx.strokeStyle = C.hair; ctx.globalAlpha = ga * H.featherA; ctx.lineCap = "butt"; ctx.lineWidth = hr * H.feather * 2; ctx.beginPath(); // its edge on the skin, soft: feathered over it
     for (let p = 0; p < np; p++) { const o = (h * 2 + p) * BN; ctx.moveTo(BTX[o + 1], BTY[o + 1]); for (let i = o + 2; i < o + BN - 1; i++) ctx.lineTo(BTX[i], BTY[i]); } ctx.stroke();
     ctx.lineWidth = Math.max(.7, u * .01); ctx.beginPath(); for (let p = 0; p < np; p++) for (let i = (h * 2 + p) * BN + 2; i < (h * 2 + p) * BN + BN - 2; i += 2) { ctx.moveTo(BTX[i], BTY[i] + hr * .05); ctx.lineTo(BTX[i] + (i % 4 ? 1 : -1) * hr * .03, BTY[i] - hr * .13); } ctx.stroke(); // stray hairs over the edge
@@ -500,9 +518,10 @@ function beard(ctx, C, u, face, h = 0) {
   const r = HG.hw * H.shade; ctx.beginPath(); beardPath(ctx, LT.x * r, LT.y * r, h); ctx.fillStyle = C.hair; ctx.fill(); // its shadow side, stepped back from the light
   if (!h && BG.lit) { ctx.fillStyle = C.hairLit; ctx.beginPath(); ctx.ellipse(BG.lx, BG.ly, HG.hw * .34, hr * .3, 0, 0, TAU); ctx.fill(); } // the light on the jaw's mass toward the key
   ctx.strokeStyle = C.hairDark; ctx.globalAlpha = ga * H.underA; ctx.lineWidth = hr * H.under; ctx.beginPath(); for (let p = 0; p < np; p++) { const o = (h * 2 + p) * BN; ctx.moveTo(BJX[o], BJY[o] + hr * .08); for (let i = o + 1; i < o + BN; i++) ctx.lineTo(BJX[i], BJY[i] + hr * .08); } ctx.stroke(); ctx.globalAlpha = ga; // the jaw (the nape) turning under it
-  if (u > 14) { ctx.lineWidth = Math.max(.7, u * .011); ctx.globalAlpha = ga * H.strandA; // its strands, a few: from the skin over the jaw's curve and down the fall, in two tones
-    for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? C.hairLit : C.hairDark; ctx.beginPath();
-      for (let p = 0; p < np; p++) for (let i = 2; i < BN - 2; i += 2) { if ((i % 4 === 0) !== !!pass) continue; const j = (h * 2 + p) * BN + i, jx = BJX[j], jy = BJY[j], fx = BFX[j] - jx, fy = BFY[j] - jy, e = .72 + .16 * ((i * 7) % 3) / 2;
+  if (u > 14) { ctx.lineWidth = Math.max(.7, u * .012); ctx.globalAlpha = ga * H.strandA; // its strands in clumps (as its fall parts): dark where the clumps part, light down their middles, finer strands between
+    for (let pass = 0; pass < 3; pass++) { ctx.strokeStyle = pass === 1 ? C.hairLit : C.hairDark; if (pass === 2) { ctx.globalAlpha = ga * H.strandA * .45; ctx.lineWidth = Math.max(.6, u * .008); } ctx.beginPath();
+      for (let p = 0; p < np; p++) for (let i = 1; i < BN - 1; i++) { const j = (h * 2 + p) * BN + i, cq = Math.cos(Math.PI * H.clumps * BQ[j] / H.reach); if (pass === 0 ? cq > -.55 : pass === 1 ? cq < .7 : (i & 1) === 0 || cq < -.55 || cq > .7) continue;
+        const jx = BJX[j], jy = BJY[j], fx = BFX[j] - jx, fy = BFY[j] - jy, e = pass === 1 ? .8 : .92 - .1 * (i % 3) / 2;
         ctx.moveTo(BTX[j], BTY[j] + hr * .08); ctx.quadraticCurveTo(jx, jy, jx + fx * .3, jy + fy * .3); ctx.lineTo(jx + fx * e, jy + fy * e); } ctx.stroke(); }
     ctx.globalAlpha = ga; }
   ctx.restore(); }
