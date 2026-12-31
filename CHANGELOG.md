@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: World-beast warnings are one shared system. The Unfolder, Wandering Belfry, Gnomon, Lodestar Keel, Errata, Stormwheel, Sidelong and Joka draw every warning in the same danger pink, covering exactly where the blow lands (several Joka, Belfry and Errata warnings were narrower than their hits), and no world-beast attack winds up in under 0.62 s.
 - Release 1558, capture scenes refined.
   - **Lumenlynx:** rebuilt as a wiry white beast with an indigo quill ridge.
   - **Smooth bodies:** tails and serpent bodies are one smooth form (Lumenlynx, Sun Titan, King Cobra, Mimic Eye, Stegosaurus, Tremor Worm).
