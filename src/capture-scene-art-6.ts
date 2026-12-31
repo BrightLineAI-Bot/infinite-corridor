@@ -448,33 +448,36 @@ export const COLOSSUS_PALETTE = f({
   d0: "#3a3440", d1: "#6a6270", d2: "#9a92a0", tx: "#f2ece8",
 });
 export const COLOSSUS_SCENE = f({ dur: 7800, title: "The Rift Colossus" });
+// Refinement (2026-12-31): one massive stone giant in big hewn planes (the painter's `facet`), not cobbles; the rim only on the
+// edges that face the window, and quieter.
 const COLOSSUS_MATS = f({
-  hide: { ramp: ["ink", "r0", "r1", "r2", "r3", "r4"], tex: "facets", texK: 1, rim: "w1", dither: .15 },
-  far: { ramp: ["ink", "ink", "r0", "r1", "r2", "r3"], tex: "facets", texK: .9, rim: "w1", dither: .15 },
-  plate: { ramp: ["ink", "r1", "r2", "r3", "r4", "r5"], tex: "facets", texK: 1, rim: "w2", dither: .15 },
-  head: { ramp: ["ink", "hd0", "hd1", "hd2"], tex: "facets", texK: .6, rim: "w1", dither: .15 },
+  hide: { ramp: ["ink", "r0", "r1", "r2", "r3", "r4"], tex: "soft", texK: .2, facet: 28, facetTilt: .12, rim: "w1", rimDither: false, dither: .1 },
+  far: { ramp: ["ink", "ink", "r0", "r1", "r2", "r3"], tex: "soft", texK: .2, facet: 24, facetTilt: .12, rim: "w0", rimDither: false, dither: .1 },
+  plate: { ramp: ["ink", "r1", "r2", "r3", "r4", "r5"], tex: "soft", texK: .2, facet: 32, facetTilt: .12, rim: "w1", rimDither: false, dither: .1 },
+  head: { ramp: ["ink", "hd0", "hd1", "hd2"], tex: "soft", texK: .2, facet: 12, facetTilt: .1, rim: "w0", rimDither: false, dither: .1 },
+  seam: { ramp: ["c0", "c1", "c2"], emit: .6, dither: .2 },
   eye: { ramp: ["c1", "c2", "c3"], emit: 1, spec: .3, glint: "c3" },
 });
-// arm: 0 low, 1 raised high, 2 brought down to the floor.
+// arm: 0 low, 1 raised high, 2 brought down to the floor. Feet on y 0, about 250 units to the shoulders' crown.
 function colossusParts({ arm = 0 }, o, K) {
   const R = sculptRig(o, K), lerp = (a, b, k) => a + (b - a) * k;
-  const up = arm <= 1 ? arm : 0, slam = arm > 1 ? 1 : 0;
-  // short pillar legs under the mass
-  for (const [s, m, z] of [[-1, "far", -10], [1, "hide", 10]]) { R.tube([[s * 30, -86, 26, z], [s * 34, -40, 23, z], [s * 36, -10, 22, z]], m, 1); R.e([s * 38, -8, z + 4], [26, 10, 20], m, 0, 1); }
-  // the off arm, small, hanging forward
-  R.tube([[-58, -188, 18, -10], [-76, -146, 15, -8], [-72, -110, 13, -4]], "far", 1); R.e([-72, -98, -2], [14, 13, 12], "far", .2, 1);
-  // one mass: hips, a vast barrel trunk, the shoulders a ridge of stone it carries its head low between
-  R.e([0, -98, 0], [38, 26, 28], "hide", 0, 1); R.e([2, -150, 2], [50, 42, 32], "hide", 0, 1); R.e([6, -192, 0], [76, 36, 38], "plate", 0, 1);
-  R.e([28, -206, 8], [36, 22, 26], "plate", .3, 1); R.e([-34, -200, 6], [30, 20, 24], "plate", -.3, 1);
-  // the head, small and dark, sunk forward; one copper eye
-  R.e([-8, -226, 18], [19, 16, 17], "head", 0, 2); R.e([-6, -216, 26], [14, 8, 12], "head", 0, 2);
-  R.e([-2, -226, 34], [3.6, 2.6, 3], "eye", 0, 0);
+  const up = arm <= 1 ? arm : 0, slam = arm > 1 ? 1 : 0, lean = slam * 8;
+  // pillar legs, short and massive, planted wide; feet like fallen blocks
+  for (const [s, m, z] of [[-1, "far", -10], [1, "hide", 10]]) { R.tube([[s * 26, -92, 24, z], [s * 32, -48, 20, z + 4], [s * 34, -14, 17, z]], m, 1); R.e([s * 36 + 4, -9, z + 6], [23, 10, 20], m, 0, 1); }
+  // the off arm, smaller, hanging forward, its hand half-closed
+  R.tube([[-48 + lean, -196, 20, -8], [-64 + lean, -150, 15, -6], [-60 + lean, -108, 12, -2]], "far", 1); R.e([-60 + lean, -96, 0], [13, 14, 12], "far", .2, 1);
+  // one mass: hips, a waist, the chest a great wedge widening to the shoulders, a ridge of stone the head sinks into
+  R.e([0, -104, 0], [36, 24, 26], "hide", 0, 1); R.e([2, -130, 2], [38, 24, 26], "hide", 0, 1);
+  R.e([4 + lean * .5, -168, 4], [60, 40, 34], "plate", 0, 1); R.e([8 + lean, -200, 0], [68, 24, 32], "plate", 0, 1);
+  R.e([-38 + lean, -196, 4], [26, 22, 24], "plate", -.3, 1);
+  // the head, small and dark, sunk forward between the shoulders; one copper eye
+  R.e([-6 + lean, -214, 22], [15, 13, 15], "head", 0, 2); R.e([-4 + lean, -207, 30], [12, 7, 10], "head", 0, 2);
+  R.e([-1 + lean, -215, 36], [3.4, 2.4, 3], "eye", 0, 0);
   // the great right arm: a shoulder boulder, the upper arm, the forearm, a fist like a fallen block
-  const sh = [62, -200], el = slam ? [104, -120] : [lerp(96, 112, up), lerp(-132, -238, up)], fi = slam ? [96, -24] : [lerp(84, 96, up), lerp(-64, -240, up)];
-  R.e([sh[0], sh[1], 14], [34, 30, 30], "hide", 0, 1);
-  R.tube([[sh[0] + 6, sh[1] + 6, 30, 18], [el[0], el[1], 27, 22], [fi[0], fi[1], 26, 26]], "hide", 1);
+  const sh = [62 + lean, -196], el = slam ? [104, -122] : [lerp(98, 112, up), lerp(-128, -236, up)], fi = slam ? [98, -26] : [lerp(88, 98, up), lerp(-62, -244, up)];
+  R.e([sh[0], sh[1], 12], [36, 32, 30], "plate", 0, 1);
+  R.tube([[sh[0] + 6, sh[1] + 8, 30, 18], [el[0], el[1], 25, 22], [fi[0], fi[1], 23, 26]], "hide", 1);
   R.e([fi[0], fi[1] + (up > .5 ? -8 : 8), 30], [30, 27, 26], "plate", up * .3, 1);
-  // the seams where it was gathered, glowing faintly copper
   return R.P;
 }
 function* colossusScene(calm) {
@@ -488,7 +491,7 @@ function* colossusScene(calm) {
   yield;
   for (const [x0, x1, s] of [[-4, 30, 1], [150, W + 4, -1]]) paintRock(g, W, H, [[x0, -4], [x1, -4], [x1, 300], [x0, 300]], { cell: 9, stretch: [.6, 1.8], value: -.04, gain: .45, ramp: ["ink", "ink", "h0", "h1", "h2"], key: [s, -.2, .5], lip: "h3", lipW: 1, lipMin: .5, seed: 6313 + x0 });
   paintRock(g, W, H, [[-4, 276], [W + 4, 276], [W + 4, H + 4], [-4, H + 4]], { cell: 12, stretch: [2.4, .5], value: .08, gain: .55, ramp: ["ink", "h0", "h1", "h2", "h3", "h4"], key: [0, -.7, .5], lip: "w1", lipW: 1, lipMin: .4, seed: 6315 }); yield;
-  const o = [72, 266], K = .82, light = { key: [.2, .2, .9], keyK: .32, amb: .03, fill: .05, wrap: .2, gamma: 1.5, rim: [0, -1], rimK: 2.2, outline: "ink", edgeRim: false, rough: .03, line: 9 };
+  const o = [72, 266], K = .82, light = { key: [-.5, -.45, .7], keyK: .6, amb: .02, fill: .04, wrap: .15, gamma: 1.7, rim: [-.1, -1], rimK: 1.3, outline: "ink", edgeRim: false, rough: 0, line: 9 };
   const poses = calm ? { slam: [{ arm: 2 }] } : { low: [{ arm: 0 }], rise: [{ arm: .5 }], high: [{ arm: 1 }], slam: [{ arm: 2 }] };
   const spr = yield* poseSprite((p) => paintBody(colossusParts(p, o, K), { w: W, h: 268, mats: COLOSSUS_MATS, light, seed: 6316 }), poses, o, 2);
   const CK = calm ? [{ t: 0, x: 72, y: 296, pose: "slam" }] : keysOf([[0, 72, 298, { pose: "low" }], [2.2, null, null, { pose: "rise" }], [2.8, null, null, { pose: "high" }], [4.0, null, null, { pose: "slam" }], [4.0, 72, 298], [4.2, 72, 296]]);

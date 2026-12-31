@@ -173,6 +173,10 @@ export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null })
     if (q.sg && (q.k === "cap" || q.k === "ell")) { if (!sculpt.has(q.sg)) sculpt.set(q.sg, []); sculpt.get(q.sg).push(q); return; }
     if (q.k === "cap") rasterCap(Fd, q, m, g); else if (q.k === "ell") rasterEll(Fd, q, m, g); else if (q.k === "mem") rasterMem(Fd, q, m, g, seed + 7); else if (q.k === "cyl") rasterCyl(Fd, q, m, g); else if (q.k === "box") rasterBox(Fd, q, m, g); });
   for (const list of sculpt.values()) rasterSculpt(Fd, list, names, mats, seed);
+  // cut planes (2026-12-31, the Rift Colossus; additive): a material's `facet` (pixels) flattens its surface into big flat
+  // planes, each jittered cell taking the mean normal under it (tilted a little at random), so stone reads as hewn slabs,
+  // a fine dark seam where two planes meet at a turn
+  const FC = facetCells(Fd, names, mats, seed);
   const { Z, N, M, F, G } = Fd, K = norm3(light.key), keyK = light.keyK ?? .8, amb = light.amb ?? .12, fillK = light.fill ?? .18, wrap = light.wrap ?? PAINT.wrap;
   const [rx0, ry0] = light.rim || [0, 1], rl = Math.hypot(rx0, ry0) || 1, RX = rx0 / rl, RY = ry0 / rl, rimK = light.rimK ?? .9, H = norm3([K[0], K[1], K[2] + 1]);
   // cavity: the height blurred (a box, twice) minus the height; deep where a part meets another
@@ -199,6 +203,7 @@ export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null })
     if (F[p] === 1 && mat.vein) { const vr = ramp.indexOf(mat.vein); v -= .18; void vr; }
     let lv = Math.floor(cl(v) * (n - 1) + .5 + (bay(x, y) - .5) * (mat.dither ?? PAINT.dither)); lv = Math.max(0, Math.min(n - 1, lv));
     if (behind) lv = Math.max(0, lv - 2);
+    if (FC && FC[p]) lv = Math.max(0, lv - 1);
     let name = ramp[lv];
     if (F[p] === 1 && mat.vein) name = mat.vein;
     const rimT = (1 - nz) * (1 - nz) * cl(nx * RX + ny * RY);
@@ -213,6 +218,25 @@ export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null })
     const edge = (x === 0 || out[p - 1] < 0) || (x === w - 1 || out[p + 1] < 0) || (y === 0 || out[p - w] < 0) || (y === h - 1 || out[p + w] < 0);
     if (edge && vnoise(x / 1.7, y / 1.7, seed + 51) < light.rough * .55) kill.push(p); } for (const p of kill) out[p] = -1; }
   return { w, h, grid: out, names: names2 };
+}
+function facetCells(Fd, names, mats, seed) {
+  const { w, h, N, M } = Fd; let any = false; for (const nm of names) if (mats[nm].facet) any = true; if (!any) return null;
+  const id = new Int32Array(w * h).fill(-1), seam = new Uint8Array(w * h), sums = new Map();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = y * w + x, m = M[p]; if (!m) continue; const mat = mats[names[m - 1]], fs = mat.facet; if (!fs) continue;
+    const X = x / fs, Y = y / (fs * .8), ix = Math.floor(X), iy = Math.floor(Y); let b1 = 9, b2 = 9, bk = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = ix + i + vnoise(ix + i, iy + j, seed + 91) * .9, cy = iy + j + vnoise(ix + i + 40, iy + j, seed + 91) * .9, d = (X - cx) ** 2 + (Y - cy) ** 2; if (d < b1) { b2 = b1; b1 = d; bk = (iy + j + 512) * 4096 + (ix + i + 512) + m * 1e7; } else if (d < b2) b2 = d; }
+    id[p] = bk; if (Math.sqrt(b2) - Math.sqrt(b1) < .045) seam[p] = 1;
+    let sm = sums.get(bk); if (!sm) { sm = [0, 0, 0, vnoise(bk % 4096, bk / 4096 | 0, seed + 93) - .5, vnoise(bk % 4096 + 7, bk / 4096 | 0, seed + 94) - .5]; sums.set(bk, sm); }
+    sm[0] += N[p * 3]; sm[1] += N[p * 3 + 1]; sm[2] += N[p * 3 + 2];
+  }
+  for (let p = 0; p < w * h; p++) { const k = id[p]; if (k < 0) continue; const sm = sums.get(k), mat = mats[names[M[p] - 1]], tl = mat.facetTilt ?? .25;
+    let nx = sm[0] + sm[3] * tl * Math.abs(sm[2]) * 2, ny = sm[1] + sm[4] * tl * Math.abs(sm[2]) * 2, nz = sm[2]; const l = Math.hypot(nx, ny, nz) || 1; N[p * 3] = nx / l; N[p * 3 + 1] = ny / l; N[p * 3 + 2] = nz / l; }
+  // a seam only where the planes on either side really turn
+  for (let p = 0; p < w * h; p++) { if (!seam[p]) continue; const x = p % w, y = (p / w) | 0; let turn = 0;
+    for (const q of [p - 1, p + 1, p - w, p + w]) { if (q < 0 || q >= w * h || id[q] < 0 || id[q] === id[p]) continue; const d = N[p * 3] * N[q * 3] + N[p * 3 + 1] * N[q * 3 + 1] + N[p * 3 + 2] * N[q * 3 + 2]; if (d < .95) turn = 1; }
+    seam[p] = turn; void x; void y; }
+  return seam;
 }
 // A backlit creature (the art bible's light plan): little key, a hot wide rim from the light behind, the rest in shadow.
 export const backlight = (rim, key = [0, -.6, .5], o = {}) => ({ key, keyK: .4, amb: .02, fill: .04, wrap: .12, gamma: 1.6, rim, rimK: 2, outline: "ink", rough: .5, ...o });
