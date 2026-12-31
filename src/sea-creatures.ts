@@ -50,8 +50,10 @@ export const SEA_CREATURES = {
 // Sea bosses (Tim, 2026-12-30: "They scale like the Margin Wardens... two times the Margin Wardens"). A Margin Warden is
 // MARGIN_RULES.warden.revenantShare (.5) of the Gate Revenant tuned to this Wayfarer (monster-pack.ts tuneGatePredator), then
 // the section's regional threat as a foe tuned to the Wayfarer takes it (game.ts regionalScale: the region's hp and damage
-// multipliers, no beast ramp, no ordinary threat), then the Threat Sigil's health. A sea boss takes the same path at
-// `seaRef.revenantShare` (2 × .5) of the Gate Revenant, times its own row: `hp` its health, `blow` every strike it makes. The
+// multipliers, no beast ramp, no ordinary threat), then the Threat Sigil's health. A sea boss takes the same path with
+// `seaRef.hpShare` (2 × .5) of the Gate Revenant's health and `seaRef.blowShare` (.5, a warden's own) of its blow (Tim,
+// 2026-12-30: "bring down the one shots... so they hit about as hard as a warden"), times its own row: `hp` its health,
+// `blow` every strike it makes. The
 // lunging pair surface for only part of a cycle, so they carry less health; the krakens' tentacles add blows of their own, so
 // the krakens strike a little lighter; the Elder Wyrm, the grotto's last guardian, holds the most. Rows average about 1.
 // A tentacle strikes with its kraken's blow and has `tentacle.strikes` of the Wayfarer's reference strike as health
@@ -59,7 +61,7 @@ export const SEA_CREATURES = {
 // Game.tuneSeaSummon apply it and stamp `seaBossTuned` (the version), which regional scaling and Immersion then leave alone.
 export const SEA_BOSS_POWER = Object.freeze({
   version: 1,
-  seaRef: Object.freeze({ revenantShare: 1 }),
+  seaRef: Object.freeze({ hpShare: 1, blowShare: .5 }),
   kinds: Object.freeze({
     tyrantMosasaur: Object.freeze({ hp: .8, blow: 1.15 }),
     undertowLeviathan: Object.freeze({ hp: .7, blow: 1.05 }),
@@ -73,8 +75,8 @@ export const SEA_BOSS_POWER = Object.freeze({
 export const seaBossRow = (kind) => SEA_BOSS_POWER.kinds[kind] || null;
 // A sea boss's health and blow before its region: `rev` the Gate Revenant tuned to this Wayfarer ({ maxHp, damage }).
 export function seaBossVitals(kind, rev) {
-  const row = seaBossRow(kind), k = SEA_BOSS_POWER.seaRef.revenantShare; if (!row || !rev) return null;
-  return { hp: Math.max(1, Math.round((Number(rev.maxHp) || 0) * k * row.hp)), damage: Math.max(1, Math.round((Number(rev.damage) || 0) * k * row.blow)) };
+  const row = seaBossRow(kind), R = SEA_BOSS_POWER.seaRef; if (!row || !rev) return null;
+  return { hp: Math.max(1, Math.round((Number(rev.maxHp) || 0) * R.hpShare * row.hp)), damage: Math.max(1, Math.round((Number(rev.damage) || 0) * R.blowShare * row.blow)) };
 }
 // A tentacle's health: the Wayfarer's reference strike × SEA_BOSS_POWER.tentacle.strikes.
 export const tentacleHealth = (strike) => Math.max(1, Math.round((Number(strike) || 0) * SEA_BOSS_POWER.tentacle.strikes));

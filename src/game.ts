@@ -11613,8 +11613,8 @@ export class Game {
       e.threatRing = now.ring; e.xpMultiplier = now.xpMultiplier; if (Number.isFinite(now.baseRing)) e.immersionRing = now.ring; else delete e.immersionRing;
     }
   }
-  // Sea bosses (sea-creatures.ts SEA_BOSS_POWER; Tim, 2026-12-30): a Margin Warden's path at twice its share. The Gate Revenant
-  // tuned to this Wayfarer (tuneGatePredator) × seaRef.revenantShare × the kind's row, then the section's regional hp and damage
+  // Sea bosses (sea-creatures.ts SEA_BOSS_POWER; Tim, 2026-12-30): a Margin Warden's path, twice its health and its own blow. The
+  // Gate Revenant tuned to this Wayfarer (tuneGatePredator) × seaRef.hpShare / blowShare × the kind's row, then the section's regional hp and damage
   // multipliers as regionalScale gives a foe tuned to the Wayfarer (no beast ramp, no ordinary threat), then the Threat Sigil's
   // health. Stamped `seaBossTuned`, so regional scaling (scaleFresh), Immersion (retuneImmersion) and the dungeon threat pass
   // leave it be. Any other sea creature is returned as it is.

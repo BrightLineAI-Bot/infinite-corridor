@@ -1,5 +1,5 @@
-// Sea bosses at twice a Margin Warden (Tim, 2026-12-30: "They scale like the Margin Wardens... two times the Margin
-// Wardens"). sea-creatures.ts SEA_BOSS_POWER; game.ts tuneSeaBoss and tuneSeaSummon.
+// Sea bosses at twice a Margin Warden's health and a warden's blow (Tim, 2026-12-30: "They scale like the Margin Wardens...
+// two times the Margin Wardens"; then "bring down the one shots... so they hit about as hard as a warden"). sea-creatures.ts SEA_BOSS_POWER; game.ts tuneSeaBoss and tuneSeaSummon.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,15 +24,15 @@ function at(s, rx, ry = 0) { const g = new Game(s, 0); g.rx = rx; g.ry = ry; g.l
 const sw = (n) => { const hits = [], w = { player: { x: 16, y: 16 }, hits, water: () => true, hurt: (d, e) => hits.push(d), pull() {}, summon() {}, tentacles: () => 0, ink() {}, ownerDead: () => false }; return w; };
 function runUntilHit(e, w, secs = 20) { for (let t = 0; t < secs && !w.hits.length; t += 1 / 30) { updateSeaCreature(e, w, 1 / 30); if (e.sea.phase === 'hold') w.player = { x: e.x + .5, y: e.y }; } return w.hits; }
 
-test('SEA_BOSS_POWER: twice a Margin Warden of the Gate Revenant, rows averaging about one, every boss and nothing else', () => {
-  assert.equal(SEA_BOSS_POWER.seaRef.revenantShare, 2 * MARGIN_RULES.warden.revenantShare);
+test('SEA_BOSS_POWER: twice a Margin Warden\'s health of the Gate Revenant and its blow, rows averaging about one, every boss and nothing else', () => {
+  assert.equal(SEA_BOSS_POWER.seaRef.hpShare, 2 * MARGIN_RULES.warden.revenantShare, 'twice a warden\'s health'); assert.equal(SEA_BOSS_POWER.seaRef.blowShare, MARGIN_RULES.warden.revenantShare, 'a warden\'s blow');
   assert.deepEqual(Object.keys(SEA_BOSS_POWER.kinds).sort(), [...BOSSES].sort());
   for (const k of BOSSES) assert.ok(SEA_CREATURES[k].boss, k);
   const rows = Object.values(SEA_BOSS_POWER.kinds), mean = (f) => rows.reduce((a, r) => a + f(r), 0) / rows.length;
   assert.ok(Math.abs(mean((r) => r.hp) - 1) <= .1 && Math.abs(mean((r) => r.blow) - 1) <= .1, 'rows average about one');
   assert.ok(Object.isFrozen(SEA_BOSS_POWER) && Object.isFrozen(SEA_BOSS_POWER.kinds.tyrantMosasaur));
   assert.equal(seaBossVitals('greywhale', { maxHp: 100, damage: 10 }), null, 'the Greywhale is no boss');
-  assert.deepEqual(seaBossVitals('reefKraken', { maxHp: 1000, damage: 100 }), { hp: 1000, damage: 80 });
+  assert.deepEqual(seaBossVitals('reefKraken', { maxHp: 1000, damage: 100 }), { hp: 1000, damage: 40 });
 });
 
 test('tuned as a Margin Warden is: the Gate Revenant for this Wayfarer, then the region (no beast ramp) at rings 7, 60, 120 and 1106', () => {
@@ -44,11 +44,12 @@ test('tuned as a Margin Warden is: the Gate Revenant for this Wayfarer, then the
     for (const k of BOSSES) {
       const c = g.tuneSeaBoss(creature(k)), row = SEA_BOSS_POWER.kinds[k];
       assert.equal(c.maxHp, Math.round(Math.round(rev.maxHp * row.hp) * q.hpMultiplier), `${k} health at ring ${ring}`);
-      assert.equal(c.damage, Math.round(Math.round(rev.damage * row.blow) * q.damageMultiplier), `${k} blow at ring ${ring}`);
+      assert.equal(c.damage, Math.round(Math.round(rev.damage * .5 * row.blow) * q.damageMultiplier), `${k} blow at ring ${ring}`);
       assert.equal(c.hp, c.maxHp); assert.equal(c.threatRing, ring); assert.equal(c.seaBossTuned, SEA_BOSS_POWER.version); assert.equal(c.sea.lastHp, c.hp);
     }
     const kraken = g.tuneSeaBoss(creature('reefKraken'));
     assert.ok(Math.abs(kraken.maxHp / warden.maxHp - 2) < .01, `a kraken is twice the warden's health at ring ${ring}: ${kraken.maxHp} vs ${warden.maxHp}`);
+    assert.ok(Math.abs(g.tuneSeaBoss(creature('elderWyrm')).damage / warden.damage - 1) < .02, `the Elder Wyrm strikes as a warden does at ring ${ring}`);
   }
   const g = at(s, 3), c = g.tuneSeaBoss(creature('greywhale'));
   assert.equal(c.maxHp, SEA_CREATURES.greywhale.hp, 'ordinary sea creatures are left to their region'); assert.equal(c.seaBossTuned, undefined);
@@ -59,7 +60,7 @@ test('in the game a leviathan spawns tuned, and scaleFresh leaves it be; ordinar
   for (let ry = -40; ry <= 40 && !found; ry++) for (let rx = -40; rx <= 40 && !found; rx++) if (biomeFor(SEED, rx, ry) === 'sea') { const sp = seaSpawns(section(rx, ry), SEED, rx, ry), q = sp.find((z) => z.kind === 'reefKraken'); if (q && sp.some((z) => !SEA_CREATURES[z.kind].leviathan)) found = { rx, ry, q }; }
   assert.ok(found);
   const s = save(), g = at(s, found.rx, found.ry), k = g.enemies.find((e) => e.id === found.q.id), rev = revenant(s), q = regionalThreat(found.rx, found.ry);
-  assert.equal(k.maxHp, Math.round(rev.maxHp * q.hpMultiplier)); assert.equal(k.damage, Math.round(Math.round(rev.damage * .8) * q.damageMultiplier));
+  assert.equal(k.maxHp, Math.round(rev.maxHp * q.hpMultiplier)); assert.equal(k.damage, Math.round(Math.round(rev.damage * .5 * .8) * q.damageMultiplier));
   const small = g.enemies.find((e) => e.seaKind && !SEA_CREATURES[e.seaKind].leviathan), probe = regionalScale(creature(small.seaKind), q);
   assert.equal(small.damage, probe.damage); assert.equal(small.maxHp, probe.maxHp); assert.equal(small.seaBossTuned, undefined);
 });
@@ -131,11 +132,11 @@ test('no double scaling: a reload, a return and an Immersion change leave a tune
 });
 
 // Tim's save (kept out of the repo): SEA_BOSS_SAVE=<path to a diagnostics file with `.save`>.
-test('Tim\'s save: sea bosses at twice his Margin Wardens at his frontier', { skip: !process.env.SEA_BOSS_SAVE }, () => {
+test('Tim\'s save: sea bosses at twice his Margin Wardens\' health and their blow at his frontier', { skip: !process.env.SEA_BOSS_SAVE }, () => {
   const raw = JSON.parse(readFileSync(process.env.SEA_BOSS_SAVE, 'utf8')), s = migrateSave(raw.save || raw);
   let rx = 0, ry = 0, bd = -1; for (const key of Object.keys(s.explored || {})) { const [x, y] = key.split(',').map(Number), d = Math.hypot(x, y); if (d > bd) { bd = d; rx = x; ry = y; } }
   const g = new Game(s, 0); g.rx = rx; g.ry = ry; g.loadArea('overworld', false);
   const warden = g.scaleToRegion(g.createEnemyFromSpawn({ id: 'warden-tim', kind: 'gravitantBell', x: 10, y: 10, marginWarden: true, traits: [] }));
   for (const k of BOSSES) { const c = g.tuneSeaBoss(creature(k)), row = SEA_BOSS_POWER.kinds[k];
-    assert.ok(Math.abs(c.maxHp / warden.maxHp - 2 * row.hp) < .01, `${k} ${c.maxHp} vs warden ${warden.maxHp}`); assert.ok(Math.abs(c.damage / warden.damage - 2 * row.blow) < .01, k); }
+    assert.ok(Math.abs(c.maxHp / warden.maxHp - 2 * row.hp) < .01, `${k} ${c.maxHp} vs warden ${warden.maxHp}`); assert.ok(Math.abs(c.damage / warden.damage - row.blow) < .01, k); }
 });
