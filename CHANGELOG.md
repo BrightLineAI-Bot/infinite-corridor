@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Release 1557, the Crown Sling's flight scene now throws like a trebuchet.
+  - **The bough:** it starts drawn back with you in the leaf, swings through one continuous arc, overshoots and settles.
+  - **The flight:** you leave along the line of the swing and fly a true arc that carries on into the second shot, tumbling and shrinking toward the horizon.
+
 - Release 1556, capture scenes: a few seconds of painted pixel cinema for every world beast and mount, 43 scenes in all.
   - **When one plays:**
     - the first capture of a catchable beast;
