@@ -157,7 +157,7 @@ function viewN(C, x, y, z) { const wx = x * C.cy + z * C.sy, wz = -x * C.sy + z 
 const MAT = [null];
 const mat = (o) => { MAT.push(f({ amb: .08, key: .9, rim: .9, fill: .22, spec: 0, emit: 0, tex: 1, line: true, ...o })); return MAT.length - 1; };
 const M_STONE = mat({ coolUp: true, cool: R.stoneT, ramp: R.stone, amb: .1, key: 1, rim: 1, fill: .32, tex: 1, chisel: .17 });
-const M_SKIN = mat({ cool: R.skinC, ramp: R.skin, amb: .05, key: 1.1, rim: 1.5, fill: .2, spec: .22, tex: .8 });
+const M_SKIN = mat({ cool: R.skinC, ramp: R.skin, amb: .05, key: 1.1, rim: 1.5, fill: .2, spec: .22, tex: .8, hide: true }); // `hide`: one skin (pass 7: no line or deep crease where its own parts meet)
 const M_DEEP = mat({ ramp: R.skin, amb: .04, key: .25, rim: .3, fill: .1, tex: .5 });
 const M_LINEN = mat({ ramp: R.linen, amb: .08, key: .9, rim: 1, fill: .26, tex: 1 });
 const M_HAIR = mat({ ramp: R.hair, amb: .1, key: .85, rim: 1.3, fill: .24, tex: 1.2 });
@@ -233,6 +233,9 @@ function* block(F, C, x0, x1, y0, y1, z0, z1, seed, rough = .04, n = 3, top = nu
 
 // Shade a field into indices. L: the light: orb (screen x, y, depth px, falloff px), the fill direction, an optional warm point
 // (the lantern: x, y, depth, falloff, strength). Writes only where the field has a material; `out` is w x h.
+// One hide (pass 7, Tim 2026-12-31: the joints "fitting together"): where skin meets skin, a line only across a gap `gap` times the usual,
+// and its creases `crease` as dark.
+const HIDE = f({ gap: 3.5, crease: .45 });
 const SH = { ox: 0, oy: 0, oz: 0, of: 1, fx: -.32, fy: .86, fz: .4, warm: null, rimK: 1, keyK: 1 };
 function shade(F, out, L, dither = .55) { return run(shadeG(F, out, L, dither)); }
 function* shadeG(F, out, L, dither = .55) {
@@ -245,7 +248,7 @@ function* shadeG(F, out, L, dither = .55) {
     const l2 = 1 / (Math.sqrt(lx * lx + ly * ly) || 1), e = (1 - nz) * (1 - nz), rim = e * Math.max(0, (nx * lx + ny * ly) * l2) * (lz < 0 ? 1 : .55) * Math.min(1, att * 2.2);
     const fill = Math.max(0, nx * (L.fx ?? SH.fx) + ny * (L.fy ?? SH.fy) + nz * (L.fz ?? SH.fz));
     // cavity: nearer neighbours all round (a crease) darken it
-    let cv = 0; if (x > 1 && y > 1 && x < w - 2 && y < h - 2) { const a = (Z[p - 2] + Z[p + 2] + Z[p - 2 * w] + Z[p + 2 * w]) * .25; if (a > z) cv = Math.min(1, (a - z) / (cav * 1.6)); }
+    let cv = 0; if (x > 1 && y > 1 && x < w - 2 && y < h - 2) { const a = (Z[p - 2] + Z[p + 2] + Z[p - 2 * w] + Z[p + 2 * w]) * .25; if (a > z) cv = Math.min(1, (a - z) / (cav * 1.6)) * (Mt.hide ? HIDE.crease : 1); }
     const kc = key * Mt.key * (L.keyK ?? 1) + rim * Mt.rim * (L.rimK ?? 1), fc = fill * Mt.fill * (L.fillK ?? 1);
     let v = Mt.amb + kc + fc + T[p] * Mt.tex - cv * .35;
     if (Mt.chisel) { const a = Math.floor((x * 2 + y) / 5), b = Math.floor((y * 2 - x) / 3); v += (hash(a, b, 501) - .5) * Mt.chisel + (((x * 2 + y) % 5 + 5) % 5 === 0 && hash(a, b, 502) < .5 ? -Mt.chisel * .6 : 0); } // chisel strokes
@@ -258,7 +261,7 @@ function* shadeG(F, out, L, dither = .55) {
       const wk = Math.max(0, (nx * wx + ny * wy + nz * wz) * iw) * W0.k / (1 + wd / (W0.r * W0.r)); if (wk > .18 && wk > v * .9) { ramp = Mt.warm; v = wk * .9; }
     }
     // a dark line on the shadow side only: an edge (a neighbour empty or well behind) where little light falls
-    if (Mt.line && v < .32) { let edge = false; const zg = L.zgap ?? 4; for (let k = 0; k < 4 && !edge; k++) { const qx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), qy = y + (k === 2 ? 1 : k === 3 ? -1 : 0); if (qx < 0 || qy < 0 || qx >= w || qy >= h) continue; const q = qy * w + qx; if (!M[q] || Z[q] < z - zg) edge = true; } if (edge) { out[p] = ramp[0]; continue; } }
+    if (Mt.line && v < .32) { let edge = false; const zg = L.zgap ?? 4; for (let k = 0; k < 4 && !edge; k++) { const qx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), qy = y + (k === 2 ? 1 : k === 3 ? -1 : 0); if (qx < 0 || qy < 0 || qx >= w || qy >= h) continue; const q = qy * w + qx; if (!M[q] || Z[q] < z - (Mt.hide && M[q] === m ? zg * HIDE.gap : zg)) edge = true; } if (edge) { out[p] = ramp[0]; continue; } }
     // posterised to a few tones a form (clusters, not gradients), dithered only on the seam between two
     const q = ramp.length > 6 ? 6 : ramp.length - 1, lv = Math.max(0, Math.min(q, Math.floor(cl(v) * q + .5 + (bay(x, y) - .5) * dither * .45)));
     out[p] = ramp[Math.round(lv / q * (ramp.length - 1))];
@@ -348,8 +351,8 @@ function* paintSwordsman(F, C, s, wind) {
   // legs: thigh (the quadriceps' swell), knee, calf (its swell high), wrapped feet
   for (const [hip, knee, foot] of [[J.hipL, J.kneeL, J.footL], [J.hipR, J.kneeR, J.footR]]) {
     const ank = add(foot, 0, .06, -.02);
-    limb(F, C, hip, knee, .14, .088, .03, .35, sk, texSkin); ellipsoid(F, C, add(knee, 0, .005, .035), .07, .065, .06, sk, texSkin);
-    limb(F, C, knee, ank, .085, .052, .032, .28, sk, texSkin);
+    limb(F, C, hip, knee, .14, .086, .03, .35, sk, texSkin); ellipsoid(F, C, add(knee, 0, 0, .012), .086, .084, .086, sk, texSkin); // the knee: as wide as the thigh's end and the shin's start, round (no cap standing off it)
+    limb(F, C, knee, ank, .073, .052, .032, .28, sk, texSkin); // (its calf's swell brings it to the knee's width where they meet: no lip) ellipsoid(F, C, ank, .055, .055, .055, sk, texSkin);
     capsule(F, C, add(foot, 0, -.02, -.06), add(foot, 0, -.035, .13), .062, .052, M_LINEN, texLinen); capsule(F, C, ank, add(foot, 0, -.01, .02), .058, .058, M_LINEN, texLinen);
   }
   yield;
@@ -372,9 +375,9 @@ function* paintSwordsman(F, C, s, wind) {
   yield;
   // arms: deltoids, upper arms (biceps' swell), elbows, forearms (swelling near the elbow)
   for (const [sh, el, hand, sg] of [[J.shL, J.elL, J.handL, 1], [J.shR, J.elR, J.handR, -1]]) {
-    ellipsoid(F, C, add(sh, sg * .03, -.05, .0), .105, .11, .1, sk, texSkin);
-    limb(F, C, add(sh, 0, -.04, 0), el, .1, .068, .03, .42, sk, texSkin);
-    limb(F, C, el, hand, .082, .05, .026, .25, sk, texSkin);
+    ellipsoid(F, C, add(sh, sg * .025, -.025, .0), .104, .1, .098, sk, texSkin); // the deltoid, rounding the shoulder into the arm (not a ball hung off it)
+    limb(F, C, add(sh, 0, -.04, 0), el, .1, .074, .03, .42, sk, texSkin); ellipsoid(F, C, el, .074, .074, .074, sk, texSkin); // the elbow round, the upper arm's and the forearm's width
+    limb(F, C, el, hand, .06, .05, .03, .25, sk, texSkin); // (the forearm's swell meets the elbow's width)
   }
   // the left hand over the armrest's front edge: the palm on top, four fingers curled down over it, the thumb along the side
   { const h = J.handL; ellipsoid(F, C, add(h, 0, .01, .02), .062, .036, .07, sk, texSkin);
