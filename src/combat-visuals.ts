@@ -363,6 +363,19 @@ export function viewportClosedStage(seq, reduceMotion = false) {
   if (o < 1) { out.phase = "opening"; out.black = 1 - vcEase(o); out.noise = motion ? V.openStatic * (1 - o) : 0; out.slit = motion ? vcEase(o / V.slit) : 1; return out; }
   return out;
 }
+// The viewport opening again after a felling's capture scene (Tim, 2026-12-31: "it cuts back to the game with a viewport opens
+// up, the opposite of the viewport closing"): the re-opening at the rest point on its own, over the live world: a moment of
+// black, then the picture widening from a line as the static thins and the black lifts. Reduced Motion / Safe Mode: a plain
+// fade from black. `t` is seconds since the scene ended.
+export const VIEWPORT_REOPEN = Object.freeze({ hold: .15 });
+export function viewportReopenStage(t, reduceMotion = false) {
+  const V = VIEWPORT_CLOSED, motion = !reduceMotion, out = { phase: "done", world: true, live: false, black: 0, text: 0, noise: 0, slit: 1, tears: false, flicker: false, scan: 0 };
+  t = Math.max(0, Number(t) || 0);
+  if (t < VIEWPORT_REOPEN.hold) return { ...out, phase: "opening", black: 1, slit: motion ? 0 : 1, noise: motion ? V.openStatic : 0 };
+  const o = (t - VIEWPORT_REOPEN.hold) / V.open; if (o >= 1) return out;
+  return { ...out, phase: "opening", black: 1 - vcEase(o), noise: motion ? V.openStatic * (1 - o) : 0, slit: motion ? vcEase(o / V.slit) : 1 };
+}
+export const viewportReopenTotal = () => VIEWPORT_REOPEN.hold + VIEWPORT_CLOSED.open;
 // One frame of bookkeeping. fallen: the Game holds the Wayfarer in the beat of the fall; deaths: save.worldFlags.deaths;
 // known: the count when no sequence ran. Returns { seq, start, snap (take the snapshot now, before drawing), release (the
 // world runs again: shift its clocks by seq.frozen), end }.

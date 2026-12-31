@@ -8,6 +8,26 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1563 — Capture scenes batch 1 (Corridor hunters), pacing, build budget
+
+**CODE:**
+- **`capture-scene-art-6.ts`:** six builders (gateRevenant, hollowMarshal, riftColossus, fractureWarden, mireHeart, gloomvast).
+- **`capture-scenes.ts` table version 4:**
+  - The rows use `since: 4`, so a journey that is already past a moment has it marked seen, not queued.
+  - The Fracture Warden counts `save.fractureSeals`. The Mire Heart counts `save.captureScenes.tally.mireHeart`, which `game.ts` raises at the kill via `tallyCaptureFelling`.
+  - `SCENE_PACE` (`perDungeon` 1, `sectionGap` 8, `calmRadius` 8, `recallHold` 1.5) holds back due scenes, with `save.captureScenes.pace` added additively. A held scene plays later in the open world at a calm moment, after the white `recall` banner (styles.css). `rare: true` rows and one-time fellings bypass the pace; the Bestiary replay is never paced.
+- **After a felling scene,** `viewportReopenStage` (combat-visuals.ts) reopens the view; reduced motion gets a fade instead.
+- **The build:**
+  - It runs in 5 ms slices during the calm wait, and slicing continues past the wait if needed, up to `CAPTURE_RUN.buildOver` 1.5 s.
+  - The painter counts its own work (`PAINT_WORK`), and a test holds every scene, full and calm, under the 420 ms budget using `CAPTURE_BUILD.msPer1k`.
+  - New painter features: `fres`, `rimDither:false`, `facet` and `paintAshlar`.
+
+**BOUNDARY:**
+- No schema bump; the new save fields are normalised in `ensureCaptureScenes`.
+- Old saves do not replay scenes.
+- Kills keep their own banner.
+- Scenes never play mid-fight or inside a later dungeon.
+- The work count is deterministic, so the budget test does not depend on wall-clock time.
 ## Release 1562 — Quieter relic notices
 
 Tim (2026-12-31): relic drop and salvage banners were too noisy; only a relic drop better than the gear he wears should be announced, following his auto-salvage settings, and the rest belongs on the small HUD line where the Wardrobe cache notice shows.
