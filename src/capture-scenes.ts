@@ -9,9 +9,10 @@
 //   forge  a forged mount of that kind in the stable (forge-mounts.ts grantForgeMount / ensureForgedMounts);
 //   hatch  the Beast Hotel hatchling: `stage` "baby" once he is freed (quest-run.ts freeHatchling), "young" and "big" once his
 //          experience unlocks the form (hatchling.ts formUnlocked; game.ts hatchlingFeed);
-//   fell   the beast fallen at least once (save.codex.kills, the Questing Beast's and the world beasts' own slain counts): the beasts
-//          Tim described scenes for that cannot be caught (beast-mounts.ts MOUNT_NEVER) or are not mounts yet. One field to change
-//          when one becomes catchable.
+//   fell   the beast fallen CAPTURE_SCENE.fellCount times (save.codex.kills, the Questing Beast's and the world beasts' own slain
+//          counts): the beasts Tim described scenes for that cannot be caught (beast-mounts.ts MOUNT_NEVER) or are not mounts yet.
+//          Tim, 2026-12-31: "a backwards reveal": you fight it a few times first, then the scene tells you more of it. A catchable
+//          beast's scene plays on its capture only, never on a felling. One field to change when one becomes catchable.
 // sweepCaptureScenes (asked by the player twice a second, never per frame) queues every row whose moment has come and that has not
 // played; the player starts the first queued one when play is calm, pauses the game under it, and finishCaptureScene marks it seen
 // when it ends or is skipped. A scene interrupted (a reload, the app sent to the background) stays queued and plays again whole.
@@ -31,6 +32,7 @@ export const CAPTURE_SCENE = f({
   queueMax: 4, // a burst of moments queues at most this many (the rest are marked when they would have played: never a backlog)
   delay: 1.4, // s of calm play after the moment before the scene starts (the catch message and its notice show first)
   sweepEvery: .5, // s between sweeps while playing
+  fellCount: 5, // a `fell` row's scene plays on this felling of its beast (Tim, 2026-12-31: the fifth)
 });
 
 // id -> { title (the caption on the last shot), line (what the scene shows, for the screen reader), trigger: { kind, beast, stage? },
@@ -72,7 +74,7 @@ export function captureMomentCome(save, id) {
   if (T.kind === "catch") return whole(save.mounts?.caught?.[T.beast]) > 0 || inStable(save, T.beast, (m) => !m.hatchling && !m.forged);
   if (T.kind === "forge") return inStable(save, T.beast);
   if (T.kind === "hatch") { const h = save.mounts?.hatchling; return !!h && h.owned === true && whole(h.xp) >= HATCH_STAGE_XP[T.stage]; }
-  if (T.kind === "fell") return capturedFelled(save, T.beast) > 0;
+  if (T.kind === "fell") return capturedFelled(save, T.beast) >= CAPTURE_SCENE.fellCount;
   return false;
 }
 

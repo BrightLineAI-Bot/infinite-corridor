@@ -51,18 +51,27 @@ const shift = (pts, dx, dy, k = 1) => pts.map(([x, y]) => [+(x * k + dx).toFixed
 // A bat-like wing about its shoulder (0, 0): `span` long, `dir` 1 to the right, -1 to the left. The arm runs out and up to the wrist;
 // `fingers` bones fan from the wrist, the membrane scalloped between their tips back to the flank.
 function wing(span, dir, fill, bone, { lift = .55, fingers = 3, droop = .45 } = {}) {
-  const P = (x, y) => [+(dir * x * span).toFixed(2), +(y * span).toFixed(2)], elbow = P(.28, -lift * .85), wrist = P(.52, -lift);
-  const tips = Array.from({ length: fingers + 1 }, (_, i) => { const k = i / fingers; return P(1 - k * .62, -lift * .7 + (droop + lift * .5) * k); });
+  const P = (x, y) => [+(dir * x * span).toFixed(2), +(y * span).toFixed(2)], elbow = P(.3, -lift * .62), wrist = P(.56, -lift);
+  // the finger tips fan from up-and-out round to down-and-back; the membrane is scalloped deep between them
+  const tips = Array.from({ length: fingers + 1 }, (_, i) => { const k = i / fingers, a = -1.15 + k * (1.55 + droop); return P(.56 + Math.cos(a) * (.5 - k * .12), -lift + Math.sin(a) * .5 + k * lift * .55); });
   const membrane = [[0, 0], elbow, wrist, tips[0]];
   for (let i = 1; i < tips.length; i++) { const a = tips[i - 1], b = tips[i], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, wx = wrist[0] - mx, wy = wrist[1] - my;
-    membrane.push([+(mx + wx * .18).toFixed(2), +(my + wy * .18).toFixed(2)], b); }
-  membrane.push(P(.12, .3));
+    membrane.push([+(mx + wx * .3).toFixed(2), +(my + wy * .3).toFixed(2)], b); }
+  membrane.push(P(.1, .24));
   return { membrane, bones: [[[0, 0], elbow, wrist], ...tips.map((t) => [wrist, t])], fill, bone };
 }
 const wingShapes = (W, x, y, rotKeys, extra = {}) => [
   { shape: "poly", points: W.membrane, x, y, fill: W.fill, stroke: W.bone, keys: rotKeys, ...extra },
   ...W.bones.map((b) => ({ shape: "poly", open: true, points: b, x, y, stroke: W.bone, keys: rotKeys, ...extra })),
 ];
+// A body part with volume: its dark shape, then a lighter inner shape pulled toward the light (`toward`: [x, y] pixels), so a flat
+// polygon reads as a rounded mass lit from one side. `k`: how much of the shape the lit part covers.
+function vol(pts, dark, lit, { toward = [0, -2], k = .78, stroke = "ink", keys: kk = [], x = 0, y = 0, alpha } = {}) {
+  let cx = 0, cy = 0; for (const [px, py] of pts) { cx += px; cy += py; } cx /= pts.length; cy /= pts.length;
+  const inner = pts.map(([px, py]) => [+(cx + (px - cx) * k + toward[0]).toFixed(2), +(cy + (py - cy) * k + toward[1]).toFixed(2)]);
+  const extra = alpha == null ? {} : { alpha };
+  return [{ shape: "poly", points: pts, x, y, fill: dark, stroke, keys: kk, ...extra }, { shape: "poly", points: inner, x, y, fill: lit, keys: kk, ...extra }];
+}
 // A vector layer drawn in plain screen pixels (no tilt), in an `area` so its repaint is bounded.
 const plane = (id, area, shapes, extra = {}) => ({ id, kind: "vector", area, view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes, ...extra });
 // A rock mass with sensible defaults.
@@ -161,86 +170,82 @@ function doomSequence(calm) {
 }
 
 
-// ------------------------------------------------------------------ the Crimson Tyrant (Tim): a dragon posed at the top of an erupting
-// volcano, curled round its rim, its wings half lifted as if it might rise; seen from the air, the camera sinking toward it.
+// ------------------------------------------------------------------ the Crimson Tyrant (Tim): seen from the air, above a sea of cloud,
+// a dragon posed on the rim of an erupting volcano. The plume towers behind it lit from beneath, so the dragon is a black shape against
+// fire, the lava's light catching the edges of its wings and jaw; it lifts its wings and roars at the sky as the camera sinks to it.
 const TYRANT_PALETTE = {
-  ink: "#070304", sk0: "#120507", sk1: "#22090a", sk2: "#3a100d", sk3: "#5c1a10", sk4: "#842a12", sk5: "#b04618",
-  as0: "#1a0d0e", as1: "#2b1617", as2: "#412222", as3: "#5a302c", as4: "#7a4434",
-  rk0: "#0b0607", rk1: "#150c0c", rk2: "#221212", rk3: "#321a17", rk4: "#48261e", rim: "#8a4422",
+  ink: "#050203", sk0: "#0c0407", sk1: "#1a070a", sk2: "#2e0c0c", sk3: "#4c140f", sk4: "#741f10", sk5: "#a03214",
+  as0: "#140a0b", as1: "#231314", as2: "#3a1d1a", as3: "#5c2a1e", as4: "#8c4020", as5: "#c46424",
+  cs0: "#2a0c0c", cs1: "#4a1610", cs2: "#702412", cs3: "#a03c16", cs4: "#d46222",
+  rk0: "#090405", rk1: "#130909", rk2: "#1e0f0d", rk3: "#2e1712", rim: "#7a3216",
   la0: "#5a0e06", la1: "#a8240a", la2: "#e05a12", la3: "#ffa63a", la4: "#fff0b4",
-  dr0: "#2e0605", dr1: "#5a0f0b", dr2: "#a8221a", dr3: "#d2452e", dr4: "#e09a4a", dm0: "#4a0c09", dm1: "#7a1410", dh: "#241612", dy: "#ffd24a",
-  tx: "#fbe8d8",
+  dr0: "#120404", dr1: "#2a0907", dr2: "#4a110b", dr3: "#7a1e10", dm0: "#1c0606", dy: "#ffd24a", tx: "#fbe8d8",
 };
-const TY_ROCK = ["rk0", "rk1", "rk2", "rk3", "rk4"];
+const TY_ROCK = ["rk0", "rk1", "rk2", "rk3"];
 // A vertical bob as keys of absolute y about `base` ([[t, dy], ...]).
 const bobY = (base, offs) => offs.map(([t, dy]) => ({ t, y: base + dy }));
-function tyrantDragon(cx, cy, calm) {
-  // wings: a slow half lift and settle; the body rises a little with them (held in the calm version)
-  const BOB = calm ? [] : [[0, 0], [3.2, 0], [4.4, -3], [5.8, -2], [7.6, -4]];
-  const lift = calm ? [] : [{ t: 0, rot: 0 }, { t: 2.4, rot: 0 }, { t: 3.6, rot: -.32 }, { t: 4.6, rot: -.2 }, { t: 5.8, rot: -.36 }, { t: 7.6, rot: -.3 }];
-  const liftR = lift.map((k) => ({ ...k, rot: -k.rot * .8 }));
-  const at = (dx, dy) => [cx + dx, cy + dy];
-  const WF = wing(64, -1, "dm0", "dr0", { lift: .85, droop: .3 }), WN = wing(72, 1, "dm1", "dr0", { lift: .95, droop: .25 });
-  const body = [at(-30, 6), at(-26, -4), at(-12, -10), at(6, -14), at(18, -12), at(26, -4), at(24, 8), at(10, 13), at(-12, 13), at(-26, 11)];
-  const neckLine = [at(18, -8), at(26, -20), at(26, -32), at(22, -42), at(26, -52), at(34, -58)];
-  const neck = band(neckLine, 15, 8), throat = band(neckLine.map(([x, y]) => [x + 3, y + 2]).slice(0, 5), 6, 3);
-  const tail = band([at(-26, 6), at(-44, 14), at(-58, 28), at(-56, 44), at(-40, 54), at(-22, 56), at(-8, 52)], 12, 2);
-  const head = [[0, -2], [8, -6], [18, -5], [28, -2], [30, 1], [20, 3], [26, 6], [14, 7], [4, 6], [-2, 3]];
-  const P = (pts, fill, stroke) => ({ shape: "poly", points: pts, fill, stroke, keys: bobY(0, BOB) });
-  const hx = cx + 32, hy = cy - 60, hk = keys(bobY(hy, BOB), calm ? [] : [{ t: 0, rot: -.2 }, { t: 4.4, rot: -.2 }, { t: 5.4, rot: -.5 }, { t: 7.6, rot: -.45 }]);
+function tyrantDragon(calm) {
+  // a black shape against the fire, facing left: wings raised in a V behind, the neck arched, the head lifting to roar at 4.6 s (held,
+  // lifted, in the calm version); the lava's light picks out its edges (the glow layers after it)
+  const BOB = calm ? [] : [[0, 0], [3, 0], [4.2, -3], [5.6, -1], [7.6, -3]];
+  const liftL = calm ? [{ t: 0, rot: .1 }] : [{ t: 0, rot: -.08 }, { t: 2.6, rot: -.08 }, { t: 3.8, rot: .14 }, { t: 4.8, rot: .04 }, { t: 6, rot: .18 }, { t: 7.6, rot: .12 }];
+  const liftR = liftL.map((q) => ({ ...q, rot: -q.rot }));
+  const roar = calm ? [{ t: 0, rot: .38 }] : [{ t: 0, rot: 0 }, { t: 4.2, rot: 0 }, { t: 4.8, rot: .42 }, { t: 7.6, rot: .38 }];
+  const jaw = calm ? [{ t: 0, rot: -.1 }] : [{ t: 0, rot: .34 }, { t: 4.4, rot: .34 }, { t: 4.9, rot: -.12 }, { t: 7.6, rot: -.08 }];
+  const kb = bobY(0, BOB), hx = 66, hy = 188;
+  const WL = wing(60, -1, "dm0", "dr0", { lift: .95, droop: .3, fingers: 4 }), WR = wing(62, 1, "dm0", "dr0", { lift: 1, droop: .3, fingers: 4 });
+  const S = (pts, fill = "dr0", stroke = "ink") => ({ shape: "poly", points: pts, fill, stroke, keys: kb });
+  const H = (q) => ({ ...q, x: hx, y: hy, keys: keys(roar, bobY(hy, BOB)) });
+  const spine = (pts) => pts.map(([x, y], i) => S([[x - 3, y + 1], [x + (i % 2), y - 5], [x + 3, y + 1]]));
   return [
-    ...wingShapes(WF, cx - 6, cy - 10, keys(lift, bobY(cy - 10, BOB))),
-    P(tail, "dr1", "dr0"),
-    ...[[-38, 12], [-52, 24], [-56, 38]].map(([dx, dy]) => P(shift([[-3, 0], [0, -5], [3, 0]], cx + dx, cy + dy), "dh", null)),
-    P(body, "dr2", "dr0"),
-    P([at(-22, 9), at(-6, 11), at(14, 9), at(20, 4), at(8, 8), at(-10, 8)], "dr4", null),
-    ...wingShapes(WN, cx + 8, cy - 12, keys(liftR, bobY(cy - 12, BOB))),
-    P(neck, "dr2", "dr0"),
-    P(throat, "dr4", null),
-    { shape: "poly", points: head, x: hx, y: hy, rot: -.2, fill: "dr2", stroke: "dr0", keys: hk },
-    { shape: "poly", open: true, points: [[4, -4], [-4, -10], [-12, -12]], x: hx, y: hy, rot: -.2, stroke: "dh", keys: hk },
-    { shape: "poly", open: true, points: [[9, -5], [4, -11], [-2, -14]], x: hx, y: hy, rot: -.2, stroke: "dh", keys: hk },
-    { shape: "poly", points: [[14, -4], [18, -4], [16, -2]], x: hx, y: hy, rot: -.2, fill: "dy", keys: hk },
-    // forelegs gripping the rim, a hind leg on the slope
-    P(band([at(16, 6), at(22, 14), at(26, 22)], 7, 4), "dr1", "dr0"),
-    P(band([at(-18, 8), at(-24, 16), at(-22, 24)], 8, 4), "dr1", "dr0"),
+    ...wingShapes(WL, 96, 243, keys(liftL, bobY(243, BOB))), ...wingShapes(WR, 104, 242, keys(liftR, bobY(242, BOB))),
+    S(band([[124, 255], [138, 261], [150, 272], [160, 286], [172, 294], [186, 296]], 14, 2)),
+    S(band([[118, 258], [123, 266], [126, 274]], 10, 6)), S(band([[90, 257], [86, 266], [84, 274]], 10, 6)),
+    S([[78, 257], [81, 247], [93, 240], [110, 239], [123, 244], [128, 254], [119, 262], [96, 264], [84, 263]]),
+    S(band([[86, 247], [77, 235], [74, 221], [78, 208], [74, 196], [66, 189]], 15, 8)),
+    ...spine([[104, 239], [114, 240], [80, 233], [77, 219], [77, 206]]),
+    S([[82, 262], [96, 263.5], [112, 262], [100, 260]], "dr2", null),
+    { shape: "poly", points: [[0, 0], [-12, -1], [-24, 1], [-22, 4], [-10, 5], [-2, 4]], x: hx - 3, y: hy + 1, fill: "dr0", stroke: "ink", keys: keys(jaw, bobY(hy + 1, BOB)) },
+    H({ shape: "poly", points: [[4, 2], [2, -6], [-8, -10], [-18, -12], [-28, -11], [-31, -7], [-20, -4], [-10, -1], [-4, 4]], fill: "dr0", stroke: "ink" }),
+    H({ shape: "poly", points: [[-2, -7], [6, -12], [14, -12], [6, -8]], fill: "dr0", stroke: "ink" }),
+    H({ shape: "poly", points: [[-8, -10], [-4, -16], [3, -18], [-2, -12]], fill: "dr0", stroke: "ink" }),
+    H({ shape: "poly", points: [[-14, -9], [-17, -10], [-16, -8]], fill: "dy" }),
+    ...[0, 1, 2].map((i) => S([[80 + i * 3, 273], [82 + i * 3, 278], [84 + i * 3, 273]], "dr2", null)),
   ];
 }
 function tyrantScene(calm) {
-  const w = 200, h = 420, rimY = 262, cx = 104;
-  const cone = [[-12, h + 8], [-12, 380], [30, 340], [62, 300], [80, rimY + 6], [cx - 26, rimY], [cx, rimY + 4], [cx + 26, rimY - 1], [128, rimY + 6], [146, 302], [176, 344], [w + 12, 372], [w + 12, h + 8]];
+  const w = 200, h = 400, rimY = 262, cx = 100;
+  const cone = [[-12, 352], [24, 330], [52, 302], [74, 276], [cx - 26, rimY + 2], [cx - 8, rimY - 2], [cx + 10, rimY - 1], [cx + 26, rimY + 2], [130, 280], [152, 304], [180, 330], [w + 12, 348], [w + 12, h + 8], [-12, h + 8]];
+  const plume = [[cx - 18, rimY], [cx - 30, 220], [cx - 46, 170], [cx - 70, 110], [cx - 96, 40], [cx - 80, -8], [cx + 90, -8], [cx + 96, 50], [cx + 66, 120], [cx + 44, 176], [cx + 28, 224], [cx + 18, rimY]];
   return {
     id: "tyrantPeak", w, h, period: 8, still: .4, seed: 7201, palette: TYRANT_PALETTE,
     layers: [
-      { id: "sky", kind: "sky", stops: [[0, "sk0"], [60, "sk1"], [130, "sk2"], [200, "sk3"], [250, "sk4"], [300, "sk5"]] },
-      { id: "ash", kind: "clouds", area: [0, 20, w, 120], scale: [56, 16], threshold: .46, ramp: ["as0", "as1", "as2", "as3"], rim: "as4", light: [0, 1], lit: .6, speed: 1, tile: w * 2, seed: 31 },
-      { id: "ash2", kind: "clouds", area: [0, 150, w, 70], scale: [40, 12], threshold: .55, ramp: ["as1", "as2", "as3"], rim: "as4", light: [0, 1], lit: .6, speed: -1, tile: w * 2, seed: 32 },
-      // the far ranges, low and hazed red
-      { id: "far", kind: "mass", points: [[-8, 330], [24, 312], [50, 322], [170, 318], [196, 306], [w + 8, 316], [w + 8, h + 8], [-8, h + 8]], ramp: ["sk2", "sk3", "sk4"], value: .4, texture: .1, jag: 2, seed: 33 },
-      { id: "cone", kind: "mass", points: cone, ramp: TY_ROCK, rim: "rim", value: .38, texture: .35, texScale: [3, 9], lit: .45, light: [.2, -1], strata: .8, jag: 2.2, jagStep: 4, fade: [rimY, h, .3], seed: 34 },
-      // the crater's glow and the lava running down
-      { id: "crater", kind: "mass", points: [[cx - 24, rimY + 1], [cx - 10, rimY - 3], [cx + 12, rimY - 4], [cx + 24, rimY], [cx + 8, rimY + 3], [cx - 12, rimY + 3]], ramp: ["la1", "la2", "la3", "la4"], value: .7, texture: .4, texScale: [3, 2], lit: .2, jag: .6, seed: 35 },
-      { kind: "water", x: cx - 16, y0: rimY + 3, y1: 300, w0: 2, w1: 4, lean: -14, ramp: ["la0", "la1", "la2", "la3"], streak: 6, cycles: 2, seed: 36 },
-      { kind: "water", x: cx - 30, y0: 299, y1: 372, w0: 4, w1: 6, lean: -22, ramp: ["la0", "la1", "la2", "la3"], streak: 6, cycles: 2, seed: 41 },
-      { kind: "water", x: cx + 18, y0: rimY + 2, y1: 330, w0: 2, w1: 4, lean: 22, ramp: ["la0", "la1", "la2", "la3"], streak: 5, cycles: 2, seed: 37 },
-      // the plume: smoke rolling up, embers flung up through it
-      { kind: "mist", area: [cx - 40, 120, 80, 130], count: 12, puffs: 5, r: [12, 22], drift: [6, -60], tint: "as0", amounts: [.25, .5, .75], into: ["ink", "sk0", "sk1", "sk2", "sk3", "as0", "as1", "as2", "as3"], alpha: .8, gain: 1.1, seed: 39 },
-      { kind: "glow", x: cx, y: rimY - 30, r: 110, squash: 1.1, tint: "la2", amounts: [.1, .2, .3], into: ["sk2", "sk3", "sk4", "sk5", "as1", "as2", "as3", "as4", "rk2", "rk3", "rk4", "rim", "la1", "la2"], only: ["sky", "ash", "ash2", "cone"], falloff: 1.6, ...(calm ? {} : { pulse: .12, pulseK: 3 }) },
-      { id: "dragon", ...plane("dragon", [0, 120, w, 170], tyrantDragon(cx - 4, rimY - 12, calm)) },
-      // lava light on its belly and the undersides of its wings
-      { kind: "glow", x: cx, y: rimY + 10, r: 70, squash: 1.2, tint: "la3", amounts: [.15, .3, .45], into: ["dr0", "dr1", "dr2", "dr3", "dr4", "dm0", "dm1", "la2", "la3"], only: ["dragon"], falloff: 1.4, rim: 1, ...(calm ? {} : { flicker: .15, flickerK: [5, 9] }) },
-      { kind: "particles", area: [cx - 30, 150, 60, 110], count: calm ? 18 : 40, drift: [10, -90], wobble: 4, bob: 2, ramp: ["la1", "la2", "la3", "la4"], cycles: 2, spread: 2, seed: 40 },
+      { id: "sky", kind: "sky", stops: [[0, "ink"], [50, "sk0"], [130, "sk1"], [210, "sk2"], [270, "sk3"], [310, "sk4"]] },
+      { id: "plume", kind: "mass", points: plume, ramp: ["as0", "as1", "as2", "as3", "as4"], value: .3, texture: .16, texScale: [16, 12], lit: .25, light: [0, 1], litDepth: 8, jag: 4, jagStep: 12, fade: [[40, 262, -.45]], dither: .9, seed: 34 },
+      { kind: "mist", area: [cx - 50, 120, 100, 140], count: 12, puffs: 5, r: [14, 26], drift: [8, -70], tint: "as1", amounts: [.2, .4, .6], into: ["ink", "sk0", "sk1", "sk2", "as0", "as1", "as2", "as3", "as4"], alpha: .8, gain: 1, seed: 39 },
+      { kind: "glow", x: cx, y: rimY - 10, r: 170, squash: .75, tint: "la2", amounts: [.15, .3, .45, .6], into: ["sk2", "sk3", "sk4", "sk5", "as1", "as2", "as3", "as4", "as5", "la1", "la2"], only: ["sky", "plume"], falloff: 1.5, ...(calm ? {} : { pulse: .1, pulseK: 3 }) },
+      { id: "sea", kind: "clouds", area: [0, 300, w, 100], scale: [46, 14], threshold: .28, ramp: ["cs0", "cs1", "cs2", "cs3"], rim: "cs4", light: [0, -1], lit: .7, speed: calm ? 0 : 1, tile: w * 2, seed: 33, profile: [0, .25, 1] },
+      { id: "cone", kind: "mass", points: cone, ramp: TY_ROCK, rim: "rim", value: .3, texture: .3, texScale: [3, 10], lit: .4, light: [0, -1], strata: .6, jag: 2, jagStep: 4, fade: [rimY, 360, .2], seed: 35 },
+      { id: "crater", kind: "mass", points: [[cx - 24, rimY + 2], [cx - 10, rimY - 2], [cx + 12, rimY - 2], [cx + 24, rimY + 1], [cx + 8, rimY + 4], [cx - 12, rimY + 4]], ramp: ["la1", "la2", "la3", "la4"], value: .7, texture: .4, texScale: [3, 2], lit: .2, jag: .6, seed: 36 },
+      { kind: "water", x: cx - 16, y0: rimY + 4, y1: 300, w0: 2, w1: 4, lean: -18, ramp: ["la0", "la1", "la2", "la3"], streak: 6, cycles: 2, seed: 37 },
+      { kind: "water", x: cx - 34, y0: 298, y1: 340, w0: 3, w1: 5, lean: -10, ramp: ["la0", "la1", "la2", "la3"], streak: 6, cycles: 2, seed: 41 },
+      { kind: "water", x: cx + 18, y0: rimY + 3, y1: 318, w0: 2, w1: 4, lean: 20, ramp: ["la0", "la1", "la2", "la3"], streak: 5, cycles: 2, seed: 38 },
+      { kind: "glow", x: cx, y: rimY + 6, r: 90, squash: 1.6, tint: "la2", amounts: [.15, .3], into: ["rk1", "rk2", "rk3", "rim", "la0", "la1", "cs3", "cs4"], only: ["cone", "sea"], falloff: 1.4 },
+      { id: "dragon", kind: "vector", area: [0, 60, w, 280], view: { x: cx - cx * 1.35, y: rimY - rimY * 1.35, scale: 1.35, squash: 1, up: 0 }, shapes: tyrantDragon(calm) },
+      // the lava's light from below: on the edges of its wings, its belly and its jaw
+      { kind: "glow", x: cx + 4, y: rimY + 8, r: 120, squash: 1.1, tint: "la3", amounts: [.2, .4, .6], into: ["dr0", "dr1", "dr2", "dr3", "dm0", "la1", "la2", "la3"], only: ["dragon"], edgeOnly: true, rim: 1.5, falloff: 1.1, ...(calm ? {} : { flicker: .15, flickerK: [5, 9] }) },
+      { kind: "glow", x: cx, y: rimY + 4, r: 34, squash: 1.4, tint: "la2", amounts: [.15, .3], into: ["dr0", "dr1", "dr2", "dr3", "la1", "la2"], only: ["dragon"], falloff: 1.3 },
+      { kind: "particles", area: [cx - 40, 130, 80, 130], count: calm ? 14 : 36, drift: [12, -100], wobble: 4, bob: 2, ramp: ["la1", "la2", "la3", "la4"], cycles: 2, spread: 2, seed: 40 },
     ],
   };
 }
 function tyrantSequence(calm) {
   const peak = tyrantScene(calm);
   return seqOf("crimsonTyrant", "The Crimson Tyrant", { peak }, [
-    { scene: "peak", duration: 3600, transition: { kind: "fade", duration: 900 }, camera: { from: [10, 10], to: [10, 60], ease: "linear" }, key: 2600 },
-    { scene: "peak", duration: 4600, sceneAt: 3600, camera: { from: [10, 60], to: [10, 92], ease: "out" }, key: 3600, captions: [nameCaption("The Crimson Tyrant", [1500, 4600])] },
+    { scene: "peak", duration: 3600, transition: { kind: "fade", duration: 900 }, camera: calm ? { from: [10, 70], to: [10, 70] } : { from: [10, 0], to: [10, 46], ease: "linear" }, key: 2800 },
+    { scene: "peak", duration: 4600, sceneAt: 3600, camera: calm ? { from: [10, 70], to: [10, 70] } : { from: [10, 46], to: [10, 72], ease: "out" }, key: 2200, captions: [nameCaption("The Crimson Tyrant", [1600, 4600])] },
   ]);
 }
-
 
 // ------------------------------------------------------------------ the Lightning Giant (Tim): a dark night under a storm cloud.
 // Lightning cracks the sky; something huge whips past, side to side, too fast to see. Then dark and calm, and the view (her own eyes)
@@ -339,29 +344,44 @@ function giantSequence(calm) {
 // ------------------------------------------------------------------ Gnashmane (Tim): trees shaking, shaking; then its maw breaks
 // through, shouldering the trunks aside, and bites three times, the last right at the camera, which it all but swallows.
 const GNASH_PALETTE = {
-  ink: "#040504", sk0: "#141c10", sk1: "#232e16", sk2: "#3c4820", sk3: "#66702e", sk4: "#9c9a48",
-  tr0: "#0e0a07", tr1: "#1a130c", tr2: "#2a1f14", tr3: "#3e2f1e", lf0: "#09140c", lf1: "#102214", lf2: "#19341c", lf3: "#274e28", lf4: "#3e6c34",
-  mn0: "#360b07", mn1: "#62150d", mn2: "#922814", mn3: "#c44628", bn0: "#5c5240", bn1: "#9a8c6e", bn2: "#cdbf9e", bn3: "#efe6cf",
+  ink: "#030403", sk0: "#060a07", sk1: "#0c140e", sk2: "#16221a", sk3: "#2a3a26", sk4: "#56643a", sk5: "#a8a45c",
+  tr0: "#020302", tr1: "#060604", tr2: "#0c0b08", tr3: "#16130e", lf0: "#040806", lf1: "#07100a", lf2: "#0c180f", lf3: "#132216", lf4: "#1e321e", mi: "#4a5a40",
+  mn0: "#260705", mn1: "#4a100a", mn2: "#6e1e10", mn3: "#96341e", bn0: "#4a4232", bn1: "#7c7058", bn2: "#a89a7c", bn3: "#ccc2a6",
   gm0: "#260707", gm1: "#561313", mo0: "#120303", mo1: "#320909", th: "#fff7e4", ey0: "#9c5e0e", ey1: "#ffbe3a", ds: "#6a6440", tx: "#f4ead4",
 };
-// The bites: [open at, shut at, scale it reaches] on the story clock; the last comes at the camera.
-const GNASH_BITES = f([f([2.75, 3.1, 1]), f([3.35, 3.75, 1.4]), f([3.95, 4.45, 4.4])]);
-// Its head in profile, the snout to the left: a long pale crocodilian snout under a ruff of red quills. The lower jaw hinges at the
-// back of the mouth (local 0, 0); the view carries the whole head in, growing, bite by bite.
-function gnashHead(calm) {
-  const jaw = [], top = [], sc = [{ t: 0, scale: .5, x: 104, y: 200 }, { t: 2.3, scale: .5, x: 104, y: 200 }, { t: 2.6, scale: .75, x: 100, y: 196 }];
-  if (!calm) for (const [a, b, k] of GNASH_BITES) { jaw.push({ t: a, rot: -.05 }, { t: a + (b - a) * .62, rot: -.6 }, { t: b, rot: 0 }); top.push({ t: a, rot: 0 }, { t: a + (b - a) * .62, rot: .14 }, { t: b, rot: 0 }); sc.push({ t: b, scale: k, x: k > 3 ? 262 : 104 + k * 6, y: k > 3 ? 136 : 198 }); }
-  else { jaw.push({ t: 0, rot: -.5 }); top.push({ t: 0, rot: .12 }); sc.length = 0; sc.push({ t: 0, scale: 1.25, x: 112, y: 190 }); }
-  const show = calm ? [] : [{ t: 0, alpha: 0 }, { t: 2.3, alpha: 0 }, { t: 2.42, alpha: 1 }];
-  const J = (q) => ({ ...q, keys: keys(jaw, show) }), U = (q) => ({ ...q, keys: keys(top, show) }), H = (q) => ({ ...q, keys: show });
+// The bites (Tim, 2026-12-31): out of the trees it comes straight at the camera, biting left, then right, then left again, nearer each
+// time, and the fourth bite is on the camera. [side (-1 its snout to the left, 1 to the right), opens at, shuts at, the scale it has
+// grown to, where its hinge is (x, y)] on the story clock.
+const GNASH_BITES = f([f([-1, 2.55, 2.9, .72, 74, 200]), f([1, 3.05, 3.45, 1.02, 108, 198]), f([-1, 3.6, 4.0, 1.5, 70, 196]), f([-1, 4.15, 4.6, 4.4, 262, 136])]);
+const GNASH_OUT = f({ at: 2.3, scale: .42, x: 92, y: 202 }); // where its snout first shows between the trunks
+// Its head in profile: a long pale crocodilian snout under a ruff of red quills. The lower jaw hinges at the back of the mouth (local
+// 0, 0). `side` -1 is drawn snout-left, 1 mirrored snout-right; each side is its own layer, shown only for its own bites.
+function gnashHead(calm, side) {
+  const jaw = [], top = [], sc = [], vis = [];
+  if (calm) { if (side < 0) { jaw.push({ t: 0, rot: -.5 }); top.push({ t: 0, rot: .12 }); sc.push({ t: 0, scale: 1.25, x: 112, y: 190 }); } else vis.push({ t: 0, alpha: 0 }); }
+  else {
+    // its view: where each of its bites is, eased between; hidden while the other side bites
+    const mine = GNASH_BITES.map((B, i) => ({ B, i })).filter(({ B }) => B[0] === side);
+    vis.push({ t: 0, alpha: 0 });
+    if (side < 0) { sc.push({ t: 0, ...{ scale: GNASH_OUT.scale, x: GNASH_OUT.x, y: GNASH_OUT.y } }, { t: GNASH_OUT.at, scale: GNASH_OUT.scale, x: GNASH_OUT.x, y: GNASH_OUT.y }); vis.push({ t: GNASH_OUT.at - .01, alpha: 0 }, { t: GNASH_OUT.at, alpha: 1 }); }
+    for (const { B: [, a, b, k, x, y], i } of mine) {
+      const prev = GNASH_BITES[i - 1], next = GNASH_BITES[i + 1];
+      if (prev && prev[0] !== side) { sc.push({ t: prev[2] - .01, scale: prev[3], x: (prev[4] + x) / 2, y: prev[5] }); vis.push({ t: prev[2] - .01, alpha: 0 }, { t: prev[2], alpha: 1 }); }
+      jaw.push({ t: a, rot: -.05 * -side }, { t: a + (b - a) * .62, rot: .6 * side }, { t: b, rot: 0 }); top.push({ t: a, rot: 0 }, { t: a + (b - a) * .62, rot: -.14 * side }, { t: b, rot: 0 });
+      sc.push({ t: a, scale: k * .82, x, y }, { t: b, scale: k, x, y });
+      if (next && next[0] !== side) vis.push({ t: b - .01, alpha: 1 }, { t: b, alpha: 0 });
+    }
+  }
+  const show = vis;
   const tooth = (x, dir, l, lean) => ({ shape: "poly", points: [[x - 2, 0], [x + lean, dir * l], [x + 2, 0]], fill: "th", stroke: "bn1" });
   const upperTeeth = [-86, -76, -66, -56, -46, -36, -26, -16].map((x, i) => tooth(x, 1, i % 2 ? 6 : 9, i % 2 ? 1 : -1));
   const lowerTeeth = [-80, -70, -60, -50, -40, -30, -20].map((x, i) => ({ ...tooth(x, -1, i % 2 ? 9 : 6, i % 2 ? -1 : 1), points: tooth(x, -1, i % 2 ? 9 : 6, i % 2 ? -1 : 1).points.map(([px, py]) => [px, py + 3]) }));
-  const quills = Array.from({ length: 18 }, (_, i) => { const a = -2.1 + i / 17 * 4.2, r1 = 36 + ((i * 7) % 5) * 6; return { shape: "poly", points: [[16 + Math.cos(a - .14) * 16, -6 + Math.sin(a - .14) * 16], [16 + Math.cos(a) * r1, -6 + Math.sin(a) * r1], [16 + Math.cos(a + .14) * 16, -6 + Math.sin(a + .14) * 16]], fill: i % 3 ? "mn2" : "mn1", stroke: "mn0" }; });
+  const quills = Array.from({ length: 18 }, (_, i) => { const a = -2.1 + i / 17 * 4.2, r1 = 36 + ((i * 7) % 5) * 6; return { shape: "poly", points: [[16 + Math.cos(a - .14) * 16, -6 + Math.sin(a - .14) * 16], [16 + Math.cos(a) * r1, -6 + Math.sin(a) * r1],
+[16 + Math.cos(a + .14) * 16, -6 + Math.sin(a + .14) * 16]], fill: i % 3 ? "mn2" : "mn1", stroke: "mn0" }; });
+  const J = (q) => ({ ...q, keys: keys(jaw, show) }), U = (q) => ({ ...q, keys: keys(top, show) }), H = (q) => ({ ...q, keys: show });
   const shapes = [
     // the red body behind, shouldering through
-    H({ shape: "poly", points: [[30, -30], [90, -36], [150, -20], [170, 30], [120, 60], [40, 50], [20, 20]], fill: "mn1", stroke: "mn0" }),
-    H({ shape: "poly", points: band([[60, 40], [70, 70], [62, 96]], 22, 14), fill: "mn1", stroke: "mn0" }),
+    H({ shape: "poly", points: [[24, -26], [54, -30], [76, -18], [80, 6], [60, 26], [30, 30], [18, 14]], fill: "mn0", stroke: "ink" }),
     ...quills.map(H),
     H({ shape: "poly", points: [[-2, -30], [20, -38], [44, -28], [50, 4], [36, 30], [10, 34], [-2, 16]], fill: "mn1", stroke: "mn0" }),
     H({ shape: "poly", points: [[6, -24], [26, -28], [38, -14], [36, 10], [18, 22], [4, 10]], fill: "mn2" }),
@@ -379,7 +399,8 @@ function gnashHead(calm) {
     U({ shape: "poly", points: [[-6, -18], [10, -24], [16, -16], [2, -14]], fill: "bn0", stroke: "tr0" }),
     U({ shape: "poly", points: almond(3.5, 1.8, 10), x: 4, y: -13, fill: "ey1", stroke: "ey0" }),
   ];
-  return { shapes, sc };
+  const mirror = (q) => ({ ...q, x: q.x == null ? q.x : -q.x, points: q.points.map(([px, py]) => [-px, py]) });
+  return { shapes: side > 0 ? shapes.map(mirror) : shapes, sc };
 }
 function gnashTrees(front, calm) {
   // [base x, base y, height, lean, crown radius, the way it is pushed (-1 left, 1 right, 0 never)]
@@ -396,18 +417,22 @@ function gnashTrees(front, calm) {
   return out;
 }
 function gnashScene(calm) {
-  const w = 180, h = 340, head = gnashHead(calm);
+  const w = 180, h = 340, headL = gnashHead(calm, -1), headR = gnashHead(calm, 1);
   return {
     id: "gnashWood", w, h, period: 8, still: .3, seed: 7401, palette: GNASH_PALETTE,
     layers: [
-      { id: "sky", kind: "sky", stops: [[0, "sk0"], [70, "sk1"], [140, "sk2"], [200, "sk3"], [240, "sk4"]] },
+      { id: "sky", kind: "sky", stops: [[0, "sk0"], [80, "sk1"], [150, "sk2"], [200, "sk3"], [236, "sk4"], [252, "sk5"]] },
+      { kind: "glow", x: 92, y: 236, r: 90, squash: 1.4, tint: "sk5", amounts: [.12, .24, .36], into: ["sk1", "sk2", "sk3", "sk4", "sk5"], only: ["sky", "far"], falloff: 1.4 },
       { id: "far", kind: "mass", shapes: [band([[20, 280], [22, 120]], 8, 5), band([[60, 280], [58, 100]], 9, 6), band([[140, 280], [142, 110]], 9, 6), band([[170, 280], [168, 130]], 7, 5), ell(20, 120, 30, 22, 12), ell(60, 96, 34, 24, 12), ell(140, 104, 34, 24, 12), ell(176, 126, 26, 20, 12), [[-8, 250], [w + 8, 244], [w + 8, h], [-8, h]]],
         ramp: ["sk1", "sk2", "sk3"], value: .4, texture: .2, lit: .2, jag: 2, seed: 61 },
       { id: "back", ...plane("back", [0, 40, w, 240], gnashTrees(false, calm)) },
       { id: "ground", kind: "mass", points: [[-8, 268], [60, 262], [120, 266], [w + 8, 262], [w + 8, h + 8], [-8, h + 8]], ramp: ["tr0", "tr1", "lf0", "lf1"], value: .4, texture: .3, texScale: [6, 2], lit: .2, jag: 1, seed: 62 },
-      { id: "maw", kind: "vector", view: { x: 104, y: 200, scale: .5, squash: 1, up: 0 }, keys: head.sc, shapes: head.shapes },
+      { kind: "mist", area: [-20, 200, w + 40, 70], count: 12, puffs: 5, r: [14, 26], drift: [12, -2], tint: "mi", amounts: [.15, .3, .45], into: ["sk1", "sk2", "sk3", "sk4", "tr1", "tr2", "tr3", "lf1", "lf2", "lf3", "lf4", "mi"], alpha: .7, seed: 64 },
+      { id: "maw", kind: "vector", view: { x: GNASH_OUT.x, y: GNASH_OUT.y, scale: GNASH_OUT.scale, squash: 1, up: 0 }, keys: headL.sc, shapes: headL.shapes },
+      { id: "mawR", kind: "vector", view: { x: GNASH_OUT.x, y: GNASH_OUT.y, scale: GNASH_OUT.scale, squash: 1, up: 0 }, keys: headR.sc, shapes: headR.shapes },
+      { kind: "glow", x: 92, y: 236, r: 220, squash: 1, tint: "sk5", amounts: [.2, .4], into: ["mn0", "mn1", "mn2", "mn3", "bn0", "bn1", "bn2", "bn3", "sk4", "sk5"], only: ["maw", "mawR"], edgeOnly: true, rim: 1.2, falloff: .8 },
       { id: "front", ...plane("front", [0, 0, w, h], gnashTrees(true, calm)) },
-      { kind: "particles", area: [10, 60, w - 20, 160], count: calm ? 8 : 26, drift: [6, 70], wobble: 5, bob: 2, ramp: ["lf2", "lf3", "lf4"], cycles: 1, spread: 2, seed: 63 },
+      { kind: "particles", area: [10, 60, w - 20, 160], count: calm ? 8 : 26, drift: [6, 70], wobble: 5, bob: 2, ramp: ["lf3", "lf4", "sk4"], cycles: 1, spread: 2, seed: 63 },
     ],
   };
 }
@@ -449,20 +474,24 @@ const LYNX_PALETTE = {
 };
 const LYNX_METEORS = f([[.6, 30, 40, .7], [1.3, 150, 20, .6], [2.0, 90, 30, .8], [2.6, 60, 70, 1.4], [3.4, 140, 50, .7], [4.4, 30, 26, .6]]); // [t, x, y, size]: the fourth falls behind the ridge
 function lynxShapes(fy, calm) {
-  // facing left, feet on y 0 at x 0; a lean white cat-lizard: long legs, a wedge head swept into a flat frill, violet fur-quills on the spine
+  // facing left, feet on y 0 at x 0: a lean white cat-lizard, long in the leg and low in the shoulder, a wedge head swept back into a flat
+  // frill fading white to violet, soft violet fur-quills down the spine, a long tail ending in a violet fan
   const S = (pts, fill, stroke = "wh0") => ({ shape: "poly", points: pts, fill, stroke });
+  const leg = (x, far, fwd) => S(band([[x, -15], [x + fwd * 2, -8], [x - fwd, -3], [x - fwd * 2, 0]], 5, 2.5), far ? "wh0" : "wh1");
   return [
-    S(band([[16, -18], [30, -24], [40, -22], [48, -28], [48, -38]], 6, 3), "wh1"),
-    ...[[48, -38], [52, -42], [46, -42], [50, -46]].map(([x, y], i) => S([[x - 3, y + 2], [x + (i % 2 ? 3 : -1), y - 6], [x + 3, y + 2]], "vi3", "vi1")),
-    S(band([[14, -16], [18, -8], [16, 0]], 5, 3), "wh0"), S(band([[-10, -16], [-14, -8], [-12, 0]], 5, 3), "wh0"),
-    S([[-18, -20], [-10, -27], [4, -25], [14, -26], [21, -20], [18, -13], [8, -12], [-2, -13], [-12, -11], [-17, -14]], "wh2"),
-    S(band([[10, -16], [14, -8], [12, 0]], 5, 3), "wh1"), S(band([[-6, -15], [-8, -8], [-6, 0]], 5, 3), "wh1"),
-    ...[-6, 0, 6, 12].map((x, i) => S([[x - 3, -24], [x + 1, -30 - (i % 2) * 2], [x + 4, -24]], "vi3", "vi1")),
-    S(band([[-14, -20], [-20, -28], [-22, -34]], 7, 5), "wh2"),
-    S([[-20, -38], [-30, -36], [-36, -33], [-30, -30], [-22, -30], [-18, -34]], "wh3"),
-    S([[-18, -36], [-12, -46], [-8, -42], [-6, -34], [-14, -32]], "vi2", "vi1"),
-    S([[-17, -37], [-13, -43], [-10, -40], [-12, -35]], "vi4", null),
-    { shape: "circle", r: .8, x: -26, y: -35, fill: "ey" },
+    leg(14, true, 1), leg(-10, true, -1),
+    S(band([[16, -18], [28, -22], [38, -18], [46, -24], [48, -34]], 5, 2.5), "wh1"),
+    ...[[46, -34], [50, -38], [44, -39], [48, -43], [52, -42]].map(([x, y], i) => S([[x - 3, y + 2], [x + (i % 2 ? 3 : -1), y - 6], [x + 3, y + 2]], i % 2 ? "vi3" : "vi2", "vi1")),
+    ...vol([[-18, -19], [-10, -25], [2, -23], [12, -24], [20, -20], [18, -13], [8, -12], [-2, -13], [-12, -11], [-17, -14]], "wh1", "wh2", { toward: [-1, -2], k: .7, stroke: "wh0" }),
+    S([[-10, -24], [2, -22], [12, -23], [2, -21]], "wh3", null),
+    leg(10, false, 1), leg(-6, false, -1),
+    ...[-8, -2, 4, 10, 15].map((x, i) => S([[x - 2.5, -23], [x + 1, -29 - (i % 2) * 2], [x + 3, -23]], "vi3", "vi1")),
+    ...[-12, -8, -4].map((x) => ({ shape: "circle", r: .7, x, y: -20, fill: "vi4" })),
+    S(band([[-14, -20], [-20, -27], [-23, -33]], 7, 5), "wh2"),
+    S([[-18, -38], [-12, -48], [-6, -46], [-5, -36], [-13, -33]], "vi2", "vi1"),
+    S([[-17, -38], [-12, -45], [-8, -43], [-10, -36]], "vi4", null),
+    ...vol([[-20, -38], [-30, -37], [-37, -34], [-31, -31], [-22, -30], [-18, -34]], "wh2", "wh3", { toward: [0, -1], k: .7, stroke: "wh0" }),
+    { shape: "circle", r: .9, x: -27, y: -35, fill: "ey" },
   ].map((q) => ({ ...q, keys: fy }));
 }
 function lynxScene(calm) {
@@ -481,7 +510,7 @@ function lynxScene(calm) {
       { id: "meteors", ...plane("meteors", [0, 0, w, 260], calm ? [] : LYNX_METEORS.flatMap(meteor)) },
       // the near one's glow beyond the ridge: up slowly, then settling
       { kind: "glow", x: 64, y: 254, r: 80, squash: 1.6, tint: "vi2", amounts: [.12, .24, .36], into: ["sk1", "sk2", "sk3", "sk4", "vi0", "vi1", "vi2"], only: ["sky"], falloff: 1.3, ...(calm ? {} : { rise: [3.4, 4] }) },
-      { id: "lynx", kind: "vector", area: [50, 130, 120, 110], view: { x: 104, y: 215, scale: 1.3, squash: 1, up: 0 }, shapes: lynxShapes(seen, calm), keys: up },
+      { id: "lynx", kind: "vector", area: [30, 110, 150, 130], view: { x: 104, y: 215, scale: 1.6, squash: 1, up: 0 }, shapes: lynxShapes(seen, calm), keys: up },
       { id: "ridge", kind: "mass", points: ridge.concat([[w + 8, h + 8], [-8, h + 8]]), ramp: ["rg0", "rg1", "rg2", "rg3"], rim: "rim", value: .3, texture: .3, texScale: [5, 4], lit: .4, light: [.6, -1], jag: 1.4, seed: 72 },
       { kind: "glow", x: 64, y: 252, r: 30, squash: 3, tint: "vi1", amounts: [.12, .24], into: ["rg0", "rg1", "rg2", "rg3", "rim", "vi0", "vi1"], only: ["ridge"], edgeOnly: true, rim: 1, falloff: 1, ...(calm ? {} : { rise: [3.4, 4] }) },
       // its own light: white on its body, violet on its crest
@@ -553,41 +582,49 @@ function questSequence(calm) {
 // ------------------------------------------------------------------ Thunderbelly (Tim): a picturesque distant shot of the sky whale
 // flying through the clouds, an airship hull that is also a whale, on a bright afternoon.
 const WHALE_PALETTE = {
-  ink: "#0a1018", sk0: "#3a6aa8", sk1: "#4c80bc", sk2: "#6496cc", sk3: "#82acd8", sk4: "#a6c6e4", sk5: "#cadcec",
-  cl0: "#7c90ac", cl1: "#9eb0c8", cl2: "#c2d0e0", cl3: "#e2eaf2", cl4: "#fbfdff", lu: "#fff4d8",
-  wh0: "#232c3a", wh1: "#3a4658", wh2: "#566478", wh3: "#7a889a", be0: "#a89c80", be1: "#d8ccae", fn: "#2c3440", gd: "#5a4a3a", ey: "#f4e0a0", lm: "#3a5a70", lm2: "#2e4a5c", tx: "#ffffff",
+  ink: "#0a0810", sk0: "#1c2448", sk1: "#3a3a66", sk2: "#6a4a6e", sk3: "#a85e62", sk4: "#e08a5a", sk5: "#ffbe6a", su: "#fff2c4",
+  cl0: "#2e2a46", cl1: "#5a3e58", cl2: "#8e5a5e", cl3: "#c8805e", cl4: "#ffc27a",
+  wh0: "#0e1018", wh1: "#1e2230", wh2: "#343a4a", wh3: "#525a6a", be0: "#5a5048", be1: "#8a7a68", fn: "#141822", gd: "#2a2018", ey: "#ffe0a0", rim: "#ffd090", tx: "#fff4e4",
 };
-function whaleShapes() {
+// Thunderbelly side on, nose to the left: a long ribbed airship hull that is a whale, gores over its back, a cream grooved belly, a heavy
+// lidded eye, a gondola keel and bomb bay, ducted fans on its flippers, a cross of tail fins behind a fan.
+function whaleShapes(calm) {
   const S = (pts, fill, stroke = "wh0") => ({ shape: "poly", points: pts, fill, stroke });
-  const hull = [[-52, 0], [-46, -12], [-30, -20], [0, -22], [30, -18], [48, -10], [56, -2], [50, 6], [30, 12], [0, 14], [-30, 12], [-46, 8]];
+  const hull = [[-56, 0], [-50, -12], [-34, -21], [-6, -24], [24, -20], [44, -12], [56, -3], [52, 5], [32, 12], [0, 15], [-30, 13], [-48, 8]];
+  const spin = calm ? [] : Array.from({ length: 41 }, (_, i) => ({ t: +(i * .22).toFixed(2), rot: i * 1.3 }));
   return [
-    S([[48, -6], [68, -22], [72, -18], [60, -2]], "fn"), S([[48, 2], [68, 18], [72, 14], [60, 0]], "fn"),
-    S([[-20, -16], [-4, -36], [4, -34], [-6, -16]], "fn"),
-    S(hull, "wh2"),
-    S([[-46, 4], [-30, 10], [0, 12], [30, 10], [48, 4], [30, 8], [0, 9], [-30, 7]], "be1", null),
-    ...[-30, -14, 2, 18, 34].map((x) => ({ shape: "poly", open: true, points: [[x, -20 + Math.abs(x) * .08], [x + 4, 0], [x, 10]], stroke: "wh1" })),
-    S([[-14, 12], [14, 12], [10, 18], [-10, 18]], "gd", "wh0"),
-    S(ell(-36, -4, 3, 1.6, 10), "ey", null),
-    S([[6, 8], [20, 20], [26, 18], [16, 6]], "fn"),
-    { shape: "circle", r: 4, x: 22, y: 21, stroke: "wh0", fill: "wh1" },
-    S([[60, -6], [64, -6], [64, 6], [60, 6]], "wh1"),
+    S([[46, -8], [64, -26], [70, -24], [58, -4]], "fn"), S([[46, 4], [64, 20], [70, 18], [58, 2]], "fn"),
+    S([[-20, -18], [-6, -38], [4, -36], [-6, -18]], "fn"),
+    ...vol(hull, "wh1", "wh2", { toward: [-2, -4], k: .8, stroke: "wh0" }),
+    S([[-40, -12], [-24, -19], [0, -21], [24, -17], [0, -18], [-22, -16]], "wh3", null),
+    S([[-48, 5], [-30, 11], [0, 13], [30, 10], [50, 3], [30, 7], [0, 9], [-30, 8]], "be1", null),
+    ...[-34, -18, -2, 14, 30].map((x) => ({ shape: "poly", open: true, points: [[x, -21 + Math.abs(x) * .08], [x + 3, 0], [x, 11]], stroke: "wh0" })),
+    S([[-14, 13], [14, 13], [10, 20], [-10, 20]], "gd", "wh0"),
+    ...[-8, -2, 4].map((x) => ({ shape: "circle", r: .8, x, y: 16, fill: "ey" })),
+    S([[-43, -6], [-37, -7], [-36, -4], [-42, -3]], "ey", "wh0"), S([[-44, -8], [-36, -9], [-36, -7], [-44, -6]], "wh2", null),
+    S([[6, 9], [20, 22], [26, 20], [16, 7]], "fn"),
+    { shape: "circle", r: 5, x: 22, y: 23, stroke: "wh0", fill: "wh1" },
+    { shape: "poly", open: true, points: [[-4, 0], [4, 0]], x: 22, y: 23, stroke: "wh3", keys: spin },
+    { shape: "circle", r: 6, x: 62, y: 0, stroke: "wh0", fill: "wh1" },
+    { shape: "poly", open: true, points: [[0, -5], [0, 5]], x: 62, y: 0, stroke: "wh3", keys: spin },
   ];
 }
 function whaleScene(calm) {
   const w = 180, h = 320;
-  const drift = calm ? [{ t: 0, x: 96, y: 150, scale: .8 }] : [{ t: 0, x: 190, y: 166, scale: .58 }, { t: 9, x: 34, y: 144, scale: .8 }];
+  const drift = calm ? [{ t: 0, x: 96, y: 150, scale: .95 }] : [{ t: 0, x: 210, y: 160, scale: .78 }, { t: 9, x: 40, y: 140, scale: 1 }];
   return {
     id: "whaleSky", w, h, period: 20, still: .3, seed: 7701, palette: WHALE_PALETTE,
     layers: [
-      { id: "sky", kind: "sky", stops: [[0, "sk0"], [60, "sk1"], [120, "sk2"], [180, "sk3"], [230, "sk4"], [280, "sk5"]] },
-      { kind: "glow", x: 150, y: 20, r: 140, squash: 1.2, tint: "lu", amounts: [.1, .2, .3], into: ["sk0", "sk1", "sk2", "sk3", "sk4", "sk5", "cl3", "cl4", "lu"], only: ["sky"], falloff: 1.4 },
-      { id: "high", kind: "clouds", area: [0, 30, w, 50], scale: [70, 10], threshold: .58, ramp: ["cl1", "cl2", "cl3"], rim: "cl4", light: [.4, -1], lit: .8, speed: 1, tile: w * 2, seed: 91 },
-      { id: "back", kind: "clouds", area: [0, 176, w, 100], scale: [44, 26], threshold: .5, ramp: ["cl0", "cl1", "cl2", "cl3"], rim: "cl4", light: [.4, -1], lit: .8, speed: 1, tile: w * 2, seed: 92, profile: [0, .4, 1] },
-      { id: "whale", kind: "vector", area: [0, 90, w, 110], view: { x: 190, y: 166, scale: .58, squash: 1, up: 0 }, keys: drift, shapes: whaleShapes() },
-      { kind: "glow", x: 150, y: 40, r: 200, squash: 1, tint: "lu", amounts: [.12, .24], into: ["wh0", "wh1", "wh2", "wh3", "be0", "be1", "lu"], only: ["whale"], edgeOnly: true, rim: 1, falloff: 1 },
-      { id: "front", kind: "clouds", area: [0, 150, w, 60], scale: [40, 12], threshold: .6, ramp: ["cl1", "cl2", "cl3", "cl4"], rim: "cl4", light: [.4, -1], lit: .8, speed: calm ? 0 : 2, tile: w * 2, seed: 93 },
-      { id: "sea", kind: "clouds", area: [0, 260, w, 60], scale: [36, 10], threshold: .3, ramp: ["cl1", "cl2", "cl3", "cl4"], rim: "cl4", light: [.4, -1], lit: .8, speed: 1, tile: w * 2, seed: 94, profile: [0, .3, 1] },
-      { kind: "particles", area: [0, 80, w, 40], count: calm ? 0 : 5, drift: [40, -4], wobble: 2, ramp: ["wh1", "wh2"], cycles: 1, spread: 1, seed: 95 },
+      { id: "sky", kind: "sky", stops: [[0, "sk0"], [60, "sk1"], [120, "sk2"], [180, "sk3"], [220, "sk4"], [250, "sk5"]] },
+      { kind: "disc", x: 120, y: 232, r: 16, ramp: ["sk5", "su"], texture: 0, light: [0, -1] },
+      { kind: "glow", x: 120, y: 232, r: 170, squash: 1.1, tint: "su", amounts: [.1, .2, .3, .4], into: ["sk2", "sk3", "sk4", "sk5", "su", "cl2", "cl3", "cl4"], only: ["sky", "high", "back"], falloff: 1.6 },
+      { id: "high", kind: "clouds", area: [0, 30, w, 70], scale: [70, 12], threshold: .55, ramp: ["cl0", "cl1", "cl2"], rim: "cl4", light: [0, 1], lit: .8, speed: calm ? 0 : 1, tile: w * 2, seed: 91 },
+      { id: "back", kind: "clouds", area: [0, 190, w, 90], scale: [46, 24], threshold: .48, ramp: ["cl0", "cl1", "cl2", "cl3"], rim: "cl4", light: [.2, -1], lit: .8, speed: calm ? 0 : 1, tile: w * 2, seed: 92, profile: [0, .35, 1] },
+      { id: "whale", kind: "vector", area: [0, 80, w, 130], view: { x: 210, y: 160, scale: .78, squash: 1, up: 0 }, keys: drift, shapes: whaleShapes(calm) },
+      { kind: "glow", x: 120, y: 232, r: 260, squash: 1, tint: "rim", amounts: [.3, .6], into: ["wh0", "wh1", "wh2", "wh3", "be1", "fn", "rim"], only: ["whale"], edgeOnly: true, rim: 1.5, falloff: .6 },
+      { id: "front", kind: "clouds", area: [0, 160, w, 50], scale: [36, 12], threshold: .62, ramp: ["cl1", "cl2", "cl3"], rim: "cl4", light: [.2, -1], lit: .8, speed: calm ? 0 : 2, tile: w * 2, seed: 93 },
+      { id: "sea", kind: "clouds", area: [0, 262, w, 58], scale: [34, 10], threshold: .28, ramp: ["cl0", "cl1", "cl2", "cl3"], rim: "cl4", light: [.2, -1], lit: .8, speed: calm ? 0 : 1, tile: w * 2, seed: 94, profile: [0, .25, 1] },
+      { kind: "particles", area: [0, 90, w, 40], count: calm ? 0 : 6, drift: [40, -4], wobble: 2, ramp: ["cl3", "cl4"], cycles: 1, spread: 1, seed: 95 },
     ],
   };
 }
@@ -595,16 +632,16 @@ function whaleSequence(calm) {
   const sky = whaleScene(calm);
   return seqOf("skyWhale", "Thunderbelly", { sky }, [
     { scene: "sky", duration: 8400, transition: { kind: "fade", duration: 1100 }, camera: "still", key: 4200, captions: [nameCaption("Thunderbelly", [5400, 8400], 292)] },
-  ], { color: "tx", shadow: "wh0" });
+  ], { color: "tx", shadow: "ink" });
 }
 
 // ------------------------------------------------------------------ the Aeromantle (Tim): on a wide windy prairie, the great octopus
 // sits in the moving grass and readies itself to fly, arms gathering, siphon puffing; its mantle fills, and it lifts off and floats
 // away on the wind like a balloon, arms trailing.
 const OCTO_PALETTE = {
-  ink: "#0c0a10", sk0: "#5a7ab0", sk1: "#7a96c4", sk2: "#9ab0d4", sk3: "#bccce2", sk4: "#dce4ee", cl1: "#b8c4d8", cl2: "#d4dcea", cl3: "#eef2f8",
-  gr0: "#3a4a1e", gr1: "#56682a", gr2: "#7a8a36", gr3: "#a4aa4a", gr4: "#c8c46a", gd0: "#4a4a24", gd1: "#6a6a30", hl: "#8a9a6a",
-  oc0: "#3a0e2a", oc1: "#62163e", oc2: "#8e2452", oc3: "#b84068", ob: "#e8d0b8", lp: "#5ae0c8", si: "#e8e4d8", st: "#3ac0b0", tx: "#ffffff",
+  ink: "#0c0a10", sk0: "#2a3a66", sk1: "#4e5a86", sk2: "#8a7a92", sk3: "#d0987a", sk4: "#f4c27c", su: "#fff0c0", cl1: "#6a5a76", cl2: "#b08078", cl3: "#f0b880",
+  gr0: "#2a2a12", gr1: "#4a441a", gr2: "#7a6a26", gr3: "#a88e36", gr4: "#d8b454", gd0: "#3a3220", gd1: "#5a4a2c", hl: "#8a7048",
+  oc0: "#240818", oc1: "#4a1030", oc2: "#7a1c46", oc3: "#a8345e", ob: "#e8d0b8", lp: "#5ae0c8", si: "#e8e4d8", st: "#3ac0b0", rim: "#ffd090", tx: "#ffffff",
 };
 function octoShapes(calm) {
   // the mantle fills (scale), the arms gather then trail; all about the mantle's foot (0, 0)
@@ -625,8 +662,8 @@ function octoShapes(calm) {
     out.push({ shape: "poly", points: pts1, fill: A.k % 2 ? "oc1" : "oc2", stroke: "oc0", alpha: calm ? 0 : 0, keys: keys(a1, calm ? [] : rock("rot", 0, .1, 3.8, 9, 6, false)) });
   }
   const mantle = [[-14, 0], [-20, -12], [-20, -30], [-12, -42], [0, -46], [12, -42], [20, -30], [20, -12], [14, 0]];
-  out.push({ shape: "poly", points: mantle, fill: "oc2", stroke: "oc0", keys: fill });
-  out.push({ shape: "poly", points: [[-10, -36], [-4, -42], [4, -40], [-4, -32]], fill: "oc3", keys: fill });
+  out.push(...vol(mantle, "oc1", "oc2", { toward: [2, -3], k: .78, stroke: "oc0", keys: fill }));
+  out.push({ shape: "poly", points: [[0, -40], [8, -42], [12, -36], [6, -34]], fill: "oc3", keys: fill });
   out.push({ shape: "poly", points: [[-16, -4], [-12, -14], [12, -14], [16, -4], [10, 0], [-10, 0]], fill: "oc1", keys: fill });
   out.push({ shape: "poly", points: [[-18, -20], [-10, -24], [-14, -30], [-20, -26]], fill: "oc1", keys: fill }, { shape: "poly", points: [[18, -26], [10, -32], [14, -38], [19, -32]], fill: "oc1", keys: fill });
   for (const [x, y] of [[-12, -18], [-6, -26], [8, -22], [12, -12], [0, -34], [-2, -12]]) out.push({ shape: "circle", r: 1.3, x: x * 1, y, fill: "lp", keys: fill.map((q) => ({ ...q })) });
@@ -641,10 +678,12 @@ function octoScene(calm) {
   return {
     id: "octoPrairie", w, h, period: 8, still: .3, seed: 7801, palette: OCTO_PALETTE,
     layers: [
-      { id: "sky", kind: "sky", stops: [[0, "sk0"], [100, "sk1"], [200, "sk2"], [300, "sk3"], [360, "sk4"]] },
-      { id: "clouds", kind: "clouds", area: [0, 40, w, 200], scale: [60, 16], threshold: .55, ramp: ["cl1", "cl2", "cl3"], rim: "cl3", light: [.3, -1], lit: .7, speed: calm ? 0 : 2, tile: w * 2, seed: 101 },
+      { id: "sky", kind: "sky", stops: [[0, "sk0"], [100, "sk1"], [200, "sk2"], [300, "sk3"], [350, "sk4"]] },
+      { kind: "glow", x: 150, y: 350, r: 200, squash: 1.2, tint: "su", amounts: [.1, .2, .3, .4], into: ["sk2", "sk3", "sk4", "su", "cl2", "cl3"], only: ["sky", "clouds"], falloff: 1.5 },
+      { id: "clouds", kind: "clouds", area: [0, 40, w, 220], scale: [56, 20], threshold: .5, ramp: ["cl1", "cl2", "cl3"], rim: "su", light: [.4, 1], lit: .8, speed: calm ? 0 : 2, tile: w * 2, seed: 101 },
       { id: "far", kind: "mass", points: [[-8, 366], [50, 360], [110, 364], [w + 8, 358], [w + 8, h + 8], [-8, h + 8]], ramp: ["gd0", "gd1", "hl"], value: .6, texture: .15, lit: .2, jag: 1, seed: 102 },
       { id: "octo", kind: "vector", area: [0, 50, w, 380], view: { x: 88, y: sit, scale: 1.5, squash: 1, up: 0 }, keys: rise, shapes: octoShapes(calm) },
+      { kind: "glow", x: 150, y: 350, r: 300, squash: 1, tint: "rim", amounts: [.3, .6], into: ["oc0", "oc1", "oc2", "oc3", "rim"], only: ["octo"], edgeOnly: true, rim: 1.5, falloff: .5 },
       { kind: "particles", area: [100, gy - 20, 30, 14], count: calm ? 0 : 10, drift: [40, -10], wobble: 3, ramp: ["sk4", "cl3"], cycles: 3, spread: 2, seed: 103 },
       { id: "grass", kind: "grass", line: [[-4, gy - 4], [w + 4, gy - 2]], depth: 40, count: 620, h: [3, 18], ramp: ["gr1", "gr2", "gr3", "gr4"], near: ["gr0", "gr1", "gr2", "gr3"], bias: 1.2, wind: { k: 3, wave: 70, amp: calm ? 0 : 5 }, lean: 3, seed: 104 },
     ],
@@ -753,62 +792,89 @@ function blobSequence(calm) {
 
 
 // ------------------------------------------------------------------ the forged mounts (Tim): played when Sela's forge hands one over.
-// The Hodback: tactical. It hops high over the field lobbing mortar shells onto a pack of foes, lands, lays a course of stone across
-// their way, and scuttles into its cover as their shots crack on the stone.
+// The Hodback: tactical. The beetle comes over at sunset with its wing-cases up and its hindwings a blur, lobbing mortar shells onto a
+// pack of foes on the ridge; it drops down in a puff of dust, lays a course of stone across their way, and scuttles in behind it as
+// their shots crack on the wall. Drawn as the game draws it (forge-mounts-view.ts hodback): domed elytra with the turret's hatch ring and
+// barrel set in them, a rounded pronotum, a small head with a lamp-bead eye, a shovel clypeus, mandibles, antennae, six jointed legs.
 const HOD_PALETTE = {
-  ink: "#08070a", sk0: "#5e7aa0", sk1: "#7c96b6", sk2: "#a0b4c8", sk3: "#c8d2d8", sk4: "#e6e2d4",
-  gd0: "#3a3424", gd1: "#52482e", gd2: "#6e6038", gd3: "#8c7c4a", rk0: "#2e2a26", rk1: "#46403a", rk2: "#625a50", rk3: "#827868",
-  hb0: "#2a241e", hb1: "#4a4034", hb2: "#6a5c48", hb3: "#8e7c60", hl: "#ffd27a", mt0: "#30343c", mt1: "#50565e", st0: "#6a645a", st1: "#948c7e", st2: "#bab2a2",
-  fo0: "#1a1014", fo1: "#2e1a20", fe: "#ff5a3a", bu0: "#ff8a2a", bu1: "#ffd86a", ds: "#b8a888", tx: "#fff8e8",
+  ink: "#07060a", sk0: "#1c1830", sk1: "#3a2840", sk2: "#6a3a44", sk3: "#a85a48", sk4: "#e08a52", sk5: "#ffc070", su: "#fff0c0",
+  cl0: "#2a2034", cl1: "#4a2e3e", cl2: "#7a4446", cl3: "#b86a50",
+  gd0: "#0e0c0e", gd1: "#1a1616", gd2: "#2a221e", gd3: "#3e3226", rk0: "#1a1420", rk1: "#2a1e2a", rk2: "#3e2a34",
+  sh0: "#1e1812", sh1: "#3a2f24", sh2: "#5a4b3a", sh3: "#a8936f", lg: "#2a241e", wg: "#e9dcbc", wg0: "#9a8c74", pl0: "#3a352f", pl1: "#6f665a", pl2: "#958a7a",
+  br: "#2a2824", ey: "#ffcf6a", tw: "#9aa3ac", st0: "#3a3430", st1: "#6a625a", st2: "#9a9084",
+  fo0: "#0c0809", fo1: "#1c1012", fe: "#ff5a3a", bu0: "#ff8a2a", bu1: "#ffd86a", ds: "#8a7060", tx: "#fff4e4",
 };
-// Its body facing right, feet on y 0 (an original stocky mason-beast, a hod turret on its back), and its keys.
-function hodShapes(turretRot) {
-  const S = (pts, fill, stroke = "hb0") => ({ shape: "poly", points: pts, fill, stroke });
+// The beetle facing right, feet on y 0. `open`: keys of 0..1, its wing-cases raised and hindwings out (flying); `flap`: hindwing rot keys.
+function hodBeetle(open, flap, legKeys) {
+  const S = (pts, fill, stroke = "ink", kk = []) => ({ shape: "poly", points: pts, fill, stroke, keys: kk });
+  const shut = open.map((q) => ({ t: q.t, alpha: 1 - q.v })), up = open.map((q) => ({ t: q.t, alpha: q.v })), lift = open.map((q) => ({ t: q.t, rot: -1.1 * q.v }));
+  const leg = (x, far, sw) => ({ shape: "poly", open: true, points: [[0, 0], [4 * (x > 0 ? 1 : -1) + 2, -5], [7 * (x > 0 ? 1 : -1), 6]], x, y: -6, stroke: far ? "ink" : "lg", keys: legKeys.map((q) => ({ t: q.t, rot: q.rot * sw })) });
+  const legW = (x, far, sw) => [leg(x, far, sw), { ...leg(x, far, sw), points: leg(x, far, sw).points.map(([a, b]) => [a + .8, b]) }];
   return [
-    S(band([[-12, -6], [-14, 0]], 6, 5), "hb1"), S(band([[10, -6], [12, 0]], 6, 5), "hb1"),
-    S([[-20, -6], [-18, -16], [-6, -22], [12, -20], [20, -12], [22, -6], [14, -2], [-14, -2]], "hb2"),
-    S([[18, -14], [30, -12], [32, -8], [22, -6]], "hb3"),
-    { shape: "circle", r: 1.4, x: 21, y: -14, fill: "hl" },
-    S(band([[-8, -6], [-9, 0]], 6, 5), "hb2"), S(band([[6, -6], [7, 0]], 6, 5), "hb2"),
-    S([[-12, -20], [-10, -30], [8, -30], [10, -20]], "mt1", "mt0"),
-    { shape: "poly", points: [[0, -3], [18, -3], [18, 3], [0, 3]], x: 2, y: -26, rot: -.4, fill: "mt0", stroke: "ink", keys: turretRot },
-    S(ell(-1, -31, 7, 2, 10), "mt0", "ink"),
-    { shape: "circle", r: 3, x: -1, y: -34, fill: "hb1", stroke: "hb0" },
+    ...legW(-10, true, 1), ...legW(0, true, -1), ...legW(10, true, 1),
+    // the abdomen, seen once the cases lift
+    S([[-22, -6], [-24, -12], [-18, -20], [-4, -22], [10, -18], [14, -8], [4, -4], [-12, -3]], "sh0", "ink", up), 
+    ...[-16, -10, -4, 2].map((x) => ({ shape: "poly", open: true, points: [[x, -19], [x + 1, -5]], stroke: "sh1", keys: up })),
+    // the hindwings: long membranes from the shoulder, flapping (a blur of dithered frames)
+    { shape: "poly", points: [[0, 0], [-14, -10], [-40, -14], [-52, -10], [-40, -4], [-10, 2]], x: 6, y: -22, fill: "wg", stroke: "wg0", alpha: .55, keys: keys(up.map((q) => ({ t: q.t, alpha: q.alpha * .55 })), flap) },
+    { shape: "poly", points: [[0, 0], [-14, -14], [-38, -24], [-50, -22], [-38, -12], [-10, -2]], x: 6, y: -22, fill: "wg", stroke: "wg0", alpha: .4, keys: keys(up.map((q) => ({ t: q.t, alpha: q.alpha * .4 })), flap.map((q) => ({ t: q.t, rot: -q.rot }))) },
+    // the wing-cases: shut, one glossy dome; up, a raised case hinged at the front
+    ...vol([[-22, -6], [-21, -15], [-12, -23], [2, -26], [13, -22], [17, -12], [15, -6], [0, -4]], "sh1", "sh2", { toward: [-1, -2], k: .76, keys: shut }),
+    S([[-14, -20], [-4, -24], [6, -24], [-4, -21]], "sh3", null, shut),
+    { shape: "poly", points: [[0, 0], [-6, -6], [-20, -8], [-30, -4], [-22, 2], [-6, 3]], x: 10, y: -22, fill: "sh2", stroke: "ink", keys: keys(up, lift) },
+    { shape: "poly", points: [[-4, -3], [-16, -6], [-24, -3], [-14, -1]], x: 10, y: -22, fill: "sh3", keys: keys(up, lift) },
+    // the turret: the hatch ring set in the dome, the barrel forward and up
+    S([[-5, -24], [-5, -30], [7, -30], [7, -24]], "pl1"), S([[-5, -30], [-5, -31], [7, -31], [7, -30]], "pl2", null),
+    S(band([[5, -28], [24, -34]], 4, 3.5), "br"),
+    // the pronotum, the head, the lamp-bead eye, the shovel clypeus, mandibles and antennae
+    ...vol([[13, -7], [14, -19], [21, -22], [28, -17], [29, -8]], "pl0", "pl1", { toward: [-1, -2], k: .7 }),
+    S([[27, -10], [30, -16], [36, -15], [39, -10], [32, -6]], "sh0"),
+    { shape: "circle", r: 1.6, x: 33, y: -13, fill: "ey" },
+    S([[36, -8], [46, -6], [47, -4], [36, -4]], "tw", "ink"),
+    { shape: "poly", open: true, points: [[37, -6], [41, -2], [44, -3]], stroke: "lg" },
+    { shape: "poly", open: true, points: [[33, -15], [40, -24], [48, -26]], stroke: "lg" }, { shape: "poly", open: true, points: [[31, -16], [34, -26], [40, -30]], stroke: "lg" },
+    ...legW(-12, false, -1), ...legW(-1, false, 1), ...legW(11, false, -1),
   ];
 }
 function hodScene(calm) {
-  const w = 180, h = 320, gy = 246;
-  // its course: from the hop (0.3 s) up and over to its landing (1.8 s), then a scuttle back into cover behind the stone (3.9 s on)
-  const hop = calm ? [{ t: 0, x: 62, y: gy }] : [{ t: 0, x: 4, y: gy }, { t: .3, x: 4, y: gy }, { t: 1, x: 34, y: gy - 96 }, { t: 1.8, x: 62, y: gy }, { t: 3.9, x: 62, y: gy }, { t: 4.5, x: 48, y: gy }];
-  const turret = calm ? [] : [{ t: 0, rot: -.4 }, { t: .8, rot: -.7 }, { t: 1.6, rot: -.3 }];
-  const shell = (t0, x0, y0, x1, y1) => [{ shape: "circle", r: 3, x: x0, y: y0, fill: "mt0", stroke: "ink", keys: [{ t: 0, alpha: 0 }, { t: t0 - .01, alpha: 0, x: x0, y: y0 }, { t: t0, alpha: 1, x: x0, y: y0 }, { t: t0 + .35, x: (x0 + x1) / 2, y: Math.min(y0, y1) - 40 }, { t: t0 + .7, alpha: 1, x: x1, y: y1 }, { t: t0 + .72, alpha: 0, x: x1, y: y1 }] },
-    { shape: "circle", x: x1, y: y1, r: 0, dots: 14, stroke: "bu1", keys: [{ t: 0, alpha: 0 }, { t: t0 + .69, alpha: 0, r: 0 }, { t: t0 + .7, r: 1, alpha: 1 }, { t: t0 + 1.05, r: 22, alpha: .4 }, { t: t0 + 1.15, r: 25, alpha: 0 }] },
-    { shape: "circle", x: x1, y: y1 - 3, r: 0, fill: "bu0", keys: [{ t: 0, alpha: 0 }, { t: t0 + .69, alpha: 0, r: 0 }, { t: t0 + .7, r: 3, alpha: 1 }, { t: t0 + .9, r: 13, alpha: .8 }, { t: t0 + 1.1, r: 14, alpha: 0 }] }];
-  const foe = (x, i) => ({ shape: "poly", points: shift([[-5, 0], [-6, -8], [-2, -13], [3, -12], [6, -6], [5, 0]], 0, 0, 2.2), x, y: gy - 2, fill: "fo1", stroke: "fo0", keys: calm ? [] : rock("y", gy - 2, 1.5, 0, 6, 6 + i, false) });
-  const eye = (x, i) => ({ shape: "circle", r: 1.2, x: x + 3, y: gy - 22, fill: "fe", keys: calm ? [] : rock("y", gy - 22, 1.5, 0, 6, 6 + i, false) });
-  const block = (x, i) => ({ shape: "poly", points: [[-7, 0], [-7, -26], [7, -26], [7, 0]], x, y: gy + 2, fill: "st1", stroke: "st0", keys: calm ? [] : [{ t: 0, scale: 0 }, { t: 2.2 + i * .35, scale: 0 }, { t: 2.5 + i * .35, scale: 1.08 }, { t: 2.6 + i * .35, scale: 1 }] });
-  const crack = (t, y) => ({ shape: "circle", x: 116, y, r: 0, dots: 8, stroke: "fe", keys: [{ t: 0, alpha: 0 }, { t: t - .01, alpha: 0, r: 0 }, { t, r: 1, alpha: 1 }, { t: t + .2, r: 8, alpha: 0 }] });
-  const bolt = (t, y) => ({ shape: "poly", open: true, points: [[0, 0], [8, 0]], x: 150, y, stroke: "fe", keys: [{ t: 0, alpha: 0 }, { t: t - .26, alpha: 0, x: 150 }, { t: t - .25, alpha: 1, x: 150 }, { t, alpha: 1, x: 118 }, { t: t + .02, alpha: 0, x: 118 }] });
+  const w = 180, h = 420, gy = 360;
+  // its course: in over the ridge flying (0 to 3.4 s), down onto the ground (3.6 s), the wall (3.8 to 4.8 s), back behind it (5.6 s)
+  const path = calm ? [{ t: 0, x: 44, y: gy }] : [{ t: 0, x: -40, y: 150 }, { t: 1.6, x: 50, y: 176 }, { t: 2.8, x: 80, y: 256 }, { t: 3.6, x: 58, y: gy }, { t: 5.5, x: 58, y: gy }, { t: 6.1, x: 40, y: gy }];
+  const open = calm ? [{ t: 0, v: 0 }] : [{ t: 0, v: 1 }, { t: 3.3, v: 1 }, { t: 3.7, v: 0 }];
+  const flap = calm ? [] : Array.from({ length: 72 }, (_, i) => ({ t: +(i * .05).toFixed(2), rot: i % 2 ? .35 : -.2 }));
+  const legs = calm ? [] : keys([{ t: 0, rot: .4 }, { t: 3.5, rot: .4 }, { t: 3.7, rot: 0 }], rock("rot", 0, .35, 5.5, 6.1, 6, true));
+  const shell = (t0, x0, y0, x1, y1) => [{ shape: "circle", r: 2.5, x: x0, y: y0, fill: "ink", stroke: "sh1", keys: [{ t: 0, alpha: 0 }, { t: t0 - .01, alpha: 0, x: x0, y: y0 }, { t: t0, alpha: 1, x: x0, y: y0 }, { t: t0 + .35, x: (x0 + x1) / 2, y: Math.min(y0, y1) - 30 }, { t: t0 + .7, alpha: 1, x: x1, y: y1 }, { t: t0 + .72, alpha: 0, x: x1, y: y1 }] },
+    { shape: "circle", x: x1, y: y1, r: 0, fill: "bu0", keys: [{ t: 0, alpha: 0 }, { t: t0 + .69, alpha: 0, r: 0 }, { t: t0 + .7, r: 3, alpha: 1 }, { t: t0 + .9, r: 11, alpha: .8 }, { t: t0 + 1.2, r: 12, alpha: 0 }] },
+    { shape: "circle", x: x1, y: y1, r: 0, dots: 14, stroke: "bu1", keys: [{ t: 0, alpha: 0 }, { t: t0 + .69, alpha: 0, r: 0 }, { t: t0 + .7, r: 1, alpha: 1 }, { t: t0 + 1.05, r: 18, alpha: .4 }, { t: t0 + 1.15, r: 20, alpha: 0 }] }];
+  const foe = (x, i) => ({ shape: "poly", points: shift([[-5, 0], [-6, -8], [-2, -13], [3, -12], [6, -6], [5, 0]], 0, 0, 1.8), x, y: gy - 6, fill: "fo0", stroke: "fo1", keys: calm ? [] : rock("y", gy - 6, 1.2, 0, 7, 6 + i, false) });
+  const block = (x, i) => ({ shape: "poly", points: [[-7, 0], [-7, -24], [7, -24], [7, 0]], x, y: gy + 2, fill: "st1", stroke: "st0", keys: calm ? [] : [{ t: 0, scale: 0 }, { t: 3.8 + i * .35, scale: 0 }, { t: 4.1 + i * .35, scale: 1.08 }, { t: 4.2 + i * .35, scale: 1 }] });
+  const crack = (t, y) => [{ shape: "poly", open: true, points: [[0, 0], [8, 0]], x: 160, y, stroke: "fe", keys: [{ t: 0, alpha: 0 }, { t: t - .26, alpha: 0, x: 160 }, { t: t - .25, alpha: 1, x: 160 }, { t, alpha: 1, x: 146 }, { t: t + .02, alpha: 0, x: 146 }] },
+    { shape: "circle", x: 148, y, r: 0, dots: 8, stroke: "fe", keys: [{ t: 0, alpha: 0 }, { t: t - .01, alpha: 0, r: 0 }, { t, r: 1, alpha: 1 }, { t: t + .2, r: 7, alpha: 0 }] }];
   return {
-    id: "hodField", w, h, period: 8, still: .3, seed: 8101, palette: HOD_PALETTE,
+    id: "hodDusk", w, h, period: 8, still: .3, seed: 8101, palette: HOD_PALETTE,
     layers: [
-      { id: "sky", kind: "sky", stops: [[0, "sk0"], [60, "sk1"], [120, "sk2"], [170, "sk3"], [196, "sk4"]] },
-      { id: "far", kind: "mass", points: [[-8, 196], [40, 172], [80, 186], [130, 160], [w + 8, 178], [w + 8, h], [-8, h]], ramp: ["rk1", "rk2", "rk3"], value: .5, texture: .2, lit: .3, jag: 2, seed: 131 },
-      { id: "field", kind: "mass", points: [[-8, 204], [60, 200], [120, 204], [w + 8, 200], [w + 8, h + 8], [-8, h + 8]], ramp: ["gd0", "gd1", "gd2", "gd3"], value: .5, texture: .3, texScale: [8, 2], lit: .2, jag: 1, fade: [[200, 230, -.15], [250, 320, .35]], seed: 132 },
-      { id: "foes", ...plane("foes", [120, 190, 60, 70], [...[142, 158, 174].map(foe), ...[142, 158, 174].map(eye)]) },
-      { id: "wall", ...plane("wall", [90, 200, 50, 60], calm ? [100, 114, 128].map((x) => ({ shape: "poly", points: [[-7, 0], [-7, -26], [7, -26], [7, 0]], x, y: gy + 2, fill: "st1", stroke: "st0" })) : [100, 114, 128].map(block)) },
-      { id: "hod", kind: "vector", area: [0, 40, 150, 220], view: { x: 62, y: gy, scale: 2, squash: 1, up: 0 }, keys: hop, shapes: hodShapes(turret) },
-      { id: "fx", ...plane("fx", [0, 0, w, 270], calm ? [] : [...shell(.75, 46, gy - 160, 150, gy - 8), ...shell(1.25, 52, gy - 140, 170, gy - 8), bolt(4.6, gy - 18), crack(4.6, gy - 18), bolt(5.1, gy - 10), crack(5.1, gy - 10)]) },
-      { kind: "particles", area: [36, gy - 8, 50, 10], count: calm ? 0 : 12, drift: [24, -14], wobble: 2, ramp: ["ds", "sk3"], cycles: 2, spread: 2, seed: 133 },
+      { id: "sky", kind: "sky", stops: [[0, "sk0"], [80, "sk1"], [170, "sk2"], [250, "sk3"], [300, "sk4"], [330, "sk5"]] },
+      { kind: "disc", x: 120, y: 322, r: 18, ramp: ["sk5", "su"], texture: 0, light: [0, -1] },
+      { kind: "glow", x: 120, y: 322, r: 120, squash: 1.2, tint: "su", amounts: [.12, .24, .36], into: ["sk2", "sk3", "sk4", "sk5", "su", "cl2", "cl3"], only: ["sky", "clouds"], falloff: 1.5 },
+      { id: "clouds", kind: "clouds", area: [0, 160, w, 120], scale: [60, 10], threshold: .55, ramp: ["cl0", "cl1", "cl2"], rim: "cl3", light: [.2, 1], lit: .8, speed: calm ? 0 : 1, tile: w * 2, seed: 131 },
+      { id: "far", kind: "mass", points: [[-8, 336], [40, 320], [84, 330], [130, 314], [w + 8, 326], [w + 8, h], [-8, h]], ramp: ["rk0", "rk1", "rk2"], value: .45, texture: .15, lit: .2, jag: 2, seed: 132 },
+      { id: "fx", ...plane("fx", [0, 100, w, 290], calm ? [] : [...shell(1.0, 40, 150, 158, gy - 8), ...shell(1.6, 66, 170, 174, gy - 8), ...crack(6.4, gy - 16), ...crack(6.9, gy - 8)]) },
+      { id: "field", kind: "mass", points: [[-8, gy - 6], [60, gy - 9], [120, gy - 6], [w + 8, gy - 10], [w + 8, h + 8], [-8, h + 8]], ramp: ["gd0", "gd1", "gd2", "gd3"], value: .35, texture: .3, texScale: [8, 2], lit: .4, light: [.3, -1], jag: 1, seed: 133 },
+      { id: "foes", ...plane("foes", [140, 320, 40, 50], [156, 167, 177].map(foe)) },
+      { id: "wall", ...plane("wall", [100, 320, 50, 50], calm ? [116, 129, 142].map((x) => ({ shape: "poly", points: [[-7, 0], [-7, -24], [7, -24], [7, 0]], x, y: gy + 2, fill: "st1", stroke: "st0" })) : [116, 129, 142].map(block)) },
+      { id: "hod", kind: "vector", area: [0, 60, w, 310], view: { x: 58, y: gy, scale: 1.55, squash: 1, up: 0 }, keys: path.map((q) => ({ t: q.t, x: q.x, y: q.y })), shapes: hodBeetle(open, flap, legs) },
+      // the low sun on its edges
+      { kind: "glow", x: 120, y: 322, r: 200, squash: 1, tint: "sk5", amounts: [.25, .5], into: ["ink", "sh0", "sh1", "sh2", "sh3", "pl0", "pl1", "pl2", "st0", "st1", "st2", "sk4", "sk5"], only: ["hod", "wall"], edgeOnly: true, rim: 1.5, falloff: .7 },
+      { kind: "particles", area: [50, gy - 10, 60, 10], count: calm ? 0 : 12, drift: [24, -14], wobble: 2, ramp: ["ds", "sk3"], cycles: 2, spread: 2, seed: 134 },
     ],
   };
 }
 function hodSequence(calm) {
-  const field = hodScene(calm);
-  return seqOf("hodback", "The Hodback", { field }, [
-    { scene: "field", duration: 3200, transition: { kind: "fade", duration: 700 }, camera: "still", key: 2900 },
-    { scene: "field", duration: 4200, sceneAt: 3200, camera: "still", key: 2200, captions: [nameCaption("The Hodback", [1400, 4200], 292)] },
-  ], { shadow: "hb0" });
+  const dusk = hodScene(calm);
+  return seqOf("hodback", "The Hodback", { dusk }, [
+    { scene: "dusk", duration: 3000, transition: { kind: "fade", duration: 700 }, camera: calm ? { from: [0, 100], to: [0, 100] } : { from: [0, 20], to: [0, 70], ease: "linear" }, key: 1500 },
+    { scene: "dusk", duration: 4600, sceneAt: 3000, camera: calm ? { from: [0, 100], to: [0, 100] } : { from: [0, 70], to: [0, 100], ease: "out" }, key: 2400, captions: [nameCaption("The Hodback", [1600, 4600], 292)] },
+  ], { shadow: "ink" });
 }
 
 // The Lynx Engine (Tim): a robotic foundry, robot arms putting it together, sparks at the joins; its visor lights at last.
@@ -830,20 +896,28 @@ function robotArm(bx, by, l1, l2, poses, w1 = 7, w2 = 5) {
   ];
 }
 function engineParts(calm) {
-  const at = (t) => calm ? [] : [{ t: 0, alpha: 0 }, { t: t - .01, alpha: 0, r: 0 }, { t, alpha: 0 }, { t: t + .08, alpha: 1 }];
+  const at = (t) => calm ? [] : [{ t: 0, alpha: 0 }, { t, alpha: 0 }, { t: t + .08, alpha: 1 }];
   const S = (pts, fill, t, stroke = "br0") => ({ shape: "poly", points: pts, fill, stroke, keys: at(t) });
-  // the Engine facing right, feet on y 0 at x 0 (local), placed by the layer's view
+  const V = (pts, dark, lit, t, toward = [-1, -2]) => vol(pts, dark, lit, { toward, k: .74, stroke: "br0", keys: at(t) });
+  // a jointed leg: thigh and shin, a paw (from the hip down)
+  const leg = (x, y, fwd, t, near) => [S(band([[x, y], [x + fwd * 3, y + 8], [x - fwd, y + 15]], 6, 4), near ? "sl3" : "sl2", t, "sl0"), S(band([[x - fwd, y + 15], [x + fwd * 2, y + 21]], 4, 3), near ? "sl3" : "sl2", t, "sl0"), S([[x + fwd * 2 - 3, y + 21], [x + fwd * 2 + 4, y + 21], [x + fwd * 2 + 4, y + 23], [x + fwd * 2 - 3, y + 23]], "sl1", t, "sl0")];
+  // the Engine facing right, feet on y 0 (local): a lean clockwork cat, riveted brass and steel
   return [
-    S([[-30, -22], [-18, -30], [14, -30], [28, -24], [30, -16], [16, -12], [-20, -12], [-30, -16]], "br2", -1),
-    ...[-20, -10, 0, 10].map((x) => ({ shape: "circle", r: 1, x, y: -27, fill: "br3", keys: at(-1) })),
-    S([[-8, -22], [8, -22], [6, -16], [-6, -16]], "vi0", -1, "sl0"),
-    S(band([[18, -14], [20, -6], [18, 0]], 6, 4), "sl2", 1.4, "sl0"), S(band([[-20, -14], [-22, -6], [-20, 0]], 6, 4), "sl2", 2.0, "sl0"),
-    S(band([[12, -14], [14, -6], [12, 0]], 6, 4), "sl3", 1.7, "sl0"), S(band([[-14, -14], [-16, -6], [-14, 0]], 6, 4), "sl3", 2.3, "sl0"),
-    S([[24, -26], [34, -34], [46, -30], [48, -24], [36, -20], [26, -20]], "br2", 3.0),
-    S([[38, -30], [46, -29], [44, -26], [37, -26]], "vi0", 3.0, "sl0"),
-    S([[30, -33], [32, -42], [34, -34]], "si1", 3.0, "si0"), S([[36, -33], [40, -41], [40, -32]], "si1", 3.0, "si0"),
-    ...[0, 1, 2, 3, 4].map((i) => S([[20 - i * 5, -30], [18 - i * 5, -37], [16 - i * 5, -30]], "qw", 3.3, "si0")),
-    S(band([[-30, -20], [-40, -28], [-46, -40]], 4, 2), "si1", 3.7, "si0"),
+    ...leg(16, -22, 1, 1.4, false), ...leg(-18, -22, -1, 2.0, false),
+    ...V([[-32, -24], [-24, -32], [-6, -30], [10, -33], [24, -32], [30, -24], [24, -18], [8, -19], [-8, -17], [-26, -18]], "br1", "br2", -1),
+    S([[-22, -30], [-6, -28], [10, -31], [22, -30], [10, -29], [-6, -27]], "br3", -1, null),
+    ...[-20, -10, 0, 10, 20].map((x) => ({ shape: "circle", r: .9, x, y: -26 + (x === 10 ? -2 : 0), fill: "br3", keys: at(-1) })),
+    S([[-10, -25], [8, -26], [6, -20], [-8, -20]], "vi0", -1, "sl0"),
+    ...[-6, -1, 4].map((x) => S([[x, -25], [x + 2, -25], [x + 2, -21], [x, -21]], "vi1", -1, null)),
+    ...leg(12, -22, 1, 1.7, true), ...leg(-22, -22, -1, 2.3, true),
+    // the head: a tufted wedge, a lit violet visor, two ringed horn-prongs on the brow
+    S(band([[24, -28], [32, -36]], 9, 7), "br1", 3.0),
+    ...V([[28, -38], [36, -44], [48, -40], [52, -34], [44, -30], [32, -30]], "br1", "br2", 3.0),
+    S([[40, -40], [49, -38], [47, -35], [39, -36]], "vi0", 3.0, "sl0"),
+    S([[33, -43], [34, -50], [37, -43]], "si1", 3.0, "si0"), S([[38, -43], [42, -50], [42, -42]], "si1", 3.0, "si0"),
+    S([[28, -40], [26, -46], [31, -42]], "br3", 3.0),
+    ...[0, 1, 2, 3, 4].map((i) => S([[22 - i * 5, -32], [20 - i * 5, -39 + (i % 2)], [18 - i * 5, -32]], "qw", 3.3, "si0")),
+    S(band([[-30, -24], [-40, -30], [-44, -42], [-40, -50]], 4, 2), "si1", 3.7, "si0"),
   ];
 }
 function engineScene(calm) {
@@ -867,7 +941,7 @@ function engineScene(calm) {
       { id: "arms", ...plane("arms", [0, 120, w, 140], [...robotArm(20, 250, 46, 40, armA), ...robotArm(160, 250, 46, 40, armB), ...spark(110, 236, 1.45), ...spark(60, 236, 2.05), ...spark(104, 234, 1.75), ...spark(132, 202, 3.05), ...spark(70, 208, 3.75)]) },
       { kind: "particles", area: [76, 150, 30, 30], count: calm ? 0 : 12, drift: [4, -60], wobble: 3, ramp: ["fu1", "fu2", "fu3"], cycles: 2, spread: 2, seed: 146 },
       // the visor and the core light, last
-      { kind: "glow", x: ex + 54, y: 207, r: 14, squash: 1, tint: "vi2", amounts: [.2, .4, .6], into: ["br2", "br3", "vi0", "vi1", "vi2", "sl2", "bg2", "bg3"], falloff: 1, ...(calm ? {} : { rise: [4.4, 4.7] }) },
+      { kind: "glow", x: ex + 57, y: 196, r: 9, squash: 1, tint: "vi2", amounts: [.2, .4, .6], into: ["br2", "br3", "vi0", "vi1", "vi2", "sl2", "bg2", "bg3"], falloff: 1, ...(calm ? {} : { rise: [4.4, 4.7] }) },
       { kind: "glow", x: ex, y: 219, r: 22, squash: 1.4, tint: "vi1", amounts: [.15, .3, .45], into: ["br1", "br2", "vi0", "vi1", "vi2", "sl1", "sl2"], only: ["engine", "dais"], falloff: 1.2, ...(calm ? {} : { rise: [4.5, 5.1], pulse: .15, pulseK: 2 }) },
     ],
   };
@@ -939,38 +1013,48 @@ function keelSequence(calm) {
 const TRI_PALETTE = {
   ink: "#060805", sk0: "#5a8ac0", sk1: "#7aa4d0", sk2: "#a4c2dc", sk3: "#d0dce4", sk4: "#f2e8d0", ss0: "#3a1e3a", ss1: "#6a2a3a", ss2: "#b0483a", ss3: "#e8823a", ss4: "#ffc860", su: "#fff0c0",
   gr0: "#1e3a18", gr1: "#2e5a22", gr2: "#4a7e2e", gr3: "#76a43c", gr4: "#a8c85a", fl0: "#f0e070", fl1: "#f0a0c0", wa0: "#2a5a7a", wa1: "#4a86a8", wa2: "#8ac0d8", wa3: "#e0f4ff",
-  tr0: "#2a3a1e", tr1: "#3e5a2a", tr2: "#5a7e3a", tr3: "#7ea04e", be: "#c8c08a", hn: "#ece4c8", hn0: "#a89c78", fr: "#7a5a2e", fr1: "#a87a3a", ey: "#140c08", lg0: "#4a3420", lg1: "#6a4a2a", rk0: "#3a3028", rk1: "#5a4c3e", rk2: "#7a6a58", tx: "#ffffff",
+  dw0: "#3a4a6a", dw1: "#6a6a86", dw2: "#b08a8a", dw3: "#e8b48a", dw4: "#ffe0a8", mi: "#d8d0b8", gl: "#ffe8a0",
+  tr0: "#4a3410", tr1: "#8a6418", tr2: "#d39f1c", tr3: "#f2cf35", be: "#fff0a0", hn: "#fff6dc", hn0: "#d8bf86", fr: "#e88a2c", fr1: "#f6b83e", ey: "#241808", ew: "#fffef4", bk: "#5a3d14", lg0: "#4a3420", lg1: "#6a4a2a", rk0: "#3a3028", rk1: "#5a4c3e", rk2: "#7a6a58", tx: "#ffffff",
 };
-// The Triceratops facing right, feet on y 0. `k`: its form (0 the hatchling: a big head, nub horns; 1 young; 2 grown), `head`: the
-// head's turn keys (it nods, sniffs, bellows), `step`: the legs' swing keys.
+// The Triceratops facing right, feet on y 0, in the game's colours (triceratops-render.ts TRI_ART: a yellow hide, a darker back, a pale
+// belly, an orange shield frill edged with pale knobs, ivory horns, a dark hooked beak, a round bright eye). `k`: its form (0 the
+// hatchling: a big round head, a small frill, nub horns, short legs; 1 young; 2 grown). `head`: the head's turn keys about the neck
+// (it nods, sniffs, bellows); `step`: the legs' swing keys.
 function triShapes(k, head = [], step = []) {
   const S = (pts, fill, stroke = "tr0", kk = []) => ({ shape: "poly", points: pts, fill, stroke, keys: kk });
-  const hs = [1.6, 1.1, 1][k], horn = [.12, .6, 1][k], frill = [.5, .8, 1][k];
-  const hx = 26, hy = -22;
+  const hs = [1.45, 1.1, 1][k], horn = [.1, .6, 1][k], frill = [.55, .8, 1][k], leg = [.75, .9, 1][k];
+  const px = 20, py = -30; // the neck: the head turns about it
   const legF = step.map((q) => ({ t: q.t, rot: q.rot })), legB = step.map((q) => ({ t: q.t, rot: -q.rot }));
-  const leg = (x, kk, fill) => ({ shape: "poly", points: band([[0, 0], [0, 12], [1, 20]], 9, 8), x, y: -20, fill, stroke: "tr0", keys: kk });
-  const headPart = (pts, fill, stroke = "tr0") => ({ shape: "poly", points: shift(pts, 0, 0, hs), x: hx, y: hy, fill, stroke, keys: head });
+  const limb = (x, y, len, w0, w1, kk, fill) => ({ shape: "poly", points: band([[0, 0], [1.5, len * .5], [0, len]], w0, w1), x, y, fill, stroke: "tr0", keys: kk });
+  const L = 16 * leg, top = -14 - (16 - L);
+  const H = (pts, fill, stroke = "tr0") => ({ shape: "poly", points: pts.map(([x, y]) => [+(x * hs).toFixed(2), +(y * hs).toFixed(2)]), x: px, y: top - 14, fill, stroke, keys: head });
+  const knobs = Array.from({ length: 7 }, (_, i) => { const a = -2.5 + i * .42, r = 17 * frill; return H([[Math.cos(a) * r - 1.4, Math.sin(a) * r - 6], [Math.cos(a) * (r + 2.6), Math.sin(a) * (r + 2.6) - 6], [Math.cos(a) * r + 1.4, Math.sin(a) * r - 6]], "be", "tr1"); });
   return [
-    leg(-16, legB, "tr1"), leg(14, legF, "tr1"),
-    S([[-30, -14], [-40, -10], [-46, -6], [-36, -8], [-28, -6]], "tr2"),
-    S([[-30, -20], [-24, -32], [-6, -38], [14, -36], [26, -28], [28, -16], [20, -8], [-20, -8], [-30, -12]], "tr2"),
-    S([[-24, -12], [-4, -9], [18, -10], [24, -16], [10, -12], [-16, -11]], "be", null),
-    S([[-20, -32], [-6, -37], [10, -35], [-4, -33]], "tr3", null),
-    leg(-12, legF, "tr2"), leg(18, legB, "tr2"),
-    headPart([[-6 * frill, 4], [-10 * frill, -14 * frill], [-2, -24 * frill], [10, -20 * frill], [12, -6], [4, 4]], "fr", "tr0"),
-    headPart([[-4 * frill, 0], [-6 * frill, -12 * frill], [0, -18 * frill], [8, -15 * frill], [8, -4]], "fr1", null),
-    headPart([[2, -4], [14, -8], [24, -6], [30, 0], [26, 6], [12, 8], [2, 6]], "tr2"),
-    headPart([[22, 2], [30, 0], [32, 4], [26, 7]], "tr1"),
-    headPart([[24, -5], [26 + 2 * horn, -6 - 9 * horn], [28, -5]], "hn", "hn0"),
-    headPart([[12, -8], [14 + 10 * horn, -9 - 22 * horn], [17, -7]], "hn", "hn0"),
-    headPart([[8, -7], [9 + 8 * horn, -8 - 19 * horn], [12, -6]], "hn", "hn0"),
-    headPart(ell(14, -3, k ? 1.2 : 2.2, k ? 1.2 : 2.4, 10), "ey", null),
-    ...(k ? [] : [headPart(ell(13.4, -4, .7, .7, 6), "tx", null)]),
+    limb(-20, top - 4, L + 4, 11, 8, legB, "tr1"), limb(12, top - 2, L + 2, 9, 7, legF, "tr1"),
+    S(band([[-32, top - 12], [-46, top - 10], [-60, top - 4]], 11, 2), "tr2"),
+    ...vol([[-36, top - 14], [-30, top - 25], [-14, top - 31], [4, top - 31], [17, top - 25], [23, top - 15], [20, top - 4], [6, top + 1], [-18, top + 1], [-33, top - 5]], "tr2", "tr3", { toward: [-1, -3], k: .74, stroke: "tr0" }),
+    S([[-26, top - 2], [-4, top + 1], [14, top - 1], [19, top - 7], [6, top - 3], [-18, top - 3]], "be", null),
+    S([[-24, top - 25], [-10, top - 30], [6, top - 29], [-6, top - 27]], "tr1", null),
+    limb(-24, top - 6, L + 6, 13, 9, legF, "tr2"), limb(16, top - 4, L + 4, 10, 8, legB, "tr2"),
+    ...[-24, 16].map((x) => S([[x - 5, 0], [x - 5, -2], [x + 6, -2], [x + 7, 0]], "tr1")),
+    // the shield frill behind the head, edged with knobs
+    ...knobs,
+    H(Array.from({ length: 10 }, (_, i) => { const a = -2.6 + i * .34, r = 17 * frill; return [+(Math.cos(a) * r).toFixed(2), +(Math.sin(a) * r - 6).toFixed(2)]; }).concat([[4, 2], [-4, 4]]), "fr", "tr0"),
+    H(Array.from({ length: 8 }, (_, i) => { const a = -2.5 + i * .36, r = 12 * frill; return [+(Math.cos(a) * r).toFixed(2), +(Math.sin(a) * r - 6).toFixed(2)]; }).concat([[3, 0], [-3, 2]]), "fr1", null),
+    // the skull, the beak, the horns, the eye
+    H([[-2, -6], [8, -10], [18, -8], [26, -2], [27, 4], [18, 7], [6, 7], [-2, 3]], "tr3"),
+    H([[18, 6], [26, 4], [27, 1], [31, 4], [27, 9], [20, 9]], "tr2"),
+    H([[26, -1], [32, 2], [30, 6], [26, 5]], "bk", "tr0"),
+    H([[20, -6], [22 + 2 * horn, -8 - 6 * horn], [24, -4]], "hn", "hn0"),
+    H([[8, -9], [11 + 12 * horn, -12 - 16 * horn], [13, -7]], "hn", "hn0"),
+    H([[4, -8], [6 + 10 * horn, -11 - 14 * horn], [9, -7]], "hn0", "tr0"),
+    H(ell(12, -3, k ? 1.6 : 2.4, k ? 1.6 : 2.6, 10), "ew", "tr0"),
+    H(ell(12.6, -3, k ? .8 : 1.3, k ? .9 : 1.4, 8), "ey", null),
   ];
 }
 // Recolour shapes through a map of palette names (a silhouette against the sun).
 const tone = (shapes, map) => shapes.map((q) => ({ ...q, fill: q.fill && (map[q.fill] ?? q.fill), stroke: q.stroke && (map[q.stroke] ?? q.stroke) }));
-const TRI_DUSK = f({ tr0: "ink", tr1: "ink", tr2: "ink", tr3: "rk0", be: "rk0", fr: "ink", fr1: "rk0", hn: "ss3", hn0: "ss1", ey: "ink", tx: "ss3" });
+const TRI_DUSK = f({ tr0: "ink", tr1: "ink", tr2: "ink", tr3: "ink", be: "ink", fr: "ink", fr1: "rk0", hn: "ss3", hn0: "ss1", ey: "ink", ew: "ss3", bk: "ink" });
 function triScene(stage, calm) {
   const w = 180, h = 320;
   if (stage === 0) { // dawn meadow: the hatchling trots in through the flowers, stops at one, sniffs, sneezes, and sits
@@ -980,13 +1064,16 @@ function triScene(stage, calm) {
     return {
       id: "triBaby", w, h, period: 8, still: .3, seed: 8401, palette: TRI_PALETTE,
       layers: [
-        { id: "sky", kind: "sky", stops: [[0, "sk1"], [90, "sk2"], [170, "sk3"], [214, "sk4"]] },
-        { kind: "glow", x: 30, y: 210, r: 120, squash: 1.2, tint: "su", amounts: [.1, .2, .3], into: ["sk1", "sk2", "sk3", "sk4", "su"], only: ["sky"], falloff: 1.4 },
-        { id: "hills", kind: "mass", points: [[-8, 214], [50, 200], [110, 208], [w + 8, 196], [w + 8, h], [-8, h]], ramp: ["gr1", "gr2", "gr3"], value: .5, texture: .15, lit: .3, jag: 1.5, seed: 161 },
+        { id: "sky", kind: "sky", stops: [[0, "dw0"], [80, "dw1"], [150, "dw2"], [196, "dw3"], [214, "dw4"]] },
+        { kind: "disc", x: 34, y: 206, r: 14, ramp: ["dw4", "su"], texture: 0, light: [0, -1] },
+        { kind: "glow", x: 34, y: 206, r: 140, squash: 1.2, tint: "su", amounts: [.12, .24, .36], into: ["dw1", "dw2", "dw3", "dw4", "su"], only: ["sky"], falloff: 1.4 },
+        { id: "hills", kind: "mass", points: [[-8, 214], [50, 204], [110, 210], [w + 8, 200], [w + 8, h], [-8, h]], ramp: ["dw1", "dw2", "gr1"], value: .5, texture: .1, lit: .3, jag: 1.5, seed: 161 },
         { id: "meadow", kind: "mass", points: [[-8, 232], [w + 8, 228], [w + 8, h + 8], [-8, h + 8]], ramp: ["gr1", "gr2", "gr3", "gr4"], value: .55, texture: .25, texScale: [6, 2], lit: .2, jag: 1, seed: 162 },
+        { kind: "mist", area: [-20, 206, w + 40, 30], count: 10, puffs: 5, r: [14, 24], drift: [10, -2], tint: "mi", amounts: [.15, .3, .45], into: ["dw2", "dw3", "dw4", "gr1", "gr2", "gr3", "gr4", "mi"], alpha: .7, seed: 165 },
         { id: "tri", kind: "vector", area: [0, 150, w, 130], view: { x: 90, y: 262, scale: 1.5, squash: 1, up: 0 }, keys: walk, shapes: triShapes(0, head, step) },
         { id: "flowers", ...plane("flowers", [0, 230, w, 90], Array.from({ length: 22 }, (_, i) => ({ shape: "circle", r: 1.2 + (i % 2), x: (i * 41) % 180, y: 252 + (i * 13) % 60, fill: i % 3 ? "fl0" : "fl1" }))) },
         { id: "grass", kind: "grass", line: [[-4, 270], [w + 4, 268]], depth: 46, count: 340, h: [3, 12], ramp: ["gr2", "gr3", "gr4"], near: ["gr1", "gr2", "gr3"], bias: 1.2, wind: { k: 2, wave: 80, amp: calm ? 0 : 2 }, seed: 163 },
+        { kind: "glow", x: 34, y: 206, r: 220, squash: 1, tint: "gl", amounts: [.2, .4], into: ["tr2", "tr3", "be", "fr1", "hn", "gl"], only: ["tri"], edgeOnly: true, rim: 1, falloff: .7 },
         { kind: "particles", area: [100, 220, 30, 20], count: calm ? 0 : 3, drift: [10, -8], wobble: 5, bob: 3, ramp: ["fl1", "fl0"], cycles: 1, spread: 1, seed: 164 },
       ],
     };
@@ -1000,12 +1087,14 @@ function triScene(stage, calm) {
     return {
       id: "triYoung", w, h, period: 6, still: .3, seed: 8402, palette: TRI_PALETTE,
       layers: [
-        { id: "sky", kind: "sky", stops: [[0, "sk0"], [100, "sk1"], [180, "sk2"], [220, "sk3"]] },
-        { id: "far", kind: "mass", points: [[-8, 174], [60, 150], [120, 160], [w + 8, 146], [w + 8, h], [-8, h]], ramp: ["tr0", "tr1", "gr1"], value: .5, texture: .25, lit: .3, jag: 2.5, seed: 171 },
+        { id: "sky", kind: "sky", stops: [[0, "sk0"], [70, "sk1"], [130, "sk2"], [160, "dw3"], [180, "dw4"]] },
+        { kind: "glow", x: 150, y: 150, r: 150, squash: 1.1, tint: "su", amounts: [.12, .24, .36], into: ["sk1", "sk2", "sk3", "dw3", "dw4", "su", "wa2", "wa3"], only: ["sky", "river"], falloff: 1.4 },
+        { id: "far", kind: "mass", points: [[-8, 174], [60, 150], [120, 160], [w + 8, 146], [w + 8, h], [-8, h]], ramp: ["gr0", "gr1", "gr2"], value: .5, texture: .25, lit: .3, jag: 2.5, seed: 171 },
         { id: "bank", kind: "mass", points: [[-8, 186], [w + 8, 182], [w + 8, 198], [-8, 202]], ramp: ["gr1", "gr2", "gr3"], value: .5, texture: .3, lit: .3, jag: 1.2, seed: 172 },
-        { id: "river", kind: "sea", area: [0, 198, w, 122], ramp: ["wa0", "wa1", "wa2", "wa3"], cycles: calm ? 0 : 2, streak: [18, 6], value: [.5, .35], chop: .6 },
+        { id: "river", kind: "sea", area: [0, 198, w, 122], ramp: ["wa0", "wa1", "wa2", "wa3"], cycles: calm ? 0 : 2, streak: [18, 6], value: [.5, .35], chop: .6, glint: { x: 150, w0: 4, w1: 30, ramp: ["wa3", "su"] } },
         { id: "log", ...plane("log", [80, 220, 100, 80], [{ shape: "poly", points: [[-4, 0], [-4, -10], [40, -12], [42, -2]], x: 122, y: 268, fill: "lg1", stroke: "lg0", keys: log }, { shape: "circle", r: 5, x: 122, y: 263, fill: "lg0", keys: log.map((q) => ({ t: q.t, x: q.x })) }]) },
         { id: "tri", kind: "vector", area: [0, 150, w, 140], view: { x: 70, y: 266, scale: 1.5, squash: 1, up: 0 }, keys: run, shapes: triShapes(1, head, step) },
+        { kind: "glow", x: 150, y: 150, r: 220, squash: 1, tint: "gl", amounts: [.25, .5], into: ["tr0", "tr1", "tr2", "tr3", "be", "fr", "fr1", "hn", "gl", "lg0", "lg1"], only: ["tri", "log"], edgeOnly: true, rim: 1.4, falloff: .7 },
         { id: "spray", ...plane("spray", [90, 220, 90, 70], spray) },
       ],
     };
@@ -1021,9 +1110,9 @@ function triScene(stage, calm) {
       { kind: "disc", x: 120, y: 196, r: 22, ramp: ["ss4", "su"], texture: 0, light: [0, -1] },
       { kind: "glow", x: 120, y: 196, r: 100, squash: 1.1, tint: "ss4", amounts: [.12, .24, .36], into: ["ss1", "ss2", "ss3", "ss4", "su"], only: ["sky"], falloff: 1.4 },
       { id: "far", kind: "mass", points: [[-8, 236], [40, 226], [90, 232], [150, 222], [w + 8, 230], [w + 8, h], [-8, h]], ramp: ["ss0", "ss1", "ss2"], value: .4, texture: .1, lit: .2, jag: 2, seed: 181 },
-      { id: "hill", kind: "mass", points: [[-8, 262], [30, 248], [70, 226], [96, 212], [120, 212], [160, 232], [w + 8, 246], [w + 8, h + 8], [-8, h + 8]], ramp: ["ink", "rk0", "rk1"], rim: "ss3", value: .25, texture: .08, lit: .3, light: [.4, -1], jag: 1.4, seed: 182 },
+      { id: "hill", kind: "mass", points: [[-8, 262], [30, 248], [70, 226], [96, 212], [120, 212], [160, 232], [w + 8, 246], [w + 8, h + 8], [-8, h + 8]], ramp: ["ink", "rk0", "rk1"], rim: "ss3", value: .15, texture: .04, lit: .3, light: [.4, -1], jag: 1.4, seed: 182 },
       { id: "tri", kind: "vector", area: [0, 120, w, 140], view: { x: 40, y: 240, scale: 1.4, squash: 1, up: 0 }, keys: climb, shapes: tone(triShapes(2, head, step), TRI_DUSK) },
-      { kind: "glow", x: 120, y: 196, r: 90, squash: 1, tint: "ss3", amounts: [.3, .55], into: ["ink", "rk0", "rk1", "rk2", "ss2", "ss3", "ss4"], only: ["tri"], edgeOnly: true, rim: 1.5, falloff: .8 },
+      { kind: "glow", x: 120, y: 196, r: 160, squash: 1, tint: "ss4", amounts: [.5, .8], into: ["ink", "ss3", "ss4"], only: ["tri", "hill"], edgeOnly: true, rim: 2, falloff: .4 },
       { kind: "particles", area: [0, 140, w, 100], count: calm ? 0 : 10, drift: [20, -10], wobble: 3, ramp: ["ss3", "ss4"], cycles: 1, spread: 2, seed: 183 },
     ],
   };

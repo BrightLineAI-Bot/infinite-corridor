@@ -122,14 +122,24 @@ test('forged mounts, the Triceratops\'s forms and first fellings each have their
   for (const id of [...s.captureScenes.queue]) finishCaptureScene(s, id);
   h.xp = HATCHLING.growth.big; assert.equal(sweepCaptureScenes(s), 1); assert.equal(nextCaptureScene(s), 'tricBig');
   finishCaptureScene(s, 'tricBig');
-  (s.codex ||= {}).kills = { ...s.codex.kills, gnashmane: 1 }; s.questingBeast = { ...s.questingBeast, slain: 1 }; s.worldBeasts.lightningGiant.slain = 1;
+  const n = CAPTURE_SCENE.fellCount; assert.equal(n, 5, 'the fifth felling (Tim)');
+  (s.codex ||= {}).kills = { ...s.codex.kills, gnashmane: n - 1 }; s.questingBeast = { ...s.questingBeast, slain: n - 1 }; s.worldBeasts.lightningGiant.slain = n - 1;
+  assert.equal(sweepCaptureScenes(s), 0, 'not on the fourth');
+  s.codex.kills.gnashmane = n; s.questingBeast.slain = n; s.worldBeasts.lightningGiant.slain = n;
   assert.equal(sweepCaptureScenes(s), 3); assert.deepEqual(new Set(s.captureScenes.queue), new Set(['gnashmane', 'questingBeast', 'lightningGiant']));
+});
+
+test('a catchable beast\'s scene plays on its capture only, never on a felling', () => {
+  const s = save0(); s.codex = { ...s.codex, kills: { doomChaser: 9, crimsonTyrant: 9, morphingBlob: 9 } }; s.stalker = { ...s.stalker, kills: 9 };
+  for (const b of ['doomChaser', 'crimsonTyrant', 'morphingBlob']) s.worldBeasts[b].slain = 9;
+  assert.equal(sweepCaptureScenes(s), 0); assert.deepEqual(s.captureScenes.seen, []);
+  stableMount(s, 'crimsonTyrant'); assert.equal(sweepCaptureScenes(s), 1); assert.deepEqual(s.captureScenes.queue, ['crimsonTyrant']);
 });
 
 test('a burst of moments queues at most queueMax; the rest are marked seen, never a backlog', () => {
   const s = save0();
   for (const b of ['stalker', 'morphingBlob', 'crimsonTyrant', 'doomChaser']) stableMount(s, b);
-  s.codex = { ...s.codex, kills: { gnashmane: 1, lumenLynx: 2, skyWhale: 1 } };
+  s.codex = { ...s.codex, kills: { gnashmane: 5, lumenLynx: 6, skyWhale: 9 } };
   sweepCaptureScenes(s);
   assert.equal(s.captureScenes.queue.length, CAPTURE_SCENE.queueMax);
   assert.equal(s.captureScenes.seen.length, 7 - CAPTURE_SCENE.queueMax);
@@ -149,11 +159,12 @@ test('seen flags and the queue survive a save round trip; unknown fields and new
 
 test('old journeys never replay: a save from before the scenes, holding catches, forged mounts, a grown Triceratops and fellings, loads with them all seen', () => {
   const s = save0(); stableMount(s, 'doomChaser'); stableMount(s, 'stalker'); grantForgeMount(s, 'littleKeel');
-  Object.assign(s.mounts.hatchling, { owned: true, xp: HATCHLING.growth.big }); s.worldBeasts.skyWhale.slain = 2;
+  Object.assign(s.mounts.hatchling, { owned: true, xp: HATCHLING.growth.big }); s.worldBeasts.skyWhale.slain = 7; s.worldBeasts.greatOctopus.slain = 2;
   delete s.captureScenes;
   const t = roundTrip(s);
   assert.deepEqual(new Set(t.captureScenes.seen), new Set(['doomChaser', 'stalker', 'littleKeel', 'tricBaby', 'tricYoung', 'tricBig', 'skyWhale']));
   assert.deepEqual(t.captureScenes.queue, []); assert.equal(sweepCaptureScenes(t), 0, 'nothing plays on load');
+  t.worldBeasts.greatOctopus.slain = 5; assert.equal(sweepCaptureScenes(t), 1, 'two fellings before: the fifth, later, plays it'); assert.deepEqual(t.captureScenes.queue, ['greatOctopus']);
   // a stable mount from before the catch count was kept counts too
   const o = save0(); o.mounts.stable.push({ id: 'mount-old', beast: 'crimsonTyrant', caughtAt: 1, left: 600, seen: [] }); delete o.captureScenes;
   assert.ok(roundTrip(o).captureScenes.seen.includes('crimsonTyrant'));
