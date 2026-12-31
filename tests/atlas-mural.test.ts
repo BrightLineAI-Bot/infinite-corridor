@@ -399,3 +399,20 @@ test('plumes reach far as narrow peaks; every plume, on every island, sheds a ra
   for (const g of [G, hops]) for (let k = 0; k < g.raftCount; k++) assert.ok(g.rafts[k * 4 + 1] >= 4, `raft ${k} has ${g.rafts[k * 4 + 1]} bubbles`);
   const lone = muralMoldGrowth([{ px: 40, py: -12, explored: 1 }]); assert.ok(lone.raftCount >= 1 && lone.rafts[1] >= 4, 'a lone page has a raft');
 });
+
+test('more read ground, more froth: a large island accretes far more than a small one, and more plumes along a longer rim', () => {
+  // a long notched journey and, a little way off, a small four-page island, in one scene
+  const L = 34, big = []; for (let x = 0; x < L; x++) { const w = 3 + Math.round(1.2 * Math.sin(x * .45) + Math.sin(x * .17 + 1)), y0 = Math.round(2 * Math.sin(x * .12)); for (let y = 0; y < w; y++) { if ((x % 7 === 3 && y === 0) || (x % 9 === 5 && y === w - 1)) continue; big.push({ px: x - 17, py: y0 + y - 1, explored: 1 }); } }
+  const small = [[24, -2], [25, -2], [24, -3], [25, -3]].map(([px, py]) => ({ px, py, explored: 1 }));
+  const G = muralMoldGrowth(big.concat(small)), nb = [0, 0], ab = [0, 0];
+  for (let i = 0; i < G.trailStart; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], r = G.cells[i * 3 + 2];
+    let db = 1e9, ds = 1e9; for (const c of big) db = Math.min(db, Math.hypot(X - c.px, Y - c.py)); for (const c of small) ds = Math.min(ds, Math.hypot(X - c.px, Y - c.py));
+    const k = db < ds ? 0 : 1; nb[k]++; ab[k] += r * r; }
+  assert.ok(big.length >= 80, `the long island has ${big.length} pages`);
+  assert.ok(nb[0] >= 5 * nb[1] && ab[0] >= 5 * ab[1], `large ${nb[0]} bubbles / ${ab[0].toFixed(3)} area vs small ${nb[1]} / ${ab[1].toFixed(3)}`);
+  // plume count grows with rim length; a tiny island has one small plume, and still a raft
+  const strip = (n) => { const o = []; for (let x = 0; x < n; x++) for (let y = 0; y < 3; y++) o.push({ px: x, py: y, explored: 1 }); return o; };
+  const pc = [4, 12, 30].map((n) => muralMoldGrowth(strip(n)).peakCount);
+  assert.ok(pc[0] <= pc[1] && pc[1] <= pc[2] && pc[2] > pc[0], `plumes along strips of 4, 12, 30: ${pc.join(',')}`);
+  const lone = muralMoldGrowth([{ px: 9, py: 9, explored: 1 }]); assert.ok(lone.peakCount === 1 && lone.raftCount >= 1, `a lone page: ${lone.peakCount} plume, ${lone.raftCount} raft`);
+});
