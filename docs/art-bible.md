@@ -8,7 +8,7 @@ Every pixel scene must reach **at least** the quality of the reference below. Th
 ## The reference: "Aurora Falls"
 
 - **Source:** "Aurora Falls", an animated pixel-art GIF of a few seconds, posted to r/gifs by u/Polyphonic_Pirate. It is another artist's work. Use it as the quality and style bar only, and never copy its composition or details into the game.
-- **Tim's copy:** in the original conversation, not in this repository, because it is third-party art.
+- **Tim's copy:** four frames are in `USER FILES/art-reference/` (private reference, never shipped or copied into the game).
 - **The scene:** a portrait frame (about 9:16) looking up a deep gorge.
   - A tall waterfall pours from a notch at the top into a mist-filled basin.
   - An aurora of teal, green and violet ribbons fills the sky above the falls.
