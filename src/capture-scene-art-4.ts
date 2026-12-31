@@ -801,34 +801,115 @@ function* crystalUpgrade(seq, calm) {
   } });
 }
 
-// ------------------------------------------------------------------ the Void Walker
-// As the game draws it (void-walker render): a hulking figure robed in violet-black, its head a dark cube with a void
-// swirling in its face. It lies asleep in its stasis pod, the violet of the void leaking from under its hood.
-const VOID_MATS = f({
-  robe: { ramp: ["ink", "bd0", "bd1", "vi0", "bd2", "vp"], tex: "bark", texK: .8, rim: "gl2" },
-  boot: { ramp: ["ink", "mt0", "mt1", "mt2"], tex: "metal", rim: "gl2" },
-  trim: { ramp: ["vi0", "vi1", "vi2", "vi3"], emit: .5 },
-  cube: { ramp: ["ink", "bd0", "bd1", "bd2"], tex: "plate", rim: "vi2" },
-  void: { ramp: ["vi0", "vi1", "vi2", "vi3"], emit: .6, tex: "skin", texK: 1.5 },
+// ------------------------------------------------------------------ the Void Walker (pass 4, Tim 2026-12-31)
+// A horizontal stasis pod in a dark vault: a glass top with the Walker lying inside, hulking in its violet-black robe (as the game
+// draws it, void-walker in monster-render.ts), boots up, gauntlets folded on its chest; a console of dials and blinking lights
+// along the front below the glass; the head end sealed in a heavy metal cap, thick cables and conduit climbing out of it into the
+// dark, vapour wisping from its seals. The camera pushes slowly from the feet to the cap, where violet leaks from the seam.
+const VW_PAL = f({
+  ink: "#040408", bg0: "#07070e", bg1: "#0e0e1a", bg2: "#181a2a", bg3: "#262a3e",
+  mt0: "#0b0c14", mt1: "#181b26", mt2: "#2a2f3e", mt3: "#454c60", mt4: "#767f96", mt5: "#b4bccc",
+  gl0: "#0e2a38", gl1: "#1a5a70", gl2: "#4ab8d0", gl3: "#bdf4ff",
+  vi0: "#24103a", vi1: "#4e2680", vi2: "#8c52d6", vi3: "#d4acff",
+  bd0: "#0c0816", bd1: "#191028", bd2: "#2a1c42", bd3: "#3e2c5c",
+  am: "#ffb040", rl: "#ff4a4a", gn: "#5aff8a", tx: "#f4f0ff",
 });
-function voidParts() {
-  const B = kit([10, 40], 1), { c, e, box } = B;
-  // boots at the foot of the pod, the long robed legs, the hands folded on the chest, the cube head under its hood
-  for (const z of [-4, 6]) { box([18, -6, z], [6, 8, 4], "boot", 0, 1.4); c([24, -8, z], [110, -12, z], [8, 10], "robe"); }
-  e([150, -14, 0], [54, 16, 14], "robe"); e([120, -20, 6], [20, 8, 9], "robe");
-  c([132, -14, 12], [176, -16, 12], [3.4, 3.4], "robe"); e([170, -18, 15], [5, 3.4, 3], "boot"); c([132, -15, 15], [178, -17, 15], [.6, .6], "trim");
-  for (let k = 0; k < 6; k++) c([60 + k * 20, -18 - (k % 2), 10], [70 + k * 20, -14, 12], [.7, .5], "robe");
-  box([212, -12, 2], [12, 12, 10], "cube", 0, 2); box([214, -12, 12.4], [8, 8, .6], "void", 0, .6);
+const VW = f({ W: 180, H: 600, x: 84, head: 124 }); // the pod runs down the frame: its cap at the top, the Walker's feet at the bottom
+const VW_MATS = f({
+  robe: { ramp: ["ink", "bd0", "bd1", "bd2", "bd3", "vi1", "vi2"], tex: "fur", texK: .5, rim: "gl2" },
+  fold: { ramp: ["ink", "bd0", "bd1", "bd2", "bd3"], tex: "fur", rim: "vi1" },
+  boot: { ramp: ["ink", "mt0", "mt1", "mt2", "mt3", "mt4"], tex: "metal", spec: 0, glint: "gl3", rim: "mt4" },
+  trim: { ramp: ["vi0", "vi1", "vi2", "vi3"], emit: .55 },
+  void: { ramp: ["vi1", "vi2", "vi3"], emit: .9 },
+  steel: { ramp: ["ink", "mt0", "mt1", "mt2", "mt3", "mt4"], tex: "metal", texK: .8, spec: .012, glint: "mt5", rim: "gl2" },
+  bright: { ramp: ["mt2", "mt3", "mt4", "mt5"], spec: .03, glint: "gl3", rim: "gl3" },
+  panel: { ramp: ["ink", "mt0", "mt1", "mt2"], tex: "metal" },
+  bed: { ramp: ["ink", "gl0", "gl0", "gl1"], tex: "plate", texK: 1.2 },
+  cable: { ramp: ["ink", "mt0", "mt1", "mt2"], tex: "plate", texK: 1.4, rim: "gl1" },
+  dial: { ramp: ["gl0", "gl1", "gl2"], emit: .5, spec: .1, glint: "gl3" },
+});
+// The Walker lying on its back seen from above: head (under the cap) at y 0, feet at y 390; x 0 its middle; z up out of the bed.
+function vwBodyParts(o) {
+  const B = kit(o, 1), { c, e, box } = B;
+  // the hood running into the cap, violet leaking from under it; the great shoulders, the chest, the belly, the hips, one
+  // continuous robed mass
+  e([0, 16, 11], [18, 22, 12], "robe"); e([0, 6, 19], [9, 7, 4], "void");
+  B.c([0, 48, 4], [0, 92, 4], [31, 29], "robe"); B.c([0, 92, 4], [0, 140, 4], [29, 25], "robe"); B.c([0, 140, 4], [0, 186, 3], [25, 27], "robe"); B.c([0, 186, 3], [0, 250, 2], [27, 23], "robe");
+  for (const d of [-1, 1]) { e([d * 28, 52, 16], [10, 12, 9], "fold", d * .3); c([d * 28, 56, 15], [d * 27, 106, 17], [8, 7], "robe"); }
+  // the forearms crossed on its chest, the steel gauntlets with their violet cuffs
+  for (const d of [-1, 1]) { c([d * 27, 108, 19], [-d * 6, 96 - d * 4, 24], [6.6, 6], "robe"); c([d * 13, 102 - d * 2, 25], [d * 11, 103 - d * 2, 25], [6.4, 6.4], "trim");
+    e([-d * 9, 94 - d * 4, 27], [6.6, 7.8, 5], "boot"); for (let k = 0; k < 3; k++) c([-d * (6 + k * 3), 88 - d * 4, 30], [-d * (5 + k * 3), 82 - d * 4, 30], [1.2, 1], "boot"); }
+  for (let k = 0; k < 5; k++) c([-18 + k * 9, 124, 25], [-16 + k * 8, 150, 25], [.9, .7], "fold");
+  box([0, 152, 26.4], [21, 2.4, 1.4], "steel", 0, .6); box([0, 152, 28], [3.4, 3.4, 1], "trim", 0, .4);
+  for (const d of [-1, 1]) c([d * 11, 236, 10], [d * 10, 352, 10], [10.5, 9], "robe");
+  for (let k = 0; k < 6; k++) c([-20 + k * 8, 166, 24], [-22 + k * 9, 254, 21], [.9, .7], "fold");
+  c([0, 160, 25.4], [0, 262, 22.6], [.7, .7], "trim"); c([-24, 262, 14], [24, 262, 14], [.8, .8], "trim");
+  for (const d of [-1, 1]) { e([d * 11, 364, 13], [9, 13, 10], "boot"); e([d * 12, 380, 18], [7.5, 8, 9], "boot"); c([d * 12, 374, 26], [d * 12, 386, 26], [1.6, 1], "bright"); }
   return B.P;
 }
-function* voidUpgrade(seq, calm) {
-  const light = backlight([0, -1], [.2, -.8, .5], { keyK: 1, amb: .1, fill: .2, rough: .1, line: 4 });
-  const body = paintBody(voidParts(), { w: 240, h: 56, mats: VOID_MATS, light, seed: 5601 }); yield;
-  return yield* upgrade(seq, { pod: function* (sc) {
-    const s2 = yield* autoScene(sc, calm, { keep: ["body", "cap", "base", "cables"] });
-    return edit(s2, { replace: { body: { id: "body", kind: "image", sprite: still1(body, [10, 40]), keys: [{ t: 0, x: 40, y: 186 + 4 }], area: [20, 140, 280, 60] } },
-      after: { floor: [smokeOf(calm, "coolant", [0, 236, 320, 50], { scale: [40, 9], ramp: ["bg1", "bg2", "vp"], threshold: .58, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [3, 0], seed: 561 })] } });
-  } });
+// The pod round it: the padded bed, the rails, the console of dials along its right side.
+function vwPodParts(o) {
+  const B = kit(o, 1), { e, box } = B;
+  box([0, 210, -4], [44, 226, 3], "bed", 0, 2);
+  for (const d of [-1, 1]) { box([d * 49, 210, 8], [5.5, 230, 7], "steel", 0, 2); box([d * 49, 210, 15.4], [2, 226, 1], "bright", 0, .6); }
+  box([0, 442, 8], [54, 6, 7], "steel", 0, 2); box([0, 442, 15.4], [50, 2, 1], "bright", 0, .6);
+  box([65, 212, 4], [9, 224, 4], "panel", 0, 1.4);
+  for (let k = 0; k < 11; k++) { const y = 20 + k * 40; e([65, y, 9], [4.6, 4.6, 1.6], "dial"); box([65, y + 10, 8.4], [5, 1.4, .5], "steel", 0, .3); }
+  for (const y of [-2, 140, 290, 438]) for (const d of [-1, 1]) e([d * 49, y, 16], [2.4, 2.4, 2], "bright");
+  return B.P;
+}
+// The cap sealed over the head end, banded and bolted, cables and conduit climbing out of it to the top of the frame.
+function vwCapParts(o) {
+  const B = kit(o, 1), { c, e, box, chain } = B;
+  for (const [x0, z, r, pts] of [[-20, 6, 7, [[-40, -60], [-64, -100], [-70, -150]]], [-6, 10, 8.5, [[-6, -70], [6, -110], [0, -150]]], [10, 8, 6, [[22, -60], [44, -96], [52, -150]]], [26, 4, 5, [[48, -40], [80, -60], [100, -70]]]])
+    chain([[x0, -20], ...pts], r, r * .9, "cable", z, z - 2);
+  box([-46, -60, 2], [4, 70, 4], "steel", 0, 1); for (let k = 0; k < 4; k++) box([-46, -110 + k * 30, 5], [6, 2, 5], "bright", 0, .6);
+  e([0, 14, 26], [50, 40, 26], "steel");
+  for (const dy of [-18, 4, 26]) box([0, 14 + dy, 46 - Math.abs(dy - 4) * .35], [44 - Math.abs(dy - 4) * .6, 2.6, 4], "bright", 0, 1);
+  for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; e([Math.cos(a) * 38, 14 + Math.sin(a) * 30, 40], [2, 2, 1.6], "bright"); }
+  box([0, 54, 18], [52, 4, 10], "bright", 0, 1.4);
+  box([12, 6, 50], [9, 7, 2], "panel", 0, 1); e([8, 6, 52.4], [2, 2, 1], "void"); e([16, 6, 52.4], [1.4, 1.4, 1], "dial");
+  return B.P;
+}
+// Paint parts taller than one painting in bands (each within PAINT's limits) and stamp them into a grid; `make(origin)` builds
+// the parts for a band's origin.
+function* paintTall(out, W, H, make, w, h, ox, oy, o) {
+  const band = Math.min(320, Math.floor(220 * 220 / w));
+  for (let y0 = 0; y0 < h; y0 += band) { const bh = Math.min(band, h - y0); stampBody(out, W, H, paintBody(make([w / 2, -y0]), { ...o, w, h: bh }), ox, oy + y0); yield; }
+}
+function* voidStory(seq, calm) {
+  const { W, H, x, head } = VW, g = blank(W, H);
+  // the vault floor: deck plates and grating, pipes along it, a cold pool of light round the pod
+  const lit = [{ x, y: 330, r: 220, sx: .7, sy: 1.4, k: .25 }];
+  paintPlanks(g, W, H, [[0, 0], [W, 0], [W, H], [0, H]], ["ink", "bg0", "bg1", "bg2", "bg3"], { pw: 30, value: .2, gain: .35, seed: 5610, light: lit });
+  for (let y = 0; y < H; y += 40) for (let xx = 0; xx < W; xx++) if (g[y * W + xx]) g[y * W + xx] = "ink";
+  for (const px of [8, 16, 166]) paintPlanks(g, W, H, [[px, 0], [px + 5, 0], [px + 5, H], [px, H]], ["ink", "mt0", "mt1", "mt2"], { pw: 5, value: .35, seed: 5611 + px, rim: "gl1", rimDir: [-1, 0] });
+  yield;
+  const lightB = { key: [-.55, -.45, .7], keyK: 1, amb: .02, fill: .1, wrap: .1, gamma: 1.6, rim: [0, -1], rimK: 1.2, outline: "ink", rough: .05, line: 5 };
+  const podG = blank(W, H); yield* paintTall(podG, W, H, (q) => vwPodParts(q), 150, 470, x - 75, head - 14, { mats: VW_MATS, light: lightB, seed: 5621 });
+  const bodyG = blank(W, H); yield* paintTall(bodyG, W, H, (q) => vwBodyParts(q), 80, 400, x - 40, head, { mats: VW_MATS, light: lightB, seed: 5620 });
+  const capG = blank(W, H); stampBody(capG, W, H, paintBody(vwCapParts([90, 170]), { w: 180, h: 240, mats: VW_MATS, light: lightB, seed: 5622 }), x - 90, head - 170); yield;
+  // the glass: its lit rim and long streaks of reflection; the console's blinking lights
+  const [gx0, gx1, gy0, gy1] = [x - 43, x + 43, head + 50, head + 430];
+  const glass = [{ shape: "poly", points: [[gx0, gy0], [gx0, gy1], [gx1, gy1], [gx1, gy0]], open: true, stroke: "gl2" },
+    ...[[gy0 + 30, 40], [gy0 + 150, 26], [gy0 + 250, 50]].map(([y, l]) => ({ shape: "poly", points: [[gx0 + 4, y], [gx0 + 12, y], [gx1 - 4, y + l], [gx1 - 12, y + l]], fill: "gl1", alpha: .45 }))];
+  const LCOL = ["am", "gn", "rl", "gn", "am"], lights = Array.from({ length: 22 }, (_, i) => { const y = head + 26 + i * 20, on = (k) => ((i * 5 + k * 3) % 7) > 2;
+    return { shape: "poly", points: [[0, 0], [1, 0], [1, 2], [0, 2]], x: x + 72, y, fill: LCOL[i % 5], keys: calm ? [{ t: 0, alpha: 1 }] : Array.from({ length: 20 }, (_, k) => [{ t: k * .5 + (i % 3) * .13, alpha: on(k) ? 1 : 0 }, { t: k * .5 + (i % 3) * .13 + .02, alpha: on(k) ? 1 : 0 }]).flat() }; });
+  const plane = (id, area, shapes) => ({ id, kind: "vector", area, view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes });
+  const sc = { id: "vwVault", w: W, h: H, period: 8, still: .3, seed: 5630, palette: VW_PAL, layers: [
+    gridSprite("vault", g, W, H),
+    gridSprite("pod", podG, W, H),
+    gridSprite("body", bodyG, W, H),
+    { kind: "glow", x, y: head + 230, r: 240, squash: .3, tint: "gl2", amounts: [.08, .16], into: ["bd0", "bd1", "bd2", "bd3", "vi1", "mt1", "mt2", "mt3", "gl0", "gl1", "gl2"], only: ["body", "pod"], falloff: 1.1 },
+    plane("glass", [gx0 - 1, gy0 - 1, 88, 382], glass),
+    plane("lights", [x + 70, head + 20, 6, 450], lights),
+    gridSprite("cap", capG, W, H),
+    { kind: "glow", x, y: head + 52, r: 40, squash: 1.6, tint: "vi2", amounts: [.15, .3], into: ["mt1", "mt2", "mt3", "bd2", "bd3", "vi1", "vi2", "gl1"], only: ["cap", "body", "pod"], falloff: 1.2, ...(calm ? {} : { pulse: .3, pulseK: 1 }) },
+    smokeOf(calm, "vapour", [10, 10, W - 20, head + 70], { scale: [26, 22], ramp: ["mt1", "mt2", "gl1", "gl2"], threshold: .66, edge: .06, profile: [0, .5, 1], light: [-.3, -1], lit: .6, speed: [3, -4], warpSpeed: [1, -2], seed: 5633 }),
+    { kind: "particles", area: [20, 0, 140, H], count: calm ? 0 : 30, drift: [6, -30], wobble: 2, ramp: ["gl1", "gl2", "gl3"], cycles: 1, spread: 2, seed: 5635 },
+  ] };
+  const T = 9600, title = seq.title;
+  return seqOf("voidWalker", title, { vault: sc }, [{ scene: "vault", duration: T, transition: { kind: "fade", duration: 1000 }, camera: calm ? { from: [0, 110], to: [0, 110] } : { from: [0, 280], to: [0, 0], at: [500, 8400] }, key: calm ? 2000 : 6400, captions: [nameCaption(title, [6600, T], 300)] }]);
 }
 
 // ------------------------------------------------------------------ the Little Keel's fireworks, painted
@@ -960,5 +1041,5 @@ const finish = (id, make) => function* (seq, calm) {
     const layers = sc.layers.slice(); layers.splice(at + 1, 0, smokeOf(calm, `breath${k}`, area, { ramp, profile: [0, .5, 1], light: [0, -1], lit: .5, seed: 600 + k, fps: 8, ...o })); scenes[name] = { ...sc, layers }; });
   return { ...out, scenes };
 };
-const PASS2 = { machineQueen: queenStory, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideUpgrade, nanobotKnight: knightUpgrade, psychicCrystal: crystalUpgrade, voidWalker: voidUpgrade, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
+const PASS2 = { machineQueen: queenStory, kingCobra: cobraUpgrade, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideUpgrade, nanobotKnight: knightUpgrade, psychicCrystal: crystalUpgrade, voidWalker: voidStory, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
 export const CAPTURE_UPGRADES_4 = f(Object.fromEntries([...new Set([...Object.keys(PASS2), ...Object.keys(FINISH), ...Object.keys(FINISH_PALETTE)])].map((id) => { const make = PASS2[id] || UPGRADES_3[id]; return [id, FINISH[id] || FINISH_PALETTE[id] ? finish(id, make) : make]; })));
