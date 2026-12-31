@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+- Release 1555: Atlas cleanup. The page overview marks only places: the frontier hooks, part-read crescents, open rings at thread ends, hop rings, and the explored arc and Wayglass dot over pages are gone; thread ends are one small point, and a lit waypoint page is a soft gold fill. Every emblem's base faces the Ember Refuge along its centre line (the Deep's stair is now a stepped pyramid, the hourglass shows its fallen sand), and the great-circle bands mirror across the Watcher's diagonal.
+- Release 1554: The Atlas gets pages and a mural. Zoom out past the whole world, or press World, to see every page you've explored (15 × 15 sections each) as one growing octagon mural: panes tinted by region, threads joining on their way home to the Refuge, and dotted ways home from places reached by sling. Important places (the Refuge, your hometown, Watcher sites, world beasts' homes, boss arenas) always show, and things you've found appear on a few pages, every emblem pointing along its bearing from the Refuge. Tap a page to open it on its landmark, with the nearest Wayglass within 8 sections ready to travel; your waypoints' pages light up however far away, and a Nearest crown pin follows a Crown Sling landing. Pages are labelled by compass (Labels), a one-row page bar steps between pages, the Wayglass finder lists every Wayglass by page, and Ink shows the mural as a black-on-white tattoo of your journey, its explored tear held in a froth of bubbles with a few plumes, rafts and trails streaming into the void.
+- Release 1553, the Deep bosses: every Deep (the Threefold Deep, the Long Descent, the Returning Archive, the Drowned Processional, the Buried Ward) is now tuned to you.
+  - **Final boss:** a full Gate Revenant's health and damage.
+  - **Wardens:** half of one.
+  - **Other foes:** they never fall below a share of one, Fractured packs included.
+  - **Saving mid-fight:** fights saved mid-way keep their wounds.
+  - **Unchanged:** the endless Deep's floor guardians.
+
+- Release 1552: The soundtrack plays as a playlist: ordinary play shuffles all 21 general songs, with no repeat until every one has played and never the same song twice running. Each track plays about 2.5 to 3.5 minutes. Boss, world-beast and lemur-troupe themes still take over, and the playlist then goes on with its next track. Towns keep their own four-song rotation. Options → Audio → Now playing shows the track and has a Next track button.
+- Release 1551, sea bosses: the Tyrant Mosasaur, Undertow Leviathan, Reef, Abyssal and Storm Krakens and the Elder Wyrm are now tuned to you.
+  - **Health:** about twice a Margin Warden's.
+  - **Blows:** about a warden's; each boss has its own share.
+  - **Tentacles and grips:** tentacles and summons are tuned with them, and breaking a grip takes a share of the boss's health.
+  - **Ordinary sea creatures:** they strike with their own tuned damage.
+
+- Release 1550: Imbue Weapon now works on every melee weapon's own attacks: arts, charge releases, awakened moves and the shots they make (the Moon Phase's thrusts and moonbeams, the Trephining crescents, the Compass, the Quandrix Staff, the whip's crack, the Sky Hammer's spears). A full hit carries one whole Imbue, and a lesser hit or an Echo carries its share. The Greatbow, spells, Pact strikes and tool shots are still left out.
+- Release 1549, the Crown Sling: a living bough on every great tree's crown, bound until you have faced the Watcher.
+  - **Where it throws you:** 100–500 sections to another crown, toward your compass, or to a region type you have walked (twice the Divine Viscera, on the real distance).
+  - **The flight:** loosing it plays a short scene, the bough snapping forward and the sky beyond. The Nimbus rides along.
+  - **Off course:** blown onto open ground, it tells you where the nearest crown answers.
+  - **Cost:** viscera are spent only when you land, and your waypoint and quests are never changed.
+
+- Release 1548, the Watcher remade in three lives, each with its own body:
+  - **The Shut Eye.**
+  - **The Reader:** the eye with the sigil's tools hung beneath it. It breaks the floor along the sigil's stroke while the rim crumbles inward.
+  - **The Swordsman:** a tall old ascetic in a loincloth with a crude iron cleaver, on the Unread Page. His lunges, blade beams that sometimes return, clap rings, after-image blades, feints and counters punish panic dodges.
+  - **Strength:** the Questing Beast's strength at your farthest ring, with three times its health over the three lives.
+  - **Rules:** a turn between lives pays nothing, and Through the Gate comes only on the last life. A fight must be finished in one go: a reload starts it again, though its last breath is kept.
+  - **Re-fights:** after the reopened eyes, the Watcher can be fought again by raising Immersion past the level it last fell at. Each re-fight's eye moves farther out and pays a lesser boon without a new stage.
+  - **Close View:** now works in the arena.
+
 - Release 1546: The Charnel Censer: a once-a-world thurible on a chain (Focus + Vigor), found at the Sexton's Lychgate. Its whirl, backwhirl and drop lay Incense, and the drop sows Grave Marks that claw up into corpse heaps; hold to whirl it round you in the Orbit Spin (a ring standing, a cone walking); three landed hits arm a charge: Charnel Burst bursts your heaps, Ossein Lances cracks them into homing bone spears, and the Requiem Slam raises husks, detonates every heap and opens Requiem. Kills leave heaps and bosses shed husks; dodge through a heap to kick it homing into the boss, and kicked heaps merge into a Grave Bomb. The censer swings on a live chain with its own animations in both views.
 - Release 1545: Blood Bus: the run-over is now a fatal blow that the robot's plating, the Strider Rig and the Trephining ward can't turn back (before, she could live inside the robot at almost zero health while the cab kept hitting her). Being under the ground (Mire Walk) doesn't save her either.
 - Release 1544: in the Ink Wastes, special foes (the Hoopwarden, elites, arena and quest foes) keep their own fights and no longer take the Astral Worm ink kit or its 1.5× damage.

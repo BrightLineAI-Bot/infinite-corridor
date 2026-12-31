@@ -932,7 +932,7 @@ const BODY = {
   },
   // The Listener (release 138): a cloaked figure shaped like the Wayfarer, its face a violet void; hidden it fades.
   listener(ctx, q) {
-    if (q.e.watcherBoss) return drawWatcherBody(ctx, q); // the Watcher's arc, step 7 (a listener body, drawn as the eye)
+    if (q.e.watcherBoss || q.e.watcherReflection) return drawWatcherBody(ctx, q); // the Watcher's arc, step 7 (a listener body, drawn as the Watcher's own: the eye, the Reader, the Swordsman; Tim 2026-12-30: its reflections as glass walkers, never the Listener's robe)
     if (q.e.morphWorm) return drawMorphWorm(ctx, q); // release 385
     if (q.e.listenerPhase === "walled" && q.e.morphScaled) return drawMorphling(ctx, q); // release 385: the Morphling
     const { k, b, u, t, p, flip, state, e } = q, sway = Math.sin(t * 3) * u * .03, walled = e.listenerPhase === "walled";

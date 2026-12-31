@@ -5,7 +5,7 @@ import { canopyGateDestination } from './trees.ts';
 import { ACTOR_CONTACT, DODGE_SHOVE, actorContactContext, ordinaryContactEnemy, ordinaryContactPlayer } from "./actor-contact.ts";
 import { PRIMARY_SWINGS, stepHits, swingSpec, swingStep, swingTimes, sampleSwing, damageAngle, damageReach, swingBlades, circleTouchesSector, circleTouchesArc, circleTouchesSegment, clampTempo, normalizePendingSwing } from "./melee-swing.ts";
 import { simpleToolAppearanceKind, heldToolKind, stowHeldTool, ACTION_MOTION, CLOSE_VIEW_MELEE_TIMING, TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS, toolUseStartupMs, normalizePendingMeleeContact, normalizePendingToolUse, sampleToolActionMotion, attackVisualDeadline, attackVisualRemaining, normalizeActionVisualMotion, normalizeAttackVisual, normalizeCastVisual, normalizeDodgeVisual, normalizePrimaryCombo, acceptCleaverChoreography, advancePrimaryCombo, recentHeroPresentation, stampAttackVisual, cancelCastVisual } from "./action-motion.ts";
-import { DEEP_PLACEMENT, isDeepV2Id } from "./deep-dungeons.ts";
+import { DEEP_PLACEMENT, isDeepV2Id, DEEP_TUNING, isTunedDeep, tuneDeepFoe } from "./deep-dungeons.ts";
 import { beginAstralWorldRetreat, tickAstralWorldRetreat, astralRetreatSpawn, astralRetreatSceneMatches } from "./astral-world-retreat.ts";
 import { astralCompanionFor, reconcileAstralCompanions } from "./astral-encounters.ts";
 import { mountAstralWalker, syncAstralMount, dismountAstralWalker, recordAstralRiderDamage, beginAstralBoarding, tickAstralBoarding, tickAstralRiderChoice, tickAstralFighterChoice } from "./astral-worm-mount.ts";
@@ -52,7 +52,7 @@ function applyFallenTreeCrossings(map) {
 import { ensureSlots, slotted, pairingMods, slotReadiness, frameForm, slotTool, CASTABLES, SLOTS, SLOT_ACTIONS } from "./spell-slots.ts";
 import { pressOculusButton, tickOculus } from "./oculus.ts"; // release 874: the Oculus; 2026-11-15: its own button
 import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.ts";
-import { immersionThreat, ordinaryRing, immersionLootLevels, immersionExtraDrop, immersionShrineObject, immersionAct, ensureImmersion, IMMERSION } from "./immersion.ts";
+import { immersionThreat, ordinaryRing, immersionLootLevels, immersionExtraDrop, immersionShrineObject, immersionAct, ensureImmersion, IMMERSION, immersionRings } from "./immersion.ts";
 import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier, beastThreatReference, statPointTotal } from "./stages.ts";
 export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil } from "./stages.ts"; // defence pack: the curve lives beside the beast references (stages.ts)
 import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion, SUPPLY_RECIPES, supplyCraftable, suppliesReady, craftSupply, ELIXIR_DROPS, rollElixirKill, grantElixir } from "./potions.ts";
@@ -61,7 +61,7 @@ import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STO
 import { DUNGEON_LADDER, ladderTier, ladderRoll, crossingLadder, ladderGuardian, entranceKind } from "./dungeon-ladder.ts";
 import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, frameState, frameCycleAfter, MECH_NOTES, mechCode, mechChangeNote, MECH_NOTE_WORDS } from "./vehicle-gates.ts";
 import { DIVE, diveSite, diveId, canDive, diveSiteHint, grantLens, buyRig, breathe, generateDiveSite } from "./diving.ts";
-import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind } from "./sea-creatures.ts";
+import { seaSpawns, seaCombatantFields, updateSeaCreature, SEA_CREATURES, SEA_HABITATS, leviathanTrophy, LEVIATHAN_TROPHY, isSeaKind, SEA_BOSS_POWER, seaBossVitals, tentacleHealth } from "./sea-creatures.ts";
 import { WOOD, woodFor, addWood, buildSkiff, SAILABLE_DEEP } from "./boats.ts";
 import { submersible, fitSubmersible, aboard, sailable, BOAT, canBuildSkiff, mendSkiff, buyHullShield, deployHullShield, tickHullShield, buySkiff, repairSkiff, repairCost, board, disembark, leaveSkiffAtDoor, reboardAtDoor, skiffMooring, hullAbsorb, hullStrike, sailStep, SAIL_INTO_BUILDING, ROBOT_WADE, steer, ensureBoatState, takeSpare } from "./boats.ts";
 import { OPEN_SEA_VERSION, seaHazards, tickSeaHazards, bergAt, waveCrest, stormAt, novaFogCapable, novaFog, tickNovaFog } from "./open-sea.ts";
@@ -122,7 +122,7 @@ import { trophyStats, applyRoundStatus, applyCoat, bossForgeReached, layForgeTab
 import { HOD_MORTAR, fireHodMortar, tickHodMortar, mortarChargePress } from "./hod-mortar.ts";
 import { FORGE_MOUNTS, forgeControls, forgeMountPress, tickForgeMount, beginForgeHop, keelLiftOk, keelFuelRecord, keelLevels, keelBoostHeld, forgeStepUp, forgeMountDeath, forgeReadiness, courseBetween, courseStrike } from "./forge-mounts.ts"; // the Boss Forge's mounts (phase 3, 2026-12-29): the Hodback and the Little Keel // the Boss Forge's Hod Mortar (phase 2, 2026-12-28)
 import { TRICK_SHOT, steerTrickShard, shardCap, carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, ORRERY_STARS, savedStars, restoreStars, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio, ROUND_KINDS, specialRounds, KILL_SHOT } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
-import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
+import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, rankVitals, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
 import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
 import { stalkerCaught, stalkerTrapAttempt, STALKER, ensureStalker, stalkerUnlocked, stalkerTrack, stalkerWarning, stalkerNewSection, stalkerEngaged, stalkerLost, stalkerWaitAtDoor, stalkerDoorHere, stalkerPlayerFell, stalkerSlain, stalkerVitals, stalkerLair, stalkerEscaped, ambushSpots, updateStalker } from "./stalker.ts"; // release 678: the Stalker
 import { applyBossKit, tickBossKit } from "./boss-kit.ts";
@@ -176,7 +176,7 @@ import { holdLens } from "./crown-finale-run.ts"; // the Queen's Lens held up (a
 import { WATCHER_LID, lidCryptWanted, noteLidCrypt, lidKeyFresh, lidKeySpot, lidKeyObject, searchLidRemains, isLidTunnelId, lidTunnelId, generateLidTunnel, readLidBearing, isWatchKeepId, watchKeepShaftId, watchKeepPlan, watchKeepCandidate, noteWatchKeep, dressWatchKeep, dressWatchKeepInterior, readWatchFires, fireKeeperSpeech, lensLid, lidRumours, lidOpen, lidShrineLabel } from "./watcher-lid.ts"; // step 4 (2026-12-15): the Lid threshold
 import { WATCHER_EYE, isEyeCorner, eyeCastle, eyeOpen, eyePassed, pinEyeSite, eyeWayMessage, eyeRumours, EYE_CASTLE_OPTS, dressEyeQuarter, dressEyeFloor, isSewerId, generateEyeSewer, parseSewerId, sewerMouth, eyeKeyFresh, noteDeserter, eyeDeserterSpot, eyeDeserterObject, searchEyeDeserter, eyeSeal, eyeHamletCandidate, noteEyeHamlet, dressEyeHamlet, eyeHamletSpeech, readEyeShutter } from "./watcher-eye.ts"; // step 5 (2026-12-15): the Eye threshold
 import { WATCHER_SLASH, slashSealed, slashSite, slashFoldWay, slashArrival, slashRumours, pinSlashSite } from "./watcher-slash.ts"; import { WATCHER_TOOLS, toolsSiteAt, pinToolsSite, layToolsMere, mereFits, toolsWayMessage, toolsAnnexWay, toolsOpen, toolsPassed, thinWaterAt } from "./watcher-tools.ts"; // step 6 (2026-12-15): the Slash and the Tools
-import { watcherBeat, uncutKey, watcherMural, watcherKeyStatus, watcherPieces, watcherBoonAdd } from "./watcher-arc.ts"; import { watcherGateSpeech, chooseWatcherSites, beginWatcher, watcherSiteAt, watcherLidSeen, WATCHER_GATE, castleQuarters } from "./watcher-gate.ts"; // step 3 (2026-12-15): the gate, the target and the Lidwarden sites // the Watcher's arc, step 1 (2026-12-13): its beats' scenes and Journal lines; step 2 (2026-12-14): the Uncut Key
+import { watcherBeat, uncutKey, watcherMural, watcherKeyStatus, watcherPieces, watcherBoonAdd, watcherReopenedCount } from "./watcher-arc.ts"; import { watcherGateSpeech, chooseWatcherSites, beginWatcher, watcherSiteAt, watcherLidSeen, WATCHER_GATE, castleQuarters } from "./watcher-gate.ts"; // step 3 (2026-12-15): the gate, the target and the Lidwarden sites // the Watcher's arc, step 1 (2026-12-13): its beats' scenes and Journal lines; step 2 (2026-12-14): the Uncut Key
 import { buildEnemyProjectilePattern, advanceEnemyProjectileBehaviors, enemyPatternWindup, tuneDungeonThreat, ENEMY_SHOT } from "./enemy-patterns.ts";
 import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from "./crossing-variety.ts"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings; version 2 (2026-12-25): the Foundry Bailiffs and the Augerjaw in crossings
@@ -243,6 +243,7 @@ import { helmetMaterialDrop } from "./boss-helmets.ts"; // the boss helmets' mat
 import { bossMaterialDrop } from "./boss-skins.ts"; // boss materials on every kill, for the crafted armour skins (2026-12-27)
 import { stormwheelSwing, stormwheelTick, stormwheelDodge, stormwheelWard } from "./stormwheel-hooks.ts"; // the Stormwheel (2026-12-28): its hooks, thin, one line each
 import { gnomonSwing, gnomonTick, gnomonBoost } from "./gnomon-hooks.ts";
+import { installCrownSling, layCrownSling, crownSlingAct } from "./crown-sling.ts"; // the Crown Sling (crown-sling.ts): its hooks, one line each
 import { bloodBusArrive, bloodBusTick, bloodBusDealt } from "./blood-bus-hooks.ts"; import { bloodstormTick } from "./bloodstorm.ts"; // the Blood Bus (Tim, 2026-12-30): its hooks, one line each // the Gnomon (2026-12-28): its hooks, thin, one line each
 import { lynxDodge, lynxTick } from "./lumen-lynx-hooks.ts"; // Lumenlynx (2026-12-29): its hooks, thin, one line each
 import { lynxJoinTick, lynxJoinersTick, lynxRestore } from "./lumen-lynx-join.ts"; // Lumenlynx's kin join (2026-12-29): it may come into a kin's, the Questing Beast's or the Stalker's fight
@@ -335,16 +336,16 @@ import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
 import { forestrokeBypass } from "./brawler-spells.ts"; // Forestroke's cooldown-bypass states (2026-12-26)
 import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
-import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource, pactOfferTick, pactOfferHit, pactReaches } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
+import { BRAWLER, IRON_FISTS, BRAWLER_ECHO, fistCharge, fistPerfect, fistHeld, fistBeatWindow, fistOnBeat, fistCalloutLevel, PERFECT_RHYTHM, gainFistRhythm, tickFistRhythm, rhythmStacks, rhythmAllBonus, rhythmFistBonus, savedFistRhythm, restoreFistRhythm, IMBUE, imbueSpark, imbueShare, imbueWeaponFactor, ESSENCE_WALK, HEAVENLY_PACT, pactCost, pactShare, pactClassOf, pactFlare, pactWeaponSource, pactOfferTick, pactOfferHit, pactReaches } from "./brawler-spells.ts"; // release 483; 489: Iron Fists; Imbue Weapon; Essence Walk
 import { PLUNGE, PLUNGE_DIVE, plungeProfile, plungeKind, HAMMER_CLAP, hammerClapCatches, hammerClapPose, hammerClapEnd } from "./brawler-spells.ts"; // jump attacks (2026-11-12); the awakened Hammerfall's clap (2026-11-14)
 import { SHADOW_DASH, shadowDashMs, shadowDashTravel, normalizeShadowDash, markShadowTrail, shadowTrailTick, LAVA_RUSH, normalizeArtRush, CYCLONE_HEEL, normalizeCycloneHeel, cycloneTravel } from "./brawler-spells.ts"; // Shadow Boxing's charge (2026-11-14); shadow trails (presentation only)
 import { severBuild, severBurst, SEVERED } from "./hit-cast-passives.ts"; // the Verge Cleaver's Severed (2026-11-29)
 import { passiveHit, passiveCast, isMeleeSource, chargedRelease, tickHitCastPassives, vulnScale, echoTakenScale, weakenScale, edgeMoveBonus, pullBuild, riftStepMine, foeDealtScale, encumberedAny, ENCUMBERED, encumberedStacks } from "./hit-cast-passives.ts"; // Tim's on-hit / on-cast / charge passives (2026-11-19)
 import { crownBoonAdd } from "./crown-finale.ts"; // the Queen's boon, in characterStats
-import { WATCHER_FIGHT, isWatcherArenaId, generateWatcherArena, watcherEyeAt, watcherArenaFor, watcherWakeDue, tuneWatcher, tickWatcher, tickWatcherReflection, watcherDarkness, watcherSeen, watcherFelled, watcherWoke, parseWatcherArenaId, watcherBreathHold, watcherTouchObject } from "./watcher-fight.ts"; // the Watcher's arc, step 7: the eye and the fight
+import { WATCHER_FIGHT, isWatcherArenaId, generateWatcherArena, watcherEyeAt, watcherArenaFor, watcherWakeDue, tuneWatcher, tickWatcher, tickWatcherReflection, watcherDarkness, watcherSeen, watcherFelled, watcherWoke, parseWatcherArenaId, watcherBreathHold, watcherTouchObject, watcherLifeHold, watcherLivesBegin, setWatcherReference, watcherShutAt, watcherMeterOf, watcherRestoreFloor } from "./watcher-fight.ts"; import { WATCHER_DEPTH, watcherDepthNeeded } from "./watcher-depth.ts"; // the Watcher's arc, step 7: the eye and the fight
 import { WATCHER_HIDDEN, watcherOddLines, secondSuitOffered, foldSecondSuit, laySecondShoreSuit } from "./watcher-hidden.ts"; // the Watcher's arc, step 9: the hidden conditions and their odd lines
 import { WATCHER_MANTLE, grantMantle, takeUpMantle, tickMantle, mantleOn, mantleFoldTo, spendMantleFold } from "./watcher-mantle.ts"; // the Watcher's arc, step 10: the Watcher's Mantle
-import { WATCHER_REOPEN, watcherReopenDue, settleReopen, reopenKeepSite, noteReopenKeep, reopenShrineAt, reopenShrineSeen } from "./watcher-reopen.ts"; // the Watcher's arc, step 10: the eye reopening farther out
+import { WATCHER_REOPEN, watcherReopenDue, reopenIsRefight, settleReopen, reopenKeepSite, noteReopenKeep, reopenShrineAt, reopenShrineSeen } from "./watcher-reopen.ts"; // the Watcher's arc, step 10: the eye reopening farther out
 import { LISTENER_FIGHT, listenerFightOf, bailiffCallSpawns, bailiffSummonVitals, listenerRef, arrayPylons, runName, FAR, LISTENER_FORMS, ensureFarArray, arrayMouthAt, beginArrayRun, isArrayRun, runBossSpawn, summonSpawn, scaleForGate, summonThresholds, listenerHides, guardianFelled, listenerFelled, beginListenerArena, piecesNeeded, killsToClimb, piecesToUnlock, boonTotals, tuneArrayBoss, silentMouthAt, relaysUntilReturn, LISTENER_CYCLE, LISTENER_THREAT, setListenerReference } from "./far-array.ts";
 import { addSkirmish, skirmishFields, updateSkirmisher } from "./skirmishes.ts";
 import { unharmablePerson, keepPersonWhole } from "./townsfolk.ts"; // Tim (2026-11-20): no non-hostile person can be harmed
@@ -937,7 +938,7 @@ export function generatePinnedDungeon(save, id, options = {}) {
   if (isTowerId(id)) { const m = towerInterior(save, id); if (m) return m; } // tall towers: their own interior, nothing laid over it
   if (isBelfryGroveId(id)) { const h = dungeonHistory(save, id); if (h.belfryGrove === undefined) h.belfryGrove = BELFRY_GROVE.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; for (const k of ["treasureAnnex", "turningAnnex", "lidKey", "horde"]) if (h[k] === undefined) h[k] = 0; const m = parseBelfryGroveId(id).annex ? generateBelfryGroveAnnex(save.seed, id, h.belfryGrove) : parseBelfryGroveId(id).shrine ? groveShrineState(save, generateBelfryShrine(save.seed, id, h.belfryGrove), id) : generateBelfryGroveFloor(save.seed, id, h.belfryGrove); if (m) return m; } // the Hollow Grove (belfry-grove.ts): its tiers and shrine laid from the id alone, at the generation pinned on first entry
   if (isLidTunnelId(id)) { const h = dungeonHistory(save, id); if (h.lidTunnel === undefined) h.lidTunnel = WATCHER_LID.tunnel.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateLidTunnel(save.seed, id); if (m) return m; } // the Watcher's arc, step 4: the passage under the lid site's shrine, laid from its id alone
-  if (isWatcherArenaId(id)) { const h = dungeonHistory(save, id); if (h.watcherArena === undefined) h.watcherArena = WATCHER_FIGHT.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateWatcherArena(save.seed, id); if (m) return m; } // the Watcher's arc, step 7: the eye's arena, laid from its id alone
+  if (isWatcherArenaId(id)) { const h = dungeonHistory(save, id); if (h.watcherArena === undefined) h.watcherArena = WATCHER_FIGHT.arena.version; /* the floor's pin (1); the fight's own version is on the actor */ h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateWatcherArena(save.seed, id); if (m) return m; } // the Watcher's arc, step 7: the eye's arena, laid from its id alone
   if (isSewerId(id)) { const h = dungeonHistory(save, id); if (h.eyeSewer === undefined) h.eyeSewer = WATCHER_EYE.sewer.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = generateEyeSewer(save.seed, id); if (m) return m; } // the Watcher's arc, step 5: the drain under the gate's wing, laid from its id alone
   if (isWatchKeepId(id)) { const h = dungeonHistory(save, id); if (h.towerVersion === undefined) h.towerVersion = TALL_TOWERS.version; h.relayNode = false; h.gatePredatorSpawnThreshold = 0; const m = dressWatchKeepInterior(generateTowerInterior(save.seed, watchKeepShaftId(id)), id); if (m) return m; } // and the watch-keep: an Upwell's climb, quiet, the fire on its crown
   if (isSeedRealmId(id)) return generateSeedRealm(save.seed, id, { seedTable: save.session?.seedRealm?.id === id ? save.session.seedRealm.seedTable : undefined }) || seedRealmFallback(id); // seed realms: laid from the id alone (and the seed table its session recorded), never pinned or dressed
@@ -2018,6 +2019,15 @@ export function stalkerRingReference(save, stats = {}, ring = 0) { const v = sta
 export const listenerRing = (save, at = null) => Math.max(at ? regionalThreat(Number(at.rx) || 0, Number(at.ry) || 0).ring : 0, Math.floor(farthest(save)));
 export function listenerReference(save, stats = {}, at = null) { return stalkerRingReference(save, stats, listenerRing(save, at)); }
 setListenerReference(listenerReference);
+// The Watcher at the Questing Beast's strength (Tim, 2026-12-30; watcher-fight.ts tuneWatcher): the Beast tuned to the Wayfarer, its
+// health and Torment tiers at the ring of her farthest step or the eye's own, whichever is farther, plus Immersion's rings (the depth
+// she meets the Corridor at: immersion.ts; the Watcher takes no regional scaling, so its depth is laid on here).
+export const watcherRing = (save, at = null) => Math.max(at ? regionalThreat(Number(at.rx) || 0, Number(at.ry) || 0).ring : 0, Math.floor(farthest(save))) + immersionRings(save);
+export function watcherReference(save, stats = {}, at = null) {
+  const ring = watcherRing(save, at), q = tuneQuestingBeast(createCombatant("questingBeast", 0, 0, true, []), save, stats);
+  return { hp: q.maxHp * beastHealthTier(ring), damage: q.damage * beastTorment(ring), ring };
+}
+setWatcherReference(watcherReference);
 // LISTENER_FIGHT v2: a sound for one of the Listener's (or its empowered Bailiffs') moves (battle-sfx.ts LISTENER_SOUNDS); main.ts empties the
 // queue every frame, sound or not, so it never grows past LISTENER_CUES_KEPT.
 export const LISTENER_CUES_KEPT = 8;
@@ -2030,7 +2040,7 @@ export function bailiffReference(save, stats = {}, at = null) { const v = stalke
 setBeastHealth(SKY_WHALE_ID, (save, stats) => stalkerBaseVitals(save, stats).hp * SKY_WHALE_POWER.hpShare);
 setBeastDamage(SKY_WHALE_ID, (save, stats) => stalkerBaseVitals(save, stats).damage * SKY_WHALE_POWER.damageShare);
 setBeastHealth("lodestarKeel", keelHealthRule(stalkerBaseHp)); // the Lodestar Keel (lodestar-keel.ts KEEL_POWER): a full beast, a share of the Stalker's health above it
-export function wayfarerTuned(e) { return !!(e.worldBeast || e.dinoWild /* the Bonewild's dinosaurs (dino-wilds.ts) */ || e.whaleGuest /* a guest Thunderbelly (sky-whale-hooks.ts answerCall) */ || e.octopus /* the Aeromantle (great-octopus.ts), a hatch-born one too */ || e.landCrab || (e.croc && !e.dungeonKin) || (e.bruiser && !e.dungeonKin) || e.bruiserTurret || e.deepLair || e.stegoRoom || e.apatoRoom || pachyTuned(e) || e.apatoCloneOf || spinoTuned(e) || e.kinJoinOf /* a kin joiner (gnashmane.ts GNASH_JOIN) */ || e.questingBeast || e.stalker || e.gatePredator || e.fracWarden || e.marginWarden || e.mireHeart || e.farArrayBoss || e.farArraySummon || e.skyEcho || e.astralCompanionOf || e.mothChrysalis || e.ambient || e.passiveBehavior || e.passingBeast || e.gloomFinale); } // the Gloomvast (haunts.ts GLOOM_FINALE) is tuned to the Wayfarer
+export function wayfarerTuned(e) { return !!(e.worldBeast || e.dinoWild /* the Bonewild's dinosaurs (dino-wilds.ts) */ || e.whaleGuest /* a guest Thunderbelly (sky-whale-hooks.ts answerCall) */ || e.octopus /* the Aeromantle (great-octopus.ts), a hatch-born one too */ || e.landCrab || (e.croc && !e.dungeonKin) || (e.bruiser && !e.dungeonKin) || e.bruiserTurret || e.deepLair || e.stegoRoom || e.apatoRoom || pachyTuned(e) || e.apatoCloneOf || spinoTuned(e) || e.kinJoinOf /* a kin joiner (gnashmane.ts GNASH_JOIN) */ || e.questingBeast || e.stalker || e.gatePredator || e.fracWarden || e.marginWarden || e.mireHeart || e.farArrayBoss || e.farArraySummon || e.threefoldTuning /* a deep dungeon's (deep-dungeons.ts DEEP_TUNING) */ || e.skyEcho || e.astralCompanionOf || e.mothChrysalis || e.ambient || e.passiveBehavior || e.passingBeast || e.gloomFinale); } // the Gloomvast (haunts.ts GLOOM_FINALE) is tuned to the Wayfarer
 // The one regional scaling of a fresh foe (scaleFresh, and foes made later in the same ground). A beast keeps its share of health.
 export function regionalScale(e, q) {
   if (e.pentFinaleBeast || e.deepLair) { e.threatRing = q.ring; e.xpMultiplier = q.xpMultiplier; return e; } // a lair of the Deep too (tuneDeepLair); the Stillworks' beast took its regional ramp when it was made (tunePentagonArenaBeast)
@@ -2827,6 +2837,7 @@ export function greatTreeProbe(save, rx, ry) {
   greatTreeMemo.set(key, ok); return ok;
 }
 // A Pentagon whose centre section is (cx, cy), by the rule loadArea places it with (Game.pentagonHere). Cheap: hashes and the Atlas.
+export function sectionTerrainPreview(save, rx, ry) { return buildSectionTerrain(save.seed, rx, ry, save.worldGeneration ?? 1, senseCtx(save, rx, ry).sectionTerrainSteps(rx, ry)); } // the Crown Sling: a section's terrain, built as arrival builds it (no visit; the save untouched)
 setWonderTreeProbe(greatTreeProbe); // wonders.ts names a great tree (a traveller's rumour) only where one really stands
 export function pentagonSensed(save, cx, cy) { const c = pentagonCentre(cx, cy); return !!save && !!c && c.cx === cx && c.cy === cy && senseCtx(save, cx, cy).pentagonHere(cx, cy); }
 export const terrainCached = (seed, rx, ry, generation, steps) => terrainCache.has(JSON.stringify([seed, rx, ry, generation, steps]));
@@ -4670,6 +4681,7 @@ export class Game {
           if (e.farArrayBoss || e.watcherBoss || e.watcherReflection || e.worldBeast === "voidWalker" && e.retreating) continue; /* the Watcher's arc, step 7: it and its reflections are tuned to the Wayfarer, never the region */ // A crossing retreat carries its existing health; never rebirth/retune it on a fresh section.
           if (e.towerScaled) continue; // tall towers: a dweller took its region when it was made (createEnemyFromSpawn); a second pass made it ~30x (TALL_TOWERS.dwellerVitals)
           if (e.hatchScaled || e.calcineScaled) continue; // the hatchling's guards took theirs as they were placed (placeHatchRescue); the Calcine's quest foes too (calcine-run.ts)
+          if (e.seaBossTuned) continue; // sea bosses took their region when they were made (Game.tuneSeaBoss, sea-creatures.ts SEA_BOSS_POWER)
           regionalScale(e, q); // balance pack: beasts ramp in from ring 100; ordinary foes take ORDINARY_THREAT
         }
       };
@@ -4719,6 +4731,7 @@ export class Game {
           if (e.farArrayBoss || e.watcherBoss || e.watcherReflection || e.worldBeast === "voidWalker" && e.retreating) continue; /* the Watcher's arc, step 7: it and its reflections are tuned to the Wayfarer, never the region */ // A crossing retreat carries its existing health; never rebirth/retune it on a fresh section.
           if (e.towerScaled) continue; // tall towers: a dweller took its region when it was made (createEnemyFromSpawn); a second pass made it ~30x (TALL_TOWERS.dwellerVitals)
           if (e.hatchScaled || e.calcineScaled) continue; // the hatchling's guards took theirs as they were placed (placeHatchRescue); the Calcine's quest foes too (calcine-run.ts)
+          if (e.seaBossTuned) continue; // sea bosses took their region when they were made (Game.tuneSeaBoss, sea-creatures.ts SEA_BOSS_POWER)
           regionalScale(e, q); // balance pack: beasts ramp in from ring 100; ordinary foes take ORDINARY_THREAT
         }
       } else if (had && !this.map?.skyland && !this.map?.beastHotel) this.retuneImmersion(); // immersion.ts: restored foes take a changed Immersion
@@ -5013,7 +5026,7 @@ export class Game {
   loadArea(area, capture = true) {
     this.mountAnim = null; // a mount or dismount animation never carries across a load (beast-mounts.ts MOUNT_ANIM)
     const nimbusMessageBefore = this.message; // the Nimbus's scent and rumour never cover a message this load already said (a dream's first section, a region's name)
-    if (area === "overworld" && watcherReopenDue(this.save)) this.settleWatcherReopen(false); // the Watcher's arc, step 10: the eye opens again farther out, settled once on unexplored ground (watcher-reopen.ts)
+    if (area === "overworld" && watcherReopenDue(this.save)) this.settleWatcherReopen(reopenIsRefight(watcherReopenedCount(this.save))); // the Watcher's arc, step 10: the eye opens again farther out, settled once on unexplored ground (watcher-reopen.ts)
     if (area === "overworld" && this.save?.watcher?.begun === true && !(Number(this.save.watcher.sites?.eye?.v) >= 1)) this.settleWatcherEye(); // the Watcher's arc, step 5: the eye site laid once, on unexplored ground (watcher-eye.ts pinEyeSite)
     if (area === "overworld" && this.save?.watcher?.begun === true && (!(Number(this.save.watcher.sites?.slash?.v) >= 1) || !(Number(this.save.watcher.sites?.tools?.v) >= 1))) this.settleWatcherSlashTools(); // step 6: the slash and tools sites settled once, on unexplored ground (watcher-slash.ts pinSectionSite)
     // Stegosaur's Grip: a hold belongs to the wall it was on (restoreWallCling puts a saved one back).
@@ -5320,9 +5333,9 @@ export class Game {
     if (area === 'overworld') { const areas = this.save.session?.areas || {}, hist = this.save.consequences?.dungeons || {}; for (const k of Object.keys(areas)) if (isSkyland(k)) delete areas[k]; for (const k of Object.keys(hist)) if (isSkyland(k)) delete hist[k]; } // release 571: a finished or abandoned Skyland run leaves nothing behind
     // Far Array bosses are tuned to the Wayfarer last, over the depth and boss-form scaling (release 138).
     if(area==="dungeon"&&isArrayRun(loadingId))for(const e of this.enemies)if(e.farArrayBoss)tuneArrayBoss(e,this.save,characterStats(this.save),e.farArrayBoss);
-    if(area==="dungeon"&&this.map?.watcherArena)for(const e of this.enemies)if(e.watcherBoss){tuneWatcher(e,this.save,characterStats(this.save),this.map.watcherArena.n);this.applyThreatSigil(e)} // the Watcher's arc, step 7: tuned to the Wayfarer last, the Threat Sigil's health over it (a save in place keeps its own, below)
+    if(area==="dungeon"&&this.map?.watcherArena)for(const e of this.enemies)if(e.watcherBoss){tuneWatcher(e,this.save,characterStats(this.save),this.map.watcherArena.n,this.map.watcherArena);this.applyThreatSigil(e);watcherLivesBegin(e)} // the Watcher's arc, step 7: tuned to the Wayfarer last, the Threat Sigil's health over it (a save in place keeps its own, below)
     // Surface sea creatures (water world W3): deterministic per section, only in landscape version 2+ water.
-    if(area==="overworld"||this.map.underwater)for(const q of area==="overworld"?seaSpawns(this.map,this.save.seed,this.rx,this.ry):(this.map.seaSpawns||[])){const c=createCombatant("ashling",q.x,q.y,false,[]);Object.assign(c,{id:q.id,kind:q.kind,variantId:`${q.kind}:common`,meleePatterns:[],tentacles:0},seaCombatantFields(q.kind));this.enemies.push(c)}
+    if(area==="overworld"||this.map.underwater)for(const q of area==="overworld"?seaSpawns(this.map,this.save.seed,this.rx,this.ry):(this.map.seaSpawns||[])){const c=createCombatant("ashling",q.x,q.y,false,[]);Object.assign(c,{id:q.id,kind:q.kind,variantId:`${q.kind}:common`,meleePatterns:[],tentacles:0},seaCombatantFields(q.kind));this.tuneSeaBoss(c);this.enemies.push(c)} // SEA_BOSS_POWER: a sea boss at twice a Margin Warden, its region and the Threat Sigil (tuneSeaBoss; ordinary sea creatures take their region below)
     const intrusions = this.map.beastHotel || this.map.deepDungeon || this.map.recipe === "deep-v1" || this.map.seedRealm || this.map.watcherArena || this.map.belfryGrove?.shrine /* the Heartwood Shrine holds only its altar */ ? [] : apertureEncounterSpawns(
       this.save.seed,
       this.areaId(),
@@ -5360,6 +5373,7 @@ export class Game {
     { const into = this.areaStateId(), left = this._heldStateId, held = left && left !== into ? this.save.session.areas[left] : null, bare = held && compactArea(held, true); if (bare && bare !== held) this.save.session.areas[left] = bare; this._heldStateId = into; boundAreas(this.save, (k) => k === into || k === left); } // perf pack: shots frozen in flight in the area just left are dropped (replaced, not edited, for the save); cold areas (types.ts COLD_AREAS): past the most recent sections left, ordinary foes are no longer stored
     let s = this.save.session.areas[this.areaStateId()];
     { const whole = s && wholeArea(s); if (whole && whole !== s) this.save.session.areas[this.areaStateId()] = s = whole; } // slimmer foes: the area entered is whole again before it is restored (replaced, not edited)
+    if (s && this.map?.watcherArena && !(s.enemies || []).some((q) => q?.watcherBoss && !q.dead && q.watcherFight?.breath)) { delete this.save.session.areas[this.areaStateId()]; s = null; if (this.player) { this.player.x = this.map.entry.x; this.player.y = this.map.entry.y; } } // the Watcher, no mid-fight resume (Tim, 2026-12-30: "you have to complete the full fight"): a fight saved in place starts again whole, the Wayfarer at the entry; only its last breath is kept (watcher-fight.ts)
     if (s) {
       const by = new Map((s.enemies || []).map((e) => [e.id, e]));
       const refill = !!this.fracturedHere(area) && Number.isFinite(Number(s.leftAt)) && (Number(this.save.playSeconds) || 0) - Number(s.leftAt) >= FRACTURED.repopulate; // release 651: away long enough, it fills up again
@@ -5371,7 +5385,7 @@ export class Game {
         if (!restored) return e.fractured || e.duelist || cold && ordinaryFoe(e) ? this.scaleToRegion(e) : e; // balance pack (tim.md 1): a Fractured pack new to known ground (and a band of the Gaunt, never unscaled); a cold section's foe laid again by a Fractured refill takes its region too
         if (refill && restored.dead && fracturedOrdinary(restored)) return this.scaleToRegion(e); // and a refill
         if (risen && restored.dead && e.buildingGuard && !e.boss && !e.pentBoss && !e.buildingGuardian && !e.packGuardian && fracturedOrdinary(e)) return { ...e, risen: true }; // its ordinary creatures stand again (as generated; `risen`: the Bestiary's research counts a creature once, not again after a rest)
-        const torment = !isTombstone(restored) && !!(e.beastTuningVersion && (e.worldBeast || e.kinJoinOf || e.dinoWild || e.questingBeast || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.pentFinaleBeast || e.deepLair || e.mireHeart)), gateKin = !isTombstone(restored) && !!(e.marginWarden || e.fracWarden);
+        const torment = !isTombstone(restored) && !!(e.beastTuningVersion && (e.worldBeast || e.kinJoinOf || e.dinoWild || e.questingBeast || e.stegoRoom || e.apatoRoom || spinoTuned(e) || pachyTuned(e) || e.pentFinaleBeast || e.deepLair || e.mireHeart)), gateKin = !isTombstone(restored) && !!(e.marginWarden || e.fracWarden), threefoldStale = !isTombstone(restored) && e.threefoldTuning === DEEP_TUNING.version && restored.threefoldTuning !== DEEP_TUNING.version; // a deep dungeon: a foe saved before its tuning (deep-dungeons.ts DEEP_TUNING)
         const merged = {
           ...e,
           ...(isTombstone(restored) ? tombstoneBlanks(restored, e) : null), // perf pack: a tombstone's empty identity stays empty
@@ -5381,11 +5395,16 @@ export class Game {
         if (restored.dungeonThreatTuningVersion === undefined) delete merged.dungeonThreatTuningVersion;
         if (e.towerScaled && !isTombstone(restored) && restored.towerVitals !== TALL_TOWERS.dwellerVitals) { const share = restored.maxHp > 0 ? Math.max(0, Math.min(1, (Number(restored.hp) || 0) / restored.maxHp)) : 1; // tall towers: a dweller saved with the region taken twice (TALL_TOWERS.dwellerVitals) takes its true health and damage, keeping its wounds
           Object.assign(merged, { maxHp: e.maxHp, hp: merged.dead ? 0 : Math.max(1, Math.round(e.maxHp * share)), damage: e.damage, towerVitals: TALL_TOWERS.dwellerVitals }); if (e.baseDamage != null) merged.baseDamage = e.baseDamage; else delete merged.baseDamage; }
-        if(area === "dungeon" && !merged.passiveBehavior && !merged.ambient && !merged.worldBeast && !merged.dinoWild && !merged.stegoRoom && !merged.apatoRoom && !merged.apatoCloneOf && !spinoTuned(merged) && !pachyTuned(merged) && !merged.astralCompanionOf && !merged.pentFinaleBeast) tuneDungeonThreat(merged); // release 249: a world beast keeps its own tuning
+        if(area === "dungeon" && !merged.passiveBehavior && !merged.ambient && !merged.worldBeast && !merged.dinoWild && !merged.stegoRoom && !merged.apatoRoom && !merged.apatoCloneOf && !spinoTuned(merged) && !pachyTuned(merged) && !merged.astralCompanionOf && !merged.pentFinaleBeast && !merged.seaBossTuned) tuneDungeonThreat(merged); // release 249: a world beast keeps its own tuning
         ensureAI(merged);
         resetPackRuntime(merged);
         const fieldStale = !isTombstone(restored) && e.strongField && restored.strongVitals !== STRONG_FIELD.version; // 2026-12-21: a strong field monster saved under older health (monster-pack.ts STRONG_FIELD)
-        if (torment && (restored.beastTuningVersion !== BEAST_THREAT.version || e.mireHeart && restored.heartVitals !== MIRE_HEART_VITALS) || gateKin && !merged.gatePredator && restored.gateTuningVersion !== BEAST_THREAT.gateVersion || fieldStale) this.retuneRestored(merged, e); // Beast Torment: saved under the old tuning (stages.ts BEAST_THREAT)
+        if (torment && (restored.beastTuningVersion !== BEAST_THREAT.version || e.mireHeart && restored.heartVitals !== MIRE_HEART_VITALS) || gateKin && !merged.gatePredator && restored.gateTuningVersion !== BEAST_THREAT.gateVersion || fieldStale || threefoldStale) this.retuneRestored(merged, e); // Beast Torment: saved under the old tuning (stages.ts BEAST_THREAT)
+        if (e.seaBossTuned && !isTombstone(restored)) { // SEA_BOSS_POWER: a sea boss saved before it (or under another version) takes the new tuning, its wounds kept as a share; one saved under it keeps what it had, its own Threat Sigil stamp included
+          if (restored.seaBossTuned !== e.seaBossTuned) { const share = restored.maxHp > 0 ? Math.max(0, Math.min(1, (Number(restored.hp) || 0) / restored.maxHp)) : 1; Object.assign(merged, { maxHp: e.maxHp, hp: merged.dead ? 0 : Math.max(1, Math.round(e.maxHp * share)), damage: e.damage, threatRing: e.threatRing, xpMultiplier: e.xpMultiplier, seaBossTuned: e.seaBossTuned }); delete merged.immersionRing; if (e.sigilHp) merged.sigilHp = e.sigilHp; else delete merged.sigilHp; }
+          else if (restored.sigilHp == null) delete merged.sigilHp;
+          if (merged.sea) merged.sea.lastHp = merged.hp;
+        }
         if (restored.gateTuningVersion == null) delete merged.gateTuningVersion;
         if (merged.gatePredator) { tuneGatePredator(merged, this.save, characterStats(this.save)); resetGateAttack(merged, true); }
         if (merged.farArrayBoss === "listener" && !isTombstone(restored) && e.listenerTuning === LISTENER_THREAT.version && restored.listenerTuning !== LISTENER_THREAT.version) { const share = restored.maxHp > 0 ? Math.max(0, Math.min(1, (Number(restored.hp) || 0) / restored.maxHp)) : 1; Object.assign(merged, { maxHp: e.maxHp, hp: merged.dead ? 0 : Math.max(1, Math.round(e.maxHp * share)), damage: e.damage, listenerTuning: e.listenerTuning }); } // LISTENER_THREAT: a Listener saved mid-fight under the older tuning takes the Stalker-strength vitals, keeping its wounds as a share
@@ -5402,7 +5421,8 @@ export class Game {
       this.listenerRestore(s.enemies); // LISTENER_FIGHT v2: its reflections, worms and summons, made at run time, come back as they were (bounded; before the Bailiffs' sentries, which need their robots)
       bruiserRestore(this, s.enemies, (r) => ensureAI(r)); // the Foundry Bailiffs' sentry, made at run time, comes back as it was while its trio stands (bruiser-hooks.ts)
       if(this.map?.watcherArena)for(const saved of s.enemies||[])if(saved.watcherReflection&&!saved.dead&&!isTombstone(saved)&&this.enemies.filter(q=>q.watcherReflection&&!q.dead).length<WATCHER_FIGHT.caps.reflections&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai},...(saved.spread?{spread:{...saved.spread}}:{})};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // the Watcher's arc, step 7: its reflections, made at run time, come back as they were (bounded)
-      if(this.map?.watcherArena&&this.enemies.some(e=>e.watcherBoss&&!e.dead&&e.watcherFight?.breath)&&!this.map.objects.some(o=>o.kind==="watcherTouch"))this.map.objects.push(watcherTouchObject()); // the Watcher's arc, step 9: on its last breath, the Touch is laid again at the pupil
+      if(this.map?.watcherArena)for(const e of this.enemies)if(e.watcherBoss)watcherRestoreFloor(this.map,e); // the Watcher's three lives: a last breath saved on the page comes back on it
+      if(this.map?.watcherArena&&this.enemies.some(e=>e.watcherBoss&&!e.dead&&e.watcherFight?.breath)&&!this.map.objects.some(o=>o.kind==="watcherTouch"))this.map.objects.push(watcherTouchObject(this.enemies.find(e=>e.watcherBoss&&!e.dead))); // the Watcher's arc, step 9: on its last breath, the Touch is laid again beside it
       for(const saved of s.enemies||[])if(saved.gloomFinale&&!saved.dead&&!this.enemies.some(e=>e.id===saved.id)){const restored={...saved,ai:{...saved.ai}};ensureAI(restored);resetPackRuntime(restored);this.enemies.push(restored)} // the Gloomvast, spawned by its arena at run time (spawnGloomFinale), comes back as it was
       this.hauntRestore(s.enemies);
       lynxRestore(this, s.enemies, (r) => { ensureAI(r); resetPackRuntime(r); }); // Lumenlynx come into another fight, while it lives (lumen-lynx-join.ts)
@@ -5595,6 +5615,7 @@ export class Game {
     if (area === "overworld") { layRelicArmorFinds(this.map, this.save, this.rx, this.ry, this._relicArmorFirstSeen === true); this._relicArmorFirstSeen = false; const ra = relicArmorScent(this.save, this.rx, this.ry); if (ra && !this.message) this.message = ra; } // relic armour's sites (relic-armor-find.ts): last of the finds, on new ground only, so nothing laid above moves
     relicAreaLoaded(this, area); // relic leads and the Relic Hunter's lock (relic-hunter-run.ts): after every find is laid
     deedArea(this, area); // Hidden Deeds (hidden-deeds-run.ts): a section first walked or sailed
+    layCrownSling(this, area); // the Crown Sling (crown-sling.ts): beside a great tree's Crown Rest, last of all, so nothing laid above moves
   }
   huntRelic() { return huntRelic(this); } // the "Let's hunt for it" card (relic-hunter-run.ts)
   // Release 269: the Gate Revenant horde (revenant-horde.ts). In a horde dungeon every other creature is gone, and up to
@@ -7215,7 +7236,7 @@ export class Game {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     if (kind === "roll" || kind === "nuke") {
       const K = this.weaponArts, rr = K ? K.rr : 0, C = this.atlas?.consume; if (K) K.rr = kind === "nuke" ? Number(C?.rr) || 0 : 0;
-      try { return this.artBlow(e, amount, now, stun, x, y, knock); } finally { if (K) K.rr = rr; }
+      try { return this.artBlow(e, amount, now, stun, x, y, knock, kind === "nuke"); } finally { if (K) K.rr = rr; } // a roll's power (atlasAuraPower) already holds Imbue; Titan's Hunger's (artPower) does not
     }
     alertEnemy(e); if (this.scatterCheck(e, kind === "ring" || kind === "pulse", false, now)) return 0;
     if (kind === "ring" || kind === "pulse") { // a pulse of the Echo glyphs' (the rings, the moon, the shard): the glyphs as Echo strikes, on-hit Echoes, bounded (atlas-stone.ts pulseProc)
@@ -7256,7 +7277,7 @@ export class Game {
   hammerBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0, crater = false) {
     if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     const K = this.weaponArts, rr = K ? K.rr : 0; if (K && !crater) K.rr = 0;
-    try { const a = this.artBlow(e, amount, now, stun, x, y, knock); if (a > 0) noteHammerHit(this); return a; } finally { if (K) K.rr = rr; }
+    try { const a = this.artBlow(e, amount, now, stun, x, y, knock, crater /* a slam's power already holds Imbue (hammerSlam); Impact Crater's (the art's release) does not */); if (a > 0) noteHammerHit(this); return a; } finally { if (K) K.rr = rr; }
   }
   // An Echo afterimage's copy of the slam: no new hit (no on-hit Echoes, no stagger), the Echo glyphs' own rules (echoTakenScale).
   hammerEcho(e, amount, now, x = e.x + .5, y = e.y + .45) {
@@ -7273,7 +7294,8 @@ export class Game {
   // procs, so nothing chains), a light stagger.
   hammerMagic(e, amount, now, stun = 0) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
-    alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
+    const imbued = this.imbueUp(now) && this.skyHammerOn() ? this.weaponImbue(amount, this.hammerMagicPower(), now) : 0; // Imbue Weapon (2026-12-30): a spear's or nova's share of the hammer's magic power
+    alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))) + imbued); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); if (actual > 0) { this.tesseractHitHeal("spell", now, e); noteHammerHit(this); }
@@ -7300,7 +7322,7 @@ export class Game {
   // a wave of light, magic, piercing. `power`: the magic power; `up`: Impact Crater selected too.
   launchStarWave(now, d, power, up = false) {
     const W = SKY_HAMMER.wave, p = this.player, dx = Number(d?.x) || 0, dy = Number(d?.y) || 0, m = Math.hypot(dx, dy) || 1;
-    this.projectiles.push({ id: `star-wave-${now}`, x: p.x + .5 + dx / m * .6, y: p.y + .45 + dy / m * .6, dx: dx / m, dy: dy / m, speed: W.speed, life: W.range / W.speed, damage: Math.max(1, Math.round((Number(power) || 0) * (W.share + (up ? W.up.share : 0)))), damageType: "magic", path: "straight", age: 0, hits: {}, pierce: W.pierce, glyphHost: "melee", arcWave: true, waveHalf: up ? W.up.half : W.half, waveColor: W.color, starWave: true });
+    this.projectiles.push({ id: `star-wave-${now}`, x: p.x + .5 + dx / m * .6, y: p.y + .45 + dy / m * .6, dx: dx / m, dy: dy / m, speed: W.speed, life: W.range / W.speed, damage: Math.max(1, Math.round((Number(power) || 0) * (W.share + (up ? W.up.share : 0)))), imbue: this.weaponImbue(W.share + (up ? W.up.share : 0), 1, now) /* Imbue Weapon at the wave's share (2026-12-30) */, damageType: "magic", path: "straight", age: 0, hits: {}, pierce: W.pierce, glyphHost: "melee", arcWave: true, waveHalf: up ? W.up.half : W.half, waveColor: W.color, starWave: true });
     retireArcWaves(this.projectiles, this.area); return true;
   }
   // The Cloudfront (cloudfront.ts CLOUDFRONT): the hooks its rules call. Runtime game.cloudfront; saved playerRuntime.cloudfront.
@@ -7739,6 +7761,7 @@ export class Game {
     if (this.rite && this.area === "overworld") return this.riteHoldEdge(); // the rite's fire bars every edge
     const from = { rx: this.rx, ry: this.ry, x: this.player.x, y: this.player.y }, wade = this.wading(), fromPent = !!this.map?.pentagon, fromCoherent = !!this._coherence;
     if (this.area === "overworld" && watcherEyeAt(this.save, this.rx + dx, this.ry + dy)) return this.enterWatcherArena(from); // the Watcher's arc, step 7 (watcher-fight.ts): walking into the eye's section, you come into its arena (before any refusal of the ground: the eye is entered from any side, even by water)
+    if (this.area === "overworld" && watcherShutAt(this.save, this.rx + dx, this.ry + dy)) { const n = watcherDepthNeeded(this.save); (this.questNotices ||= []).push({ title: WATCHER_DEPTH.text.notice, detail: WATCHER_DEPTH.text.detail(n), kind: "quest" }); this.passingNote = WATCHER_DEPTH.text.shut(n); } // the Watcher fought again at a greater depth (watcher-depth.ts): its section is the ground it always was, the eye shut until Immersion is raised (said after the section's own notes)
     // Open seas, refused before the crossing (20-hour playthrough I3/I11): a walker held into a lane that lands on open sea is
     // turned back from the kept terrain alone. Nothing loads (the old way loaded both sections on every frame the stick was
     // held) and the refused section is not explored. The same refusal stays below for any landing this preview cannot place.
@@ -8289,6 +8312,7 @@ export class Game {
     }
     if (!action && o.roofHatch && o.kind === "dungeon") action = "enter"; // roof report (2026-11-04): a roof hatch is a ladder down, taken at the first press like the ladder up to it (no crossing chooser)
     if (o.skyway && (o.disc ? this.skyLevel || 0 : elevationAt(this.map, mapWidth(this.map, this.area), this.player.x, this.player.y)) < (o.elev || 0)) return { ok: false, message: (this.message = "The skyway door hangs above you. Climb the floating platforms to reach it: jump from one to the next.") }; // release 585
+    if (o.kind === "crownSling") return crownSlingAct(this, o); // the Crown Sling: bound until the Watcher is faced, else the panel (main.ts openCrownSling)
     if (o.kind === "canopyGate" && action === "plantFossil") return this.plantFossilSeed(o); // travel seeds: a sure way to another crown
     if (o.kind === "canopyGate" && !action && o.state === "open" && seedCount(this.save, "fossilized") > 0) { this.interactionRequested = o.id; return { ok: true, message: (this.message = `${o.name} — enter, or plant a ${SEEDS.fossilized.name}.`) }; }
     if (o.kind === "seedFind") return o.seedHunt ? this.takeHuntSeed(o) : this.takeSeedFind(o); // a seed hunt's seed (tall-towers.ts) or one lying in the open
@@ -9713,6 +9737,7 @@ export class Game {
     countTyrantRise(this.tyrantVisit);
     const c = createCombatant("ashling", at.x, at.y, false, []);
     Object.assign(c, { id: `tyrant-hunt-${this.rx}-${this.ry}-${this.tyrantVisit?.count || 0}-${Math.round(this.lastUpdateNow || 0)}`, kind: TYRANT_HUNT.kind, variantId: `${TYRANT_HUNT.kind}:common`, meleePatterns: [], tentacles: 0, hunting: true }, seaCombatantFields(TYRANT_HUNT.kind));
+    this.tuneSeaBoss(c); // SEA_BOSS_POWER: the hunting Tyrant takes the Tyrant Mosasaur's row, as one met at sea does
     this.enemies.push(c);
     this.message = "Something vast turns in the deep beneath you. The Tyrant Mosasaur has your scent.";
     return c;
@@ -10447,7 +10472,9 @@ export class Game {
   immersionAt(o, action) {
     const sky = ensureSkylands(this.save), r = immersionAct(this.save, action, { have: () => Math.max(0, Math.floor(Number(sky.viscera) || 0)), spend: (n) => { sky.viscera = Math.max(0, Math.floor(Number(sky.viscera) || 0) - n); } });
     if (!r) { this.interactionRequested = o.id; return { ok: true, message: (this.message = `${o.name} — choose a depth.`) }; }
-    o.state = immersionShrineObject(this.rx, this.ry, o, this.save).state; this.message = r.message; this.sync(); return r;
+    o.state = immersionShrineObject(this.rx, this.ry, o, this.save).state; this.message = r.message;
+    if (r.changed && watcherReopenDue(this.save)) this.settleWatcherReopen(true); // the Watcher fought again: deeper, its eye settles now, moved (watcher-reopen.ts)
+    this.sync(); return r;
   }
   raiseTownAmenities() {
     const t = townAt(this.save, this.rx, this.ry); if (!t) return;
@@ -10782,13 +10809,13 @@ export class Game {
     if (!this.triceratopsDrillTarget(foe)) { q.target = null; return; }
     if (!this.triceratopsDrillTarget(foe, C.contact)) return;
     q.pulses++; q.nextAt = now + C.pulseMs; // one pulse per update, never catch up after a stall
-    this.artBlow(foe, C.damage, now, C.stun, this.player.x + .5, this.player.y + .45);
+    this.artBlow(foe, C.damage, now, C.stun, this.player.x + .5, this.player.y + .45, 0, false); // a mount's blow: no Imbue
   }
   triceratopsBlow(kind, now, direction, hitIds = []) {
     const C = TRICERATOPS_ATTACKS[kind], p = this.player;
     const foes = this.enemies.filter(e => triceratopsAttackTarget(e) && this.bodyReach(e) && !hitIds.includes(e.id));
     const hits = primaryAttackHits(p, foes, this.map, mapWidth(this.map, this.area), C, direction);
-    for (const e of hits) { hitIds.push(e.id); this.artBlow(e, C.damage, now, C.stun, p.x + .5, p.y + .45); }
+    for (const e of hits) { hitIds.push(e.id); this.artBlow(e, C.damage, now, C.stun, p.x + .5, p.y + .45, 0, false); } // a mount's blow: no Imbue
     if (kind === "landing") this.effects.push({ id: `triceratops-land-${now}`, kind: "plunge-slam", brawler: true, x: p.x + .5, y: p.y + .45, radius: C.range, life: .35, pulse: 99, untilPulse: 99, pulseIndex: 0, damage: 0, hits: {} });
     return hits;
   }
@@ -11455,6 +11482,11 @@ export class Game {
         if (c.packKind) { c.packAttacks = wardenAttacks(this.save.seed, e.fracKey || c.id); c.packBossAttacks = []; }
         c.affixes = rollAffixes(`${this.save.seed}:fracture-warden:${c.id}`, W.affixes);
       }
+      if (area === "dungeon" && isTunedDeep(this.map) && !isArrayRun(this.save.session.activeDungeonId) && !wayfarerTuned(c) && !e.kitAddOf && !e.fracWardenAdd && !e.summonedBy && !e.noRewards && !e.retreating && c.damage > 0 && c.kind !== "npc") { // a deep dungeon (the Threefold Deep, every deep-v2 archetype): a share of a Gate Revenant for this Wayfarer (deep-dungeons.ts DEEP_TUNING); a Fractured pack takes the ordinary floor; its region and the Threat Sigil follow (scaleFresh, scaleToRegion)
+        const stats = characterStats(this.save), rev = tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, stats), taste = c.tasteScaled || 1;
+        if (GUARDIAN_ROLES.includes(c.dungeonRole)) tuneDeepFoe(c, rev, { taste });
+        else { const own = createCombatant(c.kind, 0, 0, false, []), ref = createCombatant(DEEP_TUNING.reference, 0, 0, false, []), o = ordinaryThreat(ordinaryRing(immersionThreat(this.save, this.rx, this.ry))); const rk = rankVitals(c); /* a Fractured champion, rare or Shaman keeps its rank over the floor */ tuneDeepFoe(c, rev, { taste, weight: { hp: own.maxHp / ref.maxHp * rk.hp, damage: own.damage / ref.damage * rk.damage }, now: { hp: c.maxHp * o.hp, damage: c.damage * o.damage } }); } // an ordinary foe: never below its ordinary threat (regionalScale then skips it, as for any foe tuned to her)
+      }
       if (GUARDIAN_ROLES.includes(c.dungeonRole) && !c.affixes && !c.deepLair && !c.farArrayBoss && !String(this.save.session?.activeDungeonId || '').startsWith('far-array:')) c.affixes = rollAffixes(`${this.save.seed}:guardian:${c.id}`, 1); // release 657: every crossing guardian carries an affix
       if (!e.fracWardenAdd && !e.fracReinforcement && !e.kitAddOf && !e.deepLair && !e.dinoWild /* a Bonewild dinosaur fights with its own moves */ && !e.hingePair /* the Hinge Pair: its own moves */) applyBossKit(c, this.save.seed, (k) => !!MONSTER_PACK[k]); // release 668: guardians and elites fight like boss moments
       if (area === "dungeon" && this.map?.deepFloor && !c.deepScaled) { const f = this.map.deepFloor, k = floorScale(f); c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * k.hp)); c.damage = Math.max(1, Math.round(c.damage * k.damage)); if (c.baseDamage) c.baseDamage = c.damage; c.deepScaled = true; // release 677: harder each floor
@@ -11597,7 +11629,7 @@ export class Game {
     const share = merged.maxHp > 0 ? Math.max(0, Math.min(1, (Number(merged.hp) || 0) / merged.maxHp)) : 1;
     Object.assign(merged, { maxHp: fresh.maxHp, hp: fresh.maxHp, damage: fresh.damage }); if (fresh.baseDamage != null) merged.baseDamage = fresh.baseDamage;
     if (fresh.beastTuningVersion != null) merged.beastTuningVersion = fresh.beastTuningVersion; if (fresh.gateTuningVersion != null) merged.gateTuningVersion = fresh.gateTuningVersion;
-    for (const k of ["strongField", "strongVitals"]) if (fresh[k] != null) merged[k] = fresh[k]; // 2026-12-21: the stamps a strong field monster is retuned by (so a second load leaves it be)
+    for (const k of ["strongField", "strongVitals", "threefoldTuning"]) if (fresh[k] != null) merged[k] = fresh[k]; // 2026-12-21: the stamps a strong field monster is retuned by (so a second load leaves it be)
     if (fresh.threatRing == null) { delete merged.threatRing; regionalScale(merged, immersionThreat(this.save, this.rx, this.ry)); }
     merged.hp = merged.dead ? 0 : Math.max(1, Math.round(merged.maxHp * share));
     delete merged.sigilHp; this.applyThreatSigil(merged);
@@ -11609,12 +11641,35 @@ export class Game {
   retuneImmersion() {
     const now = immersionThreat(this.save, this.rx, this.ry), base = regionalThreat(this.rx, this.ry);
     for (const e of this.enemies || []) {
-      const was = Number.isFinite(e.immersionRing) ? e.immersionRing : null; if (was == null || was === now.ring || e.dead || !(e.maxHp > 0)) continue;
+      const was = Number.isFinite(e.immersionRing) ? e.immersionRing : null; if (was == null || was === now.ring || e.dead || !(e.maxHp > 0) || e.seaBossTuned) continue; // sea bosses keep the tuning they were made with (SEA_BOSS_POWER)
       const old = was === base.ring ? base : { ...regionalThreatAtRing(was), baseRing: base.ring }, probe = (q) => regionalScale({ ...e, maxHp: 1e6, hp: 1e6, damage: 1e6 }, q), a = probe(old), b = probe(now);
       const share = Math.max(0, Math.min(1, (Number(e.hp) || 0) / e.maxHp));
       e.maxHp = Math.max(1, Math.round(e.maxHp * b.maxHp / a.maxHp)); e.hp = Math.max(1, Math.round(e.maxHp * share)); e.damage = Math.max(1, Math.round(e.damage * b.damage / a.damage));
       e.threatRing = now.ring; e.xpMultiplier = now.xpMultiplier; if (Number.isFinite(now.baseRing)) e.immersionRing = now.ring; else delete e.immersionRing;
     }
+  }
+  // Sea bosses (sea-creatures.ts SEA_BOSS_POWER; Tim, 2026-12-30): a Margin Warden's path, twice its health and its own blow. The
+  // Gate Revenant tuned to this Wayfarer (tuneGatePredator) × seaRef.hpShare / blowShare × the kind's row, then the section's regional hp and damage
+  // multipliers as regionalScale gives a foe tuned to the Wayfarer (no beast ramp, no ordinary threat), then the Threat Sigil's
+  // health. Stamped `seaBossTuned`, so regional scaling (scaleFresh), Immersion (retuneImmersion) and the dungeon threat pass
+  // leave it be. Any other sea creature is returned as it is.
+  tuneSeaBoss(c) {
+    if (!c?.seaKind || this.map?.skyland) return c;
+    const st = characterStats(this.save), rev = tuneGatePredator(Object.assign(createCombatant("gateRevenant", 0, 0, false, []), { gatePredator: true }), this.save, st), v = seaBossVitals(c.seaKind, rev); if (!v) return c;
+    const q = immersionThreat(this.save, this.rx, this.ry);
+    c.maxHp = c.hp = Math.max(1, Math.round(v.hp * q.hpMultiplier)); c.damage = Math.max(1, Math.round(v.damage * q.damageMultiplier));
+    c.threatRing = q.ring; c.xpMultiplier = q.xpMultiplier; c.seaBossTuned = SEA_BOSS_POWER.version; delete c.immersionRing; delete c.sigilHp;
+    if (c.sea) c.sea.lastHp = c.hp;
+    return this.applyThreatSigil(c);
+  }
+  // A kraken's tentacle (SEA_BOSS_POWER.tentacle): its kraken's blow, and the Wayfarer's reference strike × `strikes` as health
+  // (the Threat Sigil's over it). A tentacle of an untuned kraken keeps the table's.
+  tuneSeaSummon(c, o) {
+    if (!c || !o?.seaBossTuned) return c;
+    c.maxHp = c.hp = tentacleHealth(beastThreatReference(statPointTotal(this.save)).strike); c.damage = Math.max(1, Number(o.damage) || 1);
+    c.threatRing = o.threatRing; c.xpMultiplier = o.xpMultiplier; c.seaBossTuned = SEA_BOSS_POWER.version; delete c.sigilHp;
+    if (c.sea) c.sea.lastHp = c.hp;
+    return this.applyThreatSigil(c);
   }
   scaleToRegion(e) { if (!e || e.threatRing != null || this.map?.skyland) return e; return this.applyThreatSigil(regionalScale(e, immersionThreat(this.save, this.rx, this.ry))); }
   // The Threat Sigil's health (stages.ts THREAT_SIGIL): every foe here carries threatHealth(step) of its own health, stamped
@@ -12128,10 +12183,14 @@ export class Game {
         Object.assign(c, { id: `${owner.id}:reflection:${i}`, watcherReflection: true, summonedBy: owner.id, noRewards: true, aggro: true, hp, maxHp: hp, damage, baseDamage: damage, scale, baseScale: scale, bodyRadius: .5 * scale, packAttacks: f.packAttacks, packBossAttacks: [], evasive: true, life: f.life, spread: f.spread, archer: f.archer, shotIn: f.shotIn, foundryName: "A Reflection of You" });
         ensureAI(c); this.enemies.push(c); return c;
       },
-      fold: (x, y) => { const at = nearestOpenFootprint(this.map, mapWidth(this.map, this.area), { x, y }, 6); if (!at) return false; this.player.x = at.x; this.player.y = at.y; this.traversal = null; return true; } };
+      fold: (x, y) => { const at = nearestOpenFootprint(this.map, mapWidth(this.map, this.area), { x, y }, 6) || nearestOpenFootprint(this.map, mapWidth(this.map, this.area), { x, y }, 16); if (!at) return false; this.player.x = at.x; this.player.y = at.y; this.traversal = null; return true; },
+      // the Watcher's three lives (Tim, 2026-12-30): its floor broken or the page laid (watcher-floor.ts: a new tile array, so every
+      // cache keyed on the tiles rebuilds once), and the way back moved onto the page's foot
+      lay: (tiles) => { if (!this.map?.watcherArena || !Array.isArray(tiles) || tiles.length !== this.map.tiles.length) return false; this.map.tiles = tiles; this.traversal = null; return true; },
+      moveOut: (x, y) => { const o = (this.map?.objects || []).find((q) => q.watcherArenaOut); if (o) { o.x = x; o.y = y; } } };
     if (w.now === now) return w; // one record, its fields set once a frame (nothing allocated a frame)
     const s = this.save, slot = (q) => slotted(s, q)?.kind === "spell";
-    w.now = now; w.dt = dt; w.save = s; w.player = this.player; w.enemies = this.enemies; w.projectiles = this.projectiles;
+    w.now = now; w.dt = dt; w.save = s; w.player = this.player; w.enemies = this.enemies; w.projectiles = this.projectiles; w.map = this.map;
     w.kit.tool = !!rangedWeapon(s.equipment?.secondary); w.kit.spell = !!(slot("a") || slot("b") || slot("c") || slot("d"));
     return w;
   }
@@ -12146,6 +12205,17 @@ export class Game {
     this.projectiles = this.projectiles.filter((q) => !q.watcherShot);
     (this.questNotices ||= []).push({ title: gate ? WATCHER_FIGHT.text.gate : WATCHER_FIGHT.text.fell, detail: gate ? WATCHER_FIGHT.text.gateDetail : WATCHER_FIGHT.text.fellDetail, kind: "quest" });
   }
+  // The Watcher's three lives (Tim, 2026-12-30): a blow that would end life I or II is held (watcher-fight.ts watcherLifeHold): its
+  // reflections and shots go, and it is said; nothing is paid. True when held.
+  watcherLifeHold(e) {
+    if (!this.map?.watcherArena) return false; const life = watcherLifeHold(e); if (!life) return false;
+    for (const q of this.enemies) if (q.watcherReflection && !q.dead) { q.dead = true; q.faded = true; q.noRewards = true; q.rewarded = true; }
+    this.projectiles = this.projectiles.filter((q) => !q.watcherShot);
+    this.defeatNotice = { title: WATCHER_FIGHT.text.lives[life - 1], detail: WATCHER_FIGHT.text.lifeDetail[life - 1], kind: "danger" };
+    return true;
+  }
+  // What the Watcher's boss bar shows (renderer.ts: its bar and its three lives), or null.
+  watcherMeter() { if (!this.map?.watcherArena) return null; for (const e of this.enemies) if (e.watcherBoss && !e.dead) return watcherMeterOf(e); return null; }
   // The Watcher's arc, step 9: a blow that would fell it, on a journey whose last breath asks for Touch, is held (watcher-fight.ts
   // watcherBreathHold). The first time its reflections and shots go, the Touch is laid at the pupil, and it is said. True when held.
   watcherBreath(e) {
@@ -12153,7 +12223,7 @@ export class Game {
     if (r === "begun") {
       for (const q of this.enemies) if (q.watcherReflection && !q.dead) { q.dead = true; q.faded = true; q.noRewards = true; q.rewarded = true; }
       this.projectiles = this.projectiles.filter((q) => !q.watcherShot);
-      if (!this.map.objects.some((o) => o.kind === "watcherTouch")) this.map.objects.push(watcherTouchObject());
+      if (!this.map.objects.some((o) => o.kind === "watcherTouch")) this.map.objects.push(watcherTouchObject(e));
       this.message = WATCHER_FIGHT.text.breath; this.defeatNotice = { title: WATCHER_FIGHT.text.breathNotice, detail: WATCHER_FIGHT.text.breathDetail, kind: "danger" };
     }
     return true;
@@ -12162,7 +12232,7 @@ export class Game {
   // The eye opens again farther out (watcher-reopen.ts settleReopen), settled once with the world's predicates; the compass follows it.
   settleWatcherReopen(notify) {
     const atlas = this.save.atlas || {}, explored = this.save.explored || {}, seen = (rx, ry) => { const k = `${rx},${ry}`; return !!atlas[k] || !!explored[k]; };
-    const r = settleReopen(this.save, { explored: seen, section: (rx, ry) => this.watcherSectionOk(rx, ry) && !this.domainCentreAt(rx, ry) }); if (!r) return null;
+    const r = settleReopen(this.save, { explored: seen, section: (rx, ry) => this.watcherSectionOk(rx, ry) && !this.domainCentreAt(rx, ry), far: farthest(this.save) }); if (!r) return null; // a re-fight's eye: beyond the farthest she has walked (watcher-depth.ts move)
     setCompassChoice(this.save, { follow: { ...WATCHER_GATE.follow } });
     if (notify) (this.questNotices ||= []).push({ title: WATCHER_REOPEN.text.notice, detail: WATCHER_REOPEN.text.detail, kind: "quest" });
     return r;
@@ -12200,7 +12270,7 @@ export class Game {
     this.rx = c.rx; this.ry = c.ry; this.loadArea("overworld", false); p.x = c.x; p.y = c.y;
     p.hp = this.save.maxHp; p.stamina = this.save.maxStamina; p.invulnerableUntil = now + 2000;
     this.projectiles = []; this.effects = []; this.packEffects = []; this.traversal = null; this.clearCarriedStates();
-    watcherWoke(this.save); this.message = this.passingNote = WATCHER_FIGHT.text.wake; this.settleWatcherReopen(true); this.sync(); // said again the next frame, after anything the felling's own frame says; step 10: the eye opens again farther out
+    watcherWoke(this.save); this.message = this.passingNote = WATCHER_FIGHT.text.wake; if (!this.settleWatcherReopen(true) && reopenIsRefight(watcherReopenedCount(this.save))) (this.questNotices ||= []).push({ title: WATCHER_DEPTH.text.notice, detail: WATCHER_DEPTH.text.detail(watcherDepthNeeded(this.save)), kind: "quest" }); /* past the reopenings: it opens again, moved, once Immersion is deeper (watcher-depth.ts) */ this.sync(); // said again the next frame, after anything the felling's own frame says; step 10: the eye opens again farther out
   }
   // ------------------------------------------------------------------------------------ the Watcher's arc, step 6: the Slash and the Tools
   // The slash and tools sites settled once (watcher-slash.ts pinSectionSite): kept where unexplored, else moved once to new ground.
@@ -12432,6 +12502,7 @@ export class Game {
     if (unharmablePerson(e)) { keepPersonWhole(e); return; } // Tim (2026-11-20): a person is never felled by the Wayfarer's side (the skirmish's own kills never come here)
     if (hingeSpare(this, e)) return; // the Hinge Pair: while the hinge holds, its life is shared and a blow goes through the paired rule (hinge-pair.ts)
     if (wallWorkFell(this, e)) return; // the Wallwright's stonework: a stand-in that falls is stone, not a foe; its structure comes down, nothing paid or counted (wallwright-hooks.ts)
+    if (e.watcherBoss && this.watcherLifeHold(e)) return; // the Watcher's three lives (Tim, 2026-12-30): a blow that would end life I or II is held, and pays nothing (watcher-fight.ts watcherLifeHold)
     if (e.watcherBoss && this.watcherBreath(e)) return; // the Watcher's arc, step 9: its last breath asks for Touch (watcher-fight.ts watcherBreathHold)
     this.syncAstralClone(e);
     if (e.dinoHerder != null && !e.herdLoosed && this.area === "dungeon" && this.map?.dinoWilds) { e.herdLoosed = true; let n = 0; for (const q of this.enemies) if (q !== e && !q.dead && q.dinoWild && q.dinoArea === e.dinoHerder) { q.aggro = true; q.dinoHerded = false; n++; } if (n) this.message = DINO_WILDS.text.herdLoose; } // a Bonewild herder falls: its herd loses its squad (dinoHerded) and breaks loose, each alone (dino-wilds.ts DINO_WILDS.herders)
@@ -13071,7 +13142,7 @@ export class Game {
     // Lance, Spell runes) from a normal hit (the crescent's base). The piercing crescent stays only as the fallback for a weapon
     // with no move of its own (none today) and carries the weapon's glyphs.
     if (!isEcho && !followCut && contact && !bladeSwing /* the Trephining Blade: Heartstring is its own (trephining-blade.ts) */ && !staffSwing /* the Rampart Staff: the Keynote is its own (rampart-staff.ts) */ && (committed?committed.awakened:this.save.equipment.primary?.awakened) && (this.awakenSwings = (this.awakenSwings || 0) + 1) % AWAKENED_ARTS.every === 0 && !awakenedSwing(this, now, { x: geometry.dx, y: geometry.dy }, (profile.damage + (committed?committed.meleeBonus:this.swingBonus(glyphs))) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * this.primaryMight() * (lash ? 1 : this.emberScale()) /* the whip's Cripple clones take Ember Form through their own link (drivers-whip.ts) */, hits))
-      this.projectiles.push({ id: `crescent-${now}`, x: this.player.x + .5 + geometry.dx * .4, y: this.player.y + .45 + geometry.dy * .4, dx: geometry.dx, dy: geometry.dy, speed: 9, life: .55, damage: Math.max(1, Math.round((profile.damage + (committed?committed.meleeBonus:this.swingBonus(glyphs))) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * .7)), damageType: "physical", path: "straight", age: 0, hits: {}, pierce: 6, glyphHost: "melee", crescent: true /* release 341: armor Volatile, as on the swing */ });
+      this.projectiles.push({ id: `crescent-${now}`, x: this.player.x + .5 + geometry.dx * .4, y: this.player.y + .45 + geometry.dy * .4, dx: geometry.dx, dy: geometry.dy, speed: 9, life: .55, damage: Math.max(1, Math.round((profile.damage + (committed?committed.meleeBonus:this.swingBonus(glyphs))) * (1 + (committed?committed.attackDamage:armorGlyphBonus(this.save).attackDamage)) * AWAKENED_ARTS.crescentShare)), imbue: this.weaponImbue(AWAKENED_ARTS.crescentShare, 1, now) /* Imbue Weapon at the crescent's share (2026-12-30) */, damageType: "physical", path: "straight", age: 0, hits: {}, pierce: 6, glyphHost: "melee", crescent: true /* release 341: armor Volatile, as on the swing */ });
     const plan = !isEcho && !followCut && contact && !rig /* the rig's Echo glyphs are arms (sentinel-rig.ts) */ && echoPlan(glyphs);
     if (plan) {
       const memory=committed&&committed.weaponKind!=='fourfold-daggers'/* the daggers' echo is drawn as before (no memory) */?{x:geometry.x,y:geometry.y,dx:geometry.dx,dy:geometry.dy,range:profile.range,arc:profile.arc,shape:profile.shape,weaponKind:committed.weaponKind||'verge-cleaver',...(committed.primaryMotion?{primaryMotion:structuredClone(committed.primaryMotion)}:{primaryStep:Number(committed.primaryStep)||1}),support:committed.support}:!committed&&attackVisual&&['cinder-pike','verge-cleaver'].includes(attackVisual.weaponKind)?{x:geometry.x,y:geometry.y,dx:geometry.dx,dy:geometry.dy,range:profile.range,arc:profile.arc,shape:profile.shape,weaponKind:attackVisual.weaponKind,...(attackVisual.primaryMotion?{primaryMotion:structuredClone(attackVisual.primaryMotion)}:{primaryStep:attackVisual.primaryStep||1}),support:this.playerLevel()}:null;
@@ -13124,7 +13195,8 @@ export class Game {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     if (!echo) { const K = this.weaponArts, rr = K ? K.rr : 0; if (K) K.rr = 0; try { return this.artBlow(e, amount, now, DRIVERS_WHIP.crack.stun, x, y, 0); } finally { if (K) K.rr = rr; } }
     alertEnemy(e); const g = this.glyphLoadout("melee"); if (this.scatterCheck(e, true, glyphsReachSwarm(g), now)) return 0;
-    const dealt = glyphDamage(g, e, amount, { echo: true }, now), before = Math.max(0, e.hp); e.hp -= wayfarerDamage(dealt * echoTakenScale(e, now));
+    const imbued = !this.imbueUp(now) || unharmablePerson(e) ? 0 : this.weaponImbue(amount, this.artPower(now), now); // Imbue Weapon (2026-12-30): an Echo copy's crack at its share
+    const dealt = glyphDamage(g, e, amount, { echo: true }, now), before = Math.max(0, e.hp); e.hp -= wayfarerDamage((dealt + imbued) * echoTakenScale(e, now)); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .15);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); glyphHit(this.glyphWorld(now), g, e, dealt, { echo: true, origin: { x, y } });
@@ -13189,7 +13261,8 @@ export class Game {
     if (skyWhaleOutOfReach(e)) return 0; // Thunderbelly high in the sky: a weapon's blow (its art, its rings, its echo) does not reach it; shots and spells do
     if (!e || e.dead || e.untargetable || !(amount > 0)) return 0;
     alertEnemy(e); const glyphs = this.glyphLoadout("melee"), dealt = glyphDamage(glyphs, e, amount, { echo: false }, now), hpBefore = Math.max(0, e.hp);
-    e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, hpBefore - Math.max(0, e.hp));
+    const imbued = !this.imbueUp(now) || unharmablePerson(e) ? 0 : this.weaponImbue(amount, this.quandrixPower(), now); // Imbue Weapon (2026-12-30): a hand, a slam tick or a burst at its share of the staff's power
+    e.hp -= wayfarerDamage(dealt + imbued); const actual = Math.max(0, hpBefore - Math.max(0, e.hp)); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     e.hitFlash = .18; if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x, y } });
@@ -13273,6 +13346,7 @@ export class Game {
   restAutoAim() {
     return this.meleeAimAt(this.swingRange(), mapWidth(this.map, this.area), false);
   }
+  moonbeamImbue(now = this.lastUpdateNow || 0) { return this.imbueBonus(now) * imbueWeaponFactor(this.imbueWeaponKey()); } // Imbue Weapon on the Moon Phase's blows and its own shots (moonbeam.ts action snapshots it, hit shares it)
   moonbeamDrag(e, dx, dy) { const x = e.x, y = e.y; this.gourdDrag(e, dx, dy); const moved = Math.hypot(e.x - x, e.y - y); if (moved > 0) this.pullBuild(e, moved * this.moonbeamPower() * (MOONBEAM.encumber?.pullShare || 0), this.lastUpdateNow || 0); }
   moonbeamEligible(e) { return !!e && this.enemies.includes(e) && !e.dead && e.hp > 0 && !e.hidden && !e.untargetable && !e.illusion && !e.astralAllyOf && !e.farBelow && !unharmablePerson(e) && this.miteFoeOk(e); }
   // Illusion hits (Tim, 2026-12-20: "I'm not able to attack some enemies… the tall ones that have swords"): a Mirror Shade's copies
@@ -13435,7 +13509,8 @@ export class Game {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0)) return 0;
     const proc = context.proc === true, glyphs = this.glyphLoadout("melee"), before = Math.max(0, e.hp);
     const dealt = Math.max(1, Math.round(proc ? glyphDamage(glyphs, e, amount * vulnScale(e, now), {}, now) : amount * vulnScale(e, now)));
-    alertEnemy(e); e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp));
+    const imbued = !this.imbueUp(now) || context.kind === "bleed" ? 0 : this.weaponImbue(amount, this.bladeHitBase(now), now); // Imbue Weapon (2026-12-30): a crescent, the Undertow, Heartstring at their share of a blood hit; a bleed (damage over time) none
+    alertEnemy(e); e.hp -= wayfarerDamage(dealt + imbued); const actual = Math.max(0, before - Math.max(0, e.hp)); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     e.hitFlash = Math.max(e.hitFlash || 0, proc ? .16 : .06); if (context.stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? context.stun * .25 : context.stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual);
@@ -13512,7 +13587,8 @@ export class Game {
     if (!this.compassEligible(e) || !(amount > 0)) return 0;
     const glyphs = this.glyphLoadout("melee"), proc = context.proc === true && this.compassEquipped();
     const dealt = Math.max(1, Math.round(proc ? glyphDamage(glyphs, e, amount * vulnScale(e, now), {}, now) : amount * vulnScale(e, now))), before = Math.max(0, e.hp);
-    alertEnemy(e); e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, before - Math.max(0, e.hp));
+    const imbued = this.imbueUp(now) && this.compassEquipped() ? this.weaponImbue(amount, this.compassPower(now), now) : 0; // Imbue Weapon (2026-12-30): at the blow's share of an ordinary hit
+    alertEnemy(e); e.hp -= wayfarerDamage(dealt + imbued); const actual = Math.max(0, before - Math.max(0, e.hp)); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     e.hitFlash = Math.max(e.hitFlash || 0, context.kind === "briar" || context.kind === "grind" ? .06 : .14);
     if (context.stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? context.stun * .25 : context.stun); // as artBlow's stagger
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
@@ -13623,10 +13699,15 @@ export class Game {
     this.astralPlayerHit(e, actual); return actual;
   }
   // One blow of an art: the weapon's own glyphs, through the Wayfarer's damage scale; a foe that holds its ground is never knocked.
-  artBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) {
+  // `imbue` (Tim, 2026-12-30): Imbue Weapon's share of the blow (weaponImbue against imbueHitBase), so every art, ladder release,
+  // awakened move and weapon-made blow that lands here carries it; false where the power already holds Imbue (the Atlas Stone's
+  // roll and nuke, the Sky Hammer's slam), for a mount's blow, and for damage over time (a burning seal, swathe or crack). The
+  // Ki Blast item (`_kiHit`) never takes it.
+  artBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0, imbue = true) {
     if (!e || e.dead || e.untargetable || !(amount > 0)) return 0;
     alertEnemy(e); const glyphs = this.glyphLoadout("melee"), dealt = glyphDamage(glyphs, e, amount, { echo: false }, now), hpBefore = Math.max(0, e.hp);
-    e.hp -= wayfarerDamage(dealt); const actual = Math.max(0, hpBefore - Math.max(0, e.hp));
+    const imbued = imbue && this.imbueUp(now) && !this._kiHit && !unharmablePerson(e) ? this.weaponImbue(amount, this.imbueHitBase(now), now) : 0;
+    e.hp -= wayfarerDamage(dealt + imbued); const actual = Math.max(0, hpBefore - Math.max(0, e.hp)); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     e.hitFlash = .18; if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); glyphHit(this.glyphWorld(now), glyphs, e, dealt, { echo: false, origin: { x, y } });
@@ -13651,10 +13732,12 @@ export class Game {
   nightHawkLadder() { return nightHawkOn(this.save); }
   nightHawkHoldTick(dt, now, held) { return nightHawkHoldTick(this, dt, now, held); }
   nightHawkRelease(now, held) { return nightHawkRelease(this, now, held); }
-  hawkBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0) {
+  // `imbue` (2026-12-30): Imbue Weapon at a bird's share of a normal hit (the Fourfold Daggers' ladder); false for Two Infinities.
+  hawkBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0, imbue = true) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
     alertEnemy(e); if (this.scatterCheck(e, true, false, now)) return 0;
-    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
+    const imbued = imbue && this.imbueUp(now) ? this.weaponImbue(amount, this.artPower(now), now) : 0;
+    const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))) + imbued); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); return actual;
@@ -13663,7 +13746,7 @@ export class Game {
   // the amount is damage already dealt (a share of her measured rate, which has her damage scale and the foes' damage-taken multiples
   // in it), so neither is applied again; otherwise (the floor, a normal hit of the weapon) both are, as hawkBlow does.
   twinBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0, raw = false) {
-    if (!raw) return this.hawkBlow(e, amount, now, stun);
+    if (!raw) return this.hawkBlow(e, amount, now, stun, false); // the second weapon's blow: no Imbue (its measured-rate share already holds hers)
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
     alertEnemy(e); if (this.scatterCheck(e, true, false, now)) return 0;
     const before = Math.max(0, e.hp); e.hp -= Math.max(1, Math.round(amount));
@@ -13686,7 +13769,8 @@ export class Game {
   magePower(gl = null) { const P = MAGE_MASTER.power, S = SPELL_POWER; return (P.base * S.base + (Number(scaledBonus(this.save, "magic", "magic")) || 0) + P.focus * S.focus * (statRank(this.save, "Focus") - 1)) * S.scale * (gl?.set ? gl.damage /* the mage's own Salvage Blade snapshot */ : this.glyphLoadout("melee").mods.damage) * (1 + pairingMods(this.save).spellDamage) * (1 + armorGlyphBonus(this.save).spellDamage); }
   mageBlow(e, amount, now = this.lastUpdateNow || 0, stun = 0) {
     if (!e || e.dead || e.untargetable || unharmablePerson(e) || !(amount > 0) || !this.miteFoeOk(e)) return 0;
-    alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))));
+    const imbued = this.imbueUp(now) ? this.weaponImbue(amount, this.magePower(), now) : 0; // Imbue Weapon (2026-12-30): the Salvage Blade's ladder, at an orb's share of the mage power
+    alertEnemy(e); const before = Math.max(0, e.hp); e.hp -= wayfarerDamage(Math.max(1, Math.round(amount * vulnScale(e, now))) + imbued); if (imbued > 0) imbueSpark(this, e.x + .5, e.y + .45, now);
     const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12); if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, e.boss || e.eliteId ? stun * .25 : stun);
     if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
     this.astralPlayerHit(e, actual); if (actual > 0) this.tesseractHitHeal("spell", now, e);
@@ -14200,6 +14284,18 @@ export class Game {
   // Shadow Boxing's step and Imbue Weapon's melee share: src/spell-aegis.ts (spells split, part 2).
   shadowBoxStep(reach, now = this.lastUpdateNow || 0) { return shadowBoxStep(this, reach, now); }
   imbueBonus(now = this.lastUpdateNow || 0) { return imbueBonus(this, now); }
+  // Imbue Weapon on one of a melee weapon's own blows (Tim, 2026-12-30: "all melee weapons"; brawler-spells.ts imbueShare): its
+  // magic x min(1, amount / base), `base` a full hit of the weapon (a smaller blow, an Echo copy's or the clone's, carries less),
+  // x the weapon's factor (IMBUE.weapon). Rounded; 0 while Imbue is down. Never for the Greatbow, tools, spells or Pact strikes.
+  weaponImbue(amount, base, now = this.lastUpdateNow || 0) {
+    const i = this.imbueBonus(now); if (!(i > 0) || !(amount > 0)) return 0; const b = Number(base);
+    return Math.round(imbueShare(i, b > 0 ? amount / b : 1) * imbueWeaponFactor(this.imbueWeaponKey()));
+  }
+  imbueUp(now = this.lastUpdateNow || 0) { return now < (this.imbueUntil || 0); } // Imbue Weapon runs (the bases below are read only then)
+  imbueWeaponKey() { const p = this.save.equipment?.primary; return p ? weaponKey(p) : null; } // IMBUE.weapon's key (items.ts weaponKey: "moonbeam", "trephining-blade", ...)
+  // A full hit of the weapon in hand, the base an art blow's share of Imbue is read against (artBlow): the staff's and the blade's
+  // own hit where they have one, else a normal hit (artPower). A weapon whose arts scale off another base adds it here.
+  imbueHitBase(now = this.lastUpdateNow || 0) { return this.rampartEquipped() ? this.rampartHitBase(now) : this.bladeEquipped() ? this.bladeHitBase(now) : this.artPower(now); }
   // Release 483 (brawler-spells.ts): a swing's damage before the target's own defences: the weapon, the melee bonus, the
   // melee glyph mods and every melee-damage multiplier (armor glyphs, meals, pages, the empowered robot).
   // The weapon's normal hit before Might Mastery and Ember Form (the Quandrix Staff's hands and the hatchling read this).
@@ -16258,6 +16354,7 @@ export class Game {
     this.lastUpdateNow = now;
     this._hurtVisualWitness = null;
     if (this.paused) return;
+    if (this.slingGrace) { this.player.invulnerableUntil = Math.max(this.player.invulnerableUntil || 0, now + this.slingGrace); this.slingGrace = 0; } // the Crown Sling: the landing's grace, counted from the first frame after the flight
     if (this.mountAnim) this.tickMountAnim(input, now); // mount polish: input skips the mount or dismount animation
     if (this.area === "overworld" && this._pentOfferAt !== `${this.rx},${this.ry}` && (this._pentOfferWait = (this._pentOfferWait || 0) + Math.max(0, Number(dt) || 0)) >= PENTAGON_FINDING.hunts.settle) { this._pentOfferAt = `${this.rx},${this.ry}`; this._pentOfferWait = 0; this.warmPentagonCatchments(); this.offerPentagonHunt(); } // Pentagon finding: once a section has settled (never per frame), warm the catchments the next crossing may ask about and look for a hunt
     this.syncResonance(); // QA 926: a new Resonance tier's health, as a level-up's
@@ -16865,7 +16962,7 @@ export class Game {
         if (shot.hostile) this.noteHurtVisualImpact(); this.parryBlow(null, now, shot.damage, shot); // Power Aegis: a shot parried turns round (turnShot)
         p.invulnerableUntil=now+700;
       },
-      (shot, e) => shot.aegisReflected ? this.reflectDamage(e, shot.damage) /* Power Aegis: a foe's blow sent back (bossCap) */ : (e.kind === "nanobotKnight" && this.scatterCheck(e, shot.damageType === "physical", !!shot.glyphHost && glyphsReachSwarm(this.glyphLoadout(shot.glyphHost)), now)) ? 0 : shot.killShot ? (unharmablePerson(e) ? 0 : killShotDamage(this, shot, e)) /* the Carbine's Kill Shot (tool-forms.ts KILL_SHOT) */ : (shot.glyphHost && !unharmablePerson(e) ? glyphDamage(this.glyphLoadout(shot.glyphHost), e, shot.damage, { echo: !!shot.echo }, now) : shot.damage) * (shot.echo || shot.shard || shot.minor ? echoTakenScale(e, now) : 1), // Plague Mines' gas: a shot that is not a new hit (an Echo copy, a sunburst shard, a minor bolt) takes it here; a hit takes it in landHit (passiveHit)
+      (shot, e) => shot.aegisReflected ? this.reflectDamage(e, shot.damage) /* Power Aegis: a foe's blow sent back (bossCap) */ : (e.kind === "nanobotKnight" && this.scatterCheck(e, shot.damageType === "physical", !!shot.glyphHost && glyphsReachSwarm(this.glyphLoadout(shot.glyphHost)), now)) ? 0 : shot.killShot ? (unharmablePerson(e) ? 0 : killShotDamage(this, shot, e)) /* the Carbine's Kill Shot (tool-forms.ts KILL_SHOT) */ : ((shot.glyphHost && !unharmablePerson(e) ? glyphDamage(this.glyphLoadout(shot.glyphHost), e, shot.damage, { echo: !!shot.echo }, now) : shot.damage) + (shot.imbue > 0 && !shot.hostile && !unharmablePerson(e) ? (imbueSpark(this, e.x + .5, e.y + .45, now), Math.round(shot.imbue)) : 0) /* Imbue Weapon on a melee weapon's own shot (the Awakened crescent, the Starfall wave; 2026-12-30), snapshotted at the throw */) * (shot.echo || shot.shard || shot.minor ? echoTakenScale(e, now) : 1), // Plague Mines' gas: a shot that is not a new hit (an Echo copy, a sunburst shard, a minor bolt) takes it here; a hit takes it in landHit (passiveHit)
       (shot, e, dealt, actual) => { this.astralPlayerHit(e,actual); if (shot.orrery) orreryOnHit(this, shot, e, now); /* the Aether Orrery's combos */ if (shot.mirage && shot.sweepFreeze && !shot.hostile) this.sweepFreezeHit(e, SWEEP_FREEZE.touch.mirage); /* the awakened Great Sweep's Mirage blades freeze what they cut */ if (shot.assault) this.assaultHit(shot, e); /* Continuous Assault */ if (!shot.hostile && !shot.echo && !shot.shard && !shot.minor) this.frenzyBlow(e); /* balance pack (C10): a tool shot is a blow (its sunburst shards are not more blows) */ if (shot.glyphHost && !unharmablePerson(e)) { glyphHit(this.glyphWorld(now), this.glyphLoadout(shot.glyphHost), e, dealt, carbineProcCtx(shot)); if (actual > 0) this.tesseractHitHeal(shot.glyphHost === "spell" || shot.damageType === "magic" ? "spell" : "melee", now, e); } if (shot.glyphHost === "spell" && !shot.hostile) runeStruck(this, e); /* awakened-arts.ts: a spell detonates a rune */ if (!shot.hostile && !shot.echo && !shot.shard && !shot.minor) this.landHit(e, actual, now, shot); /* on-hit Echoes: a blow, as the frenzy counts one */ carbineThrough(shot); /* CARBINE.falloff: the beam thins past each foe */ if (shot.killShot) killShotHit(this, shot, e, actual); /* the Kill Shot's impact burst and its message */ },
       (this.packEffects || []).filter(f => f.kind === "psyWall" && !(f.arming > 0)), // swept wall contact precedes actor collision at every substep
       (bx, by, shot) => { const b = buildOn(this, bx, by); if (b) strikeBuild(this, b); else courseStrike(this, bx, by, shot?.damage); }, // release 265: a build absorbs the shot (forge-mounts.ts: a Hodback course block too, chipped by it)
@@ -16994,7 +17091,7 @@ export class Game {
       pull:(e,k)=>{const m=Math.hypot(e.x-p.x,e.y-p.y)||1,nx=p.x+(e.x-p.x)/m*Math.min(k,m),ny=p.y+(e.y-p.y)/m*Math.min(k,m);if(footprintOpen(this.map,width,nx,ny,true)){p.x=nx;p.y=ny}},
       // Leviathans (W4): krakens raise bounded tentacles (summoned, no rewards) and the Stormkraken inks the sea.
       tentacles:(o)=>this.enemies.filter(q=>!q.dead&&q.summonedBy===o.id).length+seaSummons.filter(q=>q.summonedBy===o.id).length,
-      summon:(kind,x,y,o)=>{const c=createCombatant("ashling",x,y,false,[]);Object.assign(c,{id:`${o.id}:${kind}:${Math.round(now)}:${seaSummons.length}`,kind,variantId:`${kind}:common`,meleePatterns:[],tentacles:0,noRewards:true,summonedBy:o.id},seaCombatantFields(kind));seaSummons.push(c)},
+      summon:(kind,x,y,o)=>{const c=createCombatant("ashling",x,y,false,[]);Object.assign(c,{id:`${o.id}:${kind}:${Math.round(now)}:${seaSummons.length}`,kind,variantId:`${kind}:common`,meleePatterns:[],tentacles:0,noRewards:true,summonedBy:o.id},seaCombatantFields(kind));this.tuneSeaSummon(c,o);seaSummons.push(c)},
       ownerDead:(e)=>!this.enemies.some(q=>q.id===e.summonedBy&&!q.dead),
       ink:(seconds)=>{this.inkUntil=now+seconds*1000;if(now>(this.inkMessageAt||0)){this.inkMessageAt=now+8000;this.message="Ink clouds the water — the Stormkraken hides in the dark."}}};
     tickTravelers(this.map,p,dt);
@@ -17160,6 +17257,7 @@ export class Game {
     if (this.weaponArts?.hold?.on && !fellIntoHazard && !(now < (this.aegisUntil || 0))) noteArtHurt(this, Math.max(0, hpStart - p.hp) + soaked); // Impact Crater: damage taken while it charges (after mitigation) stores wrath
     if (this.blade && p.hp < hpStart && !fellIntoHazard) bladeStruck(this); // trephining-blade.ts: struck, the reclaim rises and the blow takes a third of the Owed pool
     if (p.hp < hpStart && !fellIntoHazard) wardBlow(this, hpStart, now); // wards.ts: the Cloudward, Benison, then Unbowed, after every older guard
+    if (p.hp < hpStart) this.slingHurtAt = now; // the Crown Sling waits CROWN_SLING.guard.hurtMs after a blow
     this.tickHotSprings(dt, p.hp < hpStart || !!fellIntoHazard, now); // the healing hot springs (HOT_SPRINGS): after every blow and guard of the frame
     const hurtVisualAccepted = !!this._hurtVisualWitness && p.hp > 0 && p.hp < hpStart && !fellIntoHazard && !this.fallen && !(now < (p.stunnedUntil || 0));
     this._hurtVisualWitness = null;
@@ -17233,3 +17331,4 @@ export class Game {
     this.save.spellCooldown = this.spellCooldownRemaining;
   }
 }
+installCrownSling({ Game, greatTreeCandidate, greatTreeProbe, crownSpot, footprintOpen, terrainPreview: sectionTerrainPreview }); // the Crown Sling (crown-sling.ts)
